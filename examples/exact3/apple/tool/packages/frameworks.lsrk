@@ -1,0 +1,30 @@
+// Parse one to three u32 components just like FromStr, including
+// leading plus and zeroes. No partial version on error.
+@export_abi
+pub fn at_packages_version(s: Slice[u8], edit dst: Slice[u32]) -> bool:
+	facets fuel
+	if dst.len<3 or s.len==0: return false
+	var v: FixedArray[u32,3]=fixed_new()
+	var i: u32=0
+	var p: u32=0
+	while p<s.len:
+		if i==3: return false
+		if s[p]==43: p+=1
+		let start=p
+		var x: u32=0
+		while p<s.len and s[p]!=46:
+			let c=as_u32(s[p])
+			if c<48 or c>57: return false
+			let digit=c-48
+			if x>429496729 or (x==429496729 and digit>5): return false
+			x=x*10+digit
+			p+=1
+		if p==start: return false
+		v[i]=x
+		i+=1
+		if p<s.len:
+			p+=1
+			if p==s.len: return false
+	for j in 0..<3:
+		dst[j]=v[j]
+	return true

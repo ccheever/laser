@@ -1,0 +1,51 @@
+const AT_PACKAGES_HOOKS: Slice[u8]=b"@MainActor @inline(__always) func nativeViewType(_ view: SessionView) -> UIView.Type? { SceneNativeViewContainer.self }\n@MainActor func frameNewNativeView(_ host: SessionView, _ view: UIView, _ frame: CGRect) -> Bool {\nguard let box = view as? SceneNativeViewContainer, box.superview == nil else { return false }\nhost.frameView(box, frame)\nbox.fitChild()\nreturn true\n}\n@MainActor @inline(__always) func nativeViewFace(_ view: SessionView, _ id: UInt32) {\ndo { try view.syncNativeViewFace(id) }\ncatch { view.refuse(String(describing: error)) }\n}\n@MainActor @inline(__always) func clipNativeViewCornersHook(_ view: SessionView, _ id: UInt32, _ layer: CALayer?) { view.clipNativeViewCorners(id, layer) }\n@MainActor @inline(__always) func isNativeViewHook(_ view: SessionView, _ child: UIView) -> Bool { child is SceneNativeViewContainer }\n@MainActor @inline(__always) func retireNativeView(_ view: SessionView, _ child: UIView) { view.retireNativeViewChild(child) }\n@MainActor @inline(__always) func disposeNativeViews(_ view: SessionView) { view.disposeAllNativeViews() }\n@MainActor @inline(__always) func resetRecycledNativeView(_ view: SessionView, _ child: UIView) { view.resetRecycledNativeViewChild(child) }\n"
+const AT_PACKAGES_WORKER: Slice[u8]=b"void *exact_mac_calls_start(const uint8_t *, size_t, const uint8_t *, size_t, const char *, void *, void (*)(void *, bool), void (*)(void *));\nbool exact_mac_calls_pump(void *, void *);\nvoid exact_mac_calls_close(void *);\n"
+const AT_PACKAGES_HEADER: Slice[u8]=b"void exact_app_modules_take(void *, void *, bool, void (*)(void *, uint64_t, uint64_t, uint64_t, uint64_t, bool, const uint8_t *, size_t, const uint8_t *, size_t), void (*)(void *, uint64_t));\nbool exact_app_modules_live(void *, uint64_t);\nbool exact_app_modules_publish(void *, uint64_t, const uint8_t *, size_t);\nbool exact_app_modules_reply(void *, uint64_t, bool, const uint8_t *, size_t);\n"
+const AT_PACKAGES_HOST: Slice[u8]=b"import Foundation\nimport struct ExactModules.CallContext\n@MainActor func invokeAppModule(_ host: AppModuleHost, _ target: String, _ context: CallContext, _ bytes: Data, _ publish: @MainActor (Data) -> Bool = { _ in false }) async throws -> Data {\n  try await invokeRegisteredModule({ type, grants in\n    guard let provider = host.module(type) else { return nil }\n    (host.services as? ExactSDKHost)?.bind(provider.context, context, grants: grants)\n    return provider\n  }, target, context, bytes, publish)\n}\n"
+const AT_PACKAGES_ACK: Slice[u8]=b"@MainActor func completeModuleCommands(_ view: SessionView, _ accepted: Bool) { AppModuleHost.attached(to: view)?.applied(accepted) }\n"
+const AT_PACKAGES_DETACH: Slice[u8]=b"@MainActor func disposeNativeViews(_ view: SessionView) { AppModuleHost.detach(from: view) }\n"
+const AT_PACKAGES_MODULES: Slice[u8]=b"@MainActor func pumpIbexCarrier(_ view: SessionView) -> Bool { view.pumpAppModules(); return false }\n"
+const AT_PACKAGES_JS: Slice[u8]=b"func pumpIbexCarrier(_ view: SessionView) -> Bool { IbexCarrierHost.attached(to: view)?.pumpSession(view.session) ?? false }\n"
+const AT_PACKAGES_BOTH: Slice[u8]=b"\n@MainActor func pumpIbexCarrier(_ view: SessionView) -> Bool {\n  guard let session = view.session else { return false }\n  for _ in 0..<2 {\n    view.pumpAppModules()\n    if let worker = IbexCarrierHost.attached(to: view), !worker.pump(session) {\n      view.refuse(\"The app worker stopped. Reopen this screen.\")\n      break\n    }\n  }\n  return false\n}\n"
+
+fn at_packages_put(s: Slice[u8], pos: u32, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	for i in 0..<s.len:
+		dst[pos+i]=s[i]
+	return pos+s.len
+
+fn at_packages_parts(a, b, c: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	let n=as_i64(a.len)+as_i64(b.len)+as_i64(c.len)
+	if n>as_i64(dst.len): return -n
+	let next=at_packages_put(s: a, pos: 0, edit dst:)
+	let last=at_packages_put(s: b, pos: next, edit dst:)
+	return as_i64(at_packages_put(s: c, pos: last, edit dst:))
+
+@export_abi
+pub fn at_packages_fragment(kind: u8, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if kind==0: return at_packages_parts(a: AT_PACKAGES_HOOKS, b: b"", c: b"", edit dst:)
+	if kind==1: return at_packages_parts(a: AT_PACKAGES_WORKER, b: b"", c: b"", edit dst:)
+	if kind==2: return at_packages_parts(a: AT_PACKAGES_HEADER, b: b"", c: b"", edit dst:)
+	if kind==3: return at_packages_parts(a: AT_PACKAGES_HOST, b: b"", c: b"", edit dst:)
+	if kind==4: return at_packages_parts(a: AT_PACKAGES_ACK, b: b"", c: b"", edit dst:)
+	return 0
+
+fn at_packages_with_pump(prefix, ack: Slice[u8], modules, js: bool, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if modules and js: return at_packages_parts(a: prefix, b: ack, c: AT_PACKAGES_BOTH, edit dst:)
+	if modules: return at_packages_parts(a: prefix, b: ack, c: AT_PACKAGES_MODULES, edit dst:)
+	if js: return at_packages_parts(a: prefix, b: ack, c: AT_PACKAGES_JS, edit dst:)
+	return at_packages_parts(a: prefix, b: ack, c: b"", edit dst:)
+
+@export_abi
+pub fn at_packages_pump(flags: u8, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	let modules=(flags&1)!=0
+	let js=(flags&2)!=0
+	if (flags&4)!=0:
+		if modules: return at_packages_with_pump(prefix: AT_PACKAGES_HOOKS, ack: b"", modules:, js:, edit dst:)
+		return at_packages_with_pump(prefix: AT_PACKAGES_HOOKS, ack: AT_PACKAGES_ACK, modules:, js:, edit dst:)
+	if modules: return at_packages_with_pump(prefix: AT_PACKAGES_DETACH, ack: b"", modules:, js:, edit dst:)
+	return at_packages_with_pump(prefix: b"", ack: b"", modules:, js:, edit dst:)

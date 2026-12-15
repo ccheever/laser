@@ -1,0 +1,25 @@
+// Text is borrowed as length-prefixed UTF-8 fields. Preflight counts
+// bytes without touching output. The second traversal has exclusive access.
+const AT_PACKAGES_INVALID: i64=-9223372036854775807
+
+fn at_packages_append(edit dst: Slice[u8], edit n: u64, v: Slice[u8]) -> bool:
+	facets fuel
+	let next=n+as_u64(v.len)
+	if next<=as_u64(dst.len):
+		let pos=at_packages_put(s: v, pos: as_u32(n), edit dst:)
+	n=next
+	return true
+
+fn at_packages_field(s: Slice[u8], p: u32, edit dst: Slice[u8], edit n: u64) -> bool:
+	facets fuel
+	return at_packages_append(edit dst:, edit n:, v: s.tail(p+4).take(s.read_u32_le(p)))
+
+fn at_packages_fields(s: Slice[u8], start: u32) -> u32:
+	facets fuel
+	var count: u32=0
+	var p=start
+	while p<s.len:
+		p=ms_text(s:, p:)
+		if p==0: return 0xffffffff
+		count+=1
+	return count

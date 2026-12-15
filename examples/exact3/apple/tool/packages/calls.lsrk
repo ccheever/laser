@@ -1,0 +1,134 @@
+const AT_PACKAGES_LATEST: Slice[u8]=b"import ExactAppModules\n\n// Keep at most one not-yet-presented sample. The producer and display link\n// run on MainActor so a terminal flush cannot race a frame callback.\n@MainActor\nfinal class ExactLatestSamples<Element: Sendable> {\n  private let context: ExactModuleContext\n  private let send: (Element) -> Void\n  private var frame: ExactTicket?\n  private var pending: Element?\n  private var finished = false\n\n  init(_ context: ExactModuleContext, send: @escaping (Element) -> Void) {\n    self.context = context\n    self.send = send\n  }\n\n  func offer(_ element: Element) {\n    guard !finished else { return }\n    pending = .some(element)\n    if frame == nil {\n      frame = context.frames { [weak self] _ in self?.flush() }\n    }\n  }\n\n  func flush() {\n    frame?.stop()\n    frame = nil\n    guard let element = pending else { return }\n    pending = nil\n    send(element)\n  }\n\n  func finish(flushing: Bool) {\n    finished = true\n    if !flushing { pending = nil }\n    flush()\n  }\n\n  static func observe(_ input: AsyncStream<Element>, _ context: ExactModuleContext)\n    -> (AsyncStream<Element>, Task<Void, Never>)\n  {\n    let channel = AsyncStream<Element>.makeStream(bufferingPolicy: .bufferingNewest(1))\n    let latest = ExactLatestSamples(context) { channel.continuation.yield($0) }\n    let producer = Task { @MainActor in\n      for await element in input {\n        if Task.isCancelled { break }\n        latest.offer(element)\n      }\n      latest.finish(flushing: !Task.isCancelled)\n      channel.continuation.finish()\n    }\n    return (channel.stream, producer)\n  }\n}\n"
+// ms_reach marks enums before shapes. Emit shapes before enums, both
+// in declaration order, while retaining the marks in a separate arena.
+fn at_packages_extensions(s: Slice[u8], shapes: u32, edit dst: Slice[u8], edit n: u32) -> bool:
+	facets fuel
+	let enums=ms_next(s:, p: shapes)
+	let first=at_packages_count(s:, list: enums)
+	let size=first+at_packages_count(s:, list: shapes)
+	var marks: Arena[u8]=arena_new(0)
+	for i in 0..<size:
+		if not marks.push(0): return false
+	if ms_reach(s:, schema: 5, slices: ms_next(s:, p: 5), edit bits: marks.as_mut_slice())<0: return false
+	for i in 0..<2:
+		var list=shapes
+		var index=first
+		if i==1:
+			list=enums
+			index=0
+		var p=list+5
+		let end=ms_next(s:, p: list)
+		while p<end:
+			if marks[index]==49:
+				let name=p+5
+				if not ms_put(edit dst:, edit n:, v: b"extension "): return false
+				if not ms_write(edit dst:, edit n:, s:, p: name): return false
+				if not ms_put(edit dst:, edit n:, v: b": Codable {}\n"): return false
+			index+=1
+			p=ms_next(s:, p:)
+	return true
+
+fn at_packages_invoke(s: Slice[u8], module, shapes, op: u32, edit dst: Slice[u8], edit n: u32) -> bool:
+	facets fuel
+	let name=op+5
+	let args=ms_at(s:, p: op, i: 4)
+	let result=ms_next(s:, p: args)
+	let activation=ms_at(s:, p: op, i: 14)
+	if not ms_put(edit dst:, edit n:, v: b"  case \""): return false
+	if not ms_write(edit dst:, edit n:, s:, p: name): return false
+	if not ms_put(edit dst:, edit n:, v: b"\":\n"): return false
+	if s[activation+5]==1:
+		if not ms_put(edit dst:, edit n:, v: b"    guard context.userActivation && context.foreground else { throw ModuleCallError.declaredRefusal(reason: \"Presentation needs a foreground user action\") }\n"): return false
+	if not ms_put(edit dst:, edit n:, v: b"    let args = try JSONDecoder().decode("): return false
+	if not ms_write(edit dst:, edit n:, s:, p: module): return false
+	if not ms_put(edit dst:, edit n:, v: b"_"): return false
+	if not at_packages_pascal(s:, p: name, edit dst:, edit n:): return false
+	if not ms_put(edit dst:, edit n:, v: b"Args.self, from: "): return false
+	if not at_packages_conversion(s:, shapes:, root: args, fields: true, edit dst:, edit n:): return false
+	if not ms_put(edit dst:, edit n:, v: b")\n    try args.validate()\n    let call: (CallContext, "): return false
+	if not ms_write(edit dst:, edit n:, s:, p: module): return false
+	if not ms_put(edit dst:, edit n:, v: b"_"): return false
+	if not at_packages_pascal(s:, p: name, edit dst:, edit n:): return false
+	if not ms_put(edit dst:, edit n:, v: b"Args) async throws -> "): return false
+	if ms_type_name(s:, root: result, lang: 1, enums: MS_NONE, optional: false, edit dst:, edit n:)<0: return false
+	if not ms_put(edit dst:, edit n:, v: b" = provider."): return false
+	if not ms_write(edit dst:, edit n:, s:, p: name): return false
+	if not ms_put(edit dst:, edit n:, v: b"(context:args:)\n"): return false
+	if ms_variant(s:, p: result)==0:
+		if not ms_put(edit dst:, edit n:, v: b"    try await call(context, args)\n    return Data(\"null\".utf8)\n"): return false
+	else:
+		if not ms_put(edit dst:, edit n:, v: b"    let result = try await call(context, args)\n    return try "): return false
+		if not at_packages_conversion(s:, shapes:, root: result, fields: false, edit dst:, edit n:): return false
+		if not ms_put(edit dst:, edit n:, v: b"\n"): return false
+	return true
+
+fn at_packages_call_rows(s: Slice[u8], module, stem, shapes: u32, edit dst: Slice[u8], edit n: u32) -> bool:
+	facets fuel
+	if not at_packages_extensions(s:, shapes:, edit dst:, edit n:): return false
+	let ops=ms_at(s:, p: 5, i: 10)
+	let values=ms_next(s:, p: ops)
+	let streams=ms_next(s:, p: values)
+	let end=ms_next(s:, p: streams)
+	if end-ops==15: return true
+	var p=ops+5
+	while p<values:
+		let name=p+5
+		if not ms_put(edit dst:, edit n:, v: b"extension "): return false
+		if not ms_write(edit dst:, edit n:, s:, p: module): return false
+		if not ms_put(edit dst:, edit n:, v: b"_"): return false
+		if not at_packages_pascal(s:, p: name, edit dst:, edit n:): return false
+		if not ms_put(edit dst:, edit n:, v: b"Args: Decodable {}\n"): return false
+		p=ms_next(s:, p:)
+	if not ms_put(edit dst:, edit n:, v: b"\n@MainActor public func "): return false
+	if not ms_write(edit dst:, edit n:, s:, p: module): return false
+	if not ms_put(edit dst:, edit n:, v: b"Invoke(_ instance: ExactModule, _ name: String, _ context: CallContext, _ bytes: Data, _ publish: @MainActor (Data) -> Bool = { _ in false }) async throws -> Data {\n  guard let provider = instance as? "): return false
+	if not ms_write(edit dst:, edit n:, s:, p: stem): return false
+	if not ms_put(edit dst:, edit n:, v: b"Module else { throw ModuleCallError.declaredRefusal(reason: \"wrong provider\") }\n  switch name {\n"): return false
+	p=ops+5
+	while p<values:
+		if not at_packages_invoke(s:, module:, shapes:, op: p, edit dst:, edit n:): return false
+		p=ms_next(s:, p:)
+	var latest=false
+	p=streams+5
+	while p<end:
+		let name=p+5
+		let item=ms_at(s:, p:, i: 2)
+		let contract=ms_next(s:, p: item)
+		if not ms_put(edit dst:, edit n:, v: b"  case \""): return false
+		if not ms_write(edit dst:, edit n:, s:, p: name): return false
+		if not ms_put(edit dst:, edit n:, v: b"\":\n    "): return false
+		if ms_variant(s:, p: contract)==0:
+			latest=true
+			if not ms_put(edit dst:, edit n:, v: b"let (stream, producer) = ExactLatestSamples<"): return false
+			if ms_type_name(s:, root: item, lang: 1, enums: MS_NONE, optional: false, edit dst:, edit n:)<0: return false
+			if not ms_put(edit dst:, edit n:, v: b">.observe(provider."): return false
+			if not ms_write(edit dst:, edit n:, s:, p: name): return false
+			if not ms_put(edit dst:, edit n:, v: b"(context: context), provider.context)\n    defer { producer.cancel() }"): return false
+		else:
+			if not ms_put(edit dst:, edit n:, v: b"let stream: AsyncStream<"): return false
+			if ms_type_name(s:, root: item, lang: 1, enums: MS_NONE, optional: false, edit dst:, edit n:)<0: return false
+			if not ms_put(edit dst:, edit n:, v: b"> = provider."): return false
+			if not ms_write(edit dst:, edit n:, s:, p: name): return false
+			if not ms_put(edit dst:, edit n:, v: b"(context: context)"): return false
+		if not ms_put(edit dst:, edit n:, v: b"\n    var last: Data?\n    for await result in stream {\n      try Task.checkCancellation()\n      let sample = try "): return false
+		if not at_packages_conversion(s:, shapes:, root: item, fields: false, edit dst:, edit n:): return false
+		if not ms_put(edit dst:, edit n:, v: b"\n      guard publish(sample) else { throw CancellationError() }\n      last = sample\n    }\n    guard let last else { throw ModuleCallError.declaredRefusal(reason: \"empty stream\") }\n    return last\n"): return false
+		p=ms_next(s:, p:)
+	p=values+5
+	while p<streams:
+		let name=p+5
+		let ty=ms_at(s:, p:, i: 2)
+		if not ms_put(edit dst:, edit n:, v: b"  case \""): return false
+		if not ms_write(edit dst:, edit n:, s:, p: name): return false
+		if not ms_put(edit dst:, edit n:, v: b"\":\n    let result: "): return false
+		if ms_type_name(s:, root: ty, lang: 1, enums: MS_NONE, optional: false, edit dst:, edit n:)<0: return false
+		if not ms_put(edit dst:, edit n:, v: b" = provider."): return false
+		if not ms_write(edit dst:, edit n:, s:, p: name): return false
+		if not ms_put(edit dst:, edit n:, v: b"\n    return try "): return false
+		if not at_packages_conversion(s:, shapes:, root: ty, fields: false, edit dst:, edit n:): return false
+		if not ms_put(edit dst:, edit n:, v: b"\n"): return false
+		p=ms_next(s:, p:)
+	if not ms_put(edit dst:, edit n:, v: b"  default: throw ModuleCallError.declaredRefusal(reason: name)\n  }\n}\n"): return false
+	if latest:
+		if not ms_put(edit dst:, edit n:, v: AT_PACKAGES_LATEST): return false
+	return true

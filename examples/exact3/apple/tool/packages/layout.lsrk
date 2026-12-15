@@ -1,0 +1,114 @@
+// Each descent retains the next field and the output checkpoint. A
+// subtree without bytes rolls back its key, punctuation and list wrappers.
+record AtPackagesLayout:
+	cursor: u32
+	stop: u32
+	depth: u32
+	rollback: u32
+	first: u32
+	lists: u32
+
+fn at_packages_pascal(s: Slice[u8], p: u32, edit dst: Slice[u8], edit n: u32) -> bool:
+	facets fuel
+	let k=ms_pascal_slug(s: s.tail(p+5).take(s.read_u32_le(p)-1), edit dst: dst.tail_mut(n))
+	if k<0: return false
+	n+=as_u32(k)
+	return true
+
+fn at_packages_count(s: Slice[u8], list: u32) -> u32:
+	facets fuel
+	var p=list+5
+	let end=ms_next(s:, p: list)
+	var count: u32=0
+	while p<end:
+		count+=1
+		p=ms_next(s:, p:)
+	return count
+
+fn at_packages_layout(s: Slice[u8], shapes, root: u32, fields: bool, edit dst: Slice[u8], edit n: u32) -> bool:
+	facets fuel
+	let limit=at_packages_count(s:, list: shapes)
+	var stack: Arena[AtPackagesLayout]=arena_new(0)
+	var level: u32=0
+	var ty=root
+	var maxdepth=limit
+	if fields: maxdepth+=1
+	var list=root
+	var descend=fields
+	var saved=n
+	var lists: u32=0
+	while true:
+		if not descend:
+			var k=ms_variant(s:, p: ty)
+			while k==6 or k==7:
+				if k==7:
+					if not ms_put(edit dst:, edit n:, v: b".list("): return false
+					lists+=1
+				ty=ms_at(s:, p: ty, i: 1)
+				k=ms_variant(s:, p: ty)
+			if k==5:
+				if not ms_put(edit dst:, edit n:, v: b".bytes"): return false
+			else if k==9 and level<maxdepth:
+				let name=ms_at(s:, p: ty, i: 1)
+				let shape=ms_find(s:, list: shapes, key: name, field: 0)
+				if shape!=MS_NONE:
+					list=ms_at(s:, p: shape, i: 1)
+					descend=true
+				else:
+					n=saved
+			else:
+				n=saved
+		if descend:
+			if not ms_put(edit dst:, edit n:, v: b".record(["): return false
+			let frame=AtPackagesLayout(cursor: list+5, stop: ms_next(s:, p: list), depth: level, rollback: saved, first: n, lists:)
+			if level==stack.len:
+				if not stack.push(frame): return false
+			else:
+				stack[level]=frame
+			level+=1
+		else if n!=saved:
+			for j in 0..<lists:
+				if not ms_put(edit dst:, edit n:, v: b")"): return false
+		descend=false
+		while level>0:
+			var frame=stack[level-1]
+			if frame.cursor<frame.stop:
+				saved=n
+				lists=0
+				if n!=frame.first:
+					if not ms_put(edit dst:, edit n:, v: b", "): return false
+				let name=frame.cursor+5
+				if not ms_put(edit dst:, edit n:, v: b"\""): return false
+				if not ms_write(edit dst:, edit n:, s:, p: name): return false
+				if not ms_put(edit dst:, edit n:, v: b"\": "): return false
+				ty=ms_next(s:, p: name)
+				frame.cursor=ms_next(s:, p: frame.cursor)
+				stack[level-1]=frame
+				break
+			level=frame.depth
+			if n==frame.first:
+				n=frame.rollback
+			else:
+				if not ms_put(edit dst:, edit n:, v: b"])"): return false
+				for j in 0..<frame.lists:
+					if not ms_put(edit dst:, edit n:, v: b")"): return false
+		if level==0: return true
+	return false
+
+fn at_packages_conversion(s: Slice[u8], shapes, root: u32, fields: bool, edit dst: Slice[u8], edit n: u32) -> bool:
+	facets fuel
+	let before=n
+	if not ms_put(edit dst:, edit n:, v: b"ExactByteLayout"): return false
+	let start=n
+	if not at_packages_layout(s:, shapes:, root:, fields:, edit dst:, edit n:): return false
+	if n==start:
+		n=before
+		if fields:
+			if not ms_put(edit dst:, edit n:, v: b"bytes"): return false
+		else:
+			if not ms_put(edit dst:, edit n:, v: b"JSONEncoder().encode(result)"): return false
+	else if fields:
+		if not ms_put(edit dst:, edit n:, v: b".transcode(bytes, toProvider: true)"): return false
+	else:
+		if not ms_put(edit dst:, edit n:, v: b".transcode(JSONEncoder().encode(result), toProvider: false)"): return false
+	return true

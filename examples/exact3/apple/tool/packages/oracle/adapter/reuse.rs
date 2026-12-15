@@ -1,0 +1,9 @@
+    let mut s=u32::try_from(args.len()).unwrap().to_le_bytes().to_vec();
+    let path=out.join("ExactHost.o");
+    for dir in [out,api.as_path(),path.as_path()] {
+        super::bridge::field(&mut s,&dir.display().to_string());
+    }
+    for arg in args {super::bridge::field(&mut s,arg);}
+    for src in sources {super::bridge::field(&mut s,&src.display().to_string());}
+    let mut command=super::bridge::strings(&super::bridge::write(|dst|
+        super::bridge::ffi::at_host_object(0,&s,dst)));

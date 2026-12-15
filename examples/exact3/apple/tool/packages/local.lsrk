@@ -1,0 +1,31 @@
+@export_abi
+pub fn at_packages_has_local(s: Slice[u8]) -> i64:
+	facets fuel
+	var p: u32=0
+	var present: i64=0
+	while p<s.len:
+		let next=ms_text(s:, p:)
+		if next==0: return AT_PACKAGES_INVALID
+		if next-p>=10 and s.eq_at(p+4,b"local/"): present=1
+		p=next
+	return present
+
+@export_abi
+pub fn at_packages_selected(providers, legacy: u32) -> bool:
+	return providers!=0 or legacy!=0
+
+@export_abi
+pub fn at_packages_local_views(bindings: u32) -> bool:
+	return bindings!=0
+
+@export_abi
+pub fn at_packages_can_reuse(providers, legacy: u32, root: bool) -> bool:
+	return providers!=0 and legacy==0 and not root
+
+@export_abi
+pub fn at_packages_select(selected, canvas, resident: bool, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if not selected: return 0
+	if canvas: return at_packages_parts(a: b"plans combining Canvas and app-owned native views are not yet supported on Apple", b: b"", c: b"", edit dst:)
+	if resident: return at_packages_parts(a: b"resident iOS sessions cannot link app-owned Swift native views; build a standalone iOS app instead", b: b"", c: b"", edit dst:)
+	return 0
