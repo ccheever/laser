@@ -111,3 +111,9 @@ fn test_scene_boundary_text() -> bool:
 	if scene_measure_rich(b: b.as_slice(), edit state: state.as_mut_slice(), edit dst: short_dst.as_mut_slice())!=1: return false
 	if scene_measure_rich(b: b.as_slice(), edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())!=4: return false
 	return state[0]==0 and state[1]==0
+
+@export_abi
+fn test_scene_boundary_record_layout() -> bool:
+	facets no_gc, fuel
+	var field=SceneFieldLayout(name: 0, name_len: 0, offset: 0, width: 0)
+	return not scene_layout_field(edit field:, names: b"A", start: 1, len: 1, offset: 0, width: 4)
