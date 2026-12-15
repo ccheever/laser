@@ -92,8 +92,12 @@ pub fn run() -> u32 {
     loop {
         op = k::g2_picture_next(cfg!(exact_picture_wait), op, ok).unwrap();
         match op {
-            1 => sim.present(&Settings::default()),
-            2 => sim.view(&mut view, &Settings::default()),
+            1 => {
+                sim.present(&Settings::default());
+            }
+            2 => {
+                sim.view(&mut view, &Settings::default());
+            }
             3 | 6 => renderer.sync(&sim, &[&view]),
             4 => ok = arrival.record(digest, bytes.take().unwrap()).is_ok(),
             5 => {
