@@ -6,16 +6,16 @@ motion/src/animation/tests.rs,506,test,replayed,3,oracle/animation_parse.rs orac
 motion/src/color.rs,80,src,complete,3,color.lsrk property.lsrk vendor/color vendor/num,Unclipped animation colors and spelling
 motion/src/color/css.rs,259,src,complete,3,color_css.lsrk vendor/color vendor/num,Canvas and animation link steps. Host performs atomic access only
 motion/src/easing.rs,394,src,complete,3,easing.lsrk types.lsrk vendor/num,Sampling validation diagnostics and CSS. Adapter packs stop pairs
-motion/src/engine.rs,1084,src,partial,0,engine.lsrk engine_index.lsrk,K transactions and ordered index. Integrated run in progress
+motion/src/engine.rs,1084,src,complete,3,engine.lsrk engine_index.lsrk engine_slots.lsrk,"Observation transactions, timing, ordered edits and frame queries. Rust projects typed payloads for borrows"
 motion/src/engine/animate.rs,485,src,untouched,0,,Group 11 playback
 motion/src/engine/clock.rs,280,src,untouched,0,,Group 11 playback
 motion/src/engine/first_frame.rs,173,src,untouched,0,,Group 11 playback
 motion/src/engine/hold.rs,953,src,untouched,0,,Group 13 holds
-motion/src/engine/links.rs,278,src,partial,0,engine_links.lsrk,"K dispatch, settled changes and validation. Repeat after pin change"
+motion/src/engine/links.rs,278,src,complete,3,engine_links.lsrk,"Full and settling routes, time checks, observation and publication"
 motion/src/engine/path.rs,179,src,untouched,0,,Group 12 tracks
 motion/src/engine/played.rs,249,src,untouched,0,,Group 12 tracks
 motion/src/engine/schedule.rs,64,src,untouched,0,,Group 11 playback
-motion/src/engine/slots.rs,168,src,partial,0,engine_slots.lsrk,K sparse table edits and release. Rust slot projections. Repeat after pin change
+motion/src/engine/slots.rs,168,src,complete,3,engine_slots.lsrk,"Sparse lookup, compaction, growth and release. Host supplies backing buffers"
 motion/src/engine/timeline.rs,283,src,untouched,0,,Group 11 playback
 motion/src/gesture/arena/mod.rs,899,src,untouched,0,,Group 15 arena
 motion/src/gesture/arena/step.rs,1309,src,untouched,0,,Group 15 arena
@@ -57,11 +57,11 @@ motion/tests/it/gesture/reorder/clipping.rs,147,test,untouched,0,,Group 16 reord
 motion/tests/it/height.rs,198,test,partial,0,oracle/engine.rs,Stock changes and advances harvested. Playback and hold helpers remain
 motion/tests/it/hold.rs,465,test,untouched,0,,Group 13 holds
 motion/tests/it/main.rs,47,test,untouched,0,,Group 18 integration
-motion/tests/it/paint.rs,412,test,partial,0,oracle/color.rs oracle/property.rs oracle/animation_parse.rs,"Paint, colors and keyframe declarations integrated. Engine still Rust"
+motion/tests/it/paint.rs,412,test,partial,0,oracle/color.rs oracle/property.rs oracle/animation_parse.rs,"Paint, colors and keyframe declarations integrated. Playback remains"
 motion/tests/it/path.rs,142,test,partial,0,oracle/path.rs,Command values replayed. Transition engine and removal still Rust
 motion/tests/it/played.rs,198,test,untouched,0,,Group 12 tracks
 motion/tests/it/presence.rs,239,test,partial,0,oracle/engine.rs,Stock changes and advances harvested. Playback and hold helpers remain
 motion/tests/it/schedule.rs,177,test,partial,0,oracle/animation.rs,Three animation scheduling cases. Engine cases remain
-motion/tests/it/spring.rs,465,test,partial,0,oracle/spring.rs oracle/spring.lsrk,All direct sampling and frame calls harvested. Engine lowering still Rust
+motion/tests/it/spring.rs,465,test,replayed,3,oracle/spring.rs oracle/spring.lsrk oracle/engine.rs,Sampling and frames harvested. Last case exercises K engine spring lowering in integration
 motion/tests/it/transform_hold.rs,462,test,untouched,0,,Group 13 holds
 motion/tests/it/uikit.rs,475,test,replayed,3,oracle/uikit.rs oracle/uikit.lsrk,All 14 cases including measured fixture against both integrated K modules
