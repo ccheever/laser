@@ -139,9 +139,11 @@ See the plan for storage, rollback and release rules.
 
 ## Lead group
 
-The [evidence](evidence.json) covers src/url.rs, src/frame.rs and
-src/frames.rs. The other 13 groups still require their individual K
-implementations and a joined checker. The reference owns those paths.
+See [GROUPS.tsv](GROUPS.tsv) for the current 13 writers and
+[LEAD-NOTES.md](LEAD-NOTES.md) for integration status. The lead now
+includes records. The [evidence](evidence.json) covers src/url.rs,
+src/frame.rs, src/frames.rs, src/sink.rs and src/surface_arguments.rs.
+Unported paths continue in Rust.
 The [research notes](research.md) include limits and measurements.
 
 ### URLs
@@ -193,9 +195,30 @@ frame whose type words point into concatenated field frames. It returns
 a u64 with position high and type ID low, using the same two sentinels
 at 64 bits. Both operations borrow their inputs.
 
+### Diagnostics and surface arguments
+
+ct_sink_push takes an editable u32 loan beginning with a row count,
+a UTF-8 pool and a ten-word candidate. Each row contains ID offset
+and length, message offset and length, a CtSpan and the payload ID.
+K controls admission, duplicate suppression, order and the count.
+ct_sink_keep and ct_sink_keep_unit also accept successful results.
+The driver retains payloads. In the overlay it packs current errors
+before each operation because other passes mutate the list directly.
+
+Surface words start with row count and used bytes, initially zero.
+Each eight-word row contains instance, the four span coordinates,
+a payload ID and the offset and length of its structural type bytes.
+ct_sink_surface_arguments inserts into key order or records permanent
+disagreement. K compares canonical type vectors by bytes. The Rust
+overlay supplies a length-delimited encoding and retains the typed
+objects for borrowed lookup. The driver publishes the completed loans
+to the component and releases them with the generation. Mutators return
+2 on short storage and 3 for malformed transport. The lookup returns
+all ones on a miss or disagreement and all ones minus one on misuse.
+
 ### Rust boundary
 
-The scratch overlay preserves all tests and replaces the three bodies.
+The scratch overlay preserves all tests and replaces the covered bodies.
 Rust keeps URL enum declarations and materializes only the original
 constants from K at build time. Runtime calls cross the generated ABI.
 The unported Scope still holds Arc references and the unported Shapes
@@ -203,7 +226,9 @@ owns declarations. Direct name reads and retyping use the Rust payload
 vector. The adapter lends K a parallel word buffer with type IDs into
 that vector. It serializes index preparation with a mutex. For member
 selection it projects the declarations into a K catalog for each call.
-The K entry points also work without that bridge or any Rust source.
+The scratch driver substitutes the empty surface owner's constructor
+at the existing capture site. The K entry points also work without
+that bridge or any Rust source.
 
 ## Running the experiment
 
@@ -217,8 +242,8 @@ offline Cargo cache and LLVM ar. Run the script from any directory.
 | Command | Work |
 |---|---|
 | `./check.sh` | Regenerate and compare the Rust vectors, run all three K arms, reject mutations, verify with Lean, run Wasm and test the scratch overlay. Rewrite evidence.json only on success. |
-| `./check.sh build` | Build two native archives with ABI bindings and a joined production Wasm module. No RUST_TREE is needed. |
-| `./check.sh bench` | Print paired release samples, repeat controls and separate allocator traces for URL admission, indexed lookup and check_all. |
+| `./check.sh build` | Build the native providers with ABI bindings plus joined native and Wasm modules. No RUST_TREE is needed. |
+| `./check.sh bench` | Print paired release samples, repeat controls and separate allocator traces for URL admission, indexed lookup, diagnostic batches and check_all. |
 
 All modes print the scratch work directory first. Paths in evidence use
 $WORK for this directory. Sources, generated bindings, compiled objects
@@ -226,9 +251,9 @@ and the shadow Cargo workspace stay separate from the Rust reference.
 
 | Scaffolding excluded from coverage | Lines |
 |---|---:|
-| Rust harvesters | 361 |
-| Rust adapter including 17 lines for constant extraction | 335 |
-| Rust benchmarks and allocator meter | 237 |
-| Python runners | 392 |
-| K replay helpers and private state tests | 232 |
+| Rust harvesters | 599 |
+| Rust adapter including 17 lines for constant extraction | 550 |
+| Rust benchmarks and allocator meter | 327 |
+| Python runners | 686 |
+| K replay helpers and private state tests | 313 |
 | Shell entry and Node Wasm runner | 15 + 11 |

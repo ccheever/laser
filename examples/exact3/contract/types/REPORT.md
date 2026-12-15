@@ -1,4 +1,37 @@
-# Contract types lead report
+# Contract types coordination
+
+**In progress.** The leader took the records group in 5f3292e7 and
+published all 67 assignments. At a4758abd there are no other landed
+group sources or layout requests. See GROUPS.tsv for readiness and
+LEAD-NOTES.md for the integration log. The report below the first
+checkpoint heading describes the original three-file slice.
+
+| Highest rung | Files | Rust lines |
+|---|---:|---:|
+| 0 | 62 | 26,237 |
+| 1 | 0 | 0 |
+| 2 | 0 | 0 |
+| 3 | 5 | 486 |
+| 4 | 0 | 0 |
+
+The new sink and surface argument providers passed 136 operations,
+10 three-arm and Wasm cases, and 16 mutations. Together with URL and
+frames this is 659 vectors, 58 cases per arm and 54 mutations. The
+40-record import probe passed separately. The joined native and Wasm
+graphs have 309 approved Lean sites and 253 residual each. All three
+integrated suites still pass with 285 tests and three ignores. The
+only change outside replaced bodies in the scratch checkout selects
+the new empty surface storage constructor. No reference tree edits.
+
+At first the new equality mutation survived all ten tests. The
+reverse empty-map comparison caught it. LSR0108 required named
+arguments to base_compare. LSR0202 caught a mutation that removed
+the only use of base_whitespace. Keeping the call and excluding
+U+205F made the mutation a semantic check. The new diagnostics
+workload took 537.55% longer with the adapter and requested 57,242
+bytes per batch against 7,798. Keep Rust.
+
+## First checkpoint
 
 **Lead group complete. Crate assembly blocked.** Branch
 `lane/contract-types-lead` contains the frozen interface and one writer

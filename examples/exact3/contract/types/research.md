@@ -257,3 +257,62 @@ join. See [reductions](BLOCKERS.md). The schema hash is unchanged.
 [inferred] Preserve nominal layout names and use the module checker
 for ordinary consumers. Keep the joined graph as a separate integration
 test to catch duplicate names and ordering failures before deployment.
+
+## Diagnostic and surface measurement plan
+
+The lead now owns records and diagnostic operations in addition to the
+original frame and URL slice. Measure diagnostics-24 as 24 ordinary and
+hole pushes plus 24 surface observations and reads on a fresh sink,
+including repeated keys, duplicate coordinates and conflicts. Validate
+ordered payloads and lookups against the pinned private modules. Use
+three warmups, then 21 rotating Rust, Rust control and K adapter triples
+of 128 batches. Count allocator requests separately for one batch.
+Re-run checker-actions-32 on the combined scratch overlay. Keep the
+same paired interval rule. Both include the cost of transport.
+
+## Diagnostic sink and surface arguments
+
+[observed] K admits, suppresses and orders diagnostics in a caller
+loan. ct_sink_keep returns the unknown type on semantic failure.
+ct_sink_keep_unit also accepts an already successful operation. The
+surrounding checker still reads, splits, appends and filters errors
+directly, so the Rust adapter packs the live prefix for each submission.
+Hole collection and the enclosing generation still belong to other
+passes. Surface arguments use ordered binary search over five-word
+keys. An exact structural encoding separates empty and wildcard actions.
+K retains the first agreement and permanently clears a conflicting
+entry. The adapter supplies byte and word buffers and holds the Rust
+payloads until the component drops. Its only change to lib.rs in the
+scratch overlay selects the new private surface owner's empty constructor.
+
+[observed] The pinned sink and surface modules produced 109 operations
+and 27 visits. The ten replay tests check every intermediate observation
+on all three arms and Wasm. All 16 mutations failed tests. A first mutant
+that removed the row count check survived 10/10. Comparing the empty
+map in both operand orders caught it. A base_compare call without
+named arguments failed with LSR0108. The explicit labels are useful on
+same-typed parameters. The earlier URL whitespace mutation became an
+unused import (LSR0202) after switching to base snapshot 003. Targeting
+U+205F in the condition keeps the import live and tests behavior. The
+numbered snapshot now supplies base_whitespace, replacing ct_origin_space.
+
+[observed] The [diagnostics baseline](oracle/bench-diagnostics.txt)
+measured +537.55% [+534.16, +562.33] on the adapter, with a repeat
+control of −0.54% [−0.95, −0.19]. Requests grew from 78 allocations
+and 7,798 bytes to 395 and 57,242. The test keeps the shared input
+outside the meter. Both arms return ordered errors and per-site values.
+
+[inferred] Repacking errors for every operation and serializing type
+trees are likely expensive. Profile the driver with a long-lived K
+diagnostic buffer and canonical type IDs before considering compiler
+changes. The loss rules out adoption. The contiguous surface map
+trades linear movement at insertion for compact ordered reads.
+No syntax proposal follows from this comparison.
+
+## Literal argument measurement plan
+
+Measure format argument validation, currency selection and Unicode
+edit distance on identical expression inputs, including failures and
+their full message text. Compare 21 rotating triples after three
+warmups, retaining checks and the Rust control. Repeat the allocator
+trace on one batch. The checker workload remains a separate comparison.
