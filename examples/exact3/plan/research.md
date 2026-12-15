@@ -206,3 +206,16 @@ The large outer format and kernel loans only need a validated read
 cursor. The pinned collection input has its own 8192-slot job buffer.
 The six field families keep variable-length ranges on the caller's
 input and publish new arena entries only after the group is complete.
+
+## Envelope boundaries
+
+The shared reader discards underscore-prefixed prose for hashing. The
+Rust Envelope, however, denies unknown fields before generation. A fresh
+Rust case with a root _note refused publication. The envelope job now
+counts the original validated root members as well as the compact ones.
+The expanded corpus has 24 accepted and 64 refused schemas. It includes
+each missing root member, operation counts 0, 1, 256 and 257, the region
+boundary, malformed JSON, unknown fields, wrong types and byte overflow.
+All 89 tests passed on three arms. A separate run covered short and exact
+output loans and unchanged end offsets on refusal. The earlier 426 runtime
+field traces and all seven field mutations passed against the real schema.

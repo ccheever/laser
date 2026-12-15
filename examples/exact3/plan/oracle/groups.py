@@ -106,6 +106,9 @@ def checks(work):
         result[group]=record
         if receipt.is_file():
             body = receipt.read_text().replace(str(shadow),'$GROUP_LANE').replace(str(work),'$WORK')
+            for key in ['PLAN_RUSTC','LASER','RUST_TREE','CARGO_TARGET_DIR','LASER_CACHE_DIR','TMPDIR']:
+                if os.environ.get(key):
+                    body = body.replace(os.environ[key],'$'+key)
             record['evidence'] = json.loads(body)
             if group=='code' and src/'layout.lsrk' in sources() and not test.returncode:
                 projection=(src/'layout.lsrk').read_text()
@@ -134,9 +137,13 @@ def aggregate(results, files):
             for row in csv.DictReader(f):
                 key = row['rust_path']
                 assert row['rust_lines']==rows[key]['rust_lines'] and row['kind']==rows[key]['kind']
-                if row['status']=='untouched' or int(row['rung'])<int(rows[key]['rung']) and name!='envelopes':
+                if row['status']=='untouched':
                     continue
-                assert int(row['rung'])==receipt['files'].get(key,0),(key,row,receipt.get('files'))
+                # Group authors may hold back a claim even after their
+                # replay succeeds. Never promote it from receipt data.
+                if key in files and int(row['rung'])<files[key]:
+                    continue
+                assert int(row['rung'])<=receipt['files'].get(key,0),(key,row,receipt.get('files'))
                 if int(row['rung'])>0:
                     if name=='envelopes':
                         # The root gate also checks K's outputs in the real Cargo build.
@@ -145,9 +152,7 @@ def aggregate(results, files):
                 paths=[]
                 for raw in row['k_paths'].split():
                     k=Path(raw)
-                    if not k.parts[0]==name and not str(k).startswith('../'):
-                        k=Path(name)/k
-                    if str(k).startswith('../'):
+                    if k.parts[0]!=name:
                         k=Path(name)/k
                     k=(src/k).resolve().relative_to(src)
                     assert (src/k).is_file(), k

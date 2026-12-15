@@ -58,7 +58,7 @@ def main():
     (work/'replay.lsrk').write_text(code+'\n'+replay)
     run(2,laser,'test','replay.lsrk','--target=native64','--json')
     assert proof['rungs']['2'][-1]['passed']==len(rows)+1
-    sample=run(2,'python3',src/'oracle/embed.py','subset')
+    samples={}
     for key,old,new,test in [
         ('policy','edit dst:, n: policy','edit dst:, n: policy+1','0'),
         ('frame','b"[0, 1];','b"[1, 0];','0'),
@@ -69,10 +69,18 @@ def main():
         ('field','b"Id"','b"ID"','0'),
         ('tail','b"if EXTENDED && extended { "','b"if extended { "','0'),
         ('site','text: b"operation"): width=1','text: b"operation"): width=2','0'),
+        ('authority','origin==served','origin!=served','30'),
+        ('each_limit','each<regions','each<=regions','39'),
+        ('operation_limit','count>256','count>=256','42'),
+        ('operation_over','count>256','count>257','43'),
+        ('extra_member','pos: root, kind: 123)!=20','pos: root, kind: 123)<20','62'),
+        ('retry','if n>output.len: return n','if n>output.len: return 0','full'),
         ('layout','value: offset)','value: offset+1)','full'),
     ]:
         assert code.count(old)==1,(key,code.count(old))
-        variant=code.replace(old,new)+'\n'+(replay if test=='full' else sample)
+        if test not in samples:
+            samples[test]=run(2,'python3',src/'oracle/embed.py',test)
+        variant=code.replace(old,new)+'\n'+samples[test]
         path=key+'.lsrk'
         (work/path).write_text(variant)
         run(2,laser,'test',path,'--target=native64',refusal=test)

@@ -39,12 +39,14 @@ The account and paging slices are complete files. The rest is the
 selected file. This is native build-time work.
 
 The harness starts from the original Cargo build-script executable.
-38 cases include the three unchanged pinned inputs, randomized policy
+88 cases include the three unchanged pinned inputs, randomized policy
 values, block permutations, digest omissions, changing operations,
-field reordering and malformed declarations. 17 accepted, 21 refused.
+field reordering and malformed declarations. 24 accepted, 64 refused.
 The replay checks every emitted prefix, all refusal sentinels, and the
-whole pinned result including all 60 row widths. 39 tests passed on
-all arms, 10 mutations were rejected. The independent group gate earns
+whole pinned result including all 60 row widths. The K boundary
+test covers a two-element end array, one byte too few for output,
+retry at the exact size and both intermediate cut points. A separate
+test covers 426 generated-codec traces including truncated fields. The independent group gate earns
 rung 2. The root integration gate separately checks the actual OUT_DIR
 bytes and Cargo consumers.
 

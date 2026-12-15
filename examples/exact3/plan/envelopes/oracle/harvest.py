@@ -88,5 +88,30 @@ for key,value in [
     ('site',[{'name':'x','codec':'bad'}]),
 ]:
     run(key,{**base,key:value},False,'all')
+# Shape, single-byte bounds, field form, and operation ordinal limits.
+for key,value,ok in [
+    ('collection_each',2,False),('collection_each',3,True),('collection_each',256,False),
+    ('operations',['Op'],True),('operations',[f'Op{n}' for n in range(256)],True),
+    ('operations',[f'Op{n}' for n in range(257)],False),('operations',[1],False),
+    ('served_extended_part',None,False),('site',None,False),
+    ('served_paged_kinds',{'link':1},False),
+    ('served_paged_kinds',{'link':0,'other':1},False),
+    ('served_paged_kinds',{'link':0,'body_cursor':255},True),
+    ('served_paged_kinds',{'link':0,'body_cursor':256},False),
+    ('served_paged_frame',['digest:u64','other','settings:bytes32'],False),
+    ('account_origin_policies',{'keep_sealed':0},True),
+    ('account_origin_part',[{'name':'counter','codec':'u16'}],True),
+    ('account_origin_part',[{'name':'x','codec':'u32'},{'name':'y','codec':'f64'}],True),
+    ('account_origin_part',[{'codec':'u8'}],False),
+    ('declaration',[{'name':'test'}],False),('declaration_prefix',[],False),
+    ('frame',['digest:u64','declarations:bytes32','body:bytes32','extra'],False),
+    ('magic','ABé',False),('magic',None,False),('other',1,False),
+    ('_note','extra',False),
+]:
+    run(f'{key}-{len(rows)}',{**base,key:value},ok,'all')
+for key in sorted(base):
+    run('missing-'+key,{k:v for k,v in base.items() if k!=key},False,'all')
+for value in [b'',b'null',b'[]',table[:-3],table+b'x']:
+    run('bad-json-or-root',value,False,'all')
 (out/'cases.json').write_text(json.dumps(rows,indent=2)+'\n')
 print(f'{len(rows)} schemas, {sum(r["ok"] for r in rows)} accepted')
