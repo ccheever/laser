@@ -757,3 +757,13 @@ and the scattered name ranges are the remaining friction here.
 Measure generation-owned contiguous names and scratch reuse in the
 integrated optimization pass. Keep K unchanged for now. This work
 adds no language proposal and grants no review or adoption.
+
+## Clean replay
+
+[observed] The d45a2a5d3 integration with the syntax changes passed
+1,715 vectors in 232 tests on each of the three native arms and in
+Wasm. The 137 directed changes all failed tests. The unmodified
+suites passed 78 types, two analyze and 205 lower tests with three
+existing ignores. The standalone build also ran with no Rust tree
+or existing cache supplied. This is a macOS arm64 result. The
+independent cross-platform audit remains open.

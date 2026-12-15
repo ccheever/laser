@@ -21,8 +21,8 @@ interface and ownership plan landed in dbd669ef before K bodies.
 Commit 5f3292e7 published GROUPS.tsv at 00:57:42 Pacific, within the
 first minute of the new assignment. It combined the initial 397 lines
 with records (1,238 lines), the open group with the most direct consumers.
-All groups can start with the frozen schema. Commit b60484f5f marked the lead
-done. See PLAN.md for assembly and LEAD-NOTES.md for merge
+All groups can start with the frozen schema. Commit b60484f5f marked
+the lead done. See PLAN.md for assembly and LEAD-NOTES.md for merge
 decisions. Under WORKAROUNDS R6 each file has one coverage writer.
 Root coverage.csv holds the ten lead rows. inventory.tsv retains all
 67 paths, kinds and line counts, including the 57 unclaimed paths.
@@ -57,15 +57,15 @@ site. All tests and the reference checkout remain unchanged.
   It also rejected a duplicate claim, a wrong writer and a wrong
   line count. All 47 vendored K files match their providers.
 * The native base 005 whitespace predicate agrees with pinned Rust
-  on all 1,112,064 Unicode scalar values. It admitted 25 members.
+  on all 1,112,064 Unicode scalar values. Both classified 25 as whitespace.
 * `./check.sh` used a fresh target and cache with no LANE_ROOT
   and the lane's pinned Rust copy supplied as EXACT3_BASE. Cargo
   supplied the reference artifact paths through its JSON messages.
-  This clean run is still in progress. The prior ten-file check
-  passed 1,715 vectors in 230 tests per arm with 137 rejected changes.
-  Two new private literal tests passed in isolation.
-  The record cases include first-match queries, compiler records,
-  positional copies, write keys, update conflicts and nominal hints.
+  The suite replayed 1,715 Rust vectors in 232 tests per arm on
+  optimized native, ASan/UBSan, Pilot and Node Wasm. All 137 directed
+  changes failed tests. The record cases include first-match queries,
+  compiler records, positional copies, write keys, update conflicts
+  and nominal hints.
 * The original suites through the K adapter passed 78 contract-types,
   two contract-analyze and 205 contract-lower tests. The three ignored
   lower tests match the pinned baseline. This provides evidence for
@@ -75,6 +75,9 @@ site. All tests and the reference checkout remain unchanged.
   Builds or replays refused 391. Two exceeded the Wasm time budget
   and seven have per-change equivalence arguments. See
   oracle/mutation-audit.tsv and mutation-survivors.tsv.
+* The clean build ran on macOS arm64. This lane has no independent
+  Linux replay. The offline repository check covers file budgets,
+  their regression suite, issue formatting and LLP references.
 
 ## Timings and memory
 
@@ -87,8 +90,8 @@ The 128-field construction and update fixture took 38.15% longer.
 Warm field queries were inconclusive at +7.24% [−2.37%, +56.32%].
 They made no allocation requests on either side. The allocator trace
 excludes stack and peak memory. The unported passes still run in Rust.
-See oracle/bench-syntax.txt
-for raw samples and research.md for controls and all intervals.
+See oracle/bench-syntax.txt for raw samples and research.md for
+controls and all intervals.
 
 ## Blockers
 
