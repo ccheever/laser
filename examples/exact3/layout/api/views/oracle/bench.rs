@@ -51,6 +51,7 @@ fn main() {
         println!("{mode} {:?}", sample(&cases, mode == "k"));
         return;
     }
+    release_bounds();
     for (b, s) in &cases {
         assert_eq!(query(b, *s, false), query(b, *s, true));
     }
@@ -69,4 +70,35 @@ fn main() {
     for (i, r, k, hash) in rows {
         println!("{i},{r},{k},{hash}");
     }
+}
+
+// Release subtracts the two i64 bounds before narrowing. Debug catches
+// a panic on this input, so it needs a separate release comparison.
+fn release_bounds() {
+    let size = LayoutSize {
+        width: unit(1),
+        height: unit(1),
+    };
+    for top in [-1, -2, i32::MIN] {
+        let r = LayoutRect {
+            x: unit(0),
+            y: U::from_raw(top),
+            width: unit(1),
+            height: unit(1),
+        };
+        let mut rust = ScrollContent::default();
+        rust.include(r, LayoutPoint::default());
+        rust.include_block_flow_end(LayoutSum::from_raw(i64::MAX));
+        let mut d = [0; 9];
+        for s in [
+            &[12][..],
+            &[274, 0, 0, 0, raw(r.y), 1, 1],
+            &[272, u32::MAX, 0x7fff_ffff],
+        ] {
+            assert_eq!(views_k::la_views_scroll(s, &mut d).unwrap(), 9);
+        }
+        assert_eq!(views_k::la_views_scroll(&[270, 1, 1], &mut d).unwrap(), 4);
+        assert_eq!(unrect(&d), rust.border_overflow(size));
+    }
+    println!("Release block-end overflow matched 3 cases");
 }

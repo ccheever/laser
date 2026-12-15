@@ -65,3 +65,66 @@ same styles and sizes, alternating execution order and checking outputs.
   The adapter forwards those requests and copies completed values into
   the Rust return types. A sticky snapshot survives subsequent job writes
   and scrolling uses only the snapshot.
+
+## Build and evidence
+
+Run from the group directory. Set LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR
+and CARGO_TARGET_DIR. Set RUST_TREE to the pinned Exact3 workspace for
+the oracle and benchmark. All generated workspaces, build products and
+compiler bindings stay under the target directory.
+
+| Command | Scope |
+|---|---|
+| `./check.sh build` | Native and wasm32 Lean verification and release builds without Rust source |
+| `./check.sh` | Stock and instrumented Rust, three-arm replay, Wasm, mutations, adapter suites and evidence.json |
+| `./check.sh bench` | Paired optimized scrollport samples and process peak RSS |
+| `../check.sh build` | Lead's combined build including all landed groups |
+
+SOURCES specifies the six production files in order. The group check uses
+the lead's shared, vendored unit and core sources. The lead build includes
+the other groups. K uses the core ratio transfer and physical writing
+direction functions. The tree owns style admission, the graph owns the
+fragment and space stores, scene supplies published-child lookup, and
+lengths owns the length evaluator. The differential and integration adapters
+use the original producers for these contracts. The job owns the development
+turn assertion and supplies the last root run serial as the revision.
+
+The oracle reuses the lead's Python build and workspace helpers. It adds
+798 Rust lines for input collection, reference calls and timing, 546 Rust
+lines under `oracle/adapter` including the shared wire conversions, 61 Python
+lines to prepare that adapter, 385 other Python lines, 225 K lines for
+the ABI and replay, and 32 JavaScript lines for Wasm. None count toward
+the 830 production K lines or the three coverage rows. The compressed
+vectors contain raw little-endian words. A changed vector fails the check.
+Two debug subtraction panics in each value generator are caught reference
+outcomes. The tests compare the encoded outcomes after both runs.
+
+## Projection protocol
+
+Use `la_views_step` with a private zeroed word buffer. Start with action
+zero and a seven-word request holding sticky mode, root presence, root ID,
+viewport width and height, and origin x and y. Pass the same revision and
+the returned action with each reply. A result of 17 asks the storage owner
+to grow the loan while preserving the previous words. Submit the same
+reply again. A result of zero publishes the list at word 8 with its count
+at word 10. Discard all storage after copying the result or on failure.
+Offsets always refer to this loan. See [the adapter](oracle/adapter/project.rs)
+for the complete word layouts.
+
+| Action | Producer reply |
+|---|---|
+| 1 | Paint fragment, current key check inputs, scroll style and placed children |
+| 2 | Accepted root node for document order |
+| 3 | Display, float, text presence and position |
+| 4 | Paint callback result and document children with item order fields |
+| 5 | Root key, liveness, epochs and writing for sticky validation |
+| 6 | Sticky fragment and style fields, including its space handle |
+| 7 | Resolved insets for port height and width in TRBL order |
+| 8 | Resolved margins for the inline percentage basis of the requested space |
+| 9 | Published children and offsets for the current sticky frame |
+
+Codes 10–16 distinguish unsupported space, the two paint refusals, three
+sticky refusals and a length diagnostic. Codes 18 and 19 indicate protocol
+misuse and a capacity beyond u32 addressing. An invalid reply or a trap
+invalidates unpublished work. The caller must supply a valid backing store
+and well-formed producer values, including valid tags and lengths.
