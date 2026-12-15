@@ -147,8 +147,8 @@ committed rows and their change-log entries.
 
 The integrated archive combines the same Views sources with the
 unmodified Tree, Pose and World APIs, including both World dense
-programs. K owns the advance
-scheduler, including hook refusal, clock rereads, pause injection,
+programs. K owns the advance scheduler, including hook refusal,
+clock rereads, pause injection,
 reader masks and last-pair selection. Lend five zero u64 words per
 advance. Dispatch one effect at a time through Done. History provides
 the effective count after initial attachment. The archive also owns
@@ -203,11 +203,12 @@ names. It checks both anchor layouts, success, refusal and output
 bytes. One million generated inputs each also exercise safe extents,
 pixels, lens fields and repeated live projection. The oracle links
 the original View::size_pixels and Lens::with_shift, and extracts
-the private rig_tick verbatim on its two input fields. Rotate both
-zeros, both infinities, NaNs, signed subnormals and arbitrary words
+the private rig_tick verbatim on its two input fields. The generator
+rotates both zero signs, both infinities, NaNs, signed subnormals and arbitrary words
 through each float input. The separate import graph builds the same
-anchor logic against the shared GcRect provider on both targets. Compare non-NaN float results bit for bit, including signed
-zeros and infinities. Compare NaNs by class. In particular, storing
+anchor logic against the shared GcRect provider on both targets.
+The checks compare non-NaN float results bit for bit, including
+signed zeros and infinities. They compare NaNs by class. In particular, storing
 anchor coordinates through f32_to_bits canonicalizes NaNs to
 `0x7fc00000` on this compiler. Rust can retain the original sign and
 payload. A round trip through K does not preserve those bits. The missing camera

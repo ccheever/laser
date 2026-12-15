@@ -170,9 +170,10 @@ Transfer also tests a stale configuration with unequal save bytes.
 The Rust recorder now matches the complete public refusal messages.
 The debug accessor gc_sim_presented now uses gc_frames_since on
 a raw revision and a stale flag. The adapter probe requires a nonzero
-revision and replay checks both stale states. Reframe equality borrows
-thirteen words for each key. The only borrowed identity decision is
-Arc equality. Geometry, settings and revision comparisons run in K.
+revision and replay checks both stale states. The packed replay retains a
+thirteen-word key fixture. The integrated comparison now takes the
+generated key record and an Arc identity bit. Geometry, settings
+and revision comparisons run in K.
 
 The seven alternating pairs in bench.csv on 335a4d45 measured
 6.816 ms in Rust and 12.134 ms through the generated binding for
