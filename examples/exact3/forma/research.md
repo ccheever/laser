@@ -813,3 +813,39 @@ processes. Both sets of unmodified tests also run. Only the extra
 transcript fixes the number of repetitions of each scale input.
 That makes the comparison independent of the time taken by either
 implementation.
+
+## Crossing the theme and exchange boundary
+
+The source history crossed this boundary twice. Each theme importer
+produced named groups with the original block, variable, spelling,
+token and reason. The adapter reconstructed nested Rust vectors,
+joined the groups, and sent just the names and blocks back to K.
+For a refusal it used the indices from K to copy a report and replace
+its token and reason. This left an intermediate object whose lifetime
+extended across a checker callback.
+
+The shared directory in [origins.lsrk](shared/origins.lsrk) now owns
+the publication cursor and the index. Its record fits in four words
+and the groups occupy a variable-sized loan. A failed append cannot
+change the visible count, end or earlier directory entries. That lets
+the caller retry even after an incomplete token or an exhausted buffer.
+The same K module works when imported from a sibling and in the full
+ABI assembly. The binding lends two lists and a checker reply. The
+existing exchange name lookup sees the same first field for each
+source. K computes the final report text from the complete record.
+
+A missing test for ordering came to light when changing the two output
+passes had no effect. All retained indices happened to precede all
+refusals in the first vectors. Running the same Rust calls with a
+refusal first killed both substitutions. The integration control also
+returns an incorrect order after an otherwise valid K call and checks
+for a difference in the public answer.
+
+The 40-change sample on the sibling rejected 36 changes. All four
+survivors are explained in its ledger. The one-word-short directory
+case is distinct from a successful directory followed by insufficient
+room for the reply count. At exactly 100 bytes the latter test must
+return short even with no groups. The first theme-wide sample after
+adoption rejected 1,345 changes with 38 explained equivalents. Both
+samples used compiler 335a4d45. The root base comparison found all
+vendored inputs byte-identical to snapshot 007.
