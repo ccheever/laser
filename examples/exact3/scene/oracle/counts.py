@@ -71,7 +71,9 @@ def counts(name,data):
             span()
             span()
         elif name=="emit":
-            span()
+            size=word()
+            result["refusals"]+=size>>31
+            advance(size&0x7fffffff)
             span()
         elif name=="rich":
             advance(2*word()+12)

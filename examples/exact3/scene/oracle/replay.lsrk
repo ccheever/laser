@@ -617,13 +617,17 @@ fn scene_replay_emit(b: Slice[u8]) -> bool:
 	var i: u32=0
 	var row: u32=0
 	while i<b.len:
-		let n=b.read_u32_le(i)
+		let tagged=b.read_u32_le(i)
+		let n=tagged&0x7fffffff
 		let data=b.tail(i+4)
 		i+=4+n
 		let expected=b.read_u32_le(i)
 		i+=4
 		let used=scene_replay_emit_row(b: data.take(n), prior: prior.as_slice(), edit dst: dst.as_mut_slice(), edit meta: meta.as_mut_slice())
-		if used!=as_i64(expected): return false
+		if tagged!=n:
+			if used!=-3 or meta[2]!=as_u64(expected): return false
+		else:
+			if used!=as_i64(expected): return false
 		for j in 0..<expected:
 			if dst[j]!=b[i+j]: return false
 		i+=expected

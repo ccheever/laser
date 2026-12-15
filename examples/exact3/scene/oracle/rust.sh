@@ -44,7 +44,7 @@ else
         "$compiler" "${flags[@]}" --extern serde_json="${json[0]}" "$src/oracle/select.rs" -o select
         ./select
         "$compiler" "${flags[@]}" --extern serde_json="${json[0]}" "$src/oracle/emit.rs" -o emit-test
-        ./emit-test
+        (ulimit -c 0; ./emit-test)
         "$compiler" "${flags[@]}" --extern serde_json="${json[0]}" "$src/oracle/generators.rs" -o generators
         ./generators
         "$compiler" "${flags[@]}" --extern serde_json="${json[0]}" "$src/oracle/native_emit.rs" -o native-emit

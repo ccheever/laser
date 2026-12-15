@@ -14,6 +14,7 @@ sparse = [
     ("links[c*3+2]=links[p*3+1]","links[c*3+2]=0"),
 ]
 seeds = sparse+[
+    ("@R.@F: @T has no published", "@R: @T has no published"),
     ('if admission:', 'if not admission:'),
     ('if not swift and not fields:', 'if not swift and fields:'),
     ('if slots[k-2]<id:', 'if slots[k-2]>id:'),
