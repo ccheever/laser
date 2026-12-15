@@ -216,3 +216,30 @@ pub fn test_mcp_sequence_overflow() -> bool:
 	if st[4]!=0 or st[11]!=0xfffffffffffffffe: return false
 	if mcp_publish(edit st: st.as_mut_slice(), tag: 34, committed: false, rows: 0, fields: 0, entries: 1)!=1: return false
 	return st[4]==1 and st[11]==0xffffffffffffffff
+
+pub fn test_mcp_initialize_then_commit() -> bool:
+	var st: FixedArray[u64,12]=fixed_new()
+	if not mcp_init(edit st: st.as_mut_slice(), dev: false): return false
+	if mcp_publish(edit st: st.as_mut_slice(), tag: 9, committed: false, rows: 0, fields: 0, entries: 0)!=1: return false
+	if st[9]!=1 or st[4]!=0: return false
+	if mcp_publish(edit st: st.as_mut_slice(), tag: 34, committed: true, rows: 2, fields: 3, entries: 1)!=1: return false
+	if st[4]!=1 or st[5]!=1 or st[6]!=2 or st[7]!=3 or st[8]!=1: return false
+	st[8]=0xffffffffffffffff
+	if mcp_publish(edit st: st.as_mut_slice(), tag: 34, committed: true, rows: 1, fields: 1, entries: 1)!=1: return false
+	return st[8]==0xffffffffffffffff
+
+fn invalid_id_reply(s: Slice[u8]) -> bool:
+	var buf: FixedArray[u8,128]=fixed_new()
+	let n=mcp_reply(s:, tag: 4, payload: b"bad", edit dst: buf.as_mut_slice())
+	return mcp_bytes(n:, buf: buf.as_slice(), expected: b"{\"error\":{\"code\":-32600,\"message\":\"bad\"},\"id\":null,\"jsonrpc\":\"2.0\"}")
+
+pub fn test_mcp_invalid_ids() -> bool:
+	if not invalid_id_reply(s: b" {\"id\":[]}"): return false
+	if not invalid_id_reply(s: b" {\"id\":{}}"): return false
+	if not invalid_id_reply(s: b" {\"id\":true}"): return false
+	return invalid_id_reply(s: b" {\"id\":false}")
+
+pub fn test_mcp_utf8_frame_error() -> bool:
+	var dst: FixedArray[u8,64]=fixed_new()
+	let value=mcp_frame_error(status: 65538, edit dst: dst.as_mut_slice())
+	return mcp_check_action(value:, expected: b"invalid UTF-8 in JSON-RPC frame", code: 8, buf: dst.as_slice())

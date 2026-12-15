@@ -1,8 +1,8 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 agent/mcp/src/bin/exact_agent_mcp.rs,123,src,complete,3,cli.lsrk vendor/base/004/json.lsrk,"K drives arguments, path checks, compilation and projection requests, formatting, writes, failures and exit. Host supplies I/O and Contract effects."
-agent/mcp/src/dev_preflight.rs,651,src,complete,3,dev_preflight.lsrk schema.lsrk limits.lsrk session.lsrk,"K drives policy and compiler setup, resolve or read, checks, path choices, limits and report packing. Host supplies Contract handles and effects."
+agent/mcp/src/dev_preflight.rs,651,src,complete,3,dev_preflight.lsrk schema.lsrk limits.lsrk session.lsrk,"K drives policy and compiler setup, resolve or read, checks, path choices, checked limits and report packing. Host supplies Contract handles and effects."
 agent/mcp/src/invoke.rs,530,src,complete,3,invoke.lsrk tools.lsrk query.lsrk,"K drives nonce, verification, approval, recheck, commit, budgets and audit. Host supplies snapshots, approval and atomic persistence."
-agent/mcp/src/lib.rs,973,src,complete,3,session.lsrk registry.lsrk dispatch.lsrk wire.lsrk limits.lsrk,"K owns protocol, catalog replacement, budgets, publication and ring order, eviction and slot bytes. Rust lends storage, typed handles and borrowed views."
+agent/mcp/src/lib.rs,973,src,complete,3,session.lsrk registry.lsrk dispatch.lsrk wire.lsrk limits.lsrk,"K owns protocol, catalog replacement, budgets, publication, sequence overflow refusal and ring order, eviction and slot bytes. Rust lends storage, typed handles and borrowed views."
 agent/mcp/src/query.rs,434,src,complete,3,query.lsrk,"K checks policy and cursors, builds typed requests, masks fields, packs rows and audits. Host supplies query results."
 agent/mcp/src/tools.rs,855,src,complete,3,tools.lsrk describe.lsrk invoke.lsrk dispatch.lsrk schema.lsrk,"K dispatch, argument validation, describe, probe, dry run, URL and denial handling. Operation K evaluates over host snapshots."
 agent/mcp/tests/dev_preflight.rs,625,test,replayed,3,oracle/harvest.rs oracle/replay.lsrk,8 tests. Two directly exercise Contract workspace policy with no MCP requests.

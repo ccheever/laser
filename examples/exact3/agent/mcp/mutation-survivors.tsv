@@ -8,3 +8,5 @@ dev_preflight.lsrk	164	false	true	This call always requests a hole. mcp_diag ret
 session.lsrk	70	commits	false	MCP_AUDIT_CAP and MCP_COMMIT_AUDIT_CAP are both 128 at this pin. Both paths test equality with 128 for every length.
 session.lsrk	217	commits	false	Both capacities are 128 at this pin. The bounds and modulus in the slot lookup are identical for both queues.
 wire.lsrk	83	i==0	false	Zero is the absent-item sentinel. mcp_next(0) uses mcp_end(0) and mcp_tag(0), both zero, so every remaining iteration returns zero too. The guard avoids redundant scans on an exhausted array.
+session.lsrk	205	false	true	The general and commit capacities are both 128. Selecting either for the same used count produces the same eviction flag.
+session.lsrk	224	commits	false	Both histories have capacity 128. The head, count and selected insertion slot use the same modulus and bounds.
