@@ -129,17 +129,16 @@ is proposed.
 ## Observations
 
 In the [prefix run](oracle/baseline.csv) the median Rust batch took
-0.966 ms and the median K batch 1.064 ms. K took an additional
-0.086 ms per pair at the median, with a range of 0.083 to 0.115 ms.
-An earlier run on the same host measured 1.82 to 1.92 ms in K and
-1.28 to 1.63 ms in Rust. Shared load and clock variation limit the
-precision of these comparisons.
+6.378 ms and the median K batch 3.813 ms. The median paired difference
+(K minus Rust) was −2.598 ms with a range of −7.634 to 7.261 ms.
+A previous run measured 0.966 ms and 1.064 ms on this host. The
+direction and magnitude vary too much to infer a speed advantage.
 
 All ten [simulation pairs](oracle/simulation.csv) reached the same final
 hash and passed the tick assertions. The median elapsed times were
-0.906 ms in Rust and 6.421 ms through the K adapter. The median paired
-difference was 5.456 ms, ranging from 4.881 to 10.168 ms. The median
-absolute difference between the two Rust runs was 0.090 ms. The adapter
+1.373 ms in Rust and 30.851 ms through the K adapter. The median paired
+difference was 28.429 ms, ranging from 14.653 to 39.012 ms. The median
+absolute difference between the two Rust runs was 1.661 ms. The adapter
 path was slower in every pair. These runs used release builds with
 overflow checks. They measured the combined algorithm and transport.
 
