@@ -472,3 +472,15 @@ a policy and two u32s, stage and index.
 | `cli_policy_begin`, `cli_policy_canonical` | Request canonicalization (1) and bind the resolved root for metadata (2). |
 | `cli_policy_directory`, `cli_policy_opened` | Require an existing directory and UTF-8 path before open (3). Publish (0) only after Directory accepts the canonical root. Stages 4, 5 and 6 mark IO, kind and encoding failure. |
 | `cli_policy_find` | Match the root and both full-width byte limits. |
+
+## Parameter lines
+
+[param_lines.lsrk](shared/param_lines.lsrk) uses the frozen
+`CliParamLine` and two u32 pairs, `CliParamAttribute` (key, value)
+and `CliParamAttributes` (first, count).
+
+| Operation | Contract |
+| --- | --- |
+| `cli_param_word` | Require an ASCII letter or underscore first, then letters, digits, underscores or hyphens. |
+| `cli_attributes_new`, `cli_attribute_insert` | Build a new suffix in syntax ATTRIBUTES order. Reject unknown, absent and duplicate fields. Supply the syntax ordinal and the Contract literal ID. |
+| `cli_param_line_add`, `cli_param_line_find` | Check the supplied name and kind spellings before storing, then search by component and name IDs. |

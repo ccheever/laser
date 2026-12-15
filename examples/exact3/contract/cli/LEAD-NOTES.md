@@ -191,6 +191,13 @@ input. The emitter still needs checked terms and its record cache.
 
 ## forma_edit
 
+For src/forma_param_lines.rs and src/forma_contract.rs import
+`shared/param_lines.lsrk`. Replace word and ParamLine construction
+with `cli_param_word` and `cli_param_line_add`. Build attrs via
+`cli_attributes_new` and `cli_attribute_insert` from the exact syntax
+ordinals. Store that list ID on the line. Use `cli_param_line_find`
+for remove and the appended row ID for ContractOp::AddParam.
+
 For src/forma_rows.rs and src/forma_contract.rs put each AtRow into
 `cli_at_row_add` from `shared/at_rows.lsrk`. Use the returned arena
 position as the SetRowAt payload. Replace splice's digest walk and
@@ -679,3 +686,6 @@ The audit rejected 39 of 40 changes with no timeouts. See the shared ledger.
 
 The `policy_config.lsrk` join on 335a4d45 passed 69 cases on each target.
 The audit rejected 40 of 40 changes with no timeouts.
+
+The `param_lines.lsrk` join on 335a4d45 passed 71 cases on each target.
+The audit rejected 39 of 40 changes with no timeouts. See the shared ledger.

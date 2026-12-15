@@ -31,7 +31,7 @@ vnext::injectors_of	map	contract/cli/src/vnext.rs	1254	published
 vnext::providers_of	map	contract/cli/src/vnext.rs	1254	published
 forma_rows::AtRow	payload	contract/cli/src/forma_contract.rs,contract/cli/src/forma_rows.rs	1118	published
 WorkspacePolicy	payload	contract/cli/src/cx.rs,contract/cli/src/session.rs,contract/cli/src/workspace_policy.rs	1055	published
-forma_param_lines::ParamLine	payload	contract/cli/src/forma_contract.rs,contract/cli/src/forma_param_lines.rs	1033	open
+forma_param_lines::ParamLine	payload	contract/cli/src/forma_contract.rs,contract/cli/src/forma_param_lines.rs	1033	published
 session::with_cx	callback	contract/cli/src/forma_import_css.rs,contract/cli/src/session.rs	974	open
 ResolveInputs	storage	contract/cli/src/resolve.rs	872	open
 cx::missing_file_key	callback	contract/cli/src/resolve.rs	872	open
