@@ -25,7 +25,7 @@ fn gr_ota_grants(j: Slice[u32],d: Slice[u8],i,pkg: u32,rows: Slice[u32],t: Slice
 			n=gr_format(edit dst:,p: n,fmt: b"OTA package `$` grant `%` exceeds store binary ceiling",a: name,b: label)
 	return n
 
-fn gr_ota(j: Slice[u32],d: Slice[u8],root,ceiling: u32,rows: Slice[u32],t: Slice[u8],store: Slice[u32],count: u32,wt: Slice[u8],edit dst: Slice[u8]) -> u32:
+pub fn gr_ota(j: Slice[u32],d: Slice[u8],root,ceiling: u32,rows: Slice[u32],t: Slice[u8],store: Slice[u32],count: u32,wt: Slice[u8],edit dst: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	let app=gr_field(j:,d:,i: root,key: b"app")
 	let pkgs=gr_field(j:,d:,i: root,key: b"packages")

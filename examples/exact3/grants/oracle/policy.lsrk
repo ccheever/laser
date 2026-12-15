@@ -33,10 +33,10 @@ fn gr_policy_vector(id: u32,a,b: Slice[u8],num: u32,z: Slice[u8]) -> bool:
 	var r: u64=0
 	if id==28:
 		if a.len>=7 and gr_eq(a: a.take(7),b: b"manual:"):
-			let fam=a.tail(7)
-			if gr_budgeted(gr_family(fam)): return false
-			let v=gr_budget_error(fam:,edit dst:,p: 0)
-			return gr_answer(z:,ok: false,s: dst.take(v))
+			let manual=gr_json(s: a.tail(7),edit j:,edit d:,edit doc:)
+			let graph=gr_json(s: b,edit j:,edit d:,edit doc:)
+			let v=gr_resolve(edit j:,d:,root: manual,graph:,edit doc:,rows:,t:,edit dst:)
+			return gr_answer(z:,ok: v==0,s: dst.take(v))
 		r=gr_resolved(source: a,graph_data: b,edit j:,edit d:,edit rows:,edit t:,edit doc:,edit dst:)
 	else:
 		let split=gr_find(s: a,c: 0)
