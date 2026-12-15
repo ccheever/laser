@@ -65,6 +65,9 @@ pub fn test_extra_tier_query() -> bool:
 	return pc_query_closer(found: false, best: 0.0, travel: 1.0)
 
 pub fn test_extra_tier_authoring() -> bool:
+	if pc_initial_velocity(motion: 0, still: false)!=2 or pc_initial_velocity(motion: 1, still: false)!=1: return false
+	if pc_set_motion(old: 2, next: 2, target: true, velocity: true, force: true)!=0: return false
+	if pc_set_motion(old: 2, next: 0, target: true, velocity: true, force: true)!=15: return false
 	if not pc_body_material(friction: 0.0, restitution: 0.0): return false
 	if pc_density(0.0): return false
 	if pc_rolling(registered: true, arm: f32_from_bits(0x7f800000), any_part: true)!=2: return false

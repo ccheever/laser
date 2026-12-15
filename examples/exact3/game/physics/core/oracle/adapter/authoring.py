@@ -155,6 +155,26 @@ fn pc_same<T:exact_game_data::Data>(root:bool,row:u32,now:Option<T>,old:Option<T
     code=replace(code,'let reciprocal =','pc_abi::pc_reciprocal(inverse).unwrap()')
     code=code.replace('if shape != old {','let action=pc_abi::pc_replace_shape(shape!=old,mass!=old_mass).unwrap(); if action&1!=0 {')
     code=code.replace('if mass != old_mass {','if action&2!=0 {').replace('if shape != old || mass != old_mass {','if action&4!=0 {')
+    code=code.replace('let first_target = match def.motion {','let first_target = match pc_abi::pc_initial_velocity(def.motion as u32,velocity==Velocity::default()).unwrap() {')
+    code=code.replace('Motion::Kinematic if velocity != Velocity::default() =>','1 =>')
+    code=code.replace('Motion::Static => {\n            valid(velocity == Velocity::default(),','2 => {\n            valid(false,')
+    code=code.replace('if rigid.motion_kind == motion as u8 {',"""
+    let old=rigid.motion_kind;let changes=|target,velocity,force|pc_abi::pc_set_motion(old.into(),motion as u32,target,velocity,force).unwrap();
+    if changes(false,false,false)==0 {""")
+    code=code.replace('if target.active != 0 {','if changes(target.active!=0,false,false)&2!=0 {')
+    code=code.replace('if read::<Velocity>(w, root) != Velocity::default() {','if changes(false,read::<Velocity>(w, root)!=Velocity::default(),false)&4!=0 {')
+    code=code.replace('if read::<Forces>(w, root) != Forces::default() {','if changes(false,false,read::<Forces>(w, root)!=Forces::default())&8!=0 {')
+    a=code.index('    valid(',code.index('fn set_rolling_resistance('))
+    b=code.index('    let mut parts',a)
+    code=code[:a]+"""
+    match pc_abi::pc_rolling(w.capability::<Physics>().rolling,arm,true).unwrap(){
+        1=>return Err(StepError::Invalid("rolling resistance requires register_rolling")),
+        2=>return Err(StepError::Invalid("nonfinite scalar")),
+        3=>return Err(StepError::Invalid("rolling resistance")),
+        _=>{}
+    }
+    let arm=check_finite(arm)?;
+"""+code[b:].replace('valid(!parts.is_empty(),','valid(pc_abi::pc_rolling(true,arm,!parts.is_empty()).unwrap()==0,')
     p.write_text(code)
     p=src/'tier_kinematic.rs'
     code=p.read_text()+pose
