@@ -17,6 +17,7 @@ for file in "$@"; do
             if [[ $file == audit.lsrk ]]; then cat ../world/vendor/game/store/{types,base/column_stats}.lsrk >> "$PRELUDE"; fi
             sed -n "/^fn gc_views_replay_${op}(/,/^$/p" oracle/replay.lsrk > "$root/oracle/replay.lsrk"
             if [[ $file == around.lsrk ]]; then sed -n '/^pub fn test_gc_views_around_/,/^$/p' oracle/replay.lsrk >> "$root/oracle/replay.lsrk"; fi
+            if [[ $file == audit.lsrk ]]; then sed -n '/^fn gc_views_replay_findings(/,/^$/p' oracle/replay.lsrk >> "$root/oracle/replay.lsrk"; fi
             grep "^${op} " oracle/vectors > "$root/oracle/vectors"
             ;;
         *)

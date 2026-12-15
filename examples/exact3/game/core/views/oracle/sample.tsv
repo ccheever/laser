@@ -1,84 +1,193 @@
 file	line	class	was	became	result
-around.lsrk	20	1	cursor[1]>0 and not paused	true	refused
+around.lsrk	4	3	1	2	refused
+around.lsrk	4	3	1	0	refused
+around.lsrk	5	3	2	1	refused
+around.lsrk	5	3	2	3	refused
+around.lsrk	6	3	3	4	refused
+around.lsrk	6	3	3	2	refused
+around.lsrk	7	3	4	3	refused
+around.lsrk	7	3	4	5	refused
+around.lsrk	8	3	5	4	refused
+around.lsrk	8	3	5	6	refused
+around.lsrk	9	3	6	7	refused
+around.lsrk	9	3	6	5	refused
+around.lsrk	10	3	7	8	refused
+around.lsrk	10	3	7	6	refused
+around.lsrk	11	3	8	7	refused
+around.lsrk	11	3	8	9	refused
+around.lsrk	12	3	9	10	refused
+around.lsrk	12	3	9	8	refused
+around.lsrk	15	3	0	1	refused
+around.lsrk	19	3	2	3	refused
+around.lsrk	19	3	2	1	refused
 around.lsrk	20	1	and	or	refused
+around.lsrk	20	1	>	>=	refused
 around.lsrk	20	1	cursor[1]>0 and not paused	false	refused
+around.lsrk	20	1	cursor[1]>0 and not paused	true	refused
+around.lsrk	20	1	not	(removed)	refused
+around.lsrk	20	3	1	2	refused
+around.lsrk	20	3	0	1	refused
+around.lsrk	20	3	1	0	refused
+around.lsrk	21	3	1	2	refused
+around.lsrk	21	3	1	0	refused
+around.lsrk	21	3	4	5	refused
+around.lsrk	21	3	4	3	refused
 around.lsrk	22	1	!=	==	refused
+around.lsrk	22	1	cursor[3]!=0	false	refused
 around.lsrk	22	1	cursor[3]!=0	true	refused
+around.lsrk	22	3	3	4	refused
+around.lsrk	22	3	3	2	refused
+around.lsrk	22	3	0	1	refused
+around.lsrk	28	1	cursor.len<5	false	refused
 around.lsrk	28	1	cursor.len<5	true	refused
 around.lsrk	28	1	<	<=	refused
+around.lsrk	28	3	0	1	refused
+around.lsrk	28	3	5	4	refused
+around.lsrk	28	3	5	6	refused
+around.lsrk	29	3	0	1	refused
+around.lsrk	30	1	op==0	true	refused
 around.lsrk	30	1	op==0	false	refused
 around.lsrk	30	1	==	!=	refused
+around.lsrk	30	3	0	1	refused
 around.lsrk	31	1	op==GC_VIEWS_PREPARE	false	refused
 around.lsrk	31	1	op==GC_VIEWS_PREPARE	true	refused
+around.lsrk	31	1	==	!=	refused
 around.lsrk	32	1	==	!=	refused
 around.lsrk	32	1	op==GC_VIEWS_UNPAUSED	true	refused
-around.lsrk	37	1	==	!=	refused
+around.lsrk	32	1	op==GC_VIEWS_UNPAUSED	false	refused
+around.lsrk	33	3	1	2	refused
+around.lsrk	33	3	1	0	refused
+around.lsrk	34	3	3	4	refused
+around.lsrk	34	3	0	1	refused
+around.lsrk	34	3	3	2	refused
+around.lsrk	35	3	4	3	refused
+around.lsrk	35	3	0	1	refused
+around.lsrk	35	3	4	5	refused
 around.lsrk	37	1	op==GC_VIEWS_PRESENT	true	refused
+around.lsrk	37	1	==	!=	refused
 around.lsrk	37	1	op==GC_VIEWS_PRESENT	false	refused
-around.lsrk	40	1	op==GC_VIEWS_EACH	true	refused
+around.lsrk	38	3	3	4	refused
+around.lsrk	38	3	3	2	refused
+around.lsrk	38	3	1	0	refused
+around.lsrk	38	3	1	2	refused
+around.lsrk	40	1	==	!=	refused
 around.lsrk	40	1	op==GC_VIEWS_EACH	false	refused
+around.lsrk	40	1	op==GC_VIEWS_EACH	true	refused
+around.lsrk	41	1	op==GC_VIEWS_RIGS	true	refused
 around.lsrk	41	1	==	!=	refused
 around.lsrk	41	1	op==GC_VIEWS_RIGS	false	refused
 around.lsrk	42	1	!=	==	refused
 around.lsrk	42	1	cursor[4]!=0	false	refused
 around.lsrk	42	1	cursor[4]!=0	true	refused
+around.lsrk	42	3	4	3	refused
+around.lsrk	42	3	4	5	refused
+around.lsrk	42	3	0	1	refused
 around.lsrk	44	1	or	and	refused
 around.lsrk	44	1	or	and	refused
-around.lsrk	44	1	<	<=	refused
 around.lsrk	44	1	op<GC_VIEWS_BEFORE or op>GC_VIEWS_AFTER or cursor[1]==0	false	refused
+around.lsrk	44	1	==	!=	refused
+around.lsrk	44	1	op<GC_VIEWS_BEFORE or op>GC_VIEWS_AFTER or cursor[1]==0	true	refused
+around.lsrk	44	1	<	<=	refused
 around.lsrk	44	1	>	>=	refused
-around.lsrk	45	1	and	or	refused
+around.lsrk	44	3	1	0	refused
+around.lsrk	44	3	0	1	refused
+around.lsrk	44	3	0	1	refused
+around.lsrk	44	3	1	2	refused
+around.lsrk	45	1	==	!=	refused
 around.lsrk	45	1	op==GC_VIEWS_BEFORE and proceed	true	refused
+around.lsrk	45	1	op==GC_VIEWS_BEFORE and proceed	false	refused
+around.lsrk	45	1	and	or	refused
 around.lsrk	46	1	!=	==	refused
+around.lsrk	46	3	2	3	refused
+around.lsrk	46	3	2	1	refused
 around.lsrk	47	1	and	or	refused
 around.lsrk	47	1	op==GC_VIEWS_TICK and ticked	true	refused
-around.lsrk	48	1	==	!=	refused
+around.lsrk	47	1	op==GC_VIEWS_TICK and ticked	false	refused
+around.lsrk	47	1	==	!=	refused
 around.lsrk	48	1	and	or	refused
+around.lsrk	48	1	==	!=	refused
+around.lsrk	48	1	!=	==	refused
+around.lsrk	48	3	1	0	refused
+around.lsrk	48	3	3	4	refused
+around.lsrk	48	3	1	2	refused
+around.lsrk	48	3	3	2	refused
+around.lsrk	48	3	0	1	refused
+around.lsrk	49	2	-	+	refused
+around.lsrk	49	3	1	2	refused
+around.lsrk	49	3	1	0	refused
+around.lsrk	49	3	1	0	refused
+around.lsrk	49	3	1	2	refused
+around.lsrk	49	3	1	2	refused
+around.lsrk	49	3	1	0	refused
 around.lsrk	50	1	frame.last	false	refused
+around.lsrk	50	1	frame.last	true	refused
+around.lsrk	50	3	4	5	refused
+around.lsrk	50	3	4	3	refused
+around.lsrk	50	3	1	0	refused
+around.lsrk	50	3	1	2	refused
+around.lsrk	51	1	frame.present	false	refused
 around.lsrk	51	1	frame.present	true	refused
 around.lsrk	52	1	frame.rig	true	refused
-around.lsrk	53	1	frame.last	false	SURVIVED
+around.lsrk	52	1	frame.rig	false	refused
 around.lsrk	53	1	frame.last	true	refused
-audit.lsrk	5	1	<	<=	refused
+around.lsrk	53	1	frame.last	false	refused
+around.lsrk	61	3	0	1	refused
+around.lsrk	62	1	last or not only_last	false	refused
+around.lsrk	62	1	not	(removed)	refused
+around.lsrk	62	1	last or not only_last	true	refused
+around.lsrk	62	1	or	and	refused
+around.lsrk	62	3	1	0	refused
+around.lsrk	62	3	1	2	refused
+around.lsrk	63	1	>	>=	refused
+around.lsrk	63	1	and	or	refused
+around.lsrk	63	1	paused and effective>1 and duplicate	true	refused
+around.lsrk	63	1	paused and effective>1 and duplicate	false	refused
+around.lsrk	63	1	and	or	refused
+around.lsrk	63	2	|	&	refused
+around.lsrk	63	3	1	0	refused
+around.lsrk	63	3	2	3	refused
+around.lsrk	63	3	1	2	refused
+around.lsrk	63	3	2	1	refused
 audit.lsrk	5	1	metrics.len<3	true	refused
 audit.lsrk	5	1	metrics.len<3	false	refused
-audit.lsrk	5	3	4	5	refused
-audit.lsrk	5	3	3	2	refused
-audit.lsrk	5	3	3	4	refused
-audit.lsrk	5	3	4	3	refused
-audit.lsrk	9	3	0	1	refused
-audit.lsrk	10	3	1	2	refused
-audit.lsrk	10	3	1	0	refused
-audit.lsrk	11	3	2	3	refused
-audit.lsrk	14	3	0	1	refused
+audit.lsrk	5	1	<	<=	refused
+audit.lsrk	15	1	>=	>	refused
 audit.lsrk	15	1	and	or	refused
+audit.lsrk	15	1	projected.present!=0 and f32_from_bits(amp)>=threshold and copied>=gs_saturating_bytes(a: projected.value, b: 2)	true	refused
 audit.lsrk	15	1	!=	==	refused
 audit.lsrk	15	1	projected.present!=0 and f32_from_bits(amp)>=threshold and copied>=gs_saturating_bytes(a: projected.value, b: 2)	false	refused
-audit.lsrk	15	1	>=	>	refused
-audit.lsrk	15	1	projected.present!=0 and f32_from_bits(amp)>=threshold and copied>=gs_saturating_bytes(a: projected.value, b: 2)	true	refused
 audit.lsrk	15	1	and	or	refused
 audit.lsrk	15	1	>=	>	refused
-audit.lsrk	15	3	2	3	refused
-audit.lsrk	15	3	2	1	refused
-audit.lsrk	15	3	0	1	refused
-audit.lsrk	16	3	1	2	refused
 audit.lsrk	17	1	and	or	refused
-audit.lsrk	17	1	allocated>=4 and live>0 and f32_from_bits(occ)<sparse and width>=16	true	refused
-audit.lsrk	17	1	allocated>=4 and live>0 and f32_from_bits(occ)<sparse and width>=16	false	refused
+audit.lsrk	17	1	>=	>	refused
+audit.lsrk	17	1	and	or	refused
 audit.lsrk	17	1	<	<=	refused
-audit.lsrk	17	1	and	or	refused
-audit.lsrk	17	1	and	or	refused
+audit.lsrk	17	1	allocated>=4 and live>0 and f32_from_bits(occ)<sparse and width>=16	true	refused
+audit.lsrk	17	1	>=	>	refused
 audit.lsrk	17	1	>	>=	refused
-audit.lsrk	17	1	>=	>	refused
-audit.lsrk	17	1	>=	>	refused
-audit.lsrk	17	3	16	15	refused
-audit.lsrk	17	3	0	1	refused
-audit.lsrk	17	3	4	3	refused
-audit.lsrk	17	3	4	5	refused
-audit.lsrk	17	3	16	17	refused
-audit.lsrk	18	2	|	&	refused
-audit.lsrk	18	3	2	3	refused
-audit.lsrk	18	3	2	1	refused
+audit.lsrk	17	1	and	or	refused
+audit.lsrk	17	1	allocated>=4 and live>0 and f32_from_bits(occ)<sparse and width>=16	false	refused
+audit.lsrk	28	1	<	<=	refused
+audit.lsrk	28	1	columns.len%8!=0 or findings.len<columns.len	false	refused
+audit.lsrk	28	1	!=	==	refused
+audit.lsrk	28	1	columns.len%8!=0 or findings.len<columns.len	true	refused
+audit.lsrk	28	1	or	and	refused
+audit.lsrk	32	1	<	<=	refused
+audit.lsrk	34	2	+	-	refused
+audit.lsrk	34	2	+	-	refused
+audit.lsrk	34	2	+	-	refused
+audit.lsrk	34	2	+	-	refused
+audit.lsrk	35	1	(mask&1)!=0	false	refused
+audit.lsrk	35	1	!=	==	refused
+audit.lsrk	35	1	(mask&1)!=0	true	refused
+audit.lsrk	35	2	&	|	refused
+audit.lsrk	37	2	+	-	refused
+audit.lsrk	39	2	+	-	refused
+audit.lsrk	41	1	(mask&2)!=0	false	refused
+audit.lsrk	41	1	(mask&2)!=0	true	refused
+audit.lsrk	41	1	!=	==	refused
+audit.lsrk	44	2	+	-	refused
+audit.lsrk	45	2	+	-	refused
 lens.lsrk	15	1	!=	==	refused
 lens.lsrk	15	2	&	|	refused
 lens.lsrk	15	3	0x7f800000	0x7f800001	refused
