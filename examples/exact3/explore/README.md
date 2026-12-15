@@ -33,8 +33,12 @@ artifacts while a test runs.
 
 Run `./check.sh` to regenerate Rust results, compare the committed snapshot,
 verify K with Lean, run all three test arms, reject mutations, run wasm32
-and exercise the scratch adapters. The script writes evidence.json and
-returns nonzero if a dependent fails. `./check.sh record` updates the snapshot.
+and exercise the scratch adapters. The script writes
+`$CARGO_TARGET_DIR/k/explore/evidence.json` and returns nonzero if a dependent
+fails. The checkout stays unchanged. `./check.sh record` writes a candidate
+vectors.txt beside the generated evidence and tests that candidate. Review
+and copy a changed snapshot to oracle/vectors.txt before the normal run.
+Publish the normal run's evidence.json in this directory after review.
 `./check.sh k-only` uses the committed vectors with no Rust tree, verifies
 the library and runs all three arms and wasm32. `./check.sh bench` reports
 alternating timings plus combined and separate peak RSS.

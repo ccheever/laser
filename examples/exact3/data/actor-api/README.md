@@ -39,8 +39,12 @@ artifacts while a test runs.
 
 Run `./check.sh` to regenerate Rust results, compare the committed snapshot,
 verify K with Lean, run all three test arms, reject mutations, run wasm32
-and exercise the scratch adapters. The script writes evidence.json and
-returns nonzero if a dependent fails. `./check.sh record` updates the snapshot.
+and exercise the scratch adapters. The script writes
+`$CARGO_TARGET_DIR/k/actor/evidence.json` and returns nonzero if a dependent
+fails. The checkout stays unchanged. `./check.sh record` writes a candidate
+vectors.txt beside the generated evidence and tests that candidate. Review
+and copy a changed snapshot to oracle/vectors.txt before the normal run.
+Publish the normal run's evidence.json in this directory after review.
 `./check.sh k-only` uses the committed vectors with no Rust tree, verifies
 the library and runs all three arms and wasm32. `./check.sh bench` reports
 alternating timings plus combined and separate peak RSS.
@@ -83,9 +87,11 @@ K converts BudgetError and selects the exact transition string. Rust lends
 the static field and provides storage with the required lifetime. It passes
 Option debug spellings to K for the protocol violation diagnostic. Predicate maps
 come from typed strings, with little-endian u32 byte lengths. The packed buffers
+are limited to u32::MAX bytes. An oversized field or table returns
+BudgetExceeded for actor_predicate_bytes before conversion. These buffers
 and continuation words are private adapter data, never a public wire protocol.
 
 The four K source files total 490 lines. Excluding vectors and manifests,
-the local oracle, probes, replay helpers and benchmark use 884 lines, the consumer
-check uses 45, the adapter uses 434 and check.sh uses 4. Shared scripts are
+the local oracle, probes, replay helpers and benchmark use 927 lines, the consumer
+check uses 45, the adapter uses 441 and check.sh uses 4. Shared scripts are
 counted in explore/README.md.

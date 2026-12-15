@@ -1,6 +1,11 @@
 use exact_data_actor_api as stock;
 use std::collections::BTreeMap;
 fn main() {
+    let max = u32::MAX as usize;
+    assert_eq!(port::table_length(max).unwrap(), u32::MAX);
+    assert!(matches!(port::table_length(max + 1),
+        Err(port::ActorError::BudgetExceeded {field: "actor_predicate_bytes", value, limit})
+        if value == max + 1 && limit == max));
     let mut d = port::ActorDoor::new("p", 1, 1, port::DecodeBudget::default());
     let mut r = stock::ActorDoor::new("p", 1, 1, stock::DecodeBudget::default());
     assert_eq!(d.finish_open_handle(37), r.finish_open_handle(37));

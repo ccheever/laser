@@ -45,6 +45,8 @@ def wasm(tests):
 
 def main():
     group('oracle')
+    if mode in ('check','record'):
+        (work/'evidence.json').unlink(missing_ok=True)
     raw=source()
     src=work/(name+'.lsrk')
     src.write_text(raw)
@@ -106,6 +108,7 @@ def main():
         vectors=vectors.replace('ACTOR_N','10',1).replace('ACTOR_N','1000',1)
     snapshot=Path('oracle/vectors.txt')
     if mode=='record':
+        snapshot=work/'vectors.txt'
         snapshot.write_text(vectors)
     assert snapshot.read_text()==vectors,'Rust vector drift'
     results.update(vectors_sha256=hashlib.sha256(vectors.encode()).hexdigest(),cases=vectors.count('pub fn test_'))
@@ -144,7 +147,8 @@ def main():
     group('rung3')
     print(run(sys.executable,Path(__file__).with_name('integrate.py')))
     results.update(json.loads((work/'integration.json').read_text()))
-    Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+    (work/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+    print('Evidence:',work/'evidence.json',flush=True)
     if any(not value.get('passed') or value.get('exit') for value in evidence.get('rung3',{}).values() if isinstance(value,dict)):
         sys.exit(1)
 main()
