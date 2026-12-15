@@ -6,25 +6,30 @@ partially ported ones. Rust remains the shipping implementation.
 
 ## Ownership and lifetime
 
-The session and its replaceable lease manager have distinct DoorStores.
-The coordinator registry,
+The session, its replaceable lease manager, the coordinator registry,
 handle table, each stream, view gate and published snapshot store have
-independent DoorStores. Each owner has an arena of tagged rows, an
-interned UTF-8 pool and a binary pool. Row zero is a transient result.
-The remaining indices are stable. Retiring a row clears its tag. Dropping
-the owner frees its arenas. Streams reuse ring slots. Other retired rows,
-old payloads and interned strings can accumulate until destruction.
+independent DoorStores. Row zero carries the current result. The schema
+prefix stays in place. After the host consumes each result, K archives
+events and resolved IDs separately and compacts pending arguments,
+contexts and temporary strings. Row indices in this region expire at
+collection. K also repacks overwritten durable and snapshot payloads.
+Streams reuse ring slots. Released handle slots record release order.
+
+The permanent symbol dictionary, caller-visible histories, journals and
+arena capacity can still grow with use. Tables use u32 offsets subject
+to the [compiler's native limits](BLOCKERS.md). Dropping an owner frees
+all its arenas.
 
 The generated native interface passes scalars and synchronous slices.
 The private step interface takes a command and twelve u64 words. Commands
-0 through 6 inspect or intern rows, 10 through 15 operate on handles,
+0 through 7 inspect or intern rows, 10 through 15 operate on handles,
 20 through 38 manage streams and 40 through 49 manage views. The 50 and
 60 ranges serve coordinator and lease actions. The remaining commands
 load typed inputs and apply session operations. Read [owner.lsrk](owner.lsrk)
 and [the command guide](oracle/README.md) together for the command layouts.
 Clients must use valid private packets. Untrusted text goes through UTF-8
 validation. Expected refusals are returned as statuses. A trap invalidates
-the owner. Clone copies the three arenas into a new owner.
+the owner. Cloneable tables copy rows, symbols, binary data and temporary bytes into a fresh owner.
 
 Lease admission, queue drain and cancellation run inside K. The adapter
 loans the lease tables and coordinator rows between owners under the
@@ -96,8 +101,8 @@ serialization audit. See [the type inventory](BLOCKERS.md). The runtime
 auth check in lib.rs calls K. Rust constant evaluation cannot call this
 binding. Rust also provides user-defined
 payload operations, Rust object layouts and borrow lifetimes. There is
-no claim for private Debug output, thread traits or running an Arena
-owner in Wasm. See [the study](research.md) and [probes](BLOCKERS.md).
+no claim for private Debug output, thread traits or a Wasm host ABI.
+The full K replay runs in Wasm with internal arenas. See [the study](research.md) and [probes](BLOCKERS.md).
 
 ## Checks
 
@@ -115,12 +120,12 @@ env -u RUST_TREE ./check.sh k-only
 
 The driver makes a disposable Exact3 copy under door-check beside
 CARGO_TARGET_DIR. It replaces that copy on each run. Each Cargo invocation
-uses --offline --locked. The new evidence.json and baseline.json stay
+uses --offline --locked. The new evidence.json, scaling.json and baseline.json stay
 in that output directory. The generated vectors.txt and skip.json must
 match the committed fixtures. To refresh evidence after a verified run,
-copy the output files to evidence.json and oracle/baseline.json here.
+copy them to evidence.json, oracle/scaling.json and oracle/baseline.json here.
 The K-only build runs Lean, native ABI checks, the three replay arms
-and portable Wasm against the committed vectors in door-k-only. To
+and both Wasm builds against the committed vectors in door-k-only. To
 assemble the owner alone, concatenate the .lsrk files in [order](order)
 with a newline between files, then use the owner build command in
 [evidence.json](evidence.json). The schema dependency has its own manifest.
@@ -130,8 +135,10 @@ invert the live-session gate. Both must fail tests in both packages before
 the positive integration can pass. After the ordinary comparisons,
 a separate instrumented build checks each public Rust method against
 thread-local counts of actual returns from the generated K bindings.
-The generated differential compares
-one million paths, one million URLs and every Unicode scalar. A further
+The check first verifies every vendor/base file against the newest published
+snapshot. The generated differential compares
+one million paths, one million URLs and every Unicode scalar for
+Debug escaping, upper case and lower case. A further
 million invalid UTF-8 loans must be refused by all three text entry points.
 
 Run `./mutate.sh` for the default sample on every local implementation
@@ -141,12 +148,19 @@ door-mutations beside CARGO_TARGET_DIR. See the [sample counts](oracle/mutations
 and [survivors](mutation-survivors.tsv).
 A surviving edit can give kmutate a nonzero exit even when equivalent.
 
-The committed adapter has 2,496 Rust lines, including 165 unchanged schema
-loan lines. The harness has 1,894 Rust lines and 1,236 lines of Python, K
-replay and JavaScript. The two shell launchers, 38 mutation entries,
-generated ABI files, extracted declarations, vector data and vendored K are
-separate. No scaffolding counts toward port coverage.
+Scaffolding, generated bindings, extracted declarations, vectors and
+vendored K are excluded from coverage.
 
 The baseline alternates paired optimized runs over the same five origins
 and checks both counts. [Raw measurements](oracle/baseline.json) include
 process peak RSS. The workload isolates a scalar query and its ABI cost.
+
+The [session workload](oracle/scaling.rs) compares release builds at
+200, 800 and 1,600 sequential admissions and completions. It checks all
+arguments and every completion. K must release every temporary byte and
+return to the same active sizes after each pair. The check compares
+trace lengths and records [wall times](oracle/scaling.json) separately.
+
+This crate returns no floating-point NaN result to compare. Its
+predicates compare finite JSON numbers and its diagnostics return text.
+No platform transcendental routine is involved.

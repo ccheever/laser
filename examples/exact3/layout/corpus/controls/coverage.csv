@@ -1,0 +1,8 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+layout/corpus/src/controls/mod.rs,383,src,partial,2,mod.lsrk flex_keywords.lsrk effect_controls.lsrk,K numbers measured boxes and renders nested markup and extra CSS from typed raw parts. Rust retains construction and the engine style writer and effect lowering.
+layout/corpus/src/controls/client.rs,117,src,partial,2,client.lsrk,K validates each frame and distinguishes type and unit and arity errors. Rust serializes each input Value and owns the JSON envelope and Bun process.
+layout/corpus/src/controls/read.rs,369,src,partial,2,read.lsrk,K unions intervals and computes both axis extents using the engine helper. Rust builds the solver tree and drives jobs and shapes and collects fragments.
+layout/corpus/src/controls/families.rs,1098,src,partial,2,families.lsrk,K chooses all thirteen family runs in order and checks integral and fractional size conversion. Rust retains the individual constructors and seed stream.
+layout/corpus/src/controls/tests.rs,248,test,partial,2,tests.lsrk oracle/offline.py,All three active cases run with the K markup and geometry operations. K also renders frame lists. The ignored live comparison needs the pinned browser.
+layout/corpus/src/controls/flex_keywords.rs,205,src,partial,2,flex_keywords.lsrk,K generates all 288 tuples and formats keyword declarations. Rust assembles the templates and labels and handles the positioned case and style writes.
+layout/corpus/src/controls/effect_controls.rs,88,src,partial,2,effect_controls.lsrk,K emits the 63 ordered effect parameters including translation bits and renders effect CSS. Rust builds and labels each case.

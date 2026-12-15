@@ -54,6 +54,10 @@ fn jv_chain(hash: u64, ty, width: u32) -> u32:
 	return as_u32((hash^as_u64(ty))%as_u64(width))
 
 fn jv_keep(s, spec: Slice[u8], types: Arena[JvType], fields: Arena[JvField], ty, id: u32, edit t: Arena[JvNode], edit pool: Arena[u8], edit rows: Arena[JvRow], edit data: Arena[u8], edit heads: Arena[u32], edit links: Arena[u32], edit hits: u32, collide: bool) -> bool:
+	var value: Arena[u8]=arena_new(0)
+	return jv_keep_into(s:, spec:, types:, fields:, ty:, id:, edit t:, edit pool:, edit rows:, edit data:, edit heads:, edit links:, edit hits:, collide:, edit value:)
+
+fn jv_keep_into(s, spec: Slice[u8], types: Arena[JvType], fields: Arena[JvField], ty, id: u32, edit t: Arena[JvNode], edit pool: Arena[u8], edit rows: Arena[JvRow], edit data: Arena[u8], edit heads: Arena[u32], edit links: Arena[u32], edit hits: u32, collide: bool, edit value: Arena[u8]) -> bool:
 	var v=t[id]
 	let size=v.end-v.start
 	if size<64 or v.tag!=JV_OBJECT: return true
@@ -90,7 +94,6 @@ fn jv_keep(s, spec: Slice[u8], types: Arena[JvType], fields: Arena[JvField], ty,
 	else:
 		if bucket>=8: return true
 		var why: Arena[u8]=arena_new(0)
-		var value: Arena[u8]=arena_new(0)
 		if not jv_decode(spec:, types:, fields:, ty:, t:, pool:, root: id, projection: false, edit buf: value, edit why:): return false
 		if why.len!=0: return true
 		let at=data.len
@@ -111,6 +114,9 @@ fn jv_keep(s, spec: Slice[u8], types: Arena[JvType], fields: Arena[JvField], ty,
 // nested list value. Independent sibling lists retain separate type IDs.
 fn jv_prepare(s, spec: Slice[u8], types: Arena[JvType], fields: Arena[JvField], root: u32, edit t: Arena[JvNode], edit pool: Arena[u8], edit rows: Arena[JvRow], edit data: Arena[u8], edit heads: Arena[u32], edit links: Arena[u32], edit hits: u32, collide: bool) -> bool:
 	var work: Arena[JvFrame]=arena_new(0)
+	return jv_prepare_in(s:, spec:, types:, fields:, root:, edit t:, edit pool:, edit rows:, edit data:, edit heads:, edit links:, edit hits:, collide:, edit work:)
+
+fn jv_prepare_in(s, spec: Slice[u8], types: Arena[JvType], fields: Arena[JvField], root: u32, edit t: Arena[JvNode], edit pool: Arena[u8], edit rows: Arena[JvRow], edit data: Arena[u8], edit heads: Arena[u32], edit links: Arena[u32], edit hits: u32, collide: bool, edit work: Arena[JvFrame]) -> bool:
 	if not work.push(jv_frame(ty: types.len-1, id: root, field: JV_END)): return false
 	let limit=t.len
 	for i in 0..<limit:
@@ -149,10 +155,13 @@ fn jv_prepare(s, spec: Slice[u8], types: Arena[JvType], fields: Arena[JvField], 
 	return true
 
 fn jv_reuse(s, spec: Slice[u8], edit rows: Arena[JvRow], edit data: Arena[u8], edit hits: u32, collide: bool, edit dst: Arena[u8]) -> bool:
-	var types: Arena[JvType]=arena_new(0)
-	var fields: Arena[JvField]=arena_new(0)
 	var t: Arena[JvNode]=arena_new(0)
 	var pool: Arena[u8]=arena_new(0)
+	return jv_reuse_in(s:, spec:, edit rows:, edit data:, edit hits:, collide:, edit dst:, edit t:, edit pool:)
+
+fn jv_reuse_in(s, spec: Slice[u8], edit rows: Arena[JvRow], edit data: Arena[u8], edit hits: u32, collide: bool, edit dst: Arena[u8], edit t: Arena[JvNode], edit pool: Arena[u8]) -> bool:
+	var types: Arena[JvType]=arena_new(0)
+	var fields: Arena[JvField]=arena_new(0)
 	var c=JvCursor(native: false, at: 0, back: 0)
 	let e=jv_parse(s:, edit t:, edit pool:, edit c:)
 	if e==JV_END: return false
@@ -175,8 +184,7 @@ fn jv_candidates(s, spec: Slice[u8], types: Arena[JvType], fields: Arena[JvField
 	if envelope.tag==JV_OBJECT:
 		var heads: Arena[u32]=arena_new(0)
 		var links: Arena[u32]=arena_new(0)
-		for i in 0..<limit:
-			if not heads.push(JV_END): return false
+		if not jv_heads(edit heads:, limit:): return false
 		for i in 0..<rows.len:
 			let r=rows[i]
 			let slot=jv_chain(hash: r.hash, ty: r.ty, width: limit)
@@ -188,4 +196,9 @@ fn jv_candidates(s, spec: Slice[u8], types: Arena[JvType], fields: Arena[JvField
 			if jv_bytes(pool:, at: v.key, n: v.size, s: b"value"):
 				if not jv_prepare(s:, spec:, types:, fields:, root: candidate, edit t:, edit pool:, edit rows:, edit data:, edit heads:, edit links:, edit hits:, collide:): return false
 			candidate=v.link
+	return true
+
+fn jv_heads(edit heads: Arena[u32], limit: u32) -> bool:
+	for i in 0..<limit:
+		if not heads.push(JV_END): return false
 	return true

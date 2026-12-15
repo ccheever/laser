@@ -1,6 +1,6 @@
 {
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "commands": [
@@ -181,9 +181,9 @@
       ]
     },
     "census": {
-      "approved": 188,
-      "residual": 164,
-      "source_sha256": "06f1f94c143b0ebd1dd44b2a936889d3f194fed60e171047a9b7f5729afc1c5b",
+      "approved": 190,
+      "residual": 165,
+      "source_sha256": "4e1970620fec92981bc3918ebc4c36e0753bb1ad8c2381a3b11fb31871c9f3b5",
       "tests": 16,
       "arms": [
         "native-o3",
@@ -328,8 +328,8 @@
   "streams": 2004,
   "stream_sha256": "854dd21b6c051a528cc4ea3090e41f7c7738fd1540bd2416d45d811a34b107d7",
   "library": {
-    "approved": 414,
-    "residual": 425
+    "approved": 532,
+    "residual": 519
   },
   "oracle": {
     "mirror": 1000000,
@@ -370,11 +370,16 @@
           "dt_census_capacity",
           "dt_census_observe",
           "dt_census_passed",
+          "dt_chunks",
+          "dt_compare",
+          "dt_compare_flatten",
+          "dt_compare_suffix",
           "dt_mirror_apply",
           "dt_mirror_capacity",
           "dt_mirror_message",
           "dt_mirror_preorder",
           "dt_mirror_test_id",
+          "dt_omitted_at",
           "dt_refusal_class",
           "dt_rng_below",
           "dt_rng_chance",
@@ -383,6 +388,9 @@
           "dt_rng_pick",
           "dt_rng_range",
           "dt_rng_weighted",
+          "dt_seed_of",
+          "dt_shrink",
+          "dt_shrink_groups",
           "dt_state_item",
           "dt_state_value"
         ],
@@ -397,6 +405,7 @@
         "ignored": 0,
         "failures": [],
         "calls": [
+          "dt_chunks",
           "dt_mirror_apply",
           "dt_mirror_capacity",
           "dt_mirror_message",
@@ -408,6 +417,7 @@
           "dt_rng_pick",
           "dt_rng_range",
           "dt_rng_weighted",
+          "dt_seed_of",
           "dt_state_value"
         ]
       },
@@ -418,6 +428,9 @@
         "ignored": 0,
         "failures": [],
         "calls": [
+          "dt_chunks",
+          "dt_compare",
+          "dt_compare_flatten",
           "dt_mirror_apply",
           "dt_mirror_capacity",
           "dt_mirror_preorder",
@@ -426,6 +439,7 @@
           "dt_rng_chance",
           "dt_rng_new",
           "dt_rng_pick",
+          "dt_seed_of",
           "dt_state_value"
         ]
       }

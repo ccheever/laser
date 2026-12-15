@@ -1,0 +1,172 @@
+const WEB_RECORDS_STATIC: u32=0
+const WEB_RECORDS_REGION_FALLBACK: u32=1
+const WEB_RECORDS_REPEATED: u32=2
+const WEB_RECORDS_CREDENTIAL_ADDRESS: u32=3
+const WEB_RECORDS_INPUT: u32=4
+const WEB_RECORDS_URL_CONTINUITY: u32=5
+const WEB_RECORDS_IO: u32=6
+const WEB_RECORDS_USAGE: u32=7
+
+fn web_records_field(tag: u32, title: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if tag==WEB_RECORDS_STATIC:
+		if title: return host_copy(s: b"The route needs an active region", edit dst:)
+		return host_copy(s: b"web.static-required", edit dst:)
+	if tag==WEB_RECORDS_REGION_FALLBACK:
+		if title: return host_copy(s: b"The full route session is published", edit dst:)
+		return host_copy(s: b"web.region-fallback", edit dst:)
+	if tag==WEB_RECORDS_REPEATED:
+		if title: return host_copy(s: b"An active plan site needs separate instances", edit dst:)
+		return host_copy(s: b"web.repeated-active-site", edit dst:)
+	if tag==WEB_RECORDS_CREDENTIAL_ADDRESS:
+		if title: return host_copy(s: b"A credential value can reach an address", edit dst:)
+		return host_copy(s: b"web.credential-in-address", edit dst:)
+	if tag==WEB_RECORDS_INPUT:
+		if title: return host_copy(s: b"The static build input is invalid", edit dst:)
+		return host_copy(s: b"web.input-invalid", edit dst:)
+	if tag==WEB_RECORDS_URL_CONTINUITY:
+		if title: return host_copy(s: b"A previously published static URL was removed without a redirect", edit dst:)
+		return host_copy(s: b"web.url-continuity", edit dst:)
+	if tag==WEB_RECORDS_IO:
+		if title: return host_copy(s: b"The static build cannot finish", edit dst:)
+		return host_copy(s: b"web.environment", edit dst:)
+	if tag==WEB_RECORDS_USAGE:
+		if title: return host_copy(s: b"The static operation needs different arguments", edit dst:)
+		return host_copy(s: b"web.usage", edit dst:)
+	return -3
+
+@export_abi
+pub fn web_records_catalog(tag: u32, title: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	return web_records_field(tag:, title:, edit dst:)
+
+const WEB_RECORDS_COMMAND: Slice[u8]=b"[\"exact\",\"--static-web\",\"build\",\"APP\",\"--out\",\"DIRECTORY\"]"
+const WEB_RECORDS_HINT: Slice[u8]=b"Use build APP --out NEW_DIRECTORY [--dev] [--fragment ID] [--previous DIRECTORY] [--agent-manifest] [--json]"
+
+fn web_records_range_json(file: Slice[u8], r: DgRange, edit w: HostWriter, edit dst: Slice[u8]) -> unit:
+	facets no_gc, fuel
+	web_records_put(edit w:, edit dst:, s: b"{\"file\":")
+	web_records_quote(edit w:, edit dst:, s: file)
+	web_records_put(edit w:, edit dst:, s: b",\"start\":")
+	web_records_dec(edit w:, edit dst:, x: as_u64(r.start))
+	web_records_put(edit w:, edit dst:, s: b",\"end\":")
+	web_records_dec(edit w:, edit dst:, x: as_u64(r.end))
+	web_records_put(edit w:, edit dst:, s: b",\"line\":")
+	web_records_dec(edit w:, edit dst:, x: r.line)
+	web_records_put(edit w:, edit dst:, s: b",\"column\":")
+	web_records_dec(edit w:, edit dst:, x: r.column)
+	web_records_put(edit w:, edit dst:, s: b"}")
+
+fn web_records_class(tag: u32) -> u32:
+	if tag==WEB_RECORDS_IO: return 2
+	if tag==WEB_RECORDS_USAGE: return 1
+	return 0
+
+fn web_records_emit(id: Slice[u8], cls: u32, warning: bool, msg, fix, actual, file: Slice[u8], located: bool, r: DgRange, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not dg_utf(id) or not dg_utf(msg) or not dg_utf(fix) or not dg_utf(file): return -2
+	var w=HostWriter(at: 0, failed: false)
+	web_records_put(edit w:, edit dst:, s: b"{\"id\":")
+	web_records_quote(edit w:, edit dst:, s: id)
+	if cls==0: web_records_put(edit w:, edit dst:, s: b",\"class\":\"finding\"")
+	else if cls==1: web_records_put(edit w:, edit dst:, s: b",\"class\":\"usage\"")
+	else if cls==2: web_records_put(edit w:, edit dst:, s: b",\"class\":\"environment\"")
+	else if cls==3: web_records_put(edit w:, edit dst:, s: b",\"class\":\"internal\"")
+	else: return -3
+	if warning: web_records_put(edit w:, edit dst:, s: b",\"severity\":\"warning\"")
+	else: web_records_put(edit w:, edit dst:, s: b",\"severity\":\"error\"")
+	web_records_put(edit w:, edit dst:, s: b",\"message\":")
+	web_records_quote(edit w:, edit dst:, s: msg)
+	web_records_put(edit w:, edit dst:, s: b",\"range\":")
+	if located: web_records_range_json(file:, r:, edit w:, edit dst:)
+	else: web_records_put(edit w:, edit dst:, s: b"null")
+	web_records_put(edit w:, edit dst:, s: b",\"lost\":\"No site is published.\",\"expected\":null,\"actual\":")
+	if actual.len==0: web_records_put(edit w:, edit dst:, s: b"null")
+	else: web_records_quote(edit w:, edit dst:, s: actual)
+	web_records_put(edit w:, edit dst:, s: b",\"related\":[],\"host_fact\":{\"host\":\"web\",\"fact\":\"This emitter supports static elements, declared URL/resource snapshots, document links, scalar action parameters, text input and declared asynchronous list resources.\"},\"fixes\":[{\"title\":")
+	web_records_quote(edit w:, edit dst:, s: fix)
+	web_records_put(edit w:, edit dst:, s: b",\"applicability\":\"none\",\"action\":{\"kind\":\"command\",\"argv\":")
+	web_records_put(edit w:, edit dst:, s: WEB_RECORDS_COMMAND)
+	web_records_put(edit w:, edit dst:, s: b"}}],\"doc\":\"web/README.md#refusals\",\"consequences\":[]}")
+	return host_result(w)
+
+@export_abi
+pub fn web_records_refusal(id: Slice[u8], cls: u32, warning: bool, msg, fix: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let r=DgRange(start: 0,end: 0,line: 1,column: 1)
+	return web_records_emit(id:, cls:, warning:, msg:, fix:, actual: b"", file: b"", located: false, r:, edit dst:)
+
+@export_abi
+pub fn web_records_diagnostic(tag: u32, msg, fix: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,64]=fixed_new()
+	let n=web_records_field(tag:, title: false, edit dst: buf.as_mut_slice())
+	if n<0: return n
+	return web_records_refusal(id: buf.as_slice().take(as_u32(n)), cls: web_records_class(tag), warning: tag==WEB_RECORDS_REGION_FALLBACK, msg:, fix:, edit dst:)
+
+@export_abi
+pub fn web_usage(msg, version: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not dg_utf(version) or not dg_utf(msg): return -2
+	var w=HostWriter(at: 0,failed: false)
+	web_records_put(edit w:, edit dst:, s: b"{\"envelope\":")
+	web_records_dec(edit w:, edit dst:, x: as_u64(OP_VERSION))
+	web_records_put(edit w:, edit dst:, s: b",\"verb\":null,\"verdict\":\"usage\",\"exit_code\":")
+	web_records_dec(edit w:, edit dst:, x: as_u64(op_exit(2)))
+	web_records_put(edit w:, edit dst:, s: b",\"result\":null,\"findings\":[")
+	let n=web_records_diagnostic(tag: WEB_RECORDS_USAGE, msg:, fix: WEB_RECORDS_HINT, edit dst: dst.tail_mut(w.at))
+	if n<0: return n
+	w.at+=as_u32(n)
+	web_records_put(edit w:, edit dst:, s: b"],\"next\":[{\"argv\":")
+	web_records_put(edit w:, edit dst:, s: WEB_RECORDS_COMMAND)
+	web_records_put(edit w:, edit dst:, s: b",\"why\":")
+	web_records_quote(edit w:, edit dst:, s: WEB_RECORDS_HINT)
+	web_records_put(edit w:, edit dst:, s: b",\"applicability\":\"none\"}],\"artifacts\":[],\"receipt\":{\"tool\":\"exact-static-web\",\"version\":")
+	web_records_quote(edit w:, edit dst:, s: version)
+	web_records_put(edit w:, edit dst:, s: b",\"argv\":[],\"input\":null,\"elapsed_ms\":0}}")
+	return host_result(w)
+
+// Select the host read before receiving the file contents.
+@export_abi
+pub fn web_records_compiler_file(has_file: bool, file, entry: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if has_file: return web_records_raw(s: file, edit dst:)
+	return web_records_raw(s: entry, edit dst:)
+
+fn web_records_raw(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if dst.len<s.len: return -1
+	for i in 0..<s.len: dst[i]=s[i]
+	return as_i64(s.len)
+
+@export_abi
+pub fn web_records_compiler_refusal(pass, id, msg, app, file, bytes: Slice[u8], read_ok: bool, line, col, stop: u32, edit name: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not dg_utf(pass) or not dg_utf(id) or not dg_utf(msg): return -2
+	let offset=web_records_path(app:, path: file, display: false)
+	var begin: u32=0
+	if offset>=0: begin=as_u32(offset)
+	let length=web_records_key(path: file.tail(begin), windows: false, edit dst: name)
+	if length<0: return length
+	let found=read_ok and dg_utf(bytes)
+	var size: u32=0
+	if found: size=bytes.len
+	let filename=name.take(as_u32(length))
+	if web_records_eq(a: pass, b: b"app"):
+		var pointer: u32=0
+		var fix: u32=0
+		if msg.len!=0 and msg[0]==47:
+			let split=base_find(s: msg, needle: b": ", start: 0)
+			if split>=0:
+				pointer=as_u32(split)
+				fix=pointer+2
+		let r=DgRange(start: 0,end: size,line: 1,column: 1)
+		return web_records_emit(id:, cls: 0, warning: false, msg:, fix: msg.tail(fix), actual: msg.take(pointer), file: filename, located: true, r:, edit dst:)
+	let text=bytes.take(size)
+	let start=web_records_offset(text:, line:, col:)
+	let end=web_records_offset(text:, line:, col: stop)
+	let r=dg_range(s: text, start:, end:)
+	let remedy=b"Repair the Contract source at the compiler's range"
+	if web_records_eq(a: id, b: b"contract-module-target-unsupported"):
+		return web_records_emit(id:, cls: 0, warning: false, msg:, fix: remedy, actual: b"", file: filename, located: found, r:, edit dst:)
+	return web_records_emit(id: b"web.input-invalid", cls: 0, warning: false, msg:, fix: remedy, actual: b"", file: filename, located: found, r:, edit dst:)

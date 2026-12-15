@@ -48,7 +48,10 @@ K checks the list axis, layout, keys, reveal, nested bounds, template
 shape, insets, point ranges and stability across resolved theme modes.
 It chooses matching length entries and alias requests and normalizes
 the tagged dimensions supplied by the kernel. K stably sorts field
-pointers and chooses the first span for overlap diagnostics.
+pointers and chooses the first span for overlap diagnostics. K also
+indexes read spans and draft shapes, folds the point constraints of
+ternary leaves and orders shorthand insets. See NOTES.md for the
+index lifetimes and growth protocol.
 
 The hosted adapter still allocates typed Rust storage, projects syntax
 and type facts, expands classes, looks up scopes, executes kernel style calls,
@@ -65,6 +68,8 @@ LASER_LEAN_CHECK and K_PIN from the compiler environment. Set RUST_TREE
 to the pinned Exact3 checkout or supply EXACT3_BASE. If the reference
 has no Git metadata, supply EXACT3_PIN. CARGO_TARGET_DIR and LASER_CACHE_DIR
 can point at writable scratch directories. Use RUSTUP_TOOLCHAIN=1.100.1.
+The driver compares all shared vendor/base K files with published
+snapshots, prints their versions and rejects unpublished copies.
 The check uses offline locked Cargo, rustc, Python 3.9+ and Node. It builds
 the unmodified reference, compares vectors, verifies and builds K, runs
 three-arm parity and seeded mutations, runs the Wasm tests and builds
@@ -88,6 +93,8 @@ evidence.json it also provides a copy for the parent driver.
   Compare vectors.jsonl in the printed directory with oracle/vectors.jsonl
   before accepting a new reference.
 * `./check.sh bench` runs the two implementations with alternating order.
+  This is the only release Cargo build. It disables thin LTO so the
+  standalone rustc invocation can link the benchmark on macOS.
 * `python3 -B oracle/adapter/audit.py BUILD` replays each assigned test
   separately using the Cargo executables in BUILD's contract-lower.log.
   Compare its output with [the trace table](oracle/reach.tsv). A dash
@@ -95,7 +102,9 @@ evidence.json it also provides a copy for the parent driver.
   in that test. It does not imply every input reached every stage.
 
 The seeded input check covers reach lengths, GraphQL root names, served
-fetches, field pointers and duplicate declarations. The companion
+fetches, field pointers, duplicate declarations, draft cache operations
+and subject membership. The index tests compare with Rust HashMap and
+HashSet and record insertion times for 1,000 to 64,000 distinct drafts. The companion
 `python3 -B oracle/theme.py BUILD` in the main check compares complete
 theme expressions and aliases with the private Rust function. It uses
 the build's Cargo JSON, K archive and generated binding. The results
@@ -116,7 +125,7 @@ To repeat the mutation sample, provide a writable TMPDIR and run
 export CL_LOWER="$(cd .. && pwd)"
 while read -r file; do
   export CL_MODULE="${file%.lsrk}"
-  kmutate "$file" --root . --max 40 --timeout 120 \
+  kmutate "$file" --root . --seed 13 --max 40 --timeout 120 \
     --run './check.sh probe' --out "$TMPDIR/$CL_MODULE.tsv"
 done < sources.txt
 ```
@@ -126,10 +135,10 @@ and private tests. The ordinary parity test includes the whole join.
 
 ## Size
 
-The seven production K files total 1,249 physical lines. The adapter,
+The seven production K files total 1,362 physical lines. The adapter,
 including its installer, wrapper, work replay and binding audits,
-contains 1,855 lines. The remaining oracle programs and check scripts
-total 2,277 lines including 860 in the K replay. The reproducers add
-71 lines. Counts exclude data, generated bindings and reports.
+contains 1,893 lines. The remaining oracle programs and check scripts
+total 2,673 lines including 1,151 in the K replay. The reproducers add
+74 lines. Counts exclude data, generated bindings and reports.
 Only production K counts toward the port. The four Rust integration
 files and the original work test module run from the reference tree.

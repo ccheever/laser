@@ -1,0 +1,105 @@
+fn sw_test_frame_width(n, at: u32) -> u32:
+	if at==n: return 0
+	return 1
+
+// The recorder uses 123 consecutive parts in three equal leaves.
+// Rank zero precedes the first key and rank 124 follows the last.
+fn sw_test_table_route(keys, reads, visits: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u32,8]=fixed_new()
+	var stack: FixedArray[u32,429]=fixed_new()
+	var next: u32=0
+	var seen: u32=0
+	var reply: u32=0
+	var level: u32=0
+	var count: u32=0
+	var base: u32=0
+	let fences=b"\x01\x2a\x53"
+	for i in 0..<400:
+		let op=sw_tree_frames(edit s: s.as_mut_slice(), edit stack: stack.as_mut_slice(), writing: false, count: keys.len, added: 0, expected: SW_NONE, level:, entries: count, result: reply, fence: b"", drop_key: b"", insert: b"", reaches: false, whole: false)
+		reply=0
+		if op==0: return next==reads.len and seen==visits.len
+		let idx=s[2]
+		let lo=s[3]
+		let hi=s[4]
+		if op==1 or op==2:
+			if next>=reads.len: return false
+			if op==1:
+				if reads[next]!=3: return false
+				level=1
+				count=3
+			else:
+				if as_u32(reads[next])!=idx or s[7]!=0: return false
+				level=0
+				count=41
+				base=idx*41
+			next+=1
+			continue
+		if op==3: continue
+		if lo>hi or hi>keys.len: return false
+		if op==6:
+			if lo==hi: return false
+			if s[1]==1: reply=sw_test_below(keys: fences, start: 0, bound: keys[lo], equal: true)
+			else:
+				let k=as_u32(keys[lo])
+				if k>base+1: reply=k-1-base
+				if reply>41: reply=41
+			continue
+		if op==7:
+			reply=sw_test_below(keys: keys.take(hi), start: lo, bound: fences[idx], equal: false)
+			continue
+		if op==8 or op==9:
+			reply=sw_test_below(keys: keys.take(hi), start: lo, bound: as_u8(base+idx+1), equal: op==9)
+			continue
+		if op!=10 or seen+3>visits.len: return false
+		if as_u32(visits[seen])!=base+idx or as_u32(visits[seen+1])!=lo or as_u32(visits[seen+2])!=hi: return false
+		seen+=3
+	return false
+
+fn sw_test_table_rewrite(removed, added: Slice[u8], moving, whole: bool, reads: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u32,8]=fixed_new()
+	var stack: FixedArray[u32,429]=fixed_new()
+	var next: u32=0
+	var level: u32=0
+	var count: u32=0
+	var child: u32=0
+	var start: u32=0
+	var drop_at: u32=0
+	var add_at: u32=0
+	let fences=b"\x2a\x53\x7c\x7d"
+	for i in 0..<120:
+		let op=sw_tree_frames(edit s: s.as_mut_slice(), edit stack: stack.as_mut_slice(), writing: true, count: removed.len, added: added.len, expected: SW_NONE, level:, entries: count, result: 0, fence: fences.tail(start).take(1), drop_key: removed.tail(drop_at).take(sw_test_frame_width(n: removed.len, at: drop_at)), insert: added.tail(add_at).take(sw_test_frame_width(n: added.len, at: add_at)), reaches: moving, whole:)
+		if op==0: return next==reads.len and child==3
+		if op==1 or op==2:
+			if next>=reads.len: return false
+			if op==1:
+				if reads[next]!=3: return false
+				level=1
+				count=3
+			else:
+				if as_u32(reads[next])!=child or s[2]!=child or s[7]!=0: return false
+				level=0
+				count=41
+			next+=1
+		else if op==3:
+			if child!=3: return false
+		else if op==4:
+			let lo=as_u8(1+child*41)
+			let hi=as_u8(42+child*41)
+			if s[3]!=sw_test_below(keys: removed, start: 0, bound: lo, equal: false): return false
+			if s[4]!=sw_test_below(keys: removed, start: 0, bound: hi, equal: false): return false
+			if s[5]!=sw_test_below(keys: added, start: 0, bound: lo, equal: false): return false
+			if s[6]!=sw_test_below(keys: added, start: 0, bound: hi, equal: false): return false
+			child+=1
+		else if op==11:
+			if s[2]!=child: return false
+		else if op==12:
+			if s[2]!=child: return false
+			child+=1
+		else if op==13:
+			start=s[2]
+			drop_at=s[3]
+			add_at=s[5]
+		else: return false
+	return false

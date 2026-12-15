@@ -29,6 +29,18 @@ fn ce_binding_value(field, start, size: u32, code: Slice[u8]) -> u32:
 	if ce_nonliteral(code:code.tail(start).take(size)): return 1
 	return 0
 
+// Outside rows need no further property reads. Ask for the semantic
+// tag (1), popover presence (2) or neither (0).
+@export_abi
+fn ce_stack_extra(kind: u32, read: bool, semantic: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let node=sc_node(kind)
+	if node!=SC_NONE and (node&384)!=0: return 0
+	if not read: return 1
+	if not sc_utf8(semantic): return SC_NONE
+	if sc_eq(a:semantic,b:b"dialog"): return 0
+	return 2
+
 // Flags in order: relative, sticky, z, opacity, translate, scale, tint,
 // button policy, present popover. Display is the core's discriminant.
 @export_abi
@@ -37,8 +49,7 @@ fn ce_stack_read(kind, mode, display, parent: u32, z: i32, opacity: u32, image, 
 	if not sc_utf8(image) or not sc_utf8(semantic) or not sc_utf8(material): return 18446744073709551615
 	var flags: u32=0
 	if display==1 or display==3: flags=256
-	let node=sc_node(kind)
-	if (node!=SC_NONE and (node&384)!=0) or sc_eq(a:semantic,b:b"dialog") or (mode&256)!=0:
+	if ce_stack_extra(kind:,read:true,semantic:)==0 or (mode&256)!=0:
 		return ce_stack_pack(flags:flags|8,z:0)
 	if (mode&1)!=0: flags=flags|1
 	var height: i32=0

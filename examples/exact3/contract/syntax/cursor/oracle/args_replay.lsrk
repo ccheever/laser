@@ -12,6 +12,9 @@ fn cs_verify_args(data: Slice[u8]) -> bool:
   var cells: FixedArray[u64, 3]=fixed_new()
   var items: FixedArray[u32, 10]=fixed_new()
   var frame: FixedArray[u32, 2]=fixed_new()
+  var state: FixedArray[u32, 5]=fixed_new()
+  var handles: FixedArray[u32, 10]=fixed_new()
+  var output: FixedArray[u8, 256]=fixed_new()
   var args: FixedArray[u32, 50]=fixed_new()
   var ranges: FixedArray[u32, 40]=fixed_new()
   var pos: u32=0
@@ -27,16 +30,30 @@ fn cs_verify_args(data: Slice[u8]) -> bool:
     let tokens=toks.as_slice()
     let text=bytes.as_slice()
     var written: u32=0
+    state[0]=0
+    state[1]=0
+    let loan=tokens.take(r.count*11)
     frame[0]=0
     frame[1]=0
     var status: u32=0
     while p.pos<p.tokens:
       let head=p.pos
+      let level=p.last
       let key=cs_p_call_next(edit p:, tokens:, text:, deepest: frame[1], edit dst: names.as_mut_slice().tail_mut(written))
+      if key.status==CS_P_ARG_COLON or (key.status==0 and key.value!=0):
+        state[2]=91
+        let tiny=cs_p_call_step(start: head, last: level, child: CS_NONE, tokens: loan, text:, edit state: state.as_mut_slice(), edit items: handles.as_mut_slice(), edit dst: output.as_mut_slice().take_mut(0))
+        if tiny.status!=CS_NONE or state[2]!=91 or state[0]!=frame[0]: return false
+      let first=cs_p_call_step(start: head, last: level, child: CS_NONE, tokens: loan, text:, edit state: state.as_mut_slice(), edit items: handles.as_mut_slice(), edit dst: output.as_mut_slice())
+      if first.status!=key.status or state[2]!=p.pos or state[3]!=p.last: return false
       if key.status==CS_P_ARGS_DONE: break
       if key.status!=CS_OK:
         status=key.status
         break
+      if first.value!=key.value or not cs_matches(data: names.as_slice(), pos: written, word: output.as_slice().take(first.value)): return false
+      if key.value!=0:
+        if state[4]!=head: return false
+      else if state[4]!=CS_NONE: return false
       let number=p.pos
       let t=cs_p_next(edit p:, tokens:)
       if t.kind!=CS_T_NUMBER: return false
@@ -62,7 +79,15 @@ fn cs_verify_args(data: Slice[u8]) -> bool:
       args[slot+3]=key.value
       args[slot+4]=p.expression_ranges
       written+=key.value
+      let next=p.pos
+      let child_depth=p.last
       let done=cs_p_call_resume(edit p:, tokens:, text:, arg: slot, edit frame: frame.as_mut_slice(), edit items: items.as_mut_slice())
+      if done.status==8:
+        let refused=cs_p_call_step(start: next, last: child_depth, child: slot, tokens: loan, text:, edit state: state.as_mut_slice(), edit items: handles.as_mut_slice(), edit dst: output.as_mut_slice().take_mut(0))
+        if refused.status!=CS_NONE or state[0]+1!=frame[0]: return false
+      let resumed=cs_p_call_step(start: next, last: child_depth, child: slot, tokens: loan, text:, edit state: state.as_mut_slice(), edit items: handles.as_mut_slice(), edit dst: output.as_mut_slice())
+      if resumed.status!=done.status or state[2]!=p.pos or state[3]!=p.last: return false
+      if state[0]!=frame[0] or state[1]!=frame[1] or handles[frame[0]-1]!=slot: return false
       if done.status==CS_P_ARGS_DONE: break
       if done.status!=CS_OK:
         status=done.status
@@ -88,6 +113,7 @@ fn cs_verify_args(data: Slice[u8]) -> bool:
         end=cs_p_arg_colon_message(t: name, text:, edit dst: msg.as_mut_slice())
       else:
         end=cs_p_expected_message(tokens:, text:, word: b")", id: p.pos, option_case: false, edit dst: msg.as_mut_slice())
+      if not cs_matches(data:, pos:, word: output.as_slice().take(len)): return false
       if end!=len or not cs_matches(data:, pos:, word: msg.as_slice().take(len)): return false
       pos+=len
       continue

@@ -1,0 +1,191 @@
+// The first 55 words use engine/api's viewport transport. Word 55 is
+// the placement gap. The window lends box and precise-points presence
+// at 56 and 57, then constraint and inset units at 58..63. An unpublished
+// draft appends geometry, inset, full-turn and environment change bits.
+const CE_VIEWPORT_STAGE: u32=32
+const CE_VIEWPORT_FONT: u32=33
+const CE_VIEWPORT_SHORT: u32=34
+
+fn ce_viewport_equal(a,b:u32) -> bool:
+	return f32_from_bits(a)==f32_from_bits(b)
+
+fn ce_viewport_continuous(w:Slice[u32]) -> bool:
+	if w[0]!=0 or w[1]!=1 or w[2]!=1 or w[3]!=0 or w[5]!=0: return false
+	for i in 35..<55:
+		if not ce_viewport_equal(a:w[i],b:0): return false
+	return true
+
+fn ce_viewport_matches(a,b:Slice[u32]) -> bool:
+	for i in 0..<7:
+		if a[i]!=b[i]: return false
+	for i in 7..<56:
+		if i!=9 and not ce_viewport_equal(a:a[i],b:b[i]): return false
+	return true
+
+@export_abi
+pub fn ce_viewport_to_core_env(sample:Slice[u32], edit env:Slice[u32]) -> bool:
+	if sample.len!=55 or env.len<56: return false
+	for i in 0..<55: env[i]=sample[i]
+	env[6]=0
+	env[9]=0
+	env[55]=0
+	return true
+
+@export_abi
+pub fn ce_viewport_from_core_env(env:Slice[u32],font:u32,edit sample:Slice[u32]) -> bool:
+	if env.len<55 or sample.len<55: return false
+	for i in 0..<55: sample[i]=env[i]
+	sample[6]=0
+	sample[9]=font
+	return true
+
+@export_abi
+pub fn ce_viewport_fold(w:Slice[u32],edit fold:Slice[u32]) -> bool:
+	if w.len<55 or fold.len<25: return false
+	for i in 0..<3: fold[i]=w[i]
+	fold[3]=w[5]
+	for i in 0..<4: fold[i+4]=w[i+35]
+	fold[8]=w[3]
+	for i in 0..<16: fold[i+9]=w[i+39]
+	return true
+
+// Default windows have no extended sample. Reconstruct the public
+// coordinates from the rounded state unless ExactViewport keeps points.
+@export_abi
+pub fn ce_viewport_sample(w:Slice[u32],edit dst:Slice[u32]) -> bool:
+	if w.len<64 or dst.len<55: return false
+	if not ce_viewport_from_core_env(env:w,font:w[9],edit sample:dst): return false
+	if w[56]!=0:
+		dst[6]=w[6]
+		return true
+	for i in 0..<7: dst[i]=0
+	dst[1]=1
+	dst[2]=1
+	if w[57]==0:
+		dst[7]=ce_state_points(as_i32(w[58]))
+		dst[8]=ce_state_points(as_i32(w[59]))
+	for i in 0..<4: dst[10+i]=ce_state_points(as_i32(w[60+i]))
+	for i in 14..<55: dst[i]=0
+	return true
+
+fn ce_viewport_stage(old,s:Slice[u32],gap:u32,full,insets:bool,edit draft:Slice[u32]) -> u32:
+	if old.len<64 or s.len!=55 or draft.len<68: return CE_VIEWPORT_SHORT
+	if full and (not core_env_dimension(gap) or ea_sample_status(w:s,part:0)!=0): return 16
+	var values:FixedArray[u32,4]=fixed_new()
+	if insets:
+		for i in 0..<4:
+			let value=core_env_units(s[10+i])
+			if value>2147483647: return 16
+			values[i]=value
+	var size:FixedArray[u32,3]=fixed_new()
+	let status=ce_sample(width:s[7],height:s[8],font:s[9],edit dst:size.as_mut_slice())
+	if status==CE_VIEWPORT_FONT_RANGE: return CE_VIEWPORT_FONT
+	if status!=0: return 16
+	for i in 0..<64: draft[i]=old[i]
+	for i in 64..<68: draft[i]=0
+	if full:
+		for i in 0..<55: draft[i]=s[i]
+		draft[55]=gap
+		if f32_from_bits(gap)>f32_from_bits(s[14]): draft[55]=s[14]
+		draft[66]=1
+		if not ce_viewport_matches(a:old,b:draft): draft[67]=1
+		if s[4]!=0 or not ce_viewport_continuous(s) or not ce_viewport_equal(a:s[14],b:0) or s[6]!=0: draft[56]=1
+	for i in 0..<2:
+		if size[i]!=old[58+i] or (old[57]!=0 and not ce_viewport_equal(a:old[7+i],b:s[7+i])): draft[64]=1
+		draft[7+i]=s[7+i]
+		draft[58+i]=size[i]
+	if old[9]!=size[2]: draft[64]=1
+	draft[9]=size[2]
+	if full or insets:
+		for i in 0..<4:
+			var value=values[i]
+			if full:
+				value=core_env_units(s[10+i])
+				if value>2147483647: return 16
+			if value!=old[60+i]: draft[65]=1
+			draft[60+i]=value
+			if not full: draft[10+i]=ce_state_points(as_i32(value))
+	return CE_VIEWPORT_STAGE
+
+@export_abi
+pub fn ce_resize_placed(old,s:Slice[u32],gap:u32,edit draft:Slice[u32]) -> u32:
+	return ce_viewport_stage(old:,s:,gap:,full:true,insets:false,edit draft:)
+
+@export_abi
+pub fn ce_resize_with_sample(old,s:Slice[u32],edit draft:Slice[u32]) -> u32:
+	if old.len<64: return CE_VIEWPORT_SHORT
+	return ce_resize_placed(old:,s:,gap:old[55],edit draft:)
+
+@export_abi
+pub fn ce_resize_with_insets(old,s:Slice[u32],edit draft:Slice[u32]) -> u32:
+	if old.len<64 or s.len!=55: return CE_VIEWPORT_SHORT
+	if old[56]==0: return ce_viewport_stage(old:,s:,gap:0,full:false,insets:true,edit draft:)
+	var merged:FixedArray[u32,55]=fixed_new()
+	for i in 0..<55: merged[i]=old[i]
+	for i in 7..<14: merged[i]=s[i]
+	return ce_resize_with_sample(old:,s:merged.as_slice(),edit draft:)
+
+@export_abi
+pub fn ce_resize_viewport(old,s:Slice[u32],edit draft:Slice[u32]) -> u32:
+	return ce_viewport_stage(old:,s:,gap:0,full:false,insets:false,edit draft:)
+
+@export_abi
+pub fn ce_resize_recorded_viewport(present:bool,ms:f64) -> u32:
+	if present and not (ms>=0.0 and ms<=CE_STATE_MAX_CLOCK): return 16
+	return CE_VIEWPORT_STAGE
+
+@export_abi
+pub fn ce_resize_viewport_posted(verdict:u32) -> u32:
+	if verdict==2: return 0
+	return verdict
+
+@export_abi
+pub fn ce_viewport_advance(now,session:f64) -> f64:
+	if now>session: return now-session
+	return 0.0
+
+// 0 no turn, 1 plain resize, 2 set safe area, 3 update boxed layout,
+// 4 full environment turn, 5 clock or unlinked insets only.
+@export_abi
+pub fn ce_viewport_turn(d:Slice[u32],linked,split,recorded:bool) -> u32:
+	if d.len<68: return CE_VIEWPORT_SHORT
+	if d[64]==0 and d[65]==0 and d[67]==0 and not recorded and not (split and d[66]!=0): return 0
+	if d[66]!=0: return 4
+	if d[65]!=0 and linked: return 2
+	if d[64]==0: return 5
+	if linked and d[56]!=0: return 3
+	return 1
+
+// Low byte is Verdict. Bit 8 transfers the draft, 9 marks changed,
+// 10 requests reproject and 11 requests work events and clock retirement.
+@export_abi
+pub fn ce_viewport_finish(d:Slice[u32],opened,published,split,recorded,data:bool,error:u32) -> u32:
+	if d.len<68: return CE_VIEWPORT_SHORT
+	if error!=0:
+		if error==1: return 16
+		return 15
+	var result:u32=256
+	let changed=d[64]!=0 or published or split
+	if opened and changed:
+		result=result|512
+		if split: result=result|1024
+		if data and d[57]!=0: result=result|2048
+	if opened and not (d[64]!=0 or published or recorded or (split and d[66]!=0)): result=result|2
+	return result
+
+// op 0 geometry, 1 full, 2 placed, 3 insets, 4 posted, 5 recorded.
+// Clear error after draining geometry. Full updates drain only on change.
+@export_abi
+pub fn ce_viewport_drain(op:u32,staged:bool) -> bool:
+	if staged: return op==1 or op==2 or op==3
+	return op==0 or op==5
+
+@export_abi
+pub fn ce_viewport_split(full,routes,geometry,width,threshold:bool) -> bool:
+	return routes and ((full and geometry) or width or threshold)
+
+@export_abi
+pub fn ce_viewport_commit(d:Slice[u32],action:u32,edit w:Slice[u32]) -> bool:
+	if (action&256)==0 or d.len<68 or w.len<64: return false
+	for i in 0..<64: w[i]=d[i]
+	return true

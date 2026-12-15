@@ -235,10 +235,10 @@ grammar cases. The million inputs per mode are separate from the
 The stored small vectors and digest inputs run on all three native
 arms and Wasm. The Garden arena cases are native only.
 
-The list adapter no longer delegates list decoding to Rust. The generic
+At the first audit follow-up the adapter stopped delegating list decoding to Rust. The generic
 Data value projection still calls T::decode. The underlying declaration
 for Vec<()> triggers a Rust debug assertion even on empty input. The
-adapter explicitly supplies the missing declaration and K checks both
+adapter at that point explicitly supplied the declaration and K checked both
 the count and progress condition. This special case does not solve
 arbitrary custom declarations. The audit response records why Outbox
 remains partial.
@@ -253,7 +253,7 @@ optimized native, forced ASan/UBSan and Pilot. The 59 delivery tests
 and 19 portable base tests passed Wasm. The Rust-free production and
 171-source aggregate builds both passed on native64 and Wasm.
 
-The [raw pairs](oracle/bench.csv) again use eight fresh histories of
+The pairs at c064c0799 used eight fresh histories of
 8,000 cues per timed sample. K now returns individual row projections
 to the adapter. Counts, digest and checksum matched in every pair.
 Median process peak RSS was 4,624 KiB Rust and 4,528 KiB K. Median
@@ -271,7 +271,7 @@ The example runner saves and restores its three source files in a
 finally block. The original Rust tests and their API expectations
 remain unchanged.
 
-The final [receipt](evidence.json) records the current compiler,
+The first follow-up receipt at c064c0799 recorded the compiler,
 toolchain and hashes. The integrated run passed 887 core tests
 including 74 doctests, with 19 ignored, and all 16 Drift tests.
 Both builds passed 15 assigned fixtures when the ignored measurement
@@ -283,3 +283,111 @@ an exported core tree, resumed at the adapter after isolating the
 probe, produced the same production join hash, generated counts,
 vectors, digest inputs and integration results. The final run also
 included the additional enum and clock tests.
+
+## Second audit on 2f0700f0
+
+The auditor accepted the six rows at f871cbfb9. The remaining gap
+appeared when both compression and decompression used the same K
+binding. I replaced only decompression with the reference Rust body
+in scratch. The original probe still reported all 24 calls rejected.
+A single suppression per symbol only observed the first use. The
+new probe chooses its fault once per process and checks the arguments
+on each call. A one-sided replacement has the right outputs and must
+still fail the coverage check. Five encode, decode and retry controls
+exercise this property on a block one byte over the first loan.
+
+Rust calls Data::decode without asking what T::shape would return.
+An Option can therefore decode None even if constructing its inner
+declaration panics. The original Vec<()> exception failed immediately
+on Option<Vec<()>> under debug assertions. Commit 8de4623cb carries
+the input. Building an arbitrary declaration also had costs for valid
+payloads, including caller scratch proportional to the whole schema.
+
+The new integrated path requests primitives and spans as the caller
+visits them. No shape traversal or intermediate value tree is needed.
+Reader::new keeps its original byte path for stock comparisons and
+unrelated engine calls. The scratch adapter selects the K path only
+for typed Outbox values and propagates it to section readers. This
+costs a dispatch and ABI crossing per read. K returns the new cursor
+even for errors. The custom decoder deliberately recovers from an
+invalid bool before reading a signed word. Fixed strings report bad
+UTF-8 before capacity and growing lists check even the last item.
+Rust still chooses the fields, builds the concrete T, projects enums,
+holds the lifetime and owns physical storage. A user-supplied decoder
+can contain arbitrary Rust logic. Outbox remains partial.
+
+The standalone declaration API still has its independent vectors
+and million-case comparisons. Two additional million-case runs cover
+the new field interfaces on the same generated requests. Each matched
+572,176 accepted and 427,824 refused reads, including the cursor on
+error. The sample of cursor mutations initially let two through. The
+text flag now fails on an over-capacity malformed UTF-8 field. The
+other edit changes a bound only for an operation that has already
+returned. All 18 equivalent edits across 467 trials are documented.
+
+Repeating Q1-B in a fresh integrated copy returned the correct 131
+public results and failed on gc_delivery_loan:decompress as intended.
+After restoring that method the same probe rejected all 69 skips.
+The five directional controls remain part of the regular check.
+
+The 2f0700f0 pairs in d861c67e1 compare eight
+8,000-cue histories per sample with all counts, digests and checksums
+equal. Medians were 7.26 ms Rust and 5.76 ms K. The paired median
+change was −18.10% with range −35.36% to −15.74%. The Rust control
+ranged from −27.09% to +130.68% on the shared host. Median peak RSS
+was 4,640 KiB Rust and 3,776 KiB K. This workload covers the cue
+table and transfer. It gives no timing evidence for typed reads.
+
+
+## Update 4 and the Garden arena
+
+The compiler pin moved during the supplemental ledger comparison.
+The first attempt stopped on the earlier Delivery receipt at
+2f0700f0. A new run started from an export of d7c8218e6 with
+9d7587d8, fresh compiler and Cargo outputs, and the same Exact3
+reference. Production approvals stayed at 509 of 842 with 333
+checks retained. The replay join kept 769 of 1,163 approvals and
+394 residual checks. The unchanged totals hide two changes on both
+targets. Two compacting bounds obligations left the residual list.
+The additions of four to the Message and Cue payload offsets now
+retain overflow checks. Both offsets refer to admitted length
+prefixes. Admission ensures four bytes remain, but the addition now
+runs before the length read can establish that bound locally.
+Thirty replay checks also changed reason from nonlinear or wrapping
+to conservative operation, with the same source sites and check kinds.
+
+The Update 4 compiler supports internal Arena on freestanding Wasm.
+The first trial still counted 19 portable tests because the test
+assembly branch accepted only the native mode name. Including the
+Garden mode also runs the two original laws, the recorded draws,
+short capacity and negative controls. The runner reserves a host
+page for the result before the first call and reacquires the memory
+view after calls that can grow the arena. It uses no stack export.
+The separate 19-test base build remains useful for the mutation
+runner. The combined base and Garden build passes all 24 tests.
+
+The [current receipt](evidence.json) records the 9d7587d8 run.
+The added Garden Wasm step ran separately while the exported check
+was in progress. Running the final wasm.sh again reproduced the
+release test binary, 60 Delivery tests, 129,318 folds and all 24
+base and Garden cases. The five new Wasm cases exercise unchanged
+implementations. The fresh sweep used the prior host view for
+non-arena Wasm tests and native Garden. Rerunning both non-arena
+control builds with the new view gave the same 19 and 60 passes.
+
+All nine million generated comparisons and 63 runtime mutations
+passed. The sweep on all 14 implementation files refused 449 of
+467 mutations with 18 equivalences and zero timeouts. Cargo reported
+887 core passes including 74 doctests, 19 ignored and 16 passes in
+Drift. The 15 assigned fixtures passed on each side including the
+ignored measurement. All 12 traces agreed, covering 852 messages,
+149,976 cues and 316 takes. The probe compared 131 public outcomes
+and observed each of the 69 suppressed calls. Regenerating both
+JSON receipts from their underlying logs gave identical files.
+
+The [Update 4 pairs](oracle/bench.csv) measured 7.02 ms Rust and
+5.43 ms K at the median. Median peak RSS was 4,624 KiB Rust and
+5,056 KiB K. All counts, digests and checksums matched. The median
+paired time change was −24.34%, ranging from −31.90% to −14.32%.
+The repeated Rust control ranged from −19.96% to +6.95%. This
+shared-host comparison cannot establish a general speedup.

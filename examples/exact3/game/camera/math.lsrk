@@ -203,6 +203,10 @@ fn cam_slerp(a, b: GMQuat, w: f32, nearer: bool) -> GMQuat:
 	return gm_q_normalize(GMQuat(x: qa.x*u+qb.x*v, y: qa.y*u+qb.y*v, z: qa.z*u+qb.z*v, w: qa.w*u+qb.w*v))
 
 fn cam_mix(a, b: CamShot, curve, elapsed, duration: u32, nearer: bool) -> CamShot:
+	// blend_camera validates both endpoints before interpolating. Forward
+	// the first rejected lens to the caller's cam_check_lens.
+	if cam_validate(a.lens)!=0: return a
+	if cam_validate(b.lens)!=0: return b
 	let w=cam_weight(curve:, elapsed:, duration:)
 	let q=cam_slerp(a: a.pose.q, b: b.pose.q, w:, nearer:)
 	let p=GMPose(t: gm_v3_lerp(a: a.pose.t, b: b.pose.t, t: w), q:, s: gm_v3_lerp(a: a.pose.s, b: b.pose.s, t: w))

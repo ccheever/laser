@@ -1,0 +1,2 @@
+file	line	class	was	became	reason
+escape.lsrk	43	1	<	<=	A successful invocation advances by at least one byte, so this cursor cannot equal zero.
