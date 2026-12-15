@@ -25,7 +25,7 @@ def suites(name):
     return dict(suites=[dict(passed=int(p), failed=int(f)) for p, f in counts if int(p)+int(f)],
                 passed=sum(int(p) for p, _ in counts),
                 failed=sum(int(f) for _, f in counts),
-                failures=re.findall(r'^test (.*?) \.\.\. FAILED$', log, re.M))
+                failures=sorted(re.findall(r'^test (.*?) \.\.\. FAILED$', log, re.M)))
 
 
 def sites(approved, total):
@@ -62,6 +62,7 @@ if piece:
     def outcomes(log):
         return sorted(re.findall(r'^test (.+?) \.\.\. (ok|FAILED|ignored)$', read(log), re.M))
     assert outcomes("stock.log") == outcomes("integrated.log"), "different integration tests or results"
+    assert len(outcomes("integrated.log")) >= integrated["passed"] + integrated["failed"]
     assert len(integrated['failures']) == integrated['failed']
     assert bool(integrated['exit_code']) == bool(integrated['failed']), "integration command failure"
     known = {'a_check_that_names_nothing_is_refused', 'every_tracked_path_is_governed', 'every_header_parses'}

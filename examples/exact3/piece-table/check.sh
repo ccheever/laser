@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 if [ -n "${CHECK_ENV:-}" ]; then source "$CHECK_ENV"; fi
 set -euo pipefail
+# Only an explicit matched-control exit below can publish status 2.
+trap 'exit 1' ERR
 cd "$(dirname "$0")"
 source oracle/env.sh
 python3 oracle/snapshot.py

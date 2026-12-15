@@ -372,7 +372,7 @@ fn audit_three() {
     for key in ["name", "path", "paths"] {
         let _ = validate(&format!("[[piece]]\n{key}='first'\npath='second'\nceiling=01"));
     }
-    for text in ["x=01", "x=falsee", "x=0xG", "x=[0b2", "x=[1,0o8"] {
+    for text in ["x=01", "x=falsee", "x=0xG", "x=[0b2", "x=[1,0o8", "x=[0b2]", "x=[1,0o8]", "x=[ 0xG", "x=[ 10", "x=[ 10]"] {
         let _ = validate(text);
     }
 }

@@ -41,3 +41,20 @@ pub fn test_pt_array_failure_boundary() -> bool:
 	if not pt_table_fault(s: b"[", at: 0, err: 2): return false
 	let nested=b"[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[["
 	return pt_table_fault(s: nested, at: 80, err: 7)
+
+pub fn test_pt_problem_tokens() -> bool:
+	facets no_gc, fuel
+	// A value may follow the assignment or any array separator directly.
+	if not pt_table_fault(s: b"x=0xG", at: 4, err: 11): return false
+	if not pt_table_fault(s: b"[0b2", at: 3, err: 12): return false
+	if not pt_table_fault(s: b"1,0o8", at: 4, err: 13): return false
+	if not pt_table_fault(s: b"1\n0xG", at: 4, err: 11): return false
+	if not pt_table_fault(s: b"1 0xG", at: 4, err: 11): return false
+	if not pt_table_fault(s: b"10xG", at: 3, err: 2): return false
+	// A handled problem must stop further classification.
+	var p=pt_state()
+	p.at=3
+	if not pt_value_problem(edit p:, s: b"[[]", end: 3) or p.err!=7: return false
+	p=pt_state()
+	if not pt_value_problem(edit p:, s: b"trueX", end: 5) or p.err!=18 or p.width!=5: return false
+	return not pt_value_problem(edit p:, s: b"word", end: 4)
