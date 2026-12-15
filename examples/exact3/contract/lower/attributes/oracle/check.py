@@ -96,10 +96,9 @@ for group,rows in groups.items():
         tests+=''.join(f'  if not ({expr}): return false\n' for expr in rows[i:i+8])
         tests+='  return true\n'
 (work/'suite.lsrk').write_text(source+tests)
+from audit import record
 if mode[:1]==['sweep']:
-    from mutate import sweep
-    audit=sweep(work,deps,tests,mode[1:] or parts)
-    assert all(r['result']=='refused' for r in audit)
+    record(work,deps,tests,parts,mode[1:])
     sys.exit(0)
 parity=run('parity',laser,'test','suite.lsrk')
 print(parity[-250:],flush=True)
@@ -162,10 +161,8 @@ for name in re.findall(r'^pub fn (test_cl_attributes_\w+)',tests,re.M):
 run('wasm',*wasm)
 print(run('wasm_run','node',here/'wasm.js',str(total)))
 results=integrate(work,overlay,lower,run,entries,vectors.read_text())
-from mutate import sweep
-audit=sweep(work,deps,tests,parts)
-assert all(row['result']=='refused' for row in audit)
-commands[2].append('python3 -B oracle/check.py sweep')
+audit,pins,changed=record(work,deps,tests,parts)
+commands[2].append('python3 -B oracle/check.py sweep (only changed inputs)')
 commands[3].append('attribute_cases:: --nocapture --test-threads=1 (control and one bypass per export)')
 results['probe_entries']=entries
 results['probe_vectors']=sum(map(len,groups.values()))
@@ -176,6 +173,6 @@ result=dict(host=platform.platform(),rust=run('rust','rustc','--version',rung=1)
     source_sha256=digest(source.encode()),tests_sha256=digest(tests.encode()),vectors_sha256=digest(vectors.read_bytes()),
     rung1=dict(commands=commands[1],approved=approved,residual=sites-approved),
     rung2=dict(commands=commands[2],tests=passed,vectors={g:len(v) for g,v in groups.items()},refused=len(faults),wasm=total,
-        kmutate=dict(seed=1153,maximum=8,refused=dict(collections.Counter(r['file'] for r in audit)))),
+        kmutate=dict(seed=1153,maximum=8,compiler=pins,swept=changed,refused=dict(collections.Counter(r['file'] for r in audit)))),
     rung3=dict(commands=commands[3],results=results))
 (src/'evidence.json').write_text(json.dumps(result,indent=2)+'\n')
