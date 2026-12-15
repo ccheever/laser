@@ -258,6 +258,20 @@ fn gr_check_example(row: Slice[u8]) -> bool:
 	return status==expected
 
 fn gr_check_legacy(row: Slice[u8]) -> bool:
+	if gr_wasm_legacy(names: true, text_code: 0, same: true, end: 2, hash: 1, error: 0)!=0: return false
+	if gr_wasm_legacy(names: true, text_code: 0, same: true, end: 3, hash: 1, error: 901)!=0: return false
+	if gr_wasm_legacy(names: true, text_code: 938, same: true, end: 3, hash: 1, error: 0)!=0: return false
+	if gr_wasm_legacy(names: true, text_code: 0, same: false, end: 3, hash: 1, error: 0)!=0: return false
+	if gr_wasm_case(data: b"", size: GR_MAX_CAPSULE_TEXT, text: true, names: true)!=GD_NONE: return false
+	if gr_wasm_case(data: b"", size: GR_MAX_CAPSULE_TEXT+1, text: true, names: true)!=959: return false
+	if gr_example(op: 6, index: 3, count: 0, names: b"").code!=GD_NONE: return false
+	if gr_example(op: 6, index: 2, count: 0, names: b"").request!=8: return false
+	let first=gr_example(op: 5, index: 0, count: 0, names: b"x")
+	let second=gr_example_reply(state: first, code: b"", n: 0, original: b"x", encoded: b"x")
+	if second.ok!=0: return false
+	let third=gr_example_reply(state: second, code: b"", n: 0, original: b"", encoded: b"")
+	if gr_example_reply(state: third, code: b"", n: 0, original: b"x", encoded: b"y").ok!=0: return false
+	if gr_example_reply(state: third, code: b"", n: 0, original: b"x", encoded: b"x").ok!=1: return false
 	let hash=gr_wasm_legacy(names: row.read_u64_le(0)!=0, text_code: 0, same: row.read_u64_le(8)!=0, end: row.read_u64_le(16), hash: row.read_u64_le(24), error: as_u32(row.read_u64_le(32)))
 	var q=gr_example(op: 5, index: 0, count: 0, names: b"names")
 	for i in 1..<7:
