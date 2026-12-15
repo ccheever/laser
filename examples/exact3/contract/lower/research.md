@@ -1279,3 +1279,24 @@ its file map. Both the main replay and the driver now check the same
 map. All 69 files and 88 fixture families are present. Removing one
 file or one family from that check was refused. This validates the
 selection of tests. Independent source mutation results are separate.
+
+### Paired parameter CLI on 335a4d45
+
+The combined run at 9feb704a47 failed the extra parameter CLI
+suite after 146 native and 146 Wasm tests, 51 mutation detections
+and the 205 lower and 25 eval cases passed. I used the group's
+control recipe with a byte-checked copy of the reference beside
+the adapter. The control had the same test profile, fixture root,
+Cargo flags and thread count. Its trace remained empty.
+
+The earlier comparison pattern dropped test names containing spaces,
+including a failing should-panic case. Capturing the whole name up to
+the result separator gave 2,395 distinct results per run, matching
+all 26 target summaries. Both processes exited 101 with 2,274 passed,
+117 failed and four ignored. They shared 116 failures. The reference
+alone failed the fourfold growth case at 4.7x against a 4.6x limit.
+The adapter alone exceeded 10 ms on the breaking write in the Forma
+budget check, taking 12.718733 ms. Running the two stock binaries with
+those tests selected individually passed growth but took 12.243499 ms
+on the breaking write. The original failures remain in params_cli_b6a
+in [evidence](evidence.json).
