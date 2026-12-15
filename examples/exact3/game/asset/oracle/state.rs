@@ -361,8 +361,26 @@ fn schema<T: exact_game_core::data::SavedField>(kind: u8, value: T) {
         row.push(f.name.len() as u8);
         row.extend(f.name.as_bytes());
     }
-    row.extend(encode(&value));
+    let full=encode(&value);
+    row.extend(&full);
     send("schema", &row);
+    use exact_game_core::data::{Reader,DecodeError};
+    let emit=|b:&[u8]| {
+        let mut r=Reader::new(b);
+        let (code,at)=match T::decode(&mut r){
+            Ok(_)=>(0,0),
+            Err(DecodeError::End{at})=>(1,at),
+            Err(DecodeError::Invalid{at,..})=>(2,at),
+            _=>unreachable!()
+        };
+        let mut s=Reader::new(b);
+        assert_eq!(T::skip(&mut s).is_ok(),code==0);
+        assert_eq!(r.position(),s.position());
+        send("cursor",&[&[kind,code,r.position() as u8,at as u8][..],b].concat());
+    };
+    for end in 0..=full.len(){emit(&full[..end])}
+    emit(&[full.as_slice(),&[7,8,9]].concat());
+    if kind==8 {emit(&u32::MAX.to_le_bytes());emit(&[0;4]);}
 }
 fn schemas() {
     use exact_game_asset::Model;

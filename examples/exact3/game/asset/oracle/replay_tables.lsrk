@@ -44,9 +44,7 @@ fn ga_replay_facts(b: Slice[u8]) -> bool:
 		if ga_decode(kind: 7, b: rest.take(25), edit values: rows.as_mut_slice().tail_mut(6*i))!=0: return false
 		ids[i]=rows[i*6]
 	if not ga_facts_sort(handles: ids.as_slice().take(n), edit order: order.as_mut_slice().take_mut(n)): return false
-	for i in 0..<n:
-		for j in 0..<6:
-			sorted[i*6+j]=rows[order[i]*6+j]
+	if not ga_sorted(rows: rows.as_slice().take(n*6), order: order.as_slice().take(n), edit dst: sorted.as_mut_slice().take_mut(n*6)): return false
 	let data=sorted.as_slice().take(n*6)
 	var refused: FixedArray[u64,1]=fixed_new()
 	if ga_resolve(rows: data, edit refused: refused.as_mut_slice())!=expected: return false
@@ -122,7 +120,9 @@ fn ga_replay_schema(b: Slice[u8]) -> bool:
 	var flags: FixedArray[u32,3]=fixed_new()
 	var p=4+n
 	let fields=as_u32(b[3])
+	if ga_field(kind:, tag: fields)!=0: return false
 	for i in 0..<fields:
+		if ga_field(kind:, tag: i)==0: return false
 		let len=ga_about(kind:, tag: i, edit flags: flags.as_mut_slice(), edit name: dst.as_mut_slice())
 		let name=b.tail(p+1)
 		if flags[1]!=as_u32(b[1]) or len!=as_u32(b[p]): return false
@@ -140,3 +140,16 @@ fn ga_replay_registration(b: Slice[u8]) -> bool:
 	var resource: FixedArray[u64,3]=fixed_new()
 	if ga_register(edit resource: resource.as_mut_slice())!=ga_long(b:, p: 0): return false
 	return resource[0]==gd_fnv1a(b"exact.asset.facts") and resource[1]==8 and resource[2]==1
+
+fn ga_replay_cursor(b: Slice[u8]) -> bool:
+	let kind=as_u32(b[0])
+	let src=b.tail(4)
+	var plan: FixedArray[u32,3]=fixed_new()
+	var progress: FixedArray[u32,2]=fixed_new()
+	let code=ga_read_plan(kind:, src:, edit plan: plan.as_mut_slice())
+	if code!=as_u32(b[1]) or plan[0]!=as_u32(b[2]): return false
+	if code!=0 and plan[1]!=as_u32(b[3]): return false
+	if ga_skip(kind:, src:, edit progress: progress.as_mut_slice())!=code: return false
+	if code!=0 and progress[1]!=plan[1]: return false
+	if code==0 and ga_data_size(kind:, words: plan[2])!=plan[0]: return false
+	return progress[0]==plan[0]

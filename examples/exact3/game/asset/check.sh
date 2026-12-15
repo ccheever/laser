@@ -34,6 +34,8 @@ if [[ "$profile" == release ]]; then
     "$S/bench"
     exit
 fi
+rustc "${args[@]}" oracle/adapter/probe.rs -o "$S/probe"
+"$S/probe" > "$S/stock-probe.log"
 python3 oracle/harvest.py
 rustc "${args[@]}" oracle/vectors.rs -o "$S/vectors-bin"
 "$S/vectors-bin" > "$S/vectors"

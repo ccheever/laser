@@ -18,6 +18,8 @@ mutations=[
 ('mip_length','bad_mips','if b.len<16: return 820','if b.len<16: return 827'),
 ('mask','mask','return mask&15','return mask&7'),
 ('variants','variants','masks[i]&supported&15','masks[i]&15'),
+('fact_order','facts','rows[order[i]*6+j]','rows[order[i]*6]'),
+('cursor','cursor','if n>src.len-4','if n>=src.len-4'),
 ('facts','facts','rows[p-6]>=id','rows[p-6]>id'),
 ('decl','decl','row[3]=as_u64(code)','row[3]=0'),
 ('rectangle','rectangle','return key|GA_NAMED','return key'),

@@ -7,7 +7,7 @@ game/asset/src/animation_write.rs,161,src,complete,3,animation_write.lsrk animat
 game/asset/src/arrival.rs,582,src,complete,3,arrival.lsrk types.lsrk,K sizes storage and owns slot transitions and tagged writes with acknowledgements
 game/asset/src/bundle.rs,251,src,complete,3,bundle.lsrk catalogue.lsrk,K owns indexed storage and extraction and digest ordering and family admission
 game/asset/src/catalogue.rs,738,src,complete,3,catalogue.lsrk record.lsrk,K owns wire rows and pool masks and binary search
-game/asset/src/facts.rs,126,src,partial,3,facts.lsrk,K owns order and query and resolution. Rust stores Vec and installs Data traits
+game/asset/src/facts.rs,126,src,complete,3,facts.lsrk,K sorts and projects rows and drives field tables and typed reads and refusals
 game/asset/src/lib.rs,215,src,partial,2,lib.lsrk facts.lsrk,Runtime words integrated. Rust const declarations and trait registration remain
 game/asset/src/model.rs,349,src,complete,3,model.lsrk,K owns geometry layout and material defaults and validation
 game/asset/src/model_picture.rs,211,src,complete,3,model_picture.lsrk,K owns all layout and mask operations. Rust shim calls these at runtime
