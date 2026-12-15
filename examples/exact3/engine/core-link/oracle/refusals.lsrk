@@ -330,3 +330,36 @@ pub fn test_cl_dimensions_get() -> bool:
 			if cl_table(put: false,id: i,count: 2,key: a.as_slice(),item: a.as_slice(),same: false,edit state: st.as_mut_slice())!=5: return false
 		if cl_table(put: false,id: i,count: 2,key: a.as_slice(),item: a.as_slice(),same: false,edit state: st.as_mut_slice())!=0: return false
 	return true
+
+@export_abi
+pub fn test_cl_box_values_unrepresentable() -> bool:
+	facets fuel
+	var row: FixedArray[u32, 6]=fixed_new()
+	var dst: FixedArray[u32, 2]=fixed_new()
+	row[0]=1
+	row[1]=3
+	row[2]=0xbc23d70a
+	if cl_box_lower(row: row.as_slice(),word: b"",original: b"",edit dst: dst.as_mut_slice())!=2 or dst[0]!=0xffffffff: return false
+	row[2]=0x3eaaaaab
+	if cl_box_lower(row: row.as_slice(),word: b"",original: b"",edit dst: dst.as_mut_slice())!=0: return false
+	row[1]=4
+	if cl_box_lower(row: row.as_slice(),word: b"",original: b"",edit dst: dst.as_mut_slice())!=40: return false
+	row[1]=5
+	row[2]=0
+	row[3]=0x3eaaaaab
+	if cl_box_lower(row: row.as_slice(),word: b"",original: b"",edit dst: dst.as_mut_slice())!=40: return false
+	row[1]=10
+	row[3]=0
+	return cl_box_lower(row: row.as_slice(),word: b"",original: b"",edit dst: dst.as_mut_slice())==0
+
+@export_abi
+pub fn test_cl_dimensions_invalid_loans() -> bool:
+	var key: FixedArray[u32, 5]=fixed_new()
+	var state: FixedArray[u32, 3]=fixed_new()
+	let k=key.as_slice()
+	if cl_table(put: true,id: 0,count: 1,key: k,item: k,same: true,edit state: state.as_mut_slice().take_mut(2))!=CP_DISPLAY_NONE: return false
+	state[0]=1
+	if cl_table(put: true,id: 0,count: 1,key: k.take(4),item: k,same: true,edit state: state.as_mut_slice())!=CP_DISPLAY_NONE: return false
+	state[0]=2
+	if cl_table(put: true,id: 0,count: 1,key: k,item: k.take(4),same: true,edit state: state.as_mut_slice())!=CP_DISPLAY_NONE: return false
+	return cl_table(put: true,id: 0,count: 0,key: k,item: k,same: true,edit state: state.as_mut_slice())==CP_DISPLAY_NONE
