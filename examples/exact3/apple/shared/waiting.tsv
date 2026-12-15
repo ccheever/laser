@@ -2,8 +2,8 @@ rust_path	group	seams
 apple/canvas/commands.rs	canvas	frames
 apple/canvas/min_content.rs	canvas	hooks,labels
 apple/canvas/min_content_tests.rs	canvas	hooks,labels
-apple/canvas/session.rs	canvas	frames,hooks,labels,revisions,sessions,wakes
-apple/canvas/session_inputs_tests.rs	canvas	frames,revisions,sessions
+apple/canvas/session.rs	canvas	frames,hooks,labels,retirements,revisions,sessions,wakes
+apple/canvas/session_inputs_tests.rs	canvas	frames,retirements,revisions,sessions
 apple/src/app_modules.rs	calls	calls,completions,hooks,notices,sessions
 apple/src/captured_session.rs	session	hooks,sessions
 apple/src/core_product.rs	session	hooks,labels,sessions,windows

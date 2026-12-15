@@ -23,7 +23,7 @@ Registry.row_pairs	hooks
 Registry.settings	hooks
 RevisionLoan	revisions
 SessionDrawing.acknowledgement	frames
-SessionDrawing.retirements	frames
+SessionDrawing.retirements	retirements
 SessionState	sessions
 SessionState.carried	exchanges
 SessionState.settle	hooks

@@ -196,6 +196,21 @@ pub pub fn apple_shared_reorder_find(rows: Arena[AppleVisited], node, role: u32)
 pub pub fn apple_shared_reorder_clear(edit rows: Arena[AppleVisited], edit data: Arena[u8]) -> bool:
 ```
 
+## retirements
+
+[shared/retirements.lsrk](shared/retirements.lsrk) · [Client](shared/tests/retirements.lsrk)
+
+Keep recorder IDs in order. A full worker retains the front and disconnection clears all remaining IDs.
+
+```text
+pub pub record AppleRetirement:
+	recorder: u64
+pub pub fn apple_shared_retire_extend(edit drawing: AppleDrawing, edit rows: Arena[AppleRetirement], ids: Slice[u64]) -> bool:
+pub pub fn apple_shared_retire_front(rows: Arena[AppleRetirement]) -> u64:
+	requires rows.len>0
+pub pub fn apple_shared_retire_post(edit drawing: AppleDrawing, edit rows: Arena[AppleRetirement], recorder: u64, status: u32) -> i32:
+```
+
 ## revisions
 
 [shared/revisions.lsrk](shared/revisions.lsrk) · [Client](shared/tests/revisions.lsrk)

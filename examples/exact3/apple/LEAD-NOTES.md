@@ -99,7 +99,7 @@ the caller and its Rust comparison use it.
 | Group | Modules in shared/ |
 | --- | --- |
 | calls | calls, completions, hooks, jobs, mailbox, notices, revisions, sessions, wakes |
-| canvas | frames, hooks, labels, revisions, sessions, wakes |
+| canvas | frames, hooks, labels, retirements, revisions, sessions, wakes |
 | gestures | hooks, queues, reorder |
 | lead | hooks, revisions |
 | session | calls, exchanges, frames, hooks, labels, reorder, revisions, sessions, wakes, windows |
@@ -273,7 +273,7 @@ Import from [shared/revisions.lsrk](shared/revisions.lsrk). Find by identity and
 
 At operation 310 collect each validated row with `apple_shared_reorder_collect` into `Arena[AppleVisited]` and an owned byte arena. Resolve the node and role with `apple_shared_reorder_find`, take the split from `apple_shared_reorder_id`, and call `apple_shared_reorder_clear` after descriptor projection. Keep the original visitor ABI and node zero. The gestures lane owns its adapter and ledger.
 
-In `record_events` and `detach_node`, pass the whole batch to `apple_shared_gesture_record` before publishing any queue. Keep a motion loan for each occurrence. For `last_events` use `apple_shared_gesture_at`. For `take_haptics` and `take_commits` call `apple_shared_gesture_take` with tags 5 and 6 respectively, forwarding the caller’s limit. Release the taken loans after the synchronous emit.
+At 549c1a092f the group already owns the two pending queues in `AppleGestureStore`. Keep that owner and its queue operations. For the remaining `last_events` projection, stage `shared/queues.lsrk` unchanged under the sibling filename `gesture_loans.lsrk` to avoid the local filename. In `record_events` use `apple_shared_gesture_record` with the provider’s typed loan IDs. Read by `apple_shared_gesture_at` until the next record or detach. The batch helper also models tags 5 and 6 for clients without a pending store. Do not enqueue a second copy in the live gesture facade. A borrowed typed Rust event slice still depends on exact-motion.
 
 ### hooks
 
@@ -370,6 +370,15 @@ Import from [shared/labels.lsrk](shared/labels.lsrk). Store validated run bytes 
 - `apple/canvas/min_content.rs` (158) — `PlatformStyledMeasure.runs`
 - `apple/canvas/min_content_tests.rs` (53) — `PlatformStyledMeasure.runs`
 - `apple/canvas/session.rs` (751) — `PlatformStyledMeasure.runs`
+
+### retirements
+
+Import from [shared/retirements.lsrk](shared/retirements.lsrk). Keep recorder IDs in order. A full worker retains the front and disconnection clears all remaining IDs.
+
+`apple_shared_retire_extend`, `apple_shared_retire_front`, `apple_shared_retire_post`.
+
+- `apple/canvas/session.rs` (751) — `SessionDrawing.retirements`
+- `apple/canvas/session_inputs_tests.rs` (221) — `SessionDrawing.retirements`
 
 ### revisions
 
