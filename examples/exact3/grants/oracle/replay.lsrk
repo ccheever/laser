@@ -12,6 +12,21 @@ fn gr_check_vector(id: u32,a,b: Slice[u8],num: u32,z: Slice[u8]) -> bool:
 	if id==4: return gr_valid_name(a)==yes
 	var x: FixedArray[u8,2048]=fixed_new()
 	var y: FixedArray[u8,2048]=fixed_new()
+	if id==24 or id==25 or id==26:
+		var rows: FixedArray[u32,256]=fixed_new()
+		var t: FixedArray[u8,2048]=fixed_new()
+		let v=gr_parse(s: a,edit rows: rows.as_mut_slice(),edit t: t.as_mut_slice(),edit tmp: x.as_mut_slice(),edit dst: y.as_mut_slice())
+		if id==26:
+			if v!=1: return false
+			let g=gr_get(rows: rows.as_slice(),i: 0)
+			var mapped=gr_blank(f: 0,a: 0)
+			if not gr_map_fs(g:,t: t.as_slice(),real: b,edit dst: x.as_mut_slice(),edit mapped:): return false
+			let k=gr_label(g: mapped,t: x.as_slice(),edit dst: y.as_mut_slice())
+			return gr_answer(z:,ok: true,s: y.as_slice().take(k))
+		if id==25: return ((v>>32)==0 and gr_request(rows: rows.as_slice(),count: as_u32(v),t: t.as_slice(),f: num,target: b,op: b""))==yes
+		if (v>>32)!=0: return gr_answer(z:,ok: false,s: y.as_slice().take(as_u32(v>>32)))
+		let length=gr_labels(rows: rows.as_slice(),count: as_u32(v),t: t.as_slice(),edit dst: y.as_mut_slice())
+		return gr_answer(z:,ok: true,s: y.as_slice().take(length))
 	if id==5 or id==6:
 		var result: u64=0
 		if id==5:

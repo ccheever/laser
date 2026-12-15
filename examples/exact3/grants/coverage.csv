@@ -1,12 +1,12 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-grants/src/lib.rs,1376,src,partial,0,text.lsrk paths.lsrk origin.lsrk vocabulary.lsrk,Grant sets and full WHATWG support remain
+grants/src/lib.rs,1376,src,partial,0,text.lsrk paths.lsrk origin.lsrk vocabulary.lsrk,Full WHATWG and IDNA compatibility remain
 grants/src/local.rs,190,src,complete,0,local.lsrk text.lsrk,Strict IP parsing and DNS service rules
 grants/src/policy.rs,1094,src,untouched,0,,Rust reference
 grants/src/policy_parse.rs,574,src,untouched,0,,Rust reference
 grants/src/policy_tests.rs,517,test,untouched,0,,Rust reference
-grants/src/presence.rs,241,src,partial,0,presence.lsrk,Set integration tests pending
+grants/src/presence.rs,241,src,complete,0,presence.lsrk,Presence transitions and ordered rendering
 grants/src/process.rs,232,src,complete,0,process.lsrk paths.lsrk,Indexed borrowed results and message renderer
-grants/src/quoted_tests.rs,205,test,partial,0,paths_tests.lsrk,Remaining quotation and mapping integration in Rust
+grants/src/quoted_tests.rs,205,test,replayed,0,paths.lsrk parse.lsrk oracle/replay.lsrk,Quoted paths projection and mapping
 grants/src/sha256.rs,206,src,complete,0,sha256.lsrk,Streaming state and one-shot digest
 grants/src/subsumes.rs,472,src,complete,0,sets.lsrk subsumes.lsrk,Set algebra replayed including split operations
 grants/src/windows_path.rs,93,src,complete,0,paths.lsrk,Drive component zero encoded as uppercase drive in spelling

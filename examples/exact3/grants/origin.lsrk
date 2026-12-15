@@ -188,6 +188,7 @@ fn gr_origin(s: Slice[u8],grant,wild: bool,edit dst: Slice[u8],edit o: gr_Origin
 	facets no_gc, fuel
 	let i=gr_find(s:,c: 58)
 	if i>=s.len or s.len-i<3 or s[i+1]!=47 or s[i+2]!=47: return 1
+	if not gr_scheme_source(s.take(i+1)): return 15
 	o.scheme=gr_scheme(s.take(i))
 	var start=i+3
 	var end=s.len

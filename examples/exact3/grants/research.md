@@ -51,3 +51,12 @@ including grant-versus-grant, set unions and operation requests. Typed
 enums are transported via their oracle labels in pack.py. The labels
 in this corpus are unambiguous, but this is not a general wire format.
 The other vectors are retained pending the parsers and resolver.
+
+Grant parsing replayed 376 specs and 158 fixture requests, including
+literal and escaped controls, exact refusal lines, duplicate targets,
+port zero and the Unicode domain. Eight fixture ok flags differ from the
+reference. See the collector log. The executable reference is the oracle.
+The grant comparator keeps the unrestricted bit apart from all seven methods.
+
+Path mapping supplies POSIX completions explicitly to gr_map_fs, leaving
+namespace and drive mappings untouched. The replay reached 2,902 events.
