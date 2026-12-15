@@ -9,6 +9,8 @@ sys.path.insert(0,str(Path(__file__).resolve().parent.parent))
 from harvest import prepare, splice, api, root, stock, scratch, reference
 
 prepare()
+from guard import install_guard
+install_guard(scratch,api)
 # Keep generated unsafe FFI in its own package. The API retains forbid(unsafe_code).
 bridge = root / 'engine/api/ea-k'
 bridge.mkdir(exist_ok=True)
@@ -36,6 +38,10 @@ def instrument(match):
     TRACE.call_once(||if std::env::var_os("EA_TRACE").is_some(){eprintln!("returned from K NAME")});
 """.replace("NAME",name)
 bridge_src=re.sub(r'(?ms)^(pub fn (ea_\w+)\([^\n]*\{\n)(.*?LaserError::from_status\(st\)\?;)',instrument,bindings.read_text())
+bridge_src+="""
+extern "C" { fn ea_entry_bits()->u32; }
+pub fn entry_bits()->u32 {unsafe {ea_entry_bits()}}
+"""
 digest.update(bridge_src.encode())
 digest.update(bytes(bridge.resolve()))
 version = '0.1.0-k' + digest.hexdigest()[:24]
@@ -55,10 +61,17 @@ shutil.copyfile(lib, bridge/f'lib{name}.a')
 }
 """.replace("K_LIBRARY", name))
 (bridge/'api.rs').write_text(bridge_src)
-manifest = (stock.parent/'Cargo.toml').read_text()
+manifest = (stock.parent/'Cargo.toml').read_text().replace('[dev-dependencies]',
+    '[dev-dependencies]\nexact-collection-door = { path = "collections" }')+"""
+[[test]]
+name = "ea_runtime"
+path = "ea_runtime.rs"
+harness = false
+"""
 (api.parent/'Cargo.toml').write_text(manifest.replace('[dependencies]', '[dependencies]\nea-k = { path = "ea-k" }'))
 lock = (reference/'Cargo.lock').read_text()
 at = lock.index('dependencies = [\n',lock.index('name = "exact-engine-api"'))+len('dependencies = [\n')
+lock=lock[:at]+lock[at:].replace(' "exact-core-engine",',' "exact-collection-door",\n "exact-core-engine",',1)
 (root/'Cargo.lock').write_text(lock[:at]+' "ea-k",\n'+lock[at:]+f'\n[[package]]\nname = "ea-k"\nversion = "{version}"\n')
 
 lib = (stock/'lib.rs').read_text()
@@ -293,3 +306,11 @@ example.write_text(Path('oracle/adapter/wire.rs').read_text()+Path('oracle/image
 
 (api.parent/'examples/ea_probe.rs').write_text(Path('oracle/probe.rs').read_text().replace(
     'mod protocol;', 'mod protocol {\n'+Path('oracle/protocol.rs').read_text()+'\n}'))
+extra=Path('oracle/adapter/extra.rs').read_text()
+driver=Path('oracle/extra.rs').read_text().split('fn main(){',1)[1]
+(api.parent/'examples/ea_extra.rs').write_text(extra+'''
+#[cfg(not(exact_canvas_draw))]
+fn main(){}
+#[cfg(exact_canvas_draw)]
+fn main(){
+'''+driver)

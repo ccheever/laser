@@ -110,6 +110,7 @@ rungs = {
              wasm_with_vectors=dict(approved=int(lean_wasm[1]),residual=int(lean_wasm[2])-int(lean_wasm[1]))),
     '2':dict(commands=['bash oracle/matrix.sh','bash oracle/check-matrix.sh','bash oracle/harvest.sh','bash oracle/vectors.sh','python3 oracle/pack.py',
                        'python3 oracle/pack.py --small','bash oracle/check.sh','bash oracle/generated.sh','python3 oracle/mutate.py'],
+             nested_comparisons=int(re.search(r'nested (\d+)',generated)[1]),
              generated_native=grammars,unicode_scalars=int(re.search(r'unicode (\d+)',generated)[1]),
              duplicate_batch_reports=int(re.search(r'batch (\d+)',generated)[1]),
              harvest={cfg:tests(cfg+'.harvest') for cfg in cfgs},
@@ -123,6 +124,10 @@ rungs = {
                  viewport=count(r'(\d+) viewport cases matched')),
              calls_by_test=traced),
     '3':dict(command='bash oracle/adapter/run.sh',probes=probes,api={cfg:tests(cfg+'.adapter') for cfg in cfgs},
+             production_exports=int(re.search(r'verified production exports (\d+)',read('trace.log'))[1]),
+             cargo_native_calls={cfg:int(re.search(r'native API guard matched (\d+)',read(cfg+'.adapter'))[1]) for cfg in cfgs},
+             cargo_guard_bypasses=[name for name in ['ea_lookup_segment','ea_collection_kind']
+                                    if 'missing native viewport or collection call' in read(name+'.skip')],
              collection_cases=len(read('door.adapter').splitlines()),
              wire_cases=len(read('wire.adapter').splitlines()), image_batches=len(read('batches').splitlines()),
              dependent={'exact-engine-worker':tests('worker.adapter')})

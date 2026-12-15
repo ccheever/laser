@@ -85,8 +85,8 @@ pub fn test_ea_collection_loans() -> bool:
 	if p!=8: return false
 	let q=ca_copy(edit h: h.as_mut_slice(), p:, n: 2)
 	if q!=10 or h[10]!=23 or h[11]!=45: return false
-	if ca_copy(edit h: h.as_mut_slice(), p:, n: 1)!=0 or h[0]!=12 or h[1]!=CA_FULL: return false
-	if ca_reserve(edit h: h.as_mut_slice(), n: 1)!=0 or h[0]!=12 or h[1]!=CA_FULL: return false
+	if ca_copy(edit h: h.as_mut_slice(), p:, n: 1)!=0 or h[0]!=12 or h[1]!=as_u64(CA_FULL): return false
+	if ca_reserve(edit h: h.as_mut_slice(), n: 1)!=0 or h[0]!=12 or h[1]!=as_u64(CA_FULL): return false
 	h[0]=8
 	if ca_alloc(edit h: h.as_mut_slice(), n: 1)!=0 or h[0]!=8: return false
 	if not ca_utf8(b"plain") or not ca_utf8(b"\xc2\x80") or ca_utf8(b"abc\x80"): return false

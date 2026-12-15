@@ -1,5 +1,6 @@
 """Require output parity and a completed native K call at each public seam."""
 import os
+import re
 from pathlib import Path
 import subprocess
 
@@ -9,8 +10,11 @@ answers=(s/'answers').read_bytes().splitlines(keepends=True)
 def pick(*prefix):
     return b''.join(line for line in answers if line.split()[0] in prefix)
 
+required=set()
+
 def check(example, expected, methods, mode=None, stdin=b''):
     names={'ea_'+name for name in methods.split()}
+    required.update(names)
     def run(skip):
         env=dict(os.environ,EA_TRACE='1',EA_SKIP_K=skip)
         if mode: env[mode]='1'
@@ -33,10 +37,19 @@ check('ea_calls',pick(b'collection',b'collection_id',b'reason',b'origin'),
 check('ea_wire',pick(b'image_read'),'field_count field_name field_index seen_field fields_complete','EA_IMAGE_ONLY')
 check('ea_wire',pick(b'draw_wire'),'field_count field_name field_index seen_field fields_complete failure_shape','EA_DRAW_ONLY')
 check('ea_wire',pick(b'image_read',b'draw_wire'),
-      'field_count field_name field_index seen_field fields_complete failure_shape encode_image image_request',
+      'field_count field_name field_index seen_field fields_complete failure_shape encode_image image_request image_sizes',
       stdin=(s/'batches').read_bytes())
 check('ea_probe',(s/'probe.stock').read_bytes(),"""
     ack_words arrival_equal arrival_ms canvas_check capture_fields capture_policy checked_reading
     compare_step current_observation default_method default_value draw_field draw_step fence firing_request
     issue_words lookup_edges lookup_segment mint_step observation_text observe owner_status sample_status
     scene_generation scroll stamp_equal stamp_valid ticket_request valid_segment view_default view_message view_project""")
+
+check('ea_extra',(s/'extra.stock').read_bytes(),"""
+    arrival_read arrival_write stamp_read stamp_write decode_image encode_image
+    box_read box_wire list_read list_wire failure_read failure_wire location_of
+    mint generation generation_std draw_stamp check class_allowed""")
+# The two native differential probes are test-only and run in compare.
+exports=set(re.findall(r'^pub fn (ea_\w+)\(',(s/'abi/api.rs').read_text(),re.M))
+assert required==exports-{'ea_admission_probe','ea_sample_probe'},exports^required
+print('verified production exports',len(required))
