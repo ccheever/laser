@@ -5,6 +5,7 @@ fn main() {
     let mut owner = Session::new(0, 0);
     let bank = Audio::new().bus("effects");
     let mut s = Sound::new(&bank, owner.reader());
+    assert!(std::ptr::eq(s.reader(), s.reader()));
     s.sounds();
     let bytes = bank
         .encode()
