@@ -178,7 +178,7 @@ comparison observes. The two workers write even.log and odd.log.
 A mismatch prints the entry, index, random word and input. To replay
 from the scratch directory, run `./generated` with no arguments.
 
-The audit driver also runs 24 regression inputs, including public
+The audit driver also runs 30 regression inputs, including public
 parse calls, followed by 1.2 million generated cases combining
 ternaries, percentages, failed interpolations, calls, attributes
 and view headers. Run `./audit` in scratch to replay them.
@@ -190,7 +190,7 @@ the sweep and only for an identical SHA-256 digest of the joined test
 program.
 
 Scaffolding is excluded from coverage. The capture and test harness
-has 658 Rust, 229 Python, 62 shell, 172 JavaScript and 376 K lines.
+has 798 Rust, 242 Python, 78 shell, 181 JavaScript and 506 K lines.
 The adapter has 428 Rust, 160 Python and 12 shell lines. The group
-launcher adds 44 shell lines. Generated bindings, derived codecs,
+launcher adds 46 shell lines. Generated bindings, derived codecs,
 fixtures and logs are excluded from those counts.

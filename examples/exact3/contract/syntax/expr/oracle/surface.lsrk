@@ -25,6 +25,8 @@ fn cs_ex_surface(src, expected: Slice[u8]) -> u32:
     let a=cs_ex_next(mode:, tokens: tokens.as_slice().take(r.count*11), text: text.as_slice().take(r.bytes), arg: b"text", edit q: q.as_mut_slice(), edit msg: msg.as_mut_slice())
     status=a.status
     let op=a.value
+    if status==0 and op==6 and q[27]!=37*256: return 6
+    if status==0 and op==7 and q[27]!=35*256: return 7
     if status==0 and (op==11 or op==12) and q[27]!=38*256+6: return 5
     if status!=0 or op==0 or op==11: break
     if op==4 or op==10 or op==24 or op==28 or op==36: q[0]+=1
@@ -339,3 +341,34 @@ pub fn test_cs_ex_shorthand_modes() -> bool:
   if cs_ex_test_shorthand(tag: b"input", text: b"(other)")!=23: return false
   if cs_ex_test_shorthand(tag: b"view", text: b"(document)")!=23: return false
   return cs_ex_test_shorthand(tag: b"input", text: b"(autofocus)")==26
+
+pub fn test_cs_ex_discard_node() -> bool:
+  var toks: FixedArray[u32, 33]=fixed_new()
+  toks[0]=CS_T_PUNCT
+  toks[5]=12
+  toks[7]=2
+  toks[11]=CS_T_IDENT
+  toks[16]=14
+  toks[17]=2
+  toks[18]=7
+  toks[22]=CS_T_EOF
+  var q: FixedArray[u32, 32]=fixed_new()
+  var m: FixedArray[u8, 128]=fixed_new()
+  q[20]=1
+  let child=cs_ex_next(mode: 14, tokens: toks.as_slice(), text: b"/-empty", arg: b"", edit q: q.as_mut_slice(), edit msg: m.as_mut_slice())
+  if child.status!=0 or child.value!=29 or q[0]!=1 or q[1]!=1 or q[28]!=0: return false
+  q[0]=2
+  let done=cs_ex_next(mode: 14, tokens: toks.as_slice(), text: b"/-empty", arg: b"", edit q: q.as_mut_slice(), edit msg: m.as_mut_slice())
+  return done.status==0 and done.value==0 and q[28]==8 and q[29]==12 and q[30]==15
+
+pub fn test_cs_ex_style_completion() -> bool:
+  var toks: FixedArray[u32, 22]=fixed_new()
+  toks[0]=CS_T_NEWLINE
+  toks[11]=CS_T_EOF
+  var q: FixedArray[u32, 32]=fixed_new()
+  var m: FixedArray[u8, 128]=fixed_new()
+  q[1]=1
+  let body=cs_ex_next(mode: 20, tokens: toks.as_slice(), text: b"", arg: b"", edit q: q.as_mut_slice(), edit msg: m.as_mut_slice())
+  if body.status!=0 or body.value!=41 or q[0]!=1 or q[1]!=2: return false
+  let done=cs_ex_next(mode: 20, tokens: toks.as_slice(), text: b"", arg: b"", edit q: q.as_mut_slice(), edit msg: m.as_mut_slice())
+  return done.status==0 and done.value==45 and q[0]==1 and q[27]==54*256+10
