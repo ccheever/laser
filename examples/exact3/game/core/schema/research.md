@@ -39,16 +39,17 @@ except under the original debug fault. Splitting the comparison loop
 from indexing cleared a Lean cutpoint failure. The projected GDReader
 is copied verbatim from the vendored data types file because the base
 join already declares GDSip. The shape and codec files are unchanged
-from game/data. Their depth bound remains 64.
+from game/data. The save-header parser still limits depth to 64.
 
 The row reader replaces the singleton store with scratch bytes plus
-an explicit stack. K checks exact consumption, handles fixed and growing
+an iterative walk of the declaration nodes. K checks exact consumption, handles fixed and growing
 sequences separately, validates strings, and normalizes NaNs on output.
 The store header adds 12 to diagnostic offsets. A truncated row case
 initially failed the oracle encoder with “table row count exceeds
 remaining input bytes”. The K reader and the encoder now both cover that
-separate store refusal. Typed custom Data implementations and the store
-layout's physical multi-page allocation budget are outside this model.
+separate store refusal. The initial model omitted the store's physical allocation budget.
+The audit section below covers its replacement. Typed custom Data
+implementations remain Rust.
 
 The engine owns key admission, present/live filtering and derived cache
 effects in K. The provider still supplies fallback marks, entity resolution,
@@ -141,9 +142,9 @@ allocation and the live schema's lifetime.
 
 No new external Rust dependency is used. The production library
 consumes the lead's data text and digest files and delivery's reader,
-codec and shape files. Test-only game/data files fixed, slots, types,
-view and wire compare byte for byte with the integrated checkout.
-The frame stack, shape index, capacity side table, descriptor ordering,
+codec and shape files. Test-only wire, fixed, slots, escape and view
+now come directly from game/data with the GDSeq type and base helpers.
+The parent links, shape index, capacity side table, descriptor ordering,
 registration pool and generation checks are local K work. No Rust
 source generator is required by the production build. Native record
 imports in dc92ac9b still exclude booleans, nested record fields and
@@ -237,14 +238,14 @@ tree/batch.lsrk:114:4 (joined.lsrk:11624) with LSR0105, expected u64
 and found GcPoseCount. The lead has documented the two consuming
 sites in Tree. The earlier smaller joined result above is historical.
 
-## Mutation audit
+## Earlier mutation audit on 378c10b8
 
 The main gate rejected 134 substitutions, including both new registry
 witnesses, and the Camp gate rejected six. Each named witness returned
 false on all three native arms. This gate rejects compilation failures,
 traps, missing tests and disagreement.
 
-The independent [kmutate sample](oracle/kmutate.tsv) has 40 changes
+The original independent kmutate sample had 40 changes
 per file. Builder, diagnostics, engine and registry refused all 40.
 Layouts refused 37, rows 39. There were no timeouts. The command tests
 the transitive callers of each file in the mutated copy. Its refusal

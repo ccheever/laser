@@ -1,7 +1,7 @@
 # Game core schema
 
 The tables describe the intended interface and state owners. Both source files remain partial. See [coverage.csv](coverage.csv)
-for implemented behavior. Each row below takes its public name from
+for implemented behavior and [the audit response](AUDIT-RESPONSE.md) for reproduction details. Each row below takes its public name from
 the [core index](../README.md). The private resolution targets are gc_schema_new,
 gc_schema_check_layouts, gc_schema_owner, gc_schema_kinds,
 gc_schema_has_cue and gc_schema_name.
@@ -111,9 +111,12 @@ The full core join includes the rest of delivery and the other groups.
   except InitialContent, whose fragment belongs to the content owner.
 * `rows.lsrk` resolves a structural read using shape bytes and a separate
   capacity per node. A refusal leaves the destination Writer unchanged.
-  Only success transfers the canonical bytes. This path handles standard
-  layouts within the delivery reader's depth limit. Custom Data readers,
-  allocator budgets and physical multi-page store behavior remain open.
+  Only success transfers the canonical bytes. Parent links and pending
+  counts in the node workspace support declared types beyond depth 64.
+  For saved runs, K charges the dense generation table and the column's
+  actual page footprint against the store's 64× and 16 MiB limits.
+  Rust supplies the physical layout, typed constructors and custom
+  Data readers. The live store continues to own pages and allocations.
 * `engine.lsrk` admits writes, filters changed entities, selects live
   activity samples, builds half-open page ranges, formats refusal text
   and decides derived cache invalidation and cost.
@@ -167,7 +170,9 @@ Run in this directory with the environment from PORTING.md, including
 `LASER`, `LASER_LEAN_CHECK`, `LASER_CACHE_DIR` and `CARGO_TARGET_DIR`.
 For checks and timing set `RUST_TREE` to the pinned Exact3 checkout.
 Cargo uses its game workspace toolchain offline with the lockfile.
+Use the pin files under `KPORT` or export `K_PIN` and `EXACT3_PIN`.
 The upstream discovery test needs the Bun version in package.json.
+The runner also checks for that version in the user's versioned Bun directory.
 
 * `./check.sh build` verifies and builds native64 and wasm32 without Rust.
 * `./check.sh` also harvests Rust answers, requires an exact vector match,
@@ -176,7 +181,11 @@ The upstream discovery test needs the Bun version in package.json.
   K mutations, compares Camp row runs on the native ABI, replays the
   [Camp trace](oracle/trace.txt) and links the unmodified data and
   derive_names tests to the alternate row entry. The final gate writes
-  [evidence.json](evidence.json). The overlay
+  [evidence.json](evidence.json). The run checks stock and integrated
+  depth and allocation limits, observes successful ABI calls, requires
+  rejection of skipped calls and runs six seeded million-case comparisons.
+  The scratch store exposes one additional getter for the payload offset.
+  The overlay
   checks the original test files byte for byte. The differential harvest
   instruments separate copies. All logs stay in the printed build directory.
 * `python3 oracle/check_mutations.py` reproduces the separate kmutate
@@ -187,11 +196,15 @@ The upstream discovery test needs the Bun version in package.json.
 * `./check.sh bench` measures alternating runs of registered name lookups
   for Drift. See [the paired samples](oracle/bench.csv).
 
+The data oracle compares NaNs by class through the canonical NaN
+encoding of Data. All other floating values are compared bit for bit,
+including both signs of zero.
+
 ### Scaffolding
 
 Physical line counts exclude generated artifacts and data vectors.
-The production group has 894 K lines. The oracle has 1,221 Rust lines
-(including the benchmark), 837 Python lines, 418 K lines of private
-checks and 15 JavaScript lines. The adapter adds 434 Rust lines and
-145 Python lines. The shell entry has 15 lines. Shared source files
+The production group has 963 K lines. The oracle has 1,890 Rust lines
+(including the benchmark), 951 Python lines, 494 K lines of private
+checks and 15 JavaScript lines. The adapter adds 439 Rust lines and
+283 Python lines. The shell entry has 15 lines. Shared source files
 in the adapter count once. No scaffolding earns source coverage.
