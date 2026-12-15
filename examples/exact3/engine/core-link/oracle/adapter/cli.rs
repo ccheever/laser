@@ -66,11 +66,11 @@ fn main() {
             }
             9 => std::process::exit(state[5] as i32),
             20 => Ok(link::plan_uses_images(p)),
-            21 => Ok(!exact_core_plan::never_wakes(p)),
+            21 => Ok(exact_core_plan::never_wakes(p)),
             22 => Ok(link::plan_uses_video(p)),
             23 => Ok(link::plan_uses_android_transforms(p)),
             24 => Ok(exact_core_plan::presentation::uses_layout_motion(p)),
-            25 => link::app_clipboard_writer(p, Path::new(&arg[23..])),
+            25 => link::app_clipboard_writer(p, Path::new(&arg[state[3] as usize..])),
             26 => Ok(link::plan_uses_hrefs(p)),
             27 => Ok(exact_core_plan::has_app_sources(p)),
             28 => Ok(link::plan_uses_vectors(p)),
