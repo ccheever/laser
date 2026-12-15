@@ -1,0 +1,14 @@
+
+pub fn test_wp_capacity() -> bool:
+	if not wp_fits(536870911) or wp_size(536870911)!=4294967288: return false
+	if wp_fits(536870912) or wp_size(536870912)!=4294967296: return false
+	if wp_fits(4294967296) or wp_fits(18446744073709551615): return false
+	return wp_size(4294967295)==34359738360
+
+pub fn test_wp_empty() -> bool:
+	var ids: FixedArray[u64, 1]=fixed_new()
+	var dst: FixedArray[u8, 8]=fixed_new()
+	dst[0]=71
+	if wp_write(wanted: ids.as_slice(), edit dst: dst.as_mut_slice().take_mut(0)): return false
+	if not wp_write(wanted: ids.as_slice().take(0), edit dst: dst.as_mut_slice().take_mut(0)): return false
+	return dst[0]==71 and wp_seed(unchecked: false, rebuild: true)==2

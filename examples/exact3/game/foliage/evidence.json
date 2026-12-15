@@ -61,7 +61,8 @@
         "test_fl_count100000",
         "test_fl_count160000",
         "test_fl_scene0",
-        "test_fl_scene1"
+        "test_fl_scene1",
+        "test_fl_refusal_order"
       ]
     },
     {
@@ -110,7 +111,8 @@
       "exit": 1,
       "detected_by": [
         "test_fl_scene0",
-        "test_fl_scene1"
+        "test_fl_scene1",
+        "test_fl_refusal_order"
       ]
     },
     {
@@ -126,7 +128,8 @@
       "exit": 1,
       "detected_by": [
         "test_fl_scene0",
-        "test_fl_scene1"
+        "test_fl_scene1",
+        "test_fl_refusal_order"
       ]
     },
     {
@@ -150,7 +153,8 @@
       "exit": 1,
       "detected_by": [
         "test_fl_scene0",
-        "test_fl_scene1"
+        "test_fl_scene1",
+        "test_fl_refusal_order"
       ]
     },
     {
@@ -158,7 +162,8 @@
       "exit": 1,
       "detected_by": [
         "test_fl_scene0",
-        "test_fl_scene1"
+        "test_fl_scene1",
+        "test_fl_clamp_neighbors"
       ]
     },
     {
@@ -166,7 +171,8 @@
       "exit": 1,
       "detected_by": [
         "test_fl_scene0",
-        "test_fl_scene1"
+        "test_fl_scene1",
+        "test_fl_clamp_neighbors"
       ]
     },
     {
@@ -174,7 +180,8 @@
       "exit": 1,
       "detected_by": [
         "test_fl_scene0",
-        "test_fl_scene1"
+        "test_fl_scene1",
+        "test_fl_clamp_neighbors"
       ]
     },
     {
@@ -190,7 +197,8 @@
       "exit": 1,
       "detected_by": [
         "test_fl_scene0",
-        "test_fl_scene1"
+        "test_fl_scene1",
+        "test_fl_clamp_neighbors"
       ]
     },
     {
@@ -267,7 +275,8 @@
       "command": "$LASER test mutant27.lsrk",
       "exit": 1,
       "detected_by": [
-        "test_fl_limits"
+        "test_fl_limits",
+        "test_fl_motion_boundary"
       ]
     },
     {
@@ -351,7 +360,8 @@
       "exit": 1,
       "detected_by": [
         "test_fl_scene0",
-        "test_fl_scene1"
+        "test_fl_scene1",
+        "test_fl_clamp_neighbors"
       ]
     },
     {
@@ -382,7 +392,8 @@
       "command": "$LASER test mutant42.lsrk",
       "exit": 1,
       "detected_by": [
-        "test_fl_short_loans"
+        "test_fl_short_loans",
+        "test_fl_refusal_order"
       ]
     },
     {
@@ -480,8 +491,8 @@
       "failed": 0
     }
   ],
-  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "compiler_sha256": "f7255f63706ab6f36b2b89a572a665fe35470f26abfb0b158b1f0ac2d4438fe4",
   "k_sha256": "065cb885f8de07383ce6768fa8ccea097658b6d0609be3e9ba099df1d79c22ac",
@@ -489,8 +500,8 @@
     "approved": 94,
     "residual": 48
   },
-  "vectors_sha256": "585d571edbf07f34605eb062e9024548e3406088dd001923c8138ef58bcfb1b7",
-  "three_arm_tests": 35,
+  "vectors_sha256": "f0839c1a4be655b16b2d7d82f16db7be37355eb6cda1b492f07efd660d1ba14f",
+  "three_arm_tests": 38,
   "refused_mutations": 51,
   "integrated": {
     "dependent": "exact-game-storm",

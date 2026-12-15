@@ -32,7 +32,8 @@ pub fn gw_binding(src: Slice[u8], start: u32, edit spans: Slice[u32]) -> u32:
 	var at=start
 	var words: u32=0
 	var inside=false
-	while at<end:
+	for step in 0..<src.len:
+		if at>=end: break
 		let cp=base_scalar(s: src, at:)
 		let c=as_u32(cp)
 		if c==GW_BAD: return 7
