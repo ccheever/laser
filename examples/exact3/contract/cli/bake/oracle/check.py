@@ -19,7 +19,7 @@ ev = dict(host=platform.platform(), exact3_pin=pin('exact3-pin','EXACT3_PIN',tre
           rungs={'1':[], '2':[], '3':[]}, failed_steps=[])
 assert env.get('K_PIN',ev['compiler_pin'])==ev['compiler_pin']
 def clean(s):
-    for p,label in [(work,'WORK'),(root,'BAKE'),(tree,'RUST_TREE'),(laser,'LASER'),(target,'CARGO_TARGET_DIR')]:
+    for p,label in [(work,'WORK'),(target.parent/'cli-bake-fixtures','FIXTURES'),(root,'BAKE'),(tree,'RUST_TREE'),(laser,'LASER'),(target,'CARGO_TARGET_DIR'),(env.get('LANE_ROOT','/_unset_lane_'),'LANE_ROOT')]:
         s=s.replace(str(p),'$'+label)
     return s
 def run(level,name,args,cwd=work,reject=False,allow=False):
@@ -60,7 +60,7 @@ def harness(bench=False):
     src=cli/'src'
     tests=cli/'tests/it'
     pre=''
-    for k,path in [('deps',oracle/'adapter/deps.rs'),('facts',src/'bake/facts.rs'),('activities',src/'activities.rs'),('midi',src/'midi.rs'),('plan',oracle/'adapter/plan.rs')]:
+    for k,path in [('host_pack',oracle/'adapter/facts.rs'),('deps',oracle/'adapter/deps.rs'),('facts',src/'bake/facts.rs'),('activities',src/'activities.rs'),('midi',src/'midi.rs'),('plan',oracle/'adapter/plan.rs')]:
         pre+=f'#[path="{path}"] mod {k};\n'
     for k,name in [('RELEASE','baked_release'),('REFRESH','refreshes')]:
         pre+=(tests/(name+'.rs')).read_text().split('const SRC:')[1].split('"#;')[0].join(['const '+k+':','"#;\n'])
@@ -68,17 +68,39 @@ def harness(bench=False):
     pre+='fn src(extra: &str) -> String {'+body.split('let src = |extra: &str| {')[1].split('};')[0]+'}\n'
     if bench:
         pre=pre[pre.index('#[path'):]
-        pre='\n'.join(line for line in pre.splitlines() if not line.endswith(('mod facts;', 'mod deps;', 'mod activities;')))+'\n'
+        pre='\n'.join(line for line in pre.splitlines() if not line.endswith(('mod facts;', 'mod deps;', 'mod host_pack;', 'mod activities;')))+'\n'
         (work/'harvest.rs').write_text(pre+(oracle/'bench.rs').read_text())
     module=(src/'bake/mod.rs').read_text()
-    pre+="use contract::BakeRunError; use exact_plan::{Code,Opcode}; use std::collections::BTreeSet;\n"
+    # Expose private state to a read-only probe in a scratch copy.
+    staging=work/'bake'
+    shutil.copytree(src/'bake',staging,dirs_exist_ok=True)
+    with (staging/'layout.rs').open('a') as f: f.write((oracle/'probe_measure.rs').read_text())
+    pre+=f'#[path="{oracle}/adapter/measure_loan.rs"] mod measure_loan;\n'
+    with (staging/'mod.rs').open('a') as f: f.write('\npub use layout::probe_measure; pub fn probe_finite(a:&[Value])->Result<(),BakeRunError>{check_finite_args("a",a)}\n')
+    pre+=f'#[path="{oracle}/adapter/walk_loan.rs"] mod walk_loan;\n'
+    with (staging/'mod.rs').open('a') as f: f.write((oracle/'probe_walk.rs').read_text())
+    with (staging/'tree.rs').open('a') as f: f.write((oracle/'probe_tree.rs').read_text())
+    with (staging/'mod.rs').open('a') as f:
+        f.write('\npub fn probe_tree(p:&Plan,s:&BakedSession)->Vec<u8>{tree::probe(&TreeBuilder::new(p,&s.eval))}\n')
+    pre+=f'#[path="{oracle}/adapter/tree_loan.rs"] mod tree_loan;\n'
+    for name,prefix in [('DEFAULT_APP','let default_src = '),('FRAMED_APP','let framed_src = '),('PERCENT','fn bake_keeps_the_authored_percentage')]:
+        case=module.split(prefix)[1].split('r#"')[1].split('"#')[0]
+        pre+='const '+name+':&str=r#"'+case+'"#;\n'
+    for k,path in [('bake',staging/'mod.rs'),('bake_lint',src/'bake_lint.rs'),('lint_loan',oracle/'adapter/lint_loan.rs')]:
+        pre+=f'#[path="{path}"] mod {k};\n'
+    lint=(tests/'lint.rs').read_text()
+    scroll=lint.split('fn bake_refuses_a_scroll_that_only_a_row_could_have_bounded_and_did_not')[1]
+    for const,chunk in [('SCROLL',scroll.split('let src = ')[1]),('BOUNDED',scroll.split('let src = ')[2]),('HORIZONTAL',scroll.split('fn a_horizontal_scroll')[1].split('let src = ')[1]),('HIDDEN',scroll.split('let hidden = ')[1])]:
+        pre+='const '+const+':&str='+chunk.split(';')[0]+';\n'
+    pre+='fn press(attrs:&str)->String{'+scroll.split('fn bake_refuses_a_pressable_with_zero_area')[1].split('let src = ')[1].split(';')[0]+'}\n'
+    pre+="use plan as bake_loan; use contract::BakeRunError; use exact_plan::{Code,Opcode}; use std::collections::BTreeSet;\n"
     pre+=module[module.index("fn resource_reads_store_dep("):module.index("#[cfg(test)]\nmod tests")]
     pg=module.split("fn bake_dependencies_follow_the_complete_page_key")[1].split('r#"')[1].split('"#')[0]
     demand=module.split('fn page_demand_ends_the_clock_dependent_statement')[1].split('r#"')[1].split('"#')[0]
     pre+='const PAGE:&str=r#"'+pg.replace("{{","{").replace("}}","}")+'"#;\nconst DEMAND:&str=r#"'+demand+'"#;\n'
     if not bench: (work/'harvest.rs').write_text(pre+(oracle/'harvest.rs').read_text())
     flags=['--edition=2024','-O','harvest.rs','-o','harvest']
-    for name in ['contract','exact_plan','exact_plan_analysis','exact_data_seam']:
+    for name in ['contract','exact_plan','exact_plan_analysis','exact_data_seam','exact_kernel_style','exact_core_eval','exact_core_route','exact_plan_kernel_helpers','exact_layout','exact_layout_grid','exact_layout_block','exact_layout_flex','exact_num']:
         flags+=['--extern',name+'='+str(crates[name])]
     for p in sorted(dirs): flags+=['-L','dependency='+str(p)]
     if bench:
@@ -97,12 +119,12 @@ def harness(bench=False):
     return vectors
 
 def lit(s):
-    return 'b"'+''.join('\\x%02x'%i for i in bytes.fromhex(s))+'"'
+    return 'b"'+''.join('\\x%02x'%i for i in bytes.fromhex(s if s != "-" else ""))+'"'
 def replay(vectors):
     tests=[]
     for i,line in enumerate(vectors.splitlines()):
         kind,s,ans=line.split('\t')
-        name={'clock':'resources_reading_clock','ready':'bake_deps_ready','store':'bake_reads_store'}.get(kind,kind+'_shape')
+        name={'preorder':'bake_preorder_ids','request':'lint_request','finite':'bake_check_finite_args','schedule':'bake_schedule','closure':'bake_store_closure','measure':'layout_measure','tree':'tree_builder_new','lint':'lint_at','facts':'host_fact_answer','page':'page_answer','clock':'resources_reading_clock','ready':'bake_deps_ready','store':'bake_reads_store'}.get(kind,kind+'_shape')
         n=len(ans)//2
         tests.append(f'''pub fn test_cli_bake_{kind}_{i}() -> bool:
 	facets fuel
@@ -117,6 +139,7 @@ def replay(vectors):
         tests.append('\treturn true\n\n')
     return ''.join(tests)
 def main():
+    if sys.argv[1:] not in ([],["capture"],["bench"],["group"]): raise SystemExit("use check.sh [capture|bench|group]")
     ev['rustc_version']=run(1,'rustc',['rustc','--version']).strip()
     source=run(1,'join',['python3',root/'join.py'])
     shutil.copyfile(root/'vendor/base/text.lsrk',work/'text.lsrk')
@@ -129,16 +152,22 @@ def main():
     run(2,'replay',[laser,'test','tests.lsrk'])
     assert ev['rungs']['2'][-1]['passed']>=sum(ev['vectors'].values())
     if sys.argv[1:]==['capture']: return
+    exports=re.findall(r'@export_abi\npub fn (cli_\w+)',source)
+    flags=[opt for fn in exports for opt in ['--wasm-export','laser_'+fn]]
+    run(1,'wasm',[laser,'build','bake.lsrk','--release','--lean','--target=wasm32',*flags,'-o','bake.wasm'])
+    out=run(2,'wasm_replay',['node',oracle/'wasm.js',oracle/'vectors.tsv'])
+    assert 'Wasm vectors '+str(len(vectors.splitlines())) in out
+    ev['rungs']['2'][-1]['passed']=len(vectors.splitlines())
     for line in (oracle/'mutations.tsv').read_text().splitlines():
         name,before,after=line.split('\t')
         assert source.count(before)==1,before
-        groups={"activity_token":["activities"],"sent":["midi"],"page_key":["clock","store","ready"],"clock_seed":["clock"],"readiness":["ready"]}[name]
+        groups={"preorder":["preorder"],"request":["request"],"finite":["finite"],"schedule":["schedule"],"closure":["closure"],"ratio":["measure"],"order_tie":["tree"],"scroll":["lint"],"zero":["lint"],"midi_grant":["facts"],"viewport":["facts"],"page":["page"],"surface":["facts"],"activity_token":["activities"],"sent":["midi"],"page_key":["clock","store","ready"],"clock_seed":["clock"],"readiness":["ready"]}[name]
         (work/'fault.lsrk').write_text(source.replace(before,after)+replay('\n'.join(x for x in vectors.splitlines() if x.split('\t')[0] in groups)))
         run(2,'reject_'+name,[laser,'test','fault.lsrk'],reject=True)
     print(ev['vectors'])
     if not sys.argv[1:]:
         from integration import integrate
-        integrate(ev,run,root,work,target,cli)
+        integrate(ev,run,root,work,target,cli,clean)
         if ev['failed_steps']: raise SystemExit(1)
 try:
     main()

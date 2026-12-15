@@ -63,9 +63,15 @@ fn plan_builder_plan(header: PlanHeader, labels, text, bytes, code: Arena[u8], e
 
 fn plan_builder_finish(edit b: PlanBuilder, edit tables: Arena[PlanTable], edit cells: Arena[u64], edit capacity: Arena[u32], edit pool: PlanStrings, edit spans: Arena[PlanText], edit text: Arena[u8], edit index: Arena[u32], edit pending: Arena[PlanText], edit targets: Arena[u64], edit saved: Arena[u8], header: PlanHeader, labels, bytes, code: Arena[u8], edit strings, edit raw, edit instructions: Slice[u8], edit scratch: Slice[u32]) -> PlanError:
 	facets no_gc, fuel
+	return plan_builder_finish_present(edit b:, edit tables:, edit cells:, edit capacity:, edit pool:, edit spans:, edit text:, edit index:, edit pending:, edit targets:, edit saved:, header:, labels:, bytes:, code:, edit strings:, edit raw:, edit instructions:, edit scratch:, header_mask: 0)
+
+fn plan_builder_finish_present(edit b: PlanBuilder, edit tables: Arena[PlanTable], edit cells: Arena[u64], edit capacity: Arena[u32], edit pool: PlanStrings, edit spans: Arena[PlanText], edit text: Arena[u8], edit index: Arena[u32], edit pending: Arena[PlanText], edit targets: Arena[u64], edit saved: Arena[u8], header: PlanHeader, labels, bytes, code: Arena[u8], edit strings, edit raw, edit instructions: Slice[u8], edit scratch: Slice[u32], header_mask: u32) -> PlanError:
+	facets no_gc, fuel
 	if b.finished: return plan_error(tag: PLAN_INVALID, x: 0, y: 0)
 	if not plan_builder_flush(edit b:, edit tables:, edit cells:, edit capacity:, edit pool:, edit spans:, edit text:, edit index:, edit pending:, edit targets:, edit saved:): return plan_error(tag: PLAN_CAPACITY, x: 0, y: 0)
 	var loan=plan_codec_empty_header()
 	if not plan_builder_plan(header:, labels:, text:, bytes:, code:, edit loan:, edit strings:, edit raw:, edit instructions:):
 		return plan_error(tag: PLAN_CAPACITY, x: 0, y: 0)
-	return plan_validate_admitted(header: loan, tables:, cells:, data: b"", spans:, text: strings.take(text.len+labels.len), bytes: raw.take(bytes.len), code: instructions.take(code.len), admitted: plan_schema_all_mask(), edit scratch:)
+	var flags: FixedArray[u8,4]=fixed_new()
+	for i in 0..<4: flags[i]=as_u8((header_mask>>i)&1)
+	return plan_validate_admitted_options(header: loan, tables:, cells:, data: b"", spans:, text: strings.take(text.len+labels.len), bytes: raw.take(bytes.len), code: instructions.take(code.len), admitted: plan_schema_all_mask(), edit scratch:, present: flags.as_slice())

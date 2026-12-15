@@ -8,3 +8,4 @@ worker_commands.lsrk
 worker_haptics.lsrk
 worker_mac.lsrk
 worker_modules.lsrk
+lifecycle.lsrk

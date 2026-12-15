@@ -2,11 +2,13 @@
 
 [GROUPS.tsv](GROUPS.tsv) assigns each of the 64 files at Exact3 fa6a2bcc
 to one writer, including build and test support. The lead owns this
-directory's metadata, [shared.lsrk](shared.lsrk), manual/ and the joint
-driver. Each other writer owns the directory named by its group, including
+directory's metadata, [shared.lsrk](shared.lsrk), manual/, parse/ and
+the joint driver. Each other writer owns the directory named by its group, including
 its tests, vendor copies, evidence, report and check. Leave op/ and
-governs/ alone. They are distinct crates. The lead removes pending rows
-from the root coverage sheet as group sheets land. Count each file once.
+governs/ alone. They are distinct crates. Each group keeps its own
+coverage sheet. The root sheet covers the lead
+groups and pending placeholders. Remove a placeholder when a group
+sheet lands. Aggregate by strongest evidence per original path.
 Request shared changes from the lead. Never make a private schema copy.
 
 ## Frozen v1
@@ -15,9 +17,13 @@ Use Xcli for types, xcli_ for functions, XCLI_ for constants and
 test_xcli_ for tests. Include the group in private names. This avoids
 the Contract CLI prefix. Stage the unchanged shared file beside each
 consumer in scratch. Import the flat numeric records by name. The
-compiler accepts these declarations and calls with the same explicit
-record declaration in both consumers. Use scalar and slice interfaces
-at the ABI. Shared sums use the numeric tags documented there, in Rust
+compiler accepts all 13 declarations in both consumers. The
+[record experiment](oracle/records.py) imports two functions per type.
+A provider returns a record and receives one as an argument. A second
+module checks every field in both directions, 67 fields in total.
+All 13 cases passed on all three arms at 9d7587d8. Import those records
+and public helpers directly instead of joining their declarations.
+Use scalar and slice interfaces at the external ABI. Shared sums use the numeric tags documented there, in Rust
 declaration order. Private state with invariants stays in its module.
 Join files in dependency order only for private helpers, sums, arena
 parameters, owner methods and exports requiring a single ABI. Include
@@ -65,15 +71,18 @@ trial](../../../llp/0040.001.000-native-record-imports.rfc.md).
 
 ## Writers in dependency order
 
-The first eight groups can use borrowed fixtures immediately. A work
-dependency here means a required implementation for a group to start.
-Integration joins all producers before process. Host effects and
+All groups can start against the frozen interface. Dependencies name
+the order for integration. Catalog can borrow the packed table in
+oracle/grammar.bin and start with schema and version. Process can use
+typed exact-op fixtures for rendering, stream errors, invocation and
+receipt work while handlers are landing. Final integration joins all
+producers before process. Host effects and
 unavailable foreign bodies must stay explicit in each group's ledger.
 
 | Directory | Rust lines | K exports and publication lifetime |
 |---|---:|---|
 | manual | 1,807 | xcli_word, xcli_writes, xcli_usage, xcli_top, xcli_verb, xcli_parser_refusals, xcli_total_bytes, xcli_page. Each call owns its cursor and scratch until it publishes the exact byte count. |
-| parse | 1,143 | xcli_line, xcli_parse, xcli_target_at. Take table, argv list and cwd. Line owns text, starts and tokens. Parse owns argument and flag maps and ordered findings until it publishes a row and request or refusals. Release scratch together. |
+| parse | 1,143 | xcli_line, xcli_parse, xcli_target_at. Take a table, argv list and file completions. Resolve requested paths at the caller’s cwd. Line owns text, starts and tokens. Parse owns argument and flag maps and ordered findings until it publishes a row and request or refusals. Release scratch together. |
 | admission | 1,717 | xcli_check, xcli_fmt, xcli_module and xcli_admission_step. Own the overlay set, admission sites, edits and module worklist through final findings or atomic file commits. Drop overlay loans on exit. |
 | fix | 1,835 | xcli_fix, xcli_fix_step. Own record order, edit grouping, file identity, temporary names and handles through independent rename or cleanup. Derive all projections from the decided items. |
 | dev | 3,364 | xcli_dev, xcli_dev_step. One run owns runner, raw mode, active build, routes, connections and watch generations. Publish successful builds atomically. Retire snapshots after the last reader, restore terminal on shutdown. |
@@ -87,3 +96,17 @@ Unmodified tests stay Rust. The group owning the test file is responsible
 for harvesting every case even where a case invokes another group.
 The downstream process check uses exact-session-verify's cli test via
 EXACT_VERIFY_TEST_BINARY. No Cargo package depends directly on exact-cli.
+
+## Combined check
+
+The root check reads GROUPS.tsv in dependency order. Each landed group's
+check runs sequentially in a private workspace. The manual runs through
+the root driver even after a group failure. A failure remains nonzero.
+Use ./check.sh join to exercise shared records and the native and Wasm
+builds without Cargo. For the single binding file, give the group a
+join.list of relative K paths in dependency order. Use imports to list
+one provider filename followed by its imported symbols per line. Direct
+imports in K also work for the staged shared and base modules. Absent
+a manifest, the driver tries the top-level K implementation files in
+name order. Keep independent providers in their own modules. The joined
+build records its actual list and pending directories in joined.json.

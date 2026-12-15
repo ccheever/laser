@@ -1,0 +1,130 @@
+// Exercise omission and comma placement independently of PRJ1. PRJ1
+// does not transport nonfinite numbers or the numeric presence mask.
+fn sh_json_optional_fields() -> bool:
+	var node: FixedArray[u64,29]=fixed_new()
+	for i in 0..<29:
+		node[i]=SH_ABSENT
+	node[0]=0
+	node[2]=1
+	node[5]=sh_span(b"text")
+	node[6]=0
+	node[7]=0
+	node[10]=0x7ff0000000000000
+	node[11]=1
+	node[20]=4
+	node[21]=3
+	node[25]=0
+	node[28]=1
+	var dst: FixedArray[u8,512]=fixed_new()
+	var c=sw_io()
+	sh_json_node(a: node.as_slice(),data: b"text",edit b: dst.as_mut_slice(),edit c:)
+	let want=b"{\"boolValue\":true,\"chart\":{\"mark\":4,\"seriesIdx\":3},\"nodeIdx\":0,\"parentIdx\":null,\"slot\":1,\"tag\":\"text\"}"
+	return c.err==0 and c.p==want.len and dst.as_slice().eq_at(0,want)
+
+// Distinguish a runtime needle from a same-length mismatch and a prefix.
+fn sh_compiler_edges(url,candidate: Slice[u8]) -> bool:
+	if sh_restore(local: 7,digest: 7,pinned: true,has_url: true,url:,candidate:)!=0: return false
+	if sh_restore(local: 7,digest: 7,pinned: true,has_url: true,url:,candidate: b"a\x00d")!=1: return false
+	if sh_restore(local: 7,digest: 7,pinned: true,has_url: true,url:,candidate: candidate.take(2))!=1: return false
+	var buf: FixedArray[u64,8]=fixed_new()
+	let sd=b"SDV1\x00\x00\x80?\x00\x00\x80?\x06\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+	if sh_sdv_decode(b: sd,edit rows: buf.as_mut_slice())!=0: return false
+	if sh_sdv_decode(b: b"SDV2abcdefghijklmn",edit rows: buf.as_mut_slice())!=4: return false
+	if sh_prj_decode(b: b"PRJ1abcdefghijklmnopqrstu",edit t: buf.as_mut_slice())!=2: return false
+	if sh_prj_decode(b: b"PRJ2abcdefghijklmnopqrstu",edit t: buf.as_mut_slice())!=4: return false
+	// Check the same f32 literals used for bar width and pie labels.
+	let x=f32_from_bits(0x3f800000)
+	let bar: f32=0.72
+	let pie: f32=0.65
+	return f32_to_bits(x*bar)==0x3f3851ec and f32_to_bits(x*pie)==0x3f266666 and f32_to_bits(sh_offset(0x3f800000))==0x41100000
+
+pub fn test_sh_private_boundaries() -> bool:
+	if not sh_json_leading(): return false
+	if not sh_prj_revision_edges(): return false
+	if not sh_chart_guards(): return false
+	if not sh_compiler_edges(url: b"a\x00c",candidate: b"a\x00c"): return false
+	if not sh_json_optional_fields(): return false
+	// The limit applies even if a caller lends more room and no run
+	// triggers the loop's incremental capacity check.
+	var b: FixedArray[u8,65554]=fixed_new()
+	var v: FixedArray[u8,65536]=fixed_new()
+	var none: FixedArray[u64,1]=fixed_new()
+	v[0]=4
+	v[6]=248
+	v[7]=255
+	if vector_validate_runtime_wire(v.as_slice())!=0: return false
+	if sh_sdv_encode(w: 1,h: 1,wire: v.as_slice(),text: b"",rows: none.as_slice().take(0),edit b: b.as_mut_slice())!=5: return false
+	// Invalid vector takes precedence over a truncated DGL1 run.
+	let spec=b"DGL1\x00\x00\x80\x3f\x00\x00\x80\x3f\x01\x00"
+	if sh_diagram(wire: b"\x00\x00\x00\x00\x00\x00",spec:,present: true,edit b: b.as_mut_slice())!=3: return false
+	return sh_diagram(wire: b"",spec:,present: true,edit b: b.as_mut_slice())==4
+
+fn sh_chart_guards() -> bool:
+	var b: FixedArray[u8,512]=fixed_new()
+	var c=sw_io()
+	sh_coord(edit b: b.as_mut_slice(),edit c:,bits: 0xff800000)
+	sh_coord(edit b: b.as_mut_slice(),edit c:,bits: 0x2b000000)
+	sh_coord(edit b: b.as_mut_slice(),edit c:,bits: 0x3e000000)
+	sh_coord(edit b: b.as_mut_slice(),edit c:,bits: 0x3ec00000)
+	if not b.as_slice().eq_at(0,b"-inf0.000.120.38"): return false
+	var r: FixedArray[u32,128]=fixed_new()
+	let _=sh_wedge(edit r: r.as_mut_slice(),start: 6,i: 0,cx: 0.0,cy: 0.0,radius: 1.0,angle: 0.0,sweep: 1.5707963267948966)
+	if r[25]!=4: return false
+	let _=sh_wedge(edit r: r.as_mut_slice(),start: 6,i: 0,cx: 0.0,cy: 0.0,radius: 1.0,angle: 0.0,sweep: 8.0)
+	if r[25]!=7: return false
+	var raw: FixedArray[u64,4]=fixed_new()
+	raw[1]=0x8000000000000000
+	raw[3]=f64_to_bits(1.0e-12)
+	let d=sh_domain(mark: 1,raw: raw.as_slice(),vw: 10.0,vh: 15.0)
+	if f64_to_bits(d.ymin)!=raw[1] or d.dy!=1.0e-12: return false
+	let error=b"accessible label is 65536 bytes (limit 65535); shorten the svg aria-label to at most 65,535 UTF-8 bytes"
+	if sh_chart_error(status: 0x1000000000005,edit b: b.as_mut_slice())!=error.len or not b.as_slice().eq_at(0,error): return false
+	var name: FixedArray[u8,65517]=fixed_new()
+	var m: FixedArray[u64,18]=fixed_new()
+	var t: FixedArray[u64,14]=fixed_new()
+	var v: FixedArray[u8,65536]=fixed_new()
+	return sh_lower_chart(mark: 0,series: 0,name: name.as_slice(),raw: raw.as_slice(),fmt: 0,vw: 10.0,vh: 15.0,edit m: m.as_mut_slice(),edit t: t.as_mut_slice(),edit b: b.as_mut_slice(),edit wire: v.as_mut_slice())==15
+
+// The profile span must be checked even on a revision hit. For a hit
+// there is no previous buffer to consult and no node payload to emit.
+fn sh_prj_revision_edges() -> bool:
+	var cur: FixedArray[u64,33]=fixed_new()
+	var dst: FixedArray[u8,25]=fixed_new()
+	cur[1]=sw_span(p: 1,n: 11)
+	cur[3]=7
+	if sh_prj_encode(cur: cur.as_slice(),old: cur.as_slice().take(0),data: b"first_party",since: 7,edit b: dst.as_mut_slice())!=3: return false
+	cur[1]=sw_span(p: 0,n: 11)
+	let status=sh_prj_encode(cur: cur.as_slice(),old: cur.as_slice().take(0),data: b"first_party",since: 7,edit b: dst.as_mut_slice())
+	return status==0x1900000000 and dst[5]==2 and dst[6]==1 and dst[23]==0 and dst[24]==0
+
+// Optional properties can precede the first mandatory node key. Exercise
+// each leading position with no action or earlier optional field present.
+fn sh_json_leading() -> bool:
+	var node: FixedArray[u64,29]=fixed_new()
+	var dst: FixedArray[u8,256]=fixed_new()
+	for test in 0..<4:
+		for i in 0..<29:
+			node[i]=SH_ABSENT
+		node[0]=0
+		node[2]=1
+		node[5]=sh_span(b"x")
+		node[6]=0
+		node[7]=0
+		node[25]=0
+		node[28]=0
+		if test==0: node[13]=node[5]
+		if test==1: node[24]=9
+		if test==2:
+			node[18]=node[5]
+			node[19]=0
+		if test==3:
+			node[28]=4
+			node[16]=0x3ff0000000000000
+		var c=sw_io()
+		sh_json_node(a: node.as_slice(),data: b"x",edit b: dst.as_mut_slice(),edit c:)
+		if c.err!=0: return false
+		if test==0 and not dst.as_slice().eq_at(0,b"{\"ariaLabel\":\"x\","): return false
+		if test==1 and not dst.as_slice().eq_at(0,b"{\"chartIndex\":9,"): return false
+		if test==2 and not dst.as_slice().eq_at(0,b"{\"island\":{\"component\":\"x\",\"slot\":\"\"},"): return false
+		if test==3 and not dst.as_slice().eq_at(0,b"{\"max\":1"): return false
+	return true

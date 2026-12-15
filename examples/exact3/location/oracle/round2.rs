@@ -447,8 +447,8 @@ fn sweep_edges(v: &mut Vectors) {
         let raw = "/home\n/nope\n/detail";
         let urls = raw.lines().map(str::to_owned).collect();
         let names = match_route_names(&rows, &[], &[], &urls)
-            .map(|s| s.into_iter().collect::<Vec<_>>().join("\n"));
-        v.text(29, raw, "", &declaration(&rows, &[], &[]), 0, names);
+            .map(frames::names);
+        v.binary(29, raw.as_bytes(), &declaration(&rows, &[], &[]), names);
         v.text(
             26,
             "",

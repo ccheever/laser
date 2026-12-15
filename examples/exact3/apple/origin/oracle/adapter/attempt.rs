@@ -63,3 +63,45 @@ unsafe fn host_path(p: *const c_char) -> PathBuf {
     assert_eq!(ao_path(bytes, &mut dst).unwrap(), n);
     PathBuf::from(String::from_utf8(dst).unwrap())
 }
+
+fn drive_wake(wake: &Wake, release: bool, measured: bool, notify: impl Fn()) {
+    let mut previous = 0;
+    loop {
+        previous = ao_signal(measured, release, previous).unwrap();
+        match previous {
+            1 => notify(),
+            2 => (wake.signal)(wake.context, wake.attempt),
+            3 => (wake.release)(wake.context),
+            0 => return,
+            _ => unreachable!(),
+        }
+    }
+}
+
+impl Attempt {
+    fn waiting(&self) -> Option<&Starting<OriginEngine>> {
+        match (ao_access(self.state[0], 0).unwrap(), &self.phase) {
+            (1, Phase::Waiting(slot)) => Some(slot),
+            (99, _) => None,
+            _ => unreachable!(),
+        }
+    }
+    fn refusal(&self) -> Option<(&CString, RetryAt)> {
+        match (ao_access(self.state[0], 1).unwrap(), &self.phase) {
+            (2, Phase::Refused(text, retry)) => Some((text, *retry)),
+            (99, _) => None,
+            _ => unreachable!(),
+        }
+    }
+    fn dispose(&mut self) {
+        let slot = ao_access(self.state[0], 2).unwrap();
+        assert_eq!(ao_attempt(&mut self.state, 4).unwrap(), 4);
+        let payload = std::mem::replace(&mut self.phase, Phase::Transferred);
+        match (slot, payload) {
+            (1, Phase::Waiting(worker)) => drop(worker),
+            (2, Phase::Refused(message, _)) => drop(message),
+            (3, Phase::Transferred) => (),
+            _ => unreachable!(),
+        }
+    }
+}

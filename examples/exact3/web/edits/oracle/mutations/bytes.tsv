@@ -1,0 +1,6 @@
+file	line	class	was	became	result	seconds	source
+bytes.lsrk	14	1	i<s.len	false	refused	16	while i<s.len:
+bytes.lsrk	18	1	start==s.len	false	refused	16	if start==s.len: start=i
+bytes.lsrk	26	1	<	<=	refused	17	if at<0 or at+as_i64(s.len)>as_i64(dst.len): return -1
+bytes.lsrk	26	1	at<0 or at+as_i64(s.len)>as_i64(dst.len)	false	refused	17	if at<0 or at+as_i64(s.len)>as_i64(dst.len): return -1
+bytes.lsrk	26	1	or	and	refused	19	if at<0 or at+as_i64(s.len)>as_i64(dst.len): return -1

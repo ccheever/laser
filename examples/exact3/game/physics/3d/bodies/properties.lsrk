@@ -1,0 +1,99 @@
+// A positive determinant uses the full inverse. Otherwise test the free
+// coordinate block. Its complement consists of locked coordinate axes.
+record P3InertiaResult:
+	status: u32
+	value: P3Sym
+
+record P3MassResult:
+	status: u32
+	value: P3Mass
+
+fn p3_body_adj(x, y, z, a, b, c, det: f64) -> P3Sym:
+	let xx=f64_to_f32((y*z-c*c)/det)
+	let yy=f64_to_f32((x*z-b*b)/det)
+	let zz=f64_to_f32((x*y-a*a)/det)
+	let xy=f64_to_f32((b*c-a*z)/det)
+	let xz=f64_to_f32((a*c-b*y)/det)
+	let yz=f64_to_f32((a*b-x*c)/det)
+	return P3Sym(xx:, yy:, zz:, xy:, xz:, yz:)
+
+@export_abi
+fn p3_inertia(i: P3Sym) -> P3InertiaResult:
+	let x=f32_to_f64(i.xx)
+	let y=f32_to_f64(i.yy)
+	let z=f32_to_f64(i.zz)
+	let a=f32_to_f64(i.xy)
+	let b=f32_to_f64(i.xz)
+	let c=f32_to_f64(i.yz)
+	let det=x*(y*z-c*c)-a*(a*z-b*c)+b*(a*c-b*y)
+	if det>0.0: return P3InertiaResult(status: 0, value: p3_body_adj(x:, y:, z:, a:, b:, c:, det:))
+	let u=x!=0.0 or a!=0.0 or b!=0.0
+	let v=y!=0.0 or a!=0.0 or c!=0.0
+	let w=z!=0.0 or b!=0.0 or c!=0.0
+	let inf=f32_from_bits(0x7f800000)
+	var r=p3_geo_diag(x: inf, y: inf, z: inf)
+	let bad=P3InertiaResult(status: 13, value: r)
+	if u and v and w: return bad
+	if u and v:
+		let d=x*y-a*a
+		if not (x>0.0 and d>0.0): return bad
+		r.xx=f64_to_f32(y/d)
+		r.yy=f64_to_f32(x/d)
+		r.xy=f64_to_f32(-a/d)
+	else if u and w:
+		let d=x*z-b*b
+		if not (x>0.0 and d>0.0): return bad
+		r.xx=f64_to_f32(z/d)
+		r.zz=f64_to_f32(x/d)
+		r.xz=f64_to_f32(-b/d)
+	else if v and w:
+		let d=y*z-c*c
+		if not (y>0.0 and d>0.0): return bad
+		r.yy=f64_to_f32(z/d)
+		r.zz=f64_to_f32(y/d)
+		r.yz=f64_to_f32(-c/d)
+	else if u:
+		if not (x>0.0): return bad
+		r.xx=f64_to_f32(1.0/x)
+	else if v:
+		if not (y>0.0): return bad
+		r.yy=f64_to_f32(1.0/y)
+	else if w:
+		if not (z>0.0): return bad
+		r.zz=f64_to_f32(1.0/z)
+	return P3InertiaResult(status: 0, value: r)
+
+@export_abi
+fn p3_invert(i: P3Sym) -> P3InertiaResult:
+	let x=f32_to_f64(i.xx)
+	let y=f32_to_f64(i.yy)
+	let z=f32_to_f64(i.zz)
+	let a=f32_to_f64(i.xy)
+	let b=f32_to_f64(i.xz)
+	let c=f32_to_f64(i.yz)
+	let det=x*(y*z-c*c)+a*(b*c-a*z)+b*(a*c-b*y)
+	if not (det>0.0) or det==f64_from_bits(0x7ff0000000000000): return P3InertiaResult(status: 12, value: p3_zero_inertia())
+	let r=p3_body_adj(x:, y:, z:, a:, b:, c:, det:)
+	let value=P3Sym(xx: pc_norm_zero(r.xx), yy: pc_norm_zero(r.yy), zz: pc_norm_zero(r.zz), xy: pc_norm_zero(r.xy), xz: pc_norm_zero(r.xz), yz: pc_norm_zero(r.yz))
+	return P3InertiaResult(status: 0, value:)
+
+@export_abi
+fn p3_validate_mass(mass: P3Mass, motion: u32) -> u32:
+	if not gm_finite3(mass.centre) or not gm_finite(mass.inv_mass) or mass.inv_mass<0.0: return 11
+	if motion==2 and mass.inv_mass<=0.0: return 11
+	return p3_validate_inertia(mass.inverse)
+
+@export_abi
+fn p3_prescribe(pose: GMPose, linear, angular: GMV3, dt: f32) -> P3PoseResult:
+	facets fuel
+	var p=pose
+	p.t=p3_convex_along(a: p.t, d: linear, t: dt)
+	let rate=pc_point_from(angular)
+	let speed=pc_point_length(rate)
+	let angle=speed*f32_to_f64(dt)
+	if not (angle<f64_from_bits(0x400921fb54442d18)): return P3PoseResult(status: 14, pose:)
+	if speed!=0.0:
+		let axis=GMV3(x: f64_to_f32(rate.x/speed), y: f64_to_f32(rate.y/speed), z: f64_to_f32(rate.z/speed))
+		let delta=pc_rotation_about_axis(axis:, angle: f64_to_f32(angle))
+		p.q=gm_q_normalize(gm_q_mul(a: delta, b: pose.q))
+	return P3PoseResult(status: 0, pose: p)

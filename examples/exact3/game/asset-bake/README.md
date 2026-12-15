@@ -66,4 +66,7 @@ storage, converts samples to i16 and projects the parsed tree. See the
 coverage table for the last fully measured subset. Run
 `./check.sh portable` to harvest and produce portable evidence in
 scratch. All adapter and oracle lines are excluded from ported code.
-Scaffolding includes 975 lines under oracle/adapter and 1918 lines directly under oracle.
+The adapter also delegates frame parsing and timing, key and memo
+validation, material and node parsing, motion preflight and key times.
+The interface table above describes the intended public surface.
+Scaffolding includes 1250 lines under oracle/adapter and 2415 lines directly under oracle.

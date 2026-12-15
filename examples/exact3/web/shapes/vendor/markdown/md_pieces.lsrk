@@ -1,0 +1,248 @@
+// Piece rows hold text bounds, scale bits, weight/style bits, role,
+// indent bits, hanging flag, target, source bounds and optional atom.
+// Glyphs have zero source bounds. Only consecutive source runs can merge.
+const MD_PS: u32=11
+
+fn md_scale(level: u32, code: bool) -> u32:
+	facets no_gc, fuel
+	var x: f32=1.0
+	if level==1: x=1.6
+	if level==2: x=1.4
+	if level==3: x=1.2
+	if level==4: x=1.1
+	if code:
+		let m: f32=0.92
+		x=x*m
+	return f32_to_bits(x)
+
+fn md_indent(depth: u32) -> u32:
+	facets no_gc, fuel
+	var x: f32=0.0
+	let amount: f32=40.0
+	for i in 0..<depth:
+		x=x+amount
+	return f32_to_bits(x)
+
+fn md_piece(t: u32, scaleBits: u32, flags: u32, role: u32, indentBits: u32, hang: u32, href: u32, a: u32, b: u32, atom: u32, edit w: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let next=w[MD_PIECE]+w[MD_NP]*MD_PS
+	if w[MD_NP]>0 and hang==0 and atom==0:
+		let p=next-MD_PS
+		if w[p+2]==scaleBits and w[p+3]==flags and w[p+4]==role and w[p+5]==indentBits and w[p+6]==0 and md_equal(a: w[p+7], b: href, w:) and w[p+9]==a and w[p+10]==0:
+			let _=md_store(i: p+1, x: w[MD_TOP], edit w:)
+			let _=md_store(i: p+9, x: b, edit w:)
+			return p
+	let _=md_store(i: next, x: t, edit w:)
+	let _=md_store(i: next+1, x: w[MD_TOP], edit w:)
+	let _=md_store(i: next+2, x: scaleBits, edit w:)
+	let _=md_store(i: next+3, x: flags, edit w:)
+	let _=md_store(i: next+4, x: role, edit w:)
+	let _=md_store(i: next+5, x: indentBits, edit w:)
+	let _=md_store(i: next+6, x: hang, edit w:)
+	let _=md_store(i: next+7, x: href, edit w:)
+	let _=md_store(i: next+8, x: a, edit w:)
+	let _=md_store(i: next+9, x: b, edit w:)
+	let _=md_store(i: next+10, x: atom, edit w:)
+	let _=md_store(i: MD_NP, x: w[MD_NP]+(1), edit w:)
+	return next
+
+fn md_glyph(t: u32, scaleBits: u32, role: u32, indentBits: u32, hang: u32, edit w: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	return md_piece(t:, scaleBits:, flags: 0, role:, indentBits:, hang:, href: 0, a: 0, b: 0, atom: 0, edit w:)
+
+fn md_bars(q: u32, edit w: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	for i in 0..<q:
+		let _=md_lit(s: b"\xe2\x96\x8e ", edit w:)
+	return w[MD_TOP]
+
+fn md_prefix_piece(p: u32, k: u32, q: u32, depth: u32, indentBits: u32, edit w: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let t=w[MD_TOP]
+	let _=md_bars(q:, edit w:)
+	var size: u32=1065353216
+	if k==2:
+		if depth==0: let _=md_lit(s: b"\xe2\x80\xa2 ", edit w:)
+		else if depth==1: let _=md_lit(s: b"\xe2\x97\xa6 ", edit w:)
+		else:
+			let _=md_lit(s: b"\xe2\x96\xaa ", edit w:)
+			size=1061158912
+	if k==3:
+		let _=md_copy(a: w[p+12], b: w[p+13], edit w:)
+		let _=md_put(c: 32, edit w:)
+	if k==4:
+		if w[p+3]==1: let _=md_lit(s: b"\xe2\x98\x91 ", edit w:)
+		else: let _=md_lit(s: b"\xe2\x98\x90 ", edit w:)
+	if k==5:
+		for j in 0..<10:
+			let _=md_lit(s: b"\xe2\x94\x80", edit w:)
+	if w[MD_TOP]==t: return 0
+	return md_glyph(t:, scaleBits: size, role: 3, indentBits:, hang: md_bit(x: indentBits!=0), edit w:)
+
+fn md_atom_piece(i: u32, node: u32, size: u32, weight: u32, indentBits: u32, edit w: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let t=w[MD_TOP]
+	let label=w[node+3]
+	let end=label+1+w[label]
+	var j=md_left(a: label+1, b: end, w:)
+	while j<end:
+		let z=md_word(a: j, b: end, w:)
+		if w[MD_TOP]>t: let _=md_put(c: 32, edit w:)
+		let _=md_copy(a: j, b: z, edit w:)
+		j=md_left(a: z, b: end, w:)
+	let b=w[node]
+	var flags: u32=11
+	var found=false
+	for x in i..<b:
+		if w[w[MD_COL_F]+x]!=0:
+			flags=flags&w[w[MD_COL_F]+x]
+			found=true
+	if not found: flags=0
+	return md_piece(t:, scaleBits: size, flags: flags|weight, role: 2, indentBits:, hang: 0, href: 0, a: i, b:, atom: node, edit w:)
+
+fn md_prose(a: u32, b: u32, q: u32, mono: bool, edit w: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let t=w[MD_TOP]
+	var i=a
+	while i<b:
+		let c=w[i]
+		let _=md_put(c:, edit w:)
+		i+=1
+		if c==10 and not mono:
+			let _=md_bars(q:, edit w:)
+			while i<b and w[i]!=10 and md_ws(i:, w:): i=md_next(i:, w:)
+	return t
+
+fn md_draw(p: u32, edit w: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let k=w[p+2]
+	if k==6: return 0
+	let list=k>=2 and k<=4
+	let depth=w[p+4]
+	let q=w[p+5]
+	var indentBits: u32=0
+	if list: indentBits=md_indent(depth: depth+1)
+	let _=md_prefix_piece(p:, k:, q:, depth:, indentBits:, edit w:)
+	if k==5: return md_glyph(t: md_put(c: 10, edit w:), scaleBits: 1065353216, role: 0, indentBits: 0, hang: 0, edit w:)
+	let mono=k==7 or k==9
+	var level: u32=0
+	var i=w[p]
+	var lead=q
+	if list:
+		lead=0
+		i=w[p+6]
+	if k==1: level=w[p+3]
+	let weight=md_bit(x: k==1)
+	let end=w[p+1]
+	while i<end:
+		let atom=w[w[MD_COL_ATOM]+i]
+		if atom!=0:
+			let _=md_atom_piece(i:, node: atom, size: md_scale(level:, code: false), weight:, indentBits:, edit w:)
+			i=w[atom]
+			continue
+		if w[w[MD_COL_H]+i]!=0:
+			i=md_hidden_end(a: i, b: end, w:)
+			continue
+		if w[w[MD_COL_R]+i]!=0:
+			let e=w[w[MD_COL_REND]+i]
+			if w[w[MD_COL_R]+i]>=6:
+				let t=md_put(c: 91, edit w:)
+				let _=md_num(n: w[w[MD_COL_ORDER]+i], edit w:)
+				let _=md_put(c: 93, edit w:)
+				if w[e-1]==32: let _=md_put(c: 32, edit w:)
+				let _=md_glyph(t:, scaleBits: 1061158912, role: 3, indentBits:, hang: 0, edit w:)
+			i=e
+			continue
+		let flags=w[w[MD_COL_F]+i]
+		let h=w[w[MD_COL_TARGET]+i]
+		var b=i+1
+		while b<end and w[w[MD_COL_ATOM]+b]==0 and w[w[MD_COL_H]+b]==0 and w[w[MD_COL_R]+b]==0 and w[w[MD_COL_F]+b]==flags and md_equal(a: h, b: w[w[MD_COL_TARGET]+b], w:): b+=1
+		var role: u32=0
+		var target: u32=0
+		if (flags&MD_LINK)!=0:
+			role=2
+			target=h
+		else if (flags&MD_CODE)!=0: role=1
+		else if (flags&MD_MARKER)!=0: role=3
+		else if mono: role=1
+		else if q!=0: role=4
+		let styleBits=(flags&15)|weight|(md_bit(x: mono)*4)
+		let t=md_prose(a: i, b:, q: lead, mono:, edit w:)
+		let _=md_piece(t:, scaleBits: md_scale(level:, code: (flags&MD_CODE)!=0), flags: styleBits, role:, indentBits:, hang: 0, href: target, a: i, b:, atom: 0, edit w:)
+		i=b
+	return md_glyph(t: md_put(c: 10, edit w:), scaleBits: 1065353216, role: 0, indentBits:, hang: 0, edit w:)
+
+fn md_flatten(edit w: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let need=as_u64(w[MD_END]-MD_TEXT+3*w[MD_NB]+1)*11
+	if need>as_u64(w.len-w[MD_TOP]): return 1
+	let _=md_store(i: MD_PIECE, x: w[MD_TOP], edit w:)
+	let _=md_store(i: MD_TOP, x: w[MD_TOP]+(as_u32(need)), edit w:)
+	let count=w[MD_NB]
+	for j in 0..<count:
+		let p=w[MD_BLOCK]+j*MD_BS
+		let k=w[p+2]
+		if j>0:
+			let last=w[p-MD_BS+2]
+			var tight=((last==6 or last==7) and (k==7 or k==6)) or (k==9 and last==9)
+			if last>=2 and last<=4 and k>=2 and k<=4:
+				tight=true
+				var i=w[p-MD_BS+1]
+				while i+1<w[p]:
+					if w[i]==10 and w[i+1]==10: tight=false
+					i+=1
+			if not tight: let _=md_glyph(t: md_put(c: 10, edit w:), scaleBits: 1056964608, role: 0, indentBits: 0, hang: 0, edit w:)
+		let _=md_draw(p:, edit w:)
+	if w[MD_NP]>0:
+		let p=w[MD_PIECE]+(w[MD_NP]-1)*MD_PS
+		let e=w[p+1]
+		if e>w[p] and w[e-1]==10:
+			let _=md_store(i: p+1, x: e-1, edit w:)
+			if e-1==w[p]: let _=md_store(i: MD_NP, x: w[MD_NP]-(1), edit w:)
+	return w[MD_ERR]
+
+fn md_face_value(f: u32, i: u32, w: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if f==0: return 0
+	return w[f+i]
+
+fn md_pieces(edit w: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let count=w[MD_NP]
+	for j in 0..<count:
+		let p=w[MD_PIECE]+j*MD_PS
+		let _=md_txt(a: w[p], b: w[p+1], edit w:)
+		let _=md_val(n: w[p+2], edit w:)
+		let flags=w[p+3]
+		let _=md_val(n: (flags&1)*700, edit w:)
+		let _=md_val(n: (flags>>1)&1, edit w:)
+		let _=md_val(n: (flags>>2)&1, edit w:)
+		let _=md_val(n: (flags>>3)&1, edit w:)
+		let _=md_val(n: w[p+4], edit w:)
+		let _=md_val(n: w[p+5], edit w:)
+		let _=md_val(n: w[p+6], edit w:)
+		let _=md_string(p: w[p+7], edit w:)
+		if w[p+8]==0: let _=md_put(c: 45, edit w:)
+		else: let _=md_pair(a: w[p+8], b: w[p+9], edit w:)
+		let atom=w[p+10]
+		if atom!=0:
+			let k=w[atom+1]
+			let f=w[atom+4]
+			let _=md_val(n: w[k+4], edit w:)
+			let _=md_string(p: w[k+1], edit w:)
+			let _=md_string(p: md_face_value(f:, i: 3, w:), edit w:)
+			let _=md_string(p: md_face_value(f:, i: 4, w:), edit w:)
+			let _=md_string(p: w[atom+2], edit w:)
+			let _=md_txt(a: w[p+8], b: w[p+9], edit w:)
+			for i in 5..<9:
+				let _=md_string(p: md_face_value(f:, i:, w:), edit w:)
+		let _=md_put(c: 59, edit w:)
+	let _=md_put(c: 59, edit w:)
+	for j in 0..<count:
+		let p=w[MD_PIECE]+j*MD_PS
+		let atom=w[p+10]
+		var name: u32=0
+		if atom!=0: name=md_face_value(f: w[atom+4], i: 8, w:)
+		if name!=0 and w[name]!=0: let _=md_str(p: name, edit w:)
+		else: let _=md_copy(a: w[p], b: w[p+1], edit w:)
+	return w[MD_ERR]

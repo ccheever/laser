@@ -1,0 +1,189 @@
+from "types.lsrk" import G3Shape, G3Progress
+
+// Coordinates are pairs of raw f32 words. Extrusion treats them as XZ,
+// while revolution reads radius and Y. No input point is ever moved.
+fn g3_profile_point(points: Slice[u32], i: u32, y: f32) -> GMV3:
+	return GMV3(x: f32_from_bits(points[2*i]), y:, z: f32_from_bits(points[2*i+1]))
+
+fn g3_profile_cross(a,b,c: GMV3) -> f32:
+	return (b.x-a.x)*(c.z-a.z)-(b.z-a.z)*(c.x-a.x)
+
+fn g3_profile_direction(a,b: GMV3) -> f32:
+	let dr=b.x-a.x
+	let dy=b.z-a.z
+	return gm_sqrt(dr*dr+dy*dy)
+
+fn g3_profile_plan_lathe(points: Slice[u32], n: u32) -> G3Progress:
+	facets fuel
+	let count=points.len/2
+	var vertices: u64=0
+	var indices: u64=0
+	for i in 0..<count:
+		let a=g3_profile_point(points:, i:, y: 0.0)
+		if (i==0 or i+1==count) and a.x>0.00001:
+			vertices=vertices+as_u64(3*n)
+			indices=indices+as_u64(3*n)
+		if i+1==count: break
+		let b=g3_profile_point(points:, i: i+1, y: 0.0)
+		if g3_profile_direction(a:, b:)<0.000001: continue
+		vertices=vertices+as_u64(2*n+2)
+		if a.x>0.00001: indices=indices+as_u64(3*n)
+		if b.x>0.00001: indices=indices+as_u64(3*n)
+	if indices==0: return g3_shape_fail(6)
+	if vertices>613566756 or indices>0xffffffff: return g3_shape_fail(7)
+	return g3_shape_space(vertices: as_u32(vertices), indices: as_u32(indices))
+
+// Extrusion reserves the maximum of two triangles per ear and one quad
+// per side. The published counts omit stalled ears and zero-length sides.
+@export_abi
+pub fn g3_shape_profile_plan(lathe: bool, param: u32, points: Slice[u32]) -> G3Progress:
+	facets fuel
+	let count=points.len/2
+	if lathe:
+		if param<3 or param>128: return g3_shape_fail(4)
+		if count<2 or points.len%2!=0: return g3_shape_fail(5)
+	else:
+		if not g3_shape_positive(param): return g3_shape_fail(1)
+		if count<3 or points.len%2!=0: return g3_shape_fail(2)
+	var area: f32=0.0
+	for i in 0..<count:
+		let x=points[2*i]
+		let y=points[2*i+1]
+		if not g3_values_finite(x) or not g3_values_finite(y):
+			if lathe: return g3_shape_fail(5)
+			return g3_shape_fail(2)
+		if lathe:
+			if f32_from_bits(x)<0.0: return g3_shape_fail(5)
+		else:
+			let j=(i+1)%count
+			area=area+(f32_from_bits(x)*f32_from_bits(points[2*j+1])-f32_from_bits(points[2*j])*f32_from_bits(y))
+	if lathe: return g3_profile_plan_lathe(points:, n: param)
+	area=area*0.5
+	if not (area>0.000001 or area< -0.000001): return g3_shape_fail(3)
+	let vertices=as_u64(count)*10-12
+	if vertices>613566756: return g3_shape_fail(7)
+	var plan=g3_shape_space(vertices: as_u32(vertices), indices: count*12-12)
+	if area<0.0: plan.detail=1
+	return plan
+
+fn g3_profile_ear(points, order: Slice[u32], a,b,c: u32) -> bool:
+	facets fuel
+	let p=g3_profile_point(points:, i: a, y: 0.0)
+	let q=g3_profile_point(points:, i: b, y: 0.0)
+	let r=g3_profile_point(points:, i: c, y: 0.0)
+	if not (g3_profile_cross(a: p, b: q, c: r)>0.000001): return false
+	for i in 0..<order.len:
+		let k=order[i]
+		if k==a or k==b or k==c: continue
+		let t=g3_profile_point(points:, i: k, y: 0.0)
+		if g3_profile_cross(a: p, b: q, c: t)>= -0.000001 and g3_profile_cross(a: q, b: r, c: t)>= -0.000001 and g3_profile_cross(a: r, b: p, c: t)>= -0.000001: return false
+	return true
+
+fn g3_profile_caps(mesh: G3Shape, points: Slice[u32], a,b,c: u32, h: f32, edit v: Slice[u32], edit ix: Slice[u32]) -> G3Shape:
+	let top=g3_arch_tri(mesh:, a: g3_profile_point(points:, i: a, y: h), b: g3_profile_point(points:, i: b, y: h), c: g3_profile_point(points:, i: c, y: h), normal: g3_shape_axis(1), edit v:, edit ix:)
+	return g3_arch_tri(mesh: top, a: g3_profile_point(points:, i: a, y: -h), b: g3_profile_point(points:, i: c, y: -h), c: g3_profile_point(points:, i: b, y: -h), normal: gm_v3_neg(g3_shape_axis(1)), edit v:, edit ix:)
+
+fn g3_profile_order(i,count,reverse: u32) -> u32:
+	if reverse==1: return count-1-i
+	return i
+
+fn g3_profile_clip(points: Slice[u32], h: f32, reverse: u32, edit order: Slice[u32], edit v: Slice[u32], edit ix: Slice[u32]) -> G3Shape:
+	facets fuel
+	let count=points.len/2
+	for k in 0..<count:
+		order[k]=g3_profile_order(i: k, count:, reverse:)
+	var mesh=g3_shape_empty()
+	var left=count
+	var guard=as_u64(count)*as_u64(count)+4
+	var i: u32=0
+	while left>3 and guard>0:
+		guard=guard-1
+		let at=i%left
+		let a=order[(i+left-1)%left]
+		let b=order[at]
+		let c=order[(i+1)%left]
+		if g3_profile_ear(points:, order: order.take(left), a:, b:, c:):
+			mesh=g3_profile_caps(mesh:, points:, a:, b:, c:, h:, edit v:, edit ix:)
+			left=left-1
+			for j in 0..<(left-at):
+				order[at+j]=order[at+j+1]
+		else:
+			i=(i+1)%left
+	if left==3:
+		mesh=g3_profile_caps(mesh:, points:, a: order[0], b: order[1], c: order[2], h:, edit v:, edit ix:)
+	return mesh
+
+@export_abi
+pub fn g3_shape_extrude_polygon(points: Slice[u32], height: u32, edit order: Slice[u32], edit v: Slice[u32], edit ix: Slice[u32]) -> G3Shape:
+	facets fuel
+	let size=g3_shape_profile_plan(lathe: false, param: height, points:)
+	let count=points.len/2
+	if not g3_shape_fits(size:, v: v.len, ix: ix.len) or order.len<count: return g3_shape_empty()
+	let h=f32_from_bits(height)
+	var mesh=g3_profile_clip(points:, h:, reverse: size.detail, edit order:, edit v:, edit ix:)
+	for i in 0..<count:
+		let j=g3_profile_order(i:, count:, reverse: size.detail)
+		let k=g3_profile_order(i: (i+1)%count, count:, reverse: size.detail)
+		let a=g3_profile_point(points:, i: j, y: -h)
+		let b=g3_profile_point(points:, i: k, y: -h)
+		let normal=gm_v3_unit(GMV3(x: b.z-a.z, y: 0.0, z: -(b.x-a.x)))
+		if gm_v3_dot(a: normal, b: normal)<0.5: continue
+		let c=g3_profile_point(points:, i: k, y: h)
+		let d=g3_profile_point(points:, i: j, y: h)
+		mesh=g3_arch_quad(mesh:, a:, b:, c:, d:, normal:, edit v:, edit ix:)
+	return mesh
+
+// Architectural rings use the math provider directly even at quadrants.
+fn g3_arch_ring(i,n: u32) -> GMTurn:
+	return gm_sin_cos(2.0*f32_from_bits(0x40490fdb)*g3_shape_float(i%n)/g3_shape_float(n))
+
+fn g3_profile_ring(t: GMTurn, p: GMV3) -> GMV3:
+	return GMV3(x: t.cosine*p.x, y: p.z, z: t.sine*p.x)
+
+fn g3_profile_end(mesh: G3Shape, p: GMV3, n: u32, top: bool, edit v: Slice[u32], edit ix: Slice[u32]) -> G3Shape:
+	facets fuel
+	if p.x<=0.00001: return mesh
+	let center=GMV3(x: 0.0, y: p.z, z: 0.0)
+	var result=mesh
+	for i in 0..<n:
+		let a=g3_profile_ring(t: g3_arch_ring(i:, n:), p:)
+		let b=g3_profile_ring(t: g3_arch_ring(i: i+1, n:), p:)
+		if top:
+			result=g3_arch_tri(mesh: result, a: center, b:, c: a, normal: g3_shape_axis(1), edit v:, edit ix:)
+		else:
+			result=g3_arch_tri(mesh: result, a: center, b: a, c: b, normal: gm_v3_neg(g3_shape_axis(1)), edit v:, edit ix:)
+	return result
+
+fn g3_profile_band(mesh: G3Shape, a,b: GMV3, n: u32, edit v: Slice[u32], edit ix: Slice[u32]) -> G3Shape:
+	facets fuel
+	var vertices=mesh.vertex_count
+	var indices=mesh.index_count
+	let length=g3_profile_direction(a:, b:)
+	if length<0.000001: return mesh
+	let nr=(b.z-a.z)/length
+	let ny= -(b.x-a.x)/length
+	let base=vertices
+	for i in 0..<(n+1):
+		let t=g3_arch_ring(i:, n:)
+		let normal=gm_v3_unit(GMV3(x: t.cosine*nr, y: ny, z: t.sine*nr))
+		vertices=g3_shape_push(index: vertices, p: g3_profile_ring(t:, p: a), n: normal, colour: 0xffffffff, edit v:)
+		vertices=g3_shape_push(index: vertices, p: g3_profile_ring(t:, p: b), n: normal, colour: 0xffffffff, edit v:)
+	for i in 0..<n:
+		let q=base+2*i
+		if a.x>0.00001: indices=g3_shape_tri(at: indices, a: q, b: q+1, c: q+2, edit ix:)
+		if b.x>0.00001: indices=g3_shape_tri(at: indices, a: q+2, b: q+1, c: q+3, edit ix:)
+	return g3_shape_done(vertices:, indices:)
+
+@export_abi
+pub fn g3_shape_lathe(points: Slice[u32], n: u32, edit v: Slice[u32], edit ix: Slice[u32]) -> G3Shape:
+	facets fuel
+	let size=g3_shape_profile_plan(lathe: true, param: n, points:)
+	if not g3_shape_fits(size:, v: v.len, ix: ix.len): return g3_shape_empty()
+	let last=points.len/2-1
+	var body=g3_shape_empty()
+	for j in 0..<last:
+		let a=g3_profile_point(points:, i: j, y: 0.0)
+		let b=g3_profile_point(points:, i: j+1, y: 0.0)
+		body=g3_profile_band(mesh: body, a:, b:, n:, edit v:, edit ix:)
+	let bottom=g3_profile_end(mesh: body, p: g3_profile_point(points:, i: 0, y: 0.0), n:, top: false, edit v:, edit ix:)
+	return g3_profile_end(mesh: bottom, p: g3_profile_point(points:, i: last, y: 0.0), n:, top: true, edit v:, edit ix:)

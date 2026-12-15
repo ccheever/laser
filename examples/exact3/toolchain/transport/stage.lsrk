@@ -1,0 +1,43 @@
+// Stage owns a temporary handle until op 5 drops it or word 5 transfers
+// it. Mode directory borrows the already-replaced object's parent instead.
+fn xtc_stage_drop(edit job: Slice[u64], tag: u64) -> u32:
+	job[2]=tag
+	return xtc_http_request(edit job:,op: 5)
+
+@export_abi
+pub fn xtc_release_stage(action: u32, directory: bool, size: u64, edit job: Slice[u64], reply: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if job.len<6: return 255
+	if action==0:
+		if job[1]!=0: return 255
+		job[3]=size
+		if directory: return xtc_http_request(edit job:,op: 6)
+		return xtc_http_request(edit job:,op: 1)
+	let op=job[0]
+	if op==0 or op>6 or job[3]!=size or directory!=(op==6): return 255
+	if action==2:
+		if op==1 or op==6: return xtc_http_done(edit job:,tag: 99)
+		if op==5: return 5
+		return xtc_stage_drop(edit job:,tag: 99)
+	if action!=1 or reply.len!=3 or reply[0]!=job[1]: return 255
+	let status=reply[1]
+	if op==6:
+		if status!=0: return xtc_http_done(edit job:,tag: 6)
+		return xtc_http_done(edit job:,tag: 0)
+	if op==5:
+		job[0]=0
+		return 0
+	if op==1:
+		if status!=0: return xtc_http_done(edit job:,tag: 1)
+	else if op==2 and status==2: return xtc_http_request(edit job:,op: 2)
+	else if status!=0: return xtc_stage_drop(edit job:,tag: 1)
+	if op==2:
+		if reply[2]>size-job[4]: return 255
+		if reply[2]==0: return xtc_stage_drop(edit job:,tag: 7)
+		job[4]+=reply[2]
+	if op<=2:
+		if job[4]<size: return xtc_http_request(edit job:,op: 2)
+		return xtc_http_request(edit job:,op: 3)
+	if op==3: return xtc_http_request(edit job:,op: 4)
+	job[5]=1
+	return xtc_http_done(edit job:,tag: 0)

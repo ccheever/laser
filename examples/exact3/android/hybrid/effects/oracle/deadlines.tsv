@@ -1,0 +1,33 @@
+file	line	class	was	became	result	seconds	source
+effects/deadlines.lsrk	6	1	false	true	refused	6	if st.len<17 or st[0]!=0: return false
+effects/deadlines.lsrk	6	1	st.len<17 or st[0]!=0	true	refused	6	if st.len<17 or st[0]!=0: return false
+effects/deadlines.lsrk	12	1	st.len<17	true	refused	7	if st.len<17: return false
+effects/deadlines.lsrk	28	1	true	false	refused	7	if st[1]!=0: return true
+effects/deadlines.lsrk	28	1	st[1]!=0	true	refused	6	if st[1]!=0: return true
+effects/deadlines.lsrk	30	1	st[3]==0	false	refused	7	if st[3]==0:
+effects/deadlines.lsrk	30	1	st[3]==0	true	refused	6	if st[3]==0:
+effects/deadlines.lsrk	35	1	st[3]!=0	false	refused	6	if st[3]!=0:
+effects/deadlines.lsrk	49	1	st[1]!=0	true	refused	7	if st[1]!=0: return st[2]
+effects/deadlines.lsrk	53	1	elapsed>0.0	true	refused	6	if elapsed>0.0: return f64_to_bits(elapsed)
+effects/deadlines.lsrk	53	1	elapsed>0.0	false	refused	7	if elapsed>0.0: return f64_to_bits(elapsed)
+effects/deadlines.lsrk	60	1	!=	==	refused	7	if st.len<17 or st[10]!=0: return -2
+effects/deadlines.lsrk	60	1	<	<=	refused	6	if st.len<17 or st[10]!=0: return -2
+effects/deadlines.lsrk	72	1	delay>0.0	false	refused	6	if delay>0.0: scheduled[1]=f64_to_bits(delay)
+effects/deadlines.lsrk	86	1	or	and	refused	6	if st[6]==0 or st[7]!=token: return 0
+effects/deadlines.lsrk	86	1	!=	==	refused	7	if st[6]==0 or st[7]!=token: return 0
+effects/deadlines.lsrk	100	1	f64_from_bits(now)>target	false	refused	6	if f64_from_bits(now)>target: target=f64_from_bits(now)
+effects/deadlines.lsrk	101	1	>	>=	SURVIVED	6	if target>9007199254740991.0: target=9007199254740991.0
+effects/deadlines.lsrk	113	1	op==2 or op==5	true	refused	7	if op==2 or op==5:
+effects/deadlines.lsrk	113	1	==	!=	refused	6	if op==2 or op==5:
+effects/deadlines.lsrk	115	1	result==0 or result>3	false	refused	7	if result==0 or result>3:
+effects/deadlines.lsrk	115	1	==	!=	refused	6	if result==0 or result>3:
+effects/deadlines.lsrk	119	1	op==5	false	refused	6	if op==5: st[13]=3
+effects/deadlines.lsrk	120	1	==	!=	refused	7	if op==3:
+effects/deadlines.lsrk	120	1	op==3	false	refused	6	if op==3:
+effects/deadlines.lsrk	123	1	f64_from_bits(target)<f64_from_bits(st[9])	false	refused	7	if f64_from_bits(target)<f64_from_bits(st[9]):
+effects/deadlines.lsrk	128	1	==	!=	refused	7	if op==4:
+effects/deadlines.lsrk	128	1	op==4	false	refused	6	if op==4:
+effects/deadlines.lsrk	129	1	result==4	true	refused	6	if result==4:
+effects/deadlines.lsrk	134	1	op==6	false	refused	7	if op==6:
+effects/deadlines.lsrk	135	1	result!=st[12]	false	refused	6	if result!=st[12]:
+effects/deadlines.lsrk	140	1	op==7	true	refused	6	if op==7:

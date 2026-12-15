@@ -1,0 +1,13 @@
+// Sibling groups supply one flag per binding or per node. Empty plans
+// have no mode pins and no ink reads.
+@export_abi
+pub fn web_modes_any(flags: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<flags.len:
+		if flags[i]!=0: return true
+	return false
+
+// Only the script that contains the drain needs an ordered-input writer.
+@export_abi
+pub fn web_modes_writer(size, outside: u32) -> bool:
+	return size!=0 and outside==0

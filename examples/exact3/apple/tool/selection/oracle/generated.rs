@@ -10,7 +10,7 @@ mod k {
     include!(concat!(env!("AT_WORK"), "/selection/abi/selection.rs"));
 }
 
-use exact_plan::{BindingKind, Code, DerivesRow, EventKind, Opcode, StrId, TypesId};
+use exact_plan::{Plan, BindingKind, Code, DerivesRow, EventKind, Opcode, StrId, TypesId};
 use exact_schema::{NodeType, PropId};
 use exact_apple_tool::Result;
 include!("at_link_types.in");
@@ -21,6 +21,7 @@ include!("at_kind_type.in");
 include!("at_property.in");
 include!("at_link_words.in");
 include!("at_generated_links.in");
+include!("at_generated_roster.in");
 include!("at_generated_access.in");
 
 struct Random(u64);
@@ -40,6 +41,7 @@ impl Random {
 }
 
 fn main() {
+    let (rosters,roster_errors)=generated_rosters();
     let (mut p, ..) = include!("at_inputs.in");
     let (role_cases, role_hits) = generated_access(p.clone());
     let (registries, registry_errors) = generated_registry();
@@ -244,5 +246,5 @@ fn main() {
         compare!(fields::growing_textarea(&p), k::at_selection_growing_textarea(bindings, d, code, s, t));
         compare!(fields::field_policy(&p), k::at_selection_field_policy(nodes, bindings, events, d, code, s, t));
     }
-    println!("{}", serde_json::json!({"plans": 1_000_000, "link_plans":1_000_000, "role_cases":role_cases,"role_hits":role_hits,"row_sets":row_sets, "registries":registries, "registry_errors":registry_errors, "account_queries":consultations, "canvas_errors":canvas_errors, "drawers":drawer_matches, "literals": literals, "absent": 1_000_000-literals}));
+    println!("{}", serde_json::json!({"rosters":rosters,"roster_errors":roster_errors,"plans": 1_000_000, "link_plans":1_000_000, "role_cases":role_cases,"role_hits":role_hits,"row_sets":row_sets, "registries":registries, "registry_errors":registry_errors, "account_queries":consultations, "canvas_errors":canvas_errors, "drawers":drawer_matches, "literals": literals, "absent": 1_000_000-literals}));
 }

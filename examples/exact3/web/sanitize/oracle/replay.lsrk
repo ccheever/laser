@@ -105,3 +105,15 @@ pub fn test_web_sanitize_loans() -> bool:
 	for i in 0..<19:
 		if web_svg_local_ref(sub_arena_id: 12345, raw_id: b"abc", edit dst: d.as_mut_slice().take_mut(i))!= -1: return false
 	return true
+
+pub fn test_web_sanitize_short_prefix() -> bool:
+	facets fuel
+	var d: FixedArray[u8, 320]=fixed_new()
+	if web_wrap_fragment_href(source: b"prefix function routeHref(", edit dst: d.as_mut_slice().take_mut(5))!= -1: return false
+	// Leave room for the suffix alone, with less than the regex needs.
+	var ends: FixedArray[u32, 1]=fixed_new()
+	ends[0]=300
+	var scheme: FixedArray[u8, 300]=fixed_new()
+	for i in 0..<300:
+		scheme[i]=97
+	return web_href_runtime_js(custom: scheme.as_slice(), ends: ends.as_slice(), edit dst: d.as_mut_slice())== -1

@@ -1,0 +1,31 @@
+fn ct_ck_constructed(p: Slice[u32],at: u32) -> bool:
+	if p[at]!=6: return false
+	for i in 0..<p[at+6]:
+		if p[ct_ck_at(p[at+5]+i)]!=5: return false
+	return true
+
+fn ct_ck_observe(p: Slice[u32],b,usage: Slice[u8],limit: u32,edit dst: Slice[u8]) -> u64:
+	if p[0]==0 or p[0]>limit: return ct_ck_error(id: 22,site: 0,msg: usage,edit dst:)
+	for i in 0..<p[0]:
+		let at=ct_ck_at(i:)
+		let k=p[at+7]
+		if k==0xffffffff: return ct_ck_need(i:)
+		if limit==1 or (limit==3 and i==1):
+			if not ct_ck_constructed(p:,at:):
+				return ct_ck_format(id: 22,site: i+1,fmt: b"$a: the attributes are a shape constructed here, every field named",x: usage,y: b"",z: b"",edit dst:)
+			if k!=3 and k!=4 and k!=5: continue
+		else if k==4: continue
+		var pos=ct_ag_put(edit dst:,pos: 0,s: usage)
+		pos=ct_ag_put(edit dst:,pos:,s: b": argument ")
+		pos=ct_ag_decimal(n: i+1,pos:,edit dst:)
+		pos=ct_ag_put(edit dst:,pos:,s: b" is `")
+		pos=ct_ag_put(edit dst:,pos:,s: b.tail(p[at+8]).take(p[at+9]))
+		return ct_ag_result(code: 22|((i+1)<<8),n: ct_ag_put(edit dst:,pos:,s: b"`"))
+	return 0
+
+fn ct_ck_event(p: Slice[u32],a,b: Slice[u8],edit dst: Slice[u8]) -> u64:
+	if ct_ag_eq(a:,b: b"observe"):
+		return ct_ck_observe(p:,b:,usage: b"`observe(name)`, `observe(name, Shape(key=value))` or `observe(name, Shape(key=value), \"warn\")`",limit: 3,edit dst:)
+	if ct_ag_eq(a:,b: b"observeAttributes"):
+		return ct_ck_observe(p:,b:,usage: b"`observeAttributes(Shape(key=value))`",limit: 1,edit dst:)
+	return ct_ck_observe(p:,b:,usage: b"`observeError(message)` or `observeError(message, \"TypeName\")`",limit: 2,edit dst:)

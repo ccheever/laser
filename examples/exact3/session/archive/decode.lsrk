@@ -1,0 +1,231 @@
+from "vendor/base/json.lsrk" import base_unquote
+from "vendor/base/number.lsrk" import base_integer
+from "vendor/base/text.lsrk" import base_validate
+from "vendor/base/ignore.lsrk" import base_ignore
+
+// serde accepts named structs as either maps or positional sequences.
+// Index a map before visiting it in declaration order. Unknown members
+// are consumed with IgnoredAny rules, including arbitrarily nested data.
+fn ses_archive_name(s: Slice[u8], start, t: u32, edit after: u32, edit stack: Slice[u8]) -> u32:
+	facets fuel
+	var key: FixedArray[u8,32]=fixed_new()
+	var end: FixedArray[u32,1]=fixed_new()
+	let n=base_unquote(s:, start:, edit next: end.as_mut_slice(), edit dst: stack)
+	if n==-1: return 253
+	if n<0: return 255
+	after=end[0]
+	for i in 0..<12:
+		let m=ses_archive_member(t:, i:, edit key: key.as_mut_slice())
+		if m==0: break
+		if as_u32(n)==m%256 and stack.eq_at(0,key.as_slice().take(as_u32(n))): return i
+	return 254
+
+fn ses_archive_space(s: Slice[u8], start: u32) -> u32:
+	for i in start..<s.len:
+		let byte=s[i]
+		if byte!=32 and byte!=9 and byte!=10 and byte!=13: return i
+	return s.len
+
+fn ses_archive_digits(s: Slice[u8], start: u32) -> u32:
+	for i in start..<s.len:
+		if s[i]<48 or s[i]>57: return i
+	return s.len
+
+fn ses_archive_fields(s: Slice[u8], start, t: u32, edit places: Slice[u32], edit stack: Slice[u8]) -> i64:
+	facets fuel
+	for i in 0..<8:
+		places[i]=0
+	let map=s[start]==123
+	var close: u8=93
+	if map: close=125
+	var p=ses_archive_space(s:, start: start+1)
+	var j: u32=0
+	while p<s.len and s[p]!=close:
+		if j!=0:
+			if s[p]!=44: return -2
+			p=ses_archive_space(s:, start: p+1)
+		var field=j
+		if map:
+			var end: u32=0
+			field=ses_archive_name(s:, start: p, t:, edit after: end, edit stack:)
+			if field==253: return -1
+			if field==255: return -2
+			p=ses_archive_space(s:, start: end)
+			if p==s.len or s[p]!=58: return -2
+			p=ses_archive_space(s:, start: p+1)
+		if field<7:
+			if places[field]!=0: return -2
+			places[field]=p
+		else if not map: return -2
+		let next=base_ignore(s:, start: p, edit stack:)
+		if next<0: return next
+		p=ses_archive_space(s:, start: as_u32(next))
+		j+=1
+	if p>=s.len: return -2
+	places[7]=p+1
+	return as_i64(j)
+
+fn ses_archive_null(s: Slice[u8], p: u32) -> bool:
+	return s.len-p>=4 and s.eq_at(p,b"null")
+
+// On success return the number of initialized words. Strings are
+// concatenated in tape order. A negative result discards both loans.
+@export_abi
+pub fn ses_archive_decode(s: Slice[u8], edit words: Slice[u64], edit text: Slice[u8], edit scratch: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(s)!=as_u64(s.len): return -2
+	var types: FixedArray[u32,24]=fixed_new()
+	var indices: FixedArray[u32,24]=fixed_new()
+	var places: FixedArray[u32,192]=fixed_new()
+	var list: FixedArray[u32,24]=fixed_new()
+	var positional: FixedArray[u32,24]=fixed_new()
+	var key: FixedArray[u8,32]=fixed_new()
+	var after: FixedArray[u32,1]=fixed_new()
+	var number: FixedArray[u64,1]=fixed_new()
+	var depth: u32=0
+	var p: u32=0
+	var n: u32=0
+	var used: u32=0
+	types[0]=39
+	while true:
+		let t=types[depth]
+		let i=indices[depth]
+		let base=depth*8
+		p=ses_archive_space(s:, start: p)
+		var child: u32=0
+		if t>=200:
+			if n==words.len: return -1
+			if ses_archive_null(s:, p:):
+				words[n]=0
+				n+=1
+				p+=4
+			else:
+				words[n]=1
+				n+=1
+				types[depth]=t-200
+				continue
+		else if t==1:
+			if n==words.len: return -1
+			let width=base_unquote(s:, start: p, edit next: after.as_mut_slice(), edit dst: text.tail_mut(used))
+			if width<0: return width
+			p=after[0]
+			words[n]=as_u64(width)
+			n+=1
+			used+=as_u32(width)
+		else if t==3 or t==4:
+			if n==words.len: return -1
+			if p==s.len or s[p]<48 or s[p]>57: return -2
+			let end=ses_archive_digits(s:, start: p)
+			if end<s.len and (s[end]==46 or s[end]==69 or s[end]==101): return -2
+			if end-p>1 and s[p]==48: return -2
+			if base_integer(s: s.tail(p).take(end-p), is_signed: false, edit dst: number.as_mut_slice())!=0: return -2
+			if t==4 and number[0]>65535: return -2
+			words[n]=number[0]
+			n+=1
+			p=end
+		else if ses_archive_enum(t):
+			if p==s.len: return -2
+			if i==0:
+				if n==words.len: return -1
+				let map=s[p]==123
+				if map: p=ses_archive_space(s:, start: p+1)
+				var end: u32=0
+				let tag=ses_archive_name(s:, start: p, t:, edit after: end, edit stack: scratch)
+				if tag==253: return -1
+				if tag>=254: return -2
+				let m=ses_archive_member(t:, i: tag, edit key: key.as_mut_slice())
+				child=m/256
+				words[n]=as_u64(tag)
+				n+=1
+				p=end
+				if map:
+					p=ses_archive_space(s:, start: p)
+					if p==s.len or s[p]!=58: return -2
+					p=ses_archive_space(s:, start: p+1)
+					if child==0:
+						if not ses_archive_null(s:, p:): return -2
+						p=ses_archive_space(s:, start: p+4)
+						if p==s.len or s[p]!=125: return -2
+						p+=1
+				else if child!=0: return -2
+			else:
+				if s[p]!=125: return -2
+				p+=1
+		else if t>=100:
+			if i==0:
+				if p==s.len or s[p]!=91: return -2
+				if n==words.len: return -1
+				list[depth]=n
+				n+=1
+				p=ses_archive_space(s:, start: p+1)
+			if p==s.len: return -2
+			if s[p]==93:
+				words[list[depth]]=as_u64(i)
+				p+=1
+			else:
+				if i!=0:
+					if s[p]!=44: return -2
+					p+=1
+				child=t-100
+		else:
+			if i==0:
+				if p==s.len or (s[p]!=91 and (t==39 or s[p]!=123)): return -2
+				let count=ses_archive_fields(s:, start: p, t:, edit places: places.as_mut_slice().tail_mut(base), edit stack: scratch)
+				if count<0: return count
+				positional[depth]=0
+				if s[p]==91: positional[depth]=as_u32(count)+1
+			while true:
+				let k=indices[depth]
+				let m=ses_archive_member(t:, i: k, edit key: key.as_mut_slice())
+				if m==0:
+					if positional[depth]!=0 and positional[depth]!=k+1: return -2
+					p=places[base+7]
+					break
+				p=places[base+k]
+				if p!=0:
+					child=m/256
+					break
+				if m/256<200 or positional[depth]!=0 or t==51: return -2
+				if n==words.len: return -1
+				words[n]=0
+				n+=1
+				indices[depth]+=1
+		if child!=0:
+			indices[depth]+=1
+			depth+=1
+			types[depth]=child
+			indices[depth]=0
+		else:
+			if depth==0: break
+			depth-=1
+	if ses_archive_space(s:, start: p)!=s.len: return -2
+	return as_i64(n)
+
+// A complete line span is kept for the selected response, so Rust need
+// only project one Requested back to its public type after the scan.
+@export_abi
+pub fn ses_archive_segment(s: Slice[u8], edit rows: Slice[u64], edit words: Slice[u64], edit text: Slice[u8], edit scratch: Slice[u8]) -> i64:
+	facets fuel
+	var begin: u32=0
+	var n: u32=0
+	while begin<s.len:
+		if rows.len-n<5: return -2
+		var end=begin
+		while end<s.len and s[end]!=10:
+			end+=1
+		let line=s.tail(begin).take(end-begin)
+		let count=ses_archive_decode(s: line, edit words:, edit text:, edit scratch:)
+		if count<0: return count
+		rows[n]=words[0]
+		rows[n+1]=words[2]
+		rows[n+2]=words[as_u32(count)-1]
+		rows[n+3]=as_u64(begin)
+		var present: u32=5
+		if words[4]==2: present=6
+		rows[n+4]=0
+		if words[present]==1: rows[n+4]=as_u64(end-begin)
+		n+=5
+		begin=end
+		if begin<s.len: begin+=1
+	if n!=rows.len: return -2
+	return as_i64(n)

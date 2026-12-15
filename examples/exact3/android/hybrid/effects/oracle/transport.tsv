@@ -1,0 +1,33 @@
+file	line	class	was	became	result	seconds	source
+effects/transport.lsrk	5	1	st.len<2 or st[1]>=as_u64((st.len-2)/3) or st[0]==0xffffffffffffffff	true	refused	6	if st.len<2 or st[1]>=as_u64((st.len-2)/3) or st[0]==0xffffffffffffffff: return 0
+effects/transport.lsrk	17	1	st.len<2 or st[1]>as_u64((st.len-2)/3)	true	refused	6	if st.len<2 or st[1]>as_u64((st.len-2)/3): return -2
+effects/transport.lsrk	19	1	<	<=	refused	0	for i in 0..<as_u32(st[1]):
+effects/transport.lsrk	20	1	!=	==	refused	6	if st[4+3*i]!=0: n+=1
+effects/transport.lsrk	21	1	>	>=	refused	6	if n>ids.len: return -1
+effects/transport.lsrk	26	1	!=	==	refused	6	if st[pos+2]!=0:
+effects/transport.lsrk	26	1	st[pos+2]!=0	false	refused	6	if st[pos+2]!=0:
+effects/transport.lsrk	43	1	or	and	refused	6	if st.len<2 or st[1]>as_u64((st.len-2)/3): return -2
+effects/transport.lsrk	45	1	<	<=	refused	0	for i in 0..<n:
+effects/transport.lsrk	48	1	aborting	true	refused	6	if aborting: key=st[pos+1]
+effects/transport.lsrk	49	1	!=	==	refused	7	if key!=value or st[pos+2]==2: continue
+effects/transport.lsrk	49	1	==	!=	refused	6	if key!=value or st[pos+2]==2: continue
+effects/transport.lsrk	50	1	release.len<2	false	refused	6	if release.len<2: return -1
+effects/transport.lsrk	55	1	not aborting and st[pos+2]==1	true	refused	6	if not aborting and st[pos+2]==1:
+effects/transport.lsrk	55	1	not	(removed)	refused	7	if not aborting and st[pos+2]==1:
+effects/transport.lsrk	55	1	not aborting and st[pos+2]==1	false	refused	6	if not aborting and st[pos+2]==1:
+effects/transport.lsrk	58	1	aborting and st[pos+2]==0	false	refused	6	if aborting and st[pos+2]==0: release[1]=1
+effects/transport.lsrk	58	1	==	!=	refused	6	if aborting and st[pos+2]==0: release[1]=1
+effects/transport.lsrk	58	1	aborting and st[pos+2]==0	true	refused	6	if aborting and st[pos+2]==0: release[1]=1
+effects/transport.lsrk	59	1	<	<=	refused	0	for j in i+1..<n:
+effects/transport.lsrk	73	1	method.len==3 and method.eq_at(0,b"GET")	false	refused	6	if method.len==3 and method.eq_at(0,b"GET"): return as_u64(index)+1
+effects/transport.lsrk	73	1	and	or	refused	6	if method.len==3 and method.eq_at(0,b"GET"): return as_u64(index)+1
+effects/transport.lsrk	73	1	==	!=	refused	6	if method.len==3 and method.eq_at(0,b"GET"): return as_u64(index)+1
+effects/transport.lsrk	73	1	method.len==3 and method.eq_at(0,b"GET")	true	refused	6	if method.len==3 and method.eq_at(0,b"GET"): return as_u64(index)+1
+effects/transport.lsrk	74	1	method.len==4 and method.eq_at(0,b"POST")	true	refused	6	if method.len==4 and method.eq_at(0,b"POST"): return as_u64(index)+1
+effects/transport.lsrk	80	1	body_size!=0 or not ah_http_preload_stands_in(method:,sizes:,headers:)	false	refused	6	if body_size!=0 or not ah_http_preload_stands_in(method:,sizes:,headers:): return false
+effects/transport.lsrk	80	1	false	true	refused	6	if body_size!=0 or not ah_http_preload_stands_in(method:,sizes:,headers:): return false
+effects/transport.lsrk	84	1	or	and	refused	6	if end<start or end>previous.len: return false
+effects/transport.lsrk	84	1	end<start or end>previous.len	true	refused	7	if end<start or end>previous.len: return false
+effects/transport.lsrk	84	1	end<start or end>previous.len	false	refused	6	if end<start or end>previous.len: return false
+effects/transport.lsrk	84	1	<	<=	refused	6	if end<start or end>previous.len: return false
+effects/transport.lsrk	85	1	==	!=	refused	6	if end-start==url.len and previous.eq_at(start,url): return false
