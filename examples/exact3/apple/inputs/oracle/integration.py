@@ -126,5 +126,26 @@ def integrated(run,tree,root):
         count=check_calls(pkg,a,hits[pkg])
         print(pkg,stock[pkg],count,'test threads called K',flush=True)
         assert stock[pkg]==mixed[pkg] and hits[pkg],(stock,mixed,hits)
-    return dict(stock=stock,mixed=mixed,dependent=vectors,called=hits,forced_refusal=fail_case,
+    os.environ['CARGO_MANIFEST_DIR']=str(tree/'apple/inputs')
+    extras=['--features','clipboard-writer,worker-haptics']
+    reference=totals(run('cargo','test','--offline','--locked','-p',inputs,*extras,cwd=tree))
+    flags,libs=libraries(run,tree,inputs,*extras)
+    binary=root/'feature_tests'
+    run('rustc','--test','--edition=2021','--crate-name','exact_apple_inputs',
+        '--cfg','feature="captured-carrier"','--cfg','feature="clipboard-writer"',
+        '--cfg','feature="worker-haptics"',*flags,'-L',root,'-l','static=inputs',
+        '-l','static=fixture',*extern(libs,direct+' '+dev+mac),src/'lib.rs','-o',binary)
+    with tempfile.TemporaryDirectory(dir=root) as logs:
+        env['INPUTS_CALL_LOG']=logs
+        try:
+            feature=totals(run(binary,cwd=tree/'apple/inputs'))
+        finally:
+            del env['INPUTS_CALL_LOG']
+        # cargo also runs the standalone, ignored instruction counter on macOS.
+        expected=[t for t in reference.pop('tests') if t!=('scroll_window_cost','ignored')]
+        actual=feature.pop('tests')
+        assert sorted(expected)==sorted(actual),(expected,actual)
+        feature['direct']=check_calls(inputs,actual,calls(logs))
+    print('feature unit tests',feature,flush=True)
+    return dict(features=feature,feature_cargo=reference,stock=stock,mixed=mixed,dependent=vectors,called=hits,forced_refusal=fail_case,
                 with_worker_k=combined,worker_ops=opcodes,scope='partial body replacement only')
