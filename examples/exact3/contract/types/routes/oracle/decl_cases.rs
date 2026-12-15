@@ -366,6 +366,19 @@ fn split_cases(run: &impl Fn(RoutesDecl)) {
             .extend([number("minPane", lo), number("maxPane", hi)]);
         run(d);
     }
+    let mut d = split(3);
+    d.rows[1].split = false;
+    run(d);
+    for m in [279., 280., 281.] {
+        let mut d = split(2);
+        d.rows[0]
+            .fields
+            .extend([number("minPane", m), number("maxPane", 400.)]);
+        d.rows[1]
+            .fields
+            .extend([number("minPane", 320.), number("maxPane", 400.)]);
+        run(d)
+    }
     for m in [599., 600., 639., 640., 641.] {
         let mut d = split(2);
         d.rows[1].fields.extend([
@@ -434,6 +447,56 @@ fn edge_cases(run: &impl Fn(RoutesDecl)) {
         typed_params: vec![],
         span: at,
     };
+    for kind in [
+        Kind::Text,
+        Kind::Enum("Shade".into()),
+        Kind::Enum("Choice".into()),
+        Kind::Enum("Missing".into()),
+    ] {
+        let param = RoutePathParamDecl {
+            name: "id".into(),
+            kind,
+            span: at,
+        };
+        let mut d = basic();
+        let mut redirect = rd("/old/:id", "post", 301);
+        redirect.typed_params.push(param.clone());
+        d.redirects.push(redirect);
+        run(d.clone());
+        d.redirects[0].to_route = "absent".into();
+        run(d);
+        let mut d = basic();
+        d.rows[1].path_params.push(param);
+        d.rows[0].guard = guard("post");
+        run(d);
+    }
+    let mut d = basic();
+    let mut next = row("/next");
+    next.name = "next".into();
+    next.parent = Some(0);
+    d.rows[0].guard = guard("post");
+    d.rows.push(next);
+    run(d.clone());
+    d.rows[2].guard = guard("home");
+    d.rows[0].guard = None;
+    run(d);
+    for parent in [None, Some(0), Some(1)] {
+        for dest in ["home", "post", "next"] {
+            let mut d = basic();
+            let mut last = row("/next");
+            last.name = "next".into();
+            last.parent = parent;
+            last.guard = guard(dest);
+            d.rows[0].guard = guard("post");
+            d.rows.push(last);
+            run(d);
+        }
+    }
+    let mut d = basic();
+    d.rows[1].notfound = true;
+    d.rows[1].pattern.clear();
+    d.rows[0].guard = guard("post");
+    run(d);
     for status in [0, 300, 301, 302, 303, 306, 307, 308, 309] {
         let mut d = basic();
         d.redirects.push(rd("/a", "home", status));

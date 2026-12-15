@@ -350,6 +350,11 @@ NaNs by class. No NaN payload or sign is an expected arithmetic result.
 | `./check.sh bench-joined` | Measure the checker with the joined archive, including all installed adapters. |
 | `./check.sh bench` | Print paired release samples, repeat controls and separate allocator traces for URL admission, indexed lookup, diagnostics, literal batches, shadow lookups, strings, placeholders, check_all, wide records and field probes. |
 
+Before testing the leaf modules the combined check calls the joined
+Wasm library directly with algebra, events and routes vectors. It
+checks results and input bytes after each operation. It resolves
+event IDs using the library's own roster.
+
 The combined check installs the adapters together and links one joined
 K archive. It also checks the individual groups. The suppression test
 compares Rust observations before and after skipping one binding at a
@@ -374,6 +379,6 @@ and the shadow Cargo workspace stay separate from the Rust reference.
 | Rust harvesters | 2066 |
 | Rust adapter including 37 lines for constant extraction | 1533 |
 | Rust benchmarks and allocator meter | 771 |
-| Python runners | 1442 |
+| Python runners | 1456 |
 | K replay helpers and private state tests | 836 |
-| Shell entry and Node Wasm runner | 23 + 11 |
+| Shell entry and Node Wasm runners | 23 + 158 |

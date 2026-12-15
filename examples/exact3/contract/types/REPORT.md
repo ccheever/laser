@@ -339,3 +339,18 @@ for the coordinator. Small compiler reproductions are in BLOCKERS.md.
   65, 83 and 101 prompted escape boundary tests. The first test
   build reported LSR0010 on `result>>32!=15`. Parenthesizing the
   shift fixed it. All new private tests passed on Node Wasm.
+* A new direct Wasm replay initially reported “measure vector 218”.
+  The algebra measurement returns a scalar and writes words rather
+  than returning a packed byte count. Added operation-specific calls
+  for the scalar, stack and word outputs. All 6,931 comparisons in
+  the joined library passed, and changing the expected code in one
+  scratch row per group failed each replay.
+* The policy and split audit found four changes each. Added parent
+  pane and non-split ancestor cases, escaped 9 and malformed escape
+  probes, and every short buffer for that suggestion. Six changes
+  now fail and two are equivalent. Stopped the obsolete copy of
+  the graph audit after the enum helper moved. Its interrupted
+  driver reported AssertionError at audit.py:21. The replacement
+  graph run accepted five changes at lines 59, 95, 117 and 145.
+  Typed redirects and guard inheritance rejected four on rerun.
+  The fifth changes the unreachable return following a bounded scan.

@@ -144,6 +144,7 @@ def check():
     report["inventory"]={p:sha(Path(p)) for p in ("inventory.tsv","GROUPS.tsv","coverage.csv")}
     assembly.group_checks(ctx)
     assembly.join(ctx)
+    assembly.replay_joined(ctx)
     probe=step("schema_imports")
     probe.update(schema.probe(ctx))
     print("Native sibling imports",probe["records"],"records",probe["fields"],"fields")

@@ -57,10 +57,10 @@ These line counts exclude generated bindings and the parent runner.
 
 | Source | Lines |
 |---|---:|
-| Rust oracle and generators | 1855 |
+| Rust oracle and generators | 1918 |
 | Rust projections | 731 |
 | Rust adapter | 792 |
 | Rust benchmarks | 157 |
 | Python | 324 |
-| K private probes | 203 |
+| K private probes | 211 |
 | Shell | 24 |
