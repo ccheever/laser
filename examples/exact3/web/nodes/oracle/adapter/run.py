@@ -94,6 +94,8 @@ def suites():
         counts=re.findall(r'test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored',text)
         stats=dict(zip(['passed','failed','ignored'],[sum(map(int,x)) for x in zip(*counts)]))
         stats.update(command=' '.join(cmd),exit=code,calls=len(calls.read_text().splitlines()))
+        if code:
+            stats['failures']=sorted(set(re.findall(r'^test (.*?) \.\.\. FAILED$',text,re.M)))
         if code or not stats.get('passed') or not stats['calls']:
             stats['error']=text[-2400:].replace(str(work),'$TMPDIR')
         result[name]=stats
@@ -105,7 +107,7 @@ def suites():
         if name=='nodes' and not code:
             from cases import standalone
             stats['individual']=standalone(work)
-        Path('individual.json' if 'observe' in sys.argv else 'integration.json').write_text(json.dumps(result,indent=2)+'\n')
+        (work/('individual.json' if 'observe' in sys.argv else 'integration.json')).write_text(json.dumps(result,indent=2)+'\n')
     return any('error' in s for s in result.values())
 
 if __name__=='__main__':

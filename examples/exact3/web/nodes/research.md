@@ -257,3 +257,34 @@ recorded 57 first-use or activation markers. Detailed execution sets
 NODES_DETAIL and records additional selectors. The full document
 assertions run on native Rust over the K archive. They do not establish
 three-arm differential equality for whole documents.
+
+The expanded three-arm check passed 38 tests and refused all 26
+directed mutations, including each of the incremental survivors.
+The newer lead merge 2fdf341e6e changed the shared script escaper.
+Using it, all 38 tests passed again on all three arms. The two release
+targets each reported 2,292 approved and 1,065 residual sites and all
+1,175 wasm rows passed. The nodes module source hash was unchanged.
+The full mutation run and selected linked suites used the preceding
+script escaper. The dependent and full web builds use the refreshed
+archive. The lead's updated hold list let all 38 eligible groups
+assemble in 76,692 lines. No verification claim for that combined unit.
+
+The updated Rust library group passed 78 of 78, including ignored
+tests. The original Rust cases passed individually too. 14/14 direct
+nodes, 21/21 property acceptance and 22/24 regression cases had
+observable calls into the projection adapter. The remaining cases
+stop upstream. One uses six option bytecode inputs in resource::expr,
+the other references load from a resource called answer, without
+a matching fetch. Neither provides evidence of node projection.
+
+The expression group's standalone join requested snapshot 007 and
+stopped with "AssertionError: Refresh base to snapshot 007". The
+eight base modules this group needs are byte-identical between 006
+and 007. For the upstream probe use the lead's join for lower and
+expressions, omitting the unrelated paint consumer as in expressions'
+own recipe. The first attempt appended tab-indented functions after
+a space-indented join and failed with "K line 7755: mixed indentation".
+The next failed at 7726 and 7730 with LSR0102, missing web_part_rule
+and web_edits_part, and LSR0105 at 7729, "-3 does not fit u32".
+Keep the exact helper declarations and normalize indentation like
+the lead. No edits to any shared or sibling source.

@@ -90,7 +90,27 @@ detail and output only when the operation succeeds, except for a stated
 error field. Slices are call-local. The dialog map owner keeps only the
 copy identifiers returned by web_nodes_copies, indexed by plan site.
 
-The oracle code outside the adapter has 1,282 lines including the K
-replay checks. Adapter sources have 879 lines including 164 lines of
-Python for scratch assembly and test execution. The two vector files
-hold 1,175 rows. None of these counts toward production coverage.
+The oracle code outside the adapter has 1,410 lines including the K
+replay checks. Adapter sources have 881 lines including 166 lines of
+Python for scratch assembly and test execution. The two primary vector files
+hold 1,175 rows. early.tsv holds another seven pre-projection inputs. None of these counts toward production coverage.
+
+## Two regressions before node projection
+
+The library re-runs each selected case in a fresh process with
+NODES_DETAIL enabled. Each invocation records first table accesses
+and calls into the tagged adapter operations. Two regressions have no
+node trace. The stock probe also harvests their inputs into early.tsv
+by compiling the test's resource source and the original PlanBuilder
+loop. The separate K test replays the bytecode through web_expr_read,
+and the resource facts through source lookup and census admission.
+These operations use the original sibling implementations. Rust checks
+the source range and still runs the original assertions. Do not
+count the two cases as calls through the nodes library.
+
+Use ./check.sh full for the combined audit. It runs the stock probe,
+the primary and upstream replays, the linked group with ignored tests,
+the two integration binaries, exact-session-web and the full
+exact-static-web suite. Detailed Cargo logs and traces are stored under
+the web_nodes subdirectory of CARGO_TARGET_DIR. A nonzero Cargo run
+is a failed check even when the same tests failed on the stock build.

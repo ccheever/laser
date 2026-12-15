@@ -8,12 +8,12 @@
       "$LASER build $TMPDIR/webnodes.lsrk --release --lean --target=wasm32 -o $TMPDIR/nodes.wasm"
     ],
     "native": {
-      "approved": 2256,
-      "residual": 1038
+      "approved": 2292,
+      "residual": 1065
     },
     "wasm32": {
-      "approved": 2256,
-      "residual": 1038
+      "approved": 2292,
+      "residual": 1065
     }
   },
   "source_sha256": "54d772a0a6cbe27adb07c9d4530295ce8b8d23eac40f605b46e7af78e22e8901",
@@ -23,13 +23,14 @@
       "rustc --edition=2021 -O $TMPDIR/links.rs -L $TMPDIR -lstatic=nodes -o $TMPDIR/links",
       "$TMPDIR/links vectors",
       "node oracle/wasm.mjs $TMPDIR/nodes.wasm",
+      "node oracle/tables.mjs $TMPDIR/nodes.wasm",
       "rustc --edition=2021 $TMPDIR/tables.rs -o $TMPDIR/tables",
       "$TMPDIR/tables",
-      "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 50000000 --json",
-      "node oracle/tables.mjs $TMPDIR/nodes.wasm"
+      "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 50000000 --json"
     ],
     "links": 116,
     "wasm": 116,
+    "wasm_tables": 1059,
     "tables": {
       "rows": 376,
       "values": 235,
@@ -38,7 +39,7 @@
     },
     "replay": {
       "ok": true,
-      "passed": 35,
+      "passed": 38,
       "failed": 0,
       "pilot_fuel": 50000000,
       "fuel_exhausted": 0,
@@ -48,7 +49,7 @@
         "pilot"
       ],
       "failures": [],
-      "elapsed_ms": 648415.537
+      "elapsed_ms": 685476.774
     },
     "refused": [
       {
@@ -136,24 +137,68 @@
         "detected": "web_nodes_case_semantic_binding"
       },
       {
+        "mutation": "input tag",
+        "detected": "web_nodes_case_input_utf8"
+      },
+      {
+        "mutation": "input haptic",
+        "detected": "web_nodes_case_input_utf8"
+      },
+      {
+        "mutation": "plain key",
+        "detected": "web_nodes_case_raw_key"
+      },
+      {
+        "mutation": "number error",
+        "detected": "web_nodes_case_number_errors"
+      },
+      {
         "mutation": "finite",
         "detected": "web_nodes_case_scalars"
       }
     ],
-    "mutation_run": "oracle/audit.py, release --lean static library and cc -O3 -ffp-contract=off driver",
-    "wasm_tables": 1059
+    "mutation_run": "oracle/audit.py, release --lean static library and cc -O3 -ffp-contract=off driver"
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "initial_integration": {
-    "group": {
-      "passed": 78,
+  "prior_to_sanitize_merge": {
+    "rung1": {
+      "commands": [
+        "$LASER build $TMPDIR/webnodes.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libnodes.a",
+        "$LASER build $TMPDIR/webnodes.lsrk --release --lean --target=wasm32 -o $TMPDIR/nodes.wasm"
+      ],
+      "native": {
+        "approved": 2256,
+        "residual": 1038
+      },
+      "wasm32": {
+        "approved": 2256,
+        "residual": 1038
+      }
+    },
+    "replay": {
+      "ok": true,
+      "passed": 38,
       "failed": 0,
-      "ignored": 0,
-      "command": "cargo test --locked --offline --no-fail-fast -p exact-static-web --lib -- --include-ignored nodes_tests:: regressions_tests:: projection::props::publisher_data_names_are_reserved",
-      "exit": 0,
-      "calls": 465
-    }
+      "pilot_fuel": 50000000,
+      "fuel_exhausted": 0,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "failures": [],
+      "elapsed_ms": 433670.494
+    },
+    "mutations": 26,
+    "linked": [
+      "group",
+      "nodes"
+    ]
   },
+  "linked_after_sanitize_merge": [
+    "dependent",
+    "web"
+  ],
   "stock": {
     "commands": [
       "cargo test --offline --locked --manifest-path $TMPDIR/stock/Cargo.toml -p exact-static-web --lib -- --exact projection::linked_nodes_oracle::harvest",
@@ -165,6 +210,16 @@
     "links": 116,
     "vectors": 1175,
     "original_bodies": true
+  },
+  "initial_integration": {
+    "group": {
+      "passed": 78,
+      "failed": 0,
+      "ignored": 0,
+      "command": "cargo test --locked --offline --no-fail-fast -p exact-static-web --lib -- --include-ignored nodes_tests:: regressions_tests:: projection::props::publisher_data_names_are_reserved",
+      "exit": 0,
+      "calls": 465
+    }
   },
   "collection": "Separate scratch runs with identical production source and pins. Rebuild together with ./check.sh full.",
   "rung3": {
@@ -179,7 +234,636 @@
         "ignored": 0,
         "command": "cargo test --locked --offline --no-fail-fast -p exact-static-web --lib -- --include-ignored nodes_tests:: regressions_tests:: projection::props::publisher_data_names_are_reserved",
         "exit": 0,
-        "calls": 465
+        "calls": 469,
+        "individual": {
+          "projection::nodes_tests::chrome_properties_without_a_presenter_refuse_with_the_mechanism_and_fix": {
+            "ok": true,
+            "traces": 26,
+            "operations": [
+              "prop",
+              "scalar"
+            ]
+          },
+          "projection::nodes_tests::grouped_separator_uses_its_site_presentation": {
+            "ok": true,
+            "traces": 1,
+            "operations": [
+              "scalar"
+            ]
+          },
+          "projection::nodes_tests::href_refuses_unsafe_constant_and_svg_urls_by_name": {
+            "ok": true,
+            "traces": 38,
+            "operations": [
+              "scalar"
+            ]
+          },
+          "projection::nodes_tests::image_sources_refuse_unsafe_constant_urls_by_name": {
+            "ok": true,
+            "traces": 11,
+            "operations": [
+              "scalar"
+            ]
+          },
+          "projection::nodes_tests::nodes_and_props_hold_the_recorded_browser_verdicts": {
+            "ok": true,
+            "traces": 12833,
+            "operations": [
+              "control",
+              "control facts",
+              "element",
+              "node",
+              "prop",
+              "resolve",
+              "runtime",
+              "scalar",
+              "url"
+            ]
+          },
+          "projection::nodes_tests::nodes_cases_for_browser": {
+            "ok": true,
+            "traces": 13596,
+            "operations": [
+              "control",
+              "control facts",
+              "element",
+              "node",
+              "prop",
+              "resolve",
+              "runtime",
+              "scalar",
+              "url"
+            ]
+          },
+          "projection::nodes_tests::nodes_item_boolean_selects_presence_removal_without_state_reads": {
+            "ok": true,
+            "traces": 74,
+            "operations": [
+              "control",
+              "control facts",
+              "element",
+              "node",
+              "runtime"
+            ]
+          },
+          "projection::nodes_tests::nodes_live_reference_targets_are_checked_before_publication": {
+            "ok": true,
+            "traces": 409,
+            "operations": [
+              "control",
+              "control facts",
+              "element",
+              "node",
+              "prop",
+              "resolve"
+            ]
+          },
+          "projection::nodes_tests::nodes_seeded_mutations_fail_the_recorded_browser_comparison": {
+            "ok": true,
+            "traces": 12833,
+            "operations": [
+              "control",
+              "control facts",
+              "element",
+              "node",
+              "prop",
+              "resolve",
+              "runtime",
+              "scalar",
+              "url"
+            ]
+          },
+          "projection::nodes_tests::portable_symbol_rows_and_unknown_platform_names_have_named_outcomes": {
+            "ok": true,
+            "traces": 3,
+            "operations": [
+              "symbol"
+            ]
+          },
+          "projection::nodes_tests::property_acceptance::viewport_fit_publishes_safe_area_environment_lengths": {
+            "ok": true,
+            "traces": 45,
+            "operations": [
+              "control facts",
+              "element",
+              "prop",
+              "scalar",
+              "viewport"
+            ]
+          },
+          "projection::nodes_tests::property_acceptance::wprops_a_run_an_arm_shows_is_inline_in_both_publications": {
+            "ok": true,
+            "traces": 392,
+            "operations": [
+              "control facts",
+              "element",
+              "prop",
+              "runtime",
+              "scalar"
+            ]
+          },
+          "projection::nodes_tests::property_acceptance::wprops_ambiguous_reference_names_both_sites": {
+            "ok": true,
+            "traces": 162,
+            "operations": [
+              "control",
+              "control facts",
+              "element",
+              "prop",
+              "resolve",
+              "scalar"
+            ]
+          },
+          "projection::nodes_tests::property_acceptance::wprops_feature_costs_hold_their_ratchets": {
+            "ok": true,
+            "traces": 718,
+            "operations": [
+              "control",
+              "control facts",
+              "element",
+              "node",
+              "prop",
+              "resolve",
+              "runtime",
+              "scalar",
+              "url"
+            ]
+          },
+          "projection::nodes_tests::property_acceptance::wprops_function_choices_resolve_app_icons_and_sf_names": {
+            "ok": true,
+            "traces": 180,
+            "operations": [
+              "control",
+              "control facts",
+              "element",
+              "node",
+              "prop",
+              "runtime",
+              "scalar",
+              "symbol"
+            ]
+          },
+          "projection::nodes_tests::property_acceptance::wprops_image_state_without_resources_activates": {
+            "ok": true,
+            "traces": 156,
+            "operations": [
+              "control",
+              "control facts",
+              "element",
+              "node",
+              "prop",
+              "scalar"
+            ]
+          },
+          "projection::nodes_tests::property_acceptance::wprops_literal_marker_text_does_not_link_image_code": {
+            "ok": true,
+            "traces": 874,
+            "operations": [
+              "control",
+              "control facts",
+              "element",
+              "node",
+              "prop",
+              "resolve",
+              "runtime",
+              "scalar",
+              "url"
+            ]
+          },
+          "projection::nodes_tests::property_acceptance::wprops_live_symbol_rows_publish": {
+            "ok": true,
+            "traces": 361,
+            "operations": [
+              "control",
+              "control facts",
+              "element",
+              "node",
+              "prop",
+              "runtime",
+              "scalar",
+              "symbol"
+            ]
+          },
+          "projection::nodes_tests::property_acceptance::wprops_named_portable_symbols_publish_only_their_art": {
+            "ok": true,
+            "traces": 165,
+            "operations": [
+              "control facts",
+              "element",
+              "prop",
+              "scalar",
+              "symbol"
+            ]
+          },
+          "projection::nodes_tests::property_acceptance::wprops_navigation_metadata_keeps_authored_structure": {
+            "ok": true,
+            "traces": 224,
+            "operations": [
+              "control",
+              "control facts",
+              "element",
+              "prop",
+              "scalar"
+            ]
+          },
+          "projection::nodes_tests::property_acceptance::wprops_nested_row_ids_publish": {
+            "ok": true,
+            "traces": 233,
+            "operations": [
+              "control",
+              "control facts",
+              "element",
+              "prop",
+              "resolve",
+              "runtime"
+            ]
+          },
+          "projection::nodes_tests::property_acceptance::wprops_paragraph_runs_project_inline_in_both_publications": {
+            "ok": true,
+            "traces": 463,
+            "operations": [
+              "control facts",
+              "element",
+              "prop",
+              "runtime",
+              "scalar"
+            ]
+          },
+          "projection::nodes_tests::property_acceptance::wprops_prose_projects_in_both_publications": {
+            "ok": true,
+            "traces": 801,
+            "operations": [
+              "control facts",
+              "element",
+              "prop",
+              "runtime",
+              "scalar"
+            ]
+          },
+          "projection::nodes_tests::property_acceptance::wprops_publication": {
+            "ok": true,
+            "traces": 794,
+            "operations": [
+              "control",
+              "control facts",
+              "element",
+              "node",
+              "prop",
+              "resolve",
+              "runtime",
+              "scalar",
+              "viewport"
+            ]
+          },
+          "projection::nodes_tests::property_acceptance::wprops_raster_accent_keeps_the_image_in_both_publications": {
+            "ok": true,
+            "traces": 121,
+            "operations": [
+              "control facts",
+              "element",
+              "node",
+              "prop",
+              "runtime",
+              "scalar",
+              "url"
+            ]
+          },
+          "projection::nodes_tests::property_acceptance::wprops_raster_tint_keeps_its_named_mask_dependency": {
+            "ok": true,
+            "traces": 54,
+            "operations": [
+              "control facts",
+              "element",
+              "node",
+              "prop"
+            ]
+          },
+          "projection::nodes_tests::property_acceptance::wprops_repeated_alerts_publish": {
+            "ok": true,
+            "traces": 231,
+            "operations": [
+              "control",
+              "control facts",
+              "element",
+              "prop",
+              "runtime"
+            ]
+          },
+          "projection::nodes_tests::property_acceptance::wprops_static_repeated_references_are_scoped": {
+            "ok": true,
+            "traces": 177,
+            "operations": [
+              "control",
+              "control facts",
+              "element",
+              "prop",
+              "resolve"
+            ]
+          },
+          "projection::nodes_tests::property_acceptance::wprops_symbol_delivery_compares_inline_and_sprite": {
+            "ok": true,
+            "traces": 595,
+            "operations": [
+              "control facts",
+              "element",
+              "node",
+              "prop",
+              "scalar",
+              "symbol"
+            ]
+          },
+          "projection::nodes_tests::property_acceptance::wprops_symbol_refusal_names_missing_licensed_art": {
+            "ok": true,
+            "traces": 24,
+            "operations": [
+              "control facts",
+              "element",
+              "symbol"
+            ]
+          },
+          "projection::nodes_tests::property_acceptance::wprops_tint_prints_current_color_ink": {
+            "ok": true,
+            "traces": 45,
+            "operations": [
+              "control facts",
+              "element",
+              "node",
+              "prop",
+              "scalar"
+            ]
+          },
+          "projection::nodes_tests::seeded_email_selection_hook_refuses_missing_and_duplicate_anchors": {
+            "ok": true,
+            "traces": 20,
+            "operations": [
+              "control facts",
+              "element",
+              "node",
+              "runtime"
+            ]
+          },
+          "projection::nodes_tests::seeded_property_hooks_refuse_missing_and_duplicate_anchors": {
+            "ok": true,
+            "traces": 110,
+            "operations": [
+              "control",
+              "control facts",
+              "element",
+              "node",
+              "runtime"
+            ]
+          },
+          "projection::nodes_tests::seeded_symbol_hook_refuses_absent_and_duplicate_contents": {
+            "ok": true,
+            "traces": 22,
+            "operations": [
+              "control",
+              "control facts",
+              "element",
+              "runtime"
+            ]
+          },
+          "projection::nodes_tests::seeded_viewport_metadata_refuses_conflicting_values": {
+            "ok": true,
+            "traces": 22,
+            "operations": [
+              "control facts",
+              "element",
+              "viewport"
+            ]
+          },
+          "regressions_tests::a_url_shell_refuses_local_slots_without_handlers": {
+            "ok": true,
+            "traces": 12,
+            "operations": [
+              "control facts",
+              "element"
+            ]
+          },
+          "regressions_tests::authored_notfound_renders_its_own_state_and_provenance": {
+            "ok": true,
+            "traces": 199,
+            "operations": [
+              "control facts",
+              "element",
+              "prop",
+              "runtime"
+            ]
+          },
+          "regressions_tests::authored_notfound_with_unsupported_view_is_refused": {
+            "ok": true,
+            "traces": 88,
+            "operations": [
+              "control facts",
+              "element"
+            ]
+          },
+          "regressions_tests::copy_text_uses_the_granted_clipboard_writer_only_when_reachable": {
+            "ok": true,
+            "traces": 275,
+            "operations": [
+              "control",
+              "control facts",
+              "element",
+              "prop",
+              "runtime"
+            ]
+          },
+          "regressions_tests::existing_output_fix_names_only_the_output_problem": {
+            "ok": true,
+            "traces": 34,
+            "operations": [
+              "control facts",
+              "element",
+              "prop",
+              "runtime"
+            ]
+          },
+          "regressions_tests::fragment_binding_publishes_with_a_url_script": {
+            "ok": true,
+            "traces": 71,
+            "operations": [
+              "control facts",
+              "element",
+              "prop",
+              "runtime"
+            ]
+          },
+          "regressions_tests::inline_runs_are_spans_of_their_paragraph": {
+            "ok": true,
+            "traces": 98,
+            "operations": [
+              "control facts",
+              "element",
+              "prop",
+              "runtime"
+            ]
+          },
+          "regressions_tests::location_fields_do_not_capture_query_or_fragment_at_build": {
+            "ok": true,
+            "traces": 141,
+            "operations": [
+              "control facts",
+              "element",
+              "prop",
+              "runtime"
+            ]
+          },
+          "regressions_tests::lowering_reads_plan_facts_computed_once": {
+            "ok": true,
+            "traces": 1657,
+            "operations": [
+              "control",
+              "control facts",
+              "element",
+              "node",
+              "prop",
+              "url"
+            ]
+          },
+          "regressions_tests::nested_option_lowering_refuses_each_generated_depth": {
+            "ok": true,
+            "traces": 0,
+            "operations": []
+          },
+          "regressions_tests::percentage_height_root_has_a_definite_document_basis": {
+            "ok": true,
+            "traces": 66,
+            "operations": [
+              "control facts",
+              "element",
+              "prop",
+              "runtime"
+            ]
+          },
+          "regressions_tests::query_and_fragment_bindings_publish_with_a_url_script": {
+            "ok": true,
+            "traces": 425,
+            "operations": [
+              "control facts",
+              "element",
+              "prop",
+              "runtime"
+            ]
+          },
+          "regressions_tests::query_read_through_a_derive_publishes_with_a_url_script": {
+            "ok": true,
+            "traces": 69,
+            "operations": [
+              "control facts",
+              "element",
+              "prop",
+              "runtime"
+            ]
+          },
+          "regressions_tests::refused_commands_point_to_each_authored_call_in_shared_and_inlined_bodies": {
+            "ok": true,
+            "traces": 276,
+            "operations": [
+              "control",
+              "control facts",
+              "element",
+              "prop"
+            ]
+          },
+          "regressions_tests::refused_web_styles_point_to_each_attribute_across_components": {
+            "ok": true,
+            "traces": 151,
+            "operations": [
+              "control facts",
+              "element",
+              "prop",
+              "scalar"
+            ]
+          },
+          "regressions_tests::regions_reading_local_state_choose_their_publication": {
+            "ok": true,
+            "traces": 206,
+            "operations": [
+              "control",
+              "control facts",
+              "element",
+              "prop",
+              "runtime"
+            ]
+          },
+          "regressions_tests::repeated_active_site_is_refused_with_its_range_and_fix": {
+            "ok": true,
+            "traces": 97,
+            "operations": [
+              "control",
+              "control facts",
+              "element",
+              "prop",
+              "scalar"
+            ]
+          },
+          "regressions_tests::repeated_binding_without_a_repeated_handler_is_refused": {
+            "ok": true,
+            "traces": 158,
+            "operations": [
+              "control",
+              "control facts",
+              "element",
+              "prop"
+            ]
+          },
+          "regressions_tests::repeated_static_sites_still_ship_no_script": {
+            "ok": true,
+            "traces": 46,
+            "operations": [
+              "control facts",
+              "element"
+            ]
+          },
+          "regressions_tests::repeating_no_op_action_still_publishes_its_deadline": {
+            "ok": true,
+            "traces": 34,
+            "operations": [
+              "control facts",
+              "element",
+              "prop",
+              "runtime"
+            ]
+          },
+          "regressions_tests::resource_used_by_later_node_names_its_declaration": {
+            "ok": true,
+            "traces": 0,
+            "operations": []
+          },
+          "regressions_tests::seeded_lowering_with_fresh_facts_is_refused": {
+            "ok": true,
+            "traces": 1657,
+            "operations": [
+              "control",
+              "control facts",
+              "element",
+              "node",
+              "prop",
+              "url"
+            ]
+          },
+          "regressions_tests::sending_to_an_http_source_named_copy_text_keeps_the_declared_destination": {
+            "ok": true,
+            "traces": 131,
+            "operations": [
+              "control",
+              "control facts",
+              "element",
+              "prop",
+              "runtime"
+            ]
+          },
+          "regressions_tests::timer_without_handlers_does_not_borrow_a_text_range": {
+            "ok": true,
+            "traces": 33,
+            "operations": [
+              "control facts",
+              "element",
+              "prop"
+            ]
+          }
+        }
       },
       "nodes": {
         "passed": 23,
