@@ -59,3 +59,25 @@ def module_cases(run,source):
     counts=json.loads(run(work/'generate'))
     assert sum(counts)==1000000 and all(counts)
     return dict(zip(('success','capacity','utf8','wrapper'),counts))
+
+def text_cases(run,source):
+    base=source/'web/src/regions'
+    arms=(base/'data_arms.rs').read_text()
+    library=(base/'data_library.rs').read_text()
+    const=next(x for x in arms.splitlines() if x.startswith('const HEAD:'))
+    body=arms[arms.index('    let body = library'):arms.index('    let a = read(')]
+    expr=next(x for x in arms.splitlines() if 'let a = read(&format!' in x)
+    rust=const+'\nfn arm_source(library:&str)->Result<String,String>{\n'+body
+    rust+='Ok('+expr.split('read(&')[1].split(')?;')[0]+')}\n'
+    i=library.index('fn word(')
+    rust+=library[i:library.index('\n}',i)+2]+'\n'
+    i=library.index('!["this"')
+    rust+='fn arrow(text:&str)->bool{'+library[i:library.index('\n        }',i)]+'}\n'
+    ref=work/'text_readers.rs'
+    ref.write_text(rust)
+    run('rustc','--edition=2021','-O','oracle/reads.rs','-L',work,'-lstatic=websplit','-o',work/'reads',
+        env=dict(os.environ,BINDINGS=str(work/'websplit.rs'),REFERENCE=str(ref)))
+    wrapped,arrows=json.loads(run(work/'reads'))
+    assert sum(wrapped)==sum(arrows)==1000000 and all(wrapped) and all(arrows[:3])
+    return dict(arm_source=dict(zip(('success','capacity','utf8','wrapper'),wrapped)),
+                initializer=dict(zip(('inert','captured','utf8'),arrows)))

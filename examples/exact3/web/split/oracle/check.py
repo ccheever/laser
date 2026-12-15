@@ -33,14 +33,23 @@ def stage_k():
     shutil.copyfile(parent/'types.lsrk',work/'types.lsrk')
     import siblings
     siblings.stage(parent,work)
-    for p in sorted(Path('vendor/base').glob('*/*.lsrk')):
+    newest=max(p.name for p in (parent.parent/'base/snapshot').iterdir() if p.is_dir() and p.name.isdigit())
+    vendored=sorted(Path('vendor/base').glob('*/*.lsrk'))
+    assert vendored
+    for p in vendored:
+        assert p.parent.name==newest, (p,newest)
         print('base snapshot',p.parent.name,p.name,flush=True)
         assert p.read_bytes()==(parent.parent/'base/snapshot'/p.parent.name/p.name).read_bytes()
         shutil.copyfile(p,work/p.name)
     code = '\n'.join(p.read_text() for p in sorted(Path('.').glob('*.lsrk')))
     lines=code.splitlines()
     code='\n'.join(sorted(set(x for x in lines if x.startswith('from '))))+'\n'+'\n'.join(x for x in lines if not x.startswith('from '))
-    src = work/'websplit.lsrk' 
+    names=re.findall(r'^(?:pub )?(?:fn|const|record|sum|owner) +(\w+)',code,re.M)
+    assert len(names)==len(set(names)), 'duplicate split declaration'
+    stage['source_audit']=dict(base=newest,files=len(vendored),declarations=len(names),
+        byte_comparisons=code.count('.eq_at('),float32=code.count('f32'),signed_slices=code.count('Slice[i64]'),
+        fixed_arrays=code.count('FixedArray['))
+    src = work/'websplit.lsrk'
     src.write_text(code)
     return src
 
@@ -120,21 +129,27 @@ def main():
     if mode=='k': return
     import proofs, report
     stage['generated']=report.comparison.module_cases(run,Path(env['RUST_TREE']))
+    stage['generated_readers']=report.comparison.text_cases(run,Path(env['RUST_TREE']))
     stage['wasm_tests']=proofs.wasm(run,work)
     assert stage['wasm_tests']==stage['passed']
     stage['bypass_command']='$LASER test $TMPDIR/bypass.lsrk --json'
     stage['bypass_witnesses']=proofs.bypass(work)
+    (work/'verified.json').write_text(json.dumps(ev,indent=2)+'\n')
     if mode=='verify':
-        (work/'verified.json').write_text(json.dumps(ev,indent=2)+'\n')
         return
     observed=report.harvest()
     (work/'new.json').write_text(json.dumps(observed))
     report.vectors(ev,observed)
-    stage['mutations']=report.audit(run)
     import joined
     report.joined(ev,joined.verify(work))
-    results=report.integrate.integrated()
-    report.attach(ev,results,report.comparison.baseline())
+    # The single mutation worker uses an independent copy and cache of
+    # staged sources. Cargo retains its lane allocation of two jobs.
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        audit=pool.submit(report.audit,run)
+        results=report.integrate.integrated()
+        report.attach(ev,results,report.comparison.baseline())
+        stage['mutations']=audit.result()
     if ev['failures']: raise SystemExit(1)
 
 try:
