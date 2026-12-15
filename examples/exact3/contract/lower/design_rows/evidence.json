@@ -8,15 +8,15 @@
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rung1": {
-    "approved": 316,
-    "residual": 153,
-    "sha256": "9632dfe50f4ffda15086b00bd317e95c209da797673a19d6694c62db6f170167"
+    "approved": 1246,
+    "residual": 605,
+    "sha256": "6fffcdd76cc47e4893631e74cd2c81ec2e3882bf8131eb626bfe2cfa6aab8eda"
   },
   "rung2": {
-    "vectors": 23,
-    "sha256": "6d5608cfd6202cdc4139d91963e262ba1f32751dafb6313f6abb7bf5619d7a8f",
-    "three_arm": 23,
-    "wasm": 23
+    "vectors": 164,
+    "sha256": "fc89cb8c91780cf606f3db198df0db4d33f4dfad4168bb8106986ba8e298e212",
+    "three_arm": 172,
+    "wasm": 168
   },
   "commands": [
     "cargo test --offline --locked -p contract-lower --lib harvest_design_rows",
@@ -24,7 +24,7 @@
     "$LASER build rows.lsrk --release --lean --static-lib librows.a --emit-abi abi",
     "$LASER test suite.lsrk --pilot-fuel 200000000",
     "$LASER build suite.lsrk --release --lean --target=wasm32 -o suite.wasm",
-    "node wasm.js 23",
+    "node wasm.js 168",
     "rustc --version"
   ]
 }

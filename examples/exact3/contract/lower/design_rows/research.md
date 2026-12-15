@@ -12,3 +12,14 @@ For the first plain-place batch, [seven raw pairs](oracle/bench.log)
 give Rust then K nanoseconds with a common checksum. The K ABI costs
 more here. RSS is for both sides in one child and may include fork
 overhead. This projection benchmark cannot predict lowering throughput.
+
+## Inherited rows
+
+K forms an ordered dial index, stops at the first literal name match,
+checks each row and partitions occurrences. The adapter lends the tags
+service's StyleId projection. The kernel theme and scale modules are
+unchanged copies from kernel/style/lengths. The schema accessors come
+from the same snapshot used by styles. The test-only legacy fault
+branches and work counters stay in the overlay. A mutation changed the
+range rejection from or to and. The four independently invalid offsets
+now reject it. The first 164 records include all nine Forma kinds.

@@ -25,7 +25,7 @@ def emit(source, data):
                 n=len(expected)
                 if type(result)==dict: n=result.get('cap_'+label[5:],n)
                 body.append(f'var {local}: FixedArray[{ty[6:-1]},{max(1,n)}]=fixed_new()')
-                arg=local+'.as_mut_slice()'+('' if n else '.take(0)')
+                arg=local+'.as_mut_slice()'+('' if n else '.take_mut(0)')
                 if ty=='Slice[u8]':
                     if isinstance(expected,str): expected=list(expected.encode())
                     outputs.append(f'if not {local}.as_slice().eq_at(0,{lit(expected)}): return false')

@@ -16,6 +16,7 @@ fn harvest_design_rows() {
     for name in ["font","font-style","font-weight","font-family","font-size","Font","", "padding","font-family ","font-variation-settings"] {
         cases.push(json!(["rows_font_row",[name],font_row(name)]));
     }
+    crate::theme::inherit::harvester::harvest(&mut cases);
     std::fs::write(std::env::var("DESIGN_VECTORS").unwrap(),
         cases.iter().map(|v|format!("{v}\n")).collect::<String>()).unwrap();
 }
