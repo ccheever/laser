@@ -7,24 +7,30 @@ impl From<String> for Failure {
 }
 type Result<T> = std::result::Result<T,Failure>;
 mod order_file;
-#[path="abi/ordering.rs"] mod k;
+#[path="pure.rs"] mod k;
 fn main(){
-    let data = b"# launch order\n_main\narm64:_exact_session_create\n";
+    let data=b"# launch order\n_main\narm64:_exact_session_create\n";
+    let map=b"# Symbols:\n0x1000\t0x10\t[  1] _main\n0x1010\t0x20\t[  1] _exact_session_create\n";
+    let names=order_file::ValidatedOrderFile::parse_bytes(data.to_vec(),"sample").unwrap();
     let kind=std::env::args().nth(1).unwrap();
+    let workload=std::env::args().nth(2).unwrap();
     let now=Instant::now();
-    for _ in 0..50000 {
-        let bytes=black_box(data).to_vec();
-        if kind=="k" {
-            let mut spans=vec![0;bytes.len()+1];
-            let n=k::at_validated_order_file_parse_bytes(&bytes,&mut spans).unwrap();
-            assert_eq!(n,2);
-            let symbols:Vec<_>=spans[..2*n as usize].chunks_exact(2).map(|p|String::from_utf8(bytes[p[0] as usize..][..p[1] as usize].to_vec()).unwrap()).collect();
-            black_box((bytes,symbols));
-        } else {
-            let parsed=order_file::ValidatedOrderFile::parse_bytes(bytes,"sample").unwrap();
-            assert_eq!(parsed.symbols().len(),2);
-            black_box(parsed);
+    macro_rules! batch {
+        ($module:ident) => {
+            for _ in 0..50000 {
+                if workload=="map" {
+                    $module::verify_link_map_order(black_box(map),black_box(names.symbols())).unwrap();
+                }else{
+                    let parsed=$module::ValidatedOrderFile::parse_bytes(black_box(data).to_vec(),"sample").unwrap();
+                    assert_eq!(parsed.symbols().len(),2);
+                    if workload=="combined" {
+                        $module::verify_link_map_order(black_box(map),parsed.symbols()).unwrap();
+                    }
+                    black_box(parsed);
+                }
+            }
         }
     }
-    println!("{}", now.elapsed().as_nanos());
+    if kind=="k" { batch!(k) } else { batch!(order_file) }
+    println!("{}",now.elapsed().as_nanos());
 }

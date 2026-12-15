@@ -11,9 +11,9 @@
     "rustc --version"
   ],
   "lean": {
-    "approved": 83,
-    "residual": 56
+    "approved": 205,
+    "residual": 115
   },
-  "tests": 48,
+  "tests": 64,
   "oracle": "unchanged order_file module"
 }

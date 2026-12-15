@@ -1,0 +1,117 @@
+// Build privately. Only a complete message can reach the destination.
+fn at_ordering_put(edit buf: Arena[u8], s: Slice[u8]) -> bool:
+	for i in 0..<s.len:
+		if not buf.push(s[i]): return false
+	return true
+
+fn at_ordering_number(edit buf: Arena[u8], value: u64, radix: u64) -> bool:
+	facets fuel
+	var digits: FixedArray[u8,20]=fixed_new()
+	var x=value
+	var i: u32=20
+	while true:
+		i-=1
+		digits[i]=base_hex_digit(n: as_u32(x%radix), upper: false)
+		x=x/radix
+		if x==0: break
+	return at_ordering_put(edit buf:, s: digits.as_slice().tail(i))
+
+// Same Debug transitions as the symbols group. Validate them against
+// the pinned compiler before accepting a differential result.
+fn at_ordering_escapes(x: u32) -> bool:
+	facets fuel
+	var lo: u32=0
+	var hi=at_ordering_escaped.len/3
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let at=mid*3
+		let point=as_u32(at_ordering_escaped[at])|(as_u32(at_ordering_escaped[at+1])<<8)|(as_u32(at_ordering_escaped[at+2])<<16)
+		if point<=x: lo=mid+1
+		else: hi=mid
+	return (lo&1)!=0
+
+fn at_ordering_quote(s: Slice[u8], edit buf: Arena[u8]) -> bool:
+	facets fuel
+	if not buf.push(34): return false
+	var p: u32=0
+	while p<s.len:
+		let step=base_scalar(s:,at: p)
+		let x=as_u32(step)
+		let next=as_u32(step>>32)
+		if x==0 or x==9 or x==10 or x==13 or x==34 or x==92:
+			if not buf.push(92): return false
+			var c=as_u8(x)
+			if x==0: c=48
+			if x==9: c=116
+			if x==10: c=110
+			if x==13: c=114
+			if not buf.push(c): return false
+		else if at_ordering_escapes(x):
+			if not at_ordering_put(edit buf:,s: b"\\u{"): return false
+			var shift: u32=20
+			while shift>0 and (x>>shift)==0: shift-=4
+			while true:
+				if not buf.push(base_hex_digit(n: (x>>shift)&15,upper: false)): return false
+				if shift==0: break
+				shift-=4
+			if not buf.push(125): return false
+		else:
+			if not at_ordering_put(edit buf:,s: s.take(next).tail(p)): return false
+		p=next
+	return buf.push(34)
+
+fn at_ordering_reason(code: u32, first, second: Slice[u8], x, y: u64, edit buf: Arena[u8]) -> bool:
+	facets fuel
+	if code==7 or code==8:
+		if not at_ordering_put(edit buf:, s: b"order file symbol `") or not at_ordering_put(edit buf:, s: first): return false
+		if code==7: return at_ordering_put(edit buf:, s: b"` did not resolve in the live link map; regenerate the order file for this binary")
+		if not at_ordering_put(edit buf:, s: b"` landed at 0x") or not at_ordering_number(edit buf:, value: x, radix: 16): return false
+		if not at_ordering_put(edit buf:, s: b" before `") or not at_ordering_put(edit buf:, s: second): return false
+		if not at_ordering_put(edit buf:, s: b"` at 0x") or not at_ordering_number(edit buf:, value: y, radix: 16): return false
+		return at_ordering_put(edit buf:, s: b"; verify ld64 -order_file application")
+	if code==9 or code==12:
+		if not at_ordering_put(edit buf:, s: b"cannot read order file ") or not at_ordering_put(edit buf:, s: first): return false
+		if not at_ordering_put(edit buf:, s: b": ") or not at_ordering_put(edit buf:, s: second): return false
+		if code==9: return at_ordering_put(edit buf:, s: b"; supply an existing regular order file")
+		return at_ordering_put(edit buf:, s: b"; check permissions")
+	if code==13: return at_ordering_put(edit buf:, s: second)
+	if code==14 or code==15:
+		if code==14:
+			if not at_ordering_put(edit buf:, s: b"cannot create staged order file "): return false
+		else:
+			if not at_ordering_put(edit buf:, s: b"cannot write staged order file "): return false
+		if not at_ordering_put(edit buf:, s: first) or not at_ordering_put(edit buf:, s: b": "): return false
+		return at_ordering_put(edit buf:, s: second)
+	if code==16: return at_ordering_put(edit buf:, s: b"could not allocate unique staged order file name")
+	if code==17:
+		if not at_ordering_put(edit buf:, s: b"cannot read link map ") or not at_ordering_put(edit buf:, s: first): return false
+		return at_ordering_put(edit buf:, s: b" to verify order file: ") and at_ordering_put(edit buf:, s: second)
+	if code==18: return at_ordering_put(edit buf:, s: at_ordering_env) and at_ordering_put(edit buf:, s: b" is set to an empty path; unset it or supply a valid order file")
+	if code==19: return at_ordering_put(edit buf:, s: b"order file operation cancelled")
+	if not at_ordering_put(edit buf:, s: b"order file ") or not at_ordering_put(edit buf:, s: first): return false
+	if code==1: return at_ordering_put(edit buf:, s: b" is empty; record launch symbols before linking")
+	if code==2 or code==11:
+		if not at_ordering_put(edit buf:, s: b" exceeds ") or not at_ordering_number(edit buf:, value: as_u64(at_ordering_limit), radix: 10): return false
+		if code==2: return at_ordering_put(edit buf:, s: b" bytes")
+		return at_ordering_put(edit buf:, s: b" bytes; trim duplicate or cold symbols")
+	if code==3: return at_ordering_put(edit buf:, s: b" contains a NUL byte; supply plain UTF-8 symbol names")
+	if code==4: return at_ordering_put(edit buf:, s: b" is not valid UTF-8; supply UTF-8 symbol names")
+	if code==5:
+		if not at_ordering_put(edit buf:, s: b" has malformed symbol line ") or not at_ordering_quote(s: second, edit buf:): return false
+		return at_ordering_put(edit buf:, s: b"; list one symbol per line")
+	if code==6: return at_ordering_put(edit buf:, s: b" lists zero symbols; include at least one launch symbol")
+	if code==10: return at_ordering_put(edit buf:, s: b" is not a regular file; supply a regular UTF-8 order file")
+	return false
+
+fn at_ordering_publish(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if dst.len<s.len: return -as_i64(s.len)
+	for i in 0..<s.len: dst[i]=s[i]
+	return as_i64(s.len)
+
+@export_abi
+pub fn at_ordering_message(code: u32, first, second: Slice[u8], x, y: u64, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(first)!=as_u64(first.len) or base_validate(second)!=as_u64(second.len): return 0
+	var buf: Arena[u8]=arena_new(0)
+	if not at_ordering_reason(code:, first:, second:, x:, y:, edit buf:): return 0
+	return at_ordering_publish(s: buf.as_slice(), edit dst:)

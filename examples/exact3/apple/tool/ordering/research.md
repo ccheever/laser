@@ -25,3 +25,23 @@ This is weak evidence about allocation and strong reason to keep Rust.
 integration. The slice format suffices. No language change proposed.
 The lane brief disallows reviewers, so Astra 6.3, Fable and Neon seats
 remain open. All assessments here are the author's.
+
+## Address verification
+
+[observed] The verifier indexes the requested names in K arenas and
+fills each slot only once. It compares scalars including replacement
+characters on invalid map bytes. The differential now checks exact
+diagnostics. The private scratch test covers the two-cell boundary
+missed by the original parser mutations. A locally named copy of the
+symbols group's Debug transitions supplies Rust string quoting.
+
+[observed] [Eleven pairs per workload](oracle/baseline.json) with the
+Rust API projection gave median ratios 3.32 for parse, 2.75 for map
+and 3.07 combined. Arrays contain elapsed ns and peak process RSS
+in bytes. Ratios include 95% bootstrap intervals and repeated Rust
+controls. The comparison links the original module with rustc -O.
+The surrounding Swift link and filesystem work are outside this timer.
+
+[inferred] ABI projection and repeated decoding may dominate these
+tiny fixtures. Keep the first-address rule and check larger inputs
+before considering design changes. No grammar extension needed.

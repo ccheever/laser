@@ -36,12 +36,16 @@ fn parse(data:&[u8], i:usize) {
         Err(e)=>{
             let msg=failure(e);
             let code=[" is empty;", " exceeds ", " contains a NUL byte;", " is not valid UTF-8;", " has malformed symbol line ", " lists zero symbols;"].iter().position(|p|msg.starts_with(&format!("order file sample{p}"))).unwrap()+1;
-            println!("\treturn n==-{code}");
+            println!("\tif n!=-{code}: return false");
+            let second=if code==5 { "s.tail(pairs[0]).take(pairs[1])" }else{ "b\"\"" };
+            println!("\treturn at_ordering_test_message(code: {code}, first: b\"sample\", second: {second}, x: 0, y: 0, expected: {})",lit(msg.as_bytes()));
         }
     }
 }
 fn main(){
+    maps();
     let mut cases=vec![vec![], b"# only comments\n\n".to_vec(), b"_main\0_foo\n".to_vec(),vec![255,254],b"_bad symbol\n".to_vec(),b"# launch order\n_main\narm64:_exact_session_create\n".to_vec(),b"_main\n_exact_session_create\n".to_vec(),b"\xff\0".to_vec(),b"a\nb:\r\n".to_vec(),"\u{2003}# c\n arm:o.o:  λ\r\nx\nx".as_bytes().to_vec(),"x\u{3000}y".as_bytes().to_vec(),b"\n #\t\n\t : #ok ".to_vec(),b"\xf0\x9f".to_vec()];
+    cases.push("x\t\u{301}\\\"\u{7f} 😊".as_bytes().to_vec());
     let mut seed=1237001u32;
     for n in 1..33 {
         cases.push((0..n).map(|_|{seed=seed.wrapping_mul(1664525).wrapping_add(1013904223);
@@ -52,5 +56,42 @@ fn main(){
         let mut b=vec![b' ';n]; b[0]=b'a';
         let ok=ValidatedOrderFile::parse_bytes(b,"sample").is_ok();
         println!("pub fn test_size_{n}() -> bool:\n\treturn at_ordering_size({n})=={}",if ok{0}else{-2});
+    }
+}
+
+fn maps(){
+    let inline=b"# Object files:\n[  1] app.o\n# Symbols:\n0x1000\t0x10\t[  1] _main\n0x1010\t0x20\t[  1] _exact_session_create\n0x1030\t0x10\t[  1] _exact_session_open\n";
+    let mut cases: Vec<(&[u8],Vec<&str>)>=vec![
+        (inline,vec!["_main","_exact_session_create","_exact_session_open"]),
+        (inline,vec!["_exact_session_open","_main"]),
+        (inline,vec!["_main","_nonexistent_symbol"]),
+        (b"# Symbols:\n0x1000\t0x10\t[  1] _main\n0x1010\t0x20\t[  1] _exact_session_create\n",vec!["_main","_exact_session_create"]),
+        (b"",vec![]),(b"",vec![""]),
+        (b"0x0\t\t]a\n# Symbols:\n# Dead Stripped Symbols:\n0x0\t\t]a",vec!["a"]),
+        (b"# Symbols:\r\n0x0\t\t]a\tgarbage\n0xff\t\t]a\n0x0\t\t]b",vec!["a","b","a"]),
+        (b"# Symbols:\n0x0\t\t]\n0xA\t\t]\xe1\x80\n0xF\t\t]\xff\xfe",vec!["","�","��"]),
+        ("# Symbols:\n 0x+F\u{2003}\t0\t] λ \r\n0x0000000000000000000f\t\t]b".as_bytes(),vec!["λ","b"]),
+        (b"# Symbols:\n0xFFFFFFFFFFFFFFFF\t\t]A\n0x0\t\t]B",vec!["A","B"]),
+        (b"# Symbols:\n0x10000000000000000\t\t]a\n0x+\t\t]a\n0X0\t\t]a\n0x\t\t]a\n0xg\t\t]a",vec!["a"]),
+        (b"# Symbols:\n#\n\n0x1\t\t[2 a\t]a\n0x1\t]a\n0x1\n0x1\t\t]ba",vec!["a"]),
+        (b"# Symbols:\n0xABCDEF\t\t]ab\n0xabcdef\t\t]cd",vec!["ab","cd"]),
+    ];
+    for (i,(data,raw)) in cases.drain(..).enumerate(){
+        let names:Vec<_>=raw.iter().map(|s|s.to_string()).collect();
+        let mut offset=0;
+        println!("pub fn test_map_{i}() -> bool:\n\tvar a: FixedArray[u32,8]=fixed_new()\n\tvar d: FixedArray[u64,3]=fixed_new()");
+        for (j,s) in names.iter().enumerate(){
+            println!("\ta[{}]={offset}\n\ta[{}]={}",2*j,2*j+1,s.len());
+            offset+=s.len();
+        }
+        println!("\tlet code=at_verify_link_map_order(data: {}, names: {}, spans: a.as_slice().take({}), edit detail: d.as_mut_slice())",lit(data),lit(names.concat().as_bytes()),2*names.len());
+        match verify_link_map_order(data,&names){
+            Ok(())=>println!("\treturn code==0"),
+            Err(e)=>{
+                let msg=failure(e);
+                let code=if msg.contains("did not resolve"){1}else{2};
+                println!("\treturn code=={code} and at_ordering_test_map_message(code:, names: {}, spans: a.as_slice(), d: d.as_slice(), expected: {})",lit(names.concat().as_bytes()),lit(msg.as_bytes()));
+            }
+        }
     }
 }
