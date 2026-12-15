@@ -1,0 +1,15 @@
+record PaGrants:
+	count: u32
+	mask: u64
+	forget: bool
+	pos: u32
+
+record PaString:
+	end: u32
+	pos: u32
+	error: u32
+
+record PaMember:
+	start: u32
+	size: u32
+	count: u32

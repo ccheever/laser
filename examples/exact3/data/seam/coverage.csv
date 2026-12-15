@@ -1,18 +1,18 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 data/seam/src/auth.rs,574,src,untouched,0,,Rust reference
 data/seam/src/canvas.rs,203,src,untouched,0,,Rust reference
-data/seam/src/canvas_capture.rs,597,src,untouched,0,,Rust reference
-data/seam/src/encoding.rs,295,src,untouched,0,,Rust reference
+data/seam/src/canvas_capture.rs,597,src,partial,3,canvas_capture.lsrk,Path signature and encoding integrated. Shared jobs and wire transport outstanding
+data/seam/src/encoding.rs,295,src,partial,3,encoding.lsrk vendor/base/codec.lsrk,Base64 fields quoting and decoded duplicate detection. Plan Value serialization outstanding
 data/seam/src/failure.rs,120,src,complete,2,failure.lsrk types.lsrk,Failure code and error selection with lent payload spans
 data/seam/src/fetch_template.rs,198,src,untouched,0,,Rust reference
 data/seam/src/fetches.rs,166,src,untouched,0,,Rust reference
-data/seam/src/grants.rs,781,src,untouched,0,,Rust reference
-data/seam/src/launch_env.rs,61,src,untouched,0,,Rust reference
+data/seam/src/grants.rs,781,src,partial,3,grants.lsrk vendor/grants/parse.lsrk,Scope and admission and redaction. Aggregate errors and normalization outstanding
+data/seam/src/launch_env.rs,61,src,complete,3,launch_env.lsrk,K cache and negative lookup. Adapter lends slabs and performs requested environment read under process lock
 data/seam/src/lib.rs,128,src,untouched,0,,Rust reference
-data/seam/src/listen.rs,308,src,untouched,0,,Rust reference
-data/seam/src/local_network.rs,241,src,untouched,0,,Rust reference
+data/seam/src/listen.rs,308,src,partial,3,listen.lsrk,Paths limits and admission with host resolution. Connection reader callback outstanding
+data/seam/src/local_network.rs,241,src,partial,3,local_network.lsrk vendor/grants/local.lsrk,Risk and refusal integrated. Serialized fact transitions only. Concurrent atomics still Rust
 data/seam/src/presence.rs,48,src,complete,3,presence.lsrk vendor/grants/presence.lsrk,Occupancy codec and locked predicate. Policy aliases use grants
-data/seam/src/process.rs,176,src,untouched,0,,Rust reference
+data/seam/src/process.rs,176,src,partial,3,process.lsrk,Kind/program summaries integrated. Clock trait and request assembly still Rust
 data/seam/src/request.rs,1440,src,partial,3,request.lsrk,Class flags and stream limit. Body and timeout decisions. Payload construction and delivery integration outstanding
 data/seam/src/request_http.rs,117,src,partial,3,request_http.lsrk,Mode codecs and preload/prefetch checks. Request storage in caller
 data/seam/src/request_preload.rs,210,src,untouched,0,,Rust reference

@@ -1,0 +1,143 @@
+fn loader_authority(s: Slice[u8], inherit, secure_base: bool) -> LoaderAuthority:
+	facets no_gc, fuel
+	let bad=LoaderAuthority(secure: false, host: 0, end: 0, port: 0, path: 0)
+	var secure=secure_base
+	var p: u32=2
+	if not inherit:
+		if s.len>=8 and loader_ci(s: s.take(8), pat: b"https://"):
+			secure=true
+			p=8
+		else:
+			if s.len<7 or not loader_ci(s: s.take(7), pat: b"http://"): return bad
+			secure=false
+			p=7
+	var a=p
+	while p<s.len and not loader_in(c: s[p], set: b"/?#"):
+		if s[p]==64: a=p+1
+		p+=1
+	if a==p: return bad
+	let head=s.take(p)
+	var end=p
+	var port_at=p
+	if s[a]==91:
+		a+=1
+		end=loader_find(s: head, pos: a, c: 93)
+		if end==p: return bad
+		port_at=end+1
+	else:
+		end=loader_find(s: head, pos: a, c: 58)
+		port_at=end
+	if a==end: return bad
+	var port: u32=80
+	if secure: port=443
+	if port_at<p:
+		if s[port_at]!=58: return bad
+		if port_at+1<p: port=loader_port(head.tail(port_at+1))
+		if port>65535: return bad
+	return LoaderAuthority(secure:, host: a, end:, port:, path: p)
+
+fn loader_origin(s: Slice[u8], auth: LoaderAuthority, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var p: u32=0
+	var def: u32=80
+	if auth.secure:
+		p=loader_copy(edit dst:, at: 0, s: b"https://")
+		def=443
+	else:
+		p=loader_copy(edit dst:, at: 0, s: b"http://")
+	let bracket=loader_find(s: s.take(auth.end), pos: auth.host, c: 58)<auth.end
+	if bracket:
+		dst[p]=91
+		p+=1
+	let begin=auth.host
+	let limit=auth.end
+	for i in begin..<limit:
+		dst[p]=loader_lower(s[i])
+		p+=1
+	if bracket:
+		dst[p]=93
+		p+=1
+	if auth.port!=def:
+		dst[p]=58
+		p+=1
+		var place: u32=10000
+		while place>1:
+			if place<=auth.port: break
+			place=place/10
+		while place!=0:
+			dst[p]=as_u8(48+(auth.port/place)%10)
+			p+=1
+			place=place/10
+	return p
+
+fn loader_path(s: Slice[u8], edit dst: Slice[u8], root, at: u32) -> u32:
+	facets no_gc, fuel
+	var p=at
+	var i: u32=0
+	var trailing=false
+	while i<=s.len:
+		let end=loader_find(s:, pos: i, c: 47)
+		let part=s.take(end).tail(i)
+		trailing=true
+		if loader_eq(s: part, pat: b".."):
+			while p>root+1 and dst[p-1]!=47: p-=1
+			if p>root+1: p-=1
+		else:
+			if part.len!=0 and not loader_eq(s: part, pat: b"."):
+				if p>root+1:
+					dst[p]=47
+					p+=1
+				p=loader_copy(edit dst:, at: p, s: part)
+				trailing=false
+		if end==s.len: break
+		i=end+1
+	if trailing and p>root+1:
+		dst[p]=47
+		p+=1
+	return p
+
+fn loader_explicit(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if s.len==0 or not loader_alpha(s[0]): return false
+	for i in 1..<s.len:
+		let c=s[i]
+		if c==58: return true
+		if not loader_alpha(c) and not loader_digit(c) and not loader_in(c:, set: b"+-."): return false
+	return false
+
+// Resolve a response header on the same origin. Empty reference
+// normalizes the request itself. A zero result is not an alias.
+@export_abi
+pub fn loader_url(base, reference: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if as_u64(dst.len)<as_u64(base.len)+as_u64(reference.len)+16: return 0
+	if base_validate(base)!=as_u64(base.len) or base_validate(reference)!=as_u64(reference.len): return 0
+	let auth=loader_authority(s: base, inherit: false, secure_base: false)
+	if auth.path==0: return 0
+	let root=loader_origin(s: base, auth:, edit dst:)
+	dst[root]=47
+	let t=loader_trim(s: reference, a: 0, b: reference.len, ows: false)
+	let ref=reference.take(t.b).tail(t.a)
+	let end=loader_find(s: ref, pos: 0, c: 35)
+	let r=ref.take(end)
+	let q=loader_find(s: r, pos: 0, c: 63)
+	let scheme_relative=r.len>=2 and r[0]==47 and r[1]==47
+	if scheme_relative or loader_explicit(ref):
+		let other=loader_authority(s: ref, inherit: scheme_relative, secure_base: auth.secure)
+		if other.path==0 or auth.secure!=other.secure or auth.port!=other.port: return 0
+		if not loader_ci(s: base.take(auth.end).tail(auth.host), pat: ref.take(other.end).tail(other.host)): return 0
+		let n=loader_path(s: r.take(q).tail(other.path), edit dst:, root:, at: root+1)
+		return loader_copy(edit dst:, at: n, s: r.tail(q))
+	let fragment=loader_find(s: base, pos: auth.path, c: 35)
+	let raw=base.take(fragment)
+	let query=loader_find(s: raw, pos: auth.path, c: 63)
+	var p=loader_path(s: raw.take(query).tail(auth.path), edit dst:, root:, at: root+1)
+	if r.len==0: return loader_copy(edit dst:, at: p, s: raw.tail(query))
+	if q>0:
+		if r[0]==47:
+			p=root+1
+		else:
+			while p>root+1 and dst[p-1]!=47: p-=1
+			if p>root+1: p-=1
+		p=loader_path(s: r.take(q), edit dst:, root:, at: p)
+	return loader_copy(edit dst:, at: p, s: r.tail(q))

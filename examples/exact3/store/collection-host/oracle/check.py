@@ -4,6 +4,7 @@ import platform
 import subprocess
 import sys
 import tempfile
+from queue import check_queue
 from pathlib import Path
 
 env = os.environ
@@ -84,6 +85,9 @@ if sys.argv[1:] == ["bench"]:
     print(run(d/"bench"), end="")
     sys.exit()
 
+proof,queue_stats=check_queue(d,run,rustc,host,env,root,libs,laser,verify)
+from portable import portable
+port_proof,port_stats,steps=portable(d,run,rustc,env,root,libs,laser,verify,replay)
 run(*rustc,"oracle/price.rs",*host,"-o",d/"oracle")
 raw = run(d/"oracle")
 assert raw == Path("oracle/price.txt").read_text()
@@ -93,7 +97,7 @@ tests = replay("prices", price_test(lines), [
     ("dst[1]=CH_CAP","dst[1]=size"),("bytes+%pairs[i]","bytes+%1")])
 evidence = dict(exact3="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
                 compiler="dc92ac9bdf9c69cb80b57c2959c232341494323a", host=platform.platform(),
-                rung1={"price":verify("price.lsrk")}, rung2={"price_vectors":len(lines),
+                rung1={"source_and_view":port_proof,"queue":proof,"price":verify("price.lsrk")}, rung2={"source_and_view":port_stats,"queue":queue_stats,"price_vectors":len(lines),
                 "mutations_rejected":tests,"arms":["optimized","forced ASan/UBSan","Pilot"]},
-                rung3={"dependents":0}, commands=commands)
+                rung3={"schedule_steps":steps,"adapted_source":5,"adapted_queue":10,"dependents":0}, commands=commands)
 Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")

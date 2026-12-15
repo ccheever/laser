@@ -50,10 +50,13 @@ This measures neither a full door nor allocation under sustained queue traffic.
 
 ```
 Rust,K
-356291,1432667
-360375,1487542
-360500,1488208
-363917,1487667
-1194708,1265541
-291125,1257500
+228958,1157291
+238625,1156125
+244333,1231458
+244000,1236708
+260125,1216250
+244125,1205750
 ```
+
+With one side per process, peak RSS was 1,966,080 bytes for Rust and
+1,982,464 bytes for K. Both include process startup and the same linked code.

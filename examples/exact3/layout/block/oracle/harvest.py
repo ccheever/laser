@@ -10,7 +10,7 @@ code, fixture = src.split("#[cfg(test)]\n")
 fixture = fixture.replace("mod tests {", "pub mod tests {\n    use super::Trace as Bands;")
 fixture = fixture.replace("#[test]\n    fn ", "pub fn ")
 (tmp / "bands_fixture.rs").write_text(fixture)
-r = Path(os.environ["CARGO_TARGET_DIR"]) / "release"
+r = tmp / "target-reference/release"
 subprocess.run(["rustc", "--edition=2021", "-O", "-C", "panic=abort", "-C", "lto=thin",
                 "-C", "codegen-units=1", "-L", f"dependency={r}/deps",
                 "--extern", f"exact_layout={r}/libexact_layout.rlib",

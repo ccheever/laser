@@ -134,3 +134,15 @@ fn plan_value_str_identity(v: PlanValue) -> u64:
 	for i in 0..<n:
 		h=plan_values_mix(h:, x: as_u64(plan_values_byte(v:, i:)))
 	return h|1
+
+// The Rust carrier receives only the fourteen canonical bytes and length.
+// Returning zero refuses long or malformed input without touching output.
+@export_abi
+pub fn plan_values_inline_abi(data: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if dst.len!=PLAN_INLINE_CAP or data.len>PLAN_INLINE_CAP: return 0
+	if not plan_utf8(data:, offset: 0, len: data.len): return 0
+	let v=plan_values_inline(data)
+	for i in 0..<dst.len:
+		dst[i]=plan_values_byte(v:, i:)
+	return plan_value_str_identity(v)

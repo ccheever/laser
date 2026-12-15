@@ -1,3 +1,5 @@
+from source import library
+from mutations import mutants
 import json, os, platform, re, shutil, subprocess, sys
 from pathlib import Path
 
@@ -24,7 +26,7 @@ def corpus():
         shutil.copytree(rust,ref,symlinks=True,ignore=shutil.ignore_patterns(".git","target"))
     examples=ref/"plan/kernel-helpers/examples"
     examples.mkdir(exist_ok=True)
-    for f in Path("oracle").glob("*.rs"):
+    for f in [*Path("oracle").glob("*.rs"),Path("oracle/adapter/pack.rs")]:
         shutil.copyfile(f,examples/f.name)
     data=run("cargo","run","--offline","--locked","-q","-p","exact-plan-kernel-helpers","--example","vectors",cwd=ref)
     (work/"vectors.tsv").write_text(data)
@@ -38,18 +40,78 @@ def literal(h):
 def replay(rows):
     tests=[]
     for i,(tag,data,value,expected) in enumerate(rows):
-        if tag=="grant":
+        pre=""
+        scratch="var j: FixedArray[u32,1536]=fixed_new()\n\tvar d: FixedArray[u8,256]=fixed_new()\n\t"
+        dst="var dst: FixedArray[u8,512]=fixed_new()\n\t"
+        if tag=="color":
+            pre='var rgb: FixedArray[u32,2]=fixed_new()\n\t'
+            pre+=f'if kh_face_color(raw:{literal(data)},edit dst:rgb.as_mut_slice())!={value}: return false\n\t'
+            call='(as_u64(rgb[0])|(as_u64(rgb[1])<<32))'
+            value=int.from_bytes(bytes.fromhex(expected),'little')
+        elif tag=="styles":
+            pre=scratch+f'if kh_style_table(s:{literal(data)},edit j:j.as_mut_slice(),edit d:d.as_mut_slice())!={value}: return false\n\t'
+            if expected:
+                for index,key in enumerate(bytes.fromhex(expected).split(b',')):
+                    pre+=f'if kh_style_get(j:j.as_slice(),d:d.as_slice(),name:{literal(key.hex())})!={index}: return false\n\t'
+            call='kh_style_get(j:j.as_slice(),d:d.as_slice(),name:b"unknown")' if expected else '0'
+            value=4294967295 if expected else 0
+        elif tag in ("value","faces","encode","decode"):
+            pre=dst
+            if tag=="decode":
+                pre+=scratch
+                writer=f'kh_decode(s:{literal(data)},edit j:j.as_mut_slice(),edit d:d.as_mut_slice(),edit dst:dst.as_mut_slice())'
+            elif tag=="encode":
+                writer=f'kh_encode(p:{literal(data)},edit dst:dst.as_mut_slice())'
+            else:
+                fn="kh_from_value" if tag=="value" else "kh_atom_faces"
+                writer=f'{fn}(p:{literal(data)},a:0,edit dst:dst.as_mut_slice())'
+            pre+=f'let n={writer}\n\t'
+            if expected:
+                pre+=f'if n!={len(expected)//2}: return false\n\t'
+                call=f'gr_eq(a:dst.as_slice().take({len(expected)//2}),b:{literal(expected)})'
+                value='true'
+            else:
+                call='n'
+                value=int(value)<<32
+        elif tag=="unknown":
+            call=f"kh_from_name({literal(data)})"
+        elif tag=="units":
+            call=f"kh_uses_units(p:{literal(data)},bits:0)"
+        elif tag=="scan":
+            pre=f'let p={literal(data)}\n\tvar j: FixedArray[u32,1024]=fixed_new()\n\tvar d: FixedArray[u8,128]=fixed_new()\n\t'
+            pre+='var bits=kh_uses(p:,edit j:j.as_mut_slice(),edit d:d.as_mut_slice())\n\t'
+            pre+='if kh_runtime_kept(p): bits=bits|KH_KEPT\n\tif kh_offers_tools(p:,edit j:j.as_mut_slice(),edit d:d.as_mut_slice())==1: bits=bits|KH_TOOLS\n\t'
+            call="bits"
+        elif tag in ("cap","display","beyond"):
+            pre='var dst: FixedArray[u8,512]=fixed_new()\n\t'
+            if tag=="cap":
+                pre+=f'let c=kh_from_name({literal(data)})\n\tif c!={value}: return false\n\tlet bits=kh_with_cap(bits:0,cap:c)\n\tif kh_is_empty(bits) or kh_next(bits:,start:0)!=c: return false\n\t'
+                writer="kh_name(cap:c,edit dst:dst.as_mut_slice())"
+            else:
+                mask=value if tag=="display" else f'kh_beyond(bits:{value},linked:{int.from_bytes(bytes.fromhex(data),"little")})'
+                writer=f'kh_display(bits:{mask},edit dst:dst.as_mut_slice())'
+            pre+=f'let n={writer}\n\tif n!={len(expected)//2}: return false\n\t'
+            call=f'gr_eq(a:dst.as_slice().take(n),b:{literal(expected)})'
+            value="true"
+        elif tag=="panel":
+            n=len(expected)//8
+            ids=[int.from_bytes(bytes.fromhex(expected[j:j+8]),"little") for j in range(0,len(expected),8)]
+            pre=f'let p={literal(data)}\n\tvar dst: FixedArray[u32,64]=fixed_new()\n\tif kh_panel_sites(p:,edit dst:dst.as_mut_slice())!={n}: return false\n\t'
+            for j,x in enumerate(ids):
+                pre+=f'if dst[{j}]!={x}: return false\n\t'
+            pre+=f'if kh_bound_prop(p:,prop:21)!={str(int(value)>1).lower()}: return false\n\t'
+            call='kh_wakelock_bound(p)'
+            value=str(bool(int(value)&1)).lower()
+        elif tag=="grant":
             call=f"kh_with_grants(bits: 0,s: {literal(data)})"
         else:
             raise ValueError(tag)
-        tests.append(f'pub fn test_kh_{tag}_{i}() -> bool:\n\tfacets no_gc, fuel\n\treturn {call}=={value}\n')
+        tests.append(f'pub fn test_kh_{tag}_{i}() -> bool:\n\tfacets no_gc, fuel\n\t{pre}return {call}=={value}\n')
     return '\n'.join(tests)
 
-def join(names):
-    return '\n'.join(Path(n+'.lsrk').read_text() for n in names)
 def check():
     rows=corpus()
-    src=join(['vendor/grants/'+name for name in 'types sha256 text paths process presence'.split()]+['seam','uses'])
+    src=library()
     (work/"kh.lsrk").write_text(src)
     info=run(laser,"build","kh.lsrk","--release","--lean","--emit-abi","abi","--static-lib","libkh.a")
     approved,total,residual=map(int,re.search(r'(\d+)/(\d+) CheckIr sites approved by Lean, (\d+) residual',info).groups())
@@ -67,9 +129,9 @@ def check():
     print(result,flush=True)
     assert f"{len(rows)}/{len(rows)} passed" in result
     evidence['three_arm']=len(rows)
-    for old,new in [('<<23','<<24'),('<<36','<<35'),('<<29','<<28'),('<<26','<<25')]:
-        assert src.count(old)==1,old
-        (work/"mutant.lsrk").write_text(suite.replace(old,new,1))
+    for old,mutant in mutants(src,rows,replay):
+        print('Checking mutation',old,flush=True)
+        (work/"mutant.lsrk").write_text(mutant)
         run(laser,'test','mutant.lsrk',reject=True)
         evidence.setdefault("refused",[]).append(old)
     run(laser,'build','suite.lsrk','--target=wasm32','--release','--lean',*[x for i,r in enumerate(rows) for x in ('--wasm-export',f'laser_test_kh_{r[0]}_{i}')])

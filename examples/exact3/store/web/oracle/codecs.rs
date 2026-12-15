@@ -31,6 +31,9 @@ pub fn status(error: Refusal) -> u32 {
                     "a native head class has unequal ends",
                     "manifest generations are tied",
                     "invalid first log unit",
+                    "complete log record does not follow its predecessor",
+                    "complete log record has invalid entries or continuation",
+                    "a surviving record proves that flushed log data is missing",
                 ]
                 .iter()
                 .position(|&x| x == s)

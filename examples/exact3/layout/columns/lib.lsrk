@@ -65,3 +65,21 @@ fn lc_include(group,child: LaBaselines, y: i32) -> LaBaselines:
 		r.first=LaOptionalUnit(present: true,raw: lu_add(a: y,b: child.first.raw))
 	if child.last.present: r.last=LaOptionalUnit(present: true,raw: lu_add(a: y,b: child.last.raw))
 	return r
+
+@export_abi
+fn lc_charge(edit credit: Slice[u32]) -> bool:
+	facets no_gc
+	var budget=LaBudget(remaining: credit[0],spent: credit[1])
+	if not la_budget_charge(edit budget:,units: 1): return false
+	credit[0]=budget.remaining
+	credit[1]=budget.spent
+	return true
+
+@export_abi
+fn lc_column_item(flags: u32) -> u32:
+	facets no_gc
+	if (flags&3)==3: return 150
+	if (flags&28)==28: return 151
+	if (flags&32)!=0: return 139
+	if (flags&192)==192: return 140
+	return 0

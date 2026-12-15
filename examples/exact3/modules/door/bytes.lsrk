@@ -1,0 +1,22 @@
+// Buffers travel by name and actual u64 byte count. The check is in
+// input order, including the duplicate test before the length test.
+fn door_bytes(edit r: Arena[DoorRow], operation,args: u64) -> u64:
+	facets no_gc, fuel
+	for i in 1..<r.len:
+		let buffer=r.at(i)
+		if buffer.t!=74 or buffer.a!=args: continue
+		let field=door_find(r:,t: 72,a: operation,b: buffer.b)
+		r[0]=buffer
+		if field==0: return 1
+		let decl=r.at(field)
+		let ty=r.at(as_u32(decl.c))
+		if ty.a!=5: return 1
+		if door_find(r:,t: 73,a: args,b: buffer.b)!=0: return 2
+		for j in 1..<r.len:
+			let other=r.at(j)
+			if j!=i and other.t==74 and other.a==args and other.b==buffer.b: return 2
+		if buffer.c>ty.b:
+			let limit=ty.b
+			r[0].d=limit
+			return 3
+	return 0

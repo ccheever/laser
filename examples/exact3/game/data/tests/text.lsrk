@@ -9,7 +9,7 @@ pub fn test_gd_hex16() -> bool:
 fn gd_replaced_ok(src, pat, to, want: Slice[u8], n: u64) -> bool:
 	var b: FixedArray[u8, 256]=fixed_new()
 	let size=gd_replacen(edit dst: b.as_mut_slice(), src:, pat:, to:, count: n)
-	return size==want.len and b.eq_at(0,want)
+	return size==want.len and gd_match(src: b.as_slice(), pat: want, at: 0)
 
 @export_abi
 pub fn test_gd_search() -> bool:
@@ -150,3 +150,12 @@ pub fn test_gd_text() -> bool:
 	let m=gd_text(edit dst: b.as_mut_slice(), at: n, part: b"12")
 	let k=gd_text(edit dst: b.as_mut_slice(), at: m, part: b"_effect")
 	return k==14 and b.eq_at(0,b"post_12_effect")
+
+@export_abi
+pub fn test_gd_byte_windows() -> bool:
+	let needle=b"ab"
+	if not gd_match(src: b"cab", pat: needle, at: 1): return false
+	if gd_match(src: b"caa", pat: needle, at: 1): return false
+	if gd_match(src: b"ca", pat: needle, at: 1): return false
+	if gd_match(src: b"ca", pat: b"", at: 3): return false
+	return not gd_replaced_ok(src: b"cat", pat: b"a", to: b"u", want: b"cot", n: 1)

@@ -1,0 +1,73 @@
+from "shared.lsrk" import CtBinding
+from "shared.lsrk" import CtTy
+from "frame.lsrk" import ct_frame_new
+from "frame.lsrk" import ct_frame_find
+from "frame.lsrk" import ct_frame_space
+
+// Small frames use interned names. The caller publishes the completed
+// word loan on its branch. A failed construction leaves the stack alone.
+fn ct_small_row(edit rows: Slice[u32], p: u32, row: CtBinding) -> bool:
+	rows[p]=row.name
+	rows[p+1]=row.kind
+	rows[p+2]=row.index
+	rows[p+3]=row.ty
+	return true
+
+fn ct_small_frame(edit w: Slice[u32], name, kind, local, ty, index_name, number, region: u32) -> u32:
+	facets no_gc, fuel
+	var rows: FixedArray[u32, 8]=fixed_new()
+	let first=ct_small_row(edit rows: rows.as_mut_slice(), p: 0, row: CtBinding(name:, kind:, index: local, ty:))
+	var n: u32=4
+	if index_name!=4294967295:
+		let second=ct_small_row(edit rows: rows.as_mut_slice(), p: 4, row: CtBinding(name: index_name, kind: 8, index: 0, ty: number))
+		n=8
+	return ct_frame_new(edit w:, region:, text: b"", entries: rows.as_slice().take(n))
+
+@export_abi
+pub fn ct_scope_push_each_of(edit w: Slice[u32], item, index_name, tag, inner, unknown, number: u32) -> u32:
+	facets no_gc, fuel
+	if tag>12: return 3
+	let list=CtTy(tag:, first: inner, count: 0, aux: 0)
+	var ty=unknown
+	if list.tag==8 or list.tag==9: ty=list.first
+	return ct_small_frame(edit w:, name: item, kind: 7, local: 0, ty:, index_name:, number:, region: 1)
+
+@export_abi
+pub fn ct_scope_push_some_of(edit w: Slice[u32], name, tag, inner, unknown: u32) -> u32:
+	facets no_gc, fuel
+	if tag>12: return 3
+	var ty=unknown
+	if tag==7: ty=inner
+	return ct_small_frame(edit w:, name:, kind: 9, local: 0, ty:, index_name: 4294967295, number: 0, region: 1)
+
+@export_abi
+pub fn ct_scope_push_none(edit w: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	var rows: FixedArray[u32, 1]=fixed_new()
+	return ct_frame_new(edit w:, region: 1, text: b"", entries: rows.as_slice().take(0))
+
+@export_abi
+pub fn ct_scope_push_let(edit w: Slice[u32], name, index, ty: u32) -> u32:
+	facets no_gc, fuel
+	return ct_small_frame(edit w:, name:, kind: 10, local: index, ty:, index_name: 4294967295, number: 0, region: 0)
+
+// A record projection uses the same ordered name and type rows as a
+// frame. The catalog and its field frames share a single text store.
+// Field loans are concatenated. The catalog's ty word is their offset.
+// High word selects the field, low word is its type ID. All ones is None.
+@export_abi
+pub fn ct_shapes_member(tag, shape, name: u32, text, shape_text, field_text: Slice[u8], catalog, fields: Slice[u32]) -> u64:
+	facets no_gc, fuel
+	if tag!=10: return 0xffffffffffffffff
+	let row=ct_frame_find(w: catalog, text:, name: shape, query: shape_text)
+	if row==4294967295: return 0xffffffffffffffff
+	if row==4294967294: return 0xfffffffffffffffe
+	let p=catalog[8+4*row]
+	if p>fields.len or fields.len-p<5: return 0xfffffffffffffffe
+	let n=ct_frame_space(fields[p+1])
+	if n==0 or n>fields.len-p: return 0xfffffffffffffffe
+	let w=fields.tail(p).take(n)
+	let index=ct_frame_find(w:, text:, name:, query: field_text)
+	if index==4294967295: return 0xffffffffffffffff
+	if index==4294967294: return 0xfffffffffffffffe
+	return (as_u64(index)<<32)|as_u64(w[8+index*4])
