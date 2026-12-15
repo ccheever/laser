@@ -10,7 +10,7 @@ Animation was reserved at 09:01, sockets at 09:59, maps at 10:31 and sky at 11:0
 |---|---:|---:|---|
 | Awaiting evidence | 15 | 3,367 | 15 test files (3,367) |
 | 1 only | 0 | 0 | No rows only at this rung |
-| 2 only | 5 | 1,407 | 2 sources (1,146), 1 test files (218), 2 examples (43) |
+| 2 only | 5 | 1,407 | 2 sources (1,146), 1 test file (218), 2 examples (43) |
 | 3, integrated | 122 | 32,599 | 39 sources (12,254), 77 test files (20,203), 6 examples (142). Includes the partial animation_states test file. |
 | 4 | 0 | 0 | Reserved for the coordinator |
 
@@ -1499,3 +1499,22 @@ at (65535, 0, 0), a lamp at the origin and unit range produce that
 equality exactly. The added case checks the count, epsilon and a
 sentinel beyond the header. The 12:54 aggregate started before this
 additional test. The core sweep now rejects all 40 changes.
+
+## Update 6 measurement and independent checks
+
+The 13:03 merge had no new 3D work, requests or vendor changes.
+The compiler instructions now explicitly retain independent sweeps
+for unchanged code and tests. The fresh 335a4d45 producer sweeps
+refused 39, 40, 40, 32 and 39 changes in config, core, schedule,
+lighting and faults respectively. All 190 refusals returned before
+timeout. The ten equivalent edits are explained individually in
+producer/mutation-survivors.tsv. The cluster equality case is under
+separate verification.
+
+The four benchmarks on this pin each recorded two warmups, eleven
+alternating pairs and peak process RSS. K took 385.2% longer on shader
+preparation, 45.9% longer on cascade fitting and 56.5% longer on light
+samples. It took 29.0% less time on the boulders and used 409,600 fewer
+peak bytes there. The other process peaks were equal. See
+[the timing table](research.md#joined-library-on-compiler-335a4d45)
+for exact medians, Rust repeat noise and links to the raw pairs.

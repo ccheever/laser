@@ -129,6 +129,29 @@ large. The measurement covers shader preparation alone. It establishes
 neither parity nor a whole-frame cost.
 
 
+### Joined library on compiler 335a4d45
+
+Each row uses eleven alternating pairs after two warmups on the shared
+arm64 host. Times are sample medians in milliseconds. Change is the
+median of the eleven paired percentage changes. Peak RSS is in bytes
+for the complete process. The input label links to the original samples.
+
+| Input | Rust ms | K ms | Paired change | Rust RSS | K RSS | Rust repeat change |
+|---|---:|---:|---:|---:|---:|---:|
+| [256 shader preparations](oracle/bench.json) | 2.917 | 14.408 | +385.2% | 2,113,536 | 2,113,536 | +5.2% |
+| [Three high-quality cascades](sun/oracle/bench.json) | 1.089 | 1.511 | +45.9% | 2,097,152 | 2,097,152 | +0.3% |
+| [144,384 point and spot samples](clusters/oracle/bench.json) | 1.090 | 1.722 | +56.5% | 2,129,920 | 2,129,920 | +1.5% |
+| [96 boulders](geometry/oracle/bench.json) | 2.272 | 1.587 | -29.0% | 2,637,824 | 2,228,224 | -6.7% |
+
+The largest regression here is shader preparation. The K path takes
+a median 14.408 ms per 256 preparations. The three numerical workloads
+move in different directions. The boulder generator was faster and
+used 409,600 fewer peak resident bytes in this run. The other three
+workloads had equal process peaks. The Rust repeat changed by as much
+as 6.7% and concurrent builds shared this machine. These samples do
+not isolate individual instructions or predict frame time. Earlier
+measurements below refer to the named compiler revisions.
+
 ## Native readers and adapter failures
 
 The generator in oracle/generated.rs pairs one million deterministic
