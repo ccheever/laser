@@ -1,6 +1,9 @@
 // These calls use the adapted crate's Rust API. The generated bindings
 // report a name only after the actual K invocation returned successfully.
 fn main() {
+    let red = Color { r: 255, g: 0, b: 0, a: 255 };
+    assert_eq!(gpu_blur::premul_color(red), [1., 0., 0., 1.]);
+    assert_eq!(glyph::run_premul_color(0, red), [1., 0., 0., 1.]);
     let path = Path::rect(-10., -10., 5e9, 5e9);
     assert_eq!(
         blur_samples(&path, 0., 4294967289, 4294967291),
@@ -113,6 +116,13 @@ fn main() {
             pixels: vec![255, 0, 255, 255],
         }),
     };
+    let mut atlas = GlyphAtlasCache::new(32);
+    let _ = atlas.place(key, &g.bitmap, 1, &[]);
+    assert!(atlas.insert_with(key, &mut Empty, 2, &[]).is_some());
+    let mut raster_cache = std::collections::HashMap::from([(key, Some(g.bitmap.clone()))]);
+    let (placed, decos) = glyph::prepare_doc([0., 0.], &doc, red, &mut Empty, &mut raster_cache);
+    assert!(placed.is_empty() && decos.is_empty());
+    assert_eq!(raster_cache[&key].as_ref().unwrap().pixels, [255, 0, 255, 255]);
     let clip = rasterize(&path, FillRule::NonZero, id, 4, 4);
     let Some(glyph::ClippedGlyph::Color { shade, .. }) = glyph::clip_glyph_to_mask(&g, &clip, 4, 4)
     else {
