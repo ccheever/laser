@@ -61,20 +61,25 @@ pub fn gc_motion_init(edit s: Slice[u64], dev: bool, fault: u32) -> bool:
 @export_abi
 pub fn gc_motion_copy(s: Slice[u64], edit dst: Slice[u64]) -> bool:
 	facets fuel
-	if s.len<16: return false
+	if s.len<16 or s[0]>as_u64(s.len): return false
 	let n=as_u32(s[0])
-	if n<16 or n>s.len or n>dst.len: return false
+	if n<16 or n%16!=0 or n>dst.len: return false
 	for i in 0..<n: dst[i]=s[i]
 	dst[2]=s[1]
 	dst[14]=0
 	return true
+
+// Check size and row count as wide values before converting to offsets.
+fn gc_motion_extent(b: Slice[u64]) -> bool:
+	if b[0]<16 or b[0]>as_u64(b.len) or b[0]%16!=0: return false
+	return b[1]<(b[0]>>4)
 
 // Staging header: extent, count, capacity in rows, restart, sealed,
 // number of words reserved for possible insertions. Reopening cancels
 // a pending batch. Nothing can publish until seal succeeds.
 @export_abi
 pub fn gc_motion_begin(edit s: Slice[u64], edit batch: Slice[u64], serial: u64) -> u32:
-	if s.len<16 or batch.len<16: return 0
+	if s.len<16 or batch.len<16 or not gc_motion_extent(s): return 0
 	batch[0]=16
 	batch[1]=0
 	batch[2]=s[14]
@@ -95,7 +100,7 @@ pub fn gc_motion_begin(edit s: Slice[u64], edit batch: Slice[u64], serial: u64) 
 pub fn gc_motion_stage(s: Slice[u64], edit batch: Slice[u64], source: u32, instance: bool, first, second: u32, key: Slice[u8], look: u64, present: bool, end: u64) -> u64:
 	facets fuel
 	if s.len<16 or batch.len<16 or source>2: return 1
-	if batch[4]!=0 or batch[0]<16 or batch[0]>as_u64(batch.len): return 1
+	if batch[4]!=0 or not gc_motion_extent(batch): return 1
 	if source==0 and batch[3]==0: return 1
 	if not instance and key.len!=0: return 1
 	let has=present and source!=2
@@ -103,6 +108,7 @@ pub fn gc_motion_stage(s: Slice[u64], edit batch: Slice[u64], source: u32, insta
 		if source==0 or s[1]==0: return 0
 	let size=gc_motion_blocks(key.len)<<4
 	let need=batch[0]+size
+	if need>4294967295: return 1
 	if need>as_u64(batch.len): return need
 	let row=as_u32(batch[0])
 	batch[row]=0
@@ -142,7 +148,11 @@ pub fn gc_motion_replay(s, batch: Slice[u64]) -> bool:
 fn gc_motion_need(s, batch, prior: Slice[u64]) -> u64:
 	var base=s[0]
 	if batch[3]!=0: base=16
-	if gc_motion_replay(s:,batch:) and prior.len>=16: base=base+prior[5]
+	if batch[5]>4294967295: return 4294967296
+	if gc_motion_replay(s:,batch:) and prior.len>=16:
+		if prior[0]==0 and prior[1]==0 and prior[5]==0: return base+batch[5]
+		if not gc_motion_extent(prior) or prior[5]>4294967295: return 4294967296
+		base=base+prior[5]
 	return base+batch[5]
 
 // Charge the reads only when every deadline has been supplied. Reserve
@@ -150,10 +160,12 @@ fn gc_motion_need(s, batch, prior: Slice[u64]) -> u64:
 @export_abi
 pub fn gc_motion_seal(edit s: Slice[u64], edit batch: Slice[u64], prior: Slice[u64]) -> u64:
 	if s.len<16 or batch.len<16: return 0
-	if batch[0]<16 or batch[0]>as_u64(batch.len) or batch[4]!=0: return 0
+	if not gc_motion_extent(s) or not gc_motion_extent(batch) or batch[4]!=0: return 0
 	let need=gc_motion_need(s:,batch:,prior:)
 	if need>4294967295: return 0
-	if s[6]!=0: s[4]=s[4]+batch[1]
+	if s[6]!=0:
+		if batch[1]>18446744073709551615-s[4]: return 0
+		s[4]=s[4]+batch[1]
 	s[14]=batch[2]
 	batch[4]=1
 	return need
@@ -192,6 +204,7 @@ fn gc_motion_contract(capacity, used: u64) -> bool:
 pub fn gc_motion_publish(edit s: Slice[u64], edit batch: Slice[u64], prior: Slice[u64], serial: u64) -> bool:
 	facets fuel
 	if s.len<16 or batch.len<16 or batch[4]!=1: return false
+	if not gc_motion_extent(s) or not gc_motion_extent(batch): return false
 	if gc_motion_need(s:,batch:,prior:)>as_u64(s.len): return false
 	if batch[3]!=0:
 		s[0]=16
@@ -265,7 +278,7 @@ pub fn gc_motion_overlay_moving(tick: u64, have: bool, latest: u64) -> bool:
 
 @export_abi
 pub fn gc_motion_size(s: Slice[u64]) -> u32:
-	if s.len<16: return 0
+	if s.len<16 or not gc_motion_extent(s): return 0
 	return as_u32(s[0])
 
 @export_abi
@@ -275,7 +288,7 @@ pub fn gc_motion_end(s: Slice[u64], row: u32) -> u64:
 
 @export_abi
 pub fn gc_motion_row(s: Slice[u64], row: u32, edit fields: Slice[u64]) -> bool:
-	if row<16 or row>=as_u32(s[0]) or row%16!=0 or fields.len<6: return false
+	if s.len<16 or s[0]>as_u64(s.len) or row<16 or as_u64(row)>=s[0] or row%16!=0 or fields.len<6: return false
 	if s[row]==2: return false
 	fields[0]=s[row]
 	fields[1]=s[row+1]>>32

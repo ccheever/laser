@@ -68,7 +68,8 @@ pub fn test_fx_compact() -> bool:
 	let v=FX_COMPACT
 	var pos: u32=0
 	var dst: FixedArray[u8, 256]=fixed_new()
-	for i in 0..<8:
+	for i in 0..<v.len:
+		if pos==v.len: break
 		let r=v.tail(pos)
 		let n=as_u32(r[0])
 		let len=as_u32(r[1])
@@ -79,6 +80,7 @@ pub fn test_fx_compact() -> bool:
 		for j in 0..<256:
 			if dst[j]!=buf[n+j]: return false
 		pos+=259+n
+	if pos!=v.len or pos==0: return false
 	if not fx_text(src: b"a", n: 1): return false
 	if fx_text(src: b"\xff", n: 1) or fx_text(src: b"", n: 1): return false
 	if fx_compact(src: b"\xff", shorten: true, edit dst: dst.as_mut_slice())!=0xffffffffffffffff: return false

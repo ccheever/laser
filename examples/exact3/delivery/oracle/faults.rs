@@ -15,7 +15,8 @@ fn capture(r:&FaultRecord,a:&SymbolArchive)->std::result::Result<SymbolicatedFau
              literal(id.bundle_digest.as_bytes()),literal(id.binary_digest.as_bytes()),
              literal(a.bundle_digest.as_bytes()),literal(a.binary_digest.as_bytes()));
     if status==0{
-        let s=packet::SiteInput::from(r,a);
+        let mut s=packet::SiteInput::from(r,a);
+        s.load((s.kind+1)%5,r,a);
         let (failed,text,frames)=match &out{
             Ok(v)=>(false,&v.summary,v.frames.iter().map(|loc| s.locations.iter().position(|l|l==loc).unwrap() as u8).collect::<Vec<_>>()),
             Err(SymbolicationError::UnknownSite(msg))=>(true,msg,vec![]),

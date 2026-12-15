@@ -1,6 +1,9 @@
 """A mutation is caught only if the intended K assertion fails."""
-import os,re,subprocess
+import sys
 from pathlib import Path
+
+sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"oracle"))
+from seeds import run
 
 tests=Path('cursor_tests.lsrk').read_text()
 seeds=[
@@ -112,48 +115,76 @@ seeds=[
     ('sig_body','p.pos=p.pos+2\n    return CsResult(status: CS_SIG_BLOCK','p.pos=p.pos+1\n    return CsResult(status: CS_SIG_BLOCK','signatures'),
     ('sig_empty','body after \\x60:\\x60 needs','body after \\x60:\\x60 requires','signatures'),
     ('pending_group','if child.status==CS_P_GROUPED: return child','if false: return child','cursor_decl_capacity'),
-    ('call_retry','if n>plans.len or','if n>=plans.len or','cursor_call_order'),
+    ('node_depth','p.view_depth>=256','p.view_depth>256','nodes'),
+    ('node_next','value: depth+1','value: depth','nodes'),
+    ('node_state','word: b":") and cs_p_peek2','word: b"=") and cs_p_peek2','nodes'),
+    ('node_method','word: b"forEach"','word: b"foreach"','nodes'),
+    ('node_map','return CS_NODE_MAP','return CS_NODE_METHOD','nodes'),
+    ('node_provide','for the value of that name','for its value','nodes'),
+    ('node_attribute','deeper than the element','below the element','nodes'),
+    ('node_stray','a matching construct','a matching block','nodes'),
+    ('node_upper','ch>=65 and ch<=90','ch>65 and ch<=90','nodes'),
+    ('node_last','ch>=65 and ch<=90','ch>=65 and ch<90','nodes'),
+    ('node_children','value: p.pos)\n    let bytes=cs_p_newline_message','value: 1)\n    let bytes=cs_p_newline_message','nodes'),
+    ('node_legacy','return CS_NODE_EACH','return CS_NODE_FOR','nodes'),
+    ('node_window','if count<4 and tokens','if count<3 and tokens','cursor_node_loans'),
+    ('node_text','or t.text.end>text.len: return invalid','or t.text.end>=text.len: return invalid','cursor_node_loans'),
+    ('node_order','or t.text.start>t.text.end or','or t.text.start<t.text.end or','cursor_node_loans'),
+    ('node_loan','if bytes==CS_NONE: return invalid\n    return CsResult(status: CS_NODE_NEWLINE','if false: return invalid\n    return CsResult(status: CS_NODE_NEWLINE','cursor_node_loans'),
+    ('stmt_depth','if p.stmt_depth>=64: return CsResult(status: CS_ST_DEPTH, value: p.pos)','if p.stmt_depth>64: return CsResult(status: CS_ST_DEPTH, value: p.pos)','statements'),
+    ('stmt_depth_end','p.stmt_depth=p.stmt_depth-1','p.stmt_depth=p.stmt_depth+1','statements'),
+    ('stmt_send','return CS_ST_SEND','return CS_ST_LET','statements'),
+    ('stmt_more','return CS_ST_MORE','return CS_ST_REFRESH','statements'),
+    ('stmt_retry','return CS_ST_RETRY','return CS_ST_MORE','statements'),
+    ('stmt_bare','a name alone is not a statement','a name alone is a statement','statements'),
+    ('stmt_suffix','text[i]==45: return true','text[i]==46: return true','statements'),
+    ('stmt_target','status: verb, value: target.value','status: verb, value: 0','statements'),
+    ('stmt_expected','more resource','more item','statements'),
+    ('stmt_name','if suffix.status!=0: return CsResult(status: CS_ST_NAME','if suffix.status!=0: return CsResult(status: CS_ST_EXPECTED','statements'),
+    ('stmt_write','if collection: return CsResult(status: CS_ST_WRITE','if false: return CsResult(status: CS_ST_WRITE','cursor_stmt_frames'),
+    ('stmt_frame','if p.stmt_depth==0: return CsResult','if false: return CsResult','cursor_stmt_frames'),
+    ('stmt_open','fn cs_p_stmt_send(edit p: CsParser, tokens: Slice[u32], text: Slice[u8]) -> CsResult:\n  if not cs_p_eat_punct(edit p:, tokens:, text:, word: b"("):\n    return CsResult(status: CS_ST_OPEN, value: p.pos)\n','fn cs_p_stmt_send(edit p: CsParser, tokens: Slice[u32], text: Slice[u8]) -> CsResult:\n  if not cs_p_eat_punct(edit p:, tokens:, text:, word: b"("):\n    return CsResult(status: CS_ST_EQUAL, value: p.pos)\n','cursor_stmt_frames'),
+    ('window_limit','if state.len<4: return invalid','if state.len<=4: return invalid','cursor_stmt_window'),
+    ('window_tag','if tag>CS_ST_MATCH and tag!=CS_ST_WRITE:', 'if tag>=CS_ST_MATCH and tag!=CS_ST_WRITE:', 'statements'),
+    ('window_head','state[0]=p.pos\n  state[1]=r.value','state[0]=p.pos+1\n  state[1]=r.value','statements'),
+    ('window_target','state[3]=r.value','state[3]=0','statements'),
+    ('window_send','state[3]=1\n  return CsResult','state[3]=0\n  return CsResult','statements'),
+    ('window_name','r.status==CS_ST_COMMAND and p.pos==4','r.status==CS_ST_COMMAND and p.pos==3','statements'),
+    ('window_failed','if failed: child.status=1','if failed: child.status=0','statements'),
+    ('window_closer','state[0]=p.pos-previous','state[0]=p.pos','statements'),
+    ('window_depth','or depth==0 or depth>64','or depth==0 or depth>=64','cursor_stmt_window'),
+    ('window_size','if count<limit and tokens','if count>limit and tokens','cursor_stmt_window'),
+    ('call_retry','if n>plans.len or','if n>=plans.len or','cursor_call_order'),    ('branch_store', 'arms[i+2]=body', 'arms[i+2]=condition', 'branches'),
+    ('branch_condition', 'arms[i+1]=condition', 'arms[i+1]=head', 'branches'),
+    ('branch_short', 'count>=arms.len/3', 'count>arms.len/3', 'cursor_branch_frames'),
+    ('branch_cell', 'cells.len<4: return CsResult(status: CS_TOKEN_FULL, value: index)', 'cells.len<3: return CsResult(status: CS_TOKEN_FULL, value: index)', 'cursor_branch_frames'),
+    ('branch_guard', 'if first and cs_p_peek_past_newlines_slashdash_word', 'if cs_p_peek_past_newlines_slashdash_word', 'branches'),
+    ('branch_elif', 'status: CS_IF_ELIF, value: head', 'status: CS_IF_ELIF, value: head+1', 'branches'),
+    ('branch_depth', 'p.stmt_depth=p.stmt_depth+1\n    return CsResult(status: CS_IF_ELIF', 'p.stmt_depth=p.stmt_depth+0\n    return CsResult(status: CS_IF_ELIF', 'branches'),
+    ('branch_when', 'if first and cs_p_at_ident', 'if cs_p_at_ident', 'branches'),
+    ('branch_skip', 'mark: row.raw_idx, kind: 8', 'mark: row.raw_idx, kind: 3', 'branches'),
+    ('branch_brace', 'status: CS_IF_BRACE, value: p.pos', 'status: CS_IF_BRACE, value: at', 'branches'),
+    ('branch_empty', 'if disabled: return CsResult(status: CS_IF_EMPTY_SKIP', 'if false: return CsResult(status: CS_IF_EMPTY_SKIP', 'branches'),
+    ('branch_tail', 'cells[2]=as_u64(otherwise)', 'cells[2]=as_u64(span)', 'branches'),
+    ('branch_restore', 'p.stmt_depth=entered', 'p.stmt_depth=entered+1', 'branches'),
+    ('branch_abort', 'let restored=cs_p_discard_end(edit p:, saved:)\n  if child.status!=0', 'let restored=true\n  if child.status!=0', 'cursor_branch_frames'),
+    ('branch_old', 'else if\\x60 was retired', 'else If\\x60 was retired', 'branches'),
+    ('match_init', 'if slots.len<3: return false\n  slots[0]=CS_NONE', 'if slots.len<=3: return false\n  slots[0]=CS_NONE', 'cursor_match_frames'),
+    ('match_slot', 'slots[1]=body', 'slots[1]=body+1', 'matches'),
+    ('match_bind', 'slots[0]=arm.value', 'slots[0]=0', 'matches'),
+    ('match_absent', 'slots[2]=body', 'slots[2]=CS_NONE', 'matches'),
+    ('match_dups', 'status: CS_M_DUP_SOME, value: start', 'status: CS_M_DUP_SOME, value: p.pos', 'matches'),
+    ('match_dupn', 'status: CS_M_DUP_NONE, value: start', 'status: CS_M_DUP_NONE, value: p.pos', 'matches'),
+    ('match_enum', 'if multi: return CsResult(status: CS_M_PATTERN', 'if false: return CsResult(status: CS_M_PATTERN', 'matches'),
+    ('match_case', 'if count==0: return CsResult(status: CS_M_NEED_CASE', 'if false: return CsResult(status: CS_M_NEED_CASE', 'matches'),
+    ('match_close', 'name.status!=0: return CsResult(status: CS_ST_NAME', 'false: return CsResult(status: CS_ST_NAME', 'matches'),
+    ('match_word', 'id: r.value, option_case: true, edit dst:)', 'id: r.value, option_case: false, edit dst:)', 'matches'),
+    ('match_retired', 'CS_M_BRACE_SOME+(arm.status-CS_M_SOME)', 'CS_M_BRACE_SOME+(arm.status-CS_M_SOME)+1', 'matches'),
+    ('match_payload', 'payload[0]=as_u64(pattern)', 'payload[0]=as_u64(body)', 'matches'),
+    ('match_items', 'payload[1]=as_u64(body)', 'payload[1]=as_u64(span)', 'matches'),
+    ('match_tail', 'cells[2]=as_u64(selected)', 'cells[2]=as_u64(subject)', 'cursor_match_frames'),
+    ('match_normal', 'cells[2]=as_u64(none)', 'cells[2]=as_u64(selected)', 'cursor_match_frames'),
+    ('match_none', 'cells[1]=as_u64(CS_NONE)', 'cells[1]=as_u64(selected)', 'cursor_match_frames'),
+
 ]
-# Keep the intended test family and the transitive closure of its
-# declarations. The positive run exercises every test in the full join.
-# Mutation still has to fail that exact family on the three-arm runner.
-def declarations(code):
-    heads=list(re.finditer(r"(?m)^(?:@export_abi\n)?(?:pub )?(?:fn|record|sum|const) (\w+)",code))
-    units={}
-    for i,head in enumerate(heads):
-        assert head[1] not in units
-        stop=heads[i+1].start() if i+1<len(heads) else len(code)
-        units[head[1]]=code[head.start():stop]
-    return units
-
-def family(prefix):
-    todo=[n for n in units if n.startswith(prefix)]
-    assert todo,prefix
-    keep=set()
-    while todo:
-        name=todo.pop()
-        if name in keep: continue
-        keep.add(name)
-        todo.extend(dependencies[name]-keep)
-    return ''.join(body for name,body in units.items() if name in keep)
-
-units=declarations(tests)
-dependencies={}
-for symbol,body in units.items():
-    code=re.sub(r'b"(?:[^"\\]|\\.)*"|//[^\n]*','',body)
-    dependencies[symbol]=set(re.findall(r'\b\w+\b',code)) & units.keys()
-
-assert len(set(x[0] for x in seeds))==len(seeds)
-for name,old,new,test in seeds:
-    prefix='test_cs_cursor_' if test in ['credit','hidden','reserved'] else 'test_cs_cst_' if test=='crossing' else 'test_cs_'
-    assert tests.count(old)==1,old
-    source=family(prefix+test)
-    assert source.count(old)==1,(name,old)
-    source=source.replace(old,new)
-    path=Path(f"change_{name}.lsrk")
-    path.write_text(source)
-    outcome=subprocess.run([os.environ['LASER'],'test',str(path)],stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
-    path.with_suffix('.log').write_text(outcome.stdout)
-    if outcome.returncode==0 or "FAIL "+prefix+test not in outcome.stdout:
-        raise SystemExit(f"{name} survived or failed unexpectedly\n{outcome.stdout[-550:]}")
-    print(name,"rejected",flush=True)
+run(tests,seeds)

@@ -43,10 +43,10 @@ fn check<G: Game>(fs: &[Fixture<'_>], source: Option<&Content>) -> Result<(), St
         for f in fs {
             let Ok(id) = Sim::identity_of(f.save) else {
                 detail = Sim::identity_of(f.save).unwrap_err().to_string();
-                put(1, 1, 0, 0, &[], &[], 0);
+                put(1, 1, 0, 0, &f.save[..f.save.len().min(28)], &[], 0);
                 break 'capture;
             };
-            simple(1, id.logic, id.content);
+            put(1, 0, id.logic, id.content, &f.save[..28], &[], 0);
             ids.push(id);
         }
         for id in G::registration().continued_identities() {
@@ -112,7 +112,7 @@ fn check<G: Game>(fs: &[Fixture<'_>], source: Option<&Content>) -> Result<(), St
                 0,
             );
             let next = Sim::identity_of(&resaved).unwrap();
-            simple(12, next.logic, next.content);
+            put(12, 0, next.logic, next.content, &resaved[..28], &[], 0);
             if next != dest {
                 detail = format!("{dest:?}");
                 break;

@@ -56,6 +56,7 @@ def words(row):
 def replay(data):
     from replay import records
     src=Path("oracle/replay.lsrk").read_text()+Path("oracle/records.lsrk").read_text()
+    src+=Path("oracle/audit.lsrk").read_text()
     di=bi=0
     for i,line in enumerate(data.splitlines()):
         if line.startswith("{"):
@@ -88,7 +89,11 @@ def binding():
 
 def compiler():
     binary=Path(shutil.which(LASER)).resolve()
-    commit=run("git","-C",binary.parent,"rev-parse","HEAD").strip()
+    git=subprocess.run(["git","-C",binary.parent,"rev-parse","HEAD"],text=True,capture_output=True)
+    if git.returncode:
+        commit=(Path(os.environ["KPORT"])/"compiler-pin").read_text().strip()
+    else:
+        commit=git.stdout.strip()
     return dict(compiler_pin=commit,laser_sha256=sha256(binary.read_bytes()).hexdigest())
 
 def main():
@@ -124,6 +129,9 @@ def main():
     seeds=mutate(source,suite,LASER,OUT,{})
     e["rung2"]["mutations"]=seeds
     e["rung2"]["mutations_rejected"]=len(seeds)
+    from witness import witness
+    e["rung2"]["commands"].append("oracle/witness.py replays the kmutate survivors on Wasm")
+    e["rung2"]["witnesses_rejected"]=witness()
     count=int(run("node","oracle/wasm.mjs",OUT/"text.wasm"))
     assert count==len(data.splitlines())
     e["rung2"]["commands"].append("node oracle/wasm.mjs text.wasm")
@@ -139,11 +147,12 @@ def main():
                 continue
             joined+=code+"\n"
     e["rung2"]["graph"]=test(joined+Path("oracle/graph.lsrk").read_text())
-    e["rung2"]["commands"].append("laser test replay.lsrk --json (text joined with graph/SOURCES)")
+    e["rung2"]["commands"].append("laser test replay.lsrk --json (text with lengths, lists, tree and graph)")
     from adapter.integrate import integrated
     e["rung3"]={
         "commands":["rustc --edition=2024 --crate-type=rlib --crate-name=text_k -Copt-level=3 text.rs -Lnative=. -lstatic=text -o libtext_k.rlib",
                     "oracle/adapter/integrate.py runs each listed suite in the stock workspace and in the scratch overlay with --extern=text_k",
+                    "rustc --test oracle/refusals.rs against stock and overlay debug libraries",
                     "relink oracle/check.rs against the release overlay and compare all public vectors"],
         "suites":integrated(),
         "scope":"K line and shaping bodies at runtime. Stock graph, external trait dispatch and Rust API representations remain in the overlay."}

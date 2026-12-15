@@ -1,0 +1,4 @@
+record SeamInstance:
+	error: Slice[u8]
+fn seam_len(v: SeamInstance) -> u32:
+	return v.error.len

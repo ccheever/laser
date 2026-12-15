@@ -1,4 +1,4 @@
-const mod = new WebAssembly.Module(require('fs').readFileSync('tests.wasm'))
+const mod = new WebAssembly.Module(require('fs').readFileSync(process.argv[2] || 'tests.wasm'))
 const e = new WebAssembly.Instance(mod).exports
 let count = 0
 for(const [name,fn] of Object.entries(e)){

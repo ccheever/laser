@@ -1,0 +1,2 @@
+file	line	was	became	reason
+pixels.lsrk	8	>	>=	Only signed zero changes arm. Either zero converts to u32 zero, the value returned by the other arm.

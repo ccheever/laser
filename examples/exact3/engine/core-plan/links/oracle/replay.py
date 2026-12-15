@@ -54,10 +54,11 @@ def expression(kind,f):
         return f'cp_links_route_test(ok: {boolean(ok)}, loc: {location}, accepted: {boolean(result)}, calls: {calls})'
     if kind=="held":
         x,y,ok=f
-        return f'cp_links_number_test(x: {x}, y: {y})=={boolean(ok)}'
+        return f'cp_links_number_test(x: {x}, y: {y})=={boolean(ok)} and cp_links_compare(left: 0, right: 0, a: {x}, b: {y}, x: b"", y: b"", edit cursor: buf.as_mut_slice())=={ok}'
     if kind=="textpair":
         a,b,e=f
-        return f'cp_links_text_test(left: {blob(bytes.fromhex(a))}, right: {blob(bytes.fromhex(b))})=={boolean(e)}'
+        x,y=blob(bytes.fromhex(a)),blob(bytes.fromhex(b))
+        return f'cp_links_text_test(left: {x}, right: {y})=={boolean(e)} and cp_links_compare(left: 8, right: 8, a: 0, b: 0, x: {x}, y: {y}, edit cursor: buf.as_mut_slice())=={e}'
     if kind=="border":
         p,w,*v=f
         return f'cp_links_field(decision: 6, rule: 7, id: 65535, payload: {p}, extra: 0, written: {boolean(w)}, edit dst: buf.as_mut_slice())==0 and '+words(v)

@@ -1,0 +1,128 @@
+fn sc_dash(c: u8) -> u8:
+	if c==46 or c==95: return 45
+	return c
+
+fn sc_spells(p: u32, s: Slice[u8]) -> bool:
+	if p==0 or sc_len(p)!=s.len: return false
+	for i in 0..<s.len:
+		if sc_dash(SC_ROM[p+5+i])!=sc_dash(s[i]): return false
+	return true
+
+fn sc_role_index(s: Slice[u8], apple: bool) -> u32:
+	let rows=sc_group(b"symbols")
+	if apple: return sc_locate(rows:,key:s,col:1)
+	let n=sc_len(rows)
+	for col in 0..<2:
+		for i in 0..<n:
+			if sc_spells(p:sc_child(p:sc_child(p:rows,i:),i:col),s:): return i
+	let aliases=sc_group(b"symbolAliases")
+	let m=sc_len(aliases)
+	for i in 0..<m:
+		let row=sc_child(p:aliases,i:)
+		if sc_spells(p:sc_child(p:row,i:0),s:):
+			return sc_index(rows:,key:sc_child(p:row,i:1),col:0)
+	return SC_NONE
+
+fn sc_glyph(role,platform: u32) -> u32:
+	if platform==0: return 0
+	let rows=sc_group(b"symbolGlyphs")
+	let n=sc_len(rows)
+	for i in 0..<n:
+		let row=sc_child(p:rows,i:)
+		if not sc_same(a:sc_child(p:row,i:0),b:role): continue
+		let key=sc_child(p:row,i:1)
+		if platform==1 and sc_is(p:key,s:b"fluent"): return row
+		if platform==2 and sc_is(p:key,s:b"material"): return row
+	return 0
+
+// 0 invalid, 1 nonzero, 2 even-odd.
+@export_abi
+fn sc_icon_rule(path: Slice[u8]) -> u32:
+	if not sc_utf8(path): return 0
+	if sc_delim(s:path,pos:0,c:58)==path.len: return 1
+	if path.len<8 or not path.eq_at(0,b"evenodd:"): return 0
+	let d=path.tail(8)
+	let t=sc_trim(d)
+	if t.a==t.b or sc_delim(s:d,pos:0,c:58)!=d.len: return 0
+	return 2
+
+@export_abi
+fn sc_icon(s: Slice[u8], edit ends: Slice[u32]) -> u32:
+	if not sc_utf8(s) or ends.len<4 or s.len<5 or not s.eq_at(0,b"icon|"): return 0
+	let a=sc_delim(s:,pos:5,c:124)
+	if a==s.len: return 0
+	let b=sc_delim(s:,pos:a+1,c:124)
+	if b==s.len: return 0
+	let c=sc_delim(s:,pos:b+1,c:124)
+	if c==s.len: return 0
+	let rule=sc_icon_rule(s.tail(b+1).take(c-b-1))
+	if rule==0: return 0
+	ends[0]=a
+	ends[1]=b
+	ends[2]=b+1+sc_flag(on:rule==2,mask:8)
+	ends[3]=c
+	return rule
+
+@export_abi
+fn sc_icon_form(sf,view,d,svg: Slice[u8], even: bool, edit dst: Slice[u8]) -> u32:
+	if not sc_utf8(sf) or not sc_utf8(view) or not sc_utf8(d) or not sc_utf8(svg): return SC_NONE
+	var n=sc_copy(edit dst:,pos:0,s:b"icon|")
+	n=sc_copy(edit dst:,pos:n,s:sf)
+	n=sc_byte(edit dst:,pos:n,c:124)
+	n=sc_copy(edit dst:,pos:n,s:view)
+	n=sc_byte(edit dst:,pos:n,c:124)
+	if even: n=sc_copy(edit dst:,pos:n,s:b"evenodd:")
+	n=sc_copy(edit dst:,pos:n,s:d)
+	n=sc_byte(edit dst:,pos:n,c:124)
+	return sc_copy(edit dst:,pos:n,s:svg)
+
+// Operations 0 Apple name, 1 path, 2 viewBox, 3 flags (present,
+// filled, even-odd), 4 form, 5 template, 6 asset, 7 normalized role.
+// Operations 8..11 require an exact role: SF, path, glyph, glyph fill.
+@export_abi
+fn sc_symbol(s: Slice[u8], platform,op: u32, edit dst: Slice[u8]) -> u32:
+	if not sc_utf8(s): return SC_NONE
+	var parts: FixedArray[u32,4]=fixed_new()
+	let rule=sc_icon(s:,edit ends:parts.as_mut_slice())
+	if rule!=0:
+		let sf=s.tail(5).take(parts[0]-5)
+		let view=s.tail(parts[0]+1).take(parts[1]-parts[0]-1)
+		let d=s.tail(parts[2]).take(parts[3]-parts[2])
+		let svg=s.tail(parts[3]+1)
+		if op==4: return sc_icon_form(sf:,view:,d:,svg:,even:rule==2,edit dst:)
+		if sf.len==0 and svg.len!=0:
+			if d.len!=0 and (op==0 or op==5): return sc_copy(edit dst:,pos:0,s:svg)
+			if d.len==0 and op==6: return sc_copy(edit dst:,pos:0,s:svg)
+		if op==0: return sc_copy(edit dst:,pos:0,s:sf)
+		if op==3: return sc_flag(on:d.len!=0,mask:3+sc_flag(on:rule==2,mask:4))
+		if d.len==0: return SC_NONE
+		if op==1: return sc_copy(edit dst:,pos:0,s:d)
+		if op==2: return sc_copy(edit dst:,pos:0,s:view)
+		return SC_NONE
+	if op>=4 and op<=6: return SC_NONE
+	var index=SC_NONE
+	if op>=8: index=sc_locate(rows:sc_group(b"symbols"),key:s,col:0)
+	else if s.len>=3 and s.eq_at(0,b"sf/"):
+		if op==0: return sc_copy(edit dst:,pos:0,s:s.tail(3))
+		if op==7: return SC_NONE
+		index=sc_role_index(s:s.tail(3),apple:true)
+	else: index=sc_role_index(s:,apple:false)
+	if index==SC_NONE:
+		if op==0 or op==3: return 0
+		return SC_NONE
+	let row=sc_row(key:b"symbols",i:index)
+	let role=sc_child(p:row,i:0)
+	if op==7: return sc_output(p:role,edit dst:)
+	if op==0 or op==8: return sc_output(p:sc_child(p:row,i:1),edit dst:)
+	if op==2: return sc_copy(edit dst:,pos:0,s:b"0 0 24 24")
+	let glyph=sc_glyph(role:,platform:)
+	if op==10 or op==11:
+		if glyph==0: return SC_NONE
+		if op==11: return sc_flag(on:sc_kind(sc_child(p:glyph,i:3))==116,mask:1)
+		return sc_output(p:sc_child(p:glyph,i:2),edit dst:)
+	if op==3:
+		var filled=sc_suffix(s:SC_ROM.tail(role+5).take(sc_len(role)),end:b"-fill")
+		if glyph!=0: filled=sc_kind(sc_child(p:glyph,i:3))==116
+		return 1+sc_flag(on:filled,mask:6)
+	if glyph!=0 and op==1: return sc_output(p:sc_child(p:glyph,i:2),edit dst:)
+	return sc_output(p:sc_child(p:row,i:2),edit dst:)

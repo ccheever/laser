@@ -605,7 +605,7 @@ decisions, exact record bounds, invalid labels and unsigned fields,
 claim storage requests, tiny output buffers, inactive probing and example
 limits. Checking only a policy refusal missed an unexpected store on an
 unclaimed update. Observing the request and argument length rejected it.
-In the [rerun](oracle/independent.tsv), 356 changes were rejected. Four
+In the rerun at 3225178a8, 356 changes were rejected. Four
 [equivalent changes](mutation-survivors.tsv) survived. No timeout was
 counted. These are 40 trials per completed implementation file. The tool
 accepts any unsuccessful process as a rejection. The regular three-arm
@@ -663,3 +663,67 @@ replayed rows have integrated evidence. Six partial source rows depend
 on a real simulator. All six provider name checks still reported
 LSR0102 at the merged revision. The offline repository checks passed
 22 tests, issue format and 1,522 references in 271 LLP documents.
+
+## Independent audit preparation at 57ddbe47c
+
+The merge did not supply the six missing game/core providers. The
+compiler pin was 378c10b8. The silent findings for replay matched
+the audit's own deliberately bad input. The production join has no
+arithmetic with an untyped f32 literal. No platform math was needed.
+
+The latest verification counts Rust source lines by newline bytes,
+as wc -l does. The previous split counted the empty string after each
+final newline. This reduces the total by 34 to 10,469. Test files with
+any unobserved case remain at zero. The inventory records each ABI
+call observed in the integrated profiles or example by source file.
+An entry without a direct trace can be an internal K call or a helper
+exercised only by differential tests. Direct observation of one export
+does not prove the other operations in the same module ran. The row
+notes and interface table specify the division of work with Rust.
+
+### Guard and mutation coverage
+
+[The sample](oracle/independent.tsv) covers all 15 implementation files.
+types.lsrk only declares records. Each run seeded 40 changes against
+a successful clean control. Of 600 changes, 596 were rejected, four
+were equivalent and none timed out. The four survivors are the already
+handled kind 5 in cause, the empty read at the end of a history buffer,
+an unused return field during recording attachment and a redundant
+end-of-buffer check in text. The [explanations](mutation-survivors.tsv)
+include equivalent mutations from earlier samples too. The tool counts
+any failing run as a rejection. The separately seeded controls require
+a failing assertion in the specified test batch.
+
+New observations cover admission and refusal order, sparse checkpoint
+publication, recording progress and overflow, claim shapes, rollback
+windows, seek to the current tick, exact space for a hex byte, CRLF and
+the final unterminated line. Width conversion now calls gr_length before
+handing host counts to K. A control using as_u64 on the maximum integer
+failed with LSR0105, integer literal 18446744073709551615 does not fit
+u32. A typed u64 local fixed the control. Each of the 119 refusal rows
+has declaration, rendering and receipt comparisons. These finite tests
+do not prove all combinations of simultaneous faults.
+
+### Generated reads
+
+The first generated binary run failed at input 4 of seed 812c34febeef5678.
+Both implementations returned E0901. Rust reported E0121 with offset
+926 and the argument "a length within the bytes". K reported E0120
+with offset 1092. A complete length word that exceeds the remaining
+data is invalid at the word itself. Only a truncated length word should
+give end of input in that comparison. gr_next now returns that distinction
+to the bridge. The envelope batch checks both offsets and the targeted
+mutation collapses the two causes again. The first archive after the
+guard changes was stopped when this issue was found. A fresh archive
+includes the correction and the generated reader comparison.
+
+The harness links the unmodified library and the overlay against the
+same Cargo artifacts. It mutates real recordings, re-seals binary parts,
+varies flags, lengths, order and tags, and composes text lines from
+headers, tick records, player frames, escapes, integer limits, control
+characters and Unicode. Invalid UTF-8 can enter the binary interface or
+escaped fields. The public text interface takes a Rust str. Success
+comparisons include the decoded graph because encode can return preserved
+original bytes. Refusal comparisons include the nested Fragment and
+Display. The hidden debug entry that intentionally trusts corrupt counts
+is a negative control in the original Rust tests.

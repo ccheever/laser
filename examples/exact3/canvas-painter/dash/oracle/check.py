@@ -150,7 +150,14 @@ def differential(code):
     cursor_guard()
     canvas_exchange(code)
     harvest.harvest(run,rust,work,src,target)
-    evidence['rungs']['2'][-1].update(passed=33)
+    evidence['rungs']['2'][-1].update(passed=35)
+    evidence['refusal_precedence']=3
+    evidence['math']={}
+    for line in (work/'math.tsv').read_text().splitlines():
+        name,n,diff,ulp=line.split()
+        assert int(n)>0
+        evidence['math'][name]=dict(libm_matches=int(n),platform_differences=int(diff),max_ulp=int(ulp))
+    assert len(evidence['math'])==3
     frozen=src/'oracle/vectors.bin.xz'
     digest=hashlib.sha256()
     with lzma.open(frozen) as expected, (work/'vectors.bin').open('rb') as actual:

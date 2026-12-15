@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/core/src/read.rs,426,src,partial,3,clock.lsrk recorder.lsrk read.lsrk session.lsrk,"Recorder state, masks, acquisition observations and wake decisions integrated. Final access phase check pending."
-game/core/src/tests/read_lifecycle.rs,105,test,replayed,3,oracle/replay.lsrk session.lsrk,One test including ten deaths at both sizes
-game/core/src/tests/read_routes.rs,316,test,replayed,3,oracle/replay.lsrk read.lsrk recorder.lsrk,Seven tests including the 26 routes and debug seeds
-game/core/tests/before.rs,141,test,replayed,3,clock.lsrk oracle/replay.lsrk,Five tests including restore and load
-game/core/tests/marks.rs,130,test,replayed,3,session.lsrk recorder.lsrk,Two tests plus the ignored measurement run separately
-game/core/tests/present_reads.rs,451,test,replayed,3,session.lsrk read.lsrk recorder.lsrk,Nine tests plus the ignored measurement run separately
+game/core/src/read.rs,425,src,complete,3,clock.lsrk recorder.lsrk access.lsrk read.lsrk session.lsrk,"K owns access order, read observations, masks, dependency storage, wakes and abort. The adapter lends Rust backing storage and calls separate typed providers."
+game/core/src/tests/read_lifecycle.rs,104,test,replayed,3,oracle/replay.lsrk session.lsrk,One test including ten deaths at both sizes
+game/core/src/tests/read_routes.rs,315,test,replayed,3,oracle/replay.lsrk read.lsrk recorder.lsrk,Seven tests including the 26 routes and debug seeds
+game/core/tests/before.rs,140,test,replayed,3,clock.lsrk oracle/replay.lsrk,Five tests including restore and load
+game/core/tests/marks.rs,129,test,replayed,3,session.lsrk recorder.lsrk,Two tests plus the ignored measurement run separately
+game/core/tests/present_reads.rs,450,test,replayed,3,session.lsrk read.lsrk recorder.lsrk,Nine tests plus the ignored measurement run separately

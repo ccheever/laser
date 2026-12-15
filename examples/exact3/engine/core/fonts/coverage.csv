@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 engine/core/build.rs,118,build,partial,2,schema.lsrk oracle/tests.lsrk,K holds all projected tables. The Rust build still selects cfgs and emits source in the adapter.
 engine/core/src/style_ir/face.rs,44,src,complete,3,../types.lsrk face.lsrk oracle/tests.lsrk,K mask and size and bounded serialization. Adapter appends returned bytes.
-engine/core/src/style_ir/literal.rs,675,src,untouched,0,,E1 fonts
-engine/core/src/style_ir/named.rs,486,src,partial,2,../types.lsrk schema.lsrk named.lsrk oracle/tests.lsrk,K size and length ramps and cap and line height. Rust still owns reader marks and style installation.
+engine/core/src/style_ir/literal.rs,675,src,partial,2,../types.lsrk literal.lsrk value.lsrk schema.lsrk named.lsrk oracle/tests.lsrk,K ordinary literal parsing and named resolution. Rust retains product-specific Baked trait callbacks.
+engine/core/src/style_ir/named.rs,486,src,partial,2,../types.lsrk schema.lsrk named.lsrk held.lsrk start.lsrk oracle/tests.lsrk oracle/marks_tests.lsrk oracle/start_tests.lsrk,K size and length ramps and cap and line height and named style installation and reader marks. Rust still drives restyles.
 engine/core/src/style_ir/range.rs,69,src,complete,3,range.lsrk oracle/tests.lsrk,K range and rounding and precise recovery and em refusal. Adapter unpacks the result.
-engine/core/src/style_ir/typography.rs,189,src,partial,2,../types.lsrk typography.lsrk ../vendor/base/text.lsrk oracle/tests.lsrk,K text transforms and box bits and white space and opacity. Rust still owns token rows and inheritance.
+engine/core/src/style_ir/typography.rs,189,src,partial,2,../types.lsrk typography.lsrk extensions.lsrk oracle/extension_tests.lsrk ../vendor/base/text.lsrk oracle/tests.lsrk,K text transforms and box bits and white space and opacity. K owns extension rows and inheritance. Rust still provides the adapter token store.

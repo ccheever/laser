@@ -1,0 +1,219 @@
+// One quiet pass consumes a pending post. A busy pass leaves it pending.
+// Low bits 0..2 continue, publish or refuse. Bit 2 carries posted.
+@export_abi
+pub fn lx_pass(index: u32,calls,work,commands,mail,posted: bool) -> u32:
+  if not calls and not work and not commands and not mail:
+    if not posted: return 1
+    if index==63: return 2
+    return 0
+  if index==63: return 2
+  if posted: return 4
+  return 0
+
+@export_abi
+pub fn lx_command(name: Slice[u8],has,empty: bool) -> u32:
+  if lx_eq(s: name,word: b"preventDefault"): return 1
+  if lx_eq(s: name,word: b"close"):
+    if not has or empty: return 2
+    return 3
+  if has and lx_eq(s: name,word: b"focus"): return 4
+  if has and lx_eq(s: name,word: b"scrollIntoView"): return 5
+  return 0
+
+@export_abi
+pub fn lx_reveal(top,height,port_top,port,offset: f32) -> f32:
+  let within=top-port_top
+  if within<offset: return within
+  if within+height>offset+port: return within+height-port
+  return offset
+
+@export_abi
+pub fn lx_maximum(port,content: f32) -> f32:
+  let zero: f32=0.0
+  if content>port: return content-port
+  return zero
+
+@export_abi
+pub fn lx_scroll(wanted,most: f32) -> f32:
+  let zero: f32=0.0
+  if wanted<zero: return zero
+  if wanted>most: return most
+  return wanted
+
+@export_abi
+pub fn lx_due(at,now: f64) -> bool:
+  return at<=now
+
+// Dispatch a keypad action after shortcut and page handler processing.
+// 1 arrow, 2 keyboard, 3 press, 4 back with leave, 5 dismiss.
+@export_abi
+pub fn lx_strike(tag: u32,repeat,focused,editable,escape,modal: bool) -> u32:
+  if tag<4: return 1
+  if repeat: return 0
+  if tag==4 and focused:
+    if editable: return 2
+    return 3
+  if tag==5: return 4
+  if escape and modal: return 5
+  return 0
+
+@export_abi
+pub fn lx_field(typed,published,held: bool) -> u32:
+  if typed: return 1
+  if published: return 2
+  if held: return 3
+  return 0
+
+// Exclusive session state. Only lx_boot and the transitions below write the
+// loan. Pending revision has its own tag so every u64 can be acknowledged.
+const LX_WIDTH: u32=0
+const LX_HEIGHT: u32=1
+const LX_FOCUS: u32=2
+const LX_RING: u32=3
+const LX_STALE: u32=4
+const LX_POST: u32=5
+const LX_PENDING: u32=6
+const LX_REV: u32=7
+const LX_ASKED: u32=8
+const LX_TYPING: u32=9
+const LX_CLOSED: u32=10
+const LX_PREVENTED: u32=11
+const LX_MODIFIERS: u32=12
+
+@export_abi
+pub fn lx_boot(edit state: Slice[u64],w,h: u32) -> bool:
+  if state.len!=13: return false
+  for i in 0..<state.len:
+    state[i]=0
+  state[LX_WIDTH]=as_u64(w)
+  state[LX_HEIGHT]=as_u64(h)
+  state[LX_RING]=1
+  state[LX_STALE]=1
+  return true
+
+@export_abi
+pub fn lx_size(state: Slice[u64]) -> u64:
+  return (state[LX_HEIGHT]<<32)|state[LX_WIDTH]
+
+@export_abi
+pub fn lx_resize(edit state: Slice[u64],w,h: u32) -> bool:
+  state[LX_WIDTH]=as_u64(w)
+  state[LX_HEIGHT]=as_u64(h)
+  state[LX_STALE]=1
+  return true
+
+@export_abi
+pub fn lx_stale(state: Slice[u64]) -> bool:
+  return state[LX_STALE]!=0
+
+@export_abi
+pub fn lx_changed(edit state: Slice[u64],posted: bool) -> bool:
+  state[LX_STALE]=1
+  if posted: state[LX_POST]=1
+  return true
+
+@export_abi
+pub fn lx_finish_pass(edit state: Slice[u64],index: u32,calls,work,commands,mail: bool) -> u32:
+  let step=lx_pass(index:,calls:,work:,commands:,mail:,posted: state[LX_POST]!=0)
+  if step!=2: state[LX_POST]=as_u64(step>>2)
+  if step==2 and not calls and not work and not commands and not mail: state[LX_POST]=0
+  return step&3
+
+@export_abi
+pub fn lx_pending(state: Slice[u64]) -> bool:
+  return state[LX_PENDING]!=0
+
+@export_abi
+pub fn lx_revision(edit state: Slice[u64],revision: u64) -> bool:
+  if state[LX_PENDING]!=0: return false
+  state[LX_PENDING]=1
+  state[LX_REV]=revision
+  state[LX_STALE]=1
+  return true
+
+// Publish only after the platform accepts the staged frame. Refuse a
+// missing receipt before retiring a revision. 0 idle, 1 ack, 2 refused.
+@export_abi
+pub fn lx_present(edit state: Slice[u64],edit receipt: Slice[u64]) -> u32:
+  if state[LX_PENDING]!=0 and receipt.len==0: return 2
+  state[LX_STALE]=0
+  if state[LX_PENDING]==0: return 0
+  receipt[0]=state[LX_REV]
+  state[LX_PENDING]=0
+  return 1
+
+@export_abi
+pub fn lx_ask(edit state: Slice[u64]) -> u64:
+  if state[LX_ASKED]==18446744073709551615: return 0
+  state[LX_ASKED]+=1
+  return state[LX_ASKED]
+
+@export_abi
+pub fn lx_keyboard(edit state: Slice[u64],field: u64) -> bool:
+  if field!=0 and state[LX_TYPING]!=0: return false
+  state[LX_TYPING]=field
+  return true
+
+// Source 0 program, 1 pointer, 2 keyboard, 3 unmounted.
+@export_abi
+pub fn lx_focus_by(edit state: Slice[u64],node: u64,source: u32) -> bool:
+  if node>8589934591 or source>3: return false
+  state[LX_FOCUS]=node
+  if source==1: state[LX_RING]=0
+  if source==2: state[LX_RING]=1
+  if source!=3: state[LX_STALE]=1
+  return true
+
+@export_abi
+pub fn lx_focus(state: Slice[u64]) -> u64:
+  return state[LX_FOCUS]
+
+@export_abi
+pub fn lx_show_focus(edit state: Slice[u64]) -> bool:
+  if state[LX_RING]==0: state[LX_STALE]=1
+  state[LX_RING]=1
+  return true
+
+@export_abi
+pub fn lx_indicators(state: Slice[u64],field,keyboard: bool) -> u32:
+  if state[LX_FOCUS]==0: return 0
+  if field and keyboard: return 3
+  if field or state[LX_RING]!=0: return 1
+  return 0
+
+@export_abi
+pub fn lx_flags(edit state: Slice[u64],command: u32) -> bool:
+  if command==0: state[LX_PREVENTED]=0
+  if command==1: state[LX_PREVENTED]=1
+  if command==2: state[LX_CLOSED]=1
+  return true
+
+@export_abi
+pub fn lx_consumed(state: Slice[u64],include_prevented: bool) -> bool:
+  return state[LX_CLOSED]!=0 or (include_prevented and state[LX_PREVENTED]!=0)
+
+@export_abi
+pub fn lx_declares(chords,key: Slice[u8],mask: u32) -> bool:
+  facets fuel
+  if base_validate(chords)!=as_u64(chords.len): return false
+  var start: u32=0
+  while start<chords.len:
+    if lx_space(chords[start]):
+      start+=1
+      continue
+    var end=start
+    while end<chords.len and not lx_space(chords[end]):
+      end+=1
+    let tail=chords.tail(start)
+    if lx_chord(chord: tail.take(end-start),name: key,mask:): return true
+    start=end
+  return false
+
+@export_abi
+pub fn lx_stop(disabled,focusable,editable,negative,include_keys,has_key: bool) -> bool:
+  return not disabled and (focusable or editable) and not negative and (include_keys or not has_key)
+
+@export_abi
+pub fn lx_shortcut_allowed(key: Slice[u8],mask: u32,button: bool) -> bool:
+  let presses=lx_eq(s: key,word: b"Enter") or lx_eq(s: key,word: b" ")
+  return not (button and presses and lx_types(mask))

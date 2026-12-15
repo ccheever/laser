@@ -1,0 +1,224 @@
+@export_abi
+pub fn term_grid_cell_rect_contains(x,y,w,h,c,r: i32) -> bool:
+	return c>=x and r>=y and c<x+w and r<y+h
+
+// High word is origin, low word is the nonnegative extent.
+@export_abi
+pub fn term_grid_intersect_axis(a,w,b,v: i32) -> u64:
+	var start=a
+	if b>start: start=b
+	var end=a+w
+	if b+v<end: end=b+v
+	if end<start: end=start
+	return (as_u64(as_u32(start))<<32)|as_u64(end-start)
+
+@export_abi
+pub fn term_grid_link_valid(url: Slice[u8]) -> bool:
+	facets fuel
+	if url.len==0: return false
+	var i: u32=0
+	while i<url.len:
+		let s=base_scalar(s: url,at: i)
+		if as_u32(s)==0xffffffff or base_control(as_u32(s)): return false
+		i=as_u32(s>>32)
+	return true
+
+// Style packet: 6 attribute bits, two 25-bit colours (0x1000000 is
+// default). Bit 56 distinguishes the initial reset from a default style.
+fn term_sgr_channel(old,rgb,depth: u32,bg: bool,p: u32,edit dst: Slice[u8]) -> u32:
+	if old==rgb: return p
+	if rgb==0x1000000:
+		if bg: return term_parameter(edit dst:,at: p,value: 49)
+		return term_parameter(edit dst:,at: p,value: 39)
+	var params: FixedArray[u8,17]=fixed_new()
+	let n=term_color_write(depth:,rgb:,bg:,edit dst: params.as_mut_slice())
+	for i in 0..<n: dst[p+i]=params[i]
+	return p+n
+
+@export_abi
+pub fn term_grid_sgr(before,after: u64,depth: u32,edit dst: Slice[u8]) -> u32:
+	if dst.len<64 or (before>>57)!=0 or (after>>56)!=0: return 0xffffffff
+	let fg=as_u32(after>>6)&0x1ffffff
+	let bg=as_u32(after>>31)
+	if fg>0x1000000 or bg>0x1000000: return 0xffffffff
+	var initial=before
+	if (before>>56)!=0: initial=0x80000040000000
+	let was=as_u32(initial)&63
+	let now=as_u32(after)&63
+	dst[0]=27
+	dst[1]=91
+	var p: u32=2
+	if (before>>56)!=0: p=term_parameter(edit dst:,at: p,value: 0)
+	var old=was
+	if (was&now&3)!=(was&3):
+		p=term_parameter(edit dst:,at: p,value: 22)
+		old=was&60
+	for i in 0..<6:
+		let bit=as_u32(1)<<i
+		if (old&bit)!=(now&bit):
+			var code=i+1
+			if i==4: code=7
+			if i==5: code=9
+			if (now&bit)==0: code+=20
+			p=term_parameter(edit dst:,at: p,value: code)
+	p=term_sgr_channel(old: as_u32(initial>>6)&0x1ffffff,rgb: fg,depth:,bg: false,p:,edit dst:)
+	p=term_sgr_channel(old: as_u32(initial>>31),rgb: bg,depth:,bg: true,p:,edit dst:)
+	if p==2: return 0
+	dst[p-1]=109
+	return p
+
+// Rows of 24-byte cell descriptors followed by UTF-8 payloads. Each descriptor
+// holds the begin, text end, URL end, link id and packed style. Descriptors
+// are checked before consuming the payload or writing a single byte.
+fn term_grid_valid(data: Slice[u8],count: u32) -> bool:
+	facets fuel
+	if count>data.len/24: return false
+	var at=count*24
+	for i in 0..<count:
+		let p=i*24
+		let mid=data.read_u32_le(p+4)
+		let end=data.read_u32_le(p+8)
+		if data.read_u32_le(p)!=at or mid<at or end<mid or end>data.len: return false
+		let s=data.read_u64_le(p+16)
+		if (s>>31)>0x1000000 or ((s>>6)&0x1ffffff)>0x1000000: return false
+		if base_validate(data.tail(at).take(mid-at))!=as_u64(mid-at): return false
+		if end!=mid and not term_grid_link_valid(data.tail(mid).take(end-mid)): return false
+		at=end
+	return at==data.len
+
+fn term_grid_empty(data: Slice[u8],i: u32) -> bool:
+	return data.read_u32_le(i*24)==data.read_u32_le(i*24+4)
+
+fn term_grid_same(data,prev: Slice[u8],i: u32) -> bool:
+	if prev.len==0: return false
+	let p=i*24
+	if data.read_u64_le(p+16)!=prev.read_u64_le(p+16): return false
+	let a=data.read_u32_le(p)
+	let b=prev.read_u32_le(p)
+	if data.read_u32_le(p+4)-a!=prev.read_u32_le(p+4)-b: return false
+	let n=data.read_u32_le(p+8)-a
+	if n!=prev.read_u32_le(p+8)-b: return false
+	return prev.eq_at(b,data.tail(a).take(n))
+
+fn term_grid_link(url: Slice[u8],at: u32,edit dst: Slice[u8]) -> u32:
+	facets fuel
+	let p=term_append(edit dst:,at:,s: b"\x1b]8;;")
+	let q=term_append(edit dst:,at: p,s: url)
+	return term_append(edit dst:,at: q,s: b"\x1b\x5c")
+
+fn term_grid_move(x,y: u32,at: u32,edit dst: Slice[u8]) -> u32:
+	facets fuel
+	let p=term_append(edit dst:,at:,s: b"\x1b[")
+	let q=term_decimal(edit dst:,at: p,x: as_u64(y)+1)
+	dst[q]=59
+	let next=term_decimal(edit dst:,at: q+1,x: as_u64(x)+1)
+	dst[next]=72
+	return next+1
+
+fn term_grid_relative(x,rows,at: u32,edit dst: Slice[u8]) -> u32:
+	facets fuel
+	var n=at
+	if rows!=0:
+		n=term_append(edit dst:,at: n,s: b"\x1b[")
+		n=term_decimal(edit dst:,at: n,x: as_u64(rows))
+		dst[n]=66
+		n+=1
+	n=term_append(edit dst:,at: n,s: b"\x1b[")
+	n=term_decimal(edit dst:,at: n,x: as_u64(x)+1)
+	dst[n]=71
+	return n+1
+
+// Modes 0 text, 1 one trimmed SGR row, 2 ANSI, 3 absolute, 4 relative.
+// The high word reports the final relative row. Invalid input or inadequate
+// scratch leaves the destination unpublished.
+@export_abi
+pub fn term_grid_render(mode,cols,rows,depth: u32,data,prev: Slice[u8],prior,cursor: bool,cx,cy: u32,edit dst: Slice[u8]) -> u64:
+	facets fuel
+	let bad: u64=0xffffffffffffffff
+	let count=as_u64(cols)*%as_u64(rows)
+	if mode>4 or count>as_u64(data.len/24): return bad
+	if as_u64(data.len)+(count+as_u64(rows)+1)*128>as_u64(dst.len): return bad
+	if not term_grid_valid(data:,count: as_u32(count)): return bad
+	if not prior and prev.len!=0: return bad
+	if prior and not term_grid_valid(data: prev,count: as_u32(count)): return bad
+	var n: u32=0
+	var at: u32=0
+	var current: u64=0x100000000000000
+	var link: u32=0
+	var sgr: FixedArray[u8,64]=fixed_new()
+	if mode==3:
+		n=term_append(edit dst:,at: n,s: b"\x1b[?2026h\x1b[?25l")
+		if not prior: n=term_append(edit dst:,at: n,s: b"\x1b[0m\x1b[2J")
+	for y in 0..<rows:
+		let base=y*cols
+		var limit=cols
+		if mode==1:
+			while limit>0:
+				let k=(base+limit-1)*24
+				let begin=data.read_u32_le(k)
+				let style=data.read_u64_le(k+16)
+				if (style>>31)!=0x1000000 or (style&24)!=0: break
+				if data.read_u32_le(k+4)!=begin+1 or data[begin]!=32: break
+				limit-=1
+		var x: u32=0
+		let first=n
+		while x<limit:
+			var start=x
+			if mode>=3:
+				if term_grid_same(data:,prev:,i: base+x):
+					x+=1
+					continue
+				while start>0 and term_grid_empty(data:,i: base+start): start-=1
+				if mode==3: n=term_grid_move(x: start,y:,at: n,edit dst:)
+				else:
+					n=term_grid_relative(x: start,rows: y-at,at: n,edit dst:)
+					at=y
+			var j=start
+			while j<limit:
+				let i=base+j
+				if mode>=3 and j>x and not term_grid_empty(data:,i:) and term_grid_same(data:,prev:,i:): break
+				let k=i*24
+				let begin=data.read_u32_le(k)
+				let mid=data.read_u32_le(k+4)
+				if mode!=0:
+					let target=data.read_u32_le(k+12)
+					if target!=link:
+						let url=data.tail(mid).take(data.read_u32_le(k+8)-mid)
+						n=term_grid_link(url:,at: n,edit dst:)
+						link=target
+					let style=data.read_u64_le(k+16)
+					if style!=current:
+						let m=term_grid_sgr(before: current,after: style,depth:,edit dst: sgr.as_mut_slice())
+						n=term_append(edit dst:,at: n,s: sgr.as_slice().take(m))
+						current=style
+				n=term_append(edit dst:,at: n,s: data.tail(begin).take(mid-begin))
+				j+=1
+			x=j
+		if mode==0:
+			var pos=first
+			var ink=first
+			while pos<n:
+				let cp=base_scalar(s: dst,at: pos)
+				pos=as_u32(cp>>32)
+				if not base_whitespace(as_u32(cp)): ink=pos
+			n=ink
+		if mode<=2:
+			if link!=0: n=term_grid_link(url: b"",at: n,edit dst:)
+			if mode==2 or (mode==1 and limit>0): n=term_append(edit dst:,at: n,s: b"\x1b[0m")
+			if mode!=1:
+				dst[n]=10
+				n+=1
+			current=0x100000000000000
+			link=0
+	if mode>=3:
+		if link!=0: n=term_grid_link(url: b"",at: n,edit dst:)
+		n=term_append(edit dst:,at: n,s: b"\x1b[0m")
+		if mode==4:
+			dst[n]=13
+			n+=1
+		else:
+			if cursor:
+				n=term_grid_move(x: cx,y: cy,at: n,edit dst:)
+				n=term_append(edit dst:,at: n,s: b"\x1b[5 q\x1b[?25h")
+			n=term_append(edit dst:,at: n,s: b"\x1b[?2026l")
+	return (as_u64(at)<<32)|as_u64(n)

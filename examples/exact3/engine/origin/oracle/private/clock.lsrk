@@ -1,0 +1,9 @@
+@export_abi
+pub fn test_eo_clock_protocol() -> bool:
+	if eo_wall(b"exactTim") or eo_wall(b"exactTimeX") or eo_wall(b"ExactTime"): return false
+	if not eo_wall(b"exactTime"): return false
+	if not eo_elapsed(b"\x04\x00\x21\x00"): return false
+	if eo_elapsed(b"\x21\x01\x20\x00\x21"): return false
+	if eo_clocks(wall: true, elapsed: false, wake: true)!=7: return false
+	if eo_clocks(wall: false, elapsed: true, wake: false)!=2: return false
+	return eo_clocks(wall: false, elapsed: false, wake: false)==0

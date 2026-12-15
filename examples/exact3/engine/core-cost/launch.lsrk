@@ -1,0 +1,24 @@
+@export_abi
+pub fn cc_launch(arg: Slice[u8]) -> bool:
+	facets fuel
+	return base_compare(a: arg, b: b"baseline")!=0
+
+@export_abi
+pub fn cc_report(instructions, ns: u64, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	var p=ec_put(edit dst:, pos: 0, s: b"{\x22engine_instructions\x22:")
+	p=ec_uint(edit dst:, pos: p, x: instructions)
+	p=ec_put(edit dst:, pos: p, s: b",\x22main_to_frame_ns\x22:")
+	p=ec_uint(edit dst:, pos: p, x: ns)
+	return ec_put(edit dst:, pos: p, s: b"}")
+
+// Request the argument, measure the supplied callback, print the record,
+// then retain the handle to process exit. Failed effects stop the run.
+@export_abi
+pub fn cc_launch_request(step: u32, arg: Slice[u8], success: bool) -> u32:
+	facets fuel
+	if not success or step>4: return EC_SHORT
+	if step==0: return 1
+	if step==1 and not cc_launch(arg): return 0
+	if step==4: return 0
+	return step+1
