@@ -1,0 +1,53 @@
+{
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "af0e038d40604495d1dd9d5f1d0fccee0baa4487",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "modules": {
+    "faults": {
+      "rung1": {
+        "commands": [
+          "$LASER verify $LANE_ROOT/scratch/delivery/faults.lsrk --lean --json",
+          "$LASER build $LANE_ROOT/scratch/delivery/faults.lsrk --release --lean --emit-abi $LANE_ROOT/scratch/delivery --static-lib $LANE_ROOT/scratch/delivery/libfaults.a"
+        ],
+        "approved": 11,
+        "residual": 3,
+        "sha256": "349c92a1fe97f05548ad062ba9a88396c0ae5dc4dad461cdfe77bfdb5235c778"
+      },
+      "rung2": {
+        "commands": [
+          "$LANE_ROOT/scratch/delivery/vectors faults",
+          "$LASER test $LANE_ROOT/scratch/delivery/faults_suite.lsrk --json",
+          "$LASER test $LANE_ROOT/scratch/delivery/mutant.lsrk --json",
+          "$LASER test $LANE_ROOT/scratch/delivery/mutant.lsrk --json",
+          "$LASER build $LANE_ROOT/scratch/delivery/faults_suite.lsrk --target=wasm32 --release --lean -o $LANE_ROOT/scratch/delivery/faults.wasm",
+          "node oracle/wasm.js $LANE_ROOT/scratch/delivery/faults.wasm"
+        ],
+        "rejected": [
+          [
+            "c+=32",
+            "c+=31",
+            25
+          ],
+          [
+            "b\"ip\"",
+            "b\"IP\"",
+            5
+          ]
+        ],
+        "tests": 33,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "vectors_sha256": "fe6a5eaabff54afa36ef6a01bf16388bb67d62698b48bdffd191fab0cf0cb406",
+        "wasm32": 33
+      }
+    }
+  },
+  "setup": [
+    "cargo build --release --offline --locked --message-format=json -p exact-delivery",
+    "rustc --edition=2021 -Cpanic=abort -Copt-level=3 -Ldependency=$LANE_ROOT/scratch/delivery/deps --extern exact_delivery=$LANE_ROOT/scratch/target/release/libexact_delivery.rlib $LANE_ROOT/laser/examples/exact3/delivery/oracle/vectors.rs -o $LANE_ROOT/scratch/delivery/vectors"
+  ],
+  "rung3": {}
+}

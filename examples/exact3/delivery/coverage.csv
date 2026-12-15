@@ -5,7 +5,7 @@ delivery/src/boot_tests.rs,52,test,untouched,0,,No replay yet
 delivery/src/collection.rs,180,src,untouched,0,,No replay yet
 delivery/src/directory.rs,214,src,untouched,0,,No replay yet
 delivery/src/evolution.rs,355,src,untouched,0,,No replay yet
-delivery/src/faults.rs,273,src,untouched,0,,No replay yet
+delivery/src/faults.rs,273,src,partial,2,faults.lsrk,Telemetry key filter only
 delivery/src/host.rs,553,src,untouched,0,,No replay yet
 delivery/src/lib.rs,557,src,untouched,0,,No replay yet
 delivery/src/record.rs,388,src,untouched,0,,No replay yet
