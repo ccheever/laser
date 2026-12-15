@@ -15,6 +15,7 @@ if [[ ${1:-} == bench ]]; then
 fi
 "$LASER" test "$S/redirect.lsrk" --target=native64 2>&1 | tee "$S/redirect-parity.log"
 source oracle/collect.sh
+python3 oracle/corpus.py
 (cd "$S/ref" && cargo test --offline --locked --tests > "$S/rust-tests.log")
 source oracle/run.sh
 "$LASER" verify "$S/ce.lsrk" --target=native64 --lean > "$S/verify.log"

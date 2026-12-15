@@ -30,7 +30,7 @@ assert faults and 'miss ' not in read('fault.log')
 integrated = passed('adapter.log')
 live = int(read('compare.log').split()[0])
 assert live == sum(vectors.values())
-assert integrated[:5] == [10, 12, 6, 2, 5] and integrated[5] >= 9
+assert integrated[:5] == [10, 12, 6, 2, 5] and integrated[5] >= 10
 assert sum(passed('rust-tests.log')) == 13 + integrated[5]
 report = dict(
     compiler_pin=pin, rustc=read("rust-version").strip(), rust_pin='fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',
@@ -45,7 +45,7 @@ report = dict(
             wasm=read('wasm.log').splitlines()[0],
             wasm_tests=len(read('wasm-tests.log').splitlines())),
         '2': dict(commands=[
-            'laser test redirect.lsrk --target=native64', 'source oracle/collect.sh', 'cargo test --offline --locked --tests',
+            'laser test redirect.lsrk --target=native64', 'source oracle/collect.sh', 'python3 oracle/corpus.py', 'cargo test --offline --locked --tests',
             'source oracle/run.sh', 'laser test ce.lsrk --target=native64',
             'python3 oracle/replay.py text number quadratic rem lists record bounds wire calls routes traps link "fmt-*"',
             'laser test replay.lsrk --target=native64', 'python3 -u oracle/mutate.py'],
