@@ -22,4 +22,3 @@ pub fn gm_exact_pose_mix(a:f32, b:f32, t:f32)->f32:
 	let s=gm_select(f: f64_to_f32(1.0), t: f64_to_f32(0.5), c: far)
 	let mixed=(a*s+(b*s-a*s)*t)*gm_select(f: f64_to_f32(1.0), t: f64_to_f32(2.0), c: far)
 	return gm_select(f: gm_select(f: mixed, t: b, c: t==f64_to_f32(1.0)), t: a, c: t==f64_to_f32(0.0))
-
