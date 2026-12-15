@@ -6,3 +6,14 @@ pub fn test_ibx_register_listener() -> bool:
 	if ibx_registration(size: 1000001,searched: false,found: false)!=0: return false
 	if ibx_registration(size: 0,searched: true,found: true)!=2: return false
 	return ibx_registration(size: 3,searched: true,found: false)==3
+
+@export_abi
+pub fn test_ibx_intl_binding_limits() -> bool:
+	facets no_gc, fuel
+	var short: FixedArray[u8,17]=fixed_new()
+	var exact: FixedArray[u8,18]=fixed_new()
+	short[0]=42
+	if ibx_intl_binding(index: 4,probe: false,edit dst: short.as_mut_slice())!=0 or short[0]!=42: return false
+	if ibx_intl_binding(index: 4,probe: true,edit dst: exact.as_mut_slice())!=4863: return false
+	if ibx_intl_binding(index: 5,probe: false,edit dst: exact.as_mut_slice())!=0: return false
+	return exact.as_slice().eq_at(0,b"RelativeTimeFormat")

@@ -144,3 +144,7 @@ bindings	group==3	group==4
 bindings	size>=1000000	size>1000000
 bindings	not searched	searched
 bindings	if found	if not found
+bindings	dst.len<s.len	dst.len<=s.len
+bindings	s.len*256+255	s.len*256+254
+bindings	tag: 4,probe	tag: 5,probe
+bindings	PluralRules	PluralRuleX

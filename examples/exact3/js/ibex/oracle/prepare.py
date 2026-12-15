@@ -93,6 +93,7 @@ def extra_harvest(names):
     for name in names:
         extra = Path('oracle',name+'.rs').read_text()
         if name=='bindings':
+            extra=extra.replace('// INSERT_BINDING_TABLES',binding_vectors())
             with (src/'web_events.rs').open('a') as f:
                 print('#[cfg(test)] mod bindings_harvest {',extra,'}',file=f)
             continue
@@ -252,6 +253,7 @@ def dispatch():
         print(Path("oracle/adapter/turn_helper.rs").read_text(),file=f)
     replace_bodies('intl')
     option_projection()
+    intl_bindings()
     change('intl',[('if min > max {','if !crate::k::ibx_digits(min.into(),max.into()).unwrap() {')])
     replace_bodies('runtime')
     replace_bodies('carrier')
@@ -523,3 +525,32 @@ def event_receivers():
         ('if find_listener(vm, list, &ev_type, vm.root_at(r_a1))?.is_some() {',
          '''let duplicate=find_listener(vm, list, &ev_type, vm.root_at(r_a1))?.is_some();
     if crate::k::ibx_registration(size,true,duplicate).unwrap()==2 {''')])
+
+
+
+def intl_bindings():
+    p=src/'intl.rs'
+    s=p.read_text()
+    a=s.index('    vec![',s.index('pub(crate) fn build_intl_callbacks('))
+    b=s.index('\n}',a)
+    s=s[:a]+'''    slots.iter().enumerate().map(|(i,slot)| {
+        (*slot, ibx_intl_entry(&IntlMode::Live(provider),i).1)
+    }).collect()'''+s[b:]
+    a=s.index('    let names = [',s.index('pub(crate) fn install_intl_globals('))
+    b=s.index('    let mut scope',a)
+    s=s[:a]+'''    let (names,cbs):(Vec<_>,Vec<_>)=(0..INTL_CAP_COUNT)
+        .map(|i|ibx_intl_entry(&mode,i)).unzip();
+'''+s[b:]
+    a=s.index('    let cbs: [CapCallback; INTL_CAP_COUNT]')
+    b=s.index('    for (name, cb)',a)
+    p.write_text(s[:a]+s[b:]+Path('oracle/adapter/intl_binding.rs').read_text())
+
+
+def binding_vectors():
+    # Extract the exact static tables from the pinned functions for
+    # the private stock fixture. Production consumes only K literals.
+    code=(rust_tree()/'js/ibex/src/intl.rs').read_text()
+    a=code.index('    let names = [',code.index('fn install_intl_globals('))
+    b=code.index('];',a)+2
+    return code[a:b]+'''
+    write_names(&mut f,"intl",&names,255);'''

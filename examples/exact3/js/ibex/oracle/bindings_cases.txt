@@ -64,3 +64,48 @@ pub fn test_ibx_receiver_10() -> bool:
 	if ibx_receiver(group: 2,bits: 1)!=false: return false
 	if ibx_receiver(group: 3,bits: 1)!=false: return false
 	return true
+@export_abi
+pub fn test_ibx_intl_binding_0() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,32]=fixed_new()
+	if ibx_intl_binding(index: 0,probe: false,edit dst: dst.as_mut_slice())!=3073: return false
+	if not dst.as_slice().eq_at(0,b"NumberFormat"): return false
+	if ibx_intl_binding(index: 0,probe: true,edit dst: dst.as_mut_slice())!=3327: return false
+	if not dst.as_slice().eq_at(0,b"NumberFormat"): return false
+	return true
+@export_abi
+pub fn test_ibx_intl_binding_1() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,32]=fixed_new()
+	if ibx_intl_binding(index: 1,probe: false,edit dst: dst.as_mut_slice())!=3586: return false
+	if not dst.as_slice().eq_at(0,b"DateTimeFormat"): return false
+	if ibx_intl_binding(index: 1,probe: true,edit dst: dst.as_mut_slice())!=3839: return false
+	if not dst.as_slice().eq_at(0,b"DateTimeFormat"): return false
+	return true
+@export_abi
+pub fn test_ibx_intl_binding_2() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,32]=fixed_new()
+	if ibx_intl_binding(index: 2,probe: false,edit dst: dst.as_mut_slice())!=2819: return false
+	if not dst.as_slice().eq_at(0,b"PluralRules"): return false
+	if ibx_intl_binding(index: 2,probe: true,edit dst: dst.as_mut_slice())!=3071: return false
+	if not dst.as_slice().eq_at(0,b"PluralRules"): return false
+	return true
+@export_abi
+pub fn test_ibx_intl_binding_3() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,32]=fixed_new()
+	if ibx_intl_binding(index: 3,probe: false,edit dst: dst.as_mut_slice())!=2564: return false
+	if not dst.as_slice().eq_at(0,b"ListFormat"): return false
+	if ibx_intl_binding(index: 3,probe: true,edit dst: dst.as_mut_slice())!=2815: return false
+	if not dst.as_slice().eq_at(0,b"ListFormat"): return false
+	return true
+@export_abi
+pub fn test_ibx_intl_binding_4() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,32]=fixed_new()
+	if ibx_intl_binding(index: 4,probe: false,edit dst: dst.as_mut_slice())!=4613: return false
+	if not dst.as_slice().eq_at(0,b"RelativeTimeFormat"): return false
+	if ibx_intl_binding(index: 4,probe: true,edit dst: dst.as_mut_slice())!=4863: return false
+	if not dst.as_slice().eq_at(0,b"RelativeTimeFormat"): return false
+	return true

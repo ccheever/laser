@@ -39,4 +39,15 @@ fn receiver_vectors() {
         }
         writeln!(f, "\treturn true").unwrap();
     }
+    // INSERT_BINDING_TABLES
+}
+
+fn write_names(f: &mut std::fs::File, module: &str, names: &[&str], probe: u32) {
+    for (i, name) in names.iter().enumerate() {
+        writeln!(f,"@export_abi\npub fn test_ibx_{module}_binding_{i}() -> bool:\n\tfacets no_gc, fuel\n\tvar dst: FixedArray[u8,32]=fixed_new()").unwrap();
+        for (mode, tag) in [(false, i as u32 + 1), (true, probe)] {
+            writeln!(f,"\tif ibx_{module}_binding(index: {i},probe: {mode},edit dst: dst.as_mut_slice())!={}: return false\n\tif not dst.as_slice().eq_at(0,b{name:?}): return false",256*name.len()+tag as usize).unwrap();
+        }
+        writeln!(f, "\treturn true").unwrap();
+    }
 }
