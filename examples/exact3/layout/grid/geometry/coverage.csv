@@ -1,3 +1,3 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-layout/grid/src/geometry.rs,993,src,untouched,0,,geometry group. Rust owns all behavior.
+layout/grid/src/geometry.rs,993,src,partial,1,geometry/coordinates.lsrk geometry/lengths.lsrk geometry/edges.lsrk geometry/box.lsrk geometry/item.lsrk,Missing natural traversal and geometry replay.
 layout/grid/src/style.rs,101,src,complete,3,geometry/style.lsrk,Alignment and both content conversions via K.

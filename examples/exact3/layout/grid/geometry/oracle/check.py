@@ -31,6 +31,7 @@ def source():
     vendor=Path("../vendor/layout")
     files=[vendor/"api/shared.lsrk",vendor/"unit/lib.lsrk"]
     files.extend(vendor/("api/core/"+n+".lsrk") for n in ("types","ratio","host","budget"))
+    files.append(Path("vendor/layout/api/lengths/percentage.lsrk"))
     files.extend([Path("../shared.lsrk"),*map(Path,Path("SOURCES").read_text().split()),Path("oracle/entry.lsrk")])
     text="\n".join(f.read_text() for f in files)
     names=re.findall(r"(?m)^(?:pub )?(?:fn|record|sum|const|owner) +(\w+)",text)
