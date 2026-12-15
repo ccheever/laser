@@ -1,0 +1,33 @@
+// Stable tags follow Step declaration order. A command word contains up
+// to three low-byte-first requests. 1/2 action down/up, 3 single tick,
+// 4 requested ticks, 5 pointer, 6 message, 7 axis, 8 wait, 9 rollback,
+// 10 save/load, 11 replay. Do not consume later requests on refusal.
+@export_abi
+pub fn sc_step(tag: u32) -> u32:
+	if tag==0: return 0x030201
+	if tag==1: return 0x0302
+	if tag==2: return 0x020401
+	if tag==3: return 0x0305
+	if tag==4: return 0x0306
+	if tag==5: return 0x0307
+	if tag==6: return 4
+	if tag==7: return 8
+	if tag==8 or tag==9: return 9
+	if tag==10: return 10
+	if tag==11: return 11
+	return SC_NONE
+
+@export_abi
+pub fn sc_budget_name(kind: u32, edit dst: Slice[u8]) -> u32:
+	if kind==0: return gd_copy(edit dst:,at: 0,src: b"rows written")
+	if kind==1: return gd_copy(edit dst:,at: 0,src: b"rows propagated")
+	if kind==2: return gd_copy(edit dst:,at: 0,src: b"pages copied")
+	if kind==3: return gd_copy(edit dst:,at: 0,src: b"bytes uploaded")
+	return SC_NONE
+
+@export_abi
+pub fn sc_range(last: bool, ticks: u64, edit dst: Slice[u8]) -> u32:
+	if last: return gd_copy(edit dst:,at: 0,src: b"since the last step")
+	let start=sc_write(edit dst:,pos: 0,src: b"since ")
+	let n=sc_number(edit dst:,pos: start,value: ticks)
+	return sc_write(edit dst:,pos: n,src: b" ticks")

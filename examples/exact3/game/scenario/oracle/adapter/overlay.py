@@ -76,6 +76,10 @@ def integrated(s,r,run,ev):
     dest=workspace(s/'adapter',r.parents[1])
     src=dest/'src'
     overlay(src)
+    from adapter.runner import run_overlay
+    from adapter.boundaries import boundaries
+    run_overlay(src,body)
+    boundaries(src,body)
     for path in (*dest.glob('tests/**/*'),*dest.glob('examples/**/*')):
         if path.is_file(): assert path.read_bytes()==(r/path.relative_to(dest)).read_bytes()
     for path in src.rglob('*.rs'):
@@ -83,15 +87,24 @@ def integrated(s,r,run,ev):
         if 'mod tests {' in orig:
             test=orig[orig.index('mod tests {'):]
             assert test in path.read_text()
+    from adapter.census import traced,tally
     run('rustc','--edition=2021','--crate-type=rlib','--crate-name=scenario_k',
-        s/'abi/sc.rs','-L',s,'-lstatic=sc','-o',s/'libscenario_k.rlib',cwd=dest)
+        traced(s),'-L',s,'-lstatic=sc','-o',s/'libscenario_k.rlib',cwd=dest)
     env=dict(os.environ,CARGO_TARGET_DIR=str(s/'integrated-target'),RUSTFLAGS=f'-Ldependency={s} --extern scenario_k={s}/libscenario_k.rlib',
              RUSTDOCFLAGS=f'-Ldependency={s} --extern scenario_k={s}/libscenario_k.rlib',CARGO_PROFILE_DEV_DEBUG='0')
     counts={}
+    census={}
     for name in ['scenario','playtest']:
-        result=run('cargo','test','--offline','--locked','-p','exact-game-'+name,cwd=dest,env=env)
+        result=run('cargo','test','--offline','--locked','-p','exact-game-'+name,'--','--show-output',cwd=dest,env=env)
         (s/(name+'.log')).write_text(result)
         counts[name]=sum(map(int,re.findall(r'test result: ok. (\d+) passed',result)))
+        census[name]=tally(result)
         assert counts[name]>0
-    ev['integration']=dict(passed=counts,scope='Selected bodies only. Not whole-crate rung 3.')
+    for src in r.glob('tests/*.rs'):
+        seen=census['scenario']['tests/'+src.name]
+        assert seen and all(seen.values()),seen
+    assert census['playtest']['tests/playtest.rs']['input_click_owner_and_drive_parity']
+    ev['integration']=dict(passed=counts,first_k_return=census,scope='Selected bodies only. Not whole-crate rung 3.')
     print(counts,flush=True)
+    from adapter.wasm import wasm_example
+    wasm_example(s,r,dest,run,ev)

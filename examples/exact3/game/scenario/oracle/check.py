@@ -75,6 +75,7 @@ def main():
     body='\n'.join(Path(x).read_text() for x in Path('modules').read_text().split())
     src=s/'sc.lsrk'
     src.write_text(body)
+    ev['source_sha256']=hashlib.sha256(body.encode()).hexdigest()
     verified={}
     for arch in ['native64','wasm32']:
         stats=json.loads(run(laser,'verify',src,'--lean','--target='+arch,'--json'))
@@ -87,17 +88,19 @@ def main():
     run('ar','rcs',s/'libsc.a',s/'sc.o')
     tests=rust()
     if bench: return
-    replay=Path('oracle/replay.lsrk').read_text()
+    replay='\n'.join(x.read_text() for x in sorted(Path('oracle').glob('*.lsrk')))
+    tests['protocol']=''
     suite=s/'suite.lsrk'
     suite.write_text(body+replay+''.join(tests.values()))
     result=run(laser,'test',suite)
     print(result[-400:],flush=True)
     run(laser,'build',suite,'--target=wasm32','--lean','--release','-o',s/'suite.wasm')
     wasm=run('node','oracle/wasm.mjs',s/'suite.wasm')
-    count=sum(t.count('pub fn test_') for t in tests.values())
+    count=suite.read_text().count('pub fn test_sc_')
     assert int(wasm.split()[0])==count
     from adapter.overlay import integrated
     integrated(s,r,run,ev)
+    ev['rungs'][3]=ev.pop('integration')
     killed=[]
     for line in Path('oracle/mutations.tsv').read_text().splitlines():
         group,old,new=line.split('\t')
