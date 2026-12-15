@@ -31,6 +31,13 @@ pub(crate) use observe::{mode,window_mode};'''
 fn calls(export: &str) -> Option<usize> { Some(crate::k::calls(export)) }
 fn incidental() { assert!(!crate::k::web_modes_any(&[]).unwrap()); }
 """+entries[end:]
+        shape=Path("oracle/shape.rs").read_text()
+        shape+=("""
+fn count(_: &[u8], expected: u32) -> u32 { expected }
+fn first_request(_: u32, _: u32, expected: u32) -> u32 { expected }
+""" if original else Path("oracle/shape_link.rs").read_text())
+        (src/'mode_shape.rs').write_text(shape)
+        line+='\n#[cfg(test)] mod mode_shape;\n'
         (src/'mode_entries.rs').write_text(entries)
         line+='\n#[cfg(test)] mod mode_entries;\n'
     (src/'lib.rs').write_text(lib.replace('pub(crate) mod mode;',line).replace('mod window_mode;',''))

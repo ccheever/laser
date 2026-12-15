@@ -63,6 +63,8 @@ def main():
     commands.clear()
     from stage import closure
     assert Path('vendor/modes_join.lsrk').read_text()==closure()
+    for src_num in Path('vendor/num').glob('num_*.lsrk'):
+        assert src_num.read_bytes()==(Path('../../num')/src_num.name[4:]).read_bytes(), src_num
     for name in ['types.lsrk','bridge.lsrk']:
         assert (Path('vendor/plan')/name).read_bytes()==(Path('../../plan/kernel-helpers')/name).read_bytes(), name
     if mode not in ('k','dev'):
@@ -79,11 +81,13 @@ def main():
         install(True)
         for label,args in suites:
             suite(label,args)
+        assert suite('stock-api',api_args)==0
+        Path('oracle/census.tsv').write_text(shape_rows('stock-api')[1])
         from extra import probes
         Path('oracle/probes.tsv').write_text(probes())
         Path('oracle/fixtures.tsv').write_text(captured(work))
         return
-    files=['oracle/'+name+'.tsv' for name in ['vectors','fixtures','probes']]
+    files=['oracle/'+name+'.tsv' for name in ['vectors','fixtures','probes','census']]
     vectors={file:Path(file).read_text().splitlines() for file in files}
     rows=sum(vectors.values(),[])
     cases=work/'cases.lsrk'
@@ -140,8 +144,15 @@ def main():
     skipped=sorted(re.findall(r'skip refused (\w+)',(work/'linked-api.log').read_text()))
     incidental=sorted(re.findall(r'incidental refused (\w+)',(work/'linked-api.log').read_text()))
     api=dict(entries=len(asserted),refused=len(skipped),incidental_refused=len(incidental),answers_equal=observed==(work/'stock-api/answers').read_text(),
-             all_exercised=api_names==asserted==skipped==incidental,command='cargo test --offline --locked --no-fail-fast -p exact-static-web --lib mode_entries:: -- --nocapture')
+             all_exercised=api_names==asserted==skipped==incidental,command='cargo test --offline --locked --no-fail-fast -p exact-static-web '+' '.join(api_args))
     report['adapter']=api
+    stock,unique=shape_rows('stock-api')
+    linked,_=shape_rows('linked-api')
+    shape=dict(plans=sum(row.startswith('kh_tuples\t') for row in stock),
+        requests=sum(row.startswith('web_mode_read\t') for row in stock),
+        stock_equal=linked==stock, vectors_equal=unique==Path(files[3]).read_text())
+    report['shape_replay']=shape
+    if not all(shape.values()): status|=1
     if not api['all_exercised'] or not api['answers_equal']: status|=1
     if mode=='report':
         report['scope']='Reused Cargo logs. See research.md.'
@@ -155,7 +166,11 @@ def main():
     if status or failed or different or not report['capture_equal'] or not report['probes_equal']:
         raise SystemExit('Integration or capture failed. See evidence.json and oracle/failures.')
 
-api_args=['--lib','mode_entries::','--','--nocapture']
+def shape_rows(label):
+    rows=sorted((work/label/'shape.tsv').read_text().splitlines())
+    return rows,''.join(row+'\n' for row in sorted(set(rows)))
+
+api_args=['--lib','--','mode_entries::','mode_shape::mode_binding_shape_census','--nocapture','--test-threads=1']
 suites=[('capture',['--test','mode_pins','--','--include-ignored','--test-threads=1']),
         ('census',['--lib','mode_census_tests','--','--nocapture'])]
 if __name__=='__main__':
