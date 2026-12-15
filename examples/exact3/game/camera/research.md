@@ -5,27 +5,26 @@ The safe rectangle slice uses the first three view pairs from check_frame,
 builds. Changing right inset subtraction to addition failed on all three.
 The first check reported unknown gd_utf8 in game math's shader helpers.
 The unchanged game-data text provider resolved it. Game math supplies its
-own deterministic elementary functions. Core supplies frozen record layouts
-but its views join currently provides only pixels. Camera will need a local
-bridge for lenses, poses, shots, world equality and generic collection.
+own deterministic elementary functions. At the first checkpoint core supplied frozen
+records. Its lens validator arrived at the integration merge and replaced
+the temporary check.
 
 The test and build join nested records in source order. The integer-only
 record import trial cannot import GcRect or GMQuat. The scalar and slice ABI
 lets the same K run natively and on wasm32. The rectangle needs no heap.
-The integrated timing workload will use the common script once all rigs run.
 
 Follow replayed 40 ticks from the Stage fixture and seven extreme scales
 from bounds. Substituting focus smoothing for velocity smoothing failed on
 call 68 in all three builds. Motion and scratch space use a fixed 200-word
 state. Requests borrow it across each world read. Raw float fields are
 encoded as words to avoid a target-dependent ABI. Component admission is a
-core operation. Full test integration and cost per call remain open.
+core operation.
 
 Orbit and Frame replayed Stage points, aim and clearance. Substituting full
 reach for clearance and increasing fit padding both failed. The first Lean
 run failed the cutpoint check for cam_fit and cam_outside and their callers.
 Naming points.len/3 before each loop fixed it. Points are a flat borrowed
-xyz sequence. The adapter will retain the storage between matching samples.
+xyz sequence. The adapter retains the storage between matching samples.
 
 The three wrappers schedule child effects in K. The Director scan keeps
 only the live and departing shots as it advances every child. K stores
@@ -35,10 +34,11 @@ The first complete pass matched 478 rows in native, sanitizer, Pilot
 and wasm32, rejected seven faults and passed 147 camera and 261 session
 tests. The first release digest timing was slower through the adapter.
 Both paths used the same Rust script and validated 0x3855fe3868e4e617.
-The process peak includes the launcher. See benchmark.json for raw pairs.
+I replaced forkpty in the timing harness because its inherited Python
+process peak obscured memory use.
 
 The separate observer links the unmodified crate, then the adapter. It
-compares per-test ordered calls and shots. SEND has no runtime input. Two
+compares per-test ordered calls and shots. Send has no runtime input. Two
 clamp tests use only game-data. The first run disagreed on the sign of
 three NaNs in seeded_raw_follow. Only NaN outputs are normalized, as
 specified by the shared floating rule. The next run caught an extra
@@ -52,7 +52,7 @@ It computes the targets, aim, clearance, trauma and view geometry from tick,
 runs the rigs, and hashes shot fields with the unchanged game-data SipHash.
 All 13 prefixes matched Rust natively and in Node wasm32. Prefixes through
 two ticks also ran in Pilot and the forced-check build. The full script
-exceeds the practical interpreter budget. No code generated from a Rust
+was exercised only by compiled code. No code generated from a Rust
 trace participates in the standalone build.
 
 ## Ownership and dependencies after integration
@@ -68,7 +68,7 @@ had to be replaced.
 The remaining camera-local representations are CamLens (tag, size,
 near and shift), CamTick (the geometry and time inputs plus a comparison
 with the prior world), CamShot and CamState. These are private working
-records and wire codecs, not edits to core's frozen layouts. The frame
+records and wire codecs. Core’s frozen layouts are unchanged. The frame
 and shake queries use cam_collect as a growable buffer over a host loan.
 It requests growth in words, stores admitted positions without converting
 their bits and refuses counts beyond the u32 slice ABI. The request protocol
@@ -110,12 +110,45 @@ into 16 fixed bytes before inserting them into the final buffer worked.
 
 The 139 nonempty recordings cover 23,680,612 bytes of calls and replies
 across the external tests and internal projection cases. These are
-observations of the test-facing API. They include the original fixtures,
-not a serialization of an entire ECS world. The Rust harness reruns those
-fixtures for each subject. Only the compact ABI vectors are replayed in
+observations of the test-facing API. They exclude the full ECS world. The Rust
+harness reruns the original fixtures for each subject. Only the compact ABI vectors are replayed in
 Pilot. The observer separately checks complete native traces against the
 stock binary and then against the checked-in manifest. Hook side effects
 are also checked by the unmodified tests. A compile-only Send assertion
 and two tests of game-data clamps have no camera calls. The two example
 rows are conservative rung 2 claims. The tests and the dependent run on
 native, while the wasm module runs independently in Node.
+
+## Mutation results
+
+The default check rejects 14 specific changes with failing K assertions.
+These cover publication and refusal, the state codec, configuration limits,
+query batching, consuming projections, the standalone script, inset
+subtraction, look-ahead, sweep clearance, fit padding, trauma, source
+stepping and director interruption.
+
+I also ran kmutate on every first-party implementation file with seed 1
+and up to eight faults per file. The reference build uses the same K join
+with private probes, a checked development ABI and clang with contraction
+off. A candidate has to agree on the probes, committed rows and prefixes,
+then run the recorded native tests with its library dynamically substituted.
+The sample is bounded and prioritizes conditions. It is not exhaustive.
+
+The first sample exposed missing checks for typed fields, motion copied
+by the seeded sharing hook, repeated trauma samples, empty frames, cold
+child projections and switching between fixed and live sources. A later
+pass found short-buffer and edge cases, the step sweep after shortening
+an arm, and the maximum trauma reader. I added checks and repeated the
+affected files. Extreme aspect ratio on an unbounded rig, a seeded cut in
+the dead zone and changing an offset after despawn then caught three more
+Follow changes. The final per-file results are in oracle/audit.tsv. They
+combine these runs, matching each sampled file byte for byte to the final
+source. The types file had no eligible sites.
+
+Of 104 changes, 103 were refused and one survived. The survivor is
+documented in mutation-survivors.tsv. In the exact game math implementation,
+the absolute sine of acos(-1) is 1.5099580e-7. The next f32 toward zero
+gives 3.4538109e-4. At the positive 0.9995 cutoff it is 0.03161956.
+Thus the change from <= to < at 1e-6 cannot affect the spherical
+interpolation branch. The audit checks the exact file, line and mutation
+against this single exception. Any other survivor or timeout fails.
