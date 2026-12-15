@@ -41,3 +41,5 @@ CARGO_TARGET_DIR and RUST_TREE set. The integration target is
 exact-module-registry. Benchmark the iOS subresource decision with a
 fixed mix of raster and refused requests. Compare total elapsed ns for
 equal batches and peak process RSS in alternating pairs.
+
+Scaffolding at the first checkpoint includes 238 harness lines and no adapter.
