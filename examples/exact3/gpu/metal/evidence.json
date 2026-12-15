@@ -21,10 +21,12 @@
       "native_limits",
       "native_encoding",
       "native_errors",
-      "native_present"
+      "native_present",
+      "native_host",
+      "native_draw"
     ],
-    "approved": 85,
-    "residual": 132,
+    "approved": 92,
+    "residual": 154,
     "schema": {
       "records": 50,
       "fields": 261,
@@ -46,10 +48,10 @@
   "group_checks": {
     "native": {
       "exit": 0,
-      "evidence_sha256": "13352fdc3efefbddd9836680564effba565936414919df3cad2b9f2c97f2d0d8"
+      "evidence_sha256": "325674d050b21f198a8d68befcd465c8a8fe35266a7c61c84d106c4006013d3e"
     }
   },
-  "vendor_blobs": 41,
+  "vendor_blobs": 44,
   "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
@@ -231,7 +233,19 @@
       "exit": 101
     },
     {
-      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --no-fail-fast --lib --test parity --test indexed_indirect -- a_failed_presenting_buffer_sets_no_first_picture an_error_that_may_be_a_failed_write_fails_the_save_and_keeps_the_file_read seeded_two_close_failures_end_the_session_without_repeated_retains texture_upload_spans_two_staging_runs_with_padding steady_indexed_indirect_frames_make_zero_allocations",
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --test parity parity_indexed_and_strip_draws",
+      "exit": 101
+    },
+    {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --test parity parity_texture_arrays_mips_and_samplers",
+      "exit": 101
+    },
+    {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --test indexed_indirect parity_valid_indexed_indirect_u16_and_u32_with_offsets_and_base",
+      "exit": 101
+    },
+    {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --no-fail-fast --lib --test parity --test indexed_indirect -- seeded_pipeline_callback_delivers_one_error_when_error_description_throws a_failed_presenting_buffer_sets_no_first_picture an_error_that_may_be_a_failed_write_fails_the_save_and_keeps_the_file_read seeded_two_close_failures_end_the_session_without_repeated_retains texture_upload_spans_two_staging_runs_with_padding steady_indexed_indirect_frames_make_zero_allocations",
       "exit": 101
     },
     {
@@ -333,6 +347,10 @@
       "seeded_metal_timestamp_queries_emit_some_nanos_and_survive_recovery",
       "indexed_indirect_with_timestamps_keeps_pass_time_and_skips_clamp_encoder",
       "probe: indexed_indirect_with_timestamps_keeps_pass_time_and_skips_clamp_encoder",
+      "parity_indexed_and_strip_draws",
+      "parity_texture_arrays_mips_and_samplers",
+      "parity_valid_indexed_indirect_u16_and_u32_with_offsets_and_base",
+      "seeded_pipeline_callback_delivers_one_error_when_error_description_throws",
       "a_failed_presenting_buffer_sets_no_first_picture",
       "an_error_that_may_be_a_failed_write_fails_the_save_and_keeps_the_file_read",
       "seeded_two_close_failures_end_the_session_without_repeated_retains",
