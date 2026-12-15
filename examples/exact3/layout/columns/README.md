@@ -18,7 +18,10 @@ LASER_SOURCE or the resolved compiler binary's directory.
 For the full check and benchmark, set RUST_TREE to the Exact3 checkout
 and RUSTUP_TOOLCHAIN to 1.100.1. Supply EXACT3_PIN for a source copy
 without Git metadata. Use the locked offline Cargo dependencies including libm 0.2.16, Python
-3.11 or newer, Clang and Node. CC can select a compatible C compiler.
+3.9 or newer, Clang and Node. The script disables release LTO so
+standalone Rust drivers can link Cargo libraries on macOS too. It
+streams the decompressed vector data through SHA-256 using Python 3.9 APIs.
+CC can select a compatible C compiler.
 
 ```sh
 env -u RUST_TREE ./check.sh build
@@ -47,8 +50,8 @@ changes. A sweep samples up to 40 faults per file with seed 1.
 The [file totals](mutation-results.tsv) count each implementation file once.
 The [replay log](oracle/retrials.tsv) identifies each initial survivor by
 its zero-based index in the seeded sample and records the result of
-repeating that exact edit. The independent audit's additional equivalent
-edit is listed separately in the survivor table.
+repeating that exact edit. Two additional equivalent changes from the independent
+reviews are listed separately in the survivor table.
 
 The binary64 floor check builds the locked oracle/Cargo.toml in scratch
 and compares the native K export with libm across both signs and every
@@ -145,11 +148,15 @@ The 16 local production files contain 2,569 K lines. The shared records
 are in types.lsrk. The join order is in oracle/check.py. The layout API
 schema, its pinned unit library, API groups and block schema, geometry and bands
 come from their respective producers. The continuation writer uses base
-snapshot 003. Vendor files are unchanged. The join removes the resolved
+snapshot 006. Before joining, the check runs the base producer's
+refresh.py in read-only mode. Every vendored base file must match
+the latest snapshot, including the complete libm group and license.
+The join removes the resolved
 BaseCursor import. It selects the complete LbMetrics record and the
 block functions needed to compute used sizes. The base libm integral
-module supplies floor. The portable Wasm build includes tracks, admission and
-intrinsic sizing. The arena owner requires the native target.
+module supplies floor. The Wasm build runs admission, count, gap and
+pushed-crossing tests, including allocations in local arenas. The
+persistent session owner still requires the native target.
 
 Scaffolding counts include comments and blank lines. Vectors, generated
 bindings, build output, evidence and vendored code are excluded.
@@ -157,13 +164,13 @@ bindings, build output, evidence and vendored code are excluded.
 | Files | Lines |
 |---|---:|
 | oracle/adapter/*.rs | 1,296 |
-| oracle/*.rs including observer and benchmark | 1,130 |
-| oracle/*.py | 745 |
-| oracle/*.lsrk | 2,189 |
+| oracle/*.rs including observer and benchmark | 1,209 |
+| oracle/*.py | 760 |
+| oracle/*.lsrk | 2,224 |
 | oracle/*.c | 59 |
-| oracle/wasm.js | 10 |
-| check.sh | 9 |
-| Total scaffold | 5,438 |
+| oracle/wasm.js | 11 |
+| check.sh | 11 |
+| Total scaffold | 5,570 |
 
 ## Vector format
 

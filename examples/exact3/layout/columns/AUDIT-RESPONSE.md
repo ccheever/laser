@@ -1,9 +1,66 @@
 # Response to the independent columns audit
 
+## Final review of 6dadc874a
+
+The macOS arm64 review confirmed all 14 rows. It reported two gaps.
+The following changes leave the production solver unchanged.
+
+### F1. Clean-checkout portability
+
+The reviewer saw `could not parse bitcode object file` when linking
+the trace driver, then `module 'hashlib' has no attribute 'file_digest'`
+on Python 3.9.6. [check.sh](check.sh) now sets
+`CARGO_PROFILE_RELEASE_LTO=false` before invoking Cargo. This keeps
+the release libraries linkable by the standalone Rust drivers.
+[check.py](oracle/check.py) now hashes the decompressed vectors in
+one MiB chunks with SHA-256. The expected digest is unchanged.
+
+I checked Python 3.9 syntax for the 13 drivers including base/refresh.py
+and ran the unedited check on Linux. I could not rerun macOS or Python
+3.9.6 locally. The reviewer's successful Mac run used external workarounds
+for both problems. The extra 11 passes and 17 ignores there come from
+the platform-specific block tests. The check measures each suite's
+counts on the host.
+
+### F2. A pushed box starting at the column end
+
+The previous tests changed the bottom but left the top at 201.
+[test_lc_pushed_before_resume](oracle/transitions.lsrk) now also moves
+the top of the 20-unit nested box across the exclusive end at 220.
+[The Rust fixture](oracle/pushed.rs) calls the original private
+Pieces::child in a disposable copy of cut.rs. Both use a start of 20,
+an unforced stop at 201 and a resume after ordinal 2.
+
+| Top | Bottom | Stock Rust | K |
+|---:|---:|---|---|
+| 219 | 239 | Nested-column refusal | 103 |
+| 220 | 240 | Skip | 0 |
+| 221 | 241 | Skip | 0 |
+
+The [pushed_top_at_end seed](oracle/seeds.py) changes `top<cut.end`
+to `top<=cut.end`. The middle row catches the incorrect refusal.
+The unmodified test also runs on Wasm with local arenas.
+
+### Remaining audit mutations and base dependencies
+
+The reviewer rejected eleven other mutations. Mutation i changes
+`natural>=64` to `natural>64`. At equality both expressions leave the
+block height at 64. The new auto-fill test checks 63, 64 and 65 under
+a cap of 62, then 65 under a cap of 66. The [survivor table](mutation-survivors.tsv)
+records the equivalence. There was no differing production answer.
+
+The stale-base inventory had no columns entry. The three existing K
+files matched snapshot 006. The producer's refresh added the remaining
+eleven libm siblings. The check verifies the 15 base files including
+the license before every join, and records the matching snapshots.
+I also verified that a one-byte edit to a scratch copy fails validation.
+
+## Earlier review
+
 The review of 57ddbe47c found two wrong answers and a missing test.
 I marked cut.rs and intrinsic.rs partial in bb91e7d89, committed the
 regressions in eae389a78, then changed the solver in 798ec3ec7.
-The independent recheck belongs to the coordinator.
+The second review confirmed those fixes and all 14 rung 3 rows.
 
 ## 1. Earlier sibling pushed across the cut
 
@@ -78,7 +135,7 @@ require an actual test failure in the three-arm runner.
   [survivors](mutation-survivors.tsv) for that bound and the separate
   [kmutate sample](mutation-results.tsv) for each implementation file.
 
-## Verification
+## First rerun on compiler update 3
 
 The full [check](check.sh) passed from an archive of 39834a954 on Linux
 x86-64 at compiler 2f0700f0. It also built the owner with RUST_TREE unset.
