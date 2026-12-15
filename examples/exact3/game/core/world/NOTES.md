@@ -205,3 +205,15 @@ Wasm. Both K tests passed and all 17 mutations were rejected by
 tests. The callback Wasm driver approved 67/185 Lean sites. This
 does not establish the enclosing history, derived-cache or poison
 semantics. Those observations use the original simulation.
+
+## Summing traversal order
+
+[observed] In a copy of tests/dense.rs the two original order cases
+and a boundary case passed. The observers record the matching Step
+and Count input rows and fold each visited Step, old Count and new
+Count in callback order. They record the first divergence reported by
+the unmodified first_order_dependence. There are 35 runs, including
+five seeds with DenseKeepsOrder and the original 848-row layout.
+The Twins control executes in Rust. No coverage is awarded for
+observation alone. The comparator in store/query/mask.lsrk is unchanged
+between the vendored a4758abd and ff3c572c.
