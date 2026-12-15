@@ -62,10 +62,15 @@ put('rows',bridge('rows'))
 put('lib',lib+'\nmod rows;\n')
 c=read('command')
 c=c[:c.index('/// The first sample of a tick')]+bridge('stream')+'\n'+c[c.index('pub struct Commands;'):]
-c=method(c,'of','''match owner {
-    Owner::Entity(e)=>VoiceKey::Entity(*e),
-    Owner::Instance{scope,key}=>VoiceKey::Instance(k::ga_key_of(scope.0 as _,scope.1 as _,key).unwrap())
-}''')
+c=method(c,'of','''let mut pair=[0;2];
+match owner {
+    Owner::Entity(e)=>k::ga_voice_key(false,rows::pack(*e),0,0,&[],&mut pair),
+    Owner::Instance{scope,key}=>k::ga_voice_key(true,0,scope.0 as _,scope.1 as _,key,&mut pair)
+}.unwrap();
+match pair[0] {0=>Self::Entity(rows::entity(pair[1])),1=>Self::Instance(pair[1]),_=>unreachable!()}''')
+c=method(c,'from_looks','pull(looks,Some(since),read,None,&[],None).0')
+c=method(c,'from_poses','pull(looks,None,read,Some(since),placed,None).0')
+c=method(c,'seeded','pull(looks,Some(since),read,Some(revision),placed,seed)',c.index('pub struct Commands;'))
 c=method(c,'from_delivery','deliver(delivered)')
 c=c[:c.index('fn poses(')]+bridge('world')+c[c.index('impl VoiceKey {'):]
 c=method(c,'at','let mut stamp=[0;2];k::ga_command_at(at.0,&mut stamp).unwrap();Self{at:Tick(stamp[0]),offset:stamp[1] as _,kind}')

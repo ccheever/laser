@@ -37,16 +37,18 @@ impl Stream {
         self.places.resize(request[0] as _, 0);
         self.undo.resize(request[1] as _, 0);
         let mut h = [0; 5];
-        match k::ga_batch(
+        let mut prefix = [0; 32];
+        match k::ga_batch_finish(
             &mut self.state,
             &mut self.places,
             &mut self.undo,
             &words,
             &mut h,
+            &mut prefix,
         )
         .unwrap()
         {
-            1 => commands.insert(0, AudioCommand::at(Tick(h[1]), AudioKind::History)),
+            1 => commands.insert(0, rows::command(&prefix)),
             0 => (),
             _ => unreachable!(),
         }

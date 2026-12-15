@@ -52,7 +52,7 @@ pub fn ga_pose(edit state: Slice[u64], mode: u32, named, present, voice, listene
 	state[4]=state[4]+1
 	if not named: return 0
 	if not present:
-		if listener and state[1]!=43: state[8]=1
+		if listener and state[1]!=43 and state[1]!=44: state[8]=1
 		if state[1]==44: return 4
 		return 0
 	var flags: u32=0
@@ -217,3 +217,51 @@ pub fn ga_shot_end(edit row: Slice[u64], panicking: bool) -> u32:
 	row[3]=2
 	row[5]=kind.id
 	return 1
+
+// Host requests: changes, listener scan, restatement, marked poses,
+// placed rows, final listener. Save inspection counts independently.
+@export_abi
+pub fn ga_query_next(edit s: Slice[u64], done: u32, looks, poses: bool) -> u32:
+	if done==0 and looks: return 1
+	if done==1 and s[2]!=0:
+		s[5]=0
+		return 2
+	if (done==1 or done==2) and s[1]==2: return 3
+	if done<=3:
+		s[9]=s[4]
+		s[4]=0
+		if poses: return 4
+	if done==4 and s[1]!=21: return 5
+	if done==4 or done==5: return 6
+	return 0
+
+@export_abi
+pub fn ga_scan_row(edit s: Slice[u64], look, listener: u64, exists, instance: bool, entity: u64) -> u32:
+	return ga_listener(edit state: s, listener: look==listener and exists, instance:, entity:)
+
+@export_abi
+pub fn ga_query_place(tag: u32, entity: bool) -> bool:
+	return entity and (tag==1 or tag==2 or tag==6)
+
+// Two one-byte tags, in emission order, or request 7 for a debug scan.
+@export_abi
+pub fn ga_mark(edit s: Slice[u64], mode: u32, id: u64, named, present, voice, listener: bool) -> u32:
+	if mode==3:
+		if s[5]!=0 and s[6]==s[10]: s[8]=1
+		return 0
+	let flags=ga_pose(edit state: s, mode:, named:, present:, voice:, listener:)
+	if flags==4:
+		s[5]=0
+		s[10]=id
+		return 7
+	if flags==3: return 1538
+	if flags==1: return 2
+	if flags==2: return 6
+	return 0
+
+@export_abi
+pub fn ga_query_listener(s: Slice[u64], edit result: Slice[u64]) -> u32:
+	result[0]=s[3]
+	result[1]=s[5]
+	result[2]=s[6]
+	return 6

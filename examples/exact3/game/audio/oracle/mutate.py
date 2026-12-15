@@ -8,6 +8,9 @@ import os, re, subprocess
 from pathlib import Path
 
 cases = [
+    ('undo_extent','command_storage','ga_stream_room','(request[0]+as_u64(count))*2','request[0]*2'),
+    ('query_order','query_storage','ga_query_next','s[1]==2','s[1]!=2'),
+    ('scan_lost','query_storage','ga_mark','s[6]==s[10]','s[6]!=s[10]'),
     ('shot_once','shot_storage','ga_shot_end','row[31]=1','row[31]=0'),
     ('render_publish','mixer_storage','ga_render_finish','header[4]=m[33]','header[4]=m[12]'),
     ('error_payload','error_storage','ga_refused','dst[2]=args[5]','dst[2]=args[4]'),

@@ -169,3 +169,42 @@ pub fn test_ga_shot_storage() -> bool:
 	var canceled: FixedArray[u64,32]=fixed_new()
 	if ga_shot_end(edit row: canceled.as_mut_slice(), panicking: true)!=0: return false
 	return ga_shot_end(edit row: canceled.as_mut_slice(), panicking: false)==0
+
+@export_abi
+pub fn test_ga_command_storage() -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u64,9]=fixed_new()
+	var request: FixedArray[u64,2]=fixed_new()
+	var places: FixedArray[u64,3]=fixed_new()
+	var undo: FixedArray[u64,12]=fixed_new()
+	var h: FixedArray[u64,5]=fixed_new()
+	var w: FixedArray[u64,96]=fixed_new()
+	var prefix: FixedArray[u64,32]=fixed_new()
+	let width=ga_stream_begin(edit state: s.as_mut_slice(), history: 1, origin: 17, rate: 8000, hz: 50)
+	if not ga_stream_room(state: s.as_slice(), count: 3, edit request: request.as_mut_slice()): return false
+	if request[0]!=3 or request[1]<8: return false
+	w[2]=1
+	w[4]=81
+	w[23]=1
+	w[34]=1
+	w[36]=22
+	w[55]=1
+	w[66]=4
+	if ga_batch_finish(edit state: s.as_mut_slice(), edit places: places.as_mut_slice(), edit undo: undo.as_mut_slice(), rows: w.as_slice(), edit header: h.as_mut_slice(), edit prefix: prefix.as_mut_slice())!=1: return false
+	if prefix[0]!=17 or prefix[2]!=8 or s[6]!=0 or s[7]!=8: return false
+	if not ga_retry(edit state: s.as_mut_slice(), edit places: places.as_mut_slice(), undo: undo.as_slice(), history: 1, first: 0, origin: 17, count: 4): return false
+	return s[6]==0 and s[4]==0
+
+@export_abi
+pub fn test_ga_query_storage() -> bool:
+	var s: FixedArray[u64,12]=fixed_new()
+	if ga_changes(edit state: s.as_mut_slice(), tick: 5, seed: 2, over: true)!=4: return false
+	for i in 0..<6:
+		if ga_query_next(edit s: s.as_mut_slice(), done: i, looks: true, poses: true)!=i+1: return false
+	if ga_query_next(edit s: s.as_mut_slice(), done: 6, looks: true, poses: true)!=0: return false
+	if ga_mark(edit s: s.as_mut_slice(), mode: 0, id: 5, named: true, present: true, voice: true, listener: true)!=1538: return false
+	s[1]=44
+	if ga_mark(edit s: s.as_mut_slice(), mode: 0, id: 5, named: true, present: false, voice: false, listener: false)!=7: return false
+	if ga_scan_row(edit s: s.as_mut_slice(), look: 2, listener: 2, exists: true, instance: false, entity: 5)!=0: return false
+	if ga_mark(edit s: s.as_mut_slice(), mode: 3, id: 0, named: false, present: false, voice: false, listener: false)!=0: return false
+	return ga_mark(edit s: s.as_mut_slice(), mode: 2, id: 0, named: false, present: false, voice: false, listener: false)==6
