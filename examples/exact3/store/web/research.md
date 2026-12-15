@@ -588,3 +588,16 @@ tests in a separate run. Native Lean approved 3,224 sites of
 with eight complete sources, 28 partial sources and 61 test
 files including seven helper modules. This is coverage of
 paths through K. It does not show replacement of the crate.
+
+## First evidence for the entire inventory
+
+[observed] On compiler 2f0700f0 the joined run at 7bd37458 passed
+2,986 vectors on the three arms and Wasm and rejected 736 mutations.
+Native and Wasm Lean each approved 3,224 sites with 2,030 residual.
+The ordinary Cargo run passed 347 store, three allocation and 106
+host cases. The separate scheduled run passed all 100 ignored store
+cases in 763.61 s. With observation enabled, the ordinary suites
+passed 348, three and 106. The 41 host cases ignored by default
+were outside this gate. Per-file evidence identifies the cases,
+including the observation-only test and consumers of seven fixtures.
+Of the 97 files at rung 3, 28 still have Rust implementation work.
