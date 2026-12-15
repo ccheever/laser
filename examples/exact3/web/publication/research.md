@@ -105,8 +105,9 @@ mutation-survivors.tsv. The sample leaves many possible changes untried.
 
 [observed] The lead assembler and laser check accepted the 42-source
 publication closure. Including routing as well duplicates the routing
-exports carried by history. Joining all landed groups first encounters
-a duplicate NumWidth in edits and modes. See NOTES.md. A whole-crate
+exports carried by history. The first all-group join found a
+duplicate NumWidth. At 7ed7c602a the join reports motion conflicts, even
+with the three holds, because CSS pulls styles back in. See NOTES.md. A whole-crate
 link also requires settlement, page and document projection and output
 publication. Without those producers the Rust path continues to own
 the draft tables, effects, releases and final receipt.
@@ -140,3 +141,23 @@ refilling a whole arena even when there is no match. Profile those copies
 and the byte-at-a-time search in an integrated build. A future pass can
 skip output materialization when a replacement has no match, retaining
 the existing ordered semantics and differential tests.
+
+## Linked replay
+
+[observed] The four unmodified web suites passed 506 active tests with
+134 ignored. These include the six build cases and the refused overlay.
+The routes dependent passed 86 tests, failed five and ignored 21. The
+failure names, counts and diagnostic blocks match the history group's
+stock.json and oracle/stock-exact-web-routes-check.log.txt at the same
+Rust pin after normalizing thread IDs. The logs came from separate
+builds. Matching failures do not meet the integrated gate. The extra
+session-web probe also failed on socket path lengths and a missing
+Playwright installation. No failed result was converted to a pass.
+
+[observed] With the Rust tree set to an absent path and a fresh target,
+check.sh k passed the 303 three-arm cases and both wasm32 batches. The
+693 additional wasm32 calls cover the decision table, usage, summaries,
+input identities and the typed build, finish and publish transitions.
+The original 169 calls cover byte writers and tags. The publication
+closure still passes after the integration merge. No page or output
+publication provider appeared in that merge.

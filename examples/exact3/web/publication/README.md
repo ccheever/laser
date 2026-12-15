@@ -120,7 +120,7 @@ in evidence.json describe which suites ran, independently of coverage.csv.
 
 ## Scaffolding
 
-The oracle and check script contain 1467 lines of source. The adapter
+The oracle and check script contain 1505 lines of source. The adapter
 directory contains 171 lines, including the Rust forwarding code,
 compiler wrapper, private module comparison and installation script.
 These totals exclude data vectors, generated bindings and vendored code.
@@ -128,3 +128,12 @@ Neither total counts as K coverage. The linked suites run the library,
 Caltrain, LLP 1184, multi-window and the routes dependent. Their original
 ignore attributes remain in effect. The shared Node preload redirects the
 LLP 1184 temporary directory into the requested scratch directory.
+
+At the recorded pin the default check exits nonzero on the routes
+dependent. See evidence.json for all five suite results and
+oracle/routes-failures.txt for failure output. Fresh runs preserve Cargo
+logs under the publication scratch directory. The committed integration
+counts were recovered by running the same binaries directly and invoking
+oracle/results.py, after an earlier failure handler truncated stdout.
+The original Cargo failure remains in evidence.json. Keep the two final
+empty fields where present in TSV vectors. They are part of Rust's output.

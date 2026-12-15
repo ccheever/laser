@@ -1,7 +1,7 @@
 import json, os, platform, shlex, shutil, subprocess, sys
 from pathlib import Path
 from stage import prepare
-import vectors, link, policy, identity, re
+import vectors, link, policy, identity, results
 
 env = os.environ
 work = Path(env['TMPDIR'])
@@ -24,6 +24,8 @@ def run(*cmd, reject=False):
     print(label[:160],flush=True)
     stage['commands'].append(label)
     r=subprocess.run(cmd,capture_output=True,text=True)
+    if stage is report['rung3']:
+        results.collect(stage,r.stdout)
     if bool(r.returncode)!=reject:
         raise RuntimeError(clean((r.stdout+r.stderr)[-2500:]))
     return r.stdout
@@ -161,15 +163,14 @@ def main():
         replay(code.replace(good,bad)+tests(),True)
         stage['refused'].append(good)
     if mode=='check':
+        run('node','oracle/wasm.mjs',work/'publication.wasm','policy')
+        stage['wasm_policy_calls']=json.loads(Path('wasm-policy.json').read_text())['calls']
+        run('python3','-B','oracle/scale.py')
+        run('python3','-B','oracle/joined.py')
         stage=report['rung3']
         stage.update(commands=[],status='partial adapter only')
-        output=run('python3','-B','oracle/adapter/run.py')
-        rows=re.findall(r'test result: ok[.] (\d+) passed; (\d+) failed; (\d+) ignored',output)
-        assert len(rows)>=5
-        stage['commands']+=[l for l in output.splitlines() if l.startswith('cargo test ')]
-        stage['suites']=[dict(passed=int(a),failed=int(b),ignored=int(c)) for a,b,c in rows]
-        stage['tests']=sum(int(r[0]) for r in rows)
-        stage['ignored']=sum(int(r[2]) for r in rows)
+        run('python3','-B','oracle/adapter/run.py')
+        assert len(stage['suites'])>=5 and stage['failed']==0
         print(stage)
 
 

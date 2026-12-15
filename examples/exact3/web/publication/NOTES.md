@@ -12,6 +12,9 @@ absent after validation. Preserve the private constants in the embed group.
 The focused lead join passes for embed, sanitize, history, pages and
 publication in GROUPS.tsv order. History currently supplies routing_bytes.
 With routing added, web_routing_select shadows the import and
-web_routing_hook is exported twice. With all landed groups the join
-stops earlier at NumWidth in edits/vendor/num/records.lsrk and
-modes/vendor/modes_join.lsrk. Please resolve these in the shared join.
+web_routing_hook is exported twice. At 7ed7c602a, the all-group join
+reports 34 conflicting declarations. Applying oracle/held.tsv leaves nine.
+The dependency walker re-adds styles via css/attributes.lsrk importing
+web_styles_html_css from escape.lsrk. Consider including only the escape
+provider for that import while the printer is held. None of the conflicts
+name publication.

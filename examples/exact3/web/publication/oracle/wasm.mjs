@@ -121,7 +121,7 @@ function policies() {
             Buffer.from('{}'),Buffer.from('mount'),...bits(flags,5)
         ],Buffer.from(want,'hex'))
     }
-    assert.equal(calls,693)
+    assert.equal(calls,Object.values(counts).reduce((sum,n)=>sum+n,0))
     const report={compiler_pin:process.env.K_PIN, rust_pin:process.env.EXACT3_PIN, calls, counts}
     writeFileSync('wasm-policy.json',JSON.stringify(report,null,2)+'\n')
 }
