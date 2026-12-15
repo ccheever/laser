@@ -46,3 +46,13 @@ are left untouched. The integrated test runs the original Rust suites
 first, then tests the combined style and job bindings and the private
 transaction fixtures. The adapter call list lives in
 oracle/adapter/entries.txt. Each listed binding must fail its bypass test.
+
+### Base snapshots at f871cbfb9
+
+There are no vendored files in txn. The group follows PLAN.md and
+joins the lead's table and the text group's text source. Compared
+byte for byte, ../vendor/base/table.lsrk matches snapshot 002 and
+../text/vendor/base/text.lsrk matches 001 and 002. The current
+snapshot is 006. Please refresh both at their owners and include
+the snapshot check in the shared join. The transaction group will
+then pick them up without separate copies.

@@ -451,3 +451,28 @@ allocation, and truncated the calculation table on a non-last hit.
 The new tests check the popped row against a retained one, a heap
 with exactly the two header words, and reuse of row zero with two
 distinct authored NaN payloads already stored.
+
+[observed] The six incremental and forty publication mutations all
+failed on the new fixtures. On the clean archive of 77407f2cd, I also
+applied the ten substitutions listed in the Linux audit to separate
+scratch copies. Each focused selection ran unchanged and then with
+only the specified line changed. All three execution arms agreed.
+The unchanged selections for M1 through M10 passed 23, 22, 3, 1, 1,
+1, 1, 1, 4 and 1 cases. The changed selections failed 1, 9, 1, 1, 1,
+1, 1, 1, 1 and 1 cases respectively. These are focused checks,
+separate from the default mutation sample. M3 also runs in the full
+transaction replay as seed_serial.
+
+[observed] The new lead join returned 1,024 host cases, 480 forward
+cases in 24 batches, 33 private session tests and 205 projection
+pairs in 13 batches. Both targets approved 7,315 of 12,718 sites
+with 5,403 residual. The production module resolved 2,558 symbols
+and imported nothing on Wasm. The txn-specific join with Rust
+variables unset matched the one supplied to the adapter. An
+independent native replay entered 140 of 140 transaction functions
+over the 269 cases.
+
+[observed] The nine heap samples used 32,768 bytes on either side.
+The hash matched on every pair. This is storage for the heap, not
+whole-process memory. Shared-machine timings include the ABI calls
+and have outliers on both sides. See oracle/bench-audit.csv.
