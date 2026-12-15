@@ -195,12 +195,16 @@ def replay(code,tests):
         ('if n>dst.len: return 0\n\tvar w','if n>=dst.len: return 0\n\tvar w'),
     ]
     if focus: edits=driver.mutations
-    for i,(old,new) in enumerate(edits):
-        assert code.count(old)==1,(old,code.count(old))
-        (work/'bad.lsrk').write_text(code.replace(old,new)+'\n'+tests)
-        bad=run(laser,'test','bad.lsrk','--json',refuse=True)
-        info['commands'][-1]['mutation']=[old,new]
-        assert json.loads(bad)['failed']>0, bad
+    if os.environ.get('G3_BATCHED_FAULTS')=='1':
+        from faults import exercise as faults
+        faults(run,info,work,laser,code,tests,edits,r)
+    else:
+        for i,(old,new) in enumerate(edits):
+            assert code.count(old)==1,(old,code.count(old))
+            (work/'bad.lsrk').write_text(code.replace(old,new)+'\n'+tests)
+            bad=run(laser,'test','bad.lsrk','--json',refuse=True)
+            info['commands'][-1]['mutation']=[old,new]
+            assert json.loads(bad)['failed']>0, bad
     info['rungs'][2]=dict(test=r,mutations_refused=len(edits))
 
 if mode not in ('build','replay','check','harvest','integrate','bench'):

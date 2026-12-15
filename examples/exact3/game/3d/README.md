@@ -145,12 +145,19 @@ only after the unchanged tests finish. See [research.md](research.md)
 for measurement limits and [BLOCKERS.md](BLOCKERS.md) for the separate
 development-profile failure.
 
+For a second check use `G3_BATCHED_FAULTS=1 ./check.sh`. The original
+suite runs unchanged. The extra tests clone the edited function and
+each of its callers under distinct names, with one edit per copy.
+Each edit has its own test that fails if every affected comparison
+still passes. The receipt lists the affected tests for each fault.
+The default gate runs a separate compiler invocation per mutation.
+
 ## Scaffolding
 
 The shared schema has 705 lines. The values implementation has 586
 and the sun implementation has 348. Local lights currently add 1,088.
 The root, sun and cluster oracles outside the adapters contain 3,379
-Rust, 1,074 Python, 1,050 K and 14 JavaScript lines. The adapters contain
+Rust, 1,141 Python, 1,050 K and 14 JavaScript lines. The adapters contain
 1,787 Rust and 498 Python lines including templates and observers.
 The three shell drivers have 31 lines. Scaffolding,
 generated bindings, data and unchanged provider copies are excluded

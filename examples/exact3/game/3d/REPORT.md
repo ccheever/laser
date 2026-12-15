@@ -161,7 +161,7 @@ The tolerance harness matched 185 lights and 3,844 samples on Wasm.
 
 The first frame mutation sweep reported `40 seeded, 35 refused, 0 timed
 out, 5 SURVIVED`. Additional malformed and exact-boundary loans exercise
-the missed tile checks. A fresh sweep is running.
+the missed tile checks. The repeat sweep refused all 40 without timeouts.
 
 The independent 43-batch cluster run passed all three native arms
 and Wasm with 55 directed faults refused. A later 50-batch build
