@@ -24,6 +24,6 @@ data/seam/src/secrets.rs,44,src,complete,3,secrets.lsrk,K orders wait take cance
 data/seam/src/source.rs,1151,src,partial,3,source.lsrk,Target text native handler and sync dispatch integrated. Traits slots and concurrent wakeups remain Rust
 data/seam/src/store.rs,1252,src,partial,3,store.lsrk,Access and write decisions integrated. Indexed rollback differential. Rust owns retained maps other queues and full checkpoint
 data/seam/src/store/presence.rs,424,src,partial,3,store/presence.lsrk,Settlement adoption presence and write checks integrated. Rust owns snapshot and read latch
-data/seam/src/store/socket.rs,209,src,partial,3,store/socket.lsrk,Ticket validation buffer accounting send and overload integrated. Rust holds operation payloads
+data/seam/src/store/socket.rs,209,src,complete,3,store/socket.lsrk text.lsrk,K validates ticket and queue bounds stages tagged payloads renders failures and sets or consumes call overload. Parent Store lends snapshots and retains committed rows.
 data/seam/src/upload.rs,247,src,complete,3,upload.lsrk text.lsrk request.lsrk,K assembles event id body flags and refusal text. Rust binds emitted bytes and lends output
 data/seam/tests/request_class.rs,139,test,replayed,3,request.lsrk fetches_native.lsrk oracle/native.lsrk,Both original cases. Method flags portable. DAG and descending records native

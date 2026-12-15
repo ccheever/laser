@@ -514,3 +514,29 @@ fn seam_test_parts(safe,found,missing: bool,expected: Slice[u8],first,status: u3
 		let action=seam_request_preload_part(tag:,key:,build: b"-",safe:,read: true,found:,env: b"+",names: b"kkek",values: b"0YZx",ends: ends.as_slice(),edit cursor: cursor.as_mut_slice(),edit dst: dst.as_mut_slice())
 		if action!=0: return status==action and i==3
 	return status==0 and first==cursor[1] and gr_eq(a: dst.as_slice().take(cursor[0]),b: expected)
+
+fn seam_test_socket_limit(mode,count: u64,sticky: bool) -> bool:
+	facets no_gc, fuel
+	var call: FixedArray[u64,5]=fixed_new()
+	var staged: FixedArray[u64,771]=fixed_new()
+	var opened: FixedArray[u64,2]=fixed_new()
+	opened[0]=3
+	opened[1]=9
+	call[3]=9
+	if not seam_store_socket_begin(mode:,resource: 3,ticket: 9,edit call: call.as_mut_slice()) or call[3]!=0: return false
+	if seam_store_socket_mapper(call.as_slice())!=(mode==2): return false
+	call[4]=count
+	let result=seam_store_socket_send(opened: opened.as_slice(),transport: opened.as_slice().take(0),edit staged: staged.as_mut_slice(),edit call: call.as_mut_slice(),resource: 3,ticket: 9,kind: 0,code: 0,size: 0)
+	return result==7 and (call[3]==7)==sticky and call[4]==count
+
+fn seam_test_socket_payload(r,kind: u64,code: u32,b: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var row: FixedArray[u64,3]=fixed_new()
+	row[0]=3
+	row[1]=kind
+	if kind!=2: row[2]=as_u64(b.len)
+	var header: FixedArray[u64,3]=fixed_new()
+	var dst: FixedArray[u8,3]=fixed_new()
+	let n=seam_store_socket_payload(row: row.as_slice(),code:,payload: b,edit header: header.as_mut_slice(),edit dst: dst.as_mut_slice())
+	if n!=b.len or not gr_eq(a: b,b: dst.as_slice().take(n)): return false
+	return header[0]==r and header[1]==kind and header[2]==as_u64(code)

@@ -432,3 +432,12 @@ objects, then writes Plan events and frame data with causes, optional
 currentColor, P3 and direction. The host adapter supplies the Frame and
 Value loans and materializes the reply. Capture helpers have moved into
 canvas_capture.lsrk. All 1,612 records matched after the change.
+
+### Store sockets
+
+K starts the call, selects the mapper, checks ticket, close and quota
+precedence and commits the payload and resource from the accepted row.
+The parent Store owns the separate queues across calls. A named mapper
+overload overrides the result once and clears the call. Tests include a
+full queue and a second resource. With 162 replacements the integrated
+collector matched 1,675 records.

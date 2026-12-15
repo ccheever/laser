@@ -48,31 +48,60 @@ def install(replace):
         let transport:Vec<_>=store.socket_buffered.iter().flat_map(|&(r,n)|[r as u64,n]).collect();
         let staged:Vec<_>=store.sockets.iter().flat_map(|(r,op)|[*r as u64,0,op.size() as u64]).collect();
         seam_k::seam_store_socket_amount(&rows,&transport,&staged,self.resource as u64,self.ticket).unwrap()''')
+    replace("store/socket","new",'''let mut pair=[0;2];
+        assert!(seam_k::seam_store_socket_set(&[resource as u64,ticket],&mut pair).unwrap());
+        Self{resource:pair[0] as usize,ticket:pair[1]}''')
+    for field in ("resource","ticket"):
+        replace("store/socket",field,f"Self::new(self.resource,self.ticket).{field}")
+    replace("store/socket","set_socket_open",'''let rows:Vec<_>=open.iter().flat_map(|&(r,t)|[r as u64,t]).collect();
+        let mut dst=vec![0;rows.len()];
+        assert!(seam_k::seam_store_socket_set(&rows,&mut dst).unwrap());
+        self.socket_open=dst.chunks_exact(2).map(|r|(r[0] as usize,r[1])).collect();''')
+    encode='''let (mode,r,t)=match call{
+            SocketCall::None=>(0,0,0),
+            SocketCall::Mutation=>(1,0,0),
+            SocketCall::Mapper(s)=>(2,s.resource as u64,s.ticket)
+        };
+        let mut state=[0;4];
+        assert!(seam_k::seam_store_socket_begin(mode,r,t,&mut state).unwrap());
+        '''
+    decode='''match state[0]{0=>SocketCall::None,1=>SocketCall::Mutation,2=>SocketCall::Mapper(Socket::new(state[1] as usize,state[2])),_=>unreachable!()}'''
+    replace("store/socket","set_socket_call",encode+'self.socket_call='+decode+';if state[3]==0{self.socket_overload=None;}')
+    replace("store/socket","socket_call",'let call=self.socket_call;'+encode+decode)
+    replace("store/socket","socket",'let call=self.socket_call;'+encode+'seam_k::seam_store_socket_mapper(&state).unwrap().then(||Socket::new(state[1] as usize,state[2]))')
+    replace("store/socket","end_socket_call",'let call=self.socket_call;'+encode+'''state[3]=self.socket_overload.is_some() as u64;
+        let override_result=seam_k::seam_store_socket_end(&mut state,0).unwrap();
+        self.socket_call='''+decode+''';
+        let why=self.socket_overload.take();
+        match override_result{0=>result,_=>Err(DataError::Unavailable(why.unwrap()))}''')
+    replace("store/socket","note_socket_overload",'''self.socket_overload=Some(crate::wire::text(why.len(),|b|seam_k::seam_store_socket_note(why.as_bytes(),b)))''')
+    replace("store/socket","socket_overload",'''let s=self.socket_overload.as_deref()?;
+        let n=seam_k::seam_store_socket_note(s.as_bytes(),&mut vec![0;s.len()]).unwrap();
+        s.get(..n as usize)''')
     replace("store/socket","send",'''let rows:Vec<_>=store.socket_open.iter().flat_map(|&(r,t)|[r as u64,t]).collect();
         let transport:Vec<_>=store.socket_buffered.iter().flat_map(|&(r,n)|[r as u64,n]).collect();
         let mut staged:Vec<_>=store.sockets.iter().flat_map(|(r,op)|[*r as u64,2*(matches!(op,SocketOp::Close{..}) as u64),op.size() as u64]).collect();
         staged.extend([0;3]);
-        let (mode,resource,ticket,label)=match store.socket_call{
-            SocketCall::None=>(0,0,0,""),
-            SocketCall::Mapper(s)=>(2,s.resource as u64,s.ticket,"mapper call"),
-            SocketCall::Mutation=>(1,0,0,"mutation")
-        };
-        let mut call=[mode,resource,ticket,0,store.sockets.len() as u64];
-        let (kind,code,size)=match &op{SocketOp::Text(s)=>(0,0,s.len()),SocketOp::Binary(b)=>(1,0,b.len()),SocketOp::Close{code,reason}=>(2,*code as u32,reason.len()),_=>(3,0,0)};
-        let result=seam_k::seam_store_socket_send(&rows,&transport,&mut staged,&mut call,self.resource as u64,self.ticket,kind,code,size as u64).unwrap();
-        let message=match result {
-            0=>{store.sockets.push((self.resource,op));return Ok(())}
-            1=>"InvalidAccessError: invalid socket close code".into(),
-            2=>"SyntaxError: socket close reason exceeds 123 UTF-8 bytes".into(),
-            3=>"a socket handle sends text, binary or a close".into(),
-            4=>return Err(invalid("a mapper sends only on its own socket")),
-            5=>return Err(invalid("a socket sends only from a mutation's answer or its own mapper")),
-            6=>return Err(invalid("the socket is not open")),
-            7=>format!("QuotaExceededError: socket {label} exceeds 256 operations"),
-            8=>format!("QuotaExceededError: socket {label} exceeds 1 MiB"),
-            9=>"QuotaExceededError: socket buffer exceeds 1 MiB".into(),
-            _=>unreachable!()
-        };
+        let call=store.socket_call;
+        '''+encode+'''let mut call=[state[0],state[1],state[2],0,store.sockets.len() as u64];
+        let (kind,code,data)=match &op{SocketOp::Text(s)=>(0,0,s.as_bytes()),SocketOp::Binary(b)=>(1,0,b.as_slice()),SocketOp::Close{code,reason}=>(2,*code as u32,reason.as_bytes()),_=>(3,0,&[][..])};
+        let result=seam_k::seam_store_socket_send(&rows,&transport,&mut staged,&mut call,self.resource as u64,self.ticket,kind,code,data.len() as u64).unwrap();
+        if result==0{
+            let mut hdr=[0;3];
+            let mut dst=vec![0;data.len()];
+            let p=3*(call[4] as usize-1);
+            let n=seam_k::seam_store_socket_payload(&staged[p..],code,data,&mut hdr,&mut dst).unwrap();
+            assert_eq!(n as usize,dst.len());
+            let item=match hdr[1]{
+                0=>SocketOp::Text(String::from_utf8(dst).unwrap()),
+                1=>SocketOp::Binary(dst),
+                2=>SocketOp::Close{code:hdr[2] as u16,reason:String::from_utf8(dst).unwrap()},
+                _=>unreachable!()
+            };
+            store.sockets.push((hdr[0] as usize,item));
+            return Ok(())
+        }
+        let message=crate::wire::text(128,|b|seam_k::seam_store_socket_error(result,seam_k::seam_store_socket_mapper(&call)?,b));
         if call[3]!=0{store.socket_overload=Some(message.clone())}
         Err(DataError::Unavailable(message))''')
     replace('store','is_granted','''let mut names=Vec::new();
