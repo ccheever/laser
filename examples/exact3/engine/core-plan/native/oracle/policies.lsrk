@@ -1,0 +1,143 @@
+fn cp_native_test_tables(kind: u32, data: Slice[u8]) -> bool:
+	for i in 0..<321:
+		let at=i*5
+		if cp_native_tables_binding(kind:,id:i,scene:false,stdlib:true)!=as_u32(data[at]): return false
+		if cp_native_tables_binding(kind:,id:i,scene:true,stdlib:true)!=as_u32(data[at+1]): return false
+		if cp_presentation_selects(kind:,id:i)!=(data[at+2]!=0): return false
+		if cp_native_tables_literal_viewport_cover(kind:,id:i,literal:b"cover")!=(data[at+3]!=0): return false
+		if cp_native_tables_binding_is_refreshing(kind:,id:i,code:b"example")!=(data[at+4]!=0): return false
+	return true
+
+fn cp_native_test_owners(data: Slice[u8]) -> bool:
+	for i in 0..<256:
+		if cp_native_tables_is_refresh_owner(as_u8(i))!=(data[i]!=0): return false
+	return true
+
+fn cp_native_test_style(id,tag: u32, num: u64, s: Slice[u8], carries: bool, rotation: u64, layout,origin: bool, data: Slice[u8]) -> bool:
+	var row: FixedArray[u32,75]=fixed_new()
+	var ids: FixedArray[u32,1]=fixed_new()
+	ids[0]=65536+id
+	let ok=cp_presentation_style(id:,tag:,number:num,s:,ends:ids.as_slice().take(0),edit row:row.as_mut_slice())
+	if cp_presentation_carries(kind:1,id:,ok:)!=carries: return false
+	if cp_presentation_planar_rotation(kind:1,id:,ok:,row:row.as_slice())!=rotation: return false
+	if cp_presentation_scale_origin(kind:1,id:,direct:tag==1,gesture:false,bindings:ids.as_slice())!=origin: return false
+	if (id==143 and ok and cp_presentation_uses_layout_motion(row.as_slice().tail(4).take(1)))!=layout: return false
+	let styled=cp_presentation_styled(present:row[2]!=0,angle:row[14],continuous:row[0]!=0,touch:row[3],transitions:row[4],target:false)
+	if styled!=(data.read_u32_le(0)==1): return false
+	if not styled: return true
+	if row[0]!=data.read_u32_le(4) or row[3]!=data.read_u32_le(8) or row[4]!=data.read_u32_le(12): return false
+	if (row[2]!=0)!=(data.read_u32_le(16)!=0): return false
+	for i in 0..<64:
+		if row[11+i]!=data.read_u32_le(20+i*4): return false
+	return true
+
+fn cp_native_test_styled(m: u32, expected: bool, rotation: u64) -> bool:
+	var x: u32=0
+	var a: u32=0
+	if (m&2)!=0: x=0x3f800000
+	if (m&4)!=0: a=0x420c0000
+	let present=(m&1)!=0
+	if cp_presentation_styled(present:,angle:a,continuous:(m&8)!=0,touch:m&16,transitions:m&32,target:(m&64)!=0)!=expected: return false
+	return cp_presentation_policy_planar_rotation(present:,x:,y:0,z:0xbf800000,angle:a)==rotation
+
+fn cp_native_test_nodes(raw,events,expected,bad: Slice[u8], pan: bool) -> bool:
+	var nodes: FixedArray[u32,21]=fixed_new()
+	for i in 0..<21:
+		nodes[i]=raw.read_u32_le(i*4)
+	var rows: FixedArray[u32,225]=fixed_new()
+	var ids: FixedArray[u32,6]=fixed_new()
+	if cp_presentation_hears_pan(events)!=pan: return false
+	let n=cp_presentation_invalid_handles(nodes:nodes.as_slice(),events:,edit dst:ids.as_mut_slice())
+	if n!=(as_u64(bad.len/8)<<32): return false
+	let size=bad.len/4
+	for i in 0..<size:
+		if ids[i]!=bad.read_u32_le(i*4): return false
+	let r=cp_presentation_resolve(nodes:nodes.as_slice(),events:,selection:false,edit rows:rows.as_mut_slice(),edit ids:ids.as_mut_slice())
+	let count=expected.len/20
+	if r!=(as_u64(count)<<32): return false
+	for i in 0..<count:
+		let at=i*20
+		let p=ids[i]*75
+		if ids[i]!=expected.read_u32_le(at): return false
+		if rows[p+8]!=expected.read_u32_le(at+4) or rows[p+9]!=expected.read_u32_le(at+8): return false
+		if rows[p+3]!=expected.read_u32_le(at+12) or rows[p+10]!=expected.read_u32_le(at+16): return false
+	return true
+
+@export_abi
+pub fn test_cp_native_guarded() -> bool:
+	var row: FixedArray[u32,75]=fixed_new()
+	var ends: FixedArray[u32,3]=fixed_new()
+	ends[0]=4
+	ends[1]=14
+	ends[2]=22
+	if not cp_presentation_style(id:143,tag:3,number:0,s:b"none all 1s    all 1s ",ends:ends.as_slice(),edit row:row.as_mut_slice()): return false
+	if row[4]!=16 or not cp_presentation_appkit_transition(ok:true,mask:row[4]): return false
+	if cp_presentation_android_motion_refusal(kind:1,id:143,painted:false,ok:true,row:row.as_slice())!=1: return false
+	if cp_presentation_android_motion_refusal(kind:1,id:143,painted:true,ok:true,row:row.as_slice())!=0: return false
+	if cp_presentation_style(id:143,tag:3,number:0,s:b"none all 1s    all 2s ",ends:ends.as_slice(),edit row:row.as_mut_slice()): return false
+	if not cp_presentation_style(id:76,tag:1,number:0,s:b"height 2s",ends:ends.as_slice(),edit row:row.as_mut_slice()): return false
+	if row[4]!=24 or cp_presentation_appkit_transition(ok:true,mask:row[4]): return false
+	if not cp_presentation_style(id:62,tag:1,number:0,s:b"360deg",ends:ends.as_slice(),edit row:row.as_mut_slice()): return false
+	if cp_presentation_android_motion_refusal(kind:1,id:62,painted:false,ok:true,row:row.as_slice())!=0: return false
+	if not cp_presentation_style(id:157,tag:1,number:0,s:b"90deg",ends:ends.as_slice(),edit row:row.as_mut_slice()): return false
+	return cp_presentation_android_motion_refusal(kind:1,id:157,painted:false,ok:true,row:row.as_slice())==3
+
+@export_abi
+pub fn test_cp_native_dataset() -> bool:
+	var code: FixedArray[u32,20]=fixed_new()
+	var stack: FixedArray[u8,5]=fixed_new()
+	code[1]=2
+	code[3]=13
+	code[4]=5
+	code[5]=29
+	code[6]=11
+	code[8]=10
+	code[9]=36
+	code[12]=11
+	code[13]=0
+	code[16]=20
+	code[17]=46
+	code[18]=1
+	if not cp_presentation_has_gesture(code:code.as_slice(),text:b"exact-gesture",edit stack:stack.as_mut_slice()): return false
+	if cp_presentation_has_gesture(code:code.as_slice(),text:b"exact-Gesture",edit stack:stack.as_mut_slice()): return false
+	code[6]=10
+	if cp_presentation_has_gesture(code:code.as_slice(),text:b"exact-gesture",edit stack:stack.as_mut_slice()): return false
+	code[9]=33
+	code[11]=9
+	if cp_presentation_has_gesture(code:code.as_slice(),text:b"exact-gesture",edit stack:stack.as_mut_slice()): return false
+	code[0]=65536+179
+	if cp_presentation_scale_origin(kind:1,id:117,direct:true,gesture:false,bindings:code.as_slice().take(1)): return false
+	return not cp_presentation_scale_origin(kind:1,id:117,direct:true,gesture:true,bindings:code.as_slice().take(0))
+
+@export_abi
+pub fn test_cp_native_bad_nodes() -> bool:
+	var nodes: FixedArray[u32,7]=fixed_new()
+	var dst: FixedArray[u32,2]=fixed_new()
+	nodes[0]=1
+	if cp_presentation_invalid_handles(nodes:nodes.as_slice(),events:b"",edit dst:dst.as_mut_slice())!=1: return false
+	nodes[0]=CP_NATIVE_NONE
+	nodes[4]=1
+	if cp_presentation_invalid_handles(nodes:nodes.as_slice(),events:b"",edit dst:dst.as_mut_slice().take_mut(1))!=2: return false
+	nodes[6]=1
+	return cp_presentation_invalid_handles(nodes:nodes.as_slice(),events:b"",edit dst:dst.as_mut_slice())==1
+
+@export_abi
+pub fn test_cp_native_drag_order() -> bool:
+	var props: FixedArray[u32,3]=fixed_new()
+	props[0]=76
+	props[1]=75
+	props[2]=76
+	if cp_native_drag_flags(props.as_slice().take(2))!=7 or cp_native_drag_flags(props.as_slice())!=3: return false
+	var nodes: FixedArray[u32,14]=fixed_new()
+	nodes[0]=CP_NATIVE_NONE
+	nodes[1]=9
+	nodes[8]=CP_NATIVE_NONE
+	nodes[9]=9
+	nodes[11]=1
+	nodes[13]=1
+	var rows: FixedArray[u32,150]=fixed_new()
+	rows[2]=11
+	rows[13]=0x3f800000
+	var ids: FixedArray[u32,2]=fixed_new()
+	if cp_presentation_resolve(nodes:nodes.as_slice(),events:b"\x0e",selection:false,edit rows:rows.as_mut_slice(),edit ids:ids.as_mut_slice())!=0x200000000: return false
+	return rows[2]==0 and rows[10]==1 and rows[83]==1

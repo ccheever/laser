@@ -1,5 +1,5 @@
 // Each node lends enclosing, literal id, height and photo names, presence
-// bits for those two bindings, selection boundary (2 absent), event end.
+// bits (7 means both with height last), selection boundary (2 absent), event end.
 fn cp_native_nodes_valid(nodes: Slice[u32], events: Slice[u8]) -> bool:
 	if nodes.len%7!=0: return false
 	let n=nodes.len/7
@@ -7,7 +7,7 @@ fn cp_native_nodes_valid(nodes: Slice[u32], events: Slice[u8]) -> bool:
 	for i in 0..<n:
 		let at=i*7
 		if nodes[at]!=CP_NATIVE_NONE and nodes[at]>=n: return false
-		if nodes[at+4]>3 or nodes[at+5]>2: return false
+		if (nodes[at+4]>3 and nodes[at+4]!=7) or nodes[at+5]>2: return false
 		if nodes[at+6]<start or nodes[at+6]>events.len: return false
 		start=nodes[at+6]
 	return start==events.len
@@ -76,13 +76,21 @@ pub fn cp_presentation_resolve(nodes: Slice[u32], events: Slice[u8], selection: 
 			rows[p+3]=rows[p+3]|4
 			if cp_native_hears(nodes:,events:,i:,event:39): rows[p+3]=rows[p+3]|8
 			if cp_native_hears(nodes:,events:,i:,event:91): rows[p+3]=rows[p+3]|16
-		for j in 0..<2:
+		for order in 0..<2:
+			var j=order
+			if nodes[i*7+4]==7: j=1-order
 			if (nodes[i*7+4]&(1<<j))==0: continue
 			let link=cp_native_drag(nodes:,events:,i:,photo:j==1)
 			if link!=0:
 				rows[as_u32(link)*CP_NATIVE_ROW+10]=1
 				rows[p+8]=as_u32(link>>32)
 				rows[p+9]=j
+		// If a later child names an otherwise inactive ancestor, Rust
+		// inserts a fresh default row, without discarded zero rotations.
+		if rows[p+8]==0 and rows[p+1]==2 and not cp_presentation_styled(present:rows[p+2]==11,angle:rows[p+14],continuous:rows[p]!=0,touch:rows[p+3],transitions:rows[p+4],target:false):
+			rows[p+2]=0
+			for k in 11..<75:
+				rows[p+k]=0
 	var count: u32=0
 	for i in 0..<n:
 		let p=i*CP_NATIVE_ROW
@@ -142,3 +150,13 @@ pub fn cp_presentation_scale_origin(kind,id: u32, direct,gesture: bool, bindings
 		let style=bindings[i]&65535
 		if style==60 or style==179 or style==158 or style==62 or style==157 or style==143: return false
 	return true
+
+@export_abi
+pub fn cp_native_drag_flags(props: Slice[u32]) -> u32:
+	var flags: u32=0
+	for i in 0..<props.len:
+		if props[i]==75:
+			flags=flags|1
+			if (flags&2)!=0: flags=7
+		if props[i]==76: flags=(flags&1)|2
+	return flags
