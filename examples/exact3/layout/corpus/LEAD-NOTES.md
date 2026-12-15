@@ -113,6 +113,7 @@ Stage the named files as siblings with shared.lsrk. Import each type from its de
 * Import `shared/cases.lsrk` for Vec<(String, Node)>. Append names and root IDs in order, find the first matching name and rebind its root. Discard a failed draft. Use `lc_case_append`, `lc_case_find`, `lc_case_root` in `aligned_collapse.rs`, `block_justify.rs`, `button_box.rs`, `clamp.rs`, `clearance_nested.rs`, `floats.rs`, `margins.rs`, `rtl_overflow.rs`, `rtl_placement.rs`, `style_support.rs`, `viewport_direction.rs`, `writing_mode.rs`.
 * Import `shared/readings.lsrk` for Reading, Emitted and Seeds. Collect Reading variants, retain refusal bytes separately from traps and apply seed shifts before publishing a frame. Use `lc_reading_add`, `lc_reading_first`, `lc_seed_default`, `lc_seed_origin` in `calculated_width.rs`, `clamp.rs`.
 * Import `shared/captures.lsrk` for Capture and Expected batches. Append ordered seed records, locate a capture by its full 64-bit seed and replace its frame or digest span without changing its key. Use `lc_capture_put`, `lc_capture_find`, `lc_capture_relocate` in `clamp.rs`.
+* Import `shared/visitors.lsrk` for Node predicates and edit visitors. Replace node predicates with named operations and select reduction edits by the stored operation tag. Traverse only the caller-selected generating boxes. Use `lc_node_first_empty`, `lc_node_first_text`, `lc_node_clear` in `writing_mode.rs`.
 
 ### captures
 
@@ -126,6 +127,7 @@ Stage the named files as siblings with shared.lsrk. Import each type from its de
 * Import `shared/nodes.lsrk` for document::Node children and text. Reserve child slots, link preorder IDs and edit text spans. Discard the draft on failed allocation. Use `lc_node_new`, `lc_node_text`, `lc_node_append`, `lc_node_find`, `lc_node_link` in `column_context.rs`, `column_intrinsic.rs`, `column_nested.rs`, `column_overflow.rs`, `column_row_height.rs`, `fragment_baseline.rs`.
 * Import `shared/cases.lsrk` for Vec<(String, Node)>. Append names and root IDs in order, find the first matching name and rebind its root. Discard a failed draft. Use `lc_case_append`, `lc_case_find`, `lc_case_root` in `column_context.rs`, `column_intrinsic.rs`, `column_nested.rs`, `column_overflow.rs`, `column_row_height.rs`, `column_short.rs`, `columns.rs`, `fragment_baseline.rs`.
 * Import `shared/frames.lsrk` for Frame and interval lists. Store optional frame rows and edit ordered text, piece or fragment spans. Channel flags 4, 8 and 16 preserve present empty lists. Use `lc_frame_new`, `lc_frame_rect`, `lc_frame_lists` in `column_intrinsic.rs`, `column_nested.rs`, `column_short.rs`.
+* Import `shared/visitors.lsrk` for Node predicates and edit visitors. Replace node predicates with named operations and select reduction edits by the stored operation tag. Traverse only the caller-selected generating boxes. Use `lc_node_first_empty`, `lc_node_first_text`, `lc_node_clear` in `column_nested.rs`, `column_short.rs`.
 
 ### computed
 
@@ -156,6 +158,7 @@ Stage the named files as siblings with shared.lsrk. Import each type from its de
 * Import `shared/frames.lsrk` for Frame and interval lists. Store optional frame rows and edit ordered text, piece or fragment spans. Channel flags 4, 8 and 16 preserve present empty lists. Use `lc_frame_new`, `lc_frame_rect`, `lc_frame_lists` in `equivalent.rs`.
 * Import `shared/readings.lsrk` for Reading, Emitted and Seeds. Collect Reading variants, retain refusal bytes separately from traps and apply seed shifts before publishing a frame. Use `lc_reading_add`, `lc_reading_first`, `lc_seed_default`, `lc_seed_origin` in `equivalent.rs`.
 * Import `shared/session.lsrk` for Browser and Client request session. Drive the request, reply and close sequence for Browser and Client. Reject stale completions and always reap a started child. Use `lc_browser_session`, `lc_browser_send`, `lc_browser_stop`, `lc_browser_ack` in `equivalent_tests.rs`.
+* Import `shared/visitors.lsrk` for Node predicates and edit visitors. Replace node predicates with named operations and select reduction edits by the stored operation tag. Traverse only the caller-selected generating boxes. Use `lc_node_first_empty`, `lc_node_first_text`, `lc_node_clear` in `equivalent.rs`.
 
 ### flex
 
@@ -188,6 +191,7 @@ The scroll_flex adapter now converts the name and tree returned by lc_flex_gutte
 * Import `shared/readings.lsrk` for Reading, Emitted and Seeds. Collect Reading variants, retain refusal bytes separately from traps and apply seed shifts before publishing a frame. Use `lc_reading_add`, `lc_reading_first`, `lc_seed_default`, `lc_seed_origin` in `ledger.rs`, `reduce.rs`.
 * Import `shared/captures.lsrk` for Capture and Expected batches. Append ordered seed records, locate a capture by its full 64-bit seed and replace its frame or digest span without changing its key. Use `lc_capture_put`, `lc_capture_find`, `lc_capture_relocate` in `ledger.rs`, `reduce.rs`.
 * Import `shared/session.lsrk` for Browser and Client request session. Drive the request, reply and close sequence for Browser and Client. Reject stale completions and always reap a started child. Use `lc_browser_session`, `lc_browser_send`, `lc_browser_stop`, `lc_browser_ack` in `reduce.rs`, `reduce_tests.rs`.
+* Import `shared/visitors.lsrk` for Node predicates and edit visitors. Replace node predicates with named operations and select reduction edits by the stored operation tag. Traverse only the caller-selected generating boxes. Use `lc_node_first_empty`, `lc_node_first_text`, `lc_node_clear` in `ledger.rs`, `reduce.rs`.
 
 ### position
 

@@ -83,3 +83,12 @@ The [waiting list](SEAMS.tsv) counts each partial file once per applicable seam.
 * `pub fn lc_box_extra(edit extras: Arena[LcExtra], edit item: LcBox, value: LcExtra) -> bool`
 * `pub fn lc_control_push(edit rows: Arena[LcControl], value: LcControl, bytes, boxes: u32) -> bool`
 * `pub fn lc_control_find(edit rows: Arena[LcControl], root: u32) -> u32`
+
+## Node predicates and edit visitors
+
+[shared/visitors.lsrk](shared/visitors.lsrk) Replace node predicates with named operations and select reduction edits by the stored operation tag. Traverse only the caller-selected generating boxes.
+
+* `from "shared.lsrk" import LcNode`
+* `pub fn lc_node_first_empty(edit rows: Arena[LcNode]) -> u32`
+* `pub fn lc_node_first_text(edit rows: Arena[LcNode]) -> u32`
+* `pub fn lc_node_clear(edit rows: Arena[LcNode], index, kind: u32) -> bool`

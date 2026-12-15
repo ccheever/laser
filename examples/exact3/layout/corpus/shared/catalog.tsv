@@ -7,3 +7,4 @@ readings	Reading, Emitted and Seeds	Collect Reading variants, retain refusal byt
 captures	Capture and Expected batches	Append ordered seed records, locate a capture by its full 64-bit seed and replace its frame or digest span without changing its key.
 session	Browser and Client request session	Drive the request, reply and close sequence for Browser and Client. Reject stale completions and always reap a started child.
 controls	Control with C, Part and Extra	Collect Control roots and C boxes with ordered text and child parts. Publish only checked family, name and job-root references.
+visitors	Node predicates and edit visitors	Replace node predicates with named operations and select reduction edits by the stored operation tag. Traverse only the caller-selected generating boxes.
