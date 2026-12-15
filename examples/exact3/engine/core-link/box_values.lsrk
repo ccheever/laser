@@ -13,3 +13,15 @@ pub fn cl_units(bits, scale: u32) -> u64:
 	if result< -2147483648 or result>2147483647: return 4294967296
 	if f64_to_f32(i64_to_f64(result)/factor)!=n: return 4294967296
 	return as_u64(as_u32(result))
+
+// Wire IDs from exact_core::style_ir::StylePropId. Padding, limits,
+// border widths/styles and alignment occupy the contiguous run 28..44.
+@export_abi
+pub fn cl_box_supports(id: u32) -> bool:
+	if id==1 or id==2 or id==17 or id==64 or id==71: return true
+	if id>=6 and id<=8: return true
+	if id>=12 and id<=14: return true
+	if id>=19 and id<=45: return true
+	if id>=47 and id<=52: return true
+	if id>=60 and id<=62: return true
+	return id>=76 and id<=84
