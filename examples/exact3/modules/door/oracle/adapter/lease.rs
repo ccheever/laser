@@ -34,6 +34,7 @@ impl Store {
     pub fn transaction(&self, reg: &mut HostCoordinatorRegistry, op: u32, args: &[u64]) -> u64 {
         reg.0.transfer(self);
         let status = self.call(op, args);
+        reg.0.call(134, &[]);
         self.transfer(&reg.0);
         status
     }
@@ -271,6 +272,7 @@ impl crate::ModuleDoor {
     ) -> u64 {
         self.leases.0.lend_leases(&self.session);
         let status = self.session.transaction(reg, op, args);
+        self.leases.0.call(134, &[]);
         self.session.lend_leases(&self.leases.0);
         status
     }

@@ -22,6 +22,8 @@ def source(root):
     return code
 faults=[("state[0]==key","state[0]!=key"),("state[1]==key and","state[1]==key or"),
         ("if same: return false","if same: return true"),("state[p]==offset","state[p]!=offset"),
-        ("state[4]=0","state[4]=1"),("n<=limit","n<limit")]
+        ("state[4]=0","state[4]=1"),("n<=limit","n<limit"),
+        ("high<=0xffffffff","high<0xffffffff"),("low>>32","low>>31"),
+        ("high<=0xffffffff","high<=0x100000000")]
 batch=32
 prelude=["\tvar cache: FixedArray[u64, 38]=fixed_new()", "\tcache[3]=1"]

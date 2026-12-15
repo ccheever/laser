@@ -1,0 +1,136 @@
+"""Put only the runtime adapter and generated ABI into an isolated Cargo tree."""
+import csv
+import os
+import re
+import shutil
+from pathlib import Path
+import subprocess
+
+
+def install(oracle, work, dest):
+    src = dest / 'cli/src'
+    impl = (src/'spec.rs').read_text()
+    for family, name in enumerate(['ArgKind', 'SideEffect', 'Progress', 'Cancellation']):
+        a = impl.index('impl ' + name + ' {')
+        b = impl.index('\n}', a)+2
+        impl = impl[:a] + f"""impl {name} {{
+    pub fn word(self) -> &'static str {{
+        crate::bridge::word({family}, self as u32)
+    }}
+}}""" + impl[b:]
+    impl = impl[:impl.index('impl OpSpec {')] + """impl OpSpec {
+    pub fn writes(&self) -> bool { crate::bridge::writes(self) }
+    pub fn usage(&self) -> String { crate::bridge::usage(self) }
+}
+"""
+    (src/'spec.rs').write_text(impl)
+    (src/'help.rs').write_text('pub use crate::bridge::{parser_refusals, top, total_bytes, verb};\n')
+    (src/'reference.rs').write_text('pub use crate::bridge::page;\n')
+    with (src/'lib.rs').open('a') as f:
+        f.write('\nmod bridge;\n')
+    bindings(oracle, work, src)
+    build = dest/'cli/build.rs'
+    cargo = """fn main() {
+    println!("cargo:rustc-link-search=native={}", std::env::var("XCLI_BUILD").unwrap());
+    println!("cargo:rustc-link-lib=static=manual");
+"""
+    build.write_text(build.read_text().replace('fn main() {', cargo))
+    for name in ['src/spec.rs', 'src/help.rs', 'src/reference.rs']:
+        assert 'crate::bridge' in (dest/'cli'/name).read_text()
+
+
+def run_suite(dest, package, label, target):
+    args = ['cargo', 'test', '--offline', '--locked', '--no-fail-fast', '-p', package]
+    if package == 'exact-session-verify':
+        args += ['--test', 'cli']
+    log = target/'xcli'/f'{label}-{package}.log'
+    with log.open('w') as out:
+        p = subprocess.run(args, cwd=dest, text=True, stdout=out, stderr=subprocess.STDOUT)
+    text = log.read_text()
+    counts = re.findall(r'test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored', text)
+    failures = re.findall(r'^test (.+?) \.\.\. FAILED$', text, re.M)
+    result = dict(command=' '.join(args), exit=p.returncode, passed=sum(int(x[0]) for x in counts),
+                  failed=sum(int(x[1]) for x in counts), ignored=sum(int(x[2]) for x in counts),
+                  failures=sorted(failures))
+    if p.returncode:
+        result['output'] = [line.strip() for line in text.splitlines() if
+                            'candidate failed the ' in line or 'incomplete (hostless):' in line
+                            and ('left:' in line or 'right:' in line)
+                            or 'called `Option::unwrap()`' in line]
+    print(label, result, flush=True)
+    if p.returncode:
+        print(text[-1600:])
+    return result
+
+
+def integration(oracle, work, tree):
+    target = Path(os.environ['CARGO_TARGET_DIR'])
+    dest = target/'xcli'/'workspace'
+    if dest.exists():
+        assert (dest / '.xcli-overlay').is_file(), 'refusing to replace an unrelated directory'
+        shutil.rmtree(dest)
+    def ignore(folder, names):
+        return {'.git','target'} if Path(folder) == tree else set()
+    shutil.copytree(tree, dest, symlinks=True, ignore=ignore)
+    (dest/'.xcli-overlay').touch()
+    # The session derives its Unix socket name from the temporary directory.
+    # Keep the test roots short even when the Cargo workspace is nested.
+    temp = Path(os.environ.get('XCLI_TEST_TMPDIR',target/'t'))
+    temp.mkdir(parents=True,exist_ok=True)
+    os.environ.update(TMPDIR=str(temp), EXACT3_FEEDBACK_CONFIG_DIR=str(work/'config'), CARGO_PROFILE_DEV_DEBUG='0',
+                      EXACT_SESSION_TEST_PREBUILT='1', RUST_TEST_THREADS='2',
+                      EXACT_VERIFY_TEST_BINARY=str(target/'debug'/'exact'), XCLI_BUILD=str(work))
+    os.environ.pop('EXACT_BLESS', None)
+    runs = {}
+    for label in ['stock', 'adapter']:
+        if label == 'adapter':
+            install(oracle, work, dest)
+        runs[label] = {package: run_suite(dest, package, label, target)
+                       for package in ('exact-cli', 'exact-session-verify')}
+    # The overlay can replace three implementations and add module and
+    # linkage glue. Check every tracked test and all other original files.
+    with (oracle.parent/'coverage.csv').open() as f:
+        paths = [r['rust_path'] for r in csv.DictReader(f)]
+    paths.append('session/verify/tests/cli.rs')
+    changed = [p for p in paths if (tree/p).read_bytes() != (dest/p).read_bytes()]
+    assert sorted(changed) == ['cli/build.rs', 'cli/src/help.rs', 'cli/src/lib.rs',
+                               'cli/src/reference.rs', 'cli/src/spec.rs'], changed
+    # Compare the exceptions as well as the successful case names.
+    for package in runs['stock']:
+        def names(label):
+            text = (target/'xcli'/f'{label}-{package}.log').read_text()
+            return sorted(re.findall(r'^test (.+?) \.\.\. (ok|FAILED|ignored)', text, re.M))
+        expected, actual = names('stock'), names('adapter')
+        for label, outcomes in [('stock', expected), ('adapter', actual)]:
+            r = runs[label][package]
+            r['named_cases'] = len(outcomes)
+            r['all_cases_named'] = len(outcomes) == r['passed'] + r['failed'] + r['ignored']
+        runs['adapter'][package]['same_test_outcomes'] = (expected == actual and all(
+            row[package]['all_cases_named'] for row in runs.values()))
+    return runs
+
+
+def bindings(oracle, work, src):
+    for name in ['pack.rs', 'bridge.rs']:
+        shutil.copy(oracle/'adapter'/name, src/name)
+    shutil.copy(oracle/'grammar.bin', src)
+    shutil.copy(work/'abi/manual.rs', src)
+    (src/'intern.txt').write_text(''.join(row.split('\t')[2]+'\n'
+                                         for row in (oracle/'words.tsv').read_text().splitlines()))
+
+def probe(oracle, work, link, run):
+    bindings(oracle, work, work)
+    shutil.copy(oracle/'adapter/probe.rs', work)
+    shutil.copy(oracle/'adapter/generated.rs', work)
+    text = (work/'bridge.rs').read_text()
+    skip = {'word':'""','usage':'String::new()','writes':'false','verb':'String::new()',
+            'top':'String::new()','parser_refusals':'Vec::new()','total_bytes':'0','page':'String::new()'}
+    for name, result in skip.items():
+        a = text.index('{', text.index('pub fn '+name+'('))
+        b = text.index('\n}', a)
+        text = text[:a+1] + '\n    '+result+text[b:]
+    (work/'skipped.rs').write_text(text)
+    link(work/'probe.rs', 'probe', '-L', '.', '-lstatic=manual')
+    count = int(run(work/'probe'))
+    shutil.copyfile(work/'generated.json', oracle/'generated.json')
+    return count

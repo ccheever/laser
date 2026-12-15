@@ -63,7 +63,8 @@ impl PlanBuilder {
     pub fn from_plan(plan: Plan) -> Self {
         let mut b = Self::fresh();
         let (fields, rows, text) = crate::builder_carrier::columns(&plan);
-        assert!(b.session.get_mut().resume(0, &fields, &rows, &text, &plan.data, &plan.code).unwrap());
+        let flags = crate::builder_carrier::presence(&plan);
+        assert!(b.session.get_mut().resume(0, &fields, &flags, &rows, &text, &plan.data, &plan.code).unwrap());
         b
     }
 

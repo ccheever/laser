@@ -1,0 +1,281 @@
+file	line	class	was	became	result	seconds	source
+axes.lsrk	7	1	mode==LA_WRITING_MODE_VERTICAL_RL or mode==LA_WRITING_MODE_SIDEWAYS_RL	true	refused	4	if mode==LA_WRITING_MODE_VERTICAL_RL or mode==LA_WRITING_MODE_SIDEWAYS_RL: return LaIndexPair(first: 1, second: 3)
+axes.lsrk	10	1	==	!=	refused	4	if mode==LA_WRITING_MODE_HORIZONTAL_TB:
+axes.lsrk	13	1	rtl!=(mode==LA_WRITING_MODE_SIDEWAYS_LR)	true	refused	6	if rtl!=(mode==LA_WRITING_MODE_SIDEWAYS_LR): return LaIndexPair(first: 2, second: 0)
+axes.lsrk	20	1	==	!=	refused	4	if index==0: return s.top
+axes.lsrk	21	1	==	!=	refused	5	if index==1: return s.right
+axes.lsrk	22	1	==	!=	refused	4	if index==2: return s.bottom
+axes.lsrk	22	1	index==2	false	refused	5	if index==2: return s.bottom
+axes.lsrk	30	1	writing.mode==LA_WRITING_MODE_HORIZONTAL_TB	false	refused	4	if writing.mode==LA_WRITING_MODE_HORIZONTAL_TB: return LaUnitPair(first: size.width, second: size.height)
+axes.lsrk	30	1	==	!=	refused	5	if writing.mode==LA_WRITING_MODE_HORIZONTAL_TB: return LaUnitPair(first: size.width, second: size.height)
+axes.lsrk	34	1	==	!=	refused	5	if writing.mode==LA_WRITING_MODE_HORIZONTAL_TB: return LaLayoutSize(width: size.first, height: size.second)
+axes.lsrk	41	1	writing.mode==LA_WRITING_MODE_VERTICAL_RL	true	refused	4	if writing.mode==LA_WRITING_MODE_VERTICAL_RL: b=as_i64(parent.second)-%b-%as_i64(child.second)
+axes.lsrk	41	1	writing.mode==LA_WRITING_MODE_VERTICAL_RL	false	refused	5	if writing.mode==LA_WRITING_MODE_VERTICAL_RL: b=as_i64(parent.second)-%b-%as_i64(child.second)
+axes.lsrk	50	1	>	>=	SURVIVED	4	if a>b: return a
+axes.lsrk	69	1	==	!=	refused	5	return value.tag==LA_GRID_ALIGNMENT_STANDARD and value.align_self==LA_ALIGN_SELF_AUTO
+axes.lsrk	78	1	axis==1	false	refused	5	if axis==1:
+axes.lsrk	81	1	gd_auto_alignment(own) and self_align!=LA_ALIGN_SELF_AUTO	true	refused	6	if gd_auto_alignment(own) and self_align!=LA_ALIGN_SELF_AUTO:
+axes.lsrk	81	1	and	or	refused	6	if gd_auto_alignment(own) and self_align!=LA_ALIGN_SELF_AUTO:
+axes.lsrk	82	1	false	true	SURVIVED	3	own=LaGridAlignment(tag: LA_GRID_ALIGNMENT_STANDARD, align_self: self_align, safe: false)
+axes.lsrk	85	1	gd_auto_alignment(own)	false	refused	5	if gd_auto_alignment(own): own=inherited
+axes.lsrk	95	1	==	!=	refused	5	if axis==1:
+axes.lsrk	103	1	(margins&2)==0	true	refused	4	if (margins&2)==0: after=0
+axes.lsrk	103	1	==	!=	refused	5	if (margins&2)==0: after=0
+axes.lsrk	106	1	==	!=	refused	6	if margins==0: return start+%(gd_high(a: 0, b: free)/2)
+axes.lsrk	107	1	margins==2	false	refused	4	if margins==2: return start+%gd_high(a: 0, b: free)
+axes.lsrk	107	1	==	!=	refused	5	if margins==2: return start+%gd_high(a: 0, b: free)
+axes.lsrk	107	1	margins==2	true	refused	4	if margins==2: return start+%gd_high(a: 0, b: free)
+axes.lsrk	108	1	==	!=	refused	5	if margins==1: return start
+axes.lsrk	108	1	margins==1	true	refused	5	if margins==1: return start
+axes.lsrk	109	1	((as_u32(item.safe)>>axis)&1)!=0 and free<0	false	refused	5	if ((as_u32(item.safe)>>axis)&1)!=0 and free<0: return start
+axes.lsrk	109	1	((as_u32(item.safe)>>axis)&1)!=0 and free<0	true	refused	7	if ((as_u32(item.safe)>>axis)&1)!=0 and free<0: return start
+axes.lsrk	110	1	or	and	refused	5	if align==LA_ALIGN_SELF_END or align==LA_ALIGN_SELF_FLEX_END or align==LA_ALIGN_SELF_LAST_BASELINE: return start+%free
+axes.lsrk	111	1	align==LA_ALIGN_SELF_CENTER	true	refused	5	if align==LA_ALIGN_SELF_CENTER: return start+%(free/2)
+axes.lsrk	111	1	align==LA_ALIGN_SELF_CENTER	false	refused	5	if align==LA_ALIGN_SELF_CENTER: return start+%(free/2)
+axes.lsrk	117	1	axis==1	true	refused	5	if axis==1: align=item.align_block
+axes.lsrk	119	1	not last and align!=LA_ALIGN_SELF_BASELINE	true	refused	5	if not last and align!=LA_ALIGN_SELF_BASELINE: return 0
+axes.lsrk	119	1	!=	==	refused	5	if not last and align!=LA_ALIGN_SELF_BASELINE: return 0
+axes.lsrk	122	1	false	true	SURVIVED	6	var reversed=false
+axes.lsrk	125	1	true	false	refused	6	reversed=gd_reversed(writing: parent, y: true)
+axes.lsrk	133	1	!=	==	refused	4	if last!=reversed: return value|(as_u64(1)<<33)
+axes.lsrk	133	1	last!=reversed	true	refused	5	if last!=reversed: return value|(as_u64(1)<<33)
+box.lsrk	25	1	false	true	SURVIVED	5	var result=GdAxisResult(ok: false, diagnostic: 0, minimum: 0, maximum: LU_MAX, basis: LaOptionalUnit(present: false, raw: 0), definite: false)
+box.lsrk	26	1	and	or	refused	4	if not ignore_size and not ignore_bounds:
+box.lsrk	28	1	not low.ok	false	refused	5	if not low.ok:
+box.lsrk	31	1	low.value.present	false	refused	4	if low.value.present: result.minimum=low.value.raw
+box.lsrk	38	1	fixed.present	false	refused	4	if fixed.present:
+box.lsrk	39	1	true	false	refused	4	basis=LaOptionalUnit(present: true, raw: gd_box_inner(raw: fixed.raw, edges:))
+box.lsrk	42	1	not ignore_size	false	refused	4	if not ignore_size:
+box.lsrk	44	1	not own.ok	false	refused	4	if not own.ok:
+box.lsrk	84	1	and	or	refused	4	if minimum.tag==LA_LENGTH_VALUE_AUTO and (overflow==LA_OVERFLOW_VISIBLE or overflow==LA_OVERFLOW_CLIP): flags=flags|mask
+box.lsrk	84	1	==	!=	refused	4	if minimum.tag==LA_LENGTH_VALUE_AUTO and (overflow==LA_OVERFLOW_VISIBLE or overflow==LA_OVERFLOW_CLIP): flags=flags|mask
+box.lsrk	97	1	==	!=	refused	4	if code==LU_NAN_INPUT: return LA_UNIT_DIAGNOSTIC_NAN_INPUT
+box.lsrk	99	1	code==LU_EMPTY_DENOMINATOR	true	refused	4	if code==LU_EMPTY_DENOMINATOR: return LA_UNIT_DIAGNOSTIC_ZERO_DENOMINATOR
+box.lsrk	99	1	==	!=	refused	4	if code==LU_EMPTY_DENOMINATOR: return LA_UNIT_DIAGNOSTIC_ZERO_DENOMINATOR
+box.lsrk	100	1	code==LU_FACTOR_CLAMPED	false	refused	5	if code==LU_FACTOR_CLAMPED: return LA_UNIT_DIAGNOSTIC_FACTOR_CLAMPED
+box.lsrk	100	1	==	!=	refused	4	if code==LU_FACTOR_CLAMPED: return LA_UNIT_DIAGNOSTIC_FACTOR_CLAMPED
+box.lsrk	104	1	false	true	refused	4	return LaResolvedLength(ok: false, diagnostic:, value: LaOptionalUnit(present: false, raw: 0))
+box.lsrk	110	1	value.tag==LA_LENGTH_VALUE_CALC	false	refused	4	if value.tag==LA_LENGTH_VALUE_CALC: return calc
+box.lsrk	110	1	==	!=	refused	4	if value.tag==LA_LENGTH_VALUE_CALC: return calc
+box.lsrk	120	1	not	(removed)	refused	5	if not margin_status.ok: return margin_status
+box.lsrk	123	1	mode==LA_WRITING_MODE_SIDEWAYS_LR	false	refused	5	if mode==LA_WRITING_MODE_SIDEWAYS_LR: mode=LA_WRITING_MODE_VERTICAL_LR
+box.lsrk	123	1	mode==LA_WRITING_MODE_SIDEWAYS_LR	true	refused	5	if mode==LA_WRITING_MODE_SIDEWAYS_LR: mode=LA_WRITING_MODE_VERTICAL_LR
+box.lsrk	141	1	true	false	refused	4	space.fixed_block=LaFixed(present: input.definite_block.present, raw: input.definite_block.raw, definite: true)
+box.lsrk	142	1	true	false	refused	4	space.ignore_own_size=LaAxes(x: true, y: false)
+box.lsrk	142	1	false	true	refused	4	space.ignore_own_size=LaAxes(x: true, y: false)
+box.lsrk	147	1	sizing==LA_BOX_SIZING_BORDER_BOX and not content_box	true	refused	5	if sizing==LA_BOX_SIZING_BORDER_BOX and not content_box: return edges
+box.lsrk	155	1	and	or	refused	5	let bound_keyword=not ignore_bounds and (gd_intrinsic(minimum.first) or gd_intrinsic(max_inline))
+box.lsrk	157	1	not ignore_i and (as_u32(geom.has_basis)&1)==0 and not size_keyword and not bound_keyword	true	refused	4	if not ignore_i and (as_u32(geom.has_basis)&1)==0 and not size_keyword and not bound_keyword:
+box.lsrk	157	1	and	or	refused	4	if not ignore_i and (as_u32(geom.has_basis)&1)==0 and not size_keyword and not bound_keyword:
+box.lsrk	157	1	not	(removed)	refused	4	if not ignore_i and (as_u32(geom.has_basis)&1)==0 and not size_keyword and not bound_keyword:
+box.lsrk	161	1	==	!=	refused	4	if (as_u32(geom.has_basis)&1)==0 and (display==LA_DISPLAY_GRID or display==LA_DISPLAY_GRID_LANES) and offer.first.tag==LA_AVAILABLE_DEFINITE:
+box.lsrk	161	1	and	or	refused	4	if (as_u32(geom.has_basis)&1)==0 and (display==LA_DISPLAY_GRID or display==LA_DISPLAY_GRID_LANES) and offer.first.tag==LA_AVAILABLE_DEFINITE:
+box.lsrk	161	1	==	!=	refused	5	if (as_u32(geom.has_basis)&1)==0 and (display==LA_DISPLAY_GRID or display==LA_DISPLAY_GRID_LANES) and offer.first.tag==LA_AVAILABLE_DEFINITE:
+box.lsrk	161	1	==	!=	refused	5	if (as_u32(geom.has_basis)&1)==0 and (display==LA_DISPLAY_GRID or display==LA_DISPLAY_GRID_LANES) and offer.first.tag==LA_AVAILABLE_DEFINITE:
+box.lsrk	167	1	high.present	true	refused	5	if high.present: width=gd_smaller(a: width, b: high.raw)
+box.lsrk	172	1	bound_keyword and not fixed_inline	true	refused	4	if bound_keyword and not fixed_inline:
+box.lsrk	177	1	==	!=	refused	5	if preferred.word==LA_SIZE_KEYWORD_MAX_CONTENT: offer.first=LaAvailable(tag: LA_AVAILABLE_MAX_CONTENT, raw: 0)
+box.lsrk	178	1	not ignore_b and (as_u32(geom.has_basis)&2)==0 and (as_u32(geom.has_basis)&1)!=0	true	refused	5	if not ignore_b and (as_u32(geom.has_basis)&2)==0 and (as_u32(geom.has_basis)&1)!=0:
+box.lsrk	182	1	!=	==	refused	4	if definite and (as_u32(geom.has_basis)&2)!=0: geom.definite_block=1
+box.lsrk	195	1	not preferred.ok	true	refused	4	if not preferred.ok: return gd_error(gd_unit_error(preferred.diagnostic))
+box.lsrk	207	1	space.ignore_own_size.x	false	refused	4	if space.ignore_own_size.x: draft.ignore_own_size=1
+item.lsrk	17	1	false	true	refused	4	if fixed.present or available.tag!=LA_AVAILABLE_DEFINITE or replaced: return false
+item.lsrk	18	1	gd_intrinsic(size) or gd_intrinsic(minimum) or gd_intrinsic(maximum)	false	refused	4	if gd_intrinsic(size) or gd_intrinsic(minimum) or gd_intrinsic(maximum): return true
+item.lsrk	30	1	not t.ok	true	refused	4	if not t.ok: return t
+item.lsrk	33	1	not	(removed)	refused	4	if not l.ok: return l
+item.lsrk	79	1	not	(removed)	refused	4	if not bb.low.ok: return bb.low
+item.lsrk	79	1	not bb.low.ok	false	refused	4	if not bb.low.ok: return bb.low
+item.lsrk	93	1	specified.value.present	false	refused	4	if specified.value.present:
+item.lsrk	96	1	sizing==LA_BOX_SIZING_CONTENT_BOX	true	refused	4	if sizing==LA_BOX_SIZING_CONTENT_BOX: value=lu_add(a: gd_larger(a: 0, b: v), b: edges)
+item.lsrk	98	1	!=	==	refused	4	if item.align_block!=LA_ALIGN_SELF_NORMAL or (as_u32(item.has_margin)&12)!=12: return gd_none()
+item.lsrk	98	1	!=	==	refused	4	if item.align_block!=LA_ALIGN_SELF_NORMAL or (as_u32(item.has_margin)&12)!=12: return gd_none()
+item.lsrk	99	1	!=	==	refused	4	if space.fixed_inline.present or space.available.second.tag!=LA_AVAILABLE_DEFINITE: return gd_none()
+item.lsrk	116	1	not margins.ok	true	refused	4	if not margins.ok: return margins
+item.lsrk	123	1	and	or	refused	4	let block_stretch=not measure and not orthogonal and has_ratio and size.first.tag==LA_LENGTH_VALUE_AUTO and size.second.tag==LA_LENGTH_VALUE_AUTO and not gd_normal_or_stretch(draft.align_inline) and not replaced
+item.lsrk	123	1	and	or	refused	4	let block_stretch=not measure and not orthogonal and has_ratio and size.first.tag==LA_LENGTH_VALUE_AUTO and size.second.tag==LA_LENGTH_VALUE_AUTO and not gd_normal_or_stretch(draft.align_inline) and not replaced
+item.lsrk	125	1	not	(removed)	refused	4	if sizing==LA_BOX_SIZING_BORDER_BOX and not content_box: ratio_edges=LaUnitPair(first: 0, second: 0)
+item.lsrk	125	1	and	or	refused	4	if sizing==LA_BOX_SIZING_BORDER_BOX and not content_box: ratio_edges=LaUnitPair(first: 0, second: 0)
+item.lsrk	128	1	<	<=	refused	0	for axis in 0..<count:
+item.lsrk	141	1	and	or	refused	4	if measured and not orthogonal and axis==0 and draft.align_block!=LA_ALIGN_SELF_STRETCH:
+item.lsrk	141	1	and	or	refused	4	if measured and not orthogonal and axis==0 and draft.align_block!=LA_ALIGN_SELF_STRETCH:
+item.lsrk	141	1	measured and not orthogonal and axis==0 and draft.align_block!=LA_ALIGN_SELF_STRETCH	false	refused	4	if measured and not orthogonal and axis==0 and draft.align_block!=LA_ALIGN_SELF_STRETCH:
+item.lsrk	141	1	==	!=	refused	4	if measured and not orthogonal and axis==0 and draft.align_block!=LA_ALIGN_SELF_STRETCH:
+item.lsrk	144	1	not	(removed)	refused	4	normal_inline=not resolved.value.present
+item.lsrk	145	1	and	or	refused	5	let normal=align==LA_ALIGN_SELF_NORMAL and not replaced and (not has_ratio or normal_inline or (axis==1 and block_stretch))
+item.lsrk	145	1	==	!=	refused	4	let normal=align==LA_ALIGN_SELF_NORMAL and not replaced and (not has_ratio or normal_inline or (axis==1 and block_stretch))
+item.lsrk	145	1	not	(removed)	refused	4	let normal=align==LA_ALIGN_SELF_NORMAL and not replaced and (not has_ratio or normal_inline or (axis==1 and block_stretch))
+item.lsrk	146	1	==	!=	refused	4	let stretch=normal or (align==LA_ALIGN_SELF_STRETCH and (not replaced or measured))
+item.lsrk	149	1	block	false	refused	4	if block:
+item.lsrk	149	1	block	true	refused	4	if block:
+item.lsrk	153	1	and	or	refused	5	if stretch and no_auto and target.tag==LA_LENGTH_VALUE_AUTO and not gd_intrinsic(bounds.minimum) and not gd_intrinsic(bounds.maximum):
+item.lsrk	153	1	and	or	refused	4	if stretch and no_auto and target.tag==LA_LENGTH_VALUE_AUTO and not gd_intrinsic(bounds.minimum) and not gd_intrinsic(bounds.maximum):
+item.lsrk	154	1	not edge_status.ok	false	refused	5	if not edge_status.ok: return edge_status
+item.lsrk	157	1	and	or	refused	3	if normal_inline and align==LA_ALIGN_SELF_NORMAL:
+item.lsrk	157	1	==	!=	refused	4	if normal_inline and align==LA_ALIGN_SELF_NORMAL:
+item.lsrk	159	1	not	(removed)	refused	4	if not preferred.ok: return gd_error(gd_unit_error(preferred.diagnostic))
+item.lsrk	160	1	preferred.present	true	refused	5	if preferred.present:
+item.lsrk	160	1	preferred.present	false	refused	4	if preferred.present:
+item.lsrk	175	1	not next_space.fixed_inline.present and next_space.fixed_block.present and block_stretch	false	refused	4	if not next_space.fixed_inline.present and next_space.fixed_block.present and block_stretch:
+item.lsrk	177	1	not preferred.ok	true	refused	4	if not preferred.ok: return gd_error(gd_unit_error(preferred.diagnostic))
+item.lsrk	179	1	not edge_status.ok	true	refused	4	if not edge_status.ok: return edge_status
+item.lsrk	184	1	false	true	refused	4	next_space.fixed_block=LaFixed(present: false, raw: 0, definite: false)
+limits.lsrk	4	1	a<b	true	refused	4	if a<b: return a
+limits.lsrk	8	1	>	>=	SURVIVED	6	if a>b: return a
+limits.lsrk	18	1	and	or	refused	4	return value.tag==LA_LENGTH_VALUE_KEYWORD and value.word==LA_SIZE_KEYWORD_STRETCH
+limits.lsrk	21	1	==	!=	refused	4	return value.tag==LA_LENGTH_VALUE_AUTO or (value.tag==LA_LENGTH_VALUE_PX and (value.word&0x7fffffff)==0)
+limits.lsrk	21	1	==	!=	refused	6	return value.tag==LA_LENGTH_VALUE_AUTO or (value.tag==LA_LENGTH_VALUE_PX and (value.word&0x7fffffff)==0)
+limits.lsrk	32	1	not ignore_bounds	false	refused	4	if not ignore_bounds:
+limits.lsrk	33	1	gd_intrinsic(minimum)	false	refused	4	if gd_intrinsic(minimum):
+limits.lsrk	34	1	false	true	refused	6	low=gd_larger(a: low, b: gd_intrinsic_value(value: minimum, sizes: raw, has_offer: false, offer: 0))
+limits.lsrk	35	1	gd_intrinsic(maximum)	false	refused	4	if gd_intrinsic(maximum):
+limits.lsrk	40	1	not	(removed)	refused	4	if not ignore_preferred and gd_intrinsic(preferred):
+limits.lsrk	40	1	and	or	refused	4	if not ignore_preferred and gd_intrinsic(preferred):
+limits.lsrk	40	1	not ignore_preferred and gd_intrinsic(preferred)	true	refused	4	if not ignore_preferred and gd_intrinsic(preferred):
+limits.lsrk	41	1	preferred.word==LA_SIZE_KEYWORD_MIN_CONTENT	true	refused	4	if preferred.word==LA_SIZE_KEYWORD_MIN_CONTENT: return LaMinMaxSizes(min_content: a, max_content: a)
+limits.lsrk	41	1	preferred.word==LA_SIZE_KEYWORD_MIN_CONTENT	false	refused	4	if preferred.word==LA_SIZE_KEYWORD_MIN_CONTENT: return LaMinMaxSizes(min_content: a, max_content: a)
+limits.lsrk	46	1	false	true	SURVIVED	5	let style=LaScrollStyle(overflow:, mode: writing.mode, sizing: LA_BOX_SIZING_CONTENT_BOX, content_ratio: false, border: LaLayoutSides(top: 0, right: 0, bottom: 0, left: 0), gutter:)
+limits.lsrk	50	1	overflow.first>LA_OVERFLOW_CLIP or overflow.second>LA_OVERFLOW_CLIP	false	refused	5	if overflow.first>LA_OVERFLOW_CLIP or overflow.second>LA_OVERFLOW_CLIP: return false
+limits.lsrk	58	1	==	!=	refused	4	return ratio and inline_tag==LA_LENGTH_VALUE_AUTO and leaf!=LA_LEAF_SIZING_REPLACED
+limits.lsrk	58	1	and	or	refused	4	return ratio and inline_tag==LA_LENGTH_VALUE_AUTO and leaf!=LA_LEAF_SIZING_REPLACED
+limits.lsrk	58	1	and	or	refused	4	return ratio and inline_tag==LA_LENGTH_VALUE_AUTO and leaf!=LA_LEAF_SIZING_REPLACED
+limits.lsrk	66	1	line.present	false	refused	4	if line.present: return false
+limits.lsrk	67	1	!=	==	refused	5	return (reads&7)!=0 or gd_stretch(size) or gd_stretch(minimum) or gd_stretch(maximum)
+limits.lsrk	67	1	or	and	refused	4	return (reads&7)!=0 or gd_stretch(size) or gd_stretch(minimum) or gd_stretch(maximum)
+limits.lsrk	84	1	true	false	refused	5	return LaResolvedLength(ok: true, diagnostic: 0, value: LaOptionalUnit(present: true, raw:))
+limits.lsrk	92	1	==	!=	refused	4	if authored.tag==LA_LENGTH_VALUE_AUTO or (lower and gd_zero_minimum(authored)): return gd_some(fallback)
+limits.lsrk	92	1	authored.tag==LA_LENGTH_VALUE_AUTO or (lower and gd_zero_minimum(authored))	false	refused	5	if authored.tag==LA_LENGTH_VALUE_AUTO or (lower and gd_zero_minimum(authored)): return gd_some(fallback)
+limits.lsrk	92	1	authored.tag==LA_LENGTH_VALUE_AUTO or (lower and gd_zero_minimum(authored))	true	refused	5	if authored.tag==LA_LENGTH_VALUE_AUTO or (lower and gd_zero_minimum(authored)): return gd_some(fallback)
+limits.lsrk	92	1	and	or	refused	4	if authored.tag==LA_LENGTH_VALUE_AUTO or (lower and gd_zero_minimum(authored)): return gd_some(fallback)
+limits.lsrk	92	1	or	and	refused	4	if authored.tag==LA_LENGTH_VALUE_AUTO or (lower and gd_zero_minimum(authored)): return gd_some(fallback)
+limits.lsrk	93	1	not reply.ok	true	refused	5	if not reply.ok: return reply
+limits.lsrk	93	1	not reply.ok	false	refused	4	if not reply.ok: return reply
+limits.lsrk	94	1	not reply.value.present	false	refused	4	if not reply.value.present: return gd_some(fallback)
+limits.lsrk	94	1	not	(removed)	refused	4	if not reply.value.present: return gd_some(fallback)
+limits.lsrk	94	1	not reply.value.present	true	refused	3	if not reply.value.present: return gd_some(fallback)
+limits.lsrk	99	1	not low.ok	false	refused	4	if not low.ok: return low
+limits.lsrk	101	1	not	(removed)	refused	5	if not high.ok: return high
+limits.lsrk	107	1	not lo.ok	true	refused	4	if not lo.ok: return lo
+limits.lsrk	107	1	not	(removed)	refused	4	if not lo.ok: return lo
+limits.lsrk	110	1	not hi.ok	true	refused	4	if not hi.ok: return hi
+limits.lsrk	113	1	gd_intrinsic(preferred)	true	refused	4	if gd_intrinsic(preferred):
+limits.lsrk	117	1	pref_reply.value.present	false	refused	4	if pref_reply.value.present:
+live.lsrk	63	1	value.tag==LA_LENGTH_VALUE_CALC and value.word>=table.count	true	refused	5	if value.tag==LA_LENGTH_VALUE_CALC and value.word>=table.count: return gd_error(GD_GEO_BAD_CALC)
+live.lsrk	63	1	>=	>	refused	5	if value.tag==LA_LENGTH_VALUE_CALC and value.word>=table.count: return gd_error(GD_GEO_BAD_CALC)
+live.lsrk	70	1	code!=0	false	refused	5	if code!=0: return gd_error(gd_unit_error(code))
+live.lsrk	70	1	code!=0	true	refused	4	if code!=0: return gd_error(gd_unit_error(code))
+live.lsrk	77	1	result.diagnostic!=LU_NAN_INPUT	true	refused	5	if result.diagnostic!=LU_NAN_INPUT: return result
+live.lsrk	77	1	result.diagnostic!=LU_NAN_INPUT	false	SURVIVED	4	if result.diagnostic!=LU_NAN_INPUT: return result
+live.lsrk	78	1	<	<=	refused	0	for index in 0..<4:
+live.lsrk	80	1	==	!=	refused	5	if index==1: value=values.right
+live.lsrk	82	1	==	!=	refused	6	if index==3: value=values.left
+live.lsrk	82	1	index==3	false	refused	3	if index==3: value=values.left
+live.lsrk	84	1	not reply.ok	false	refused	5	if not reply.ok:
+live.lsrk	85	1	==	!=	refused	5	if reply.diagnostic==GD_GEO_BAD_CALC: return LaResolvedSides(diagnostic: GD_GEO_BAD_CALC, values: result.values)
+live.lsrk	105	1	axis==0	false	refused	5	if axis==0: return pair.first
+live.lsrk	105	1	==	!=	refused	4	if axis==0: return pair.first
+live.lsrk	105	1	axis==0	true	refused	4	if axis==0: return pair.first
+live.lsrk	110	1	gd_stretch(v)	true	refused	5	if gd_stretch(v): return 1
+live.lsrk	110	1	gd_stretch(v)	false	refused	5	if gd_stretch(v): return 1
+live.lsrk	111	1	v.tag==LA_LENGTH_VALUE_CALC	true	refused	5	if v.tag==LA_LENGTH_VALUE_CALC:
+live.lsrk	111	1	==	!=	refused	4	if v.tag==LA_LENGTH_VALUE_CALC:
+live.lsrk	114	1	la_lengths_reads(la_lengths_read_expr(data: calc.tail(1), at: v.word*7))	false	refused	6	if la_lengths_reads(la_lengths_read_expr(data: calc.tail(1), at: v.word*7)): return 1
+live.lsrk	114	1	la_lengths_reads(la_lengths_read_expr(data: calc.tail(1), at: v.word*7))	true	refused	5	if la_lengths_reads(la_lengths_read_expr(data: calc.tail(1), at: v.word*7)): return 1
+live.lsrk	115	1	or	and	refused	5	if v.tag==LA_LENGTH_VALUE_PERCENT or v.tag==LA_LENGTH_VALUE_AUTHORED_PERCENT: return 1
+live.lsrk	115	1	==	!=	refused	4	if v.tag==LA_LENGTH_VALUE_PERCENT or v.tag==LA_LENGTH_VALUE_AUTHORED_PERCENT: return 1
+live.lsrk	127	1	size!=0	false	refused	6	if size!=0: return size
+live.lsrk	129	1	minimum!=0	false	refused	5	if minimum!=0: return minimum
+live.lsrk	129	1	!=	==	refused	4	if minimum!=0: return minimum
+live.lsrk	135	1	padding.diagnostic!=0	false	refused	4	if padding.diagnostic!=0: return gd_geo_status(padding.diagnostic)
+live.lsrk	135	1	padding.diagnostic!=0	true	refused	5	if padding.diagnostic!=0: return gd_geo_status(padding.diagnostic)
+live.lsrk	148	1	padding.diagnostic!=0	false	refused	6	if padding.diagnostic!=0: return gd_geo_status(padding.diagnostic)
+live.lsrk	148	1	!=	==	refused	4	if padding.diagnostic!=0: return gd_geo_status(padding.diagnostic)
+live.lsrk	151	1	==	!=	refused	5	if axis==1: edges=pair.second
+live.lsrk	151	1	axis==1	true	refused	4	if axis==1: edges=pair.second
+live.lsrk	174	1	padding.diagnostic!=0	true	refused	5	if padding.diagnostic!=0: return gd_geo_status(padding.diagnostic)
+live.lsrk	174	1	!=	==	refused	4	if padding.diagnostic!=0: return gd_geo_status(padding.diagnostic)
+live.lsrk	174	1	padding.diagnostic!=0	false	refused	5	if padding.diagnostic!=0: return gd_geo_status(padding.diagnostic)
+live.lsrk	187	1	result.ok	true	refused	5	if result.ok: draft=GdBoxDraft(geometry: geom, writing: kind.writing, padding: padding.values, border:, ratio: style.ratio, available:)
+live.lsrk	187	1	result.ok	false	refused	5	if result.ok: draft=GdBoxDraft(geometry: geom, writing: kind.writing, padding: padding.values, border:, ratio: style.ratio, available:)
+live.lsrk	193	1	!=	==	refused	5	let orthogonal=la_writing_mode_is_vertical(parent.mode)!=la_writing_mode_is_vertical(child.mode)
+live.lsrk	212	1	==	!=	refused	4	let result=gd_item_geometry_new(edit item:, edit space:, parent:, child:, env:, inline_area: inline, block_area: block, align_i:, align_b:, measured:, measure:, replaced: style.leaf==LA_LEAF_SIZING_REPLACED, size: style.size, minimum: style.min_size, maximum: style.max_size, sizing: style.box_sizing, has_ratio: style.has_ratio, ratio: style.ratio, content_box: style.ratio_content, margin_t:, margin_r:, margin_b:, margin_l:, edge_status: gd_geo_status(padding.diagnostic), edges:, gutters:, block_calc:, min_i:, max_i:, min_b:, max_b:)
+live.lsrk	213	1	result.ok	false	refused	5	if result.ok: draft=GdItemDraft(geometry: item, space:)
+natural.lsrk	23	1	tag==LA_GRID_TRACK_SIZE_MIN_MAX	true	refused	4	if tag==LA_GRID_TRACK_SIZE_MIN_MAX:
+natural.lsrk	26	1	==	!=	refused	5	if (x&1024)!=0 or ((x&2048)!=0 and (x&256)==0):
+natural.lsrk	29	1	tag==LA_GRID_TRACK_SIZE_LENGTH or tag==LA_GRID_TRACK_SIZE_FIT_CONTENT	true	refused	4	if tag==LA_GRID_TRACK_SIZE_LENGTH or tag==LA_GRID_TRACK_SIZE_FIT_CONTENT:
+natural.lsrk	31	1	false	true	refused	4	if tag==LA_GRID_TRACK_SIZE_MIN_LENGTH and (x&768)!=0: return false
+natural.lsrk	32	1	false	true	refused	4	if tag>LA_GRID_TRACK_SIZE_MIN_LENGTH: return false
+natural.lsrk	49	1	>	>=	refused	4	if depth>12 or budget>64 or nodes.len%GD_NATURAL_WORDS!=0: return 0
+natural.lsrk	60	1	<	<=	refused	0	for visit in 0..<65:
+natural.lsrk	64	1	live	true	refused	4	if live:
+natural.lsrk	82	1	==	!=	refused	4	let final_leaf=nodes[base+30]==1
+natural.lsrk	86	1	block_auto and nodes[base+37]==0	true	refused	4	if block_auto and nodes[base+37]==0: return (left<<1)|1
+natural.lsrk	87	1	not vertical and not ratio and block_auto and missing_min	true	refused	4	if not vertical and not ratio and block_auto and missing_min: return GD_NATURAL_BAD_CALC
+natural.lsrk	87	1	not vertical and not ratio and block_auto and missing_min	false	refused	4	if not vertical and not ratio and block_auto and missing_min: return GD_NATURAL_BAD_CALC
+natural.lsrk	88	1	vertical or not checked_size	false	refused	4	if vertical or not checked_size: return left<<1
+natural.lsrk	89	1	measured	false	refused	6	if measured:
+natural.lsrk	99	1	and	or	refused	5	let independent=nodes[base+23]==0 and nodes[base+24]==0
+natural.lsrk	102	1	and	or	refused	4	if not is_root and position==LA_POSITION_ABSOLUTE:
+natural.lsrk	102	1	not is_root and position==LA_POSITION_ABSOLUTE	false	refused	4	if not is_root and position==LA_POSITION_ABSOLUTE:
+natural.lsrk	103	1	or	and	refused	5	if (parent&2)==0 or not independent or not (measured or empty): return left<<1
+natural.lsrk	103	1	(parent&2)==0 or not independent or not (measured or empty)	false	refused	4	if (parent&2)==0 or not independent or not (measured or empty): return left<<1
+natural.lsrk	106	1	not	(removed)	refused	4	if not is_root:
+natural.lsrk	108	1	column and nodes[base+28]!=LA_LENGTH_VALUE_AUTO	true	refused	4	if column and nodes[base+28]!=LA_LENGTH_VALUE_AUTO: return left<<1
+natural.lsrk	111	1	==	!=	refused	5	if nodes[base+7]==3 or ((block_auto or fixed) and missing_min): return GD_NATURAL_BAD_CALC
+natural.lsrk	112	1	not	(removed)	refused	3	if not (block_auto or fixed) or not min_free or not max_auto or not final_leaf: return left<<1
+natural.lsrk	117	1	ratio and column and not inline_auto and block_auto and missing_min	false	refused	4	if ratio and column and not inline_auto and block_auto and missing_min: return GD_NATURAL_BAD_CALC
+natural.lsrk	121	1	nodes[base+7]==3 or (block_auto and missing_min)	true	refused	4	if nodes[base+7]==3 or (block_auto and missing_min): return GD_NATURAL_BAD_CALC
+natural.lsrk	123	1	==	!=	refused	4	if nodes[base+31]==2 or (nodes[base+31]==0 and nodes[base+32]==2): return GD_NATURAL_BAD_CALC
+natural.lsrk	123	1	nodes[base+31]==2 or (nodes[base+31]==0 and nodes[base+32]==2)	true	refused	4	if nodes[base+31]==2 or (nodes[base+31]==0 and nodes[base+32]==2): return GD_NATURAL_BAD_CALC
+natural.lsrk	124	1	==	!=	refused	4	if nodes[base+31]==0 and nodes[base+32]==0 and flow: continue
+natural.lsrk	128	1	nodes[base+20]==2	true	refused	4	if nodes[base+20]==2: return GD_NATURAL_BAD_CALC
+natural.lsrk	128	1	nodes[base+20]==2	false	refused	4	if nodes[base+20]==2: return GD_NATURAL_BAD_CALC
+natural.lsrk	129	1	or	and	refused	4	if nodes[base+20]!=0 or text or nodes[base+22]!=0 or not independent: return left<<1
+natural.lsrk	136	1	or	and	refused	4	let row=direction==LA_FLEX_DIRECTION_ROW or direction==LA_FLEX_DIRECTION_ROW_REVERSE
+natural.lsrk	138	1	or	and	refused	4	if level==0 or (display!=LA_DISPLAY_BLOCK and not flex): return left<<1
+natural.lsrk	138	1	level==0 or (display!=LA_DISPLAY_BLOCK and not flex)	true	refused	4	if level==0 or (display!=LA_DISPLAY_BLOCK and not flex): return left<<1
+natural.lsrk	139	1	text or nodes[base+22]!=0	true	refused	4	if text or nodes[base+22]!=0: return left<<1
+natural.lsrk	141	1	nodes[base+20]!=0	false	refused	4	if nodes[base+20]!=0: return left<<1
+natural.lsrk	141	1	!=	==	refused	5	if nodes[base+20]!=0: return left<<1
+natural.lsrk	147	1	not	(removed)	refused	5	if not live and (first>node_count or children>node_count-first): return left<<1
+natural.lsrk	150	1	flex and not row	true	refused	3	if flex and not row: flags=1
+natural.lsrk	150	1	not	(removed)	refused	4	if flex and not row: flags=1
+style.lsrk	14	1	or	and	refused	4	if value==LA_ALIGN_ITEMS_START or value==LA_ALIGN_ITEMS_FLEX_START: return LA_ALIGN_SELF_START
+style.lsrk	15	1	==	!=	refused	5	if value==LA_ALIGN_ITEMS_END or value==LA_ALIGN_ITEMS_FLEX_END: return LA_ALIGN_SELF_END
+style.lsrk	15	1	value==LA_ALIGN_ITEMS_END or value==LA_ALIGN_ITEMS_FLEX_END	true	refused	5	if value==LA_ALIGN_ITEMS_END or value==LA_ALIGN_ITEMS_FLEX_END: return LA_ALIGN_SELF_END
+style.lsrk	15	1	value==LA_ALIGN_ITEMS_END or value==LA_ALIGN_ITEMS_FLEX_END	false	refused	4	if value==LA_ALIGN_ITEMS_END or value==LA_ALIGN_ITEMS_FLEX_END: return LA_ALIGN_SELF_END
+style.lsrk	15	1	==	!=	refused	5	if value==LA_ALIGN_ITEMS_END or value==LA_ALIGN_ITEMS_FLEX_END: return LA_ALIGN_SELF_END
+style.lsrk	17	1	value==LA_ALIGN_ITEMS_BASELINE	true	refused	6	if value==LA_ALIGN_ITEMS_BASELINE: return LA_ALIGN_SELF_BASELINE
+style.lsrk	25	1	!=	==	refused	5	return (axis==1)!=la_writing_mode_is_vertical(mode)
+style.lsrk	29	1	y	false	refused	5	if y: return rev.y
+style.lsrk	33	1	==	!=	refused	4	if value.tag==LA_GRID_ALIGNMENT_STANDARD:
+style.lsrk	34	1	==	!=	refused	5	if value.align_self==LA_ALIGN_SELF_AUTO: return gd_alignment(value: fallback, safe: false)
+style.lsrk	36	1	value.tag==LA_GRID_ALIGNMENT_SAFE	false	refused	6	if value.tag==LA_GRID_ALIGNMENT_SAFE:
+style.lsrk	42	1	!=	==	refused	5	let reversed=parent_rev!=gd_reversed(writing: child, y:)
+style.lsrk	43	1	!=	==	refused	5	at_end=(value.tag==LA_GRID_ALIGNMENT_SELF_END)!=reversed
+style.lsrk	43	1	==	!=	refused	5	at_end=(value.tag==LA_GRID_ALIGNMENT_SELF_END)!=reversed
+style.lsrk	46	1	==	!=	refused	5	at_end=axis==0 and ((value.tag==LA_GRID_ALIGNMENT_RIGHT)!=parent_rev)
+style.lsrk	46	1	and	or	refused	6	at_end=axis==0 and ((value.tag==LA_GRID_ALIGNMENT_RIGHT)!=parent_rev)
+style.lsrk	47	1	at_end	true	refused	5	if at_end: return gd_alignment(value: LA_ALIGN_SELF_END, safe: value.safe)
+style.lsrk	58	1	value==LA_JUSTIFY_CONTENT_NORMAL or value==LA_JUSTIFY_CONTENT_STRETCH	false	refused	5	if value==LA_JUSTIFY_CONTENT_NORMAL or value==LA_JUSTIFY_CONTENT_STRETCH: return GD_CONTENT_STRETCH
+style.lsrk	59	1	==	!=	refused	5	if value==LA_JUSTIFY_CONTENT_START or value==LA_JUSTIFY_CONTENT_FLEX_START: return GD_CONTENT_START
+style.lsrk	59	1	value==LA_JUSTIFY_CONTENT_START or value==LA_JUSTIFY_CONTENT_FLEX_START	false	refused	5	if value==LA_JUSTIFY_CONTENT_START or value==LA_JUSTIFY_CONTENT_FLEX_START: return GD_CONTENT_START
+style.lsrk	59	1	value==LA_JUSTIFY_CONTENT_START or value==LA_JUSTIFY_CONTENT_FLEX_START	true	refused	5	if value==LA_JUSTIFY_CONTENT_START or value==LA_JUSTIFY_CONTENT_FLEX_START: return GD_CONTENT_START
+style.lsrk	60	1	value==LA_JUSTIFY_CONTENT_END or value==LA_JUSTIFY_CONTENT_FLEX_END	false	refused	5	if value==LA_JUSTIFY_CONTENT_END or value==LA_JUSTIFY_CONTENT_FLEX_END: return GD_CONTENT_END
+style.lsrk	60	1	==	!=	refused	5	if value==LA_JUSTIFY_CONTENT_END or value==LA_JUSTIFY_CONTENT_FLEX_END: return GD_CONTENT_END
+style.lsrk	60	1	value==LA_JUSTIFY_CONTENT_END or value==LA_JUSTIFY_CONTENT_FLEX_END	true	refused	5	if value==LA_JUSTIFY_CONTENT_END or value==LA_JUSTIFY_CONTENT_FLEX_END: return GD_CONTENT_END
+style.lsrk	61	1	==	!=	refused	5	if value==LA_JUSTIFY_CONTENT_CENTER: return GD_CONTENT_CENTER
+style.lsrk	61	1	value==LA_JUSTIFY_CONTENT_CENTER	true	refused	5	if value==LA_JUSTIFY_CONTENT_CENTER: return GD_CONTENT_CENTER
+style.lsrk	62	1	value==LA_JUSTIFY_CONTENT_SPACE_BETWEEN	true	refused	5	if value==LA_JUSTIFY_CONTENT_SPACE_BETWEEN: return GD_CONTENT_BETWEEN
+style.lsrk	62	1	==	!=	refused	5	if value==LA_JUSTIFY_CONTENT_SPACE_BETWEEN: return GD_CONTENT_BETWEEN
+style.lsrk	63	1	==	!=	refused	4	if value==LA_JUSTIFY_CONTENT_SPACE_AROUND: return GD_CONTENT_AROUND
+style.lsrk	68	1	value==LA_ALIGN_CONTENT_NORMAL or value==LA_ALIGN_CONTENT_STRETCH	true	refused	5	if value==LA_ALIGN_CONTENT_NORMAL or value==LA_ALIGN_CONTENT_STRETCH: return GD_CONTENT_STRETCH
+style.lsrk	69	1	==	!=	refused	6	if value==LA_ALIGN_CONTENT_START or value==LA_ALIGN_CONTENT_FLEX_START or value==LA_ALIGN_CONTENT_BASELINE: return GD_CONTENT_START
+style.lsrk	69	1	or	and	refused	5	if value==LA_ALIGN_CONTENT_START or value==LA_ALIGN_CONTENT_FLEX_START or value==LA_ALIGN_CONTENT_BASELINE: return GD_CONTENT_START
+style.lsrk	70	1	==	!=	refused	5	if value==LA_ALIGN_CONTENT_END or value==LA_ALIGN_CONTENT_FLEX_END or value==LA_ALIGN_CONTENT_LAST_BASELINE: return GD_CONTENT_END
+style.lsrk	70	1	or	and	refused	6	if value==LA_ALIGN_CONTENT_END or value==LA_ALIGN_CONTENT_FLEX_END or value==LA_ALIGN_CONTENT_LAST_BASELINE: return GD_CONTENT_END
+style.lsrk	70	1	value==LA_ALIGN_CONTENT_END or value==LA_ALIGN_CONTENT_FLEX_END or value==LA_ALIGN_CONTENT_LAST_BASELINE	false	refused	6	if value==LA_ALIGN_CONTENT_END or value==LA_ALIGN_CONTENT_FLEX_END or value==LA_ALIGN_CONTENT_LAST_BASELINE: return GD_CONTENT_END
+style.lsrk	70	1	==	!=	refused	5	if value==LA_ALIGN_CONTENT_END or value==LA_ALIGN_CONTENT_FLEX_END or value==LA_ALIGN_CONTENT_LAST_BASELINE: return GD_CONTENT_END
+style.lsrk	71	1	value==LA_ALIGN_CONTENT_CENTER	false	refused	4	if value==LA_ALIGN_CONTENT_CENTER: return GD_CONTENT_CENTER
+style.lsrk	73	1	==	!=	refused	7	if value==LA_ALIGN_CONTENT_SPACE_AROUND: return GD_CONTENT_AROUND
+style.lsrk	73	1	value==LA_ALIGN_CONTENT_SPACE_AROUND	true	refused	5	if value==LA_ALIGN_CONTENT_SPACE_AROUND: return GD_CONTENT_AROUND
+style.lsrk	73	1	value==LA_ALIGN_CONTENT_SPACE_AROUND	false	refused	5	if value==LA_ALIGN_CONTENT_SPACE_AROUND: return GD_CONTENT_AROUND

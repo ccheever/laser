@@ -97,6 +97,22 @@ def tests(raw):
         elif tag=='class_check':
             assert int(code)==len(bytes.fromhex(expected))
             test=f'cl_styles_test_declaration(name: {lit(key)}, input: {lit(data)}, expected: {lit(expected)})'
+        elif tag=='atom_form':
+            test=f'cl_styles_test_atom_form(name: {lit(key)}, input: {lit(data)}, status: {code}, expected: {lit(expected)})'
+        elif tag=='atom_faces':
+            test=f'cl_styles_test_atom_faces(name: {lit(key)}, input: {lit(data)}, status: {code}, expected: {lit(expected)})'
+        elif tag=='atom_names':
+            test=f'cl_styles_test_atom_names(names: {lit(key)}, input: {lit(data)}, status: {code}, expected: {lit(expected)})'
+        elif tag=='atom_finish':
+            test=f'cl_styles_test_atom_finish(name: {lit(key)}, input: {lit(data)}, status: {code}, expected: {lit(expected)})'
+        elif tag=='atom_style':
+            test=f'cl_styles_test_atom_style(key: {lit(key)}, input: {lit(data)}, status: {code}, expected: {lit(expected)})'
+        elif tag=='decor_json':
+            test=f'cl_styles_test_decor_json(selected: {lit(data)}, expected: {lit(expected)})'
+        elif tag=='decor_bind':
+            test=f'cl_styles_test_decor_bind(tag: {lit(key)}, input: {lit(data)}, status: {code}, expected: {lit(expected)})'
+        elif tag=='decor_table':
+            test=f'cl_styles_test_decor_table(names: {lit(key)}, input: {lit(data)}, count: {code}, expected: {lit(expected)})'
         elif tag=='paint':
             test=f'cl_styles_test_paint(style: {lit(key)}, name: {lit(data)}, kind: {int(expected[:2],16)}, want: {code}, expected: {lit(expected[2:])})'
         elif tag=='class_cover':
@@ -168,7 +184,7 @@ if __name__=='__main__':
     bench=sys.argv[1:]==['bench']
     if sys.argv[1:] and not bench:
         sys.exit('usage: ./check.sh [bench]')
-    cmd=['cargo','build','--offline','--locked','--release','-p','contract-lower','-p','contract-syntax','-p','exact-kernel-style','-p','exact-forma','-p','exact-num','-p','exact-plan']
+    cmd=['cargo','build','--offline','--locked','--release','-p','contract-lower','-p','contract-syntax','-p','exact-kernel-style','-p','exact-forma','-p','exact-num','-p','exact-plan','-p','serde_json']
     subprocess.run(cmd,cwd=tree,check=True)
     raw=prepare(work)
     assert raw==committed,'Rust vectors changed'

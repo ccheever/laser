@@ -15,7 +15,7 @@ tag and side through a checksum. The K arm includes generated Rust FFI
 and the Rust arm includes enum packing. Memory is process peak RSS from
 GNU time. Scheduling noise on the shared machine and FFI cost make the
 numbers unsuitable for a performance claim. The nine paired
-samples on 2f0700f0 yielded medians of 18.037 ms for Rust and 11.355 ms for K
+samples on 9d7587d8 yielded medians of 13.097 ms for Rust and 4.460 ms for K
 per 830,000 lookups. Each process reported 1,536 KiB peak RSS and
 checksum 13578469619541046224.
 
@@ -26,7 +26,7 @@ as directory and layout_graph. Canonical variable-length lists preserve
 raw bits and UTF-8. List equality is byte equality after validation.
 The session provides bounded backing storage and retires it with the
 plan. K owns validation, placement, copy and selection. Base snapshot
-004 supplies byte comparison and UTF-8 checks. The unmodified oracle
+006 supplies byte comparison and UTF-8 checks. The unmodified oracle
 produced 77 press decisions and nine list comparisons. K additionally
 rejects every proper prefix and checks reader replacement. Native and
 Wasm both passed. The differential does not establish integration
@@ -47,7 +47,7 @@ bit. Numbers compare their raw words. String keys name the K text pool.
 Open bindings keep the first parser and a typed miss emits a parse
 request. The full scalar parser in exact-core has no landed K counterpart
 here. This group consumes its typed result and implements the exact
-clear-word subset locally in baked.lsrk using base 004 Unicode predicates.
+clear-word subset locally in baked.lsrk using base 006 Unicode predicates.
 The oracle exercises the empty, unset and uppercase UNSET margin-left
 cases in tests/hello/descriptions.rs, percentages and em in tests/regions.rs,
 and the translated offsets from regions and hello/scroll_overflow.
@@ -106,24 +106,60 @@ staging and reader retirement. Cells and payloads are explicit slices
 lent by the session. A generation pins all retained spans until its
 last reader releases. The caller must provide fresh generation ids and
 grow the candidate on a capacity response. There is no per-frame foreign
-pointer. Small tables use linear search and insertion. Worst-case setup
-can be quadratic, and snapshot retention can keep superseded bytes alive.
-Neither effect is measured by the field workload. Keys and style values
-in these tables are ids supplied by the owning groups. A full core
+pointer. Prior generations can keep superseded bytes alive while borrowed.
+Keys and style values are ids supplied by the owning groups. A full core
 session still needs the interfaces listed in NOTES.md.
+
+## Scaling and allocation
+
+The independent review found quadratic construction of the string and
+payload pools, binding registry, baked map and sorted rows. It also
+found that the adapter retained unused capacity as logically live
+string data. A reproducer with 10,000 copies of “background” grew its
+logical length to 140,004 bytes. The paired adapter now asserts that it
+stays at 18 bytes. It truncates the loan to K's used cursor after each
+call. The code shares one TextPool implementation across both writers.
+
+The new K helpers cp_paint_mix, cp_paint_hash, cp_paint_reindex and
+cp_paint_append implement the indexing work provided by Rust maps.
+The K index uses one chain per bucket and one four-word block per
+possible entry. Rehashing reuses stored hashes. Text and payload equality
+check original bytes after a hash match. Dynamic keys and registrations
+compare every word of their key. Baked lookup uses a separate open
+addressed table with linear probing and at most half occupancy in the
+adapter. Collisions can still degrade hash lookup on adversarial keys.
+The high-water cursor and offsets remain u32. A single borrowed span
+must fit the K slice ABI. All these structures use linear backing space.
+
+Mount membership binary-searches the sorted set. Candidate ordering
+uses an in-place heap sort by node, ordinal and original input offset.
+It takes O(n log n) time even for reverse order. A last writer that
+clears a field removes the entire group. This requires temporary space
+for every candidate before compaction. The closed-choice operation
+deduplication still uses the source's sequential equality search
+(paint.rs, position at line 1155). It may scan all earlier distinct
+operations for each input. A published closed-key lookup scans its
+small ordered alias list. These are separate from dynamic interning.
+
+oracle/scaling.rs exercises seven workloads at 1,000, 2,000, 4,000 and
+8,000 entries. Every run checks ids, lookup hits, ordering, retained
+bytes, full capacity, misses and duplicates where relevant. It records
+the median build time of seven trials in nanoseconds in evidence.json.
+The timings describe this host. Only result checks determine acceptance.
 
 ## Integration method
 
-The default check runs both phases sequentially in a clean checkout.
-This run split the phases to overlap the stock suites and Cargo builds
-with K checks. Both stock results are from the current pins. A failed
-adapted core-plan compile exposed the u8 mask conversion described in
-BLOCKERS.md. The second build used the corrected adapter and the same
-verified K archive. No Rust test or reference ledger was edited.
-The final differential distributed the named mutations across four
-processes. They ran the same check functions with disjoint seed lists.
-The reports were combined after checking identical production source,
-compiler identity, common build records and disjoint seed coverage.
+The default check runs both phases sequentially. This verification used
+the differential and integration phases separately on the same host.
+The new compiler arrived between two early runs. The pin comparison
+rejected mixing their records. Both suites restarted with Update 4.
+While stock ran, I staged the final dynamic index and a freshly verified
+library in the disposable tree before Cargo started either adapted build.
+The differential and final overlay use the same joined production source.
+The two trees use fresh, disjoint Cargo targets. A test-only binding
+records successful K returns once per function per process. The host
+admission generator uses uninstrumented bindings and cannot satisfy this
+runtime condition. No Rust test or reference ledger was edited.
 
 The overlay no longer keeps the original BTreeMap preparation, bound
 style publisher, reader implementation or mounted lookup. The K cursor
@@ -137,21 +173,26 @@ session must preserve the allocation generation while outputs borrow
 the retained payloads. This is a scoped group implementation, with
 no all-K product or no-std compatibility claim.
 
-Each Rust vector was also observed with the adapter linked in place
-of the stock implementation. A second, isolated copy of the generated
-bindings allows one early return per run. A normal run must reproduce
-the stock outputs and call every required binding. The first probe
-could see the missing lifetime call only via tracing. Adding retained
-palette cases made the omission observable. The final check rejects
-any bypass that still completes with the stock answers. The probe covers the entries
-the vector program actually invokes. Private reader, dynamic, admission
-and publication paths also use K state tests, independent mutations
-and the unmodified integration suites. They have less isolated public
-differential evidence than the constructors.
+The adapter and stock probes now share a child module in disposable
+copies. It calls private APIs through the original trait objects and
+real core turns. The scalar probe directly compares the K validator
+and apply operation with Op::from and Rust's selected callback.
+The generated bindings supply the complete export list. A normal run
+must call all of them and reproduce both the vector stream and the
+private observations. An isolated early return per entry must then
+change a result or abort. A scratch replacement of cp_paint_dispatch
+with the same Rust answer failed because its successful call vanished.
+
+The static-only inline case distinguished presence of a paint table
+from presence of a dynamic parser. The previous adapter rejected three
+stock successes. Passing table presence to cp_paint_dispatch and asking
+for the dynamic link only after the open parse fixes them. Invalid input
+without a parser remains a refusal. The actual field ordinals at this
+pin are 60, 179 and 158.
 
 ## Steering audit
 
-The integration source on 2f0700f0 has no duplicate declarations or
+The integration source on 9d7587d8 has no duplicate declarations or
 unresolved calls. The largest test local is 1,024 bytes. Production
 contains no signed 64-bit slices, arena ABI or oversized stack locals.
 Press predicates and pivot math keep typed binary32 locals. Percentage
@@ -176,17 +217,13 @@ implementations are no longer in the overlay. The selected product
 supplies the typed StyleValue. Scalar and style parsers remain external
 dependencies. No Rust map is used in their place.
 
-## Results at 2f0700f0
+## Mutation history
 
-The final library verified with 523 Lean approvals and 394 residual
-sites. The 670 Rust vectors and private state tests passed all 67
-test functions on optimized native, sanitized native, Pilot and wasm32.
-The schema import and linked probe passed one case apiece. All 28 ABI
-bypasses changed the vector stream or aborted. The final check refused
-58 named faults. The original kmutate trials were samples, with 123
-initial refusals, 27 survivors and no timeouts. The following table maps
-each missed line to the regression seeds in oracle/check.py. The line
-numbers refer to the committed mutation reports.
+Before this audit, the 150 sampled edits at 06e1f7a45 included 123
+initial refusals and 27 survivors. The table maps the earlier sample
+to permanent regressions or equivalence arguments. Line numbers refer
+to that revision. Current reports in oracle/mutations replace the older
+sample. See AUDIT-RESPONSE.md for the new cases and REPORT.md for totals.
 
 | Fragment | Surviving line | Regression or equivalence |
 |---|---|---|
@@ -203,11 +240,3 @@ the count follows four length bytes, 16 property bytes and one easing
 byte. At offset 21 the same two-stop count now exercises early refusal.
 The two press thresholds are bracketed by Rust vectors 1065353200 and
 1065353199, the nearest representable inputs on either side.
-
-Stock and adapted exact-core-plan each passed 457 cases and failed
-app_and_declared_fixture_plans. Their emitted files compare equal
-byte for byte and have SHA-256
-`7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904`.
-Stock and adapted exact-core-cost each passed 25 and ignored six.
-All named verdicts match. The unmodified ledger remains a failed gate
-for all five files, so coverage stops at rung 2.

@@ -6,6 +6,8 @@ for f in $(find vendor/layout vendor/text -name "*.lsrk"); do cmp "$f" "../../${
 cmp vendor/base/text.lsrk ../../base/snapshot/006/text.lsrk
 echo "base text snapshot 006"
 bash oracle/join.sh >"$d/ct.lsrk"
+duplicates=$(awk '/^(pub )?(fn|const|record|sum|owner) /{sub(/^pub /,"");sub(/^[^ ]+ /,"");sub(/[^A-Za-z_0-9].*/,"");print}' "$d/ct.lsrk"|sort|uniq -d)
+if [[ -n $duplicates ]]; then echo "Duplicate K declarations $duplicates" >&2; exit 1; fi
 cd "$d"
 "$LASER" build ct.lsrk --release --lean --emit-abi . --static-lib libct.a >build.log
 grep 'CheckIr sites approved' build.log
@@ -29,7 +31,10 @@ if [[ $(uname) == Darwin ]]; then
     for name in scalars clusters pens cache styles units fonts; do cmp "$src/oracle/$name.bin" "$name.bin"; done
     if [[ ${1:-} == diff ]]; then exit; fi
     bash "$src/oracle/suites.sh"
+    CT_ABI="$d" python3 "$src/oracle/catalogue.py" | tee catalogue.log
     bash "$src/oracle/extra.sh"
+    rm -f bypass.json
+    python3 "$src/oracle/bypass.py" || echo "K bypass audit failed" >&2
 else
     echo 'Skipping Apple Core Text Rust oracle and integration'
 fi

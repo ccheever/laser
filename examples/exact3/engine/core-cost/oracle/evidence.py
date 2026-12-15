@@ -49,6 +49,10 @@ assert table==matches('adapter.table.log','^(TABLE |LAW )')
 vectors=Path('oracle/vectors.txt').read_text().splitlines()
 assert len(vectors)==len(lines("adapter.cc_vectors"))
 assert len(table)>0 and len(lines("reference.cc_harvest"))>0
+law_cells=matches("reference.laws","^CELL ")
+plans=matches("reference.laws","^PLAN ")
+assert law_cells and plans
+assert (w/"reference.laws").read_bytes()==(w/"adapter.laws").read_bytes()
 data=dict(coverage_files=len(pinned),coverage_lines=sum(pinned.values()),rust_pin=os.environ["EXACT3_PIN"],compiler=os.environ["K_PIN"],host=platform.platform(),
           rustc=subprocess.check_output(["rustc","--version"],text=True).strip(),
           rung1=dict(base=lines("vendor"),commands=["python3 oracle/vendor.py","laser build library.lsrk --release --lean --emit-abi abi","laser build library.lsrk --release --lean --target=wasm32 -o library.wasm"],
@@ -59,8 +63,11 @@ data=dict(coverage_files=len(pinned),coverage_lines=sum(pinned.values()),rust_pi
                      distinct_brackets=len(lines('reference.cases')),groups=len(lines('reference.events')),matched_judge_output_lines=len(lines('reference.cc_harvest')),actions=len(lines('reference.cc_trace')),
                      kmutate=faults,grid_mutant=matches('fault','FAIL test_cc_grid')[0].strip(),
                      tests=matches('test','3-arm parity')[0].split(': ')[-1],wasm=lines('wasm-tests')[-1]),
-          rung3=dict(commands=["cargo test --offline --locked --no-fail-fast -p exact-core-cost --tests -- --test-threads=1","bash oracle/observe.sh adapter","bash oracle/extra.sh {reference,adapter}","bash oracle/hold.sh {reference,adapter}","bash oracle/heap.sh","bash oracle/examples.sh {reference,adapter}","python3 oracle/bypass.py"],
-                     runs=log,cell_probes=lines('reference.cc_cells'),matched_counted_lines=len(counted),matched_table_lines=len(table),negative_control=lines('control'),dependents=len(consumers),consumer_manifests=consumers,
+          rung3=dict(commands=["cargo test --offline --locked --no-fail-fast -p exact-core-cost --tests -- --test-threads=1","bash oracle/observe.sh adapter","bash oracle/extra.sh {reference,adapter}","bash oracle/hold.sh {reference,adapter}","bash oracle/heap.sh","bash oracle/examples.sh {reference,adapter}","python3 oracle/bypass.py","python3 oracle/laws.py"],
+                     runs=log,matched_law_inputs=len(law_cells),product_plans=plans,
+                     law_refusals=matches("reference.laws","^REFUSAL "),
+                     law_sizes={n:sum(line.split()[1]==n for line in law_cells) for n in sorted({line.split()[1] for line in law_cells},key=int)},
+                     cell_probes=lines('reference.cc_cells'),matched_counted_lines=len(counted),matched_table_lines=len(table),negative_control=lines('control'),dependents=len(consumers),consumer_manifests=consumers,
                      status="blocked: no dependent, partial Rust bodies and macOS-only cases"))
 Path("evidence.json").write_text(json.dumps(data,indent=2)+"\n")
 if failed: sys.exit("Opt-in Rust tests failed. See evidence.json for both outcomes.")

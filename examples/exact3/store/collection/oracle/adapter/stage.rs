@@ -6,9 +6,10 @@ pub(super) fn stage(
     writes: Vec<Write>,
     next: OriginHead,
 ) -> Result<Batch, OriginRefusal> {
-    match origin.links {
-        Some(links) => (links.stage)(origin, store, writes, next),
-        None => stage_ordered::<false, _>(origin, store, writes, next),
+    match col_boundary::col_origin_link(&origin.h.borrow()).unwrap() {
+        2 => (origin.links.unwrap().stage)(origin, store, writes, next),
+        1 => stage_ordered::<false, _>(origin, store, writes, next),
+        _ => Err(OriginRefusal::NotOpen),
     }
 }
 pub(super) fn stage_ordered<const PROJECTED: bool, S: Store + ?Sized>(

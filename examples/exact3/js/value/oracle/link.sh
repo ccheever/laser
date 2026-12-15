@@ -18,6 +18,10 @@ for a in map(json.loads,sys.stdin):
  if a.get("profile",{}).get("opt_level")=="3":
   for f in a["filenames"]:
    if f.endswith(".rlib"): print(f)' < "$d/art")
+if [[ $1 == grammar ]]; then
+    rustc -Cpanic=abort --edition 2024 -O "${libs[@]}" --extern=adapted="$d/libadapter.rlib" oracle/grammar.rs -o "$d/run_grammar"
+    exit
+fi
 if [[ $1 == adapter ]]; then
     python3 oracle/adapter/gate.py prepare
     rustc -Cpanic=abort --edition 2024 -O "${libs[@]}" --extern=exact_js_value="$reference" oracle/probe.rs -o "$d/run_probe"

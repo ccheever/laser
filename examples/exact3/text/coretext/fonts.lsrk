@@ -235,7 +235,7 @@ pub fn ct_register(name: Slice[u8], names: Slice[u8], ends: Slice[u32]) -> u32:
 	for i in 0..<ends.len:
 		let end=ends[i]
 		if end<p or end>names.len: return 0xffffffff
-		if end-p==name.len and names.eq_at(p,name): return i
+		if end-p==name.len and ct_equal_at(s: names, at: p, other: name): return i
 		p=end
 	return ends.len
 
@@ -256,3 +256,73 @@ pub fn ct_learn(exact, present, agrees: bool) -> u32:
 	if not present: return 1
 	if exact or agrees: return 0
 	return 2
+
+// A member is an eight-bit generic or 256 for a named family. The high
+// word of a request is 0 for a resolved index, 1 for a bundle, 2 for a
+// named lookup, 3 for a generic. Retrying after a miss advances the
+// candidate, and the end of a styled stack requests the default family.
+@export_abi
+pub fn ct_stack(plan: u32, members: Slice[u32], previous, result: u64) -> u64:
+	if previous!=0 and result<=0xffffffff: return result
+	var at: u32=0
+	if previous!=0:
+		at=as_u32(previous)
+		if (previous>>32)==1: return 0x200000000|as_u64(at)
+		if (previous>>32)!=2 or at>=members.len: return 0
+		at=at+1
+	var family: u32=0
+	if at<members.len:
+		family=members[at]
+		if family==256: return 0x100000000|as_u64(at)
+		if family>255: return 0
+	else if (plan&0x30000)==0: return 0
+	let generic=la_font_instance_generic(family: as_u8(family), italic: (plan&0x20000)!=0)
+	return 0x300000000|as_u64(generic.index)
+
+// A row packs the exact custom plan above its resolved face index.
+// Remove all style variants of the re-registered stack, preserving the
+// other rows in insertion order. A family change invalidates all stacks.
+@export_abi
+pub fn ct_invalidate(edit rows: Slice[u64], stack: u32) -> u32:
+	facets fuel
+	if stack>65535: return 0
+	var n: u32=0
+	for i in 0..<rows.len:
+		if (as_u32(rows[i]>>32)&65535)!=stack:
+			rows[n]=rows[i]
+			n=n+1
+	return n
+
+@export_abi
+pub fn ct_resolved(rows: Slice[u64], plan: u32) -> u64:
+	facets fuel
+	for i in 0..<rows.len:
+		if as_u32(rows[i]>>32)==plan: return as_u64(as_u32(rows[i]))
+	return 0x100000000
+
+// Clear size, attribute, metric, face metric, generic and stack slots.
+// A refresh request carries the actual face slot in its high word.
+@export_abi
+pub fn ct_refresh(done, count, emphasis: u32) -> u64:
+	if done<6: return as_u64(done+1)
+	if done==6 and count>0: return 7
+	if done==7 and emphasis<count: return (as_u64(emphasis)<<32)|8
+	return 0
+
+// Directory, read, create, inspect name, publish by PostScript/source.
+// A refused completion ends the job and caches absence. The read request
+// carries the validated starting offset of the bundle-relative path.
+@export_abi
+pub fn ct_bundle(done: u32, ok: bool, source: Slice[u8], named: bool) -> u64:
+	facets fuel
+	if done==0: return 1
+	if not ok: return 0
+	if done==1:
+		let offset=ct_resource(source)
+		if offset==0xffffffff: return 0
+		return (as_u64(offset)<<32)|2
+	if done==2: return 3
+	if done==3: return 4
+	if done!=4: return 0
+	if named: return 5
+	return 6

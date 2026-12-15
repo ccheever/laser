@@ -25,6 +25,7 @@ pub mod time {
 }
 pub fn cases() {
     codec();
+    multipart();
     use crate::{observe::*, space::case};
     use time::tick;
     for (i, part) in [
@@ -272,5 +273,60 @@ fn recordings() {
             }
         }
         println!("\treturn state[1]=={}", result.jobs.len());
+    }
+}
+
+fn multipart() {
+    use crate::{
+        observed_format::*,
+        space::{case, literal},
+    };
+    let available = matches!(Wide::for_reads(), Wide::Instructions(_));
+    let wide = Wide::new();
+    for (i, n) in [0, 1, 7, 15, 16, 17, 31, 32, 63, 64, 127]
+        .into_iter()
+        .enumerate()
+    {
+        let data = (0..n).map(|j| (j * 71 + 3) as u8).collect::<Vec<_>>();
+        let mut sum = Checksum::default();
+        READ_BYTES.take();
+        wide.update(&mut sum, &data);
+        let counts = READ_BYTES.take();
+        case("crcprefix", i);
+        println!(
+            "\tlet n=sw_crc_prefix(size: {n})\n\treturn n=={} and {n}-n=={}",
+            counts[1], counts[0]
+        );
+        let v = [&data[..n / 2], &[], &data[n / 2..], &[7, 1, 0, 2][..]];
+        let parts = &v[..if i == 0 { 0 } else { 4 }];
+        let want = checksum(parts);
+        let counts = READ_BYTES.take();
+        case("crcparts", i);
+        println!("\tvar state: FixedArray[u32,3]=fixed_new()\n\tvar totals: FixedArray[u64,3]=fixed_new()");
+        for use_host in [false, true] {
+            println!("\tstate[0]=0");
+            let mut bytes = "b\"\"".to_string();
+            let mut raw = 0;
+            let mut sum = Checksum::default();
+            let count = parts.len();
+            for (at, part) in parts.iter().enumerate() {
+                println!("\tif sw_crc_next(edit state: state.as_mut_slice(), count: {count}, available: {use_host}, bytes: {bytes}, reply: {raw})!={} or state[1]!={at}: return false",if use_host{2}else{1});
+                println!("\tif state[2]!={}: return false", !sum.finish());
+                if use_host == available {
+                    println!("\tif sw_read_work(form: {}, bytes: {}, edit totals: totals.as_mut_slice())!={}: return false",if use_host{2}else{0},part.len(),part.len());
+                }
+                sum.update(part);
+                if use_host {
+                    raw = !sum.finish()
+                } else {
+                    bytes = literal(part)
+                }
+            }
+            println!("\tif sw_crc_next(edit state: state.as_mut_slice(), count: {count}, available: {use_host}, bytes: {bytes}, reply: {raw})!=0 or state[2]!={want}: return false");
+        }
+        println!(
+            "\treturn totals[0]=={} and totals[2]=={}",
+            counts[0], counts[2]
+        );
     }
 }

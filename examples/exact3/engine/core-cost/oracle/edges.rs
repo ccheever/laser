@@ -38,10 +38,19 @@ fn main() {
         brackets("x", Law::Flat, DECODE, &reads, true)
     );
     println!("ignored fifth reading");
+    // The pinned release profile aborts on panic. Isolate that refusal
+    // and require Rust panic output, so a signal alone cannot pass.
+    if std::env::args().nth(1).as_deref() == Some("--short") {
+        let _ = brackets("x", Law::Flat, DECODE, &reads[..3], true);
+        return;
+    }
+    let short = std::process::Command::new(std::env::current_exe().unwrap())
+        .arg("--short")
+        .output()
+        .unwrap();
+    assert!(!short.status.success());
+    assert!(String::from_utf8_lossy(&short.stderr).contains("panicked at"));
     std::panic::set_hook(Box::new(|_| {}));
-    assert!(
-        std::panic::catch_unwind(|| brackets("x", Law::Flat, DECODE, &reads[..3], true)).is_err()
-    );
     println!("refused three readings");
     for (a, b) in [(u64::MAX, i64::MAX as u64), (i64::MIN as u64, 0)] {
         overflow(
@@ -62,4 +71,38 @@ fn main() {
     let unbilled = vec![("apply".into(), u64::MAX), ("apply".into(), 1)];
     assert_eq!(drive::total(&unbilled), 0);
     println!("independent total and kind");
+    publication();
+}
+
+// A caller can pass a nonempty sample to present. Debug overflow must
+// preserve the writes before the failing field, including publications.
+fn publication() {
+    use exact_core_cost::{decode, product};
+    use exact_engine_api::Engine;
+    use exact_engine_cost::Sample;
+    use exact_scene::Snapshot;
+    for field in 0..3 {
+        let plan = decode(product::rows::BYTES);
+        let mut engine = product::rows::core(&plan);
+        engine.open("/").unwrap();
+        let mut s = Sample::default();
+        match field {
+            0 => s.bytes = usize::MAX,
+            1 => s.changed = usize::MAX,
+            _ => s.revisions = usize::MAX,
+        }
+        let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            drive::present(
+                &mut engine,
+                &mut Snapshot::default(),
+                &mut s,
+                &drive::Options::default(),
+            );
+        }));
+        assert_eq!(result.is_err(), cfg!(debug_assertions));
+        println!(
+            "publication {field} {} {} {} {:?}",
+            s.bytes, s.changed, s.revisions, s.publications
+        );
+    }
 }

@@ -25,3 +25,29 @@ pub fn test_aw_latest() -> bool:
 	if aw_inbox(edit s:, fresh: true, size: 0, bounded: true, capacity: 0)!=3: return false
 	if aw_restore(kept: false, accepted: true)!=0 or aw_restore(kept: true, accepted: true)!=1 or aw_restore(kept: true, accepted: false)!=2: return false
 	return aw_keep_key(held: b"jump", incoming: b"j") and not aw_keep_key(held: b"jump", incoming: b"jump")
+
+pub fn test_aw_startup_orders() -> bool:
+	if aw_kept(previous: 0, directory: true, ok: true)!=1 or aw_kept(previous: 0, directory: false, ok: true)!=3: return false
+	if aw_kept(previous: 1, directory: true, ok: true)!=2 or aw_kept(previous: 1, directory: true, ok: false)!=4: return false
+	if aw_kept(previous: 2, directory: true, ok: true)!=3 or aw_kept(previous: 2, directory: true, ok: false)!=4: return false
+	for i in 0..<4:
+		if aw_panic(prior: i, found: false)!=i+1 or aw_panic(prior: i, found: true)!=0: return false
+	if aw_panic(prior: 4, found: false)!=4: return false
+	return aw_suspend(true)==1 and aw_suspend(false)==2
+
+pub fn test_aw_session_messages() -> bool:
+	facets fuel
+	var buf: FixedArray[u8, 96]=fixed_new()
+	var short: FixedArray[u8, 95]=fixed_new()
+	if aw_session_text(code: 1, size: 0, edit buf: short.as_mut_slice())!=0: return false
+	if aw_session_text(code: 1, size: 65537, edit buf: buf.as_mut_slice())!=36 or not buf.as_slice().eq_at(0,b"world surface name must not be empty"): return false
+	if aw_session_text(code: 2, size: 65537, edit buf: buf.as_mut_slice())!=71 or not buf.as_slice().eq_at(0,b"this build has no headless host; fix: mount the world on a CAMetalLayer"): return false
+	if aw_session_text(code: 3, size: 65537, edit buf: buf.as_mut_slice())!=16 or not buf.as_slice().eq_at(0,b"non-string panic"): return false
+	if aw_session_text(code: 4, size: 65537, edit buf: buf.as_mut_slice())!=29 or not buf.as_slice().eq_at(0,b"world frame thread panicked: "): return false
+	if aw_session_text(code: 5, size: 65537, edit buf: buf.as_mut_slice())!=32 or not buf.as_slice().eq_at(0,b"; fix: reopen or reset the world"): return false
+	if aw_session_text(code: 6, size: 65537, edit buf: buf.as_mut_slice())!=12 or not buf.as_slice().eq_at(0,b"exact-world-"): return false
+	if aw_session_text(code: 7, size: 65537, edit buf: buf.as_mut_slice())!=30 or not buf.as_slice().eq_at(0,b"failed to spawn world thread: "): return false
+	if aw_session_text(code: 8, size: 65537, edit buf: buf.as_mut_slice())!=17 or not buf.as_slice().eq_at(0,b"exact-world-close"): return false
+	if aw_session_text(code: 9, size: AW_MAX, edit buf: buf.as_mut_slice())!=54 or not buf.as_slice().eq_at(0,b"postMessage exceeds 65536 bytes (18446744073709551615)"): return false
+	if aw_session_text(code: 9, size: 65537, edit buf: buf.as_mut_slice())!=39 or not buf.as_slice().eq_at(0,b"postMessage exceeds 65536 bytes (65537)"): return false
+	return true

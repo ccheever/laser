@@ -1,0 +1,108 @@
+{
+  "workload": "margin parse and resolve",
+  "pairs": [
+    {
+      "rust": {
+        "ns": 32778371,
+        "checksum": 6755001864221880576,
+        "calls": 360000,
+        "ru_maxrss": 11648
+      },
+      "k": {
+        "ns": 89435967,
+        "checksum": 6755001864221880576,
+        "calls": 360000,
+        "ru_maxrss": 11392
+      }
+    },
+    {
+      "k": {
+        "ns": 77947569,
+        "checksum": 6755001864221880576,
+        "calls": 360000,
+        "ru_maxrss": 11648
+      },
+      "rust": {
+        "ns": 34233686,
+        "checksum": 6755001864221880576,
+        "calls": 360000,
+        "ru_maxrss": 11648
+      }
+    },
+    {
+      "rust": {
+        "ns": 31789088,
+        "checksum": 6755001864221880576,
+        "calls": 360000,
+        "ru_maxrss": 11648
+      },
+      "k": {
+        "ns": 75783512,
+        "checksum": 6755001864221880576,
+        "calls": 360000,
+        "ru_maxrss": 11648
+      }
+    },
+    {
+      "k": {
+        "ns": 106869370,
+        "checksum": 6755001864221880576,
+        "calls": 360000,
+        "ru_maxrss": 11648
+      },
+      "rust": {
+        "ns": 33801498,
+        "checksum": 6755001864221880576,
+        "calls": 360000,
+        "ru_maxrss": 11648
+      }
+    },
+    {
+      "rust": {
+        "ns": 32627335,
+        "checksum": 6755001864221880576,
+        "calls": 360000,
+        "ru_maxrss": 11392
+      },
+      "k": {
+        "ns": 109367268,
+        "checksum": 6755001864221880576,
+        "calls": 360000,
+        "ru_maxrss": 11648
+      }
+    },
+    {
+      "k": {
+        "ns": 78212330,
+        "checksum": 6755001864221880576,
+        "calls": 360000,
+        "ru_maxrss": 11648
+      },
+      "rust": {
+        "ns": 31519207,
+        "checksum": 6755001864221880576,
+        "calls": 360000,
+        "ru_maxrss": 11648
+      }
+    },
+    {
+      "rust": {
+        "ns": 42000219,
+        "checksum": 6755001864221880576,
+        "calls": 360000,
+        "ru_maxrss": 11648
+      },
+      "k": {
+        "ns": 76229136,
+        "checksum": 6755001864221880576,
+        "calls": 360000,
+        "ru_maxrss": 11392
+      }
+    }
+  ],
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "Linux-6.8.0-100-generic-x86_64-with-glibc2.39",
+  "compiler_sha256": "188edfbe1ee7b6a7431f3b819ae9c5719d3f175851bedd9ead837aa2aa796b68"
+}

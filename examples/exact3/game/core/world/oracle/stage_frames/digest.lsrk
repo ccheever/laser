@@ -1,0 +1,33 @@
+// The staged game registers Links and Transform. The unit argument
+// has an empty encoding. The game has no resources or retained mail.
+fn gc_stage_digest(store: Slice[u32], tick: u64) -> u64:
+	var generations: u64=0
+	var alive: u64=0
+	var transforms: u64=0
+	let high=store[1]
+	for i in 0..<high:
+		let at=gc_world_slot(i)
+		let index=gc_twin_word(v: gd_hasher(), word: as_u64(i))
+		generations=generations+%gc_twin_scalar(index:, value: store[at])
+		if store[at+1]==0: continue
+		alive=alive+%gc_twin_finish(index)
+		if store[at+2]==0: continue
+		var pose=index
+		for j in 0..<5:
+			let lo=at+3+j*2
+			pose=gc_twin_pair(v: pose, lo: gd_canonical32(store[lo]), hi: gd_canonical32(store[lo+1]))
+		transforms=transforms+%gc_twin_finish(pose)
+	var pool=gc_twin_word(v: gd_hasher(), word: as_u64(high))
+	pool=gc_twin_word(v: pool, word: gc_twin_root(id: gd_fnv1a(b"exact.generations"), total: generations))
+	pool=gc_twin_word(v: pool, word: gc_twin_root(id: gd_fnv1a(b"exact.alive"), total: alive))
+	var s=gc_twin_word(v: gd_hasher(), word: tick)
+	s=gc_twin_word(v: s, word: 60)
+	s=gc_twin_word(v: s, word: 1)
+	s=gc_twin_word(v: s, word: gd_fnv1a(b"exact.chance.mix64.1"))
+	s=gc_twin_word(v: s, word: 0)
+	s=gc_twin_word(v: s, word: gc_twin_finish(pool))
+	let pending=gc_twin_word(v: gd_hasher(), word: 8)
+	s=gc_twin_word(v: s, word: gc_twin_finish(gc_twin_word(v: pending, word: 0)))
+	s=gc_twin_word(v: s, word: 0)
+	s=gc_twin_column(v: s, id: GC_WORLD_TRANSFORM, total: transforms)
+	return gc_twin_finish(s)
