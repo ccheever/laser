@@ -60,7 +60,7 @@ if linked:
                      f"node oracle/wasm.mjs {wasm}"]
 assert "620 variants and 44 roles match Rust generation on native64" in log
 mutants = (d / "mutations.log").read_text()
-killed = re.findall(r"^(\d+) (\w+) \d+\s+FAIL test_svg_", mutants, re.M)
+killed = re.findall(r"^(\d+) (\w+) \d+\s+(?:Error: )?FAIL test_svg_", mutants, re.M)
 seeds = Path("oracle/mutations.txt").read_text().splitlines()
 assert [name for _, name in killed] == [s.split("|")[0] for s in seeds]
 assert "all mutations rejected" in mutants

@@ -10,3 +10,4 @@ transform.lsrk	24	end>=4 to end>4	Only the bare suffix turn can change the selec
 view_box.lsrk	7	not num_utf8(s) to false	A valid box consists only of four decimal words and ASCII separators. Any invalid UTF-8 byte fails a numeric parse or leaves a fifth word. Both paths return svg_no_box with no writes.
 color.lsrk	80	s.len>=12 to s.len>12	At 12 bytes the only matching spelling is light-dark(). Its empty arguments lack a comma and the CSS fallback also rejects it.
 text.lsrk	32	j>a to j>=a	The low offset is a UTF-8 character boundary. In the suffix loop j==a points to a leading byte, so the continuation test is false and no extra decrement occurs.
+segments.lsrk	12	return true to return false	All nine calls discard the private svg_store result. All seven writes still occur and no branch or published value reads this boolean.
