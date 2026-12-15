@@ -102,9 +102,13 @@ copied into this group.
 Local K equivalents cover contract-types collection count selection,
 the collection-specific carrier projection, exact-plan row_field,
 served_graphql_pointer, invalid_field_pointer and encode_origin_order.
-There is no callable runtime collection encoder in the available Plan
-snapshot. plan/envelopes generates schema code. The adapter still calls
-the external typed builder and runtime CollectionPlan admission. It
+The ordinary writer landed in plan/collection/write.lsrk by 3b5476346.
+It accepts a PlanHeader and the generation's tables, cells, spans,
+code, declaration, sites and work arenas. The entry job cannot produce
+these K values yet. The account and paged constructors in the Plan
+item map are also absent. The adapter resolves the order field in
+the typed Rust schema and calls the external builder and all three
+Rust CollectionPlan admission paths. It
 also supplies inferred types, row expansion, syntax traversal, symbols,
 diagnostic formatting, style resolution and the physical ownership of
 returned Rust collections. The theme path still needs kernel style
@@ -263,3 +267,14 @@ all nine pairs. The portable child resource measurement recorded
 11,520 KiB peak RSS. The measurement includes process startup and
 both implementations. The earlier measurements used a different
 launcher, so the change in RSS cannot be attributed to the K code.
+
+## Update 4 measurements
+
+[The 9d7587d8 run](oracle/bench-9d7587d8.txt) repeated the port
+diagnostic benchmark with Cargo release LTO disabled for the standalone
+link. Medians for 50,000 calls were 2.356 ms in Rust and 4.297 ms through K.
+K took longer in all nine pairs. Peak child RSS was 10,752 KiB across
+both implementations. The input is parsed once. The measurement
+includes K output buffer allocation and checks of the diagnostic and
+span. It excludes draft and read indexing. The separate draft insertion
+timings in AUDIT-RESPONSE.md include index growth and ID checks.

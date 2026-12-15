@@ -187,6 +187,8 @@ if not mode: instrument(work/'abi/collections.rs')
 abi=['rustc','--edition=2021','--crate-name','cl_ffi','--crate-type=rlib','abi/collections.rs','-O','-L','.','-l','static=collections','-o','libcl_ffi.rlib']
 run(*abi,label='ffi')
 if mode==['bench']:
+    # Standalone rustc needs linkable objects from Cargo on macOS.
+    env['CARGO_PROFILE_RELEASE_LTO']='false'
     artifacts=run('cargo','test','--offline','--locked','--release','--test','origin_lowering','--no-run','--message-format=json','-p','contract-lower',cwd=tree,label='reference')
     flags=[]
     for row in map(json.loads,filter(lambda line:line.startswith('{'),artifacts.splitlines())):
