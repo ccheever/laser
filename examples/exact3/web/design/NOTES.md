@@ -24,3 +24,9 @@ contents are byte-identical to the upstream files. Treat only the
 top-level .lsrk files as design production inputs. The design
 check.sh joined run with embed, edits and publication resolved all 25
 design exports on native64 and wasm32.
+
+Compiler 335a4d45 adds the WebDesignLog option in storage.lsrk. Its two
+arenas own script bytes and typed rows. In the extended native variant
+the generated binding retains that state across route calls. In the
+ordinary joined build instantiate the owner inside the root invocation
+and keep a separate comparison instance. Do not let its loans escape.

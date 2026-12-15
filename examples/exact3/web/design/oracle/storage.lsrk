@@ -74,3 +74,26 @@ pub fn test_web_design_log_bad_inputs() -> bool:
 	if s.count()!=0 or s.work()!=0: return false
 	if s.mark(key: b"", same: 1, cost: 0xffffffffffffffff)!=0: return false
 	return s.mark(key: b"", same: 0, cost: 1)==1 and s.agrees(related: true, expected: 1)
+
+pub fn test_web_design_log_prefix_and_partition() -> bool:
+	var s: WebDesignLog=WebDesignLog()
+	var f: FixedArray[u32, 7]=fixed_new()
+	f[0]=2
+	f[3]=1
+	f[4]=1
+	if s.store(text: b"abxy", fields: f.as_slice())!=0: return false
+	f[3]=2
+	f[4]=0
+	if s.compare(text: b"abxy", fields: f.as_slice())!=4: return false
+	f[3]=1
+	if s.compare(text: b"abx", fields: f.as_slice())!=2: return false
+	f[5]=1
+	if s.compare(text: b"abxy", fields: f.as_slice())!=4: return false
+	f[0]=1
+	if s.store(text: b"axy", fields: f.as_slice())!=0: return false
+	if s.count()!=2 or s.work()!=4: return false
+	if s.compare(text: b"axy", fields: f.as_slice())!=5: return false
+	f[0]=2
+	f[4]=1
+	f[5]=0
+	return s.compare(text: b"abxy", fields: f.as_slice())==5

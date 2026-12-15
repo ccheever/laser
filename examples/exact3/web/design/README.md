@@ -88,7 +88,7 @@ and every original Rust test file stay untouched.
 
 There are 698 lines of production K here, excluding vendor copies.
 The adapter has 484 lines of Rust and 199 of Python. The rest of the
-oracle has 837 lines of Rust, 751 of Python, 276 of K test fixtures,
+oracle has 837 lines of Rust, 751 of Python, 299 of K test fixtures,
 14 of JavaScript and a seven-line shell driver. Sibling scaffolding
 includes edits' 56-line range adapter in the broad build. The extended
 build uses its full 1,067 lines of Rust and Forma's 438 adapter lines.
@@ -97,7 +97,7 @@ These are physical line counts. No scaffolding earns port credit.
 The public harvest uses the test sources at the pin and stores ordered
 [SHA-256 pairs](oracle/calls.tsv) for 169 observations. The harness
 retains the actual inputs and results as capture-stock.jsonl and
-capture-linked.jsonl under the scratch directory. It checks both streams
+capture-linked.jsonl plus capture-owner.jsonl in scratch. It checks all three
 byte for byte. Publication calls record the exit code. The extra
 resident loop also measures the three development markers and captures
 the release pages. It allows observation past the first failed fixture.

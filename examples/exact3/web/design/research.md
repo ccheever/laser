@@ -262,3 +262,23 @@ streaming adapter and shipping Rust reached process peaks of 2,768,896,
 nor the timing differences establish a win. The workload installs each
 key once. It cannot establish acceptable retention when replacing keys
 frequently. The native owner retires unreachable bytes with the arena.
+
+[observed] On 335a4d45 the full design module has 249 approved and 159
+residual sites. On both targets the four-group join has 2,863 approved
+and 1,757 residual sites. The 25 design exports and 189 embed calls
+were unchanged. The new owner missed three faults on the first sample.
+The new cases distinguish prefix keys and identical concatenations
+with different part boundaries. The last fault combined two length
+tests with a conjunction. Shortening the fourth part alone exposes it.
+All 210 tests pass on each arm and on wasm32. All 90 sampled mutations
+were refused after the changes.
+
+[observed] The two extended links each passed all 11 enabled token unit
+tests. The hourly corpus stayed ignored. With the native K owner the
+original target tests passed four and failed at the same resident case.
+Both captures and stock Rust matched on all 169 records. The bypass
+control failed as expected with the native owner installed. Each session
+takes exclusive access in this adapter. Cross-thread transfers of these
+generated native sessions were not tested. The K arena owns the script
+rows, not the graph of Contract, census, assets, shared generation
+markers and JSON payloads needed to perform a complete publication.
