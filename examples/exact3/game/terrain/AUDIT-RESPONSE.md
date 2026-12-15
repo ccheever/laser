@@ -52,13 +52,22 @@ Skipping any of the 15 K operations fails the call check. Skipping
 `./check.sh k-only` uses the committed shader and vector data without
 a Rust checkout.
 
-The archive run passed 83 groups, all 29 targeted edits, four Terrain
-tests and four Foliage tests. I restored the three rung 3 rows after
-both Cargo suites passed. Three of the 15 bypasses (draw, report and
-until) are detected by the missing call in this input. The device-free
-frame reports one record and zero draws. The Cargo pixel tests exercise
-the GPU path using SwiftShader. See evidence.json for the complete run.
-The generated scan rejected 105 of 108 edits. The other three preserve
-the result on equality as shown in mutation-survivors.tsv. See
-oracle/km.tsv for every outcome. The coordinator decides the outcome
-of the new independent review.
+## Second audit A1 and A2 · Discarded results and producer callbacks
+
+The old check accepted a Rust implementation of center_x that called
+tr_center and discarded its answer. The observer now requires the output
+to change when tr_center returns a default. In a separate run it corrupts
+the return value after K completes. The reviewer's exact substitution
+in a scratch copy failed with `adapter result unused: tr_center in ./through`.
+
+The frame observer forwards the actual producer callbacks in both builds.
+It observes no deadline before sync and a deadline of u64::MAX after
+sync with moving clouds. It schedules post.depth, post.other and a linear
+color pass individually. Rust and K report one, zero and one draws.
+Defaulting either tr_draw or tr_until now changes the transcript.
+The only unchanged default is tr_report. Rust has an empty report
+method. Its call marker establishes execution only.
+
+See evidence.json for the producer report and observer results. The
+generated scan is in oracle/km.tsv. The reviewer confirmed the prior
+lighting fix and the two implementation files.

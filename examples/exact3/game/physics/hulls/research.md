@@ -17,9 +17,9 @@ retains evaluation order. The original ignored test passes with K counters for
 one and two calls at both sizes. All four obstacle tests run in the overlay,
 but none import the hull library. Cairn supplies real dependent coverage.
 Serialized vertices and face ordinals are compared directly using the Data
-reader. Large 64-point and 65th-face cases run through the native ABI in
-addition to the small three-arm vectors. Pilot's single-test fuel limits large
-exhaustive searches. The samples do not establish near-coplanar robustness
+reader. The 64-point cloud and 50-point sphere run through the native ABI.
+A separate pair of 34- and 35-point sphere prefixes now checks both
+sides of the face limit in the three arms and on Wasm. The samples do not establish near-coplanar robustness
 beyond the Rust comparison or integrated performance parity.
 
 See oracle/bench.csv for alternating optimized cube recipes including sealing

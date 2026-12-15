@@ -46,11 +46,10 @@ adapter translates it to the caller's offset. The full check also
 forces three-vertex chunks against the stock transcript. The practical
 size still depends on host memory. No 17 GiB allocation was attempted.
 
-The scan initially accepted an unconditional return on the first
+The preceding scan accepted an unconditional return on the first
 triangle. test_later_triangle checks the error code and ordinal for a
-second triangle with zero area or a bad index. The recorded edit failed
-on replay. Of 160 edits, 143 were refused including this follow-up.
-See oracle/km.tsv and mutation-survivors.tsv for the other 17.
+second triangle with zero area or a bad index. The current replay includes that regression. See oracle/km.tsv and
+mutation-survivors.tsv for the fresh scan.
 Private success sentinels do not control publication. K validates both
 emitted counts against the requested tail. The tests cover the axis and
 transport cutoffs, leaf clamping, individual storage shortages, incomplete
