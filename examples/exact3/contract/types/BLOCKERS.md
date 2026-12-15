@@ -471,3 +471,13 @@ a static slice would make the labels easier to audit. Passing
 LSR0105 and left later alias conflicts in the test. The probe now
 uses its own four-word array. A mutable prefix operation would let
 it share the original one.
+
+### Projected names and temporary views
+
+The property matcher needed a slice whose bytes come only from
+`a`, with offsets in `p`. The compiler reported LSR1002 for
+`fn ct_pa_name(p: Slice[u32],a: Slice[u8],at: u32) -> Slice[u8]`
+with “without exactly one project root parameter”. Returning
+`a.tail(p[at]).take(p[at+1])` is easy to inline. A diagnostic with
+the exact position of the projection annotation and a suggested
+parameter would make this straightforward to share.

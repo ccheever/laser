@@ -7,9 +7,9 @@ evidence.
 
 | Highest rung | Files | Rust lines |
 |---|---:|---:|
-| 0 | 13 | 10,477 |
+| 0 | 12 | 9,812 |
 | 1 | 0 | 0 |
-| 2 | 5 | 1,407 |
+| 2 | 6 | 2,072 |
 | 3 | 49 | 14,839 |
 | 4 | 0 | 0 |
 | Total | 67 | 26,723 |
@@ -923,3 +923,36 @@ observations and nine suppressions detected. The crate and analyzer
 again passed 78 and 2 tests. A sampled change in subjects.lsrk removing
 the short-prefix guard initially survived. It fails a new short-buffer
 test. The sampled arm run had one Wasm timeout, counted separately.
+
+The first provider build reported “K line 1029: expected a function
+name and return type”. The arena helpers now return a success flag
+that callers propagate on short output. The initial Rust observer
+failed E0753 (“expected outer doc comment”) with an import before the
+module comment. Moving it below the comment exposed “no entry found
+for key” in the recorder on the first slot fill. That copied scope
+has a new address. The reference observer now carries its original
+loan number across the clone. None of this instrumentation is in
+the Rust comparison binary. The initial 5,002 vectors matched in
+Wasm. Native, sanitizer and Pilot passed 837 tests each. The Rust
+comparison matched 7,976 observations and caught all 11 suppressions.
+An early generator run failed “iteration=24 seed=3930180298 skipped
+[ct_patterns_supply]” when action binding refused before compatibility.
+A list visit now precedes the same rejecting input. All 11 entries
+were observed on every one of a million iterations.
+
+The provider audit initially missed edits to the intern chain, cached
+component depth, the exact depth limit and a short arena. Added a
+two-component cycle and private tests for the cache and arena.
+
+The traversal audit also missed two arena capacity paths, the
+empty wrapper and a match without arms. The private dispatch
+probe now distinguishes all four. All eight previously surviving
+provider and traversal edits failed on replay. The initial benchmark
+build reported “unknown start of token” at bench.rs line 1 due
+to a literal line escape in the import. Corrected it and compiled
+the same harness. The [standalone paired timings](patterns/research.md)
+show +11.69% on the public checker. Keep shipping Rust.
+
+Native and Wasm builds of all nine groups now verify with 6,659
+approvals and 5,569 residual checks each. The combined Wasm replay
+matched 31,759 observations across the eight sibling groups.

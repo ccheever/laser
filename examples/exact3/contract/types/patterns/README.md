@@ -14,7 +14,63 @@ grows both scratch slices and repeats the query.
 | properties::check_requires_list, check_component_properties | ct_patterns_property, ct_patterns_old | Action binding, clause order, rewriting and refusal |
 | match_arms::classify, check_arm_pattern, check_exhaustive, arm_bindings_lenient | ct_patterns_classify, ct_patterns_arm, ct_patterns_cover | Subject, bindings, coverage and missing cases |
 | match_arms expression, view and owner checks | ct_patterns_visit | Ordered scope and expression requests |
-| injects::check_injects | ct_patterns_inject | Provider resolution, cache and visits |
+| injects::check_injects | ct_patterns_inject, ct_patterns_supply | Provider resolution, cache and visits |
 
-The table records the intended boundary. See coverage.csv for
-the status of each implementation.
+## What crosses the boundary
+
+The adapters lend well-formed typed syntax through `oracle/pa_input.rs`.
+Names travel as UTF-8 ranges. Expression rows use preorder numbers
+and exclusive subtree ends. Arm rows carry the ordered declarations,
+prior coverage and actual bindings or literals. The first output word
+reports how many new entries to publish. A failed arity check still
+covers its variant, and a failed literal still covers the earlier
+literals. Subsequent words select payloads by position and declaration.
+All numeric selectors use little-endian u32. The high result word is
+a status, the low word a byte count. All ones requests a fresh loan.
+
+`providers.lsrk` and `injects.lsrk` own the task stack, provider chains,
+slot captures, memo entries and scope IDs. A task carries the component
+and site depths separately. A non-slot component publishes a memo entry
+on the return task. Slot fills point to the pending use's caller frame.
+A closed component visits the fill directly. Provider groups are
+interned by parent and immutable declaration range. Two different
+declarations with equal values can therefore cause separate visits.
+
+For each step, the caller decodes a triple of provider operation,
+source index and argument. It materializes only the requested scope,
+calls the named inference, action shape or compatibility provider and
+returns its result. A refusal discards the remaining requests. The
+application owns typed values, diagnostic sinks and scope storage.
+K scratch has one owner per call and no references survive return.
+The standalone graph selects source-ownership predicates from the
+unchanged vendored Plan definitions and borrows the existing type
+checker helpers. The joined graph shares those definitions.
+
+## Verification
+
+Run `./check.sh` here with the compiler, Lean checker, Cargo target,
+Laser cache and reference variables described in the parent README.
+Use `./check.sh build` for K alone, `./check.sh audit` for the
+seeded per-file audit and `./check.sh bench` for the performance
+comparison. The ordinary gate also checks every directed edit.
+The scratch reference records provider visits and result selectors.
+A separate comparison compiles the original modules without those
+observers, compares errors, values and scope effects, then suppresses
+each K export in turn. The generated run also checks every export's
+presence in each iteration. Original inline tests in persist and
+match_arms are copied unchanged. See [the research notes](research.md)
+for limits and measurement details.
+
+## Scaffolding
+
+These line counts exclude generated bindings and the parent runner.
+
+| Source | Lines |
+|---|---:|
+| Rust oracle and generators | 1949 |
+| Rust projections | 408 |
+| Rust adapter | 1003 |
+| Rust benchmarks | 114 |
+| Python | 519 |
+| K private probes | 101 |
+| Shell | 24 |

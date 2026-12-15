@@ -287,3 +287,122 @@ pub fn reference(r: Option<crate::Ref>) -> u32 {
         Some(Local(_)) => 11,
     }
 }
+
+use contract_syntax::{Binding, Node};
+pub struct Graph<'a> {
+    pub x: Tape,
+    pub nodes: Vec<&'a Node>,
+    pub bindings: Vec<&'a Binding>,
+    pub wants: Vec<(usize, usize)>,
+}
+impl<'a> Graph<'a> {
+    fn provide(&mut self, rows: &'a [Binding]) -> u32 {
+        let off = self.x.p.len() as u32;
+        for b in rows {
+            let [at, len] = self.x.word(&b.name);
+            self.x.p.extend([at, len, self.bindings.len() as u32]);
+            self.bindings.push(b)
+        }
+        off
+    }
+    fn block(&mut self, rows: &'a [Node]) -> u32 {
+        let mut first = 0;
+        let mut prev = None;
+        for node in rows {
+            let at = self.x.p.len();
+            self.x.p.extend([0, self.nodes.len() as u32, 0, 0, 0, 0]);
+            self.nodes.push(node);
+            if let Some(j) = prev {
+                self.x.p[j] = at as u32
+            } else {
+                first = at as u32
+            }
+            prev = Some(at + 2);
+            let (kind, sub, b, c) = match node {
+                Node::Use { name, children, .. } => {
+                    let [b, c] = self.x.word(name);
+                    (1, self.block(children), b, c)
+                }
+                Node::Children { .. } => (2, 0, 0, 0),
+                Node::Element { children: body, .. }
+                | Node::Section { body, .. }
+                | Node::WithStyle { body, .. } => (3, self.block(body), 0, 0),
+                Node::When {
+                    then, otherwise, ..
+                } => (4, self.block(then), self.block(otherwise), 0),
+                Node::Each { body, .. } => (5, self.block(body), 0, 0),
+                Node::Match { some, none, .. } => (6, self.block(&some.1), self.block(none), 0),
+                Node::MatchArms { arms, .. } => {
+                    let start = self.x.p.len();
+                    self.x.p.resize(start + arms.len(), 0);
+                    for (j, arm) in arms.iter().enumerate() {
+                        let body = self.block(&arm.body);
+                        self.x.p[start + j] = body
+                    }
+                    (8, start as u32, arms.len() as u32, 0)
+                }
+                Node::Let { body, .. } => (10, self.block(body), 0, 0),
+                Node::Empty(_) | Node::Hole(_) | Node::Slot { .. } => (0, 0, 0, 0),
+            };
+            self.x.p[at] = kind;
+            self.x.p[at + 3..at + 6].copy_from_slice(&[sub, b, c])
+        }
+        first
+    }
+}
+pub fn graph<'a>(
+    nodes: &'a [Node],
+    provides: &'a [Binding],
+    types: &Types,
+    file: &'a File,
+    closed: &BTreeSet<String>,
+) -> Graph<'a> {
+    let mut g = Graph {
+        x: Tape::default(),
+        nodes: vec![],
+        bindings: vec![],
+        wants: vec![],
+    };
+    let size = 6 + 9 * file.components.len();
+    g.x.p.resize(size, 0);
+    g.x.p[0] = file.components.len() as u32;
+    g.x.p[1] = provides.len() as u32;
+    g.x.p[4] = closed.len() as u32;
+    g.x.p[5] = size as u32;
+    for name in closed {
+        let key = g.x.word(name);
+        g.x.p.extend(key)
+    }
+    g.x.p[2] = g.provide(provides);
+    g.x.p[3] = g.block(nodes);
+    for (i, comp) in file.components.iter().enumerate() {
+        let [a, b] = g.x.word(&comp.name);
+        let gifts = g.provide(&comp.provides);
+        let asks = g.x.p.len() as u32;
+        for (j, param) in comp.injects.iter().enumerate() {
+            let index = comp.props.len() + j;
+            let [off, len] = g.x.word(&param.name);
+            let ty = types
+                .components
+                .get(i)
+                .and_then(|ct| ct.props.get(index))
+                .map_or(12, tag);
+            g.x.p.extend([off, len, g.wants.len() as u32, ty]);
+            g.wants.push((i, index));
+        }
+        let block = g.block(&comp.view);
+        let row = 6 + 9 * i;
+        g.x.p[row..row + 9].copy_from_slice(&[
+            a,
+            b,
+            comp.slot as u32,
+            comp.provides.len() as u32,
+            gifts,
+            comp.injects.len() as u32,
+            asks,
+            block,
+            comp.props.len() as u32,
+        ]);
+    }
+    g
+}

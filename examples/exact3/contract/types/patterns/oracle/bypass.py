@@ -25,6 +25,7 @@ def compare(ctx,oracle,tree):
         if name=="before":shutil.copy(ctx.src/"persist.rs",folder)
         if name=="before":shutil.copy(ctx.src/"properties.rs",folder)
         if name=="before":shutil.copy(ctx.src/"match_arms.rs",folder)
+        if name=="before":shutil.copy(ctx.src/"injects.rs",folder)
         path=folder/"lib.rs"
         code=path.read_text().removesuffix("\nmod harvest;\nfn main(){harvest::run();}\n")
         path.write_text(code+"\nmod harvest;\n\nfn main(){harvest::run();}\n")

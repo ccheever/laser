@@ -48,3 +48,28 @@ def instrument(src):
         assert part.count(finish)==1,name
         s=s[:lo]+part+s[hi:]
     p.write_text(s)
+    p=src/"injects.rs"
+    s=p.read_text()+"\nuse crate::harvest::gifts::log as event;\n"
+    def once(old,new):
+        nonlocal s
+        assert s.count(old)==1,old
+        s=s.replace(old,new)
+    once("let ty = infer(&binding.expr", "event::provide(binding,scope);let ty = infer(&binding.expr")
+    once("super::uses::check_action_binding(", "event::inject(2,binding,inject);super::uses::check_action_binding(")
+    once("if !can_unify(want, got)", "event::inject(3,binding,inject);if !can_unify(want, got)")
+    once("types.component_scope(", "event::step(4,target,0);types.component_scope(")
+    once("let child_fill =", "event::scope(&target_scope,target+1);let child_fill =")
+    once("let is_site =", "event::node(node,scope);let is_site =")
+    once("if is_site && site_depth >= 256 {","if is_site && site_depth >= 256 { event::stop(12);")
+    once("if depth >= 32 {","if depth >= 32 {event::stop(11);")
+    once("inner.push_each(", "event::local(&inner);inner.push_each(")
+    once("inner.push_region(Some(", "let parent=event::last();event::local(&inner);inner.push_region(Some(")
+    once("none_scope.push_region(None);","event::step(7,parent.0,parent.1);event::local(&none_scope);none_scope.push_region(None);")
+    once("for arm in arms {","let subject=event::loan();for(i,arm)in arms.iter().enumerate(){event::step(9,subject,i);")
+    once("inner.push_region(None);","event::local(&inner);inner.push_region(None);")
+    once("inner.push(vec![(name.","event::local(&inner);inner.push(vec![(name.")
+    p.write_text(s)
+    once("struct Fill<'a> {","struct Fill<'a> {observed:usize,")
+    once("scope: scope.clone(),","scope: scope.clone(),observed:event::id(scope),")
+    once("let mut fill_env =", "event::scope(&fill.scope,fill.observed);let mut fill_env =")
+    p.write_text(s)

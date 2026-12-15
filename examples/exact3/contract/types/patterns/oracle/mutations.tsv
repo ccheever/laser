@@ -107,7 +107,7 @@ let-fresh	key[i]==64 or key[i]==35	key[i]==64 and key[i]==35
 let-base	code: 2,n: ct_ag_put(edit dst:,pos: 0,s: base)	code: 2,n: ct_ag_put(edit dst:,pos: 0,s: key)
 view-list	`for` needs a typed list	`for` expects a typed list
 view-key	if ct_pa_scalar(tag: t): return 0	if not ct_pa_scalar(tag: t): return 0
-view-option	`match` needs an option	`match` expects an option
+view-option	code: 7,fmt: b"`match` needs an option	code: 7,fmt: b"`match` expects an option
 view-condition	`when` needs a bool"	`when` wants a bool"
 owner-each	if ct_pa_list(tag: t): return 0x800000000	if not ct_pa_list(tag: t): return 0x800000000
 owner-option	if t==7: return 0x800000000	if t==6: return 0x800000000
@@ -116,3 +116,36 @@ visit-order	(i<<3)|family	(i<<2)|family
 visit-complete	if family<2: n=ct_ca_selector	if family<1: n=ct_ca_selector
 section-guard	if family==4 and p[3]!=0	if family==4 and p[3]==0
 section-body	if family>=3: n=ct_ca_selector	if family>3: n=ct_ca_selector
+provider-last	count-i-1	i
+provider-parent	cur=h[cur+1]	cur=0
+provider-id	return p[row+2]+1	return p[row+2]+2
+target-first	if ct_ag_eq(a: key,b: a.tail(p[row]).take(p[row+1])): return row	if not ct_ag_eq(a: key,b: a.tail(p[row]).take(p[row+1])): return row
+slot-close	if ct_pa_closed(p:,a:,key: name)	if not ct_pa_closed(p:,a:,key: name)
+action-shape	p[at+3]==11:	p[at+3]==10:
+provider-loan	op: 1,key: p[start+3*i+2],arg: scope	op: 1,key: p[start+3*i+2],arg: 0
+provide-lookup	if id==0: continue	if id==0: return true
+provide-compare	op: 3,key: id-1	op: 3,key: id
+component-depth	if depth>=32:	if depth>=31:
+component-index	op: 4,key: id,arg: 0	op: 4,key: id+1,arg: 0
+scope-reuse	h[5+id]=1	h[5+id]=0
+memo-depth	depth<=h[old+6]	depth<h[old+6]
+memo-sites	sites<=h[old+7]	sites<h[old+7]
+memo-env	h[link+4]==env	h[link+4]!=env
+slot-snapshot	fill=t\n\telse:	fill=0\n\telse:
+caller-scope	scope: caller,env: provided	scope: 0,env: provided
+caller-providers	scope: caller,env: provided	scope: caller,env: env
+caller-outer	env: provided,fill: outer	env: provided,fill: 0
+match-none	ct_pa_emit(op: 7,key: p[node+1]	ct_pa_emit(op: 6,key: p[node+1]
+match-arm	ct_pa_emit(op: 9,key: scope,arg: i	ct_pa_emit(op: 9,key: scope,arg: i+1
+site-when	if kind==4:\n\t\tif not ct_pa_task	if kind==13:\n\t\tif not ct_pa_task
+site-some	if kind==6:\n\t\tif not ct_pa_task	if kind==13:\n\t\tif not ct_pa_task
+visit-lexical	ct_pa_emit(op: kind,key: p[node+1]	ct_pa_emit(op: kind,key: p[node+1]+1
+visit-arity	if i+1<p[node+4]:	if i+2<p[node+4]:
+visit-root	if p[0]<=1 and p[1]==0	if p[0]<=1 or p[1]==0
+visit-provider	if p[1]!=0:\n\t\tenv=ct_pa_extend	if p[1]>1:\n\t\tenv=ct_pa_extend
+supply-id	the provided `$a`	the provided `$c`
+supply-type	if p[1]!=0: return 0\n\t\treturn ct_ag_msg(code: 1,fmt: b"the provided	if p[1]==0: return 0\n\t\treturn ct_ag_msg(code: 1,fmt: b"the provided
+supply-list	ct_pa_list(tag: p[1])	ct_pa_list(tag: p[0])
+supply-option	if p[1]==7: return 0	if p[1]==8: return 0
+supply-component	nests too deeply (a cycle?)	nests too deeply
+supply-site	more than 256 sites	more than 255 sites

@@ -242,3 +242,13 @@ Committed the calls gate as 40f8ad4b7. Local origin remained at
 0b618a2e6. Started the eight-group root check from a clean archive
 of the commit, with the original shared base. Claimed patterns,
 whose checks and calls dependencies are done.
+
+## 10:11 Pacific
+
+The six patterns rows have direct differential evidence. All nine
+groups build together and the joined Wasm export replay includes
+5,008 patterns observations. The standalone checker comparison and
+allocation traces are in patterns/research.md. No change to shared
+records or sums. Eight-group root rerun passed algebra and is
+checking events. The aggregate evidence still records the previous
+complete root run.

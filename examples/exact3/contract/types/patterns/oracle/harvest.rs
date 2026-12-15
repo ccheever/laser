@@ -41,6 +41,7 @@ pub fn run() {
     predicates::run();
     arms::run();
     visits::run();
+    gifts::run();
 }
 #[path = "arm_cases.rs"]
 mod arms;
@@ -53,3 +54,6 @@ mod resources;
 
 #[path = "visit_cases.rs"]
 pub(crate) mod visits;
+
+#[path = "gift_cases.rs"]
+pub(crate) mod gifts;
