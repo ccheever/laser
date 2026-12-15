@@ -1230,3 +1230,28 @@ apply only to the addressed roll workload.
 [observed] The 16:58 snapshot abf69991a built 194 joined sources.
 Native and Wasm both approved 6,643 of 12,078 checks with 5,435
 residual. Wasm used 791,976 bytes. No group request changed.
+
+[observed] The noncontiguous registration in the World column
+fixture also accepts a u32, a u64 and a boolean. The new K bank
+publishes all three together with Transform. It retains the
+generation and keeps pending writes apart from live storage. The
+first trace passed on three arms but failed Wasm certification at
+the large replay loop with 101 of 377 sites approved. Separate
+request and publication functions passed on the same tape.
+
+[observed] Extending that tape with each public DecodeError and
+the past-ordinal panic gave 75 requests and 5,236 bytes. Two
+three-arm tests and Wasm matched. Wasm approved 192 of 451 sites.
+The generated native entry approved 143 of 360. With seed
+0xf05887264cc1008d, 1,048,576 calls for each type matched the
+real Rust stage. The two owners agreed on 458,752 handles and
+905,441 published values. The first Rust harness was missing its
+package name for the registration macro and its encode import.
+The script now supplies both. This comparison covers these registered
+inline shapes. A general staged row with an owning decoder still
+depends on Store.
+
+[observed] All 16 targeted faults failed on the expanded tape.
+They include a wrong error offset, a wrong ordinal, stale access
+and failing to clear a pending row on cancellation. The generated
+stream supplies the same Rust registrations as the recorded tape.

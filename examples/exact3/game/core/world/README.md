@@ -50,7 +50,7 @@ for a whole subtree. K scans free slots in index order and permanently
 retires the terminal generation.
 
 Run ./check.sh with the same environment as the [crate check](../README.md#reproduction).
-Its 13,785 lines of oracle code include the Rust observers, K replay driver,
+Its 14,292 lines of oracle code include the Rust observers, K replay driver,
 mutation runner and evidence writer. The two unchanged game/data files
 under oracle/vendor are test dependencies from c1d03708. The retained
 vectors and test dependencies are excluded from that count. Only the registered
@@ -799,3 +799,36 @@ from the same layout. The ordered observations must differ while
 the per-tick simulation hashes must agree. Rust checks the two
 saves directly. The three-arm test runs the small shape. Native
 and Wasm also run the original five seeds on the 1,600-slot input.
+
+## Transactions with fixed-width game columns
+
+Use [gc_fixed_open](fixed_rows.lsrk) with one World and one
+zeroed companion buffer. Keep the two loans exclusive together.
+For capacity C and S physical slots, the companion needs
+C × (1 + 6 × S) u32 words. Each live row starts with its
+generation. Each slot has a width and two payload words.
+A second bank holds pending cells indexed by batch ordinal.
+Transform still has its own ten words in the World. The companion
+stores inline values only. Clearing a pending width releases a cell.
+
+Keep the [saved column triples](columns.lsrk) and physical width
+directory stable for the transaction. Width 1 selects a boolean,
+4 a u32 and 8 a u64. Use zero for unhandled slots. A valid Transform
+id uses the existing Transform reader. gc_fixed_stage checks the
+writer before the ordinal and the duplicate before the bytes.
+Status 7 is an invalid boolean. Status 8 means unsupported layout
+or insufficient companion space. The [formatter](fixed_rows.lsrk)
+writes the DecodeError message or ordinal panic into 64 bytes.
+A column refusal carries the id. Use gc_staging_cancel to drop
+the pending batch. The next open clears its presence words.
+
+Publish through gc_fixed_commit. Each new row replaces the previous
+generation and every slot, even one left absent. Read the resulting
+low and high words with gc_fixed_get. The return value is the
+width. Zero leaves the destination alone. The fixture uses slots
+5, 6 and 7 for Wind, Weight and Stable. Slots, names and writer
+bits come from the Rust registration. [The recorder](oracle/fixed_rows/record.rs)
+exercises cancellation, out-of-order writes, duplicate refusal,
+slot reuse and publication beside Transform. The [generated check](oracle/fixed_rows/generated.rs)
+compares all three scalar types to the unmodified crate. Rust still
+owns the generic live adapter and arbitrary game codecs.

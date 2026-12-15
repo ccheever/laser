@@ -28,6 +28,10 @@ changes = {
     'tests/cow_paging_020.rs': ('liveness.lsrk oracle/entities/replay.lsrk oracle/ergonomics/wide.lsrk oracle/ergonomics/callbacks.lsrk',
         'Hot copy attribution, reset and restoration. Map forks, updates, retain, poison, set membership and EntityMap generation pruning. The full copy audit and Sim hash remain in Rust.'),
 }
+if 'fixed_rows' in proof['2']:
+    paths, notes = changes['src/staged.rs']
+    changes['src/staged.rs'] = (paths + ' fixed_rows.lsrk',
+        notes.replace('Transform transactions', 'Transform, bool, u32 and u64 transactions'))
 if 'construction' in proof['2'] and {'gc_world_construct', 'gc_world_constructed'} <= proof['3'].get('adapter_bypasses_refused', {}).keys():
     paths, notes = changes['src/world.rs']
     changes['src/world.rs'] = (paths + ' construct.lsrk',
