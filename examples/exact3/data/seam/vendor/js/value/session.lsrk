@@ -32,7 +32,7 @@ fn jv_resume(state, ids: Slice[u8], edit rows: Arena[JvRow], edit data: Arena[u8
 // First publish any newly materialized handles, then the selection for
 // the next generation and its opaque image. The answer indexes the full
 // handle vector, including hits that the next generation cannot retain.
-fn jv_save(ids: Slice[u8], rows: Arena[JvRow], data: Arena[u8], old: u32, edit buf: Arena[u8]) -> bool:
+fn jv_save(ids: Slice[u8], rows: Arena[JvRow], data: Arena[u8], old: u32, edit buf: Arena[u8], edit state: Arena[u8]) -> bool:
 	if not jv_put(edit buf:, x: rows.len-old): return false
 	for i in old..<rows.len:
 		let r=rows[i]
@@ -43,7 +43,6 @@ fn jv_save(ids: Slice[u8], rows: Arena[JvRow], data: Arena[u8], old: u32, edit b
 	if not jv_put(edit buf:, x: n): return false
 	for i in 0..<rows.len:
 		if rows[i].live and not jv_put(edit buf:, x: i): return false
-	var state: Arena[u8]=arena_new(0)
 	if not jv_put(edit buf: state, x: n): return false
 	for i in 0..<rows.len:
 		let r=rows[i]
@@ -78,7 +77,8 @@ fn jv_session_tree(spec, ids, s, state: Slice[u8], collide: bool, edit buf: Aren
 		if not buf.push(1): return false
 	else:
 		if not buf.push(2): return false
-		if not jv_save(ids:, rows:, data:, old:, edit buf:): return false
+		var image: Arena[u8]=arena_new(0)
+		if not jv_save(ids:, rows:, data:, old:, edit buf:, edit state: image): return false
 		for i in 0..<t.len:
 			if t[i].tag==JV_REF: t[i].tag=JV_HANDLE
 	if not jv_send(t:, pool:, edit b: buf): return false

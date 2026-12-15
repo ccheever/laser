@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+dispatch.lsrk	4	1	true	false	refused	2	return JaDispatcher(phase: 0, present: true, replacements: 0, fault: 0, retired: false, crossings: 0, draws: 0)
+dispatch.lsrk	4	1	false	true	refused	2	return JaDispatcher(phase: 0, present: true, replacements: 0, fault: 0, retired: false, crossings: 0, draws: 0)
+dispatch.lsrk	10	1	>	>=	refused	2	if s.phase!=event or fault>9: return 0
+dispatch.lsrk	10	1	or	and	refused	2	if s.phase!=event or fault>9: return 0
+dispatch.lsrk	10	1	s.phase!=event or fault>9	true	refused	2	if s.phase!=event or fault>9: return 0
+dispatch.lsrk	10	1	s.phase!=event or fault>9	false	refused	1	if s.phase!=event or fault>9: return 0
+dispatch.lsrk	11	1	event==0	false	refused	1	if event==0:
+dispatch.lsrk	11	1	==	!=	refused	2	if event==0:
+dispatch.lsrk	13	1	false	true	refused	2	s.retired=false
+dispatch.lsrk	16	1	==	!=	refused	2	if args.len==0 or args[0]!=6:
+dispatch.lsrk	20	1	not	(removed)	refused	2	if not s.present: s.phase=2
+dispatch.lsrk	20	1	not s.present	true	refused	2	if not s.present: s.phase=2
+dispatch.lsrk	20	1	not s.present	false	refused	2	if not s.present: s.phase=2
+dispatch.lsrk	22	1	==	!=	refused	2	if event==1:
+dispatch.lsrk	22	1	event==1	false	refused	2	if event==1:
+dispatch.lsrk	22	1	event==1	true	refused	2	if event==1:
+dispatch.lsrk	24	1	dead	false	refused	2	if dead:
+dispatch.lsrk	28	1	event==2	true	refused	2	if event==2:
+dispatch.lsrk	28	1	==	!=	refused	2	if event==2:
+dispatch.lsrk	28	1	event==2	false	refused	2	if event==2:
+dispatch.lsrk	29	1	!=	==	refused	2	if fault!=0:
+dispatch.lsrk	29	1	fault!=0	true	refused	2	if fault!=0:
+dispatch.lsrk	31	1	true	false	refused	2	s.retired=true
+dispatch.lsrk	35	1	true	false	refused	2	s.present=true
+dispatch.lsrk	38	1	event==3	false	refused	2	if event==3:
+dispatch.lsrk	38	1	event==3	true	refused	2	if event==3:
+dispatch.lsrk	40	1	==	!=	refused	1	if fault==0:
+dispatch.lsrk	40	1	fault==0	true	refused	2	if fault==0:
+dispatch.lsrk	40	1	fault==0	false	refused	2	if fault==0:
+dispatch.lsrk	45	1	fault!=9	false	refused	2	if fault!=9: s.crossings=1
+dispatch.lsrk	45	1	!=	==	refused	2	if fault!=9: s.crossings=1
+dispatch.lsrk	45	1	fault!=9	true	refused	2	if fault!=9: s.crossings=1
+dispatch.lsrk	46	1	not ja_retires(fault)	false	refused	1	if not ja_retires(fault):
+dispatch.lsrk	50	1	event==3 or dead	true	refused	2	if event==3 or dead:
+dispatch.lsrk	50	1	or	and	refused	2	if event==3 or dead:
+dispatch.lsrk	51	1	true	false	refused	2	s.retired=true
+dispatch.lsrk	52	1	false	true	refused	2	s.present=false
+dispatch.lsrk	57	1	not s.present	false	refused	2	if not s.present: return 0
+dispatch.lsrk	57	1	not s.present	true	refused	2	if not s.present: return 0
+dispatch.lsrk	57	1	not	(removed)	refused	2	if not s.present: return 0

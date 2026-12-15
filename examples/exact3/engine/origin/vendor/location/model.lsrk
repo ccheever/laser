@@ -1,0 +1,349 @@
+fn loc_rname(a: Slice[u32], row: u32) -> u32:
+  facets no_gc, fuel
+  return loc_get(a: a, p: row, i: 0)
+
+fn loc_pattern(a: Slice[u32], row: u32) -> u32:
+  facets no_gc, fuel
+  return loc_get(a: a, p: row, i: 1)
+
+fn loc_defs(a: Slice[u32], row: u32) -> u32:
+  facets no_gc, fuel
+  return loc_get(a: a, p: row, i: 2)
+
+fn loc_places(a: Slice[u32], row: u32) -> u32:
+  facets no_gc, fuel
+  return loc_get(a: a, p: row, i: 3)
+
+fn loc_contexts(a: Slice[u32], row: u32) -> u32:
+  facets no_gc, fuel
+  return loc_get(a: a, p: row, i: 4)
+
+fn loc_implied(a: Slice[u32], row: u32) -> u32:
+  facets no_gc, fuel
+  return loc_get(a: a, p: row, i: 5)
+
+fn loc_allowed(a: Slice[u32], row: u32) -> u32:
+  facets no_gc, fuel
+  return loc_get(a: a, p: row, i: 6)
+
+fn loc_parent(a: Slice[u32], row: u32) -> u32:
+  facets no_gc, fuel
+  return loc_get(a: a, p: row, i: 7)
+
+fn loc_presentation(a: Slice[u32], row: u32) -> u32:
+  facets no_gc, fuel
+  return loc_get(a: a, p: row, i: 8)
+
+fn loc_pages(a: Slice[u32], row: u32) -> u32:
+  facets no_gc, fuel
+  return loc_get(a: a, p: row, i: 9)
+
+fn loc_segments(a: Slice[u32], row: u32) -> u32:
+  facets no_gc, fuel
+  return loc_get(a: a, p: row, i: 10)
+
+fn loc_flags(a: Slice[u32], row: u32) -> u32:
+  facets no_gc, fuel
+  return loc_get(a: a, p: row, i: 11)
+
+fn loc_policy_id(a: Slice[u32], row: u32) -> u32:
+  facets no_gc, fuel
+  return loc_get(a: a, p: row, i: 12)
+
+fn loc_rows(a: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  return a[5]
+
+fn loc_row(a: Slice[u32], name: u32) -> u32:
+  facets no_gc, fuel
+  return loc_val(a: a, e: loc_lookup(a: a, xs: a[5], k: name))
+
+fn loc_cap(a: Slice[u32], part: u32) -> u32:
+  facets no_gc, fuel
+  return loc_val(a: a, e: part)
+
+fn loc_captures(a: Slice[u32], row: u32, name: u32) -> bool:
+  facets no_gc, fuel
+  var p=loc_head(a: a, xs: loc_segments(a: a, row: row))
+  while p!=0:
+    if loc_cap(a: a, part: p)!=0 and loc_eq(a: a, s: loc_cap(a: a, part: p), t: name): return true
+    p=loc_next(a: a, e: p)
+  return false
+
+fn loc_pattern_parts(edit a: Slice[u32], s: u32) -> u32:
+  facets no_gc, fuel
+  let parts=loc_parts(edit a: a, s: s)
+  var p=loc_head(a: a, xs: parts)
+  while p!=0:
+    let text=loc_key(a: a, e: p)
+    if loc_byte(a: a, s: text, i: 0)==58:
+      let _=loc_set(edit a: a, p: p, i: 2, v: loc_sub(edit a: a, s: text, i: 1, end: loc_len(a: a, s: text)))
+    p=loc_next(a: a, e: p)
+  return parts
+
+fn loc_param(edit a: Slice[u32], defs: u32, name: u32, kind: u32, required: u32, variants: u32, identity: u32, default_value: u32) -> u32:
+  facets no_gc, fuel
+  let d=loc_alloc(edit a: a, n: 4)
+  let _=loc_set(edit a: a, p: d, i: 0, v: required)
+  let _=loc_set(edit a: a, p: d, i: 1, v: variants)
+  let _=loc_set(edit a: a, p: d, i: 2, v: identity)
+  let _=loc_set(edit a: a, p: d, i: 3, v: default_value)
+  return loc_insert(edit a: a, xs: defs, k: name, v: d, tag: kind, sorted: false)
+
+fn loc_definitions(edit a: Slice[u32], s: u32) -> u32:
+  facets no_gc, fuel
+  let defs=loc_list(edit a: a)
+  var e=loc_head(a: a, xs: loc_csv(edit a: a, s: s))
+  while e!=0:
+    let fields=loc_split(edit a: a, s: loc_key(a: a, e: e), c: 58, start: 0)
+    let name=loc_decode(edit a: a, s: loc_nth(a: a, xs: fields, n: 0), plus: false, mode: 0)
+    let kind=as_u32(loc_number(a: a, s: loc_nth(a: a, xs: fields, n: 1)))
+    let req=as_u32(loc_number(a: a, s: loc_nth(a: a, xs: fields, n: 2)))
+    var variants: u32=0
+    if kind==5:
+      let options=loc_nth(a: a, xs: fields, n: 3)
+      variants=loc_list(edit a: a)
+      if loc_len(a: a, s: options)!=0:
+        var v=loc_head(a: a, xs: loc_split(edit a: a, s: options, c: 43, start: 0))
+        while v!=0:
+          let _=loc_push(edit a: a, xs: variants, k: loc_decode(edit a: a, s: loc_key(a: a, e: v), plus: false, mode: 0), v: 0)
+          v=loc_next(a: a, e: v)
+    let identity=as_u32(loc_number(a: a, s: loc_nth(a: a, xs: fields, n: 4)))
+    var fallback=loc_nth(a: a, xs: fields, n: 5)
+    if fallback!=0: fallback=loc_decode(edit a: a, s: fallback, plus: false, mode: 0)
+    let _=loc_param(edit a: a, defs: defs, name: name, kind: kind, required: req, variants: variants, identity: identity, default_value: fallback)
+    e=loc_next(a: a, e: e)
+  return defs
+
+// A leading tilde frames percent-encoded metadata in the typed adapter.
+fn loc_field(edit a: Slice[u32], s: u32) -> u32:
+  facets no_gc, fuel
+  if loc_byte(a: a, s: s, i: 0)==126: return loc_decode(edit a: a, s: loc_sub(edit a: a, s: s, i: 1, end: loc_len(a: a, s: s)), plus: false, mode: 0)
+  return s
+
+fn loc_fields(edit a: Slice[u32], s: u32) -> u32:
+  facets no_gc, fuel
+  let xs=loc_csv(edit a: a, s: s)
+  var e=loc_head(a: a, xs: xs)
+  while e!=0 and not loc_failed(a):
+    let _=loc_set(edit a: a, p: e, i: 1, v: loc_field(edit a: a, s: loc_key(a: a, e: e)))
+    e=loc_next(a: a, e: e)
+  return xs
+
+fn loc_page_insert(edit a: Slice[u32], xs: u32, k: u32) -> u32:
+  facets no_gc, fuel
+  var prev: u32=0
+  var e=loc_head(a: a, xs: xs)
+  while e!=0:
+    if loc_less(a: a, s: k, t: loc_key(a: a, e: e)): break
+    prev=e
+    e=loc_next(a: a, e: e)
+  let link=loc_alloc(edit a: a, n: 4)
+  if link==0: return 0
+  let _=loc_set(edit a: a, p: link, i: 0, v: e)
+  let _=loc_set(edit a: a, p: link, i: 1, v: k)
+  let _=loc_set(edit a: a, p: prev, i: 0, v: link)
+  if prev==0: let _=loc_set(edit a: a, p: xs, i: 0, v: link)
+  if e==0: let _=loc_set(edit a: a, p: xs, i: 1, v: link)
+  let _=loc_set(edit a: a, p: xs, i: 2, v: loc_count(a: a, xs: xs)+1)
+  return link
+
+fn loc_route(edit a: Slice[u32], fields: u32) -> u32:
+  facets no_gc, fuel
+  let row=loc_alloc(edit a: a, n: 15)
+  let pattern=loc_field(edit a: a, s: loc_nth(a: a, xs: fields, n: 1))
+  let _=loc_set(edit a: a, p: row, i: 0, v: loc_field(edit a: a, s: loc_nth(a: a, xs: fields, n: 0)))
+  let _=loc_set(edit a: a, p: row, i: 1, v: pattern)
+  let _=loc_set(edit a: a, p: row, i: 2, v: loc_definitions(edit a: a, s: loc_nth(a: a, xs: fields, n: 2)))
+  let _=loc_set(edit a: a, p: row, i: 3, v: loc_fields(edit a: a, s: loc_nth(a: a, xs: fields, n: 3)))
+  let _=loc_set(edit a: a, p: row, i: 4, v: loc_fields(edit a: a, s: loc_nth(a: a, xs: fields, n: 4)))
+  let _=loc_set(edit a: a, p: row, i: 5, v: loc_field(edit a: a, s: loc_nth(a: a, xs: fields, n: 5)))
+  let _=loc_set(edit a: a, p: row, i: 6, v: loc_fields(edit a: a, s: loc_nth(a: a, xs: fields, n: 6)))
+  let _=loc_set(edit a: a, p: row, i: 7, v: loc_field(edit a: a, s: loc_nth(a: a, xs: fields, n: 7)))
+  let _=loc_set(edit a: a, p: row, i: 8, v: as_u32(loc_number(a: a, s: loc_nth(a: a, xs: fields, n: 8))))
+  let domain=loc_nth(a: a, xs: fields, n: 9)
+  if loc_len(a: a, s: domain)>0:
+    let pages=loc_list(edit a: a)
+    var item=loc_head(a: a, xs: loc_csv(edit a: a, s: loc_sub(edit a: a, s: domain, i: 1, end: loc_len(a: a, s: domain))))
+    while item!=0:
+      let slug=loc_decode(edit a: a, s: loc_key(a: a, e: item), plus: false, mode: 0)
+      let _=loc_page_insert(edit a: a, xs: pages, k: slug)
+      item=loc_next(a: a, e: item)
+    let _=loc_set(edit a: a, p: row, i: 9, v: pages)
+    a[9]=1
+  let _=loc_set(edit a: a, p: row, i: 10, v: loc_pattern_parts(edit a: a, s: pattern))
+  let _=loc_set(edit a: a, p: row, i: 11, v: loc_nth(a: a, xs: fields, n: 10))
+  let _=loc_set(edit a: a, p: row, i: 12, v: as_u32(loc_number(a: a, s: loc_nth(a: a, xs: fields, n: 11))))
+  return row
+
+fn loc_required(a: Slice[u32], d: u32) -> bool:
+  facets no_gc, fuel
+  return loc_get(a: a, p: loc_val(a: a, e: d), i: 0)!=0
+
+fn loc_compatible(a: Slice[u32], d: u32, e: u32) -> bool:
+  facets no_gc, fuel
+  if d==0 or e==0 or loc_tag(a: a, e: d)!=loc_tag(a: a, e: e): return false
+  if loc_tag(a: a, e: d)!=5: return true
+  var x=loc_head(a: a, xs: loc_get(a: a, p: loc_val(a: a, e: d), i: 1))
+  var y=loc_head(a: a, xs: loc_get(a: a, p: loc_val(a: a, e: e), i: 1))
+  while x!=0 and y!=0:
+    if not loc_eq(a: a, s: loc_key(a: a, e: x), t: loc_key(a: a, e: y)): return false
+    x=loc_next(a: a, e: x)
+    y=loc_next(a: a, e: y)
+  return x==0 and y==0
+
+fn loc_no_required(a: Slice[u32], row: u32) -> bool:
+  facets no_gc, fuel
+  var d=loc_head(a: a, xs: loc_defs(a: a, row: row))
+  while d!=0:
+    if loc_required(a: a, d: d): return false
+    d=loc_next(a: a, e: d)
+  return true
+
+fn loc_literal_or_capture(a: Slice[u32], row: u32, p: u32, s: u32, typed: bool) -> bool:
+  facets no_gc, fuel
+  if loc_cap(a: a, part: p)==0: return loc_eq(a: a, s: loc_key(a: a, e: p), t: s)
+  if not typed: return true
+  let d=loc_lookup(a: a, xs: loc_defs(a: a, row: row), k: loc_cap(a: a, part: p))
+  return d==0 or loc_matches(a: a, def: d, s: s, strict: false)
+
+fn loc_intersects(a: Slice[u32], x: u32, y: u32, typed: bool) -> bool:
+  facets no_gc, fuel
+  var p=loc_head(a: a, xs: loc_segments(a: a, row: x))
+  var q=loc_head(a: a, xs: loc_segments(a: a, row: y))
+  while p!=0 and q!=0:
+    if loc_cap(a: a, part: p)==0:
+      if not loc_literal_or_capture(a: a, row: y, p: q, s: loc_key(a: a, e: p), typed: typed): return false
+    else:
+      if loc_cap(a: a, part: q)==0:
+        if not loc_literal_or_capture(a: a, row: x, p: p, s: loc_key(a: a, e: q), typed: typed): return false
+      else:
+        if typed:
+          let d=loc_lookup(a: a, xs: loc_defs(a: a, row: x), k: loc_cap(a: a, part: p))
+          let e=loc_lookup(a: a, xs: loc_defs(a: a, row: y), k: loc_cap(a: a, part: q))
+          if loc_tag(a: a, e: d)==5 and loc_tag(a: a, e: e)==5:
+            var v=loc_head(a: a, xs: loc_get(a: a, p: loc_val(a: a, e: d), i: 1))
+            while v!=0:
+              if loc_matches(a: a, def: e, s: loc_key(a: a, e: v), strict: false): break
+              v=loc_next(a: a, e: v)
+            if v==0: return false
+    p=loc_next(a: a, e: p)
+    q=loc_next(a: a, e: q)
+  return p==0 and q==0
+
+fn loc_capture_count(a: Slice[u32], row: u32) -> u32:
+  facets no_gc, fuel
+  var n: u32=0
+  var p=loc_head(a: a, xs: loc_segments(a: a, row: row))
+  while p!=0:
+    if loc_cap(a: a, part: p)!=0: n+=1
+    p=loc_next(a: a, e: p)
+  return n
+
+fn loc_page_overlap(a: Slice[u32], x: u32, y: u32) -> bool:
+  facets no_gc, fuel
+  if loc_pages(a: a, row: x)==0 and loc_capture_count(a: a, row: x)!=0: return false
+  if loc_pages(a: a, row: y)==0 and loc_capture_count(a: a, row: y)!=0: return false
+  var p=loc_head(a: a, xs: loc_segments(a: a, row: x))
+  var q=loc_head(a: a, xs: loc_segments(a: a, row: y))
+  while p!=0 and q!=0:
+    if loc_cap(a: a, part: p)!=0:
+      if loc_cap(a: a, part: q)!=0:
+        var v=loc_head(a: a, xs: loc_pages(a: a, row: x))
+        while v!=0:
+          if loc_has(a: a, xs: loc_pages(a: a, row: y), k: loc_key(a: a, e: v)): break
+          v=loc_next(a: a, e: v)
+        if v==0: return false
+      else:
+        if not loc_has(a: a, xs: loc_pages(a: a, row: x), k: loc_key(a: a, e: q)): return false
+    else:
+      if loc_cap(a: a, part: q)!=0:
+        if not loc_has(a: a, xs: loc_pages(a: a, row: y), k: loc_key(a: a, e: p)): return false
+      else:
+        if not loc_eq(a: a, s: loc_key(a: a, e: p), t: loc_key(a: a, e: q)): return false
+    p=loc_next(a: a, e: p)
+    q=loc_next(a: a, e: q)
+  return p==0 and q==0
+
+fn loc_check_patterns(edit a: Slice[u32], rows: u32, static_check: bool) -> u32:
+  facets no_gc, fuel
+  var e=loc_head(a: a, xs: rows)
+  while e!=0:
+    let x=loc_val(a: a, e: e)
+    if loc_byte(a: a, s: loc_pattern(a: a, row: x), i: 0)!=47: return loc_bad(edit a: a, k: loc_rname(a: a, row: x))
+    if static_check and loc_pages(a: a, row: x)!=0:
+      if loc_capture_count(a: a, row: x)!=1: return loc_bad(edit a: a, k: loc_rname(a: a, row: x))
+      var v=loc_head(a: a, xs: loc_pages(a: a, row: x))
+      while v!=0:
+        if loc_lookup(a: a, xs: loc_pages(a: a, row: x), k: loc_key(a: a, e: v))!=v: return loc_bad(edit a: a, k: loc_rname(a: a, row: x))
+        v=loc_next(a: a, e: v)
+    var prev=loc_head(a: a, xs: rows)
+    while prev!=e:
+      let y=loc_val(a: a, e: prev)
+      if static_check:
+        if loc_page_overlap(a: a, x: x, y: y): return loc_bad(edit a: a, k: loc_rname(a: a, row: x))
+      else:
+        if loc_pages(a: a, row: x)==0 and loc_pages(a: a, row: y)==0 and loc_intersects(a: a, x: x, y: y, typed: true): return loc_bad(edit a: a, k: loc_rname(a: a, row: x))
+      prev=loc_next(a: a, e: prev)
+    e=loc_next(a: a, e: e)
+  return rows
+
+fn loc_check_row(edit a: Slice[u32], row: u32) -> u32:
+  facets no_gc, fuel
+  let name=loc_rname(a: a, row: row)
+  if not loc_identifier(a: a, s: name, capture: false) or loc_row(a: a, name: name)!=row or loc_byte(a: a, s: loc_pattern(a: a, row: row), i: 0)!=47: return loc_bad(edit a: a, k: name)
+  if not loc_unique(a: a, xs: loc_defs(a: a, row: row), ident: false): return loc_bad(edit a: a, k: name)
+  var part=loc_head(a: a, xs: loc_segments(a: a, row: row))
+  while part!=0:
+    let k=loc_cap(a: a, part: part)
+    if k==0:
+      if not loc_id(a: a, s: loc_key(a: a, e: part)): return loc_bad(edit a: a, k: name)
+    else:
+      if not loc_identifier(a: a, s: k, capture: true) or not loc_required(a: a, d: loc_lookup(a: a, xs: loc_defs(a: a, row: row), k: k)): return loc_bad(edit a: a, k: name)
+      var prev=loc_head(a: a, xs: loc_segments(a: a, row: row))
+      while prev!=part:
+        if loc_eq(a: a, s: loc_cap(a: a, part: prev), t: k): return loc_bad(edit a: a, k: name)
+        prev=loc_next(a: a, e: prev)
+    part=loc_next(a: a, e: part)
+  var d=loc_head(a: a, xs: loc_defs(a: a, row: row))
+  while d!=0:
+    if loc_tag(a: a, e: d)>5: return loc_bad(edit a: a, k: name)
+    if loc_tag(a: a, e: d)==5:
+      let vs=loc_get(a: a, p: loc_val(a: a, e: d), i: 1)
+      if loc_count(a: a, xs: vs)==0 or not loc_unique(a: a, xs: vs, ident: false): return loc_bad(edit a: a, k: name)
+    if loc_byte(a: a, s: loc_key(a: a, e: d), i: 0)==95 and not loc_captures(a: a, row: row, name: loc_key(a: a, e: d)): return loc_bad(edit a: a, k: name)
+    d=loc_next(a: a, e: d)
+  if loc_count(a: a, xs: loc_places(a: a, row: row))==0 or not loc_unique(a: a, xs: loc_places(a: a, row: row), ident: false) or not loc_unique(a: a, xs: loc_allowed(a: a, row: row), ident: true): return loc_bad(edit a: a, k: name)
+  var place=loc_head(a: a, xs: loc_places(a: a, row: row))
+  while place!=0:
+    let k=loc_key(a: a, e: place)
+    if not loc_is(a: a, s: k, b: b"M") and not loc_is(a: a, s: k, b: b"C") and not loc_id(a: a, s: k): return loc_bad(edit a: a, k: name)
+    place=loc_next(a: a, e: place)
+  var c=loc_head(a: a, xs: loc_contexts(a: a, row: row))
+  while c!=0:
+    let target=loc_row(a: a, name: loc_key(a: a, e: c))
+    if target==0: return loc_missing_row(edit a: a, k: loc_key(a: a, e: c))
+    if not loc_has(a: a, xs: loc_places(a: a, row: target), k: loc_lit(edit a: a, b: b"C")): return loc_bad(edit a: a, k: name)
+    c=loc_next(a: a, e: c)
+  let implied=loc_implied(a: a, row: row)
+  if loc_len(a: a, s: implied)!=0:
+    if not loc_has(a: a, xs: loc_contexts(a: a, row: row), k: implied) or not loc_no_required(a: a, row: loc_row(a: a, name: implied)): return loc_bad(edit a: a, k: name)
+  var cursor=row
+  var parent=loc_parent(a: a, row: row)
+  let visited=loc_list(edit a: a)
+  let _=loc_push(edit a: a, xs: visited, k: name, v: 0)
+  while loc_len(a: a, s: parent)!=0 or (a[11]!=0 and loc_len(a: a, s: loc_get(a: a, p: cursor, i: 13))!=0):
+    let ancestor=loc_row(a: a, name: parent)
+    if ancestor==0: return loc_missing_row(edit a: a, k: parent)
+    if loc_has(a: a, xs: visited, k: parent) or not loc_has(a: a, xs: loc_places(a: a, row: ancestor), k: loc_lit(edit a: a, b: b"M")): return loc_bad(edit a: a, k: name)
+    if loc_push(edit a: a, xs: visited, k: parent, v: 0)==0: return 0
+    cursor=ancestor
+    d=loc_head(a: a, xs: loc_defs(a: a, row: ancestor))
+    while d!=0:
+      if loc_required(a: a, d: d):
+        let mine=loc_lookup(a: a, xs: loc_defs(a: a, row: row), k: loc_key(a: a, e: d))
+        if not loc_required(a: a, d: mine) or not loc_compatible(a: a, d: d, e: mine): return loc_bad(edit a: a, k: name)
+      d=loc_next(a: a, e: d)
+    parent=loc_parent(a: a, row: ancestor)
+  return row
+

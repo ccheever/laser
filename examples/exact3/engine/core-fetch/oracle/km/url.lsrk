@@ -7,359 +7,563 @@ pub fn test_fetch_url_0() -> bool:
 @export_abi
 pub fn test_fetch_url_1() -> bool:
 	var buf: FixedArray[u8, 256]=fixed_new()
+	let n=fetch_normalize(s: b" https://a/a b  ", edit dst: buf.as_mut_slice())
+	return n==15 and buf.as_slice().eq_at(0, b"https://a/a%20b")
+
+@export_abi
+pub fn test_fetch_url_2() -> bool:
+	var buf: FixedArray[u8, 256]=fixed_new()
 	let n=fetch_normalize(s: b"/", edit dst: buf.as_mut_slice())
 	return n==0 and buf.as_slice().eq_at(0, b"")
 
 @export_abi
-pub fn test_fetch_url_2() -> bool:
+pub fn test_fetch_url_3() -> bool:
 	var buf: FixedArray[u8, 256]=fixed_new()
 	let n=fetch_normalize(s: b"HTTP://EXAMPLE.COM:80", edit dst: buf.as_mut_slice())
 	return n==19 and buf.as_slice().eq_at(0, b"http://example.com/")
 
 @export_abi
-pub fn test_fetch_url_3() -> bool:
+pub fn test_fetch_url_4() -> bool:
 	var buf: FixedArray[u8, 256]=fixed_new()
 	let n=fetch_normalize(s: b"ftp://example.com", edit dst: buf.as_mut_slice())
 	return n==0 and buf.as_slice().eq_at(0, b"")
 
 @export_abi
-pub fn test_fetch_url_4() -> bool:
+pub fn test_fetch_url_5() -> bool:
 	var buf: FixedArray[u8, 256]=fixed_new()
 	let n=fetch_normalize(s: b"http://", edit dst: buf.as_mut_slice())
 	return n==0 and buf.as_slice().eq_at(0, b"")
 
 @export_abi
-pub fn test_fetch_url_5() -> bool:
+pub fn test_fetch_url_6() -> bool:
+	var buf: FixedArray[u8, 256]=fixed_new()
+	let n=fetch_normalize(s: b"http://./", edit dst: buf.as_mut_slice())
+	return n==9 and buf.as_slice().eq_at(0, b"http://./")
+
+@export_abi
+pub fn test_fetch_url_7() -> bool:
 	var buf: FixedArray[u8, 256]=fixed_new()
 	let n=fetch_normalize(s: b"http://0x100000000", edit dst: buf.as_mut_slice())
 	return n==0 and buf.as_slice().eq_at(0, b"")
 
 @export_abi
-pub fn test_fetch_url_6() -> bool:
-	var buf: FixedArray[u8, 256]=fixed_new()
-	let n=fetch_normalize(s: b"http://0xffffffff", edit dst: buf.as_mut_slice())
-	return n==23 and buf.as_slice().eq_at(0, b"http://255.255.255.255/")
-
-@export_abi
-pub fn test_fetch_url_7() -> bool:
-	var buf: FixedArray[u8, 256]=fixed_new()
-	let n=fetch_normalize(s: b"http://1.2.3.256", edit dst: buf.as_mut_slice())
-	return n==0 and buf.as_slice().eq_at(0, b"")
-
-@export_abi
 pub fn test_fetch_url_8() -> bool:
 	var buf: FixedArray[u8, 256]=fixed_new()
-	let n=fetch_normalize(s: b"http://127.1", edit dst: buf.as_mut_slice())
+	let n=fetch_normalize(s: b"http://0x7f.01", edit dst: buf.as_mut_slice())
 	return n==17 and buf.as_slice().eq_at(0, b"http://127.0.0.1/")
 
 @export_abi
 pub fn test_fetch_url_9() -> bool:
 	var buf: FixedArray[u8, 256]=fixed_new()
-	let n=fetch_normalize(s: b"http://a:65536", edit dst: buf.as_mut_slice())
-	return n==0 and buf.as_slice().eq_at(0, b"")
+	let n=fetch_normalize(s: b"http://0xffffffff", edit dst: buf.as_mut_slice())
+	return n==23 and buf.as_slice().eq_at(0, b"http://255.255.255.255/")
 
 @export_abi
 pub fn test_fetch_url_10() -> bool:
 	var buf: FixedArray[u8, 256]=fixed_new()
-	let n=fetch_normalize(s: b"http://a:abc", edit dst: buf.as_mut_slice())
+	let n=fetch_normalize(s: b"http://1.2.3.256", edit dst: buf.as_mut_slice())
 	return n==0 and buf.as_slice().eq_at(0, b"")
 
 @export_abi
 pub fn test_fetch_url_11() -> bool:
 	var buf: FixedArray[u8, 256]=fixed_new()
+	let n=fetch_normalize(s: b"http://127.1", edit dst: buf.as_mut_slice())
+	return n==17 and buf.as_slice().eq_at(0, b"http://127.0.0.1/")
+
+@export_abi
+pub fn test_fetch_url_12() -> bool:
+	var buf: FixedArray[u8, 256]=fixed_new()
+	let n=fetch_normalize(s: b"http://[1:0:0:2:0:0:3:4]/", edit dst: buf.as_mut_slice())
+	return n==22 and buf.as_slice().eq_at(0, b"http://[1::2:0:0:3:4]/")
+
+@export_abi
+pub fn test_fetch_url_13() -> bool:
+	var buf: FixedArray[u8, 256]=fixed_new()
+	let n=fetch_normalize(s: b"http://[::ffff:192.0.2.1]", edit dst: buf.as_mut_slice())
+	return n==25 and buf.as_slice().eq_at(0, b"http://[::ffff:c000:201]/")
+
+@export_abi
+pub fn test_fetch_url_14() -> bool:
+	var buf: FixedArray[u8, 256]=fixed_new()
+	let n=fetch_normalize(s: b"http://a..b", edit dst: buf.as_mut_slice())
+	return n==12 and buf.as_slice().eq_at(0, b"http://a..b/")
+
+@export_abi
+pub fn test_fetch_url_15() -> bool:
+	var buf: FixedArray[u8, 256]=fixed_new()
+	let n=fetch_normalize(s: b"http://a./", edit dst: buf.as_mut_slice())
+	return n==10 and buf.as_slice().eq_at(0, b"http://a./")
+
+@export_abi
+pub fn test_fetch_url_16() -> bool:
+	var buf: FixedArray[u8, 256]=fixed_new()
+	let n=fetch_normalize(s: b"http://a:65536", edit dst: buf.as_mut_slice())
+	return n==0 and buf.as_slice().eq_at(0, b"")
+
+@export_abi
+pub fn test_fetch_url_17() -> bool:
+	var buf: FixedArray[u8, 256]=fixed_new()
+	let n=fetch_normalize(s: b"http://a:abc", edit dst: buf.as_mut_slice())
+	return n==0 and buf.as_slice().eq_at(0, b"")
+
+@export_abi
+pub fn test_fetch_url_18() -> bool:
+	var buf: FixedArray[u8, 256]=fixed_new()
+	let n=fetch_normalize(s: b"http://fa\xc3\x9f.de/", edit dst: buf.as_mut_slice())
+	return n==21 and buf.as_slice().eq_at(0, b"http://xn--fa-hia.de/")
+
+@export_abi
+pub fn test_fetch_url_19() -> bool:
+	var buf: FixedArray[u8, 256]=fixed_new()
+	let n=fetch_normalize(s: b"http://xn--/", edit dst: buf.as_mut_slice())
+	return n==0 and buf.as_slice().eq_at(0, b"")
+
+@export_abi
+pub fn test_fetch_url_20() -> bool:
+	var buf: FixedArray[u8, 256]=fixed_new()
+	let n=fetch_normalize(s: b"http://xn--a.de/", edit dst: buf.as_mut_slice())
+	return n==0 and buf.as_slice().eq_at(0, b"")
+
+@export_abi
+pub fn test_fetch_url_21() -> bool:
+	var buf: FixedArray[u8, 256]=fixed_new()
+	let n=fetch_normalize(s: b"http://xn--bcher-kva.example/", edit dst: buf.as_mut_slice())
+	return n==29 and buf.as_slice().eq_at(0, b"http://xn--bcher-kva.example/")
+
+@export_abi
+pub fn test_fetch_url_22() -> bool:
+	var buf: FixedArray[u8, 256]=fixed_new()
+	let n=fetch_normalize(s: b"http://\xe6\x97\xa5\xe6\x9c\xac\xe8\xaa\x9e\xe3\x80\x82jp/", edit dst: buf.as_mut_slice())
+	return n==25 and buf.as_slice().eq_at(0, b"http://xn--wgv71a119e.jp/")
+
+@export_abi
+pub fn test_fetch_url_23() -> bool:
+	var buf: FixedArray[u8, 256]=fixed_new()
+	let n=fetch_normalize(s: b"http://\xef\xbc\x91\xef\xbc\x92\xef\xbc\x97\xe3\x80\x82\xef\xbc\x90\xe3\x80\x82\xef\xbc\x90\xe3\x80\x82\xef\xbc\x91/", edit dst: buf.as_mut_slice())
+	return n==17 and buf.as_slice().eq_at(0, b"http://127.0.0.1/")
+
+@export_abi
+pub fn test_fetch_url_24() -> bool:
+	var buf: FixedArray[u8, 256]=fixed_new()
+	let n=fetch_normalize(s: b"https://%00.example", edit dst: buf.as_mut_slice())
+	return n==0 and buf.as_slice().eq_at(0, b"")
+
+@export_abi
+pub fn test_fetch_url_25() -> bool:
+	var buf: FixedArray[u8, 256]=fixed_new()
+	let n=fetch_normalize(s: b"https://%2f.example", edit dst: buf.as_mut_slice())
+	return n==0 and buf.as_slice().eq_at(0, b"")
+
+@export_abi
+pub fn test_fetch_url_26() -> bool:
+	var buf: FixedArray[u8, 256]=fixed_new()
+	let n=fetch_normalize(s: b"https://%3a.example", edit dst: buf.as_mut_slice())
+	return n==0 and buf.as_slice().eq_at(0, b"")
+
+@export_abi
+pub fn test_fetch_url_27() -> bool:
+	var buf: FixedArray[u8, 256]=fixed_new()
+	let n=fetch_normalize(s: b"https://%40.example", edit dst: buf.as_mut_slice())
+	return n==0 and buf.as_slice().eq_at(0, b"")
+
+@export_abi
+pub fn test_fetch_url_28() -> bool:
+	var buf: FixedArray[u8, 256]=fixed_new()
 	let n=fetch_normalize(s: b"https://%65xample.com:1", edit dst: buf.as_mut_slice())
 	return n==22 and buf.as_slice().eq_at(0, b"https://example.com:1/")
 
 @export_abi
-pub fn test_fetch_url_12() -> bool:
+pub fn test_fetch_url_29() -> bool:
 	var buf: FixedArray[u8, 256]=fixed_new()
 	let n=fetch_normalize(s: b"https://%C3%BC.example", edit dst: buf.as_mut_slice())
 	return n==24 and buf.as_slice().eq_at(0, b"https://xn--tda.example/")
 
 @export_abi
-pub fn test_fetch_url_13() -> bool:
+pub fn test_fetch_url_30() -> bool:
 	var buf: FixedArray[u8, 256]=fixed_new()
 	let n=fetch_normalize(s: b"https://%ff.example", edit dst: buf.as_mut_slice())
 	return n==0 and buf.as_slice().eq_at(0, b"")
 
 @export_abi
-pub fn test_fetch_url_14() -> bool:
+pub fn test_fetch_url_31() -> bool:
 	var buf: FixedArray[u8, 256]=fixed_new()
 	let n=fetch_normalize(s: b"https://T1082149748.test:19748/116", edit dst: buf.as_mut_slice())
 	return n==34 and buf.as_slice().eq_at(0, b"https://t1082149748.test:19748/116")
 
 @export_abi
-pub fn test_fetch_url_15() -> bool:
+pub fn test_fetch_url_32() -> bool:
 	var buf: FixedArray[u8, 256]=fixed_new()
 	let n=fetch_normalize(s: b"https://T11545853.test:65853/253", edit dst: buf.as_mut_slice())
 	return n==0 and buf.as_slice().eq_at(0, b"")
 
 @export_abi
-pub fn test_fetch_url_16() -> bool:
+pub fn test_fetch_url_33() -> bool:
 	var buf: FixedArray[u8, 256]=fixed_new()
 	let n=fetch_normalize(s: b"https://T1193799207.test:19207/39", edit dst: buf.as_mut_slice())
 	return n==33 and buf.as_slice().eq_at(0, b"https://t1193799207.test:19207/39")
 
 @export_abi
-pub fn test_fetch_url_17() -> bool:
+pub fn test_fetch_url_34() -> bool:
 	var buf: FixedArray[u8, 256]=fixed_new()
 	let n=fetch_normalize(s: b"https://T1568086428.test:16428/156", edit dst: buf.as_mut_slice())
 	return n==34 and buf.as_slice().eq_at(0, b"https://t1568086428.test:16428/156")
 
 @export_abi
-pub fn test_fetch_url_18() -> bool:
+pub fn test_fetch_url_35() -> bool:
 	var buf: FixedArray[u8, 256]=fixed_new()
 	let n=fetch_normalize(s: b"https://T1581162562.test:2562/66", edit dst: buf.as_mut_slice())
 	return n==32 and buf.as_slice().eq_at(0, b"https://t1581162562.test:2562/66")
 
 @export_abi
-pub fn test_fetch_url_19() -> bool:
+pub fn test_fetch_url_36() -> bool:
 	var buf: FixedArray[u8, 256]=fixed_new()
 	let n=fetch_normalize(s: b"https://T1715740974.test:40974/46", edit dst: buf.as_mut_slice())
 	return n==33 and buf.as_slice().eq_at(0, b"https://t1715740974.test:40974/46")
 
 @export_abi
-pub fn test_fetch_url_20() -> bool:
+pub fn test_fetch_url_37() -> bool:
 	var buf: FixedArray[u8, 256]=fixed_new()
 	let n=fetch_normalize(s: b"https://T2652948535.test:18535/55", edit dst: buf.as_mut_slice())
 	return n==33 and buf.as_slice().eq_at(0, b"https://t2652948535.test:18535/55")
 
 @export_abi
-pub fn test_fetch_url_21() -> bool:
+pub fn test_fetch_url_38() -> bool:
 	var buf: FixedArray[u8, 256]=fixed_new()
 	let n=fetch_normalize(s: b"https://T2682872505.test:52505/185", edit dst: buf.as_mut_slice())
 	return n==34 and buf.as_slice().eq_at(0, b"https://t2682872505.test:52505/185")
 
 @export_abi
-pub fn test_fetch_url_22() -> bool:
+pub fn test_fetch_url_39() -> bool:
 	var buf: FixedArray[u8, 256]=fixed_new()
 	let n=fetch_normalize(s: b"https://T2688525974.test:35974/150", edit dst: buf.as_mut_slice())
 	return n==34 and buf.as_slice().eq_at(0, b"https://t2688525974.test:35974/150")
 
 @export_abi
-pub fn test_fetch_url_23() -> bool:
+pub fn test_fetch_url_40() -> bool:
 	var buf: FixedArray[u8, 256]=fixed_new()
 	let n=fetch_normalize(s: b"https://T2856753296.test:53296/144", edit dst: buf.as_mut_slice())
 	return n==34 and buf.as_slice().eq_at(0, b"https://t2856753296.test:53296/144")
 
 @export_abi
-pub fn test_fetch_url_24() -> bool:
+pub fn test_fetch_url_41() -> bool:
 	var buf: FixedArray[u8, 256]=fixed_new()
 	let n=fetch_normalize(s: b"https://T3045964776.test:54776/232", edit dst: buf.as_mut_slice())
 	return n==34 and buf.as_slice().eq_at(0, b"https://t3045964776.test:54776/232")
 
 @export_abi
-pub fn test_fetch_url_25() -> bool:
+pub fn test_fetch_url_42() -> bool:
 	var buf: FixedArray[u8, 256]=fixed_new()
 	let n=fetch_normalize(s: b"https://T3499816629.test:26629/181", edit dst: buf.as_mut_slice())
 	return n==34 and buf.as_slice().eq_at(0, b"https://t3499816629.test:26629/181")
 
 @export_abi
-pub fn test_fetch_url_26() -> bool:
+pub fn test_fetch_url_43() -> bool:
 	var buf: FixedArray[u8, 256]=fixed_new()
 	let n=fetch_normalize(s: b"https://T3691186744.test:16744/56", edit dst: buf.as_mut_slice())
 	return n==33 and buf.as_slice().eq_at(0, b"https://t3691186744.test:16744/56")
 
 @export_abi
-pub fn test_fetch_url_27() -> bool:
+pub fn test_fetch_url_44() -> bool:
 	var buf: FixedArray[u8, 256]=fixed_new()
 	let n=fetch_normalize(s: b"https://T3778938922.test:58922/42", edit dst: buf.as_mut_slice())
 	return n==33 and buf.as_slice().eq_at(0, b"https://t3778938922.test:58922/42")
 
 @export_abi
-pub fn test_fetch_url_28() -> bool:
+pub fn test_fetch_url_45() -> bool:
 	var buf: FixedArray[u8, 256]=fixed_new()
 	let n=fetch_normalize(s: b"https://T3833571526.test:21526/198", edit dst: buf.as_mut_slice())
 	return n==34 and buf.as_slice().eq_at(0, b"https://t3833571526.test:21526/198")
 
 @export_abi
-pub fn test_fetch_url_29() -> bool:
+pub fn test_fetch_url_46() -> bool:
 	var buf: FixedArray[u8, 256]=fixed_new()
 	let n=fetch_normalize(s: b"https://T3906867887.test:27887/175", edit dst: buf.as_mut_slice())
 	return n==34 and buf.as_slice().eq_at(0, b"https://t3906867887.test:27887/175")
 
 @export_abi
-pub fn test_fetch_url_30() -> bool:
+pub fn test_fetch_url_47() -> bool:
 	var buf: FixedArray[u8, 256]=fixed_new()
 	let n=fetch_normalize(s: b"https://T4015313235.test:43235/83", edit dst: buf.as_mut_slice())
 	return n==33 and buf.as_slice().eq_at(0, b"https://t4015313235.test:43235/83")
 
 @export_abi
-pub fn test_fetch_url_31() -> bool:
+pub fn test_fetch_url_48() -> bool:
 	var buf: FixedArray[u8, 256]=fixed_new()
 	let n=fetch_normalize(s: b"https://T4025182283.test:42283/75", edit dst: buf.as_mut_slice())
 	return n==33 and buf.as_slice().eq_at(0, b"https://t4025182283.test:42283/75")
 
 @export_abi
-pub fn test_fetch_url_32() -> bool:
+pub fn test_fetch_url_49() -> bool:
 	var buf: FixedArray[u8, 256]=fixed_new()
 	let n=fetch_normalize(s: b"https://T4239371460.test:31460/196", edit dst: buf.as_mut_slice())
 	return n==34 and buf.as_slice().eq_at(0, b"https://t4239371460.test:31460/196")
 
 @export_abi
-pub fn test_fetch_url_33() -> bool:
+pub fn test_fetch_url_50() -> bool:
 	var buf: FixedArray[u8, 256]=fixed_new()
 	let n=fetch_normalize(s: b"https://T4283891779.test:31779/67", edit dst: buf.as_mut_slice())
 	return n==33 and buf.as_slice().eq_at(0, b"https://t4283891779.test:31779/67")
 
 @export_abi
-pub fn test_fetch_url_34() -> bool:
+pub fn test_fetch_url_51() -> bool:
 	var buf: FixedArray[u8, 256]=fixed_new()
 	let n=fetch_normalize(s: b"https://T69768538.test:48538/90", edit dst: buf.as_mut_slice())
 	return n==31 and buf.as_slice().eq_at(0, b"https://t69768538.test:48538/90")
 
 @export_abi
-pub fn test_fetch_url_35() -> bool:
+pub fn test_fetch_url_52() -> bool:
 	var buf: FixedArray[u8, 256]=fixed_new()
 	let n=fetch_normalize(s: b"https://T796879213.test:69213/109", edit dst: buf.as_mut_slice())
 	return n==0 and buf.as_slice().eq_at(0, b"")
 
 @export_abi
-pub fn test_fetch_url_36() -> bool:
+pub fn test_fetch_url_53() -> bool:
 	var buf: FixedArray[u8, 256]=fixed_new()
 	let n=fetch_normalize(s: b"https://T804264321.test:34321/129", edit dst: buf.as_mut_slice())
 	return n==33 and buf.as_slice().eq_at(0, b"https://t804264321.test:34321/129")
 
 @export_abi
-pub fn test_fetch_url_37() -> bool:
+pub fn test_fetch_url_54() -> bool:
 	var buf: FixedArray[u8, 256]=fixed_new()
 	let n=fetch_normalize(s: b"https://T868902129.test:62129/241", edit dst: buf.as_mut_slice())
 	return n==33 and buf.as_slice().eq_at(0, b"https://t868902129.test:62129/241")
 
 @export_abi
-pub fn test_fetch_url_38() -> bool:
+pub fn test_fetch_url_55() -> bool:
 	var buf: FixedArray[u8, 256]=fixed_new()
 	let n=fetch_normalize(s: b"https://[2001:0db8::1]:8443/a", edit dst: buf.as_mut_slice())
 	return n==28 and buf.as_slice().eq_at(0, b"https://[2001:db8::1]:8443/a")
 
 @export_abi
-pub fn test_fetch_url_39() -> bool:
+pub fn test_fetch_url_56() -> bool:
 	var buf: FixedArray[u8, 256]=fixed_new()
 	let n=fetch_normalize(s: b"https://[::1]:443/", edit dst: buf.as_mut_slice())
 	return n==14 and buf.as_slice().eq_at(0, b"https://[::1]/")
 
 @export_abi
-pub fn test_fetch_url_40() -> bool:
+pub fn test_fetch_url_57() -> bool:
 	var buf: FixedArray[u8, 256]=fixed_new()
 	let n=fetch_normalize(s: b"https://[::zz]", edit dst: buf.as_mut_slice())
 	return n==0 and buf.as_slice().eq_at(0, b"")
 
 @export_abi
-pub fn test_fetch_url_41() -> bool:
+pub fn test_fetch_url_58() -> bool:
+	var buf: FixedArray[u8, 256]=fixed_new()
+	let n=fetch_normalize(s: b"https://a/#a b", edit dst: buf.as_mut_slice())
+	return n==16 and buf.as_slice().eq_at(0, b"https://a/#a%20b")
+
+@export_abi
+pub fn test_fetch_url_59() -> bool:
+	var buf: FixedArray[u8, 256]=fixed_new()
+	let n=fetch_normalize(s: b"https://a/%00%2f#<>", edit dst: buf.as_mut_slice())
+	return n==23 and buf.as_slice().eq_at(0, b"https://a/%00%2f#%3C%3E")
+
+@export_abi
+pub fn test_fetch_url_60() -> bool:
 	var buf: FixedArray[u8, 256]=fixed_new()
 	let n=fetch_normalize(s: b"https://a/%2E%2e/end", edit dst: buf.as_mut_slice())
 	return n==13 and buf.as_slice().eq_at(0, b"https://a/end")
 
 @export_abi
-pub fn test_fetch_url_42() -> bool:
+pub fn test_fetch_url_61() -> bool:
+	var buf: FixedArray[u8, 256]=fixed_new()
+	let n=fetch_normalize(s: b"https://a/@b", edit dst: buf.as_mut_slice())
+	return n==12 and buf.as_slice().eq_at(0, b"https://a/@b")
+
+@export_abi
+pub fn test_fetch_url_62() -> bool:
 	var buf: FixedArray[u8, 256]=fixed_new()
 	let n=fetch_normalize(s: b"https://a/a/../b", edit dst: buf.as_mut_slice())
 	return n==11 and buf.as_slice().eq_at(0, b"https://a/b")
 
 @export_abi
-pub fn test_fetch_url_43() -> bool:
+pub fn test_fetch_url_63() -> bool:
+	var buf: FixedArray[u8, 256]=fixed_new()
+	let n=fetch_normalize(s: b"https://a/a/./../b?", edit dst: buf.as_mut_slice())
+	return n==12 and buf.as_slice().eq_at(0, b"https://a/b?")
+
+@export_abi
+pub fn test_fetch_url_64() -> bool:
+	var buf: FixedArray[u8, 256]=fixed_new()
+	let n=fetch_normalize(s: b"https://a/a//../b", edit dst: buf.as_mut_slice())
+	return n==13 and buf.as_slice().eq_at(0, b"https://a/a/b")
+
+@export_abi
+pub fn test_fetch_url_65() -> bool:
 	var buf: FixedArray[u8, 256]=fixed_new()
 	let n=fetch_normalize(s: b"https://a/b c{d}?q='a'", edit dst: buf.as_mut_slice())
 	return n==32 and buf.as_slice().eq_at(0, b"https://a/b%20c%7Bd%7D?q=%27a%27")
 
 @export_abi
-pub fn test_fetch_url_44() -> bool:
+pub fn test_fetch_url_66() -> bool:
+	var buf: FixedArray[u8, 256]=fixed_new()
+	let n=fetch_normalize(s: b"https://a/b\x5cc?d\x5ce", edit dst: buf.as_mut_slice())
+	return n==17 and buf.as_slice().eq_at(0, b"https://a/b/c?d\x5ce")
+
+@export_abi
+pub fn test_fetch_url_67() -> bool:
+	var buf: FixedArray[u8, 256]=fixed_new()
+	let n=fetch_normalize(s: b"https://a/x^y", edit dst: buf.as_mut_slice())
+	return n==15 and buf.as_slice().eq_at(0, b"https://a/x%5Ey")
+
+@export_abi
+pub fn test_fetch_url_68() -> bool:
 	var buf: FixedArray[u8, 256]=fixed_new()
 	let n=fetch_normalize(s: b"https://a:", edit dst: buf.as_mut_slice())
 	return n==0 and buf.as_slice().eq_at(0, b"")
 
 @export_abi
-pub fn test_fetch_url_45() -> bool:
+pub fn test_fetch_url_69() -> bool:
+	var buf: FixedArray[u8, 256]=fixed_new()
+	let n=fetch_normalize(s: b"https://a:0", edit dst: buf.as_mut_slice())
+	return n==12 and buf.as_slice().eq_at(0, b"https://a:0/")
+
+@export_abi
+pub fn test_fetch_url_70() -> bool:
+	var buf: FixedArray[u8, 256]=fixed_new()
+	let n=fetch_normalize(s: b"https://a:000/", edit dst: buf.as_mut_slice())
+	return n==12 and buf.as_slice().eq_at(0, b"https://a:0/")
+
+@export_abi
+pub fn test_fetch_url_71() -> bool:
+	var buf: FixedArray[u8, 256]=fixed_new()
+	let n=fetch_normalize(s: b"https://a:000080", edit dst: buf.as_mut_slice())
+	return n==13 and buf.as_slice().eq_at(0, b"https://a:80/")
+
+@export_abi
+pub fn test_fetch_url_72() -> bool:
 	var buf: FixedArray[u8, 256]=fixed_new()
 	let n=fetch_normalize(s: b"https://a:65535?", edit dst: buf.as_mut_slice())
 	return n==17 and buf.as_slice().eq_at(0, b"https://a:65535/?")
 
 @export_abi
-pub fn test_fetch_url_46() -> bool:
+pub fn test_fetch_url_73() -> bool:
+	var buf: FixedArray[u8, 256]=fixed_new()
+	let n=fetch_normalize(s: b"https://a:65536/", edit dst: buf.as_mut_slice())
+	return n==0 and buf.as_slice().eq_at(0, b"")
+
+@export_abi
+pub fn test_fetch_url_74() -> bool:
+	var buf: FixedArray[u8, 256]=fixed_new()
+	let n=fetch_normalize(s: b"https://a\x5cb", edit dst: buf.as_mut_slice())
+	return n==11 and buf.as_slice().eq_at(0, b"https://a/b")
+
+@export_abi
+pub fn test_fetch_url_75() -> bool:
+	var buf: FixedArray[u8, 256]=fixed_new()
+	let n=fetch_normalize(s: b"https://a\xd7\x90.example/", edit dst: buf.as_mut_slice())
+	return n==0 and buf.as_slice().eq_at(0, b"")
+
+@export_abi
+pub fn test_fetch_url_76() -> bool:
+	var buf: FixedArray[u8, 256]=fixed_new()
+	let n=fetch_normalize(s: b"https://a\xe2\x80\x8db.example/", edit dst: buf.as_mut_slice())
+	return n==0 and buf.as_slice().eq_at(0, b"")
+
+@export_abi
+pub fn test_fetch_url_77() -> bool:
 	var buf: FixedArray[u8, 256]=fixed_new()
 	let n=fetch_normalize(s: b"https://b@a", edit dst: buf.as_mut_slice())
 	return n==0 and buf.as_slice().eq_at(0, b"")
 
 @export_abi
-pub fn test_fetch_url_47() -> bool:
+pub fn test_fetch_url_78() -> bool:
 	var buf: FixedArray[u8, 256]=fixed_new()
 	let n=fetch_normalize(s: b"https://b\xc3\xbccher.example/\xc3\xbcber?q=\xc3\xa9#\xc3\x9f", edit dst: buf.as_mut_slice())
 	return n==55 and buf.as_slice().eq_at(0, b"https://xn--bcher-kva.example/%C3%BCber?q=%C3%A9#%C3%9F")
 
 @export_abi
-pub fn test_fetch_url_48() -> bool:
+pub fn test_fetch_url_79() -> bool:
 	var buf: FixedArray[u8, 256]=fixed_new()
 	let n=fetch_normalize(s: b"https://example.com/&", edit dst: buf.as_mut_slice())
 	return n==21 and buf.as_slice().eq_at(0, b"https://example.com/&")
 
 @export_abi
-pub fn test_fetch_url_49() -> bool:
+pub fn test_fetch_url_80() -> bool:
 	var buf: FixedArray[u8, 256]=fixed_new()
 	let n=fetch_normalize(s: b"https://example.com/&?cursor=", edit dst: buf.as_mut_slice())
 	return n==29 and buf.as_slice().eq_at(0, b"https://example.com/&?cursor=")
 
 @export_abi
-pub fn test_fetch_url_50() -> bool:
+pub fn test_fetch_url_81() -> bool:
 	var buf: FixedArray[u8, 256]=fixed_new()
 	let n=fetch_normalize(s: b"https://example.com/feed/items?filter=recent", edit dst: buf.as_mut_slice())
 	return n==44 and buf.as_slice().eq_at(0, b"https://example.com/feed/items?filter=recent")
 
 @export_abi
-pub fn test_fetch_url_51() -> bool:
+pub fn test_fetch_url_82() -> bool:
 	var buf: FixedArray[u8, 256]=fixed_new()
 	let n=fetch_normalize(s: b"https://example.com/feed/items?filter=recent&next=new", edit dst: buf.as_mut_slice())
 	return n==53 and buf.as_slice().eq_at(0, b"https://example.com/feed/items?filter=recent&next=new")
 
 @export_abi
-pub fn test_fetch_url_52() -> bool:
+pub fn test_fetch_url_83() -> bool:
 	var buf: FixedArray[u8, 256]=fixed_new()
 	let n=fetch_normalize(s: b"https://example.com/feed/other", edit dst: buf.as_mut_slice())
 	return n==30 and buf.as_slice().eq_at(0, b"https://example.com/feed/other")
 
 @export_abi
-pub fn test_fetch_url_53() -> bool:
+pub fn test_fetch_url_84() -> bool:
 	var buf: FixedArray[u8, 256]=fixed_new()
 	let n=fetch_normalize(s: b"https://example.com/feed/pages/three", edit dst: buf.as_mut_slice())
 	return n==36 and buf.as_slice().eq_at(0, b"https://example.com/feed/pages/three")
 
 @export_abi
-pub fn test_fetch_url_54() -> bool:
+pub fn test_fetch_url_85() -> bool:
 	var buf: FixedArray[u8, 256]=fixed_new()
 	let n=fetch_normalize(s: b"https://example.com/feed/pages/two?filter=recent", edit dst: buf.as_mut_slice())
 	return n==48 and buf.as_slice().eq_at(0, b"https://example.com/feed/pages/two?filter=recent")
 
 @export_abi
-pub fn test_fetch_url_55() -> bool:
+pub fn test_fetch_url_86() -> bool:
 	var buf: FixedArray[u8, 256]=fixed_new()
 	let n=fetch_normalize(s: b"https://example.com/feed/pages/two?p=3", edit dst: buf.as_mut_slice())
 	return n==38 and buf.as_slice().eq_at(0, b"https://example.com/feed/pages/two?p=3")
 
 @export_abi
-pub fn test_fetch_url_56() -> bool:
+pub fn test_fetch_url_87() -> bool:
 	var buf: FixedArray[u8, 256]=fixed_new()
 	let n=fetch_normalize(s: b"https://example.com/items?p=2", edit dst: buf.as_mut_slice())
 	return n==29 and buf.as_slice().eq_at(0, b"https://example.com/items?p=2")
 
 @export_abi
-pub fn test_fetch_url_57() -> bool:
+pub fn test_fetch_url_88() -> bool:
 	var buf: FixedArray[u8, 256]=fixed_new()
 	let n=fetch_normalize(s: b"https://example.com/next", edit dst: buf.as_mut_slice())
 	return n==24 and buf.as_slice().eq_at(0, b"https://example.com/next")
 
 @export_abi
-pub fn test_fetch_url_58() -> bool:
+pub fn test_fetch_url_89() -> bool:
 	var buf: FixedArray[u8, 256]=fixed_new()
 	let n=fetch_normalize(s: b"https://example.com/other", edit dst: buf.as_mut_slice())
 	return n==25 and buf.as_slice().eq_at(0, b"https://example.com/other")
 
 @export_abi
-pub fn test_fetch_url_59() -> bool:
+pub fn test_fetch_url_90() -> bool:
 	var buf: FixedArray[u8, 256]=fixed_new()
 	let n=fetch_normalize(s: b"https://example.com:443/a", edit dst: buf.as_mut_slice())
 	return n==21 and buf.as_slice().eq_at(0, b"https://example.com/a")
 
 @export_abi
-pub fn test_fetch_url_60() -> bool:
+pub fn test_fetch_url_91() -> bool:
+	var buf: FixedArray[u8, 256]=fixed_new()
+	let n=fetch_normalize(s: b"https://e\xcc\x81.example", edit dst: buf.as_mut_slice())
+	return n==24 and buf.as_slice().eq_at(0, b"https://xn--9ca.example/")
+
+@export_abi
+pub fn test_fetch_url_92() -> bool:
 	var buf: FixedArray[u8, 256]=fixed_new()
 	let n=fetch_normalize(s: b"https://other.example/path/two", edit dst: buf.as_mut_slice())
 	return n==30 and buf.as_slice().eq_at(0, b"https://other.example/path/two")
+
+@export_abi
+pub fn test_fetch_url_93() -> bool:
+	var buf: FixedArray[u8, 256]=fixed_new()
+	let n=fetch_normalize(s: b"https://\xd9\x85\xd8\xab\xd8\xa7\xd9\x84.\xd8\xa5\xd8\xae\xd8\xaa\xd8\xa8\xd8\xa7\xd8\xb1/", edit dst: buf.as_mut_slice())
+	return n==33 and buf.as_slice().eq_at(0, b"https://xn--mgbh0fb.xn--kgbechtv/")
+
+@export_abi
+pub fn test_fetch_url_94() -> bool:
+	var buf: FixedArray[u8, 256]=fixed_new()
+	let n=fetch_normalize(s: b"https://\xef\xbc\xa2\xc3\x9c\xef\xbc\xa3\xef\xbc\xa8\xef\xbc\xa5\xef\xbc\xb2\xe3\x80\x82example/", edit dst: buf.as_mut_slice())
+	return n==30 and buf.as_slice().eq_at(0, b"https://xn--bcher-kva.example/")

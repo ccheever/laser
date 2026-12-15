@@ -1,0 +1,6 @@
+running 3 tests
+test a_collection_row_past_what_a_field_read_addresses_is_refused_at_its_declaration ... ok
+test a_set_that_holds_more_locals_than_an_instruction_addresses_is_refused_by_name ... ok
+test an_ordinary_shape_read_past_what_the_instruction_holds_is_refused_where_it_is_read ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 73.97s

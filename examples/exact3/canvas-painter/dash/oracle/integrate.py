@@ -31,4 +31,30 @@ def integrated(run,rust,work,src,evidence):
         calls=log.count('DashUnit.cut returned')
         print(pkg,passed,calls)
         assert passed==expected and calls>0
-        evidence['rungs']['3'][-1].update(passed=passed,cut_calls=calls)
+        methods=['DashUnit.accept','DashUnit.cut']
+        if pkg.endswith('-dash'):
+            methods+=['DashUnit.fixture','dash_eval_piece false','dash_eval_piece true']
+            methods+=[f'dash_inspect {op}' for op in range(6)]
+        counts={m:log.count(m+' returned') for m in methods}
+        assert all(counts.values()),counts
+        evidence['rungs']['3'][-1].update(passed=passed,cut_calls=calls,runtime_calls=counts)
+
+def limits(run,rust,work,src,target,evidence):
+    # Keep these tests separate from the 32 original cases.
+    out=target/'debug'
+    args=['-Ldependency='+str(d) for d in sorted({p.parent for p in out.rglob('*.rlib')})]
+    for name in ['exact_canvas_painter','exact_gpu_painter']:
+        args.extend(['--extern',name+'='+str(out/('lib'+name+'.rlib'))])
+    for name,folder in [('stock',rust/'canvas-painter/dash/src'),('adapter',src/'oracle/adapter')]:
+        root=work/name
+        root.mkdir()
+        (root/'lib.rs').write_text('mod cursor; mod measure;\n')
+        for f in ['cursor.rs','measure.rs']:
+            shutil.copyfile(folder/f,root/f)
+        shutil.copyfile(src/'oracle/limits.rs',root/'measure_tests.rs')
+        if name=='adapter':
+            args.extend(['--extern','dash_k=libdash_k.rlib','-L',str(work)])
+        run(2,'rustc','--edition=2024','--test',root/'lib.rs',*args,'-o',name+'.test')
+        result=run(2,'./'+name+'.test')
+        assert '4 passed' in result
+        evidence['rungs']['2'][-1].update(passed=4)

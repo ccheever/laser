@@ -104,12 +104,40 @@ fn core_view_cell(w: CoreViewport, live: Arena[u64], row, col: u32) -> u64:
 	if i>=w.count: return 0
 	return live.at(i)
 
+// Both axes always include the same sticky prefix once materialized.
+// Count the common suffix only where both visible ranges contain it.
+fn core_axis_kept(sticky, lo, hi, start, end: u32) -> u32:
+	facets no_gc
+	var first=lo
+	if start>first: first=start
+	var last=hi
+	if end<last: last=end
+	if first>=last: return sticky
+	return core_axis_length(sticky:, lo: first, hi: last)
+
+fn core_view_kept(w, next: CoreViewport, live: Arena[u64]) -> u64:
+	facets no_gc, fuel
+	if w.count==0 or next.count==0: return 0
+	if core_view_sparse(w):
+		// After an exhausted insertion the visible ranges are stale.
+		// Inspect the actual retained keys instead.
+		var kept: u64=0
+		let n=w.count
+		for i in 0..<n:
+			let old=core_view_stored_coord(w:, live:, i:)
+			if core_view_index(w: next, row: old.row, col: old.col)!=next.count: kept+=1
+		return kept
+	let rows=core_axis_kept(sticky: w.sticky_rows, lo: w.r0, hi: w.r1, start: next.r0, end: next.r1)
+	let cols=core_axis_kept(sticky: w.sticky_cols, lo: w.c0, hi: w.c1, start: next.c0, end: next.c1)
+	return as_u64(rows)*as_u64(cols)
+
 // Departures have already been removed when Rust runs out of IDs.
 // Keep every intersection, including coordinates beyond the first
 // failed insertion. Only arrivals preceding that failure acquire IDs.
 fn core_view_exhaust(edit w: CoreViewport, edit live, edit stage: Arena[u64], next: CoreViewport) -> u32:
 	facets no_gc, fuel
 	let n=next.count
+	if n>2147483647: return CORE_ALLOCATION_REFUSED
 	let required=2*n
 	if not core_window_reserve(edit words: live, count: required): return CORE_ALLOCATION_REFUSED
 	if not core_window_reserve(edit words: stage, count: required): return CORE_ALLOCATION_REFUSED
@@ -156,22 +184,19 @@ fn core_view_step(edit w: CoreViewport, edit live, edit stage: Arena[u64], r0, r
 	next.width=core_axis_length(sticky: w.sticky_cols, lo: c0, hi: c1)
 	let count=as_u64(next.height)*as_u64(next.width)
 	if count>4294967295: return CORE_RESOURCE_EXHAUSTED
-	// New dense IDs followed by (coordinate, ID) pairs in each delta.
-	let need=count*3+as_u64(w.count)*2
-	if need>4294967295: return CORE_ALLOCATION_REFUSED
 	let n=as_u32(count)
 	let previous=w.count
 	next.count=n
 	next.entered=0
 	next.left=0
-	// Count arrivals before changing the delta if the ID space is tight.
-	if core_view_needs_scan(count:, next_id: w.next_id):
-		var available=18446744073709551615-w.next_id
-		for i in 0..<n:
-			let xy=core_view_coord(w: next, i:)
-			if core_view_cell(w:, live:, row: xy.row, col: xy.col)==0:
-				if available==0: return core_view_exhaust(edit w:, edit live:, edit stage:, next:)
-				available-=1
+	let kept=core_view_kept(w:, next:, live:)
+	let arrivals=count-kept
+	let departures=as_u64(previous)-kept
+	// Stage the new dense IDs and two words per actual change.
+	let need=count+2*(arrivals+departures)
+	if need>4294967295: return CORE_ALLOCATION_REFUSED
+	if core_view_ids_exhausted(count: arrivals, next_id: w.next_id):
+		return core_view_exhaust(edit w:, edit live:, edit stage:, next:)
 	if not core_window_reserve(edit words: live, count: next.count): return CORE_ALLOCATION_REFUSED
 	if not core_window_reserve(edit words: stage, count: as_u32(need)): return CORE_ALLOCATION_REFUSED
 	var cursor=next.count
@@ -207,8 +232,7 @@ fn core_view_step(edit w: CoreViewport, edit live, edit stage: Arena[u64], r0, r
 	w=next
 	return CORE_OK
 
-// When all cells can receive fresh IDs, capacity refusal must not
-// require a scan of a potentially unallocatable viewport.
-fn core_view_needs_scan(count, next_id: u64) -> bool:
+// Only arrivals need a new identity. The maximum counter is reserved.
+fn core_view_ids_exhausted(count, next_id: u64) -> bool:
 	facets no_gc
 	return count>18446744073709551615-next_id

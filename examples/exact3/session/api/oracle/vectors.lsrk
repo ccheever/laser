@@ -3,6 +3,46 @@ pub fn test_display80() -> bool:
 	let n=sa_display(kind: 6, s: b"{\x22build\x22:{\x22target\x22:\x22web\x22,\x22key\x22:\x22a\x22,\x22previous_key\x22:null,\x22steps\x22:[{\x22name\x22:\x22plan\x22,\x22status\x22:\x22rebuilt\x22,\x22inputs\x22:[{\x22file\x22:\x22hello\x22,\x22range\x22:[1,2,3,4]}],\x22elapsed_ms\x22:20}]}}", edit dst: buf.as_mut_slice())
 	return n==115 and buf.as_slice().eq_at(0, b"target web\x0a  key a\x0a  step plan rebuilt\x0a    input hello:1:2-3:4 changed (source before this edit)\x0a    elapsed 20 ms\x0a")
 
+pub fn test_display81() -> bool:
+	var buf: FixedArray[u8, 2048]=fixed_new()
+	let n=sa_display(kind: 6, s: b"{\x22build\x22:{\x22target\x22:\x22ios\x22,\x22key\x22:\x22k\x22,\x22previous_key\x22:\x22old\x22,\x22steps\x22:[{\x22name\x22:\x22link\x22,\x22status\x22:\x22reused\x22,\x22inputs\x22:[],\x22reason\x22:\x22warm\x22}],\x22publication\x22:{\x22selection\x22:{\x22device\x22:\x22iPad\x22,\x22mode\x22:\x22debug\x22},\x22cache_key\x22:\x22abc\x22,\x22executable_bytes\x22:18446744073709551615,\x22bundle_bytes\x22:4,\x22open_reused\x22:true,\x22reinstalled\x22:true,\x22plan_replaced_in_place\x22:{\x22file\x22:\x22p\x22,\x22range\x22:null},\x22live_plan_revision\x22:7}}}", edit dst: buf.as_mut_slice())
+	return n==336 and buf.as_slice().eq_at(0, b"target ios\x0a  did not rebuild; unchanged key k\x0a  previous key old\x0a  device iPad\x0a  mode debug\x0a  cache key abc\x0a  bundle 4 bytes, executable 18446744073709551615 bytes\x0a  open reused the running publication\x0a  reinstalled the publication\x0a  plan replaced in place\x0a    input p changed\x0a  live plan applied revision 7\x0a  step link reused\x0a    warm\x0a")
+
+pub fn test_display82() -> bool:
+	var buf: FixedArray[u8, 2048]=fixed_new()
+	let n=sa_display(kind: 6, s: b"{\x22build\x22:{\x22target\x22:\x22ios\x22,\x22key\x22:\x22k\x22,\x22previous_key\x22:null,\x22steps\x22:[{\x22name\x22:\x22link\x22,\x22status\x22:\x22rebuilt\x22,\x22inputs\x22:[]}],\x22publication\x22:{\x22selection\x22:{},\x22cache_key\x22:\x22x\x22,\x22executable_bytes\x22:0,\x22bundle_bytes\x22:2,\x22open_reused\x22:false,\x22reinstalled\x22:false}}}", edit dst: buf.as_mut_slice())
+	return n==132 and buf.as_slice().eq_at(0, b"target ios\x0a  key k\x0a  cache key x\x0a  bundle 2 bytes, executable 0 bytes\x0a  opened the publication\x0a  step link rebuilt\x0a    input absent\x0a")
+
+pub fn test_display83() -> bool:
+	var buf: FixedArray[u8, 2048]=fixed_new()
+	let n=sa_display(kind: 6, s: b"{\x22node\x22:{\x22subject\x22:\x22nod\x22,\x22node\x22:0,\x22mount\x22:{\x22site\x22:18446744073709551615,\x22keys\x22:[\x22\x22,\x22a,\x5c\x22b\x22,\x22\xc3\x9f\x22]},\x22declared\x22:null,\x22mounted\x22:null,\x22handler\x22:null}}", edit dst: buf.as_mut_slice())
+	return n==99 and buf.as_slice().eq_at(0, b"node nod (node 0, site 18446744073709551615 [, a,\x22b, \xc3\x9f])\x0a  declared at absent\x0a  mounted by absent\x0a")
+
+pub fn test_wire65() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 76, s: b"{\x22path\x22:\x22p\x22,\x22written\x22:[{\x22input\x22:\x22back\x22,\x22turn\x22:1,\x22checkpoint\x22:\x22c\x22},{\x22new\x22:\x22a\x22,\x22path\x22:\x22p\x22}],\x22earlier\x22:[]}", edit dst: buf.as_mut_slice())
+	return n==156 and buf.as_slice().eq_at(0, b"{\x22path\x22:\x22p\x22,\x22written\x22:[{\x22turn\x22:1,\x22checkpoint\x22:\x22c\x22,\x22input\x22:\x22back\x22},{\x22path\x22:\x22p\x22,\x22old\x22:null,\x22new\x22:\x22a\x22,\x22at\x22:null}],\x22launched\x22:null,\x22earlier\x22:[],\x22declared\x22:null}")
+
+pub fn test_wire66() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 76, s: b"{\x22path\x22:\x22p\x22,\x22written\x22:[null,0],\x22earlier\x22:[]}", edit dst: buf.as_mut_slice())
+	return n == -2
+
+pub fn test_wire67() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 76, s: b"{\x22path\x22:\x22p\x22,\x22written\x22:[null],\x22earlier\x22:[]}", edit dst: buf.as_mut_slice())
+	return n == -2
+
+pub fn test_wire68() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 77, s: b"{\x22node\x22:42,\x22subject\x22:\x22x\x22,\x22mount\x22:{\x22keys\x22:[\x22x\x22],\x22site\x22:10}}", edit dst: buf.as_mut_slice())
+	return n==104 and buf.as_slice().eq_at(0, b"{\x22subject\x22:\x22x\x22,\x22node\x22:42,\x22mount\x22:{\x22site\x22:10,\x22keys\x22:[\x22x\x22]},\x22declared\x22:null,\x22mounted\x22:null,\x22handler\x22:null}")
+
+pub fn test_wire69() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 77, s: b"{\x22node\x22:42,\x22subject\x22:\x22x\x22,\x22mount\x22:{\x22keys\x22:[1],\x22site\x22:10}}", edit dst: buf.as_mut_slice())
+	return n == -2
+
 pub fn test_checkpoint0() -> bool:
 	var buf: FixedArray[u8, 37]=fixed_new()
 	let n=sa_checkpoint(turns: 0, digest: 0, edit dst: buf.as_mut_slice())

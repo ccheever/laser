@@ -1,0 +1,93 @@
+// A sparse page covers 4096 slots. The directory only loans one page at
+// a time. Its key is the upper 20 bits. Empty pages are never published.
+fn rc_ones(word: u64) -> u32:
+	facets no_gc
+	let pairs=word-%((word>>1)&0x5555555555555555)
+	let groups=(pairs&0x3333333333333333)+%((pairs>>2)&0x3333333333333333)
+	let bytes=(groups+%(groups>>4))&0x0f0f0f0f0f0f0f0f
+	return as_u32((bytes*%0x0101010101010101)>>56)
+
+fn rc_zeros(word: u64) -> u32:
+	facets no_gc
+	return rc_ones(word: (~word)&(word-%1))
+
+@export_abi
+pub fn rc_page_has(words: Slice[u64], slot: u32) -> bool:
+	facets no_gc
+	let i=(slot>>6)&63
+	if i>=words.len: return false
+	return ((words[i]>>(slot&63))&1)!=0
+
+@export_abi
+pub fn rc_page_change(edit words: Slice[u64], lo, hi: u32, add: bool) -> u32:
+	facets no_gc, fuel
+	if words.len!=64 or lo>=hi or hi>4096: return 0xffffffff
+	var changed: u32=0
+	let stop=1+%((hi-1)>>6)
+	for w in 0..<stop:
+		if w<(lo>>6): continue
+		if w>=words.len: return 0xffffffff
+		var mask: u64=0xffffffffffffffff
+		if w==(lo>>6): mask=mask<<(lo&63)
+		if w==((hi-1)>>6): mask=mask&(~as_u64(0)>>(as_u64(63-%((hi-1)&63))))
+		let old=words[w]
+		if add: words[w]=old|mask
+		else: words[w]=old&(~mask)
+		changed=changed+%rc_ones(word: old^words[w])
+	return changed
+
+// Read without consuming. Deletion goes through the same page update as
+// range removal, including the last-member transition.
+@export_abi
+pub fn rc_page_first(words: Slice[u64], key: u32, single: bool) -> u64:
+	facets no_gc, fuel
+	if words.len!=64 or key>=1048576: return 0
+	var start: u32=0
+	var count: u32=0
+	for i in 0..<64:
+		let word=words[i]
+		if count==0:
+			if word==0: continue
+			let bit=rc_zeros(word:)
+			if bit>=64: return 0
+			start=(key<<12)|(i<<6)|bit
+			count=1
+			if single: break
+			count=rc_zeros(word: ~(word>>bit))
+			if bit+%count!=64: break
+		else:
+			let ones=rc_zeros(word: ~word)
+			count=count+%ones
+			if ones<64: break
+	return (as_u64(start)<<32)|as_u64(count)
+
+// Return key, exclusive page stop and first bit. A zero answer ends
+// the walk. Validate the full remaining interval before changing a page.
+@export_abi
+pub fn rc_page_span(start, remaining: u32, total: u64, add: bool) -> u64:
+	facets no_gc
+	if remaining==0 or (not add and total==0): return 0
+	if remaining>0xffffffff-start: return 0xffffffffffffffff
+	let lo=start&4095
+	var hi: u32=4096
+	if remaining<4096-%lo: hi=lo+%remaining
+	return (as_u64(start>>12)<<32)|(as_u64(hi)<<16)|as_u64(lo)
+
+// Return directory edit (retain / create / erase), cardinality and delta.
+@export_abi
+pub fn rc_page_edit(edit words: Slice[u64], live, lo, hi: u32, add: bool) -> u64:
+	facets no_gc, fuel
+	if live>4096: return 0xffffffffffffffff
+	let delta=rc_page_change(edit words:,lo:,hi:,add:)
+	if delta>4096: return 0xffffffffffffffff
+	var count=live
+	var op: u64=0
+	if add:
+		if delta>4096-live: return 0xffffffffffffffff
+		count=live+%delta
+		if live==0: op=1
+	else:
+		if delta>live: return 0xffffffffffffffff
+		count=live-%delta
+		if count==0: op=2
+	return (op<<32)|(as_u64(count)<<16)|as_u64(delta)

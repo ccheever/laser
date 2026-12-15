@@ -320,3 +320,19 @@ fn gc_schema_unpack(src: Slice[u8], edit words: Slice[u64]) -> bool:
 	if src.len%8!=0 or words.len!=src.len/8: return false
 	for i in 0..<words.len: words[i]=src.read_u64_le(i*8)
 	return true
+
+pub fn test_gc_schema_ascending_collisions() -> bool:
+	var words: FixedArray[u64, 12]=fixed_new()
+	for i in 0..<3:
+		words[i*4]=1
+		words[i*4+1]=9
+		words[i*4+2]=as_u64(i)
+		words[i*4+3]=1
+	let abc=gc_schema_duplicates(rows: words.as_slice(), text: b"abc")
+	return abc.code==4 and abc.first==0 and abc.second==1
+
+pub fn test_gc_schema_policy_first() -> bool:
+	var words: FixedArray[u64, 1]=fixed_new()
+	var table: FixedArray[u32, 8]=fixed_new()
+	let bad=gc_schema_new(hz: 0, page_rows: 1, rows: words.as_slice(), text: b"", makers: 0, edit table: table.as_mut_slice())
+	return bad.code==1
