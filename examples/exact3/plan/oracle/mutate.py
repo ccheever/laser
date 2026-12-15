@@ -5,7 +5,20 @@ import subprocess
 import sys
 
 mutations = {
+    "write_vectors": [
+        ("width", "if v>65535", "if v>65536", "writer_refusal"),
+        ("word", "v>>(i*8)", "v>>(i*7)", "write_vectors_0"),
+        ("signed", "edit dst:, v: as_u32(v)", "edit dst:, v: 0", "write_vectors_0"),
+        ("nan", "return plan_writer_u64(edit dst:, v:)", "return plan_writer_u64(edit dst:, v: 0)", "write_vectors_0"),
+        ("prefix", "edit dst:, v: s.len", "edit dst:, v: 0", "write_vectors_0"),
+        ("raw", "dst.push(b[i])", "dst.push(0)", "write_vectors_0"),
+        ("clone", "dst.push(src.at(i))", "dst.push(0)", "write_vectors_0"),
+        ("owned", "r.pos=start", "r.pos=0+1", "writer_refusal"),
+        ("rollback", "while dst.len>mark:", "while dst.len>mark+1:", "writer_refusal"),
+        ("export", "result[i]=dst.at(i)", "result[i]=0", "writer_refusal"),
+    ],
     "read": [
+        ("entry", "if i==0: return false", "if i==0: return true", "entry_identifier"),
         ("range", "span.len<=limit-span.start", "span.len<limit-span.start", "ranges"),
         ("code", "row:, field:, x: 0", "row: 0, field:, x: 0", "code_error_at"),
         ("endian", "(i*8)", "(i*4)", "reader"),

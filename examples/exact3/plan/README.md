@@ -753,7 +753,7 @@ a fixed-seed corpus. Invalid UTF-8 is refused before a Rust str exists.
 ```bash
 source /home/ccheever/k-port/lanes/plan-lead/lane-env.sh
 cd "$LANE_ROOT/laser/examples/exact3/plan"
-bash oracle/run.sh
+./check.sh
 ```
 
 The reader takes the same immutable data loan at every call. Read
@@ -766,3 +766,19 @@ first error and returns zero on later reads. Ordinary reads start afresh.
 a validated PlanBytes inside data. Use the raw u64 of an f64 field to
 round-trip NaNs exactly. The reader oracle cross-checks both modes,
 including progress through the following byte, with full-state Wasm replay.
+
+check.sh rebuilds the Rust oracle and writes evidence.json. It harvests
+the four embedded pool cases through the pinned source file because its
+decoder has crate visibility. The other drivers link the release crate.
+Temporary streams and K test literals stay in scratch. Their hashes are
+in evidence.json. Run `./check.sh bench` separately for paired entry
+timings. Scaffolding currently totals 895 lines in oracle/ excluding raw
+timings and 7 lines in check.sh. No adapter yet.
+
+Create a Writer with `var dst: Arena[u8]=arena_new(0)`. Append methods
+return false on refusal, roll back the field and leave dst usable.
+The scope can read the arena directly or call plan_writer_into_vec with
+a measured destination. Success clears the buffer, failure changes
+neither side. plan_reader_string appends the validated bytes to its
+destination and returns a span there. On capacity refusal it restores
+the reader position. The owning scope releases the arenas on exit.
