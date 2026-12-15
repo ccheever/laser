@@ -1,36 +1,118 @@
 # Tiles experiment
 
-The first slice uses raw f64 bits, including both neighbours of the
-one-way threshold and NaN. The reference links the release library.
-Both the strict comparison and dropped direction faults fail. The
-paired crossing loop in oracle/baseline.txt includes scalar ABI
-overhead, uses a shared input vector and needs no per-call allocation.
-It says little about a whole sweep. Keep shipping Rust.
+## Scope and evidence
 
-K stores a sorted directory with inline chunks in caller storage as a
-stand-in for the missing core PagedMap implementation. Insertion can
-move the suffix, and a shared write may copy the whole backing store.
-This is a cost regression risk against persistent paths. The differential
-checks the 64 by 24 fixture, CRLF and non-BMP text with unchanged base
-003 scalar functions, and reads back edits at both signed limits.
-It does not establish save layout or iterator behaviour on its own.
+[Coverage](coverage.csv) uses the brief's physical Rust line counts.
+A rung measures the evidence for the stated portion. A partial file
+can contain both a checked kernel and substantial remaining Rust work.
+I kept native-only test rows at rung 1. They exercise verified K in a
+real game, but the differential harness does not capture every input of
+those scenarios as a three-arm vector. Nothing reaches rung 3.
 
-The query kernel uses collide's unchanged wide, near, pair and placement
-modules. It builds axis-aligned tiles, clips each swept row, caches sixteen
-chunk lookups, converts contacts and resumes after each yielded touch. The
-adapter exposes two collision record conversions in a scratch copy. They
-are necessary because Placed fields are private and Touch is non-exhaustive.
-49 query cases compare hit presence and every published float bit. These
-are single queries. Dynamic walks and allocation counts require integration.
+The release harness harvests records from the shipping crate. Inputs
+include the actual 64 by 24 level, layer test coordinates, the one-way
+threshold and both neighbouring doubles, non-BMP text, CRLF, both signed
+limits, very small and very large ray directions and deterministic random
+edits and sweeps. The debug harness gets candidate counts directly from
+the engine. The fixture example supplies the pinned world digest.
+The 85 generated tests include 52 contact cases comparing the hit cell,
+exactness and every published float bit. Seventeen additional K checks
+cover callback yields, capacities, invalid internal inputs, identity,
+storage lifetimes and other private state. See [evidence](evidence.json).
 
-K preflights the slot count, frees before assignment and emits per-part
-requests. The Rust host supplies typed owner and payload identities and
-dispatches those requests to exact-game-2d. There is no 2D K directory.
-The hostless report vectors include replacement, removal, flipped cells and
-negative keys. A separate private-state check fills the free list boundary.
-K retains three scalar words per live slot and a free stack in 4099 i32
-words per owner. The first nested-loop plan failed Lean. A separate function
-for one pass resolved it. A scratch copy failed on a pre-existing symlink
-during the second integration trial. I discarded that trial, added fresh
-copy and byte-identity checks, and required native symbols in the linked
-artifacts.
+The debug oracle reports 912 cells and 52 chunk resolutions for a diagonal
+of length 128, and 7,184 and 388 at length 1,024. The deliberately full
+scan of length 128 visits 17,424 and 780. The K replay matches all three,
+the stationary query and a negative diagonal. The whole Rust fixture also
+loads the stopping save and checks position. Native contact tests include
+characters, sensors, far coordinates and an allocation counter.
+
+## Data ownership and dependencies
+
+The implementation uses unchanged UTF-8 helpers from base snapshot 004.
+The K text reader checks scalar validity, extent, row width and spelling
+in Rust error order. Pulling the length conversion into gt_extent allowed
+boundary tests without allocating two gigabytes. The overlay still uses
+a vector for the parsed triples, the retained row storage and the legend
+pairs. The Rust map remains authoritative for the public borrowed
+PagedMap, schema, cached digest, saved pages and page probe accounting.
+
+The local sorted inline chunk directory replaces the unavailable
+specialization for signed pair keys and arrays of 64 cells. The core
+pages port now in vendor implements numeric resources. It cannot provide
+the Rust reference and retained row probes needed here. Insertion moves
+the suffix and snapshot detachment may copy the whole buffer. This is a
+cost risk relative to the engine's persistent map. No local fork of the
+dependency's shared types is used.
+
+The query kernel uses collide's wide, near, pair and placement modules.
+Its cursor stores the clipped row, candidate position, best contact,
+work counts and a 16-entry chunk cache. A scratch projection is required
+because Placed fields are private and Touch is non-exhaustive. The host
+retains the borrowed shape and dynamic sink across requests. A hit is
+published only after advancing to the next candidate. Bounds, finite
+checks, contact comparisons, one-way filtering and replacement choices
+belong to K. The debug list fault still allocates a Rust Vec.
+
+The picture producer reserves 4,099 i32 words per owner and scope. It
+preflights the live count, recycles parts before allocation and issues
+64 sprite commands for a changed chunk. Each payload association takes
+four u64 words. The scratch accessor exposes all renderer, owner, slot,
+generation and length bits to avoid aliasing after reuse. Rust still
+owns the per-view dictionary, work counter, borrowed owner tokens and
+renderer calls. The vendored 2D files provide encoding, kinds, font and
+sorting kernels. They do not provide the live Sprites API. The renderer
+and asset shelf must still operate on Rust resources. Asset catalogue,
+image and hashing routines come from unchanged definitions in the
+vendored asset and data files. The modules manifest lists the selected
+definitions. The other vendored sources document the dependency surface
+and are outside the certified join.
+
+## Misses and authoring
+
+A first slice tested only the crossing predicate. Subsequent mutation
+passes exposed gaps in cursor bounds, refusal, horizontal one-way motion,
+slot teardown, extension of an index and identity comparison. Those now
+have checks. The regular fault pass runs three-arm tests on the affected
+call graph and requires an actual failed test. Separately, kmutate
+runs a native replay of the committed vectors. Its refusal count can
+include compiler and runtime errors. Three accepted changes are equivalent
+under their guards, recorded in [the ledger](mutation-survivors.tsv).
+The fourth exceptional edit replaces the first text loop's strict bound
+with an inclusive bound. At EOF the next cursor equals the current one.
+The changed program timed out in both surveys. The timeout remains a
+separate non-passing result.
+
+Plain integer record imports cannot carry the nested collision records
+or a borrowed directory, so the build joins the source in manifest
+order. A nested two-pass planner failed Lean. A separate iteration
+function let the checker prove the cutpoints. Before the final integration
+I discarded an invalid scratch copy after an existing symlink blocked
+refresh. The overlay now starts with a fresh game tree, checks the four
+replacement files and unchanged tests, and checks linked K symbols.
+
+The dependent cost test initially exposed a real regression. A direct
+walk over K snapshots bypassed the engine's page counters. The failing
+output was
+
+```
+one_tile_removed_after_a_load_costs_the_same_in_a_layer_eightfold_or_more_larger
+assertion `left == right` failed: 1,024 cells
+  left: [9, 1, 5, 0, 0]
+ right: [9, 1, 5, 0, 17]
+```
+
+The adapter now requests sparse candidates from the retained engine map
+and lets K compare the indicated rows. The dependent passes. This leaves
+pruning in the engine and limits the ownership claim.
+
+## Cost baseline
+
+The named workload in [the paired samples](oracle/baseline.txt) alternates
+Rust and K first across eleven repetitions. Both process 930,000 calls
+and report 310,000 crossings each time. Median elapsed time was 2,194,644
+ns in Rust and 4,146,899 ns through the native K ABI. The shared input
+takes 2,232 bytes. Neither side allocates per crossing. These are noisy
+shared-machine measurements including scalar ABI overhead. They give no
+evidence of parity or integrated memory savings. The allocation tests
+cover specific hot paths, not total storage. Keep shipping Rust.

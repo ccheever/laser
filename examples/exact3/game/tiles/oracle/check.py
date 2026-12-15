@@ -66,6 +66,8 @@ evidence=dict(exact3=pin('exact3','EXACT3_PIN'),compiler=pin('compiler','K_PIN')
     host=platform.platform(),rung1=dict(commands=['laser verify tiles.lsrk --lean --json','laser build tiles.lsrk --release --lean --emit-abi abi --static-lib libtiles.a'],
     functions=lean['total_fns'],approved=lean['lean_approved_sites'],residual=lean['lean_total_sites']-lean['lean_approved_sites']),
     rung2=dict(commands=[' '.join(cargo),' '.join(debug),'rustc -O oracle/main.rs','rustc oracle/work.rs','./work','cargo run --quiet --offline --locked -p exact-game-tiles --example fixture','./oracle','laser test suite.lsrk','laser test fault.lsrk','laser build wasm.lsrk --release --lean --target=wasm32 -o suite.wasm','node oracle/wasm.mjs'],tests=tests,per_arm=len(tests),refused=killed,wasm=len(tests)))
+from survey import survey
+evidence['survey']=survey(s)
 from integrate import integrate
 evidence['rung3']=integrate(s,game)
 assert compiler_hash==hashlib.sha256(Path(shutil.which(laser)).read_bytes()).hexdigest()
@@ -73,3 +75,5 @@ Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
 if not evidence['rung3']['passed']:
     print('Integration failed. See evidence.json and oracle/*-failures.txt')
     sys.exit(1)
+if not evidence['survey']['passed']:
+    sys.exit('Mutation survey contains a timeout or an unexplained survivor.')
