@@ -41,3 +41,42 @@ pub fn eo_select(facts, links: u32) -> bool:
 		if ((links&64)!=0)!=((links&1)!=0): return false
 	if (links&8)!=0 and (links&32)!=(facts&32): return false
 	return true
+
+// A builder operation retains the other entries. Bit 7 records that
+// an extended reader was installed after a projected reader. Paging
+// captures the decoder selected at the instant of with_paging.
+@export_abi
+pub fn eo_with(links, operation: u32) -> u32:
+	if operation==5: return (links&0xffffff5f)|8
+	if operation==2:
+		var pages=(links&0xffffffbf)|16
+		if (links&1)!=0: pages=pages|64
+		return pages
+	var n=links
+	if (links&8)!=0: n=n|128
+	if operation==1: return n|1
+	if operation==3: return n|2
+	if operation==4: return n|6
+	return links
+
+// 0 flat, 1 extended served, 2 projected, 3 paged.
+@export_abi
+pub fn eo_reader(links: u32) -> u32:
+	if (links&16)!=0: return 3
+	if (links&8)!=0 and (links&128)==0: return 2
+	if (links&3)!=0: return 1
+	return 0
+
+@export_abi
+pub fn eo_unbits(bits: u32) -> u32:
+	let c=eo_from_bits(bits)
+	return eo_bits(wall: c.wall, elapsed: c.elapsed, wake: c.wake)
+
+// Digests are part of exact-plan's admitted envelope ABI at the pin.
+// The plan dependency reads and validates the selected full envelope.
+@export_abi
+pub fn eo_envelope(prefix: Slice[u8]) -> u32:
+	if prefix.len<12: return 0
+	if prefix.eq_at(4,b"\x0c\xdd\x76\xd4\xe2\x0e\xad\xf6"): return 1
+	if prefix.eq_at(4,b"\x4b\x96\x3e\x02\xbb\x7d\xf7\xe9"): return 2
+	return 0

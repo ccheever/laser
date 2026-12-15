@@ -1,0 +1,213 @@
+// Dirty rows have four words (page, payload offset, length, present).
+// The provider lends opaque encoded rows. A capture has one table in
+// order generations, alive, saved columns, resources. Each eight-word
+// entry carries id, shape offset and size, first dirty word, page count,
+// resource operation, payload offset or digest, and payload length.
+fn gc_archives_previous(root: Slice[u8], index: Slice[u32], group: u32, id: u64) -> u32:
+	if root.len==0: return GD_NONE
+	if group<2: return 8+group*4
+	var first: u32=16
+	var count=index[1]
+	if group==3:
+		first+=count*4
+		count=index[2]
+	for i in 0..<count:
+		let at=first+i*4
+		if root.read_u64_le(index[at])==id: return at
+	return GD_NONE
+
+fn gc_archives_end(first, count: u32) -> u32:
+	if count>4294967295-first: return GD_NONE
+	return first+count
+
+fn gc_archives_ref(edit dst: Slice[u8], at: u32, attempt: u64, offset, end: u32, hash: u64) -> u32:
+	let a=gd_put(edit dst:, at:, kind: 4, bits: attempt)
+	let b=gd_len(edit dst:, at: a, size: as_u64(offset))
+	let c=gd_len(edit dst:, at: b, size: as_u64(end-offset))
+	return gd_put(edit dst:, at: c, kind: 4, bits: hash)
+
+// Keep the nonintersecting rows. Insert after equal starts for stable order.
+fn gc_archives_splice(edit dst: Slice[u8], start, used, first, rows: u32, attempt: u64, offset, end: u32, hash: u64) -> u32:
+	let stop=gc_archives_end(first:, count: rows)
+	var n: u32=0
+	var insert: u32=0
+	let limit=(used-start)/32
+	for i in 0..<limit:
+		let p=start+i*32
+		let prev=dst.read_u32_le(p)
+		let high=gc_archives_end(first: prev, count: dst.read_u32_le(p+4))
+		if prev<stop and first<high: continue
+		if prev<=first: insert+=1
+		if i!=n:
+			for j in 0..<32: dst[start+n*32+j]=dst[p+j]
+		n+=1
+	let pos=start+n*32
+	if offset==end: return pos
+	if dst.len-pos<32: return GD_NONE
+	let at=start+insert*32
+	let shift=pos-at
+	for i in 0..<shift:
+		let from_pos=pos-1-i
+		dst[from_pos+32]=dst[from_pos]
+	let a=gd_len(edit dst:, at:, size: as_u64(first))
+	let b=gd_len(edit dst:, at: a, size: as_u64(rows))
+	let written=gc_archives_ref(edit dst:, at: b, attempt:, offset:, end:, hash:)
+	return pos+32
+
+record GcArchivesWriter:
+	root: u32
+	blob: u32
+
+fn gc_archives_short() -> GcArchivesWriter:
+	return GcArchivesWriter(root: GD_NONE, blob: GD_NONE)
+
+fn gc_archives_pages(d: GcAutosaveDelta, attempt: u64, prior: Slice[u8], index: Slice[u32], old: u32, entries: Slice[u64], p: u32, pages: Slice[u32], data: Slice[u8], edit dst: Slice[u8], edit delta: Slice[u8], cursor: GcArchivesWriter) -> GcArchivesWriter:
+	let start=gd_open(edit dst:, at: cursor.root)
+	if start==GD_NONE: return gc_archives_short()
+	var used=start
+	if old!=GD_NONE:
+		let lo=index[old+1]+4
+		used=gc_archives_slice(src: prior, lo:, hi: lo+index[old+3]*32, edit dst:, at: start)
+		if used==GD_NONE: return gc_archives_short()
+	var pos=cursor.blob
+	let count=as_u32(entries[p+4])
+	for i in 0..<count:
+		let q=as_u32(entries[p+3])+4*i
+		let page=pages[q]
+		var first=GD_NONE
+		if page<=GD_NONE/d.page_rows: first=page*d.page_rows
+		let offset=pos
+		var hash: u64=0
+		if pages[q+3]!=0:
+			let rest=data.tail(pages[q+1])
+			let raw=rest.take(pages[q+2])
+			pos=gc_archives_push(raw:, edit dst: delta, pos:)
+			if pos==GD_NONE: return gc_archives_short()
+			hash=gc_archives_hash(raw)
+		used=gc_archives_splice(edit dst:, start:, used:, first:, rows: d.page_rows, attempt:, offset:, end: pos, hash:)
+		if used==GD_NONE: return gc_archives_short()
+	let patched=gd_len(edit dst:, at: cursor.root, size: as_u64((used-start)/32))
+	return GcArchivesWriter(root: used, blob: pos)
+
+fn gc_archives_decl(data: Slice[u8], entries: Slice[u64], p: u32, edit dst: Slice[u8], at: u32) -> u32:
+	let rest=data.tail(as_u32(entries[p+1]))
+	return gd_copy(edit dst:, at:, src: rest.take(as_u32(entries[p+2])))
+
+fn gc_archives_res(attempt: u64, prior: Slice[u8], index: Slice[u32], old: u32, entries: Slice[u64], p: u32, data: Slice[u8], edit dst: Slice[u8], edit delta: Slice[u8], cursor: GcArchivesWriter) -> GcArchivesWriter:
+	var tag=entries[p+5]
+	var pos=cursor.blob
+	var at=cursor.root
+	if tag==3 and old!=GD_NONE:
+		let lo=index[old]+8
+		let hi=index[old+1]+24*index[old+3]
+		at=gc_archives_slice(src: prior, lo:, hi:, edit dst:, at:)
+	else:
+		if tag==3: tag=1
+		at=gd_put(edit dst:, at:, kind: 1, bits: tag)
+		if tag==0:
+			at=gd_put(edit dst:, at:, kind: 4, bits: entries[p+6])
+		else:
+			at=gc_archives_decl(data:, entries:, p:, edit dst:, at:)
+			if tag==2:
+				let rest=data.tail(as_u32(entries[p+6]))
+				let raw=rest.take(as_u32(entries[p+7]))
+				let offset=pos
+				pos=gc_archives_push(raw:, edit dst: delta, pos:)
+				if pos==GD_NONE: return gc_archives_short()
+				at=gc_archives_ref(edit dst:, at:, attempt:, offset:, end: pos, hash: gc_archives_hash(raw))
+	return GcArchivesWriter(root: at, blob: pos)
+
+@export_abi
+pub fn gc_archives_seal(edit dst: Slice[u8], end: u32) -> bool:
+	if end<16 or end>dst.len: return false
+	let hash=gc_archives_body(dst: dst, end:)
+	let written=gd_put(edit dst:, at: 8, kind: 4, bits: hash)
+	return written==16
+
+fn gc_archives_body(dst: Slice[u8], end: u32) -> u64:
+	let body=dst.tail(16)
+	return gc_archives_hash(body.take(end-16))
+
+// Metadata in order logic, content, hz, tick, seed, allocator length,
+// world hash, args shape length, column count and tail offset.
+@export_abi
+pub fn gc_archives_write(d: GcAutosaveDelta, stats: GcAutosaveStats, meta, entries: Slice[u64], pages: Slice[u32], data, prior: Slice[u8], index: Slice[u32], edit columns: Slice[u8], edit dst: Slice[u8], edit delta: Slice[u8]) -> GcArchivesWriter:
+	let header=gc_archives_delta(edit dst: delta, attempt: stats.attempt)
+	if header==0 or dst.len<60: return gc_archives_short()
+	let magic=gd_copy(edit dst:, at: 0, src: b"E3RT")
+	let version=gd_len(edit dst:, at: magic, size: 1)
+	var at=gd_put(edit dst:, at: 16, kind: 4, bits: stats.generation)
+	at=gd_put(edit dst:, at:, kind: 4, bits: stats.attempt)
+	at=gd_put(edit dst:, at:, kind: 4, bits: meta[0])
+	at=gd_put(edit dst:, at:, kind: 4, bits: meta[1])
+	at=gd_len(edit dst:, at:, size: meta[2])
+	at=gd_put(edit dst:, at:, kind: 4, bits: GC_CHANCE_ID)
+	at=gd_copy(edit dst:, at:, src: data.take(as_u32(meta[7])))
+	at=gd_put(edit dst:, at:, kind: 4, bits: meta[3])
+	at=gd_put(edit dst:, at:, kind: 4, bits: meta[4])
+	at=gd_len(edit dst:, at:, size: as_u64(d.page_rows))
+	at=gd_len(edit dst:, at:, size: meta[5])
+	at=gd_put(edit dst:, at:, kind: 4, bits: meta[6])
+	if at==GD_NONE: return gc_archives_short()
+	// Rust appends dirty columns to the delta before the allocator,
+	// but root serialization places the allocator first.
+	let cols=as_u32(meta[8])
+	var cur=GcArchivesWriter(root: 0, blob: header)
+	for i in 0..<cols:
+		let p=16+i*8
+		let id=entries[p]
+		let old=gc_archives_previous(root: prior, index:, group: 2, id:)
+		let q=gd_put(edit dst: columns, at: cur.root, kind: 4, bits: id)
+		cur.root=gc_archives_decl(data:, entries:, p:, edit dst: columns, at: q)
+		cur=gc_archives_pages(d:, attempt: stats.attempt, prior:, index:, old:, entries:, p:, pages:, data:, edit dst: columns, edit delta:, cursor: cur)
+		if cur.root==GD_NONE: return cur
+	let col_size=cur.root
+	cur.root=at
+	for i in 0..<2:
+		let old=gc_archives_previous(root: prior, index:, group: i, id: 0)
+		cur=gc_archives_pages(d:, attempt: stats.attempt, prior:, index:, old:, entries:, p: i*8, pages:, data:, edit dst:, edit delta:, cursor: cur)
+		if cur.root==GD_NONE: return cur
+	at=gd_len(edit dst:, at: cur.root, size: meta[8])
+	at=gd_copy(edit dst:, at:, src: columns.take(col_size))
+	let resources=entries.len/8-2-cols
+	cur.root=gd_len(edit dst:, at:, size: as_u64(resources))
+	for i in 0..<resources:
+		let p=16+(cols+i)*8
+		let id=entries[p]
+		let old=gc_archives_previous(root: prior, index:, group: 3, id:)
+		cur.root=gd_put(edit dst:, at: cur.root, kind: 4, bits: id)
+		cur=gc_archives_res(attempt: stats.attempt, prior:, index:, old:, entries:, p:, data:, edit dst:, edit delta:, cursor: cur)
+		if cur.root==GD_NONE: return cur
+	cur.root=gd_copy(edit dst:, at: cur.root, src: data.tail(as_u32(meta[9])))
+	if not gc_archives_seal(edit dst:, end: cur.root): return gc_archives_short()
+	return cur
+
+// Small section provider passes offsets into the opaque capture data.
+// Slots 0..4 are args, content args, pending, messages and cues. Each
+// capability then supplies a name/value pair. Omit empty payloads.
+@export_abi
+pub fn gc_archives_small(data: Slice[u8], parts: Slice[u32], content: bool, digest: u64, edit dst: Slice[u8]) -> u32:
+	var at: u32=0
+	for i in 0..<5:
+		if i==1:
+			var flag: u64=0
+			if content: flag=1
+			at=gd_put(edit dst:, at:, kind: 0, bits: flag)
+			if not content: continue
+		let rest=data.tail(parts[i])
+		at=gd_bytes(edit dst:, at:, src: rest.take(parts[i+1]-parts[i]), text: false)
+	at=gd_put(edit dst:, at:, kind: 4, bits: digest)
+	let marker=at
+	at=gd_open(edit dst:, at:)
+	var count: u32=0
+	let n=(parts.len-6)/2
+	for i in 0..<n:
+		let p=5+2*i
+		if parts[p+1]==parts[p+2]: continue
+		let name=data.tail(parts[p])
+		at=gd_bytes(edit dst:, at:, src: name.take(parts[p+1]-parts[p]), text: true)
+		let bytes=data.tail(parts[p+1])
+		at=gd_bytes(edit dst:, at:, src: bytes.take(parts[p+2]-parts[p+1]), text: false)
+		count+=1
+	let done=gd_len(edit dst:, at: marker, size: as_u64(count))
+	return at

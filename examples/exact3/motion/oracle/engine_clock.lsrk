@@ -38,7 +38,7 @@ fn motion_play_frame(r: Slice[f64]) -> bool:
 			on=(action&1)!=0
 	if motion_engine_starts_on_frame(on)!=(r[6]!=0.0): return false
 	if times[0]!=r[7] or times[1]!=r[8]: return false
-	return motion_engine_sample_time(now: times[0], shown: times[1])==r[9]
+	return f64_to_bits(motion_engine_sample_time(now: times[0], shown: times[1]))==f64_to_bits(r[9])
 
 @export_abi
 fn motion_playback_diff() -> u32:

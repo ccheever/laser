@@ -1,0 +1,18 @@
+// Encoding tags follow game/asset's wire order. A first non-RGBA
+// selection wins only if the list never names RGBA.
+@export_abi
+pub fn ab_resolved(tags: Slice[u8], edit dst: Slice[u8]) -> u32:
+	if dst.len<4: return 0
+	var mask: u32=0
+	var first: u8=0
+	for i in 0..<tags.len:
+		if tags[i]>3: return 0
+		if i==0 or tags[i]==0: first=tags[i]
+		mask=mask|(as_u32(1)<<as_u32(tags[i]))
+	dst[0]=first
+	var n: u32=1
+	for i in 1..<4:
+		if i!=as_u32(first) and (mask&(as_u32(1)<<i))!=0:
+			dst[n]=as_u8(i)
+			n+=1
+	return n

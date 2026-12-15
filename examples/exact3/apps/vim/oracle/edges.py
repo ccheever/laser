@@ -4,8 +4,8 @@ root=Path.cwd()
 pkg={'harness':'harness-terminal','llp':'llp-terminal','vim':'exact-vim'}[root.name]
 work=Path(os.environ['CARGO_TARGET_DIR'])/('app-'+pkg)
 laser=os.environ['LASER']
-e=json.loads(Path('evidence.json').read_text())
-pin=subprocess.check_output(['git','-C',Path(laser).resolve().parent,'rev-parse','HEAD'],text=True).strip()
+e=json.loads((work/'evidence.json').read_text())
+pin=os.environ.get('LASER_PIN') or os.environ['K_PIN']
 if e['compiler']!=pin: raise SystemExit('rerun the main gate at this pin')
 src=[Path('vendor/base/003/text.lsrk').read_text()]
 if root.name=='harness': src.append(Path('vendor/base/003/checksum.lsrk').read_text())
@@ -23,4 +23,4 @@ stage(laser,'build','edges.lsrk','--target=wasm32','--release','--lean','--wasm-
 wasm=stage('node',root/'oracle/wasm.js','edges.wasm')
 if 'matched '+str(total)+' Wasm tests' not in wasm: raise SystemExit(wasm)
 e['private_boundaries']={'commands':cmds,'native_and_wasm':total}
-Path('evidence.json').write_text(json.dumps(e,indent=2)+'\n')
+(work/'evidence.json').write_text(json.dumps(e,indent=2)+'\n')

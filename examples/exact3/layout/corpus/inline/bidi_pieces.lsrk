@@ -1,0 +1,73 @@
+fn lci_bidi_text(edit w: Slice[i32], d, width, margin, edge, k, mode: i32, before, text, tail: Slice[u8]) -> i32:
+	facets fuel
+	let _=lci_direction(edit w:, d: d)
+	let _=lci_text(edit w:, s: b" ")
+	let _=lci_num(edit w:, value: width)
+	let _=lci_text(edit w:, s: b"px ")
+	let _=lci_num(edit w:, value: margin)
+	let _=lci_text(edit w:, s: b"px ")
+	let _=lci_num(edit w:, value: edge)
+	let _=lci_text(edit w:, s: b"px ")
+	let _=lci_quote(edit w:, s: before)
+	let _=lci_text(edit w:, s: b" ")
+	let _=lci_quote(edit w:, s: text)
+	let _=lci_text(edit w:, s: b" ")
+	let _=lci_text(edit w:, s: tail)
+	let _=lci_text(edit w:, s: b" ")
+	let _=lci_mode(edit w:, m: mode)
+	let _=lci_node(edit w:, depth: 0, span: 0, s: before)
+	let _=lci_prop(edit w:, key: LCI_DIR, value: d)
+	let _=lci_prop(edit w:, key: LCI_WS, value: mode)
+	let _=lci_prop(edit w:, key: LCI_FONT, value: 19)
+	let _=lci_prop(edit w:, key: LCI_WIDTH, value: width)
+	let _=lci_node(edit w:, depth: 1, span: 1, s: b"")
+	let _=lci_node(edit w:, depth: 2, span: 1, s: text)
+	let _=lci_prop(edit w:, key: LCI_ML, value: margin)
+	let _=lci_prop(edit w:, key: LCI_BR, value: edge)
+	let _=lci_prop(edit w:, key: LCI_PL, value: edge)
+	if k==1 or k==5:
+		let _=lci_node(edit w:, depth: 3, span: 1, s: b"")
+		let _=lci_prop(edit w:, key: LCI_ML, value: 4)
+	if k==2:
+		let _=lci_node(edit w:, depth: 3, span: 1, s: b"")
+	if k==0 or k==3 or k==7:
+		let _=lci_node(edit w:, depth: 1, span: 0, s: b"")
+		let _=lci_prop(edit w:, key: LCI_DISPLAY, value: 0)
+	return w[0]
+
+fn lc_controls_bidi_pieces_controls(edit w: Slice[i32], i: i32) -> i32:
+	facets fuel
+	let d=i/30
+	let r=i/10%3
+	let width=lci_pick(i: r, a: 53, b: 181, c: 463)
+	let margin=lci_pick(i: r, a: -3, b: 9, c: 41)
+	let edge=lci_pick(i: r, a: 0, b: 2, c: 7)
+	let k=i%10
+	if k==0: return lci_bidi_text(edit w:, d:, width:, margin:, edge:, k:, mode: 0, before: b"", text: b"X ", tail: b"atomic")
+	if k==1: return lci_bidi_text(edit w:, d:, width:, margin:, edge:, k:, mode: 0, before: b"WW", text: b"X", tail: b"empty")
+	if k==2: return lci_bidi_text(edit w:, d:, width:, margin:, edge:, k:, mode: 0, before: b"WW", text: b"X", tail: b"plain empty")
+	if k==3: return lci_bidi_text(edit w:, d:, width:, margin:, edge:, k:, mode: 0, before: b"WW", text: b"X", tail: b"atomic")
+	if k==4: return lci_bidi_text(edit w:, d:, width:, margin:, edge:, k:, mode: 0, before: b"X X", text: b"XX XX", tail: b"none")
+	if k==5: return lci_bidi_text(edit w:, d:, width:, margin:, edge:, k:, mode: 0, before: b"X X", text: b"XX XX", tail: b"empty")
+	if k==6: return lci_bidi_text(edit w:, d:, width:, margin:, edge:, k:, mode: 4, before: b"", text: b"XX   ", tail: b"none")
+	if k==7: return lci_bidi_text(edit w:, d:, width:, margin:, edge:, k:, mode: 4, before: b"", text: b"XX   ", tail: b"atomic")
+	let depth=2+3*(k-8)
+	let _=lci_direction(edit w:, d: d)
+	let _=lci_text(edit w:, s: b" ")
+	let _=lci_num(edit w:, value: width)
+	let _=lci_text(edit w:, s: b"px painted and culled depth ")
+	let _=lci_num(edit w:, value: depth)
+	let _=lci_node(edit w:, depth: 0, span: 0, s: b"")
+	let _=lci_prop(edit w:, key: LCI_DIR, value: d)
+	let _=lci_prop(edit w:, key: LCI_WS, value: 4)
+	let _=lci_prop(edit w:, key: LCI_FONT, value: 17)
+	let _=lci_prop(edit w:, key: LCI_WIDTH, value: width)
+	let _=lci_node(edit w:, depth: 1, span: 1, s: b"")
+	let _=lci_prop(edit w:, key: LCI_PL, value: 2)
+	var level: i32=2
+	while level<depth:
+		let _=lci_node(edit w:, depth: level, span: 1, s: b"")
+		level+=1
+	let _=lci_node(edit w:, depth: depth, span: 1, s: b"X   ")
+	let _=lci_prop(edit w:, key: LCI_BR, value: 3)
+	return w[0]

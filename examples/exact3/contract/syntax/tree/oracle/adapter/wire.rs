@@ -124,15 +124,9 @@ impl Wire for f64 {
 }
 impl Wire for usize {
     fn write(&self, w: &mut Input) -> u64 {
-        w.row(
-            180,
-            0,
-            &[u64::from(
-                u32::try_from(*self).expect("parent index exceeds u32"),
-            )],
-        )
+        w.row(180, 0, &[u64::try_from(*self).unwrap()])
     }
     fn read(d: &Output, id: u64) -> Self {
-        d.row(id, 180).1[0] as usize
+        usize::try_from(d.row(id, 180).1[0]).unwrap()
     }
 }

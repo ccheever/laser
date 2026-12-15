@@ -289,4 +289,28 @@ fn edges() {
             .map_err(str::to_owned);
         emit(0, "", &s, "", "", "", result);
     }
+    let after = "[[piece]]\npath = \"\\u0001\"\nceiling = 10\n";
+    let rev = rust::revision_transition("", after, "").unwrap();
+    let mut queries = String::new();
+    let mut results = format!(
+        "\x01{}\0{}\0\x01",
+        escape("\u{1}"),
+        rev.checked_ceilings["\u{1}"]
+    );
+    for file in ["unowned/file.rs", "\u{1}", "\u{1}/file.rs"] {
+        queries += &format!("{}\0", escape(file));
+        results += &rev
+            .source_owner(file)
+            .map(escape)
+            .unwrap_or_else(|| "\x01".to_string());
+        results.push('\0');
+    }
+    emit(4, "", after, "", "", &queries, Ok(results));
+    let before = "[[piece]]\npath='x'\nceiling=10\ngrow=[[2,'a']]";
+    for n in [11, 12, 13] {
+        let _ = transition(
+            before,
+            &format!("[[piece]]\npath='x'\nceiling={n}\ngrow=[]"),
+        );
+    }
 }

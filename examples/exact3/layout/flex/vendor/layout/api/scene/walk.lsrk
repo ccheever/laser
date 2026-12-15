@@ -54,7 +54,9 @@ fn la_scene_edit(edit records: Slice[u64], edit map: Slice[u64], ops: Slice[u64]
 @export_abi
 fn la_apply_receipt(edit state: Slice[u64], edit records: Slice[u64], edit map: Slice[u64], ops: Slice[u64]) -> u32:
 	facets fuel
+	if state.len<4: return 2
 	if state[0]!=state[1]: return 1
+	if state[3]>as_u64(records.len/LA_SCENE_ROW) or ops.len%LA_SCENE_ROW!=0: return 2
 	let start=as_u32(state[3])
 	let n=ops.len/LA_SCENE_ROW
 	if start+n>records.len/LA_SCENE_ROW or start+n>map.len: return 2
@@ -75,6 +77,12 @@ fn la_apply_receipt(edit state: Slice[u64], edit records: Slice[u64], edit map: 
 	state[0]=state[2]
 	return 0
 
+// Vacant arena slots have an impossible edge origin and child count.
+@export_abi
+fn la_scene_live(rows: Slice[u64], id: u32) -> bool:
+	if id>=rows.len/LA_GRAPH_WORDS: return false
+	return rows[id*LA_GRAPH_WORDS+4]!=18446744073709551615
+
 // LIFO order matters for a shared key. The later visit replaces the
 // earlier one, even if its parent has a smaller ordinal.
 @export_abi
@@ -92,6 +100,7 @@ fn la_fresh_walk(rows, edges: Slice[u64], root: u32, x, y: i64, edit stack: Slic
 		depth-=1
 		let p=depth*5
 		let id=as_u32(stack[p])
+		if not la_scene_live(rows:, id:): return LA_SCENE_NONE
 		let v=LaSceneVisit(id:, parent: as_u32(stack[p]>>32), xy: stack[p+1], ordinal: as_u32(stack[p+2]))
 		let px=as_i64(stack[p+3])
 		let py=as_i64(stack[p+4])
@@ -110,6 +119,8 @@ fn la_fresh_walk(rows, edges: Slice[u64], root: u32, x, y: i64, edit stack: Slic
 		positions[idx*3+2]=as_u64(id)
 		let n=la_scene_count(rows:, id:)
 		if n>stack.len/5-depth: return LA_SCENE_NONE
+		let start=as_u32(rows[at+4]>>32)
+		if start>edges.len or n>(edges.len-start)/3: return LA_SCENE_NONE
 		for i in 0..<n:
 			let edge=la_scene_edge(rows:, id:, idx: i)
 			let xy=edges[edge+1]

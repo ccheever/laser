@@ -1,10 +1,10 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-layout/api/src/job_tree.rs,30,src,complete,3,job_tree.lsrk,Turn and local epoch plus optional journal.
-layout/api/src/style.rs,1430,src,partial,2,scan.lsrk style.lsrk storage.lsrk heap.lsrk edit.lsrk fields.lsrk job_tree.lsrk,Tree edits and expression storage in K. The integrated high-level writer still uses Rust slots and Rc.
-layout/api/src/style/admission.rs,1111,src,complete,3,admission.lsrk bitmap.lsrk,K classification property checks keywords flags and refusal walks over borrowed projections.
-layout/api/src/style/children.rs,151,src,complete,3,children.lsrk scan.lsrk,K stack and request protocol. Rust lends tree reads and storage.
-layout/api/src/style/order.rs,394,src,complete,3,order.lsrk bitmap.lsrk,Group positions and deferred flag edits.
-layout/api/src/style/state.rs,36,src,partial,2,state.lsrk,K slot traversal and field comparison. Derived Debug and pointer identity supplied by Rust.
-layout/api/src/style/tests.rs,536,test,replayed,2,oracle/children.lsrk oracle/trace.lsrk oracle/rollback.lsrk oracle/lengths.lsrk,Inputs of all 12 cases. K snapshots use one-credit repair. Stock jobs coordinate transactions in integration.
-layout/api/src/style/tree.rs,164,src,complete,3,tree.lsrk,K controls anonymous views and read selectors. Rust lends fields and services retirement requests.
-layout/api/src/style/undo.rs,999,src,partial,2,proofs.lsrk undo.lsrk fields.lsrk edit.lsrk,K snapshots and structural rollback. Integrated journal and lifetime transfer still use Rust.
+layout/api/src/job_tree.rs,29,src,complete,3,job_tree.lsrk,Turn and local epoch plus optional journal.
+layout/api/src/style.rs,1429,src,partial,2,scan.lsrk style.lsrk storage.lsrk heap.lsrk edit.lsrk fields.lsrk job_tree.lsrk,K checks cycle and destination before placement plus text and limit edits and dependency updates. Rust retains slot and Rc ownership for structural and style changes.
+layout/api/src/style/admission.rs,1110,src,complete,3,admission.lsrk bitmap.lsrk,K classification property checks keywords flags and refusal walks over borrowed projections.
+layout/api/src/style/children.rs,150,src,complete,3,children.lsrk scan.lsrk,K stack and request protocol. Rust lends tree reads and storage.
+layout/api/src/style/order.rs,393,src,complete,3,order.lsrk bitmap.lsrk,Group positions and deferred flag edits.
+layout/api/src/style/state.rs,35,src,complete,3,state.lsrk,K directs the writer and formats keys lists epochs and pointers. Rust lends addresses and nested Debug services.
+layout/api/src/style/tests.rs,535,test,replayed,2,oracle/children.lsrk oracle/trace.lsrk oracle/rollback.lsrk oracle/lengths.lsrk,Inputs of all 12 cases. K snapshots use one-credit repair. Stock jobs coordinate transactions in integration.
+layout/api/src/style/tree.rs,163,src,complete,3,tree.lsrk,K controls anonymous views and read selectors. Rust lends fields and services retirement requests.
+layout/api/src/style/undo.rs,998,src,partial,2,proofs.lsrk undo.lsrk fields.lsrk edit.lsrk,K snapshots and restoration requests plus ancestor and batch scheduling. Rust retains journal payloads across live jobs.

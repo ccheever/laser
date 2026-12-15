@@ -1,8 +1,8 @@
 python3 oracle/script_vectors.py "$dir/vectors" counts | tee "$dir/script.log"
-cat vendor/data/text.lsrk vendor/data/digest.lsrk digest.lsrk >"$dir/digest.lsrk"
+cat "$dir/base.lsrk" vendor/data/text.lsrk vendor/data/digest.lsrk digest.lsrk >"$dir/digest.lsrk"
 python3 oracle/script_vectors.py "$dir/vectors" hash >>"$dir/digest.lsrk"
 "$LASER" test "$dir/digest.lsrk" --target=native64 2>&1 | tee "$dir/hash.log"
-"$LASER" build "$dir/digest.lsrk" --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=8388608 --release --lean -o "$dir/digest.wasm" --json >"$dir/digest.json"
+"$LASER" build "$dir/digest.lsrk" --target=wasm32 --wasm-ld-arg=-zstack-size=8388608 --release --lean -o "$dir/digest.wasm" --json >"$dir/digest.json"
 node oracle/wasm.mjs "$dir/digest.wasm" | tee "$dir/digest-wasm.log"
 python3 oracle/script_vectors.py "$dir/vectors" ticks >"$dir/tick-vectors.lsrk"
 for part in 0 1; do

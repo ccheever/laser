@@ -1,0 +1,40 @@
+// A descriptor has axis, grid inner, stack basis (present and raw),
+// limits, edges, containment, overflow xywh, definite, proved, save,
+// recording and then one running depth per lane. The reply is size,
+// overflow, proof, save-record and bookmark bits.
+@export_abi
+fn gd_update_finish(a: Slice[i64], edit dst: Slice[i64]) -> u32:
+	facets fuel
+	if a.len<18 or a.len>81 or dst.len<9: return 0
+	var depth=a[17]
+	for i in 18..<a.len:
+		if a[i]>depth: depth=a[i]
+	var stack=lu_narrow(depth)
+	if stack<as_i32(a[4]): stack=as_i32(a[4])
+	if stack>as_i32(a[5]): stack=as_i32(a[5])
+	if a[2]!=0: stack=as_i32(a[3])
+	var width=as_i32(a[1])
+	var height=stack
+	if a[0]!=0:
+		width=stack
+		height=as_i32(a[1])
+	let size=LaLayoutSize(width: lu_add(a: width,b: as_i32(a[6])),height: lu_add(a: height,b: as_i32(a[7])))
+	var rect=gd_border_box(size)
+	if a[8]==0:
+		let over=LaLayoutRect(x: as_i32(a[9]),y: as_i32(a[10]),width: as_i32(a[11]),height: as_i32(a[12]))
+		rect=gd_union(a: rect,b: over,offset: LaLayoutPoint(x: 0,y: 0))
+	dst[0]=as_i64(size.width)
+	dst[1]=as_i64(size.height)
+	dst[2]=as_i64(rect.x)
+	dst[3]=as_i64(rect.y)
+	dst[4]=as_i64(rect.width)
+	dst[5]=as_i64(rect.height)
+	dst[6]=as_i64(LA_HEIGHT_PROOF_UNPROVED)
+	if a[14]!=0: dst[6]=as_i64(LA_HEIGHT_PROOF_MEASURED)
+	if a[13]!=0: dst[6]=as_i64(LA_HEIGHT_PROOF_DEFINITE)
+	dst[7]=0
+	dst[8]=0
+	if a[15]!=0 and a[0]==0:
+		dst[7]=1
+		if a[16]!=0: dst[8]=1
+	return 1

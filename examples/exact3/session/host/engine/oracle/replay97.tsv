@@ -1,0 +1,13 @@
+file	line	class	was	became	result	seconds	source
+actions.lsrk	7	1	tag==0	false	refused	14	if tag==0: return 70
+actions.lsrk	35	1	result==0	true	refused	15	if result==0: return 40
+actions.lsrk	78	1	state.len!=5	false	refused	23	if state.len!=5: return 90
+diagnostic.lsrk	37	1	code==10	false	refused	15	if code==10: return se_render(fmt: b"stale source preimage. The host built \x01, and the edit expects \x02. Close and open the host on the current source, then retry.", a:, b:, edit dst:)
+diagnostic.lsrk	45	1	code==76	false	refused	23	if code==76: return se_render(fmt: b"\x60\x01\x60 must be a scroll container: \x02", a:, b:, edit dst:)
+diagnostic.lsrk	53	1	not host_revision(design: b"", source:, edit dst: held)	true	refused	21	if not host_revision(design: b"", source:, edit dst: held): return false
+storage.lsrk	33	1	not ((tag>=3 and tag<=8) or tag==13 or tag==20 or tag==21)	true	refused	19	if not ((tag>=3 and tag<=8) or tag==13 or tag==20 or tag==21): return SE_INVALID
+storage.lsrk	81	1	previous!=0	false	refused	20	if previous!=0:
+storage.lsrk	102	1	count==SE_INVALID or previous>count	false	refused	17	if count==SE_INVALID or previous>count: return SE_INVALID
+actions.lsrk	10	1	flag	true	refused	12	if flag: return 34
+actions.lsrk	53	1	directory	true	refused	14	if directory:
+actions.lsrk	68	1	and	or	refused	16	if step==2 and original:

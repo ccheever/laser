@@ -1,0 +1,48 @@
+mod other;
+mod png;
+mod zlib;
+mod astc;
+mod wav;
+#[path = "encode.rs"]
+mod encode;
+use encode::{Deflate, Png};
+use exact_game_asset_bake::inflate::adler32;
+use std::fmt::Write;
+
+fn hex(s: &[u8]) -> String {
+    let mut text = String::new();
+    for b in s {
+        write!(text, "{b:02x}").unwrap();
+    }
+    text
+}
+
+fn adler(s: &[u8]) {
+    println!("adler {} {}", adler32(s), hex(s));
+}
+
+fn main() {
+    zlib::harvest();
+    png::harvest();
+    other::harvest();
+    wav::harvest();
+    astc::harvest();
+    // The input to the test encoder's final Adler call in tests/png.rs.
+    let pixels: Vec<u8> = (0..=255).collect();
+    let samples: Vec<_> = pixels.iter().map(|&v| u16::from(v)).collect();
+    adler(&encode::scanlines(&Png {
+        width: 1, height: 64, colour: 6, depth: 8, samples: &samples,
+        palette: &[], trns: None, deflate: Deflate::Fixed,
+    }));
+    adler(&[0; 64]);
+    adler(&[0; (13 * 4 + 1) * 11]);
+    let mut state = 0xabc0_0042u32;
+    for n in [0, 1, 2, 7, 255, 256, 5551, 5552, 5553, 11105] {
+        adler(&vec![255; n]);
+        let bytes: Vec<_> = (0..n).map(|_| {
+            state = state.wrapping_mul(1664525).wrapping_add(1013904223);
+            (state >> 24) as u8
+        }).collect();
+        adler(&bytes);
+    }
+}

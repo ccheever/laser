@@ -4,6 +4,13 @@ fn gd_track_request(s: GdSpreadDraft, count: u32) -> u32:
 	if index>=count: return 4294967294
 	return index
 
+fn gd_track_begin(edit states: Arena[GdSpreadDraft], first, end, stage: u32, target, gap: i32, flexible: bool, group: u64) -> bool:
+	if states.len!=0 or first>end: return false
+	let range=GdRange(start: first, end:)
+	var span=gd_spread_new(range:, stage:, target:, gap:, flexible:, group: as_u32(group), slot: 0)
+	span.group=group
+	return states.push(span)
+
 // The native Rust interface keeps independent lifetimes for a span
 // and the axis plan. A step lends one track and forwards one action.
 owner GdTrackSession:
@@ -36,9 +43,10 @@ owner GdTrackSession:
 		return true
 
 	fn begin(first, end, stage: u32, target, gap: i32, flexible: bool, group: u32) -> bool:
-		if states.len!=0 or first>end or end>4096: return false
-		let range=GdRange(start: first, end:)
-		return states.push(gd_spread_new(range:, stage:, target:, gap:, flexible:, group:, slot: 0))
+		return gd_track_begin(edit states:, first:, end:, stage:, target:, gap:, flexible:, group: as_u64(group))
+
+	fn begin_wide(first, end, stage: u32, target, gap: i32, flexible: bool, group: u64) -> bool:
+		return gd_track_begin(edit states:, first:, end:, stage:, target:, gap:, flexible:, group:)
 
 	// The joined provider has already checked the table covers the span.
 	fn requested() -> u32:
@@ -59,9 +67,9 @@ owner GdTrackSession:
 		t.base=as_i32(row[5])
 		t.has_limit=as_u8(row[6])
 		t.limit=as_i32(row[7])
-		t.growing_limit_group=as_u32(row[8])
 		var s=states.at(0)
-		let a=gd_spread_advance(edit s:, t:, edit entries:, capacity: 4096)
+		let capacity=s.end-s.first
+		let a=gd_spread_advance(edit s:, t:, track_group: row[8], edit entries:, capacity:)
 		states[0]=s
 		dst[0]=as_u64(a.status)
 		dst[1]=as_u64(a.visits)

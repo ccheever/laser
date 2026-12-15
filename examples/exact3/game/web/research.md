@@ -2,7 +2,7 @@
 
 ## Ownership and open boundaries
 
-The fifteen local K files declare 108 web functions. Seven source and
+The fifteen local K files declare 112 web functions. Seven source and
 example rows have complete implementations. K controls Canvas2D's game
 decisions and replay, the panic receipt, reload and the schema generator.
 The hook requests atomics, locking, downcasts and payload formatting.
@@ -35,11 +35,12 @@ row applies only to the K operations in coverage.csv.
 
 ## Sources and helper inventory
 
-* Base 005 supplies UTF-8 scalar decoding, validation, whitespace,
+* Base 006 supplies UTF-8 scalar decoding, validation, whitespace,
   comparison, radix and decimal digits, shortest float rendering and
   SHA-256. The local Debug exponent rule resides in oracle/format.lsrk.
   It serves the separate compiler-format fixture only.
-* game/data supplies copy, validation, hex output and the Debug escape run table. game/host supplies
+* game/data supplies the GDReader type, canonical blob decoding,
+  copy, validation, hex output and the Debug escape run table. game/host supplies
   gh_place. game/core supplies the development topic prefix. GPU device
   supplies its command tags. Copy the files unchanged, then select
   complete declarations in oracle/join.py. The GPU and data ports both
@@ -90,24 +91,37 @@ The Rust game tests exercise the original callbacks. The K-only replay
 extracts 350 distinct assertions, including the canonical 18-row wire
 fixture. It uses recorded field values for some writer checks. That
 is weaker than replaying a complete game in K. The integrated comparison
-covers the surrounding calls. 55 additional tests cover private state,
-bad loans, equalities and release decisions. All 405 pass optimized,
-ASan/UBSan, Pilot and freestanding Wasm. Lean approved 415 sites and
-retained 147 checks across 133 functions on each target.
+covers the surrounding calls. 62 additional tests cover private state,
+bad loans, equalities and release decisions. All 412 pass optimized,
+ASan/UBSan, Pilot and freestanding Wasm. Lean approved 431 sites and
+retained 157 checks across 145 functions on each target.
 
-A second probe checks 16 observations in both workspaces. It exercises
+A second probe checks 27 observations in both workspaces. It exercises
 the 65,506-byte publication limit and its precedence against BOM and
 control rejections, print panic text, the warmup and clock paths, held
-action bytes, binding changes, pad bounds and publication readers.
+action bytes, binding changes, pad bounds, device flags, public lengths, publication
+readers and omission decoding including UTF-8 before trailing data.
 The two stock and linked traces agree on every observation.
 
+The deterministic generator compares one million cases per entry for
+ten paths. It uses verbatim private functions or snippets from the Rust
+tree alongside public devices::rows and data::decode. Cases compose
+lines, Unicode whitespace, parser errors in competing rows, arbitrary
+tag bytes, short headers, overflow lengths, signed zeros, nonfinite
+values and multi-chunk receipt cuts. It checks full binding refusals,
+word spans, schema errors, omission offsets, action rows, adoption
+slices, JSON and clock bits. A failure reports the first input and
+generator state. These bulk checks use the native ABI.
+
 The native binding log begins after the constant generator exits.
-It observed 97 of 104 exported web bindings directly at run time.
-K calls gw_claim, gw_receipt, gw_name, gw_prefix and gw_scope internally.
+It observed 100 of 108 exported web bindings directly at run time.
+K calls gw_claim, gw_receipt, gw_name, gw_prefix, gw_admit and gw_scope internally.
 Release Wasm calls gw_message_slot on diagnostic reads. The poisoned
 release path through gw_message_code has direct K tests only. The
 integrated native guard test exercises a different diagnostic path.
-No runtime behavior is credited for generating constants.
+For each of the 100 directly observed bindings, the runner re-executed
+a successful caller with an early error at that entry. All 100 skips
+were detected. No runtime behavior is credited for generating constants.
 
 Both Cargo workspaces passed the same 52 tests. They comprise 40 web
 tests including the Canvas2D example, two bridge tests and ten fixture
@@ -122,18 +136,33 @@ stamped press and release, clock flush, snapshot, save and load.
 No browser DOM, GPU hardware or JavaScript test suite was exercised.
 
 The fast negative suite clones individual functions and redirects a
-specific regression to each mutant. All 149 named web faults failed their
+specific regression to each mutant. All 164 named web faults failed their
 tests. One Debug exponent mutation failed separately. The independent
 audit applies kmutate to copies of each implementation file. It selects
 tests by transitive calls and uses 16 representative cases for the
 fixture-only formatter. Each changed file is built in isolation.
 Of 620 faults, 609 were refused and 11 were equivalent under the recorded
-contracts. See mutation-audit.tsv and mutation-survivors.tsv. The seeded sample
-cannot establish that every possible change is caught.
+contracts. See mutation-audit.tsv and mutation-survivors.tsv. The reviewer's
+extra loop-counter mutation is recorded separately from these 620
+trials. The review sample replay rejected all eleven changes that could affect
+results. The seeded sample cannot establish that every possible change is caught.
 
 ## Misses and corrections
 
-* The new sample initially accepted six non-equivalent faults. Two
+* The independent review found a sign loss at negative zero during
+  truncation, an untested move from x=1 to x=0, an untested invalid
+  UTF-8 refusal and a receipt contract open to unknown modes.
+  [The response](AUDIT-RESPONSE.md) records the inputs and results.
+  The original suite with those four tests added passed 407 of 409.
+  Truncation now converts positive finite values only and a receipt
+  checks its operation before reading the prefix.
+
+* A new independent bridge mutant removed the held-credit guard.
+  The two added packet cases cover previous credit of 2 against total
+  credit of 1 and 2. At equality the new payload replaces the old one.
+  Below it the packet planner must return the failure sentinel before
+  subtracting credit. The fast suite also disables this exact guard.
+* The earlier pre-audit sample initially accepted six non-equivalent faults. Two
   changed overflow detection in gw_extent. Two changed the optional
   child or uncapped string rule. Two changed the empty-key header or
   the disabled publication reader flag. Added tests for those cases,
@@ -195,7 +224,8 @@ cannot establish that every possible change is caught.
 
 ## Baseline
 
-[Raw samples](oracle/bench.txt) cover 500,000 stamp and consume pairs
+[Raw samples](oracle/bench.txt) from the pre-audit compiler run cover
+500,000 stamp and consume pairs
 per measurement. Both optimized paths use the same eight timestamps,
 one warmup, alternating order and a checked rolling sum. The median of
 nine samples was 1,035,239 ns for Rust and 2,771,597 ns for K including

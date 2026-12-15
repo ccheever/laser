@@ -1,87 +1,84 @@
-# Game core content report
+# Game core content audit
 
-The lane has integrated K behavior in all nine assigned rows. Four of
-the five source files still require Rust for part of their behavior.
-The complete source file is authoring/command_value.rs. The group is
-blocked on the remaining generic and cross-group interfaces below.
+## Seven checks
+
+1. On 2f0700f0 and rustc 1.100.1 (20ddd0171 2026-11-25), native64 and wasm32 passed Lean and release builds with 1,996 of 3,596 sites approved on each. No Content entry in SILENT-FINDINGS and no f32 literal arithmetic in the group.
+2. On Linux x86-64, a fresh git archive of 59be214a2 passed ./check.sh with new target and cache directories and an unchanged checkout hash. No macOS host was available.
+3. With RUST_TREE unset, ./check.sh build reproduced the same K and Wasm bytes. The 170-file aggregate passed ../check.sh build on both targets with 5,987 of 10,880 sites approved.
+4. Unmodified core tests passed 887 with 19 ignored, and dependent exact-game-scene passed 127 with 2 ignored. Another 27 selected Scene Text tests passed. The trace saw 49 different Cargo bindings, one additional binding in the harness and K calls in 54 of 55 assigned cases. All eight skip controls failed as intended.
+5. The nine rows total 3,711 Rust newlines. Each has rung 3 evidence for its named subset. Two sources are complete, three sources and one test are partial and three tests are replayed. The receipt takes both tool versions from the run.
+6. All 418 recorded rows, five million generated comparisons, 16,384 decimal checks and 176 Wasm calls agreed. Four isolated bounds cases passed and five guard removals failed.
+7. The final replay passed 449/449 and refused 115 targeted mutations. Six files sampled by kmutate yielded 43 refusals, one equivalent survivor and zero timeouts. See mutation-survivors.tsv and oracle/sample-audit.tsv.
 
 ## Coverage by highest evidence
 
-| Rung | Files | Assigned Rust lines |
+| Rung | Files | Rust newlines |
 |---|---:|---:|
 | 0 | 0 | 0 |
 | 1 | 0 | 0 |
 | 2 | 0 | 0 |
-| 3 | 9 | 3720 |
+| 3 | 9 | 3,711 |
 | 4 | 0 | 0 |
 
-Rung 3 covers only the runtime behavior named in coverage.csv and
-README.md. The totals do not imply that K owns all the lines.
-
-| Status | Files | Assigned Rust lines |
+| Status | Files | Rust newlines |
 |---|---:|---:|
-| Complete source | 1 | 149 |
-| Partial source | 4 | 1757 |
-| Replayed tests | 3 | 1284 |
-| Partial tests | 1 | 530 |
+| Complete source | 2 | 260 |
+| Partial source | 3 | 1,641 |
+| Replayed tests | 3 | 1,281 |
+| Partial test | 1 | 529 |
 
-## Evidence
+These are file totals. They include Rust-owned portions. README.md
+identifies the runtime operations and separate K specializations.
+All 55 assigned cases passed. Content reached K in 18/19, initializers
+27/27, bake 4/4 and rows 5/5. See evidence.json for each first call,
+the full set of observed bindings and the generated comparison counts.
+The combined ledger accepts the group counts and preserves its own
+assignment convention of 3,720 lines.
 
-Exact3 fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f, rustc 1.100.1,
-Laser 2f0700f0c59dbe568fb89bcc0548a577065dcede. The successful
-./check.sh writes evidence.json. The production join also builds with
-./check.sh build without the Rust checkout.
+## Reproduction and corrections
 
-* Native64 and wasm32 passed Lean and release builds. Each has 1890
-  approved sites and 1531 residual. The 140-source game core aggregate
-  passed ../check.sh build on both targets with 4870 of 8962 approved.
-* 430/430 optimized, sanitized and Pilot cases passed. The isolated
-  bounds suite passed 2/2 with one overlapping case. The checks refused
-  77 targeted mutations and two isolated guard removals. The earlier
-  kmutate samples and new tests for surviving edits are in research.md.
-* All 418 recorded rows matched byte for byte. All 16384 additional
-  native decimal comparisons and 108 Wasm calls passed.
-* Unchanged Cargo tests passed through runtime bindings. Core passed
-  887 with 19 ignored. The real dependent exact-game-scene passed 127
-  with 2 ignored. No failures. All 55 assigned cases passed. The trace
-  observed K on 18/19 content, 27/27 initializers, 4/4 bake and 5/5 rows.
-* The offline repository gate passed 22/22 budget tests, issue checks
-  and 1637 references across 24865 files. Local ledger validation checked
-  each path, line count, trace, unchanged test source and vector hash.
-* ./check.sh bench produced nine checksum-matched pairs for 20000 hashes
-  per side. Medians were Rust 24.51 ms and K 25.83 ms. Combined process
-  peak RSS was 10752 KiB. See oracle/baseline-2f0700f0.txt.
+The first archive check at e62335d63 stopped with
+`AssertionError: {95}` after one length-guard deletion went undetected.
+The added overflow input now catches that deletion in isolation.
+After a successful run at b5cd771d0, further sampled regressions and
+a dependent suite were added. The full run at 59be214a2 includes both
+in one invocation from a new archive. The first output line names
+the scratch directory with evidence.json. The offline repository gate
+passed 22 budget tests, issue checks and the LLP reference check.
+The local ledger verifies all nine paths, newline counts and receipt
+hashes, and compares the assigned tests with the original Rust files.
 
-## Remaining work and blockers
+The closed Blob specialization now refuses byte values over 255.
+A slot, byte count, index or offset exceeding its projected range is
+checked before conversion. The regression tests cover distinct marker
+values, malformed plans and sources, refusal order and pending reuse.
+For earlier failures and each sampled miss see research.md.
 
-1. K cannot accept the open set of typed maker, resolver and deferred
-   setup callbacks. Rust retains generic invocation, session and history
-   roots, world publication and debug fault effects. The separate K
-   session covers closed plans and u32 publication at rung 2.
-2. Erased resource and look row values require typed Data codecs,
-   downcasts, cloning and reference-counted lifetimes. K selects the
-   provider, slot and refusal. Rust owns arbitrary typed values.
-3. Authored and Listing traits, type reflection and derived metadata
-   still construct the initial description and bake constants in Rust.
-   Generated closed-game K descriptors and hook tables would let K own
-   those interfaces. See BLOCKERS.md for the probes.
-4. The no-content checkpoint case in tests/content.rs exercises no
-   content-group entry. Its setup and checkpoint behavior belongs to
-   other groups. It is the only assigned case without a runtime K call.
-5. The separate aggregate ledger command stops before Content with
-   `AssertionError: ('delivery', '378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe')`.
-   Delivery's older receipt needs renewal for the combined ledger.
-   The earlier Tree and Pose signature mismatch is fixed upstream.
+## Remaining blockers
 
-## Earlier failures and process deviation
+* In src/authoring.rs the game still supplies open Listing reflection,
+  derived metadata and construction of typed Description objects.
+  This affects 294/659 lines (44.6%).
+* In src/content.rs open game callbacks, retained typed roots, deferred
+  world publication, debug fault effects and host Fragment delivery
+  affect 455/670 lines (67.9%). The closed session has separate K tests.
+* In src/look_rows.rs reader closures, user codecs and retained
+  Rc<dyn Any> lifetimes affect 53/312 lines (17.0%).
+* In tests/content.rs the game with no content opens a typed checkpoint
+  without entering a Content binding. History has a K pin and root
+  implementation. The adapter still calls the Rust checkpoint owner.
+  This affects 8/529 lines (1.5%). See repro/checkpoint.py.
 
-The initial Bun mismatch, missing Cargo search paths, Wasm __multi3
-link error, command punctuation mutation escape, adapter E0425 and
-E0308, earlier rejected compiler-pin comparisons and stale native
-archive are recorded in research.md and BLOCKERS.md. Their replacement
-checks passed on the current pin. The check driver isolates the compiler
-cache. No compiler edits, pushes or installs were made.
+BLOCKERS.md lists the mixed source ranges and the probes. The fractions
+measure affected source ranges, including the work K already owns.
 
-The first npm run check triggered an automatic npm version GET to
-registry.npmjs.org/npm, contrary to the lane's network restriction.
-Subsequent npm runs used offline mode with the notifier disabled.
+## Benchmark and process history
+
+Nine checksum-matched samples of 20,000 content hashes gave median
+Rust 5.90 ms and K 7.48 ms. Combined process peak RSS was 10,752 KiB.
+See oracle/benchmark-audit.txt. This measures hashing on a shared host.
+
+The first npm check in an earlier pass triggered an automatic npm
+version GET to registry.npmjs.org/npm, contrary to the lane's network
+restriction. Subsequent npm runs used offline mode with the notifier
+disabled. No compiler edits, installs or pushes were made.

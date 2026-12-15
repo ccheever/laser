@@ -2,8 +2,8 @@
 
 The audit found three incorrect seeded results, a partially committed
 pulse, missing mutation coverage, nonportable checks and Rust adapter
-shortcuts. The reference stays at Exact3 fa6a2bcc. The repairs use
-Laser 378c10b8 and rustc 1.100.1. Rung 4 remains with the coordinator.
+shortcuts. The reference stays at Exact3 fa6a2bcc. Round 3 uses
+Laser 2f0700f0 and rustc 1.100.1. Rung 4 remains with the coordinator.
 
 ## Round 1 reproduction
 
@@ -81,7 +81,7 @@ Devices, Control::kind and as_str, Composite::wasd, AxisConfig::default
 and row enumeration use runtime K calls. The adapter borrows a Rust
 string or a static spelling selected by K. It supplies loans, grows
 backing storage, mirrors bindings for a borrowed result and uses a copy
-for holding. The simulation and Data derives remain Rust. WASD is a
+for holding. At Round 1 the simulation and Data derives remained Rust. Round 3 moves the input wire operations into K. WASD is a
 runtime call in the test adapter, so Rust const evaluation of this
 helper is outside the adapter's coverage.
 
@@ -176,7 +176,7 @@ Of 600 seeded changes, 151 survived the initial screen. Two of the
 other processes were stopped after failing to terminate in over
 90 seconds. [Boundary tests](tests/boundaries.lsrk) and
 [base tests](tests/base_edges.lsrk) now detect 130 of the 151. The
-[remaining 21](mutation-survivors.tsv) have one equivalence argument
+remaining 21 have one equivalence argument
 each, plus a separate entry for A6. When the mutation report omitted
 the column, the rerun tried every matching token on the line.
 [The recheck results](oracle/sweep.tsv) identify the first failing
@@ -201,9 +201,9 @@ for f in $(cat modules); do
 done
 ```
 
-## Evidence for re-audit
+## Round 2 evidence
 
-The Linux x86-64 [gate](evidence.json) passed with fresh caches.
+The Linux x86-64 gate passed with fresh caches.
 The export started at 7d83d6f03. Before integration it received the
 two adapter and surface files from fdea49478. A recursive comparison
 against a separate export of that commit found identical source.
@@ -221,4 +221,45 @@ The K-only build with RUST_TREE unset used identical joined source.
   delivery probes. The dependent passed 46 with one timing test ignored.
 
 The ledger records 7 complete source files and 7 replayed test files,
-all through rung 3. The next independent hub check is pending.
+all through rung 3. Round 3 below records the final hub review.
+
+## Round 3
+
+The reviewer confirmed the earlier repairs and reported one wrong result
+and three accepted mutations. Commit b33afe1af made the hub row partial
+and added [Rust histories](oracle/validation.rs) before the K fix. The
+focused replay passed 44/48. Traces 236, 237, 241 and 242 returned
+`pilot=Ok(0)` and `0 0` on both native arms. Commit cecbda302 then passed
+48/48 and refused the old check and each of the three H2 mutations.
+
+| Finding | Change and observed result | Permanent regression |
+|---|---|---|
+| H1, wheel pulse with a negative zero target | In axis.lsrk, gi_wheel masks the sign before checking the x magnitude. Both zeros now produce Pressed and Released. A nonzero x still suppresses the pulse. | Traces 234–243 combine WheelUp or WheelDown and a stick in both source orders under AcceptAmbiguous. They include WrongStep on -0.001, literal -0.0, SkipQuantize, normal rounding, +0.0 and -1.0. Seed 63 restores the raw check on trace 236. Seed 29 flips the corrected guard on trace 172. |
+| H2, equal zero dead zones | Replay operation 30 indexes the literal table, preserving the sign of a zero dead zone lost in the text round trip. Rebinding -0.0 to +0.0 retains the held axis with one visit. Changing to 0.25 exercises the other branch. | Traces 230–233. Seed 64 removes zero equality at hub.lsrk line 165. |
+| H2, identical rebind | Rebinding KeyG to the same table records zero visits, then changing to KeyF requires a visit. | Trace 229. Seed 65 forces same to false at hub.lsrk line 203. |
+| H2, contact ownership | On view u32::MAX, pointer 1 owns the contact and suppresses 2. After 1 goes up, 2 moves and 3 goes down. Both the down and holding results include 3. | Trace 227. Seed 66 drops the ownership predicate at events.lsrk line 73. |
+
+### Runtime ownership and additional checks
+
+- R9. [Skip injection](oracle/skip.py) initially missed ten calls.
+  [Surface probes](oracle/surface.rs) now observe validation, each,
+  axis_config, control and enum lookup, player_of, axis, holding,
+  has_contact and let_go_contact on both stock and adapter.
+- R10. Input has no serde dependency. [tags.lsrk](tags.lsrk) replaces
+  the five control enums' derived Data wire operations. The adapter
+  supplies static schema and translates stream operations and errors.
+  Seeds 67 and 68 reject a changed read boundary and a short write.
+  [K checks](tests/tags.lsrk) also cover short loans and invalid tags.
+- R11. [The driver](oracle/generated.rs) starts at seed
+  `0x9b376024d14a76ef` and runs one million rounds against the reference
+  and adapter. Each round checks ordinary and both seeded binding parses,
+  Control and all five enum parsers, five Data decoders and skips, plus
+  action, axis and composite binding. It compares values, public error
+  text, wire bytes and consumed lengths. The check also regenerates the
+  shared snapshot 006 Unicode tables with the pinned Rust compiler.
+- R12. The driver includes 70,000 newlines, a 100,000-byte target,
+  long decimal input, every tag byte and malformed UTF-8. The parser
+  counts completed lines from zero so the last possible byte in a u32
+  slice can never require a one-past-maximum line number. The evidence
+  collector reads the actual test, mutation, skip and comparison counts
+  from this host and checks that the stock and adapter totals agree.

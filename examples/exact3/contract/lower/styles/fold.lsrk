@@ -1,0 +1,133 @@
+fn cl_fold_visit(count: u64, edit q: Slice[u64]) -> u32:
+  facets no_gc
+  let code=cl_styles_fold_charge(remaining: as_u32(q[0]), op: 0, count:)
+  if (code>>32)!=0: return 2
+  q[0]=code
+  return 0
+
+// Only literal templates in SVG mode bypass constructed-string limits.
+// Each interpolated literal is charged a visit, plain text is free.
+fn cl_fold_template_start(graph: Slice[u8], parts, count, f: u32, edit q: Slice[u64]) -> u32:
+  facets no_gc, fuel
+  if not cl_fold_list(graph:, at: parts, count:): return 5
+  q[f+3]=0
+  if q[9]==0: return 0
+  if as_u64(count/2)>q[0]: return 2
+  var visits: u64=0
+  for i in 0..<count:
+    let part=graph.read_u32_le(parts+4*i)
+    if not cl_fold_row(graph:, id: part): return 5
+    if graph[part]==3: visits+=1
+    else if graph[part]!=9: return 0
+  q[f+3]=1
+  return cl_fold_visit(count: visits, edit q:)
+
+fn cl_fold_template_parts(graph: Slice[u8], id, f: u32, edit q: Slice[u64], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let parts=graph.read_u32_le(id+1)
+  let count=graph.read_u32_le(id+5)
+  let i=as_u32(q[f+1])
+  if i==0:
+    let code=cl_fold_template_start(graph:, parts:, count:, f:, edit q:)
+    if code!=0: return code
+    if count==0: return cl_fold_value(kind: 3, bits: 0, edit q:)
+  else:
+    let status=cl_fold_string(edit q:, edit dst:)
+    if status!=0: return status
+    if i>1:
+      let left=q[f+2]
+      let charge=q[f+3]==0
+      let code=cl_fold_join(left:, charge:, extend: i>2, edit q:, edit dst:)
+      if code!=0: return code
+    if i==count:
+      q[2]-=8
+      return 0
+    q[f+2]=q[7]
+  let part=graph.read_u32_le(parts+4*i)
+  if not cl_fold_row(graph:, id: part): return 5
+  q[f+1]+=1
+  if graph[part]==9 or q[f+3]==1:
+    let code=cl_fold_push(id: part, edit q:)
+    if code!=0: return code
+    return cl_fold_literal(graph:, pos: graph.read_u32_le(part+1), length: graph.read_u32_le(part+5), edit q:, edit dst:)
+  return cl_fold_push(id: part, edit q:)
+
+fn cl_fold_op(graph: Slice[u8], id, op, f: u32, edit q: Slice[u64], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if q[f+1]==0:
+    q[f+1]=1
+    return cl_fold_push(id: graph.read_u32_le(id+1), edit q:)
+  let kind=q[6]
+  let bits=q[7]
+  if op==10:
+    if kind!=2: return 1
+    var child=graph.read_u32_le(id+9)
+    if bits==1: child=graph.read_u32_le(id+5)
+    q[f]=as_u64(child)
+    q[f+1]=0
+    return 0
+  if op==11:
+    if kind!=1: return 1
+    return cl_fold_math(op: 1, left: bits, right: 0, edit q:)
+  if op==12:
+    if kind!=2: return 1
+    return cl_fold_bool(yes: bits==0, edit q:)
+  if q[f+1]==1:
+    if q[9]!=0 and kind==2:
+      if (op==27 and bits==0) or (op==28 and bits==1):
+        q[2]-=8
+        return 0
+    q[f+2]=kind
+    q[f+3]=bits
+    q[f+1]=2
+    return cl_fold_push(id: graph.read_u32_le(id+5), edit q:)
+  return cl_fold_binary(op:, f:, edit q:, edit dst:)
+
+fn cl_fold_step(graph: Slice[u8], edit q: Slice[u64], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let f=as_u32(q[2])
+  let id=as_u32(q[f])
+  if not cl_fold_row(graph:, id:): return 5
+  let op=as_u32(graph[id])
+  if q[f+1]==0:
+    let charge=cl_fold_visit(count: 1, edit q:)
+    if charge!=0: return charge
+  if op==0: return 1
+  if op==1: return cl_fold_value(kind: 1, bits: graph.read_u64_le(id+1), edit q:)
+  if op==2:
+    let flag=graph.read_u32_le(id+1)
+    if flag>1: return 5
+    return cl_fold_bool(yes: flag==1, edit q:)
+  if op==3: return cl_fold_literal(graph:, pos: graph.read_u32_le(id+1), length: graph.read_u32_le(id+5), edit q:, edit dst:)
+  if op==4: return cl_fold_lookup(graph:, id:, edit q:)
+  if op==5: return cl_fold_let(graph:, id:, f:, edit q:)
+  if op==6: return cl_fold_call(graph:, id:, f:, edit q:)
+  if op==8: return cl_fold_template_parts(graph:, id:, f:, edit q:, edit dst:)
+  if (op>=10 and op<=12) or (op>=16 and op<=28):
+    return cl_fold_op(graph:, id:, op:, f:, edit q:, edit dst:)
+  return 5
+
+@export_abi
+pub fn cl_styles_fold(graph: Slice[u8], mode: u32, edit q: Slice[u64], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if graph.len<17 or mode>6: return 5
+  if q.len<24: return 6
+  for i in 0..<10:
+    q[i]=0
+  q[0]=as_u64(CL_FOLD_VISITS)
+  q[2]=8
+  q[3]=as_u64(q.len)
+  if mode>=2 and mode<=5: q[9]=1
+  if mode==5: q[9]=2
+  let root=graph[0]
+  if mode==1 and root!=8: return 1
+  if mode==2 and root!=6 and root!=8 and (root<16 or root>28): return 1
+  let start=cl_fold_push(id: 0, edit q:)
+  if start!=0: return start
+  while q[2]>8:
+    let status=cl_fold_step(graph:, edit q:, edit dst:)
+    if status!=0: return status
+  if mode==2 and q[6]!=3: return 1
+  if mode==3 and q[6]!=2: return 1
+  if mode<2: return cl_fold_string(edit q:, edit dst:)
+  return 0

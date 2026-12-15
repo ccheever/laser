@@ -157,6 +157,9 @@ mod records {
             fields: vec![a],
             span,
         };
+        for parent in [None, Some(0), Some(1usize << 32), Some(usize::MAX)] {
+            case(cases, RouteDecl { parent, ..row.clone() });
+        }
         case(
             cases,
             RoutesDecl {

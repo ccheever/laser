@@ -12,10 +12,17 @@
                     (crate::run::step_tag(step),ticks,inputs)
                 }
             };
+            // A rollback can contain more than one K output loan. Only the
+            // last chunk advances the base tick. Each index is local to its loan.
+            let mut rest=inputs;
+            loop {
+            let (inputs,tail)=rest.split_at(rest.len().min(16384));
+            let ticks=if tail.is_empty(){ticks}else{0};
             let offsets=inputs.iter().map(|e|e.after).collect::<Vec<_>>();
             let mut rows=vec![0;3*inputs.len().max(2)];
             let n=scenario_k::sc_plan(&mut state,tag,ticks,&offsets,&mut rows).unwrap();
-            if n==u32::MAX {return Err(sc_drive_message(3,0,"",""))}
+            if n==u32::MAX-1 {return Err(sc_drive_message(3,0,"",""))}
+            assert_ne!(n,u32::MAX,"invalid drive plan loan or step tag");
             for row in rows[..n as usize*3].chunks_exact(3) {
                 let tick=Tick(row[1]);
                 match (row[0],line) {
@@ -34,5 +41,8 @@
                     (13,_)=>drive.pins.push(DrivePin{tick,input_cursor:row[2]}),
                     _=>unreachable!(),
                 }
+            }
+            if tail.is_empty(){break}
+            rest=tail;
             }
         }

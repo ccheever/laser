@@ -35,6 +35,20 @@ checkpoints=len(re.findall('^pub fn test_gm_sha_',replay,re.M))
 assert checkpoints and (S/'checkpoints').stat().st_size==(checkpoints+1)*32
 long_calls=log('pilot').splitlines().count('Pilot million-byte FIPS passed')
 assert long_calls==sum(len(x[2])==1000000 for x in v) and frames+long_calls==n
+scalars,batches=map(int,re.search(r'(\d+) Unicode scalars in (\d+) batches',log('sweep')).groups())
+assert scalars==sum(not 0xd800<=i<=0xdfff for i in range(0x110000))
+chunks=int(re.search(r'(\d+) chunk comparisons matched',log('chunks')).group(1))
+assert chunks
+generated={op:dict(accepted=int(ok),refused=int(err)) for op,ok,err in
+           re.findall(r'generated op (\d+) accepted (\d+) refused (\d+)',log('sweep'))}
+assert set(generated)=={'8','11','12','21','25','27','29'}
+assert all(sum(c.values())>=1000000 for c in generated.values())
+disabled=int(re.search(r'Disabled (\d+) K bindings',log('integration')).group(1))
+skipped=int(re.search(r'test result: FAILED.*? (\d+) failed',log('skip')).group(1))
+assert disabled and skipped
+bridge_tests,bridge_total=map(int,re.search(r'(\d+)/(\d+) passed',log('bridge-tests')).groups())
+assert bridge_tests and bridge_tests==bridge_total
+assert f'{n} native vectors, 0 mismatches' in log('runner')
 scale=log('scale').splitlines()
 assert scale and all('Rust ' in row and 'K ' in row for row in scale)
 assert f'{n} native vectors, 0 mismatches' in log('compare')
@@ -56,7 +70,7 @@ for row in rows:
     assert 0<=int(row['rung'])<=3
 data={
  'crate':'exact-gpu-manifest','rust_pin':os.environ['EXACT3_PIN'],
- 'compiler_pin':os.environ['GM_PIN'],
+ 'compiler_pin':os.environ['GM_PIN'],'rustc':os.environ['GM_RUSTC'],
  'host':platform.platform(),'command':'./check.sh','joined_sha256':digest(S/'gm.lsrk'),
  'rungs':{
   '1':{
@@ -64,11 +78,12 @@ data={
    'native64':proof('native',r'(\d+)/(\d+) CheckIr sites approved by Lean'),
    'wasm32':proof('wasm',r'LEAN (\d+)/(\d+)')},
   '2':{
-   'commands':['cargo test --offline --locked --release -p exact-gpu-manifest -- --include-ignored --nocapture --test-threads=1','bash oracle/record.sh','python3 oracle/replay.py','laser test replay.lsrk','bash oracle/pilot.sh','compare','sanitize < vectors','bash oracle/scale.sh','python3 oracle/mutations.py','node oracle/wasm.js'],
-   'stock_tests':len(stock),'case_calls':dict(sorted(cases.items())),'operation_counts':dict(sorted(collections.Counter(x[0] for x in v).items())),
+   'commands':['cargo test --offline --locked --release -p exact-gpu-manifest -- --include-ignored --nocapture --test-threads=1','bash oracle/record.sh','python3 oracle/replay.py','laser test replay.lsrk','bash oracle/pilot.sh','compare','sanitize < vectors','bash oracle/scale.sh','chunks','sweep sweep','bash oracle/runner.sh','python3 oracle/mutations.py','node oracle/wasm.js'],
+   'generated':generated,'chunk_comparisons':chunks,'unicode_scalars_per_message':scalars,'unicode_batches_per_message':batches,'stock_tests':len(stock),'case_calls':dict(sorted(cases.items())),'operation_counts':dict(sorted(collections.Counter(x[0] for x in v).items())),
    'vectors':n,'vector_sha256':digest(S/'vectors'),'laser_test':total,'laser_test_frames':frames,'fips_checkpoints':checkpoints,'pilot_unsplit_long_calls':long_calls,'scale_cases':len(scale),
    'native64':n,'forced_asan_ubsan':n,'wasm32':n,'mutations_refused':len(mutants)},
   '3':{'commands':['bash oracle/integrate.sh','cargo test --offline --locked --release -p exact-gpu-manifest -- --include-ignored --nocapture --test-threads=1','cargo test --offline --locked --release -p exact-gpu-bake'],
+       'bridge_tests':bridge_tests,'skipped_k_control':dict(bindings_disabled=disabled,tests_failed=skipped),
        'manifest':manifest,'corruptions':corruptions,'dependent':'exact-gpu-bake','unit':unit,'integration':integration},
  }}
 import tempfile

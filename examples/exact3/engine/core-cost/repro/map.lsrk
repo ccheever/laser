@@ -1,0 +1,5 @@
+// A Linux linker map has no Apple object index and symbol table.
+pub fn test_cc_map_header() -> bool:
+	facets fuel
+	let header=b"Archive member included to satisfy reference by file (symbol)"
+	return not header.eq_at(0,b"# Object files:")

@@ -1,0 +1,110 @@
+// One inbox loan holds head, queued, in flight, closed, callback installed,
+// notify, transfer count, transfer start, then 128 timestamps. UTF-8 boxes
+// stay in host slots indexed by the same ring. Only a successful transition
+// grants permission to move a payload or call a wake.
+@export_abi
+pub fn ash_post(edit q: Slice[u64], op: u32, arg, stamp: u64, rearm: bool) -> u32:
+	if q.len<136: return 4
+	let size=as_u64(q.len-8)
+	q[5]=0
+	q[6]=0
+	q[7]=q[0]
+	if op==0:
+		if q[3]!=0: return 3
+		if arg>65536: return 2
+		if q[1]+q[2]>=128: return 1
+		let slot=(q[0]+q[1])%size
+		q[7]=slot
+		q[8+as_u32(slot)]=stamp
+		q[1]+=1
+		q[5]=q[4]
+		q[6]=1
+		return 0
+	if op==1:
+		q[3]=1
+		q[6]=q[1]
+		q[1]=0
+		q[4]=0
+		return 0
+	if op==2:
+		if q[3]!=0: return 3
+		q[4]=1
+		if q[1]!=0: q[5]=1
+		return 0
+	if op==3 or op==6:
+		if op==3 and q[2]!=0: return 4
+		q[6]=q[1]
+		q[2]+=q[1]
+		q[0]=(q[0]+q[1])%size
+		q[1]=0
+		return 0
+	if op==4:
+		if q[3]==0 and arg>size-q[1]: return 4
+		q[2]=0
+		if q[3]!=0: return 0
+		q[0]=(q[0]+size-arg)%size
+		q[7]=q[0]
+		q[1]+=arg
+		q[6]=arg
+		if q[1]>128: return 5
+		if rearm and q[1]!=0: q[5]=q[4]
+		return 0
+	return 4
+
+@export_abi
+pub fn ash_occupied(q: Slice[u64]) -> u32:
+	return as_u32(q[1]+q[2])
+
+@export_abi
+pub fn ash_slot(start: u64, i, capacity: u32) -> u32:
+	return as_u32((start+as_u64(i))%as_u64(capacity))
+
+// The haptic ring stores raw f32 words, preserving NaN payloads.
+@export_abi
+pub fn ash_haptic(edit ring: Slice[u32], drain: bool, limit: u64, edit cues: Slice[u32]) -> u32:
+	facets fuel
+	if ring.len!=98: return 0
+	var room=32-ring[1]
+	if drain: room=ring[1]
+	if limit<as_u64(room): room=as_u32(limit)
+	if room>cues.len/3: room=cues.len/3
+	var first=ring[0]
+	if not drain: first+=ring[1]
+	for i in 0..<room:
+		let slot=2+3*((first+i)&31)
+		for j in 0..<3:
+			if drain: cues[3*i+j]=ring[slot+j]
+			else: ring[slot+j]=cues[3*i+j]
+	if drain:
+		ring[0]=(ring[0]+room)&31
+		ring[1]-=room
+	else:
+		ring[1]+=room
+	return room
+
+// The host holds opaque boxes at issued indices. A returned tail may carry
+// different timestamps, even when it fits back into its original slots.
+@export_abi
+pub fn ash_return_stamp(edit q: Slice[u64], i: u32, stamp: u64) -> u32:
+	let slot=ash_slot(start: q[7], i: i, capacity: q.len-8)
+	q[8+slot]=stamp
+	return slot
+
+// Only a caller violating the documented tail contract can need growth.
+// Rust prepends even this tail before its debug assertion fires.
+@export_abi
+pub fn ash_post_grow(q: Slice[u64], returned: u64) -> u64:
+	if q[3]!=0: return 0
+	let size=q[1]+returned
+	if size<=as_u64(q.len-8): return 0
+	return size
+
+// 0 done, 1 lock (recover poison), 2 unlock, 3 call the pinned wake
+// after unlock. The caller supplies the actual count after a haptic push.
+@export_abi
+pub fn ash_inbox_io(step: u32, haptic_push: bool, n: u64, wake: bool) -> u32:
+	if haptic_push and n==0 and step!=1: return 0
+	if step==0: return 1
+	if step==1: return 2
+	if step==2 and wake: return 3
+	return 0

@@ -1,0 +1,194 @@
+// Actions returned to the frame. 0 continues this child, 1 asks for
+// intrinsic sizes, 2 asks for a box, 3 returns to the sibling walk.
+const LB_FLOW_CONTINUE: u32=0
+const LB_FLOW_INTRINSIC: u32=1
+const LB_FLOW_BOX: u32=2
+const LB_FLOW_DONE: u32=3
+const LB_FLOW_ERROR: u32=4
+const LB_FLOW_CONVERGENCE: u32=5
+const LB_FLOW_MISSING: u32=6
+
+fn lb_flow_sides(s: LbFlowTurn) -> LbLogicalMargins:
+	return lb_physical_axis_sides(mode: s.mode,s: LaLayoutSides(top: s.mt,right: s.mr,bottom: s.mb,left: s.ml))
+
+fn lb_flow_auto(s: LbFlowTurn, i: i32) -> bool:
+	if i==0: return s.auto_top
+	if i==1: return s.auto_right
+	if i==2: return s.auto_bottom
+	return s.auto_left
+
+fn lb_band_start(s: LbFlowTurn) -> i32:
+	if s.has_inner: return lu_add(a: s.start,b: s.inner)
+	return lu_add(a: s.start,b: LU_MAX)
+
+fn lb_flow_available(s: LbFlowTurn, m: LbLogicalMargins) -> i32:
+	return lb_max(a: 0,b: lu_sub(a: lu_sub(a: lu_sub(a: s.right,b: s.left),b: m.inline_low),b: m.inline_high))
+
+fn lb_reset_band(edit s: LbFlowTurn) -> void:
+	s.scan=0
+	s.left=s.start
+	s.right=lb_band_start(s)
+	s.has_next=false
+	s.next_y=0
+	s.stage=2
+
+fn lb_child_new(edit s: LbFlowTurn, m: LbLogicalMargins, orthogonal: bool) -> void:
+	s.stage=0
+	s.floating=s.side!=LA_FLOAT_SIDE_NONE
+	if not s.floating:
+		let strut=lb_margin(a: LaMarginStrut(positive: s.pending_p,negative: s.pending_n),b: m.block_start)
+		s.positive=strut.positive
+		s.negative=strut.negative
+	s.adjoins=s.parent_adjoins and not s.floating
+	s.base=lu_narrow(s.cursor)
+	s.y=s.base
+	if not s.adjoins: s.y=lu_add(a: s.base,b: lu_add(a: s.positive,b: s.negative))
+	s.bfc=s.separate or orthogonal or s.measured_leaf or (not s.aligned_rule and s.is_aligned)
+	s.metric_request=(s.floating or s.justify!=0 or s.count!=0) and not orthogonal
+	s.max_inline=LU_MAX
+	if s.metric_request:
+		s.required=s.minimum
+		if s.has_w: s.required=s.w
+		s.has_preferred=s.has_w
+		s.preferred=s.w
+		s.min_inline=s.low
+		s.max_inline=s.high
+		if s.has_h: s.probe=s.h
+
+fn lb_flow_offer(edit s: LbFlowTurn, m: LbLogicalMargins, orthogonal, fast: bool) -> void:
+	let available=lb_flow_available(s:,m:)
+	let fits=s.floating or s.justify!=0
+	var width=available
+	if fits and not (s.intrinsic or s.min_kw or s.max_kw) and not orthogonal:
+		width=lb_max(a: s.required,b: lb_min(a: s.preferred,b: available))
+		if s.auto_width:
+			s.set_inline=true
+			s.fixed_inline=width
+	if orthogonal and lb_resolved_alignment(own: s.own,items: s.items)==LA_ALIGN_SELF_STRETCH and s.auto_height:
+		let idx=lb_axis_side_indices(s.mode)
+		if not lb_flow_auto(s:,i: idx.inline_low) and not lb_flow_auto(s:,i: idx.inline_high):
+			s.set_block=true
+			s.fixed_block=available
+	if not orthogonal and (s.floating or s.definite):
+		s.set_offer=true
+		s.offer=width
+	s.x=lu_add(a: s.left,b: m.inline_low)
+	if s.floating and not lb_left(side: s.side,direction: s.dir):
+		var used=width
+		if s.has_preferred: used=lb_min(a: s.preferred,b: width)
+		s.x=lu_sub(a: lu_sub(a: s.right,b: m.inline_high),b: lb_max(a: used,b: s.required))
+	if not s.bfc:
+		s.share=true
+		s.ask_empty=not fast and s.count!=0
+		s.reset_ex=s.ask_empty and s.children_empty and s.text_empty and not s.leaf
+		s.get_ex=not s.reset_ex
+		s.has_child_floor=s.has_floor
+		s.child_floor=s.floor
+		s.space_pos=s.positive
+		s.space_neg=s.negative
+		if not fast and s.has_clear:
+			s.has_child_floor=true
+			s.child_floor=lu_add(a: s.oy,b: s.clearance)
+			if s.has_floor: s.child_floor=lb_max(a: s.floor,b: s.child_floor)
+			s.space_pos=lb_max(a: 0,b: m.block_start)
+			s.space_neg=lb_min(a: 0,b: m.block_start)
+	s.stage=3
+	if fast:
+		s.stage=4
+		s.action=LB_FLOW_BOX
+
+fn lb_flow_clear_bottom(edit s: LbFlowTurn, left: bool, value: i32) -> void:
+	if not lb_clears(clear: s.clear,on_left: left,direction: s.dir): return
+	s.clears=true
+	let bottom=lu_sub(a: value,b: s.oy)
+	if bottom>s.y and (not s.has_clear or bottom>s.clearance):
+		s.has_clear=true
+		s.clearance=bottom
+
+fn lb_flow_clear(edit s: LbFlowTurn, m: LbLogicalMargins, orthogonal: bool) -> void:
+	if not s.floating and s.justify==0 and s.count==0:
+		s.left=s.start
+		s.right=lb_band_start(s)
+		let _=lb_flow_offer(edit s:,m:,orthogonal:,fast: true)
+		return
+	if s.clear!=LA_CLEAR_SIDE_NONE:
+		if s.has_left:
+			let value=s.bottom_left
+			let _=lb_flow_clear_bottom(edit s:,left: true,value:)
+		if s.has_right:
+			let value=s.bottom_right
+			let _=lb_flow_clear_bottom(edit s:,left: false,value:)
+	if s.has_clear:
+		s.y=s.clearance
+		s.adjoins=false
+	if s.floating:
+		s.y=s.base
+		if not s.parent_adjoins: s.y=lu_add(a: s.base,b: lu_add(a: s.pending_p,b: s.pending_n))
+		if s.has_clear: s.y=lb_max(a: s.y,b: s.clearance)
+		if s.has_top: s.y=lb_max(a: s.y,b: s.float_top)
+		s.y=lu_add(a: s.y,b: m.block_start)
+	if (s.floating or s.justify!=0) and not s.has_preferred and not orthogonal:
+		s.stage=1
+		s.action=LB_FLOW_INTRINSIC
+		return
+	let _=lb_reset_band(edit s:)
+
+// The initial probe adds at most sixteen rectangles. A taller reply
+// finishes indexing before deciding whether to restart the band.
+fn lb_flow_probe(edit s: LbFlowTurn, m: LbLogicalMargins, height: i32, answer: bool) -> bool:
+	var extra: i32=0
+	var outer=height
+	if s.floating:
+		extra=m.block_start
+		outer=lu_add(a: lu_add(a: height,b: extra),b: m.block_end)
+	s.qy=lu_sub(a: lu_add(a: s.oy,b: s.y),b: extra)
+	s.qb=lu_add(a: s.qy,b: lb_max(a: 1,b: outer))
+	s.band_request=true
+	if not answer and s.count-s.indexed>16:
+		s.indexed=s.indexed+16
+		return false
+	s.indexed=s.count
+	var left=s.left
+	var right=s.right
+	if answer:
+		left=s.start
+		right=lb_band_start(s)
+		s.probe=height
+	if s.has_bl: left=lb_max(a: left,b: lu_sub(a: s.bl,b: s.ox))
+	if s.has_br: right=lb_min(a: right,b: lu_sub(a: s.br,b: s.ox))
+	if answer and (left!=s.left or right!=s.right):
+		let _=lb_reset_band(edit s:)
+		return false
+	s.left=left
+	s.right=right
+	if s.has_bl or s.has_br:
+		s.next_request=true
+		s.has_next=s.has_end
+		s.next_y=0
+		if s.has_end: s.next_y=lu_add(a: lu_sub(a: s.end_y,b: s.oy),b: extra)
+	return true
+
+fn lb_flow_inline_offset(s: LbFlowTurn, m: LbLogicalMargins, width: i32) -> i32:
+	if not s.has_inner: return s.x
+	let rtl=s.dir==LA_DIRECTION_RTL and s.rtl_rule
+	let idx=lb_axis_side_indices(s.mode)
+	var start=m.inline_low
+	var end=m.inline_high
+	var first=lb_flow_auto(s:,i: idx.inline_low)
+	var last=lb_flow_auto(s:,i: idx.inline_high)
+	if rtl:
+		start=m.inline_high
+		end=m.inline_low
+		first=lb_flow_auto(s:,i: idx.inline_high)
+		last=lb_flow_auto(s:,i: idx.inline_low)
+	let spare=lu_sub(a: lu_sub(a: lu_sub(a: lu_sub(a: s.right,b: s.left),b: width),b: start),b: end)
+	if first:
+		start=lb_max(a: spare,b: 0)
+		if last: start=start/2
+	else if not last and s.have_rules:
+		start=lb_flow_offset(j: s.justify,start:,spare:)
+	if not rtl: return lu_add(a: s.left,b: start)
+	var edge=s.right
+	if s.has_size and s.size<s.edges and s.right==s.left:
+		edge=lu_sub(a: lu_add(a: s.left,b: s.size),b: s.edges)
+	return lu_sub(a: lu_sub(a: edge,b: start),b: width)

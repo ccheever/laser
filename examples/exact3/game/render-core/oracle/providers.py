@@ -3,7 +3,7 @@ from pathlib import Path
 import re
 
 
-def pose_math(spatial=False):
+def pose_math(spatial=False,records=False):
     root=Path(__file__).resolve().parents[1]/'vendor/game/math'
     bodies={}
     constants=[]
@@ -20,6 +20,7 @@ def pose_math(spatial=False):
         required.add(fn)
         for call in re.findall(r'\b(gm_\w+)\(',bodies[fn]):
             visit(call)
+    if records: visit('gm_round')
     if spatial:
         for fn in ('gm_min','gm_max','gm_abs','gm_v3_sub','gm_v3_length'):
             visit(fn)

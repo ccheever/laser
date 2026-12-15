@@ -142,7 +142,7 @@ const CS_VIEW_PAREN: u32=112
 const CS_VIEW_ASSERT: u32=113
 
 fn cs_view_finish(edit p: CsParser, tokens: Slice[u32], mark, kind, value: u32, edit events: Slice[u32]) -> CsResult:
-  if not cs_p_finish(edit p:, tokens:, mark:, kind:, edit events:): return CsResult(status: CS_TOKEN_FULL, value: 0)
+  if not cs_p_finish(edit p:, tokens:, mark:, kind:, edit events:): return CsResult(status: CS_STACK_FULL, value: 0)
   return CsResult(status: CS_OK, value: value)
 
 fn cs_view_open(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit f: Slice[u32], edit dst: Slice[u8]) -> CsResult:

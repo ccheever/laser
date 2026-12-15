@@ -27,7 +27,7 @@ for kind,name,id,body in re.findall(r'^(sum|record) Cs(\w+):  // type (\d+)\n((?
                     parts.append(args[j:i].strip().split(' ',1)[1])
                     j=i+1
             defs[id].append(parts)
-prims={'u32':0,'usize':0,'i32':0,'u16':1,'u8':3,'bool':4,'NonZeroU32':5,'f64':6,'String':7,'&str':7,'str':7,'Arc<str>':7}
+prims={'u32':0,'usize':8,'i32':0,'u16':1,'u8':3,'bool':4,'NonZeroU32':5,'f64':6,'String':7,'&str':7,'str':7,'Arc<str>':7}
 # Optional primitives, tuples and entries are standalone rows.
 def extra(s,fields):
     if s not in names:

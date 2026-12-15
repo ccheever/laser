@@ -1,0 +1,5 @@
+file	line	was	became	reason
+selection/canvas.lsrk	27	20	21	A u64 needs at most 20 decimal digits. Only the exact written prefix is read and no part of this array escapes.
+selection/canvas.lsrk	28	false	true	Uppercase affects hexadecimal letters only. The decimal formatter never reads upper. Changing hex instead fails the numeric cases.
+selection/canvas.lsrk	28	0	1	Changing the minimum width to one has no effect because even zero needs one digit. Changing the initial offset instead fails the checked bytes.
+selection/canvas.lsrk	31	2	3	The extra word in the base_append cursor is never read or published. The cursor uses only its position and error slots.

@@ -1,5 +1,42 @@
 # plan-kernel-helpers
 
+## Remaining shared dependency
+
+The missing capability for both partial rows is the K kernel-style
+runtime that commits typed style values to a shared patch and owns
+their scoped color handles. The shared KsStyleProps declaration stores
+indices. The build_dynamic generator emits Rust. Neither implements a
+K call that commits a Height value or produces the kernel's typed
+WrongKind diagnostic. A private handle allocator here would not
+publish colors visible to the kernel and its other consumers.
+
+Both reduced K files in repro/ run as part of the main suite. They
+use the real helper implementations with the same three-byte Height
+value. Each reaches the point where the typed setter must decide.
+These are reproducible requests for a missing dependency. Both compile.
+
+| File | Reproducer | Rust function spans that depend on this runtime |
+| --- | --- | --- |
+| decorations.rs | repro/decorations.lsrk | 18–49 and 202–210, 41/328 lines (12.5%) |
+| bridge.rs | repro/bridge.lsrk | 176–217, 349–407, 565–567, 575–662, 777–783, 787–808, 811–815, 820–844, 847–856, 858–867, 870–949 and 988–1001, 365/1,038 lines (35.2%) |
+
+These are inclusive function spans, an upper bound on the affected
+lines. K already chooses the write, sorts names, advances the request
+cursor and decides whether a setter refusal wins over a later invalid
+row. K also owns JSON, wire output, lazy lookup and the paint journal.
+The integrated adapter still invokes the kernel's typed setter, holds
+its masks, binds scoped declarations and asks the external interners
+for wide, platform and profiled handles and their canonical text.
+Motion uses the default color links. Other process-wide link
+configurations have not been verified. Replacing the host completion
+requires the corresponding shared runtime functions.
+
+## History
+
+The callback problem below was resolved with a K request tape.
+Record arguments and imported record declarations now work in the
+current compiler. The earlier attempts are retained as friction notes.
+
 ## Friction
 
 * The Wasm linker requires the generated prefix. For a public K

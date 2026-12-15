@@ -145,13 +145,13 @@
 -        }
 -    }
 -    Some((enter, exit, face))
-+    let r = k::game_space_clip(
++    let r = k::game_space_host_clip(
 +        &wide3(lo),
 +        &wide3(hi),
 +        &wide3(o),
 +        &wide3(d),
 +        max,
-+        cfg!(target_arch = "wasm32"),
++        cfg!(target_arch = "wasm32"), cfg!(target_arch = "x86_64"),
 +    )
 +    .unwrap();
 +    (r.face != 4).then_some((r.enter, r.exit, (r.face < 3).then_some(r.face as usize)))

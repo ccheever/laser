@@ -1,0 +1,81 @@
+// Names are lent by the syntax owner in declaration order. For each
+// referenced name choose scope, boolean or resource-shape diagnostics.
+@export_abi
+pub fn ct_routes_guard(p: Slice[u32], a,b,c,d: Slice[u8], edit dst: Slice[u8]) -> u64:
+	if p.len==0: return 0xfffffffe00000000
+	if p[0]==1 and p.len==3:
+		if p[1]!=0: return 0
+		if p[2]==0: return 0x400000000
+		if p[2]==1: return 0
+		return ct_ag_msg(code: 2,fmt: b"guard condition on route `$a` must have type `bool`, got `$b`",a:,b:,c:,d:,edit dst:)
+	var pos: u32=0
+	if p[0]==0:
+		for i in 1..<p.len:
+			if p[i]>c.len-pos: return 0xfffffffe00000000
+			if ct_ag_eq(a: b,b: c.tail(pos).take(p[i])): return 0
+			pos+=p[i]
+		return ct_ag_msg(code: 1,fmt: b"guard on route `$a` references `$b`, which is not a root state, derive, or resource",a:,b:,c:,d:,edit dst:)
+	if p[0]!=2 or (p.len-1)%5!=0: return 0xfffffffe00000000
+	let n=(p.len-1)/5
+	for j in 0..<n:
+		let i=1+5*j
+		if p[i]>c.len-pos: return 0xfffffffe00000000
+		if ct_ag_eq(a: b,b: c.tail(pos).take(p[i])):
+			if (p[i+1]|p[i+2]|p[i+3]|p[i+4])==0: return 0
+			return ct_ag_msg(code: 3,fmt: b"guard on route `$a` reads resource `$b`, which must be an ungated, zero-argument root resource without `for` or `pages`",a:,b:,c:,d:,edit dst:)
+		pos+=p[i]
+	return 0
+
+fn ct_routes_internal(url: Slice[u8]) -> bool:
+	if url.len==0 or url[0]!=47: return false
+	return url.len==1 or (url[1]!=47 and url[1]!=92)
+
+fn ct_routes_link_parts(p: Slice[u32],pool: Slice[u8]) -> u64:
+	var pos: u32=0
+	for i in 1..<p.len:
+		if p[i]==0xffffffff: return as_u64(as_u32(i!=1))<<32
+		if p[i]>pool.len-pos: return 0xfffffffe00000000
+		let part=pool.tail(pos).take(p[i])
+		if i==1 and not ct_routes_internal(part): return 0
+		for j in 0..<part.len:
+			if part[j]==63 or part[j]==35: return 0
+		pos+=p[i]
+	return 0
+
+// Step zero emits a window error if any. Step one selects the first
+// href. A URL match is a separate request to the K route library.
+@export_abi
+pub fn ct_routes_link(p: Slice[u32], a,b,c,d: Slice[u8], edit dst: Slice[u8]) -> u64:
+	if p.len==0: return 0xfffffffe00000000
+	if p[0]==3: return ct_routes_link_parts(p:,pool: a)
+	if p[0]==2 and p.len==2:
+		if not ct_routes_internal(a) or p[1]==1: return 0
+		if p[1]==0: return 0x200000000
+		return ct_ag_msg(code: 1,fmt: b"no route or redirect matches `$a`",a:,b:,c:,d:,edit dst:)
+	if p.len<3 or (p.len-3)%3!=0: return 0xfffffffe00000000
+	if not ct_ag_eq(a:,b: b"link"): return 0
+	var pos: u32=0
+	var target=false
+	var window: u32=0
+	var valid=false
+	let n=(p.len-3)/3
+	for j in 0..<n:
+		let i=3+3*j
+		if p[i]>b.len-pos: return 0xfffffffe00000000
+		let key=b.tail(pos).take(p[i])
+		pos+=p[i]
+		if p[i+2]>b.len-pos: return 0xfffffffe00000000
+		let value=b.tail(pos).take(p[i+2])
+		pos+=p[i+2]
+		if p[0]==1 and p[2]!=0 and ct_ag_eq(a: key,b: b"href"):
+			if p[i+1]==1 or p[i+1]==2: return as_u64(4*j+p[i+1])<<32
+			return 0
+		if ct_ag_eq(a: key,b: b"target"): target=true
+		if window==0 and ct_ag_eq(a: key,b: b"window"):
+			window=j+1
+			valid=p[i+1]==1 and (ct_ag_eq(a: value,b: b"new") or ct_ag_eq(a: value,b: b"auto") or ct_ag_eq(a: value,b: b"reuse"))
+	if p[0]!=0 or window==0: return 0
+	if p[1]==0: return ct_ag_msg(code: window,fmt: b"declare `routes` to use `window=` on `link`",a:,b:,c:,d:,edit dst:)
+	if target: return ct_ag_msg(code: window,fmt: b"`link` cannot combine `target=` and `window=`",a:,b:,c:,d:,edit dst:)
+	if valid: return 0
+	return ct_ag_msg(code: window,fmt: b"`window=` on `link` must be \"auto\", \"reuse\", or \"new\"",a:,b:,c:,d:,edit dst:)

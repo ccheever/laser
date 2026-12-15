@@ -136,9 +136,9 @@ continues to count each file once.
 ### style.rs
 
 The missing capability is a job-owned lifetime for the borrowed views
-of a writable K slot. Of 1,430 lines, 612 (42.8%) are in unchanged
+of a writable K slot. Of 1,429 lines, 562 (39.3%) are in unchanged
 functions. These include the high-level insert, style assignment,
-reparent and remove methods, and parts of dependency computation. The
+text style assignment and parts of dependency computation. The
 concrete Rust trait still returns references to nested BoxStyle, slices
 of NodeKey and Rc values. The session that supplies those references
 must use the same tree for job effects, leaf changes and retirement.
@@ -152,17 +152,18 @@ this output with `laser check repro/style.lsrk`.
 ```
 
 The K tree uses offsets and generations. The adapter now passes a row
-per call for dependency changes, text, limits and age checks. That
-solves local storage. Materializing Rust references after a yield still
+per call for dependency changes, text, limits and age checks. K also
+checks ancestor cycles and destination indices before reparenting.
+On removal K checks whether the generation can be reused. Materializing Rust references after a yield still
 requires the live job provider described in NOTES.md.
 
 ### style/undo.rs
 
 The missing capability is transfer of a held payload between a live
 job and its rollback journal through commit, rollback or retirement.
-Of 999 lines, 715 (71.6%) are in unchanged functions. These include
+Of 998 lines, 572 (57.3%) are in unchanged functions. These include
 shared style insertion and change classification, snapshot capture,
-structural removal and final restoration. The Rust transaction carries
+style hints and final restoration. The Rust transaction carries
 the actual Rc payloads and private leaf-table saves. Only that provider
 can consume or release its holds. This is the same open-session issue
 described in txn/NOTES.md. A restored key alone cannot recover the

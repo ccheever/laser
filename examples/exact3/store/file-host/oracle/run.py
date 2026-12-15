@@ -1,4 +1,5 @@
 """Rebuild the unmodified store subset in scratch and replay private calls."""
+import bypass
 import capture
 import core
 import integrate
@@ -197,6 +198,8 @@ def check():
     integrate.suite(work, root, False, run, info, hourly=True)
     integrate.hourly_errors(work, root, run, info)
     lookups.check(work, root, run, info)
+    core.generated(work, workspace, run, info)
+    bypass.check(work, root, run, info)
 
 
 def bench():

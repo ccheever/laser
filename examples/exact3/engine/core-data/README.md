@@ -44,10 +44,10 @@ a slice across a turn. See the reproduction steps below. Harness and adapter lin
 
 The table above is the interface plan. Several grouped method names
 describe destinations that still lack a callable K equivalent. Consult
-[coverage.csv](coverage.csv) before using one. Seven sources have a K replacement in the test overlay. Seven
-remain partial. Three Rust test files supply differential inputs.
-The shipping implementation remains Rust. The full crate has no
-rung 3 claim.
+[coverage.csv](coverage.csv) before using one. All 14 sources are partial. Three Rust test files supply
+replayed inputs. All 17 rows are at rung 2. The shipping implementation
+remains Rust. See [the audit response](AUDIT-RESPONSE.md) for each
+finding and the limits of the runtime evidence.
 
 | Actual path | What is owned here | What still crosses the boundary |
 |---|---|---|
@@ -57,8 +57,8 @@ rung 3 claim.
 | family.lsrk, members.lsrk, sweeps.lsrk | A caller-owned K draft retains stable ordinals, duplicate positions, sparse updates and aggregate handles. K resolves parameters, forwards outer reads by tag and computes producer order. | Scope supplies argument reads and interned scalar keys. The replay uses numeric keys. K has no mutable reference to a Rust family. |
 | pages.lsrk, page_store.lsrk, views.lsrk, projection.lsrk | K resumes gate and query results, tracks cursor generations and charges, recognizes projections and flattens Plan values with retained handles. | Arbitrary item trees, root execution, lazy borrowed views and the common commit remain with Rust. |
 | polls.lsrk, modules.lsrk | A CdPoll arena retains time, marker, period, resource and sequence. K parses substitutes, selects deadlines and regenerates typed values. | The binding packs current editable Entry fields, applies returned mutations and lends the caller’s stored Value at the K-selected index. |
-| fields.lsrk, terminal_surface.lsrk, terminal_reload.lsrk, viewport.lsrk | K builds records from resolved schema loans, handles geometry and old-snapshot replacement, and selects settled resources by ID. | The Book owns external source strings, layout conversion, callback slots and live reload downcasts. |
-| host_facts.lsrk, surface.lsrk | K owns record selection, JSON tree, string and number validation, strict activity projection and default expansion. | Host-supplied facts and the live surface map remain external. Selectors, fields and names must come from a validated plan. |
+| fields.lsrk, terminal_surface.lsrk, terminal_reload.lsrk, viewport.lsrk | K builds records from resolved schema loans, handles geometry and old-snapshot replacement, and selects settled resources by ID. | Rust owns source strings, both const constructors, layout conversion, field schemas, callback slots and live reload downcasts. |
+| host_facts.lsrk, surface.lsrk | K owns record selection, JSON tree, string and number validation, strict activity projection and default expansion. | Rust supplies the live facts and surface map, scalar defaults, platform settings and Plan tables including list maxima. Selectors, fields and names must come from a validated plan. |
 | kept.lsrk, image.lsrk, store.lsrk | A K index and byte arena own sorted keys, serialized values and validators. K validates account, membership and types, prints type graphs, hashes declarations and emits images. | K assembles request declarations from Plan tables, names and argument bytes. Typed decode returns an index into the input. It does not restore a public mutable BTreeMap. Old spans survive until arena drop. |
 | lib.lsrk, evaluation.lsrk, plan.lsrk | Failure reports, argument validation, gate and mount transitions, scalar ask choices and type checks. | Rust still owns full lowering, scoped reads, account state, canonical book traversal and the common prepare and install transaction. |
 
@@ -66,6 +66,9 @@ The generated scalar ABI is an internal boundary. The caller must
 validate plan indices, shape ranges, counts and name offsets first.
 Input and edited output must be disjoint. A returned zero size or
 sentinel discards uncommitted bytes. Only consume the returned prefix.
+For host projections and poll events, CE_SPACE requests a larger output.
+Grow the buffer and retry from the original inputs. A zero result is a
+semantic refusal. A failed poll conversion can still advance the sequence.
 Keep the borrowed input alive for every span derived from it. A native
 trap discards the draft. No queue or owner loan is exported as an arena.
 
@@ -116,8 +119,11 @@ harvest.py constrain one arena at a time and inspect a projection's
 last reference before destruction. They are absent from the libraries.
 
 The integration overlay logs entries to generated bindings at runtime.
-The two original suites, public example replay and private probes have
-separate traces in evidence.json. The dependent only calls cd_failure_new.
+The two original suites, public example replay, private probes and
+binding controls have separate traces in evidence.json. The runner
+compares them with oracle/expected_bindings.json. It forces an early
+return at every observed entry, one per process, and requires a failed
+test or probe and a skip marker for that entry. The dependent only calls cd_failure_new.
 Public examples check generated bytes and private probes check the same
 observations as Rust for tree updates, sweep order, reload and polling.
 The generated session test checks two independently created owner slots.
@@ -125,9 +131,19 @@ The tagged snapshot interfaces assume a validated Plan and the pinned
 native platform. See [research.md](research.md) for the measurement
 limits and open integration work.
 
+The default check also compiles oracle/generated.rs and
+oracle/generated_pages.rs beside the original Rust in scratch. It
+compares 18 operations on one million inputs each. Related checks
+reuse some input streams. These include JSON, delivery schemas,
+surface literal bytecode, module numbers, image and typed Value
+decoding, header validation and policy, finite arguments, page
+bytecode and projection. Each report includes both outcomes.
+A failure records the differing input and its index. See
+oracle/audit.txt for the fixed observations required of both builds.
+
 ## Mutation audit
 
-The check includes the 63 hand-seeded edits in oracle/mutations.tsv.
+The check includes the 66 hand-seeded edits in oracle/mutations.tsv.
 The separate kmutate sample uses the copied working directory and the
 committed inputs. Run this in a sourced lane with a scratch TMPDIR.
 
@@ -141,7 +157,7 @@ do
     run='source "$LANE_ROOT/lane-env.sh" && python3 -B oracle/owner_probe.py'
   fi
   if [ "$f" = types.lsrk ]; then run="$run due.lsrk"; fi
-  kmutate "$f" --root . --run "$run" --out "$TMPDIR/${f%.lsrk}.tsv"
+  kmutate "$f" --seed 17 --max 12 --root . --run "$run" --out "$TMPDIR/${f%.lsrk}.tsv"
 done
 python3 -B oracle/recheck.py oracle/mutations/*.tsv
 ```
@@ -160,10 +176,10 @@ The owner sample left no survivors. Types contains declarations only.
 
 ## Inventory
 
-There are 3,222 lines in 29 local implementation and shared type files.
-The 178 vendored K files are separate. Scaffolding includes 1,203 Rust,
-653 Python and 11 JavaScript lines directly in oracle/, plus 872 Rust
-and 229 Python lines under oracle/adapter/. The 12-line shell driver,
-3,750 K test and helper lines (including 1,890 generated public vector
-lines), and 96 private trace lines also earn no port credit. Counts use
-wc -l and exclude generated bindings.
+There are 3,303 lines in 29 local implementation and shared type files.
+The 178 vendored K files are separate. Scaffolding includes 1,809 Rust,
+659 Python and 11 JavaScript lines directly in oracle/, plus 878 Rust
+and 322 Python lines under oracle/adapter/. The 12-line shell driver,
+3,939 K test and helper lines (including 1,890 generated public vector
+lines), 96 private trace lines and 23 audit observations also earn no
+port credit. Counts use wc -l and exclude generated bindings.

@@ -22,7 +22,7 @@ pub(super) fn collect(w: &World, since: Revision, all: bool, out: &mut Vec<u32>)
                 l.pages() as u64,
                 p.pages() as u64,
                 m.pages() as u64,
-                rows as u32,
+                u32::try_from(rows).expect("tree count exceeds u32"),
                 word,
                 &words,
                 all,

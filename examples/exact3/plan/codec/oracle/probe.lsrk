@@ -39,6 +39,9 @@ pub fn plan_codec_probe(data: Slice[u8], low, high: u64, mode: u32, entry: Slice
 	for i in 0..<tables.len:
 		let t=tables.at(i)
 		if t.lent!=(lent and (i==PLAN_TABLE_NODES or i==PLAN_TABLE_BINDINGS)): return PLAN_INVALID
+		let source=t.source
+		if not t.lent and (source.offset!=0 or source.len!=0): return PLAN_INVALID
+		if t.lent and (source.len!=t.rows*t.wire_size or source.offset>data.len or source.len>data.len-source.offset): return PLAN_INVALID
 	let code=view.code
 	let bytes=view.bytes
 	var dst: Arena[u8]=arena_new(0)

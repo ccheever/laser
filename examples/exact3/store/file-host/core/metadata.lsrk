@@ -1,5 +1,5 @@
 // The observer answers before the platform effect. In particular a missing
-// name reported by an observer is a failed probe, not an absent entry.
+// name reported by an observer aborts the probe before the system call.
 const FH_LOOKUP: u32=106
 const FH_READ_EVENT: u32=107
 const FH_OBSERVER: u32=19

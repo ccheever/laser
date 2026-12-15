@@ -1,0 +1,138 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "rung1": {
+    "verified_fns": 28,
+    "total_fns": 76,
+    "lean_approved_sites": 313,
+    "lean_total_sites": 689,
+    "residual": 376
+  },
+  "rung2": {
+    "capacity_vectors": 14,
+    "native_steps": 142908,
+    "observed": {
+      "default": {
+        "passed": 45,
+        "ignored": 0
+      },
+      "appkit": {
+        "passed": 1,
+        "ignored": 0
+      },
+      "workers": 68,
+      "steps": 143080
+    },
+    "portable": {
+      "three_arm": 96,
+      "wasm": 96,
+      "steps": 3584
+    },
+    "long": {
+      "three_arm": 207,
+      "wasm": 207,
+      "steps": 140764
+    },
+    "portable_overlap": 1440,
+    "mutations": {
+      "capacity": {
+        "seeded": 12,
+        "refused": 12
+      },
+      "state": {
+        "seeded": 40,
+        "refused": 40
+      },
+      "mailbox": {
+        "seeded": 40,
+        "refused": 40
+      }
+    }
+  },
+  "rung3": {
+    "stock": {
+      "worker": {
+        "passed": 41,
+        "ignored": 0
+      },
+      "appkit": {
+        "passed": 42,
+        "ignored": 0
+      },
+      "dependent": {
+        "passed": 34,
+        "ignored": 2
+      }
+    },
+    "adapter": {
+      "worker": {
+        "passed": 41,
+        "ignored": 0
+      },
+      "appkit": {
+        "passed": 42,
+        "ignored": 0
+      },
+      "dependent": {
+        "passed": 34,
+        "ignored": 2
+      },
+      "additional": {
+        "passed": 4,
+        "ignored": 0
+      },
+      "rejected_adapter_bypasses": [
+        "ew_empty",
+        "ew_step",
+        "ew_effect",
+        "ew_dispatch",
+        "ew_invalid_capacity"
+      ]
+    },
+    "dependent": "exact-apple-inputs"
+  },
+  "identity_command": "rustc --version",
+  "commands_by_rung": {
+    "1": [
+      "$LASER verify $BUILD/worker.lsrk --lean --json",
+      "$LASER build $BUILD/worker.lsrk --lean --release --emit-abi $BUILD/abi --static-lib $BUILD/libworker.a"
+    ],
+    "2": [
+      "cargo run --offline --locked -p exact-engine-worker --example capacity -- 0 1 2 3 4 5 7 8 16 128 2048 4096 4294967296 18446744073709551615",
+      "$LASER build $BUILD/replay.lsrk --lean --release --emit-abi $BUILD/abi --static-lib $BUILD/libreplay.a",
+      "rustc --edition=2021 $BUILD/compare.rs -L $BUILD -l static=replay -o $BUILD/compare",
+      "$BUILD/compare $BUILD/traces.bin",
+      "cargo test --offline --locked -p exact-engine-worker --lib",
+      "cargo rustc --offline --locked -p exact-engine-worker --profile test --lib --message-format=json -- --cfg exact_host_appkit",
+      "$CARGO_TARGET_DIR/debug/build/exact-engine-worker/4269c160be9ed5db/out/exact_engine_worker-4269c160be9ed5db scroll_coalesce_publishes",
+      "$BUILD/compare $BUILD/traces.bin",
+      "$LASER test $BUILD/cases.lsrk --target=native64",
+      "$LASER build $BUILD/cases.lsrk --target=wasm32 --release --lean --wasm-ld-arg -zstack-size=1048576 -o $BUILD/cases.wasm",
+      "node oracle/wasm.js $BUILD/cases.wasm",
+      "$LASER test $BUILD/long.lsrk --target=native64",
+      "$LASER build $BUILD/long.lsrk --target=wasm32 --release --lean --wasm-ld-arg -zstack-size=1048576 -o $BUILD/long.wasm",
+      "node oracle/wasm.js $BUILD/long.wasm",
+      "kmutate capacity.lsrk --root . --run ./check.sh replay --jobs 2 --max 40 --seed 1 --out $BUILD/capacity.tsv",
+      "kmutate state.lsrk --root . --run ./check.sh replay --jobs 2 --max 40 --seed 1 --out $BUILD/state.tsv",
+      "kmutate mailbox.lsrk --root . --run ./check.sh replay --jobs 2 --max 40 --seed 1 --out $BUILD/mailbox.tsv"
+    ],
+    "3": [
+      "cargo test --offline --locked -p exact-engine-worker",
+      "cargo rustc --offline --locked -p exact-engine-worker --profile test --lib --message-format=json -- --cfg exact_host_appkit",
+      "$CARGO_TARGET_DIR/debug/build/exact-engine-worker/4269c160be9ed5db/out/exact_engine_worker-4269c160be9ed5db",
+      "cargo test --offline --locked -p exact-apple-inputs",
+      "cargo test --offline --locked -p exact-engine-worker",
+      "cargo rustc --offline --locked -p exact-engine-worker --profile test --lib --message-format=json -- --cfg exact_host_appkit",
+      "$CARGO_TARGET_DIR/debug/build/exact-engine-worker/27525f0b8e1c34f9/out/exact_engine_worker-27525f0b8e1c34f9",
+      "cargo test --offline --locked -p exact-apple-inputs",
+      "cargo test --offline --locked -p exact-engine-worker --lib edge::",
+      "cargo test --offline --locked -p exact-engine-worker --lib a_delayed_clock_wakes_for_retry",
+      "cargo test --offline --locked -p exact-engine-worker --lib a_delayed_clock_wakes_for_retry",
+      "cargo test --offline --locked -p exact-engine-worker --lib a_delayed_clock_wakes_for_retry",
+      "cargo test --offline --locked -p exact-engine-worker --lib a_delayed_clock_wakes_for_retry",
+      "cargo test --offline --locked -p exact-engine-worker --lib zero_capacity_is_refused_with_its_fix"
+    ]
+  }
+}
