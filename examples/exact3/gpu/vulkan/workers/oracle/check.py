@@ -6,18 +6,23 @@ laser=os.environ["LASER"]
 mode=sys.argv[1] if len(sys.argv)>1 else "check"
 commands=[]
 
-def run(args,log,**kwargs):
+def run(args,log,allowed=(0,),**kwargs):
     p=subprocess.run(args,text=True,capture_output=True,**kwargs)
     (S/log).write_text(p.stdout+"\n"+p.stderr)
     cmd=" ".join(map(str,args)).replace(str(S),"$W").replace(laser,"$LASER")
+    cmd=cmd.replace(os.environ["CARGO_TARGET_DIR"],"$CARGO_TARGET_DIR")
     commands.append(dict(command=cmd,exit=p.returncode))
-    if p.returncode:
+    if p.returncode not in allowed:
         print((p.stdout+"\n"+p.stderr)[-2500:],file=sys.stderr)
         sys.exit(p.returncode)
     return p.stdout
 
 def build():
-    src="\n".join(Path(f).read_text() for f in Path("join.txt").read_text().splitlines())
+    fields=Path("../vendor/manifest/bytes.lsrk").read_text().splitlines()
+    space=next(line for line in fields if line.startswith("const GM_SPACE:"))
+    prefix=Path("../vendor/base/005/radix.lsrk").read_text()+space+"\n"+Path("../vendor/manifest/hash.lsrk").read_text()+"\n"
+    (S/"cache.prefix").write_text(prefix)
+    src=prefix+"\n".join(Path(f).read_text() for f in Path("join.txt").read_text().splitlines())
     (S/"wcore.lsrk").write_text(src)
     output=run([laser,"build",S/"wcore.lsrk","--release","--lean","--emit-abi",S/"abi",
                 "--static-lib",S/"libwcore.a"],"build.log")
@@ -62,28 +67,52 @@ def replay():
             body+=f'\npub fn test_gv_{file}_{i}() -> bool:\n\treturn {func}(b"{buf}")\n'
         (S/(name+".tests")).write_text(body)
         sources.append(body)
+    from cache_vectors import render
+    n,cache_cases=render(Path("oracle"))
+    (S/"cache.tests").write_text(cache_cases)
+    sources.append(cache_cases)
     (S/"replay.lsrk").write_text((S/"wcore.lsrk").read_text()+"\n"+"\n".join(sources))
     result=json.loads(run([laser,"test",S/"replay.lsrk","--json"],"test.log"))
     assert result["ok"] and result["passed"]==sum(body.count("pub fn test_") for body in sources) and len(result["arms"])==3
-    return dict(batch_steps=sum(map(len,batches))//44,joins=len(joins),tests=result["passed"],arms=result["arms"])
+    return dict(cache=n,batch_steps=sum(map(len,batches))//44,joins=len(joins),tests=result["passed"],arms=result["arms"])
 
 def mutations():
     counts={}
-    for name in ("thread_join","kept"):
+    for name in ("thread_join","kept","cache","messages"):
+        if name in ("cache","messages"):
+            inputs='"$S/cache.prefix" cache.lsrk messages.lsrk "$S/cache.tests"'
+        else:
+            inputs=f'{name}.lsrk "$S/{name}.tests"'
         command=('if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; '
-                 f'cat {name}.lsrk "$S/{name}.tests" > mutated.lsrk && "$LASER" test mutated.lsrk --json')
+                 f'cat {inputs} > mutated.lsrk && "$LASER" test mutated.lsrk --json')
         table=S/(name+".tsv")
         out=run(["kmutate",name+".lsrk","--root",".","--jobs","2","--timeout","45","--run",
-                 command,"--out",table],name+"-mutations.log")
+                 command,"--out",table],name+"-mutations.log",allowed=(0,1))
         with table.open() as f:
             rows=list(csv.DictReader(f,delimiter="\t"))
-        assert len(rows)==40 and all(r["result"]=="refused" for r in rows)
-        counts[name]=len(rows)
+        assert len(rows)==40
+        survivors=[(r["file"],r["line"],r["was"],r["became"],r["result"],r["source"]) for r in rows if r["result"]!="refused"]
+        # At 72 the subtraction yields zero too. Do not waive any other change.
+        expected=[("cache.lsrk","8","<","<=","SURVIVED","if limit<72: return 0")] if name=="cache" else []
+        if name=="messages":
+            # Zero already returned SUCCESS above the signed decimal fallback.
+            expected=[("messages.lsrk","61","<","<=","SURVIVED","if code<0:")]
+        assert survivors==expected, survivors
+        assert commands[-1]["exit"]==int(bool(expected))
+        counts[name]=dict(seeded=len(rows),refused=len(rows)-len(survivors),equivalent=survivors)
     return counts
 
 if __name__=="__main__":
     lean=build()
     integrated=threads() if mode!="test" else {}
+    if mode!="test":
+        from cache import cache
+        output=cache(S,run,S/"libworker_bridge.rlib",Path("oracle"))
+        integrated["cache_tests"]=int(re.search(r"test result: ok\. (\d+) passed",output)[1])
+        integrated["generated_pairs"]=int(re.search(r"cache pairs (\d+)",output)[1])
+        if mode=="record":
+            shutil.copyfile(S/"cache-vectors","oracle/cache-vectors")
+        assert Path("oracle/cache-vectors").read_bytes()==(S/"cache-vectors").read_bytes()
     stats=replay()
     print(lean,integrated,stats,flush=True)
     if mode=="check":

@@ -29,3 +29,24 @@ checker was installed and stopped with “workers: missing workers/check.sh”.
 The group now has a checker. A first mutation parser used an escaped tab
 as a delimiter and stopped with a TypeError. The corrected run reads the
 tab-separated results and verifies every individual outcome.
+
+## The saved driver cache
+
+The K owner borrows the matching payload only after the size, magic, digest,
+key and driver header pass, in that order. It calls the unchanged manifest
+SHA-256 and base radix formatter. The diagnostic table follows the debug
+names of the ash VkResult values in the lockfile. Unknown codes include
+their sign even for the minimum i32. The host performs metadata and
+bounded reads from the same handle. K issues a separate one-byte probe at
+the exact limit and owns the retry and refusal paths.
+
+The four original Rust cache tests passed on both implementations. Two
+supplemental tests captured 437 cases and compared a million seeded
+seal/open pairs with the pinned Rust implementation. The native tests
+pass a real oversized allocation. The K replay tests its size guard
+separately to avoid a 64 MiB literal in the interpreter. It checks every
+truncation and one-bit change in a representative envelope, resealed
+mismatched headers, digest block edges, result spelling and the complete
+refusal bytes. Of the 80 cache mutations two equivalent comparisons
+survived. Both initially stopped the check and are recorded in
+[the exceptions table](mutation-survivors.tsv). All others were refused.

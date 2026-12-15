@@ -4,11 +4,11 @@
   "groups": {
     "core": {
       "exit": 0,
-      "evidence_sha256": "41d1de338329f83f76b926b83a721e7098502a173b4e1616a61b7a374f601a22"
+      "evidence_sha256": "e67cb69d543c11deea1b00528fa428c4a71fa65a708ea63b81f8beda455c43e8"
     },
     "workers": {
       "exit": 0,
-      "evidence_sha256": "6ede849aa78c4ba7adc83822e901dcbff1874a8c05802983cdb32a41cc2161d9"
+      "evidence_sha256": "ec41ce602724ce189b057a699704776bff43fedb8a087aecb23026cc756b171c"
     },
     "access": "not landed",
     "admission": "not landed",
@@ -35,7 +35,9 @@
       "core/slots.lsrk",
       "core/profile.lsrk",
       "workers/thread_join.lsrk",
-      "workers/kept.lsrk"
+      "workers/kept.lsrk",
+      "workers/cache.lsrk",
+      "workers/messages.lsrk"
     ],
     "providers": [
       "base/005/radix",
@@ -53,9 +55,9 @@
         "pilot"
       ]
     },
-    "approved": 359,
-    "sites": 471,
-    "sha256": "2f8f16f7e59555f51b3826e376e3411fa59b9adf2a16bfbc0b8d56558c288c53"
+    "approved": 535,
+    "sites": 662,
+    "sha256": "c3c8af88aeb25a2873d6446691052a02dd0386945610cee96c826f33794fc52d"
   },
   "commands": [
     {
