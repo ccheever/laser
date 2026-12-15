@@ -82,3 +82,4 @@ The VM or platform supplies the actual completion.
 | export_names.lsrk | TuiExportNamesRow | tui_export_names_create, tui_export_names_find, tui_export_names_edit | name, origin, ordinal |
 | worker_config.lsrk | TuiWorkerConfigRow | tui_worker_config_create, tui_worker_config_find, tui_worker_config_edit | TuiWorkerConfig |
 | source_signature.lsrk | TuiSourceSignatureRow | tui_source_signature_create, tui_source_signature_find, tui_source_signature_edit | TuiSignature |
+| aot_boot_spec.lsrk | TuiAotBootSpecRow | tui_aot_boot_spec_create, tui_aot_boot_spec_find, tui_aot_boot_spec_edit | TuiAot |

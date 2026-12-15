@@ -183,6 +183,7 @@ not free the rest of a source file.
 | SurfaceListener | surface_listener.lsrk | tui_surface_listener | worker.rs |
 | WorkerConfig | worker_config.lsrk | tui_worker_config | worker.rs |
 | SourceSignature | source_signature.lsrk | tui_source_signature | worker.rs |
+| AotBootSpec | aot_boot_spec.lsrk | tui_aot_boot_spec | worker.rs |
 
 ### driver
 
