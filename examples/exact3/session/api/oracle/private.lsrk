@@ -91,3 +91,8 @@ pub fn test_sa_bad_studio_type() -> bool:
 	if sa_studio(s: b"{}", p: 0, t: 0, edit v:, edit dst: dst.as_mut_slice())!=2: return false
 	if sa_studio_type(edit row: dst.as_mut_slice(), pos: 23, child: 0)!=SA_FAIL: return false
 	return sa_studio_type(edit row: dst.as_mut_slice(), pos: 22, child: 0)==24
+
+pub fn test_sa_short_arrival() -> bool:
+	var dst: FixedArray[u8, 8]=fixed_new()
+	let turn=b"{\x22turn\x22:2,\x22checkpoint\x22:\x22at\x22,\x22input\x22:\x22back\x22,\x22arrival\x22:1.0,\x22handler\x22:{\x22action\x22:{\x22name\x22:\x22edit\x22,\x22at\x22:null}},\x22writes\x22:[{\x22path\x22:\x22a\x22,\x22old\x22:null,\x22new\x22:\x22on\x22,\x22at\x22:\x22line\x22}],\x22issued\x22:[{\x22ticket\x22:12,\x22method\x22:\x22GET\x22,\x22url\x22:\x22/a\x22,\x22target\x22:\x22q\x22}],\x22cancelled\x22:[2,3],\x22completed\x22:4,\x22commit\x22:\x22accepted\x22,\x22url\x22:\x22/\x22,\x22revisions\x22:{\x22engine\x22:0,\x22presented\x22:0},\x22mounted\x22:[{\x22site\x22:13,\x22use_id\x22:4,\x22keys\x22:[\x22x\x22,\x22y\x22]},{\x22site\x22:13,\x22use_id\x22:4,\x22keys\x22:[\x22x\x22,\x22y\x22]}],\x22unmounted\x22:[{\x22site\x22:13,\x22use_id\x22:4,\x22keys\x22:[\x22x\x22,\x22y\x22]}]}"
+	return sa_display(kind: 4, s: turn, edit dst: dst.as_mut_slice())==-1

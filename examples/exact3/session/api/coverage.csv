@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 session/api/src/handles.rs,24,src,complete,3,handles.lsrk schema.lsrk wire.lsrk,K owns work records and normalizes results and typed diagnostics. Generated Rust consumer declarations. All 40 sampled changes refused after the dirty-pool regression
 session/api/src/lib.rs,433,src,partial,3,checkpoint.lsrk frame.lsrk schema.lsrk wire.lsrk json.lsrk,Checkpoints and wire processing integrated. Generic serde and typed conversion remain in Rust
-session/api/src/record.rs,529,src,partial,3,record.lsrk build.lsrk schema.lsrk json.lsrk wire.lsrk nested.lsrk,K display and citation and nested schemas. Typed replay passed. Expanded mutation audit in progress
+session/api/src/record.rs,529,src,complete,3,record.lsrk build.lsrk schema.lsrk json.lsrk wire.lsrk nested.lsrk,K owns all record schemas and nested payloads plus display and citation. Rust derives carry typed values across the ABI
 session/api/tests/reply_limits.rs,26,test,replayed,3,frame.lsrk,Full pinned test and consumer suite through adapter

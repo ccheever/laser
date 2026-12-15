@@ -66,10 +66,10 @@ on every possible noncanonical input, error string or allocation failure.
 
 ## Verification
 
-The runner reharvests 202 answers from the pinned Rust implementation.
+The runner reharvests 205 answers from the pinned Rust implementation.
 The generated source must match oracle/vectors.lsrk before replay.
-Eight private K checks exercise behavior invisible at the Rust interface.
-The installed adapter reproduced all 202 answers and passed the original
+Nine private K checks exercise behavior invisible at the Rust interface.
+The installed adapter reproduced all 205 answers and passed the original
 reply-limit test and the 14 engine tests. The engine is an actual
 consumer through the exact-session re-export. The K build has no Rust
 source dependency. See evidence.json for the commands and counts.
@@ -94,7 +94,23 @@ test also rejected the missing row guard with seed 40. Two equivalent
 cursor and schema mutations are explained in mutation-survivors.tsv.
 The build mutation changing the second step loop to include the end
 sentinel timed out. At that cursor sa_next_item repeats the sentinel.
-The timeout is recorded separately from refusals.
+A record mutation did the same to the loop over earlier citations.
+Both timeouts are recorded separately from refusals.
+
+The record run sampled 40 changes. Three missed behaviors now have
+regressions. A style edit and a Studio edit must both take the edit
+branch. A turn with empty mount lists must omit both lines. An exhausted
+output loan must fail before formatting the arrival. The seeds 125, 4
+and 372 rechecked those exact changes. Four further changes are
+equivalent on the validated domain, as explained in mutation-survivors.tsv.
+The directed runner also exercises the edit and empty-list mutations.
+
+Use --max 40 for handles and record, 6 for wire, schema, build and
+nested, and 4 for frame, checkpoint and json. The record batch used
+two jobs, the other batches one. Files suffixed with a seed record
+--max 1 reruns. The original schema.initial.tsv predates the extra
+Studio and publication branches. The samples were taken incrementally
+as the port grew. They do not exhaust the mutation space.
 
 ## Timing and memory
 
