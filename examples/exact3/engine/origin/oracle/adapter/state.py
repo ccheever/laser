@@ -118,21 +118,44 @@ def callbacks(body):
     replace('hook','if let Some((_, val)) = self.overrides.iter().find(|(id, _)| *id == slot) {','''let ids:Vec<_>=self.overrides.iter().map(|(id,_)|id.0).collect();
         let index=k::eo_override(&ids,slot.0).unwrap();
         if let Some((_,val))=self.overrides.get(index as usize) {''')
-    p=src/'hook.rs'
-    s=p.read_text().replace('BTreeMap<(u32, u32), Vec<Step>>','Arguments')
-    s=s.replace('use std::collections::{BTreeMap, BTreeSet};',"""use std::collections::BTreeSet;
-#[derive(Default)]
+    span('hook','pub(crate) type CaptureFn = fn(', 'pub(crate) fn capture<','pub(crate) type CaptureFn = bool;\n\n')
+    replace('links','hook::capture::<true>', 'true')
+    p=src/'links.rs'
+    p.write_text(p.read_text().replace('hook::capture::<false>','false'))
+    span('hook','use std::collections::{BTreeMap, BTreeSet};','use std::rc::Rc;', '''use std::collections::BTreeSet;
 pub(crate) struct Arguments { pairs:Vec<u32>, steps:Vec<Vec<Step>> }
-impl Arguments {
-    fn get(&self,key:&(u32,u32))->Option<&Vec<Step>> {
-        let i=k::eo_argument(&self.pairs,key.0,key.1).unwrap();
-        self.steps.get(i as usize)
-    }
-}""")
-    s=s.replace('let mut args = BTreeMap::new();','let mut args=Arguments::default();')
-    s=s.replace('!args.contains_key(&key)','args.get(&key).is_none()')
-    s=s.replace('args.insert(key, lowered);','args.pairs.extend([key.0,key.1]); args.steps.push(lowered);')
-    p.write_text(s)
+''')
+    p=src/'hook.rs'
+    p.write_text(p.read_text().replace('BTreeMap<(u32, u32), Vec<Step>>','Arguments'))
+    span('hook','                    let arg_steps =','                    let mut snap', '''                    let index=k::eo_executable(&args.pairs,arg_code.offset,arg_code.len).unwrap();
+                    if index>>63!=0 {return Err(Trap::Malformed{pc:index as u32 as usize})}
+                    let arg_steps=&args.steps[index as usize-1];
+''')
+    span('hook','        let mut args = BTreeMap::new();','        Ok(Self {','''        let sites=&state.declaration().sites;
+        let mut args=Arguments{pairs:vec![0;2*sites.len()],steps:Vec::new()};
+        for site in sites {
+            let code=site.argument;
+            match k::eo_prepare(&mut args.pairs,args.steps.len() as u32,code.offset,code.len).unwrap(){
+                1=>continue,
+                2=>args.steps.push(exact_core_eval::lower(plan.code(code))?),
+                _=>unreachable!("one loan per site"),
+            }
+        }
+        args.pairs.truncate(2*args.steps.len());
+''')
+    body('hook','fn eval_marked(','''        let mut previous=0;
+        let mut result=None;
+        loop {
+            previous=k::eo_capture(self.capture,previous,!matches!(result,Some(Err(_)))).unwrap();
+            match previous {
+                1=>result=Some(capture::<false>(&mut self.state,plan,action,steps,scope,slot_values,&self.args)),
+                2=>result=Some(capture::<true>(&mut self.state,plan,action,steps,scope,slot_values,&self.args)),
+                3=>writes.extend(result.take().unwrap().unwrap()),
+                4=>return Err(result.take().unwrap().unwrap_err()),
+                0=>return Ok(()),
+                _=>unreachable!(),
+            }
+        }''')
     body('development','pub fn type_from_host(','''        let mut prev=0;
         let mut input=Some(text);
         let mut before=0;
