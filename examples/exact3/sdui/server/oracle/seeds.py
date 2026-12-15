@@ -12,8 +12,7 @@ def summarize(folder):
         fields=row.split("\t",7)
         assert fields[0]==name+".lsrk",row
         assert fields[-1].strip()==Path(fields[0]).read_text().splitlines()[int(fields[1])-1].strip(),row
-        if fields[5]!="refused":
-            assert fields[:6]==["hints.lsrk","66","1","<","<=","SURVIVED"],row
+        assert fields[5]=="refused",row
         result.append(row)
     Path("oracle/kmutate.tsv").write_text("\n".join([header]+result)+"\n")
     print("Seeded",len(files),"survived",sum("\tSURVIVED\t" in r for r in result))
@@ -23,7 +22,7 @@ def sample(folder,names):
         cmd='python3 -B oracle/focused.py '+name
         out=folder/(name+".tsv")
         r=subprocess.run(["kmutate",name+".lsrk","--root",".","--max","1","--seed","1","--jobs","1","--out",out,"--run",cmd])
-        assert r.returncode==0 or (name=="hints" and r.returncode==1 and out.exists()),name
+        assert r.returncode==0,name
 
 if __name__=="__main__":
     with tempfile.TemporaryDirectory() as d:

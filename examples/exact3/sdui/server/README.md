@@ -356,7 +356,7 @@ every possible mutation will be rejected.
 | Rust oracle and timing | 3,330 |
 | K replay helpers | 867 |
 | K private regression tests | 232 |
-| Python runner | 504 |
+| Python runner | 503 |
 | JavaScript runner | 11 |
 | Shell entry | 20 |
 | Rust adapter | 3,270 |
