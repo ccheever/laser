@@ -11,3 +11,4 @@ oracle/srgb/channel.lsrk	11	<=	<	For all 256 inputs the binary32 threshold 0x3d2
 paint/stacking.lsrk	27	>=	>	Only field 65536 changes classification. Its low 16-bit ID is zero, which both property and style reject before reading code.
 engine/lifecycle.lsrk	44	>	>=	At equality, assigning the outstanding count to left preserves its value.
 paint/index.lsrk	38	>=	>	At n = 1073741821 both paths return 4294967293 since 4*n + 9 is exactly the capped size. The test checks the tie and both neighbors.
+engine/resources.lsrk	8	false	true	The call always passes previous zero. Every path in the first branch of ce_open_kept returns before reading success.

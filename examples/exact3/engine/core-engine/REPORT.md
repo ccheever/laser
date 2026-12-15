@@ -719,3 +719,17 @@ only the external fixture in scratch gave 327 passes and six ignored.
 This joined run predates the new admission and stacking reader changes.
 It omits individual group scripts. The latest npm run check passed
 22 tests and checked 1,840 references with zero errors.
+
+## Isolated windows retry
+
+The windows rerun passed 144 tests per arm and Wasm and generated
+two million cases. Of 286 sampled mutations 282 were rejected. The
+four survivors match windows/mutation-survivors.tsv. The worker passed
+41 and the library plus noncontract integration tests passed 248 with
+six ignored. The check exited 1 on the fixture E0063. The base path
+failure from the earlier isolated run is resolved.
+
+The new engine audit on 3094322dc refused 40 of 40 changes to run and
+39 of 40 to resources. The surviving success argument at entry is
+unobservable because ce_open_kept returns from its previous==0 branch
+before reading success. The reason is in mutation-survivors.tsv.
