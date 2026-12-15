@@ -386,3 +386,22 @@ formatted text, byte ranges including the original word offsets, style
 order and complete diagnostics. A further 499,968 non-UTF-8 inputs
 tested raw word, type row and face refusal. See faces in evidence.json.
 This exercises the native ABI. The vector run is the cross-engine test.
+
+## Type and family token choices
+
+The 676 comparisons use the pinned tokens_named, leaves and bundled_faces
+bodies. The probe supplies a lookup table in place of the broader theme
+producer. It exercises two-arm let references, distinct spans, other
+kinds, the same number of rows with different IDs, tuples with different
+row counts and inherited axes. All 67 focused three-arm tests passed.
+Lean approved 3,021 of 4,884 sites and the release library built. The
+first nested loop failed its Lean cutpoint. Extracting cl_named_value
+and marking each mutable parameter separately resolved it. The initial
+K test needed parentheses around a right shift (LSR0010).
+
+The projection borrows theme.leaves and measure_values results from
+the design group boundary. K owns prioritization, tuple iteration,
+family fallback, row agreement, inherited axis refusal and all public
+messages. The implementation uses Forma's unmodified kind name function,
+its core files and the existing Plan words helper. Other theme and
+plan services remain open.

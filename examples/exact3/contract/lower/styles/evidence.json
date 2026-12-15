@@ -651,5 +651,22 @@
       "faces": 1512
     },
     "generated": "1000000 generated cases per entry, 499968 invalid byte cases, seed 0x112110451081"
+  },
+  "named": {
+    "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+    "compiler_sha256": "3e03256ac2f69c817556f71294c0e8d42bf2496925555f6ff98c8bc654693062",
+    "commands": [
+      "laser verify styles.lsrk --lean",
+      "laser test new.lsrk (oracle/check.py replay with the listed vector families and all private probes)",
+      "laser build styles.lsrk --release --lean --static-lib libstyles.a --emit-abi abi"
+    ],
+    "source_sha256": "d1633dae89304ccd6539f5f26390e88d26cdb7bfcc6bd2940041fc4175cc5036",
+    "vectors_sha256": "75b22e782fb1d27a9303db3bc9c77a5a88cebd2d9ccf20121c96ed6a60cdcaa0",
+    "approved": 3021,
+    "residual": 1863,
+    "tests": 67,
+    "vectors": {
+      "named": 676
+    }
   }
 }

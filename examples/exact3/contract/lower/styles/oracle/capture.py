@@ -33,6 +33,11 @@ def prepare(work):
              ('pub(crate) fn row_name(', '/// The press row an')]
     (work/'state_rules.rs').write_text(''.join(section('states',*pair) for pair in parts))
     (work/'entry.rs').write_text(section('theme','pub(crate) struct ThemeEntry', "/// The plan's `theme.kind`"))
+    (work/'leaves.rs').write_text(section('theme',"pub(crate) fn leaves<'e>", '/// Whether every string'))
+    token_source=(rust/'type_tokens.rs').read_text()
+    (work/'named_body.rs').write_text(token_source[token_source.index('pub(crate) fn tokens_named('):])
+    shutil.copyfile(here/'adapter/named.rs',work/'named_stream.rs')
+    shutil.copyfile(here/'named_cases.rs',work/'named_cases.rs')
     (work/'face_types.rs').write_text(section('lib','#[derive(Debug, Clone, PartialEq)]\nstruct DeclaredFont', '/// At most this many refusals'))
     (work/'face_body.rs').write_text(section('type_tokens','fn bundled_faces(', '/// The tokens of'))
     shutil.copyfile(here/'adapter/faces.rs',work/'face_data.rs')

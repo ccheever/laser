@@ -278,3 +278,17 @@ seeds += [
     ('faces','if bad==CL_NONE: return 0','if bad==CL_NONE: return CL_NONE'),
     ('faces','has no real ', 'has a real '),
 ]
+seeds += [
+    ('named','if other==kind:', 'if other!=kind:'),
+    ('named','else if other==9:', 'else if other==8:'),
+    ('named','if not seen: return 0', 'if seen: return 0'),
+    ('named','if missing:\n    let n=cl_named_mixed', 'if not missing:\n    let n=cl_named_mixed'),
+    ('named','if size>1 and first==CL_NONE:', 'if size>0 and first==CL_NONE:'),
+    ('named','if children and first!=CL_NONE:', 'if not children and first!=CL_NONE:'),
+    ('named','if kind==8: continue', 'if kind==7: continue'),
+    ('named','if rows[j+1]!=parts[j]:', 'if rows[j+1]==parts[j]:'),
+    ('named','if n==0: return cl_named_unreadable', 'if n!=0: return cl_named_unreadable'),
+    ('named','if missing!=0: return missing', 'if missing==0: return missing'),
+    ('named','if bad!=0: return cl_tags_failure(p: ordinal+3', 'if bad!=0: return cl_tags_failure(p: ordinal+2'),
+    ('named','forma-inherited-axis', 'forma-inherited-axes'),
+]

@@ -302,3 +302,21 @@ Release all buffers on return. No family ID allocation happens here.
 The style driver and oracle have 2,440 Rust, 642 Python, 509 test K,
 13 JavaScript and 23 shell lines excluding generated data and bindings.
 The adapter adds 1,121 Rust and 198 Python lines.
+
+## Type and family token selection
+
+Call cl_styles_tokens_named with the attribute name, ordered theme leaf
+results, the same font stream as bundled_faces, Forma kind (7 for type
+or 8 for family) and the element children flag. Each response starts
+with one byte for type, family or unrelated (9). Follow with the raw
+spelling, u32 value count and each tuple value. Text fields are UTF-8
+with u32 byte lengths. Use little endian. Supply output space for the
+key, twice the leaf stream, the font stream and 384 more bytes.
+
+The high word is zero for no match or one for ordered style bytes,
+including an empty list for a family token. Two selects a refusal at
+the attribute value. Three plus a zero-based leaf ordinal selects
+that leaf's span. The low word counts output bytes, including the ID
+and NUL before a refusal message. Discard output on CL_TAGS_BAD.
+All buffers and the mapping from leaf ordinals to spans are caller
+loans for this call.

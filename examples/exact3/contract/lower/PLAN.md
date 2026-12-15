@@ -199,8 +199,10 @@ files even before an individual module has earned a rung.
 
 A group can list a vendored dependency under its own vendor directory
 in sources.txt. The joined build uses one copy of each vendor-relative
-path. Plan paths in assets correspond to plan/semantics/paths in the
-lead snapshot. Subsequent copies must match after import removal and
+path. Plan paths and sources in group vendor trees correspond to
+plan/semantics/paths and plan/semantics/sources in the lead snapshot.
+Styles adds Forma types, core name, lex, conditions and grammar and
+values/measure for token names. Subsequent copies must match after import removal and
 final newline normalization. Any other difference stops the join.
 
 ### Components and graphics can start at 656e49ae2

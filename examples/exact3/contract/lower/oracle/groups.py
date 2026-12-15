@@ -27,7 +27,9 @@ orders = {
 base_deps = {'tags':['number'], 'locales':['number'], 'assets':['digest'], 'sources':['table']}
 vendor_deps = {
     'tags':['contract/syntax/'+name for name in syntax_parts],
-    'styles':['plan/types','num/records','num/decimal','num/lib','num/writer','num/utf8','num/digits','num/text','num/js','base/libm/remainder']+[
+    'styles':['plan/types','plan/semantics/sources','num/records','num/decimal','num/lib','num/writer','num/utf8','num/digits','num/text','num/js','base/libm/remainder',
+              'forma/types','forma/core/name','forma/core/lex','forma/core/conditions',
+              'forma/core/grammar','forma/values/measure']+[
         'kernel/style/vendor/kernel/schema/'+name for name in ('types','rom','common','build/rows','numbers','vocabulary','node','metrics')],
     'term':['plan/types','plan/reader','plan/code/layout','plan/code/decode'],
     'assets':['plan/semantics/paths'],
@@ -73,6 +75,8 @@ def assemble():
             root=src/group/'vendor'
             if path.is_relative_to(root):
                 key=path.relative_to(root)
+                if key==Path('plan/sources.lsrk'):
+                    key=Path('plan/semantics/sources.lsrk')
                 if key==Path('plan/paths.lsrk'):
                     key=Path('plan/semantics/paths.lsrk')
                 if key in shared:

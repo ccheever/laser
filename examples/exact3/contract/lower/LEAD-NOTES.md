@@ -296,3 +296,13 @@ The older 9a723f226 aggregate passed 39 native cases before
 `wasm unexpected status 1` with `Calls cl_sources_packet, whose cutpoint check also failed`.
 The extracted loops and 81 portable cases in the merged group address
 this failure. Keep the split and full Wasm replay.
+
+## design_rows, design and diagnostics
+
+The lead's cl_styles_tokens_named now consumes ordered leaves and
+measure_values responses. See styles/README.md for the two input
+streams. Preserve let scope when producing leaf order. Use the same
+entry for lint and design-server writes. It selects the span by
+leaf ordinal even when two occurrences have the same location.
+The missing inputs are the theme and font producers and their
+generation lifetimes. No shared layout changes.

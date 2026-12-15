@@ -149,22 +149,31 @@ def length_bridge(text):
 
 
 def type_bridge(text):
-    text += '\n'+(here/'faces.rs').read_text()
-    text = replace(text,'fn bundled_faces(','''
+    text=text[:text.index('/// The rows a type value')] + text[text.index('impl Lowerer'):]
+    text=text[:text.index("/// A type token's written")] + text[text.index('/// The tokens of'):]
+    text+='\n'+(here/'faces.rs').read_text()+(here/'named.rs').read_text()
+    return replace(text,'fn tokens_named(','''
+    let (leaves,spans) = named_stream(cx,a);
     let data=face_data(font,declared);
-    let mut dst=vec![0; name.len()+value.len()+data.len()+192];
-    let n=cl_ffi::cl_styles_bundled_faces(name.as_bytes(),value.as_bytes(),&data,&mut dst).unwrap();
-    crate::tags::record("bundled_faces");
-    if n==0 { return Ok(()); }
-    let bytes=std::str::from_utf8(&dst[..n as usize]).unwrap();
-    let (id,message)=bytes.split_once(char::from(0)).unwrap();
-    assert_eq!(id,"lower-font-face");
-    err("lower-font-face",message,span)''')
-    return replace(text,'fn longhands(','''
-    let mut dst=[0;5];
-    let n=cl_ffi::cl_styles_type_longhands(value.as_bytes(),&mut dst).unwrap();
-    crate::tags::record("type_longhands");
-    (n!=0).then(||dst[..n as usize].iter().map(|&id|StyleId::ALL[id as usize]).collect())''')
+    let mut dst=vec![0; a.name.len()+2*leaves.len()+data.len()+384];
+    let status=cl_ffi::cl_styles_tokens_named(a.name.as_bytes(),&leaves,&data,kind as u32,element_children,&mut dst).unwrap();
+    crate::tags::record("tokens_named");
+    let choice=(status>>32) as u32;
+    if choice==0 { return Ok(None); }
+    let bytes=&dst[..status as u32 as usize];
+    if choice==1 {
+        return Ok(Some(bytes.iter().map(|&id|StyleId::ALL[id as usize]).collect()));
+    }
+    let span=if choice==2 { a.value.span() } else { spans[(choice-3) as usize] };
+    let (id,message)=std::str::from_utf8(bytes).unwrap().split_once(char::from(0)).unwrap();
+    let id=match id {
+        "lower-font-face"=>"lower-font-face",
+        "forma-kind"=>"forma-kind",
+        "forma-type-longhands"=>"forma-type-longhands",
+        "forma-inherited-axis"=>"forma-inherited-axis",
+        _=>panic!("invalid token diagnostic"),
+    };
+    err(id,message,span)''')
 
 
 def frame_bridge(text):
