@@ -1,0 +1,8 @@
+// Replay direct.rs namespace and record iteration 225 in the focused
+// mutation suite. The Rust service and ordinary record allow a leading
+// period. Only the app id has the stricter rule.
+pub fn test_aa_key_dot_service() -> bool:
+	return aa_namespace(app: b"auth.app",service: b".",home: true)==20
+
+pub fn test_aa_key_dot_record() -> bool:
+	return aa_record_step(mode: 0,phase: 0,ok: true,status: 0,name: b".")==3
