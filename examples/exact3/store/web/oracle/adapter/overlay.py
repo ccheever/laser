@@ -191,7 +191,9 @@ def change_log(src):
     path=src/"log.rs"
     text=path.read_text()
     text=text[:text.index("struct Frame {")] + text[text.index("/// The bytes one replay"):]
+    text=text[:text.index("struct Reader<")]+text[text.index("pub(crate) fn validate("):]
     text=forward(text,{
+        "validate":"""scan_log(files,file,head,#[cfg(test)] defect)""",
         "head":"open_head(files,file,reserved)",
         "initialize":"new_log(files,file,epoch,number)",
         "framed_length":"k::sw_framed_length(start,bytes as u64).unwrap() as usize",

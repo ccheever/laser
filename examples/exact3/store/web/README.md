@@ -167,7 +167,7 @@ and diagnostic integration remain Rust. The adapter does not replace
 all store logic. Native read_root uses sw_read_slot with head false
 and head_layout uses sw_read_layout with head true.
 
-Differential Rust harness 1,366 lines, benchmark 32, adapter 692 including the overlay script. The Python and JS runners add 189 lines.
+Differential Rust harness 1,639 lines, benchmark 32, adapter 797 including the overlay script. The Python and JS runners add 189 lines.
 
 For the manifest pair K drives slot order, bounded length requests,
 authentication, error precedence, run decoding, selection and encoding.
@@ -185,3 +185,12 @@ operation, token, length, extent and aligned end follow. Terminal status
 The frame writer consumes ordered batch entry loans and fills one output
 allocation. The host drops it on failure. K places all continuations and
 excludes their bytes from the running checksum.
+
+The validating reader owns a 43-word cursor, a 28-byte field loan and
+the lifetime of a read window and lazy CRC tables. K sets their sizes,
+carry range, read position and count. The adapter supplies the requested
+storage, moves the indicated window or makes a file call. An entry
+request borrows the next row buffer, which K fills directly. A successful
+finish orders the pending rows once. The existing Rust Rows provider
+still owns that allocation, ordering and publication. On failure the
+adapter releases all unpublished rows, fields, tables and window bytes.
