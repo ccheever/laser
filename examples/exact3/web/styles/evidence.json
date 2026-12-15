@@ -48,7 +48,18 @@
       "$LASER test $TMPDIR/replay.lsrk --json",
       "$LASER test $TMPDIR/replay.lsrk --json",
       "$LASER test $TMPDIR/replay.lsrk --json",
-      "$LASER test $TMPDIR/replay.lsrk --json"
+      "$LASER test $TMPDIR/replay.lsrk --json",
+      "STYLE_TYPES=\"$(realpath ../types.lsrk)\" STYLE_EDIT=escape.lsrk kmutate escape.lsrk --root . --jobs 1 --max 40 --seed 1055 --out \"$TMPDIR/mutations/escape.lsrk.tsv\" --run 'if [ -n \"$STYLE_SHELL_INIT\" ]; then . \"$STYLE_SHELL_INIT\"; fi; python3 -B oracle/mutate.py'",
+      "STYLE_TYPES=\"$(realpath ../types.lsrk)\" STYLE_EDIT=option_color.lsrk kmutate option_color.lsrk --root . --jobs 1 --max 40 --seed 1055 --out \"$TMPDIR/mutations/option_color.lsrk.tsv\" --run 'if [ -n \"$STYLE_SHELL_INIT\" ]; then . \"$STYLE_SHELL_INIT\"; fi; python3 -B oracle/mutate.py'",
+      "STYLE_TYPES=\"$(realpath ../types.lsrk)\" STYLE_EDIT=keyframes.lsrk kmutate keyframes.lsrk --root . --jobs 1 --max 40 --seed 1055 --out \"$TMPDIR/mutations/keyframes.lsrk.tsv\" --run 'if [ -n \"$STYLE_SHELL_INIT\" ]; then . \"$STYLE_SHELL_INIT\"; fi; python3 -B oracle/mutate.py'",
+      "STYLE_TYPES=\"$(realpath ../types.lsrk)\" STYLE_EDIT=registry.lsrk kmutate registry.lsrk --root . --jobs 1 --max 40 --seed 1055 --out \"$TMPDIR/mutations/registry.lsrk.tsv\" --run 'if [ -n \"$STYLE_SHELL_INIT\" ]; then . \"$STYLE_SHELL_INIT\"; fi; python3 -B oracle/mutate.py'",
+      "STYLE_TYPES=\"$(realpath ../types.lsrk)\" STYLE_EDIT=layout.lsrk kmutate layout.lsrk --root . --jobs 1 --max 40 --seed 1055 --out \"$TMPDIR/mutations/layout.lsrk.tsv\" --run 'if [ -n \"$STYLE_SHELL_INIT\" ]; then . \"$STYLE_SHELL_INIT\"; fi; python3 -B oracle/mutate.py'",
+      "STYLE_TYPES=\"$(realpath ../types.lsrk)\" STYLE_EDIT=styles.lsrk kmutate styles.lsrk --root . --jobs 1 --max 40 --seed 1055 --out \"$TMPDIR/mutations/styles.lsrk.tsv\" --run 'if [ -n \"$STYLE_SHELL_INIT\" ]; then . \"$STYLE_SHELL_INIT\"; fi; python3 -B oracle/mutate.py'",
+      "STYLE_TYPES=\"$(realpath ../types.lsrk)\" STYLE_EDIT=projection.lsrk kmutate projection.lsrk --root . --jobs 1 --max 40 --seed 1055 --out \"$TMPDIR/mutations/projection.lsrk.tsv\" --run 'if [ -n \"$STYLE_SHELL_INIT\" ]; then . \"$STYLE_SHELL_INIT\"; fi; python3 -B oracle/mutate.py'",
+      "STYLE_TYPES=\"$(realpath ../types.lsrk)\" STYLE_EDIT=lengths.lsrk kmutate lengths.lsrk --root . --jobs 1 --max 40 --seed 1055 --out \"$TMPDIR/mutations/lengths.lsrk.tsv\" --run 'if [ -n \"$STYLE_SHELL_INIT\" ]; then . \"$STYLE_SHELL_INIT\"; fi; python3 -B oracle/mutate.py'",
+      "STYLE_TYPES=\"$(realpath ../types.lsrk)\" STYLE_EDIT=validation.lsrk kmutate validation.lsrk --root . --jobs 1 --max 40 --seed 1055 --out \"$TMPDIR/mutations/validation.lsrk.tsv\" --run 'if [ -n \"$STYLE_SHELL_INIT\" ]; then . \"$STYLE_SHELL_INIT\"; fi; python3 -B oracle/mutate.py'",
+      "STYLE_TYPES=\"$(realpath ../types.lsrk)\" STYLE_EDIT=requests.lsrk kmutate requests.lsrk --root . --jobs 1 --max 40 --seed 1055 --out \"$TMPDIR/mutations/requests.lsrk.tsv\" --run 'if [ -n \"$STYLE_SHELL_INIT\" ]; then . \"$STYLE_SHELL_INIT\"; fi; python3 -B oracle/mutate.py'",
+      "STYLE_TYPES=\"$(realpath ../types.lsrk)\" STYLE_EDIT=families.lsrk kmutate families.lsrk --root . --jobs 1 --max 40 --seed 1055 --out \"$TMPDIR/mutations/families.lsrk.tsv\" --run 'if [ -n \"$STYLE_SHELL_INIT\" ]; then . \"$STYLE_SHELL_INIT\"; fi; python3 -B oracle/mutate.py'"
     ],
     "generated": 3000000,
     "seeds.jsonl": {
@@ -198,6 +209,179 @@
       "op==5 and after==1",
       "restored[mid]==id: return -2",
       "s.len>dst.len-at"
-    ]
+    ],
+    "escape.lsrk": {
+      "refused": 39,
+      "SURVIVED": 1,
+      "source_sha256": "fa25c385641e1901f8f2f8d23c6c18a9a41be34866e9f389133c87a527334be6",
+      "log": "oracle/mutations/escape.lsrk.tsv"
+    },
+    "option_color.lsrk": {
+      "refused": 40,
+      "source_sha256": "2fd4a6af3c8b8c242fa336b5004b40ffabc5013160bfdb68547d780f58c11ff1",
+      "log": "oracle/mutations/option_color.lsrk.tsv"
+    },
+    "keyframes.lsrk": {
+      "refused": 38,
+      "SURVIVED": 2,
+      "source_sha256": "89c95b9e4546982bfeb43afbd328cbf355cdb210c12facab52f38182b4921e81",
+      "log": "oracle/mutations/keyframes.lsrk.tsv"
+    },
+    "registry.lsrk": {
+      "refused": 39,
+      "source_sha256": "11c1b17ecdb9067a03bf3472980436a8e74e5bec4ae5b1436fd015110f7a628d",
+      "log": "oracle/mutations/registry.lsrk.tsv"
+    },
+    "layout.lsrk": {
+      "refused": 40,
+      "source_sha256": "8676da9076fd0c93927b5892d6e643b5b9e5b5ab6b8a53e721fd6790618eee8d",
+      "log": "oracle/mutations/layout.lsrk.tsv"
+    },
+    "styles.lsrk": {
+      "refused": 40,
+      "source_sha256": "bd87b31f10ebea918b5ac4613705b898566b2e39160e555f60db20d5d1869be6",
+      "log": "oracle/mutations/styles.lsrk.tsv"
+    },
+    "projection.lsrk": {
+      "refused": 38,
+      "SURVIVED": 2,
+      "source_sha256": "57aa754c37922018578a0a30c3548b365eb9006672864883b3ed27a4ce8f2978",
+      "log": "oracle/mutations/projection.lsrk.tsv"
+    },
+    "lengths.lsrk": {
+      "refused": 40,
+      "source_sha256": "d8cd18317572373f0935c0213d5c948850efdfb724a48aadab0e22a55732ce45",
+      "log": "oracle/mutations/lengths.lsrk.tsv"
+    },
+    "validation.lsrk": {
+      "refused": 39,
+      "SURVIVED": 1,
+      "source_sha256": "f6c2164e1f0431087cad06be90450c486d3c72697fec9045a5702d942fcc23b7",
+      "log": "oracle/mutations/validation.lsrk.tsv"
+    },
+    "requests.lsrk": {
+      "refused": 40,
+      "source_sha256": "8a082761debf0ee9c90df976a35d43816e714a01e029464efd13cc895848cdad",
+      "log": "oracle/mutations/requests.lsrk.tsv"
+    },
+    "families.lsrk": {
+      "refused": 38,
+      "SURVIVED": 2,
+      "source_sha256": "c74c1efc54eaa13c66312495584cb0bbdf31c65088795b8bd835674de1f5a58f",
+      "log": "oracle/mutations/families.lsrk.tsv"
+    }
+  },
+  "rung3": {
+    "commands": [
+      "rustc --edition=2021 -O --crate-name webstyles_k --crate-type=rlib $TMPDIR/webstyles.rs -L $TMPDIR -lstatic=webstyles -o $TMPDIR/libwebstyles_k.rlib",
+      "rustc --edition=2021 -Awarnings -O oracle/constants.rs -L $TMPDIR -lstatic=webstyles -o $TMPDIR/constants",
+      "$TMPDIR/constants",
+      "python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --lib styles_tests:: -- --include-ignored",
+      "python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --test dimensions --test inherited_dials --test value_projections",
+      "python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-web-routes-check",
+      "cargo metadata --offline --locked --format-version 1 --no-deps",
+      "python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --lib",
+      "python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --test account_admission --test authored_data --test back_hint",
+      "python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --test baked_arrangement --test bar --test browser_fixture",
+      "python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --test caltrain-home --test clock --test cold-entries",
+      "python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --test collection --test commit-window-drawing --test control_differential",
+      "python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --test control_slice --test declarative_routing_1209 --test delivery",
+      "python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --test delivery-cold-scroll --test dialog_commands --test dimensions",
+      "python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --test draft --test duo_lab_publication --test dynamic_controls",
+      "python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --test events --test feed --test finite_values",
+      "python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --test form --test grouped_list --test headings",
+      "python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --test height_drag --test inherited_dials --test keyed-stack",
+      "python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --test list_decl --test llp1184_regressions --test llp1184_web_p1",
+      "python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --test llp1184_web_p2 --test mechanism_matrix --test modal_derive",
+      "python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --test mode_pins --test multi_window_1212 --test native_control_repairs",
+      "python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --test native_controls --test no_evaluation --test nodes",
+      "python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --test omitted --test package_admission --test pages",
+      "python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --test paint_edits --test pinned_modules --test products",
+      "python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --test refusals --test reply_mount --test request_retirement_1247",
+      "python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --test resource_reuse --test root --test root-assets",
+      "python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --test root-full --test root-markup --test root-multi",
+      "python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --test root-repeat --test root-route --test root-static",
+      "python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --test root-submit --test root_height --test route_conformance",
+      "python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --test route_requests --test routed_items --test routed_turn_differential",
+      "python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --test row-markup --test saves --test scope_publications",
+      "python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --test shadow --test source_state --test sources",
+      "python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --test sources-requests --test sources-status --test state_inputs",
+      "python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --test static_data_pages --test token_edits --test token_shape",
+      "python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --test turn --test turn-correctness --test turn-journey",
+      "python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --test tx_split_adoption --test value_projections --test viewport",
+      "python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --test viewport_copies --test wprops",
+      "python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --doc"
+    ],
+    "styles-tests": {
+      "passed": 8,
+      "failed": 0,
+      "ignored": 0,
+      "exit": 0,
+      "targets": 1
+    },
+    "browser_fixture": {
+      "sha256": "860329cb01e6b0d4c9eb7664bec6a9dc8b5eb2c818877d9e0ef3022055eac759",
+      "stock_match": true,
+      "cases": 1166,
+      "seeds": 13,
+      "unprinted": 53
+    },
+    "scoped": {
+      "passed": 23,
+      "failed": 2,
+      "ignored": 0,
+      "exit": 101,
+      "targets": 3,
+      "log": "oracle/failures/scoped.txt"
+    },
+    "stock_dimension_maps_equal": true,
+    "exact-web-routes-check": {
+      "passed": 85,
+      "failed": 6,
+      "ignored": 21,
+      "exit": 101,
+      "targets": 1,
+      "log": "oracle/failures/exact-web-routes-check.txt"
+    },
+    "exact-static-web": {
+      "passed": 1018,
+      "failed": 66,
+      "ignored": 250,
+      "exit": 101,
+      "targets": 88,
+      "log": "oracle/failures/exact-static-web.txt"
+    },
+    "passed": false,
+    "resolved_control": {
+      "commands": [
+        "python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --test control_slice"
+      ],
+      "reruns": {
+        "control_slice": {
+          "initial": {
+            "passed": 8,
+            "failed": 16,
+            "ignored": 0
+          },
+          "result": {
+            "passed": 24,
+            "failed": 0,
+            "ignored": 0,
+            "exit": 0,
+            "targets": 1,
+            "log": "oracle/failures/rerun-control-slice.txt"
+          }
+        }
+      },
+      "combined": {
+        "passed": 1034,
+        "failed": 50,
+        "ignored": 250,
+        "targets": 88
+      },
+      "stock_failure_names_equal": true,
+      "stock_route_names_equal": true,
+      "stock_unique_failure_names_including_nested": 51
+    }
   }
 }

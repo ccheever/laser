@@ -104,3 +104,23 @@ The three source files hold rung 2. The six test files hold rung 1.
 The linked style tests passed eight of eight. Both failing scoped
 publication maps and all six failing routes names match stock Rust.
 Rung 3 requires the original integrated suites to pass.
+
+## Integrated result on compiler update 6
+
+The final `STYLE_MUTATION_JOBS=1 ./check.sh` returned 1. The first
+pass over all 88 web targets recorded 1,018 passes, 66 failures and
+250 ignored tests. During a shared-volume outage, 16 control_slice
+tests failed creating temporary directories or publication files.
+The entire target passed 24 of 24 on rerun. Counting the complete
+rerun in place of its first result gives 1,034 passes, 50 failures
+and 250 ignored tests. The dependent passed 85, failed six and ignored
+21. Both sets of failure names then matched stock, including nested
+reports. The raw run is in `evidence.json` under `rung3`, with the rerun
+command, log and adjusted counts under `rung3.resolved_control`.
+
+The lead's newer join exposed nine private motion declarations with
+different callees in styles and edits. The complete private closure now
+uses styles names. The original copies are unchanged. The lead build
+including styles and 39 other groups passed native and Wasm verification,
+exported all 40 styles functions and passed 189 embed calls. NOTES.md
+gives the reproduction. The lead owns the hold list.
