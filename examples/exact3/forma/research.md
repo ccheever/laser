@@ -47,3 +47,8 @@ suite keeps its lazy first-pick assertion. Seven selector mutations
 failed the three-arm replay. The initial --extern adapter failed with
 E0463 in consuming tests. The binding crate now declares the native
 library as a Cargo dependency. Integration remains separate evidence.
+
+The scratch path dependency fixed E0463. With selectors.rs and is_name
+bypassed, 279 Forma and 205 contract-lower cases passed, matching stock.
+The same three operand-width tests remained ignored by upstream.
+This only establishes integration of the named paths.
