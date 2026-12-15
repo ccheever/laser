@@ -1636,3 +1636,23 @@ then stopped at pages/oracle/evidence.py:28 on
 with AssertionError. That launch crossed a compiler replacement.
 Keep the pin guard and run with one matching pair. The stock
 release failure above also occurs on the isolated 335a4d45 run.
+
+## Events
+
+The 19:48 UTC combined snapshot on 335a4d45 failed the Rust
+adapter after the 1,110-case three-arm replay passed. The
+generated default Core build reported the following.
+
+```text
+error[E0425]: cannot find type `PointerPhase` in this scope
+  --> core/src/input/contacts.rs:87:27
+87 |             6 => Err(tag(<PointerPhase as Named>::NAME)),
+   |                           ^^^^^^^^^^^^ not found in this scope
+```
+
+The import in the retained prefix is gated on exact_game_two_contacts.
+Please qualify this name as crate::PointerPhase in
+events/oracle/adapter/contacts.rs or supply an import for the
+default configuration. Rerun both configurations including the
+bad-tag branch. Keep the public diagnostic and the skip checks.
+The older 14:18 snapshot passed Events but predates this overlay.
