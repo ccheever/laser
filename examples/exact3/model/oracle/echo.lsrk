@@ -1,0 +1,34 @@
+// A separate provider. None of the ten fixture functions are linked.
+fn model_fixture(edit m: Slice[u64], id: u32) -> u32:
+	facets no_gc, fuel
+	if id!=42: return model_error(edit m:, code: 45)
+	m[MODEL_APP]=as_u64(id)
+	return 1
+
+fn model_setup(edit m: Slice[u64], app: u32) -> u32:
+	facets no_gc, fuel
+	return model_write(edit m:, s: b"call Boot 0 2\n")
+
+fn model_initial(edit m: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	m[MODEL_STATE]=0
+	return model_set(edit m:, head: MODEL_STATE, key: 7, value: 0, duplicate: 0)
+
+fn model_keys(edit m: Slice[u64], head: u32) -> u32:
+	facets no_gc, fuel
+	return model_append(edit m:, head:, value: 7)
+
+fn model_laws(edit m: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if model_count(m:, head: MODEL_STATE)!=1: return model_error(edit m:, code: 46)
+	return 0
+
+fn model_propose(edit m: Slice[u64], r: u32, owner: u64, action: u32, c: u32) -> u32:
+	facets no_gc, fuel
+	if c!=0: return MODEL_APP_REFUSED
+	let old=model_read(edit m:, r:, key: 7)
+	let w=model_app_write(edit m:, r:, key: 7, v: old+%as_u64(action), file: 9, start: 4, end: 5)
+	if action==3:
+		let send=model_app_effect(edit m:, r:, owner: 0, k: 2, handler: 4, order: 2, key: 5, file: 9, start: 4, end: 5)
+		let read=model_app_effect(edit m:, r:, owner: 0, k: 2, handler: 4, order: 1, key: 7, file: 9, start: 4, end: 5)
+	return MODEL_ACCEPTED

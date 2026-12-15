@@ -1,0 +1,12 @@
+// Track input is [form, low tag, low bits, high tag or 10, high bits].
+// Each output breadth is a grid tag, length tag and the unchanged payload
+// or resolved point bits. Percentages stay in exact signed basis points.
+record ClBreadth:
+	grid: u32
+	length: u32
+	raw: u32
+
+record ClTrack:
+	low: ClBreadth
+	high: ClBreadth
+	pair: bool

@@ -31,8 +31,8 @@ fn lc_check_nested(boxes: Arena[LcBox], edit cut: LcCut, s: LcScan, f: LcBox, to
 	let auto=root.height==0
 	let direct=s.box==0
 	var complex=false
-	let limit33=f.n
-	for i in 0..<limit33:
+	let children=f.n
+	for i in 0..<children:
 		let c=boxes.at(f.first+i)
 		if direct and auto and root.one and root.auto_fill and f.auto_fill and f.height==0 and f.one and not f.scroll and c.index>0: return 107
 		if c.lines or c.n!=0 or c.text: complex=true
@@ -51,8 +51,8 @@ fn lc_parallel_items(boxes: Arena[LcBox], f: LcBox) -> bool:
 	facets no_gc, fuel
 	if f.display!=3 and not f.wrap and f.direction>=2: return false
 	var seen=false
-	let limit52=f.n
-	for i in 0..<limit52:
+	let children=f.n
+	for i in 0..<children:
 		if not lc_beside(boxes.at(f.first+i)):
 			if seen: return true
 			seen=true
@@ -96,8 +96,8 @@ fn lc_crossing(boxes: Arena[LcBox], cut: LcCut,f: LcBox, continues: bool) -> u32
 	if f.display==3: return 0
 	if not cut.stop.at.forced and f.direction>=2: return 104
 	if not f.direct_seq: return 106
-	let limit96=f.n
-	for i in 0..<limit96:
+	let children=f.n
+	for i in 0..<children:
 		let c=boxes.at(f.first+i)
 		if c.position>=2 and (c.insets&9)==0: continue
 		if c.n!=0 or c.lines or lc_monolithic(c): return 106
@@ -112,8 +112,8 @@ fn lc_supported_percentage(boxes: Arena[LcBox], f: LcBox) -> bool:
 	if f.lines or f.oof: return false
 	if f.basis: return f.n==0
 	if root.height!=0 or f.display!=1 or f.n==0: return false
-	let limit111=f.n
-	for i in 0..<limit111:
+	let children=f.n
+	for i in 0..<children:
 		let c=boxes.at(f.first+i)
 		if c.display!=1 or lc_beside(c) or c.height!=1 or c.lines or c.n!=0 or c.oof: return false
 	return true
@@ -122,7 +122,7 @@ fn lc_flex_line(boxes: Arena[LcBox], cut: LcCut, f: LcBox) -> bool:
 	facets no_gc
 	if f.n!=1: return false
 	let at=cut.stop.at
-	let anon=LaNodeKey(index: f.node.index,generation: f.node.generation|2147483648)
+	let anon=la_node_key_anonymous_text(f.node)
 	if cut.purpose==4 and f.parent==0 and at.ordinal==LC_NONE and (lc_here(at:,node: anon) or lc_here(at:,node: f.node)): return true
 	if f.direction!=2 or f.height!=0 or cut.stop.appeal!=3 or cut.stop.pos!=cut.end: return false
 	let p=boxes.at(f.first)

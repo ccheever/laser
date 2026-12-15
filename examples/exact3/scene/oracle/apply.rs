@@ -76,6 +76,7 @@ impl Snapshot {
 pub fn harvest() {
     std::fs::write("apply.bin",[]).unwrap();
     run();
+    a_walk_the_snapshot_refuses_leaves_nothing_in_flight();
     let mut seed=525;
     let first=Producer::new(1,1).unwrap().next(row_a()).unwrap().unwrap();
     let mut s=Snapshot::default();
@@ -105,4 +106,36 @@ pub fn harvest() {
         let _=s.apply(&r);
         let _=s.resolve(&Target{revision:1,generation:1,node:if i==0 {99} else {4}});
     }
+}
+
+include!(concat!(env!("TMPDIR"),"/walk_case.rs"));
+struct WalkRecorder {
+    producer:Producer, held:Option<Tables>, recorded:Snapshot,
+}
+impl WalkRecorder {
+    fn new()->Self{
+        Self{producer:Producer::new(1,1).unwrap(),held:None,recorded:Snapshot::default()}
+    }
+    fn walked(&mut self,t:Tables)->Result<Option<Revision>,String>{
+        let result=self.producer.walked(t.clone());
+        let candidate=match &result {
+            Ok(Some(r))=>r.clone(),
+            Err(_)=>{
+                // Recreate the refused proposal without taking it from the
+                // tested producer. This fixture has a single acknowledged base.
+                let mut p=Producer::new(1,1).unwrap();
+                p.next(self.held.clone().unwrap()).unwrap();
+                p.acknowledge(&Acknowledgement{session:1,generation:1,revision:1}).unwrap();
+                p.next(t.clone()).unwrap().unwrap()
+            },
+            Ok(None)=>panic!("missing walk")
+        };
+        let observed=self.recorded.apply(&candidate);
+        assert_eq!(observed.as_ref().err(),result.as_ref().err());
+        assert_eq!(self.recorded.tables(),self.producer.snapshot().tables());
+        if result.is_ok(){self.held=Some(t)}
+        result
+    }
+    fn acknowledge(&mut self,a:&Acknowledgement)->Result<(),String>{self.producer.acknowledge(a)}
+    fn snapshot(&self)->&exact_scene::Snapshot{self.producer.snapshot()}
 }

@@ -38,15 +38,11 @@ fn lc_decode(bytes: Slice[u8], edit opened: Arena[LcOpen], edit value: LcResume)
 	value=LcResume(column: bytes.read_u32_le(0),start: as_i32(bytes.read_u32_le(4)),after:,open: start,length: n)
 	return true
 
-fn lc_bit(value: bool) -> u32:
-	facets no_gc
-	if value: return 1
-	return 0
-
 fn lc_encode(at: LcResume,opened: Arena[LcOpen],edit bytes: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	let n=7+3*at.length
 	if bytes.len/4<n: return false
+	var cursor: FixedArray[u32,2]=fixed_new()
 	for i in 0..<n:
 		var v: u32=0
 		if i==0: v=at.column
@@ -62,8 +58,7 @@ fn lc_encode(at: LcResume,opened: Arena[LcOpen],edit bytes: Slice[u8]) -> bool:
 			if k==0: v=item.node.index
 			if k==1: v=item.node.generation
 			if k==2: v=item.index
-		for j in 0..<4:
-			bytes[i*4+j]=as_u8(v>>(8*j))
+		if not base_write_le(edit dst: bytes,edit state: cursor.as_mut_slice(),x: as_u64(v),n: 4): return false
 	return true
 
 fn lc_moved(old: LcResume,delta: i32,root: LaNodeKey,shift: i64) -> LcResume:

@@ -1,0 +1,226 @@
+// @ref LLP 0040#spring-sampling — K now computes both time bases.
+// The alternate root is used only when the original evaluation overflows.
+const MOTION_SPRING_REST_THRESHOLD: f64=0.001
+const MOTION_SPRING_MAX_DURATION: f64=10.0
+const MOTION_SPRING_SAMPLE_RATE: f64=240.0
+
+@export_abi
+fn motion_spring_config_default() -> MotionSpringConfig:
+	return MotionSpringConfig(stiffness: 100.0, damping: 10.0, mass: 1.0)
+
+@export_abi
+fn motion_spring_sample_at_rest(s: MotionSpringSample) -> bool:
+	return motion_magnitude(s.displacement)<MOTION_SPRING_REST_THRESHOLD and motion_magnitude(s.velocity)<MOTION_SPRING_REST_THRESHOLD
+
+@export_abi
+fn motion_spring_config_is_finite(c: MotionSpringConfig) -> bool:
+	return motion_finite(c.stiffness) and motion_finite(c.damping) and motion_finite(c.mass)
+
+fn motion_osc_validate(k,d,m,alpha,squared,discriminant: f64) -> u32:
+	facets no_gc
+	if not motion_finite(x: k): return 1
+	if not motion_finite(x: d): return 2
+	if not motion_finite(x: m): return 3
+	if k<=0.0: return 4
+	if d<0.0: return 5
+	if m<=0.0: return 6
+	if not motion_finite(x: alpha) or not motion_finite(x: squared) or not motion_finite(x: discriminant): return 7
+	return 0
+
+fn motion_spring_coefficients(stiffness,damping,mass: f64) -> MotionSpringCurve:
+	facets no_gc
+	certify no_alloc, no_trap
+	let alpha=damping/(2.0*mass)
+	let squared=stiffness/mass
+	let disc=alpha*alpha-squared
+	let eps=squared*0.000000000001
+	let error=motion_osc_validate(k: stiffness,d: damping,m: mass,alpha:,squared:,discriminant: disc)
+	if disc< -eps:
+		return MotionSpringCurve(alpha:,squared:,r1: f64_sqrt(-disc),r2: 0.0,stable: 0.0,regime: 0,error:)
+	if motion_magnitude(x: disc)<=eps:
+		return MotionSpringCurve(alpha:,squared:,r1: 0.0,r2: 0.0,stable: 0.0,regime: 1,error:)
+	let root=f64_sqrt(disc)
+	return MotionSpringCurve(alpha:,squared:,r1: -alpha+root,r2: -alpha-root,stable: -squared/(alpha+root),regime: 2,error:)
+
+fn motion_osc_result(x,v: f64) -> MotionSpringAxis:
+	facets no_gc
+	return MotionSpringAxis(position: x,speed: v,retry: 0)
+
+fn motion_osc_sample(curve: MotionSpringCurve,m: MotionSpringMath,a,v,t: f64,fallback: bool) -> MotionSpringAxis:
+	facets no_gc
+	let alpha=curve.alpha
+	if curve.regime==0:
+		let w=curve.r1
+		let b=(v+alpha*a)/w
+		if fallback and not motion_finite(x: b):
+			let q=m.sine/w
+			let x=m.decay*(a*m.cosine+v*q+alpha*a*q)
+			let speed=m.decay*(v*m.cosine-alpha*v*q-curve.squared*a*q)
+			return motion_osc_result(x:,v: speed)
+		let x=m.decay*(a*m.cosine+b*m.sine)
+		let speed=m.decay*((-alpha*a+b*w)*m.cosine+(-alpha*b-a*w)*m.sine)
+		return motion_osc_result(x:,v: speed)
+	if curve.regime==1:
+		let b=v+alpha*a
+		let line=a+b*t
+		return motion_osc_result(x: m.decay*line,v: m.decay*(b-alpha*line))
+	let r2=curve.r2
+	if fallback:
+		let r1=curve.stable
+		let phi= -m.e1*m.expm1/(r1-r2)
+		let moving=v-r1*a
+		return motion_osc_result(x: a*m.e1+moving*phi,v: r1*a*m.e1+moving*(r1*phi+m.e2))
+	let r1=curve.r1
+	let c1=(v-r2*a)/(r1-r2)
+	let c2=a-c1
+	return motion_osc_result(x: c1*m.e1+c2*m.e2,v: c1*r1*m.e1+c2*r2*m.e2)
+
+fn motion_osc_restore(x,scale: f64) -> f64:
+	facets no_gc
+	let scaled=x*scale
+	if f64_to_bits(motion_magnitude(x: scaled))==0x7ff0000000000000:
+		return f64_from_bits((f64_to_bits(scaled)&0x8000000000000000)|0x7fefffffffffffff)
+	return scaled
+
+// The alternate overdamped root is only valid after the original
+// evaluation overflows. Ask for that basis when a lane needs it.
+fn motion_spring_axis(curve: MotionSpringCurve,m: MotionSpringMath,a,v,t: f64) -> MotionSpringAxis:
+	facets no_gc
+	certify no_alloc, no_trap
+	// A valid retry supplies the alternate overdamped basis. Inputs
+	// with unknown tags must not silently select another equation.
+	if curve.regime>2 or m.retry>1 or (m.retry==1 and curve.regime!=2):
+		let invalid=f64_from_bits(0x7ff8000000000000)
+		return motion_osc_result(x: invalid,v: invalid)
+	if m.retry==0:
+		let primary=motion_osc_sample(curve:,m:,a:,v:,t:,fallback: false)
+		if motion_finite(x: primary.position) and motion_finite(x: primary.speed): return primary
+		if t==0.0: return motion_osc_result(x: a,v:)
+		if curve.regime==2: return MotionSpringAxis(position: 0.0,speed: 0.0,retry: 1)
+	var scale=motion_magnitude(x: a)
+	let other=motion_magnitude(x: v)
+	if other>scale or scale!=scale: scale=other
+	if scale>f64_from_bits(0x47efffffe0000000):
+		let unit=motion_osc_sample(curve:,m:,a: a/scale,v: v/scale,t:,fallback: true)
+		return motion_osc_result(x: motion_osc_restore(x: unit.position,scale:),v: motion_osc_restore(x: unit.speed,scale:))
+	return motion_osc_sample(curve:,m:,a:,v:,t:,fallback: true)
+
+fn motion_spring_basis(c: MotionSpringCurve, t: f64, retry: u32) -> MotionSpringMath:
+	var m=MotionSpringMath(decay: 0.0, cosine: 0.0, sine: 0.0, e1: 0.0, e2: 0.0, expm1: 0.0, retry:)
+	if c.regime<2:
+		m.decay=motion_math_exp(-c.alpha*t)
+		if c.regime==0:
+			let angle=color_sincos(c.r1*t)
+			m.cosine=angle.x
+			m.sine=angle.y
+	else:
+		var root=c.r1
+		if retry!=0:
+			root=c.stable
+			m.expm1=motion_math_expm1((c.r2-root)*t)
+		m.e1=motion_math_exp(root*t)
+		m.e2=motion_math_exp(c.r2*t)
+	return m
+
+fn motion_spring_eval(curve: MotionSpringCurve, a,v,t: f64) -> MotionSpringSample:
+	let m=motion_spring_basis(c: curve, t:, retry: 0)
+	var axis=motion_spring_axis(curve:, m:, a:, v:, t:)
+	if axis.retry!=0:
+		let stable=motion_spring_basis(c: curve, t:, retry: 1)
+		axis=motion_spring_axis(curve:, m: stable, a:, v:, t:)
+	return MotionSpringSample(displacement: axis.position, velocity: axis.speed)
+
+fn motion_spring_curve(c: MotionSpringConfig) -> MotionSpringCurve:
+	return motion_spring_coefficients(stiffness: c.stiffness, damping: c.damping, mass: c.mass)
+
+@export_abi
+fn motion_spring_config_sample(c: MotionSpringConfig, a,v,t: f64) -> MotionSpringSample:
+	return motion_spring_eval(curve: motion_spring_curve(c), a:, v:, t:)
+
+@export_abi
+fn motion_spring_config_validate(c: MotionSpringConfig) -> u32:
+	let curve=motion_spring_curve(c)
+	if curve.error!=0: return curve.error
+	let limit=f64_from_bits(0x47efffffe0000000)
+	for i in 0..<3:
+		var t=0.0
+		if i==1: t=1.0/MOTION_SPRING_SAMPLE_RATE
+		if i==2: t=MOTION_SPRING_MAX_DURATION
+		for j in 0..<2:
+			var v=limit
+			if j==1: v= -limit
+			let got=motion_spring_eval(curve:, a: limit, v:, t:)
+			if not motion_finite(got.displacement) or not motion_finite(got.velocity): return 7
+	return 0
+
+fn motion_spring_end(curve: MotionSpringCurve, a,v: f64) -> u32:
+	for i in 0..<2400:
+		let t=u32_to_f64(i)/MOTION_SPRING_SAMPLE_RATE
+		let s=motion_spring_eval(curve:, a:, v:, t:)
+		if motion_spring_sample_at_rest(s): return i
+	return 2400
+
+@export_abi
+fn motion_spring_config_settle_time(c: MotionSpringConfig, a,v: f64) -> f64:
+	let n=motion_spring_end(curve: motion_spring_curve(c), a:, v:)
+	return u32_to_f64(n)/MOTION_SPRING_SAMPLE_RATE
+
+// Both lowerings share the frame grid. With no room return the required count
+// as a negative integer. Never publish a prefix on a short output span.
+fn motion_spring_lower(c: MotionSpringConfig, start,v,goal: f64, easing: bool, edit dst: Slice[f64]) -> i32:
+	let curve=motion_spring_curve(c)
+	let a=start-goal
+	let end=motion_spring_end(curve:, a:, v:)
+	let duration=u32_to_f64(end)/MOTION_SPRING_SAMPLE_RATE
+	var last=end
+	if last==0: last=1
+	var step=1
+	if easing:
+		let clamped=duration*60.0
+		var divisor=as_u32(f64_to_i32_sat(clamped))
+		if u32_to_f64(divisor)<clamped: divisor+=1
+		if divisor<1: divisor=1
+		let stride=(last+1)/divisor
+		if stride>1: step=stride
+	let frames=(last-1)/step+2
+	if dst.len<1+2*frames: return 0-as_i32(frames)
+	dst[0]=duration
+	for i in 0..<frames:
+		let j=i*step
+		var offset=1.0
+		var value=goal
+		if i+1<frames:
+			offset=0.0
+			value=start
+			if end>0:
+				let t=u32_to_f64(j)/MOTION_SPRING_SAMPLE_RATE
+				let sample=motion_spring_eval(curve:, a:, v:, t:)
+				offset=t/duration
+				value=goal+sample.displacement
+		if easing:
+			offset=f32_to_f64(f64_to_f32(offset))
+			value=f32_to_f64(f64_to_f32(1.0-value))
+		dst[2*i+1]=offset
+		dst[2*i+2]=value
+	return as_i32(frames)
+
+@export_abi
+fn motion_spring_keyframes(c: MotionSpringConfig, start,v,goal: f64, edit dst: Slice[f64]) -> i32:
+	return motion_spring_lower(c:, start:, v:, goal:, easing: false, edit dst:)
+
+@export_abi
+fn motion_spring_config_easing(c: MotionSpringConfig, edit dst: Slice[f64]) -> i32:
+	return motion_spring_lower(c:, start: 1.0, v: 0.0, goal: 0.0, easing: true, edit dst:)
+
+@export_abi
+fn motion_spring_error_fmt(code: u32, edit dst: Slice[u8]) -> NumWrite:
+	var n: u64=0
+	if code==1: n=num_bytes(edit dst:, pos: 0, s: b"a spring's stiffness is finite")
+	else if code==2: n=num_bytes(edit dst:, pos: 0, s: b"a spring's damping is finite")
+	else if code==3: n=num_bytes(edit dst:, pos: 0, s: b"a spring's mass is finite")
+	else if code==4: n=num_bytes(edit dst:, pos: 0, s: b"a spring's stiffness is above 0")
+	else if code==5: n=num_bytes(edit dst:, pos: 0, s: b"a spring's damping is 0 or more")
+	else if code==6: n=num_bytes(edit dst:, pos: 0, s: b"a spring's mass is above 0")
+	else if code==7: n=num_bytes(edit dst:, pos: 0, s: b"the spring's stiffness or damping is too large for its mass to compute its motion: use a larger mass, or a smaller stiffness or damping")
+	else: return num_reject(cap: dst.len, at: 0)
+	return num_finish(cap: dst.len, at: 0, pos: n)

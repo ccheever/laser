@@ -1,3 +1,4 @@
+vendor/base/002/text.lsrk
 vendor/game/data/types.lsrk
 vendor/game/data/text.lsrk
 vendor/game/data/digest.lsrk
@@ -12,3 +13,6 @@ tables.lsrk
 vendor/game/data/codec.lsrk
 vendor/game/data/refusal.lsrk
 refusal.lsrk
+digest.lsrk
+vendor/base/002/number.lsrk
+sentences.lsrk

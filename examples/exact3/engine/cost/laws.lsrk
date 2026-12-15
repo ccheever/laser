@@ -1,0 +1,62 @@
+const EC_NOISE: f64=0.05
+
+// Fold the low bit into a sticky bit before rounding an unsigned high half.
+fn ec_float(x: u64) -> f64:
+	if x<0x8000000000000000: return i64_to_f64(as_i64(x))
+	return 2.0*i64_to_f64(as_i64((x>>1)|(x&1)))
+
+fn ec_finite(x: f64) -> bool:
+	return ((f64_to_bits(x)>>52)&2047)!=2047
+
+@export_abi
+pub fn ec_ceiling(count, limit: u64) -> u32:
+	if count>limit: return 1
+	return 0
+
+@export_abi
+pub fn ec_law(ratio, bound: f64, awaited: bool, old: f64) -> u32:
+	if not ec_finite(ratio) or ratio<=0.0: return 2
+	if awaited:
+		if not ec_finite(old) or old<=bound: return 3
+		if ratio<=bound*(1.0-EC_NOISE): return 4
+		if ratio>old*(1.0+EC_NOISE): return 5
+	else:
+		if ratio>bound: return 6
+	return 0
+
+@export_abi
+pub fn ec_calibration(empty, a, b: u64) -> u32:
+	var low=a
+	var high=b
+	if a>b:
+		low=b
+		high=a
+	if low==0 or ec_float(high-low)/ec_float(low)>0.02: return 7
+	if empty>25000 or empty*%20>low: return 7
+	return 0
+
+@export_abi
+pub fn ec_error(code: u32, a, b: u64, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if code==0: return 0
+	if code==1:
+		var p=ec_uint(edit dst:, pos: 0, x: a)
+		p=ec_put(edit dst:, pos: p, s: b" exceeds ")
+		p=ec_uint(edit dst:, pos: p, x: b)
+		return ec_put(edit dst:, pos: p, s: b"; reduce instructions")
+	if code==2: return ec_put(edit dst:, pos: 0, s: b"invalid ratio; qualify the instrument")
+	if code==3: return ec_put(edit dst:, pos: 0, s: b"invalid awaited bound; record a finite failing ratio")
+	if code==4: return ec_put(edit dst:, pos: 0, s: b"law now holds; remove its awaited entry")
+	if code==7: return ec_put(edit dst:, pos: 0, s: b"qualify the counter: repeats must agree within 2%; empty must be at most 25000 and below 5%")
+	if code==8: return ec_put(edit dst:, pos: 0, s: b"published texts or URL differ")
+	var pos=ec_put(edit dst:, pos: 0, s: b"ratio ")
+	pos=ec_real(edit dst:, pos:, x: f64_from_bits(a))
+	if code==5:
+		pos=ec_put(edit dst:, pos:, s: b" exceeds recorded ")
+		pos=ec_real(edit dst:, pos:, x: f64_from_bits(b))
+		pos=ec_put(edit dst:, pos:, s: b" plus ")
+		pos=ec_real(edit dst:, pos:, x: EC_NOISE*100.0)
+		return ec_put(edit dst:, pos:, s: b"% replay noise; reduce work")
+	pos=ec_put(edit dst:, pos:, s: b" exceeds law ")
+	pos=ec_real(edit dst:, pos:, x: f64_from_bits(b))
+	return ec_put(edit dst:, pos:, s: b"; fix the engine")

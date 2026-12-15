@@ -25,8 +25,9 @@ def run(rung,*args,cwd=d,log=None,refuse=False):
         raise SystemExit(1)
     if refuse:entry['refused']=(s+error)[-400:]
     return s
-files='vendor/base/text vendor/base/number vendor/syntax/shared vendor/syntax/lex/text vendor/syntax/lex/lib tags tree walk basic events arity url vnext guards properties clock gates candidate rereads sends view lib check entry'.split()
-src='\n'.join((root/(n+'.lsrk')).read_text().expandtabs(2) for n in files)
+files='vendor/base/fields vendor/base/text vendor/base/number vendor/types/shared vendor/types/lead/url vendor/syntax/shared vendor/syntax/lex/text vendor/syntax/lex/lib vendor/syntax/lex/grammar_table tags tree walk basic events arity url vnext guards history properties clock gates candidate memo rereads sends chords windows shortcuts sets actions footprint frame values eval facts format suggestions payload advice view lib check entry'.split()
+src='\n'.join((root/(n+'.lsrk')).read_text().expandtabs(2).replace('as_u64(num), signed:', 'as_u64(num), is_signed:') for n in files)
+src=re.sub(r'(?m)^from .* import .*$', '', src)
 (d/'ca.lsrk').write_text(src)
 report['source']=hashlib.sha256(src.encode()).hexdigest()
 one,two,three=report['rungs'].values()
@@ -55,12 +56,14 @@ def literal(v):
     return 'b"'+''.join('\\x%02x'%b for b in bytes.fromhex(v))+'"'
 with (d/'tests.lsrk').open('w') as f:
     f.write(src)
+    f.write(Path('oracle/refusal.lsrk').read_text())
+    two['operations']={op: sum(o==op for o,_,_ in cases) for op in sorted(set(o for o,_,_ in cases), key=int)}
     for i,(op,x,y) in enumerate(cases):
         f.write(f"""
 pub fn test_ca_{i}() -> bool:
 	facets no_gc, fuel
 	var w: FixedArray[u32, {max(1,len(x))}]=fixed_new()
-	var d: FixedArray[u8, {max(4096 if op=='8' else 1,len(y)//2)}]=fixed_new()
+	var d: FixedArray[u8, {max(4096 if op in ('7','8') else 1,len(y)//2)}]=fixed_new()
 	let n=ca_run(op: {op}, x: {literal(x)}, edit w: w.as_mut_slice(), edit d: d.as_mut_slice())
 	let expected={literal(y)}
 	if n!=expected.len: return false
@@ -71,28 +74,37 @@ pub fn test_ca_{i}() -> bool:
 tt=d/'tests.lsrk'
 tt.write_text(tt.read_text().expandtabs(2))
 msg=run(2,laser,'test','tests.lsrk','--target=native64',log='test.log')
-two['vendor_tests']=1
-assert f'{len(cases)+1}/{len(cases)+1} passed' in msg
+two['private_tests']=3
+two['vendor_tests']=src.count('pub fn test_')
+assert f'{len(cases)+3+two["vendor_tests"]}/{len(cases)+3+two["vendor_tests"]} passed' in msg
 two['three_arm']=len(cases)
 mutations=[('routes!=0','routes==0'),('if i==task: return true','if i==task: return false'),('return w[root]!=0','return false'),('b"performanceNow"','b"clock"')]
 mutations.extend([("b\"analyze-send-twice\"","b\"dropped\""),("b\"analyze-send-assigned\"","b\"no-warning\"")])
 mutations.append(('if n>=bound:', 'if false:'))
 mutations.extend([("b\"analyze-property-read\"","b\"missed-property\""), ("b\"analyze-unknown-capability\"","b\"missed-capability\""), ("b\"analyze-resource-clock\"","b\"missed-clock\""), ("b\"analyze-surface-arguments\"","b\"missed-surface\"")])
+mutations.extend([("if n>=1: return 1","if n>=1: return 0"),("b\"analyze-shortcut-meta-only\"","b\"mutant\""),("b\"analyze-shortcut-world-key\"","b\"bad-key\""),("if op==14: return ca_byte(edit d:, p: 0, v: 1)","if op==14: return ca_byte(edit d:, p: 0, v: 0)")])
+mutations.extend([('w[15]+=1','w[15]+=2'),('if matches==1:', 'if matches==7:'), ('outside allowlist via','outside via'), ('return ca_names(x:, w:, set: 11','return ca_names(x:, w:, set: 10'),('w[12]=w[12]|2','w[12]=w[12]|4')])
+mutations.extend([('observed writes exceed','observed writes miss'),('if w[22]!=0:', 'if false:'),('if v==2:', 'if v==20:'),('may be reset after the latch','might reset'),('if t==CA_NEG: return ca_negate','if false: return ca_negate')])
+mutations.extend([("the key's name, `key` (string)","empty payload"),('b"] "', 'b"> "'),('if not ca_extend(x:, edit w:, h: w[slot], cond: ca_child(x:, i: parent)):', 'if false:')])
 from seeds import mutate
 rereads=Path('rereads.lsrk').read_text().expandtabs(2)
 mutations.extend((rereads,mutate(rereads,i)) for i in range(4))
-for index,(a,b) in enumerate(mutations):
-    assert a in src
-    (d/'mutant.lsrk').write_text(src.replace(a,b,1))
-    run(2,laser,'build','mutant.lsrk','--release','--lean',*wasm,log='mutant.log')
-    run(2,'node',root/'oracle/wasm.js',refuse=True)
+from mutations import variants
+(d/'mutant.lsrk').write_text(variants(src, mutations))
+run(2,laser,'build','mutant.lsrk','--release','--lean',*wasm[:-1],'mutant.wasm',log='mutant.log')
+run(2,'node',root/'oracle/wasm.js',0)
+for index in range(1,len(mutations)+1):
+    run(2,'node',root/'oracle/wasm.js',index,refuse=True)
+    assert 'MISMATCH' in two['commands'][-1]['refused']
 two['mutations']=len(mutations)
-run(1,*build,*wasm)
 save()
 print(len(cases),'three-arm comparisons')
 msg=run(3,'python3',root/'oracle/adapter/run.py',log='integration.log')
 summary=re.findall(r'test result: ok. (\d+) passed; (\d+) failed; (\d+) ignored',msg)
 assert int(summary[0][0])==2 and len(summary)>2
 three.update(crate=int(summary[0][0]),dependent='contract-lower',command='cargo test --locked --offline --no-fail-fast -p contract-analyze -p contract-lower',dependent_passed=sum(int(t[0]) for t in summary[1:]),ignored=sum(int(t[2]) for t in summary))
+integrated=run(3,'cargo','run',*cargo,'-p','ca-oracle',cwd=d/'integration',log='integrated-vectors.log')
+assert integrated==vectors
+three['adapter_comparisons']=len(cases)
 save()
 print(three)

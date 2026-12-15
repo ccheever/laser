@@ -1,0 +1,21 @@
+
+// A capacity refusal cannot publish a root. Reuse the same buffers after
+// granting space, including after a string straddles the byte limit.
+@export_abi
+pub fn test_fetch_capacity() -> bool:
+	var w: FixedArray[u32,128]=fixed_new()
+	var b: FixedArray[u8,16]=fixed_new()
+	var t: FixedArray[u64,24]=fixed_new()
+	w[0]=120
+	w[2]=16
+	w[16]=FETCH_STR
+	let s=b"\"abc\""
+	let small=fetch_select(s:, edit w: w.as_mut_slice(), edit b: b.as_mut_slice(), edit t: t.as_mut_slice(), nodes: 0, bytes: 0)
+	if small!=0 or t[7]!=2 or t[0]!=0: return false
+	w[0]=21
+	w[1]=15
+	let full=fetch_select(s:, edit w: w.as_mut_slice(), edit b: b.as_mut_slice(), edit t: t.as_mut_slice(), nodes: 0, bytes: 0)
+	if full!=0 or t[7]!=2 or t[0]!=5: return false
+	w[1]=0
+	let v=fetch_select(s:, edit w: w.as_mut_slice(), edit b: b.as_mut_slice(), edit t: t.as_mut_slice(), nodes: 0, bytes: 0)
+	return v!=0 and t[7]==0 and t[0]==5 and w[v]==FETCH_STR and w[v+2]==3 and b.as_slice().eq_at(w[v+1],b"abc")

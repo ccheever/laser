@@ -1,3 +1,3 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-data/actor-api/src/lib.rs,844,src,complete,2,strict.lsrk door.lsrk predicate.lsrk,K owns strict state and actor operations. Typed Rust values and callbacks cross the ABI. Both dependents have failing tests.
+data/actor-api/src/lib.rs,844,src,complete,2,strict.lsrk door.lsrk predicate.lsrk errors.lsrk,K owns strict state and actor operations. Typed Rust values and callbacks cross the ABI. All four S4 consumer tests pass and detect a relinked K predicate fault. Both full dependent packages have failing tests.
 data/actor-api/tests/explorer.rs,497,test,replayed,2,oracle/vectors.txt,Five cases including W10. Unchanged suite also passes through the K adapter.

@@ -1,0 +1,58 @@
+// Caller lends words, K owns stack layout and progress. Header contains
+// depth and number of enclosing open gates. Frame = node, next child,
+// child count, open flag. The root can be an arm or node. Events 0 start,
+// 1 child completed, 2 descend, 3 descend into open panel, 4 pop ack.
+// Results 0 done, 1 visit cursor, 2 publish last node, 3 grow and retry,
+// 4 invalid. A growth refusal leaves every word unchanged.
+@export_abi
+pub fn cr_walk(edit words: Slice[u32], event, node, count, inside: u32) -> u32:
+	if words.len<6: return 3
+	var depth=words[0]
+	let cap=(words.len-2)/4
+	if event==0:
+		depth=0
+		words[0]=0
+		words[1]=inside
+		words[2]=node
+		words[3]=0
+		words[4]=count
+		words[5]=0
+	else:
+		if depth>=cap or event>4: return 4
+		let at=2+4*depth
+		if event!=4:
+			if words[at+1]>=words[at+2]: return 4
+			if event>=2:
+				if depth+1>=cap: return 3
+				if event==3 and words[1]==CR_NONE: return 4
+				words[at+4]=node
+				words[at+5]=0
+				words[at+6]=count
+				words[at+7]=event-2
+				words[1]=words[1]+(event-2)
+				depth+=1
+				words[0]=depth
+			words[at+1]=words[at+1]+1
+	let top=2+depth*4
+	if words[top+1]<words[top+2]: return 1
+	if depth==0: return 0
+	if words[top+3]>words[1]: return 4
+	words[1]=words[1]-words[top+3]
+	words[0]=depth-1
+	return 2
+
+@export_abi
+pub fn cr_child_path(prefix: Slice[u8], position: u32, edit dst: Slice[u8]) -> u64:
+	if not plan_utf8(data: prefix, offset: 0, len: prefix.len): return 18446744073709551615
+	let n=num_bytes(edit dst:, pos: 0, s: prefix)
+	let at=num_byte(edit dst:, pos: n, c: 47)
+	return num_unsigned(edit dst:, pos: at, v: as_u64(position))
+
+@export_abi
+pub fn cr_arm(start, count, branch: u32) -> u32:
+	if branch>=count or branch>=CR_NONE-start: return CR_NONE
+	return start+branch
+
+@export_abi
+pub fn cr_keep_scope(stateful: bool, callers: Slice[u8], arm: u32) -> bool:
+	return stateful or (arm<callers.len and callers[arm]!=0)

@@ -196,3 +196,56 @@ record SpaceCost:
 record SpaceRunBudget:
 	active: u32
 	spares: u32
+
+// A nonzero request asks the caller to grow a backing slice and retry.
+// The graph has not changed until both stores have enough capacity.
+record SpaceGraphStep:
+	status: u32
+	required: u32
+	used: u32
+
+record SpaceGraphSpan:
+	at: u32
+	count: u32
+
+record SpaceFindRun:
+	lo: u32
+	hi: u32
+	at: u32
+	compared: u32
+	found: bool
+
+record SpaceReserve:
+	directory: u32
+	spare: u32
+	items: u32
+	recycle: bool
+	cost: SpaceCost
+	total: u32
+
+record SpaceRemoval:
+	first: u32
+	source: u32
+	retire: bool
+	total: u32
+	cost: SpaceCost
+
+record SpaceSlotAction:
+	place: u32
+	made: bool
+	reuse: bool
+	stale: bool
+	dense: u64
+
+record SpaceLayout:
+	action: u32
+	window: SpaceCellSpan
+	clear_slots: bool
+	omit: u32
+	count: u64
+
+record SpaceVisit:
+	key: SpaceGridKey
+	slot: u64
+	next: u32
+	found: bool

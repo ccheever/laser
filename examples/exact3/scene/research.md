@@ -202,3 +202,11 @@ byte local plus two shape buffers and traversal scratch in callees. Reserve
 1 MiB in both Wasm builds. Run the entire recorded replay on Wasm including
 the large row-pair fixture. Snapshot 002 now supplies codec and text,
 with the earlier base smoke tests retained separately in the oracle.
+
+The sparse grid recorder uses stock Snapshot::apply and PixelGrid with
+all three pixel_grid_tests fixtures. A second instance of the original
+source observes the two private removals. An explicit reset separates
+the extra sparse fixture from the last 96-node trace. The first run
+omitted this boundary, so all three arms correctly refused it. Lean
+rejected the initial monolithic replay step even with local range ends.
+Moving the independent array reads to helpers restored certification.

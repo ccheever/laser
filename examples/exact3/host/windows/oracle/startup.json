@@ -1,0 +1,55 @@
+[
+  [
+    false,
+    [],
+    false,
+    "run exact-windows on Windows"
+  ],
+  [
+    true,
+    [],
+    false,
+    "usage: exact-windows <app.plan>"
+  ],
+  [
+    true,
+    [
+      "one",
+      "two"
+    ],
+    false,
+    "usage: exact-windows <app.plan>"
+  ],
+  [
+    true,
+    [
+      "missing.plan"
+    ],
+    false,
+    "cannot read \"missing.plan\": No such file or directory (os error 2)"
+  ],
+  [
+    true,
+    [
+      "malformed.plan"
+    ],
+    false,
+    "rebuild \"malformed.plan\" with contract build --target windows: Truncated { needed: 4, available: 3 }"
+  ],
+  [
+    true,
+    [
+      "tally.plan"
+    ],
+    false,
+    ""
+  ],
+  [
+    true,
+    [
+      "tally.plan"
+    ],
+    true,
+    "launch refused"
+  ]
+]

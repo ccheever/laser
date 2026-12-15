@@ -1,0 +1,123 @@
+// Per-component sets use heads 4..10 in EffectFootprint field order.
+// Head 11 is the view read cone until all transitive writes are checked.
+fn ca_contains(x: Slice[u8], w: Slice[u32], set,key: u32) -> bool:
+	facets no_gc, fuel
+	var i=w[set]
+	while i!=0:
+		if ca_same(x:, a: i, b: key): return true
+		i=w[i+set]
+	return false
+
+fn ca_effect(x: Slice[u8], c: u32, edit w: Slice[u32], edit d: Slice[u8], pos: u32) -> u32:
+	facets no_gc, fuel
+	for k in 4..<13:
+		w[k]=0
+	let view=ca_read_set(x:, c:, root: ca_first(x:, root: c, tag: CA_VIEW), scoped: false, edit w:)
+	var i=ca_child(x:, i: c)
+	while i!=0:
+		let t=ca_tag(x:, i:)
+		if t==CA_STATE or t==CA_MUTATION:
+			let own=ca_add(x:, edit w:, set: 4, item: i)
+			if t==CA_MUTATION:
+				let mutation=ca_add(x:, edit w:, set: 8, item: i)
+				if ca_first(x:, root: i, tag: CA_QUEUE)!=0: w[12]=w[12]|16
+		if t==CA_RESOURCE:
+			let src=ca_first(x:, root: i, tag: CA_SOURCE)
+			let resource=ca_add(x:, edit w:, set: 7, item: src)
+			if ca_is(x:, a: src, s: b"exactTime"): w[12]=w[12]|8
+		if t==CA_TASK: w[12]=w[12]|4
+		if t==CA_ACTION:
+			if ca_action(x:, c:, action: i, suggest: false, edit w:)==CA_FULL: return CA_FULL
+			var j=w[1]
+			while j!=0:
+				if ca_slot(x:, c:, key: j)==0:
+					let shared=ca_add(x:, edit w:, set: 6, item: j)
+				if ca_contains(x:, w:, set: 11, key: j): w[12]=w[12]|2
+				j=w[j+1]
+			j=w[3]
+			while j!=0:
+				if ca_focus(x:, i: j): w[12]=w[12]|1
+				let cap=ca_add(x:, edit w:, set: 10, item: j)
+				j=w[j+3]
+			j=ca_start(x:, i:)
+			while j<ca_end(x:, i:):
+				if ca_tag(x:, i: j)==CA_COMMAND and ca_focus(x:, i: j): w[12]=w[12]|1
+				if ca_tag(x:, i: j)==CA_SEND:
+					let sent=ca_add(x:, edit w:, set: 8, item: j)
+					let source=ca_add(x:, edit w:, set: 7, item: ca_first(x:, root: j, tag: CA_SOURCE))
+				j=ca_start(x:, i: j)
+		i=ca_next(x:, i:)
+	i=ca_child(x:, i: c)
+	while i!=0:
+		if ca_tag(x:, i:)==CA_DERIVE or ca_tag(x:, i:)==CA_ACTION:
+			let reads=ca_read_set(x:, c:, root: i, scoped: false, edit w:)
+		i=ca_next(x:, i:)
+	var p=pos
+	for k in 4..<11:
+		p=ca_names(x:, w:, set: k, edit d:, pos: p)
+	return ca_byte(edit d:, p:, v: as_u8(w[12]))
+
+fn ca_emit_action(x: Slice[u8], c,a: u32, edit w: Slice[u32], edit d: Slice[u8], pos: u32) -> u32:
+	facets no_gc, fuel
+	if ca_action(x:, c:, action: a, suggest: false, edit w:)==CA_FULL: return CA_FULL
+	var p=pos
+	var j=w[1]
+	while j!=0:
+		p=ca_byte(edit d:, p:, v: 1)
+		p=ca_name(edit d:, p:, x:, i: j)
+		p=ca_byte(edit d:, p:, v: 0)
+		p=ca_chain(x:, w:, start: w[j+17], cycle: false, edit d:, pos: p)
+		j=w[j+1]
+	p=ca_byte(edit d:, p:, v: 0)
+	p=ca_names(x:, w:, set: 2, edit d:, pos: p)
+	p=ca_names(x:, w:, set: 3, edit d:, pos: p)
+	j=w[13]
+	while j!=0:
+		p=ca_byte(edit d:, p:, v: 1)
+		p=ca_chain(x:, w:, start: j, cycle: true, edit d:, pos: p)
+		j=w[j]
+	p=ca_byte(edit d:, p:, v: 0)
+	return ca_word(edit d:, p:, v: w[15])
+
+fn ca_map(x: Slice[u8], root,tag: u32, edit w: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	w[20]=0
+	var i=ca_child(x:, i: root)
+	while i!=0:
+		if ca_tag(x:, i:)==tag:
+			var prev: u32=20
+			while w[prev]!=0 and ca_before(x:, a: w[prev], b: i):
+				prev=w[prev]+20
+			let old=w[prev]
+			w[i+20]=old
+			if old!=0 and ca_same(x:, a: i, b: old): w[i+20]=w[old+20]
+			w[prev]=i
+		i=ca_next(x:, i:)
+	return true
+
+fn ca_compute_footprints(x: Slice[u8], c: u32, edit w: Slice[u32], edit d: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let components=ca_map(x:, root: 1, tag: CA_COMPONENT, edit w:)
+	var p: u32=0
+	var i=w[20]
+	while i!=0:
+		p=ca_byte(edit d:, p:, v: 1)
+		p=ca_name(edit d:, p:, x:, i:)
+		p=ca_byte(edit d:, p:, v: 0)
+		p=ca_effect(x:, c: i, edit w:, edit d:, pos: p)
+		if p==CA_FULL: return CA_FULL
+		i=w[i+20]
+	p=ca_byte(edit d:, p:, v: 0)
+	p=ca_effect(x:, c:, edit w:, edit d:, pos: p)
+	if p==CA_FULL: return CA_FULL
+	let actions=ca_map(x:, root: c, tag: CA_ACTION, edit w:)
+	i=w[20]
+	while i!=0:
+		p=ca_byte(edit d:, p:, v: 1)
+		p=ca_name(edit d:, p:, x:, i:)
+		p=ca_byte(edit d:, p:, v: 0)
+		p=ca_emit_action(x:, c:, a: i, edit w:, edit d:, pos: p)
+		if p==CA_FULL: return CA_FULL
+		i=w[i+20]
+	p=ca_byte(edit d:, p:, v: 0)
+	return ca_emit_action(x:, c:, a: 0, edit w:, edit d:, pos: p)

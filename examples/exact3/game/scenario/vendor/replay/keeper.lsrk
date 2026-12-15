@@ -1,0 +1,70 @@
+// The insertion point doubles as a release cursor for the core adapter.
+// GrKeeper owns the ordered directory. A pin identifies a core checkpoint
+// by tick within this one history, never by address.
+fn gr_due(state: GrKeeperState, tick: u64) -> bool:
+	if tick<state.start or state.spacing==0: return false
+	return (tick-state.start)%state.spacing==0
+
+fn gr_locate(pins: Arena[GrPin], tick: u64, upper: bool) -> u32:
+	var low: u32=0
+	var high=pins.len
+	for step in 0..<33:
+		if low==high: break
+		let mid=low+(high-low)/2
+		let pin=pins.at(mid)
+		if pin.tick<tick or (upper and pin.tick==tick):
+			low=mid+1
+		else:
+			high=mid
+	return low
+
+fn gr_before(pins: Arena[GrPin], tick: u64) -> u32:
+	let at=gr_locate(pins:, tick:, upper: true)
+	if at==0: return 0
+	return at-1
+
+fn gr_reset(edit pins: Arena[GrPin], n: u32) -> bool:
+	let size=pins.len
+	for i in n..<size:
+		pins.pop()
+	return true
+
+fn gr_keep(edit pins: Arena[GrPin], edit state: GrKeeperState, tick: u64, thins: bool) -> bool:
+	let size=pins.len
+	if state.cap<2 or state.spacing==0 or tick<state.start: return false
+	let at=gr_locate(pins:, tick:, upper: false)
+	if at<size:
+		let existing=pins.at(at)
+		if existing.tick==tick: return true
+	let pin=GrPin(tick:)
+	if not pins.push(pin): return false
+	for j in at..<size:
+		let i=size-(j-at)
+		let prev=pins.at(i-1)
+		pins[i]=prev
+	pins[at]=pin
+	if not thins: return true
+	for round in 0..<64:
+		let count=pins.len
+		if count<=state.cap: break
+		if state.spacing>9223372036854775807:
+			state.spacing=18446744073709551615
+		else:
+			state.spacing=state.spacing*2
+		var n: u32=0
+		for i in 0..<count:
+			let old=pins.at(i)
+			if gr_due(state:, tick: old.tick):
+				pins[n]=old
+				n=n+1
+		let trimmed=gr_reset(edit pins:, n:)
+	return true
+
+// Return a checkpoint request only if it could be inserted.
+fn gr_offer(pins: Arena[GrPin], state: GrKeeperState, tick: u64) -> u32:
+	if not gr_due(state:, tick:): return 4294967295
+	let at=gr_locate(pins:, tick:, upper: false)
+	if at<pins.len:
+		let old=pins.at(at)
+		if old.tick==tick: return 4294967295
+	return at

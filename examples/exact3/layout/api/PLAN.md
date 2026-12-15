@@ -13,7 +13,7 @@ Keep evidence separate until an integrated run can demonstrate the handoffs.
 [GROUPS.tsv](GROUPS.tsv) is the launcher's exact ownership list. The lead
 has taken pages and lib into core. The first three files are complete. Pages
 and collections are the next producer because nine groups directly use
-their storage. The existing vendored layout/unit is included once. Lists
+their storage. The existing vendored layout/unit and base snapshot 002 table are included once. Lists
 also owns space interning, and txn includes the product fixtures. This
 keeps all 12 assignments between 987 and 4,851 Rust lines. The other
 11 groups can start from the frozen contracts. The dependencies below
@@ -31,7 +31,7 @@ Test a consumer both on a valid result and on its producer's refusal.
 
 | Group | Rust files | Needs | K API provided to the next group |
 |---|---|---|---|
-| core | types, ratio, host, pages, lib | - | Key tagging, physical axes, baseline selection, static offer/offset and forwarding, dependency replacements, aspect validation and transfer, host measurement and style edits. See the shared values below. LaPages over a high/low u64 key and typed payload index. Find, insert, remove, pop, mark and retire. Supply the collection operations used from lib and the FNV byte writer. Preserve the dense directory limit and radix fallback. |
+| core | types, ratio, host, pages, lib | - | Key tagging, physical axes, baseline selection, static offer/offset and forwarding, dependency replacements, aspect validation and transfer, host measurement and style edits. See the shared values below. Page index and pool loans over a high/low u64 key and typed payload index. Find, insert, remove, pop, mark and retire. Supply the collection operations used from lib and the FNV byte writer. Preserve the dense directory limit and radix fallback. |
 | lengths | percentage, calculation, style/resolve, style_forms, positioned | core | LaCalcTable stores linear expressions and bounded comparison programs. la_resolve_length(value, basis, table) returns optional raw units or diagnostic. Supply edge, text, alignment and relative positioning operations. Wire the host resolver queries here. |
 | text | shaper, lines, tests/line_records | core | Paragraph storage, fallback, request validation, deterministic shaping, line hashing and interning. Poll with lookup identity and edit budget. Return pending or a retained lines ID. Release by ID. Test the arena calls with graph. |
 | lists | child_list, lanes, space | core | LaChildList handle, indexed get, cursor, COW append/replace/shift, transfer and one-chunk release. Emit retain/release intents to graph. Optional lane snapshot table holds no fragment ref. Normalize LaConstraintSpace with deps and hints. Intern, lookup, retain and release spaces, exclusions and tokens. Last space release returns both outgoing holds. |
@@ -159,7 +159,7 @@ implements checkpoint withholding and the scheduling rules.
 The initial shared.lsrk is frozen at 3f127761. Only the lead may amend it. Put
 private implementation and test types inside their own group. All exchange
 records and sums are in shared.lsrk. Start with this file once, followed by
-vendor/layout/unit/lib.lsrk once and the group sources in the order above.
+vendor/layout/unit/lib.lsrk and vendor/base/table.lsrk once each and the group sources in the order above.
 A group must never modify or duplicate another group's sources. The lead runs
 the combined check. Use the same seven columns as the root CSV. The
 coordinator takes the strongest claim for each path from all CSVs.
@@ -182,15 +182,15 @@ through the adapter. See [the updated rules](../../PORTING.md).
 
 Use `./check.sh build` with LASER, LASER_LEAN_CHECK, CARGO_TARGET_DIR
 and LASER_CACHE_DIR set. This build needs no Rust checkout. The root
-joins shared.lsrk, vendor/layout/unit/lib.lsrk, the core sources listed
+joins shared.lsrk, vendor/layout/unit/lib.lsrk, vendor/base/table.lsrk, the core sources listed
 in oracle/run.py, then production files in GROUPS.tsv order. Each group
 may specify a SOURCES file with one group-relative path per line. See
 LEAD-NOTES.md for automatic discovery. The full `./check.sh` additionally
-uses RUST_TREE, runs each group's check from its directory, verifies both
+uses RUST_TREE, runs each group's check from a scratch copy of its directory, verifies both
 combined targets, probes every shared declaration and runs the lead gate.
 
 The dc92ac9b experiment built 33 of 134 records from single-record
-native providers. The remaining fields require bool, floating point or
+native providers. After adding three integer records, 36 of 137 qualify. The remaining fields require bool, floating point or
 nested records. Even a qualifying LaNodeKey cannot be passed to another
 module's function or returned from it. Wasm requires a standalone source.
 No group can remove the join while preserving the agreed API and both

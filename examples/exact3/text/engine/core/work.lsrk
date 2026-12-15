@@ -11,3 +11,11 @@ fn te_work_due_chunk(edit work: TeWork, n: u32) -> bool:
 fn te_work_due(edit work: TeWork) -> bool:
 	facets no_gc
 	return te_work_due_chunk(edit work:, n: 1)
+
+@export_abi
+pub fn te_work_charge(steps: u8, scheduled: u8, n: u32) -> u32:
+	facets no_gc
+	var work=TeWork(steps:, scheduled:, releases: 0xffffffff)
+	let due=te_work_due_chunk(edit work:, n:)
+	if due: return 256+as_u32(work.steps)
+	return as_u32(work.steps)

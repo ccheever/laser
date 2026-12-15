@@ -1,4 +1,4 @@
-import json, os, platform, re, struct, subprocess, sys
+import hashlib, csv, ast, lzma, json, os, platform, re, struct, subprocess, sys
 from pathlib import Path
 from collections import Counter
 
@@ -21,20 +21,41 @@ def run(*args,cwd=root,env=None):
     return p.stdout
 
 def join():
-    files=['../shared.lsrk','../vendor/layout/unit/lib.lsrk',*['../core/'+x+'.lsrk' for x in ['budget','ratio','types','host']],*Path('SOURCES').read_text().split(),'oracle/values.lsrk','oracle/probe.lsrk']
+    core=ast.literal_eval(next(line.split('=',1)[1].strip() for line in Path('../oracle/run.py').read_text().splitlines() if line.startswith('SOURCES =')))
+    files=[*['../'+f for f in core],*Path('SOURCES').read_text().split(),'oracle/values.lsrk','oracle/probe.lsrk']
     return '\n'.join(Path(x).read_text() for x in files)
 
-def generate():
-    data=run('cargo','build','--offline','--locked','--release','-p','exact-layout','--message-format=json',cwd=rust)
+def generator(name,work=rust,env=None,flags=(),link=()):
+    data=run('cargo','build','--offline','--locked','--release','-p','exact-layout','--message-format=json',*flags,cwd=work,env=env)
     libs=[Path(f) for a in map(json.loads,data.splitlines()) if a['reason']=='compiler-artifact' for f in a['filenames'] if f.endswith('.rlib')]
     lib=next(Path(f) for a in map(json.loads,data.splitlines()) if a['reason']=='compiler-artifact' and a['target']['name']=='exact_layout' for f in a['filenames'] if f.endswith('.rlib'))
-    run('rustc','--edition=2024','-Copt-level=3','-Cpanic=abort','--extern',f'exact_layout={lib}',*[f'-Ldependency={l.parent}' for l in libs],root/'oracle/check.rs','-o',out/'oracle',cwd=rust)
+    run('rustc','--edition=2024','-Copt-level=3','-Cpanic=abort','--extern',f'exact_layout={lib}',*[f'-Ldependency={l.parent}' for l in libs],*link,root/f'oracle/{name}.rs','-o',out/name,cwd=rust)
+    return out/name
+
+def generate():
+    generator('check')
     files=['src/style/tests.rs','src/calculation.rs','tests/style_forms.rs']
     inputs=set()
     for f in files:
         inputs.update(re.findall(r'"([+0-9eE.-]+)"', (rust/'layout/api'/f).read_text()))
     (out/'inputs').write_text('\n'.join(sorted(inputs))+'\n')
-    return run(out/'oracle',out/'inputs')
+    public=run(out/'check',out/'inputs')
+    (out/'stock.bin').write_bytes(public)
+    core=generator('core',env={**os.environ,'RUSTFLAGS':'--cfg exact_core_no_std'},flags=('--target-dir',out/'target-core'))
+    public+=run(core)
+    unique=set()
+    for b in [public,(out/'calls.bin').read_bytes()]:
+        pos=0
+        count=0
+        while pos<len(b):
+            n,m=struct.unpack_from('<II',b,pos)
+            end=pos+8+4*(n+m)
+            assert end<=len(b)
+            unique.add(b[pos:end])
+            pos=end
+            count+=1
+    e['captured_calls']=count
+    return b''.join(sorted(unique,key=lambda a:(struct.unpack_from('<I',a,8)[0],a)))
 
 def tests(data):
     tags=Counter()
@@ -44,25 +65,26 @@ def tests(data):
         n,m,tag=struct.unpack_from('<III',data,pos)
         end=pos+8+4*(n+m)
         assert n<=640 and m<=640 and end<=len(data)
-        if tags[tag]%24==0:
+        if tags[tag]%24==0 or len(chunks[-1][2])>7000:
             chunks.append([tag,tags[tag],b''])
         chunks[-1][2]+=data[pos:end]
         tags[tag]+=1
         pos=end
-    text=Path('oracle/replay.lsrk').read_text()
+    private=Path('oracle/private.lsrk').read_text()
+    text=private+Path('oracle/replay.lsrk').read_text()
     for tag,i,chunk in chunks:
         lit=''.join(f'\\x{x:02x}' for x in chunk)
         text+=f'\npub fn test_la_lengths_{tag}_{i}() -> u32:\n\treturn la_lengths_replay(b"{lit}")\n'
     path=out/'replay.lsrk'
     path.write_text(join()+text)
     report=json.loads(run(laser,'test',path,'--json'))
-    assert report['ok'] and report['passed']==len(chunks) and set(report['arms'])=={'native-o3','native-asan-ubsan','pilot'}
-    e['rung2']=dict(vectors=sum(tags.values()),tags=tags,batches=len(chunks),arms=report['arms'])
+    assert report['ok'] and report['passed']==len(chunks)+private.count('fn test_la_') and set(report['arms'])=={'native-o3','native-asan-ubsan','pilot'}
+    e['rung2']=dict(vectors=sum(tags.values()),tags=tags,batches=len(chunks),private=private.count('fn test_la_'),arms=report['arms'])
     print(e['rung2'],flush=True)
 
 def main():
     src=out/'lengths.lsrk'
-    src.write_text(join())
+    src.write_text(join()+(Path('oracle/bench.lsrk').read_text() if 'bench' in sys.argv else ''))
     e['rung1']={}
     for target in ['native64','wasm32']:
         result=json.loads(run(laser,'verify',src,'--target='+target,'--lean','--json'))
@@ -71,16 +93,56 @@ def main():
         e['rung1'][target]=dict(approved=approved,residual=total-approved)
         flags=['--emit-abi',out,'--static-lib',out/'liblengths.a'] if target=='native64' else ['-o',out/'lengths.wasm']
         run(laser,'build',src,'--target='+target,'--release','--lean',*flags)
+    if 'bench' in sys.argv:
+        from bench import baseline
+        return baseline(out,run,generator)
     if 'build' in sys.argv: return
+    if 'refresh' not in sys.argv:
+        from adapter.overlay import capture, integrated, ws
+        from mutants import reject
+        with open('coverage.csv') as f:
+            coverage=list(csv.DictReader(f))
+        assert len(coverage)==5
+        for row in coverage:
+            path=rust/row['rust_path']
+            assert len(path.read_bytes().split(b'\n'))==int(row['rust_lines'])
+            assert all(Path(k).is_file() for k in row['k_paths'].split())
+        e['rust_files']={r['rust_path']:hashlib.sha256((rust/r['rust_path']).read_bytes()).hexdigest() for r in coverage}
+        e['source_sha256']=hashlib.sha256(src.read_bytes()).hexdigest()
+        e['rustc']=run('rustc','--version',cwd=rust).decode().strip()
+        e['stock']=ws.suite(rust,'exact-layout','--','--include-ignored')
+        e['trace']=capture()
+        assert e['stock']['passed']==e['trace']['passed'] and e['trace']['ignored']==0
     data=generate()
-    (out/"vectors").write_bytes(data)
-    run("node","oracle/wasm.mjs",out/"lengths.wasm",out/"vectors")
+    (out/"vectors.bin").write_bytes(data)
+    run("node","oracle/wasm.mjs",out/"lengths.wasm",out/"vectors.bin")
     tests(data)
-    path=Path('oracle/vectors.bin')
-    if 'refresh' in sys.argv: path.write_bytes(data)
-    assert path.read_bytes()==data
+    path=Path('oracle/vectors.xz')
+    if 'refresh' in sys.argv: path.write_bytes(lzma.compress(data))
+    assert lzma.decompress(path.read_bytes())==data
+    if 'refresh' in sys.argv: return
+    e['rung2'].update(wasm32=e['rung2']['vectors'],sha256=hashlib.sha256(data).hexdigest(),
+        core='RUSTFLAGS=--cfg exact_core_no_std for oracle/core.rs')
+    e['rung2']['mutations']=reject(src.read_text(),laser,out)
+    e['rung2']['mutations_rejected']=len(e['rung2']['mutations'])
+    e['rung2']['mutation_commands']=[
+        'laser build changed.lsrk --release --lean --target=wasm32 -o changed.wasm',
+        'node oracle/wasm.mjs changed.wasm vectors.bin',
+        'laser test changed.lsrk --json for private cases']
+    e['rung3']={'suites':integrated(),'commands':[
+        'clang --target=wasm32-unknown-unknown -ffreestanding -DLASER_FREESTANDING -ffp-contract=off -std=c11 -O3 -c lengths.c -o wasm/lengths.o',
+        'llvm-ar rcs wasm/liblengths.a wasm/lengths.o',
+        'rustc --edition=2024 --crate-name=lengths_k --crate-type=rlib -Copt-level=3 lengths.rs -Lnative=. -lstatic=lengths -o liblengths_k.rlib',
+        'repeat with wasm archive and --target wasm32-unknown-unknown',
+        'oracle/adapter/overlay.py links the generated bindings using per-target Cargo rustflags']}
+    suites=e['rung3']['suites']
+    assert suites[0]['passed']==e['stock']['passed'] and suites[1]['passed']>0 and not any(s['ignored'] for s in suites)
+    from adapter.overlay import bindings
+    exe=generator('check',out/'adapter',env={**os.environ,**bindings()},flags=('--target-dir',out/'target-adapter'),link=[f'-Ldependency={out}'])
+    assert run(exe,out/'inputs')==(out/'stock.bin').read_bytes()
+    e['rung3']['public_generator_matched']=True
     e['passed']=True
 
 try: main()
 finally:
-    if 'build' not in sys.argv: Path('evidence.json').write_text(json.dumps(e,indent=2)+'\n')
+    if len(sys.argv)==1: Path('evidence.json').write_text(json.dumps(e,indent=2)+'\n')

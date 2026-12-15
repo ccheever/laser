@@ -1,0 +1,139 @@
+// The path marker is removed exactly once. Other fields are borrowed
+// directly using the string IDs returned by K.
+@export_abi
+pub fn kh_icon_of(path: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	return sc_icon_rule(path)
+
+@export_abi
+pub fn kh_icon_source(p: Slice[u8], id: u32, text: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if not gr_utf8(text): return KH_NO
+	if id==KH_PropId_ImageSource and gr_starts(s:text,p:b"symbol:"):
+		let name=text.tail(7)
+		let symbol=gr_starts(s:name,p:b"sf/")
+		let n=kh_count(p:,t:18)
+		for i in 0..<n:
+			let row=i*5
+			let sf=kh_str(p:,id:kh_get(p:,t:18,i:row+1))
+			if symbol:
+				if name.len==3 or not kh_is(p:,a:sf,text:name.tail(3)): continue
+			else:
+				if not kh_is(p:,a:kh_str(p:,id:kh_get(p:,t:18,i:row)),text:name): continue
+			let view=kh_str(p:,id:kh_get(p:,t:18,i:row+2))
+			let path=kh_str(p:,id:kh_get(p:,t:18,i:row+3))
+			let svg=kh_str(p:,id:kh_get(p:,t:18,i:row+4))
+			let raw=p.tail(path+4).take(p.read_u32_le(path))
+			let rule=kh_icon_of(raw)
+			if rule==0: break
+			var skip: u32=0
+			if rule==2: skip=8
+			if gr_put(edit dst:,p:0,s:b"symbol:")==KH_NO: return KH_NO
+			let used=sc_icon_form(sf:p.tail(sf+4).take(p.read_u32_le(sf)),view:p.tail(view+4).take(p.read_u32_le(view)),d:raw.tail(skip),svg:p.tail(svg+4).take(p.read_u32_le(svg)),even:rule==2,edit dst:dst.tail_mut(7))
+			if used==KH_NO: return KH_NO
+			return 7+used
+	return gr_put(edit dst:,p:0,s:text)
+
+fn kh_axis(p: Slice[u8], i: u32) -> u32:
+	return kh_str(p:,id:kh_get(p:,t:14,i:i*2+1))
+
+fn kh_radix(p: Slice[u8], i: u32) -> u32:
+	facets no_gc, fuel
+	let a=kh_axis(p:,i:)
+	let s=p.tail(a+4).take(p.read_u32_le(a))
+	var n: u32=1
+	for k in 0..<s.len:
+		if s[k]==124: n+=1
+	return n
+
+@export_abi
+pub fn kh_tuples(p: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var total: u32=1
+	let n=kh_count(p:,t:14)
+	for i in 0..<n:
+		total=total*kh_radix(p:,i:)
+	return total
+
+fn kh_digit(p: Slice[u8], i: u32, value: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let a=kh_axis(p:,i:)
+	let s=p.tail(a+4).take(p.read_u32_le(a))
+	var pos: u32=0
+	var digit: u32=0
+	while pos<=s.len:
+		let rest=s.tail(pos)
+		let n=gr_find(s:rest,c:124)
+		if gr_eq(a:rest.take(n),b:value): return digit
+		if n==rest.len: break
+		digit+=1
+		pos+=n+1
+	return KH_NO
+
+fn kh_pin(p, axis, value: Slice[u8], narrow: bool, edit digits: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	let n=kh_count(p:,t:14)
+	for i in 0..<n:
+		if not kh_is(p:,a:kh_str(p:,id:kh_get(p:,t:14,i:i*2)),text:axis): continue
+		if (narrow and i>=64) or digits[i*2+1]!=0: return false
+		let digit=kh_digit(p:,i:,value:)
+		if digit==KH_NO: return false
+		digits[i*2]=digit
+		digits[i*2+1]=1
+		return true
+	return false
+
+// Text pins use a u64 presence mask in Rust. Pair pins lack that bound.
+// Set bit 32 even when the resulting tuple is zero.
+@export_abi
+pub fn kh_window_with(p: Slice[u8], base: u32, pins: Slice[u8], pairs: bool, edit digits: Slice[u32]) -> u64:
+	facets no_gc, fuel
+	let n=kh_count(p:,t:14)
+	if n>digits.len/2: return 0
+	var rest=base
+	for k in 0..<n:
+		let i=n-1-k
+		let r=kh_radix(p:,i:)
+		digits[i*2]=rest%r
+		digits[i*2+1]=0
+		rest=rest/r
+	var pos: u32=0
+	var seen=false
+	if pairs:
+		while pos<pins.len:
+			let a=pins.read_u32_le(pos)
+			let at=pos+4+a
+			let v=pins.read_u32_le(at)
+			let key=pins.tail(pos+4).take(a)
+			let value=pins.tail(at+4).take(v)
+			if not gr_utf8(key) or not gr_utf8(value): return 0
+			if not kh_pin(p:,axis:key,value:,narrow:false,edit digits:): return 0
+			pos=at+4+v
+	else:
+		if not gr_utf8(pins): return 0
+		while pos<pins.len:
+			if pins[pos]==32 or pins[pos]==44:
+				pos+=1
+				continue
+			let start=pos
+			while pos<pins.len and pins[pos]!=32 and pins[pos]!=44: pos+=1
+			let pin=pins.tail(start).take(pos-start)
+			let eq=gr_find(s:pin,c:61)
+			if eq==pin.len: return 0
+			if not kh_pin(p:,axis:pin.take(eq),value:pin.tail(eq+1),narrow:true,edit digits:): return 0
+			seen=true
+		if not seen: return 0
+	var tuple: u32=0
+	for i in 0..<n:
+		tuple=tuple*kh_radix(p:,i:)+digits[i*2]
+	return 0x100000000|as_u64(tuple)
+
+@export_abi
+pub fn kh_set_tuple(edit state: Slice[u32], value: u32) -> u32:
+	let old=state[0]
+	state[0]=value
+	return old
+
+@export_abi
+pub fn kh_tuple(state: Slice[u32]) -> u32:
+	return state[0]

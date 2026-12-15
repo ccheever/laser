@@ -33,13 +33,10 @@ fn plan_plural_category_parse(data: Slice[u8], x: PlanText) -> u32:
 	return 255
 
 fn plan_plural_category_as_str(edit dst: Arena[u8], category: u32) -> bool:
-	if category==0: return plan_writer_bytes(edit dst:, b: b"zero")
-	if category==1: return plan_writer_bytes(edit dst:, b: b"one")
-	if category==2: return plan_writer_bytes(edit dst:, b: b"two")
-	if category==3: return plan_writer_bytes(edit dst:, b: b"few")
-	if category==4: return plan_writer_bytes(edit dst:, b: b"many")
-	if category==5: return plan_writer_bytes(edit dst:, b: b"other")
-	return false
+	let span=plan_texts_category_span(as_u64(category))
+	if span==0: return false
+	let x=plan_texts_span(a: as_u32(span>>32), b: as_u32(span))
+	return plan_texts_put(edit dst:, data: PLAN_TEXTS_WORDS, x:)
 
 fn plan_texts_accent(c: u8) -> u8:
 	let x=plan_texts_lower(c)

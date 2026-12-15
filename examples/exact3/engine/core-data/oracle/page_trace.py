@@ -12,7 +12,11 @@ def taps(tap):
     pages('assert!(matches!(result, Err(Trap::ValueTooLarge { .. })));','println!("CDV too_large 23");')
     proj('assert!(page_derive(&plan(true), 0).is_none());','''for copy in [true,false] {
         let p=plan(copy);
-        println!("CDV derive {} {:?}",page_derive(&p,0).map(|v|v.resource).unwrap_or(u32::MAX as usize),p.code(p.derives[0].body));
+        let data=crate::cd_projection(&p);
+        println!("CDV derive {} {:?}",page_derive(&p,0).map(|v|v.resource).unwrap_or(u32::MAX as usize),data);
+        let charges=KeyCharges::default();
+        for (k,x) in [(7,20),(2,30),(7,11)] {charges.record(k,x);}
+        println!("CDV charges {} {} {}",charges.get(7).unwrap(),charges.get(2).unwrap(),charges.get(0).is_none());
     }''')
     proj("cache.install(first);",'''for (n,prev) in [(1,1),(2,1),(2,0)] {
         let result=match project(&cache,&page(n),prev) {
@@ -48,11 +52,20 @@ def generate(rows,case):
             rounds.append(f'if not cd_page_round(edit state:, edit chunks:, index: {idx}, expected: {literal(wire)}, page: {page}, nodes: {n}, bytes: {b}, pending: {pending}, appended: {append}): return false')
             checks.append(f'if flat.at({j})!={page}: return false')
         if op=='derive':
-            result,*code=nums(row)
-            case(f'derive_{i}',f'return cd_derive(code: {literal(code)}, settled: true, owned: false, paged: true, same_item: true)=={result}')
+            import re,json
+            result=row.split()[1]
+            deriv,code,pages,resources,types,fields=map(json.loads,re.findall(r'\[.*?\]',row))
+            body=['var view: FixedArray[u32, 4]=fixed_new()']
+            for name,values in [('rows',deriv),('pages',pages),('resources',resources),('types',types),('fields',fields)]:
+                body.append(f'var {name}: FixedArray[u32, {len(values)}]=fixed_new()')
+                body.extend(f'{name}[{j}]={v}' for j,v in enumerate(values) if v)
+            body.extend([f'let ok=cd_derive(rows: rows.as_slice(), code: {literal(code)}, index: 0, pages: pages.as_slice(), resources: resources.as_slice(), types: types.as_slice(), fields: fields.as_slice(), edit dst: view.as_mut_slice())', 'if not ok: return CD_NONE=='+result,'return view[0]=='+result])
+            case(f'derive_{i}',"\n\t".join(body))
+        if op=='charges':
+            case(f'keys_{i}',"return cd_charge_case(a: {}, b: {}, absent: {})".format(*args))
         if op=='project':
             n,prev,prefix,result=args
-            case(f'project_{i}',f'return cd_project(previous: 0, old: 0, count: {prefix}, maximum: 0)=={prefix} and cd_project(previous: {prev}, old: {prefix}, count: {n}, maximum: 0)=={result}')
+            case(f'project_{i}',f'return cd_cache_case(previous: {prev}, old: {prefix}, n: {n}, result: {result}) and cd_project(previous: 0, old: 0, count: {prefix}, maximum: 0)=={prefix} and cd_project(previous: {prev}, old: {prefix}, count: {n}, maximum: 0)=={result}')
         if op=='view':
             views.append(f'if not cd_invalidate(edit view:, reset: {str(bool(views)).lower()}): return false')
             views.append('if (view.live!=0)!={} or (view.previous!=0)!={}: return false'.format(*args))

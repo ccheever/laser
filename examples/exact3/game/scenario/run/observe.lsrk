@@ -1,0 +1,107 @@
+@export_abi
+pub fn sc_pin(flags: u32, world,emitted,want_world,want_emitted: u64) -> u32:
+	var moved: u32=0
+	if (flags&1)!=0 and world!=want_world: moved=1
+	if (flags&2)!=0 and emitted!=want_emitted: moved+=2
+	return moved
+
+@export_abi
+pub fn sc_budget(values: Slice[u64], limit: u64, counted,bytes: bool, edit index: Slice[u32]) -> u32:
+	if index.len==0: return SC_NONE
+	if values.len==0: return 2
+	if not counted and not bytes: return 3
+	var worst: u32=0
+	for i in 1..<values.len:
+		if values[i]>=values[worst]: worst=i
+	index[0]=worst
+	if values[worst]>limit: return 1
+	return 0
+
+@export_abi
+pub fn sc_entries(ticks: Slice[u64], current,span: u64) -> u32:
+	var start: u64=0
+	if current>span: start=current-span
+	for i in 0..<ticks.len:
+		if ticks[i]>=start: return i
+	return ticks.len
+
+@export_abi
+pub fn sc_omitted(count: u32) -> u32:
+	if count<=8: return 0
+	return count-8
+
+// Facts are pixel dimensions, scale, four clockwise insets from the top,
+// requested minimum width and height, flags, then matching rectangles.
+// The result retains the union, safe rectangle, point size and both tests.
+fn sc_inset(bits: u32, scale: f32) -> f32:
+	let product: f32=f32_from_bits(bits)*scale
+	let half: f32=0.5
+	let rounded: f32=product+half
+	if rounded>=4294967296.0: return 4294967296.0
+	if rounded<=0.0: return 0.0
+	return f64_to_f32(i64_to_f64(f64_to_i64_sat(f32_to_f64(rounded))))
+
+@export_abi
+pub fn sc_look(facts: Slice[u32], edit result: Slice[u32]) -> u32:
+	if facts.len<10 or (facts.len-10)%4!=0 or result.len<12: return SC_NONE
+	if facts.len==10: return 2
+	let w=f64_to_f32(u32_to_f64(facts[0]))
+	let h=f64_to_f32(u32_to_f64(facts[1]))
+	let scale=f32_from_bits(facts[2])
+	if not sc_finite(facts[2]) or scale<=0.0: return SC_NONE
+	var l=f32_from_bits(facts[10])
+	var t=f32_from_bits(facts[11])
+	var r=f32_from_bits(facts[12])
+	var b=f32_from_bits(facts[13])
+	let remaining=(facts.len-14)/4
+	for i in 0..<remaining:
+		let p=14+i*4
+		l=sc_min(a: l,b: f32_from_bits(facts[p]))
+		t=sc_min(a: t,b: f32_from_bits(facts[p+1]))
+		r=sc_max(a: r,b: f32_from_bits(facts[p+2]))
+		b=sc_max(a: b,b: f32_from_bits(facts[p+3]))
+	let x=sc_inset(facts[6],scale)
+	let y=sc_inset(facts[3],scale)
+	let right=w-sc_inset(facts[4],scale)
+	let bottom=h-sc_inset(facts[5],scale)
+	let width=(r-l)/scale
+	let height=(b-t)/scale
+	let inside=l>=0.0 and t>=0.0 and r<=w and b<=h
+	let safe=l>=x and t>=y and r<=right and b<=bottom
+	result[0]=f32_to_bits(l)
+	result[1]=f32_to_bits(t)
+	result[2]=f32_to_bits(r)
+	result[3]=f32_to_bits(b)
+	result[4]=f32_to_bits(x)
+	result[5]=f32_to_bits(y)
+	result[6]=f32_to_bits(right)
+	result[7]=f32_to_bits(bottom)
+	result[8]=f32_to_bits(width)
+	result[9]=f32_to_bits(height)
+	result[10]=0
+	result[11]=0
+	if inside: result[10]=1
+	if safe: result[11]=1
+	let flags=facts[9]
+	if (flags&1)!=0 and not inside: return 1
+	if (flags&2)!=0 and not safe: return 1
+	if (flags&4)!=0 and not (width>=f32_from_bits(facts[7]) and height>=f32_from_bits(facts[8])): return 1
+	return 0
+
+// Each row supplies a source flag, entity index, generation and name.
+// A message has no source. Source filtering applies only to named cues.
+@export_abi
+pub fn sc_matches(data,name: Slice[u8], source: bool, index,generation: u32) -> u32:
+	if not gd_utf8(name): return SC_NONE
+	var seen: u32=0
+	var at: u32=0
+	for i in 0..<data.len:
+		if at==data.len: break
+		if data.len-at<13 or data[at]>1: return SC_NONE
+		let end=sc_end(data,at+9)
+		if end==SC_NONE: return SC_NONE
+		let same=data[at]==1 and index==data.read_u32_le(at+1) and generation==data.read_u32_le(at+5)
+		let text=data.tail(at+13)
+		if (not source or same) and base_compare(a: text.take(end-at-13),b: name)==0: seen+=1
+		at=end
+	return seen
