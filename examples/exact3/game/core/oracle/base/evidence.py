@@ -95,11 +95,16 @@ for group in text('checks').splitlines():
         groups[group] = {'evidence': str(path.relative_to(g)), 'sha256': digest(path)}
 probes = {}
 if 'delivery' in groups:
-    result = re.fullmatch(r'(\d+) public runtime comparisons passed', text('joined-delivery.log'))
-    assert result and int(result[1]) > 0
+    results = text('delivery-audit/probe.log').splitlines()
+    names = results.count('matched runtime name')
+    pairs = results.count('matched message and cue')
+    assert names > 0 and pairs > 0 and names + pairs == len(results)
+    skipped = read('delivery-audit/skip.json')
+    assert skipped and len(skipped) == len(set(skipped))
     probes['delivery'] = {
-        'command': 'cargo run --offline --locked -p exact-game-core --example gc_delivery_probe',
-        'public_runtime_comparisons': int(result[1]),
+        'command': 'bash oracle/adapter/delivery.sh "$out"',
+        'public_runtime_comparisons': names + 2*pairs,
+        'skipped_bindings_refused': skipped,
         'bridge_sha256': digest(g/'delivery/oracle/adapter/names.rs'),
     }
 receipt = {

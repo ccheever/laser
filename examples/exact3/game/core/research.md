@@ -855,3 +855,13 @@ the initial bit was already set in é. Adding ¢, € and 😀 exposed
 that edit. All 14 changes now fail the comparison. The World
 bridge refused all 39 individual skips. Separately, the automatic
 sweep refused all 23 scratch search mutations.
+
+[observed] The 182-source b4eb9f979 build approved 6,268 of
+11,366 sites on each target. Wasm size 754,699 bytes. The new
+Delivery probe depends on a generated deep-type fixture and on
+private access to its scratch example. Using Delivery's own probe
+script in a separate target matched 41 public comparisons and
+refused all 24 skipped calls. All three overlaid sources returned
+to their starting checksums. The lead executable on the same
+archive passed 23 tests with one upstream ignore and refused 39
+omissions. The two sets of binding names overlap.

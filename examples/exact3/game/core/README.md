@@ -965,11 +965,14 @@ records the first test to reach a successful K call. The check runs
 that test again with an early error on the first invocation of
 the binding, requires the omission marker and a failed test, and
 records the test name. Any unexercised binding fails the audit.
-The full Cargo suites use uninstrumented bindings.
+The full Cargo suites use uninstrumented bindings. The
+[Delivery audit](oracle/adapter/delivery.sh) then uses the same
+joined archive in a separate target with Delivery's probes and
+skip controls. It restores the private exposures after the run.
 
-The 1,447 lines of oracle/base code and 922 lines of oracle/adapter
+The 1,452 lines of oracle/base code and 945 lines of oracle/adapter
 code are scaffolding, excluded from Rust coverage. Of the latter, 561
-lines forward Rust calls, 31 exercise the adapter and 330 prepare
+lines forward Rust calls, 31 exercise the adapter and 353 prepare
 and run the overlay and bypass checks.
 Another 203 lines in oracle/build.sh, oracle/diagnose.py, oracle/imports.py,
 oracle/paths.py and oracle/join.py probe record support, assemble the crate and map
