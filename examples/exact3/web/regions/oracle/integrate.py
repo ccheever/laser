@@ -98,13 +98,42 @@ def install(d):
         let offset=usize::try_from(regions_k::web_regions_template(template.as_bytes(),source.as_bytes()).unwrap())
             .map_err(|_|format!("Continuation template needs one {source:?} point"))?;
 ''')
-    return dict(RUSTC_WRAPPER=str(adapter/"wrapper.py"),REGION_LIBRARY=str(d))
+    patch("literal_regions.rs","    let path_segment =", "    let table = plan.route_table", (adapter/"literal.rs").read_text())
+    patch("literal_regions.rs","    let region = |r:", "    // The table is closed",'''
+    let region=|r:&exact_plan::RegionsRow|regions_k::web_regions_literal_arm(router.0,r.kind as u32,
+        &opcodes(r.subject),&opcodes(r.key),literal(r.key)).unwrap();
+''')
+    patch("literal_regions.rs","    let mut used =", "\n}\n\n/// A literal document",'''
+    let mut events=vec![];
+    for (index,(url,_)) in documents.iter().enumerate() {
+        let Ok(runner)=projection::boot(exact_plan::Plan::clone(plan),url) else{return false;};
+        let mut selected=Plan::new(plan);
+        selected.facts.route_arms=Some(selection(plan,&runner));
+        for op in active::walk(&selected,codes_for(&selected,false,&BTreeSet::new())) {
+            events.extend([index as u32+1,op.op as u32,op.args[0] as u32]);
+        }
+    }
+    regions_k::web_regions_literal(router.0,plan.slots.len() as u32,plan.derives.len() as u32,&events).unwrap()==1''')
+    patch("regions.rs","    let mut live = vec![false;", "\n}\n\nfn written_slots", (adapter/"timers.rs").read_text())
+    patch("regions/eligibility.rs","    std::iter::once(None)", "\n}\n\n// A cold entry",'''
+    let types=plan.derives.iter().map(|d|d.ty.0).collect::<Vec<_>>();
+    regions_k::web_regions_fragment(entry as u32,fragment as u32,unique,&types,&wire(&ops)).unwrap()''')
+    patch("region_cold.rs","    use crate::route_scroll::{private_paths", "\n}\n\npub(super) fn cold_entry", (adapter/"capture.rs").read_text())
+    patch("region_cold.rs","        let press = press.map_or_else", "\n    }\n}",'''
+        let mut map_at=[0u32];
+        let bytes=super::write_k(|dst|regions_k::web_regions_install(html,
+            activation.start.try_into().unwrap(),activation.end.try_into().unwrap(),
+            self.code.as_bytes(),map.markup.as_bytes(),shared_url.unwrap_or_default().as_bytes(),
+            press.unwrap_or_default().as_bytes(),self.module_url,shared_url.is_some(),press.is_some(),dst,&mut map_at)).unwrap();
+        *html=bytes.into_bytes();
+        map.attach(import_map,file,map_at[0] as usize);''')
+    return dict(RUSTC_WRAPPER=str(adapter/"wrapper.py"),REGION_LIBRARY=str(d),RUSTDOCFLAGS=f"-L dependency={d}")
 
 def integrated(d,quick=False):
     args=install(d)
     if quick:
         return suite("scoped",["-p","exact-static-web","--lib","regions::"],**args)
-    results={}
-    for name in ["exact-session-web","exact-static-web"]:
+    results={"scoped":suite("scoped",["-p","exact-static-web","--lib","regions::"],**args)}
+    for name in ["exact-web-routes-check","exact-static-web"]:
         results[name]=suite(name,["-p",name],**args)
     return results

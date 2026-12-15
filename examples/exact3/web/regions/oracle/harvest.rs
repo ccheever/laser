@@ -34,11 +34,67 @@ fn web_regions_harvest() {
             cases.push(json!(["overlap",path,file,literal::overlaps(&a,&b)]));
         }
     }
+    for path in ["","regions/abc.js","π/</script>","/","a//b"] {
+        for text in ["", "f();", "const x='a-->';", "é"] {
+            let integrity=BTreeMap::from([("name",path.to_string())]);
+            let raw=serde_json::to_string(&integrity).unwrap();
+            for optional in [None,Some(text)] {
+                cases.push(json!(["module",path,raw,optional,cold::module("prelude;",path,&integrity,optional)]));
+            }
+            cases.push(json!(["view",text,literal::continuation_view(text)]));
+        }
+    }
+    let source="const view=()=>[]";
+    let head=crate::expr::SCRIPT_START;
+    let first=head.len()+"A;B;const view=".len();
+    let last=first+"()=>[]".len();
+    let script=format!("{head}A;B;{source};function commitView(){{patch(r,prepared);routeCommit();}}}})();</script>");
+    for flags in [0,1,2,4,8,16,32,61,62] {
+        let document=Document{
+            activation:0..script.len(),shape_bytes:0,cold:Default::default(),rebind_controls:flags&16!=0,
+            view:first..last,edits:vec![Edit::at(head.len()+2,"B",None),Edit::covering(head.len(),"A"),Edit::route_url(last)],
+            sites:Default::default(),covered:false,pattern_shell:false,deferred_href:false,draft:None,own_selection:false,early_controls:flags&32!=0
+        };
+        let handoff=Handoff{literal_build:flags&1!=0,redirects:flags&2!=0,timers:flags&4!=0,
+            keep_covering:flags&8!=0,covering:flags&8==0,tabpanel_covering:flags&16!=0,route_url:"url;",paths:"{}"};
+        let cover=crate::output::covering_script_if(handoff.covering,handoff.tabpanel_covering);
+        let js=continuation(&script,&document,"const view=newView","live",handoff,false).unwrap();
+        cases.push(json!(["continuation",flags,script,head.len(),first,last,cover,js]));
+    }
+    for text in ["","routeInput(destination,owner);","routeInput(destination,owner);routeInput(destination,owner);","prefix routeInput(destination,owner);"] {
+        let needle="routeInput(destination,owner);";
+        let edit=Edit::template(0,text,needle,"elsewhere();");
+        cases.push(json!(["edit",text,needle,edit.map(|e|e.range.start as i64).unwrap_or(-3)]));
+    }
     let inputs=include_str!("scalar_region_tests.rs");
     for source in inputs.split("let source = r#\"").skip(1).map(|s|s.split("\"#;").next().unwrap()) {
         let compiled=contract::compile(source).unwrap();
         let plan=Plan::new(&compiled);
         let runner=projection::boot(compiled.clone(),"/").unwrap();
+        let router=plan.router.map_or(u32::MAX,|v|v.0);
+        let slots=plan.slots.iter().map(|s| {
+            let literal=exact_plan::bytecode::is_literal(&plan,plan.code(s.init));
+            (s.owner.is_some() as u8) | (s.persist as u8)<<1 | (literal as u8)<<2 | (plan.type_(s.ty).kind as u8)<<3
+        }).collect::<Vec<_>>();
+        let routes=plan.routes.iter().map(|r| r.render as u8 | (r.notfound as u8)<<7).collect::<Vec<_>>();
+        cases.push(json!(["eligible",router,slots,routes,eligible(&plan),data_eligible(&plan),supports_deferred_regions(&plan)]));
+        let paths="{}";
+        let rows=plan.routes.iter().map(|r| [serde_json::json!(plan.str(r.name)),serde_json::json!(plan.str(r.pattern)),serde_json::json!(r.notfound)]).collect::<Vec<_>>();
+        cases.push(json!(["rows",rows,format!("const regionPaths={paths},regionRows={};",quote_rows(&rows))]));
+        for code in codes(&plan) {
+            let direct=exact_plan::bytecode::instructions(plan.code(code)).flatten().collect::<Vec<_>>();
+            let ops=active::walk(&plan,vec![code]);
+            let wire=|ops:&[exact_plan::bytecode::Instruction]|ops.iter().flat_map(|i|[i.op as u32,i.args[0] as u32,i.pc as u32]).collect::<Vec<_>>();
+            let name=direct_name_guard(&plan,code);
+            let id=name.map(|_|if direct[0].op==Opcode::Str {direct[0].args[0]} else {direct[3].args[0]});
+            cases.push(json!(["direct",router,wire(&direct),id]));
+            cases.push(json!(["guard",router,wire(&ops),route_name_guard(&plan,code),
+                ops.iter().any(|op|writes_router(&plan,op)),ops.iter().any(|op|router_operation(&plan,op)),uses_router_value(&plan,&ops)]));
+        }
+        let native=scalar::script(&plan,&runner,false,None,true,false);
+        if let Ok(Some(js))=native {
+            cases.push(json!(["scalar",source,js]));
+        }
         cases.push(json!(["plan",source,eligible(&plan),data_eligible(&plan),can_defer(&plan),
                           selection(&plan,&runner),handler_count(&plan)]));
     }

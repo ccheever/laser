@@ -1,0 +1,44 @@
+"""Seed independent faults and demand a runtime witness for each one."""
+import json,os,subprocess as sp
+from pathlib import Path
+
+# Use small witnesses for turnaround. The normal replay checks every
+# witness before any mutant runs, including on wasm32.
+faults=[
+    ("ops[p+3]!=33 or ops[p+4]!=16 or ops[p+6]!=12","ops[p+3]!=33 and ops[p+4]!=16 or ops[p+6]!=12","near_direct"),
+    ("if not web_regions_put(edit dst:, edit pos:, s: href):","if true:","scalar_href"),
+    ("i<as_i64(at)","i<=as_i64(at)","loader_0"),
+    ("needle.len)>=0","needle.len)>99999","loader_"),
+    ("if mask!=0:","if mask==0:","boot0"),
+    ("if close.len>script.len or","if close.len>script.len and","bad_continuation"),
+    ('if not web_regions_put(edit dst:, edit pos:, s: b";"): return -1\n\tif not web_regions_put(edit dst:, edit pos:, s: b"export default function',
+     'if web_regions_put(edit dst:, edit pos:, s: b";"): return -1\n\tif not web_regions_put(edit dst:, edit pos:, s: b"export default function',"continuation"),
+    ("if not web_regions_valid(paths):","if false:","bad_continuation"),
+    ("if i+1==n or ops[p+5]","if i+1==n and ops[p+5]","projection_boundary"),
+    ("if ops.len%3!=0: return false","if ops.len%3==0: return false","projection_boundary"),
+    ("if writers.at(id)!=0 and writers.at(id)!=doc:","if true:","access_sets"),
+    ("and ops[4]==23 and ops[7]==2","or ops[4]==23 and ops[7]==2","reject_similar_press"),
+    ("return shells>=8","return shells>8","share"),
+    ("ops[12]!=21","ops[12]==21","direct"),
+    ("if c==95: c=47","if c==95: c=48","sri"),
+    ("if kind==0 or (template","if kind==1 or (template","selection"),
+    ("regionRows=[","regionRowz=[","rows"),
+    ("s$n=v;break;","s$n=v;break","scalar"),
+    ("if not changed: break","if changed: break","timer_closure"),
+    ("navigation.addEventListener('navigate',regionDoor)","navigation.addEventListener('navigate',wrongDoor)","boot0")
+]
+
+def check(src,d,cases):
+    refused=[]
+    for idx,(anchor,change,group) in enumerate(faults):
+        assert src.count(anchor)==1,anchor
+        chosen=[case for case in cases if ('test_web_regions_'+group) in case]
+        assert chosen,group
+        f=d/"mutant.lsrk"
+        f.write_text(src.replace(anchor,change)+"\n"+"\n".join(chosen))
+        r=sp.run([os.environ["LASER"],"test",f,"--json"],stdout=sp.PIPE,text=True)
+        data=json.loads(r.stdout)
+        assert r.returncode and data["failed"] and not data["fuel_exhausted"],(group,r.stdout[:500])
+        refused.append(dict(site=anchor.splitlines()[0],mutation=change.splitlines()[0],witness=data["failures"][0]["test"]))
+        print("refused",idx,group,flush=True)
+    return refused

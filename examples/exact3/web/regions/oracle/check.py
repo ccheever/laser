@@ -122,18 +122,19 @@ def main(d):
     result=replay(d,src,True)
     result["generated_per_entry"]=generated
     result["generated_entries"]=["sri","overlap","template","loader_from"]
-    result["refused"]=[]
-    for old,new in [("i<as_i64(at)","i<=as_i64(at)"),("needle.len)>=0","needle.len)>99999")]:
-        assert src.count(old)==1
-        f=d/"mutant.lsrk"
-        f.write_text(src.replace(old,new)+"\n"+"\n".join(tests()))
-        m=sp.run([laser,"test",f,"--json"],stdout=sp.PIPE,text=True)
-        assert m.returncode and json.loads(m.stdout)["failed"]>0
-        result["refused"].append(old+" -> "+new)
+    import mutations
+    result["refused"]=mutations.check(src,d,list(tests()))
+    result["rust_oracle_rows"]=len(json.loads(Path("oracle/regions.json").read_text()))
+    result["rust_harvest"]="cargo test --offline --locked --no-fail-fast -p exact-static-web --lib web_regions_harvest"
     result.update(command="rustc -O oracle.rs && oracle + laser test replay.lsrk --json + node oracle/wasm.mjs tests.wasm",vectors=len(vectors.read_text().splitlines()))
     ev["rung2"]=result
-    print(ev)
+    if mode=="check":
+        ev["rung3"]=integrate.integrated(d)
+    print(json.dumps(ev,indent=2))
     Path("evidence.json").write_text(json.dumps(ev,indent=2)+"\n")
+
+    if any(r["code"] or not r["passed"] for r in ev.get("rung3",{}).values()):
+        raise SystemExit(1)
 
 with tempfile.TemporaryDirectory(dir=work) as temp:
     main(Path(temp))

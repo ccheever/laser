@@ -96,3 +96,13 @@ for route in plan.routes.iter() {
     rows.push(route.notfound as u32);
 }
 super::write_k(|dst|regions_k::web_regions_rows(paths.as_bytes(),&store,&rows,dst)).unwrap()
+// regions/eligibility.rs can_defer
+if !crate::routes::input(plan) {return false;}
+let ops=active::walk(plan,codes_for(plan,true,&stack_views(plan)));
+regions_k::web_regions_can_defer(true,router_id(plan),&wire(&ops)).unwrap()
+// regions.rs handlers
+let events=plan.nodes.iter().filter(|n|included(plan,n.parent,n.arm)).flat_map(|n|n.handlers.iter())
+    .map(|h|plan.handler(h).event as u8).collect::<Vec<_>>();
+let mut dst=vec![0;events.len()];
+let n=regions_k::web_regions_handlers(&events,plan.facts.cold_region.is_some(),&mut dst).unwrap();
+dst[..usize::try_from(n).unwrap()].iter().map(|&e|exact_plan::EventKind::from_wire(e).unwrap()).collect()

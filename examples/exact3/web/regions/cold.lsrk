@@ -95,3 +95,89 @@ pub fn web_region_cold_emit(activation, handoff, stop, hooks: Slice[u8], targets
 	if submit and not web_regions_put(edit dst:, edit pos:, s: b"r.removeEventListener('submit',regionState.submit);"): return -1
 	if not web_regions_put(edit dst:, edit pos:, s: b"};"): return -1
 	return as_i64(pos)
+
+// Map offset belongs to the same successful output as the boot bytes.
+@export_abi
+pub fn web_regions_install(html: Slice[u8], first, last: u32, code, markup, shared, press: Slice[u8], module_url, has_shared, has_press: bool, edit dst: Slice[u8], edit map_at: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if map_at.len==0: return -1
+	if not web_regions_valid(html) or not web_regions_valid(code) or not web_regions_valid(markup) or not web_regions_valid(shared) or not web_regions_valid(press): return -2
+	if first>last or last>html.len: return -3
+	if first<html.len and (html[first]&192)==128: return -3
+	if last<html.len and (html[last]&192)==128: return -3
+	let open=b"<script>"
+	if module_url and not has_shared: return -3
+	if not module_url and not web_regions_begins(s: code, prefix: open): return -3
+	var pos: u32=0
+	if not web_regions_put(edit dst:, edit pos:, s: html.take(first)): return -1
+	var location=first
+	if module_url:
+		if not web_regions_put(edit dst:, edit pos:, s: markup): return -1
+		if not web_regions_put(edit dst:, edit pos:, s: b"<script type=\"module\" data-exact-region-boot>"): return -1
+	else if has_shared:
+		if not web_regions_put(edit dst:, edit pos:, s: b"<script data-exact-region-boot>"): return -1
+	else:
+		if not web_regions_put(edit dst:, edit pos:, s: open): return -1
+	if has_press:
+		if not web_regions_put(edit dst:, edit pos:, s: b"const regionPress="): return -1
+		if not web_regions_quote(edit dst:, edit pos:, text: press): return -1
+		if not web_regions_put(edit dst:, edit pos:, s: b";"): return -1
+	if module_url:
+		if not web_regions_put(edit dst:, edit pos:, s: WEB_REGIONS_VERIFY): return -1
+		let count=web_regions_verified(path: shared, edit dst: dst.tail_mut(pos))
+		if count<0: return count
+		pos+=as_u32(count)
+		if not web_regions_put(edit dst:, edit pos:, s: b".then(regionModules=>{const {"): return -1
+		if not web_regions_put(edit dst:, edit pos:, s: WEB_REGIONS_BINDINGS): return -1
+		if not web_regions_put(edit dst:, edit pos:, s: b"}=regionModules;const regionScript=document.querySelector('body > script[data-exact-region-boot]');regionScript.previousElementSibling.remove();"): return -1
+		if not web_regions_put(edit dst:, edit pos:, s: code): return -1
+		if not web_regions_put(edit dst:, edit pos:, s: b"},"): return -1
+		if not web_regions_put(edit dst:, edit pos:, s: WEB_REGIONS_REFUSED): return -1
+		if not web_regions_put(edit dst:, edit pos:, s: b");</script>"): return -1
+	else:
+		if not web_regions_put(edit dst:, edit pos:, s: code.tail(open.len)): return -1
+		if not web_regions_put(edit dst:, edit pos:, s: b"})();</script>"): return -1
+		location=pos
+		if not web_regions_put(edit dst:, edit pos:, s: markup): return -1
+	if not web_regions_put(edit dst:, edit pos:, s: html.tail(last)): return -1
+	map_at[0]=location
+	return as_i64(pos)
+
+@export_abi
+pub fn web_regions_capture(key, roots, selector, pattern: Slice[u8], tabs, scroll, private_paths: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not web_regions_valid(key) or not web_regions_valid(roots) or not web_regions_valid(selector) or not web_regions_valid(pattern): return -2
+	var flags: u32=0
+	var pos: u32=0
+	if not web_regions_put(edit dst:, edit pos:, s: b"const scopeKey="): return -1
+	if not web_regions_quote(edit dst:, edit pos:, text: key): return -1
+	if not web_regions_put(edit dst:, edit pos:, s: b";"): return -1
+	if tabs:
+		flags=64
+		if not web_regions_put(edit dst:, edit pos:, s: b"const regionRoots="): return -1
+		if not web_regions_put(edit dst:, edit pos:, s: roots): return -1
+		if not web_regions_put(edit dst:, edit pos:, s: b";"): return -1
+	if scroll:
+		flags+=256
+		if not web_regions_put(edit dst:, edit pos:, s: b"const regionScrollers="): return -1
+		if not web_regions_quote(edit dst:, edit pos:, text: selector): return -1
+		if not web_regions_put(edit dst:, edit pos:, s: b";"): return -1
+	if private_paths:
+		flags+=128
+		if not web_regions_put(edit dst:, edit pos:, s: b"const privateKey="): return -1
+		if not web_regions_put(edit dst:, edit pos:, s: pattern): return -1
+		if not web_regions_put(edit dst:, edit pos:, s: b";"): return -1
+	if not web_regions_put(edit dst:, edit pos:, s: WEB_REGIONS_PATH): return -1
+	var tmp: FixedArray[u8,4096]=fixed_new()
+	let k=web_regions_select(src: WEB_REGIONS_CAPTURE, flags:, compact: true, edit dst: tmp.as_mut_slice())
+	if k<0: return k
+	let s=tmp.as_slice().take(as_u32(k))
+	let marker=b"/*route.valid*/"
+	let at=web_regions_unique(s:, needle: marker)
+	if at<0: return -3
+	if not web_regions_put(edit dst:, edit pos:, s: s.take(as_u32(at))): return -1
+	let n=web_regions_select(src: WEB_REGIONS_VALID, flags:, compact: true, edit dst: dst.tail_mut(pos))
+	if n<0: return n
+	pos+=as_u32(n)
+	if not web_regions_put(edit dst:, edit pos:, s: s.tail(as_u32(at)+marker.len)): return -1
+	return as_i64(pos)
