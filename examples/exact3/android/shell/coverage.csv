@@ -28,7 +28,7 @@ android/shell/src/crossing/windows.rs,346,src,partial,2,windows.lsrk,K owns four
 android/shell/src/input.rs,884,src,partial,2,input.lsrk moves.lsrk contacts.lsrk planning.lsrk,"K owns ranking, links, batch credit, key contacts, pad table and projection. Rust retains shared settled records, samples and cancellation iteration."
 android/shell/src/lib.rs,44,src,untouched,0,,Platform cfg and Rust reexports only. K exports are in the individual module files.
 android/shell/src/post.rs,369,src,partial,2,post.lsrk,K controls rings and credit. Host holds text and callbacks.
-android/shell/src/view.rs,66,src,complete,2,view.lsrk,K owns all validation and projection. Mixed integration passed shell.
+android/shell/src/view.rs,66,src,complete,3,view.lsrk,"K owns union, extent and projection. Both packages execute ash_derive, including its internal union calls."
 android/shell/tests/boundary.rs,200,test,partial,2,boundary.lsrk,Native declarations and hash compared. Java source checks stay in the JVM suite.
 android/shell/tests/crossing.rs,843,test,partial,2,view.lsrk lifecycle.lsrk,View and focus vectors. Host schedules window races.
 android/shell/tests/diagnostics/mod.rs,98,test,untouched,0,,Unix saturated stderr subprocess runs in mixed tests. No standalone subprocess replay or native Linux writer.

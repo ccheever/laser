@@ -197,3 +197,21 @@ including the child that deliberately blocks on an inline write.
 It exercises the holder deadline on this host. The separate internal
 Linux tests for the actual writer, descriptor replacement and SIGPIPE
 remain excluded.
+
+## Final verification
+
+The gate recorded 405 Lean approvals, 405 remaining sites and
+397 emitted checks across the implementation and its imports. The 34
+groups passed under native O3, ASan with UBSan, Pilot and WebAssembly.
+All 73 directed faults were refused. Both Cargo suites passed on
+macOS through the mixed overlay. The shell passed 242 tests and
+called 60 distinct generated bindings. The game Android dependent
+passed 80 tests and called 42. Both entered the K view projection
+at runtime. Projection uses the K union and extent helpers internally.
+The clock row stays at rung 2 because Darwin excludes live platform
+reads. No other source row claims full integrated ownership.
+
+The repository gate passed all seven budget categories and 22 cap
+tests, issue format and reference checks. All 35 pinned file lengths
+matched. All 17 Rust test files in the overlay were byte-identical
+to the pin. All three vendored K files matched base snapshot 005.
