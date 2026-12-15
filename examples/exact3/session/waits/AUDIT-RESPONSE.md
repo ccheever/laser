@@ -36,7 +36,9 @@ short lowering table cannot hide a missing reserved-index check. The
 test passes the largest u32 count without allocating a 4 GiB array.
 Each of these four guard deletions failed a separate replay after the
 changes. [Mutation results](oracle/mutations.tsv) and
-[the equivalent cases](mutation-survivors.tsv) cover the final sample.
+[the equivalent cases](mutation-survivors.tsv) cover the final sample. Of 293 mutations,
+291 were refused. There were no timeouts. The only survivors are the
+two equivalent changes the reviewer confirmed.
 
 ## G2. Returning the correct answer from Rust
 
