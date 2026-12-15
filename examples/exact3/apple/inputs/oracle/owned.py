@@ -2,7 +2,8 @@
 from pathlib import Path
 import re,shutil,tempfile
 
-graphs={'collections': (['rows','maps'], ['ai_edit'], 'rows')}
+graphs={'collections': (['rows','maps'], ['ai_edit'], 'rows'),
+        'names': (['types'], ['ai_projection'], 'names')}
 
 def members():
     return ['state/'+name+'.lsrk' for name,(files,_,_) in graphs.items() for name in [*files[1:],name]]
@@ -16,7 +17,8 @@ def stage(work,body=None,only=None):
     for name,(files,deps,_) in graphs.items():
         if only and name!=only: continue
         for module in files:
-            shutil.copyfile('state/'+module+'.lsrk',work/(module+'.lsrk'))
+            src='vendor/apple/' if module=='types' else 'state/'
+            shutil.copyfile(src+module+'.lsrk',work/(module+'.lsrk'))
         for line in Path('state/'+name+'.lsrk').read_text().splitlines():
             (imports if line.startswith('from ') else declarations).append(line)
         if body is None:
@@ -50,3 +52,20 @@ def native(tree,root,run):
     ops,samples=map(int,run(root/'tables').split())
     assert ops>=100000 and samples>0
     return dict(table_rounds=ops,clock_samples=samples,deadlines=samples//2)
+
+def projection(tree,root,run):
+    from adapter.install import replace
+    source=(tree/'apple/inputs/worker_mac.rs').read_text()
+    a=source.index('#[derive(Default)]\nstruct IdentifierRows')
+    b=source.index('impl Frame {',a)
+    c=source.index('    #[cfg(test)]',b)
+    method=source[b:c]+'}\n'
+    (root/'stock_names.rs').write_text(source[a:b]+method)
+    body=Path('oracle/adapter/worker_mac.inc').read_text().split('// @project_identifiers\n')[1].split('// @')[0]
+    adapted=replace(method,'project_identifiers',body)
+    (root/'mixed_names.rs').write_text(Path('oracle/adapter/names.rs').read_text()+adapted)
+    shutil.copyfile('oracle/projection.rs',root/'projection.rs')
+    run('rustc','--edition=2021','-O',root/'projection.rs','-L',root,'-lstatic=inputs','-o',root/'projection')
+    frames=int(run(root/'projection'))
+    assert frames>=100000
+    return frames

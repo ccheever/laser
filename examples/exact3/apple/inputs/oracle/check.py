@@ -21,7 +21,8 @@ def run(*args, cwd=None, allow_survivors=False, expect_failure=None):
         label=re.sub(r'(--extern \w+)=\S+',r'\1=<cargo-artifact>',label)
         commands[stage][-1]=label+' (dependency directories from Cargo JSON)'
     print(label, flush=True)
-    p=subprocess.run(cmd, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    p=subprocess.run(cmd, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                     timeout=60 if mode=="mutant" and cmd[0]=="node" else None)
     if expect_failure:
         assert p.returncode==101 and expect_failure in p.stdout and '1 failed' in p.stdout,p.stdout
         return p.stdout
@@ -119,6 +120,7 @@ def main():
     assert observations==Path('oracle/edge.tsv').read_text()
     diff=dict(private_observations=len(observations.splitlines()),isolated_rust=len(answers.splitlines()),**replay(root))
     diff['native_records']=owned.native(tree,root,run)
+    diff['identifier_frames']=owned.projection(tree,root,run)
     diff['json']=fixture.replay(root,laser,run)
     evidence=dict(exact3=env['EXACT3_PIN'],compiler=env['K_PIN'],rustc=run('rustc','--version').strip(),
                   host=platform.platform(),rust_lines=counts,rung1=proof,rung2=diff,rung3=None,commands_by_rung=commands)

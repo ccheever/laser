@@ -24,6 +24,9 @@ def patch(dst):
     p=dst/'worker_mac.rs'
     s=p.read_text()
     s=s.replace('BTreeMap<u32, (f64, f64)>','InputRows')
+    a=s.index('#[derive(Default)]\nstruct IdentifierRows')
+    b=s.index('impl Frame {',a)
+    s=s[:a]+Path('oracle/adapter/names.rs').read_text()+s[b:]
     a=s.index('let since = previous')
     b=s.index('self.documents.insert(',a)
     s=s[:a]+'''let since=previous.and_then(|frame|frame.readers.documents.get(&node))
