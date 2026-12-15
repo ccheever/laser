@@ -92,3 +92,40 @@ The Wasm replay caught all six added sums, with the first mismatch
 wrapped signed difference. These calls now agree on all three arms
 and Wasm. Debug-mode overflow in the original Rust subtraction is
 outside this release comparison.
+
+## Group handoff
+
+The lead's build at integration revision a4758abd joined the six lengths
+sources after core with the available text, lists, tree and graph files.
+The build used no Rust tree. Native64 and wasm32 each reported 981 of
+1,578 sites approved by Lean, with 597 retained checks. This measures a
+different joined source from the differential probe recorded in
+evidence.json. The latter also contains the test ABI and excludes peer
+groups. These counts describe runtime checks, not numerical correctness.
+
+## Differential results
+
+The final corpus has 1,976 unique rows. It includes the distinct calls
+from the 112-test observation run, supplementary probes against both
+stock configurations, and a seeded arithmetic sequence. Output words
+include whole and fractional sum bits, refusal codes, optional presence,
+stored table rows and the state after failed edits. The replay has 103
+batches and two private tests. Three-arm replay and Node Wasm execution
+agreed. All 76 executable Wasm substitutions produced mismatches. Three
+private substitutions failed under laser test. The tests cover the
+supplied and added examples, without proving equivalence over every
+possible table or floating-point payload. The codec normalizes NaN
+results. The direct Rust API remains the reference for formatting and
+debug-mode overflow.
+
+## Final integration
+
+The final probe joined with core approved 807 of 1,310 Lean sites on
+each target. The remaining 503 retain runtime checks. The capture run
+recorded 1,277 calls before deduplication. The adapted crate passed
+112 tests, and exact-layout-flex passed 67 including its Wasm check.
+There were no ignored tests in either result. The public Rust generator
+linked to the adapter produced the same bytes as the stock generator.
+See [evidence.json](evidence.json) for the commands, hashes and individual
+mutation witnesses. These results cover the five assigned runtime
+modules in this group. They do not establish a whole-crate K replacement.

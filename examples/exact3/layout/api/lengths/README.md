@@ -152,6 +152,13 @@ bodies remain in these suites. The Rust checkout is read-only throughout.
 
 Scaffolding outside production totals 843 lines of Rust probes and timing
 code, 538 Rust adapter and observation lines, 163 Python overlay lines,
-381 K probe, replay, private and timing lines, plus the Python gate,
+381 K probe, replay, private and timing lines, plus 320 lines for the Python gate,
 mutation and timing drivers and the Node Wasm reader. None counts as
 ported source. The root oracle supplies the scratch workspace helpers.
+
+## Result
+
+All five source rows reached rung 3. See [coverage.csv](coverage.csv)
+for the source mapping and [evidence.json](evidence.json) for target
+checks, vector counts, mutation witnesses and suite totals. The timing
+baseline and unresolved costs are in [research.md](research.md).
