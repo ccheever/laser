@@ -156,13 +156,16 @@ def main():
     (dest/"vectors.lsrk").write_text(data)
     frozen = Path("oracle/vectors.txt")
     assert frozen.read_text()==data, "Rust vectors changed"
+    vectors_count=cases
+    data+="\n"+Path("oracle/private.lsrk").read_text()
+    cases=data.count("pub fn test_")
     suite = dest/"suite.lsrk"
     suite.write_text(src.read_text()+"\n"+data)
     audit(suite.read_text())
     v = json.loads(run(laser, "test", suite, "--json").stdout)
     assert v["ok"] and v["passed"] == cases and set(v["arms"]) == {"native-o3","native-asan-ubsan","pilot"}
     group = report[phase]
-    group.update(vectors=cases, vectors_sha256=digest(data), arms=v["arms"], rejected=[])
+    group.update(vectors=vectors_count, private=cases-vectors_count, vectors_sha256=digest(frozen.read_text()), arms=v["arms"], rejected=[])
     print(module, cases, "passed", flush=True)
     for row in Path("oracle/mutations.tsv").read_text().splitlines():
         old,new = row.split("\t")
