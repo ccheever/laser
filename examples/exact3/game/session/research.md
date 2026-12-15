@@ -349,3 +349,5 @@ The high-half product can also equal u32::MAX while the full product fits.
 A four-tick cap and the original overflow seed exercise that case without
 a long Rust subtraction loop. Six new Rust observations reduce the list
 to five equivalent boundary comparisons in mutation-survivors.tsv.
+
+A repeat of the same nonzero work counters exercises the zero-delta read. The second 40-change sample rejected every change.
