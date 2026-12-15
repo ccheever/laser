@@ -1,5 +1,11 @@
 // Display takes borrowed payloads. Types owned by other groups supply
-// their own text. Data's decoder uses the shared error formatter.
+// their own text. Display offsets can exceed the wire count width.
+fn gc_saves_offset(edit dst: Slice[u8], at: u32, x: u64) -> u32:
+	var digits: FixedArray[u8, 20]=fixed_new()
+	let n=gd_decimal(edit dst: digits.as_mut_slice(), n: x)
+	let bytes=digits.as_slice()
+	return gd_copy(edit dst:, at:, src: bytes.take(n))
+
 fn gc_saves_hex(edit dst: Slice[u8], pos: u32, x: u64) -> u32:
 	let at=gd_copy(edit dst:, at: pos, src: b"0x")
 	if at>dst.len: return GD_NONE
@@ -11,15 +17,24 @@ pub fn gc_saves_message(code: u32, x, y: u64, name: Slice[u8], edit dst: Slice[u
 	if not gd_utf8(name): return GD_NONE
 	if code==1: return gd_copy(edit dst:, at: 0, src: b"the bytes are not a save of this engine")
 	if code==2:
+		if x>4294967295: return GD_NONE
 		let at=gd_copy(edit dst:, at: 0, src: b"the save's format is version ")
 		let n=gd_number(edit dst:, at:, x: as_u32(x))
 		return gd_copy(edit dst:, at: n, src: b"; this build reads 5")
-	if code==3 or code==4 or code==17:
+	if code==3:
+		let at=gd_copy(edit dst:, at: 0, src: b"the bytes end at offset ")
+		let pos=gc_saves_offset(edit dst:, at:, x:)
+		return gd_copy(edit dst:, at: pos, src: b", inside a value")
+	if code==4:
+		let at=gd_copy(edit dst:, at: 0, src: b"offset ")
+		let pos=gc_saves_offset(edit dst:, at:, x:)
+		let end=gd_copy(edit dst:, at: pos, src: b" does not hold ")
+		return gd_text(edit dst:, at: end, part: name)
+	if code==17:
+		if y>4294967295: return GD_NONE
 		var r=gd_reader()
-		r.code=code-2
-		if code==17: r.code=5
+		r.code=5
 		r.ty=x
-		r.at=as_u32(x)
 		r.tag=as_u32(y)
 		return gd_error_text(r:, what: name, edit dst:)
 	var n: u32=0
@@ -29,6 +44,7 @@ pub fn gc_saves_message(code: u32, x, y: u64, name: Slice[u8], edit dst: Slice[u
 		n=gd_copy(edit dst:, at: n, src: b"; this build's is ")
 		return gc_saves_hex(edit dst:, pos: n, x: y)
 	if code==6:
+		if y>255: return GD_NONE
 		n=gc_saves_hex(edit dst:, pos: 0, x:)
 		n=gd_copy(edit dst:, at: n, src: b" is stored in form ")
 		n=gd_number(edit dst:, at: n, x: as_u32(y))
@@ -64,6 +80,7 @@ pub fn gc_saves_message(code: u32, x, y: u64, name: Slice[u8], edit dst: Slice[u
 		else: n=gd_copy(edit dst:, at: n, src: b"` is an ordinary resource in the save and content")
 		return gd_copy(edit dst:, at: n, src: b" in this build; register it as content in both builds, or migrate the save")
 	if code==14:
+		if x>4294967295 or y>4294967295: return GD_NONE
 		n=gd_copy(edit dst:, at: 0, src: b"the save's ")
 		n=gd_copy(edit dst:, at: n, src: name)
 		n=gd_copy(edit dst:, at: n, src: b" is ")

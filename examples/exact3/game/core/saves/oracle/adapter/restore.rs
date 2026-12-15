@@ -6,8 +6,8 @@
         let mut state=k::GcSavesRestore::default();
         let mut status:Result<(),LoadError>=Ok(());
         loop {
-            state=k::gc_saves_restore(state.action,state.index,status.is_ok(),p.columns.len() as u32,
-                p.resources.len() as u32,p.capabilities.len() as u32,world.capabilities.len() as u32).unwrap();
+            state=k::gc_saves_restore(state.action,state.index,status.is_ok(),save_count(p.columns.len()),
+                save_count(p.resources.len()),save_count(p.capabilities.len()),save_count(world.capabilities.len())).unwrap();
             let i=state.index as usize;
             if state.action==9 {return Ok(world)}
             if state.action==10 {return Err(status.unwrap_err())}

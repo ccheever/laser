@@ -1,6 +1,19 @@
+fn save_count(n: usize) -> u32 {
+    assert!(crate::ks::gc_saves_fits(u64::try_from(n).unwrap()).unwrap(), "a length fits in 32 bits");
+    u32::try_from(n).unwrap()
+}
+
+fn save_loan(n: usize) -> Result<usize,LoadError> {
+    if crate::ks::gc_saves_fits(u64::try_from(n).unwrap()).unwrap() {
+        Ok(n)
+    } else {
+        Err(DecodeError::Invalid{at:0,what:"a length within the bytes"}.into())
+    }
+}
+
 fn input_gate(input:&[u8],tick:u64,version:u32,capsule:bool) -> Result<(),LoadError> {
     let code=crate::ks::gc_saves_input(input,tick,version,capsule,crate::development::DELIVERY,
-        cfg!(exact_game_two_contacts),&mut Scratch::<u8,256>::new(if version==3 {input.len()+8} else {0})).unwrap();
+        cfg!(exact_game_two_contacts),&mut Scratch::<u8,256>::new(if version==3 {save_loan(input.len()+8)?} else {0})).unwrap();
     if code==0 {Ok(())} else {Err(input_error(code,0,0))}
 }
 

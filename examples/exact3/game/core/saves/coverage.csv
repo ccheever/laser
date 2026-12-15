@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 game/core/src/save.rs,956,src,partial,3,saves/head.lsrk saves/errors.lsrk saves/parse.lsrk saves/inspect.lsrk saves/write.lsrk saves/digest.lsrk saves/plan.lsrk,K framing and inspection and errors and restore ordering. Rust retains typed values and live World providers
-game/core/src/save/adopt.rs,137,src,complete,3,saves/adopt.lsrk,K requests inspection and registration and load then chooses the outcome and payload. The driver lends one candidate and report. Const labels emitted by K
+game/core/src/save/adopt.rs,137,src,complete,3,saves/adopt.lsrk,K requests inspection and registration and load then chooses the outcome and payload. The driver lends one candidate and report. K emits labels at run time. The scratch adapter interns the strings and drops const qualification
 game/core/src/save/migration.rs,914,src,partial,3,saves/routes.lsrk saves/errors.lsrk saves/plan.lsrk saves/report.lsrk saves/write.lsrk saves/vendor/game/data/migration.lsrk,K routes and shape indices and header rewrites and counters. Rust retains typed steps and recursive shape traversal and sorting
 game/core/tests/inspect.rs,68,test,replayed,3,saves/oracle/inspect.lsrk saves/oracle/replay.py saves/oracle/wasm.mjs,Both tests including every truncated prefix
 game/core/tests/save/resource_work.rs,190,test,replayed,3,saves/oracle/report_tests.lsrk saves/oracle/wasm.mjs saves/parse.lsrk,All four cases through K including scan faults and indexed field counts

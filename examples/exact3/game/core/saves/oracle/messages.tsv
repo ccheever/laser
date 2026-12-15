@@ -1,4 +1,9 @@
 1	0	0		the bytes are not a save of this engine
+2	4294967295	0		the save's format is version 4294967295; this build reads 5
+3	18446744073709551615	0		the bytes end at offset 18446744073709551615, inside a value
+4	4294967296	0	UTF-8	offset 4294967296 does not hold UTF-8
+14	4294967295	4294967295	rate	the save's rate is 4294967295; the game registers 4294967295
+17	18446744073709551615	4294967295		enum 0xffffffffffffffff was saved with variant tag 4294967295, which it does not declare
 2	7	0		the save's format is version 7; this build reads 5
 3	23	0		the bytes end at offset 23, inside a value
 4	0	0	UTF-8	offset 0 does not hold UTF-8

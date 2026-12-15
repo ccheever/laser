@@ -152,7 +152,7 @@ impl Rng {
         if b.is_empty() {
             return;
         }
-        let at = self.pick(b.len() as u32) as usize;
+        let at = self.pick(u32::try_from(b.len()).unwrap()) as usize;
         match self.pick(18) {
             0 => b.truncate(at),
             1 => b[at] ^= 1 << self.pick(8),
@@ -416,7 +416,7 @@ fn refusal(b: &[u8], p: &Parsed, error: LoadError) {
         9=>LoadError::DuplicateCapability{name:std::str::from_utf8(&b[at..at+p.why as usize]).unwrap().into()},
         10=>match p.why {
             1=>end,2=>invalid("a count within the bytes"),3=>invalid("UTF-8"),4=>invalid("a bool"),
-            6|7=>LoadError::Decode(DecodeError::UnknownVariant{tag:id as u32,ty:if p.why==6 {
+            6|7=>LoadError::Decode(DecodeError::UnknownVariant{tag:u32::try_from(id).unwrap(),ty:if p.why==6 {
                 record_id(&PointerPhase::shape())
             } else {record_id(&InputKind::shape())}}),
             8=>invalid("the end of the value"),

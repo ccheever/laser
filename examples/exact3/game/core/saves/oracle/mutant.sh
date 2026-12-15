@@ -5,7 +5,9 @@ cd oracle
 if [[ $1 == errors ]]; then
     python3 messages.py > "$tmp/vectors.lsrk"
 else
-    python3 replay.py "$1" > "$tmp/vectors.lsrk"
+    group=$1
+    if [[ $group == migration || $group == migration_types ]]; then group=report; fi
+    python3 replay.py "$group" > "$tmp/vectors.lsrk"
 fi
 cd ..
 if [[ $1 == head ]]; then
@@ -24,4 +26,8 @@ else
     python3 oracle/join.py "$tmp/src.lsrk"
 fi
 cat "$tmp/src.lsrk" "$tmp/vectors.lsrk" > "$tmp/trial.lsrk"
-"$LASER" test "$tmp/trial.lsrk"
+if [[ -n ${SAVES_PILOT:-} ]]; then
+    "$SAVES_PILOT" "$tmp/trial.lsrk"
+else
+    "$LASER" test "$tmp/trial.lsrk"
+fi

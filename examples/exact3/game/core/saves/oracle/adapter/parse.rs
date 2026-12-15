@@ -1,4 +1,5 @@
     fn head(r: &mut Reader<'a>) -> Result<(u32, Identity), LoadError> {
+        save_loan(r.rest().len())?;
         let h = crate::ks::gc_saves_head(r.rest()).unwrap();
         match h.code {
             0 => { r.take(28)?; Ok((h.version, Identity {logic:h.logic, content:h.content})) },
@@ -19,20 +20,21 @@
         bytes:&'a [u8], work:&mut impl FnMut(), inspect:Option<bool>,
     )->Result<Parsed<'a>,LoadError> {
         use crate::ks as k;
+        save_loan(bytes.len())?;
         let mut rows = Scratch::<u32,96>::new(96);
         let mut nodes = Scratch::<u64,512>::new(512);
         let p = loop {
             let p = if let Some(capsule)=inspect {
                 let legacy=bytes.get(8..12)==Some(&3u32.to_le_bytes());
-                let mut scratch=Scratch::<u8,256>::new(if legacy {bytes.len()+8} else {0});
+                let mut scratch=Scratch::<u8,256>::new(if legacy {save_loan(bytes.len()+8)?} else {0});
                 k::gc_saves_inspect(bytes,capsule,crate::development::DELIVERY,cfg!(exact_game_two_contacts),
                     &mut rows,&mut nodes,&mut scratch).unwrap()
             } else {
                 k::gc_saves_parse(bytes, SCAN, &mut rows, &mut nodes).unwrap()
             };
             match p.code {
-                12 => rows=Scratch::new((p.detail as usize * 3).max(rows.len()*2)),
-                13 => nodes=Scratch::new(nodes.len()*2),
+                12 => rows=Scratch::new(save_loan((usize::try_from(p.detail).unwrap() * 3).max(rows.len()*2))?),
+                13 => nodes=Scratch::new(save_loan(nodes.len()*2)?),
                 _ => break p,
             }
         };
@@ -61,13 +63,13 @@
                 return Err(DecodeError::Invalid {at, what}.into());
             }
             5 => return Err(LoadError::Chance {saved:id,current:CHANCE_ID}),
-            6 => return Err(LoadError::UnknownStorage {id,storage:p.why as u8}),
+            6 => return Err(LoadError::UnknownStorage {id,storage:u8::try_from(p.why).unwrap()}),
             7 => return Err(LoadError::DuplicateResource {id}),
             8 => return Err(LoadError::ContentSection {id}),
             9 => return Err(LoadError::DuplicateCapability {
                 name:std::str::from_utf8(&bytes[at..at+p.why as usize]).unwrap().into()
             }),
-            10 => return Err(input_error(p.why,at,id as u32)),
+            10 => return Err(input_error(p.why,at,u32::try_from(id).unwrap())),
             _ => unreachable!(),
         }
         let blob = |at:u32| -> &'a [u8] {

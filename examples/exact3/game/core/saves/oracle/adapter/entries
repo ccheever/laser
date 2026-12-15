@@ -10,6 +10,7 @@ gc_saves_diagnostic
 gc_saves_digest
 gc_saves_direct
 gc_saves_field
+gc_saves_fits
 gc_saves_flatten
 gc_saves_head
 gc_saves_hops

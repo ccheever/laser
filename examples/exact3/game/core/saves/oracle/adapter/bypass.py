@@ -13,7 +13,6 @@ import sys
 def instrument(out):
     base = out/'integrated/game/core/src'
     sources = [base/path for path in ('save.rs', 'save/adopt.rs', 'save/migration.rs')]
-    sources.append(Path(__file__).with_name('labels.rs'))
     names = sorted(set(re.findall(r'\b(?:ks|k)::(g[cd]_\w+)\(', '\n'.join(p.read_text() for p in sources))))
     assert names
     abi = (out/'abi/saves.rs').read_text()
@@ -44,7 +43,6 @@ def check(out):
     log=(out/'exact-game-core.log').read_text()
     bins = {name:Path(path) for name,path in re.findall(r'Running (?:unittests |tests/)(\S+) \((.+)\)',log)}
     tests = [
-        (out/'labels',None),
         (out/'messages_integrated',None),
         (out/'probe_integrated',None),
         (out/'integrated-target/debug/examples/saves_adoption',None),
@@ -63,7 +61,7 @@ def check(out):
             command+=['--test-threads=1','--nocapture',*filters]
         positive=subprocess.run(command,env=dict(os.environ,GC_SAVES_FAULT='trace'),capture_output=True,check=True)
         if filters is None:
-            reference={'labels':'labels.rs','messages_integrated':'messages.tsv',
+            reference={'messages_integrated':'messages.tsv',
                        'probe_integrated':'probe_stock.tsv','saves_adoption':'routes.tsv'}[binary.name]
             assert positive.stdout==(out/reference).read_bytes()
         for name,case in re.findall(r'SAVE_ENTRY (\w+) (\S+)',positive.stderr.decode()):

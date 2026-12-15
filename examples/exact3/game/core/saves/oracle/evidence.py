@@ -109,4 +109,4 @@ evidence['rung3']=dict(commands=['cargo test --offline --locked -p '+p for p in 
                assigned=assigned, registration_and_adoption_rows=len(lines('routes')),
                candidate_results=len((integration/'probe_integrated.tsv').read_text().splitlines()),
                scope='K adoption requests and partial save and migration paths. Typed game hooks, world construction and publication remain Rust.')
-(here/'evidence.json').write_text(json.dumps(evidence, indent=2)+'\n')
+Path('evidence.json').write_text(json.dumps(evidence, indent=2)+'\n')

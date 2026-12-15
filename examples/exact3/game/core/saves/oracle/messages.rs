@@ -40,8 +40,41 @@ fn main() {
     };
     let rule = LinkRule::Cycle;
     let link = format!("{entity}: {rule}");
-    let cases: [(u32, u64, u64, &str, LoadError); 18] = [
+    let cases: [(u32, u64, u64, &str, LoadError); 23] = [
         (1, 0, 0, "", NotASave),
+        (2, u32::MAX.into(), 0, "", Version { saved: u32::MAX }),
+        (3, x, 0, "", Decode(DecodeError::End { at: usize::MAX })),
+        (
+            4,
+            1 << 32,
+            0,
+            "UTF-8",
+            Decode(DecodeError::Invalid {
+                at: 1 << 32,
+                what: "UTF-8",
+            }),
+        ),
+        (
+            14,
+            u32::MAX.into(),
+            u32::MAX.into(),
+            "rate",
+            Mismatch {
+                what: "rate",
+                saved: u32::MAX,
+                current: u32::MAX,
+            },
+        ),
+        (
+            17,
+            x,
+            u32::MAX.into(),
+            "",
+            Decode(DecodeError::UnknownVariant {
+                ty: x,
+                tag: u32::MAX,
+            }),
+        ),
         (2, 7, 0, "", Version { saved: 7 }),
         (3, 23, 0, "", Decode(DecodeError::End { at: 23 })),
         (
