@@ -50,6 +50,27 @@ def case(row):
             if n:
                 lines.append(f'return dst.as_slice().eq_at(0,{literal(expected)})')
                 return lines
+    elif op=='command':
+        name,argc,flags=args
+        check(f'cl_command(name: {literal(name)}, argc: {argc})',sum(1<<i for i,x in enumerate(flags) if x))
+    elif op=='clipboard':
+        module,named,shadowed,counts,answer=args
+        arities=array(lines,'counts',counts)
+        want=['None','Some(exact_core_plan::admit_clipboard::<false>)','Some(exact_core_plan::admit_clipboard::<true>)'].index(answer)
+        check(f'cl_clipboard_link(module: {flag(module)}, named: {flag(named)}, shadowed: {flag(shadowed)}, counts: {arities})',want)
+    elif op=='grant':
+        required,counts,manifest,result=args
+        arities=array(lines,'counts',counts)
+        if 'Ok' in result: want=int(result['Ok'])
+        else: want={'copyText takes one text argument':2,'copyText(text) requires the clipboard.write grant in app.json':3}[result['Err']]
+        check(f'cl_clipboard_writer(required: {flag(required)}, arities: {arities}, manifest: {literal(manifest)})',want)
+    elif op=='layers':
+        rows,pool,flags,ids=args
+        arr=array(lines,'rows',rows)
+        mask=sum(1<<i for i,x in enumerate(flags) if x)
+        lines.append('var dst: FixedArray[u32, 32]=fixed_new()')
+        check(f'cl_layers(rows: {arr}, text: {literal(pool)}, edit animations: dst.as_mut_slice())',mask+(len(ids)<<32))
+        for i,x in enumerate(ids): check(f'dst[{i}]',x)
     elif op=='layout':
         flags,word=args
         args=', '.join(k+': '+flag(v) for k,v in zip(['layout','flex','grid','columns','buttons','tier2'],flags,strict=True))
@@ -88,9 +109,10 @@ def replay(root,only=None):
     tests=[]
     for line in (root/'oracle/vectors.jsonl').read_text().splitlines():
         groups={'predicates.lsrk':['images','features','tags'],'tier2.lsrk':['tier','dictionary'],
-                'fonts.lsrk':['features','font','tags'],'development.lsrk':['dev'],'links.lsrk':['layout']}
+                'fonts.lsrk':['features','font','tags'],'development.lsrk':['dev'],'links.lsrk':['layout'],'native.lsrk':['grant','clipboard'],'commands.lsrk':['command'],'paint_values.lsrk':['layers']}
         if only in groups and json.loads(line)[0] not in groups[only]: continue
         body='\n\t'.join(case(json.loads(line)))
         tests.append(f'@export_abi\npub fn test_cl_{len(tests)}() -> bool:\n\t{body}\n')
     assert tests
-    return '\n'.join(tests),len(tests)
+    private=(root/'oracle/refusals.lsrk').read_text()
+    return '\n'.join(tests)+'\n'+private,len(tests)+private.count('pub fn test_cl_')

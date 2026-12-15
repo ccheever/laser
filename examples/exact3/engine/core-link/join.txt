@@ -11,3 +11,8 @@ tier2.lsrk
 fonts.lsrk
 development.lsrk
 links.lsrk
+vendor/base/005/ascii.lsrk
+vendor/base/005/pull.lsrk
+commands.lsrk
+native.lsrk
+paint_values.lsrk

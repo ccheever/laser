@@ -8,6 +8,9 @@ work = Path(env["TMPDIR"]).resolve()
 rust = Path(env.get("RUST_TREE",work/"absent")).resolve()
 laser = env["LASER"]
 mode = sys.argv[1] if len(sys.argv)>1 else 'check'
+if mode=='replay':
+    work=work/'replay'
+    work.mkdir(exist_ok=True)
 evidence = dict(host=platform.platform(), compiler=env.get("K_PIN") or env["LASER_PIN"],
                 exact3=env.get("EXACT3_PIN"), rungs={"1":[],"2":[],"3":[]})
 def run(rung,*cmd,cwd=work,negative=False,**meta):
@@ -75,7 +78,7 @@ def rust_build():
 from replay import replay
 
 def main():
-    src='\n'.join((root/name).read_text() for name in (root/'join.txt').read_text().splitlines())
+    src='\n'.join(line for name in (root/'join.txt').read_text().splitlines() for line in (root/name).read_text().splitlines() if not line.startswith('from '))+'\n'
     if mode!='replay':
         (work/'cl.lsrk').write_text(src)
         run(1,laser,'build','cl.lsrk','--release','--lean','--emit-abi','abi','--static-lib','abi/libcl.a')

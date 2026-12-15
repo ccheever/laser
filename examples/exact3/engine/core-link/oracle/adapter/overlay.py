@@ -20,7 +20,7 @@ def prepare(root,rust,work):
     lib=lib[:start]+(adapter/'driver.rs').read_text()+lib[end:]
     (src/'lib.rs').write_text(lib+'\nmod bridge;\n')
     shutil.copyfile(adapter/'development.rs',src/'development.rs')
-    (src/'bridge.rs').write_text('pub(crate) use cl_abi::ffi;\n'+(root/'oracle/projection.rs').read_text())
+    (src/'bridge.rs').write_text('pub(crate) use cl_abi::ffi;\n'+(root/'oracle/projection.rs').read_text()+(adapter/'caps.rs').read_text())
     shutil.copyfile(adapter/'tier2.rs',src/'tier2.rs')
     pred=(base/'predicates.rs').read_text()
     for suffix,fields in [('images','kinds'),('vectors','kinds'),('native_views','kinds'),
@@ -30,7 +30,19 @@ def prepare(root,rust,work):
         pred=body(pred,name,'crate::bridge::ffi::cl_'+name+'('+args+').unwrap()')
     tagged='let q=crate::bridge::Query::tier2(p,&Default::default()); crate::bridge::ffi::cl_plan_uses_{}(&q.a,&q.text).unwrap()'
     pred=body(pred,'plan_uses_video',tagged.format('video'))
+    for bit,suffix in enumerate(['element_scroll','field_commands','window_commands','host_commands','set_scheme','open_window']):
+        pred=body(pred,'plan_uses_'+suffix,f'crate::bridge::command(p,{1<<bit})')
+    pred=pred[:pred.index('fn window_command')]+pred[pred.index('/// Only a bare focus'):]
     (src/'predicates.rs').write_text(pred)
+    paint=(base/'paint_values.rs').read_text()
+    for bit,suffix in enumerate(['box_shadow','gradient','translate','animations']):
+        paint=body(paint,'plan_uses_'+suffix,f'crate::bridge::paints(p).0 & {1<<bit} != 0')
+    paint=body(paint,'animation_bindings','crate::bridge::paints(p).1.into_iter()')
+    paint=paint[:paint.index('fn uses_layers')]+paint[paint.index('/// Whether `p` declares any `translate`'):]
+    (src/'paint_values.rs').write_text(paint)
+    native=body((base/'native.rs').read_text(),'clipboard_writer','crate::bridge::clipboard(plan,manifest)')
+    native=body(native,'clipboard_admission_link','crate::bridge::clipboard_link(plan)')
+    (src/'native.rs').write_text(native)
     fonts=(base/'fonts.rs').read_text()
     counts='p.faces.len() as u32,p.families.len() as u32,p.stacks.len() as u32'
     for suffix,more in [('custom_fonts',''),('font_typography',',&crate::bridge::styles(p)'),

@@ -21,6 +21,7 @@ fn main() {
     }
     let mut p = contract::compile("component App\n  view\n    text \"Hello\"\n").unwrap();
     tier::cases();
+    capabilities::cases();
     links::cases(root);
     font::cases();
     for id in [65,66,67,68,69,70,71,72,73,144,145,146,191,192,193] {
@@ -63,6 +64,7 @@ fn main() {
 }
 
 mod tier;
+mod capabilities;
 mod links;
 mod font;
 mod projection;

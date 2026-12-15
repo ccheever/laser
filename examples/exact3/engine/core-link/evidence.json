@@ -1,20 +1,20 @@
 {
   "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
-  "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rungs": {
     "1": [
       {
         "command": "$LASER build cl.lsrk --release --lean --emit-abi abi --static-lib abi/libcl.a",
         "exit": 0,
-        "approved": 308,
-        "residual": 162
+        "approved": 516,
+        "residual": 259
       },
       {
         "command": "$LASER build suite.lsrk --release --lean --target=wasm32 -o suite.wasm",
         "exit": 0,
-        "approved": 1870,
-        "residual": 344
+        "approved": 2439,
+        "residual": 497
       }
     ],
     "2": [
@@ -33,24 +33,24 @@
       {
         "command": "$LASER test suite.lsrk",
         "exit": 0,
-        "vectors": 338,
+        "vectors": 541,
         "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld",
-        "passed": 338,
-        "total": 338
+        "passed": 541,
+        "total": 541
       },
       {
-        "command": "node $PORT/oracle/wasm.js suite.wasm 338",
+        "command": "node $PORT/oracle/wasm.js suite.wasm 541",
         "exit": 0,
-        "passed": 338,
-        "total": 338
+        "passed": 541,
+        "total": 541
       },
       {
         "command": "$LASER test fault.lsrk",
         "exit": 1,
         "mutation": "image kind 2 to 3",
         "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld",
-        "passed": 320,
-        "total": 338,
+        "passed": 523,
+        "total": 541,
         "refused": true
       }
     ],

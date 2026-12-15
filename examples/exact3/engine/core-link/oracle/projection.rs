@@ -93,3 +93,16 @@ pub fn font_rows(p:&Plan)->Query {
     }
     q
 }
+
+pub fn layers(p:&Plan)->Query {
+    let mut q=Query::default();
+    for b in p.bindings.iter(){
+        let at=size(q.text.len());
+        let tag=match exact_core_plan::literal_value(p,&b) {
+            Some(v)=>if let Some(s)=v.as_str(){q.push(s);2}else{3},
+            None=>{q.text.extend_from_slice(p.code(b.expr));0}
+        };
+        q.a.extend([((b.kind as u32)<<16)|u32::from(b.id),tag,at,size(q.text.len())]);
+    }
+    q
+}

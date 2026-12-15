@@ -1,0 +1,33 @@
+file	line	class	was	became	result	seconds	source
+predicates.lsrk	17	1	==	!=	refused	8	if kinds[i]==9: return true
+predicates.lsrk	25	1	and	or	refused	10	if parent<kinds.len and kinds[parent]==1: return true
+predicates.lsrk	48	1	<	<=	refused	0	for i in 0..<nodes:
+predicates.lsrk	53	1	n>(rows.len-pos)/4	false	refused	7	if n>(rows.len-pos)/4: return false
+tier2.lsrk	7	1	not explicit and cl_plan_uses_vectors(kinds)	true	refused	9	if not explicit and cl_plan_uses_vectors(kinds):
+tier2.lsrk	8	1	>	>=	refused	10	if parents.len!=kinds.len or rows.len<6 or rows[0]>rows.len-6: return CP_DISPLAY_NONE
+tier2.lsrk	24	1	n>(rows.len-pos)/4	false	refused	9	if n>(rows.len-pos)/4: return CP_DISPLAY_NONE
+tier2.lsrk	37	1	==	!=	refused	10	if n==CP_DISPLAY_NONE: return n
+fonts.lsrk	29	1	c==34 or c==92	true	refused	6	if c==34 or c==92:
+fonts.lsrk	53	1	kind==5	false	refused	9	"if kind==5: return cp_display_append(edit dst:, pos:, s: b""\""serif\"""")"
+fonts.lsrk	143	1	==	!=	refused	7	if next==CP_DISPLAY_NONE: return next
+fonts.lsrk	144	1	!=	==	refused	10	if next!=p: wrote_stack=true
+development.lsrk	8	1	tabs[i]!=0	true	refused	6	if tabs[i]!=0:
+development.lsrk	8	1	tabs[i]!=0	false	refused	6	if tabs[i]!=0:
+development.lsrk	8	1	!=	==	refused	6	if tabs[i]!=0:
+development.lsrk	12	1	accounts	false	refused	6	if accounts: sources=sources|32
+links.lsrk	6	1	not layout	true	refused	7	"if not layout: return cp_display_append(edit dst:, pos: 0, s: b""None"")"
+links.lsrk	11	1	grid	true	refused	6	if grid:
+links.lsrk	15	1	columns	false	refused	6	"if columns: p=cp_display_append(edit dst:, pos: p, s: b""flex"")"
+links.lsrk	19	1	buttons	false	refused	7	"if buttons: p=cp_display_append(edit dst:, pos: p, s: b""_buttons"")"
+commands.lsrk	6	1	==	!=	refused	6	"if base_compare(a: name, b: b""scrollIntoView"")==0 and (argc==4 or argc==7): return 1"
+commands.lsrk	9	1	argc==0	true	refused	6	if argc==0: return 14
+commands.lsrk	14	1	"base_compare(a: name, b: b""exitFullscreen"")==0"	true	refused	6	"if base_compare(a: name, b: b""exitFullscreen"")==0: return 12"
+commands.lsrk	16	1	"base_compare(a: name, b: b""openWindow"")==0"	true	refused	5	"if base_compare(a: name, b: b""openWindow"")==0: return 32"
+native.lsrk	10	1	!=	==	refused	5	if hi-at<6 or s[at+1]!=117: return false
+native.lsrk	28	1	==	!=	refused	5	if event==0:
+native.lsrk	36	1	==	!=	refused	6	if event==5 and depth==1:
+native.lsrk	40	1	scanning and event==6 and depth==2	true	refused	5	if scanning and event==6 and depth==2:
+paint_values.lsrk	25	1	and	or	refused	5	return not base_ascii_eq(a: t, b: b"none") and not base_ascii_eq(a: t, b: b"unset") and not base_ascii_eq(a: t, b: b"initial")
+paint_values.lsrk	44	1	>	>=	refused	6	if end>text.len or start>end: return 0xffffffffffffffff
+paint_values.lsrk	45	1	and	or	refused	5	if end-start==2 and text.eq_at(start,b"\x03\x28"): continue
+paint_values.lsrk	49	1	>	>=	refused	6	if lo>hi or hi>text.len: return 0xffffffffffffffff

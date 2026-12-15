@@ -1,0 +1,37 @@
+// These malformed projections cannot be produced by a validated Plan.
+@export_abi
+pub fn test_cl_short_tags() -> bool:
+	facets fuel
+	var r: FixedArray[u32, 6]=fixed_new()
+	r[1]=1
+	r[3]=12
+	r[5]=1
+	return not cl_plan_uses_video(rows: r.as_slice(), pool: b"")
+
+@export_abi
+pub fn test_cl_min_svg() -> bool:
+	facets fuel
+	var r: FixedArray[u32, 6]=fixed_new()
+	r[1]=1
+	r[3]=7
+	var parents: FixedArray[u32, 1]=fixed_new()
+	parents[0]=0xffffffff
+	var sites: FixedArray[u32, 3]=fixed_new()
+	let n=cl_plan_tier2_text_promotions(edit rows: r.as_mut_slice(), pool: b"", kinds: b"\x07", parents: parents.as_slice(), edit sites: sites.as_mut_slice())
+	if n!=0 or r[4]!=1: return false
+	r[5]=0xffffffff
+	return cl_plan_tier2_text_promotions(edit rows: r.as_mut_slice(), pool: b"", kinds: b"\x07", parents: parents.as_slice(), edit sites: sites.as_mut_slice())==0xffffffff
+
+@export_abi
+pub fn test_cl_open_layer_span() -> bool:
+	facets fuel
+	var r: FixedArray[u32, 4]=fixed_new()
+	var ids: FixedArray[u32, 1]=fixed_new()
+	r[0]=65593
+	r[3]=2
+	if cl_layers(rows: r.as_slice(), text: b"\x03\x28", edit animations: ids.as_mut_slice())!=0: return false
+	if cl_layers(rows: r.as_slice(), text: b"\x03\x29", edit animations: ids.as_mut_slice())!=1: return false
+	r[2]=2
+	if cl_layers(rows: r.as_slice(), text: b"xx", edit animations: ids.as_mut_slice())!=1: return false
+	r[2]=3
+	return cl_layers(rows: r.as_slice(), text: b"\x03\x28", edit animations: ids.as_mut_slice())==0xffffffffffffffff
