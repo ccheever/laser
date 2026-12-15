@@ -326,3 +326,23 @@ The probe scan and exact mixed-block counts are in
 each assigned Rust path. A search across the port found no duplicate
 coverage rows. The four isolated probes deliberately fail name
 resolution. No unbound calls occur in the production join.
+
+## Current integration comparison
+
+Both offline unmodified suites exited 101. Stock and adapted each
+passed 2,275 Contract tests and all 19 exact-agent-mcp tests, with
+116 failures and four ignored in Contract. All ten static data cases,
+the inline transaction test and the ProductPicker case passed in both.
+Every failing test name and panic location matched. Comparing the
+first message line after each panic found one difference, the elapsed
+duration in forma_rows_check's worst-case write budget. Both runs
+failed that budget. This comparison does not imply identical full logs.
+
+The adapter build also reports an unused Code import and an unused
+icu_casemap dependency. The Rust workspace manifest is unchanged.
+K folds already canonical, percent-encoded ASCII URLs. The Rust
+oracle still exercises the ICU reference. The first stock refusal
+was for regions.container. Other tests included distinct failures,
+such as an unrepresented border radius style alternative. These are
+observed symptoms and remain outside the three editable source modules.
+The stock failure prevents an integrated pass.

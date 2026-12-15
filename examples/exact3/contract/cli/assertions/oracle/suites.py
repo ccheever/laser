@@ -46,3 +46,25 @@ def suites(root,work,rust,run,report):
             b=set(results['adapted'][key])
             delta[key]=dict(added=sorted(b-a),removed=sorted(a-b))
         report['integration_delta']=delta
+        compare_output(work,report)
+
+def compare_output(work,report):
+    """Distinguish equal failed names from identical panic locations and text."""
+    panics={}
+    for entry in report['rungs']['3']:
+        stage=entry['name']
+        if stage not in ('stock','adapted'):
+            continue
+        log=(work/(stage+'.log')).read_text(errors='replace')
+        entry['failure_summaries']=re.findall(r'^test result: FAILED.*',log,re.M)
+        entry['product_picker']='test llp1223_002::llp1223_pure_component_state_asserts ... ok' in log
+        entry['unused']=re.findall(r'^warning: unused (?:import|dependency).*',log,re.M)
+        raw=re.findall(r"^thread '(.+?)' \(\d+\) panicked at (.*?):\n([^\n]*)",log,re.M)
+        panics[stage]={name:(where,msg) for name,where,msg in raw}
+        entry['panic_names']=len(panics[stage])
+    a,b=panics['stock'],panics['adapted']
+    common=a.keys() & b.keys()
+    report['integration_delta']['panic_headers']=dict(
+        added=sorted(b.keys()-a.keys()),removed=sorted(a.keys()-b.keys()),
+        location_changed=sorted(n for n in common if a[n][0]!=b[n][0]),
+        first_message_line_changed=sorted(n for n in common if a[n][1]!=b[n][1]))
