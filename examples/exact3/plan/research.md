@@ -682,3 +682,19 @@ The [new entry baseline](oracle/entry_2f0700f0.csv) ran the same
 15 pairs of 200,000 calls. The medians were 6,172,293 ns for Rust,
 3,297,233 ns for K and 6,299,614 ns for the Rust control. The wide
 spread persists. Neither predicate allocates.
+
+## Builder pools
+
+The first slice uses separate ID chains for borrowed input strings
+copied into the pool and for completed assembler bodies. A duplicate
+reuses its earlier range. A resumed builder indexes old strings from
+the beginning so the last equal one shadows earlier IDs. The body
+index starts empty. A value appended to data never shares a range.
+
+The first native build certified 195 of 283 sites with 88 residual
+checks. Against the unmodified Rust builder, 4,096 generated batches
+made 1,050,624 calls each to string, code, no_data and data. K matched
+the IDs, offsets, lengths and final bytes. Removing the last byte
+failed every comparison. The two three-arm tests cover one Rust
+batch and the resume boundary. Edits to string deduplication, code
+sharing and data lengths each failed the tests.
