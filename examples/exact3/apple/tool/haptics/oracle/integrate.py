@@ -1,0 +1,109 @@
+import re,os,shutil,sys
+from pathlib import Path
+
+def stamp():
+    folder=Path("vendor/stamp")
+    chunks=[]
+    for name,decl in [("types","record AstWriter"),("lib","fn ast_eq"),("plist","fn ast_put")]:
+        text=(folder/(name+".lsrk")).read_text()
+        chunks.append(re.search("^"+decl+r"\b[^\n]*(?:\n\t[^\n]*)*",text,re.M)[0])
+    return "\n".join(chunks)+"\n"+(folder/"fs_confined.lsrk").read_text()
+
+def install(work,tree,root):
+    os.environ["AH_WORK"]=str(work)
+    tool=tree/"apple/tool"
+    shutil.copyfile("oracle/adapter/build.rs",tool/"build.rs")
+    adapter=Path("vendor/stamp/fs_confined.rs").read_text()
+    adapter=adapter.replace("use crate::{ast, StampError};","use super::k as ast; use exact_apple_stamp::StampError;")
+    (work/"confined.rs").write_text(adapter)
+    for name in ("haptics","ahap"):
+        rel=Path("apple/tool/src/build")/(name+".rs")
+        orig=(root/rel).read_text()
+        tests=orig[orig.index("#[cfg(test)]"):]
+        (tree/rel).write_text(Path("oracle/adapter",name+".rs").read_text()+"\n"+tests)
+        assert (tree/rel).read_text().endswith(tests)
+
+def record(log,row):
+    summaries=re.findall(r"test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored; \d+ measured; (\d+) filtered out",log)
+    if summaries:
+        row.update(zip(("passed","failed","ignored","filtered"),map(int,summaries[-1])))
+    if row["exit"] or not summaries:
+        row["failures"]=[x for x in log.splitlines() if x.endswith(" ... FAILED")]
+        row["output"]=log[-1500:].replace(os.environ["AH_WORK"],"$WORK")
+    print(row["command"],summaries[-1:] or "no summary",flush=True)
+    return summaries and not row["exit"] and row["passed"]>0
+
+def suites(work,tree,root,run):
+    install(work,tree,root)
+    old=os.environ.copy()
+    try:
+        os.environ.setdefault("CARGO_HOME",str(Path.home()/".cargo"))
+        os.environ.setdefault("RUSTUP_HOME",str(Path.home()/".rustup"))
+        home=work/"home"
+        home.mkdir(exist_ok=True)
+        os.environ.update(HOME=str(home),CARGO_NET_OFFLINE="true",CLANG_MODULE_CACHE_PATH=str(work/"clang"),
+                          SWIFT_MODULECACHE_PATH=str(work/"swift"),TMPDIR=str(work.parent.parent))
+        cmd=["cargo","test","--offline","--locked","-p"]
+        tests=[("scoped",["exact-apple-tool","--lib","--","build::ahap::","build::haptics::"]),
+               ("dependent",["exact-macos","--lib","--"]),
+               ("library",["exact-apple-tool","--lib","--"])]
+        if sys.platform=="darwin":
+            tests.insert(1,("playback",["exact-apple-tool","--test","haptic_playback","--"]))
+        passed=True
+        for name,flags in tests:
+            log,row=run(cmd+flags+["--test-threads=1"],name,tree,None)
+            passed=bool(record(log,row)) and passed
+        if sys.platform=="darwin":
+            original=(root/"apple/tool/tests/haptic_playback.rs").read_text()
+            (work/"probe.rs").write_text(original.split("fn run_probe(")[0]+Path("oracle/probe.rs").read_text())
+            run(["rustc","--test","--edition=2021","probe.rs","-L","native=.","-l","static=haptic","-o","probes"],"probe_build")
+            log,row=run([work/"probes","--test-threads=1"],"probes",tree/"apple",None)
+            passed=bool(record(log,row)) and passed
+        return passed
+    finally:
+        os.environ.clear()
+        os.environ.update(old)
+
+def stock(tree,root,run):
+    for name in ("haptics","ahap"):
+        rel=Path("apple/tool/src/build")/(name+".rs")
+        shutil.copyfile(root/rel,tree/rel)
+    name="ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result"
+    cmd=["cargo","test","--offline","--locked","-p","exact-apple-tool","--lib","--","--exact",name,"--test-threads=1"]
+    log,row=run(cmd,"stock",tree,None)
+    record(log,row)
+    row["reference"]=True
+    if row["exit"] and "Swift has " not in log:
+        raise RuntimeError(row)
+
+def bypass(work,tree,root,run):
+    import json
+    cases={
+        "validate":("Ok(Validation::default())","ahap","ahap_overlapping_events_and_automation"),
+        "read":("Ok(Self::default())","haptics","seeded_haptics_reject_unbound_cues_and_unsafe_or_missing_resources"),
+        "for_plan":("Ok(Self::default())","haptics","seeded_haptic_admission_requires_a_cue_source_and_valid_resource"),
+        "stage":("Ok(())","haptics","stage_only_declared_patterns_and_their_bundle_relative_audio"),
+        "action_prefix":('"exact_session_"',"haptics","seeded_haptic_links_follow_actions_gestures_and_patterns"),
+        "link":("()","haptics","seeded_haptic_links_follow_actions_gestures_and_patterns"),
+        "link_press":("false","haptics","press_feedback_sources_follow_the_controls_that_can_play_them"),
+    }
+    try:
+        for name,(value,module,_) in cases.items():
+            path=tree/f"apple/tool/src/build/{module}.rs"
+            src=path.read_text()
+            pos=src.index("{",src.index(f"fn {name}("))+1
+            path.write_text(src[:pos]+f'\nif std::env::var("AH_SKIP").as_deref()==Ok("{name}") {{return {value};}}\n'+src[pos:])
+        cmd=["cargo","test","--offline","--locked","-p","exact-apple-tool","--lib","--no-run","--message-format=json"]
+        log,_=run(cmd,"bypass_build",tree)
+        exe,=[r["executable"] for r in (json.loads(line) for line in log.splitlines() if line.startswith("{"))
+              if r.get("executable") and r["target"]["name"]=="exact_apple_tool"]
+        for name,(_,module,test) in cases.items():
+            os.environ["AH_SKIP"]=name
+            target=f"build::{module}::tests::{test}"
+            log,row=run([exe,"--exact",target],"skip_"+name,tree/"apple/tool",False)
+            row["skipped_entry"]=name
+            assert target+" ... FAILED" in log and "0 passed; 1 failed" in log,log[-1500:]
+        print("Adapter mutations refused",len(cases),flush=True)
+    finally:
+        os.environ.pop("AH_SKIP",None)
+        install(work,tree,root)

@@ -1,0 +1,65 @@
+pub fn test_haptics_precedence() -> bool:
+	return at_haptics_prefix(origin: true, captured: true, worker: false)==2 and at_haptics_prefix(origin: true, captured: true, worker: true)==3
+
+pub fn test_haptics_credit() -> bool:
+	var dst: FixedArray[u8,1]=fixed_new()
+	dst[0]=77
+	if at_ahap_validate(src: b"{}", edit dst: dst.as_mut_slice())>=-1 or dst[0]!=77: return false
+	if at_haptics_select(mapping: true, bindings: b"", log: b"", edit dst: dst.as_mut_slice())!=-2: return false
+	if at_haptics_press(universal: true, selected: false, edit dst: dst.as_mut_slice())!=-120: return false
+	if at_haptics_link(selection: b"\x00\x00", prefix: b"", actions: false, native: false, edit dst: dst.as_mut_slice())!=-2: return false
+	return dst[0]==77
+
+pub fn test_haptics_stale_read() -> bool:
+	let bindings=b"\x07\x00\x00\x00success\x0e\x00\x00\x00haptics/x.ahap"
+	var dst: FixedArray[u8,128]=fixed_new()
+	if at_haptics_select(mapping: true, bindings:, log: b"\x01\x00\x00\x00", edit dst: dst.as_mut_slice())!=0: return false
+	if at_haptics_select(mapping: true, bindings:, log: b"\x00\x00\x00\x00\x0e\x00\x00\x00haptics/y.ahap\x00\x00\x00\x00\x00", edit dst: dst.as_mut_slice())!=0: return false
+	if at_haptics_select(mapping: true, bindings: b"\xff\xff\xff\xff", log: b"", edit dst: dst.as_mut_slice())!=0: return false
+	return at_haptics_select(mapping: true, bindings: b"", log: b"x", edit dst: dst.as_mut_slice())==0
+
+pub fn test_haptics_admission_order() -> bool:
+	var dst: FixedArray[u8,128]=fixed_new()
+	if at_haptics_admit(count: 0, answered: 0, active: false, edit dst: dst.as_mut_slice())!=0: return false
+	for i in 0..<4:
+		if at_haptics_admit(count: 1, answered: i, active: false, edit dst: dst.as_mut_slice())!=as_i64(i+1): return false
+		if at_haptics_admit(count: 1, answered: i+1, active: true, edit dst: dst.as_mut_slice())!=0: return false
+	let msg=b"apple.haptics needs a haptic action, press cue, gesture or game world to play its cues"
+	return at_haptics_admit(count: 1, answered: 4, active: false, edit dst: dst.as_mut_slice())==as_i64(msg.len) and dst.as_slice().eq_at(0,msg)
+
+pub fn test_haptics_stage_steps() -> bool:
+	let selection=b"\x00\x00\x09\x00\x00\x00haptics/a\x01\x00\x00\x00z"
+	var dst: FixedArray[u8,64]=fixed_new()
+	var job: FixedArray[u32,6]=fixed_new()
+	if at_haptics_stage(selection:, cursor: 0, exists: true, failed: false, error: b"", edit job: job.as_mut_slice(), edit dst: dst.as_mut_slice())!=0 or job[0]!=1 or job[1]!=2: return false
+	if at_haptics_stage(selection:, cursor: 0, exists: true, failed: true, error: b"denied", edit job: job.as_mut_slice(), edit dst: dst.as_mut_slice())!=6 or job[0]!=3 or not dst.as_slice().eq_at(0,b"denied"): return false
+	if at_haptics_stage(selection:, cursor: 2, exists: true, failed: false, error: b"", edit job: job.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	if job[0]!=2 or job[1]!=selection.len or job[2]!=6 or job[3]!=9 or job[4]!=19 or job[5]!=1: return false
+	let msg=b"cannot stage haptics/a: denied"
+	if at_haptics_stage(selection:, cursor: 0, exists: false, failed: true, error: b"denied", edit job: job.as_mut_slice(), edit dst: dst.as_mut_slice())!=as_i64(msg.len) or job[0]!=3 or not dst.as_slice().eq_at(0,msg): return false
+	if at_haptics_stage(selection:, cursor: selection.len, exists: true, failed: false, error: b"", edit job: job.as_mut_slice(), edit dst: dst.as_mut_slice())!=0 or job[0]!=0: return false
+	return at_haptics_stage(selection:, cursor: 4294967295, exists: true, failed: false, error: b"", edit job: job.as_mut_slice(), edit dst: dst.as_mut_slice())==-1
+
+pub fn test_haptics_whitespace() -> bool:
+	for i in 0..<256:
+		let expected=i==9 or i==10 or i==12 or i==13 or i==32
+		if at_haptics_space(as_u8(i))!=expected: return false
+	return true
+
+pub fn test_haptics_stage_storage() -> bool:
+	var short: FixedArray[u32,5]=fixed_new()
+	var job: FixedArray[u32,6]=fixed_new()
+	var dst: FixedArray[u8,1]=fixed_new()
+	let empty=b"\x00\x00"
+	if at_haptics_stage(selection: empty, cursor: 0, exists: false, failed: false, error: b"", edit job: short.as_mut_slice(), edit dst: dst.as_mut_slice())!=-1: return false
+	let truncated=b"\x00\x00\x09\x00\x00\x00haptics/a\x01\x00\x00\x00"
+	return at_haptics_stage(selection: truncated, cursor: 0, exists: false, failed: false, error: b"", edit job: job.as_mut_slice(), edit dst: dst.as_mut_slice())==-1
+
+// The same file supplied different bytes to the first read and the waveform read.
+pub fn test_haptics_pattern_wins() -> bool:
+	facets no_gc, fuel
+	let bindings=b"\x07\x00\x00\x00success\x0e\x00\x00\x00haptics/x.ahap"
+	let log=b"\x00\x00\x00\x00\x0e\x00\x00\x00haptics/x.ahap\x00m\x00\x00\x00{\x22Version\x22:1,\x22Pattern\x22:[{\x22Event\x22:{\x22Time\x22:0,\x22EventType\x22:\x22AudioCustom\x22,\x22EventWaveformPath\x22:\x22haptics/x.ahap\x22}}]}\x88\x00\x00\x00\x0e\x00\x00\x00haptics/x.ahap\x00\x07\x00\x00\x00changed"
+	var dst: FixedArray[u8,152]=fixed_new()
+	let n=at_haptics_select(mapping: true, bindings:, log:, edit dst: dst.as_mut_slice())
+	return n==152 and dst.as_slice().eq_at(0,b"\x01\x01\x07\x0e\x00\x00\x00haptics/x.ahap\x0e\x00\x00\x00haptics/x.ahapm\x00\x00\x00{\x22Version\x22:1,\x22Pattern\x22:[{\x22Event\x22:{\x22Time\x22:0,\x22EventType\x22:\x22AudioCustom\x22,\x22EventWaveformPath\x22:\x22haptics/x.ahap\x22}}]}")

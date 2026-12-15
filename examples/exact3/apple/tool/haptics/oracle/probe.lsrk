@@ -1,0 +1,13 @@
+// Test driver only. NUL separators preserve the swiftc argument boundaries.
+// Relative paths are resolved by the host with its cwd set to apple/.
+pub fn at_haptics_probe(source, probe, flags: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var buf: Arena[u8]=arena_new(0)
+	at_haptics_add(edit buf:, s: b"swiftc\x00-parse-as-library\x00-warnings-as-errors\x00")
+	at_haptics_add(edit buf:, s: flags)
+	at_haptics_add(edit buf:, s: b"haptics/")
+	at_haptics_add(edit buf:, s: source)
+	at_haptics_add(edit buf:, s: b".swift\x00tool/tests/haptics/")
+	at_haptics_add(edit buf:, s: probe)
+	at_haptics_add(edit buf:, s: b".swift\x00-o")
+	return at_haptics_publish(bytes: buf.as_slice(), edit dst:)

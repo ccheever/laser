@@ -1,6 +1,6 @@
 from "pull.lsrk" import base_pull
 from "json.lsrk" import base_unquote
-from "text.lsrk" import base_scalar, base_whitespace
+from "text.lsrk" import base_scalar, base_whitespace, base_validate, base_control, base_compare
 from "number.lsrk" import base_digits, base_display
 
 // A container's next index skips all children. Text spans refer to a
@@ -10,6 +10,7 @@ record AtHapticToken:
 	next: u32
 	start: u32
 	size: u32
+	bits: u64
 	value: f64
 
 fn at_haptics_space(c: u8) -> bool:
@@ -46,7 +47,7 @@ fn at_haptics_parse(src: Slice[u8], edit text: Slice[u8], edit t: Arena[AtHaptic
 	var state: FixedArray[u32,135]=fixed_new()
 	var indexes: FixedArray[u32,128]=fixed_new()
 	var after: FixedArray[u32,1]=fixed_new()
-	if not t.push(AtHapticToken(tag: 0, next: 1, start: 0, size: 0, value: 0.0)): return 36
+	if not t.push(AtHapticToken(tag: 0, next: 1, start: 0, size: 0, bits: 0, value: 0.0)): return 36
 	while true:
 		let tag=base_pull(s: src, edit state: state.as_mut_slice())
 		offset=state[0]
@@ -66,7 +67,7 @@ fn at_haptics_parse(src: Slice[u8], edit text: Slice[u8], edit t: Arena[AtHaptic
 			if n<0 or after[0]!=state[4]: return 36
 			size=as_u32(n)
 		let bits=as_u64(state[5])|(as_u64(state[6])<<32)
-		let item=AtHapticToken(tag:, next: t.len+1, start:, size:, value: at_haptics_num(tag:, bits:))
+		let item=AtHapticToken(tag:, next: t.len+1, start:, size:, bits:, value: at_haptics_num(tag:, bits:))
 		if not t.push(item): return 36
 		if t.len==2 and tag!=3: return 0
 	return 36
