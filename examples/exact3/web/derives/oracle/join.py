@@ -58,6 +58,12 @@ def combined(work):
         deps=expressions(out)
     finally:
         os.chdir(root)
+    # The active walk uses the plan decoder already in the expression
+    # closure. Only the lookup helper from auth is needed by walk.
+    lookup=re.search(r'(?m)^fn web_active_index\([^\n]*(?:\n\t[^\n]*)*',
+                     Path('../active/auth.lsrk').read_text())[0]
+    deps+='\n'+Path('../facts/payloads.lsrk').read_text()+'\n'+lookup
+    deps+='\n'+Path('../active/walk.lsrk').read_text()
     ours=(work/'webderives.lsrk').read_text()
     base=(out/'text.lsrk').read_text()
     lines=[re.search(r'(?m)^pub fn base_compare\([^\n]*(?:\n\t[^\n]*)*',base)[0]]
