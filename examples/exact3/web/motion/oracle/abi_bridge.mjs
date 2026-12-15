@@ -15,16 +15,16 @@ async function module(path, lengths){
   })
   return {w,p,ptr,arrays}
 }
-const caller=await module(process.argv[2],[128,10,17,-512,64,9216,32768,32768])
-const engine=await module(process.argv[3],[32768,80,-512,32768])
+const caller=await module(process.argv[2],[128,10,17,-512,64,9216,32768,32768,2048])
+const engine=await module(process.argv[3],[32768,80,-512,32768,2048])
 const [s,m,a,text,hits,events,ops,reply]=caller.arrays
 const [state,args,t,b]=engine.arrays
-const ret=new BigUint64Array(caller.w.memory.buffer,caller.p+64,1)
+const ret=new BigUint64Array(caller.w.memory.buffer,caller.p+72,1)
 assert.equal(caller.w.laser_test_wm_browser_loans(caller.p+80),0)
 assert.equal(caller.ptr[20],0)
 function invoke(){
   const p=caller.p
-  assert.equal(caller.w.laser_wm_abi(p,p+8,p+16,p+24,p+32,p+40,p+48,p+56,p+64),0)
+  assert.equal(caller.w.laser_wm_abi(p,p+8,p+16,p+24,p+32,p+40,p+48,p+56,p+64,p+72),0)
   return ret[0]
 }
 function send(){
@@ -38,8 +38,8 @@ function send(){
   engine.ptr[5]=Number(s[3])
   const p=engine.p
   if(!state[1])state[1]=1n
-  assert.equal(engine.w.laser_wm_call(p,p+8,p+16,p+24,p+32),0)
-  const n=engine.ptr[8]
+  assert.equal(engine.w.laser_wm_call(p,p+8,p+16,p+24,p+32,p+40),0)
+  const n=engine.ptr[10]
   assert(n>0 && n<=b.length)
   s[0]=2n
   s[2]=BigInt(n)

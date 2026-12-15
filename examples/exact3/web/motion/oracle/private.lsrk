@@ -2,22 +2,23 @@
 @export_abi
 pub fn test_wm_capacity() -> u32:
 	facets no_gc, fuel
+	var edges: FixedArray[f64,2048]=fixed_new()
 	var s: FixedArray[u64,3072]=fixed_new()
 	var b: FixedArray[u64,256]=fixed_new()
 	var a: FixedArray[u64,17]=fixed_new()
-	let made=wm_call(edit s: s.as_mut_slice(),a: a.as_slice(),text: b"",edit b: b.as_mut_slice())
+	let made=wm_call(edit s: s.as_mut_slice(),a: a.as_slice(),text: b"",edit b: b.as_mut_slice(),edit edges: edges.as_mut_slice())
 	if made!=1 or s[1]!=1: return 1
 	a[0]=3
 	a[1]=7
 	a[4]=f64_to_bits(52.0)
-	let short=wm_call(edit s: s.as_mut_slice().take_mut(128),a: a.as_slice(),text: b"",edit b: b.as_mut_slice())
+	let short=wm_call(edit s: s.as_mut_slice().take_mut(128),a: a.as_slice(),text: b"",edit b: b.as_mut_slice(),edit edges: edges.as_mut_slice())
 	if short!=0 or b[0]!=2144 or b[1]!=256 or s[0]!=0: return 2
-	let retry=wm_call(edit s: s.as_mut_slice(),a: a.as_slice(),text: b"",edit b: b.as_mut_slice())
+	let retry=wm_call(edit s: s.as_mut_slice(),a: a.as_slice(),text: b"",edit b: b.as_mut_slice(),edit edges: edges.as_mut_slice())
 	if retry!=1 or s[0]!=1 or s[1]!=1: return 3
 	s[1]=WM_INVALID
 	a[0]=10
 	a[3]=4
-	let hold=wm_call(edit s: s.as_mut_slice(),a: a.as_slice(),text: b"",edit b: b.as_mut_slice())
+	let hold=wm_call(edit s: s.as_mut_slice(),a: a.as_slice(),text: b"",edit b: b.as_mut_slice(),edit edges: edges.as_mut_slice())
 	if hold!=1 or b[0]!=5 or s[1]!=WM_INVALID or s[WM_HEADER+WM_FIRST+4*WM_SLOT+9]!=0: return 4
 	return 0
 

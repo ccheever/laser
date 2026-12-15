@@ -269,11 +269,11 @@ for(const [i,line] of readFileSync("oracle/trace.txt","utf8").trimEnd().split("\
   if(w.seed)S[120]=BigInt(process.env.WM_FAULT)
   A.set(values.slice(0,+n))
   T.set(Buffer.from(text,"hex"))
-  U.set([S.byteOffset,S.length,A.byteOffset,+n,T.byteOffset,text.length/2,B.byteOffset,B.length])
-  assert.equal(w.laser_wm_call(base,base+8,base+16,base+24,base+32),0)
+  U.set([S.byteOffset,S.length,A.byteOffset,+n,T.byteOffset,text.length/2,B.byteOffset,B.length,base+404000,2048])
+  assert.equal(w.laser_wm_call(base,base+8,base+16,base+24,base+32,base+40),0)
   if(A[0]===0n) S[1]=serialCursor
   serialCursor=S[1]
-  assert.equal(U[8],+m,'length at row '+i)
+  assert.equal(U[10],+m,'length at row '+i)
   for(let j=0;j<+m;j++)assert.equal(B[j],values[+n+j],'row '+i+' word '+j)
 }
 if(process.argv[4])writeFileSync(process.argv[4],rows.map(r=>JSON.stringify(r)).join("\n")+"\n")

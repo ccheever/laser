@@ -1,7 +1,7 @@
 // Inputs are padded to 17 words. Status 1 success, 0 absent, 2..5 engine
 // errors. A zero length is a storage request with required sizes in b[0..2].
 @export_abi
-fn wm_call(edit s: Slice[u64], a: Slice[u64], text: Slice[u8], edit b: Slice[u64]) -> u32:
+fn wm_call(edit s: Slice[u64], a: Slice[u64], text: Slice[u8], edit b: Slice[u64], edit edges: Slice[f64]) -> u32:
 	if a.len<17 or b.len<2: return MOTION_NONE
 	let op=as_u32(a[0])
 	var required=WM_HEADER
@@ -16,7 +16,15 @@ fn wm_call(edit s: Slice[u64], a: Slice[u64], text: Slice[u8], edit b: Slice[u64
 			var need=1
 			if op==31:
 				need=as_u32(motion_dsl_capacity(text)>>32)
-				if need>256: need=256
+				if need>536870911: return MOTION_NONE
+				if need*5>edges.len:
+					b[0]=as_u64(need)*5
+					return 0xfffffffe
+				if need>256:
+					let extra=as_u64(need-256)*8
+					if as_u64(memory)+extra+160000>=4294967296: return MOTION_NONE
+					memory+=as_u32(extra)
+					need=256
 			memory+=need*(WM_PROGRAM+320)
 			let n=wm_find(s:,id: a[1])
 			if n==required or s[n]!=a[1]: memory+=WM_ROW
@@ -71,7 +79,7 @@ fn wm_call(edit s: Slice[u64], a: Slice[u64], text: Slice[u8], edit b: Slice[u64
 				if (i<31 or i>35) and (i<112 or i>=253): s[q+i]=0
 	else if op==5:
 		if node!=0:
-			let detached=wm_gesture(edit s:,node:,a:,text:,edit b:)
+			let detached=wm_gesture(edit s:,node:,a:,text:,edit b:,edit edges:)
 			let erased=wm_erase(edit s:,node:)
 	else if op==6: s[node+1]=wm_flag(a[3]==0)
 	else if op==7: b[0]=wm_flag(node==0 or s[node+1]==0)
@@ -98,6 +106,6 @@ fn wm_call(edit s: Slice[u64], a: Slice[u64], text: Slice[u8], edit b: Slice[u64
 		for i in 0..<3:
 			b[14+i]=s[q+14+i]
 		return 17
-	else if op>=30 and op<=37: return wm_gesture(edit s:,node:,a:,text:,edit b:)
+	else if op>=30 and op<=37: return wm_gesture(edit s:,node:,a:,text:,edit b:,edit edges:)
 	else: b[0]=0
 	return 1

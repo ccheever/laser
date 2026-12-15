@@ -58,7 +58,7 @@ fn wm_reply(edit m: Slice[u64],op: u32,b: Slice[u64],n: u32,edit events: Slice[u
 	return wm_flag(ok)
 
 @export_abi
-fn wm_abi(edit s: Slice[u64],edit m: Slice[u64],raw: Slice[u64],edit text: Slice[u8],edit hits: Slice[u64],edit events: Slice[u64],edit ops: Slice[u64],edit reply: Slice[u64]) -> u64:
+fn wm_abi(edit s: Slice[u64],edit m: Slice[u64],raw: Slice[u64],edit text: Slice[u8],edit hits: Slice[u64],edit events: Slice[u64],edit ops: Slice[u64],edit reply: Slice[u64],edit edges: Slice[f64]) -> u64:
 	let op=as_u32(raw[0])
 	let id=raw[1]
 	if op==40:
@@ -116,15 +116,20 @@ fn wm_abi(edit s: Slice[u64],edit m: Slice[u64],raw: Slice[u64],edit text: Slice
 	var len=0
 	if op==1 or op==31:
 		if op==31 and a[2]>m[6]: return 0
+		if op==1 and a[2]>m[6]: return 0xfffffffffffffffe
 		len=as_u32(a[2])
 	if op==18:
 		if ops.len<2: return wm_grow(edit m:,slot: 2,old: ops.len,need: 256)
-		let n=wm_call(edit s:,a: a.as_slice(),text: text.take(0),edit b: ops)
+		let n=wm_call(edit s:,a: a.as_slice(),text: text.take(0),edit b: ops,edit edges:)
 		if n==0: return wm_grow(edit m:,slot: 2,old: ops.len,need: as_u32(ops[1]))
 		return wm_reply(edit m:,op:,b: ops,n:,edit events:)
 	if reply.len<2: return wm_grow(edit m:,slot: 3,old: reply.len,need: 256)
-	// Rust slices IO directly for transitions. A length past the loan traps.
-	let n=wm_call(edit s:,a: a.as_slice(),text: text.take(as_u32(m[6])).take(len),edit b: reply)
+	// Ask the host for space before a consuming event operation.
+	if a[0]>=33 and a[0]<=37:
+		let need=as_u32(s[59])*400
+		if need>events.len: return wm_grow(edit m:,slot: 5,old: events.len,need:)
+	let n=wm_call(edit s:,a: a.as_slice(),text: text.take(len),edit b: reply,edit edges:)
+	if n==0xfffffffe: return wm_grow(edit m:,slot: 4,old: edges.len,need: as_u32(reply[0]))
 	if n==0:
 		if reply[1]>as_u64(reply.len): return wm_grow(edit m:,slot: 3,old: reply.len,need: as_u32(reply[1]))
 		return wm_grow(edit m:,slot: 0,old: s.len,need: as_u32(reply[0]))

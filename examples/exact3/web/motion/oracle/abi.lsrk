@@ -1,6 +1,7 @@
 @export_abi
 pub fn test_wm_abi() -> u32:
 	facets no_gc, fuel
+	var edges: FixedArray[f64,2048]=fixed_new()
 	let data=WM_ABI
 	var s: FixedArray[u64, 32768]=fixed_new()
 	var a: FixedArray[u64, 17]=fixed_new()
@@ -23,7 +24,7 @@ pub fn test_wm_abi() -> u32:
 			p+=8
 		let op=a[0]
 		if op!=45 and op!=46:
-			let got=wm_abi(edit s: s.as_mut_slice(),edit m: m.as_mut_slice(),raw: a.as_slice(),edit text: text.as_mut_slice(),edit hits: hits.as_mut_slice(),edit events: events.as_mut_slice(),edit ops: ops.as_mut_slice(),edit reply: reply.as_mut_slice())
+			let got=wm_abi(edit s: s.as_mut_slice(),edit m: m.as_mut_slice(),raw: a.as_slice(),edit text: text.as_mut_slice(),edit hits: hits.as_mut_slice(),edit events: events.as_mut_slice(),edit ops: ops.as_mut_slice(),edit reply: reply.as_mut_slice(),edit edges: edges.as_mut_slice())
 			if expected!=WM_INVALID and got!=expected: return row
 		if op==40:
 			for i in 0..<size:
