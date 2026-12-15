@@ -12,7 +12,7 @@ if os.environ.get('KMUTATE_ROOT'):
     sys.exit(subprocess.run([os.environ['LASER'],'test',test,'--pilot-fuel','200000000','--json']).returncode)
 
 def audit(source,cases,limit):
-    root=work/'audit'
+    root=work/os.environ.get('AUDIT_ROOT','audit')
     root.mkdir(exist_ok=True)
     os.environ['MUTATION_STAGE']=str(root)
     sanitizer=source[source.index('\nfn web_sanitize_append'):]
@@ -20,7 +20,9 @@ def audit(source,cases,limit):
     data={}
     for path in map(Path,Path('order').read_text().splitlines()):
         if path.parts[0]=='vendor' or 'fn ' not in path.read_text(): continue
+        if os.environ.get('AUDIT_ONLY') and path.stem not in os.environ['AUDIT_ONLY'].split(','): continue
         result=root/(path.stem+'.tsv')
+        result.unlink(missing_ok=True)
         args=['kmutate',str(path),'--root','.','--seed','1','--max',str(limit),'--out',str(result),
               '--run','python3 -B oracle/mutants.py']
         print(' '.join(args),flush=True)

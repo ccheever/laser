@@ -24,6 +24,7 @@ def load():
     return json.loads(gzip.decompress(file.read_bytes()))
 
 labels={
+  'runtime':'writes scheduled',
   'gate':'keyed count gate mounted stand',
   'request_template':'source writes scheduled',
   'checkpoint':'source late instances',
@@ -39,6 +40,16 @@ labels={
 }
 
 def tests(rows,lit):
+    # Cover the constant-backed API with captured, unedited browser inputs.
+    import re
+    source=Path('assets.lsrk').read_text()
+    literal=re.search(r'WEB_MUTATION_RUNTIME: Slice\[u8\]\s*=\s*(b".*")',source).group(1)
+    import ast
+    runtime=ast.literal_eval(literal).decode()
+    extra=[['runtime',f,[],ans,case] for op,f,a,ans,case in rows
+           if op=='request_template' and a==[runtime]]
+    assert extra
+    rows=rows+extra
     values={}
     def const(s):
         if len(s)<30: return lit(s)
@@ -48,7 +59,7 @@ def tests(rows,lit):
     for i,(op,f,args,answer,_) in enumerate(rows):
         want=next(iter(answer.values()))
         length=len(want.encode())
-        size=max([length]+[len(a.encode()) for a in args])+512
+        size=max([length,len(runtime.encode()) if op=='runtime' else 0]+[len(a.encode()) for a in args])+512
         start=[f'pub fn test_web_mutation_{op}_{i}() -> bool:', 'facets fuel',
                f'var buf: FixedArray[u8, {size}]=fixed_new()']
         text=[const(s) for s in args]

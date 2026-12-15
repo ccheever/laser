@@ -9,6 +9,21 @@ def offline(cmd):
         cmd=[sys.executable,'-B',str(Path('../oracle/offline.py').resolve())]+cmd
     return cmd
 
+def totals(output):
+    # Some tests print the complete stdout of nested libtest invocations.
+    # Only the last result per Cargo target counts in the enclosing suite.
+    result=dict(passed=0,failed=0,ignored=0,failures=[])
+    for group in re.split(r'(?m)^     Running |^   Doc-tests ',output):
+        summaries=re.findall(r'(?m)^test result: [^\n]*?(\d+) passed; (\d+) failed; (\d+) ignored;',group)
+        if not summaries: continue
+        for key,value in zip(('passed','failed','ignored'),summaries[-1]):
+            result[key]+=int(value)
+        if int(summaries[-1][1]):
+            failures=group.rsplit('\nfailures:\n',1)[-1].split('\ntest result:',1)[0]
+            result['failures']+=re.findall(r'(?m)^    (\S+)$',failures)
+    result['failures'].sort()
+    return result
+
 def suites(work,ref,run,full=False):
     label='reference' if ref else 'linked'
     tree=prepare(work,ref,run)
@@ -18,6 +33,10 @@ def suites(work,ref,run,full=False):
     if ref:
         trace.write_text('')
         env['MUTATION_TRACE']=str(trace)
+    elif not full:
+        trace=work/'calls.tsv'
+        trace.write_text('')
+        env['MUTATION_CALLS']=str(trace)
     tests=[('templates',['-p','exact-static-web','--lib','--','mutation::']),
            ('saves',['-p','exact-static-web','--test','collection','--test','saves'])]
     if full:
@@ -31,12 +50,11 @@ def suites(work,ref,run,full=False):
         with log.open('w') as out:
             rc=subprocess.run(cmd,cwd=tree,env=env,stdout=out,stderr=subprocess.STDOUT).returncode
         output=log.read_text()
-        counts={k:sum(map(int,re.findall(r'test result: [^\n]*?(\d+) '+k,output))) for k in ['passed','failed','ignored']}
+        counts=totals(output)
         results[key]=dict(counts,exit=rc,command=' '.join(cmd))
         print(key,results[key],flush=True)
         if rc or not counts['passed']:
             print(output[-2000:],flush=True)
-            results[key]['failures']=re.findall(r'(?m)^test (.*) \.\.\. FAILED$',output)
             if 'error[E' in output: break
     (work/(label+('-full' if full else '')+'.json')).write_text(json.dumps(results))
     return results

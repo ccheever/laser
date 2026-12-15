@@ -28,6 +28,10 @@ fn main() {
         }
         (start.elapsed().as_nanos(),capacity)
     };
+    if let Some(side) = std::env::args().nth(1) {
+        black_box(batch(side == "k"));
+        return;
+    }
     for k in 0..=1 {
         for n in 0..=2 {
             assert_eq!(emit(true,k,&rows[..n],"\"\""),emit(false,k,&rows[..n],"\"\""));

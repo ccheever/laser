@@ -1,13 +1,11 @@
 """Contrast adapter failures with the untouched crate, using the same offline runner."""
 from pathlib import Path
 import json,os,re,shutil,subprocess,sys
-from suites import offline
+from suites import offline,totals
 
 def collect(path):
     data=path.read_text()
-    result={key: sum(map(int,re.findall(r'test result: [^\n]*?(\d+) '+key,data))) for key in ('passed','failed','ignored')}
-    failures=re.findall(r'(?m)^test (?!result: )(.*) \.\.\. FAILED$',data)
-    result['failures']=sorted(failures)
+    result=totals(data)
     result['failed_targets']=sorted(set(re.findall(r'(?m)^error: test failed, to rerun pass .+? --test ([^\s\x60]+)',data)))
     return result
 
@@ -40,7 +38,7 @@ def contrast(work):
         cmd=['cargo','test','--offline','--locked','--no-fail-fast','-p',crate]
         if group=='web':
             for target in observed['failed_targets']: cmd+=['--test',target]
-            if '--lib' in linked.read_text():cmd+=['--lib']
+            if re.search(r'error: test failed, to rerun pass .*? --lib',linked.read_text()):cmd+=['--lib']
             if not observed['failed']:continue
         print(' '.join(cmd),flush=True)
         with stock.open('w') as output:
