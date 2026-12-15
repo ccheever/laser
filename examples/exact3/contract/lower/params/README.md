@@ -35,9 +35,9 @@ The 16 production files in sources.txt total 1,887 lines. The six
 unchanged files in vendor.txt add 854 lines in standalone mode. The
 aggregate reads those dependencies from the lead using base.txt.
 
-Scaffolding is excluded from implementation counts. The three Rust
-drivers have 2,086 lines and the adapter Rust files 1,009. The two
-adapter Python scripts have 235 lines, the other Python scripts 450.
+Scaffolding is excluded from implementation counts. The four Rust
+drivers have 2,177 lines and the adapter Rust files 1,009. The two
+adapter Python scripts have 235 lines, the other Python scripts 475.
 The K replay has 668 lines, five reproducers 44, the shell scripts 26
 and the Wasm runner 13. There are 576 fixed vector records. The build
 writes generated checks, joined sources and ABI files to CARGO_TARGET_DIR.
@@ -87,6 +87,10 @@ sign of zero.
   report a successful call before the generated run can finish.
   The main check includes this step. Selection cases use projections
   of the Rust rules. See research.md for the precise boundaries.
+* `python3 -B oracle/mixed.py` after a full check reuses its native
+  build for a separate differential probe. It tests 20,000 sets of
+  declarations with 42 queries each, including empty and repeated
+  spellings. This is additional to the generated comparison groups.
 * `./check.sh replay` runs the committed K tests and vectors.
   `./check.sh library` builds the static library and ABI in
   CARGO_TARGET_DIR/cl_params_library. Neither mode reads Rust.
