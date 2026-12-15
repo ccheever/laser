@@ -1,0 +1,31 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "source": "18ebf8455bfe2aabce825a85786a9e8ec553e87513383ef36e8610f95c14f77f",
+  "vectors": "4bdbb1bcd522da84accc4204d7e5f6414648358ea86b286a7036363361eacac3",
+  "commands": [
+    "laser test parity.lsrk",
+    "laser verify groups.lsrk --lean",
+    "laser build groups.lsrk --release --lean --static-lib libgroups.a --emit-abi abi",
+    "laser build suite.lsrk --target=wasm32 --release --lean --wasm-export laser_test_cl_groups_accessory_0 --wasm-export laser_test_cl_groups_accessory_10 --wasm-export laser_test_cl_groups_accessory_20 --wasm-export laser_test_cl_groups_accessory_30",
+    "node ./oracle/wasm.js 4",
+    "rustc --edition=2024 accessory.rs -o accessory",
+    "./accessory",
+    "laser test fault.lsrk",
+    "rustc --version"
+  ],
+  "rung1": {
+    "approved": 308,
+    "residual": 153
+  },
+  "rung2": {
+    "parity": 4,
+    "wasm": 4,
+    "vectors": {
+      "accessory": 34
+    },
+    "mutations": 1
+  }
+}

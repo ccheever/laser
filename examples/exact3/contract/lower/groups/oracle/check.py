@@ -55,6 +55,19 @@ assert passed==total>0 and '3-arm parity' in parity
 verify=run('verify',laser,'verify','groups.lsrk','--lean')
 approved,sites=map(int,re.search(r'(\d+)/(\d+) sites Lean-certified',verify).groups())
 run('build',laser,'build','groups.lsrk','--release','--lean','--static-lib','libgroups.a','--emit-abi','abi')
+if mode==['bench']:
+    import resource,statistics
+    harvest()
+    rust=(work/'accessory.rs').read_text().split('fn main()')[0]
+    (work/'bench.rs').write_text(rust+(here/'bench.rs').read_text())
+    run('opt','rustc','--edition=2024','-O','bench.rs','-L.','-lstatic=groups','-o','bench')
+    raw=run('timings','./bench')
+    pairs=[list(map(int,line.split())) for line in raw.splitlines()]
+    ratio=[k/r for r,k,n in pairs]
+    print("accessory 700000 calls, ns: Rust K Rust",raw,sep='\n')
+    print("K/Rust (min, median, max)",min(ratio),statistics.median(ratio),max(ratio))
+    print("Rust control",statistics.median(n/r for r,k,n in pairs))
+    sys.exit()
 suite=source+tests.replace('pub fn test_cl_groups_', '@export_abi\npub fn test_cl_groups_')
 (work/'suite.lsrk').write_text(suite)
 names=re.findall(r'^pub fn (test_cl_groups_\w+)\(',suite,re.M)

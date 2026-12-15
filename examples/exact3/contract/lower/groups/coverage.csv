@@ -1,14 +1,14 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 contract/lower/src/cells.rs,74,src,untouched,0,,
 contract/lower/src/disabled_look.rs,69,src,untouched,0,,
-contract/lower/src/grouped.rs,1500,src,untouched,0,,
+contract/lower/src/grouped.rs,1500,src,partial,2,grouped.lsrk,Accessory only. computed_list sides longhands and section traversal pending.
 contract/lower/src/grouped/actions.rs,135,src,untouched,0,,
 contract/lower/src/grouped/cell.rs,337,src,untouched,0,,
 contract/lower/src/grouped/inputs.rs,86,src,untouched,0,,
 contract/lower/src/grouped/lines.rs,186,src,untouched,0,,
 contract/lower/src/grouped/messages.rs,220,src,untouched,0,,
 contract/lower/src/grouped/native.rs,93,src,untouched,0,,
-contract/lower/src/grouped/shadow.rs,191,src,untouched,0,,
+contract/lower/src/grouped/shadow.rs,191,src,untouched,0,,keyframes constant and motion pending
 contract/lower/src/grouped/title.rs,86,src,untouched,0,,
 contract/lower/src/grouped/value.rs,176,src,untouched,0,,
 contract/lower/src/row_look.rs,50,src,untouched,0,,
