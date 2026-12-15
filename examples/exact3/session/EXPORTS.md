@@ -279,3 +279,11 @@ Import SesWaitSender(seq, sender, kind, checkpoint, result) from
 sequence. ses_sender_take consumes a sender token for rejection (1),
 completion (2) or a missed bound (3). For a queued wait the verdict's
 checkpoint wins when present, including a late finish.
+
+## Verification workers
+
+Import SesVerifyCall(verifier, app, flags, depth, states, merge, state,
+verdict) from `shared/verifier.lsrk`. ses_verify_call stores the walk
+bounds. Bits 0 and 1 retain depth and states presence. ses_verify_take
+returns a registered verifier, -1 if unavailable or -2 for a missing
+app. ses_verify_return records the unique verdict.

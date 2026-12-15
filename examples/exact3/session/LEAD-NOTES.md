@@ -548,3 +548,11 @@ ses_sender_take from shared/wait_sender.lsrk. Store one row per parked
 request. On immediate rejection or a terminal ses_handle_wake decision,
 take the sender before the host send. Do not retry a disconnected
 receiver. Compact the parallel rows with the existing wait table.
+
+## jobs
+
+For Verifier in handles.rs use SesVerifyCall, ses_verify_call,
+ses_verify_take and ses_verify_return from shared/verifier.lsrk.
+Preserve Some(0) with the presence bits. Check the absent verifier
+before the app. Launch only after the stage write succeeds. Give the
+registered verifier the app and bounds without any session checkpoint.
