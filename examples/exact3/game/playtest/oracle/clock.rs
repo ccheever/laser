@@ -69,7 +69,7 @@ pub fn run() {
                     StopReason::FactChanged { .. } => 13,
                     StopReason::FactThreshold { .. } => 14,
                 };
-                row.extend([out.ticks_run as u8, tag]);
+                row.extend([u8::try_from(out.ticks_run).unwrap(), tag]);
                 for i in 0..=out.ticks_run {
                     if i > 0 {
                         sim.step(1).unwrap();
@@ -104,7 +104,7 @@ pub fn run() {
         let mut row = n.to_le_bytes().to_vec();
         row.extend(obs.dropped_events.to_le_bytes());
         let events = obs.events.unwrap();
-        row.extend((events.len() as u32).to_le_bytes());
+        row.extend((u32::try_from(events.len()).unwrap()).to_le_bytes());
         for (tick, _) in events {
             row.extend((tick.0 as u16).to_le_bytes());
         }
@@ -128,7 +128,7 @@ pub fn directory() {
             let saved = s.save_checkpoint(*key);
             row.push(saved.is_ok() as u8);
             let obs = s.observe(ObserveMask::STATE, &LookFilter::default(), ViewId(0));
-            row.push(obs.checkpoints.len() as u8);
+            row.push(u8::try_from(obs.checkpoints.len()).unwrap());
             for name in obs.checkpoints {
                 field(&mut row, name.as_bytes());
             }
@@ -176,9 +176,9 @@ pub fn schedules() {
             row.extend(hold.to_le_bytes());
             row.extend(x.to_le_bytes());
             row.extend(
-                (s.observe(ObserveMask::STATE, &LookFilter::default(), ViewId(0))
+                u32::try_from(s.observe(ObserveMask::STATE, &LookFilter::default(), ViewId(0))
                     .held_actions
-                    .len() as u32)
+                    .len()).unwrap()
                     .to_le_bytes(),
             );
             let r = match kind {

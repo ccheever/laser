@@ -30,7 +30,7 @@ fn codec(src: &[u8], decode: bool) {
         _ => panic!(),
     };
     row.push(err);
-    row.extend((src.len() as u32).to_le_bytes());
+    row.extend((u32::try_from(src.len()).unwrap()).to_le_bytes());
     row.extend(src);
     row.extend(data);
     emit("codec", &row);
@@ -125,7 +125,7 @@ fn looks() {
                 None => original::group_owner_actionability(&snap, cap),
             };
             let src = wire::pack(&snap, if target.is_some() { 1 } else { cap }, target);
-            let mut row = (src.len() as u32).to_le_bytes().to_vec();
+            let mut row = (u32::try_from(src.len()).unwrap()).to_le_bytes().to_vec();
             row.extend(src);
             row.extend((truncated as u32).to_le_bytes());
             for v in rows {
@@ -138,7 +138,7 @@ fn looks() {
                 for x in v.rect_px.into_iter().chain(v.action_point_px.unwrap_or_default()) {
                     row.extend(x.to_le_bytes());
                 }
-                row.extend((v.occluded_by.len() as u32).to_le_bytes());
+                row.extend((u32::try_from(v.occluded_by.len()).unwrap()).to_le_bytes());
                 let mut covers = snap.seen.iter().flat_map(|s| &s.occluded_by).enumerate();
                 for pair in v.occluded_by {
                     row.extend((covers.find(|(_, p)| **p == pair).unwrap().0 as u32).to_le_bytes());
