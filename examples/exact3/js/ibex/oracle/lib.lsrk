@@ -53,3 +53,18 @@ pub fn test_ibx_trailing_bytes() -> bool:
 	if ibx_trailing(size: 69,end: 69)!=18446744073709551614: return false
 	if ibx_trailing(size: 69,end: 70)!=0: return false
 	return ibx_trailing(size: 70,end: 69)==1
+
+@export_abi
+pub fn test_ibx_stream_width_and_manifest() -> bool:
+	facets no_gc, fuel
+	var bytes: FixedArray[u8, 81]=fixed_new()
+	bytes[48]=64
+	bytes[6]=4
+	if ibx_ibc_end(bytes.as_slice().take(75))!=0: return false
+	if ibx_ibc_end(bytes.as_slice().take(76))!=76: return false
+	bytes[6]=1
+	bytes[72]=1
+	if ibx_ibc_end(bytes.as_slice())!=79: return false
+	bytes[75]=128
+	if ibx_ibc_end(bytes.as_slice())!=81: return false
+	return ibx_frames(1048576)==4096 and ibx_frames(1048832)==4096 and ibx_frames(1048320)==4095
