@@ -35,6 +35,7 @@
       "native_host",
       "native_draw"
     ],
+    "exports": 74,
     "approved": 93,
     "residual": 156,
     "schema": {
@@ -188,6 +189,10 @@
     },
     {
       "command": "$LASER build $GM_WORK/graph/metal_joined.lsrk --release --lean --emit-abi $GM_WORK/graph/abi --static-lib $GM_WORK/libgm_joined.a",
+      "exit": 0
+    },
+    {
+      "command": "nm -g $GM_WORK/libgm_joined.a",
       "exit": 0
     },
     {
