@@ -303,3 +303,16 @@ omitted the private helper in the extracted test, so it emitted no
 test JSON. Moved the helper above the public test declarations. The
 rerun passed all 214 tests on each arm and rejected all three directed
 changes. Admission now passes 17,470 Wasm calls.
+
+## Inspection audit
+
+[observed] The sample on inspect.lsrk refused 18 faults, accepted
+five and timed out on one. Removing the end-of-array break at line
+58 ran past 120 seconds in scratch/inspect-6.tsv. It receives no
+rejection credit. The repeated syntax check is in the root survivor
+ledger. Added the shortest local prefix with a second link, a
+protocol route without entries, and an empty receipt. The first
+test build reported LSR0002 on the reserved binding out. Renaming
+that local fixed the harness. All 217 module tests passed on the
+three arms, the four new directed probes failed as intended and the
+admission Wasm run passed 17,477 calls.

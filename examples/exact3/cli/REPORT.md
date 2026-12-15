@@ -45,7 +45,11 @@ exception, with 789 three-arm tests, 12,400 Wasm calls and 108
 directed faults. The separate release driver completed all 352
 three-arm cases, 2,278 Wasm calls and 64 directed faults. The new
 driver checks and joins the same private tree. A simulated late
-arrival and changed driver passed. A fresh full run started at 12:53.
+arrival and changed driver passed. The 12:53 copy still lacked a private
+test helper in its mutation batch. Stopped that run and the earlier
+one missing release after their active children exited. Their logs
+are scratch/combined18.log and scratch/combined16.log. The corrected
+combined19 run started at 13:01 Pacific.
 The independent Update 6 run through verification and the corrected
 hole boundary with RUST_TREE unset passed 4,245 tests on each of the
 three arms, 13 shared layout cases and 33,357 Wasm calls. Both joined
@@ -193,6 +197,11 @@ individual groups include the previously recorded runs.
   5,006 sites with 2,839 residual. See admission/path-comparison.json
   and admission/research.md. Relative paths and vocabulary lookup
   regressed by 51.03% and 640.82% in paired handler samples.
+* Inspection on 335a4d45 passed 217 module tests per arm, 17,477
+  admission Wasm calls and four new directed faults. The automatic
+  sample recorded 18 rejections, five survivors and one 120 second
+  timeout in scratch/inspect-6.tsv. The first harness build stopped
+  on LSR0002 for the reserved name out. See admission/research.md.
 * The repository gate passed all seven budget categories and 22 of 22
   regression tests. Issue format passed. The reference check covered
   299 documents and 1,842 references with zero errors or unchecked items.

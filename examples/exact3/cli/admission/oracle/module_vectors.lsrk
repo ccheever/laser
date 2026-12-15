@@ -115,3 +115,31 @@ pub fn test_xcli_module_pretty_space() -> bool:
 pub fn test_xcli_module_bad_count() -> bool:
 	facets fuel
 	return xcli_m_bad_reply(op: 1,reply: 0,count: 1) and xcli_m_bad_reply(op: 11,reply: 1,count: 1) and xcli_m_bad_reply(op: 15,reply: 0,count: 5) and xcli_m_bad_reply(op: 11,reply: 3,count: 1)
+
+pub fn test_xcli_module_route() -> bool:
+	facets fuel
+	var d: FixedArray[u8,128]=fixed_new()
+	var p: u32=0
+	let row=b"\x00\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00A\x01\x00\x00\x00B\x00\x00\x00\x00"
+	let expected=b"  No local packages selected.\n  A opens B\n"
+	return xcli_m_entries(row:,start: 0,edit d: d.as_mut_slice(),edit p:) and p==expected.len and d.as_slice().eq_at(0,expected)
+
+pub fn test_xcli_module_links() -> bool:
+	facets fuel
+	var d: FixedArray[u8,128]=fixed_new()
+	var tmp: FixedArray[u8,64]=fixed_new()
+	var p: u32=0
+	let doc=b"{\x22link\x22:[\x22local/\x22,\x22local/a\x22]}"
+	let names=b"\x22local/\x22,\x22local/a\x22"
+	if not xcli_m_links(doc:,text: false,edit tmp: tmp.as_mut_slice(),edit d: d.as_mut_slice(),edit p:): return false
+	if p!=names.len or not d.as_slice().eq_at(0,names): return false
+	p=0
+	let lines=b"  local/ selected by app.json link\n  local/a selected by app.json link\n"
+	return xcli_m_links(doc:,text: true,edit tmp: tmp.as_mut_slice(),edit d: d.as_mut_slice(),edit p:) and p==lines.len and d.as_slice().eq_at(0,lines)
+
+pub fn test_xcli_module_empty_receipt() -> bool:
+	facets fuel
+	var st: FixedArray[u64,3]=fixed_new()
+	if xcli_module_receipt(size: 0,reply: 0,count: 0,edit st: st.as_mut_slice())!=1: return false
+	if xcli_module_receipt(size: 0,reply: 0,count: 0,edit st: st.as_mut_slice())!=3: return false
+	return xcli_module_receipt(size: 0,reply: 0,count: 0,edit st: st.as_mut_slice())==0 and st[0]==5 and st[1]==0 and st[2]==0

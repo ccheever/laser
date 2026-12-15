@@ -420,4 +420,18 @@ for(const [kind,...v] of JSON.parse(fs.readFileSync('paths.json'))){
 }
 assert.equal(call(k.laser_xcli_admit_display(loan(0,''),loan(1,''),loan(2,''),4,slice(9,0),base+128)),-2)
 verify(dst=>k.laser_xcli_admit_display(loan(0,''),loan(1,[47,255]),loan(2,'/'),2,dst,base+128),Buffer.from('�'))
+mem.fill(0,at(1),at(1)+24)
+for(const op of [1,3,0])
+    assert.equal(call(k.laser_xcli_module_receipt(0n,0,0n,slice(1,3),base+128)),op)
+assert.deepEqual([0,1,2].map(state),[5,0,0])
+{
+    const count=n=>[n,0,0,0]
+    const row=[...count(1),88,...count(0),...count(1),...count(1),65,...count(1),66,...count(0)]
+    const manifest='{"link":["local/","local/a"]}'
+    const json='{"files":[],"link":["local/","local/a"],"surface":{},"target":"web"}'
+    const text='App modules for X on web\n  local/ selected by app.json link\n  local/a selected by app.json link\n  No local packages selected.\n  A opens B\n'
+    const bytes=s=>[...count(s.length),...Buffer.from(s)]
+    verify(dst=>k.laser_xcli_module_inspect(loan(0,manifest),loan(1,'{}'),loan(2,row),loan(3,'web'),loan(4,''),
+        0,0,slice(5,512),slice(6,512),slice(7,512),dst,base+128),[...count(1),...bytes(json),...bytes(text)])
+}
 console.log(calls)

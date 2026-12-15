@@ -43,6 +43,10 @@ def mutations(run,body,tests):
             ('final file','file<4','file<3','steps_0'),
         ],
         'inspect':[
+            ('scheme','if not xcli_m_field(row:,edit at:,edit d:,edit p:): return false\n\t\t\t\txcli_p_b','if false: return false\n\t\t\t\txcli_p_b','route'),
+            ('empty suffix','hi-lo>=8','hi-lo>8','links'),
+            ('multiple links','comma=true','comma=false','links'),
+            ('empty receipt','prior==1 and size==0','prior==1 and size!=0','empty_receipt'),
             ('empty selection','No local packages','No packages','inspect_0'),
             ('web receipt','pinned in','included in','inspect_1'),
             ('absent directory','Missing receipt','Missing output','inspect_16'),
