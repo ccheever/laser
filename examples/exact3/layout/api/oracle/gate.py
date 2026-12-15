@@ -88,9 +88,9 @@ def main(e):
     from session import check as session_check
     e["combined"]["session"]=session_check()
     e["combined"]["commands"].extend([
-        "laser test session-test.lsrk --target=native64 --json for the control and each isolated answer seed",
-        "laser build session-test.lsrk --target=wasm32 --release --lean -o session-test.wasm --json",
-        "node oracle/session.mjs session-test.wasm <test names>"])
+        "laser test session_test.lsrk --target=native64 --json for the control and each isolated answer seed",
+        "laser build session_test.lsrk --target=wasm32 --release --lean -o session_test.wasm --json",
+        "node oracle/session.mjs session_test.wasm <test names>"])
     source,counts=tests(wire,WIDTH)
     total=sum(counts.values())
     assert len(data)==516*total

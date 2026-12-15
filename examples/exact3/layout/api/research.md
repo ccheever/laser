@@ -580,3 +580,27 @@ fixture failed the Lean cutpoint check in la_session_order and the
 long setup loop. Bind the quotient before the loop and split out one
 submission. The state machine exercises K services directly. This is
 private evidence, without credit for a Rust file or a whole session.
+
+## Projecting a graph fragment for observe
+
+A fragment stores a span. The parent compares the placements themselves.
+The session takes a fixed 17-word slot per placement so replacing a large
+value with a small one never moves the next placement. It computes the
+space needed for the compact form first. It copies no inactive fields.
+The graph's optional ID encoding keeps the low bits even when absent.
+Those bits must be cleared in a canonical projection, as must the payload
+of an inactive provisional revision.
+
+The observe fixture contains 205 pairs of Rust inputs to the parent
+comparison. The test packer assigns synthetic row locations, expands
+their optional slots with poison, and saves the original projections
+separately. The replay checks the entire projection against the saved
+input before checking the comparison against Rust. Its 13 batches and
+two private cases passed together on native-o3, native-asan-ubsan and
+Pilot. These cases do not exercise a real provider producing the row.
+The private cases include a nonzero span start, both placement payloads,
+a reused slot, insufficient storage and an exact fit. The seven session
+tests passed on three arms and in Wasm. Twelve separate faults failed
+one or more tests with passing controls. Using a hyphen in the first
+trial's file name produced an invalid C identifier for the ROM symbol
+on the joined source. Generated test names now use underscores.

@@ -13,6 +13,10 @@ SEEDS=[
     ("refuse exact FIFO","if not la_graph_room(fifo:, count: needed): return false","if not la_graph_room(fifo:, count: needed+1): return false"),
     ("drop last hold","if slots[p+3]==1: needed=1","if slots[p+3]==1: needed=0"),
     ("duplicate install","q.action=0","q.action=LA_TXN_INSTALL"),
+    ("absent payload","dst[21]=la_session_present(f.exclusions_out)","dst[21]=la_graph_optional(f.exclusions_out)"),
+    ("exact capacity","if words>as_u64(dst.len)","if words>=as_u64(dst.len)"),
+    ("vertical position","flows[at+2]=la_session_raw(o.static_position.y)","flows[at+2]=la_session_raw(o.static_position.x)"),
+    ("writing mode","dst[3]=as_u64(style.writing.mode)","dst[3]=as_u64(style.writing.direction)"),
     ("cancel twice","q.action!=LA_TXN_INSTALL: return false","q.action!=LA_TXN_RELEASE: return false"),
 ]
 
@@ -38,8 +42,8 @@ def focused():
 
 def check():
     source,tests=focused()
-    assert len(tests)>=5
-    path=OUT/"session-test.lsrk"
+    assert len(tests)>=7
+    path=OUT/"session_test.lsrk"
     result={}
     for name,old,new in [("control","",""),*SEEDS]:
         assert not old or source.count(old)==1,(name,source.count(old))
@@ -56,7 +60,7 @@ def check():
             result[name]=report["failed"]
         print("session",name,report["passed"],report["failed"],flush=True)
     path.write_text(source)
-    wasm=OUT/"session-test.wasm"
+    wasm=OUT/"session_test.wasm"
     build(path,"wasm32",["-o",wasm])
     run("node","oracle/session.mjs",wasm,*tests)
     return {"tests":len(tests),"wasm32":len(tests),"mutations":result}
