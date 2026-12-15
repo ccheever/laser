@@ -101,6 +101,11 @@ pub fn fs_scan(src,save: Slice[u8], edit dst: MutSlice[u8], inject,check: bool, 
 	if not inserted: return fs_result(code: 2,size: 0)
 	return fs_result(code: 0,size: as_u64(written))
 
+fn fs_block_size(left: u32) -> u32:
+	var n=left
+	if n>65535: n=65535
+	return n
+
 // Generate filter bytes directly into stored DEFLATE blocks. Row and block
 // boundaries are independent. Adler covers the filtered bytes alone.
 @export_abi
@@ -126,8 +131,7 @@ pub fn fs_encode_playable_png(w,h: u32, rgba,save: Slice[u8], logic,content,tick
 	var col: u32=0
 	var pixel: u32=0
 	while left>0:
-		var n=left
-		if n>65535: n=65535
+		let n=fs_block_size(left)
 		dst[p]=0
 		if n==left: dst[p]=1
 		dst[p+1]=as_u8(n)

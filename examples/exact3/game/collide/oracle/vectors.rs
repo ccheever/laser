@@ -2,6 +2,17 @@ use exact_game_collide::Part;
 include!(concat!(env!("S"), "/cells.rs"));
 
 fn main() {
+    // Preserve the input sign on equality with either endpoint.
+    let tiny=f64::from_bits(1);
+    for (x,lo,hi) in [
+        (-0.,0.,1.),(0.,-0.,0.),(-0.,-1.,0.),(0.,-1.,-0.),
+        (-tiny,0.,1.),(tiny,0.,1.),(-tiny,-1.,-0.),(tiny,-1.,-0.),
+        (f64::NEG_INFINITY,-1.,1.),(f64::INFINITY,-1.,1.)
+    ] {
+        let value=exact_game_data::refusal::clamp_f64(std::hint::black_box(x),lo,hi);
+        println!("f64_to_bits(co_clamp(x: f64_from_bits({}),lo: f64_from_bits({}),hi: f64_from_bits({})))=={}",
+                 x.to_bits(),lo.to_bits(),hi.to_bits(),value.to_bits());
+    }
     format_vectors();
     witnesses::cases();
     unplaced_cases();

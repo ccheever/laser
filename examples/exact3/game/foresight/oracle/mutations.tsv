@@ -33,3 +33,8 @@ count>keys.len or count>ticks.len	count>keys.len and count>ticks.len
 state[2]>as_u64(order.len)	false
 if not ok:	if true:
 slot>=offsets.len	false
+if data.len<34:	if data.len<35:
+if n>65535: n=65535	if n>65535: n=65534
+if n>65535: n=65535	if n>65534: n=65534
+n!=as_u64(data.len-34)	n>as_u64(data.len-34)
+a!=logic or b!=content	a!=logic

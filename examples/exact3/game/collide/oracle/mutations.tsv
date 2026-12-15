@@ -61,3 +61,5 @@ if phase>1: return GD_NONE	if false: return GD_NONE
 src.len!=6 or dst.len!=3	false
 if index>=3: return false	if index>3: return false
 if index>=3: return false	if index>=3: return true
+if x<lo: return lo	if x<=lo: return lo
+if x>hi: return hi	if x>=hi: return hi

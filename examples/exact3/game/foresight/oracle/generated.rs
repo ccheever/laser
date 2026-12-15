@@ -74,6 +74,21 @@ fn main() {
     let mut s=SEED;
     let mut counts=[0usize;3];
     let mut ok=[0usize;3];
+    // Compare the complete compressed representation, not only inflated pixels.
+    let mut large=0usize;
+    let mut edges=SEED;
+    for (w,h) in [(0,65534),(0,65535),(0,65536),(16385,1),(1,16385),(127,129),(128,128)]
+        .into_iter().chain((0..500).map(|_| ((next(&mut edges)%300+1) as u32,(next(&mut edges)%300+1) as u32))) {
+        let rgba:Vec<_>=(0..4*w*h).map(|j| (j.wrapping_mul(73)>>3) as u8).collect();
+        let m=PlayableMoment{identity:Identity::default(),tick:Tick(5),save_bytes:Vec::new()};
+        let reference=encode_playable_png(w,h,&rgba,&m).unwrap();
+        let actual=k::encode_playable_png(w,h,&rgba,&m).unwrap();
+        if actual!=reference {
+            let offset=actual.iter().zip(&reference).position(|(a,b)|a!=b);
+            panic!("PNG case {large} seed={SEED:#x} {w}x{h} first difference {offset:?}, lengths {} {}",actual.len(),reference.len());
+        }
+        large+=1;
+    }
     for i in 0..1_000_000 {
         let before=s;
         let id=Identity {logic:next(&mut s),content:next(&mut s)};
@@ -109,5 +124,5 @@ fn main() {
         compare!(1,"inject",inject_moment_into_png(&png,&m),k::inject_moment_into_png(&png,&m));
         compare!(2,"encode",encode_playable_png(w,h,&rgba,&m),k::encode_playable_png(w,h,&rgba,&m));
     }
-    println!("{{\"seed\":\"{SEED:#x}\",\"operations\":[\"decode\",\"inject\",\"encode\"],\"compared\":{counts:?},\"accepted\":{ok:?}}}");
+    println!("{{\"seed\":\"{SEED:#x}\",\"operations\":[\"decode\",\"inject\",\"encode\"],\"compared\":{counts:?},\"accepted\":{ok:?},\"image_edges\":{large}}}");
 }
