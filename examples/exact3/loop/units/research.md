@@ -306,3 +306,39 @@ Disabling either trigger_step or trigger_message failed that same
 test. All paths and results from its only case were replayed. That
 is the boundary of the 36-line test claim. The loader still parses
 TOML in Rust. This is separate from integrated coverage of the crate.
+
+## Product resource checks
+
+Validate simulator claims and cache writers in declaration order. Only
+after every writer passes may a reader fail, even if a reader precedes
+the writer. The K table maps interned names to publisher slots. The
+second pass checks host equality after applying the platform default,
+shared-read ownership and tier in order. K writes the first failure
+and renders its whole line. The Rust overlay lends existing Unit
+fields, a name table and the presence result of artifacts::check_key.
+This last field is a dependency input until artifacts publishes its K
+parser. The projection still interns resource names in Rust.
+
+The direct comparison included all four existing schedule resource
+tests and the original three table tests, plus 65 arrangements at four
+slot limits. The live and committed Wasm inputs matched in 548 calls.
+The three standalone arms each passed 269 cases. A million fresh
+release comparisons and twelve targeted mutations passed.
+The original automatic sweep recorded
+
+```
+resources.lsrk: 237 seeded, 233 refused, 0 timed out, 4 SURVIVED
+resource_lines.lsrk: 38 seeded, 38 refused, 0 timed out, 0 SURVIVED
+```
+
+All four survivors changed absent-field sentinels. The strings matched
+because the affected messages do not print the absent fields. Both
+replays now compare the published slots as well.
+
+The [validator rerun](oracle/resources-kmutate.tsv) refused all 237
+changes. The 38 mutations in the message writer also failed. The
+expanded group check passed 13 capture cases, 1,027 replay batches per
+arm, seven original cases in the adapter and the contract. Disabling
+each of 17 entries in turn failed that contract. The two targets each
+reported 277 approvals and 336 residual sites. The stricter absent-field
+assertions then passed on all 269 distinct inputs in each K arm.

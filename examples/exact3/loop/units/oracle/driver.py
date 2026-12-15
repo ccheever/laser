@@ -10,6 +10,7 @@ import budget
 import rank
 import graph
 import triggers
+import resources
 
 
 def driver(run,tree,work,path,mode):
@@ -18,6 +19,7 @@ def driver(run,tree,work,path,mode):
     rank.generator(dest)
     graph.add(dest,'adapter','compare')
     triggers.generator(dest)
+    resources.add(dest,'adapter','compare')
     cmd = ['cargo','build','--release','--offline','--locked','-p','exact-loop',
            '--example','compare_units','--message-format=json']
     env = dict(os.environ,CARGO_TARGET_DIR=str(work/'release-target'))
@@ -33,9 +35,9 @@ def driver(run,tree,work,path,mode):
         Path('oracle/budget_bench.csv').write_text(prices)
         print(prices,end='')
         return
-    queries,events,ranks,closures,checks=map(int,output.split())
-    assert min(queries,events,ranks,closures,checks)>=1_000_000
-    return dict(command=' '.join(cmd)+' && compare_units compare',iterations=queries,price_events=events,rankings=ranks,closures=closures,triggers=checks,
+    queries,events,ranks,closures,checks,products=map(int,output.split())
+    assert min(queries,events,ranks,closures,checks,products)>=1_000_000
+    return dict(command=' '.join(cmd)+' && compare_units compare',iterations=queries,price_events=events,rankings=ranks,closures=closures,triggers=checks,resources=products,
                 entries=['gate','hourly_host','price','hard_over','file_unit','control',
                          'game_path','literal','read_only_prepare'])
 
@@ -46,6 +48,7 @@ def prepare_adapter(tree,dest):
     rank.adapter(dest)
     graph.adapter(dest)
     triggers.adapter(dest)
+    resources.adapter(dest)
 
 
 def adapter(run,tree,work,path,cargo,filters):
@@ -56,12 +59,12 @@ def adapter(run,tree,work,path,cargo,filters):
     cmd = cargo+filters+[contract,'--test-threads=1']
     env = dict(os.environ,CARGO_TARGET_DIR=str(work/'adapter-target'),CARGO_PROFILE_TEST_DEBUG='0')
     log = run(cmd,cwd=dest,env=env)
-    names = re.findall(r'^test (units::\S+) \.\.\. ok$',log,re.M)
+    names = re.findall(r'^test ((?:units|hourly)::\S+) \.\.\. ok$',log,re.M)
     assert all(any(name.startswith(f) for name in names) for f in filters)
     assert contract in names
     binary = dest/re.search(r'Running unittests src/lib.rs \((.+)\)',log)[1]
     denied = []
-    for key in [*fixture.bypasses,'price_start','price_event','rank','closure','trigger_step','trigger_message']:
+    for key in [*fixture.bypasses,'price_start','price_event','rank','closure','trigger_step','trigger_message','resources','resource_message']:
         output = run([binary,'--exact',contract],cwd=dest,
                      env=dict(os.environ,LOOP_UNIT_BYPASS=key),reject=True)
         assert f'test {contract} ... FAILED' in output

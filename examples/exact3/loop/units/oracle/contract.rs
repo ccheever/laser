@@ -4,6 +4,7 @@ fn lo_contract() {
     budget::lo_rank_contract();
     lo_graph_contract();
     lo_trigger_contract();
+    lo_product_contract();
     let u = Unit {
         gate: Some(true),
         measured_ms: Some(9),

@@ -46,8 +46,8 @@ offline Cargo. Builds and temporary indexed copies stay in scratch.
 Only stable Rust observations are frozen. Live replay includes the two
 test-generated temporary paths whose names change each run. Each
 fixture has a separate Cargo target. Read [evidence.json](evidence.json)
-for the commands. Only three named Rust cases and the contract are in
-the adapter claim. See [the study](research.md) for two failures of
+for the commands. The adapter covers three original table tests, four original
+schedule resource tests and the contract. See [the study](research.md) for two failures of
 the wider unmodified suite. Reproduce that diagnostic separately with
 `bash check.sh stock`. It returns nonzero on any failed suite.
 
@@ -60,9 +60,9 @@ budget.lsrk and rank-fault for rank.lsrk in place of fault.
 kmutate "$FILE" --root . --run 'bash check.sh fault' --max 500 --jobs 2 --timeout 40
 ```
 
-Scaffolding outside the K port totals 975 Rust lines of capture and
-measurement, 242 lines of adapters and their local contracts, 21 lines
-of query contract, 972 Python lines, 453 JavaScript lines and 56 Bash
+Scaffolding outside the K port totals 1,208 Rust lines of capture and
+measurement, 294 lines of adapters and their local contracts, 22 lines
+of query contract, 1,116 Python lines, 539 JavaScript lines and 64 Bash
 lines. Shared projection code is included once in measurement.
 Generated ABI declarations and unmodified tests are excluded.
 
@@ -163,3 +163,41 @@ kmutate triggers.lsrk --root . --run 'bash check.sh step' --max 500 --jobs 2 --t
 
 escapes.lsrk is static table data. The check regenerates it from all
 1,112,064 Unicode scalar values with pinned rustc and compares each byte.
+
+## Product resource checks
+
+lo_units_resources borrows the package catalog's interned resource names.
+Pack each name as a byte span in text. Keep a single slot for equal names.
+The members array holds those slots. Its ranges use the same start and
+count packing in units of members. A unit occupies 12 u64 words.
+
+| Words | Meaning |
+|---|---|
+| 0 | Three-state gate tag |
+| 1–2 | Simulator slots present, slot count |
+| 3–5 | Presence of prepare, build_prepare and tool_build |
+| 6 | Presence of an artifacts check key |
+| 7–8 | Optional host tag, daily flag |
+| 9 | Published resource slot or 0xffffffff |
+| 10–11 | Exclusive range, prebuilt range |
+
+Lend three u32 words plus one per name. The last words form the map
+from resources to publishers. Status 6 requests more space without
+writing. Zero accepts. Other statuses indicate the first failure in
+Rust order. Read the unit, resource and publisher from words 0 through
+2. Absent slots are 0xffffffff. Pass that reason, the ID and the
+applicable names to lo_units_resource_message. Empty absent names are
+permitted. Retry a short byte loan with the returned length. All loans
+can be released when the caller has copied the line.
+
+| Status | Failure |
+|---|---|
+| 1 | Simulator slot count or ownership |
+| 2 | Gated cache participant |
+| 3 | Publisher declaration or duplicate publisher |
+| 4 | Publisher absent, on a different host, or read exclusively |
+| 5 | Daily publisher with an hourly reader |
+
+Use resources in the mutation command for resources.lsrk and
+resource_lines.lsrk. The artifacts group owns the check key. The Rust
+fixture supplies the presence flag until that parser is available in K.

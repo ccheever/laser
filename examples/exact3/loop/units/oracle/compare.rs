@@ -138,5 +138,6 @@ pub fn lo_compare(bench: bool) {
     let ranks=budget::lo_generated_ranks();
     let closures = lo_graph_compare();
     let triggers = lo_trigger_compare();
-    println!("{tested} {events} {ranks} {closures} {triggers}");
+    let resources = lo_product_compare();
+    println!("{tested} {events} {ranks} {closures} {triggers} {resources}");
 }

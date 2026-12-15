@@ -179,6 +179,9 @@ def combined(run, evidence, work, launch=True):
                        'units/oracle/triggers.jsonl']
             report['trigger_runs'] = int(run(trigger))
             report['wasm_validation'].append('node units/oracle/triggers.js loop.wasm both units/oracle/triggers.jsonl')
+            report['products'] = int(run(['node','units/oracle/resources.js',folder/'loop.wasm',
+                                           'units/oracle/resources.jsonl']))
+            report['wasm_validation'].append('node units/oracle/resources.js loop.wasm units/oracle/resources.jsonl')
         if launch and 'units' in hooks and 'units' not in failed:
             unit = report['checks']['units']['evidence']
             assert unit['passed'] and unit['laser']==evidence['laser'] and unit['exact3']==evidence['exact3']
