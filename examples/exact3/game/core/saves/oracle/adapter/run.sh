@@ -18,6 +18,10 @@ export CARGO_ENCODED_RUSTFLAGS="-L$out" CARGO_ENCODED_RUSTDOCFLAGS="-L$out"
 python3 "$adapter/overlay.py" "$out"
 python3 "$adapter/bypass.py" instrument "$out"
 cd "$out/integrated/game"
+cargo check --offline --locked --release -p exact-game-core > "$out/release.log" 2>&1 || {
+    tail -65 "$out/release.log"
+    exit 1
+}
 for package in exact-game-core exact-game-drift; do
     cargo test --offline --locked -p "$package" > "$out/$package.log" 2>&1 || {
         tail -65 "$out/$package.log"

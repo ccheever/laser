@@ -1,6 +1,7 @@
 #!/bin/bash
 # Called before kmutate. Its copies run the resulting executable.
 set -euo pipefail
+export CARGO_PROFILE_RELEASE_LTO=false
 out=$1
 here=$(cd "$(dirname "$0")" && pwd -P)
 root=$(cd "$here/../../../../../.." && pwd -P)

@@ -1,6 +1,6 @@
     fn head(r: &mut Reader<'a>) -> Result<(u32, Identity), LoadError> {
-        save_loan(r.rest().len())?;
-        let h = crate::ks::gc_saves_head(r.rest()).unwrap();
+        let src = r.rest();
+        let h = crate::ks::gc_saves_head(&src[..src.len().min(28)]).unwrap();
         match h.code {
             0 => { r.take(28)?; Ok((h.version, Identity {logic:h.logic, content:h.content})) },
             1 => Err(LoadError::NotASave),
@@ -20,19 +20,33 @@
         bytes:&'a [u8], work:&mut impl FnMut(), inspect:Option<bool>,
     )->Result<Parsed<'a>,LoadError> {
         use crate::ks as k;
-        save_loan(bytes.len())?;
+        if !k::gc_saves_fits(u64::try_from(bytes.len()).unwrap()).unwrap() {
+            let p = Self::read_wide::<SCAN>(bytes,work)?;
+            if let Some(capsule)=inspect {
+                // WIDE_INPUT_VALIDATION
+            }
+            return Ok(p);
+        }
         let mut rows = Scratch::<u32,96>::new(96);
         let mut nodes = Scratch::<u64,512>::new(512);
+        // Only v3 needs the expanded pending block. Retry the actual
+        // block length on a short loan, never the length of the save.
+        let mut scratch=Scratch::<u8,256>::new(256);
         let p = loop {
             let p = if let Some(capsule)=inspect {
-                let legacy=bytes.get(8..12)==Some(&3u32.to_le_bytes());
-                let mut scratch=Scratch::<u8,256>::new(if legacy {save_loan(bytes.len()+8)?} else {0});
                 k::gc_saves_inspect(bytes,capsule,crate::development::DELIVERY,cfg!(exact_game_two_contacts),
                     &mut rows,&mut nodes,&mut scratch).unwrap()
             } else {
                 k::gc_saves_parse(bytes, SCAN, &mut rows, &mut nodes).unwrap()
             };
             match p.code {
+                10 if p.why==9 => {
+                    let at=p.input as usize;
+                    let len=u32::from_le_bytes(bytes[at..at+4].try_into().unwrap());
+                    let next=save_loan(len as usize+8)?;
+                    assert!(next>scratch.len());
+                    scratch=Scratch::new(next);
+                }
                 12 => rows=Scratch::new(save_loan((usize::try_from(p.detail).unwrap() * 3).max(rows.len()*2))?),
                 13 => nodes=Scratch::new(save_loan(nodes.len()*2)?),
                 _ => break p,

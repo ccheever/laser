@@ -47,7 +47,15 @@ a = s.index('    #[inline(never)]\n    fn read_entries_counted')
 b = s.index('    #[inline(never)]\n    pub fn read(', a)
 c = s.index('    fn read_counted', b)
 d = s.index('\n}', c)
-s = s[:a]+s[b:c]+(here/'parse.rs').read_text()+s[d:]
+# Individual wire lengths are u32, but the complete save can exceed
+# the single-slice ABI. Preserve the stock segmented reader only for
+# such loans, with the same K header and the stock pending validation.
+prefix = s.index('    /// What every save begins with',a)
+wide = s[a:prefix]+s[c:d].replace('fn read_counted','fn read_wide')
+gate = s[s.index('        let (pending, moves, anchors) = Pending::read',s.index('    fn inspect_input(')):]
+gate = gate[:gate.index('        Ok(SaveHeader {')]
+body = (here/'parse.rs').read_text()
+s = s[:a]+s[b:c]+body+wide+s[d:]
 for file in (root/'game').rglob('*.rs'):
     if 'tests' in file.parts or file.name.endswith('_tests.rs'):
         assert file.read_bytes() == (reference/file.relative_to(root)).read_bytes()
@@ -63,6 +71,6 @@ s=replace(s,'        let p = Parsed::read(bytes)?;\n        let (pending, moves,
 s=replace(s,'        pending.delivery_checked()?;','        let resources = match schema.registration.content_ops','''
         input_gate(p.input,p.tick,p.version,false)?;
 ''')
-install(src/'save.rs',slots(s+(here/'input.rs').read_text()))
+install(src/'save.rs',slots(s+(here/'input.rs').read_text()).replace('// WIDE_INPUT_VALIDATION',gate))
 install(src/'save/migration.rs',report(plan(routes((stock/'save/migration.rs').read_text()))))
 install(src/'save/adopt.rs',adopt((stock/'save/adopt.rs').read_text()))

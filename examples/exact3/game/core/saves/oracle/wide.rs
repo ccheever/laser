@@ -28,27 +28,33 @@ fn main() {
     bytes[28] = 60;
     bytes[32..40].copy_from_slice(&0x14819e0325ef024du64.to_le_bytes());
     // Shape 0, no columns or resources, two u64s, empty args.
-    for total in [
-        (1usize << 32) - 1,
-        1usize << 32,
-        (1usize << 32) + 1,
-        len - 1,
-    ] {
-        let input = total - 40;
-        bytes[69..73].copy_from_slice(&u32::try_from(input - 73).unwrap().to_le_bytes());
-        bytes[input] = 16;
-        let src = &bytes[..total];
-        println!("{total} {:?}", Sim::identity_of(src));
-        println!("{total} {:?}", Sim::inspect(src).map(|h| h.identity));
-        assert_eq!(
-            Sim::inspect_capsule(src).unwrap().identity,
-            Identity {
-                logic: 29,
-                content: 46
+    for version in [3, 5] {
+        bytes[8] = version;
+        for total in [
+            (1usize << 32) - 1,
+            1usize << 32,
+            (1usize << 32) + 1,
+            len - 1,
+        ] {
+            let input = total - if version == 3 { 32 } else { 40 };
+            if input - 73 > u32::MAX as usize {
+                continue;
             }
-        );
-        println!("{}", Sim::inspect(&bytes[..total + 1]).err().unwrap());
-        bytes[input] = 0;
+            bytes[69..73].copy_from_slice(&u32::try_from(input - 73).unwrap().to_le_bytes());
+            bytes[input] = if version == 3 { 8 } else { 16 };
+            let src = &bytes[..total];
+            println!("{total} {:?}", Sim::identity_of(src));
+            println!("{total} {:?}", Sim::inspect(src).map(|h| h.identity));
+            assert_eq!(
+                Sim::inspect_capsule(src).unwrap().identity,
+                Identity {
+                    logic: 29,
+                    content: 46
+                }
+            );
+            println!("{}", Sim::inspect(&bytes[..total + 1]).err().unwrap());
+            bytes[input] = 0;
+        }
     }
     assert_eq!(unsafe { munmap(p, len) }, 0);
 }

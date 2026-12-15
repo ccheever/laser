@@ -32,11 +32,52 @@ def instrument(out):
         }
     }) { return Err(LaserError::Fail(57901)); }
 '''.replace('NAME',name)+abi[pos:]
+    # Keep K's successful call and change only a single returned field.
+    # An adapter that unwraps and discards that result misses the change.
+    start=abi.index('pub fn gc_saves_head(')
+    end=abi.index('\n}', start)
+    head=abi[start:end]
+    assert head.count('Ok(out_ret)')==1
+    head=head.replace('Ok(out_ret)', '''
+    if out_ret.code==0 {
+        match std::env::var("GC_SAVES_FAULT").as_deref() {
+            Ok("head_logic") => out_ret.logic ^= 1,
+            Ok("head_content") => out_ret.content ^= 1,
+            Ok("head_status") => out_ret.code = 1,
+            _ => {}
+        }
+    }
+    Ok(out_ret)''')
+    abi=abi[:start]+head+abi[end:]
     (out/'audit.rs').write_text(abi)
     (out/'entries').write_text('\n'.join(names)+'\n')
 
 
+def head_results(out):
+    rows=[line.split('\t') for line in (out/'heads.tsv').read_text().splitlines()]
+    data=''.join(raw+'\n' for raw,_ in rows)
+    def run(binary, fault=''):
+        return subprocess.run([str(out/binary)], input=data, text=True, capture_output=True,
+                              env=dict(os.environ,GC_SAVES_FAULT=fault), check=True).stdout.splitlines()
+    stock=run('identity_stock')
+    assert len(rows)==len(stock) and stock==run('identity_integrated')
+    missing=stock[next(i for i,(_,result) in enumerate(rows) if result.startswith('1 '))]
+    counts={}
+    for field in ('logic','content','status'):
+        expected=stock.copy()
+        for i,(_,result) in enumerate(rows):
+            code,_,logic,content,_=map(int,result.split())
+            if code==0:
+                assert stock[i]==f'{logic} {content}'
+                expected[i]=missing if field=='status' else f'{logic ^ (field=="logic")} {content ^ (field=="content")}'
+        counts[field]=sum(a!=b for a,b in zip(stock,expected))
+        actual=run('identity_integrated','head_'+field)
+        assert counts[field] and actual==expected, ('identity_of ignored K field',field)
+    (out/'head-results.json').write_text(json.dumps(dict(rows=len(rows),changed=counts))+'\n')
+
+
 def check(out):
+    head_results(out)
     names=set((out/'entries').read_text().splitlines())
     required=set(Path(__file__).with_name('entries').read_text().splitlines())
     assert names==required,(required-names,names-required)

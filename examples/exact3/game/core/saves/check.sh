@@ -1,5 +1,6 @@
 #!/bin/bash
 set -euo pipefail
+export CARGO_PROFILE_RELEASE_LTO=false
 here=$(cd "$(dirname "$0")" && pwd -P)
 : "${LASER:?}" "${LASER_LEAN_CHECK:?}"
 : "${CARGO_TARGET_DIR:=$(mktemp -d)}"
