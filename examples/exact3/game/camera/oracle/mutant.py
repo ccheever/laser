@@ -28,12 +28,32 @@ def text(fields):
     f=(Word*7)(*fields[:7])
     assert not k.laser_cam_message(Slice(f),Word(0),MutSlice(buf),c.byref(status))
     return bytes(buf[:status.value]).decode()
+sys.path.insert(0,'oracle')
+from replay import refusal
+def text_part(fields,part):
+    buf=(c.c_uint8*512)()
+    f=(Word*7)(*fields[:7])
+    assert not k.laser_cam_message(Slice(f),Word(part),MutSlice(buf),c.byref(status))
+    return bytes(buf[:status.value]).decode()
+def delivered(fields,expected):
+    # K's typed arguments and texts equal what Rust built for delivery raised.
+    f=(Word*7)(*fields[:7])
+    words=(Word*18)()
+    assert not k.laser_cam_arguments(Slice(f),Slice(words),c.byref(status))
+    if not expected.startswith('Refusal {'):
+        assert status.value==0xffffffff,expected
+        return
+    entries,texts=refusal(expected)
+    assert status.value==len(entries) and list(words[:3*len(entries)])==[x for e in entries for x in e],expected
+    got=[text_part(fields,2)]+[text_part(fields,1 if kind==1 else 3) for kind,_,_ in entries if kind in (1,4)]
+    assert got==texts,(got,texts)
 assert not k.laser_cam_private(c.byref(status)) and status.value==0,status.value
 for line in Path("oracle/digest.tsv").read_text().splitlines():
     n,expected=line.split()
     digest=c.c_uint64()
     assert not k.laser_cam_digest(Word(int(n)),c.byref(digest)) and digest.value==int(expected,16),n
 errors=iter(Path('oracle/rect.errors').read_text().splitlines())
+deliveries=iter(Path('oracle/rect.typed').read_text().splitlines())
 for row in rows('rect'):
     a=(Word*6)(*row[:6])
     assert not k.laser_cam_rect(Slice(a),c.byref(status))
@@ -42,7 +62,9 @@ for row in rows('rect'):
         fields=(Word*7)()
         assert not k.laser_cam_refusal(Word(100+row[-1]),Word(0),Word(0),Slice((Word*50)()),Slice((Word*200)()),Slice(fields),c.byref(status))
         assert text(list(fields))==next(errors)
+        delivered(list(fields),next(deliveries))
 errors=iter(Path('oracle/rigs.errors').read_text().splitlines())
+deliveries=iter(Path('oracle/rigs.typed').read_text().splitlines())
 state=(Word*200)()
 for op,n,code,at,size,*data in rows('rigs'):
     if op==5: state=(Word*200)()
@@ -57,7 +79,9 @@ for op,n,code,at,size,*data in rows('rigs'):
             numeric=at in (29,91) or (at==183 and i<15 and i!=10)
             arg=i>=2 and code in (111,114,115,117,119,150,151,152,153,154)
             assert (numeric or arg) and all(x&0x7fffffff>0x7f800000 for x in [expected,dst[at+i]])
-    if code>=100: assert text(list(dst))==next(errors),(op,code)
+    if code>=100:
+        assert text(list(dst))==next(errors),(op,code)
+        delivered(list(dst),next(deliveries))
 # Random rig trees: the candidate must reproduce the stock transcript.
 fuzz=subprocess.run([w/'fuzz-port'],capture_output=True,timeout=300,env=dict(os.environ,CAM_FUZZ=os.environ.get('CAM_FUZZ','20000')))
 assert fuzz.returncode==0 and fuzz.stdout==(w/'fuzz.out').read_bytes(),'fuzz transcript differs'

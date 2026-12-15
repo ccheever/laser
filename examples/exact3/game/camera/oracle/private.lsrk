@@ -169,3 +169,22 @@ pub fn test_cam_collect_growth() -> bool:
 	let doubled=cam_collect(edit dst: dst.as_mut_slice(), used: 24, row: row.as_slice())
 	if doubled!=((as_u64(48)<<32)|24): return false
 	return true
+
+// Malformed calls are refused, never read or written out of bounds.
+pub fn test_cam_message_guards() -> bool:
+	var fields: FixedArray[u32, 7]=fixed_new()
+	fields[0]=371
+	fields[1]=371
+	fields[2]=7
+	fields[4]=3
+	var text: FixedArray[u8, 64]=fixed_new()
+	var words: FixedArray[u32, 18]=fixed_new()
+	if cam_message(fields: fields.as_slice().take(6), part: 0, edit dst: text.as_mut_slice())!=GD_NONE: return false
+	if cam_arguments(fields: fields.as_slice().take(6), edit words: words.as_mut_slice())!=GD_NONE: return false
+	if cam_arguments(fields: fields.as_slice(), edit words: words.as_mut_slice().take_mut(17))!=GD_NONE: return false
+	if cam_arguments(fields: fields.as_slice(), edit words: words.as_mut_slice())!=2: return false
+	// "director choice 7 out of range (3)" has 34 bytes.
+	if cam_message(fields: fields.as_slice(), part: 0, edit dst: text.as_mut_slice().take_mut(34))!=34: return false
+	if cam_message(fields: fields.as_slice(), part: 0, edit dst: text.as_mut_slice().take_mut(33))!=GD_NONE: return false
+	if cam_message(fields: fields.as_slice(), part: 4, edit dst: text.as_mut_slice())!=GD_NONE: return false
+	return true
