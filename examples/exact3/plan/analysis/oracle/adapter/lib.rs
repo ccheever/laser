@@ -3,11 +3,20 @@ include!("integratedabi/integrated.rs");
 
 type Kernel = fn(u32, &[u8], &mut [u8], &mut [u32]) -> Result<u32, LaserError>;
 fn call(f: Kernel, op: u32, s: &[u8]) -> Vec<u8> {
+    assert!(
+        pa_fits(u64::try_from(s.len()).unwrap()).unwrap(),
+        "input exceeds portable length"
+    );
     let mut cap = 128usize;
     loop {
         let mut d = vec![0; cap];
         let mut w = vec![0; cap];
         let n = f(op, s, &mut d, &mut w).expect("discard trapped analysis");
+        match n {
+            4294967294 => panic!("invalid plan index or bound"),
+            4294967293 => panic!("analysis exceeds portable capacity"),
+            _ => {}
+        }
         if n != u32::MAX {
             assert!(n as usize <= cap);
             d.truncate(n as usize);
@@ -138,7 +147,7 @@ pub fn press_writes_router(p: &Plan) -> bool {
     call(pa_scans, 0, &wire::pack(p, !0))[0] != 0
 }
 pub fn press_writes_router_at(p: &Plan, i: NodesId) -> Option<bool> {
-    [Some(false), Some(true), None][call(pa_scans, 0, &wire::pack(p, i.0))[0] as usize]
+    [Some(false), Some(true), None][call(pa_scans, 4, &wire::pack(p, i.0))[0] as usize]
 }
 pub fn type_zero(p: &Plan, t: TypesId) -> Option<Value> {
     value(&call(pa_values, 1, &wire::pack(p, t.0)))

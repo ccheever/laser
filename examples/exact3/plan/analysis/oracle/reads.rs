@@ -72,6 +72,16 @@ fn project(f: &mut Cases, r: &Reads) {
 pub fn harvest() {
     let mut f = Cases::new("reads");
     let mut g = Cases::new("project");
+    let empty = Reads::default();
+    f.case(2, [], []);
+    g.case(0, request(&[], &[]), [empty.any() as u8]);
+    g.case(1, request(&[], b"?"), [empty.reads("?") as u8]);
+    g.case(
+        2,
+        request(&[], &facts::view(Viewport::default())),
+        empty.key(&Viewport::default()),
+    );
+    g.case(5, request(&[], &[]), media(empty.media()));
     let mut p = values::sample();
     p.resources[0].source = StrId(6);
     p.fields.clear();
@@ -79,16 +89,22 @@ pub fn harvest() {
         let id = p.strings.iter().len();
         p.strings.push(*k);
         p.fields.push(FieldsRow {
-            name: StrId(id as u32),
+            name: StrId(u32::try_from(id).unwrap()),
             ty: TypesId(0),
         })
     }
-    p.types[6].fields.len = FIELDS.len() as u32;
+    p.types[6].fields.len = u32::try_from(FIELDS.len()).unwrap();
     let field = |id: u8| vec![8, 0, 0, 0, 0, 12, id, 0];
     let num = |n: f64| [vec![0], n.to_le_bytes().to_vec()].concat();
     let mut bodies = vec![
         vec![],
         vec![8, 0, 0, 0, 0, 40],
+        vec![40],
+        [num(1.), field(23), vec![23, 40]].concat(),
+        [field(9), num(0.), vec![21, 40]].concat(),
+        [field(0), vec![40, 29, 0, 0, 0, 0]].concat(),
+        [field(0), vec![40, 49, 0, 0, 0, 0]].concat(),
+        [vec![8, 1, 0, 0, 0, 40], field(0)].concat(),
         field(22),
         [field(0), vec![255]].concat(),
         [field(0), vec![37, 38, 0, 0], num(640.), vec![26, 39, 40]].concat(),
@@ -121,7 +137,7 @@ pub fn harvest() {
         (12, "light"),
         (19, "bad"),
     ] {
-        let id = p.strings.iter().len() as u8;
+        let id = u8::try_from(p.strings.iter().len()).unwrap();
         p.strings.push(k);
         bodies.push([field(i), vec![2, id, 0, 0, 0, 22, 40]].concat())
     }
@@ -139,6 +155,9 @@ pub fn harvest() {
         project(&mut g, &r)
     }
     p.code = Default::default();
+    p.resources[0].source = StrId(0);
+    f.case(0, all(&p), snapshot(&Reads::of(&p)));
+    p.resources[0].source = StrId(6);
     let ret = code(&mut p, &[field(0), vec![40]].concat());
     let arg = code(&mut p, &[7, 0, 0, 0, 0, 40]);
     p.derives.push(derive(ret, false));

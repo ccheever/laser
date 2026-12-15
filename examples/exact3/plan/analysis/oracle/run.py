@@ -37,7 +37,12 @@ def run(r,*args,cwd=work,mut=None):
     out=proc.stdout
     rec=dict(command=line,cwd=portable(str(cwd)),exit=proc.returncode)
     evidence['rungs'][str(r)].append(rec)
-    if mut and proc.returncode and 'FAIL test_pa_'+mut in out:
+    if isinstance(mut,list):
+        if proc.returncode and all('FAIL test_pa_'+key+':' in out for key in mut):
+            rec['rejected']=mut
+            rec['results']=[l.strip() for l in out.splitlines() if 'FAIL test_pa_' in l]
+            return out
+    elif mut and proc.returncode and 'FAIL test_pa_'+mut in out:
         rec['rejected']=mut
         return out
     if proc.returncode or mut:
@@ -86,6 +91,12 @@ def check(name,parts):
     body=join(parts)
     build(name,body)
     blob=Path(name+'.bin').read_bytes()
+    assert (oracle/(name+'.bin')).read_bytes()==blob,name
+    panic=oracle/(name+'.panic')
+    if panic.exists():
+        assert panic.read_bytes()==Path(panic.name).read_bytes(),name
+        blob+=panic.read_bytes()
+    Path(name+'.vectors').write_bytes(blob)
     i=count=0
     while i<len(blob):
         op,n,m=struct.unpack_from('<III',blob,i)
@@ -98,20 +109,18 @@ def check(name,parts):
     data=''.join(f'\\x{x:02x}' for x in blob)
     tests=body+join('oracle/replay').replace('pa_ENTRY','pa_'+name)+f'\npub fn test_pa_{name}() -> u32:\n\tfacets no_gc, fuel\n\treturn pa_replay(b"{data}")\n'
     if name=='page': tests+=join('oracle/refusal')
+    private=oracle/('private_'+name+'.lsrk')
+    if private.exists(): tests+=private.read_text()
     path=Path(name+'_test.lsrk')
     path.write_text(tests)
     run(2,laser,'test',path,'--json')
-    for line in (oracle/'mutations.tsv').read_text().splitlines():
-        group,old,new=line.split('\t')
-        if group!=name: continue
-        assert body.count(old)==1,old
-        path=Path('fault_'+name+str(state['mutations'])+'.lsrk')
-        path.write_text(tests.replace(old,new,1))
-        run(2,laser,'test',path,mut=name)
-        state['mutations']+=1
-    assert state['mutations']
+    from faults import cases
+    neg,names=cases(name,body,data,join('oracle/replay').replace('pa_ENTRY','pa_'+name),(oracle/'mutations.tsv').read_text())
+    path=Path('fault_'+name+'.lsrk')
+    path.write_text(neg)
+    run(2,laser,'test',path,mut=names)
+    state['mutations']=len(names)
     print(state,flush=True)
-    assert (oracle/(name+'.bin')).read_bytes()==blob,name
 
 def main():
     evidence['compiler_pin']=run(1,'git','-C',compiler,'rev-parse','HEAD').strip()
@@ -136,8 +145,13 @@ def main():
     compat=re.search(r'const COMPAT: &str = (concat!.*?);',tests,re.S)[1]
     Path('delivery_cases.rs').write_text('['+compat+','+','.join('r#"'+s+'"#' for s in strings)+']')
     rust('main',libs)
-    for name,parts in modules.items():
-        if len(sys.argv)==1 or name in sys.argv: check(name,parts)
+    debug=artifacts(False)
+    run(2,env['PA_RUSTC'],'--edition=2021',oracle/'panics.rs',*flags(debug,'exact_plan exact_plan_analysis'),'-o','panics')
+    run(2,'./panics')
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(max_workers=int(env.get('PA_JOBS','1'))) as pool:
+        tasks=[pool.submit(check,name,parts) for name,parts in modules.items() if len(sys.argv)==1 or name in sys.argv]
+        for task in tasks: task.result()
     if len(sys.argv)==1 or 'integrated' in sys.argv:
         from integrate import integrate
         parts=(src/'order').read_text()
@@ -153,12 +167,27 @@ def main():
         for name,state in evidence['modules'].items():
             state['integrated_wasm']=int(run(2,'node',oracle/'wasm.js',name,'integrated'))
             assert state['integrated_wasm']==state['vectors']
-        integrate(rust_tree,src,work,artifacts(False),flags,run,evidence,os.environ['PA_RUSTC'])
+        integrate(rust_tree,src,work,debug,flags,run,evidence,os.environ['PA_RUSTC'])
     if len(sys.argv)==1:
         evidence['totals']=dict(vectors=sum(m['vectors'] for m in evidence['modules'].values()),
-            mutations=sum('rejected' in c for c in evidence['rungs']['2']))
-        evidence['files']={str(p.relative_to(rust_tree)):3 for p in sorted((rust_tree/'plan/analysis/src').glob('*.rs'))}
-        assert len(evidence['files'])==11
+            mutations=sum(len(c['rejected']) if isinstance(c.get('rejected'),list) else int('rejected' in c) for c in evidence['rungs']['2']))
+        import csv
+        assert set(evidence['integrated_replay'])==set(modules)
+        assert set(evidence['panic_replay'])=={p.stem for p in oracle.glob('*.panic')}
+        with (src/'coverage.csv').open() as f:
+            rows=list(csv.DictReader(f))
+        sources={str(p.relative_to(rust_tree)) for p in (rust_tree/'plan/analysis/src').glob('*.rs')}
+        assert len(rows)==len(sources) and sources=={r['rust_path'] for r in rows}
+        evidence['files']={}
+        evidence['rust_lines']=0
+        for row in rows:
+            name=row['rust_path']
+            count=(rust_tree/name).read_bytes().count(b'\n')
+            assert count==int(row['rust_lines']) and row['kind']=='src',name
+            assert row['status']=='complete' and row['rung']=='3',name
+            assert all((src/k).is_file() for k in row['k_paths'].split())
+            evidence['files'][name]=int(row['rung'])
+            evidence['rust_lines']+=count
     evidence['ok']=True
 compiler=Path(env.get('LASER_SOURCE',Path(laser).parent)).resolve()
 try: main()

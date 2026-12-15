@@ -1,0 +1,12 @@
+pub fn test_pa_empty_record_loan() -> bool:
+	facets no_gc, fuel
+	var d: FixedArray[u8, 128]=fixed_new()
+	var w: FixedArray[u32, 8]=fixed_new()
+	var s: FixedArray[u8, 36]=fixed_new()
+	s[8]=12
+	s[12]=1
+	s[16]=6
+	if pa_decode(s: s.as_slice(), ty: 0, text: b"", present: false, published: false, edit d: d.as_mut_slice(), edit w: w.as_mut_slice())!=6: return false
+	if pa_decode(s: s.as_slice(), ty: 0, text: b"", present: false, published: false, edit d: d.as_mut_slice(), edit w: w.as_mut_slice().take_mut(7))!=PA_FULL: return false
+	let n=pa_too_large(bytes: 16777217, edit d: d.as_mut_slice())
+	return n==1+pa_oversize(bytes: 16777217, edit d: d.as_mut_slice())

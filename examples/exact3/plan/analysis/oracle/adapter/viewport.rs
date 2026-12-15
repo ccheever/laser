@@ -27,7 +27,7 @@ impl Fold {
 }
 impl Default for Fold {
     fn default() -> Self {
-        Self::FLAT
+        Viewport::default().fold
     }
 }
 impl Preferences {
