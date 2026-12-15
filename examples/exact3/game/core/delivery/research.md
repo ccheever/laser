@@ -261,3 +261,12 @@ elapsed time was 11.06 ms Rust and 6.63 ms K. The median paired change
 was −38.83%, with a range of −60.70% to −13.64%. Repeating Rust in
 the same pair gave changes from −41.55% to +88.19%. Another verification
 was active on the shared machine. This is a workload baseline only.
+
+The first clean adapter run registered an extra public free function
+named gc_delivery_entries. Two hier::reads inventory tests failed with
+557 passes, 2 failures and 17 ignored in the suite binary. The private
+operations needed by the bypass test now become accessible only during
+a separate example build, after the ordinary and traced fixtures.
+The example runner saves and restores its three source files in a
+finally block. The original Rust tests and their API expectations
+remain unchanged.

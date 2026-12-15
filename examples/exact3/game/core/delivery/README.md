@@ -136,7 +136,7 @@ feature settings. No tests or reference files are edited.
 
 The local production K occupies 672 lines including the two record
 projections. This excludes vendored sources and the lead base. The
-oracle has 2,086 lines outside the 700-line adapter. check.sh adds 66.
+oracle has 2,086 lines outside the 720-line adapter. check.sh adds 66.
 These counts exclude generated bindings, CSV and JSON data and scratch
 copies. The shared base supplies a 116-line overlay and 57 lines of
 chance forwarding. Delivery replaces its LZ forwarding in the scratch

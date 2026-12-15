@@ -122,6 +122,11 @@ paths once.
   K bindings return early in a separate process. It requires a
   successful normal probe and the specific observed failure in
   every suppressed run. An unused binding fails the check.
+  The first clean run exposed a probe function during the normal
+  Cargo suites, which correctly failed two public API inventories.
+  [probe.py](oracle/adapter/probe.py) now installs that function in
+  scratch only after the normal and traced suites finish. It restores
+  the scratch sources after the separate example exits.
 * The separate [mutation receipt](oracle/sweep.json) includes all
   Delivery implementation files and the shared chance, clock,
   compression, section and Garden implementations. The 17 survivors
