@@ -106,3 +106,6 @@ crossing	if full: return 2	if full: return 3
 deferred	if q[0]>=64	if q[0]>64
 deferred	if done: return 4	if done: return 2
 deferred	if step==2 and ready	if step==2 or ready
+coordination	if initial or not thermal	if initial and not thermal
+coordination	if step==3 and posted	if step==3 or posted
+coordination	if step>=5	if step>5

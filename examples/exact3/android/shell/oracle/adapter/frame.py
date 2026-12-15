@@ -82,4 +82,58 @@ def patch(data,replace,adapter):
             }
             let handoff=handoff.unwrap();
 ''')
-    return data
+    data=data.replace('state.lifecycle_overflow.saturating_add(overflow)', 'ash::ash_saturate(state.lifecycle_overflow as u64,overflow as u64).unwrap() as usize')
+    data=data.replace('if state.inbox.closed || state.product_claimed {', 'if !ash::ash_writable(true,state.inbox.closed,state.product_claimed).unwrap() {')
+    data=data.replace('if state.inbox.closed || state.windows.density == Some(density) {',
+                      'if !ash::ash_writable(true,state.inbox.closed,state.windows.density==Some(density)).unwrap() {')
+    data=data.replace('if !state.inbox.closed && state.windows.publish_staged', 'if ash::ash_writable(true,state.inbox.closed,false).unwrap() && state.windows.publish_staged')
+    data=data.replace('if state.inbox.closed {','if !ash::ash_writable(true,state.inbox.closed,false).unwrap() {')
+    data=data.replace('if !Arc::ptr_eq(&self.0.shared.identity, &id.crossing) || facts.derive().is_none() {',
+                      'if !ash::ash_writable(Arc::ptr_eq(&self.0.shared.identity,&id.crossing),false,false).unwrap() || facts.derive().is_none() {')
+    data=replace(data,'                if posted && read_revision.is_none() {','            },\n        );', '''                let (tag,payload)=lifecycle::pack(edge);
+                let action=ash::ash_background(posted,read_revision.is_some(),tag==8,accepted).unwrap();
+                if action&2!=0 {
+                    state.inbox.thermal_revision+=1;
+                    state.inbox.thermal_callback=(action&4!=0).then_some(payload as i32);
+                }
+                if action&1!=0 {Continue((Some(accepted),true))} else {Break((Some(accepted),false))}
+''')
+    i=data.index('        let writer = self.0.background.lock().unwrap();',data.index('    fn post_background('))
+    j=data.index('    pub fn input(',i)
+    body=data[data.index('shared.update_after_snapshot(',i):data.index('        drop(writer);',i)]
+    data=data[:i]+'''        let mut writer=None;
+        let (mut result,mut posted)=(None,false);
+        for step in 0.. {
+            match ash::ash_writer_io(step,posted).unwrap() {
+                0=>break,
+                1=>writer=Some(self.0.background.lock().unwrap()),
+                2=>{(result,posted)='''+body+'''                },
+                3=>drop(writer.take()),
+                4=>shared.signal(),
+                _=>unreachable!()
+            }
+        }
+        result
+    }
+
+'''+data[j:]
+    i=data.index('        self.0.begin_frame_help();',data.index("Drop for FrameHandle<W>"))
+    j=data.index('    }\n}',i)
+    return data[:i]+'''        let mut handoff=None;
+        let mut wake=None;
+        for step in 0.. {
+            match ash::ash_teardown(step).unwrap() {
+                0=>break,
+                1=>self.0.begin_frame_help(),
+                2=>handoff=Some(self.0.update(|state|{
+                    state.inbox.closed=true;
+                    state.windows.end_all(None);
+                    state.windows.drain()
+                })),
+                3=>wake=self.0.wake.write().unwrap().take(),
+                4=>drop(handoff.take().unwrap().take(&self.0)),
+                5=>drop(wake.take()),
+                _=>unreachable!()
+            }
+        }
+'''+data[j:]

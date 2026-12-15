@@ -103,3 +103,8 @@ ash_wait_ns
 ash_wall
 ash_windows_empty
 ash_work
+ash_background
+ash_writer_io
+ash_writable
+ash_teardown
+ash_saturate

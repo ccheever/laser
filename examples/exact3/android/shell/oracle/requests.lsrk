@@ -530,3 +530,20 @@ pub fn test_ash_latch() -> bool:
 	if ash_latch(wait: false, step: 1, done: false, ready: false)!=7: return false
 	if ash_latch(wait: false, step: 2, done: false, ready: true)!=8: return false
 	return ash_latch(wait: false, step: 2, done: false, ready: false)==0
+
+pub fn test_ash_coordination() -> bool:
+	facets fuel
+	if not ash_writable(local: true, closed: false, duplicate: false): return false
+	if ash_writable(local: false, closed: false, duplicate: false) or ash_writable(local: true, closed: true, duplicate: false) or ash_writable(local: true, closed: false, duplicate: true): return false
+	if ash_background(posted: false, initial: false, thermal: true, accepted: true)!=0: return false
+	if ash_background(posted: true, initial: false, thermal: false, accepted: true)!=1: return false
+	if ash_background(posted: true, initial: true, thermal: true, accepted: true)!=1: return false
+	if ash_background(posted: true, initial: false, thermal: true, accepted: false)!=3: return false
+	if ash_background(posted: true, initial: false, thermal: true, accepted: true)!=7: return false
+	if ash_writer_io(0,false)!=1 or ash_writer_io(1,false)!=2 or ash_writer_io(2,false)!=3: return false
+	if ash_writer_io(3,false)!=0 or ash_writer_io(3,true)!=4 or ash_writer_io(4,true)!=0: return false
+	for i in 0..<5:
+		if ash_teardown(i)!=i+1: return false
+	if ash_teardown(5)!=0 or ash_teardown(6)!=0: return false
+	if ash_saturate(current: 3, added: 0)!=3 or ash_saturate(current: 3, added: 1)!=4: return false
+	return ash_saturate(current: 0xffffffffffffffff, added: 1)==0xffffffffffffffff
