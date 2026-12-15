@@ -231,3 +231,24 @@ users. Geometry uses only types and lib, so its standalone builds now
 select those files on both targets. The native crate join includes all
 three. The percentage source and the appended API storage records are
 unchanged upstream files. The 8,437 Wasm comparisons passed again.
+
+### Container sizing
+
+The box constructor now computes logical insets, fixed and intrinsic
+limits, ratio transfers, definite state, and per-axis basis and alignment.
+It publishes only after both axes and the ratio check pass. The harness
+compares 341 additional outputs from BoxGeometry::new. An infinite
+aspect ratio first produced `1099511627777` in the probe where Rust
+expected `1099511627778`. I had subtracted one from a unit diagnostic.
+The two tables order saturation and division differently. gd_unit_error
+now maps symbolic names. A mutation reproducing the off-by-one failed.
+All 8,778 comparisons passed and 31 changes were detected. Another
+ambiguous mutation anchor (`b: p.second)`) interrupted a combined
+check. The harness now requires a unique match before harvesting.
+
+gd_resolve_value and gd_resolve_box_value temporarily supply API
+lengths for Auto, Px, Percent, authored percentages, keywords and
+stretch. Authored arithmetic uses the vendored layout implementation.
+Only Calc needs the caller's table result. The focused container checks
+do not cover expression trees. Margin and padding values and the frame's
+borrowed storage slots remain inputs at this boundary.

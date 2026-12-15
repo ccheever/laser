@@ -62,6 +62,7 @@ fn main() {
     axes_cases();
     item_cases();
     limits_cases();
+    container_cases();
 }
 
 fn pack(a: LayoutUnit, b: LayoutUnit) -> u64 {
@@ -238,6 +239,54 @@ fn limits_cases() {
                 else {clamp_stretch(&s,0,u(offer),basis,basis,&calc)};
             let bits=match result {Ok(v)=>v.raw() as u32 as u64,Err(UnitDiagnostic::NeedsIntrinsicSize)=>(1u64<<32)|4,Err(e)=>panic!("{e:?}")};
             println!("fit_bits\t{clamp}\t{pref}\t{lo}\t{hi}\t{}\t31\t5\t{offer}\t61\t741\t{}\t{}\t{}\t{bits}",sizing as u32,reply(values[pref]),reply(values[lo]),reply(values[hi]));
+        }
+    }
+}
+
+fn container_cases() {
+    use LayoutUnit as U;
+    use LengthValue::*;
+    use SizeKeyword::*;
+    let u=U::from_raw;
+    let values=[Auto,Keyword(MinContent),Keyword(MaxContent),Keyword(FitContent),
+                Keyword(Stretch),Keyword(Content),Px(-0.),Px(10.),Percent(0.5)];
+    let mut cases=vec![(0,0,0,0,1,0),(0,7,0,0,1,0),(7,0,0,0,1,0),(4,0,0,0,0,0),
+                       (0,0,0,0,3,0),(0,0,0,0,4,0),(0,0,0,0,1,3),(0,0,0,0,1,12),
+                       (0,0,7,0,1,16),(0,0,0,0,1,16),(8,4,0,0,1,0),(0,0,0,7,2,0)];
+    for n in 0..54 {
+        cases.push((n%9,(n/3)%9,(n/5)%9,(n/7)%9,n%3,(n*7)%32));
+    }
+    for (n,(pref,block,lo,hi,ratio,flags)) in cases.into_iter().enumerate() {
+        let w=directions().nth(n%10).unwrap();
+        let s=BoxStyle {display: Display::Grid,writing:w,size:[values[pref],values[block]],
+            min_size:[values[lo],Auto],max_size:[values[hi],values[7]],
+            padding:[Px(1.),Px(0.),Px(2.),Px(0.)],border:sides([11,13,17,19].map(u)),
+            justify_content:JustifyContent::Center,align_content:AlignContent::LastBaseline,
+            overflow:[Overflow::Visible,Overflow::Clip],box_sizing:if flags&16!=0 {BoxSizing::BorderBox} else {BoxSizing::ContentBox},
+            aspect_ratio:match ratio {0=>None,1=>Some(AspectRatio::new(3.,2.)),2=>Some(AspectRatio::new(0.,2.)),
+                3=>Some(AspectRatio::new(f32::NAN,2.)),_=>Some(AspectRatio::new(f32::INFINITY,2.))},
+            ..Default::default()};
+        let percent_basis=[Some(u(927)),Some(u(335))];
+        let kind=if flags&8!=0 {QuestionKind::Intrinsic(IntrinsicInput{writing:w,env:EnvRevision(71),percent_basis,
+                definite_block:(flags&4!=0).then_some(u(411)),ignore_inline_bounds:true,..Default::default()})}
+            else {QuestionKind::Layout(ConstraintSpace{writing:w,env:EnvRevision(71),percent_basis,
+                available:[Available::Definite(u(781)),Available::MaxContent],
+                fixed:[(flags&1!=0).then_some((u(725),Definite(flags&2!=0))),(flags&4!=0).then_some((u(411),Definite(true)))],
+                ..Default::default()})};
+        let answers=match BoxGeometry::new(&s,&kind,&CalcTable::default()) {
+            Err(e)=>vec![(1u64<<40)|match e { UnitDiagnostic::NanInput=>0,UnitDiagnostic::Saturated=>2, UnitDiagnostic::NeedsIntrinsicSize=>4,_=>panic!("{e:?}") }],
+            Ok(g)=>{
+                let offer=match g.available[0] { Available::Definite(_)=>0,Available::MinContent=>1,Available::MaxContent=>2 };
+                let f=g.basis[0].is_some() as u64 | ((g.basis[1].is_some() as u64)<<1) | ((g.definite_block as u64)<<2) |
+                    ((g.ratio_minimum[0] as u64)<<3) | ((g.ratio_minimum[1] as u64)<<4) | (offer<<5) |
+                    ((g.align[0] as u64)<<7) | ((g.align[1] as u64)<<10) | (g.env.0<<16);
+                vec![pack(g.start[0],g.start[1]),pack(g.edges[0],g.edges[1]),
+                    pack(g.basis[0].unwrap_or_default(),g.basis[1].unwrap_or_default()),
+                    pack(g.limits[0][0],g.limits[0][1]),pack(g.limits[1][0],g.limits[1][1]),f]
+            }
+        };
+        for (part,bits) in answers.into_iter().enumerate() {
+            println!("container_bits\t{part}\t{}\t{}\t{pref}\t{block}\t{lo}\t{hi}\t{ratio}\t{flags}\t{bits}",w.mode as u32,w.direction as u32);
         }
     }
 }

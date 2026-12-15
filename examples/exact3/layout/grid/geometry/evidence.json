@@ -33,23 +33,30 @@
     "$LASER test $WORK/mutant.lsrk --json",
     "$LASER test $WORK/mutant.lsrk --json",
     "$LASER test $WORK/mutant.lsrk --json",
+    "$LASER test $WORK/mutant.lsrk --json",
+    "$LASER test $WORK/mutant.lsrk --json",
+    "$LASER test $WORK/mutant.lsrk --json",
+    "$LASER test $WORK/mutant.lsrk --json",
+    "$LASER test $WORK/mutant.lsrk --json",
+    "$LASER test $WORK/mutant.lsrk --json",
+    "$LASER test $WORK/mutant.lsrk --json",
     "$LASER test $WORK/mutant.lsrk --json"
   ],
   "rung3": "See ../evidence.json for integrated bypasses",
   "rung1": {
-    "approved": 342,
-    "residual": 51,
-    "source_sha256": "629316ba55abd4c2445ad6b9621625a6131f4bd01276baf7929dacc5a246c53d"
+    "approved": 561,
+    "residual": 60,
+    "source_sha256": "96cbfdf7018140b16e2dff9119d1ec6ac97bd0f87503b30ad2292628008460fb"
   },
   "rung2": {
-    "vectors": 8437,
+    "vectors": 8778,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "tests": 17,
-    "wasm": 8437,
+    "tests": 18,
+    "wasm": 8778,
     "rejected": [
       "as_self\tvalue==LA_ALIGN_ITEMS_FLEX_START\tvalue==LA_ALIGN_ITEMS_FLEX_END",
       "justify_content\tvalue==LA_JUSTIFY_CONTENT_FLEX_END\tvalue==LA_JUSTIFY_CONTENT_CENTER",
@@ -72,10 +79,17 @@
       "overflow_bits\toverflow.first>LA_OVERFLOW_CLIP\toverflow.first>=LA_OVERFLOW_CLIP",
       "row_bits\tleaf!=LA_LEAF_SIZING_REPLACED\tleaf==LA_LEAF_SIZING_REPLACED",
       "cyclic_bits\tif line.present: return false\tif not line.present: return false",
-      "box_bits\tb: p.second)\tb: p.first)",
+      "box_bits\ta: extent, b: p.first), b: p.second)\ta: extent, b: p.first), b: p.first)",
       "fit_bits\tlet padding_border=lu_sub(a: edges, b: gutter)\tlet padding_border=edges",
-      "fit_bits\tvalue: size, low: low.value.raw, high: high.value.raw\tvalue: size, low: 0, high: high.value.raw"
+      "fit_bits\tvalue: size, low: low.value.raw, high: high.value.raw\tvalue: size, low: 0, high: high.value.raw",
+      "container_bits\tlet width=(to_axis==0)==\tlet width=(to_axis==1)==",
+      "container_bits\tif bound_keyword and not fixed_inline:\tif not bound_keyword and not fixed_inline:",
+      "container_bits\tspace.ignore_own_size=LaAxes(x: true\tspace.ignore_own_size=LaAxes(x: false",
+      "container_bits\tif code==LU_SATURATED: return LA_UNIT_DIAGNOSTIC_SATURATED\tif code==LU_SATURATED: return LA_UNIT_DIAGNOSTIC_ZERO_DENOMINATOR",
+      "container_bits\tdraft.start_inline=i.first\tdraft.start_inline=i.second",
+      "container_bits\tif sizing==LA_BOX_SIZING_BORDER_BOX and not content_box:\tif sizing==LA_BOX_SIZING_CONTENT_BOX and not content_box:",
+      "container_bits\tpx=lu_percent(basis: basis.raw\tpx=lu_percent(basis: 0"
     ],
-    "vector_sha256": "c9cec1749eb9b2f32a7617b03b14eca34ec69e3eaf1e8c162c7df1e58f3c6c00"
+    "vector_sha256": "8e68892af987bdbd1abd909af4ce2b28e36f7b73ba58925b2ba72a18447b2d83"
   }
 }

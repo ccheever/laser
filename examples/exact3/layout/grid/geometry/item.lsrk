@@ -1,0 +1,191 @@
+// The margin and calc replies are borrowed for this step. The item owns
+// no fragment. Commit its space and scalar fields only after both axes.
+fn gd_item_slot(space: u32) -> GdItemGeometry:
+	return GdItemGeometry(align_inline: 0, align_block: 0, safe: 0, margin_inline_start: 0, margin_inline_end: 0, margin_block_start: 0, margin_block_end: 0, has_margin: 0, space:, origin_inline: 0, origin_block: 0, size_inline: 0, size_block: 0, fit_inline: 0)
+
+fn gd_item_basis(orthogonal, measure: bool, inline_size, block_size: i32) -> LaBasis:
+	let a=LaOptionalUnit(present: true, raw: inline_size)
+	var b=LaOptionalUnit(present: true, raw: block_size)
+	if measure: b=LaOptionalUnit(present: false, raw: 0)
+	if orthogonal: return LaBasis(first: b, second: a)
+	return LaBasis(first: a, second: b)
+
+fn gd_normal_or_stretch(align: u32) -> bool:
+	return align==LA_ALIGN_SELF_NORMAL or align==LA_ALIGN_SELF_STRETCH
+
+fn gd_item_fit(fixed: LaFixed, available: LaAvailable, size, minimum, maximum: LaLengthValue, has_ratio, replaced: bool, align: u32) -> bool:
+	if fixed.present or available.tag!=LA_AVAILABLE_DEFINITE or replaced: return false
+	if gd_intrinsic(size) or gd_intrinsic(minimum) or gd_intrinsic(maximum): return true
+	return size.tag==LA_LENGTH_VALUE_AUTO and (not has_ratio or not gd_normal_or_stretch(align))
+
+fn gd_mark_margin(reply: LaResolvedLength) -> i32:
+	if reply.value.present: return 1
+	return 0
+
+fn gd_margin_raw(reply: LaResolvedLength) -> i32:
+	if reply.value.present: return reply.value.raw
+	return 0
+
+fn gd_item_margins(edit item: GdItemGeometry, parent: LaWriting, t, r, b, l: LaResolvedLength) -> LaResolvedLength:
+	if not t.ok: return t
+	if not r.ok: return r
+	if not b.ok: return b
+	if not l.ok: return l
+	let raw=gd_sides(top: gd_margin_raw(t), right: gd_margin_raw(r), bottom: gd_margin_raw(b), left: gd_margin_raw(l))
+	let presence=gd_sides(top: gd_mark_margin(t), right: gd_mark_margin(r), bottom: gd_mark_margin(b), left: gd_mark_margin(l))
+	let i=gd_logical_sides(writing: parent, s: raw, axis: 0)
+	let j=gd_logical_sides(writing: parent, s: raw, axis: 1)
+	let p=gd_logical_sides(writing: parent, s: presence, axis: 0)
+	let q=gd_logical_sides(writing: parent, s: presence, axis: 1)
+	item.margin_inline_start=i.first
+	item.margin_inline_end=i.second
+	item.margin_block_start=j.first
+	item.margin_block_end=j.second
+	item.has_margin=as_u8(as_u32(p.first)|(as_u32(p.second)<<1)|(as_u32(q.first)<<2)|(as_u32(q.second)<<3))
+	return gd_none()
+
+record GdItemBounds:
+	sizing: u32
+	edges: i32
+	gutter: i32
+	minimum: LaLengthValue
+	maximum: LaLengthValue
+	low: LaResolvedLength
+	high: LaResolvedLength
+
+fn gd_item_bounds(sizing: u32, edges, gutter: i32, minimum, maximum: LaLengthValue, basis: LaOptionalUnit, min_calc, max_calc: LaResolvedLength) -> GdItemBounds:
+	facets fuel
+	let low=gd_resolve_value(value: minimum, basis:, calc: min_calc)
+	let high=gd_resolve_value(value: maximum, basis:, calc: max_calc)
+	return GdItemBounds(sizing:, edges:, gutter:, minimum:, maximum:, low:, high:)
+
+fn gd_item_clamp(bounds: GdItemBounds, size: i32) -> LaResolvedLength:
+	return gd_clamp_stretch(minimum: bounds.minimum, maximum: bounds.maximum, min_reply: bounds.low, max_reply: bounds.high, sizing: bounds.sizing, edges: bounds.edges, gutter: bounds.gutter, size:)
+
+fn gd_transfer_to_inline(ratio: LaAspectRatio, child: LaWriting, edges: LaUnitPair, block_size: i32) -> i32:
+	facets fuel
+	let raw=lu_sub(a: block_size, b: edges.second)
+	let value=la_aspect_ratio_transfer(ratio:, raw:, to_width: not la_writing_mode_is_vertical(child.mode))
+	return lu_add(a: value, b: edges.first)
+
+fn gd_limit_fixed(width: i32, ib, bb: GdItemBounds, ratio: LaAspectRatio, child: LaWriting, edges: LaUnitPair) -> LaResolvedLength:
+	facets fuel
+	var result=width
+	if not bb.high.ok: return bb.high
+	if bb.high.value.present:
+		let hi=gd_item_clamp(bounds: bb, size: LU_MAX)
+		if not hi.ok: return hi
+		result=gd_smaller(a: result, b: gd_transfer_to_inline(ratio:, child:, edges:, block_size: hi.value.raw))
+	if not bb.low.ok: return bb.low
+	if bb.low.value.present:
+		let lo=gd_item_clamp(bounds: bb, size: 0)
+		if not lo.ok: return lo
+		result=gd_larger(a: result, b: gd_transfer_to_inline(ratio:, child:, edges:, block_size: lo.value.raw))
+	return gd_item_clamp(bounds: ib, size: result)
+
+fn gd_item_geometry_ratio_block_size(item: GdItemGeometry, space: LaConstraintSpace, size, minimum, maximum: LaLengthValue, sizing: u32, edges, clamp_edges, gutter: i32, edge_status, size_calc, min_calc, max_calc: LaResolvedLength) -> LaResolvedLength:
+	facets fuel
+	if space.fixed_block.present: return gd_some(space.fixed_block.raw)
+	let basis=space.percent_basis.second
+	let specified=gd_resolve_value(value: size, basis:, calc: size_calc)
+	if not specified.ok: return specified
+	var value=space.available.second.raw
+	if specified.value.present:
+		let v=specified.value.raw
+		value=gd_larger(a: v, b: edges)
+		if sizing==LA_BOX_SIZING_CONTENT_BOX: value=lu_add(a: gd_larger(a: 0, b: v), b: edges)
+	else:
+		if item.align_block!=LA_ALIGN_SELF_NORMAL or (as_u32(item.has_margin)&12)!=12: return gd_none()
+		if space.fixed_inline.present or space.available.second.tag!=LA_AVAILABLE_DEFINITE: return gd_none()
+	if not edge_status.ok: return edge_status
+	let bounds=gd_item_bounds(sizing:, edges: clamp_edges, gutter:, minimum:, maximum:, basis:, min_calc:, max_calc:)
+	return gd_item_clamp(bounds:, size: value)
+
+fn gd_item_geometry_new(edit item: GdItemGeometry, edit space: LaConstraintSpace, parent, child: LaWriting, env: u64, inline_area, block_area: GdArea, align_i, align_b: GdAlignment, measured, measure, replaced: bool, size, minimum, maximum: LaLengthPair, sizing: u32, has_ratio: bool, ratio: LaAspectRatio, content_box: bool, margin_t, margin_r, margin_b, margin_l, edge_status: LaResolvedLength, edges, gutters: LaUnitPair, block_calc, min_i, max_i, min_b, max_b: LaResolvedLength) -> LaResolvedLength:
+	facets fuel
+	let orthogonal=la_writing_mode_is_vertical(parent.mode)!=la_writing_mode_is_vertical(child.mode)
+	var draft=gd_item_slot(item.space)
+	draft.align_inline=align_i.align_self
+	draft.align_block=align_b.align_self
+	draft.safe=as_u8(as_u32(align_i.safe)|(as_u32(align_b.safe)<<1))
+	draft.origin_inline=inline_area.start
+	draft.origin_block=block_area.start
+	draft.size_inline=inline_area.size
+	draft.size_block=block_area.size
+	let margins=gd_item_margins(edit item: draft, parent:, t: margin_t, r: margin_r, b: margin_b, l: margin_l)
+	if not margins.ok: return margins
+	let basis=gd_item_basis(orthogonal:, measure:, inline_size: inline_area.size, block_size: block_area.size)
+	var next_space=gd_default_space(writing: child, env:)
+	next_space.percent_basis=basis
+	next_space.new_formatting_context=true
+	let ib=gd_item_bounds(sizing:, edges: edges.first, gutter: gutters.first, minimum: minimum.first, maximum: maximum.first, basis: basis.first, min_calc: min_i, max_calc: max_i)
+	let bb=gd_item_bounds(sizing:, edges: edges.second, gutter: gutters.second, minimum: minimum.second, maximum: maximum.second, basis: basis.second, min_calc: min_b, max_calc: max_b)
+	let block_stretch=not measure and not orthogonal and has_ratio and size.first.tag==LA_LENGTH_VALUE_AUTO and size.second.tag==LA_LENGTH_VALUE_AUTO and not gd_normal_or_stretch(draft.align_inline) and not replaced
+	var ratio_edges=edges
+	if sizing==LA_BOX_SIZING_BORDER_BOX and not content_box: ratio_edges=LaUnitPair(first: 0, second: 0)
+	var count: u32=2
+	if measure: count=1
+	for axis in 0..<count:
+		let block=(axis==1)!=orthogonal
+		var before=draft.margin_inline_start
+		var after=draft.margin_inline_end
+		var extent=draft.size_inline
+		var align=draft.align_inline
+		if axis==1:
+			before=draft.margin_block_start
+			after=draft.margin_block_end
+			extent=draft.size_block
+			align=draft.align_block
+		let available=gd_larger(a: 0, b: lu_sub(a: lu_sub(a: extent, b: before), b: after))
+		var normal_inline=false
+		if measured and not orthogonal and axis==0 and draft.align_block!=LA_ALIGN_SELF_STRETCH:
+			let resolved=gd_resolve_value(value: size.second, basis: basis.second, calc: block_calc)
+			if not resolved.ok: return resolved
+			normal_inline=not resolved.value.present
+		let normal=align==LA_ALIGN_SELF_NORMAL and not replaced and (not has_ratio or normal_inline or (axis==1 and block_stretch))
+		let stretch=normal or (align==LA_ALIGN_SELF_STRETCH and (not replaced or measured))
+		var target=size.first
+		var bounds=ib
+		if block:
+			target=size.second
+			bounds=bb
+		let no_auto=((as_u32(draft.has_margin)>>(axis*2))&3)==3
+		if stretch and no_auto and target.tag==LA_LENGTH_VALUE_AUTO and not gd_intrinsic(bounds.minimum) and not gd_intrinsic(bounds.maximum):
+			if not edge_status.ok: return edge_status
+			var fixed=gd_item_clamp(bounds:, size: available)
+			if not fixed.ok: return fixed
+			if normal_inline and align==LA_ALIGN_SELF_NORMAL:
+				let preferred=la_aspect_ratio_preferred(present: has_ratio, value: ratio)
+				if not preferred.ok: return gd_error(gd_unit_error(preferred.diagnostic))
+				if preferred.present:
+					fixed=gd_limit_fixed(width: fixed.value.raw, ib:, bb:, ratio:, child:, edges: ratio_edges)
+					if not fixed.ok: return fixed
+			let value=LaFixed(present: true, raw: fixed.value.raw, definite: true)
+			if block:
+				next_space.fixed_block=value
+			else:
+				next_space.fixed_inline=value
+		let offer=LaAvailable(tag: LA_AVAILABLE_DEFINITE, raw: available)
+		var both=next_space.available
+		if block:
+			both.second=offer
+		else:
+			both.first=offer
+		next_space.available=both
+	if not next_space.fixed_inline.present and next_space.fixed_block.present and block_stretch:
+		let preferred=la_aspect_ratio_preferred(present: has_ratio, value: ratio)
+		if not preferred.ok: return gd_error(gd_unit_error(preferred.diagnostic))
+		if preferred.present:
+			if not edge_status.ok: return edge_status
+			let width=gd_transfer_to_inline(ratio:, child:, edges: ratio_edges, block_size: next_space.fixed_block.raw)
+			let clamped=gd_item_clamp(bounds: ib, size: width)
+			if not clamped.ok: return clamped
+			next_space.fixed_inline=LaFixed(present: true, raw: clamped.value.raw, definite: true)
+			next_space.fixed_block=LaFixed(present: false, raw: 0, definite: false)
+	var inline_align=draft.align_inline
+	if orthogonal: inline_align=draft.align_block
+	if gd_item_fit(fixed: next_space.fixed_inline, available: next_space.available.first, size: size.first, minimum: minimum.first, maximum: maximum.first, has_ratio:, replaced:, align: inline_align):
+		draft.fit_inline=1
+	item=draft
+	space=next_space
+	return gd_none()

@@ -119,3 +119,42 @@ fn gd_fit_bits(clamp, pref, low, high, sizing: u32, edges, gutter, offer, a, b, 
 		value=gd_resolve_fit_inline_width(preferred: gd_probe_length(pref), minimum:, maximum:, pref_reply: gd_probe_reply(pref_raw), min_reply:, max_reply:, sizing:, edges:, gutter:, offer:, sizes: LaMinMaxSizes(min_content: a, max_content: b))
 	if not value.ok: return (as_u64(1)<<32)|as_u64(value.diagnostic)
 	return as_u64(as_u32(value.value.raw))
+
+@export_abi
+fn gd_container_bits(part, mode, direction, pref, block_size, low, high, ratio_kind, flags: u32) -> u64:
+	facets fuel
+	let writing=LaWriting(mode:, direction:)
+	var space=gd_default_space(writing:, env: 71)
+	space.percent_basis=LaBasis(first: LaOptionalUnit(present: true, raw: 927), second: LaOptionalUnit(present: true, raw: 335))
+	space.available=LaOffer(first: LaAvailable(tag: LA_AVAILABLE_DEFINITE, raw: 781), second: LaAvailable(tag: LA_AVAILABLE_MAX_CONTENT, raw: 0))
+	space.fixed_inline=LaFixed(present: (flags&1)!=0, raw: 725, definite: (flags&2)!=0)
+	space.fixed_block=LaFixed(present: (flags&4)!=0, raw: 411, definite: true)
+	if (flags&8)!=0:
+		let input=LaIntrinsicInput(writing:, epoch: 0, env: 71, percent_basis: space.percent_basis, definite_block: LaOptionalUnit(present: (flags&4)!=0, raw: 411), ignore_preferred_inline_size: false, ignore_inline_bounds: true)
+		let _=gd_box_intrinsic_space(edit space:, input:)
+	var geom=gd_box_slots(writing: 1, padding: 2, border: 3, ratio: 4, available_inline: 5, available_block: 6)
+	geom.env=37
+	var offer=space.available
+	let size=LaLengthPair(first: gd_probe_length(pref), second: gd_probe_length(block_size))
+	let minimum=LaLengthPair(first: gd_probe_length(low), second: gd_probe_length(0))
+	let maximum=LaLengthPair(first: gd_probe_length(high), second: gd_probe_length(7))
+	var ratio=LaAspectRatio(width: 0x40400000, height: 0x40000000)
+	if ratio_kind==2: ratio.width=0
+	if ratio_kind==3: ratio.width=0x7fc00001
+	if ratio_kind==4: ratio.width=0x7f800000
+	let zero=gd_sides(top: 0, right: 0, bottom: 0, left: 0)
+	let padding=gd_sides(top: 64, right: 0, bottom: 128, left: 0)
+	let border=gd_sides(top: 11, right: 13, bottom: 17, left: 19)
+	let missing=gd_none()
+	let result=gd_box_geometry_new(edit geom:, edit available: offer, space:, display: LA_DISPLAY_GRID, sizing: (flags>>4)&1, justify: LA_JUSTIFY_CONTENT_CENTER, align: LA_ALIGN_CONTENT_LAST_BASELINE, size:, minimum:, maximum:, style_writing: writing, overflow: LaIndexPair(first: 0, second: 2), padding:, border:, gutter: zero, margins: zero, margin_status: missing, has_ratio: ratio_kind!=0, ratio:, content_box: false, pref_i: missing, min_i: missing, max_i: missing, pref_b: missing, min_b: missing, max_b: missing)
+	if not result.ok:
+		if geom.env!=37 or geom.has_basis!=0: return 99
+		return (as_u64(1)<<40)|as_u64(result.diagnostic)
+	if part==0: return gd_pack_units(a: geom.start_inline, b: geom.start_block)
+	if part==1: return gd_pack_units(a: geom.edges_inline, b: geom.edges_block)
+	if part==2: return gd_pack_units(a: geom.basis_inline, b: geom.basis_block)
+	if part==3: return gd_pack_units(a: geom.min_inline, b: geom.max_inline)
+	if part==4: return gd_pack_units(a: geom.min_block, b: geom.max_block)
+	let a=as_u32(geom.has_basis)|(as_u32(geom.definite_block)<<2)|(as_u32(geom.ratio_minimum)<<3)
+	let b=(offer.first.tag<<5)|(geom.align_inline<<7)|(geom.align_block<<10)
+	return as_u64(a|b)|(geom.env<<16)

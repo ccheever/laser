@@ -81,6 +81,10 @@ def main():
     if sys.argv[1:]==['bench']:
         from measure import benchmark
         return benchmark()
+    mutations=(oracle/'mutations.tsv').read_text().splitlines()
+    for row in mutations:
+        _,old,new=row.split('\t')
+        assert prod.count(old)==1 and old!=new,row
     count,tests=replay(harvest())
     helper=(oracle/'replay.lsrk').read_text()
     test=work/'cases.lsrk'
@@ -94,7 +98,7 @@ def main():
     assert wasm_cases==count
     rejected=[]
     mutant=work/'mutant.lsrk'
-    for row in (oracle/'mutations.tsv').read_text().splitlines():
+    for row in mutations:
         name,old,new=row.split('\t')
         assert prod.count(old)==1,old
         mutant.write_text(prod.replace(old,new)+'\n'+helper+tests[name])
