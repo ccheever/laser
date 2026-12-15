@@ -236,3 +236,65 @@ pub fn test_st_digest_partial() -> bool:
 	if st_digest_tick(previous: 1,words: partial.as_slice())!=0: return false
 	var dst: FixedArray[u8,18]=fixed_new()
 	return st_print_digest(value: 0,edit dst: dst.as_mut_slice())==19 and dst[0]==0
+
+pub fn test_st_arrival_roots() -> bool:
+	if st_arrival_speed(max: 3.0,dist: 2.0,slow: 0.0)!=3.0: return false
+	if st_arrival_speed(max: 3.0,dist: 2.0,slow: 1.0)!=3.0: return false
+	if st_arrival_speed(max: 3.0,dist: 2.0,slow: 4.0)!=1.5: return false
+	if st_first_root(x: -1.0,y: 2.0,cap: 4.0,fb: 3.0)!=2.0: return false
+	return st_first_root(x: 1.0,y: 0.0,cap: 4.0,fb: 3.0)==0.0
+
+pub fn test_st_argument_order() -> bool:
+	var a: FixedArray[u32,15]=fixed_new()
+	a[6]=0x3f800000
+	a[13]=0x3f800000
+	a[14]=0x3f800000
+	if st_arguments(op: 6,a: a.as_slice(),n: 1,index: 0)!=345: return false
+	a[14]=0
+	if st_arguments(op: 6,a: a.as_slice(),n: 1,index: 0)!=0: return false
+	a[13]=0xbf800000
+	if st_arguments(op: 6,a: a.as_slice(),n: 1,index: 0)!=10: return false
+	if st_arguments(op: 7,a: a.as_slice(),n: 1,index: 0)!=12: return false
+	if st_arguments(op: 1,a: a.as_slice(),n: 1,index: 0)!=14: return false
+	if st_arguments(op: 2,a: a.as_slice(),n: 1,index: 0)!=16: return false
+	if st_arguments(op: 4,a: a.as_slice(),n: 1,index: 0)!=12: return false
+	if st_arguments(op: 0,a: a.as_slice(),n: 1,index: 0)!=10: return false
+	if st_arguments(op: 8,a: a.as_slice(),n: 1,index: 0)!=14: return false
+	a[13]=0
+	a[14]=0xbf800000
+	if st_arguments(op: 8,a: a.as_slice(),n: 1,index: 0)!=13: return false
+	a[14]=0
+	if st_arguments(op: 8,a: a.as_slice(),n: 1,index: 0)!=0: return false
+	a[7]=0x7fc00000
+	if st_arguments(op: 1,a: a.as_slice(),n: 1,index: 0)!=21: return false
+	if st_arguments(op: 2,a: a.as_slice(),n: 1,index: 0)!=22: return false
+	if st_arguments(op: 7,a: a.as_slice(),n: 1,index: 0)!=22: return false
+	if st_arguments(op: 4,a: a.as_slice(),n: 1,index: 0)!=23: return false
+	if st_arguments(op: 0,a: a.as_slice(),n: 1,index: 0)!=20: return false
+	a[7]=0
+	a[10]=0x7fc00000
+	if st_arguments(op: 1,a: a.as_slice(),n: 1,index: 0)!=24: return false
+	if st_arguments(op: 2,a: a.as_slice(),n: 1,index: 0)!=24: return false
+	return true
+
+pub fn test_st_direct_avoid() -> bool:
+	var l=StLimits(speed: 4.0,rate: 0.0,plane: 1,dt: 1.0,fault: 0)
+	let q=GMQuat(x: 0.0,y: 0.0,z: 0.0,w: 1.0)
+	let start=gm_v3_zero()
+	let obs=GMV3(x: 2.0,y: 0.0,z: 0.0)
+	let beside=GMV3(x: 1.0,y: 6.0,z: 0.0)
+	if st_avoid(start:,obs:,q:,radius: 1.0,horizon: 2,l:).v.x!=1.0: return false
+	if st_avoid(start:,obs:,q:,radius: 0.0,horizon: 2,l:).v.x!=0.0: return false
+	if st_avoid(start:,obs: gm_v3_neg(obs),q:,radius: 1.0,horizon: 2,l:).v.x!=0.0: return false
+	if st_avoid(start:,obs: beside,q:,radius: 1.0,horizon: 2,l:).v.x!=0.0: return false
+	if st_avoid(start:,obs:,q:,radius: 1.0,horizon: 0,l:).v.x!=0.0: return false
+	l.fault=15
+	if st_avoid(start:,obs:,q:,radius: 1.0,horizon: 2,l:).v.x!=0.0: return false
+	l.fault=16
+	if st_avoid(start:,obs:,q:,radius: 1.0,horizon: 2,l:).v.x!=4.0: return false
+	l.fault=17
+	if st_avoid(start:,obs: start,q:,radius: 1.0,horizon: 2,l:).v.x!=0.0: return false
+	l.fault=0
+	l.rate=4.0
+	let target=GMV3(x: 0.0000001,y: 0.0,z: 0.0)
+	return st_chase(start:,target:,vel: start,q:,ticks: 0,stop: 1.0,l:,evade: true).v.x<0.0
