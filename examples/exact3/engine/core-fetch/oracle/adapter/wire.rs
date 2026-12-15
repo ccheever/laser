@@ -8,6 +8,7 @@ pub(crate) struct Wire<'a> {
     lists: bool,
     pub t: [u64; 24],
     pub v: u32,
+    pub resource: u32,
 }
 impl<'a> Wire<'a> {
     pub fn new() -> Self {
@@ -325,6 +326,9 @@ pub fn execute<'a>(
     a.w[2] = a.shape(shape, plan, paths);
     if let Some(v) = held {
         a.w[3] = a.loan(v)
+    }
+    if flags & 1024 != 0 {
+        a.resource = k::fetch_open_listing(&mut a.w).unwrap();
     }
     a.range(4, path);
     a.w[6] = flags;

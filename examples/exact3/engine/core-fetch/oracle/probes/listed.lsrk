@@ -1,0 +1,35 @@
+@export_abi
+pub fn test_fetch_listing_callback() -> bool:
+	var w: FixedArray[u32, 144]=fixed_new()
+	var id: FixedArray[u32, 1]=fixed_new()
+	var tmp: FixedArray[u32, 6]=fixed_new()
+	w[2]=16
+	w[3]=21
+	w[16]=FETCH_LIST
+	w[21]=FETCH_REC
+	w[22]=26
+	w[23]=2
+	w[26]=30
+	w[28]=35
+	w[30]=FETCH_LIST
+	w[35]=FETCH_NUM
+	w[37]=0x40250000
+	w[40]=FETCH_LIST
+	w[41]=45
+	w[42]=1
+	w[45]=47
+	w[47]=FETCH_UNIT
+	let res=fetch_open_listing(edit w: w.as_mut_slice())
+	if res!=35 or w[3]!=30: return false
+	if fetch_listing_request(w: w.as_slice(), v: 0, resource: res, status: 1, edit id: id.as_mut_slice())!=2: return false
+	if fetch_listing_request(w: w.as_slice(), v: 40, resource: res, status: 0, edit id: id.as_mut_slice())!=1 or id[0]!=10: return false
+	w[37]=0x41f00000
+	if fetch_listing_request(w: w.as_slice(), v: 40, resource: res, status: 0, edit id: id.as_mut_slice())!=1 or id[0]!=FETCH_NONE: return false
+	w[37]=0xc0250000
+	if fetch_listing_request(w: w.as_slice(), v: 40, resource: res, status: 0, edit id: id.as_mut_slice())!=1 or id[0]!=0: return false
+	if fetch_landing(edit w: w.as_mut_slice(), b: b"", v: 40, resource: res, top: 134, shifted: false, asked: true, edit tmp: tmp.as_mut_slice())!=0: return false
+	let landing=fetch_landing(edit w: w.as_mut_slice(), b: b"", v: 40, resource: res, top: 52, shifted: false, asked: true, edit tmp: tmp.as_mut_slice())
+	if w[landing]!=FETCH_REC or w[landing+2]!=5 or w[52]!=40 or w[56]!=30 or w[58]!=35: return false
+	let places=w[54]
+	let index=fetch_item(w: w.as_slice(), v: places, i: 0)
+	return w[places]==FETCH_LIST and w[places+2]==1 and w[index]==FETCH_NUM and w[index+2]==0 and w[w[60]]==FETCH_LIST and w[w[60]+2]==0

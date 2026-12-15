@@ -175,3 +175,67 @@ pub fn fetch_listed(w: Slice[u32], b: Slice[u8], v, held: u32, shifted, asked: b
 	if not moved: return fetch_places(w:, v:, edit dst:)
 	dst[1]=len
 	return 1
+
+// An ask is a record whose first two fields are the previous list and
+// the resource number. Retain the number handle for lossless publication.
+@export_abi
+pub fn fetch_open_listing(edit w: Slice[u32]) -> u32:
+	let ask=w[3]
+	if ask==0 or w[w[2]]!=FETCH_LIST or w[ask]!=FETCH_REC: return 0
+	let resource=fetch_item(w:, v: ask, i: 1)
+	w[3]=fetch_item(w:, v: ask, i: 0)
+	if resource==0 or w[resource]!=FETCH_NUM: return 0
+	return resource
+
+// Tag 0 publishes the selection, 1 requests asks(plan,id), 2 refuses.
+// Wait for selection before requesting the host callback. As in Rust,
+// conformance is checked after the response.
+@export_abi
+pub fn fetch_listing_request(w: Slice[u32], v, resource: u32, status: u64, edit id: Slice[u32]) -> u32:
+	if v==0 and status!=5: return 2
+	if resource==0:
+		if v==0: return 2
+		return 0
+	let number=f64_from_bits(as_u64(w[resource+1])|(as_u64(w[resource+2])<<32))
+	id[0]=0
+	if number>=4294967295.0:
+		id[0]=FETCH_NONE
+	else:
+		if number>0.0: id[0]=as_u32(f64_to_i64_sat(number))
+	return 1
+
+fn fetch_indices(edit w: Slice[u32], edit r: FetchWork, src: Slice[u32], n: u32) -> u32:
+	if n==FETCH_NONE: return fetch_node(edit r:, edit w:, tag: FETCH_UNIT, a: 0, b: 0, invalid: 0)
+	let slots=fetch_alloc(edit r:, cap: w.len, n: n*2)
+	if slots==0: return 0
+	for i in 0..<n:
+		let bits=f64_to_bits(u32_to_f64(src[i]))
+		let item=fetch_node(edit r:, edit w:, tag: FETCH_NUM, a: as_u32(bits), b: as_u32(bits>>32), invalid: 0)
+		if item==0: return 0
+		w[slots+2*i]=item
+		w[slots+2*i+1]=0
+	return fetch_node(edit r:, edit w:, tag: FETCH_LIST, a: slots, b: n, invalid: 0)
+
+// The host may retry completion with larger scratch, using the same
+// answer. Never repeat the callback or the JSON walk on that retry.
+@export_abi
+pub fn fetch_landing(edit w: Slice[u32], b: Slice[u8], v, resource, top: u32, shifted, asked: bool, edit tmp: Slice[u32]) -> u32:
+	if v==0 or w[3]==0: return FETCH_NONE
+	if fetch_listed(w:, b:, v:, held: w[3], shifted:, asked:, edit dst: tmp)==0: return 0
+	var r=fetch_work(top:, end: 0, flags: 0, nodes: 0, bytes: 0)
+	let slots=fetch_alloc(edit r:, cap: w.len, n: 10)
+	if slots==0: return 0
+	let places=fetch_indices(edit w:, edit r:, src: tmp.tail(2), n: tmp[0])
+	if places==0: return 0
+	var n: u32=4
+	if tmp[1]!=FETCH_NONE:
+		let start=2+w[v+2]
+		let runs=fetch_indices(edit w:, edit r:, src: tmp.tail(start), n: tmp[1])
+		if runs==0: return 0
+		w[slots+8]=runs
+		n=5
+	w[slots]=v
+	w[slots+2]=places
+	w[slots+4]=w[3]
+	w[slots+6]=resource
+	return fetch_node(edit r:, edit w:, tag: FETCH_REC, a: slots, b: n, invalid: 0)
