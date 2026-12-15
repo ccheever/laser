@@ -17,3 +17,5 @@ found=i	found=0
 if v!=1: return fs_result	if v==1: return fs_result
 if offsets[order[i]]>step	if offsets[order[i]]>=step
 return base_sort32(keys: offsets,edit p: order)	return true
+dst[i]=src[start+i]	dst[i]=src[start]
+r.size>as_u64(dst.len)	r.size>=as_u64(dst.len)
