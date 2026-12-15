@@ -106,3 +106,10 @@ an old token that must be overwritten. The replay lends a short
 directory, action stream and lookup table in addition to the exact
 answer and the one-byte-short output. The skip check also corrupts
 the returned movement count after a real settlement call.
+
+Each targeted fault is one Pilot test calling all affected replay
+chunks up to the first disagreement. Some faults reach the long
+reference chain only after earlier chunks agree. The normal replay
+uses Pilot's default per-test fuel. The joined fault runners use
+50,000,000 steps per test and reject any fuel exhaustion. All three
+arms must still find a disagreement for every change.
