@@ -1140,3 +1140,32 @@ focused mutations. Wasm matched 485 positions and 40 comparison
 probes in addition to the prior checks. Both targets approved
 1,686/2,800 sites, leaving 1,114 residual. The native run passed
 168 integration tests and 91 match and 87 branch projections.
+
+## Pinned CLI baseline
+
+In the fourteenth run the tree adapter passed 168 syntax and
+validation tests and 285 tests across analyze, types and lower.
+The additional CLI pages suite passed 11 tests and failed
+plain_plans_keep_their_wire_image at pages.rs:317. Running the
+original CLI with the untouched pin reproduced the same failure.
+A program linking each CLI library separately called compile_path
+on the same apps/hello/app.contract and compared plan.encode()
+directly. The complete 257-byte results matched. After zeroing the
+eight schema bytes, both SHA-256 values begin 5e1cbc29. The test
+expects 394a5da3. See LEAD-NOTES.md for the full values.
+
+## Recovery boundaries
+
+The optional spelling scan calls the grammar only for potentially
+relevant source. The grammar still identifies actual type positions.
+K selects the number of margins for a candidate file, whether to
+merge lexical refusals, and the token indices bounding an attribute
+expression. Rust still runs parser children and applies source edits.
+
+The 75-test cursor run passed. All nine additional mutations failed
+their targeted test. Native and Wasm approved 1,692 of 2,806 sites
+with 1,114 residual. Wasm matched 27 recovery outcomes and 440
+attribute boundaries. Installed and original private calls matched
+10 optional rewrites and 108 attribute values or refusals. The
+91 match and 87 branch captures still agreed. All 168 integration
+tests and the 64/48/110 span, event and type comparisons passed.

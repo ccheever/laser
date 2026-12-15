@@ -1,0 +1,144 @@
+// Pure Windows decisions are testable with observed host facts. Actual
+// NT file and directory operations are requests to exact-filesystem.
+@export_abi
+pub fn xtc_win_open_invalid(raw, not_directory: bool) -> bool:
+	return not raw or not_directory
+
+@export_abi
+pub fn xtc_win_root_allowed(empty, absolute, rooted, prefix: bool) -> bool:
+	return not empty and (absolute or (not rooted and not prefix))
+
+fn xtc_win_sep(c: u8) -> bool:
+	return c==47 or c==92
+
+// Working-directory file opens split the last component. Held parents
+// receive the input unchanged, with no absolute-path conversion.
+fn xtc_win_leaf(path: Slice[u8], edit j: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	var start=path.len
+	while start>0 and not xtc_win_sep(path[start-1]): start-=1
+	let n=path.len-start
+	if n==0 or (n==1 and path[start]==46) or (n==2 and path.eq_at(start,b"..")): return false
+	if start==0 and n>=2 and xtc_storage_letter(path[0]) and path[1]==58: return false
+	var dir=start
+	while dir>0 and xtc_win_sep(path[dir-1]):
+		if dir==1: break
+		if dir==3 and xtc_storage_letter(path[0]) and path[1]==58: break
+		dir-=1
+	j[4]=as_u64(dir)
+	j[5]=as_u64(start)
+	j[6]=as_u64(n)
+	return true
+
+fn xtc_win_request(edit j: Slice[u64], op: u32, handle: u64) -> u32:
+	j[3]=handle
+	return xtc_resolve_request(edit j:, op:)
+
+fn xtc_win_finish(edit j: Slice[u64]) -> u32:
+	let file=j[8]
+	if file!=0:
+		j[8]=0
+		return xtc_win_request(edit j:, op: 6, handle: file)
+	let parent=j[7]
+	if parent!=0:
+		j[7]=0
+		return xtc_win_request(edit j:, op: 6, handle: parent)
+	if j[2]==0 and (j[9]!=0 or j[11]==5): j[10]=1
+	j[0]=0
+	return 0
+
+// Kind 0 directory, 1 optional, 2 regular, 3 confined, 4 cache lock,
+// 5 bounded marker. Handle zero is the borrowed directory. Requests
+// 1 root, 2 clone, 3 child directory, 4 confined file, 5 metadata,
+// 6 release, 7 lock stream, 8 acquire lock, 9 bounded read.
+// Completion: ticket, opaque result, error, missing, raw, not_directory.
+// Terminal: 1 invalid, 2 unavailable, 3 missing leaf, 4 bad directory,
+// 5 IO, 6 bad marker, 7 bad root, 99 canceled. No result on absence.
+@export_abi
+pub fn xtc_win_step(action, kind: u32, held: bool, path: Slice[u8], edit j: Slice[u64], reply: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if j.len<14 or kind>5: return 255
+	if action==0:
+		if j[1]!=0: return 255
+		j[11]=as_u64(kind)
+		j[6]=as_u64(path.len)
+		if kind==0 and held: return xtc_win_request(edit j:, op: 2, handle: 0)
+		if held and kind>0 and kind<4: return xtc_win_request(edit j:, op: 4, handle: 0)
+		if kind==2:
+			if base_validate(path)!=as_u64(path.len) or not xtc_win_leaf(path:, edit j:):
+				return xtc_resolve_finish(edit j:, status: 1)
+		else if kind==0 or kind>=4:
+			j[4]=as_u64(path.len)
+		return xtc_win_request(edit j:, op: 1, handle: 0)
+	let op=j[0]
+	if op==0 or j[11]!=as_u64(kind): return 255
+	if action==2:
+		if j[2]==0: j[2]=99
+		if j[9]!=0:
+			j[8]=j[9]
+			j[9]=0
+		if op==6: return 6
+		return xtc_win_finish(edit j:)
+	if action!=1 or reply.len!=6 or reply[0]!=j[1]: return 255
+	if op==6: return xtc_win_finish(edit j:)
+	let result=reply[1]
+	if reply[2]!=0:
+		if kind==0: j[2]=4
+		else if kind==5:
+			j[2]=6
+			if op==1: j[2]=7
+		else if kind==4:
+			if op!=1 or reply[3]==0: j[2]=5
+		else if op==5: j[2]=2
+		else if op==4 and reply[3]!=0:
+			if kind!=1: j[2]=3
+		else if xtc_win_open_invalid(raw: reply[4]!=0, not_directory: reply[5]!=0):
+			j[2]=1
+		else: j[2]=2
+		return xtc_win_finish(edit j:)
+	if op==1 or op==2:
+		if result==0: return 255
+		if op==1 and kind==0:
+			j[9]=result
+			return xtc_win_finish(edit j:)
+		j[7]=result
+		if kind==0: return xtc_win_request(edit j:, op: 3, handle: result)
+		if kind==4: return xtc_win_request(edit j:, op: 7, handle: result)
+		if kind==5:
+			j[12]=8388607
+			return xtc_win_request(edit j:, op: 9, handle: result)
+		return xtc_win_request(edit j:, op: 4, handle: result)
+	if op==4 or op==7:
+		if result==0: return 255
+		j[8]=result
+		if op==7: return xtc_win_request(edit j:, op: 8, handle: result)
+		return xtc_win_request(edit j:, op: 5, handle: result)
+	if op==3:
+		if result==0: return 255
+		j[9]=result
+	else if op==5 or op==8:
+		j[9]=j[8]
+		j[8]=0
+	else if op==9:
+		j[13]=result
+	else: return 255
+	return xtc_win_finish(edit j:)
+
+@export_abi
+pub fn xtc_win_stamp(leaf: Slice[u8], size, device, inode: u64, written, changed: i64, edit dst: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if dst.len<8: return false
+	var pair: FixedArray[i64, 2]=fixed_new()
+	dst[0]=size
+	dst[1]=0
+	let n=leaf.len
+	if n>4 and leaf[n-4]==46 and (leaf[n-3]|32)==101 and (leaf[n-2]|32)==120 and (leaf[n-1]|32)==101: dst[1]=73
+	if not xtc_cache_timestamp(ticks: written, edit dst: pair.as_mut_slice()): return false
+	dst[2]=as_u64(pair[0])
+	dst[3]=as_u64(pair[1])
+	if not xtc_cache_timestamp(ticks: changed, edit dst: pair.as_mut_slice()): return false
+	dst[4]=as_u64(pair[0])
+	dst[5]=as_u64(pair[1])
+	dst[6]=device
+	dst[7]=inode
+	return true

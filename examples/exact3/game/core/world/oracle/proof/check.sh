@@ -9,3 +9,6 @@ python3 "$here/vectors.py"
 "$LASER" test proof_test.lsrk --target=native64 | tee proof-tests.log
 "$LASER" build proof_driver.lsrk --lean --release --target=wasm32 -o proof.wasm
 python3 "$here/../mutate.py" proof | tee proof-mutants.log
+"$LASER" test games_test.lsrk --target=native64 | tee games-tests.log
+"$LASER" build games_driver.lsrk --lean --release --target=wasm32 -o games.wasm
+python3 "$here/../mutate.py" games | tee games-mutants.log

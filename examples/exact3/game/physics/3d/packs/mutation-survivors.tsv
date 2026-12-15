@@ -1,0 +1,4 @@
+file	line	was	became	reason
+packs/solve.lsrk	16	i==j	false	A singleton cannot enable the second equation. The sole active equation uses the single solve independent of the cross term. When neither is active both impulses are retained. The second seed and RHS are unused in both cases.
+packs/check.lsrk	5	x!=x	false	K f32_to_bits already returns 0x7fc00000 on every NaN as specified by the binary32 helper. pc_norm_zero returns its NaN input unchanged.
+packs/check.lsrk	60	>	>=	At equality the additional assignment writes the current count of four back into count.

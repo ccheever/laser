@@ -51,6 +51,20 @@ pub fn ios_fold(tuples: u64, store: Slice[u8], rows, tokens, old: Slice[u32], ed
 		pairs[i*2+1]=prior
 	return 1
 
+fn ios_insert_value(edit order: Slice[u32], count, index: u32) -> bool:
+	facets fuel
+	var j=count
+	while j>index:
+		order[j]=order[j-1]
+		j-=1
+	return true
+
+fn ios_value_position(entries, order: Slice[u32], n, id: u32) -> u32:
+	facets fuel
+	for i in 0..<n:
+		if entries[order[i]*4]>=id: return i
+	return n
+
 // Entries = string ID, CSS span, value changed. Insert unique string
 // edits in ID order. Shared IDs with different replacements force rebuild.
 // A negative count means invalid input or insufficient private workspace.
@@ -66,17 +80,12 @@ pub fn ios_values(store: Slice[u8], entries: Slice[u32], edit order: Slice[u32])
 		let p=i*4
 		if entries[p+3]!=0: moved=true
 		if entries[p+1]>store.len or entries[p+2]>store.len-entries[p+1]: return -1
-		var j=n
-		while j>0 and entries[order[j-1]*4]>entries[p]:
-			order[j]=order[j-1]
-			j-=1
-		if j>0 and entries[order[j-1]*4]==entries[p]:
-			let q=order[j-1]*4
+		let j=ios_value_position(entries:, order:, n:, id: entries[p])
+		if j<n and entries[order[j]*4]==entries[p]:
+			let q=order[j]*4
 			if not ios_span_eq(store:, a: entries[p+1], n: entries[p+2], b: entries[q+1], m: entries[q+2]): return 0
-			// Undo the speculative shifts when the ID is already present.
-			for k in j..<n:
-				order[k]=order[k+1]
 		else:
+			let _=ios_insert_value(edit order:, count: n, index: j)
 			order[j]=i
 			n+=1
 	if not moved: return 0

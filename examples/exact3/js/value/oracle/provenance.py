@@ -18,6 +18,8 @@ def command(*args):
 def commit(path, supplied, file):
     # A distributed compiler or exported source may have no git history.
     value = os.environ.get(supplied)
+    if not value and supplied == 'COMPILER_PIN':
+        value = os.environ.get('K_PIN') or os.environ.get('LASER_PIN')
     if not value and os.environ.get('KPORT'):
         pin = Path(os.environ['KPORT']) / file
         if pin.is_file():

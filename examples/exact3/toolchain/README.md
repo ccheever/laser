@@ -88,7 +88,9 @@ ledger excludes the nested API and vendored sources.
 Run `./storage/check.sh` for the isolated storage tests and
 `./check.sh joined` for the record probes, group checks and linked build.
 The default `./check.sh` also replays payload and runs Cargo through both
-adapters. See [storage](storage/README.md) for descriptor loan ownership.
+adapters. The call audit reports K entries missing from the unmodified
+crate tests, even when a separate oracle invokes those entries. See
+[storage](storage/README.md) for descriptor loans and cache admission.
 
 The driver and byte layout are in [PLAN.md](PLAN.md). See the
 [study](research.md) for unported modules, host limits and test gaps.
