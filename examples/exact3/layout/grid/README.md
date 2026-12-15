@@ -43,7 +43,7 @@ ordered build. Each group writes its own results. For an in-progress compiler
 rollout whose K_PIN is stale, set GRID_COMPILER_COMMIT to the full
 revision resolved by git rev-parse for the deployed compiler. Use the compiler and Exact3
 revisions in [evidence.json](evidence.json). The Rust tree selects its
-own toolchain. The checks need Python 3, Node, Clang, ar and an
+own toolchain. The checks need Python 3, Node, Clang, ar, nm and an
 offline Cargo cache.
 
 | Command | Work |
@@ -60,6 +60,7 @@ offline Cargo cache.
 | `./lane_updates/check.sh bench` | Compare append and resize against Rust with only the incremental module replaced. |
 | `./lanes/check.sh bench` | Compare waterfall picks with the original Rust helper. |
 | `./support/check.sh bench` | Measure the simple column decision against the Rust fast path. |
+| `./check.sh matrix` | Compare each charge, refusal and full published fragment tree for 512 ordinary grids at three budgets. Write [the counts](oracle/matrix.json). |
 | `./check.sh profile` | Count generated binding entries in a separate build of each joined workload. Require the original Rust checksum and write [call counts](oracle/binding-calls.csv). |
 | `./check.sh providers` | Replay tracks and sizing with private boundary checks and native owner transactions. Included in the combined check. |
 | `./check.sh stress` | Rerun native ownership, import and boundary checks plus 23,800 differential comparisons. Write oracle/stress.json. |
@@ -94,7 +95,7 @@ The shell launchers add 117 lines. No scaffolding counts as ported code.
 
 | Directory | Rust harness | Python | K harness | JS | Rust adapters |
 |---|---|---|---|---|---|
-| oracle | 865 | 1516 | 207 | 41 | 217 |
+| oracle | 1008 | 1558 | 207 | 41 | 217 |
 | geometry/oracle | 692 | 254 | 451 | 35 | 729 |
 | tracks/oracle | 1330 | 679 | 543 | 15 | 455 |
 | place/oracle | 1175 | 272 | 174 | 27 | 413 |

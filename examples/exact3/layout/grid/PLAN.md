@@ -11,19 +11,17 @@ it when linking. Exercise both refusal and successful handoffs.
 full Rust path. Needs lists production dependencies. The lead's test
 also consumes the repeat count from place. Each directory keeps its
 own check.sh, oracle, evidence and coverage for the assigned rows.
-The lead runs the names group from the crate root. Its production work
-is done. The repeat-count assertion in repeated_lines.rs uses the
-place implementation in the root overlay. The first published file assignments are fixed.
-The lead owns geometry, place, lanes, support, lane_updates, patch, position and simple. Tracks and sizing delivered
-their native adapters and handoff reports. Names, tracks, place, sizing,
-lanes, support, lane_updates, patch and position have passed the joined native tests. A new writer needs a state
-change before starting work.
+The lead runs names from the crate root, with place supplying the
+repeat-count assertion in repeated_lines.rs. Tracks and sizing delivered
+their native adapters. The lead reserved and completed the remaining
+ten groups. All twelve participate in the native grid and block tests.
+The published paths and the frozen schema are unchanged.
 
 ## Frozen values and linking
 
 `shared.lsrk` is the only grid exchange schema, SHA-256
 `2418181e227169eeb6c65b91754d896c1c0091a614f39d72a6ab599c8c29a25c`.
-It has no functions. With compiler 2f0700f0 stage it as a sibling and
+It has no functions. With compiler 9d7587d8 stage it as a sibling and
 import the records in both the caller and the implementation. Use
 direct imports for read-only arguments and results in contract-free K
 functions. The same graph works on native and Wasm. See names/edge.lsrk
@@ -48,6 +46,12 @@ remove imports that the join resolves and concatenate once in this order.
    List production files in each group’s SOURCES in dependency order.
    Keep standalone owner declarations out of ordinary test joins. Their methods
    should call the same K functions the replay exercises.
+
+For separately generated native archives, make each dependency's
+functions private in the scratch join. Remove both `@export_abi` and
+the `pub` on function declarations. Keep the defining module's public
+entries. The overlay checks global K symbols with nm before linking.
+The native owner libraries retain independent session interfaces.
 
 Use Gd types, gd_ functions, GD_ constants and test_gd_ tests. Group-private
 cursors, storage and constructors stay local. Use Rust declaration order from

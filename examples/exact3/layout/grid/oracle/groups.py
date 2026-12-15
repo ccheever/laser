@@ -164,6 +164,18 @@ def production(groups, names, distribution=True):
     audit_join(text)
     return text
 
+def local_helpers(src):
+    return src.replace('@export_abi\n','').replace('pub fn ','fn ')
+
+def module_source(group):
+    """Export one module's entries. Keep shared helpers local to its archive."""
+    imports={'tracks': [], 'lanes': ['geometry','place'], 'support': ['geometry']}
+    deps=[Path(name) for name in imports[group.name]]
+    prefix=production(deps,schema.read_text(),distribution=False)
+    code=local_helpers(prefix)+'\n'+'\n'.join(p.read_text() for p in sources([group]))
+    audit_join(code)
+    return code
+
 def update_source():
     code=production([Path('geometry')],schema.read_text(),distribution=False)
     code+='\n'+Path('lanes/packing.lsrk').read_text()+'\n'+Path('lanes/rules.lsrk').read_text()
@@ -259,14 +271,14 @@ def checks(groups,work,details=None):
 
 def provider_sources():
     """Return the same three units for the build and evidence audit."""
-    track=production([Path('tracks')],schema.read_text(),distribution=False)
-    owner=track.replace('@export_abi\n','').replace('pub fn ','fn ')+'\n'+Path('tracks/owner.lsrk').read_text()
+    track=module_source(Path('tracks'))
+    owner=local_helpers(track)+'\n'+Path('tracks/owner.lsrk').read_text()
     sizing=[Path('vendor/layout/unit/'+name+'.lsrk') for name in ('types','lib')]
     sizing+=[schema,*track_inputs(),*sources([Path('sizing')]),Path('sizing/owner.lsrk')]
     return {
         'tracks': (track, None),
         'session': (owner, 'GdTrackSession'),
-        'sizing': ('\n'.join(p.read_text() for p in sizing), 'GdSizing'),
+        'sizing': (local_helpers('\n'.join(p.read_text() for p in sizing)), 'GdSizing'),
     }
 
 def provider_libraries(run, laser, work, abi):

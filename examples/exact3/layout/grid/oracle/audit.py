@@ -96,7 +96,7 @@ def validate(rust, names):
             assert digest(vectors)==run['rung2']['vector_sha256']
             assert len(vectors.splitlines())==run['adapter_rows']
         if group.name=='lanes':
-            code=groups.production([Path('geometry'),Path('place'),group],groups.schema.read_text(),distribution=False)
+            code=groups.module_source(group)
             owner=code.replace('@export_abi\n','').replace('pub fn ','fn ')+'\n'+(group/'owner.lsrk').read_text()
             assert digest(code)==run['rung1']['source_sha256']
             assert digest(owner)==run['rung1']['waterfall']['source_sha256']
@@ -152,7 +152,7 @@ def validate(rust, names):
             assert (group/'oracle/traces.tsv').read_text().splitlines()==list(traces())
             assert run['owner_traces']==len(list(traces()))
         if group.name=='support':
-            code=groups.production([Path('geometry'),group],groups.schema.read_text(),distribution=False)
+            code=groups.module_source(group)
             owner=groups.schema.read_text()+'\n'+(group/'guards.lsrk').read_text()+'\n'+(group/'owner.lsrk').read_text()
             assert digest(code)==run['rung1']['source_sha256']
             assert digest(owner)==run['rung1']['holds']['source_sha256']

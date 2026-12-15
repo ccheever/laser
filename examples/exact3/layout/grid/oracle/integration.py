@@ -1,6 +1,24 @@
 """Install only generated bindings and forwarding code in a scratch overlay."""
 import shutil
+import subprocess
 from pathlib import Path
+
+def check_exports(native):
+    # Some linkers warn and select one of several copies. Require one
+    # definition per generated symbol before handing the archives to Cargo.
+    exports = {}
+    for lib in sorted(native.glob('*.a')):
+        listing = subprocess.check_output(['nm', '-g', lib], text=True)
+        for line in listing.splitlines():
+            words = line.split()
+            if len(words) < 3 or words[-2] != 'T':
+                continue
+            name = words[-1].lstrip('_')
+            if name.startswith('laser_'):
+                assert name not in exports, (name, exports.get(name), lib.name)
+                exports[name] = lib.name
+    assert exports
+    print('Unique K exports', len(exports), flush=True)
 
 def overlay(rust, abi, work):
     dst = work/'overlay'
@@ -79,6 +97,7 @@ def overlay(rust, abi, work):
         script=native/'build.rs'
         link=f'    println!("cargo:rerun-if-changed=lib{module}.a");\n    println!("cargo:rustc-link-lib=static={module}");'
         script.write_text(script.read_text().replace('fn main() {', 'fn main() {\n'+link))
+    check_exports(native)
     def replace(path,old,new):
         text = (rust/path).read_text()
         assert text.count(old)==1

@@ -27,7 +27,7 @@ job protocol and traps as it did in the Rust solver.
 
 K owns cursor bounds, retry decisions, row reuse, the order of forward
 and release, slot claims and the shared distance tables. The K queue
-keeps a half-open unread range and a separate table per baseline group.
+keeps a half-open unread range. Each baseline group has its own table.
 The physical backing is borrowed. Rust performs typed API calls, lends
 the storage for layout values, executes reserve and retire requests and
 holds the job's pending value across yields. The adapter includes the

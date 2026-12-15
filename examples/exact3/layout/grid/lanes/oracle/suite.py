@@ -36,7 +36,7 @@ def harvest():
     return rows
 
 def source():
-    return groups.production([Path('geometry'),Path('place'),group],groups.schema.read_text(),distribution=False)
+    return groups.module_source(group)
 
 def build():
     abi=work/'abi'
