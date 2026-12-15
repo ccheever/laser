@@ -197,7 +197,10 @@ pub fn la_text_defaults(op: u32, a, b: u64) -> u64:
 		return (as_u64(f.index)<<32)|as_u64(f.size_bits)
 	if op==9:
 		var slots: FixedArray[u32, 3]=fixed_new()
-		if a>0xffffffff: return 0
+		// Native capacity hints can exceed a single K loan. String
+		// reserves these bytes without publishing them as a Slice.
+		if a>0x7fffffffffffffff: return 0
+		if a>0xffffffff: return a+1
 		if b!=0:
 			let d=la_shape_paragraph_default(edit slots: slots.as_mut_slice(), limit: 0)
 			return as_u64(la_text_bit(d.ok))
@@ -234,3 +237,17 @@ pub fn la_text_from(text: Slice[u8], edit store: Slice[u8], owned: bool, edit ds
 	dst[1]=as_u32(a.value.hash>>32)
 	dst[2]=a.value.text.count
 	return la_shape_paragraph_release(edit slots: slots.as_mut_slice(), p: a.value)
+
+@export_abi
+pub fn la_text_wide_request(op: u32, bounds: Slice[u64], edit ranges: Slice[u64], v: Slice[u32], text: Slice[u8]) -> i32:
+	if op==0:
+		return la_shape_range_cmp(a: bounds, b: bounds.tail(4))
+	if op==1:
+		for j in 0..<4: ranges[j]=bounds[j]
+		return 1
+	let p=LaShapeParagraph(id: 0, text: LaSpan(start: 0, count: text.len), hash: 0)
+	let req=la_shape_input_request(la_text_input(v:, p:))
+	let g=la_text_glyph(words: v.tail(14), index: 0)
+	let prev=LaOptionalId(present: v[12]!=0, id: v[13])
+	if la_shape_glyph_in_range(req:, store: text, glyph: g, previous: prev, start: bounds[0], end: bounds[1]): return 1
+	return 0

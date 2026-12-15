@@ -34,6 +34,262 @@ pub fn test_es_property_11() -> bool:
 	return es_name(s: b"hyphens", id: 178, a: 0, b: 0, c: 0)
 pub fn test_es_property_12() -> bool:
 	return es_name(s: b"fill_opacity", id: 105, a: 0, b: 0, c: 0)
+pub fn test_es_number_0_0() -> bool:
+	var b: FixedArray[u8, 320]=fixed_new()
+	var t: FixedArray[u32, 1280]=fixed_new()
+	return (es_parse(s: b"{\x22rows\x22:{\x221\x22:1e9999}}", edit buf: b.as_mut_slice(), edit t: t.as_mut_slice())!=0)==false
+pub fn test_es_number_0_1() -> bool:
+	var b: FixedArray[u8, 320]=fixed_new()
+	var t: FixedArray[u32, 1280]=fixed_new()
+	return (es_parse(s: b"{\x22x\x22:1e9999}", edit buf: b.as_mut_slice(), edit t: t.as_mut_slice())!=0)==false
+pub fn test_es_number_1_0() -> bool:
+	var b: FixedArray[u8, 320]=fixed_new()
+	var t: FixedArray[u32, 1280]=fixed_new()
+	return (es_parse(s: b"{\x22rows\x22:{\x221\x22:1e309}}", edit buf: b.as_mut_slice(), edit t: t.as_mut_slice())!=0)==false
+pub fn test_es_number_1_1() -> bool:
+	var b: FixedArray[u8, 320]=fixed_new()
+	var t: FixedArray[u32, 1280]=fixed_new()
+	return (es_parse(s: b"{\x22x\x22:1e309}", edit buf: b.as_mut_slice(), edit t: t.as_mut_slice())!=0)==false
+pub fn test_es_number_2_0() -> bool:
+	var b: FixedArray[u8, 320]=fixed_new()
+	var t: FixedArray[u32, 1280]=fixed_new()
+	return (es_parse(s: b"{\x22rows\x22:{\x221\x22:-1e400}}", edit buf: b.as_mut_slice(), edit t: t.as_mut_slice())!=0)==false
+pub fn test_es_number_2_1() -> bool:
+	var b: FixedArray[u8, 320]=fixed_new()
+	var t: FixedArray[u32, 1280]=fixed_new()
+	return (es_parse(s: b"{\x22x\x22:-1e400}", edit buf: b.as_mut_slice(), edit t: t.as_mut_slice())!=0)==false
+pub fn test_es_number_3_0() -> bool:
+	var b: FixedArray[u8, 320]=fixed_new()
+	var t: FixedArray[u32, 1280]=fixed_new()
+	return (es_parse(s: b"{\x22rows\x22:{\x221\x22:1e308}}", edit buf: b.as_mut_slice(), edit t: t.as_mut_slice())!=0)==true
+pub fn test_es_number_3_1() -> bool:
+	var b: FixedArray[u8, 320]=fixed_new()
+	var t: FixedArray[u32, 1280]=fixed_new()
+	return (es_parse(s: b"{\x22x\x22:1e308}", edit buf: b.as_mut_slice(), edit t: t.as_mut_slice())!=0)==true
+pub fn test_es_number_4_0() -> bool:
+	var b: FixedArray[u8, 320]=fixed_new()
+	var t: FixedArray[u32, 1280]=fixed_new()
+	return (es_parse(s: b"{\x22rows\x22:{\x221\x22:1e-400}}", edit buf: b.as_mut_slice(), edit t: t.as_mut_slice())!=0)==true
+pub fn test_es_number_4_1() -> bool:
+	var b: FixedArray[u8, 320]=fixed_new()
+	var t: FixedArray[u32, 1280]=fixed_new()
+	return (es_parse(s: b"{\x22x\x22:1e-400}", edit buf: b.as_mut_slice(), edit t: t.as_mut_slice())!=0)==true
+pub fn test_es_number_5_0() -> bool:
+	var b: FixedArray[u8, 320]=fixed_new()
+	var t: FixedArray[u32, 1280]=fixed_new()
+	return (es_parse(s: b"{\x22rows\x22:{\x221\x22:-0}}", edit buf: b.as_mut_slice(), edit t: t.as_mut_slice())!=0)==true
+pub fn test_es_number_5_1() -> bool:
+	var b: FixedArray[u8, 320]=fixed_new()
+	var t: FixedArray[u32, 1280]=fixed_new()
+	return (es_parse(s: b"{\x22x\x22:-0}", edit buf: b.as_mut_slice(), edit t: t.as_mut_slice())!=0)==true
+pub fn test_es_number_6_0() -> bool:
+	var b: FixedArray[u8, 320]=fixed_new()
+	var t: FixedArray[u32, 1280]=fixed_new()
+	return (es_parse(s: b"{\x22rows\x22:{\x221\x22:18446744073709551616}}", edit buf: b.as_mut_slice(), edit t: t.as_mut_slice())!=0)==true
+pub fn test_es_number_6_1() -> bool:
+	var b: FixedArray[u8, 320]=fixed_new()
+	var t: FixedArray[u32, 1280]=fixed_new()
+	return (es_parse(s: b"{\x22x\x22:18446744073709551616}", edit buf: b.as_mut_slice(), edit t: t.as_mut_slice())!=0)==true
+pub fn test_es_number_7_0() -> bool:
+	var b: FixedArray[u8, 320]=fixed_new()
+	var t: FixedArray[u32, 1280]=fixed_new()
+	return (es_parse(s: b"{\x22rows\x22:{\x221\x22:0e9999}}", edit buf: b.as_mut_slice(), edit t: t.as_mut_slice())!=0)==true
+pub fn test_es_number_7_1() -> bool:
+	var b: FixedArray[u8, 320]=fixed_new()
+	var t: FixedArray[u32, 1280]=fixed_new()
+	return (es_parse(s: b"{\x22x\x22:0e9999}", edit buf: b.as_mut_slice(), edit t: t.as_mut_slice())!=0)==true
+pub fn test_es_number_8_0() -> bool:
+	var b: FixedArray[u8, 320]=fixed_new()
+	var t: FixedArray[u32, 1280]=fixed_new()
+	return (es_parse(s: b"{\x22rows\x22:{\x221\x22:0.5e400}}", edit buf: b.as_mut_slice(), edit t: t.as_mut_slice())!=0)==false
+pub fn test_es_number_8_1() -> bool:
+	var b: FixedArray[u8, 320]=fixed_new()
+	var t: FixedArray[u32, 1280]=fixed_new()
+	return (es_parse(s: b"{\x22x\x22:0.5e400}", edit buf: b.as_mut_slice(), edit t: t.as_mut_slice())!=0)==false
+pub fn test_es_number_9_0() -> bool:
+	var b: FixedArray[u8, 320]=fixed_new()
+	var t: FixedArray[u32, 1280]=fixed_new()
+	return (es_parse(s: b"{\x22rows\x22:{\x221\x22:9e999}}", edit buf: b.as_mut_slice(), edit t: t.as_mut_slice())!=0)==false
+pub fn test_es_number_9_1() -> bool:
+	var b: FixedArray[u8, 320]=fixed_new()
+	var t: FixedArray[u32, 1280]=fixed_new()
+	return (es_parse(s: b"{\x22x\x22:9e999}", edit buf: b.as_mut_slice(), edit t: t.as_mut_slice())!=0)==false
+pub fn test_es_number_10_0() -> bool:
+	var b: FixedArray[u8, 320]=fixed_new()
+	var t: FixedArray[u32, 1280]=fixed_new()
+	return (es_parse(s: b"{\x22rows\x22:{\x221\x22:9.5}}", edit buf: b.as_mut_slice(), edit t: t.as_mut_slice())!=0)==true
+pub fn test_es_number_10_1() -> bool:
+	var b: FixedArray[u8, 320]=fixed_new()
+	var t: FixedArray[u32, 1280]=fixed_new()
+	return (es_parse(s: b"{\x22x\x22:9.5}", edit buf: b.as_mut_slice(), edit t: t.as_mut_slice())!=0)==true
+pub fn test_es_number_11_0() -> bool:
+	var b: FixedArray[u8, 320]=fixed_new()
+	var t: FixedArray[u32, 1280]=fixed_new()
+	return (es_parse(s: b"{\x22rows\x22:{\x221\x22:-0.1e309}}", edit buf: b.as_mut_slice(), edit t: t.as_mut_slice())!=0)==true
+pub fn test_es_number_11_1() -> bool:
+	var b: FixedArray[u8, 320]=fixed_new()
+	var t: FixedArray[u32, 1280]=fixed_new()
+	return (es_parse(s: b"{\x22x\x22:-0.1e309}", edit buf: b.as_mut_slice(), edit t: t.as_mut_slice())!=0)==true
+pub fn test_es_number_12_0() -> bool:
+	var b: FixedArray[u8, 320]=fixed_new()
+	var t: FixedArray[u32, 1280]=fixed_new()
+	return (es_parse(s: b"{\x22rows\x22:{\x221\x22:\x22\x5cud800\x22}}", edit buf: b.as_mut_slice(), edit t: t.as_mut_slice())!=0)==false
+pub fn test_es_number_12_1() -> bool:
+	var b: FixedArray[u8, 320]=fixed_new()
+	var t: FixedArray[u32, 1280]=fixed_new()
+	return (es_parse(s: b"{\x22x\x22:\x22\x5cud800\x22}", edit buf: b.as_mut_slice(), edit t: t.as_mut_slice())!=0)==false
+pub fn test_es_number_13_0() -> bool:
+	var b: FixedArray[u8, 320]=fixed_new()
+	var t: FixedArray[u32, 1280]=fixed_new()
+	return (es_parse(s: b"{\x22rows\x22:{\x221\x22:\x22\x5cudc00x\x22}}", edit buf: b.as_mut_slice(), edit t: t.as_mut_slice())!=0)==false
+pub fn test_es_number_13_1() -> bool:
+	var b: FixedArray[u8, 320]=fixed_new()
+	var t: FixedArray[u32, 1280]=fixed_new()
+	return (es_parse(s: b"{\x22x\x22:\x22\x5cudc00x\x22}", edit buf: b.as_mut_slice(), edit t: t.as_mut_slice())!=0)==false
+pub fn test_es_number_14_0() -> bool:
+	var b: FixedArray[u8, 320]=fixed_new()
+	var t: FixedArray[u32, 1280]=fixed_new()
+	return (es_parse(s: b"{\x22rows\x22:{\x221\x22:\x22\x5cud83d\x5cude00\x22}}", edit buf: b.as_mut_slice(), edit t: t.as_mut_slice())!=0)==true
+pub fn test_es_number_14_1() -> bool:
+	var b: FixedArray[u8, 320]=fixed_new()
+	var t: FixedArray[u32, 1280]=fixed_new()
+	return (es_parse(s: b"{\x22x\x22:\x22\x5cud83d\x5cude00\x22}", edit buf: b.as_mut_slice(), edit t: t.as_mut_slice())!=0)==true
+pub fn test_es_number_15_0() -> bool:
+	var b: FixedArray[u8, 320]=fixed_new()
+	var t: FixedArray[u32, 1280]=fixed_new()
+	return (es_parse(s: b"{\x22rows\x22:{\x221\x22:{\x22\x5cud800\x22:1}}}", edit buf: b.as_mut_slice(), edit t: t.as_mut_slice())!=0)==false
+pub fn test_es_number_15_1() -> bool:
+	var b: FixedArray[u8, 320]=fixed_new()
+	var t: FixedArray[u32, 1280]=fixed_new()
+	return (es_parse(s: b"{\x22x\x22:{\x22\x5cud800\x22:1}}", edit buf: b.as_mut_slice(), edit t: t.as_mut_slice())!=0)==false
+pub fn test_es_number_16_0() -> bool:
+	var b: FixedArray[u8, 320]=fixed_new()
+	var t: FixedArray[u32, 1280]=fixed_new()
+	return (es_parse(s: b"{\x22rows\x22:{\x221\x22:{\x22\x5cud83d\x5cude00\x22:1}}}", edit buf: b.as_mut_slice(), edit t: t.as_mut_slice())!=0)==true
+pub fn test_es_number_16_1() -> bool:
+	var b: FixedArray[u8, 320]=fixed_new()
+	var t: FixedArray[u32, 1280]=fixed_new()
+	return (es_parse(s: b"{\x22x\x22:{\x22\x5cud83d\x5cude00\x22:1}}", edit buf: b.as_mut_slice(), edit t: t.as_mut_slice())!=0)==true
+pub fn test_es_number_17_0() -> bool:
+	var b: FixedArray[u8, 329]=fixed_new()
+	var t: FixedArray[u32, 1316]=fixed_new()
+	return (es_parse(s: b"{\x22rows\x22:{\x221\x22:[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]}}", edit buf: b.as_mut_slice(), edit t: t.as_mut_slice())!=0)==true
+pub fn test_es_number_17_1() -> bool:
+	var b: FixedArray[u8, 320]=fixed_new()
+	var t: FixedArray[u32, 1280]=fixed_new()
+	return (es_parse(s: b"{\x22x\x22:[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]}", edit buf: b.as_mut_slice(), edit t: t.as_mut_slice())!=0)==true
+pub fn test_es_number_18_0() -> bool:
+	var b: FixedArray[u8, 331]=fixed_new()
+	var t: FixedArray[u32, 1324]=fixed_new()
+	return (es_parse(s: b"{\x22rows\x22:{\x221\x22:[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]}}", edit buf: b.as_mut_slice(), edit t: t.as_mut_slice())!=0)==false
+pub fn test_es_number_18_1() -> bool:
+	var b: FixedArray[u8, 322]=fixed_new()
+	var t: FixedArray[u32, 1288]=fixed_new()
+	return (es_parse(s: b"{\x22x\x22:[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]}", edit buf: b.as_mut_slice(), edit t: t.as_mut_slice())!=0)==true
+pub fn test_es_number_19_0() -> bool:
+	var b: FixedArray[u8, 333]=fixed_new()
+	var t: FixedArray[u32, 1332]=fixed_new()
+	return (es_parse(s: b"{\x22rows\x22:{\x221\x22:[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]}}", edit buf: b.as_mut_slice(), edit t: t.as_mut_slice())!=0)==false
+pub fn test_es_number_19_1() -> bool:
+	var b: FixedArray[u8, 324]=fixed_new()
+	var t: FixedArray[u32, 1296]=fixed_new()
+	return (es_parse(s: b"{\x22x\x22:[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]}", edit buf: b.as_mut_slice(), edit t: t.as_mut_slice())!=0)==false
+pub fn test_es_number_20_0() -> bool:
+	var b: FixedArray[u8, 830]=fixed_new()
+	var t: FixedArray[u32, 3320]=fixed_new()
+	return (es_parse(s: b"{\x22rows\x22:{\x221\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:1}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}", edit buf: b.as_mut_slice(), edit t: t.as_mut_slice())!=0)==true
+pub fn test_es_number_20_1() -> bool:
+	var b: FixedArray[u8, 821]=fixed_new()
+	var t: FixedArray[u32, 3284]=fixed_new()
+	return (es_parse(s: b"{\x22x\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:1}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}", edit buf: b.as_mut_slice(), edit t: t.as_mut_slice())!=0)==true
+pub fn test_es_number_21_0() -> bool:
+	var b: FixedArray[u8, 836]=fixed_new()
+	var t: FixedArray[u32, 3344]=fixed_new()
+	return (es_parse(s: b"{\x22rows\x22:{\x221\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:1}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}", edit buf: b.as_mut_slice(), edit t: t.as_mut_slice())!=0)==false
+pub fn test_es_number_21_1() -> bool:
+	var b: FixedArray[u8, 827]=fixed_new()
+	var t: FixedArray[u32, 3308]=fixed_new()
+	return (es_parse(s: b"{\x22x\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:1}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}", edit buf: b.as_mut_slice(), edit t: t.as_mut_slice())!=0)==true
+pub fn test_es_number_22_0() -> bool:
+	var b: FixedArray[u8, 842]=fixed_new()
+	var t: FixedArray[u32, 3368]=fixed_new()
+	return (es_parse(s: b"{\x22rows\x22:{\x221\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:1}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}", edit buf: b.as_mut_slice(), edit t: t.as_mut_slice())!=0)==false
+pub fn test_es_number_22_1() -> bool:
+	var b: FixedArray[u8, 833]=fixed_new()
+	var t: FixedArray[u32, 3332]=fixed_new()
+	return (es_parse(s: b"{\x22x\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:1}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}", edit buf: b.as_mut_slice(), edit t: t.as_mut_slice())!=0)==false
+pub fn test_es_competing_0() -> bool:
+	return es_record_error(s: b"{\x22omitted\x22:{\x221\x22:{\x22refused\x22:123},\x221\x22:{\x22refused\x22:\x22ok\x22}}}", key: 1, expected: b"ok")
+pub fn test_es_competing_1() -> bool:
+	return es_record_error(s: b"{\x22omitted\x22:{\x221\x22:{\x22alias\x22:123,\x22zzz\x22:1}}}", key: 1, expected: b"invalid omitted chain: invalid type: integer `123`, expected struct StyleRange; rebuild development sites")
+pub fn test_es_competing_2() -> bool:
+	return es_record_error(s: b"{\x22omitted\x22:{\x221\x22:{\x22zzz\x22:1,\x22aaa\x22:2}}}", key: 1, expected: b"invalid omitted chain: unknown field `aaa`, expected one of `token`, `applying`, `alias`, `dial`, `declaration`, `kind`, `value`; rebuild development sites")
+pub fn test_es_competing_3() -> bool:
+	return es_record_error(s: b"{\x22omitted\x22:{\x221\x22:{\x22token\x22:123}}}", key: 1, expected: b"invalid omitted chain: invalid type: integer `123`, expected a string; rebuild development sites")
+pub fn test_es_competing_4() -> bool:
+	return es_record_error(s: b"{\x22omitted\x22:{\x22356\x22:{\x22token\x22:1,\x22declaration\x22:true}}}", key: 356, expected: b"invalid omitted chain: invalid type: boolean `true`, expected struct StyleRange; rebuild development sites")
+pub fn test_es_competing_5() -> bool:
+	return es_record_error(s: b"{\x22omitted\x22:{\x22x\x22:{},\x221\x22:{\x22refused\x22:false}}}", key: 1, expected: b"invalid omitted refusal; rebuild development sites")
+pub fn test_es_competing_6() -> bool:
+	return es_record_error(s: b"{\x22omitted\x22:{\x221\x22:{\x22refused\x22:false},\x22!\x22:{}}}", key: 1, expected: b"invalid omitted key; rebuild development sites")
+pub fn test_es_competing_7() -> bool:
+	return es_record_error(s: b"{\x22omitted\x22:{\x221\x22:{\x22token\x22:false,\x22token\x22:\x22a\x22,\x22dial\x22:null}}}", key: 1, expected: b"invalid omitted chain: invalid type: null, expected a string; rebuild development sites")
+pub fn test_es_competing_8() -> bool:
+	return es_record_error(s: b"{\x22omitted\x22:{\x221\x22:{\x22alias\x22:{\x22col\x22:3,\x22end\x22:78,\x22end_col\x22:26,\x22end_line\x22:7,\x22file\x22:\x22app.forma\x22,\x22line\x22:7,\x22start\x22:55},\x22applying\x22:{\x22col\x22:true,\x22end\x22:419,\x22end_col\x22:36,\x22end_line\x22:12,\x22file\x22:123,\x22line\x22:12,\x22start\x22:397},\x22declaration\x22:{\x22col\x22:3,\x22end\x22:45,\x22end_col\x22:26,\x22end_line\x22:4,\x22file\x22:\x22app.forma\x22,\x22line\x22:4,\x22start\x22:22},\x22dial\x22:\x22accent\x22,\x22kind\x22:\x22color\x22,\x22token\x22:\x22control.accent\x22,\x22value\x22:\x22inherit\x22}}}", key: 1, expected: b"invalid omitted chain: invalid type: boolean `true`, expected u32; rebuild development sites")
+pub fn test_es_competing_9() -> bool:
+	return es_record_error(s: b"{\x22omitted\x22:{\x227\x22:{\x22alias\x22:{\x22col\x22:3,\x22end\x22:78,\x22end_col\x22:26,\x22end_line\x22:7,\x22file\x22:\x22app.forma\x22,\x22line\x22:7,\x22start\x22:55},\x22applying\x22:{\x22col\x22:14,\x22end\x22:419,\x22end_col\x22:36,\x22end_line\x22:12,\x22file\x22:\x22app.contract\x22,\x22line\x22:12,\x22start\x22:18446744073709551616},\x22declaration\x22:{\x22col\x22:3,\x22end\x22:45,\x22end_col\x22:26,\x22end_line\x22:4,\x22file\x22:\x22app.forma\x22,\x22line\x22:4,\x22start\x22:22},\x22dial\x22:\x22accent\x22,\x22kind\x22:\x22color\x22,\x22token\x22:\x22control.accent\x22,\x22value\x22:\x22inherit\x22}}}", key: 7, expected: b"invalid omitted chain: invalid type: floating point `1.8446744073709552e+19`, expected u32; rebuild development sites")
+pub fn test_es_competing_10() -> bool:
+	return es_record_error(s: b"{\x22omitted\x22:{\x227\x22:{\x22alias\x22:{\x22col\x22:3,\x22end\x22:78,\x22end_col\x22:26,\x22end_line\x22:7,\x22file\x22:\x22app.forma\x22,\x22line\x22:7,\x22start\x22:55},\x22applying\x22:{\x22col\x22:14,\x22end\x22:419,\x22end_col\x22:36,\x22end_line\x22:12,\x22file\x22:\x22app.contract\x22,\x22line\x22:12,\x22start\x22:\x22\x5cb\x22},\x22declaration\x22:{\x22col\x22:3,\x22end\x22:45,\x22end_col\x22:26,\x22end_line\x22:4,\x22file\x22:\x22app.forma\x22,\x22line\x22:4,\x22start\x22:22},\x22dial\x22:\x22accent\x22,\x22kind\x22:\x22color\x22,\x22token\x22:\x22control.accent\x22,\x22value\x22:\x22inherit\x22}}}", key: 7, expected: b"invalid omitted chain: invalid type: string \x22\x5cu{8}\x22, expected u32; rebuild development sites")
+pub fn test_es_competing_11() -> bool:
+	return es_record_error(s: b"{\x22omitted\x22:{\x227\x22:{\x22alias\x22:{\x22col\x22:3,\x22end\x22:78,\x22end_col\x22:26,\x22end_line\x22:7,\x22file\x22:\x22app.forma\x22,\x22line\x22:7,\x22start\x22:55},\x22applying\x22:{\x22col\x22:14,\x22end\x22:419,\x22end_col\x22:36,\x22end_line\x22:12,\x22file\x22:\x22app.contract\x22,\x22line\x22:12,\x22start\x22:-0},\x22declaration\x22:{\x22col\x22:3,\x22end\x22:45,\x22end_col\x22:26,\x22end_line\x22:4,\x22file\x22:\x22app.forma\x22,\x22line\x22:4,\x22start\x22:22},\x22dial\x22:\x22accent\x22,\x22kind\x22:\x22color\x22,\x22token\x22:\x22control.accent\x22,\x22value\x22:\x22inherit\x22}}}", key: 7, expected: b"invalid omitted chain: invalid type: floating point `-0.0`, expected u32; rebuild development sites")
+pub fn test_es_competing_12() -> bool:
+	return es_record_error(s: b"{\x22omitted\x22:{\x227\x22:{\x22alias\x22:{\x22col\x22:3,\x22end\x22:78,\x22end_col\x22:26,\x22end_line\x22:7,\x22file\x22:\x22app.forma\x22,\x22line\x22:7,\x22start\x22:55},\x22applying\x22:{\x22col\x22:14,\x22end\x22:419,\x22end_col\x22:36,\x22end_line\x22:12,\x22file\x22:\x22app.contract\x22,\x22line\x22:12,\x22start\x22:0e0},\x22declaration\x22:{\x22col\x22:3,\x22end\x22:45,\x22end_col\x22:26,\x22end_line\x22:4,\x22file\x22:\x22app.forma\x22,\x22line\x22:4,\x22start\x22:22},\x22dial\x22:\x22accent\x22,\x22kind\x22:\x22color\x22,\x22token\x22:\x22control.accent\x22,\x22value\x22:\x22inherit\x22}}}", key: 7, expected: b"invalid omitted chain: invalid type: floating point `0.0`, expected u32; rebuild development sites")
+pub fn test_es_competing_13() -> bool:
+	return es_record_error(s: b"{\x22omitted\x22:{\x227\x22:{\x22alias\x22:{\x22col\x22:3,\x22end\x22:78,\x22end_col\x22:26,\x22end_line\x22:7,\x22file\x22:\x22app.forma\x22,\x22line\x22:7,\x22start\x22:55},\x22applying\x22:{\x22col\x22:14,\x22end\x22:419,\x22end_col\x22:36,\x22end_line\x22:12,\x22file\x22:\x22app.contract\x22,\x22line\x22:12,\x22start\x22:-2.5e10},\x22declaration\x22:{\x22col\x22:3,\x22end\x22:45,\x22end_col\x22:26,\x22end_line\x22:4,\x22file\x22:\x22app.forma\x22,\x22line\x22:4,\x22start\x22:22},\x22dial\x22:\x22accent\x22,\x22kind\x22:\x22color\x22,\x22token\x22:\x22control.accent\x22,\x22value\x22:\x22inherit\x22}}}", key: 7, expected: b"invalid omitted chain: invalid type: floating point `-25000000000.0`, expected u32; rebuild development sites")
+pub fn test_es_competing_14() -> bool:
+	return es_record_error(s: b"{\x22omitted\x22:{\x227\x22:{\x22alias\x22:{\x22col\x22:3,\x22end\x22:78,\x22end_col\x22:26,\x22end_line\x22:7,\x22file\x22:\x22app.forma\x22,\x22line\x22:7,\x22start\x22:55},\x22applying\x22:{\x22col\x22:14,\x22end\x22:419,\x22end_col\x22:36,\x22end_line\x22:12,\x22file\x22:\x22app.contract\x22,\x22line\x22:12,\x22start\x22:1e-8},\x22declaration\x22:{\x22col\x22:3,\x22end\x22:45,\x22end_col\x22:26,\x22end_line\x22:4,\x22file\x22:\x22app.forma\x22,\x22line\x22:4,\x22start\x22:22},\x22dial\x22:\x22accent\x22,\x22kind\x22:\x22color\x22,\x22token\x22:\x22control.accent\x22,\x22value\x22:\x22inherit\x22}}}", key: 7, expected: b"invalid omitted chain: invalid type: floating point `1e-8`, expected u32; rebuild development sites")
+pub fn test_es_competing_15() -> bool:
+	return es_record_error(s: b"{\x22omitted\x22:{\x227\x22:{\x22alias\x22:{\x22col\x22:3,\x22end\x22:78,\x22end_col\x22:26,\x22end_line\x22:7,\x22file\x22:\x22app.forma\x22,\x22line\x22:7,\x22start\x22:55},\x22applying\x22:{\x22col\x22:14,\x22end\x22:419,\x22end_col\x22:36,\x22end_line\x22:12,\x22file\x22:\x22app.contract\x22,\x22line\x22:12,\x22start\x22:\x22\x5cu0000\x5cu001f\x5cf\x5ct\x5cn\x22},\x22declaration\x22:{\x22col\x22:3,\x22end\x22:45,\x22end_col\x22:26,\x22end_line\x22:4,\x22file\x22:\x22app.forma\x22,\x22line\x22:4,\x22start\x22:22},\x22dial\x22:\x22accent\x22,\x22kind\x22:\x22color\x22,\x22token\x22:\x22control.accent\x22,\x22value\x22:\x22inherit\x22}}}", key: 7, expected: b"invalid omitted chain: invalid type: string \x22\x5c0\x5cu{1f}\x5cu{c}\x5ct\x5cn\x22, expected u32; rebuild development sites")
+pub fn test_es_competing_16() -> bool:
+	return es_record_error(s: b"{\x22omitted\x22:{\x227\x22:{\x22alias\x22:{\x22col\x22:3,\x22end\x22:78,\x22end_col\x22:26,\x22end_line\x22:7,\x22file\x22:\x22app.forma\x22,\x22line\x22:7,\x22start\x22:55},\x22applying\x22:{\x22end\x22:1,\x22end_line\x22:1,\x22file\x22:\x22f\x22,\x22line\x22:1,\x22start\x22:0},\x22declaration\x22:{\x22col\x22:3,\x22end\x22:45,\x22end_col\x22:26,\x22end_line\x22:4,\x22file\x22:\x22app.forma\x22,\x22line\x22:4,\x22start\x22:22},\x22dial\x22:\x22accent\x22,\x22kind\x22:\x22color\x22,\x22token\x22:\x22control.accent\x22,\x22value\x22:\x22inherit\x22}}}", key: 7, expected: b"invalid omitted chain: missing field `col`; rebuild development sites")
+pub fn test_es_competing_17() -> bool:
+	return es_record_error(s: b"{\x22omitted\x22:{\x227\x22:{\x22alias\x22:{\x22col\x22:3,\x22end\x22:78,\x22end_col\x22:26,\x22end_line\x22:7,\x22file\x22:\x22app.forma\x22,\x22line\x22:7,\x22start\x22:55},\x22applying\x22:{\x22col\x22:1,\x22end\x22:1,\x22end_col\x22:2,\x22end_line\x22:1,\x22line\x22:1},\x22declaration\x22:{\x22col\x22:3,\x22end\x22:45,\x22end_col\x22:26,\x22end_line\x22:4,\x22file\x22:\x22app.forma\x22,\x22line\x22:4,\x22start\x22:22},\x22dial\x22:\x22accent\x22,\x22kind\x22:\x22color\x22,\x22token\x22:\x22control.accent\x22,\x22value\x22:\x22inherit\x22}}}", key: 7, expected: b"invalid omitted chain: missing field `file`; rebuild development sites")
+pub fn test_es_competing_18() -> bool:
+	return es_record_error(s: b"{\x22omitted\x22:{\x227\x22:{\x22alias\x22:{\x22col\x22:3,\x22end\x22:78,\x22end_col\x22:26,\x22end_line\x22:7,\x22file\x22:\x22app.forma\x22,\x22line\x22:7,\x22start\x22:55},\x22applying\x22:{\x22col\x22:1,\x22end\x22:1,\x22end_col\x22:2,\x22end_line\x22:1,\x22file\x22:\x22f\x22,\x22start\x22:4294967295},\x22declaration\x22:{\x22col\x22:3,\x22end\x22:45,\x22end_col\x22:26,\x22end_line\x22:4,\x22file\x22:\x22app.forma\x22,\x22line\x22:4,\x22start\x22:22},\x22dial\x22:\x22accent\x22,\x22kind\x22:\x22color\x22,\x22token\x22:\x22control.accent\x22,\x22value\x22:\x22inherit\x22}}}", key: 7, expected: b"invalid omitted chain: missing field `line`; rebuild development sites")
+pub fn test_es_competing_19() -> bool:
+	return es_record_error(s: b"{\x22omitted\x22:{\x227\x22:{\x22alias\x22:{\x22col\x22:3,\x22end\x22:78,\x22end_col\x22:26,\x22end_line\x22:7,\x22file\x22:\x22app.forma\x22,\x22line\x22:7,\x22start\x22:55},\x22applying\x22:{\x22col\x22:1,\x22end\x22:1,\x22end_col\x22:2,\x22end_line\x22:1,\x22file\x22:\x22f\x22,\x22start\x22:4294967296},\x22declaration\x22:{\x22col\x22:3,\x22end\x22:45,\x22end_col\x22:26,\x22end_line\x22:4,\x22file\x22:\x22app.forma\x22,\x22line\x22:4,\x22start\x22:22},\x22dial\x22:\x22accent\x22,\x22kind\x22:\x22color\x22,\x22token\x22:\x22control.accent\x22,\x22value\x22:\x22inherit\x22}}}", key: 7, expected: b"invalid omitted chain: invalid value: integer `4294967296`, expected u32; rebuild development sites")
+pub fn test_es_competing_20() -> bool:
+	return es_record_error(s: b"{\x22omitted\x22:{\x227\x22:{\x22alias\x22:{\x22col\x22:3,\x22end\x22:78,\x22end_col\x22:26,\x22end_line\x22:7,\x22file\x22:\x22app.forma\x22,\x22line\x22:7,\x22start\x22:55},\x22applying\x22:[\x22f\x22,4294967295,1,1,1,1,true],\x22declaration\x22:{\x22col\x22:3,\x22end\x22:45,\x22end_col\x22:26,\x22end_line\x22:4,\x22file\x22:\x22app.forma\x22,\x22line\x22:4,\x22start\x22:22},\x22dial\x22:\x22accent\x22,\x22kind\x22:\x22color\x22,\x22token\x22:\x22control.accent\x22,\x22value\x22:\x22inherit\x22}}}", key: 7, expected: b"invalid omitted chain: invalid type: boolean `true`, expected u32; rebuild development sites")
+pub fn test_es_program_error_0() -> bool:
+	return es_program_reason(s: b"{\x22program\x22:[256]}", expected: b"invalid value: integer `256`, expected u8")
+pub fn test_es_program_error_1() -> bool:
+	return es_program_reason(s: b"{\x22program\x22:[-1]}", expected: b"invalid value: integer `-1`, expected u8")
+pub fn test_es_program_error_2() -> bool:
+	return es_program_reason(s: b"{\x22program\x22:\x22abc\x22}", expected: b"invalid type: string \x22abc\x22, expected a sequence")
+pub fn test_es_program_error_3() -> bool:
+	return es_program_reason(s: b"{\x22program\x22:null}", expected: b"invalid type: null, expected a sequence")
+pub fn test_es_program_error_4() -> bool:
+	return es_program_reason(s: b"{\x22program\x22:[1.0]}", expected: b"invalid type: floating point `1.0`, expected u8")
+pub fn test_es_program_error_5() -> bool:
+	return es_program_reason(s: b"{\x22program\x22:[1,2,true]}", expected: b"invalid type: boolean `true`, expected u8")
+pub fn test_es_program_error_6() -> bool:
+	return es_program_reason(s: b"{\x22program\x22:[{}]}", expected: b"invalid type: map, expected u8")
+pub fn test_es_program_error_7() -> bool:
+	return es_program_reason(s: b"{\x22program\x22:[-0]}", expected: b"invalid type: floating point `-0.0`, expected u8")
+pub fn test_es_program_error_8() -> bool:
+	return es_program_reason(s: b"{\x22program\x22:[1,2,3,[]]}", expected: b"invalid type: sequence, expected u8")
+pub fn test_es_install_39() -> bool:
+	var dst: FixedArray[u8, 71]=fixed_new()
+	let p=es_install(s: b"XST\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00G\xaf~Q\xfdi\xb7\xe3:g\x83\xe4\x01\xbf\x9b\xe6i\xb9_@\xf9\xdc\x12U\x07\x8d\x8c\x9c.\x00\x90\xc6", edit catalogue: dst.as_mut_slice())
+	return p==0
+pub fn test_es_install_40() -> bool:
+	var dst: FixedArray[u8, 71]=fixed_new()
+	let p=es_install(s: b"XST\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xbb!\xca\xbd\xf1\xb8\x90J{\x1e\xa2d[\x18\xac\x91\x01!uB\x9c\xd5j\x08Q\x16LT\x0f\xf6\x98B", edit catalogue: dst.as_mut_slice())
+	return p==40 and base_compare(a: dst.as_slice().take(68), b: b"XST\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x84t\xbf\xe2\xaa\x80\x5c\x97\xfb\xban,!\x0b\xc9\x90\xf8\xd3l\x0f\x87\xb1\x9d\xe9t\x86Co\x00\xb7iD")==0
+pub fn test_es_install_43() -> bool:
+	var dst: FixedArray[u8, 71]=fixed_new()
+	let p=es_install(s: b"XST\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x03\x00\x00\x00abc\xa4\xba\x1e\x0cw\x1b\x0d\xffq\x04\xf2f\x0by\xa7\xc6K\xd88\xc1\x95p\x0c\xabH\xbf\xc7\x0ce\x8a?\x9f", edit catalogue: dst.as_mut_slice())
+	return p==43 and base_compare(a: dst.as_slice().take(71), b: b"XST\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00abc\x812b\xfa\xcez\xe8]j\xc8\x12t\xc4\x04\x97}!y\x8bXtr\xca\xc020\xa7y\x97\xc7\x93\xa2")==0
 pub fn test_es_omit_0() -> bool:
 	return es_record(s: b"{\x22omitted\x22:{\x2238654705739\x22:{\x22alias\x22:{\x22col\x22:3,\x22end\x22:78,\x22end_col\x22:26,\x22end_line\x22:7,\x22file\x22:\x22app.forma\x22,\x22line\x22:7,\x22start\x22:55},\x22applying\x22:{\x22col\x22:14,\x22end\x22:419,\x22end_col\x22:36,\x22end_line\x22:12,\x22file\x22:\x22app.contract\x22,\x22line\x22:12,\x22start\x22:397},\x22declaration\x22:{\x22col\x22:3,\x22end\x22:45,\x22end_col\x22:26,\x22end_line\x22:4,\x22file\x22:\x22app.forma\x22,\x22line\x22:4,\x22start\x22:22},\x22dial\x22:\x22accent\x22,\x22kind\x22:\x22color\x22,\x22token\x22:\x22control.accent\x22,\x22value\x22:\x22inherit\x22}}}", key: 38654705739, expect: 0, visits: 3)
 pub fn test_es_diagnostic_1() -> bool:

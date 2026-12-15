@@ -1,5 +1,13 @@
 // A full output loan is a retry, never a partial publication.
 const PA_FULL: u32=4294967295
+// The two lengths above the maximum publishable prefix signal a bad
+// public index or a result outside the portable domain. Neither retries.
+const PA_RANGE: u32=4294967294
+const PA_LIMIT: u32=4294967293
+
+@export_abi
+pub fn pa_fits(n: u64) -> bool:
+	return n<=4294967295
 
 fn pa_flag(v: bool) -> u32:
 	if v: return 1

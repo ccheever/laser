@@ -81,9 +81,12 @@ def missing_returns(observed,platform):
     return sorted(required-set(observed))
 
 
-def instrument_abi(source):
+def instrument_abi(source, order_only=False):
     def wrap(m):
         name=m['name']
+        if order_only:
+            if name!='mac_launch_order': return m[0]
+            return m['header']+m['body']+'\n    crate::adapter::note("mac_launch_order");'+m['result']
         return (m['header']+f'\n    if crate::adapter::skipped("{name}") {{return Ok(Default::default());}}'
                 +m['body']+f'\n    crate::adapter::note("{name}");'+m['result'])
     data,n=re.subn(r'(?P<header>^pub fn (?P<name>mac_\w+|at_selection_literal_string|cp_bytecode)\([^\n]*\{)'
@@ -96,11 +99,11 @@ def instrument_abi(source):
 def build_probe(work, rust, args, run):
     """Link private stock functions alongside the same fault-injected ABI."""
     src=rust/'host/macos/src'
-    for name in ['probe.rs','adapter/features.rs','adapter/order.rs']:
+    for name in ['probe.rs','order_check.rs','adapter/features.rs','adapter/order.rs']:
         (work/Path(name).name).write_bytes((Path('oracle')/name).read_bytes())
     (work/'probe_abi.rs').write_text(instrument_abi((work/'abi/mac.rs').read_text()))
     refs=[]
-    for file,names in [('select','plan_uses_prop plan_uses_segments plan_uses_window_links uses_shared_editor'),
+    for file,names in [('select','plan_uses_prop plan_uses_segments plan_uses_window_links uses_shared_editor plan_uses_form_controls plan_uses_menu_placement'),
                        ('package','run_disk_image'),('admit','check_clipboard')]:
         text=(src/(file+'.rs')).read_text()
         for name in names.split():

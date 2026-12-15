@@ -1,0 +1,209 @@
+// Range pairs are inclusive. Absent optionals have a zero presence flag.
+@export_abi
+pub fn del_range_valid(lo, hi: u32) -> bool:
+  facets no_gc
+  return lo>=1 and lo<=hi
+
+@export_abi
+pub fn del_range_reads(lo,hi,v: u32) -> bool:
+  facets no_gc
+  return del_range_valid(lo:,hi:) and v>=lo and v<=hi
+
+@export_abi
+pub fn del_safe_mode(disk,lo,hi: u32,edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if lo<=disk and disk<=hi: return 0
+  var p=del_copy(edit dst:,pos: 0,data: b"installed app binary reads schema ")
+  p=del_decimal(edit dst:,pos: p,v: as_u64(lo))
+  p=del_copy(edit dst:,pos: p,data: b"..=")
+  p=del_decimal(edit dst:,pos: p,v: as_u64(hi))
+  p=del_copy(edit dst:,pos: p,data: b" but persisted state is at version ")
+  p=del_decimal(edit dst:,pos: p,v: as_u64(disk))
+  return del_copy(edit dst:,pos: p,data: b"; install a store binary update without fetching an online hotfix")
+
+// Header = byte store (8), game save (12), count (4). A collection
+// has a name, sourced flag, 64-bit digest, shape and optional operations.
+fn del_range_ok(s: Slice[u8], i: u32) -> bool:
+  facets no_gc
+  return del_range_valid(lo: del_word(s:,i:),hi: del_word(s:,i: i+4))
+
+fn del_validate(s: Slice[u8], base: u32, edit detail: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  detail[0]=0
+  detail[1]=0
+  if not del_range_ok(s:,i: base): return 2
+  detail[0]=1
+  if del_word(s:,i: base+8)!=0 and not del_range_ok(s:,i: base+12): return 2
+  var pos=base+24
+  let count=del_word(s:,i: base+20)
+  for j in 0..<count:
+    detail[1]=pos
+    let row=del_skip(s:,at: pos)
+    detail[0]=2
+    if not del_range_ok(s:,i: row+12): return 2
+    detail[0]=3
+    if del_word(s:,i: row+20)!=0 and not del_range_ok(s:,i: row+24): return 2
+    pos=row+32
+  return 0
+
+fn del_direction(s: Slice[u8], a,b: u32, optional: bool,edit detail: Slice[u32]) -> u32:
+  facets no_gc
+  if optional:
+    if del_word(s:,i: b-4)==0:
+      if del_word(s:,i: a-4)==0: return 0
+      return 5
+    if del_word(s:,i: a-4)==0:
+      detail[2]=0
+      detail[3]=del_word(s:,i: b+4)
+      return 4
+  let hi=del_word(s:,i: a+4)
+  let v=del_word(s:,i: b+4)
+  if del_range_reads(lo: del_word(s:,i: a),hi:,v:): return 0
+  detail[2]=hi
+  detail[3]=v
+  return 4
+
+fn del_pair(s: Slice[u8], a,b: u32, beta: bool,edit detail: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  detail[0]=0
+  detail[1]=0
+  var r=del_direction(s:,a:,b:,optional: false,edit detail:)
+  if r!=0: return r
+  detail[0]=1
+  r=del_direction(s:,a: a+12,b: b+12,optional: true,edit detail:)
+  if r!=0: return r
+  let n=del_word(s:,i: a+20)
+  let m=del_word(s:,i: b+20)
+  var left=a+24
+  for i in 0..<n:
+    detail[1]=left
+    detail[0]=4
+    let x=del_skip(s:,at: left)
+    var right=b+24
+    var y: u32=0
+    for j in 0..<m:
+      if del_string_eq(s:,a: left,b: right):
+        y=del_skip(s:,at: right)
+        break
+      right=del_skip(s:,at: right)+32
+    if y==0: return 5
+    if beta and (del_word(s:,i: x)!=0 or del_word(s:,i: y)!=0):
+      if not del_same(s:,a: x+4,b: y+4,n: 28): return 3
+    else:
+      detail[0]=2
+      r=del_direction(s:,a: x+12,b: y+12,optional: false,edit detail:)
+      if r!=0: return r
+      detail[0]=3
+      r=del_direction(s:,a: x+24,b: y+24,optional: true,edit detail:)
+      if r!=0: return r
+    left=x+32
+  return 0
+
+// The adapter constructs three offsets from ordered Rust records. A zero
+// staged offset means no bridge. The output is read only on a refusal.
+@export_abi
+pub fn del_evolution(s: Slice[u8],edit detail: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if s.len<12 or detail.len<4: return 6
+  let a: u32=12
+  let b=del_word(s:,i: 4)
+  let staged=del_word(s:,i: 8)
+  let beta=del_word(s:,i: 0)==1
+  var r=del_validate(s:,base: a,edit detail:)
+  if r!=0: return r
+  r=del_validate(s:,base: b,edit detail:)
+  if r!=0: return r
+  if staged!=0:
+    r=del_validate(s:,base: staged,edit detail:)
+    if r!=0: return r
+  r=del_pair(s:,a:,b:,beta:,edit detail:)
+  if r==0 or staged==0: return r
+  r=del_pair(s:,a: staged,b: a,beta: false,edit detail:)
+  if r!=0: return r
+  r=del_pair(s:,a: staged,b:,beta: false,edit detail:)
+  if r!=0: return r
+  return 1
+
+fn del_mask(s: Slice[u8], at: u32, edit words: FixedArray[u64,2]) -> bool:
+  facets no_gc, fuel
+  var i=at+4
+  let end=del_skip(s:,at:)
+  if i<end and s[i]==43: i+=1
+  if i==end: return false
+  while i<end:
+    let ch=as_u32(s[i])
+    var v: u32=0
+    if ch>=48 and ch<=57:
+      v=ch-48
+    else:
+      let lower=ch|32
+      if lower<97 or lower>102: return false
+      v=lower-87
+    if (words[1]>>60)!=0: return false
+    words[1]=(words[1]<<4)|(words[0]>>60)
+    words[0]=(words[0]<<4)|as_u64(v)
+    i+=1
+  return true
+
+// Version, core, mask, count and (name, digest) pairs for each side.
+@export_abi
+pub fn del_plan(s: Slice[u8], bundle: u32,edit detail: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if detail.len<1: return 7
+  if del_word(s:,i: 0)!=del_word(s:,i: bundle): return 1
+  if not del_string_eq(s:,a: 4,b: bundle+4): return 2
+  let h=del_skip(s:,at: 4)
+  let b=del_skip(s:,at: bundle+4)
+  var admitted: FixedArray[u64,2]=fixed_new()
+  var required: FixedArray[u64,2]=fixed_new()
+  if not del_mask(s:,at: h,edit words: admitted): return 3
+  if not del_mask(s:,at: b,edit words: required): return 4
+  for i in 0..<2:
+    let missing=required[i]&(~admitted[i])
+    if missing!=0:
+      for bit in 0..<64:
+        if ((missing>>bit)&1)!=0:
+          detail[0]=i*64+bit
+          return 5
+  let hp=del_skip(s:,at: h)
+  let bp=del_skip(s:,at: b)
+  let hn=del_word(s:,i: hp)
+  let bn=del_word(s:,i: bp)
+  var j=bp+4
+  for k in 0..<bn:
+    let value=del_skip(s:,at: j)
+    var pos=hp+4
+    var found=false
+    for l in 0..<hn:
+      let digest=del_skip(s:,at: pos)
+      if del_string_eq(s:,a: pos,b: j):
+        found=del_string_eq(s:,a: digest,b: value)
+        break
+      pos=del_skip(s:,at: digest)
+    if not found:
+      detail[0]=k
+      return 6
+    j=del_skip(s:,at: value)
+  return 0
+
+// A surface is a tag and a loan into the manifest packet. The caller
+// lends space for the name and the longest prefix and suffix.
+record DelSurface:
+  tag: u32
+  offset: u32
+fn del_surface_text(surface: DelSurface,packet: Slice[u8],edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if surface.tag==0: return del_copy(edit dst:,pos: 0,data: b"byte_store")
+  if surface.tag==1: return del_copy(edit dst:,pos: 0,data: b"game_save")
+  let n=del_word(s: packet,i: surface.offset)
+  let rest=packet.tail(surface.offset+4)
+  var p=del_copy(edit dst:,pos: 0,data: b"collection.")
+  p=del_copy(edit dst:,pos: p,data: rest.take(n))
+  if surface.tag==2: return del_copy(edit dst:,pos: p,data: b".shape")
+  if surface.tag==3: return del_copy(edit dst:,pos: p,data: b".outbox_ops")
+  return p
+
+@export_abi
+pub fn del_surface(tag,offset: u32,packet: Slice[u8],edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  return del_surface_text(surface: DelSurface(tag:,offset:),packet:,edit dst:)

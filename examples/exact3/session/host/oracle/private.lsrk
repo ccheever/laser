@@ -457,3 +457,192 @@ pub fn test_host_receive_precedence() -> bool:
 	if host_receive(previous: 16777214, status: 0, chunk: b"a\nb", edit dst: dst.as_mut_slice().take_mut(1))!=21474836482: return false
 	if host_receive(previous: 16777214, status: 0, chunk: b"a\nb", edit dst: dst.as_mut_slice())!=4294967298: return false
 	return dst[0]==97 and dst[1]==10
+
+pub fn test_host_design_errors() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 64]=fixed_new()
+	if host_carrier(tag: 6)!=0: return false
+	let good=b"{\"forma\":\"a\"}"
+	if host_design(s: good, beside: false, edit dst: dst.as_mut_slice().take_mut(good.len-1))!=-1: return false
+	if host_design(s: good, beside: false, edit dst: dst.as_mut_slice().take_mut(good.len))!=1 or dst[0]!=97: return false
+	if host_design(s: b"[{\"forma\":\"a\"}]", beside: false, edit dst: dst.as_mut_slice())!=-2: return false
+	if host_design(s: b"{\"forma\":\"a\",", beside: false, edit dst: dst.as_mut_slice())!=-2: return false
+	if host_design(s: b"{\"forma\":\"a\"}x", beside: true, edit dst: dst.as_mut_slice())!=9: return false
+	return dst.as_slice().eq_at(0,b"app.forma")
+
+pub fn test_host_identity_target() -> bool:
+	facets no_gc, fuel
+	if not host_target(tag: 0, number: 1, node: 2, has_node: false, has_id: true, id: b"id", mounted: b"id"): return false
+	if host_target(tag: 0, number: 1, node: 1, has_node: true, has_id: true, id: b"id", mounted: b"other"): return false
+	return host_target(tag: 1, number: 1, node: 1, has_node: true, has_id: false, id: b"", mounted: b"other")
+
+// A private visitor may be given less scratch than host_stage_read
+// requests. Exhaust the ignore stack on a syntactically valid value.
+pub fn test_host_stage_skip_scratch() -> bool:
+	facets no_gc, fuel
+	var st: FixedArray[u32, 135]=fixed_new()
+	var t: FixedArray[u64, 1]=fixed_new()
+	var name: FixedArray[u8, 1]=fixed_new()
+	return host_stage_visit(s: b"{\"other\":[]}", edit name: name.as_mut_slice().take_mut(0), edit started: t.as_mut_slice(), edit st: st.as_mut_slice())==24
+
+pub fn test_host_debug_truncation() -> bool:
+	facets no_gc, fuel
+	var identity: FixedArray[u8, 24]=fixed_new()
+	var dst: FixedArray[u8, 256]=fixed_new()
+	if host_identity(src: identity.as_slice().take(23), edit dst: dst.as_mut_slice())!=-2: return false
+	if host_identity(src: identity.as_slice(), edit dst: dst.as_mut_slice())<=0: return false
+	if host_pretty(src: b"(", edit dst: dst.as_mut_slice().take_mut(0))!=-1: return false
+	return host_pretty(src: b"(", edit dst: dst.as_mut_slice())==-2
+
+pub fn test_host_splice_empty_sides() -> bool:
+	facets no_gc, fuel
+	if host_splice(before: b"", after: b"a")!=0: return false
+	if host_splice(before: b"a", after: b"")!=1: return false
+	if host_splice(before: b"x", after: b"xx")!=4294967297: return false
+	return host_splice(before: b"xx", after: b"x")==4294967298
+
+pub fn test_host_publication_reader() -> bool:
+	facets no_gc, fuel
+	var src: FixedArray[u8, 28]=fixed_new()
+	var dst: FixedArray[u8, 512]=fixed_new()
+	var r=HostReader(pos: 0, bad: false)
+	var w=HostWriter(at: 0, failed: false)
+	if not host_publication(src: src.as_slice(), edit r:, edit w:, edit dst: dst.as_mut_slice()): return false
+	if r.pos!=28: return false
+	r=HostReader(pos: 0, bad: false)
+	w=HostWriter(at: 0, failed: false)
+	if not build_product_json(src: src.as_slice(), edit r:, edit w:, edit dst: dst.as_mut_slice()): return false
+	if r.pos!=28: return false
+	src[0]=1
+	r=HostReader(pos: 0, bad: false)
+	w=HostWriter(at: 0, failed: true)
+	if host_publication(src: src.as_slice(), edit r:, edit w:, edit dst: dst.as_mut_slice()): return false
+	if r.pos!=4 or r.bad: return false
+	r=HostReader(pos: 0, bad: false)
+	if build_product_json(src: src.as_slice(), edit r:, edit w:, edit dst: dst.as_mut_slice()): return false
+	return r.pos==4 and not r.bad
+
+pub fn test_host_step_reader() -> bool:
+	facets no_gc, fuel
+	var src: FixedArray[u8, 16]=fixed_new()
+	var dst: FixedArray[u8, 512]=fixed_new()
+	var r=HostReader(pos: 0, bad: false)
+	var w=HostWriter(at: 0, failed: false)
+	if not host_build_step(src: src.as_slice(), edit r:, edit w:, edit dst: dst.as_mut_slice(), clear: false, rebuilt: false): return false
+	if r.pos!=10: return false
+	r=HostReader(pos: 0, bad: false)
+	w=HostWriter(at: 0, failed: false)
+	if not build_step_json(src: src.as_slice(), edit r:, edit w:, edit dst: dst.as_mut_slice(), clear: false, rebuilt: false): return false
+	if r.pos!=10: return false
+	src[5]=1
+	r=HostReader(pos: 0, bad: false)
+	w=HostWriter(at: 0, failed: true)
+	if host_build_step(src: src.as_slice(), edit r:, edit w:, edit dst: dst.as_mut_slice(), clear: false, rebuilt: false): return false
+	if r.pos!=9 or r.bad: return false
+	r=HostReader(pos: 0, bad: false)
+	if build_step_json(src: src.as_slice(), edit r:, edit w:, edit dst: dst.as_mut_slice(), clear: false, rebuilt: false): return false
+	return r.pos==9 and not r.bad
+
+pub fn test_host_truncated_build_order() -> bool:
+	facets no_gc, fuel
+	var src: FixedArray[u8, 16]=fixed_new()
+	var dst: FixedArray[u8, 256]=fixed_new()
+	src[0]=1
+	let prefix=b"target \n  did not rebuild; unchanged key \n"
+	if host_build_text(src: src.as_slice().take(14), single: false, clear: false, edit dst: dst.as_mut_slice().take_mut(prefix.len))!=-2: return false
+	if host_build_text(src: src.as_slice().take(15), single: false, clear: false, edit dst: dst.as_mut_slice().take_mut(prefix.len))!=-1: return false
+	if host_build_json(src: src.as_slice().take(14), clear: false, edit dst: dst.as_mut_slice())!=-2: return false
+	return host_build_json(src: src.as_slice().take(15), clear: false, edit dst: dst.as_mut_slice().take_mut(1))==-1
+
+pub fn test_host_json_input_limits() -> bool:
+	facets no_gc, fuel
+	var src: FixedArray[u8, 10]=fixed_new()
+	var dst: FixedArray[u8, 256]=fixed_new()
+	var r=HostReader(pos: 0, bad: false)
+	var w=HostWriter(at: 0, failed: false)
+	if not build_string(src: src.as_slice().take(4), edit r:, edit w:, edit dst: dst.as_mut_slice()): return false
+	if r.pos!=4 or w.at!=2: return false
+	src[4]=1
+	if build_string(src: src.as_slice().take(8), edit r:, edit w:, edit dst: dst.as_mut_slice()): return false
+	if not r.bad: return false
+	src[4]=0
+	r=HostReader(pos: 0, bad: false)
+	if not build_input_json(src: src.as_slice().take(5), edit r:, edit w:, edit dst: dst.as_mut_slice()): return false
+	r=HostReader(pos: 0, bad: false)
+	if build_input_json(src: src.as_slice().take(4), edit r:, edit w:, edit dst: dst.as_mut_slice()): return false
+	if not r.bad or w.failed: return false
+	r=HostReader(pos: 0, bad: false)
+	if build_step_json(src: src.as_slice().take(9), edit r:, edit w:, edit dst: dst.as_mut_slice(), clear: false, rebuilt: true): return false
+	if not r.bad or w.failed: return false
+	src[4]=1
+	src[5]=2
+	r=HostReader(pos: 0, bad: false)
+	if build_step_json(src: src.as_slice(), edit r:, edit w:, edit dst: dst.as_mut_slice(), clear: false, rebuilt: false): return false
+	if not r.bad or w.failed: return false
+	src[0]=1
+	return host_build_json(src: src.as_slice().take(5), clear: false, edit dst: dst.as_mut_slice().take_mut(0))==-1
+
+pub fn test_host_json_selection_separator() -> bool:
+	facets no_gc, fuel
+	var src: FixedArray[u8, 46]=fixed_new()
+	var dst: FixedArray[u8, 256]=fixed_new()
+	src[0]=2
+	src[4]=1
+	src[8]=97
+	src[13]=1
+	src[17]=98
+	var r=HostReader(pos: 0, bad: false)
+	var w=HostWriter(at: 0, failed: false)
+	if not build_product_json(src: src.as_slice(), edit r:, edit w:, edit dst: dst.as_mut_slice()): return false
+	if not dst.as_slice().eq_at(0,b",\"publication\":{\"selection\":{\"a\":\"\",\"b\":\"\"},"): return false
+	r=HostReader(pos: 0, bad: false)
+	w=HostWriter(at: 0, failed: false)
+	if build_product_json(src: src.as_slice().take(45), edit r:, edit w:, edit dst: dst.as_mut_slice()): return false
+	return r.bad and not w.failed
+
+pub fn test_host_contention_clock() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 128]=fixed_new()
+	if host_contention(resource: b"r", session: b"s", app: b"x", pid: 12, timed: true, expires: 8, now: 7, edit dst: dst.as_mut_slice())<=0: return false
+	if not dst.as_slice().eq_at(0,b"r held by session s (x, pid 12); wait 1 ms to expiry"): return false
+	if host_contention(resource: b"r", session: b"s", app: b"x", pid: 12, timed: true, expires: 7, now: 7, edit dst: dst.as_mut_slice())<=0: return false
+	return dst.as_slice().eq_at(0,b"r held by session s (x, pid 12); wait 0 ms to expiry")
+
+pub fn test_host_column_edges() -> bool:
+	facets no_gc, fuel
+	if host_column_number(4294967294)!=4294967295 or host_column_number(4294967295)!=0: return false
+	if host_column(s: b" \r", line: 1)!=3 or host_column(s: b" \r\n", line: 1)!=2: return false
+	if host_space(8) or host_space(14) or host_space(8191) or host_space(8203): return false
+	if not host_space(9) or not host_space(13) or not host_space(8192) or not host_space(8202): return false
+	if not host_space(32) or not host_space(133) or not host_space(160) or not host_space(5760): return false
+	if not host_space(8232) or not host_space(8233) or not host_space(8239) or not host_space(8287): return false
+	return host_space(12288) and not host_space(12289)
+
+pub fn test_host_request_components() -> bool:
+	facets no_gc, fuel
+	if host_same_request(a_target: b"", a_method: b"", a_url: b"a", a_headers: b"", a_body: b"", a_forced: false, b_target: b"", b_method: b"", b_url: b"b", b_headers: b"", b_body: b"", b_forced: false): return false
+	if host_same_request(a_target: b"", a_method: b"", a_url: b"", a_headers: b"h", a_body: b"", a_forced: false, b_target: b"", b_method: b"", b_url: b"", b_headers: b"", b_body: b"", b_forced: false): return false
+	if host_verdict(tag: 4, verdict: 1)!=4294967295 or host_verdict(tag: 0, verdict: 1)!=4294967295: return false
+	var dst: FixedArray[u8, 7]=fixed_new()
+	if host_verb(tag: 17, property: true, edit dst: dst.as_mut_slice())!=5 or not dst.as_slice().eq_at(0,b"style"): return false
+	if host_verb(tag: 17, property: false, edit dst: dst.as_mut_slice())!=7 or not dst.as_slice().eq_at(0,b"inspect"): return false
+	if host_verb(tag: 2, property: false, edit dst: dst.as_mut_slice())!=5: return false
+	return dst.as_slice().eq_at(0,b"style")
+
+pub fn test_host_final_line() -> bool:
+	facets no_gc, fuel
+	if host_line_after(end: 4294967294, size: 4294967295)!=4294967295: return false
+	if host_line_after(end: 4294967295, size: 4294967295)!=4294967295: return false
+	if host_column(s: b"abc", line: 2)!=0 or host_column(s: b"a\n", line: 2)!=0: return false
+	var at: FixedArray[u64, 3]=fixed_new()
+	if host_reload(style: true, token: true, applied: 1, presented: 2, edit at: at.as_mut_slice().take_mut(1)): return false
+	if host_reload(style: true, token: true, applied: 1, presented: 2, edit at: at.as_mut_slice()): return false
+	return host_reload(style: true, token: true, applied: 1, presented: 2, edit at: at.as_mut_slice().take_mut(2))
+
+pub fn test_host_reply_verb() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 6]=fixed_new()
+	if host_verb(tag: 12, property: false, edit dst: dst.as_mut_slice())!=0: return false
+	if host_verb(tag: 13, property: false, edit dst: dst.as_mut_slice().take_mut(5))!=-1: return false
+	if host_verb(tag: 13, property: false, edit dst: dst.as_mut_slice())!=6: return false
+	return dst.as_slice().eq_at(0,b"answer")

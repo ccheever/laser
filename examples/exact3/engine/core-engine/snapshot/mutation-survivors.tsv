@@ -1,4 +1,5 @@
 file	line	was	became	reason
 helpers.lsrk	58	>	>=	Equality already exceeds rest.len because at least the colon and length and separator were consumed. Additional digits cannot reduce the count. Either path returns -2 before publishing a key.
-code.lsrk	55	>	>=	At target equal to raw length the suffix has length zero. The next check requires two or three bytes and also refuses the candidate.
-code.lsrk	230	i-pos>output.len-7	false	The size guard at entry requires 32 bytes. Every name in the pinned CE_SNAPSHOT_ROSTER has at most 18 bytes so the seven byte prefix always fits.
+index.lsrk	91	>	>=	Only 16-element buckets change algorithm. Sorting by (order, original row) agrees with stable insertion after stable scatter, including ties.
+index.lsrk	91	hi-lo>16	true	Heap sorting every bucket preserves order and the original row tie break. Its loops skip lengths zero and one. The crossover changes only work.
+index.lsrk	91	hi-lo>16	false	Stable insertion after stable scatter produces exactly the same permutation as sorting by (order, original row). This mutant loses the time bound on large buckets. The full stress run measures that cost separately.

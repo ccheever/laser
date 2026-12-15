@@ -5,3 +5,6 @@ spill.lsrk	69	false	true	Only upper changes. The decimal process ID uses digits 
 spill.lsrk	70	<	<=	The decimal formatter returns -1 or advances by at least one digit. Its end cannot be zero.
 spill.lsrk	74	<	<=	The hexadecimal formatter returns -1 or advances by sixteen digits. Its end cannot be zero.
 spill.lsrk	70	a<0	false	Failure requires fewer than 20 bytes. Casting -1 gives u32::MAX, so ms_put refuses before writing the separator and both paths return zero.
+tracker.lsrk	30	x.kind==4	true	After unequal kinds and exhaustion return, extra comparisons only see identical single-slash, dot or double-dot slices. Each compares equal.
+tracker.lsrk	53	parent==0	false	For the root, rows[parent] is rows[0] and equals old. The next branch therefore writes the same child to rows[0]. Non-root links are unchanged.
+entities.lsrk	67	b>a	b>a+1	Manual audit A9. Leading trim leaves no space at a, so the last remaining byte can never be trimmed. The 64 MiB payload bound keeps a+1 representable.

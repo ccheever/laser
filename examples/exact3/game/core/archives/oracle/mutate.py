@@ -1,4 +1,4 @@
-"""Require a named value failure, never a build failure."""
+"""Require a named value failure (or, for the native corpus replay, a trap), never a build failure."""
 from focus import focus
 import os, subprocess
 from pathlib import Path
@@ -38,6 +38,14 @@ faults += [('generation: gd_sat_add(a: t.generation, b: 1)', 'generation: t.gene
            ('c<=102', 'c<=103', 'name_digits'),
            ('\tif q[0]==0: q[1]=0\n', '', 'queue_rules'),
            ('if n!=0 and content_error==0', 'if n!=0', 'corpus')]
+# Refused by vectors added in the third round: the heap's output order, an
+# empty last resource span, a duplicate third capability, compression of a
+# resource section and the 32-byte span entry minimum.
+faults += [('var child=i*2+1', 'var child=i*2+0', 'heap_order'),
+           ('if tape.len-pos<4: return gc_lz_invalid(1)', 'if tape.len-pos<=4: return gc_lz_invalid(1)', 'corpus'),
+           ('prior+=4+n', 'prior+=4-n', 'corpus'),
+           ('at=gc_archives_pack(raw: rest.take(n), edit dst:, pos: at, tag:, delta: false)', 'at=gc_archives_pack(raw: rest.take(n), edit dst:, pos: at, tag:, delta: true)', 'corpus'),
+           ('count=gc_archives_count(edit r:, src:, least: 32)', 'count=gc_archives_count(edit r:, src:, least: 33)', 'corpus')]
 here=Path(os.environ['AR_DIR'])/'oracle'
 corpus=(here/'corpus.lsrk').read_text()+(here/'corpus_tests.lsrk').read_text()
 archive=Path('archive.lsrk').read_text()
@@ -48,15 +56,18 @@ for i,(old,new,case) in enumerate(faults):
         assert archive.count(old)==1,old
         p=Path(f'fault{i}.lsrk')
         p.write_text(archive.replace(old,new)+corpus)
-        subprocess.run([os.environ['LASER'],'build',str(p),'--exe',f'fault{i}','--entry','gc_archives_corpus_run','--release'],check=True,stdout=subprocess.DEVNULL)
-        r=subprocess.run([f'./fault{i}'],text=True,stdout=subprocess.PIPE,timeout=600)
-        Path(f'fault{i}.log').write_text(r.stdout)
-        assert r.returncode==0 and r.stdout.strip() not in ('','0'), r.stdout
-        print(old.replace('\n','\\n'),'=>',new.replace('\n','\\n'),'refused')
+        subprocess.run([os.environ['LASER'],'build',str(p),'--exe',f'fault{i}','--entry','gc_archives_corpus_run','--release'],check=True,stdout=subprocess.DEVNULL,timeout=1800)
+        r=subprocess.run([f'./fault{i}'],text=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=600)
+        Path(f'fault{i}.log').write_text(r.stdout+r.stderr)
+        # The unmodified replay exits 0 and prints 0. A fault is refused when
+        # the replay names a differing case or the native run traps.
+        assert r.returncode!=0 or r.stdout.strip() not in ('','0'), r.stdout
+        how='case '+r.stdout.strip() if r.returncode==0 else 'trap '+' '.join(r.stderr.split())
+        print(old.replace('\n','\\n'),'=>',new.replace('\n','\\n'),'('+how+')','refused')
         continue
     p=Path(f'fault{i}.lsrk')
     p.write_text(focus(src.replace(old,new),['test_gc_archives_'+case]))
-    r=subprocess.run([os.environ['LASER'],'test',str(p)],text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+    r=subprocess.run([os.environ['LASER'],'test',str(p)],text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=1800)
     Path(f'fault{i}.log').write_text(r.stdout)
     assert r.returncode and 'FAIL test_gc_archives_'+case in r.stdout, r.stdout
     print(old.replace('\n','\\n'),'=>',new.replace('\n','\\n'),'refused')

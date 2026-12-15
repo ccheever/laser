@@ -22,6 +22,10 @@ test_package() {
     }
     grep '^test result:' "$log"
 }
+cargo check --offline --locked --release --target wasm32-unknown-unknown -p exact-game-core > "$out/adapter-wasm.log" 2>&1 || {
+    tail -45 "$out/adapter-wasm.log"
+    exit 1
+}
 test_package core -p exact-game-core
 test_package drift -p exact-game-drift
 test_package assigned-lib -p exact-game-core --lib -- --test-threads=1 --nocapture read::

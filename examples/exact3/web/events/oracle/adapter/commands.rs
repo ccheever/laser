@@ -162,7 +162,7 @@ pub(crate) fn selected<'a>(plan: &'a Plan) -> &'a Selection {
         let roots = command_roots(plan);
         if let Some(router) = plan.router {
             for &body in &roots {
-                let shows = reached(plan, vec![body]).any(|name| tag(name) == 6);
+                let shows = wants(plan, body, 0);
                 let writes = shows
                     && crate::active::access(plan, body, Opcode::StoreSlot).contains(&router.0);
                 deferred.extend([shows as u32, writes as u32]);
@@ -229,8 +229,12 @@ fn reached<'a>(plan: &'a Plan, codes: Vec<Code>) -> impl Iterator<Item = &'a str
         .filter(|i| i.op == Opcode::Command)
         .map(|i| plan.str(exact_plan::StrId(i.args[0] as u32)))
 }
+fn wants(plan: &Plan, body: Code, key: u32) -> bool {
+    let tags = reached(plan, vec![body]).map(tag).collect::<Vec<_>>();
+    k::web_commands_wants(&tags, key).unwrap()
+}
 pub(crate) fn handles_key(p: &Plan, h: &exact_plan::HandlersRow) -> bool {
-    let command = reached(p, vec![p.action(h.action).body]).any(|n| matches!(tag(n), 13 | 14));
+    let command = wants(p, p.action(h.action).body, 1);
     k::web_commands_handles_key(
         h.event as u32,
         crate::events::key_record(p, h) as u32,

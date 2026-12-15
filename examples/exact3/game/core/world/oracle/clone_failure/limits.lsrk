@@ -1,0 +1,15 @@
+pub fn test_gc_clone_loans() -> bool:
+	facets no_gc, fuel
+	var reason: FixedArray[u8, 27]=fixed_new()
+	let text=reason.as_mut_slice()
+	text[0]=255
+	let invalid=gc_resource_write_claim(written: false, strong: 0, weak: 0, edit text:)
+	if invalid.action!=4 or invalid.written or invalid.reason!=0: return false
+	let short=gc_resource_write_claim(written: true, strong: 1, weak: 1, edit text: text.take_mut(26))
+	if short.action!=4 or not short.written or short.reason!=0 or text[0]!=255: return false
+	let weak=gc_resource_write_claim(written: true, strong: 1, weak: 1, edit text:)
+	if weak.action!=3 or not weak.written or weak.reason!=27: return false
+	let unique=gc_resource_write_claim(written: false, strong: 1, weak: 0, edit text: text.take_mut(0))
+	if unique.action!=1 or not unique.written or unique.reason!=0: return false
+	let released=gc_resource_write_claim(written: true, strong: 1, weak: 0, edit text:)
+	return released.action==0 and released.written and released.reason==0

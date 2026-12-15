@@ -1,26 +1,26 @@
 {
-  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
   "commands": [
     {
       "command": "$LASER build shot.lsrk --release --lean --static-lib ./libshot.a --emit-abi ./abi --symbol-prefix appleshot_ --json",
-      "seconds": 0.975,
+      "seconds": 0.196,
       "exit": 0
     },
     {
       "command": "rustc --version",
-      "seconds": 0.159,
+      "seconds": 0.047,
       "exit": 0
     },
     {
       "command": "cargo test --offline --locked -p exact-apple-session --features gestures --lib snapshot",
-      "seconds": 1.743,
+      "seconds": 9.369,
       "exit": 0
     },
     {
       "command": "cargo test --offline --locked -p exact-apple-session --features gestures --lib snapshot",
-      "seconds": 14.728,
+      "seconds": 7.615,
       "exit": 0
     }
   ],
@@ -28,11 +28,11 @@
   "build": {
     "opt": "-O3",
     "verification_mode": "lean4",
-    "lean_approved": 315
+    "lean_approved": 320
   },
   "lean": {
-    "approved": 315,
-    "residual": 463
+    "approved": 320,
+    "residual": 461
   },
   "rustflags": "--cfg exact_native --cfg exact_typography --cfg exact_scene_admission",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",

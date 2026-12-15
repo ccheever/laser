@@ -27,7 +27,7 @@ fn main() {
         "write(7,","s0+","()","{","}","]","[","'s0'","function routeHref(","verdict='Accepted';","\0"];
     let mut invalid=0;
     let mut refused=0;
-    let mut widths=0;
+    let mut invalid_widths=0;
     let mut count=0;
     for i in 0..1_000_000u32 {
         let mut source=String::new();
@@ -91,13 +91,11 @@ fn main() {
             _=>format!("{}.{}e{}",next(),next(),next() as i32%400).into_bytes(),
         };
         if i%67==0 {raw.push(0);}
-        let site=std::str::from_utf8(&raw).ok().map(|text|{
-            let width=text.trim().parse::<f64>().ok().filter(|v|*v>0.0&&v.is_finite());
-            widths+=width.is_some() as u32;
-            let mut answer=vec![1,(text=="placeholder")as u8,0,0,(width.is_some()||matches!(text,"none"|"placeholder"))as u8,0];
-            answer.extend(width.unwrap_or_default().to_le_bytes());answer
-        });
-        check("split_site",ffi::web_split_site,&[1,0,0,0,raw.len() as u32,0,0],&raw,site.as_deref(),i);
+        // Valid site inputs use the original Plan and predicates in plan_generated.rs.
+        if std::str::from_utf8(&raw).is_err(){
+            check("split_site",ffi::web_split_site,&[1,0,0,0,raw.len() as u32,0,0],&raw,None,i);
+            invalid_widths+=1;
+        }
         let number=match i%7 {
             0=>vec![(i/7) as u8],
             1=>format!("+{}",(u64::from(next())<<32)|u64::from(next())).into_bytes(),
@@ -112,5 +110,5 @@ fn main() {
         check("split_stack",ffi::web_split_stack,&[2],&number,id.as_deref(),i);
         count+=1;
     }
-    println!("{{\"seed\":{},\"per_entry\":{count},\"invalid_scripts\":{invalid},\"anchor_errors\":{refused},\"valid_widths\":{widths}}}",0xf706de91u32);
+    println!("{{\"seed\":{},\"per_entry\":{count},\"invalid_scripts\":{invalid},\"anchor_errors\":{refused},\"invalid_widths\":{invalid_widths}}}",0xf706de91u32);
 }

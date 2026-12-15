@@ -14,6 +14,9 @@ LaLeafAxis projections of size, minimum, maximum, fixed size, availability
 and ignore flags. A stretch projection supplies the margin-adjusted offer
 before the edge floor. Padding, border and gutter use physical TRBL order.
 The special zero-basis minimum is independent of the regular minimum.
+For an authored Px(+0) or Px(-0) minimum, use LA_LEAF_ZERO_PX as the
+LaLeafLength keyword. A calculated or rounded zero keeps keyword zero.
+Keep auto_value for Auto alone. K applies the paired minimum rule.
 
 Start LaLeafReads with count and used at zero, no pending request and
 the initial memo. LA_LEAF_ASK returns a known pair. Append one immutable
@@ -37,8 +40,8 @@ The bridge demonstrates all transfers including the no-source cases.
 
 ## Audit update
 
-The group join includes lists for graph normalization and the tree vendor
-validator immediately before tree. The full crate still gets the same
+The group join includes lists for graph normalization and the published
+base validator immediately before tree. The full crate still gets the same
 validator from text. The production manifest and LaLeafFrame layout are
 unchanged. The standalone runner publishes fresh evidence under
 CARGO_TARGET_DIR/leaf. When the lead runs a copy under CARGO_TARGET_DIR
@@ -51,5 +54,6 @@ The adapter asks about identity and staleness before querying final-block
 flags. A status of LA_LEAF_INSTALL requires a fragment key. Pass the
 terminal status and key absence to la_leaf_install_status before graph
 insertion. LA_LEAF_MISSING_KEY and LA_LEAF_BAD_RESTORE model panics.
-The table accepts a u64 retention bound to check for values above the
-u32 loan limit. A limit refusal leaves the active prefixes intact.
+The table accepts any u64 retention threshold and compares it with
+the widened undo capacity. The threshold never indexes a slice.
+A limit refusal leaves the active prefixes intact.

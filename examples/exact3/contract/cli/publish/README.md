@@ -31,8 +31,7 @@ performance decision follows from this workload.
 
 Use the pinned port environment, including `K_PIN`, `EXACT3_PIN`,
 `LASER`, `LASER_LEAN_CHECK`, `LASER_CACHE_DIR`, `RUSTUP_TOOLCHAIN`,
-`RUST_TREE` and `CARGO_TARGET_DIR`. The lane environment also allows
-`RUST_TREE` to default to its local Rust copy. The check uses the local
+`RUST_TREE` and `CARGO_TARGET_DIR`. The check uses the local
 Rust toolchain, Python 3, Node and kmutate. Cargo runs offline and locked.
 Only a scratch copy under the target directory receives an adapter.
 
@@ -41,8 +40,9 @@ to a scratch file with the .lsrk extension. The join stages the unchanged
 base 006 files and the Plan analysis dependencies first. It stages json_view, surface, publication, reach
 and scan. It removes repeated imports and normalizes leading indentation.
 Run `laser test` on the generated replay through `./check.sh`. The check
-returns nonzero on a failed Cargo suite even when the stock and adapted
-failure lists agree. [Evidence](evidence.json) records each command. The
+fails on a differential regression or failed entry proof. A matching red
+baseline is recorded separately. Use `./check.sh --strict` to fail on
+that baseline too. See [audit response](AUDIT-RESPONSE.md). [Evidence](evidence.json) records each command. The
 full stdout and stderr logs remain under `$CARGO_TARGET_DIR/cli-publish`.
 
 ## Ownership today
@@ -51,8 +51,9 @@ full stdout and stderr logs remain under `$CARGO_TARGET_DIR/cli-publish`.
   decodes strings into a byte loan with tagged offset and length triples.
   The shim fills the required Rust BTreeMap return types. K reads resource
   and canvas IDs from the same projection as the bake group, with surface
-  names appended. The adapter does no Plan analysis or JSON parsing.
-* K selects lock positions in a sorted table of byte ranges. The host
+  names appended. Declarations and Plans too large for 32-bit loans
+  retain a Rust fallback, including serde for both declaration schemas.
+* K searches and inserts lock rows in a sorted table of byte ranges. The host
   canonicalizes paths, holds descriptors, locks files, handles OS errors
   and supplies entropy. The journal decoder returns five words per
   Artifact. Valid records come only from K. On rejection the shim uses
@@ -61,14 +62,15 @@ full stdout and stderr logs remain under `$CARGO_TARGET_DIR/cli-publish`.
   recovery walk still run in Rust. The adapter targets Unix.
 * The manifest cursor selects auth, hatches, navigation, substitutions,
   catalog reading, faces and the final ID change. The shim retains the
-  foreign Plan, Manifest, File and Sources objects. It locates tools by
-  name, projects signatures and applies results. K expands door tags and
+  foreign Plan, Manifest, File and Sources objects. It lends a tool name table,
+  projects signatures and applies results. K finds the first matching row. K expands door tags and
   formats catalog and tool errors. The isolated run retains other groups'
   callbacks. A second focused run links K tool signatures and digests.
 * The unmodified test runs are separate from the eight early-return
   controls on the handwritten adapter. The controls use an additional
   scratch test first run against stock Rust. The generated bindings
-  have independent skip probes. No control changes a checked-in Rust test.
+  have independent skip probes. Runtime guards also detect substitution
+  of either original Rust declaration reader. No control changes a checked-in Rust test.
 
 ## Scaffolding
 
@@ -77,13 +79,15 @@ data. No scaffolding contributes to the port totals.
 
 | Local files | Lines |
 | --- | ---: |
-| Rust observation, generation, controls and timing programs | 775 |
-| Python harness outside the adapter | 482 |
-| JavaScript Wasm runner and shell entry | 25 |
-| Private K protocol tests | 423 |
-| Rust adapter including constant writer, Plan transport and skip probe | 976 |
-| Python adapter assembly and suite runner | 214 |
+| Rust observation, generation, controls and timing programs | 807 |
+| Python harness outside the adapter | 495 |
+| JavaScript Wasm runner and shell entry | 21 |
+| Private K protocol tests | 493 |
+| Rust adapter including constant writer, Plan transport and skip probe | 1214 |
+| Python adapter assembly and suite runner | 353 |
 | Additional host fragment assembled from publication.rs, including replacements | 277 |
 
+The scratch installer also borrows shape for oversized Plans and the
+original arguments and keys functions for the substitution controls.
 The separate agent join borrows its adapters directly from the agent
 group. Its code and the vendored base files are excluded here.

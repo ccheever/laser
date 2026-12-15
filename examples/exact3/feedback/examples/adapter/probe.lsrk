@@ -1,0 +1,3 @@
+@export_abi
+pub fn lookup(key: u32) -> u64:
+	return as_u64(key)+1

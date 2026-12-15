@@ -43,9 +43,14 @@ fn main() {
         "roc",
     ];
     let mut checked = 0;
-    for i in 0..1_000_000 {
+    let mut extra_seed = 0xedc0ffee;
+    for i in 0..2_000_000 {
         checked += 1;
-        let tag = tag_case(i, &mut seed);
+        let tag = if i < 1_000_000 {
+            tag_case(i, &mut seed)
+        } else {
+            extension_case(&mut extra_seed)
+        };
         let reference = tag
             .parse::<icu_locale_core::Locale>()
             .map(|_| ())
@@ -94,7 +99,7 @@ fn main() {
             successes += 1
         }
         calls += 1;
-        if batch.len() >= 1024 || i == 999999 {
+        if batch.len() >= 1024 || i == 999999 || i == 1999999 {
             let group: Vec<_> = batch.iter().map(String::as_str).collect();
             assert!(compare(i, &group, &[&cal]));
             accepted += group.len();
