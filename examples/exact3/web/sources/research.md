@@ -183,17 +183,25 @@ until every primary workload has credible parity.
 
 ## Integrated result
 
-[Observed] The final check passed 138 tests on native O3, native
-ASan/UBSan and Pilot. Node ran 64 Wasm replays. All 25 explicit faults
+[Observed] The clean archive of 989e8319b retained all 51,402
+files with the same content digest after the run on macOS arm64. The
+Rust-free build passed with RUST_TREE unset. Linux x86-64 remains
+untested. The final check passed 169 cases on native O3, native
+ASan/UBSan and Pilot. Node ran 64 Wasm cases. All 32 explicit faults
 were refused. With both assigned Rust modules bypassed the linked run
 passed 41 source library cases and 44 integration cases, including the
-normally ignored ones. The painted browser test passed in Chromium and
-the complete exact-sdui-server package passed 40 tests. The four Cargo
-commands recorded one, three, one and two processes reaching K.
-The negative control restored the stock bodies and passed
-the library assertions. The ABI gate rejected it. The process witnesses
-establish suite linkage. Branch coverage for each test remains
-unknown. SDUI tests can return before
+normally ignored ones. The painted browser test and 40 SDUI server
+tests passed. A separate limits test ran under both implementations.
+The invalid slot and resource type cases now panic through a K refusal.
+An absent router used to compare equal to a forged maximum slot ID.
+The record walk used to discard a malformed root and keep scanning.
+
+[Observed] The five linked commands recorded [1, 3, 1, 2, 1] processes
+reaching K. They reached 75 public source functions through the ABI.
+The differential driver added direct observations of expand and
+has_record, bringing the total to 77. The stock library passed its
+assertions and failed the K gate. Per-test branch coverage remains unknown.
+SDUI tests can return before
 optional browser steps when the checkout has no node_modules directory.
 The painted test explicitly exercised the browser using cached Playwright
 1.65.1 and the installed headless shell. The package manifest asks for
