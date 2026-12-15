@@ -14,7 +14,7 @@ use std::{collections::HashSet,path::PathBuf};
 include!(env!("AT_BIND"));
 type Result<T>=std::result::Result<T,String>;
 const ASSET:&str="assets/delivery.json";
-#[derive(Debug,Default,Copy,Clone,PartialEq,Eq)]
+#[derive(Debug,Default,Copy,Clone,PartialEq,Eq,serde::Deserialize)]
 '''+t[t.index('pub struct Sizes'):t.index('pub fn preflight')]+t[t.index('#[derive(Clone, Copy, Debug)]'):t.index('impl Product')]+t[t.index('const PAGE'):t.index('pub type')]+v[v.index("pub(crate) struct Entry"):v.index('// The SDK pipeline')]+h[h.index('#[derive(Clone, Debug, Default)]'):h.index('/// Verified byte')]+h[h.index('const BUNDLED_ASSET_PREFIX'):h.index('/// Maximum size')]
     shared+=re.search(r'(?m)^const HYBRID_VECTORS: .*?;$',h).group()+'\n'
     ref=funcs('verify','measure directory directory_in_range signature entry elf half wide word')
@@ -36,7 +36,7 @@ mod adapted {use super::*;
 '''+adapters+'\n}\n'+ref+Path('oracle/parts.rs').read_text()+Path('oracle/dex.rs').read_text()+Path('oracle/inspect.rs').read_text()+Path('oracle/worlds.rs').read_text()
     # Expose private items only to their parent test driver.
     s=s.replace('\nfn ', '\npub(crate) fn ')
-    (work/'parts.rs').write_text(s+host_refs(read,funcs)+selection(read))
+    (work/'parts.rs').write_text(s+host_refs(read,funcs)+selection(read)+game_module(read,funcs)+rows(read,src))
 
 def replay(literal):
     for i,line in enumerate(Path('oracle/parts.vec').read_text().splitlines()):
@@ -76,3 +76,21 @@ fn jdk(release:&str)->bool {'''+jdk+'}\nfn stdlib(name:&OsStr)->bool{'+std+
         '#[derive(Default)] struct Libraries{pins:BTreeMap<String,Pin>}\nimpl Libraries{'+merge+
         '}\nfn product(product:&OsStr)->Option<Product>{Some('+product+'_=>return None})}\n'+
         Path('oracle/select.rs').read_text()+'}\n')
+
+def game_module(read,funcs):
+    g=read('game')
+    fixture=read('game_tests')
+    defs=g[g.index('#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]'):g.index('/// The game package')]+g[g.index("type Measured"):g.index("fn measure")]
+    consts=fixture[fixture.index('const LIBRARY'):fixture.index('/// Where the manifest')]+g[g.index('const SHADERS'):g.index(';\n',g.index('const SHADERS'))+2]
+    return ('mod game_ref { use super::*; use fixtures::{zip,elf as fixture_elf,bundle,dex};\n'+defs+consts+
+        funcs('game','defines defines_checked measure')+'mod packages {use super::*;use fixtures::elf;\n'+funcs('game_tests','package stored_package').replace('fn ','pub(super) fn ')+'}\n'+
+        'mod mixed {use super::*;use crate::adapted::{elf_result,dex_reason};'+Path('oracle/adapter/game_measure.rs').read_text().replace("fn measure","pub(super) fn measure")+'}\n'+
+        Path("oracle/game_cases.rs").read_text()+'}\n')
+
+def rows(read,src):
+    t=read('tool')
+    ledger=read('ledger').replace('use crate::{Product, Result, Sizes};','use super::{Product, Result, Sizes,emit,ffi};')
+    delivery=read('delivery').replace('use crate::{Product, Result};','use super::{Product, Result};')
+    os.environ['AT_LEDGER']=str(src.parent.parent/'ledger.toml')
+    return ('impl Sizes {'+t.split('impl Sizes {')[1]+'\nmod original_delivery {\n'+delivery+'}\nmod fixture {\n'+read('delivery_fixture')+
+        '}\nmod rows {\n'+ledger+Path('oracle/rows.rs').read_text()+'}\n')

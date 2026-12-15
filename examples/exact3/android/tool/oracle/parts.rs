@@ -176,6 +176,8 @@ fn main() {
     inspect_vectors();
     hosts::host_cases();
     selectors::cases();
+    game_ref::cases();
+    rows::cases();
     dex_inputs();
     let mut zero = fixtures::bundle(b"ok");
     zero[8] = 0;

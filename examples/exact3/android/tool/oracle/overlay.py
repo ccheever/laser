@@ -33,13 +33,16 @@ def install(tree, work, root, src, original):
         extra=[]
         for item in re.finditer(r'(?ms)^(?:pub(?:\([^)]+\))? )?fn (\w+)\b.*?^}', Path('oracle/adapter',file+'.rs').read_text()):
             name=item.group(1)
-            if name=='elf_result':
+            if name in ['elf_result','dex_reason']:
                 extra.append(item.group())
             else:
                 replace(file,name,item.group())
         if extra:
             with (src/(file+'.rs')).open("a") as out:
                 out.write('\n'.join(extra))
+    replace('game','measure',Path('oracle/adapter/game_measure.rs').read_text())
+    with (src/'game.rs').open('a') as add:
+        add.write('\n'+re.search(r'(?ms)^fn elf_result.*?^}',Path('oracle/adapter/verify.rs').read_text()).group()+'\n')
     from adapter.host import adapt
     adapt(src)
     for path in list(original.rglob('*tests.rs'))+list((original.parent/'tests').rglob('*.rs')):
