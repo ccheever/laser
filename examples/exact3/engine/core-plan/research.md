@@ -224,3 +224,20 @@ sub-arena and geometry paths alongside the index. Both complete suites
 had the same outcomes as the original runs, including the census failure.
 Later adapters also route the action id and arity decision and modal
 bounds proposal. The root evidence records the exact commands.
+
+The second combined process had loaded the older join recipe before
+numeric action development. Its final step read the newer source and
+failed to build the helper library and both owners with these errors.
+
+```
+[LSR0102] unknown K function `ce_instruction`
+[LSR0102] unknown identifier `CE_BAD`
+```
+
+The committed recipe joins the actual vendor reader and its three
+constants. A fresh `./check.sh joined` passed all seven build, import,
+verification and link steps with 445 certified and 477 residual sites
+in the joined helpers. Keep the source fixed for the whole combined
+run. A diff check of the dependency refresh reported a trailing blank
+line in each of plan/semantics/base.lsrk, topology.lsrk and
+validate.lsrk. They match their upstream files byte for byte.
