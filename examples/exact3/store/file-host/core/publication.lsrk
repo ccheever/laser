@@ -1,0 +1,102 @@
+// A command retains the two path tokens (stage and destination) in the
+// caller's operation frame. The descriptor returned by create is owned
+// until close. A descriptor passed for publish is borrowed.
+const FH_STAGE_BYTES: u32=100
+const FH_PUBLISH: u32=101
+const FH_NAMED: u32=102
+const FH_OPEN: u32=2
+const FH_CLOSE: u32=3
+const FH_STAT: u32=5
+const FH_UNLINK: u32=9
+const FH_RENAME: u32=11
+const FH_WRITE: u32=13
+const FH_SYNC: u32=17
+const FH_DIRECTORY: u32=22
+
+fn fh_core_terminal(code: u32, done, remaining: u64, index: u32) -> FhIo:
+	return FhIo(op: 0, a: done, b: remaining, handle: 0, at: 0, flags: code, index:)
+
+fn fh_core_next(op: u32, fd, at, n, pos: u64, index: u32) -> FhIo:
+	var flags: u32=0
+	if op==FH_OPEN: flags=384
+	return FhIo(op:, a: pos, b: n, handle: fd, at:, flags:, index:)
+
+fn fh_core_error(errno: u64) -> u32:
+	if errno==1 or errno==13: return 5
+	if errno==28: return 3
+	return 4
+
+// Replay only the caller's immutable completion prefix. The mutable
+// record is a private copy from the start of the command. Never expose
+// a prefix as a completed publication. Command flag bit 0 cancels at
+// the first unissued effect while still releasing an owned descriptor.
+@export_abi
+pub fn fh_names_step(edit s: FhNames, request: FhIo, completions: Slice[u64], bytes: Slice[u8]) -> FhIo:
+	facets no_gc, fuel
+	certify no_alloc
+	if completions.len%6!=0: return fh_core_terminal(code: 6, done: 0, remaining: request.b, index: 0)
+	if s.stopped!=0: return fh_core_terminal(code: s.stopped, done: 0, remaining: request.b, index: 0)
+	var fd=request.handle
+	var op: u32=0
+	if request.op==FH_STAGE_BYTES:
+		if request.a>FH_MAX-request.b: return fh_core_terminal(code: 6, done: 0, remaining: request.b, index: 0)
+		let end=request.a+request.b
+		if end>as_u64(bytes.len):
+			return fh_core_next(op: 1, fd: 0, at: 0, n: 0, pos: end, index: 0)
+		op=FH_STAT
+	if request.op==FH_PUBLISH: op=FH_SYNC
+	if request.op==FH_NAMED: op=FH_RENAME
+	if op==0: return fh_core_terminal(code: 6, done: 0, remaining: request.b, index: 0)
+	var owned=false
+	var code: u32=0
+	var done: u64=0
+	let count=completions.len/6
+	for i in 0..<count:
+		if op==0: return fh_core_terminal(code: 6, done:, remaining: request.b-done, index: i)
+		let result=completions[6*i]
+		let errno=completions[6*i+1]
+		if (request.flags&1)!=0 and i==request.index and op!=FH_CLOSE:
+			if not owned: return fh_core_terminal(code: 6, done:, remaining: request.b-done, index: i)
+			code=7
+			op=FH_CLOSE
+		let previous=op
+		if previous==FH_CLOSE:
+			owned=false
+			op=0
+		else:
+			if errno!=0:
+				if previous==FH_STAT and errno==2:
+					op=FH_OPEN
+				else:
+					if previous!=FH_WRITE or errno!=4:
+						code=fh_core_error(errno)
+						if previous!=FH_STAT:
+							let flags=fh_names_state(edit s:, op: 3, error: code, exhausted: errno==23 or errno==24)
+						op=0
+			else:
+				if previous==FH_STAT: op=FH_UNLINK
+				if previous==FH_UNLINK: op=FH_OPEN
+				if previous==FH_OPEN:
+					fd=result
+					owned=true
+					op=FH_WRITE
+				if previous==FH_WRITE:
+					if (result==0 and request.b!=done) or result>request.b-done:
+						code=4
+						let flags=fh_names_state(edit s:, op: 3, error: code, exhausted: false)
+						op=0
+					else:
+						done+=result
+						if done==request.b: op=FH_SYNC
+				if previous==FH_SYNC: op=FH_RENAME
+				if previous==FH_RENAME: op=FH_DIRECTORY
+				if previous==FH_DIRECTORY: op=0
+		if op==0 and owned: op=FH_CLOSE
+	if op!=0 and op!=FH_CLOSE and (request.flags&1)!=0 and request.index==count:
+		code=7
+		op=0
+		if owned: op=FH_CLOSE
+	if op==0: return fh_core_terminal(code:, done:, remaining: request.b-done, index: count)
+	if op==FH_WRITE:
+		return fh_core_next(op:, fd:, at: done, n: request.b-done, pos: request.a+done, index: count)
+	return fh_core_next(op:, fd:, at: 0, n: 0, pos: 0, index: count)

@@ -184,3 +184,59 @@ record-valued argument and a record-valued return each produced LSR0203.
 An explicit target returned `--target requires a standalone K or Beam source file`.
 The native join therefore imports declarations once and joins bodies
 that exchange records. See the lane BLOCKERS.md for reproducers.
+
+## Fault and name trial
+
+Appended three observer tests to the private modules of a disposable
+stock workspace. Their answers cover 364 numbered fault inputs, 486
+classification, tally, identity and latch inputs and 120 publication
+histories. The 970 records are separate from the service trace. The
+Rust callbacks and file model stay available to the tests. K chooses
+the failure point, file refusal and visible prefix. Rust still stores the
+trace, passes the callback, applies the model and checks the disk image.
+The adapter substitutes selected native name methods. File effects,
+event instrumentation and the unported name operations still use Rust.
+
+The first oracle invocation reused a test binary from another scratch
+workspace. Its output was `0 passed; 0 failed; 0 ignored; 390 filtered out`.
+Selecting the observe build separates the new probe target from the
+stock service target. The runner asserts the exact number of executed
+probes. An early tally build rejected elif with `use an explicit return,
+binding or assignment`. The decoder rejected bits&2!=0 with
+`[LSR0010] mixing operator precedence classes requires explicit parentheses`.
+The literal-slice failure is reproduced in BLOCKERS.md.
+
+After fixing those syntax and generation errors, replay reported
+`{"ok":false,"passed":77,"failed":3}`. A latched operation on an
+already stopped writer was still installing a new failure. Rust checks
+the stop record first. The guard now preserves both payloads. The 850
+initial records passed, then all 970 passed with publication included.
+A stale stage is unlinked only after a successful metadata check. A
+zero-length put still records a write. Cancellation preserves the
+completion prefix and closes an owned descriptor exactly once.
+
+The six-source core build yielded 105 approved and 66 residual checks
+and zero counterexamples. The focused adapter passed 18 cases, including
+the unchanged positioned-fault test and all seven staging and stopped
+session cases. The instrumented medium, legacy model and native I/O
+helpers remain Rust. A passing test through these methods gives no
+credit for the rest of the disk or store.
+
+The new admission timing ran during a concurrent fault exploration.
+The median Rust and K samples were 1,828,500 and 2,614,792 ns, with
+2,277,376 and 2,260,992 bytes peak RSS respectively. The paired median
+difference was +43.88%. Both timing arms had visible scheduling outliers.
+The raw observations are in benchmark.json. This is a noisy baseline.
+
+The combined runner was exercised on a scratch copy with two disposable
+consumers of the shared schema. An injected `identity/check.sh exited 9`
+was preserved while the later consumer still ran. No group files were
+written through to the source checkout. This was a runner test only.
+The scratch lines.json maps joined compiler diagnostics back to paths.
+
+The focused hourly error explorer passed all 5,415 injected failed
+operations with zero findings on the K-backed methods. The combined
+fixture replay also passed 35,235 rows in 361 tests on the three arms.
+The main gate now includes this hourly schedule in addition to the
+service case. These are intermediate results until the complete root
+check finishes on the current merge.

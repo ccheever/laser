@@ -121,6 +121,13 @@ cleanup. File-layer commands use vendor SfRequest/SfReply. The core group owns
 the effect op table, including callbacks, locks, sync variants, clocks,
 draws and allocation. The OS holds kernel objects only.
 
+The implemented publication commands, effect tags, cleanups and flags
+are in [core/NOTES.md](core/NOTES.md). Those commands read an initialized
+byte loan. Consumers must keep their original input for every resume.
+A pending request carries the next completion index. Command-local state
+is provisional until a terminal reply. The actual six-word completion
+stores a signed result as bits, errno, mode, size, device and inode.
+
 ## Dependency order and offered interfaces
 
 Helpers take read loans unless marked edit. Stateful steps return a pending
@@ -132,7 +139,7 @@ of disk lease policy.
 
 | Group | Needs | Contract |
 |---|---|---|
-| core | - | fh_unit(), fh_native_options(replay), fh_begin(), fh_measure(edit FhRequest, lengths: Slice[u32]), fh_record(bytes, entries), fh_light(bytes, entries), fh_admit(FhRequest, FhBounds, mode), fh_service_default(), fh_service(edit FhService, op, FhRequest, FhCharge, flag) for extent, refusal, commit, slice, jump and queries. fh_names_step(edit FhNames, FhIo, completions, edit bytes), fh_tally(edit FhCount, op, bytes), fh_fault_step(edit FhFault, call, file, range) |
+| core | - | fh_unit(), fh_native_options(replay), fh_begin(), fh_measure(edit FhRequest, lengths: Slice[u32]), fh_record(bytes, entries), fh_light(bytes, entries), fh_admit(FhRequest, FhBounds, mode), fh_service_default(), fh_service(edit FhService, op, FhRequest, FhCharge, flag) for extent, refusal, commit, slice, jump and queries. fh_names_step(edit FhNames, FhIo, completions, bytes), fh_tally(edit FhCount, op, bytes), fh_fault_step(edit FhFault, call, file, range) |
 | identity | core | fh_before_native, fh_before_numbered, fh_prepare_parent, fh_resolve_partition, fh_recover_ancestors on path bytes and edit Names. Return status and verified path |
 | disk | core,identity | fh_lease, fh_disk_open, fh_legacy_step, fh_disk_serve, fh_disk_step, fh_disk_close on edit FhDisk and FhLegacy or native dispatch, numbered requests and lease tokens |
 | handles | core | fh_handles_begin, fh_descriptor, fh_handles_end, fh_retire, fh_carried on edit FhHandles, FhEntry, descriptor and unlinked arenas, FhRetired |
