@@ -26,7 +26,7 @@ fn main() {
         let polls = input();
         let credit = input();
         let count = input();
-        let _last = (input(), input());
+        let last = (u64::from(input()) | (u64::from(input()) << 32)) as i64;
         let mut s = session();
         assert!(s.schedule(0, steps as u8).unwrap());
         let items: Vec<_> = (0..n).collect();
@@ -42,12 +42,14 @@ fn main() {
             assert_eq!(s.pop(0).unwrap(), expected);
         }
         assert_eq!(s.count(0).unwrap(), count);
-        if count > 0 && _last != (u32::MAX, u32::MAX) {
+        if s.last(0).unwrap() != -1 {
+            assert_eq!(s.last(0).unwrap(), i64::from(count) - 1);
             assert!(s.replace(0, count - 1, u32::MAX).unwrap());
         }
         if count > 1 {
             assert!(s.replace(0, 1, 0xabcd).unwrap());
         }
+        assert_eq!(s.last(0).unwrap(), last);
         let expected: Vec<_> = (0..count).map(|_| input()).collect();
         for (i, &v) in expected.iter().enumerate() {
             assert_eq!(s.get(0, i as u32).unwrap(), i64::from(v));
@@ -62,6 +64,7 @@ fn main() {
         for i in 1..=polls {
             let status = s.step(0, discard, width, &mut dst).unwrap();
             assert!(!s.push(0, 9).unwrap());
+            assert_eq!(s.last(0).unwrap(), -1);
             if i < polls {
                 assert_eq!(status, -1);
                 assert_eq!(s.step(0, !discard, width, &mut dst).unwrap(), -3);

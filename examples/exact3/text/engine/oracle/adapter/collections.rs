@@ -89,10 +89,13 @@ impl<T> Parts<T> {
         self.pages.iter().flatten()
     }
     pub(crate) fn last(&self) -> Option<&T> {
-        self.pages.last().unwrap().last()
+        let at = usize::try_from(k::te_parts_last_index(self.cursor).unwrap()).ok()?;
+        let loc = k::te_parts_index(self.cursor, at as u32).unwrap() as u64;
+        self.pages[(loc >> 32) as usize].get(loc as u32 as usize)
     }
     pub(crate) fn last_mut(&mut self) -> Option<&mut T> {
-        self.pages.last_mut().unwrap().last_mut()
+        let at = usize::try_from(k::te_parts_last_index(self.cursor).unwrap()).ok()?;
+        Some(self.get_mut(at))
     }
 
     pub(crate) fn get_mut(&mut self, at: usize) -> &mut T {

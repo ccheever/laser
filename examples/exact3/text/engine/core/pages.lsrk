@@ -27,6 +27,12 @@ fn te_page_charges(width: u32) -> u32:
 	if width==0: return 1
 	return (width-1)/16+1
 
+// Rust last() borrows only from the tail. A pop can leave that tail
+// empty even though the list still owns several full pages.
+fn te_parts_last_index(parts: TeParts) -> i64:
+	if parts.tail==0 or parts.first!=0: return -1
+	return as_i64(parts.count-1)
+
 fn te_parts_index(parts: TeParts, index: u32) -> i64:
 	if index>=parts.count: return -1
 	return (as_i64(index/256)<<32)|as_i64(index%256)

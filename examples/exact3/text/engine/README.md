@@ -12,6 +12,16 @@ and retirement. A scalar result transfers directly to the caller. A returned
 descriptor borrows its named table unless ownership explicitly transfers.
 Only the owner holds durable references. There are no process globals.
 
+## Integrated scope
+
+The native adapter uses the full grapheme module and Unicode line
+breaking, plus selected work-list operations. Those three files have
+rung 3 evidence. Work is partial. The remaining eleven groups are
+assigned in the plan. The crate still needs their implementations,
+including CSS, and the final module join. See [verification results](evidence.json)
+and [paired timings](bench.json). The raw 16-byte arena probe still
+fails. The engine checks its own logical capacity before appending.
+
 ## Public Rust surface
 
 Nested modules re-export into the module named in the table. Fields retain
@@ -268,9 +278,9 @@ The Work adapter uses K charge operations, batch sizes, page transitions,
 addressing and page charges. Rust keeps its generic payloads, vectors,
 drop handlers, iterators and future polling. A native K owner stores
 row IDs and handles admission, gather and discard. Its paged binding
-has independent tests. K uses layout’s release queue to select immediate or deferred handoff.
-The Rust queue services real generic drops. The ID owner has no generic payloads from
-the item, itemization and preparation groups.
+has independent tests. K uses layout's release queue to select immediate
+or deferred handoff. The live Rust queue services generic drops until
+the item, itemization and preparation groups supply typed K tables.
 
 For a separate checkout export absolute RUST_TREE, CARGO_TARGET_DIR,
 LASER, LASER_LEAN_CHECK and LASER_CACHE_DIR. Set LASER_PIN to the compiler
@@ -282,9 +292,9 @@ for that assembly. The full check records the exact commands, input
 digests, both pins and the outstanding tiny-arena probe in evidence.json.
 
 Scaffolding counts exclude generated bindings, locks and copied tests.
-There are 864 lines of Rust recording and owner tests, 509 of Rust timing
-and allocation measurement and 377 in the Rust adapter. Other harness
-files comprise 748 Python lines, 575 K replay and probe lines, 38 C and
+There are 867 lines of Rust recording and owner tests, 509 of Rust timing
+and allocation measurement and 380 in the Rust adapter. Other harness
+files comprise 774 Python lines, 578 K replay and probe lines, 38 C and
 17 JavaScript lines, plus check.sh. Each run records fresh little-endian
 vectors in scratch from the pin, with their digests in evidence.json.
 Set EXACT_UCD_DIR only with the complete pinned external data. The check
