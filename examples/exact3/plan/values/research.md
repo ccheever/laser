@@ -33,9 +33,10 @@ from a nested for loop restored Lean without weakening bounds checks.
 
 [observed] No source changes to the frozen types. Its functions, sums and
 private declarations prevent importing the whole file. Joined the lead
-reader and writer for record arguments. The initial lead driver embedded another lane path and
-GNU find flags. Maintaining a portable group harness was an extra setup
-step. The merged lead driver runs writers in a scratch copy. The Exact3 workspace uses thin LTO. Rust LLVM bitcode
+reader and writer for record arguments. The initial lead driver embedded
+another lane path and GNU find flags. Maintaining a portable group harness was an extra setup
+step. The merged lead driver runs writers in a scratch copy. The Exact3
+workspace uses thin LTO. Rust LLVM bitcode
 required Rust-side LTO here. Apple ar rejected rcsD, so check.sh selects
 the already installed llvm-ar in scratch. The Cargo adapter needs both
 an extern binding and a dependency search path for transitive consumers.
@@ -173,3 +174,16 @@ with the pinned compiler and bounds the surface of the generated ABI.
 Evaluate any proposal with stale-generation, cross-owner, alias and
 cancellation tests and matched Rust and K borrowing costs. No language
 change has been adopted. The current lane prohibits external review.
+
+## Evidence at handoff
+
+[observed] Native joined and imported builds each certified 960 of
+1325 sites with 365 residual checks. All 4654 Rust vectors matched
+across the three test builds. The 50 tests per build include lifetime,
+overflow, generation retirement, cancellation, output sentinels and
+capacity refusal followed by retry. All 32 mutations failed an intended
+test. Wasm checked all 290 page cases. The native Rust runs passed 167
+unchanged tests and three additional integration tests with three
+upstream ignores. REPORT.md records the breakdown. The differential
+tests sample allocation and malformed-input boundaries. They cannot
+establish every possible collision, allocator failure or input size.

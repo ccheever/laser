@@ -81,6 +81,22 @@ does not express this K interface. WORKAROUNDS 05, 12 and 25 confirm
 the ABI and arena restrictions. Keep Rust holds for borrowed Rust
 projections. No requirement for a new Plan layout in the joined K module.
 
+Even the synchronous conversion without a returned loan fails. Run
+`laser check read_loan.lsrk` on this smaller probe.
+
+```text
+fn plan_values_accept(s: Slice[u8]) -> u32:
+	facets no_gc
+	return s.len
+
+fn plan_values_read_loan(data: Arena[u8]) -> u32:
+	facets no_gc
+	return plan_values_accept(data.as_slice())
+
+check read_loan.lsrk: FAILED (0.29 ms, 1 diags, 0/0 checks deleted)
+  [LSR0107] Error line 7:2 (138..180): unknown Arena method `as_slice`
+```
+
 ### Freestanding Wasm
 plan/src/value.rs uses growable stacks and shared values.
 A native session can allocate them. The same minimal operation fails
