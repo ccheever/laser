@@ -27,7 +27,30 @@ receipt = dict(host=platform.platform(), compiler=pin("compiler","dc92ac9bdf9c69
                                     "laser build pages.lsrk --release --lean --target=TARGET"],
                           native64=lean("native64"), wasm32=lean("wasm32")),
                rung2=dict(commands=["cargo build --offline --locked -p exact-game-core",
-                                    "./record", "laser test tests.lsrk", "laser test skipped.lsrk"],
+                                    "./record", "laser test tests.lsrk", "python3 oracle/mutate.py"],
                           tests=int(a), declarations=Path("registration.txt").read_text().splitlines(),
-                          mutations=1))
+                          mutations=Path("mutations.log").read_text().splitlines(), index_steps=672))
+def results(name):
+    s=Path(name+".log").read_text()
+    groups=re.findall(r"test result: ok\. (\d+) passed; 0 failed; (\d+) ignored;",s)
+    assert groups and 'FAILED' not in s
+    return dict(passed=sum(int(p) for p,_ in groups),ignored=sum(int(i) for _,i in groups))
+
+core=Path("exact-game-core.log").read_text()
+names=re.findall(r"^test (paged\w*::\S+).* \.\.\. ok$",Path("cases.log").read_text(),re.M)
+assert len(names)==54 and all(("test "+name+" ") in core for name in names)
+reg=re.findall(r"^test paged::registration_tests::(\w+) \.\.\. ok$",core,re.M)
+assert len(reg)==2
+receipt['rung2'].update(map_traces=8,wasm=Path('wasm.log').read_text().strip(),
+                         oracle_cases=results('cases'),inputs=Path('inputs.txt').read_text().splitlines())
+receipt['rung2']['commands']+=['./index','./maps','./cases --test-threads=2','node oracle/wasm.mjs']
+fixture=Path('fixture.log').read_text()
+assert '9/9 passed' in fixture and fixture.count('refused')==2
+assert Path('store.txt').read_bytes()==(group/'oracle/store.txt').read_bytes()
+receipt['rung2'].update(store_projection=dict(tests=9,mutations=['length','decimal'],lean=lean('fixture')))
+receipt['rung2']['commands']+=['./store','python3 oracle/store.py','laser test fixture_store.lsrk','laser verify fixture_store.lsrk --lean --json']
+packages=['exact-game-core','exact-game-physics-kinematic']
+receipt['rung3']=dict(commands=['python3 oracle/adapter/overlay.py WORK']+['cargo test --offline --locked -p '+p for p in packages],
+                      packages={p:results(p) for p in packages},paged_tests=names+['paged::registration_tests::'+n for n in reg],
+                      scope="Index and stream through K. Map policy and registration through K. Generic Data, PagedVec and external callbacks remain Rust.")
 (group/"evidence.json").write_text(json.dumps(receipt,indent=2)+"\n")

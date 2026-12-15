@@ -7,3 +7,94 @@ and forced checks. Omitting validation fails all three invalid cases.
 [Evidence](evidence.json) includes the base join in the Lean site counts.
 Cargo reports the dependency paths in its JSON output. Guessing debug/deps
 failed with E0463 on the split build directory.
+
+## Directory
+
+A root descriptor holds the serial, length and node number. Seventeen
+levels of temporary child offsets suffice for the port. The free list
+accepts page numbers only after the last incoming edge is consumed.
+The bounds on a u32 word buffer keep internal edge counts below u32::MAX.
+Typed Rust comparisons are external effects in the integration driver.
+Numeric K comparisons use the same search machine. A first trace read
+map replacements as index insertions and failed four cases at old slots
+(566, 576, 565, 599). The harness now includes the unchanged private
+index module for the index-only calls. Its six traces compare 672 edits,
+counts and copy work, then scans of both live and pinned versions.
+
+The first ascending 65,536-key run in [initial.csv](oracle/initial.csv) showed a
+large loss for K including the per-call ABI. The first seven pair medians
+were 11.0 ms Rust and 49.9 ms K. The peak reported by wait4 included
+the Python launcher. Treat this as a process measurement. No inference
+of parity. Rust remains the shipping engine.
+
+## Row and stream trial
+
+The numerical store in rows.lsrk uses 32-row leaves on the same K free
+list as directory nodes. This local game/store specialization is needed
+because the store paged group has no joined implementation here. Its
+physical page size and its full ordered comparison for unequal row
+roots differ from the stock store. Integration uses the actual store
+dependency for the generic rows including 512-row work laws. Do not
+generalize the local costs to that store.
+
+The 70-row round trip first returned a storage refusal on simultaneous
+map, snapshot and decoded map in a 32-page loan. The replay now supplies
+more space and separately checks rollback in a small loan. The 20-row
+guard mutation initially survived. Removing key seven moved the last
+key to its slot. That edit invalidated the hint intended to exercise
+the second guarded write. At 70 rows the two consecutive hints remain
+valid. The negative control uses that input.
+
+The first integration run had one failure outside paged tests.
+`every_test_file_is_registered` reported “Bun 1.3.14 is older than
+the pinned Bun 1.4.5”. The adapter now selects the installed version
+named in the reference package.json. The rerun passed the full suite.
+
+## Differential and integration boundaries
+
+[Inputs](oracle/inputs.txt) pins the ten Rust test sources and retained
+save. The harness builds the public test modules directly and compares
+their names with the original Cargo suite. Scalar traces include prior
+slots, visit effects, order, copy counts, canonical bytes, hashes and
+changes. Full seeded histories, the million-edit churn and the 262,144
+key cases run in the native test suite. Pilot runs bounded traces.
+The [Wasm replay](oracle/wasm.mjs) checks each directory edit, count,
+depth and final page balance. It does not execute the full game.
+
+The vector-prefix and value-text tests in paged.rs and paged_difference.rs
+include cases that never touch a map. [store.lsrk](oracle/store.lsrk)
+projects these inputs locally, comparing canonical four-byte scalars
+and rendering the fixture's exactly representable small fractions.
+It refuses larger formatting domains. It does not replace the store
+crate or its general Debug formatter. The integration uses that crate's
+original PagedVec and PagedDifference. These two test files are capped
+at differential evidence.
+
+K uses 17 frames of offsets. An explicit comparison continuation costs
+a call per comparison for the generic adapter. Key payloads are lent by
+typed number, with a Rust side buffer for borrowed references. The
+first structural change to a fork can copy this buffer. The operation
+trace measures K directory pages, excluding this copy. The native
+import change on dc92ac9b cannot eliminate the ordered join for the
+private state, record calls or explicit Wasm build. The directory
+and layout graph examples informed reservation and release. Neither
+example's native arena is used in the portable pool.
+
+## Paired cost
+
+[Final samples](bench.csv) include two consecutive runs per arm for
+each of seven alternating pairs on this shared Linux host. Each run
+constructs an index of 65,536 ascending keys, looks each up, checks
+the sum and drops the root. Both builds are optimized. Rust includes
+the pinned index module directly. K uses the native generated ABI,
+including a call per edit and lookup. K preallocates its zeroed pool
+and verifies release balance. Timing covers that work. The initial
+samples are preserved in [initial.csv](oracle/initial.csv).
+
+First-run medians were 17.73 ms Rust and 79.78 ms K. The paired K to
+Rust ratios ranged from 2.66 to 6.58 with median 4.30. Second-run
+medians were 15.59 and 82.14 ms. Median process peak RSS after both
+runs, from Linux VmHWM inside the executable, was 3,860 KiB Rust and
+4,724 KiB K. These include the runtime. Neither allocator-only costs
+nor integrated frame timings were isolated. The large spread precludes
+a fine-grained speed estimate. K lost in every pair.
