@@ -1,0 +1,22 @@
+// Node type, field sizing, empty children, width auto, height auto.
+// Return intrinsic, block text or replaced with host ratio. The next
+// flag selects an override for the two dimensions of an unsized canvas.
+@export_abi
+pub fn cli_layout_leaf(s: Slice[u8], edit d: Slice[u8]) -> i64:
+	if s.len!=5: return -2
+	for i in 1..<5:
+		if s[i]>1: return -2
+	if d.len<10: return -1
+	let node=s[0]
+	d[0]=0
+	if node==1 or (node==5 and s[1]==1): d[0]=1
+	else if node==2 or node==7 or node==11 or (node==10 and s[2]!=0): d[0]=2
+	d[1]=0
+	var w: f32=0.0
+	var h: f32=0.0
+	if node==10 and s[3]!=0 and s[4]!=0:
+		d[1]=1
+		w=300.0
+		h=150.0
+	let p=pa_word(edit d:, p: 2, v: f32_to_bits(w))
+	return as_i64(pa_word(edit d:, p:, v: f32_to_bits(h)))

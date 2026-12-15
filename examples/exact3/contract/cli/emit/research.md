@@ -56,7 +56,7 @@ result. The separate invalid view probes test the K boundary itself.
 
 ## Paired comparison after joining the editor
 
-[observed] On compiler 9d7587d8 and Rust 1.100.1 the optimized library
+[observed] On compiler 91ed8193 and Rust 1.100.1 the optimized library
 uses thin LTO. For each workload, 15 pairs alternate which arm goes first.
 Each sample averages 100 calls after warmup. The repeat of stock Rust
 provides a noise control. Times are medians in ns per call. Each ratio
@@ -66,15 +66,15 @@ RSS is its high-water mark in bytes, so it cannot rank per-arm memory.
 
 | Workload | Shipping Rust | Repeat | K integrated | Integrated ratio | RSS |
 |---|---:|---:|---:|---:|---:|
-| Post bindings | 8877 | 7565 | 27617 | 2.93 [2.43, 3.45] | 8683520 |
-| Upload module | 7164 | 4997 | 15004 | 2.06 [1.90, 2.28] | 8749056 |
-| Post TypeScript | 10062 | 8409 | 20905 | 2.08 [1.38, 3.94] | 9388032 |
+| Post bindings | 9513 | 7891 | 22535 | 2.65 [1.99, 3.07] | 8716288 |
+| Upload module | 6268 | 5181 | 16740 | 2.50 [2.04, 2.64] | 8699904 |
+| Post TypeScript | 8613 | 8895 | 20803 | 2.00 [1.74, 2.52] | 9519104 |
 
 | Workload | Rust writer | K writer | Section ratio | Input bytes | Output incl. status |
 |---|---:|---:|---:|---:|---:|
-| Post bindings | 6606 | 19719 | 3.10 [3.00, 3.60] | 599 | 5411 |
-| Upload module | 4977 | 12326 | 2.46 [1.98, 3.14] | 597 | 3176 |
-| Post TypeScript | 6348 | 6112 | 0.98 [0.95, 1.03] | 599 | 26921 |
+| Post bindings | 5588 | 19840 | 3.02 [2.90, 3.65] | 599 | 5411 |
+| Upload module | 6421 | 11482 | 1.82 [1.55, 2.09] | 597 | 3176 |
+| Post TypeScript | 6887 | 6678 | 0.91 [0.82, 1.03] | 599 | 26921 |
 
 [observed] The integrated timer compiles the actual adapter emit function
 in the measurement binary. It includes the Plan query, projection, scratch,
@@ -190,3 +190,14 @@ The generator also varies nested and malformed JSON, UTF-8, labels
 and option flags in one million plans, checking all six public writers.
 These samples cannot rule out every malformed input or allocation
 failure. See [the evidence](evidence.json) for outcomes.
+
+## Compiler update 5
+
+[observed] The compiler and Lean checker changed together during the
+Update 4 run. Commit 3c98b6a30 retains that comparison. A separate build
+on 91ed8193 passed the same 159 tests and produced byte-identical native
+archive, generated Rust bindings and Wasm module. Lean retained 1532
+approved sites and 850 runtime checks. There is no private fixed array,
+signed owner slice or widened storage index in this implementation that
+needs rewriting for the new rules. The timing variation between these
+two runs with identical binaries is evidence of the noise on this host.

@@ -22,7 +22,8 @@ fn gd_replay_skip(v: Slice[u8]) -> bool:
 	if parsed.code!=0: return false
 	let m=data.read_u32_le(n)
 	let x=data.tail(n+4)
-	let r=gd_skip_value(nodes: nodes.as_slice(), src: x.take(m), fault: x.read_u32_le(m))
+	var work: FixedArray[u32, 195]=fixed_new()
+	let r=gd_skip_value(nodes: nodes.as_slice(), src: x.take(m), fault: x.read_u32_le(m), edit stack: work.as_mut_slice())
 	return gd_outcome(r:, v: x, p: m+4) and r.steps==x.read_u64_le(m+32)
 
 fn gd_replay_evolve(v: Slice[u8]) -> bool:

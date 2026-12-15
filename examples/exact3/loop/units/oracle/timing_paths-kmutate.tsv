@@ -1,0 +1,199 @@
+file	line	class	was	became	result	seconds	source
+timing_paths.lsrk	5	3	0	1	refused	1	var i: u32=0
+timing_paths.lsrk	6	1	<	<=	refused	0	for step in 0..<value.len/2:
+timing_paths.lsrk	6	3	2	1	SURVIVED	1	for step in 0..<value.len/2:
+timing_paths.lsrk	6	3	2	3	refused	2	for step in 0..<value.len/2:
+timing_paths.lsrk	7	1	value.len-i<2 or not value.eq_at(i,b"./")	false	refused	2	if value.len-i<2 or not value.eq_at(i,b"./"): break
+timing_paths.lsrk	7	1	value.len-i<2 or not value.eq_at(i,b"./")	true	refused	2	if value.len-i<2 or not value.eq_at(i,b"./"): break
+timing_paths.lsrk	7	1	not	(removed)	refused	2	if value.len-i<2 or not value.eq_at(i,b"./"): break
+timing_paths.lsrk	7	1	or	and	refused	3	if value.len-i<2 or not value.eq_at(i,b"./"): break
+timing_paths.lsrk	7	1	<	<=	SURVIVED	2	if value.len-i<2 or not value.eq_at(i,b"./"): break
+timing_paths.lsrk	7	2	-	+	SURVIVED	3	if value.len-i<2 or not value.eq_at(i,b"./"): break
+timing_paths.lsrk	7	3	2	3	SURVIVED	2	if value.len-i<2 or not value.eq_at(i,b"./"): break
+timing_paths.lsrk	7	3	2	1	SURVIVED	2	if value.len-i<2 or not value.eq_at(i,b"./"): break
+timing_paths.lsrk	8	3	2	1	refused	2	i+=2
+timing_paths.lsrk	8	3	2	3	refused	1	i+=2
+timing_paths.lsrk	9	1	i==value.len or value[i]==47	false	refused	2	if i==value.len or value[i]==47: return false
+timing_paths.lsrk	9	1	or	and	refused	3	if i==value.len or value[i]==47: return false
+timing_paths.lsrk	9	1	false	true	refused	2	if i==value.len or value[i]==47: return false
+timing_paths.lsrk	9	1	i==value.len or value[i]==47	true	refused	1	if i==value.len or value[i]==47: return false
+timing_paths.lsrk	9	1	==	!=	refused	1	if i==value.len or value[i]==47: return false
+timing_paths.lsrk	9	1	==	!=	refused	1	if i==value.len or value[i]==47: return false
+timing_paths.lsrk	9	3	47	46	refused	1	if i==value.len or value[i]==47: return false
+timing_paths.lsrk	9	3	47	48	refused	3	if i==value.len or value[i]==47: return false
+timing_paths.lsrk	11	3	0	1	refused	2	var matched: u32=0
+timing_paths.lsrk	13	1	<	<=	refused	0	for k in i..<limit:
+timing_paths.lsrk	14	1	value[k]==47	false	refused	1	if value[k]==47:
+timing_paths.lsrk	14	1	value[k]==47	true	refused	1	if value[k]==47:
+timing_paths.lsrk	14	1	==	!=	refused	2	if value[k]==47:
+timing_paths.lsrk	14	3	47	48	refused	1	if value[k]==47:
+timing_paths.lsrk	14	3	47	46	refused	1	if value[k]==47:
+timing_paths.lsrk	15	1	!=	==	refused	1	if start!=k and (start+1!=k or value[start]!=46):
+timing_paths.lsrk	15	1	!=	==	refused	2	if start!=k and (start+1!=k or value[start]!=46):
+timing_paths.lsrk	15	1	start!=k and (start+1!=k or value[start]!=46)	true	refused	1	if start!=k and (start+1!=k or value[start]!=46):
+timing_paths.lsrk	15	1	or	and	refused	1	if start!=k and (start+1!=k or value[start]!=46):
+timing_paths.lsrk	15	1	!=	==	refused	2	if start!=k and (start+1!=k or value[start]!=46):
+timing_paths.lsrk	15	1	and	or	refused	3	if start!=k and (start+1!=k or value[start]!=46):
+timing_paths.lsrk	15	1	start!=k and (start+1!=k or value[start]!=46)	false	refused	2	if start!=k and (start+1!=k or value[start]!=46):
+timing_paths.lsrk	15	2	+	-	refused	1	if start!=k and (start+1!=k or value[start]!=46):
+timing_paths.lsrk	15	3	1	2	refused	2	if start!=k and (start+1!=k or value[start]!=46):
+timing_paths.lsrk	15	3	1	0	refused	2	if start!=k and (start+1!=k or value[start]!=46):
+timing_paths.lsrk	15	3	46	45	refused	1	if start!=k and (start+1!=k or value[start]!=46):
+timing_paths.lsrk	15	3	46	47	refused	2	if start!=k and (start+1!=k or value[start]!=46):
+timing_paths.lsrk	16	1	matched!=0	true	refused	1	if matched!=0:
+timing_paths.lsrk	16	1	matched!=0	false	refused	2	if matched!=0:
+timing_paths.lsrk	16	1	!=	==	refused	3	if matched!=0:
+timing_paths.lsrk	16	3	0	1	refused	2	if matched!=0:
+timing_paths.lsrk	17	1	false	true	refused	2	if matched>=path.len or path[matched]!=47: return false
+timing_paths.lsrk	17	1	matched>=path.len or path[matched]!=47	false	refused	2	if matched>=path.len or path[matched]!=47: return false
+timing_paths.lsrk	17	1	>=	>	refused	2	if matched>=path.len or path[matched]!=47: return false
+timing_paths.lsrk	17	1	or	and	refused	6	if matched>=path.len or path[matched]!=47: return false
+timing_paths.lsrk	17	1	matched>=path.len or path[matched]!=47	true	refused	2	if matched>=path.len or path[matched]!=47: return false
+timing_paths.lsrk	17	1	!=	==	refused	1	if matched>=path.len or path[matched]!=47: return false
+timing_paths.lsrk	17	3	47	46	refused	2	if matched>=path.len or path[matched]!=47: return false
+timing_paths.lsrk	17	3	47	48	refused	2	if matched>=path.len or path[matched]!=47: return false
+timing_paths.lsrk	18	3	1	0	refused	1	matched+=1
+timing_paths.lsrk	18	3	1	2	refused	2	matched+=1
+timing_paths.lsrk	19	2	-	+	refused	2	let count=k-start
+timing_paths.lsrk	20	1	count>path.len-matched or not path.eq_at(matched,value.tail(start).take(count))	false	SURVIVED	2	if count>path.len-matched or not path.eq_at(matched,value.tail(start).take(count)): return false
+timing_paths.lsrk	20	1	>	>=	refused	2	if count>path.len-matched or not path.eq_at(matched,value.tail(start).take(count)): return false
+timing_paths.lsrk	20	1	not	(removed)	refused	1	if count>path.len-matched or not path.eq_at(matched,value.tail(start).take(count)): return false
+timing_paths.lsrk	20	1	count>path.len-matched or not path.eq_at(matched,value.tail(start).take(count))	true	refused	2	if count>path.len-matched or not path.eq_at(matched,value.tail(start).take(count)): return false
+timing_paths.lsrk	20	1	or	and	refused	3	if count>path.len-matched or not path.eq_at(matched,value.tail(start).take(count)): return false
+timing_paths.lsrk	20	1	false	true	refused	2	if count>path.len-matched or not path.eq_at(matched,value.tail(start).take(count)): return false
+timing_paths.lsrk	20	2	-	+	refused	2	if count>path.len-matched or not path.eq_at(matched,value.tail(start).take(count)): return false
+timing_paths.lsrk	22	2	+	-	refused	3	start=k+1
+timing_paths.lsrk	22	3	1	2	refused	2	start=k+1
+timing_paths.lsrk	22	3	1	0	refused	1	start=k+1
+timing_paths.lsrk	23	1	!=	==	refused	2	if start!=limit and (start+1!=limit or value[start]!=46):
+timing_paths.lsrk	23	1	!=	==	refused	1	if start!=limit and (start+1!=limit or value[start]!=46):
+timing_paths.lsrk	23	1	!=	==	refused	1	if start!=limit and (start+1!=limit or value[start]!=46):
+timing_paths.lsrk	23	1	and	or	refused	2	if start!=limit and (start+1!=limit or value[start]!=46):
+timing_paths.lsrk	23	1	start!=limit and (start+1!=limit or value[start]!=46)	true	refused	2	if start!=limit and (start+1!=limit or value[start]!=46):
+timing_paths.lsrk	23	1	start!=limit and (start+1!=limit or value[start]!=46)	false	refused	1	if start!=limit and (start+1!=limit or value[start]!=46):
+timing_paths.lsrk	23	1	or	and	refused	2	if start!=limit and (start+1!=limit or value[start]!=46):
+timing_paths.lsrk	23	2	+	-	refused	1	if start!=limit and (start+1!=limit or value[start]!=46):
+timing_paths.lsrk	23	3	1	0	refused	2	if start!=limit and (start+1!=limit or value[start]!=46):
+timing_paths.lsrk	23	3	1	2	refused	3	if start!=limit and (start+1!=limit or value[start]!=46):
+timing_paths.lsrk	23	3	46	47	refused	2	if start!=limit and (start+1!=limit or value[start]!=46):
+timing_paths.lsrk	23	3	46	45	refused	1	if start!=limit and (start+1!=limit or value[start]!=46):
+timing_paths.lsrk	24	1	matched!=0	true	SURVIVED	1	if matched!=0:
+timing_paths.lsrk	24	1	matched!=0	false	refused	2	if matched!=0:
+timing_paths.lsrk	24	1	!=	==	refused	2	if matched!=0:
+timing_paths.lsrk	24	3	0	1	SURVIVED	2	if matched!=0:
+timing_paths.lsrk	25	1	matched>=path.len or path[matched]!=47	false	refused	2	if matched>=path.len or path[matched]!=47: return false
+timing_paths.lsrk	25	1	or	and	refused	2	if matched>=path.len or path[matched]!=47: return false
+timing_paths.lsrk	25	1	>=	>	refused	2	if matched>=path.len or path[matched]!=47: return false
+timing_paths.lsrk	25	1	false	true	refused	2	if matched>=path.len or path[matched]!=47: return false
+timing_paths.lsrk	25	1	!=	==	refused	2	if matched>=path.len or path[matched]!=47: return false
+timing_paths.lsrk	25	1	matched>=path.len or path[matched]!=47	true	refused	2	if matched>=path.len or path[matched]!=47: return false
+timing_paths.lsrk	25	3	47	48	refused	2	if matched>=path.len or path[matched]!=47: return false
+timing_paths.lsrk	25	3	47	46	refused	2	if matched>=path.len or path[matched]!=47: return false
+timing_paths.lsrk	26	3	1	2	refused	3	matched+=1
+timing_paths.lsrk	26	3	1	0	refused	3	matched+=1
+timing_paths.lsrk	27	1	or	and	refused	2	if limit-start>path.len-matched or not path.eq_at(matched,value.tail(start)): return false
+timing_paths.lsrk	27	1	limit-start>path.len-matched or not path.eq_at(matched,value.tail(start))	true	refused	2	if limit-start>path.len-matched or not path.eq_at(matched,value.tail(start)): return false
+timing_paths.lsrk	27	1	limit-start>path.len-matched or not path.eq_at(matched,value.tail(start))	false	refused	2	if limit-start>path.len-matched or not path.eq_at(matched,value.tail(start)): return false
+timing_paths.lsrk	27	1	not	(removed)	refused	2	if limit-start>path.len-matched or not path.eq_at(matched,value.tail(start)): return false
+timing_paths.lsrk	27	1	false	true	refused	2	if limit-start>path.len-matched or not path.eq_at(matched,value.tail(start)): return false
+timing_paths.lsrk	27	1	>	>=	refused	2	if limit-start>path.len-matched or not path.eq_at(matched,value.tail(start)): return false
+timing_paths.lsrk	27	2	-	+	refused	1	if limit-start>path.len-matched or not path.eq_at(matched,value.tail(start)): return false
+timing_paths.lsrk	27	2	-	+	refused	2	if limit-start>path.len-matched or not path.eq_at(matched,value.tail(start)): return false
+timing_paths.lsrk	28	2	-	+	refused	2	matched+=limit-start
+timing_paths.lsrk	29	1	==	!=	refused	1	return matched==path.len
+timing_paths.lsrk	39	1	exact	false	refused	2	if exact:
+timing_paths.lsrk	39	1	exact	true	refused	2	if exact:
+timing_paths.lsrk	40	1	lo_units_equal(text: value, word: a)	true	refused	1	if lo_units_equal(text: value, word: a): return 1
+timing_paths.lsrk	40	1	lo_units_equal(text: value, word: a)	false	refused	1	if lo_units_equal(text: value, word: a): return 1
+timing_paths.lsrk	40	3	1	2	refused	2	if lo_units_equal(text: value, word: a): return 1
+timing_paths.lsrk	40	3	1	0	refused	2	if lo_units_equal(text: value, word: a): return 1
+timing_paths.lsrk	41	1	lo_units_equal(text: value, word: b)	false	refused	1	if lo_units_equal(text: value, word: b): return 2
+timing_paths.lsrk	41	1	lo_units_equal(text: value, word: b)	true	refused	2	if lo_units_equal(text: value, word: b): return 2
+timing_paths.lsrk	41	3	2	1	refused	2	if lo_units_equal(text: value, word: b): return 2
+timing_paths.lsrk	41	3	2	3	refused	2	if lo_units_equal(text: value, word: b): return 2
+timing_paths.lsrk	42	1	lo_units_equal(text: value, word: c)	false	refused	1	if lo_units_equal(text: value, word: c): return 4
+timing_paths.lsrk	42	1	lo_units_equal(text: value, word: c)	true	refused	2	if lo_units_equal(text: value, word: c): return 4
+timing_paths.lsrk	42	3	4	5	refused	4	if lo_units_equal(text: value, word: c): return 4
+timing_paths.lsrk	42	3	4	3	refused	2	if lo_units_equal(text: value, word: c): return 4
+timing_paths.lsrk	43	1	lo_units_equal(text: value, word: d)	true	refused	2	if lo_units_equal(text: value, word: d): return 8
+timing_paths.lsrk	43	1	lo_units_equal(text: value, word: d)	false	refused	2	if lo_units_equal(text: value, word: d): return 8
+timing_paths.lsrk	43	3	8	9	refused	2	if lo_units_equal(text: value, word: d): return 8
+timing_paths.lsrk	43	3	8	7	refused	3	if lo_units_equal(text: value, word: d): return 8
+timing_paths.lsrk	44	3	0	1	refused	2	return 0
+timing_paths.lsrk	45	1	lo_units_timing_match(value:, path: a)	false	refused	2	if lo_units_timing_match(value:, path: a): return 1
+timing_paths.lsrk	45	1	lo_units_timing_match(value:, path: a)	true	refused	2	if lo_units_timing_match(value:, path: a): return 1
+timing_paths.lsrk	45	3	1	2	refused	2	if lo_units_timing_match(value:, path: a): return 1
+timing_paths.lsrk	45	3	1	0	refused	2	if lo_units_timing_match(value:, path: a): return 1
+timing_paths.lsrk	46	1	lo_units_timing_match(value:, path: b)	true	refused	2	if lo_units_timing_match(value:, path: b): return 2
+timing_paths.lsrk	46	1	lo_units_timing_match(value:, path: b)	false	refused	2	if lo_units_timing_match(value:, path: b): return 2
+timing_paths.lsrk	46	3	2	3	refused	2	if lo_units_timing_match(value:, path: b): return 2
+timing_paths.lsrk	46	3	2	1	refused	2	if lo_units_timing_match(value:, path: b): return 2
+timing_paths.lsrk	47	1	lo_units_timing_match(value:, path: c)	true	refused	4	if lo_units_timing_match(value:, path: c): return 4
+timing_paths.lsrk	47	1	lo_units_timing_match(value:, path: c)	false	refused	3	if lo_units_timing_match(value:, path: c): return 4
+timing_paths.lsrk	47	3	4	5	refused	2	if lo_units_timing_match(value:, path: c): return 4
+timing_paths.lsrk	47	3	4	3	refused	2	if lo_units_timing_match(value:, path: c): return 4
+timing_paths.lsrk	48	1	lo_units_timing_match(value:, path: d)	true	refused	2	if lo_units_timing_match(value:, path: d): return 8
+timing_paths.lsrk	48	1	lo_units_timing_match(value:, path: d)	false	refused	3	if lo_units_timing_match(value:, path: d): return 8
+timing_paths.lsrk	48	3	8	7	refused	4	if lo_units_timing_match(value:, path: d): return 8
+timing_paths.lsrk	48	3	8	9	refused	1	if lo_units_timing_match(value:, path: d): return 8
+timing_paths.lsrk	49	3	0	1	refused	2	return 0
+timing_paths.lsrk	53	3	0	1	refused	2	var mask: u32=0
+timing_paths.lsrk	54	3	0	1	refused	1	var start: u32=0
+timing_paths.lsrk	55	1	<	<=	refused	0	for i in 0..<word.len:
+timing_paths.lsrk	57	1	and	or	refused	2	let digit=c>=48 and c<=57
+timing_paths.lsrk	57	1	>=	>	refused	1	let digit=c>=48 and c<=57
+timing_paths.lsrk	57	1	<=	<	refused	3	let digit=c>=48 and c<=57
+timing_paths.lsrk	57	3	48	47	SURVIVED	3	let digit=c>=48 and c<=57
+timing_paths.lsrk	57	3	57	56	refused	1	let digit=c>=48 and c<=57
+timing_paths.lsrk	57	3	48	49	refused	2	let digit=c>=48 and c<=57
+timing_paths.lsrk	57	3	57	58	refused	2	let digit=c>=48 and c<=57
+timing_paths.lsrk	58	1	or	and	refused	2	let letter=(c>=65 and c<=90) or (c>=97 and c<=122)
+timing_paths.lsrk	58	1	and	or	refused	2	let letter=(c>=65 and c<=90) or (c>=97 and c<=122)
+timing_paths.lsrk	58	1	<=	<	refused	2	let letter=(c>=65 and c<=90) or (c>=97 and c<=122)
+timing_paths.lsrk	58	1	>=	>	refused	1	let letter=(c>=65 and c<=90) or (c>=97 and c<=122)
+timing_paths.lsrk	58	1	>=	>	refused	2	let letter=(c>=65 and c<=90) or (c>=97 and c<=122)
+timing_paths.lsrk	58	1	<=	<	refused	4	let letter=(c>=65 and c<=90) or (c>=97 and c<=122)
+timing_paths.lsrk	58	1	and	or	refused	1	let letter=(c>=65 and c<=90) or (c>=97 and c<=122)
+timing_paths.lsrk	58	3	97	98	refused	3	let letter=(c>=65 and c<=90) or (c>=97 and c<=122)
+timing_paths.lsrk	58	3	65	66	refused	2	let letter=(c>=65 and c<=90) or (c>=97 and c<=122)
+timing_paths.lsrk	58	3	122	121	refused	2	let letter=(c>=65 and c<=90) or (c>=97 and c<=122)
+timing_paths.lsrk	58	3	90	89	refused	2	let letter=(c>=65 and c<=90) or (c>=97 and c<=122)
+timing_paths.lsrk	58	3	90	91	refused	2	let letter=(c>=65 and c<=90) or (c>=97 and c<=122)
+timing_paths.lsrk	58	3	65	64	refused	1	let letter=(c>=65 and c<=90) or (c>=97 and c<=122)
+timing_paths.lsrk	58	3	122	123	refused	2	let letter=(c>=65 and c<=90) or (c>=97 and c<=122)
+timing_paths.lsrk	58	3	97	96	refused	1	let letter=(c>=65 and c<=90) or (c>=97 and c<=122)
+timing_paths.lsrk	59	1	not digit and not letter and c!=47 and c!=46 and c!=95 and c!=45	true	refused	1	if not digit and not letter and c!=47 and c!=46 and c!=95 and c!=45:
+timing_paths.lsrk	59	1	and	or	refused	2	if not digit and not letter and c!=47 and c!=46 and c!=95 and c!=45:
+timing_paths.lsrk	59	1	!=	==	refused	3	if not digit and not letter and c!=47 and c!=46 and c!=95 and c!=45:
+timing_paths.lsrk	59	1	!=	==	refused	2	if not digit and not letter and c!=47 and c!=46 and c!=95 and c!=45:
+timing_paths.lsrk	59	1	and	or	refused	1	if not digit and not letter and c!=47 and c!=46 and c!=95 and c!=45:
+timing_paths.lsrk	59	1	and	or	refused	1	if not digit and not letter and c!=47 and c!=46 and c!=95 and c!=45:
+timing_paths.lsrk	59	1	and	or	refused	2	if not digit and not letter and c!=47 and c!=46 and c!=95 and c!=45:
+timing_paths.lsrk	59	1	not	(removed)	refused	1	if not digit and not letter and c!=47 and c!=46 and c!=95 and c!=45:
+timing_paths.lsrk	59	1	and	or	refused	2	if not digit and not letter and c!=47 and c!=46 and c!=95 and c!=45:
+timing_paths.lsrk	59	1	not	(removed)	refused	1	if not digit and not letter and c!=47 and c!=46 and c!=95 and c!=45:
+timing_paths.lsrk	59	1	not digit and not letter and c!=47 and c!=46 and c!=95 and c!=45	false	refused	4	if not digit and not letter and c!=47 and c!=46 and c!=95 and c!=45:
+timing_paths.lsrk	59	1	!=	==	refused	2	if not digit and not letter and c!=47 and c!=46 and c!=95 and c!=45:
+timing_paths.lsrk	59	1	!=	==	refused	5	if not digit and not letter and c!=47 and c!=46 and c!=95 and c!=45:
+timing_paths.lsrk	59	3	45	46	refused	1	if not digit and not letter and c!=47 and c!=46 and c!=95 and c!=45:
+timing_paths.lsrk	59	3	95	94	refused	1	if not digit and not letter and c!=47 and c!=46 and c!=95 and c!=45:
+timing_paths.lsrk	59	3	46	45	refused	4	if not digit and not letter and c!=47 and c!=46 and c!=95 and c!=45:
+timing_paths.lsrk	59	3	95	96	refused	1	if not digit and not letter and c!=47 and c!=46 and c!=95 and c!=45:
+timing_paths.lsrk	59	3	47	46	refused	2	if not digit and not letter and c!=47 and c!=46 and c!=95 and c!=45:
+timing_paths.lsrk	59	3	47	48	refused	1	if not digit and not letter and c!=47 and c!=46 and c!=95 and c!=45:
+timing_paths.lsrk	59	3	45	44	refused	2	if not digit and not letter and c!=47 and c!=46 and c!=95 and c!=45:
+timing_paths.lsrk	59	3	46	47	refused	2	if not digit and not letter and c!=47 and c!=46 and c!=95 and c!=45:
+timing_paths.lsrk	60	1	>	>=	SURVIVED	2	if i>start: mask=mask|lo_units_timing_bits(value: word.tail(start).take(i-start), exact: false)
+timing_paths.lsrk	60	1	i>start	true	SURVIVED	1	if i>start: mask=mask|lo_units_timing_bits(value: word.tail(start).take(i-start), exact: false)
+timing_paths.lsrk	60	1	false	true	refused	2	if i>start: mask=mask|lo_units_timing_bits(value: word.tail(start).take(i-start), exact: false)
+timing_paths.lsrk	60	1	i>start	false	refused	3	if i>start: mask=mask|lo_units_timing_bits(value: word.tail(start).take(i-start), exact: false)
+timing_paths.lsrk	60	2	|	&	refused	2	if i>start: mask=mask|lo_units_timing_bits(value: word.tail(start).take(i-start), exact: false)
+timing_paths.lsrk	60	2	-	+	refused	2	if i>start: mask=mask|lo_units_timing_bits(value: word.tail(start).take(i-start), exact: false)
+timing_paths.lsrk	61	2	+	-	refused	2	start=i+1
+timing_paths.lsrk	61	3	1	0	refused	2	start=i+1
+timing_paths.lsrk	61	3	1	2	refused	2	start=i+1
+timing_paths.lsrk	62	1	start<word.len	false	refused	1	if start<word.len: mask=mask|lo_units_timing_bits(value: word.tail(start), exact: false)
+timing_paths.lsrk	62	1	<	<=	SURVIVED	1	if start<word.len: mask=mask|lo_units_timing_bits(value: word.tail(start), exact: false)
+timing_paths.lsrk	62	1	false	true	refused	2	if start<word.len: mask=mask|lo_units_timing_bits(value: word.tail(start), exact: false)
+timing_paths.lsrk	62	1	start<word.len	true	SURVIVED	2	if start<word.len: mask=mask|lo_units_timing_bits(value: word.tail(start), exact: false)
+timing_paths.lsrk	62	2	|	&	refused	2	if start<word.len: mask=mask|lo_units_timing_bits(value: word.tail(start), exact: false)

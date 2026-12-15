@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+lease.lsrk	71	1	value!=9	false	SURVIVED	11	if value!=9: return lo_process_type_error(edit result:, st: state, tag: value, field: bit-1)
+lease.lsrk	73	1	bit==1 and state[6]!=0	false	refused	12	if bit==1 and state[6]!=0: return lo_process_invalid(edit result:, code: 49, cursor: state[0])
+lease.lsrk	99	1	>	>=	SURVIVED	11	if b.len<224 or input.len>b.len-200:
+lease.lsrk	113	1	==	!=	refused	11	if stem==parent: stem=end
+lease.lsrk	203	1	s[4]==54 and r[2]==0 and r[5]>s[10] and r[5]<=4294967295-s[9]	true	refused	11	if s[4]==54 and r[2]==0 and r[5]>s[10] and r[5]<=4294967295-s[9]:
+lease.lsrk	212	1	==	!=	refused	12	if r[2]==0 and r[5]<=s[10] and s[9]+r[5]<=as_u64(b.len):
+lease.lsrk	238	1	==	!=	refused	11	if code==19: return lo_process_put(edit dst: b, at: 0, src: b"EOF while parsing a value")
+lease.lsrk	250	1	code==31	true	refused	11	if code==31: return lo_process_put(edit dst: b, at: 0, src: b"lone leading surrogate in hex escape")

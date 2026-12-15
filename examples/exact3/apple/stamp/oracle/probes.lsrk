@@ -749,3 +749,151 @@ pub fn test_ast_lib_clipboard_arity() -> bool:
 	if ast_clipboard(required: true,counts: n.as_slice(),manifest: b"{}")!=2: return false
 	n[0]=1
 	return ast_clipboard(required: true,counts: n.as_slice(),manifest: b"{")==4
+
+fn ast_build_error_test(s,apple: Slice[u8],code: i64,message: Slice[u8]) -> bool:
+	facets fuel
+	var app: FixedArray[u32,256]=fixed_new()
+	var subset: FixedArray[u32,64]=fixed_new()
+	var key: FixedArray[u8,256]=fixed_new()
+	var buf: FixedArray[u8,256]=fixed_new()
+	var dst: FixedArray[u8,192]=fixed_new()
+	let size=message.len+4
+	var short: FixedArray[u8,3]=fixed_new()
+	var header: FixedArray[u8,4]=fixed_new()
+	if ast_generate(s:,apple:,admission: b"",edit tape: app.as_mut_slice(),edit subset: subset.as_mut_slice(),edit key: key.as_mut_slice(),edit buf: buf.as_mut_slice(),edit dst: short.as_mut_slice())!=code: return false
+	if ast_generate(s:,apple:,admission: b"",edit tape: app.as_mut_slice(),edit subset: subset.as_mut_slice(),edit key: key.as_mut_slice(),edit buf: buf.as_mut_slice(),edit dst: header.as_mut_slice())!=code: return false
+	if ast_generate(s:,apple:,admission: b"",edit tape: app.as_mut_slice(),edit subset: subset.as_mut_slice(),edit key: key.as_mut_slice(),edit buf: buf.as_mut_slice(),edit dst: dst.as_mut_slice())!=code: return false
+	if header.as_slice().read_u32_le(0)!=size or dst.as_slice().read_u32_le(0)!=size: return false
+	return dst.as_slice().eq_at(4,message)
+
+@export_abi
+pub fn test_ast_build_refusal_order() -> bool:
+	facets fuel
+	let both=b"{\"properties\":{\"a\":{},\"b\":{\"x-ios-impact\":\"bad\"}}}"
+	if not ast_build_error_test(s: b"[",apple: b"[",code: -2,message: b"parse tools/browser/app.schema.json"): return false
+	if not ast_build_error_test(s: b"[]",apple: b"[",code: -3,message: b"parse apple/app.schema.json"): return false
+	if not ast_build_error_test(s: b"[]",apple: b"{}",code: -4,message: b"app.schema.json root properties"): return false
+	if not ast_build_error_test(s: both,apple: b"{\"properties\":{\"x\":{}}}",code: -7,message: b"apple/app.schema.json key `x` is missing from tools/browser/app.schema.json"): return false
+	if not ast_build_error_test(s: both,apple: b"{}",code: -5,message: b"tools/browser/app.schema.json property `root.a` lacks `x-ios-impact` (LLP 1242 D4, P15)"): return false
+	let nested=b"{\"properties\":{\"app\":{\"x-ios-impact\":\"scoped\",\"properties\":{\"id\":{\"x-ios-impact\":\"bad\"}}}}}"
+	return ast_build_error_test(s: nested,apple: b"{}",code: -6,message: b"tools/browser/app.schema.json property `app.id` has invalid `x-ios-impact`: \"bad\"")
+
+@export_abi
+pub fn test_ast_build_scopes() -> bool:
+	facets fuel
+	let no_app=b"{\"properties\":{}}"
+	let missing=b"{\"properties\":{\"app\":{\"x-ios-impact\":\"scoped\"}}}"
+	let host=b"{\"properties\":{\"app\":{\"x-ios-impact\":\"scoped\",\"properties\":{}},\"host\":{\"x-ios-impact\":\"scoped\"}}}"
+	let ios=b"{\"properties\":{\"app\":{\"x-ios-impact\":\"scoped\",\"properties\":{}},\"host\":{\"x-ios-impact\":\"scoped\",\"properties\":{}}}}"
+	if not ast_build_error_test(s: no_app,apple: b"{}",code: -4,message: b"no entry found for key"): return false
+	if not ast_build_error_test(s: missing,apple: b"{}",code: -4,message: b"app.properties"): return false
+	if not ast_build_error_test(s: host,apple: b"{}",code: -4,message: b"host.properties"): return false
+	return ast_build_error_test(s: ios,apple: b"{}",code: -4,message: b"host.ios.properties")
+
+@export_abi
+pub fn test_ast_build_table_bytes() -> bool:
+	facets fuel
+	let s=b"{\"$schema\":{\"x-ios-impact\":\"metadata-only\"},\"app\":{\"x-ios-impact\":\"scoped\"},\"apple\":{\"x-ios-impact\":\"native-binary\"},\"categories\":{\"x-ios-impact\":\"stamp-plist\"},\"deploy\":{\"x-ios-impact\":\"stamp-payload\"},\"associatedDomains\":{\"x-ios-impact\":\"stamp-entitlements\"}}"
+	let want=b"pub const TOP_LEVEL_IMPACT: &[(&str, ManifestImpact)] = &[\n    (\"$schema\", ManifestImpact::MetadataOnly),\n    (\"app\", ManifestImpact::Scoped),\n    (\"apple\", ManifestImpact::NativeBinary),\n    (\"associatedDomains\", ManifestImpact::StampEntitlements),\n    (\"categories\", ManifestImpact::StampPlist),\n    (\"deploy\", ManifestImpact::StampPayload),\n];\n\n"
+	var tape: FixedArray[u32,320]=fixed_new()
+	var key: FixedArray[u8,64]=fixed_new()
+	var buf: FixedArray[u8,64]=fixed_new()
+	var d: FixedArray[u8,512]=fixed_new()
+	var w=AstWriter(n: 0)
+	if not base_index(s:,edit tape: tape.as_mut_slice()): return false
+	if ast_emit_table(s:,tape: tape.as_slice(),obj: 0,name: b"TOP_LEVEL",scope: b"root",edit key: key.as_mut_slice(),edit buf: buf.as_mut_slice(),edit w:,edit dst: d.as_mut_slice())!=0: return false
+	return w.n==as_u64(want.len) and d.as_slice().eq_at(0,want)
+
+@export_abi
+pub fn test_ast_classify_refusals() -> bool:
+	facets fuel
+	if ast_key(scope: 0,key: b"nonexistent",value: b"[]",ibex: false,rust_off: true,deploy: true)!=1: return false
+	if ast_key(scope: 3,key: b"webBrowser",value: b"true",ibex: false,rust_off: false,deploy: false)!=3: return false
+	if ast_key(scope: 3,key: b"webBrowser",value: b"false",ibex: false,rust_off: false,deploy: false)!=0: return false
+	if ast_key(scope: 0,key: b"deploy",value: b"1",ibex: true,rust_off: false,deploy: true)!=4: return false
+	if ast_key(scope: 0,key: b"deploy",value: b"0",ibex: true,rust_off: false,deploy: true)!=0: return false
+	if ast_key(scope: 0,key: b"deploy",value: b"1",ibex: true,rust_off: false,deploy: false)!=0: return false
+	if not ast_ignore(b"target") or not ast_ignore(b"node_modules"): return false
+	if ast_scan(name: b"modules",root: false,dir: true,file: false,ibex: false)!=1: return false
+	if ast_scan(name: b"other",root: true,dir: true,file: false,ibex: true)!=1: return false
+	if not ast_row_default(style: true,written: false,conflict: false,id: 178,node: 1,value: b"auto",fixed: false,unset: false): return false
+	var d: FixedArray[u8,32]=fixed_new()
+	if ast_containment(input: b"",edit dst: d.as_mut_slice())!=0: return false
+	return ast_containment(input: b"x",edit dst: d.as_mut_slice())==-2
+
+@export_abi
+pub fn test_ast_classify_carried() -> bool:
+	facets fuel
+	for i in 0..<5:
+		if not ast_carried(id: 1,conflict: false,trim: false,basic: i==0,presentation: i==1,scale: i==2,scene: i==3,row: i==4,plain: false,group: false,selection: false,selectable: false,visible: false,heading_only: false,heading: false): return false
+	for i in 0..<4:
+		if ast_carried(id: 1,conflict: false,trim: false,basic: false,presentation: false,scale: false,scene: false,row: false,plain: false,group: false,selection: i==0,selectable: i==1,visible: false,heading_only: i==2,heading: i==3): return false
+	return true
+
+@export_abi
+pub fn test_ast_host_manifest_precedence() -> bool:
+	facets fuel
+	if ast_validate(schema: 2,version: 2,expected: 1,contract_ok: false,kernel: b"a",wanted: b"b",empty: true)!=1: return false
+	if ast_validate(schema: 1,version: 2,expected: 1,contract_ok: false,kernel: b"a",wanted: b"b",empty: true)!=2: return false
+	if ast_validate(schema: 1,version: 1,expected: 1,contract_ok: false,kernel: b"a",wanted: b"b",empty: true)!=3: return false
+	if ast_validate(schema: 1,version: 1,expected: 1,contract_ok: true,kernel: b"a",wanted: b"b",empty: true)!=4: return false
+	if ast_validate(schema: 1,version: 1,expected: 1,contract_ok: true,kernel: b"a",wanted: b"a",empty: true)!=5: return false
+	if ast_template(flavor: b"release",column: b"?",engine: b"core",digest: b"")!=1: return false
+	if ast_template(flavor: b"development",column: b"?",engine: b"core",digest: b"")!=2: return false
+	if ast_template(flavor: b"development",column: b"ios",engine: b"core",digest: b"")!=3: return false
+	if ast_verify_host(state: 1,ok: false,pinned: true,allow: false,ledger: true,actual: b"x",expected: b"y")!=8: return false
+	return ast_verify_host(state: 5,ok: false,pinned: true,allow: false,ledger: false,actual: b"x",expected: b"y")==8
+
+@export_abi
+pub fn test_ast_publication_precedence() -> bool:
+	if ast_publication(state: 9,ok: false,missing: false,directory: false,present: false,name: b"",bundle: b"")!=18: return false
+	if ast_publication(state: 10,ok: true,missing: false,directory: false,present: true,name: b"",bundle: b".app")!=21: return false
+	if ast_publication(state: 12,ok: false,missing: false,directory: false,present: true,name: b"keep",bundle: b"X.app")!=18: return false
+	if ast_publication(state: 12,ok: true,missing: false,directory: false,present: false,name: b"keep",bundle: b"X.app")!=13: return false
+	return ast_publication(state: 6,ok: false,missing: false,directory: true,present: true,name: b"",bundle: b"") == 18
+
+@export_abi
+pub fn test_ast_lib_diagnostic_edges() -> bool:
+	facets fuel
+	if not ast_diagnostic(code: 0,s: b"\xc2\xa0\xc2\xa1",extra: b"",expected: b"\"\\u{a0}\xc2\xa1\""): return false
+	if not ast_diagnostic(code: 36,s: b"a",extra: b"",expected: b"two template shapes use \"a\", give the assets distinct paths"): return false
+	return ast_diagnostic(code: 37,s: b"x",extra: b"bad",expected: b"icon \"x\": bad")
+
+@export_abi
+pub fn test_ast_host_manifest_empty_id() -> bool:
+	facets fuel
+	if ast_select(ids: b"\x00\x00\x00",simulator: false)!=-2: return false
+	if ast_select(ids: b"\x00\x00\x00\x00",simulator: false)!=0: return false
+	var d: FixedArray[u8,24]=fixed_new()
+	if ast_host_text(id: 16,sim: false,edit dst: d.as_mut_slice())!=19: return false
+	if not d.as_slice().eq_at(0,b"apple/manifest.json"): return false
+	return ast_host_text(id: 17,sim: false,edit dst: d.as_mut_slice())==-1
+
+fn ast_build_loan(a,b,c,d: u32) -> i64:
+	facets fuel
+	var tape: FixedArray[u32,2]=fixed_new()
+	var subset: FixedArray[u32,2]=fixed_new()
+	var key: FixedArray[u8,2]=fixed_new()
+	var buf: FixedArray[u8,2]=fixed_new()
+	var dst: FixedArray[u8,4]=fixed_new()
+	return ast_generate(s: b"{}",apple: b"{}",admission: b"",edit tape: tape.as_mut_slice().take_mut(a),edit subset: subset.as_mut_slice().take_mut(b),edit key: key.as_mut_slice().take_mut(c),edit buf: buf.as_mut_slice().take_mut(d),edit dst: dst.as_mut_slice())
+
+@export_abi
+pub fn test_ast_build_loan_boundaries() -> bool:
+	facets fuel
+	if ast_build_loan(a: 2,b: 2,c: 2,d: 2)!=-4: return false
+	if ast_build_loan(a: 1,b: 2,c: 2,d: 2)!=-1: return false
+	if ast_build_loan(a: 2,b: 1,c: 2,d: 2)!=-1: return false
+	if ast_build_loan(a: 2,b: 2,c: 1,d: 2)!=-1: return false
+	if ast_build_loan(a: 2,b: 2,c: 2,d: 1)!=-1: return false
+	if ast_role(role: 0,key: b"properties")!=0: return false
+	if ast_generate_test(s: b"{\"properties\":true}",apple: b"{}")!=-4: return false
+	if ast_generate_test(s: b"{\"properties\":{\"\":{}}}",apple: b"{}")!=-5: return false
+	let s=b"{\"a\":{\"x-ios-impact\":\"stamp-entitlements\"}}"
+	var tape: FixedArray[u32,64]=fixed_new()
+	var key: FixedArray[u8,16]=fixed_new()
+	var buf: FixedArray[u8,12]=fixed_new()
+	var dst: FixedArray[u8,128]=fixed_new()
+	var w=AstWriter(n: 0)
+	if not base_index(s:,edit tape: tape.as_mut_slice()): return false
+	return ast_emit_table(s:,tape: tape.as_slice(),obj: 0,name: b"TOP_LEVEL",scope: b"root",edit key: key.as_mut_slice(),edit buf: buf.as_mut_slice(),edit w:,edit dst: dst.as_mut_slice())==-1

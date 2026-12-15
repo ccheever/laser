@@ -1,0 +1,59 @@
+file	line	class	was	became	result	seconds	source
+warning_order.lsrk	8	3	2	1	refused	29	let size=2*as_u64(n)
+warning_order.lsrk	8	3	2	3	refused	28	let size=2*as_u64(n)
+warning_order.lsrk	9	1	size>as_u64(cells.len)	false	refused	21	if size>as_u64(cells.len): return size
+warning_order.lsrk	9	1	size>as_u64(cells.len)	true	refused	1	if size>as_u64(cells.len): return size
+warning_order.lsrk	9	1	>	>=	refused	33	if size>as_u64(cells.len): return size
+warning_order.lsrk	10	1	<	<=	refused	0	for i in 0..<n:
+warning_order.lsrk	12	3	1	2	timeout	83	var width: u32=1
+warning_order.lsrk	12	3	1	0	refused	15	var width: u32=1
+warning_order.lsrk	13	3	0	1	refused	14	var src: u32=0
+warning_order.lsrk	15	1	<	<=	refused	0	for level in 0..<32:
+warning_order.lsrk	15	3	32	31	SURVIVED	31	for level in 0..<32:
+warning_order.lsrk	15	3	32	33	SURVIVED	36	for level in 0..<32:
+warning_order.lsrk	16	1	width>=n	false	refused	27	if width>=n: break
+warning_order.lsrk	16	1	>=	>	SURVIVED	31	if width>=n: break
+warning_order.lsrk	16	1	width>=n	true	refused	1	if width>=n: break
+warning_order.lsrk	17	3	0	1	refused	28	var lo: u32=0
+warning_order.lsrk	18	1	<	<=	refused	0	for span in 0..<n:
+warning_order.lsrk	19	1	>=	>	SURVIVED	18	if lo>=n: break
+warning_order.lsrk	19	1	lo>=n	false	SURVIVED	26	if lo>=n: break
+warning_order.lsrk	19	1	lo>=n	true	refused	1	if lo>=n: break
+warning_order.lsrk	20	2	+	-	refused	2	var mid=lo+width
+warning_order.lsrk	21	2	+	-	refused	25	var hi=mid+width
+warning_order.lsrk	22	1	>	>=	SURVIVED	37	if mid>n: mid=n
+warning_order.lsrk	22	1	mid>n	true	refused	19	if mid>n: mid=n
+warning_order.lsrk	22	1	mid>n	false	refused	17	if mid>n: mid=n
+warning_order.lsrk	23	1	>	>=	SURVIVED	37	if hi>n: hi=n
+warning_order.lsrk	23	1	hi>n	true	refused	14	if hi>n: hi=n
+warning_order.lsrk	23	1	hi>n	false	refused	30	if hi>n: hi=n
+warning_order.lsrk	27	1	<	<=	refused	0	for i in lo..<stop:
+warning_order.lsrk	28	1	==	!=	refused	17	var take=b==hi
+warning_order.lsrk	29	1	a<mid and b<hi	true	refused	37	if a<mid and b<hi:
+warning_order.lsrk	29	1	<	<=	refused	29	if a<mid and b<hi:
+warning_order.lsrk	29	1	<	<=	refused	18	if a<mid and b<hi:
+warning_order.lsrk	29	1	and	or	refused	15	if a<mid and b<hi:
+warning_order.lsrk	29	1	a<mid and b<hi	false	refused	26	if a<mid and b<hi:
+warning_order.lsrk	30	2	+	-	refused	41	let left=keys[as_u32(cells[src+a])]
+warning_order.lsrk	31	2	+	-	refused	31	let right=keys[as_u32(cells[src+b])]
+warning_order.lsrk	32	1	!=	==	refused	16	take=lo_units_span_cmp(text:, a: left, b: right)!=2
+warning_order.lsrk	32	3	2	1	refused	31	take=lo_units_span_cmp(text:, a: left, b: right)!=2
+warning_order.lsrk	32	3	2	3	refused	27	take=lo_units_span_cmp(text:, a: left, b: right)!=2
+warning_order.lsrk	33	1	take	true	refused	10	if take:
+warning_order.lsrk	33	1	take	false	refused	18	if take:
+warning_order.lsrk	34	2	+	-	refused	15	cells[dst+i]=cells[src+a]
+warning_order.lsrk	34	2	+	-	refused	35	cells[dst+i]=cells[src+a]
+warning_order.lsrk	35	3	1	2	refused	29	a+=1
+warning_order.lsrk	35	3	1	0	refused	15	a+=1
+warning_order.lsrk	37	2	+	-	refused	14	cells[dst+i]=cells[src+b]
+warning_order.lsrk	37	2	+	-	refused	16	cells[dst+i]=cells[src+b]
+warning_order.lsrk	38	3	1	2	refused	30	b+=1
+warning_order.lsrk	38	3	1	0	timeout	64	b+=1
+warning_order.lsrk	43	3	2	1	refused	33	width=width*2
+warning_order.lsrk	43	3	2	3	refused	34	width=width*2
+warning_order.lsrk	44	1	src!=0	true	SURVIVED	24	if src!=0:
+warning_order.lsrk	44	1	src!=0	false	refused	15	if src!=0:
+warning_order.lsrk	44	1	!=	==	refused	33	if src!=0:
+warning_order.lsrk	44	3	0	1	SURVIVED	32	if src!=0:
+warning_order.lsrk	45	1	<	<=	refused	0	for i in 0..<n:
+warning_order.lsrk	46	2	+	-	refused	32	cells[i]=cells[src+i]

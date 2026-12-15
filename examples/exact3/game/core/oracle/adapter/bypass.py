@@ -52,6 +52,7 @@ with Path('scratch.rs').open('a') as f:
     f.write((world/'proof/seed.rs').read_text())
 with Path('boundary.rs').open('a') as f:
     f.write((world/'construct/seed.rs').read_text())
+    f.write((world/'capabilities/absent.rs').read_text())
 shutil.copy(world/'difference/observe.rs', 'difference.rs')
 shutil.copy(world/'missing/observe.rs', 'missing.rs')
 shutil.copy(world/'missing/observed.txt', 'missing.txt')
@@ -61,6 +62,10 @@ shutil.copy(world/'resource_text/observe.rs', 'resource_text.rs')
 shutil.copy(world/'resource_text/observed.txt', 'reasons.txt')
 shutil.copy(world/'diagnostics/recursive.rs', 'recursive.rs')
 shutil.copy(world/'diagnostics/busy.txt', 'busy.txt')
+shutil.copy(world/'pending_breaks/observe.rs', 'pending_breaks.rs')
+shutil.copy(world/'pending_breaks/observed.txt', 'pending_breaks.txt')
+shutil.copy(world/'ordinals/observe.rs', 'ordinals.rs')
+shutil.copy(world/'ordinals/observed.txt', 'ordinals.txt')
 shutil.copy(here/'bypass.rs', 'bypass.rs')
 required = {'exact_game_' + crate for crate in ('data', 'derive', 'math', 'store', 'durable')}
 libs = {}
@@ -96,9 +101,13 @@ if invoke('control'):
 assert Path('factories.txt').read_bytes() == (world/'construct/factories.txt').read_bytes()
 unseen = sorted(s for s in sites if not Path(s+'.hit').is_file())
 assert not unseen, unseen
+# Freeze control hits before a failing process overwrites another
+# binding's marker. Exercise the dedicated queue observer on all
+# four operations, including the empty drain during setup.
+hits = {s: Path(s+'.hit').read_text() for s in sites}
 refused = {}
 for name in sorted(sites):
-    test = Path(name+'.hit').read_text()
+    test = 'break_publication' if name.startswith('gc_pending_break_') else hits[name]
     assert test
     os.environ['GC_OMIT'] = name
     status = invoke(name, '--exact', test)

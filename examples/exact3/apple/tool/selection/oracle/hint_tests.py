@@ -43,3 +43,25 @@ def comparison(r):
             'if(laser_at_selection_native_hints(nodes,bindings,pool,spans,text,tabs,1,0,&got)||!got)return 1;',
             'if(laser_at_selection_native_hints(nodes,bindings,pool,spans,text,tabs,0,1,&got)||!got)return 1;'])
     return lines+["}"]
+
+def boundaries():
+    # Boundaries next to the binding table can resemble real filter
+    # rows. The adjacent action starts at one and spans 133 bytes.
+    return r"""
+{
+    uint32_t p[112]={0},work[112];uint64_t v[400];
+    uint8_t code[134]={3,40};
+    p[0]=64;p[1]=66;p[64]=0;p[65]=4;
+    p[4]=66;p[5]=72;p[6]=92;p[7]=100;
+    p[92]=1;p[93]=133;p[94]=0;p[95]=2;
+    p[96]=0;p[97]=2;
+    LaserSliceU32 view={p,112};
+    LaserSliceU8 names={(const uint8_t*)"none",4},pool={code,134};
+    LaserMutSliceU32 scratch={work,112}; LaserMutSliceU64 values={v,400};
+    if(laser_at_selection_foreground_blur(view,names,pool,scratch,values,&id)||id!=0)return 1;
+    /* None is not a string. An incorrect lookup of its zero payload
+       would instead find the string spelling 'none' and skip the row. */
+    p[72]=1;p[73]=133;p[75]=2;
+    if(laser_at_selection_foreground_blur(view,names,pool,scratch,values,&id)||id!=1)return 1;
+}
+"""
