@@ -176,6 +176,7 @@ Stage the named files as siblings with shared.lsrk. Import each type from its de
 * Import `shared/session.lsrk` for Browser and Client request session. Drive the request, reply and close sequence for Browser and Client. Reject stale completions and always reap a started child. Use `lc_browser_session`, `lc_browser_send`, `lc_browser_stop`, `lc_browser_ack` in `equivalent_tests.rs`.
 * Import `shared/visitors.lsrk` for Node predicates and edit visitors. Replace node predicates with named operations and select reduction edits by the stored operation tag. Traverse only the caller-selected generating boxes. Use `lc_node_first_empty`, `lc_node_first_text`, `lc_node_clear` in `equivalent.rs`.
 * Import `shared/builders.lsrk` for Case builder function tables. Replace stored FAMILIES callbacks with ordered builder requests. Dispatch 0–3 to lc_equivalence_tree, 4–5 to line or inset, 6–7 to forms or break_word and 8 to mirror_seed. The second word selects the outer axis and the third selects the local row. Use `lc_solver_builder` in `equivalent_tests.rs`, `every_solver.rs`.
+* Import `shared/rewrites.lsrk` for Rewrite Rule, span map and owners. Record original-to-rewrite preorder indices and the new owner of each text run. Rule 1 wraps nonblank text when the element has no pixels. Other rules keep the original owner. Use the box column with lc_eq_first and the span column for text comparisons. Use `lc_rewrite_index`, `lc_rewrite_owner`, `LcRewrite` in `equivalent.rs`, `equivalent_tests.rs`.
 
 ### flex
 

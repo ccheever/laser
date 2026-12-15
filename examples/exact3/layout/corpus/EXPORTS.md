@@ -221,3 +221,12 @@ The [waiting list](SEAMS.tsv) counts each partial file once per applicable seam.
 * `from "keys.lsrk" import lc_key_get`
 * `pub fn lc_named_index(edit rows: Arena[LcCase], names: Slice[u8], edit slots: Slice[u64]) -> bool`
 * `pub fn lc_named_case(edit slots: Slice[u64], names: Slice[u8], name: LcSpan) -> u32`
+
+## Rewrite Rule, span map and owners
+
+[shared/rewrites.lsrk](shared/rewrites.lsrk) Record original-to-rewrite preorder indices and the new owner of each text run. Rule 1 wraps nonblank text when the element has no pixels. Other rules keep the original owner. Use the box column with lc_eq_first and the span column for text comparisons.
+
+* `from "shared.lsrk" import LcNode`
+* `pub record LcRewrite`
+* `pub fn lc_rewrite_index(edit rows: Arena[LcRewrite], rule: u32, node: LcNode, nonblank: bool) -> bool`
+* `pub fn lc_rewrite_owner(edit rows: Arena[LcRewrite], original: u32, text: bool) -> u32`
