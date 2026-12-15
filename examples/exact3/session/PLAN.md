@@ -45,10 +45,17 @@ vendor paths relative to the importing file. Nested providers are
 copied recursively into scratch with file-local imports. A conflicting
 provider with the same basename fails the build. Imports of another
 file in the same sources.order and cross-group imports resolved in the
-root module are omitted there. Entries under vendor/ are providers
-and retain their own module boundaries. Only private helpers,
-private sums, owners and compound records used outside their defining
-file still need a local join. Such a join belongs to its writer. If
+root module are omitted there. Entries under vendor/ normally
+remain separate providers. A private helper, sum, owner or compound
+record that crosses a file boundary needs a local join. Plan's
+certify no_alloc also requires the body of base_validate in scope.
+In the six-group build, first verify all matching provider bytes.
+Inline the shared base files once in field, text, radix, number, pull,
+JSON, ignore and digest order. Bring the common syntax closure into
+the root before its raw lexer, then use the observation and Plan files
+in waits/sources.order. Include the Studio board table ahead of archive.
+Translate two-space indentation to tabs only in scratch. The shared
+session records remain imports. See BLOCKERS.md for the reduced case. If
 a provider requires an unusual assembly step, document its files and
 order in NOTES.md for the lead. Send any request to change a shared
 type under `## For the lead` there and wait for LEAD-NOTES.md.

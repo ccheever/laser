@@ -161,3 +161,35 @@ The build gives `[LSR0102] unknown K function \`private_helper\`` and
 `[LSR0203] module \`internals\` does not export public symbol \`private_helper\``.
 The checks formatter uses a scratch join for private syntax helpers.
 Public functions and the fixed descriptors need no such join.
+
+### Certification through a public import
+
+Plan's plan_utf8 calls base_validate and certifies no_alloc. The
+session join with the imported validator failed on both plan_utf8
+and plan_reader_str. This reproduces the failure at 9d7587d8.
+
+In provider.lsrk
+
+```text
+pub fn valid(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return s.len>0
+```
+
+In reader.lsrk
+
+```text
+from "provider.lsrk" import valid
+pub fn probe(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	certify no_alloc
+	return valid(s)
+```
+
+`laser verify reader.lsrk --lean --json` reported
+`reader.probe failed certify no_alloc`. I wanted to keep this import
+and certify the transitive call. With the import removed and the
+provider prepended unchanged, both ok and lean_certify_ok were true.
+The real join retains the Plan claims and includes the matched base
+files once. It also brings base_unit, base_emit and BASE_JSON_HEX
+into scope for the observation reader.

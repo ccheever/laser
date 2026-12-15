@@ -59,7 +59,7 @@ runner replaces those copies. No source changes go into RUST_TREE.
 The default check validates [GROUPS.tsv](GROUPS.tsv), sends all 49
 frozen descriptors across a module boundary and builds the landed
 groups in dependency order on both targets. See [joined.json](joined.json).
-It links the generated Rust interface for checks, sources and editing against
+It links the generated Rust interface for checks, archive, sources and editing against
 one native archive in the scratch workspace. It regenerates the
 vectors from Rust, compares generated cases and tries skipped calls.
 It runs native, sanitizer, Pilot and wasm32 replays, seeded faults and
@@ -67,9 +67,9 @@ the two Cargo suites against both the stock and adapted workspace.
 It returns failure if a suite fails on either path. See
 [evidence](evidence.json) and the [command and failure log](checks/evidence.json).
 Each writer owns a single coverage table. The lead owns [checks](checks/coverage.csv), [editing](editing/coverage.csv)
-and [sources](sources/coverage.csv). The [archive](archive/coverage.csv)
-and [waits](waits/coverage.csv) groups also have implementations.
-The [carriers](carriers/coverage.csv) row is interface-only. No credit accrues from
+and [sources](sources/coverage.csv). The [archive](archive/coverage.csv),
+[waits](waits/coverage.csv) and [carriers](carriers/coverage.csv)
+groups also have implementations. No credit accrues from
 passing a Rust test that uses another group's original implementation.
 
 * `python3 oracle/test_combined.py` exercises nested imports and the
