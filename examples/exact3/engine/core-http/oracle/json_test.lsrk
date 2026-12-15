@@ -57,3 +57,23 @@ pub fn test_http_schema_bounds() -> bool:
 	if not http_schema(names: b"x", ends: ends.as_slice(), desc: desc.as_slice(), budget: 0, edit limits: limits.as_mut_slice()): return false
 	if limits[1]!=68: return false
 	return not http_schema(names: b"\xff", ends: ends.as_slice(), desc: desc.as_slice(), budget: 0, edit limits: limits.as_mut_slice())
+
+pub fn test_http_pending_zero_overflow() -> bool:
+	if not http_numeric(s: b"9223372036854775801", kind: 3, code: HTTP_END, bits: 9223372036854775801): return false
+	return http_numeric(s: b"92233720368547758001", kind: 3, code: HTTP_BAD, bits: 0)
+
+pub fn test_http_output_capacity() -> bool:
+	var state: FixedArray[u32,2]=fixed_new()
+	var bytes: FixedArray[u8,1]=fixed_new()
+	state[0]=4
+	if http_byte(value: 255, edit array: state.as_mut_slice(), edit buf: bytes.as_mut_slice())!=HTTP_END: return false
+	if state[1]!=1 or bytes[0]!=255: return false
+	state[0]=4
+	if http_byte(value: 0, edit array: state.as_mut_slice(), edit buf: bytes.as_mut_slice())!=6: return false
+	if state[0]!=4 or state[1]!=1 or bytes[0]!=255: return false
+	var cursor: FixedArray[u64,2]=fixed_new()
+	if http_seed(enabled: true, hint: 7, cursor: cursor.as_slice())!=7: return false
+	cursor[0]=256
+	if http_seed(enabled: true, hint: 7, cursor: cursor.as_slice())!=8: return false
+	cursor[0]=257
+	return http_seed(enabled: true, hint: 7, cursor: cursor.as_slice())==7
