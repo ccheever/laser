@@ -166,7 +166,7 @@ fn main() {
             let (name, bytes) = reply.unwrap_or(("", ""));
             let request = ad_scan(
                 &mut cursor,
-                h.len() as u32,
+                u32::try_from(h.len()).unwrap(),
                 reply.is_some(),
                 name.as_bytes(),
                 bytes.as_bytes(),
@@ -193,7 +193,7 @@ fn main() {
         let oauth = choose(draw());
         let mut packet = Vec::new();
         for g in grants {
-            packet.extend_from_slice(&(g.len() as u32).to_le_bytes());
+            packet.extend_from_slice(&u32::try_from(g.len()).unwrap().to_le_bytes());
             packet.extend_from_slice(g.as_bytes());
         }
         let expected = if !grants.contains(&wanted) {
@@ -235,12 +235,16 @@ fn main() {
         counts[5] += 1;
         let row = ad_lookup(&packet, wanted.as_bytes(), &mut dest).unwrap();
         match grants.iter().position(|&s| s == wanted) {
-            Some(index) => assert_eq!(row, index as i64 + 1, "row {i} {grants:?} {wanted:?}"),
+            Some(index) => assert_eq!(
+                row,
+                i64::try_from(index).unwrap() + 1,
+                "row {i} {grants:?} {wanted:?}"
+            ),
             None => {
                 let msg = format!("the plan declares no source `{wanted}`");
                 assert_eq!(
                     row,
-                    -(msg.len() as i64),
+                    -i64::try_from(msg.len()).unwrap(),
                     "missing {i} {grants:?} {wanted:?}"
                 );
                 assert_eq!(&dest[..msg.len()], msg.as_bytes(), "reason {i} {wanted:?}");
@@ -282,7 +286,7 @@ fn main() {
         let expected = if !own {
             0
         } else if retries < 100 {
-            retries as i32 + 1
+            i32::try_from(retries).unwrap() + 1
         } else {
             -1
         };

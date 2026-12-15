@@ -14,7 +14,7 @@ def install(d):
         }
     }
     fn outstanding(&self)->u64 {
-        if let Stage::Inside(started,_)=&self.stage {started.outstanding as u64} else {0}
+        if let Stage::Inside(started,_)=&self.stage {u64::try_from(started.outstanding).unwrap()} else {0}
     }
     pub fn phase(&self)->Phase {
         match ad_bindings::ad_phase(self.stage_tag()).unwrap() {
@@ -75,7 +75,7 @@ def install(d):
     replace(f,'let own = busy && self.released.as_deref() == Some(key.as_str());','''let next=ad_bindings::ad_refused(busy,self.released.is_some(),key.as_bytes(),
             self.released.as_deref().unwrap_or_default().as_bytes(),self.retries).unwrap();''')
     replace(f,'if own && self.retries < RETRIES {','if next>0 {')
-    replace(f,'self.retries += 1;','self.retries=next as u32;')
+    replace(f,'self.retries += 1;','self.retries=u32::try_from(next).unwrap();')
     replace(f,'if own {','if next<0 {')
     change(f,'const RETRY: Duration','const RETRIES: u32 = 100;', 'fn retry_delay()->Duration { Duration::from_millis(ad_bindings::ad_retry_ms().unwrap()) }')
     f.write_text(f.read_text().replace('const RETRIES: u32 = 100;','').replace(' + RETRY',' + retry_delay()'))
@@ -213,8 +213,8 @@ def install(d):
         let row=ad_bindings::ad_lookup(&names,source.as_bytes(),&mut reason).unwrap();
         let value=match row {
             0=>unreachable!("invalid source packet"),
-            n if n<0=>{reason.truncate((-n) as usize);Err(String::from_utf8(reason).unwrap())},
-            n=>value(&self.plan,self.plan.sources[n as usize-1].ty)
+            n if n<0=>{reason.truncate(usize::try_from(-n).unwrap());Err(String::from_utf8(reason).unwrap())},
+            n=>value(&self.plan,self.plan.sources[usize::try_from(n).unwrap()-1].ty)
         };''')
     change(f,'    fn retire(&mut self)', '\n    }','''    fn retire(&mut self) {
         self.transition(None,true);''')
