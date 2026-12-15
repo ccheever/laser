@@ -290,7 +290,7 @@ fn completions() {
             b.push(3);
             for field in [block.id, block.kind, block.lang, block.body] {
                 b.push(1);
-                b.extend((field.len() as u32).to_le_bytes());
+                b.extend((u32::try_from(field.len()).unwrap()).to_le_bytes());
                 b.extend(field.as_bytes());
             }
             b.push(0)
@@ -346,7 +346,7 @@ fn key_edges() {
         let mut b = vec![];
         for secret in &keys {
             b.push(1);
-            b.extend((secret.len() as u32).to_le_bytes());
+            b.extend((u32::try_from(secret.len()).unwrap()).to_le_bytes());
             b.extend(secret.as_bytes());
         }
         let encoded = b.iter().map(|x| format!("\\x{x:02x}")).collect::<String>();
