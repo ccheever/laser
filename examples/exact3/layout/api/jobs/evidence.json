@@ -5,24 +5,27 @@
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "compiler_binary_sha256": "4bd3d621cac88c05863048f557ace12b06827a60294c50681a8778b4bc0e0075",
   "joined": {
-    "sha256": "cc3dc6098c3a4bda4e0feaf2ba17d68abdade6e836dacfb5fd96cf6deb69bcac",
+    "sha256": "fe592fddfcf1cd37d99ba223b160a083fe236af77fc137c2b21a943d9dc2d32a",
     "targets": {
       "native64": {
-        "approved": 5675,
-        "total": 10090,
-        "residual": 4415
+        "approved": 6135,
+        "residual": 4684,
+        "total": 10819
       },
       "wasm32": {
-        "approved": 5675,
-        "total": 10090,
-        "residual": 4415
+        "approved": 6135,
+        "residual": 4684,
+        "total": 10819
       }
     },
     "commands": [
-      "laser verify combined.lsrk --target={native64,wasm32} --lean --json",
-      "laser build combined.lsrk --target=native64 --release --lean --static-lib libcombined.a --json",
-      "laser build combined.lsrk --target=wasm32 --release --lean -o combined.wasm --json"
+      "laser verify $OUT/jobs_combined.lsrk --target=native64 --lean --json",
+      "laser build $OUT/jobs_combined.lsrk --target=native64 --release --lean --static-lib libjobs_combined.a --json",
+      "laser verify $OUT/jobs_combined.lsrk --target=wasm32 --lean --json",
+      "laser build $OUT/jobs_combined.lsrk --target=wasm32 --release --lean -o jobs_combined.wasm --json"
     ],
+    "symbols": 2285,
+    "owned_rows": 7,
     "tests": {
       "passed": 7,
       "failed": 0,
@@ -34,22 +37,22 @@
     },
     "wasm": 7
   },
-  "adapter_sha256": "ddf97af9cc33a97daa451e7a5d8416fe082b25a177000541a1134a2789e08ee9",
+  "adapter_sha256": "cf86e174a57cce90722de5849f3b1c46ba2d0bdb9b6bd1b13e410d2ab4d81cad",
   "rung1": {
     "native64": {
-      "approved": 763,
-      "residual": 671,
-      "total": 1434
+      "approved": 913,
+      "residual": 764,
+      "total": 1677
     },
     "wasm32": {
-      "approved": 763,
-      "residual": 671,
-      "total": 1434
+      "approved": 913,
+      "residual": 764,
+      "total": 1677
     }
   },
   "rung2": {
     "tests": {
-      "passed": 233,
+      "passed": 281,
       "failed": 0,
       "arms": [
         "native-o3",
@@ -57,8 +60,8 @@
         "pilot"
       ]
     },
-    "wasm": 233,
-    "vectors": 186,
+    "wasm": 281,
+    "vectors": 216,
     "harvest": {
       "command": "cargo test --offline --locked --release -p exact-layout --test jobs --test frame_stack -- --test-threads=1",
       "passed": 19,
@@ -132,11 +135,14 @@
     "laser build $OUT/jobs.lsrk --target=native64 --release --lean --emit-abi $OUT --static-lib libjobs.a --json",
     "laser verify $OUT/jobs.lsrk --target=wasm32 --lean --json",
     "laser build $OUT/jobs.lsrk --target=wasm32 --release --lean -o jobs.wasm --json",
-    "laser build jobs_test.lsrk --release --lean --target=wasm32 -o tests.wasm --json",
-    "node ./oracle/wasm.mjs tests.wasm 233",
-    "bash ./check.sh build",
+    "laser build jobs_test.lsrk --release --lean --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o tests.wasm --json",
+    "node ./oracle/wasm.mjs tests.wasm 281",
+    "laser verify $OUT/jobs_combined.lsrk --target=native64 --lean --json",
+    "laser build $OUT/jobs_combined.lsrk --target=native64 --release --lean --static-lib libjobs_combined.a --json",
+    "laser verify $OUT/jobs_combined.lsrk --target=wasm32 --lean --json",
+    "laser build $OUT/jobs_combined.lsrk --target=wasm32 --release --lean -o jobs_combined.wasm --json",
     "laser test jobs_test.lsrk --target=native64 --json",
-    "laser build jobs_test.lsrk --release --lean --target=wasm32 -o linked.wasm --json",
+    "laser build jobs_test.lsrk --release --lean --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o linked.wasm --json",
     "node ./oracle/wasm.mjs linked.wasm 7",
     "laser test jobs_test.lsrk --target=native64 --json",
     "laser test jobs_test.lsrk --target=native64 --json",
