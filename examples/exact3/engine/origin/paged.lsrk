@@ -1,0 +1,8 @@
+// The page cap takes precedence over a repeated cursor.
+@export_abi
+pub fn eo_next(number, limit: u32, more, repeated: bool) -> u32:
+	if more:
+		if number>=limit: return 1
+		if repeated: return 2
+	return 0
+

@@ -4,15 +4,77 @@
   "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rung1": {
-    "approved": 0,
-    "sites": 1,
-    "residual": 1,
-    "sha256": "08afc4449180d77742ac45407930de70d23bf4d7e33c001fd56d9d7a0c23e767"
+    "approved": 202,
+    "sites": 344,
+    "residual": 142,
+    "sha256": "e3cd1528b4bd70cb02c4e8b5fa354b958b3ead39a7b2a0a8ddcffa49f5c23764",
+    "wasm": {
+      "approved": 202,
+      "sites": 344,
+      "residual": 142
+    }
   },
   "rung2": {
     "vectors": 294,
-    "passed": 2,
-    "mutations": 3
+    "events": 2653,
+    "unique": 119,
+    "observer": {
+      "origin": 177,
+      "dependent": 5,
+      "ignored": 2
+    },
+    "passed": 122,
+    "mutations": [
+      [
+        "place+1",
+        "place+2"
+      ],
+      [
+        "bits&4",
+        "bits&2"
+      ],
+      [
+        "bits|2",
+        "bits|4"
+      ],
+      [
+        "first[i]=prev",
+        "first[i]=0"
+      ],
+      [
+        "accepted or refused",
+        "accepted and refused"
+      ],
+      [
+        "number>=limit",
+        "number>limit"
+      ],
+      [
+        "if repeated: return 2",
+        "if repeated: return 1"
+      ],
+      [
+        "links&31",
+        "links&15"
+      ],
+      [
+        "links=links|64",
+        "links=links|32"
+      ],
+      [
+        "b\"served-v2\"",
+        "b\"served-v3\""
+      ],
+      [
+        "dst[x+1]=1",
+        "dst[x+1]=2"
+      ]
+    ]
+  },
+  "mixed_integration": {
+    "origin": 177,
+    "dependent": 5,
+    "ignored": 2
   },
   "rung3": null,
   "commands": [
@@ -37,6 +99,10 @@
       "exit": 0
     },
     {
+      "command": "cargo test --offline --locked -p exact-engine-origin -p exact-engine-origin-development --all-features -- --test-threads=1",
+      "exit": 0
+    },
+    {
       "command": "$LASER test cases.lsrk",
       "exit": 0
     },
@@ -51,6 +117,50 @@
     {
       "command": "$LASER test cases.lsrk",
       "exit": 1
+    },
+    {
+      "command": "$LASER test cases.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test cases.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test cases.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test cases.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test cases.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test cases.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test cases.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test cases.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build origin.lsrk --target=wasm32 --release --lean -o origin.wasm",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 --crate-name eo_k --crate-type rlib -O -L native=. -l static=origin abi/origin.rs -o libeo_k.rlib",
+      "exit": 0
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-engine-origin -p exact-engine-origin-development --all-features -- --test-threads=1",
+      "exit": 0
     }
   ]
 }

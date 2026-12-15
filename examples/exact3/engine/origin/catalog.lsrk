@@ -1,0 +1,155 @@
+// The schema loan is a private projection of an admitted plan. Seven
+// little-endian words precede the name and field records. Names carry a
+// byte count. Each field has type, nullable, name, entity and enum members.
+// Neither the Rust type indices nor this representation enter the hash.
+fn eo_part(edit h: FixedArray[u32, 8], edit w: FixedArray[u32, 64], n: u64, s: Slice[u8]) -> u64:
+	for i in 0..<4:
+		let prefix=ca_feed(edit v: h, edit w:, at: n+as_u64(i), byte: as_u8(s.len>>(24-i*8)))
+	for i in 0..<s.len:
+		let body=ca_feed(edit v: h, edit w:, at: n+4+as_u64(i), byte: s[i])
+	return n+4+as_u64(s.len)
+
+fn eo_named(edit h: FixedArray[u32, 8], edit w: FixedArray[u32, 64], n: u64, s: Slice[u8], p: u32) -> u64:
+	let name=s.tail(p+4).take(s.read_u32_le(p))
+	return eo_part(edit h:, edit w:, n:, s: name)
+
+fn eo_decimal(edit h: FixedArray[u32, 8], edit w: FixedArray[u32, 64], n: u64, count: u32) -> u64:
+	var digits: FixedArray[u8, 10]=fixed_new()
+	var i: u32=10
+	var x=count
+	while x>0:
+		i-=1
+		digits[i]=as_u8(48+x%10)
+		x=x/10
+	return eo_part(edit h:, edit w:, n:, s: digits.as_slice().tail(i))
+
+fn eo_scalar(edit h: FixedArray[u32, 8], edit w: FixedArray[u32, 64], n: u64, kind: u32) -> u64:
+	if kind==2: return eo_part(edit h:, edit w:, n:, s: b"number")
+	if kind==3: return eo_part(edit h:, edit w:, n:, s: b"bool")
+	return eo_part(edit h:, edit w:, n:, s: b"string")
+
+fn eo_after(s: Slice[u8], at: u32) -> u32:
+	return at+4+s.read_u32_le(at)
+
+fn eo_name(s: Slice[u8], index: u32) -> u32:
+	var p=eo_after(s:, at: 28)
+	for i in 0..<index:
+		let entity=eo_after(s:, at: p+8)
+		let members=eo_after(s:, at: entity)
+		let count=s.read_u32_le(members)
+		p=members+4
+		for j in 0..<count: p=eo_after(s:, at: p)
+	return p+8
+
+@export_abi
+pub fn eo_shape_id(s: Slice[u8]) -> u32:
+	let flags=s.read_u32_le(0)
+	let start=s.read_u32_le(4)
+	let fields=s.read_u32_le(8)
+	let key=s.read_u32_le(12)-start
+	let second=s.read_u32_le(16)
+	var h=ca_start()
+	var w: FixedArray[u32, 64]=fixed_new()
+	var n=eo_part(edit h:, edit w:, n: 0, s: s.tail(32).take(s.read_u32_le(28)))
+	n=eo_named(edit h:, edit w:, n:, s:, p: eo_name(s:, index: key))
+	if (flags&64)!=0:
+		let ranked=(flags&4)!=0
+		if second==0xffffffff and not ranked:
+			n=eo_part(edit h:, edit w:, n:, s: b"served")
+		else:
+			n=eo_part(edit h:, edit w:, n:, s: b"served-v2")
+			if second==0xffffffff:
+				n=eo_part(edit h:, edit w:, n:, s: b"1")
+			else:
+				n=eo_part(edit h:, edit w:, n:, s: b"2")
+			if ranked:
+				n=eo_part(edit h:, edit w:, n:, s: b"position")
+			else:
+				n=eo_part(edit h:, edit w:, n:, s: b"key")
+			if second!=0xffffffff:
+				let p=eo_name(s:, index: second-start)
+				n=eo_named(edit h:, edit w:, n:, s:, p:)
+	var p=eo_after(s:, at: 28)
+	for i in 0..<fields:
+		let kind=s.read_u32_le(p)
+		if s.read_u32_le(p+4)!=0: n=eo_part(edit h:, edit w:, n:, s: b"option")
+		n=eo_named(edit h:, edit w:, n:, s:, p: p+8)
+		let entity=eo_after(s:, at: p+8)
+		let named=s.read_u32_le(entity)!=0
+		let members=eo_after(s:, at: entity)
+		let count=s.read_u32_le(members)
+		p=members+4
+		if named:
+			n=eo_part(edit h:, edit w:, n:, s: b"id")
+			n=eo_named(edit h:, edit w:, n:, s:, p: entity)
+			n=eo_scalar(edit h:, edit w:, n:, kind:)
+		else:
+			if count==0:
+				n=eo_scalar(edit h:, edit w:, n:, kind:)
+			else:
+				n=eo_part(edit h:, edit w:, n:, s: b"enum")
+				n=eo_decimal(edit h:, edit w:, n:, count:)
+		for j in 0..<count:
+			if not named: n=eo_named(edit h:, edit w:, n:, s:, p:)
+			p=eo_after(s:, at: p)
+	return ca_finish_hash(edit v: h, edit w:, n:)
+
+// Return the published word count. A capacity refusal leaves dst intact.
+// Header: id, shape, version, field count, primary count and pair, order
+// count, first projection, descending, second projection, source, prefix,
+// holding. Field triples follow in declaration order.
+@export_abi
+pub fn eo_catalog(s, app: Slice[u8], shape: u32, edit dst: Slice[u32]) -> u32:
+	let flags=s.read_u32_le(0)
+	let start=s.read_u32_le(4)
+	let fields=s.read_u32_le(8)
+	let key=eo_field_number(s.read_u32_le(12)-start)
+	let second=s.read_u32_le(16)
+	let projected=s.read_u32_le(20)
+	let ranked=(flags&4)!=0
+	let served=(flags&64)!=0
+	let total=fields+as_u32(ranked)
+	if dst.len<14 or total>(dst.len-14)/3: return 0
+	let id=ca_collection_id(app:, name: s.tail(32).take(s.read_u32_le(28)))
+	if id>0xffffffff: return 0
+	dst[0]=as_u32(id)
+	dst[1]=shape
+	dst[2]=1
+	dst[3]=total
+	dst[4]=1+as_u32(second!=0xffffffff)
+	dst[5]=key
+	dst[6]=0
+	if second!=0xffffffff: dst[6]=eo_field_number(second-start)
+	dst[7]=dst[4]
+	dst[8]=key
+	dst[9]=0
+	dst[10]=dst[6]
+	dst[11]=as_u32(served)
+	dst[12]=0
+	dst[13]=1
+	var p=eo_after(s:, at: 28)
+	for i in 0..<fields:
+		let number=eo_field_number(i)
+		let x=14+i*3
+		let kind=s.read_u32_le(p)
+		dst[x]=number
+		dst[x+1]=kind
+		if kind==2 and served and (number==key or number==dst[6]): dst[x+1]=1
+		dst[x+2]=s.read_u32_le(p+4)
+		let entity=eo_after(s:, at: p+8)
+		let members=eo_after(s:, at: entity)
+		let count=s.read_u32_le(members)
+		p=members+4
+		for j in 0..<count: p=eo_after(s:, at: p)
+	if ranked:
+		let x=14+fields*3
+		dst[x]=total
+		dst[x+1]=0
+		dst[x+2]=0
+		dst[7]=1
+		dst[8]=total
+		dst[10]=0
+	if projected!=0xffffffff:
+		dst[8]=eo_field_number(projected-start)
+		dst[9]=s.read_u32_le(24)
+	return 14+total*3
