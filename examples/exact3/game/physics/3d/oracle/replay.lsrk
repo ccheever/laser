@@ -1,0 +1,100 @@
+fn p3_rf(v: Slice[u8], at: u32) -> f32:
+	return f32_from_bits(v.read_u32_le(at))
+
+fn p3_replay_friction(v: Slice[u8]) -> bool:
+	let r=p3_friction(k00: p3_rf(v:, at: 0), k01: p3_rf(v:, at: 4), k11: p3_rf(v:, at: 8), rhs0: p3_rf(v:, at: 12), rhs1: p3_rf(v:, at: 16))
+	return r==v.read_u64_le(20)
+
+fn p3_rvec(v: Slice[u8], at: u32) -> GMV3:
+	return GMV3(x: p3_rf(v:, at:), y: p3_rf(v:, at: at+4), z: p3_rf(v:, at: at+8))
+
+fn p3_rq(v: Slice[u8]) -> GMQuat:
+	return GMQuat(x: p3_rf(v:, at: 0), y: p3_rf(v:, at: 4), z: p3_rf(v:, at: 8), w: p3_rf(v:, at: 12))
+
+fn p3_rsym(v: Slice[u8], at: u32) -> P3Sym:
+	return P3Sym(xx: p3_rf(v:, at:), yy: p3_rf(v:, at: at+4), zz: p3_rf(v:, at: at+8), xy: p3_rf(v:, at: at+12), xz: p3_rf(v:, at: at+16), yz: p3_rf(v:, at: at+20))
+
+fn p3_expect(v: Slice[u8], at: u32, x: f32) -> bool:
+	return f32_to_bits(x)==v.read_u32_le(at)
+
+fn p3_expect_vec(v: Slice[u8], at: u32, x: GMV3) -> bool:
+	return p3_expect(v:, at:, x: x.x) and p3_expect(v:, at: at+4, x: x.y) and p3_expect(v:, at: at+8, x: x.z)
+
+fn p3_expect_q(v: Slice[u8], at: u32, q: GMQuat) -> bool:
+	return p3_expect_vec(v:, at:, x: GMV3(x: q.x, y: q.y, z: q.z)) and p3_expect(v:, at: at+12, x: q.w)
+
+fn p3_replay_integrate(v: Slice[u8]) -> bool:
+	let r=p3_integrate_quat(q: p3_rq(v), omega: p3_rvec(v:, at: 16), dt: p3_rf(v:, at: 28))
+	if r.status==2: return v.read_u32_le(32)==0x40000000
+	return r.status==0 and v.read_u32_le(32)==0 and p3_expect_q(v:, at: 36, q: r.q)
+
+fn p3_replay_canonical(v: Slice[u8]) -> bool:
+	var words: FixedArray[u32, 4]=fixed_new()
+	for i in 0..<4: words[i]=v.read_u32_le(i*4)
+	var dst: FixedArray[u32, 4]=fixed_new()
+	let status=pc_check_values(src: words.as_slice(), edit dst: dst.as_mut_slice(), count: 4, q_at: 0)
+	if status==2: return v.read_u32_le(16)==0x40000000
+	if status!=0 or v.read_u32_le(16)!=0: return false
+	for j in 0..<4:
+		if dst[j]!=v.read_u32_le(20+j*4): return false
+	return true
+
+fn p3_replay_tangent(v: Slice[u8]) -> bool:
+	let t=pc_tangent_2d(GMV2(x: p3_rf(v:, at: 0), y: p3_rf(v:, at: 4)))
+	return p3_expect(v:, at: 8, x: t.x) and p3_expect(v:, at: 12, x: t.y)
+
+fn p3_replay_basis(v: Slice[u8]) -> bool:
+	let b=p3_tangent_basis_3d(p3_rvec(v:, at: 0))
+	return p3_expect_vec(v:, at: 12, x: b.first) and p3_expect_vec(v:, at: 24, x: b.second)
+
+fn p3_replay_multiply(v: Slice[u8]) -> bool:
+	let r=p3_mul_vec(m: p3_rsym(v:, at: 0), v: p3_rvec(v:, at: 24))
+	return p3_expect_vec(v:, at: 36, x: r)
+
+fn p3_replay_inertia(v: Slice[u8]) -> bool:
+	let m=p3_world_inv_inertia(q: p3_rq(v), local: p3_rsym(v:, at: 16))
+	let diag=GMV3(x: m.xx, y: m.yy, z: m.zz)
+	let cross=GMV3(x: m.xy, y: m.xz, z: m.yz)
+	return p3_expect_vec(v:, at: 40, x: diag) and p3_expect_vec(v:, at: 52, x: cross)
+
+fn p3_replay_turn(v: Slice[u8]) -> bool:
+	facets fuel
+	let q=p3_rq(v)
+	let i=p3_rsym(v:, at: 16)
+	let spin=p3_rvec(v:, at: 40)
+	let n=p3_rvec(v:, at: 52)
+	let h=p3_rf(v:, at: 64)
+	let p=PcPoint(x: f64_from_bits(v.read_u64_le(72)), y: f64_from_bits(v.read_u64_le(80)), z: f64_from_bits(v.read_u64_le(88)))
+	let state=P3Turn(rate: spin, held: v.read_u32_le(68)!=0, momentum: p)
+	let tag=p3_classify(i)
+	if tag!=v.read_u32_le(96): return false
+	if not p3_expect(v:, at: 100, x: p3_bound(q:, i:, tag:, state:)): return false
+	if not p3_expect_vec(v:, at: 104, x: p3_project(q:, i:, tag:, state:, normal: n)): return false
+	let turn=p3_begin(q:, i:, tag:, state:, h:)
+	if not p3_expect_vec(v:, at: 116, x: turn.rate): return false
+	let next=p3_integrate_quat(q:, omega: turn.rate, dt: h)
+	if next.status!=0: return false
+	let after=p3_finish(q: next.q, i:, tag:, state:, turn:)
+	if not p3_expect_vec(v:, at: 128, x: after.rate): return false
+	if after.held!=(v.read_u32_le(140)!=0): return false
+	if f64_to_bits(after.momentum.x)!=v.read_u64_le(144): return false
+	if f64_to_bits(after.momentum.y)!=v.read_u64_le(152): return false
+	return f64_to_bits(after.momentum.z)==v.read_u64_le(160)
+
+// The Rust Option has no observable payload when absent. A K loan can
+// still have bytes there from the preceding turn. The guard must reject a
+// stale payload even if that payload reconstructs the same f32 spin.
+fn p3_internal_checks() -> bool:
+	let x=PcPoint(x: 1.0, y: 0.0, z: 0.0)
+	let y=PcPoint(x: 0.0, y: 1.0, z: 0.0)
+	if not pc_point_eq(a: p3_longer(a: x, b: y), b: y): return false
+	if not pc_point_eq(a: p3_longer(a: y, b: pc_point_zero()), b: y): return false
+	if not p3_converged(error2: 1.0e-26, norm2: 1.0): return false
+	if p3_converged(error2: 1.01e-26, norm2: 1.0): return false
+	let q=GMQuat(x: 0.0, y: 0.0, z: 0.0, w: 1.0)
+	let i=P3Sym(xx: 2.0, yy: 3.0, zz: 5.0, xy: 0.0, xz: 0.0, yz: 0.0)
+	let stale=PcPoint(x: 1.0, y: 1.0, z: 1.40000001)
+	let rate=GMV3(x: 2.0, y: 3.0, z: 7.0)
+	let body=P3Spin(rot: q, inverse: i, axes: P3Axes.Free, spin: rate, held: false, momentum: stale)
+	let free=p3_free_spin(body)
+	return free.active and free.momentum.z==1.4
