@@ -48,19 +48,8 @@ def patch(src):
         let c=view.camera_translation();
         assert!(crate::g2::g2_pixel_view(c.x.to_bits(),c.y.to_bits(),c.z.to_bits(),view.snapping(),seed,out).unwrap());
     }''')
-    replace('pixel','if !factor.is_finite()', '        self\n','''
-        let key=layer as u16 as u32;
-        let table:Vec<_>=self.parallax.iter().flat_map(|&(l,f)|[l as u16 as u32,f.to_bits()]).collect();
-        match crate::g2::g2_parallax_check(key,factor.to_bits(),&table).unwrap(){
-            294=>refusal::parallax(layer.into(),factor),
-            295=>refusal::parallax_twice(layer.into()),
-            0=>self.parallax.push((layer,factor)),
-            _=>unreachable!(),
-        }''')
-    replace('pixel','if crate::has_fault(faults, Fault2d::NoParallax)','    }\n\n    fn report','''
-        let table:Vec<_>=self.options.parallax.iter().flat_map(|&(l,f)|[l as u16 as u32,f.to_bits()]).collect();
-        f32::from_bits(crate::g2::g2_parallax(layer as u16 as u32,&table,
-            crate::has_fault(faults,Fault2d::NoParallax)).unwrap())''')
+    from . import pixel
+    pixel.patch(src)
     replace('numbers','let scale = number.size','let glyph = font::builtin_glyph','''
         #[cfg(debug_assertions)]
         let metrics=state.debug.number_metrics;

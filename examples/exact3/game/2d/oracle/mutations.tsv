@@ -254,3 +254,4 @@ sprite	if row[0]==3: row[3]=value[0]	if row[0]!=3: row[3]=value[0]
 sprite	row[9]=0xffffffff	row[9]=0xfffffffe
 project	points[6]=bounds[0]	points[6]=bounds[1]
 project	box_words[4]=z	box_words[4]=y
+pixel	pair[1]=factor	pair[1]=0xffffffff
