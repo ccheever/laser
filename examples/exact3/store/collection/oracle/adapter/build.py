@@ -534,6 +534,8 @@ path="lib.rs"
     run=p/'window/run.rs'
     run.write_text(run.read_text().replace('Map<Vec<u8>, Arc<Held>>', 'super::view_index::Index<Arc<Held>>').replace('Map<Vec<u8>, Vec<u8>>','super::view_index::Index<Vec<u8>>'))
     mod.write_text(mod.read_text().split('struct Lease {')[0].replace('    serial: u64,\n    grant: u64,','    session: [u64;3],')+Path('oracle/adapter/lease.rs').read_text())
+    mod.write_text(mod.read_text().replace('Option<Box<dyn ViewObserver>>','Option<Box<Lease>>'))
+    replace(mod,'active_mut','self.lease.as_deref_mut().expect("active lease")')
     replace(change,'end','if k::col_lease_close(&mut self.session,grant.unwrap_or_default(),grant.is_some()).unwrap(){self.lease=None}')
     replace(change,'invalidate','if k::col_lease_note(&mut self.h,3,0).unwrap(){self.points.clear()}')
     change.write_text(change.read_text().replace('self.refresh = true;', 'k::col_lease_note(&mut self.h,2,0).unwrap();').replace('self.coverage,','self.h[10]!=0,').replace('self.head = Some(seq);','k::col_lease_note(&mut self.h,1,seq).unwrap();').replace('let mut count = [self.point_bytes as u64];','').replace('&mut count,','&mut self.h[13..14],').replace('self.point_bytes = count[0] as usize;',''))

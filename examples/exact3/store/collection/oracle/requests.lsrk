@@ -73,3 +73,26 @@ pub fn test_col_notice_walk() -> bool:
 	pair[5]=1
 	if col_values_equal(meta: pair.as_slice(),bytes: b"",edit h: h.as_mut_slice()): return false
 	return not col_values_equal(meta: pair.as_slice().take(5),bytes: b"",edit h: h.as_mut_slice())
+
+@export_abi
+pub fn test_col_refresh() -> bool:
+	var a: FixedArray[u64,5]=fixed_new()
+	var b: FixedArray[u64,5]=fixed_new()
+	b[4]=9223372036854775808
+	if not col_lease_equal(a: a.as_slice(),b: b.as_slice(),prefix: true,payload: false): return false
+	if col_lease_equal(a: a.as_slice().take(4),b: b.as_slice(),prefix: true,payload: false): return false
+	if col_lease_equal(a: a.as_slice(),b: b.as_slice().take(4),prefix: true,payload: false): return false
+	if col_lease_equal(a: a.as_slice(),b: b.as_slice(),prefix: false,payload: true): return false
+	for i in 0..<5:
+		b[i]=2
+		if col_lease_equal(a: a.as_slice(),b: b.as_slice(),prefix: true,payload: true): return false
+		a[i]=2
+	if col_lease_equal(a: a.as_slice(),b: b.as_slice(),prefix: true,payload: false): return false
+	if not col_lease_equal(a: a.as_slice(),b: b.as_slice(),prefix: true,payload: true): return false
+	if col_refresh(plan: 7,done: 0,hit: false)!=1: return false
+	if col_refresh(plan: 7,done: 1,hit: true)!=5: return false
+	if col_refresh(plan: 7,done: 1,hit: false)!=3: return false
+	if col_refresh(plan: 11,done: 1,hit: true)!=4: return false
+	if col_refresh(plan: 11,done: 1,hit: false)!=2: return false
+	if col_refresh(plan: 8,done: 0,hit: false)!=2: return false
+	return col_refresh(plan: 8,done: 2,hit: false)==3
