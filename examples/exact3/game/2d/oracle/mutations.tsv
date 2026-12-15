@@ -63,7 +63,7 @@ shape	radius>y	radius>=y
 shape	hy=ay+radius	hy=ay-radius
 shape	hx=ax+gm_abs(y/length)	hx=ax+gm_abs(x/length)
 shape	hx=hw	hx=radius
-admit	pixels==0 or pixels	pixels==1 or pixels
+admit	pixels==0 or (pixels	pixels==1 or (pixels
 admit	w%cols!=0	w%cols==0
 admit	h%rows!=0	h%rows==0
 flat	1+(count-1)/columns	1+count/columns
@@ -263,3 +263,4 @@ hudlayout	while at<text.len and count<256:	while at<=text.len and count<256:
 flatplan	columns==0: return 1	columns==0: return 2
 colour	pixel>0x3fffffff:	pixel>=0x3fffffff:
 colour	if start>rgba.len:	if start>=rgba.len:
+admit	pixels>0x3fffffffffffffff: return 2	pixels>=0x3fffffffffffffff: return 2

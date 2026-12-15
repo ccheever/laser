@@ -488,6 +488,9 @@ fn atlases() {
         row("colour",&[i,lo,hi]);
     }
     for [w, h, c, r, n] in [
+        [0x7fffffff, 0x80000001, 0, 0, 0],
+        [0x80000000, 0x80000000, 0, 0, 0],
+        [u32::MAX, u32::MAX, 1, 1, 0],
         [64, 64, 4, 4, 12288],
         [64, 64, 5, 4, 16384],
         [0, 1, 1, 1, 0],
@@ -503,10 +506,13 @@ fn atlases() {
             exact_game_2d::Atlas::new([w, h], [c, r], vec![0; n as usize])
         });
         let code = if let Err(e) = result {
-            let msg = e.downcast_ref::<String>().unwrap();
-            if msg.contains("grid") {
+            let msg = reason(e);
+            if msg.contains("multiply with overflow") {
+                2
+            } else if msg.contains("grid") {
                 201
             } else {
+                assert!(msg.contains("pass four bytes a pixel"), "{msg}");
                 200
             }
         } else {

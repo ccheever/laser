@@ -1,8 +1,8 @@
-// Validate in Rust's order. The image must fit before checking the grid.
 @export_abi
 pub fn g2_atlas_new(w, h, cols, rows: u32, bytes: u64) -> u32:
 	let pixels=as_u64(w)*%as_u64(h)
-	if pixels==0 or pixels>0x3fffffffffffffff or (pixels<<2)!=bytes: return 200
+	if pixels>0x3fffffffffffffff: return 2
+	if pixels==0 or (pixels<<2)!=bytes: return 200
 	if cols==0 or rows==0: return 201
 	if w%cols!=0 or h%rows!=0: return 201
 	return 0

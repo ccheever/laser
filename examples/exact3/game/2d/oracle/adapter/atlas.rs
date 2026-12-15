@@ -4,6 +4,7 @@ impl Atlas {
         let [c, r] = grid;
         match crate::g2::g2_atlas_new(w, h, c, r, rgba.len() as u64).unwrap() {
             0 => Self { size, grid, rgba },
+            2 => panic!("attempt to multiply with overflow"),
             200 => refusal::atlas_size(w, h, w as usize * h as usize * 4, rgba.len()),
             201 => refusal::atlas_grid(c, r, w, h),
             _ => unreachable!(),

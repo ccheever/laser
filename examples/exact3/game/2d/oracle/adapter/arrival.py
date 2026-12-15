@@ -22,6 +22,8 @@ fn hud_slots() {
 #[test]
 fn atlas_pixels() {
     use exact_game_2d::Atlas;
+    let err=std::panic::catch_unwind(|| Atlas::new([1<<31,1<<31],[0,0],vec![])).err().unwrap();
+    assert_eq!(err.downcast_ref::<&str>(),Some(&"attempt to multiply with overflow"));
     let a=Atlas::new([2,2],[2,2],(0..16).collect());
     assert_eq!(a.size(),[2,2]);
     for i in 0..4 {
