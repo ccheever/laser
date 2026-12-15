@@ -9,14 +9,6 @@ store/file-host/powercut/guest.rs,555,src,untouched,0,,group probes
 store/file-host/powercut/ledger.rs,368,src,untouched,0,,group probes
 store/file-host/src/lib.rs,960,src,untouched,0,,group store
 store/file-host/src/native/clean_tests.rs,97,test,untouched,0,,group store
-store/file-host/src/native/create_tests.rs,278,test,untouched,0,,group native
-store/file-host/src/native/explore_tests/readers_tests/head_sync_tests/r4_tests.rs,329,test,untouched,0,,group native
-store/file-host/src/native/explore_tests/readers_tests/head_sync_tests/r4_tests/admission_tests.rs,255,test,untouched,0,,group native
-store/file-host/src/native/explore_tests/readers_tests/head_sync_tests/r4_tests/families.rs,265,src,untouched,0,,group native (test fixture)
-store/file-host/src/native/explore_tests/readers_tests/head_sync_tests/r4_tests/frontiers.rs,651,src,untouched,0,,group native (test fixture)
-store/file-host/src/native/explore_tests/readers_tests/head_sync_tests/r4_tests/host_edges.rs,739,src,untouched,0,,group native (test fixture)
-store/file-host/src/native/explore_tests/readers_tests/head_sync_tests/r4_tests/resume_cuts.rs,158,src,untouched,0,,group native (test fixture)
-store/file-host/src/native/mod.rs,1056,src,untouched,0,,group native
 store/file-host/tests/collection_probe.rs,6,test,untouched,0,,group probes
 store/file-host/tests/comparison/isolated.rs,244,test,untouched,0,,group probes
 store/file-host/tests/comparison/main.rs,29,test,untouched,0,,group probes
@@ -32,10 +24,6 @@ store/file-host/tests/comparison/vfs.rs,203,test,untouched,0,,group probes
 store/file-host/tests/comparison/workload.rs,1358,test,untouched,0,,group probes
 store/file-host/tests/comparison/write.rs,350,test,untouched,0,,group probes
 store/file-host/tests/native/clean.rs,681,test,untouched,0,,group store
-store/file-host/tests/native/mod.rs,1161,test,untouched,0,,group native
 store/file-host/tests/native/pace.rs,751,test,untouched,0,,group store
 store/file-host/tests/native/slices.rs,1242,test,untouched,0,,group store
-store/file-host/tests/native_collection.rs,21,test,untouched,0,,group native
-store/file-host/tests/native_conformance.rs,103,test,untouched,0,,group native
-store/file-host/tests/partition/mod.rs,49,test,untouched,0,,group native
 store/file-host/tests/sqlite_sync.rs,49,test,untouched,0,,group probes
