@@ -64,7 +64,5 @@ def overlay(src):
         if crate::ffi::pc_pair_new(id(a),id(b),&mut y).unwrap(){
             Ok(Self{low:key(y[0]),high:key(y[1])})
         }else{Err(crate::StepError::Invalid("pair endpoints"))}''')
-    assert s.count("row!(ManifoldKey,")==1
-    s=s.replace("row!(ManifoldKey,", "row!(PcManifoldMetadata,")
-    s+=(Path(__file__).parent/"manifold.rs").read_text()
-    p.write_text(s)
+    from .fixed import overlay as fixed
+    p.write_text(fixed(s))

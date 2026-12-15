@@ -274,6 +274,9 @@ fn pc_boundary_checks() -> bool:
 	return one.code==0 and ids[0]==7
 
 pub fn test_extra_schema() -> bool:
+	var body: FixedArray[u32, 7]=fixed_new()
+	if pc_rigid_default(edit fields: body.as_mut_slice().take_mut(6))!=0: return false
+	if pc_rigid_default(edit fields: body.as_mut_slice())!=7 or body[4]!=0x3f800000: return false
 	var fields: FixedArray[u64, 20]=fixed_new()
 	var small: FixedArray[u64, 1]=fixed_new()
 	if pc_row_kind(row: PC_ROW_SOLVERDIAGNOSTICS, index: 20)!=255: return false
