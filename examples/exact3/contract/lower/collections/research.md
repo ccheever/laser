@@ -58,13 +58,13 @@ dependency. Do not infer standalone lowering from ABI parity.
 The final harvest has 12 origin lowering tests, one row-kind test,
 six set tests and 32 served tests. The original source strings come
 from parse and format calls. Duplicate projections share a test. The
-348 distinct oracle answers include 24 axis decisions, 17 reach inputs,
+379 distinct oracle answers include 24 axis decisions, 17 reach inputs,
 nine held-carrier combinations and 70 work-bound samples. The latter
 use the original two bound functions on normal and perturbed counters.
-Eight private tests exercise state including stale completions, late
+Fourteen private tests exercise state including stale completions, late
 cancellation, retry, malformed events, output capacity and cache hits.
-All 356 passed on all three arms and on Wasm. Lean approved 936 of
-1,454 library sites and 1,550 of 2,121 Wasm suite sites. Runtime checks
+All 393 passed on all three arms and on Wasm. Lean approved 1,014 of
+1,577 library sites and 1,826 of 2,455 Wasm suite sites. Runtime checks
 remain at the other sites. The library counts include the shared prefix.
 
 The hosted test driver leaves the Cargo tests intact, replacing the
@@ -109,39 +109,93 @@ returned Rust collections. The theme path still needs kernel style
 math_with, scale substitution and folding, and dynamic Dimension
 resolution. No unchecked candidate is published by the K library.
 
-The work module in the original is test-only. Its fixtures, visit
-driver, repeated-pass and admission seeds still belong to Rust.
-The charging cells are K-owned during lowering. The test-only adverse
-set path scans actual named arguments for each field and feeds those
-matches into the same K packer. An earlier adapter merely adjusted
-visit counts after normal lookup. I replaced that path before the
-final run. The two K bound predicates are compared independently
-against Rust. The Rust tests still call their original bound helpers.
+### Work and the adapter
 
-### Weak evidence and costs
+Work is a test-only source module. K builds the source fixture and
+decides the request sequence for counted, repeated, admitted and
+account trials. The host retains typed objects, executes dependency
+calls, compares the decoded object with the input Plan, and reads
+the clock for the timing print. The normal bound and two adverse
+traversals use K. The set seed feeds the matching argument positions
+into the real packer. The admission seed stores occupied site indices
+in an open-addressed table. A full-width offset remains usable. A
+probe cannot exceed the supplied capacity.
 
-The 34 hand-seeded mutants each produced a failing named K test.
-[The separate kmutate sample](oracle/mutations.tsv) tried four faults
-per production file, 28 total. It is a sample. The initial survivors
-included an exact-fit frame, subject length, region charging, single
-local capacity, malformed cache, short pointer scratch, disallowed
-grid rows, nested positive bounds and a fully claimed margin mask.
-After refactoring the packing helper and adding type projection, a
-new sample exposed empty draft keys and mismatched closing frames.
-Added tests reject all of these faults. The last sample had zero
-survivors and zero timeouts. The focused run may reject ill-typed
-mutations before executing tests. The hand-seeded gate requires
-a test failure.
+The unmodified module runs first-class alongside a second binding of
+the same test functions, including the account test file. The driver
+compares both test name sets before reporting the extra runs separately.
+The original Rust Work record is the transport type used by the tests.
+The charge points update the nine K counters. The independent vectors
+exercise five fixture sizes, ten site-offset sets and 70 bound cases.
+The dependency's argument_site_visits and the Plan decoder remain
+external calls. This evidence covers the helpers in origin/work.rs
+only. It gives no coverage to the runtime Plan implementation.
 
-The insertion sort for path conflict detection and linear draft-cache
-search can cost more than the Rust sort and hash map. Test corpora do
-not establish large-schema scaling. Input generation, expression
-compilation, admission and the account callback are outside the paired
-port workload. The adapter shares action projection code with the
-differential harness. Bugs in that projection need the unmodified
-integration tests to expose them. The work bound vectors perturb
-counters independently of live plans. None of the traces proves
-byte identity for untested plans or full crate ownership.
+### Silent-result audit and generated inputs
+
+The audit on 2f0700f0 found five variable-needle replay comparisons.
+The current compiler fixes that instruction. Using the shared exact
+comparison also rejects unequal lengths before reading a prefix.
+An additional test corrupts, truncates and extends byte strings.
+The join rejects duplicate declarations before compilation. There
+were no affected production calls in the group. The compiler's
+unknown-symbol, editable-loan and Wasm frame checks run in the full
+build. The silent findings for lower's shared vendor tree are outside
+this group's sources. The group has no Slice[i64] ABI, f32 literal
+arithmetic, platform math calls, serde codec or Unicode data tables.
+
+The seeded generator compares a million inputs each for reach-margin,
+GraphQL root pointers, served fetch acceptance, field pointers and
+duplicate declarations. It extracts the private reach and css_number
+bodies verbatim. Each iteration also varies syntax such as signs,
+whitespace, controls, empty segments, escaped delimiters, invalid
+UTF-8 and 126 to 128 pointer tokens. The rejected malformed byte cases
+are checked at the input boundary since Rust strings exclude invalid
+UTF-8. Field pointers now use a stable, bottom-up merge with linear
+scratch. In a fresh interner the field ordinal is its symbol. One
+map plane records the last assignment and the other the first span
+for an invalid pointer.
+
+A second fixed seed compares a million theme expressions and a million
+direct alias lookups against the unmodified private measure_length_in.
+Both sides call the kernel for math, substitution and folding. The K
+side selects names, kinds, shadowing, depth and alias operations. A
+million random bit patterns also check cl_col_normalize against
+calc::narrow. Sixteen committed boundary vectors include NaN, signed
+zero, both infinities and the clamp endpoints. The reference returns
+positive zero for NaN and for a small negative value rounded to zero.
+Both require an exact zero result. No test pins NaN payload bits.
+
+### Fault detection and limitations
+
+All 45 hand-seeded mutants yielded a named K test failure. The separate
+[kmutate sample](oracle/mutations.tsv) tried 40 faults in work.lsrk and
+four in each other file. Sixty-three were refused. The one equivalent
+early-exit removal is in [mutation-survivors.tsv](mutation-survivors.tsv).
+The first work run exposed a missing oversized-input case and an infinite
+probe after removing the capacity guard. A full table now bounds that
+loop. Another run exposed untested vertical and horizontal gap guards.
+The new cases reject those changes. No final mutant timed out.
+A focused mutation may be rejected before the test runs. Only the
+explicit seeds require a failing named test.
+
+The binding check instruments successful native returns. A baseline
+run must record every binding. A second run selects one test per
+binding, forces that entry to return a successful default without
+calling K and requires a recorded bypass and a failing test. The first
+selection of short test names exposed 21 cases where the default
+value was acceptable. The missing call was visible in the trace.
+The stronger gate uses a test with an observable result from the same
+entry, including separate refusal and output cases. These extra probes
+do not count as upstream tests.
+
+The draft-cache search is linear. The borrowed non-dense field mapping
+can also require repeated scans. The normal adapter uses dense field
+ordinals. The performance sample excludes input generation, expression
+compilation, admission and the account callback. The bridge shares
+action projection code with the differential harness, so the upstream
+integration tests are important independent checks. Per-case traces
+alone cannot establish whole-plan identity.
 
 ### Authoring friction
 
@@ -162,3 +216,9 @@ the entire joined grammar for every changed comparison.
 longer in all nine pairs. Joint peak RSS was again 3,840 KiB. This is
 one process with two code paths and cannot attribute memory to either
 one. It also cannot predict the cost of lowering a whole collection.
+
+
+[The current paired run](oracle/bench-collections.txt) on the same
+compiler measured medians of 14.458 ms in Rust and 32.847 ms through K
+for 50,000 calls. Joint peak RSS was 3,840 KiB. K took longer in all
+nine pairs. Shared machine load changed the absolute times.
