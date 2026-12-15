@@ -1,0 +1,28 @@
+from "types.lsrk" import TuiWorkerConfig
+
+pub record TuiWorkerConfigRow:
+	owner: u64
+	token: u64
+	data: TuiWorkerConfig
+
+pub fn tui_worker_config_create(edit rows: Arena[TuiWorkerConfigRow],item: TuiWorkerConfigRow) -> u32:
+	facets fuel
+	let slot=rows.len
+	if rows.push(item): return slot
+	return 0xffffffff
+
+pub fn tui_worker_config_find(rows: Arena[TuiWorkerConfigRow],owner,token: u64) -> u32:
+	facets fuel
+	var i=rows.len
+	while i!=0:
+		i-=1
+		let r=rows.at(i)
+		if r.owner==owner and r.token==token: return i
+	return 0xffffffff
+
+pub fn tui_worker_config_edit(edit rows: Arena[TuiWorkerConfigRow],slot: u32,item: TuiWorkerConfigRow) -> bool:
+	requires slot<rows.len
+	let r=rows.at(slot)
+	if r.owner!=item.owner or r.token!=item.token: return false
+	rows[slot]=item
+	return true

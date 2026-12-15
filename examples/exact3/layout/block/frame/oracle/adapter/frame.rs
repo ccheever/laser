@@ -13,7 +13,7 @@ impl BlockFrame{
         if fr(&[27,4,rule_code(rule)])!=0{self.flow.omitted=Some(rule)}self
     }
     pub fn with_block_alignment(mut self)->Self{
-        if frame_call(&[2,5])[3]!=0{self.flow.justify=Some(&flow::ALIGNMENT)}self
+        self.flow.justify=frame_call(&[2,5])[3];self
     }
     pub fn with_inline_policies(mut self,bands:Option<BandResolver>,balance:Option<exact_text::lines::BalancePolicy>)->Self{
         let d=frame_call(&[27,4,bands.is_some() as u32,balance.is_some() as u32]);
@@ -43,7 +43,7 @@ impl MeasuredBlockFrame{
             _=>unreachable!()
         };
         Self{shape_bands:None,held:None,inline:None,follows:None,font_services:None,kind,space,metrics:Default::default(),
-            phase:Phase::Init,index:0,inline_run_index:0,after_block:false,child:None,paragraph:None,justify:None,arena:None,
+            phase:Phase::Init,index:0,inline_run_index:0,after_block:false,child:None,paragraph:None,justify:0,arena:None,
             #[cfg(debug_assertions)]exclusion_visits:0,#[cfg(debug_assertions)]exclusion_reported:0,
             children:Default::default(),extras:None,cursor:LayoutSum::ZERO,leading:Default::default(),resolved_leading:Z,
             pending:Default::default(),cleared_end_margin:false,adjoins:false,separate:false,has_content:false,preceding_block:false,

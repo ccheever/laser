@@ -19,7 +19,14 @@ fn verify(dir: &Path, engine: &CoreEngine) {
         k.publication_contract_revision()
     );
     assert_eq!(r.local_imports(), k.local_imports());
-    assert_eq!(r.name_at(&path), k.name_at(&path));
+    for query in [
+        &path,
+        &path.join("."),
+        &dir.join("./app.contract"),
+        &dir.join("unknown"),
+    ] {
+        assert_eq!(r.name_at(query), k.name_at(query));
+    }
     assert_eq!(r.revision(), k.revision());
     assert_eq!(r.verify("x", file), k.verify("x", file));
     for found in crate::fixture::mounted() {
@@ -166,17 +173,19 @@ pub fn missing_calls() {
         return;
     }
     for (i, name) in ENTRIES.iter().enumerate() {
-        let out = std::process::Command::new(std::env::current_exe().unwrap())
-            .arg((i + 1).to_string())
-            .output()
-            .unwrap();
-        let err = String::from_utf8_lossy(&out.stderr);
-        assert!(
-            err.contains(&format!("omitted {name}"))
-                && err.contains("panicked at")
-                && !out.status.success(),
-            "missed {name}: {err}"
-        );
+        for (delta, action) in [(0, "omitted"), (1000, "replaced")] {
+            let out = std::process::Command::new(std::env::current_exe().unwrap())
+                .arg((i + 1 + delta).to_string())
+                .output()
+                .unwrap();
+            let err = String::from_utf8_lossy(&out.stderr);
+            assert!(
+                err.contains(&format!("{action} {name}"))
+                    && err.contains("panicked at")
+                    && !out.status.success(),
+                "missed {action} {name}: {err}"
+            );
+        }
         println!("{name}");
     }
     probe();

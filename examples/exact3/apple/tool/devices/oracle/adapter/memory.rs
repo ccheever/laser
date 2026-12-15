@@ -30,12 +30,14 @@ pub fn write_remembered(app: &Path, udid: &str) -> Result<()> {
         }
         let path = &paths[job[13] as usize];
         let (label, reply) = match job[16] {
-            1 => ("create", fs::create_dir_all(path)),
-            2 => ("write", fs::write(path, &d[..n as usize])),
-            3 => ("rename", fs::rename(&paths[1], path)),
+            1 => (16, fs::create_dir_all(path)),
+            2 => (13, fs::write(path, &d[..n as usize])),
+            3 => (17, fs::rename(&paths[1], path)),
             _ => unreachable!(),
         };
-        result = reply.map_err(|e| format!("{label} {}: {e}", path.display()).into());
+        result = reply.map_err(|e| {
+            simulator::message(label, &[&path.display().to_string(), &e.to_string()]).into()
+        });
         done = job[9..13].to_vec();
         done.resize(8, 0);
         done[5] = result.is_err().into();

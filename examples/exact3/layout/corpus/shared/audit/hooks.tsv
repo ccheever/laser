@@ -1,0 +1,4 @@
+file	line	class	was	became	result	seconds	source
+shared/hooks.lsrk	15	1	false	true	refused	2	if source.height<0: return false
+shared/hooks.lsrk	16	1	source.height<64	true	refused	2	if source.height<64:
+shared/hooks.lsrk	28	1	tag==0	true	refused	2	if tag==0: return true

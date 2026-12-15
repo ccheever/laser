@@ -1,0 +1,2 @@
+file	line	was	became	edit	reason
+shared/geometry.lsrk	57	4	5	frame.kind<=4 to frame.kind<=5	p3_geometry_create independently requires the same tag range before the store can edit an arena. The guard test for tag 5 observes the same precondition refusal.

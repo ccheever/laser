@@ -309,3 +309,52 @@ The run used `./check.sh` on macOS-27.0.1-arm64-arm-64bit with rustc 1.100.1 (20
 [observed] The assignment uses newline-delimited fields including the terminal empty field for its source line convention. The ledger matches all 66 supplied counts. A separate scan resolved the K names, variant payloads and grouped fields for the 996 public interface rows. The 27 Rust test files compare byte for byte with the oracle in the integrated workspace. The full stock workspace requires a Git dependency outside this package closure. The four-package test workspace preserves the original packages, tests, profile and libm version.
 
 [inferred] The strongest evidence is for this host and this test surface. The clean suite reaches all 37 modules in the fault inventory. The supplemental probes extend it to all referenced binding functions. This cannot certify every possible adapter path or replace a review of storage and failure ownership. The nine compile-time Rust methods require runtime calls in the adapter. Consumers that need const evaluation remain outside the integration result. Extremely close gesture thresholds can depend on the platform-level differences above. Allocation failure in host backing storage can abort the process. The K tracker was slower in the measured workload. No independent review or shipping change is claimed.
+
+## Shared timeline storage on 335a4d45
+
+[observed] The merge at b6a8643bd preserved the motion tree. All twelve
+groups had reached rung 3. No partial rows were recorded. An audit under
+the new storage rule identified two private collections, listed in
+[SEAMS.tsv](SEAMS.tsv). The 283 and 280 line counts cover whole original
+files. The earlier tests exercised K decisions on both paths. Rust still
+stored the resulting timeline payloads and clock origins. I reopened the
+timeline row first in 09d40ea12.
+
+[observed] The first nested import failed with a missing MotionPointer.
+The first storage test tried to edit a read-only slice returned by take.
+The first joined module had an unused timeline_row import.
+[Diagnostic output](oracle/timeline-preflight.log) records all three.
+The corrected probe imports the transitive closure from schema.lsrk, the
+test uses a separate undersized array, and the timeline reader uses the
+constructor for the missing binding outside the live prefix.
+
+[observed] The 492 checks accepted all 188 frozen records on native64 and
+wasm32. All 58 sums still require the joined entry module. The provider
+and consumer round-tripped all 188 records through three native arms.
+The library imports 34 records from the frozen file. The new
+[timeline sibling](shared/timeline_rows.lsrk) is compiled as a separate
+module. Its two standalone tests passed on all three native arms and
+in Node after a release wasm32 build with Lean.
+
+[observed] The [sample on 335a4d45](oracle/kmutate-335a4d45.tsv) uses
+seed 1, two faults per changed implementation and the committed vectors.
+The timeline wrapper and its sibling each refused both faults. The
+[other results](oracle/kmutate.tsv) retain their 2f0700f0 pin. The
+[old baseline](oracle/baseline-2f0700f0.json) is preserved. In an isolated
+run, replacing the result of each of the five timeline calls after K ran
+caused five to seven original tests to fail per substitution. This
+experiment keeps side effects intact. The combined checker records the
+failed test names alongside the existing call omission results.
+
+[observed] The timeline adoption passed `./check.sh` and `./check.sh layout`
+on compiler 335a4d45. All 77 inputs and three generated modules matched
+the benchmark digests. One scratch assertion compared the timeline
+library with the subsequent clock benchmark directory and raised
+`AssertionError` at the motion.lsrk digest comparison. Regenerating
+the timeline modules from the manifest gave byte-identical files.
+The library had 5,723 approved and 4,016 residual sites on both targets.
+All 53 tests passed on each native arm and Node wasm32. The run compared
+89,453 records, refused 638 fresh mutations with 29 controls and tested
+1,024 wide products. Stock and integrated passed 273 motion and 13
+web-motion tests each. All 408 binding omissions, 37 module omissions
+and five wrong answers were detected. No mutation receipts were reused.

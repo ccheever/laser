@@ -440,7 +440,7 @@ of the earlier symbol count. The concurrency issue still reproduces
 and the supplementary targets gave the same counts as before.
 
 
-## Aggregate verification on 335a4d45
+## Six-group verification on 335a4d45
 
 The six groups ran in GROUPS.tsv order. I checked the implementation
 and dependency digests of joined.json against suite.json. I then
@@ -456,3 +456,139 @@ complete source and four are replayed tests. Twelve are partial,
 including the waits integration test at rung 0. The remaining six
 are untouched. These counts give no credit for a host-side body
 executed by the comparison harness.
+
+## Worker registry and paint ingress
+
+At b6a8643bd7 the three most requested available groups each had
+two direct dependents. I reserved jobs before adding its first file.
+It feeds host_edits and launch. The five published paths are unchanged.
+
+The handle table replaces the private BTreeMap with an insertion
+ticket and a separate sorted permutation. Insertion shifts only the
+permutation. The ticket stays valid when the next string sorts before
+earlier strings. For example, open-10 precedes open-2 even if issued
+later. The sorted index determines which live work blocks a host.
+Wait rows refer to tickets. The three-word header tracks the unread
+suffix and retained prefix. A scan moves a retained row only to an
+earlier or equal slot. Both cursors reset only on the final zero.
+The channel projection consumes one sender per nonzero event.
+A worker that completed exactly at the deadline wins even when the
+actor wakes later. A late verdict preserves the frozen stage. A live
+timeout asks for the current stage. Closing drains replies with Closed.
+
+The paint row stores the full host and target identity. A style edit
+with no test ID differs from one with a present empty ID. Token aliases
+use the path and the resolved declaration span. All spans come from
+Span::at with source ID zero. A barrier drops the predecessor and the
+parsed design. K checks the previous weak reference's liveness before
+authorizing a cache hit. The host atomic operation reruns the K transition
+if its compare fails. This prevents a newer request from superseding an
+already publishing permit. The original queue tests still count both
+the read attempts and the unsuccessful supersession attempts.
+
+The local ordered index and wait queue are session-specific. The
+unchanged base snapshot 006 supplies decimal digits, byte comparison,
+UTF-8 and Unicode whitespace. No new dependency stand-in is involved.
+The Rust oracle calls private owners from child modules in a scratch
+copy. It records admission, sender delivery, error bytes and order.
+It also records permit observations and sends actual edits through
+Ingress. See [the projection rules](jobs/README.md).
+
+The first 12-fault paint sample accepted a change that reused the
+previous design when its host had the new host as a proper prefix.
+A new test goes from web#b to web and also checks web#c. All twelve
+faults were rejected on replay. The handle sample rejected ten of
+twelve. The two equivalent outcomes and their input contracts are in
+[jobs/mutation-survivors.tsv](jobs/mutation-survivors.tsv).
+The samples used 335a4d45, one worker and the jobs replay command.
+
+Seven paired process samples each checked one million host paths
+over a fixed set of 16 strings. The median time was 21.17 ms using
+Rust Path::components and 7.93 ms using ses_handle_valid through
+the generated ABI. Both accepted 562,500 strings per sample. Median
+peak RSS was 1.5 MiB for each process, with one K peak of 2.25 MiB.
+These samples ran on a shared machine and cover just this predicate.
+See [jobs/bench.json](jobs/bench.json).
+
+## Source path and writer adoption on 335a4d45
+
+The first inventory uses GROUPS.tsv as the authority for crate ownership.
+A line count is the sum of unique paths on that line at publication.
+Counts overlap across seams. An adopted interface has a real caller.
+Only a coverage change counts as a freed file. The two test-only partial
+rows have platform or timing blockers. The Contract compiler dependency
+of condition.rs belongs in NEEDS.md.
+
+The first slice moved the writer's retained paths, preimage, replacement
+and both lease names from Rust into K. The Rust host now projects a
+SesStaged image and the seven-word operation state. I compared
+Path::with_added_extension on trailing separators, dot components,
+dot-dot, hidden names and other Unix bytes. A new oracle observation
+checks the implicit holder, resource and release in the real registry.
+The 63 existing observations matched, including 14 filesystem traces.
+All 71 editing cases passed on four builds. Both omitting and replacing
+each of 15 binding results changed the observed behavior. All 39 targeted
+faults were refused. The broad samples rejected 32 of 36 changes after
+adding the missing boundaries. The remaining four outcomes are explained
+in the two mutation-survivors.tsv files.
+
+The first joined build refused unused imports when the consumer's whole
+test interface went into the production entry. The entry now imports
+only the operations used by production. The separate suite imports
+the full tested interface. Native O3, ASan/UBSan, Pilot and wasm32 passed
+964 cases. The added negative test also checks precondition trap 4 in
+both native builds and a Pilot contract violation.
+
+## Source index
+
+The numeric row module passes SesSourcePath ranges across files.
+The consumer gives the K index two initialized loans. Its path lookup
+uses Unix components so it treats an initial relative dot differently
+from a dot after an ordinary component. Path storage keeps the exact
+original spelling. The typed probe inserts at the head, middle and
+end, replaces with longer and shorter keys and tests an empty key at
+the end of the used bytes. A malformed index must return trap 4 before
+writing. The native harness compared 132,496 component pairs with
+Rust. The independent wrapper probe compared 10,000 inserts and
+replacements with Rust and checked both exact-capacity boundaries.
+
+The first component mutation could repeat the same root forever.
+I stopped its two native test processes after confirming the altered
+condition and added a forward-progress check. Additional cases now
+cover appending an empty path and violating the used-byte precondition.
+The final two samples rejected all 24 changes. The first independent
+source check required grouping the native imports before declarations.
+The combined entry already grouped them. The 549c1a092f joined check
+passed 968 cases on all four arms, including the updated archive and
+carrier cases. Native and wasm32 also ran the typed probes.
+
+## Ranked path adoption
+
+In authored.rs the adapter now gives ses_sources_path_add the rank and
+insertion mode from ses_sources_accept. The indexed spelling replaces a
+Rust path vector. ses_sources_path_rank resolves names by path. The
+adapter borrows a Path only at the API boundary. It retains graph
+discovery, parser spans and typed identity assembly. The row stays
+partial. Rerunning the adapter with a fixed zero result for one shift
+was inconclusive because the correct answer was also zero. Substituting
+a distinct answer after each K call now distinguishes all 23 calls,
+as does skipping each one. The independent suite matched 245 vectors,
+250 cases on every arm and rejected all 45 targeted mutations.
+
+## Parsed file bindings
+
+A capture lends the edit groups one arena of source ranges and Contract
+tree handles. Rebinding replaces the previous tree only after validating
+the extent. Two rank guard mutations were redundant with the first
+lookup. Negative consumers exercise both guards and the tree guard.
+
+The full joined build passed on both targets. The combined replay passed
+964 group tests and six shared tests on O3, ASan/UBSan, Pilot and wasm32.
+Separate consumers keep the large archive test frames off the borrowed
+arena graph. See BLOCKERS.md for the two rejected builds. Run
+`./check.sh joined` and `./check.sh k-only` for fresh builds.
+For a publication with no production import yet, `./check.sh seam`
+reruns the shared consumer on every target. It rebuilds the group
+sources and replay text in scratch, requiring the same hashes, compiler,
+provider set and counts before carrying forward the group results.
+The default check never uses this shortcut.

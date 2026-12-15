@@ -1,0 +1,85 @@
+// Admit UTF-8 once. This internal interface expects the checked job's
+// structural types (attribute, expression and child list arities).
+fn cl_controls_valid(q: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if q.len<27 or q.read_u32_le(0)!=q.len: return false
+  var ends: Arena[u32]=arena_new(0)
+  var p: u32=0
+  while p<q.len:
+    while ends.len>0 and ends.at(ends.len-1)==p:
+      ends.pop()
+    if q.len-p<9: return false
+    let end=q.read_u32_le(p)
+    if end>q.len or end<p+9 or q.read_u32_le(p+5)>end-p-9: return false
+    if ends.len>0 and end>ends.at(ends.len-1): return false
+    if not cl_text(q.tail(p+9).take(q.read_u32_le(p+5))): return false
+    let next=cl_controls_child(q:, p: p)
+    if next<end and not ends.push(end): return false
+    p=next
+  let arg=cl_controls_child(q:, p: 0)
+  return arg<q.len and q.read_u32_le(arg)<q.len
+
+@export_abi
+pub fn cl_controls_run(op: u32, q: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_controls_valid(q): return CL_NONE-1
+  let arg=cl_controls_child(q:, p: 0)
+  let list=q.read_u32_le(arg)
+  let nodes=q.read_u32_le(list)
+  let flag=as_u32(q[0+4])!=0
+  if op==1 and cl_controls_child(q:, p: list)<nodes: return cl_menus_check_menu_placement(q:, p: cl_controls_child(q:, p: list), edit dst:)
+  if op==2: return cl_menus_check_menu_remove(q:, list:, root: flag, edit dst:)
+  if op==3: return cl_menus_check_menu_keys(q:, list:, root: flag, edit dst:)
+  if op==4: return cl_menus_check_invoker(q:, list:, edit dst:)
+  if op==5: return cl_controls_reply(edit dst:, code: cl_menus_implied_closedby(q:, list:, alert: flag))
+  if op==6: return cl_popover_surface_check_authored(q:, list:, edit dst:)
+  if op==7: return cl_alert_parts_check_authored(q:, list:, edit dst:)
+  if op==8 and nodes<q.len: return cl_controls_reply(edit dst:, code: cl_popover_surface_implied(q:, list:, classes: nodes))
+  if op==9: return cl_tips_check(q:, list:, edit dst:)
+  if op==10 and nodes==q.len:
+    if flag and cl_same(a: q.tail(9).take(q.read_u32_le(5)), b: b"dialog"): return cl_controls_reply(edit dst:, code: 2)
+    return 0
+  if op==10 and nodes<q.len: return cl_alert_parts_alert_parts(q:, list:, nodes:, edit dst:)
+  if op==11: return cl_controls_control(q:, list:, edit dst:)
+  if op==12: return cl_controls_check_nesting(q:, arg:, edit dst:)
+  if op==13: return cl_controls_check_search_results(q:, arg:, list:, edit dst:)
+  if op==14 and nodes<q.len: return cl_controls_check_progress(q:, list:, nodes:, edit dst:)
+  if op==15: return cl_controls_check_zero_size(q:, list:, edit dst:)
+  if op==16: return cl_controls_check_material_placement(q:, list:, edit dst:)
+  if op==17: return cl_controls_check_link_interactions(q:, list:, edit dst:)
+  if op==18: return cl_controls_reply(edit dst:, code: cl_menu_rows_step(q:, arg:, list:))
+  if op==19 and nodes<q.len: return cl_menu_rows_notes(q:, nodes:, edit dst:)
+  if op==20: return cl_controls_reply(edit dst:, code: cl_controls_button_context(tag: q.tail(9).take(q.read_u32_le(5)), control: q.tail(arg+9).take(q.read_u32_le(arg+5)), menu_row: flag))
+  if op==21: return cl_fields_placeholder_hint(name: q.tail(9).take(q.read_u32_le(5)), edit dst:)
+  if op==22 and nodes<q.len: return cl_fields_placeholder_refusal(name: q.tail(nodes+9).take(q.read_u32_le(nodes+5)), tag: q.tail(9).take(q.read_u32_le(5)), control: q.tail(arg+9).take(q.read_u32_le(arg+5)), present: flag, edit dst:)
+  if op==23:
+    let at=cl_fields_textfield_elsewhere(q:, list:)
+    if at==0: return 0
+    return cl_controls_write(edit dst:, pos: 0, word: at)
+  if op==25:
+    if cl_controls_native_row(as_u32(q[4])): return cl_controls_reply(edit dst:, code: 1)
+    return cl_controls_reply(edit dst:, code: 0)
+  if op==24:
+    if cl_fields_disables(as_u32(q[4])): return cl_controls_reply(edit dst:, code: 1)
+    return cl_controls_reply(edit dst:, code: 0)
+  if op==26 and nodes<q.len: return cl_fields_field_appearance(q:, list:, bindings: nodes, edit dst:)
+  if op==27: return cl_headings_heading_style(q:, list:, edit dst:)
+  if op==28: return cl_menus_check_menu_shapes(q:, list:, nodes:, edit dst:)
+  if op==29: return cl_controls_canonical_type_attrs(q:, list:, edit dst:)
+  if op==30: return cl_controls_range_attrs(q:, arg:, list:, edit dst:)
+  if op==31 and nodes<q.len: return cl_controls_control_word(q:, arg:, list:, word: nodes, edit dst:)
+  if op==32 and nodes<q.len: return cl_controls_derived_rows(q:, bindings: nodes, edit dst:)
+  if op==33: return cl_controls_tag(kind: q.tail(9).take(q.read_u32_le(5)), edit dst:)
+  if op==34: return cl_controls_native_tag(edit dst:)
+  if op==37: return cl_buttons_button_appearance(q:, arg:, list:, checked: nodes, edit dst:)
+  if op==38 and nodes<q.len: return cl_buttons_painted_radio_group(q:, list:, classes: nodes, edit dst:)
+  if op==35 and nodes<q.len:
+    var context: u32=0
+    if flag: context=arg
+    return cl_controls_check_native_button(q:, list:, nodes:, context:, edit dst:)
+  if op==36 and nodes<q.len:
+    let first=cl_controls_child(q:, p: nodes)
+    if first==q.read_u32_le(nodes) or q.read_u32_le(first)!=q.read_u32_le(nodes): return CL_NONE-1
+    if cl_controls_is_badge(q:, p: first): return cl_controls_reply(edit dst:, code: 1)
+    return cl_controls_reply(edit dst:, code: 0)
+  return CL_NONE-1

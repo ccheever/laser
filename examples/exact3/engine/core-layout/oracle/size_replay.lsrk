@@ -1,0 +1,10 @@
+pub fn test_cl_size_capacity() -> bool:
+	facets fuel, no_gc
+	var short: Arena[ClNatural]=arena_new(1)
+	var src: Arena[ClNatural]=arena_new(0)
+	let row=ClNatural(key: 5, points: 1)
+	if cl_size_set(edit rows: short, at: 0, row: row): return false
+	if cl_size_set(edit rows: src, at: 0, row: ClNatural(key: 0, points: 0)): return false
+	if not cl_size_set(edit rows: src, at: 0, row: row): return false
+	if cl_size_copy(rows: src, edit dst: short): return false
+	return short.len==0 and src.len==1

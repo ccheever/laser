@@ -10,13 +10,20 @@ def exercise(run,work,src,flags):
     for sub in ('values','sun','clusters','effects','geometry','visibility','models','maps','sky','atlas','producer','animation','sockets'):
         for p in (here.parent/sub).glob('*.lsrk'):
             names.update(re.findall(r'(?m)^pub fn (g3_\w+)\(',p.read_text()))
+    import seams
+    exports={n for p in seams.modules() for n in re.findall(r'(?m)^pub fn (g3_\w+)\(',p.read_text())}
+    assert exports==set(seams.seeds)|{'g3_motion_new','g3_animation_lower'}
+    names.update(exports)
     local='pub fn g3_lamp_illuminance(' in bindings
     seen=set()
     def early(m):
         name=m[1]
         if name not in names: return m[0]
         seen.add(name)
-        default={'g3_model_look_default':'G3ModelFx {flags:1,..Default::default()}',
+        default={'g3_playing_new':'G3PlayingSlots {active:1,..Default::default()}',
+                 'g3_motion_new':'G3MotionBook {hosts:1,..Default::default()}',
+                 'g3_model_work_new':'G3ModelWork {batches:1,visits:0}',
+                 'g3_model_look_default':'G3ModelFx {flags:1,..Default::default()}',
                  'g3_override_default':'G3Override {mask:1,..Default::default()}',
                  'g3_shadow_quality_default':'1',
                  'g3_shape_empty':'G3Shape {vertex_count:1,..Default::default()}',
@@ -34,6 +41,8 @@ def exercise(run,work,src,flags):
     bridge=re.sub(r'(?ms)^pub\(crate\) (?:const )?fn from_\w+\(.*?^\}', '',bridge)
     (work/'bridge.rs').write_text(re.sub(r'(?ms)^impl Default for \w+ \{.*?^\}', '',bridge))
     probe=(here/'bypass.rs').read_text()
+    probe=probe.replace('fn main() {','fn main() {\n    check_shared();')
+    probe+='\n'+(here.parent/'shared/bypass.rs').read_text()
     if local:
         for name in ('projection','grid','nearest'):
             (work/(name+'.bin')).write_bytes(bytes.fromhex((here.parent/'clusters/oracle'/(name+'.hex')).read_text()))

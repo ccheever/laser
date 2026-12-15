@@ -1,0 +1,70 @@
+from "fields.lsrk" import vector_Entry
+
+@export_abi
+fn vector_binding(key,source: u32,code: Slice[u8]) -> vector_Entry:
+	var payload: FixedArray[u64,1]=fixed_new()
+	let tag=vector_constant(code:,edit value: payload.as_mut_slice())
+	return vector_Entry(key:,source:,tag:,payload: payload[0])
+
+// Sort indices, leaving the plan and any borrowed string buffers in place.
+// Equal keys retain source order for diagnostics. Binding maps collapse
+// each run to its final declaration.
+@export_abi
+fn vector_order(rows: Slice[vector_Entry],unique: bool,edit order: Slice[u32],edit tmp: Slice[u32]) -> u32:
+	requires order.len>=rows.len and tmp.len>=rows.len
+	facets no_gc, fuel
+	let n=rows.len
+	for i in 0..<n:
+		order[i]=i
+	for pass in 0..<32:
+		let width=1<<pass
+		if width>=n: break
+		var left=0
+		while left<n:
+			var mid=n
+			if width<n-left: mid=left+width
+			var end=n
+			if width<n-mid: end=mid+width
+			var a=left
+			var b=mid
+			for j in left..<end:
+				if b==end or (a<mid and rows[order[a]].key<=rows[order[b]].key):
+					tmp[j]=order[a]
+					a+=1
+				else:
+					tmp[j]=order[b]
+					b+=1
+			left=end
+		for j in 0..<n:
+			order[j]=tmp[j]
+	if not unique: return n
+	var count=0
+	for j in 0..<n:
+		if j+1==n or rows[order[j]].key!=rows[order[j+1]].key:
+			order[count]=order[j]
+			count+=1
+	return count
+
+fn vector_bound(rows: Slice[vector_Entry],order: Slice[u32],key: u32,upper: bool) -> u32:
+	facets no_gc, fuel
+	var left=0
+	var end=order.len
+	while left<end:
+		let mid=left+(end-left)/2
+		let current=rows[order[mid]].key
+		if current<key or (upper and current==key): left=mid+1
+		else: end=mid
+	return left
+
+// Half-open range in the permutation, including an empty range on a miss.
+@export_abi
+fn vector_entry_range(rows: Slice[vector_Entry],order: Slice[u32],key: u32) -> u64:
+	facets no_gc, fuel
+	let lo=vector_bound(rows:,order:,key:,upper: false)
+	let hi=vector_bound(rows:,order:,key:,upper: true)
+	return (as_u64(hi)<<32)|as_u64(lo)
+
+@export_abi
+fn vector_geometry_text(n: f64,edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	return base_display(bits: f64_to_bits(n),single: false,json: false,edit dst:)

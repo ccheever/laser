@@ -1,0 +1,399 @@
+{
+  "group": "session",
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "coverage_sha256": "eb224cf784319df25325c2105d9e911515e4b47760d935bfc0a1136f0119d9b6",
+  "rungs": {
+    "1": [
+      {
+        "command": "$LASER verify replay.lsrk --target=native64 --lean --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER verify portable.lsrk --target=wasm32 --lean --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER build portable.lsrk --release --lean --target=wasm32 -o replay.wasm",
+        "exit": 0
+      },
+      {
+        "command": "$LASER verify unit.lsrk --target=native64 --lean --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER build unit.lsrk --release --lean --target=native64 --emit-abi native",
+        "exit": 0
+      }
+    ],
+    "2": [
+      {
+        "command": "cargo build --offline --locked --release -p exact-core --message-format=json",
+        "exit": 0
+      },
+      {
+        "command": "rustc --edition 2021 -O -Cpanic=abort --extern exact_core=$CARGO_TARGET_DIR/release/libexact_core.rlib main.rs",
+        "exit": 0
+      },
+      {
+        "command": "./main",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test replay.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "node $CORE/oracle/group.mjs",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test fault.lsrk --target=native64",
+        "rejected": 38
+      }
+    ],
+    "3": [
+      {
+        "command": "bash $CORE/oracle/group_adapter.sh session",
+        "exit": 0
+      }
+    ]
+  },
+  "vectors": {
+    "gates": {
+      "bytes": 1992,
+      "sha256": "59109b6c155ab56a0b8eb4cd1b0ab2f52fc7ba9f44bd20628d5a12b3ba270fbc"
+    },
+    "queues": {
+      "bytes": 10040,
+      "sha256": "1f94eddfe14ece6ee5a00740006deaa3ba2ade4d99bfe825cbb0baa11e68d03c"
+    },
+    "seeks": {
+      "bytes": 3648,
+      "sha256": "a90e36a533bac4c4dbfc73412ed1091b7b97c0b90b2d43d3613bd5cc0dd315b9"
+    },
+    "seeks_b": {
+      "bytes": 3672,
+      "sha256": "7627259c6f9e839e8d13e3451d9c87f3c30d78f3e117c33d4b0ada018750b9fd"
+    }
+  },
+  "source": {
+    "files": [
+      "types",
+      "session/turn",
+      "session/window"
+    ],
+    "sha256": "d6ff7e77f6e288da33d1e21a5942d6a0e33e2daa56ca4039d61f294903de01b9"
+  },
+  "tests": {
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "passed": 6,
+    "failed": 0
+  },
+  "native_only": [],
+  "lean": {
+    "native64": {
+      "approved": 274,
+      "residual": 181
+    },
+    "wasm32": {
+      "approved": 274,
+      "residual": 181
+    },
+    "production": {
+      "approved": 61,
+      "residual": 54
+    }
+  },
+  "wasm_tests": 6,
+  "mutations": [
+    [
+      "turn_edges",
+      "if writer: return CORE_TURN_BUSY",
+      "if writer: return CORE_INVALID_PHASE"
+    ],
+    [
+      "gates",
+      "if document: return CORE_INVALID_PHASE",
+      "if document: return CORE_TURN_BUSY"
+    ],
+    [
+      "turn_edges",
+      "if epoch==0xffffffffffffffff: return CORE_RESOURCE_EXHAUSTED",
+      "if epoch==0xfffffffffffffffe: return CORE_RESOURCE_EXHAUSTED"
+    ],
+    [
+      "gates",
+      "res[0]=epoch+1",
+      "res[0]=epoch"
+    ],
+    [
+      "turn_edges",
+      "if res.len<1: return CORE_OUT_OF_BOUNDS",
+      "if res.len==2: return CORE_OUT_OF_BOUNDS"
+    ],
+    [
+      "gates",
+      "if held+added>limit: return CORE_ALLOCATION_REFUSED",
+      "if held+added>=limit: return CORE_ALLOCATION_REFUSED"
+    ],
+    [
+      "turn_edges",
+      "if held>0xffffffffffffffff-added: return CORE_ALLOCATION_REFUSED",
+      "if held>=0xffffffffffffffff-added: return CORE_ALLOCATION_REFUSED"
+    ],
+    [
+      "turn_edges",
+      "if door: return CORE_STALE_SCOPE",
+      "if door: return CORE_RESOURCE_EXHAUSTED"
+    ],
+    [
+      "gates",
+      "if visible: return CORE_TURN_QUARANTINE",
+      "if not visible: return CORE_TURN_QUARANTINE"
+    ],
+    [
+      "gates",
+      "if open!=0 and parent!=open: return CORE_INVALID_PHASE",
+      "if open!=0 and parent==open: return CORE_INVALID_PHASE"
+    ],
+    [
+      "turn_edges",
+      "if open!=0 and parent!=open: return CORE_INVALID_PHASE",
+      "if parent!=open: return CORE_INVALID_PHASE"
+    ],
+    [
+      "gates",
+      "return code==CORE_DIV_BY_ZERO or code==CORE_OUT_OF_BOUNDS or code==CORE_INTEGER_OVERFLOW",
+      "return code==CORE_OUT_OF_BOUNDS or code==CORE_INTEGER_OVERFLOW"
+    ],
+    [
+      "turn_edges",
+      "return code==CORE_DIV_BY_ZERO or code==CORE_OUT_OF_BOUNDS or code==CORE_INTEGER_OVERFLOW",
+      "return code==CORE_DIV_BY_ZERO or code==CORE_INTEGER_OVERFLOW"
+    ],
+    [
+      "queues",
+      "state[CORE_WS_QUEUES+kind*2+1]=tail+1",
+      "state[CORE_WS_QUEUES+kind*2+1]=tail+2"
+    ],
+    [
+      "window_edges",
+      "if tail==0xffffffffffffffff: return CORE_RESOURCE_EXHAUSTED",
+      "if tail==0xfffffffffffffffe: return CORE_RESOURCE_EXHAUSTED"
+    ],
+    [
+      "queues",
+      "if tail-head>=cap: return CORE_ALLOCATION_REFUSED",
+      "if tail-head>cap: return CORE_ALLOCATION_REFUSED"
+    ],
+    [
+      "window_edges",
+      "if start>end or as_u64(end)>state[CORE_WS_LEN]: return CORE_OUT_OF_BOUNDS",
+      "if start>end or as_u64(end)>=state[CORE_WS_LEN]: return CORE_OUT_OF_BOUNDS"
+    ],
+    [
+      "queues",
+      "let at=as_u32(tail%cap)*2",
+      "let at=as_u32(head%cap)*2"
+    ],
+    [
+      "window_edges",
+      "let to=as_u32(seq%more)*2",
+      "let to=as_u32(seq%cap)*2"
+    ],
+    [
+      "seeks",
+      "res[0]=ring[at]",
+      "res[0]=ring[at+1]"
+    ],
+    [
+      "seeks",
+      "state[CORE_WS_QUEUES+kind*2]=state[CORE_WS_QUEUES+kind*2]+1",
+      "state[CORE_WS_QUEUES+kind*2]=state[CORE_WS_QUEUES+kind*2]+2"
+    ],
+    [
+      "window_edges",
+      "if b_start<end: end=b_start",
+      "if b_start>end: end=b_start"
+    ],
+    [
+      "seeks",
+      "if b_end>start: start=b_end",
+      "if b_end<start: start=b_end"
+    ],
+    [
+      "window_edges",
+      "if as_u64(index)<state[CORE_WS_START] or as_u64(index)>=state[CORE_WS_END]: return 0",
+      "if as_u64(index)<state[CORE_WS_START] or as_u64(index)>state[CORE_WS_END]: return 0"
+    ],
+    [
+      "window_edges",
+      "if as_u64(index)<state[CORE_WS_START] or as_u64(index)>=state[CORE_WS_END]: return 0",
+      "if as_u64(index)>=state[CORE_WS_END]: return 0"
+    ],
+    [
+      "seeks",
+      "if start==previous_start and end==previous_end: return 1",
+      "if start==previous_start: return 1"
+    ],
+    [
+      "window_edges",
+      "if state[CORE_WS_VERSION]==0xffffffffffffffff: return CORE_RESOURCE_EXHAUSTED",
+      "if state[CORE_WS_VERSION]==0xfffffffffffffffe: return CORE_RESOURCE_EXHAUSTED"
+    ],
+    [
+      "seeks",
+      "if start>first: first=start",
+      "if start<first: first=start"
+    ],
+    [
+      "seeks",
+      "if end<last: last=end",
+      "if end>last: last=end"
+    ],
+    [
+      "window_edges",
+      "if anchor==0: return CORE_STALE_SLOT",
+      "if anchor==1: return CORE_STALE_SLOT"
+    ],
+    [
+      "seeks",
+      "res[2]=state[CORE_WS_VERSION]+1",
+      "res[2]=state[CORE_WS_VERSION]+2"
+    ],
+    [
+      "window_edges",
+      "if id!=0: members[index%members.len]=0",
+      "if id==0: members[index%members.len]=0"
+    ],
+    [
+      "seeks",
+      "members[index%members.len]=id",
+      "members[(index+1)%members.len]=id"
+    ],
+    [
+      "seeks",
+      "state[CORE_WS_START]=as_u64(start)",
+      "state[CORE_WS_START]=as_u64(end)"
+    ],
+    [
+      "seeks",
+      "state[CORE_WS_VERSION]=version",
+      "state[CORE_WS_VERSION]=version+1"
+    ],
+    [
+      "window_edges",
+      "grown[index%grown.len]=members[index%members.len]",
+      "grown[index%grown.len]=members[index%grown.len]"
+    ],
+    [
+      "window_edges",
+      "if as_u64(grown.len)<as_u64(end-start): return CORE_OUT_OF_BOUNDS",
+      "if as_u64(grown.len)+1<as_u64(end-start): return CORE_OUT_OF_BOUNDS"
+    ],
+    [
+      "window_edges",
+      "if len==0: return 1",
+      "if len==0: return 0"
+    ]
+  ],
+  "integration_status": "passed",
+  "integration": {
+    "exact-core": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-core",
+      "passed": 233,
+      "failed": 0,
+      "ignored": 0,
+      "calls": {
+        "laser_core_window_member": 337,
+        "laser_core_window_take": 288,
+        "laser_core_window_queued": 586,
+        "laser_core_window_depart": 96,
+        "laser_core_window_queue": 1133,
+        "laser_core_window_member_words": 488,
+        "laser_core_window_difference": 577,
+        "laser_core_window_word": 710,
+        "laser_core_document_enter": 303,
+        "laser_core_turn_admit": 45486,
+        "laser_core_turn_retire": 16887,
+        "laser_core_window_settle": 289,
+        "laser_core_document_optional": 24,
+        "laser_core_window_arrive": 410,
+        "laser_core_window_members_grow": 115,
+        "laser_core_window_new": 199,
+        "laser_core_window_plan": 289,
+        "laser_core_window_queue_grow": 456,
+        "laser_core_turn_effects": 41334
+      }
+    },
+    "exact-sdui-host": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-sdui-host",
+      "passed": 17,
+      "failed": 0,
+      "ignored": 0,
+      "calls": {
+        "laser_core_turn_admit": 20660,
+        "laser_core_turn_retire": 15012,
+        "laser_core_turn_effects": 20660
+      }
+    },
+    "exact-core-plan": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-core-plan --test hello",
+      "passed": 186,
+      "failed": 0,
+      "ignored": 0,
+      "calls": {
+        "laser_core_turn_admit": 381,
+        "laser_core_turn_retire": 2980,
+        "laser_core_turn_effects": 380
+      }
+    },
+    "exact-core-engine": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-core-engine --lib --test audit_p2p3_regressions --test column --test declarative_scene_1209 --test ibex_app_calls --test layout_env_1245 --test local_modules --test motion_press_keyframes --test multi_window_1212 --test native_views --test oracle --test pages_engine --test pull_to_refresh --test row_pairs --test scroll_allocation --test scroll_edge --test scroll_speed_1250 --test surface_messages --test targets --test wave2_image_sizes",
+      "passed": 248,
+      "failed": 0,
+      "ignored": 6,
+      "calls": {
+        "laser_core_turn_admit": 164874,
+        "laser_core_turn_retire": 23564,
+        "laser_core_turn_effects": 162760
+      }
+    },
+    "exact-core-release": {
+      "command": "cargo test --offline --locked --no-fail-fast --release -p exact-core --lib release_observation",
+      "passed": 0,
+      "failed": 1,
+      "ignored": 0,
+      "calls": {},
+      "sizes": "[(\"CoreSession\", 1552, 1512), (\"CompletionDoor\", 104, 104), (\"LayoutSeam\", 128, 96), (\"DemandGraph\", 48, 48), (\"Scene\", 232, 232), (\"KeyedCollection\", 160, 160), (\"KeyedIndex\", 32, 32), (\"CountedOrderTree\", 40, 40)]",
+      "unmodified_sizes": "[(\"CoreSession\", 1552, 1512), (\"CompletionDoor\", 104, 104), (\"LayoutSeam\", 128, 96), (\"DemandGraph\", 48, 48), (\"Scene\", 232, 232), (\"KeyedCollection\", 160, 160), (\"KeyedIndex\", 32, 32), (\"CountedOrderTree\", 40, 40)]"
+    }
+  }
+}

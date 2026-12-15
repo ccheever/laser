@@ -4,7 +4,8 @@
     "paged",
     "pagewalk",
     "pagebytes",
-    "pagetext"
+    "pagetext",
+    "slotdata"
   ],
   "owners": []
 }

@@ -1,0 +1,32 @@
+// Replace Flight payloads and advance the ordered completed prefix without dropping unaccepted resources.
+pub record GvFlightEntry:
+	serial: u64
+	submission: u64
+	encoder: u32
+	passes: u32
+	leases: u32
+	transfers: u32
+	timestamps: u32
+	completed: u32
+
+pub fn gv_flight_find(rows: Arena[GvFlightEntry], serial: u64) -> u32:
+	facets fuel
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		if row.serial==serial: return i
+	return rows.len
+
+pub fn gv_flight_store(edit rows: Arena[GvFlightEntry], item: GvFlightEntry) -> bool:
+	facets fuel
+	requires item.completed<2
+	let i=gv_flight_find(rows:, serial: item.serial)
+	if i==rows.len: return rows.push(item)
+	rows[i]=item
+	return true
+
+pub fn gv_flight_prefix(rows: Arena[GvFlightEntry]) -> u32:
+	facets fuel
+	for i in 0..<rows.len:
+		let flight=rows.at(i)
+		if flight.completed==0: return i
+	return rows.len

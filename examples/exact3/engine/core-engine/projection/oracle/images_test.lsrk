@@ -1,0 +1,113 @@
+fn ce_projection_check_batch(raw,pool,expected: Slice[u8], verdict: u32) -> bool:
+	facets fuel
+	var data: FixedArray[u64,80]=fixed_new()
+	var changes: FixedArray[u64,20]=fixed_new()
+	let n=raw.len/8
+	for i in 0..<n: data[i]=raw.read_u64_le(i*8)
+	var got: u32=0
+	if data[4]==0:
+		got=ce_image_sizes_for_scene(words: data.as_slice().take(n), pool:, edit updates: changes.as_mut_slice())
+	else:
+		got=ce_image_sizes(words: data.as_slice().take(n), pool:, edit updates: changes.as_mut_slice())
+	if got!=verdict: return false
+	if got==0:
+		if changes[0]==0 or changes[0]>as_u64((n-7)/16): return false
+		for i in 1..<4:
+			if changes[i]!=data[i]: return false
+		if as_u64(expected.len)!=64+changes[0]*24: return false
+		for i in 0..<8:
+			if changes[i]!=expected.read_u64_le(i*8): return false
+		let count=as_u32(changes[0])
+		for i in 0..<count:
+			let row=7+as_u32(changes[8+i*2])*16
+			let start=64+i*24
+			if data[row+2]!=expected.read_u64_le(start) or data[row+3]!=expected.read_u64_le(start+8): return false
+			var bits: u64=0
+			if changes[9+i*2]==1: bits=data[row+5]|(data[row+6]<<32)
+			if bits!=expected.read_u64_le(start+16): return false
+		let first=7+as_u32(changes[8])*16
+		return changes[4]==data[first+2] and changes[5]==data[first+3] and changes[6]==5 and changes[7]==3
+	return true
+
+@export_abi
+pub fn test_ce_projection_image_refusal() -> bool:
+	var u: FixedArray[u64,10]=fixed_new()
+	var w: FixedArray[u64,23]=fixed_new()
+	if ce_image_sizes(words: w.as_slice().take(6), pool: b"", edit updates: u.as_mut_slice())!=16: return false
+	if ce_image_sizes(words: w.as_slice().take(8), pool: b"", edit updates: u.as_mut_slice())!=16: return false
+	if ce_image_sizes(words: w.as_slice(), pool: b"", edit updates: u.as_mut_slice())!=17: return false
+	w[5]=1
+	if ce_image_sizes(words: w.as_slice(), pool: b"", edit updates: u.as_mut_slice().take_mut(9))!=4294967295: return false
+	w[4]=1
+	if ce_image_sizes_for_scene(words: w.as_slice(), pool: b"", edit updates: u.as_mut_slice())!=16: return false
+	w[11]=4294967296
+	return ce_image_sizes(words: w.as_slice(), pool: b"\xff", edit updates: u.as_mut_slice())==16
+
+@export_abi
+pub fn test_ce_projection_raw() -> bool:
+	var w: FixedArray[u64,12]=fixed_new()
+	var v: FixedArray[u32,3]=fixed_new()
+	w[2]=4294967296
+	w[5]=4294967297
+	if ce_image_sizes_raw(live: 0, session: 0, revision: 0, rows: w.as_slice(), pool: b"ab", edit decoded: v.as_mut_slice())!=0: return false
+	if v[0]!=1 or v[1]!=1: return false
+	w[9]=1
+	if ce_image_sizes_raw(live: 0, session: 0, revision: 0, rows: w.as_slice(), pool: b"ab", edit decoded: v.as_mut_slice())!=4: return false
+	w[1]=1
+	if ce_image_sizes_raw(live: 0, session: 0, revision: 0, rows: w.as_slice(), pool: b"aa", edit decoded: v.as_mut_slice())!=4: return false
+	w[8]=4294967298
+	if ce_image_sizes_raw(live: 0, session: 0, revision: 0, rows: w.as_slice(), pool: b"ab", edit decoded: v.as_mut_slice())!=16: return false
+	w[6]=1
+	return ce_image_sizes_raw(live: 0, session: 0, revision: 0, rows: w.as_slice(), pool: b"ab", edit decoded: v.as_mut_slice())==5
+
+@export_abi
+pub fn test_ce_projection_web() -> bool:
+	if not ce_webview_policy(revision: 1, current: 1, generation: 2, shown: 2): return false
+	if ce_webview_policy(revision: 0, current: 2, generation: 0, shown: 0): return false
+	if ce_webview_policy(revision: 2, current: 1, generation: 2, shown: 2): return false
+	if ce_webview_policy(revision: 1, current: 1, generation: 0, shown: 1): return false
+	if ce_webview_grant(session: 1, current: 1, web: true, declaration: 5)!=6: return false
+	if ce_webview_grant(session: 0, current: 1, web: true, declaration: 5)!=0: return false
+	if ce_webview_grant(session: 1, current: 1, web: false, declaration: 5)!=0: return false
+	if not ce_webview_size_for_source(source: b"abc", current: b"abc"): return false
+	if ce_webview_size_for_source(source: b"abc", current: b"abd"): return false
+	if ce_webview_size_for_source(source: b"", current: b"a"): return false
+	if not ce_webview_size(resource: 1, current: 1, w: 1, h: 2139095039, frame: 1): return false
+	if ce_webview_size(resource: 2, current: 1, w: 1, h: 1, frame: 1): return false
+	if ce_webview_size(resource: 1, current: 1, w: 1, h: 2139095040, frame: 1): return false
+	return not ce_webview_size(resource: 1, current: 1, w: 1, h: 1, frame: 2)
+
+@export_abi
+pub fn test_ce_projection_mount() -> bool:
+	if not ce_retire_image_sizes(whole: true, removed: false, retained: 1, shown: 18446744073709551615): return false
+	if ce_retire_image_sizes(whole: true, removed: true, retained: 1, shown: 1): return false
+	if not ce_retire_image_sizes(whole: false, removed: true, retained: 1, shown: 1): return false
+	if ce_retire_image_sizes(whole: false, removed: false, retained: 1, shown: 18446744073709551615): return false
+	if not ce_retire_image_sizes(whole: false, removed: false, retained: 1, shown: 2): return false
+	if ce_node_generation(mount: 2, listed: 0)!=0: return false
+	if not ce_image_scroll_visible(shown: true, covered: false): return false
+	if ce_image_scroll_visible(shown: true, covered: true): return false
+	if ce_image_scroll_visible(shown: false, covered: false): return false
+	if ce_image_scroll(resolved: true, value: b"\xff", offset: 0, count: 1): return false
+	if ce_image_scroll(resolved: false, value: b"a", offset: 0, count: 1): return false
+	return ce_image_scroll(resolved: true, value: b"ab", offset: 1, count: 1)
+
+@export_abi
+pub fn test_ce_projection_partial_sizes() -> bool:
+	var w: FixedArray[u64,23]=fixed_new()
+	var u: FixedArray[u64,10]=fixed_new()
+	var v: FixedArray[u32,1]=fixed_new()
+	if ce_image_sizes_raw(live: 0, session: 0, revision: 0, rows: w.as_slice().take(6), pool: b"", edit decoded: v.as_mut_slice())!=4294967295: return false
+	w[2]=1
+	w[4]=1
+	w[5]=1
+	w[8]=1
+	w[12]=1
+	if ce_image_sizes(words: w.as_slice(), pool: b"", edit updates: u.as_mut_slice())!=16: return false
+	w[12]=0
+	w[14]=1
+	w[17]=1
+	if ce_image_sizes(words: w.as_slice(), pool: b"", edit updates: u.as_mut_slice())!=4: return false
+	w[14]=0
+	w[19]=1
+	return ce_image_sizes(words: w.as_slice(), pool: b"", edit updates: u.as_mut_slice())==16

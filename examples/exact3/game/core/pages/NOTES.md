@@ -29,40 +29,39 @@ A numeric guard starts at the leaf base. The typed loan starts at the
 first valid hint. An out-of-window hint closes the guard and retries
 through the directory. The two drivers use the same K command protocol.
 
+Use GcPagesCell from cells.lsrk for both map fields and ticket keys.
+Tag 0 is vacant. Tags 1 through 3 are u32, i32 and f32, tag 4 is an
+open game loan and tag 5 reports refusal. A vacant ticket's word is
+the next one-based free link. Use gc_pages_key_position to locate a
+ticket. After gc_pages_binding, pass that cell by edit to
+gc_pages_rebind. It updates the cell and free list together. The standalone oracle/cell_graph.lsrk imports
+the public record and operations from a sibling copy of cells.lsrk.
+The flat production join includes the definition once.
+
 ## For the lead
 
-No shared declaration request. The local retained tree for typed game
-loans is in blocks.lsrk, with the existing word pool. Consolidate the
-typed storage contract with Store when its retained owner lands.
+No shared declaration request. The open SEAMS.tsv entries still
+apply to these files. K owns scalar columns and their addresses,
+numeric ticket ordering and links. The game supplies custom Ord,
+Data and callback bodies. Rust still keeps backing chunks alive and
+lends fields of arbitrary game types. The two minimal probes are in
+repro/. Store reexports still use a separate projection.
 
-The merge at 49a000de2 includes the corrected Tree callers and the
-lead's coverage change. All thirteen Pages paths now belong only to
-pages/coverage.csv. The receipt writer checks this against the parent
-and each sibling. K uses the shared Data sources in base/join directly.
+The parent and sibling ledgers have no duplicate Pages rows. Shared
+Data sources come from base/join. The group has no private copy in
+STALE-BASE.tsv. The parent and group checks now accept K_PIN.
+The projection uses gc_projection_ and generated bindings. The check compares the two
+archives for overlapping global definitions on macOS arm64.
+A missing required return, a stock trace or a Cargo link failure
+fails the check.
 
-The standalone Store projection now uses --symbol-prefix gc_projection_
-and matching generated bindings. The check compares the two archives
-with nm and stops on a Cargo link failure. The production join is
-unchanged. The adapter's paging filter checks successful K returns and
-the release clients reject a stock answer with no K execution.
+At 549c1a092f, oracle/ledger.py --groups passed. The subsequent
+oracle/seams.py check stopped on sim::QueuedArgs / Args because
+game/core/src/save/autosave.rs is complete in the Archives ledger.
+Please reconcile that waiting path in SEAMS.tsv.
 
-Both profiles still propagate full suite failures. Keep the original
-registration test and column audit. Run bash oracle/reference.sh to
-check the column result on stock Rust. The open typed key and payload
-backing remain Rust. K allocates the directory and row pages and
-selects the slot or block to bind.
-
-
-The group has no private base snapshot in STALE-BASE.tsv. Shared
-vendor/game/data/{text,digest}.lsrk come through the lead's base/join.
-Please keep the two shared dependencies in sync at the core level.
-The Pages receipt now prefers K_PIN to a machine-wide compiler-pin.
-The parent check still reads the machine file first in pin(). Please
-prefer K_PIN there too when running a historical binary.
-
-At debdcaeed the two archives had 110 and 10 disjoint global
-definitions on macOS arm64. Both linked profiles ran with the
-separate projection prefix. All 56 assigned development cases and
-24 release cases passed. Both profiles of exact-game-physics-kinematic
-also passed. The combined 189-source build verified for native64 and
-Wasm32. The remaining suite failures are documented in REPORT.md.
+The 210-source join at 549c1a092f with the two new Pages sources
+built on native64 and Wasm32 without RUST_TREE. Keep the original
+registration and release column checks. Both failures propagate.
+Run bash oracle/reference.sh for the stock column audit. See
+REPORT.md for the profile counts and exact failures.

@@ -56,6 +56,32 @@ def cargo(tree, *args):
             "-p", "exact-gpu-metal", *args]
 
 
+def seams(lines):
+    table=csv.DictReader(Path("SEAMS.tsv").read_text().splitlines(),delimiter="\t")
+    assert table.fieldnames==["seam","kind","rows waiting","lines waiting","state"]
+    names=set()
+    waiting=set()
+    counts={"open":0,"published":0,"adopted":0}
+    last=sum(lines.values())
+    for row in table:
+        name=row["seam"]
+        assert name and name not in names,name
+        names.add(name)
+        assert row["kind"] in {"storage","payload","map","object","callback"}, name
+        paths=row["rows waiting"].split(",")
+        assert len(set(paths))==len(paths),name
+        size=sum(lines[p] for p in paths)
+        assert size==int(row["lines waiting"]) and 0<size<=last,name
+        last=size
+        waiting.update(paths)
+        counts[row["state"]]+=1
+    owners=list(csv.DictReader(Path("shared/arenas.tsv").read_text().splitlines(),delimiter="\t"))
+    assert {o["seam"] for o in owners}<=names
+    assert len({o["prefix"] for o in owners})==len(owners)
+    return dict(states=counts,owners=len(names),typed_arenas=len(owners),
+                files=len(waiting),physical_lines=sum(lines[p] for p in waiting))
+
+
 def inventory():
     root = Path(os.environ["RUST_TREE"])
     rows = list(csv.DictReader(Path("GROUPS.tsv").read_text().splitlines(), delimiter="\t"))
@@ -87,7 +113,7 @@ def inventory():
             for file in row["k_paths"].split():
                 assert (base / file).is_file(), file
         by_group[key] = dict(files=len(entries), physical_lines=sum(lines[p] for p in owned))
-    return dict(groups=len(groups), files=len(found), physical_lines=sum(lines.values()),
+    return dict(seams=seams(lines),groups=len(groups), files=len(found), physical_lines=sum(lines.values()),
                 lead_files=by_group["reports"]["files"], coverage=by_group)
 
 

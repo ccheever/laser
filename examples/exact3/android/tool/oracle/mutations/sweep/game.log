@@ -1,0 +1,24 @@
+kmutate: game.lsrk: 401 possible faults, trying 401; unchanged copy passed in 2 s
+kmutate: game.lsrk: 401 seeded, 379 refused, 0 timed out, 22 SURVIVED
+  SURVIVED game.lsrk:4  `<` -> `<=`   if data.len<12 or not data.eq_at(0,b"EXGSKEY1"): return false
+  SURVIVED game.lsrk:4  `12` -> `13`   if data.len<12 or not data.eq_at(0,b"EXGSKEY1"): return false
+  SURVIVED game.lsrk:9  `<` -> `<=`   if data.len-pos<4: return false
+  SURVIVED game.lsrk:9  `4` -> `5`   if data.len-pos<4: return false
+  SURVIVED game.lsrk:12  `>` -> `>=`   if n>data.len-pos: return false
+  SURVIVED game.lsrk:14  `<` -> `<=`   if data.len-pos<44: return false
+  SURVIVED game.lsrk:14  `44` -> `45`   if data.len-pos<44: return false
+  SURVIVED game.lsrk:17  `>` -> `>=`   if words>(data.len-pos)/4: return false
+  SURVIVED game.lsrk:19  `<` -> `<=`   if data.len-pos<24 or not data.eq_at(pos,b"EXVKMNF1"): return false
+  SURVIVED game.lsrk:19  `24` -> `25`   if data.len-pos<24 or not data.eq_at(pos,b"EXVKMNF1"): return false
+  SURVIVED game.lsrk:22  `>` -> `>=`   if width==0 or width>as_u64(data.len-pos-8): return false
+  SURVIVED game.lsrk:43  `<` -> `<=`   while pos<s.len:
+  SURVIVED game.lsrk:47  `>=` -> `>`   if i>=0 and base_find(s: line.take(as_u32(i)),needle: b"Signer",start: 0)>=0:
+  SURVIVED game.lsrk:47  `0` -> `1`   if i>=0 and base_find(s: line.take(as_u32(i)),needle: b"Signer",start: 0)>=0:
+  SURVIVED game.lsrk:48  `28` -> `27`   let offset=pos+as_u32(i)+28
+  SURVIVED game.lsrk:57  `stop==s.len` -> `false`   if stop==s.len: break
+  SURVIVED game.lsrk:76  `6` -> `7`   var row: FixedArray[u32,6]=fixed_new()
+  SURVIVED game.lsrk:85  `11` -> `12`   var parts: FixedArray[u64,11]=fixed_new()
+  SURVIVED game.lsrk:88  `46` -> `45`   if central.len<46 or not central.eq_at(0,b"PK\x01\x02") or (at_half(data: central,i: 8)&8)!=0: return 1
+  SURVIVED game.lsrk:88  `8` -> `9`   if central.len<46 or not central.eq_at(0,b"PK\x01\x02") or (at_half(data: central,i: 8)&8)!=0: return 1
+  SURVIVED game.lsrk:104  `5` -> `6`   var info: FixedArray[u32,5]=fixed_new()
+  SURVIVED game.lsrk:132  `7` -> `8`   for i in 1..<7: total+=parts[i]

@@ -76,7 +76,7 @@ def main():
     for path in Path('vendor/base').glob('*.lsrk'):
         print(path.name,snap.name)
         shutil.copy(path,work)
-    for path in list(Path('vendor/contract').glob('*.lsrk'))+[Path('../sanitize/sanitize.lsrk'),Path('../types.lsrk')]:
+    for path in list(Path('vendor/contract').glob('*.lsrk'))+[Path('oracle/vendor/web/sanitize/sanitize.lsrk'),Path('../types.lsrk')]:
         shutil.copy(path,work)
     from stage import stage as stage_number
     stage['number']=stage_number(work)

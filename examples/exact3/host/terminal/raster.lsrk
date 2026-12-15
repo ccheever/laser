@@ -68,3 +68,47 @@ pub fn term_raster_scalar(cp: u32) -> u32:
 	let size=as_u32(TERM_WIDTH_STATES[group*TERM_WIDTH_COUNT*2])
 	if size<=1: return 0x1000020
 	return ((size-1)<<24)|cp
+
+// Packed CellFrame and C11 output have the same twelve-byte stride.
+// Emit a Grid.put request for each fully visible lead, skipping its tail.
+fn term_raster_rgb(data: Slice[u8],at: u32) -> u32:
+	return (as_u32(data[at])<<16)|(as_u32(data[at+1])<<8)|as_u32(data[at+2])
+
+@export_abi
+pub fn term_raster_cells(rect: Slice[i32],cols,rows: u32,data: Slice[u8],edit dst: Slice[u32]) -> u32:
+	facets fuel
+	if rect.len!=8: return 0xffffffff
+	if rect[2]<=0 or rect[3]<=0 or rect[6]<=0 or rect[7]<=0 or cols==0: return 0
+	var n: u32=0
+	var height=rows
+	var width=cols
+	if as_u32(rect[2])<width: width=as_u32(rect[2])
+	if as_u32(rect[3])<height: height=as_u32(rect[3])
+	for row in 0..<height:
+		let base=as_u64(row)*as_u64(cols)
+		if base>=as_u64(data.len/12): break
+		let y=rect[1]+as_i32(row)
+		if y<rect[5] or y>=rect[5]+rect[7]: continue
+		var col: u32=0
+		while col<width:
+			let i=base+as_u64(col)
+			if i>=as_u64(data.len/12): break
+			let p=as_u32(i)*12
+			let x=rect[0]+as_i32(col)
+			var code=term_raster_scalar(data.read_u32_le(p))
+			if code==0: code=0x1000020
+			let w=code>>24
+			if x>=rect[4] and x+as_i32(w)<=rect[4]+rect[6]:
+				if dst.len-n<6: return 0xffffffff
+				let flags=as_u32(data[p+7])
+				dst[n]=as_u32(x)
+				dst[n+1]=as_u32(y)
+				dst[n+2]=code
+				dst[n+3]=0x1000000
+				dst[n+4]=0x1000000
+				if (flags&1)!=0: dst[n+3]=term_raster_rgb(data:,at: p+4)
+				if (flags&2)!=0: dst[n+4]=term_raster_rgb(data:,at: p+8)
+				dst[n+5]=(flags>>2)&31
+				n+=6
+			col+=w
+	return n

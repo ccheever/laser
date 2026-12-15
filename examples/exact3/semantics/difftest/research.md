@@ -35,7 +35,7 @@ and parses verify arguments.
 Shared DtRoot, DtCursor and DtFinding now use sibling imports. The build
 joins the unchanged private declarations of exact-plan and exact-core to
 consume PLAN_MAX_VALUE_DEPTH and CoreSlotId. The lead files need only
-these parts of the upstream ports. Base snapshot 006 supplies validation,
+these parts of the upstream ports. Base snapshot 007 supplies validation,
 Unicode word boundaries, hexadecimal digits and decimal printing. Vendor
 copies are checked byte for byte. Plan columns borrow the wire order of
 plan/observe. The projection preserves slots with owners and keeps every
@@ -64,7 +64,8 @@ the original assertions. It collected nine item calls, 38 reasons and
 three step batches. The path vectors include the pinned observation-paths
 plan and real boot output. Each run compares freshly harvested bytes
 with the committed vectors before replay. The supplementary generators
-compare one million native cases at each of five boundaries. Repeated
+compare a million cases each for Lean quoting, mirror updates, census,
+refusal classification, state items and state paths. Repeated
 census calls compare the accumulated state. Mirror comparisons apply a
 seed then the drawn packet, checking errors, preorder and IDs after each.
 The generated comparisons run on the native ABI. The vectors and private
@@ -78,12 +79,12 @@ checks also run under the sanitizers, Pilot and Wasm.
 | mirror | 109 packets across 82 traces | 87 | 18 |
 
 All 131 lead tests passed on each of four targets. The joined
-build has 1,958 Lean-approved and 1,490 residual sites.
+build has 1,996 Lean-approved and 1,558 residual sites.
 The 42 cross-module record tests also passed on each target, covering
 all 194 fields as parameters and returned values. Totals for isolated libraries
 overlap because they use some of the same dependencies. All 46 selected
 faults failed a replay. The harness also exercised four slice guards and
-rejected early returns in all 15 adapter entry points. The integration
+rejected early returns in all 16 adapter entry points. The integration
 build records the first completed call to each binding in a process.
 No return switch is present in that build. The public stream check reaches every
 RNG method through Cargo. After both generation and walk moved their
@@ -241,6 +242,98 @@ Merge 513a16a27 supplied the compiler sources and a new Contract
 matches upstream and builds with the base_validate import on both native
 and Wasm. It is staged for the remaining module emitters and event
 rendering. There was no private K stand-in for that writer to replace.
-Those paths still call Rust's contract::lean::string. Literal escaping
-alone cannot emit a checked program or compile a mapped path. This
-vendor file has no credit in the coverage or joined library counts.
+This was the pre-Update 6 boundary. The newer integration described
+below links the vendor writer. Literal escaping alone cannot emit a
+checked program or compile a mapped path.
+
+## Update 6 shared storage
+
+The initial [inventory](SEAMS.tsv) counts the 29 partial rows at the pin.
+The 27 users of ordered strings overlap 13,431 lines. The first caller
+is the 117-line generator read tracker. The K table replaces an existing
+key only after collecting its closure from the prior view. Ordered
+membership, direct and indirect stale queries, branch joins, path
+rewrites and destructive binding emission all use the same cursor.
+The new [adapter](generate/oracle/reads.rs) only translates arguments,
+loans memory and publishes the returned prefix. The generator still
+uses Rust for control flow and its separate action-to-writes map.
+
+At 335a4d45 the final joined library built on native and wasm32 with 1,996
+approved and 1,558 residual sites per target. The generator passed 43
+tests on each of four arms, rejected 20 selected faults and detected
+eight adapter bypasses. Its 466 vectors include 12 state traces. Splitting
+the short-buffer loops and dot scan into private replay helpers addressed
+the Lean cutpoint refusal described by workaround 49. The test still
+checks every insufficient length before trying exact capacity.
+
+Provider probes read the original CliSourceMap, CtChecked and
+CpSessionRoot layouts. Origin-state time calls its private os_bit
+and Num decimal helpers. Stage those unmodified bodies together and
+import os_wall and os_place from the result. No new provider type or
+local replacement implementation is involved.
+
+## Publishing the remaining interfaces
+
+Every entry in [the inventory](SEAMS.tsv) has a public K surface or an
+adopting group. Each sequence uses an arena loan, first-match lookup
+from a starting index, budgeted append and in-place replacement.
+Ordered maps take numeric tuple keys. For string keys these are ranks
+in byte order. The name interner and the rank mapping are caller work
+until the corresponding rows adopt them. Insertion can shift rows.
+The sorted string set instead stores the original bytes. Predicates
+sort by variant, then fields, with absent action before a named one.
+A test lends a one-byte arena for every insertion operation and checks
+that a failed first allocation leaves an empty store.
+
+Named K operations cover the observation sink, predicate tests, trace
+recording, list element requests, the two AST visitor passes, memo
+selection and three command jobs. Stored choices are interpreted by
+tag and match. The jobs carry handles for downstream operations. They
+do not by themselves compile an expression, run a process, evaluate a
+property or traverse a foreign syntax tree. The 92 published entries
+still need adoption by their production callers. Their tests exercise
+the interface, with no additional complete source credit.
+
+The [publication log](shared/checks.tsv) records module tests on native
+optimized, native sanitizer, Pilot and wasm32. The two adopted entries
+share the final strings probe. Their full behavioral replays are in
+[generator evidence](generate/evidence.json). Subsequent lines show
+the cumulative probe for the named module at each commit. Source hashes
+refer to that publication. Later entries can add functions and tests to
+a module without changing earlier declarations. The current declaration
+order is checked against [the stable interface](shared/interface.tsv).
+The focused check reuses an unchanged joined source closure. Full
+checks always recompile the joined graph.
+
+The Update 6 mutation [sample](oracle/update6-mutations.tsv) used
+compiler 335a4d45, seed 1 and one worker per command. It covers every
+candidate in strings (121) and generator reads (221), plus up to 40
+per additional implementation file. It rejected 844 of 882, with
+[37 survivors](mutation-survivors.tsv) and one timeout. The timeout
+changes the dot scan from `dot+=1` to `dot+=0`. It stalls on the first
+non-dot byte. Both the initial 60-second run and the final 20-second
+run timed out. Neither counts as a rejection. Added tests cover invalid
+cursors, empty final frames, nonzero offsets, exact capacity, malformed
+spans, allocation failure and both sort directions for a second launch
+key. The remaining precondition changes only relax the domain. The
+other survivors have individual explanations. Earlier mutation evidence
+retains its original pins and source versions.
+
+## Contract proof provider at 549c1a092f
+
+Copy the writer in the order specified by its owner. Stage the CLI
+schema, proof store, parent path module and snapshot 007 text as
+siblings. [The probe](oracle/proof.py) checks five unmodified fixture
+rows against the provider ledger before testing normal, plain,
+component, sharing and refusal outputs. It also checks ordered path
+requests and early termination on a failed or out-of-sequence completion.
+The provider's Wasm arena growth exposed a stale DataView in the host
+test harness. Reacquire the view after growth before reading the result.
+
+The joined library now includes the literal writer itself. Script event
+terms, oracle text, expansion modules and lowering strings call the
+owner through generated bindings. The direct generator compares a
+million strings, with control characters, empty strings and multibyte
+text. The adapter only converts and retries a short loan. The checked
+emitter requires a typed document and selector results. Building those
+documents from real programs still requires the live Rust frontend.

@@ -1,0 +1,39 @@
+// Replace the numeric Block payload. Compute the busy fraction and the cycle estimate from the retained CPU time and clock.
+pub record GvProcessorBlock:
+	process: u32
+	workload: u32
+	block: u32
+	frames: u64
+	cpu: f64
+	wall: f64
+	off: f64
+	drained: f64
+	mhz: f64
+	estimate: f64
+	counted: u32
+	core_counts: u32
+	switches: u32
+	clock_known: u32
+
+pub fn gv_processor_sample_find(rows: Arena[GvProcessorBlock], process: u32, workload: u32, block: u32) -> u32:
+	facets fuel
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		if row.process==process and row.workload==workload and row.block==block: return i
+	return rows.len
+
+pub fn gv_processor_sample_store(edit rows: Arena[GvProcessorBlock], item: GvProcessorBlock) -> bool:
+	facets fuel
+	requires item.clock_known<2
+	let i=gv_processor_sample_find(rows:, process: item.process, workload: item.workload, block: item.block)
+	if i==rows.len: return rows.push(item)
+	rows[i]=item
+	return true
+
+pub fn gv_processor_sample_busy(row: GvProcessorBlock) -> f64:
+	return row.cpu/row.wall
+
+pub fn gv_processor_sample_estimate(edit row: GvProcessorBlock) -> bool:
+	if row.clock_known==0: return false
+	row.estimate=row.cpu*row.mhz/1000000.0
+	return true

@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+carrier.lsrk	18	1	count==keys.len	true	refused	26	if count==keys.len: return -1
+carrier.lsrk	27	1	known	true	refused	23	if known: return 4294967296+as_i64(left)
+carrier.lsrk	93	1	released!=0 and (replay or cancelled==0)	true	refused	26	if released!=0 and (replay or cancelled==0): return 1
+carrier.lsrk	105	1	==	!=	refused	24	if n==3 and buf.as_slice().eq_at(0,b"seq"): return 1
+carrier.lsrk	106	1	==	!=	refused	26	if n==2 and buf.as_slice().eq_at(0,b"at"): return 2
+carrier.lsrk	119	1	root!=3	true	refused	22	if root!=3: return 0

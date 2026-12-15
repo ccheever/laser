@@ -1,9 +1,9 @@
 {
   "ok": true,
-  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "sha256": "71ab860e973ce76ff81053f1f5eb3da394de390b9f2da98e6938ab8a41ecbd56",
+  "sha256": "277bcfb384c117c50dbe5d21db61b1fe82c2e34611ef08b9860aec2982e8c9cb",
   "commands": [
     "rustc --version",
     "(cd $TMPDIR/generated_stock && cargo build --release --offline --locked -p exact-text -p exact-layout -p exact-text-tables --message-format=json)",

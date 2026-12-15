@@ -1,0 +1,63 @@
+@export_abi
+pub fn test_ibx_composite_keys() -> bool:
+	facets no_gc, fuel
+	var tiny: FixedArray[u8,2]=fixed_new()
+	var exact: FixedArray[u8,3]=fixed_new()
+	tiny[0]=11
+	if ibx_local_key(package: b"x",operation: b"y",edit dst: tiny.as_mut_slice())!=0 or tiny[0]!=11: return false
+	if ibx_local_key(package: b"x",operation: b"y",edit dst: exact.as_mut_slice())!=3: return false
+	if not exact.as_slice().eq_at(0,b"x#y"): return false
+	if ibx_parts(b"missing")!=0 or ibx_parts(b"")!=0 or ibx_parts(b"#x")!=1: return false
+	return ibx_parts(b"ab#")==3 and ibx_parts(b"a#b#")==2
+
+@export_abi
+pub fn test_ibx_source_limits() -> bool:
+	let empty=ibx_params(first: 8,count: 0,available: 8)
+	if empty.valid!=1 or empty.begin!=8 or empty.stop!=8 or empty.count!=0: return false
+	let missing=ibx_params(first: 8,count: 0,available: 7)
+	if missing.valid!=0 or missing.count!=0 or missing.stop!=0 or missing.begin!=0: return false
+	let one=ibx_params(first: 4,count: 3,available: 8)
+	if one.valid!=1 or one.count!=3 or one.stop!=7 or one.begin!=4: return false
+	let wrap=ibx_params(first: 4294967295,count: 2,available: 4294967296)
+	if wrap.valid!=0: return false
+	let fits=ibx_params(first: 4294967295,count: 2,available: 4294967297)
+	return fits.valid==1 and fits.count==2 and fits.begin==4294967295 and fits.stop==4294967297
+
+@export_abi
+pub fn test_ibx_replace_label() -> bool:
+	facets no_gc, fuel
+	var pool: FixedArray[u8,4]=fixed_new()
+	let zero=IbxLabel(at: 0,size: 0)
+	if ibx_pack_label(edit pool: pool.as_mut_slice(),used: 0,old: zero,text: b"abcd")!=5: return false
+	let mid=IbxLabel(at: 1,size: 2)
+	if ibx_pack_label(edit pool: pool.as_mut_slice(),used: 5,old: mid,text: b"")!=0: return false
+	if ibx_pack_label(edit pool: pool.as_mut_slice(),used: 0,old: mid,text: b"")!=0: return false
+	if ibx_pack_label(edit pool: pool.as_mut_slice(),used: 2,old: mid,text: b"")!=0: return false
+	if ibx_pack_label(edit pool: pool.as_mut_slice(),used: 4,old: mid,text: b"xyz")!=0: return false
+	if not pool.as_slice().eq_at(0,b"abcd"): return false
+	if ibx_pack_label(edit pool: pool.as_mut_slice(),used: 4,old: mid,text: b"xy")!=5: return false
+	if not pool.as_slice().eq_at(0,b"adxy"): return false
+	if ibx_pack_label(edit pool: pool.as_mut_slice(),used: 4,old: IbxLabel(at: 0,size: 1),text: b"")!=4: return false
+	return pool.as_slice().eq_at(0,b"dxy")
+
+@export_abi
+pub fn test_ibx_host_entry() -> bool:
+	return ibx_open_call(0)==6 and ibx_open_call(1)==1 and ibx_open_call(2)==6
+
+@export_abi
+pub fn test_ibx_pump_diagnostic() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,96]=fixed_new()
+	let expected=b"the module exports no pump function `name`"
+	if ibx_diagnostic(kind: 8,name: b"name",detail: b"",edit dst: buf.as_mut_slice())!=expected.len: return false
+	if ibx_diagnostic(kind: 0,name: b"name",detail: b"",edit dst: buf.as_mut_slice())!=0: return false
+	return buf.as_slice().eq_at(0,b"the module exports no pump function `name`")
+
+@export_abi
+pub fn test_ibx_shape_diagnostic() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,64]=fixed_new()
+	if ibx_diagnostic(kind: 6,name: b"p",detail: b"bad",edit dst: buf.as_mut_slice())!=19: return false
+	if not buf.as_slice().eq_at(0,b"p: param shape: bad"): return false
+	if ibx_diagnostic(kind: 7,name: b"r",detail: b"why",edit dst: buf.as_mut_slice())!=20: return false
+	return buf.as_slice().eq_at(0,b"r: return shape: why")

@@ -1,0 +1,82 @@
+// One ordered map per owner. A key is a full-width numeric prefix and
+// a byte span in an immutable, append-only key loan. Numeric tables use
+// empty spans. The returned value is a u64 payload or a typed arena id.
+pub record GmOrderedRow:
+	number: u64
+	start: u32
+	count: u32
+	value: u64
+
+pub record GmOrder:
+	live: u32
+	limit: u32
+
+pub record GmPrevious:
+	slot: u32
+	found: bool
+	value: u64
+
+@export_abi
+pub fn gm_order_pair(major, minor: u32) -> u64:
+	return (as_u64(major)<<32)|as_u64(minor)
+
+// 0 equal, 1 less, 2 greater. Validate both spans before comparison.
+@export_abi
+pub fn gm_order_compare(keys: Slice[u8], a, b: GmOrderedRow) -> u32:
+	requires a.start<=keys.len and a.count<=keys.len-a.start and b.start<=keys.len and b.count<=keys.len-b.start
+	facets fuel
+	if a.number<b.number: return 1
+	if a.number>b.number: return 2
+	for i in 0..<a.count:
+		if i==b.count: return 2
+		let x=keys[a.start+i]
+		let y=keys[b.start+i]
+		if x<y: return 1
+		if x>y: return 2
+	if a.count<b.count: return 1
+	return 0
+
+// Reusing an arena after deletion does not expose its inactive suffix.
+// Scans stop on the first greater key. The same insertion point is used
+// for lookup, replacement and insertion.
+pub fn gm_order_find(table: GmOrder, rows: Arena[GmOrderedRow], keys: Slice[u8], key: GmOrderedRow, edit old: GmPrevious) -> bool:
+	requires table.live<=rows.len and key.start<=keys.len and key.count<=keys.len-key.start
+	facets fuel
+	old.value=0
+	old.found=false
+	old.slot=table.live
+	for i in 0..<table.live:
+		let row=rows.at(i)
+		let order=gm_order_compare(keys:,a: row,b: key)
+		if order==1: continue
+		old.slot=i
+		if order!=0: return false
+		old.value=row.value
+		old.found=true
+		return true
+	return false
+
+// A miss on erase or an allocation refusal leaves the table unchanged.
+// Exchange on a hit returns the old payload without needing a sentinel.
+pub fn gm_order_edit(edit table: GmOrder, edit rows: Arena[GmOrderedRow], keys: Slice[u8], key: GmOrderedRow, erase: bool, edit old: GmPrevious) -> bool:
+	requires rows.len<=table.limit
+	facets fuel
+	let hit=gm_order_find(table:,rows:,keys:,key:,edit old:)
+	let at=old.slot
+	if erase:
+		if not hit: return false
+		table.live=table.live-1
+		for i in at..<table.live:
+			rows[i]=rows.at(i+1)
+		return true
+	if not hit:
+		if table.live==rows.len:
+			var room=rows.len<table.limit
+			if room: room=rows.push(key)
+			if not room: return false
+		for step in 0..<table.live-at:
+			let dest=table.live-step
+			rows[dest]=rows.at(dest-1)
+		table.live=table.live+1
+	rows[at]=key
+	return true

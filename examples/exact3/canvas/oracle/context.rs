@@ -277,3 +277,47 @@ fn objects() {
         emit("gradient",&r.to_le_bytes(),&status);
     }
 }
+
+fn pen_queries() {
+    let mut ctx=Context2d::new();
+    let mut tape=Vec::new();
+    for raw in include_str!(concat!(env!("CARGO_MANIFEST_DIR"),"/tests/cases.txt")).lines() {
+        let line=raw.trim();
+        if line.starts_with("## ") {
+            ctx=Context2d::new();
+            tape.clear();
+            continue;
+        }
+        let read=line.strip_prefix("? ").and_then(|q|q.split_once(" =>")).map(|(q,_)|q);
+        let field=read.unwrap_or_else(||line.split([' ','(']).next().unwrap());
+        let op=match field {
+            "save"=>1, "restore"=>2, "reset"=>3, "lineWidth"=>14, "lineCap"=>15,
+            "lineJoin"=>16, "miterLimit"=>17, "setLineDash"|"getLineDash()"=>18,
+            "lineDashOffset"=>19, "globalAlpha"=>20, "globalCompositeOperation"=>21,
+            "shadowBlur"=>23, "shadowOffsetX"=>24, "shadowOffsetY"=>124,
+            "imageSmoothingEnabled"=>25, "imageSmoothingQuality"=>125,
+            _=>continue,
+        };
+        if let Some(q)=read {
+            tape.push(op);
+            emit("getter",&tape,query(&ctx,q).as_bytes());
+            tape.pop();
+            continue;
+        }
+        call(&ctx,&mut None,line).unwrap();
+        tape.push(op);
+        if op<=3 {continue}
+        let value=if op==18 {parse_value(line.strip_prefix("setLineDash(").unwrap()).0}
+                  else {parse_value(line.split_once(" = ").unwrap().1).0};
+        let mut data=vec![];
+        match value {
+            V::L(a)=>for item in a { data.extend(n(&item).to_le_bytes()) },
+            V::B(b)=>data.extend((b as u8 as f64).to_le_bytes()),
+            V::S(s)=>data.extend(s.bytes()),
+            V::N(num)=>data.extend(num.to_le_bytes()),
+            _=>unreachable!(),
+        }
+        tape.push(data.len().try_into().unwrap());
+        tape.extend(data);
+    }
+}

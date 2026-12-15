@@ -18,11 +18,11 @@ impl LiveSessionState {
         self.revoked = words[2] != 0;
         match action {
             1 => {
-                for acc in self
-                    .app_accounts
-                    .values_mut()
-                    .chain(self.pkg_accounts.values_mut())
-                {
+                for acc in self.app_accounts.values_mut().chain(
+                    self.pkg_accounts
+                        .values_mut()
+                        .flat_map(|group| group.values_mut()),
+                ) {
                     acc.reset_cumulative();
                 }
             }

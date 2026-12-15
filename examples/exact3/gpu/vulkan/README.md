@@ -7,8 +7,19 @@ second lead allocation. Other groups each keep their own local ledger.
 Shipping Rust still owns the integrated backend. The following table
 is the interface contract across all feature sets. An entry is planned
 until linked evidence covers its Rust file. Rust re-exports appear once.
-Fields of exchange records follow [shared.lsrk](shared.lsrk). Scalar copies
+The original exchange records follow [shared.lsrk](shared.lsrk). Scalar copies
 have value semantics, and debug-only counters stay conditional.
+
+## Shared interfaces on compiler 335a4d45
+
+[SEAMS.tsv](SEAMS.tsv) ranks 30 modules by the physical size of their
+waiting files. See [EXPORTS.md](EXPORTS.md) for stable names,
+[LEAD-NOTES.md](LEAD-NOTES.md) for the affected files by group and
+[NEEDS.md](NEEDS.md) for missing upstream interfaces. All 30 modules
+run in a shared consumer. The production library imports the adopted
+native_result module. Its [Rust oracle](adapter/oracle/native.rs)
+checks 785 outcomes, including exact refusal bytes, against the original
+module. The remaining 29 publications have no additional coverage credit.
 
 ## Implemented boundary
 
@@ -23,6 +34,7 @@ its own reproducer. See [the report](REPORT.md) for totals and
 
 | Owner | What K decides | Storage and release |
 |---|---|---|
+| Native results | Error and submission variants, device loss, point names, failure and reason text | K owns the typed outcome. Its byte range borrows caller storage. The caller also lends the output buffer. |
 | Wire conversion | All 17 enum translations and both usage masks | Pure values. No retained memory. |
 | Adapter profile | Extension request order, promotion, features, enabled names, limits, grant and diagnostic bytes | Caller lends the immutable inputs, ordered answers and output buffers. K publishes a complete profile on success. |
 | Pass bindings | Fixed slots, sparse ordering, equality, reservation and rollback | K owns one arena per namespace. Destroy the owner at the end of the pass. |
@@ -84,16 +96,16 @@ Use the environment's LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR,
 CARGO_TARGET_DIR, EXACT3_PIN, K_PIN and RUSTUP_TOOLCHAIN. Set RUST_TREE to
 the pinned Exact3 copy if the environment does not already provide its
 location. Use Python 3.10 or newer, Cargo with the offline registry,
-kmutate and the native toolchain. On macOS the check prefers an installed
+kmutate, Node.js with WebAssembly and the native toolchain. On macOS the check prefers an installed
 SDK 26 when SDKROOT is unset. Run the commands sequentially in this directory.
 
 | Command | Scope |
 |---|---|
 | ./check.sh | Run all landed checkers, validate group ledgers, test the shared records, link the combined archive and write combined-evidence.json plus lead evidence. |
-| ./check.sh joined | Replay all 64 shared records, link the library and reconcile the ledgers with the pinned Rust tree. |
+| ./check.sh joined or ./check.sh seams | Check the schema, ledgers and joined native and wasm32 library. Run all shared module tests and the joined Wasm result oracle. |
 | ./check.sh test | Replay the core vectors without Rust sources. Run workers/check.sh test for the worker vectors. |
 | ./check.sh integration | Recapture, compare the native workspaces and trace completed bridge calls. |
-| ./check.sh mutations | Run the four core kmutate campaigns and 15 core semantic faults. |
+| ./check.sh mutations | Verify the core campaigns, rerun changed inputs and check core semantic faults. |
 | ./check.sh targeted | Require one deliberate change in each added implementation entry to fail actual K tests. |
 | ./check.sh linked | Rebuild the joint library and replay all 11 added implementation harnesses through its unmodified bindings. |
 | ./check.sh bench | Print seven alternating pairs of elapsed nanoseconds, checksums and peak process RSS for mixed image usage. |
@@ -119,10 +131,10 @@ checked against their declared snapshot. No nested base file enters
 the Vulkan build.
 
 The core has 401 lines of K implementation, 487 lines of shared integer
-declarations and 4,730 vendored K lines. Excluded scaffolding consists
+declarations and 5,044 vendored K lines. Excluded scaffolding consists
 of 451 Rust lines and 11 K lines in oracle/adapter, 770 Rust lines,
-164 K lines, 27 Rust template lines and 1,201 Python lines directly in oracle,
-and 34 shell lines.
+164 K lines, 27 Rust template lines and 1,420 Python lines and 18 JavaScript lines directly in oracle,
+and 38 shell lines.
 Worker counts appear in [its README](workers/README.md).
 Counts are physical lines and exclude generated bindings and data.
 
@@ -131,7 +143,15 @@ new directories also contain 922 handwritten Rust harness lines and
 209 Python lines. The group READMEs give their individual counts.
 Generated ABI files and pinned Rust fragments exist only in scratch.
 The 39 additional entry points are mapped in the final section of
-[PLAN.md](PLAN.md). All shared records remain in shared.lsrk.
+[PLAN.md](PLAN.md). The original schema remains unchanged.
+
+Update 6 adds 1,105 K production lines in shared/ and 127 in
+adapter/reason.lsrk. Its test scaffolding adds 1,021 K lines beside the
+shared modules and 20 K, 95 Rust, 94 Python and 25 JavaScript lines in
+adapter/oracle. The [shared evidence](shared/evidence.json) covers the
+common consumer. [Native result evidence](adapter/native-evidence.json)
+covers the adoption. [Wasm evidence](wasm-evidence.json) also checks the
+original generated K tests and schema on wasm32.
 
 The ordinary root command refreshes [the aggregate](combined-evidence.json),
 [explicit fault results](targeted-evidence.json) and [archive results](linked-evidence.json).

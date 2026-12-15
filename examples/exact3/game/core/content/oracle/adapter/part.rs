@@ -1,31 +1,27 @@
-impl LookPart {
-    pub fn decode(bytes: &[u8]) -> Result<Self, DecodeError> {
+#[derive(Clone)]
+struct Transport {
+    header: k::GcLookPart,
+    entries: Vec<u64>,
+    bytes: Vec<u8>,
+}
+impl Transport {
+    fn decode(bytes: &[u8]) -> Result<Self, DecodeError> {
         let mut entries = vec![0; bytes.len().saturating_sub(20) / 24 * 4];
-        let r = k::gc_content_part_unpack(bytes, &mut entries).unwrap();
-        let at = r.at as usize;
-        match r.code {
+        let header = k::gc_content_part_unpack(bytes, &mut entries).unwrap();
+        let at = header.at as usize;
+        match header.code {
             0 => {
-                let view = |span: u64| &bytes[span as u32 as usize..][..(span >> 32) as usize];
-                let rows = entries
-                    .chunks_exact(4)
-                    .take(r.count as usize)
-                    .map(|row| LookBytes {
-                        row: row[0],
-                        key: row[1],
-                        bytes: view(row[2]).into(),
-                        spelling: std::str::from_utf8(view(row[3])).unwrap().into(),
-                    })
-                    .collect();
-                Ok(Self(Part {
-                    description: r.description,
-                    checksum: r.checksum,
-                    rows,
-                }))
+                entries.truncate(header.count as usize * 4);
+                Ok(Self {
+                    header,
+                    entries,
+                    bytes: bytes.to_vec(),
+                })
             }
             2 => Err(DecodeError::End { at }),
             _ => Err(DecodeError::Invalid {
                 at,
-                what: match r.code {
+                what: match header.code {
                     3 => "a count within the bytes",
                     4 => "a length within the bytes",
                     5 => "UTF-8",
@@ -34,7 +30,85 @@ impl LookPart {
             }),
         }
     }
+}
+
+impl LookPart {
+    pub fn decode(bytes: &[u8]) -> Result<Self, DecodeError> {
+        Transport::decode(bytes).map(|p| Self(p.into()))
+    }
+    #[cfg(not(all(test, debug_assertions)))]
+    fn wire(&self) -> std::borrow::Cow<'_, Transport> {
+        std::borrow::Cow::Borrowed(&self.0)
+    }
     pub fn digest(&self) -> u64 {
+        k::gc_look_part_digest(&self.wire().bytes).unwrap()
+    }
+    pub fn read<A: Authored>(&self, description: u64) -> Result<LookRows, Fragment> {
+        let wire = self.wire();
+        let mut part = wire.header;
+        let bytes = &wire.bytes;
+        match k::gc_content_part_header(
+            part.description,
+            description,
+            part.checksum,
+            k::gc_look_part_digest(bytes).unwrap(),
+        )
+        .unwrap()
+        {
+            752 => return Err(no::description(part.description, description)),
+            753 => return Err(no::look_part(0, 0)),
+            _ => {}
+        }
+        let readers = Readers::checked::<A>()?;
+        let ids = readers.0.iter().map(|r| r.0).collect::<Vec<_>>();
+        let mut rows = LookRows::default();
+        loop {
+            let r = k::gc_content_part_next(&mut part, &wire.entries, bytes, &ids).unwrap();
+            let refused = || no::look_part(part.row, part.key);
+            match r.action {
+                0 => return Ok(rows),
+                1 => {
+                    let data = &bytes[r.first as usize..][..r.count as usize];
+                    let key = &bytes[r.name as usize..][..r.size as usize];
+                    let value =
+                        (readers.0[r.reader as usize].1)(&rows, data).map_err(|_| refused())?;
+                    rows.install(part.row, std::str::from_utf8(key).unwrap(), data, value);
+                }
+                _ => return Err(refused()),
+            }
+        }
+    }
+}
+
+// The pinned in-module unit test constructs and mutates the private
+// Part fields directly. Project that fixture through the same K codec.
+#[cfg(all(test, debug_assertions))]
+impl From<Transport> for Part {
+    fn from(p: Transport) -> Self {
+        let r = p.header;
+        let bytes = &p.bytes;
+        let view = |span: u64| &bytes[span as u32 as usize..][..(span >> 32) as usize];
+        let rows = p
+            .entries
+            .chunks_exact(4)
+            .take(r.count as usize)
+            .map(|row| LookBytes {
+                row: row[0],
+                key: row[1],
+                bytes: view(row[2]).into(),
+                spelling: std::str::from_utf8(view(row[3])).unwrap().into(),
+            })
+            .collect();
+        Part {
+            description: r.description,
+            checksum: r.checksum,
+            rows,
+        }
+    }
+}
+#[cfg(all(test, debug_assertions))]
+impl LookPart {
+    fn wire(&self) -> std::borrow::Cow<'_, Transport> {
         let mut entries = Vec::new();
         let mut pool = Vec::new();
         for r in &self.0.rows {
@@ -61,42 +135,7 @@ impl LookPart {
         )
         .unwrap();
         assert_eq!(n as usize, bytes.len());
-        k::gc_look_part_digest(&bytes).unwrap()
-    }
-    pub fn read<A: Authored>(&self, description: u64) -> Result<LookRows, Fragment> {
-        match k::gc_content_part_header(
-            self.0.description,
-            description,
-            self.0.checksum,
-            self.digest(),
-        )
-        .unwrap()
-        {
-            752 => return Err(no::description(self.0.description, description)),
-            753 => return Err(no::look_part(0, 0)),
-            _ => {}
-        }
-        let readers = Readers::checked::<A>()?;
-        let ids = readers.0.iter().map(|r| r.0).collect::<Vec<_>>();
-        let mut rows = LookRows::default();
-        let mut last = (0, 0);
-        for (i, row) in self.0.rows.iter().enumerate() {
-            let at = k::gc_content_reader(
-                &ids,
-                row.row,
-                row.key,
-                last.0,
-                last.1,
-                row.spelling.as_bytes(),
-                i == 0,
-            )
-            .unwrap();
-            let refused = || no::look_part(row.row, row.key);
-            let decoder = readers.0.get(at as usize).ok_or_else(refused)?.1;
-            let value = decoder(&rows, &row.bytes).map_err(|_| refused())?;
-            rows.install(row.row, &row.spelling, &row.bytes, value);
-            last = (row.row, row.key);
-        }
-        Ok(rows)
+
+        std::borrow::Cow::Owned(Transport::decode(&bytes).unwrap())
     }
 }

@@ -1,0 +1,43 @@
+// Replace the timestamp free list. Reuse the first available pool that fits the rounded pair count and retain per-submission overflow.
+pub record GvQueryPoolLease:
+	pool: u64
+	capacity: u32
+	passes: u32
+	overflow: u32
+	busy: u32
+
+pub fn gv_query_pool_find(rows: Arena[GvQueryPoolLease], pool: u64) -> u32:
+	facets fuel
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		if row.pool==pool: return i
+	return rows.len
+
+pub fn gv_query_pool_store(edit rows: Arena[GvQueryPoolLease], item: GvQueryPoolLease) -> bool:
+	facets fuel
+	requires item.busy<2
+	let i=gv_query_pool_find(rows:, pool: item.pool)
+	if i==rows.len: return rows.push(item)
+	rows[i]=item
+	return true
+
+pub fn gv_query_pool_needed(passes: u32) -> u32:
+	// Two timestamps per pass, power-of-two query counts in [64,4096].
+	if passes<=32: return 64
+	if passes<=64: return 128
+	if passes<=128: return 256
+	if passes<=256: return 512
+	if passes<=512: return 1024
+	if passes<=1024: return 2048
+	return 4096
+
+pub fn gv_query_pool_take(edit rows: Arena[GvQueryPoolLease], passes: u32) -> u32:
+	facets fuel
+	let needed=gv_query_pool_needed(passes)
+	for i in 0..<rows.len:
+		var row=rows.at(i)
+		if row.busy!=0 or row.capacity<needed: continue
+		row.busy=1
+		rows[i]=row
+		return i
+	return rows.len

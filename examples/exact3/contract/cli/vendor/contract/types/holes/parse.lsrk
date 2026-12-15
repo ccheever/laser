@@ -1,0 +1,82 @@
+// A successful read returns two strings, zero or more candidates,
+// a sentinel and the scope pairs. Each string has a u32 byte length.
+fn ct_ho_field(s: Slice[u8],pos: u32,edit dst: Slice[u8]) -> u32:
+	let next=ct_ca_selector(n: pos,k: s.len,edit dst:)
+	return ct_ag_put(edit dst:,pos: next,s:)
+
+fn ct_ho_candidates(s: Slice[u8],pos: u32,edit dst: Slice[u8]) -> u32:
+	if s.len==0 or ct_ag_eq(a: s,b: b"(none)"): return pos
+	var at: u32=0
+	var n=pos
+	while true:
+		let split=base_find(s:,needle: b", ",start: at)
+		if split<0: break
+		let end=as_u32(split)
+		n=ct_ho_field(s: s.tail(at).take(end-at),pos: n,edit dst:)
+		at=end+2
+	return ct_ho_field(s: s.tail(at),pos: n,edit dst:)
+
+// Match str::trim on a valid UTF-8 entry before selecting the first
+// colon followed by a space. Missing separators drop just this row.
+fn ct_ho_entry(s: Slice[u8],pos: u32,edit dst: Slice[u8]) -> u32:
+	var start=s.len
+	var end: u32=0
+	var i: u32=0
+	while i<s.len:
+		let pair=base_scalar(s:,at: i)
+		let next=as_u32(pair>>32)
+		if not base_whitespace(x: as_u32(pair)):
+			if start==s.len: start=i
+			end=next
+		i=next
+	if start>=end: return pos
+	let entry=s.tail(start).take(end-start)
+	let split=base_find(s: entry,needle: b": ",start: 0)
+	if split<0: return pos
+	let mid=as_u32(split)
+	let n=ct_ho_field(s: entry.take(mid),pos:,edit dst:)
+	return ct_ho_field(s: entry.tail(mid+2),pos: n,edit dst:)
+
+// Bracket kinds deliberately share one saturating depth. The Rust
+// grammar toggles on every quote, even after a backslash.
+fn ct_ho_scope(s: Slice[u8],pos: u32,edit dst: Slice[u8]) -> u32:
+	var quoted=false
+	var depth: u32=0
+	var start: u32=0
+	var n=pos
+	for i in 0..<s.len:
+		let c=as_u32(s[i])
+		if c==34:
+			quoted=not quoted
+			continue
+		if quoted: continue
+		if c==60 or c==40 or c==91: depth+=1
+		else if c==62 or c==41 or c==93:
+			if depth!=0: depth-=1
+		else if c==44 and depth==0:
+			n=ct_ho_entry(s: s.tail(start).take(i-start),pos: n,edit dst:)
+			start=i+1
+	return ct_ho_entry(s: s.tail(start),pos: n,edit dst:)
+
+@export_abi
+pub fn ct_holes_parse(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	if base_validate(s: a)!=as_u64(a.len): return 0
+	let prefix=b"typed hole `?` ("
+	if a.len<prefix.len or not ct_ag_eq(a: a.take(prefix.len),b: prefix): return 0
+	let one=b"): expected `"
+	let two=b"`; candidates: ["
+	let three=b"]; in scope: "
+	let ctx=base_find(s: a,needle: one,start: prefix.len)
+	if ctx<0: return 0
+	let ty=as_u32(ctx)+one.len
+	let marker=base_find(s: a,needle: two,start: ty)
+	if marker<0: return 0
+	let names=as_u32(marker)+two.len
+	let stop=base_find(s: a,needle: three,start: names)
+	if stop<0: return 0
+	var n=ct_ho_field(s: a.tail(prefix.len).take(as_u32(ctx)-prefix.len),pos: 0,edit dst:)
+	n=ct_ho_field(s: a.tail(ty).take(as_u32(marker)-ty),pos: n,edit dst:)
+	n=ct_ho_candidates(s: a.tail(names).take(as_u32(stop)-names),pos: n,edit dst:)
+	n=ct_ca_selector(n:,k: 0xffffffff,edit dst:)
+	n=ct_ho_scope(s: a.tail(as_u32(stop)+three.len),pos: n,edit dst:)
+	return ct_ag_result(code: 1,n:)

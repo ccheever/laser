@@ -1,0 +1,6 @@
+file	line	was	became
+machine.lsrk	16	old==1 and fresh==2 and interrupt	false
+machine.lsrk	17	old==fresh	false
+machine.lsrk	44	not	(removed)
+machine.lsrk	75	false	true
+machine.lsrk	96	and	or

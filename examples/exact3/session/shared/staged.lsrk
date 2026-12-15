@@ -1,0 +1,41 @@
+from "source_path.lsrk" import SesSourcePath, ses_path_new, ses_path_store, ses_path_temporary
+
+// No path or preimage borrows the caller across a filesystem operation.
+// ready==0 denotes an unpublished image. The prefix starts at byte zero.
+pub record SesStaged:
+	path: SesSourcePath
+	temporary: SesSourcePath
+	before: u32
+	after: u32
+	end: u32
+	ready: u32
+
+pub fn ses_staged_new() -> SesStaged:
+	return SesStaged(path: ses_path_new(at: 0),temporary: ses_path_new(at: 0),before: 0,after: 0,end: 0,ready: 0)
+
+pub fn ses_staged_size(path, before, after: u32) -> u64:
+	return 2*as_u64(path)+5+as_u64(before)+as_u64(after)
+
+pub fn ses_staged_store(edit image: SesStaged, path, before, after: Slice[u8], edit pool: Slice[u8]) -> bool:
+	requires image.ready==0
+	facets fuel
+	if ses_staged_size(path: path.len,before: before.len,after: after.len)>as_u64(pool.len): return false
+	var raw=ses_path_new(at: 0)
+	if not ses_path_store(edit row: raw,edit pool:,name: path): return false
+	var tmp=ses_path_new(at: raw.size)
+	if not ses_path_temporary(row: raw,edit pool:,edit temp: tmp): return false
+	let a=tmp.start+tmp.size
+	let b=a+before.len
+	for i in 0..<before.len: pool[a+i]=before[i]
+	for i in 0..<after.len: pool[b+i]=after[i]
+	image.path=raw
+	image.temporary=tmp
+	image.before=a
+	image.after=b
+	image.end=b+after.len
+	image.ready=1
+	return true
+
+pub fn ses_staged_current(image: SesStaged, pool, read: Slice[u8]) -> bool:
+	requires image.ready==1 and image.before<=image.after and image.after<=pool.len
+	return image.after-image.before==read.len and pool.eq_at(image.before,read)

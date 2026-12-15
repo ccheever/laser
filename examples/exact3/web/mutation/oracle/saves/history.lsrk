@@ -1,0 +1,58 @@
+from "rows.lsrk" import WebMutationHistory
+
+// The hourly audit identifies histories by their entire SHA-256 digest.
+// Small alias witnesses compare the original byte strings instead.
+@export_abi
+pub fn web_mutation_digest(value: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if base_sha256(s: value, edit dst:)!=32: return -1
+	return 32
+
+// Return a history's first ordinal. Colliding hashes share a probe
+// sequence, with exact byte equality deciding membership.
+fn web_mutation_intern(bytes: Slice[u8], start, end, index: u32, edit table: Arena[WebMutationHistory]) -> u32:
+	facets fuel
+	requires table.len!=0 and start<=end and end<=bytes.len
+	var h: u32=2166136261
+	for i in start..<end: h=(h^as_u32(bytes[i]))*%16777619
+	var p=h%table.len
+	for i in 0..<table.len:
+		let old=table.at(p)
+		if old.index==0xffffffff:
+			table[p]=WebMutationHistory(start:, end:, index:)
+			return index
+		if old.end-old.start==end-start and bytes.eq_at(old.start,bytes.tail(start).take(end-start)): return old.index
+		p+=1
+		if p==table.len: p=0
+	return 0xffffffff
+
+fn web_mutation_history_size(count: u32) -> i64:
+	if count>0x7fffffff: return -1
+	return as_i64(count*2)
+
+@export_abi
+pub fn web_mutation_histories(bytes: Slice[u8], ends: Slice[u32], edit first: Slice[u32], edit ranges: Slice[u32]) -> i64:
+	facets fuel
+	let size=web_mutation_history_size(count: ends.len)
+	if size<0 or first.len<ends.len: return -1
+	let capacity=as_u32(size)
+	if ranges.len<capacity: return -1
+	var table: Arena[WebMutationHistory]=arena_new(0)
+	for i in 0..<capacity:
+		if not table.push(WebMutationHistory(start: 0, end: 0, index: 0xffffffff)): return -1
+	var start: u32=0
+	var n: u32=0
+	for i in 0..<ends.len:
+		let end=ends[i]
+		if start>end or end>bytes.len or table.len==0: return -3
+		let prior=web_mutation_intern(bytes:, start:, end:, index: i, edit table:)
+		if prior==0xffffffff: return -1
+		first[i]=prior
+		if prior==i:
+			if n!=0 and ranges[n-1]==i: ranges[n-1]=i+1
+			else:
+				ranges[n]=i
+				ranges[n+1]=i+1
+				n+=2
+		start=end
+	if start!=bytes.len: return -3
+	return as_i64(n/2)

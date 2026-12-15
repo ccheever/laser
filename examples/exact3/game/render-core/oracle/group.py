@@ -2,7 +2,7 @@
 import hashlib, json, os, platform, re, subprocess, sys, tempfile
 from pathlib import Path
 from providers import pose_math,receipts,key_data
-from join import sources
+from join import sources,linked_source
 
 def source(group):
     root=group.parent
@@ -16,6 +16,7 @@ def source(group):
         pieces.extend([index_data(),pose_math(True,True)])
     if group.name=='producer':
         from providers import gpu_rows
+        pieces.extend(linked_source(p) for p in sources(root/'shared'))
         pieces.extend([gpu_rows(),receipts(True)])
     if group.name=='assets':
         from providers import gpu_rows
