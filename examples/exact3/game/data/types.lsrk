@@ -15,6 +15,8 @@ record GDReader:
 	tag: u32
 	steps: u64
 	fault: u32
+	reads: u32
+	written: u32
 
 record GDSeq:
 	len: u32

@@ -52,18 +52,34 @@ fn skip_case(shape:Shape,bytes:&[u8],fault:CodecFault){
     let mut w=Writer::new();w.bytes(&shape_bytes(&shape));w.bytes(bytes);w.u32(fault as u32);
     outcome(&mut w,result.err(),reader.position());w.u64(reader.steps());emit("skip",w);
 }
+// Defaults belong to the current declaration. Encode each as a
+// length or u32::MAX followed by the writer's bytes in preorder.
+fn defaults(w:&mut Writer,s:&Shape,d:Option<fn(&mut Writer)>){
+    if let Some(put)=d{w.section(put);}else{w.u32(u32::MAX);}
+    match s{
+        Shape::Option(x)|Shape::Seq(x,_)|Shape::Array(x,_)=>defaults(w,x,None),
+        Shape::Record(rec)=>for f in &rec.fields{defaults(w,&f.shape,f.default)},
+        Shape::Enum(en)=>for v in &en.variants{
+            w.u32(u32::MAX);
+            for f in &v.fields{defaults(w,&f.shape,f.default)}
+        }
+        _=>{}
+    }
+}
 fn slot<O:Data,N:Data>(old:&O,fault:CodecFault,manual:bool){
     let (a,b)=(O::shape(),N::shape());
     let mut wire=Wire::default();
     if manual{wire.record(record_id(&a),&[0,1]);}else{a.evolved(&b,0,&mut wire).unwrap();}
-    let mut input=Writer::new();old.encode(&mut input);input.u32(0xfeedf00d);
+    let mut input=Writer::new();old.encode(&mut input);
+    let nested=matches!(&a,Shape::Record(rec) if rec.fields.len()==1);
+    input.u32(if nested{0xfeed}else{0xfeedf00d});
     let mut r=Reader::evolving(input.as_bytes(),&wire);r.set_fault(fault);
     nested::READS.with(|n|n.set(0));
     let decoded=N::decode(&mut r);
     let reads=nested::READS.with(|n|n.get());
     let mut w=Writer::new();
     w.bytes(&shape_bytes(&a));w.bytes(&shape_bytes(&b));w.bytes(input.as_bytes());w.u32(fault as u32);
-    w.u32(reads as u32);
+    w.u32(reads as u32);w.bool(manual);w.section(|w|defaults(w,&b,None));
     outcome(&mut w,decoded.as_ref().err().cloned(),r.position());
     w.bytes(&decoded.map(|v|encode(&v)).unwrap_or_default());
     let tail=r.u32();outcome(&mut w,tail.clone().err(),r.position());w.u32(tail.unwrap_or_default());
@@ -71,7 +87,7 @@ fn slot<O:Data,N:Data>(old:&O,fault:CodecFault,manual:bool){
 }
 fn loose_vector(fault:CodecFault,result:Result<(u32,u32),DecodeError>){
     let mut w=Writer::new();w.u32(fault as u32);w.u64(fnv1a(b"loose"));
-    w.raw(&[8,0,0,0,3,0,0,0]);outcome(&mut w,result.clone().err(),if result.is_ok(){4}else{4});
+    w.raw(&[8,0,0,0,3,0,0,0]);outcome(&mut w,result.clone().err(),4);
     if let Ok((x,y))=result {w.u32(x);w.u32(y);}
     emit("loose",w);
 }

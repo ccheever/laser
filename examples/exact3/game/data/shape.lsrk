@@ -154,6 +154,7 @@ fn gd_variant(edit r: GDReader, src: Slice[u8], nodes: Slice[u64], p: u32) -> u3
 	return q
 
 fn gd_leaf(edit r: GDReader, src: Slice[u8], kind: u32) -> bool:
+	if kind==1: r.reads=r.reads+1
 	if kind==11:
 		let n=gd_blob(edit r:, src:, text: true)
 	else:

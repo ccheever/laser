@@ -71,3 +71,12 @@ all three arms, including duplicate fields at each requested depth,
 64/65 nesting, zero-width item work and early short-input refusal.
 The sibling lookup is linear. Large schemas with many distinct tags can
 therefore cost quadratic work compared to the reference tag index.
+
+[observed] Record planning. Rust writes current field defaults beside
+the shape because saved schemas omit defaults. The 19 slot vectors check
+the actual gauge and holder fixtures, missing and ignored fields, no
+finish, saved order and nested declarations with their own sentinel.
+K uses explicit frames, rewinds saved positions, and counts byte reads.
+The decode-to-skip fault reproduces eight reads at depth three and the
+1,001st refused read at depth 24. The explicit stacks are bounded.
+An unmodified Rust test remains responsible for tracking Rust allocations.

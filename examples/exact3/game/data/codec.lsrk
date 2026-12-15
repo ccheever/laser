@@ -3,7 +3,7 @@
 // 6 TooLong, 7 Reshaped, 8 destination full. Reason disambiguates Invalid.
 
 fn gd_reader() -> GDReader:
-	return GDReader(pos: 0, code: 0, at: 0, why: 0, ty: 0, tag: 0, steps: 0, fault: 0)
+	return GDReader(pos: 0, code: 0, at: 0, why: 0, ty: 0, tag: 0, steps: 0, fault: 0, reads: 0, written: 0)
 
 fn gd_error(edit r: GDReader, code, at, why: u32) -> bool:
 	r.code=code
