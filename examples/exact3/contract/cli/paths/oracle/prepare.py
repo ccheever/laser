@@ -34,3 +34,23 @@ for entry, default in [('find_for_executable','Ok(())'), ('sdk_root','Path::new(
     pos = adapter.index('{',adapter.index('fn '+entry+'('))+1
     adapter = adapter[:pos]+'if crate::skip("'+entry+'"){return '+default+';}'+adapter[pos:]
 Path('fault.rs').write_text(adapter)
+
+def function(text, start):
+    at = text.index(start)
+    return text[at:text.index('\n}', at)+2]+'\n'
+
+
+policy = (src / 'workspace_policy.rs').read_text()
+Path('policy_reference.rs').write_text(policy+'''
+pub fn fixture(root:&str)->WorkspacePolicy{
+    WorkspacePolicy{root:root.into(),max_file_bytes:16384,max_total_read_bytes:262144}
+}
+pub fn parse(p:&WorkspacePolicy,raw:&str)->io::Result<String>{
+    p.parse_relative_segments(raw).map(|s|s.join("/"))
+}
+''')
+entry = (src / 'sources/entry_file.rs').read_text()
+Path('sources.rs').write_text('use std::{io,path::Path}; use exact_filesystem::Directory;\n'+
+    function(entry,'fn utf8(')+function(entry,'pub(crate) fn read_relative('))
+resolve = (src / 'resolve.rs').read_text()
+Path('resolve_ref.rs').write_text('use std::path::{Path,PathBuf};\n'+function(resolve,'pub(crate) fn lexical('))
