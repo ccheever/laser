@@ -178,6 +178,45 @@ Rust provider still owns recursive solver calls, typed shaping data,
 root installation and the loans that let one callback borrow the tree,
 graph, cache and journal together. No additional Rust row is claimed.
 
+## Tree field journal
+
+[journal.lsrk](journal.lsrk) ties a transaction field entry to a
+live job and tree. It covers existing writable nodes. The transaction
+already owns the final fields of nodes inserted during this transaction.
+Use the same session, job serial, generation, tree and arena handles,
+slot and tree source identity throughout the edit. The provider lends
+the same intact tree, heap, leaf table, undo and transaction loans.
+Keep a nonrecycled u64 sequence for the session and a zeroed u64
+owner word per journal entry. Retain the returned token with the job.
+
+1. Bind with la_session_tree_bind. Pass the tree's full source identity
+   and node including generation.
+2. Call la_session_tree_capture. It rejects a full journal before saving
+   the leaf. On success it acquires all three field payloads, installs
+   the 16-word txn entry and publishes the sequence. A zero return
+   means success. On a leaf growth request grow the indicated loan
+   and retry. A saved source occupies token.depth in the leaf undo
+   stack. Use the leaf reply to clone the host's opaque object there.
+3. Apply text through la_session_tree_text. The top token authorizes
+   a local write and the txn dirty set update. Invalid text leaves
+   the turn unchanged. The caller still routes other field writes and
+   the matching changes to the measured leaf table.
+4. Finish the top field record with la_session_tree_finish. Use
+   commit=true to retire a snapshot that will never be restored,
+   including a cancelled unused capture. Use false for rollback.
+   It consumes the transaction's remaining record and ancestor
+   allowances first. A zero return requests more budget. Return 2
+   means the leaf reply already transferred and an ancestor walk
+   remains. Keep the token and resume. Return 1 consumes the entry.
+   A continuation clears the leaf reply. Process a reply only on 1
+   or 2. Stale tokens return LA_SESSION_TREE_BAD. Grow a short leaf
+   loan before retrying. Continue the transaction scheduler for
+   earlier entries, dirty keys, observations and final retirement.
+
+The Rust provider still owns simultaneous access to the live stores
+and the actual opaque leaf object. These tests exercise isolated K
+transfers. They add no coverage credit for the provider.
+
 ## State and publication
 
 The group on each table heading is the writer of that code. A method extending

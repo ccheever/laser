@@ -483,3 +483,14 @@ row and tree import in graph. The production join already orders lists
 before graph. Preserve the scene vacancy sentinel and the single take
 of the kept receipt. Scene's interim loan is eleven words. The new text
 and scene error priorities apply to their borrowers.
+
+### tree and txn field journal
+
+Use journal.lsrk after work.lsrk. See the README for the binding and
+reply codes. The new la_session_tree_capture saves the leaf plus the
+existing txn field record. la_session_tree_text updates a live node
+under that token. la_session_tree_finish borrows t.end and t.walk
+and consumes one record. An ancestor yield preserves the token but
+the leaf has already transferred. Process the leaf reply once.
+The caller still provides the loans, typed leaf clone and dispatch
+to the other journal kinds. Keep the Rust provider visible in coverage.

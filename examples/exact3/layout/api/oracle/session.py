@@ -5,15 +5,19 @@ import re
 import subprocess
 from run import LASER, OUT, build, run
 
+def fixtures():
+    return "\n".join(Path(f"oracle/{name}.lsrk").read_text() for name in ("boundary","journal"))
+
+
 def private_names():
-    source=Path("oracle/boundary.lsrk").read_text()
+    source=fixtures()
     names=re.findall(r"^fn (test_la_session_\w+)\(",source,re.M)
     required="""
         mismatch cancel install cancel_during_diff empty_refusal projection style
         intrinsic intrinsic_escalate commit_snapshot rollback_snapshot
         batch_capacity install_mixed compact_journal work_identity work_bookmark
         work_no_keep work_child work_refusal overlay_swap overlay_limits
-        invalid_batch
+        invalid_batch tree_restore tree_discard
         """.split()
     assert len(set(names))==len(names)==source.count("fn test_")
     assert set("test_la_session_"+name for name in required)<=set(names)
@@ -21,6 +25,22 @@ def private_names():
 
 
 SEEDS=[
+    ("six questions","if n>6 or index>=n or answers.len/2<n","if n>=6 or index>=n or answers.len/2<n"),
+    ("release capacity","if q.answered>q.questions or answers.len/2<q.questions","if false"),
+    ("absent rectangle","if o.has_static_rect:\n\t\tlet r=o.static_rect","if true:\n\t\tlet r=o.static_rect"),
+    ("absent container","if o.has_containing_block:\n\t\tlet c=o.containing_block","if true:\n\t\tlet c=o.containing_block"),
+    ("projection rows","if slots.len<4 or rows.len/LA_GRAPH_WORDS<slots[3]: return 0","if false: return 0"),
+    ("tree session","job.session!=a.session or job.generation!=a.generation: return false","job.generation!=a.generation: return false"),
+    ("tree generation","job.session!=a.session or job.generation!=a.generation: return false","job.session!=a.session: return false"),
+    ("tree handle","job.serial!=a.job or job.tree!=a.tree","job.serial!=a.job"),
+    ("tree identity","or m[4]!=a.identity or","or false or"),
+    ("tree payload","or owners[a.entry]!=a.payload","or false"),
+    ("tree sequence","owners[entry]=sequence","owners[entry]=as_u64(as_u32(sequence))"),
+    ("tree hold","op: LA_LEAF_SAVE, index: k.index","op: LA_LEAF_REMOVE, index: k.index"),
+    ("tree token retirement","owners[a.entry]=0","owners[a.entry]=a.payload"),
+    ("tree leaf twice","for i in 0..<3: result[i]=0\n\telse:","for i in 0..<3: result[i]=result[i]\n\telse:"),
+    ("tree discard","let _=la_txn_discard(edit h:, log:, at:)","let _=true"),
+    ("tree walk","if more: cursor.records=0","if more: cursor.records=1"),
     ("batch header","as_u32(fifo[0])>=fifo.len: return false\n\tvar needed: u32=0\n\tlet n=as_u32(ops[2])","as_u32(fifo[0])>=fifo.len: return true\n\tvar needed: u32=0\n\tlet n=as_u32(ops[2])"),
     ("absent fragment","if p==0: return false\n\t\t\tlet count=la_session_count","if false: return false\n\t\t\tlet count=la_session_count"),
     ("root installation","q.root or q.action!=LA_TXN_INSTALL or q.answered!=q.questions: return false\n\tvar draft: FixedArray[u64, 74]","(q.root and q.action!=LA_TXN_INSTALL) or q.answered!=q.questions: return false\n\tvar draft: FixedArray[u64, 74]"),
@@ -37,7 +57,7 @@ SEEDS=[
     ("retired owner","used>data.len/4 or retired.overlays.count!=0","used>data.len/4"),
     ("work session","a.session!=b.session or a.generation!=b.generation","a.generation!=b.generation"),
     ("work generation","a.generation!=b.generation or a.job!=b.job","a.job!=b.job"),
-    ("work sequence","sequence=sequence+1","sequence=sequence"),
+    ("work sequence","sequence=sequence+1\n\tt.sequence=sequence","sequence=sequence\n\tt.sequence=sequence"),
     ("work node","t.node==la_tree_pack(frame.node)","true"),
     ("saved credit","if immediate or action==LA_TXN_ENTER_FRAME: t.credit=0","if immediate: t.credit=0"),
     ("default frame cost","if t.action==LA_TXN_STEP_FRAME and cost==0: cost=1","if false: cost=1"),
@@ -88,7 +108,7 @@ def focused(joined=None, extra=""):
     # Keep the transitive definitions of the tests, in production order.
     if joined is None:
         joined=(OUT/"combined.lsrk").read_text()
-    full=joined+"\n"+Path("oracle/boundary.lsrk").read_text()+"\n"+extra
+    full=joined+"\n"+fixtures()+"\n"+extra
     pattern=r"^(?:@[^\n]+\n)*(?:pub )?(?:fn|record|sum|slab|const|owner) (\w+)"
     declarations=list(re.finditer(pattern,full,re.M))
     blocks={m[1]:full[m.start():n.start() if n else None]

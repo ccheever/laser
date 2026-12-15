@@ -957,3 +957,52 @@ old prefixes adds 78,884 unique operations. The three-arm corpus
 now covers 829,812 commands and 1,624 complete owners. Seven
 prefixes remain. These counts describe the tests built by the
 harness. The independent runs used the pinned Rust command file.
+
+## Holding a tree field across a suspension
+
+A job can borrow the same tree index and leaf source index in a later
+generation. A copied index cannot own the snapshot. journal.lsrk keeps
+one sequence per entry next to the transaction's existing 16-word log.
+A token carries the full source identity, session, generation, job,
+tree, arena, slot and node. A stale token for the same node fails even
+when a later save uses the same log entry. The leaf table and immutable
+heap payloads have separate lifetimes. Acquire both before publishing
+the token. Only the leaf table can choose the slot that receives a
+restored source.
+
+The transaction and tree already supply the field snapshot, local
+text edit and dirty propagation, rollback scheduler, ancestor walk and
+payload discard. A text write under a saved token must avoid a second
+snapshot. On restore the current tree row still owns its contribution
+while the separate leaf table returns its saved slot. Restore reads
+that unchanged contribution and replaces the fields, then the job
+advances the walk. After the row transfers, clear the record tag but
+retain the sequence until the last ancestor. Clear the leaf reply on
+a walk-only return to avoid handing back the same opaque source twice.
+
+The fixture captures a measured leaf, edits the text through the live
+transaction and removes the current source. Commit drops the saved
+payloads. Rollback restores the original text allocation and source.
+The two tests also cover stale tickets, zero budget, a missing undo
+word and refusal before the first hold. The rollback test exhausts
+the ancestor allowance at the transfer and tries to change the decision
+while the walk is suspended. The actual host object and simultaneous
+access to all of the Rust providers remain outside this slice.
+
+Eleven independent changes to the tree token, sequence, leaf save,
+payload disposal and resumed walk all failed one or two tests while
+the other tests passed. The 24-case control passed on all three
+arms and standalone Wasm. A second trial also checked a rejected
+invalid UTF-8 write before retrying with valid text.
+
+## Full question sets and projected backing
+
+Two of twelve boundary mutations and two of twelve projection
+mutations survived. Check a six-question mismatch where an eleven-word
+answer loan is too short to release even the first fragment. The full
+loan permits retry. Leave absent placement payloads untouched. Require
+the arena row loan to cover the entire high water mark even on a
+projection of slot zero. Each question or release mutation failed four
+cases. Each of three inactive-payload and row changes failed one.
+All 24 controls passed on the three arms and Wasm. With these five
+and the eleven tree changes the session injector addresses 76 sites.
