@@ -1,0 +1,26 @@
+record ScSpan:
+	a: u32
+	b: u32
+
+record ScPlaced:
+	isolated: bool
+	rank: i64
+	policy: bool
+
+record ScMetric:
+	tag: u32
+	number: f64
+	text: u32
+
+record ScHeight:
+	number: f64
+	share: bool
+	fit: bool
+	large: bool
+	parsed: bool
+	valid: bool
+
+record ScToken:
+	next: u32
+	value: u32
+	status: u32

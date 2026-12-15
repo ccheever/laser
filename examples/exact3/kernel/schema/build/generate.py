@@ -28,7 +28,7 @@ def buf(data):
     return c.create_string_buffer(data,len(data))
 def literal(data):
     return 'b"'+''.join(chr(x) if 32<=x<127 and x not in (34,92) else f'\\x{x:02x}' for x in data)+'"'
-base=['common','decimal','numbers']
+base=['types','vendor/base/text','vendor/base/number','common','numbers']
 lib=library('reader',base+['build/json'])
 raw=buf((R/'../tables/schema.json').read_bytes())
 dst=(c.c_ubyte*(4*len(raw)))()

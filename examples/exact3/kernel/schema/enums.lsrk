@@ -1,0 +1,17 @@
+@export_abi
+fn sc_computed(value,other: u32) -> u32:
+	if other!=0 and other!=4:
+		if value==0: return 3
+		if value==4: return 1
+	return value
+
+@export_abi
+fn sc_hash_word(h,value: u64) -> u64:
+	return (((h<<5)|(h>>59))^value)*%0x517cc1b727220a95
+
+@export_abi
+fn sc_hash_bytes(h: u64, s: Slice[u8]) -> u64:
+	var v=h
+	for i in 0..<s.len:
+		v=sc_hash_word(h:v,value:as_u64(s[i]))
+	return v

@@ -1,0 +1,574 @@
+font_features	sc_replay_font(s:b"\x22cv05\x22 1, 'cv11',\x22tnum\x22 on, \x22liga\x22 off, \x22salt\x22 3",axes:false,pairs:b"\x35\x30\x76\x63\x01\x00\x00\x00\x31\x31\x76\x63\x01\x00\x00\x00\x6d\x75\x6e\x74\x01\x00\x00\x00\x61\x67\x69\x6c\x00\x00\x00\x00\x74\x6c\x61\x73\x03\x00\x00\x00",css:b"\x22cv05\x22, \x22cv11\x22, \x22tnum\x22, \x22liga\x22 0, \x22salt\x22 3",error:b"")
+font_features	sc_replay_font(s:b"\x22cv05\x22, \x22cv11\x22, \x22tnum\x22, \x22liga\x22 0, \x22salt\x22 3",axes:false,pairs:b"\x35\x30\x76\x63\x01\x00\x00\x00\x31\x31\x76\x63\x01\x00\x00\x00\x6d\x75\x6e\x74\x01\x00\x00\x00\x61\x67\x69\x6c\x00\x00\x00\x00\x74\x6c\x61\x73\x03\x00\x00\x00",css:b"\x22cv05\x22, \x22cv11\x22, \x22tnum\x22, \x22liga\x22 0, \x22salt\x22 3",error:b"")
+font_features	sc_replay_font(s:b"normal",axes:false,pairs:b"",css:b"normal",error:b"")
+font_features	sc_replay_font(s:b" /* reset */ normal /* all */ ",axes:false,pairs:b"",css:b"normal",error:b"")
+font_features	sc_replay_font(s:b"normal",axes:false,pairs:b"",css:b"normal",error:b"")
+font_features	sc_replay_font(s:b"nor\x5c6d al",axes:false,pairs:b"",css:b"normal",error:b"")
+font_features	sc_replay_font(s:b"normal",axes:false,pairs:b"",css:b"normal",error:b"")
+font_features	sc_replay_font(s:b"\x22liga\x22 o\x5c66 f, \x22calt\x22 \x5c4fN",axes:false,pairs:b"\x61\x67\x69\x6c\x00\x00\x00\x00\x74\x6c\x61\x63\x01\x00\x00\x00",css:b"\x22liga\x22 0, \x22calt\x22",error:b"")
+font_features	sc_replay_font(s:b"\x22liga\x22 0, \x22calt\x22",axes:false,pairs:b"\x61\x67\x69\x6c\x00\x00\x00\x00\x74\x6c\x61\x63\x01\x00\x00\x00",css:b"\x22liga\x22 0, \x22calt\x22",error:b"")
+font_features	sc_replay_font(s:b"NORMAL",axes:false,pairs:b"",css:b"normal",error:b"")
+font_features	sc_replay_font(s:b"normal",axes:false,pairs:b"",css:b"normal",error:b"")
+font_features	sc_replay_font(s:b"'salt' 70000",axes:false,pairs:b"\x74\x6c\x61\x73\xff\xff\x00\x00",css:b"\x22salt\x22 65535",error:b"")
+font_features	sc_replay_font(s:b"\x22salt\x22 65535",axes:false,pairs:b"\x74\x6c\x61\x73\xff\xff\x00\x00",css:b"\x22salt\x22 65535",error:b"")
+font_features	sc_replay_font(s:b"\x22\x5c63 v05\x22",axes:false,pairs:b"\x35\x30\x76\x63\x01\x00\x00\x00",css:b"\x22cv05\x22",error:b"")
+font_features	sc_replay_font(s:b"\x22cv05\x22",axes:false,pairs:b"\x35\x30\x76\x63\x01\x00\x00\x00",css:b"\x22cv05\x22",error:b"")
+font_features	sc_replay_font(s:b"'\x5c63v05'",axes:false,pairs:b"\x35\x30\x76\x63\x01\x00\x00\x00",css:b"\x22cv05\x22",error:b"")
+font_features	sc_replay_font(s:b"\x22cv05\x22",axes:false,pairs:b"\x35\x30\x76\x63\x01\x00\x00\x00",css:b"\x22cv05\x22",error:b"")
+font_features	sc_replay_font(s:b"\x22c\x5cv05\x22",axes:false,pairs:b"\x35\x30\x76\x63\x01\x00\x00\x00",css:b"\x22cv05\x22",error:b"")
+font_features	sc_replay_font(s:b"\x22cv05\x22",axes:false,pairs:b"\x35\x30\x76\x63\x01\x00\x00\x00",css:b"\x22cv05\x22",error:b"")
+font_features	sc_replay_font(s:b"'a,bc' 2",axes:false,pairs:b"\x63\x62\x2c\x61\x02\x00\x00\x00",css:b"\x22a,bc\x22 2",error:b"")
+font_features	sc_replay_font(s:b"\x22a,bc\x22 2",axes:false,pairs:b"\x63\x62\x2c\x61\x02\x00\x00\x00",css:b"\x22a,bc\x22 2",error:b"")
+font_features	sc_replay_font(s:b"'a\x22bc' +2",axes:false,pairs:b"\x63\x62\x22\x61\x02\x00\x00\x00",css:b"\x22a\x5c\x22bc\x22 2",error:b"")
+font_features	sc_replay_font(s:b"\x22a\x5c\x22bc\x22 2",axes:false,pairs:b"\x63\x62\x22\x61\x02\x00\x00\x00",css:b"\x22a\x5c\x22bc\x22 2",error:b"")
+font_features	sc_replay_font(s:b"'a\x5c\x5cbc'",axes:false,pairs:b"\x63\x62\x5c\x61\x01\x00\x00\x00",css:b"\x22a\x5c\x5cbc\x22",error:b"")
+font_features	sc_replay_font(s:b"\x22a\x5c\x5cbc\x22",axes:false,pairs:b"\x63\x62\x5c\x61\x01\x00\x00\x00",css:b"\x22a\x5c\x5cbc\x22",error:b"")
+font_features	sc_replay_font(s:b"\x22cv05\x22/* tail */",axes:false,pairs:b"\x35\x30\x76\x63\x01\x00\x00\x00",css:b"\x22cv05\x22",error:b"")
+font_features	sc_replay_font(s:b"\x22cv05\x22",axes:false,pairs:b"\x35\x30\x76\x63\x01\x00\x00\x00",css:b"\x22cv05\x22",error:b"")
+font_features	sc_replay_font(s:b"\x22cv05",axes:false,pairs:b"\x35\x30\x76\x63\x01\x00\x00\x00",css:b"\x22cv05\x22",error:b"")
+font_features	sc_replay_font(s:b"\x22cv05\x22",axes:false,pairs:b"\x35\x30\x76\x63\x01\x00\x00\x00",css:b"\x22cv05\x22",error:b"")
+font_features	sc_replay_font(s:b"\x22tnum\x22, \x22zero\x22, \x22tnum\x22 0",axes:false,pairs:b"\x6d\x75\x6e\x74\x00\x00\x00\x00\x6f\x72\x65\x7a\x01\x00\x00\x00",css:b"\x22tnum\x22 0, \x22zero\x22",error:b"")
+font_features	sc_replay_font(s:b"\x22tnum\x22 0, \x22zero\x22",axes:false,pairs:b"\x6d\x75\x6e\x74\x00\x00\x00\x00\x6f\x72\x65\x7a\x01\x00\x00\x00",css:b"\x22tnum\x22 0, \x22zero\x22",error:b"")
+font_features	sc_replay_font(s:b"tnum 1",axes:false,pairs:b"",css:b"",error:b"each feature is a quoted tag, as `\x22cv05\x22`, then an optional value; features are separated by commas")
+font_features	sc_replay_font(s:b"\x22tnu\x22 1",axes:false,pairs:b"",css:b"",error:b"a feature's tag is exactly four printable ASCII characters, as `\x22tnum\x22`")
+font_features	sc_replay_font(s:b"\x22tnums\x22 1",axes:false,pairs:b"",css:b"",error:b"a feature's tag is exactly four printable ASCII characters, as `\x22tnum\x22`")
+font_features	sc_replay_font(s:b"\x22tnum\x22 -1",axes:false,pairs:b"",css:b"",error:b"a feature's value is a non-negative integer, `on` or `off`")
+font_features	sc_replay_font(s:b"\x22tnum\x22 1.5",axes:false,pairs:b"",css:b"",error:b"a feature's value is a non-negative integer, `on` or `off`")
+font_features	sc_replay_font(s:b"\x22tnum\x22 yes",axes:false,pairs:b"",css:b"",error:b"a feature's value is a non-negative integer, `on` or `off`")
+font_features	sc_replay_font(s:b"\x22tnum\x22 \x5c31",axes:false,pairs:b"",css:b"",error:b"a feature's value is a non-negative integer, `on` or `off`")
+font_features	sc_replay_font(s:b"\x22tnum\x22,",axes:false,pairs:b"",css:b"",error:b"each feature is a quoted tag, as `\x22cv05\x22`, then an optional value; features are separated by commas")
+font_features	sc_replay_font(s:b"\x22tnum\x22 1 2",axes:false,pairs:b"",css:b"",error:b"each feature is a quoted tag, as `\x22cv05\x22`, then an optional value; features are separated by commas")
+font_features	sc_replay_font(s:b"normal, \x22tnum\x22",axes:false,pairs:b"",css:b"",error:b"each feature is a quoted tag, as `\x22cv05\x22`, then an optional value; features are separated by commas")
+font_features	sc_replay_font(s:b"",axes:false,pairs:b"",css:b"",error:b"each feature is a quoted tag, as `\x22cv05\x22`, then an optional value; features are separated by commas")
+font_features	sc_replay_font(s:b"\x22tn\x0aum\x22",axes:false,pairs:b"",css:b"",error:b"a feature's tag is a string on one line")
+font_features	sc_replay_font(s:b"\x22\x1fnum\x22",axes:false,pairs:b"",css:b"",error:b"a feature's tag is exactly four printable ASCII characters, as `\x22tnum\x22`")
+font_features	sc_replay_font(s:b"\x22\x7fnum\x22",axes:false,pairs:b"",css:b"",error:b"a feature's tag is exactly four printable ASCII characters, as `\x22tnum\x22`")
+font_features	sc_replay_font(s:b"\x22t\xc3\xa9m\x22",axes:false,pairs:b"",css:b"",error:b"a feature's tag is exactly four printable ASCII characters, as `\x22tnum\x22`")
+font_features	sc_replay_font(s:b"'abcd' 99999999999999999999",axes:false,pairs:b"\x64\x63\x62\x61\xff\xff\x00\x00",css:b"\x22abcd\x22 65535",error:b"")
+font_features	sc_replay_font(s:b"\x22abcd\x22 65535",axes:false,pairs:b"\x64\x63\x62\x61\xff\xff\x00\x00",css:b"\x22abcd\x22 65535",error:b"")
+font_features	sc_replay_font(s:b"'a\x5c\x0d\x0abcd'",axes:false,pairs:b"\x64\x63\x62\x61\x01\x00\x00\x00",css:b"\x22abcd\x22",error:b"")
+font_features	sc_replay_font(s:b"\x22abcd\x22",axes:false,pairs:b"\x64\x63\x62\x61\x01\x00\x00\x00",css:b"\x22abcd\x22",error:b"")
+font_features	sc_replay_font(s:b"'abcd' /*",axes:false,pairs:b"\x64\x63\x62\x61\x01\x00\x00\x00",css:b"\x22abcd\x22",error:b"")
+font_features	sc_replay_font(s:b"\x22abcd\x22",axes:false,pairs:b"\x64\x63\x62\x61\x01\x00\x00\x00",css:b"\x22abcd\x22",error:b"")
+font_features	sc_replay_font(s:b"'\x5c0 123'",axes:false,pairs:b"",css:b"",error:b"a feature's tag is exactly four printable ASCII characters, as `\x22tnum\x22`")
+font_features	sc_replay_font(s:b"normal,",axes:false,pairs:b"",css:b"",error:b"each feature is a quoted tag, as `\x22cv05\x22`, then an optional value; features are separated by commas")
+font_features	sc_replay_font(s:b"\x22ss00\x22, \x22ss01\x22, \x22ss02\x22, \x22ss03\x22, \x22ss04\x22, \x22ss05\x22, \x22ss06\x22, \x22ss07\x22, \x22ss08\x22, \x22ss09\x22, \x22ss10\x22, \x22ss11\x22, \x22ss12\x22, \x22ss13\x22, \x22ss14\x22, \x22ss15\x22",axes:false,pairs:b"\x30\x30\x73\x73\x01\x00\x00\x00\x31\x30\x73\x73\x01\x00\x00\x00\x32\x30\x73\x73\x01\x00\x00\x00\x33\x30\x73\x73\x01\x00\x00\x00\x34\x30\x73\x73\x01\x00\x00\x00\x35\x30\x73\x73\x01\x00\x00\x00\x36\x30\x73\x73\x01\x00\x00\x00\x37\x30\x73\x73\x01\x00\x00\x00\x38\x30\x73\x73\x01\x00\x00\x00\x39\x30\x73\x73\x01\x00\x00\x00\x30\x31\x73\x73\x01\x00\x00\x00\x31\x31\x73\x73\x01\x00\x00\x00\x32\x31\x73\x73\x01\x00\x00\x00\x33\x31\x73\x73\x01\x00\x00\x00\x34\x31\x73\x73\x01\x00\x00\x00\x35\x31\x73\x73\x01\x00\x00\x00",css:b"\x22ss00\x22, \x22ss01\x22, \x22ss02\x22, \x22ss03\x22, \x22ss04\x22, \x22ss05\x22, \x22ss06\x22, \x22ss07\x22, \x22ss08\x22, \x22ss09\x22, \x22ss10\x22, \x22ss11\x22, \x22ss12\x22, \x22ss13\x22, \x22ss14\x22, \x22ss15\x22",error:b"")
+font_features	sc_replay_font(s:b"\x22ss00\x22, \x22ss01\x22, \x22ss02\x22, \x22ss03\x22, \x22ss04\x22, \x22ss05\x22, \x22ss06\x22, \x22ss07\x22, \x22ss08\x22, \x22ss09\x22, \x22ss10\x22, \x22ss11\x22, \x22ss12\x22, \x22ss13\x22, \x22ss14\x22, \x22ss15\x22, \x22ss16\x22",axes:false,pairs:b"",css:b"",error:b"at most 16 distinct features in one font-feature-settings")
+font_features	sc_replay_font(s:b"\x22ss00\x22, \x22ss01\x22, \x22ss02\x22, \x22ss03\x22, \x22ss04\x22, \x22ss05\x22, \x22ss06\x22, \x22ss07\x22, \x22ss08\x22, \x22ss09\x22, \x22ss10\x22, \x22ss11\x22, \x22ss12\x22, \x22ss13\x22, \x22ss14\x22, \x22ss15\x22, \x22ss00\x22 0",axes:false,pairs:b"\x30\x30\x73\x73\x00\x00\x00\x00\x31\x30\x73\x73\x01\x00\x00\x00\x32\x30\x73\x73\x01\x00\x00\x00\x33\x30\x73\x73\x01\x00\x00\x00\x34\x30\x73\x73\x01\x00\x00\x00\x35\x30\x73\x73\x01\x00\x00\x00\x36\x30\x73\x73\x01\x00\x00\x00\x37\x30\x73\x73\x01\x00\x00\x00\x38\x30\x73\x73\x01\x00\x00\x00\x39\x30\x73\x73\x01\x00\x00\x00\x30\x31\x73\x73\x01\x00\x00\x00\x31\x31\x73\x73\x01\x00\x00\x00\x32\x31\x73\x73\x01\x00\x00\x00\x33\x31\x73\x73\x01\x00\x00\x00\x34\x31\x73\x73\x01\x00\x00\x00\x35\x31\x73\x73\x01\x00\x00\x00",css:b"\x22ss00\x22 0, \x22ss01\x22, \x22ss02\x22, \x22ss03\x22, \x22ss04\x22, \x22ss05\x22, \x22ss06\x22, \x22ss07\x22, \x22ss08\x22, \x22ss09\x22, \x22ss10\x22, \x22ss11\x22, \x22ss12\x22, \x22ss13\x22, \x22ss14\x22, \x22ss15\x22",error:b"")
+font_features	sc_replay_font(s:b"\x22ss00\x22 0, \x22ss01\x22, \x22ss02\x22, \x22ss03\x22, \x22ss04\x22, \x22ss05\x22, \x22ss06\x22, \x22ss07\x22, \x22ss08\x22, \x22ss09\x22, \x22ss10\x22, \x22ss11\x22, \x22ss12\x22, \x22ss13\x22, \x22ss14\x22, \x22ss15\x22",axes:false,pairs:b"\x30\x30\x73\x73\x00\x00\x00\x00\x31\x30\x73\x73\x01\x00\x00\x00\x32\x30\x73\x73\x01\x00\x00\x00\x33\x30\x73\x73\x01\x00\x00\x00\x34\x30\x73\x73\x01\x00\x00\x00\x35\x30\x73\x73\x01\x00\x00\x00\x36\x30\x73\x73\x01\x00\x00\x00\x37\x30\x73\x73\x01\x00\x00\x00\x38\x30\x73\x73\x01\x00\x00\x00\x39\x30\x73\x73\x01\x00\x00\x00\x30\x31\x73\x73\x01\x00\x00\x00\x31\x31\x73\x73\x01\x00\x00\x00\x32\x31\x73\x73\x01\x00\x00\x00\x33\x31\x73\x73\x01\x00\x00\x00\x34\x31\x73\x73\x01\x00\x00\x00\x35\x31\x73\x73\x01\x00\x00\x00",css:b"\x22ss00\x22 0, \x22ss01\x22, \x22ss02\x22, \x22ss03\x22, \x22ss04\x22, \x22ss05\x22, \x22ss06\x22, \x22ss07\x22, \x22ss08\x22, \x22ss09\x22, \x22ss10\x22, \x22ss11\x22, \x22ss12\x22, \x22ss13\x22, \x22ss14\x22, \x22ss15\x22",error:b"")
+font_variations	sc_replay_font(s:b"\x22wght\x22 650, 'wdth' 87.5,\x22GRAD\x22 -50",axes:true,pairs:b"\x74\x68\x67\x77\x00\x80\x22\x44\x68\x74\x64\x77\x00\x00\xaf\x42\x44\x41\x52\x47\x00\x00\x48\xc2",css:b"\x22wght\x22 650, \x22wdth\x22 87.5, \x22GRAD\x22 -50",error:b"")
+font_variations	sc_replay_font(s:b"\x22wght\x22 650, \x22wdth\x22 87.5, \x22GRAD\x22 -50",axes:true,pairs:b"\x74\x68\x67\x77\x00\x80\x22\x44\x68\x74\x64\x77\x00\x00\xaf\x42\x44\x41\x52\x47\x00\x00\x48\xc2",css:b"\x22wght\x22 650, \x22wdth\x22 87.5, \x22GRAD\x22 -50",error:b"")
+font_variations	sc_replay_font(s:b"normal",axes:true,pairs:b"",css:b"normal",error:b"")
+font_variations	sc_replay_font(s:b"\x22wght\x22 300, \x22wdth\x22 90, \x22wght\x22 700",axes:true,pairs:b"\x74\x68\x67\x77\x00\x00\x2f\x44\x68\x74\x64\x77\x00\x00\xb4\x42",css:b"\x22wght\x22 700, \x22wdth\x22 90",error:b"")
+font_variations	sc_replay_font(s:b"\x22wght\x22 700, \x22wdth\x22 90",axes:true,pairs:b"\x74\x68\x67\x77\x00\x00\x2f\x44\x68\x74\x64\x77\x00\x00\xb4\x42",css:b"\x22wght\x22 700, \x22wdth\x22 90",error:b"")
+font_variations	sc_replay_font(s:b"wght 650",axes:true,pairs:b"",css:b"",error:b"invalid")
+font_variations	sc_replay_font(s:b"\x22wgh\x22 650",axes:true,pairs:b"",css:b"",error:b"invalid")
+font_variations	sc_replay_font(s:b"\x22wghts\x22 650",axes:true,pairs:b"",css:b"",error:b"invalid")
+font_variations	sc_replay_font(s:b"\x22wght\x22",axes:true,pairs:b"",css:b"",error:b"invalid")
+font_variations	sc_replay_font(s:b"\x22wght\x22 x",axes:true,pairs:b"",css:b"",error:b"invalid")
+font_variations	sc_replay_font(s:b"\x22wght\x22 650,",axes:true,pairs:b"",css:b"",error:b"invalid")
+font_variations	sc_replay_font(s:b"",axes:true,pairs:b"",css:b"",error:b"invalid")
+font_variations	sc_replay_font(s:b"'wght' -0",axes:true,pairs:b"\x74\x68\x67\x77\x00\x00\x00\x80",css:b"\x22wght\x22 -0",error:b"")
+font_variations	sc_replay_font(s:b"\x22wght\x22 -0",axes:true,pairs:b"\x74\x68\x67\x77\x00\x00\x00\x80",css:b"\x22wght\x22 -0",error:b"")
+font_variations	sc_replay_font(s:b"'wght' 1e-40",axes:true,pairs:b"\x74\x68\x67\x77\xc2\x16\x01\x00",css:b"\x22wght\x22 0.0000000000000000000000000000000000000000999994610111476",error:b"")
+font_variations	sc_replay_font(s:b"\x22wght\x22 0.0000000000000000000000000000000000000000999994610111476",axes:true,pairs:b"\x74\x68\x67\x77\xc2\x16\x01\x00",css:b"\x22wght\x22 0.0000000000000000000000000000000000000000999994610111476",error:b"")
+font_variations	sc_replay_font(s:b"'wght' 0.1",axes:true,pairs:b"\x74\x68\x67\x77\xcd\xcc\xcc\x3d",css:b"\x22wght\x22 0.10000000149011612",error:b"")
+font_variations	sc_replay_font(s:b"\x22wght\x22 0.10000000149011612",axes:true,pairs:b"\x74\x68\x67\x77\xcd\xcc\xcc\x3d",css:b"\x22wght\x22 0.10000000149011612",error:b"")
+font_variations	sc_replay_font(s:b"'wght' inf",axes:true,pairs:b"",css:b"",error:b"invalid")
+font_variations	sc_replay_font(s:b"\x22ax00\x22 1, \x22ax01\x22 1, \x22ax02\x22 1, \x22ax03\x22 1, \x22ax04\x22 1, \x22ax05\x22 1, \x22ax06\x22 1, \x22ax07\x22 1",axes:true,pairs:b"\x30\x30\x78\x61\x00\x00\x80\x3f\x31\x30\x78\x61\x00\x00\x80\x3f\x32\x30\x78\x61\x00\x00\x80\x3f\x33\x30\x78\x61\x00\x00\x80\x3f\x34\x30\x78\x61\x00\x00\x80\x3f\x35\x30\x78\x61\x00\x00\x80\x3f\x36\x30\x78\x61\x00\x00\x80\x3f\x37\x30\x78\x61\x00\x00\x80\x3f",css:b"\x22ax00\x22 1, \x22ax01\x22 1, \x22ax02\x22 1, \x22ax03\x22 1, \x22ax04\x22 1, \x22ax05\x22 1, \x22ax06\x22 1, \x22ax07\x22 1",error:b"")
+font_variations	sc_replay_font(s:b"\x22ax00\x22 1, \x22ax01\x22 1, \x22ax02\x22 1, \x22ax03\x22 1, \x22ax04\x22 1, \x22ax05\x22 1, \x22ax06\x22 1, \x22ax07\x22 1, \x22ax08\x22 1",axes:true,pairs:b"",css:b"",error:b"invalid")
+symbols	sc_replay_symbol(s:b"icon|bubble.left|0 -960 960 960|M0 0h1Z|icons/reply.svg",platform:0,apple:b"bubble.left",d:b"M0 0h1Z",view:b"0 -960 960 960",flags:3,form:b"icon|bubble.left|0 -960 960 960|M0 0h1Z|icons/reply.svg")
+symbols	sc_replay_symbol(s:b"icon|bubble.left|0 -960 960 960|M0 0h1Z|icons/reply.svg",platform:1,apple:b"bubble.left",d:b"M0 0h1Z",view:b"0 -960 960 960",flags:3,form:b"icon|bubble.left|0 -960 960 960|M0 0h1Z|icons/reply.svg")
+symbols	sc_replay_symbol(s:b"icon|bubble.left|0 -960 960 960|M0 0h1Z|icons/reply.svg",platform:2,apple:b"bubble.left",d:b"M0 0h1Z",view:b"0 -960 960 960",flags:3,form:b"icon|bubble.left|0 -960 960 960|M0 0h1Z|icons/reply.svg")
+symbols	sc_replay_symbol(s:b"icon||0 0 24 24||icons/two.svg",platform:0,apple:b"",d:b"",view:b"",flags:0,form:b"icon||0 0 24 24||icons/two.svg")
+symbols	sc_replay_symbol(s:b"icon||0 0 24 24||icons/two.svg",platform:1,apple:b"",d:b"",view:b"",flags:0,form:b"icon||0 0 24 24||icons/two.svg")
+symbols	sc_replay_symbol(s:b"icon||0 0 24 24||icons/two.svg",platform:2,apple:b"",d:b"",view:b"",flags:0,form:b"icon||0 0 24 24||icons/two.svg")
+symbols	sc_replay_symbol(s:b"back",platform:0,apple:b"chevron.backward",d:b"M15 5 8 12l7 7",view:b"0 0 24 24",flags:1,form:b"")
+symbols	sc_replay_symbol(s:b"back",platform:1,apple:b"chevron.backward",d:b"M20 12H4m7-7-7 7 7 7",view:b"0 0 24 24",flags:1,form:b"")
+symbols	sc_replay_symbol(s:b"back",platform:2,apple:b"chevron.backward",d:b"M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z",view:b"0 0 24 24",flags:7,form:b"")
+symbols	sc_replay_symbol(s:b"sf/chevron.backward",platform:0,apple:b"chevron.backward",d:b"M15 5 8 12l7 7",view:b"0 0 24 24",flags:1,form:b"")
+symbols	sc_replay_symbol(s:b"sf/chevron.backward",platform:1,apple:b"chevron.backward",d:b"M20 12H4m7-7-7 7 7 7",view:b"0 0 24 24",flags:1,form:b"")
+symbols	sc_replay_symbol(s:b"sf/chevron.backward",platform:2,apple:b"chevron.backward",d:b"M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z",view:b"0 0 24 24",flags:7,form:b"")
+symbols	sc_replay_symbol(s:b"sf/flag.checkered",platform:0,apple:b"flag.checkered",d:b"",view:b"",flags:0,form:b"")
+symbols	sc_replay_symbol(s:b"sf/flag.checkered",platform:1,apple:b"flag.checkered",d:b"",view:b"",flags:0,form:b"")
+symbols	sc_replay_symbol(s:b"sf/flag.checkered",platform:2,apple:b"flag.checkered",d:b"",view:b"",flags:0,form:b"")
+symbols	sc_replay_symbol(s:b"icon||0 0 24 24|evenodd:M0 0h4v4H0Z;M1 1h2v2H1Z|icons/ring.svg",platform:0,apple:b"icons/ring.svg",d:b"M0 0h4v4H0Z;M1 1h2v2H1Z",view:b"0 0 24 24",flags:7,form:b"icon||0 0 24 24|evenodd:M0 0h4v4H0Z;M1 1h2v2H1Z|icons/ring.svg")
+symbols	sc_replay_symbol(s:b"icon||0 0 24 24|evenodd:M0 0h4v4H0Z;M1 1h2v2H1Z|icons/ring.svg",platform:1,apple:b"icons/ring.svg",d:b"M0 0h4v4H0Z;M1 1h2v2H1Z",view:b"0 0 24 24",flags:7,form:b"icon||0 0 24 24|evenodd:M0 0h4v4H0Z;M1 1h2v2H1Z|icons/ring.svg")
+symbols	sc_replay_symbol(s:b"icon||0 0 24 24|evenodd:M0 0h4v4H0Z;M1 1h2v2H1Z|icons/ring.svg",platform:2,apple:b"icons/ring.svg",d:b"M0 0h4v4H0Z;M1 1h2v2H1Z",view:b"0 0 24 24",flags:7,form:b"icon||0 0 24 24|evenodd:M0 0h4v4H0Z;M1 1h2v2H1Z|icons/ring.svg")
+symbols	sc_replay_symbol(s:b"icon||0 0 24 24|evenodd:|icons/bad.svg",platform:0,apple:b"",d:b"",view:b"",flags:0,form:b"")
+symbols	sc_replay_symbol(s:b"icon||0 0 24 24|evenodd:|icons/bad.svg",platform:1,apple:b"",d:b"",view:b"",flags:0,form:b"")
+symbols	sc_replay_symbol(s:b"icon||0 0 24 24|evenodd:|icons/bad.svg",platform:2,apple:b"",d:b"",view:b"",flags:0,form:b"")
+symbols	sc_replay_symbol(s:b"icon||0 0 24 24|evenodd:evenodd:M0 0|icons/bad.svg",platform:0,apple:b"",d:b"",view:b"",flags:0,form:b"")
+symbols	sc_replay_symbol(s:b"icon||0 0 24 24|evenodd:evenodd:M0 0|icons/bad.svg",platform:1,apple:b"",d:b"",view:b"",flags:0,form:b"")
+symbols	sc_replay_symbol(s:b"icon||0 0 24 24|evenodd:evenodd:M0 0|icons/bad.svg",platform:2,apple:b"",d:b"",view:b"",flags:0,form:b"")
+symbols	sc_replay_symbol(s:b"icon||0 0 24 24|nonzero:M0 0|icons/bad.svg",platform:0,apple:b"",d:b"",view:b"",flags:0,form:b"")
+symbols	sc_replay_symbol(s:b"icon||0 0 24 24|nonzero:M0 0|icons/bad.svg",platform:1,apple:b"",d:b"",view:b"",flags:0,form:b"")
+symbols	sc_replay_symbol(s:b"icon||0 0 24 24|nonzero:M0 0|icons/bad.svg",platform:2,apple:b"",d:b"",view:b"",flags:0,form:b"")
+symbols	sc_replay_symbol(s:b"chevron_left",platform:0,apple:b"chevron.backward",d:b"M15 5 8 12l7 7",view:b"0 0 24 24",flags:1,form:b"")
+symbols	sc_replay_symbol(s:b"chevron_left",platform:1,apple:b"chevron.backward",d:b"M20 12H4m7-7-7 7 7 7",view:b"0 0 24 24",flags:1,form:b"")
+symbols	sc_replay_symbol(s:b"chevron_left",platform:2,apple:b"chevron.backward",d:b"M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z",view:b"0 0 24 24",flags:7,form:b"")
+symbols	sc_replay_symbol(s:b"more",platform:0,apple:b"ellipsis.circle",d:b"M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM7.5 12h.01M12 12h.01M16.5 12h.01",view:b"0 0 24 24",flags:1,form:b"")
+symbols	sc_replay_symbol(s:b"more",platform:1,apple:b"ellipsis.circle",d:b"M7.5 12a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0Zm6 0a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0Zm6 0a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0Z",view:b"0 0 24 24",flags:7,form:b"")
+symbols	sc_replay_symbol(s:b"more",platform:2,apple:b"ellipsis.circle",d:b"M14 6a2 2 0 1 1-4 0 2 2 0 0 1 4 0Zm0 6a2 2 0 1 1-4 0 2 2 0 0 1 4 0Zm0 6a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z",view:b"0 0 24 24",flags:7,form:b"")
+symbols	sc_replay_symbol(s:b"menu",platform:0,apple:b"line.3.horizontal",d:b"M4 6h16M4 12h16M4 18h16",view:b"0 0 24 24",flags:1,form:b"")
+symbols	sc_replay_symbol(s:b"menu",platform:1,apple:b"line.3.horizontal",d:b"M4 6h16M4 12h16M4 18h16",view:b"0 0 24 24",flags:1,form:b"")
+symbols	sc_replay_symbol(s:b"menu",platform:2,apple:b"line.3.horizontal",d:b"M4 6h16M4 12h16M4 18h16",view:b"0 0 24 24",flags:1,form:b"")
+symbols	sc_replay_symbol(s:b"star-fill",platform:0,apple:b"star.fill",d:b"M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9Z",view:b"0 0 24 24",flags:7,form:b"")
+symbols	sc_replay_symbol(s:b"star-fill",platform:1,apple:b"star.fill",d:b"M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9Z",view:b"0 0 24 24",flags:7,form:b"")
+symbols	sc_replay_symbol(s:b"star-fill",platform:2,apple:b"star.fill",d:b"M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9Z",view:b"0 0 24 24",flags:7,form:b"")
+symbols	sc_replay_symbol(s:b"icon|a|b|c|d|e",platform:0,apple:b"a",d:b"c",view:b"b",flags:3,form:b"icon|a|b|c|d|e")
+symbols	sc_replay_symbol(s:b"icon|a|b|c|d|e",platform:1,apple:b"a",d:b"c",view:b"b",flags:3,form:b"icon|a|b|c|d|e")
+symbols	sc_replay_symbol(s:b"icon|a|b|c|d|e",platform:2,apple:b"a",d:b"c",view:b"b",flags:3,form:b"icon|a|b|c|d|e")
+symbols	sc_replay_symbol(s:b"",platform:0,apple:b"",d:b"",view:b"",flags:0,form:b"")
+symbols	sc_replay_symbol(s:b"",platform:1,apple:b"",d:b"",view:b"",flags:0,form:b"")
+symbols	sc_replay_symbol(s:b"",platform:2,apple:b"",d:b"",view:b"",flags:0,form:b"")
+scroll_edge	sc_scroll_edge(b"none")==3
+keywords	sc_bits(family:b"SafeAreaEdges",s:b"none")==0
+keywords	sc_bits(family:b"FontVariantLigatures",s:b"none")==170
+scroll_edge	sc_scroll_edge(b"automatic")==0
+keywords	sc_bits(family:b"SafeAreaEdges",s:b"automatic")==4294967295
+keywords	sc_bits(family:b"FontVariantLigatures",s:b"automatic")==4294967295
+scroll_edge	sc_scroll_edge(b"soft")==1
+keywords	sc_bits(family:b"SafeAreaEdges",s:b"soft")==4294967295
+keywords	sc_bits(family:b"FontVariantLigatures",s:b"soft")==4294967295
+scroll_edge	sc_scroll_edge(b"hard")==2
+keywords	sc_bits(family:b"SafeAreaEdges",s:b"hard")==4294967295
+keywords	sc_bits(family:b"FontVariantLigatures",s:b"hard")==4294967295
+scroll_edge	sc_scroll_edge(b"top soft, right hard")==516
+keywords	sc_bits(family:b"SafeAreaEdges",s:b"top soft, right hard")==4294967295
+keywords	sc_bits(family:b"FontVariantLigatures",s:b"top soft, right hard")==4294967295
+scroll_edge	sc_scroll_edge(b"start automatic,left hard")==4294967295
+keywords	sc_bits(family:b"SafeAreaEdges",s:b"start automatic,left hard")==4294967295
+keywords	sc_bits(family:b"FontVariantLigatures",s:b"start automatic,left hard")==4294967295
+scroll_edge	sc_scroll_edge(b"top bottom soft")==20
+keywords	sc_bits(family:b"SafeAreaEdges",s:b"top bottom soft")==4294967295
+keywords	sc_bits(family:b"FontVariantLigatures",s:b"top bottom soft")==4294967295
+scroll_edge	sc_scroll_edge(b"top soft,top hard")==4294967295
+keywords	sc_bits(family:b"SafeAreaEdges",s:b"top soft,top hard")==4294967295
+keywords	sc_bits(family:b"FontVariantLigatures",s:b"top soft,top hard")==4294967295
+scroll_edge	sc_scroll_edge(b"left none")==4294967295
+keywords	sc_bits(family:b"SafeAreaEdges",s:b"left none")==4294967295
+keywords	sc_bits(family:b"FontVariantLigatures",s:b"left none")==4294967295
+scroll_edge	sc_scroll_edge(b"left  right hard")==2560
+keywords	sc_bits(family:b"SafeAreaEdges",s:b"left  right hard")==4294967295
+keywords	sc_bits(family:b"FontVariantLigatures",s:b"left  right hard")==4294967295
+scroll_edge	sc_scroll_edge(b"end hard, top automatic")==8192
+keywords	sc_bits(family:b"SafeAreaEdges",s:b"end hard, top automatic")==4294967295
+keywords	sc_bits(family:b"FontVariantLigatures",s:b"end hard, top automatic")==4294967295
+scroll_edge	sc_scroll_edge(b"top")==4294967295
+keywords	sc_bits(family:b"SafeAreaEdges",s:b"top")==1
+keywords	sc_bits(family:b"FontVariantLigatures",s:b"top")==4294967295
+scroll_edge	sc_scroll_edge(b"")==4294967295
+keywords	sc_bits(family:b"SafeAreaEdges",s:b"")==4294967295
+keywords	sc_bits(family:b"FontVariantLigatures",s:b"")==4294967295
+scroll_edge	sc_scroll_edge(b"top bottom")==4294967295
+keywords	sc_bits(family:b"SafeAreaEdges",s:b"top bottom")==5
+keywords	sc_bits(family:b"FontVariantLigatures",s:b"top bottom")==4294967295
+scroll_edge	sc_scroll_edge(b"bottom top")==4294967295
+keywords	sc_bits(family:b"SafeAreaEdges",s:b"bottom top")==5
+keywords	sc_bits(family:b"FontVariantLigatures",s:b"bottom top")==4294967295
+scroll_edge	sc_scroll_edge(b"none top")==4294967295
+keywords	sc_bits(family:b"SafeAreaEdges",s:b"none top")==4294967295
+keywords	sc_bits(family:b"FontVariantLigatures",s:b"none top")==4294967295
+scroll_edge	sc_scroll_edge(b"no-common-ligatures common-ligatures")==4294967295
+keywords	sc_bits(family:b"SafeAreaEdges",s:b"no-common-ligatures common-ligatures")==4294967295
+keywords	sc_bits(family:b"FontVariantLigatures",s:b"no-common-ligatures common-ligatures")==4294967295
+scroll_edge	sc_scroll_edge(b"normal")==4294967295
+keywords	sc_bits(family:b"SafeAreaEdges",s:b"normal")==4294967295
+keywords	sc_bits(family:b"FontVariantLigatures",s:b"normal")==0
+scroll_edge	sc_scroll_edge(b"common-ligatures")==4294967295
+keywords	sc_bits(family:b"SafeAreaEdges",s:b"common-ligatures")==4294967295
+keywords	sc_bits(family:b"FontVariantLigatures",s:b"common-ligatures")==1
+enums	sc_css(mode:0,s:b"underline")==1
+enums	sc_css(mode:1,s:b"underline")==4294967295
+enums	sc_css(mode:2,s:b"underline")==4294967295
+enums	sc_css(mode:0,s:b"UNDERLINE LINE-THROUGH")==3
+enums	sc_css(mode:1,s:b"UNDERLINE LINE-THROUGH")==4294967295
+enums	sc_css(mode:2,s:b"UNDERLINE LINE-THROUGH")==4294967295
+enums	sc_css(mode:0,s:b"line-through underline")==3
+enums	sc_css(mode:1,s:b"line-through underline")==4294967295
+enums	sc_css(mode:2,s:b"line-through underline")==4294967295
+enums	sc_css(mode:0,s:b"none")==0
+enums	sc_css(mode:1,s:b"none")==0
+enums	sc_css(mode:2,s:b"none")==0
+enums	sc_css(mode:0,s:b"none none")==4294967295
+enums	sc_css(mode:1,s:b"none none")==4294967295
+enums	sc_css(mode:2,s:b"none none")==0
+enums	sc_css(mode:0,s:b"center")==4294967295
+enums	sc_css(mode:1,s:b"center")==4294967295
+enums	sc_css(mode:2,s:b"center")==3
+enums	sc_css(mode:0,s:b"start end")==4294967295
+enums	sc_css(mode:1,s:b"start end")==4294967295
+enums	sc_css(mode:2,s:b"start end")==8
+enums	sc_css(mode:0,s:b"x mandatory")==4294967295
+enums	sc_css(mode:1,s:b"x mandatory")==1
+enums	sc_css(mode:2,s:b"x mandatory")==4294967295
+enums	sc_css(mode:0,s:b"y proximity")==4294967295
+enums	sc_css(mode:1,s:b"y proximity")==5
+enums	sc_css(mode:2,s:b"y proximity")==4294967295
+enums	sc_css(mode:0,s:b"both")==4294967295
+enums	sc_css(mode:1,s:b"both")==6
+enums	sc_css(mode:2,s:b"both")==4294967295
+enums	sc_css(mode:0,s:b"x")==4294967295
+enums	sc_css(mode:1,s:b"x")==4
+enums	sc_css(mode:2,s:b"x")==4294967295
+enums	sc_css(mode:0,s:b"end start")==4294967295
+enums	sc_css(mode:1,s:b"end start")==4294967295
+enums	sc_css(mode:2,s:b"end start")==11
+enums	sc_css(mode:0,s:b"end end")==4294967295
+enums	sc_css(mode:1,s:b"end end")==4294967295
+enums	sc_css(mode:2,s:b"end end")==2
+enums	sc_css(mode:0,s:b"foo")==4294967295
+enums	sc_css(mode:1,s:b"foo")==4294967295
+enums	sc_css(mode:2,s:b"foo")==4294967295
+enums	sc_css(mode:0,s:b"")==4294967295
+enums	sc_css(mode:1,s:b"")==4294967295
+enums	sc_css(mode:2,s:b"")==4294967295
+enums	sc_pans(0)==0 and sc_pinch(0)==true
+enums	sc_pans(1)==1 and sc_pinch(1)==false
+enums	sc_pans(2)==2 and sc_pinch(2)==false
+enums	sc_pans(3)==3 and sc_pinch(3)==false
+enums	sc_pans(4)==4 and sc_pinch(4)==false
+enums	sc_pans(5)==5 and sc_pinch(5)==false
+enums	sc_pans(6)==6 and sc_pinch(6)==false
+enums	sc_pans(7)==7 and sc_pinch(7)==false
+enums	sc_pans(8)==8 and sc_pinch(8)==false
+enums	sc_pans(9)==9 and sc_pinch(9)==false
+enums	sc_pans(10)==10 and sc_pinch(10)==false
+enums	sc_pans(11)==11 and sc_pinch(11)==false
+enums	sc_pans(12)==12 and sc_pinch(12)==true
+enums	sc_pans(13)==13 and sc_pinch(13)==false
+enums	sc_pans(14)==14 and sc_pinch(14)==false
+enums	sc_pans(15)==15 and sc_pinch(15)==false
+enums	sc_pans(16)==16 and sc_pinch(16)==false
+enums	sc_pans(17)==17 and sc_pinch(17)==false
+enums	sc_pans(18)==1 and sc_pinch(18)==true
+enums	sc_pans(19)==3 and sc_pinch(19)==true
+enums	sc_pans(20)==6 and sc_pinch(20)==true
+enums	sc_pans(21)==7 and sc_pinch(21)==true
+enums	sc_pans(22)==2 and sc_pinch(22)==true
+enums	sc_pans(23)==13 and sc_pinch(23)==true
+enums	sc_pans(24)==10 and sc_pinch(24)==true
+enums	sc_pans(25)==11 and sc_pinch(25)==true
+enums	sc_pans(26)==4 and sc_pinch(26)==true
+enums	sc_pans(27)==8 and sc_pinch(27)==true
+enums	sc_pans(28)==14 and sc_pinch(28)==true
+enums	sc_pans(29)==15 and sc_pinch(29)==true
+enums	sc_pans(30)==5 and sc_pinch(30)==true
+enums	sc_pans(31)==9 and sc_pinch(31)==true
+enums	sc_pans(32)==16 and sc_pinch(32)==true
+enums	sc_pans(33)==17 and sc_pinch(33)==true
+enums	sc_image_edges(dir:0,s:b"start")==8
+enums	sc_image_edges(dir:0,s:b"top end bottom")==7
+enums	sc_image_edges(dir:0,s:b"none")==0
+enums	sc_image_edges(dir:0,s:b"start start")==4294967295
+enums	sc_image_edges(dir:0,s:b"end left")==4294967295
+enums	sc_image_edges(dir:0,s:b"")==4294967295
+enums	sc_image_edges(dir:1,s:b"start")==2
+enums	sc_image_edges(dir:1,s:b"top end bottom")==13
+enums	sc_image_edges(dir:1,s:b"none")==0
+enums	sc_image_edges(dir:1,s:b"start start")==4294967295
+enums	sc_image_edges(dir:1,s:b"end left")==4294967295
+enums	sc_image_edges(dir:1,s:b"")==4294967295
+bars	sc_bar(none:false,header:false,pushed:false,back:false)==2
+bars	sc_bar(none:true,header:false,pushed:false,back:false)==2
+bars	sc_bar(none:false,header:true,pushed:false,back:false)==0
+bars	sc_bar(none:true,header:true,pushed:false,back:false)==2
+bars	sc_bar(none:false,header:false,pushed:true,back:false)==2
+bars	sc_bar(none:true,header:false,pushed:true,back:false)==2
+bars	sc_bar(none:false,header:true,pushed:true,back:false)==0
+bars	sc_bar(none:true,header:true,pushed:true,back:false)==2
+bars	sc_bar(none:false,header:false,pushed:false,back:true)==2
+bars	sc_bar(none:true,header:false,pushed:false,back:true)==2
+bars	sc_bar(none:false,header:true,pushed:false,back:true)==0
+bars	sc_bar(none:true,header:true,pushed:false,back:true)==2
+bars	sc_bar(none:false,header:false,pushed:true,back:true)==1
+bars	sc_bar(none:true,header:false,pushed:true,back:true)==2
+bars	sc_bar(none:false,header:true,pushed:true,back:true)==0
+bars	sc_bar(none:true,header:true,pushed:true,back:true)==2
+text	f32_to_bits(sc_ascent(height:17.0,align:0,shift:1.5,ascent:9.0,descent:3.0,x_height:5.0))==1100218368
+text	f32_to_bits(sc_ascent(height:17.0,align:1,shift:1.5,ascent:9.0,descent:3.0,x_height:5.0))==1095237632
+text	f32_to_bits(sc_ascent(height:17.0,align:2,shift:1.5,ascent:9.0,descent:3.0,x_height:5.0))==1093140480
+text	f32_to_bits(sc_ascent(height:17.0,align:3,shift:1.5,ascent:9.0,descent:3.0,x_height:5.0))==1098383360
+text	sc_replay_trim(trim:0,edge:0,top:0,height:1106247680,baseline:1088421888)
+text	sc_replay_trim(trim:0,edge:1,top:0,height:1106247680,baseline:1088421888)
+text	sc_replay_trim(trim:0,edge:2,top:0,height:1106247680,baseline:1088421888)
+text	sc_replay_trim(trim:0,edge:3,top:0,height:1106247680,baseline:1088421888)
+text	sc_replay_trim(trim:0,edge:4,top:0,height:1106247680,baseline:1088421888)
+text	sc_replay_trim(trim:0,edge:5,top:0,height:1106247680,baseline:1088421888)
+text	sc_replay_trim(trim:0,edge:6,top:0,height:1106247680,baseline:1088421888)
+text	sc_replay_trim(trim:1,edge:0,top:1065353216,height:1105723392,baseline:1086324736)
+text	sc_replay_trim(trim:1,edge:1,top:1065353216,height:1105723392,baseline:1086324736)
+text	sc_replay_trim(trim:1,edge:2,top:1084227584,height:1103626240,baseline:1073741824)
+text	sc_replay_trim(trim:1,edge:3,top:1091567616,height:1101529088,baseline:0)
+text	sc_replay_trim(trim:1,edge:4,top:1065353216,height:1105723392,baseline:1086324736)
+text	sc_replay_trim(trim:1,edge:5,top:1084227584,height:1103626240,baseline:1073741824)
+text	sc_replay_trim(trim:1,edge:6,top:1091567616,height:1101529088,baseline:0)
+text	sc_replay_trim(trim:2,edge:0,top:0,height:1103101952,baseline:1088421888)
+text	sc_replay_trim(trim:2,edge:1,top:0,height:1103101952,baseline:1088421888)
+text	sc_replay_trim(trim:2,edge:2,top:0,height:1103101952,baseline:1088421888)
+text	sc_replay_trim(trim:2,edge:3,top:0,height:1103101952,baseline:1088421888)
+text	sc_replay_trim(trim:2,edge:4,top:0,height:1101004800,baseline:1088421888)
+text	sc_replay_trim(trim:2,edge:5,top:0,height:1101004800,baseline:1088421888)
+text	sc_replay_trim(trim:2,edge:6,top:0,height:1101004800,baseline:1088421888)
+text	sc_replay_trim(trim:3,edge:0,top:1065353216,height:1102577664,baseline:1086324736)
+text	sc_replay_trim(trim:3,edge:1,top:1065353216,height:1102577664,baseline:1086324736)
+text	sc_replay_trim(trim:3,edge:2,top:1084227584,height:1100480512,baseline:1073741824)
+text	sc_replay_trim(trim:3,edge:3,top:1091567616,height:1097859072,baseline:0)
+text	sc_replay_trim(trim:3,edge:4,top:1065353216,height:1100480512,baseline:1086324736)
+text	sc_replay_trim(trim:3,edge:5,top:1084227584,height:1097859072,baseline:1073741824)
+text	sc_replay_trim(trim:3,edge:6,top:1091567616,height:1093664768,baseline:0)
+confirmation	sc_is_alert(texts:1,actions:1,cancels:1)==true
+confirmation	sc_is_alert(texts:2,actions:2,cancels:1)==true
+confirmation	sc_is_alert(texts:0,actions:1,cancels:1)==false
+confirmation	sc_is_alert(texts:1,actions:1,cancels:0)==false
+confirmation	sc_is_alert(texts:1,actions:1,cancels:2)==false
+confirmation	sc_is_alert(texts:1,actions:3,cancels:1)==false
+confirmation	sc_is_alert(texts:1,actions:0,cancels:1)==true
+confirmation	sc_is_alert(texts:1,actions:4294967295,cancels:1)==false
+confirmation	sc_replay_alert(label:b"Delete it?",lines:b"This cannot be undone.Really.",n:2,first:22,sizes:42949672990,text:b"Delete it?This cannot be undone.\x0aReally.")
+confirmation	sc_replay_alert(label:b"",lines:b"This cannot be undone.Really.",n:2,first:22,sizes:94489280519,text:b"This cannot be undone.Really.")
+confirmation	sc_replay_alert(label:b"",lines:b"This cannot be undone.",n:1,first:22,sizes:98784247807,text:b"This cannot be undone.")
+confirmation	sc_replay_alert(label:b"",lines:b"",n:0,first:22,sizes:18446744073709551615,text:b"")
+confirmation	sc_replay_alert(label:b"ok",lines:b"",n:0,first:22,sizes:12884901887,text:b"ok")
+node	sc_node(0)==1057
+node	sc_node(1)==1039
+node	sc_node(2)==1082
+node	sc_node(3)==1121
+node	sc_node(4)==1121
+node	sc_node(5)==1068
+node	sc_node(6)==1057
+node	sc_node(7)==3097
+node	sc_node(8)==1033
+node	sc_node(9)==1064
+node	sc_node(10)==1081
+node	sc_node(11)==1080
+node	sc_node(12)==1080
+node	sc_node(13)==1184
+node	sc_node(14)==3329
+node	sc_node(15)==1792
+node	sc_node(16)==1792
+node	sc_node(17)==1792
+node	sc_node(18)==1792
+node	sc_node(19)==1792
+node	sc_node(20)==1792
+node	sc_node(21)==1792
+node	sc_node(22)==3329
+node	sc_node(23)==2305
+node	sc_node(24)==2305
+node	sc_node(25)==2305
+node	sc_node(26)==256
+node	sc_node(27)==1280
+node	sc_node(28)==2305
+node	sc_node(29)==2305
+node	sc_node(30)==3329
+node	sc_node(31)==2305
+node	sc_node(32)==2305
+node	sc_node(33)==2305
+node	sc_node(34)==2305
+node	sc_node(35)==257
+node	sc_node(36)==2305
+node	sc_node(37)==2305
+metrics	sc_wire(family:b"NodeType",id:1)==1
+metrics	sc_find(family:b"PropId",name:b"testId")==11
+metrics	sc_find(family:b"StyleId",name:b"width")==0
+metrics	sc_computed(value:0,other:2)==3
+metrics	sc_replay_mask(id:0,has:true,first:0,count:1)
+metrics	sc_replay_length(id:96,bits:1098907648)
+metrics	f32_to_bits(sc_text_style_size(id:0,root:0.0))==0
+metrics	f32_to_bits(sc_text_style_size(id:0,root:10.0))==1101004800
+metrics	f32_to_bits(sc_text_style_size(id:0,root:17.0))==1107820544
+metrics	f32_to_bits(sc_text_style_size(id:0,root:18.0))==1108082688
+metrics	f32_to_bits(sc_text_style_size(id:0,root:54.0))==1114933055
+metrics	f32_to_bits(sc_text_style_size(id:1,root:0.0))==0
+metrics	f32_to_bits(sc_text_style_size(id:1,root:10.0))==1099391606
+metrics	f32_to_bits(sc_text_style_size(id:1,root:17.0))==1105199104
+metrics	f32_to_bits(sc_text_style_size(id:1,root:18.0))==1105723392
+metrics	f32_to_bits(sc_text_style_size(id:1,root:54.0))==1114398875
+metrics	f32_to_bits(sc_text_style_size(id:10,root:0.0))==0
+metrics	f32_to_bits(sc_text_style_size(id:10,root:10.0))==1089873762
+metrics	f32_to_bits(sc_text_style_size(id:10,root:17.0))==1093664768
+metrics	f32_to_bits(sc_text_style_size(id:10,root:18.0))==1094713344
+metrics	f32_to_bits(sc_text_style_size(id:10,root:54.0))==1109591253
+metrics	f32_to_bits(sc_text_style_size(id:11,root:0.0))==0
+metrics	f32_to_bits(sc_text_style_size(id:11,root:10.0))==1092616192
+metrics	f32_to_bits(sc_text_style_size(id:11,root:17.0))==1099431936
+metrics	f32_to_bits(sc_text_style_size(id:11,root:18.0))==1099956224
+metrics	f32_to_bits(sc_text_style_size(id:11,root:54.0))==1113063424
+metrics	f32_to_bits(sc_text_style_size(id:255,root:0.0))==0
+metrics	f32_to_bits(sc_text_style_size(id:255,root:10.0))==1092616192
+metrics	f32_to_bits(sc_text_style_size(id:255,root:17.0))==1099431936
+metrics	f32_to_bits(sc_text_style_size(id:255,root:18.0))==1099956224
+metrics	f32_to_bits(sc_text_style_size(id:255,root:54.0))==1113063424
+paint_order	sc_rank(flags:1,z:-35)==-70
+confirmation	sc_is_alert(texts:0,actions:2,cancels:0)==false
+control	sc_control(node:8,kind:b"range",role:b"switch",has_value:true)==5
+gradient	sc_replay_line(w:70.0,h:0.0,corner:true,a:1108082688,b:0,c:1108082688,d:0)
+paint_order	sc_rank(flags:108,z:88)==176
+confirmation	sc_is_alert(texts:0,actions:2,cancels:1)==false
+control	sc_control(node:8,kind:b"progress",role:b"switch",has_value:true)==11
+gradient	sc_replay_line(w:73.0,h:1.0,corner:true,a:1108479494,b:3204441960,c:1108472314,d:1069545946)
+paint_order	sc_rank(flags:91,z:-41)==-82
+confirmation	sc_is_alert(texts:2,actions:4,cancels:1)==false
+control	sc_control(node:8,kind:b"button",role:b"switch",has_value:true)==9
+gradient	sc_replay_line(w:97.0,h:2.0,corner:true,a:1111632437,b:3212822604,c:1111610827,d:1077932563)
+paint_order	sc_rank(flags:126,z:-82)==-164
+confirmation	sc_is_alert(texts:0,actions:0,cancels:2)==false
+control	sc_control(node:8,kind:b"date",role:b"switch",has_value:true)==6
+gradient	sc_replay_line(w:33.0,h:3.0,corner:true,a:1099311608,b:3216824890,c:1099027976,d:1083127438)
+paint_order	sc_rank(flags:69,z:-3)==-6
+confirmation	sc_is_alert(texts:0,actions:4,cancels:1)==false
+control	sc_control(node:8,kind:b"other",role:b"switch",has_value:true)==1
+gradient	sc_replay_line(w:18.0,h:4.0,corner:true,a:1092455822,b:3219646440,c:1090679410,d:1085929978)
+paint_order	sc_rank(flags:96,z:32)==64
+confirmation	sc_is_alert(texts:1,actions:3,cancels:2)==false
+control	sc_control(node:8,kind:b"radio",role:b"switch",has_value:true)==2
+gradient	sc_replay_line(w:85.0,h:5.0,corner:true,a:1110125603,b:3223250308,c:1109971933,d:1089434306)
+paint_order	sc_rank(flags:63,z:-97)==-194
+confirmation	sc_is_alert(texts:1,actions:3,cancels:1)==false
+control	sc_control(node:8,kind:b"select",role:b"switch",has_value:true)==4
+gradient	sc_replay_line(w:21.0,h:6.0,corner:true,a:1094802374,b:3223520468,c:1091478586,d:1091092789)
+paint_order	sc_rank(flags:18,z:62)==124
+confirmation	sc_is_alert(texts:0,actions:4,cancels:0)==false
+control	sc_control(node:8,kind:b"file",role:b"switch",has_value:true)==3
+gradient	sc_replay_line(w:39.0,h:7.0,corner:true,a:1101380818,b:3226600592,c:1100104494,d:1092911396)
+paint_order	sc_rank(flags:73,z:61)==122
+confirmation	sc_is_alert(texts:1,actions:3,cancels:1)==false
+control	sc_control(node:8,kind:b"time",role:b"switch",has_value:true)==7
+gradient	sc_replay_line(w:52.0,h:8.0,corner:true,a:1104780886,b:3228838254,c:1103520170,d:1094519388)
+paint_order	sc_rank(flags:20,z:20)==40
+confirmation	sc_is_alert(texts:2,actions:0,cancels:0)==false
+control	sc_control(node:8,kind:b"datetime-local",role:b"switch",has_value:true)==8
+gradient	sc_replay_line(w:36.0,h:9.0,corner:true,a:1101066481,b:3229490720,c:1098784286,d:1095731080)
+paint_order	sc_rank(flags:99,z:51)==102
+confirmation	sc_is_alert(texts:2,actions:2,cancels:2)==false
+control	sc_control(node:8,kind:b"range",role:b"switch",has_value:false)==5
+gradient	sc_replay_line(w:58.0,h:10.0,corner:false,a:1115422720,b:3253207040,c:3231711232,d:1109131264)
+paint_order	sc_rank(flags:102,z:30)==60
+confirmation	sc_is_alert(texts:2,actions:3,cancels:0)==false
+control	sc_control(node:8,kind:b"progress",role:b"switch",has_value:false)==10
+gradient	sc_replay_line(w:19.0,h:11.0,corner:false,a:1103364096,b:3239575552,c:3232759808,d:1101266944)
+paint_order	sc_rank(flags:13,z:29)==58
+confirmation	sc_is_alert(texts:0,actions:3,cancels:1)==false
+control	sc_control(node:8,kind:b"button",role:b"switch",has_value:false)==9
+gradient	sc_replay_line(w:38.0,h:12.0,corner:false,a:1110441984,b:3247964160,c:3233808384,d:1106771968)
+paint_order	sc_rank(flags:8,z:-20)==-40
+confirmation	sc_is_alert(texts:2,actions:0,cancels:2)==false
+control	sc_control(node:8,kind:b"date",role:b"switch",has_value:false)==6
+gradient	sc_replay_line(w:5.0,h:13.0,corner:false,a:1094189056,b:3223322624,c:3234856960,d:1098383360)
+paint_order	sc_rank(flags:71,z:-41)==-82
+confirmation	sc_is_alert(texts:1,actions:4,cancels:0)==false
+control	sc_control(node:8,kind:b"other",role:b"switch",has_value:false)==1
+gradient	sc_replay_line(w:85.0,h:14.0,corner:false,a:1119354880,b:3257532416,c:3235905536,d:1113718784)
+paint_order	sc_rank(flags:122,z:14)==28
+confirmation	sc_is_alert(texts:1,actions:4,cancels:0)==false
+control	sc_control(node:8,kind:b"radio",role:b"switch",has_value:false)==2
+gradient	sc_replay_line(w:47.0,h:15.0,corner:false,a:1113194496,b:3250323456,c:3236954112,d:1109000192)
+paint_order	sc_rank(flags:17,z:73)==146
+confirmation	sc_is_alert(texts:0,actions:1,cancels:1)==false
+control	sc_control(node:8,kind:b"select",role:b"switch",has_value:false)==4
+gradient	sc_replay_line(w:47.0,h:16.0,corner:false,a:1113325568,b:3250323456,c:3238002688,d:1109262336)
+paint_order	sc_rank(flags:60,z:64)==128
+confirmation	sc_is_alert(texts:2,actions:4,cancels:0)==false
+control	sc_control(node:8,kind:b"file",role:b"switch",has_value:false)==3
+gradient	sc_replay_line(w:87.0,h:17.0,corner:false,a:1119813632,b:3257794560,c:3238526976,d:1114767360)
+paint_order	sc_rank(flags:107,z:15)==30
+confirmation	sc_is_alert(texts:2,actions:3,cancels:2)==false
+control	sc_control(node:8,kind:b"time",role:b"switch",has_value:false)==7
+gradient	sc_replay_line(w:67.0,h:18.0,corner:false,a:1117257728,b:3255173120,c:3239051264,d:1112408064)
+paint_order	sc_rank(flags:78,z:62)==124
+confirmation	sc_is_alert(texts:1,actions:1,cancels:1)==true
+control	sc_control(node:8,kind:b"datetime-local",role:b"switch",has_value:false)==8
+gradient	sc_replay_line(w:75.0,h:19.0,corner:false,a:1118371840,b:3256221696,c:3239575552,d:1113718784)
+safe_area	sc_ignore(s:b"none",plan:false)==4294967295
+safe_area	sc_ignore(s:b"none",plan:true)==15
+detents	sc_replay_height(s:b"none",code:1,word:b"none")
+rotation	sc_replay_rotation(s:b"none",ok:true,x:0,y:0,z:1065353216,angle:0)
+safe_area	sc_ignore(s:b"x 45deg",plan:false)==4294967295
+safe_area	sc_ignore(s:b"x 45deg",plan:true)==4294967295
+detents	sc_replay_height(s:b"x 45deg",code:1,word:b"x")
+rotation	sc_replay_rotation(s:b"x 45deg",ok:true,x:1065353216,y:0,z:0,angle:1110704128)
+safe_area	sc_ignore(s:b"1rad",plan:false)==4294967295
+safe_area	sc_ignore(s:b"1rad",plan:true)==4294967295
+detents	sc_replay_height(s:b"1rad",code:1,word:b"1rad")
+rotation	sc_replay_rotation(s:b"1rad",ok:true,x:0,y:0,z:1065353216,angle:1113927392)
+safe_area	sc_ignore(s:b"-1.2turn Y",plan:false)==4294967295
+safe_area	sc_ignore(s:b"-1.2turn Y",plan:true)==4294967295
+detents	sc_replay_height(s:b"-1.2turn Y",code:1,word:b"-1.2turn")
+rotation	sc_replay_rotation(s:b"-1.2turn Y",ok:true,x:0,y:1065353216,z:0,angle:3285712897)
+safe_area	sc_ignore(s:b"1 2 3 1GRAD",plan:false)==4294967295
+safe_area	sc_ignore(s:b"1 2 3 1GRAD",plan:true)==4294967295
+detents	sc_replay_height(s:b"1 2 3 1GRAD",code:1,word:b"1GRAD")
+rotation	sc_replay_rotation(s:b"1 2 3 1GRAD",ok:true,x:1065353216,y:1073741824,z:1077936128,angle:1063675494)
+safe_area	sc_ignore(s:b"0 0 0 0",plan:false)==4294967295
+safe_area	sc_ignore(s:b"0 0 0 0",plan:true)==4294967295
+detents	sc_replay_height(s:b"0 0 0 0",code:1,word:b"0")
+rotation	sc_replay_rotation(s:b"0 0 0 0",ok:false,x:0,y:0,z:0,angle:0)
+safe_area	sc_ignore(s:b"1.",plan:false)==4294967295
+safe_area	sc_ignore(s:b"1.",plan:true)==4294967295
+detents	sc_replay_height(s:b"1.",code:0,word:b"")
+rotation	sc_replay_rotation(s:b"1.",ok:false,x:0,y:0,z:0,angle:0)
+safe_area	sc_ignore(s:b"",plan:false)==4294967295
+safe_area	sc_ignore(s:b"",plan:true)==4294967295
+detents	sc_replay_height(s:b"",code:0,word:b"")
+rotation	sc_replay_rotation(s:b"",ok:false,x:0,y:0,z:0,angle:0)
+safe_area	sc_ignore(s:b"medium",plan:false)==4294967295
+safe_area	sc_ignore(s:b"medium",plan:true)==4294967295
+detents	sc_replay_height(s:b"medium",code:0,word:b"")
+rotation	sc_replay_rotation(s:b"medium",ok:false,x:0,y:0,z:0,angle:0)
+safe_area	sc_ignore(s:b"large",plan:false)==4294967295
+safe_area	sc_ignore(s:b"large",plan:true)==4294967295
+detents	sc_replay_height(s:b"large",code:0,word:b"")
+rotation	sc_replay_rotation(s:b"large",ok:false,x:0,y:0,z:0,angle:0)
+safe_area	sc_ignore(s:b"100%",plan:false)==4294967295
+safe_area	sc_ignore(s:b"100%",plan:true)==4294967295
+detents	sc_replay_height(s:b"100%",code:0,word:b"")
+rotation	sc_replay_rotation(s:b"100%",ok:false,x:0,y:0,z:0,angle:0)
+safe_area	sc_ignore(s:b"30% medium",plan:false)==4294967295
+safe_area	sc_ignore(s:b"30% medium",plan:true)==4294967295
+detents	sc_replay_height(s:b"30% medium",code:0,word:b"")
+rotation	sc_replay_rotation(s:b"30% medium",ok:false,x:0,y:0,z:0,angle:0)
+safe_area	sc_ignore(s:b"0",plan:false)==4294967295
+safe_area	sc_ignore(s:b"0",plan:true)==4294967295
+detents	sc_replay_height(s:b"0",code:1,word:b"0")
+rotation	sc_replay_rotation(s:b"0",ok:true,x:0,y:0,z:1065353216,angle:0)
+safe_area	sc_ignore(s:b"fit-content 100%",plan:false)==4294967295
+safe_area	sc_ignore(s:b"fit-content 100%",plan:true)==4294967295
+detents	sc_replay_height(s:b"fit-content 100%",code:2,word:b"")
+rotation	sc_replay_rotation(s:b"fit-content 100%",ok:false,x:0,y:0,z:0,angle:0)
+safe_area	sc_ignore(s:b"large medium",plan:false)==4294967295
+safe_area	sc_ignore(s:b"large medium",plan:true)==4294967295
+detents	sc_replay_height(s:b"large medium",code:3,word:b"medium")
+rotation	sc_replay_rotation(s:b"large medium",ok:false,x:0,y:0,z:0,angle:0)
+safe_area	sc_ignore(s:b"medium 40% bad",plan:false)==4294967295
+safe_area	sc_ignore(s:b"medium 40% bad",plan:true)==4294967295
+detents	sc_replay_height(s:b"medium 40% bad",code:1,word:b"bad")
+rotation	sc_replay_rotation(s:b"medium 40% bad",ok:false,x:0,y:0,z:0,angle:0)
+safe_area	sc_ignore(s:b"bottom",plan:false)==20
+safe_area	sc_ignore(s:b"bottom",plan:true)==4
+detents	sc_replay_height(s:b"bottom",code:1,word:b"bottom")
+rotation	sc_replay_rotation(s:b"bottom",ok:false,x:0,y:0,z:0,angle:0)
+safe_area	sc_ignore(s:b"bottom align bottom",plan:false)==52
+safe_area	sc_ignore(s:b"bottom align bottom",plan:true)==36
+detents	sc_replay_height(s:b"bottom align bottom",code:1,word:b"bottom")
+rotation	sc_replay_rotation(s:b"bottom align bottom",ok:false,x:0,y:0,z:0,angle:0)
+safe_area	sc_ignore(s:b"keyboard",plan:false)==16
+safe_area	sc_ignore(s:b"keyboard",plan:true)==16
+detents	sc_replay_height(s:b"keyboard",code:1,word:b"keyboard")
+rotation	sc_replay_rotation(s:b"keyboard",ok:false,x:0,y:0,z:0,angle:0)
+safe_area	sc_ignore(s:b"container",plan:false)==15
+safe_area	sc_ignore(s:b"container",plan:true)==15
+detents	sc_replay_height(s:b"container",code:1,word:b"container")
+rotation	sc_replay_rotation(s:b"container",ok:false,x:0,y:0,z:0,angle:0)
+safe_area	sc_ignore(s:b"container left",plan:false)==8
+safe_area	sc_ignore(s:b"container left",plan:true)==8
+detents	sc_replay_height(s:b"container left",code:1,word:b"container")
+rotation	sc_replay_rotation(s:b"container left",ok:false,x:0,y:0,z:0,angle:0)
+safe_area	sc_ignore(s:b"auto",plan:false)==4294967295
+safe_area	sc_ignore(s:b"auto",plan:true)==0
+detents	sc_replay_height(s:b"auto",code:1,word:b"auto")
+rotation	sc_replay_rotation(s:b"auto",ok:false,x:0,y:0,z:0,angle:0)
+safe_area	sc_ignore(s:b"top top",plan:false)==4294967295
+safe_area	sc_ignore(s:b"top top",plan:true)==4294967295
+detents	sc_replay_height(s:b"top top",code:1,word:b"top")
+rotation	sc_replay_rotation(s:b"top top",ok:false,x:0,y:0,z:0,angle:0)
