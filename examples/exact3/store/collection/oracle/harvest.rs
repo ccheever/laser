@@ -25,9 +25,15 @@ fn vector(name: &str, fields: &[&[u8]]) {
 mod private {
     include!("private.inc");
 }
-mod jobs {include!("job.inc");}
-mod coverage {pub(crate) use super::private::split_version;}
+mod jobs {
+    include!("job.inc");
+}
+mod coverage {
+    pub(crate) use super::private::split_version;
+}
 fn main() {
+    commands();
+    private::decisions();
     jobs::cases();
     space_cases();
     private::harvest();
@@ -327,6 +333,93 @@ fn space_cases() {
                     }
                     vector("slice", &[&row]);
                 }
+            }
+        }
+    }
+}
+#[allow(dead_code, unused_imports)]
+#[path = "../tests/model/durable.rs"]
+mod durable;
+fn commands() {
+    use durable::*;
+    use exact_collection::Engine;
+    use exact_collection_api::{ApplyReply, DeltaEdit, Durability};
+    use exact_store_api::{Operation, Refusal as Error, Store, StoreDirectory};
+    use exact_store_memory::Directories;
+    use fixture::*;
+    use std::path::Path;
+    for h in [0u64, 7, u64::MAX - 1, u64::MAX] {
+        for seq in [0, 1, 2, 7, 8, 10, u64::MAX] {
+            for strict in [true, false] {
+                for mixed in [false, true] {
+                    let mut store = Directories::default().open(Path::new("seq"), 1).unwrap();
+                    let batch_head = exact_store_api::Batch::new([Operation::Put(
+                        head_key(CHAT),
+                        h.to_be_bytes().to_vec(),
+                    )])
+                    .unwrap();
+                    store
+                        .commit(&batch_head, exact_store_api::Durability::Strict)
+                        .unwrap();
+                    let mut engine = Engine::new(&SCHEMA, store).unwrap();
+                    let mut input = batch(seq, []);
+                    if !strict {
+                        input.durability = Durability::Relaxed;
+                    }
+                    let local = [delta(DeltaEdit::Remove(key("x")))];
+                    let reply = engine.source_grant_for(CHAT, 1).apply_with_local(
+                        &input,
+                        &[],
+                        if mixed { &local } else { &[] },
+                    );
+                    let (code, n) = match reply {
+                        ApplyReply::Repeated(head) => (1, head),
+                        ApplyReply::Refused(Refusal::Gap(g)) => (2, g),
+                        ApplyReply::Refused(Refusal::StrictRequired) => (3, seq),
+                        ApplyReply::Accepted(a) => (4, a.seq),
+                        ApplyReply::Refused(Refusal::WrongCollection) if mixed => (4, seq),
+                        error => panic!("{error:?}"),
+                    };
+                    vector(
+                        "delivery",
+                        &[
+                            &[strict as u8, mixed as u8, code],
+                            &h.to_be_bytes(),
+                            &seq.to_be_bytes(),
+                            &n.to_be_bytes(),
+                        ],
+                    );
+                }
+            }
+        }
+    }
+    for owed in [false, true] {
+        for strict in [false, true] {
+            for code in 0..4 {
+                let store = Directories::default()
+                    .open(Path::new("commit-maintenance"), 1)
+                    .unwrap();
+                let mut engine = Engine::new(&SCHEMA, FaultStore::new(store)).unwrap();
+                if !owed {
+                    while engine.maintain().unwrap() {}
+                }
+                let mut input = batch(1, []);
+                if !strict {
+                    input.durability = Durability::Relaxed;
+                }
+                engine.store().fault.set(match code {
+                    0 => Fault::None,
+                    1 => Fault::Refuse(Error::Busy),
+                    2 => Fault::Refuse(Error::HostFailure("seed".into())),
+                    _ => Fault::Refuse(Error::Full),
+                });
+                let _ = engine.source_grant(0).apply(&input);
+                let flags = match engine.resume(CHAT) {
+                    Ok(v) => v.durable as u8,
+                    Err(Refusal::LostAuthority) => 4,
+                    _ => panic!(),
+                } | ((engine.maintenance_owed() as u8) << 1);
+                vector("committed", &[&[owed as u8, strict as u8, code, flags]]);
             }
         }
     }

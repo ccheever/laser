@@ -23,4 +23,7 @@ use super::vector;
     job+=section('reclaim/job','    pub(crate) fn encode','pub(crate) fn load')
     job+=section('reclaim/job','#[derive(Clone, Default, PartialEq)]')
     (ex/'job.inc').write_text(job+open('oracle/jobs.rs').read())
-    (ex/'private.inc').write_text(text+open('oracle/private.rs').read())
+    logic=section("reclaim","let mut strict = plan.complete","        Ok(!self.jobs.is_empty())")
+    cut=section("reclaim","let (_, version) = split_version(&key)?;","\n            }\n        };")
+    code=open("oracle/reclaim.rs").read().replace("/*commit*/",logic).replace("/*find*/",cut)
+    (ex/'private.inc').write_text(text+open('oracle/private.rs').read()+code)

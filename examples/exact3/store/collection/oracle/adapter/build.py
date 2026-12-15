@@ -126,3 +126,39 @@ path="lib.rs"
     original=job.read_text()
     job.write_text(original[:original.index('    pub(crate) fn encode')]+'}\n'+
         original[original.index('pub(crate) fn load'):original.index('impl Cursor {')]+Path('oracle/adapter/job.rs').read_text())
+    engine=p/'lib.rs'
+    original=engine.read_text()
+    engine.write_text(original[:original.index('        if input.seq <= head {')]+'''
+        let mut number=[0];
+        let successor=match col_boundary::col_delivery(head,input.seq,needs_strict,
+            input.durability==Durability::Strict,&mut number).unwrap() {
+            1=>return Ok(Prepared::Repeated(number[0])),
+            2=>return Err(Refusal::Gap(number[0])),
+            3=>return Err(Refusal::StrictRequired),
+            4=>number[0],
+            _=>crate::invariant("invalid delivery command")
+        };
+'''+original[original.index('        let mut writes = point::Writes::new(limit);',original.index('        if input.seq <= head {')):])
+    replace(engine,'commit_store','''
+        let result=self.store.commit(batch,durability);
+        let code=match result {
+            Ok(())=>0,Err(StoreRefusal::Busy)=>1,
+            Err(StoreRefusal::HostFailure(_))=>2,Err(_)=>3,
+        };
+        let flags=col_boundary::col_committed(self.maintenance_owed,
+            durability==exact_store_api::Durability::Strict,code).unwrap();
+        self.maintenance_owed=flags&2!=0;
+        self.durable=flags&1!=0;
+        if flags&4!=0 {self.lose_reply();}
+        result''')
+    path=p/'reclaim.rs'
+    original=path.read_text()
+    original=original[:original.index('        let mut strict = plan.complete')]+Path('oracle/adapter/reclaim.inc.rs').read_text()+original[original.index('        Ok(!self.jobs.is_empty())'):]
+    original=original.replace('strict: bool,','steps: u8,',1).replace('if strict { 0 } else { self.reclaim_steps + 1 }','steps')
+    start=original.index('let (_, version) = split_version(&key)?;')
+    path.write_text(original[:start]+'''let mut found=[0];
+                match col_boundary::col_find_cut(&key,&value,generation,&mut found).unwrap() {
+                    2=>Search::Found(Change{key,generation:found[0]}),
+                    1=>Search::After(key),
+                    _=>return Err(Refusal::DamagedStore)
+                }'''+original[original.index('\n            }\n        };',start):])

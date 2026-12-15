@@ -106,3 +106,15 @@ checks now replay through K. Rust owns the ordered job map and materializes
 cursor values for the caller. The initial extraction failed with E0364 for
 split_version visibility. The scratch re-export now has crate visibility.
 1,717 vectors, 40 rejected mutants and the same 313 + 16 integrated passes.
+
+### Engine and reclaim
+
+2,300 vectors include the stock Engine with FaultStore and scripts for
+the private reclaim branch. The latter use the original commit logic and
+record calls to a deterministic store double. K asks for commits and
+drains, consumes Busy, Full and definitive failures and returns publication
+flags. Rust builds the requested batch. Pressure fallback, durability,
+step rollover and version checks are integrated. The script verifies
+request order and publication but does not compare all failed payloads.
+49 mutations refused, 313 + 16 passing in the integrated suites. Stock
+file-host collection and collection_probe passed 322 + 14, with 44 ignored.

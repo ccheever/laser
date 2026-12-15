@@ -199,3 +199,42 @@ fn col_case_job(b: Slice[u8]) -> bool:
 	let n=col_job_write(prefix: prefix.take(ix[1]), lo: lo.take(ix[3]), hi: hi.take(ix[5]), displaced: w[0], point: point.take(ix[7]), point_gen: w[1], has_point: ix[6]!=0, position: position.take(ix[9]), has_position: ix[8]!=0, tag: ix[12], search: search.take(ix[11]), found_gen: w[2], edit dst: dst.as_mut_slice())
 	let result=dst.as_slice()
 	return col_eq(a: result.take(n), b: expected)
+
+fn col_case_delivery(b: Slice[u8]) -> bool:
+	var dst: FixedArray[u64,1]=fixed_new()
+	let code=col_delivery(head: col_u64(src: b, at: 3), seq: col_u64(src: b, at: 11), needs_strict: b[1]!=0, strict: b[0]!=0, edit number: dst.as_mut_slice())
+	return code==as_u32(b[2]) and dst[0]==col_u64(src: b, at: 19)
+
+fn col_case_committed(b: Slice[u8]) -> bool:
+	return col_committed(owed: b[0]!=0, strict: b[1]!=0, completion: as_u32(b[2]))==as_u32(b[3])
+
+fn col_case_cut(b: Slice[u8]) -> bool:
+	var result: FixedArray[u64,1]=fixed_new()
+	let code=col_find_cut(key: b.tail(27), value: b.tail(18).take(9), generation: col_u64(src: b, at: 2), edit found: result.as_mut_slice())
+	return code==as_u32(b[1]) and (code!=2 or result[0]==col_u64(src: b, at: 10))
+
+fn col_case_reclaim(b: Slice[u8]) -> bool:
+	var plan: FixedArray[u32,6]=fixed_new()
+	var cmd=col_reclaim_begin(complete: b[1]!=0, steps: as_u32(b[0]), deletes: 4, edit plan: plan.as_mut_slice())
+	var replies=as_u32(b[4])*256+as_u32(b[5])
+	var at: u32=6
+	for i in 0..<7:
+		if cmd==4: return at+1==b.len and b[at]==11
+		if cmd==3:
+			if at+5!=b.len or b[at]!=10: return false
+			if as_u32(b[at+1])!=plan[0] or as_u32(b[at+2])!=plan[1]: return false
+			if as_u32(b[at+3])!=plan[3] or as_u32(b[at+4])!=plan[4]: return false
+			if plan[1]!=0: return plan[5]==0
+			return plan[5]==as_u32(b[0])+1
+		var expected: u32=1+plan[1]
+		if plan[3]!=0: expected=4+plan[4]+plan[1]
+		if cmd==2: expected=3
+		if at>=b.len or as_u32(b[at])!=expected: return false
+		at+=1
+		let reply=replies%4
+		replies=replies/4
+		if cmd==2 and reply==0:
+			cmd=1
+		else:
+			cmd=col_reclaim_reply(edit plan: plan.as_mut_slice(), reply:, pressured: b[3]!=0, overflow: b[2]!=4, prefix: as_u32(b[2]))
+	return false
