@@ -278,5 +278,12 @@ seeds=[
     ('body_required', 'required: required!=0, edit events:)', 'required: required==0, edit events:)', 'blocks'),
     ('body_capacity', 'state.len<7 or events.len<8', 'state.len<7 or events.len<7', 'cursor_body_retry'),
     ('body_short', 'if value==CS_NONE: return invalid\n  var emitted:', 'if value==CS_NONE: return CsResult(status: code, value: 0)\n  var emitted:', 'cursor_body_retry'),
+    ('match_abi_retry', 'if size==CS_NONE: return invalid\n  info[0]', 'if size==CS_NONE: return r\n  info[0]', 'matches'),
+    ('match_abi_log', 'if logs!=0: info[2]=side[2]', 'if logs!=0: info[2]=side[1]', 'matches'),
+    ('match_abi_empty', 'r=cs_p_match_close(slots:, multi:, count: arg, head:)', 'r=cs_p_match_close(slots:, multi:, count: 0, head:)', 'matches'),
+    ('match_abi_pos', 'info[0]=p.pos\n  info[1]=r.value', 'info[0]=start\n  info[1]=r.value', 'matches'),
+    ('match_abi_value', 'info[1]=r.value\n  info[2]=CS_NONE', 'info[1]=p.pos\n  info[2]=CS_NONE', 'matches'),
+    ('match_abi_size', 'status: r.status, value: size)', 'status: r.status, value: 0)', 'matches'),
+    ('match_abi_store', 'arm: CsResult(status: mode, value: token)', 'arm: CsResult(status: mode, value: body)', 'matches'),
 ]
 run(tests,seeds)

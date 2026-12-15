@@ -569,3 +569,19 @@ Statuses 11, 12 and 13 carry the diagnostic length for a missing
 newline, a retired brace opener and an empty required body. Retain
 any events on grammar errors. CS_NONE means the step could not
 commit. Retry short loans from the previous cursor and state.
+
+## Match callback requests
+
+Use cs_p_match_request with three CS_NONE slots and the keyword ID.
+Step zero reads an arm. Result 43 requests some, 44 requests none,
+45 asks for a pattern child. The three info words are the next token
+index, the result token and an optional binder. Record the binder on
+a missing right parenthesis too. CS_NONE leaves info untouched on a
+short diagnostic loan. Pass the successful arm status and token back
+after the pattern. The new result selects the optional case_end name.
+
+After the body, cs_p_match_store writes either the option slots or a
+pattern, body and span triple. Discarding an arm isolates the name
+map and prevents an enum triple from entering the retained list.
+An option slot still changes. Step one closes with the retained count.
+Tags 8 and 9 select the option and multi-arm forms respectively.

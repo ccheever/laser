@@ -921,19 +921,52 @@ fn cs_verify_branches(data: Slice[u8]) -> bool:
 
 // Subjects and enum patterns consume one token in this fixture.
 // The independent expression owner supplies the multi-arm predicate.
+fn cs_match_probe(start, step, arg, end, binding: u32, multi: bool, tokens: Slice[u32], text: Slice[u8], slots: Slice[u32], expected: CsResult) -> bool:
+  facets no_gc, fuel
+  var info: FixedArray[u32, 3]=fixed_new()
+  var dst: FixedArray[u8, 350]=fixed_new()
+  var reference: FixedArray[u8, 350]=fixed_new()
+  info[0]=91
+  info[1]=92
+  info[2]=93
+  let short=cs_p_match_request(start:, head: 0, step:, arg:, multi:, tokens:, text:, slots:, edit info: info.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(0))
+  var size: u32=0
+  if expected.status!=0 and (expected.status<43 or expected.status>45):
+    if short.status!=CS_NONE or info[0]!=91 or info[1]!=92 or info[2]!=93: return false
+    var p=cs_p_init(tokens.len/11)
+    p.pos=end
+    size=cs_p_match_message(p:, tokens:, text:, head: 0, r: expected, edit dst: reference.as_mut_slice())
+    if size==0 or size==CS_NONE: return false
+  else if short.status!=expected.status: return false
+  let r=cs_p_match_request(start:, head: 0, step:, arg:, multi:, tokens:, text:, slots:, edit info: info.as_mut_slice(), edit dst: dst.as_mut_slice())
+  if r.status!=expected.status or r.value!=size: return false
+  if info[0]!=end or info[1]!=expected.value or info[2]!=binding: return false
+  for i in 0..<size:
+    if dst[i]!=reference[i]: return false
+  return true
+
 fn cs_match_child(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], multi: bool, edit slots: Slice[u32], edit payload: Slice[u64], edit side: Slice[u32], edit logs: u32) -> CsResult:
   facets no_gc, fuel
   let start=p.pos
   var probe=p
   var missing: u32=0
   let short=cs_p_match_logged(edit p: probe, tokens:, text:, multi:, slots: slots.take(3), head: 0, edit side: side.take_mut(0), edit logs: missing)
+  let before=logs
   let arm=cs_p_match_logged(edit p:, tokens:, text:, multi:, slots: slots.take(3), head: 0, edit side:, edit logs:)
   if arm.status==CS_M_SOME or arm.status==CS_M_CLOSE:
     if short.status!=CS_STACK_FULL or probe.pos!=start or missing!=0: return CsResult(status: CS_NONE, value: 0)
+  var binding=CS_NONE
+  if logs>before: binding=side[before*4+2]
+  if not cs_match_probe(start:, step: 0, arg: 0, end: p.pos, binding:, multi:, tokens:, text:, slots: slots.take(3), expected: arm):
+    return CsResult(status: CS_NONE, value: 0)
   let pattern=p.pos
   if arm.status==CS_M_PATTERN:
     let token=cs_p_next(edit p:, tokens:)
+  let at=p.pos
   let header=cs_p_match_header(edit p:, tokens:, text:, arm:)
+  if arm.status>=43 and arm.status<=45:
+    if not cs_match_probe(start: at, step: arm.status, arg: arm.value, end: p.pos, binding: CS_NONE, multi:, tokens:, text:, slots: slots.take(3), expected: header):
+      return CsResult(status: CS_NONE, value: 0)
   if header.status!=0: return header
   if arm.status==CS_M_SOME:
     if header.value!=arm.value: return CsResult(status: CS_NONE, value: 0)
@@ -947,7 +980,7 @@ fn cs_match_child(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], multi: 
       let item=cs_branch_item(edit p:, tokens:, text:)
       if item.status!=0: return item
       count+=1
-  if not cs_p_match_resume(arm:, pattern:, body: count, span: start, edit slots:, edit payload:):
+  if not cs_p_match_store(mode: arm.status, token: arm.value, pattern:, body: count, span: start, edit slots:, edit payload:):
     return CsResult(status: CS_NONE, value: 0)
   if multi and (payload[0]!=as_u64(pattern) or payload[2]!=as_u64(start)):
     return CsResult(status: CS_NONE, value: 0)
@@ -980,7 +1013,10 @@ fn cs_match_block(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], multi: 
     if multi and op==CS_P_ITEM: bodies[index]=as_u32(payload[1])
   let done=cs_p_block_close(edit p:, tokens:, frame: frame.as_slice(), required: false, edit events:)
   if done.status!=0: return done
-  return cs_p_match_close(slots: slots.take(3), multi:, count: done.value, head: 0)
+  let closed=cs_p_match_close(slots: slots.take(3), multi:, count: done.value, head: 0)
+  if not cs_match_probe(start: p.pos, step: 1, arg: done.value, end: p.pos, binding: CS_NONE, multi:, tokens:, text:, slots: slots.take(3), expected: closed):
+    return CsResult(status: CS_NONE, value: 0)
+  return closed
 
 fn cs_match_error_id(word: Slice[u8], status: u32) -> bool:
   if status==CS_M_CLOSE or status==CS_M_EXPECT_NONE: return cs_sig_word_eq(a: word, b: b"syntax-expected")

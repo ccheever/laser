@@ -122,3 +122,9 @@ replace("cst.rs", "impl CstNode {", "/// Tokenize `src` into a byte-exact stream
         (adapter / "public_tree.rs").read_text() + "\n")
 replace("parser/blocks.rs", "    /// Parse an indented Slate block", "    // Keep an immutable row loan per parser",
         (adapter / "body.rs").read_text() + "\n")
+
+file = src / "parser/blocks.rs"
+code = file.read_text()
+a = code.index("    /// Parse action `match`")
+assert code[a:].count("fn ") == 1
+file.write_text(code[:a] + (adapter / "matches.rs").read_text())

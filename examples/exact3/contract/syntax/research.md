@@ -1079,3 +1079,17 @@ all 168 integrations and the 64 coordinate, 48 typed event and 110
 type display comparisons. The installer supplies the trailing blank
 line of the replacement. Both scratch installations contain the
 same block implementation.
+
+## Match callbacks
+
+The native adapter now calls K for the arm request, optional binder,
+header, duplicate checks, option slots, body handles, missing arms
+and statement tag. Child expressions, patterns, terminators and
+Rust map storage remain with the host. A scratch probe reuses the
+Rust capture function and identical inputs against the installed
+parser. The first generated probe omitted the documentation required
+by the crate. Restoring it let the comparison run. All 91 binary
+projections matched, including names and positions on errors and
+discarded arms. The 71-test replay passed, seven new mutations
+were rejected and all 168 integrations passed. Both builds approved
+1,648 of 2,746 sites. The parser/blocks.rs row remains partial.
