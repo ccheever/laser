@@ -24,7 +24,7 @@ use the runner's required test_ca_ prefix.
 
 | Rust surface | K counterpart | State owner |
 |---|---|---|
-| Invalid, require | CA_ error codes, ca_fail | first failure of current call |
+| Invalid, require | CA_ error codes, ca_require and ca_fail | first failure of current call |
 | Wire.read/write for u8, u32, u64, i64, f64, bool, Vec, String, Option and records | ca_read_*, ca_write_* | K cursor and packet buffer |
 | Record.TAG, validate, encode, decode, decode_structure | ca_validate, ca_encode, ca_decode, ca_decode_structure with explicit tag | packet call owns decoded tree until success |
 | Bytes, Key, Run, Edits | byte string, vectors of Value, Presented, Edit | enclosing object |
@@ -37,7 +37,7 @@ use the runner's required test_ca_ prefix.
 | Descriptor.collection, bound, validate, validate_with_local_collections, DescriptorError and Display | ca_collection, ca_bound, ca_schema with local flag, ca_message and ca_format_schema | catalog call |
 | Field.check, Collection.key_ascending, check_origin_order, position, check_set, merge | ca_check, ca_key_ascending, ca_check_origin_order, ca_position, ca_check_set, ca_merge | projection call or edited row |
 | order_component, Collection.key, key_with_limit, prefix_key, position_key, cut_key, span | ca_component, ca_key, ca_key_with_limit, ca_prefix_key, ca_position_key, ca_cut_key, ca_span | key scratch or returned bytes |
-| digest_id, origin.collection_id | ca_digest_id, ca_collection_id | K SHA-256 streaming state |
+| digest_id, origin.collection_id | ca_digest_part, ca_digest_id, ca_collection_id | K SHA-256 streaming state |
 | DurabilityClass.is_sole_copy/is_sourced, CollectionEvolution | CaDurability and CaEvolution with range and presence | caller values |
 | FormatRange.new/is_valid/reads/check_rollback_compatible, EvolutionError | CaRange, ca_valid, ca_reads, ca_rollback and error payload | caller values |
 | validate_permanent_field_numbers, shape_digest_by_field_number | ca_permanent, ca_shape_digest | temporary field vector and selection scan |
@@ -46,9 +46,9 @@ use the runner's required test_ca_ prefix.
 | iter, keys, values, range, retain, IntoIterator, Extend, FromIterator, From array, PartialEq | ca_range and ca_next, ca_retain, ca_extend, ca_maps_equal | map and cursor |
 | origin.OperationId, OriginHead, Edit, Write, EditReply, EditDelivery, OriginWindow | CaOrigin, tagged write stream, ca_edit result, ca_window run | origin publishes head and rows together |
 | origin.OriginRefusal, StoreWhy, Display | ca_message with code and payload | delivery |
-| origin.OriginPort.open/head/edit/read, OriginInterim.admit/admit_selected/uncertain_next, Uncertain, EditLink.PROJECTED, check_catalog | ca_open, ca_head, ca_edit, ca_window, ca_admit including catalog checks and projection flag, CaOrigin.uncertain | origin owns names, two indexes, fence and staged writes |
-| source.View.list/record/option/text/boolean | ca_view_start, ca_view_row, ca_view_field, ca_input_field | caller lends reply |
-| source.Plan.new/bound_number_keys/with_served_position/served_window/convert/convert_flat, NUMBER_KEY_MAX | ca_plan, ca_bound_numbers, ca_served_window, ca_convert with position flag, CA_NUMBER_KEY_MAX | plan owns field metadata, conversion stages rows |
+| origin.OriginPort.open/head/edit/read, OriginInterim.admit/admit_selected/uncertain_next, Uncertain, EditLink.PROJECTED, check_catalog | ca_session, ca_open, ca_head, ca_post, ca_edit, ca_window, ca_admit including catalog checks and projection flag, CaOrigin.uncertain | origin owns names, two indexes, fence and staged writes |
+| source.View.list/record/option/text/boolean | ca_view, ca_view_start, ca_view_row, ca_view_field, ca_input_field | caller lends reply |
+| source.Plan.new/bound_number_keys/with_served_position/served_window/convert/convert_flat, NUMBER_KEY_MAX | ca_prepare, ca_plan, ca_bound_numbers, ca_served_window, ca_convert and ca_view with position flag, CA_NUMBER_KEY_MAX | plan owns field metadata, conversion stages rows |
 | source.PlanRefusal, Refusal, Kind | status with field and row presence | conversion call |
 | APART, Apart.validate, MAX_APART, DELETE_RECORD_BYTES, LOG_RECORD_HEADER | mark bit, ca_validate_apart and CA_ constants | catalog |
 | Summary, Stored, Values, field_key, Apart.keys/stored/encode/decode/position | ca_summary, ca_field_key, ca_apart_keys, ca_stored, ca_encode_apart, ca_decode_apart, ca_apart_position | apart row call |
@@ -58,6 +58,13 @@ use the runner's required test_ca_ prefix.
 
 ## Replay and evidence
 
+The compiler revision, Rust version, Exact3 pin and host in
+[evidence.json](evidence.json) come from the run. The build uses the
+pinned toolchain, offline Cargo with a locked dependency graph and
+compiler artifacts located through Cargo JSON. K requires no Rust
+source. The Rust tree is needed for the differential and integration
+checks. The optional bench runs the paired SHA-256 workload separately.
+
 From the lane root in Bash, with the supplied environment and populated
 Cargo registry, run
 
@@ -66,7 +73,6 @@ source "$PWD/lane-env.sh"
 export RUST_TREE="$PWD/rust"
 cd laser/examples/exact3/store/collection-api
 ./check.sh
-./check.sh bench
 ```
 
 From another checkout, set LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR,
@@ -81,7 +87,9 @@ The standard check includes a mutation audit. Run it separately with `./check.sh
 uses kmutate on each first-party implementation file with seed 1 and
 one fault per file where a candidate exists. This is a sample. Each copy builds K for
 Wasm with Lean and checks the committed oracle/vectors.gz as well as
-K-only tests. To repeat a file, append its name after audit. A standard
+checks of private K state. See mutation-survivors.tsv for equivalent
+changes and evidence.json for the outcome of every sampled change.
+To repeat a file, append its name after audit. A standard
 check regenerates the same vectors from Rust and compares all bytes.
 
 oracle/stock.sh links unmodified Rust sources into a scratch workspace
@@ -99,9 +107,10 @@ logs match saved hashes. The stock and integrated Rust tests, generated
 inputs, native and Wasm runs and Lean verification still rerun. A clean
 checkout needs no previous outputs.
 
-The scripts in oracle/ outside adapter/ contain 3,161 lines, including
+The scripts in oracle/ outside adapter/ contain 3,985 lines, including
 the order file, K test drivers and the bench. oracle/adapter/ contains
-257 lines. Neither count includes the compressed vectors, generated bindings, the reference
+2,488 lines, including the stock client, bypass tests and adapter generation.
+Neither count includes the compressed vectors, generated bindings, the reference
 tests, scratch output or ported K. The reference source stays unchanged.
 The private origin work observer instruments a scratch copy of origin.rs
 to expose private visits and malformed state. The public oracle uses
@@ -132,6 +141,28 @@ executions. The vector counts measure actual reference comparisons.
 The two optimized K builds and both Wasm builds use the same test data.
 The wide profile selects grouped ASCII checks and eight-byte copies in
 the wire blob reader. This permits replay of the 4 MiB refusal in Pilot.
+
+## Generated comparisons
+
+The native comparison uses deterministic generators in oracle/ports.rs,
+typed.rs and source.rs. It checks structural and validated decoding of
+each record tag, then compares typed reads, the remaining input even
+after failure, and re-encoding. Signed and unsigned 64-bit integers
+share wire kind 39 and have separate runs. Apart decoding uses kind 43.
+The layout generator checks stored fields, local ownership, paging and
+digest-checked fills. Decimal conversions cover all three numeric types.
+Compare an arithmetic NaN by class. Other numeric results use exact bits,
+including signed zeros. Invalid encodings and nonfinite numbers must give
+the reference refusal. The debug escape table regenerates from rustc and
+the comparator also checks every Unicode scalar.
+
+The same client is compiled against the stock and substituted libraries.
+With K enabled the complete output must match. The check then skips
+each ABI entry in a separate process and requires a different answer or
+a failure. oracle/adapter/entries.txt guards against disappearing calls.
+A separate streaming comparison runs both source traversal modes and
+generic option and vector reads. The generated inputs supplement the
+three-arm vectors. They run natively and are counted separately.
 
 ## Calling and ownership conventions
 
@@ -173,13 +204,38 @@ field is distinct from the explicit empty option.
 
 ## Integration scope
 
-The adapter replaces digest_id, decimal conversion, both schema owner
-checks, schema error display, all ten Record validators, permanent field
-validation, shape digests, field_key and origin collection_id. It copies
-data to the ABI, translates results and provides buffer space. For
-Record validation, Rust serializes the typed input with Wire before
-calling K. This boundary cannot represent an unwritable Rust value.
-The original codec, ordered containers, origin storage engine and
-source iterator still run in the integrated Rust crate. Passing the
-dependent is evidence only for the replaced bodies. A whole-crate Rust
-replacement is not claimed.
+oracle/adapter/build.py constructs a scratch workspace with the original
+public data declarations and tests. It replaces the collection API
+implementations and links the K archive through its generated bindings.
+The dependent is exact-collection. Its storage backends stay in Rust.
+
+| Runtime boundary | K work | Host work |
+|---|---|---|
+| ca_digest_part, ca_origin_id, ca_digest_fields | SHA-256 state, length framing, field order and digest | lend one string or field array at a time |
+| ca_format_query, ca_rollback, ca_durability, ca_require | validity, compatibility, classification and refusal | construct values and translate errors |
+| ca_validate_schema, ca_format_schema, ca_projection, ca_typed_status | ownership, diagnostics, field and key projections, all ten validators | marshal typed nodes with raw float bits and return borrowed fields by index |
+| ca_wire_read, ca_wire_write, ca_sequence, ca_envelope | codecs, cursor progress, reservation policy, validation order | allocate result storage and invoke user Wire and Record callbacks |
+| ca_store_code, ca_remedy_text, ca_field_name, ca_storage | refusal mapping, remedies, summaries, indexes, layout decisions, requests and staged writes | run requested Access calls, return bytes or errors and publish successful writes |
+| ca_prepare, ca_view | plan, traversal, arity, conversion, duplicate detection and refusal location | advance requested View iterators and loan text |
+| ca_seek, ca_leaf_action, ca_cursor, ca_endpoint | search, selection, split points, move counts, retention, range bounds and traversal | own opaque generic payloads, supply Ord, supplier and retention callbacks, perform K-selected moves |
+| ca_session, ca_origin_text | admission, head, storage indexes, reads, commit, fencing, delivery and diagnostic text | lend session memory, mirror the head for the damage tests and unpack results |
+
+The closed K map stores its slots and leaf directory in the lease.
+The generic Rust facade holds arbitrary keys and values in Rust leaves.
+Its trait glue includes constructors, reading the K-maintained count,
+borrowing, iteration adapters and moving owned values. Consuming iteration
+uses a drain type. Source keys grow a K table by relinking existing
+chains. The Rust adapter uses an inline buffer with spill and loans
+strings by index. For keys larger than the store maximum it can pass just
+the length to the K guard. The Rust origin serializes shared scratch loans
+with a mutex so it remains Send and Sync. Both maps and the commit
+decision stay in K.
+
+The evidence covers runtime behavior. The five evolution predicates and
+compatibility methods that call K lose Rust const evaluation in the
+adapter. FormatRange::new stays const. Portable slices and session offsets
+are u32. Digest iterators can exceed one slice in aggregate. Packets and
+individual leases still need to fit their respective address spaces.
+Origin payloads retired by replacement or deletion accumulate until
+reset. This experiment makes no claim of unbounded service lifetime,
+compile-time substitution or performance parity.
