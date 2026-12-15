@@ -25,10 +25,19 @@ fn main() {
     code=code.replace("use std::collections::VecDeque;", "use crate::tui_abi::ffi;")
     code=replace_between(code,'#[cfg(feature = "dev-reload")]\npub struct GenerationRing',
                          '/// Portable non-blocking',Path("oracle/adapter/ring.rs").read_text())
-    reload.write_text(code)
+    reload.write_text(labels(code))
     shutil.copyfile("oracle/adapter/wake.rs",src/"wake.rs")
 
 def count(output):
     totals = re.findall(r"test result: ok\. (\d+) passed",output)
     assert totals and sum(map(int,totals))
     return sum(map(int,totals))
+
+def labels(code):
+    code=replace_between(code,"impl ReloadPhase {","#[derive(Clone, Debug, Default, PartialEq, Eq)]",
+                         Path("oracle/adapter/labels.rs").read_text())
+    code=replace_between(code,"    pub fn format_one_line(&self) -> String {\n        match",
+                         "/// Controls which host-rendered","}")
+    code=replace_between(code, "impl OverlayMode {\n    pub fn as_str(self) -> &'static str {\n        match",
+                         "#[derive(Clone, Debug)]\npub struct ReloadStatus","")
+    return replace_between(code, "/// Return the compiled-in profile", "/// Bounded 8-entry","")

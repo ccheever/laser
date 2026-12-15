@@ -37,14 +37,34 @@ def test(code):
     assert r["ok"] and r["passed"]>0
     return r["passed"]
 
-prod = read("types.lsrk", "reload/ring.lsrk", "reload/wake.lsrk")
-suite = read("oracle/ring.lsrk","oracle/wake.lsrk")
+def vendors():
+    snap = sorted(p for p in Path("../../base/snapshot").iterdir() if p.name.isdigit())[-1]
+    result = {}
+    for path in sorted(Path("vendor").rglob("*.lsrk")):
+        name = path.relative_to("vendor")
+        original = Path("../..")/name
+        if name.parts[0]=="base":
+            original = snap / path.name
+            print(f"{path} = snapshot {snap.name}")
+        assert path.read_bytes()==original.read_bytes(),path
+        result[str(name)] = str(original)
+    run("rustc","--edition=2024","oracle/unicode.rs","-O","-o",tmp/"unicode")
+    table = run(tmp/"unicode")
+    assert table==re.search(r'KH_ESCAPES: Slice\[u8\]=b"([^"]+)"', read("vendor/plan/kernel-helpers/debug.lsrk"))[1]
+    return dict(sources=result,debug_toggles=len(table)//16)
+
+vendor = read("vendor/base/text.lsrk","vendor/grants/text.lsrk","vendor/grants/codec.lsrk",
+              "vendor/grants/sha256.lsrk","vendor/plan/kernel-helpers/types.lsrk",
+              "vendor/plan/kernel-helpers/debug.lsrk")
+prod = vendor + read("types.lsrk","reload/labels.lsrk", "reload/ring.lsrk", "reload/wake.lsrk")
+suite = read("oracle/labels.lsrk","oracle/ring.lsrk","oracle/wake.lsrk")
 vectors = Path("oracle/vectors.txt")
 if mode=="replay":
     print(test(prod+suite+vectors.read_text()))
     sys.exit()
 data['rustc'] = run("rustc","--version").strip()
 assert data['rustc'].startswith('rustc 1.100.1 ')
+data["vendor"]=vendors()
 src = tmp/"tui.lsrk"
 src.write_text(prod)
 archive = tmp/"libtui.a"
@@ -81,6 +101,10 @@ faults = [("count>=2", "count>2"), ("if count==cap:", "if count!=cap:")]
 faults += [("op==7 and reply>0","op==7 and reply>=0"),
            ("0x100000006","0x200000006"),("if reply<0: return 8","if reply<0: return 10"),
            ("|as_u64(mask)", "&as_u64(mask)"), ("if op==14: return 15","if op==14: return 0")]
+faults += [('b"waiting_for_match"): return 3','b"waiting_for_match"): return 1'),
+           ('b"errors-only"): return 1','b"errors-only"): return 0'),
+           ('if sqlite: return 2','if sqlite: return 1'),
+           ('if (mask&4)!=0:', 'if (mask&4)==0:')]
 for a,b in faults:
     assert prod.count(a)==1
     mutant=tmp/"mutant.lsrk"
@@ -88,6 +112,13 @@ for a,b in faults:
     run(laser,"test",mutant,reject=True)
 data["rung2"] = dict(tests_per_arm=n,arms=["native O3","ASan/UBSan","Pilot"],
                      wasm=n,vectors=answers.count("if not tui_"),mutations_refused=len(faults))
+env["TUI_ABI"]=str(tmp/"tui.rs")
+shutil.copyfile("oracle/generated.rs",crate/"examples/generated.rs")
+cargo("rustc","--example","generated","--","-Copt-level=3","-L",tmp,"-lstatic=tui")
+tot,invalid,refused=map(int,run(Path(env["CARGO_TARGET_DIR"])/"debug/examples/generated").split())
+assert tot>=1_000_000 and 0<invalid<tot and 0<refused<tot
+data["rung2"].update(generated_per_parser=tot,invalid_utf8=invalid,overlay_errors=refused)
+(crate/"examples/generated.rs").unlink()
 from integrate import install,count
 stock=count(cargo("test","--tests","--","--test-threads=1"))
 install(crate,tmp)

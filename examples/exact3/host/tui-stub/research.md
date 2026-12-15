@@ -60,3 +60,23 @@ with both generation and wake adapters. The wake probe added 26 traces.
 A first 40-fault wake run refused 39. Deleting the op 9 check returned
 the same final error through the default branch. The redundant check
 was removed. Mixed tests cannot establish the absent dependent gate.
+
+## Reload text
+
+K parses phases, trims and validates overlay modes, formats Rust Debug
+errors and one-line diagnostics, and chooses the compiled-in profile.
+The default profile is linked against Rust. The net and SQLite combinations
+are K branch checks. Text uses base snapshot 006, grants helpers and
+plan/kernel-helpers debug and type sources unchanged. The grants SHA
+file provides the hex alphabet. The debug oracle regenerates the escape
+boundaries with the pinned compiler. These private dependencies require
+a scratch join. No temporary provider was needed.
+
+One million seeded inputs per parser included 365,089 malformed UTF-8
+inputs rejected at the byte boundary. Rust takes str, so the comparator
+there is from_utf8. There were 604,948 exact overlay refusal strings among
+the valid inputs. All 36 tests passed each arm and Wasm, and 11 explicit
+mutations failed. Both default integration runs passed 15 cases. The
+revised wake controller refused 40 of 40 kmutate seeds. The label adapter
+preserves the static return lifetime by interning immutable K output once
+per code and checking every subsequent result at runtime.

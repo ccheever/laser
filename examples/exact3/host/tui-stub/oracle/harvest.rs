@@ -49,4 +49,88 @@ fn rings() {
 }
 fn main() {
     rings();
+    text();
+}
+use exact_tui_stub::reload::{OverlayMode, ReloadDiagnostic, ReloadPhase, current_stub_profile};
+
+fn bytes(s: &str) -> String {
+    let literal: String = s.as_bytes().iter().map(|b| format!("\\x{b:02x}")).collect();
+    format!("b\"{literal}\"")
+}
+
+fn text() {
+    println!("pub fn test_tui_labels() -> bool:");
+    let src = include_str!("../tests/reload_integration.rs");
+    let modes: Vec<_> = src
+        .split("send cmd = setMode(\"")
+        .skip(1)
+        .map(|s| s.split('"').next().unwrap())
+        .collect();
+    assert_eq!(modes.len(), 3);
+    let inputs = [
+        "",
+        "idle",
+        "compiling",
+        "staged",
+        "waiting_for_match",
+        "applying",
+        "error",
+        "auto",
+        "errors-only",
+        "off",
+        " OFF ",
+        "error ",
+        "errOr",
+        "off\n",
+        "\t\u{3000}auto\u{a0}",
+        "a\0'\t\n\r\"\\🐟\u{1b}",
+        "\u{7f}\u{301}",
+        "\u{85}",
+        "waiting_for_matcH",
+        "error0",
+    ];
+    for s in modes.into_iter().chain(inputs) {
+        let phase = ReloadPhase::parse(s);
+        let (mode, answer) = match OverlayMode::parse_strict(s) {
+            Ok(m) => (m as u32, m.as_str().to_string()),
+            Err(e) => (3, e),
+        };
+        println!(
+            "\tif not tui_text_case(raw: {}, phase: {}, label: {}, mode: {mode}, answer: {}): return false",
+            bytes(s),
+            phase as u32,
+            bytes(phase.as_str()),
+            bytes(&answer)
+        );
+    }
+    println!(
+        "\treturn tui_label_case(tag: 9, expected: {})",
+        bytes(current_stub_profile())
+    );
+    println!("pub fn test_tui_diagnostics() -> bool:");
+    for mask in 0..16 {
+        let mut d = ReloadDiagnostic::simple("tui", "⛵ fault");
+        if mask & 1 != 0 {
+            d.file = Some("π.ts".to_string());
+        }
+        if mask & 2 != 0 {
+            d.line = Some(if mask < 8 { 0 } else { u32::MAX });
+        }
+        if mask & 4 != 0 {
+            d.column = Some(7);
+        }
+        if mask & 8 != 0 {
+            d.fix = Some("later".to_string());
+        }
+        println!(
+            "\tif not tui_diag_case(mask: {mask}, file: {}, line: {}, column: {}, id: {}, message: {}, expected: {}): return false",
+            bytes(d.file.as_deref().unwrap_or("")),
+            d.line.unwrap_or_default(),
+            d.column.unwrap_or_default(),
+            bytes(&d.id),
+            bytes(&d.message),
+            bytes(&d.format_one_line())
+        );
+    }
+    println!("\treturn true");
 }

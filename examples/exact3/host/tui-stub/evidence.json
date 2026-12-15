@@ -8,6 +8,14 @@
       "exit": 0
     },
     {
+      "command": "rustc --edition=2024 oracle/unicode.rs -O -o $TMPDIR/unicode",
+      "exit": 0
+    },
+    {
+      "command": "$TMPDIR/unicode",
+      "exit": 0
+    },
+    {
       "command": "laser build $TMPDIR/tui.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libtui.a --json",
       "exit": 0
     },
@@ -64,6 +72,30 @@
       "exit": 1
     },
     {
+      "command": "laser test $TMPDIR/mutant.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "laser test $TMPDIR/mutant.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "laser test $TMPDIR/mutant.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "laser test $TMPDIR/mutant.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "cargo rustc --locked --offline -p exact-tui-stub --example generated -- -Copt-level=3 -L $TMPDIR -lstatic=tui",
+      "exit": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/examples/generated",
+      "exit": 0
+    },
+    {
       "command": "cargo test --locked --offline -p exact-tui-stub --tests -- --test-threads=1",
       "exit": 0
     },
@@ -79,20 +111,34 @@
     "adapter": 15
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "vendor": {
+    "sources": {
+      "base/text.lsrk": "../../base/snapshot/006/text.lsrk",
+      "grants/codec.lsrk": "../../grants/codec.lsrk",
+      "grants/sha256.lsrk": "../../grants/sha256.lsrk",
+      "grants/text.lsrk": "../../grants/text.lsrk",
+      "plan/kernel-helpers/debug.lsrk": "../../plan/kernel-helpers/debug.lsrk",
+      "plan/kernel-helpers/types.lsrk": "../../plan/kernel-helpers/types.lsrk"
+    },
+    "debug_toggles": 1825
+  },
   "rung1": {
-    "approved": 10,
-    "residual": 12
+    "approved": 347,
+    "residual": 171
   },
   "wake_traces": 26,
   "rung2": {
-    "tests_per_arm": 33,
+    "tests_per_arm": 36,
     "arms": [
       "native O3",
       "ASan/UBSan",
       "Pilot"
     ],
-    "wasm": 33,
-    "vectors": 460,
-    "mutations_refused": 7
+    "wasm": 36,
+    "vectors": 499,
+    "mutations_refused": 11,
+    "generated_per_parser": 1000000,
+    "invalid_utf8": 365089,
+    "overlay_errors": 604948
   }
 }
