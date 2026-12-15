@@ -469,3 +469,16 @@ orders. The combined process peaked at 19,200 KiB according to wait4.
 This is the ordering kernel on a shared Linux host. The extra retained
 path was outside the timed loop. The merged core build joined 187
 sources. Both targets approved 6,383 sites with 5,165 residual checks.
+
+## Update 6 baseline
+
+The complete unmodified group check at b6a8643bd7 passed with compiler
+335a4d45. Each target approved 482 sites with 371 residual. All 151
+tests and 63 live edits ran again. Core passed 887 cases, Drift 16,
+and the assigned ignored measurements passed separately in release.
+
+The original seven default samples ran on 2f0700f0. Seed 13 started
+on 2f0700f0 and crossed to 9d7587d8 during the publication, present
+and scopes sweeps. Per-trial hashes were not recorded at that transition.
+The retained-row sample ran on 9d7587d8. These historical samples are
+kept separately from new Update 6 trials.

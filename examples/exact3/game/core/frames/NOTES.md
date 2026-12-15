@@ -75,3 +75,15 @@ Status 1 requests the general path for a stale or unsorted hint. Status
 all scratch output on refusal. On a successful plan use only the first
 `changed` ten-word edit descriptors. The publish helper copies the
 Looks header and installs it after the entire batch succeeds.
+
+### Update 6
+
+At b6a8643bd7 the core import probe writes GcProgress without GcStatus
+and stops with LSR0101. Please include the defining declarations of
+nested records and import their dependencies directly. A sum field
+still needs its own handling. Both targets built from the unmodified
+200-file joined.lsrk directly, with 6,815 approved of 12,410 sites.
+The aggregate newline ledger passed. Please provide the shared World
+read loan and positioned mark cursor, typed Look list dispatch and
+prepared owner and reader index when available. Frames keeps its own
+closed game providers until these contracts land.
