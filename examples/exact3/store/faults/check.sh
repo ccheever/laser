@@ -1,7 +1,11 @@
 #!/usr/bin/env bash
-source "${LANE_ROOT:-/home/ccheever/k-port/lanes/store-reader}/lane-env.sh"
 set -euo pipefail
 cd "$(dirname "$0")"
+: "${LASER:?}" "${LASER_LEAN_CHECK:?}" "${RUST_TREE:?}" "${CARGO_TARGET_DIR:?}" "${LASER_CACHE_DIR:?}"
+export S="$CARGO_TARGET_DIR/store-faults"
+mkdir -p "$S"
+export TMPDIR="$S"
+export PATH="$(rustc --print sysroot)/lib/rustlib/$(rustc -vV | sed -n 's/^host: //p')/bin/gcc-ld:$PATH"
 source oracle/workspace.sh
 if [[ ${1:-} == bench ]]; then exec bash oracle/bench.sh; fi
 python3 oracle/evidence.py start

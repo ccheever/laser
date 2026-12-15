@@ -71,3 +71,8 @@ record sfRow:
 	n: u32
 	value: u32
 	m: u32
+
+record sfComponent:
+	kind: u32
+	first: u32
+	end: u32

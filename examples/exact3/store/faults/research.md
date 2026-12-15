@@ -122,3 +122,17 @@ for the K adapter. Both checksums were 14281984103092240027. The adapter
 copies each result to a vector. K uses a 104-word local array and a
 104-word caller buffer. The counts exclude stack, allocator overhead and
 process RSS.
+
+## Independent audit
+
+The joined programs had no duplicate declarations, unresolved names, nonliteral
+eq_at needles, f32 operations, nonzero arena budgets or unsafe exported arena
+or i64 slices. Wasm tests had at most 160 elements per local array. The new
+checkout supplies snapshot 002. Both crates now use its unchanged text.lsrk.
+The scripts take their tool, target and Rust roots from the environment.
+
+The old Unix path adapter failed test_sf_cuts_6, 7 and 8 with pilot=Ok(0)
+and both native builds returning 0. The original 8/11 became 11/11 after
+switching to component order and retaining raw names. Only the suffix sent
+to the visitor must be UTF-8. Root and ancestor paths can contain arbitrary
+Unix bytes. The host supplies paths in its native byte encoding.

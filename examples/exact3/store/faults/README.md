@@ -56,12 +56,12 @@ the working arenas. The host retains immutable snapshot bytes and returns the
 error payload it supplied at fault injection. A trace records the state at
 entry to each eligible operation and inside each flush.
 
-sf_cut takes a canonical UTF-8 root, encoded native operations and caller
+sf_cut takes a Unix path root, encoded native operations and caller
 counters. K assigns file numbers, orders durable and pending changes,
 generates and deduplicates images, projects each to names, and returns both
 counter deltas in place. A short buffer reports the required byte count and
 leaves counters alone. This stream needs offsets and result lengths below
-u32::MAX. It does not accept arbitrary non-UTF-8 OS paths.
+u32::MAX. Only the projected suffix is validated as UTF-8.
 
 The oracle records responses from the original Rust crate. Its modified test
 imports, extra collectors and adapter exist only in scratch builds. Oracle

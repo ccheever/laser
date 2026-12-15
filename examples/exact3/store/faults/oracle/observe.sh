@@ -1,4 +1,3 @@
-source "$LANE_ROOT/lane-env.sh"
 set -euo pipefail
 here=$PWD
 export W="$S/faults-observe"
@@ -6,7 +5,7 @@ export CARGO_TARGET_DIR="$S/observed-target"
 export OBSERVED="$S/observed.bin"
 : >"$OBSERVED"
 mkdir -p "$W"
-cp -R "$LANE_ROOT"/rust/store/{files,faults} "$W/"
+cp -R "$RUST_TREE"/store/{files,faults} "$W/"
 cp "$S/faults-oracle/Cargo.toml" "$W"
 cd "$W"
 cat "$here/oracle/observe.rs" >>faults/src/explorer.rs
