@@ -184,21 +184,20 @@ pub fn pbkdf2_derive_bits(
 }
 #[derive(Clone)]
 pub struct Ed25519SeedKeyPair {
-    seed: [u8; 32],
-    public: [u8; 32],
+    pair: [u8; 64],
 }
 impl std::fmt::Debug for Ed25519SeedKeyPair {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("Ed25519SeedKeyPair")
-            .field("public_len", &self.public.len())
-            .finish()
+        let mut dst = [0; 64];
+        let n = k::sc_pair_debug(&self.pair, f.alternate(), &mut dst).unwrap();
+        f.write_str(std::str::from_utf8(&dst[..n as usize]).unwrap())
     }
 }
 impl Ed25519SeedKeyPair {
     fn finish(seed: [u8; 32], ok: bool) -> Result<Self, CryptoError> {
-        let mut public = [0; 32];
-        status(k::sc_seed(ok, &seed, &mut public).unwrap(), 0, 0)?;
-        Ok(Self { seed, public })
+        let mut pair = [0; 64];
+        status(k::sc_pair_new(ok, &seed, &mut pair).unwrap(), 0, 0)?;
+        Ok(Self { pair })
     }
     pub fn generate() -> Result<Self, CryptoError> {
         let mut seed = [0; 32];
@@ -210,12 +209,15 @@ impl Ed25519SeedKeyPair {
         Self::finish(seed, true)
     }
     pub fn public_key_bytes(&self) -> &[u8; 32] {
-        &self.public
+        let span = k::sc_pair_public(&self.pair).unwrap();
+        let start = usize::try_from(span >> 32).unwrap();
+        let len = usize::try_from(span & 0xffff_ffff).unwrap();
+        self.pair[start..start + len].try_into().unwrap()
     }
     pub fn sign(&self, message: &[u8]) -> Result<[u8; 64], CryptoError> {
         let mut dst = [0; 64];
         status(
-            k::sc_ed_sign(&self.seed, &self.public, message, &mut dst).unwrap(),
+            k::sc_pair_sign(&self.pair, message, &mut dst).unwrap(),
             0,
             0,
         )?;

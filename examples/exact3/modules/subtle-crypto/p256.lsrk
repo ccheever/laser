@@ -18,6 +18,12 @@ fn sc_scalar(w: Slice[u32],a: u32) -> bool:
   facets no_gc, fuel
   return not sc_zero(w:,n: 8,a:) and not sc_ge(w:,n: 8,a:,b: 0)
 
+// Signing must retry a zero component and verification rejects it.
+// Keep this check shared so both paths use the same canonical range.
+fn sc_components(w: Slice[u32],r,s: u32) -> bool:
+  facets no_gc, fuel
+  return sc_scalar(w:,a: r) and sc_scalar(w:,a: s)
+
 fn sc_message(edit w: Slice[u32],msg: Slice[u8]) -> unit:
   facets no_gc, fuel
   let _=sc_context(edit w:,n: 8,modulus: SC_N)
@@ -58,7 +64,7 @@ pub fn sc_p_sign(secret,msg: Slice[u8],edit dst: Slice[u8]) -> u32:
       let _=sc_mont(edit w:,n: 8,d: 96,a: 96,b: 72)
       let _=sc_add(edit w:,n: 8,d: 96,a: 96,b: 64)
       let _=sc_mont(edit w:,n: 8,d: 112,a: 96,b: 104)
-      if sc_scalar(w:,a: 88) and sc_scalar(w:,a: 112):
+      if sc_components(w:,r: 88,s: 112):
         let _=sc_store(w:,a: 88,edit dst: dst.take_mut(32))
         let _=sc_store(w:,a: 112,edit dst: dst.tail_mut(32).take_mut(32))
         return 0
@@ -74,7 +80,7 @@ pub fn sc_p_verify(key,msg,sig: Slice[u8]) -> bool:
   let _=sc_message(edit w:,msg:)
   let _=sc_load(edit w:,n: 8,d: 72,s: sig.take(32))
   let _=sc_load(edit w:,n: 8,d: 80,s: sig.tail(32))
-  if not sc_scalar(w:,a: 72) or not sc_scalar(w:,a: 80): return false
+  if not sc_components(w:,r: 72,s: 80): return false
   let _=sc_mont(edit w:,n: 8,d: 80,a: 80,b: 32)
   let _=sc_power(edit w:,n: 8,d: 88,a: 80,exponent: SC_NI)
   let _=sc_mont(edit w:,n: 8,d: 96,a: 64,b: 88)
