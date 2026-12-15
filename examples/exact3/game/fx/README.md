@@ -52,8 +52,19 @@ toolchain and runs offline with the lockfile. Run from this directory.
 | `FX_JOBS=2 oracle/sweep.sh *.lsrk` | After the default build, join and test each kmutate copy using committed vectors |
 | `python3 oracle/recheck.py` | Reconstruct the surviving edits from oracle/sweeps, verify the source and rerun after adding probes |
 
-The full run takes several minutes. Its scratch directory is
-`$CARGO_TARGET_DIR/fx-work`. The two example hosts call the scalar ABI
+The full run takes several minutes. Its scratch directory defaults to
+`$CARGO_TARGET_DIR/fx-work`. Set FX_WORK to isolate another run and
+FX_SERIAL=1 to finish portable checks before starting Cargo integration.
+The mutation sweep uses the default work directory for the three math
+fragments, so run `./check.sh build` there before an isolated sweep.
+
+The default check generates a million shader and prefix inputs per
+entry point. A second Cargo pass replaces runtime K calls with neutral
+results in scratch. It must produce failing test assertions and restores
+the generated files afterwards. Cargo compilation errors cannot satisfy
+that check. Counts come from each test runner's output.
+
+The two example hosts call the scalar ABI
 in reading.lsrk. Import `reading(bytes)` from examples/reading_wasm.mjs
 to get fx_digest and fx_frame, both returning BigInt. The two shader
 scripts drive K using Wasm memory. The join order is in order, including
@@ -93,7 +104,7 @@ four fragments produced by the vendored K shader expander.
   nonfinite values are checked by refusal or transported as raw bits.
   No test depends on the payload of an arithmetic NaN.
 
-The differential harness has 1,891 source lines under oracle/ outside
+The differential harness has 2,045 source lines under oracle/ outside
 adapter (Rust, Python, K, JS and shell). The adapter has 1,573 lines including
 1,492 Rust lines of declarations, macros, conversions, views and forwarding
 and 81 Python lines of const lowering. Counts exclude data, generated

@@ -14,8 +14,8 @@ def run(*args,cwd=work,reject=False,binary=False,record=None):
     for x,y in [(laser,'$LASER'),(root,'$FX'),(work,'$TMPDIR'),(target,'$CARGO_TARGET_DIR'),(game,'$RUST_TREE/game')]:
         cmd=cmd.replace(str(x),y)
     if '--target=wasm32' in args:
-        args=(*args,'--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=1048576')
-        cmd+=' --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576'
+        args=(*args,'--wasm-ld-arg','-zstack-size=1048576')
+        cmd+=' --wasm-ld-arg -zstack-size=1048576'
     print(cmd[:140],flush=True,file=sys.stderr)
     (section if record is None else record).setdefault('commands',[]).append(cmd)
     p=subprocess.run(args,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
