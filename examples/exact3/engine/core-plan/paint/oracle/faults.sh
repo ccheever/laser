@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -eu
 cd "$(dirname "$0")/.."
+export PAINT_SNAPSHOTS="$(realpath ../../../base/snapshot)"
 export PAINT_TYPES="$(realpath ../types.lsrk)"
 export TMPDIR="$CARGO_TARGET_DIR"
 snapshot="$(mktemp -d "$TMPDIR/paint_faults_XXXXXXXX")"
