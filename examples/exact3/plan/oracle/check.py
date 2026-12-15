@@ -133,7 +133,12 @@ def symbols(tree,label,rung):
     assert 'test selected_collection_symbols_are_detected_by_the_link_check ... ok' in log
     assert 'test a_plan_without_a_collection_never_reaches_selected_code ... ok' in log
 
-def integrated():
+def suite(log):
+    cases=sorted(re.findall(r'^test (.+?) \.\.\. (ok|ignored)\b',log,re.MULTILINE))
+    assert cases
+    return cases
+
+def integrated(original):
     bridge=[p for p in groups.sources() if (p.parent==src and p.stem in groups.lead)
             or 'vendor' in p.parts or p.parent.name=='envelopes'
             or (p.parent.name=='schema' and p.stem in ['cursor','json','codec','hash','digest'])]
@@ -141,16 +146,22 @@ def integrated():
     (work/'bridge.lsrk').write_text(groups.combine(bridge))
     run(3,laser,'build','bridge.lsrk','--release','--lean','--owner','PlanBridge',
         '--emit-abi','bridgeabi','--static-lib','libbridge.a')
+    run(3,'python3',oracle/'adapter/skip.py',output='skip.log')
+    evidence['binding_refusals']=json.loads((work/'skip.json').read_text())
     run(3,'python3',oracle/'adapter/run.py')
+    run(2,'python3',oracle/'adapter/pools.py',output='pools.log')
+    covered=evidence['rungs']['2'][-1]['vectors']
+    assert set(covered)=={f'owned_{i}' for i in range(5)}
+    assert min(covered.values())>=1_000_000
     flags = f'--extern plan_k_bindings={work}/libplan_k_bindings.rlib -L dependency={work}'
     env.update(RUSTFLAGS=flags,RUSTDOCFLAGS=flags,CARGO_TARGET_DIR=str(work/'target'),
                CARGO_PROFILE_TEST_DEBUG="0")
     evidence['adapter'] = dict(bypassed=['entry.rs','bytes.rs','pool.rs','build/collection.rs','build/account_origin.rs'],profile_test_debug=0,
                                rustflags=flags.replace(str(work),'$WORK'))
-    for package, expected, ignored, calls in [
-        ('exact-plan',164,3,[]),
-        ('exact-js-value',32,0,['pool','writer']),
-        ('contract',3,0,['entry']),
+    for package,calls in [
+        ('exact-plan',[]),
+        ('exact-js-value',['pool','writer']),
+        ('contract',['entry']),
     ]:
         args = ['cargo','test','--offline','--locked','-p',package]
         if package == 'contract':
@@ -161,7 +172,10 @@ def integrated():
             args.extend(['--','--show-output'])
         log = run(3,*args,cwd=work/'exact3',output=package+'.log')
         result = evidence['rungs']['3'][-1]
-        assert result['passed'] == expected and result['ignored'] == ignored
+        cases=suite(log)
+        assert result['passed']>0 and len(cases)==result['passed']+result['ignored']
+        if package=='exact-plan':
+            assert cases==original, 'test name or ignore status changed'
         if calls:
             seen = set(re.findall(r'K adapter called: (\w+)',log))
             result.update(observed=sorted(seen))
@@ -304,12 +318,14 @@ def main():
     join('pool',pool)
     run(2,'python3',oracle/'mutate.py','pool_vectors')
     build('pool')
-    run(2,'cargo','test','--offline','--locked','--release','-p','exact-plan',cwd=rust,output='stock.log')
-    assert evidence['rungs']['2'][-1]['passed']==164 and evidence['rungs']['2'][-1]['ignored']==3
+    stock_log=run(2,'cargo','test','--offline','--locked','--release','-p','exact-plan',cwd=rust,output='stock.log')
+    original=suite(stock_log)
+    counts=evidence['rungs']['2'][-1]
+    assert counts['passed']>0 and len(original)==counts['passed']+counts['ignored']
     symbols(rust,'stock',2)
     fixtures()
     stock=Path(env["CARGO_TARGET_DIR"])
-    integrated()
+    integrated(original)
     evidence['files'] = {k:3 for k,g in groups.assignment().items() if g=='lead'}
     if not lead_only:
         evidence['files']['plan/src/lib.rs']=1

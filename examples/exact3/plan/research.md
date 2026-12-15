@@ -605,3 +605,22 @@ accepted 360,248 inputs. An entry containing invalid UTF-8 is outside
 the Rust str domain and expects refusal before the predicate. The
 committed generator prints the first difference including all input
 bytes. Fixed three-arm and Wasm replays remain separate.
+
+## Negative adapter checks and generated strings
+
+On 2f0700f0 the unmodified lead adapters matched the Rust checks in
+the positive control. A scratch binding then returned the result
+type's default before calling each of 23 K functions in turn. Every
+run reached the selected binding and then failed the comparison or
+a result assertion. The envelope control compares all three emitted
+sources with the Cargo outputs. The ordinary build uses a fresh
+unmodified binding and unchanged tests. The check compares the list
+of test names and ignore statuses with that host's stock run.
+
+The second generated comparison built the pinned pool file unchanged
+with the stock Reader, then built the same driver against the adapter.
+It compared results, every returned string in order and the reader
+position on one million cases per mode. Both owned and borrowed modes
+accepted 262,483 pools with empty pools permitted and 158,334 under
+the nonempty policy. The owned string reader accepted 652,742 cases.
+The remaining calls returned the same error and cursor as Rust.
