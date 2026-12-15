@@ -219,7 +219,7 @@ all request kinds. A scratch library test passed the four internal
 bake tests with the expanded adapter.
 
 
-## Current comparison protocol
+## First steering comparison protocol
 
 The assembled source on 9d7587d8 checks without unresolved calls or
 duplicate definitions. It has no Slice[i64] or unbounded stack arrays.
@@ -293,7 +293,7 @@ contract_lower directly. It also failed on stock at the previous
 checkpoint. Neither the full comparison nor its failure list is
 adjusted for this observation.
 
-The [latest benchmark](oracle/steer-bench.csv) used the same command,
+The [19-writer benchmark](oracle/steer-bench.csv) used the same command,
 `./check.sh bench`, with the 19-writer library. Medians of nine pairs
 were 12,155,950 ns Rust and 149,941,339 ns K per 100,000 calls.
 Both had zero counted Rust heap bytes. The sample variability across
@@ -332,8 +332,8 @@ The slot probe borrows the exact lookup expression from collect_children.
 It checks nearest-match shadowing by component definition, including a
 missing fill. The layout probe runs the original lower_style selections
 for block text, intrinsic or replaced sizing, and for default dimensions
-on a Canvas whose width and height are both automatic. Rust still
-converts dimensions, lays out the tree and performs style binding
+on a Canvas whose width and height are both automatic. Rust supplies
+kernel bases, lays out the tree and performs style binding
 outside the operations in coverage.csv. These probes are differential
 tests of selected blocks. They do not prove complete view publication.
 
