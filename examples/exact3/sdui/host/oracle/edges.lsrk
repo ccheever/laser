@@ -21,7 +21,23 @@ fn sh_json_optional_fields() -> bool:
 	let want=b"{\"boolValue\":true,\"chart\":{\"mark\":4,\"seriesIdx\":3},\"nodeIdx\":0,\"parentIdx\":null,\"slot\":1,\"tag\":\"text\"}"
 	return c.err==0 and c.p==want.len and dst.as_slice().eq_at(0,want)
 
+// Distinguish a runtime needle from a same-length mismatch and a prefix.
+fn sh_compiler_edges(url,candidate: Slice[u8]) -> bool:
+	if sh_restore(local: 7,digest: 7,pinned: true,has_url: true,url:,candidate:)!=0: return false
+	if sh_restore(local: 7,digest: 7,pinned: true,has_url: true,url:,candidate: b"a\x00d")!=1: return false
+	if sh_restore(local: 7,digest: 7,pinned: true,has_url: true,url:,candidate: candidate.take(2))!=1: return false
+	var buf: FixedArray[u64,8]=fixed_new()
+	let sd=b"SDV1\x00\x00\x80?\x00\x00\x80?\x06\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+	if sh_sdv_decode(b: sd,edit rows: buf.as_mut_slice())!=0: return false
+	if sh_sdv_decode(b: b"SDV2abcdefghijklmn",edit rows: buf.as_mut_slice())!=4: return false
+	if sh_prj_decode(b: b"PRJ1abcdefghijklmnopqrstu",edit t: buf.as_mut_slice())!=2: return false
+	if sh_prj_decode(b: b"PRJ2abcdefghijklmnopqrstu",edit t: buf.as_mut_slice())!=4: return false
+	// Check the same f32 literals used for bar width and pie labels.
+	let x=f32_from_bits(0x3f800000)
+	return f32_to_bits(x*0.72)==0x3f3851ec and f32_to_bits(x*0.65)==0x3f266666 and f32_to_bits(sh_offset(0x3f800000))==0x41100000
+
 pub fn test_sh_private_boundaries() -> bool:
+	if not sh_compiler_edges(url: b"a\x00c",candidate: b"a\x00c"): return false
 	if not sh_json_optional_fields(): return false
 	// The limit applies even if a caller lends more room and no run
 	// triggers the loop's incremental capacity check.
