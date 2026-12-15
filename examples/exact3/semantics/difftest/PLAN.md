@@ -8,7 +8,10 @@ coverage.csv lists the lead's five paths only, following the coordination
 rule R6. Combine coverage by Rust path at integration. Do not copy rows
 between writers. A ready group can start with captured inputs and the
 interfaces here. Needs lists prerequisites for integration. Open groups
-are for coordinator assignment.
+are for coordinator assignment. The lead implementation is closed to
+further assignment. Its evidence stops at rung 2. [aggregate.csv](aggregate.csv)
+is the handoff snapshot of all 41 files and should be regenerated when
+integrating group results. Only coverage.csv files are input ledgers.
 
 ## Frozen declarations
 

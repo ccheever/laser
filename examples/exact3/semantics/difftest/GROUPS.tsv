@@ -1,5 +1,5 @@
 group	paths	needs	ready	state
-lead	semantics/difftest/src/rng.rs,semantics/difftest/src/census.rs,semantics/difftest/src/state_path.rs,semantics/difftest/src/mirror.rs,semantics/difftest/src/refusal_tests.rs	-	yes	lead
+lead	semantics/difftest/src/rng.rs,semantics/difftest/src/census.rs,semantics/difftest/src/state_path.rs,semantics/difftest/src/mirror.rs,semantics/difftest/src/refusal_tests.rs	-	yes	done
 generate	semantics/difftest/src/gen/action.rs,semantics/difftest/src/gen/expr.rs,semantics/difftest/src/gen/mod.rs,semantics/difftest/src/gen/nav.rs,semantics/difftest/src/gen/reads.rs,semantics/difftest/src/gen/root.rs,semantics/difftest/src/gen/tests.rs,semantics/difftest/src/gen/ty.rs,semantics/difftest/src/gen/view.rs,semantics/difftest/tests/gen.rs	lead	yes	open
 driver	semantics/difftest/src/observe.rs,semantics/difftest/src/oracle.rs,semantics/difftest/src/observe_tests.rs	lead	yes	open
 scripts	semantics/difftest/src/launch.rs,semantics/difftest/src/script.rs,semantics/difftest/src/settle.rs	driver	yes	open
