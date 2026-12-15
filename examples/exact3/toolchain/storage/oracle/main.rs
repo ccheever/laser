@@ -3,6 +3,7 @@ mod generated;
 mod markers;
 mod resolver;
 mod windows;
+mod winwrite;
 use exact_toolchain::{local, Manifest, Refusal, Result, Target};
 use serde_json::json;
 use std::{fs, os::unix::fs::symlink, path::Path};
@@ -41,12 +42,17 @@ fn main() {
         markers::generated();
         return;
     }
+    if std::env::args().nth(1).as_deref() == Some("winwrite") {
+        winwrite::emit();
+        return;
+    }
     if std::env::args().nth(1).as_deref() == Some("walk") {
         println!("{}", markers::walk_pairs());
         return;
     }
     markers::admissions();
     windows::emit();
+    winwrite::emit();
     markers::emit();
     extra::emit();
     extra::records();

@@ -89,3 +89,9 @@ storage/recheck.lsrk	13	1	action==2	true	refused	2	if action==2: return xtc_reso
 storage/recheck.lsrk	14	1	action!=1 or reply.len!=4 or reply[0]!=j[1]	false	refused	2	if action!=1 or reply.len!=4 or reply[0]!=j[1]: return 255
 storage/recheck.lsrk	21	1	held	true	refused	2	if held: return xtc_resolve_request(edit j:, op: 2)
 storage/recheck.lsrk	21	1	held	false	refused	2	if held: return xtc_resolve_request(edit j:, op: 2)
+storage/winwrite.lsrk	15	1	!=	==	refused	2	if j[10]!=0: return xtc_winwrite_drop(edit j:,slot: 10)
+storage/winwrite.lsrk	26	1	and	or	refused	2	while end<name.len and name[end]!=47: end+=1
+storage/winwrite.lsrk	56	1	==	!=	refused	2	if j[12]==0: return xtc_winwrite_segment(name:, edit j:)
+storage/winwrite.lsrk	57	1	==	!=	refused	2	if j[12]==1:
+storage/winwrite.lsrk	73	1	op==7	true	refused	2	if op==7:
+storage/winwrite.lsrk	85	1	op==3	false	refused	2	if op==3:

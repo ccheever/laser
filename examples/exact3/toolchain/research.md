@@ -393,3 +393,17 @@ remain in mutation-survivors.tsv. Adding the directory identity job
 raised the native path comparisons to 1,024. New mutation checks exercise
 the exact replacement message and each of three short lookup loans.
 The final sample after this change rejects 88 of 90 storage edits.
+
+## Windows write model
+
+The extracted private Windows write_files loop is driven by a model of
+directory handles and files. The byte tape contains every attempted
+effect, including drop, the handle, the exact argument and the modeled
+reply. K replays 28 such traces. These include empty input, nested and
+empty components, partial writes, interruption, zero progress, existing
+children and failed private creation. Ten additional cancellation cuts
+check that no acquired handle survives. The fixture does not model
+an NT volume, ACL inheritance or junction traversal. Real NT operations
+and the Windows test suite still need a Windows host and exact-filesystem
+support. The six sampled write-job mutations were refused. Storage now
+has 96 sampled edits, including the two equivalents already documented.
