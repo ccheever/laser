@@ -161,7 +161,7 @@ def main():
     failures=[]
     for i,line in enumerate((oracle/"mutations.tsv").read_text().splitlines()):
         case,old,new=line.split("\t")
-        source=numbers if case=="numbers" else tests
+        source=numbers if case in ("numbers","numeric") else tests
         if source.count(old)!=1:
             failures.append((line,source.count(old)))
             continue

@@ -23,6 +23,13 @@ pub fn test_plan_code_numbers() -> bool:
 
 pub fn test_plan_code_numeric() -> bool:
 	facets no_gc, fuel
+	var left: FixedArray[u32,120]=fixed_new()
+	var right: FixedArray[u32,120]=fixed_new()
+	if base_magnitude(a: left, n: 1, b: right, m: 1)!=0: return false
+	var tie: FixedArray[u8,24]=fixed_new()
+	if plan_code_number(bits: 0x44b52d02c7e14af6, literal: true, edit dst: tie.as_mut_slice())!=24: return false
+	let digits=tie.as_slice()
+	if not digits.eq_at(0,b"100000000000000000000000"): return false
 	var short: FixedArray[u8,3]=fixed_new()
 	var exact: FixedArray[u8,4]=fixed_new()
 	if plan_code_number(bits: 0xbff0000000000000, literal: true, edit dst: short.as_mut_slice())!=-1: return false

@@ -309,6 +309,14 @@ pub fn refusals() {
     assert_eq!(resolved.finish(), [29, 5, 0, 0, 0, 40]);
 
     let mut p = fixtures::plan();
+    let last = Some(ArmsId(u32::MAX));
+    assert_eq!(p.frame_cut(last, last), Some(0));
+    refuses(|| {
+        p.frame_cut(last, None);
+    });
+    refuses(|| {
+        p.owner_frames(&[0], last, |_| None);
+    });
     let bad = Some(ArmsId(10000));
     assert_eq!(p.frame_cut(None, bad), None);
     assert_eq!(p.frame_cut(bad, bad), Some(0));

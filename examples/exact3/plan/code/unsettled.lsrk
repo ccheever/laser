@@ -44,7 +44,7 @@ pub fn plan_read_code(rows: Slice[u32], pool, body: Slice[u8]) -> u32:
 // are derive, frame count, call depth, pending callback, requested index.
 // Return 0 for done, 1 for another region, 2 for an inaccessible owner.
 @export_abi
-pub fn plan_owner_frames(arms: Slice[u32], owner, region: u32, edit cursor: Slice[u32]) -> u32:
+pub fn plan_owner_frames(arms: Slice[u32], owner: u32, region: u64, edit cursor: Slice[u32]) -> u32:
 	facets no_gc
 	if cursor.len<5: return PLAN_INVALID
 	if owner==PLAN_NONE:
@@ -53,7 +53,7 @@ pub fn plan_owner_frames(arms: Slice[u32], owner, region: u32, edit cursor: Slic
 	if owner>=arms.len: return PLAN_INVALID
 	if cursor[3]!=0:
 		cursor[3]=0
-		if region==arms[owner]: return 0
+		if region==as_u64(arms[owner]): return 0
 		if cursor[1]==0: return 2
 		cursor[1]=cursor[1]-1
 	if cursor[1]==0: return 2
@@ -62,7 +62,7 @@ pub fn plan_owner_frames(arms: Slice[u32], owner, region: u32, edit cursor: Slic
 	return 1
 
 @export_abi
-pub fn plan_read_code_in(rows, arms: Slice[u32], pool, body: Slice[u8], region: u32, edit cursor: Slice[u32]) -> u32:
+pub fn plan_read_code_in(rows, arms: Slice[u32], pool, body: Slice[u8], region: u64, edit cursor: Slice[u32]) -> u32:
 	facets no_gc, fuel
 	if cursor.len<5: return PLAN_INVALID
 	if cursor[0]!=PLAN_NONE and cursor[0]>=rows.len/5: return PLAN_INVALID
@@ -94,6 +94,20 @@ pub fn plan_frame_cut(arms, parents: Slice[u32], reader, owner: u32) -> u32:
 		cut+=1
 	return cut
 
+// At the Rust boundary a caller can construct Some(ArmsId(u32::MAX)).
+// Keep None distinct until the first comparison and dereference.
+@export_abi
+pub fn plan_code_cut(arms, parents: Slice[u32], reader, owner: u64) -> u32:
+	facets no_gc, fuel
+	if reader==owner: return 0
+	if reader>as_u64(PLAN_NONE): return PLAN_NONE
+	if reader>=as_u64(arms.len): return PLAN_CODE_BAD_ROW
+	var target=PLAN_NONE
+	if owner<=as_u64(PLAN_NONE):
+		if owner>=as_u64(arms.len): return PLAN_NONE
+		target=as_u32(owner)
+	return plan_frame_cut(arms:, parents:, reader: as_u32(reader), owner: target)
+
 fn plan_validate_unsettled(rows: Slice[u32], pool: Slice[u8]) -> PlanError:
 	facets no_gc, fuel
 	let n=rows.len/5
@@ -113,7 +127,11 @@ fn plan_validate_unsettled(rows: Slice[u32], pool: Slice[u8]) -> PlanError:
 		var r=plan_reader_new()
 		while r.pos<data.len:
 			let ins=plan_bytecode_instructions(edit r:, data:)
-			if plan_sticky_failed(r): return r.error
+			if plan_sticky_failed(r):
+				let error=r.error
+				let detail=error.code
+				if detail.tag==PLAN_CODE_TRUNCATED: return plan_error(tag: PLAN_TRUNCATED, x: error.x, y: error.y)
+				return error
 			let dep=as_u32(ins.arg0)
 			if ins.op==7 and dep>=i and plan_unsettled_body(rows:, index: dep)!=PLAN_NONE:
 				var error=plan_error(tag: PLAN_DERIVE_ORDER, x: as_u64(dep), y: 0)
@@ -126,6 +144,10 @@ pub fn plan_code_order(rows: Slice[u32], pool: Slice[u8], edit dst: Slice[u32]) 
 	facets no_gc, fuel
 	if dst.len<2: return PLAN_INVALID
 	let e=plan_validate_unsettled(rows:, pool:)
+	if e.tag==PLAN_TRUNCATED:
+		dst[0]=as_u32(e.x)
+		dst[1]=as_u32(e.y)
+		return e.tag
 	dst[0]=e.row
 	dst[1]=as_u32(e.x)
 	return e.tag

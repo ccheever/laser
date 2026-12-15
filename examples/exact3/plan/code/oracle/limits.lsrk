@@ -4,6 +4,8 @@ pub fn test_plan_code_schema() -> bool:
 	facets no_gc, fuel
 	var dst: FixedArray[u8,14]=fixed_new()
 	var short: FixedArray[u8,13]=fixed_new()
+	if plan_code_spell(data: b"idx:", at: 0, n: 4)!=0: return false
+	if plan_code_spell(data: b"u160", at: 0, n: 4)!=0: return false
 	let schema=b"\x00\x01\x01X\x00\x01\x01\x01\x01\x06enum:X"
 	if plan_write_check_code(data: schema, edit dst: short.as_mut_slice())!=0: return false
 	if plan_write_check_code(data: schema, edit dst: dst.as_mut_slice())!=14: return false
@@ -66,12 +68,16 @@ pub fn test_plan_code_writer() -> bool:
 	if not plan_asm_place(state:, dst:, edit labels:, label:): return false
 	if plan_asm_finish(edit state:, edit dst:, labels:, patches:): return false
 	if state.finished or dst.len!=5 or dst.at(1)!=0: return false
+	if plan_asm_jump(edit state:, edit dst:, edit patches:, label:): return false
+	if dst.len!=5 or state.patches!=1: return false
 	var more: Arena[u8]=arena_new(0)
 	if plan_asm_jump(edit state:, edit dst: more, edit patches:, label:): return false
 	if more.len!=0 or state.patches!=1: return false
 	if plan_asm_finish(edit state:, edit dst: more, labels:, patches:): return false
 	if not more.push(4): return false
 	if plan_asm_finish(edit state:, edit dst: more, labels:, patches:): return false
+	for j in 0..<4:
+		if not more.push(0): return false
 	state.labels=0
 	if plan_asm_finish(edit state:, edit dst: more, labels:, patches:): return false
 	state.labels=1
@@ -109,6 +115,20 @@ pub fn test_plan_code_frames() -> bool:
 	if plan_code_order(rows: r, pool: b"", edit dst: tiny.as_mut_slice())!=PLAN_INVALID: return false
 	if plan_code_order(rows: r, pool: b"", edit dst: cursor.as_mut_slice())!=PLAN_INVALID: return false
 	if plan_code_order(rows: r, pool: b"\xff", edit dst: cursor.as_mut_slice())!=PLAN_BAD_CODE: return false
+	let truncated=plan_code_order(rows: r, pool: b"\x00", edit dst: cursor.as_mut_slice())
+	if truncated!=PLAN_TRUNCATED or cursor[0]!=8 or cursor[1]!=0: return false
+	if plan_code_cut(arms: ids, parents: empty, reader: 4294967295, owner: 4294967296)!=PLAN_CODE_BAD_ROW: return false
+	if plan_code_cut(arms: ids, parents: empty, reader: 4294967296, owner: 0)!=PLAN_NONE: return false
+	if plan_code_cut(arms: ids, parents: empty, reader: 4294967295, owner: 4294967295)!=0: return false
+	var parents: FixedArray[u32,1]=fixed_new()
+	parents[0]=PLAN_NONE
+	if plan_code_cut(arms: ids, parents: parents.as_slice(), reader: 0, owner: 4294967296)!=1: return false
+	if plan_code_cut(arms: ids, parents: parents.as_slice(), reader: 0, owner: 4294967295)!=PLAN_NONE: return false
+	var tiny_set: Arena[u64]=arena_new(1)
+	var stack: Arena[u32]=arena_new(0)
+	var result: Arena[PlanInstruction]=arena_new(0)
+	if plan_code_walk_body(pool_size: 1, rows: r, data: alias, literal: true, edit seen: tiny_set, edit stack:, edit result:)!=PLAN_CAPACITY: return false
+	if result.len!=0 or stack.len!=0: return false
 	var buffer: FixedArray[u64,1]=fixed_new()
 	if plan_code_walk_export(rows: r, pool: b"", body: alias, edit dst: buffer.as_mut_slice())!=PLAN_NONE: return false
 	if plan_code_walk_export(rows: r, pool: b"\x28", body: alias, edit dst: buffer.as_mut_slice())!=3: return false
@@ -133,5 +153,28 @@ pub fn test_plan_code_pages() -> bool:
 	if plan_code_project(data: body, derive: false, index: 0, rows: empty, pages: ids, resources: empty, types: empty, fields: empty, edit dst: view.as_mut_slice())!=PLAN_INVALID: return false
 	if plan_code_project(data: body, derive: false, index: 0, rows: empty, pages: ids, resources: r, types: empty, fields: empty, edit dst: view.as_mut_slice())!=PLAN_INVALID: return false
 	if plan_code_project(data: body, derive: true, index: 0, rows: empty, pages: ids, resources: r, types: empty, fields: empty, edit dst: view.as_mut_slice())!=0: return false
+	if plan_code_page_call(f: 63, direct: true): return false
+	var broken: FixedArray[u32,5]=fixed_new()
+	broken[2]=1
+	if plan_code_key(pool: b"", rows: empty, slots: empty, resources: broken.as_slice(), args: empty, resource: 0, offset: 0, len: 0, edit result: buffer.as_mut_slice())!=-37: return false
+	broken[2]=PLAN_NONE
+	broken[4]=9
+	if plan_code_project(data: b"", derive: true, index: 0, rows: broken.as_slice(), pages: ids, resources: r, types: empty, fields: empty, edit dst: view.as_mut_slice())!=0: return false
+	var types: FixedArray[u32,12]=fixed_new()
+	types[1]=1
+	types[4]=6
+	types[7]=1
+	types[8]=5
+	types[9]=42
+	var fields: FixedArray[u32,1]=fixed_new()
+	fields[0]=3
+	if plan_code_project(data: body, derive: false, index: 0, rows: empty, pages: ids, resources: r, types: types.as_slice(), fields: fields.as_slice(), edit dst: view.as_mut_slice())!=PLAN_INVALID: return false
+	fields[0]=2
+	if plan_code_project(data: body, derive: false, index: 0, rows: empty, pages: ids, resources: r, types: types.as_slice(), fields: fields.as_slice(), edit dst: view.as_mut_slice())!=1 or view[2]!=42: return false
+	types[4]=5
+	if plan_code_project(data: body, derive: false, index: 0, rows: empty, pages: ids, resources: r, types: types.as_slice(), fields: fields.as_slice(), edit dst: view.as_mut_slice())!=0: return false
+	types[4]=6
+	types[8]=6
+	if plan_code_project(data: body, derive: false, index: 0, rows: empty, pages: ids, resources: r, types: types.as_slice(), fields: fields.as_slice(), edit dst: view.as_mut_slice())!=0: return false
 	var short: FixedArray[u32,3]=fixed_new()
 	return plan_code_project(data: body, derive: true, index: 0, rows: empty, pages: ids, resources: r, types: empty, fields: empty, edit dst: short.as_mut_slice())==PLAN_INVALID

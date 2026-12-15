@@ -6,7 +6,7 @@ pub(crate) fn rows(p: &Plan) -> Vec<u32> {
             [
                 d.body.offset,
                 d.body.len,
-                d.owner.map_or(u32::MAX, |id| id.0),
+                crate::unsettled::index(d.owner),
                 d.unsettled as u32,
                 d.ty.0,
             ]
@@ -126,7 +126,7 @@ pub fn page_query_key(
     let slots: Vec<_> = p
         .slots
         .iter()
-        .map(|s| s.owner.map_or(u32::MAX, |x| x.0))
+        .map(|s| crate::unsettled::index(s.owner))
         .collect();
     let args: Vec<_> = p
         .args
