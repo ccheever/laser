@@ -126,6 +126,7 @@ impl Rows {
         let mut d=Self::new(p,usize::MAX);
         let mut dst=vec![0;1024+d.text.len()*3];
         let mut replies=vec![];
+        let mut depths=vec![];
         loop {
             let r=syntax_ffi::cs_decl_parse(op,&d.tokens,d.text.as_bytes(),&replies,&mut d.a,&mut dst).unwrap();
             if r.status==3{d.a.resize(d.a.len()*2,0);continue}
@@ -133,7 +134,33 @@ impl Rows {
             p.pos=d.base+d.a[1] as usize;
             if r.status==402 {
                 let child=d.a[4];
+                let mut data=vec![];
                 let value=match child {
+                    6|8=>{
+                        let v=p.expr()?;
+                        if child==6{d.play(&v,&mut data)}else{
+                            let mut calls=vec![];d.calls(&v,&mut calls);
+                            data.push(calls.len() as u32);data.extend(calls);
+                        }
+                        d.expr.push(v);
+                        d.expr.len()-1
+                    }
+                    7=>{
+                        let row=d.row(d.a[5]);
+                        let v=d.expression(row[5]);
+                        let at=v.span();
+                        p.built([row[5],row[8],row[9]].into_iter().map(|i|depths[i as usize]).max().unwrap(),at)?;
+                        let mut node=Expr::Ternary(Box::new(v),Box::new(d.expression(row[8])),Box::new(d.expression(row[9])),at);
+                        let start=d.base+row[10] as usize;
+                        p.record_expression(start,&mut node);
+                        let end=p.pos;
+                        p.pos=start;
+                        let mark=p.mark();
+                        p.pos=end;
+                        p.finish(mark,SyntaxKind::TernaryExpr);
+                        d.expr.push(node);
+                        d.expr.len()-1
+                    }
                     1|4=>{
                         let v=if child==1{p.expr()?}else{p.parse_duration_expr()?};
                         d.expr.push(v);
@@ -145,6 +172,8 @@ impl Rows {
                     _=>panic!("child {child}")
                 };
                 replies.extend([child,r.value,(p.pos-d.base) as u32,value as u32]);
+                depths.resize(d.expr.len(),p.last);
+                replies.extend(data);
                 continue
             }
             d.publish(p);
@@ -214,5 +243,165 @@ impl Parser<'_>{
             SourceLine{key:d.word(v[0]),words,span:d.span(v[2])}
         }).collect();
         Ok(SourceDecl{name:d.word(x[0]),params,profile:[SourceProfile::Shape,SourceProfile::RemoteX3rs][x[2] as usize],shape:d.ty(x[3]),lines,span:d.span(x[5])})
+    }
+}
+impl Rows {
+    fn token(&self,span:Span)->u32 {
+        self.tokens.chunks_exact(11).position(|w|w[1]==span.line && w[2]==span.col).expect("expression span") as u32
+    }
+    fn calls(&self,expr:&Expr,calls:&mut Vec<u32>){
+        if let Expr::Call(_,_,span)=expr {calls.push(self.token(*span));}
+        for child in expr.operands(){self.calls(child,calls);}
+    }
+    fn play(&mut self,expr:&Expr,data:&mut Vec<u32>){
+        if let Expr::Call(_,args,span)=expr {
+            data.extend([self.token(*span),args.len() as u32]);
+            for arg in args {
+                let (name,v)=match arg{
+                    Expr::NamedArg(_,v,at)=>(self.token(*at),&**v),
+                    _=>(NONE,arg)
+                };
+                let at=self.token(v.span());
+                let ident=if matches!(v,Expr::Ident(..)){at}else{NONE};
+                data.extend([name,self.token(arg.span()),ident,at,self.expr.len() as u32]);
+                self.expr.push(v.clone());
+            }
+        } else {data.extend([NONE,0]);}
+    }
+    fn options(&self,last:u32)->Vec<(String,Expr,Span)> {
+        self.list(last).into_iter().map(|id|{
+            let x=self.row(id);
+            (self.word(x[0]),self.expression(x[1]),self.span(x[2]))
+        }).collect()
+    }
+    fn signed(&self,id:u32)->f64{
+        let x=self.row(id);
+        f64::from_bits(self.number(x[0]).to_bits() ^ ((x[1] as u64)<<63))
+    }
+    fn value(&self,id:u32)->PropertyValue {
+        let v=self.row(id)[0];
+        match self.tag(id){
+            0=>PropertyValue::Number(self.signed(id)),
+            1=>PropertyValue::String(self.word(v)),
+            2=>PropertyValue::Bool(v!=0),
+            3=>PropertyValue::None,
+            4=>PropertyValue::Some,
+            5=>PropertyValue::EmptyList,
+            _=>unreachable!()
+        }
+    }
+    fn values(&self,last:u32)->Vec<PropertyValue>{
+        self.list(last).into_iter().map(|v|self.value(v)).collect()
+    }
+    fn test(&self,id:u32)->PropertyTest {
+        let v=self.row(id)[0];
+        match self.tag(id){
+            0=>PropertyTest::Equal(self.value(v)),
+            1=>PropertyTest::Old,
+            2=>PropertyTest::Add(self.signed(v)),
+            3=>PropertyTest::Subtract(self.signed(v)),
+            4=>PropertyTest::NotOld,
+            5=>PropertyTest::In(self.values(v)),
+            6=>PropertyTest::AtLeast(self.signed(v)),
+            7=>PropertyTest::AtMost(self.signed(v)),
+            8=>PropertyTest::Whole,
+            9=>PropertyTest::Stays(self.value(v)),
+            _=>unreachable!()
+        }
+    }
+    fn clause(&self,id:u32)->RequiresClause{
+        let v=self.row(id);
+        RequiresClause{expr:self.expression(v[0]),span:self.span(v[1])}
+    }
+}
+
+impl Parser<'_>{
+    pub(super) fn requires_clause(&mut self)->R<RequiresClause>{
+        let d=Rows::parse(self,75,self.peek().span)?;
+        Ok(d.clause(d.root))
+    }
+    pub(super) fn action_body(&mut self,action:Span)->R<(Vec<RequiresClause>,Vec<Stmt>)>{
+        let d=Rows::parse(self,49,action)?;
+        let x=d.row(d.root);
+        Ok((d.list(x[0]).into_iter().map(|id|d.clause(id)).collect(),d.list(x[1]).into_iter().map(|id|d.stmts[d.row(id)[0] as usize].clone()).collect()))
+    }
+    pub(super) fn property_decl(&mut self)->R<PropertyDecl>{
+        let d=Rows::parse(self,71,self.peek().span)?;
+        let x=d.row(d.root);
+        let kind=match d.tag(x[1]){
+            0=>PropertyKind::Always,
+            1=>PropertyKind::After(d.word(d.row(x[1])[0])),
+            2=>PropertyKind::Clock,
+            3=>PropertyKind::NeverRefuses,
+            _=>unreachable!()
+        };
+        let lines=d.list(x[3]).into_iter().map(|id|{
+            let line=d.row(id);
+            let f=d.row(line[1]);
+            let form=match d.tag(line[1]){
+                0=>PropertyForm::Hold{name:d.word(f[0]),test:d.test(f[1])},
+                1=>PropertyForm::Expr(d.expression(f[0])),
+                2=>PropertyForm::OnlyWrites(d.list(f[0]).into_iter().map(|v|d.word(d.row(v)[0])).collect()),
+                3=>PropertyForm::Command{name:d.word(f[0]),args:d.values(f[1])},
+                _=>unreachable!()
+            };
+            PropertyLine{span:d.span(line[0]),form}
+        }).collect();
+        Ok(PropertyDecl{span:d.span(x[0]),kind,name:d.word(x[2]),lines})
+    }
+    pub(super) fn tool(&mut self,c:&mut Component)->R<()>{
+        use crate::tool::{Consequence,Tool};
+        let d=Rows::parse(self,165,self.peek().span)?;
+        let x=d.row(d.root);
+        self.names.names.insert(d.span(x[10]),d.span(x[0]));
+        for i in d.list(x[11]){
+            let b=d.row(i);
+            let name=d.word(b[0]);
+            let clause=d.word(b[3]);
+            let mut s=vec![0;name.len()+clause.len()+6];
+            let size=syntax_ffi::cs_tool_derive(name.as_bytes(),clause.as_bytes(),&mut s).unwrap();
+            c.derives.push(Binding{name:String::from_utf8(s[..size as usize].to_vec()).unwrap(),expr:d.expression(b[1]),span:d.span(b[2])});
+        }
+        c.tools.push(Tool{name:d.word(x[0]),consequence:[Consequence::Reads,Consequence::Writes,Consequence::Destroys][x[1] as usize],additive:x[2]!=0,idempotent:x[3]!=0,closed:x[4]!=0,description:d.word(x[5]),action:(d.word(x[6]),d.span(x[6])),returns:d.optional(x[7]),fails:d.optional(x[8]),available:d.optional(x[9]),span:d.span(x[10])});
+        Ok(())
+    }
+    pub(super) fn sequence(&mut self)->R<crate::Sequence>{
+        let d=Rows::parse(self,156,self.peek().span)?;
+        let x=d.row(d.root);
+        self.names.names.insert(d.span(x[6]),d.span(x[0]));
+        Ok(crate::Sequence{name:d.word(x[0]),gate:d.optional(x[1]),key:d.optional(x[2]),tracks:d.expression(x[3]),options:d.options(x[4]),ended:(x[5]!=NONE).then(||d.pair(x[5])),span:d.span(x[6])})
+    }
+    pub(super) fn task(&mut self)->R<Task>{
+        let d=Rows::parse(self,52,self.peek().span)?;
+        let x=d.row(d.root);
+        self.names.names.insert(d.span(x[6]),d.span(x[0]));
+        let t=d.row(x[4]);
+        self.names.names.insert(d.span(t[2]),d.span(t[1]));
+        let ms=d.optional(t[0]).unwrap_or_else(||Expr::Number(0.,d.span(t[3])));
+        Ok(Task{name:d.word(x[0]),kind:[TaskKind::Every,TaskKind::After,TaskKind::Frame,TaskKind::Change][x[1] as usize],gate:d.optional(x[2]),key:d.optional(x[3]),timer:(ms,d.word(t[1]),d.span(t[2])),options:d.options(x[5]),span:d.span(x[6])})
+    }
+    pub(super) fn resource(&mut self)->R<ResourceDecl>{
+        let d=Rows::parse(self,42,self.peek().span)?;
+        let x=d.row(d.root);
+        self.names.names.insert(d.span(x[11]),d.span(x[0]));
+        let mut args=d.args[x[2] as usize].clone();
+        let identity=(x[3]!=NONE).then_some(args.len());
+        args.extend(d.list(x[3]).iter().map(|&id|d.expression(d.row(id)[0])));
+        let placeholder=(x[5]!=NONE).then(||{
+            let v=d.row(x[5]);
+            self.names.sources.insert(d.span(v[2]),d.span(v[0]));
+            Placeholder{source:d.word(v[0]),args:d.args[v[1] as usize].clone(),span:d.span(v[2])}
+        });
+        let each=(x[6]!=NONE).then(||{
+            let v=d.row(x[6]);
+            self.names.names.insert(d.span(v[3]),d.span(v[0]));
+            ResourceEach{item:d.word(v[0]),list:d.expression(v[1]),key:d.optional(v[2]),span:d.span(v[3])}
+        });
+        let pages=(x[7]!=NONE).then(||{
+            let v=d.row(x[7]);
+            self.names.names.insert(d.span(v[7]),d.span(v[0]));
+            ResourcePages{cursor:d.word(v[0]),cursor_ty:d.ty(v[1]),page:d.word(v[2]),params:[v[2],v[4]].into_iter().filter(|i|*i!=NONE).map(|i|d.span(i)).collect(),prev:(v[4]!=NONE).then(||d.word(v[4])),next:d.expression(v[5]),max_pages:v[6],span:d.span(v[7])}
+        });
+        Ok(ResourceDecl{name:d.word(x[0]),source:d.targets[x[1] as usize].clone(),args,identity,shape:d.ty(x[4]),placeholder,each,pages,transient:x[8]!=0,keep:x[9]!=0,gate:d.optional(x[10]),span:d.span(x[11])})
     }
 }

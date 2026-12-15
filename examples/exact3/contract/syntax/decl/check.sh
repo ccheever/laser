@@ -33,4 +33,5 @@ cmp clauses.bin "$group/oracle/clauses.bin"
 python3 -c 'print("const CS_DECL_CASES: Slice[u8]=b\""+"".join("\\x%02x"%i for i in open("clauses.bin","rb").read())+"\"")' >cases.lsrk
 cat joined.lsrk cases.lsrk "$group/oracle/replay.lsrk" >tests.lsrk
 "$LASER" test tests.lsrk | tee test.log
+source "$group/oracle/adapter/run.sh"
 python3 "$group/oracle/evidence.py"

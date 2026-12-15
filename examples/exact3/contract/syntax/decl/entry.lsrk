@@ -2,6 +2,13 @@ fn cs_decl_dispatch(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit 
   if op==38: return cs_p_type_expr(edit p:, tokens:, text:, edit a:, replies:)
   if op==25: return cs_p_source_decl(edit p:, tokens:, text:, edit a:, replies:)
   if op==46: return cs_p_mutation(edit p:, tokens:, text:, edit a:, replies:)
+  if op==165: return cs_p_tool(edit p:, tokens:, text:, edit a:, replies:)
+  if op==156: return cs_p_sequence(edit p:, tokens:, text:, edit a:, replies:)
+  if op==52: return cs_p_task(edit p:, tokens:, text:, edit a:, replies:)
+  if op==42: return cs_p_resource(edit p:, tokens:, text:, edit a:, replies:)
+  if op==71: return cs_p_property_decl(edit p:, tokens:, text:, edit a:, replies:)
+  if op==75: return cs_p_requires_clause(edit p:, tokens:, text:, edit a:, replies:)
+  if op==49: return cs_p_action_body(edit p:, tokens:, text:, edit a:, replies:)
   if op==142: return cs_p_params_section(edit p:, tokens:, text:, edit a:, replies:)
   return CsResult(status: CS_DECL_INPUT, value: op)
 

@@ -16,8 +16,5 @@ ids=set(re.findall(r'b"([a-z0-9-]+)\|',k))
 driver+="\nfn static_id(id:&str)->&'static str{match id{\n"+''.join(f'"{id}"=>"{id}",\n' for id in sorted(ids))+'_=>panic!("unknown id {id}"),}}\n'
 (parser/"decl_k.rs").write_text(driver)
 with (src/"parser.rs").open("a") as f:f.write("\nmod decl_k;\n")
-for file in ["params","source_decl"]:
+for file in ["params","source_decl","decls","properties","sequence","tool"]:
     (parser/(file+".rs")).write_text("")
-p=parser/"decls.rs"
-code=p.read_text()
-p.write_text("use super::*;\nimpl Parser<'_>{\n"+code[code.index("    pub(super) fn resource"):code.index("    pub(super) fn clause_ahead")]+code[code.index("    pub(super) fn task"):code.index("    /// A written type.")]+"}\n")
