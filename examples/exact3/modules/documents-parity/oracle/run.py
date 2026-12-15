@@ -171,6 +171,7 @@ def differential():
 # Only the test build changes a successful ABI return. The public
 # operation must observe the altered status, output bytes or state.
 changes = {
+    'doc_protection_tag': 'out_ret = 3;',
     'doc_saf': 'out_ret = 2;',
     'doc_write': 'out_ret = 9;',
     'doc_open': 'out_ret = 2;',

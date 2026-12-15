@@ -126,3 +126,9 @@ check!(
     "doc_read",
     std::io::Read::read(&mut stream(), &mut [0; 32]).unwrap()
 );
+
+check!(
+    protection,
+    "doc_protection_tag",
+    serde_json::from_str::<FileProtectionClass>(r#""complete""#).unwrap()
+);
