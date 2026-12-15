@@ -7,17 +7,17 @@
       "commands": [
         "laser build cost.lsrk --lean --release --emit-abi abi"
       ],
-      "approved": 13,
-      "residual": 12,
-      "wasm_replays": 12
+      "approved": 292,
+      "residual": 196,
+      "wasm_replays": 14
     },
     "2": {
       "commands": [
-        "rustc --edition=2021 ec_vectors.rs linked to the cargo test debug rlib",
+        "cargo run --offline --locked -p exact-engine-cost --example ec_vectors",
         "laser test replay.lsrk",
         "laser test mutant.lsrk"
       ],
-      "three_arm_tests": 12,
+      "three_arm_tests": 14,
       "mutants_rejected": 1
     }
   }

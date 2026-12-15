@@ -38,3 +38,27 @@ mlock cannot be controlled here. The process counter still requires the
 macOS call, clock and a Rust closure. Two synthetic tests cover refusal
 and the state that cannot be inspected through those APIs. The joined
 median, counter and allocator library has 53 approved and 20 residual sites.
+
+## Drives and fixture
+
+The API model supplies verdict numbers. Scene's existing standalone
+snapshot accepts only Node and Text, so the adapter borrows real engine
+revisions and the engine's own Rust Snapshot for all other side tables.
+K builds the distinct set of keys from tagged descriptors. A single K
+schedule drives setup, phase delimiters, requests, blocked takes and the
+final read. The engine retains its generic capabilities in the host.
+K builds the list JSON including the all-changed variant. Base snapshot
+002 supplies decimal conversion and UTF-8 scalar decoding. The fixed
+Contract CLI compile entry is untouched in the shared port. fixture.lsrk
+specializes that input to lowered pools and logical rows, including
+the fixture bytecode and schema identities from the pin. K emits each
+Format 7 field and directory at runtime. This stand-in cannot compile
+another contract. The output matches all 1,581 bytes from core-cost.
+A generic Contract driver should replace it. No code generator or
+Rust tree participates in building this K library.
+
+The first debug integration ran 12 passing cases, 3 failing fixture
+assertions and 10 ignored. A missed test helper (press) was restored
+as two requests before the test ran. The release reference already fails
+the same three assertions and seeded_blocking_acceptance. See REPORT.md
+in the lane root for the full gate result.
