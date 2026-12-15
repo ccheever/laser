@@ -142,3 +142,13 @@ for the record bytes and placements. This is more scratch than the
 reference uses for bytes. Initial three-arm equality passed but Lean
 rejected the cutpoints of gd_replay_convert. Splitting hole unpacking
 and placement checks out of that test driver passed a Wasm Lean build.
+
+[observed] Shape::render, path_names and first_difference share an
+iterative walker. 32 inputs include named and unnamed fields, arrays,
+an enum payload, option mismatches, every integer width, string escapes
+and an exhausted hollow budget. All passed on three arms and the test
+module certified. Code 9 stops formatting for float Debug and string
+characters outside printable ASCII and the explicitly escaped controls.
+The declaration sidecar accepts UTF-8 names. A sign-bit shift combining
+a u64 literal and inline u32 multiplication raised LSR0105. Giving the
+shift its own u32 binding cleared it. gd_decode now certifies no_alloc.

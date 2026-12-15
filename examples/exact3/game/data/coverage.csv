@@ -6,7 +6,7 @@ game/data/src/index.rs,662,src,partial,1,index.lsrk,Scalar AVL slots walks sorti
 game/data/src/lib.rs,428,src,partial,2,text.lsrk codec.lsrk,Text content limit and lists. Rust owns generic traits.
 game/data/src/migration.rs,268,src,partial,2,migration.lsrk wire.lsrk,Report field spans and header rewrite. Generic transform closure remains Rust.
 game/data/src/refusal.rs,286,src,partial,1,refusal.lsrk,Codes chunks fallback and clamps. Rust retains formatted panics unwinding and global abort slot.
-game/data/src/shape.rs,1134,src,partial,2,digest.lsrk shape.lsrk slots.lsrk convert.lsrk,Shape parsing encoding skip evolution mapping conversion and hole placement. Rust retains diagnostics generic declarations and plan flags.
+game/data/src/shape.rs,1134,src,partial,2,digest.lsrk shape.lsrk slots.lsrk convert.lsrk view.lsrk,Shape codec skip mapping conversion holes and scoped diagnostics. Rust retains full Debug output declarations and plan flags.
 game/data/src/slots.rs,227,src,partial,0,slots.lsrk,K plans seeks defaults and saved positions. Rust retains generic shells callback tables and Rc plans.
 game/data/tests/ambiguous_shapes.rs,29,test,replayed,0,oracle/replay_shape.lsrk,Three nested duplicate tag cases. Evidence refresh pending.
 game/data/tests/byte_list.rs,50,test,complete,2,tests/codec.lsrk,Eight cases and seeded unbounded take.
