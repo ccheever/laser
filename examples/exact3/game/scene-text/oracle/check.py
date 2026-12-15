@@ -222,6 +222,10 @@ mutations={}
 # refusal probes. The unmutated binary must run every family together.
 all_tests=tests
 mutants=[
+    ('transport','if total<=67108864: frame[n]', 'if total<67108864: frame[n]'),
+    ('types','nodes[j+1]>0xffffffff or nodes[j+2]>0xffffffff', 'nodes[j+1]>0xffffffff and nodes[j+2]>0xffffffff'),
+    ('bounds','if ah!=0 and bh!=0:', 'if ah!=0 or bh!=0:'),
+    ('shapes','if child_size>0xffffffffffffffff-f.size:', 'if child_size>=0xffffffffffffffff-f.size:'),
     ('panel','s: b"exact.dev/"','s: b"exact.dec/"'),
     ('transport','op.len==5 and op.eq_at','op.len>=5 and op.eq_at'),
     ('colors','dst[3]=255','dst[3]=254'),
@@ -300,6 +304,8 @@ assert len(mutations)==len(mutants)
 if mode in ("record","diff"): sys.exit(0)
 from adapter.overlay import integrate
 integrated=integrate(here,out,root,run,env)
+from audit import inventory
+integrated['inventory']=inventory(root,out/'tree',integrated)
 evidence=dict(compiler_pin=env['K_PIN'],exact3_pin=env['EXACT3_PIN'],rustc=run('rustc','--version',cwd=game).strip(),
     host=platform.platform(),source_sha256=sha(source.encode()),commands=commands,
     rungs={3:integrated,1:dict(wasm_paths=wasm_paths,approved=native['lean_approved'],residual=native['lean_total']-native['lean_approved'],wasm_bytes=(out/'st.wasm').stat().st_size),
