@@ -252,3 +252,21 @@ all three modes. One test repeats. The hand-seeded suite rejected all
 23 changes. The new kmutate run reproduced every row in oracle/audit.tsv
 with no timeouts. The release suites passed all 112 and 67 tests,
 including ignored cases. See REPORT.md for what each run establishes.
+
+## Steering audit on 2f0700f0
+
+No entry for layout/api appears in SILENT-FINDINGS. The joined production
+and ABI source had no duplicate declarations. The current compiler checked
+the join for missing callees. The tree production sources use no eq_at,
+signed 64-bit slices, arenas or f32 literal arithmetic. Their largest
+local array is 27 u64 words. The large arrays in replay fixtures are
+native and Pilot only. The Wasm runner supplies the large buffers.
+
+The exact state writer now lends keys, addresses, epochs, child positions,
+limit and free-list values to K one at a time. K writes the complete
+Debug syntax of these fields, including absent, unmeasured and measured
+leaf cases. The new scalar test compares each byte with a stock Rust
+format for zero, maximum values, a synthetic pointer and empty and
+nonempty lists. It passed all three arms. Opaque nested values still
+receive their own Debug calls by request. The independent packed dump
+remains useful for comparing two snapshots of the same K session.

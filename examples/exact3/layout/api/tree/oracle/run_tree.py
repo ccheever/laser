@@ -63,6 +63,10 @@ def vectors():
             from fixtures import admission
             tests.append(admission(line))
             continue
+        if line.startswith("state_values "):
+            from fixtures import state_values
+            tests.append(state_values(line))
+            continue
         if line.startswith("state"):
             from fixtures import state
             tests.append(state(line))
@@ -174,6 +178,7 @@ def check():
         "dst[2]=end-start":("dst[2]=0","order_16"),
         "return la_lengths_linear_at(expr: e, basis:)":("return la_lengths_linear_at(expr: e, basis: 0)",r"length_\d+"),
         "m[r+4]=snap.style_epoch":("m[r+4]=m[0]","restyle"),
+        'text: b"Some(0x"':('text: b"Some(0X"',"state_values"),
         "if stage==14:":("if stage==13:","debug_text"),
         "if x>=size.width or y>=size.height":("if x>size.width or y>=size.height","local_style"),
     }
@@ -210,7 +215,7 @@ def check():
     if "quick" in sys.argv: return
     sys.modules["run_tree"]=sys.modules[__name__]
     from adapter.integrate import integrate
-    evidence["rung3"]={"suites":integrate(),"bypassed":["style/children.rs","TextScan","renders_text","job_tree.rs","style/order.rs","RefusingChildren","style/admission.rs projections","style/tree.rs selectors and reads","style/state.rs cursor","Display"]}
+    evidence["rung3"]={"suites":integrate(),"bypassed":["style/children.rs","TextScan","renders_text","job_tree.rs","style/order.rs","RefusingChildren","style/admission.rs projections","style/tree.rs selectors and reads","style/state.rs cursor and field writer","Display"]}
     Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
 
 if __name__=="__main__":
