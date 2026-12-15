@@ -24,6 +24,8 @@ def run(args, cwd=work, rung=2, fault=False):
     if fault:
         assert p.returncode and json.loads(p.stdout)['failed']>0, p.stdout[:300]
     elif p.returncode:
+        if 'test' in args and '--json' in args and p.stdout.startswith('{'):
+            print([str(r)[:500] for r in json.loads(p.stdout).get('tests',[]) if r.get('passed') is False][:8])
         print(p.stdout[-1200:])
         p.check_returncode()
     entry = dict(command=cmd,exit=p.returncode)
@@ -103,7 +105,9 @@ if mode not in (['replay'],['build']):
         vectors.write_text(actual)
     assert actual==vectors.read_text(), 'Rust vectors differ'
     compile_driver('fixtures')
-    fixture=run([work/'fixtures'],rust)
+    starter,fixture=run([work/'fixtures'],rust).split('\n',1)
+    if mode==['capture']: Path('oracle/starter.tsv').write_text(starter+'\n')
+    assert starter+'\n'==Path('oracle/starter.tsv').read_text()
     if mode==['capture']:
         Path('oracle/hello.tsv').write_text(fixture)
     assert fixture==Path('oracle/hello.tsv').read_text()
@@ -118,6 +122,10 @@ values=[literal(x) for x in hello[1:6]]+hello[6:13]+[str(json.loads(hello[14])[0
 labels='plan text expected verified selection line col last right calls bytes pool expr'.split()
 cases+='pub fn test_cli_loc_hello() -> bool:\n\treturn cli_loc_hello('+','.join(k+': '+v for k,v in zip(labels,values))+')\n'
 cases+='pub fn test_cli_loc_document() -> bool:\n\treturn cli_loc_sample(plan: '+literal(hello[1])+',text: '+literal(hello[2])+',expected: '+literal(hello[15])+')\n'
+starter=Path('oracle/starter.tsv').read_text().strip().split('\t')
+assert starter[0]=='starter'
+fields=[literal(v) for v in starter[1:4]]+[literal(bytes(json.loads(starter[4])).hex()),starter[5]]
+cases+='pub fn test_cli_loc_starter() -> bool:\n\treturn cli_loc_starter('+','.join(k+': '+v for k,v in zip('app design expected style_ids count'.split(),fields))+')\n'
 if mode==['replay']:
     try: test(cases)
     finally: shutil.rmtree(work)
@@ -149,9 +157,11 @@ faults += [('if parent>=i: return -2','if parent>i: return -2'),
            ('if not base_whitespace(as_u32(ch)): return 0','if base_whitespace(as_u32(ch)): return 0'),
            ('if section==1: return','if section==0: return')]
 faults += [('dst[0]=node\n','dst[0]=CLI_LOC_NONE\n')]
+faults += [('dst[rows.len+i]=omitted[i]','dst[rows.len+i]=0'), ('records[pos+14]=declarations[2*d+1]','records[pos+14]=0'),
+           ('let legacy=rows.len!=0 or tokens.len!=0 or omitted.len!=0','let legacy=false')]
 for a,b in faults:
     assert source.count(a)==1, a
     test(cases.replace(a,b,1),True)
     info['rungs']['2'][-1].update(original=a,replacement=b)
-info.update(vectors=len(rows)+2, wasm_vectors=count, mutations=len(faults), snapshot='006')
+info.update(vectors=len(rows)+3, wasm_vectors=count, mutations=len(faults), snapshot='006')
 Path(env.get('LOC_EVIDENCE','evidence.json')).write_text(json.dumps(info,indent=2)+'\n')

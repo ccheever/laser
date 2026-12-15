@@ -70,13 +70,13 @@ fn loc_links(
 // words and are resolved against the observed sources inside K.
 #[derive(Default)]
 pub(super) struct SelectionLoan {
-    bytes: Vec<u8>,
+    pub(super) bytes: Vec<u8>,
     docs: Vec<u32>,
     pub(super) raw: Vec<u32>,
-    index: Vec<u64>,
+    pub(super) index: Vec<u64>,
 }
 impl SelectionLoan {
-    fn put(&mut self, data: &str) -> [u32; 2] {
+    pub(super) fn put(&mut self, data: &str) -> [u32; 2] {
         let pair = [
             self.bytes.len().try_into().unwrap(),
             data.len().try_into().unwrap(),

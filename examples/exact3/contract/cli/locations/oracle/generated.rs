@@ -108,6 +108,11 @@ fn main() {
         INPUT.with(|b| eprintln!("input (plan, framed files, path, table)={:?}", b.borrow()));
         previous(info);
     }));
+    // Keep the map from an ordinary compile. The public cost query
+    // charges the supplied Code spans even if they exceed pool length.
+    let (mut hello, map) =
+        contract::compile_path_mapped(std::path::Path::new("apps/hello/app.contract")).unwrap();
+    assert_eq!(hello.bindings.len(), 1);
     let mut state = seed;
     let mut done = 0;
     let mut accepted = 0;
@@ -137,6 +142,57 @@ fn main() {
     ];
     for case in 0u32..1_000_000 {
         let bits = next(&mut state);
+        CASE.store(case, Ordering::Relaxed);
+        let mut span = hello.bindings.iter().next().unwrap().expr;
+        span.offset = bits as u32;
+        span.len = match case % 5 {
+            0 => 0,
+            1 => u32::MAX,
+            2 => hello.code.len() as u32,
+            3 => (bits >> 32) as u32 % 400,
+            _ => (bits >> 32) as u32,
+        };
+        hello.bindings.to_mut()[0].expr = span;
+        let mut costs = [0; 4];
+        let packed = (u64::from(span.len) << 32) | u64::from(span.offset);
+        let n = k::cli_source_map_component_code_costs(
+            b"Hello",
+            &[0, 5, u32::MAX],
+            &[0],
+            &[1 << 32, 0, u32::MAX as u64],
+            &[packed],
+            &[],
+            &[],
+            &[],
+            &[],
+            &[],
+            &[],
+            &[],
+            &[],
+            &[],
+            &[],
+            &[],
+            &[],
+            &[],
+            &[],
+            hello.code.len() as u64,
+            &mut costs,
+        )
+        .unwrap();
+        assert_eq!(n, 1);
+        let rust = map.component_code_costs(&hello);
+        assert_eq!(rust.len(), 1);
+        assert_eq!(
+            rust[0].0.as_bytes(),
+            &b"Hello"[costs[0] as usize..(costs[0] + costs[1]) as usize]
+        );
+        assert_eq!(
+            (rust[0].1 as u64, rust[0].2 as u64),
+            (costs[2], costs[3]),
+            "offset={} len={}",
+            span.offset,
+            span.len
+        );
         plan[..8].copy_from_slice(&bits.to_le_bytes());
         plan[8..12].copy_from_slice(&case.to_le_bytes());
         let plan = &plan[..(bits as usize % 161)];
@@ -285,6 +341,6 @@ fn main() {
         done += 1;
     }
     println!(
-        "{{\"seed\":\"{seed:016x}\",\"per_entry\":{done},\"table_ok\":{accepted},\"table_corrupt\":{corrupt},\"digest_mismatch\":{wrong},\"valid_paths\":{paths},\"tag_cases\":{special}}}"
+        "{{\"seed\":\"{seed:016x}\",\"per_entry\":{done},\"component_costs\":{done},\"table_ok\":{accepted},\"table_corrupt\":{corrupt},\"digest_mismatch\":{wrong},\"valid_paths\":{paths},\"tag_cases\":{special}}}"
     );
 }

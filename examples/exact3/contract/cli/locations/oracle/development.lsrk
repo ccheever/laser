@@ -90,3 +90,21 @@ pub fn test_cli_loc_errors() -> bool:
 	if cli_loc_error(code: -9,edit dst: dst.as_mut_slice())!=as_i64(missing.len) or not dst.as_slice().eq_at(0,missing): return false
 	if cli_loc_error(code: -2,edit dst: dst.as_mut_slice())!=as_i64(damaged.len) or not dst.as_slice().eq_at(0,damaged): return false
 	return cli_loc_error(code: -2,edit dst: dst.as_mut_slice().take_mut(damaged.len-1))==-1
+
+pub fn test_cli_loc_narrow_before_wide() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[u8,76]=fixed_new()
+	var index: FixedArray[u32,3]=fixed_new()
+	index[2]=38
+	var hits: FixedArray[u64,2]=fixed_new()
+	for i in 0..<2:
+		let p=38*i
+		rows[p+1]=as_u8(i)
+		rows[p+9]=1
+		rows[p+13]=120
+		rows[p+18]=as_u8(5+i)
+		rows[p+22]=1
+		rows[p+26]=1
+		rows[p+30]=3
+		rows[p+34]=1
+	return cli_development_table_nodes_at(bytes: rows.as_slice(),index: index.as_slice(),path: b"x",line: 2,col: 2,edit dst: hits.as_mut_slice())==1 and hits[0]==0
