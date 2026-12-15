@@ -113,10 +113,30 @@ def build(path, *flags):
     return dict(approved=n,total=total,residual=total-n)
 
 
+def native(path,*options):
+    # Cargo tracks the included Rust binding, not the archive behind it.
+    # Stage fresh outputs. Change the include on every archive change, even
+    # if the ABI stayed identical. Skip a relink for provenance-only changes.
+    stage=OUT/'native'
+    stage.mkdir(exist_ok=True)
+    archive='lib'+path.stem+'.a'
+    binding=path.stem+'.rs'
+    counts=build(path,*options,'--static-lib',stage/archive,'--emit-abi',stage)
+    def body(path):
+        return b'\n'.join(line for line in path.read_bytes().splitlines()
+                           if not line.startswith(b'//'))
+    if (not (OUT/archive).is_file() or not (OUT/binding).is_file() or
+            (OUT/archive).read_bytes()!=(stage/archive).read_bytes() or
+            body(OUT/binding)!=body(stage/binding)):
+        for file in [archive, binding]:
+            shutil.copyfile(stage/file, OUT/file)
+    return counts
+
+
 def build_owner(source):
     path=OUT/'measurements.lsrk'
     path.write_text(source)
-    return build(path,'--owner','LcMeasurements','--static-lib',OUT/'libmeasurements.a','--emit-abi',OUT)
+    return native(path,'--owner','LcMeasurements')
 
 
 def owner_test(bad=False,root=OUT):
@@ -148,7 +168,7 @@ def builds():
     path=OUT/'corpus.lsrk'
     path.write_text(lib)
     owner=layout()+join(['frames/measurements.lsrk'])
-    results={'native':build(path,'--static-lib',OUT/'libcorpus.a','--emit-abi',OUT),
+    results={'native':native(path),
              'owner':build_owner(owner),'wasm32':wasm(path),'imports':native_imports()}
     print(results,flush=True)
     return lib,owner,results
@@ -236,7 +256,8 @@ def main():
     Path('evidence.json').write_text(json.dumps(result,indent=2)+'\n')
     print('evidence written. Mutations refused:',len(stats['mutations']),flush=True)
     if not integrated['passed']:
-        raise SystemExit('Rung 3 failed. See the stock and K suite results in evidence.json.')
+        print('Rung 3 failed. See the stock and K suite results in evidence.json.',file=sys.stderr)
+        raise SystemExit(3)
 
 
 if __name__=='__main__':

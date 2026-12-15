@@ -91,13 +91,41 @@ The compiler and reference remain unchanged.
 
 ## Timing and limitations
 
-[bench.json](bench.json) contains nine alternating optimized pairs. After
-1,000 warmups each side compares 64 equal boxes with ports and two text
-rectangles 12,000 times. The inputs are prepacked in their own layouts.
-The checksums match. On compiler 2f0700f0 median Rust time was 12.15 ms
-and K was 44.32 ms, about 3.65 times slower. Median process peak was
-2,211,840 bytes on each side, including both input representations.
-No heap growth is needed in either comparison loop. K includes validation
-and ABI work. These samples exclude packing and come from a busy shared
-machine. They establish neither end-to-end cost nor a shipping threshold.
-Keep shipping Rust.
+[bench.json](bench.json) contains nine alternating blocks. After 1,000
+warmups each path compares 64 equal boxes with ports and two text rectangles
+12,000 times. The checksums match. Compiler 2f0700f0 produced these medians.
+
+| Path | Time | Process peak, bytes | Paired time relative to Rust, ranks 2, 5, 8 |
+|---|---:|---:|---|
+| Stock Rust | 8.40 ms | 2,260,992 | 1.00, 1.00, 1.00 |
+| Repeat Rust | 12.77 ms | 2,260,992 | 0.58, 1.52, 3.70 |
+| K with prepacked frames | 64.54 ms | 2,244,608 | 2.63, 4.68, 16.06 |
+| K through the adapter | 112.22 ms | 2,310,144 | 4.00, 11.72, 16.05 |
+
+The prepacked path includes validation and ABI calls. The integrated
+adapter allocates and fills two tapes per invocation. Process peaks include
+all starting representations. The repeat control measures noise on the
+same Rust path. The wide spread under heavy shared-machine load precludes
+a stable speed ratio or attribution of the entire difference to packing.
+K was slower on this workload. Keep shipping Rust.
+
+## Misses during verification
+
+Reusing one Cargo target with several copies of the package can let an
+instrumented test executable stand in for the original. One development
+run reported 174 failures including the two recording tests. Its panic
+named scroll_tap.rs, which does not exist in the stock tree. Stock builds
+now use a separate target. The gate checks the number of test executables,
+rejects recording-only names and checks page calls in each direction.
+The adapter links against freshly generated K archives. Replacing either
+archive also rewrites its Rust include, so Cargo sees logic-only changes
+even when the ABI stays stable.
+
+The first fault sample exposed an unobserved owner counter, a zero-filled
+hole that could appear to be a real measurement, a maximal index check,
+gutter range and parsing branches, and an out-of-range JSON integer. Added
+tests distinguish these cases. The large node limit uses a checked slot
+calculation so the last legal index can be exercised without allocating
+gigabytes. A mutation that removed the only growing operation in a loop
+had to be stopped. Each sample now has a per-process CPU limit. The two
+behavior-preserving changes are explained in mutation-survivors.tsv.

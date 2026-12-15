@@ -36,7 +36,7 @@ def tree(name):
             elif item.is_file():
                 dest.parent.mkdir(parents=True,exist_ok=True)
                 if item.suffix=='.rs' and dest.exists() and item.name in {
-                        'main.rs','grid_fractions.rs','geometry.rs','box_page.rs','scroll_hosts.rs','ranges.rs'}: continue
+                        'main.rs','parity.rs','grid_fractions.rs','geometry.rs','box_page.rs','scroll_hosts.rs','ranges.rs'}: continue
                 put(dest,item.read_bytes())
     return root
 
@@ -59,6 +59,8 @@ def cases(run):
 def adapter():
     root=tree('integrated')
     src=root/'layout/corpus/src'
+    (root/'layout/corpus/tests/lc_process.rs').unlink(missing_ok=True)
+    (src/'lc_original.rs').unlink(missing_ok=True)
     for file in Path('oracle/adapter').glob('*.rs'):
         if file.name not in {'ranges.rs','geometry.rs','box_page.rs','scroll_hosts.rs'}: continue
         data=file.read_bytes()
@@ -78,18 +80,25 @@ def adapter():
 
 
 def suite(run, package, root, env=None):
-    command=[*ARGS,'-p','exact-layout-'+package,'--','--nocapture','--test-threads=2']
+    # The three roots have identical relative manifest paths. Cargo can
+    # reuse the instrumented test binary for pristine sources with older
+    # mtimes. Separate stock artifacts. The overlay already has its own
+    # fingerprint via RUSTFLAGS and the static library path.
+    target=['--target-dir',OUT/'stock-target'] if env is None else []
+    command=[*ARGS,*target,'-p','exact-layout-'+package,'--','--nocapture','--test-threads=2']
     code,log=run(*command,cwd=root,env=env,failure=None)
     label=('adapter-' if env else 'stock-')+package
     (OUT/(label+'.log')).write_bytes(log)
+    assert b'::lc_oracle' not in log and b'scroll_tap.rs' not in log, label
     counts=re.findall(rb'test result: (?:ok|FAILED)\. (\d+) passed; (\d+) failed; (\d+) ignored;',log)
-    if not counts:
+    if len(counts)!={'parity':2,'corpus':3}[package]:
         raise RuntimeError(log.decode(errors='replace')[-3000:])
     totals={k:sum(map(int,col)) for k,col in zip(['passed','failed','ignored'],zip(*counts))}
     rows=re.search(rb'controls-paragraph-line-edges-differing.tsv is not .*?kept and gone: \d+ rows',log,re.S)
     diagnostic=rows.group().decode().splitlines() if rows else []
     failures=re.findall(r'^    ([a-z_]+::[a-z0-9_:]+)$',log.decode(errors='replace'),re.M)
     pages=log.count(b'lc K page ')
+    assert (pages>0)==bool(env), (label,pages)
     print(label,totals,'page calls',pages,flush=True)
     if diagnostic: print('\n'.join(diagnostic),flush=True)
     return dict(**totals,exit=code,failures=failures,diagnostic=diagnostic,pages=pages)

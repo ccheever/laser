@@ -32,8 +32,8 @@ selects the system linker for native tests.
   the stock and K-backed suites, compares child-process traces, challenges
   individual behaviors and writes [evidence.json](evidence.json). An
   upstream failure still makes the command exit unsuccessfully.
-* `./check.sh bench` prints nine alternating optimized pairs for the
-  prepacked 64-box comparison and writes [bench.json](bench.json).
+* `./check.sh bench` prints nine alternating optimized blocks for the
+  64-box comparison, including adapter packing and a Rust repeat and writes [bench.json](bench.json).
 * The supplementary sample is `oracle/mutate.sh geometry ranges box_page
   scroll_hosts measurements`. It runs kmutate on disposable copies with
   seed 1186, 40 changes per file, one worker. Results go under
@@ -66,6 +66,20 @@ operation, including a reap request after a failed write. The adapter
 translates refusal to a Rust panic at the original boundary. The scripted
 child runs only in the extra process test. It cannot certify Chrome.
 The original suites run with their own ignored tests intact.
+
+## Scaffolding
+
+The adapter contains 579 handwritten Rust lines. The Rust harness contains
+634 lines including the benchmark, recording taps, process and owner tests.
+There are 370 lines of K test helpers and 713 lines of Python, JavaScript
+and shell automation, including check.sh. These counts exclude generated
+bindings and generated vector literals. None counts as a ported source
+line.
+
+The full command also runs the debug-only
+`scrollbar_measurement_observes_each_scroller_once_per_round` test after
+the release suites. This uses the original block, grid and flex fixtures,
+including their repeated-round negative controls.
 
 ## Interface by owner
 

@@ -5,6 +5,10 @@ mod stock {
 mod k {
     include!(env!("LC_BINDING"));
 }
+use k as lc;
+#[allow(dead_code)]
+#[path = "adapter/geometry.rs"]
+mod adapted;
 use std::{hint::black_box, time::Instant};
 
 fn main() {
@@ -16,6 +20,10 @@ fn main() {
     frame.text = Some(vec![line; 2]);
     let frames = vec![Some(frame); N];
     let other = frames.clone();
+    let mut packed = adapted::Frame::new(rect, [2, 2], Some(rect));
+    packed.text = Some(vec![line; 2]);
+    let forwarded = vec![Some(packed); N];
+    let forwarded_other = forwarded.clone();
     let mut tape = vec![N as i32];
     for i in 0..N {
         tape.push(7);
@@ -31,7 +39,11 @@ fn main() {
     let mut result = [0; 8];
     let mode = std::env::args().nth(1).unwrap();
     let mut sample = || -> u64 {
-        if mode == "rust" {
+        if mode == "adapter" {
+            let r = adapted::compare_all(black_box(&forwarded), black_box(&forwarded_other));
+            return u64::from(r.difference.is_none()) + r.unpublished as u64;
+        }
+        if mode == "rust" || mode == "control" {
             let r = stock::compare_all(black_box(&frames), black_box(&other));
             return u64::from(r.difference.is_none()) + r.unpublished as u64;
         }
