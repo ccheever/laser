@@ -1,0 +1,4 @@
+// Proposed call shape. Contract CLI has reserved this name in its API
+// but supplies no K implementation for the source-to-Plan operation.
+pub fn ses_wait_repro(path, source: Slice[u8], edit plan: Slice[u8]) -> u64:
+	return cli_compile_path_source(path:, source:, edit plan:)

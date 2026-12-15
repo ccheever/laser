@@ -21,7 +21,12 @@ include!("at_wake.in");
 include!("at_kind_type.in");
 include!("at_kinds.in");
 include!("at_tier.in");
+include!("at_hints.in");
+include!("at_rulings.in");
+include!("at_handles.in");
+include!("at_glyph.in");
 include!("at_transforms.in");
+include!("at_conflicts.in");
 include!("at_roster.in");
 include!("at_draw_body.in");
 include!("at_draw.in");
@@ -77,13 +82,19 @@ fn record(name: &str, p: &Plan) {
         assert!(!missing.join("data/Cargo.toml").is_file());
         let requested = [&hello, &missing].map(|app|
             [false, true].map(|compile| app_drawers_requested(p, app, compile)));
+        let entry = [&hello, &missing].map(|app|
+            [false,true].map(|compile|app_canvas(p,app,compile).unwrap().len()));
+        let residents = [None,Some(hello.as_path())].map(|target| {
+            let row=resident_canvas(p,&hello,target).unwrap();
+            (row.has_undrawn,row.single_refusal)
+        });
         let colours = p.nodes.iter().enumerate()
             .filter(|(_, n)| n.node_type == NodeType::Canvas as u8)
             .flat_map(|(i, n)| [(i, "rectangle"), (31, "é\nβ"), (u32::MAX as usize, ""), (usize::MAX, "wide")]
                 .map(|(site, label)| (i, site, hex(label.as_bytes()),
                     check_canvas_colour(p, n, site, label).err().map(|e| hex(e.to_string().as_bytes())))))
             .collect::<Vec<_>>();
-        json!({"requested":requested, "colours":colours})
+        json!({"requested":requested, "colours":colours,"entry":entry,"residents":residents})
     });
     println!("{}", json!({
         "access":name.starts_with("role-").then(|| [selection::accessibility(p),selection::landmarks(p),
@@ -117,6 +128,7 @@ fn main() {
     for (name, plan) in [("bound", &bound), ("submitted", &submitted), ("pad", &pad_without_handler),
                          ("pad-submit", &pad_with_handler), ("no-fields", &no_fields)] {
         record(name, plan);
+        hint_record(plan);
     }
     for app in ["hello", "apple-images", "apple-navigation", "apple-list", "notes", "apple-fields"] {
         let path = exact_apple_tool::root().join(format!("apps/{app}/app.contract"));
@@ -138,6 +150,10 @@ fn main() {
     wake_cases(&bound);
     tier_cases(&bound);
     transform_cases(&bound);
+    conflict_cases(&bound);
+    handle_cases(&bound);
+    ruling_cases(&bound);
+    hint_cases(&bound);
     roster_cases();
     draw_cases();
     worker_cases();

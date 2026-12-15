@@ -1,0 +1,329 @@
+pub fn test_web_data_query() -> bool:
+	if web_data_query_status(expected: b"x", actual: b"x", argc: 1, string_arg: true, length: 16777216)!=0: return false
+	if web_data_query_status(expected: b"x", actual: b"x", argc: 1, string_arg: true, length: 16777217)!=3: return false
+	if web_data_query_status(expected: b"x", actual: b"x", argc: 0, string_arg: true, length: 0)!=3: return false
+	if web_data_query_status(expected: b"x", actual: b"x", argc: 2, string_arg: true, length: 0)!=3: return false
+	if web_data_query_status(expected: b"x", actual: b"x", argc: 1, string_arg: false, length: 0)!=3: return false
+	if web_data_query_status(expected: b"x", actual: b"y", argc: 0, string_arg: false, length: 0)!=1: return false
+	if web_data_query_status(expected: b"x", actual: b"xy", argc: 1, string_arg: true, length: 1)!=1: return false
+	if web_data_query_status(expected: b"x", actual: b"\xff", argc: 1, string_arg: true, length: 1)!=2: return false
+	if web_data_count_read(name: b"\xff", src: b"")!=-2: return false
+	return web_data_query_status(expected: b"\xff", actual: b"x", argc: 1, string_arg: true, length: 1)==2
+
+pub fn test_web_data_specialization() -> bool:
+	if web_data_specialize(names: 0, package: true, mutations: 0, bytes: 0)!=0: return false
+	if web_data_specialize(names: 1, package: true, mutations: 0, bytes: 1024)!=1: return false
+	if web_data_specialize(names: 1, package: false, mutations: 0, bytes: 1024)!=2: return false
+	if web_data_specialize(names: 1, package: false, mutations: 0, bytes: 1025)!=3: return false
+	if web_data_specialize(names: 2, package: false, mutations: 0, bytes: 0)!=3: return false
+	if web_data_specialize(names: 1, package: false, mutations: 1, bytes: 0)!=3: return false
+	if not web_data_read_module(262144) or web_data_read_module(262145): return false
+	if web_data_app_source(name: b"exactPage", fetch: false, module: false): return false
+	if web_data_app_source(name: b"page", fetch: true, module: false): return false
+	if web_data_app_source(name: b"page", fetch: false, module: true): return false
+	if not web_data_app_source(name: b"page", fetch: false, module: false): return false
+	if web_data_app_source(name: b"\xff", fetch: false, module: false): return false
+	for i in 0..<7:
+		if web_data_fixed(reader: i==1, keep: i==2, transient: i==3, placeholder: i==4, each: i/5, gate: i/6)!=(i==0): return false
+	return not web_data_fixed(reader: false, keep: false, transient: false, placeholder: false, each: 0, gate: 1)
+
+pub fn test_web_data_types() -> bool:
+	if web_data_types_check(tools: false, declarations: true, present: true, checked: true)!=1: return false
+	if web_data_types_check(tools: true, declarations: false, present: true, checked: true)!=2: return false
+	if web_data_types_check(tools: true, declarations: true, present: false, checked: true)!=3: return false
+	if web_data_types_check(tools: true, declarations: true, present: true, checked: false)!=4: return false
+	if web_data_types_check(tools: true, declarations: true, present: true, checked: true)!=0: return false
+	var loc: FixedArray[u32,3]=fixed_new()
+	if web_data_location(text: b"x\n\xc3\xa9a", line: 2, column: 2, edit location: loc.as_mut_slice())!=0: return false
+	if loc[0]!=2 or loc[1]!=2 or loc[2]!=1: return false
+	if web_data_location(text: b"x\n\xc3\xa9a", line: 0, column: 5, edit location: loc.as_mut_slice())!=0: return false
+	if loc[0]!=4 or loc[1]!=2 or loc[2]!=2: return false
+	if web_data_location(text: b"abc", line: 8, column: 0, edit location: loc.as_mut_slice())!=0: return false
+	if loc[0]!=3 or loc[1]!=1 or loc[2]!=4: return false
+	if web_data_location(text: b"\xff", line: 1, column: 1, edit location: loc.as_mut_slice())!=2: return false
+	var buf: FixedArray[u8,3]=fixed_new()
+	if web_data_file(path: b"a\\b", edit dst: buf.as_mut_slice())!=3: return false
+	if not buf.as_slice().eq_at(0,b"a/b"): return false
+	if web_data_file(path: b"abcd", edit dst: buf.as_mut_slice())!=-1: return false
+	return web_data_file(path: b"\xff", edit dst: buf.as_mut_slice())==-2
+
+pub fn test_web_data_protocol() -> bool:
+	if web_data_evaluator(override_set: true, packed: true, root_set: true)!=1: return false
+	if web_data_evaluator(override_set: false, packed: true, root_set: true)!=2: return false
+	if web_data_evaluator(override_set: false, packed: false, root_set: true)!=3: return false
+	if web_data_evaluator(override_set: false, packed: true, root_set: false)!=3: return false
+	if web_data_fix(b"toolchain.")!=1 or web_data_fix(b"toolchain")!=3: return false
+	if web_data_fix(b"web.rust-bake-tool")!=2 or web_data_fix(b"\xff")!=0: return false
+	var buf: FixedArray[u8,96]=fixed_new()
+	var off: FixedArray[u32,1]=fixed_new()
+	let data=b"\x220123456789abcdef0123456789abcdef0123456789ABCDEF0123456789ABCDEF\x22\n\x00\xff"
+	if web_data_rust_specialize(response: data, success: true, sent: true, edit digest: buf.as_mut_slice(), edit offset: off.as_mut_slice())!=0: return false
+	if off[0]!=67 or buf[0]!=48 or buf[63]!=70: return false
+	if web_data_rust_specialize(response: b"bad", success: false, sent: false, edit digest: buf.as_mut_slice(), edit offset: off.as_mut_slice())!=1: return false
+	if web_data_rust_specialize(response: b"x\n", success: false, sent: false, edit digest: buf.as_mut_slice(), edit offset: off.as_mut_slice())!=2: return false
+	if web_data_rust_specialize(response: b"x\n", success: true, sent: false, edit digest: buf.as_mut_slice(), edit offset: off.as_mut_slice())!=3: return false
+	if web_data_rust_specialize(response: b"x\n", success: true, sent: true, edit digest: buf.as_mut_slice(), edit offset: off.as_mut_slice())!=4: return false
+	if web_data_rust_specialize(response: b" \x22x\x22\t\n", success: true, sent: true, edit digest: buf.as_mut_slice(), edit offset: off.as_mut_slice())!=5: return false
+	return web_data_rust_specialize(response: b"\x220123456789abcdef0123456789abcdef0123456789ABCDEF0123456789ABCDEG\x22\n", success: true, sent: true, edit digest: buf.as_mut_slice(), edit offset: off.as_mut_slice())==5
+
+pub fn test_web_data_evaluate_cache() -> bool:
+	var request: FixedArray[u8,16]=fixed_new()
+	var cache: FixedArray[u8,20]=fixed_new()
+	if web_rust_bake_entry_evaluate(name: b"xx", args: b"\x06\x00\x00\x00\x00", edit dst: request.as_mut_slice())!=-1: return false
+	if web_rust_bake_entry_evaluate(name: b"x", args: b"", edit dst: request.as_mut_slice())!=-3: return false
+	if web_rust_bake_entry_evaluate(name: b"\xff", args: b"\x06\x00\x00\x00\x00", edit dst: request.as_mut_slice())!=-2: return false
+	if web_rust_bake_entry_evaluate(name: b"x", args: b"\x06\x00\x00\x00\x00", edit dst: request.as_mut_slice())!=16: return false
+	if not request.as_slice().eq_at(0,b"\x07\x02\x00\x00\x00\x02\x01\x00\x00\x00x\x06\x00\x00\x00\x00"): return false
+	if web_data_remember(request: request.as_slice(), edit cache: cache.as_mut_slice(), at: 1)!=-1: return false
+	if web_data_remember(request: request.as_slice(), edit cache: cache.as_mut_slice(), at: 0)!=20: return false
+	if web_data_lookup(cache: cache.as_slice(), request: request.as_slice())!=1: return false
+	if web_data_lookup(cache: b"\x00", request: b"")!=-3: return false
+	if web_data_lookup(cache: b"\x01\x00\x00\x00", request: b"")!=-3: return false
+	if web_data_lookup(cache: b"\x01\x00\x00\x00a\x01\x00\x00\x00b", request: b"b")!=2: return false
+	return web_data_lookup(cache: cache.as_slice(), request: b"") == 0
+
+pub fn test_web_data_fold() -> bool:
+	var code: FixedArray[u8,30]=fixed_new()
+	var positions: FixedArray[u32,2]=fixed_new()
+	var ids: FixedArray[u32,2]=fixed_new()
+	var flags: FixedArray[u32,2]=fixed_new()
+	var steps: FixedArray[u32,18]=fixed_new()
+	code[0]=8
+	code[5]=43
+	code[10]=45
+	code[15]=50
+	code[20]=53
+	code[25]=54
+	code[26]=1
+	flags[0]=1
+	ids[0]=0x01020304
+	if web_data_reads(code: code.as_slice(), edit reads: steps.as_mut_slice())!=18: return false
+	let ok=web_rust_bake_entry_fold(selected: flags.as_slice(), answers: ids.as_slice(), reads: steps.as_slice(), settled: 5, idle: 6, failure: 7, edit positions: positions.as_mut_slice(), edit code: code.as_mut_slice())
+	if ok!=0 or positions[0]!=PLAN_NONE or positions[1]!=0: return false
+	if not code.as_slice().eq_at(0,b"\x07\x04\x03\x02\x01\x07\x06\x00\x00\x00\x07\x06\x00\x00\x00\x07\x07\x00\x00\x00\x07\x05\x00\x00\x00\x36\x00\x00\x00\x00"): return false
+	return true
+
+pub fn test_web_data_fold_refusal() -> bool:
+	var code: FixedArray[u8,5]=fixed_new()
+	var positions: FixedArray[u32,1]=fixed_new()
+	var ids: FixedArray[u32,1]=fixed_new()
+	var flags: FixedArray[u32,1]=fixed_new()
+	var steps: FixedArray[u32,3]=fixed_new()
+	flags[0]=1
+	code[0]=50
+	steps[1]=50
+	if web_rust_bake_entry_fold(selected: flags.as_slice(), answers: ids.as_slice(), reads: steps.as_slice(), settled: 5, idle: 6, failure: PLAN_NONE, edit positions: positions.as_mut_slice(), edit code: code.as_mut_slice())!=3: return false
+	code[0]=42
+	steps[1]=42
+	if web_rust_bake_entry_fold(selected: flags.as_slice(), answers: ids.as_slice(), reads: steps.as_slice(), settled: 5, idle: 6, failure: PLAN_NONE, edit positions: positions.as_mut_slice(), edit code: code.as_mut_slice())!=4: return false
+	steps[0]=1
+	if web_rust_bake_entry_fold(selected: flags.as_slice(), answers: ids.as_slice(), reads: steps.as_slice(), settled: 5, idle: 6, failure: PLAN_NONE, edit positions: positions.as_mut_slice(), edit code: code.as_mut_slice())!=2: return false
+	if web_data_reads(code: b"\x28\xff", edit reads: steps.as_mut_slice())!=-3: return false
+	if web_data_reads(code: b"\x08", edit reads: steps.as_mut_slice())!=-2: return false
+	return web_data_reads(code: b"\x08\x00\x00\x00\x00\x08\x00\x00\x00\x00", edit reads: steps.as_mut_slice())==-1
+
+pub fn test_web_data_orders() -> bool:
+	var types: FixedArray[u32,9]=fixed_new()
+	var fields: FixedArray[u32,6]=fixed_new()
+	var detail: FixedArray[u32,2]=fixed_new()
+	types[0]=1
+	types[1]=1
+	types[3]=2
+	types[5]=2
+	fields[0]=2
+	fields[2]=3
+	fields[3]=2
+	fields[4]=3
+	fields[5]=3
+	let keys=b"\x06\x02\x00\x00\x00\x02\x03\x00\x00\x00lat\x02\x03\x00\x00\x00lon"
+	if web_data_orders(types: types.as_slice(), fields: fields.as_slice(), names: b"latlon", orders: keys, root: 0, edit detail: detail.as_mut_slice())!=0: return false
+	if detail[1]!=1: return false
+	if web_data_orders(types: types.as_slice(), fields: fields.as_slice(), names: b"lonlat", orders: keys, root: 0, edit detail: detail.as_mut_slice())!=1: return false
+	if detail[0]!=1 or detail[1]!=0: return false
+	if web_data_orders(types: types.as_slice(), fields: fields.as_slice(), names: b"latlo", orders: keys, root: 0, edit detail: detail.as_mut_slice())!=3: return false
+	if web_data_orders(types: types.as_slice(), fields: fields.as_slice(), names: b"latlon", orders: b"", root: 0, edit detail: detail.as_mut_slice())!=1: return false
+	if web_data_orders(types: types.as_slice(), fields: fields.as_slice(), names: b"latlon", orders: b"\x06\x02\x00\x00\x00\x02\x03\x00\x00\x00lat\x02\x03\x00\x00\x00lon\x03", root: 0, edit detail: detail.as_mut_slice())!=2: return false
+	return web_data_orders(types: types.as_slice(), fields: fields.as_slice(), names: b"latlon", orders: keys, root: 3, edit detail: detail.as_mut_slice())==3
+
+pub fn test_web_data_asset() -> bool:
+	var sizes: FixedArray[u32,1]=fixed_new()
+	var hash: FixedArray[u8,12]=fixed_new()
+	var path: FixedArray[u8,31]=fixed_new()
+	sizes[0]=3
+	if web_data_prepare(store: b"abc", lengths: sizes.as_slice(), grouped: false, edit hash: hash.as_mut_slice())!=12: return false
+	if not hash.as_slice().eq_at(0,b"ba7816bf8f01"): return false
+	if web_data_asset_path(hash: hash.as_slice(), grouped: true, index: 12, edit dst: path.as_mut_slice())!=31: return false
+	if not path.as_slice().eq_at(0,b"assets/app.ba7816bf8f01/m12.mjs"): return false
+	if web_data_asset_path(hash: hash.as_slice(), grouped: false, index: 12, edit dst: path.as_mut_slice())!=27: return false
+	if not path.as_slice().eq_at(0,b"assets/app.ba7816bf8f01.mjs"): return false
+	if web_data_asset_path(hash: b"ba7816bf8f01", grouped: true, index: 123, edit dst: path.as_mut_slice())!=-1: return false
+	if web_data_asset_path(hash: b"ga7816bf8f01", grouped: true, index: 12, edit dst: path.as_mut_slice())!=-3: return false
+	if web_data_prepare(store: b"ab", lengths: sizes.as_slice(), grouped: false, edit hash: hash.as_mut_slice())!=-3: return false
+	if web_data_prepare(store: b"abcd", lengths: sizes.as_slice(), grouped: false, edit hash: hash.as_mut_slice())!=-3: return false
+	return web_data_prepare(store: b"ab\xff", lengths: sizes.as_slice(), grouped: false, edit hash: hash.as_mut_slice())==-2
+
+pub fn test_web_data_argument_boundaries() -> bool:
+	var types: FixedArray[u32,9]=fixed_new()
+	var fields: FixedArray[u32,1]=fixed_new()
+	var detail: FixedArray[u32,1]=fixed_new()
+	var dst: FixedArray[u8,64]=fixed_new()
+	types[0]=1
+	types[1]=1
+	types[3]=2
+	types[4]=2
+	let expected=b"(v=>v==null?null:(v).slice())(x)"
+	if web_data_encode_arg(types: types.as_slice(), fields: fields.as_slice().take(0), names: b"", ty: 0, value: b"x", depth: 30, pages: true, edit dst: dst.as_mut_slice(), edit detail: detail.as_mut_slice())!=as_i64(expected.len): return false
+	if not dst.as_slice().eq_at(0,expected): return false
+	types[4]=3
+	if web_data_encode_arg(types: types.as_slice(), fields: fields.as_slice().take(0), names: b"", ty: 0, value: b"x", depth: 0, pages: true, edit dst: dst.as_mut_slice(), edit detail: detail.as_mut_slice())!=-3: return false
+	return detail[0]==3
+
+pub fn test_web_data_walk() -> bool:
+	for i in 0..<62:
+		let want=i==0 or i==60 or i==25 or i==31 or i==32 or i==59 or (i>=42 and i<=44)
+		if web_data_dynamic(op: 33, index: i)!=want: return false
+	var resources: FixedArray[u32,5]=fixed_new()
+	var inputs: FixedArray[u32,2]=fixed_new()
+	var slots: FixedArray[u32,6]=fixed_new()
+	var writes: Arena[u8]=arena_new(0)
+	if not writes.push(0) or not writes.push(1): return false
+	resources[4]=1
+	inputs[1]=5
+	slots[1]=5
+	slots[2]=5
+	slots[4]=5
+	slots[5]=5
+	let code=b"\x06\x00\x00\x00\x00\x06\x01\x00\x00\x00"
+	if web_data_known(code:, resources: resources.as_slice(), inputs: inputs.as_slice(), slots: slots.as_slice(), derives: slots.as_slice().take(0), writes:, root: 0)!=1: return false
+	slots[4]=11
+	return web_data_known(code:, resources: resources.as_slice(), inputs: inputs.as_slice(), slots: slots.as_slice(), derives: slots.as_slice().take(0), writes:, root: 0)==3
+
+pub fn test_web_data_edit_bounds() -> bool:
+	if not web_data_forbidden(name: b"\xff", global_ref: true): return false
+	if not web_data_forbidden(name: b"\xff", global_ref: false): return false
+	var row: FixedArray[u32,4]=fixed_new()
+	var edited: FixedArray[u8,1]=fixed_new()
+	row[1]=1
+	row[3]=1
+	if web_data_apply_edits(src: b"x", replacements: b"y", rows: row.as_slice(), edit dst: edited.as_mut_slice())!=1 or edited[0]!=121: return false
+	row[3]=2
+	return web_data_apply_edits(src: b"x", replacements: b"yy", rows: row.as_slice(), edit dst: edited.as_mut_slice())==-1
+
+pub fn test_web_data_fold_lengths() -> bool:
+	var empty: FixedArray[u32,1]=fixed_new()
+	var ids: FixedArray[u32,2]=fixed_new()
+	var pos: FixedArray[u32,2]=fixed_new()
+	var short_pos: FixedArray[u32,1]=fixed_new()
+	var code: FixedArray[u8,4]=fixed_new()
+	var reads: FixedArray[u32,3]=fixed_new()
+	if web_rust_bake_entry_fold(selected: empty.as_slice(), answers: ids.as_slice(), reads: reads.as_slice().take(0), settled: 0, idle: 0, failure: 0, edit positions: short_pos.as_mut_slice(), edit code: code.as_mut_slice())!=2: return false
+	if web_rust_bake_entry_fold(selected: empty.as_slice(), answers: empty.as_slice(), reads: reads.as_slice().take(0), settled: 0, idle: 0, failure: 0, edit positions: pos.as_mut_slice(), edit code: code.as_mut_slice())!=2: return false
+	code[0]=8
+	reads[1]=8
+	return web_rust_bake_entry_fold(selected: ids.as_slice(), answers: ids.as_slice(), reads: reads.as_slice(), settled: 0, idle: 0, failure: 0, edit positions: pos.as_mut_slice(), edit code: code.as_mut_slice())==2
+
+pub fn test_web_data_digest_bounds() -> bool:
+	var dst: FixedArray[u8,64]=fixed_new()
+	var offset: FixedArray[u32,1]=fixed_new()
+	var short_dst: FixedArray[u8,63]=fixed_new()
+	let bytes=b"\x220123456789abcdef0123456789abcdef0123456789ABCDEF0123456789ABCDEF\x22\n"
+	if web_data_rust_specialize(response: bytes, success: true, sent: true, edit digest: dst.as_mut_slice(), edit offset: offset.as_mut_slice())!=0: return false
+	if web_data_rust_specialize(response: b"\x22\x22\n", success: true, sent: true, edit digest: dst.as_mut_slice(), edit offset: offset.as_mut_slice())!=5: return false
+	return web_data_rust_specialize(response: b"\x22\x22\n", success: true, sent: true, edit digest: short_dst.as_mut_slice(), edit offset: offset.as_mut_slice())==6
+
+pub fn test_web_data_providers() -> bool:
+	var indices: FixedArray[u32,6]=fixed_new()
+	var dst: FixedArray[u8,8192]=fixed_new()
+	var tiny: FixedArray[u8,1]=fixed_new()
+	if web_data_emit(edit dst: dst.as_mut_slice(), at: -3, part: b"x")!=-3: return false
+	if web_data_quote(edit dst: dst.as_mut_slice(), at: 0, text: b"-->", slash: false)!=10: return false
+	if not dst.as_slice().eq_at(0,b"\x22--\\u003e\x22"): return false
+	if web_data_quote(edit dst: tiny.as_mut_slice(), at: 0, text: b"x", slash: false)!=-1: return false
+	indices[1]=1
+	indices[2]=1
+	indices[3]=1
+	indices[4]=2
+	let target=b"[\x22x\x22]:(...a)=>$modHost.call(\x22y\x22,\x22\x22,a).then(answer)"
+	let n=web_data_runtime(path: b"", store: b"xy", spans: indices.as_slice(), exports: 1, local: false, keyed: true, pages: true, page_calls: true, edit dst: dst.as_mut_slice())
+	if n<0: return false
+	if base_find(s: dst.as_slice().take(as_u32(n)), needle: target, start: 0)<0: return false
+	return base_find(s: dst.as_slice().take(as_u32(n)), needle: b"familyRows(resources[row.family]);", start: 0)>=0
+
+pub fn test_web_data_message_bounds() -> bool:
+	var buf: FixedArray[u8,3]=fixed_new()
+	if web_data_type_message(status: 2, reason: b"abc", edit dst: buf.as_mut_slice())!=3: return false
+	if web_data_type_message(status: 4, reason: b"\xff", edit dst: buf.as_mut_slice())!=-2: return false
+	if web_data_type_message(status: 4, reason: b"abcd", edit dst: buf.as_mut_slice())!=-1: return false
+	if web_data_type_message(status: 1, reason: b"", edit dst: buf.as_mut_slice())!=-1: return false
+	return web_data_message(prefix: b"abc", suffix: b"", edit dst: buf.as_mut_slice())==3
+
+pub fn test_web_data_asset_frames() -> bool:
+	var n: FixedArray[u32,1]=fixed_new()
+	n[0]=3
+	var hash: FixedArray[u8,12]=fixed_new()
+	var path: FixedArray[u8,32]=fixed_new()
+	if web_data_prepare(store: b"abc", lengths: n.as_slice(), grouped: true, edit hash: hash.as_mut_slice())!=12: return false
+	if not hash.as_slice().eq_at(0,b"c3494ca1a2cf"): return false
+	return web_data_asset_path(hash: b"999999ffffff", grouped: true, index: 0, edit dst: path.as_mut_slice())==30
+
+pub fn test_web_data_wiring() -> bool:
+	var dst: FixedArray[u8,512]=fixed_new()
+	var detail: FixedArray[u32,1]=fixed_new()
+	let keyed=b"function gates(){r.entries||r.platform}function release(){}"
+	let n=web_data_wire(runtime: keyed, enabled: true, delivery: true, keyed: true, pages: false, repeat: false, edit dst: dst.as_mut_slice(), edit detail: detail.as_mut_slice())
+	if n<0 or base_find(s: dst.as_slice().take(as_u32(n)), needle: b"r.entries||r.platform||r.appEsm", start: 0)<0: return false
+	let pair=b"forced.clear();}forced.clear();}function release(){}"
+	let m=web_data_wire(runtime: pair, enabled: true, delivery: true, keyed: false, pages: false, repeat: false, edit dst: dst.as_mut_slice(), edit detail: detail.as_mut_slice())
+	return m>0 and dst.as_slice().eq_at(0,b"appEsmSync();forced.clear();}forced.clear();}")
+
+pub fn test_web_data_selection() -> bool:
+	var spans: FixedArray[u32,10]=fixed_new()
+	var selected: FixedArray[u8,3]=fixed_new()
+	spans[1]=1
+	spans[2]=1
+	spans[3]=2
+	spans[4]=1
+	spans[5]=1
+	spans[6]=3
+	spans[7]=2
+	spans[8]=5
+	spans[9]=1
+	let store=b"abc bca"
+	if web_data_admit_resources(store:, spans: spans.as_slice(), exports: 2, edit selected: selected.as_mut_slice())!=3: return false
+	if selected[0]!=0 or selected[1]!=0 or selected[2]!=0: return false
+	if web_data_page_calls(store:, spans: spans.as_slice(), exports: 2)!=0: return false
+	spans[6]=4
+	spans[8]=6
+	if web_data_admit_resources(store:, spans: spans.as_slice(), exports: 2, edit selected: selected.as_mut_slice())!=3: return false
+	if selected[0]!=0 or selected[1]!=1 or selected[2]!=1: return false
+	if web_data_page_calls(store:, spans: spans.as_slice(), exports: 2)!=1: return false
+	if web_data_admit_resources(store:, spans: spans.as_slice(), exports: 1, edit selected: selected.as_mut_slice())!=-1: return false
+	if web_data_page_calls(store:, spans: spans.as_slice(), exports: 6)!=-3: return false
+	if web_data_page_calls(store: b"abc bc\xff", spans: spans.as_slice(), exports: 2)!=-2: return false
+	if web_data_page_calls(store:, spans: spans.as_slice().take(1), exports: 0)!=-3: return false
+	spans[9]=2
+	return web_data_page_calls(store:, spans: spans.as_slice(), exports: 2)==-3
+
+pub fn test_web_data_derive_walk() -> bool:
+	var resources: FixedArray[u32,5]=fixed_new()
+	var inputs: FixedArray[u32,2]=fixed_new()
+	var rows: FixedArray[u32,3]=fixed_new()
+	var writes: Arena[u8]=arena_new(0)
+	resources[4]=1
+	inputs[1]=5
+	rows[1]=5
+	let code=b"\x07\x00\x00\x00\x00"
+	if web_data_known(code:, resources: resources.as_slice(), inputs: inputs.as_slice(), slots: rows.as_slice().take(0), derives: rows.as_slice(), writes:, root: 0)!=1: return false
+	rows[0]=1
+	if web_data_known(code:, resources: resources.as_slice(), inputs: inputs.as_slice(), slots: rows.as_slice().take(0), derives: rows.as_slice(), writes:, root: 0)!=0: return false
+	resources[3]=1
+	return web_data_known(code:, resources: resources.as_slice(), inputs: inputs.as_slice(), slots: rows.as_slice().take(0), derives: rows.as_slice(), writes:, root: 0)==3
+
+pub fn test_web_data_empty_names() -> bool:
+	var spans: FixedArray[u32,4]=fixed_new()
+	var selected: FixedArray[u8,1]=fixed_new()
+	if web_data_admit_resources(store: b"", spans: spans.as_slice(), exports: 1, edit selected: selected.as_mut_slice())!=1: return false
+	if selected[0]!=1: return false
+	spans[3]=1
+	if web_data_admit_resources(store: b"\xff", spans: spans.as_slice(), exports: 1, edit selected: selected.as_mut_slice())!=-2: return false
+	return web_data_admit_resources(store: b"", spans: spans.as_slice(), exports: 1, edit selected: selected.as_mut_slice())==-3

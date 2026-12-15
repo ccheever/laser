@@ -1,7 +1,7 @@
 use crate::spec::OpSpec;
 #[path = "pack.rs"]
-mod pack;
-mod library {
+pub(crate) mod pack;
+pub(crate) mod library {
     include!("manual.rs");
 }
 use library as k;

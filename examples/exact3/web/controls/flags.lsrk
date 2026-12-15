@@ -1,0 +1,47 @@
+// Bit positions are fixed in oracle/adapter/flags.rs.
+record WebControlsState:
+	selected: bool
+	retired_events: bool
+	unread: bool
+	range: bool
+	range_reader: bool
+	calendar: bool
+	slider_fill: bool
+	range_cancel: bool
+	select: bool
+	text: bool
+	text_rows: bool
+	other_rows: bool
+	fresh_only: bool
+	adopt_discrete: bool
+	cold_ime: bool
+	continuation: bool
+	presses: bool
+	text_node: bool
+	textarea: bool
+	managed_textarea: bool
+	text_writer: bool
+	unbound_text: bool
+	routed: bool
+	editable: bool
+	checked: bool
+	change: bool
+	readers: bool
+	click: bool
+	general_events: bool
+	ordinary: bool
+	gesture_keys: bool
+	freeze_gestures: bool
+	select_change: bool
+	select_default: bool
+	input: bool
+	development: bool
+	removable: bool
+	disabled: bool
+	inert: bool
+	unread_row: bool
+	many: bool
+	audit: bool
+
+fn web_controls_state(bits: u64) -> WebControlsState:
+	return WebControlsState(selected: (bits&1)!=0, retired_events: (bits&2)!=0, unread: (bits&4)!=0, range: (bits&8)!=0, range_reader: (bits&16)!=0, calendar: (bits&32)!=0, slider_fill: (bits&64)!=0, range_cancel: (bits&128)!=0, select: (bits&256)!=0, text: (bits&512)!=0, text_rows: (bits&1024)!=0, other_rows: (bits&2048)!=0, fresh_only: (bits&4096)!=0, adopt_discrete: (bits&8192)!=0, cold_ime: (bits&16384)!=0, continuation: (bits&32768)!=0, presses: (bits&65536)!=0, text_node: (bits&131072)!=0, textarea: (bits&262144)!=0, managed_textarea: (bits&524288)!=0, text_writer: (bits&1048576)!=0, unbound_text: (bits&2097152)!=0, routed: (bits&4194304)!=0, editable: (bits&8388608)!=0, checked: (bits&16777216)!=0, change: (bits&33554432)!=0, readers: (bits&67108864)!=0, click: (bits&134217728)!=0, general_events: (bits&268435456)!=0, ordinary: (bits&536870912)!=0, gesture_keys: (bits&1073741824)!=0, freeze_gestures: (bits&2147483648)!=0, select_change: (bits&4294967296)!=0, select_default: (bits&8589934592)!=0, input: (bits&17179869184)!=0, development: (bits&34359738368)!=0, removable: (bits&68719476736)!=0, disabled: (bits&137438953472)!=0, inert: (bits&274877906944)!=0, unread_row: (bits&549755813888)!=0, many: (bits&1099511627776)!=0, audit: (bits&2199023255552)!=0)

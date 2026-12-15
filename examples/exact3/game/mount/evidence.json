@@ -1,15 +1,25 @@
 {
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "binary_sha256": "d29efbd9b67e7c8ca4df6b91ef1ce596d1ee1afebd48fdec9923db606d7cd157",
+  "binary_sha256": "1f6ab31c7e745abf89d6b8d653bdbb8b99ff57018796332e3dfd0cdea9995c0a",
+  "coverage": {
+    "3": {
+      "files": 17,
+      "lines": 6442
+    },
+    "0": {
+      "files": 1,
+      "lines": 42
+    }
+  },
   "rung1": {
     "command": "laser build api.lsrk --release --lean --emit-abi abi --static-lib libmount.a",
-    "approved": 548,
-    "total": 1291,
-    "residual": 743,
-    "source_sha256": "3a6975cb4ca2cb823ff85e70444c066297e3afd7234e9718044ce592d991b90b"
+    "approved": 558,
+    "total": 1317,
+    "residual": 759,
+    "source_sha256": "e6c2467fe0bb01db5bdfd24b9502bd0ecaa5bec58f25f59ee941ad29fb3a4201"
   },
   "rung2": {
     "commands": [
@@ -18,92 +28,89 @@
       "laser verify suite.lsrk --lean --json",
       "laser test suite.lsrk",
       "laser build suite.lsrk --target=wasm32 --release --lean with test exports, node oracle/run.mjs",
-      "kmutate FILE.lsrk --root . --max 1 --seed 1 --run 'python3 -B oracle/seeds.py MODULE'"
+      "kmutate FILE.lsrk --root . --max 40 --seed 1 --run 'mutation-pilot SOURCES CASES' (oracle/seeds.py)"
     ],
     "stock_vectors": {
       "forecast": 55,
       "endpoints": 12,
       "ledger": 17
     },
-    "native_three_arm": 85,
-    "wasm_passed": 85,
+    "native_three_arm": 107,
+    "wasm_passed": 107,
     "wasm_lean": {
-      "approved": 1126,
-      "residual": 758
+      "approved": 1719,
+      "residual": 776
     },
     "native_lean": {
-      "approved": 1126,
-      "residual": 758
+      "approved": 1719,
+      "residual": 776
     },
-    "seeded": 10,
-    "refused": [
+    "seeded": 385,
+    "refused": 379,
+    "equivalent": [
       {
         "file": "forecast.lsrk",
-        "line": "55",
-        "was": "op==8",
-        "became": "false"
+        "line": "26",
+        "was": ">",
+        "became": ">=",
+        "reason": "At equality the assignment writes the unchanged period."
       },
       {
-        "file": "record.lsrk",
-        "line": "7",
-        "was": "op==1",
-        "became": "true"
+        "file": "forecast.lsrk",
+        "line": "28",
+        "was": "<",
+        "became": "<=",
+        "reason": "At equality the assignment writes the unchanged delay."
       },
       {
-        "file": "channel.lsrk",
-        "line": "44",
-        "was": "==",
-        "became": "!="
-      },
-      {
-        "file": "windows.lsrk",
-        "line": "70",
-        "was": "w[j+3]==0",
-        "became": "true"
+        "file": "forecast.lsrk",
+        "line": "36",
+        "was": "<",
+        "became": "<=",
+        "reason": "At equality the assignment writes the unchanged deadline."
       },
       {
         "file": "ledger.lsrk",
-        "line": "69",
-        "was": ">",
-        "became": ">="
+        "line": "72",
+        "was": "<=",
+        "became": "<",
+        "reason": "Equal stamps are identical u64 values. Moving one through equal neighbors leaves the same sorted slice."
       },
       {
         "file": "host.lsrk",
-        "line": "198",
-        "was": "s[GM_ASKING_F]==enabled",
-        "became": "true"
+        "line": "234",
+        "was": "<",
+        "became": "<=",
+        "reason": "At equality the submission id stays the same."
       },
       {
         "file": "mount.lsrk",
-        "line": "240",
-        "was": "pc==71",
-        "became": "true"
-      },
-      {
-        "file": "lifecycle.lsrk",
-        "line": "205",
-        "was": "pc==178",
-        "became": "true"
-      },
-      {
-        "file": "replies.lsrk",
-        "line": "209",
-        "was": "pc==320",
-        "became": "true"
-      },
-      {
-        "file": "step.lsrk",
-        "line": "21",
-        "was": "==",
-        "became": "!="
+        "line": "145",
+        "was": ">",
+        "became": ">=",
+        "reason": "When counts are equal the difference is zero, the initial value of consumed."
       }
-    ]
+    ],
+    "refused_by_file": {
+      "channel.lsrk": 40,
+      "forecast.lsrk": 37,
+      "host.lsrk": 39,
+      "ledger.lsrk": 39,
+      "lifecycle.lsrk": 40,
+      "mount.lsrk": 39,
+      "record.lsrk": 25,
+      "replies.lsrk": 40,
+      "step.lsrk": 40,
+      "windows.lsrk": 40
+    },
+    "mutations_sha256": "06e2db218acce525aef618bda75b450092cf143be792f6199117f110bcbc4caa"
   },
   "rung3": {
     "commands": [
       "cargo test --offline --locked -p exact-game-mount",
       "cargo test --offline --locked -p exact-game-hosted",
       "cargo test --offline --locked -p exact-game-mount --test mutations the_holder_returns -- --ignored",
+      "rustc oracle/limits.rs with stock and adapter, comparing stdout",
       "rustc --test drive.rs with instrumented script (separate driver)",
       "rustc --cfg exact_game_two_contacts --test drive.rs with matching library",
       "rustc --test drive.rs with gm_step bypassed"
@@ -133,6 +140,30 @@
         "ok": 118,
         "ignored": 0
       },
+      "public_limits": 28,
+      "completed_bindings": [
+        "gh_pixels",
+        "gm_accept",
+        "gm_admit",
+        "gm_answer",
+        "gm_batch_fits",
+        "gm_bound",
+        "gm_cap",
+        "gm_channel",
+        "gm_commit",
+        "gm_completion",
+        "gm_forecast",
+        "gm_nanos",
+        "gm_observe",
+        "gm_offer",
+        "gm_picture",
+        "gm_record",
+        "gm_replace",
+        "gm_step",
+        "gm_wait",
+        "gm_wall",
+        "gm_windows"
+      ],
       "callbacks": 31536,
       "traced_tests": 106,
       "sha256": "bed45ae625e423ac89b4269b5cebedd8803e17ba8ff96a811e1a7d8dad21b1c5"

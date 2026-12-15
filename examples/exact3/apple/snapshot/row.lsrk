@@ -1,0 +1,7 @@
+from "types.lsrk" import AppleReorderRow
+
+// An external visitor already carries geometry. The scene lookup supplies a
+// slot box or the list insertion point. All IDs and flags are wire values.
+pub fn apple_snapshot_layout(row: AppleReorderRow, mounted: u64, external: bool) -> AppleReorderRow:
+	if external: return row
+	return AppleReorderRow(node: row.node, role: row.role, parent_list: row.parent_list, row_node: row.row_node, flags: row.flags, index: row.index, id_len: row.id_len, row_y: as_u32(mounted), row_height: as_u32(mounted>>32))

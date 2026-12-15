@@ -33,3 +33,13 @@ class	private_modes	aa_protection	return 4	return 5
 query	query	aa_security	\x04\x07	\x04\x08
 change	query	aa_security	s: b"\x05\x06"	s: b"\x05\x05"
 success	query	aa_sec_success	status==0	status==1
+copy_empty	query_1_0	aa_sec_step	length==0	length==1
+copy_bytes	query_1_1	aa_sec_step	length==0	length<=1
+failed_copy	query_1_3	aa_sec_step	if ok: return 12	if not ok: return 12
+drop_result	query_1_2	aa_sec_step	if phase==13: return 14	if phase==13: return 16
+release_account	query_2_0	aa_sec_step	if phase==5: return 6	if phase==5: return 9
+drop_value	query_2_3	aa_sec_step	kind==2 or kind==3: return 17	kind==3: return 17
+drop_changes	query_3_3	aa_sec_step	if phase==10: return 15	if phase==10: return 16
+delete_request	query_5_0	aa_sec_step	if kind==5: return 11	if kind==5: return 9
+publish	query_5_3	aa_sec_step	if ok: return 20	if not ok: return 20
+transfer	query_transfer	aa_sec_step	if kind==6: return 18	if kind==6: return 4

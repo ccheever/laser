@@ -1,0 +1,122 @@
+// A successful publication row returns sample and filename in one buffer.
+// The caller keeps the ordered set of earlier outputs, including pages
+// expanded by the static-pages owner. Negative results discard this row.
+fn web_routing_literal(pattern: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if pattern.len==0 or pattern[0]!=47: return false
+	if pattern.len==1: return true
+	var separator=true
+	for i in 1..<pattern.len:
+		let c=pattern[i]
+		if c==47:
+			if separator: return false
+			separator=true
+		else:
+			if not ((c>=65 and c<=90) or (c>=97 and c<=122) or (c>=48 and c<=57) or c==45 or c==95): return false
+			separator=false
+	return not separator
+
+fn web_routing_missing(literal: bool, text: Slice[u8], offsets: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not web_routing_offsets(text:, offsets:): return -2
+	let missing=b"/__exact_notfound"
+	var p=web_routing_put(edit dst:, p: 0, s: missing)
+	if literal:
+		while p>=0:
+			if web_routing_lookup(text:, offsets:, key: dst.take(as_u32(p)))==4294967295: return p
+			p=web_routing_put(edit dst:, p:, s: b"_")
+	else:
+		var depth: u32=0
+		for i in 1..<offsets.len:
+			var count: u32=1
+			for j in offsets[i-1]..<offsets[i]:
+				if text[j]==47: count+=1
+			if depth<count: depth=count
+		for i in 0..<depth:
+			p=web_routing_put(edit dst:, p:, s: missing)
+	return p
+
+// Flags in order are literal, exact paths, notfound, build, pages, joined.
+// Status -4 non-build notfound, -5 request-time enumeration, -6 external
+// pages, -7 host needs patterns. Kind 1 shell, 2 escape redirect, 3 missing.
+@export_abi
+pub fn web_routing_publication(flags, index: u32, pattern, text: Slice[u8], offsets: Slice[u32], edit meta: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if flags>=64: return -3
+	if meta.len<2: return -1
+	if not web_routing_valid(pattern): return -2
+	let literal=(flags&1)!=0
+	let build=(flags&8)!=0
+	let pages=(flags&16)!=0
+	if not literal and pages: return -6
+	if (flags&4)!=0:
+		if pages or (not build and (literal or (flags&32)==0)): return -4
+		let n=web_routing_missing(literal:, text:, offsets:, edit dst:)
+		if n<0: return n
+		meta[0]=as_u32(n)
+		meta[1]=3
+		return web_routing_put(edit dst:, p: n, s: b"404.html")
+	if literal and (not build or pages or not web_routing_literal(pattern)): return -5
+	var parameter=false
+	var p: i64=0
+	var i: u32=0
+	while i<pattern.len:
+		if pattern[i]==47:
+			p=web_routing_put(edit dst:, p:, s: b"/")
+			i+=1
+		else:
+			let start=i
+			while i<pattern.len and pattern[i]!=47: i+=1
+			if pattern[start]==58:
+				if (flags&2)!=0: return -7
+				parameter=true
+				p=web_routing_put(edit dst:, p:, s: b"__exact_param")
+			else:
+				p=web_routing_put(edit dst:, p:, s: pattern.tail(start).take(i-start))
+	if p<0: return p
+	meta[0]=as_u32(p)
+	if parameter:
+		meta[1]=1
+		p=web_routing_put(edit dst:, p:, s: b"routes/")
+		p=web_routing_num(edit dst:, p:, x: index)
+		return web_routing_put(edit dst:, p:, s: b".html")
+	if pattern.len==1 and pattern[0]==47:
+		meta[1]=0
+		return web_routing_put(edit dst:, p:, s: b"index.html")
+	meta[1]=2
+	var lo: u32=0
+	var hi=pattern.len
+	while lo<hi and pattern[lo]==47: lo+=1
+	while hi>lo and pattern[hi-1]==47: hi-=1
+	p=web_routing_put(edit dst:, p:, s: pattern.tail(lo).take(hi-lo))
+	return web_routing_put(edit dst:, p:, s: b"/index.html")
+
+fn web_routing_json_string(p: i64, s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if p<0: return p
+	let n=base_quote(s:, edit dst: dst.tail_mut(as_u32(p)))
+	if n<0: return n
+	return p+n
+
+// Serialize the two locally owned row shapes in serde_json map order.
+@export_abi
+pub fn web_routing_manifest(redirect: u8, status: u32, pattern, target, mapping: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if redirect>1 or (redirect==0 and (mapping.len!=0 or status!=0)): return -3
+	var p=web_routing_put(edit dst:, p: 0, s: b"{")
+	if redirect==0:
+		p=web_routing_put(edit dst:, p:, s: b"\"document\":")
+		p=web_routing_json_string(p:, s: target, edit dst:)
+		p=web_routing_put(edit dst:, p:, s: b",")
+	else if mapping.len>0:
+		p=web_routing_put(edit dst:, p:, s: b"\"param_map\":")
+		p=web_routing_json_string(p:, s: mapping, edit dst:)
+		p=web_routing_put(edit dst:, p:, s: b",")
+	p=web_routing_put(edit dst:, p:, s: b"\"pattern\":")
+	p=web_routing_json_string(p:, s: pattern, edit dst:)
+	if redirect==1:
+		p=web_routing_put(edit dst:, p:, s: b",\"redirect\":")
+		p=web_routing_json_string(p:, s: target, edit dst:)
+		p=web_routing_put(edit dst:, p:, s: b",\"status\":")
+		p=web_routing_num(edit dst:, p:, x: status)
+	return web_routing_put(edit dst:, p:, s: b"}")

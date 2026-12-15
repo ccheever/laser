@@ -9,7 +9,12 @@ import viewport_tests
 import wake_tests
 import kind_tests
 import tier_tests
+import hint_tests
+import ruling_tests
+import handle_tests
+import glyph_tests
 import transform_tests
+import conflict_tests
 import roster_tests
 import draw_tests
 import worker_tests
@@ -47,7 +52,10 @@ def source():
     parts.append(selected(text, "BASE_PAGES BASE_FLAGS base_flags base_whitespace"))
     parts.append(text[text.index("pub fn base_scalar"):text.index("// Case data")])
     parts.append(selected(text, "base_emit base_encode_scalar"))
-    parts.append(selected((vendor / "base/json.lsrk").read_text(), "base_space base_unit"))
+    for base in ["json", "number", "pull"]:
+        path = vendor / f"base/{base}.lsrk"
+        body = declarations(path, path.read_text())
+        parts.append("\n".join(line for line in body.splitlines() if not line.startswith('from "')))
     parts.extend([(vendor / "base/fields.lsrk").read_text(),
                   (vendor / "base/cursor.lsrk").read_text().split("\n", 1)[1],
                   (vendor / "base/radix.lsrk").read_text()])
@@ -113,6 +121,12 @@ pub fn test_at_selection_stat_request() -> bool:
 	var exact: FixedArray[u8, 15]=fixed_new()
 	short[0]=33
 	path[0]=55
+	if at_selection_canvas_entry(nodes: b"", resident: true, compile_only: false, completion: 0, edit path: path.as_mut_slice())!=2: return false
+	if at_selection_canvas_entry(nodes: b"", resident: false, compile_only: true, completion: 0, edit path: path.as_mut_slice())!=0: return false
+	if at_selection_canvas_entry(nodes: b"", resident: false, compile_only: false, completion: 0, edit path: short.as_mut_slice())!=-15: return false
+	if short[0]!=33 or path[0]!=55: return false
+	if at_selection_canvas_entry(nodes: b"", resident: false, compile_only: false, completion: 0, edit path: exact.as_mut_slice())!=15: return false
+	if not exact.as_slice().eq_at(0,b"data/Cargo.toml"): return false
 	path[15]=88
 	if at_selection_app_drawers_requested(nodes: b"", compile_only: true, completion: 0, edit path: path.as_mut_slice())!=0: return false
 	if path[0]!=55: return false
@@ -144,8 +158,23 @@ fn at_test_words(raw: Slice[u8], edit words: Slice[u32]) -> bool:
         if "roster" in row:
             parts.append(roster_tests.test_lines(i, row, byte_literal))
             continue
+        if "pan_masks" in row or "gesture_styles" in row:
+            parts.append(conflict_tests.test_lines(i, row, byte_literal))
+            continue
         if "transforms" in row:
             parts.append(transform_tests.test_lines(i, row, byte_literal))
+            continue
+        if "glyph" in row:
+            parts.append(glyph_tests.test_lines(i,row,byte_literal))
+            continue
+        if "invalid_handles" in row:
+            parts.append(handle_tests.test_lines(i,row,byte_literal))
+            continue
+        if "rulings" in row:
+            parts.append(ruling_tests.test_lines(i,row,byte_literal))
+            continue
+        if "native_hints" in row and "tabs" in row:
+            parts.append(hint_tests.test_lines(i,row,byte_literal))
             continue
         if "display_rows" in row:
             parts.append(tier_tests.test_lines(i, row, byte_literal))
@@ -221,6 +250,9 @@ fn at_test_words(raw: Slice[u8], edit words: Slice[u32]) -> bool:
                 for compile_only, answer in enumerate(answers):
                     args = f"nodes:, compile_only: {str(bool(compile_only)).lower()}, completion: {mode+1}, edit path: path.as_mut_slice()"
                     check("app_drawers_requested", args, int(answer))
+                    check("canvas_entry",args.replace("nodes:,","nodes:, resident: false,"),canvas["entry"][mode][compile_only])
+            assert canvas["residents"]==[[True,None],[True,"same"]]
+            check("canvas_entry","nodes:, resident: true, compile_only: false, completion: 0, edit path: path.as_mut_slice()",2)
             for j, (index, site, name, error) in enumerate(canvas["colours"]):
                 n = len(error or "") // 2
                 lines += [f"\tvar dst{j}: FixedArray[u8, {n+1}]=fixed_new()", f"\tdst{j}[{n}]=88"]

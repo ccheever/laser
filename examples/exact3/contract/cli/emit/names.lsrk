@@ -1,0 +1,74 @@
+const CLI_EMIT_WORDS: Slice[u8]=b"as async await box break const continue dyn else enum extern false fn for gen if impl in let loop match mod move mut pub ref return static struct trait true try type unsafe use where while yield abstract become do final macro override priv typeof unsized virtual union"
+
+fn cli_emit_word(s, words: Slice[u8]) -> bool:
+	facets fuel
+	if s.len==0: return false
+	var start: u32=0
+	for i in 0..<words.len:
+		if words[i]==32:
+			if i-start==s.len and words.eq_at(start,s): return true
+			start=i+1
+	return words.len-start==s.len and words.eq_at(start,s)
+
+fn cli_emit_digit(c: u8) -> bool:
+	return c>=48 and c<=57
+
+fn cli_emit_letter(c: u8) -> bool:
+	return (c>=65 and c<=90) or (c>=97 and c<=122)
+
+fn cli_emit_ident(s: Slice[u8], field: bool, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var scoped=false
+	if not field:
+		for i in 1..<s.len:
+			if s[i]==95 and s[i-1]==95: scoped=true
+	var n: u32=0
+	var boundary=true
+	for i in 0..<s.len:
+		var c=s[i]
+		if not cli_emit_letter(c) and not cli_emit_digit(c):
+			if scoped:
+				boundary=true
+				continue
+			if field and n>0 and dst[n-1]==95: continue
+			if c>=128 and c<192: continue
+			c=95
+		if field and c>=65 and c<=90:
+			if n>0 and dst[n-1]!=95:
+				if n==dst.len: return -1
+				dst[n]=95
+				n+=1
+			c+=32
+		if scoped and boundary and c>=97 and c<=122: c-=32
+		if n==dst.len: return -1
+		dst[n]=c
+		n+=1
+		boundary=false
+	var prefix: u32=0
+	var suffix=false
+	if n==0 or cli_emit_digit(dst[0]) or (n==1 and dst[0]==95):
+		prefix=1
+		suffix=true
+	else:
+		if cli_emit_word(s: dst.take(n), words: b"self super crate Self"): suffix=true
+		if cli_emit_word(s: dst.take(n), words: CLI_EMIT_WORDS): prefix=2
+	if prefix>dst.len-n: return -1
+	if prefix!=0:
+		for j in 0..<n:
+			dst[n-1-j+prefix]=dst[n-1-j]
+		dst[0]=95
+		if prefix==2:
+			dst[0]=114
+			dst[1]=35
+		n+=prefix
+	if suffix:
+		if n==dst.len: return -1
+		dst[n]=95
+		n+=1
+	return as_i64(n)
+
+@export_abi
+pub fn cli_emit_name(s: Slice[u8], field: bool, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(s)!=as_u64(s.len): return -2
+	return cli_emit_ident(s:, field:, edit dst:)

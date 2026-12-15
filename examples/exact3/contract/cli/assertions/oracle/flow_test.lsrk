@@ -1,0 +1,107 @@
+fn cli_check_flow(lhs, rhs, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u32,6]=fixed_new()
+	var stack: FixedArray[u32,256]=fixed_new()
+	var dst: FixedArray[u8,512]=fixed_new()
+	if cli_assert_step(op: 0,code: 0,count: 0,pair: false,lhs:,rhs:,detail: b"",edit state: s.as_mut_slice(),edit stack: stack.as_mut_slice(),edit dst: dst.as_mut_slice())!=1: return false
+	if cli_assert_step(op: 1,code: 0,count: 1,pair: false,lhs:,rhs:,detail: b"",edit state: s.as_mut_slice(),edit stack: stack.as_mut_slice(),edit dst: dst.as_mut_slice())!=2: return false
+	var op: u32=2
+	if rhs.len!=0:
+		op=cli_assert_step(op: 2,code: 0,count: 0,pair: true,lhs:,rhs: b"",detail: b"",edit state: s.as_mut_slice(),edit stack: stack.as_mut_slice(),edit dst: dst.as_mut_slice())
+		if op!=3: return false
+	if expected.len!=0:
+		if cli_assert_step(op:,code: 0,count: 0,pair: false,lhs:,rhs:,detail: b"",edit state: s.as_mut_slice(),edit stack: stack.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(expected.len-1))!=250: return false
+		if s[0]!=op or s[2]!=0: return false
+	let next=cli_assert_step(op:,code: 0,count: 0,pair: false,lhs:,rhs:,detail: b"",edit state: s.as_mut_slice(),edit stack: stack.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(expected.len))
+	if expected.len==0: return next==100 and s[2]==1
+	if next!=4 or s[4]!=1 or s[5]!=expected.len or not dst.as_slice().eq_at(0,expected): return false
+	return cli_assert_step(op: 4,code: 0,count: 0,pair: false,lhs:,rhs:,detail: b"",edit state: s.as_mut_slice(),edit stack: stack.as_mut_slice(),edit dst: dst.as_mut_slice())==101 and s[3]==1
+
+pub fn test_cli_cache_lifetime() -> bool:
+	facets no_gc, fuel
+	var cells: FixedArray[u32,3]=fixed_new()
+	if cli_assert_cache(op: 0,index: 0,name: b"@data_x",edit cells: cells.as_mut_slice().take_mut(0))!=0xffffffff: return false
+	if cli_assert_cache(op: 0,index: 2,name: b"@data_x",edit cells: cells.as_mut_slice())!=0xffffffff: return false
+	if cli_assert_cache(op: 2,index: 0,name: b"@data_x",edit cells: cells.as_mut_slice())!=0xffffffff: return false
+	if cli_assert_cache(op: 0,index: 0,name: b"x",edit cells: cells.as_mut_slice())!=0xffffffff: return false
+	if cli_assert_cache(op: 0,index: 1,name: b"@data_a",edit cells: cells.as_mut_slice())!=0: return false
+	if cli_assert_cache(op: 1,index: 1,name: b"@data_a",edit cells: cells.as_mut_slice())!=1: return false
+	if cli_assert_cache(op: 0,index: 1,name: b"@data_a",edit cells: cells.as_mut_slice())!=1: return false
+	if cli_assert_cache(op: 1,index: 0,name: b"@data_b",edit cells: cells.as_mut_slice())!=2: return false
+	if cli_assert_cache(op: 0,index: 0,name: b"@data_b",edit cells: cells.as_mut_slice())!=2: return false
+	cells[0]=3
+	if cli_assert_cache(op: 0,index: 0,name: b"@data_b",edit cells: cells.as_mut_slice())!=0xffffffff: return false
+	cells[0]=0
+	return cli_assert_cache(op: 0,index: 0,name: b"@data_b",edit cells: cells.as_mut_slice())==0xffffffff
+
+fn cli_flow_error(op,code,count: u32,edit s: Slice[u32], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var stack: FixedArray[u32,2]=fixed_new()
+	return cli_assert_step(op:,code:,count:,pair: false,lhs: b"",rhs: b"",detail: b"error",edit state: s,edit stack: stack.as_mut_slice(),edit dst:)
+
+pub fn test_cli_flow_failures() -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u32,6]=fixed_new()
+	var dst: FixedArray[u8,128]=fixed_new()
+	if cli_flow_error(op: 0,code: 0,count: 0,edit s: s.as_mut_slice().take_mut(5),edit dst: dst.as_mut_slice())!=250: return false
+	for i in 0..<3:
+		if cli_flow_error(op: 0,code: 0,count: 0,edit s: s.as_mut_slice(),edit dst: dst.as_mut_slice())!=1: return false
+		if cli_flow_error(op: 2,code: 0,count: 1,edit s: s.as_mut_slice(),edit dst: dst.as_mut_slice())!=254: return false
+		let status=cli_flow_error(op: 1,code: i,count: 0,edit s: s.as_mut_slice(),edit dst: dst.as_mut_slice())
+		if i<2 and status!=100+i: return false
+		if i==2 and status!=254: return false
+	if cli_flow_error(op: 1,code: 0,count: 7,edit s: s.as_mut_slice(),edit dst: dst.as_mut_slice())!=2: return false
+	if cli_flow_error(op: 2,code: 8,count: 0,edit s: s.as_mut_slice(),edit dst: dst.as_mut_slice())!=254: return false
+	for i in 1..<8:
+		if cli_flow_error(op: 2,code: i,count: 0,edit s: s.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(1))!=250: return false
+		if cli_flow_error(op: 2,code: i,count: 0,edit s: s.as_mut_slice(),edit dst: dst.as_mut_slice())!=4: return false
+		if i<3 and s[4]!=2: return false
+		if i>=3 and s[4]!=3: return false
+		if i==1 and not dst.as_slice().eq_at(0,b"failed to decode compile-time assertion bytecode: error"): return false
+		if i>1 and not dst.as_slice().eq_at(0,b"compile-time assertion trapped during evaluation: error"): return false
+		let next=cli_flow_error(op: 4,code: 0,count: 0,edit s: s.as_mut_slice(),edit dst: dst.as_mut_slice())
+		if i==7 and next!=101: return false
+		if i<7 and next!=2: return false
+		if s[2]!=i or s[3]!=i: return false
+	return true
+
+pub fn test_cli_why_requests() -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u32,4]=fixed_new()
+	if cli_why_step(op: 0,tag: false,units: 0,edit s: s.as_mut_slice().take_mut(3))!=250: return false
+	if cli_why_step(op: 0,tag: false,units: 0,edit s: s.as_mut_slice())!=1: return false
+	if cli_why_step(op: 2,tag: true,units: 0,edit s: s.as_mut_slice())!=254: return false
+	if cli_why_step(op: 1,tag: true,units: 0,edit s: s.as_mut_slice())!=101: return false
+	if cli_why_step(op: 0,tag: true,units: 0,edit s: s.as_mut_slice())!=2: return false
+	if cli_why_step(op: 2,tag: true,units: 0,edit s: s.as_mut_slice())!=101: return false
+	for mode in 0..<5:
+		let inline=mode>0
+		let start=cli_why_step(op: 0,tag: inline,units: 0,edit s: s.as_mut_slice())
+		if inline and start!=2: return false
+		if not inline and cli_why_step(op: 1,tag: false,units: 0,edit s: s.as_mut_slice())!=2: return false
+		if cli_why_step(op: 2,tag: false,units: 0,edit s: s.as_mut_slice())!=3: return false
+		let canonical=cli_why_step(op: 3,tag: mode==1,units: 0,edit s: s.as_mut_slice())
+		if mode==0 and canonical!=6: return false
+		if mode==1 and canonical!=5: return false
+		if mode>1 and cli_why_step(op: 4,tag: false,units: 0,edit s: s.as_mut_slice())!=5: return false
+		if inline and cli_why_step(op: 5,tag: false,units: 0,edit s: s.as_mut_slice())!=6: return false
+		let loaded=cli_why_step(op: 6,tag: mode>=3,units: 0,edit s: s.as_mut_slice())
+		if mode<3:
+			if loaded!=7: return false
+			if cli_why_step(op: 7,tag: false,units: 0,edit s: s.as_mut_slice())!=8: return false
+			let result=cli_why_step(op: 8,tag: mode==2,units: 0,edit s: s.as_mut_slice())
+			if mode<2 and result!=100: return false
+			if mode==2 and result!=101: return false
+		else:
+			if loaded!=9: return false
+			if mode==3:
+				if cli_why_step(op: 9,tag: false,units: 0,edit s: s.as_mut_slice())!=101: return false
+			else:
+				if cli_why_step(op: 9,tag: false,units: 2,edit s: s.as_mut_slice())!=10: return false
+				if cli_why_step(op: 10,tag: true,units: 0,edit s: s.as_mut_slice())!=10: return false
+				if s[3]!=1: return false
+				if cli_why_step(op: 10,tag: false,units: 0,edit s: s.as_mut_slice())!=11: return false
+				if cli_why_step(op: 11,tag: false,units: 0,edit s: s.as_mut_slice())!=12: return false
+				if cli_why_step(op: 12,tag: true,units: 0,edit s: s.as_mut_slice())!=101: return false
+				if s[3]!=2: return false
+	return true

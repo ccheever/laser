@@ -20,5 +20,11 @@ owners.lsrk	74	34	e!=0	false	All old tickets are either spent on retained activa
 owners.lsrk	80	39	or	and	Fresh tickets always deliver once. The second call on a spent ticket returns false without a write, so short-circuiting it preserves the measured count and ticket state.
 prefix.lsrk	4	2	loc_failed(a)	false	A refused read yields no usable wire. Its empty path cannot match the prefix. The caller sees the same pending refusal before consuming a wire.
 store.lsrk	63	7	<=	<	At equal bounds the general path allocates the same empty buffer and copies zero bytes.
-vendor/base/001/text.lsrk	76	22	<	<=	At end of input base_scalar returns 0xffffffff. The error arm then returns the current offset, equal to the successful length.
+vendor/base/text.lsrk	76	22	<	<=	At end of input base_scalar returns 0xffffffff. The error arm then returns the current offset, equal to the successful length.
 codec.lsrk	169	initial-32	<	<=	The extra equality case assigns the same row handle to found.
+declared.lsrk	160	1	frag	true	loc_open(frag: false) rejects '#' with Syntax (a[2]==2) before loc_fallback is entered, so whenever frag is false cut equals loc_len(s) and loc_sub(s, 0, cut) equals s.
+model.lsrk	137	1	e!=0	false	Every reader of loc_pages checks membership or duplicate presence via linear scan regardless of order, so prepending instead of sorted insertion changes no observable result.
+model.lsrk	138	1	loc_less(a: a, s: k, t: loc_key(a: a, e: e))	false	Every reader of loc_pages checks membership or duplicate presence regardless of order, so insertion order changes no observable result.
+model.lsrk	193	1	loc_tag(a: a, e: d)!=5	false	For all non-Enum parameters loc_definitions stores variants=0, so falling through to the variant loop has x==0 and y==0 and returns true.
+model.lsrk	290	1	static_check	true	loc_check_patterns is only called from index.lsrk with static_check: true; non-static overlap is checked in loc_index_patterns.
+model.lsrk	293	1	loc_pages(a: a, row: x)==0 and loc_pages(a: a, row: y)==0 and loc_intersects(a: a, x: x, y: y, typed: true)	false	Unreachable else branch because loc_check_patterns is only called with static_check: true.

@@ -1,0 +1,113 @@
+from "text.lsrk" import base_compare
+
+// Variable text fields use adjacent offsets in the draft's byte store.
+fn web_routing_offsets(text: Slice[u8], offsets: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if offsets.len==0 or offsets[0]!=0: return false
+	for i in 1..<offsets.len:
+		let a=offsets[i-1]
+		let b=offsets[i]
+		if a>b or b>text.len: return false
+		if not web_routing_valid(text.tail(a).take(b-a)): return false
+	return offsets[offsets.len-1]==text.len
+
+fn web_routing_field(text: Slice[u8], offsets: Slice[u32], k: u32, p: i64, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let a=offsets[k]
+	return web_routing_put(edit dst:, p:, s: text.tail(a).take(offsets[k+1]-a))
+
+fn web_routing_lookup(text: Slice[u8], offsets: Slice[u32], key: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	for i in 1..<offsets.len:
+		let a=offsets[i-1]
+		if offsets[i]-a==key.len and text.eq_at(a,key): return i-1
+	return 4294967295
+
+// The caller asks for dependencies only for surviving rows. A gate
+// result of zero is unknown, one false and two true.
+@export_abi
+pub fn web_routing_initial(flags: u32, gates: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if flags>7: return -3
+	if flags!=7: return 0
+	for i in 0..<gates.len:
+		if gates[i]>2: return -3
+		if gates[i]!=1: return 1
+	return 0
+
+@export_abi
+pub fn web_routing_entry(flags: u32, name, text: Slice[u8], ends, policy: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if flags>63: return -3
+	if flags!=7: return 0
+	if ends.len==0 or ends.len-1!=policy.len: return -3
+	if not web_routing_valid(name) or not web_routing_offsets(text:, offsets: ends): return -2
+	for i in 0..<policy.len:
+		if policy[i]>3: return -3
+		if policy[i]==1 or policy[i]==2:
+			if ends[i+1]-ends[i]==name.len and text.eq_at(ends[i],name): return as_i64(i)+1
+	return 0
+
+@export_abi
+pub fn web_routing_resource(gate: u32, resource, table: Slice[u8], ends, pages, allowed: Slice[u32], guarded: u8) -> i64:
+	facets no_gc, fuel
+	if gate>2 or guarded>1: return -3
+	if gate==1: return 0
+	if not web_routing_valid(resource) or not web_routing_offsets(text: table, offsets: ends): return -2
+	let index=web_routing_lookup(text: table, offsets: ends, key: resource)
+	if index==4294967295: return -3
+	for i in 0..<pages.len:
+		if index>=pages[i]: return 0
+	if guarded==1:
+		for i in 0..<allowed.len:
+			if allowed[i]==index: return as_i64(index)+1
+		return 0
+	return as_i64(index)+1
+
+@export_abi
+pub fn web_routing_source(source, table: Slice[u8], ends: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if not web_routing_valid(source) or not web_routing_offsets(text: table, offsets: ends): return -2
+	let index=web_routing_lookup(text: table, offsets: ends, key: source)
+	if index==4294967295: return -3
+	return as_i64(index)
+
+@export_abi
+pub fn web_routing_supported(body, headers: Slice[u8], kinds: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if not web_routing_valid(body) or not web_routing_valid(headers): return -2
+	for i in 0..<headers.len:
+		if headers[i]==123: return 0
+	if body.len!=0 and not (body.len==4 and body.eq_at(0,b"json")) and not (body.len==7 and body.eq_at(0,b"graphql")): return 0
+	for i in 0..<kinds.len:
+		if kinds[i]>4: return 0
+	return 1
+
+fn web_routing_origin(s: Slice[u8], start: i64, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var p=web_routing_put(edit dst:, p: start, s: b"<link rel=\"preconnect\" href=\"")
+	for i in 0..<s.len:
+		let c=s[i]
+		if c==38: p=web_routing_put(edit dst:, p:, s: b"&amp;")
+		else if c==60: p=web_routing_put(edit dst:, p:, s: b"&lt;")
+		else if c==62: p=web_routing_put(edit dst:, p:, s: b"&gt;")
+		else if c==34: p=web_routing_put(edit dst:, p:, s: b"&quot;")
+		else if c==39: p=web_routing_put(edit dst:, p:, s: b"&#39;")
+		else: p=web_routing_put(edit dst:, p:, s: s.tail(i).take(1))
+	return web_routing_put(edit dst:, p:, s: b"\" crossorigin>")
+
+@export_abi
+pub fn web_routing_fresh(rows: Slice[u32], source: u32) -> i64:
+	facets no_gc, fuel
+	if rows.len%4!=0: return -3
+	for i in 0..<rows.len/4:
+		if rows[(i*4)+1]==source: return 0
+	return 1
+
+@export_abi
+pub fn web_routing_early(rows: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if rows.len%4!=0: return -3
+	for i in 0..<rows.len/4:
+		if (rows[(i*4)+2]&1)!=0: return 1
+	return 0

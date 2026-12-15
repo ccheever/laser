@@ -20,6 +20,12 @@ impl Drop for Queue {
 
 #[cfg(any(test, feature = "timer"))]
 impl Queue {
+    fn calibrate(&mut self, value: f64) {
+        assert!(self.0.get_mut().calibrate(0, value.to_bits()).unwrap());
+    }
+    fn base(&self) -> f64 {
+        f64::from_bits(self.0.borrow_mut().base(0).unwrap())
+    }
     fn len(&self) -> usize {
         self.0.borrow_mut().count(0).unwrap() as usize
     }
@@ -210,4 +216,18 @@ fn scroll(
         },
         buf,
     )
+}
+
+// The timer fixture injects a queued event through this private test hook.
+#[cfg(test)]
+impl Presentation {
+    fn verdict(
+        &mut self,
+        remedy: &str,
+        f: impl FnOnce(&mut exact_engine_origin::Collecting) -> Verdict,
+        accepted: &[Verdict],
+    ) -> bool {
+        assert_eq!(accepted, &[Verdict::Queued]);
+        self.dispatch_verdict(remedy, f, 3)
+    }
 }

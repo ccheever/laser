@@ -1,6 +1,6 @@
 {
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
   "commands": [
@@ -45,7 +45,8 @@
     "rotation",
     "convex",
     "mesh",
-    "rows"
+    "rows",
+    "packs"
   ],
   "missing_join_or_check": [],
   "checks": {
@@ -81,6 +82,14 @@
       ],
       "exit": 1,
       "tail": "rows wasm 513\nrows three arms 513\nnative adapter {'rows': 513, 'bypass_differences': {'access': 216, 'disk': 14, 'relative': 337, 'rel_vel': 337, 'effective': 301, 'capture_point': 22, 'bounce_point': 3, 'width': 343, 'bears_load': 107, 'support_gap': 264, 'prepare': 343, 'refresh': 343, 'relax_refresh': 25, 'capture': 8, 'warm': 30, 'solve_inner': 129, 'bounce': 19, 'resist': 38}}\nrefused disk\nrefused relative\nrefused threshold\nrefused approach\nrefused repeat\nrefused exhausted\nrefused response\nrefused bounce\nrefused effective\nrefused width\nrefused loaded\nrefused slop\nrefused rest_scale\nrefused rest_speed\nrefused resistance\nrefused spent\nrefused order\nrefused opposite\nrefused position\nrefused held\nrefused arms\nrefused joint\nrefused friction\nrefused thin\nrefused coupling\nrefused swept\nrefused bounce_filter\nrefused warm\nrefused clear\nrefused soft\nrefused bias\nrefused block\nrefused single\nrefused seed\nrefused visits\nrefused singular\nrefused overlap\nrefused bounds\nrefused early\nrefused negative_zero\nrefused locked_axis\nrefused locked_true\nrefused zero_bound\nrefused force_bound\nrefused far_anchor\nrefused idle_bounce\nrefused no_rest\nrefused zero_mass\nrefused bounce_equal\nrefused bounce_off\nrefused used_bounce\nrefused warm_end\nrefused solve_end\nunit 101 [60, 1, 0]\nintegration 0 [12, 0, 0]\nhulls 0 [4, 0, 1]\nstock-unit 101 [60, 1, 0]\n"
+    },
+    "packs": {
+      "command": [
+        "bash",
+        "check.sh",
+        "integrated"
+      ],
+      "exit": 0
     }
   },
   "sources": [
@@ -108,16 +117,20 @@
     "mesh/codec.lsrk",
     "rows/point.lsrk",
     "rows/locate.lsrk",
-    "rows/solve.lsrk"
+    "rows/solve.lsrk",
+    "packs/pack.lsrk",
+    "packs/solve.lsrk",
+    "packs/apply.lsrk",
+    "packs/check.lsrk"
   ],
-  "sha256": "59ac0c54c52f88b3386f5e56f7da45d882756ebd2477d8c3d9568a1ced8b3e5c",
+  "sha256": "822af8cf8ab114de5d163aa58e9660b608a2ffa454731ed4d6cce2b800ef4b7a",
   "native64": {
-    "approved": 1714,
-    "residual": 727
+    "approved": 1903,
+    "residual": 764
   },
   "wasm32": {
-    "approved": 1714,
-    "residual": 727
+    "approved": 1903,
+    "residual": 764
   },
   "imports": {
     "wasm_calls": 5,
@@ -145,19 +158,23 @@
   "group_evidence": {
     "rotation": {
       "path": "rotation/evidence.json",
-      "sha256": "e5facadd69f6a7ba1b5d6b177176098064f45750686f3c4df9bf9962d8761836"
+      "sha256": "1a8d4d0b7d519aae8bad394d620e1bd9872532c0447f77b666a0574b29d9e9c1"
     },
     "convex": {
       "path": "convex/evidence.json",
-      "sha256": "180ae6adc33ba13ebd694c5c3af4fb9ea3f791b000c536e1a10d19408309fa9b"
+      "sha256": "a0db140d7efa04a95faa17a5e3fa7b952311d64cb85f2edada684ce3a7484e59"
     },
     "mesh": {
       "path": "mesh/evidence.json",
-      "sha256": "7d8b28cca8c1bd091dd5846b7fc04b31eafebf6f31b90ae96a9ba02a6fb28fd3"
+      "sha256": "00f2bc4912916b3016f7b1d3da38dc2904f47cabdf79d9694dd967e0478d8d07"
     },
     "rows": {
       "path": "rows/evidence.json",
-      "sha256": "179c753a1ffaa1796fa80e9d0eb04b427756002b1ff8339b8c62b3ca5db3a704"
+      "sha256": "514c752fa6620a4f4894ec8452fa5379b35054856f84a72477f4fe9848bb4cc3"
+    },
+    "packs": {
+      "path": "packs/evidence.json",
+      "sha256": "68f56d8a38d6dba969d7f8b43dc04c30065240dbd93618e1aee0d1be713a3c28"
     }
   }
 }

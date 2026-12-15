@@ -1,0 +1,75 @@
+fn cl_atom_prefix(s: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if s.len==0: return false
+  var i: u32=0
+  while i<s.len:
+    let cp=base_scalar(s:, at: i)
+    if as_u32(cp)==34 or base_whitespace(as_u32(cp)): return false
+    i=as_u32(cp>>32)
+  return true
+
+fn cl_atom_refuse(name, reason: Slice[u8], edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  var n=cl_put(edit dst:, pos: 0, part: b"lower-atom-style\x00`atom ")
+  n=cl_put(edit dst:, pos: n, part: name)
+  n=cl_put(edit dst:, pos: n, part: reason)
+  return cl_tags_failure(p: 8, size: n)
+
+fn cl_atom_conflict(name, key: Slice[u8], prior: u32, edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  var n=cl_put(edit dst:, pos: 0, part: b"lower-atom-style\x00`atom ")
+  n=cl_put(edit dst:, pos: n, part: name)
+  n=cl_put(edit dst:, pos: n, part: b"` takes one form; it has `")
+  if prior==1:
+    n=cl_put(edit dst:, pos: n, part: b"link")
+  else:
+    n=cl_put(edit dst:, pos: n, part: b"prefix")
+  n=cl_put(edit dst:, pos: n, part: b"` and `")
+  n=cl_put(edit dst:, pos: n, part: key)
+  return cl_tags_failure(p: 8, size: cl_put(edit dst:, pos: n, part: b"`"))
+
+fn cl_atom_attribute(name, key, text: Slice[u8], literal: bool, prior: u32, edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  let link=cl_same(a: key, b: b"link")
+  if link or cl_same(a: key, b: b"prefix"):
+    if prior!=0: return cl_atom_conflict(name:, key:, prior:, edit dst:)
+    if link:
+      if not literal or (not cl_same(a: text, b: b"relative") and not cl_styles_scheme(text)):
+        return cl_atom_refuse(name:, reason: b"`'s `link` takes a scheme with its colon (`link=\x22t3-citation:\x22`) or `relative`", edit dst:)
+      if dst.len<text.len: return CL_TAGS_BAD
+      for i in 0..<text.len:
+        dst[i]=cl_style_lower(text[i])
+      return cl_tags_failure(p: 1, size: text.len)
+    if not literal or not cl_atom_prefix(text):
+      return cl_atom_refuse(name:, reason: b"`'s `prefix` takes the characters that begin a token, none of them white space or `\x22` (`prefix=\x22@\x22`)", edit dst:)
+    return cl_tags_failure(p: 2, size: cl_put(edit dst:, pos: 0, part: text))
+  if cl_same(a: key, b: b"role"):
+    if literal and (cl_same(a: text, b: b"button") or cl_same(a: text, b: b"link")):
+      return cl_tags_failure(p: 3, size: cl_put(edit dst:, pos: 0, part: text))
+    return cl_atom_refuse(name:, reason: b"`'s `role` is `button` (the default) or `link`", edit dst:)
+  return as_u64(4)<<32
+
+// Prior is no form, link or prefix. Phases select an attribute, the
+// end of the attribute list, the paint state keys, and map insertion.
+@export_abi
+pub fn cl_styles_atom_form(name, key, text: Slice[u8], literal: bool, prior, phase: u32, edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  if not cl_text(name) or not cl_text(key) or prior>2: return CL_TAGS_BAD
+  if phase==0:
+    if not cl_text(text): return CL_TAGS_BAD
+    return cl_atom_attribute(name:, key:, text:, literal:, prior:, edit dst:)
+  if phase==1:
+    if prior==0:
+      return cl_atom_refuse(name:, reason: b"` needs its form: `link=\x22scheme:\x22`, `link=\x22relative\x22` or `prefix=\x22@\x22`", edit dst:)
+    return as_u64(5)<<32
+  if phase==2:
+    let base_row=cl_styles_class_find(names: text, key: b"")
+    if base_row==CL_NONE: return CL_TAGS_BAD
+    if base_row==0: return as_u64(6)<<32
+    return as_u64(7)<<32
+  if phase==3: return as_u64(7)<<32
+  if phase!=4: return CL_TAGS_BAD
+  var n=cl_put(edit dst:, pos: 0, part: b"lower-atom-duplicate\x00`atom ")
+  n=cl_put(edit dst:, pos: n, part: name)
+  n=cl_put(edit dst:, pos: n, part: b"` is declared twice")
+  return cl_tags_failure(p: 8, size: n)

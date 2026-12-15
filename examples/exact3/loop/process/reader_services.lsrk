@@ -1,0 +1,64 @@
+// A nested K operation emits child frames at offsets relative to the
+// path stack. Keep the TOML reader and its certified callees together.
+@export_abi
+pub fn lo_process_includes(doc, path: Slice[u8], offset: u32, edit frames: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var events: FixedArray[u32,8192]=fixed_new()
+	var text: FixedArray[u8,8192]=fixed_new()
+	if doc.len>text.len or as_u64(offset)+as_u64(frames.len)>4294967295: return -85
+	let words=base_toml(s: doc, edit events: events.as_mut_slice(), edit text: text.as_mut_slice())
+	if words<0: return -83
+	let e=events.as_slice()
+	let t=text.as_slice()
+	let id=base_toml_get(events: e, text: t, parent: 0, key: b"include")
+	if id==0: return 0
+	var parent=path.len
+	while parent!=0 and path[parent-1]!=47: parent-=1
+	// Push children in reverse declaration order to preserve DFS publication.
+	var list: FixedArray[u32,640]=fixed_new()
+	var items: u32=0
+	var child=id
+	if e[id]==5 or e[id]==6: child=e[id+10]
+	while child!=0:
+		var value=child
+		if e[child]!=14: value=base_toml_get(events: e, text: t, parent: child, key: b"path")
+		if value==0 or e[value]!=14: return -84
+		list[items]=value
+		items+=1
+		if child==id: break
+		child=e[child+11]
+	var pos: u32=0
+	while items!=0:
+		items-=1
+		let value=list[items]
+		let name=t.tail(e[value+5]).take(e[value+7])
+		let start=pos
+		if as_u64(parent)+as_u64(name.len)+5>as_u64(frames.len-pos): return -85
+		if name.len==0 or name[0]!=47:
+			pos=lo_process_put(edit dst: frames, at: pos, src: path.take(parent))
+		pos=lo_process_put(edit dst: frames, at: pos, src: name)
+		pos=lo_process_frame(edit b: frames, at: pos, start: offset+start, kind: 2)
+	return as_i64(pos)
+
+// A missing channel (-2) differs from TOML failure (-1). A nonnegative
+// result is the required size of the trimmed UTF-8 pin.
+@export_abi
+pub fn lo_process_channel(data: Slice[u8], toml: bool, edit events: Slice[u32], edit text: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not toml:
+		if base_validate(data)!=as_u64(data.len): return -1
+		let span=lo_process_trim(data)
+		if as_u32(span)<=dst.len:
+			let n=lo_process_put(edit dst:, at: 0, src: data.tail(as_u32(span>>32)).take(as_u32(span)))
+		return as_i64(as_u32(span))
+	let size=base_toml(s: data, edit events:, edit text:)
+	if size<0: return -1
+	let parent=base_toml_get(events:, text:, parent: 0, key: b"toolchain")
+	if parent==0: return -2
+	let channel=base_toml_get(events:, text:, parent:, key: b"channel")
+	if channel==0 or events[channel]!=14: return -2
+	let name=text.tail(events[channel+5]).take(events[channel+7])
+	let span=lo_process_trim(name)
+	if as_u32(span)<=dst.len:
+		let n=lo_process_put(edit dst:, at: 0, src: name.tail(as_u32(span>>32)).take(as_u32(span)))
+	return as_i64(as_u32(span))
