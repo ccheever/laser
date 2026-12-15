@@ -24,7 +24,7 @@ codec	return y-87	return y-88
 codec	dst[at+3]=61	dst[at+3]=60
 codec	(b&15)!=0	(b&14)!=0
 json	if x==10: code=110	if x==10: code=114
-json	tape[prev]=key	tape[prev]=old
+json	if order==0: a=tape[a]	if order>=0: a=tape[a]
 digest	(size<<3)	(size<<2)
 digest	w[15]=total<<3	w[15]=total<<2
 order	as_i64(keys[p[mid]])<key	as_i64(keys[p[mid]])<=key

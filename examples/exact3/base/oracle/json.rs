@@ -70,6 +70,7 @@ fn writer_cases() {
     println!("{count} compact and pretty pairs, exact byte and capacity checks");
 }
 fn main() {
+    object_scale();
     writer_cases();
     token_cases();
     let examples: &[&[u8]] = &[
@@ -207,3 +208,4 @@ fn token_cases() {
     }
     println!("4096 string tokens and 4096 single-bit changes");
 }
+include!("json_scale.rs");
