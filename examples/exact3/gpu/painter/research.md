@@ -303,3 +303,8 @@ rounding points explicit too. Two private ramp comparisons retained from
 the Rust implementation distinguish 0x3f3d2391 from 0x3f3d2390 in the
 quotient and 0x3f206781 from 0x3f206780 for the signed partial. Both
 passed the three arms on 378c10b8. No extra storage crosses the ABI.
+
+The miter probe uses a width with bits 0x40b8b334 and the open centerline
+(-1,0), (0,0), (1,2). The miter x coordinate is 0x3fe44d42 in the
+unmodified Rust result and 0x3fe44d43 with a widened square. The updated
+three-case replay passed in all arms. The square is a local f32 in K.
