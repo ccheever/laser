@@ -11,6 +11,7 @@ sites = {
         ('wrap row length','need>4294967295 or ',''),
         ('miss row doubling','need<=2147483647','need<2147483647'),
         ('miss pool doubling','bytes<=2147483647','bytes<2147483647'),
+        ('remove past run','p+1<end and','p+1<=end and'),
         ('wrong pool offset','offset: as_u32(span)-1','offset: as_u32(span)'),
         ('ignore pool bounds','offset>src.len or needle.len>src.len-offset','offset>src.len'),
         ('keep high water','if live<=allocated/4:', 'if live<allocated/4:'),

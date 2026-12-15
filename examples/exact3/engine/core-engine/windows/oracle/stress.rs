@@ -3,6 +3,7 @@
 use exact_core_engine::NavSnapshot;
 use exact_plan::Plan;
 include!("adapter/fields.rs");
+include!("adapter/segments.rs");
 mod k {
     include!(env!("WINDOW_BINDINGS"));
 }
@@ -70,6 +71,22 @@ fn compare(b: &[u8], i: usize, counts: &mut [usize; 7]) {
     let actual =
         k::ce_nav_snapshot_decode(b, &mut rows).unwrap_or_else(|e| panic!("{i} {b:02x?} {e:?}"));
     let err = actual >> 32;
+    let segmented = segmented_decode(b);
+    assert_eq!(
+        segmented.as_ref().err().copied().unwrap_or(0) as u64,
+        err,
+        "{i} {b:02x?}"
+    );
+    if let Ok(loans) = segmented {
+        assert_eq!(loans.len(), actual as usize, "{i} {b:02x?}");
+        for ((v, bytes), &row) in loans.into_iter().zip(&rows) {
+            if v != row || !bytes.is_empty() {
+                let offset = row as u32 as usize;
+                assert_eq!(v, row >> 32, "{i} {b:02x?}");
+                assert_eq!(bytes, &b[offset..offset + v as usize], "{i} {b:02x?}");
+            }
+        }
+    }
     match NavSnapshot::decode(b) {
         Ok(nav) => {
             assert_eq!(err, 0, "case {i} {b:02x?}");
@@ -79,6 +96,7 @@ fn compare(b: &[u8], i: usize, counts: &mut [usize; 7]) {
             assert_eq!(n, want.len() as u64, "case {i} {b:02x?}");
             assert_eq!(dst, want, "case {i} {b:02x?}");
             let fields = Fields::snapshot(&nav);
+            assert_eq!(fields.segmented_encode(), want, "{i} {b:02x?}");
             dst.fill(0);
             let n = k::ce_nav_snapshot_encode(&fields.rows, &fields.text, &mut dst).unwrap();
             assert_eq!(n, want.len() as u64, "encode {i} {b:02x?}");

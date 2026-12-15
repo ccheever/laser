@@ -269,3 +269,22 @@ fn test_ce_windows_registry_run_boundary() -> bool:
 		let j=ce_windows_find(rows: rows.as_slice(), sid: as_u64(i))
 		if (i==3)!=(j==6): return false
 	return rows[12]==4 and rows[15]==5 and rows[18]==6
+
+@export_abi
+fn test_ce_windows_decode_guards() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[u64,2]=fixed_new()
+	rows[0]=0
+	rows[1]=0
+	var buf: FixedArray[u8,16]=fixed_new()
+	if ce_nav_snapshot_decode(src: b"EXNV123456789012345678901234567890123456", edit words: rows.as_mut_slice().take_mut(1))!=4294967296: return false
+	if ce_nav_snapshot_encode(words: rows.as_slice(), text: b"", edit dst: buf.as_mut_slice().take_mut(3))!=4294967296: return false
+	if ce_nav_snapshot_encode(words: rows.as_slice(), text: b"", edit dst: buf.as_mut_slice().take_mut(15))!=4294967296: return false
+	if ce_windows_less(src: b"xx", x: 4294967297, y: 4294967296): return false
+	if ce_windows_less(src: b"xx", x: 4294967296, y: 4294967296): return false
+	if not ce_windows_less(src: b"xx", x: 4294967296, y: 4294967297): return false
+	if ce_windows_equal(src: b"x", offset: 2, needle: b""): return false
+	if ce_windows_equal(src: b"x", offset: 1, needle: b"x"): return false
+	var c=CeWindowsCursor(pos: 0, used: 0, error: 1)
+	let ignored=ce_windows_write(words: rows.as_slice(), text: b"", edit dst: buf.as_mut_slice(), edit c:, size: 4)
+	return c.error==1 and c.used==0 and c.pos==0
