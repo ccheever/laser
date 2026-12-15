@@ -77,6 +77,13 @@ for Lean verification with no Rust source tree. Build output goes in
 are the unchanged text module from base 005 and the synchronous store
 API at the commit in vendor/store-api/REVISION.
 
+The machine-generated audit is available as `./check.sh audit`. It
+uses kmutate on each first-party implementation file with seed 1 and
+one fault per file where a candidate exists. Each copy builds K for
+Wasm with Lean and checks the committed oracle/vectors.gz as well as
+K-only tests. To repeat a file, append its name after audit. A standard
+check regenerates the same vectors from Rust and compares all bytes.
+
 oracle/stock.sh links unmodified Rust sources into a scratch workspace
 and prunes unrelated workspace dependencies from the copied lockfile.
 oracle/main.rs is test scaffolding linked against that crate and generated
@@ -92,9 +99,9 @@ logs match saved hashes. The stock and integrated Rust tests, generated
 inputs, native and Wasm runs and Lean verification still rerun. A clean
 checkout needs no previous outputs.
 
-The scripts in oracle/ outside adapter/ contain 2,984 lines, including
+The scripts in oracle/ outside adapter/ contain 3,029 lines, including
 the order file, K test drivers and the bench. oracle/adapter/ contains
-257 lines. Neither count includes generated bindings, the reference
+257 lines. Neither count includes the compressed vectors, generated bindings, the reference
 tests, scratch output or ported K. The reference source stays unchanged.
 The private origin work observer instruments a scratch copy of origin.rs
 to expose private visits and malformed state. The public oracle uses

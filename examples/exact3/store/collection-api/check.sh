@@ -9,6 +9,11 @@ export CARGO_TARGET_DIR="$S/cargo" TMPDIR="$S" PYTHONDONTWRITEBYTECODE=1
 export LASER_CACHE_DIR="$(cd "$LASER_CACHE_DIR" && pwd)"
 export CA_PIN="${K_PIN:?}" RUST_TEST_THREADS=4
 if [[ -f "${KPORT:-}/compiler-pin" ]]; then export CA_PIN="$(cat "$KPORT/compiler-pin")"; fi
+if [[ ${1:-} == audit ]]; then
+    shift
+    python3 oracle/audit.py "$@"
+    exit
+fi
 if [[ ${1:-} == k ]]; then
     python3 oracle/replay.py k
     for target in native64 wasm32; do
@@ -25,6 +30,7 @@ if [[ ${1:-} == bench ]]; then
 fi
 (source oracle/stock.sh)
 (source oracle/harvest.sh) > "$S/harvest.log"
+gzip -dc oracle/vectors.gz | cmp - "$S/vectors"
 for script in replay packets traces large lexemes oversize pages limit retained; do
     python3 "oracle/$script.py"
 done
