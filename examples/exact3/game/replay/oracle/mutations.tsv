@@ -98,3 +98,11 @@ enumdir	if not known: return p	if known: return p
 named	if a<id or (a==id and b<tag)	if a>id or (a==id and b<tag)
 named	return prints[3*i+2]	return 0
 grow	return tick>=start	return tick>start
+attempt	if t.found: nodes[t.free+1]=t.old	if t.found: nodes[t.free+1]=1
+attempt	if key>tick or (op==3 and key==tick): return t	if key>tick: return t
+event	if message: tag=5	if message: tag=4
+event	if step==0: return GD_NONE-1	if step==0: return GD_NONE
+request	if poisoned: return 5	if poisoned: return 7
+request	if refused and not forget: return 1	if refused: return 1
+fingerprint	if contacts and tag==7: return 12236532558014769719	if tag==7: return 12236532558014769719
+fingerprint	if tag==0: return 8234578009042223665	if tag==0: return 8234578009042223664

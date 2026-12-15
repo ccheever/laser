@@ -42,8 +42,8 @@ A handle belongs to its publisher until commit or explicit retirement.
 | Replay::open, open_with, sim, deliver, take_over | GrRun, replay_contract, checkpoint_contract, open_mode, restore | Rust constructs and transfers the game, owns delivery and recovers from panics. K selects admission and restoration actions. |
 | Replay::step_to, step_pending, seek, replay_recording | replay_request, replay_step, run, run_result, boundary, nearest, restore | K drives tick requests, progress and halt decisions. Rust supplies the simulation, source, checkpoints and composed recorder. |
 | CHECKPOINT_CAP, CHECKPOINT_INTERVAL | GR_CHECKPOINT_CAP, GR_CHECKPOINT_INTERVAL, GrKeeperState, keeper_new, keep, offer, before, release | K controls the sorted directory, thinning, handle allocation and retirement. The bridge lends words and opaque checkpoint references. |
-| Rollback::new, with_window, recording, sim, checkpoint, retained_frames, frontier, window | slot, oldest, prior, GrAttempt | Rust retains both KeyMaps and forkable worlds. K sets admission and retention bounds. |
-| Rollback::advance, receive, confirm, deliver, into_capsule | receive, duplicate, rollback_advance, attempt, attempt_result, confirmation, confirmed, rollback_finish | K orders speculative work, staging, budget and release. Rust performs checkpoint, delivery and map effects. |
+| Rollback::new, with_window, recording, sim, checkpoint, retained_frames, frontier, window | slot, oldest, prior, GrAttempt, timeline_find, timeline_change | K owns both ordered indices and selects handle retirement. Rust lends storage and retains the typed frame vectors and forkable worlds. |
+| Rollback::advance, receive, confirm, deliver, into_capsule | receive, duplicate, rollback_advance, attempt, attempt_result, confirmation, confirmed, rollback_finish | K orders speculative work, staging, budget and release. Rust performs checkpoint and delivery effects. |
 | RollbackReport fields resimulated_ticks, paused_behind, pages_copied, bytes_copied | GrRollbackReport, report | K returns counter deltas for a call. |
 | Probe::cadence, range, fold, chain, save, frames, ticks_stepped, ticks_folded and test hooks ignore_cadence, skip_start, all_frames | GrProbe, probe, search_at, search_answer, frames_begin, frames_next | K requests observations and accounts for work. The bridge invokes each supplied Probe and projects test switches. |
 | first_divergence, first_divergence_against, Divergence fields tick, difference, frames, chain_comparisons, ticks_stepped, ticks_folded | GrSearch, GrFrames, search, answer, frames_equal | K owns search bounds, changed-frame selection and work totals. Core computes the saved-world Difference. |
@@ -84,5 +84,6 @@ a helper alone cannot establish that the whole operation ran in K.
 The differential harness has 3,258 lines (1,899 Rust, 828 K tests,
 420 Python, 11 JavaScript and 100 mutation specifications). The adapter
 has 2,352 lines (1,718 Rust and 634 Python). check.sh adds 24 lines.
-The 1,591 vector rows and 44 independent mutation results are data. Generated bindings, the overlay and all
+The 1,591 vector rows and 44 independent mutation results are data.
+Generated bindings, the overlay and all
 harness code are excluded from the port count.

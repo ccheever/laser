@@ -516,3 +516,36 @@ workload. Five more executions of the paired binary under GNU time with
 format %M peaked at 3152, 3012, 2960, 3164 and 3024 KiB (median 3024).
 These are whole-process values for both arms. Scheduling changed during
 the run and neither time nor memory isolates replay of a full game.
+
+## Final integrated results at 378c10b8
+
+The pinned Rust 1.100.1 harness produced 1,591 rows in 55 families.
+All 67 batches passed the three native arms and Node Wasm. The 100
+targeted changes each failed their named test. Native64 and wasm32 each
+had 1,416 Lean-approved sites and 822 residual sites. The standalone
+build returned the same totals with RUST_TREE pointing to an absent
+directory. The largest audited production array frame was 1,920 bytes
+and the largest test frame was 8,064 bytes.
+
+Release passed 101 replay and 61 scenario tests, debug 147 and 68.
+The separate two-contact library passed 99, including the additional
+input case. These totals overlap across builds. The nine example exports
+also matched on ten cases, legacy playback and growth and starting limits.
+The integration used the same K library for the two-contact follow-up.
+The follow-up and trace aggregation were run separately on the full
+run's output directory while adding them to check.sh.
+
+140 of 142 distinct named cases under tests/ reached a replay K operation
+beyond gr_fault. The two exceptions were the idle core input log in fix2
+and the synthetic wrong Fragment in refusals. These files remain uncredited
+as whole rows. Three supporting Rust files contain no standalone cases.
+Fourteen test files exercised the mixed library in every named case.
+The trace does not establish that every internal effect ran in K, nor
+that all recorded cases have standalone portable vectors.
+
+Nine implemented units and the 14 test rows have integrated evidence.
+The six partial owners remain at rung 2. The integrated example uses
+the original library for example effects. The other suites use the
+overlay with 21 byte-identical test and fixture files. K owns the
+replaced operations. The remaining typed projection, game construction
+and world storage mean that this is still a mixed crate.
