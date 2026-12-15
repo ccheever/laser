@@ -202,3 +202,22 @@ listing destination. Include the strict rounding case in math.
 Test an existing scalar example as a control for evidence labels,
 without extending assembly. Compare a scalar and bulk reference
 separately. No change to C alias semantics on this evidence.
+
+## Decisions after implementation
+
+[inferred] Keep 0044.000 with its target and graph labels. Rejecting
+an invalid entry takes priority over returning a plausible layout.
+Keep 0044.001 for caller-owned byte storage. The bulk Rust comparison
+leaves a short-input gap. Keep 0044.002 as opt-in inspection of one
+native object. Under 0044.003 keep finite comparisons with deliberately
+wrong alternatives and withdraw new optimization hints. No claim of
+measured parity on integrated Exact3.
+
+[inferred] The next experiment should make ordinary record storage
+and cross-module calls cheaper to author and inspect. Preserve one
+portable definition, match actual callers, and count allocation,
+retained memory, checked status and ownership along with time.
+Defer general stack certificates, allocator interfaces, packing,
+wider intrinsics, explicit registers and instruction encodings until
+each has a concrete workload, a way to falsify a guarantee and a
+measured advantage. Rust remains in production.

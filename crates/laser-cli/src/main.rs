@@ -62,6 +62,12 @@ fn main() {
     if args[0] == "run" && let Some(end) = options.iter().position(|v| v == "--") {
         options = &options[..end];
     }
+    if options.iter().any(|s| s.starts_with("--emit-object-listing"))
+        && (args[0] != "build" || options.iter().any(|s| s == "--exe" || s.starts_with("--exe=")))
+    {
+        eprintln!("--emit-object-listing applies to laser build only");
+        process::exit(2);
+    }
     if args[0] != "test"
         && options
             .iter()
@@ -163,6 +169,7 @@ fn print_help() {
            Native K projects also accept --batch-lean[=N] with run or build --exe (1..24 replay workers, default 8 when batched)\n\
            laser bridge <dir> --out <new-dir> [--release] [--guard-sums] [--seal] [--buffers=snapshot|--buffers=loan] [--json]\n\
            laser bridge <out> --check <bundle-digest> [--json]\n\
+           laser build <file.lsrk> --release --emit-object-listing <new-dir> [--lean|--tier1-only] [--static-lib <lib.a>] [--emit-abi <dir>] [--json] (standalone native, requires llvm-objdump)\n\
            laser build <file.lsrk> --release --prefix-output <function> [--guard-ranges] [--inline-records] --emit-abi <dir> [--static-lib <lib.a>] [--json] (experimental checked output, Lean required)\n\
            laser build <file.lsrk> --release --inline-records --emit-abi <dir> [--static-lib <lib.a>] [--json] (experimental private loop hints, Lean required)\n\
            laser build <file.lsrk> --release --thin-lto --emit-abi <new-dir> --static-lib <new-dir/libNAME.a> [--symbol-prefix <pfx>] [--json] (experimental, requires llvm-ar and an LTO linker)\n\
@@ -206,6 +213,7 @@ pub(crate) fn first_positional(args: &[String]) -> Option<&str> {
                 | "--pilot-fuel"
                 | "--prefix-output"
                 | "--emit-abi"
+                | "--emit-object-listing"
                 | "--emit-inline-header"
                 | "--static-lib"
                 | "--symbol-prefix"

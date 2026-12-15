@@ -206,3 +206,29 @@ append operation. The direct caller has no capacity requirement.
 Keep refusal semantics for all actual builders. The shift review
 identified parentheses, named constants and checked contract
 arithmetic as discriminators for any peer rule.
+
+## Decisions after implementation
+
+[inferred] The assessments in the nine linked trials give the
+following dispositions. These are recommendations for the compiler
+branch. They do not ratify a language specification.
+
+| Trial | Disposition | Reason |
+| --- | --- | --- |
+| 000 | Keep | Reject reads of unit. Check independent Rust answers on all execution paths. |
+| 001 | Keep | Nominal floating records remove an artificial module boundary. Measure the remaining call cost. |
+| 002 | Keep | Skip unread immutable descriptors under proof pressure. Preserve runtime checks on unresolved sites. |
+| 003 | Keep | Commit nested scalar field writes through a static path after computing the value. |
+| 004 | Withdraw | The two real specializations are shorter to maintain directly. |
+| 005 | Keep | Allow a named unit call as a statement. Continue requiring a decision on returned status. |
+| 006 | Withdraw | No eligible caller needs the new operation. A validation-only caller can scan its bytes directly. |
+| 007 | Revise and keep | Let a typed identifier guide its immediate arithmetic literal in a shift count. Preserve nested widths. |
+| 008 | Keep | Explain the missing edit where it matters. Preserve parameter modes. |
+
+[observed] The [updated requests](https://github.com/ccheever/laser/blob/dafe3507faf737b56c2ef912865e51b778c4316e/examples/exact3/feedback/COMPILER-REQUESTS.md)
+rank Wasm storage, shared records, library imports and arena loans
+highly against 2f0700f0. That baseline predates the Wasm storage,
+byte loan and floating record trials. Record arrays remain a
+frequent reason to author flattened data. The performance
+[follow-up](0044-performance-control.research.md) separates source
+claims, object observations and adoption evidence.
