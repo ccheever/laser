@@ -56,6 +56,6 @@ Earlier sweeps exposed missing cases for invalid UTF-8, duplicate IDs, exact-fit
 
 ## Baseline and limits
 
-The optimized manifest lookup workload uses the pinned keys, seeded edits, unknown spellings and refusal cases. Each arm ran 645,000 calls per sample with seven alternating pairs. The checksum was 1,100,000 throughout. Median times were 105.61 ms for Rust and 88.13 ms for K. All 14 processes reported 17,212 KiB peak RSS. [Raw samples](baseline.json) vary with shared-host load. The process includes both implementations and the measured K loop crosses the ABI. This result applies only to lookup.
+The optimized manifest lookup workload uses the pinned keys, seeded edits, unknown spellings and refusal cases. Each arm ran 645,000 calls per sample with seven alternating pairs. The checksum was 1,100,000 throughout. Median times were 31.98 ms for Rust and 19.67 ms for K. All 14 processes reported 17,584 KiB peak RSS. [Raw samples](baseline.json) vary with shared-host load. The process includes both implementations and the measured K loop crosses the ABI. This result applies only to lookup.
 
 The ABI requires every lent byte slice and index count to fit u32. The allocation limit, OS-dependent diagnostics, full typed deserialization, unwind behavior and out-of-memory recovery remain outside the results. The check has run on Linux. Apple-host execution is unverified.
