@@ -236,12 +236,7 @@ fn canvas_replay_images(s,want: Slice[u8]) -> bool:
 		if n==0 or base_compare(a: dst.as_slice().take(n),b: want.tail(pos).take(n))!=0: return false
 		pos+=n
 		at+=len
-		let words=next[0]
-		for j in 0..<words:
-			previous[j]=rows[j]
-		let bytes=next[1]
-		for j in 0..<bytes:
-			events[j]=pool[j]
+		let _=canvas_next_images(rows: rows.as_slice(),pool: pool.as_slice(),words: next[0],bytes: next[1],edit previous: previous.as_mut_slice(),edit events: events.as_mut_slice())
 	return pos==want.len
 
 
@@ -573,8 +568,7 @@ fn canvas_replay_detached(s,want: Slice[u8]) -> bool:
 	if s[1]!=0:
 		at=as_u32(canvas_path_step(edit dst: target.as_mut_slice(),pos: at,op: 41,a: a.as_slice().take(2),edit cursor: cursor.as_mut_slice(),edit outline: outline.as_mut_slice()))
 	let count=(s.len-2)/8
-	for i in 0..<count:
-		a[i]=canvas_at(s:,at: 2+i*8)
+	let _=canvas_detached_args(s:,count:,edit a: a.as_mut_slice())
 	var result: u64=0
 	if op==98:
 		var other: FixedArray[u32,12]=fixed_new()
@@ -631,3 +625,17 @@ fn test_canvas_private_scalars() -> bool:
 	if canvas_text_operands(s: b"ab",edit dst: words.as_mut_slice())!= -2: return false
 	if canvas_text_at(s: b"",start: 2,edit dst: bytes.as_mut_slice())!=0: return false
 	return canvas_describe(s: b"EC2D\x01\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00",lines: 2,bytes: 40,edit dst: bytes.as_mut_slice())== -1
+
+fn canvas_next_images(rows: Slice[u32],pool: Slice[u8],words,bytes: u32,edit previous: Slice[u32],edit events: Slice[u8]) -> unit:
+	facets no_gc, fuel
+	for j in 0..<words:
+		previous[j]=rows[j]
+	for j in 0..<bytes:
+		events[j]=pool[j]
+	return
+
+fn canvas_detached_args(s: Slice[u8],count: u32,edit a: Slice[f64]) -> unit:
+	facets no_gc, fuel
+	for i in 0..<count:
+		a[i]=canvas_at(s:,at: 2+i*8)
+	return
