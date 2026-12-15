@@ -89,7 +89,7 @@ run(2,'python3','oracle/pilot.py',expect=['^3-arm '])
 result['pilot_results']=json.loads((D/'pilot-results.json').read_text())
 run(2,'python3','oracle/audit.py',expect=['matched 93'])
 run(2,'python3','oracle/mutations.py',expect=['^refused '])
-run(3,'bash','oracle/adapter/run.sh',expect=['ok. 20 passed','ok. 69 passed','ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered','ok. 3 passed'])
+run(3,'bash','oracle/adapter/run.sh',expect=['ok. 20 passed','ok. 69 passed','ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered','ok. 3 passed','^matched exact-markdown runtime request','^matched llp-terminal runtime request'])
 result['complete']=True
 save()
 print("All Markdown gates passed.")

@@ -14,5 +14,11 @@ clang -O3 -ffp-contract=off -c "$D/k/md.c" -o "$D/k/md.o"
 ar rcs "$D/k/libmd.a" "$D/k/md.o"
 python3 oracle/adapter/install.py
 cd "$OVERLAY"
+export MD_RUNTIME_PROBE="$OVERLAY/markdown.probe"
 cargo test --offline --locked -p exact-markdown -j 2 -- --test-threads=1 --include-ignored
+test -s "$MD_RUNTIME_PROBE"
+echo "matched exact-markdown runtime request $(cat "$MD_RUNTIME_PROBE")"
+export MD_RUNTIME_PROBE="$OVERLAY/terminal.probe"
 cargo test --offline --locked -p llp-terminal -j 2 -- --test-threads=1
+test -s "$MD_RUNTIME_PROBE"
+echo "matched llp-terminal runtime request $(cat "$MD_RUNTIME_PROBE")"

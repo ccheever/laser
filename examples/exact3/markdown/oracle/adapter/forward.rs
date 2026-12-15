@@ -28,7 +28,15 @@ fn dispatch(
         )
         .unwrap();
         match st {
-            0 => return w,
+            0 => {
+                static FIRST: std::sync::Once = std::sync::Once::new();
+                FIRST.call_once(|| {
+                    if let Some(path) = std::env::var_os("MD_RUNTIME_PROBE") {
+                        std::fs::write(path, op.to_string()).unwrap();
+                    }
+                });
+                return w;
+            }
             1 => {
                 n = n.checked_mul(2).unwrap();
                 assert!(n <= u32::MAX as usize / 4)
