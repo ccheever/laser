@@ -2,7 +2,6 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 : "${LASER:?}" "${LASER_LEAN_CHECK:?}" "${CARGO_TARGET_DIR:?}" "${LASER_CACHE_DIR:?}"
-export RUST_TREE="${RUST_TREE:-${LANE_ROOT:+$LANE_ROOT/rust}}"
 export RUST_TREE="${RUST_TREE:-${EXACT3_BASE:-}}"
 export K_PIN="${K_PIN:-${LASER_PIN:-}}"
 # Apple SDK 27 uses TAPI stubs that LLD 21 cannot read. Keep the system linker.

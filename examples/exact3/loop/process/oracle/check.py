@@ -80,6 +80,17 @@ def literal(s):
 def tests():
     lines=[]
     for i,(kind,s,*v) in enumerate(rows()):
+        if kind=='holder_path':
+            parent,path=v
+            wire=bytes(24)+s.encode()
+            valid=str(parent is not None).lower()
+            lines.append(f'\tif not lo_process_test_holder_path(input: {literal(wire)}, parent: {literal(parent or "")}, path: {literal(path)}, valid: {valid}): return {i+1}')
+            continue
+        if kind=='lease':
+            path,seconds,expiry,payload,live=v
+            wire=seconds.to_bytes(8,'little')+bytes(8)+(7).to_bytes(8,'little')+s.encode()
+            lines.append(f'\tif lo_process_test_lease(input: {literal(wire)}, path: {literal(path)}, json: {literal(payload)}, expiry: {expiry}, live: {str(live).lower()})!=0: return {i+1}')
+            continue
         if kind=='fixture':
             lines.append(f'\tif not lo_process_test_fixture(mask: {v[0]}, mode: {v[1]}, size: {v[2]}, visits: {v[3]}, expected: {v[4]}): return {i+1}')
             continue
@@ -385,6 +396,9 @@ def main():
                    ('b"channel"','b"chenNEl"'),('if phase==121: s[24]=2','if phase==121: s[24]=1')])
     faults.extend([('code: 45+i','code: 46+i'),('return 0x8000000000000000|','return 0|'),
                    ('s[6]=start+r[5]','s[6]=start+r[5]+1')])
+    faults.extend([('if stem==parent: stem=end','if stem==parent: stem=stem'),
+                   ('s[22]=lo_process_add(a: r[1], b: s[20])','s[22]=r[1]+%s[20]'),
+                   ('if i==0 and state[6]!=0:', 'if i==0 and state[6]>1:')])
     for old,new in faults:
         print('mutating',old,flush=True)
         assert source.count(old)==1

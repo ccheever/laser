@@ -32,6 +32,14 @@ fn lo_entry_witness() {
         assert_eq!(crate::test_environment::cargo_home(dir),dir.join("target/fixture-cargo-home"));
     }
     if enabled("step_lease") || enabled("holder_error") {
+        let dot=dir.join(".lock");
+        let max=crate::lease::Lease::acquire(&dot,Duration::from_secs(u64::MAX)).unwrap();
+        let holder=dir.join(".lock.holder.json");
+        let stored=std::fs::read_to_string(&holder).unwrap();
+        assert!(stored.ends_with(&format!(":{}}}",u64::MAX)));
+        max.check().unwrap();
+        drop(max);
+        assert!(!holder.exists());
         let path=dir.join("a.lock");
         let _lease=crate::lease::Lease::acquire(&path,Duration::from_secs(30)).unwrap();
         assert!(path.with_extension("holder.json").is_file());
