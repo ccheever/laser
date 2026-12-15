@@ -190,3 +190,17 @@ delivery cases. The dependent passed 46 with one opt-in timing
 ignored. The K-only build also passed with fresh directories and
 RUST_TREE unset. Its joined source matched the gate's input byte for
 byte. No equivalent macOS host was available for this rerun.
+
+## Second audit, before the hub repair
+
+[observed] The focused replay at 378c10b8 gave 26/30. For 201 and
+203 (clock and visits after overflow) and 213 and 214 (mixed target)
+the result was `pilot=Ok(0)` and each native arm printed `0 0`.
+The new instruction explicitly tests what happens after catching the
+panic. It supersedes the previous demand for a byte-identical owner.
+The stock oracle still requires the event output to be unchanged.
+
+[observed] Following compiler note 03, now use a typed binary32 local
+for all three scale operations in quantize.lsrk. The earlier pin fallback
+is gone. The check obtains the compiler commit from K_PIN or LASER_PIN,
+the Rust version from rustc and library paths from Cargo artifact messages.

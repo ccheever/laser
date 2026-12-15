@@ -30,6 +30,7 @@ evidence={
  "exact3_pin":os.environ["EXACT3_PIN"],
  "compiler_pin":os.environ["CHECK_PIN"],
  "host":platform.platform(),
+ "rustc":os.environ["RUST_VERSION"],
  "command":"bash check.sh",
  "rungs":{
   "1":{
