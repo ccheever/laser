@@ -1,0 +1,2 @@
+pub fn append(edit gaps: Arena[u32], bits: u32) -> bool:
+	return gaps.push(bits)

@@ -1,0 +1,6 @@
+from "types.lsrk" import GsSpan
+pub fn put(edit span: GsSpan, edit dst: Slice[u32]) -> bool:
+	requires (span.count&1)==0
+	dst[span.first]=span.count
+	span.count=0
+	return true

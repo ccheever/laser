@@ -1,0 +1,8 @@
+record Row:
+	id: u32
+fn apply(x: Row, accept: fn(Row) -> bool) -> bool:
+	return accept(x)
+fn even(x: Row) -> bool:
+	return (x.id&1)==0
+pub fn test_even() -> bool:
+	return apply(Row(id: 2), even)

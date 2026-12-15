@@ -1,0 +1,3 @@
+pub record GdRange:
+	start: u32
+	end: u32

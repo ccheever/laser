@@ -1,0 +1,5 @@
+from "types.lsrk" import gp_Contour
+pub fn copy(src: Slice[gp_Contour], edit dst: Slice[gp_Contour]) -> bool:
+	if src.len==0 or dst.len==0: return false
+	dst[0]=src[0]
+	return true

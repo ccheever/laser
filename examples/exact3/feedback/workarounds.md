@@ -1,10 +1,15 @@
 # Laser K workarounds for the Exact3 port
 
-Compiler `91ed8193ec878057442a32463ff2c33e4a7b57be`. The numbers match
+Compiler `335a4d4504eec71fe52b2eec6c4cfcbad0c7b039`. The numbers match
 [COMPILER-REQUESTS.md](COMPILER-REQUESTS.md) and the files in [repro/](repro/).
 R1 to R13 cover the Rust side of the comparison.
 
-Each fenced example is one file. Use the preparation steps in 10 for
+Run `python3 examples/check.py` from this directory with `LASER` set
+and `TMPDIR` pointing into scratch. This runs the linked examples in
+[examples/](examples/), including C and Node callers for shared rows
+and a Rust caller for the native owner. Blocks marked `text` show excerpts. The links give complete files.
+
+Each unlabelled fenced example is one file. Use the preparation steps in 10 for
 SHA-256 and the native owner command in 25. For the other examples,
 run `laser test FILE --json` for files with tests, then build with
 `--target=native64 --release --lean --emit-abi "$OUT"` and
@@ -18,7 +23,7 @@ and Pilot. The wasm build is separate. Indentation is one tab per level.
 - **03.** Write `(FC_ONE+x)-FC_ONE` or `(1.0+x)-1.0` directly for `x: f32`.
 - **06.** `arena_new(n)` enforces the byte budget. Check each `push` result.
 - **09.** Use `arena_new(0)` or `pool_new(4)` inside a wasm call. Keep storage and handles inside that call (05, 47).
-- **11.** Write `for i in 0..<r.n:` or use a call, cast or wrapping difference as the end. `pending.at(pending.len-1)` works when `pending.len>0`. See 49 for separate loop proof failures.
+- **11.** Write `for i in 0..<r.n:` or use a call, cast or wrapping difference as the end. `pending.at(pending.len-1)` works when `pending.len>0`.
 - **19.** Write `a*b` for a checked `u64` product. An overflow traps. See 46 for guards and high halves.
 - **22.** Assign `o.inner.x=5` directly. Passing a field to an `edit` parameter has a different rule (71).
 - **24.** `f64_fmod(x, y)` builds on both targets. See 02 for conversions.
@@ -26,6 +31,7 @@ and Pilot. The wasm build is separate. Indentation is one tab per level.
 - **29.** C keywords such as `default` in a field and `signed` or `short` in a parameter compile unchanged.
 - **32.** Rebuild in the same cache after adding `@export_abi`. The native archive includes the exported symbol.
 - **46.** Write the [guarded product](repro/46-guarded-product.lsrk) or [high half](repro/46-product-high.lsrk) directly. Both run on wasm32 with Clang and LLD 18.1.3, and with Clang 21.1.8 or 22.1.2 and LLD 22.1.6. The compiler supplies `__multi3` when needed. A supplied shim takes precedence. A wrong signature gives `function signature mismatch: __multi3`.
+- **49.** Keep the loops together. [Scan](repro/49-scan.lsrk), [nested search](repro/49-nested-search.lsrk), [full queue](repro/49-full-queue.lsrk), [key cache](repro/49-key-cache.lsrk) and [prefix copy](repro/49-prefix-loops.lsrk) build and run directly. Lean approves 2/3, 1/3, 33/34, 8/25 and 4/7 sites respectively. Keep residual checks.
 
 The signed slice workaround for ordinary native owners (05, 25) and
 the separate array for private records (18) are also retired. Those
@@ -144,34 +150,72 @@ pub fn test_kw_fields() -> bool:
 	return v.default+v.out_==3
 ```
 
-## Limits with an error message, most reported first
+## Imports, storage and other limits
 
 ### 10. Imports, shared records and library code
 
-Both targets build a graph rooted at `app.lsrk`. A file of declarations
-checks alone. Run `laser check app.lsrk` at the importing end of each
-graph to see a refused call. A flat public record may hold fixed-width
-integers, `f32`
-and `f64`. Import the same declaration in the caller and provider.
-See [a record argument](repro/10-record-call/app.lsrk) and
-[float fields](repro/10-records/fields.lsrk).
+**One definition per type.** [The dash join](../canvas-painter/dash/research.md)
+combines [painter types](../gpu/painter/types.lsrk) and [dash types](../canvas-painter/dash/types.lsrk).
+The join puts `record gp_P:` in scope for fields like
+`a: gp_P` and `caps: bool`. Give the point a public declaration in
+[point.lsrk](examples/nested/point.lsrk). In [frame.lsrk](examples/nested/frame.lsrk)
+use that point alongside a flag.
 
-| Refused form | Form to write |
-|---|---|
-| [`ok: bool`](repro/10-flag.lsrk) or [`row: Inner`](repro/10-nested.lsrk) in a public record | Keep the record private in a join, or pass the flag and inner fields separately. |
-| [`put(span: GsSpan, edit dst: Slice[u32])`](repro/10-edit/app.lsrk) across files | Pass the scalar fields beside the editable slice, or join the files. |
-| [`gs_head(n: u32) -> GsSpan` with `requires n>0`](repro/10-contract/app.lsrk) across files | Keep the contract and join the files. A shared record call needs read-only inputs, no contract and no projections. |
-| [`add(edit items: Arena[u32])`](repro/10-arena/app.lsrk) across files | Join the two files and change `pub fn add` to `fn add`. Only the caller is public. For byte storage, see 12. |
+```text
+from "point.lsrk" import gp_P
+pub record Frame:
+	p: gp_P
+	caps: bool
+```
 
-For example, from `repro/10-edit/` join in declaration order, leaving
-the source files unchanged.
+[The caller](examples/nested/app.lsrk) imports `gp_P` directly as well
+as `Frame, choose` from the other file. A second declaration of the same
+shape is a different type. Keep checked constructors private. The full
+painter and dash declarations also work as two providers with `pub`
+and explicit imports. A test reads `s.p.a.x` through `DashSplit`.
 
-    grep -hv '^from ' flat.lsrk span.lsrk app.lsrk > "$OUT/joined.lsrk"
-    laser test "$OUT/joined.lsrk" --json
-    laser build "$OUT/joined.lsrk" --target=wasm32 --release --lean -o "$OUT/app.wasm"
+**Edit at the call.** [game/store](../game/store/types.lsrk) uses
+`GsSpan(first:, count:)`. In [the scalar-output example](repro/10-edit/span.lsrk)
+the separate guard `if dst.len==0: return false` precedes `dst[0]=span.count`.
+Instead of passing `first` and `count` separately, [put](examples/edits/ops.lsrk)
+can now update both a span and the destination across files.
 
-Use one indentation style in every file and run the duplicate scan of 07
-on the result. Diagnostics carry line numbers of the joined file.
+```text
+pub fn put(edit span: GsSpan, edit dst: Slice[u32]) -> bool:
+	requires span.first<dst.len
+	dst[span.first]=span.count
+	span.count=0
+	return true
+```
+
+[Call it](examples/edits/app.lsrk) with `put(edit span:, edit dst: dst.as_mut_slice())`.
+Use a precondition only for a caller obligation. A failed `requires`
+stops the call before the edits. A normal `false` may follow writes.
+For a recoverable short buffer, retain the explicit guard.
+
+Use `u32` or `bool` parameters and fields, lengths, comparisons, logic
+and checked `u32` addition, subtraction and multiplication. The
+[mask](repro/10-mask/app.lsrk) `requires (span.count&1)==0` gets
+LSR0203, `shared records and arenas support in or edit arguments, a scalar or shared Copy result and simple u32 or bool preconditions only`.
+Keep that test in the body. Postconditions and projected parameters
+also lie outside this import rule.
+
+**Borrow an arena.** [canvas-painter/dash](../canvas-painter/dash/pattern.lsrk)
+joins `fn dash_extend(...,edit gaps: Arena[u32],...)` with its caller.
+Move the push into [a public sibling](examples/arena/ops.lsrk).
+
+```text
+pub fn append(edit gaps: Arena[u32], bits: u32) -> bool:
+	return gaps.push(bits)
+```
+
+[The root](examples/arena/app.lsrk) imports `append`, creates
+`var gaps: Arena[u32]=arena_new(4)` and calls `append(edit gaps:, bits: 7)`.
+One word fits. The next push returns false. The arena stays inside one
+wasm invocation. Keep the borrowing function internal to the graph.
+Either `--wasm-shim` or `--wasm-ld-arg` on [this graph](repro/10-arena/app.lsrk)
+gives `Wasm arena loans between modules exclude custom shims and linker arguments`.
+For that combination keep the private helper in the calling file.
 
 K refuses [`use std.sha256`](repro/10-std-import.lsrk). In Beam, use
 [the direct import](repro/10-std-import-target.lsr) with `--std-dir "$STD"`.
@@ -194,6 +238,29 @@ pub fn hs_first(msg: Slice[u8]) -> u8:
 pub fn test_hs_first() -> bool:
 	return hs_first(b"abc")==186
 ```
+
+### 82. Lend rows of a shared numeric record
+
+[game/store/holds](../game/store/holds/bounded.lsrk) packs a span with
+`stack[i+4]=h.shape.terms.first` and `stack[i+5]=h.shape.terms.count`.
+Where both sides can adopt a row layout, use [one shared declaration](examples/rows/types.lsrk)
+and replace the two field copies with one [row copy](examples/rows/ops.lsrk).
+
+```text
+from "types.lsrk" import GsSpan
+pub fn copy(src: Slice[GsSpan], edit dst: Slice[GsSpan]) -> bool:
+	if src.len==0 or dst.len==0: return false
+	dst[0]=src[0]
+	return true
+```
+
+[The entry](examples/rows/app.lsrk) calls `copy(src:, edit dst:)`.
+Supply separate initialized arrays as in the [C](examples/rows/driver.c)
+and [wasm](examples/rows/driver.cjs) callers. Keep any external packed
+format at its boundary. Every field, including nested fields, must be
+numeric. [`Slice[gp_Contour]`](repro/82-flag-row/app.lsrk) gets LSR1003,
+`gp_Contour.closed needs a fixed-width numeric type or ordinary numeric record`.
+Pass [one contour](repro/10-contour/app.lsrk) at a time or separate the flags.
 
 ### 12. Lend initialized arena bytes at the owner
 
@@ -272,7 +339,11 @@ buffer as a slice and the count as a scalar at that boundary.
 [`FixedArray[u8, 1048577]`](repro/18-array-length-limit.lsrk) exceeds the
 1,048,576-element limit. Use a caller slice for larger buffers.
 
-A local array of flat numeric records has a second limit of 4,096 bytes
+An [imported row](repro/18-imported-array/app.lsrk) in
+`FixedArray[GsSpan, 2]` gets `[LSR1003] a local record array needs a locally declared row`.
+Use caller storage (82) or a local row when it never leaves the file.
+
+A local array of flat numeric records has a limit of 4,096 bytes
 of backing per function. For the pair below,
 `FixedArray[RsPair, 513]` needs 4,104 bytes and gets LSR1003.
 A [nested `FixedArray[RsPose, 1]`](repro/18-nested-local.lsrk) fails even
@@ -354,9 +425,42 @@ pub fn test_sp_min() -> bool:
 
 Readers must check the tag before using the payload.
 
-### 15, 16. No function-typed parameters, traits or generics
+### 15, 16. Named operations, stored choices and traits
 
-Name the closed set of operations with a sum and dispatch on it. For an open
+[web/modes](../web/modes/compose.lsrk) uses `match op:` with
+`WebModesVisitor.Pin` and `WebModesVisitor.Ink`. For a caller that knows
+the target, replace `web_modes_apply(op:WebModesVisitor.Ink,index:,edit dst:)`
+with `visit(index, edit dst:, op: ink)`. The [two-body example](examples/visitor/app.lsrk)
+reduces the pin write to its first byte. The simplest [predicate](examples/pred/app.lsrk)
+needs only a private function and a concrete caller.
+
+```
+fn apply(x: u32, accept: fn(u32) -> bool) -> bool:
+	return accept(x)
+fn even(x: u32) -> bool:
+	return (x&1)==0
+pub fn test_even() -> bool:
+	return apply(2, even) and not apply(1, even)
+```
+
+Choose one ordinary function from the same module per call. A public
+wrapper can choose it for another file. With an editable slice use
+`op: fn(index: u32, edit dst: Slice[u8]) -> i64` and
+`op(index:, edit dst:)`. Match the target's labels and show the edits
+at the outer call as well. Inputs are scalars or scalar slices and the
+result is a scalar.
+
+| Refused form | Diagnostic |
+|---|---|
+| [No caller](repro/15-function-parameter.lsrk) | ``[LSR0105] `cb_apply` needs a concrete call with a named K function`` |
+| [`let later=accept`](repro/15-save.lsrk) | ``[LSR0102] unknown identifier `accept` `` |
+| [A field](repro/72-callable-field.lsrk) | `expected one typed field per line` |
+| [Return an operation](repro/15-returned.lsrk) | ``[LSR0005] expected type; found `fn` `` |
+| [Pass it to another operation parameter](repro/15-forward.lsrk) | `[LSR0105] a call binding an operation requires an ordinary unshadowed caller` |
+| [Re-enter through the target](repro/15-recur.lsrk) | ``[LSR0105] recursive call through `__kfn_5_apply_even` `` |
+| [`fn(Row) -> bool`](repro/15-input.lsrk) | `use a scalar, Slice[T] or edit name: Slice[T] in fn inputs` |
+
+When the choice is stored, use a sum and dispatch on it. For an open
 set supplied by the host, use the request form of 17.
 
 ```
@@ -382,7 +486,7 @@ pub fn test_cb_map() -> bool:
 	return n==2 and a[0]==9 and a[1]==16
 ```
 
-Cost: each generic Rust function is written once per element type.
+Write each generic Rust function once per concrete element type.
 
 ### 17. K cannot call a host function
 
@@ -529,6 +633,18 @@ pub fn test_rc_count() -> bool:
 default and build the portable functions separately. An owner method cannot
 [return a record](repro/n25_owner_record_result.lsrk). Return scalars, one
 accessor per field. The file name of an owner build must be a valid identifier.
+
+[layout/grid/support](../layout/grid/support/oracle/suite.py) assembles
+`schema.read_text()` with `guards.lsrk` and `owner.lsrk` for `GdHolds`.
+Move just the declarations out. The [grid range](../layout/grid/shared.lsrk)
+becomes `from "types.lsrk" import GdRange` in [the entry](examples/owner/app.lsrk).
+Keep only public records and imports in [the sibling](examples/owner/types.lsrk).
+From `examples/owner/` run
+
+    laser build app.lsrk --owner Store --release --lean --emit-abi "$OUT"
+
+Adding `--paged` gives `experimental native options require a standalone native K module with --emit-abi`.
+Keep paged owners in one file and all owner methods in the entry.
 
 The [signed slice owner](repro/n25_signed_owner.lsrk) copies an `i64`
 from `words` to `dst`. Pass signed words directly. Build it from `repro/` with
@@ -705,32 +821,6 @@ pub fn write(edit rows: Slice[u64], start,prefix,k,a0,a1,a2,a3,a4,a5,a6,a7,a8,a9
 	if k>=100: return 0
 	let dest=start+prefix+k
 	return put3(edit rows:, dest:, src:)
-```
-
-### 49. Loops that fail the Lean cutpoint check
-
-Run `laser verify FILE --lean`. [The scan](repro/49-scan.lsrk) still gets
-`Lean cutpoint check failed` for a `while` and a counted loop sharing a
-function. Try putting one traversal in a helper. [The prefix copy](repro/49-prefix-loops.lsrk)
-builds directly with four of seven sites approved. Keep the checks on
-the sum, the destination and the returned length. If splitting the copy,
-check capacity for both parts before writing either.
-
-```
-fn copy(src: Slice[u8], edit buf: Slice[u8]) -> u32:
-	facets fuel
-	if buf.len<src.len: return 0
-	for i in 0..<src.len: buf[i]=src[i]
-	return src.len
-fn write(name: Slice[u8], edit buf: Slice[u8]) -> u32:
-	let prefix=b"published scene: "
-	if buf.len<prefix.len or buf.len-prefix.len<name.len: return 0
-	let n=copy(src: prefix, edit buf:)
-	return n+copy(src: name, edit buf: buf.tail_mut(n))
-pub fn test_copy() -> bool:
-	var buf: FixedArray[u8, 32]=fixed_new()
-	let n=write(name: b"X", edit buf: buf.as_mut_slice())
-	return n==18 and buf[17]==88
 ```
 
 ### Three rules for Lean proofs

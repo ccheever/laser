@@ -1,0 +1,5 @@
+from "types.lsrk" import GdRange
+owner Store:
+	rows: Arena[GdRange]=arena_new(0)
+	fn add() -> bool:
+		return rows.push(GdRange(start: 0, end: 1))
