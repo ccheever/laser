@@ -2,7 +2,7 @@
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "source_sha256": "098253e83c799e9631cd94a7bd55abb75aeadef677c6687a0251741047f6b535",
+  "source_sha256": "ed1454753e0103f0ca5d08184295c7db670fd2af957b133ad4ed5fa5445888d2",
   "rungs": {
     "1": {
       "commands": [
@@ -269,10 +269,22 @@
         {
           "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
           "exit": 0
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0
         }
       ],
-      "approved": 1514,
-      "residual": 767
+      "approved": 1542,
+      "residual": 779
     },
     "2": {
       "commands": [
@@ -642,12 +654,27 @@
           "command": "node run.js",
           "exit": 1,
           "expected": "storage assertion"
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "storage assertion"
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "storage assertion"
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "storage assertion"
         }
       ],
       "walk_pairs": 25,
       "admit_pairs": 40,
       "tree_pairs": 12,
-      "resolve_pairs": 982,
+      "resolve_pairs": 1024,
       "keep_pairs": 22,
       "install_pairs": 75,
       "generated": [
@@ -699,7 +726,7 @@
       "sha256": "c9ce8c0241ebdd142ef6653f383beca29cd59fb2f1d10b86fcadead3348adae4",
       "three_arm": 296,
       "wasm32": 296,
-      "refused": 63
+      "refused": 66
     },
     "3": {
       "commands": [],

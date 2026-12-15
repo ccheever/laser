@@ -185,3 +185,13 @@ Cancel only before issuing the pending operation.
 The oracle compares twelve pairs of installation results and visible
 trees. It checks the stamps in each marker against that tree before
 masking file identities and timestamps for comparison across trees.
+
+## Directory identity before use
+
+The five-word recheck job consumes ordered triples of presence, device
+and inode. A missing saved identity skips a fresh path lookup, but can
+never prove that an open handle belongs to a checked directory. Supply
+one triple in held mode and a ticket, presence flag and observed identity
+for each completion. K stops on the first discrepancy and returns the
+directory-changed refusal. The live oracle compares 42 cases over six
+changes to the same three directories with two descriptors held open.

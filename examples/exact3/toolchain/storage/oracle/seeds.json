@@ -61,5 +61,8 @@
  ["if j[3]<j[7]: return xtc_resolve_request","if j[3]<=j[7]: return xtc_resolve_request"],
  ["count!=j[4]: return 255","count==j[4]: return 255"],
  ["if j[3]<count: return xtc_resolve_request","if j[3]<=count: return xtc_resolve_request"],
- ["if op==4: return xtc_resolve_request(edit j:, op: 5)\n\tj[5]=1","if op==4: return xtc_resolve_request(edit j:, op: 5)\n\tj[5]=0"]
+ ["if op==4: return xtc_resolve_request(edit j:, op: 5)\n\tj[5]=1","if op==4: return xtc_resolve_request(edit j:, op: 5)\n\tj[5]=0"],
+ ["if (j[0]==2)!=held: return 255","if (j[0]==2)==held: return 255"],
+ ["if seen[as_u32(j[3])*3]!=0:","if seen[as_u32(j[3])*3]==0:"],
+ ["ino: seen[p+2], present:","ino: seen[p+1], present:"]
 ]

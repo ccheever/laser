@@ -46,22 +46,10 @@ def install(base):
     let (a,b)=(origin.as_bytes(),cache.as_os_str().as_bytes());
     let mut scratch=vec![0;crate::xtc::xtc_local_record_bound(a,b).unwrap() as usize];
     crate::xtc::xtc_local_checked(a,b,&read.bytes,&mut scratch).unwrap()''')
-    s=replace(s,'confirm','''        for (path,expected) in &self.0 {
-            let (d,i)=expected.unwrap_or_default();
-            let actual=expected.and_then(|_|identity(path).ok().flatten());
-            let (v,n)=actual.unwrap_or_default();
-            let same=crate::xtc::xtc_local_confirm(expected.is_some(),d,i,actual.is_some(),v,n,false).unwrap();
-            crate::xtc_storage::observe();
-            if !same {return Err(refuse("toolchain.directory-changed",CHANGED))}
-        }
-        Ok(())''')
-    s=replace(s,'holds','''        let expected=self.0[index].1;
-        let actual=held.metadata().ok().map(|m|(m.dev(),m.ino()));
-        let (d,i)=expected.unwrap_or_default();
-        let (v,n)=actual.unwrap_or_default();
-        let same=crate::xtc::xtc_local_confirm(expected.is_some(),d,i,actual.is_some(),v,n,true).unwrap();
-        crate::xtc_storage::observe();
-        same.then_some(()).ok_or_else(||refuse("toolchain.directory-changed",CHANGED))''')
+    s=replace(s,'confirm','''        crate::xtc_storage::observe();
+        crate::xtc_resolver::recheck(&self.0,None)''')
+    s=replace(s,'holds','''        crate::xtc_storage::observe();
+        crate::xtc_resolver::recheck(std::slice::from_ref(&self.0[index]),Some(held))''')
     s=replace(s,'resolve_cache','    crate::xtc_resolver::resolve(path)')
     s=replace(s,'entered','    crate::xtc_resolver::entered(spelt)')
     s=replace(s,'separate','''    crate::xtc_storage::observe();

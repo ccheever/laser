@@ -371,3 +371,25 @@ must reach every selected symbol exactly once. Omitting each in turn
 must report precisely that symbol missing. Omitting all must report
 the entire set. This checks the call detector. It adds no observations
 to the unmodified test suites or their coverage counts.
+
+## Compiler 9d7587d8
+
+The first joined graph on this pin, including the cache tree job, had
+3,187 Lean approvals and 1,485 residual checks. The toolchain tests
+completed 50,123 K calls to 34 of 35 symbols with 96 tests passing.
+The only missing call was xtc_admit_step. The CLI tests reached K four
+times and reproduced the same fixture failure. Rung 3 remains open.
+
+Seven alternating process pairs on the same Mach-O workload gave median
+K 9,768,958 ns and Rust 2,948,375 ns over 500,000 calls. Median maximum
+resident set sizes were 6,078,464 and 6,062,080 bytes respectively.
+The median Rust control took 3,346,875 ns. Other jobs were running.
+These observations describe a loaded machine and do not isolate a
+compiler effect.
+
+A fresh six-per-file sweep changed four of the sampled path predicates.
+All four were refused. The same five equivalences across both groups
+remain in mutation-survivors.tsv. Adding the directory identity job
+raised the native path comparisons to 1,024. New mutation checks exercise
+the exact replacement message and each of three short lookup loans.
+The final sample after this change rejects 88 of 90 storage edits.
