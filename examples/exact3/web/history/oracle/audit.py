@@ -5,7 +5,7 @@ from pathlib import Path
 work=Path(os.environ['TMPDIR'])/'audit'
 work.mkdir(exist_ok=True)
 groups=dict(
-    bytes='persist_commit persist_init tab_emit window_hash',
+    bytes='persist_commit persist_init tab_emit window_hash route_instances',
     route_moves='stores_live',
     route_instances='route_instances instance_depths',
     route_fragments='fragment_href fragment_link',
@@ -16,7 +16,7 @@ groups=dict(
     web_settings='settings_read persist_emit',
     route_kept='kept_wire route_kept_emit',
     route_scroll='scroll_selector route_scroll_emit',
-    route_scroll_tree='scroll_kinds scroll_tree scroll_enabled scroll_mount',
+    route_scroll_tree='scroll_kinds scroll_tree scroll_enabled scroll_mount scroll_scope',
     route_scroll_facts='scroll_frames scroll_client',
     route_split='route_split_emit split_site split_style',
     tab_keys='tab_emit tab_install tab_select tab_guards',

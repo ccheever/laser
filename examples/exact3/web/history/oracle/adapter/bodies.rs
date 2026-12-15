@@ -188,3 +188,41 @@ history_client_input(plan,false).bytes(ffi::web_scroll_client,"back_or_select")[
 history_client_input(plan,false).bytes(ffi::web_scroll_client,"client")[1]!=0
 // @route_scroll scalar_session
 history_client_input(plan,true).bytes(ffi::web_scroll_client,"scalar_session")[2]!=0
+// @route_scroll scroll_kinds
+history_kinds(plan).bytes(ffi::web_scroll_kinds,"scroll_kinds").into_iter()
+    .enumerate().filter_map(|(i,yes)|(yes!=0).then_some(i)).collect()
+// @route_scroll shared_paths
+let a=history_frame_input(plan,0);
+let tags=a.bytes(ffi::web_scroll_frames,"scroll_frames");
+history_shared(plan,kinds,&a.m,&tags).bytes(ffi::web_scroll_tree,"scroll_tree")[0]!=0
+// @route_scroll dom_parent
+let mut a=history_tree(plan);
+a.m.extend([u32::MAX,history_parent(plan,parent,arm)]);
+let v=a.bytes(ffi::web_scroll_tree,"dom_parent");
+u32::from_le_bytes(v.try_into().unwrap()).checked_sub(1).map(NodesId)
+// @route_scroll enabled
+*plan.facts.scroll_retention.get_or_init(||{
+    let tags=history_frame_input(plan,0).bytes(ffi::web_scroll_frames,"scroll_frames");
+    history_enabled(plan,tags.contains(&2),scroll_kinds(plan).len()).bytes(ffi::web_scroll_enabled,"scroll_enabled")[0]!=0
+})
+// @route_scroll entry_depth
+let bytes=history_depth(plan,code).bytes(ffi::web_scroll_mount,"entry_depth");
+(bytes[0]!=0).then(||u64::from_le_bytes(bytes[1..].try_into().unwrap()))
+// @route_scroll wire_mount
+static MOUNT:std::sync::OnceLock<String>=std::sync::OnceLock::new();
+let text=Input::new(&[0]).string(ffi::web_scroll_mount,"wire_mount");
+let (mount,record)=text.split_once('\0').unwrap();
+hooks.mount=MOUNT.get_or_init(||mount.into()).as_str();
+hooks.record.push_str(record);
+// @route_scroll entries
+let tags=history_frame_input(plan,0).bytes(ffi::web_scroll_frames,"scroll_frames");
+let args=Input::new(&[tags[id.0 as usize] as u32,0,0,0]);
+(args.bytes(ffi::web_scroll_scope,"entries")[tabs_only as usize]!=0).then_some(())
+// @route_scroll frame
+if !enabled(plan){return None}
+let depth=entry_depth(plan,code)?;
+let id=scope.frame_region(depth)?;
+let tags=history_frame_input(plan,0).bytes(ffi::web_scroll_frames,"scroll_frames");
+let a=Input::new(&[tags[id.0 as usize] as u32,depth as u32,(depth>>32) as u32,scope.shift()]);
+let row=a.bytes(ffi::web_scroll_scope,"frame");
+(row[1]!=0).then(||u64::from_le_bytes(row[3..].try_into().unwrap()))

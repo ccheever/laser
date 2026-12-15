@@ -23,7 +23,9 @@ def collect(run):
     add('lib.rs','mod history_input {\n'+Path('oracle/adapter/input.rs').read_text()+'\n}')
     add('web_settings.rs',Path('oracle/adapter/settings.rs').read_text()+Path('oracle/shape.rs').read_text())
     add('route_scroll.rs',Path('oracle/adapter/scroll.rs').read_text())
-    add('route_scroll.rs',Path('oracle/scroll.rs').read_text())
+    scroll=(rust/'web/src/route_scroll.rs').read_text()
+    svg=scroll[scroll.index('    let svg ='):scroll.index('    let runtime = select_template(&runtime, "split-decl"')]
+    add('route_scroll.rs',Path('oracle/scroll.rs').read_text().replace('// SVG',svg))
     add('route_kept.rs',Path('oracle/kept.rs').read_text())
     # Take the two private statements verbatim, with the same plan and slots.
     raw=(rust/'web/src/route_instances.rs').read_text()
