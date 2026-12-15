@@ -8,6 +8,7 @@ from pathlib import Path
 import platform
 import re
 import shlex
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -22,9 +23,33 @@ work = Path(tempfile.mkdtemp(prefix="plan.", dir=env['TMPDIR']))
 print("Output in", work, flush=True)
 evidence = dict(exact3_pin=(pins/'exact3-pin').read_text().strip(),
                 compiler_pin=(pins/'compiler-pin').read_text().strip(),
-                host=platform.platform(), rungs={str(i): [] for i in range(1, 4)},
+                host=platform.platform(), rustc=env['PLAN_TOOLCHAIN'], rungs={str(i): [] for i in range(1, 4)},
                 files={}, ok=False)
 receipt = src/'evidence.json'
+
+def tool_digest():
+    return hashlib.sha256(Path(shutil.which(laser)).read_bytes()).hexdigest()
+
+def input_digest():
+    # A merge may land while a long writer replay is running. Do not
+    # associate its new coverage ledger with tests from the older sources.
+    digest = hashlib.sha256()
+    folders = ['oracle','generated','vendor',*groups.landed()]
+    paths = list(src.glob('*.lsrk'))+[src/'check.sh',src/'coverage.csv']
+    for folder in folders:
+        paths.extend(p for p in (src/folder).rglob('*') if p.is_file()
+                     and p.name!='evidence.json' and p.suffix not in ('.md','.pyc'))
+    for path in sorted(paths):
+        digest.update(str(path.relative_to(src)).encode()+b'\0')
+        digest.update(hashlib.sha256(path.read_bytes()).digest())
+    return digest.hexdigest()
+
+def publish(path, text):
+    with tempfile.NamedTemporaryFile('w',dir=path.parent,delete=False) as f:
+        f.write(text)
+    candidate=Path(f.name)
+    candidate.chmod(0o644)
+    candidate.replace(path)
 
 def run(rung, *cmd, cwd=work, output=None):
     cmd = list(map(str, cmd))
@@ -95,6 +120,17 @@ def replay(name, parts, vectors):
     path.write_text(path.read_text()+block)
     run(2,laser,'test',path,'--target=native64','--json',output=name+'-test.json')
 
+def symbols(tree,label,rung):
+    # The two ignored nm checks require a symbol table on both binaries.
+    log=run(rung,'env','CARGO_PROFILE_TEST_STRIP=none','CARGO_PROFILE_TEST_DEBUG=0',
+            f'CARGO_TARGET_DIR={work}/sym-{label}','cargo','test','--offline','--locked',
+            '-p','exact-plan','--test','list_maxima','--test','collection','--','--ignored',
+            cwd=tree,output='symbols-'+label+'.log')
+    result=evidence['rungs'][str(rung)][-1]
+    assert result['passed']==2 and result['ignored']==0
+    assert 'test selected_collection_symbols_are_detected_by_the_link_check ... ok' in log
+    assert 'test a_plan_without_a_collection_never_reaches_selected_code ... ok' in log
+
 def integrated():
     bridge=[p for p in groups.sources() if (p.parent==src and p.stem in groups.lead)
             or 'vendor' in p.parts or p.parent.name=='envelopes'
@@ -128,6 +164,7 @@ def integrated():
             seen = set(re.findall(r'K adapter called: (\w+)',log))
             result.update(observed=sorted(seen))
             assert set(calls) <= seen, (package,calls,seen)
+    symbols(work/'exact3','adapted',3)
 
 def bench():
     print('entry_identifier: 200000 calls per sample on five fixed inputs',flush=True)
@@ -158,11 +195,17 @@ def combined():
     evidence['groups']=results
     for g,r in results.items():
         if 'evidence' in r:
-            for pin in ('exact3_pin','compiler_pin'):
-                assert r['evidence'][pin]==evidence[pin],(g,pin)
+            assert r['evidence']['exact3_pin']==evidence['exact3_pin'],g
+            assert r['compiler_pin']==evidence['compiler_pin'],g
+            if 'compiler_sha256' in r['evidence']:
+                assert r['compiler_sha256']==r['evidence']['compiler_sha256'],g
+            if r['evidence']['compiler_pin']!=r['compiler_pin']:
+                r['writer_pin_stale']=True
+                assert g in ('schema','code','values','semantics'),g
     return results
 
 def fixtures():
+    pinned=json.loads((oracle/'fixture_hashes.json').read_text())
     run(0,'python3',oracle/'format_inputs.py',output='format-inputs.log')
     rows=json.loads((work/'format-inputs/report.json').read_text())
     for name,accepted,refused in [('query',3,9),('list_maxima',5,3),('format',32,1900),
@@ -175,11 +218,23 @@ def fixtures():
     assert extra['tests_with_calls']==32 and extra['extra_errors']==3127
     assert sum(extra[k] for k in ('finish','structure','validate','value','read_value',
                                   'conforms','jump','count','digest'))==3430
+    costs=json.loads((work/'format-inputs/costs.json').read_text())
+    assert costs==pinned['launch_work']
+    evidence['launch_work']=costs
     evidence['fixture_harvest']=rows
     report=run(2,'python3',oracle/'collection_blocks.py',output='blocks.json')
     blocks=json.loads(report)
     assert blocks['total']==251 and blocks['distinct']==32
     assert blocks['counts']==dict(DIGEST=235,ORIGIN_ORDER_DIGEST=3,SERVED_DIGEST=9,SERVED_EXTENDED_DIGEST=4)
+    assert pinned['exact3_pin']==evidence['exact3_pin']
+    assert rows.keys()==pinned['fixtures'].keys()
+    for group in pinned['fixtures']:
+        assert rows[group]==pinned['fixtures'][group],group
+    assert pinned['declaration_blocks']==blocks
+    projected=json.loads((work/'projections.json').read_text())
+    assert projected==pinned['projections']
+    assert projected['counts']['matched']==blocks['total']
+    evidence['projections']=projected
     evidence['declaration_blocks']=blocks
     assert hashlib.sha256((work/'blocks.bin').read_bytes()).hexdigest()==blocks['sha256']
     build('blocks')
@@ -189,6 +244,8 @@ def fixtures():
     assert evidence['rungs']['2'][-1]['passed']==blocks['distinct']
 
 def main():
+    initial=input_digest()
+    evidence['compiler_sha256']=tool_digest()
     results=combined()
     run(2,'bash',oracle/'harvest.sh',work,output='harvest.log')
     evidence['vectors_sha256'] = {p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(work.glob('*.bin'))}
@@ -230,6 +287,8 @@ def main():
     run(2,'python3',oracle/'mutate.py','pool_vectors')
     build('pool')
     run(2,'cargo','test','--offline','--locked','--release','-p','exact-plan',cwd=rust,output='stock.log')
+    assert evidence['rungs']['2'][-1]['passed']==164 and evidence['rungs']['2'][-1]['ignored']==3
+    symbols(rust,'stock',2)
     fixtures()
     stock=Path(env["CARGO_TARGET_DIR"])
     integrated()
@@ -242,8 +301,9 @@ def main():
         generated.append(dict(name=name,bytes=actual[0].stat().st_size,
                               sha256=hashlib.sha256(actual[0].read_bytes()).hexdigest()))
     evidence['adapter']['generated']=generated
-    groups.aggregate(results,evidence['files'])
-    with (src/'coverage.csv').open() as f:
+    staged = work/'coverage.csv'
+    groups.aggregate(results,evidence['files'],staged)
+    with staged.open() as f:
         rows = list(csv.DictReader(f))
     assert len({r['rust_path'] for r in rows}) == len(rows) == 41
     for row in rows:
@@ -251,18 +311,35 @@ def main():
         assert len((rust/path).read_bytes().split(b'\n')) == int(row['rust_lines'])
         assert int(row['rung']) == evidence['files'].get(path, 0), path
     assert evidence['compiler_pin'] == (pins/'compiler-pin').read_text().strip(), 'Compiler changed during run'
+    assert tool_digest()==evidence['compiler_sha256'], 'Compiler binary changed during run'
+    assert initial==input_digest(), 'Sources changed during run'
+    publish(src/'coverage.csv',staged.read_text())
+    publish(src/'envelopes/evidence.json',json.dumps(results['envelopes']['evidence'],indent=2)+'\n')
     evidence['ok'] = True
 
 if sys.argv[1:] == ['bench']:
     bench()
-elif sys.argv[1:] == ['fixtures']:
+elif sys.argv[1:] == ['damaged']:
+    sys.exit(subprocess.call([sys.executable,oracle/'damaged.py'],cwd=work))
+elif sys.argv[1:] in (['fixtures'], ['builder']):
+    # The probes link the top-level release rlib explicitly. Cargo test
+    # alone can leave it absent in a clean target directory.
+    run(0,'cargo','build','--offline','--locked','--release','-p','exact-plan',cwd=rust)
     run(0,'cargo','test','--offline','--locked','--release','-p','exact-plan','--no-run',cwd=rust)
-    fixtures()
-    print(evidence['fixture_harvest'])
+    if sys.argv[1]=='builder':
+        print(run(0,'python3',oracle/'format_inputs.py','builder',output='builder-inputs.log'))
+    else:
+        fixtures()
+        print(evidence['fixture_harvest'])
 elif len(sys.argv) == 1:
     try:
         main()
     finally:
-        receipt.write_text(json.dumps(evidence,indent=2)+'\n')
+        report=json.dumps(evidence,indent=2)+'\n'
+        (work/'evidence.json').write_text(report)
+        if evidence['ok']:
+            publish(receipt,report)
+        else:
+            print('Failed run retained in',work/'evidence.json',flush=True)
 else:
-    raise SystemExit('usage: ./check.sh [bench|build|fixtures]')
+    raise SystemExit('usage: ./check.sh [bench|build|fixtures|builder|damaged]')

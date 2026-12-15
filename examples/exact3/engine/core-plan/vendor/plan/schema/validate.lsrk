@@ -41,11 +41,16 @@ fn plan_schema_ref(s: Slice[u8], ends: Slice[u32], p: u32, op: bool) -> bool:
 
 fn plan_schema_fields(s: Slice[u8], ends: Slice[u32], fields: u32, header: bool) -> bool:
 	facets no_gc, fuel
-	if not plan_schema_named(s:, ends:, arr: fields, strings: false): return false
+	if header:
+		if not plan_schema_at(s:, p: fields, tag: 91): return false
+	else if not plan_schema_named(s:, ends:, arr: fields, strings: false):
+		return false
 	var p=fields+1
 	while p<ends[fields]-1:
 		let c=plan_schema_get(s:, ends:, obj: p, key: b"codec")
 		if header:
+			let name=plan_schema_get(s:, ends:, obj: p, key: b"name")
+			if not plan_schema_at(s:, p: name, tag: 34): return false
 			let kind=plan_schema_kind(s:, ends:, p: c)
 			if kind!=14 and (kind!=8 or not plan_schema_ref(s:, ends:, p: c, op: false)): return false
 		else if not plan_schema_ref(s:, ends:, p: c, op: false):
@@ -67,9 +72,12 @@ fn plan_schema_tables(s: Slice[u8], ends: Slice[u32], tables: u32) -> bool:
 		let fields=plan_schema_get(s:, ends:, obj: p, key: b"fields")
 		if not plan_schema_fields(s:, ends:, fields:, header: false): return false
 		let n=plan_schema_count(s:, ends:, arr: fields)
-		if n==0 or n>64: return false
-		if plan_schema_is(s:, p: name, text: b"bindings"): bindings=true
-		if plan_schema_is(s:, p: name, text: b"nodes"): nodes=true
+		if plan_schema_is(s:, p: name, text: b"bindings"):
+			if n==0: return false
+			bindings=true
+		if plan_schema_is(s:, p: name, text: b"nodes"):
+			if n==0: return false
+			nodes=true
 		if not plan_schema_bool(s:, ends:, obj: p, key: b"format_extension"): return false
 		if not plan_schema_bool(s:, ends:, obj: p, key: b"component_extension"): return false
 		if not plan_schema_bool(s:, ends:, obj: p, key: b"component_frames_extension"): return false

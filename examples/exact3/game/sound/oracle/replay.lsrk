@@ -5,9 +5,35 @@ pub fn test_cursor_and_refusal() -> bool:
 	var b: FixedArray[u8,1]=fixed_new()
 	b[0]=42
 	if snd_copy(src: b"ab", edit dst: b.as_mut_slice())!=0 or b[0]!=42: return false
-	let _=snd_open(edit s: s.as_mut_slice(), rate: 42)
+	if not snd_open(edit s: s.as_mut_slice(), rate: 42): return false
 	if snd_take(edit s: s.as_mut_slice(), edit counts: c.as_mut_slice(), history: 0, lost: 0, tick: 0, hz: 60)!=2 or s[8]!=0: return false
 	if not snd_accept(s: s.as_slice(), edit counts: c.as_mut_slice(), stale: 0, live: 0, paused: true): return false
 	if snd_record(edit counts: c.as_mut_slice(), play: false): return false
 	let _=snd_finish(edit s: s.as_mut_slice(), edit counts: c.as_mut_slice(), serial: 8, revision: 17, beyond: 25)
 	return s[6]==8 and s[7]==17 and c[4]==25 and c[3]==1 and c[0]==0
+
+@export_abi
+pub fn test_stream_loan() -> bool:
+	var s: FixedArray[u64,10]=fixed_new()
+	var c: FixedArray[u64,6]=fixed_new()
+	var stream: FixedArray[u64,9]=fixed_new()
+	var space: FixedArray[u64,2]=fixed_new()
+	var rows: FixedArray[u64,32]=fixed_new()
+	var places: FixedArray[u64,2]=fixed_new()
+	var undo: FixedArray[u64,6]=fixed_new()
+	var header: FixedArray[u64,5]=fixed_new()
+	var prefix: FixedArray[u64,32]=fixed_new()
+	let _=snd_open(edit s: s.as_mut_slice(),rate: 48000)
+	let _=snd_take(edit s: s.as_mut_slice(), edit counts: c.as_mut_slice(), history: 9, lost: 0, tick: 23, hz: 60)
+	if snd_begin(s: s.as_slice(), counts: c.as_slice(), edit stream: stream.as_mut_slice())!=9: return false
+	if not snd_room(stream: stream.as_slice(),count: 1,edit request: space.as_mut_slice()): return false
+	if space[0]!=1 or space[1]!=4: return false
+	rows[2]=1
+	rows[4]=44
+	rows[23]=1
+	if snd_batch(edit stream: stream.as_mut_slice(),edit places: places.as_mut_slice(),edit undo: undo.as_mut_slice(),rows: rows.as_slice(),edit header: header.as_mut_slice(),edit prefix: prefix.as_mut_slice())!=1: return false
+	if prefix[0]!=22 or prefix[2]!=8 or header[0]!=1 or header[2]!=48000 or header[3]!=60 or header[4]!=0: return false
+	if stream[6]!=1 or places[0]!=44: return false
+	rows[2]=3
+	if snd_batch(edit stream: stream.as_mut_slice(),edit places: places.as_mut_slice(),edit undo: undo.as_mut_slice(),rows: rows.as_slice(),edit header: header.as_mut_slice(),edit prefix: prefix.as_mut_slice())!=0: return false
+	return header[4]==2 and stream[6]==0

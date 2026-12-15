@@ -19,7 +19,7 @@ fn cut(spans: &[RowSpan], fractional: bool) -> Vec<u32> {
     let mut pieces = vec![0; 5 * spans.len()];
     loop {
         let mut tmp = vec![0; pieces.len()];
-        let n = gp_copy::gp_cut(&src, fractional, &mut pieces, &mut tmp).unwrap();
+        let n = gp_copy::gp_copy_cut(&src, fractional, &mut pieces, &mut tmp).unwrap();
         if n != u32::MAX {
             pieces.truncate(n as usize);
             return pieces;

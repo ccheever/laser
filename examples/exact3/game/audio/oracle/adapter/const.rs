@@ -14,3 +14,14 @@ pub const fn named(bytes: &[u8], constant: u64) -> u64 {
     }
     core::intrinsics::const_eval_select((bytes, constant), known, dynamic)
 }
+
+#[inline(always)]
+pub const fn mode_bank(material: u32, constant: u32) -> u32 {
+    const fn known(_: u32, value: u32) -> u32 {
+        value
+    }
+    fn dynamic(material: u32, _: u32) -> u32 {
+        ga_mode_bank(material).unwrap()
+    }
+    core::intrinsics::const_eval_select((material, constant), known, dynamic)
+}

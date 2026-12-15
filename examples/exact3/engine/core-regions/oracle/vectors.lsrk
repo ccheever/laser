@@ -1375,6 +1375,18 @@ pub fn test_cr_landing_10() -> bool:
 	let places_view=places_all.take(1)
 	if not cr_landing_case(runs: runs_view, places: places_view, keys: b"abcd", success: false, answers: b"\x00\x01\x02\x03"): return false
 	return true
+pub fn test_cr_run_overflow() -> bool:
+	if cr_run_piece(old: 4, size: 4, from_bits: 9218868437227405312, to_bits: 0, len_bits: 4607182418800017408)!=2: return false
+	if cr_run_piece(old: 4, size: 4, from_bits: 0, to_bits: 9218868437227405312, len_bits: 4607182418800017408)!=2: return false
+	if cr_run_piece(old: 4, size: 4, from_bits: 4617315517961601024, to_bits: 9218868437227405312, len_bits: 4607182418800017408)!=0: return false
+	if cr_run_piece(old: 4, size: 4, from_bits: 9218868437227405312, to_bits: 9218868437227405312, len_bits: 0)!=0: return false
+	if cr_run_piece(old: 4, size: 4, from_bits: 0, to_bits: 0, len_bits: 4616189618054758400)!=1: return false
+	if cr_run_piece(old: 4, size: 4, from_bits: 0, to_bits: 0, len_bits: 4617315517961601024)!=0: return false
+	if cr_run_piece(old: 4, size: 4, from_bits: 0, to_bits: 0, len_bits: 9221120237041090560)!=0: return false
+	if cr_run_piece(old: 4, size: 4, from_bits: 0, to_bits: 0, len_bits: 4617034042984890368)!=1: return false
+	if cr_run_piece(old: 4, size: 4, from_bits: 4607182418800017408, to_bits: 0, len_bits: 9218868437227405312)!=2: return false
+	if cr_run_piece(old: 4, size: 4, from_bits: 13830554455654793216, to_bits: 9221120237041090560, len_bits: 4616189618054758400)!=1: return false
+	return true
 pub fn test_cr_named() -> bool:
 	if not cr_named_case(s: b"\x7b\x22\x65\x78\x61\x63\x74\x3a\x65\x76\x65\x6e\x74\x22\x3a\x22\x70\x69\x6e\x67\x22\x2c\x22\x61\x72\x67\x73\x22\x3a\x5b\x5d\x7d", expected: 0): return false
 	if not cr_named_case(s: b"\x7b\x22\x61\x72\x67\x73\x22\x3a\x5b\x5d\x2c\x22\x65\x78\x61\x63\x74\x3a\x65\x76\x65\x6e\x74\x22\x3a\x22\xe6\xb5\xb7\x22\x2c\x22\x6f\x74\x68\x65\x72\x22\x3a\x7b\x22\x66\x6f\x6f\x22\x3a\x5b\x6e\x75\x6c\x6c\x2c\x22\x2c\x5d\x22\x5d\x7d\x7d", expected: 1): return false

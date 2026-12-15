@@ -1,0 +1,88 @@
+pub fn test_gc_content_private_canonical_scratch() -> bool:
+	var work=gc_content_empty_work()
+	var scratch: FixedArray[u8, 8]=fixed_new()
+	let normal=gc_content_resolve(bytes: b"\x03", id: 1, digest: 23, slot: 1, codec: 12, resolver: 0, trust: true, edit work:, edit temporary: scratch.as_mut_slice())
+	if normal.code!=494 or normal.actual!=gc_content_hash(b"\x01") or work.encoded!=0: return false
+	let single=gc_content_resolve(bytes: b"\x01\x00\x80\x7f", id: 1, digest: 23, slot: 1, codec: 9, resolver: 0, trust: true, edit work:, edit temporary: scratch.as_mut_slice())
+	if single.code!=494 or single.actual!=gc_content_hash(b"\x00\x00\xc0\x7f"): return false
+	let wide=gc_content_resolve(bytes: b"\x01\x00\x00\x00\x00\x00\xf0\x7f", id: 1, digest: 23, slot: 1, codec: 10, resolver: 0, trust: true, edit work:, edit temporary: scratch.as_mut_slice())
+	return wide.code==494 and wide.actual==gc_content_hash(b"\x00\x00\x00\x00\x00\x00\xf8\x7f") and work.hashed==13 and work.encoded==0
+
+pub fn test_gc_content_private_invalid_admission() -> bool:
+	var table: FixedArray[u64, 15]=fixed_new()
+	table[1]=7
+	table[2]=15
+	table[6]=7
+	table[7]=19
+	table[11]=7
+	table[13]=1
+	let due=gc_content_admit(edit table: table.as_mut_slice(), active: 1, pending: 2, tick: 0)
+	return due==GC_CONTENT_NONE and table[2]==15 and table[7]==19
+
+pub fn test_gc_content_private_source_filter() -> bool:
+	var plan: FixedArray[u64, 6]=fixed_new()
+	if not gc_registration_supplied(edit plan: plan.as_mut_slice(), id: 5, slot: 1, codec: 3, resolver: 0): return false
+	var rows: FixedArray[u64, 12]=fixed_new()
+	var starts: FixedArray[u64, 4]=fixed_new()
+	var events: FixedArray[u64, 3]=fixed_new()
+	var seen: FixedArray[u8, 2]=fixed_new()
+	rows[4]=GC_CONTENT_LIMIT
+	rows[6]=7
+	rows[10]=1
+	starts[0]=5
+	starts[2]=6
+	starts[3]=7
+	if gc_content_start(starts: starts.as_slice(), id: 6)!=1: return false
+	if gc_content_start(starts: starts.as_slice(), id: 7)!=GC_CONTENT_NONE: return false
+	if gc_content_check_source(rows: rows.as_slice(), plan: plan.as_slice(), starts: starts.as_slice(), restored: events.as_slice(), edit seen: seen.as_mut_slice())!=0: return false
+	events[2]=7
+	if gc_content_check_source(rows: rows.as_slice(), plan: plan.as_slice(), starts: starts.as_slice(), restored: events.as_slice(), edit seen: seen.as_mut_slice())!=121: return false
+	starts[2]=5
+	if gc_content_start(starts: starts.as_slice(), id: 5)!=0: return false
+	return gc_content_check_source(rows: rows.as_slice(), plan: plan.as_slice(), starts: starts.as_slice(), restored: events.as_slice().take(0), edit seen: seen.as_mut_slice())==121
+
+pub fn test_gc_content_private_publication() -> bool:
+	var slot=gc_resources_new(content: true)
+	var pool: FixedArray[u64, 3]=fixed_new()
+	let first=gc_content_publish(edit slot:, edit pool: pool.as_mut_slice(), bytes: b"\x05\x00\x00\x00", digest: 87, revision: 3)
+	if first!=0 or slot.digest!=87 or slot.revision!=3 or not slot.cached: return false
+	if gc_content_publish(edit slot:, edit pool: pool.as_mut_slice(), bytes: b"\x06\x00\x00\x00", digest: 88, revision: 4)!=8: return false
+	if gc_content_publish(edit slot:, edit pool: pool.as_mut_slice(), bytes: b"\x05", digest: 87, revision: 3)!=493: return false
+	return gc_resource_get(s: slot, pool: pool.as_slice())==5 and slot.revision==3 and slot.digest==87
+
+pub fn test_gc_content_private_fault() -> bool:
+	let a=gc_registration_content_seeded(fault: 8, supplied: false)
+	let b=gc_registration_content_seeded(fault: 9, supplied: false)
+	let c=gc_registration_content_seeded(fault: 9, supplied: true)
+	return a.supplied and not b.supplied and b.fault==9 and c.supplied
+
+pub fn test_gc_content_private_last_member() -> bool:
+	var nodes: FixedArray[u64, 12]=fixed_new()
+	var members: FixedArray[u64, 2]=fixed_new()
+	var stack: FixedArray[u32, 12]=fixed_new()
+	nodes[0]=6
+	nodes[2]=1
+	members[1]=1
+	let payload=b"\x00\x00\x00\x00\x01"
+	let ok=gc_authoring_description_check_command_value(nodes: nodes.as_slice(), members: members.as_slice(), root: 0, bytes: payload, edit stack: stack.as_mut_slice())
+	if ok.code!=0: return false
+	nodes[1]=4294967295
+	let bad=gc_authoring_description_check_command_value(nodes: nodes.as_slice(), members: members.as_slice(), root: 0, bytes: payload, edit stack: stack.as_mut_slice())
+	return bad.code==1
+
+pub fn test_gc_content_private_spans() -> bool:
+	var w=GcContentWriter(pos: 0, code: 0, names: true)
+	var dst: FixedArray[u8, 8]=fixed_new()
+	if gc_content_string(edit w:, edit dst: dst.as_mut_slice(), text: b"\xff", span: 4294967296, raw: false, name: true): return false
+	if w.code!=5 or w.pos!=0: return false
+	let hint=b"\x07\x00\x00\x00\x01\x00\x00\x00\x00\x00"
+	if not gc_content_node_equal(a: hint, b: hint): return false
+	if gc_content_node_equal(a: hint.take(9), b: hint.take(9)): return false
+	return not gc_content_node_equal(a: hint, b: b"\x07\x00\x00\x00\x02\x00\x00\x00\x00\x00")
+
+pub fn test_gc_content_private_row_bounds() -> bool:
+	var rows: FixedArray[u64, 6]=fixed_new()
+	rows[4]=2
+	if gc_content_row_equal(rows: rows.as_slice(), data: b"aa", i: 0, old: rows.as_slice(), previous: b"a", j: 0): return false
+	if gc_content_row_equal(rows: rows.as_slice(), data: b"a", i: 0, old: rows.as_slice(), previous: b"aa", j: 0): return false
+	return gc_content_row_equal(rows: rows.as_slice(), data: b"aa", i: 0, old: rows.as_slice(), previous: b"aa", j: 0)

@@ -67,3 +67,38 @@ and require_literal_colours. In particular the bridge supplies a paint
 permutation, so this is not an independent K producer of scene facts.
 The partial scene port at the merge lacks the complete public snapshot
 contract needed here. Base number comes from snapshot 002 unchanged.
+
+[observed] The last projection update removed calls to scene paint_order,
+role, inert, navigation_covered, takes_input and require_literal_colours.
+The adapter lends records from the snapshot's applied tables, cover
+roots, entry fields and the original immutable side rows by key.
+The pinned scene Kind and Role tables and property and colour spellings
+were transcribed once into catalogue.lsrk. Runtime checks compare every
+entry with the unmodified Rust build. These sources require no Rust
+input to compile. The local scene helpers cover the default desktop
+configuration used here. The separate exact_native pointer effect
+configuration was not tested.
+
+[observed] All 82 captured projection answers remained identical with
+the new raw inputs. Added comparisons for 44 colour errors and three
+catalogue tables, plus private signed-rank and sheet-boundary cases.
+The intermediate full check passed 171 cases and rejected 36 mutations.
+The original pixel mismatch remained. Two whole text comparisons now
+include nested children and both ID collections. K walks the structural
+markers, computes depth and orders lines, with explicit failure for
+malformed streams or insufficient space. The previous Rust traversal
+in the text adapter now only marshals field bytes and child boundaries.
+
+[observed] Final check on the pinned desktop build passed 170 Rust
+vectors and four private cases on native O3, ASan/UBSan, Pilot and
+Wasm. All 39 seeded mutations were refused. The original tests again
+passed 53 with the one stock pixel failure and one ignored case.
+The source is complete at rung 2. No integration credit is claimed.
+The separate detached check built both targets without the Rust tree.
+
+[observed] Refreshed both evidence files on 378c10b8 after the
+shared compiler update. The new unknown-call diagnostics accepted the
+joined program. The same 174 cases, 39 mutation refusals and original
+pixel and browser results were reproduced on the new pin. The only
+arithmetic-literal candidate in the scanned program was f64 scale
+multiplication in the vendored decimal conversion.

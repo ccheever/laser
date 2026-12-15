@@ -29,17 +29,25 @@ mod jobs {
     include!("job.inc");
 }
 mod coverage {
-    pub(crate) use super::private::split_version;
+    pub(crate) use super::private::{number, split_version};
     pub(crate) use super::{spans::Spans, SpanKeys};
 }
 fn main() {
     commands();
+    records::cases();
+    positions::cases();
+    positions::wire_cases();
+    visits::cases();
+    layout_cases::cases();
+    recovery::cases();
+    stage::cases();
     probe::cases();
     tickets::cases();
     private::changes();
     private::more();
     private::decisions();
     jobs::cases();
+    jobs::index_cases();
     space_cases();
     visible_spaces();
     private::harvest();
@@ -258,6 +266,7 @@ fn intervals() {
 }
 
 mod storage {
+    pub(crate) use crate::original::{family_key,marker};
     pub use exact_collection::storage::collection_prefix;
 }
 use exact_collection_api::store_refusal;
@@ -503,3 +512,20 @@ fn visible_spaces() {
         }
     }
 }
+mod records {
+    include!("primary.inc");
+}
+#[allow(dead_code)]
+#[path = "../src/storage.rs"]
+mod original;
+#[allow(dead_code)]
+mod positions {
+    include!("positions.inc");
+}
+#[allow(dead_code)] mod visits{include!("visits.inc");}
+#[path="../src/layout.rs"] mod layouts;
+mod layout_cases {include!("layout.inc");}
+#[allow(dead_code)]
+#[path="../tests/origin/fixture.rs"] mod origin_fixture;
+mod recovery{include!("recovery.inc");}
+mod stage {include!("stage.inc");}

@@ -1,0 +1,118 @@
+fn replay_payload(edit a: Slice[f32], expected: u32) -> bool:
+	var w: FixedArray[u32,48]=fixed_new()
+	var b: FixedArray[u8,256]=fixed_new()
+	if not tr_patch(edit a:): return false
+	for i in 0..<48: w[i]=f32_to_bits(a[i])
+	if tr_encode(r: tr_default(), a: w.as_slice(), edit bytes: b.as_mut_slice())!=0: return false
+	var h: u32=2166136261
+	for i in 0..<256: h=(h^as_u32(b[i]))*%16777619
+	return h==expected
+
+fn replay_grid(g: TrGrid, expected: u32) -> bool:
+	var v: FixedArray[u8,15000]=fixed_new()
+	var a: FixedArray[f32,625]=fixed_new()
+	var t: FixedArray[u32,3456]=fixed_new()
+	if tr_mesh(g:, r: tr_default(), edit heights: a.as_mut_slice(), edit bytes: v.as_mut_slice(), edit idx: t.as_mut_slice())!=0: return false
+	var h: u32=2166136261
+	let n=(g.sx+1)*(g.sz+1)*24
+	for i in 0..<n: h=(h^as_u32(v[i]))*%16777619
+	let count=g.sx*g.sz*6
+	for i in 0..<count:
+		for j in 0..<4: h=(h^((t[i]>>(j*8))&255))*%16777619
+	return h==expected
+
+@export_abi
+pub fn test_lifecycle() -> bool:
+	var plan: FixedArray[u32,15]=fixed_new()
+	if tr_register(cascades: 0, edit plan: plan.as_mut_slice())!=9: return false
+	if tr_register(cascades: 3, edit plan: plan.as_mut_slice())!=11: return false
+	for i in 0..<11:
+		if plan[i]!=i: return false
+	if plan[11]!=256 or plan[12]!=0xa00d11af or plan[13]!=3 or plan[14]!=1: return false
+	var s: FixedArray[u32,3]=fixed_new()
+	var r=tr_default()
+	if tr_sync(edit state: s.as_mut_slice(), view: true, present: true, same: false, r:, speed: 0)!=0: return false
+	if tr_sync(edit state: s.as_mut_slice(), view: false, present: true, same: false, r:, speed: 0xbf800000)!=9: return false
+	if tr_until(s.as_slice())!=0xffffffffffffffff: return false
+	if tr_sync(edit state: s.as_mut_slice(), view: false, present: true, same: true, r:, speed: 0)!=10: return false
+	if tr_until(s.as_slice())!=0: return false
+	if tr_sync(edit state: s.as_mut_slice(), view: false, present: true, same: false, r:, speed: 0x3f800000)!=14: return false
+	if tr_sync(edit state: s.as_mut_slice(), view: false, present: false, same: false, r:, speed: 0)!=0: return false
+	if tr_sync(edit state: s.as_mut_slice(), view: false, present: false, same: true, r:, speed: 0)!=4: return false
+	if tr_until(s.as_slice())!=0: return false
+	r.width=0.0
+	return tr_sync(edit state: s.as_mut_slice(), view: false, present: true, same: true, r:, speed: 0)==16 and tr_report()==0
+
+@export_abi
+pub fn test_pass() -> bool:
+	if tr_draw(geometry: true, role: 1, name: b"post.deptx", linear: false, cascades: 1, reads: true)!=0: return false
+	if tr_draw(geometry: false, role: 1, name: b"post.depth", linear: false, cascades: 1, reads: true)!=0: return false
+	if tr_draw(geometry: true, role: 1, name: b"post.depth", linear: false, cascades: 1, reads: true)!=1: return false
+	if tr_draw(geometry: true, role: 1, name: b"sun.0", linear: false, cascades: 1, reads: true)!=0: return false
+	if tr_draw(geometry: true, role: 2, name: b"", linear: false, cascades: 1, reads: true)!=0: return false
+	if tr_draw(geometry: true, role: 2, name: b"", linear: true, cascades: 1, reads: true)!=3: return false
+	return tr_draw(geometry: true, role: 2, name: b"", linear: true, cascades: 0, reads: true)==2
+
+@export_abi
+pub fn test_loans() -> bool:
+	var w: FixedArray[u64,2]=fixed_new()
+	var v: FixedArray[u8,96]=fixed_new()
+	var a: FixedArray[f32,4]=fixed_new()
+	var t: FixedArray[u32,6]=fixed_new()
+	var g=TrGrid(cascades: 1, x: 0.0, z: 0.0, right: 1.0, back: 1.0, sx: 0xffffffff, sz: 1)
+	var r=tr_default()
+	if tr_new(g:, r:, narrow: true, edit sizes: w.as_mut_slice())!=7: return false
+	g.sz=0xffffffff
+	g.sx=1
+	if tr_new(g:, r:, narrow: true, edit sizes: w.as_mut_slice())!=8: return false
+	g.sz=65536
+	g.sx=65536
+	if tr_new(g:, r:, narrow: true, edit sizes: w.as_mut_slice())!=9: return false
+	g.sz=2
+	g.sx=2
+	if tr_mesh(g:, r:, edit heights: a.as_mut_slice(), edit bytes: v.as_mut_slice(), edit idx: t.as_mut_slice())!=13: return false
+	g.sx=1
+	g.sz=1
+	g.right=4.0
+	r.freq=f32_from_bits(0x7f7fffff)
+	return tr_mesh(g:, r:, edit heights: a.as_mut_slice(), edit bytes: v.as_mut_slice(), edit idx: t.as_mut_slice())==14
+
+@export_abi
+pub fn test_shader() -> bool:
+	var dst: FixedArray[u8,8516]=fixed_new()
+	if tr_shader(cloud: b"cloud",shadow: b"shadow",edit dst: dst.as_mut_slice().take_mut(8515))!=8516: return false
+	if dst[0]!=0: return false
+	if tr_shader(cloud: b"cloud",shadow: b"shadow",edit dst: dst.as_mut_slice())!=8516: return false
+	var h: u32=2166136261
+	for i in 0..<8516: h=(h^as_u32(dst[i]))*%16777619
+	return h==971522867
+
+@export_abi
+pub fn test_short() -> bool:
+	var w: FixedArray[u32,48]=fixed_new()
+	var a: FixedArray[f32,47]=fixed_new()
+	var b: FixedArray[u8,256]=fixed_new()
+	let r=tr_default()
+	if tr_pack(r:,edit dst: w.as_mut_slice().take_mut(7))!=0: return false
+	if tr_pack(r:,edit dst: w.as_mut_slice().take_mut(8))!=8: return false
+	if tr_patch(edit a: a.as_mut_slice()): return false
+	if tr_encode(r:,a: w.as_slice().take(47),edit bytes: b.as_mut_slice())!=13: return false
+	if tr_encode(r:,a: w.as_slice(),edit bytes: b.as_mut_slice().take_mut(255))!=13: return false
+	if tr_register(cascades: 4,edit plan: w.as_mut_slice())!=0: return false
+	if tr_register(cascades: 1,edit plan: w.as_mut_slice().take_mut(14))!=0: return false
+	if tr_draw(geometry: true,role: 2,name: b"",linear: true,cascades: 1,reads: false)!=2: return false
+	if tr_draw(geometry: true,role: 1,name: b"post.depth1",linear: false,cascades: 1,reads: true)!=0: return false
+	return tr_draw(geometry: true,role: 0,name: b"post.depth",linear: true,cascades: 1,reads: true)==0
+
+@export_abi
+pub fn test_single_loan() -> bool:
+	var a: FixedArray[f32,4]=fixed_new()
+	var v: FixedArray[u8,96]=fixed_new()
+	var t: FixedArray[u32,6]=fixed_new()
+	var g=TrGrid(cascades: 0,x: 0.0,z: 0.0,right: 1.0,back: 1.0,sx: 1,sz: 1)
+	let r=tr_default()
+	if tr_mesh(g:,r:,edit heights: a.as_mut_slice().take_mut(3),edit bytes: v.as_mut_slice(),edit idx: t.as_mut_slice())!=13: return false
+	if tr_mesh(g:,r:,edit heights: a.as_mut_slice(),edit bytes: v.as_mut_slice().take_mut(95),edit idx: t.as_mut_slice())!=13: return false
+	if tr_mesh(g:,r:,edit heights: a.as_mut_slice(),edit bytes: v.as_mut_slice(),edit idx: t.as_mut_slice().take_mut(5))!=13: return false
+	g.sx=0xffffffff
+	return tr_mesh(g:,r:,edit heights: a.as_mut_slice(),edit bytes: v.as_mut_slice(),edit idx: t.as_mut_slice())==10

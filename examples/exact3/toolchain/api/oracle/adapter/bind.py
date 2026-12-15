@@ -47,9 +47,29 @@ text=method(text,'from_part_name','serde_json::from_str(&forward(json!({"op":"co
 text=method(text,'validate_pack_target','''artifact_from_tag(&forward(json!({"op":"pack","value":self,"target":target})))''')
 text=method(text,'accepts_host_target','''let out=forward(json!({"op":"accepts","value":self,"target":archive_target,"host":host_target}));
         if out=="ok" {Ok(())}else{Err(error(&out))}''')
+text=method(text,'new','construct_refusal(code, reason.to_string(), None)')
+text=method(text,'with_remedy','construct_refusal(code, reason.to_string(), Some(remedy.to_string()))')
 text=method(text,'fmt','''let out=forward(json!({"op":"refuse","code":self.code,"value":self.reason,"remedy":self.remedy}));
         let v: Json=serde_json::from_str(&out).unwrap();
         f.write_str(v[3].as_str().unwrap())''')
 bridge+=(here/'types.rs').read_text()
 (src/'android_sdk.rs').write_text((here/'android.rs').read_text())
+# Rust const fn cannot make an ABI call. Drop const on the test-only
+# interface and obtain the result from K on every invocation.
+text=text.replace('pub const fn tag(', 'pub fn tag(')
+text=method(text, 'tag', 'table_name("tag-at", self as usize)')
+i=text.index('impl ArtifactTarget')
+text=text[:i]+method(text[i:], 'tag', """let index = match self {
+            Self::Host(target) => target as usize,
+            Self::IosArm64 => 4,
+            Self::IosSimArm64 => 5,
+            Self::AndroidArm64 => 6,
+            Self::Any => 7,
+        };
+        table_name("tag-at", index)""")
+c=method(c, 'as_str', 'crate::table_name("status-at", self as usize)')
+r=r.replace('pub const fn as_str(', 'pub fn as_str(').replace('pub const fn permits_native_code_ota(', 'pub fn permits_native_code_ota(')
+r=method(r, 'as_str', 'crate::table_name("profile-at", self as usize)')
+r=method(r, 'permits_native_code_ota', """let out = forward(json!({"op":"profile","value":self}));
+        serde_json::from_str::<(String,bool)>(&out).unwrap().1""")
 exec((here/'constants.py').read_text())

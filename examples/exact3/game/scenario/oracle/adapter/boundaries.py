@@ -5,6 +5,13 @@ def boundaries(src,body):
     p=src/'drive.rs'
     code=p.read_text()
     code=body(code,'pub fn encode(&self)',(here/'encode.rs').read_text())
+    a=code.index("        let start = self")
+    code=code[:a]+'''        let start=self.start.as_ref();
+        let status=scenario_k::sc_start_drive(start.is_some(),matches!(start.map(|s|&s.origin),Some(Origin::New{..}))).unwrap();
+        if status!=0 {return Err(sc_drive_message(status,0,"",""))}
+        let start=start.unwrap();
+        let Origin::New{arguments,seed,identity}=&start.origin else {unreachable!()};
+'''+code[code.index('        let mut drive = Drive',a):]
     start=code.index('        let mut tick = Tick(0);')
     p.write_text(code[:start]+(here/'plan.rs').read_text()+code[code.index('        Ok(drive)',start):])
     p=src/'start.rs'
@@ -19,6 +26,26 @@ def boundaries(src,body):
         });
         normalize_names(&mut actions);
         Self{player,actions}""")
+    code=body(code,'pub fn new(id:', '        frozen_view(id,width,height,scale,&[],Vec::new())')
+    code=body(code,'pub fn safe_area(', '        frozen_view(self.id,self.size[0],self.size[1],self.scale,&[top,right,bottom,left].map(f32::to_bits),self.anchors)')
+    code=body(code,'pub fn new<A: Data>', '        frozen(0,seed,identity,vec![],||data::encode(arguments),None)')
+    code=body(code,'pub fn save(', '        frozen(1,0,Identity::default(),bytes,||unreachable!(),None)')
+    code=body(code,'pub fn save_with(', '        frozen(3,0,Identity::default(),bytes,||unreachable!(),Some(source))')
+    code=body(code,'pub fn capsule(', '        frozen(2,tick,identity,vec![],||capsule.encode(),None)')
+    code+=(here/'freeze.rs').read_text()
+    code=body(code,'pub(crate) fn make(',(here/'view.rs').read_text())
+    code=body(code,'fn from(value: PersonSettings)',"""
+        let flags=scenario_k::sc_settings(value.reduced_motion,value.increased_contrast,value.dark).unwrap();
+        Self{reduced_motion:flags&1!=0,increased_contrast:flags&2!=0,dark:flags&4!=0,
+            #[cfg(debug_assertions)] prove_present:flags&8!=0,
+            #[cfg(debug_assertions)] prove_scratch:flags&16!=0}""")
+    code=body(code,'pub(crate) fn has(', """
+        let mut data=Vec::new();
+        for name in &self.actions {
+            data.extend((name.len() as u32).to_le_bytes());
+            data.extend(name.as_bytes());
+        }
+        scenario_k::sc_has_action(&data,action.as_bytes()).unwrap()""")
     code=body(code,'fn normalize(&mut self)', '        normalize_names(&mut self.actions);')
     code+="""
 fn normalize_names(names:&mut Vec<String>){

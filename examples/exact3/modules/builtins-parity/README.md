@@ -4,17 +4,44 @@
 |---|---|---|
 | OpenUrlError, dispatch_open_url | bi_open, bi_complete | K parses, normalizes, checks grants and maps dispatch completion. The host provides the one-shot callback and its error string. |
 | WakeLockBackend | bi_backend, bi_parse_backend | K tags 0..4 in declaration order and kebab-case names |
-| WakeLockSession, new, backend, is_os_lock_active, acquire, release, destroy | bi_wake | K initializes the session and owns its backend, active count, destruction flag, sequence and live tokens. The caller retains opaque storage across calls. |
+| WakeLockSession, new, backend, is_os_lock_active, acquire, release, destroy | bi_wake, bi_grow, bi_exhausted | K initializes the session and owns its backend, active count, destruction flag, sequence and live tokens. The caller retains opaque storage across calls. |
 | SharePayload, ShareError, validate_share_payload | bi_share, bi_pack, bi_unpack | K checks presence, URL and signature in order. Input strings and bytes belong to the caller. |
-
-Run ./check.sh or ./check.sh bench after sourcing lane-env.sh. The baseline is share validation of a PNG and HTTPS link, alternating release runs with equal results required.
 
 The Rust adapter lends buffers to synchronous calls and projects the Rust record and enum traits. K consumes explicit nullable URL and PNG bits. A successful gate authorizes one callback with the original URL. Discard scratch on error. Wake op 0 initializes four header words, 1 and 2 query backend and activity, 3 acquires, 4 releases and 5 destroys. A zero acquisition allows retry only when bi_grow requests more space. The host releases the backing loan at drop.
 
-The harness is 205 Rust lines plus the 23-line benchmark and the adapter is 151 lines. Generated bindings stay in scratch. Base text comes from snapshot 001.
+Base text comes from snapshot 001.
 
 The K wire codec uses the Serde JSON field order and byte array representation. bi_pack and bi_unpack take title, text, URL and PNG presence bits 4, 8, 1 and 2 respectively. Decoding publishes four span pairs only on success. Discard the prefix on refusal. The adapter exposes Serde traits for generic Rust callers as a projection of these public data types.
 
-The driver prepares the actual registry dependency closure under lane scratch. It prunes unrelated workspace members and transitive dev dependencies with offline cargo tree, checks remaining registry pins against the reference lock, then builds and tests with --offline --locked. It overlays only the selected crate for integration and restores it on exit. The registry uses the crate as a dev dependency. The reported 10 registry tests are the same suite for each crate.
+An exhausted sequence has a separate K status. The checked Rust adapter panics on overflow. A destroyed session still returns None. A new session can reuse storage only after initialization.
 
-The build joins files in oracle/order and normalizes indentation only in scratch. See evidence.json for command lists, test names, counts and verification sites. The benchmark warms each release executable, checks equal results, alternates order for seven pairs and reports elapsed nanoseconds and process peak RSS in bytes.
+## Reproduction
+
+Set LASER to the compiler, LASER_LEAN_CHECK to its checker and LASER_CACHE_DIR and CARGO_TARGET_DIR to writable build directories. Set RUST_TREE to the pinned Exact3 checkout and RUSTUP_TOOLCHAIN to 1.100.1. The driver reads Git HEAD from the compiler checkout containing LASER. Set LASER_SOURCE to that checkout if the binary was copied elsewhere. For a Rust archive without Git metadata, set EXACT3_PIN. Use a native C toolchain, Python 3.9 or newer, Node and the cached locked Cargo dependencies.
+
+From this directory run the following commands.
+
+```sh
+./check.sh
+env -u RUST_TREE ./check.sh k
+./check.sh bench
+```
+
+The first command regenerates the Rust vectors and compares their bytes to oracle/vectors.txt. It joins K files in oracle/order, runs the three test builds with oracle/limits.lsrk, verifies native64 and wasm32 with Lean, builds the static library, executes Wasm and runs the Rust integrations. The K-only command uses committed inputs and skips Cargo, Rust and fault seeding. The bench command warms both arms, checks their outputs and alternates seven pairs of release runs. The workload is share validation of a PNG and HTTPS link.
+
+All outputs, including vectors.txt, evidence.json and baseline.json, go under `$CARGO_TARGET_DIR/module-audit/builtins-parity/`. Committed evidence and oracle/baseline.json are snapshots. Rust tests run in a private workspace. Its Cargo.lock is pruned with offline cargo tree and checked against the source lock before offline locked builds. Only the selected package is overlaid. The registry uses all three as dev dependencies. Supplemental adapter tests run separately after the unmodified suites.
+
+For a mutation sweep run the following loop. The replay command uses the files in each copy created by kmutate. See mutation-survivors.tsv for equivalent changes.
+
+```sh
+for file in *.lsrk vendor/*/*.lsrk
+do
+  count=40
+  case "$file" in vendor/*) count=10 ;; esac
+  kmutate "$file" --root . --max "$count" --run 'python3 -B oracle/mutate.py'
+done
+```
+
+## Scaffolding
+
+The Rust vector harness uses 205 lines, the benchmark 23, the adapter 155 and its supplemental tests 36. The three Python drivers use 295 lines, the Node runner 11 and the supplemental K tests 73. Generated ABI bindings stay in the build directory.

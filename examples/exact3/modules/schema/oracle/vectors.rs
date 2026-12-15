@@ -32,6 +32,16 @@ fn main() {
     native_cases();
     manifest_cases();
     parser_cases();
+    interface_cases();
+    fs_cases();
+    local_inputs();
+    public_items();
+    toml_cases();
+    for paths in [vec!["/a.kt","/a/x","/b","/a/x"],vec!["/modules","/modules/scanner","/app","/app"],vec![]]{
+        let answer=paths.iter().map(std::path::Path::new).collect::<BTreeSet<_>>();
+        vector("inputs",paths.ms_bytes(),Ok(fields(answer.iter().map(|p|p.to_str().unwrap().to_string()))));
+    }
+    malformed_cases();
     let media = sample_media_schema();
     let pair = two_slice_schema();
     let mut names = vec!["", "alreadyCamel", "123-abc", "__", "a.b/é😄go", "a1", "a-1"];
@@ -243,6 +253,10 @@ fn relations() {
         }
         run(&pred,json!(0),json!(false));
     }
+    pred.op=Eq;
+    run(&pred,json!(-1),json!({"durationMs":u64::MAX}));
+    run(&pred,json!(2),json!({"durationMs":-2}));
+    pred.op=Ge;
     let mut protocol=ProtocolSchema{schema:sample_media_schema(),response_predicates:vec![pred.clone()]};
     let check=|p:&ProtocolSchema|vector("protocol_schema_validate",p.ms_bytes(),Ok(fields(p.validate().err().unwrap_or_default())));
     check(&protocol);
@@ -533,6 +547,9 @@ fn declarations() {
     m.providers[0].contributions=m.slices[0].contributions.clone();
     m.providers[0].required_config_keys.push("a".into());
     run(&m);
+    let mut configured=m.clone();
+    configured.slices[0].required_config_keys.push("media.api_key".into());
+    run(&configured);
     m.operations[0].args[0].ty=TypeRef::Unit;
     run(&m);
     m.package_id="invalid".into();
@@ -717,4 +734,357 @@ fn parser_cases() {
     }
     check("type Code = {value: string}\n");
     check("hello\nmodule:\n  value ok: bool\n");
+    for value in ["value a: string[0]","async a(x: string, y: int,) -> bool","async a(x: int=1) -> unit","value item: option < string >","value item: string | int",
+        "value item: number?","value item: option<string>","value item: List<int>","value item: number[4][]", "value item: number[]?","value item: int | null","value item: unit",
+        "value z: string, a: int","value x:","value a string","value a: string // documentation","value item: int[1_000]","value item: int[4294967296]","value item: int[-1]",
+        "view dash-name:\n    prop z: string = \"\\u007a\"\n    prop a: int = 42","view dash-name:\n    prop amplitude: number = 1e0",
+        "view dash-name:\n    prop amplitude: number = 0.75","view dash-name:\n    prop ok: boolean = true\n    prop hello: int = 2", "view x-view:\n    prop bad: int = {",
+        "value read: record", "async foo() -> option<unit>", "value hi: a.b", "value hi: string!","value hello: string?[]",
+        "async go(a: string,b: bool,a: int) -> unit"]{
+        check(&format!("module:\n  {value}\n"));
+    }
+    for h in ["type A = { x: int, y: string }\n","type A = {x: int, x: string}\n","type A = {x: int // hey\n, y: string}\n","type T = string\n","type T = A | B\n","type User = {\n  a: string\n  b: number\n}\n","type T = {x: int}\ntype T = {y: int}\n","use A, B from \"local/lib\"\n","use { A, B } from \"local/lib\"\n","use A as B from \"local/lib\"\n","use A from \"local/lib\" // ok\n","// ok\n"]{check(&format!("{h}module:\n  value x: int\n"));}
+
+}
+
+type ModuleUses=Vec<(String,Vec<(String,Option<String>)>)>;
+type ModuleDefaults=Vec<(String,Vec<(String,String)>)>;
+type ParsedModule=(ModuleSchema,ModuleUses,ModuleDefaults);
+
+fn parsed(id:&str,text:&str)->ParsedModule {
+    let (unit,uses)=reference::read(text,id).unwrap();
+    let imports=uses.into_iter().map(|u|(u.path,u.names.into_iter().map(|n|(n.name,n.alias)).collect())).collect();
+    let defaults=unit.defaults.into_iter().map(|(k,v)|(k,v.into_iter().map(|(prop,v)|(prop,v.to_string())).collect())).collect();
+    (unit.schema,imports,defaults)
+}
+
+fn interface_cases() {
+    use std::fs;
+    let app=std::env::temp_dir().join("graph-cases");
+    fs::create_dir(&app).unwrap();
+    let app=app.canonicalize().unwrap();
+    let root=app.to_str().unwrap();
+    let manifest=r#"{"packages":["local/scanner","local/barcode","local/third"]}"#;
+    let read=|id:&str,src:&[(&str,&str)]| {
+        let mut nodes=vec![];
+        fs::write(app.join("app.json"),manifest).unwrap();
+        for &(id,text) in src {
+            let dir=app.join("modules").join(&id[6..]);
+            fs::create_dir_all(&dir).unwrap();
+            fs::write(dir.join("module.contract"),text).unwrap();
+            let request=fields([id.into(),dir.join("module.contract").to_str().unwrap().into()]);
+            vector("interface",(root,src[0].0,manifest,&nodes).ms_bytes(),Err(format!("read:{request}")));
+            nodes.push(parsed(id,text));
+        }
+        let expected=local::interface(&app,id).map(|m|{
+            let doc:Value=serde_json::from_str(&local::declaration(&app,id).unwrap()).unwrap();
+            let origins=m.shapes.iter().filter_map(|r|doc["shapeOrigins"][&r.name].as_str().map(|v|(&r.name,v))).collect::<Vec<_>>();
+            serde_json::to_string(&(&m,origins,&nodes[0].2)).unwrap()
+        });
+        vector("interface",(root,id,manifest,nodes).ms_bytes(),expected);
+    };
+    let scan=("local/scanner","use Code from \"local/barcode\"\n\nmodule:\n  stream scans: Code lossless(12)\n  value ready: boolean\n  view barcode-scanner:\n    prop paused: boolean = false\n    event scanned(code: Code)\n    command focus() once\n");
+    let code=("local/barcode","type Code = {\n  value: string,\n  format: string,\n}\nmodule:\n  async decode(image: bytes) -> option<Code>\n");
+    read(scan.0,&[scan,code]);
+    read(code.0,&[code]);
+    read(scan.0,&[scan,(code.0,"use Code from \"local/scanner\"\nmodule:\n  async read() -> Code\n")]);
+    read(scan.0,&[scan,(code.0,"type Code = {value: string}\nmodule:\n  async broken() -> Missing\n")]);
+    read(scan.0,&[scan,(code.0,"module:\n  async read() -> string\n")]);
+    read(scan.0,&[scan,(code.0,"type Other = {id: int}\ntype Code = {child: Other[]}\nmodule:\n  async read() -> Code\n")]);
+    read(scan.0,&[(scan.0,"use Code from \"local/barcode\"\ntype Code = {value: string}\nmodule:\n  async read() -> Code\n"),code]);
+    read("local/unlisted",&[]);
+    read("local/../scanner",&[]);
+    fs::remove_dir_all(app).unwrap();
+}
+#[path="host.inc"] mod host;
+mod file_reference {
+    use super::*;
+    use std::{fs,path::{Path,PathBuf}};
+    include!("filesystem.inc");
+}
+
+fn fs_cases() {
+    use std::{fs,os::unix::fs::symlink,path::Path};
+    use host::{perform,Completion};
+    let app=std::env::temp_dir().join("fs-cases");
+    fs::create_dir(&app).unwrap();
+    let app=app.canonicalize().unwrap();
+    let text="module:\n  value ready: boolean\n  view code-scanner:\n    prop paused: boolean = false\n";
+    let id="local/scanner";
+    fs::write(app.join("app.json"),r#"{"packages":["local/scanner"]}"#).unwrap();
+    let root=app.join("modules/scanner");
+    let put=|name:&str|{
+        let p=root.join(name);
+        fs::create_dir_all(p.parent().unwrap()).unwrap();
+        fs::write(p,"").unwrap()
+    };
+    fs::create_dir_all(&root).unwrap();
+    fs::write(root.join("module.contract"),text).unwrap();
+    let r=root.to_str().unwrap();
+    let io=|op:&str,p:&Path|perform(op,p.to_str().unwrap(),local::mac_framework_alias);
+    let sample=|t:Target,skip:&[&str]|{
+        let dir=root.join(t.as_str());
+        let mut log=vec![];
+        let mut pending=vec![("test",dir.clone())];
+        while let Some((op,path))=pending.pop() {
+            let completion=io(op,&path);
+            if log.len()<3 {
+                vector("source_files",(r,t,&log).ms_bytes(),Err(format!("{op}:{}",path.display())));
+            }
+            match op {
+                "test"|"have" if completion.1==8=>pending.push(("stat",path.clone())),
+                "stat" if completion.1==2=>pending.push(("list",path.clone())),
+                "list"=>{
+                    if path==dir && t.is_apple(){pending.push(("have",app.join("modules/Package.resolved")));}
+                    for (name,_) in completion.3.iter().rev(){
+                        let path=path.join(name.as_ref().unwrap());
+                        if !skip.iter().any(|s|path.ends_with(s)){pending.push(("stat",path));}
+                    }
+                }
+                _=>{}
+            }
+            log.push(completion);
+        }
+        let mut consulted=BTreeSet::new();
+        let expected=file_reference::source_files(&root,t,&mut consulted);
+        let mut result=vec![];
+        for name in expected.clone().unwrap_or_default(){
+            result.push((root.join(&name),0,format!("p{name}")));
+            consulted.insert(root.join(name));
+        }
+        for p in consulted {result.push((p.clone(),1,format!("c{}",p.display())));}
+        result.sort_by(|a,b| (a.0.as_os_str(),a.1).cmp(&(b.0.as_os_str(),b.1)));
+        let error=expected.clone().err();
+        vector("source_files",(r,t,&log).ms_bytes(),Ok(fields(std::iter::once(error.clone().unwrap_or_default()).chain(result.into_iter().map(|v|v.2)))));
+        (t,error,expected.unwrap_or_default())
+    };
+    let interface=local::interface(&app,id).unwrap();
+    let assemble=|targets:&[Target],scans:Vec<(Target,Option<String>,Vec<String>)>|{
+        let mut schema=interface.clone();
+        schema.providers[0].targets.clear();
+        let expected=file_reference::add_sources(&root,targets,&mut schema,&mut BTreeSet::new());
+        vector("add_sources",(&interface,targets,&scans).ms_bytes(),expected.clone().map(|_|serde_json::to_string(&schema).unwrap()));
+        if targets.len()==1 && expected.is_ok() {
+            vector("load",(&schema,targets[0]).ms_bytes(),local::load(&app,id,targets[0]).map(|m|{assert_eq!(m,schema);String::new()}));
+        }
+        schema
+    };
+    let none=sample(Target::Web,&[]);
+    assemble(&[Target::Web],vec![none]);
+    vector("add_sources",(&interface,&Target::ALL[..],Vec::<String>::new()).ms_bytes(),Err("scan:0".into()));
+    for f in ["ios/Z.swift","ios/A.swift","ios/SDK/Camera/Sources/Camera.swift","ios/SDK/.build/junk","ios/SDK/.swiftpm/config",
+              "web/index.mjs","web/lib/other.js","web/node_modules/x.js","web/.git/config",
+              "android/Reader.kt","android/Library.jar","android/Camera.aar","android/AndroidManifest.xml","android/SDK/build.gradle.kts",
+              "android/SDK/gradle.lockfile","android/SDK/gradle/verification-metadata.xml","android/SDK/src/main/java/app/Decoder.java",
+              "android/SDK/.gradle/lock","android/SDK/build/outputs/classes.jar","android/SDK/src/main/java/com/build/Decoder.java"] {put(f);}
+    fs::write(app.join("modules/Package.resolved"),"{}").unwrap();
+    let ios=sample(Target::Ios,&[".build",".swiftpm"]);
+    let web=sample(Target::Web,&["node_modules",".git"]);
+    let android=sample(Target::Android,&["SDK/build",".gradle"]);
+    for item in [&ios,&web,&android]{assemble(&[item.0],vec![item.clone()]);}
+    let all=|web|{
+        let scans=vec![ios.clone(),sample(Target::Macos,&[]),sample(Target::Tvos,&[]),android.clone(),web,sample(Target::Linux,&[]),sample(Target::Windows,&[])];
+        let schema=assemble(&Target::ALL,scans);
+        let defaults=reference::read(text,id).unwrap().0.defaults;
+        vector("declaration",(schema,BTreeMap::<String,String>::new(),defaults).ms_bytes(),local::declaration(&app,id));
+    };
+    all(web);
+    put("web/index.ts");
+    let ambiguous=sample(Target::Web,&["node_modules",".git"]);
+    assemble(&[Target::Web],vec![ambiguous.clone()]);
+    all(ambiguous);
+    fs::remove_dir_all(root.join("web")).unwrap();
+    fs::create_dir(root.join("web")).unwrap();
+    symlink(app.join("app.json"),root.join("web/index.mjs")).unwrap();
+    sample(Target::Web,&[]);
+    fs::remove_file(root.join("web/index.mjs")).unwrap();
+    fs::create_dir(root.join("web/index.mjs")).unwrap();
+    sample(Target::Web,&[]);
+    let framework=root.join("macos/Frameworks/macosx/Camera.framework");
+    for key in ["A","B"]{
+        let version=framework.join("Versions").join(key);
+        fs::create_dir_all(version.join("Resources")).unwrap();
+        fs::write(version.join("Camera"),"image").unwrap();
+    }
+    let versions=framework.join("Versions");
+    let current=versions.join("Current");
+    let alias=|p:&Path,ops:Vec<(&str,&Path)>|{
+        let mut log:Vec<Completion>=vec![];
+        let name=p.to_str().unwrap();
+        for (op,path) in ops{
+            if log.is_empty(){vector("mac_framework_alias",(name,&log).ms_bytes(),Err(format!("{op}:{}",path.display())));}
+            log.push(io(op,path));
+        }
+        vector("mac_framework_alias",(name,log).ms_bytes(),local::mac_framework_alias(p).map(|v|v.into_os_string().into_string().unwrap()));
+    };
+    for key in ["B","Missing","../../..","../Versions/A","A"]{
+        symlink(key,&current).unwrap();
+        let physical=versions.join(key);
+        let mut ops=vec![("stat",versions.as_path()),("link",current.as_path())];
+        if !key.contains('/') {ops.push(("stat",&physical));}
+        alias(&current,ops);
+        if key!="A" {fs::remove_file(&current).unwrap();}
+    }
+    let physical=versions.join("A");
+    for (name,dest) in [("Camera","Versions/Current/Camera"),("Resources","Versions/Current/Resources"),("Camera","Versions/A/Camera")]{
+        let path=framework.join(name);
+        symlink(dest,&path).unwrap();
+        let file=physical.join(name);
+        let mut ops=vec![("stat",versions.as_path()),("link",current.as_path()),("stat",physical.as_path()),("link",path.as_path())];
+        if dest.contains("Current"){ops.push(("stat",&file));}
+        alias(&path,ops);
+        fs::remove_file(path).unwrap();
+    }
+    for p in [&current,&physical,&versions.join("Missing"),&root.join("module.contract")]{
+        vector("child",io("stat",p).ms_bytes(),file_reference::child(p.parent().unwrap(),p.file_name().unwrap().to_str().unwrap()).map(|_|String::new()));
+    }
+    fs::remove_dir_all(app).unwrap();
+}
+#[path="harvest/mod.rs"] mod harvest;
+fn capture_vector(job:&str,src:Vec<u8>,answer:Result<String,String>){
+    use std::sync::{Mutex,OnceLock};
+    static SEEN:OnceLock<Mutex<BTreeSet<(String,Vec<u8>)>>>=OnceLock::new();
+    if SEEN.get_or_init(Default::default).lock().unwrap().insert((job.to_string(),src.clone())){
+        vector(job,src,answer);
+    }
+}
+fn local_inputs(){
+    harvest::run_tests();
+    harvest::release::pin_cases();
+    let app=std::env::temp_dir().join("record-cases");
+    std::fs::create_dir(&app).unwrap();
+    std::fs::write(app.join("app.json"),r#"{"packages":["local/one","local/two"]}"#).unwrap();
+    for name in ["one","two"]{
+        let dir=app.join("modules").join(name);
+        std::fs::create_dir_all(dir.join("ios")).unwrap();
+        std::fs::write(dir.join("module.contract"),format!("module:\n  value {name}: boolean\n")).unwrap();
+        std::fs::write(dir.join("ios/Source.swift"),name).unwrap();
+    }
+    for ids in [&[][..],&["local/one","local/two"],&["local/two","local/one"]]{
+        harvest::release::capture(&app,Target::Ios,"shop",ids).unwrap();
+    }
+    assert!(harvest::release::capture(&app,Target::Web,"shop",&["local/one"]).is_err());
+    std::fs::remove_dir_all(app).unwrap();
+    let groups=(vec![("b","local/second"),("a","local/removed"),("c","another")],vec![("a","third"),("d","local/first")],vec![("e","local/second")]);
+    let empty=(vec![("a","local/old")],vec![("a","external")],Vec::<(&str,&str)>::new());
+    for plan in [&groups,&empty]{
+        let mut actual=exact_plan::Plan::default();
+        for &(key,pkg) in plan.0.iter().chain(&plan.1).chain(&plan.2){actual.add_view("tag",(key,pkg),true,&[],"");}
+        let map=actual.package_extensions();
+        let packages=map.into_values().filter(|v|v.starts_with("local/")).collect::<BTreeSet<_>>();
+        for raw in [r#"{"app":{"id":"shop"},"id":"fallback"}"#,r#"{"id":"flat"}"#,"{}"] {
+            let doc:Value=serde_json::from_str(raw).unwrap();
+            let expected=doc["app"]["id"].as_str().or_else(||doc["id"].as_str())
+                .map(|id|fields(std::iter::once(id.to_string()).chain(packages.iter().map(|p|p.to_string()))))
+                .ok_or_else(||"local modules need an app.id for a release".to_string());
+            vector("inspect",(plan,raw).ms_bytes(),expected.clone());
+            vector("release",(plan,raw).ms_bytes(),if packages.is_empty(){Ok(String::new())}else{expected});
+        }
+    }
+}
+
+fn public_items(){
+    use DistributionProfile::*;
+    for t in Target::ALL{vector("target_as_str",t.ms_bytes(),Ok(t.as_str().into()));}
+    for p in [Direct,AppStore,Play,Enterprise,AppDrop,MicrosoftStore,Flatpak]{
+        vector("distribution_profile_as_str",p.ms_bytes(),Ok(p.as_str().into()));
+    }
+    for (a,b) in [("local/media","camera"),("",""),("é","\n🪐")]{
+        let key=ResourceKey::new(a,b);
+        vector("resource_key_new",(a,b).ms_bytes(),Ok(fields([key.package_id,key.resource_name])));
+        let e=SchemaError{code:"module.schema.invalid",path:a.into(),message:b.into(),fix:"change".into()};
+        vector("schema_error_display",(e.code,&e.path,&e.message,&e.fix).ms_bytes(),Ok(e.to_string()));
+    }
+}
+
+fn malformed_cases(){
+    let app=std::env::temp_dir().join("bad-manifest");
+    std::fs::create_dir(&app).unwrap();
+    let id="local/scanner";
+    let grants=vec![GrantSpec::Capability{name:"media.camera".into()}];
+    let names=vec!["CAMERA".to_owned()];
+    let mut schema=sample_media_schema();
+    for raw in [b"".as_slice(),b"{",b"[",b"\"",b"0 1",b"{\n  \"app\" }",b"[1,]",b"{\"a\":1,}",b"{1}",
+                b"1e500",b"-",b"[1 2]",b"{\"a\":true \"b\":5}",b"\"\\uD800\"",b"\"\\x\"",b"true\n!",b"\"\xff\"",b"\"bad\nchar\""]{
+        std::fs::write(app.join("app.json"),raw).unwrap();
+        let raw=rows::Raw(raw);
+        vector("protocol_routes",raw.ms_bytes(),Err(local::protocol_routes(&app).unwrap_err()));
+        vector("apple_access",(id,Target::Ios,&grants,&raw).ms_bytes(),Err(local::apple_access(&app,id,Target::Ios,&grants).err().unwrap()));
+        vector("android_permissions",(&schema.package_id,&schema.slices,&names,&raw).ms_bytes(),Err(local::android_permissions(&app,&mut schema,&names).unwrap_err()));
+        vector("interface",("/app",id,&raw,Vec::<String>::new()).ms_bytes(),Err(local::interface(&app,id).unwrap_err()));
+    }
+    std::fs::remove_dir_all(app).unwrap();
+}
+
+fn toml_cases() {
+    fn check(raw:&str) {
+        let schema=ModuleSchema::from_toml(raw);
+        let protocol=ProtocolSchema::from_toml(raw);
+        vector("module_schema_from_toml",raw,schema.map(|v|serde_json::to_string(&v).unwrap()));
+        vector("protocol_schema_from_toml",raw,protocol.map(|v|serde_json::to_string(&v).unwrap()));
+    }
+    for raw in ["", "kind='app-local'\n","package_id='local/scan'\n", "package_id='x'\nkind='bad'",
+        "package_id='x'\nkind='app-local'\nslices=[]\nproviders=[]\n",
+        "package_id='x'\nkind='app-local'\nslices=[]\nproviders=[]\n[[operations]]\nname='go'\n",
+        "junk","x = ","[[bad","package_id='x'\npackage_id='y'\n","package_id=2\n","#hello\n"] {check(raw);}
+    check(r#"package_id="local/foo"
+kind="app-local"
+providers=[]
+slices=[]
+doc="""camera \
+    preview"""
+"#);
+    check(r#"# local module with nested rows
+package_id = "local/\u0073canner"
+kind = 'app-local'
+doc = """A multi-line
+document"""
+version="1.0"
+allowed_profiles = [ 'direct', # comment
+  "app-drop", ]
+[[shapes]]
+name = "Result"
+fields = [{name="value", type={kind="list",item={kind="named",name="Code"}}}]
+[[slices]]
+name = "core"
+grants = [{kind="capability",name="media.camera"}]
+[[providers]]
+name = "default"
+default_for_targets = ['ios']
+[[providers.targets]]
+target = 'ios'
+supported = true
+binding = "path.swift"
+[[operations]]
+name="scan"
+slice="core"
+affinity="main"
+result={kind="unit"}
+[[streams]]
+name="scans"
+slice="core"
+item.kind="string"
+contract.kind="latest-value"
+[[response_predicates]]
+name="ok"
+operation="scan"
+lhs={kind="request-field",field="count"}
+rhs={kind="int-lit",value=1_024}
+op="le"
+"#);
+    for text in ["package_id='local/foo'\nkind='app-local'\nslices=[]\nproviders=[]\n", "package_id='x'\nkind='app-local'\nproviders=[]\nslices=[{name='core'}]\n[[streams]]\nname='go'\nslice='core'\nitem={kind='bytes'}\ncontract={kind='lossless',capacity=0xff}\n","foo = true\n","package_id='x'\nkind=\"invalid\"\nslices=[]\nproviders=[]\n", "package_id='x'\nkind='app-local'\nslices=[1]\nproviders=[]\n"]{check(text);}
+    for field in [
+        "when=2024-02-29 12:30:45Z","limits=[0o123,0b100,0xff]","x=1__2",
+        "x=0x_2","x=0b102","x=1_","x=01","x=+_2","x=bogus","x='abc","x=1,","x='abc' z=3",
+        "doc=false","version=5.2","operations='x'","operations=false",
+        "operations=[true]","operations=[{}]","allowed_profiles=['other']",
+        "shapes=1","enums={}",
+    ] {
+        check(&format!("package_id='local/foo'\nkind='app-local'\nslices=[]\n{field}\nproviders=[]\n"));
+    }
+    for schema in [sample_media_schema(),sample_maps_schema(),two_slice_schema(),sample_schema()] {
+        let text=toml::to_string(&schema).unwrap();
+        assert_eq!(schema,ModuleSchema::from_toml(&text).unwrap());
+        check(&text);
+    }
 }

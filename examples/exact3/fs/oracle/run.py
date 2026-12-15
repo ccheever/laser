@@ -10,7 +10,7 @@ import subprocess as sp
 import sys
 import tempfile
 
-from audit import audit, joined
+from audit import audit, joined, helper_source
 s = Path(os.environ["TMPDIR"]).resolve()
 rust = Path(os.environ.get("RUST_TREE",".")).resolve()
 laser = os.environ["LASER"]
@@ -18,7 +18,9 @@ os.environ["CARGO_MANIFEST_DIR"] = str(rust / "fs")
 os.environ["K_BINDINGS"] = str(s / "efs.rs")
 report = {"host": platform.platform(), "entry": "./check.sh",
           "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-          "compiler_pin": os.environ.get("LASER_PIN","dc92ac9bdf9c69cb80b57c2959c232341494323a")}
+          "compiler_pin": sp.check_output(["git", "-C", Path(laser).resolve().parent,
+                                            "rev-parse", "HEAD"], text=True).strip(),
+          "compiler_command": 'git -C "$(dirname "$(realpath "$LASER")")" rev-parse HEAD'}
 steps = {key: {"commands": []} for key in ["baseline", "rung1", "rung2", "wasm", "integration"]}
 report.update(steps)
 phase = steps["baseline"]
@@ -180,6 +182,7 @@ def check():
         native()
         print(report["audit"])
         return
+    report["rustc"] = run("rustc", "--version", cwd=rust).strip()
     stock = run("cargo", "test", "--offline", "--locked", "--release", "-p", "exact-fs",
                 "--message-format=json", cwd=rust)
     phase["passed"] = sum(map(int, re.findall(r"test result: ok. (\d+) passed", stock)))
@@ -213,7 +216,7 @@ def check():
     os.environ["FS_WINDOWS_MODULE"]=str(win_module)
     compile_rs("oracle/vectors.rs", "vectors")
     vectors = run(s/"vectors")+harvest()
-    helpers = Path("oracle/trace.lsrk").read_text().expandtabs(2)
+    helpers = helper_source()
     body += "\n"+helpers
     prefix,rest = vectors.split("pub fn test_efs_seed_0",1)
     Path("oracle/vectors.txt").write_text(prefix.split("pub fn test_efs_resolve_0")[0])

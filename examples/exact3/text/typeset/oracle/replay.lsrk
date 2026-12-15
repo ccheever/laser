@@ -32,6 +32,7 @@ fn typeset_replay(v: Slice[u8]) -> u32:
 			let expected=v.read_u32_le(p)
 			if n!=expected: return p
 			p+=4
+			if n==0xfffffffd: continue
 			for j in 0..<n:
 				if dst[j]!=v[p+j]: return p+j
 			p+=n

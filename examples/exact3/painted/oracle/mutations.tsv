@@ -26,3 +26,14 @@ mag>=0x38d1b717	mag>0x38d1b717
 mag<0x5a0e1bca	mag<=0x5a0e1bca
 if first>dot:	if first<dot:
 if src[0]!=1: return false	if src[0]==1: return false
+rank==prev and i<=after	rank==prev and i<after
+rank<painted_rank(rows:, i: best)	rank<=painted_rank(rows:, i: best)
+^0x8000000000000000	^0x0000000000000000
+field: 24)!=0	field: 24)==0
+field: 14)==1	field: 14)==2
+b"-exact-label"	b"label"
+b"border-left-color"	b"border-color"
+(bits&3)!=0	(bits&3)==0
+if access: depth+=1	if access: depth+=2
+if kind>=2: phase+=1	if kind>=2: phase+=2
+not access and phase!=4	not access and phase!=3

@@ -17,3 +17,54 @@ touching overlap	near.d<=shape.radius	near.d<shape.radius
 coordinate tie	gt_less(x:,y:,u: a,v: b))	gt_less(x: a,y: b,u: x,v: y))
 distance	d<old or	d>old or
 fringe	fringe: f64=0.0	fringe: f64=1.0
+slot limit	total>1024	total>=1024
+retire before draw	pass: 0,start: 0	pass: 1,start: 0
+slot reuse	if free_count>0:	if free_count>1024:
+one based	=id-1	=id
+flip	(GT_FLIP_X|GT_FLIP_Y)	GT_FLIP_X
+offset	gt_narrow(as_i32(i/8))+half	gt_narrow(as_i32(i/8))
+report count	groups[at+3]+1	groups[at+3]+2
+report filter	producer.len!=5	producer.len!=4
+scope	(flags&4)==0	(flags&4)!=0
+cutout	(flags&16)==0	(flags&16)!=0
+wait	kept[1]=2	kept[1]=1
+unchecked	(flags&64)==0	(flags&64)!=0
+picture tint	\x28\xb4\x3c\xff\x28	\x29\xb4\x3c\xff\x28
+texture identity	entry[0]=10	entry[0]=11
+fixture pin	hash!=0x6db0ca6627821aa9	hash!=0x6db0ca6627821aa8
+fixture output	dst[1]=120	dst[1]=121
+arrival skip	completed==0 and not wait	completed==0 and wait
+tint refusal	tint.len!=4	tint.len!=3
+bad direction	return 310	return 308
+bad max	return 309	return 310
+bad origin	return 308	return 309
+bad size	hx<zero	hx>zero
+bad motion	return 407	return 404
+rectangle bounds	if x>right or y>top	if x>=right or y>top
+column cache	(y&7)==0	(y&7)==1
+missing spelling	ch==GT_NONE: return -3	ch==GT_NONE: return -1
+equality	if a[i]!=b[i]	if a[i]==b[i]
+merge order	keys[n]=b[j]	keys[n]=b[j+1]
+missing chunk	return i!=j	return i==j
+depth	1024.0	512.0
+retain	if exclusive: return 2	if exclusive: return 3
+payload generation	index[at+2]==t	index[at+2]!=t
+payload charge	index.len-used<4	index.len-used<5
+payload retire	let end=used-4	let end=used-3
+budget	state[12]>=65536	state[12]>65536
+yield	return op==3	return op==2
+invalid insert	if pos>0 and not gt_less	if pos>66 and not gt_less
+report slot	if used>=groups.len/8	if used>=groups.len/8 or used==0
+listed distance	first=at	first=0
+listed growth	return as_i32(used+11)	return as_i32(used+10)
+pose refusal	state[11]=2	state[11]=1
+detach	need+=GT_ROW	need+=1
+column charge	gt_chunk(state[6])-gt_chunk(state[0]))+1	gt_chunk(state[6])-gt_chunk(state[0]))+2
+picture order	if completed==2: return 3	if completed==2: return 0
+scope key	bytes[off+j]!=key[j]	bytes[off+j]==key[j]
+release index	progress[0]=rest	progress[0]=used
+work	if removed: return prior	if not removed: return prior
+stage camera	words[4]=0x40800000	words[4]=0x40000000
+digest cache	if cached and cache[0]!=0	if cached and cache[0]==0
+save flags	cell>>16)	cell>>17)
+key admission	if rows.len==0: return true	if rows.len==0: return false

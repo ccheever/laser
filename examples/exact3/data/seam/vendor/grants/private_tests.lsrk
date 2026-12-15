@@ -30,3 +30,61 @@ pub fn test_gr_split_hash() -> u32:
 		if not gr_sha_final(edit h: h.as_mut_slice(),edit dst: b.as_mut_slice()): return 5
 		if not gr_eq(a: a.as_slice(),b: b.as_slice()): return 6
 	return 0
+
+// A refused append cannot move the cursor or change an earlier document.
+pub fn test_gr_policy_publication() -> u32:
+	facets no_gc, fuel
+	var state: FixedArray[u32,4]=fixed_new()
+	var j: FixedArray[u32,512]=fixed_new()
+	var d: FixedArray[u8,512]=fixed_new()
+	var t: FixedArray[u8,512]=fixed_new()
+	var rows: FixedArray[u32,128]=fixed_new()
+	var buf: FixedArray[u8,128]=fixed_new()
+	var dst: FixedArray[u8,512]=fixed_new()
+	let policy=b"{\x22version\x22:1,\x22app\x22:[{\x22cap\x22:\x22fs.read\x22,\x22path\x22:\x22/a\x22}],\x22limits\x22:{\x22net.fetch\x22:{\x22maxCalls\x22:3}}}"
+	let graph=b"[{},{}]"
+	let first=gr_resolve_policy(source: policy,graph_data: graph,edit state: state.as_mut_slice(),edit j: j.as_mut_slice(),edit d: d.as_mut_slice(),edit rows: rows.as_mut_slice(),edit t: t.as_mut_slice(),edit buf: buf.as_mut_slice(),edit dst: dst.as_mut_slice())
+	if first!=12: return 1
+	let next=state[0]
+	var short: FixedArray[u8,1]=fixed_new()
+	let refusal=gr_resolve_policy(source: policy,graph_data: graph,edit state: state.as_mut_slice(),edit j: j.as_mut_slice(),edit d: d.as_mut_slice(),edit rows: rows.as_mut_slice(),edit t: t.as_mut_slice(),edit buf: short.as_mut_slice(),edit dst: dst.as_mut_slice())
+	if as_u32(refusal>>32)!=gr_NONE or state[0]!=next: return 2
+	let second=gr_resolve_policy(source: policy,graph_data: graph,edit state: state.as_mut_slice(),edit j: j.as_mut_slice(),edit d: d.as_mut_slice(),edit rows: rows.as_mut_slice(),edit t: t.as_mut_slice(),edit buf: buf.as_mut_slice(),edit dst: dst.as_mut_slice())
+	if second!=as_u64(next): return 3
+	if gr_budget(j: j.as_slice(),d: d.as_slice(),root: 12,principal: b"app",family: b"net.fetch")==0: return 4
+	if gr_budget(j: j.as_slice(),d: d.as_slice(),root: next,principal: b"unknown",family: b"net.fetch")!=0: return 5
+	if gr_diff(j: j.as_slice(),d: d.as_slice(),before: 12,after: next,rows: rows.as_slice(),t: t.as_slice(),edit dst: dst.as_mut_slice())!=0: return 6
+	return 0
+
+// A browser output pointer never survives the sizing request.
+pub fn test_gr_executor_state() -> u32:
+	facets no_gc, fuel
+	var state: FixedArray[u32,4]=fixed_new()
+	var dst: FixedArray[u8,128]=fixed_new()
+	if gr_origin_size(edit state: state.as_mut_slice(),reported: 3): return 1
+	for k in 0..<8:
+		state[0]=0
+		if not gr_origin_request(target: b"wss://*.x.y",wild: true,edit state: state.as_mut_slice()): return 2
+		if state[1]!=11 or state[2]!=1 or state[3]!=0: return 3
+		if k<2:
+			if gr_origin_size(edit state: state.as_mut_slice(),reported: gr_NONE*k): return 4
+			if state[0]!=4: return 5
+			continue
+		if not gr_origin_size(edit state: state.as_mut_slice(),reported: 11): return 6
+		var v: u64=0
+		if k==2: v=gr_origin_complete(edit state: state.as_mut_slice(),reply: b"wss\x00x.y\x00443",copied: 10,edit dst: dst.as_mut_slice())
+		if k==3: v=gr_origin_complete(edit state: state.as_mut_slice(),reply: b"wss\x00x.y\x00-12",copied: 11,edit dst: dst.as_mut_slice())
+		if k==4: v=gr_origin_complete(edit state: state.as_mut_slice(),reply: b"wss\x00..y\x00443",copied: 11,edit dst: dst.as_mut_slice())
+		if k==5: v=gr_origin_complete(edit state: state.as_mut_slice(),reply: b"wss\x00x.\xff\x00443",copied: 11,edit dst: dst.as_mut_slice())
+		if k==6: v=gr_origin_complete(edit state: state.as_mut_slice(),reply: b"wss\x00x\x0065536",copied: 11,edit dst: dst.as_mut_slice())
+		if k==7:
+			v=gr_origin_complete(edit state: state.as_mut_slice(),reply: b"WSS\x00X.Y\x00443",copied: 11,edit dst: dst.as_mut_slice())
+			if v!=13 or state[0]!=3 or not gr_eq(a: dst.as_slice().take(13),b: b"wss://x.y:443"): return 7
+			if (gr_origin_complete(edit state: state.as_mut_slice(),reply: b"",copied: 0,edit dst: dst.as_mut_slice())>>32)==0: return 8
+		else:
+			if state[0]!=4 or (v>>32)==0: return 9
+			let s=dst.as_slice().take(as_u32(v>>32))
+			if (k==3 or k==6) and not gr_eq(a: s,b: b"invalid URL port"): return 10
+			if k==4 and not gr_eq(a: s,b: b"host contains an empty DNS label"): return 11
+			if (k==2 or k==5) and not gr_eq(a: s,b: b"invalid URL origin"): return 12
+	return 0

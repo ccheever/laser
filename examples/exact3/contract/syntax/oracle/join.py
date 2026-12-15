@@ -14,7 +14,7 @@ with (src/"coverage.csv").open() as f:
     assert Counter(owned)==Counter(row["rust_path"] for row in csv.DictReader(f))
 assert len(owned)==len(set(owned))==93
 out = Path(sys.argv[1])
-files = [src/"vendor/base"/name for name in ("text.lsrk","number.lsrk")]
+files = [src/"vendor/base"/name for name in ("fields.lsrk","text.lsrk","radix.lsrk","number.lsrk")]
 files.append(src/"shared.lsrk")
 seen = set()
 landed = []
@@ -45,13 +45,39 @@ assert len(files)==len(set(files))
 def join(paths):
     parts = []
     for path in paths:
+        source = path.read_text()
+        if path==src/"vendor/base/fields.lsrk":
+            source = source.replace("pub record ", "record ")
+        if path==src/"vendor/base/number.lsrk":
+            # Both target builds require a standalone module. Preserve
+            # the declarations in fields.lsrk and omit only their import.
+            line,source = source.split("\n",1)
+            assert line=='from "fields.lsrk" import base_Decimal, base_Width'
         parts.append(''.join(re.sub('^\t+',lambda m:'  '*len(m[0]),s)
-                             for s in path.read_text().splitlines(keepends=True)).rstrip('\n')+'\n')
+                             for s in source.splitlines(keepends=True)).rstrip('\n')+'\n')
     return ''.join(parts)
 joined = join(files)
-names = re.findall(r'^(?:pub )?(?:fn|const|record|sum|owner) (\w+)',joined,re.M)
-duplicates = [name for name,n in Counter(names).items() if n>1]
-assert not duplicates, duplicates
+# Unresolved functions can silently return zero. Reject a missing
+# group call up front, with an actionable location in the original file.
+definitions = {}
+calls = {}
+for path in files:
+    for number,line in enumerate(path.read_text().splitlines(),1):
+        site = f"{path.relative_to(src)}:{number}"
+        code = re.sub(r'b"(?:[^"\\]|\\.)*"|//.*', '', line)
+        m = re.match(r'^(?:pub )?(?:fn|const|record|sum|owner)\s+(\w+)',code)
+        if m:
+            name = m[1]
+            if name in definitions:
+                raise SystemExit(f"{site}: {name} already declared at {definitions[name]}")
+            definitions[name] = site
+            code = code[m.end():]
+        for call in re.findall(r'\b(cs_\w+)\s*\(',code):
+            calls.setdefault(call,site)
+missing = [f"{site}: unresolved call to {name}" for name,site in calls.items() if name not in definitions]
+if missing:
+    raise SystemExit('\n'.join(missing))
+print(len(definitions),"unique declarations,",len(calls),"resolved cs_ names")
 (out/"joined.lsrk").write_text(joined)
 (out/"syntax.lsrk").write_text(join(files[:lex_count]))
 (out/"groups.txt").write_text(''.join(g+'\n' for g in landed))

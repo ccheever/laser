@@ -1,8 +1,10 @@
 {
+  "laser": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "laser_sha256": "a5e1950cb552a0fff5a088db47a7cf276e2780b98db41599d5bf427ae3d69395",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "laser": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
-  "source_sha256": "2371feadbe5ac3912ff8f3f017a496234324ffd2221edee546da389f1c4021c9",
+  "source_sha256": "b2b74650c41b2eebebceb56659d5566e5b67b25dc680bd19e3047b3e89ec6557",
   "1": {
     "commands": [
       "laser build --release --lean --target=native64 --emit-abi",
@@ -10,14 +12,14 @@
       "laser build --release --lean --target=wasm32"
     ],
     "native64": {
-      "approved": 1061,
-      "residual": 1398,
-      "functions": 209
+      "approved": 1222,
+      "residual": 1586,
+      "functions": 266
     },
     "wasm32": {
-      "approved": 1061,
-      "residual": 1398,
-      "functions": 209
+      "approved": 1222,
+      "residual": 1586,
+      "functions": 266
     }
   },
   "2": {
@@ -36,65 +38,88 @@
       "pixel": 3,
       "lookup": 6,
       "pcm": 4,
+      "refusals": 117,
+      "limit": 280,
       "seeded": 16,
       "paint": 4,
       "delivery": 4,
-      "bundle": 176,
+      "bundle": 189,
       "transfer": 2,
       "facts": 5,
       "decl": 3,
       "rectangle": 3,
       "errors": 20,
-      "compose": 3,
+      "compose": 5,
       "writer": 1,
       "schema": 6,
+      "cursor": 129,
       "registration": 1,
       "verdicts": 1,
       "model_verdicts": 1,
       "motion_counts": 1,
       "variants": 16,
       "levels": 24,
+      "encoding": 256,
+      "mask": 64,
+      "bad_mips": 33,
+      "row": 60,
       "geometry": 1,
       "model": 398,
       "motion": 22,
+      "owner": 2,
       "chain": 268
     },
-    "parity_tests": 63,
-    "wasm": "wasm32 63 passed\nverdicts 8554509716166034186 matches Rust\nmodel_verdicts -1904745631231060854 matches Rust\nmotion_counts 3 matches Rust",
+    "parity_tests": 133,
+    "wasm": "wasm32 133 passed\nverdicts 8554509716166034186 matches Rust\nmodel_verdicts -1904745631231060854 matches Rust\nmotion_counts 3 matches Rust",
     "mutations": [
       "refused model",
       "refused motion",
       "refused ranges",
+      "refused reopen",
+      "refused owner",
       "refused wire",
       "refused lookup",
       "refused pcm",
       "refused pixel",
       "refused chain",
       "refused levels",
+      "refused tag",
+      "refused mip_length",
+      "refused mask",
       "refused variants",
+      "refused fact_order",
+      "refused cursor",
       "refused facts",
       "refused decl",
       "refused rectangle",
       "refused schema",
+      "refused install",
+      "refused kind",
       "refused registration",
       "refused errors",
+      "refused prior",
+      "refused store",
+      "refused metrics",
       "refused bundle",
+      "refused target",
       "refused credit",
       "refused admission",
       "refused publication",
+      "refused transfer_policy",
       "refused cancel",
       "refused animated",
       "refused writer",
       "refused compose",
       "refused example",
+      "refused motion_counts",
       "refused seeded",
       "refused geometry",
       "refused paint",
       "refused header"
     ],
-    "vector_count": 1148,
-    "vectors_sha256": "58d1c56911cc4e93b66f41e25c9e42c4ec237320c28bedd2a7b5f99092a31dbd",
-    "mutation_count": 29
+    "vector_count": 2104,
+    "vectors_sha256": "b50522e3c9b8b1b549a6811337107396265dec38cad1e57f7ca34d6e2fd0b3cc",
+    "mutation_count": 44
   },
   "3": {
     "commands": [
@@ -113,6 +138,11 @@
         "ignored": 4,
         "case_sha256": "bc4008dbd677a3b97c117d1644c25aa2c91f86341b660a00c1a1e19e9e265722"
       }
-    }
+    },
+    "example_exports": 3,
+    "probe_lines": 196,
+    "probe_sha256": "8fe0166d85bb1c9bf7b8385b92279f70492364369642cd0b96c6e6436bbbbb48",
+    "const_adapter": "RUSTC_BOOTSTRAP=exact_game_asset for const_eval_select in scratch only",
+    "functions_entered": 178
   }
 }

@@ -1,0 +1,73 @@
+@export_abi
+pub fn test_bi_capacity() -> bool:
+  facets no_gc, fuel
+  var s: FixedArray[u64,5]=fixed_new()
+  if bi_wake(edit state: s.as_mut_slice(),op: 0,arg: 5)!=0: return false
+  if bi_wake(edit state: s.as_mut_slice(),op: 0,arg: 4)!=1: return false
+  if bi_exhausted(s.as_slice()) or bi_grow(s.as_slice()): return false
+  s[2]=0xfffffffffffffffe
+  if bi_wake(edit state: s.as_mut_slice(),op: 3,arg: 0)!=0xffffffffffffffff: return false
+  if not bi_exhausted(s.as_slice().take(4)): return false
+  if bi_wake(edit state: s.as_mut_slice(),op: 4,arg: 0xffffffffffffffff)!=1: return false
+  if bi_wake(edit state: s.as_mut_slice(),op: 3,arg: 0)!=0 or s[3]!=0: return false
+  if bi_wake(edit state: s.as_mut_slice(),op: 5,arg: 0)!=1: return false
+  return not bi_exhausted(s.as_slice()) and not bi_grow(s.as_slice()) and not bi_exhausted(s.as_slice().take(3))
+
+@export_abi
+pub fn test_bi_bad_loans() -> bool:
+  facets no_gc, fuel
+  var t: FixedArray[u8,4]=fixed_new()
+  var ends: FixedArray[u32,2]=fixed_new()
+  ends[0]=2
+  ends[1]=1
+  if bi_open(raw: b"s:x",grants: b"ab",ends: ends.as_slice(),edit lower: t.as_mut_slice())!=4: return false
+  if bi_open(raw: b"s:x",grants: b"a",ends: ends.as_slice(),edit lower: t.as_mut_slice())!=4: return false
+  if bi_open(raw: b"https:x",grants: b"",ends: ends.as_slice(),edit lower: t.as_mut_slice())!=4: return false
+  if bi_open(raw: b"s:x",grants: b"\xffa",ends: ends.as_slice(),edit lower: t.as_mut_slice())!=4: return false
+  if bi_open(raw: b"\xff",grants: b"",ends: ends.as_slice(),edit lower: t.as_mut_slice())!=1: return false
+  if bi_share(title: b"\xff",text: b"",url: b"",png: b"",mask: 3)!=4: return false
+  if bi_backend(tag: 0,edit dst: t.as_mut_slice())!=0 or bi_backend(tag: 5,edit dst: t.as_mut_slice())!=0: return false
+  return bi_parse_backend(b"\xff")==BI_BAD
+
+@export_abi
+pub fn test_bi_json_escapes() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,32]=fixed_new()
+  var spans: FixedArray[u32,8]=fixed_new()
+  let json: Slice[u8]=b" \t{ \"title\" : \"\\uD800\\udc00\\b\\t\\n\\f\\r\\/\" \r\n}"
+  if bi_unpack(s: json,edit spans: spans.as_mut_slice(),edit dst: dst.as_mut_slice())!=4: return false
+  if spans[1]!=10 or not dst.as_slice().eq_at(0,b"\xf0\x90\x80\x80\x08\t\n\x0c\r/"): return false
+  if bi_unquote(s: b"\"\\z\"",start: 0,edit dst: dst.as_mut_slice())!=BI_BAD: return false
+  if bi_quote(s: b"\x01",edit dst: dst.as_mut_slice().take_mut(3))!=-1: return false
+  if bi_quote(s: b"ab",edit dst: dst.as_mut_slice().take_mut(3))!=-1: return false
+  if bi_quote(s: b"\xff",edit dst: dst.as_mut_slice())!=-2: return false
+  return bi_scan(b"\"unfinished")!=0 and as_u32(bi_scan(b"\"\\q\""))==6
+
+@export_abi
+pub fn test_bi_json_skip() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,32]=fixed_new()
+  var spans: FixedArray[u32,8]=fixed_new()
+  let json: Slice[u8]=b"{\"unknown\":-123e-4,\"more\":[true,false,null,{}],\"12345678901234567\":0,\"text\":\"abc\"}"
+  if bi_unpack(s: json,edit spans: spans.as_mut_slice(),edit dst: dst.as_mut_slice())!=8: return false
+  if spans[3]!=3 or not dst.as_slice().eq_at(0,b"abc"): return false
+  if bi_scan(b"1E+3")!=0 or bi_scan(b"1e2")!=0 or bi_scan(b"1e")==0: return false
+  if bi_scan(b"[1 2]")==0 or bi_scan(b"true")!=0 or bi_scan(b"false")!=0: return false
+  if as_u32(bi_scan(b"x"))!=10 or as_u32(bi_scan(b"falsy"))!=9: return false
+  return bi_end(s: b"123,0",start: 0)==3 and bi_end(s: b"[1,2]",start: 0)==5
+
+@export_abi
+pub fn test_bi_json_fault_order() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,3]=fixed_new()
+  if bi_quote(s: b"\x01x",edit dst: dst.as_mut_slice())!=-1: return false
+  return as_u32(bi_scan(b"[1:2]"))==12 and as_u32(bi_scan(b"{\"a\":1:\"b\":2}"))==11
+
+@export_abi
+pub fn test_vendor_text() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,4]=fixed_new()
+  if base_find(s: b"abb",needle: b"bb",start: 0)!=1: return false
+  if base_case(s: b"A\xce\xa3Z",upper: false,edit dst: dst.as_mut_slice())!=4: return false
+  if not dst.as_slice().eq_at(0,b"a\xcf\x83z"): return false
+  return base_case(s: b"ab",upper: true,edit dst: dst.as_mut_slice().take_mut(1))==-1

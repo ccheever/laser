@@ -37,8 +37,8 @@ reader and writer for record arguments. The initial lead driver embedded
 another lane path and GNU find flags. Maintaining a portable group harness was an extra setup
 step. The merged lead driver runs writers in a scratch copy. The Exact3
 workspace uses thin LTO. Rust LLVM bitcode
-required Rust-side LTO here. Apple ar rejected rcsD, so check.sh selects
-the already installed llvm-ar in scratch. The Cargo adapter needs both
+required Rust-side LTO here. Apple ar rejected rcsD on the early compiler. The updated driver
+uses the compiler default and has no archiver override. The Cargo adapter needs both
 an extern binding and a dependency search path for transitive consumers.
 
 [observed] The median paired K/Rust ratio was 1.99 (1.51 to 2.71),
@@ -311,7 +311,7 @@ rejecting the bridge but gives no reliable slowdown estimate for a
 different scheduler. The paired raw samples are owner_direct_repeat.csv
 and owner_projected_repeat.csv in oracle/.
 
-## Final verification
+## Verification before Update 2
 
 The two native layouts approved 1031 of 1400 sites each. The 369
 remaining checks stay enabled. The owner and standalone release
@@ -324,3 +324,137 @@ marker after plan_values_project confirmed execution through K.
 Three existing ignores are listed in REPORT.md. The byte-for-byte
 checks on test modules and vector receipts cover the pinned examples.
 They do not exhaust arbitrary allocator failures or hash collisions.
+
+## Update 2 audit
+
+[observed] The environment selected rustc 1.100.1. Its K_PIN was still
+the previous compiler revision. The driver resolves the executable,
+reads Git HEAD in the compiler checkout, hashes the executable and
+checks both again before writing the receipt. The check uses no custom
+archiver. The new compiler reported no missing functions in the joins.
+There was no plan-values entry in the silent findings list. The only
+f32 literals in the joined numeric support already use typed locals.
+
+[observed] An out-of-range TypesId made a lookup resemble an ordinary
+miss and both predicate methods return false. The reference panics for
+all three and mismatch. The oracle runs each original bounds failure
+in an isolated process with a hook before abort. K now distinguishes
+the invalid projection from the missing field. The scratch adapter
+maps each refusal to panic and tests all four with catch_unwind.
+A full-width transport length and its successor exercise the checked
+conversion without allocating four GiB. The 150 additional Rust codec
+vectors combine bad tags, truncated and non-finite numbers, invalid
+UTF-8, count, depth, trailing input and exhaustion. Both error payloads
+and the streaming position participate in comparison.
+
+[observed] The first diagnostic replay missed plan_value_as_str,
+plan_value_from_bytes and plan_values_roundtrip. Routing decode events
+through the accessor and exercising exact, short-output, short-usage
+and trailing-input round trips closed those gaps. The native trace
+counts calls in a disposable translation unit. Only the diagnostic run
+inserts counters. The fault runner builds unchanged compiler output and
+checks private controls, all eleven Rust vector sets and two concurrent
+holds in one generated owner. The K session allocates and frees both
+strings, compares them and publishes their projected bytes.
+
+### Mutation method
+
+[observed] The sample used kmutate seed 1 with its default cap of 40
+per file. The sampled root contained the plan prerequisites and a copy
+of values. Each child process joined the copy, read the committed gzip
+fixtures, built native K with Lean and ran oracle/replay.py. All initial
+survivors were tried again after adding tests or identified as equivalent.
+The earlier test for the page field count also had a short output, so
+two independent refusals could produce the same answer. A full-size
+output now isolates the count. Explicit path and comparison arenas make
+one-frame exhaustion testable without changing the normal allocation
+policy. The guard for text append also has logical u32 limit cases.
+
+The five linked number modules were sampled in a separate copy of the
+sibling num harness. Replace the five corresponding modules in that copy
+with the versions from vendor/num. Four were identical. Its records
+file additionally needs the sibling's NumSegment declaration for tests
+of newer template functions. Keep that test-only declaration outside
+the mutated file. Use the sibling oracle/join.sh with d set to scratch
+after loading the tool environment. Join direct.lsrk with the sibling's
+committed oracle/vectors.lsrk and the extra declaration, then run the
+186 native tests. The numeric results include fallback parsing paths
+unused by plan values. The remaining five files in vendor/num are
+snapshot material outside the join. No vendored file was edited.
+
+The per-file results in oracle/kmutate.tsv include replays of initially
+accepted faults. A second sample of a changed file replaces its earlier
+sample in that table. No duplicate trials are counted. The direct tests
+for malformed transport, allocation, cancellation, stale generations,
+cache keys, equality and presentation run on all three backends in
+the main check. Mutation sampling is a separate experiment. It gives
+no assurance for unsampled changes or arbitrary allocation failures.
+
+The final tally is 549 faults in group code including the generated
+owner's K source and 160 across the five linked number modules. The
+checks rejected 541 and 154 respectively. No sampled run timed out.
+Eight group changes and six numeric changes have equivalence arguments
+in mutation-survivors.tsv. The two changed shifts differ by 128 and
+the generated u64 operations mask counts with 63. For numeric digit
+carry I checked the sibling audit's exact rational exponent bound
+for all integers from −1075 through 1025. A repeat sample after pulling
+the text capacity check into its own function exposed a missing
+allocation test. One-byte limits on the slot and cell arenas now
+exercise refusal before indexing and rollback of a reserved slot.
+
+[observed] During staging of the separate numeric test the environment
+setup reused the join script's variable d. That first attempt wrote
+four generated K joins in the shared tool directory and failed to
+find direct.lsrk in scratch. All four files had the creation and
+modification time of that attempt and one link each. I verified their
+contents against a fresh scratch join, removed only those new files and
+verified their absence. The retry set the destination after sourcing
+the environment. This staging issue did not change the compiler.
+
+## Update 2 measurements
+
+[observed] Both benchmark commands ran with compiler 378c10b8 and
+rustc 1.100.1 on the same shared macOS arm64 host as the group tests.
+The five oracle/*_audit.csv files retain each of the 15 alternating
+pairs and its Rust control. These are elapsed times. The comparison is
+with the optimized shipping library. K times include the ABI cost
+described for each workload above. No tuning or shipping change was made.
+
+| Workload | Median K / Rust | Middle interval | Full range | Rust repeat / Rust range | Slower pairs |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Page background | 1.61 | 1.61–1.62 | 0.38–5.99 | 0.23–1.49 | 14/15 |
+| Value round trip | 2.96 | 2.53–3.60 | 2.50–4.32 | 0.79–2.43 | 15/15 |
+| Nested mismatch | 2.40 | 2.35–3.19 | 0.46–7.51 | 0.20–4.54 | 13/15 |
+| Direct shared string | 5.59 | 5.58–5.61 | 1.53–5.62 | 0.09–1.01 | 15/15 |
+| Shared string through adapter | 26,652.60 | 12,078.86–58,700.95 | 5,830.72–149,828.85 | 0.21–1.30 | 15/15 |
+
+The interval uses ordered ratios 4 through 12. A two-sided sign
+interval for a continuous median with independent pairs at these
+ranks covers about 96.5 percent. Scheduling and control scatter make
+independence uncertain. Treat the intervals as descriptive. For the
+adapter, the median 256-operation sample took 113.03 ms. Its ratio
+depends heavily on scheduling and a short Rust denominator.
+
+The wire fixture again reported 66 slots, 160 cells and 1189 encoded
+bytes. Logical data storage remains 4672 bytes for K versus 3152 for
+Rust before buffers and rounding. The mismatch fixture carried 110
+schema bytes, 59 input bytes and a 55-byte result. Page and string
+storage assumptions above are unchanged. Neither peak memory nor
+the cost of an equivalent Rust arena implementation has been measured.
+
+[decision] Keep production Rust. This run supports neither parity nor
+a speedup. Profile the integrated consumer and batch crossings in
+a separate comparison, preserving the refusal and ownership tests.
+
+## Verified archive
+
+The final executable sources came from git archive 52eb6dbbf after
+the ff3c572c6 integration merge. With no lane variables the build-only
+run succeeded without RUST_TREE. The full check matched all 4912
+vectors, ran 70 tests per backend, rejected 49 targeted faults and
+matched 290 Wasm page results. The 162 native function counters were
+all positive. Integration passed 167 original and three bridge tests
+with three existing ignores. The 742 files under plan retained their
+hashes and modification times. I copied the successful scratch receipt
+to evidence.json explicitly. The host was macOS arm64. Linux x86-64
+execution was unavailable.

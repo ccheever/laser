@@ -1,0 +1,243 @@
+// One action returns control to the caller before a provider loan is taken.
+// The same dispatcher drives public jobs and transaction-owned work.
+const LA_JOB_YIELD: u32=0
+const LA_JOB_CHECK: u32=1
+const LA_JOB_IDLE: u32=2
+const LA_JOB_BATCH: u32=3
+const LA_JOB_POST: u32=4
+const LA_JOB_WAIT: u32=5
+const LA_JOB_DIFF: u32=6
+const LA_JOB_RECLAIM: u32=7
+const LA_JOB_COLD: u32=8
+const LA_JOB_FRAME: u32=9
+const LA_JOB_WRITES: u32=64
+
+record LaLayoutJob:
+	session: u64
+	generation: u64
+	serial: u64
+	tree: u32
+	arena: u32
+	active: bool
+	accepted: LaOptionalId
+	cancellations: u32
+	queued_writes: u32
+	write_head: u32
+	applying: bool
+	batch: bool
+	left: u32
+	posting: bool
+	requested: u32
+	received: u32
+	next_run: u32
+	depth: u32
+	reclaim_next: bool
+	root_cold: bool
+	diff: bool
+	shaper: LaOptionalId
+
+fn la_job_none() -> LaOptionalId:
+	return LaOptionalId(present: false, id: 0)
+
+fn la_layout_job_new(session, generation: u64, tree, arena: u32) -> LaLayoutJob:
+	return LaLayoutJob(session:, generation:, serial: 0, tree:, arena:, active: false, accepted: la_job_none(), cancellations: 0, queued_writes: 0, write_head: 0, applying: false, batch: false, left: 0, posting: false, requested: 0, received: 0, next_run: 0, depth: 0, reclaim_next: false, root_cold: false, diff: false, shaper: la_job_none())
+
+fn la_job_invalid_length(diagnostic: u32) -> LaRefusal:
+	return LaRefusal(tag: LaLayoutRefusal.InvalidLength, name: LaSpan(start: 0, count: 0), detail: diagnostic)
+
+fn la_job_batch_size(count: u32) -> u32:
+	if count>LA_JOB_WRITES: return LA_JOB_WRITES
+	return count
+
+fn la_job_write_held(active, batch, posting: bool, requested, received, cancellations: u32) -> bool:
+	return active and (batch or (cancellations>=2 and (posting or requested==received)))
+
+fn la_job_cancel_count(count: u32) -> u32:
+	if count==0xffffffff: return count
+	return count+1
+
+// The caller transfers the old work slot to the release FIFO on true.
+// Issued tickets remain in the metric store and can no longer resume work.
+fn la_layout_job_cancel(edit job: LaLayoutJob) -> bool:
+	if not job.active: return false
+	job.active=false
+	job.cancellations=la_job_cancel_count(job.cancellations)
+	return true
+
+// Reserve the payload in the session edit directory before calling.
+// A full FIFO refuses without cancellation. The head is advanced only
+// after the tree acknowledges the corresponding edit.
+const LA_JOB_MORE: u32=3
+const LA_JOB_APPLY: u32=4
+
+fn la_job_write_index(head, offset, capacity: u32) -> u32:
+	let tail=capacity-head
+	if offset>=tail: return offset-tail
+	return head+offset
+
+fn la_job_grow_writes(edit job: LaLayoutJob, fifo: Slice[u32], edit larger: Slice[u32]) -> bool:
+	facets fuel
+	if larger.len<=fifo.len or fifo.len<job.queued_writes: return false
+	for i in 0..<job.queued_writes:
+		larger[i]=fifo[la_job_write_index(head: job.write_head, offset: i, capacity: fifo.len)]
+	job.write_head=0
+	return true
+
+fn la_layout_job_write(edit job: LaLayoutJob, edit fifo: Slice[u32], writable: bool, handle: u32) -> u32:
+	if not writable: return LA_WRITE_DISPOSITION_READ_ONLY
+	if job.queued_writes>=fifo.len: return LA_JOB_MORE
+	fifo[la_job_write_index(head: job.write_head, offset: job.queued_writes, capacity: fifo.len)]=handle
+	job.queued_writes=job.queued_writes+1
+	if la_job_write_held(active: job.active, batch: job.batch, posting: job.posting, requested: job.requested, received: job.received, cancellations: job.cancellations): return LA_WRITE_DISPOSITION_QUEUED
+	let retired=la_layout_job_cancel(edit job:)
+	job.left=job.queued_writes
+	return LA_JOB_APPLY
+
+record LaJobWrites:
+	begin_turn: bool
+	edits: u32
+	forget: LaSpan
+
+fn la_job_apply_writes(edit job: LaLayoutJob, removed: u32) -> LaJobWrites:
+	let begin_turn=job.left!=0 and not job.applying
+	if begin_turn: job.applying=true
+	let count=la_job_batch_size(removed)
+	return LaJobWrites(begin_turn:, edits: la_job_batch_size(job.left), forget: LaSpan(start: removed-count, count:))
+
+fn la_job_writes_applied(edit job: LaLayoutJob, edit fifo: Slice[u32], count, pending_removed: u32) -> bool:
+	facets fuel
+	if count>job.left or count>job.queued_writes or count>LA_JOB_WRITES: return false
+	if fifo.len<job.queued_writes: return false
+	job.write_head=la_job_write_index(head: job.write_head, offset: count, capacity: fifo.len)
+	job.queued_writes=job.queued_writes-count
+	job.left=job.left-count
+	if job.left!=0 or pending_removed!=0: return false
+	job.applying=false
+	job.batch=false
+	return true
+
+// A start snapshots the writes already queued. New writes cannot move the
+// boundary. The root is dispatched only once that snapshot is exhausted.
+fn la_layout_job_start(edit job: LaLayoutJob) -> bool:
+	if job.active: return false
+	job.serial=job.serial+1
+	job.left=job.queued_writes
+	job.batch=job.left!=0 or job.applying
+	job.posting=false
+	job.requested=0
+	job.received=0
+	job.next_run=0
+	job.depth=0
+	job.root_cold=false
+	job.diff=false
+	job.active=true
+	return true
+
+fn la_job_accept(edit job: LaLayoutJob, root: u32) -> LaOptionalId:
+	let old=job.accepted
+	job.accepted=LaOptionalId(present: true, id: root)
+	job.cancellations=0
+	job.active=false
+	return old
+
+fn la_job_next(checking, active, batch, posting, waiting, empty, diff, reclaim, cold: bool) -> u32:
+	if checking: return LA_JOB_CHECK
+	if not active: return LA_JOB_IDLE
+	if batch: return LA_JOB_BATCH
+	if posting: return LA_JOB_POST
+	if waiting: return LA_JOB_WAIT
+	if empty or diff: return LA_JOB_DIFF
+	if reclaim: return LA_JOB_RECLAIM
+	if cold: return LA_JOB_COLD
+	return LA_JOB_FRAME
+
+fn la_job_poll_action(edit b: LaBudget, checking, active, batch, posting, waiting, empty, diff, reclaim, cold: bool) -> u32:
+	if b.remaining==0: return LA_JOB_YIELD
+	let action=la_job_next(checking:, active:, batch:, posting:, waiting:, empty:, diff:, reclaim:, cold:)
+	if action<=LA_JOB_POST or action==LA_JOB_RECLAIM:
+		let charged=la_budget_charge(edit budget: b, units: 1)
+	return action
+
+fn la_layout_job_step(edit job: LaLayoutJob, edit budget: LaBudget, checking, releases: bool) -> u32:
+	let action=la_job_poll_action(edit b: budget, checking:, active: job.active, batch: job.batch, posting: job.posting, waiting: job.received<job.requested, empty: job.depth==0, diff: job.diff, reclaim: job.reclaim_next and releases, cold: job.root_cold)
+	if action==LA_JOB_COLD: job.root_cold=false
+	if action==LA_JOB_RECLAIM: job.reclaim_next=false
+	if action==LA_JOB_FRAME: job.reclaim_next=true
+	if action==LA_JOB_DIFF: job.diff=true
+	if action==LA_JOB_IDLE: job.left=job.queued_writes
+	return action
+
+fn la_job_frame_charge(edit b: LaBudget, before: u32) -> void:
+	if b.remaining==before:
+		let charged=la_budget_charge(edit budget: b, units: 1)
+
+fn la_job_admit(present, root, unread, sideways: bool, subtree: u32) -> u32:
+	if not present: return 5
+	if root and unread: return 7
+	if sideways: return 6
+	return subtree
+
+fn la_job_route(solver: u32, columns, same: bool) -> u32:
+	if solver==LA_SOLVER_BLOCK and columns and not same: return LA_SOLVER_COLUMNS
+	return solver
+
+fn la_job_pool_slot(solver: u32) -> u32:
+	if solver<=LA_SOLVER_GRID: return solver
+	return 3
+
+fn la_job_frame_prepare_for_pool(solver, count: u32) -> bool:
+	return la_job_pool_slot(solver)<3 and count<4
+
+fn la_job_revision(a, b: LaOptionalRevision) -> LaOptionalRevision:
+	if b.present and (not a.present or b.value>a.value): return b
+	return a
+
+// An answered child transfers one hold to the caller. The frame keeps
+// the exact key and run it was entered with, even if a later edit reuses
+// the node index. Payloads stay in the session's solver directory.
+record LaJobFrame:
+	node: LaNodeKey
+	solver: u32
+	handle: u32
+	kind: u32
+	space: u32
+	epoch: u64
+	serial: u64
+	provisional: LaOptionalRevision
+	shaping: LaSpan
+
+fn la_job_frame_push(edit job: LaLayoutJob, edit stack: Slice[u64], f: LaJobFrame) -> bool:
+	if job.depth>=stack.len/10: return false
+	let p=job.depth*10
+	stack[p]=as_u64(f.node.index)|(as_u64(f.node.generation)<<32)
+	stack[p+1]=as_u64(f.solver)
+	stack[p+2]=as_u64(f.handle)
+	stack[p+3]=as_u64(f.kind)
+	stack[p+4]=as_u64(f.space)
+	stack[p+5]=f.epoch
+	stack[p+6]=f.serial
+	stack[p+7]=0
+	if f.provisional.present: stack[p+7]=1
+	stack[p+8]=f.provisional.value
+	stack[p+9]=as_u64(f.shaping.start)|(as_u64(f.shaping.count)<<32)
+	job.depth=job.depth+1
+	return true
+
+fn la_job_frame_top(job: LaLayoutJob, stack: Slice[u64]) -> LaJobFrame:
+	let p=(job.depth-1)*10
+	let k=stack[p]
+	let node=LaNodeKey(index: as_u32(k), generation: as_u32(k>>32))
+	let span=stack[p+9]
+	return LaJobFrame(node:, solver: as_u32(stack[p+1]), handle: as_u32(stack[p+2]), kind: as_u32(stack[p+3]), space: as_u32(stack[p+4]), epoch: stack[p+5], serial: stack[p+6], provisional: LaOptionalRevision(present: stack[p+7]!=0, value: stack[p+8]), shaping: LaSpan(start: as_u32(span), count: as_u32(span>>32)))
+
+fn la_job_frame_pop(edit job: LaLayoutJob, edit stack: Slice[u64], provisional: LaOptionalRevision) -> void:
+	job.depth=job.depth-1
+	if job.depth==0 or not provisional.present: return
+	let p=(job.depth-1)*10
+	if stack[p+7]==0 or stack[p+8]<provisional.value:
+		stack[p+7]=1
+		stack[p+8]=provisional.value
+
+fn la_layout_job_drain_releases(limit, retired: u32) -> u32:
+	if retired>=limit: return 0
+	return limit-retired

@@ -2,6 +2,9 @@ use exact_game_collide::Part;
 include!(concat!(env!("S"), "/cells.rs"));
 
 fn main() {
+    format_vectors();
+    witnesses::cases();
+    unplaced_cases();
     pair_seeds::cases();
     wide_oracle::cases();
     receipt::cases();
@@ -62,6 +65,12 @@ fn queries(){
     use exact_game_core::Entity;
     use exact_game_math::Vec3;
     let e=|index|Entity{index,generation:0};
+    for phase in [Phase::Began,Phase::Ended] {
+        let c=Contact::new(Entity{index:1,generation:99},Entity{index:17,generation:42},phase);
+        let wire=exact_game_data::encode(&Contacts::new(vec![c]));
+        let bytes=wire.iter().map(|x|format!("\\x{x:02x}")).collect::<String>();
+        println!("co_wire_contact(a: {},b: {},phase: {},wire: b\"{bytes}\")",(1u64<<32)|99,(17u64<<32)|42,phase as u32);
+    }
     let given=include!(concat!(env!("S"),"/contacts.rs"));
     let lit=|items:&[Contact]|items.iter().flat_map(|c|[c.low.index as u8,c.high.index as u8,c.phase as u8]).map(|x|format!("\\x{x:02x}")).collect::<String>();
     let ordered:Vec<_>=Contacts::new(given.clone()).iter().copied().collect();
@@ -223,10 +232,13 @@ mod receipt {
 mod wide_oracle {
     include!(concat!(env!("S"),"/wide_cases.rs"));
     pub fn cases(){
-        for a in [W::new(-3.,4.,-2.),W::ZERO] {
-            let b=W::new(2.,-2.,7.);
+        for a in [W::new(-3.,4.,-2.),W::ZERO,W::new(-0.,0.,1.),W::new(f64::NAN,-4.,2.),W::new(f64::NAN,f64::NAN,f64::NAN),W::new(f64::INFINITY,0.,0.)] {
+            let b=if a.x.to_bits()==(-0.0f64).to_bits(){W::new(0.,-0.,-1.)}else{W::new(2.,-2.,7.)};
             let scalar=|x|W::new(x,0.,0.);
             for (op,v) in [Some(scalar(a.at(2))),Some(scalar(a.dot(b))),Some(scalar(a.length())),Some(scalar(a.most())),Some(a.cross(b)),Some(a.abs()),Some(a.max(b)),Some(a.min(b)),a.unit(),Some(a.across()),Some(a+b),Some(a-b),Some(-a),Some(a*b.x),Some(W::of(a.narrow())),Some(W::of(a.narrow()))].into_iter().enumerate(){
+                // Arithmetic NaN payloads are unspecified. Check the exact outputs
+                // of min/max, finite magnitudes and rejected normalization here.
+                if !a.x.is_finite() && !(matches!(op,6|7) || (op==3 && !a.most().is_nan()) || (op==8 && v.is_none())) {continue}
                 let words=|v:W|if op==15 {[v.x,v.y,v.z].map(|k|(k as f32).to_bits() as u64)}else{[v.x,v.y,v.z].map(f64::to_bits)};
                 let w=v.unwrap_or_default();
                 let result=if op==14{[w.x,w.y,w.z].map(|k|(k as f32).to_bits() as u64)}else{[w.x,w.y,w.z].map(f64::to_bits)};
@@ -246,4 +258,72 @@ mod pair_seeds {
             println!("co_pair_seeds(left: {a},right: {b})=={}",seeds(&Placed(a),&Placed(b)));
         }
     }
+}
+
+fn unplaced_cases(){
+    use exact_game_collide::{Unplaced,Shape};
+    use exact_game_math::{Pose,Vec3};
+    let s=Shape::Sphere{radius:-1.};
+    for (i,(err,a,b)) in [(Unplaced::Size(s),format!("{s:?}"),String::new()),
+    (Unplaced::Pose(Pose::IDENTITY),format!("{:?}",Pose::IDENTITY),String::new()),
+    (Unplaced::Offset(Vec3::X),format!("{:?}",Vec3::X),String::new()),
+    (Unplaced::Stretched{shape:s,scale:Vec3::Y},format!("{s:?}"),format!("{:?}",Vec3::Y))].into_iter().enumerate(){
+        println!("co_display_case(tag: {},a: b\"{a}\",b: b\"{b}\",want: b\"{err}\")",i+1);
+    }
+}
+
+include!(concat!(env!("S"),"/geometry.rs"));
+use exact_game_collide::Seed;
+fn has(mask:u32,seed:Seed)->bool {mask & (1 << seed as u32)!=0}
+mod refusal {
+    pub fn triangles()->! { panic!("unexpected triangle/triangle reference pair") }
+}
+mod witnesses {
+    use super::{near::*,wide::W};
+    fn core(c:Core)->[u64;17] {
+        let mut words=[0;17];
+        let mut put=|i:usize,p:W|words[i..i+3].copy_from_slice(&[p.x,p.y,p.z].map(f64::to_bits));
+        words[0]=match c {
+            Core::Point(p)=>{put(2,p);0}
+            Core::Segment(a,b)=>{put(2,a);put(5,b);1}
+            Core::Box{c,axes,half}=>{put(2,c);for i in 0..3 {put(5+i*3,axes[i]);}put(14,half);2}
+            Core::Triangle(t,_)=>{for i in 0..3 {put(2+i*3,t[i]);}3}
+        };
+        words
+    }
+    pub fn cases(){
+        use Core::*;
+        let v=W::new;
+        let tri=Triangle([W::ZERO,W::X*4.,W::Y*3.],Facet(&Triangles));
+        let box1=Box{c:W::ZERO,axes:[W::X,W::Y,W::Z],half:v(1.,2.,3.)};
+        let mut pairs=vec![];
+        for (x,y) in [(-1.,-1.),(5.,-1.),(-1.,4.),(2.,-1.),(-1.,1.),(4.,2.),(1.,1.)] {
+            pairs.push((Point(v(x,y,1.)),tri,0));
+        }
+        for (a,b) in [(v(1.,1.,-3.),v(1.,1.,3.)),(v(1.,1.,0.),v(2.,1.,0.)),(v(-5.,3.,-1.),v(5.,3.,1.)),(v(-4.,-3.,-5.),v(3.,5.,4.)),(v(2.,1.,-1.),v(2.,1.,-1.))] {
+            let s=Segment(a,b);
+            pairs.extend([(s,tri,0),(box1,s,0),(s,box1,4096)]);
+        }
+        for (p,q) in [(v(0.,-1.,1.),v(0.,2.,1.)),(v(0.,2.,1.),v(0.,3.,1.)),(v(2.,-1.,1.),v(2.,1.,1.)),(W::ZERO,W::ZERO),(W::ZERO,W::X)] {
+            for seeds in [0,512] {pairs.push((Segment(-W::X,W::X),Segment(p,q),seeds));}
+        }
+        pairs.extend([(tri,box1,0),(box1,tri,4096),(Point(W::Y),Point(W::Y),0)]);
+        for (a,b,seeds) in pairs {
+            let n=near(&a,&b,seeds);
+            let (d,axis)=depth(&a,&b,seeds);
+            let (c,r)=a.reach();
+            let want=[n.a.x,n.a.y,n.a.z,n.b.x,n.b.y,n.b.z,n.d,d,axis.x,axis.y,axis.z,c.x,c.y,c.z,r];
+            let bytes=core(a).into_iter().chain(core(b)).chain(want.map(f64::to_bits))
+                .flat_map(u64::to_le_bytes).map(|x|format!("\\x{x:02x}")).collect::<String>();
+            println!("co_witness_case(seed: {seeds},bytes: b\"{bytes}\")");
+        }
+    }
+}
+
+fn format_vectors(){
+    fn emit(code:u32,n:u32,msg:String){
+        let bytes=msg.bytes().map(|x|format!("\\x{x:02x}")).collect::<String>();
+        println!("co_format_case(code: {code},n: {n},msg: b\"{bytes}\")");
+    }
+    include!(concat!(env!("S"),"/formats.rs"));
 }

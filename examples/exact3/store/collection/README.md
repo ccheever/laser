@@ -10,7 +10,7 @@ Method groups map in order. Reexports resolve to the defining row.
 | layout, storage | layout.lsrk, storage.lsrk | Key and record codecs own byte order, length checks and output publication |
 | layout::MAX_APART, storage::{field_key, Summary} | collection-api apart bound, field key and summary handles | collection-api owns the field layout |
 | layout::layout_key | layout_key | Layout writer |
-| storage::{collection_prefix,head_key,state_key,primary_key,marker,order_key} | collection_prefix, head_key, state_key, primary_key, marker, order_key | Storage writer borrows descriptor and values |
+| storage::{collection_prefix,head_key,state_key,primary_key,marker,order_key} | collection_prefix, head_key, state_key, primary_begin and primary_push, marker, database_key | Storage writer borrows descriptor and values |
 | storage::PrimaryRecord {body,identity,position,generation,stamp,apart}, encode, decode | PrimaryRecord with matching fields, primary_encode, primary_decode | Record arena owns rows and summaries |
 | Engine, new, new_with_local_collections | Engine, new, new_with_local_collections | Partition owns authority, jobs, tickets, lease, maintenance debt, durable bit and store handle |
 | PreparedOpen, flat, take_layout, attach | PreparedOpen, flat, take_layout, attach | Preparation owns unpublished layout until taken or committed |
@@ -41,7 +41,7 @@ u32 IDs, using optimized builds and a checksum. Report alternating raw pairs
 and peak memory, with no adoption inference. The host owns ABI transport.
 An unexpected trap invalidates unpublished outputs and leaves charge unknown.
 
-Harness 2247 lines including bench and driver. Adapter 1135 lines.
+Harness 4334 lines including bench and driver. Adapter 2481 lines.
 
 ## Persistent state
 
@@ -53,3 +53,27 @@ a larger loan with the original bytes preserved. A failed batch drops the
 journal. The private unit test reads a projection of the committed index.
 The adapter uses collection-api Wire to transport a ticket without its
 last eight nonce bytes, and passes the nonce separately.
+
+Layout preparation uses layout_begin, layout_value and layout_step.
+K selects the access method, ranges, probe order, writes and errors.
+The adapter supplies catalog words and store replies. It translates
+the admitted entries back into a Store batch. A layout session ends
+on a terminal response or by discarding its unpublished heap.
+
+The reclamation index uses jobs_scan and jobs_visit to load the durable
+rows. The host lends index words and payload bytes. K owns the ordering,
+the version lookup, the transient pressure flag and deletion. Staged jobs
+use a separate index and merge only on commit. Only private Rust tests
+can request a map view of the keys.
+
+Origin selection uses origin_select, origin_gate and recover. K holds
+the failure state and the admitted catalog across operations. The shim
+performs get_many, the optional family probe, and a strict commit for
+a new origin. For ordered reads K retains positions, chooses the gather,
+checks completeness and supplies the output slots. Callers supply their
+product-specific links.
+
+The origin edit journal lives in origin_records.lsrk. K retains the
+first primary read per key, constructs and validates the locator
+gather, stages successive changes, checks collisions and emits the
+final write set. Rust submits the requested Store operations.

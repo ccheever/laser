@@ -25,7 +25,7 @@ evidence={
     "crate":"exact-core",
     "scope":"common declarations, lead A, landed group checks and native production join",
     "manifest_sha256":sha(src/"GROUPS.tsv"),
-    "exact3_pin":"fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    "exact3_pin":os.environ.get("EXACT3_PIN","fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"),
     "compiler_pin":pin(),
     "host":dict(system=platform.platform(),machine=platform.machine(),
                 cpu=next(line.split(":")[-1].strip() for line in Path("/proc/cpuinfo").read_text().splitlines() if line.startswith("model name")),
@@ -38,8 +38,15 @@ evidence={
 def clean(s):
     return s.replace(str(src),"$CORE").replace(str(out),"$OUT").replace(str(rust),"$RUST_TREE").replace(laser,"$LASER").replace(compiler,"$RUSTC")
 
-def record():
-    (src/"evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
+def record(final=False):
+    # An interrupted gate must not replace the preceding complete report.
+    target=out/"evidence.json"
+    if final:
+        target=Path(sys.argv[1]) if len(sys.argv)>1 else src/"evidence.json"
+    with tempfile.NamedTemporaryFile(mode="w",dir=target.parent,delete=False) as f:
+        json.dump(evidence,f,indent=2)
+        f.write("\n")
+    Path(f.name).replace(target)
 
 def run(rung, name, args, cwd=out, allow=False, **env):
     section=evidence["rungs"][str(rung)] if rung else evidence["baseline"]
@@ -136,6 +143,7 @@ def landed():
                 detail=json.loads((here/"evidence.json").read_text())
                 info["tests"]=detail["tests"]
                 info["lean"]=detail["lean"]
+                info["paged"]=detail["paged"]
                 info["mutations_rejected"]=len(detail["mutations"])
                 info["abi_vector_bytes"]=sum(v["bytes"] for v in detail["inputs"].values())
                 print(name,info,flush=True)
@@ -154,7 +162,8 @@ def combined():
 
 def builds():
     native=production()+["oracle/base_tests",
-            "oracle/window_trace","oracle/native","lead/types_tests","lead/slot_tests","lead/window2d_tests"]
+            "oracle/window_trace","oracle/native","lead/types_tests","lead/slot_tests"]
+    native.insert(native.index("lead/window_storage")+1, "lead/window2d_tests")
     portable=["types","lead/table_work","lead/action_bits","lead/window2d","oracle/window_trace","oracle/wasm"]
     for target,unit,files in [("native64","engine",native),("wasm32","portable",portable)]:
         source=join(files)
@@ -167,6 +176,10 @@ def builds():
         item.update(join=files,sha256=sha(path))
         args=["--emit-abi","native"] if unit=="engine" else ["-o","core.wasm"]
         run(1,"build-"+target,[laser,"build",path,"--release","--lean","--target="+target,*args])
+
+def contracts():
+    entry,log=run(2,"contracts",["python3",src/"oracle/contract.py"])
+    entry.update(json.loads(log))
 
 def parity():
     replay=["oracle/window_replay","oracle/table_replay","oracle/action_replay","oracle/column_replay","oracle/slot_replay"]
@@ -196,18 +209,19 @@ def integration():
     folder=out/"integrated"
     folder.mkdir()
     entry,_=run(3,"adapter",["bash",src/"oracle/adapter/run.sh"],folder)
-    entry["clone_probe"]={"snapshots":4,"steps":16,"cell_lookups":256}
+    entry["clone_probe"]={"snapshots":4,"steps":16,"cell_lookups":256,"exhaustion_snapshots":2,"exhaustion_steps":3}
     entry["required_suites"]=["exact-core","exact-sdui-host"]
     entry["supplementary_suites"]=["exact-core-eval","exact-core-data","exact-core-http","exact-core-layout","exact-core-plan"]
     entry["instrumentation"]="clang -O3 -ffp-contract=off -fprofile-instr-generate, llvm-profdata merge and show --all-functions --counts"
     entry["bypassed"]=["src/window2d.rs","src/table_work.rs","src/vm/action.rs"]
+    entry["bypassed_items"]={"src/codec.rs":["BinaryCodec","RecordView","FieldValue width and write","wire validation and field reads"]}
     entry["mode"]="debug assertions, profiled optimized K, unmodified Rust tests"
     entry.update(verify_counts((folder/"bridge.json").read_text()))
     entry["build"]="$LASER build bridge.lsrk --release --lean --owner CoreWindow2D --emit-abi bridge"
     for package in entry["required_suites"]+entry["supplementary_suites"]:
         counts=(folder/(package+".counts")).read_text()
         hits={k:int(n) for k,n in re.findall(r"^  ([^ \n]+):\n    Hash: .*\n    Counters: .*\n    Function count: (\d+)",counts,re.M)
-              if k in ["laser_core_held_bits","laser_core_table_read","laser_core_table_publish","laser_core_action_export"] or "CoreWindow2D_call_scroll_step" in k}
+              if k.startswith("laser_core_wire_") or k in ["laser_core_held_bits","laser_core_table_read","laser_core_table_publish","laser_core_action_export"] or "CoreWindow2D_call_scroll_step" in k}
         status=int((folder/(package+".exit")).read_text())
         if status:
             evidence["failures"].append("adapter-"+package)
@@ -219,6 +233,8 @@ def integration():
     assert entry["exact-core-plan"]["generated_C_calls"]["laser_core_action_export"]>0
     assert entry["exact-core-plan"]["generated_C_calls"]["laser_core_held_bits"]>0
     assert entry["exact-core"]["generated_C_calls"]["laser_core_table_publish"]>0
+    for op in ["encode","decode","validate","field","count"]:
+        assert entry["exact-core"]["generated_C_calls"]["laser_core_wire_"+op]>0,op
     assert any("CoreWindow2D_call_scroll_step" in k and n for k,n in entry["exact-core"]["generated_C_calls"].items())
 
 def inventory():
@@ -233,12 +249,13 @@ def inventory():
     print(evidence["coverage"])
     assert evidence["compiler_pin"]==pin(),"compiler changed during this run"
 
-for phase in [combined,harvest,schema,landed,builds,parity,integration,baseline,inventory]:
+for phase in [combined,harvest,schema,landed,builds,contracts,parity,integration,baseline,inventory]:
     try:
         phase()
     except Exception as e:
         print(phase.__name__,repr(e),flush=True)
         evidence["failures"].append(phase.__name__+": "+clean(str(e)))
     record()
+record(final=True)
 print("Failures",evidence["failures"],flush=True)
 sys.exit(int(bool(evidence["failures"])))

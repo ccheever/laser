@@ -4,7 +4,7 @@ def traces():
     data=(O/'state.txt').read_text()
     s='fn os_message_len(id:u32) -> u32:\n'
     for i,msg in re.findall(r'const OS_MSG_(\d+): Slice\[u8\]=b"(.*)"',Path('messages.lsrk').read_text()):
-        s+=f'\tif id=={i}: return {len(msg)}\n'
+        s+=f'\tif id=={i}: return OS_MSG_{i}.len\n'
     s+='\treturn 0\n'+(O/'state.lsrk').read_text()
     for i,chunk in enumerate(data.split('start ')[1:]):
         mode,*words=map(int,chunk.split())

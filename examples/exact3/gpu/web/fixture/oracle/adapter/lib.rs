@@ -3,7 +3,14 @@ include!(concat!(env!("K_ABI"), "/gpu.rs"));
 
 fn frame(make: impl Fn(&mut [u8]) -> Result<u64, ffi::LaserError>) -> Frame {
     let mut buf = vec![0; 8192];
-    let size = usize::try_from(make(&mut buf).unwrap()).unwrap();
+    let n = make(&mut buf).unwrap();
+    if n == u64::MAX - 1 {
+        panic!("attempt to multiply with overflow");
+    }
+    if n == u64::MAX {
+        panic!("recording exceeds K slice limit");
+    }
+    let size = usize::try_from(n).unwrap();
     assert_ne!(size, 0, "unknown acceptance case");
     if size > buf.len() {
         buf.resize(size, 0);

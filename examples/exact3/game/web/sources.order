@@ -1,7 +1,10 @@
+vendor/gpu/schema.lsrk
 vendor/base/text.lsrk
 vendor/base/radix.lsrk
 vendor/host/placement.lsrk
 vendor/data/text.lsrk
+vendor/data/escape.lsrk
+vendor/data/view.lsrk
 vendor/core/wire.lsrk
 vendor/core/development.lsrk
 stamp.lsrk
@@ -9,3 +12,12 @@ bytes.lsrk
 session.lsrk
 bridge.lsrk
 panic.lsrk
+devices.lsrk
+reload.lsrk
+schema.lsrk
+names.lsrk
+canvas.lsrk
+diagnostics.lsrk
+demo.lsrk
+page.lsrk
+tables.lsrk

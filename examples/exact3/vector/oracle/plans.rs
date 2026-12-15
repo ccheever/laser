@@ -101,7 +101,9 @@ fn measure(g: &Geometry) {
     expected.extend(segments(&g.segments()));
     emit("geometry", &words(&a), &words(&expected));
 }
+include!("plan.rs");
 fn plan(p: exact_plan::Plan) {
+    plan_inputs(&p);
     let (records, rejected) = lower_plan(&p, None);
     let mut a = vec![];
     if !rejected.is_empty() {

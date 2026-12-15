@@ -1,0 +1,18 @@
+file	line	change	reason
+solids.lsrk	47	true to false	mg_arch returns a discarded sentinel after writing the entire suffix.
+solids.lsrk	83	true to false	Both mg_cap callers discard the return after emission.
+solids.lsrk	108	true to false	mg_cylinder's caller checks its cursor, never its return.
+solids.lsrk	134	< to <=	Assigns -1 to -1.
+solids.lsrk	135	> to >=	Assigns 1 to 1.
+solids.lsrk	160	true to false	mg_wire's caller checks the counts and discards this return.
+foliage.lsrk	8	> to >=	Assigns 1 to 1.
+foliage.lsrk	9	< to <=	Zero weight of either sign quantizes to the same bytes.
+foliage.lsrk	39	< to <=	Assigns the same floor.
+foliage.lsrk	39	condition to false	With nonnegative RNG samples the minimum is -0.48, above -0.52.
+foliage.lsrk	40	> to >=	Assigns the same cap.
+foliage.lsrk	46	> to >=	Assigns 1 to 1.
+foliage.lsrk	46	condition to false	Maximum (0.94+0.52)/1.46 is at most 1 in f32.
+foliage.lsrk	47	< to <=	Minimum elevation is -0.48 so h is strictly positive.
+foliage.lsrk	47	condition to false	Minimum elevation is -0.48 so h is strictly positive.
+foliage.lsrk	120	true to false	mg_foliage's return is discarded after filling the suffix.
+compose.lsrk	64	or to and	Each successful writer emits its planned counts by construction. A color length mismatch exits before this assertion. No external cursor is accepted.

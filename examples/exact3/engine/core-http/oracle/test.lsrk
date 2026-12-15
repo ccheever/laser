@@ -6,7 +6,7 @@ fn http_trial(s: Slice[u8], limit: u64, code, used: u32, parts: Slice[u8]) -> bo
 	var i: u32=0
 	while true:
 		var c=HTTP_EOF
-		if i<s.len: c=as_u32(s[i])
+		if http_string_poll(consumed: state[0], limit:) and i<s.len: c=as_u32(s[i])
 		let result=http_string(c:, limit:, edit state: state.as_mut_slice(), edit raw: raw.as_mut_slice(), edit chunk: chunk.as_mut_slice())
 		i+=as_u32(state[3])
 		let size=as_u32(state[4])
@@ -76,7 +76,7 @@ fn http_skip_trial(s: Slice[u8], base, status, next: u32) -> bool:
 			let n=http_literal(kind: op, edit dst: word.as_mut_slice())
 			for i in 0..<n:
 				let step=http_token(op: 5, c: http_look(s:, at:), wanted: as_u32(word[i]))
-				if (step&8)!=0: at+=1
+				if (step&8)!=0 and at<s.len: at+=1
 				result=step&7
 				if result!=1: break
 		else:

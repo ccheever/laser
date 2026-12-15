@@ -1,0 +1,16 @@
+// Optional space and viewport have independent presence flags. All
+// generations, including zero, are valid payloads.
+@export_abi
+pub fn cl_root_meta(space, viewport: bool, width, height, slot, generation: u32, edit words: Slice[u32]) -> u32:
+	if words.len<4: return 4
+	if not space and not viewport: return 0
+	var mask: u32=0
+	if space:
+		words[0]=width
+		words[1]=height
+		mask=1
+	if viewport:
+		words[2]=slot
+		words[3]=generation
+		mask=mask|2
+	return mask

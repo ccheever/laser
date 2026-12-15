@@ -19,7 +19,13 @@ impl std::ops::Deref for SelectionTable {
         &self.0
     }
 }
-const INVALID: &str = "development sites: corrupt table; rebuild the development bundle";
+fn omitted_error(buf: &[u8], t: &[u32], r: u64) -> String {
+    let mut bytes = vec![0; buf.len() + 256];
+    let n = ffi::es_omitted_error(buf, t, r, &mut bytes).unwrap();
+    assert_ne!(n, u32::MAX);
+    bytes.truncate(n as usize);
+    String::from_utf8(bytes).unwrap()
+}
 impl Tape {
     fn json(&self, at: u32) -> Json {
         if at == 0 {
@@ -50,7 +56,11 @@ impl Tape {
         let mut cells = vec![0; self.t.len() / 4];
         let n = ffi::es_ranges(&self.buf, &self.t, a, &mut cells).unwrap();
         if n == u32::MAX {
-            return Err("invalid style ranges".into());
+            let mut message = vec![0; self.buf.len() + 256];
+            let len = ffi::es_ranges_error(&self.buf, &self.t, a, &mut message).unwrap();
+            assert_ne!(len, u32::MAX);
+            message.truncate(len as usize);
+            return Err(String::from_utf8(message).unwrap());
         }
         Ok(cells
             .chunks_exact(7)
@@ -63,7 +73,7 @@ impl Tape {
         let mut t = vec![0; 4 * s.len() + 4];
         let n = ffi::es_parse(s, &mut buf, &mut t).unwrap();
         if n == 0 {
-            return Err(INVALID.into());
+            return Err(diagnostic(14, 0, "", &[]));
         }
         t.truncate(n as usize);
         let mut index = vec![0; n as usize / 2];
@@ -78,11 +88,8 @@ impl Tape {
                 count: (r >> 32) as u32,
                 rows: vec![OnceLock::new(); n as usize / 4],
             }),
-            1 => Err("invalid selection payload; rebuild development sites".into()),
-            2 => Err("invalid omitted table; rebuild development sites".into()),
-            3 => Err("invalid omitted key; rebuild development sites".into()),
-            4 => Err("invalid omitted refusal; rebuild development sites".into()),
-            _ => Err(INVALID.into()),
+            1..=4 => Err(omitted_error(&buf, &t, r)),
+            _ => Err(diagnostic(14, 0, "", &[])),
         }
     }
 }
@@ -91,7 +98,7 @@ impl SelectionTable {
         let mut catalogue = vec![0; bytes.len()];
         let p = ffi::es_install(bytes, &mut catalogue).unwrap() as usize;
         let (locations, payload) = match p {
-            0 => return Err(INVALID.into()),
+            0 => return Err(diagnostic(14, 0, "", &[])),
             1 => (bytes, b"{}".as_slice()),
             _ => (&catalogue[..p + 28], &bytes[p..bytes.len() - 32]),
         };
@@ -113,7 +120,7 @@ impl SelectionTable {
         let mut dst = vec![0; t.t.len() / 4];
         match ffi::es_program(&t.buf, &t.t, &mut dst).unwrap() {
             u32::MAX => Ok(None),
-            4294967294 => Err("invalid selection program bytes".into()),
+            4294967294 => Err(diagnostic(15, 0, "", &[])),
             n => Plan::decode(&dst[..n as usize])
                 .map(Some)
                 .map_err(|e| e.to_string()),
@@ -128,13 +135,15 @@ impl SelectionTable {
         visits: &mut usize,
     ) -> Result<Option<OmittedReader>, String> {
         let t = &self.2;
-        let mut scan = 0;
-        #[cfg(test)]
-        if self.1["seed_scan"] == true {
-            scan = t.count;
-        }
         let mut v = [*visits as u64];
-        let r = ffi::es_omitted(&t.index, key, scan, &mut v).unwrap();
+        let r = ffi::es_counted(
+            &t.index,
+            key,
+            cfg!(test) && self.1["seed_scan"] == true,
+            t.count,
+            &mut v,
+        )
+        .unwrap();
         *visits = v[0] as usize;
         let a = (r >> 32) as u32;
         match r as u32 {
@@ -151,15 +160,7 @@ impl SelectionTable {
                     declaration: t.range(&c[18..]),
                 }))
             }
-            1 => Err(t.string(a)),
-            2 => Err("invalid omitted chain; rebuild development sites".into()),
-            3 => Err(
-                "invalid omitted chain: missing field `alias`; rebuild development sites".into(),
-            ),
-            k => Err(format!(
-                "invalid omitted chain: unknown field `{}`; rebuild development sites",
-                t.string(k)
-            )),
+            _ => Err(omitted_error(&t.buf, &t.t, r)),
         }
     }
     pub fn selection_reads(plan: &Plan, mut code: exact_plan::Code) -> Result<Vec<String>, String> {

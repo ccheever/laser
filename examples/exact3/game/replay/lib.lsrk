@@ -1,0 +1,5 @@
+// The module list collects the public APIs. Fault tags are the discriminants
+// of the test driver's closed enum. Production never reads the test field.
+@export_abi
+pub fn gr_fault(testing: bool, selected, requested: u32) -> bool:
+	return testing and selected==requested

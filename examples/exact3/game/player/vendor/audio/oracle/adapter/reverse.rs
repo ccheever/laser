@@ -7,12 +7,10 @@ pub struct PcmReverseRing {
 impl PcmReverseRing {
     pub fn new(capacity_frames: usize) -> Self {
         let mut meta = [0; 3];
-        let bytes = ga_ring_new(&mut meta, capacity_frames.try_into().unwrap()).unwrap();
-        assert_ne!(bytes, 0);
-        Self {
-            meta,
-            pcm: vec![0.; bytes as usize / 4],
-        }
+        let size = ga_ring_request(capacity_frames as u64).unwrap();
+        let pcm = vec![0.; size as usize];
+        assert!(ga_ring_bind(&mut meta, &pcm, capacity_frames as u64).unwrap());
+        Self { meta, pcm }
     }
     pub fn capacity_frames(&self) -> usize {
         ga_ring_capacity(&self.meta).unwrap() as usize
@@ -30,14 +28,11 @@ impl PcmReverseRing {
         );
     }
     pub fn read_reversed(&self, back: usize, count: usize) -> Vec<f32> {
-        let back = back.try_into().unwrap_or(u32::MAX);
-        let count = count.try_into().unwrap_or(u32::MAX);
-        let n = ga_ring_window(&self.meta, back, count).unwrap();
-        let mut dst = vec![0.; n as usize * 2];
-        assert_eq!(
-            ga_ring_read(&self.meta, &self.pcm, back, count, &mut dst).unwrap(),
-            n
-        );
+        let mut request = [0; 2];
+        let size = ga_ring_output(&self.meta, back as _, count as _, &mut request).unwrap();
+        let mut dst = vec![0.; size as _];
+        let frames = ga_ring_read(&self.meta, &self.pcm, request[0], request[1], &mut dst).unwrap();
+        assert_ne!(frames, u32::MAX);
         dst
     }
 }

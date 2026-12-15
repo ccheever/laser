@@ -14,7 +14,7 @@ def instrument(text):
 
 def hooks(text):
     text=text.replace("pub(crate) struct Spread {", "pub(crate) struct Spread { trace:Vec<u32>,")
-    text=text.replace("first: range.start,", "trace:vec![range.start as u32,range.end as u32,stage as u32,target.raw() as u32,gap.raw() as u32,flexible as u32,group as u32], first: range.start,")
+    text=text.replace("first: range.start,", "trace:vec![u32::try_from(range.start).unwrap(),u32::try_from(range.end).unwrap(),stage as u32,target.raw() as u32,gap.raw() as u32,flexible as u32,u32::try_from(group).unwrap()], first: range.start,")
     for name in ("step", "new", "counting_breadth", "value", "apply_single_track_base", "single_track_limit", "apply"):
         text=text.replace(f"fn {name}(",f"fn reference_{name}(",1)
     return text

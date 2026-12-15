@@ -256,5 +256,7 @@ pub fn pt_render(kind: u32, s: Slice[u8], edit dst: Slice[u8]) -> u32:
 		let _=pt_fact(s:,edit w:,edit dst:)
 	if kind==4:
 		let _=pt_fields(s:,fmt: b"=",edit w:,edit dst:)
+	if kind>=5:
+		if not pt_reply(kind:,s:,edit w:,edit dst:): return 0
 	if not w.ok or w.p!=s.len: return 0
 	return w.n

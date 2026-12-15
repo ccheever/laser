@@ -18,6 +18,12 @@ pub struct Carrier {
 fn step(state: u32, event: u32) -> u32 {
     ffi::ec_process(state, event).unwrap()
 }
+pub(super) fn report(tag: u32, why: &str) -> String {
+    let mut dst = vec![0; why.len() + 80];
+    let n = ffi::ec_io_error(tag, why.as_bytes(), &mut dst).unwrap();
+    dst.truncate(n as usize);
+    String::from_utf8(dst).unwrap()
+}
 impl Carrier {
     pub fn start(
         mut command: Command,
@@ -37,7 +43,7 @@ impl Carrier {
                     process = Some(
                         command
                             .spawn()
-                            .map_err(|e| format!("the carrier did not start: {e}"))?,
+                            .map_err(|e| report(step(2, 4), &e.to_string()))?,
                     )
                 }
                 3 => break,
@@ -56,15 +62,18 @@ impl Carrier {
             for a in recv {
                 let mut buf = vec![0; 80 + 6 * a.source.len() + 4 * a.args.len()];
                 let n = ffi::ec_ask_line(a.key, a.source.as_bytes(), &a.args, &mut buf).unwrap();
-                if let Err(e) = (&*writer).write_all(&buf[..n as usize]) {
-                    return notify(Heard::WriteFailed(format!(
-                        "the carrier does not read: {e}"
+                let written = (&*writer).write_all(&buf[..n as usize]);
+                if ffi::ec_stream(0, 1, written.is_ok()).unwrap() == 2 {
+                    return notify(Heard::WriteFailed(report(
+                        2,
+                        &written.unwrap_err().to_string(),
                     )));
                 }
             }
         });
         std::thread::spawn(move || {
             let mut lines = BufReader::new(output).lines();
+            let mut stage = 0;
             loop {
                 let line = lines.next().and_then(Result::ok);
                 let offset = ffi::ec_hear(
@@ -72,17 +81,25 @@ impl Carrier {
                     line.is_some(),
                 )
                 .unwrap();
-                match offset {
-                    0 => continue,
-                    1 => return heard(Heard::Ended("its output closed".into())),
-                    n => match answered(&line.unwrap()[n as usize..]) {
-                        Ok(a) => heard(Heard::Answered(a)),
-                        Err(e) => {
-                            return heard(Heard::Ended(format!(
-                                "it wrote an answer that does not decode: {e}"
-                            )))
-                        }
-                    },
+                if offset == 0 {
+                    continue;
+                }
+                let answer = if offset == 1 {
+                    None
+                } else {
+                    Some(answered(&line.unwrap()[offset as usize..]))
+                };
+                stage = ffi::ec_stream(
+                    stage,
+                    if answer.is_some() { 2 } else { 0 },
+                    matches!(answer, Some(Ok(_))),
+                )
+                .unwrap();
+                match stage {
+                    1 => heard(Heard::Answered(answer.unwrap().unwrap())),
+                    3 => return heard(Heard::Ended(report(stage, ""))),
+                    4 => return heard(Heard::Ended(report(stage, &answer.unwrap().unwrap_err()))),
+                    _ => unreachable!(),
                 }
             }
         });
@@ -94,15 +111,15 @@ impl Carrier {
         })
     }
     pub fn ask(&mut self, asked: &Asked) -> Result<(), String> {
-        let error = "the carrier's writer has stopped";
+        let error = || report(9, "");
         if step(self.state, 1) != 8 {
-            return Err(error.into());
+            return Err(error());
         }
         self.ask
             .as_ref()
             .unwrap()
             .send(asked.clone())
-            .map_err(|_| error.into())
+            .map_err(|_| error())
     }
     pub fn interrupt(&mut self) {
         self.state = step(self.state, 2);

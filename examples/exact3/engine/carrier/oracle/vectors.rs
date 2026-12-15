@@ -60,6 +60,25 @@ fn lit(s: &[u8]) -> String {
     t
 }
 fn wire() {
+    for (i, bytes) in [
+        vec![],
+        vec![0, 1],
+        vec![6, 1, 0, 0, 0],
+        vec![2, 1, 0, 0, 0, 255],
+        vec![3, 0],
+        vec![8],
+        vec![0, 0, 0, 0, 0, 0, 0, 240, 127],
+        vec![5; 66],
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        println!(
+            "pub fn test_ec_decode_error_{i}() -> bool:\n\treturn ec_render(s: {}, expected: {})",
+            lit(&bytes),
+            lit(args_json(&bytes).as_bytes())
+        );
+    }
     let mut seed = 0x8b21u32;
     let mut args = vec![
         Value::list(vec![Value::Number(3.)]),

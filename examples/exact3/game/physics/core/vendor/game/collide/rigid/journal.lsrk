@@ -1,0 +1,99 @@
+@export_abi
+pub fn rg_settle(since,pending,through: u64) -> u64:
+	if through<=since: return 0
+	if through-since>pending: return pending
+	return through-since
+
+@export_abi
+pub fn rg_version(since,pending: u64) -> u64:
+	return since+pending
+
+// Request one sample at a time in Z then X order, including the last line.
+@export_abi
+pub fn rg_sample(grid: Slice[u64],index: u64,edit dst: Slice[u64]) -> bool:
+	if not rg_inside(grid:,p: grid[4]): return false
+	let width=rg_along(lo: rg_x(grid[4]),hi: rg_x(grid[5]))
+	let height=rg_along(lo: rg_y(grid[4]),hi: rg_y(grid[5]))
+	if index/width>=height: return false
+	dst[0]=rg_pair(x: rg_x(grid[4])+%as_i32(index%width),y: rg_y(grid[4])+%as_i32(index/width))
+	return true
+
+// RG_MAX denotes a missing sample. Report absent, unchanged, write or
+// journaled write, with the canonical bits and next tally.
+@export_abi
+pub fn rg_height(p,old,value,tally,flags: u64,init: bool,edit dst: Slice[u64]) -> u32:
+	if old==RG_MAX and not init: return 0
+	var v=value
+	if (v&0x7fffffff)==0: v=0
+	if not init and old==v: return 1
+	dst[0]=v
+	dst[1]=tally+%rg_mark(p:,value: v)
+	if init: return 2
+	dst[1]=dst[1]-%rg_mark(p:,value: old)
+	if rg_fault(bits: flags,n: 20): return 2
+	return 3
+
+fn rg_tile_mark(p,kind: u64) -> u64:
+	if kind==0: return 0
+	return rg_mark(p:,value: kind)
+
+fn rg_within(key: u64,i: u32) -> u64:
+	return rg_pair(x: rg_x(key)*8+as_i32(i%8),y: rg_y(key)*8+as_i32(i/8))
+
+// The layer provides changed chunk keys. K extracts journal entries,
+// ignoring paint changes and ordering by offset within each chunk.
+@export_abi
+pub fn rg_chunk(key: u64,prior,now: Slice[u64],edit dst: Slice[u64]) -> u32:
+	facets fuel
+	var n: u32=0
+	var delta: u64=0
+	for i in 0..<64:
+		var a: u64=0
+		if prior.len!=0: a=rg_kind(prior[i])
+		let b=rg_kind(now[i])
+		if a!=b:
+			let p=rg_within(key:,i:)
+			delta=delta+%rg_tile_mark(p:,kind: b)-%rg_tile_mark(p:,kind: a)
+			n=n+1
+			dst[n]=p
+	dst[0]=delta
+	return n
+
+// Observation requests 0 cold, 1 changed keys, 2 every key, 3 no read.
+// Finishing returns 4 refuse, 5 accept snapshot, 6 append and accept.
+@export_abi
+pub fn rg_observe(op: u32,flags: u64,a: Slice[u64],edit dst: Slice[u64]) -> u32:
+	let warm=a[0]!=0
+	let followed=warm and a[1]==a[3] and a[2]==a[4]
+	if op==0:
+		if not warm: return 0
+		if rg_fault(bits: flags,n: 21): return 2
+		return 1
+	if op==1:
+		if not followed: return 3
+		return 1
+	if op==2:
+		if followed and a[5]==0: return 5
+		return 4
+	var now=a[6]
+	if warm: now=now+%a[2]
+	dst[0]=a[7]+a[8]
+	dst[1]=a[9]
+	if not warm:
+		dst[0]=a[7]
+		dst[1]=a[9]+a[8]
+	dst[2]=now
+	if followed: return 6
+	if now!=a[4] and not rg_fault(bits: flags,n: 12): return 4
+	return 5
+
+// Lookup keys at the PagedMap boundary. Refuse i32 wrap at the grid rim.
+@export_abi
+pub fn rg_neighbour(p: u64,field: bool,i: u32,edit dst: Slice[u64]) -> bool:
+	var stride: u32=3
+	if field: stride=4
+	let x=as_i64(rg_x(p))+as_i64(i/stride)-1
+	let y=as_i64(rg_y(p))+as_i64(i%stride)-1
+	if x< -2147483648 or x>2147483647 or y< -2147483648 or y>2147483647: return false
+	dst[0]=rg_pair(x: as_i32(x),y: as_i32(y))
+	return true

@@ -1,0 +1,201 @@
+round	file	line	class	was	became	result	seconds	source	resolution
+first	behaviours.lsrk	10	1	slow>st_zero and dist<f32_to_f64(slow)	true	SURVIVED	5	if slow>st_zero and dist<f32_to_f64(slow): speed=max*(dist/f32_to_f64(slow))	test_st_arrival_roots
+first	behaviours.lsrk	69	1	<	<=	SURVIVED	5	if x>=0.0 and (y<0.0 or x<=y): return st_min(a: x,b: cap)	test_st_arrival_roots
+first	behaviours.lsrk	70	1	y>=0.0	false	SURVIVED	7	if y>=0.0: return st_min(a: y,b: cap)	test_st_arrival_roots
+first	behaviours.lsrk	86	1	evade	true	refused	5	if evade:	initial replay
+first	behaviours.lsrk	94	1	not	(removed)	refused	5	if not evade:	initial replay
+first	behaviours.lsrk	101	1	dist>0.0	false	SURVIVED	6	if dist>0.0: dir=st_unit(v: away,p:)	test_st_direct_avoid
+first	behaviours.lsrk	101	1	dist>0.0	true	refused	5	if dist>0.0: dir=st_unit(v: away,p:)	initial replay
+first	behaviours.lsrk	101	1	>	>=	refused	5	if dist>0.0: dir=st_unit(v: away,p:)	initial replay
+first	behaviours.lsrk	110	1	or	and	SURVIVED	5	if radius==st_zero or l.fault==15: return st_still(q:,p:)	test_st_direct_avoid
+first	behaviours.lsrk	129	1	or	and	SURVIVED	4	if look<=0.0 or proj<=0.0 or lat>=safe: return st_still(q:,p:)	test_st_direct_avoid
+first	behaviours.lsrk	129	1	look<=0.0 or proj<=0.0 or lat>=safe	true	SURVIVED	5	if look<=0.0 or proj<=0.0 or lat>=safe: return st_still(q:,p:)	test_st_direct_avoid
+first	behaviours.lsrk	143	1	l.fault==17	false	SURVIVED	6	if l.fault==17: s=st_motion(q:,want: dir,speed:,l:)	test_st_direct_avoid
+first	behaviours.lsrk	144	1	l.fault==16	false	SURVIVED	5	if l.fault==16: return s	test_st_direct_avoid
+first	behaviours.lsrk	145	1	true	false	refused	5	return StSteer(v: st_guard(v: s.v,start:,goal: obs,l:,avoid: true,radius: r),q: s.q)	initial replay
+first	behaviours.lsrk	154	1	st_scalar(a[13])!=0	false	SURVIVED	5	if st_scalar(a[13])!=0: return 10	test_st_argument_order
+first	behaviours.lsrk	155	1	st_radial(slow: a[14],reached: a[13])!=0	false	SURVIVED	5	if st_radial(slow: a[14],reached: a[13])!=0: return 345	test_st_argument_order
+first	behaviours.lsrk	155	1	st_radial(slow: a[14],reached: a[13])!=0	true	SURVIVED	6	if st_radial(slow: a[14],reached: a[13])!=0: return 345	test_st_argument_order
+first	behaviours.lsrk	155	1	!=	==	SURVIVED	5	if st_radial(slow: a[14],reached: a[13])!=0: return 345	test_st_argument_order
+first	behaviours.lsrk	156	1	!=	==	SURVIVED	6	if op==7 and st_scalar(a[13])!=0: return 12	test_st_argument_order
+first	behaviours.lsrk	156	1	op==7 and st_scalar(a[13])!=0	true	refused	5	if op==7 and st_scalar(a[13])!=0: return 12	initial replay
+first	behaviours.lsrk	158	1	pose!=0	true	refused	6	if pose!=0: return pose	initial replay
+first	behaviours.lsrk	158	1	!=	==	refused	5	if pose!=0: return pose	initial replay
+first	behaviours.lsrk	159	1	==	!=	refused	5	if op==3 or op==9: return 0	initial replay
+first	behaviours.lsrk	160	1	==	!=	refused	5	if op==8:	initial replay
+first	behaviours.lsrk	161	1	st_scalar(a[14])!=0	false	SURVIVED	5	if st_scalar(a[14])!=0: return 13	test_st_argument_order
+first	behaviours.lsrk	162	1	st_scalar(a[13])!=0	true	SURVIVED	5	if st_scalar(a[13])!=0: return 14	test_st_argument_order
+first	behaviours.lsrk	165	1	!=	==	refused	5	if st_scalar(a[13])!=0: return 15	initial replay
+first	behaviours.lsrk	165	1	st_scalar(a[13])!=0	true	refused	5	if st_scalar(a[13])!=0: return 15	initial replay
+first	behaviours.lsrk	166	1	==	!=	refused	5	if n==0: return 352	initial replay
+first	behaviours.lsrk	168	1	!=	==	SURVIVED	5	if st_vector(x: a[7],y: a[8],z: a[9])!=0:	test_st_argument_order
+first	behaviours.lsrk	169	1	==	!=	SURVIVED	5	if op==1: return 21	test_st_argument_order
+first	behaviours.lsrk	170	1	==	!=	SURVIVED	6	if op==2 or op==7: return 22	test_st_argument_order
+first	behaviours.lsrk	170	1	or	and	SURVIVED	5	if op==2 or op==7: return 22	test_st_argument_order
+first	behaviours.lsrk	170	1	op==2 or op==7	false	SURVIVED	5	if op==2 or op==7: return 22	test_st_argument_order
+first	behaviours.lsrk	174	1	!=	==	SURVIVED	5	if st_vector(x: a[10],y: a[11],z: a[12])!=0: return 24	test_st_argument_order
+first	behaviours.lsrk	176	1	==	!=	SURVIVED	5	if op==1: return 14	test_st_argument_order
+first	behaviours.lsrk	177	1	==	!=	SURVIVED	5	if op==2: return 16	test_st_argument_order
+first	behaviours.lsrk	178	1	op==4	false	SURVIVED	5	if op==4: return 12	test_st_argument_order
+first	behaviours.lsrk	178	1	op==4	true	SURVIVED	5	if op==4: return 12	test_st_argument_order
+first	behaviours.lsrk	191	1	!=	==	refused	5	if code!=0: return StWaypoint(code:,index: cur,stop: 0)	initial replay
+first	blend.lsrk	7	1	or	and	SURVIVED	7	if not gm_finite(t.x) or not gm_finite(t.y) or not gm_finite(t.z): return 348	test_st_blend_domains
+first	blend.lsrk	7	1	or	and	SURVIVED	5	if not gm_finite(t.x) or not gm_finite(t.y) or not gm_finite(t.z): return 348	test_st_blend_domains
+first	blend.lsrk	7	1	not gm_finite(t.x) or not gm_finite(t.y) or not gm_finite(t.z)	false	SURVIVED	5	if not gm_finite(t.x) or not gm_finite(t.y) or not gm_finite(t.z): return 348	test_st_blend_domains
+first	blend.lsrk	23	1	>	>=	SURVIVED	7	return st_dot(a: r,b: r)>1.0e-12	test_st_blend_domains
+first	blend.lsrk	30	1	st_len(st_w(v))>f32_to_f64(cap)	false	SURVIVED	5	if st_len(st_w(v))>f32_to_f64(cap): return 353	test_st_blend_domains
+first	blend.lsrk	30	1	st_len(st_w(v))>f32_to_f64(cap)	true	refused	5	if st_len(st_w(v))>f32_to_f64(cap): return 353	initial replay
+first	blend.lsrk	32	1	and	or	refused	6	if (p==1 and v.z!=st_zero) or (p==2 and v.y!=st_zero): return 354	initial replay
+first	blend.lsrk	33	1	not st_flat(q:,p:)	true	refused	6	if not st_flat(q:,p:): return 355	initial replay
+first	blend.lsrk	33	1	not st_flat(q:,p:)	false	SURVIVED	6	if not st_flat(q:,p:): return 355	test_st_blend_domains
+first	blend.lsrk	42	1	!=	==	refused	5	if c.len!=9 or a.len!=7 or buf.len!=16: return 1	initial replay
+first	blend.lsrk	42	1	!=	==	refused	5	if c.len!=9 or a.len!=7 or buf.len!=16: return 1	initial replay
+first	blend.lsrk	42	1	c.len!=9 or a.len!=7 or buf.len!=16	true	refused	6	if c.len!=9 or a.len!=7 or buf.len!=16: return 1	initial replay
+first	blend.lsrk	48	1	st_rotation(x: a[3],y: a[4],z: a[5],w: a[6])!=0	false	SURVIVED	6	if st_rotation(x: a[3],y: a[4],z: a[5],w: a[6])!=0: return 350	test_st_blend_domains
+first	blend.lsrk	48	1	st_rotation(x: a[3],y: a[4],z: a[5],w: a[6])!=0	true	refused	5	if st_rotation(x: a[3],y: a[4],z: a[5],w: a[6])!=0: return 350	initial replay
+first	blend.lsrk	53	1	priority	true	refused	6	if priority:	initial replay
+first	blend.lsrk	55	1	and	or	refused	6	if refused!=0 and l.fault!=12:	initial replay
+first	blend.lsrk	55	1	!=	==	SURVIVED	5	if refused!=0 and l.fault!=12:	test_st_blend_domains
+first	blend.lsrk	55	1	!=	==	refused	5	if refused!=0 and l.fault!=12:	initial replay
+first	blend.lsrk	58	1	>	>=	refused	5	let asks=st_len(st_w(v))>f32_to_f64(w) or (w==st_zero and l.fault!=13 and turns)	initial replay
+first	blend.lsrk	58	1	and	or	SURVIVED	6	let asks=st_len(st_w(v))>f32_to_f64(w) or (w==st_zero and l.fault!=13 and turns)	test_st_blend_domains
+first	blend.lsrk	58	1	!=	==	SURVIVED	5	let asks=st_len(st_w(v))>f32_to_f64(w) or (w==st_zero and l.fault!=13 and turns)	test_st_blend_domains
+first	blend.lsrk	59	1	!=	==	refused	6	if buf[8]!=0 and (not asks or l.fault!=11): return 0	initial replay
+first	blend.lsrk	59	1	buf[8]!=0 and (not asks or l.fault!=11)	true	refused	5	if buf[8]!=0 and (not asks or l.fault!=11): return 0	initial replay
+first	blend.lsrk	59	1	and	or	refused	5	if buf[8]!=0 and (not asks or l.fault!=11): return 0	initial replay
+first	blend.lsrk	60	1	asks	true	refused	6	if asks: buf[8]=1	initial replay
+first	blend.lsrk	63	1	==	!=	refused	7	if w==st_zero: return 0	initial replay
+first	blend.lsrk	68	1	turns	true	SURVIVED	5	if turns: buf[7]=1	test_st_blend_domains
+first	blend.lsrk	76	1	or	and	SURVIVED	6	if c.len!=9 or buf.len!=16 or dst.len!=7: return 1	test_st_blend_domains
+first	blend.lsrk	80	1	priority or buf[8]==1	false	refused	5	if priority or buf[8]==1:	initial replay
+first	blend.lsrk	80	1	==	!=	refused	6	if priority or buf[8]==1:	initial replay
+first	blend.lsrk	82	1	<	<=	refused	2	for i in 0..<7: a[i]=as_u32(buf[i+9])	initial replay
+first	blend.lsrk	83	1	==	!=	refused	5	let ok=st_inside(v: st_read(a: a.as_slice(),i: 0),q: st_quat(a: a.as_slice(),i: 3),p:,cap: l.speed)==0	initial replay
+first	blend.lsrk	87	1	==	!=	refused	5	if buf[8]==0: return st_write(edit dst:,s: st_still(q:,p:))	initial replay
+first	blend.lsrk	87	1	buf[8]==0	true	refused	5	if buf[8]==0: return st_write(edit dst:,s: st_still(q:,p:))	initial replay
+first	blend.lsrk	94	1	>	>=	SURVIVED	5	if n>0.0:	test_st_blend_domains
+first	blend.lsrk	96	1	l.fault==8	true	SURVIVED	5	if l.fault==8: speed=n	equivalent (mutation-survivors.tsv)
+first	blend.lsrk	96	1	==	!=	SURVIVED	5	if l.fault==8: speed=n	equivalent (mutation-survivors.tsv)
+first	blend.lsrk	98	1	l.fault==8	true	refused	7	if l.fault==8: return st_write(edit dst:,s: StSteer(v: st_project(v: st_narrow(v),p:),q: s.q))	initial replay
+first	blend.lsrk	98	1	==	!=	refused	6	if l.fault==8: return st_write(edit dst:,s: StSteer(v: st_project(v: st_narrow(v),p:),q: s.q))	initial replay
+first	blend.lsrk	101	1	buf[7]!=0 and st_len(face)>1.0e-12*total	false	SURVIVED	5	if buf[7]!=0 and st_len(face)>1.0e-12*total:	test_st_blend_domains
+first	digest.lsrk	5	1	words.len%7!=0	false	SURVIVED	5	if words.len%7!=0: return 0	test_st_digest_partial
+first	digest.lsrk	5	1	!=	==	refused	6	if words.len%7!=0: return 0	initial replay
+first	digest.lsrk	5	1	words.len%7!=0	true	refused	5	if words.len%7!=0: return 0	initial replay
+first	digest.lsrk	5	3	0	1	refused	5	if words.len%7!=0: return 0	initial replay
+first	digest.lsrk	6	3	1	2	refused	5	var h=gd_word(v: gd_hasher(),word: previous,rounds: 1)	initial replay
+first	digest.lsrk	7	3	4	3	refused	5	var bytes: FixedArray[u8,4]=fixed_new()	initial replay
+first	digest.lsrk	8	1	<	<=	refused	1	for i in 0..<words.len:	initial replay
+first	digest.lsrk	10	1	<	<=	refused	1	for j in 0..<4: bytes[j]=as_u8(v>>(j*8))	initial replay
+first	digest.lsrk	10	2	>>	<<	refused	5	for j in 0..<4: bytes[j]=as_u8(v>>(j*8))	initial replay
+first	digest.lsrk	10	3	8	7	refused	5	for j in 0..<4: bytes[j]=as_u8(v>>(j*8))	initial replay
+first	digest.lsrk	10	3	4	5	refused	5	for j in 0..<4: bytes[j]=as_u8(v>>(j*8))	initial replay
+first	digest.lsrk	10	3	8	9	refused	5	for j in 0..<4: bytes[j]=as_u8(v>>(j*8))	initial replay
+first	digest.lsrk	11	3	1	2	refused	5	h=gd_hash_raw(v: h,data: bytes.as_slice(),rounds: 1)	initial replay
+first	digest.lsrk	12	3	1	0	refused	4	return gd_finish(v: h,rounds: 1,final_rounds: 3)	initial replay
+first	digest.lsrk	12	3	3	4	refused	5	return gd_finish(v: h,rounds: 1,final_rounds: 3)	initial replay
+first	digest.lsrk	17	3	0x57ee0600	0x57ee0601	refused	5	return StDemo(seed: 0x57ee0600,ticks: 600)	initial replay
+first	digest.lsrk	17	3	0x57ee0600	0x57ee05ff	refused	5	return StDemo(seed: 0x57ee0600,ticks: 600)	initial replay
+first	digest.lsrk	17	3	600	599	refused	5	return StDemo(seed: 0x57ee0600,ticks: 600)	initial replay
+first	digest.lsrk	21	1	dst.len<19	true	refused	5	if dst.len<19: return 19	initial replay
+first	digest.lsrk	21	1	<	<=	refused	5	if dst.len<19: return 19	initial replay
+first	digest.lsrk	21	1	dst.len<19	false	SURVIVED	5	if dst.len<19: return 19	test_st_digest_partial
+first	digest.lsrk	21	3	19	18	SURVIVED	5	if dst.len<19: return 19	test_st_digest_partial
+first	digest.lsrk	21	3	19	18	SURVIVED	5	if dst.len<19: return 19	test_st_digest_partial
+first	digest.lsrk	22	3	0	1	refused	4	dst[0]=48	initial replay
+first	digest.lsrk	23	3	1	2	refused	4	dst[1]=120	initial replay
+first	digest.lsrk	24	1	<	<=	refused	1	for i in 0..<16:	initial replay
+first	digest.lsrk	25	2	-	+	refused	5	let shift: u32=(15-i)*4	initial replay
+first	digest.lsrk	26	2	>>	<<	refused	5	let d=as_u8((value>>shift)&15)	initial replay
+first	digest.lsrk	26	2	&	|	refused	5	let d=as_u8((value>>shift)&15)	initial replay
+first	digest.lsrk	26	3	15	16	refused	5	let d=as_u8((value>>shift)&15)	initial replay
+first	digest.lsrk	26	3	15	14	refused	5	let d=as_u8((value>>shift)&15)	initial replay
+first	digest.lsrk	27	1	d<10	false	refused	6	if d<10: dst[i+2]=48+d	initial replay
+first	digest.lsrk	27	1	<	<=	refused	5	if d<10: dst[i+2]=48+d	initial replay
+first	digest.lsrk	27	1	d<10	true	refused	5	if d<10: dst[i+2]=48+d	initial replay
+first	digest.lsrk	27	2	+	-	refused	5	if d<10: dst[i+2]=48+d	initial replay
+first	digest.lsrk	27	2	+	-	refused	5	if d<10: dst[i+2]=48+d	initial replay
+first	digest.lsrk	28	2	+	-	refused	5	else: dst[i+2]=87+%d	initial replay
+first	digest.lsrk	28	2	+%	-%	refused	5	else: dst[i+2]=87+%d	initial replay
+first	digest.lsrk	29	3	10	9	refused	5	dst[18]=10	initial replay
+first	digest.lsrk	30	3	19	20	refused	5	return 19	initial replay
+first	dispatch.lsrk	2	2	+	-	refused	5	return GMV3(x: f32_from_bits(a[i]),y: f32_from_bits(a[i+1]),z: f32_from_bits(a[i+2]))	initial replay
+first	dispatch.lsrk	2	2	+	-	refused	5	return GMV3(x: f32_from_bits(a[i]),y: f32_from_bits(a[i+1]),z: f32_from_bits(a[i+2]))	initial replay
+first	dispatch.lsrk	5	2	+	-	refused	5	return GMQuat(x: f32_from_bits(a[i]),y: f32_from_bits(a[i+1]),z: f32_from_bits(a[i+2]),w: f32_from_bits(a[i+3]))	initial replay
+first	dispatch.lsrk	5	2	+	-	refused	5	return GMQuat(x: f32_from_bits(a[i]),y: f32_from_bits(a[i+1]),z: f32_from_bits(a[i+2]),w: f32_from_bits(a[i+3]))	initial replay
+first	dispatch.lsrk	19	1	a.len!=22 or dst.len!=7	false	SURVIVED	5	if a.len!=22 or dst.len!=7: return 1	test_st_dispatch_guards
+first	dispatch.lsrk	19	1	!=	==	refused	5	if a.len!=22 or dst.len!=7: return 1	initial replay
+first	dispatch.lsrk	19	1	a.len!=22 or dst.len!=7	true	refused	5	if a.len!=22 or dst.len!=7: return 1	initial replay
+first	dispatch.lsrk	19	1	!=	==	refused	5	if a.len!=22 or dst.len!=7: return 1	initial replay
+first	dispatch.lsrk	19	1	or	and	SURVIVED	6	if a.len!=22 or dst.len!=7: return 1	test_st_dispatch_guards
+first	dispatch.lsrk	33	1	op==0	false	refused	5	if op==0:	initial replay
+first	dispatch.lsrk	33	1	==	!=	refused	6	if op==0:	initial replay
+first	dispatch.lsrk	33	1	op==0	true	SURVIVED	7	if op==0:	test_st_dispatch_guards
+first	dispatch.lsrk	34	1	fault==19	true	SURVIVED	5	if fault==19:	test_st_dispatch_guards
+first	dispatch.lsrk	34	1	fault==19	false	SURVIVED	6	if fault==19:	test_st_dispatch_guards
+first	dispatch.lsrk	34	1	==	!=	SURVIVED	5	if fault==19:	test_st_dispatch_guards
+first	dispatch.lsrk	36	1	not	(removed)	SURVIVED	6	if not gm_finite(d) or d<=stop: return st_write(edit dst:,s:)	test_st_dispatch_guards
+first	dispatch.lsrk	36	1	not gm_finite(d) or d<=stop	false	SURVIVED	7	if not gm_finite(d) or d<=stop: return st_write(edit dst:,s:)	test_st_dispatch_guards
+first	dispatch.lsrk	36	1	<=	<	SURVIVED	7	if not gm_finite(d) or d<=stop: return st_write(edit dst:,s:)	test_st_dispatch_guards
+first	dispatch.lsrk	36	1	or	and	SURVIVED	6	if not gm_finite(d) or d<=stop: return st_write(edit dst:,s:)	test_st_dispatch_guards
+first	dispatch.lsrk	36	1	not gm_finite(d) or d<=stop	true	SURVIVED	5	if not gm_finite(d) or d<=stop: return st_write(edit dst:,s:)	test_st_dispatch_guards
+first	dispatch.lsrk	38	1	==	!=	refused	5	if op==1 or op==2: s=st_chase(start:,target: goal,vel:,q:,ticks:,stop:,l:,evade: op==2)	initial replay
+first	dispatch.lsrk	38	1	op==1 or op==2	false	refused	5	if op==1 or op==2: s=st_chase(start:,target: goal,vel:,q:,ticks:,stop:,l:,evade: op==2)	initial replay
+first	dispatch.lsrk	38	1	op==1 or op==2	true	refused	6	if op==1 or op==2: s=st_chase(start:,target: goal,vel:,q:,ticks:,stop:,l:,evade: op==2)	initial replay
+first	dispatch.lsrk	38	1	==	!=	refused	6	if op==1 or op==2: s=st_chase(start:,target: goal,vel:,q:,ticks:,stop:,l:,evade: op==2)	initial replay
+first	dispatch.lsrk	38	1	or	and	refused	5	if op==1 or op==2: s=st_chase(start:,target: goal,vel:,q:,ticks:,stop:,l:,evade: op==2)	initial replay
+first	dispatch.lsrk	38	1	==	!=	refused	5	if op==1 or op==2: s=st_chase(start:,target: goal,vel:,q:,ticks:,stop:,l:,evade: op==2)	initial replay
+first	dispatch.lsrk	39	1	==	!=	refused	5	if op==3: s=st_wander(q:,r0:,r1:,l:)	initial replay
+first	dispatch.lsrk	39	1	op==3	false	refused	5	if op==3: s=st_wander(q:,r0:,r1:,l:)	initial replay
+first	dispatch.lsrk	39	1	op==3	true	refused	6	if op==3: s=st_wander(q:,r0:,r1:,l:)	initial replay
+first	dispatch.lsrk	40	1	op==4	true	refused	5	if op==4: s=st_avoid(start:,obs: goal,q:,radius: stop,horizon: ticks,l:)	initial replay
+first	dispatch.lsrk	40	1	==	!=	refused	6	if op==4: s=st_avoid(start:,obs: goal,q:,radius: stop,horizon: ticks,l:)	initial replay
+first	dispatch.lsrk	40	1	op==4	false	refused	5	if op==4: s=st_avoid(start:,obs: goal,q:,radius: stop,horizon: ticks,l:)	initial replay
+first	dispatch.lsrk	41	1	op==5	false	refused	6	if op==5: s=st_motion(q:,want: goal,speed: stop,l:)	initial replay
+first	dispatch.lsrk	41	1	op==5	true	refused	5	if op==5: s=st_motion(q:,want: goal,speed: stop,l:)	initial replay
+first	dispatch.lsrk	41	1	==	!=	refused	5	if op==5: s=st_motion(q:,want: goal,speed: stop,l:)	initial replay
+first	dispatch.lsrk	42	1	fault==2 and a[19]!=0	true	refused	5	if fault==2 and a[19]!=0:	initial replay
+first	dispatch.lsrk	42	1	!=	==	SURVIVED	5	if fault==2 and a[19]!=0:	test_st_dispatch_guards
+first	dispatch.lsrk	42	1	fault==2 and a[19]!=0	false	SURVIVED	5	if fault==2 and a[19]!=0:	test_st_dispatch_guards
+first	dispatch.lsrk	42	1	and	or	refused	6	if fault==2 and a[19]!=0:	initial replay
+first	dispatch.lsrk	42	1	==	!=	refused	5	if fault==2 and a[19]!=0:	initial replay
+first	motion.lsrk	21	1	not (n>0.0 and n<=1.7976931348623157e308)	true	refused	6	if not (n>0.0 and n<=1.7976931348623157e308): return gm_v3_zero()	initial replay
+first	motion.lsrk	26	1	<=	<	SURVIVED	6	if st_len(w)<=0.000001: return fallback	test_st_axis_boundaries and test_st_stopped_turn
+first	motion.lsrk	37	1	r<= -st_pi	true	refused	7	if r<= -st_pi: return r+st_tau	initial replay
+first	motion.lsrk	60	1	p==1	false	refused	5	if p==1: return GMQuat(x: st_zero,y: st_zero,z: v,w:)	initial replay
+first	motion.lsrk	77	1	p==1	true	SURVIVED	6	if p==1: s=q.z	test_st_axis_boundaries and test_st_stopped_turn
+first	motion.lsrk	77	1	==	!=	SURVIVED	5	if p==1: s=q.z	test_st_axis_boundaries and test_st_stopped_turn
+first	motion.lsrk	83	1	==	!=	SURVIVED	5	if p==0: return st_or(v:,fallback: st_plane_forward(0))	test_st_axis_boundaries and test_st_stopped_turn
+first	motion.lsrk	90	1	p==1	true	refused	5	if p==1: return gm_v3_unit(GMV3(x: -v.y,y: v.x,z: st_zero))	initial replay
+first	motion.lsrk	95	1	not	(removed)	SURVIVED	5	if p!=0 and not st_flat(q:,p:): return StSteer(v: gm_v3_zero(),q: st_face(a: st_heading(q:,p:),p:))	test_st_axis_boundaries and test_st_stopped_turn
+first	motion.lsrk	99	1	x<lo	false	refused	5	if x<lo: return lo	initial replay
+first	motion.lsrk	108	1	prev.x*prev.x+prev.z*prev.z>eps	true	SURVIVED	5	if prev.x*prev.x+prev.z*prev.z>eps: yaw=gm_atan2(y: -prev.x,x: -prev.z)	test_st_axis_boundaries and test_st_stopped_turn
+first	motion.lsrk	109	1	>	>=	SURVIVED	5	if v.x*v.x+v.z*v.z>eps: yaw=gm_atan2(y: -v.x,x: -v.z)	test_st_axis_boundaries and test_st_stopped_turn
+first	motion.lsrk	109	1	v.x*v.x+v.z*v.z>eps	true	SURVIVED	5	if v.x*v.x+v.z*v.z>eps: yaw=gm_atan2(y: -v.x,x: -v.z)	test_st_axis_boundaries and test_st_stopped_turn
+first	motion.lsrk	116	1	angle>3.141592653589793	true	refused	6	if angle>3.141592653589793: return st_pi	initial replay
+first	motion.lsrk	128	1	>	>=	SURVIVED	5	while speed>st_zero and st_len(st_w(r))>f32_to_f64(cap):	equivalent (mutation-survivors.tsv)
+first	motion.lsrk	137	1	p!=0	true	refused	5	if p!=0:	initial replay
+first	motion.lsrk	137	1	!=	==	refused	6	if p!=0:	initial replay
+first	motion.lsrk	142	1	step==st_zero	true	refused	5	if step==st_zero:	initial replay
+first	motion.lsrk	142	1	step==st_zero	false	SURVIVED	5	if step==st_zero:	test_st_axis_boundaries and test_st_stopped_turn
+first	motion.lsrk	144	1	delta==st_zero	false	SURVIVED	6	if delta==st_zero: return StTurn(q: idle.q,dir:,rem:)	test_st_axis_boundaries and test_st_stopped_turn
+first	motion.lsrk	144	1	delta==st_zero	true	SURVIVED	6	if delta==st_zero: return StTurn(q: idle.q,dir:,rem:)	test_st_axis_boundaries and test_st_stopped_turn
+first	motion.lsrk	166	1	gm_v3_eq(a: dir,b: gm_v3_zero())	false	SURVIVED	5	if gm_v3_eq(a: dir,b: gm_v3_zero()): return st_still(q:,p:)	test_st_sweep_guards and test_st_contact_rounding
+first	motion.lsrk	174	1	a>b	true	refused	5	if a>b: return a	initial replay
+first	motion.lsrk	178	1	a<b	true	refused	6	if a<b: return a	initial replay
+first	motion.lsrk	186	1	not gm_finite3(next)	true	refused	6	if not gm_finite3(next): return true	initial replay
+first	motion.lsrk	191	1	not	(removed)	SURVIVED	6	if not avoid: return st_dot(a: st_sub(a: c,b:),b: ac)<0.0	test_st_sweep_guards and test_st_contact_rounding
+first	motion.lsrk	191	1	not avoid	true	SURVIVED	5	if not avoid: return st_dot(a: st_sub(a: c,b:),b: ac)<0.0	test_st_sweep_guards and test_st_contact_rounding
+first	motion.lsrk	195	1	ab2>0.0	false	SURVIVED	5	if ab2>0.0: t=st_bound(x: st_dot(a: ac,b: ab)/ab2,hi: 1.0)	test_st_sweep_guards and test_st_contact_rounding
+first	motion.lsrk	195	1	ab2>0.0	true	SURVIVED	6	if ab2>0.0: t=st_bound(x: st_dot(a: ac,b: ab)/ab2,hi: 1.0)	equivalent (mutation-survivors.tsv)
+first	motion.lsrk	203	1	gm_v3_eq(a: v,b: gm_v3_zero())	true	refused	7	if gm_v3_eq(a: v,b: gm_v3_zero()): return v	initial replay
+first	motion.lsrk	203	1	gm_v3_eq(a: v,b: gm_v3_zero())	false	SURVIVED	6	if gm_v3_eq(a: v,b: gm_v3_zero()): return v	equivalent (mutation-survivors.tsv)
+first	motion.lsrk	209	1	avoid	true	SURVIVED	5	if avoid:	test_st_sweep_guards and test_st_contact_rounding
+first	motion.lsrk	215	1	m2<r2	true	SURVIVED	5	if m2<r2:	test_st_sweep_guards and test_st_contact_rounding
+first	motion.lsrk	222	1	<	<=	SURVIVED	6	if a>0.0 and b<0.0: hit=st_bound(x: c/(-b+f64_sqrt(st_max(a: b*b-a*c,b: 0.0))),hi: 1.0)	test_st_sweep_guards and test_st_contact_rounding
+first	motion.lsrk	222	1	and	or	SURVIVED	5	if a>0.0 and b<0.0: hit=st_bound(x: c/(-b+f64_sqrt(st_max(a: b*b-a*c,b: 0.0))),hi: 1.0)	test_st_sweep_guards and test_st_contact_rounding
+first	motion.lsrk	225	1	not	(removed)	SURVIVED	5	if not st_bad(v: candidate,start:,goal:,l:,avoid:,r2:): return candidate	test_st_sweep_guards and test_st_contact_rounding
+first	motion.lsrk	227	1	not st_bad(v:,start:,goal:,l:,avoid:,r2:)	false	refused	5	if not st_bad(v:,start:,goal:,l:,avoid:,r2:): return v	initial replay
+first	motion.lsrk	227	1	not	(removed)	refused	5	if not st_bad(v:,start:,goal:,l:,avoid:,r2:): return v	initial replay
+first	motion.lsrk	239	1	!=	==	refused	5	if a.len!=7: return 1	initial replay
+first	motion.lsrk	239	1	a.len!=7	false	SURVIVED	5	if a.len!=7: return 1	test_st_sweep_guards and test_st_contact_rounding

@@ -1,8 +1,7 @@
 fn ec_render(s, expected: Slice[u8]) -> bool:
 	var dst: FixedArray[u8, 256]=fixed_new()
-	var meta: FixedArray[u32, 4]=fixed_new()
-	if ec_args(s:, render: true, edit dst: dst.as_mut_slice(), edit meta: meta.as_mut_slice())!=0: return false
-	return base_compare(a: dst.as_slice().take(meta[0]), b: expected)==0
+	let n=ec_listing(s:, edit dst: dst.as_mut_slice())
+	return n==expected.len and base_compare(a: dst.as_slice().take(n), b: expected)==0
 
 fn ec_impl(lib: Slice[u8], n: u32, expected: Slice[u8]) -> bool:
 	var span: FixedArray[u32, 2]=fixed_new()
@@ -95,3 +94,328 @@ pub fn test_ec_shutdown() -> bool:
 	if ec_serve(stage: 4, ok: true)!=1: return false
 	if ec_hear(line: b"print exact-carrier {}", open: true)!=0: return false
 	return ec_hear(line: b"", open: false)==1
+
+pub fn test_ec_path_orders() -> bool:
+	var w: FixedArray[u32, 13]=fixed_new()
+	var b: FixedArray[u8, 8]=fixed_new()
+	if ec_path(op: 0, name: b"z", edit words: w.as_mut_slice(), edit bytes: b.as_mut_slice())!=1: return false
+	if ec_path(op: 0, name: b"a", edit words: w.as_mut_slice(), edit bytes: b.as_mut_slice())!=2: return false
+	if ec_path(op: 0, name: b"ab", edit words: w.as_mut_slice(), edit bytes: b.as_mut_slice())!=3: return false
+	if ec_path(op: 0, name: b"b", edit words: w.as_mut_slice(), edit bytes: b.as_mut_slice())!=STYLE_BAD: return false
+	if ec_path(op: 0, name: b"a", edit words: w.as_mut_slice(), edit bytes: b.as_mut_slice())!=0: return false
+	if ec_path(op: 4, name: b"z", edit words: w.as_mut_slice(), edit bytes: b.as_mut_slice())!=1: return false
+	if ec_path(op: 1, name: b"", edit words: w.as_mut_slice(), edit bytes: b.as_mut_slice())!=1: return false
+	if ec_path(op: 1, name: b"", edit words: w.as_mut_slice(), edit bytes: b.as_mut_slice())!=2: return false
+	if ec_path(op: 2, name: b"", edit words: w.as_mut_slice(), edit bytes: b.as_mut_slice())!=2: return false
+	if ec_path(op: 2, name: b"", edit words: w.as_mut_slice(), edit bytes: b.as_mut_slice())!=3: return false
+	if ec_path(op: 2, name: b"", edit words: w.as_mut_slice(), edit bytes: b.as_mut_slice())!=1: return false
+	if ec_path(op: 2, name: b"", edit words: w.as_mut_slice(), edit bytes: b.as_mut_slice())!=0: return false
+	if ec_path(op: 3, name: b"", edit words: w.as_mut_slice(), edit bytes: b.as_mut_slice())!=3: return false
+	return ec_path(op: 4, name: b"ab", edit words: w.as_mut_slice(), edit bytes: b.as_mut_slice())==0 and w[1]==2
+
+pub fn test_ec_symlinks() -> bool:
+	if ec_follow(kind: 3, symlink: false, cycle: false)!=3: return false
+	if ec_follow(kind: 2, symlink: true, cycle: false)!=2: return false
+	if ec_follow(kind: 1, symlink: true, cycle: false)!=4: return false
+	if ec_follow(kind: 1, symlink: true, cycle: true)!=0: return false
+	return ec_follow(kind: 1, symlink: false, cycle: false)==1
+
+pub fn test_ec_manifest_paths() -> bool:
+	let s=b"[package]\nname='demo'\n[dependencies]\nx.path='abc'\n[dev-dependencies]\ny={path='skip'}\n[target.'cfg(unix)'.build-dependencies.z]\npath = \"a\\\\b\" # comment\n"
+	var dst: FixedArray[u8, 256]=fixed_new()
+	var buf: FixedArray[u8, 256]=fixed_new()
+	if ec_manifest(s: s, root: b"", mode: 0, edit dst: dst.as_mut_slice(), edit scratch: buf.as_mut_slice())!=4: return false
+	if base_compare(a: dst.as_slice().take(4), b: b"demo")!=0: return false
+	let n=ec_manifest(s: s, root: b"", mode: 1, edit dst: dst.as_mut_slice(), edit scratch: buf.as_mut_slice())
+	return n==8 and base_compare(a: dst.as_slice().take(8), b: b"abc\x00a\\b\x00")==0
+
+pub fn test_ec_patch_errors() -> bool:
+	var dst: FixedArray[u8, 256]=fixed_new()
+	var buf: FixedArray[u8, 256]=fixed_new()
+	if ec_manifest(s: b"[patch.crates-io]\n[patch.crates-io]\n", root: b"", mode: 2, edit dst: dst.as_mut_slice(), edit scratch: buf.as_mut_slice())!=STYLE_BAD: return false
+	if ec_manifest(s: b"[patch.crates-io]\nx={path=1}\n", root: b"", mode: 2, edit dst: dst.as_mut_slice(), edit scratch: buf.as_mut_slice())!=STYLE_BAD-1: return false
+	let s=b"[patch.crates-io]\nx={version='1',path='lib'}\ny={git='repo'}\n[profile]\n"
+	let n=ec_manifest(s: s, root: b"/t", mode: 2, edit dst: dst.as_mut_slice(), edit scratch: buf.as_mut_slice())
+	let expected=b"[patch.crates-io]\nx={version='1',path=\"/t/lib\"}\ny={git='repo'}\n"
+	return n==expected.len and base_compare(a: dst.as_slice().take(n), b: expected)==0
+
+pub fn test_ec_cargo_output() -> bool:
+	var dst: FixedArray[u8, 256]=fixed_new()
+	var buf: FixedArray[u8, 256]=fixed_new()
+	var t: FixedArray[u32, 320]=fixed_new()
+	let s=b"{\"target\":{\"name\":\"exact-carrier\"},\"reason\":\"compiler-artifact\",\"executable\":\"/exe\"}"
+	if ec_artifact(s: s, edit b: buf.as_mut_slice(), edit t: t.as_mut_slice(), edit dst: dst.as_mut_slice())!=4: return false
+	if base_compare(a: dst.as_slice().take(4), b: b"/exe")!=0: return false
+	if ec_artifact(s: b"{}", edit b: buf.as_mut_slice(), edit t: t.as_mut_slice(), edit dst: dst.as_mut_slice())!=STYLE_BAD: return false
+	let n=ec_stderr(s: b"skip\n1\r\n2\n3\n4\n5\n6\n7\n8\n9\n0\n1\n2\n3\n4\n5\n6\n7\n8\n9\n0\n", edit dst: dst.as_mut_slice())
+	let expected=b"the data crate did not build:\n1\n2\n3\n4\n5\n6\n7\n8\n9\n0\n1\n2\n3\n4\n5\n6\n7\n8\n9\n0"
+	return n==expected.len and base_compare(a: dst.as_slice().take(n), b: expected)==0
+
+pub fn test_ec_recorder_lifetime() -> bool:
+	var ids: FixedArray[u64, 3]=fixed_new()
+	if ec_recorder(edit ids: ids.as_mut_slice(), key: 0, retire: false)!=0x100000000: return false
+	if ec_recorder(edit ids: ids.as_mut_slice(), key: 7, retire: false)!=0x100000001: return false
+	if ec_recorder(edit ids: ids.as_mut_slice(), key: 7, retire: false)!=1: return false
+	if ec_recorder(edit ids: ids.as_mut_slice(), key: 8, retire: false)!=0x400000000: return false
+	if ec_recorder(edit ids: ids.as_mut_slice(), key: 0, retire: true)!=0x200000000: return false
+	if ec_recorder(edit ids: ids.as_mut_slice(), key: 7, retire: false)!=0: return false
+	if ec_recorder(edit ids: ids.as_mut_slice(), key: 0, retire: true)!=0x300000000: return false
+	var ends: FixedArray[u32, 3]=fixed_new()
+	ends[0]=1
+	ends[1]=3
+	ends[2]=4
+	if ec_roster(names: b"abba", ends: ends.as_slice(), surface: b"a")!=2: return false
+	return ec_roster(names: b"abba", ends: ends.as_slice(), surface: b"b")==STYLE_BAD
+
+pub fn test_ec_shapes() -> bool:
+	if not ec_check(line: b"[13,\"q\",[3]]", reply: false, key: 13, tag: 1, text: b"q", data: b"\x03"): return false
+	if not ec_check(line: b"[1,\"q\",[],1]", reply: false, key: 0, tag: 0, text: b"", data: b""): return false
+	return ec_check(line: b"[7,{\"Called\":{\"Err\":[\"Unavailable\",\"abc\"]}}]", reply: true, key: 7, tag: 5, text: b"abc", data: b"")
+
+pub fn test_ec_build_requests() -> bool:
+	if ec_module(stage: 1, success: false)!=7: return false
+	if ec_module(stage: 2, success: false)!=7: return false
+	if ec_module(stage: 3, success: false)!=8: return false
+	if ec_module(stage: 4, success: false)!=5: return false
+	if ec_module(stage: 5, success: false)!=9: return false
+	for i in 0..<6:
+		if ec_module(stage: i, success: true)!=i+1: return false
+	if ec_config(1)!=0 or ec_config(2)!=0 or ec_config(3)!=2: return false
+	var dst: FixedArray[u8, 96]=fixed_new()
+	if ec_command(i: 6, drawing: false, edit dst: dst.as_mut_slice())!=1: return false
+	if ec_command(i: 6, drawing: true, edit dst: dst.as_mut_slice())<40: return false
+	if ec_command(i: 10, drawing: true, edit dst: dst.as_mut_slice())!=2: return false
+	if ec_file(i: 2, edit dst: dst.as_mut_slice())!=19: return false
+	return base_compare(a: dst.as_slice().take(19), b: b"rust-toolchain.toml")==0
+
+pub fn test_ec_post_completions() -> bool:
+	if ec_post(reserved: false, success: false)!=1: return false
+	if ec_post(reserved: false, success: true)!=2: return false
+	if ec_post(reserved: true, success: false)!=3: return false
+	return ec_post(reserved: true, success: true)==0
+
+pub fn test_ec_frame_words() -> bool:
+	var dst: FixedArray[u64, 15]=fixed_new()
+	if ec_frame(time: 3, mounted: 5, cause: 64, width: 3.0, height: 1.25, scale: 2.0, rgba: b"abc\xff", rtl: true, p3: false, edit dst: dst.as_mut_slice())!=15: return false
+	if dst[0]!=3 or dst[1]!=5 or dst[2]!=64 or dst[3]!=f64_to_bits(3.0) or dst[4]!=f64_to_bits(1.25): return false
+	if dst[5]!=6 or dst[6]!=3 or dst[7]!=f64_to_bits(2.0) or dst[8]!=1: return false
+	if dst[9]!=97 or dst[10]!=98 or dst[11]!=99 or dst[12]!=f64_to_bits(1.0) or dst[13]!=1 or dst[14]!=0: return false
+	if ec_frame(time: 0, mounted: 0, cause: 1, width: 0.0, height: 0.0, scale: 1.0, rgba: b"", rtl: false, p3: true, edit dst: dst.as_mut_slice())!=11: return false
+	if dst[8]!=0 or dst[9]!=0 or dst[10]!=1: return false
+	if ec_frame(time: 0, mounted: 0, cause: 1, width: 0.0, height: 0.0, scale: 1.0, rgba: b"xx", rtl: false, p3: true, edit dst: dst.as_mut_slice())!=0: return false
+	return ec_frame(time: 0, mounted: 0, cause: 1, width: 0.0, height: 0.0, scale: 1.0, rgba: b"", rtl: false, p3: true, edit dst: dst.as_mut_slice().tail_mut(1))==0
+
+pub fn test_ec_query_permit() -> bool:
+	return ec_answer(list: true, completion: 0)==4 and ec_answer(list: false, completion: 0)==2
+
+pub fn test_ec_worker_commit() -> bool:
+	if ec_worker(event: 4, stopped: false, error: false)!=6: return false
+	if ec_worker(event: 0, stopped: false, error: false)!=6: return false
+	var ends: FixedArray[u32, 2]=fixed_new()
+	ends[0]=1
+	if ec_roster(names: b"a", ends: ends.as_slice(), surface: b"a")!=STYLE_BAD: return false
+	ends[1]=2
+	if ec_roster(names: b"a", ends: ends.as_slice(), surface: b"a")!=STYLE_BAD: return false
+	var ids: FixedArray[u64, 1]=fixed_new()
+	ids[0]=1
+	if ec_recorder(edit ids: ids.as_mut_slice(), key: 9, retire: true)!=0x400000000: return false
+	return ec_recorder(edit ids: ids.as_mut_slice().tail_mut(1), key: 9, retire: true)==0x400000000
+
+pub fn test_ec_stream_terminals() -> bool:
+	if ec_stream(previous: 0, event: 1, success: true)!=0: return false
+	if ec_stream(previous: 0, event: 1, success: false)!=2: return false
+	if ec_stream(previous: 0, event: 2, success: true)!=1: return false
+	if ec_stream(previous: 1, event: 2, success: false)!=4: return false
+	if ec_stream(previous: 1, event: 0, success: false)!=3: return false
+	if ec_stream(previous: 2, event: 1, success: false)!=5: return false
+	if ec_stream(previous: 4, event: 0, success: false)!=5: return false
+	var dst: FixedArray[u8, 128]=fixed_new()
+	let n=ec_io_error(tag: 2, why: b"broken", edit dst: dst.as_mut_slice())
+	return base_compare(a: dst.as_slice().take(n), b: b"the carrier does not read: broken")==0
+
+pub fn test_ec_container_tags() -> bool:
+	var dst: FixedArray[u8, 32]=fixed_new()
+	var m: FixedArray[u32, 4]=fixed_new()
+	if ec_args(s: b"\x06\x02\x00\x00\x00\x06\x00\x00\x00\x00\x05\x03", render: true, edit dst: dst.as_mut_slice(), edit meta: m.as_mut_slice())!=0: return false
+	if m[1]!=2 or base_compare(a: dst.as_slice().take(m[0]), b: b"[[],null]")!=0: return false
+	if ec_args(s: b"\x07\x01\x00\x00\x00\x03", render: false, edit dst: dst.as_mut_slice().tail_mut(32), edit meta: m.as_mut_slice())!=0: return false
+	if m[1]!=STYLE_BAD or m[0]!=0: return false
+	if ec_args(s: b"\x06\x00\x00\x00\x00", render: false, edit dst: dst.as_mut_slice().tail_mut(32), edit meta: m.as_mut_slice())!=0: return false
+	if m[1]!=0 or m[0]!=0: return false
+	if ec_args(s: b"\x00\x00\x00\x00\x00\x00\x00\x00\x00", render: true, edit dst: dst.as_mut_slice().tail_mut(32), edit meta: m.as_mut_slice())!=9: return false
+	if ec_digits(n: 5, edit dst: dst.as_mut_slice(), p: 32)!=STYLE_BAD: return false
+	return ec_render(s: b"\x02\x01\x00\x00\x00\x0c", expected: b"\"\\u000c\"")
+
+pub fn test_ec_pipe_errors() -> bool:
+	if ec_process(state: 1, event: 0)!=2 or ec_process(state: 2, event: 0)!=3 or ec_process(state: 4, event: 0)!=5: return false
+	var d: FixedArray[u8, 180]=fixed_new()
+	let n=ec_failure(source: b"s", why: b"bad", completion: 5, edit dst: d.as_mut_slice())
+	if base_compare(a: d.as_slice().take(n), b: b"s: the function panicked: bad")!=0: return false
+	let m=ec_failure(source: b"s", why: b"bad", completion: 0, edit dst: d.as_mut_slice())
+	if base_compare(a: d.as_slice().take(m), b: b"s: the arguments are not one list value")!=0: return false
+	let k=ec_failure(source: b"s", why: b"bad", completion: 4, edit dst: d.as_mut_slice())
+	if base_compare(a: d.as_slice().take(k), b: b"s: bad")!=0: return false
+	let t=ec_io_error(tag: 10, why: b"err", edit dst: d.as_mut_slice())
+	if base_compare(a: d.as_slice().take(t), b: b"the carrier did not start: err")!=0: return false
+	let a=ec_answer_line(key: 1, kind: 3, data: b"\x08", edit dst: d.as_mut_slice())
+	return base_compare(a: d.as_slice().take(a), b: b"\nexact-carrier {\"key\":1,\"reply\":{\"Called\":{\"Err\":{\"kind\":\"Unavailable\",\"message\":\"\\b\"}}}}\n")==0
+
+pub fn test_ec_envelope_errors() -> bool:
+	var t: FixedArray[u32, 4]=fixed_new()
+	if ec_get(b: b"", t: t.as_slice(), a: STYLE_BAD, key: b"")!=0: return false
+	if not ec_check(line: b"{\"key\":1,\"reply\":{\"Called\":{\"Ok\":[]},\"extra\":0}}", reply: true, key: 1, tag: 0, text: b"", data: b""): return false
+	if not ec_check(line: b"{\"key\":1,\"reply\":{\"Called\":{\"Err\":{\"kind\":\"Unavailable\",\"message\":\"\"},\"extra\":0}}}", reply: true, key: 1, tag: 0, text: b"", data: b""): return false
+	if not ec_check(line: b"{\"key\":1,\"source\":null,\"args\":[]}", reply: false, key: 1, tag: 0, text: b"", data: b""): return false
+	return ec_check(line: b"{\"key\":1,\"source\":\"s\",\"args\":false}", reply: false, key: 1, tag: 0, text: b"", data: b"")
+
+pub fn test_ec_path_bounds() -> bool:
+	var w: FixedArray[u32, 10]=fixed_new()
+	var b: FixedArray[u8, 1]=fixed_new()
+	if ec_path(op: 1, name: b"", edit words: w.as_mut_slice(), edit bytes: b.as_mut_slice())!=0: return false
+	if ec_path(op: 0, name: b"z", edit words: w.as_mut_slice(), edit bytes: b.as_mut_slice())!=1: return false
+	if ec_path(op: 0, name: b"a", edit words: w.as_mut_slice(), edit bytes: b.as_mut_slice())!=STYLE_BAD: return false
+	var d: FixedArray[u8, 30]=fixed_new()
+	return ec_stderr(s: b"A\n", edit dst: d.as_mut_slice())==STYLE_BAD
+
+pub fn test_ec_manifest_limits() -> bool:
+	var d: FixedArray[u8, 256]=fixed_new()
+	var x: FixedArray[u8, 256]=fixed_new()
+	var pair: FixedArray[u32, 2]=fixed_new()
+	if ec_section(line: b"[]", start: 0, edit name: pair.as_mut_slice())!=99: return false
+	if ec_section(line: b"['dependencies'.pkg]", start: 0, edit name: pair.as_mut_slice())!=18: return false
+	if ec_quoted(s: b"\"bad", start: 0)!=0: return false
+	if ec_string(s: b"'bad", at: 0, edit dst: d.as_mut_slice(), pos: 0)!=STYLE_BAD: return false
+	if ec_string(s: b"'\\n'", at: 0, edit dst: d.as_mut_slice(), pos: 0)!=2 or d[0]!=92 or d[1]!=110: return false
+	if ec_attr(s: b"x = 1 # path='z'", at: 0, key: b"path")!=0: return false
+	let s=b"[other]\nname='bad'\n['package']\nname='yes'"
+	if ec_manifest(s:, root: b"", mode: 0, edit dst: d.as_mut_slice(), edit scratch: x.as_mut_slice())!=3 or d[0]!=121: return false
+	if ec_manifest(s: b"[patch.crates-io]", root: b"", mode: 2, edit dst: d.as_mut_slice(), edit scratch: x.as_mut_slice())!=17: return false
+	let p=b"[dependencies]\nx.path=1\n[patch.crates-io]\nz.path='lib'"
+	if ec_manifest(s: p, root: b"/d/", mode: 1, edit dst: d.as_mut_slice(), edit scratch: x.as_mut_slice())!=4: return false
+	let n=ec_manifest(s: p, root: b"/d/", mode: 2, edit dst: d.as_mut_slice(), edit scratch: x.as_mut_slice())
+	let expected=b"[patch.crates-io]\nz.path=\"/d/lib\""
+	if n!=expected.len or base_compare(a: d.as_slice().take(n), b: expected)!=0: return false
+	return ec_manifest(s: b"[patch.crates-io]\nx.path=", root: b"", mode: 2, edit dst: d.as_mut_slice(), edit scratch: x.as_mut_slice())==STYLE_BAD-1
+
+fn ec_draw_text(code: u32, expected: Slice[u8]) -> bool:
+	var d: FixedArray[u8, 128]=fixed_new()
+	let n=ec_draw_message(code:, text: b"x", expected: 18446744073709551615, actual: 12, edit dst: d.as_mut_slice())
+	return n==expected.len and base_compare(a: d.as_slice().take(n), b: expected)==0
+
+pub fn test_ec_draw_failures() -> bool:
+	if not ec_draw_text(code: 0, expected: b"the drawing worker did not start: x"): return false
+	if not ec_draw_text(code: 4, expected: b"x: drawing executor stopped"): return false
+	if not ec_draw_text(code: 5, expected: b"x: drawer panicked"): return false
+	if not ec_draw_text(code: 257, expected: b"draw arguments are not a list"): return false
+	if not ec_draw_text(code: 258, expected: b"x expects 18446744073709551615 arguments, received 12"): return false
+	var d: FixedArray[u8, 10]=fixed_new()
+	if ec_draw_message(code: 6, text: b"x", expected: 1, actual: 1, edit dst: d.as_mut_slice())!=STYLE_BAD: return false
+	return ec_draw_message(code: 258, text: b"x", expected: 1, actual: 1, edit dst: d.as_mut_slice())==STYLE_BAD
+
+pub fn test_ec_build_edges() -> bool:
+	var d: FixedArray[u8, 64]=fixed_new()
+	if not ec_impl(lib: b"impl DataSource for X\n", n: 1, expected: b"X"): return false
+	if ec_entry(name: b"abcdef", kind: 1, cycle: false)!=1: return false
+	if ec_entry(name: b"target2", kind: 2, cycle: false)!=2: return false
+	if ec_entry(name: b"file", kind: 2, cycle: true)!=2: return false
+	if ec_entry(name: b"dir", kind: 1, cycle: true)!=0: return false
+	if ec_file(i: 3, edit dst: d.as_mut_slice())!=6 or base_compare(a: d.as_slice().take(6), b: b"config")!=0: return false
+	if ec_file(i: 4, edit dst: d.as_mut_slice())!=11 or base_compare(a: d.as_slice().take(11), b: b"config.toml")!=0: return false
+	if ec_file(i: 5, edit dst: d.as_mut_slice())!=0: return false
+	if ec_command(i: 0, drawing: true, edit dst: d.as_mut_slice())!=5 or base_compare(a: d.as_slice().take(5), b: b"cargo")!=0: return false
+	if ec_command(i: 10, drawing: false, edit dst: d.as_mut_slice())!=4: return false
+	if ec_command(i: 12, drawing: true, edit dst: d.as_mut_slice())!=4: return false
+	return ec_command(i: 13, drawing: true, edit dst: d.as_mut_slice())==0
+
+pub fn test_ec_live_worker() -> bool:
+	if ec_queue(slots: 7, stopped: false, retire: false, op: 1)!=7: return false
+	if ec_worker(event: 1, stopped: false, error: false)!=1: return false
+	if ec_pixel(side: 4294967296.0, scale: 1.0)!=STYLE_BAD: return false
+	var e: FixedArray[u32, 1]=fixed_new()
+	return ec_roster(names: b"", ends: e.as_slice(), surface: b"")==0
+
+pub fn test_ec_walk() -> bool:
+	var s: FixedArray[u32, 5]=fixed_new()
+	if ec_walk(edit stack: s.as_mut_slice(), result: 0, name: b"")!=1: return false
+	if ec_walk(edit stack: s.as_mut_slice(), result: 0, name: b"")!=2: return false
+	if ec_walk(edit stack: s.as_mut_slice(), result: 1, name: b".git")!=2: return false
+	if ec_walk(edit stack: s.as_mut_slice(), result: 1, name: b"dir")!=3: return false
+	if ec_walk(edit stack: s.as_mut_slice(), result: 1, name: b"dir")!=7 or s[1]!=1: return false
+	if ec_walk(edit stack: s.as_mut_slice(), result: 1, name: b"")!=1: return false
+	if ec_walk(edit stack: s.as_mut_slice(), result: 0, name: b"")!=2: return false
+	if ec_walk(edit stack: s.as_mut_slice(), result: 1, name: b"link")!=3: return false
+	if ec_walk(edit stack: s.as_mut_slice(), result: 3, name: b"link")!=4: return false
+	if ec_walk(edit stack: s.as_mut_slice(), result: 1, name: b"link")!=5: return false
+	if ec_walk(edit stack: s.as_mut_slice(), result: 1, name: b"link")!=7 or s[1]!=2: return false
+	s[0]=3
+	if ec_walk(edit stack: s.as_mut_slice(), result: 1, name: b"child")!=STYLE_BAD or s[1]!=2 or s[0]!=3: return false
+	s[0]=2
+	if ec_walk(edit stack: s.as_mut_slice(), result: 0, name: b"")!=9 or s[1]!=1: return false
+	if ec_walk(edit stack: s.as_mut_slice(), result: 0, name: b"")!=2: return false
+	if ec_walk(edit stack: s.as_mut_slice(), result: 0, name: b"")!=8 or s[1]!=0: return false
+	if ec_walk(edit stack: s.as_mut_slice(), result: 0, name: b"")!=2: return false
+	if ec_walk(edit stack: s.as_mut_slice(), result: 0, name: b"")!=10: return false
+	return ec_walk(edit stack: s.as_mut_slice(), result: 0, name: b"")==10
+
+pub fn test_ec_walk_replies() -> bool:
+	var s: FixedArray[u32, 5]=fixed_new()
+	if ec_walk(edit stack: s.as_mut_slice().tail_mut(3), result: 1, name: b"")!=STYLE_BAD: return false
+	s[0]=5
+	if ec_walk(edit stack: s.as_mut_slice(), result: 0, name: b"cycle")!=2: return false
+	s[0]=4
+	if ec_walk(edit stack: s.as_mut_slice(), result: 2, name: b"file")!=6: return false
+	if ec_walk(edit stack: s.as_mut_slice(), result: 0, name: b"file")!=11: return false
+	if ec_walk(edit stack: s.as_mut_slice(), result: 0, name: b"file")!=2: return false
+	s[0]=3
+	if ec_walk(edit stack: s.as_mut_slice(), result: 0, name: b"pipe")!=2: return false
+	s[1]=3
+	return ec_walk(edit stack: s.as_mut_slice(), result: 0, name: b"")==STYLE_BAD
+
+pub fn test_ec_path_digest() -> bool:
+	var h: FixedArray[u64, 9]=fixed_new()
+	var t: FixedArray[u8, 64]=fixed_new()
+	var d: FixedArray[u8, 32]=fixed_new()
+	var hex: FixedArray[u8, 64]=fixed_new()
+	if not ec_hash(op: 0, s: b"", edit state: h.as_mut_slice(), edit tail: t.as_mut_slice(), edit digest: d.as_mut_slice()): return false
+	if not ec_frame_path(op: 1, path: b"/p", data: b"", edit state: h.as_mut_slice(), edit tail: t.as_mut_slice(), edit digest: d.as_mut_slice()): return false
+	if not ec_frame_path(op: 7, path: b"a", data: b"unused", edit state: h.as_mut_slice(), edit tail: t.as_mut_slice(), edit digest: d.as_mut_slice()): return false
+	if not ec_frame_path(op: 11, path: b"a/x", data: b"xyz", edit state: h.as_mut_slice(), edit tail: t.as_mut_slice(), edit digest: d.as_mut_slice()): return false
+	if ec_frame_path(op: 2, path: b"x", data: b"", edit state: h.as_mut_slice(), edit tail: t.as_mut_slice(), edit digest: d.as_mut_slice()): return false
+	if not ec_hash(op: 2, s: b"", edit state: h.as_mut_slice(), edit tail: t.as_mut_slice(), edit digest: d.as_mut_slice()): return false
+	if base_hex(s: d.as_slice(), edit dst: hex.as_mut_slice())!=64: return false
+	return base_compare(a: hex.as_slice(), b: b"bd1a87f57b7f9166f6da82e7e39737bac9f4ed17870e086313fd045d5acc5b57")==0
+
+fn ec_cargo_test(s: Slice[u8], mode: u32, expected: Slice[u8], error: u32) -> bool:
+	var e: FixedArray[u32, 312]=fixed_new()
+	var text: FixedArray[u8, 256]=fixed_new()
+	var dst: FixedArray[u8, 256]=fixed_new()
+	var scratch: FixedArray[u8, 256]=fixed_new()
+	let n=ec_cargo(s:, root: b"/t", mode:, edit events: e.as_mut_slice(), edit text: text.as_mut_slice(), edit dst: dst.as_mut_slice(), edit scratch: scratch.as_mut_slice())
+	if error!=0: return n==error
+	return n==expected.len and base_compare(a: dst.as_slice().take(n), b: expected)==0
+
+pub fn test_ec_cargo_reader() -> bool:
+	let s=b"[package]\n\"na\\u006de\" = 'pkg'\n[dependencies]\nx = {\n path = 'folder#1',\n}\ny.path=1\n[build-dependencies.dev]\npath='b'\n[target.'cfg(unix)'.dependencies.test]\npath='t'\n[patch.other.a]\npath='p'"
+	if not ec_cargo_test(s:, mode: 0, expected: b"pkg", error: 0): return false
+	if not ec_cargo_test(s:, mode: 1, expected: b"folder#1\x00b\x00t\x00p\x00", error: 0): return false
+	if not ec_cargo_test(s:, mode: 2, expected: b"", error: 0): return false
+	if not ec_cargo_test(s: b"[patch.crates-io]\nx={path='p'}\n", mode: 2, expected: b"[patch.crates-io]\nx={path=\"/t/p\"}\n", error: 0): return false
+	if not ec_cargo_test(s: b"patch.crates-io.x.path='p'", mode: 2, expected: b"[patch.crates-io]\nx={path=\"/t/p\"}\n", error: 0): return false
+	if not ec_cargo_test(s: b"[patch.crates-io.x]\nversion='1'\npath='p'\noptional=true", mode: 2, expected: b"[patch.crates-io]\nx={path=\"/t/p\",version=\"1\",optional=true}\n", error: 0): return false
+	if not ec_cargo_test(s: b"[patch.crates-io]\ny={git='u',rev='r'}", mode: 2, expected: b"[patch.crates-io]\ny={git=\"u\",rev=\"r\"}\n", error: 0): return false
+	if not ec_cargo_test(s: b"patch.crates-io.x.path=0", mode: 2, expected: b"", error: STYLE_BAD-1): return false
+	if not ec_cargo_test(s: b"patch.crates-io=1", mode: 2, expected: b"", error: STYLE_BAD-2): return false
+	if not ec_cargo_test(s: b"name='x'", mode: 0, expected: b"", error: 0): return false
+	if not ec_cargo_test(s: b"package.name=1", mode: 0, expected: b"", error: 0): return false
+	if not ec_cargo_test(s: b"[other]", mode: 2, expected: b"", error: 0): return false
+	if not ec_cargo_test(s: b"target=1\npatch=2", mode: 1, expected: b"", error: 0): return false
+	return ec_cargo_test(s: b"[package]\nname='one'\nname='two'", mode: 0, expected: b"", error: STYLE_BAD)
+
+pub fn test_ec_empty_walk() -> bool:
+	var s: FixedArray[u32, 1]=fixed_new()
+	return ec_walk(edit stack: s.as_mut_slice().tail_mut(1), result: 0, name: b"")==STYLE_BAD
+
+pub fn test_ec_dep_scopes() -> bool:
+	if not ec_cargo_test(s: b"dependencies={a={path='a'},b={path='b'}}", mode: 1, expected: b"a\x00b\x00", error: 0): return false
+	if not ec_cargo_test(s: b"[other.dependencies.a]\npath='skip'", mode: 1, expected: b"", error: 0): return false
+	return ec_cargo_test(s: b"[other.a]\npath='skip'", mode: 1, expected: b"", error: 0)

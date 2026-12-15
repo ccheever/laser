@@ -24,23 +24,6 @@ pub fn ply_admit(q: PlyRing, bytes: u64, commands: u32) -> PlyRing:
 	return r
 
 @export_abi
-pub fn ply_push(q: PlyRing, edit meta: Slice[u64], edit packets: Slice[u8], arrived: u64, src: Slice[u8], realtime: bool) -> PlyRing:
-	var commands: u32=0
-	if realtime and src.len>=32:
-		let n=src.read_u32_le(28)
-		if n<=src.len-32: commands=n
-	let r=ply_admit(q:, bytes: as_u64(src.len), commands:)
-	if r.status!=0: return r
-	let slot=(q.head+q.count)%q.capacity
-	let at=slot*ply_max_batch_bytes
-	for i in 0..<src.len:
-		packets[at+i]=src.at(i)
-	meta[slot*3]=arrived
-	meta[slot*3+1]=as_u64(src.len)
-	meta[slot*3+2]=as_u64(commands)
-	return r
-
-@export_abi
 pub fn ply_pop(q: PlyRing, meta: Slice[u64], queued: u64) -> PlyRing:
 	var r=q
 	r.status=1
