@@ -50,6 +50,10 @@ pub fn test_web_publication_resolve() -> bool:
 	if not web_publication_accept(edit state: s, reply: c) or s.resolved!=7: return false
 	if web_publication_request(edit state: s, operation: 3, handle: 8).serial!=2: return false
 	c.serial=2
+	c.status=7
+	c.count=0
+	if web_publication_accept(edit state: s, reply: c): return false
+	c.count=1
 	c.status=5
 	c.payload=10
 	if web_publication_accept(edit state: s, reply: c): return false
@@ -65,7 +69,10 @@ pub fn test_web_publication_clock_drop() -> bool:
 	var s=web_publication_effects(1)
 	if web_publication_request(edit state: s, operation: 1, handle: 1).serial!=0: return false
 	if web_publication_request(edit state: s, operation: 1, handle: 0).serial!=1: return false
-	let r=WebCompletion(serial: 1, epoch: 1, status: 0, handle: 0, count: 1, bytes: 0, payload: 40)
+	var r=WebCompletion(serial: 1, epoch: 1, status: 5, handle: 0, count: 0, bytes: 0, payload: 40)
+	if web_publication_accept(edit state: s, reply: r): return false
+	r.status=0
+	r.count=1
 	if not web_publication_accept(edit state: s, reply: r): return false
 	if web_publication_abandon(edit state: s)!=40 or web_publication_abandon(edit state: s)!=0: return false
 	s=web_publication_effects(4)
