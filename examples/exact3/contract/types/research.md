@@ -956,3 +956,11 @@ build. Its [isolated repeat](calls/research.md#compiler-update-5)
 took 77.48% longer. Allocation counts were unchanged in both
 repeats. All six joined intervals exclude parity. Keep shipping
 Rust and profile the full checker once the remaining groups land.
+
+### Isolated controls on compiler update 5
+
+The [31 paired repeats](measurements-update5.md) cover the seven
+groups preceding calls. K took longer on 30 workloads with intervals
+entirely above zero. The remaining interval for checker-actions-32
+crosses zero, from −0.84% to +3.11%. This leaves parity unresolved.
+Keep Rust for all seven groups.

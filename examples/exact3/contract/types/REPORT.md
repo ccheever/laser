@@ -872,3 +872,14 @@ ETIMEDOUT” and “2 check(s) failed in 60.01s.” Retrying the same gate.
 The identical retry hit the same reference timeout in 60.07 s.
 Running the reference command separately as well. The earlier
 repository check passed and the group gate itself is green.
+
+The standalone reference validation completed all 299 LLP documents,
+2,028 references and 45,968 files with zero errors and zero unchecked.
+
+## Patterns development
+
+The first three K providers compiled with 142 approvals and 127
+retained checks. Patterns is the only group claimed by the lead.
+
+The compiler update 5 [isolated measurements](measurements-update5.md)
+now include all seven preceding groups. No workload establishes parity.
