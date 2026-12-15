@@ -282,5 +282,6 @@ pub fn test_slice_toml_error_order() -> bool:
 pub fn test_slice_bad_pair_headers() -> bool:
 	facets no_gc, fuel
 	if slice_wrong(holds: true, fails: b"\xff", pairs: b"")!=4: return false
+	if slice_wrong(holds: true, fails: b"\xf0", pairs: b"")!=4: return false
 	if slice_wrong(holds: false, fails: b"", pairs: b"\x00\x00\x00")!=4: return false
 	return slice_wrong(holds: false, fails: b"", pairs: b"\x00\x00\x00\x00\x00\x00\x00")==4
