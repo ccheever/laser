@@ -43,7 +43,9 @@ def overlay():
     if crate.exists(): shutil.rmtree(crate)
     shutil.copytree(src/'apple/account-origin',crate)
     (crate/'examples').mkdir(exist_ok=True)
-    for name in ['vectors','bench']:
+    fixture=(crate/'src/launch.rs').read_text().split('    fn config() -> AuthConfig {',1)[1].split('    #[test]',1)[0]
+    (crate/'examples/fixture.rs.inc').write_text('use exact_auth_oauth::AuthConfig; pub fn config() -> AuthConfig {'+fixture)
+    for name in ['vectors','bench','grammar']:
         shutil.copy(root/f'oracle/{name}.rs',crate/f'examples/ao_{name}.rs')
 
 def cargo(*args):
@@ -57,16 +59,10 @@ def replay(source, vectors, reject=False):
     assert data['ok'] and data['passed'] and len(data['arms'])==3
     return {k:data[k] for k in ['arms','passed','failed','fuel_exhausted']}
 
-vendor=[root/'vendor'/p for p in ['base/text.lsrk','grants/text.lsrk','secrets/lib.lsrk','apple/auth/answer.lsrk']]
-if mode!=['replay']:
-    for p in vendor:
-        rel=p.relative_to(root/'vendor')
-        if rel.parts[0]=='base':
-            rel=Path('base/snapshot/006')/p.name
-        assert p.read_bytes()==(root.parent.parent/rel).read_bytes(),rel
-    report['base']='006'
-    print('Verified vendor including base snapshot 006')
-source='\n'.join(p.read_text() for p in vendor+sorted(root.glob('*.lsrk')))
+from join import join
+source=join(root,mode!=['replay'])
+report['base']='006'
+if mode!=['replay']: print('Verified vendor including base snapshot 006')
 fixture=root/'oracle/vectors.txt'
 if mode==['replay']:
     replay(source,fixture.read_text())
@@ -83,6 +79,14 @@ if mode==['bench']:
     exe=work.parent/'debug/examples/ao_bench'
     subprocess.run(['time','-l' if sys.platform=='darwin' else '-v',exe],check=True)
     sys.exit()
+if mode in ([],['grammar']):
+    cargo('rustc','--config','profile.dev.package.exact-apple-account-origin.opt-level=3','--example','ao_grammar','--','-O','-L',work/'abi','-lstatic=origin')
+    count,h,r=map(int,run(work.parent/'debug/examples/ao_grammar').split())
+    assert count>=1000000
+    report['grammar']=dict(seed=417,each=count,headers_valid=h,records_valid=r)
+    if mode==['grammar']:
+        print(report['grammar'])
+        sys.exit()
 vectors=cargo('run','--example','ao_vectors')
 if mode==['record']: fixture.write_text(vectors)
 assert vectors==fixture.read_text()

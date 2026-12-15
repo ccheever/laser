@@ -5,5 +5,5 @@ pub fn ao_wait(settled, present: bool, at, now: u64) -> u64:
 	facets no_gc
 	certify no_alloc
 	if settled or not present: return 18446744073709551615
-	if at<=now: return 0
+	if at<now: return 0
 	return at-now

@@ -110,203 +110,611 @@ pub fn test_ao_decode_17() -> bool:
 	if spans[2]!=68719476748: return false
 	if spans[3]!=98784247828: return false
 	return n==4
-pub fn test_ao_wait_0_0_false_false() -> bool:
+pub fn test_ao_write_0() -> bool:
+	var dst: FixedArray[u8,154]=fixed_new()
+	var ends: FixedArray[u32,9]=fixed_new()
+	ends[0]=18
+	ends[1]=46
+	ends[2]=70
+	ends[3]=82
+	ends[4]=107
+	ends[5]=124
+	ends[6]=130
+	ends[7]=137
+	ends[8]=146
+	if ao_write(data: b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x2f\x61\x75\x74\x68\x6f\x72\x69\x7a\x65\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x2f\x74\x6f\x6b\x65\x6e\x6e\x6f\x74\x65\x62\x6f\x6f\x6b\x2d\x69\x6f\x73\x63\x6f\x6d\x2e\x65\x78\x61\x63\x74\x2e\x6e\x6f\x74\x65\x62\x6f\x6f\x6b\x3a\x2f\x6f\x61\x75\x74\x68\x61\x75\x74\x68\x2e\x61\x63\x63\x65\x73\x73\x5f\x74\x6f\x6b\x65\x6e\x6f\x70\x65\x6e\x69\x64\x70\x72\x6f\x66\x69\x6c\x65\x6e\x6f\x74\x65\x73\x2e\x6b\x65\x79",ends: ends.as_slice(),scopes: 2,edit dst: dst.as_mut_slice())!=154: return false
+	return dst.as_slice().eq_at(0,b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x0a\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x2f\x61\x75\x74\x68\x6f\x72\x69\x7a\x65\x0a\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x2f\x74\x6f\x6b\x65\x6e\x0a\x6e\x6f\x74\x65\x62\x6f\x6f\x6b\x2d\x69\x6f\x73\x0a\x63\x6f\x6d\x2e\x65\x78\x61\x63\x74\x2e\x6e\x6f\x74\x65\x62\x6f\x6f\x6b\x3a\x2f\x6f\x61\x75\x74\x68\x0a\x61\x75\x74\x68\x2e\x61\x63\x63\x65\x73\x73\x5f\x74\x6f\x6b\x65\x6e\x0a\x6f\x70\x65\x6e\x69\x64\x20\x70\x72\x6f\x66\x69\x6c\x65\x0a\x6e\x6f\x74\x65\x73\x2e\x6b\x65\x79")
+pub fn test_ao_write_1() -> bool:
+	var dst: FixedArray[u8,130]=fixed_new()
+	var ends: FixedArray[u32,6]=fixed_new()
+	ends[0]=18
+	ends[1]=46
+	ends[2]=70
+	ends[3]=82
+	ends[4]=107
+	ends[5]=124
+	if ao_write(data: b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x2f\x61\x75\x74\x68\x6f\x72\x69\x7a\x65\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x2f\x74\x6f\x6b\x65\x6e\x6e\x6f\x74\x65\x62\x6f\x6f\x6b\x2d\x69\x6f\x73\x63\x6f\x6d\x2e\x65\x78\x61\x63\x74\x2e\x6e\x6f\x74\x65\x62\x6f\x6f\x6b\x3a\x2f\x6f\x61\x75\x74\x68\x61\x75\x74\x68\x2e\x61\x63\x63\x65\x73\x73\x5f\x74\x6f\x6b\x65\x6e",ends: ends.as_slice(),scopes: 0,edit dst: dst.as_mut_slice())!=130: return false
+	return dst.as_slice().eq_at(0,b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x0a\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x2f\x61\x75\x74\x68\x6f\x72\x69\x7a\x65\x0a\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x2f\x74\x6f\x6b\x65\x6e\x0a\x6e\x6f\x74\x65\x62\x6f\x6f\x6b\x2d\x69\x6f\x73\x0a\x63\x6f\x6d\x2e\x65\x78\x61\x63\x74\x2e\x6e\x6f\x74\x65\x62\x6f\x6f\x6b\x3a\x2f\x6f\x61\x75\x74\x68\x0a\x61\x75\x74\x68\x2e\x61\x63\x63\x65\x73\x73\x5f\x74\x6f\x6b\x65\x6e\x0a")
+pub fn test_ao_write_2() -> bool:
+	var dst: FixedArray[u8,134]=fixed_new()
+	var ends: FixedArray[u32,8]=fixed_new()
+	ends[0]=18
+	ends[1]=46
+	ends[2]=70
+	ends[3]=82
+	ends[4]=107
+	ends[5]=124
+	ends[6]=125
+	ends[7]=126
+	if ao_write(data: b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x2f\x61\x75\x74\x68\x6f\x72\x69\x7a\x65\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x2f\x74\x6f\x6b\x65\x6e\x6e\x6f\x74\x65\x62\x6f\x6f\x6b\x2d\x69\x6f\x73\x63\x6f\x6d\x2e\x65\x78\x61\x63\x74\x2e\x6e\x6f\x74\x65\x62\x6f\x6f\x6b\x3a\x2f\x6f\x61\x75\x74\x68\x61\x75\x74\x68\x2e\x61\x63\x63\x65\x73\x73\x5f\x74\x6f\x6b\x65\x6e\x61\x62",ends: ends.as_slice(),scopes: 0,edit dst: dst.as_mut_slice())!=134: return false
+	return dst.as_slice().eq_at(0,b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x0a\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x2f\x61\x75\x74\x68\x6f\x72\x69\x7a\x65\x0a\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x2f\x74\x6f\x6b\x65\x6e\x0a\x6e\x6f\x74\x65\x62\x6f\x6f\x6b\x2d\x69\x6f\x73\x0a\x63\x6f\x6d\x2e\x65\x78\x61\x63\x74\x2e\x6e\x6f\x74\x65\x62\x6f\x6f\x6b\x3a\x2f\x6f\x61\x75\x74\x68\x0a\x61\x75\x74\x68\x2e\x61\x63\x63\x65\x73\x73\x5f\x74\x6f\x6b\x65\x6e\x0a\x0a\x61\x0a\x62")
+pub fn test_ao_record_0() -> bool:
+	let s=b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x0a\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x2f\x61\x75\x74\x68\x6f\x72\x69\x7a\x65\x0a\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x2f\x74\x6f\x6b\x65\x6e\x0a\x6e\x6f\x74\x65\x62\x6f\x6f\x6b\x2d\x69\x6f\x73\x0a\x63\x6f\x6d\x2e\x65\x78\x61\x63\x74\x2e\x6e\x6f\x74\x65\x62\x6f\x6f\x6b\x3a\x2f\x6f\x61\x75\x74\x68\x0a\x61\x75\x74\x68\x2e\x61\x63\x63\x65\x73\x73\x5f\x74\x6f\x6b\x65\x6e\x0a\x6f\x70\x65\x6e\x69\x64\x20\x70\x72\x6f\x66\x69\x6c\x65"
+	var fields: FixedArray[u64,32]=fixed_new()
+	let n=ao_record(s:,edit fields: fields.as_mut_slice())
+	if n<7: return false
+	let tag=ao_check_config(s:,fields: fields.as_slice().take(as_u32(n)))
+	if tag!=0 or n!=9: return false
+	if not ao_same(s:,span: fields[0],expected: b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65"): return false
+	if not ao_same(s:,span: fields[1],expected: b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x2f\x61\x75\x74\x68\x6f\x72\x69\x7a\x65"): return false
+	if not ao_same(s:,span: fields[2],expected: b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x2f\x74\x6f\x6b\x65\x6e"): return false
+	if not ao_same(s:,span: fields[3],expected: b"\x6e\x6f\x74\x65\x62\x6f\x6f\x6b\x2d\x69\x6f\x73"): return false
+	if not ao_same(s:,span: fields[4],expected: b"\x63\x6f\x6d\x2e\x65\x78\x61\x63\x74\x2e\x6e\x6f\x74\x65\x62\x6f\x6f\x6b\x3a\x2f\x6f\x61\x75\x74\x68"): return false
+	if not ao_same(s:,span: fields[5],expected: b"\x61\x75\x74\x68\x2e\x61\x63\x63\x65\x73\x73\x5f\x74\x6f\x6b\x65\x6e"): return false
+	if not ao_same(s:,span: fields[7],expected: b"\x6f\x70\x65\x6e\x69\x64"): return false
+	if not ao_same(s:,span: fields[8],expected: b"\x70\x72\x6f\x66\x69\x6c\x65"): return false
+	var g: FixedArray[u64,16]=fixed_new()
+	if ao_grants(s:,secret: fields[5],scopes: fields[6],edit grants: g.as_mut_slice())!=1: return false
+	if not ao_same(s:,span: g[0],expected: b"\x61\x75\x74\x68\x2e\x61\x63\x63\x65\x73\x73\x5f\x74\x6f\x6b\x65\x6e"): return false
+	return true
+pub fn test_ao_record_1() -> bool:
+	let s=b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x0a\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x2f\x61\x75\x74\x68\x6f\x72\x69\x7a\x65\x0a\x66\x74\x70\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x2f\x74\x6f\x6b\x65\x6e\x0a\x6e\x6f\x74\x65\x62\x6f\x6f\x6b\x2d\x69\x6f\x73\x0a\x63\x6f\x6d\x2e\x65\x78\x61\x63\x74\x2e\x6e\x6f\x74\x65\x62\x6f\x6f\x6b\x3a\x2f\x6f\x61\x75\x74\x68\x0a\x61\x75\x74\x68\x2e\x61\x63\x63\x65\x73\x73\x5f\x74\x6f\x6b\x65\x6e\x0a\x6f\x70\x65\x6e\x69\x64\x20\x70\x72\x6f\x66\x69\x6c\x65"
+	var fields: FixedArray[u64,32]=fixed_new()
+	let n=ao_record(s:,edit fields: fields.as_mut_slice())
+	if n<7: return false
+	let tag=ao_check_config(s:,fields: fields.as_slice().take(as_u32(n)))
+	var msg: FixedArray[u8,128]=fixed_new()
+	let size=oa_help(tag:,edit dst: msg.as_mut_slice())
+	return gr_eq(a: msg.as_slice().take(size),b: b"\x55\x73\x65\x20\x61\x20\x76\x61\x6c\x69\x64\x20\x74\x6f\x6b\x65\x6e\x20\x55\x52\x4c\x20\x61\x6e\x64\x20\x6f\x6d\x69\x74\x20\x4f\x41\x75\x74\x68\x20\x70\x61\x72\x61\x6d\x65\x74\x65\x72\x73\x20\x66\x72\x6f\x6d\x20\x69\x74\x73\x20\x71\x75\x65\x72\x79\x2e")
+pub fn test_ao_record_2() -> bool:
+	let s=b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x0d\x0a\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x2f\x61\x75\x74\x68\x6f\x72\x69\x7a\x65\x0d\x0a\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x2f\x74\x6f\x6b\x65\x6e\x0d\x0a\x6e\x6f\x74\x65\x62\x6f\x6f\x6b\x2d\x69\x6f\x73\x0d\x0a\x63\x6f\x6d\x2e\x65\x78\x61\x63\x74\x2e\x6e\x6f\x74\x65\x62\x6f\x6f\x6b\x3a\x2f\x6f\x61\x75\x74\x68\x0d\x0a\x61\x75\x74\x68\x2e\x61\x63\x63\x65\x73\x73\x5f\x74\x6f\x6b\x65\x6e\x0d\x0a\x6f\x70\x65\x6e\x69\x64\x20\x70\x72\x6f\x66\x69\x6c\x65"
+	var fields: FixedArray[u64,32]=fixed_new()
+	let n=ao_record(s:,edit fields: fields.as_mut_slice())
+	return n== -8
+pub fn test_ao_record_3() -> bool:
+	let s=b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x0a\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x2f\x61\x75\x74\x68\x6f\x72\x69\x7a\x65\x0a\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x2f\x74\x6f\x6b\x65\x6e\x0a\x6e\x6f\x74\x65\x62\x6f\x6f\x6b\x2d\x69\x6f\x73\x0a\x63\x6f\x6d\x2e\x65\x78\x61\x63\x74\x2e\x6e\x6f\x74\x65\x62\x6f\x6f\x6b\x3a\x2f\x6f\x61\x75\x74\x68\x0a\x61\x75\x74\x68\x2e\x61\x63\x63\x65\x73\x73\x5f\x74\x6f\x6b\x65\x6e\x0a\x6f\x70\x65\x6e\x69\x64\x20\x70\x72\x6f\x66\x69\x6c\x65\x00"
+	var fields: FixedArray[u64,32]=fixed_new()
+	let n=ao_record(s:,edit fields: fields.as_mut_slice())
+	return n== -8
+pub fn test_ao_record_4() -> bool:
+	let s=b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x0a\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x2f\x61\x75\x74\x68\x6f\x72\x69\x7a\x65\x0a\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x2f\x74\x6f\x6b\x65\x6e\x0a\x6e\x6f\x74\x65\x62\x6f\x6f\x6b\x2d\x69\x6f\x73\x0a\x63\x6f\x6d\x2e\x65\x78\x61\x63\x74\x2e\x6e\x6f\x74\x65\x62\x6f\x6f\x6b\x3a\x2f\x6f\x61\x75\x74\x68\x0a\x61\x75\x74\x68\x2e\x61\x63\x63\x65\x73\x73\x5f\x74\x6f\x6b\x65\x6e\x0a\x6f\x70\x65\x6e\x69\x64\x20\x70\x72\x6f\x66\x69\x6c\x65\x0a"
+	var fields: FixedArray[u64,32]=fixed_new()
+	let n=ao_record(s:,edit fields: fields.as_mut_slice())
+	if n<7: return false
+	let tag=ao_check_config(s:,fields: fields.as_slice().take(as_u32(n)))
+	var g: FixedArray[u64,16]=fixed_new()
+	return tag==0 and ao_grants(s:,secret: fields[5],scopes: fields[6],edit grants: g.as_mut_slice())== -11
+pub fn test_ao_record_5() -> bool:
+	let s=b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x0a\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x2f\x61\x75\x74\x68\x6f\x72\x69\x7a\x65\x0a\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x2f\x74\x6f\x6b\x65\x6e\x0a\x6e\x6f\x74\x65\x62\x6f\x6f\x6b\x2d\x69\x6f\x73\x0a\x63\x6f\x6d\x2e\x65\x78\x61\x63\x74\x2e\x6e\x6f\x74\x65\x62\x6f\x6f\x6b\x3a\x2f\x6f\x61\x75\x74\x68\x0a\x61\x75\x74\x68\x2e\x61\x63\x63\x65\x73\x73\x5f\x74\x6f\x6b\x65\x6e\x0a\x6f\x70\x65\x6e\x69\x64\x20\x70\x72\x6f\x66\x69\x6c\x65\x0a\x2e\x2e\x2f\x69\x6e\x76\x61\x6c\x69\x64\x20\x67\x72\x61\x6e\x74"
+	var fields: FixedArray[u64,32]=fixed_new()
+	let n=ao_record(s:,edit fields: fields.as_mut_slice())
+	if n<7: return false
+	let tag=ao_check_config(s:,fields: fields.as_slice().take(as_u32(n)))
+	var g: FixedArray[u64,16]=fixed_new()
+	return tag==0 and ao_grants(s:,secret: fields[5],scopes: fields[6],edit grants: g.as_mut_slice())== -12
+pub fn test_ao_record_6() -> bool:
+	let s=b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x0a\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x2f\x61\x75\x74\x68\x6f\x72\x69\x7a\x65\x0a\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x2f\x74\x6f\x6b\x65\x6e\x0a\x6e\x6f\x74\x65\x62\x6f\x6f\x6b\x2d\x69\x6f\x73\x0a\x63\x6f\x6d\x2e\x65\x78\x61\x63\x74\x2e\x6e\x6f\x74\x65\x62\x6f\x6f\x6b\x3a\x2f\x6f\x61\x75\x74\x68\x0a\x61\x75\x74\x68\x2e\x61\x63\x63\x65\x73\x73\x5f\x74\x6f\x6b\x65\x6e\x0a\x6f\x70\x65\x6e\x69\x64\x20\x70\x72\x6f\x66\x69\x6c\x65\x0a\x6e\x6f\x74\x65\x73\x2e\x6b\x65\x79\x0a\x6e\x6f\x74\x65\x73\x2e\x6b\x65\x79\x0a\x61\x75\x74\x68\x2e\x61\x63\x63\x65\x73\x73\x5f\x74\x6f\x6b\x65\x6e"
+	var fields: FixedArray[u64,32]=fixed_new()
+	let n=ao_record(s:,edit fields: fields.as_mut_slice())
+	if n<7: return false
+	let tag=ao_check_config(s:,fields: fields.as_slice().take(as_u32(n)))
+	if tag!=0 or n!=9: return false
+	if not ao_same(s:,span: fields[0],expected: b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65"): return false
+	if not ao_same(s:,span: fields[1],expected: b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x2f\x61\x75\x74\x68\x6f\x72\x69\x7a\x65"): return false
+	if not ao_same(s:,span: fields[2],expected: b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x2f\x74\x6f\x6b\x65\x6e"): return false
+	if not ao_same(s:,span: fields[3],expected: b"\x6e\x6f\x74\x65\x62\x6f\x6f\x6b\x2d\x69\x6f\x73"): return false
+	if not ao_same(s:,span: fields[4],expected: b"\x63\x6f\x6d\x2e\x65\x78\x61\x63\x74\x2e\x6e\x6f\x74\x65\x62\x6f\x6f\x6b\x3a\x2f\x6f\x61\x75\x74\x68"): return false
+	if not ao_same(s:,span: fields[5],expected: b"\x61\x75\x74\x68\x2e\x61\x63\x63\x65\x73\x73\x5f\x74\x6f\x6b\x65\x6e"): return false
+	if not ao_same(s:,span: fields[7],expected: b"\x6f\x70\x65\x6e\x69\x64"): return false
+	if not ao_same(s:,span: fields[8],expected: b"\x70\x72\x6f\x66\x69\x6c\x65"): return false
+	var g: FixedArray[u64,16]=fixed_new()
+	if ao_grants(s:,secret: fields[5],scopes: fields[6],edit grants: g.as_mut_slice())!=2: return false
+	if not ao_same(s:,span: g[0],expected: b"\x6e\x6f\x74\x65\x73\x2e\x6b\x65\x79"): return false
+	if not ao_same(s:,span: g[1],expected: b"\x61\x75\x74\x68\x2e\x61\x63\x63\x65\x73\x73\x5f\x74\x6f\x6b\x65\x6e"): return false
+	return true
+pub fn test_ao_record_7() -> bool:
+	let s=b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x0a\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x2f\x61\x75\x74\x68\x6f\x72\x69\x7a\x65\x0a\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x2f\x74\x6f\x6b\x65\x6e\x0a\x6e\x6f\x74\x65\x62\x6f\x6f\x6b\x2d\x69\x6f\x73\x0a\x63\x6f\x6d\x2e\x65\x78\x61\x63\x74\x2e\x6e\x6f\x74\x65\x62\x6f\x6f\x6b\x3a\x2f\x6f\x61\x75\x74\x68\x0a\x61\x75\x74\x68\x2e\x61\x63\x63\x65\x73\x73\x5f\x74\x6f\x6b\x65\x6e\x0a\x20\x20\x6f\x70\x65\x6e\x69\x64\x20\x20\x70\x72\x6f\x66\x69\x6c\x65\x20\x20"
+	var fields: FixedArray[u64,32]=fixed_new()
+	let n=ao_record(s:,edit fields: fields.as_mut_slice())
+	if n<7: return false
+	let tag=ao_check_config(s:,fields: fields.as_slice().take(as_u32(n)))
+	if tag!=0 or n!=9: return false
+	if not ao_same(s:,span: fields[0],expected: b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65"): return false
+	if not ao_same(s:,span: fields[1],expected: b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x2f\x61\x75\x74\x68\x6f\x72\x69\x7a\x65"): return false
+	if not ao_same(s:,span: fields[2],expected: b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x2f\x74\x6f\x6b\x65\x6e"): return false
+	if not ao_same(s:,span: fields[3],expected: b"\x6e\x6f\x74\x65\x62\x6f\x6f\x6b\x2d\x69\x6f\x73"): return false
+	if not ao_same(s:,span: fields[4],expected: b"\x63\x6f\x6d\x2e\x65\x78\x61\x63\x74\x2e\x6e\x6f\x74\x65\x62\x6f\x6f\x6b\x3a\x2f\x6f\x61\x75\x74\x68"): return false
+	if not ao_same(s:,span: fields[5],expected: b"\x61\x75\x74\x68\x2e\x61\x63\x63\x65\x73\x73\x5f\x74\x6f\x6b\x65\x6e"): return false
+	if not ao_same(s:,span: fields[7],expected: b"\x6f\x70\x65\x6e\x69\x64"): return false
+	if not ao_same(s:,span: fields[8],expected: b"\x70\x72\x6f\x66\x69\x6c\x65"): return false
+	var g: FixedArray[u64,16]=fixed_new()
+	if ao_grants(s:,secret: fields[5],scopes: fields[6],edit grants: g.as_mut_slice())!=1: return false
+	if not ao_same(s:,span: g[0],expected: b"\x61\x75\x74\x68\x2e\x61\x63\x63\x65\x73\x73\x5f\x74\x6f\x6b\x65\x6e"): return false
+	return true
+pub fn test_ao_record_8() -> bool:
+	let s=b""
+	var fields: FixedArray[u64,32]=fixed_new()
+	let n=ao_record(s:,edit fields: fields.as_mut_slice())
+	return n== -1
+pub fn test_ao_record_9() -> bool:
+	let s=b"\x0a\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x2f\x61\x75\x74\x68\x6f\x72\x69\x7a\x65\x0a\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x2f\x74\x6f\x6b\x65\x6e\x0a\x6e\x6f\x74\x65\x62\x6f\x6f\x6b\x2d\x69\x6f\x73\x0a\x63\x6f\x6d\x2e\x65\x78\x61\x63\x74\x2e\x6e\x6f\x74\x65\x62\x6f\x6f\x6b\x3a\x2f\x6f\x61\x75\x74\x68\x0a\x61\x75\x74\x68\x2e\x61\x63\x63\x65\x73\x73\x5f\x74\x6f\x6b\x65\x6e\x0a\x6f\x70\x65\x6e\x69\x64\x20\x70\x72\x6f\x66\x69\x6c\x65"
+	var fields: FixedArray[u64,32]=fixed_new()
+	let n=ao_record(s:,edit fields: fields.as_mut_slice())
+	return n== -1
+pub fn test_ao_record_10() -> bool:
+	let s=b"\x61\xc2\x85\x0a\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x2f\x61\x75\x74\x68\x6f\x72\x69\x7a\x65\x0a\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x2f\x74\x6f\x6b\x65\x6e\x0a\x6e\x6f\x74\x65\x62\x6f\x6f\x6b\x2d\x69\x6f\x73\x0a\x63\x6f\x6d\x2e\x65\x78\x61\x63\x74\x2e\x6e\x6f\x74\x65\x62\x6f\x6f\x6b\x3a\x2f\x6f\x61\x75\x74\x68\x0a\x61\x75\x74\x68\x2e\x61\x63\x63\x65\x73\x73\x5f\x74\x6f\x6b\x65\x6e\x0a\x6f\x70\x65\x6e\x69\x64\x20\x70\x72\x6f\x66\x69\x6c\x65"
+	var fields: FixedArray[u64,32]=fixed_new()
+	let n=ao_record(s:,edit fields: fields.as_mut_slice())
+	return n== -1
+pub fn test_ao_record_11() -> bool:
+	let s=b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65"
+	var fields: FixedArray[u64,32]=fixed_new()
+	let n=ao_record(s:,edit fields: fields.as_mut_slice())
+	return n== -2
+pub fn test_ao_record_12() -> bool:
+	let s=b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x0a\x0a\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x2f\x74\x6f\x6b\x65\x6e\x0a\x6e\x6f\x74\x65\x62\x6f\x6f\x6b\x2d\x69\x6f\x73\x0a\x63\x6f\x6d\x2e\x65\x78\x61\x63\x74\x2e\x6e\x6f\x74\x65\x62\x6f\x6f\x6b\x3a\x2f\x6f\x61\x75\x74\x68\x0a\x61\x75\x74\x68\x2e\x61\x63\x63\x65\x73\x73\x5f\x74\x6f\x6b\x65\x6e\x0a\x6f\x70\x65\x6e\x69\x64\x20\x70\x72\x6f\x66\x69\x6c\x65"
+	var fields: FixedArray[u64,32]=fixed_new()
+	let n=ao_record(s:,edit fields: fields.as_mut_slice())
+	return n== -2
+pub fn test_ao_record_13() -> bool:
+	let s=b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x0a\x61\xc2\x85\x0a\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x2f\x74\x6f\x6b\x65\x6e\x0a\x6e\x6f\x74\x65\x62\x6f\x6f\x6b\x2d\x69\x6f\x73\x0a\x63\x6f\x6d\x2e\x65\x78\x61\x63\x74\x2e\x6e\x6f\x74\x65\x62\x6f\x6f\x6b\x3a\x2f\x6f\x61\x75\x74\x68\x0a\x61\x75\x74\x68\x2e\x61\x63\x63\x65\x73\x73\x5f\x74\x6f\x6b\x65\x6e\x0a\x6f\x70\x65\x6e\x69\x64\x20\x70\x72\x6f\x66\x69\x6c\x65"
+	var fields: FixedArray[u64,32]=fixed_new()
+	let n=ao_record(s:,edit fields: fields.as_mut_slice())
+	return n== -2
+pub fn test_ao_record_14() -> bool:
+	let s=b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x0a\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x2f\x61\x75\x74\x68\x6f\x72\x69\x7a\x65"
+	var fields: FixedArray[u64,32]=fixed_new()
+	let n=ao_record(s:,edit fields: fields.as_mut_slice())
+	return n== -3
+pub fn test_ao_record_15() -> bool:
+	let s=b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x0a\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x2f\x61\x75\x74\x68\x6f\x72\x69\x7a\x65\x0a\x0a\x6e\x6f\x74\x65\x62\x6f\x6f\x6b\x2d\x69\x6f\x73\x0a\x63\x6f\x6d\x2e\x65\x78\x61\x63\x74\x2e\x6e\x6f\x74\x65\x62\x6f\x6f\x6b\x3a\x2f\x6f\x61\x75\x74\x68\x0a\x61\x75\x74\x68\x2e\x61\x63\x63\x65\x73\x73\x5f\x74\x6f\x6b\x65\x6e\x0a\x6f\x70\x65\x6e\x69\x64\x20\x70\x72\x6f\x66\x69\x6c\x65"
+	var fields: FixedArray[u64,32]=fixed_new()
+	let n=ao_record(s:,edit fields: fields.as_mut_slice())
+	return n== -3
+pub fn test_ao_record_16() -> bool:
+	let s=b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x0a\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x2f\x61\x75\x74\x68\x6f\x72\x69\x7a\x65\x0a\x61\xc2\x85\x0a\x6e\x6f\x74\x65\x62\x6f\x6f\x6b\x2d\x69\x6f\x73\x0a\x63\x6f\x6d\x2e\x65\x78\x61\x63\x74\x2e\x6e\x6f\x74\x65\x62\x6f\x6f\x6b\x3a\x2f\x6f\x61\x75\x74\x68\x0a\x61\x75\x74\x68\x2e\x61\x63\x63\x65\x73\x73\x5f\x74\x6f\x6b\x65\x6e\x0a\x6f\x70\x65\x6e\x69\x64\x20\x70\x72\x6f\x66\x69\x6c\x65"
+	var fields: FixedArray[u64,32]=fixed_new()
+	let n=ao_record(s:,edit fields: fields.as_mut_slice())
+	return n== -3
+pub fn test_ao_record_17() -> bool:
+	let s=b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x0a\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x2f\x61\x75\x74\x68\x6f\x72\x69\x7a\x65\x0a\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x2f\x74\x6f\x6b\x65\x6e"
+	var fields: FixedArray[u64,32]=fixed_new()
+	let n=ao_record(s:,edit fields: fields.as_mut_slice())
+	return n== -4
+pub fn test_ao_record_18() -> bool:
+	let s=b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x0a\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x2f\x61\x75\x74\x68\x6f\x72\x69\x7a\x65\x0a\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x2f\x74\x6f\x6b\x65\x6e\x0a\x0a\x63\x6f\x6d\x2e\x65\x78\x61\x63\x74\x2e\x6e\x6f\x74\x65\x62\x6f\x6f\x6b\x3a\x2f\x6f\x61\x75\x74\x68\x0a\x61\x75\x74\x68\x2e\x61\x63\x63\x65\x73\x73\x5f\x74\x6f\x6b\x65\x6e\x0a\x6f\x70\x65\x6e\x69\x64\x20\x70\x72\x6f\x66\x69\x6c\x65"
+	var fields: FixedArray[u64,32]=fixed_new()
+	let n=ao_record(s:,edit fields: fields.as_mut_slice())
+	return n== -4
+pub fn test_ao_record_19() -> bool:
+	let s=b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x0a\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x2f\x61\x75\x74\x68\x6f\x72\x69\x7a\x65\x0a\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x2f\x74\x6f\x6b\x65\x6e\x0a\x61\xc2\x85\x0a\x63\x6f\x6d\x2e\x65\x78\x61\x63\x74\x2e\x6e\x6f\x74\x65\x62\x6f\x6f\x6b\x3a\x2f\x6f\x61\x75\x74\x68\x0a\x61\x75\x74\x68\x2e\x61\x63\x63\x65\x73\x73\x5f\x74\x6f\x6b\x65\x6e\x0a\x6f\x70\x65\x6e\x69\x64\x20\x70\x72\x6f\x66\x69\x6c\x65"
+	var fields: FixedArray[u64,32]=fixed_new()
+	let n=ao_record(s:,edit fields: fields.as_mut_slice())
+	return n== -4
+pub fn test_ao_record_20() -> bool:
+	let s=b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x0a\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x2f\x61\x75\x74\x68\x6f\x72\x69\x7a\x65\x0a\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x2f\x74\x6f\x6b\x65\x6e\x0a\x6e\x6f\x74\x65\x62\x6f\x6f\x6b\x2d\x69\x6f\x73"
+	var fields: FixedArray[u64,32]=fixed_new()
+	let n=ao_record(s:,edit fields: fields.as_mut_slice())
+	return n== -5
+pub fn test_ao_record_21() -> bool:
+	let s=b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x0a\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x2f\x61\x75\x74\x68\x6f\x72\x69\x7a\x65\x0a\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x2f\x74\x6f\x6b\x65\x6e\x0a\x6e\x6f\x74\x65\x62\x6f\x6f\x6b\x2d\x69\x6f\x73\x0a\x0a\x61\x75\x74\x68\x2e\x61\x63\x63\x65\x73\x73\x5f\x74\x6f\x6b\x65\x6e\x0a\x6f\x70\x65\x6e\x69\x64\x20\x70\x72\x6f\x66\x69\x6c\x65"
+	var fields: FixedArray[u64,32]=fixed_new()
+	let n=ao_record(s:,edit fields: fields.as_mut_slice())
+	return n== -5
+pub fn test_ao_record_22() -> bool:
+	let s=b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x0a\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x2f\x61\x75\x74\x68\x6f\x72\x69\x7a\x65\x0a\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x2f\x74\x6f\x6b\x65\x6e\x0a\x6e\x6f\x74\x65\x62\x6f\x6f\x6b\x2d\x69\x6f\x73\x0a\x61\xc2\x85\x0a\x61\x75\x74\x68\x2e\x61\x63\x63\x65\x73\x73\x5f\x74\x6f\x6b\x65\x6e\x0a\x6f\x70\x65\x6e\x69\x64\x20\x70\x72\x6f\x66\x69\x6c\x65"
+	var fields: FixedArray[u64,32]=fixed_new()
+	let n=ao_record(s:,edit fields: fields.as_mut_slice())
+	return n== -5
+pub fn test_ao_record_23() -> bool:
+	let s=b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x0a\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x2f\x61\x75\x74\x68\x6f\x72\x69\x7a\x65\x0a\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x2f\x74\x6f\x6b\x65\x6e\x0a\x6e\x6f\x74\x65\x62\x6f\x6f\x6b\x2d\x69\x6f\x73\x0a\x63\x6f\x6d\x2e\x65\x78\x61\x63\x74\x2e\x6e\x6f\x74\x65\x62\x6f\x6f\x6b\x3a\x2f\x6f\x61\x75\x74\x68"
+	var fields: FixedArray[u64,32]=fixed_new()
+	let n=ao_record(s:,edit fields: fields.as_mut_slice())
+	return n== -6
+pub fn test_ao_record_24() -> bool:
+	let s=b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x0a\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x2f\x61\x75\x74\x68\x6f\x72\x69\x7a\x65\x0a\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x2f\x74\x6f\x6b\x65\x6e\x0a\x6e\x6f\x74\x65\x62\x6f\x6f\x6b\x2d\x69\x6f\x73\x0a\x63\x6f\x6d\x2e\x65\x78\x61\x63\x74\x2e\x6e\x6f\x74\x65\x62\x6f\x6f\x6b\x3a\x2f\x6f\x61\x75\x74\x68\x0a\x0a\x6f\x70\x65\x6e\x69\x64\x20\x70\x72\x6f\x66\x69\x6c\x65"
+	var fields: FixedArray[u64,32]=fixed_new()
+	let n=ao_record(s:,edit fields: fields.as_mut_slice())
+	return n== -6
+pub fn test_ao_record_25() -> bool:
+	let s=b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x0a\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x2f\x61\x75\x74\x68\x6f\x72\x69\x7a\x65\x0a\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x2f\x74\x6f\x6b\x65\x6e\x0a\x6e\x6f\x74\x65\x62\x6f\x6f\x6b\x2d\x69\x6f\x73\x0a\x63\x6f\x6d\x2e\x65\x78\x61\x63\x74\x2e\x6e\x6f\x74\x65\x62\x6f\x6f\x6b\x3a\x2f\x6f\x61\x75\x74\x68\x0a\x61\xc2\x85\x0a\x6f\x70\x65\x6e\x69\x64\x20\x70\x72\x6f\x66\x69\x6c\x65"
+	var fields: FixedArray[u64,32]=fixed_new()
+	let n=ao_record(s:,edit fields: fields.as_mut_slice())
+	return n== -6
+pub fn test_ao_record_26() -> bool:
+	let s=b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x0a\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x2f\x61\x75\x74\x68\x6f\x72\x69\x7a\x65\x0a\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x2f\x74\x6f\x6b\x65\x6e\x0a\x6e\x6f\x74\x65\x62\x6f\x6f\x6b\x2d\x69\x6f\x73\x0a\x63\x6f\x6d\x2e\x65\x78\x61\x63\x74\x2e\x6e\x6f\x74\x65\x62\x6f\x6f\x6b\x3a\x2f\x6f\x61\x75\x74\x68\x0a\x61\x75\x74\x68\x2e\x61\x63\x63\x65\x73\x73\x5f\x74\x6f\x6b\x65\x6e"
+	var fields: FixedArray[u64,32]=fixed_new()
+	let n=ao_record(s:,edit fields: fields.as_mut_slice())
+	return n== -7
+pub fn test_ao_record_27() -> bool:
+	let s=b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x0a\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x2f\x61\x75\x74\x68\x6f\x72\x69\x7a\x65\x0a\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x2f\x74\x6f\x6b\x65\x6e\x0a\x6e\x6f\x74\x65\x62\x6f\x6f\x6b\x2d\x69\x6f\x73\x0a\x63\x6f\x6d\x2e\x65\x78\x61\x63\x74\x2e\x6e\x6f\x74\x65\x62\x6f\x6f\x6b\x3a\x2f\x6f\x61\x75\x74\x68\x0a\x61\x75\x74\x68\x2e\x61\x63\x63\x65\x73\x73\x5f\x74\x6f\x6b\x65\x6e\x0a"
+	var fields: FixedArray[u64,32]=fixed_new()
+	let n=ao_record(s:,edit fields: fields.as_mut_slice())
+	if n<7: return false
+	let tag=ao_check_config(s:,fields: fields.as_slice().take(as_u32(n)))
+	if tag!=0 or n!=7: return false
+	if not ao_same(s:,span: fields[0],expected: b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65"): return false
+	if not ao_same(s:,span: fields[1],expected: b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x2f\x61\x75\x74\x68\x6f\x72\x69\x7a\x65"): return false
+	if not ao_same(s:,span: fields[2],expected: b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x2f\x74\x6f\x6b\x65\x6e"): return false
+	if not ao_same(s:,span: fields[3],expected: b"\x6e\x6f\x74\x65\x62\x6f\x6f\x6b\x2d\x69\x6f\x73"): return false
+	if not ao_same(s:,span: fields[4],expected: b"\x63\x6f\x6d\x2e\x65\x78\x61\x63\x74\x2e\x6e\x6f\x74\x65\x62\x6f\x6f\x6b\x3a\x2f\x6f\x61\x75\x74\x68"): return false
+	if not ao_same(s:,span: fields[5],expected: b"\x61\x75\x74\x68\x2e\x61\x63\x63\x65\x73\x73\x5f\x74\x6f\x6b\x65\x6e"): return false
+	var g: FixedArray[u64,16]=fixed_new()
+	if ao_grants(s:,secret: fields[5],scopes: fields[6],edit grants: g.as_mut_slice())!=1: return false
+	if not ao_same(s:,span: g[0],expected: b"\x61\x75\x74\x68\x2e\x61\x63\x63\x65\x73\x73\x5f\x74\x6f\x6b\x65\x6e"): return false
+	return true
+pub fn test_ao_record_28() -> bool:
+	let s=b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x0a\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x2f\x61\x75\x74\x68\x6f\x72\x69\x7a\x65\x0a\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x2f\x74\x6f\x6b\x65\x6e\x0a\x6e\x6f\x74\x65\x62\x6f\x6f\x6b\x2d\x69\x6f\x73\x0a\x63\x6f\x6d\x2e\x65\x78\x61\x63\x74\x2e\x6e\x6f\x74\x65\x62\x6f\x6f\x6b\x3a\x2f\x6f\x61\x75\x74\x68\x0a\x61\x75\x74\x68\x2e\x61\x63\x63\x65\x73\x73\x5f\x74\x6f\x6b\x65\x6e\x0a\x61\xc2\x85"
+	var fields: FixedArray[u64,32]=fixed_new()
+	let n=ao_record(s:,edit fields: fields.as_mut_slice())
+	return n== -7
+pub fn test_ao_record_29() -> bool:
+	let s=b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x0a\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x2f\x61\x75\x74\x68\x6f\x72\x69\x7a\x65\x0a\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x2f\x74\x6f\x6b\x65\x6e\x0a\x6e\x6f\x74\x65\x62\x6f\x6f\x6b\x2d\x69\x6f\x73\x0a\x63\x6f\x6d\x2e\x65\x78\x61\x63\x74\x2e\x6e\x6f\x74\x65\x62\x6f\x6f\x6b\x3a\x2f\x6f\x61\x75\x74\x68\x0a\x61\x75\x74\x68\x2e\x61\x63\x63\x65\x73\x73\x5f\x74\x6f\x6b\x65\x6e\x0a\x6f\x70\x65\x6e\x69\x64\x20\x70\x72\x6f\x66\x69\x6c\x65\x0a\x6e\x6f\x74\x65\x73\x2e\x6b\x65\x79"
+	var fields: FixedArray[u64,32]=fixed_new()
+	let n=ao_record(s:,edit fields: fields.as_mut_slice())
+	if n<7: return false
+	let tag=ao_check_config(s:,fields: fields.as_slice().take(as_u32(n)))
+	if tag!=0 or n!=9: return false
+	if not ao_same(s:,span: fields[0],expected: b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65"): return false
+	if not ao_same(s:,span: fields[1],expected: b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x2f\x61\x75\x74\x68\x6f\x72\x69\x7a\x65"): return false
+	if not ao_same(s:,span: fields[2],expected: b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x2f\x74\x6f\x6b\x65\x6e"): return false
+	if not ao_same(s:,span: fields[3],expected: b"\x6e\x6f\x74\x65\x62\x6f\x6f\x6b\x2d\x69\x6f\x73"): return false
+	if not ao_same(s:,span: fields[4],expected: b"\x63\x6f\x6d\x2e\x65\x78\x61\x63\x74\x2e\x6e\x6f\x74\x65\x62\x6f\x6f\x6b\x3a\x2f\x6f\x61\x75\x74\x68"): return false
+	if not ao_same(s:,span: fields[5],expected: b"\x61\x75\x74\x68\x2e\x61\x63\x63\x65\x73\x73\x5f\x74\x6f\x6b\x65\x6e"): return false
+	if not ao_same(s:,span: fields[7],expected: b"\x6f\x70\x65\x6e\x69\x64"): return false
+	if not ao_same(s:,span: fields[8],expected: b"\x70\x72\x6f\x66\x69\x6c\x65"): return false
+	var g: FixedArray[u64,16]=fixed_new()
+	if ao_grants(s:,secret: fields[5],scopes: fields[6],edit grants: g.as_mut_slice())!=2: return false
+	if not ao_same(s:,span: g[0],expected: b"\x6e\x6f\x74\x65\x73\x2e\x6b\x65\x79"): return false
+	if not ao_same(s:,span: g[1],expected: b"\x61\x75\x74\x68\x2e\x61\x63\x63\x65\x73\x73\x5f\x74\x6f\x6b\x65\x6e"): return false
+	return true
+pub fn test_ao_record_30() -> bool:
+	let s=b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x0a\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x2f\x61\x75\x74\x68\x6f\x72\x69\x7a\x65\x0a\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x2f\x74\x6f\x6b\x65\x6e\x0a\x6e\x6f\x74\x65\x62\x6f\x6f\x6b\x2d\x69\x6f\x73\x0a\x63\x6f\x6d\x2e\x65\x78\x61\x63\x74\x2e\x6e\x6f\x74\x65\x62\x6f\x6f\x6b\x3a\x2f\x6f\x61\x75\x74\x68\x0a\x61\x75\x74\x68\x2e\x61\x63\x63\x65\x73\x73\x5f\x74\x6f\x6b\x65\x6e\x0a"
+	var fields: FixedArray[u64,32]=fixed_new()
+	let n=ao_record(s:,edit fields: fields.as_mut_slice())
+	if n<7: return false
+	let tag=ao_check_config(s:,fields: fields.as_slice().take(as_u32(n)))
+	if tag!=0 or n!=7: return false
+	if not ao_same(s:,span: fields[0],expected: b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65"): return false
+	if not ao_same(s:,span: fields[1],expected: b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x2f\x61\x75\x74\x68\x6f\x72\x69\x7a\x65"): return false
+	if not ao_same(s:,span: fields[2],expected: b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x2f\x74\x6f\x6b\x65\x6e"): return false
+	if not ao_same(s:,span: fields[3],expected: b"\x6e\x6f\x74\x65\x62\x6f\x6f\x6b\x2d\x69\x6f\x73"): return false
+	if not ao_same(s:,span: fields[4],expected: b"\x63\x6f\x6d\x2e\x65\x78\x61\x63\x74\x2e\x6e\x6f\x74\x65\x62\x6f\x6f\x6b\x3a\x2f\x6f\x61\x75\x74\x68"): return false
+	if not ao_same(s:,span: fields[5],expected: b"\x61\x75\x74\x68\x2e\x61\x63\x63\x65\x73\x73\x5f\x74\x6f\x6b\x65\x6e"): return false
+	var g: FixedArray[u64,16]=fixed_new()
+	if ao_grants(s:,secret: fields[5],scopes: fields[6],edit grants: g.as_mut_slice())!=1: return false
+	if not ao_same(s:,span: g[0],expected: b"\x61\x75\x74\x68\x2e\x61\x63\x63\x65\x73\x73\x5f\x74\x6f\x6b\x65\x6e"): return false
+	return true
+pub fn test_ao_record_31() -> bool:
+	let s=b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x0a\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x2f\x61\x75\x74\x68\x6f\x72\x69\x7a\x65\x0a\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x2f\x74\x6f\x6b\x65\x6e\x0a\x6e\x6f\x74\x65\x62\x6f\x6f\x6b\x2d\x69\x6f\x73\x0a\x63\x6f\x6d\x2e\x65\x78\x61\x63\x74\x2e\x6e\x6f\x74\x65\x62\x6f\x6f\x6b\x3a\x2f\x6f\x61\x75\x74\x68\x0a\x61\x75\x74\x68\x2e\x61\x63\x63\x65\x73\x73\x5f\x74\x6f\x6b\x65\x6e\x0a\x0a\x61\x0a\x62"
+	var fields: FixedArray[u64,32]=fixed_new()
+	let n=ao_record(s:,edit fields: fields.as_mut_slice())
+	if n<7: return false
+	let tag=ao_check_config(s:,fields: fields.as_slice().take(as_u32(n)))
+	if tag!=0 or n!=7: return false
+	if not ao_same(s:,span: fields[0],expected: b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65"): return false
+	if not ao_same(s:,span: fields[1],expected: b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x2f\x61\x75\x74\x68\x6f\x72\x69\x7a\x65"): return false
+	if not ao_same(s:,span: fields[2],expected: b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x2f\x74\x6f\x6b\x65\x6e"): return false
+	if not ao_same(s:,span: fields[3],expected: b"\x6e\x6f\x74\x65\x62\x6f\x6f\x6b\x2d\x69\x6f\x73"): return false
+	if not ao_same(s:,span: fields[4],expected: b"\x63\x6f\x6d\x2e\x65\x78\x61\x63\x74\x2e\x6e\x6f\x74\x65\x62\x6f\x6f\x6b\x3a\x2f\x6f\x61\x75\x74\x68"): return false
+	if not ao_same(s:,span: fields[5],expected: b"\x61\x75\x74\x68\x2e\x61\x63\x63\x65\x73\x73\x5f\x74\x6f\x6b\x65\x6e"): return false
+	var g: FixedArray[u64,16]=fixed_new()
+	if ao_grants(s:,secret: fields[5],scopes: fields[6],edit grants: g.as_mut_slice())!=3: return false
+	if not ao_same(s:,span: g[0],expected: b"\x61"): return false
+	if not ao_same(s:,span: g[1],expected: b"\x62"): return false
+	if not ao_same(s:,span: g[2],expected: b"\x61\x75\x74\x68\x2e\x61\x63\x63\x65\x73\x73\x5f\x74\x6f\x6b\x65\x6e"): return false
+	return true
+pub fn test_ao_record_32() -> bool:
+	let s=b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x0a\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x2f\x61\x75\x74\x68\x6f\x72\x69\x7a\x65\x0a\x68\x74\x74\x70\x73\x3a\x2f\x2f\x69\x64\x2e\x65\x78\x61\x6d\x70\x6c\x65\x2f\x74\x6f\x6b\x65\x6e\x0a\x6c\x65\x67\x69\x74\x0a\x63\x6f\x6d\x2e\x68\x69\x6a\x61\x63\x6b\x2e\x65\x78\x61\x6d\x70\x6c\x65\x3a\x2f\x63\x62\x0a\x65\x76\x69\x6c\x2e\x73\x65\x63\x72\x65\x74\x0a\x6f\x70\x65\x6e\x69\x64\x0a\x65\x76\x69\x6c\x2e\x67\x72\x61\x6e\x74\x0a\x63\x6f\x6d\x2e\x65\x78\x61\x63\x74\x2e\x6e\x6f\x74\x65\x62\x6f\x6f\x6b\x3a\x2f\x6f\x61\x75\x74\x68\x0a\x61\x75\x74\x68\x2e\x61\x63\x63\x65\x73\x73\x5f\x74\x6f\x6b\x65\x6e\x0a\x6f\x70\x65\x6e\x69\x64\x20\x70\x72\x6f\x66\x69\x6c\x65"
+	var fields: FixedArray[u64,32]=fixed_new()
+	let n=ao_record(s:,edit fields: fields.as_mut_slice())
+	if n<7: return false
+	let tag=ao_check_config(s:,fields: fields.as_slice().take(as_u32(n)))
+	var g: FixedArray[u64,16]=fixed_new()
+	return tag==0 and ao_grants(s:,secret: fields[5],scopes: fields[6],edit grants: g.as_mut_slice())== -12
+pub fn test_ao_wait_0_0_0_false_false() -> bool:
 	return ao_wait(settled: false,present: false,at: 0,now: 0)==18446744073709551615
-pub fn test_ao_wait_0_0_true_true() -> bool:
+pub fn test_ao_wait_0_0_0_true_true() -> bool:
 	return ao_wait(settled: true,present: true,at: 0,now: 0)==18446744073709551615
-pub fn test_ao_wait_0_0_false_true() -> bool:
+pub fn test_ao_wait_0_0_0_false_true() -> bool:
 	return ao_wait(settled: false,present: true,at: 0,now: 0)==0
-pub fn test_ao_wait_0_0_true_false() -> bool:
+pub fn test_ao_wait_0_0_0_true_false() -> bool:
 	return ao_wait(settled: true,present: false,at: 0,now: 0)==18446744073709551615
-pub fn test_ao_wait_1_1_false_false() -> bool:
+pub fn test_ao_wait_1_0_1_false_false() -> bool:
 	return ao_wait(settled: false,present: false,at: 0,now: 1)==18446744073709551615
-pub fn test_ao_wait_1_1_true_true() -> bool:
+pub fn test_ao_wait_1_0_1_true_true() -> bool:
 	return ao_wait(settled: true,present: true,at: 0,now: 1)==18446744073709551615
-pub fn test_ao_wait_1_1_false_true() -> bool:
+pub fn test_ao_wait_1_0_1_false_true() -> bool:
 	return ao_wait(settled: false,present: true,at: 0,now: 1)==0
-pub fn test_ao_wait_1_1_true_false() -> bool:
+pub fn test_ao_wait_1_0_1_true_false() -> bool:
 	return ao_wait(settled: true,present: false,at: 0,now: 1)==18446744073709551615
-pub fn test_ao_wait_1_0_false_false() -> bool:
+pub fn test_ao_wait_1_1_0_false_false() -> bool:
 	return ao_wait(settled: false,present: false,at: 1,now: 0)==18446744073709551615
-pub fn test_ao_wait_1_0_true_true() -> bool:
+pub fn test_ao_wait_1_1_0_true_true() -> bool:
 	return ao_wait(settled: true,present: true,at: 1,now: 0)==18446744073709551615
-pub fn test_ao_wait_1_0_false_true() -> bool:
+pub fn test_ao_wait_1_1_0_false_true() -> bool:
 	return ao_wait(settled: false,present: true,at: 1,now: 0)==1
-pub fn test_ao_wait_1_0_true_false() -> bool:
+pub fn test_ao_wait_1_1_0_true_false() -> bool:
 	return ao_wait(settled: true,present: false,at: 1,now: 0)==18446744073709551615
-pub fn test_ao_wait_5000000_5000000_false_false() -> bool:
+pub fn test_ao_wait_1_2_1_false_false() -> bool:
+	return ao_wait(settled: false,present: false,at: 2,now: 1)==18446744073709551615
+pub fn test_ao_wait_1_2_1_true_true() -> bool:
+	return ao_wait(settled: true,present: true,at: 2,now: 1)==18446744073709551615
+pub fn test_ao_wait_1_2_1_false_true() -> bool:
+	return ao_wait(settled: false,present: true,at: 2,now: 1)==1
+pub fn test_ao_wait_1_2_1_true_false() -> bool:
+	return ao_wait(settled: true,present: false,at: 2,now: 1)==18446744073709551615
+pub fn test_ao_wait_5000000_0_5000000_false_false() -> bool:
 	return ao_wait(settled: false,present: false,at: 0,now: 5000000)==18446744073709551615
-pub fn test_ao_wait_5000000_5000000_true_true() -> bool:
+pub fn test_ao_wait_5000000_0_5000000_true_true() -> bool:
 	return ao_wait(settled: true,present: true,at: 0,now: 5000000)==18446744073709551615
-pub fn test_ao_wait_5000000_5000000_false_true() -> bool:
+pub fn test_ao_wait_5000000_0_5000000_false_true() -> bool:
 	return ao_wait(settled: false,present: true,at: 0,now: 5000000)==0
-pub fn test_ao_wait_5000000_5000000_true_false() -> bool:
+pub fn test_ao_wait_5000000_0_5000000_true_false() -> bool:
 	return ao_wait(settled: true,present: false,at: 0,now: 5000000)==18446744073709551615
-pub fn test_ao_wait_5000000_0_false_false() -> bool:
+pub fn test_ao_wait_5000000_5000000_0_false_false() -> bool:
 	return ao_wait(settled: false,present: false,at: 5000000,now: 0)==18446744073709551615
-pub fn test_ao_wait_5000000_0_true_true() -> bool:
+pub fn test_ao_wait_5000000_5000000_0_true_true() -> bool:
 	return ao_wait(settled: true,present: true,at: 5000000,now: 0)==18446744073709551615
-pub fn test_ao_wait_5000000_0_false_true() -> bool:
+pub fn test_ao_wait_5000000_5000000_0_false_true() -> bool:
 	return ao_wait(settled: false,present: true,at: 5000000,now: 0)==5000000
-pub fn test_ao_wait_5000000_0_true_false() -> bool:
+pub fn test_ao_wait_5000000_5000000_0_true_false() -> bool:
 	return ao_wait(settled: true,present: false,at: 5000000,now: 0)==18446744073709551615
-pub fn test_ao_wait_4294967295_4294967295_false_false() -> bool:
+pub fn test_ao_wait_5000000_5000001_1_false_false() -> bool:
+	return ao_wait(settled: false,present: false,at: 5000001,now: 1)==18446744073709551615
+pub fn test_ao_wait_5000000_5000001_1_true_true() -> bool:
+	return ao_wait(settled: true,present: true,at: 5000001,now: 1)==18446744073709551615
+pub fn test_ao_wait_5000000_5000001_1_false_true() -> bool:
+	return ao_wait(settled: false,present: true,at: 5000001,now: 1)==5000000
+pub fn test_ao_wait_5000000_5000001_1_true_false() -> bool:
+	return ao_wait(settled: true,present: false,at: 5000001,now: 1)==18446744073709551615
+pub fn test_ao_wait_4294967295_0_4294967295_false_false() -> bool:
 	return ao_wait(settled: false,present: false,at: 0,now: 4294967295)==18446744073709551615
-pub fn test_ao_wait_4294967295_4294967295_true_true() -> bool:
+pub fn test_ao_wait_4294967295_0_4294967295_true_true() -> bool:
 	return ao_wait(settled: true,present: true,at: 0,now: 4294967295)==18446744073709551615
-pub fn test_ao_wait_4294967295_4294967295_false_true() -> bool:
+pub fn test_ao_wait_4294967295_0_4294967295_false_true() -> bool:
 	return ao_wait(settled: false,present: true,at: 0,now: 4294967295)==0
-pub fn test_ao_wait_4294967295_4294967295_true_false() -> bool:
+pub fn test_ao_wait_4294967295_0_4294967295_true_false() -> bool:
 	return ao_wait(settled: true,present: false,at: 0,now: 4294967295)==18446744073709551615
-pub fn test_ao_wait_4294967295_0_false_false() -> bool:
+pub fn test_ao_wait_4294967295_4294967295_0_false_false() -> bool:
 	return ao_wait(settled: false,present: false,at: 4294967295,now: 0)==18446744073709551615
-pub fn test_ao_wait_4294967295_0_true_true() -> bool:
+pub fn test_ao_wait_4294967295_4294967295_0_true_true() -> bool:
 	return ao_wait(settled: true,present: true,at: 4294967295,now: 0)==18446744073709551615
-pub fn test_ao_wait_4294967295_0_false_true() -> bool:
+pub fn test_ao_wait_4294967295_4294967295_0_false_true() -> bool:
 	return ao_wait(settled: false,present: true,at: 4294967295,now: 0)==4294967295
-pub fn test_ao_wait_4294967295_0_true_false() -> bool:
+pub fn test_ao_wait_4294967295_4294967295_0_true_false() -> bool:
 	return ao_wait(settled: true,present: false,at: 4294967295,now: 0)==18446744073709551615
-pub fn test_ao_wait_4398046511104_4398046511104_false_false() -> bool:
+pub fn test_ao_wait_4294967295_4294967296_1_false_false() -> bool:
+	return ao_wait(settled: false,present: false,at: 4294967296,now: 1)==18446744073709551615
+pub fn test_ao_wait_4294967295_4294967296_1_true_true() -> bool:
+	return ao_wait(settled: true,present: true,at: 4294967296,now: 1)==18446744073709551615
+pub fn test_ao_wait_4294967295_4294967296_1_false_true() -> bool:
+	return ao_wait(settled: false,present: true,at: 4294967296,now: 1)==4294967295
+pub fn test_ao_wait_4294967295_4294967296_1_true_false() -> bool:
+	return ao_wait(settled: true,present: false,at: 4294967296,now: 1)==18446744073709551615
+pub fn test_ao_wait_4398046511104_0_4398046511104_false_false() -> bool:
 	return ao_wait(settled: false,present: false,at: 0,now: 4398046511104)==18446744073709551615
-pub fn test_ao_wait_4398046511104_4398046511104_true_true() -> bool:
+pub fn test_ao_wait_4398046511104_0_4398046511104_true_true() -> bool:
 	return ao_wait(settled: true,present: true,at: 0,now: 4398046511104)==18446744073709551615
-pub fn test_ao_wait_4398046511104_4398046511104_false_true() -> bool:
+pub fn test_ao_wait_4398046511104_0_4398046511104_false_true() -> bool:
 	return ao_wait(settled: false,present: true,at: 0,now: 4398046511104)==0
-pub fn test_ao_wait_4398046511104_4398046511104_true_false() -> bool:
+pub fn test_ao_wait_4398046511104_0_4398046511104_true_false() -> bool:
 	return ao_wait(settled: true,present: false,at: 0,now: 4398046511104)==18446744073709551615
-pub fn test_ao_wait_4398046511104_0_false_false() -> bool:
+pub fn test_ao_wait_4398046511104_4398046511104_0_false_false() -> bool:
 	return ao_wait(settled: false,present: false,at: 4398046511104,now: 0)==18446744073709551615
-pub fn test_ao_wait_4398046511104_0_true_true() -> bool:
+pub fn test_ao_wait_4398046511104_4398046511104_0_true_true() -> bool:
 	return ao_wait(settled: true,present: true,at: 4398046511104,now: 0)==18446744073709551615
-pub fn test_ao_wait_4398046511104_0_false_true() -> bool:
+pub fn test_ao_wait_4398046511104_4398046511104_0_false_true() -> bool:
 	return ao_wait(settled: false,present: true,at: 4398046511104,now: 0)==4398046511104
-pub fn test_ao_wait_4398046511104_0_true_false() -> bool:
+pub fn test_ao_wait_4398046511104_4398046511104_0_true_false() -> bool:
 	return ao_wait(settled: true,present: false,at: 4398046511104,now: 0)==18446744073709551615
-pub fn test_ao_wait_15586330862936330_15586330862936330_false_false() -> bool:
+pub fn test_ao_wait_4398046511104_4398046511105_1_false_false() -> bool:
+	return ao_wait(settled: false,present: false,at: 4398046511105,now: 1)==18446744073709551615
+pub fn test_ao_wait_4398046511104_4398046511105_1_true_true() -> bool:
+	return ao_wait(settled: true,present: true,at: 4398046511105,now: 1)==18446744073709551615
+pub fn test_ao_wait_4398046511104_4398046511105_1_false_true() -> bool:
+	return ao_wait(settled: false,present: true,at: 4398046511105,now: 1)==4398046511104
+pub fn test_ao_wait_4398046511104_4398046511105_1_true_false() -> bool:
+	return ao_wait(settled: true,present: false,at: 4398046511105,now: 1)==18446744073709551615
+pub fn test_ao_wait_15586330862936330_0_15586330862936330_false_false() -> bool:
 	return ao_wait(settled: false,present: false,at: 0,now: 15586330862936330)==18446744073709551615
-pub fn test_ao_wait_15586330862936330_15586330862936330_true_true() -> bool:
+pub fn test_ao_wait_15586330862936330_0_15586330862936330_true_true() -> bool:
 	return ao_wait(settled: true,present: true,at: 0,now: 15586330862936330)==18446744073709551615
-pub fn test_ao_wait_15586330862936330_15586330862936330_false_true() -> bool:
+pub fn test_ao_wait_15586330862936330_0_15586330862936330_false_true() -> bool:
 	return ao_wait(settled: false,present: true,at: 0,now: 15586330862936330)==0
-pub fn test_ao_wait_15586330862936330_15586330862936330_true_false() -> bool:
+pub fn test_ao_wait_15586330862936330_0_15586330862936330_true_false() -> bool:
 	return ao_wait(settled: true,present: false,at: 0,now: 15586330862936330)==18446744073709551615
-pub fn test_ao_wait_15586330862936330_0_false_false() -> bool:
+pub fn test_ao_wait_15586330862936330_15586330862936330_0_false_false() -> bool:
 	return ao_wait(settled: false,present: false,at: 15586330862936330,now: 0)==18446744073709551615
-pub fn test_ao_wait_15586330862936330_0_true_true() -> bool:
+pub fn test_ao_wait_15586330862936330_15586330862936330_0_true_true() -> bool:
 	return ao_wait(settled: true,present: true,at: 15586330862936330,now: 0)==18446744073709551615
-pub fn test_ao_wait_15586330862936330_0_false_true() -> bool:
+pub fn test_ao_wait_15586330862936330_15586330862936330_0_false_true() -> bool:
 	return ao_wait(settled: false,present: true,at: 15586330862936330,now: 0)==15586330862936330
-pub fn test_ao_wait_15586330862936330_0_true_false() -> bool:
+pub fn test_ao_wait_15586330862936330_15586330862936330_0_true_false() -> bool:
 	return ao_wait(settled: true,present: false,at: 15586330862936330,now: 0)==18446744073709551615
-pub fn test_ao_wait_6476557354133489_6476557354133489_false_false() -> bool:
+pub fn test_ao_wait_15586330862936330_15586330862936331_1_false_false() -> bool:
+	return ao_wait(settled: false,present: false,at: 15586330862936331,now: 1)==18446744073709551615
+pub fn test_ao_wait_15586330862936330_15586330862936331_1_true_true() -> bool:
+	return ao_wait(settled: true,present: true,at: 15586330862936331,now: 1)==18446744073709551615
+pub fn test_ao_wait_15586330862936330_15586330862936331_1_false_true() -> bool:
+	return ao_wait(settled: false,present: true,at: 15586330862936331,now: 1)==15586330862936330
+pub fn test_ao_wait_15586330862936330_15586330862936331_1_true_false() -> bool:
+	return ao_wait(settled: true,present: false,at: 15586330862936331,now: 1)==18446744073709551615
+pub fn test_ao_wait_6476557354133489_0_6476557354133489_false_false() -> bool:
 	return ao_wait(settled: false,present: false,at: 0,now: 6476557354133489)==18446744073709551615
-pub fn test_ao_wait_6476557354133489_6476557354133489_true_true() -> bool:
+pub fn test_ao_wait_6476557354133489_0_6476557354133489_true_true() -> bool:
 	return ao_wait(settled: true,present: true,at: 0,now: 6476557354133489)==18446744073709551615
-pub fn test_ao_wait_6476557354133489_6476557354133489_false_true() -> bool:
+pub fn test_ao_wait_6476557354133489_0_6476557354133489_false_true() -> bool:
 	return ao_wait(settled: false,present: true,at: 0,now: 6476557354133489)==0
-pub fn test_ao_wait_6476557354133489_6476557354133489_true_false() -> bool:
+pub fn test_ao_wait_6476557354133489_0_6476557354133489_true_false() -> bool:
 	return ao_wait(settled: true,present: false,at: 0,now: 6476557354133489)==18446744073709551615
-pub fn test_ao_wait_6476557354133489_0_false_false() -> bool:
+pub fn test_ao_wait_6476557354133489_6476557354133489_0_false_false() -> bool:
 	return ao_wait(settled: false,present: false,at: 6476557354133489,now: 0)==18446744073709551615
-pub fn test_ao_wait_6476557354133489_0_true_true() -> bool:
+pub fn test_ao_wait_6476557354133489_6476557354133489_0_true_true() -> bool:
 	return ao_wait(settled: true,present: true,at: 6476557354133489,now: 0)==18446744073709551615
-pub fn test_ao_wait_6476557354133489_0_false_true() -> bool:
+pub fn test_ao_wait_6476557354133489_6476557354133489_0_false_true() -> bool:
 	return ao_wait(settled: false,present: true,at: 6476557354133489,now: 0)==6476557354133489
-pub fn test_ao_wait_6476557354133489_0_true_false() -> bool:
+pub fn test_ao_wait_6476557354133489_6476557354133489_0_true_false() -> bool:
 	return ao_wait(settled: true,present: false,at: 6476557354133489,now: 0)==18446744073709551615
-pub fn test_ao_wait_12587578011102009_12587578011102009_false_false() -> bool:
+pub fn test_ao_wait_6476557354133489_6476557354133490_1_false_false() -> bool:
+	return ao_wait(settled: false,present: false,at: 6476557354133490,now: 1)==18446744073709551615
+pub fn test_ao_wait_6476557354133489_6476557354133490_1_true_true() -> bool:
+	return ao_wait(settled: true,present: true,at: 6476557354133490,now: 1)==18446744073709551615
+pub fn test_ao_wait_6476557354133489_6476557354133490_1_false_true() -> bool:
+	return ao_wait(settled: false,present: true,at: 6476557354133490,now: 1)==6476557354133489
+pub fn test_ao_wait_6476557354133489_6476557354133490_1_true_false() -> bool:
+	return ao_wait(settled: true,present: false,at: 6476557354133490,now: 1)==18446744073709551615
+pub fn test_ao_wait_12587578011102009_0_12587578011102009_false_false() -> bool:
 	return ao_wait(settled: false,present: false,at: 0,now: 12587578011102009)==18446744073709551615
-pub fn test_ao_wait_12587578011102009_12587578011102009_true_true() -> bool:
+pub fn test_ao_wait_12587578011102009_0_12587578011102009_true_true() -> bool:
 	return ao_wait(settled: true,present: true,at: 0,now: 12587578011102009)==18446744073709551615
-pub fn test_ao_wait_12587578011102009_12587578011102009_false_true() -> bool:
+pub fn test_ao_wait_12587578011102009_0_12587578011102009_false_true() -> bool:
 	return ao_wait(settled: false,present: true,at: 0,now: 12587578011102009)==0
-pub fn test_ao_wait_12587578011102009_12587578011102009_true_false() -> bool:
+pub fn test_ao_wait_12587578011102009_0_12587578011102009_true_false() -> bool:
 	return ao_wait(settled: true,present: false,at: 0,now: 12587578011102009)==18446744073709551615
-pub fn test_ao_wait_12587578011102009_0_false_false() -> bool:
+pub fn test_ao_wait_12587578011102009_12587578011102009_0_false_false() -> bool:
 	return ao_wait(settled: false,present: false,at: 12587578011102009,now: 0)==18446744073709551615
-pub fn test_ao_wait_12587578011102009_0_true_true() -> bool:
+pub fn test_ao_wait_12587578011102009_12587578011102009_0_true_true() -> bool:
 	return ao_wait(settled: true,present: true,at: 12587578011102009,now: 0)==18446744073709551615
-pub fn test_ao_wait_12587578011102009_0_false_true() -> bool:
+pub fn test_ao_wait_12587578011102009_12587578011102009_0_false_true() -> bool:
 	return ao_wait(settled: false,present: true,at: 12587578011102009,now: 0)==12587578011102009
-pub fn test_ao_wait_12587578011102009_0_true_false() -> bool:
+pub fn test_ao_wait_12587578011102009_12587578011102009_0_true_false() -> bool:
 	return ao_wait(settled: true,present: false,at: 12587578011102009,now: 0)==18446744073709551615
-pub fn test_ao_wait_2569252623305851_2569252623305851_false_false() -> bool:
+pub fn test_ao_wait_12587578011102009_12587578011102010_1_false_false() -> bool:
+	return ao_wait(settled: false,present: false,at: 12587578011102010,now: 1)==18446744073709551615
+pub fn test_ao_wait_12587578011102009_12587578011102010_1_true_true() -> bool:
+	return ao_wait(settled: true,present: true,at: 12587578011102010,now: 1)==18446744073709551615
+pub fn test_ao_wait_12587578011102009_12587578011102010_1_false_true() -> bool:
+	return ao_wait(settled: false,present: true,at: 12587578011102010,now: 1)==12587578011102009
+pub fn test_ao_wait_12587578011102009_12587578011102010_1_true_false() -> bool:
+	return ao_wait(settled: true,present: false,at: 12587578011102010,now: 1)==18446744073709551615
+pub fn test_ao_wait_2569252623305851_0_2569252623305851_false_false() -> bool:
 	return ao_wait(settled: false,present: false,at: 0,now: 2569252623305851)==18446744073709551615
-pub fn test_ao_wait_2569252623305851_2569252623305851_true_true() -> bool:
+pub fn test_ao_wait_2569252623305851_0_2569252623305851_true_true() -> bool:
 	return ao_wait(settled: true,present: true,at: 0,now: 2569252623305851)==18446744073709551615
-pub fn test_ao_wait_2569252623305851_2569252623305851_false_true() -> bool:
+pub fn test_ao_wait_2569252623305851_0_2569252623305851_false_true() -> bool:
 	return ao_wait(settled: false,present: true,at: 0,now: 2569252623305851)==0
-pub fn test_ao_wait_2569252623305851_2569252623305851_true_false() -> bool:
+pub fn test_ao_wait_2569252623305851_0_2569252623305851_true_false() -> bool:
 	return ao_wait(settled: true,present: false,at: 0,now: 2569252623305851)==18446744073709551615
-pub fn test_ao_wait_2569252623305851_0_false_false() -> bool:
+pub fn test_ao_wait_2569252623305851_2569252623305851_0_false_false() -> bool:
 	return ao_wait(settled: false,present: false,at: 2569252623305851,now: 0)==18446744073709551615
-pub fn test_ao_wait_2569252623305851_0_true_true() -> bool:
+pub fn test_ao_wait_2569252623305851_2569252623305851_0_true_true() -> bool:
 	return ao_wait(settled: true,present: true,at: 2569252623305851,now: 0)==18446744073709551615
-pub fn test_ao_wait_2569252623305851_0_false_true() -> bool:
+pub fn test_ao_wait_2569252623305851_2569252623305851_0_false_true() -> bool:
 	return ao_wait(settled: false,present: true,at: 2569252623305851,now: 0)==2569252623305851
-pub fn test_ao_wait_2569252623305851_0_true_false() -> bool:
+pub fn test_ao_wait_2569252623305851_2569252623305851_0_true_false() -> bool:
 	return ao_wait(settled: true,present: false,at: 2569252623305851,now: 0)==18446744073709551615
-pub fn test_ao_wait_9135942847638969_9135942847638969_false_false() -> bool:
+pub fn test_ao_wait_2569252623305851_2569252623305852_1_false_false() -> bool:
+	return ao_wait(settled: false,present: false,at: 2569252623305852,now: 1)==18446744073709551615
+pub fn test_ao_wait_2569252623305851_2569252623305852_1_true_true() -> bool:
+	return ao_wait(settled: true,present: true,at: 2569252623305852,now: 1)==18446744073709551615
+pub fn test_ao_wait_2569252623305851_2569252623305852_1_false_true() -> bool:
+	return ao_wait(settled: false,present: true,at: 2569252623305852,now: 1)==2569252623305851
+pub fn test_ao_wait_2569252623305851_2569252623305852_1_true_false() -> bool:
+	return ao_wait(settled: true,present: false,at: 2569252623305852,now: 1)==18446744073709551615
+pub fn test_ao_wait_9135942847638969_0_9135942847638969_false_false() -> bool:
 	return ao_wait(settled: false,present: false,at: 0,now: 9135942847638969)==18446744073709551615
-pub fn test_ao_wait_9135942847638969_9135942847638969_true_true() -> bool:
+pub fn test_ao_wait_9135942847638969_0_9135942847638969_true_true() -> bool:
 	return ao_wait(settled: true,present: true,at: 0,now: 9135942847638969)==18446744073709551615
-pub fn test_ao_wait_9135942847638969_9135942847638969_false_true() -> bool:
+pub fn test_ao_wait_9135942847638969_0_9135942847638969_false_true() -> bool:
 	return ao_wait(settled: false,present: true,at: 0,now: 9135942847638969)==0
-pub fn test_ao_wait_9135942847638969_9135942847638969_true_false() -> bool:
+pub fn test_ao_wait_9135942847638969_0_9135942847638969_true_false() -> bool:
 	return ao_wait(settled: true,present: false,at: 0,now: 9135942847638969)==18446744073709551615
-pub fn test_ao_wait_9135942847638969_0_false_false() -> bool:
+pub fn test_ao_wait_9135942847638969_9135942847638969_0_false_false() -> bool:
 	return ao_wait(settled: false,present: false,at: 9135942847638969,now: 0)==18446744073709551615
-pub fn test_ao_wait_9135942847638969_0_true_true() -> bool:
+pub fn test_ao_wait_9135942847638969_9135942847638969_0_true_true() -> bool:
 	return ao_wait(settled: true,present: true,at: 9135942847638969,now: 0)==18446744073709551615
-pub fn test_ao_wait_9135942847638969_0_false_true() -> bool:
+pub fn test_ao_wait_9135942847638969_9135942847638969_0_false_true() -> bool:
 	return ao_wait(settled: false,present: true,at: 9135942847638969,now: 0)==9135942847638969
-pub fn test_ao_wait_9135942847638969_0_true_false() -> bool:
+pub fn test_ao_wait_9135942847638969_9135942847638969_0_true_false() -> bool:
 	return ao_wait(settled: true,present: false,at: 9135942847638969,now: 0)==18446744073709551615
-pub fn test_ao_wait_431485100058522_431485100058522_false_false() -> bool:
+pub fn test_ao_wait_9135942847638969_9135942847638970_1_false_false() -> bool:
+	return ao_wait(settled: false,present: false,at: 9135942847638970,now: 1)==18446744073709551615
+pub fn test_ao_wait_9135942847638969_9135942847638970_1_true_true() -> bool:
+	return ao_wait(settled: true,present: true,at: 9135942847638970,now: 1)==18446744073709551615
+pub fn test_ao_wait_9135942847638969_9135942847638970_1_false_true() -> bool:
+	return ao_wait(settled: false,present: true,at: 9135942847638970,now: 1)==9135942847638969
+pub fn test_ao_wait_9135942847638969_9135942847638970_1_true_false() -> bool:
+	return ao_wait(settled: true,present: false,at: 9135942847638970,now: 1)==18446744073709551615
+pub fn test_ao_wait_431485100058522_0_431485100058522_false_false() -> bool:
 	return ao_wait(settled: false,present: false,at: 0,now: 431485100058522)==18446744073709551615
-pub fn test_ao_wait_431485100058522_431485100058522_true_true() -> bool:
+pub fn test_ao_wait_431485100058522_0_431485100058522_true_true() -> bool:
 	return ao_wait(settled: true,present: true,at: 0,now: 431485100058522)==18446744073709551615
-pub fn test_ao_wait_431485100058522_431485100058522_false_true() -> bool:
+pub fn test_ao_wait_431485100058522_0_431485100058522_false_true() -> bool:
 	return ao_wait(settled: false,present: true,at: 0,now: 431485100058522)==0
-pub fn test_ao_wait_431485100058522_431485100058522_true_false() -> bool:
+pub fn test_ao_wait_431485100058522_0_431485100058522_true_false() -> bool:
 	return ao_wait(settled: true,present: false,at: 0,now: 431485100058522)==18446744073709551615
-pub fn test_ao_wait_431485100058522_0_false_false() -> bool:
+pub fn test_ao_wait_431485100058522_431485100058522_0_false_false() -> bool:
 	return ao_wait(settled: false,present: false,at: 431485100058522,now: 0)==18446744073709551615
-pub fn test_ao_wait_431485100058522_0_true_true() -> bool:
+pub fn test_ao_wait_431485100058522_431485100058522_0_true_true() -> bool:
 	return ao_wait(settled: true,present: true,at: 431485100058522,now: 0)==18446744073709551615
-pub fn test_ao_wait_431485100058522_0_false_true() -> bool:
+pub fn test_ao_wait_431485100058522_431485100058522_0_false_true() -> bool:
 	return ao_wait(settled: false,present: true,at: 431485100058522,now: 0)==431485100058522
-pub fn test_ao_wait_431485100058522_0_true_false() -> bool:
+pub fn test_ao_wait_431485100058522_431485100058522_0_true_false() -> bool:
 	return ao_wait(settled: true,present: false,at: 431485100058522,now: 0)==18446744073709551615
-pub fn test_ao_wait_2358004677815689_2358004677815689_false_false() -> bool:
+pub fn test_ao_wait_431485100058522_431485100058523_1_false_false() -> bool:
+	return ao_wait(settled: false,present: false,at: 431485100058523,now: 1)==18446744073709551615
+pub fn test_ao_wait_431485100058522_431485100058523_1_true_true() -> bool:
+	return ao_wait(settled: true,present: true,at: 431485100058523,now: 1)==18446744073709551615
+pub fn test_ao_wait_431485100058522_431485100058523_1_false_true() -> bool:
+	return ao_wait(settled: false,present: true,at: 431485100058523,now: 1)==431485100058522
+pub fn test_ao_wait_431485100058522_431485100058523_1_true_false() -> bool:
+	return ao_wait(settled: true,present: false,at: 431485100058523,now: 1)==18446744073709551615
+pub fn test_ao_wait_2358004677815689_0_2358004677815689_false_false() -> bool:
 	return ao_wait(settled: false,present: false,at: 0,now: 2358004677815689)==18446744073709551615
-pub fn test_ao_wait_2358004677815689_2358004677815689_true_true() -> bool:
+pub fn test_ao_wait_2358004677815689_0_2358004677815689_true_true() -> bool:
 	return ao_wait(settled: true,present: true,at: 0,now: 2358004677815689)==18446744073709551615
-pub fn test_ao_wait_2358004677815689_2358004677815689_false_true() -> bool:
+pub fn test_ao_wait_2358004677815689_0_2358004677815689_false_true() -> bool:
 	return ao_wait(settled: false,present: true,at: 0,now: 2358004677815689)==0
-pub fn test_ao_wait_2358004677815689_2358004677815689_true_false() -> bool:
+pub fn test_ao_wait_2358004677815689_0_2358004677815689_true_false() -> bool:
 	return ao_wait(settled: true,present: false,at: 0,now: 2358004677815689)==18446744073709551615
-pub fn test_ao_wait_2358004677815689_0_false_false() -> bool:
+pub fn test_ao_wait_2358004677815689_2358004677815689_0_false_false() -> bool:
 	return ao_wait(settled: false,present: false,at: 2358004677815689,now: 0)==18446744073709551615
-pub fn test_ao_wait_2358004677815689_0_true_true() -> bool:
+pub fn test_ao_wait_2358004677815689_2358004677815689_0_true_true() -> bool:
 	return ao_wait(settled: true,present: true,at: 2358004677815689,now: 0)==18446744073709551615
-pub fn test_ao_wait_2358004677815689_0_false_true() -> bool:
+pub fn test_ao_wait_2358004677815689_2358004677815689_0_false_true() -> bool:
 	return ao_wait(settled: false,present: true,at: 2358004677815689,now: 0)==2358004677815689
-pub fn test_ao_wait_2358004677815689_0_true_false() -> bool:
+pub fn test_ao_wait_2358004677815689_2358004677815689_0_true_false() -> bool:
 	return ao_wait(settled: true,present: false,at: 2358004677815689,now: 0)==18446744073709551615
-pub fn test_ao_wait_7928634801073377_7928634801073377_false_false() -> bool:
+pub fn test_ao_wait_2358004677815689_2358004677815690_1_false_false() -> bool:
+	return ao_wait(settled: false,present: false,at: 2358004677815690,now: 1)==18446744073709551615
+pub fn test_ao_wait_2358004677815689_2358004677815690_1_true_true() -> bool:
+	return ao_wait(settled: true,present: true,at: 2358004677815690,now: 1)==18446744073709551615
+pub fn test_ao_wait_2358004677815689_2358004677815690_1_false_true() -> bool:
+	return ao_wait(settled: false,present: true,at: 2358004677815690,now: 1)==2358004677815689
+pub fn test_ao_wait_2358004677815689_2358004677815690_1_true_false() -> bool:
+	return ao_wait(settled: true,present: false,at: 2358004677815690,now: 1)==18446744073709551615
+pub fn test_ao_wait_7928634801073377_0_7928634801073377_false_false() -> bool:
 	return ao_wait(settled: false,present: false,at: 0,now: 7928634801073377)==18446744073709551615
-pub fn test_ao_wait_7928634801073377_7928634801073377_true_true() -> bool:
+pub fn test_ao_wait_7928634801073377_0_7928634801073377_true_true() -> bool:
 	return ao_wait(settled: true,present: true,at: 0,now: 7928634801073377)==18446744073709551615
-pub fn test_ao_wait_7928634801073377_7928634801073377_false_true() -> bool:
+pub fn test_ao_wait_7928634801073377_0_7928634801073377_false_true() -> bool:
 	return ao_wait(settled: false,present: true,at: 0,now: 7928634801073377)==0
-pub fn test_ao_wait_7928634801073377_7928634801073377_true_false() -> bool:
+pub fn test_ao_wait_7928634801073377_0_7928634801073377_true_false() -> bool:
 	return ao_wait(settled: true,present: false,at: 0,now: 7928634801073377)==18446744073709551615
-pub fn test_ao_wait_7928634801073377_0_false_false() -> bool:
+pub fn test_ao_wait_7928634801073377_7928634801073377_0_false_false() -> bool:
 	return ao_wait(settled: false,present: false,at: 7928634801073377,now: 0)==18446744073709551615
-pub fn test_ao_wait_7928634801073377_0_true_true() -> bool:
+pub fn test_ao_wait_7928634801073377_7928634801073377_0_true_true() -> bool:
 	return ao_wait(settled: true,present: true,at: 7928634801073377,now: 0)==18446744073709551615
-pub fn test_ao_wait_7928634801073377_0_false_true() -> bool:
+pub fn test_ao_wait_7928634801073377_7928634801073377_0_false_true() -> bool:
 	return ao_wait(settled: false,present: true,at: 7928634801073377,now: 0)==7928634801073377
-pub fn test_ao_wait_7928634801073377_0_true_false() -> bool:
+pub fn test_ao_wait_7928634801073377_7928634801073377_0_true_false() -> bool:
 	return ao_wait(settled: true,present: false,at: 7928634801073377,now: 0)==18446744073709551615
+pub fn test_ao_wait_7928634801073377_7928634801073378_1_false_false() -> bool:
+	return ao_wait(settled: false,present: false,at: 7928634801073378,now: 1)==18446744073709551615
+pub fn test_ao_wait_7928634801073377_7928634801073378_1_true_true() -> bool:
+	return ao_wait(settled: true,present: true,at: 7928634801073378,now: 1)==18446744073709551615
+pub fn test_ao_wait_7928634801073377_7928634801073378_1_false_true() -> bool:
+	return ao_wait(settled: false,present: true,at: 7928634801073378,now: 1)==7928634801073377
+pub fn test_ao_wait_7928634801073377_7928634801073378_1_true_false() -> bool:
+	return ao_wait(settled: true,present: false,at: 7928634801073378,now: 1)==18446744073709551615

@@ -3,15 +3,16 @@ use std::time::{Duration, Instant};
 
 fn main() {
     headers();
+    records();
     let epoch = Instant::now();
     let mut seed = 417u64;
     // tests/lifecycle.rs idle_law, a_request_in_flight_with_no_deadline...
     for delta in [0,1,5_000_000, u32::MAX as u64, 1 << 42].into_iter()
         .chain((0..8).map(|_| {seed=seed.wrapping_mul(6364136223846793005).wrapping_add(1); seed >> 10})) {
-        for (at,now) in [(0,delta),(delta,0)] {
+        for (at,now) in [(0,delta),(delta,0),(delta+1,1)] {
             for (s,p) in [(false,false),(true,true),(false,true),(true,false)] {
                 let answer=wait_ns(s,p.then_some(epoch+Duration::from_nanos(at)),epoch+Duration::from_nanos(now));
-                println!("pub fn test_ao_wait_{delta}_{now}_{s}_{p}() -> bool:\n\treturn ao_wait(settled: {s},present: {p},at: {at},now: {now})=={answer}");
+                println!("pub fn test_ao_wait_{delta}_{at}_{now}_{s}_{p}() -> bool:\n\treturn ao_wait(settled: {s},present: {p},at: {at},now: {now})=={answer}");
             }
             if delta==0 {break}
         }
@@ -60,3 +61,67 @@ fn headers() {
         } else {println!("\treturn n== -1");}
     }
 }
+
+fn records(){
+    use exact_apple_account_origin::{write_record,read_record,RECORD};
+    let mut config=fixture::config();
+    let good=write_record(&config,&[]);
+    let mut cases=vec![good.clone(),good.replace("/token","/token").replace("https://id.example/token","ftp://id.example/token"),
+        good.replace('\n',"\r\n"),format!("{good}\0"),format!("{good}\n"),format!("{good}\n../invalid grant"),
+        format!("{good}\nnotes.key\nnotes.key\nauth.access_token"),good.replace("openid profile","  openid  profile  ")];
+    for i in 0..7 {
+        let mut parts: Vec<_>=good.split('\n').collect();
+        cases.push(parts[..i].join("\n"));
+        parts[i]="";
+        cases.push(parts.join("\n"));
+        parts[i]="a\u{85}";
+        cases.push(parts.join("\n"));
+    }
+    for (i,grants) in [vec!["notes.key".into()],vec![],vec!["a".into(),"b".into()]].into_iter().enumerate(){
+        let record=write_record(&config,&grants);
+        cases.push(record.clone());
+        let mut body=String::new();
+        let mut ends=vec![];
+        for part in [&config.issuer,&config.authorization_endpoint,&config.token_endpoint,&config.client_id,&config.callback_uri,&config.access_secret]
+            .into_iter().chain(&config.scopes).chain(&grants){
+            body.push_str(part); ends.push(body.len());
+        }
+        println!("pub fn test_ao_write_{i}() -> bool:\n\tvar dst: FixedArray[u8,{}]=fixed_new()\n\tvar ends: FixedArray[u32,{}]=fixed_new()",record.len(),ends.len());
+        for (j,end) in ends.iter().enumerate(){println!("\tends[{j}]={end}");}
+        println!("\tif ao_write(data: {},ends: ends.as_slice(),scopes: {},edit dst: dst.as_mut_slice())!={}: return false\n\treturn dst.as_slice().eq_at(0,{})",literal(body.as_bytes()),config.scopes.len(),record.len(),literal(record.as_bytes()));
+        config.scopes.clear();
+    }
+    config.client_id="legit\ncom.hijack.example:/cb\nevil.secret\nopenid\nevil.grant".into();
+    config.scopes=vec!["openid".into(),"profile".into()];
+    cases.push(write_record(&config,&[]));
+    for (i,input) in cases.iter().enumerate(){
+        let result=read_record(input);
+        println!("pub fn test_ao_record_{i}() -> bool:\n\tlet s={}\n\tvar fields: FixedArray[u64,32]=fixed_new()\n\tlet n=ao_record(s:,edit fields: fields.as_mut_slice())",literal(input.as_bytes()));
+        if let Err(err)=&result{
+            if err.contains("forbidden"){println!("\treturn n== -8");continue}
+            if let Some(idx)=RECORD.iter().position(|k|err.contains(&format!("has no `{k}`"))){
+                println!("\treturn n== -{}",idx+1);continue
+            }
+        }
+        println!("\tif n<7: return false\n\tlet tag=ao_check_config(s:,fields: fields.as_slice().take(as_u32(n)))");
+        match result {
+            Ok((cfg,grants))=>{
+                println!("\tif tag!=0 or n!={}: return false",7+cfg.scopes.len());
+                for (j,v) in [&cfg.issuer,&cfg.authorization_endpoint,&cfg.token_endpoint,&cfg.client_id,&cfg.callback_uri,&cfg.access_secret].into_iter().chain(&cfg.scopes).enumerate(){
+                    println!("\tif not ao_same(s:,span: fields[{}],expected: {}): return false",if j<6{j}else{j+1},literal(v.as_bytes()));
+                }
+                println!("\tvar g: FixedArray[u64,16]=fixed_new()\n\tif ao_grants(s:,secret: fields[5],scopes: fields[6],edit grants: g.as_mut_slice())!={}: return false",grants.len());
+                for (j,v) in grants.iter().enumerate(){println!("\tif not ao_same(s:,span: g[{j}],expected: {}): return false",literal(v.as_bytes()));}
+                println!("\treturn true");
+            }
+            Err(err) if err.starts_with("invalid_config. ")=>{
+                println!("\tvar msg: FixedArray[u8,128]=fixed_new()\n\tlet size=oa_help(tag:,edit dst: msg.as_mut_slice())\n\treturn gr_eq(a: msg.as_slice().take(size),b: {})",literal(err["invalid_config. ".len()..].as_bytes()));
+            }
+            Err(err)=>{
+                let code=if err.contains("empty grant") {-11} else {assert!(err.contains("invalid grant"));-12};
+                println!("\tvar g: FixedArray[u64,16]=fixed_new()\n\treturn tag==0 and ao_grants(s:,secret: fields[5],scopes: fields[6],edit grants: g.as_mut_slice())== {code}");
+            }
+        }
+    }
+}
+mod fixture {include!("fixture.rs.inc");}

@@ -61,3 +61,28 @@ Rust strings. Substantial waste on long fields warrants a later sizing
 pass. The gr_utf8 and gr_put helpers come from grants, base text from
 snapshot 006 and the grant policy from secrets. No compiler change is
 needed for this representation.
+
+## Launch
+
+[observed] read_record and write_record work over borrowed byte banks
+and integer spans. A global CR or NUL error wins before missing fields,
+then the OAuth validation runs, then grants. The configuration validator
+imports the existing auth/oauth declarations and the grants Unicode and
+origin helpers. The module join in oracle/join.py selects whole declarations
+from unchanged files following the OAuth lane. It needs oa_digits from
+record and base_digits from number. Initial incomplete joins reported
+LSR0102 on each in turn. Joining the entire number module without fields
+also reported LSR0101 on base_Width and base_Decimal. Selecting the
+one needed declaration avoided a duplicate types file.
+
+[observed] The first wait mutation run accepted addition instead of
+subtraction because all earlier samples had a zero operand. The expanded
+fixture includes nonzero origins. Including both samples in the test
+name resolved an LSR0102 duplicate at delta 1. On the launch overlay,
+211 checks passed on the three native/Pilot arms and Wasm. The Rust suite
+passed with 37 test threads entering K. The original host creates the
+product, path, handles and entropy and renders the public String results.
+Scratch for validation scales with the input, up to 54 times the byte
+length plus framing and spans in the adapter. This has no demonstrated
+memory or speed parity. Treat the 32-bit workspace limit and the OAuth
+port's URL coverage as unresolved. No new language proposal.

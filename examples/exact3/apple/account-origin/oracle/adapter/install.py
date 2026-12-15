@@ -67,4 +67,14 @@ def install(crate, work):
     ffi=ffi.replace('(Ok(status), Some(headers)) => Answer::Response {\n            status,\n            headers,','0 => Answer::Response {\n            status:status as u16,\n            headers:headers.unwrap(),')
     ffi=ffi.replace('(Ok(_), None) =>','1 =>').replace('(Err(_), _) =>','kind =>').replace('kind: match status','kind: match kind').replace('-2 => FailureKind','2 => FailureKind').replace('-3 => FailureKind','3 => FailureKind')
     (src/'ffi.rs').write_text(ffi)
+    launch=(src/'launch.rs').read_text()
+    launch=part(launch,'pub fn read_record','/// Everything the door opens',(here/'record.rs').read_text())
+    launch=launch.replace('let row_pairs = exact_apple_session::plan_has_list(opened.plan())','''let list = exact_apple_session::plan_has_list(opened.plan());
+        #[cfg(target_os = "android")]
+        let list = false;
+        let mut policy=[0;2];
+        let pairs=crate::k::ao_launch(list,&mut policy).unwrap();
+        #[cfg(not(target_os = "android"))]
+        let row_pairs = pairs''').replace('session: SESSION,','session: policy[0],').replace('silent: SILENT,','silent: Duration::from_secs(policy[1]),')
+    (src/'launch.rs').write_text(launch)
     return trace
