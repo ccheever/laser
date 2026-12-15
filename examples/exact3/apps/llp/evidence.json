@@ -32,6 +32,13 @@
         "counts": []
       },
       {
+        "command": "./limits",
+        "exit": 0,
+        "counts": [
+          "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished"
+        ]
+      },
+      {
         "command": "rustc --edition=2021 -O ./oracle/ref.rs -L dependency=$WORK/deps -o reference --extern llp_terminal=$CARGO_TARGET_DIR/debug/build/llp-terminal/6eebf5f3cd0a90ed/out/libllp_terminal-6eebf5f3cd0a90ed.rlib --extern exact_terminal=$CARGO_TARGET_DIR/debug/build/exact-terminal/a47ebeedf34804b6/out/libexact_terminal-a47ebeedf34804b6.rlib --extern exact_plan=$CARGO_TARGET_DIR/debug/build/exact-plan/498f8963d9e05e2d/out/libexact_plan-498f8963d9e05e2d.rlib",
         "exit": 0,
         "counts": []
@@ -50,7 +57,7 @@
         "command": "./generated",
         "exit": 0,
         "counts": [
-          "matched 1000000 generated LLP numbers and occurrence counts"
+          "matched 1000000 generated LLP numbers and occurrence counts and 1112064 Unicode scalars"
         ]
       },
       {
@@ -202,6 +209,11 @@
     ],
     "3": [
       {
+        "command": "rustc --edition=2021 -O ./oracle/limits.rs -L dependency=$WORK/deps -o limits --test",
+        "exit": 0,
+        "counts": []
+      },
+      {
         "command": "rustc --edition=2021 -O ./oracle/adapter/lib.rs -L dependency=$WORK/deps -o libllp_terminal.rlib --crate-name llp_terminal --crate-type=rlib -L . -lstatic=md --extern exact_plan=$CARGO_TARGET_DIR/debug/build/exact-plan/498f8963d9e05e2d/out/libexact_plan-498f8963d9e05e2d.rlib --extern exact_terminal=$CARGO_TARGET_DIR/debug/build/exact-terminal/a47ebeedf34804b6/out/libexact_terminal-a47ebeedf34804b6.rlib --extern contract=$CARGO_TARGET_DIR/debug/build/contract/902e9af6ab29d680/out/libcontract-902e9af6ab29d680.rlib",
         "exit": 0,
         "counts": []
@@ -235,7 +247,8 @@
       }
     ]
   },
-  "compiler_command": "git -C $(dirname $(realpath \"$LASER\")) rev-parse HEAD",
+  "compiler_command": "LASER_PIN or K_PIN from the compiler environment",
+  "compiler_checkout": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "declarations": 67,
   "lean": {
@@ -248,30 +261,40 @@
     "approved": 1843,
     "residual": 4385
   },
-  "generated": "matched 1000000 generated LLP numbers and occurrence counts",
+  "generated": "matched 1000000 generated LLP numbers and occurrence counts and 1112064 Unicode scalars",
   "vectors": 85,
   "parity_tests": 89,
   "mutations": 13,
   "adapter_vectors": 85,
   "early_returns": [
     {
-      "method": "count_ci",
+      "method": "corpus.rs::count_ci",
       "exit": 0,
       "matched": false
     },
     {
-      "method": "parse_llp_number",
+      "method": "corpus.rs::parse_llp_number",
       "exit": 0,
       "matched": false
     },
     {
-      "method": "scan_corpus",
+      "method": "corpus.rs::scan_corpus",
       "exit": 101,
       "matched": false
     },
     {
-      "method": "call",
+      "method": "lib.rs::call",
       "exit": 101,
+      "matched": false
+    },
+    {
+      "method": "corpus.rs::discover_default_root",
+      "exit": 101,
+      "matched": false
+    },
+    {
+      "method": "lib.rs::starting_at",
+      "exit": 0,
       "matched": false
     }
   ],
@@ -281,6 +304,67 @@
       "laser build edges.lsrk --target=wasm32 --release --lean --wasm-ld-arg -zstack-size=1048576",
       "node ./oracle/wasm.js edges.wasm"
     ],
-    "native_and_wasm": 5
+    "native_and_wasm": 6
+  },
+  "runtime_reach": {
+    "commands": [
+      "laser build trace.lsrk --dev --lean --emit-abi trace",
+      "clang -std=c11 -ffp-contract=off -O0 -Itrace hits.c -lm -o hits",
+      "./hits"
+    ],
+    "tests": 95,
+    "executed": [
+      "llp_append",
+      "llp_before",
+      "llp_begin",
+      "llp_block",
+      "llp_blocks",
+      "llp_boolean",
+      "llp_chars",
+      "llp_count",
+      "llp_dec",
+      "llp_directory",
+      "llp_document",
+      "llp_end",
+      "llp_entry",
+      "llp_eq",
+      "llp_error",
+      "llp_fold",
+      "llp_id",
+      "llp_index",
+      "llp_left",
+      "llp_link",
+      "llp_locate",
+      "llp_lower",
+      "llp_neighbors",
+      "llp_num",
+      "llp_number",
+      "llp_order",
+      "llp_page",
+      "llp_page_row",
+      "llp_para",
+      "llp_parent",
+      "llp_probe",
+      "llp_rank",
+      "llp_raw",
+      "llp_reader",
+      "llp_reference",
+      "llp_remember",
+      "llp_request",
+      "llp_result",
+      "llp_results",
+      "llp_right",
+      "llp_root",
+      "llp_scan",
+      "llp_start",
+      "llp_starts",
+      "llp_str",
+      "llp_table",
+      "llp_tag",
+      "llp_text",
+      "llp_trimmed",
+      "llp_until"
+    ],
+    "unreached": []
   }
 }
