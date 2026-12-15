@@ -1,6 +1,6 @@
 """Use only a scratch tree. Keep the original unit and integration tests."""
 from pathlib import Path
-import os, sys, shutil, re, subprocess, json
+import ast, os, sys, shutil, re, subprocess, json
 from collections import Counter
 
 adapter=Path('oracle/adapter')
@@ -14,10 +14,20 @@ def patch(tree,rust):
     (src/'expr_calls.rs').write_text(c[:c.index('pub(crate) const fn check')]+
         (adapter/'calls.rs').read_text()+c[c.index('#[cfg(test)]'):])
     h=read('expr_helpers.rs')
+    # Bind immutable K source bytes, with no Rust generation or runtime
+    # cache. The original API and its unit tests borrow &'static str.
+    backing=[]
+    for i,literal in re.findall(r'(?m)^const WEB_LOWER_JS_(\d+): Slice\[u8\]=(b".*")$',Path('expr_helpers.lsrk').read_text()):
+        assert int(i)==len(backing)
+        name='helper-'+i+'.txt'
+        (src/name).write_bytes(ast.literal_eval(literal))
+        backing.append(f'include_str!("{name}")')
+    assert len(backing)==18
+    literals="const JS: [&str;18]=["+",".join(backing)+"];\n"
     (src/'expr_helpers.rs').write_text('use super::{Checked, Plan, Stdlib};\n'+
         h[h.index('#[derive'):h.index('impl Helper')]+
         'impl Helper {\n'+h[h.index('    pub(crate) const ALL'):h.index('    pub(crate) fn require')]+'}\n'+
-        (adapter/'helpers.rs').read_text())
+        literals+(adapter/'helpers.rs').read_text())
     w=read('witness.rs')
     w=w[:w.index('fn build_witness_with_digest(')]+(adapter/'publish.rs').read_text()+(adapter/'witness.rs').read_text()+w[w.index('/// Validate a build-time'):]
     w=w[:w.index('    let actual_artifact =')]+(adapter/'validate_plan.rs').read_text()+(adapter/'validate.rs').read_text()
