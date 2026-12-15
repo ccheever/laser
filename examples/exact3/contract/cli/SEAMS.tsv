@@ -9,7 +9,7 @@ BakeEval	storage	contract/cli/src/bake/mod.rs,contract/cli/src/bake/tree.rs	1842
 BakeFrame	payload	contract/cli/src/bake/mod.rs,contract/cli/src/bake/tree.rs	1842	published
 TreeBuilder	object	contract/cli/src/bake/mod.rs,contract/cli/src/bake/tree.rs	1842	published
 TreeBuilder::sites	map	contract/cli/src/bake/mod.rs,contract/cli/src/bake/tree.rs	1842	published
-PureAssertScope	object	contract/cli/src/route_pages.rs,contract/cli/src/vnext.rs	1608	open
+PureAssertScope	object	contract/cli/src/route_pages.rs,contract/cli/src/vnext.rs	1608	published
 PureAssertScope::derive_cache	map	contract/cli/src/route_pages.rs,contract/cli/src/vnext.rs	1608	open
 retained::Retained	storage	contract/cli/tests/it/forma_rows_bound.rs,contract/cli/tests/it/forma_rows_check.rs	1606	open
 BakeScope	callback	contract/cli/src/bake/mod.rs	1422	open

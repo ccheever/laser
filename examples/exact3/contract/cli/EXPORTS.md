@@ -180,3 +180,15 @@ The site table has one `CliViewSite` per view with one u32 node ID.
 | --- | --- |
 | `cli_view_site_add` | Allocate a view and its site together. Return zero without advancing the builder on failure. |
 | `cli_view_site_get` | Return the node for a one-based view or the absent sentinel. |
+
+## Pure assertion scope
+
+[pure_scope.lsrk](shared/pure_scope.lsrk) uses `CliPureAssertScope`
+and `CliResult`. The two predicates are named operations selected by the
+caller. Code, value and plan IDs refer to the original owner's tables.
+
+| Operation | Contract |
+| --- | --- |
+| `cli_pure_new` | Bind a plan and fresh derive cache. |
+| `cli_pure_slot` | Admit only exact locale and format slot names. Status 4 asks for execution of the returned code in a new scope. |
+| `cli_pure_derive` | Return a cache hit before consulting the plan. On a miss admit only the data prefix. Run the returned code in the current scope. Malformed results carry the original program counter. |

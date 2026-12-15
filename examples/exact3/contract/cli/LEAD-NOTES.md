@@ -40,6 +40,14 @@ operations. See `oracle/app.py` for both skipped and replaced calls.
 
 ## assertions
 
+In `src/vnext.rs` and `src/route_pages.rs` import
+`shared/pure_scope.lsrk`. Replace `PureAssertScope::new` with
+`cli_pure_new`. Feed the slot name, initial code or absent ID and
+program counter into `cli_pure_slot`. A slot request uses a fresh
+cache. For derives use `cli_pure_derive` with the current cache. On
+status 1 return the malformed trap with the supplied program counter.
+Execution and typed values still need the evaluator and plan leases.
+
 Import `shared/source_table.lsrk`. In `src/vnext.rs`, replace `srcs.resolve` by
 `cli_source_resolve` before serializing the query's error. It changes
 the primary file even when the previous diagnostic had a file.
@@ -309,3 +317,6 @@ The audit rejected 40 of 40 changes with no timeouts.
 
 The `view_sites.lsrk` join on 335a4d45 passed 28 cases on each target.
 The audit rejected 31 of 31 changes with no timeouts.
+
+The `pure_scope.lsrk` join on 335a4d45 passed 29 cases on each target.
+The audit rejected 40 of 40 changes with no timeouts.
