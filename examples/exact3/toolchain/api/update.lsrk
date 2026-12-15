@@ -1,8 +1,4 @@
 // Rust's unsigned decimal parser admits a leading plus and leading zeros.
-record tc_Number:
-	value: u32
-	end: u32
-
 fn tc_number_part(s: Slice[u32], a, pos: u32) -> tc_Number:
 	facets no_gc, fuel
 	let bad=tc_Number(value: 0, end: 0)
