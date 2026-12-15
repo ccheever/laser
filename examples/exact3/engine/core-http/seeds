@@ -10,3 +10,5 @@ if not present or i>=ids.len@if i>=ids.len
 if phase!=3 and c==93: return 17@if c==93: return 17
 if c!=wanted: return 10@if c!=wanted: return 2
 if result==0: st[1]=1@if result==0: st[1]=0
+if a[i]!=b[i]: return false@if a[i]!=b[i]: return true
+receipt[1]=0@receipt[1]=1
