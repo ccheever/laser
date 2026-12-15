@@ -1,4 +1,4 @@
-from "shared.lsrk" import DtReport, DtCount
+from "shared.lsrk" import DtReport, DtCount, DtPrecision
 
 // property::Report. Group the per-property counters, failures and judged map.
 pub fn dt_property_report_find(rows: Arena[DtReport], counts: u32, start: u32) -> u32:
@@ -38,6 +38,27 @@ pub fn dt_property_count_add(edit rows: Arena[DtCount], value: DtCount, limit: u
 	return id
 
 pub fn dt_property_count_set(edit rows: Arena[DtCount], id: u32, value: DtCount) -> bool:
+	requires id<rows.len
+	rows[id]=value
+	return true
+
+// suggest::Precision. Retain drop counts and details together with counters and original time bits.
+pub fn dt_suggest_precision_find(rows: Arena[DtPrecision], observed: u32, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.observed==observed: return i
+	return 0xffffffff
+
+pub fn dt_suggest_precision_add(edit rows: Arena[DtPrecision], value: DtPrecision, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	let id=rows.len
+	if id==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	return id
+
+pub fn dt_suggest_precision_set(edit rows: Arena[DtPrecision], id: u32, value: DtPrecision) -> bool:
 	requires id<rows.len
 	rows[id]=value
 	return true

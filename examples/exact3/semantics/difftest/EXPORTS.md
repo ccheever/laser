@@ -68,3 +68,4 @@ beside each source shows exact call labels and imports.
 | `gen::FnSig` | [generator](shared/generator.lsrk) | `DtGenFn` | `dt_gen_fn_` | add, find, set | Resolve function parameter type lists and result types by interned name. |
 | `property::Count` | [property_rows](shared/property_rows.lsrk) | `DtCount` | `dt_property_count_` | add, find, set | Retain checked, counted and false totals independently at full width. |
 | `verify::Options` | [receipts](shared/receipts.lsrk) | `DtOptions` | `dt_verify_options_` | add, find, set | Retain optional proof text and explicit walk seed separately from their absence. |
+| `suggest::Precision` | [property_rows](shared/property_rows.lsrk) | `DtPrecision` | `dt_suggest_precision_` | add, find, set | Retain drop counts and details together with counters and original time bits. |

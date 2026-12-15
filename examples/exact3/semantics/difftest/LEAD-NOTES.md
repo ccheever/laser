@@ -86,6 +86,7 @@ Import `shared/strings.lsrk` for `property.rs`, `suggest.rs`, `finding.rs`. Use 
 * For `finding.rs`, replace `Oracle.stored` with `DtStoredFact` via `shared/oracles.lsrk`. Use `dt_stored_fact_` with add, find, set. Keep persisted names and their typed values in plan order.
 * For `property.rs`, `finding.rs`, replace `property::Report` with `DtReport` via `shared/property_rows.lsrk`. Use `dt_property_report_` with add, find, set. Group the per-property counters, failures and judged map.
 * For `property.rs`, replace `property::Count` with `DtCount` via `shared/property_rows.lsrk`. Use `dt_property_count_` with add, find, set. Retain checked, counted and false totals independently at full width.
+* For `suggest.rs`, replace `suggest::Precision` with `DtPrecision` via `shared/property_rows.lsrk`. Use `dt_suggest_precision_` with add, find, set. Retain drop counts and details together with counters and original time bits.
 
 ### semantics
 
@@ -143,6 +144,7 @@ Import `shared/strings.lsrk` for `walk.rs`, `receipt.rs`, `verify.rs`. Use push 
 * For `verify.rs`, replace `shrink::seen` with `DtSeen` via `shared/visitors.lsrk`. Use `dt_seen_` with apply. Tag 0 discards observations. Tag 1 queues each observed candidate for the suggestion pass.
 * For `receipt.rs`, `verify.rs`, replace `property::Count` with `DtCount` via `shared/property_rows.lsrk`. Use `dt_property_count_` with add, find, set. Retain checked, counted and false totals independently at full width.
 * For `receipt.rs`, `verify.rs`, replace `verify::Options` with `DtOptions` via `shared/receipts.lsrk`. Use `dt_verify_options_` with add, find, set. Retain optional proof text and explicit walk seed separately from their absence.
+* For `receipt.rs`, `verify.rs`, replace `suggest::Precision` with `DtPrecision` via `shared/property_rows.lsrk`. Use `dt_suggest_precision_` with add, find, set. Retain drop counts and details together with counters and original time bits.
 
 ### commands
 
