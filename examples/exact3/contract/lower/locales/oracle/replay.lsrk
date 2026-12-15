@@ -240,6 +240,9 @@ pub fn test_cl_locales_strings_edges() -> bool:
   if cl_strings_push_format_locale(state: 0, tags: b"fr", ends: e.as_slice(), edit data: d.as_mut_slice(), edit offsets: rows.as_mut_slice())!=CL_NONE: return false
   if cl_strings_texts(used: b"x", keys: b"y", edit indices: rows.as_mut_slice())!=CL_NONE: return false
   let k=b"\x01\x00\x00\x00\x00\x00\x00\x00\x00a"
+  let value=b"\x01\x00\x00\x00\x00\x00\x00\x00\x01a"
+  if cl_strings_texts(used: k, keys: value, edit indices: rows.as_mut_slice())!=CL_NONE: return false
+  if cl_strings_texts(used: value, keys: k, edit indices: rows.as_mut_slice())!=CL_NONE: return false
   if cl_strings_texts(used: k, keys: k, edit indices: rows.as_mut_slice().take_mut(0))!=CL_NONE: return false
   if cl_declare_strings(present: true, base: b"en", tags: b"en", ends: e.as_slice(), locale: false, format: 3, sets_locale: false, resources: b"", edit order: rows.as_mut_slice())!=CL_NONE: return false
   if cl_declare_strings(present: true, base: b"en", tags: b"en", ends: e.as_slice(), locale: false, format: 0, sets_locale: false, resources: b"x", edit order: rows.as_mut_slice())!=CL_NONE: return false

@@ -155,3 +155,9 @@ projections. On the 9a723f226 integration snapshot the lead's Python
 assembler included all 11 locale files in the requested order in a
 144-file source with no duplicate top-level names. The compilation
 and test counts reported here cover the standalone group join.
+
+The strings sweep reported `39 refused, 1 SURVIVED`. Two truncated
+rows can still cause the same capacity refusal after the early kind
+check is removed. Passing a well-formed string row in place of a key
+on each side independently now refuses that mutation. The full 142
+batches passed on all three arms and Wasm again after that addition.
