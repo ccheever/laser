@@ -139,3 +139,21 @@ pub fn test_la_tree_audit_wide() -> u32:
 	if not la_box_children_has_raw_text(walk: walk.as_slice(), length: dst[10]): return 3
 	if la_box_children_has_raw_text(walk: walk.as_slice(), length: 0): return 4
 	return 0
+
+pub fn test_la_tree_audit_pages() -> u32:
+	facets fuel
+	var q: FixedArray[u64, 9]=fixed_new()
+	var bytes: FixedArray[u8, 16384]=fixed_new()
+	for i in 0..<16384:
+		bytes[i]=32
+	q[0]=0xffffc000
+	q[5]=0x100000001
+	if la_tree_scan_open(edit checkpoint: q.as_mut_slice(), length: 0x100000001, identity: 0, index: 0, generation: 0, address: 0, version: 0, rule: 0, versioned: false)!=16385: return 1
+	if la_tree_scan_apply(edit checkpoint: q.as_mut_slice(), bytes: b"x")!=3: return 2
+	if la_tree_scan_apply(edit checkpoint: q.as_mut_slice(), bytes: bytes.as_slice())!=2 or q[0]!=0x100000000: return 3
+	if la_tree_scan_open(edit checkpoint: q.as_mut_slice(), length: 0x100000001, identity: 0, index: 0, generation: 0, address: 0, version: 0, rule: 0, versioned: false)!=2: return 4
+	if la_tree_scan_apply(edit checkpoint: q.as_mut_slice(), bytes: b"x")!=1 or q[0]!=0: return 5
+	if la_tree_class_page(edit state: q.as_mut_slice(), bytes: b"\n")!=1 or q[0]!=2: return 6
+	if la_tree_class_page(edit state: q.as_mut_slice(), bytes: bytes.as_slice())!=1 or q[0]!=2: return 7
+	if la_tree_class_page(edit state: q.as_mut_slice(), bytes: b"x")!=2 or q[0]!=3 or q[1]!=3: return 8
+	return 0

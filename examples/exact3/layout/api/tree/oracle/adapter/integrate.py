@@ -16,7 +16,11 @@ def overlay():
     children.write_text((folder/"children.rs").read_text()+"\n#[test]"+tests)
     style=src/"style.rs"
     s=style.read_text()
-    s=ws.method(s,"renders_text",body="tree_k::la_rendered_text(text.as_bytes(),white_space as u32).unwrap()")
+    s=ws.method(s,"renders_text",body="""
+        let mut scan=TextScan::default();
+        loop {
+            if let Some(value)=scan.poll(text,NodeKey::default(),None,None,white_space) {return value}
+        }""")
     s=s[:s.index("#[derive(Default)]\npub struct TextScan")]+(folder/"scan.rs").read_text()+s[s.index("const TEXT_PART_BYTES"):]
     style.write_text(s)
     projected(src)

@@ -134,3 +134,35 @@ The additional 36-fault sample refused 35 with zero timeouts and the
 equivalence above. The later parent build at 8962c013c1 confirmed
 both text copies now match snapshot 006. See REPORT.md for coverage,
 limitations and combined build results.
+
+## Third audit
+
+The reviewer ran the public and integrated checks on Darwin. The SDK's
+libm.tbd was rejected by ld64.lld even for a trivial test. This lane runs
+Linux. The two new integrated guards therefore run independently of the
+K test runner in adapter/negative.py. The main and limits replays still
+require all three arms. No Darwin rerun is claimed.
+
+* M6 changed a raw contents frame's starting child position. The new
+  calls.rs trace exercises a flex parent, a contents wrapper with a
+  single child, and visible, empty and collapsible text in both modes.
+  Independently rebuilding the mutant and linking it into the stock
+  adapter gave five steps and only (2,0) on "x". The reference took
+  six steps and yielded (1,2147483648) before (2,0). The trace check
+  rejected the mutant. The measured case stays at four steps.
+* M4 moved exhaustion one turn earlier. A diagnostic-only setter seeds
+  the private epoch. The reference counter uses the original Rust body.
+  At MAX-2 both next values are still legal in succession. At MAX the
+  panic must be "turn counter exhausted". The separately linked M4
+  binary panicked at MAX-1 and was rejected. Both mutations are also
+  applied directly by run_tree.py to focused K tests.
+* The old adapter conversion failed at 4294967296 with TryFromIntError
+  (PosOverflow) after succeeding at 4294967295. The red reproducer is
+  in d19e4cdd28. The native read and cursor now retain a u64 length.
+  wide.rs checks six lengths in both modes, without allocating those
+  strings. The page test resumes just below 4 GiB, crosses it and reads
+  the last byte. Classification and scanning lend at most 16384 bytes.
+* The local compiler receipt, environment and actual laser --version
+  must agree. The check no longer consults a changing coordinator file.
+  Every vendored input is checked against the latest snapshot. The audit
+  found no stale copy or duplicate coverage row in this group.
