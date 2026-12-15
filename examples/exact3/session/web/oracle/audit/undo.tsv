@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-undo.lsrk	6	1	not	(removed)	refused	1	if last==0 and not replay: return 1
-undo.lsrk	6	1	and	or	refused	1	if last==0 and not replay: return 1
-undo.lsrk	8	1	or	and	refused	1	if last==0 or last==1:
-undo.lsrk	11	1	==	!=	refused	1	if last==3:
-undo.lsrk	14	1	last==4	true	refused	1	if last==4:
-undo.lsrk	17	1	==	!=	refused	1	if last==5: return 6
-undo.lsrk	18	1	==	!=	refused	2	if last==6:
-undo.lsrk	19	1	not ok	true	refused	1	if not ok: return 8
-undo.lsrk	19	1	not	(removed)	refused	1	if not ok: return 8
-undo.lsrk	26	1	==	!=	refused	1	if last==0: return 1
-undo.lsrk	27	1	last==1	false	refused	1	if last==1:
-undo.lsrk	27	1	==	!=	refused	1	if last==1:
-undo.lsrk	28	1	not	(removed)	refused	1	if not ok: return 14
-undo.lsrk	28	1	not ok	false	refused	2	if not ok: return 14
-undo.lsrk	30	1	==	!=	refused	1	if last==2:
-undo.lsrk	32	1	replay	true	refused	1	if replay: return 3
-undo.lsrk	34	1	last==3	true	refused	1	if last==3:
-undo.lsrk	35	1	not ok	false	refused	1	if not ok: return 15
-undo.lsrk	37	1	last==4 or last==5	false	refused	1	if last==4 or last==5:
-undo.lsrk	38	1	not ok	true	refused	1	if not ok: return 13
-undo.lsrk	40	1	==	!=	refused	1	if last==6 and plain: return 7
-undo.lsrk	40	1	and	or	refused	1	if last==6 and plain: return 7
-undo.lsrk	42	1	last==8 and ok	false	refused	1	if last==8 and ok: return 9
-undo.lsrk	43	1	==	!=	refused	1	if last==9 and ok: return 10
-undo.lsrk	44	1	==	!=	refused	1	if last==10 and ok: return 11
-undo.lsrk	45	1	last>=6 and last<=10	false	refused	1	if last>=6 and last<=10:
-undo.lsrk	46	1	replay	true	refused	1	if replay: return 16
-undo.lsrk	46	1	replay	false	refused	1	if replay: return 16
-undo.lsrk	51	1	not	(removed)	refused	1	return not replay
-undo.lsrk	57	1	n>=0	false	refused	1	if n>=0:
-undo.lsrk	64	1	code==14	false	refused	1	if code==14: return host_copy(s: b"The page has no selected design; reopen the app on its selected design", edit dst:)
-undo.lsrk	64	1	==	!=	refused	1	if code==14: return host_copy(s: b"The page has no selected design; reopen the app on its selected design", edit dst:)
-undo.lsrk	65	1	code==15	true	refused	1	if code==15: return host_copy(s: b"The selected design changed; reopen the page before undoing", edit dst:)
-undo.lsrk	65	1	==	!=	refused	1	if code==15: return host_copy(s: b"The selected design changed; reopen the page before undoing", edit dst:)
-undo.lsrk	66	1	==	!=	refused	1	if code==16: return host_copy(s: b"The token inverse no longer fits its recorded publication", edit dst:)
-undo.lsrk	67	1	false	true	refused	1	var w=HostWriter(at: 0, failed: false)
-undo.lsrk	69	1	code==10	false	refused	1	if code==10:
-undo.lsrk	69	1	==	!=	refused	1	if code==10:
-undo.lsrk	81	1	last==2	false	refused	1	if last==2: return 3
-undo.lsrk	82	1	last==3	true	refused	2	if last==3: return 4
+undo.lsrk	6	1	not	(removed)	refused	3	if last==0 and not replay: return 1
+undo.lsrk	14	1	last==4	false	refused	3	if last==4:
+undo.lsrk	15	1	not ok	true	refused	3	if not ok: return 9
+undo.lsrk	15	1	not ok	false	refused	3	if not ok: return 9
+undo.lsrk	17	1	last==5	true	refused	3	if last==5: return 6
+undo.lsrk	19	1	not ok	false	refused	3	if not ok: return 8
+undo.lsrk	26	1	==	!=	refused	3	if last==0: return 1
+undo.lsrk	27	1	==	!=	refused	3	if last==1:
+undo.lsrk	27	1	last==1	false	refused	3	if last==1:
+undo.lsrk	31	1	not	(removed)	refused	3	if not ok: return 15
+undo.lsrk	32	1	replay	false	refused	3	if replay: return 3
+undo.lsrk	35	1	not ok	false	refused	3	if not ok: return 15
+undo.lsrk	37	1	last==4 or last==5	true	refused	3	if last==4 or last==5:
+undo.lsrk	38	1	not	(removed)	refused	3	if not ok: return 13
+undo.lsrk	38	1	not ok	false	refused	3	if not ok: return 13
+undo.lsrk	40	1	and	or	refused	3	if last==6 and plain: return 7
+undo.lsrk	41	1	last==7 and ok	false	refused	3	if last==7 and ok: return 8
+undo.lsrk	42	1	last==8 and ok	true	refused	3	if last==8 and ok: return 9
+undo.lsrk	43	1	and	or	refused	3	if last==9 and ok: return 10
+undo.lsrk	43	1	==	!=	refused	3	if last==9 and ok: return 10
+undo.lsrk	43	1	last==9 and ok	false	refused	3	if last==9 and ok: return 10
+undo.lsrk	43	1	last==9 and ok	true	refused	3	if last==9 and ok: return 10
+undo.lsrk	44	1	last==10 and ok	true	refused	3	if last==10 and ok: return 11
+undo.lsrk	44	1	==	!=	refused	4	if last==10 and ok: return 11
+undo.lsrk	57	1	n>=0	true	refused	3	if n>=0:
+undo.lsrk	57	1	>=	>	refused	3	if n>=0:
+undo.lsrk	65	1	code==15	true	refused	4	if code==15: return host_copy(s: b"The selected design changed; reopen the page before undoing", edit dst:)
+undo.lsrk	66	1	==	!=	refused	3	if code==16: return host_copy(s: b"The token inverse no longer fits its recorded publication", edit dst:)
+undo.lsrk	69	1	code==10	false	refused	3	if code==10:
+undo.lsrk	69	1	code==10	true	refused	3	if code==10:
+undo.lsrk	78	1	last==0	true	refused	3	if last==0: return 1
+undo.lsrk	78	1	last==0	false	refused	3	if last==0: return 1
+undo.lsrk	79	1	not	(removed)	refused	3	if not ok: return 5
+undo.lsrk	79	1	not ok	true	refused	3	if not ok: return 5
+undo.lsrk	80	1	last==1	true	refused	3	if last==1: return 2
+undo.lsrk	81	1	last==2	false	refused	4	if last==2: return 3
+undo.lsrk	111	1	replace==same_path.len	true	refused	3	if replace==same_path.len: return -1
+undo.lsrk	113	1	rows.len/2<count	false	refused	3	if rows.len/2<count: return -2
+undo.lsrk	118	1	index==replace	true	refused	3	if index==replace: rows[2*i+1]=0
+undo.lsrk	123	1	not	(removed)	refused	3	return token and not ranged
