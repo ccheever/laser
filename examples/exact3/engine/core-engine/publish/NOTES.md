@@ -12,3 +12,8 @@ archive. Engine owns ce_engine_revision and ce_collect_core_row_pairs.
 The missing projection loan is the kept, staged or structurally edited
 set of typed rows, numbering and child lists. The bridge still calls
 the reference projection and native producer.
+
+The stock contract integration target cannot initialize Links. The
+fixture in engine/core-link/tests/fixtures/body.expr omits clipboard.
+Do not edit it in the group overlay. The K header merge accepts
+generation-high words in SlotId order and separate destination indices.

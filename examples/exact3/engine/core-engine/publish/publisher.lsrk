@@ -82,7 +82,7 @@ fn ce_publish_empty(state: Slice[u64]) -> bool:
 // admission succeed. The input stamp records the attempt, even on failure.
 @export_abi
 fn ce_publish_prepare(edit state: Slice[u64], whole: bool, edit candidate: Slice[u64]) -> bool:
-	requires state.len==6 and candidate.len==5
+	if state.len!=6 or candidate.len!=5: return false
 	state[5]=1
 	if state[2]==18446744073709551615: return false
 	candidate[0]=state[0]
@@ -97,7 +97,7 @@ fn ce_publish_prepare(edit state: Slice[u64], whole: bool, edit candidate: Slice
 
 @export_abi
 fn ce_publish_commit(edit state: Slice[u64], candidate: Slice[u64]) -> bool:
-	requires state.len==6 and candidate.len==5
+	if state.len!=6 or candidate.len!=5: return false
 	if state[0]!=candidate[0] or state[1]!=candidate[1]: return false
 	if state[2]==18446744073709551615 or candidate[2]!=state[2]+1: return false
 	if candidate[4]==1:

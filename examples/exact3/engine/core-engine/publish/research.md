@@ -74,3 +74,34 @@ ratio above one. Neither measurement covers the combined path.
 the call that configures it. PLAN.md's handles work for this interface.
 A private function parameter alone cannot retain a Rust closure.
 Keep the callback in the engine and return an explicit invocation request.
+
+## Integrated measurement plan
+
+[inferred] Measure a 128-child projection with four sequential changes to
+the same child. Publish and acknowledge the whole, diff and acknowledge
+each changed projection, then read the shown snapshot once. Construct the
+five input tables before timing. Include destruction of each publisher,
+snapshot and revision, and require equal checksums and final tables. Run
+optimized Rust and release K in alternating order alongside a Rust
+repeat. Collect wall time ratios with the same median bootstrap rule as
+the receipt benchmark. Count Rust allocator requests and bytes separately
+from timed runs. The measurement includes concrete Rust row transport
+and scene application. It excludes the engine's contract compiler and
+layout. Check the full suite before drawing adoption conclusions.
+
+## Native decisions and additional failure probes
+
+[observed] The K header merge uses generation-high keys but orders on
+slot first, like SlotId::Ord. Equal slot with changed generation
+therefore yields a leave and an enter. Empty, equal, short and
+replaced loans are covered. The controller requests a menu stage only
+for direct installation with dialogs. The stamp logic now rejects
+mismatched identities and invalid candidate and state lengths as
+ordinary failures. Those tests guard the gaps found by kmutate.
+The initial sweep passed eight bad edits. The next publish sweep
+found one short covered-header loan. Added a dedicated guard probe.
+
+[inferred] Retain explicit status returns for invalid loans. No change to
+the language. The stored collector probe is documented in the lane
+blockers. Its intended public interface can use an opaque registry
+grant. No independent review has taken place.

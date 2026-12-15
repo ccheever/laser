@@ -1,6 +1,15 @@
 """Batch independent single-function edits into one three-arm build."""
 import re
 faults=[
+    ('covered','leaving.len<previous.len or entering.len<next.len or counts.len<2','false','covered'),
+    ('parents','held[i]>=8589934592','false','parents'),
+    ('encode','roots>4294967295','false','invalid_layout'),
+    ('commit','state[0]!=candidate[0] or state[1]!=candidate[1]','false','invalid_candidate'),
+    ('covered','added+=1','added+=0','covered'),
+    ('release','held[0]=held[1]','held[0]=0','native'),
+    ('base','if last','if not last','native'),
+    ('direct','not dialogs','dialogs','native'),
+    ('effect','not revision','revision','native'),
     ('ack','state[4]=0','state[4]=revision','receipt_0'),
     ('new','session==0','session==1','lifetime'),
     ('generation','generation!=0','generation==0','lifetime'),

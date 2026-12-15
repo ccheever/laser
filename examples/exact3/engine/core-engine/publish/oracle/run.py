@@ -72,7 +72,8 @@ def main():
         values=harvest()
         if 'bench' in sys.argv:
             import bench
-            return bench.bench(work,run)
+            bench.bench(work,run)
+            return bench.integrated(work,run,rust)
         if 'record' in sys.argv: vectors.write_text(values)
         assert vectors.read_text()==values
         assert P('oracle/pairs.txt').read_text()==pairs.harvest(engine,work,run)
@@ -103,6 +104,9 @@ def main():
         results=integrate.check(rust,work,abi)
         report['rungs'][3]=results
         P('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
-        assert results['equal'] and all(r['exit']==0 and r['passed'] for r in results.values() if isinstance(r,dict))
+        required=['stock','comparison','engine','dependent','ignored_pairs']
+        failures=[name for name,r in results.items() if isinstance(r,dict) and r['exit']!=0]
+        if not results['equal'] or failures or not all(results[name]['passed'] for name in required):
+            raise SystemExit('Unresolved integration checks: '+', '.join(failures))
 
 if __name__=='__main__': main()

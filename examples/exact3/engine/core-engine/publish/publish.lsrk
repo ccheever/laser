@@ -91,3 +91,62 @@ fn ce_publish_freeze(taken, native, hosted, routes, edits, revision, commands, r
 			effects+=8
 			if revision and resolved: effects+=16
 	return effects
+
+// Covered headers arrive sorted as SlotId (slot first, generation
+// second), encoded generation-high per PLAN.md. Produce a list of
+// indices for each borrow. A recycled slot both leaves and enters.
+fn ce_publish_before(a,b: u64) -> bool:
+	let low=as_u64(4294967295)
+	if (a&low)==(b&low): return a<b
+	return (a&low)<(b&low)
+
+@export_abi
+fn ce_publish_covered(previous, next: Slice[u64], edit leaving: Slice[u32], edit entering: Slice[u32], edit counts: Slice[u32]) -> bool:
+	if leaving.len<previous.len or entering.len<next.len or counts.len<2: return false
+	var i: u32=0
+	var j: u32=0
+	var left: u32=0
+	var added: u32=0
+	while i<previous.len or j<next.len:
+		if j==next.len or (i<previous.len and ce_publish_before(a:previous[i],b:next[j])):
+			leaving[left]=i
+			left+=1
+			i+=1
+		else:
+			if i==previous.len or previous[i]!=next[j]:
+				entering[added]=j
+				added+=1
+			else:
+				i+=1
+			j+=1
+	counts[0]=left
+	counts[1]=added
+	return true
+
+// Direct structural installation needs menus staged against the
+// shown snapshot. Otherwise install into a private clone for the walk.
+@export_abi
+fn ce_publish_direct(direct, dialogs, staged: bool) -> bool:
+	return direct and (not dialogs or staged)
+
+// 0 held tables, 1 recover the acknowledged snapshot, 2 borrow
+// the last projection without transferring it to the producer.
+@export_abi
+fn ce_publish_base(last, based, cached: bool) -> u32:
+	if not based or cached: return 0
+	if last: return 2
+	return 1
+
+@export_abi
+fn ce_publish_effect(revision, resolved: bool) -> bool:
+	return not revision and resolved
+
+// A successful receipt releases the old hold. A native walk retains
+// the candidate size for the next receipt. Direct deltas retain zero.
+@export_abi
+fn ce_publish_release(native: bool, edit held: Slice[u64]) -> u64:
+	requires held.len==2
+	if not native: return 1
+	let released=held[0]
+	held[0]=held[1]
+	return released

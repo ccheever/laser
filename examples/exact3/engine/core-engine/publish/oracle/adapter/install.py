@@ -52,6 +52,7 @@ def section(text,start,end,insert):
 def patch(name,text):
     if name=='publish':
         return publish(text)
+    text=text.replace('use alloc::collections::BTreeMap;','').replace("/// Deltas published and not yet applied to the shown snapshot, at most.\nconst BEHIND: usize = 64;", "")
     text=section(text,'#[derive(Default)]\nstruct Folded','impl Folded',part('fold'))
     for old,new in [('self.nodes.insert(x.key as u32,','self.nodes.add(x.key,'),
                     ('self.nodes.insert(n.node,','self.nodes.add(n.key(),'),
@@ -109,4 +110,20 @@ def publish(text):
     text=text.replace('if structural => {','if k::ce_publish_stage(cfg!(exact_native),true,true,structural,true,false,false).unwrap()==2 => {')
     text=text.replace('if !structural && self.view.sites.keeps_stacking(core, last, &change.updated) =>',
         'if k::ce_publish_stage(true,true,true,structural,false,false,!structural && self.view.sites.keeps_stacking(core,last,&change.updated)).unwrap()==3 =>')
+    text=section(text,'            if next_covered != self.view.covered_headers {',
+                 '                self.view.covered_headers = next_covered;',part('covered'))
+    text=section(text,'                        if direct\n','                        {\n                            #[cfg(not(target_os = "android"))]',"""
+                        if k::ce_publish_direct(direct,self.view.sites.dialogs,
+                            direct && self.view.sites.dialogs && built.stage_menus(last,self.view.scene.snapshot())).unwrap()""")
+    text=section(text,'        if self.view.last.is_none()\n','            let restored =',"""
+        if k::ce_publish_base(self.view.last.is_some(),self.view.scene.based(),
+            self.view.scene.acknowledged_tables().is_some()).unwrap()==1 {""")
+    text=text.replace('None if self.has_resolved_dialog_commands()', 'None if k::ce_publish_effect(false,self.has_resolved_dialog_commands()).unwrap()')
+    text=text.replace('let released = core::mem::replace(&mut self.view.held.0, self.view.held.1);',
+        """let mut pair=[self.view.held.0,self.view.held.1];
+            let released=k::ce_publish_release(true,&mut pair).unwrap();
+            self.view.held.0=pair[0];""")
+    text=text.replace('c.acknowledgement_visits += 1','c.acknowledgement_visits += k::ce_publish_release(false,&mut [0;2]).unwrap()')
+    text=text.replace('if rev.header.whole == 0\n                                                && !rev.removals.is_empty()\n                                                && !list_parents.is_empty()',
+        'if k::ce_publish_attach(true,true,rev.header.whole,!rev.removals.is_empty(),!list_parents.is_empty()).unwrap()')
     return text

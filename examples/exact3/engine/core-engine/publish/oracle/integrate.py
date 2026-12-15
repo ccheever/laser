@@ -14,7 +14,13 @@ def suite(tree,work,label,args):
     for i,name in enumerate(['passed','failed','ignored']):
         info[name]=sum(int(r[i]) for r in counts)
     if result.returncode or not counts:
-        info['failure']=out[-2600:].replace(str(work),'$TMPDIR')
+        errors=re.findall(r'(?m)^error[^\n]*\n(?:[^\n]+\n){0,4}',out)
+        failures=[line for line in out.splitlines() if ' ... FAILED' in line]
+        detail='\n'.join(errors+failures) if errors else out[-2600:]
+        info['failure']=detail.replace(str(work),'$TMPDIR').replace(os.environ['CARGO_TARGET_DIR'],'$CARGO_TARGET_DIR')
+    if label=='library':
+        info['owned_cases']=[line.split(' ...')[0][5:] for line in out.splitlines()
+            if line.startswith(('test kept_tests::','test publisher::')) and line.endswith(' ... ok')]
     print(info,flush=True)
     return info
 
@@ -32,6 +38,7 @@ def check(rust,work,abi):
     info={}
     info['stock']=suite(tree,work,'reference',args)
     original=path.read_text() if path.exists() else None
+    info['stock_contract']=suite(tree,work,'stock_contract',['-p','exact-core-engine','--test','contract'])
     install(rust,tree,abi)
     path.unlink(missing_ok=True)
     info['comparison']=suite(tree,work,'comparison',args)
@@ -40,6 +47,18 @@ def check(rust,work,abi):
         info['vectors']=original.splitlines()
     tests.unlink()
     info['engine']=suite(tree,work,'engine',['-p','exact-core-engine','--no-fail-fast'])
+    if info['engine']['exit']!=0:
+        # Cargo may stop at one build failure before it executes any binary.
+        # Keep the full failure above, then run all remaining test targets.
+        info['library']=suite(tree,work,'library',['-p','exact-core-engine','--lib'])
+        info['row_pairs']=suite(tree,work,'row_pairs',['-p','exact-core-engine','--test','row_pairs'])
+        args=['-p','exact-core-engine','--no-fail-fast']
+        for target in sorted((tree/package/'tests').glob('*.rs')):
+            if target.stem not in ('contract','row_pairs','oracle'):
+                args.extend(['--test',target.stem])
+        info['other_targets']=suite(tree,work,'other_targets',args)
+        info['oracle']=suite(tree,work,'oracle',['-p','exact-core-engine','--test','oracle','--','--test-threads=1'])
+        info['docs']=suite(tree,work,'doc',['-p','exact-core-engine','--doc'])
     info['dependent']=suite(tree,work,'dependent',['-p','exact-core-products','--no-fail-fast'])
     info['ignored_pairs']=suite(tree,work,'ignored_pairs',['-p','exact-core-engine','--test','row_pairs','--','--ignored'])
     return info

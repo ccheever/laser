@@ -3,23 +3,77 @@
   "compiler": "laser 0.1.0 git=335a4d4504eec71fe52b2eec6c4cfcbad0c7b039 source=ebb8e4ca28e6544d9f82cd30f08b3859b56a31b3ef912166036e8625d1179a94",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "sha256": "54626ca16c80776537d52430157babfcec37665dcd6e62265ad49ba182174fad",
+  "sha256": "eaa9e0122dd63f2e420755c83e07dc332f78cef4faf32a21f056919ee7d7753e",
   "rungs": {
     "1": {
       "native64": {
-        "approved": 120,
-        "residual": 37
+        "approved": 129,
+        "residual": 45
       },
       "wasm32": {
-        "approved": 120,
-        "residual": 37
+        "approved": 129,
+        "residual": 45
       }
     },
     "2": {
-      "tests": 155,
-      "wasm": 155,
-      "mutants": 28,
+      "tests": 159,
+      "wasm": 159,
+      "mutants": 37,
       "faults": [
+        [
+          "covered",
+          "leaving.len<previous.len or entering.len<next.len or counts.len<2",
+          "false",
+          "covered"
+        ],
+        [
+          "parents",
+          "held[i]>=8589934592",
+          "false",
+          "parents"
+        ],
+        [
+          "encode",
+          "roots>4294967295",
+          "false",
+          "invalid_layout"
+        ],
+        [
+          "commit",
+          "state[0]!=candidate[0] or state[1]!=candidate[1]",
+          "false",
+          "invalid_candidate"
+        ],
+        [
+          "covered",
+          "added+=1",
+          "added+=0",
+          "covered"
+        ],
+        [
+          "release",
+          "held[0]=held[1]",
+          "held[0]=0",
+          "native"
+        ],
+        [
+          "base",
+          "if last",
+          "if not last",
+          "native"
+        ],
+        [
+          "direct",
+          "not dialogs",
+          "dialogs",
+          "native"
+        ],
+        [
+          "effect",
+          "not revision",
+          "revision",
+          "native"
+        ],
         [
           "ack",
           "state[4]=0",

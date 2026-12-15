@@ -6,5 +6,6 @@ export RUST_TREE="${RUST_TREE:-${LANE_ROOT:-}/rust}"
 export TMPDIR="$CARGO_TARGET_DIR/ce-publish" LEAN_NUM_THREADS=2
 export CARGO_PROFILE_TEST_DEBUG=0 CARGO_PROFILE_RELEASE_LTO=false RUST_TEST_THREADS=2
 if [[ ${1:-} == k ]]; then export TMPDIR="$TMPDIR/mutations"; fi
+if [[ ${1:-} == bench || ${1:-} == unit ]]; then export TMPDIR="$TMPDIR/$1"; fi
 mkdir -p "$TMPDIR"
 exec python3 -B oracle/run.py "$@"
