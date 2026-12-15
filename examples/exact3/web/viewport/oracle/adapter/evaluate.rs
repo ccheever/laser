@@ -22,7 +22,7 @@
                     let id=state[12] as usize;
                     if tag==0 {
                         let v=&heap[id..state[13] as usize];
-                        return (v[0]<=2).then(||v.to_vec())
+                        return k::web_viewport_scalar(v).unwrap().then(||v.to_vec())
                     }
                     reply.clear();
                     match tag {

@@ -278,7 +278,8 @@ record WebViewportChoices:
 	coarse: u32
 	none: u32
 
-fn web_viewport_scalar(v: Slice[u8]) -> bool:
+@export_abi
+pub fn web_viewport_scalar(v: Slice[u8]) -> bool:
 	if v.len==0: return false
 	if v[0]==0: return v.len==9
 	if v[0]==1: return v.len==2 and v[1]<=1

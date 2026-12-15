@@ -351,3 +351,22 @@ pub fn test_web_viewport_choices() -> bool:
 	if not web_viewport_choice(id: 0,sample: 1,used: 17,ends: ends.as_slice(),ready: ready.as_slice(),edit span: span.as_mut_slice()): return false
 	if span[0]!=2 or span[1]!=8: return false
 	return not web_viewport_scalar(b"\x01\x02") and not web_viewport_scalar(b"\x02\x01\x00\x00\x00\xff")
+
+pub fn test_web_viewport_choice_offsets() -> bool:
+	facets fuel
+	var ends: FixedArray[u32,7]=fixed_new()
+	var ready: FixedArray[u8,2]=fixed_new()
+	var data: FixedArray[u8,16]=fixed_new()
+	var span: FixedArray[u32,2]=fixed_new()
+	let a=b"\x01\x00"
+	let b=b"\x02\x01\x00\x00\x00x"
+	if web_viewport_choices(id: 0,fine: a,coarse: a,none: a,edit ends: ends.as_mut_slice(),edit ready: ready.as_mut_slice(),edit data: data.as_mut_slice())!=6: return false
+	if web_viewport_choices(id: 1,fine: b,coarse: a,none: a,edit ends: ends.as_mut_slice(),edit ready: ready.as_mut_slice(),edit data: data.as_mut_slice())!=16: return false
+	if not web_viewport_choice(id: 1,sample: 0,used: 16,ends: ends.as_slice(),ready: ready.as_slice(),edit span: span.as_mut_slice()): return false
+	if span[0]!=6 or span[1]!=12 or not data.as_slice().eq_at(6,b): return false
+	if web_viewport_choice(id: 1,sample: 0,used: 16,ends: ends.as_slice().take(6),ready: ready.as_slice(),edit span: span.as_mut_slice()): return false
+	if web_viewport_choice(id: 1,sample: 0,used: 16,ends: ends.as_slice(),ready: ready.as_slice(),edit span: span.as_mut_slice().tail_mut(1)): return false
+	if web_viewport_scalar(b"") or web_viewport_scalar(b"\x00") or web_viewport_scalar(b"\x01"): return false
+	if web_viewport_scalar(b"\x02") or web_viewport_scalar(b"\x03\x00\x00\x00\x00"): return false
+	if web_viewport_scalar(b"\x02\x00\x00\x00\x00x"): return false
+	return web_viewport_scalar(b"\x02\x00\x00\x00\x00")
