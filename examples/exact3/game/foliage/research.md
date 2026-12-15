@@ -1,3 +1,7 @@
-# First slice
+# Field producer
 
-Blade admission passed three-arm replay and a seeded mutation. The rest of the Rust interface is still live. See evidence.json.
+The 80 word row keeps unmodified float payloads as u32 and reserves two words for integer count and seed. The first replay caught the sign bit of a clamped negative zero in both lighting cases. The original encoding used positive zero, so fl_floor selects the low value on equality. Negative zero in the normalized directions is retained. Other cases exercise a NaN clamp, large random seeds, road and extent guards, stationary deadlines, duplicate owners, replacement and skipped views. The GPU test and Storm compare actual rendering and registration through the native adapter. The Wasm probe checks admission only.
+
+Foliage consumes the original math normalization chain and base snapshot 003 UTF-8 validation. Joining all math functions also brought unrelated lerp certification failures. The join names complete declarations without changing vendor sources or shared types. Native record imports cannot carry GMV3. Imported core, render and device snapshots lack a complete renderer. Local fl_validate and fl_encode cover road validation and packing, fl_register and fl_draw describe registrar and pass commands. SceneLighting supplies the cloud uniforms and dependency shader parts. The Rust adapter maps public fields, opaque owner and payload handles, pipeline descriptors and diagnostics. K chooses every registration and publication and stores presence, motion, seed and payload lifetime in a five-word loan. It issues retirement first, keeps the payload for reuse and rejects a second owner before changing state.
+
+Each bench pair validates one default field at all 160,000 admitted counts. Conversion to a full row at the Rust boundary costs extra work. This does not measure GPU performance. Keep the production Rust path.

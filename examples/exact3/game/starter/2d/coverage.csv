@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/starter/2d/examples/drive.rs,11,example,untouched,0,,Interface only
-game/starter/2d/examples/schema.rs,7,example,untouched,0,,Interface only
-game/starter/2d/src/lib.rs,198,src,partial,1,game.lsrk,Default stride
-game/starter/2d/src/main.rs,23,src,untouched,0,,Interface only
-game/starter/2d/tests/game.rs,202,test,untouched,0,,Interface only
+game/starter/2d/examples/drive.rs,11,example,complete,2,game.lsrk,Scenario owns drive_program
+game/starter/2d/examples/schema.rs,7,example,complete,2,game.lsrk,Web owns schema printing
+game/starter/2d/src/lib.rs,198,src,complete,2,game.lsrk,No downstream package
+game/starter/2d/src/main.rs,23,src,complete,2,game.lsrk,Native owns window loop
+game/starter/2d/tests/game.rs,202,test,replayed,2,oracle/vectors.lsrk,All eight run through K
