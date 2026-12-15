@@ -270,6 +270,9 @@ pub fn ply_bank(plain, seeded, failed: bool) -> u32:
 @export_abi
 pub fn ply_storage(rate, hz: u32, commands, block: u64) -> PlyStorage:
 	let frames=ply_reserve(rate:, hz:)
+	// Zero ticks is a refusal. All successful reservations use ten ticks.
+	if commands>134217727 or block>2147483647 or frames>2147483647:
+		return PlyStorage(ticks: 0, frames: 0, fifo: 0, block: 0, rows: 0)
 	return PlyStorage(ticks: ply_skip+2, frames:, fifo: frames*2, block: block*2, rows: commands*32)
 
 // The count field is untrusted. A length impossible even at one byte
@@ -279,8 +282,10 @@ pub fn ply_decode_words(src: Slice[u8]) -> u32:
 	if src.len<32: return 0
 	let count=src.read_u32_le(28)
 	if count>src.len-32: return 0
-	if count>src.len/13+1: return (src.len/13+1)*32
-	return count*32
+	var rows=count
+	if count>src.len/13+1: rows=src.len/13+1
+	if rows>134217727: return 0
+	return rows*32
 
 // 1 decode, 2 mixer push, 3 release, 4 restart history, 5 skip fault,
 // 6 closed, 7 bad packet, 8 mixer refusal.
