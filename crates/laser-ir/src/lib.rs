@@ -7,6 +7,7 @@ pub mod aggregates;
 pub mod builtins;
 mod constants;
 mod sizes;
+mod operations;
 mod constructors;
 pub mod drops;
 pub mod elaborate;
@@ -438,3 +439,6 @@ mod fixed_arrays {
 
 #[cfg(test)]
 mod constant_tests;
+
+#[cfg(test)]
+mod operation_tests;

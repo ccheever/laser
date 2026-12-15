@@ -86,6 +86,7 @@ fn elaborate_inner(
     (module, used)
 }
 
+#[derive(Clone)]
 pub(crate) struct FnSigInfo {
     pub(crate) params: Vec<(String, ParamMode, Ty, bool)>,
     pub(crate) ret_ty: Ty,
@@ -109,6 +110,7 @@ pub(crate) struct Elaborator<'a> {
     pub(crate) record_by_name: BTreeMap<String, RecordId>,
     pub(crate) sums: Vec<SumDef>,
     pub(crate) sum_by_name: BTreeMap<String, SumId>,
+    pub(crate) templates: BTreeMap<String, crate::operations::Template>,
     pub(crate) fn_sigs: Vec<FnSigInfo>,
     pub(crate) fn_by_name: BTreeMap<String, FnId>,
     pub(crate) imported_fns: Vec<ImportedFnMeta>,
@@ -136,6 +138,7 @@ impl<'a> Elaborator<'a> {
             record_by_name: BTreeMap::new(),
             sums: Vec::new(),
             sum_by_name: BTreeMap::new(),
+            templates: BTreeMap::new(),
             fn_sigs: Vec::new(),
             fn_by_name: BTreeMap::new(),
             imported_fns: Vec::new(),
@@ -558,6 +561,9 @@ impl<'a> Elaborator<'a> {
                     });
                 }
                 Item::Fn(f) => {
+                    if self.k_imports && self.register_template(f) {
+                        continue;
+                    }
                     let id = FnId(self.fn_sigs.len() as u32);
                     let params: Vec<(String, ParamMode, Ty, bool)> = f
                         .params
@@ -613,12 +619,18 @@ impl<'a> Elaborator<'a> {
         // Pass 3: elaborate function bodies and contracts into stratified ANF TypedIR.
         let mut functions = Vec::new();
         for &item in &items {
-            if let Item::Fn(f) = item {
-                functions.push(self.elaborate_fn(f));
+            if let Item::Fn(f) = item
+                && self.fn_by_name.contains_key(&f.name)
+            {
+                functions.push(self.elaborate_fn(f, None));
             }
         }
 
-        crate::sizes::prepend_helpers(&mut functions, &mut self.conversions);
+        let expanded = !self.templates.is_empty();
+        if expanded {
+            self.finish_instances(&mut functions);
+        }
+        crate::sizes::order_functions(&mut functions, &mut self.conversions, expanded);
         IrModule {
             closed_calls: self.k_imports,
             pointer_width: self.target.filter(|_| self.uses_size),
@@ -636,7 +648,7 @@ impl<'a> Elaborator<'a> {
         }
     }
 
-    fn resolve_facets(&mut self, attrs: &[laser_syntax::Attr], facets: &[FacetItem]) -> FacetSet {
+    pub(crate) fn resolve_facets(&mut self, attrs: &[laser_syntax::Attr], facets: &[FacetItem]) -> FacetSet {
         let mut set = FacetSet::default();
         for a in attrs {
             match a.name.as_str() {
@@ -945,7 +957,11 @@ impl<'a> Elaborator<'a> {
         }
     }
 
-    fn elaborate_fn(&mut self, f: &FnDecl) -> IrFunction {
+    pub(crate) fn elaborate_fn(
+        &mut self,
+        f: &FnDecl,
+        operation: Option<crate::operations::Binding>,
+    ) -> IrFunction {
         let fn_id = self.fn_by_name[&f.name];
         let ret_ty = self.fn_sigs[fn_id.0 as usize].ret_ty;
         let facets = self.fn_sigs[fn_id.0 as usize].facets;
@@ -966,6 +982,7 @@ impl<'a> Elaborator<'a> {
 
         let mut fctx = FnElab {
             elab: self,
+            operation,
             locals: Vec::new(),
             scopes: vec![BTreeMap::new()],
             ret_ty,
@@ -1017,6 +1034,11 @@ impl<'a> Elaborator<'a> {
         if ret_ty != Ty::Scalar(ScalarTy::Unit) && !crate::laws_audit::block_always_terminates(&body) {
             fctx.elab.err("LSR0105", f.header_span, "value function can fall through without returning a result", None);
         }
+        if let Some(binding) = &fctx.operation
+            && !binding.called
+        {
+            fctx.elab.err("LSR0105", f.header_span, format!("invoke operation `{}` in the body", binding.name), None);
+        }
         let locals = fctx.locals;
 
         IrFunction {
@@ -1040,7 +1062,7 @@ impl<'a> Elaborator<'a> {
 
 /// Pre-monomorphization Beam Axis-Y check (`LLP 0011.000 §1.3`):
 /// mandatory named args when `>= 4` params OR any adjacent pair shares the same declared type.
-fn needs_named_args(params: &[(String, ParamMode, Ty, bool)]) -> bool {
+pub(crate) fn needs_named_args(params: &[(String, ParamMode, Ty, bool)]) -> bool {
     if params.len() >= 4 {
         return true;
     }
@@ -1054,6 +1076,7 @@ fn needs_named_args(params: &[(String, ParamMode, Ty, bool)]) -> bool {
 
 pub(crate) struct FnElab<'a, 'b> {
     pub(crate) elab: &'a mut Elaborator<'b>,
+    pub(crate) operation: Option<crate::operations::Binding>,
     pub(crate) locals: Vec<LocalDecl>,
     // A compatibility unit binding shadows outer values without an IR local.
     pub(crate) scopes: Vec<BTreeMap<String, Option<LocalId>>>,
