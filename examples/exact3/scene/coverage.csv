@@ -1,10 +1,10 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 scene/build.rs,1161,build,partial,2,tier.lsrk vector_build.lsrk,Core tiers and feature filtering. Rust owns schema compilation and remaining code generation
-scene/codegen_exgl.rs,995,src,partial,2,exgl.lsrk vendor/base/codec.lsrk exgl_source.lsrk wire_source.lsrk,Wire codecs plus typed schema checks and template emission for all original targets. Rust maps schema keys and types. Narrowing under review
+scene/codegen_exgl.rs,995,src,partial,2,exgl.lsrk vendor/base/codec.lsrk exgl_source.lsrk wire_source.lsrk,Wire codecs plus typed schema checks and template emission for all original targets. Rust maps schema keys and types
 scene/codegen_kotlin.rs,338,src,untouched,0,,Platform source generation or platform test orchestration remains Rust
 scene/codegen_layout.rs,127,src,partial,2,codegen_layout.lsrk layout_source.lsrk,Placement and exact Rust declaration and catalogue emission over stored field descriptors. Rust classifies scalar types and preceding records and formats padding
-scene/codegen_motion.rs,860,src,partial,2,motion.lsrk shadow.lsrk motion_source.lsrk wire_source.lsrk,Wire codecs plus typed schema checks and template emission for all original targets. Rust maps easing and schema fields. Validation order under review
-scene/codegen_shadow.rs,410,src,partial,2,shadow.lsrk shadow_source.lsrk wire_source.lsrk,Wire codecs plus typed schema checks and template emission for all original targets. Rust maps schema keys and types. Narrowing under review
+scene/codegen_motion.rs,860,src,partial,2,motion.lsrk shadow.lsrk motion_source.lsrk wire_source.lsrk,Wire codecs plus typed schema checks and template emission for all original targets. Rust maps easing and schema fields
+scene/codegen_shadow.rs,410,src,partial,2,shadow.lsrk shadow_source.lsrk wire_source.lsrk,Wire codecs plus typed schema checks and template emission for all original targets. Rust maps schema keys and types
 scene/native_build.rs,88,src,partial,2,native_build.lsrk native_source.lsrk,Core and field event ordering and admission enums plus Rust command and UIKit trait source on typed schema tokens. Debug escaping under review
 scene/src/apply_bench_tests.rs,121,test,untouched,0,,Full side ownership and retained work counters remain Rust
 scene/src/apply_growth_tests.rs,498,test,untouched,0,,Full side ownership and retained work counters remain Rust
