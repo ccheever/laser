@@ -15,7 +15,7 @@ LOG = []
 
 
 def run(cmd, cwd=WORK, **kw):
-    show = " ".join(map(str, cmd)).replace(str(WORK), "$WORK").replace(LASER, "$LASER")
+    show = " ".join(map(str, cmd)).replace(str(WORK), "$WORK").replace(LASER, "$LASER").replace(str(ROOT), "$ROOT")
     print("+", show, flush=True)
     LOG.append(show)
     p = subprocess.run(cmd, cwd=cwd, text=True, stdout=subprocess.PIPE, **kw)
@@ -70,8 +70,26 @@ def compare(tree, mode):
 
 
 def modules():
-    for path in [ROOT / "types.lsrk", *sorted((ROOT / "lead").glob("*.lsrk"))]:
+    base = ROOT / "vendor/base/text.lsrk"
+    latest = sorted((ROOT / "../../base/snapshot").glob("[0-9][0-9][0-9]"))
+    if latest:
+        same = [d.name for d in latest if (d / base.name).read_bytes() == base.read_bytes()]
+        print("base/text.lsrk matches", same)
+        assert latest[-1].name in same
+    elif "KMUTATE_ROOT" not in os.environ:
+        raise SystemExit("missing published base snapshot")
+    for path in [base, ROOT / "types.lsrk", *sorted((ROOT / "lead").glob("*.lsrk"))]:
         shutil.copyfile(path, WORK / path.name)
+    imports = []
+    code = []
+    for path in sorted((ROOT / "lead").glob("*.lsrk")):
+        for line in path.read_text().splitlines():
+            if line.startswith("from "):
+                if not any(f'"{p.name}"' in line for p in (ROOT / "lead").glob("*.lsrk")):
+                    imports.append(line)
+            else:
+                code.append(line)
+    (WORK / "hybrid.lsrk").write_text("\n".join(imports + code) + "\n")
     (WORK / "abi").mkdir(exist_ok=True)
 
 
@@ -81,7 +99,7 @@ def build():
         ("native", ["--static-lib", "libfields.a", "--emit-abi", "abi"]),
         ("wasm32", ["--target=wasm32", "-o", "fields.wasm"]),
     ]:
-        out = run([LASER, "build", "traits.lsrk", "--release", "--lean", *extra])
+        out = run([LASER, "build", "hybrid.lsrk", "--release", "--lean", *extra])
         print(out)
         approved, total = map(int, re.search(r"LEAN (\d+)/(\d+)", out).groups())
         results[target] = dict(approved=approved, residual=total - approved)
@@ -93,15 +111,29 @@ def literal(name, buf):
     return f'const AH_{name}: Slice[u8]=b"{raw}"\n'
 
 
+def unhex(s):
+    return b"" if s in ("!", "-") else bytes.fromhex(s)
+
+
 def replay(vectors):
     import struct
-    buf = bytearray()
+    tables = {"T":bytearray(), "U":bytearray()}
     for line in vectors.splitlines():
         tag, *items = line.split()
-        assert tag == "T"
-        buf.extend(struct.pack("<17I", *map(int, items)))
-    code = (ROOT / "oracle/traits_test.lsrk").read_text()
-    (WORK / "replay.lsrk").write_text(code + "\n" + literal("T", buf))
+        buf = tables[tag]
+        if tag == "T":
+            buf.extend(struct.pack("<17I", *map(int, items)))
+        if tag == "U":
+            units, want = map(unhex, items)
+            n = 0xffffffff if items[1]=="!" else len(want)
+            buf.extend(struct.pack("<II", len(units), n) + units + want)
+    headers = []
+    code = []
+    for path in sorted((ROOT / "oracle").glob("*_test.lsrk")):
+        for line in path.read_text().splitlines():
+            (headers if line.startswith("from ") else code).append(line)
+    constants = [literal(name, buf) for name, buf in tables.items()]
+    (WORK / "replay.lsrk").write_text("\n".join(headers + constants + code) + "\n")
     out = run([LASER, "test", "replay.lsrk"])
     print(out)
     passed, total = map(int, re.search(r"(\d+)/(\d+) passed", out).groups())
@@ -130,6 +162,8 @@ def main():
                     rustc=run(["rustc", "--version"]).strip(), host=platform.platform())
     evidence["rung1"] = build()
     evidence["differential"] = replay(path.read_text())
+    evidence["wasm_vectors"] = int(run(["node", str(ROOT / "oracle/wasm.js"), str(path)]))
+    assert evidence["wasm_vectors"] == evidence["differential"]["vectors"]
     evidence["commands"] = LOG
     (ROOT / "evidence.json").write_text(json.dumps(evidence, indent=2) + "\n")
 

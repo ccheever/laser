@@ -24,3 +24,24 @@ The host was busy and the comparison includes the ABI. This baseline
 does not qualify adoption. The first attempt to run the test-profile
 binary gave `debug/examples/compare: No such file or directory`. The
 measurement uses the dev example with exact-android optimized at 3.
+
+## Strict UTF-16
+
+The decoder accepts little-endian pairs and stages a complete size and
+validity pass before calling base_encode_scalar from base 006. An invalid
+stream and a short output leave the entire loan untouched. Sixteen-bit
+code units use byte pairs since K has no u16 slice. The two passes
+avoid allocating an extra copy. Native, forced checks, Pilot and wasm32
+agree on the 85 additional cases, including all samples in jni_measure.
+The combined graph retained 51 runtime checks out of 132. An entry
+consisting of unused imports failed with LSR0202. The archive joins
+leaf bodies and still imports records and base text. Standalone replay
+exercises the original sibling graph. See the lead blocker log.
+
+The ad hoc flags exact_native, exact_canvas_images and exact_dynamic_colours
+omitted prerequisite selections. Cargo reported
+`error[E0425]: cannot find type \`Entry\` in this scope` at scene/src/entry_index.rs:58
+and `could not compile exact-scene (lib) due to 167 previous errors`.
+Use the complete android-hybrid-images unit selection. A separate direct
+rustc experiment gave E0463 for exact_android. Cargo examples resolve
+the pinned dependencies and are used for all reported results.
