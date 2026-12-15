@@ -1,0 +1,4 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+studio/src/lib.rs,609,src,untouched,0,,Interface mapped
+studio/tests/board.rs,1114,test,untouched,0,,Internal Studio tests
+studio/tests/canvas.rs,423,test,untouched,0,,Server integration target for static web
