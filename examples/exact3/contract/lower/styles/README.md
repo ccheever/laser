@@ -1,0 +1,22 @@
+# Contract styles
+
+The lead claimed this group at 2f8543e0b. Build after foundation and
+tags. Use the shared types in the parent and the attribute stream and
+result expression projection described in [tags](../tags/README.md).
+Parameter substitution comes from the params group. Begin with literal
+and pre-expanded rows. The driver must retain declaration order,
+selection arms, omitted spans, calls and budgets.
+
+| Rust operation | K interface and owner |
+|---|---|
+| style_values | cl_style_values selects rows and per-row expressions. K owns split and error order. The job owns the returned expression generation. |
+| PRESS_OPACITY_TO | CL_PRESS_OPACITY_TO is an immutable UTF-8 name. |
+| shorthands::rows, component, longhands, literals, sides, computed_list | cl_styles_rows, cl_styles_component, cl_styles_longhands, cl_styles_literals, cl_styles_sides and cl_styles_computed_list. Share the tag descriptor payloads. The job lends source expressions and side buffers. |
+| class::rows, rows_mapped, scroll_sheet, declare_styles | cl_styles_class_rows, cl_styles_rows_mapped, cl_styles_scroll_sheet and cl_declare_styles. K owns class lookup, overlap, defaults and survival. |
+| states::admitted, literal_rows, refusal, checked_as, row_name, choose, press_row, Fold | cl_styles_admitted, cl_styles_literal_rows, cl_styles_refusal, cl_styles_checked_as, cl_styles_row_name, cl_styles_choose, cl_styles_press_row and ClFold. The pass publishes runner and host rows separately. |
+| decorations::check_field, declare_decorations | cl_styles_decorations_check_field and cl_declare_decorations. K selects the diagnostic and ordered paint descriptors. |
+| type_tokens::tokens_named, theme_stacks | cl_styles_tokens_named and cl_styles_theme_stacks. The job owns family stacks and tuple bindings. |
+| keyframes::constant, constant_template, computed_string, condition, tokens, Limit | cl_styles_constant, cl_styles_constant_template, cl_styles_computed_string, cl_styles_condition, cl_styles_tokens and ClLimit. K owns visits, depth, text storage and first exhausted budget. |
+| atoms::check_field, scheme, declare_atoms, AtomStyle | cl_styles_atoms_check_field, cl_styles_scheme, cl_declare_atoms and ClAtomStyle. The pass owns authoring checks, geometry and paint rows. |
+
+These are target interfaces. See coverage.csv for current scope.
