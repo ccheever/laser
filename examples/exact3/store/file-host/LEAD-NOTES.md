@@ -9,18 +9,11 @@ See [core/NOTES.md](core/NOTES.md) for the implemented publication,
 name, fault and accounting interfaces. Use fh_names_state for the first
 error latch. The adapter retains the OS error text indicated by its
 return flags. Use fh_name_class for raw leaf and parent byte slices.
-The native import check exercises every shared record. Keep a single
-types.lsrk. The mutable and arena calls still need a join. The root
-check reads your join.txt and invokes your check.sh in scratch.
-
-## Imports on compiler 2f0700f0
-
-The 36 shared records now work as read-only parameters and returns
-of contract-free sibling functions, including on wasm32. No record
-layout or name changed. For edit parameters on records or arenas,
-join the provider and its caller. A named mutable variable must
-receive an edit. Copy a field to a variable and write it back after
-the call. Keep listing every production source in join.txt.
+The native import check exercises every shared record. Keep the frozen
+types.lsrk. Update 6 accepts borrowed records, rows, mutable arenas
+and named operations across the supported call boundaries. Keep existing
+joins for the private helpers. The root check stages sibling modules
+and runs the shared probes in addition to each group's check.
 
 ## Core path and work operations
 
@@ -133,6 +126,55 @@ as a test module. Its byte-state parser works on individual edit
 tokens. The external recorder, action list and prefix search stay in
 Rust.
 
-The integration branch at 3b5476346 contains compiler update 4.
-Freestanding wasm32 now supports the core arena tests too. Use
-`python3 -B checks/wasm.py` for the full history suite.
+The merged compiler pin is 335a4d45. Run `./check.sh build` for the
+joined native library, shared parity checks, retirement comparison
+when RUST_TREE is available, and optimized wasm32 replay. The full
+`./check.sh` repeats the standalone Rust integrations. Set FH_RESUME=1
+to reuse a matching local input fingerprint and result.
+
+## Shared imports by waiting group
+
+The counts in [SEAMS.tsv](SEAMS.tsv) describe the backlog at discovery.
+They overlap and stay fixed as adoption proceeds. Published means a
+tested K interface is available. Adopted means a production path in the
+joined integration uses it. The coverage ledgers alone count whole files.
+Read [EXPORTS.md](EXPORTS.md) for the module and ownership contract and
+[NEEDS.md](NEEDS.md) for types owned by other crates. In the notes below
+each path is relative to store/file-host. Copy the siblings into one
+module directory before importing them.
+
+### core
+
+In src/native/names.rs use `shared/name_session.lsrk` names_open and names_publish for Names::default and the mutable state of each call. Apply fh_names_state to control and retain the journal when resetting a call. A stop survives until reopen.
+
+### identity
+
+In src/native/kind.rs and src/native/publication.rs use `shared/name_session.lsrk` names_find and names_publish for the Names loan used by legacy_version and collect_ancestors. Keep the same owner across marker and ancestor operations.
+
+### handles
+
+In src/native/retire.rs `handles/directory.lsrk` imports name_next and name_event from `shared/name_ops.lsrk` and name_row from `shared/name_journal.lsrk`. These replace retire, retired_length, carry_unlinked, idle_unlinked, rest_unlinked, carried, swept_sync, unlinked_bytes and retired. The driver performs each requested effect and converts the public reply. In src/native/handles.rs report a successful sync_directory with name_event 4, own false. Never carry names on a failed open or barrier.
+
+### log
+
+In src/native/log.rs borrow the Names control with names_find from `shared/name_session.lsrk` for put, place_floor, seal, witness and close. Use names_publish on error too. A file sync cannot discharge a directory unlink.
+
+### segments
+
+In src/native/segments.rs use `shared/name_ops.lsrk` name_next with the same journal at the two retire sites in replace and drop_segment. A sync before removal consumes the old list even if the removal then fails.
+
+### recovery
+
+In src/native/heads.rs keep put_head and sync_and_witness on one session from `shared/name_session.lsrk` names_find and names_publish. In src/native/open.rs call `shared/name_ops.lsrk` name_event 2 for rest_unlinked at close and 3 for swept_sync. Carry only after a successful directory barrier.
+
+### fill
+
+In src/native/fill.rs use `shared/name_session.lsrk` names_find for the optional operations, without publishing an ordinary failure. In src/native/witness.rs use `shared/name_ops.lsrk` name_event 1 for idle_unlinked and `shared/name_journal.lsrk` name_row for the observed names in witnesses.
+
+### volume
+
+In src/native/volume.rs bind blank to names_open and names_insert in `shared/name_session.lsrk`. In remove, drive `shared/name_ops.lsrk` name_next before forget. Use name_event 5 in held and space. The adapter currently routes those methods through the retirement driver.
+
+### native
+
+In src/native/mod.rs use `shared/name_session.lsrk` names_open for NativeDirectory::names, copying the shared observer tokens and the identity sequence. Use names_insert once per incarnation. Keep the staging directory and active directory distinct until the rename succeeds.
