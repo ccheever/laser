@@ -1,0 +1,4 @@
+file	line	was	became	reason
+params.lsrk	33	n<0	false	base_display returns -1 on a short loan. Converting -1 to u32 yields CS_NONE, the same refusal. A success is unchanged.
+params.lsrk	33	<	<=	base_display writes at least one byte for every binary64 value including zero, infinities and NaNs, or returns -1. It cannot return zero.
+members.lsrk	27	<	<=	The outer group!=2 condition excludes group 2, the only value on which these comparisons differ.
