@@ -10,3 +10,7 @@ rows.lsrk	165	>=	>	At equality the loop range is empty and the next return also 
 transaction.lsrk	172	>	>=	At zero count the expire helper copies zero words and its return is unused.
 publish.lsrk	125	<	<=	At equality the u32 value is 4294967295, exactly GC_LOOKS_NONE returned by the fallback. Larger slots still take the fallback.
 directory.lsrk	64	<	<=	An equal comparison returns from the previous branch. Only negative and positive results reach this update.
+spare_index.lsrk	9	>	>=	At equality zero words remain, so the following check for the six-word header rejects the loan.
+spare_index.lsrk	26	<	<=	When the remaining range equals n the extra assignment writes the same length.
+spare_index.lsrk	88	>	>=	Updating the peak at equality copies its current value back into the same word.
+spare_index.lsrk	98	settled==GC_LOOKS_BAD_INDEX	false	The live run is checked before any write. At final settlement the old live bank still holds exactly that checked run. A rebuild copies without testing a run. Neither path can return a conflict.

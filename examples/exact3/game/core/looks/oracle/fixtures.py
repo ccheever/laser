@@ -54,6 +54,7 @@ def check(lib,game,work,rlib,deps,records,laser):
     edits.append(('while as_u64(peak)>4*as_u64(after):', 'while as_u64(peak)>5*as_u64(after):'))
     edits.append(('if delay: return replayed','if false: return replayed'))
     edits.append(('data[at+2]=1-data[at+2]', 'data[at+2]=data[at+2]'))
+    edits.append(('if slot+1<live: r.action=4','if slot+1>live: r.action=4'))
     for old,new in edits:
         assert old in lib+fixture
         path.write_text((lib+fixture).replace(old,new))
