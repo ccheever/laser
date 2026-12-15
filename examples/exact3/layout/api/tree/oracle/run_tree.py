@@ -195,8 +195,8 @@ def check():
     evidence["compiler_sha256"]=digest()
     evidence["compiler_commit"]=evidence["laser"]
     assert pin.read_text().strip()==evidence["compiler_commit"]==evidence["laser"]
-    if "KPORT" in os.environ:
-        assert (Path(os.environ["KPORT"])/"compiler-pin").read_text().strip()==evidence["compiler_commit"]
+    evidence["compiler_version"]=run(laser,"--version").strip()
+    assert "git="+evidence["compiler_commit"] in evidence["compiler_version"].split()
     if not "build" in sys.argv:
         assert evidence["exact3"]=="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"
         evidence["rustc"]=run("rustc","--version",cwd=rust).strip()
@@ -260,6 +260,8 @@ def check():
         "let join=g.count<=64 and end<n":("let join=g.count<64 and end<n","group_limit"),
         "if nibble>9: ch=nibble+87":("if nibble>=9: ch=nibble+87","state_values"),
         "as_u64(i)==m[r+18] or as_u64(i)>=size":("as_u64(i)==m[r+18] or as_u64(i)>size","sparse_insert"),
+        "if walk[0]!=0: walk[top+5]=LA_TREE_BEFORE":("if walk[0]!=0: walk[top+5]=0","audit_contents"),
+        "if m.len==0 or m[0]==0xffffffffffffffff":("if m.len==0 or m[0]==0xfffffffffffffffe","audit_turn"),
         "result[1]=ticket.generation":("result[1]=0","directory"),
         "if stage==14:":("if stage==13:","debug_text"),
         "if x>=size.width or y>=size.height":("if x>size.width or y>=size.height","local_style"),

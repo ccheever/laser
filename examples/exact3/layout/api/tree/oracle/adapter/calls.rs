@@ -1,6 +1,7 @@
 use exact_layout::*;
 
 fn main() {
+    if std::env::args().len()==1 {contents_trace();}
     let mut t=SimpleTree::default();
     let root=t.insert(None,BoxStyle::default());
     let a=t.insert(Some(root),BoxStyle::default());
@@ -98,4 +99,23 @@ fn main() {
         if ready{break}
     }
     println!("{:?}",second.tree().children(owner).len());
+}
+
+fn contents_trace() {
+    for text in ["x",""," "] {
+        let mut t=SimpleTree::default();
+        let root=t.insert(None,BoxStyle{display:Display::Flex,..Default::default()});
+        let group=t.insert(Some(root),BoxStyle{display:Display::Contents,..Default::default()});
+        t.set_text(group,text.into());
+        t.insert(Some(group),BoxStyle::default());
+        for mut cursor in [BoxChildren::new(root), BoxChildren::measured(root)] {
+            let mut keys=Vec::new();
+            let mut steps=0;
+            while let Some(step)=cursor.step(&t) {
+                steps+=1;
+                if let Some(k)=step {keys.push((k.index,k.generation));}
+            }
+            println!("contents {text:?} {steps} {keys:?}");
+        }
+    }
 }
