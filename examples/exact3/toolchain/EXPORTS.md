@@ -322,3 +322,19 @@ or repeated terminal replies return 255. Run `./shared/backup/check.sh`.
 | 3 and 4 | Stage and persist the optional trust receipt. |
 | 5 and 6 | Sync the home directory, then observe completion. |
 | 7 and 8 | Success or failure. A later failure leaves earlier writes visible. |
+
+## shared/authenticated/xtc_authenticated.lsrk
+
+XtcAuthenticatedFloor stores authenticated sequence kinds and values,
+the monotonic clock, migration bit and optional snapshot slot.
+`xtc_authenticated_new()` creates an empty floor.
+`xtc_authenticated_bind(edit row, migrated, live, snapshot)`
+takes exactly five u64 words. The target kind is absent or hashed.
+A timestamp may also have a sequence alone. Invalid kinds leave the
+old binding unchanged.
+
+`xtc_authenticated_behind(row, mode, version, pin, target_hash, stamp_hash, targets, stamp)`
+requires a mode from 0 through 2, four signer counters, three 32-byte
+hashes and an optional 32-byte timestamp pin. Only mode 1 rejects
+a stale floor. Header checks and both ordered merge checks remain the
+caller's responsibility. Run `./shared/authenticated/check.sh`.

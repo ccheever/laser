@@ -2061,3 +2061,16 @@ with 22 million generated comparisons. Native and Wasm probes passed
 with four rejected invalid calls. Six shared and six publisher edits
 were refused. Joined native reported 6,431 approved checks and 3,089
 residuals. Joined Wasm passed.
+
+### Authenticated signer comparison
+
+The five live words now bind an authenticated floor. Nine targeted
+edits moved from array indices to named fields with identical witness
+values. The original mutation of the digest lengths exposed the internal
+contract before the private assertion. Header-only invalid calls now
+precede both full checks. The same edit fails at origin assertion 1.
+A zero timestamp pin also distinguished an initially surviving sample.
+Both targets passed 1,528 vectors with 11 million generated comparisons.
+Nine invalid calls and all twelve sampled edits were refused. Joined
+native reported 6,428 approved and 3,089 residual checks. Joined Wasm
+passed. The combined run is in progress.

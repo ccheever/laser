@@ -696,3 +696,16 @@ requests, persistence order and sync. The caller in src/publish.rs
 must retain the command result and the locked signer directory.
 A failed sync never produces the completion observation. Command
 execution and reading the bounded stdout stream remain host effects.
+
+## Authenticated origin floor
+
+### origin
+
+Import XtcAuthenticatedFloor, xtc_authenticated_new,
+xtc_authenticated_bind and xtc_authenticated_behind from
+shared/authenticated/xtc_authenticated.lsrk. The signer gate for
+src/trust_publish_floor.rs now binds both sequence kinds, their
+u64 values and the clock before comparing signed state. Keep header
+validation first. Repair can accept a stale floor but must still run
+both merges and propagate equal-sequence conflicts. Authentication
+of the metadata and retained snapshot remains with its current owner.

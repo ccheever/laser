@@ -137,6 +137,8 @@ def check():
         report['floor_sha256']=sha((root/'shared/floor/evidence.json').read_bytes())
         run(2,[root/'shared/chain/check.sh'])
         report['chain_sha256']=sha((root/'shared/chain/evidence.json').read_bytes())
+        run(2,[root/'shared/authenticated/check.sh'])
+        report['authenticated_sha256']=sha((root/'shared/authenticated/evidence.json').read_bytes())
         data=harvest()
         if mode=='harvest':
             (oracle/'vectors.jsonl').write_bytes(data)
