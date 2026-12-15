@@ -473,3 +473,133 @@ exited 1. All four repository checks passed individually after the
 combined command timed out in ref-check. The three small dependency
 probes also passed on all three builds. The shape and visitor probes
 still diagnose LSR1001 and LSR0005.
+
+## Second review and compiler 91ed8193
+
+The environment had advanced to update 5. The source tree at the
+integration merge matched the compiler crates at that pin. I ran the
+full check in stages with a separate scratch tree. The second reviewer
+reproduced the earlier numerical and mutation results on 9d7587d8.
+See the [response](AUDIT-RESPONSE.md) for the two new findings.
+
+The earlier game snapshot compared the vendored files to unrelated
+moving implementations at each invocation. The new manifest pins a
+publication and authenticates every copied file. An archive containing
+only this crate and the base libm snapshot reproduced the differential
+without P2_GAME or an explicit RUST_TREE override after the environment
+was loaded. I changed a byte sequence, removed a file and introduced an
+extra source in scratch. Each substitution was refused. I restored
+the copy and all 324 hashes passed. The build with RUST_TREE empty
+produced the identical joined K. Every base file matches 006.
+
+### Scalar row ownership
+
+The ownership boundary follows the Rust declarations. SolverScratch
+declares the bodies and rows vectors in src/solver.rs. Their lifetime,
+growth, order of passes and scheduling are still the caller's. The
+465 lines in src/solver/row.rs define the values Axis and Row and the
+operations on them. Those values, decisions and writes now have K
+implementations. The adapter mirrors caller-owned values across the
+ABI. The row needs two cells regardless of the index distance.
+
+| Rust surface | K implementation |
+|---|---|
+| Axis construction, speed, product and normal | p2_axis, p2_speed, p2_product, p2_normal |
+| Row fields and optional coefficients | P2Constraint, P2RowKey, P2Row, P2Impulses and P2Axis |
+| width and bears_load | p2_width and p2_bears_load |
+| refresh_contact_axes and refresh | p2_refresh with the actual count, p2_update phase 0 |
+| capture_point_2d and capture | p2_capture and p2_record_contact, phase 1 |
+| warm and solve_inner | p2_warm and p2_solve, phases 2 and 3 |
+| bounce_point_2d and bounce | p2_bounce and p2_response, phase 4 |
+| apply | p2_apply, phase 5 and inside warm and solve |
+| Body borrowing and write order | p2_targets, p2_window and two local P2Cell slots |
+
+Indices follow the same u32 domain as the scheduler and body handles.
+The two contact coordinates are the bound in the Rust row itself.
+The transport never scans the body vector. The array caller copies
+the requested values into slots ordered by body index. The K operation
+maps slots to row order and carries out both writes, preserving the
+second write on a repeated index. The adapter copies the result back
+to the two requested positions. The generated record is transient.
+No K or Rust allocation is required in this scalar bridge.
+
+The first sparse probes recorded 2 mismatches on 376 update cases
+before the changes. When both indices refer to one body a warm start
+applies two sequential kicks, but bounce stages two temporaries. The
+new cases use both index orders, nonadjacent slots and a repeated
+index. All have direct update and window comparisons. The no-read
+tests exercise short-circuiting under the original Rust implementation.
+The 60 empty-slice calls and four transport order cases check the body
+selection function. The native trace observed the body window in
+146 separate cases. This is execution evidence for the scalar path.
+The packed driver remains partial.
+
+### Differential and mutation results
+
+The final set contains 2,415 Rust vectors, including 394 update and
+24 window calls. The native ABI, optimized binary, sanitizer build,
+Pilot and wasm all agree. The supplementary native matrix passed
+51,350 cases. Four malformed buffer descriptors were checked separately.
+All 76 skipped-entry controls and all 131 explicit faults were detected.
+Both Lean targets approved 907 sites with 263 residual checks. Five of
+262 platform log2 inputs differed from libm, each by one ULP.
+
+Across 20 implementation files kmutate sampled 130 changes. It refused
+127 without a timeout. The [three remaining edits](mutation-survivors.tsv)
+are equivalent. The first solver sample exposed two real gaps around
+the upper contact bias clamp and the zero-impulse return. Fourteen
+new inputs made the dropped guards fail on three and four answers.
+Repeating all 40 solver samples left only the equivalent comparison
+at zero. The body window sample included 22 guard edits. One edit
+swaps equal unsigned indices and all others failed. The explicit
+bounce seed initially observed the final cell write, which masked
+an earlier difference. The seed now checks the direct row update
+before scatter and the window checks the resulting body array.
+
+The paired 200,000-square validation benchmark produced medians
+of 10.438 ms for Rust, 11.432 ms for K and 10.449 ms for Rust again.
+The combined high water mark was 12,188 KiB on Linux. The small
+World, resource and terrain dependency probes passed on all three
+builds. The shape and visitor examples still report LSR1001 and
+LSR0005. These probes describe remaining integration boundaries.
+
+### Integration, bypass control and remaining failures
+
+I built a separate scratch adapter that left the Rust bodies of
+apply, refresh, capture, warm, solve_inner and bounce intact. I ran
+the trace against the same Cargo dependencies. The assertion for
+missing K returns rejected record_contact, response, solve, targets,
+update, warm and window. The ordinary diagnostic build reached
+all 76 operations across 249 of 279 cases. Of those operations, 66
+were observed directly through Rust bindings and ten only within K.
+
+The report exited 1. All 16 paired groups agreed on case results
+and failure details. The reserved-body fixture, expected clamp panic
+and two drawn controls still fail on both sides. The six generators
+that require SWEEP_CASES failed without it and all 66 configured
+invocations passed. The 40 captured files matched. Both builds
+passed the nine release and three profiling cases and 20 Wharf cases.
+
+The generated run covered 200,000 in-domain scenes and 20,000 outside
+per build. Both passed the recorded adjudication. Completed slow
+scenes are excluded by the upstream counted predicate. Seed 111831
+crossed the one-second threshold only on the adapted side in this
+run. This accounts for the change from seven to eight slow scenes and
+from 793 to 794 reported in-domain law violations. Both reports show
+zero outside the domain. The diff is retained in evidence.json.
+
+I ran each release test executable three more times with
+DRAWN_SEED=111831 and the arguments `--ignored --exact drawn::one
+--show-output --test-threads=1`. All six returned success. After removing
+the run timer, judge timer and libtest timer, the six outputs matched,
+including the reported tick positions, velocities, refusals and clamps.
+
+| Trial | Rust seconds for three runs | Adapter seconds for three runs |
+|---|---:|---:|
+| 1 | 5.1365 | 7.6852 |
+| 2 | 4.4700 | 7.1145 |
+| 3 | 4.4451 | 8.5350 |
+
+The initial repository check timed out in ref-check at 60 seconds.
+The four constituent checks passed separately and the combined retry
+passed in 16.31 seconds with 22 caps tests and 310 LLP documents.

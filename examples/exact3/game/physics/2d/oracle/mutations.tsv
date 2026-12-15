@@ -116,3 +116,16 @@ not (r.gap.x<=zero)	not (r.gap.x<zero)	warm	11
 if xy*u>=rhs.y	if xy*u>rhs.y	normal	50
 if start and not joint	if start or not joint	refresh	14 15
 if k==zero: return old	if false: return old	update	336 337 338 339 340 341 342 343
+for i in 1..<n	for i in 2..<n	validate	11 47
+limit.y-gm_abs(old.t.y)	gm_abs(old.t.y)-limit.y	solve	1
+9218868437227405312	9221120237041090560	query_finite	2 3
+if a>b: return P2Targets	if a<b: return P2Targets	targets	0 1 2 3
+op==3 and relax and soft	(op==3 and relax) or soft	targets	16 17 19 20
+old.row.coeff.bias_rate>zero	old.row.coeff.bias_rate>=zero	targets	14 20
+if old.key.a!=targets.low: a=1	if old.key.a==targets.low: a=1	window	0 6 8
+if old.key.b!=targets.low: b=1	if old.key.b==targets.low: b=1	window	0 2 6
+if shared: pair.a=pair.b	if false: pair.a=pair.b	update	372
+if shared:	if false:	window	14 15 17
+else if op==5:	else if op==6:	window	5 11 17
+d>=zero or d!=d	false	update	382 383 384
+gm_v2_eq(a: j, b: gm_v2_zero()) and gm_v2_eq(a: old.j, b: gm_v2_zero()) and gm_v2_eq(a: old.t, b: gm_v2_zero())	false	update	385 386 388 389

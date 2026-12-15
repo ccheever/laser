@@ -38,8 +38,9 @@ Indices are u32, counters and byte charges u64.
 
 ## Implemented boundaries
 
-K exports 74 planar operations. [The ledger](coverage.csv) identifies
-which part of each Rust file they cover. The port is partial.
+K exports 76 planar operations. [The ledger](coverage.csv) identifies
+which part of each Rust file they cover. The scalar row is complete at rung 2.
+The whole engine remains partial.
 
 | Runtime data | K work | Retained by Rust |
 |---|---|---|
@@ -52,11 +53,13 @@ which part of each Rust file they cover. The port is partial.
 
 The scheduler and the scalar solver use the same twelve-word P2RowKey.
 P2Constraint adds the map locator, geometry, optional coefficients and
-impulse history. Operations 0 through 4 refresh the axes, capture closing
-speeds, warm start, solve and bounce. K derives both the joint and second
-point flags. The host copies two endpoint values in and writes returned
-values back into the current step. Outside those operations the Rust
-solver still stores the live row array and drives its phase order.
+impulse history. Operations 0 through 5 refresh the axes, capture closing
+speeds, warm start, solve, bounce and apply explicit impulses. K derives
+the joint and second point flags. p2_targets returns the body indices
+and whether a read is required. p2_window maps these two cells into row
+order, applies the operation and returns the writes in body-array order.
+A repeated body index has a single live cell. The Rust solver stores
+the enclosing vectors and drives phase order.
 
 The K scheduler writes a permutation and groups into exclusive scratch
 slices supplied by its caller. Row IDs, generation numbers, offsets and
@@ -92,7 +95,8 @@ of a report.
 
 The check identifies the published base snapshot for each vendored file.
 The three math sources and the accompanying license match snapshot 006.
-Vendored game sources must match the sibling game crates byte for byte.
+[Game source hashes](oracle/game-source.json) pin the 324 vendored game
+files to a single publication. Sibling edits cannot invalidate a rerun.
 For a relocated mutation copy, oracle/sample.sh passes P2_SNAPSHOTS from
 the checkout. Each entry must fail at least one comparison if the harness
 skips the ABI call and returns an empty result. The oracle compares NaN
@@ -108,11 +112,13 @@ K. Native scene tests alone are recorded at rung 1. The diagnostic log
 [oracle/calls.jsonl](oracle/calls.jsonl) records suite, case, result and
 the sorted K operations seen in that case, including successful nested
 calls in generated code. It covers a subset of the Cargo run.
-The trace reached all 74 operations. It observed 65 through direct Rust
-bindings and another nine through K calls inside those operations. A nonempty list does not imply that K owns the whole step.
+The report checks every export. Of the 76 operations observed across
+249 cases, 66 had direct Rust calls and ten ran only inside K. The
+body window ran in 146 cases. A nonempty list does not
+imply that K owns the whole step.
 
-The oracle and test drivers have 2,484 source lines. The adapter has
-551 lines, excluding the generated bindings. Neither is counted as a
+The oracle and test drivers have 2,625 source lines. The adapter has
+556 lines, excluding the generated bindings. Neither is counted as a
 port. The original Rust pin fails one default saved-world test and the
 ignored clamp and drawn controls. See [the results](evidence.json) for
 the observed assertions. Run `python3 repro/run.py` to inspect the shared

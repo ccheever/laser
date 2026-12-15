@@ -89,7 +89,7 @@ fn p2_axis_from_points(ra, rb, za, zb, dir: GMV2, mass, ia, ib: f32) -> P2Axis:
 	let b=GMV2(x: p2_cross(a: za, b: dir), y: p2_cross(a: zb, b: dir))
 	return p2_axis_sum(a:, b:, mass:, ia:, ib:)
 
-pub fn p2_refresh(x0, x1, y0, y1, radii, pa, rota, pb, rotb, normal, lateral: GMV2, mass, ia, ib: f32, two, swept, thin: bool, slop: f32, start, touching, closing0, closing1, joint: bool, rest: f32) -> P2Refresh:
+pub fn p2_refresh(x0, x1, y0, y1, radii, pa, rota, pb, rotb, normal, lateral: GMV2, mass, ia, ib: f32, count: u32, swept, thin: bool, slop: f32, start, touching, closing0, closing1, joint: bool, rest: f32) -> P2Refresh:
 	let zero: f32=0.0
 	var a0=p2_rotate(r: rota, v: x0)
 	var a1=p2_rotate(r: rota, v: x1)
@@ -112,7 +112,7 @@ pub fn p2_refresh(x0, x1, y0, y1, radii, pa, rota, pb, rotb, normal, lateral: GM
 	var geom=GMV2(x: gm_v2_dot(a: d0, b: n), y: gm_v2_dot(a: d1, b: n))
 	if joint: geom=gm_v2_sub(a: geom, b: gm_v2_splat(rest))
 	var near=touching
-	if start and not joint: near=swept and (geom.x<=slop or (two and geom.y<=slop))
+	if start and not joint: near=swept and (geom.x<=slop or (count>1 and geom.y<=slop))
 	var gap=geom
 	if not joint and (near or thin):
 		var s=slop
@@ -125,12 +125,18 @@ pub fn p2_refresh(x0, x1, y0, y1, radii, pa, rota, pb, rotb, normal, lateral: GM
 	let tangent=p2_axis_from_points(ra: a0, rb: a1, za: b0, zb: b1, dir: t, mass:, ia:, ib:)
 	return P2Refresh(n:, gap:, geom:, normal: axis, tangent:, touching: near)
 
-pub fn p2_apply(a, b: P2BodyVel, n, na, nb, ta, tb, j, t: GMV2) -> P2Pair:
+pub fn p2_apply(a, b: P2BodyVel, n, na, nb, ta, tb, j, t: GMV2, shared: bool) -> P2Pair:
 	let one: f32=1.0
 	let p=p2_add_scaled(a: gm_v2_scale(a: n, k: j.x+j.y), b: pc_tangent_2d(n), h: t.x+t.y)
 	let u=gm_v2_dot(a: na, b: j)+gm_v2_dot(a: ta, b: t)
 	let v=gm_v2_dot(a: nb, b: j)+gm_v2_dot(a: tb, b: t)
-	return P2Pair(a: p2_kick(b: a, p:, torque: u, sign: -one), b: p2_kick(b:, p:, torque: v, sign: one))
+	let first=p2_kick(b: a, p:, torque: u, sign: -one)
+	if shared:
+		// Apply is sequential. The second kick observes the first write.
+		let next=P2BodyVel(v: first.v, spin: first.spin, mass: a.mass, inertia: a.inertia)
+		let last=p2_kick(b: next, p:, torque: v, sign: one)
+		return P2Pair(a: last, b: last)
+	return P2Pair(a: first, b: p2_kick(b:, p:, torque: v, sign: one))
 
 fn p2_scales(r: P2Row, c: P2Config, gap, held, speed: f32) -> P2Scales:
 	let zero: f32=0.0
@@ -160,10 +166,10 @@ fn p2_friction(gap, k, v, old, limit: f32, joint: bool) -> f32:
 	if joint or gap>zero or k<=zero: return old
 	return pc_clamp_ordered(x: old-v/k, low: -limit, high: limit)
 
-pub fn p2_solve(r: P2Row, c: P2Config, old: P2Impulses, a, b: P2BodyVel) -> P2Solved:
-	return p2_kernel(r:, c:, old:, a:, b:, reassociate: false)
+pub fn p2_solve(r: P2Row, c: P2Config, old: P2Impulses, a, b: P2BodyVel, shared: bool) -> P2Solved:
+	return p2_kernel(r:, c:, old:, a:, b:, reassociate: false, shared:)
 
-fn p2_kernel(r: P2Row, c: P2Config, old: P2Impulses, a, b: P2BodyVel, reassociate: bool) -> P2Solved:
+fn p2_kernel(r: P2Row, c: P2Config, old: P2Impulses, a, b: P2BodyVel, reassociate, shared: bool) -> P2Solved:
 	let zero: f32=0.0
 	if r.joint and c.relax and r.coeff.bias_rate>zero: return P2Solved(impulses: old, pair: p2_pair(a:, b:))
 	let vn=p2_speed(axis: r.normal, a:, b:, n: r.n)
@@ -199,7 +205,7 @@ fn p2_kernel(r: P2Row, c: P2Config, old: P2Impulses, a, b: P2BodyVel, reassociat
 	if v!=old.t.y and r.two and gm_abs(v)==limit.y:
 		u=p2_friction(gap: r.gap.x, k: t.diag.x, v: vt.x+t.off*(v-old.t.y), old: old.t.x, limit: limit.x, joint: r.joint)
 	let jt=GMV2(x: u, y: v)
-	let pair=p2_apply(a:, b:, n: r.n, na: r.normal.a, nb: r.normal.b, ta: t.a, tb: t.b, j: dj, t: gm_v2_sub(a: jt, b: old.t))
+	let pair=p2_apply(a:, b:, n: r.n, na: r.normal.a, nb: r.normal.b, ta: t.a, tb: t.b, j: dj, t: gm_v2_sub(a: jt, b: old.t), shared:)
 	let impulses=P2Impulses(j:, t: jt, first: old.first or dj.x>zero, second: old.second or dj.y>zero)
 	return P2Solved(impulses:, pair:)
 
@@ -212,7 +218,7 @@ pub fn p2_bears_load(swept, joint: bool, count: u32, j, gap: GMV2, depth: f32) -
 	if not swept or joint: return false
 	return (count>0 and j.x>zero and gap.x<=depth) or (count>1 and j.y>zero and gap.y<=depth)
 
-pub fn p2_warm(r: P2Row, old: P2Impulses, a, b: P2BodyVel) -> P2Solved:
+pub fn p2_warm(r: P2Row, old: P2Impulses, a, b: P2BodyVel, shared: bool) -> P2Solved:
 	let zero: f32=0.0
 	var j=old.j
 	var t=old.t
@@ -223,7 +229,7 @@ pub fn p2_warm(r: P2Row, old: P2Impulses, a, b: P2BodyVel) -> P2Solved:
 		if not (r.gap.y<=zero):
 			t.y=t.y*zero
 			if r.swept: j.y=j.y*zero
-	let pair=p2_apply(a:, b:, n: r.n, na: r.normal.a, nb: r.normal.b, ta: r.tangent.a, tb: r.tangent.b, j:, t:)
+	let pair=p2_apply(a:, b:, n: r.n, na: r.normal.a, nb: r.normal.b, ta: r.tangent.a, tb: r.tangent.b, j:, t:, shared:)
 	return P2Solved(impulses: P2Impulses(j:, t:, first: old.first, second: old.second), pair:)
 
 pub fn p2_record_contact(axis: P2Axis, n, geom: GMV2, count: u32, swept: bool, restitution, h, threshold: f32, a, b: P2BodyVel, old: P2History) -> P2History:
@@ -271,11 +277,12 @@ pub fn p2_response(axis: P2Axis, n, geom: GMV2, count: u32, joint: bool, restitu
 
 // Closed operation set for the scalar solver. The caller selects each phase
 // and supplies the previous return value and the endpoints from the scheduler.
-// 0 refresh, 1 capture, 2 warm, 3 solve, 4 bounce.
+// 0 refresh, 1 capture, 2 warm, 3 solve, 4 bounce, 5 apply explicit impulses.
 pub fn p2_update(op: u32, old: P2Constraint, c: P2Config, start: bool, first, second: P2Endpoint) -> P2Updated:
 	let zero: f32=0.0
 	let one: f32=1.0
 	var s=old
+	let shared=s.key.a==s.key.b
 	var r=s.row
 	r.two=s.contacts==2
 	r.joint=s.key.joint!=0
@@ -285,7 +292,7 @@ pub fn p2_update(op: u32, old: P2Constraint, c: P2Config, start: bool, first, se
 	var pair=p2_pair(a:, b:)
 	let h=P2History(gap: r.gap, rate: s.rate, first: j.first, second: j.second, close0: s.close0, close1: s.close1)
 	if op==0:
-		let q=p2_refresh(x0: s.x0, x1: s.x1, y0: s.y0, y1: s.y1, radii: s.radii, pa: first.position, rota: first.rotation, pb: second.position, rotb: second.rotation, normal: r.n, lateral: pc_tangent_2d(r.n), mass: a.mass+b.mass, ia: a.inertia, ib: b.inertia, two: s.contacts>1, swept: r.swept, thin: r.depth>zero and r.depth<c.slop, slop: c.slop, start:, touching: s.touching, closing0: s.close0, closing1: s.close1, joint: r.joint, rest: s.rest)
+		let q=p2_refresh(x0: s.x0, x1: s.x1, y0: s.y0, y1: s.y1, radii: s.radii, pa: first.position, rota: first.rotation, pb: second.position, rotb: second.rotation, normal: r.n, lateral: pc_tangent_2d(r.n), mass: a.mass+b.mass, ia: a.inertia, ib: b.inertia, count: s.contacts, swept: r.swept, thin: r.depth>zero and r.depth<c.slop, slop: c.slop, start:, touching: s.touching, closing0: s.close0, closing1: s.close1, joint: r.joint, rest: s.rest)
 		r.n=q.n
 		r.gap=q.gap
 		r.normal=q.normal
@@ -301,19 +308,23 @@ pub fn p2_update(op: u32, old: P2Constraint, c: P2Config, start: bool, first, se
 		s.close0=q.close0
 		s.close1=q.close1
 	else if op==2:
-		let q=p2_warm(r:, old: j, a:, b:)
+		let q=p2_warm(r:, old: j, a:, b:, shared:)
 		j=q.impulses
 		pair=q.pair
 	else if op==3:
 		var active=r
 		if not s.custom: active.coeff=PcSoftCoeffs(mass_scale: one, impulse_scale: zero, bias_rate: zero)
-		let q=p2_solve(r: active, c:, old: j, a:, b:)
+		let q=p2_solve(r: active, c:, old: j, a:, b:, shared:)
 		j=q.impulses
 		pair=q.pair
 	else if op==4:
 		let q=p2_response(axis: r.normal, n: r.n, geom: s.geom, count: s.contacts, joint: r.joint, restitution: s.restitution, threshold: c.threshold, pa: first.position, pb: second.position, a:, b:, old: h)
 		s.rate=q.rate
 		pair=q.pair
+		// Bounce stages two velocities and commits the second one last.
+		if shared: pair.a=pair.b
+	else if op==5:
+		pair=p2_apply(a:, b:, n: r.n, na: r.normal.a, nb: r.normal.b, ta: r.tangent.a, tb: r.tangent.b, j: j.j, t: j.t, shared:)
 	s.row=r
 	s.impulses=j
 	return P2Updated(state: s, pair:)
