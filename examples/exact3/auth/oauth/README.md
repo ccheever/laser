@@ -15,7 +15,7 @@ A request pauses the machine until the host supplies the completion.
 | Rust item | K counterpart | Ownership |
 |---|---|---|
 | account_key | account_key, hash | K hashes both framed UTF-8 identities and writes lowercase hex |
-| AuthConfig { issuer, authorization_endpoint, token_endpoint, client_id, scopes, callback_uri, access_secret }, validate | open, config, http, field, pairs, help | K checks fields in order and serializes URLs and scopes. Rust lends buffers and interns K diagnostics |
+| AuthConfig { issuer, authorization_endpoint, token_endpoint, client_id, scopes, callback_uri, access_secret }, validate | open, config, endpoints, piece, config_room, http, field, pairs, help | K checks fields in order and serializes URLs and scopes. Rust lends buffers and interns K diagnostics |
 | callback_scheme | url with role 3 | K validates the callback and returns its lowercase scheme |
 | AuthError, From<SecretError>, Display, Error | error, secret_error, again | K chooses labels, status text, redaction and retryability. Rust maps tags and static references |
 | AuthOutcome { ok, code, message, retryable }, From<AuthError> | success, error | Rust presents K's published values |
@@ -55,8 +55,9 @@ controller, digest or retry algorithm is linked into the overlay. The
 public DTOs, debug and equality traits, and two private test hooks remain
 Rust. Word 43 suspends the active continuation for clock action 18. Word 44
 tracks a detached send across the exchange and its receipt clock. The
-four partial rows in coverage.csv are Rust test files with disabled
-platform cases. See [BLOCKERS.md](BLOCKERS.md) for the host probe.
+four partial test rows have disabled platform cases. Two production
+rows have limits on oversized URLs and controller storage. See
+[BLOCKERS.md](BLOCKERS.md) for the host probe and slice limits.
 
 ## Running the checks
 
@@ -74,9 +75,9 @@ export RUST_TREE="$LANE_ROOT/rust"
 The default command writes a fresh report to
 `$CARGO_TARGET_DIR/oauth-check/evidence.json` and prints its path. The
 [committed report](evidence.json) is a snapshot of that output. The check
-leaves the checkout unchanged. A Git checkout verifies the compiler
-tree against the environment pin. An archive records that it lacks Git
-metadata and fingerprints the compiler executable and joined K source.
+leaves the checkout unchanged. It records the environment pin and
+fingerprints the compiler executable and joined K source. A checkout
+may include newer compiler sources than the installed executable.
 
 The gate regenerates vectors from unchanged Rust, checks all K tests on
 optimized native, ASan/UBSan, Pilot and Wasm, and rejects the explicit
@@ -86,7 +87,8 @@ workspace containing the five reachable packages. Both native suites
 must match by name and count before the negative controls run. Each
 adapter call is individually disabled in a scratch copy of the generated
 bindings. The selected test must pass normally and fail when that call
-is skipped. The Apple suite runs both normally ignored Swift checks on
+is skipped. Two additional controls substitute Rust answers for scheme
+parsing and token refusal. The Apple suite runs both normally ignored Swift checks on
 macOS. The Linux check requires the file-store cases and records the
 unavailable Swift tests by name.
 
@@ -94,7 +96,10 @@ unavailable Swift tests by name.
 `./check.sh replay` runs the committed vectors without regenerating them.
 [order](order) lists the join order. The build selects whole declarations
 from unchanged grants sources. The snapshots also include base 006 and
-secrets. The full check uses clang, Node and Python 3. The benchmark
+secrets. [The manifest](oracle/vendor.json) names each origin and
+pins its SHA-256. A full checkout compares all nine base files to the
+newest published snapshot. A standalone export uses the pinned hashes.
+The full check uses clang, Node and Python 3. The benchmark
 alternates eight pairs of 20,000 account-key calls. RSS includes both
 implementations. See [research.md](research.md) for the baseline.
 
@@ -107,14 +112,18 @@ focused runner also offers smaller groups of regression tests.
 
 ```sh
 for f in *.lsrk; do
-    kmutate "$f" --root . --run './check.sh replay' --out "$TMPDIR/$f.tsv"
+    export OA_FOCUS="${f%.lsrk}"
+    kmutate "$f" --root . --jobs 1 --run 'python3 -B oracle/focused.py "$OA_FOCUS"' --out "$TMPDIR/$OA_FOCUS.tsv"
 done
 python3 -B oracle/recheck.py browser config error flow frame install lib record refresh session transport
 ```
 
-The second command repeats the original survivors in scratch and updates
+The second command reads the committed sweep reports in scratch and updates
 the corresponding `.recheck.tsv` logs in [oracle/sweeps](oracle/sweeps).
 It tries every matching operator when the report omits the column.
+Session, flow, refresh and install survivors get the full replay,
+including all 82 journal traces. The other groups use the selected tests
+and their transitive definitions. Frame runs the complete suite.
 [mutation-survivors.tsv](mutation-survivors.tsv) explains the equivalent
 edits. A test count on a partial row covers only the cases enabled on the
 recorded host.

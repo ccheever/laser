@@ -11,6 +11,9 @@ for name in sys.argv[1:]:
         path=root/(name+".lsrk")
         source=path.read_text().splitlines(keepends=True)
         command=[sys.executable,"-B","oracle/focused.py",name]
+        if name in ("session","flow","install","refresh"):
+            # Include the controller traces, with the full effect interpreter.
+            command=[sys.executable,"-B","oracle/run.py","replay"]
         def run():
             p=subprocess.run(command,cwd=root,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=300)
             try:

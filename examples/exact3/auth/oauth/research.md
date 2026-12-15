@@ -214,17 +214,12 @@ send keeps the original flight while K accepts an exchange completion
 and requests the receipt time. HTTP send failures, unreadable bodies,
 status refusals and token replies pass through distinct K transitions.
 
-The full 40-fault sweep on each of 11 files produced 327 immediate
-refusals and 113 survivors. The original reports are in oracle/sweeps.
-Some rows list the same operator several times without a column. The
-replay script tests every matching position in that source line. It ran
-138 changes after adding guards and fixtures. Of these, 129 failed tests
-and nine preserved observable behavior. The surviving edits and their
-arguments are in mutation-survivors.tsv. These samples leave other
-possible faults untested. The sweep used the full replay for controller
-files and selected committed suites with their transitive dependencies
-for the smaller modules. The regression replay isolates the relevant
-tests for each source file.
+An earlier sweep of 40 faults in each of 11 files produced 327 immediate
+refusals. Reports in oracle/sweeps now cover the update 4 run. Some rows
+list the same operator several times without a column. The replay script
+tests every matching position in that source line. The current counts
+are in REPORT.md. The surviving edits and their arguments are in
+mutation-survivors.tsv. These samples leave other possible faults untested.
 
 The callback grammar uses a seeded choice of targets, query spelling,
 conflicting fields, malformed UTF-8 escapes and state substitutions. It
@@ -252,3 +247,30 @@ See [the run record](evidence.json) for both pins, the actual commands,
 the generated input counts, public entry list, bypasses, platform spans
 and the two named test inventories. The archive proof and coverage totals
 are in [REPORT.md](REPORT.md).
+
+## Independent audit follow-up
+
+The compiler pin identifies the supplied binary, while the integrated
+tree may already contain later compiler changes. Comparing Git paths
+between those revisions prevented a valid run from even starting. The
+gate now records the executable digest on every full run. Vendor checks
+are independent of Git metadata. In particular, secrets uses the text
+helper from its own vendored grants snapshot. The independent grants
+text helper differs. The full origin map is in [vendor.json](oracle/vendor.json).
+
+The Rust audit generator records committed revisions at four neighboring
+nanosecond values, seven cleanup lists, four wire objects and two signed-in
+states. A malformed cleanup list also fails in the enclosing object parser.
+The direct field test observes its failure sentinel before that second
+refusal can mask a change. The installation tests observe both inactive
+slot names in order. A digest test changes the last byte of a matching
+nonzero-offset span for both access and refresh checks.
+
+Field validation now streams UTF-8 slices through the same K scalar
+visitor used for framed configurations. K distinguishes blank so far,
+nonblank and invalid. The adapter splits only on character boundaries.
+Separate u64 size calculations protect the u32 ABI before copying scope
+frames or allocating scratch. The [limits](BLOCKERS.md) explain the two
+remaining production gaps. The new Rust substitute controls are built
+only in the instrumented workspace after the reference and overlay
+suites. Both require the selected test to succeed with the control off.
