@@ -157,3 +157,48 @@ types. The Persian correction years and calendar mathematics adapt
 calendrical_calculations 0.2.4, including algorithms from Calendrical
 Calculations by Reingold and Dershowitz. See vendor/CALENDRICAL-LICENSE
 and vendor/ICU4X-LICENSE. No external Exact3 implementation is used.
+
+## Locale keys, rollback and historic years
+
+A 562-byte tag with seventy variants was valid in Rust. K rejected it
+because its canonicalization workspace was only 512 bytes. K now sorts
+subtags in place by reversing adjacent ranges. The caller lends one
+byte of workspace per input byte and can grow the persistent key buffer
+without changing any row offsets. The vectors check canonical order on
+a descending input. The consumer checks parsing and cache construction.
+
+A damaged Latin digit table returned `Ok(())` during K validation.
+Rust returned a DecimalFormatter postcard deserialization error.
+The K plan builder now checks that all ten strings are single Unicode
+scalars before publishing a row. Changing the first byte of the English
+list and cardinal rule payloads to 255 exposed the same problem in two
+more categories. The old list count was (0, 0, 0, 1, 0), and the plural
+count was (0, 0, 1, 0, 0). Rust kept all five counts at zero. K now
+checks both joiners and all rule spans before publication. The sparse
+DFA and the other ICU schemas still lack full typed validation.
+
+The missing IANA marker in a valid empty provider previously reported
+`Intl open status 1`. K distinguishes missing singleton markers from
+malformed data. The adapter can now return ICU's marker-specific error
+for that case. The native consumer checks full error messages for all
+four reproductions. A separate K vector compares error status, cache
+counts and builds after the damaged list and plural calls.
+
+Year zero and two earlier dates increased the calendar trace to 8,400
+lines. The first comparison exposed 132 uses of the wrong negative
+year sign or direction marks in Arabic, Hebrew and Persian. The K
+field renderer now reads the locale's negative prefix. A valid modified
+English date pattern requests a lowercase Roman year. The supplied ICU
+formatter produces mcmlxx, mmxxiv, mmmm and 5000 for the four test years.
+The K reader implements the override and the boundary at 5000.
+
+## Repeat timing
+
+[Repeat samples](oracle/bench-repeat.txt) used the same percent2_20000
+workload after the option and precision changes. Wall-clock medians were
+5.085 ms in K and 3.019 ms in Rust. The Rust control median was 3.022 ms.
+Ranges were 4.953–8.106 ms for K, 3.014–6.045 ms for Rust and 2.893–6.023
+ms for the control. Eight of nine pairs favored Rust. Shared process peak
+RSS was 2,480 KiB. These are two noisy runs of one conversion workload.
+They cannot predict the cost of loading a full asset, evicting cache
+entries or rendering dates. No shipping change is warranted.
