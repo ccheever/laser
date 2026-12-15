@@ -69,6 +69,7 @@ impl Seed {
 }
 
 fn main() {
+    differential_urls();
     differential_writes();
     differential_forward();
     differential_parent();
@@ -767,4 +768,75 @@ fn differential_writes() {
         counts[observed.map_or(2,usize::from)] += 1;
     }
     for n in counts { print!("{n} "); }
+}
+
+mod route_projection {
+    use exact_core_eval::routes as exact_route;
+    include!("wire.rs");
+}
+
+fn differential_urls() {
+    let source=include_str!("urls.contract");
+    let plan=contract::compile(source).unwrap();
+    let routes=exact_core_eval::routes::Routes::new(&plan).unwrap();
+    let wire=route_projection::Wire::plan(&plan).unwrap().current(&routes.table).unwrap();
+    let mut rng=Seed(0xda7a55c014fa);
+    let mut arena=vec![0;8192];
+    let mut accepted=0;
+    let mut redirects=0;
+    let mut changed=0;
+    let mut windows=[0;4];
+    let names=["openWindow","openWindow!","open","OPENWINDOW","openWindow\0","close",""];
+    let paths=["/i/","/old/","/","/s","/p/","/f","/c","//","/?_ctx=",""];
+    let parts=["","0","0001","4294967296","-1","1.5","intro","%31","%2f","%FF","%","a","?","\0","字"," "];
+    let queries=["","?flag=true","?flag=0","?flag=false","?q=","?sort=Top","?sort=X","?q=1&q=2",
+        "?q=ok&offset=-9","?offset=0","?q=+","?q=%2B","?","?_ctx=%2F","?q=%E5%AD%97","?bad=1"];
+    for trial in 0..1_000_000 {
+        let mask=rng.next();
+        let name=if mask&64!=0 { names[0] } else { names[rng.next() as usize%names.len()] };
+        let (routed,has,filtering,reset,guards)=(mask&1!=0,mask&2!=0,mask&4!=0,mask&8!=0,mask&16!=0);
+        let expected=match (name,filtering,routed,has,reset && guards) {
+            ("openWindow",true,_,_,true)=>3,
+            ("openWindow",false,true,true,_)=>1,
+            ("openWindow",false,true,false,_)=>2,
+            _=>0,
+        };
+        let kind=ffi::cp_session_open(name.as_bytes(),routed,has,filtering,reset,guards).unwrap();
+        assert_eq!(kind,expected,"command {trial} {name:?} {mask}");
+        windows[kind as usize]+=1;
+        let mut raw=match rng.next()%6 {
+            0|1=>format!("/i/{}",rng.next()%10000),
+            2=>format!("/old/{}",rng.next()%10000),
+            _=>format!("{}{}",paths[rng.next() as usize%paths.len()],parts[rng.next() as usize%parts.len()]),
+        };
+        if rng.next()%3!=0 { raw.push_str(queries[rng.next() as usize%queries.len()]); }
+        match rng.next()%24 {
+            0=>raw.push_str("#fragment"),
+            1=>raw.push_str("?q=\n"),
+            2=>raw.push_str("&q=%00"),
+            3=>raw.push((rng.next() as u8) as char),
+            4=>raw.push_str("#"),
+            5=>raw.push_str("?q=a#b#c"),
+            _=>(),
+        }
+        if trial%65536==0 { raw="/i/7?q=".to_owned()+&"a".repeat(4095+trial%3); }
+        let expected=routes.canonical_url(&raw).ok();
+        let at=loop {
+            let at=ffi::cp_session_url(&wire.0,raw.as_bytes(),&mut arena).unwrap();
+            if at!=u32::MAX { break at as usize; }
+            arena.resize(arena.len()*2,0);
+        };
+        let result=(at!=0).then(|| {
+            let n=arena[at] as usize;
+            String::from_utf8(arena[at+1..at+1+n].iter().map(|&b|u8::try_from(b).unwrap()).collect()).unwrap()
+        });
+        assert_eq!(result,expected,"window {trial} {raw:?}");
+        if let Some(value) = result {
+            accepted+=1;
+            if value!=raw {changed+=1;}
+            if raw.starts_with("/old/") { redirects+=1; }
+        }
+    }
+    print!("{accepted} {changed} {redirects} ");
+    for n in windows { print!("{n} "); }
 }

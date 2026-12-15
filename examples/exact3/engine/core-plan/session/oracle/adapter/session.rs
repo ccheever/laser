@@ -1470,3 +1470,46 @@ pub(super) fn journal_write<'a>(slot: usize, slots: usize, old: impl FnOnce() ->
     }
     result
 }
+
+mod route_wire {
+    use exact_core_eval::routes as exact_route;
+    include!("wire.rs");
+}
+
+pub(super) fn window_url(
+    plan: &super::Plan, routes: Option<&exact_core_eval::routes::Routes>,
+    name: &str, args: &mut [super::Value],
+) -> Result<(), ()> {
+    let arg = args.first().and_then(super::Value::as_str);
+    match native::ffi::cp_session_open(name.as_bytes(),routes.is_some(),arg.is_some(),false,false,false).unwrap() {
+        0 => return Ok(()),
+        2 => return Err(()),
+        1 => (),
+        code => panic!("window dispatch {code}"),
+    }
+    let raw = arg.unwrap();
+    let plan = route_wire::Wire::plan(plan).and_then(|p| p.current(&routes.unwrap().table)).map_err(|_| ())?;
+    let size = plan.0.len() + 4096 + raw.len() * 16;
+    route_wire::width(size).map_err(|_| ())?;
+    let mut arena = vec![0;size];
+    loop {
+        let handle = native::ffi::cp_session_url(&plan.0,raw.as_bytes(),&mut arena).unwrap();
+        if handle == u32::MAX {
+            route_wire::width(arena.len()*2).map_err(|_| ())?;
+            arena.resize(arena.len()*2,0);
+            continue;
+        }
+        if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+            std::eprintln!("K window url {raw:?} {}", u8::from(handle!=0));
+        }
+        if handle == 0 { return Err(()); }
+        let start=handle as usize;
+        let bytes: Vec<_> = arena[start+1..start+1+arena[start] as usize].iter().map(|&v|v as u8).collect();
+        args[0] = super::Value::str(core::str::from_utf8(&bytes).unwrap());
+        return Ok(());
+    }
+}
+
+pub(super) fn retain_window(name:&str, reset:bool, guards:bool) -> bool {
+    native::ffi::cp_session_open(name.as_bytes(),false,false,true,reset,guards).unwrap()!=3
+}

@@ -68,8 +68,14 @@ def main():
     (WORK / "session.lsrk").write_text(source + Path("owner.lsrk").read_text())
     run(1, LASER, "build", "session.lsrk", "--release", "--lean", "--owner", "CpSession",
         "--emit-abi", "abi", "--static-lib", "abi/libsession.a")
-    (same, different, private_cells, long_lists, *forward, parents, windowed, pairs, equal_pairs, page_cases, multi_page, mixed_pages, dimensions, rejected, partitions, mixed, held, resized, retained, callbacks, combined, batches, routed, writes, derives, replies, inspected, refresh, keep, reads, ignored, selected, skipped,
+    (url_valid, normalized, redirects, keep_cmd, resolve_cmd, refuse_cmd, discard_cmd, same, different, private_cells, long_lists, *forward, parents, windowed, pairs, equal_pairs, page_cases, multi_page, mixed_pages, dimensions, rejected, partitions, mixed, held, resized, retained, callbacks, combined, batches, routed, writes, derives, replies, inspected, refresh, keep, reads, ignored, selected, skipped,
      literals, expressions, total, valid, mismatch, nonfinite, invalid) = generated(run, RUST, WORK)
+    if not 0 < redirects <= normalized <= url_valid < 1_000_000:
+        raise ValueError("incomplete URL comparison")
+    commands = [keep_cmd, resolve_cmd, refuse_cmd, discard_cmd]
+    if min(commands) <= 0 or sum(commands) != 1_000_000:
+        raise ValueError("incomplete window command comparison")
+    evidence["rungs"]["2"][-1].update(url_valid=url_valid, normalized=normalized, redirects=redirects, window_commands=commands, url_seed="da7a55c014fa")
     if same + different + private_cells != 1_000_000 or min(same, different, private_cells, long_lists) <= 0:
         raise ValueError("incomplete written slot comparison")
     evidence["rungs"]["2"][-1].update(unchanged=same, changed=different, private_cells=private_cells, long_lists=long_lists, written_seed="da7a55c014f9")
@@ -121,17 +127,20 @@ def main():
     if "LEAN CHECKED" not in run(1, LASER, "verify", "trace.lsrk", "--lean"):
         raise ValueError("session verification missing")
     private = len(re.findall(r"^pub fn test_", Path("oracle/private.lsrk").read_text(), re.M))
-    run(2, LASER, "test", "trace.lsrk", traces=count, operations=len(data.splitlines()), private=private)
+    provider_tests = re.findall(r"^pub fn (test_\w+)\(", source, re.M)
+    total_tests = count + private + len(provider_tests)
+    run(2, LASER, "test", "trace.lsrk", traces=count, operations=len(data.splitlines()),
+        private=private, provider_tests=provider_tests)
     result = evidence["rungs"]["2"][-1]
-    if result.get("passed") != count + private or result.get("tests") != count + private:
+    if result.get("passed") != total_tests or result.get("tests") != total_tests:
         raise ValueError("missing session replay results")
     wasm, vectors = portable(data)
     (WORK / "portable.lsrk").write_text(wasm)
     shutil.copyfile("../oracle/wasm.js", WORK / "wasm.js")
     run(1, LASER, "build", "portable.lsrk", "--release", "--lean", "--target=wasm32", "-o", "portable.wasm")
     run(1, LASER, "build", "trace.lsrk", "--release", "--lean", "--target=wasm32", "-o", "trace.wasm")
-    run(2, "node", "wasm.js", "trace.wasm", "--suite", "trace.lsrk", str(count + private),
-        target="wasm32", operations=len(data.splitlines()), traces=count, private=private)
+    run(2, "node", "wasm.js", "trace.wasm", "--suite", "trace.lsrk", str(total_tests),
+        target="wasm32", operations=len(data.splitlines()), traces=count, private=private, provider_tests=provider_tests)
     run(2, "node", "wasm.js", "portable.wasm", "test_cp_portable", vectors=vectors)
     if sys.argv[1:] == ["replay"]:
         return

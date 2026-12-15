@@ -1396,3 +1396,10 @@ adapter inputs were checked byte for byte at 513a16a27. The joined
 source removes provider export attributes and normalizes leading
 indentation. The first attempt failed on mixed indentation as
 recorded in BLOCKERS.md.
+
+The settlement adapter now sends both window command decisions
+and URL canonicalization to K. The route wire table is a borrowed
+projection of the mounted plan. The harness compares the actual
+URL bytes, including redirects, before filtering the command on
+guarded reset. The stock and mounted scenarios are described in
+session/research.md.

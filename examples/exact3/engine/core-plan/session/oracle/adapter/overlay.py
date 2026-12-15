@@ -244,6 +244,7 @@ def install(root):
     install_fold(state, directory / "settlement.rs")
     install_spend(directory / "settlement.rs")
     install_guard(directory / "settlement.rs")
+    install_urls(state, directory)
     install_intents(state, directory / "actions.rs")
     install_live_time(root, state, directory / "turns.rs")
     install_settings(directory)
@@ -1024,3 +1025,29 @@ def install_forward(state, directory):
             for arg_id in curried.iter() {
 """)
     replace(state, "            action = ua.target;", "\n", "            action = ActionsId(msg[2] as u32);")
+
+
+def install_urls(state, directory):
+    wire = Path(__file__).resolve().parents[3] / "vendor/engine/core-route/oracle/adapter/wire.rs"
+    shutil.copyfile(wire, directory / "wire.rs")
+    settle = directory / "settlement.rs"
+    replace(settle, "            // Pre-commit `openWindow` validation", "            let clock =", """            for (name, args) in &mut commands {
+                port::window_url(&self.plan, state.routes.as_ref(), name, args)
+                    .map_err(|_| refuse(ActionError::RouterRefused, CoreFault::InvalidPlan))?;
+            }
+""")
+    replace(settle, """            if did_reset && !self.plan.route_guards.is_empty() {
+                commands.retain""", "            turn_did_reset =", """            commands.retain(|(cmd,_)| port::retain_window(cmd, did_reset, !self.plan.route_guards.is_empty()));
+""")
+    with state.open("a") as stream:
+        stream.write("""
+impl Session {
+    pub fn cp_window_check(
+        plan: &Plan, routes: Option<&exact_core_eval::routes::Routes>,
+        name: &str, args: &mut [Value], reset: bool, guards: bool,
+    ) -> Result<bool,()> {
+        port::window_url(plan, routes, name, args)?;
+        Ok(port::retain_window(name, reset, guards))
+    }
+}
+""")

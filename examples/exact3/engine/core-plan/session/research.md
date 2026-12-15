@@ -1175,3 +1175,23 @@ slot 5. delivered::mutations adds a landing entry to a dynamic
 session, and mount reserves two cells per mutation before adding
 the derive source. The check now requires that exact cell on all
 four turns that change the bit pattern of count.
+
+## Window commands and redirects
+
+The original validation loop runs before settlement. Dropping
+commands early could turn a refusal into a successful commit.
+The mounted adapter asks K about each command twice, once for
+validation and once after guard evaluation. K calls the upstream
+core-route and location code on the same plan projection. The
+adapter reads the result and stores a Value in the command list.
+The projection and byte arena are still allocated by Rust.
+
+The direct fixtures cover 124 selector observations, 22 URLs and an
+action that emits /i/7. Canonicalization uses the actual route plan
+including redirects and query types. The larger route image has a
+separate test path with explicit lengths. The initial checker counted
+only local tests and stopped after a successful 301/301 native run.
+It now counts the imported test_loc_policy separately. The retry passed
+301/301 native and wasm32. Seed da7a55c014fa produced a million
+selectors and a million URLs. Of 375,520 accepted inputs, 178,896
+changed spelling, including 122,464 redirects.

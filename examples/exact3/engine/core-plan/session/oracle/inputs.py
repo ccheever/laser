@@ -1,5 +1,6 @@
 """Use the clock-limit test's original component and delta sequence."""
 from pathlib import Path
+import os
 import json
 import re
 import shutil
@@ -7,6 +8,24 @@ import shutil
 
 def fixtures(rust, work):
     src = rust / "engine/core-plan"
+    route_input=(src/"src/tests.rs").read_text().split('let route_src = r#"',1)[1].split('"#;',1)[0]
+    (work / "urls.contract").write_text(route_input)
+    shutil.copy(Path(__file__).resolve().parents[2] / "vendor/engine/core-route/oracle/adapter/wire.rs", work)
+    settle=(src/"src/state/settlement.rs").read_text()
+    if "port::window_url" in settle:
+        (work / "url_reference.rs").write_text("""
+{
+    if !exact_core_plan::Session::cp_window_check(plan, routes, name, &mut commands[0].1, reset, guards)? {
+        commands.clear();
+    }
+}
+""")
+    else:
+        start=settle.index("            if let Some(routes) = state.routes.as_ref()",settle.index("// Pre-commit"))
+        validation=settle[start:settle.index("            let clock =",start)].replace("state.routes.as_ref()", "routes")
+        start=settle.index('            if did_reset && !self.plan.route_guards.is_empty() {\n                commands.retain')
+        filtering=settle[start:settle.index("            turn_did_reset =",start)].replace("did_reset && !self.plan.route_guards.is_empty()", "reset && guards")
+        (work / "url_reference.rs").write_text("{\n"+validation+filtering+"}\n")
     link = (rust / "engine/core-link/tests/components.rs").read_text()
     framed = link.split("fn slice_b_framed_components_execute_natively_and_match_inline_parity()", 1)[1]
     (work / "forward.contract").write_text(framed.split('let app_src = r#"', 1)[1].split('"#;', 1)[0])
@@ -417,7 +436,7 @@ fn after_guard(body:&[u8], router_slot_idx:Option<u32>, hold_slot_idx:Option<u32
 }
 """
     (work / "setting_test.rs").write_text(settings)
-    for name in ["harvest.rs", "queues.rs", "turns.rs", "live.rs", "site.rs", "canonical.rs", "components.rs", "visits.rs", "order.rs", "parameters.rs", "pages.rs", "gates.rs", "intents.rs", "reads.rs", "settings.rs", "viewport_cases.rs", "viewport.rs", "mount.rs", "boot_order.rs", "parent.rs", "marked.rs", "forward_cases.rs", "changes.rs"]:
+    for name in ["harvest.rs", "queues.rs", "turns.rs", "live.rs", "site.rs", "canonical.rs", "components.rs", "visits.rs", "order.rs", "parameters.rs", "pages.rs", "gates.rs", "intents.rs", "reads.rs", "settings.rs", "viewport_cases.rs", "viewport.rs", "mount.rs", "boot_order.rs", "parent.rs", "marked.rs", "forward_cases.rs", "changes.rs", "urls.rs"]:
         shutil.copy(Path(__file__).with_name(name), work)
     shutil.copy(Path(__file__).with_name("adapter") / "params.rs", work)
     shutil.copy(Path(__file__).with_name("adapter") / "forward.rs", work)

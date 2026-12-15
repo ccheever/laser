@@ -628,3 +628,15 @@ EDITS.update({
     'diff_page': ('before.len>256: return 8','before.len>=256: return 8'),
     'diff_short': ('before.len!=after.len or before.len>256','before.len>after.len or before.len>256'),
 })
+
+EDITS.update({
+    'open_name': ('name.len!=10 or not name.eq_at(0,b"openWindow")','name.len!=10 and not name.eq_at(0,b"openWindow")'),
+    'open_fence': ('if reset and guards: return 3','if reset or guards: return 3'),
+    'open_missing': ('if not supplied: return 2','if supplied: return 2'),
+    'open_routed': ('if not routed: return 0','if routed: return 0'),
+    'open_size': ('if arena.len<32: return 0xffffffff','if arena.len<31: return 0xffffffff'),
+    'open_table': ('if plan.len<48: return 0','if plan.len<48: return 1'),
+    'open_strict': ('cr_canonical(plan:, raw:, mode: 0','cr_canonical(plan:, raw:, mode: 1'),
+    'open_retry': ('if arena[1]!=0: return 0xffffffff','if arena[1]!=0: return 0'),
+    'open_handle': ('if arena[2]!=0 or arena[27]!=0: return 0','if arena[2]!=0 or arena[27]!=0: return 1'),
+})

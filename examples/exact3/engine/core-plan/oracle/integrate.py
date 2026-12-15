@@ -178,6 +178,17 @@ def adapted_session(work, dest, env, records):
     if ("0", "0") not in rows[0] or ("1","0") not in rows[0] or stopped != [(i,"5") for i in [0,1,3,5]]:
         raise RuntimeError(f"missing zero-sign change or private cell {rows}")
     item.update(journal_choices=rows)
+    url_calls = re.findall(r'^K window url (".*") ([01])$', log, re.M)
+    requested_urls = []
+    for line in expected.splitlines():
+        if line.startswith("canonical_url\t98\t"):
+            _, _, data, _, split, status, _ = line.split("\t")
+            requested_urls.append((bytes.fromhex(data)[:int(split)].decode(), int(status == "0")))
+    observed_urls = [(json.loads(name), int(valid)) for name, valid in url_calls]
+    if (len(requested_urls) != 22 or observed_urls[-23:-1] != requested_urls
+            or observed_urls[-1:] != [("/i/7",1)]):
+        raise RuntimeError(f"window URLs differ from Rust {observed_urls}")
+    item.update(window_urls=len(observed_urls))
     parents = re.findall(r"^K parent (\d+) (\d+) ([01])$", log, re.M)
     direct = [answer for mask, _, answer in parents if mask == str(1 << 16)]
     expected_parent = [row.split("\t")[6] for row in expected.splitlines()

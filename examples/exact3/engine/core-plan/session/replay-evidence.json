@@ -20,8 +20,8 @@
         "command": "$LASER verify trace.lsrk --lean",
         "cwd": "$BUILD",
         "exit": 0,
-        "lean_approved": 3153,
-        "lean_residual": 1413
+        "lean_approved": 4592,
+        "lean_residual": 2827
       },
       {
         "command": "$LASER build portable.lsrk --release --lean --target=wasm32 -o portable.wasm",
@@ -34,8 +34,8 @@
         "command": "$LASER build trace.lsrk --release --lean --target=wasm32 -o trace.wasm",
         "cwd": "$BUILD",
         "exit": 0,
-        "lean_approved": 3153,
-        "lean_residual": 1413
+        "lean_approved": 4592,
+        "lean_residual": 2827
       }
     ],
     "2": [
@@ -84,6 +84,16 @@
         "command": "./generate",
         "cwd": "$BUILD",
         "exit": 0,
+        "url_valid": 375520,
+        "normalized": 178896,
+        "redirects": 122464,
+        "window_commands": [
+          786383,
+          71376,
+          70945,
+          71296
+        ],
+        "url_seed": "da7a55c014fa",
         "unchanged": 223756,
         "changed": 207508,
         "private_cells": 568736,
@@ -147,28 +157,34 @@
         "command": "$LASER test trace.lsrk",
         "cwd": "$BUILD",
         "exit": 0,
-        "traces": 241,
-        "operations": 6338,
-        "private": 55,
-        "passed": 296,
-        "tests": 296
+        "traces": 244,
+        "operations": 6485,
+        "private": 56,
+        "provider_tests": [
+          "test_loc_policy"
+        ],
+        "passed": 301,
+        "tests": 301
       },
       {
-        "command": "node wasm.js trace.wasm --suite trace.lsrk 296",
+        "command": "node wasm.js trace.wasm --suite trace.lsrk 301",
         "cwd": "$BUILD",
         "exit": 0,
         "target": "wasm32",
-        "operations": 6338,
-        "traces": 241,
-        "private": 55,
-        "passed": 296,
-        "tests": 296
+        "operations": 6485,
+        "traces": 244,
+        "private": 56,
+        "provider_tests": [
+          "test_loc_policy"
+        ],
+        "passed": 301,
+        "tests": 301
       },
       {
         "command": "node wasm.js portable.wasm test_cp_portable",
         "cwd": "$BUILD",
         "exit": 0,
-        "vectors": 228
+        "vectors": 229
       }
     ],
     "3": []

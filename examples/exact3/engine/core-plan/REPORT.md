@@ -10,7 +10,7 @@ and mutable arena loans still require a join. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead owns index
-and session, 1,741 and 2,463 production K lines respectively. All twenty
+and session, 1,741 and 2,484 production K lines respectively. All twenty
 other groups can start from the published interfaces and linked slices.
 Nine collaborator directories have landed through 513a16a27. The
 lead answered their notes without changing the shared layout. All
@@ -50,13 +50,13 @@ comparison and clock faults ran before the pin change.
 | Index scalars | 1/1 and Node | 54 Rust vectors |
 | Index owner | 36/36 native and wasm32 | 2,198 operations in 31 traces plus five private tests |
 | Native index surface | seven fingerprints, 18 thread samples, 187 membership operations, 505 measurement and geometry calls, 12 preview edits, two refused replacements and nine error displays matched | Original indexed, splice, resize and anchor observations |
-| Session owner | 296/296 native and wasm32 | 6,338 operations in 241 traces plus 55 private tests |
-| Session portable subset | Node passed | 226 launch and modal cases |
+| Session owner | 301/301 native and wasm32 | 6,485 operations in 244 traces, 56 private tests and one provider test |
+| Session portable subset | Node passed | 229 launch and modal cases |
 | Native session adapter | 6,338/6,338 stock operations matched | Mounted plan, batch commands, timers, geometry, names, write sites and scalar actions |
 | Joined graph | 10/10 | Eleven groups through op 96 on base 006 with the upstream static site archive |
 | Repository gate | Passed | 22/22 budget tests, issue checks and 2,089 references in 310 LLP documents |
 
-Lean certified 662/1,323 sites on the index trace, 3,153/4,566 on the
+Lean certified 662/1,323 sites on the index trace, 4,592/7,419 on the
 session trace and 6,072/11,851 on the joined helpers. Focused replay evidence is separate from the
 older full evidence. Seven targeted mutations for replacement and
 splice work and four more for the end buffers and resize failed as expected. All ten preview mutations and eight measurement and splice mutations were detected. All eleven
@@ -242,7 +242,7 @@ before the passing replay.
 
 The completed index stage at the 006 transition caught 146/146
 mutations and matched 2,764/2,764 operations. The two census
-failures keep the stage red. This is the current evidence.json.
+failures keep the stage red. The latest index evidence supersedes this snapshot.
 
 The op 69 overlay passed the original design update and page
 failure tests one each, as well as routes 5/5, state 2/2 and
@@ -482,7 +482,7 @@ state/list/work_tests.rs:356 in drawn_turn_work_counts_index_entries_and_allocat
     1000000 prepend: [1, 0, 1, 517, 67176240] exceeds [1, 0, 1, 1024, 98304]
 
 The parameter and write adapters both construct whole-list byte
-vectors. This failure remains open pending bounded loans and retest.
+vectors. The bounded loans passed the full op 93 retest below.
 
 The op 86 overlay cost run passed 25 cases and ignored six. Its
 retained readings were 153,788 and 81,681,964 bytes. The local
@@ -593,3 +593,19 @@ after 301/301 native tests passed. Its count included 244 traces
 and 56 private tests but omitted the imported test_loc_policy. The
 checker now enumerates provider tests separately on both targets.
 No test or expected answer was removed.
+
+## Window commands and latest index evidence
+
+The corrected replay passed 301/301 native and wasm32. All million
+selectors and million URLs matched the pinned Rust implementation.
+The initial adapter install probe raised "substring not found"
+because the new filter replaced a guard install marker. Installing
+the guard projection first preserved both edits.
+
+The frozen op 86 index stage has finished on 91ed8193. It caught
+160/160 mutations and matched 4,623/4,623 mounted operations. The
+new evidence.json preserves its failing result, "2 integration runs
+failed or diverged. See rung 3." Stock passed 457 and failed the
+census. The overlay passed 456 and failed the census and the end
+edit allocation test. The full op 93 retest above confirms the fix
+for the latter. Both op 86 cost runs passed 25 and ignored six.

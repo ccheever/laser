@@ -754,3 +754,10 @@ takes two list lengths or u64::MAX for non-lists. Unequal lengths
 or shapes count as changed. A request for cell comparison uses
 cp_session_delta for one to 256 number pairs and cp_session_other
 for each remaining pair. Zero signs compare equal in this view.
+
+Op 97 selects routed openWindow commands before settlement and
+filters commands on guarded resets after the guard verdict. Zero
+keeps the command, one requests canonicalization, two refuses the
+argument and three drops the command. Op 98 takes the core-route
+table image and a UTF-8 argument. K returns the canonical string
+handle, zero on refusal or u32::MAX to retry with more space.

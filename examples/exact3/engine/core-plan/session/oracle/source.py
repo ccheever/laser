@@ -82,6 +82,17 @@ def region_declarations():
         yield str(Path("vendor") / path), block
 
 
+def location_declarations():
+    root = Path(__file__).resolve().parents[2] / "vendor"
+    for path in [*sorted((root / "location").glob("*.lsrk")), root / "engine/core-route/declarations.lsrk"]:
+        # These providers indent with two spaces. A single K source
+        # must use one indentation convention throughout the file.
+        import re
+        source = path.read_text().replace("@export_abi\n", "")
+        yield str(path.relative_to(root.parent)), re.sub(
+            r"^(?:  )+", lambda m: "\t" * (len(m[0]) // 2), source, flags=re.M)
+
+
 def frame_declarations():
     import re
     vendor = Path(__file__).resolve().parents[2] / "vendor/plan"
@@ -158,6 +169,7 @@ def implementation():
             chunks.append(block)
     chunks.extend(runner_declarations())
     chunks.extend(code for _, code in frame_declarations())
+    chunks.extend(code for _, code in location_declarations())
     chunks.extend(code for _, code in data_declarations())
     chunks.append((root / "../bytecode/scan.lsrk").read_text())
     chunks.extend(code for _, code in region_declarations())
@@ -172,11 +184,21 @@ def implementation():
 def tests(data):
     traces = defaultdict(bytearray)
     parameters = bytearray()
+    urls = bytearray()
+    plan = None
     largest_table = largest_value = 0
     for line in data.splitlines():
         name, op, key, payload, arg, status, result = line.split("\t")
         key = bytes.fromhex(key)
         payload, arg, result = ([int(x) for x in v.split(",") if x != "-"] for v in [payload, arg, result])
+        if op == "98":
+            assert name == "canonical_url" and len(arg)==1 and not result and status in ("0","2")
+            if plan is None:
+                plan = payload
+            assert plan == payload and len(key) >= arg[0]
+            urls.extend(bytes([arg[0], len(key)-arg[0], int(status)]))
+            urls.extend(key)
+            continue
         if op in ("70", "75"):
             # Variable-size projections exercise the public typed ABI directly.
             assert name in ("param_values", "candidate_values") and status == "0" and len(result) == (2 if op == "75" else 1)
@@ -211,7 +233,12 @@ def tests(data):
         code += "\n" + case.replace("PARAMETER_DATA", literal).replace(
             "TABLE_WORDS", str(largest_table)).replace("VALUE_BYTES", str(largest_value)).replace(
             "STACK_WORDS", str(3 * (largest_value + 1)))
-    return code + Path("oracle/private.lsrk").read_text(), len(traces) + int(bool(parameters))
+    if urls:
+        case = Path("oracle/url_replay.lsrk").read_text()
+        literal = "".join(f"\\x{b:02x}" for b in urls)
+        wire = "".join(f"\\x{b:02x}" for word in plan for b in struct.pack("<I", word))
+        code += "\n" + case.replace("PLAN_DATA", wire).replace("PLAN_WORDS", str(len(plan))).replace("URL_DATA", literal)
+    return code + Path("oracle/private.lsrk").read_text(), len(traces) + int(bool(parameters)) + int(bool(urls))
 
 
 def portable(data):
