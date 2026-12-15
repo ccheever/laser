@@ -1,12 +1,10 @@
-// The two failures need distinct serde locations. Both return the same
-// tag, with no diagnostic location in the bridge ABI.
+// A typed error must retain its byte column and source line. The old
+// status-only adapter returned the same error for both inputs.
 pub fn test_web_modules_repro_bridge() -> bool:
 	facets fuel
-	var tape: FixedArray[u32, 32]=fixed_new()
-	var meta: FixedArray[u32, 2]=fixed_new()
-	var names: FixedArray[u8, 32]=fixed_new()
-	var topics: FixedArray[u8, 32]=fixed_new()
-	var ends: FixedArray[u32, 4]=fixed_new()
-	let a=web_world_bridge(manifest: b"{\"files\":null}", edit tape: tape.as_mut_slice(), edit ends: ends.as_mut_slice(), edit meta: meta.as_mut_slice(), edit names: names.as_mut_slice(), edit topics: topics.as_mut_slice())
-	let b=web_world_bridge(manifest: b"{\n\"files\":null}", edit tape: tape.as_mut_slice(), edit ends: ends.as_mut_slice(), edit meta: meta.as_mut_slice(), edit names: names.as_mut_slice(), edit topics: topics.as_mut_slice())
-	return a!=b
+	var stack: FixedArray[u8, 32]=fixed_new()
+	var dst: FixedArray[u8, 96]=fixed_new()
+	let a=web_world_bridge_diagnostic(manifest: b"{\"files\":null}", edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if a<=0 or not dst.as_slice().eq_at(0,b"invalid type: null, expected a sequence at line 1 column 13"): return false
+	let b=web_world_bridge_diagnostic(manifest: b"{\n\"files\":null}", edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice())
+	return b>0 and dst.as_slice().eq_at(0,b"invalid type: null, expected a sequence at line 2 column 12")

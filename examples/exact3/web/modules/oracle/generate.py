@@ -17,7 +17,7 @@ def compare(run,tmp):
     }
 }
 use original::active;
-''' + Path('oracle/generated.rs').read_text()
+''' + Path('oracle/adapter/diagnostic.rs').read_text()+Path('oracle/generated.rs').read_text()
     (tmp/'generator.rs').write_text(code)
     libs=json.loads((tmp/'oracle-libs.json').read_text())
     run("rustc","--edition=2021","-O",tmp/'generator.rs',*libs,"-L",tmp,"-lstatic=webmodules","-o",tmp/'generator')

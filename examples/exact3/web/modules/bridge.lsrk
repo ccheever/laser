@@ -21,7 +21,8 @@ pub fn web_world_bridge(manifest: Slice[u8], edit tape, edit ends, edit meta: Sl
 	var pos: u32=0
 	var size: u32=0
 	var topic_start: u32=0
-	if base_pull(s: manifest, edit state: state.as_mut_slice())!=3: return -5
+	let form=base_pull(s: manifest, edit state: state.as_mut_slice())
+	if form!=1 and form!=3: return -5
 	while true:
 		let old=state[1]
 		let tag=base_pull(s: manifest, edit state: state.as_mut_slice())
@@ -43,6 +44,11 @@ pub fn web_world_bridge(manifest: Slice[u8], edit tape, edit ends, edit meta: Sl
 				if ignored== -1: return -1
 				if ignored<0: return -5
 			continue
+		if old==1 and form==1:
+			if tag==2: continue
+			if messages: return -5
+			wanted=1
+			if files: wanted=2
 		if old==1 and tag!=4:
 			if wanted==1:
 				if tag!=1: return -8

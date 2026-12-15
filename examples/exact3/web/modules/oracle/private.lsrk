@@ -377,3 +377,27 @@ pub fn test_web_modules_manifest_reach() -> bool:
 	ends[1]=2
 	var indices: FixedArray[u32, 2]=fixed_new()
 	return web_world_manifest(kind: 1, names: b"ab", ends: ends.as_slice(), lengths: ends.as_slice(), surfaces: b"b", offsets: ends.as_slice().take(1), edit selected: indices.as_mut_slice())==1 and indices[0]==1
+
+pub fn test_web_modules_bridge_diagnostic() -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 128]=fixed_new()
+	var stack: FixedArray[u8, 128]=fixed_new()
+	let raw=b"{\n\"files\":null}"
+	let expected=b"invalid type: null, expected a sequence at line 2 column 12"
+	if web_world_bridge_diagnostic(manifest: raw, edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(expected.len-1))!= -1: return false
+	let n=web_world_bridge_diagnostic(manifest: raw, edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if n!=as_i64(expected.len) or not dst.as_slice().eq_at(0,expected): return false
+	let invalid=b"{\"x\":[0,]}"
+	let syntax=b"expected value at line 1 column 9"
+	let m=web_world_bridge_diagnostic(manifest: invalid, edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice())
+	return m==as_i64(syntax.len) and dst.as_slice().eq_at(0,syntax)
+
+pub fn test_web_modules_bridge_positional() -> bool:
+	facets fuel
+	var tape: FixedArray[u32, 64]=fixed_new()
+	var ends: FixedArray[u32, 4]=fixed_new()
+	var meta: FixedArray[u32, 2]=fixed_new()
+	var names: FixedArray[u8, 64]=fixed_new()
+	var topics: FixedArray[u8, 64]=fixed_new()
+	let n=web_world_bridge(manifest: b"[[\"embed.mjs\"],{\"ping\":\"Bool\"}]", edit tape: tape.as_mut_slice(), edit ends: ends.as_mut_slice(), edit meta: meta.as_mut_slice(), edit names: names.as_mut_slice(), edit topics: topics.as_mut_slice())
+	return n==1 and ends[0]==9 and topics.as_slice().eq_at(0,b"{\"ping\":\"Bool\"}")

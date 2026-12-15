@@ -368,11 +368,7 @@ fn main() {
             )
         });
         let bad = expected.is_none();
-        let actual = match n {
-            -10 => Some("bridge.json must list embed.mjs".to_owned()),
-            v if v < 0 => Some(format!("game/bridge.json: invalid game manifest ({n})")),
-            _ => None,
-        };
+        let actual = (n < 0).then(|| bridge_error("game", &raw, n, &mut dst));
         errors.compare(
             || String::from_utf8_lossy(&raw).into_owned(),
             diagnostic,

@@ -26,7 +26,7 @@ def install(work,root):
     bundle=splice(read('world_bundle.rs'),'    let Some((site, surface))', '    let (options, scale)',adapter('select'))
     bundle=splice(bundle,'fn options(', 'pub(super) fn publish(',adapter('options')+'\n')
     bundle=bundle.replace('messages: BTreeMap<String, serde_json::Value>,','messages: String,')
-    write('world_bundle.rs',splice(bundle,'pub(super) fn publish(', '#[cfg(test)]',adapter('bundle')+'\n'))
+    write('world_bundle.rs',splice(bundle,'pub(super) fn publish(', '#[cfg(test)]',adapter('bundle')+'\nuse crate::kw::k;\n'+adapter('diagnostic')+'\n'))
     write('world_message.rs',adapter('message'))
     s=splice(read('world.rs'),'pub(crate) fn runtime(', '#[cfg(test)]',adapter('world')+'\n')
     s=splice(s,'    pub(crate) fn read(', '    pub(crate) fn init(',adapter('read')+'\n')

@@ -77,8 +77,7 @@ pub(super) fn publish(
         .unwrap();
         match n {
             -1 => topics.resize(topics.len() * 2, 0),
-            -10 => return Err("bridge.json must list embed.mjs".into()),
-            n if n < 0 => return Err(format!("{dir}/bridge.json: invalid game manifest ({n})")),
+            n if n < 0 => return Err(bridge_error(dir, &manifest, n, &mut names)),
             _ => {
                 ends.truncate(n as usize);
                 names.truncate(meta[0] as usize);

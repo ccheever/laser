@@ -13,6 +13,7 @@ SEEDS=[
     ('message optional request','if argc==5:', 'if argc==6:', 'send'),
     ('preview default port','secure and port!=443','secure and port!=444','origin'),
     ('bridge files','length==5 and key.as_slice()', 'length==6 and key.as_slice()', 'bridge'),
+    ('typed bridge diagnostic', 'expected a sequence', 'expected an array', 'bridge_diagnostic'),
     ('grants','if not all and (part.count','if all and (part.count','grants'),
     ('surface defaults','s: b",zero:()=>"', 's: b",zero:()="', 'surface'),
     ('local schema','s: b"[\\"record\\","','s: b"[\\"tuple\\","','schema'),
