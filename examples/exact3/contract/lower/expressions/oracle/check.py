@@ -224,6 +224,8 @@ if mode==['k-only']:
     sys.exit(0)
 faults=[('modules[j]!=0 or','modules[j]==0 or'),('size+i\n','size+i+1\n'),('b"title text url files "', 'b"url text title files "')]
 faults.extend([
+    ('      if found!=CL_NONE: return CL_NONE\n      found=i', '      found=i'),
+    ('if (mode>>32)==2 and as_u32(mode)!=CL_NONE:', 'if (mode>>32)==2:'),
     ('if budget.steps>=32768:', 'if budget.steps>32768:'),
     ('if tag==31: op=49', 'if tag==31: op=48'),
     ('if tag==33: return plan_asm_store_slot', 'if tag==33: return plan_asm_load_slot'),
