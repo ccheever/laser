@@ -96,11 +96,23 @@ def inventory():
 
 def check_vendor():
     entries = list(csv.DictReader(Path("vendor-revisions.tsv").read_text().splitlines(), delimiter="\t"))
+    snapshots = Path("../../base/snapshot")
+    current = max((p.name for p in snapshots.glob("[0-9][0-9][0-9]")), default=None)
     for row in entries:
         relative = row["source"].removeprefix("gpu/").replace("base/snapshot/", "base/")
         data = Path("vendor", relative).read_bytes()
         digest = hashlib.sha1(f"blob {len(data)}\0".encode()+data).hexdigest()
         assert digest == row["git_blob"], relative
+        provider = row["provider"]
+        if provider.startswith("base/snapshot/"):
+            version, tail = provider.split("/",3)[2:]
+            if current is not None:
+                matches = sorted(p.name for p in snapshots.iterdir()
+                                 if (p/tail).is_file() and (p/tail).read_bytes()==data)
+                print(relative, "matches base", matches, flush=True)
+                assert matches and matches[-1]==current and version==current, relative
+            else:
+                print(relative, "base", version, "by pinned blob (isolated archive)")
     return len(entries)
 
 
