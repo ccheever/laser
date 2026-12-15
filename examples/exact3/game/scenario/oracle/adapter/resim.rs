@@ -1,4 +1,3 @@
-        let mut kept=Some(kept);
         let mut left=Vec::new();
         let mut restored=Vec::new();
         let mut second=Vec::new();

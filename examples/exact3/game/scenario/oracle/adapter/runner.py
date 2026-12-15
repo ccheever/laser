@@ -69,12 +69,7 @@ def run_overlay(src,body):
 
     p=src/'run/rollback.rs'
     code=p.read_text()
-    start=code.index('        if inputs.iter().any')
-    code=code[:start]+'''        let offsets=inputs.iter().map(|i|i.after).collect::<Vec<_>>();
-        if !scenario_k::sc_rollback(ticks,&offsets).unwrap() {
-            return Err(sc_rollback_message(17,0,"",""));
-        }
-'''+code[code.index('        let checkpoint =',start):]
+    code=body(code,'pub(super) fn rollback(',(here/'prepare.rs').read_text()+(here/'resim.rs').read_text())
     start=code.index('    let capacity = usize::try_from')
     code=code[:start]+'''    match scenario_k::sc_reserve(ticks,usize::MAX as u64,isize::MAX as u64,std::mem::size_of::<T>() as u64).unwrap() {
         1=>return Err(sc_rollback_message(1,0,"","")),
@@ -83,8 +78,6 @@ def run_overlay(src,body):
     }
     let capacity=ticks as usize;
 '''+code[code.index('    let mut rows',start):]
-    code=code[:code.index('        let events_at =')]+code[code.index('        #[cfg(debug_assertions)]\n        let mut expected'):]
-    code=code[:code.index('        let mut left =')]+(here/'resim.rs').read_text()+code[code.index('\n    }\n}\n\nfn reserved'):]
     code=code[:code.index("    rows.try_reserve_exact")]+'''    rows.try_reserve_exact(capacity).map_err(|_|sc_rollback_message(2,0,"",""))?;
     Ok(rows)
 }

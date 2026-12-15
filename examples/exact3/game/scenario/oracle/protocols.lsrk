@@ -554,3 +554,11 @@ pub fn test_sc_protocol_after() -> bool:
 	if sc_after(phase: 4,committed: true,follow: true,reference: true,recording: true,ok: true,world: 1,emitted: 2,want_world: 1,want_emitted: 3)!=8: return false
 	if sc_after(phase: 0,committed: false,follow: false,reference: true,recording: true,ok: true,world: 1,emitted: 2,want_world: 0,want_emitted: 3)!=6: return false
 	return sc_after(phase: 3,committed: true,follow: false,reference: true,recording: true,ok: false,world: 1,emitted: 2,want_world: 0,want_emitted: 3)==7
+
+@export_abi
+pub fn test_sc_protocol_prepare() -> bool:
+	var offsets: FixedArray[u64,1]=fixed_new()
+	if sc_prepare(phase: 0,ticks: 0,offsets: offsets.as_slice(),ok: true)!=17: return false
+	for i in 0..<5:
+		if sc_prepare(phase: i,ticks: 1,offsets: offsets.as_slice(),ok: true)!=i+1: return false
+	return sc_prepare(phase: 5,ticks: 1,offsets: offsets.as_slice(),ok: false)==12 and sc_prepare(phase: 5,ticks: 1,offsets: offsets.as_slice(),ok: true)==0

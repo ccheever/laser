@@ -83,3 +83,14 @@ pub fn sc_rollback_message(code: u32, tick: u64, left,right: Slice[u8], edit dst
 	if code==17: return sc_expand(pattern: b"rollback inputs must be ordered within its ticks; fix their offsets",a: tick,b: 0,key: left,detail: right,scope: b"",edit dst:)
 	if code==18: return sc_expand(pattern: b"rollback diverged at tick \x01: first difference: emitted output differs",a: tick,b: 0,key: left,detail: right,scope: b"",edit dst:)
 	return SC_NONE
+
+// Validate before acquiring a checkpoint. Request the view loans, the
+// independent reference world and both delivery cursors in that order.
+// Capacity is checked only after the two cursors have been initialized.
+@export_abi
+pub fn sc_prepare(phase: u32, ticks: u64, offsets: Slice[u64], ok: bool) -> u32:
+	if not ok: return 12
+	if phase==0 and not sc_rollback(ticks,offsets): return 17
+	if phase<5: return phase+1
+	if phase==5: return 0
+	return SC_NONE
