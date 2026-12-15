@@ -116,7 +116,7 @@ def adapt(src):
             if code==2 {
 ''')
     (src/'native_views/gradle.rs').write_text(Path('oracle/adapter/gradle.rs').read_text())
-    body('verify','badging','''    let status=crate::ffi::at_badging(output.as_bytes(),product as u32).unwrap();
+    body('verify','badging','''    let status=crate::product_badge(output,product as u32);
     if status==0{return Ok(())}
     let package=product.package();
     let activity=format!("{package}.MainActivity");
@@ -131,13 +131,14 @@ def adapt(src):
     p.write_text(v)
     p=src/'hybrid_verify.rs'
     markers=p.read_text().split('for needle in [',1)[1].split('] {',1)[0]
-    body('hybrid_verify','no_wgsl_payload','''    let code=crate::ffi::at_wgsl(bytes).unwrap();
+    body('hybrid_verify','no_wgsl_payload','''    let code=crate::shader_marker(bytes);
     if code==0 {return Ok(())}
     let markers=['''+markers+'''];
     let text=String::from_utf8_lossy(markers[(code-1)as usize]);
     Err(format!("{SURFACE_LIB} contains raw WGSL marker `{text}`; build with --cfg exact_baked_shaders"))''')
     with (src/'tool.rs').open('a') as f:
         f.write(Path('oracle/adapter/module.rs').read_text())
+        f.write(Path('oracle/adapter/policy.rs').read_text())
     for name in ['native_views','activity','hybrid_verify']:
         p=src/(name+'.rs')
         text=p.read_text()
@@ -153,8 +154,8 @@ def adapt(src):
     with (src/'world_table.rs').open('a') as f:
         f.write(Path('oracle/adapter/worlds.rs').read_text())
     body('build','build_with',Path('oracle/adapter/build.rs').read_text())
-    patch('sdk','                release\n                    .lines()', '\n            })','''                crate::ffi::at_jdk(release.as_bytes()).unwrap()''')
-    patch('sdk','            name.as_encoded_bytes().starts_with', '                && file.path()', '''            crate::ffi::at_std(name.as_encoded_bytes()).unwrap()
+    patch('sdk','                release\n                    .lines()', '\n            })','''                crate::jdk_release(&release)''')
+    patch('sdk','            name.as_encoded_bytes().starts_with', '                && file.path()', '''            crate::std_name(&name)
 ''')
     patch('main','match product.to_str() {','                _ => return Err', '''match exact_android_tool::ffi::at_product(product.as_encoded_bytes()).unwrap() {
                 0 => Product::Hello,

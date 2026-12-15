@@ -33,10 +33,10 @@ const ASSET:&str="assets/delivery.json";
     os.environ["AT_VERIFY"]=str(src/"verify.rs")
     os.environ["AT_HYBRID"]=str(src/"hybrid_verify.rs")
     fixtures=funcs('tests','elf archive archive_with_entries archive_with_descriptor zip badging manifest_tree')+funcs('game_tests','bundle dex')
-    adapters=''.join((Path('oracle/adapter')/(name+'.rs')).read_text() for name in ['verify','game','hybrid_verify'])
+    adapters=''.join((Path('oracle/adapter')/(name+'.rs')).read_text() for name in ['verify','game','hybrid_verify','policy'])
     s=shared+'\nmod fixtures {use super::*;\n'+fixtures+'''\n}
 mod adapted {use super::*;
-'''+adapters+'\n}\n'+ref+Path('oracle/parts.rs').read_text()+Path('oracle/dex.rs').read_text()+Path('oracle/inspect.rs').read_text()+Path('oracle/worlds.rs').read_text()+Path('oracle/generated.rs').read_text()
+'''+'// BEGIN ADAPTER\n'+adapters+'\n// END ADAPTER\n}\n'+ref+Path('oracle/parts.rs').read_text()+Path('oracle/dex.rs').read_text()+Path('oracle/inspect.rs').read_text()+Path('oracle/worlds.rs').read_text()+Path('oracle/generated.rs').read_text()+Path('oracle/zip.rs').read_text()+Path('oracle/texts.rs').read_text()
     # Expose private items only to their parent test driver.
     s=s.replace('\nfn ', '\npub(crate) fn ')
     (work/'parts.rs').write_text(s+host_refs(read,funcs)+selection(read)+game_module(read,funcs)+rows(read,src))
@@ -91,7 +91,7 @@ def game_module(read,funcs):
     consts=fixture[fixture.index('const LIBRARY'):fixture.index('/// Where the manifest')]+g[g.index('const SHADERS'):g.index(';\n',g.index('const SHADERS'))+2]
     return ('mod game_ref { use super::*; use fixtures::{zip,elf as fixture_elf,bundle,dex};\n'+defs+consts+
         funcs('game','defines defines_checked measure')+'mod packages {use super::*;use fixtures::elf;\n'+funcs('game_tests','package stored_package').replace('fn ','pub(super) fn ')+'}\n'+
-        'mod mixed {use super::*;use crate::adapted::{elf_result,dex_reason};'+Path('oracle/adapter/game_measure.rs').read_text().replace("fn measure","pub(super) fn measure")+'}\n'+
+        'mod mixed {use super::*;use crate::adapted::{elf_result,dex_reason};\n// BEGIN ADAPTER\n'+Path('oracle/adapter/game_measure.rs').read_text().replace("fn measure","pub(super) fn measure")+"\n// END ADAPTER\n}\n"+
         Path("oracle/game_cases.rs").read_text()+'}\n')
 
 def rows(read,src):

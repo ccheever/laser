@@ -2,6 +2,41 @@
 import os, shutil, re
 from pathlib import Path
 
+
+# Every K entry of the staged crate records its first call in AT_TRACE and
+# returns a default value without calling K when AT_SKIP names it. Neither
+# variable is set for the evidence run, so the tests see the plain bindings.
+SWITCH = '''
+fn k_switch(name: &'static str) -> bool {
+    use std::io::Write;
+    static SEEN: std::sync::Mutex<Vec<&'static str>> = std::sync::Mutex::new(Vec::new());
+    if let Some(path) = std::env::var_os("AT_TRACE") {
+        let mut seen = SEEN.lock().unwrap_or_else(|e| e.into_inner());
+        if !seen.contains(&name) {
+            seen.push(name);
+            let mut file = std::fs::OpenOptions::new().create(true).append(true).open(path).unwrap();
+            writeln!(file, "{name}").unwrap();
+        }
+    }
+    if std::env::var("AT_SKIP").as_deref() == Ok(name) {
+        eprintln!("skipped {name}");
+        return true;
+    }
+    false
+}
+'''
+
+def instrument(bindings):
+    names=[]
+    def call(match):
+        names.append(match[1])
+        return match[0]+'\nif k_switch("'+match[1]+'") { return Ok(Default::default()); }'
+    head='pub mod ffi {\n'
+    assert bindings.count(head)==1
+    code=re.sub(r'(?m)^pub fn (at_\w+|cl_\w+|ms_\w+)\(.*? \{$',call,bindings.replace(head,head+SWITCH))
+    assert names and len(names)==len(set(names))
+    return code
+
 def stage(tree, work):
     root=work/'overlay'
     if root.exists():
@@ -12,7 +47,7 @@ def stage(tree, work):
     return install(tree, work, root, src, original)
 
 def install(tree, work, root, src, original):
-    bindings=(work/'abi/android.rs').read_text()
+    bindings=instrument((work/'abi/android.rs').read_text())
     (src/'android.rs').write_text(bindings)
     tool=src/'tool.rs'
     tool.write_text(tool.read_text()+'\ninclude!("android.rs");\n')

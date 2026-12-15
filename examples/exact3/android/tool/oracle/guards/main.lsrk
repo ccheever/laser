@@ -1,0 +1,12 @@
+pub fn test_cli_arity() -> bool:
+	for n in 0..<6:
+		if (at_command(verb: b"preflight",argc: n)==1)!=(n==1): return false
+		if (at_command(verb: b"game",argc: n)==2)!=(n==2): return false
+		if (at_command(verb: b"build",argc: n)==3)!=(n==3): return false
+		if (at_command(verb: b"gen-world-table",argc: n)==4)!=(n==3): return false
+		if (at_command(verb: b"gen-launch-exls",argc: n)==5)!=(n==3): return false
+		if (at_command(verb: b"bake-vectors",argc: n)==6)!=(n==3): return false
+		if (at_command(verb: b"stage-native-views",argc: n)==7)!=(n==4): return false
+		if (at_command(verb: b"verify-hybrid",argc: n)==8)!=(n!=0): return false
+		if at_command(verb: b"unknown",argc: n)!=0: return false
+	return true

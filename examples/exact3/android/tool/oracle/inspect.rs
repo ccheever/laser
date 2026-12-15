@@ -52,7 +52,18 @@ fn inspect_vectors() {
         badge.replace('\n', "\r\n"),
         String::new(),
     ] {
-        assert_eq!(ffi::at_badging(text.as_bytes(),0).unwrap(),ffi::at_launch(text.as_bytes(),package.as_bytes(),activity.as_bytes(),31,36).unwrap());
+        assert_eq!(
+            ffi::at_badging(text.as_bytes(), 0).unwrap(),
+            ffi::at_launch(
+                text.as_bytes(),
+                package.as_bytes(),
+                activity.as_bytes(),
+                31,
+                36
+            )
+            .unwrap()
+        );
+        assert_eq!(adapted::product_badge(&text,0),ffi::at_badging(text.as_bytes(),0).unwrap());
         let result = launchable(&text, package, 31, 36, activity);
         assert_eq!(
             result,
@@ -163,6 +174,9 @@ fn inspect_vectors() {
     let core = names[19..].join("\n");
     for text in [
         core.clone(),
+        core.replace('\n', "\u{3000}T\r\n"),
+        core.replace('\n', "\u{0085}Z\n"),
+        core.replace('\n', "\u{200b}Z\n"),
         names.join("\n"),
         core.clone() + "\n" + &names[20],
         core.replace('\n', " T\r\n"),
@@ -193,6 +207,7 @@ fn inspect_vectors() {
     {
         let needle = line.split('"').next().unwrap();
         assert!(no_wgsl_payload(needle.as_bytes()).is_err());
+        assert_eq!(adapted::shader_marker(needle.as_bytes()),(i+1) as u32);
         emit(
             "marker",
             needle.as_bytes(),
@@ -217,6 +232,7 @@ fn inspect_vectors() {
         "",
     ] {
         let ok = signature_scheme(input);
+        assert_eq!(adapted::signed_scheme(input),ok);
         emit(
             "scheme",
             input.as_bytes(),

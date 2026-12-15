@@ -3,6 +3,9 @@ fn emit(tag: &str, bytes: &[u8], answer: String) {
     println!("{tag} {raw} {answer}");
 }
 
+fn lit(v: &[u8]) -> String {
+    format!("b\"{}\"", v.iter().map(|b| format!("\\x{b:02x}")).collect::<String>())
+}
 fn measure_case(data: &[u8], hello: bool, delivery: bool, save: bool) {
     let product = if hello {
         Product::Hello
@@ -53,6 +56,11 @@ fn measure_case(data: &[u8], hello: bool, delivery: bool, save: bool) {
                 "PT_LOAD #1",
             ];
             code = reasons.iter().position(|r| e.starts_with(r)).unwrap() + 1;
+            // Rust names the entry in these two texts; K reports its span.
+            if code == 4 || code == 6 {
+                let name = e.split_once(" entry ").unwrap().1.rsplit_once("; ").unwrap().0;
+                checks.push_str(&format!(" and problem[1]=={} and s.eq_at(problem[0],{})", name.len(), lit(name.as_bytes())));
+            }
         }
     }
     emit("apk",data,format!("var sizes: FixedArray[u64,7]=fixed_new()|var problem: FixedArray[u32,2]=fixed_new()|return at_measure(data: s,hello: {hello},delivery: {delivery},edit sizes: sizes.as_mut_slice(),edit problem: problem.as_mut_slice())=={code}{checks}"));
@@ -84,6 +92,9 @@ fn text_case(s: &str, save: bool) {
     } else {
         0
     };
+    assert_eq!(is_bundled_image_asset(s),adapted::is_bundled_image_asset(s),"{s:?}");
+    assert_eq!(is_bundled_video_asset(s),adapted::is_bundled_video_asset(s),"{s:?}");
+    assert_eq!(is_bundled_font_asset(s),adapted::is_bundled_font_asset(s),"{s:?}");
     let idx = dex_entry_index(s);
     let package = normalize_package(s);
     assert_eq!(package, adapted::normalize_package(s), "{s:?}");
@@ -171,10 +182,48 @@ fn args_case(args: &[&str], save: bool) {
     emit("args", args.concat().as_bytes(), body);
 }
 fn main() {
+    // A sparse zero-initialized allocation touches only the EOCD page.
+    #[cfg(target_pointer_width = "64")]
+    {
+        let mut large = vec![0u8; (1usize << 32) + 1];
+        for len in [large.len(), large.len() - 1, large.len() - 2] {
+            let data = &large[..len];
+            let expected = measure(data, Product::Hello, false);
+            assert_eq!(
+                expected,
+                Err("APK ZIP directory is malformed; rebuild the APK".into())
+            );
+            assert_eq!(
+                adapted::measure(data, Product::Hello, false),
+                expected,
+                "len {len}"
+            );
+        }
+        // Relocate the same signed fixture beyond the 32-bit size limit.
+        // Only the central directory, footer and signature need new offsets.
+        let original = fixtures::archive(0, 16384, true);
+        let (_, cd, _) = directory(&original).unwrap();
+        let block = signature(&original, cd).unwrap();
+        let shifted = large.len() - (original.len() - cd);
+        large[..cd - block].copy_from_slice(&original[..cd - block]);
+        large[shifted - block..].copy_from_slice(&original[cd - block..]);
+        let off = large.len() - 6;
+        large[off..off + 4].copy_from_slice(&(shifted as u32).to_le_bytes());
+        let expected = measure(&large, Product::Hello, false);
+        assert!(expected.is_ok(), "{expected:?}");
+        assert_eq!(adapted::measure(&large, Product::Hello, false), expected);
+        assert_eq!(adapted::directory_in_range(&large, 3, 6), directory(&large));
+    }
     assert_eq!(
         parse_verify_hybrid_args(&[], "usage").is_err(),
         ffi::at_parse_args(b"", &[0], &mut [0; 10]).unwrap() != 0
     );
+    zip_extent_cases();
+    parts_count_cases();
+    apk_flip_table();
+    elf_flip_table();
+    text_tables();
+    signature_length_cases();
     generated_cases();
     app_cases();
     vector_cases();

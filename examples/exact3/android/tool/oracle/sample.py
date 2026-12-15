@@ -9,7 +9,10 @@ def body(name, file):
 def literal(s):
     return 'b"'+''.join('\\x%02x'%b for b in s)+'"'
 
-def check(group):
+def focused(group):
+    if group not in ("verify","manifest","symbols","activity","gradle","fixture","tool"):
+        import focus
+        return focus.program(group,literal)
     if group in ('verify','manifest','symbols'):
         selected=['apk','attribute','badge','scheme','exports','symbols','marker','expected_names']
     else: selected={'gradle':['gradle','gradle_text','gradle_path'],
@@ -37,6 +40,10 @@ def check(group):
     if test.exists(): code.append(test.read_text())
     rows=Path('oracle/parts.vec').read_text().splitlines()
     code += [fn for row,fn in zip(rows,parts.replay(literal)) if row.split(' ',1)[0] in selected]
+    return code
+
+def check(group):
+    code=focused(group)
     with tempfile.TemporaryDirectory(dir=os.environ['CARGO_TARGET_DIR']) as tmp:
         src=Path(tmp)/'sample.lsrk'
         wasm=Path(tmp)/'sample.wasm'
