@@ -46,7 +46,7 @@ on resolved sides, gd_non_scrolling_overflow(s: LaBoxStyle),
 gd_row_dependent_ratio(s: LaBoxStyle), gd_cyclic_baseline on the three
 height lengths with a size/min/max reads_basis mask and
 gd_apply_container_inline_keywords. The clamp and fit functions take
-LaResolvedLength replies until the API length resolver lands. The caller
+LaResolvedLength replies from the API length resolver. The caller
 propagates padding failures before asking either function for a decision.
 
 ## Merge a4758abd
@@ -256,3 +256,21 @@ inserts the 48 new track, 9 add and 6 share rows in the scratch copy
 only when its original SHA-256 matches the stale file. The ordinary
 group comparison still checks every byte against a fresh harvest.
 The joint test replays 124 transactions across two owner slots.
+
+
+## geometry
+
+The native adapter now routes cyclic_baseline, clamp_stretch and
+resolve_fit_inline_width into K. Give the cyclic check the two axes of
+size, minimum and maximum, with one reads_basis bit per value. Keep raw
+signed sizes independent of presence and failure. Each four-bit status
+in the bounds adapter is zero for absence, one for a value and two plus
+the API diagnostic on failure. Pass preferred, minimum and maximum in
+that order starting at the low nibble. This preserves both negative
+sizes and NanInput, whose diagnostic tag is zero.
+
+The geometry constructors still need a borrowed representation of
+AspectRatio with both original f32 words. The Rust API does not expose
+either component. The bounded natural walk needs the live tree and row
+loans. The standalone fixture projection copies the entire tree and
+would defeat the live walk's work limit.

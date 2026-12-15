@@ -1,7 +1,7 @@
 # exact-layout-grid in Laser K
 
 The combined native test uses K for named lines, style, repeat plans,
-track calculations, sizing, placement and fourteen geometry helpers. The repeat
+track calculations, sizing, placement and seventeen geometry helpers. The repeat
 tests send all four width offers through the K copy count before K
 expands the template. Placement uses K for line resolution, checked
 extents, stable ordering, occupancy, coverage, dense and sparse cursors,
@@ -42,7 +42,9 @@ offline Cargo cache.
 Run `./geometry/check.sh` for the geometry differential, or add `bench`
 to measure the alignment call and the integrated grid solve. The geometry
 oracle copies the pinned crate sources to scratch and adds a main function
-and one visibility wrapper to call the private routines. It compares
+and one visibility wrapper to call the private routines. It reruns the same
+harvest through the native geometry adapter and requires identical output.
+It compares
 container and item geometry and the bounded natural-height walk on
 borrowed API facts. See [geometry evidence](geometry/evidence.json). The solver benchmark builds an additional
 optimized copy with only the geometry group changed.
@@ -64,8 +66,8 @@ The shell launchers add 46 lines. No scaffolding counts as ported code.
 
 | Directory | Rust harness | Python | K harness | JS | Rust adapters |
 |---|---|---|---|---|---|
-| oracle | 864 | 902 | 201 | 21 | 217 |
-| geometry/oracle | 628 | 183 | 236 | 35 | 197 |
+| oracle | 864 | 936 | 201 | 21 | 217 |
+| geometry/oracle | 641 | 199 | 246 | 35 | 268 |
 | tracks/oracle | 999 | 471 | 322 | 15 | 432 |
 | place/oracle | 1175 | 269 | 174 | 27 | 413 |
 | sizing/oracle | 505 | 377 | 181 | 18 | 289 |
