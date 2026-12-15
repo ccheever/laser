@@ -90,6 +90,21 @@
       "inline/jobs.lsrk",
       "inline/seeds.lsrk",
       "inline/tree.lsrk"
+    ],
+    "blocks": [
+      "blocks/aligned_collapse.lsrk",
+      "blocks/block_justify.lsrk",
+      "blocks/button_box.lsrk",
+      "blocks/clamp.lsrk",
+      "blocks/clearance_nested.lsrk",
+      "blocks/floats.lsrk",
+      "blocks/margins.lsrk",
+      "blocks/rtl_overflow.lsrk",
+      "blocks/rtl_placement.lsrk",
+      "blocks/style_support.lsrk",
+      "blocks/viewport_direction.lsrk",
+      "blocks/writing_mode.lsrk",
+      "blocks/calculated_width.lsrk"
     ]
   },
   "checks": {
@@ -100,7 +115,8 @@
     "computed": 0,
     "ledger": 0,
     "controls": 0,
-    "inline": 0
+    "inline": 0,
+    "blocks": 0
   },
   "mode": [
     "full"
@@ -212,7 +228,7 @@
       "006"
     ]
   },
-  "sha256": "607fb86b44e283a560f4649814260043d36a944b42f6125cc950328e87f46770",
+  "sha256": "7e28a06065c2d24f70ef52eb2b887738dc2034eb4e27038265d906657f6aa88e",
   "shared": {
     "records": [
       "LcSpan",
@@ -258,14 +274,14 @@
     "shared_sha256": "521883a6f41d0345923c7ec92a3c4afc6b7290177a695ca776bee4e518e7f3f6"
   },
   "native": {
-    "approved": 5081,
-    "total": 7148,
-    "residual": 2067
+    "approved": 5421,
+    "total": 7542,
+    "residual": 2121
   },
   "wasm32": {
-    "approved": 5081,
-    "total": 7148,
-    "residual": 2067
+    "approved": 5421,
+    "total": 7542,
+    "residual": 2121
   },
   "commands": [
     "laser build $TMPDIR/schema/schema.lsrk --release --lean --static-lib $TMPDIR/schema/libschema.a --json",
@@ -279,19 +295,19 @@
   "failures": [],
   "coverage": {
     "scope": 102,
-    "claimed": 45,
+    "claimed": 58,
     "rungs": {
       "0": {
-        "files": 57,
-        "lines": 13666
+        "files": 44,
+        "lines": 11070
       },
       "1": {
         "files": 0,
         "lines": 0
       },
       "2": {
-        "files": 45,
-        "lines": 16276
+        "files": 58,
+        "lines": 18872
       },
       "3": {
         "files": 0,
@@ -308,12 +324,12 @@
         "lines": 3838
       },
       "partial": {
-        "files": 27,
-        "lines": 12151
+        "files": 40,
+        "lines": 14747
       },
       "untouched": {
-        "files": 57,
-        "lines": 13666
+        "files": 44,
+        "lines": 11070
       },
       "replayed": {
         "files": 1,
