@@ -370,3 +370,34 @@ the emitted event script. The shared records added at this merge are
 compatible. The consumer still needs live window flags, route choices
 and expression evaluation within the same build. There is no remaining
 compiler workaround for these owner boundaries.
+
+## Full check on 91ed8193
+
+[observed] The final command-target boundary test distinguishes a short
+buffer from an invalid JSON string and checks all four whitespace bytes
+plus vertical tab and form feed. It caught both changes that previously
+survived. Across 18 files the refreshed sweep refused 686 of 696 seeded
+changes. The ten equivalences are in mutation-survivors.tsv. All 2,044
+assertions, including 2,004 observations regenerated from the pinned
+Rust tree, passed in optimized native, ASan/UBSan, Pilot and wasm32.
+The 39 binding probes and eight direct adapter early returns failed as
+intended. A separate generated test bypassed each of five operations
+and the policy reader. All six were detected.
+
+[observed] The 513a16a27 merge includes the current compiler sources
+and a new census claim reader using plan facts. Both census consumers
+passed after restaging. The regions reader now depends on web_regions_at.
+The provider test imports the function body from the owning file. All
+eight provider and trace checks passed on four paths. The small web
+join now includes sanitize. It retains 1,172 checks and approves 2,560.
+The larger join and its control both report duplicate NumWidth in edits
+and modes. The events build still approves 943 sites and retains 321.
+
+[observed] The release decision stays open. The linked web tests passed
+1,041 cases and failed 43. The dependent passed 86 and failed five.
+The assigned run passed 32 and failed four. Stock Rust reproduced each
+failure by name and panic site, including the same publication-change
+messages and draft size in the assigned run. The controls reran the
+specific failures. These findings do not establish equality of all
+artifact bytes. Five assigned test threads still bypass the adapter.
+No tests, recordings or acceptance limits were changed in the Rust tree.
