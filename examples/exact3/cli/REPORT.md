@@ -202,6 +202,11 @@ individual groups include the previously recorded runs.
   sample recorded 18 rejections, five survivors and one 120 second
   timeout in scratch/inspect-6.tsv. The first harness build stopped
   on LSR0002 for the reserved name out. See admission/research.md.
+* The module and admission samples caught 14 and 21 changes out of
+  24 respectively. The revised packet and duplicate probes passed
+  526 tests per arm, eight directed mutations and 17,488 Wasm calls.
+  See scratch/module-6.tsv, scratch/admit-6.tsv, the survivor ledger
+  and admission/research.md for the remaining equivalences.
 * The repository gate passed all seven budget categories and 22 of 22
   regression tests. Issue format passed. The reference check covered
   299 documents and 1,842 references with zero errors or unchecked items.

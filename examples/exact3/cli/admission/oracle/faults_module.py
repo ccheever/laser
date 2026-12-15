@@ -4,6 +4,13 @@ from batch import refuse
 def mutations(run,body,tests):
     changes={
         'module':[
+            ('app argument','if specified:','if false:','explicit'),
+            ('failure space','if p>tmp.len: return -1','if p>tmp.len: return -2','short_reason'),
+            ('Swift class space','if n<0: return n','if n<0: return -2','short_names'),
+            ('Kotlin package space','if m<0: return m','if m<0: return -2','short_names'),
+            ('file count check','files.len<4 or files.read_u32_le','files.len<4 and files.read_u32_le','packet'),
+            ('last body header','start=ms_end(s: files,p: end)','start=end','packet'),
+            ('body length','if start==0: return -2','if start==0: return -1','packet'),
             ('inspect host','mode=4','mode=3','arg_56'),
             ('inspect refusal','No app-owned provider','No app provider','arg_52'),
             ('new with receipt','receipt or base_compare','false or base_compare','arg_50'),

@@ -434,4 +434,21 @@ assert.deepEqual([0,1,2].map(state),[5,0,0])
     verify(dst=>k.laser_xcli_module_inspect(loan(0,manifest),loan(1,'{}'),loan(2,row),loan(3,'web'),loan(4,''),
         0,0,slice(5,512),slice(6,512),slice(7,512),dst,base+128),[...count(1),...bytes(json),...bytes(text)])
 }
+verify(dst=>k.laser_xcli_module(loan(0,'inspect'),loan(1,'web'),loan(2,'./p'),1,0,
+    slice(3,32),slice(4,32),dst,base+128),[5,0,0,0,3,0,0,0,46,47,112])
+assert.equal(call(k.laser_xcli_module_failure(1,3,loan(0,'f'),loan(1,'!'),slice(2,3),slice(9,512),base+128)),-1)
+for(const [a,b] of [[0,16],[16,12]]){
+    assert.equal(call(k.laser_xcli_module_files(loan(0,'a'),slice(1,a),slice(2,b),slice(9,2048),base+128)),-1)
+}
+{
+    const files=Buffer.alloc(44)
+    const publish=()=>call(k.laser_xcli_module_created(loan(0,'a'),loan(1,files),slice(9,512),base+128))
+    files[0]=4
+    assert.equal(publish(),-2)
+    files[0]=5
+    assert.ok(publish()>0)
+    files.writeUInt32LE(0xffffffff,8)
+    assert.equal(publish(),-2)
+}
+admitBool(k.laser_xcli_admit_duplicate(loan(0,'color'),loan(1,'style.color'),loan(2,'x'),loan(3,'x'),1,base+128),false)
 console.log(calls)

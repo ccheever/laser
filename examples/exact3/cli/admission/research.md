@@ -316,3 +316,25 @@ test build reported LSR0002 on the reserved binding out. Renaming
 that local fixed the harness. All 217 module tests passed on the
 three arms, the four new directed probes failed as intended and the
 admission Wasm run passed 17,477 calls.
+
+## Module packet and duplicate diagnostics
+
+[observed] The module sample on 335a4d45 caught 14 of 24 changes.
+Three have unreachable equality cases. The others concerned explicit
+app selection, short error or package buffers, a mismatched file
+count, the final empty body and the body length. The first expansion
+passed 221 cases per arm, rejected seven directed probes and passed
+17,487 admission Wasm calls. The name and body readers duplicated
+bounds checks from the module provider. Both now use ms_end on the
+immutable packet. The final empty body remains a valid four-byte
+frame. A length beyond the loan fails before cursor advancement.
+
+[observed] The independent admission sample caught 21 of 24
+changes. The host prefix test now rejects an unqualified key whose
+whole name matches a previous style suffix at the same site. One
+remaining comparison operates only on unequal offsets. The other
+is a size limit above the largest possible repair. See the root
+survivor ledger. The revised module and site suites passed 526
+cases per arm, rejected eight directed changes and passed 17,488
+Wasm calls. These are separate reruns. The initial automatic
+samples still describe the earlier revision.

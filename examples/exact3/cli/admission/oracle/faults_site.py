@@ -2,6 +2,7 @@ from batch import refuse
 
 def mutations(run,body,tests):
     seeds=[
+        ('missing host style prefix','if i==0: return false','if false: return false','missing_host'),
         ('override','ranged and not explicit','not ranged and not explicit','missing_148'),
         ('host hint','else if present:\n\t\txcli_a_hint','else if not present:\n\t\txcli_a_hint','missing_1'),
         ('single','count!=1: xcli_p_b','count!=0: xcli_p_b','missing_0'),

@@ -143,3 +143,39 @@ pub fn test_xcli_module_empty_receipt() -> bool:
 	if xcli_module_receipt(size: 0,reply: 0,count: 0,edit st: st.as_mut_slice())!=1: return false
 	if xcli_module_receipt(size: 0,reply: 0,count: 0,edit st: st.as_mut_slice())!=3: return false
 	return xcli_module_receipt(size: 0,reply: 0,count: 0,edit st: st.as_mut_slice())==0 and st[0]==5 and st[1]==0 and st[2]==0
+
+pub fn test_xcli_module_explicit() -> bool:
+	facets fuel
+	var tmp: FixedArray[u8,32]=fixed_new()
+	var aux: FixedArray[u8,32]=fixed_new()
+	var d: FixedArray[u8,32]=fixed_new()
+	let n=xcli_module(target: b"inspect",name: b"web",app: b"./p",specified: true,receipt: false,edit tmp: tmp.as_mut_slice(),edit scratch: aux.as_mut_slice(),edit d: d.as_mut_slice())
+	return n==11 and d.as_slice().eq_at(0,b"\x05\x00\x00\x00\x03\x00\x00\x00./p")
+
+pub fn test_xcli_module_short_reason() -> bool:
+	facets fuel
+	var tmp: FixedArray[u8,3]=fixed_new()
+	var d: FixedArray[u8,512]=fixed_new()
+	return xcli_module_failure(inspect: true,kind: 3,subject: b"f",detail: b"!",edit tmp: tmp.as_mut_slice(),edit d: d.as_mut_slice())==-1
+
+pub fn test_xcli_module_short_names() -> bool:
+	facets fuel
+	var tmp: FixedArray[u8,16]=fixed_new()
+	var pkg: FixedArray[u8,16]=fixed_new()
+	var d: FixedArray[u8,2048]=fixed_new()
+	if xcli_module_files(slug: b"a",edit tmp: tmp.as_mut_slice().take_mut(0),edit pkg: pkg.as_mut_slice(),edit d: d.as_mut_slice())!=-1: return false
+	return xcli_module_files(slug: b"a",edit tmp: tmp.as_mut_slice(),edit pkg: pkg.as_mut_slice().take_mut(12),edit d: d.as_mut_slice())==-1
+
+pub fn test_xcli_module_packet() -> bool:
+	facets fuel
+	var files: FixedArray[u8,44]=fixed_new()
+	var d: FixedArray[u8,512]=fixed_new()
+	files[0]=4
+	if xcli_module_created(slug: b"a",files: files.as_slice(),edit d: d.as_mut_slice())!=-2: return false
+	files[0]=5
+	if xcli_module_created(slug: b"a",files: files.as_slice(),edit d: d.as_mut_slice())<=0: return false
+	files[8]=255
+	files[9]=255
+	files[10]=255
+	files[11]=255
+	return xcli_module_created(slug: b"a",files: files.as_slice(),edit d: d.as_mut_slice())==-2

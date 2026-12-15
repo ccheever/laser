@@ -22,3 +22,7 @@ fn xcli_a_finding_test(files, raw, key: Slice[u8], present: bool, expected, ids:
 	for i in 0..<ids.len:
 		if order[i]!=as_u32(ids[i]): return false
 	return true
+
+pub fn test_xcli_site_missing_host() -> bool:
+	facets fuel
+	return not xcli_admit_duplicate(key: b"color",previous: b"style.color",wanted: b"x",other: b"x",count: 1)
