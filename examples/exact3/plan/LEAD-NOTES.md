@@ -384,3 +384,11 @@ changes. The codec passes the four projected slices in the agreed order.
 Use a fresh LASER_CACHE_DIR for the row visibility change. With the
 old cache even the corrected private rows.lsrk linked the same public
 object and failed on the same seven symbols.
+
+### schema integration retest
+
+Exporting zero shared text symbols from rows rebuilt with the private
+definitions and a fresh cache fixed the link. In scratch with exactly
+that prefix change, schema/check.sh integration passed 164 exact-plan
+tests (three ignored), three exact-plan-observe tests and the boundary
+binary. The unmodified check still fails at this merge.
