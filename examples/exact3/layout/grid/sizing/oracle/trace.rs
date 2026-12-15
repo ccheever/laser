@@ -68,7 +68,13 @@ fn row(
         inline_cache: None,
     };
     let unit = LayoutUnit::from_raw;
-    let item_count = if n == 0 { 0 } else { n * 2 + 4 };
+    let item_count = if id >= 56 {
+        2
+    } else if n == 0 {
+        0
+    } else {
+        n * 2 + 4
+    };
     let mut v = vec![
         n as i64,
         gap as i64,
@@ -142,12 +148,16 @@ fn row(
             Progress::Continue => v.push(1 + 4 * i64::from(cost)),
             Progress::Collect(i) => {
                 v.push(2 + 8 * i as i64);
-                let start = if i < n * 2 {
+                let start = if id >= 56 {
+                    0
+                } else if i < n * 2 {
                     i % n
                 } else {
                     random(n as u32) as usize
                 };
-                let len = if i < n * 2 {
+                let len = if id >= 56 {
+                    n - i.min(n - 2)
+                } else if i < n * 2 {
                     1
                 } else {
                     1 + random((n - start) as u32) as usize
@@ -243,7 +253,7 @@ pub fn traces() {
     use ContentAlign::*;
     let choices = [Start, End, Center, Between, Around, Evenly, Stretch];
     let mut seed = 0x938a013u32;
-    for id in 0..56 {
+    for id in 0..64 {
         let mut basis = Some(453);
         let mut limits = [0, i32::MAX];
         let mut gap = 3;
@@ -348,6 +358,36 @@ pub fn traces() {
                 basis = Some(13);
                 vec![factor(20, 1.)]
             }
+            56 => vec![G::MinContent, G::MaxContent, G::MinContent],
+            57 => {
+                basis = None;
+                vec![G::FitContent(LengthValue::Px(0.5)), G::Auto, G::MaxContent]
+            }
+            58 => {
+                basis = None;
+                vec![G::Fr(0.125), G::Fr(0.25), G::Fr(0.0625)]
+            }
+            59 => {
+                basis = None;
+                vec![pair(G::Auto, px(25)), pair(G::Auto, px(11)), px(7)]
+            }
+            60 => {
+                basis = Some(300);
+                vec![G::Auto, G::Auto, G::Auto]
+            }
+            61 => {
+                basis = None;
+                vec![factor(3, 0.125), factor(0, 0.25)]
+            }
+            62 => {
+                basis = Some(900);
+                vec![G::Fr(0.0), G::Fr(0.0)]
+            }
+            63 => {
+                gap = 0;
+                basis = Some(51);
+                vec![factor(10, 1.), factor(6, 1.), factor(0, 1.)]
+            }
             _ => {
                 if id % 2 == 0 {
                     basis = None;
@@ -382,7 +422,7 @@ pub fn traces() {
             basis,
             limits,
             min,
-            choices[id % 7],
+            if id == 24 { Stretch } else { choices[id % 7] },
             ratio,
             fit,
             &mut seed,

@@ -286,7 +286,8 @@ fn gd_finalize_simple_tracks(edit tracks: Arena[GdTrack], gap: i32, definite: bo
 	if definite:
 		for i in 0..<tracks.len:
 			let t=tracks[i]
-			if t.max_tag==5: s.flexible=true
+			let w=gd_sz_weight(t)
+			if w.lo!=0 or w.hi!=0: s.flexible=true
 	while s.phase!=GD_SZ_DONE:
 		if not gd_sz_finish(edit s:, edit tracks:, edit candidates:, edit flexes:): return GD_SZ_MISSING
 	let a=s.axis
