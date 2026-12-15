@@ -1,11 +1,11 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 contract/cli/src/forma_contract.rs,812,src,partial,2,contract.lsrk,Literal writer only. Rust owns other edits.
 contract/cli/src/forma_history.rs,712,src,untouched,0,,forma_edit
-contract/cli/src/forma_ops.rs,372,src,untouched,0,,forma_edit
+contract/cli/src/forma_ops.rs,372,src,partial,2,packet.lsrk ops.lsrk,All eleven design operations. Rust retains param resolution and file maps.
 contract/cli/src/forma_param_lines.rs,219,src,untouched,0,,forma_edit
 contract/cli/src/forma_rows.rs,304,src,untouched,0,,forma_edit
-contract/cli/tests/it/forma_rows_bound.rs,474,test,untouched,0,,forma_edit
-contract/cli/tests/it/forma_rows_check.rs,1130,test,untouched,0,,forma_edit
-contract/cli/tests/it/forma_rows_shorthand.rs,130,test,untouched,0,,forma_edit
-contract/cli/tests/it/forma_rows_style.rs,208,test,untouched,0,,forma_edit
-contract/cli/tests/it/forma_set_param.rs,716,test,untouched,0,,forma_edit
+contract/cli/tests/it/forma_rows_bound.rs,474,test,partial,0,ops.lsrk,Assigned tests pass with parse_ops replaced. Direct library calls bypass the binary.
+contract/cli/tests/it/forma_rows_check.rs,1130,test,partial,0,ops.lsrk,Assigned tests pass with parse_ops replaced. Direct library calls bypass the binary.
+contract/cli/tests/it/forma_rows_shorthand.rs,130,test,partial,0,ops.lsrk,Assigned tests pass with parse_ops replaced. Direct library calls bypass the binary.
+contract/cli/tests/it/forma_rows_style.rs,208,test,partial,0,ops.lsrk,Assigned tests pass with parse_ops replaced. Direct library calls bypass the binary.
+contract/cli/tests/it/forma_set_param.rs,716,test,partial,0,ops.lsrk,Assigned tests pass with parse_ops replaced. Direct library calls bypass the binary.

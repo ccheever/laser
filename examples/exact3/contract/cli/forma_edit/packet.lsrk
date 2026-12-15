@@ -1,0 +1,119 @@
+// The input is a borrowed serde_json Value, flattened for the binary ABI.
+// Each node has a byte tag and a little-endian payload length. Object keys
+// use length-prefixed UTF-8. These offsets do not escape the call.
+const CLI_FE_NONE: u32=0xffffffff
+record CliFeWriter:
+	n: u32
+	status: u32
+
+fn cli_fe_put(edit w: CliFeWriter, edit dst: Slice[u8], bytes: Slice[u8]) -> bool:
+	if w.status!=0: return false
+	if bytes.len>dst.len-w.n:
+		w.status=2
+		return false
+	let start=w.n
+	for i in 0..<bytes.len: dst[start+i]=bytes[i]
+	w.n+=bytes.len
+	return true
+
+fn cli_fe_byte(edit w: CliFeWriter, edit dst: Slice[u8], x: u32) -> bool:
+	if w.status!=0: return false
+	if w.n==dst.len:
+		w.status=2
+		return false
+	dst[w.n]=as_u8(x)
+	w.n+=1
+	return true
+
+fn cli_fe_word(edit w: CliFeWriter, edit dst: Slice[u8], x: u32) -> bool:
+	for i in 0..<4:
+		if not cli_fe_byte(edit w:, edit dst:, x: x>>(8*i)): return false
+	return true
+
+fn cli_fe_string(edit w: CliFeWriter, edit dst: Slice[u8], s: Slice[u8]) -> bool:
+	if not cli_fe_word(edit w:, edit dst:, x: s.len): return false
+	return cli_fe_put(edit w:, edit dst:, bytes: s)
+
+fn cli_fe_read(s: Slice[u8], i: u32) -> u32:
+	return as_u32(s[i])|(as_u32(s[i+1])<<8)|(as_u32(s[i+2])<<16)|(as_u32(s[i+3])<<24)
+
+fn cli_fe_end(s: Slice[u8], p: u32) -> u32:
+	return p+5+cli_fe_read(s:, i: p+1)
+
+// End offsets stack with the parent object flag in the high word.
+fn cli_fe_valid(s: Slice[u8]) -> bool:
+	facets fuel
+	if s.len<5 or cli_fe_read(s:, i: 1)!=s.len-5: return false
+	var stack: Arena[u64]=arena_new(0)
+	var p: u32=0
+	var end=s.len
+	var object=false
+	while p<s.len:
+		while p==end and stack.len>0:
+			let parent=stack.at(stack.len-1)
+			stack.pop()
+			end=as_u32(parent)
+			object=(parent>>32)!=0
+		if object:
+			if end-p<4: return false
+			let n=cli_fe_read(s:, i: p)
+			p+=4
+			if n>end-p or base_validate(s.tail(p).take(n))!=as_u64(n): return false
+			p+=n
+		if end-p<5: return false
+		let tag=s[p]
+		let n=cli_fe_read(s:, i: p+1)
+		p+=5
+		if n>end-p or tag>6: return false
+		if tag==2 or tag==3:
+			var parent=as_u64(end)
+			if object: parent=parent|(as_u64(1)<<32)
+			if not stack.push(parent): return false
+			end=p+n
+			object=tag==3
+		else:
+			if tag==1 or tag==4:
+				if base_validate(s.tail(p).take(n))!=as_u64(n): return false
+			else:
+				if n!=0: return false
+			p+=n
+	return true
+
+fn cli_fe_get(s: Slice[u8], p: u32, key: Slice[u8]) -> u32:
+	facets fuel
+	if p==CLI_FE_NONE or s[p]!=3: return CLI_FE_NONE
+	let end=cli_fe_end(s:, p:)
+	var i=p+5
+	while i<end:
+		let n=cli_fe_read(s:, i:)
+		i+=4
+		if n==key.len and s.eq_at(i,key): return i+n
+		i=cli_fe_end(s:, p: i+n)
+	return CLI_FE_NONE
+
+fn cli_fe_is(s: Slice[u8], p: u32, name: Slice[u8]) -> bool:
+	if p==CLI_FE_NONE or s[p]!=1: return false
+	return cli_fe_read(s:, i: p+1)==name.len and s.eq_at(p+5,name)
+
+fn cli_fe_error(edit w: CliFeWriter, edit dst: Slice[u8], a,b,c: Slice[u8]) -> bool:
+	if w.status!=0: return false
+	w.n=0
+	let _=cli_fe_byte(edit w:, edit dst:, x: 1)
+	let _=cli_fe_put(edit w:, edit dst:, bytes: a)
+	let _=cli_fe_put(edit w:, edit dst:, bytes: b)
+	let _=cli_fe_put(edit w:, edit dst:, bytes: c)
+	if w.status==0: w.status=1
+	return false
+
+fn cli_fe_done(w: CliFeWriter) -> i64:
+	if w.status==2: return -1
+	return as_i64(w.n)
+
+fn cli_fe_decimal(edit w: CliFeWriter, edit dst: Slice[u8], n: u64) -> bool:
+	facets fuel
+	var power: u64=1
+	while power<=n/10: power=power*10
+	while power!=0:
+		if not cli_fe_byte(edit w:, edit dst:, x: 48+as_u32((n/power)%10)): return false
+		power=power/10
+	return true

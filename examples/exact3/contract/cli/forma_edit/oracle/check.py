@@ -65,17 +65,46 @@ def main():
 	var dst: FixedArray[u8, 9]=fixed_new()
 	return cli_string_literal(s: b"\\xff", edit dst: dst.as_mut_slice())==-2
 '''
-    source=Path('contract.lsrk').read_text()
+    import collect
+    if '--reuse' not in sys.argv and 'bench' not in sys.argv:
+        ev['captured_cases']=collect.collect()
+        ev['capture_command']=shlex.join(collect.suite)
+    if 'bench' in sys.argv:
+        rows=(here/'operations.jsonl').read_text().splitlines()
+    else:
+        ev['calls'],rows=collect.inputs()
+    ev['unique_ops']=len(rows)
+    vectors=here/'operations.jsonl'
+    if '--record' in sys.argv: vectors.write_text('\n'.join(rows)+'\n')
+    assert vectors.read_text().splitlines()==rows
+    tests+=collect.op_tests(rows,lit)
+    source='\n'.join(Path(x+'.lsrk').read_text() for x in ('contract','packet','ops'))
     (work/'forma_edit.lsrk').write_text(source)
     (work/'replay.lsrk').write_text(source+'\n'+tests)
     print(run(1,[laser,'build','forma_edit.lsrk','--lean','--release','--emit-abi','abi','--static-lib','libforma_edit.a'])[-400:])
+    if 'bench' in sys.argv:
+        shutil.copy(here/'bench.rs',work)
+        run(2,['rustc','--edition=2024','-Awarnings','-O','bench.rs','-L','native=.','-l','static=forma_edit'])
+        print(run(2,['./bench']))
+        return
     print(run(2,[laser,'test','replay.lsrk'])[-250:])
     (work/'fault.lsrk').write_text(source.replace('x==9: escaped=116','x==9: escaped=110')+tests)
     run(2,[laser,'test','fault.lsrk'],True)
+    (work/'tag_fault.lsrk').write_text(source.replace('b"set-param"): return 9','b"set-param"): return 10')+tests)
+    run(2,[laser,'test','tag_fault.lsrk'],True)
+    if '--reuse' not in sys.argv:
+        import install
+        install.install()
+        env=dict(os.environ,CARGO_TARGET_DIR=str(tree/'target'),TMPDIR=str(work.parent.parent/'forma-fixtures'),FE_LIB=str(work))
+        result=run(3,collect.suite,cwd=tree,env=env)
+        passed=re.findall(r'^test (forma_\w+::\w+) \.\.\. ok$',result,re.M)
+        assert sorted(passed)==sorted(ev['captured_cases'])
+        ev['rungs']['3'][-1]['passed']=len(passed)
+        print('adapted',len(passed))
 try:
     main()
 except BaseException as error:
     if not ev['failed_steps']: ev['failed_steps'].append(repr(error))
     raise
 finally:
-    Path('evidence.json').write_text(json.dumps(ev,indent=2)+'\n')
+    if 'bench' not in sys.argv: Path('evidence.json').write_text(json.dumps(ev,indent=2)+'\n')
