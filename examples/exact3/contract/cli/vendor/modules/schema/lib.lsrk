@@ -1,0 +1,78 @@
+const MS_SLICE_PREDICATE: Slice[u8]=b"slice"
+const MS_TARGET_ALL: Slice[u8]=b"\x00\x01\x02\x03\x04\x05\x06"
+
+fn ms_apple(target: u32) -> bool:
+	return target<=2
+
+@export_abi
+pub fn ms_target_is_apple(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if s.len!=1 or s[0]>6: return -2
+	return ms_bool(edit dst:, value: ms_apple(as_u32(s[0])))
+
+fn ms_refused(s: Slice[u8], support, slice: u32) -> bool:
+	facets no_gc, fuel
+	let yes=ms_at(s:, p: support, i: 1)
+	if s[yes+5]==0: return true
+	let preds=ms_at(s:, p: support, i: 5)
+	let end=ms_next(s:, p: preds)
+	var p=preds+5
+	while p<end:
+		if ms_is(s:, p: p+5, text: MS_SLICE_PREDICATE):
+			let values=ms_next(s:, p: p+5)
+			if ms_find(s:, list: values, key: slice, field: MS_NONE)==MS_NONE: return true
+		p=ms_next(s:, p:)
+	return false
+
+@export_abi
+pub fn ms_target_support_refusal_for_slice(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not ms_rows(s): return -2
+	let slice=ms_next(s:, p: 5)
+	if not ms_refused(s:, support: 5, slice:): return -3
+	let why=ms_at(s:, p: 5, i: 3)
+	if s[why+4]==0: return 0
+	var n: u32=0
+	if not ms_write(edit dst:, edit n:, s:, p: why): return -1
+	return as_i64(n)
+
+fn ms_default(s: Slice[u8], providers, target: u32) -> u32:
+	facets no_gc, fuel
+	let end=ms_next(s:, p: providers)
+	var p=providers+5
+	while p<end:
+		let choices=ms_next(s:, p: p+5)
+		if ms_find(s:, list: choices, key: target, field: MS_NONE)!=MS_NONE: return p
+		p=ms_next(s:, p:)
+	if providers+5==end: return MS_NONE
+	return providers+5
+
+@export_abi
+pub fn ms_module_schema_default_provider(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not ms_rows(s): return -2
+	let p=ms_default(s:, providers: 5, target: ms_next(s:, p: 5))
+	return ms_result(edit dst:, value: ms_index(s:, list: 5, item: p))
+
+@export_abi
+pub fn ms_module_schema_provider(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not ms_rows(s): return -2
+	let p=ms_find(s:, list: 5, key: ms_next(s:, p: 5), field: 0)
+	return ms_result(edit dst:, value: ms_index(s:, list: 5, item: p))
+
+@export_abi
+pub fn ms_module_schema_slice(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	return ms_module_schema_provider(s:, edit dst:)
+
+@export_abi
+pub fn ms_slice_decl_adapter_sources(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not ms_rows(s): return -2
+	let target=ms_next(s:, p: 5)
+	var p: u32=10
+	while p<target:
+		if ms_variant(s:, p:)==12 and ms_equal(s:, a: ms_at(s:, p:, i: 1), b: target):
+			return ms_result(edit dst:, value: ms_index(s:, list: 5, item: p))
+		p=ms_next(s:, p:)
+	return -3

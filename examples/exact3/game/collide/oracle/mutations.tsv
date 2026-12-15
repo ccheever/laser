@@ -1,0 +1,14 @@
+x^0x80000000	x^0x40000000
+bits^0x8000000080000000	bits^0x8000000080000001
+as_u64(i)	as_u64(i)^1
+as_u32(bits)	as_u32(bits)^1
+n.d<=x.radius+y.radius	n.d<x.radius+y.radius
+state: u32=2	state: u32=1
+d.x*s.x	d.x*s.x*2.0
+return raw-1	return raw-2
+if a==b: return 311	if a==b: return 0
+return by_phase and phase>next	return phase>next
+rows[j-1]==rows[j+2]	rows[j-1]!=rows[j+2]
+if excluded: return false	if excluded: return true
+if has_b: return 0	if has_b: return 2
+return 309	return 308

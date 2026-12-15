@@ -1,0 +1,42 @@
+fn pa_press(s: Slice[u8], site: u32) -> u32:
+	let router=s.read_u32_le(0)
+	var start: u32=0
+	var n=pa_count(s:, t: 8)
+	if site!=PA_FULL:
+		let node=pa_row(s:, t: 10, i: site)
+		start=s.read_u32_le(node+16)
+		n=s.read_u32_le(node+20)
+	for i in 0..<n:
+		let handler=pa_row(s:, t: 8, i: start+i)
+		if s.read_u32_le(handler)!=0: continue
+		if router==PA_FULL: return 0
+		let action=pa_row(s:, t: 7, i: s.read_u32_le(handler+4))
+		let count=s.read_u32_le(action+12)
+		for j in 0..<count:
+			let write=pa_row(s:, t: 9, i: s.read_u32_le(action+8)+j)
+			if s.read_u32_le(write)==router: return 1
+		if site!=PA_FULL: return 0
+	if site!=PA_FULL: return 2
+	return 0
+
+fn pa_sends(s: Slice[u8], id: u32) -> bool:
+	facets no_gc, fuel
+	let r=pa_row(s:, t: 16, i: id)
+	let c=pa_resolve(s:, row: pa_row(s:, t: 7, i: s.read_u32_le(r)))
+	var p=c.offset
+	let end=p+c.len
+	while p<end:
+		let next=pa_step(s:, at: p, end:)
+		if next==0: return false
+		if s[p]==41: return true
+		p=next
+	return false
+
+@export_abi
+pub fn pa_scans(op: u32, s: Slice[u8], edit d: Slice[u8], edit w: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let id=s.read_u32_le(92)
+	if op==0: return pa_byte(edit d:, p: 0, v: pa_press(s:, site: id))
+	if op==1: return pa_byte(edit d:, p: 0, v: pa_flag(pa_sends(s:, id:)))
+	if op==2: return pa_byte(edit d:, p: 0, v: pa_flag(pa_repeated(s:, id:)))
+	return pa_dependencies(s:, id:, edit d:, edit w:)

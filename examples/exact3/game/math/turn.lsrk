@@ -7,14 +7,6 @@
 // Permission to use, copy, modify, and distribute this software is freely
 // granted, provided that this notice is preserved.
 
-record GMTurn:
-	sine: f32
-	cosine: f32
-
-record GMReduced:
-	index: u32
-	x: f64
-
 fn gm_small_sin(x: f64) -> f32:
 	facets no_gc
 	let z=x*x
@@ -44,16 +36,6 @@ fn gm_limb(i: u32) -> u64:
 	if i==8: return 0xfe5163
 	if i==9: return 0xabdebb
 	return 0xc561b7
-
-record GMFraction:
-	index: u32
-	negative: bool
-	a: u64
-	b: u64
-	c: u64
-	d: u64
-	e: u64
-	f: u64
 
 // Distill the product in base 2^24. Two leading limbs span the binary
 // point. Only the bottom two quotient bits are used by the caller.

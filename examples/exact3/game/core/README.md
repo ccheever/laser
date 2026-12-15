@@ -6,6 +6,30 @@ per file. A declaration in this index alone earns no coverage. Shipping
 Rust remains the engine and the oracle. No handwritten Rust belongs to
 the K implementation.
 
+## Implemented by the lead
+
+[Coverage](coverage.csv) records three complete files and the four roll
+methods of `world.rs` at [rung 3](evidence.json). The other 162 files
+remain untouched. The integration checks cover the base group's calls.
+Other engine methods still run in Rust.
+
+The [frozen shared declarations](types.lsrk) and [base join](base/join)
+are ready for other writers. The deployed surface here consists of
+addressed chance, World's four roll projections and compact save blocks.
+K constructs keys, validates strings, mixes addresses and owns the
+section hash table, byte ranges, validation, error offsets and commit
+cursor. See [the call contract](base/README.md). The K code has no
+handwritten Rust dependencies. The pinned game/data text and digest
+files are vendored unchanged for gd_utf8 and gd_fnv1a.
+
+The integration adapter delegates those methods to the generated ABI.
+Rust supplies a Vec backing for ABI output, wraps errors, provides the
+current clock and fault flag and still owns the other World and Sim
+behavior. Its chance constant is emitted from K's declaration during
+overlay generation. No Rust compressor, decoder or chance fold remains
+in the scratch integration build. Retain the original engine for use
+outside this experiment.
+
 ## Calling convention
 
 The K operations below use the same semantic inputs in source order.
@@ -63,13 +87,13 @@ out of the corresponding delivery builds.
 
 | Rust item | K counterpart | Writer | Source |
 |---|---|---|---|
-| constant `CHANCE_ID` | `GC_CHANCE_ID` | base | src/chance.rs#10 |
-| trait `RollKey` | `GcRollKey (specialize)` | base | src/chance.rs#13 |
-| function `RollKey::words` | `gc_roll_key_words` | base | src/chance.rs#15 |
-| function `World::roll` | `gc_world_roll` | base | src/world.rs#268 |
-| function `World::roll_n` | `gc_world_roll_n` | base | src/world.rs#273 |
-| function `World::roll_at` | `gc_world_roll_at` | base | src/world.rs#375 |
-| function `World::roll_n_at` | `gc_world_roll_n_at` | base | src/world.rs#380 |
+| constant `CHANCE_ID` | `GC_CHANCE_ID` | delivery | src/chance.rs#10 |
+| trait `RollKey` | `GcRollKey (specialize)` | delivery | src/chance.rs#13 |
+| function `RollKey::words` | `gc_roll_key_words` | delivery | src/chance.rs#15 |
+| function `World::roll` | `gc_world_roll` | world | src/world.rs#268 |
+| function `World::roll_n` | `gc_world_roll_n` | world | src/world.rs#273 |
+| function `World::roll_at` | `gc_world_roll_at` | world | src/world.rs#375 |
+| function `World::roll_n_at` | `gc_world_roll_n_at` | world | src/world.rs#380 |
 | module `engine` | `gc_engine_*` | schema | src/engine.rs#1 |
 | struct `engine::EngineKey` · impl Clone, Copy, Debug, Eq, PartialEq, StructuralPartialEq, TrivialClone | `GcEngineEngineKey` | schema | src/engine.rs#143 |
 | function `engine::marks` | `gc_engine_marks` | schema | src/engine.rs#177 |
@@ -308,13 +332,13 @@ out of the corresponding delivery builds.
 | struct `Children` · impl DoubleEndedIterator, Iterator | `GcChildren` | tree | src/hier/api.rs#212 |
 | function `World::pose_now` | `gc_world_pose_now` | tree | src/hier/copy.rs#123 |
 | function `Read::poses_marked` | `gc_read_poses_marked` | tree | src/hier/copy.rs#135 |
-| struct `Transform` (0) · impl Clone, Component, Copy, Data, Debug, Default, Named, PartialEq, Saved, SavedField, Stored, StructuralPartialEq, TrivialClone, WrittenBy | `GcTransform` | tree | src/pose.rs#14 |
-| struct `WorldPose` (0) · impl Clone, Component, Copy, Data, Debug, Default, Derived, Named, PartialEq, Rebuild, SavedField, Stored, StructuralPartialEq, TrivialClone, WrittenBy | `GcWorldPose` | tree | src/pose.rs#24 |
-| function `World::pose_admissions` | `gc_world_pose_admissions` | tree | src/pose.rs#29 |
-| function `World::admit_world_pose` | `gc_world_admit_world_pose` | tree | src/pose.rs#36 |
-| function `Read::admit_pose_slot` | `gc_read_admit_pose_slot` | tree | src/pose.rs#55 |
-| function `Read::admit_world_pose` | `gc_read_admit_world_pose` | tree | src/pose.rs#62 |
-| function `list` | `gc_list` | tree | src/pose.rs#76 |
+| struct `Transform` (0) · impl Clone, Component, Copy, Data, Debug, Default, Named, PartialEq, Saved, SavedField, Stored, StructuralPartialEq, TrivialClone, WrittenBy | `GcTransform` | pose | src/pose.rs#14 |
+| struct `WorldPose` (0) · impl Clone, Component, Copy, Data, Debug, Default, Derived, Named, PartialEq, Rebuild, SavedField, Stored, StructuralPartialEq, TrivialClone, WrittenBy | `GcWorldPose` | pose | src/pose.rs#24 |
+| function `World::pose_admissions` | `gc_world_pose_admissions` | pose | src/pose.rs#29 |
+| function `World::admit_world_pose` | `gc_world_admit_world_pose` | pose | src/pose.rs#36 |
+| function `Read::admit_pose_slot` | `gc_read_admit_pose_slot` | pose | src/pose.rs#55 |
+| function `Read::admit_world_pose` | `gc_read_admit_world_pose` | pose | src/pose.rs#62 |
+| function `list` | `gc_list` | pose | src/pose.rs#76 |
 | module `authoring` | `gc_authoring_*` | content | src/authoring.rs#1 |
 | trait `authoring::LookRow` | `GcAuthoringLookRow (specialize)` | content | src/authoring.rs#16 |
 | assoc const `authoring::LookRow::BAKE` | `gc_authoring_look_row_BAKE` | content | src/authoring.rs#18 |
@@ -794,15 +818,56 @@ local K binding names, including the two separate Data namespaces.
 
 ## Reproduction
 
-Run in Bash from the lane root. All generated bindings, joins and binaries
-go to scratch. The reference harness under oracle/base uses the original
-Rust crate only for checks and measurements. It is outside coverage.
+Run from this directory or pass the path to check.sh from elsewhere.
+Set LASER and LASER_LEAN_CHECK to the installed compiler and checker.
+Set CARGO_TARGET_DIR and LASER_CACHE_DIR to writable build directories.
+The production build needs Python, Clang and wasm-ld and reads no Rust
+tree. Full checks also need RUST_TREE pointing to the Exact3 checkout,
+its offline Cargo dependencies, the workspace toolchain, Node and the
+pinned Bun 1.4.5 on PATH. The coordinator supplies KPORT with both pins.
+Outside that environment set COMPILER_PIN and EXACT3_PIN. Without a
+compiler revision the evidence records the binary digest.
 
 ```bash
-source ./lane-env.sh
-export TMPDIR="$LANE_ROOT/scratch" PATH="$HOME/.bun-1.4.5/bin:$PATH"
-cd "$LANE_ROOT/rust/game"
-cargo test --locked --offline -p exact-game-core
-cd "$LANE_ROOT/laser/examples/exact3/game/core"
-bash oracle/base/run.sh
+./check.sh build
+./check.sh
+./check.sh bench
 ```
+
+[Group assignments](GROUPS.tsv) and the [plan](PLAN.md) fix the source
+order. The check builds the joined production library on native64 and
+wasm32 and runs each landed group's check in its own directory. Each
+group maintains a separate ledger. [Lead notes](LEAD-NOTES.md) record
+integration decisions. The full check writes [evidence.json](evidence.json)
+after all checks succeed. The bench command measures a million growth
+rolls independently. The following steps cover the finished base slice.
+
+1. Harvest the three call boundaries during the default core test suite
+   in a private copy. Logs identify the test thread. Preserve its order
+   in order.json. Intern repeated calls to the pure kernels by exact
+   input bytes. Ignored Rust cases stay ignored.
+2. Link the original release library, include the original crate-private
+   codec by path and record Rust answers in vectors.bin and reference.txt.
+   Boundary and seeded inputs supplement the harvested inputs. Rebuild
+   these large vectors on each run. [The retained subset](oracle/base/samples.txt)
+   contains every Garden call in order plus 166 codec cases. The check
+   compares it against fresh Rust output before writing evidence.
+   The K replay drivers under
+   oracle/base compare statuses, offsets, lengths, key words and values
+   including each published byte. Only the single largest decode uses an
+   arena specialization in laser test. See [research](research.md).
+3. Run the separate ownership, negative and previously restated tests,
+   reject each mutation with a test failure, and verify both library
+   targets and the native test join with Lean. Runtime checks stay enabled
+   for residual sites.
+4. Build and link the native K library. Compare the supplementary Rust
+   record, then apply [the adapter](oracle/adapter) to another scratch
+   copy and run core and Drift tests. The adapter checks Rust test source
+   identity. Finally run the Wasm library on every vector.
+
+The 1,179 lines of oracle/base code and 143 lines of oracle/adapter
+code are scaffolding, excluded from Rust coverage. Of the latter, 88
+lines are Rust forwarding code and 55 prepare and run the overlay.
+Another 136 lines in oracle/imports.py and oracle/join.py probe record
+support and assemble the crate. These counts exclude retained vectors,
+two CSV timing files, the root check.sh and generated build output.

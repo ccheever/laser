@@ -1,0 +1,461 @@
+{
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "runs": [
+    {
+      "command": "$LASER verify $LANE_ROOT/scratch/painter.lsrk --lean",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $LANE_ROOT/scratch/painter.lsrk --lean --release --emit-abi $LANE_ROOT/scratch/abi --static-lib $LANE_ROOT/scratch/libgp.a",
+      "exit": 0
+    },
+    {
+      "command": "cargo build --target-dir $LANE_ROOT/scratch/stock-target --manifest-path $LANE_ROOT/rust/gpu/painter/Cargo.toml --offline --locked --lib --release",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2024 -O oracle/main.rs --extern exact_gpu_device=$LANE_ROOT/scratch/stock-target/release/build/exact-gpu-device/2a945542f4b5cbd8/out/libexact_gpu_device-2a945542f4b5cbd8.rlib --extern exact_gpu_painter=$LANE_ROOT/scratch/stock-target/release/libexact_gpu_painter.rlib -L dependency=$LANE_ROOT/scratch/stock-target/release/build/exact-gpu-device/2a945542f4b5cbd8/out -L $LANE_ROOT/scratch -lstatic=gp -o $LANE_ROOT/scratch/oracle",
+      "exit": 0
+    },
+    {
+      "command": "$LANE_ROOT/scratch/oracle",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/replay.lsrk",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/seed0.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/seed1.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build $LANE_ROOT/scratch/portable.lsrk --lean --release --target=wasm32 -o $LANE_ROOT/scratch/painter.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node oracle/wasm.js",
+      "exit": 0
+    },
+    {
+      "command": "$LANE_ROOT/scratch/oracle geometry",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/geometry.lsrk",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/geom_seed0.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/geom_seed1.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/geom_seed2.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/geom_seed3.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/geom_seed4.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/geom_seed5.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/geom_seed6.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/geom_seed7.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/geom_seed8.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/geom_seed9.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/geom_seed10.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/geom_seed11.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/geom_seed12.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/geom_seed13.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/geom_seed14.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/geom_seed15.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/geom_seed16.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/geom_seed17.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/geom_seed18.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "rustc --edition=2024 -O oracle/exgl.rs --extern exact_gpu_painter=$LANE_ROOT/scratch/stock-target/release/libexact_gpu_painter.rlib -L dependency=$LANE_ROOT/scratch/stock-target/release/build/exact-gpu-device/2a945542f4b5cbd8/out -o $LANE_ROOT/scratch/exgl_oracle",
+      "exit": 0
+    },
+    {
+      "command": "$LANE_ROOT/scratch/exgl_oracle",
+      "exit": 0
+    },
+    {
+      "command": "$LASER verify $LANE_ROOT/scratch/exgl.lsrk --lean",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $LANE_ROOT/scratch/exgl.lsrk --lean --release --emit-abi $LANE_ROOT/scratch/exgl_abi --static-lib $LANE_ROOT/scratch/libexgl.a",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 -O --crate-type=rlib --crate-name=gp_exgl $LANE_ROOT/scratch/exgl_abi/exgl.rs -L $LANE_ROOT/scratch -lstatic=exgl -o $LANE_ROOT/scratch/libgp_exgl.rlib",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/test_exgl.lsrk",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/exgl_seed0.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/exgl_seed1.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/exgl_seed2.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/exgl_seed3.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/exgl_seed4.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/exgl_seed5.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build $LANE_ROOT/scratch/exgl.lsrk --lean --release --target=wasm32 -o $LANE_ROOT/scratch/exgl.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node oracle/exgl_wasm.js",
+      "exit": 0
+    },
+    {
+      "command": "$LASER verify $LANE_ROOT/scratch/engine.lsrk --lean",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $LANE_ROOT/scratch/engine.lsrk --lean --release --emit-abi $LANE_ROOT/scratch/engine_abi --static-lib $LANE_ROOT/scratch/libengine.a",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 -O --crate-type=rlib --crate-name=gp_engine $LANE_ROOT/scratch/engine_abi/engine.rs -L $LANE_ROOT/scratch -lstatic=engine -o $LANE_ROOT/scratch/libgp_engine.rlib",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2024 -O $LANE_ROOT/scratch/inspect/lib.rs --extern exact_gpu_device=$LANE_ROOT/scratch/stock-target/release/build/exact-gpu-device/2a945542f4b5cbd8/out/libexact_gpu_device-2a945542f4b5cbd8.rlib -o $LANE_ROOT/scratch/inspect_engine",
+      "exit": 0
+    },
+    {
+      "command": "$LANE_ROOT/scratch/inspect_engine",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/engine_test.lsrk",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/engine_seed0.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/engine_seed1.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/engine_seed2.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/engine_seed3.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/engine_seed4.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/engine_seed5.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/engine_seed6.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/engine_seed7.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/engine_seed8.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/engine_seed9.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/engine_seed10.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/engine_seed11.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/engine_seed12.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/engine_seed13.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/engine_seed14.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/engine_seed15.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/engine_seed16.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/engine_seed17.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/engine_seed18.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/engine_seed19.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/engine_seed20.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/engine_seed21.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/engine_seed22.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/engine_seed23.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/engine_seed24.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build $LANE_ROOT/scratch/engine_test.lsrk --lean --release --target=wasm32 -o $LANE_ROOT/scratch/engine.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node oracle/engine_wasm.js 236",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2024 -O $LANE_ROOT/scratch/inspect_copies/lib.rs --extern exact_gpu_device=$LANE_ROOT/scratch/stock-target/release/build/exact-gpu-device/2a945542f4b5cbd8/out/libexact_gpu_device-2a945542f4b5cbd8.rlib -o $LANE_ROOT/scratch/inspect_plan",
+      "exit": 0
+    },
+    {
+      "command": "$LANE_ROOT/scratch/inspect_plan",
+      "exit": 0
+    },
+    {
+      "command": "$LASER verify $LANE_ROOT/scratch/copy_plan.lsrk --lean",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $LANE_ROOT/scratch/copy_plan.lsrk --lean --release --emit-abi $LANE_ROOT/scratch/copy_abi --static-lib $LANE_ROOT/scratch/libcopy_plan.a",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 -O --crate-type=rlib --crate-name=gp_copy $LANE_ROOT/scratch/copy_abi/copy_plan.rs -L $LANE_ROOT/scratch -lstatic=copy_plan -o $LANE_ROOT/scratch/libgp_copy.rlib",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/copy_test.lsrk",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/copy_seed0.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/copy_seed1.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/copy_seed2.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/copy_seed3.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/copy_seed4.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/copy_seed5.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/copy_seed6.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/copy_seed7.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build $LANE_ROOT/scratch/copy_test.lsrk --lean --release --target=wasm32 -o $LANE_ROOT/scratch/copies.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node oracle/engine_wasm.js 28 copies",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 -O --crate-type=rlib --crate-name=gp_k $LANE_ROOT/scratch/abi/painter.rs -L $LANE_ROOT/scratch -lstatic=gp -o $LANE_ROOT/scratch/libgp_k.rlib",
+      "exit": 0
+    }
+  ],
+  "rung1": {
+    "approved": 600,
+    "residual": 282
+  },
+  "rung2": {
+    "vectors": 26,
+    "mutations": 21,
+    "arms": 3,
+    "geometry": 196
+  },
+  "wasm": 26,
+  "exgl": {
+    "approved": 188,
+    "residual": 69,
+    "vectors": 318,
+    "mutations": 6,
+    "wasm": 318
+  },
+  "engine": {
+    "approved": 229,
+    "residual": 195,
+    "vectors": 236,
+    "mutations": 25,
+    "wasm": 236
+  },
+  "copies": {
+    "approved": 93,
+    "residual": 118,
+    "vectors": 28,
+    "mutations": 8,
+    "wasm": 28
+  },
+  "integration": {
+    "exact-gpu-painter": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-gpu-painter",
+      "exit": 101,
+      "counts": [
+        46,
+        6,
+        7
+      ],
+      "failed": [
+        "encode_step_and_observe_replies_work_on_bgra8_and_rgba8_across_backends",
+        "dual_atlas_glyphs_and_decorations_match_across_wgpu_and_metal",
+        "gpu_separable_blur_is_seamless_across_tile_boundaries_and_matches_metal_wgpu",
+        "lru_shelf_eviction_stress_with_two_in_flight_slots_preserves_every_pixel",
+        "repeated_glyph_run_emits_single_submission_and_single_atlas_upload_on_gpu",
+        "nonrectangular_mask_clip_applies_to_glyphs_and_blur_rect"
+      ],
+      "diagnostics": [
+        "called `Result::unwrap()` on an `Err` value: \"no adapter; fix: install a GPU driver: No suitable graphics adapter found; noop support not compiled in, vulkan drivers/libraries could not be loaded, metal support not compiled in, dx12 support not compiled in, gl support not compiled in, webgpu support not compiled in\""
+      ]
+    },
+    "exact-gpu-painter-ignored": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-gpu-painter --lib -- --ignored --test-threads=1",
+      "exit": 0,
+      "counts": [
+        7,
+        0,
+        0
+      ],
+      "failed": []
+    },
+    "exact-canvas-painter": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-canvas-painter",
+      "exit": 0,
+      "counts": [
+        51,
+        0,
+        0
+      ],
+      "failed": []
+    }
+  }
+}

@@ -1,0 +1,83 @@
+// Route zero denotes absence. The selected visit sequence and retained
+// root set stay with the router for the duration of a selection pass.
+fn scene_stack(selected: u32) -> u32:
+	return selected
+
+fn scene_position(visits: Slice[u64], slots: Slice[u32], visit: u64) -> u32:
+	facets no_gc, fuel
+	if slots.len==0: return 4294967295
+	var i=as_u32(visit^(visit>>32))%slots.len
+	for probe in 0..<slots.len:
+		let index=slots[i]
+		if index==0 or visits[index-1]==visit: return i
+		i+=1
+		if i==slots.len: i=0
+	return 4294967295
+
+// Slots store order plus one. As with HashMap::insert, the last
+// occurrence wins for duplicate visits.
+fn scene_index(visits: Slice[u64], edit slots: Slice[u32], edit work: u64) -> bool:
+	facets no_gc, fuel
+	if visits.len>slots.len or visits.len>2147483648: return false
+	for i in 0..<slots.len:
+		slots[i]=0
+	for i in 0..<visits.len:
+		work+=1
+		let at=scene_position(visits:, slots:, visit: visits[i])
+		slots[at]=scene_entry_order(as_u64(i))+1
+	return true
+
+fn scene_select(visits: Slice[u64], slots: Slice[u32], route, old: u32, visit: u64, edit work: u64) -> u64:
+	facets no_gc, fuel
+	work+=1
+	let at=scene_position(visits:, slots:, visit:)
+	if at>=slots.len or slots[at]==0: return as_u64(old)<<32
+	return scene_node_key(node: slots[at]-1, generation: route)
+
+@export_abi
+fn scene_select_stack(visits, roots, wanted: Slice[u64], route: u32, edit slots: Slice[u32], edit result: Slice[u64]) -> u64:
+	facets no_gc, fuel
+	let stack=ScenePresentedStack(route:, visits: visits.len, roots: roots.len)
+	if result.len<wanted.len: return 18446744073709551615
+	var work: u64=0
+	if not scene_index(visits:, edit slots:, edit work:): return 18446744073709551615
+	for j in 0..<wanted.len:
+		let key=scene_select(visits:, slots:, route: stack.route, old: 0, visit: wanted[j], edit work:)
+		result[j]=key
+	return work
+
+fn scene_selection_case(count: u32, linear: bool) -> bool:
+	facets no_gc, fuel
+	var ids: FixedArray[u64, 64]=fixed_new()
+	var roots: FixedArray[u64, 1]=fixed_new()
+	roots[0]=1
+	var slots: FixedArray[u32, 128]=fixed_new()
+	var result: FixedArray[u64, 64]=fixed_new()
+	for i in 0..<count:
+		ids[i]=as_u64(i+1)
+	let all=ids.as_slice()
+	let visits=all.take(count)
+	var work: u64=0
+	if linear:
+		for i in 0..<count:
+			for j in 0..<visits.len:
+				work+=1
+				if visits[i]==visits[j]:
+					result[i]=scene_node_key(node: j, generation: 1)
+					break
+	else:
+		work=scene_select_stack(visits:, roots: roots.as_slice(), wanted: visits, route: 1, edit slots: slots.as_mut_slice(), edit result: result.as_mut_slice())
+	for j in 0..<count:
+		if scene_stack(as_u32(result[j]>>32))!=1 or as_u32(result[j])!=j: return false
+	if linear: return work>as_u64(count)*2
+	return work<=as_u64(count)*2
+
+@export_abi
+fn test_scene_selection_comparisons_for_return_scale_with_retained_visits() -> bool:
+	facets no_gc, fuel
+	return scene_selection_case(count: 8, linear: false) and scene_selection_case(count: 64, linear: false)
+
+@export_abi
+fn test_scene_seeded_linear_selection_exceeds_bound() -> bool:
+	facets no_gc, fuel
+	return scene_selection_case(count: 64, linear: true)

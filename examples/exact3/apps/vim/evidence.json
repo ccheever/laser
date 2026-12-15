@@ -1,0 +1,133 @@
+{
+  "compiler": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "rungs": {
+    "1": [
+      {
+        "command": "laser verify app.lsrk --lean --json",
+        "exit": 0,
+        "counts": []
+      },
+      {
+        "command": "laser build app.lsrk --release --lean --emit-abi abi --static-lib libapp.a",
+        "exit": 0,
+        "counts": []
+      }
+    ],
+    "2": [
+      {
+        "command": "cargo test --offline --locked --no-run --message-format=json -p caltrain-data -p caltrain -p exact-vim -p llp-terminal -p harness-terminal",
+        "exit": 0,
+        "counts": []
+      },
+      {
+        "command": "rustc --edition=2021 -O ./oracle/ref.rs -L dependency=$WORK/deps -o reference --extern exact_vim=/home/ccheever/k-port/lanes/apps-caltrain-data-and3/scratch/target/debug/build/exact-vim/f1b70ee8a4e66166/out/libexact_vim-f1b70ee8a4e66166.rlib --extern exact_plan=/home/ccheever/k-port/lanes/apps-caltrain-data-and3/scratch/target/debug/build/exact-plan/498f8963d9e05e2d/out/libexact_plan-498f8963d9e05e2d.rlib",
+        "exit": 0,
+        "counts": []
+      },
+      {
+        "command": "./reference",
+        "exit": 0,
+        "counts": []
+      },
+      {
+        "command": "laser test tests.lsrk",
+        "exit": 0,
+        "counts": [
+          "3-arm parity test tests.lsrk: 93/93 passed (Native -O3 == ASan/UBSan == Pilot)"
+        ]
+      },
+      {
+        "command": "laser build tests.lsrk --release --lean --target=wasm32",
+        "exit": 0,
+        "counts": []
+      },
+      {
+        "command": "node ./oracle/wasm.js",
+        "exit": 0,
+        "counts": [
+          "matched 93 Wasm tests"
+        ]
+      },
+      {
+        "command": "laser test mut.lsrk",
+        "exit": 1,
+        "expected": "test failure",
+        "counts": [
+          "3-arm parity test mut.lsrk: 82/93 passed (Native -O3 == ASan/UBSan == Pilot)"
+        ]
+      },
+      {
+        "command": "laser test mut.lsrk",
+        "exit": 1,
+        "expected": "test failure",
+        "counts": [
+          "3-arm parity test mut.lsrk: 29/93 passed (Native -O3 == ASan/UBSan == Pilot)"
+        ]
+      },
+      {
+        "command": "laser test mut.lsrk",
+        "exit": 1,
+        "expected": "test failure",
+        "counts": [
+          "3-arm parity test mut.lsrk: 88/93 passed (Native -O3 == ASan/UBSan == Pilot)"
+        ]
+      },
+      {
+        "command": "laser test mut.lsrk",
+        "exit": 1,
+        "expected": "test failure",
+        "counts": [
+          "3-arm parity test mut.lsrk: 92/93 passed (Native -O3 == ASan/UBSan == Pilot)"
+        ]
+      },
+      {
+        "command": "laser test mut.lsrk",
+        "exit": 1,
+        "expected": "test failure",
+        "counts": [
+          "3-arm parity test mut.lsrk: 78/93 passed (Native -O3 == ASan/UBSan == Pilot)"
+        ]
+      }
+    ],
+    "3": [
+      {
+        "command": "rustc --edition=2021 -O ./oracle/adapter/lib.rs -L dependency=$WORK/deps -o suite --test -L . -lstatic=app --extern exact_plan=/home/ccheever/k-port/lanes/apps-caltrain-data-and3/scratch/target/debug/build/exact-plan/498f8963d9e05e2d/out/libexact_plan-498f8963d9e05e2d.rlib --extern exact_terminal=/home/ccheever/k-port/lanes/apps-caltrain-data-and3/scratch/target/debug/build/exact-terminal/a47ebeedf34804b6/out/libexact_terminal-a47ebeedf34804b6.rlib --extern contract=/home/ccheever/k-port/lanes/apps-caltrain-data-and3/scratch/target/debug/build/contract/902e9af6ab29d680/out/libcontract-902e9af6ab29d680.rlib --extern exact_js_ibex_compile=/home/ccheever/k-port/lanes/apps-caltrain-data-and3/scratch/target/debug/build/exact-js-ibex-compile/bc79af9c482d9421/out/libexact_js_ibex_compile-bc79af9c482d9421.rlib",
+        "exit": 0,
+        "counts": []
+      },
+      {
+        "command": "./suite --test-threads=1",
+        "exit": 0,
+        "counts": [
+          "test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished"
+        ]
+      },
+      {
+        "command": "rustc --edition=2021 -O ./oracle/adapter/lib.rs -L dependency=$WORK/deps -o libexact_vim.rlib --crate-name exact_vim --crate-type=rlib -L . -lstatic=app --extern exact_plan=/home/ccheever/k-port/lanes/apps-caltrain-data-and3/scratch/target/debug/build/exact-plan/498f8963d9e05e2d/out/libexact_plan-498f8963d9e05e2d.rlib --extern exact_terminal=/home/ccheever/k-port/lanes/apps-caltrain-data-and3/scratch/target/debug/build/exact-terminal/a47ebeedf34804b6/out/libexact_terminal-a47ebeedf34804b6.rlib --extern contract=/home/ccheever/k-port/lanes/apps-caltrain-data-and3/scratch/target/debug/build/contract/902e9af6ab29d680/out/libcontract-902e9af6ab29d680.rlib --extern exact_js_ibex_compile=/home/ccheever/k-port/lanes/apps-caltrain-data-and3/scratch/target/debug/build/exact-js-ibex-compile/bc79af9c482d9421/out/libexact_js_ibex_compile-bc79af9c482d9421.rlib",
+        "exit": 0,
+        "counts": []
+      },
+      {
+        "command": "rustc --edition=2021 -O $RUST_TREE/apps/vim/tests/vim.rs -L dependency=$WORK/deps -o suite --test --extern exact_plan=/home/ccheever/k-port/lanes/apps-caltrain-data-and3/scratch/target/debug/build/exact-plan/498f8963d9e05e2d/out/libexact_plan-498f8963d9e05e2d.rlib --extern exact_terminal=/home/ccheever/k-port/lanes/apps-caltrain-data-and3/scratch/target/debug/build/exact-terminal/a47ebeedf34804b6/out/libexact_terminal-a47ebeedf34804b6.rlib --extern contract=/home/ccheever/k-port/lanes/apps-caltrain-data-and3/scratch/target/debug/build/contract/902e9af6ab29d680/out/libcontract-902e9af6ab29d680.rlib --extern exact_js_ibex_compile=/home/ccheever/k-port/lanes/apps-caltrain-data-and3/scratch/target/debug/build/exact-js-ibex-compile/bc79af9c482d9421/out/libexact_js_ibex_compile-bc79af9c482d9421.rlib --extern exact_vim=$WORK/libexact_vim.rlib",
+        "exit": 0,
+        "counts": []
+      },
+      {
+        "command": "./suite --test-threads=1",
+        "exit": 0,
+        "counts": [
+          "test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished"
+        ]
+      }
+    ]
+  },
+  "lean": {
+    "approved": 343,
+    "residual": 315,
+    "functions": 17
+  },
+  "vectors": 94,
+  "mutations": 5
+}

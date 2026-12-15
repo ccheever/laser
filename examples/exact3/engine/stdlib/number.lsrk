@@ -36,10 +36,6 @@ fn stdlib_min(a,b: u64) -> u64:
 	if x<y or (x==y and a>=STDLIB_SIGN): return a
 	return b
 
-record StdlibCount:
-	value: u64
-	status: u32
-
 fn stdlib_uint(x: f64) -> u64:
 	if x>=18446744073709551616.0: return as_u64(STDLIB_MAX)
 	var v: u64=0
@@ -75,6 +71,11 @@ fn stdlib_parse_number(s: Slice[u8]) -> StdlibCount:
 	if t.status!=0 or t.start==t.end: return none
 	let rest=s.tail(t.start)
 	let text=rest.take(t.end-t.start)
-	let d=stdlib_read_decimal(s: text, single: false)
+	let d=stdlib_decimal(text)
 	if d.status!=0 or (d.bits&~STDLIB_SIGN)>=STDLIB_INF: return none
+	if (d.bits&~STDLIB_SIGN)==0:
+		for i in 0..<text.len:
+			let c=text[i]
+			if c==69 or c==101: break
+			if c>=49 and c<=57: return none
 	return StdlibCount(value: d.bits, status: 0)

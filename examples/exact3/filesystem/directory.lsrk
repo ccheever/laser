@@ -186,7 +186,9 @@ fn fs_read_fd(edit io: FsIo, log: Slice[u64], cap, fd: u32, limit: u64) -> u32:
 	while as_u64(used)<limit:
 		var ask: u32=65536
 		if limit-as_u64(used)<65536: ask=as_u32(limit-as_u64(used))
-		let allocated=fs_alloc(edit io:, cap:, n: ask)
+		var reserve=ask
+		if io.pos<log.len: reserve=as_u32(log[io.pos])
+		let allocated=fs_alloc(edit io:, cap:, n: reserve)
 		if io.err!=0: return 0
 		let count=fs_call(edit io:, log:, op: 8, fd:, a: p+4+used, b: ask, c: 0, d: 0)
 		if io.err==4:
@@ -258,7 +260,9 @@ fn fs_names(edit io: FsIo, log: Slice[u64], edit b: Slice[u8], edit names: Arena
 	let start=names.len
 	var truncated=false
 	while io.err==0 and not truncated:
-		let at=fs_alloc(edit io:, cap: b.len, n: 32768)
+		var reserve: u32=32768
+		if io.pos<log.len: reserve=as_u32(log[io.pos])
+		let at=fs_alloc(edit io:, cap: b.len, n: reserve)
 		let n=fs_call(edit io:, log:, op: 12, fd:, a: at, b: 32768, c: 0, d: 0)
 		if io.err!=0 or n==0: break
 		io.top=at+n

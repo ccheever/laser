@@ -1,0 +1,85 @@
+dependents=["exact-game-asset-bake"]
+replace_body("library","fn hash(","crate::laser_lane::gcx_id(name.as_bytes()).unwrap()")
+replace_body("play","pub(crate) fn fraction(","crate::laser_lane::gcx_fraction(phase).unwrap()")
+replace_body("play","pub fn done(self,","crate::laser_lane::gcx_done(self.pos,end,mode as u32,ahead,self.crossed).unwrap()")
+replace_body("play","pub fn after(self,", """
+let r=crate::laser_lane::gcx_after(self.pos,end,mode as u32,ahead,self.back,self.crossed,d as u64,(d>>64) as u64).unwrap();
+Run{pos:r.pos,back:r.back,crossed:r.crossed}""")
+replace_body("play","pub(crate) fn ahead(","""
+let r=self.run(clip);
+crate::laser_lane::gcx_frame_at(clip.length(),r.pos as u32,self.mode as u32,r.back,r.crossed,self.rate,phase).unwrap()""")
+replace_body("sample","fn at(&self,", """
+let d=crate::laser_lane::gcx_distance(self.start.0,tick.0,phase,self.rate).unwrap();
+let r=crate::laser_lane::gcx_cursor(clip.length(),self.start.0,tick.0,phase,self.rate,self.mode as u32).unwrap();
+((u128::from(d.hi)<<64)|u128::from(d.lo),Run{pos:r.pos,back:r.back,crossed:r.crossed})""")
+replace_body("sample","pub fn sample(clip:", """
+Sampled::one(clip,crate::laser_lane::gcx_sample(clip.length(),tick,phase).unwrap(),UNSEEDED)""")
+replace_body("blend","pub(crate) fn weights_at(", """
+let to=crate::laser_lane::gcx_fade_weight(self.elapsed,self.ticks,self.ease as u32,phase).unwrap();
+[1.0-to,to]""")
+replace_body("blend","pub fn winner(", """
+let [a,b,c]=self.weights;
+crate::laser_lane::gcx_winner(a,b,c).unwrap() as usize""")
+# Preserve the public Data record and its diagnostic fragments, replacing the
+# calculation (including the two development faults) with the generated API.
+p=src/"motion.rs"
+s=p.read_text()
+s=s[:s.index("/// The series")]+(here/"oracle/adapter/spring.rs").read_text()
+p.write_text(s)
+p=src/"curves.rs"
+s=p.read_text()
+p.write_text((here/"oracle/adapter/curves.rs").read_text()+s[s.index("#[cfg(test)]"):])
+replace_body("clip","pub(crate) fn value_at(", "crate::curves::read(c.kind,c.keys.len(),|i|c.keys[i],pos,seeded).unwrap()")
+replace_body("clip","pub(crate) fn value_from(", "crate::curves::read(kind,len,key,pos,seeded).unwrap()")
+replace_body("clip","pub(crate) fn blend(", "crate::curves::weighted(kind,values,seeded).unwrap()")
+replace_body("clip","fn frame(","crate::laser_lane::gcx_frame(f).unwrap()")
+replace_body("clip","fn check_cubic(","""
+let mut lanes=[0.;16];
+for (i,v) in [a.value,b.value,tangents.0,tangents.1].iter().enumerate(){
+    lanes[4*i..4*i+4].copy_from_slice(v);
+}
+let r=crate::laser_lane::gcx_cubic_bound(kind as u32,b.tick-a.tick,&lanes).unwrap();
+match r.status {
+    0=>Ok(()),
+    812=>Err(no::cubic_bound(no::Scientific(r.value))),
+    813=>Err(no::cubic_rotation(no::Fixed3(r.value),no::Fixed3(r.mid),SHORTEST)),
+    _=>unreachable!()
+}""")
+p=src/"clip.rs"
+s=p.read_text()
+a=s.index("            if key.tick >")
+b=s.index("            // A next key",a)
+p.write_text(s[:a]+"""
+            let mut lanes=[0.;12];
+            lanes[..4].copy_from_slice(&key.value);
+            let tag=match key.interp {
+                Interp::Step=>0, Interp::Linear=>1,
+                Interp::Cubic{out,into}=>{
+                    lanes[4..8].copy_from_slice(&out);
+                    lanes[8..].copy_from_slice(&into);
+                    2
+                }
+            };
+            let prev=if k==0 {0}else{c.keys[k-1].tick};
+            match crate::laser_lane::gcx_check_key(c.kind as u32,key.tick,p.length,prev,k==0,tag,&lanes).unwrap(){
+                0=>{},
+                806=>return refuse(no::key_tick(key.tick)),
+                807=>return refuse(no::finite(c.kind.name())),
+                808=>return refuse(no::rotation()),
+                809=>return refuse(no::frame()),
+                _=>unreachable!()
+            }
+"""+s[b:])
+replace_body("library","pub(crate) fn weights(","""
+let mut local=[0.;64];
+let mut spill;
+let n=self.points.len()*2;
+let points=if n<=local.len(){&mut local[..n]}else{
+    spill=vec![0.;n];
+    &mut spill[..]
+};
+for (pair,p) in points.chunks_exact_mut(2).zip(&self.points){pair.copy_from_slice(&p.at);}
+let w=crate::laser_lane::gcx_weights(points,self.triangles.as_flattened(),param[0],param[1],seeded!(seeded,Extrapolates)).unwrap();
+if w.status==824 {return Err(no::parameter(self.name.clone(),param[0],param[1]).into());}
+assert_eq!(w.status,0);
+Ok(Weights{clips:[w.i,w.j,w.k].map(|i|self.points[i as usize].clip),weights:[w.a,w.b,w.c]})""")

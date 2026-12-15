@@ -1,23 +1,93 @@
+// See README for request tags and publication. Scratch can be dirty on
+// refusal. The caller must ignore both result indices unless status is zero.
 @export_abi
-
-pub fn md_request(op: u32, a: u32, b: u32, s: Slice[u8], arg: Slice[u8], kinds: Slice[u8], faces: Slice[u8], spoken: u32, edit w: Slice[u32]) -> u32:
+pub fn md_request(op: u32, a: u32, b: u32, s: Slice[u8], arg: Slice[u8], kinds: Slice[u8], faces: Slice[u8], spoken: u32, edit w: Slice[u8]) -> u32:
 	facets no_gc, fuel
+	if op==10 and s.len>2048:
+		if not md_valid(s: s): return 2
+		if (w.len/4)<3: return 1
+		let _=md_store(i: MD_TOP, x: 3, edit w:)
+		let _=md_store(i: MD_RESULT, x: 3, edit w:)
+		let _=md_store(i: MD_ERR, x: 0, edit w:)
+		return 0
 	let error=md_init(s:, arg:, edit w:)
 	if error!=0: return error
-	w[MD_OP]=op
-	w[MD_SPEAK]=spoken
+	if not md_valid(s: kinds) or not md_valid(s: faces): return 2
+	if (as_u64(kinds.len)+as_u64(faces.len))*12+as_u64(w.read_u32_le(4*MD_TOP))>as_u64((w.len/4)): return 1
+	let _=md_store(i: MD_OP, x: op, edit w:)
+	if op==11 or (op>=17 and op<=20): return md_materialized(op:, edit w:)
+	if op==0:
+		let _=md_store(i: MD_RESULT, x: w.read_u32_le(4*MD_TOP), edit w:)
+		let _=md_num(n: md_video(s: s), edit w:)
+		return w.read_u32_le(4*MD_ERR)
+	if op>=39 and op<=42:
+		let _=md_store(i: MD_RESULT, x: w.read_u32_le(4*MD_TOP), edit w:)
+		if op==39:
+			if a<1 or a>4: return 3
+			return md_provider(kind: a, edit w:)
+		if op==40: let _=md_num64(n: md_range(a:, b:), edit w:)
+		if op==41: let _=md_num64(n: md_caret(a:), edit w:)
+		if op==42: let _=md_num(n: md_empty(kinds: a), edit w:)
+		return w.read_u32_le(4*MD_ERR)
+	if op>38: return 3
+	if op==26:
+		if arg.len==0 or arg.len>3: return 3
+		for i in 0..<arg.len:
+			if not md_digit(c: as_u32(arg[i])): return 3
+	let _=md_store(i: MD_SPEAK, x: spoken, edit w:)
+	if kinds.len!=0 and not md_atoms(data: kinds, face: false, edit w:): let _=md_store(i: MD_KIND, x: 0, edit w:)
+	if faces.len!=0 and not md_atoms(data: faces, face: true, edit w:): let _=md_store(i: MD_FACE, x: 0, edit w:)
+	if op==38:
+		let _=md_store(i: MD_RESULT, x: w.read_u32_le(4*MD_TOP), edit w:)
+		let hit=md_face(a: MD_TEXT, b: w.read_u32_le(4*MD_END), w:)
+		var p=w.read_u32_le(4*MD_FACE)
+		var index: u32=0
+		while p!=0 and hit!=0:
+			index+=1
+			if p==hit: break
+			p=w.read_u32_le(4*p)
+		let _=md_num(n: index, edit w:)
+		return w.read_u32_le(4*MD_ERR)
+	if op==12:
+		let _=md_store(i: MD_RESULT, x: w.read_u32_le(4*MD_TOP), edit w:)
+		return md_config(edit w:)
 	if op==4:
-		w[MD_RESULT]=w[MD_TOP]
-		let _=md_embed(a: MD_TEXT, b: w[MD_END], emit: true, edit w:)
-		return w[MD_ERR]
+		let _=md_store(i: MD_RESULT, x: w.read_u32_le(4*MD_TOP), edit w:)
+		let _=md_embed(a: MD_TEXT, b: w.read_u32_le(4*MD_END), emit: true, edit w:)
+		return w.read_u32_le(4*MD_ERR)
+	if op==10:
+		let _=md_store(i: MD_RESULT, x: w.read_u32_le(4*MD_TOP), edit w:)
+		if md_find(a: MD_TEXT, b: w.read_u32_le(4*MD_END), c: 10, w:)<w.read_u32_le(4*MD_END) or md_find(a: MD_TEXT, b: w.read_u32_le(4*MD_END), c: 13, w:)<w.read_u32_le(4*MD_END): return md_literal(edit w:)
 	let _=md_blocks(edit w:)
 	let _=md_figures(edit w:)
-	w[MD_RESULT]=w[MD_TOP]
+	let _=md_store(i: MD_RESULT, x: w.read_u32_le(4*MD_TOP), edit w:)
 	if op==5 or op==6: return md_segments(limit: a, split: op==6, edit w:)
 	let x=md_to8(u: a, w:)
 	let y=md_to8(u: b, w:)
-	let _=md_style(a: x, b: md_max(a: x, b: y), reveal: op==2 or op==14, scope: op>=20 or op==8 or op==9, edit w:)
-	w[MD_RESULT]=w[MD_TOP]
+	let config=w.read_u32_le(4*MD_KIND)
+	if op==8: let _=md_store(i: MD_KIND, x: 0, edit w:)
+	let _=md_style(a: x, b: md_max(a: x, b: y), reveal: op==2 or op==14, scope: op>=20 or op==16 or op==8 or op==9, edit w:)
+	let _=md_store(i: MD_RESULT, x: w.read_u32_le(4*MD_TOP), edit w:)
 	if op==1 or op==2 or op==13 or op==14: return md_wire(extended: op<=2, edit w:)
+	if op==16: return w.read_u32_le(4*MD_ERR)
 	if op==3: return md_plain(a: md_min(a: x, b: y), b: md_max(a: x, b: y), edit w:)
+	if op==7:
+		if md_flatten(edit w:)!=0: return 1
+		let _=md_store(i: MD_RESULT, x: w.read_u32_le(4*MD_TOP), edit w:)
+		return md_pieces(edit w:)
+	if op==10: return md_reply(edit w:)
+	if op==8 or op==15:
+		let _=md_selection(a: x, b: md_max(a: x, b: y), edit w:)
+		if op==8 and config!=0 and a<b:
+			let _=md_store(i: MD_KIND, x: config, edit w:)
+			let _=md_recognize(edit w:)
+			let p=w.read_u32_le(4*(w.read_u32_le(4*MD_COL_ATOM)+x))
+			if p!=0 and w.read_u32_le(4*p)==y and w.read_u32_le(4*(w.read_u32_le(4*MD_COL_U)+x))==a and w.read_u32_le(4*(w.read_u32_le(4*MD_COL_U)+y))==b:
+				let _=md_store(i: MD_SELATOM, x: md_save(a: x, b: y, edit w:), edit w:)
+				let h=w.read_u32_le(4*(p+2))
+				if h!=0 and w.read_u32_le(4*h)!=0:
+					let _=md_store(i: MD_HREF, x: h, edit w:)
+					let _=md_store(i: MD_MIXED, x: 0, edit w:)
+		return md_facts(raw: op==15, edit w:)
+	if op==9 or op>=21: return md_edit(a: x, b: md_max(a: x, b: y), edit w:)
 	return 3

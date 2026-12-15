@@ -1,0 +1,205 @@
+{
+  "compiler": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "rungs": {
+    "1": {
+      "commands": [
+        {
+          "command": "/home/ccheever/k-port/tools/laser/target/release/laser verify tc.lsrk --lean --target=native64",
+          "cwd": "/home/ccheever/k-port/lanes/api-small/scratch/tc",
+          "status": 0,
+          "output": "verify-native64.log"
+        },
+        {
+          "command": "/home/ccheever/k-port/tools/laser/target/release/laser verify tc.lsrk --lean --target=wasm32",
+          "cwd": "/home/ccheever/k-port/lanes/api-small/scratch/tc",
+          "status": 0,
+          "output": "verify-wasm32.log"
+        },
+        {
+          "command": "/home/ccheever/k-port/tools/laser/target/release/laser build tc.lsrk --release --lean --target=native64 --emit-abi . --static-lib libtc.a",
+          "cwd": "/home/ccheever/k-port/lanes/api-small/scratch/tc",
+          "status": 0,
+          "output": "build.log"
+        },
+        {
+          "command": "/home/ccheever/k-port/tools/laser/target/release/laser build tc.lsrk --release --lean --target=wasm32 -o tc.wasm",
+          "cwd": "/home/ccheever/k-port/lanes/api-small/scratch/tc",
+          "status": 0
+        }
+      ],
+      "native64": {
+        "approved": 1143,
+        "residual": 544
+      },
+      "wasm32": {
+        "approved": 1143,
+        "residual": 544
+      }
+    },
+    "2": {
+      "commands": [
+        {
+          "command": "cargo test --offline --locked --release -p exact-toolchain-api",
+          "cwd": "/home/ccheever/k-port/lanes/api-small/rust",
+          "status": 0,
+          "output": "rust.log"
+        },
+        {
+          "command": "python3 cases.py",
+          "cwd": "/home/ccheever/k-port/lanes/api-small/scratch/tc",
+          "status": 0,
+          "output": "cases.jsonl"
+        },
+        {
+          "command": "cargo rustc --release --offline --locked -- --cfg harvest",
+          "cwd": "/home/ccheever/k-port/lanes/api-small/scratch/tc",
+          "status": 0
+        },
+        {
+          "command": "/home/ccheever/k-port/lanes/api-small/scratch/target/release/tc-oracle",
+          "cwd": "/home/ccheever/k-port/lanes/api-small/scratch/tc",
+          "status": 0,
+          "input": "cases.jsonl",
+          "output": "answers.jsonl"
+        },
+        {
+          "command": "cargo rustc --release --offline --locked -- -L /home/ccheever/k-port/lanes/api-small/scratch/tc -l static=tc",
+          "cwd": "/home/ccheever/k-port/lanes/api-small/scratch/tc",
+          "status": 0
+        },
+        {
+          "command": "/home/ccheever/k-port/lanes/api-small/scratch/target/release/tc-oracle",
+          "cwd": "/home/ccheever/k-port/lanes/api-small/scratch/tc",
+          "status": 0,
+          "input": "cases.jsonl",
+          "output": "native.jsonl"
+        },
+        {
+          "command": "node wasm.js",
+          "cwd": "/home/ccheever/k-port/lanes/api-small/scratch/tc",
+          "status": 0
+        },
+        {
+          "command": "python3 replays.py tc 336",
+          "cwd": "/home/ccheever/k-port/lanes/api-small/scratch/tc",
+          "status": 0
+        },
+        {
+          "command": "/home/ccheever/k-port/tools/laser/target/release/laser test vectors.lsrk --target=native64",
+          "cwd": "/home/ccheever/k-port/lanes/api-small/scratch/tc",
+          "status": 0,
+          "output": "test.log"
+        },
+        {
+          "command": "python3 mutations.py",
+          "cwd": "/home/ccheever/k-port/lanes/api-small/scratch/tc",
+          "status": 0,
+          "output": "mutation-results.log"
+        }
+      ],
+      "original_tests": 8,
+      "snapshot_vectors": 336,
+      "native64": 336,
+      "wasm32": 336,
+      "three_arm_vectors": 336,
+      "private_tests": 2,
+      "mutations_refused": 23
+    },
+    "3": {
+      "commands": [
+        {
+          "command": "python3 /home/ccheever/k-port/lanes/api-small/laser/examples/exact3/toolchain/api/oracle/adapter/run.py",
+          "cwd": "/home/ccheever/k-port/lanes/api-small/scratch/tc",
+          "status": 0,
+          "output": "integration.log",
+          "suites": [
+            {
+              "passed": 8,
+              "failed": 0,
+              "ignored": 0
+            },
+            {
+              "passed": 0,
+              "failed": 0,
+              "ignored": 0
+            },
+            {
+              "passed": 29,
+              "failed": 0,
+              "ignored": 0
+            },
+            {
+              "passed": 0,
+              "failed": 0,
+              "ignored": 0
+            },
+            {
+              "passed": 6,
+              "failed": 0,
+              "ignored": 0
+            },
+            {
+              "passed": 31,
+              "failed": 0,
+              "ignored": 0
+            },
+            {
+              "passed": 6,
+              "failed": 0,
+              "ignored": 0
+            },
+            {
+              "passed": 8,
+              "failed": 0,
+              "ignored": 0
+            },
+            {
+              "passed": 2,
+              "failed": 0,
+              "ignored": 0
+            },
+            {
+              "passed": 4,
+              "failed": 0,
+              "ignored": 0
+            },
+            {
+              "passed": 8,
+              "failed": 0,
+              "ignored": 0
+            },
+            {
+              "passed": 3,
+              "failed": 0,
+              "ignored": 0
+            },
+            {
+              "passed": 0,
+              "failed": 0,
+              "ignored": 0
+            },
+            {
+              "passed": 0,
+              "failed": 0,
+              "ignored": 0
+            }
+          ],
+          "passed": 105,
+          "failed": 0,
+          "ignored": 0,
+          "cargo_commands": [
+            "cargo test --no-fail-fast --offline --locked -p exact-toolchain-api",
+            "cargo test --no-fail-fast --offline --locked -p exact-toolchain"
+          ],
+          "failures": []
+        }
+      ],
+      "passed": 105
+    }
+  },
+  "source_sha256": "15240416c0b94b9a82d885985c2d492e116b62fb6b0fd294f5ce259a13c89fc5",
+  "cases.jsonl": "995b161bcf0200604b44cb9b86a09538c5b11034c03369c552d26c1cb1a8fe8d",
+  "answers.jsonl": "38b796273b0a251010503e33b3d6ba0c7d6535c4ce99f01daf2a76530b1c0e63"
+}

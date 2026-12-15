@@ -5,31 +5,9 @@ const JA_BRIDGE: u32=1
 const JA_TRAP: u32=2
 const JA_REFUSE: u32=3
 
-record JaSite:
-  code: u32
-  tag: u32
-  line: u32
-  start: u32
-  end: u32
-  inside: bool
-  shorthand: bool
-  lo: u32
-  hi: u32
-  member: bool
-  left: u32
-  right: u32
-  next: u32
-
 fn ja_site(tok: JaToken, inside: bool, next: u32) -> JaSite:
   facets no_gc
   return JaSite(code:0,tag:JA_REFUSE,line:tok.line,start:tok.start,end:tok.end,inside:,shorthand:false,lo:tok.lo,hi:tok.hi,member:false,left:0,right:0,next:)
-
-record JaReport:
-  refused: u32
-  traps: u32
-  bridges: u32
-  probes: u32
-  used: u32
 
 fn ja_bit(x: bool) -> u32:
   facets no_gc

@@ -1,0 +1,260 @@
+{
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "laser": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+  "crate": "faults",
+  "checks": [
+    {
+      "rung": 0,
+      "command": "cargo test --manifest-path $LANE_ROOT/scratch/faults-oracle/Cargo.toml --offline --locked --release -- --test-threads=2",
+      "exit": 0,
+      "counts": [
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 29 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 1.09s",
+        "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+      ]
+    },
+    {
+      "rung": 0,
+      "command": "rustc --edition 2021 -C panic=abort -O -L dependency=$LANE_ROOT/scratch/target/release/deps --extern exact_store_faults=$LANE_ROOT/scratch/target/release/libexact_store_faults.rlib oracle/harvest.rs -o $LANE_ROOT/scratch/fvec",
+      "exit": 0,
+      "counts": []
+    },
+    {
+      "rung": 2,
+      "command": "/home/ccheever/k-port/tools/laser/target/release/laser test $LANE_ROOT/scratch/faultsv.lsrk",
+      "exit": 0,
+      "counts": [
+        "3-arm parity test $LANE_ROOT/scratch/faultsv.lsrk: 160/160 passed (Native -O3 == ASan/UBSan == Pilot) in 3020.49 ms"
+      ]
+    },
+    {
+      "rung": 2,
+      "command": "python3 oracle/mutate.py $LANE_ROOT/scratch/faultsv.lsrk oracle/mutations.tsv",
+      "exit": 0,
+      "counts": [
+        "mutation refused x>>12",
+        "mutation refused 0x55555555",
+        "mutation refused return 4094",
+        "mutation refused i+3==count"
+      ]
+    },
+    {
+      "rung": 1,
+      "command": "bash oracle/masks.sh",
+      "exit": 0,
+      "counts": [
+        "3-arm parity test $LANE_ROOT/scratch/masks.lsrk: 1/1 passed (Native -O3 == ASan/UBSan == Pilot) in 463.24 ms",
+        "  11/23 CheckIr sites approved by Lean, 12 residual, output writes completed",
+        "32 mask families matched"
+      ]
+    },
+    {
+      "rung": 1,
+      "command": "bash oracle/wasm.sh $LANE_ROOT/scratch/faultsv.lsrk faultsv",
+      "exit": 0,
+      "counts": [
+        "built faultsv (wasm32 freestanding, -O3, 103600 bytes, 2293.83 ms, elided=179, emitted=35, LEAN 514/549)",
+        "160 wasm vectors passed"
+      ]
+    },
+    {
+      "rung": 0,
+      "command": "bash oracle/disk.sh",
+      "exit": 0,
+      "counts": [
+        "test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s"
+      ]
+    },
+    {
+      "rung": 1,
+      "command": "bash oracle/build.sh",
+      "exit": 0,
+      "counts": [
+        "  161/343 CheckIr sites approved by Lean, 182 residual, output writes completed"
+      ]
+    },
+    {
+      "rung": 1,
+      "command": "rustc -O --edition 2021 oracle/replay.rs -L $LANE_ROOT/scratch -l static=faults -o $LANE_ROOT/scratch/freplay",
+      "exit": 0,
+      "counts": []
+    },
+    {
+      "rung": 1,
+      "command": "$LANE_ROOT/scratch/freplay $LANE_ROOT/scratch/disk.bin",
+      "exit": 0,
+      "counts": [
+        "370 disk traces matched"
+      ]
+    },
+    {
+      "rung": 2,
+      "command": "python3 -B oracle/disk_vectors.py",
+      "exit": 0,
+      "counts": [
+        "3-arm parity test $LANE_ROOT/scratch/diskv.lsrk: 76/76 passed (Native -O3 == ASan/UBSan == Pilot) in 6940.24 ms",
+        "3-arm parity test $LANE_ROOT/scratch/diskv.lsrk: 76/76 passed (Native -O3 == ASan/UBSan == Pilot) in 8324.48 ms",
+        "3-arm parity test $LANE_ROOT/scratch/diskv.lsrk: 45/45 passed (Native -O3 == ASan/UBSan == Pilot) in 12295.73 ms",
+        "3-arm parity test $LANE_ROOT/scratch/diskv.lsrk: 20/20 passed (Native -O3 == ASan/UBSan == Pilot) in 48341.16 ms",
+        "3-arm parity test $LANE_ROOT/scratch/diskv.lsrk: 12/12 passed (Native -O3 == ASan/UBSan == Pilot) in 73889.35 ms",
+        "3-arm parity test $LANE_ROOT/scratch/diskv.lsrk: 15/15 passed (Native -O3 == ASan/UBSan == Pilot) in 145816.69 ms",
+        "3-arm parity test $LANE_ROOT/scratch/diskv.lsrk: 12/12 passed (Native -O3 == ASan/UBSan == Pilot) in 101267.18 ms",
+        "3-arm parity test $LANE_ROOT/scratch/diskv.lsrk: 11/11 passed (Native -O3 == ASan/UBSan == Pilot) in 73220.64 ms",
+        "3-arm parity test $LANE_ROOT/scratch/diskv.lsrk: 11/11 passed (Native -O3 == ASan/UBSan == Pilot) in 81885.72 ms",
+        "3-arm parity test $LANE_ROOT/scratch/diskv.lsrk: 11/11 passed (Native -O3 == ASan/UBSan == Pilot) in 64486.52 ms",
+        "3-arm parity test $LANE_ROOT/scratch/diskv.lsrk: 11/11 passed (Native -O3 == ASan/UBSan == Pilot) in 68912.97 ms",
+        "3-arm parity test $LANE_ROOT/scratch/diskv.lsrk: 11/11 passed (Native -O3 == ASan/UBSan == Pilot) in 87775.25 ms",
+        "Pilot unique 311 of 312"
+      ]
+    },
+    {
+      "rung": 2,
+      "command": "/home/ccheever/k-port/tools/laser/target/release/laser test $LANE_ROOT/scratch/diskmut.lsrk",
+      "exit": 0,
+      "counts": [
+        "3-arm parity test $LANE_ROOT/scratch/diskmut.lsrk: 6/6 passed (Native -O3 == ASan/UBSan == Pilot) in 5486.14 ms"
+      ]
+    },
+    {
+      "rung": 2,
+      "command": "python3 oracle/mutate.py $LANE_ROOT/scratch/diskmut.lsrk oracle/disk.tsv",
+      "exit": 0,
+      "counts": [
+        "mutation refused status=d.status",
+        "mutation refused if q.at>as_u64(f.size) or q.n>f.size-as_u32(q.at): return 2",
+        "mutation refused if mode==50:",
+        "mutation refused if not sf_anchors",
+        "mutation refused if not f.removed: count+=1"
+      ]
+    },
+    {
+      "rung": 0,
+      "command": "bash oracle/cuts.sh",
+      "exit": 0,
+      "counts": [
+        "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s"
+      ]
+    },
+    {
+      "rung": 1,
+      "command": "bash oracle/cutbuild.sh",
+      "exit": 0,
+      "counts": [
+        "  435/777 CheckIr sites approved by Lean, 342 residual, output writes completed"
+      ]
+    },
+    {
+      "rung": 1,
+      "command": "rustc -O --edition 2021 oracle/cut_replay.rs -L $LANE_ROOT/scratch -lstatic=cut -o $LANE_ROOT/scratch/cutreplay",
+      "exit": 0,
+      "counts": []
+    },
+    {
+      "rung": 1,
+      "command": "$LANE_ROOT/scratch/cutreplay",
+      "exit": 0,
+      "counts": [
+        "7 native cut traces matched"
+      ]
+    },
+    {
+      "rung": 0,
+      "command": "python3 oracle/cuts.py",
+      "exit": 0,
+      "counts": []
+    },
+    {
+      "rung": 2,
+      "command": "/home/ccheever/k-port/tools/laser/target/release/laser test $LANE_ROOT/scratch/cutv.lsrk",
+      "exit": 0,
+      "counts": [
+        "3-arm parity test $LANE_ROOT/scratch/cutv.lsrk: 6/6 passed (Native -O3 == ASan/UBSan == Pilot) in 7564.26 ms"
+      ]
+    },
+    {
+      "rung": 2,
+      "command": "python3 oracle/mutate.py $LANE_ROOT/scratch/cutv.lsrk oracle/cuts.tsv",
+      "exit": 0,
+      "counts": [
+        "mutation refused if shares and",
+        "mutation refused if tag==8 and",
+        "mutation refused count+=2",
+        "mutation refused if j<n:"
+      ]
+    },
+    {
+      "rung": 0,
+      "command": "bash oracle/observe.sh",
+      "exit": 0,
+      "counts": [
+        "test result: ok. 30 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 40.89s"
+      ]
+    },
+    {
+      "rung": 0,
+      "command": "python3 oracle/observed.py",
+      "exit": 0,
+      "counts": [
+        "generated vectors for prefixes, reports, findings [79, 78, 18]"
+      ]
+    },
+    {
+      "rung": 2,
+      "command": "/home/ccheever/k-port/tools/laser/target/release/laser test $LANE_ROOT/scratch/observed.lsrk",
+      "exit": 0,
+      "counts": [
+        "3-arm parity test $LANE_ROOT/scratch/observed.lsrk: 175/175 passed (Native -O3 == ASan/UBSan == Pilot) in 19238.19 ms"
+      ]
+    },
+    {
+      "rung": 2,
+      "command": "/home/ccheever/k-port/tools/laser/target/release/laser test $LANE_ROOT/scratch/small.lsrk",
+      "exit": 0,
+      "counts": [
+        "3-arm parity test $LANE_ROOT/scratch/small.lsrk: 12/12 passed (Native -O3 == ASan/UBSan == Pilot) in 4266.44 ms"
+      ]
+    },
+    {
+      "rung": 2,
+      "command": "python3 oracle/mutate.py $LANE_ROOT/scratch/small.lsrk oracle/observed.tsv",
+      "exit": 0,
+      "counts": [
+        "mutation refused if not sf_num(edit dst: dst, value: as_u64(row.n)",
+        "mutation refused totals[i]=coverage[i]+coverage[4+i]",
+        "mutation refused fields[3]=outer",
+        "mutation refused if rule==0: return sf_text"
+      ]
+    },
+    {
+      "rung": 3,
+      "command": "bash oracle/adapter/run.sh",
+      "exit": 0,
+      "counts": [
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
+        "test result: ok. 29 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 28.85s",
+        "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s",
+        "test result: ok. 42 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 191.95s",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+      ]
+    },
+    {
+      "rung": 2,
+      "command": "bash oracle/driver.sh",
+      "exit": 0,
+      "counts": [
+        "3-arm parity test $LANE_ROOT/scratch/drivertest.lsrk: 3/3 passed (Native -O3 == ASan/UBSan == Pilot) in 6481.33 ms",
+        "mutation refused if op==5 and not sf_point",
+        "mutation refused if i<floor:"
+      ]
+    }
+  ],
+  "passed": true
+}

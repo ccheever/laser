@@ -1,0 +1,96 @@
+pub fn efs_known(s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if not gr_utf8(s): return 0
+	let end=gr_find(s:,c: 58)
+	if end==s.len or s.len-end<2 or s[end+1]!=47: return 0
+	return efs_role(s.take(end))
+
+
+pub fn efs_namespace(s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if not gr_utf8(s): return 255
+	if gr_starts(s:,p: b"app:/"): return 1
+	if gr_starts(s:,p: b"doc:/"): return 2
+	if gr_starts(s:,p: b"home:/"): return 3
+	if gr_starts(s:,p: b"bundle:/"): return 4
+	if efs_known(s)!=0: return 5
+	return 0
+
+fn efs_parts(s: Slice[u8],strict: bool) -> bool:
+	facets no_gc, fuel
+	if strict and (s.len==0 or s[s.len-1]==47): return false
+	var p: u32=0
+	while p<s.len:
+		let start=p
+		while p<s.len and s[p]!=47:
+			if s[p]==0 or (strict and s[p]==92): return false
+			p+=1
+		let part=s.tail(start).take(p-start)
+		if (strict and p==start) or gr_eq(a: part,b: b".") or gr_eq(a: part,b: b".."): return false
+		if p<s.len: p+=1
+	return true
+
+fn efs_root_check(s: Slice[u8],ns,context: u32) -> u32:
+	facets no_gc, fuel
+	if ns==3 and (context&2)==0: return 7
+	if ns==4 and (context&4)==0: return 7
+	if ns!=3 and ns!=4: return 7
+	if not efs_parts(s: s.tail(gr_root(s)),strict: false): return 6
+	return 0
+
+// Once refused a role stays refused for this guard, including on refresh.
+pub fn efs_protect(refused,role: u32,links: u64,spelt,real,prefix,actual: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if role<1 or role>7: return refused
+	if links>1 or gr_covers(a: prefix,b: spelt) or gr_covers(a: actual,b: real):
+		return refused|(1<<role)
+	return refused
+
+// Resolve returns the name end and a canonical relative suffix in dst.
+// Reject malformed components before invoking a host resolver.
+pub fn efs_resolve(s: Slice[u8],edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if efs_known(s)==0: return as_u64(8)<<56
+	let end=gr_find(s:,c: 58)
+	let rest=s.tail(end+2)
+	if not efs_parts(s: rest,strict: false): return as_u64(6)<<56
+	let n=efs_protected_tail(s: rest,edit dst:)
+	if n==gr_NONE: return as_u64(12)<<56
+	return as_u64(n)|(as_u64(end)<<32)
+
+pub fn efs_resolver_status(known,absolute,already_open: bool) -> u32:
+	facets no_gc
+	if not known: return 7
+	if not absolute: return 8
+	if already_open: return 0
+	return 1
+
+pub fn efs_guard_disposition(refused: u32,role: Slice[u8],held: bool) -> u32:
+	facets no_gc, fuel
+	let id=efs_role(role)
+	if id!=0 and (refused&(1<<id))!=0: return 4
+	if held: return 0
+	return 1
+
+pub fn efs_role(s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if gr_eq(a: s,b: b"desktop"): return 1
+	if gr_eq(a: s,b: b"documents"): return 2
+	if gr_eq(a: s,b: b"downloads"): return 3
+	if gr_eq(a: s,b: b"music"): return 4
+	if gr_eq(a: s,b: b"pictures"): return 5
+	if gr_eq(a: s,b: b"videos"): return 6
+	if gr_eq(a: s,b: b"screenshots"): return 7
+	return 0
+
+pub fn efs_copy_error(has_errno: bool,raw: i32,edit code: Slice[u32]) -> bool:
+	facets no_gc
+	if not has_errno or code.len==0: return false
+	code[0]=as_u32(raw)
+	return true
+
+pub fn efs_root_target(s: Slice[u8],home: bool) -> u32:
+	facets no_gc, fuel
+	if s.len>0 and s[0]==47: return 1
+	if home and efs_namespace(s)==3: return 6
+	return 0

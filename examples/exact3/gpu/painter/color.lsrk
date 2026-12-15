@@ -1,0 +1,20 @@
+// Inputs are 0xRRGGBBAA in order from most to least significant byte.
+// Floored inks already contain premultiplied channel values.
+@export_abi
+pub fn gp_ink(rgba: u32,alpha: f32,floored: bool,edit dst: Slice[u32]) -> bool:
+	if dst.len!=4: return false
+	let scale: f32=255.0
+	let one: f32=1.0
+	let zero: f32=0.0
+	var opacity=alpha
+	if opacity<zero: opacity=zero
+	if opacity>one: opacity=one
+	var a=f64_to_f32(u32_to_f64(rgba&255))/scale
+	if not floored: a=a*opacity
+	dst[3]=f32_to_bits(a)
+	for i in 0..<3:
+		let byte=(rgba>>(24-8*i))&255
+		var c=f64_to_f32(u32_to_f64(byte))/scale
+		if not floored: c=c*a
+		dst[i]=f32_to_bits(c)
+	return true

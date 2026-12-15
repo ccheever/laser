@@ -1,0 +1,265 @@
+// The descriptor and decoded bytes travel together. See README for
+// slots. Parsing scratch in slots 26..29 never survives publication.
+fn trust_equal(a: Slice[u8], x: u32, b: Slice[u8], y,n: u32) -> bool:
+  facets no_gc, fuel
+  if x>a.len or n>a.len-x or y>b.len or n>b.len-y: return false
+  for i in 0..<n:
+    if a[x+i]!=b[y+i]: return false
+  return true
+
+fn trust_less(a: Slice[u8], x,y,n: u32) -> bool:
+  facets no_gc, fuel
+  for i in 0..<n:
+    if a[x+i]!=a[y+i]: return a[x+i]<a[y+i]
+  return false
+
+fn trust_find(s: Slice[u8],start,end: u32,byte: u8) -> u32:
+  facets no_gc, fuel
+  for i in start..<end:
+    if s[i]==byte: return i
+  return end
+
+fn trust_ident(s: Slice[u8],at,n: u32) -> bool:
+  facets no_gc, fuel
+  if n==0 or n>128: return false
+  for i in 0..<n:
+    let x=s[at+i]
+    if not trust_alpha(x:) and not trust_digit(x:) and x!=46 and x!=45 and x!=95 and x!=47 and x!=58: return false
+  return true
+
+fn trust_read_hex(s: Slice[u8],at,n: u32,edit bin: FixedArray[u8,3168],pos: u32) -> bool:
+  facets no_gc, fuel
+  let all=bin.as_mut_slice()
+  let tail=all.tail_mut(pos)
+  return trust_decode(s:,at:,edit dst: tail.take_mut(n))
+
+fn trust_open(s: Slice[u8],limit: u32,edit m: FixedArray[u64,32],edit bin: FixedArray[u8,3168]) -> u32:
+  facets no_gc, fuel
+  if s.len>limit: return 1
+  if not validate_utf8_range(bytes: s,start: 0,end: s.len): return 2
+  if trust_find(s:,start: 0,end: s.len,byte: 13)!=s.len: return 3
+  var p: u32=0
+  while s.len-p>=5:
+    if s.eq_at(p,b"\x0a---\x0a"): break
+    p+=1
+  if s.len-p<5: return 4
+  m[1]=as_u64(p)
+  p+=5
+  var count: u32=0
+  while p<s.len:
+    let end=trust_find(s:,start: p,end: s.len,byte: 10)
+    if end-p<4 or not s.eq_at(p,b"sig "): return 5
+    p+=4
+    let space=trust_find(s:,start: p,end:,byte: 32)
+    if space==end: return 6
+    if space-p!=64 or not trust_hex_valid(s:,at: p,n: 64): return 7
+    if end-space!=129 or not trust_hex_valid(s:,at: space+1,n: 128): return 8
+    if count>=TRUST_MAX_SIGS_PER_ROLE: return 9
+    let pos=1632+count*96
+    let _=trust_read_hex(s:,at: p,n: 32,edit bin:,pos:)
+    let _=trust_read_hex(s:,at: space+1,n: 64,edit bin:,pos: pos+32)
+    count+=1
+    p=end
+    if p<s.len: p+=1
+  if count==0: return 10
+  m[2]=as_u64(count)
+  return 0
+
+// A field can include additional spaces. Only the first one separates
+// name and value. Rust str::lines ignores one terminal LF.
+fn trust_field(s: Slice[u8],name: Slice[u8],edit m: FixedArray[u64,32]) -> u32:
+  facets no_gc, fuel
+  let p=as_u32(m[26])
+  let stop=as_u32(m[1])
+  if p>=stop: return 12
+  let end=trust_find(s:,start: p,end: stop,byte: 10)
+  let space=trust_find(s:,start: p,end:,byte: 32)
+  if space==end: return 13
+  if space-p!=name.len or space+1==end or not trust_equal(a: s,x: p,b: name,y: 0,n: name.len): return 14
+  m[26]=as_u64(end)+1
+  m[27]=as_u64(space)+1
+  m[28]=as_u64(end-space-1)
+  return 0
+
+fn trust_decimal(s: Slice[u8],at,n: u32,edit m: FixedArray[u64,32],slot: u32) -> bool:
+  facets no_gc, fuel
+  var i=at
+  let end=at+n
+  if i<end and s[i]==43: i+=1
+  if i==end: return false
+  var x: u64=0
+  while i<end:
+    if not trust_digit(x: s[i]): return false
+    let digit=as_u64(s[i])-48
+    if x>1844674407370955161 or (x==1844674407370955161 and digit>5): return false
+    x=x*10+digit
+    i+=1
+  m[slot]=x
+  return true
+
+fn trust_number(s,name: Slice[u8],edit m: FixedArray[u64,32],slot: u32,small: bool) -> u32:
+  facets no_gc, fuel
+  let err=trust_field(s:,name:,edit m:)
+  if err!=0: return err
+  let p=as_u32(m[27])
+  let n=as_u32(m[28])
+  let valid=trust_decimal(s:,at: p,n:,edit m:,slot:)
+  if small and (not valid or m[slot]>255): return 16
+  if not valid: return 15
+  return 0
+
+fn trust_names(s,a,b: Slice[u8],edit m: FixedArray[u64,32],slot,invalid: u32) -> u32:
+  facets no_gc, fuel
+  let first=trust_field(s:,name: a,edit m:)
+  if first!=0: return first
+  m[slot]=m[27]
+  m[slot+1]=m[28]
+  let second=trust_field(s:,name: b,edit m:)
+  if second!=0: return second
+  m[slot+2]=m[27]
+  m[slot+3]=m[28]
+  if not trust_ident(s:,at: as_u32(m[slot]),n: as_u32(m[slot+1])): return invalid
+  if not trust_ident(s:,at: as_u32(m[27]),n: as_u32(m[28])): return invalid
+  return 0
+
+fn trust_keys(s,t,k: Slice[u8],role: u32,optional: bool,edit m: FixedArray[u64,32],edit bin: FixedArray[u8,3168]) -> u32:
+  facets no_gc, fuel
+  let slot=13+role*2
+  let a=trust_number(s:,name: t,edit m:,slot:,small: true)
+  if a!=0: return a
+  let b=trust_number(s:,name: k,edit m:,slot: slot+1,small: false)
+  if b!=0: return b
+  let threshold=m[slot]
+  if m[slot+1]>8: return 19
+  let count=as_u32(m[slot+1])
+  if threshold>m[slot+1] or (threshold==0 and (not optional or count!=0)):
+    if optional: return 20
+    return 21
+  let stop=as_u32(m[1])
+  for i in 0..<count:
+    let p=as_u32(m[26])
+    if p>=stop: return 22
+    let end=trust_find(s:,start: p,end: stop,byte: 10)
+    let space=trust_find(s:,start: p,end:,byte: 32)
+    if space==end: return 23
+    let pos=96+role*512+i*64
+    if end-space!=65 or not trust_read_hex(s:,at: space+1,n: 32,edit bin:,pos: pos+32): return 24
+    if space-p!=64 or not trust_read_hex(s:,at: p,n: 32,edit bin:,pos:): return 25
+    let all=bin.as_slice()
+    let tail=all.tail(pos+32)
+    let hash=sha256_digest(msg: tail.take(32))
+    if not trust_equal(a: all,x: pos,b: hash.as_slice(),y: 0,n: 32): return 25
+    if i>0 and not trust_less(a: all,x: pos-64,y: pos,n: 32): return 26
+    m[26]=as_u64(end)+1
+  return 0
+
+fn trust_root_fields(s: Slice[u8],edit m: FixedArray[u64,32],edit bin: FixedArray[u8,3168]) -> u32:
+  facets no_gc, fuel
+  let err=trust_field(s:,name: b"freshness",edit m:)
+  if err!=0: return err
+  let p=as_u32(m[27])
+  let n=as_u32(m[28])
+  if n>=10 and s.eq_at(p,b"automated:"):
+    m[10]=1
+    if not trust_decimal(s:,at: p+10,n: n-10,edit m:,slot: 11): return 30
+    if m[11]==0 or m[11]>TRUST_DEFAULT_AUTOMATED_MAX_AGE: return 31
+  else if n>=12 and s.eq_at(p,b"signed-head:"):
+    m[10]=2
+    if not trust_decimal(s:,at: p+12,n: n-12,edit m:,slot: 11): return 32
+    if m[11]==0 or m[11]>TRUST_MAX_SIGNED_HEAD_AGE: return 33
+  else:
+    return 34
+  let validity=trust_number(s:,name: b"max_targets_validity",edit m:,slot: 12,small: false)
+  if validity!=0: return validity
+  if m[12]==0 or m[12]>TRUST_MAX_SIGNED_HEAD_AGE: return 35
+  let r=trust_keys(s:,t: b"root_threshold",k: b"root_keys",role: 0,optional: false,edit m:,edit bin:)
+  if r!=0: return r
+  let t=trust_keys(s:,t: b"targets_threshold",k: b"targets_keys",role: 1,optional: false,edit m:,edit bin:)
+  if t!=0: return t
+  let optional=m[10]==2
+  return trust_keys(s:,t: b"timestamp_threshold",k: b"timestamp_keys",role: 2,optional:,edit m:,edit bin:)
+
+fn trust_hash_field(s,name: Slice[u8],edit m: FixedArray[u64,32],edit bin: FixedArray[u8,3168]) -> u32:
+  facets no_gc, fuel
+  let err=trust_field(s:,name:,edit m:)
+  if err!=0: return err
+  if m[28]!=64 or not trust_read_hex(s:,at: as_u32(m[27]),n: 32,edit bin:,pos: 0): return 17
+  return 0
+
+fn trust_target_fields(s: Slice[u8],edit m: FixedArray[u64,32],edit bin: FixedArray[u8,3168]) -> u32:
+  facets no_gc, fuel
+  let ids=trust_names(s:,a: b"target",b: b"commit",edit m:,slot: 19,invalid: 36)
+  if ids!=0: return ids
+  let hash=trust_hash_field(s:,name: b"manifest_sha256",edit m:,edit bin:)
+  if hash!=0: return hash
+  let size=trust_number(s:,name: b"manifest_bytes",edit m:,slot: 23,small: false)
+  if size!=0: return size
+  let stop=as_u32(m[1])
+  while m[26]<m[1]:
+    let p=as_u32(m[26])
+    let end=trust_find(s:,start: p,end: stop,byte: 10)
+    if end-p>=12 and s.eq_at(p,b"core_sha256 "):
+      if m[24]!=0 or m[25]!=0: return 37
+      if end-p!=76 or not trust_read_hex(s:,at: p+12,n: 32,edit bin:,pos: 32): return 38
+      m[24]=1
+    else if end-p>=21 and s.eq_at(p,b"qualification_sha256 "):
+      if m[25]!=0: return 39
+      if end-p!=85 or not trust_read_hex(s:,at: p+21,n: 32,edit bin:,pos: 64): return 40
+      m[25]=1
+    else:
+      return 41
+    m[26]=as_u64(end)+1
+  return 0
+
+fn trust_metadata(s,header,seq: Slice[u8],role: u32,edit m: FixedArray[u64,32],edit bin: FixedArray[u8,3168]) -> u32:
+  facets no_gc, fuel
+  m[0]=as_u64(role)
+  let end=trust_find(s:,start: 0,end: as_u32(m[1]),byte: 10)
+  if end!=header.len or not trust_equal(a: s,x: 0,b: header,y: 0,n: end): return 11
+  m[26]=as_u64(end)+1
+  let names=trust_names(s:,a: b"domain",b: b"channel",edit m:,slot: 3,invalid: 27)
+  if names!=0: return names
+  let version=trust_number(s:,name: seq,edit m:,slot: 7,small: false)
+  if version!=0: return version
+  if role==1 and m[7]==0: return 28
+  let issued=trust_number(s:,name: b"issued_at",edit m:,slot: 8,small: false)
+  if issued!=0: return issued
+  let expires=trust_number(s:,name: b"expires_at",edit m:,slot: 9,small: false)
+  if expires!=0: return expires
+  if m[9]<=m[8]: return 29
+  var err: u32=0
+  if role==1:
+    err=trust_root_fields(s:,edit m:,edit bin:)
+  else if role==2:
+    err=trust_target_fields(s:,edit m:,edit bin:)
+  else:
+    err=trust_number(s:,name: b"targets_sequence",edit m:,slot: 23,small: false)
+    if err==0: err=trust_hash_field(s:,name: b"targets_sha256",edit m:,edit bin:)
+  if err!=0: return err
+  if m[26]<m[1]: return 18
+  for i in 26..<32:
+    m[i]=0
+  return 0
+
+fn trust_parse_envelope(s: Slice[u8],limit: u32,edit m: FixedArray[u64,32],edit bin: FixedArray[u8,3168]) -> u32:
+  facets no_gc, fuel
+  let err=trust_open(s:,limit: limit,edit m:,edit bin:)
+  return err
+
+fn trust_parse_root(s: Slice[u8],edit m: FixedArray[u64,32],edit bin: FixedArray[u8,3168]) -> u32:
+  facets no_gc, fuel
+  let err=trust_open(s:,limit: TRUST_ROOT_LIMIT,edit m:,edit bin:)
+  if err!=0: return err
+  return trust_metadata(s:,header: b"exact-trust-v1:root",seq: b"version",role: 1,edit m:,edit bin:)
+
+fn trust_parse_targets(s: Slice[u8],edit m: FixedArray[u64,32],edit bin: FixedArray[u8,3168]) -> u32:
+  facets no_gc, fuel
+  let err=trust_open(s:,limit: TRUST_TARGETS_LIMIT,edit m:,edit bin:)
+  if err!=0: return err
+  return trust_metadata(s:,header: b"exact-trust-v1:targets",seq: b"sequence",role: 2,edit m:,edit bin:)
+
+fn trust_parse_timestamp(s: Slice[u8],edit m: FixedArray[u64,32],edit bin: FixedArray[u8,3168]) -> u32:
+  facets no_gc, fuel
+  let err=trust_open(s:,limit: TRUST_TIMESTAMP_LIMIT,edit m:,edit bin:)
+  if err!=0: return err
+  return trust_metadata(s:,header: b"exact-trust-v1:timestamp",seq: b"timestamp_seq",role: 3,edit m:,edit bin:)

@@ -3,7 +3,7 @@ const gr_LOGIN: Slice[u8]=b"login:"
 const gr_HOLD: Slice[u8]=b"secret.hold"
 const gr_PRESENCE_PREFIX: Slice[u8]=b"exact.presence."
 
-fn gr_spawn(s: Slice[u8],edit tmp: Slice[u8]) -> u32:
+pub fn gr_spawn(s: Slice[u8],edit tmp: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	if gr_starts(s:,p: b"path:"):
 		let name=s.tail(5)
@@ -24,19 +24,13 @@ pub fn gr_admits(s,program: Slice[u8],edit tmp: Slice[u8],edit request: Slice[u8
 	let m=gr_path(s: program,edit dst: request)
 	return n!=gr_NONE and m!=gr_NONE and gr_covers(a: tmp.take(n),b: request.take(m))
 
-fn gr_variable(s: Slice[u8]) -> bool:
+pub fn gr_variable(s: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	if s.len==0: return false
 	for i in 0..<s.len:
 		if not gr_alpha(s[i]) and s[i]!=95 and (i==0 or not gr_digit(s[i])): return false
 	return true
 
-record gr_Words:
-	a: u32
-	b: u32
-	c: u32
-	d: u32
-	e: u32
 
 fn gr_words(s: Slice[u8]) -> gr_Words:
 	facets no_gc, fuel

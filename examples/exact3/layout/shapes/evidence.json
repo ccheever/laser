@@ -1,0 +1,222 @@
+{
+  "crate": "exact-layout-shapes",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "library_sha256": "2cb686359f48e190d4a0e62553cf751f8e5488b903323d09cefa50e2e70cf81f",
+  "unit_snapshot": "daff9eff81aeaf8ef3e2a581964187be2f3c0634",
+  "command": "./check.sh",
+  "rungs": {
+    "1": {
+      "commands": [
+        "laser verify $TMPDIR/library.lsrk --target=native64 --lean --json",
+        "laser verify $TMPDIR/shapes.lsrk --target=native64 --lean --json",
+        "laser verify $TMPDIR/library.lsrk --target=wasm32 --lean --json",
+        "laser verify $TMPDIR/shapes.lsrk --target=wasm32 --lean --json",
+        "laser build $TMPDIR/library.lsrk --target=native64 --release --lean --emit-abi $TMPDIR/native --json"
+      ],
+      "builds": 1,
+      "verifications": 4,
+      "lean": {
+        "native64": {
+          "library": {
+            "approved": 377,
+            "residual": 81,
+            "total": 458
+          },
+          "shapes": {
+            "approved": 493,
+            "residual": 82,
+            "total": 575
+          }
+        },
+        "wasm32": {
+          "library": {
+            "approved": 377,
+            "residual": 81,
+            "total": 458
+          },
+          "shapes": {
+            "approved": 493,
+            "residual": 82,
+            "total": 575
+          }
+        }
+      }
+    },
+    "2": {
+      "commands": [
+        "python3 oracle/hypot_check.py",
+        "$TMPDIR/release/compare pyth",
+        "python3 oracle/reference.py",
+        "bash oracle/harvest.sh",
+        "python3 oracle/vectors.py",
+        "laser test $TMPDIR/vectors.lsrk --target=native64 --json",
+        "laser test $TMPDIR/shapes.lsrk --target=native64 --json",
+        "python3 oracle/mutations.py",
+        "laser build $TMPDIR/shapes.lsrk --target=native64 --release --lean --emit-abi $TMPDIR/release --json",
+        "laser build $TMPDIR/shapes.lsrk --target=wasm32 --release --lean -o $TMPDIR/release/shapes.wasm",
+        "SHAPE_CASES=$TMPDIR/release/replay.jsonl $TMPDIR/release/compare",
+        "cmp $TMPDIR/release/replay.jsonl $TMPDIR/cases.jsonl",
+        "node oracle/replay.mjs $TMPDIR/release/shapes.wasm $TMPDIR/cases.jsonl",
+        "laser build $TMPDIR/shapes.lsrk --target=native64 --release --lean --force-all-checks --emit-abi $TMPDIR/forced --json",
+        "laser build $TMPDIR/shapes.lsrk --target=wasm32 --release --lean --force-all-checks -o $TMPDIR/forced/shapes.wasm",
+        "SHAPE_CASES=$TMPDIR/forced/replay.jsonl $TMPDIR/forced/compare",
+        "cmp $TMPDIR/forced/replay.jsonl $TMPDIR/cases.jsonl",
+        "node oracle/replay.mjs $TMPDIR/forced/shapes.wasm $TMPDIR/cases.jsonl"
+      ],
+      "oracle_tests": 7,
+      "fixture_calls": {
+        "shape_margin_expands_the_circle": 2,
+        "circle_and_ellipse_project_the_widest_chord_over_the_band": 7,
+        "rounded_inset_projects_the_corners_and_middle": 5,
+        "polygon_projects_concavity_and_sloped_edges": 4,
+        "fill_rules_distinguish_a_double_traced_polygon": 2,
+        "alpha_mask_uses_strict_threshold_runs_and_origin": 6,
+        "overlapping_shapes_clip_and_union_with_wrap_flow": 6
+      },
+      "vector_sha256": "c4d752e8d84945366d67f41a91dd917dde4c9421fff726c31daab292138d0bfb",
+      "laser_test_runs": 12,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "vector_batches": 348,
+      "bands_per_arm": 44467,
+      "edges_per_arm": 88934,
+      "standalone_tests": 7,
+      "mutations_rejected": 74,
+      "mutations": [
+        "B1 touching clip",
+        "B2 inset band",
+        "S1 inset sides",
+        "F1 polygon parity",
+        "F2 band frame",
+        "F3 low threshold",
+        "F3 high threshold",
+        "edge frame",
+        "unknown kind",
+        "negative flow",
+        "point offset",
+        "mask offset",
+        "L1 tangent candidates",
+        "L2 chord fallback",
+        "C2 low saturation",
+        "W1 determinant overflow",
+        "E1 ellipse lattice",
+        "K1 mask row",
+        "P1 vertex collision",
+        "P1 crossing collision",
+        "T1 tie order",
+        "A1 arc tie",
+        "G1 mask stop",
+        "R1 span collision",
+        "N1 polygon reservation",
+        "polygon limit",
+        "hypot low limb",
+        "hypot midpoint tie",
+        "hypot subnormal",
+        "hypot overflow",
+        "hypot infinity over NaN",
+        "margin",
+        "circle radius",
+        "integer rounding",
+        "high product",
+        "ellipse offset",
+        "arc search",
+        "corners",
+        "normalization",
+        "inline origin",
+        "block origin",
+        "clip",
+        "wrap start",
+        "wrap end",
+        "wrap clear",
+        "strict alpha",
+        "partial row",
+        "wide mask",
+        "mask edges",
+        "edge selection",
+        "inset edge",
+        "polygon edge",
+        "signed saturation",
+        "outward ceil",
+        "determinant cancellation",
+        "65th bit",
+        "crossing",
+        "partition",
+        "active ordering",
+        "winding",
+        "fill rule",
+        "tie group",
+        "tangent",
+        "sort",
+        "union",
+        "last gap",
+        "row framing",
+        "flow validation",
+        "point validation",
+        "byte validation",
+        "refusal",
+        "limit",
+        "D1 rounded smaller square",
+        "C1 square shift"
+      ],
+      "replay": {
+        "release": {
+          "bands_per_target": 44467,
+          "edges_per_target": 88934,
+          "native_retries": 76286,
+          "wasm_tests": 7,
+          "wasm_retries": 76286
+        },
+        "forced": {
+          "bands_per_target": 44467,
+          "edges_per_target": 88934,
+          "native_retries": 76286,
+          "wasm_tests": 7,
+          "wasm_retries": 76286
+        }
+      },
+      "hypot": {
+        "agree": 2627987,
+        "disagree": 372055,
+        "general": 100000
+      },
+      "additional_native_release": {
+        "bands": 3000000,
+        "edges": 6000000
+      }
+    },
+    "3": {
+      "commands": [
+        "bash oracle/adapter/run.sh",
+        "cargo test --offline --locked -p exact-layout-shapes -- --nocapture --test-threads=1",
+        "cargo test --offline --locked -p exact-layout-block -- --nocapture --test-threads=1"
+      ],
+      "exact-layout-shapes": {
+        "passed": 7,
+        "ignored": 0,
+        "band_calls": 27,
+        "edge_calls": 5
+      },
+      "exact-layout-block": {
+        "passed": 192,
+        "ignored": 21,
+        "band_calls": 3,
+        "edge_calls": 0
+      }
+    }
+  },
+  "repository": {
+    "command": "npm run check",
+    "groups_passed": 4
+  },
+  "files": {
+    "layout/shapes/src/geometry.rs": 3,
+    "layout/shapes/src/lib.rs": 3,
+    "layout/shapes/src/polygon.rs": 3,
+    "layout/shapes/tests/exclusions.rs": 3
+  }
+}

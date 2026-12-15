@@ -1,0 +1,42 @@
+// Keys order index then generation. A row is low, high, phase.
+@export_abi
+pub fn co_pair_order(a,b: u64) -> u32:
+	if a==b: return 311
+	if a>b: return 1
+	return 0
+
+fn co_later(a,b,phase,c,d,next: u64,by_phase: bool) -> bool:
+	if a!=c: return a>c
+	if b!=d: return b>d
+	return by_phase and phase>next
+
+// Stable insertion on the caller's loan. Return the second row of the
+// first invalid transition (one-based). Decode validates without sorting.
+@export_abi
+pub fn co_contacts(edit rows: MutSlice[u64],sort,by_phase: bool) -> u32:
+	facets no_gc, fuel
+	if rows.len%3!=0: return 0xffffffff
+	let n=rows.len/3
+	if sort:
+		for i in 1..<n:
+			let at=i*3
+			let a=rows[at]
+			let b=rows[at+1]
+			let phase=rows[at+2]
+			var j=at
+			while j>0:
+				if not co_later(a: rows[j-3],b: rows[j-2],phase: rows[j-1],c: a,d: b,next: phase,by_phase:): break
+				rows[j]=rows[j-3]
+				rows[j+1]=rows[j-2]
+				rows[j+2]=rows[j-1]
+				j=j-3
+			rows[j]=a
+			rows[j+1]=b
+			rows[j+2]=phase
+	for i in 0..<n:
+		let j=i*3
+		if not sort and rows[j]>=rows[j+1]: return i+1
+		if i==0: continue
+		if rows[j-3]==rows[j] and rows[j-2]==rows[j+1] and rows[j-1]==rows[j+2]: return i+1
+		if not sort and co_later(a: rows[j-3],b: rows[j-2],phase: rows[j-1],c: rows[j],d: rows[j+1],next: rows[j+2],by_phase: false): return i+1
+	return 0

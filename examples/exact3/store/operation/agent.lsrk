@@ -97,7 +97,7 @@ fn op_allowed(fp, policy: Slice[u64], edit ev: Slice[u64]) -> bool:
 				return false
 	return true
 
-fn op_preview(data: Slice[u8], size: u32, cache: Slice[u32], args, rows, policy: Slice[u64], edit ev: Slice[u64], edit receipt: Slice[u8]) -> u64:
+fn op_preview(requests: bool, data: Slice[u8], size: u32, cache: Slice[u32], args, rows, policy: Slice[u64], edit ev: Slice[u64], edit receipt: Slice[u8]) -> u64:
 	facets no_gc, fuel
 	var hash: FixedArray[u32,26]=fixed_new()
 	let s=hash.as_mut_slice()
@@ -115,15 +115,20 @@ fn op_preview(data: Slice[u8], size: u32, cache: Slice[u32], args, rows, policy:
 		let v=op_value(words: args, p: 2*i)
 		if not op_valid(data:, v:): return 20
 		if observe: let argument=op_hash_value(edit s:, data:, v:)
-	if not op_rows(data:, rows:): return 20
-	let verdict=op_evaluate(data:, cache:, args:, rows:, edit ev:, observe:, edit s:)
-	if verdict==7: return 21
+	if requests:
+		if rows.len%2!=0: return 20
+	else:
+		if not op_rows(data:, rows:): return 20
+	let verdict=op_evaluate(data:, cache:, args:, rows:, edit ev:, observe:, requests:, edit s:)
+	if verdict==7:
+		if ev[15]!=0: return ev[15]
+		return 21
 	if observe:
 		let events=op_hash_end(edit s:, data:, ev:)
 		let done=op_final(edit s:, edit dst: receipt)
 	return 0
 
-fn op_decide(data: Slice[u8], size: u32, cache: Slice[u32], args, rows, policy: Slice[u64], expected: Slice[u8], edit ev: Slice[u64], edit receipt: Slice[u8]) -> u64:
+fn op_decide(requests: bool, data: Slice[u8], size: u32, cache: Slice[u32], args, rows, policy: Slice[u64], expected: Slice[u8], edit ev: Slice[u64], edit receipt: Slice[u8]) -> u64:
 	facets no_gc, fuel
 	certify no_alloc
 	let reset=op_reset(edit ev:)
@@ -145,7 +150,7 @@ fn op_decide(data: Slice[u8], size: u32, cache: Slice[u32], args, rows, policy: 
 				ev[10]=2
 				return 0
 		ev[14]=fp[0]
-	let status=op_preview(data:, size:, cache:, args:, rows:, policy:, edit ev:, edit receipt:)
+	let status=op_preview(requests:, data:, size:, cache:, args:, rows:, policy:, edit ev:, edit receipt:)
 	if status!=0: return status
 	if (mode==3 or mode==4) and expected.len==32:
 		for i in 0..<32:
@@ -178,7 +183,7 @@ pub fn op_execute(data: Slice[u8], size: u32, args, rows, policy: Slice[u64], ex
 	var cache: FixedArray[u32,97]=fixed_new()
 	let err=op_decode(data: data.take(size), edit cache: cache.as_mut_slice())
 	if err!=0: return err
-	return op_decide(data:, size:, cache: cache.as_slice(), args:, rows:, policy:, expected:, edit ev:, edit receipt:)
+	return op_decide(requests: false, data:, size:, cache: cache.as_slice(), args:, rows:, policy:, expected:, edit ev:, edit receipt:)
 
 // Candidate records are id, byte start, form length, argument start and
 // length, snapshot view start and length. All offsets are u32. Each entry

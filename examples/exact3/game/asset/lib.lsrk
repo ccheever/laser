@@ -1,0 +1,60 @@
+const GA_NONE: u32=4294967295
+const GA_MAX: u64=134217728
+const GA_PICTURE_BYTES: u64=1073741824
+const GA_NAMED: u32=2147483648
+
+fn ga_long(b: Slice[u8], p: u32) -> u64:
+	return as_u64(b.read_u32_le(p))|(as_u64(b.read_u32_le(p+4))<<32)
+
+fn ga_put(edit b: Slice[u8], p, v: u32) -> u32:
+	for i in 0..<4:
+		b[p+i]=as_u8(v>>(i*8))
+	return p+4
+
+fn ga_wide(edit b: Slice[u8], p: u32, v: u64) -> u32:
+	for i in 0..<8:
+		b[p+i]=as_u8(v>>(i*8))
+	return p+8
+
+fn ga_copy(edit dst: Slice[u8], p: u32, src: Slice[u8]) -> u32:
+	for i in 0..<src.len:
+		dst[p+i]=src[i]
+	return p+src.len
+
+fn ga_zero(b: Slice[u8], p, n: u32) -> bool:
+	for i in 0..<n:
+		if b[p+i]!=0: return false
+	return true
+
+@export_abi
+pub fn ga_hash(b: Slice[u8]) -> u64:
+	let state=gd_hash_bytes(v: gd_hasher(), data: b, rounds: 1)
+	return gd_finish(v: state, rounds: 1, final_rounds: 3)
+
+@export_abi
+pub fn ga_named(b: Slice[u8]) -> u64:
+	let pair=gc_name_words(b)
+	return pair.value
+
+@export_abi
+pub fn ga_words(id: u64) -> GcRollKey:
+	return gc_roll_key_words(kind: 3, value: id)
+
+@export_abi
+pub fn ga_key(id: u64) -> u32:
+	return as_u32(id)&0x7fffffff
+
+@export_abi
+pub fn ga_frame(key: u32) -> u32:
+	return key|GA_NAMED
+
+@export_abi
+pub fn ga_rectangle(b: Slice[u8], edit dst: Slice[u64]) -> u32:
+	if not gd_utf8(b): return 824
+	for i in 0..<b.len:
+		let p=b.len-i-1
+		if b[p]==35:
+			dst[0]=gd_fnv1a(b.take(p))
+			dst[1]=as_u64(ga_key(gd_fnv1a(b.tail(p+1))))
+			return 0
+	return 824

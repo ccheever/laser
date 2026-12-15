@@ -1,0 +1,152 @@
+{
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+  "package": "exact-auth-test-idp",
+  "source_sha256": "13be78b2b5961e931a4d55e6c72d821ab3046fd3439640fe61824c21a05a9873",
+  "rung2": {
+    "commands": [
+      "cargo build --manifest-path $LANE_ROOT/scratch/auth/auth/test-idp/Cargo.toml --offline --locked --bin exact-auth-idp --example vectors_auth",
+      "$LANE_ROOT/scratch/target/debug/examples/vectors_auth",
+      "$LASER test $LANE_ROOT/scratch/auth-checks/test.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/auth-checks/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/auth-checks/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/auth-checks/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/auth-checks/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/auth-checks/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/auth-checks/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/auth-checks/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/auth-checks/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/auth-checks/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/auth-checks/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/auth-checks/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/auth-checks/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/auth-checks/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/auth-checks/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/auth-checks/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/auth-checks/mutant.lsrk --json"
+    ],
+    "provider_requests": 161,
+    "oracle_cases": 54,
+    "vectors_sha256": "a9f50bb0f134d8490a58dc5f38f106f5e6eeae461d11e3e7c935407b3e20689b",
+    "vectors": 58,
+    "tests": 58,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "rejected": [
+      [
+        "if c==47: c=95",
+        "if c==47: c=47",
+        17
+      ],
+      [
+        "x%4!=0",
+        "x%4==0",
+        18
+      ],
+      [
+        "value: b\"127.0.0.1\"",
+        "value: b\"127.0.0.2\"",
+        1
+      ],
+      [
+        "if not id_redeem(",
+        "if id_redeem(",
+        10
+      ],
+      [
+        "let rotate=id_is",
+        "let rotate=not id_is",
+        12
+      ],
+      [
+        "if (flags&128)!=0",
+        "if (flags&128)==0",
+        2
+      ],
+      [
+        "m[18]+=1",
+        "m[18]+=2",
+        21
+      ],
+      [
+        "n<8:",
+        "n<9:",
+        1
+      ],
+      [
+        "state[2]+=1",
+        "state[2]+=2",
+        1
+      ],
+      [
+        "if result==1: return 7",
+        "if result==1: return 8",
+        1
+      ],
+      [
+        "if n>=32: return false",
+        "if n>=31: return false",
+        1
+      ],
+      [
+        "s: b\"302 Found\"",
+        "s: b\"302 Other\"",
+        1
+      ],
+      [
+        "if pending==1: return id_put",
+        "if pending==2: return id_put",
+        2
+      ],
+      [
+        "state[2]=state[2]|32",
+        "state[2]=state[2]|16",
+        1
+      ],
+      [
+        "if count==2:",
+        "if count==3:",
+        3
+      ],
+      [
+        "if digit!=0 or started or j==3:",
+        "if digit!=0 or started or j==2:",
+        2
+      ]
+    ]
+  },
+  "rung1": {
+    "commands": [
+      "$LASER verify $LANE_ROOT/scratch/auth-checks/auth.lsrk --target=native64 --lean --json",
+      "$LASER build $LANE_ROOT/scratch/auth-checks/auth.lsrk --target=native64 --release --lean --emit-abi $LANE_ROOT/scratch/auth-checks/abi --static-lib $LANE_ROOT/scratch/auth-checks/abi/libport.a"
+    ],
+    "approved": 1041,
+    "residual": 903
+  },
+  "wasm32": {
+    "commands": [
+      "$LASER build $LANE_ROOT/scratch/auth-checks/test.lsrk --target=wasm32 --wasm-ld-arg -z,stack-size=1048576 --lean --release -o $LANE_ROOT/scratch/auth-checks/port.wasm",
+      "node oracle/wasm.js $LANE_ROOT/scratch/auth-checks/port.wasm"
+    ],
+    "passed": 58
+  },
+  "rung3": {
+    "private_tests_sha256": "c8acfd807c897982f6401cceb654ddf73956775e8f931210546a338389fe34f7",
+    "commands": [
+      "cargo test --manifest-path $LANE_ROOT/scratch/auth/auth/test-idp/Cargo.toml --offline --locked -p exact-auth-test-idp --no-fail-fast -- --test-threads=1",
+      "cargo test --manifest-path $LANE_ROOT/scratch/auth/auth/test-idp/Cargo.toml --offline --locked -p exact-auth-oauth --no-fail-fast -- --test-threads=1"
+    ],
+    "exact-auth-test-idp": {
+      "passed": 15,
+      "ignored": 0
+    },
+    "exact-auth-oauth": {
+      "passed": 109,
+      "ignored": 0
+    }
+  }
+}

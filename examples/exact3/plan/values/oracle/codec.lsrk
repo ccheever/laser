@@ -1,0 +1,77 @@
+fn plan_values_probe(slots: Arena[PlanValuesSlot], cells: Arena[PlanValue], v: PlanValue, i, nested: u32) -> PlanValue:
+	facets no_gc
+	let span=plan_items_as_slice(slots:, v:)
+	let item=cells.at(span.start+i)
+	if nested==0: return item
+	let child=plan_items_as_slice(slots:, v: item)
+	return cells.at(child.start+1)
+
+fn plan_values_clean(slots: Arena[PlanValuesSlot]) -> bool:
+	facets no_gc
+	for i in 0..<slots.len:
+		let s=slots.at(i)
+		if s.refs!=0: return false
+	return true
+
+fn plan_values_match(dst: Arena[u8], data: Slice[u8]) -> bool:
+	facets no_gc
+	if dst.len!=data.len: return false
+	for i in 0..<data.len:
+		if dst.at(i)!=data[i]: return false
+	return true
+
+fn plan_values_codec_case(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var slots: Arena[PlanValuesSlot]=arena_new(0)
+	var cells: Arena[PlanValue]=arena_new(0)
+	var dst: Arena[u8]=arena_new(0)
+	var h=plan_reader_new()
+	let nodes=plan_reader_u32(edit r: h, data:)
+	let text=plan_reader_u32(edit r: h, data:)
+	let code=plan_reader_u32(edit r: h, data:)
+	let x=plan_reader_u32(edit r: h, data:)
+	let y=plan_reader_u32(edit r: h, data:)
+	let pos=plan_reader_u32(edit r: h, data:)
+	let n=plan_reader_u32(edit r: h, data:)
+	let m=plan_reader_u32(edit r: h, data:)
+	let probes=plan_reader_u32(edit r: h, data:)
+	let tail=data.tail(h.pos)
+	let input=tail.take(n)
+	let rest=tail.tail(n)
+	let expected=rest.take(m)
+	h.pos+=n+m
+	var r=plan_reader_new()
+	var budget=plan_values_budget(nodes: as_u64(nodes), text: as_u64(text))
+	var v=plan_values_bad()
+	if nodes==PLAN_NONE:
+		v=plan_value_decode(edit slots:, edit cells:, edit r:, data: input)
+		if pos!=r.pos: return false
+	else:
+		v=plan_value_from_bytes_bounded(edit slots:, edit cells:, edit r:, data: input, edit budget:)
+	let err=r.error
+	var actual=err.tag
+	if budget.exhausted: actual=99
+	if actual!=code or err.x!=as_u64(x) or err.y!=as_u64(y): return false
+	if code!=0: return plan_value_tag(v)==255 and plan_values_clean(slots)
+	if not plan_value_to_bytes(slots:, cells:, v:, edit dst:): return false
+	if not plan_values_match(dst:, data: expected): return false
+	for i in 0..<probes:
+		let left=plan_reader_u32(edit r: h, data:)
+		let right=plan_reader_u32(edit r: h, data:)
+		let nested=plan_reader_u32(edit r: h, data:)
+		let same=plan_reader_u32(edit r: h, data:)
+		let a=plan_values_probe(slots:, cells:, v:, i: left, nested:)
+		let b=plan_values_probe(slots:, cells:, v:, i: right, nested:)
+		if (same==1)!=(plan_value_same_str(a:, b:) or plan_items_ptr_eq(a:, b:)): return false
+	if not plan_value_release(edit slots:, cells:, v:): return false
+	return plan_values_clean(slots) and h.pos==data.len
+
+fn plan_values_codecs(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var r=plan_reader_new()
+	while r.pos<data.len:
+		let n=plan_reader_u32(edit r:, data:)
+		let tail=data.tail(r.pos)
+		if not plan_values_codec_case(tail.take(n)): return false
+		r.pos+=n
+	return r.pos==data.len

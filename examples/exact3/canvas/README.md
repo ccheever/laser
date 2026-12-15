@@ -354,9 +354,84 @@ Images methods operate on the image table, TextEngine.measure on a run.
 
 ## Replay
 
-Run `./check.sh` here after sourcing the lane environment. It builds
+Run `./check.sh` here with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR,
+CARGO_TARGET_DIR and RUST_TREE set. Point RUST_TREE at Exact3 fa6a2bcc.
+Set COMPILER_PIN outside the lane to record the compiler commit, otherwise
+the script records the executable hash. The lane environment supplies
+both pins and tree locations. Use `./check.sh build` for native and
+Wasm libraries without the Rust tree. It builds
 the pinned crate offline and harvests Rust vectors into scratch. The joined
 test module includes the vendored base snapshot, local files in sorted order,
 replay helpers and generated tests. Each Rust answer is compared on all
 three native arms and in Wasm. Native ABI stress checks run separately.
 `./check.sh bench` runs a single pair of measurements.
+
+## EC2D and seam
+
+canvas_writer_new and canvas_writer_op return the publication cursor, zero on
+refusal. Supply raw u64 words for f64 operands. canvas_check takes generation
+IDs and initial length, and returns the final ID count in the high word.
+The low word is record count or the high bit and error category 1–13
+(short header, magic, version, record header, opcode, arity, truncation,
+missing ID, unknown ID, nonfinite, operand count, invalid value, capacity).
+IDs published before a later error remain visible. Pass check_ids=false
+for structural validation alone.
+
+canvas_reply borrows JSON, scratch and output. Allow 4 times the input size
+plus 64 bytes in each writable slice. Zero means invalid UTF-8 or insufficient
+space. Otherwise publish the returned byte count. Byte 1 as the leading tag
+means the remaining bytes are the Rust error string. Tag 0 precedes frame,
+optional error (u32 length, all ones for absent), then lists and notes
+(u32 count and u32 length before each item). Integers are little endian.
+canvas_base64_decode uses the same tag and then the raw bytes or diagnostic.
+
+## Value operations
+
+canvas_matrix_then, apply and invert take detached values and leave the
+destination untouched for a singular inverse. canvas_causes_names writes
+a comma-separated list or a primary name. canvas_error renders either
+DrawError case. canvas_image_size checks direct and IDL dimensions before
+canvas_image_new writes transparent RGBA. Pass the allocation byte limit
+for the target. canvas_metrics reads eleven raw values and writes twelve
+TextMetrics fields in declaration order. canvas_text_run writes measured
+width followed by positioned text operands using the Estimate engine.
+
+## Recording calls
+
+canvas_record accepts a byte selecting current (0) or detached (1) path,
+then calls with a byte opcode, byte operand count and little-endian f64s.
+Supported EC2D codes are 1–4, 14, 17–20, 23, 40–45 and 50–55. Codes 90–94
+are rect, translate, scale, transform and resetTransform. Pass twelve f64s
+per saved frame including the initial state, detached segment storage and
+an output byte buffer. The return is the output length. Eight means an
+empty writer and zero discards the batch. K owns frame copying, path
+state, validation, transforms, style suppression, dash doubling and
+publication. This interface records one list and has no rollover.
+It omits rotation, arcs, object resources and the SVG path string parser.
+
+canvas_outline uses twelve u32s, initialized to zero. The first two hold
+point count (six means Other) and closure. The rest are five pairs of
+single precision bits. Operations 0–5 are move, line, close, other, rect,
+through. canvas_rectangle tests the result. canvas_opposite either clamps
+a matrix or computes its inverse with browser rounding. The scratch adapter
+replaces the entire outline module, the seam cursor and both entry points,
+the list writer's header and append operations, and draws_text. The
+original tests and exact-canvas-painter-dash run against these replacements.
+
+## Curves and strings
+
+The matrix adapter calls canvas_matrix for concatenation, point mapping,
+determinant, invertibility and inversion. canvas_angles writes the normalized
+pair. canvas_curve selects ellipse (0), tangent arc (1) or rounded rectangle
+(2) with packed f64 operands in Rust argument order, flattened coordinate
+pairs and a numeric boolean. Supply 58 output words. A zero return means
+no curve or insufficient storage. Otherwise read the initial point and
+seven words per segment, consisting of tag 1 or 2, four control coordinates
+and the final point. Lines skip the controls.
+
+canvas_path_string parses UTF-8 SVG path data into EC2D segments. It keeps
+the valid prefix on a parse error, returns zero for insufficient storage,
+and writes the outline and subpath endpoints separately. The adapter
+converts the segments to PathData. The Rust path object still owns the
+subsequent method calls. The matrix, curve, SVG and font adapters run at
+call time in the same scratch overlay as the list, seam and outline code.

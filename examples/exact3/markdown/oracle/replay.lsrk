@@ -1,0 +1,29 @@
+// One case header is nine little-endian words, followed by source,
+// argument, kinds, faces and expected bytes. Inputs come only from the oracle.
+@export_abi
+pub fn md_replay(data: Slice[u8], edit w: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var i: u32=0
+	var n: u32=0
+	while i<data.len:
+		n+=1
+		let op=data.read_u32_le(i)
+		let a=data.read_u32_le(i+4)
+		let b=data.read_u32_le(i+8)
+		let spoken=data.read_u32_le(i+12)
+		let s=data.read_u32_le(i+16)
+		let arg=data.read_u32_le(i+20)
+		let k=data.read_u32_le(i+24)
+		let f=data.read_u32_le(i+28)
+		let m=data.read_u32_le(i+32)
+		let text=data.tail(i+36)
+		let extra=text.tail(s)
+		let kinds=extra.tail(arg)
+		let faces=kinds.tail(k)
+		let expected=faces.tail(f)
+		let status=md_request(op:, a:, b:, s: text.take(s), arg: extra.take(arg), kinds: kinds.take(k), faces: faces.take(f), spoken:, edit w:)
+		if status!=0 or w.read_u32_le(4*MD_TOP)-w.read_u32_le(4*MD_RESULT)!=m: return n
+		for j in 0..<m:
+			if w.read_u32_le(4*(w.read_u32_le(4*MD_RESULT)+j))!=as_u32(expected[j]): return n
+		i+=36+s+arg+k+f+m
+	return 0

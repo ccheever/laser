@@ -12,3 +12,74 @@ resident input, alternating optimized implementations, retaining all samples
 and checking output. Report process peak RSS and elapsed time without a
 production parity claim. No host callbacks in this comparison.
 The direct dash test matched 7168 inputs. Lean approved 14 of 14 sites on both widths. Baseline workload is validating one encoded path with dashes. Direct u32_to_f32 failed with pilot=Err("Trap(Unsupported(\"binary operand type mismatch\"))") and both native arms returned false. Explicit widening through f64 fixed it.
+
+## Vector replay
+
+The vendored base text snapshot is identified by its original commit
+in vendor/base/snapshot. It replaces local UTF-8 validation. Its Unicode
+tables increase the Wasm size, and its two tests contribute to the totals.
+The harvest includes only operations listed in evidence.json. Rust test
+helpers run against the stock implementation. No integration claim.
+Harness bring-up failures included `expected item after doc comment`,
+`cannot find struct, variant or union type Row`, `use of undeclared type Dynamic`
+and `requires panic strategy abort`. Trimming at a declaration boundary,
+importing the two types and matching the release panic strategy fixed them.
+The path mutation helper now replays 162 Rust results. The test-only K rewrite walks UTF-8 bytes and locates arc flags even without a separator. All three mutation variants were detected.
+
+Compiler update dc92ac9b permits importing flat integer records in native
+code. The join still serves Wasm and functions passing records between
+files. There are no duplicate declarations to remove.
+
+The second check matched 520 vectors including six catalogues from real
+fixtures and two refusals. Rust supplies lowered records. K constructs
+catalogue bytes and indices, expands compact paths, estimates lengths
+and handles wire I/O. The 16 mutants each failed a replay or private test.
+Serde and detailed diagnostic payloads remain Rust.
+
+The integrated check at dc92ac9b passed 33 vector tests (two ignored)
+and 17 SDUI host tests with the Rust record functions and catalogue
+builder replaced. Six additional refused encodings compare byte-exact
+messages. The three-arm replay now runs 526 vectors and rejects 17
+mutations. The overflow vectors omit unused tails following counts.
+The adapter materializes record tapes on both sides. It proves the
+forwarding boundary and makes no integrated performance claim.
+
+The base decimal code is vendored unmodified from the same tree as
+base/text. SVG numeric tokens are parsed directly into single precision.
+The private helpers for view box, aspect, length and dashes are extracted
+verbatim from the Rust source by prepare.py for harvesting.
+
+The lowering slice now compares 602 string inputs plus eight numeric
+casts. The Rust adapter passed all active crate and host tests. As with
+the rest of lower.rs, the plan traversal supplying these values remains
+an open dependency. The base number test contributes to the 105 tests.
+
+The corpus now includes both workspace-boundary test files. The host
+executes Cargo and filesystem queries. The harvester intercepts the
+typed package lists, paths, graph IDs and filesystem observations,
+normalizes the workspace prefix and numbers the package IDs. The normal
+edge flag is extracted from the Cargo dep_kinds array. K checks the
+closures, direct dependencies and path predicates. This is test support.
+Linking the host serde_json artifact first failed with "Can't find section
+.llvmbc". The harness now selects the optimized target artifact.
+The first replay failed 104/107 with pilot=Ok(0) on vectors 1128,
+1140 and 1152. A two-string reduction showed variable-needle eq_at
+gave true for exact-vector vs exact-kernel. Using base_compare fixed
+all five individual failures. Details in the lane's BLOCKERS.md.
+
+After merging c1d03708 the libraries build separately from any harness
+input. The path reader is vendored from svg-parse d24040ac. It supplies
+the parser, numeric lexer, affine math, colour primitives and cubic
+conversion. The two predicates in vendor/svg/predicates.lsrk are copied
+verbatim from svg-parse/color.lsrk so this subset needs no generated
+role table. Base snapshot 002 replaces the unnumbered text and number
+files. Its three regression tests stay in oracle/base.lsrk.
+
+An audit for WORKAROUNDS.md issue 01 found an earlier variable needle
+in vector_contains. The original Swift negative control was too short
+to detect it. New controls replace each individual guard with the same
+number of underscores. A same-length negative input also runs in Pilot.
+An intermediate template build reported "LSR0002 expected parameter
+name" for out. The parameter is now dest. An in-progress check failed
+with "unexpected EOF while looking for matching" when its shell script
+changed under it. The complete rerun uses the new script.

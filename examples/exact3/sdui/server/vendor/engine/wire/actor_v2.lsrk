@@ -1,0 +1,98 @@
+fn wire_roundtrip(id: u32, f: Slice[u64], n: u32, data: Slice[u8]) -> bool:
+	var dst: FixedArray[u8, 100]=fixed_new()
+	let enc=wire_encode(id:, fields: f, data:, edit dst: dst.as_mut_slice())
+	if enc.code!=0: return false
+	var fields: FixedArray[u64, 9]=fixed_new()
+	var copied: FixedArray[u8, 32]=fixed_new()
+	let buf=dst.as_slice()
+	let src=buf.take(as_u32(enc.value))
+	let dec=wire_decode(message: id!=0, src:, b: wire_limits(0), edit fields: fields.as_mut_slice(), edit data: copied.as_mut_slice())
+	if dec.code!=0 or dec.value!=as_u64(id) or dec.limit!=as_u64(n): return false
+	for i in 0..<n:
+		if fields[i]!=f[i]: return false
+	for i in 0..<data.len:
+		if copied[i]!=data[i]: return false
+	return true
+
+pub fn test_wire_all_v2() -> bool:
+	var f: FixedArray[u64, 9]=fixed_new()
+	f[0]=2
+	f[1]=11
+	f[2]=22
+	f[3]=33
+	f[4]=1
+	f[5]=44
+	f[6]=55
+	f[7]=13
+	f[8]=55834574852
+	if not wire_roundtrip(id: 0, f: f.as_slice(), n: 9, data: b"notes:primary\x01\x02\x03\x04"): return false
+	f[0]=7
+	f[1]=1
+	f[2]=9
+	f[3]=3
+	f[4]=4294967299
+	if not wire_roundtrip(id: 1, f: f.as_slice(), n: 5, data: b"k\x09\x08\x07"): return false
+	f[0]=33
+	f[1]=16
+	f[2]=65536
+	if not wire_roundtrip(id: 2, f: f.as_slice(), n: 3, data: b""): return false
+	f[0]=4
+	if not wire_roundtrip(id: 3, f: f.as_slice(), n: 1, data: b""): return false
+	f[0]=101
+	f[1]=2
+	f[2]=8
+	if not wire_roundtrip(id: 4, f: f.as_slice(), n: 3, data: b"idem-101"): return false
+	f[0]=101
+	f[1]=2
+	f[2]=1
+	f[3]=9
+	if not wire_roundtrip(id: 5, f: f.as_slice(), n: 4, data: b"committed"): return false
+	f[0]=99
+	f[1]=1
+	f[2]=3
+	f[3]=12884901890
+	if not wire_roundtrip(id: 6, f: f.as_slice(), n: 4, data: b"sum\x10\x20"): return false
+	f[0]=99
+	f[1]=1
+	f[2]=1
+	f[3]=4294967296
+	if not wire_roundtrip(id: 7, f: f.as_slice(), n: 4, data: b"0"): return false
+	return true
+
+fn wire_failure(s: Slice[u8], message: bool, code: u32, value: u64) -> bool:
+	var f: FixedArray[u64, 9]=fixed_new()
+	var d: FixedArray[u8, 16]=fixed_new()
+	f[0]=888
+	let e=wire_decode(message:, src: s, b: wire_limits(0), edit fields: f.as_mut_slice(), edit data: d.as_mut_slice())
+	return e.code==code and e.value==value and f[0]==888
+
+pub fn test_wire_refusals() -> bool:
+	var f: FixedArray[u64, 9]=fixed_new()
+	for i in 0..<7:
+		f[i]=as_u64(i)
+	f[0]=2
+	f[7]=1
+	f[8]=4294967298
+	var dst: FixedArray[u8, 58]=fixed_new()
+	let enc=wire_encode(id: 0, fields: f.as_slice(), data: b"k\x07\x08", edit dst: dst.as_mut_slice())
+	if enc.code!=0 or enc.value!=57: return false
+	dst[0]=1
+	if not wire_failure(s: dst.as_slice(), message: false, code: 7, value: 1): return false
+	dst[0]=2
+	dst[57]=255
+	if not wire_failure(s: dst.as_slice(), message: false, code: 9, value: 1): return false
+	dst[46]=16
+	dst[47]=39
+	if not wire_failure(s: dst.as_slice(), message: false, code: 2, value: 10000): return false
+	if not wire_failure(s: b"\x02\x00\x63", message: true, code: 10, value: 99): return false
+	let bad=wire_variant(group: WIRE_OwnerLife, value: 250)
+	let good=wire_variant(group: WIRE_OwnerLife, value: 4)
+	return bad.code==11 and bad.value==250 and bad.limit==2 and good.code==0
+
+pub fn test_wire_extra_errors() -> bool:
+	if not wire_failure(s: b"\x02", message: true, code: 8, value: 0): return false
+	if not wire_failure(s: b"\x02\x00\x07abcdefgh\x03", message: true, code: 12, value: 3): return false
+	if not wire_failure(s: b"\x02\x00\x04abcdefghijklmnop\x01\x00\x00\x00\xff", message: true, code: 13, value: 0): return false
+	if not wire_failure(s: b"\x02\x00\x04abcdefghijklmnop\x01\x00\x00\x00", message: true, code: 3, value: 1): return false
+	let r=wire_variant(group: WIRE_StrictStateTag, value: 7)
+	return wire_valid(s: b"\xc2\x80", start: 0, n: 2) and r.code==11 and not wire_valid(s: b"\xed\xa0\x80", start: 0, n: 3)

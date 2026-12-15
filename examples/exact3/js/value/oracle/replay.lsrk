@@ -1,0 +1,82 @@
+fn jv_observe(op: u32, a, b: Slice[u8], edit buf: Arena[u8]) -> bool:
+	if op==1:
+		let x=jv_array_index(a)
+		if not jv_bit(edit buf:, flag: x.ok): return false
+		return jv_le(edit buf:, x: x.value, width: 8)
+	if op==2: return jv_json_to(s: a, edit buf:)
+	if op==3: return jv_num_text(edit buf:, tag: as_u32(a[0]), bits: jv_read(s: b, at: 0, width: 8))
+	if op==4 or op==5: return jv_decode_text(spec: a, s: b, envelope: op==5, lazy: false, projection: false, edit dst: buf)
+	if op==6: return jv_encode(spec: a, s: b, edit buf:)
+	if op==8 or op==9 or (op>=13 and op<=15): return jv_slab_probe(op:, spec: a, s: b, edit dst: buf)
+	if op==18:
+		var types: Arena[JvType]=arena_new(0)
+		var fields: Arena[JvField]=arena_new(0)
+		if not jv_types(ordered: false, s: a, edit types:, edit fields:): return false
+		return jv_bit(edit buf:, flag: jv_shape_equal(s: a, types:, fields:, a: jv_word(s: b, at: 0), b: jv_word(s: b, at: 4)))
+	if op==10: return jv_plan(s: a, query: b, edit buf:)
+	if op==17: return jv_source(a:, b:, edit dst: buf)
+	if op==11 or op==16: return jv_access(s: a, path: b, pointer: op==16, edit buf:)
+	return false
+
+@export_abi
+fn jv_vector(op: u32, a, b, want: Slice[u8]) -> bool:
+	var buf: Arena[u8]=arena_new(0)
+	if not jv_observe(op:, a:, b:, edit buf:): return false
+	return jv_bytes(pool: buf, at: 0, n: buf.len, s: want)
+
+fn jv_batch(s: Slice[u8]) -> bool:
+	var at: u32=0
+	for step in 0..<s.len:
+		if at==s.len: return true
+		let op=as_u32(s[at])
+		let x=jv_word(s:, at: at+1)
+		at+=5
+		let aa=s.tail(at)
+		let a=aa.take(x)
+		at+=x
+		let y=jv_word(s:, at:)
+		at+=4
+		let bb=s.tail(at)
+		let b=bb.take(y)
+		at+=y
+		let z=jv_word(s:, at:)
+		at+=4
+		let ww=s.tail(at)
+		let want=ww.take(z)
+		at+=z
+		if not jv_vector(op:, a:, b:, want:): return false
+	return at==s.len
+
+fn jv_cached(spec, s, want: Slice[u8], edit rows: Arena[JvRow], edit data: Arena[u8], again: bool, collide: bool) -> bool:
+	var buf: Arena[u8]=arena_new(0)
+	var hits: u32=0
+	if not jv_reuse(s:, spec:, edit rows:, edit data:, edit hits:, collide:, edit dst: buf): return false
+	if again and hits!=rows.len: return false
+	if not jv_put(edit buf:, x: rows.len): return false
+	return jv_bytes(pool: buf, at: 0, n: buf.len, s: want)
+
+@export_abi
+fn jv_sequence(s: Slice[u8], collide: bool) -> u32:
+	var rows: Arena[JvRow]=arena_new(0)
+	var data: Arena[u8]=arena_new(0)
+	var at: u32=0
+	for step in 0..<s.len:
+		if at==s.len: return 0
+		let again=s[at]!=0
+		let x=jv_word(s:, at: at+1)
+		at+=5
+		let aa=s.tail(at)
+		let a=aa.take(x)
+		at+=x
+		let y=jv_word(s:, at:)
+		at+=4
+		let bb=s.tail(at)
+		let b=bb.take(y)
+		at+=y
+		let z=jv_word(s:, at:)
+		at+=4
+		let ww=s.tail(at)
+		let want=ww.take(z)
+		at+=z
+		if not jv_cached(spec: a, s: b, want:, edit rows:, edit data:, again:, collide:): return step+1
+	return JV_END

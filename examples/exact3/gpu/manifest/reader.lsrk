@@ -1,9 +1,5 @@
 // Structural pass. Preserve the first error even when a field has
 // variable width. Never use a declared count as an allocation size.
-record GMReader:
-	p: u32
-	err: u32
-
 fn gm_take(s: Slice[u8], edit r: GMReader, n: u32) -> u32:
 	facets no_gc
 	let p=r.p

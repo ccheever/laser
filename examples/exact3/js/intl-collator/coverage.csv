@@ -1,0 +1,2 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+js/intl-collator/src/lib.rs,125,src,partial,2,blob.lsrk,Magic only including inline invalid blob

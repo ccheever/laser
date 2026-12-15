@@ -2,7 +2,7 @@
 // The first whitespace, next non-space and next line ending suffice for
 // the fallback destination rule even on thousands of nested failures.
 
-fn md_index(a: u32, b: u32, edit w: Slice[u32]) -> u32:
+fn md_index(a: u32, b: u32, edit w: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	var i=b
 	var spaceAt=b
@@ -11,68 +11,68 @@ fn md_index(a: u32, b: u32, edit w: Slice[u32]) -> u32:
 	while i>a:
 		i-=1
 		if md_ws(i:, w:): spaceAt=i
-		else if w[i]<128 or w[i]>=192: non=i
-		if w[i]==10 or w[i]==13: nl=i
-		w[w[MD_COL_NWS]+i]=spaceAt
-		w[w[MD_COL_NON]+i]=non
-		w[w[MD_COL_NL]+i]=nl
-		if w[i]==96 and (i+1==b or w[i+1]!=96):
+		else if w.read_u32_le(4*i)<128 or w.read_u32_le(4*i)>=192: non=i
+		if w.read_u32_le(4*i)==10 or w.read_u32_le(4*i)==13: nl=i
+		let _=md_store(i: w.read_u32_le(4*MD_COL_NWS)+i, x: spaceAt, edit w:)
+		let _=md_store(i: w.read_u32_le(4*MD_COL_NON)+i, x: non, edit w:)
+		let _=md_store(i: w.read_u32_le(4*MD_COL_NL)+i, x: nl, edit w:)
+		if w.read_u32_le(4*i)==96 and (i+1==b or w.read_u32_le(4*(i+1))!=96):
 			var j=i
-			while j>a and w[j-1]==96: j-=1
+			while j>a and w.read_u32_le(4*(j-1))==96: j-=1
 			let len=i+1-j
 			let ix=a+len-1
-			w[w[MD_COL_CLOSE]+j]=w[w[MD_COL_INDEX]+ix]
-			if len>1: w[w[MD_COL_CLOSE]+j+1]=w[w[MD_COL_INDEX]+ix-1]
-			w[w[MD_COL_INDEX]+ix]=j
+			let _=md_store(i: w.read_u32_le(4*MD_COL_CLOSE)+j, x: w.read_u32_le(4*(w.read_u32_le(4*MD_COL_INDEX)+ix)), edit w:)
+			if len>1: let _=md_store(i: w.read_u32_le(4*MD_COL_CLOSE)+j+1, x: w.read_u32_le(4*(w.read_u32_le(4*MD_COL_INDEX)+ix-1)), edit w:)
+			let _=md_store(i: w.read_u32_le(4*MD_COL_INDEX)+ix, x: j, edit w:)
 	var top: u32=0
 	var bracket: u32=0
 	var ignore: u32=0
 	i=a
 	while i<b:
-		let c=w[i]
+		let c=w.read_u32_le(4*i)
 		if c==92 and i>=ignore:
 			i+=2
 			continue
 		if c==40:
-			w[w[MD_COL_D]+i]=top
+			let _=md_store(i: w.read_u32_le(4*MD_COL_D)+i, x: top, edit w:)
 			top=i
 		else if c==41 and top!=0:
 			let x=top
-			top=w[w[MD_COL_D]+x]
-			w[w[MD_COL_D]+x]=i
+			top=w.read_u32_le(4*(w.read_u32_le(4*MD_COL_D)+x))
+			let _=md_store(i: w.read_u32_le(4*MD_COL_D)+x, x: i, edit w:)
 		if i>=ignore:
 			if c==96:
 				let n=md_run(a: i, b:, c:, w:)-i
-				ignore=md_max(a: i, b: w[w[MD_COL_CLOSE]+i])+n
+				ignore=md_max(a: i, b: w.read_u32_le(4*(w.read_u32_le(4*MD_COL_CLOSE)+i)))+n
 			else if c==91:
-				w[w[MD_COL_BR]+i]=bracket
+				let _=md_store(i: w.read_u32_le(4*MD_COL_BR)+i, x: bracket, edit w:)
 				bracket=i
 			else if c==93 and bracket!=0:
 				let x=bracket
-				bracket=w[w[MD_COL_BR]+x]
-				w[w[MD_COL_BR]+x]=i
+				bracket=w.read_u32_le(4*(w.read_u32_le(4*MD_COL_BR)+x))
+				let _=md_store(i: w.read_u32_le(4*MD_COL_BR)+x, x: i, edit w:)
 		i+=1
 	while top!=0:
 		let j=top
-		top=w[w[MD_COL_D]+j]
-		w[w[MD_COL_D]+j]=0
+		top=w.read_u32_le(4*(w.read_u32_le(4*MD_COL_D)+j))
+		let _=md_store(i: w.read_u32_le(4*MD_COL_D)+j, x: 0, edit w:)
 	while bracket!=0:
 		let j=bracket
-		bracket=w[w[MD_COL_BR]+j]
-		w[w[MD_COL_BR]+j]=0
+		bracket=w.read_u32_le(4*(w.read_u32_le(4*MD_COL_BR)+j))
+		let _=md_store(i: w.read_u32_le(4*MD_COL_BR)+j, x: 0, edit w:)
 	return b
 
-fn md_punctuation(i: u32, w: Slice[u32]) -> bool:
+fn md_punctuation(i: u32, w: Slice[u8]) -> bool:
 	facets no_gc, fuel
-	if w[i]<128: return md_punct(c: w[i])
+	if w.read_u32_le(4*i)<128: return md_punct(c: w.read_u32_le(4*i))
 	if md_ws(i:, w:): return false
-	var c=w[i]&31
+	var c=w.read_u32_le(4*i)&31
 	let stop=md_next(i:, w:)
-	if stop-i==3: c=w[i]&15
-	if stop-i==4: c=w[i]&7
+	if stop-i==3: c=w.read_u32_le(4*i)&15
+	if stop-i==4: c=w.read_u32_le(4*i)&7
 	var j=i+1
 	while j<stop:
-		c=(c<<6)|(w[j]&63)
+		c=(c<<6)|(w.read_u32_le(4*j)&63)
 		j+=1
 	var lo: u32=0
 	var hi=MD_ALPHA.len/4
@@ -82,147 +82,147 @@ fn md_punctuation(i: u32, w: Slice[u32]) -> bool:
 		else: hi=m
 	return lo%2==0
 
-fn md_paint(a: u32, b: u32, k: u32, h: u32, edit w: Slice[u32]) -> u32:
+fn md_paint(a: u32, b: u32, k: u32, h: u32, edit w: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	for i in a..<b:
-		w[w[MD_COL_F]+i]=w[w[MD_COL_F]+i]|k
-		if h!=0 and (w[w[MD_COL_BEST]+i]==0 or w[w[MD_COL_BEST]+i]>b-a):
-			w[w[MD_COL_TARGET]+i]=h
-			w[w[MD_COL_BEST]+i]=b-a
+		let _=md_store(i: w.read_u32_le(4*MD_COL_F)+i, x: w.read_u32_le(4*(w.read_u32_le(4*MD_COL_F)+i))|k, edit w:)
+		if h!=0 and (w.read_u32_le(4*(w.read_u32_le(4*MD_COL_BEST)+i))==0 or w.read_u32_le(4*(w.read_u32_le(4*MD_COL_BEST)+i))>b-a):
+			let _=md_store(i: w.read_u32_le(4*MD_COL_TARGET)+i, x: h, edit w:)
+			let _=md_store(i: w.read_u32_le(4*MD_COL_BEST)+i, x: b-a, edit w:)
 	return b
 
-fn md_construct(a: u32, x: u32, y: u32, b: u32, k: u32, h: u32, edit w: Slice[u32]) -> u32:
+fn md_construct(a: u32, x: u32, y: u32, b: u32, k: u32, h: u32, edit w: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	if md_find(a: y, b:, c: 10, w:)==b and md_find(a: y, b:, c: 13, w:)==b:
 		let _=md_hide(a:, b: x, edit w:)
 		let _=md_hide(a: y, b:, edit w:)
 	let _=md_paint(a: x, b: y, k:, h:, edit w:)
-	let p=w[MD_CON]+w[MD_NC]*MD_CS
-	w[MD_NC]+=1
-	w[p]=a
-	w[p+1]=x
-	w[p+2]=y
-	w[p+3]=b
-	w[p+4]=k
-	w[p+5]=h
+	let p=w.read_u32_le(4*MD_CON)+w.read_u32_le(4*MD_NC)*MD_CS
+	let _=md_store(i: MD_NC, x: w.read_u32_le(4*MD_NC)+(1), edit w:)
+	let _=md_store(i: p, x: a, edit w:)
+	let _=md_store(i: p+1, x: x, edit w:)
+	let _=md_store(i: p+2, x: y, edit w:)
+	let _=md_store(i: p+3, x: b, edit w:)
+	let _=md_store(i: p+4, x: k, edit w:)
+	let _=md_store(i: p+5, x: h, edit w:)
 	if k==16 or k==32:
-		if md_starts(a: y, b: w[MD_END], pat: b"](", w:): w[w[MD_COL_LINKROW]+a]=p
+		if md_starts(a: y, b: w.read_u32_le(4*MD_END), pat: b"](", w:): let _=md_store(i: w.read_u32_le(4*MD_COL_LINKROW)+a, x: p, edit w:)
 	return b
 
-fn md_delimiter(i: u32, j: u32, a: u32, b: u32, edit w: Slice[u32]) -> u32:
+fn md_delimiter(i: u32, j: u32, a: u32, b: u32, edit w: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	let before=md_prev(i:, w:)
-	let lspace=i==a or md_ws(i: before, w:)
+	let lspace=i==a or w.read_u32_le(4*(w.read_u32_le(4*MD_COL_CONTENT)+i))!=0 or md_ws(i: before, w:)
 	let rspace=j==b or md_ws(i: j, w:)
-	let lp=i>a and md_punctuation(i: before, w:)
+	let lp=i>a and w.read_u32_le(4*(w.read_u32_le(4*MD_COL_CONTENT)+i))==0 and md_punctuation(i: before, w:)
 	let rp=j<b and md_punctuation(i: j, w:)
 	let l=not rspace and (not rp or lspace or lp)
 	let r=not lspace and (not lp or rspace or rp)
-	let can=l and (w[i]!=95 or not r or lp)
-	let close=r and (w[i]!=95 or not l or rp)
-	w[w[MD_COL_FLAGS]+i]=md_bit(x: can)+2*md_bit(x: close)
-	w[w[MD_COL_DEL]+i]=j-i
-	w[w[MD_COL_TOPS]+i]=j-i
-	w[w[MD_COL_FIRST]+i]=i
+	let can=l and (w.read_u32_le(4*i)!=95 or not r or lp)
+	let close=r and (w.read_u32_le(4*i)!=95 or not l or rp)
+	let _=md_store(i: w.read_u32_le(4*MD_COL_FLAGS)+i, x: md_bit(x: can)+2*md_bit(x: close), edit w:)
+	let _=md_store(i: w.read_u32_le(4*MD_COL_DEL)+i, x: j-i, edit w:)
+	let _=md_store(i: w.read_u32_le(4*MD_COL_TOPS)+i, x: j-i, edit w:)
+	let _=md_store(i: w.read_u32_le(4*MD_COL_FIRST)+i, x: i, edit w:)
 	return i
 // Keep one lower bound per delimiter shape, clipped after each pop.
 
-fn md_emphasis(first: u32, frame: u32, edit w: Slice[u32]) -> u32:
+fn md_emphasis(first: u32, frame: u32, edit w: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	var active: u32=0
 	var i=first
 	while i!=0:
-		var shape=frame+8+w[w[MD_COL_TOPS]+i]%3+3*(w[w[MD_COL_FLAGS]+i]&1)
-		if w[i]==95: shape+=6
-		if w[i]==126: shape+=12
-		while w[w[MD_COL_FLAGS]+i]>=2 and w[w[MD_COL_DEL]+i]!=0:
+		var shape=frame+8+w.read_u32_le(4*(w.read_u32_le(4*MD_COL_TOPS)+i))%3+3*(w.read_u32_le(4*(w.read_u32_le(4*MD_COL_FLAGS)+i))&1)
+		if w.read_u32_le(4*i)==95: shape+=6
+		if w.read_u32_le(4*i)==126: shape+=12
+		while w.read_u32_le(4*(w.read_u32_le(4*MD_COL_FLAGS)+i))>=2 and w.read_u32_le(4*(w.read_u32_le(4*MD_COL_DEL)+i))!=0:
 			var o=active
-			while o!=0 and o>=w[shape]:
-				let thirds=(w[w[MD_COL_FLAGS]+o]==3 or w[w[MD_COL_FLAGS]+i]==3) and (w[w[MD_COL_TOPS]+o]+w[w[MD_COL_TOPS]+i])%3==0 and w[w[MD_COL_TOPS]+o]%3!=0
-				if w[o]==w[i] and (w[w[MD_COL_FLAGS]+o]&1)!=0 and not thirds: break
-				o=w[w[MD_COL_OPEN]+o]
-			if o==0 or o<w[shape]:
-				w[shape]=i
+			while o!=0 and o>=w.read_u32_le(4*shape):
+				let thirds=(w.read_u32_le(4*(w.read_u32_le(4*MD_COL_FLAGS)+o))==3 or w.read_u32_le(4*(w.read_u32_le(4*MD_COL_FLAGS)+i))==3) and (w.read_u32_le(4*(w.read_u32_le(4*MD_COL_TOPS)+o))+w.read_u32_le(4*(w.read_u32_le(4*MD_COL_TOPS)+i)))%3==0 and w.read_u32_le(4*(w.read_u32_le(4*MD_COL_TOPS)+o))%3!=0
+				if w.read_u32_le(4*o)==w.read_u32_le(4*i) and (w.read_u32_le(4*(w.read_u32_le(4*MD_COL_FLAGS)+o))&1)!=0 and not thirds: break
+				o=w.read_u32_le(4*(w.read_u32_le(4*MD_COL_OPEN)+o))
+			if o==0 or o<w.read_u32_le(4*shape):
+				let _=md_store(i: shape, x: i, edit w:)
 				break
-			let width=1+md_bit(x: w[w[MD_COL_DEL]+o]>=2 and w[w[MD_COL_DEL]+i]>=2)
+			let width=1+md_bit(x: w.read_u32_le(4*(w.read_u32_le(4*MD_COL_DEL)+o))>=2 and w.read_u32_le(4*(w.read_u32_le(4*MD_COL_DEL)+i))>=2)
 			var k=3-width
-			if w[i]==126: k=MD_STRIKE
-			let x=w[w[MD_COL_FIRST]+o]+w[w[MD_COL_DEL]+o]
-			let y=w[w[MD_COL_FIRST]+i]
+			if w.read_u32_le(4*i)==126: k=MD_STRIKE
+			let x=w.read_u32_le(4*(w.read_u32_le(4*MD_COL_FIRST)+o))+w.read_u32_le(4*(w.read_u32_le(4*MD_COL_DEL)+o))
+			let y=w.read_u32_le(4*(w.read_u32_le(4*MD_COL_FIRST)+i))
 			let _=md_construct(a: x-width, x:, y:, b: y+width, k:, h: 0, edit w:)
-			w[w[MD_COL_DEL]+o]=w[w[MD_COL_DEL]+o]-width
-			w[w[MD_COL_DEL]+i]=w[w[MD_COL_DEL]+i]-width
-			w[w[MD_COL_FIRST]+i]=y+width
+			let _=md_store(i: w.read_u32_le(4*MD_COL_DEL)+o, x: w.read_u32_le(4*(w.read_u32_le(4*MD_COL_DEL)+o))-width, edit w:)
+			let _=md_store(i: w.read_u32_le(4*MD_COL_DEL)+i, x: w.read_u32_le(4*(w.read_u32_le(4*MD_COL_DEL)+i))-width, edit w:)
+			let _=md_store(i: w.read_u32_le(4*MD_COL_FIRST)+i, x: y+width, edit w:)
 			active=o
-			if w[w[MD_COL_DEL]+o]==0: active=w[w[MD_COL_OPEN]+o]
+			if w.read_u32_le(4*(w.read_u32_le(4*MD_COL_DEL)+o))==0: active=w.read_u32_le(4*(w.read_u32_le(4*MD_COL_OPEN)+o))
 			for t in 0..<18:
 				let key=frame+8+t
-				if w[key]>active: w[key]=active
-		if w[w[MD_COL_DEL]+i]!=0:
-			w[w[MD_COL_OPEN]+i]=active
+				if w.read_u32_le(4*key)>active: let _=md_store(i: key, x: active, edit w:)
+		if w.read_u32_le(4*(w.read_u32_le(4*MD_COL_DEL)+i))!=0:
+			let _=md_store(i: w.read_u32_le(4*MD_COL_OPEN)+i, x: active, edit w:)
 			active=i
-		i=w[w[MD_COL_CHAIN]+i]
+		i=w.read_u32_le(4*(w.read_u32_le(4*MD_COL_CHAIN)+i))
 	return active
 
-fn md_foot(i: u32, j: u32, b: u32, img: bool, w: Slice[u32]) -> bool:
+fn md_foot(i: u32, j: u32, b: u32, img: bool, w: Slice[u8]) -> bool:
 	facets no_gc, fuel
-	return not img and (j+1==b or w[j+1]!=40) and j>i+2 and w[i+1]==94 and w[w[MD_COL_NWS]+i]>=j
+	return not img and (j+1==b or w.read_u32_le(4*(j+1))!=40) and j>i+2 and w.read_u32_le(4*(i+1))==94 and w.read_u32_le(4*(w.read_u32_le(4*MD_COL_NWS)+i))>=j
 
-fn md_link_end(j: u32, b: u32, edit w: Slice[u32]) -> u32:
+fn md_link_end(j: u32, b: u32, edit w: Slice[u8]) -> u32:
 	facets no_gc, fuel
-	if j==0 or j+1>=b or w[j+1]!=40: return 0
+	if j==0 or j+1>=b or w.read_u32_le(4*(j+1))!=40: return 0
 	return md_destination(a: j+2, b:, mode: 0, edit w:)
 
-fn md_frame_init(f: u32, a: u32, b: u32, edit w: Slice[u32]) -> u32:
+fn md_frame_init(f: u32, a: u32, b: u32, edit w: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	for t in 0..<26:
-		w[f+t]=0
-	w[f]=a
-	w[f+1]=b
+		let _=md_store(i: f+t, x: 0, edit w:)
+	let _=md_store(i: f, x: a, edit w:)
+	let _=md_store(i: f+1, x: b, edit w:)
 	return a
 // Explicit label stack. Child constructs and their emphasis are published
 // before the enclosing link, with at most 32 active label scans.
 
-fn md_scan(a: u32, b: u32, edit w: Slice[u32]) -> u32:
+fn md_scan(a: u32, b: u32, edit w: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	if a>=b: return 0
 	let _=md_index(a:, b:, edit w:)
 	let _=md_cm_index(a:, b:, edit w:)
-	w[MD_BASE]=a
-	w[MD_HI]=b
-	w[MD_CMTOP]=0
-	w[MD_FLOOR]=0
-	w[MD_SKIP]=0
-	w[MD_CACHE]=0
-	w[MD_AUTO]=0
-	w[MD_MAIL]=0
-	var f=w[MD_TEMP]
+	let _=md_store(i: MD_BASE, x: a, edit w:)
+	let _=md_store(i: MD_HI, x: b, edit w:)
+	let _=md_store(i: MD_CMTOP, x: 0, edit w:)
+	let _=md_store(i: MD_FLOOR, x: 0, edit w:)
+	let _=md_store(i: MD_SKIP, x: 0, edit w:)
+	let _=md_store(i: MD_CACHE, x: 0, edit w:)
+	let _=md_store(i: MD_AUTO, x: 0, edit w:)
+	let _=md_store(i: MD_MAIL, x: 0, edit w:)
+	var f=w.read_u32_le(4*MD_TEMP)
 	var i=md_frame_init(f:, a:, b:, edit w:)
 	var depth: u32=0
 	while true:
-		let lo=w[f]
-		let hi=w[f+1]
+		let lo=w.read_u32_le(4*f)
+		let hi=w.read_u32_le(4*(f+1))
 		if i>=hi:
-			let _=md_emphasis(first: w[f+2], frame: f, edit w:)
+			let _=md_emphasis(first: w.read_u32_le(4*(f+2)), frame: f, edit w:)
 			if depth==0: break
 			depth-=1
 			f-=32
-			i=md_construct(a: w[f+4], x: lo, y: hi, b: w[f+5], k: MD_LINK, h: w[f+6], edit w:)
-			if depth==0: let _=md_track(a: w[f+4], b: i, edit w:)
+			i=md_construct(a: w.read_u32_le(4*(f+4)), x: lo, y: hi, b: w.read_u32_le(4*(f+5)), k: MD_LINK, h: w.read_u32_le(4*(f+6)), edit w:)
+			if depth==0: let _=md_track(a: w.read_u32_le(4*(f+4)), b: i, edit w:)
 			continue
-		let c=w[i]
+		let c=w.read_u32_le(4*i)
 		var j=i+1
-		let img=c==33 and j<hi and w[j]==91
-		if c==92 and j<hi and md_punct(c: w[j]):
-			w[w[MD_COL_H]+i]=1
+		let img=c==33 and j<hi and w.read_u32_le(4*j)==91
+		if c==92 and j<hi and md_punct(c: w.read_u32_le(4*j)):
+			let _=md_store(i: w.read_u32_le(4*MD_COL_H)+i, x: 1, edit w:)
 			j+=1
 		else if c==96:
 			j=md_run(a: i, b: hi, c:, w:)
-			let close=w[w[MD_COL_CLOSE]+i]
+			let close=w.read_u32_le(4*(w.read_u32_le(4*MD_COL_CLOSE)+i))
 			if close!=0 and close+(j-i)<=hi:
 				var x=j
 				var y=close
-				if w[x]==32 and w[y-1]==32 and md_run(a: x, b: y, c: 32, w:)<y:
+				if w.read_u32_le(4*x)==32 and w.read_u32_le(4*(y-1))==32 and md_run(a: x, b: y, c: 32, w:)<y:
 					x+=1
 					y-=1
 				j=md_construct(a: i, x:, y:, b: close+(j-i), k: MD_CODE, h: 0, edit w:)
@@ -230,26 +230,26 @@ fn md_scan(a: u32, b: u32, edit w: Slice[u32]) -> u32:
 			let end=md_auto(i:, b: hi, edit w:)
 			if end>0:
 				let h=md_put(c: 0, edit w:)
-				if w[MD_AUX]==0: let _=md_lit(s: b"mailto:", edit w:)
+				if w.read_u32_le(4*MD_AUX)==0: let _=md_lit(s: b"mailto:", edit w:)
 				let _=md_copy(a: i+1, b: end, edit w:)
 				let _=md_done(p: h, edit w:)
 				j=md_construct(a: i, x: i+1, y: end, b: end+1, k: MD_LINK, h:, edit w:)
 		else if img or c==91:
 			let open=i+md_bit(x: img)
-			let close=w[w[MD_COL_BR]+open]
+			let close=w.read_u32_le(4*(w.read_u32_le(4*MD_COL_BR)+open))
 			if close!=0 and close<hi:
 				if md_foot(i: open, j: close, b: hi, img:, w:):
 					j=md_replace(a: i, b: close+1, k: 7, edit w:)
 				else:
 					let end=md_link_end(j: close, b: hi, edit w:)
 					if end!=0:
-						let target=md_decode_target(a: w[MD_SA], b: w[MD_SB], edit w:)
+						let target=md_decode_target(a: w.read_u32_le(4*MD_SA), b: w.read_u32_le(4*MD_SB), edit w:)
 						if img or depth>=31:
 							j=md_construct(a: i, x: open+1, y: close, b: end+1, k: MD_LINK+16*md_bit(x: img), h: target, edit w:)
 						else:
-							w[f+4]=i
-							w[f+5]=end+1
-							w[f+6]=target
+							let _=md_store(i: f+4, x: i, edit w:)
+							let _=md_store(i: f+5, x: end+1, edit w:)
+							let _=md_store(i: f+6, x: target, edit w:)
 							depth+=1
 							f+=32
 							i=md_frame_init(f:, a: open+1, b: close, edit w:)
@@ -262,12 +262,12 @@ fn md_scan(a: u32, b: u32, edit w: Slice[u32]) -> u32:
 			j=md_run(a: i, b: hi, c:, w:)
 			if c!=126 or j-i==2:
 				let _=md_delimiter(i:, j:, a: lo, b: hi, edit w:)
-				let last=w[f+3]
-				if last==0: w[f+2]=i
-				else: w[w[MD_COL_CHAIN]+last]=i
-				w[f+3]=i
+				let last=w.read_u32_le(4*(f+3))
+				if last==0: let _=md_store(i: f+2, x: i, edit w:)
+				else: let _=md_store(i: w.read_u32_le(4*MD_COL_CHAIN)+last, x: i, edit w:)
+				let _=md_store(i: f+3, x: i, edit w:)
 		if depth==0:
-			if i<w[MD_SKIP] and j>w[MD_SKIP]: let _=md_track(a: w[MD_SKIP], b: j, edit w:)
-			else if i>=w[MD_SKIP] and (c==60 or c==91 or c==93 or img): let _=md_track(a: i, b: j, edit w:)
+			if i<w.read_u32_le(4*MD_SKIP) and j>w.read_u32_le(4*MD_SKIP): let _=md_track(a: w.read_u32_le(4*MD_SKIP), b: j, edit w:)
+			else if i>=w.read_u32_le(4*MD_SKIP) and (c==60 or c==91 or c==93 or img): let _=md_track(a: i, b: j, edit w:)
 		i=j
-	return w[MD_NC]
+	return w.read_u32_le(4*MD_NC)
