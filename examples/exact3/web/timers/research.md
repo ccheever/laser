@@ -121,3 +121,39 @@ A single targeted edit must trigger an assertion after its unchanged
 control passes. The separate kmutate sample uses seed 1172 and a limit
 of 40 per implementation file. Mutant modules include the called base
 definitions verbatim. Full unmutated replay uses actual module imports.
+
+All 27 targeted changes failed their assertions. Of 150 sampled edits,
+146 were refused and four had equivalent behavior for all reachable
+calls. The repeat run agreed with [the review](mutation-survivors.tsv).
+All 30 instrumentation edits were tried. The sample covered 40 of 642
+clock edits, 40 of 814 wall edits and 40 of 68 writer edits. An earlier
+review table failed after the new import moved three lines and introduced
+the signedness edit. No timeout or unreviewed survival counts as a pass.
+
+## Integration attempts
+
+Both assigned targets passed 11/11 on stock Rust and again with K.
+The single root-repeat case builds through K and drives the matching
+runner trace. The clock file also runs two size helpers and two runner
+traces without a web call. Its fixture plans are in the vector set but
+the whole Rust test row stays at zero.
+
+A preliminary exact-session-web library run had 6 passes and 62 failures
+including denied loopback servers. I stopped the superseded CLI stage
+during its nested builds when switching to the base formatter. See
+[the library output](oracle/failures/session-before-base.txt). After
+switching trees the generated comparison encountered
+[an E0463 for exact_delivery](oracle/failures/delivery-cache.txt).
+A targeted offline Cargo clean for exact-delivery and rebuild passed
+both generated tests, including all 15 bypass checks.
+
+The final dependent is the lead's routes crate. Two tests write reports
+directly under the workspace target directory even when CARGO_TARGET_DIR
+is elsewhere. The [initial run](oracle/failures/routes-before-target.txt)
+failed those two writes. Creating the directory in the scratch workspace
+and retrying the unchanged suite yielded 85 passes, 6 failures and 21
+ignored. The [six failures](oracle/failures/exact-web-routes-check.txt)
+have the same names as [stock](../oracle/failures/stock-exact-web-routes-check.txt).
+The declared split check fails earlier here because Bun cannot resolve
+rolldown/parseAst. The other failures concern missing regional records,
+a keyboard seed, a Bun publication suite and a source line limit.
