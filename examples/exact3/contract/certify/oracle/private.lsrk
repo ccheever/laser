@@ -447,3 +447,19 @@ pub fn test_cc_hook_target() -> bool:
 	h[89]=120
 	let v=cc_hook(edit h: h.as_mut_slice(), edit check: check.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit errors: errors.as_mut_slice(), st: 102, s: 92)
 	return v==1 and h[13]==0 and h[1]==118
+
+// A result can fit the exact integer range after cancellation even when
+// one input is already outside it. Reject before constructing the proof.
+pub fn test_cc_unsafe_operand() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u32, 256]=fixed_new()
+	h[1]=100
+	h[90]=1
+	h[91]=94
+	h[92]=0
+	h[95]=2097152
+	h[96]=1
+	h[97]=99
+	h[99]=1
+	let v=cc_arith(edit h: h.as_mut_slice(), st: 80, op: 1, x: 90, y: 96)
+	return v==0 and h[3]!=0 and h[85]==0 and h[2]==0
