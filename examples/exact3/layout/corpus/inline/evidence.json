@@ -41,10 +41,152 @@
     "residual": 311
   },
   "wasm_tests": 172,
+  "mutations": {
+    "nested edge": {
+      "was": "padding=900",
+      "became": "padding=899",
+      "failed": 2,
+      "total": 6
+    },
+    "space remainder": {
+      "was": "extra=387",
+      "became": "extra=386",
+      "failed": 3,
+      "total": 8
+    },
+    "first height": {
+      "was": "if i>=12:",
+      "became": "if i>=13:",
+      "failed": 1,
+      "total": 10
+    },
+    "mixed direction": {
+      "was": "i: as_i32(index), d: 1",
+      "became": "i: as_i32(index), d: 0",
+      "failed": 1,
+      "total": 3
+    },
+    "atomic threshold": {
+      "was": "width+=atom+1",
+      "became": "width+=atom+2",
+      "failed": 4,
+      "total": 12
+    },
+    "empty margin": {
+      "was": "key: LCI_ML, value: 4)",
+      "became": "key: LCI_ML, value: 5)",
+      "failed": 5,
+      "total": 7
+    },
+    "trailing count": {
+      "was": "a: 1, b: 7, c: 31",
+      "became": "a: 1, b: 7, c: 30",
+      "failed": 2,
+      "total": 6
+    },
+    "offset": {
+      "was": "-17+40*(a-8)",
+      "became": "-17+39*(a-8)",
+      "failed": 1,
+      "total": 8
+    },
+    "pre-wrap width": {
+      "was": "font*64*6+31",
+      "became": "font*64*6+32",
+      "failed": 5,
+      "total": 7
+    },
+    "justify width": {
+      "was": "a: 3201",
+      "became": "a: 3202",
+      "failed": 3,
+      "total": 5
+    },
+    "break policy": {
+      "was": "b\"BreakAll\"",
+      "became": "b\"KeepAll\"",
+      "failed": 6,
+      "total": 14
+    },
+    "gap distribution": {
+      "was": "293*gaps",
+      "became": "292*gaps",
+      "failed": 4,
+      "total": 6
+    },
+    "negative margin": {
+      "was": "20-26*((k-14)/2)",
+      "became": "20-25*((k-14)/2)",
+      "failed": 3,
+      "total": 16
+    },
+    "continuation": {
+      "was": "let continues=j%2==1",
+      "became": "let continues=j%2==0",
+      "failed": 18,
+      "total": 56
+    },
+    "placed group": {
+      "was": "if k==8:\n\t\t\tlet _=lci_node",
+      "became": "if k==9:\n\t\t\tlet _=lci_node",
+      "failed": 17,
+      "total": 20
+    },
+    "mixed LTR": {
+      "was": "i: as_i32(index), d: 0",
+      "became": "i: as_i32(index), d: 1",
+      "failed": 1,
+      "total": 3
+    },
+    "short refusal": {
+      "was": ">dst.len: return -1",
+      "became": ">dst.len: return -2",
+      "failed": 6,
+      "total": 8
+    },
+    "last index": {
+      "was": "index<64:",
+      "became": "index<63:",
+      "failed": 1,
+      "total": 8
+    },
+    "font tag": {
+      "was": "LCI_FONT: i32=23",
+      "became": "LCI_FONT: i32=24",
+      "failed": 6,
+      "total": 8
+    },
+    "property order": {
+      "was": "w[pos]<key",
+      "became": "w[pos]>key",
+      "failed": 6,
+      "total": 8
+    }
+  },
   "commands": [
     "laser test $TMPDIR/replay.lsrk --json",
     "laser build $TMPDIR/inline.lsrk --release --lean --static-lib $TMPDIR/native/libinline.a --emit-abi $TMPDIR/native --json",
     "laser build $TMPDIR/wasmcheck.lsrk --release --lean --target=wasm32 -o $TMPDIR/wasmcheck.wasm --json",
-    "node oracle/wasm.js $TMPDIR/wasmcheck.wasm"
+    "node oracle/wasm.js $TMPDIR/wasmcheck.wasm",
+    "laser test $TMPDIR/replay.lsrk --json",
+    "laser test $TMPDIR/replay.lsrk --json",
+    "laser test $TMPDIR/replay.lsrk --json",
+    "laser test $TMPDIR/replay.lsrk --json",
+    "laser test $TMPDIR/replay.lsrk --json",
+    "laser test $TMPDIR/replay.lsrk --json",
+    "laser test $TMPDIR/replay.lsrk --json",
+    "laser test $TMPDIR/replay.lsrk --json",
+    "laser test $TMPDIR/replay.lsrk --json",
+    "laser test $TMPDIR/replay.lsrk --json",
+    "laser test $TMPDIR/replay.lsrk --json",
+    "laser test $TMPDIR/replay.lsrk --json",
+    "laser test $TMPDIR/replay.lsrk --json",
+    "laser test $TMPDIR/replay.lsrk --json",
+    "laser test $TMPDIR/replay.lsrk --json",
+    "laser test $TMPDIR/replay.lsrk --json",
+    "laser test $TMPDIR/replay.lsrk --json",
+    "laser test $TMPDIR/replay.lsrk --json",
+    "laser test $TMPDIR/replay.lsrk --json",
+    "laser test $TMPDIR/replay.lsrk --json"
   ]
 }

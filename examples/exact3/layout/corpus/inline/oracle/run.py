@@ -10,7 +10,7 @@ import sys
 BASE=Path(__file__).resolve().parents[1]
 PARENT=Path(os.environ.get('LC_PARENT',BASE.parent/'oracle')).resolve()
 sys.path.insert(0,str(PARENT))
-from check import COMMANDS, OUT, RUST, join, native, run, test, wasm, words
+from check import COMMANDS, OUT, RUST, join, native, run, test, wasm, words, raw
 
 FAMILIES={0: 'inline', 1: 'justify_spaces', 2: 'leading', 3: 'leading', 4: 'bidi_wrap', 5: 'bidi_pieces', 6: 'trailing_space', 7: 'vertical_align', 8: 'wrapping', 9: 'wrapping', 10: 'wrapping', 11: 'wrapping', 12: 'repairs', 13: 'paragraph_edges', 14: 'paragraph_edges'}
 
@@ -41,6 +41,14 @@ def replay(groups):
     return Path('oracle/replay.lsrk').read_text()+'\n'+body,len(tests),counts
 
 
+def comparisons():
+    checks=Path('oracle/compare.lsrk').read_text()
+    for i,line in enumerate(lzma.open('oracle/digests.jsonl.xz')):
+        family,page,extra,html,digest=json.loads(line)
+        checks+=f'\npub fn test_lc_inline_hash_{i}() -> bool:\n\tfacets fuel\n\treturn lci_digest_check(family: {raw(family)}, page: {raw(page)}, extra: {raw(bytes(extra))}, html: {raw(html)}, expected: {raw(digest)})\n'
+    return checks
+
+
 def main():
     mode=sys.argv[1:] or ['full']
     src=sources()
@@ -54,6 +62,9 @@ def main():
         data=harvest()
         assert data==lzma.decompress(Path('oracle/cases.jsonl.xz').read_bytes())
     tests,n,counts=replay([*FAMILIES,15])
+    checks=comparisons()
+    tests+='\n'+checks
+    n+=checks.count('pub fn test_')
     report={'compiler_pin':os.environ['K_PIN'],'exact3_pin':os.environ['EXACT3_PIN'],
             'host':platform.platform(),'families':counts,'cases':sum(counts.values())}
     report['replay']=test(src+'\n'+tests,n)
@@ -67,6 +78,8 @@ def main():
     report['wasm_tests']=int(run('node','oracle/wasm.js',script.with_suffix('.wasm')))
     assert report['wasm_tests']==n
     os.chdir(BASE)
+    from challenge import challenge
+    report['mutations']=challenge(src.split('// Adapted from Laser std/sha256')[0],replay)
     report['commands']=COMMANDS
     (BASE/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')
 

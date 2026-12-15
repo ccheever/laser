@@ -1,14 +1,14 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-layout/corpus/src/controls/bidi_pieces.rs,122,src,complete,1,inline/bidi_pieces.lsrk inline/tape.lsrk inline/cases.lsrk,Generator and tree publication replayed. Mutation gate pending.
-layout/corpus/src/controls/bidi_wrap.rs,78,src,complete,1,inline/bidi_wrap.lsrk inline/tape.lsrk inline/cases.lsrk,Generator and tree publication replayed. Mutation gate pending.
-layout/corpus/src/controls/inline.rs,260,src,partial,1,inline/inline.lsrk inline/tape.lsrk inline/cases.lsrk,All 44 pieces. Comparison and kept-row logic pending.
-layout/corpus/src/controls/justify_spaces.rs,64,src,complete,1,inline/justify_spaces.lsrk inline/tape.lsrk inline/cases.lsrk,Generator and tree publication replayed. Mutation gate pending.
-layout/corpus/src/controls/leading.rs,91,src,complete,1,inline/leading.lsrk inline/tape.lsrk inline/cases.lsrk,Generator and tree publication replayed. Mutation gate pending.
-layout/corpus/src/controls/paragraph_edges.rs,490,src,partial,1,inline/paragraph_edges.lsrk inline/tape.lsrk inline/cases.lsrk,All 854 trees. Digest and capture checks pending.
+layout/corpus/src/controls/bidi_pieces.rs,122,src,complete,2,inline/bidi_pieces.lsrk inline/tape.lsrk inline/cases.lsrk,Every generated case matched the Rust name and whole tree. Targeted and sampled mutations refused.
+layout/corpus/src/controls/bidi_wrap.rs,78,src,complete,2,inline/bidi_wrap.lsrk inline/tape.lsrk inline/cases.lsrk,Every generated case matched the Rust name and whole tree. Targeted and sampled mutations refused.
+layout/corpus/src/controls/inline.rs,260,src,partial,2,inline/inline.lsrk inline/tape.lsrk inline/cases.lsrk inline/compare.lsrk,Generation and digest in K. Host drives browser captures and invokes other groups through Rust.
+layout/corpus/src/controls/justify_spaces.rs,64,src,complete,2,inline/justify_spaces.lsrk inline/tape.lsrk inline/cases.lsrk,Every generated case matched the Rust name and whole tree. Targeted and sampled mutations refused.
+layout/corpus/src/controls/leading.rs,91,src,complete,2,inline/leading.lsrk inline/tape.lsrk inline/cases.lsrk,Every generated case matched the Rust name and whole tree. Targeted and sampled mutations refused.
+layout/corpus/src/controls/paragraph_edges.rs,490,src,partial,2,inline/paragraph_edges.lsrk inline/tape.lsrk inline/cases.lsrk inline/compare.lsrk,Generation and digest in K. Host drives browser captures and invokes other groups through Rust.
 layout/corpus/src/controls/paragraph_runs.rs,234,src,untouched,0,,Awaiting differential replay
-layout/corpus/src/controls/repairs.rs,412,src,complete,1,inline/repairs.lsrk inline/tape.lsrk inline/cases.lsrk,Generator and tree publication replayed. Mutation gate pending.
+layout/corpus/src/controls/repairs.rs,412,src,complete,2,inline/repairs.lsrk inline/tape.lsrk inline/cases.lsrk,Every generated case matched the Rust name and whole tree. Targeted and sampled mutations refused.
 layout/corpus/src/controls/seeds.rs,175,src,untouched,0,,Awaiting differential replay
 layout/corpus/src/controls/text_properties.rs,131,src,untouched,0,,Awaiting differential replay
-layout/corpus/src/controls/trailing_space.rs,80,src,complete,1,inline/trailing_space.lsrk inline/tape.lsrk inline/cases.lsrk,Generator and tree publication replayed. Mutation gate pending.
-layout/corpus/src/controls/vertical_align.rs,116,src,complete,1,inline/vertical_align.lsrk inline/tape.lsrk inline/cases.lsrk,Generator and tree publication replayed. Mutation gate pending.
-layout/corpus/src/controls/wrapping.rs,215,src,complete,1,inline/wrapping.lsrk inline/tape.lsrk inline/cases.lsrk,Generator and tree publication replayed. Mutation gate pending.
+layout/corpus/src/controls/trailing_space.rs,80,src,complete,2,inline/trailing_space.lsrk inline/tape.lsrk inline/cases.lsrk,Every generated case matched the Rust name and whole tree. Targeted and sampled mutations refused.
+layout/corpus/src/controls/vertical_align.rs,116,src,complete,2,inline/vertical_align.lsrk inline/tape.lsrk inline/cases.lsrk,Every generated case matched the Rust name and whole tree. Targeted and sampled mutations refused.
+layout/corpus/src/controls/wrapping.rs,215,src,complete,2,inline/wrapping.lsrk inline/tape.lsrk inline/cases.lsrk,Every generated case matched the Rust name and whole tree. Targeted and sampled mutations refused.

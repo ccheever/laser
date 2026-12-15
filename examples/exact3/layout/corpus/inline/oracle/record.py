@@ -20,8 +20,12 @@ def harvest():
     put(src/'paragraph_edges.rs',(ref/'paragraph_edges.rs').read_bytes()+b'\npub(super) fn lc_cases(p:bool)->Vec<(String,Node)>{if p {placed()} else { cases() }}\n')
     raw=OUT/'original.jsonl'
     raw.unlink(missing_ok=True)
+    digests=OUT/'digests.jsonl'
     cmd=['cargo','test','--offline','--locked','--target-dir',str(OUT/'reference'),'--bin','exact-layout-corpus','-p','exact-layout-corpus','lc_original_cases','--','--test-threads=1']
-    subprocess.run(cmd,cwd=recording,env={**os.environ,'LC_CASES':str(raw)},check=True)
+    subprocess.run(cmd,cwd=recording,env={**os.environ,'LC_CASES':str(raw),'LC_DIGESTS':str(digests)},check=True)
+    expected=BASE/'oracle/digests.jsonl.xz'
+    if not expected.exists() and __name__=='__main__': expected.write_bytes(lzma.compress(digests.read_bytes()))
+    assert digests.read_bytes()==lzma.decompress(expected.read_bytes())
     return raw.read_bytes()
 
 if __name__=='__main__':

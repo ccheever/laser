@@ -37,8 +37,9 @@ def attach(root):
 mod lc_inline_abi { include!(concat!(env!("LC_LIB"),"/inline.rs")); }
 '''
     put(src/'main.rs',(src/'main.rs').read_bytes()+binding.encode())
-    put(dest/'mod.rs',(original/'mod.rs').read_bytes()+b'\n#[cfg(test)] mod lc_batch;\n')
+    put(dest/'mod.rs',(original/'mod.rs').read_bytes()+b'\n#[cfg(test)] mod lc_batch;\n#[cfg(test)] mod lc_comparison;\n')
     put(dest/'lc_batch.rs',(BASE/'oracle/adapter/batch.rs').read_bytes())
+    put(dest/'lc_comparison.rs',(BASE/'oracle/adapter/comparison.rs').read_bytes())
     mods={}
     for index,(module,fn) in enumerate(PRODUCERS):
         name=module+'.rs'
@@ -49,6 +50,14 @@ mod lc_inline_abi { include!(concat!(env!("LC_LIB"),"/inline.rs")); }
             body='super::lc_batch::cases(match direction { Direction::Rtl => 3, Direction::Ltr => 15 })'
         source=mods.get(name,(original/name).read_text())
         mods[name]=replace(source,fn,body)
+    for fn,body in {
+        'harness':'CORPORA[crate::lc_inline_abi::lc_controls_inline_harness().unwrap() as usize]',
+        'control_digest':'super::lc_comparison::digest(family,node)',
+        'compare_with_digest':'super::lc_comparison::compare(family,cases,digest,seed)',
+        'matches_kept':'super::lc_comparison::kept(file,current)',
+    }.items():
+        mods['inline.rs']=replace(mods['inline.rs'],fn,body)
+    mods['paragraph_edges.rs']=replace(mods['paragraph_edges.rs'],'digest','super::lc_comparison::digest(FAMILY,node)')
     for name,source in mods.items():
         put(dest/name,source.encode())
     return {'producers':len(PRODUCERS),'lean':counts}

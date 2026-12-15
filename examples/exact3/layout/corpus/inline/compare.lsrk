@@ -1,0 +1,173 @@
+// Incoming names and HTML are borrowed only for the current comparison.
+// The page and the observation (or font) are the original capture inputs.
+const LC_CONTROLS_PARAGRAPH_EDGES_FAMILY: Slice[u8]=b"paragraph-line-edges"
+const LC_CONTROLS_PARAGRAPH_EDGES_PLACES: Slice[u8]=b"places-at-text-edges"
+const LC_CONTROLS_REPAIRS_FAMILY: Slice[u8]=b"inline-repairs"
+
+@export_abi
+pub fn lc_controls_inline_harness() -> u32:
+	return 1
+
+fn lci_same(a, b: Slice[u8]) -> bool:
+	facets fuel
+	if a.len!=b.len: return false
+	for i in 0..<a.len:
+		if a[i]!=b[i]: return false
+	return true
+
+@export_abi
+pub fn lc_inline_paragraph(family: Slice[u8]) -> bool:
+	facets fuel
+	return lci_same(a: family, b: LC_CONTROLS_PARAGRAPH_EDGES_FAMILY) or lci_same(a: family, b: LC_CONTROLS_PARAGRAPH_EDGES_PLACES)
+
+fn lci_hex(bytes: Slice[u8], edit dst: Slice[u8]) -> bool:
+	facets fuel
+	if dst.len<32: return false
+	let digits=b"0123456789abcdef"
+	let hash=sha256_digest(msg: bytes)
+	for i in 0..<16:
+		let byte=as_u32(hash[i])
+		dst[2*i]=digits[byte>>4]
+		dst[2*i+1]=digits[byte&15]
+	return true
+
+fn lci_join_digest(page, key, html: Slice[u8], edit work: Slice[u8], edit dst: Slice[u8]) -> bool:
+	facets fuel
+	if as_u64(page.len)+as_u64(key.len)+as_u64(html.len)+2>as_u64(work.len): return false
+	for i in 0..<page.len: work[i]=page[i]
+	work[page.len]=0
+	let second=page.len+1
+	for i in 0..<key.len: work[second+i]=key[i]
+	work[second+key.len]=0
+	let third=second+key.len+1
+	for i in 0..<html.len: work[third+i]=html[i]
+	return lci_hex(bytes: work.take(third+html.len), edit dst:)
+
+@export_abi
+pub fn lc_controls_paragraph_edges_digest(page, font, html: Slice[u8], edit work: Slice[u8], edit dst: Slice[u8]) -> bool:
+	facets fuel
+	var key: FixedArray[u8, 32]=fixed_new()
+	let _=lci_hex(bytes: font, edit dst: key.as_mut_slice())
+	return lci_join_digest(page:, key: key.as_slice(), html:, edit work:, edit dst:)
+
+@export_abi
+pub fn lc_controls_inline_control_digest(family, page, extra, html: Slice[u8], edit work: Slice[u8], edit dst: Slice[u8]) -> bool:
+	facets fuel
+	if lc_inline_paragraph(family:):
+		return lc_controls_paragraph_edges_digest(page:, font: extra, html:, edit work:, edit dst:)
+	return lci_join_digest(page:, key: extra, html:, edit work:, edit dst:)
+
+fn lci_scan(s: Slice[u8], start, delim: u32) -> u32:
+	facets fuel
+	var at=start
+	while at<s.len and as_u32(s[at])!=delim: at+=1
+	return at
+
+fn lci_eol(s: Slice[u8], begin, stop: u32) -> u32:
+	if stop<s.len and stop>begin and s[stop-1]==13: return stop-1
+	return stop
+
+@export_abi
+pub fn lc_inline_rows(data: Slice[u8]) -> u32:
+	facets fuel
+	var n: u32=0
+	for i in 0..<data.len:
+		if data[i]==10: n+=1
+	if data.len>0 and data[data.len-1]!=10: n+=1
+	return n
+
+fn lci_field(data, field: Slice[u8], begin, end: u32) -> bool:
+	facets fuel
+	if end-begin!=field.len: return false
+	for i in 0..<field.len:
+		if data[begin+i]!=field[i]: return false
+	return true
+
+// The caller retains its cursor on refusal. A successful call publishes
+// the frame-field range and the next row, excluding CR in CRLF.
+@export_abi
+pub fn lc_controls_inline_compare_with_digest(data, name, digest: Slice[u8], edit row: Slice[u32]) -> u32:
+	facets fuel
+	if row.len<3 or row[0]>=data.len: return 1
+	let begin=row[0]
+	let eol=lci_scan(s: data, start: begin, delim: 10)
+	let end=lci_eol(s: data, begin:, stop: eol)
+	let split=lci_scan(s: data.take(end), start: begin, delim: 9)
+	if split==end or not lci_field(data:, field: name, begin:, end: split): return 2
+	let third=lci_scan(s: data.take(end), start: split+1, delim: 9)
+	if not lci_field(data:, field: digest, begin: split+1, end: third): return 3
+	row[0]=eol
+	if eol<data.len: row[0]+=1
+	row[1]=third
+	if third<end: row[1]+=1
+	row[2]=end
+	return 0
+
+@export_abi
+pub fn lc_controls_inline_compare(frames, difference: bool, unpublished: u32) -> u32:
+	if not frames: return 2
+	if unpublished>0 or difference: return 1
+	return 0
+
+// As with str::lines(), an empty last line created by a final LF does
+// not form a row. A bare CR at EOF remains data.
+fn lci_row_order(a: Slice[u8], start, end: u32, b: Slice[u8], lo, hi: u32) -> i32:
+	facets fuel
+	var j: u32=0
+	while j<end-start and j<hi-lo:
+		if a[start+j]<b[lo+j]: return -1
+		if a[start+j]>b[lo+j]: return 1
+		j+=1
+	if j<end-start: return 1
+	if j<hi-lo: return -1
+	return 0
+
+fn lci_contains(a: Slice[u8], begin, end: u32, b: Slice[u8]) -> bool:
+	facets fuel
+	var at: u32=0
+	while at<b.len:
+		let stop=lci_scan(s: b, start: at, delim: 10)
+		let hi=lci_eol(s: b, begin: at, stop:)
+		if lci_row_order(a:, start: begin, end:, b:, lo: at, hi:)==0: return true
+		if stop==b.len: return false
+		at=stop+1
+	return false
+
+// Keep the smallest twenty distinct new rows and count every new row.
+// Each side has a count followed by 20 pairs of source byte offsets.
+fn lci_difference(a, b: Slice[u8], edit report: Slice[u32], base: u32) -> u32:
+	facets fuel
+	var at: u32=0
+	var shown: u32=0
+	var total: u32=0
+	while at<a.len:
+		let stop=lci_scan(s: a, start: at, delim: 10)
+		let end=lci_eol(s: a, begin: at, stop:)
+		if not lci_contains(a:, begin: at, end:, b:) and not lci_contains(a:, begin: at, end:, b: a.take(at)):
+			total+=1
+			var pos=shown
+			while pos>0:
+				let prev=base+1+2*(pos-1)
+				if lci_row_order(a:, start: at, end:, b: a, lo: report[prev], hi: report[prev+1])>=0: break
+				if pos<20:
+					report[prev+2]=report[prev]
+					report[prev+3]=report[prev+1]
+				pos-=1
+			if pos<20:
+				report[base+1+2*pos]=at
+				report[base+2+2*pos]=end
+				if shown<20: shown+=1
+		if stop==a.len: break
+		at=stop+1
+	report[base]=total
+	return shown
+
+@export_abi
+pub fn lc_controls_inline_matches_kept(kept, current: Slice[u8], refresh: bool, edit report: Slice[u32]) -> u32:
+	facets fuel
+	if refresh: return 2
+	if lci_same(a: kept, b: current): return 0
+	if report.len<82: return 3
+	let _=lci_difference(a: current, b: kept, edit report:, base: 0)
+	let _=lci_difference(a: kept, b: current, edit report:, base: 41)
+	return 1

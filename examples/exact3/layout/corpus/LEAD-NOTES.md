@@ -21,3 +21,13 @@ your own NOTES.md. The lead will record decisions here after each merge.
 
 Reserved to the lead in commit 88244d3ae. Controls and inline share the
 control tree boundary in PLAN.md. The controls producer is still open.
+
+## 04:12 Pacific, December 15
+
+Merged aa1a78cb3. No new corpus group directories or shared requests.
+The debug-only paragraph block-rule witness also fails in the reference.
+Eight rows absent from the difference fixture appear as gone in
+block-seeds/kept-space-prefix-level.tsv. These files must stay unchanged.
+The same failures occur through the K producer, digest and row comparison.
+The temporary joined translation unit now normalizes two-space indentation
+to tabs. Keep copies of vendored sources byte-identical.

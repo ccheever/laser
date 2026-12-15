@@ -10,7 +10,7 @@ import sys
 import tempfile
 
 resource.setrlimit(resource.RLIMIT_CPU,(20,21))
-source='\n'.join(Path(p).read_text() for p in Path('join.txt').read_text().splitlines())
+source='\n'.join(Path(p).read_text() for p in Path('join.txt').read_text().split('vendor/base/digest.lsrk')[0].splitlines())
 with tempfile.TemporaryDirectory(dir=os.environ['TMPDIR']) as root:
     path=Path(root)/'mutated.lsrk'
     path.write_text(source)

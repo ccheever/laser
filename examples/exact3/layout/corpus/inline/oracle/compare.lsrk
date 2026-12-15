@@ -1,0 +1,43 @@
+fn lci_digest_check(family, page, extra, html, expected: Slice[u8]) -> bool:
+	facets fuel
+	var work: FixedArray[u8, 16384]=fixed_new()
+	var dst: FixedArray[u8, 32]=fixed_new()
+	if lc_controls_inline_control_digest(family:, page:, extra:, html:, edit work: work.as_mut_slice().take_mut(0), edit dst: dst.as_mut_slice()): return false
+	if not lc_controls_inline_control_digest(family:, page:, extra:, html:, edit work: work.as_mut_slice(), edit dst: dst.as_mut_slice()): return false
+	return lci_same(a: dst.as_slice(), b: expected)
+
+pub fn test_lc_inline_header() -> bool:
+	facets fuel
+	let data=b"row\ta\t0\r\nx\tb"
+	if lc_inline_rows(data:)!=2 or lc_inline_rows(data: b"")!=0: return false
+	var p: FixedArray[u32, 3]=fixed_new()
+	if lc_controls_inline_compare_with_digest(data:, name: b"Row", digest: b"a", edit row: p.as_mut_slice())!=2: return false
+	if lc_controls_inline_compare_with_digest(data:, name: b"row", digest: b"b", edit row: p.as_mut_slice())!=3: return false
+	if p[0]!=0: return false
+	if lc_controls_inline_compare_with_digest(data:, name: b"row", digest: b"a", edit row: p.as_mut_slice())!=0: return false
+	if p[0]!=9 or p[1]!=6 or p[2]!=7: return false
+	if lc_controls_inline_compare_with_digest(data:, name: b"x", digest: b"b", edit row: p.as_mut_slice())!=0: return false
+	if p[0]!=12 or p[1]!=12 or p[2]!=12: return false
+	if lc_controls_inline_compare_with_digest(data:, name: b"x", digest: b"b", edit row: p.as_mut_slice())!=1: return false
+	if lc_controls_inline_compare(frames: false, difference: false, unpublished: 0)!=2: return false
+	if lc_controls_inline_compare(frames: true, difference: false, unpublished: 1)!=1: return false
+	if lc_controls_inline_compare(frames: true, difference: true, unpublished: 0)!=1: return false
+	return lc_controls_inline_compare(frames: true, difference: false, unpublished: 0)==0
+
+pub fn test_lc_inline_kept() -> bool:
+	facets fuel
+	var dst: FixedArray[u32, 82]=fixed_new()
+	let a=b"z\na\na\nx\r\n"
+	let b=b"x\nb\na\nc"
+	if lc_controls_inline_matches_kept(kept: a, current: b, refresh: true, edit report: dst.as_mut_slice())!=2: return false
+	if lc_controls_inline_matches_kept(kept: a, current: a, refresh: false, edit report: dst.as_mut_slice())!=0: return false
+	if lc_controls_inline_matches_kept(kept: a, current: b, refresh: false, edit report: dst.as_mut_slice().take_mut(81))!=3: return false
+	if lc_controls_inline_matches_kept(kept: a, current: b, refresh: false, edit report: dst.as_mut_slice())!=1: return false
+	if dst[0]!=2 or dst[1]!=2 or dst[2]!=3 or dst[3]!=6 or dst[4]!=7: return false
+	if dst[41]!=1 or dst[42]!=0 or dst[43]!=1: return false
+	let long=b"z\ny\nx\nw\nv\nu\nt\ns\nr\nq\np\no\nn\nm\nl\nk\nj\ni\nh\ng\nf\ne\nd\nc\nb\na\na\n"
+	if lc_controls_inline_matches_kept(kept: b"", current: long, refresh: false, edit report: dst.as_mut_slice())!=1: return false
+	if dst[0]!=26 or dst[41]!=0: return false
+	for i in 0..<20:
+		if dst[1+2*i]!=50-2*i or dst[2+2*i]!=51-2*i: return false
+	return true

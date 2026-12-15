@@ -49,7 +49,12 @@ def run(*args, env=None, cwd=None, failure=False):
 
 
 def join(paths):
-    return '\n'.join(re.sub('^from .*$', '', Path(p).read_text(), flags=re.M) for p in paths)
+    # Copied producers can use either K indentation convention. Normalize
+    # only leading whitespace in the disposable translation unit.
+    def module(path):
+        text=re.sub('^from .*$', '', Path(path).read_text(), flags=re.M)
+        return re.sub(r'^(?:  )+',lambda m:'\t'*(len(m[0])//2),text,flags=re.M)
+    return '\n'.join(map(module,paths))
 
 
 def layout():

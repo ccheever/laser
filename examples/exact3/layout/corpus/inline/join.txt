@@ -11,3 +11,5 @@ wrapping.lsrk
 repairs.lsrk
 paragraph_edges.lsrk
 cases.lsrk
+vendor/base/digest.lsrk
+compare.lsrk

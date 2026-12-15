@@ -87,6 +87,7 @@ fn lc_original_cases() {
     use super::*;
     use std::io::Write;
     let mut file = std::fs::File::create(std::env::var("LC_CASES").unwrap()).unwrap();
+    let mut digests = std::fs::File::create(std::env::var("LC_DIGESTS").unwrap()).unwrap();
     for (group, cases) in [
         inline::pieces(),
         justify_spaces::controls(),
@@ -108,6 +109,36 @@ fn lc_original_cases() {
     .enumerate()
     {
         for (i, (name, node)) in cases.into_iter().enumerate() {
+            if i == 0 && matches!(group, 0 | 13 | 14) {
+                let family = match group {
+                    13 => paragraph_edges::FAMILY,
+                    14 => paragraph_edges::PLACES,
+                    _ => "inline-pieces",
+                };
+                let (page, extra): (&str, &[u8]) = if group == 0 {
+                    (
+                        include_str!("../browser.mjs"),
+                        crate::scroll_hosts::OBSERVATION.as_bytes(),
+                    )
+                } else {
+                    (
+                        include_str!("../paragraph-page.mjs"),
+                        include_bytes!("../../data/flow-square.ttf"),
+                    )
+                };
+                writeln!(
+                    digests,
+                    "{}",
+                    serde_json::json!([
+                        family,
+                        page,
+                        extra,
+                        node.browser_html(),
+                        inline::control_digest(family, &node)
+                    ])
+                )
+                .unwrap();
+            }
             let mut tape = vec![0, 3 + name.len() as i32, 0];
             tape.extend(name.bytes().map(i32::from));
             visit(&node, 0, &mut tape);
