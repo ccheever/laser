@@ -297,3 +297,8 @@ strings. The JSON matcher is the session checks port, including its
 does not reconstitute a Rust JSON tree. The first mutation sweep found
 that corrupting the invalid-byte branch could leave the cursor unchanged.
 Bound both loops by the number of input or output bytes.
+
+A second sweep let a greater-than-or-equal check survive at the
+destination boundary. With a final ASCII space the output length must
+shrink even on an exact fit. Added that case. The repeated 40-fault
+sample had no survivors or timeouts.

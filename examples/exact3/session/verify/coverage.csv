@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-session/verify/src/authored.rs,278,src,partial,1,authored.lsrk,"K selects and checks schedules and renders claims using the session JSON port. Host dispatches calls. Combined sweep pending."
+session/verify/src/authored.rs,278,src,complete,1,authored.lsrk,"K selects and checks schedules and renders claims using the session JSON port. Host dispatches calls. All 40 mutation samples refused. Full check pending."
 session/verify/src/authored_tests.rs,97,test,untouched,0,,Rust oracle only
 session/verify/src/call_failures.rs,138,src,complete,2,call_failures.lsrk,"K selects cancellations, failure schedule, replay checks, witnesses, gaps and counters. Rust executes engine requests."
 session/verify/src/call_ordering.rs,314,src,complete,1,call_ordering.lsrk,"K chooses arrival order, key reuse and restore probes. Rust holds the engines and root payloads. Full check pending."

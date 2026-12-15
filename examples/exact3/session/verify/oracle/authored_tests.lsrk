@@ -42,6 +42,8 @@ pub fn test_vfy_issued_short() -> bool:
   var buf: FixedArray[u8,5]=fixed_new()
   if vfy_issued(method: b"A",url: b"B",body: b"xy",edit dst: buf.as_mut_slice())!=6: return false
   if vfy_issued(method: b"A",url: b"B",body: b"x",edit dst: buf.as_mut_slice())!=5: return false
+  if vfy_issued(method: b"A",url: b"B",body: b" ",edit dst: buf.as_mut_slice())!=3: return false
+  if vfy_issued(method: b"A",url: b"B",body: b"x",edit dst: buf.as_mut_slice())!=5: return false
   if not buf.as_slice().eq_at(0,b"A B x"): return false
   return vfy_issued(method: b"\xff",url: b"",body: b"",edit dst: buf.as_mut_slice())==0
 
