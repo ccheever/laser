@@ -1,6 +1,6 @@
 from "json.lsrk" import base_quote
 from "number.lsrk" import base_digits
-from "types.lsrk" import WebMeasure, WebProgress, WebRequest, WebCompletion
+from "types.lsrk" import WebMeasure, WebProgress, WebRequest, WebCompletion, WebMeasurement, WebArtifact
 from "text.lsrk" import base_validate, base_alphanumeric, base_whitespace, base_scalar, base_encode_scalar
 from "digest.lsrk" import base_sha256
 
@@ -42,3 +42,31 @@ pub fn web_output_agent_attach(names: Slice[u8], ends: Slice[u32], edit dst: Sli
 		at=stop
 	if at!=names.len: return -3
 	return web_output_put(edit dst:, pos: 0, s: WEB_OUTPUT_SIDECAR)
+
+// The contract projection produces either canonical UTF-8 or a reason.
+// A successful packet contains path and bytes. A refusal contains message
+// and repair. Metadata is published only after both spans fit.
+@export_abi
+pub fn web_output_agent_packet(names: Slice[u8], ends: Slice[u32], failed: bool, payload: Slice[u8], edit meta: Slice[u32], edit dst: Slice[u8]) -> i64:
+	if meta.len<2: return -1
+	if base_validate(payload)!=as_u64(payload.len): return -2
+	var n: i64=0
+	var split: i64=0
+	var status: u32=0
+	if failed:
+		n=web_output_put(edit dst:, pos: 0, s: b"Cannot build agent manifest: ")
+		split=web_output_put(edit dst:, pos: n, s: payload)
+		n=web_output_put(edit dst:, pos: split, s: b"Repair the declared tool face or rebuild the app")
+		status=1
+	else:
+		split=web_output_agent_attach(names:, ends:, edit dst:)
+		if split<0: return split
+		if split==as_i64(WEB_OUTPUT_SIDECAR.len):
+			n=web_output_put(edit dst:, pos: split, s: payload)
+		else:
+			status=2
+			n=web_output_put(edit dst:, pos: split, s: b"Rename the colliding route or asset, or build without the agent manifest sidecar")
+	if n<0: return n
+	meta[0]=status
+	meta[1]=as_u32(split)
+	return n

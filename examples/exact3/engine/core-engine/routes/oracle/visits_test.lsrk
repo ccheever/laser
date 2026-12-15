@@ -1,0 +1,9 @@
+pub fn test_ce_routes_inspector_tail() -> bool:
+	for i in 0..<6:
+		for j in 0..<6:
+			for n in 0..<6:
+				let end=ce_routes_tail(start: as_u64(i), end: as_u64(j), count: n)
+				if j>=i+2 and j<=n:
+					if end!=j: return false
+				else if end!=0: return false
+	return ce_routes_tail(start: 0, end: 4294967298, count: 2)==0

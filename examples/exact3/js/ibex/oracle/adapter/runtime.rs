@@ -1,5 +1,5 @@
 fn signatures_from_plan() {
-    let mut out = BTreeMap::new();
+    let mut out = crate::ibx_names::Names::default();
     let mut shapes = PlanShapes::new(plan);
     let mut cursor = [0; 2];
     let mut done = 0;
@@ -19,7 +19,7 @@ fn signatures_from_plan() {
         )
         .unwrap();
         if done == 5 {
-            return Ok(out);
+            return Ok(out.into_entries().collect());
         }
         let source = &plan.sources[cursor[0] as usize];
         let name = plan.str(source.name);
@@ -53,12 +53,12 @@ fn signatures_from_plan() {
                         args: std::mem::take(&mut args),
                         result: result.take(),
                     },
-                );
+                )
+                .map_err(|detail| RuntimeFault::RuntimeError { detail })?;
             }
             6 | 7 => {
-                let position = if done == 6 { "param" } else { "return" };
                 return Err(RuntimeFault::RuntimeError {
-                    detail: format!("{name}: {position} shape: {}", error.unwrap()),
+                    detail: crate::turn_host::ibx_diagnostic(done, name, &error.unwrap()),
                 });
             }
             _ => unreachable!(),

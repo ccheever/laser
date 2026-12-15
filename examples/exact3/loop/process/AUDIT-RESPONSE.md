@@ -1,7 +1,8 @@
 # Response to the process group audit
 
 The audit assessed revision 0b618a2e6 with K 9d7587d8. I merged
-513a16a27 and used the current lane compiler and checker, 91ed8193.
+513a16a27 and used the then-current compiler and checker, 91ed8193.
+For the later 335a4d45 run see research.md and oracle/update6/.
 The audit did not identify a wrong K answer or an overstated Rust
 replacement. It found two missing lease checks. I reproduced both
 survivors with the earlier 49-test replay on all three arms before
@@ -78,8 +79,9 @@ The expanded 60-test replay rejected 13 of the 14 remaining edits.
 The change on commands.lsrk line 74 is equivalent because an absolute
 path always begins with a slash. See mutation-survivors.tsv.
 
-Run `python3 -B oracle/recheck.py audit` with CARGO_TARGET_DIR set to
-repeat the survivor checks on a fresh copy. Each changed test result is
+The audit used `python3 -B oracle/recheck.py audit` with CARGO_TARGET_DIR
+set to repeat the survivor checks on a fresh copy. For current sources
+use [the Update 6 instructions](oracle/update6/README.md). Each changed test result is
 listed in oracle/audit/recheck.json. The added cases cover exact and
 short output loans, failed growth and digest replies, parent traversal,
 typed map values, invalid text recovery, PID digits and overlong replies.

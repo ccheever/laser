@@ -1,0 +1,82 @@
+fn gc_looks_test_field(first, size: u32) -> GcLooksField:
+	return GcLooksField(id: 8, tag: 3, first:, size:, type_size: 1)
+
+pub fn test_gc_looks_declaration_identity() -> bool:
+	var a: FixedArray[u32, 3]=fixed_new()
+	var b: FixedArray[u32, 3]=fixed_new()
+	var x: FixedArray[GcLooksField, 1]=fixed_new()
+	var y: FixedArray[GcLooksField, 1]=fixed_new()
+	var empty: FixedArray[GcLooksField, 2]=fixed_new()
+	var more: FixedArray[u32, 6]=fixed_new()
+	let field=gc_looks_test_field(first: 0, size: 2)
+	x[0]=field
+	y[0]=field
+	a[2]=3
+	b[2]=3
+	if gc_looks_shape_equal(a: a.as_slice(), lhs: x.as_slice(), names: b"abc", b: more.as_slice(), rhs: empty.as_slice(), other: b"abc"): return false
+	if gc_looks_shape_equal(a: a.as_slice(), lhs: x.as_slice(), names: b"abc", b: b.as_slice(), rhs: y.as_slice(), other: b"abcd"): return false
+	if gc_looks_shape_equal(a: a.as_slice(), lhs: x.as_slice(), names: b"abc", b: b.as_slice(), rhs: y.as_slice(), other: b"Abc"): return false
+	for i in 0..<8:
+		var changed=field
+		if i==0: changed.id=7
+		if i==1: changed.tag=4
+		if i==2: changed.first=2
+		if i==3: changed.size=1
+		if i==4: changed.type_size=0
+		if i==5: b[2]=6
+		if i==6:
+			b[2]=3
+			b[0]=1
+		if i==7: b[0]=0
+		y[0]=changed
+		let same=gc_looks_shape_equal(a: a.as_slice(), lhs: x.as_slice(), names: b"abc", b: b.as_slice(), rhs: y.as_slice(), other: b"abc")
+		if same!=(i==7): return false
+	b[1]=7
+	for i in 11..<18:
+		a[0]=i
+		b[0]=i
+		let same=gc_looks_shape_equal(a: a.as_slice(), lhs: x.as_slice(), names: b"abc", b: b.as_slice(), rhs: y.as_slice(), other: b"abc")
+		if same!=(i==11 or i==12): return false
+	return true
+
+pub fn test_gc_looks_declaration_path() -> bool:
+	var a: FixedArray[u32, 15]=fixed_new()
+	var f: FixedArray[GcLooksField, 5]=fixed_new()
+	var buf: FixedArray[u8, 7]=fixed_new()
+	var short: FixedArray[u8, 6]=fixed_new()
+	let text=b"posABxyz"
+	a[0]=15
+	a[2]=15
+	a[3]=16
+	a[5]=15
+	a[6]=17
+	a[8]=15
+	a[9]=2
+	a[11]=12
+	a[12]=11
+	a[14]=15
+	// Root metadata must never be treated as a member name.
+	f[0]=gc_looks_test_field(first: 3, size: 2)
+	f[1]=gc_looks_test_field(first: 0, size: 3)
+	f[2]=gc_looks_test_field(first: 3, size: 2)
+	f[3]=gc_looks_test_field(first: 0, size: 1)
+	f[4]=gc_looks_test_field(first: 5, size: 3)
+	if gc_looks_refusal_path(nodes: a.as_slice(), fields: f.as_slice(), names: text, node: 15, edit dst: buf.as_mut_slice())!=0: return false
+	if gc_looks_refusal_path(nodes: a.as_slice(), fields: f.as_slice(), names: text, node: 1, edit dst: buf.as_mut_slice())!=0: return false
+	if gc_looks_refusal_path(nodes: a.as_slice(), fields: f.as_slice(), names: text, node: 0, edit dst: short.as_mut_slice())!=0: return false
+	if gc_looks_refusal_path(nodes: a.as_slice(), fields: f.as_slice(), names: text, node: 0, edit dst: buf.as_mut_slice())!=7: return false
+	if not buf.as_slice().eq_at(0,b"<value>"): return false
+	if gc_looks_refusal_path(nodes: a.as_slice(), fields: f.as_slice(), names: text, node: 12, edit dst: short.as_mut_slice())!=0: return false
+	if gc_looks_refusal_path(nodes: a.as_slice(), fields: f.as_slice(), names: text, node: 12, edit dst: buf.as_mut_slice())!=7: return false
+	if not buf.as_slice().eq_at(0,b"pos.xyz"): return false
+	if gc_looks_refusal_path(nodes: a.as_slice(), fields: f.as_slice(), names: text, node: 6, edit dst: buf.as_mut_slice())!=3: return false
+	f[4]=gc_looks_test_field(first: 8, size: 0)
+	if gc_looks_refusal_path(nodes: a.as_slice(), fields: f.as_slice(), names: text, node: 12, edit dst: buf.as_mut_slice())!=4: return false
+	if not buf.as_slice().eq_at(0,b"pos."): return false
+	f[1]=gc_looks_test_field(first: 0, size: 0)
+	if gc_looks_refusal_path(nodes: a.as_slice(), fields: f.as_slice(), names: text, node: 12, edit dst: buf.as_mut_slice())!=7: return false
+	f[4]=gc_looks_test_field(first: 8, size: 1)
+	if gc_looks_refusal_path(nodes: a.as_slice(), fields: f.as_slice(), names: text, node: 12, edit dst: buf.as_mut_slice())!=0: return false
+	f[4]=gc_looks_test_field(first: 7, size: 2)
+	if gc_looks_refusal_path(nodes: a.as_slice(), fields: f.as_slice(), names: text, node: 12, edit dst: buf.as_mut_slice())!=0: return false
+	return gc_looks_path_part(edit dst: buf.as_mut_slice(), pos: 7, names: text, field: f[4])==0

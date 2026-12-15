@@ -1,0 +1,51 @@
+pub fn test_web_transaction_route_filters() -> bool:
+	facets fuel
+	var flags: FixedArray[u8,10]=fixed_new()
+	var ends: FixedArray[u32,2]=fixed_new()
+	var owners: FixedArray[u8,2]=fixed_new()
+	let text=b"/*tx.region.boot*/"
+	if web_transaction_region_gate(flags: flags.as_slice().take(8), router: true, routes: 1): return false
+	if web_transaction_region_gate(flags: flags.as_slice().take(8), router: false, routes: 2): return false
+	if not web_transaction_region_gate(flags: flags.as_slice().take(8), router: true, routes: 2): return false
+	for i in 0..<8:
+		flags[i]=1
+		if web_transaction_region_gate(flags: flags.as_slice().take(8), router: true, routes: 2): return false
+		flags[i]=0
+	flags[7]=1
+	flags[8]=1
+	flags[9]=1
+	ends[0]=4
+	ends[1]=text.len
+	if not web_transaction_region_plan(flags: flags.as_slice(),owners: owners.as_slice(),text:,ends: ends.as_slice()): return false
+	for i in 0..<10:
+		flags[i]=1-flags[i]
+		if web_transaction_region_plan(flags: flags.as_slice(),owners: owners.as_slice(),text:,ends: ends.as_slice()): return false
+		flags[i]=1-flags[i]
+	owners[1]=1
+	if web_transaction_region_plan(flags: flags.as_slice(),owners: owners.as_slice(),text:,ends: ends.as_slice()): return false
+	owners[1]=0
+	ends[0]=0
+	return not web_transaction_region_plan(flags: flags.as_slice(),owners: owners.as_slice(),text:,ends: ends.as_slice())
+
+pub fn test_web_transaction_actions_reached() -> bool:
+	facets fuel
+	var sources: FixedArray[u32,4]=fixed_new()
+	var actions: FixedArray[u32,3]=fixed_new()
+	var writes: FixedArray[u32,1]=fixed_new()
+	var none: FixedArray[u32,1]=fixed_new()
+	let empty=none.as_slice().take(0)
+	actions[1]=2
+	actions[2]=1
+	sources[1]=1
+	sources[3]=1
+	let pool=b"\x21\x08\x21\x07\x21\x0e\x21\x0f"
+	if not web_transaction_region_actions(pool:, derives: empty,inputs: empty,ends: empty,sources: sources.as_slice(),actions: actions.as_slice(),writes: writes.as_slice(),router: 1): return false
+	sources[3]=0
+	for i in 0..<4:
+		actions[0]=i*2
+		let yes=web_transaction_region_actions(pool:, derives: empty,inputs: empty,ends: empty,sources: sources.as_slice(),actions: actions.as_slice(),writes: writes.as_slice(),router: 1)
+		if yes!=(i%2==1): return false
+	writes[0]=1
+	if web_transaction_region_actions(pool:, derives: empty,inputs: empty,ends: empty,sources: sources.as_slice(),actions: actions.as_slice(),writes: writes.as_slice(),router: 1): return false
+	sources[3]=2
+	return not web_transaction_region_actions(pool:, derives: empty,inputs: empty,ends: empty,sources: sources.as_slice(),actions: actions.as_slice(),writes: writes.as_slice(),router: 1)

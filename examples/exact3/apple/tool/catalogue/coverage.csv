@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-apple/tool/src/build/catalogue.rs,1439,src,untouched,0,,Interface reserved.
+apple/tool/src/build/catalogue.rs,1439,src,partial,2,arguments.lsrk,K selects option limits and the first package and target and directory arguments. It emits ordered configuration byte spans and both archive paths or the first failure. Preparation and command execution remain in Rust.
 apple/tool/src/build/catalogue_remote.rs,22,src,complete,2,remote.lsrk,K publishes the environment failure and message for all five entries. Eight original calls compiled by path on macOS and replayed through the adapter. No non-Unix runtime claim.
-apple/tool/src/build/catalogue_store.rs,311,src,untouched,0,,Interface reserved.
+apple/tool/src/build/catalogue_store.rs,311,src,partial,2,store.lsrk prune.lsrk machine.lsrk store_io.lsrk ../shared/store_rows.lsrk ../shared/lock.lsrk,K constructs and disables store rows and chooses the machine cache from OS bytes. K verifies the key and full digest record and owns streamed SHA-256 and lock path construction. K directs file locking and release plus clone and copy and removal. K orders metadata requests and chooses every eviction index. Eleven original store tests ran through the linked adapter. Lifecycle and publication remain in Rust.
 apple/tool/src/build/catalogue_audit.rs,228,src,untouched,0,,Interface reserved.
 apple/tool/src/build/catalogue_publication_tests.rs,344,test,untouched,0,,Interface reserved.
 apple/tool/src/build/catalogue_tests.rs,1479,test,untouched,0,,Interface reserved.

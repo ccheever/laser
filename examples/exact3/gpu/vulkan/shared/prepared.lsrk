@@ -1,0 +1,35 @@
+// Replace Pending and Prepared handoff slots. Match a completion to its dispatch ticket and retain its native failure or pipeline.
+pub record GvPreparedJob:
+	ticket: u64
+	command: u32
+	pipeline: u32
+	layout: u32
+	stages: u32
+	fresh: u32
+	minimums: u32
+	pass: u64
+	made: u64
+	result: i32
+	finished: u32
+
+pub fn gv_prepared_find(rows: Arena[GvPreparedJob], ticket: u64) -> u32:
+	facets fuel
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		if row.ticket==ticket: return i
+	return rows.len
+
+pub fn gv_prepared_store(edit rows: Arena[GvPreparedJob], item: GvPreparedJob) -> bool:
+	facets fuel
+	requires item.finished<2
+	let i=gv_prepared_find(rows:, ticket: item.ticket)
+	if i==rows.len: return rows.push(item)
+	rows[i]=item
+	return true
+
+pub fn gv_prepared_finish(edit row: GvPreparedJob, ticket, made: u64, result: i32) -> bool:
+	if row.ticket!=ticket or row.finished!=0: return false
+	row.finished=1
+	row.made=made
+	row.result=result
+	return true

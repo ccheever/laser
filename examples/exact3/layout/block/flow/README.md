@@ -45,5 +45,11 @@ separate trials. The check compares each answer with stock Rust and
 requires a difference when the entry is suppressed.
 
 The adapter contains 918 Rust lines including 533 lines of packet fields
-and serialization. The other 743 oracle lines implement recording, checks and test scaffolding. These lines
+and serialization. The other 773 oracle lines implement recording, checks and test scaffolding. These lines
 are excluded from the port count.
+
+The K dispatch entry takes the factory's tag and a 12-word alignment
+row. The bridge passes it even when the table is absent. K selects
+the registered operation and resolves the row. The two new probe
+runs skip dispatch and discard its reply respectively. Both must
+differ from the registered stock frame's child alignment.

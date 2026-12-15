@@ -1,0 +1,32 @@
+from "format_properties.lsrk" import GvFormatSnapshot, gv_format_properties_find, gv_format_properties_store, gv_format_properties_allows
+
+@export_abi
+pub fn test_gv_format_properties_table() -> bool:
+	facets fuel
+	var rows: Arena[GvFormatSnapshot]=arena_new(0)
+	var item=GvFormatSnapshot(format: 15, usage: 16, linear: 17, optimal: 18, buffer: 19, samples: 20, max_width: 21, max_height: 22, max_layers: 23, max_levels: 24, bytes: 4294967410, supported: 1)
+	if not gv_format_properties_store(edit rows:, item:): return false
+	let alt0=GvFormatSnapshot(format: 1, usage: 16, linear: 17, optimal: 18, buffer: 19, samples: 20, max_width: 21, max_height: 22, max_layers: 23, max_levels: 24, bytes: 4294967410, supported: 1)
+	if not gv_format_properties_store(edit rows:, item: alt0): return false
+	if gv_format_properties_find(rows:, format: alt0.format, usage: alt0.usage)!=1: return false
+	let alt1=GvFormatSnapshot(format: 15, usage: 1, linear: 17, optimal: 18, buffer: 19, samples: 20, max_width: 21, max_height: 22, max_layers: 23, max_levels: 24, bytes: 4294967410, supported: 1)
+	if not gv_format_properties_store(edit rows:, item: alt1): return false
+	if gv_format_properties_find(rows:, format: alt1.format, usage: alt1.usage)!=2: return false
+	item.supported=0
+	if not gv_format_properties_store(edit rows:, item:) or rows.len!=3: return false
+	if gv_format_properties_find(rows:, format: item.format, usage: item.usage)!=0: return false
+	let saved=rows.at(0)
+	let other=rows.at(1)
+	if saved.supported!=0 or other.supported!=1: return false
+	if gv_format_properties_allows(row: item, required: 2, sample: 4): return false
+	item.supported=1
+	if not gv_format_properties_allows(row: item, required: 2, sample: 4): return false
+	if gv_format_properties_allows(row: item, required: 3, sample: 4): return false
+	return not gv_format_properties_allows(row: item, required: 2, sample: 1)
+
+@export_abi
+pub fn reject_2_format_properties(n: u32) -> bool:
+	facets fuel
+	var rows: Arena[GvFormatSnapshot]=arena_new(0)
+	let item=GvFormatSnapshot(format: 15, usage: 16, linear: 17, optimal: 18, buffer: 19, samples: 20, max_width: 21, max_height: 22, max_layers: 23, max_levels: 24, bytes: 4294967410, supported: n)
+	return gv_format_properties_store(edit rows:, item:)

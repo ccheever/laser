@@ -1,0 +1,216 @@
+from "shared.lsrk" import DtExpansionOutcome, DtExpansionVerdict
+
+// lowering::Entry. Pair a case with its optional ready or preparation failure handles.
+pub record DtLowerEntry:
+	case_id: u32
+	ready: u32
+	failure: u32
+
+pub fn dt_lower_entry_find(rows: Arena[DtLowerEntry], case_id: u32, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.case_id==case_id: return i
+	return 0xffffffff
+
+pub fn dt_lower_entry_add(edit rows: Arena[DtLowerEntry], value: DtLowerEntry, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	let id=rows.len
+	if id==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	return id
+
+pub fn dt_lower_entry_set(edit rows: Arena[DtLowerEntry], id: u32, value: DtLowerEntry) -> bool:
+	requires id<rows.len
+	rows[id]=value
+	return true
+
+// lowering::PrepFailure. Distinguish refused input, emission failure and unsupported lowering.
+pub record DtPrepFailure:
+	tag: u32
+	message: u32
+
+pub fn dt_prep_failure_find(rows: Arena[DtPrepFailure], tag: u32, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.tag==tag: return i
+	return 0xffffffff
+
+pub fn dt_prep_failure_add(edit rows: Arena[DtPrepFailure], value: DtPrepFailure, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	if value.tag>=3: return 0xffffffff
+	let id=rows.len
+	if id==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	return id
+
+pub fn dt_prep_failure_set(edit rows: Arena[DtPrepFailure], id: u32, value: DtPrepFailure) -> bool:
+	requires id<rows.len
+	if value.tag>=3: return false
+	rows[id]=value
+	return true
+
+// lowering::Ready. Associate emitted Lean with its plan text.
+pub record DtLowerReady:
+	lean: u32
+	plan: u32
+
+pub fn dt_lower_ready_find(rows: Arena[DtLowerReady], lean: u32, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.lean==lean: return i
+	return 0xffffffff
+
+pub fn dt_lower_ready_add(edit rows: Arena[DtLowerReady], value: DtLowerReady, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	let id=rows.len
+	if id==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	return id
+
+pub fn dt_lower_ready_set(edit rows: Arena[DtLowerReady], id: u32, value: DtLowerReady) -> bool:
+	requires id<rows.len
+	rows[id]=value
+	return true
+
+// lowering::Report. Hold output lines, the seven counter totals and the boot-refusal flag.
+pub record DtLowerReport:
+	lines: u32
+	sums: u32
+	boot_refused: u8
+
+pub fn dt_lower_report_find(rows: Arena[DtLowerReport], lines: u32, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.lines==lines: return i
+	return 0xffffffff
+
+pub fn dt_lower_report_add(edit rows: Arena[DtLowerReport], value: DtLowerReport, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	if value.boot_refused>1: return 0xffffffff
+	let id=rows.len
+	if id==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	return id
+
+pub fn dt_lower_report_set(edit rows: Arena[DtLowerReport], id: u32, value: DtLowerReport) -> bool:
+	requires id<rows.len
+	if value.boot_refused>1: return false
+	rows[id]=value
+	return true
+
+// lowering::categories. Maintain category counts and examples in name order.
+pub record DtLowerCategory:
+	name: u32
+	count: u64
+	examples: u32
+
+pub fn dt_lower_category_find(rows: Arena[DtLowerCategory], name: u32, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.name==name: return i
+	return 0xffffffff
+
+pub fn dt_lower_category_put(edit rows: Arena[DtLowerCategory], value: DtLowerCategory, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	var at=rows.len
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		if row.name==value.name:
+			rows[i]=value
+			return i
+		if (row.name>value.name):
+			at=i
+			break
+	let count=rows.len
+	if count==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	for j in 0..<count-at:
+		let prev=rows.at(count-j-1)
+		rows[count-j]=prev
+	rows[at]=value
+	return at
+
+// expansion::Outcome. Attach a separately optional type note to each expansion verdict.
+pub fn dt_expansion_outcome_find(rows: Arena[DtExpansionOutcome], case_id: u32, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.case_id==case_id: return i
+	return 0xffffffff
+
+pub fn dt_expansion_outcome_add(edit rows: Arena[DtExpansionOutcome], value: DtExpansionOutcome, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	let id=rows.len
+	if id==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	return id
+
+pub fn dt_expansion_outcome_set(edit rows: Arena[DtExpansionOutcome], id: u32, value: DtExpansionOutcome) -> bool:
+	requires id<rows.len
+	rows[id]=value
+	return true
+
+// expansion::Prepared. Keep both Lean modules, oracle text, reference observations, component flag and event text.
+pub record DtExpandedProgram:
+	flat: u32
+	comp: u32
+	oracle: u32
+	runner: u32
+	has_component_defs: u8
+	events: u32
+
+pub fn dt_expanded_program_find(rows: Arena[DtExpandedProgram], flat: u32, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.flat==flat: return i
+	return 0xffffffff
+
+pub fn dt_expanded_program_add(edit rows: Arena[DtExpandedProgram], value: DtExpandedProgram, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	if value.has_component_defs>1: return 0xffffffff
+	let id=rows.len
+	if id==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	return id
+
+pub fn dt_expanded_program_set(edit rows: Arena[DtExpandedProgram], id: u32, value: DtExpandedProgram) -> bool:
+	requires id<rows.len
+	if value.has_component_defs>1: return false
+	rows[id]=value
+	return true
+
+// expansion::Verdict. Select Agree, Refused, Emit, ExpandError, Structure or Diverge with ordered projections.
+pub fn dt_expansion_verdict_find(rows: Arena[DtExpansionVerdict], tag: u32, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.tag==tag: return i
+	return 0xffffffff
+
+pub fn dt_expansion_verdict_add(edit rows: Arena[DtExpansionVerdict], value: DtExpansionVerdict, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	if value.tag>=6: return 0xffffffff
+	let id=rows.len
+	if id==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	return id
+
+pub fn dt_expansion_verdict_set(edit rows: Arena[DtExpansionVerdict], id: u32, value: DtExpansionVerdict) -> bool:
+	requires id<rows.len
+	if value.tag>=6: return false
+	rows[id]=value
+	return true

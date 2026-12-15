@@ -1,0 +1,12 @@
+pub fn test_gc_content_zero_payload() -> bool:
+	var a: FixedArray[u64, 6]=fixed_new()
+	var b: FixedArray[u64, 6]=fixed_new()
+	a[2]=1
+	b[3]=2
+	if not gc_content_row_equal(rows: a.as_slice(), data: b"x", i: 0, old: b.as_slice(), previous: b"yy", j: 0): return false
+	if gc_content_row_equal(rows: a.as_slice(), data: b"", i: 0, old: b.as_slice(), previous: b"yy", j: 0): return false
+	if gc_content_row_equal(rows: a.as_slice(), data: b"x", i: 0, old: b.as_slice(), previous: b"y", j: 0): return false
+	a[4]=1
+	b[4]=1
+	if gc_content_row_equal(rows: a.as_slice(), data: b"x", i: 0, old: b.as_slice(), previous: b"yyz", j: 0): return false
+	return gc_content_row_equal(rows: a.as_slice(), data: b"xz", i: 0, old: b.as_slice(), previous: b"yyz", j: 0)

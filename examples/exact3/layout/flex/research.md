@@ -878,3 +878,69 @@ flex, and 155 release block successes with the same 20 block tests
 ignored. Omitting K calls caused failure in all nine integrations.
 The frame suite links the whole solver and the example. Repetition
 of a suite in isolated group checks does not increase its test count.
+
+## Storage at group boundaries on 335a4d45
+
+[observed] The [inventory](SEAMS.tsv) follows references in the
+full solver. The previous reports called all implementation files
+complete. Five still contained a Rust choice of slot, result write
+or stored callback. They total 3,108 distinct lines. The line and
+cold layout rows belong to two entries. The field views of styles,
+metrics and items convert the live API data at calls. No change to
+the frozen 30 records or the API schema was needed.
+
+[observed] The shared target change preserves a single initialized
+span across pauses and calls `fx_run` for a credit, including pass
+boundaries. Its public header holds the live length. K requests
+growth, creates each row, installs a late minimum and publishes the
+reverse result. Only the private unit tests of the linked solver
+require the old CSS-shaped input. The isolated groups that still use
+the original Rust layout keep their earlier compatibility view.
+The sibling build borrows typed rows on both targets without moving
+a declaration between modules. The [caller](shared/test_targets.lsrk)
+tests exact capacity, short loans, overflow guards, untouched adjacent
+storage, repeated use and the last reverse write. All 40 mutations
+were tried on this file via `python3 -B oracle/seam_audit.py targets`.
+The single surviving comparison has equal return values at the point
+where the decision changes. See [the sample](shared/kmutate.tsv) and
+[the proof](shared/mutation-survivors.tsv). The earlier 2,200
+mutations stay attributed to their original runs.
+
+[inferred] Compare the storage on a line of 32 items with one
+allocation reused for 4,096 cycles. All paths use the original Rust
+factor and PhaseShares arithmetic to isolate the cost of moving the
+rows. Compare the original Rust Target and a duplicate against Rust
+on the K layout and the actual checked K interface. Include ABI
+growth queries, initialization, reverse lookup and publication.
+The matched Rust combines its capacity guard with append. K pays
+separate calls for those two tasks. Use four warmups, rotate all
+four paths for twenty paired rounds and assert equal checksums.
+The size calculation includes the vector and header with padding
+plus the initialized slots. Allocator metadata is excluded.
+
+[observed] The [paired sample](oracle/pin335a4d45-samples.csv) used
+the deployed compiler and rustc 1.100.1. The ranges below use ordered
+observations 6 and 15 of twenty paired ratios, a two-sided 95.86%
+sign interval for the population median under independent draws.
+Shared-machine contention and serial dependence limit that inference.
+All checksums agreed.
+
+| Workload | K median ns | K / shipping, median [range] | K / matched, median [range] |
+| --- | ---: | --- | --- |
+| Prefix | 1,096,750 | 0.773 [0.767, 0.781] | 1.636 [1.623, 1.642] |
+| Packing offset | 510,501 | 1.595 [1.578, 1.662] | 1.576 [1.559, 1.617] |
+| Freeze, credit 1 | 2,106,938 | 9.117 [9.102, 9.258] | 2.631 [2.626, 2.678] |
+| Freeze, credit 64 | 1,142,542 | 4.939 [4.910, 4.951] | 2.899 [2.868, 2.912] |
+| Target stack | 1,143,104 | 1.803 [1.730, 1.816] | 1.804 [1.496, 1.821] |
+
+[observed] The target stack used 1,312 bytes for K or matched Rust
+and 1,816 bytes for shipping. The repeated shipping control on this
+case was 0.995 [0.945, 0.997] times the first shipping arm. Resolution
+used 891 credits for 32 rows. One row is 40 bytes in K and 56 in
+shipping. The 72-byte K cursor plus four progress bytes compares
+with 80 for shipping. Memory savings do not close the timing gap.
+The evidence supports retaining shipping Rust. The separate calls
+to reserve, initialize, look up and finish offer a specific candidate
+for integration profiling. No language change is necessary for
+these calls. A reborrow of an edit slice as a read view within a
+single operation remains an ergonomic issue.

@@ -1,0 +1,12 @@
+Traceback (most recent call last):
+  File "$HOME/k-port/lanes/web-g-output/laser/examples/exact3/web/output/oracle/check.py", line 69, in <module>
+    report['joined']=join_check.verify(work)
+  File "$HOME/k-port/lanes/web-g-output/laser/examples/exact3/web/output/oracle/join_check.py", line 15, in verify
+    src=assemble(groups,dest,log)
+  File "$HOME/k-port/lanes/web-g-output/laser/examples/exact3/web/oracle/join.py", line 110, in assemble
+    groups = peers(groups, log)
+  File "$HOME/k-port/lanes/web-g-output/laser/examples/exact3/web/oracle/join.py", line 89, in peers
+    for path in sources(folder.name):
+  File "$HOME/k-port/lanes/web-g-output/laser/examples/exact3/web/oracle/join.py", line 25, in sources
+    raise ValueError(f'{order}: bad or duplicate path {name}')
+ValueError: windows/order: bad or duplicate path vendor/color/decimal.lsrk

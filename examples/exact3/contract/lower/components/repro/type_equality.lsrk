@@ -1,0 +1,5 @@
+// Distinct ranges can encode the same checked type. A generic
+// comparison would still need a structural reader for their children.
+from "checked.lsrk" import CtTy
+pub fn cl_components_repro_type(a, b: CtTy) -> bool:
+  return a==b

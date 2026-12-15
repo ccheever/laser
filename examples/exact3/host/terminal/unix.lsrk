@@ -102,3 +102,17 @@ pub fn term_unix_guard(edit step: Slice[u32],alt,ok: bool,edit dst: Slice[u8]) -
 	if p==4: return term_copy(edit dst:,p: 0,s: b"\x1b[<u\x1b[?1006l\x1b[?1000l\x1b[?2004l\x1b[0 q\x1b[?25h\x1b[0m")
 	if p==5: return term_copy(edit dst:,p: 0,s: b"\x1b[?1049l")
 	return 66
+
+// Preserve bytes typed both before and after the matched startup reply.
+// Return zero until a complete reply is present, then tag and remaining length.
+@export_abi
+pub fn term_unix_reply(edit buf: Slice[u8]) -> u64:
+	facets fuel
+	var span: FixedArray[u32,2]=fixed_new()
+	let code=term_unix_osc11(buf:,edit span: span.as_mut_slice())
+	if code==0: return 0
+	var dst=span[0]
+	for src in span[1]..<buf.len:
+		buf[dst]=buf[src]
+		dst+=1
+	return (as_u64(code)<<32)|as_u64(dst)

@@ -1,0 +1,48 @@
+// Slots retain insertion order across overrides. A slot is indexed
+// by the entry which opened it, even if several defaults follow.
+@export_abi
+pub fn forma_theme_slots(s: Slice[u8],edit tab: Slice[u32],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let n=forma_count(s:,field: 0)
+	let base=forma_twbase(s:)
+	let wild=forma_twindex(s:,edit tab:)
+	if wild==FORMA_SHORT: return wild
+	var end=base+4*n
+	var p: u32=0
+	for i in 0..<n:
+		let row=forma_entry(s:,field: 0,i:)
+		let flags=s.read_u32_le(row+12)
+		if (flags&8)==0: continue
+		let name=s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row))
+		let id=forma_xlookup(s:,key: name,tab:,start: 0,count: 2*n+1)
+		let key=base+4*(id-1)
+		let slot=tab[key]
+		if (flags&1)!=0 and not forma_twild(s: name) and slot!=0:
+			let held=forma_entry(s:,field: 0,i: tab[slot+1]-1)
+			if (s.read_u32_le(held+12)&1)==0:
+				p=forma_write(edit dst:,pos: p,v: i+1)
+				p=forma_string(edit dst:,pos: p,s: b"a default, and the key has a value already")
+				continue
+		let value=s.tail(s.read_u32_le(row+4)+4).take(forma_count(s:,field: row+4))
+		let span=forma_ttrim(s: value)
+		if forma_tinitial(s: value.tail(as_u32(span)).take(as_u32(span>>32))):
+			p=forma_twclear(s:,name:,slot:,pos: p,edit tab:,edit dst:)
+			p=forma_write(edit dst:,pos: p,v: i+1)
+			p=forma_string(edit dst:,pos: p,s: b"a reset: what it names before it is not imported")
+			continue
+		if slot!=0:
+			p=forma_write(edit dst:,pos: p,v: tab[slot+1])
+			p=forma_string(edit dst:,pos: p,s: b"declared again later in the theme, which wins")
+			tab[slot+1]=i+1
+			continue
+		let fresh=base+4*i
+		tab[key]=fresh
+		tab[fresh+1]=i+1
+		if wild!=0:
+			end=forma_twqueue(s:,name:,slot: fresh,start: end,edit tab:)
+			if end==FORMA_SHORT: return end
+	p=forma_write(edit dst:,pos: p,v: 0)
+	for i in 0..<n:
+		let at=tab[base+4*i+1]
+		if at!=0: p=forma_write(edit dst:,pos: p,v: at-1)
+	return p

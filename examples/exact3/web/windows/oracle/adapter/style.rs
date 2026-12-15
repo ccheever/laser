@@ -5,7 +5,9 @@
     pub(crate) fn style(&self)->Result<String,String>{
         let mut rows=Vec::new();
         let mut text=Vec::new();
-        for (site,choices) in &self.targets{
+        for target in &self.targets{
+            let site=&target.site;
+            let choices=self.choices(target);
             let held=match choices.as_slice(){[only]=>held_transition(only)?,_=>String::new()};
             rows.extend([*site,choices.len() as u32,text.len() as u32,held.len() as u32]);
             text.extend_from_slice(held.as_bytes());
@@ -14,8 +16,10 @@
     }
     pub(crate) fn script(&self,out:&mut String){
         let mut rows=Vec::new();
-        for (site,choices) in &self.targets{
-            for t in choices{
+        for target in &self.targets{
+            let site=&target.site;
+            let choices=self.choices(target);
+            for t in &choices{
                 rows.extend([*site as u64,choices.len() as u64]);
                 if let Some(height)=t.matching(Property::Height){
                     if let TimingFunction::Spring(c)=height.timing {

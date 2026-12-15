@@ -1,0 +1,100 @@
+// Consume CSS numbers as binary64, reject out-of-range magnitudes
+// before narrowing and preserve both signs of zero.
+fn ks_pixel_number(number: Slice[u8], pixels: bool) -> u32:
+	facets no_gc, fuel
+	let v=num_css_f64(number)
+	if v.status!=0: return 0xffffffff
+	let value=f64_from_bits(v.bits)
+	let limit=f32_to_f64(f32_from_bits(0x7f7fffff))
+	if value>limit or value<0.0-limit: return 0xffffffff
+	if not pixels:
+		for i in 0..<number.len:
+			let c=number[i]
+			if c==69 or c==101: break
+			if c>=49 and c<=57: return 0xffffffff
+	return f32_to_bits(f64_to_f32(value))
+
+@export_abi
+fn ks_style_parse_pixel_length(token: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if token.len>=2 and ks_word(text: token, first: token.len-2, end: token.len, pattern: b"px"):
+		return ks_pixel_number(number: token.take(token.len-2), pixels: true)
+	return ks_pixel_number(number: token, pixels: false)
+
+// Array indices are the wire ordinals minus 14. A name packs up to
+// four ASCII bytes little endian, zero padded for shorter spellings.
+@export_abi
+fn ks_viewport_unit_all(index: u32) -> u32:
+	if index>=10: return 0xffffffff
+	return index
+
+@export_abi
+fn ks_viewport_unit_name(unit: u32) -> u32:
+	if unit==0: return 0x7776
+	if unit==1: return 0x6876
+	if unit==2: return 0x6e696d76
+	if unit==3: return 0x78616d76
+	if unit==4: return 0x777673
+	if unit==5: return 0x687673
+	if unit==6: return 0x77766c
+	if unit==7: return 0x68766c
+	if unit==8: return 0x777664
+	if unit==9: return 0x687664
+	return 0
+
+@export_abi
+fn ks_viewport_unit_basis(unit, vw, vh: u32, screen: bool, sw, sh: u32) -> u32:
+	if unit>=10: return 0xffffffff
+	var w=vw
+	var h=vh
+	if screen:
+		w=sw
+		h=sh
+	if unit==2 or unit==3:
+		let x=f32_from_bits(w)
+		let y=f32_from_bits(h)
+		if x!=x: return h
+		if y!=y: return w
+		if unit==2:
+			if x<y: return w
+			if x==y: return w|h
+		else:
+			if x>y: return w
+			if x==y: return w&h
+		return h
+	if (unit&1)==0: return w
+	return h
+
+fn ks_viewport_suffix(text: Slice[u8], first, end, name: u32) -> u32:
+	var p=end
+	var n=name
+	var len: u32=2
+	if name>=65536: len=3
+	if name>=16777216: len=4
+	if end-first<len: return 0xffffffff
+	p=end-len
+	for j in 0..<len:
+		var c=as_u32(text[p+j])
+		if c>=65 and c<=90: c+=32
+		if c!=(n&255): return 0xffffffff
+		n=n>>8
+	return p
+
+@export_abi
+fn ks_viewport_parse(text: Slice[u8]) -> KsViewportLength:
+	facets no_gc, fuel
+	var first: u32=0
+	var end=text.len
+	while first<end and ks_space(text[first]):
+		first+=1
+	while end>first and ks_space(text[end-1]):
+		end=end-1
+	for i in 0..<10:
+		let unit=ks_viewport_unit_all(i)
+		let name=ks_viewport_unit_name(unit)
+		let stop=ks_viewport_suffix(text:, first:, end:, name:)
+		if stop!=0xffffffff:
+			let tail=text.tail(first)
+			let bits=ks_pixel_number(number: tail.take(stop-first), pixels: true)
+			if bits!=0xffffffff: return KsViewportLength(unit:, valueBits: bits)
+	return KsViewportLength(unit: 0xffffffff, valueBits: 0)

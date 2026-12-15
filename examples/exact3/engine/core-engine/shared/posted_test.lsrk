@@ -1,0 +1,74 @@
+from "types.lsrk" import CeQueuedInput
+from "posted.lsrk" import CeInputRing, ce_ring_new, ce_ring_slot, ce_ring_vacancy, ce_ring_append, ce_ring_remove
+
+fn ce_post_sample(n: u32) -> CeQueuedInput:
+	return CeQueuedInput(arrival_ms:18446744073709551615-as_u64(n),event:n,present:1,secure:1,captured:1,wake:11,arrival:19,order:n&3,worker_ms:9223372036854775808+as_u64(n))
+
+fn ce_post_matches(row: CeQueuedInput, n: u32) -> bool:
+	if row.arrival_ms!=18446744073709551615-as_u64(n) or row.worker_ms!=9223372036854775808+as_u64(n): return false
+	if row.present!=1 or row.secure!=1 or row.captured!=1: return false
+	return row.event==n and row.wake==11 and row.arrival==19 and row.order==(n&3)
+
+@export_abi
+fn test_ce_post_wrap() -> bool:
+	var rows: Arena[CeQueuedInput]=arena_new(0)
+	var ring=ce_ring_new()
+	if ring.head!=0 or ring.count!=0: return false
+	for i in 0..<97:
+		let n=i+1
+		let slot=ce_ring_append(edit ring:,edit rows:,item:ce_post_sample(n))
+		if slot!=i%16+1: return false
+		if ring.count!=1 or ce_ring_slot(ring:,offset:0)!=slot: return false
+		let back=rows.at(slot-1)
+		if not ce_post_matches(row:back,n:): return false
+		let taken=ce_ring_remove(edit ring:,edit rows:)
+		if not ce_post_matches(row:taken,n:): return false
+		if rows.at(i%16).event!=0 or ring.count!=0: return false
+	return ring.head==1
+
+@export_abi
+fn test_ce_post_bounds() -> bool:
+	var rows: Arena[CeQueuedInput]=arena_new(0)
+	var ring=ce_ring_new()
+	let empty=ce_ring_remove(edit ring:,edit rows:)
+	if empty.event!=0 or ring.head!=0 or ring.count!=0: return false
+	if ce_ring_append(edit ring:,edit rows:,item:ce_post_sample(0))!=0: return false
+	var bad=ce_post_sample(9)
+	bad.order=4
+	if ce_ring_append(edit ring:,edit rows:,item:bad)!=0: return false
+	if rows.len!=0 or ring.count!=0: return false
+	for i in 0..<16:
+		if ce_ring_vacancy(ring)!=i+1: return false
+		if ce_ring_append(edit ring:,edit rows:,item:ce_post_sample(i+9))!=i+1: return false
+	if ce_ring_vacancy(ring)!=0: return false
+	if ce_ring_append(edit ring:,edit rows:,item:ce_post_sample(5))!=0: return false
+	if ring.count!=16 or ce_ring_slot(ring:,offset:16)!=0: return false
+	if ce_ring_slot(ring:,offset:4294967295)!=0: return false
+	for i in 0..<16:
+		if ce_ring_slot(ring:,offset:15-i)!=16: return false
+		let back=rows.at(15)
+		if not ce_post_matches(row:back,n:24): return false
+		let item=ce_ring_remove(edit ring:,edit rows:)
+		if not ce_post_matches(row:item,n:i+9) or rows.at(i).event!=0: return false
+	return ring.head==0 and ring.count==0
+
+@export_abi
+fn test_ce_post_wrong_arena() -> bool:
+	var rows: Arena[CeQueuedInput]=arena_new(0)
+	var ring=CeInputRing(head:1,count:0)
+	if ce_ring_append(edit ring:,edit rows:,item:ce_post_sample(1))!=0: return false
+	ring.count=1
+	let none=ce_ring_remove(edit ring:,edit rows:)
+	if none.event!=0 or ring.count!=1: return false
+	ring.head=0
+	let missing=ce_ring_remove(edit ring:,edit rows:)
+	return missing.event==0 and rows.len==0 and ring.count==1
+
+// Call with an invalid cursor from the host to verify precondition traps.
+@export_abi
+fn ce_probe_ring_contract(head, count: u32, insert: bool) -> u32:
+	var rows: Arena[CeQueuedInput]=arena_new(0)
+	var ring=CeInputRing(head:,count:)
+	if insert: return ce_ring_append(edit ring:,edit rows:,item:ce_post_sample(1))
+	let row=ce_ring_remove(edit ring:,edit rows:)
+	return row.event

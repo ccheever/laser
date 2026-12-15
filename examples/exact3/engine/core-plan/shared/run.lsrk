@@ -1,0 +1,62 @@
+from "run_types.lsrk" import CpRunLink
+from "run_types.lsrk" import CpRunCall
+
+sum CpRunTarget:
+	Scalar
+	Value
+	Linked
+	Marked
+
+pub fn cp_run_link(provider: u32) -> CpRunLink:
+	facets no_gc
+	return CpRunLink(provider:)
+
+// The low word selects a loan or a specific absence result. Styles
+// and guards may omit an evaluator. The other callers must fail.
+// 0 optional, 1 expression, 2 stateful boot, 3 page, 4 timer.
+pub fn cp_run_resolve(link: CpRunLink, site: u32) -> u64:
+	facets no_gc
+	requires site<=4
+	if link.provider!=0: return (as_u64(link.provider)<<32)|3
+	if site==0: return 0
+	if site==1: return 8
+	if site==2: return 9
+	if site==3: return 10
+	return 11
+
+fn cp_run_request(link: CpRunLink, target: CpRunTarget) -> u32:
+	facets no_gc
+	match target:
+		CpRunTarget.Scalar: return 1
+		CpRunTarget.Value: return 2
+		CpRunTarget.Linked: return as_u32(cp_run_resolve(link:, site: 1))
+		CpRunTarget.Marked: return 4
+
+// An installed hook with markers replaces the evaluator entirely.
+// Ordinary actions can first try the two K interpreters. Expressions
+// borrow the linked evaluator directly.
+pub fn cp_run_start(link: CpRunLink, action, marked: bool) -> CpRunCall:
+	facets no_gc
+	requires action or not marked
+	var request: u32=0
+	if marked: request=cp_run_request(link:, target: CpRunTarget.Marked)
+	else if action: request=cp_run_request(link:, target: CpRunTarget.Scalar)
+	else: request=cp_run_request(link:, target: CpRunTarget.Linked)
+	return CpRunCall(provider: link.provider, request:)
+
+// Replies are 0 success, 1 trap and 2 unsupported. Outcomes are
+// 5 done, 6 trap, 7 append the hook's extra writes and journal,
+// 8 malformed. A mismatched reply leaves the request unchanged.
+pub fn cp_run_answer(edit call: CpRunCall, request, reply: u32) -> bool:
+	facets no_gc
+	requires reply<=2
+	if request!=call.request or request==0 or request>4: return false
+	if reply==2:
+		if request>2: return false
+		let link=cp_run_link(provider: call.provider)
+		if request==1: call.request=cp_run_request(link:, target: CpRunTarget.Value)
+		else: call.request=cp_run_request(link:, target: CpRunTarget.Linked)
+	else if reply==1: call.request=6
+	else if request==4: call.request=7
+	else: call.request=5
+	return true

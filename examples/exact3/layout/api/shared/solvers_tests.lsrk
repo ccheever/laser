@@ -1,0 +1,82 @@
+from "frames.lsrk" import LaChildResult, LaFrameCall, LaFrameOwner, LaFramePayload, la_frame_payload, la_frame_owner, la_frame_push, la_frame_begin, la_frame_blank
+from "solvers.lsrk" import LaSolverTurn, LaSolverReply, la_solver_open, la_solver_reply, la_solver_return
+
+pub fn test_la_solver_offer() -> bool:
+	var owner=la_frame_owner(session: 101, generation: 1, job: 1, tree: 2, arena: 3)
+	var stack: Arena[LaFramePayload]=arena_new(0)
+	var call=la_frame_blank()
+	if not la_frame_push(edit owner:, edit stack:, frame: la_frame_payload(node: 7, solver: 1, continuation: 2, kind: 0)): return false
+	if not la_frame_begin(edit owner:, stack:, waiting: false, recording: false, inline_cache: 5, remaining: 9, edit call:): return false
+	for i in 0..<4:
+		let allow=i>=2
+		let opt_in=i%2==1
+		var turn: LaSolverTurn=la_solver_open(call:, mode: 1, allow:, opt_in:)
+		let decline=la_solver_reply(5)
+		if turn.left!=9 or turn.done!=0 or turn.mode!=1: return false
+		if la_solver_return(edit turn:, owner:, mode: 1, left: 10, reply: decline)!=0: return false
+		if la_solver_return(edit turn:, owner:, mode: 1, left: 8, reply: la_solver_reply(2))!=0: return false
+		let status=la_solver_return(edit turn:, owner:, mode: 1, left: 8, reply: decline)
+		if turn.left!=8: return false
+		if i<3:
+			if status!=1 or turn.done!=1: return false
+		else:
+			if status!=2 or turn.done!=0 or turn.mode!=2 or turn.fallback!=0: return false
+			if la_solver_return(edit turn:, owner:, mode: 1, left: 8, reply: decline)!=0: return false
+			if la_solver_return(edit turn:, owner:, mode: 2, left: 8, reply: la_solver_reply(2))!=0: return false
+			if la_solver_return(edit turn:, owner:, mode: 2, left: 8, reply: decline)!=1: return false
+			if la_solver_return(edit turn:, owner:, mode: 2, left: 8, reply: decline)!=0: return false
+		let direct=la_solver_open(call:, mode: 2, allow:, opt_in:)
+		if direct.fallback!=0: return false
+		if (direct.done==0)!=(i==3): return false
+	return true
+
+pub fn test_la_solver_steps() -> bool:
+	var owner=la_frame_owner(session: 101, generation: 1, job: 1, tree: 2, arena: 3)
+	var stack: Arena[LaFramePayload]=arena_new(0)
+	var call=la_frame_blank()
+	if not la_frame_push(edit owner:, edit stack:, frame: la_frame_payload(node: 7, solver: 1, continuation: 2, kind: 1)): return false
+	if not la_frame_begin(edit owner:, stack:, waiting: false, recording: false, inline_cache: 5, remaining: 9, edit call:): return false
+	for mode in 0..<3:
+		for tag in 0..<7:
+			var turn=la_solver_open(call:, mode:, allow: true, opt_in: true)
+			var r: LaSolverReply=la_solver_reply(tag)
+			if r.tag!=tag or r.shape!=0 or r.question!=0 or r.node!=0 or r.solver!=0 or r.kind!=0: return false
+			if tag==1:
+				r.solver=8
+				if la_solver_return(edit turn:, owner:, mode:, left: 9, reply: r)!=0: return false
+				r.solver=7
+				r.kind=3
+				if la_solver_return(edit turn:, owner:, mode:, left: 9, reply: r)!=0: return false
+				r.kind=2
+			if tag==3 or tag==4:
+				if la_solver_return(edit turn:, owner:, mode:, left: 9, reply: r)!=0: return false
+				r.answer.tag=3
+				if tag==3:
+					r.answer.tag=1
+					r.answer.proof=4
+					if la_solver_return(edit turn:, owner:, mode:, left: 9, reply: r)!=0: return false
+					r.answer.proof=3
+			var other=owner
+			other.job=77
+			if la_solver_return(edit turn:, owner: other, mode:, left: 7, reply: r)!=0: return false
+			let ok=la_solver_return(edit turn:, owner:, mode:, left: 7, reply: r)
+			if mode==0:
+				if (ok==1)!=(tag<=4): return false
+			else:
+				if (ok!=0)!=(tag>=3 and tag<=5): return false
+			if ok==1 and (turn.left!=7 or turn.done!=1): return false
+			if ok==0 and (turn.left!=9 or turn.done!=0): return false
+	call.frame.kind=2
+	var top=la_solver_open(call:, mode: 0, allow: true, opt_in: true)
+	var result=la_solver_reply(3)
+	result.answer.tag=1
+	if la_solver_return(edit turn: top, owner:, mode: 0, left: 0, reply: result)!=0: return false
+	result.answer.tag=2
+	result.answer.proof=1
+	if la_solver_return(edit turn: top, owner:, mode: 0, left: 0, reply: result)!=0: return false
+	result.answer.proof=0
+	return la_solver_return(edit turn: top, owner:, mode: 0, left: 0, reply: result)==1
+
+pub fn la_solver_guard(mode: u32) -> u32:
+	let turn=la_solver_open(call: la_frame_blank(), mode:, allow: false, opt_in: false)
+	return turn.done

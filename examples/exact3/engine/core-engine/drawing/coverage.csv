@@ -1,0 +1,5 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+engine/core-engine/src/draw_records.rs,518,src,partial,2,draw_records.lsrk,K registry and retry/publication/retirement decisions. Rust retains API payloads and Plan Value equality and encoding.
+engine/core-engine/src/draw_resources.rs,110,src,partial,2,draw_resources.lsrk,K read intersections stamps ticket slots and wake state. Rust still interns Plan names.
+engine/core-engine/src/drawing.rs,1148,src,partial,2,drawing.lsrk draw_records.lsrk draw_resources.lsrk,K admission and outer revision authority. Rust still evaluates and projects core inputs and forwards traits.
+engine/core-engine/tests/motion_press_keyframes.rs,431,test,untouched,0,,Seven cases pass on partial bridge. Checking direct K reachability per case.

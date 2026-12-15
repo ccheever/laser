@@ -33,3 +33,10 @@ impl Host {
         self.response = Some(String::from_utf8(out).unwrap());
     }
 }
+
+fn ibx_request_key(package: &str, operation: &str) -> String {
+    let mut dst = vec![0; package.len() + operation.len() + 1];
+    let n = crate::k::ibx_local_key(package.as_bytes(), operation.as_bytes(), &mut dst).unwrap();
+    assert_eq!(n as usize, dst.len());
+    String::from_utf8(dst).unwrap()
+}

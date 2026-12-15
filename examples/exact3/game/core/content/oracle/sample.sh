@@ -18,6 +18,8 @@ while IFS= read -r path; do files+=("$path"); done < join
 if (( $# )); then files=("$@"); fi
 status=0
 for file in "${files[@]}"; do
-    kmutate "$file" --root . --run 'bash oracle/mutation-check.sh' --seed "${SAMPLE_SEED:-1}" --max "${SAMPLE_SIZE:-6}" --jobs "${SAMPLE_JOBS:-2}" --out "$work/$file.tsv" || status=$?
+    driver='bash oracle/mutation-check.sh'
+    if [[ $file == session.lsrk ]]; then driver='bash oracle/session-sample.sh'; fi
+    kmutate "$file" --root . --run "$driver" --seed "${SAMPLE_SEED:-1}" --max "${SAMPLE_SIZE:-6}" --jobs "${SAMPLE_JOBS:-2}" --out "$work/$file.tsv" || status=$?
 done
 exit "$status"

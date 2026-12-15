@@ -1,0 +1,26 @@
+from "surface_js_context.lsrk" import TuiSurfaceJsContextRow, tui_surface_js_context_create, tui_surface_js_context_find, tui_surface_js_context_edit
+
+pub fn test_tui_surface_js_context_rows() -> bool:
+	facets fuel
+	var rows: Arena[TuiSurfaceJsContextRow]=arena_new(0)
+	var full: Arena[TuiSurfaceJsContextRow]=arena_new(1)
+	var item=TuiSurfaceJsContextRow(owner: 1, token: 1, store: 1, wake: 1, listeners: 1, methods: 1, unsubscribe: 1, generation: 1, staging: 1, registrations: 1)
+	if tui_surface_js_context_find(rows:,owner: 1,token: 1)!=0xffffffff: return false
+	if tui_surface_js_context_create(edit rows: full,item:)!=0xffffffff: return false
+	if tui_surface_js_context_create(edit rows:,item:)!=0: return false
+	if tui_surface_js_context_find(rows:,owner: 1,token: 1)!=0: return false
+	if tui_surface_js_context_find(rows:,owner: 0,token: 1)!=0xffffffff: return false
+	if tui_surface_js_context_find(rows:,owner: 1,token: 0)!=0xffffffff: return false
+	item.store=2
+	item.owner=2
+	if tui_surface_js_context_edit(edit rows:,slot: 0,item:): return false
+	item.owner=1
+	item.token=2
+	if tui_surface_js_context_edit(edit rows:,slot: 0,item:): return false
+	if rows.at(0).store!=1: return false
+	if tui_surface_js_context_create(edit rows:,item:)!=1: return false
+	item.token=1
+	if not tui_surface_js_context_edit(edit rows:,slot: 0,item:): return false
+	if rows.at(0).store!=2: return false
+	if tui_surface_js_context_create(edit rows:,item:)!=2: return false
+	return tui_surface_js_context_find(rows:,owner: 1,token: 1)==2 and tui_surface_js_context_find(rows:,owner: 1,token: 2)==1

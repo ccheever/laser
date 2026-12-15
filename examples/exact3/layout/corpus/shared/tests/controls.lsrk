@@ -1,0 +1,22 @@
+from "shared.lsrk" import LcBox, LcPart, LcControl, LcExtra
+from "controls.lsrk" import lc_control_box, lc_control_push, lc_control_find, lc_box_part, lc_box_extra
+
+pub fn test_lc_mixed_control() -> bool:
+	facets fuel
+	var parts: Arena[LcPart]=arena_new(36)
+	var extras: Arena[LcExtra]=arena_new(20)
+	var rows: Arena[LcControl]=arena_new(24)
+	var b=lc_control_box(span: true, part: 0, extra: 0, prop: 5)
+	if not lc_box_part(edit parts:, edit item: b, tag: 0, first: 0, n: 3, limit: 3): return false
+	if lc_box_part(edit parts:, edit item: b, tag: 1, first: 1, n: 0, limit: 2): return false
+	if not lc_box_part(edit parts:, edit item: b, tag: 1, first: 1, n: 1, limit: 2): return false
+	if not lc_box_part(edit parts:, edit item: b, tag: 0, first: 3, n: 0, limit: 3): return false
+	if not lc_box_extra(edit extras:, edit item: b, value: LcExtra(tag: 2, a: -8, b: 3, name_first: 0, name_count: 0)): return false
+	let e=extras.at(0)
+	let child=parts.at(1)
+	if b.span!=1 or e.a!= -8 or b.extra_count!=1 or b.part_count!=3 or child.tag!=1 or child.first!=1: return false
+	var r=LcControl(family_first: 0, family_count: 3, name_first: 3, name_count: 2, root: 0, job_root: 1)
+	if lc_control_push(edit rows:, value: r, bytes: 4, boxes: 2): return false
+	if lc_control_push(edit rows:, value: r, bytes: 5, boxes: 0): return false
+	if not lc_control_push(edit rows:, value: r, bytes: 5, boxes: 2): return false
+	return lc_control_find(edit rows:, root: 0)==0 and lc_control_find(edit rows:, root: 2)==1

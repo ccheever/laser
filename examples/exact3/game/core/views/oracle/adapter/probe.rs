@@ -212,6 +212,8 @@ fn probe() {
         Some("history mismatch: transfer a keep from the source simulation")
     );
     saved.transfer(&sim, &peer).unwrap();
+    v.cut_rig();
+    assert!(v.camera().is_none());
     assert!(!sim.copy_audit().columns.is_empty());
     let error = sim
         .present_all(&Settings {
@@ -245,25 +247,18 @@ fn main() {
 fn decisions() {
     // Exercise nonempty advisories even on hosts where the small Scene
     // above has no sparse or copy-amplified column.
-    let mut rows = [0u64; 8];
-    let count = kv::gc_views_findings(&[512, 1, 4, 16, 1, 2048, 16, 1], &mut rows).unwrap();
-    assert_eq!(count, 2);
-    assert_eq!(
-        rows,
-        [
-            0,
-            1,
-            1024,
-            8f32.to_bits() as u64,
-            0,
-            2,
-            0,
-            (1f32 / 2048.).to_bits() as u64
-        ]
-    );
+    let mut a = kv::GcViewsAdvice::default();
+    let rows = [kv::GcViewsColumn {
+        rows:512, live:1, allocated:4, width:16, pages:1, copied:2048, writes:16, subpages:1
+    }];
+    assert_eq!(kv::gc_views_advice(&mut a,&rows).unwrap(),1);
+    assert_eq!((a.index,a.projected,a.copied,a.amplification),(0,1024,2048,8f32.to_bits()));
+    assert_eq!(kv::gc_views_advice(&mut a,&rows).unwrap(),2);
+    assert_eq!((a.index,a.live,a.allocated,a.width,a.occupancy),(0,1,4,16,(1f32 / 2048.).to_bits()));
+    assert_eq!(kv::gc_views_advice(&mut a,&rows).unwrap(),0);
     assert!(kv::gc_views_recover(true, false).unwrap());
     assert_eq!(kv::gc_tree_tick(0, 0, 4, 0, 0, 0, 0, 0, 0).unwrap().op, 1);
-    assert_eq!(kv::gc_tree_report(0, 0, 0, 0, 0, 0, 0).unwrap().op, 1);
+    assert_eq!(kv::gc_tree_report(0, 0, 0, 0, 0, false, 0).unwrap().op, 1);
 }
 
 #[cfg(not(reference))]

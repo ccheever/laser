@@ -1,0 +1,27 @@
+const CE_BAD: u32=4294967295
+
+const CE_SPACE: u32=4294967293
+
+const CE_WIDTH: Slice[u8]=b"\x08\x01\x04\x00\x00\x00\x04\x04\x04\x02\x02\x02\x02\x04\x04\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x04\x04\x04\x00\x01\x04\x06\x00\x00\x02\x00\x00\x0a\x04\x04\x04\x04\x04\x02\x04\x04\x04\x04\x04\x04\x04\x04\x04\x04\x04\x04\x04"
+
+pub fn ce_instruction(s: Slice[u8], pc: u32, edit args: Slice[u64]) -> u32:
+	if args.len<4: return CE_SPACE
+	if pc>=s.len: return CE_BAD
+	let op=as_u32(s[pc])
+	if op>=CE_WIDTH.len: return CE_BAD
+	let n=as_u32(CE_WIDTH[op])
+	if n>=s.len-pc: return CE_BAD
+	let p=pc+1
+	args[0]=as_u64(op)
+	args[1]=0
+	args[2]=0
+	args[3]=0
+	if n==1: args[1]=as_u64(s[p])
+	if n==2: args[1]=as_u64(s.read_u16_le(p))
+	if n>=4: args[1]=as_u64(s.read_u32_le(p))
+	if n==6: args[2]=as_u64(s.read_u16_le(p+4))
+	if n==8: args[1]=s.read_u64_le(p)
+	if n==10:
+		args[2]=as_u64(s.read_u32_le(p+4))
+		args[3]=as_u64(s.read_u16_le(p+8))
+	return p+n

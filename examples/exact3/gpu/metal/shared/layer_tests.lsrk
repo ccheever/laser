@@ -1,0 +1,40 @@
+from "gm_layers.lsrk" import GmLayerIndex, gm_layers_empty, gm_layers_capacity, gm_layers_find, gm_layers_edit, gm_layers_clear
+
+fn gm_layer_trace(events: Slice[u8]) -> bool:
+	facets fuel
+	var index=GmLayerIndex(count: 0)
+	var keys: FixedArray[u32,16]=fixed_new()
+	var pos: u32=0
+	while pos<events.len:
+		let id=events.read_u32_le(pos)
+		let erase=events.read_u32_le(pos+4)==1
+		let before=events.read_u32_le(pos+8)
+		let slot=events.read_u32_le(pos+12)
+		let count=events.read_u32_le(pos+16)
+		if gm_layers_find(index:,keys: keys.as_slice(),id:)!=before: return false
+		if gm_layers_edit(edit index:,edit keys: keys.as_mut_slice(),id:,erase:)!=slot: return false
+		if index.count!=count or gm_layers_empty(index:)!=(count==0): return false
+		pos+=20
+		for j in 0..<count:
+			if keys[j]!=events.read_u32_le(pos): return false
+			if gm_layers_find(index:,keys: keys.as_slice(),id: keys[j])!=j: return false
+			pos+=4
+	let cleared=gm_layers_clear(edit index:)
+	return cleared==0 and gm_layers_empty(index:)
+
+pub fn test_shared_layer_limits() -> bool:
+	facets fuel
+	var index=GmLayerIndex(count: 0)
+	var keys: FixedArray[u32,1]=fixed_new()
+	if gm_layers_capacity(index:,capacity: 0)!=4: return false
+	if gm_layers_capacity(index:,capacity: 1)!=0: return false
+	if gm_layers_edit(edit index:,edit keys: keys.as_mut_slice(),id: 99,erase: false)!=0: return false
+	if gm_layers_capacity(index:,capacity: 1)!=2: return false
+	if gm_layers_find(index:,keys: keys.as_slice(),id: 99)!=0: return false
+	if gm_layers_edit(edit index:,edit keys: keys.as_mut_slice(),id: 99,erase: false)!=0: return false
+	if gm_layers_edit(edit index:,edit keys: keys.as_mut_slice(),id: 7,erase: false)!=1: return false
+	if keys[0]!=99 or index.count!=1: return false
+	index.count=0x7fffffff
+	if gm_layers_capacity(index:,capacity: 0x7fffffff)!=0xfffffffe: return false
+	index.count=0x80000000
+	return gm_layers_capacity(index:,capacity: 0x80000000)==0xffffffff

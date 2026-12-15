@@ -51,6 +51,18 @@ def compact(base,root,rows,edges):
     return result,live
 
 
+def page_words(rows):
+    # la_scene_page_words: 257 plus a directory page for each row. It is a
+    # bound; the 4,097-child fixture needs far less than its 2.1M words.
+    words=257
+    for i in range(len(rows)//26):
+        at=rows[i*26]&255
+        cap=1
+        while cap<=at: cap*=2
+        words+=2*cap+1
+    return words
+
+
 def diff(v):
     _,base,root,cost,rows,edges,want=v
     rows,edges=compact(base,root,rows,edges)
@@ -60,7 +72,7 @@ def diff(v):
 	var stack: FixedArray[u64, {4*slots}]=fixed_new()
 	var heap: FixedArray[u64, {2*slots}]=fixed_new()
 	var meta: FixedArray[u64, {81+16*slots}]=fixed_new()
-	var pool: FixedArray[u64, 1024]=fixed_new()
+	var pool: FixedArray[u64, {min(page_words(rows), 262144)}]=fixed_new()
 	var pending: FixedArray[u64, {8*slots}]=fixed_new()
 	var ops: FixedArray[u64, {88*slots}]=fixed_new()
 	var consumed: FixedArray[u64, 1]=fixed_new()
@@ -88,7 +100,11 @@ def tests(vectors):
         if tag==0:
             _,root,refs,data,expected,want=v
             body=load("refs",refs)+load("data",data)+load("expected",expected)+f"""
-	if not la_scene_tree_trace(root: {root}, refs: refs.as_slice(), edit data: data.as_mut_slice(), want: expected.as_slice()): return false
+	var stack: FixedArray[u64, {max(1,len(refs)//7)}]=fixed_new()
+	var mapped: FixedArray[u64, {max(1,len(refs)//7)}]=fixed_new()
+	var table: FixedArray[u64, {6+10*(len(refs)//7)}]=fixed_new()
+	var buckets: FixedArray[u64, {max(1,20*(len(refs)//7))}]=fixed_new()
+	if not la_scene_tree_trace(root: {root}, refs: refs.as_slice(), edit data: data.as_mut_slice(), want: expected.as_slice(), edit stack: stack.as_mut_slice(), edit mapped: mapped.as_mut_slice(), edit table: table.as_mut_slice(), edit buckets: buckets.as_mut_slice()): return false
 	var buf: FixedArray[u8, {len(want)+1}]=fixed_new()
 	let count=la_canonical_tree_to_bytes(data: expected.as_slice(), edit dst: buf.as_mut_slice())
 	return la_scene_equal_bytes(data: buf.as_slice(), want: {literal(want)}, count:)
@@ -108,6 +124,49 @@ def tests(vectors):
             spaces=[x for x in vectors if x[0]==3]
             body=load("data",[w for x in spaces for w in x[1]])+load("want",[x[2] for x in spaces])
             body+="\treturn la_scene_space_trace(rows: data.as_slice(), want: want.as_slice())\n"
+        elif tag in (5,6):
+            if tag==5:
+                _,root,rows,edges,want=v
+                x=y=0
+            else:
+                _,root,x,y,rows,edges,want=v
+            n=1+len(edges)//3
+            body=load("rows",rows)+load("edges",edges)+load("want",want)+f"""
+	var stack: FixedArray[u64, {5*n}]=fixed_new()
+	var map: FixedArray[u64, {2*n}]=fixed_new()
+	var records: FixedArray[u64, {22*n}]=fixed_new()
+	var positions: FixedArray[u64, {3*n}]=fixed_new()
+	return la_scene_walk_trace(rows: rows.as_slice(), edges: edges.as_slice().take({len(edges)}), root: {root}, x: {x%2**64}, y: {y%2**64}, want: want.as_slice().take({len(want)}), absolute: {"true" if tag==6 else "false"}, edit stack: stack.as_mut_slice(), edit map: map.as_mut_slice(), edit records: records.as_mut_slice(), edit positions: positions.as_mut_slice())
+"""
+        elif tag==7:
+            _,scene,base,new,before,ops,status,root,after=v
+            m=len(before)//22
+            k=len(ops)//22
+            body=load("ops",ops)+load("want",after)+f"""
+	var records: FixedArray[u64, {max(1,22*(m+k))}]=fixed_new()
+	var map: FixedArray[u64, {max(1,2*(m+k))}]=fixed_new()
+	var state: FixedArray[u64, 4]=fixed_new()
+	state[0]={scene}
+	state[1]={base}
+	state[2]={new|4294967296}
+	state[3]={m}
+"""
+            body+="\tlet _=la_scene_load(edit dst: records.as_mut_slice(), src: "+literal(b"".join(struct.pack("<IQ",i,x) for i,x in enumerate(before) if x))+")\n"
+            body+=f"""	let status=la_apply_receipt(edit state: state.as_mut_slice(), edit records: records.as_mut_slice(), edit map: map.as_mut_slice(), ops: ops.as_slice().take({len(ops)}))
+	if status!={status} or state[0]!={root} or state[3]!={len(after)//22}: return false
+	return la_scene_apply_trace(records: records.as_slice(), count: {len(after)//22}, want: want.as_slice().take({len(after)}))
+"""
+        elif tag==8:
+            _,row,want=v
+            body=load("row",row)+load("want",want)+"""
+	var g: FixedArray[u64, 15]=fixed_new()
+	for i in 0..<15:
+		g[i]=12345
+	if not la_scene_geometry(row: row.as_slice(), edit result: g.as_mut_slice()): return false
+	for i in 0..<15:
+		if g[i]!=want[i]: return false
+	return true
+"""
         elif tag==4:
             body=load("published",v[1])+load("edges",v[2])+"\treturn la_scene_publication_trace(published: published.as_slice(), edges: edges.as_slice())\n"
         counts[tag]+=1

@@ -1,0 +1,976 @@
+{
+  "group": "E",
+  "needs": [
+    "A"
+  ],
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "k_files": [
+    "E/plan.lsrk",
+    "E/cut.lsrk",
+    "E/table.lsrk",
+    "E/parts.lsrk",
+    "E/tree.lsrk",
+    "E/edit.lsrk",
+    "E/frames.lsrk"
+  ],
+  "join_sha256": "cdfdf3a5cef048cbcc375d97ca19964d64bd36faa8dc234bae2986ef48e681bd",
+  "rows": [
+    {
+      "rust_path": "store/web/src/native/parts/cut.rs",
+      "status": "complete",
+      "rung": 3
+    },
+    {
+      "rust_path": "store/web/src/native/parts/mod.rs",
+      "status": "complete",
+      "rung": 3
+    },
+    {
+      "rust_path": "store/web/src/native/parts/plan.rs",
+      "status": "complete",
+      "rung": 3
+    },
+    {
+      "rust_path": "store/web/src/native/parts/table.rs",
+      "status": "partial",
+      "rung": 3
+    },
+    {
+      "rust_path": "store/web/tests/native_parts/fills.rs",
+      "status": "replayed",
+      "rung": 3
+    },
+    {
+      "rust_path": "store/web/tests/native_parts/jobs.rs",
+      "status": "replayed",
+      "rung": 3
+    },
+    {
+      "rust_path": "store/web/tests/native_parts/mod.rs",
+      "status": "replayed",
+      "rung": 3
+    },
+    {
+      "rust_path": "store/web/tests/native_parts/model.rs",
+      "status": "replayed",
+      "rung": 3
+    },
+    {
+      "rust_path": "store/web/tests/native_parts/tables.rs",
+      "status": "replayed",
+      "rung": 3
+    }
+  ],
+  "rung1": {
+    "lean_join": {
+      "native64": {
+        "approved": 4468,
+        "residual": 2512
+      },
+      "wasm32": {
+        "approved": 4468,
+        "residual": 2512
+      }
+    },
+    "note": "Lean verifies the joined crate; the group's files build only inside that join."
+  },
+  "rung2": {
+    "suites": {
+      "cleanpage": 40,
+      "cleanturn": 54,
+      "covers": 9,
+      "cut": 36,
+      "family": 12,
+      "innergroups": 1,
+      "leafgroups": 4,
+      "leafmerge": 7,
+      "level": 4,
+      "limits_default": 1,
+      "moving": 3,
+      "pagerefusal": 6,
+      "plan": 25,
+      "queue": 1,
+      "raise": 1,
+      "reclaimboundary": 14,
+      "resident": 1,
+      "resume": 1,
+      "search": 72,
+      "stored": 4,
+      "stretch": 5,
+      "table": 5,
+      "treeedit": 8,
+      "treepoint": 5,
+      "treeroute": 10,
+      "treewrite": 21,
+      "walkpages": 6,
+      "walkparts": 6,
+      "walkrefusal": 1
+    },
+    "tests": 363,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "wasm32_passed": 363,
+    "rejected": [
+      {
+        "name": "part_cap",
+        "suite": "limits_default",
+        "failed": 1
+      },
+      {
+        "name": "part_floor",
+        "suite": "limits_default",
+        "failed": 1
+      },
+      {
+        "name": "family_edge",
+        "suite": "family",
+        "failed": 6
+      },
+      {
+        "name": "component_touch",
+        "suite": "plan",
+        "failed": 16
+      },
+      {
+        "name": "component_high",
+        "suite": "plan",
+        "failed": 19
+      },
+      {
+        "name": "gap_split",
+        "suite": "plan",
+        "failed": 18
+      },
+      {
+        "name": "family_split",
+        "suite": "plan",
+        "failed": 19
+      },
+      {
+        "name": "fixed_part",
+        "suite": "plan",
+        "failed": 16
+      },
+      {
+        "name": "remain",
+        "suite": "plan",
+        "failed": 16
+      },
+      {
+        "name": "move",
+        "suite": "plan",
+        "failed": 18
+      },
+      {
+        "name": "cut_cap",
+        "suite": "cut",
+        "failed": 2
+      },
+      {
+        "name": "cut_charge",
+        "suite": "cut",
+        "failed": 6
+      },
+      {
+        "name": "cut_family",
+        "suite": "cut",
+        "failed": 25
+      },
+      {
+        "name": "cut_gap",
+        "suite": "cut",
+        "failed": 21
+      },
+      {
+        "name": "cut_small",
+        "suite": "cut",
+        "failed": 26
+      },
+      {
+        "name": "cut_smaller",
+        "suite": "cut",
+        "failed": 26
+      },
+      {
+        "name": "cut_cross",
+        "suite": "cut",
+        "failed": 14
+      },
+      {
+        "name": "cut_wait",
+        "suite": "cut",
+        "failed": 28
+      },
+      {
+        "name": "cut_split",
+        "suite": "cut",
+        "failed": 17
+      },
+      {
+        "name": "cut_rows",
+        "suite": "cut",
+        "failed": 6
+      },
+      {
+        "name": "cut_move",
+        "suite": "cut",
+        "failed": 29
+      },
+      {
+        "name": "cut_kept",
+        "suite": "cut",
+        "failed": 15
+      },
+      {
+        "name": "page_fanout",
+        "suite": "table",
+        "failed": 2
+      },
+      {
+        "name": "page_width",
+        "suite": "table",
+        "failed": 4
+      },
+      {
+        "name": "page_key",
+        "suite": "table",
+        "failed": 5
+      },
+      {
+        "name": "page_identity",
+        "suite": "table",
+        "failed": 5
+      },
+      {
+        "name": "page_seal",
+        "suite": "table",
+        "failed": 5
+      },
+      {
+        "name": "page_level",
+        "suite": "table",
+        "failed": 1
+      },
+      {
+        "name": "page_sum",
+        "suite": "table",
+        "failed": 5
+      },
+      {
+        "name": "invalid_level",
+        "suite": "pagerefusal",
+        "failed": 1
+      },
+      {
+        "name": "torn",
+        "suite": "pagerefusal",
+        "failed": 1
+      },
+      {
+        "name": "child_level",
+        "suite": "level",
+        "failed": 4
+      },
+      {
+        "name": "exclusive",
+        "suite": "search",
+        "failed": 22
+      },
+      {
+        "name": "reverse",
+        "suite": "search",
+        "failed": 36
+      },
+      {
+        "name": "at_edge",
+        "suite": "covers",
+        "failed": 3
+      },
+      {
+        "name": "across",
+        "suite": "stretch",
+        "failed": 2
+      },
+      {
+        "name": "leading",
+        "suite": "stretch",
+        "failed": 5
+      },
+      {
+        "name": "trailing",
+        "suite": "stretch",
+        "failed": 5
+      },
+      {
+        "name": "family_length",
+        "suite": "stored",
+        "failed": 3
+      },
+      {
+        "name": "family_order",
+        "suite": "stored",
+        "failed": 3
+      },
+      {
+        "name": "family_prefix",
+        "suite": "stored",
+        "failed": 2
+      },
+      {
+        "name": "family_lookup",
+        "suite": "stored",
+        "failed": 2
+      },
+      {
+        "name": "resume_key",
+        "suite": "resume",
+        "failed": 1
+      },
+      {
+        "name": "resume_kept",
+        "suite": "resume",
+        "failed": 1
+      },
+      {
+        "name": "output_size",
+        "suite": "queue",
+        "failed": 1
+      },
+      {
+        "name": "output_compact",
+        "suite": "queue",
+        "failed": 1
+      },
+      {
+        "name": "output_origin",
+        "suite": "queue",
+        "failed": 1
+      },
+      {
+        "name": "output_take",
+        "suite": "queue",
+        "failed": 1
+      },
+      {
+        "name": "walk_step",
+        "suite": "walkparts",
+        "failed": 5
+      },
+      {
+        "name": "walk_reverse",
+        "suite": "walkpages",
+        "failed": 4
+      },
+      {
+        "name": "walk_leaf",
+        "suite": "walkpages",
+        "failed": 6
+      },
+      {
+        "name": "walk_level",
+        "suite": "walkrefusal",
+        "failed": 1
+      },
+      {
+        "name": "leaf_keep",
+        "suite": "leafmerge",
+        "failed": 3
+      },
+      {
+        "name": "leaf_drop",
+        "suite": "leafmerge",
+        "failed": 2
+      },
+      {
+        "name": "leaf_order",
+        "suite": "leafmerge",
+        "failed": 3
+      },
+      {
+        "name": "edit_fence",
+        "suite": "treeedit",
+        "failed": 2
+      },
+      {
+        "name": "edit_move",
+        "suite": "treeedit",
+        "failed": 1
+      },
+      {
+        "name": "edit_seed",
+        "suite": "treeedit",
+        "failed": 1
+      },
+      {
+        "name": "edit_insert",
+        "suite": "treeedit",
+        "failed": 2
+      },
+      {
+        "name": "point_scan",
+        "suite": "treepoint",
+        "failed": 1
+      },
+      {
+        "name": "point_edge",
+        "suite": "treepoint",
+        "failed": 5
+      },
+      {
+        "name": "point_level",
+        "suite": "treepoint",
+        "failed": 5
+      },
+      {
+        "name": "group_request",
+        "suite": "leafgroups",
+        "failed": 1
+      },
+      {
+        "name": "group_count",
+        "suite": "leafgroups",
+        "failed": 3
+      },
+      {
+        "name": "group_index",
+        "suite": "innergroups",
+        "failed": 1
+      },
+      {
+        "name": "resident_counts",
+        "suite": "resident",
+        "failed": 1
+      },
+      {
+        "name": "child_push",
+        "suite": "resident",
+        "failed": 1
+      },
+      {
+        "name": "page_matches",
+        "suite": "resident",
+        "failed": 1
+      },
+      {
+        "name": "raise_level",
+        "suite": "raise",
+        "failed": 1
+      },
+      {
+        "name": "moving_file",
+        "suite": "moving",
+        "failed": 2
+      },
+      {
+        "name": "start_mode",
+        "suite": "search",
+        "failed": 18
+      },
+      {
+        "name": "cache_limit",
+        "suite": "runcache",
+        "failed": 5
+      },
+      {
+        "name": "gather_next",
+        "suite": "gather",
+        "failed": 1
+      },
+      {
+        "name": "gather_count",
+        "suite": "gather",
+        "failed": 2
+      },
+      {
+        "name": "scan_priority",
+        "suite": "readscan",
+        "failed": 126
+      },
+      {
+        "name": "append_sequence",
+        "suite": "append",
+        "failed": 15
+      },
+      {
+        "name": "block_evict",
+        "suite": "blockroom",
+        "failed": 10
+      },
+      {
+        "name": "open_bootstrap",
+        "suite": "directoryopen",
+        "failed": 6
+      },
+      {
+        "name": "writerRows",
+        "suite": "walkwriter",
+        "failed": 6
+      },
+      {
+        "name": "writerDeletes",
+        "suite": "walkwriter",
+        "failed": 4
+      },
+      {
+        "name": "writerTrail",
+        "suite": "walkwriter",
+        "failed": 5
+      },
+      {
+        "name": "reqCount",
+        "suite": "pointbatch",
+        "failed": 5
+      },
+      {
+        "name": "listRaise",
+        "suite": "listwalk",
+        "failed": 12
+      },
+      {
+        "name": "appendOverrun",
+        "suite": "appendplaces",
+        "failed": 31
+      },
+      {
+        "name": "cleanRewind",
+        "suite": "cleanturn",
+        "failed": 45
+      },
+      {
+        "name": "cursorUpper",
+        "suite": "cursorwalk",
+        "failed": 12
+      },
+      {
+        "name": "pageIoRead",
+        "suite": "runpageio",
+        "failed": 12
+      },
+      {
+        "name": "frameRoot",
+        "suite": "treeroute",
+        "failed": 8
+      },
+      {
+        "name": "frameLevel",
+        "suite": "treeroute",
+        "failed": 10
+      },
+      {
+        "name": "frameStep",
+        "suite": "treeroute",
+        "failed": 8
+      },
+      {
+        "name": "frameSearch",
+        "suite": "treeroute",
+        "failed": 8
+      },
+      {
+        "name": "frameEntry",
+        "suite": "treeroute",
+        "failed": 8
+      },
+      {
+        "name": "frameCount",
+        "suite": "treeroute",
+        "failed": 8
+      },
+      {
+        "name": "frameHit",
+        "suite": "treeroute",
+        "failed": 7
+      },
+      {
+        "name": "frameBelow",
+        "suite": "treeroute",
+        "failed": 3
+      },
+      {
+        "name": "frameEnd",
+        "suite": "treeroute",
+        "failed": 3
+      },
+      {
+        "name": "frameIndex",
+        "suite": "treeroute",
+        "failed": 8
+      },
+      {
+        "name": "frameLo",
+        "suite": "treeroute",
+        "failed": 3
+      },
+      {
+        "name": "frameLimit",
+        "suite": "treeroute",
+        "failed": 9
+      },
+      {
+        "name": "frameGroup",
+        "suite": "treeroute",
+        "failed": 9
+      },
+      {
+        "name": "frameWrite",
+        "suite": "treewrite",
+        "failed": 15
+      },
+      {
+        "name": "frameFinish",
+        "suite": "treewrite",
+        "failed": 21
+      },
+      {
+        "name": "frameFence",
+        "suite": "treewrite",
+        "failed": 21
+      },
+      {
+        "name": "frameRemove",
+        "suite": "treewrite",
+        "failed": 18
+      },
+      {
+        "name": "frameInsert",
+        "suite": "treewrite",
+        "failed": 15
+      },
+      {
+        "name": "frameKeep",
+        "suite": "treewrite",
+        "failed": 21
+      },
+      {
+        "name": "frameReaches",
+        "suite": "treewrite",
+        "failed": 21
+      },
+      {
+        "name": "frameSibling",
+        "suite": "treewrite",
+        "failed": 21
+      },
+      {
+        "name": "frameNew",
+        "suite": "treewrite",
+        "failed": 8
+      },
+      {
+        "name": "frameExpected",
+        "suite": "treewrite",
+        "failed": 20
+      },
+      {
+        "name": "extentPin",
+        "suite": "runcheck",
+        "failed": 12
+      },
+      {
+        "name": "tableTotal",
+        "suite": "table",
+        "failed": 4
+      },
+      {
+        "name": "tableInner",
+        "suite": "table",
+        "failed": 5
+      },
+      {
+        "name": "tableChildName",
+        "suite": "table",
+        "failed": 2
+      },
+      {
+        "name": "tablePending",
+        "suite": "table",
+        "failed": 5
+      },
+      {
+        "name": "tableCapacity",
+        "suite": "resident",
+        "failed": 1
+      },
+      {
+        "name": "holderAppend",
+        "suite": "holdstep",
+        "failed": 90
+      },
+      {
+        "name": "holderCalls",
+        "suite": "holdstep",
+        "failed": 33
+      },
+      {
+        "name": "reserveCount",
+        "suite": "heldreserve",
+        "failed": 27
+      },
+      {
+        "name": "mtShortFull",
+        "suite": "mtshort",
+        "failed": 3
+      },
+      {
+        "name": "rwRows",
+        "suite": "rwrow",
+        "failed": 21
+      },
+      {
+        "name": "rwDeletes",
+        "suite": "rwrow",
+        "failed": 9
+      },
+      {
+        "name": "fillRowsPush",
+        "suite": "fillrows",
+        "failed": 24
+      },
+      {
+        "name": "queryNext",
+        "suite": "iqbatch",
+        "failed": 16
+      },
+      {
+        "name": "transferCount",
+        "suite": "mccopy",
+        "failed": 96
+      }
+    ],
+    "commands": [
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/group-E.lsrk --json",
+      "$LASER build $LANE_ROOT/scratch/groups-335a4d45/group-E.lsrk --target=wasm32 --release --lean --wasm-ld-arg -zstack-size=1048576 -o $LANE_ROOT/scratch/groups-335a4d45/group-E.wasm",
+      "node oracle/wasm.js $LANE_ROOT/scratch/groups-335a4d45/group-E.wasm",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-part_cap.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-part_floor.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-family_edge.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-component_touch.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-component_high.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-gap_split.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-family_split.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-fixed_part.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-remain.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-move.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-cut_cap.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-cut_charge.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-cut_family.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-cut_gap.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-cut_small.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-cut_smaller.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-cut_cross.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-cut_wait.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-cut_split.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-cut_rows.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-cut_move.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-cut_kept.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-page_fanout.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-page_width.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-page_key.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-page_identity.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-page_seal.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-page_level.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-page_sum.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-invalid_level.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-torn.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-child_level.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-exclusive.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-reverse.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-at_edge.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-across.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-leading.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-trailing.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-family_length.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-family_order.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-family_prefix.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-family_lookup.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-resume_key.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-resume_kept.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-output_size.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-output_compact.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-output_origin.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-output_take.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-walk_step.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-walk_reverse.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-walk_leaf.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-walk_level.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-leaf_keep.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-leaf_drop.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-leaf_order.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-edit_fence.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-edit_move.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-edit_seed.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-edit_insert.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-point_scan.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-point_edge.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-point_level.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-group_request.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-group_count.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-group_index.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-resident_counts.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-child_push.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-page_matches.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-raise_level.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-moving_file.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-start_mode.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-cache_limit.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-gather_next.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-gather_count.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-scan_priority.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-append_sequence.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-block_evict.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-open_bootstrap.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-writerRows.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-writerDeletes.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-writerTrail.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-reqCount.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-listRaise.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-appendOverrun.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-cleanRewind.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-cursorUpper.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-pageIoRead.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-frameRoot.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-frameLevel.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-frameStep.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-frameSearch.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-frameEntry.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-frameCount.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-frameHit.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-frameBelow.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-frameEnd.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-frameIndex.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-frameLo.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-frameLimit.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-frameGroup.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-frameWrite.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-frameFinish.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-frameFence.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-frameRemove.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-frameInsert.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-frameKeep.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-frameReaches.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-frameSibling.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-frameNew.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-frameExpected.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-extentPin.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-tableTotal.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-tableInner.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-tableChildName.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-tablePending.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-tableCapacity.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-holderAppend.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-holderCalls.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-reserveCount.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-mtShortFull.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-rwRows.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-rwDeletes.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-fillRowsPush.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-queryNext.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/E-transferCount.lsrk --json"
+    ]
+  },
+  "rung3": {
+    "source": "root evidence.json of the same join",
+    "root_sha256": "cdfdf3a5cef048cbcc375d97ca19964d64bd36faa8dc234bae2986ef48e681bd",
+    "targets": {
+      "store": {
+        "passed": 347,
+        "ignored": 100
+      },
+      "allocations": {
+        "passed": 3,
+        "ignored": 0
+      },
+      "web_host": {
+        "passed": 106,
+        "ignored": 41
+      },
+      "docs": {
+        "passed": 0,
+        "ignored": 0
+      },
+      "file_host": {
+        "passed": 1007,
+        "ignored": 117,
+        "binaries": 8
+      }
+    },
+    "negative_control": {
+      "command": "EXACT_WEB_TEST_SKIP_K=1 cargo test --release --offline --locked -p exact-store-web -p exact-store-web-host -- --exact native::crc_tests::crc32_forms_agree_at_every_length_and_alignment",
+      "entries": 514,
+      "rejected": "native::crc_tests::crc32_forms_agree_at_every_length_and_alignment",
+      "exit_status": 101
+    },
+    "replayed_files": {
+      "store/web/tests/native_parts/fills.rs": {
+        "ordinary": [
+          "native::parts::checks::fills::a_sequential_fill_moves_every_older_part_and_a_scattered_one_rewrites_as_format_1",
+          "native::parts::checks::fills::planning_and_cutting_work_is_within_its_law_at_two_sizes",
+          "native::parts::checks::fills::seeded_floor_only_with_written_neighbours_is_refused_over_a_history",
+          "native::parts::checks::fills::seeded_merge_that_rewrites_every_older_part_is_refused",
+          "native::parts::checks::fills::seeded_planner_and_cutter_that_scan_every_part_at_each_key_are_refused",
+          "native::parts::checks::fills::the_floor_holds_over_a_history_at_fixed_size"
+        ],
+        "scheduled": [],
+        "observe_only": []
+      },
+      "store/web/tests/native_parts/jobs.rs": {
+        "ordinary": [
+          "native::parts::checks::jobs::a_gap_cut_keeps_an_untouched_lower_part_out_of_the_output",
+          "native::parts::checks::jobs::a_lone_small_part_keeps_the_gap_cut",
+          "native::parts::checks::jobs::generated_jobs_agree_with_the_whole_run_model",
+          "native::parts::checks::jobs::seeded_a_split_applied_to_raw_bytes_is_refused",
+          "native::parts::checks::jobs::seeded_floor_only_with_written_neighbours_is_refused",
+          "native::parts::checks::jobs::seeded_lone_crossing_a_gap_is_refused",
+          "native::parts::checks::jobs::seeded_move_touching_at_one_key_is_refused",
+          "native::parts::checks::jobs::seeded_next_part_at_a_boundary_key_is_refused",
+          "native::parts::checks::jobs::seeded_no_gap_cut_is_refused",
+          "native::parts::checks::jobs::seeded_overlap_by_first_key_only_is_refused",
+          "native::parts::checks::jobs::seeded_repacked_length_feedback_is_refused",
+          "native::parts::checks::jobs::the_floor_and_cap_use_the_sum_before_repacking",
+          "native::parts::checks::jobs::the_writer_starts_the_second_part_at_the_cumulative_charge"
+        ],
+        "scheduled": [],
+        "observe_only": []
+      },
+      "store/web/tests/native_parts/mod.rs": {
+        "fixture_consumers": [
+          "store/web/tests/native_parts/fills.rs",
+          "store/web/tests/native_parts/jobs.rs",
+          "store/web/tests/native_parts/tables.rs",
+          "store/web/tests/native_parts/layout.rs"
+        ]
+      },
+      "store/web/tests/native_parts/model.rs": {
+        "fixture_consumers": [
+          "store/web/tests/native_parts/fills.rs",
+          "store/web/tests/native_parts/jobs.rs",
+          "store/web/tests/native_parts/tables.rs"
+        ]
+      },
+      "store/web/tests/native_parts/tables.rs": {
+        "ordinary": [
+          "native::parts::checks::tables::a_leaf_holds_41_parts_with_nine_byte_keys",
+          "native::parts::checks::tables::a_lookup_reads_one_page_a_level_and_one_leaf",
+          "native::parts::checks::tables::a_rewrite_writes_the_changed_leaves_and_their_ancestors",
+          "native::parts::checks::tables::a_table_in_a_real_file_lists_and_finds_its_parts",
+          "native::parts::checks::tables::checksum_instructions_and_tables_match_through_4200_bytes",
+          "native::parts::checks::tables::cyclic_and_overdeep_part_tables_return_cannot_recover",
+          "native::parts::checks::tables::edits_keep_the_list_and_the_roots_sums",
+          "native::parts::checks::tables::seeded_counting_stretches_only_within_entries_is_refused",
+          "native::parts::checks::tables::seeded_lookup_that_scans_leaves_is_refused",
+          "native::parts::checks::tables::seeded_rewrite_of_the_whole_table_is_refused",
+          "native::parts::checks::tables::the_root_matches_a_flat_delete_scan_across_parts_and_rewrites",
+          "native::parts::checks::tables::torn_and_foreign_pages_are_refused"
+        ],
+        "scheduled": [],
+        "observe_only": []
+      }
+    }
+  }
+}

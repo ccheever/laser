@@ -34,6 +34,20 @@ def overlay(tree):
         .ok()
         .and_then(|d| u64::try_from(d.as_nanos()).ok())
         .unwrap_or(0)""", "gm_duration::gm_report_ns(secs.to_bits()).unwrap()")
+    from overlay_tools import binding
+    ffi.write_text(ffi.read_text()+binding("owners"))
+    replace(ffi,"    hosted: bool,\n}", "    layer_state: gm_owners::GmLayer,\n}")
+    replace(ffi,"            hosted,\n        }", """            layer_state: {
+                // Slot one is the one local retain owned by this Layer.
+                let mut state = gm_owners::GmLayer::default();
+                gm_owners::gm_layer_open(&mut state, 1, 0, 0, hosted).unwrap();
+                state
+            },
+        }""")
+    replace(ffi,"        self.hosted\n", "        self.layer_state.hosted != 0\n")
+    replace(ffi,"        (!self.hosted).then(|| self.native())",
+            "        (gm_owners::gm_layer_raw(&self.layer_state, false).unwrap() != 0).then(|| self.native())")
+    replace(ffi, "        if self.hosted\n", "        if gm_owners::gm_layer_drop(&mut self.layer_state).unwrap() == 2\n")
     present = src/"ffi/present.rs"
     for arg in ("buf","cmd"):
         replace(present, "unsafe { "+arg+".as_ref() }.status() == MTLCommandBufferStatus::Completed",
@@ -87,13 +101,15 @@ def overlay(tree):
 def bypass(tree,cargo,run):
     src = tree/"metal/src/ffi"
     cases = [
+        ("../ffi.rs","        (gm_owners::gm_layer_raw","        return None;", "surface",
+         "layer_presents_on_the_frame_command_buffer"),
         ("../ffi.rs","    let bytes = text.as_bytes();",'    return String::new();', "lib",
          "seeded_pipeline_callback_delivers_one_error_when_error_description_throws"),
         ("present.rs", "        if gm_present::gm_native_presented(", "        return;", "lib",
          "a_failed_presenting_buffer_sets_no_first_picture"),
         ("../ffi.rs","    let mut stack = [0u32; 9];","    return false;", "lib",
          "an_error_that_may_be_a_failed_write_fails_the_save_and_keeps_the_file_read"),
-        ("../ffi.rs","        self.state = gm_encoding::gm_encoding_close(self.state, 1).unwrap();",
+        ("../ffi.rs","        gm_owners::gm_scope_event(&mut self.state, 1).unwrap();",
          "        return;", "lib","seeded_two_close_failures_end_the_session_without_repeated_retains"),
         ("encode.rs","    let mut job = [0; 5];","    return Ok(Vec::new());",
          "parity","texture_upload_spans_two_staging_runs_with_padding"),

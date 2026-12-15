@@ -5,7 +5,7 @@
 No shared type change requested. WebViewport can retain the field mask and
 indices into the publication owner's row and sheet tables. The group's
 order file is authoritative. Import WebSpan from types.lsrk, keep one copy
-of the base 006 modules, and resolve web_escape_inline_script from sanitize.
+of the base 007 modules, and resolve web_escape_inline_script from sanitize.
 The analysis and evaluation orders in vendor are separate libraries for
 the Cargo experiment. Do not append them to the web module.
 

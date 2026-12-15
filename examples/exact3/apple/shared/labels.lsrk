@@ -1,0 +1,72 @@
+from "types.lsrk" import AppleLabel, AppleMetrics, AppleMeasure, AppleSpan
+
+// One of Labels' 128 buckets. The host hash selects a bucket only.
+// paragraph is an interned, equality-preserving key, never the hash.
+// offer is 0 definite, 1 min-content, 2 max-content. Width is f32 bits.
+pub fn apple_shared_label_find(rows: Arena[AppleLabel], data: Arena[u8], text: Slice[u8], paragraph, offer, width: u32) -> u32:
+	facets fuel
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		if row.paragraph!=paragraph or row.offer!=offer or row.len!=text.len: continue
+		if offer==0 and f32_from_bits(row.width)!=f32_from_bits(width): continue
+		var same=true
+		for j in 0..<row.len:
+			if data.at(row.start+j)!=text[j]:
+				same=false
+				break
+		if same: return row.answer
+	return rows.len
+
+// Newest first, hits do not reorder. Each slot retains at most 256 bytes.
+// Reserve all three arenas before rotating rows or overwriting a result.
+pub fn apple_shared_label_insert(edit rows: Arena[AppleLabel], edit data: Arena[u8], edit answers: Arena[AppleMetrics], text: Slice[u8], paragraph, offer, width: u32, answer: AppleMetrics) -> bool:
+	facets fuel
+	if text.len>256 or offer>2: return false
+	if (answer.width&2139095040)==2139095040: return false
+	if (answer.height&2139095040)==2139095040: return false
+	if (answer.baseline&2139095040)==2139095040: return false
+	let n=rows.len
+	if n>8 or answers.len!=n or data.len!=n*256: return false
+	var slot=n
+	if n==8:
+		slot=rows.at(7).answer
+	else:
+		let before=data.len
+		if not answers.push(answer): return false
+		for i in 0..<256:
+			if not data.push(0):
+				for j in before..<data.len: data.pop()
+				answers.pop()
+				return false
+		let blank=AppleLabel(start: before, len: 0, paragraph: 0, offer: 0, width: 0, answer: slot)
+		if not rows.push(blank):
+			for j in before..<data.len: data.pop()
+			answers.pop()
+			return false
+	let start=slot*256
+	for i in 0..<text.len:
+		data[start+i]=text[i]
+	answers[slot]=answer
+	var pos=rows.len-1
+	while pos>0:
+		let prior=rows.at(pos-1)
+		rows[pos]=prior
+		pos-=1
+	rows[0]=AppleLabel(start:, len: text.len, paragraph:, offer:, width:, answer: slot)
+	return true
+
+// Each run owns a text span in the call's UTF-8 slab. Display styles
+// and the paragraph are borrowed from the scene for this call only.
+pub fn apple_shared_measure_append(edit request: AppleMeasure, edit spans: Arena[AppleSpan], edit bytes: Arena[u8], text: Slice[u8]) -> bool:
+	facets fuel
+	if request.runs>spans.len or request.count!=spans.len-request.runs: return false
+	let start=bytes.len
+	for i in 0..<text.len:
+		if not bytes.push(text[i]):
+			for j in start..<bytes.len: bytes.pop()
+			return false
+	if not spans.push(AppleSpan(start:, len: text.len)):
+		for j in start..<bytes.len: bytes.pop()
+		return false
+	request.count+=1
+	return true

@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+shared/borrows.lsrk	13	1	or	and	refused	3	if entry.requested==0 or entry.capability==0 or cell.generation==18446744073709551615: return false
+shared/borrows.lsrk	13	1	false	true	refused	3	if entry.requested==0 or entry.capability==0 or cell.generation==18446744073709551615: return false
+shared/borrows.lsrk	13	1	==	!=	refused	4	if entry.requested==0 or entry.capability==0 or cell.generation==18446744073709551615: return false
+shared/borrows.lsrk	20	1	cell.generation!=generation	false	refused	3	if cell.generation!=generation: return 0
+shared/borrows.lsrk	20	1	cell.generation!=generation	true	refused	3	if cell.generation!=generation: return 0
+shared/borrows.lsrk	24	1	false	true	refused	3	if ses_borrow_lookup(cell:,generation:)==0: return false
+shared/borrows.lsrk	24	1	ses_borrow_lookup(cell:,generation:)==0	true	refused	3	if ses_borrow_lookup(cell:,generation:)==0: return false
+shared/borrows.lsrk	26	1	true	false	refused	3	return true

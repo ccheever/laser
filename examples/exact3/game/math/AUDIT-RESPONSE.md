@@ -1,8 +1,9 @@
 # Response to the independent game/math audit
 
 Round 1 used Linux x86-64 at c1d03708 and a macOS arm64 follow-up on
-dc92ac9b. The [receipt](evidence.json) now records the second follow-up
-on 378c10b8 with Rust 1.100.1. The six rows and their rung 3 scope stand
+dc92ac9b. The second follow-up used 378c10b8 with Rust 1.100.1.
+The [receipt](evidence.json) now follows the current pin. The sweep
+below is the historical sample on 378c10b8. The six rows and their rung 3 scope stand
 as confirmed in round 2. The coordinator owns higher rung decisions.
 
 ## F1 — opposite zeros in min and max
@@ -208,7 +209,7 @@ a test failure on every full run.
 ### Round 2 result
 
 The full check exited 0 on 378c10b8 in a fresh build and cache directory
-outside the checkout. The [receipt](evidence.json) records 6,350 replay
+outside the checkout. The audit run recorded 6,350 replay
 checks, 129 suite checks (19 shared with replay), 16 additional checks
 and 101 named mutation failures. Native and Wasm each matched 103,512
 packets and one million additional scalar rows. The native sweep covered

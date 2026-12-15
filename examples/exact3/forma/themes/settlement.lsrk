@@ -1,0 +1,109 @@
+// The producers all emit a counted list of groups followed by their
+// immediate reports. Keep the list opaque while the checker runs.
+@export_abi
+pub fn forma_theme_source_span(s: Slice[u8]) -> u32:
+	return forma_origins_span(s:)
+
+fn forma_torigins_store(s: Slice[u8],edit book: FormaOrigins,edit pkt: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if s.len==0: return true
+	var at: u32=4
+	let n=s.read_u32_le(0)
+	for i in 0..<n:
+		at=forma_origins_append(edit book:,s:,at:,edit dst: pkt)
+		if at==0: return false
+	return at==s.len
+
+// Each landing reply has a token name and an optional refusal. The
+// compact row has exactly the fields read by exchange/settle.lsrk.
+fn forma_torigins_replies(s: Slice[u8],start: u32,edit pkt: Slice[u8],edit mask: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let n=mask.len
+	if start>pkt.len or pkt.len-start<4 or n>(pkt.len-start-4)/12: return false
+	let root=forma_write(edit dst: pkt,pos: 48,v: start)
+	let table=forma_write(edit dst: pkt,pos: start,v: n)
+	var p=table+4*n
+	var at: u32=0
+	for i in 0..<n:
+		if s.len-at<4: return false
+		let size=s.read_u32_le(at)
+		if size>s.len-at-4: return false
+		if pkt.len-p<8: return false
+		let item=forma_write(edit dst: pkt,pos: table+4*i,v: p)
+		let field=forma_write(edit dst: pkt,pos: p,v: p+8)
+		if field==FORMA_SHORT: return false
+		let text=forma_add(edit dst: pkt,pos: field+4,s: s.tail(at).take(size+4))
+		if text==FORMA_SHORT: return false
+		p=text
+		at+=size+4
+		if s.len-at<4: return false
+		let flag=s.read_u32_le(at)
+		at+=4
+		if flag>1: return false
+		mask[i]=as_u8(flag)
+		if flag==0: continue
+		if s.len-at<4: return false
+		let why=s.read_u32_le(at)
+		if why>s.len-at-4: return false
+		let reason=forma_write(edit dst: pkt,pos: field,v: p)
+		p=forma_add(edit dst: pkt,pos: p,s: s.tail(at).take(why+4))
+		if p==FORMA_SHORT: return false
+		at+=why+4
+	return at==s.len
+
+// Each moved report keeps the source block, variable and original
+// spelling. The refusal replaces the old token and reason.
+fn forma_torigins_move(s: Slice[u8],token,report,pos: u32,edit dst: Slice[u8]) -> u32:
+	var end=report
+	for i in 0..<3: end+=4+s.read_u32_le(end)
+	let a=forma_add(edit dst:,pos:,s: s.tail(report).take(end-report))
+	let b=forma_write(edit dst:,pos: a,v: 1)
+	let name=s.read_u32_le(token)
+	let reason=s.read_u32_le(token+4)
+	let p=forma_add(edit dst:,pos: b,s: s.tail(name).take(4+s.read_u32_le(name)))
+	return forma_add(edit dst:,pos: p,s: s.tail(reason).take(4+s.read_u32_le(reason)))
+
+fn forma_torigins_publish(book: FormaOrigins,s,actions: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let header=forma_write(edit dst:,pos: 0,v: actions.read_u32_le(0))
+	var p=forma_write(edit dst:,pos: header,v: 0)
+	var kept: u32=0
+	for pass in 0..<2:
+		var at: u32=4
+		while at<actions.len:
+			let i=actions.read_u32_le(at)
+			let group=actions.read_u32_le(at+4)
+			at+=8
+			if group==FORMA_SHORT:
+				if pass==0:
+					p=forma_write(edit dst:,pos: p,v: i)
+					kept+=1
+				continue
+			let j=actions.read_u32_le(at)
+			at+=4
+			if pass==0: continue
+			let row=forma_origins_find(book:,data: s,i: group)
+			let report=forma_entry(s:,field: row+4,i: j)
+			let token=forma_entry(s:,field: 48,i:)
+			p=forma_torigins_move(s:,token:,report:,pos: p,edit dst:)
+			if p==FORMA_SHORT: return p
+	let wrote=forma_write(edit dst:,pos: 4,v: kept)
+	return p
+
+@export_abi
+pub fn forma_theme_settle(first,second,replies: Slice[u8],edit pkt: Slice[u8],edit mask: Slice[u8],edit tab: Slice[u32],edit actions: Slice[u8],edit dst: Slice[u8]) -> u32:
+	if first.len<4 or pkt.len<100: return FORMA_SHORT
+	var n=first.read_u32_le(0)
+	if n>(pkt.len-100)/4: return FORMA_SHORT
+	if second.len!=0:
+		if second.len<4 or second.read_u32_le(0)>(pkt.len-100)/4-n: return FORMA_SHORT
+		n+=second.read_u32_le(0)
+	if tab.len<3 or n>(tab.len-3)/7: return FORMA_SHORT
+	var book=forma_origins_create(start: 96,limit: n,edit dst: pkt)
+	let root=forma_write(edit dst: pkt,pos: 84,v: book.start)
+	if not forma_torigins_store(s: first,edit book:,edit pkt:): return FORMA_SHORT
+	if not forma_torigins_store(s: second,edit book:,edit pkt:): return FORMA_SHORT
+	if not forma_torigins_replies(s: replies,start: book.end,edit pkt:,edit mask:): return FORMA_SHORT
+	let used=forma_import_settle(s: pkt,refused: mask,edit tab:,edit dst: actions)
+	if used==FORMA_SHORT: return used
+	return forma_torigins_publish(book:,s: pkt,actions: actions.take(used),edit dst:)
