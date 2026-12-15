@@ -595,3 +595,40 @@ original cross-module cell client separately checks a precondition
 before copying a row. Its entry verification lists no body sites.
 Both graph build logs count six approved sites including the imported
 implementation.
+
+### Update 6 results and cost
+
+The new ticket sweep refused all 40 sampled edits including the
+widened command predicate. Both new sources now have 40 refusals each.
+The 16 prior production samples and the Store sample keep their
+9d7587d8 pin in mutation-sample.tsv. The client reached 31 distinct
+operations. Its scalar run made 26,910 successful K calls. Per-name
+counts and a trace hash keep the receipt small. The full return list
+is in the scratch linked.calls and dispatch.json. Removing all returns
+of one required name from one operation at a time was detected for
+all 117 pairs. This checks execution. Comparing the two executables'
+bytes and seeding wrong implementations separately checks answers.
+
+K now has 1,930 production lines before the shared prelude. The
+adapter grew from 1,597 to 1,801 source lines including scripts.
+The new boundary needs type conversions, Rust references into the
+generated fields and a fallback for open game values. A shared record
+is enough to hold numeric fields but cannot express the user-defined
+field loan. The two source rows stay partial.
+
+On 335a4d45 the retained map at 64,000 items went from 15,394 to
+26,794 allocated bytes per edit. The set went from 1,344 to 2,432.
+Both remained within the size growth check from 1,000 items. A tag
+and three numeric fields travel together even when a column holds
+just one type. The linked map median was 2,175 ns per edit against
+694 ns on stock. The standalone 65,536-key index benchmark had
+first-pass medians of 5.75 ms in stock Rust and 16.77 ms in K with
+peak RSS medians of 3,888 and 4,704 KiB. This is a shared machine.
+The two checks exercise different paths. The standalone index uses
+the numeric word pool. The retained client reaches the typed adapter.
+
+The unchanged run, intermediate builds and final run have the same
+two core failures in REPORT.md. The release build also warns about
+the debug-only use of Blocks::work and the stock autosave test's
+unused d_old. The reference column assertion fails with counters
+disabled. I kept the assertion and the failed suite status.
