@@ -41,6 +41,14 @@ assert evidence['rung2']['clock_rows'] == evidence['rung2']['clock_wasm']
 for package, n in [('exact-game-session', 261), ('exact-game-hosted', 37)]:
     assert evidence['rung3'][package] == {'passed': n, 'ignored': 0}
 assert evidence['rung3']['elapsed_level'] and evidence['rung3']['appkit_trace']
+law=evidence['rung3']['report_law']
+assert law['rust']==json.loads(Path('oracle/report-law.json').read_text())
+for side in law.values():
+    assert [r[0] for r in side['rows']]==[1024,8192]
+    for n,c,m,total in side['rows']:
+        limit=n*(n.bit_length()-1)
+        assert c<=4*limit and m<=2*limit and total==c+m
+    assert side['seed_moves']>20480
 evidence['guards'] = guards
 evidence['coverage'] = {key: dict(sorted(Counter(row[key] for row in rows).items()))
                         for key in ['status', 'rung', 'kind']}

@@ -579,7 +579,7 @@ violates the loan. The public Rust session retains its poison guard.
   settings samples. See [research](research.md) for comparator limits.
 
 The Rust sources stay outside the Laser checkout. The vendored sources
-come from ff3c572c6, including base snapshot 004 and base libm remainder.
+come from 57ddbe47c, including base snapshot 004 and base libm remainder.
 The source list in `join` selects the session dependencies. The input library
 has its own `modules` list. Other vendored provider code is a snapshot for
 integration work. The generated bindings live only under the build target.
@@ -588,10 +588,10 @@ Shared game/data types, digest and index are unchanged. The join resolves
 the one fields import in base snapshot 004 after checking its exact text.
 See [the join helper](oracle/sources.py).
 
-The excluded harness under oracle has 2,924 Rust, 953 Python, 608 K, 30 JavaScript
+The excluded harness under oracle has 2,928 Rust, 989 Python, 608 K, 30 JavaScript
 lines. The session adapter has 1,641 Rust, 318 Python lines and
 check.sh has 17 shell lines. The vendored input adapter has
-686 Rust, 52 Python lines. Counts use splitlines
+692 Rust, 52 Python lines. Counts use splitlines
 and exclude raw vectors, generated bindings, mutation tables and output.
 The mixed overlay leaves unported bodies intact. Passing that suite alone
 does not earn a test replay row.

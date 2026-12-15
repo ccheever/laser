@@ -12,6 +12,9 @@ and [the game study](../../../../llp/0040.001-game-workspace.research.md#scope-a
 The brief excludes other agents, reviewers and remote work. Astra 6.3, Fable
 and Neon seats remain open. All assessments here are the author's.
 
+The first handoff records the earlier experiment. See [Update 2](#update-2-audit)
+for the subsequent work and the final section for the current decision.
+
 ## Timing rule
 
 Clock workload, 500,000 readings of a 60 Hz cap-four clock per sample with
@@ -231,9 +234,9 @@ check all five checksums. Repeat contact, pixel, wheel and settings pairs
 on the final sources. These are baselines while other builds share the
 machine. No change in adoption policy.
 
-## Final paired observations
+## First handoff measurements
 
-[observed] On the final K source, Apple silicon, release K with Lean and
+[observed] On the first handoff source, Apple silicon, release K with Lean and
 optimized rustc 1.100.1, every pair matched checksums. Values below are the
 median and third through thirteenth order statistics of 15 paired time changes.
 Positive means slower. The last column repeats the shipping Rust program.
@@ -267,7 +270,7 @@ mutable simulation internals. A portable owned list is still a requirement
 for replacing the persistent host vectors. A native-only arena cannot
 substitute for the target-independent session.
 
-## Remaining ownership
+## First handoff ownership
 
 [observed] The [core ledger](../core/coverage.csv) still lists Sim, View,
 Looks, Content, publish, save and around as untouched at ff3c572c6.
@@ -296,7 +299,7 @@ three-arm harness covers extracted inputs, no-space and misuse probes and
 seeded faults. It cannot establish full-crate equivalence. Stand-ins are
 confined to probes and the projections named above.
 
-## Handoff
+## First handoff
 
 [observed] Final check on Exact3 fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f
 and the environment's dc92ac9bdf9c69cb80b57c2959c232341494323a compiler
@@ -472,3 +475,75 @@ and an adjacent value above 1. Both advance and live have independent
 copied-tree mutation runs. K uses a typed single-precision denominator
 for the clock conversion. A mismatched argument label failed LSR0109
 and was corrected before any run was accepted.
+
+## Report ordering and bytes
+
+[observed] The report adapter lends eight u32 words per input, an order
+and merge buffer, six u64 words per tree slot, a two-word result per tint
+and a packed u64 depth plane. That is 128 bytes per seen object plus eight
+per pixel, before the host objects, Vec headers and encoding buffers.
+The seen objects move by stable token. K orders by overlay then signed
+layer, adds binary32 perimeters and counts painted pixels, including the
+initial transparent colour when present. It owns both colour indexes,
+including the deliberately quadratic sorted-vector seed. The shared
+game/data modules supply the stable merge and normal ordered index.
+The adapter still materializes the renderer records and their output
+buffers. Returning a nonzero byte count is the publication point.
+
+[observed] Four compact Rust fixtures compare the full order, table,
+native JSON bytes and binary bytes on optimized native, sanitizers and
+Pilot. They include duplicate tints, tied layers, signs, a transparent
+background, the exponent boundaries, subnormals and non-finite values.
+K uses base snapshot 004 for shortest decimal digits, then implements
+rectangle Debug notation and Display notation for the other fields.
+The formatter uses 350 bytes of local digit storage and the shared
+arithmetic has fixed 120-word and 144-word scratch arrays. The earlier
+20-byte maximum applied before this join. The wasm32 library builds.
+Only the clock runs under Node. Binary report replay runs on the three
+K test arms using Rust's wasm encoder body selected on the native host.
+
+[observed] The first endian negative control produced “mutation survived
+or failed to compile” and “4/4 passed”. Every tick was within three of
+u64::MAX, so shifting by 31 also supplied an all-ones high word. A mixed
+0x12345678abcdef01 now separates the encodings. A first attempt to compile
+the oracle used an unsuffixed tint and rustc rejected 0xffaabbff as i32.
+The corrected fixture uses u32.
+
+[observed] The two original tests construct real 1 by 1 renderer reports
+and submit 1,024 and 8,192 descending tints. The seed stops at 1,024.
+The reference readings are in [report-law.json](oracle/report-law.json).
+An exploratory giant-array Pilot replay was stopped after six minutes
+without output. The Pilot copies slice arguments at each call. In line
+with workaround 13 the original full sizes run through the native ABI.
+Both projects use the same per-test bounds of four N log2 N comparisons
+and two N log2 N moves. They must reject the seeded index for moves.
+Internal operation counts depend on the index and are recorded separately.
+
+## Final provider handoff
+
+[observed] The local merge at 57ddbe47c supplied 317 files for the pinned
+snapshots. The queue group added input recording checks. The views group
+added gc_views_pixels, now the normal conversion in gs_side. The fault
+still truncates in session. Upstream input changed quantization, axis,
+event and Hub modules plus the Hub adapter. The integration reruns on a
+new workspace with that provider. No changed provider declarations or
+alternate implementations of its types are in the join.
+
+[observed] Shared records that contain loans, flags, nested records or
+sum tags still need the private join. The native import form works for
+the two plain base records, but the same join must build for wasm32.
+The loader only resolves the exact fields import after checking its
+position and leaves the vendored files intact. The normal K build
+needs no Rust source. No new language syntax is proposed here.
+
+[observed] Remaining local representations are the event and payload
+tokens, projected request state and minimal oracle fixtures. These give
+the pure decisions their inputs. They cannot replace the private
+simulation transaction, a checked resolver for GcLoadFailure.detail,
+or renderer-owned target lifetimes. Core's gc_looks_changes is present.
+A live Sim still has to supply its Looks. The queue, views and saves
+groups have no gc_sim_input, gc_view_new or gc_sim_adopt_save at this
+handoff. The renderer assignments for assets, sync and frame remain
+open. The exact missing call and the unchanged-line estimate for each
+partial file are recorded in the lane's BLOCKERS.md. The mixed tests
+use the Rust providers at these boundaries.
