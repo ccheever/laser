@@ -366,3 +366,18 @@ pub fn test_web_sources_diagnostics() -> bool:
 	let message=b"source state initializer instruction: DecodeError { pc: 4294967295 }"
 	let n=web_sources_decode_error(pc: 4294967295, edit dst: dst.as_mut_slice())
 	return n==as_i64(message.len) and dst.as_slice().eq_at(0,message)
+
+pub fn test_web_sources_keyed_admission() -> bool:
+	for i in 0..<64:
+		let each=(i&1)!=0
+		let router=(i&2)!=0
+		let pages=(i&4)!=0
+		let fetched=(i&8)!=0
+		let carried=(i&16)!=0
+		let body=(i&32)!=0
+		let active=(i&14)==8
+		let literal=(i&62)==8
+		if web_sources_keyed(each:, router:, pages:, fetched:, carried:, body:, args: b"")!=each: return false
+		if web_sources_keyed(each:, router:, pages:, fetched:, carried:, body:, args: b"\x00\x01")!=(each or active): return false
+		if web_sources_keyed(each:, router:, pages:, fetched:, carried:, body:, args: b"\x02")!=(each or literal): return false
+	return true
