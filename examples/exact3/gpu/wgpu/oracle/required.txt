@@ -36,6 +36,7 @@ wg_latency
 wg_layers
 wg_limit
 wg_loss
+wg_meter
 wg_mipmap
 wg_mode
 wg_next
@@ -54,6 +55,7 @@ wg_receive
 wg_recover
 wg_samples
 wg_scope
+wg_seed_belt
 wg_settle
 wg_setup
 wg_stage

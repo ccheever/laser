@@ -2,57 +2,41 @@ use crate::k;
 use std::sync::mpsc;
 
 pub(crate) struct UploadBelt {
-    words: [u64; 7],
+    words: [u64; 10],
     free: Vec<wgpu::Buffer>,
     tx: mpsc::Sender<Option<wgpu::Buffer>>,
     rx: mpsc::Receiver<Option<wgpu::Buffer>>,
     staged: Vec<u8>,
     ops: Vec<[u64; 5]>,
-    #[cfg(debug_assertions)]
-    pub unpacked: bool,
-    #[cfg(debug_assertions)]
-    pub excess: bool,
-    #[cfg(debug_assertions)]
-    pub keep_all: bool,
 }
 impl UploadBelt {
     pub fn new() -> Self {
         let (tx, rx) = mpsc::channel();
         Self {
-            words: [0; 7],
+            words: [0; 10],
             tx,
             rx,
             free: vec![],
             staged: vec![],
             ops: vec![],
-            #[cfg(debug_assertions)]
-            unpacked: false,
-            #[cfg(debug_assertions)]
-            excess: false,
-            #[cfg(debug_assertions)]
-            keep_all: false,
         }
     }
+    #[cfg(debug_assertions)]
+    pub fn seed(&mut self, option: u32, enabled: bool) {
+        k::wg_seed_belt(&mut self.words, option, enabled).unwrap();
+    }
     fn keep(&self) -> bool {
-        #[cfg(debug_assertions)]
-        {
-            self.keep_all
-        }
-        #[cfg(not(debug_assertions))]
-        {
-            false
-        }
+        self.counter(9) != 0
     }
     fn event(&mut self, event: u32, count: u64) -> u64 {
         let keep = self.keep();
         k::wg_belt(&mut self.words, event, count, keep).unwrap()
     }
     pub fn pending(&self) -> bool {
-        self.words[3] != 0
+        self.counter(3) != 0
     }
-    #[cfg(debug_assertions)]
-    pub fn counter(&self, slot: usize) -> u64 {
-        self.words[slot]
+    pub fn counter(&self, slot: u32) -> u64 {
+        k::wg_meter(&self.words, slot).unwrap()
     }
     pub fn reclaim(&mut self) {
         while let Ok(ret) = self.rx.try_recv() {
@@ -74,10 +58,7 @@ impl UploadBelt {
         offset: u64,
         bytes: &[u8],
     ) {
-        #[cfg(debug_assertions)]
-        let excess = self.excess;
-        #[cfg(not(debug_assertions))]
-        let excess = false;
+        let excess = self.counter(7) != 0;
         let mut cursor = [0; 4];
         loop {
             let mut op = [0; 5];
@@ -116,7 +97,7 @@ impl UploadBelt {
         queue: &wgpu::Queue,
         buffers: &crate::store::Store<u32, wgpu::Buffer>,
     ) {
-        let mut cursor = [0; 7];
+        let mut cursor = [0; 10];
         let mut staging = Vec::new();
         let mut encoder = None;
         let keep = self.keep();
@@ -190,7 +171,7 @@ impl UploadBelt {
     pub fn retained(&mut self) -> (usize, usize, usize) {
         self.reclaim();
         (
-            (self.words[2] + self.words[3]) as usize,
+            self.counter(10) as usize,
             self.staged.capacity(),
             self.ops.capacity(),
         )

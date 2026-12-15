@@ -137,3 +137,16 @@ pub fn wg_flush(edit belt: Slice[u64], edit cursor: Slice[u64], keep: bool) -> u
 @export_abi
 pub fn wg_pool_limit() -> u64:
 	return WG_FREE
+
+// Three additional debug words carry excess, unpacked and keep-all.
+// The host stores their zero-initialized backing alongside the counters.
+@export_abi
+pub fn wg_seed_belt(edit belt: Slice[u64], option: u32, enabled: bool) -> bool:
+	belt[7+option]=0
+	if enabled: belt[7+option]=1
+	return true
+
+@export_abi
+pub fn wg_meter(belt: Slice[u64], slot: u32) -> u64:
+	if slot==10: return belt[2]+belt[3]
+	return belt[slot]

@@ -68,7 +68,7 @@ loop {
                     let dst=&self.resources.buffers[&buffer.index];
                     self.uploads.write(&self.queue,buffer.index,dst,*offset,data);
                     #[cfg(debug_assertions)]
-                    if self.uploads.unpacked{self.uploads.flush(&self.raw,&self.queue,&self.resources.buffers);}
+                    if self.uploads.counter(8)!=0{self.uploads.flush(&self.raw,&self.queue,&self.resources.buffers);}
                 }
             }
             self.uploads.flush(&self.raw,&self.queue,&self.resources.buffers);

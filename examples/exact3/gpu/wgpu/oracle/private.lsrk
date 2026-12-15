@@ -437,3 +437,15 @@ pub fn test_wg_handoff() -> bool:
 	for i in 0..<2:
 		if wg_handoff(edit cursor: c.as_mut_slice(), count: 2, failed: false)!=2 or c[2]!=i: return false
 	return wg_handoff(edit cursor: c.as_mut_slice(), count: 2, failed: false)==0
+
+pub fn test_wg_meter() -> bool:
+	var b: FixedArray[u64,10]=fixed_new()
+	b[2]=3
+	b[3]=2
+	if wg_meter(belt: b.as_slice(), slot: 10)!=5 or wg_meter(belt: b.as_slice(), slot: 3)!=2: return false
+	for i in 0..<3:
+		if not wg_seed_belt(edit belt: b.as_mut_slice(), option: i, enabled: true): return false
+		if wg_meter(belt: b.as_slice(), slot: 7+i)!=1: return false
+		if not wg_seed_belt(edit belt: b.as_mut_slice(), option: i, enabled: false): return false
+		if wg_meter(belt: b.as_slice(), slot: 7+i)!=0: return false
+	return true
