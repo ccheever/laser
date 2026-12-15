@@ -119,6 +119,15 @@ fn post_cases(plan: &Plan) {
         })
     );
     println!("event {:?} {:?}", e.run(), e.draw_counts());
+    println!(
+        "live {:?} {:?}",
+        e.post(Event::Shown {
+            revision: h.revision,
+            generation: 1,
+            input: Box::new(Event::Press { node })
+        }),
+        e.run()
+    );
 }
 fn main() {
     let plan = fixture();

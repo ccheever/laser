@@ -1,17 +1,27 @@
 """Repeat the private state traces through the generated native ABI."""
 import os
+import subprocess
 from pathlib import Path
 
 
 def replay(work,abi,args,run):
+    stock=args
     env=Path("vendor").resolve()
     os.environ["CE_DRAW_TRANSPORT"]=str(env/"plan/values/transport.rs")
     os.environ["CE_DRAW_COLUMNS"]=str(env/"engine/core-plan/bytecode/tables.rs")
     adapter=Path("oracle/adapter").resolve()
     for module,crate in [("drawing","draw_k"),("deps","draw_deps")]:
         lib=work/("lib"+crate+".rlib")
-        run(["rustc","--edition=2021","--crate-type=rlib","--crate-name",crate,abi/(module+".rs"),
-             "-L",abi,"-lstatic="+module,"-o",lib])
+        from owners import extras
+        from adapter.probe import fault
+        modules=extras() if module=="drawing" else []
+        src=(abi/(module+".rs")).read_text()
+        for extra in modules:
+            src+='\npub mod '+extra+' {\n'+(abi/(extra+'.rs')).read_text()+'\n}\n'
+        binding=work/(crate+".rs")
+        binding.write_text(fault(src))
+        run(["rustc","--edition=2021","--crate-type=rlib","--crate-name",crate,binding,
+             "-L",abi,*["-lstatic="+m for m in [module,*modules]],"-o",lib])
         args=[*args,"--extern",f"{crate}={lib}"]
     # Map the private ready set and Option<&str> to the K owner's name handles.
     resource=Path("oracle/resources.rs").read_text()
@@ -36,4 +46,23 @@ def replay(work,abi,args,run):
     expected+=[r for r in lines if r.split()[0] not in ("select","new","clock","flight","whole","resource")]
     (work/"bridge.txt").write_text(actual)
     assert actual.splitlines()==expected, "See bridge.txt"
-    return dict(command="rustc bridge.rs + native archives, run bridge",rows=len(expected))
+    original=Path(os.environ["RUST_TREE"])/"engine/core-engine/src"
+    outputs=[]
+    for label,flags,sources in [
+        ("reference",stock,[f'#[path="{original}/draw_{m}.rs"] mod draw_{m};' for m in ("records","resources")]),
+        ("ported",args,parts[1:3]),
+    ]:
+        program=work/(label+".rs")
+        exe=work/label
+        program.write_text("\n".join([parts[0],*sources,cases.split("fn record_cases")[0],
+            Path("oracle/generated.rs").read_text(),"fn main(){generated();}"]))
+        run([*flags,program,"-o",exe])
+        outputs.append(run([exe]))
+        (work/(label+".stdout")).write_text(outputs[-1])
+    assert outputs[0]==outputs[1],"compare reference.stdout and ported.stdout"
+    assert len(outputs[0].splitlines())==576
+    rejected=["append","read_part","extent","set_gradients","get_gradients","discard","describe","ce_drawing_values","canvas_index"]
+    for entry in rejected:
+        p=subprocess.run([exe],capture_output=True,env=dict(os.environ,CE_DRAW_SKIP=entry),timeout=30,text=True)
+        assert p.returncode!=0 or p.stdout!=outputs[0],entry
+    return dict(generated=len(outputs[0].splitlines()),rejected=rejected,command="rustc bridge.rs + native archives, run bridge",rows=len(expected))

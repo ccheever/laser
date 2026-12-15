@@ -30,10 +30,20 @@ features = ["--features","canvas-draw,development"]
 
 
 def run(cmd, cwd=root, fail=False):
+    parity=cmd[:2]==[laser,"test"] and not fail
+    if parity:
+        cmd=[*cmd,"--json","--native-timeout-ms","3600000"]
     p = subprocess.run(cmd, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     if (p.returncode != 0) != fail:
         print(p.stdout[-3000:], file=sys.stderr)
         raise RuntimeError(f"{cmd[:3]} returned {p.returncode}")
+    if parity:
+        data=json.loads(p.stdout)
+        assert data["ok"] and not data["entry_errors"]
+        assert [x["path"] for x in data["entries"]]==[str(path) for path in cmd[2:-3]]
+        assert all(x["status"]=="complete" and x["tests"] for x in data["entries"])
+        assert data["passed"]==sum(len(x["tests"]) for x in data["entries"])
+        return data["passed"]
     return p.stdout
 
 
@@ -206,8 +216,8 @@ def test():
     driver = work/"replay.lsrk"
     driver.write_text(body)
     output = run([laser,"test",driver])
-    print(output[-400:],flush=True)
-    report["rungs"][2].update(command="laser test replay.lsrk", passed=int(re.search(r"(\d+)/\d+ passed",output)[1]))
+    print("Three-arm replay passed",output,flush=True)
+    report["rungs"][2].update(command="laser test replay.lsrk", passed=output)
     wasm = work/"wasmtests.lsrk"
     wasm.write_text(body.replace("pub fn test_ce_drawing_", "@export_abi\npub fn test_ce_drawing_"))
     run([laser,"build",wasm,"--lean","--release","--target=wasm32","-o",work/"tests.wasm"])

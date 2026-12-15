@@ -4,7 +4,7 @@ from pathlib import Path
 import re
 import shutil
 
-owners={"head":"CeDrawingHead"}
+owners={"head":"CeDrawingHead","payload":"CeDrawPayload"}
 
 
 def extras():
@@ -24,6 +24,8 @@ def stage(folder,name,tests):
         body=Path("retained",name+".lsrk").read_text()
         for row in re.findall(r'^from "([^"]+)" import',body,re.M):
             shutil.copy(Path("retained",row),folder)
+    if tests and name=="payload":
+        body+="\nowner CePayloadTight:"+body.split("owner CeDrawPayload:")[1].replace("arena_new(0)","arena_new(16)")
     if tests and name=="head":
         # A two-element budget makes failed growth observable without OOM.
         body+="\nowner CeDrawingTight:"+body.split("owner CeDrawingHead:")[1].replace("arena_new(0)","arena_new(8)")
@@ -42,7 +44,7 @@ def build(work,abi,run,laser):
         out=run(cmd)
         driver=stage(work/("portable_"+name),name,True)
         tested=run([laser,"test",driver])
-        passed=int(re.search(r"(\d+)/\d+ passed",tested)[1])
+        passed=tested
         wasm=driver.with_suffix(".wasm")
         run([laser,"build",driver,"--lean","--release","--target=wasm32","-o",wasm])
         count=int(run(["node","oracle/wasm.js",wasm]))

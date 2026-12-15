@@ -38,7 +38,7 @@ def replay(work, source, run, laser):
     joined=source+"\n"+cases()
     path.write_text(joined)
     output=run([laser,"test",path])
-    passed=int(re.search(r"(\d+)/\d+ passed",output)[1])
+    passed=output
     refused=[]
     for old,new in (("if plan_value_eq(slots:,cells:,a:v,b:): return 1","if plan_value_eq(slots:,cells:,a:v,b:): return 0"),
                     ("if n<=output.len:", "if n<output.len:")):

@@ -38,7 +38,7 @@ def replay(work,source,run,laser):
     joined=source+"\n"+cases()
     path.write_text(joined)
     output=run([laser,"test",path])
-    passed=int(re.search(r"(\d+)/\d+ passed",output)[1])
+    passed=output
     refused=[]
     for old,new in (("if id==65748: return cp_press_opacity_active(raw)","if id==65748: return true"),
                     ("if word==65647 or word==65678:","if word==65647 and word==65678:")):
