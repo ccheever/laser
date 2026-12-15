@@ -181,3 +181,37 @@ and modes gave 1,798 approvals and 1,040 residuals on each target.
 The 264,782-byte Wasm module passed 189 embed calls. The ten-group,
 nine-group and eight-group failures are in [NOTES.md](NOTES.md).
 These wider assembly probes are separate from check.sh.
+
+The first STEER integration with the sibling assembly passed 1,037 web
+tests including the previously separate doctest. The 47 failures and
+250 ignored tests were unchanged. The set of failures matched the
+original Rust reruns exactly. All seven chunk tests and all seven bake
+tests passed. The routes result was 84 passed, seven failed and 21
+ignored. Those seven failures matched the original control too.
+Cargo ran every suite even though the mutation worker later propagated
+the equivalent-edit exit status when the driver collected its result.
+
+The new JS sample initially left eleven changes undetected. Exact slash
+and compound token spans, arrow scope ends and parameter refusals caught
+all eleven in a fresh campaign. The current unmodified test inputs are
+recorded in 316 Rust rows, including the constant tuple, and the original
+source ceiling is checked separately.
+
+## Final differential rerun
+
+The corrected aggregate run reproduced 316 Rust rows and passed 331
+tests on native O3, ASan/UBSan, Pilot and wasm32 without exhausting fuel.
+The release build including the sibling modules approved 633 sites and
+retained 376 runtime checks. The Wasm binary was 92,946 bytes. The eleven
+simultaneous mutations caused 102 failing tests. All eight early-return
+bypasses disagreed with the Rust oracle. The native generators matched
+one million ratchet calls, seven million policy calls and three million
+closure calls. Closure results apply only to the supported fragment.
+
+The aggregate mutation pass rejected 65 of 66 ratchet seeds and all 40
+each in closure, documents, JS and policy, for 225 of 226 total. The
+tool reported zero timeouts. The remaining ratchet expression is
+equivalent because both the scaled byte count and denominator constant
+are multiples of 25. The other three entries in mutation-survivors.tsv
+describe earlier samples. Line numbers for the lexer were updated after
+its extension.
