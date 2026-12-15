@@ -1,0 +1,61 @@
+// Exact capacity, malformed continuations and zero-distance events.
+@export_abi
+pub fn test_sc_edges_drive() -> bool:
+	var state: FixedArray[u32,3]=fixed_new()
+	var pins: FixedArray[u64,2]=fixed_new()
+	let p=pins.as_slice()
+	if sc_drive(edit state: state.as_mut_slice(),pins: p,inputs: p.take(0),tick: 0,paused: false,loaded: false)!=4: return false
+	var dst: FixedArray[u8,64]=fixed_new()
+	if sc_drive_message(code: 1,tick: 0,left: b"\xff",right: b"",edit dst: dst.as_mut_slice())!=SC_NONE: return false
+	if sc_open_drive(history: 0,finished: 2,ok: true)!=SC_NONE: return false
+	var st: FixedArray[u32,5]=fixed_new()
+	var values: FixedArray[u64,4]=fixed_new()
+	st[0]=2
+	if sc_decode(edit state: st.as_mut_slice(),edit values: values.as_mut_slice(),src: b"x",end: 1,ok: false)!=SC_NONE: return false
+	st[0]=1
+	st[3]=1
+	return sc_decode(edit state: st.as_mut_slice(),edit values: values.as_mut_slice(),src: b"x",end: 1,ok: true)==2
+
+@export_abi
+pub fn test_sc_edges_plan() -> bool:
+	var short: FixedArray[u64,1]=fixed_new()
+	var state: FixedArray[u64,2]=fixed_new()
+	var offsets: FixedArray[u64,1]=fixed_new()
+	var rows: FixedArray[u64,3]=fixed_new()
+	let x=offsets.as_slice()
+	if sc_plan(edit state: short.as_mut_slice(),tag: 14,ticks: 1,offsets: x,edit rows: rows.as_mut_slice())!=SC_NONE: return false
+	if sc_plan(edit state: state.as_mut_slice(),tag: 14,ticks: 1,offsets: x,edit rows: rows.as_mut_slice())!=0: return false
+	if sc_plan(edit state: state.as_mut_slice(),tag: 13,ticks: 1,offsets: x,edit rows: short.as_mut_slice())!=SC_NONE: return false
+	if sc_plan(edit state: state.as_mut_slice(),tag: 13,ticks: 1,offsets: x,edit rows: rows.as_mut_slice())!=1: return false
+	if sc_plan(edit state: state.as_mut_slice(),tag: 9,ticks: 1,offsets: x,edit rows: short.as_mut_slice())!=SC_NONE: return false
+	if sc_plan(edit state: state.as_mut_slice(),tag: 9,ticks: 1,offsets: x,edit rows: rows.as_mut_slice())!=1: return false
+	return rows[0]==12 and state[0]==1 and state[1]==1
+
+@export_abi
+pub fn test_sc_edges_feedback() -> bool:
+	var log: FixedArray[u64,3]=fixed_new()
+	var answers: FixedArray[u32,2]=fixed_new()
+	var short: FixedArray[u32,1]=fixed_new()
+	if sc_record(edit log: log.as_mut_slice(),n: 1,cause: 4,tick: 0,value: 0,event: true)!=SC_NONE: return false
+	if sc_record(edit log: log.as_mut_slice(),n: 0,cause: 4,tick: 0,value: 0,event: true)!=1: return false
+	let rows=log.as_slice()
+	if sc_feedback(log: rows,n: 2,window: 0,edit answers: answers.as_mut_slice())!=SC_NONE: return false
+	if sc_feedback(log: rows,n: 1,window: 0,edit answers: short.as_mut_slice())!=SC_NONE: return false
+	if sc_feedback(log: rows,n: 1,window: 0,edit answers: answers.as_mut_slice())!=1: return false
+	var dst: FixedArray[u8,4]=fixed_new()
+	if sc_policy(mask: 0,event: b"\xff",data: b"",edit dst: dst.as_mut_slice())!=SC_NONE: return false
+	if sc_policy(mask: 0,event: b"*",data: b"\x01\x00\x00\x00*\x00\x00\x00\x00",edit dst: dst.as_mut_slice())!=0: return false
+	return sc_channels(mask: 15,edit dst: dst.as_mut_slice())==4 and dst[3]==3
+
+@export_abi
+pub fn test_sc_edges_program() -> bool:
+	var state: FixedArray[u32,3]=fixed_new()
+	state[0]=6
+	if sc_cli(edit state: state.as_mut_slice(),argc: 2,mode: b"run",ok: true,count: 0)!=SC_NONE: return false
+	state[0]=5
+	if sc_cli(edit state: state.as_mut_slice(),argc: 2,mode: b"run",ok: true,count: 0)!=SC_NONE: return false
+	state[0]=2
+	if sc_cli(edit state: state.as_mut_slice(),argc: 2,mode: b"write",ok: true,count: 1)!=6: return false
+	var dst: FixedArray[u8,64]=fixed_new()
+	if sc_cli_message(code: 7,path: b"\xff",error: b"x",edit dst: dst.as_mut_slice())!=SC_NONE: return false
+	return sc_cli_message(code: 11,path: b"",error: b"",edit dst: dst.as_mut_slice())==SC_NONE
