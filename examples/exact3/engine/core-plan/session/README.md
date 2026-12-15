@@ -794,3 +794,18 @@ caller cannot mutate attachments or advance a document traversal.
 The adapter drains each graph callback's Rust set into loans of
 up to 64 ids. The graph supplies reader subscriptions. K owns the
 heap, membership flags, deferrals and choice of next binding.
+
+Op 109 merges the clock source into the sorted candidate keys
+through cp_session_changes. Provide a spare word after the keys.
+The returned count excludes any spare. u32::MAX reports an invalid
+loan. cp_session_probe takes this prefix, a cursor and an ascending
+page of reader ids starting at or above the current key. A match
+returns u32::MAX. Otherwise continue at the returned cursor until
+it reaches the end. An empty page ends the search.
+
+Op 110 chooses whether to prepare region work. Zero skips the
+region. An active request sets bit zero and may set bits one and two
+for page append and member questions. Op 111 runs after the window
+hook. Zero skips the outer region, one tries retained rows, and two
+requests a whole render. Row-specific tests and rendering use the
+original callbacks.

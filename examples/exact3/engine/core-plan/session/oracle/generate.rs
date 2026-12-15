@@ -69,6 +69,7 @@ impl Seed {
 }
 
 fn main() {
+    differential_region();
     differential_agenda();
     differential_effects();
     differential_answers();
@@ -993,4 +994,53 @@ fn differential_agenda() {
         call(108,&[]);
     }
     print!("{calls} {popped} {duplicates} {deferred} ");
+}
+
+include!("region_reference.rs");
+fn differential_region() {
+    use std::collections::BTreeSet;
+    let mut rng=Seed(0xda7a55c014fe);
+    let mut hits=0;
+    let mut pages=0;
+    let mut repeat=0;
+    let mut modes=[0;3];
+    for trial in 0..1_000_000 {
+        let n=if trial%1024==0 {250} else {rng.next()%14};
+        let m=if trial%1024==0 {1024} else {rng.next()%40};
+        let id=|v:u64| if v&1==0 { v } else { (v>>1)&255 };
+        let mut changed=(0..n).map(|_|id(rng.next())).collect::<BTreeSet<_>>();
+        let mut loan=changed.iter().copied().collect::<Vec<_>>();
+        loan.push(0);
+        let clock=id(rng.next());
+        let tick=rng.next()&1==1;
+        if tick {repeat+=usize::from(!changed.insert(clock));}
+        let size=ffi::cp_session_changes(&mut loan,tick,clock).unwrap();
+        assert_eq!(size as usize,changed.len());
+        loan.truncate(size as usize);
+        assert!(loan.iter().eq(changed.iter()));
+        let reads=(0..m).map(|_|id(rng.next())).collect::<BTreeSet<_>>();
+        let mut at=0;
+        let width=(1+rng.next()%32) as usize;
+        while at<size {
+            let from=loan[at as usize];
+            let page=reads.range(from..).copied().take(width).collect::<Vec<_>>();
+            let next=ffi::cp_session_probe(&loan,at,&page).unwrap();
+            assert!(next>at);
+            at=next;
+            pages+=1;
+        }
+        let hit=at==u32::MAX;
+        assert_eq!(hit,changed.iter().any(|k| reads.contains(k)),"region trial {trial}");
+        hits+=usize::from(hit);
+        let select=rng.next() as u32;
+        let flags=rng.next();
+        let flag=|bit:u32| flags>>bit&1!=0;
+        let expected=gate(select,flag(0),hit,flag(1),flag(2),flag(3),flag(4));
+        let result=ffi::cp_session_region(select,flag(0),hit,flag(1),flag(2),flag(3),flag(4)).unwrap();
+        assert_eq!(expected,result);
+        let mode=ffi::cp_session_render(hit,flag(5),flag(6),flag(7)).unwrap();
+        assert_eq!(mode,render(hit,flag(5),flag(6),flag(7)));
+        modes[mode as usize]+=1;
+    }
+    print!("1000000 {hits} {pages} {repeat} {} {} {} ",modes[0],modes[1],modes[2]);
 }

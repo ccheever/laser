@@ -11,6 +11,32 @@ def fixtures(rust, work):
     # Keep both pending-failure filters and the live position in their
     # original order. Integer tokens stand in for the borrowed payloads.
     original = (Path(os.environ["RUST_TREE"])/"engine/core-plan/src/state/settlement.rs").read_text()
+    def condition(prefix):
+        return original.split(prefix,1)[1].split(" {\n",1)[0].strip()
+    prepare = condition("if reads_changed || !locals")
+    assert prepare==".is_empty() || windows.is_some()"
+    prepare = "reads_changed || !locals"+prepare
+    render = "reads_changed || !outer"+condition("if reads_changed || !outer")
+    page = original.split("page_append: if ",1)[1].split("Some(append::appended)",1)[0].strip().removesuffix("{").strip()
+    page = page.replace("const { DATA && SELECT & crate::PAGINATED != 0 }", "(data && select & exact_core_plan::PAGINATED != 0)").replace("self.plan.resource_pages","pages")
+    member = condition("member_questions: if ").replace("DATA","data")
+    (work / "region_reference.rs").write_text("""
+fn gate(select:u32,data:bool,reads_changed:bool,local:bool,available:bool,page:bool,ask:bool) -> u32 {
+    let locals=&[();1][..local as usize];
+    let windows=(select & exact_core_plan::WINDOWS != 0 && available).then_some(());
+    let pages=&[();1][..page as usize];
+    let questions=&[();1][..ask as usize];
+    if """ + prepare + """ {
+        1 + 2 * (""" + page + """) as u32 + 4 * (""" + member + """) as u32
+    } else {0}
+}
+fn render(reads_changed:bool,written:bool,rows:bool,program:bool) -> u32 {
+    let outer=&[();1][..written as usize];
+    if """ + render + """ {
+        match (rows.then_some(()),program.then_some(())) { (Some(_),Some(_))=>1,_=>2 }
+    } else {0}
+}
+""")
     # Retain short circuiting and count the query into the real turn.
     # The independent oracle uses a Cell in place of that callback.
     timer = original.split("let timer_updates = if ",1)[1].split("\n            {",1)[0]
@@ -521,7 +547,7 @@ fn after_guard(body:&[u8], router_slot_idx:Option<u32>, hold_slot_idx:Option<u32
 }
 """
     (work / "setting_test.rs").write_text(settings)
-    for name in ["harvest.rs", "queues.rs", "turns.rs", "live.rs", "site.rs", "canonical.rs", "components.rs", "visits.rs", "order.rs", "parameters.rs", "pages.rs", "gates.rs", "intents.rs", "reads.rs", "settings.rs", "viewport_cases.rs", "viewport.rs", "mount.rs", "boot_order.rs", "parent.rs", "marked.rs", "forward_cases.rs", "changes.rs", "urls.rs", "answers.rs", "effects.rs","agenda.rs"]:
+    for name in ["harvest.rs", "queues.rs", "turns.rs", "live.rs", "site.rs", "canonical.rs", "components.rs", "visits.rs", "order.rs", "parameters.rs", "pages.rs", "gates.rs", "intents.rs", "reads.rs", "settings.rs", "viewport_cases.rs", "viewport.rs", "mount.rs", "boot_order.rs", "parent.rs", "marked.rs", "forward_cases.rs", "changes.rs", "urls.rs", "answers.rs", "effects.rs","agenda.rs","region_work.rs"]:
         shutil.copy(Path(__file__).with_name(name), work)
     shutil.copy(Path(__file__).with_name("adapter") / "params.rs", work)
     shutil.copy(Path(__file__).with_name("adapter") / "forward.rs", work)

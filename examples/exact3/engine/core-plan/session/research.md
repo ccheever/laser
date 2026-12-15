@@ -1255,3 +1255,21 @@ With seed da7a55c014fd the 8,192 generated turns sampled domains
 of 1 to 1,024 bindings and variable loans up to 12 indices. Alternate
 turns closed while work could still be pending. All 3,179,046 calls
 matched, including 215,079 deferrals and 552,358 duplicate offers.
+
+## Region change selection
+
+Candidate keys arrive in ascending order. K merges the clock source
+once and returns the valid prefix. The rows and window APIs still
+require an ordered Rust set. Without retained rows, the adapter uses
+a bounded range loan for the plain reader intersection. Every
+unsuccessful nonempty page advances past at least the starting key.
+Window preparation can consume all local writes. The second probe
+therefore uses the resulting outer state.
+
+Seed da7a55c014fe matched a million Rust set and scheduling trials.
+There were 117,898 intersections on 1,731,507 pages and 3,787 ticks
+already in the candidate. The outer decision skipped 441,230,
+tried retained rows 139,400 times and chose a whole render 419,370
+times. The generator tests page widths from one to 32. The 422
+fixed cases include maximum keys and all 256 combinations of
+selection, data, reads, writes, windows, pages and questions.

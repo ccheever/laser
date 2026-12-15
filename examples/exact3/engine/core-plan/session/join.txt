@@ -28,5 +28,6 @@ window.lsrk
 url.lsrk
 effects.lsrk
 agenda.lsrk
+region_work.lsrk
 dispatch.lsrk
 owner.lsrk

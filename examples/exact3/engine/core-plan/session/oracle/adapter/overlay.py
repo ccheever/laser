@@ -248,6 +248,7 @@ def install(root):
     install_answers(directory)
     install_effects(directory / "settlement.rs")
     install_agenda(directory / "settlement.rs")
+    install_region_work(directory / "settlement.rs")
     install_intents(state, directory / "actions.rs")
     install_live_time(root, state, directory / "turns.rs")
     install_settings(directory)
@@ -1166,3 +1167,42 @@ def install_agenda(path):
         assert source.count(before)==count, before
         source=source.replace(before,after)
     path.write_text(source)
+
+
+def install_region_work(path):
+    replace(path, "                let mut changed: BTreeSet", "                let windows = if const", """                let (changed, plain_hit) = port::region_changes(
+                    candidate.changes.keys().copied(), clock_changed, clock,
+                    region.rows.is_none().then_some(&region.reads),
+                )?;
+""")
+    replace(path, "                    None => changed.iter().any", "                    let mut image", """                    None => plain_hit,
+                };
+                let request = port::native::ffi::cp_session_region(SELECT, DATA, reads_changed,
+                    !locals.is_empty(), windows.is_some(), !self.plan.resource_pages.is_empty(),
+                    !questions.is_empty()).unwrap();
+                if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+                    std::eprintln!("K region gate {SELECT} {DATA} {reads_changed} {} {} {} {} {request}",
+                        !locals.is_empty(), windows.is_some(), !self.plan.resource_pages.is_empty(), !questions.is_empty());
+                }
+                if request != 0 {
+""")
+    replace(path, "                        page_append: if const { DATA", "                            Some(append::appended)", """                        page_append: if request & 2 != 0 {
+""")
+    replace(path, "                        member_questions: if DATA", "                            state.data.as_deref()", """                        member_questions: if request & 4 != 0 {
+""")
+    replace(path, "                    if reads_changed || !outer.is_empty()", "                                rows.as_ref(),", """                    let render = port::native::ffi::cp_session_render(reads_changed, !outer.is_empty(),
+                        region.rows.is_some(), program.is_some()).unwrap();
+                    if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+                        std::eprintln!("K region render {reads_changed} {} {} {} {render}",
+                            !outer.is_empty(), region.rows.is_some(), program.is_some());
+                    }
+                    if render != 0 {
+                        let kept = match render {
+                            1 => {
+                                let (k, rows) = region.rows.as_ref().unwrap();
+                                let program = program.as_ref().unwrap();
+                                (k.fns.turn)(
+""")
+    replace(path, "                            .map(|patch| (*k, patch)),", "                            _ => None,", """                            .map(|patch| (*k, patch))
+                            }
+""")

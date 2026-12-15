@@ -1316,3 +1316,22 @@ pub fn test_cp_agenda_bounds() -> bool:
 	if cp_session_agenda(edit s:, edit items: walk, op: 106, ids: ids.as_slice(), edit msg: msg.as_mut_slice())!=8: return false
 	if cp_session_agenda(edit s:, edit items: walk, op: 108, ids: ids.as_slice(), edit msg: msg.as_mut_slice())!=0: return false
 	return walk.len==1 and walk.at(0)==9001 and s.agenda==0
+
+pub fn test_cp_region_loan() -> bool:
+	facets no_gc, fuel
+	var keys: FixedArray[u64,4]=fixed_new()
+	if cp_session_changes(edit keys: keys.as_mut_slice().take_mut(0), tick: true, clock: 1)!=0xffffffff: return false
+	if cp_session_changes(edit keys: keys.as_mut_slice(), tick: true, clock: 1)!=0xffffffff: return false
+	keys[0]=1
+	keys[1]=7
+	keys[2]=35
+	if cp_session_changes(edit keys: keys.as_mut_slice(), tick: true, clock: 10)!=4: return false
+	var reads: FixedArray[u64,2]=fixed_new()
+	reads[0]=5
+	reads[1]=8
+	if cp_session_probe(keys: keys.as_slice(), start: 0, reads: reads.as_slice())!=2: return false
+	reads[0]=11
+	reads[1]=12
+	if cp_session_probe(keys: keys.as_slice(), start: 2, reads: reads.as_slice())!=3: return false
+	reads[0]=35
+	return cp_session_probe(keys: keys.as_slice(), start: 3, reads: reads.as_slice().take(1))==0xffffffff

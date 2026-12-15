@@ -1453,3 +1453,9 @@ inside the K session. The graph API still takes a BTreeSet to emit
 wakeups. A stack loan moves them across the boundary after each
 callback. K chooses what runs next, including earlier id wakeups
 and readers held for the second pass. See session/research.md.
+
+The region gate must run twice. Window preparation may remove
+writes from the outer region. K chooses the callbacks both before
+and after this step and merges the clock with the candidate keys.
+The plain reader probe borrows at most 32 ids at a time. The
+retained row reader and all rendering remain provider callbacks.

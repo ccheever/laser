@@ -1,0 +1,47 @@
+// Merge the clock source into the sorted candidate keys. The caller
+// leaves one spare word and publishes only the returned prefix.
+pub fn cp_session_changes(edit keys: Slice[u64], tick: bool, clock: u64) -> u32:
+	facets no_gc, fuel
+	if keys.len==0: return 0xffffffff
+	let n=keys.len-1
+	var at=n
+	for i in 0..<n:
+		if i!=0 and keys[i-1]>=keys[i]: return 0xffffffff
+		if at==n and keys[i]>=clock: at=i
+	if not tick or (at<n and keys[at]==clock): return n
+	var end=n
+	while end>at:
+		keys[end]=keys[end-1]
+		end-=1
+	keys[at]=clock
+	return n+1
+
+// The provider lends a page of ascending reads starting at or above
+// keys[start]. Skip changes below the next possible read. Return the
+// next seek position, or all ones on a hit. No region copy is needed.
+pub fn cp_session_probe(keys: Slice[u64], start: u32, reads: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if start>=keys.len or reads.len==0: return keys.len
+	var cursor=start
+	for i in 0..<reads.len:
+		let id=reads[i]
+		while cursor<keys.len and keys[cursor]<id: cursor+=1
+		if cursor==keys.len: break
+		if keys[cursor]==id: return 0xffffffff
+	return cursor
+
+// Windows can require preparation without any whole-region update.
+// Select the two optional callbacks only for an active region.
+pub fn cp_session_region(selection: u32, data, hit, local, windows, pages, questions: bool) -> u32:
+	if not hit and not local and (not windows or (selection&CP_LINKS_WINDOWS)==0): return 0
+	if not data or not questions: return 1
+	if pages and (selection&CP_LINKS_PAGINATED)!=0: return 7
+	return 5
+
+// The window pass can consume all local writes before the outer
+// region runs. 0 skips the outer region, 1 tries retained rows,
+// 2 requests a whole render.
+pub fn cp_session_render(hit, outer, rows, program: bool) -> u32:
+	if not hit and not outer: return 0
+	if rows and program: return 1
+	return 2

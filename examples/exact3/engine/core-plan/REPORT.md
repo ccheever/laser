@@ -10,7 +10,7 @@ and mutable arena loans still require a join. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead owns index
-and session, 1,770 and 2,641 production K lines respectively. All twenty
+and session, 1,770 and 2,688 production K lines respectively. All twenty
 other groups can start from the published interfaces and linked slices.
 Nine collaborator directories have landed through 7ed7c602af. The
 lead answered their notes without changing the shared layout. All
@@ -52,7 +52,7 @@ comparison and clock faults ran before the pin change.
 | Native index surface | seven fingerprints, 18 thread samples, 187 membership operations, 505 measurement and geometry calls, 12 preview edits, two refused replacements and nine error displays matched | Original indexed, splice, resize and anchor observations |
 | Session owner | 309/309 native and wasm32 | 7,712 operations in 250 traces, 58 private tests and one provider test |
 | Session portable subset | Node passed | 229 launch and modal cases |
-| Native session adapter | 7,613/7,613 stock operations matched | Mounted plan, batch commands, timers, geometry, names, write sites and scalar actions |
+| Native session adapter | 7,712/7,712 stock operations matched | Mounted plan, batch commands, timers, geometry, names, write sites and scalar actions |
 | Joined graph | 10/10 | Eleven groups through op 102 on base 006 with the upstream static site archive |
 | Repository gate | Passed | 22/22 budget tests, issue checks and 2,089 references in 310 LLP documents |
 
@@ -690,3 +690,15 @@ recorded the boot and queue counts under one deferred key, so
 the boot count overwrote the queue count in JSON. The checker
 now separates them. A second run of the same seed with op 111
 reported the queue counts above.
+
+Op 108 matched 7,712/7,712 mounted operations. There were 273
+opens and closes, 83 wake batches, 373 next requests, two deferrals
+and five pass transitions. Both unchanged component tests and the
+million-row allocation test passed. Append allocated 47,140 bytes
+and prepend 67,392 bytes.
+
+Ops 109 to 111 passed 313/313 native tests. A first isolated Rust
+generator build reported "expected expression, found keyword fn"
+at region_reference.rs:2. Moving the include to module scope fixed
+the harness. All one million region trials matched. The wasm32
+and mounted results in the table still refer to op 108.

@@ -1588,3 +1588,38 @@ impl Drop for Agenda {
         Self::request(&self.0,108,0,&[]).expect("close pending binding set");
     }
 }
+
+pub(super) fn region_changes(input:impl ExactSizeIterator<Item=usize>,tick:bool,clock:usize,
+    reads:Option<&super::BTreeSet<usize>>
+) -> Result<(super::BTreeSet<usize>,bool),super::CoreFault> {
+    let mut keys=Vec::new();
+    keys.try_reserve_exact(input.len()+1).map_err(|_|super::CoreFault::AllocationRefused)?;
+    keys.extend(input.map(|v| v as u64));
+    let raw=std::env::var_os("CP_TRACE_NUMBERS").map(|_| keys.clone());
+    keys.push(0);
+    let len=native::ffi::cp_session_changes(&mut keys,tick,clock as u64).unwrap();
+    if len==u32::MAX {return Err(super::CoreFault::InvalidPlan);}
+    keys.truncate(len as usize);
+    let mut at=0u32;
+    if let Some(reads)=reads {
+        let mut page=[0u64;32];
+        while at<len {
+            let from=keys[at as usize] as usize;
+            let mut size=0;
+            for id in reads.range(from..).take(page.len()) {
+                page[size]=*id as u64;
+                size+=1;
+            }
+            let next=native::ffi::cp_session_probe(&keys,at,&page[..size]).unwrap();
+            assert!(next>at);
+            at=next;
+        }
+    }
+    let hit=at==u32::MAX;
+    if let Some(mut raw)=raw {
+        if tick { raw.push(clock as u64); }
+        let ids=reads.map(|set|set.iter().copied().collect::<Vec<_>>()).unwrap_or_default();
+        std::eprintln!("K region change {raw:?} {keys:?} {ids:?} {}",hit as u8);
+    }
+    Ok((keys.into_iter().map(|k|k as usize).collect(),hit))
+}

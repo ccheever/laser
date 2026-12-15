@@ -215,6 +215,27 @@ def adapted_session(work, dest, env, records):
             if table.get(key(call[:-results])) != call[-results:]:
                 raise RuntimeError(f"unexpected {case} {call}")
         item[case] = len(calls)
+    changes = re.findall(r"^K region change (\[.*?\]) (\[.*?\]) (\[.*?\]) ([01])$",log,re.M)
+    gates = re.findall(r"^K region gate (\d+) (\w+) (\w+) (\w+) (\w+) (\w+) (\w+) (\d+)$",log,re.M)
+    renders = re.findall(r"^K region render (\w+) (\w+) (\w+) (\w+) (\d+)$",log,re.M)
+    for raw,keys,reads,hit in changes:
+        ids = set(json.loads(raw))
+        if json.loads(keys)!=sorted(ids) or bool(ids.intersection(json.loads(reads)))!=bool(int(hit)):
+            raise RuntimeError(f"region loan {raw} {keys} {reads} {hit}")
+    for selection,*flags,request in gates:
+        data,hit,local,windows,pages,questions = [flag=="true" for flag in flags]
+        mode = int(hit or local or (windows and int(selection)&65536!=0))
+        if mode and data and questions:
+            mode += 4 + 2*int(pages and int(selection)&524288!=0)
+        if int(request)!=mode:
+            raise RuntimeError(f"region callbacks {flags} {request}")
+    for *flags,answer in renders:
+        hit,outer,rows,program = [flag=="true" for flag in flags]
+        if int(answer)!=(0 if not (hit or outer) else 1 if rows and program else 2):
+            raise RuntimeError(f"region render {flags} {answer}")
+    if not renders or len(changes)!=len(gates) or sum(row[-1]!="0" for row in gates)!=len(renders):
+        raise RuntimeError(f"incomplete regions {len(changes)} {len(gates)} {len(renders)}")
+    item.update(region_changes=len(changes),region_gates=len(gates),region_render=Counter(row[-1] for row in renders))
     agenda = re.findall(r"^K agenda (\d+) (\d+) (\[.*?\]) (\d+) (\d+)$", log, re.M)
     active = None
     deferred = []
