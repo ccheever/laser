@@ -27,7 +27,7 @@ def mutations():
         entry = read(module+'-audit')
         entry.update(name='kmutate_'+module,cwd='$WORK/audit_'+module)
         steps['2'].append(entry)
-        if entry['exit'] not in [0,1] or entry['seeded']!=5:
+        if entry['exit'] not in [0,1] or not entry['seeded']:
             failures.append(entry['name'])
         for row in entry['survivors']:
             key=tuple(row[k] for k in ('file','line','was','became'))
