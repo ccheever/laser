@@ -347,5 +347,46 @@
         "laser_core_protocol_reserve": 381
       }
     }
+  },
+  "additional_checks": {
+    "production": {
+      "command": "$LASER verify unit.lsrk --lean --json --target=native64",
+      "exit": 0,
+      "sha256": "410ea7ebf3be96f56b5b97b8ae0fc3548afaf097e389339232a6d3a4be0dc979",
+      "lean_approved": 145,
+      "lean_residual": 68
+    },
+    "host_schedules": {
+      "scripts": 14,
+      "steps": 142,
+      "owners": [
+        10,
+        100,
+        1000,
+        10000
+      ],
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "passed": 2
+    },
+    "private_checks": {
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "cases": [
+        "abort",
+        "maximum",
+        "inverses",
+        "scratch",
+        "steps",
+        "schedules"
+      ],
+      "rejected": 37
+    }
   }
 }
