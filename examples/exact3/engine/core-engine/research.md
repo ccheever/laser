@@ -6,11 +6,11 @@
 colour and a boolean. One K call reads a 1,024-byte immutable binary32
 table, computes luminance and shades the channels, retaining alpha.
 The fixed input domain makes the nonlinear operation a constant table.
-The offline Decimal calculation in oracle/linear.py rounds intermediate
-binary32 operations and never calls Rust. The committed table builds
-without access to Exact3. No heap storage or host services are required.
-The normal Rust path calls powf for channels above the linear breakpoint.
-Its no-std libm alternative has no separate comparison here.
+The generator evaluates the transfer in K with base snapshot 005
+libm::powf. The committed table builds without Exact3. The check compares
+every entry with a locked Rust libm 0.2.16 harness, including all 245
+calls to powf, then compares the platform method separately. The K table
+needs no allocation or host service at runtime.
 
 [observed] The 264 rows include both colours from the private test's
 border, black, white, channel boundaries, threshold neighbours and a
@@ -450,3 +450,24 @@ The updated fields installer writes to stock in scratch. The bridge checks
 that each installer changed a source file. Eight unmodified development
 multi-window tests passed. The root ledger now carries only paint and
 the aggregate comes from the fixed inventory and each group's own ledger.
+
+## Finite colour transfer with base 005
+
+[observed] At 57ddbe47c, base 005 includes binary32 powf. The previous
+offline decimal generator did not establish libm equivalence. The new
+K program in oracle/srgb/channel.lsrk uses that snapshot unchanged.
+Wasm generated all 256 committed words. Eight tests on all four runtimes
+match the Rust libm oracle exactly. All three targeted mutations failed.
+The first harness attempt parsed a Cargo progress line as a channel
+(`ValueError: invalid literal for int() with base 10: 'Finished'`).
+Run Cargo with --quiet. Compare raw words as integers. Text-mode awk
+missed channel 125 because both words looked like decimal exponents.
+See [comparison](oracle/srgb/comparison.json).
+
+[observed] Linux x86-64 platform powf differs on 23 of the 245 nonlinear
+inputs by one ULP each. No RGB triple changed luminance region. No triple
+hit the upper threshold exactly. The new table matched every stock
+paint output in 33,554,432 native inset calls. The 264-vector comparison
+passed all 18 tests per arm including Wasm, refusing nine targeted
+mutations. The committed table still occupies 1,024 bytes. Generation
+cost is outside the runtime measurement.

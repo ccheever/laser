@@ -329,3 +329,11 @@ scratch. Substitute `--lib fuzz_tests` to select library cases. The command
 accepts Cargo test arguments after the selector. It never rewrites the
 external fixture. It gives no coverage credit by itself. Verify which
 functions reach K, vectorize their inputs, and retain mutation checks.
+
+The colour transfer check generates the 256 binary32 words in Wasm with
+the vendored base 005 libm. It checks every word against the locked
+Rust libm 0.2.16 reference and reports platform powf differences in ULPs.
+The production lookup table has no Rust or libm build dependency.
+Use `./check.sh joined` for the joined archive, paint suites and scratch
+integration while independent group checks run. The default command
+also runs every landed group check.

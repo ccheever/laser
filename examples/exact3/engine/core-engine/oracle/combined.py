@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import re
 import shutil
+import struct
 import subprocess
 import sys
 import traceback
@@ -166,9 +167,11 @@ def check(c, full):
         result['sha256'] = hashlib.sha256(source.encode()).hexdigest()
         c.build('combined', source)
         c.run('rustc', '--edition=2021', '-O', 'oracle/threshold.rs', '-o', c.scratch / 'threshold')
-        c.run(c.scratch / 'threshold')
-        result['threshold'] = dict(command='rustc -O oracle/threshold.rs && ./threshold',
-                                   colours=16777216, equal=0)
+        table = c.scratch / 'srgb.bin'
+        table.write_bytes(struct.pack('<256I', *json.loads(Path('oracle/srgb/words.json').read_text())))
+        changes = int(c.run(c.scratch / 'threshold', table))
+        result['threshold'] = dict(command='rustc -O oracle/threshold.rs && ./threshold srgb.bin',
+                                   colours=16777216, equal=0, platform_changes=changes)
         result['passed'] = True
     except Exception:
         result['error'] = traceback.format_exc()[-2000:]
