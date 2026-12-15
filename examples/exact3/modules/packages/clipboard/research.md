@@ -19,3 +19,13 @@ The initial CRC baseline (oracle/baseline.json) returned identical checksums
 over 7 pairs. Median elapsed time was 92.64 ms for Rust and 100.08 ms for K.
 Both median peak process RSS readings were 2,064 KiB. Pair order changes the
 winner. Shared load and whole-process RSS limit interpretation.
+
+The HTML scanner keeps offsets in one private record and canonical tag
+identifiers in a 256-entry stack. The caller lends one link workspace,
+reused after each attribute. The expansion buffer can be retried. The
+plain-text projection is compared with the original reducer's published
+text for every HTML case. The 197-case checkpoint includes all shared
+fixtures, malformed UTF-8, nesting over the limit, entity extremes, all tag
+names and seeded mixtures. It passed in four execution modes and refused
+15 mutations. Lean approved 271 sites and retained 184 checks. The first
+harness compile rejected an owned chunk type where a borrow was required.

@@ -4,6 +4,7 @@ use serde_json::{json,Value};
 fn main(){
     let fixtures:Value=serde_json::from_str(include_str!("../vectors/sanitize.json")).unwrap();
     images(&fixtures);
+    markup(&fixtures);
     println!("{}",json!(["identity",PACKAGE_ID,"writeText"]));
     println!("{}",json!(["limit",MAX_CLIPBOARD_BYTES]));
     println!("{}",json!(["schema",serde_json::to_string(&schema()).unwrap()]));
@@ -62,5 +63,36 @@ fn images(fixtures:&Value){
     for n in 0..=22 {png(&image[..n]);}
     for x in b"@AZ[\x60az{"{
         let mut i=image[..20].to_vec();i.extend(chunk(&[*x,b'a',b'z',b'Z'],b""));png(&i)
+    }
+}
+fn markup(fixtures:&Value){
+    use exact_module_doubles::{L1Reducer, ReducerInput, StepEnv};
+    use exact_module_schema::Target;
+    let env=StepEnv{now_ms:0,target:Target::Ios,provider:"default".into(),grants:Default::default(),binding:exact_module_door::Binding::Double};
+    let html=|text:&str|{
+        let clean=sanitize_html(text).unwrap();
+        let (state,_)=ClipboardReducer.step(&ClipboardReducer.initial_state(),&ReducerInput::Call{
+            request_id:1, operation:"writeHtml".into(),args:[("html".into(),json!(text))].into()
+        },&env);
+        println!("{}",json!(["html",text,clean,state.session["text"]]));
+    };
+    for v in fixtures["html"].as_array().unwrap(){html(v["input"].as_str().unwrap());}
+    for s in ["", "<", "</", "a<?xml?>b<!-- ok -->c", "a<a HreF = ' HTTP://a b '/>t", "<a href href=https://abc>hi", "<a href=mailto:>a</a>", "<a href=HTTP://>a", "<a href='\u{7f}https://\tq\n\u{1f} '>", "<b>\0&#0;&#1114111;&#x110000;&#xD800;&#xDFFF;&#xD7FF;&#57344;&#X1F951; &amp;&gt;&lt;&quot;&apos;&#99999999999999;&#X;&#;</b>", "<p>a<br><hr>b</p><p>c</p>", "<title>xxx</titler>a</TITLE />b", "<noscript></noscript", "<a href='oops", "<a href=", "<b>_</b> <p>x\n</p><div>y", "<b>Fish &amp; chips</b>","<p onclick=\"x()\">Safe<script>evil()</script></p>","<b onclick=x>b</b>","<b>old</b>", "<img src=x onerror=alert(1)>","<p onclick=\"x()\">p</p>","<a href=\"java&#x73;cript:x\">x</a>","<a href='javascript:alert(1)'>x</a>"]{html(s)}
+    html(&("<b>".repeat(MAX_DEPTH+10)+"x"));
+    for tag in ALLOWED_TAGS.iter().chain(DROP_BODY_TAGS){
+        html(&format!("before<{}>body</{tag}>after",tag.to_uppercase()));
+    }
+    let mut seed=731u32;
+    let parts=["<",">","/","'","=","\r","\u{c}","&#","a","x","<h1>","<a href=", "<b>","</b>","</a>","&amp;","😀"];
+    for _ in 0..24{
+        let mut s=String::new();
+        for _ in 0..12{
+            seed=seed.wrapping_mul(1664525).wrapping_add(1013904223);
+            s.push_str(parts[(seed as usize)%parts.len()]);
+        }
+        html(&s);
+    }
+    for bad in [&[255,254][..],&[0xc0,0x80],&[0xed,0xa0,0x80],&[240,144,128]]{
+        println!("{}",json!(["invalid",bad,ffi::sanitize_html_bytes(bad).unwrap_err() as i32]));
     }
 }

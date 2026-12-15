@@ -6,3 +6,10 @@ png	0x500000000	0x400000000
 identity	@exact/clipboard	@exact/clipboarD
 limit	size<=CLIP_LIMIT	size<CLIP_LIMIT
 schema	ClipboardText	ClipboardTexT
+html	depth>=CLIP_DEPTH	depth>CLIP_DEPTH
+html	if not safe: return true	if safe: return true
+html	v>0x10ffff	v>=0x10ffff
+html	tag.href==0	tag.href!=0
+html	n>0 and dst[n-1]!=10	n>0 and dst[n-1]==10
+html	b"<!--"	b"<!xx"
+invalid	0x900000000	0x800000000

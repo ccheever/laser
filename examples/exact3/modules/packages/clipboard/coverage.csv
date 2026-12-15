@@ -6,6 +6,6 @@ modules/packages/clipboard/src/identity.rs,3,src,complete,2,identity.lsrk,Packag
 modules/packages/clipboard/src/lib.rs,356,src,partial,2,schema.lsrk,Ordered declaration only
 modules/packages/clipboard/src/native.rs,560,src,untouched,0,,Interface planned
 modules/packages/clipboard/src/native_tests.rs,811,test,untouched,0,,Interface planned
-modules/packages/clipboard/src/sanitize.rs,526,src,partial,2,crc.lsrk png.lsrk,CRC and PNG including error details
+modules/packages/clipboard/src/sanitize.rs,526,src,partial,2,crc.lsrk png.lsrk html.lsrk entities.lsrk tags.lsrk types.lsrk,Sanitizers and projection. Wire names pending
 modules/packages/clipboard/src/tests.rs,521,test,untouched,0,,Interface planned
 modules/packages/clipboard/src/writer.rs,81,src,untouched,0,,Interface planned
