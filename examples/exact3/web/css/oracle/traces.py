@@ -1,7 +1,7 @@
 from pathlib import Path as P
 import json, os, subprocess
 from motion import function
-from sheet import lit
+from sheet import lit, style_defs
 
 
 def harness(root):
@@ -11,7 +11,7 @@ def harness(root):
     regions=read("regions")
     shell="""
 #![allow(dead_code)]
-struct Plan{strings:Vec<String>}
+
 mod regions{
     pub struct Document{pub activation:std::ops::Range<usize>, pub shape_bytes:usize,pub view:std::ops::Range<usize>,pub edits:Vec<Edit>}
     pub struct Edit{pub range:std::ops::Range<usize>}
@@ -23,10 +23,13 @@ mod regions{
     shell+="}\nmod sanitize{pub "+function(read("sanitize"),"escape_inline_script")+"\npub "+function(read("sanitize"),"escape_inline_style")+"\n}"
     shell+="\nmod resource{pub "+function(read("resource"),"quote")+"\n}\n"
     shell+=function(css,"fold_js_style_parts")+"\n"
+    shell+=style_defs().split("mod styles {")[0]+P("oracle/js.rs").read_text()
+    shell=shell.replace("mod styles{", "mod styles{"+style_defs().split("mod styles {")[1].rsplit("}",1)[0])
+    shell+=css[css.index("fn split_declarations"):css.index("fn base36_class")]
     shell+=css[css.index("fn base36_class"):css.index("    pub(crate) fn init_for_build")]
-    shell+=css[css.index("    pub(crate) fn init("):css.index("    pub(crate) fn emit_js_style_attrs")]
+    shell+=css[css.index("    pub(crate) fn init("):css.index("    pub(crate) fn finalize(")]
     shell+=css[css.index("    pub(crate) fn finalize("):css.index("#[cfg(test)]")]
-    return shell+P("oracle/traces.rs").read_text()
+    return shell+P("oracle/traces.rs").read_text().replace("fn main(){","fn main(){\n    attributes();")
 
 
 def harvest(root,work,run,vectors,compare=False):
@@ -58,6 +61,13 @@ def tests(lines):
         if op=="resolve":
             text,allowed,want,used,rules,pairs=data
             begin.append(f"\treturn web_css_test_resolve(text: {b(text)}, allow: {int(allowed)}, want: {b(want)}, mask: {sum(1<<x for x in used)}, rules: {b(rules)}, pairs: {b(pairs)})")
+        if op=="js":
+            parts,prefix,live,kind,dev,link,want,uses=data
+            items=parts+live
+            begin.append("\tvar ends: FixedArray[u32, 16]=fixed_new()")
+            for j in range(len(items)):
+                begin.append(f"\tends[{j}]={len(''.join(items[:j+1]).encode())}")
+            begin.append(f"\treturn web_css_test_js(text: {b(''.join(items))}, ends: ends.as_slice().take({len(items)}), prefix: {prefix}, live: {len(parts)}, hoist: {kind}, dev: {str(dev).lower()}, link: {str(link).lower()}, want: {b(want)}, charged: {len(uses)})")
         if op=="fold":
             parts,want=data
             for name,items in [("ends",parts),("expected",want)]:

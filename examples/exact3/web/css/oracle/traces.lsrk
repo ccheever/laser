@@ -112,3 +112,33 @@ pub fn test_web_css_retry() -> bool:
 	if s[3]!=1 or s[7]!=1: return false
 	if web_css_apply(edit s: s.as_mut_slice(), blockers: 4, edit dst: dst.as_mut_slice())!=0: return false
 	return not web_css_enabled(s.as_slice())
+
+fn web_css_test_js(text: Slice[u8], ends: Slice[u32], prefix, live, hoist: u32, dev, link: bool, want: Slice[u8], charged: u32) -> bool:
+	facets fuel
+	var s: FixedArray[u32, 11]=fixed_new()
+	var pool: FixedArray[u8, 128]=fixed_new()
+	var used: FixedArray[u32, 1]=fixed_new()
+	var dst: FixedArray[u8, 256]=fixed_new()
+	if web_css_init(blockers: 0, strings: b"", edit s: s.as_mut_slice())!=0: return false
+	if want.len!=0:
+		let short=web_css_js(edit s: s.as_mut_slice(), edit data: pool.as_mut_slice(), text:, ends:, prefix:, live:, excluded: 0, hoist:, development: dev, link:, edit used: used.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(want.len-1))
+		if short!= -1 or s[3]!=0: return false
+	let n=web_css_js(edit s: s.as_mut_slice(), edit data: pool.as_mut_slice(), text:, ends:, prefix:, live:, excluded: 0, hoist:, development: dev, link:, edit used: used.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(want.len))
+	return n==as_i64(want.len) and dst.as_slice().eq_at(0,want) and s[3]==charged
+
+pub fn test_web_css_binding_facts() -> bool:
+	facets fuel
+	var bindings: FixedArray[u32, 4]=fixed_new()
+	var dynamic: FixedArray[u8, 256]=fixed_new()
+	bindings[0]=0x130006
+	bindings[1]=0x300d3
+	bindings[2]=0x500ff
+	if web_css_site(rows: bindings.as_slice(), changing: 0, window: 0, tuples: 1, edit dynamic: dynamic.as_mut_slice())!=1: return false
+	if dynamic[211]!=0 or dynamic[255]!=1 or dynamic[6]!=0: return false
+	bindings[3]=0x30006
+	if web_css_site(rows: bindings.as_slice(), changing: 0, window: 0, tuples: 1, edit dynamic: dynamic.as_mut_slice())!=2 or dynamic[6]!=1: return false
+	if web_css_site(rows: bindings.as_slice(), changing: 0, window: 0, tuples: 2, edit dynamic: dynamic.as_mut_slice())!=0: return false
+	if web_css_site(rows: bindings.as_slice(), changing: 1, window: 0, tuples: 1, edit dynamic: dynamic.as_mut_slice())!=0: return false
+	bindings[3]=0xb0006
+	if web_css_site(rows: bindings.as_slice(), changing: 0, window: 0, tuples: 1, edit dynamic: dynamic.as_mut_slice())!=0: return false
+	return web_css_share(enabled: true, split: false, region: true) and not web_css_share(enabled: true, split: true, region: true)
