@@ -1,0 +1,120 @@
+from "shared.lsrk" import CtUrlRefusal
+from "shared.lsrk" import CtUrlSink
+from "text.lsrk" import base_validate
+
+// High word is the outcome. Low word counts published bytes. A short
+// loan (7) publishes nothing. URL data errors are ordinary outcomes.
+fn ct_url_result(tag, n: u32) -> u64:
+	return (as_u64(tag)<<32)|as_u64(n)
+
+fn ct_url_lower(x: u8) -> u8:
+	if x>=65 and x<=90: return as_u8(as_u32(x)+32)
+	return x
+
+fn ct_url_alpha(x: u8) -> bool:
+	let c=ct_url_lower(x)
+	return c>=97 and c<=122
+
+fn ct_url_scheme(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if s.len==0 or not ct_url_alpha(s[0]): return false
+	for i in 1..<s.len:
+		let c=s[i]
+		if ct_url_alpha(c) or (c>=48 and c<=57): continue
+		if c!=43 and c!=45 and c!=46: return false
+	return true
+
+fn ct_url_prefix(s, prefix: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if s.len<prefix.len: return false
+	for i in 0..<prefix.len:
+		if ct_url_lower(s[i])!=ct_url_lower(prefix[i]): return false
+	return true
+
+fn ct_url_eq(a, b: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return a.len==b.len and ct_url_prefix(s: a, prefix: b)
+
+fn ct_url_slash(c: u8) -> bool:
+	return c==47 or c==92
+
+fn ct_url_builtin(s: Slice[u8], sink: CtUrlSink) -> bool:
+	facets no_gc, fuel
+	if ct_url_eq(a: s, b: b"http") or ct_url_eq(a: s, b: b"https"): return true
+	if sink.tag==1 or sink.tag==2: return false
+	return ct_url_eq(a: s, b: b"mailto") or ct_url_eq(a: s, b: b"tel")
+
+fn ct_url_blocked(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return ct_url_eq(a: s, b: b"javascript") or ct_url_eq(a: s, b: b"vbscript")
+
+fn ct_url_custom_valid(custom: Slice[u8], ends: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	var start: u32=0
+	for i in 0..<ends.len:
+		let stop=ends[i]
+		if stop<start or stop>custom.len: return false
+		let bytes=custom.tail(start).take(stop-start)
+		if base_validate(bytes)!=as_u64(bytes.len): return false
+		start=stop
+	return start==custom.len
+
+fn ct_url_declared(s, custom: Slice[u8], ends: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if not ct_url_scheme(s): return false
+	var start: u32=0
+	for i in 0..<ends.len:
+		let stop=ends[i]
+		if ct_url_eq(a: s, b: custom.tail(start).take(stop-start)): return true
+		start=stop
+	return false
+
+const CT_PNG: Slice[u8]=b"data:image/png;base64,"
+const CT_JPEG: Slice[u8]=b"data:image/jpeg;base64,"
+const CT_WEBP: Slice[u8]=b"data:image/webp;base64,"
+const CT_GIF: Slice[u8]=b"data:image/gif;base64,"
+
+fn ct_url_raster(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if ct_url_prefix(s:, prefix: CT_PNG) or ct_url_prefix(s:, prefix: CT_JPEG): return true
+	return ct_url_prefix(s:, prefix: CT_WEBP) or ct_url_prefix(s:, prefix: CT_GIF)
+
+fn ct_url_decide(raw: Slice[u8], sink: CtUrlSink, custom: Slice[u8], ends: Slice[u32]) -> CtUrlRefusal:
+	facets no_gc, fuel
+	let ok=CtUrlRefusal(tag: 0, start: 0, length: 0)
+	// UTF-8 was validated. Unicode Cc is exactly C0, DEL and C1.
+	for i in 0..<raw.len:
+		let c=raw[i]
+		if c<32 or c==127 or (c==194 and raw[i+1]<=159):
+			return CtUrlRefusal(tag: 5, start: 0, length: 0)
+	var first: u32=0
+	while first<raw.len and raw[first]==32: first+=1
+	if first==raw.len: return ok
+	if ct_url_slash(raw[first]):
+		if first+1<raw.len and ct_url_slash(raw[first+1]):
+			return CtUrlRefusal(tag: 3, start: 0, length: 0)
+		return ok
+	for i in first..<raw.len:
+		let c=raw[i]
+		if ct_url_slash(c) or c==63 or c==35: return ok
+		if c!=58: continue
+		let s=raw.tail(first).take(i-first)
+		if ct_url_blocked(s): return CtUrlRefusal(tag: 1, start: first, length: s.len)
+		if ct_url_eq(a: s, b: b"data"):
+			if sink.tag==1 and ct_url_raster(raw.tail(first)): return ok
+			return CtUrlRefusal(tag: 2, start: 0, length: 0)
+		if ct_url_builtin(s:, sink:) or ct_url_declared(s:, custom:, ends:): return ok
+		return CtUrlRefusal(tag: 4, start: first, length: s.len)
+	return ok
+
+@export_abi
+pub fn ct_admit_url_scheme(raw: Slice[u8], sink: u32, custom: Slice[u8], ends: Slice[u32], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if sink>3 or base_validate(raw)!=as_u64(raw.len) or not ct_url_custom_valid(custom:, ends:):
+		return ct_url_result(tag: 6, n: 0)
+	let result=ct_url_decide(raw:, sink: CtUrlSink(tag: sink), custom:, ends:)
+	let n=result.length
+	if n>dst.len: return ct_url_result(tag: 7, n: 0)
+	for i in 0..<n:
+		dst[i]=ct_url_lower(raw[result.start+i])
+	return ct_url_result(tag: result.tag, n: result.length)

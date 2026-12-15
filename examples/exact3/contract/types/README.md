@@ -142,5 +142,4 @@ See the plan for storage, rollback and release rules.
 From this directory source the lane's lane-env.sh and run `./check.sh`.
 Use `./check.sh bench` for paired measurements. All build artifacts
 belong in lane scratch. The adapter and Rust oracle are scaffolding
-and earn no coverage. At interface freeze both have zero lines.
-The Rust oracle still owns all behavior until an implementation row lands.
+and earn no coverage. Rust oracle 54 lines and adapter 0 lines. Runner 130 Python plus 11 shell and 11 Node lines. K replay helper 28 lines.
