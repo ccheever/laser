@@ -52,12 +52,12 @@ comparison and clock faults ran before the pin change.
 | Native index surface | seven fingerprints, 18 thread samples, 187 membership operations, 505 measurement and geometry calls, 12 preview edits, two refused replacements and nine error displays matched | Original indexed, splice, resize and anchor observations |
 | Session owner | 301/301 native and wasm32 | 6,485 operations in 244 traces, 56 private tests and one provider test |
 | Session portable subset | Node passed | 229 launch and modal cases |
-| Native session adapter | 6,338/6,338 stock operations matched | Mounted plan, batch commands, timers, geometry, names, write sites and scalar actions |
-| Joined graph | 10/10 | Eleven groups through op 96 on base 006 with the upstream static site archive |
+| Native session adapter | 6,485/6,485 stock operations matched | Mounted plan, batch commands, timers, geometry, names, write sites and scalar actions |
+| Joined graph | 10/10 | Eleven groups through op 98 on base 006 with the upstream static site archive |
 | Repository gate | Passed | 22/22 budget tests, issue checks and 2,089 references in 310 LLP documents |
 
 Lean certified 662/1,323 sites on the index trace, 4,592/7,419 on the
-session trace and 6,072/11,851 on the joined helpers. Focused replay evidence is separate from the
+session trace and 7,484/14,657 on the joined helpers. Focused replay evidence is separate from the
 older full evidence. Seven targeted mutations for replacement and
 splice work and four more for the end buffers and resize failed as expected. All ten preview mutations and eight measurement and splice mutations were detected. All eleven
 targeted end, rollback and visit mutations were detected. All five error formatting mutations, seven resource visibility changes, six page failure changes and two journal rollback changes were caught. The earlier 1,059-call command slice
@@ -609,3 +609,10 @@ failed or diverged. See rung 3." Stock passed 457 and failed the
 census. The overlay passed 456 and failed the census and the end
 edit allocation test. The full op 93 retest above confirms the fix
 for the latter. Both op 86 cost runs passed 25 and ignored six.
+
+The 19:09 UTC fetch found 513a16a27 unchanged. All 461 vendor K
+files and the three adapter inputs matched upstream. The op 98
+mounted replay matched all 6,485 operations including 31 URL
+calls. Both dependent component tests and the million-row test
+passed. The joined check passed all ten steps. Lean certified
+7,484 of 14,657 joined sites.

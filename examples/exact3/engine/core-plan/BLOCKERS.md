@@ -444,4 +444,4 @@ pub fn second() -> u32:
 I wanted to import the unmodified declarations directly into the
 owner. The join now converts each pair of leading spaces to a tab
 in memory. Vendor files remain unchanged. The native owner compiled
-and the 300-case replay passed with the converted source.
+and all 301 cases, including the location test, passed on both targets.
