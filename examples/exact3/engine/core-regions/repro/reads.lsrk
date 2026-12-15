@@ -1,0 +1,5 @@
+// Scope::reads can refer to either the caller or a temporary frame.
+// Return the live subscription storage after selecting by frame id.
+pub fn read_set(edit outer: Slice[u64], edit local: Slice[u64], id: u32) -> Slice[u64]:
+	if id==0: return outer.tail_mut(0)
+	return local.tail_mut(0)
