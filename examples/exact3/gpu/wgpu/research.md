@@ -63,3 +63,13 @@ in-flight buffers and retention at and above each ceiling. The integration
 test runs a 256 MiB spike. Both the ordinary and seeded cost checks passed.
 Rust backing vectors still grow and zero-fill before K writes into them.
 That extra CPU traffic remains a performance risk.
+
+## Session
+
+K owns the generation, current identity, loss kind, last presentation,
+staged identity and FIFO id storage. Frame payloads and pending Rust
+futures remain host objects. K refuses before changing an already full
+loan. It compacts consumed ids before asking for additional backing space.
+The private oracle cancels submissions 70, 20, 99 in that order before
+the unsolicited loss reply, including a repeated loss. The stream of
+2,120 vectors includes all 128 combinations of pending sources.

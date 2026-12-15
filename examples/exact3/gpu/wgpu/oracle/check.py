@@ -25,7 +25,7 @@ def assemble():
     return '\n'.join(Path(f).read_text() for f in Path('order').read_text().split())
 
 def replay(impl, lines):
-    tests=[block for block in Path('oracle/private.lsrk').read_text().split('\n\n') if all(('fn '+n+'(') in impl for n in re.findall(r'(?<!test_)\b(wg_\w+)\(',block))]
+    tests=[block for block in Path('oracle/private.lsrk').read_text().split('\n\n') if all(('fn '+n+'(') in impl or ('fn '+n+'(') in block for n in re.findall(r'(?<!test_)\b(wg_\w+)\(',block))]
     for i in range(0,len(lines),24):
         tests.append(f'pub fn test_wg_{i}() -> bool:')
         tests.extend(f'\tif not ({line}): return false' for line in lines[i:i+24])
@@ -43,6 +43,7 @@ if mode=='replay':
         impl=Path(env['WG_FILE']).read_text()
         if env["WG_FILE"]=="execute.lsrk": impl="\n".join(Path(p).read_text() for p in ["types.lsrk","vendor/device/types.lsrk","vendor/base/005/text.lsrk"])+impl
         names=set(re.findall(r'pub fn (wg_\w+)',impl))
+        if env['WG_FILE']=='lib.lsrk': names.add('wg_cancel_trace')
         lines=[v for v in lines if v.split('(')[0] in names]
     import tempfile
     with tempfile.TemporaryDirectory(dir=scratch) as tmp:

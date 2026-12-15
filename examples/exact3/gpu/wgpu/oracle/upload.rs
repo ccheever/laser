@@ -38,3 +38,5 @@ pub(crate) fn collect(raw:&wgpu::Device,q:&wgpu::Queue){
         }
     }
 }
+#[cfg(test)]
+pub(crate) fn set_flight(b:&mut UploadBelt,active:bool){b.in_flight=active as usize;}

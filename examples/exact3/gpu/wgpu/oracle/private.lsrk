@@ -73,3 +73,54 @@ pub fn test_wg_upload_state() -> bool:
 	b[2]=3
 	if wg_belt(edit belt: b.as_mut_slice(), event: 6, count: 0, keep: false)!=3: return false
 	return b[3]==0 and b[2]==3 and not wg_retain(free: 1, flight: 3, keep: false)
+
+fn wg_cancel_trace(first, second, third, a, b, c, last: u64) -> bool:
+	var state: FixedArray[u64, 10]=fixed_new()
+	var ids: FixedArray[u64, 2]=fixed_new()
+	if not wg_open(edit session: state.as_mut_slice(), generation: 1, caps: 501): return false
+	if state[0]!=1 or state[1]!=501: return false
+	if wg_start(edit session: state.as_mut_slice(), edit ids: ids.as_mut_slice(), id: first, signaled: false)!=0: return false
+	if not wg_stage(edit session: state.as_mut_slice(), active: true): return false
+	if wg_start(edit session: state.as_mut_slice(), edit ids: ids.as_mut_slice(), id: second, signaled: false)!=1: return false
+	if wg_start(edit session: state.as_mut_slice(), edit ids: ids.as_mut_slice(), id: third, signaled: false)!=1: return false
+	if wg_start(edit session: state.as_mut_slice(), edit ids: ids.as_mut_slice(), id: 10, signaled: false)!=3: return false
+	if wg_next(edit session: state.as_mut_slice(), ids: ids.as_slice(), reverse: false)!=4294967295: return false
+	if not wg_loss(edit session: state.as_mut_slice(), physical: false): return false
+	if wg_loss(edit session: state.as_mut_slice(), physical: false): return false
+	if not wg_stage(edit session: state.as_mut_slice(), active: false) or state[3]!=a: return false
+	if wg_next(edit session: state.as_mut_slice(), ids: ids.as_slice(), reverse: false)!=0 or state[3]!=b: return false
+	if wg_compact(edit session: state.as_mut_slice(), edit ids: ids.as_mut_slice())!=1: return false
+	if wg_next(edit session: state.as_mut_slice(), ids: ids.as_slice(), reverse: false)!=0 or state[3]!=c: return false
+	return state[7]==0 and state[8]==0 and last==0 and state[2]==1
+
+pub fn test_wg_session() -> bool:
+	var s: FixedArray[u64, 10]=fixed_new()
+	var ids: FixedArray[u64, 2]=fixed_new()
+	if not wg_open(edit session: s.as_mut_slice(), generation: 8, caps: 2): return false
+	if not wg_picture(edit session: s.as_mut_slice(), index: 4294967295, generation: 8): return false
+	if s[4]!=4294967296 or s[5]!=8: return false
+	if wg_receive(generation: 8, incoming: 7, loss: 0, ended: false)!=0: return false
+	if wg_receive(generation: 8, incoming: 8, loss: 1, ended: true)!=0: return false
+	if wg_receive(generation: 8, incoming: 8, loss: 0, ended: true)!=2: return false
+	if wg_receive(generation: 8, incoming: 8, loss: 0, ended: false)!=1: return false
+	if wg_start(edit session: s.as_mut_slice(), edit ids: ids.as_mut_slice(), id: 12, signaled: true)!=2: return false
+	if not wg_loss(edit session: s.as_mut_slice(), physical: true): return false
+	if s[2]!=2 or s[4]!=0 or s[5]!=0: return false
+	if wg_start(edit session: s.as_mut_slice(), edit ids: ids.as_mut_slice(), id: 20, signaled: false)!=2: return false
+	if wg_generation(generation: 2, loss: 2, physical: true)!=3: return false
+	if wg_next(edit session: s.as_mut_slice(), ids: ids.as_slice(), reverse: false)!=4294967295: return false
+	return s[3]==20
+
+pub fn test_wg_adapter() -> bool:
+	if wg_backend(vulkan: true, metal: false, dx: false, web: false)!=1: return false
+	if wg_backend(vulkan: false, metal: true, dx: false, web: false)!=2: return false
+	if wg_backend(vulkan: false, metal: false, dx: true, web: false)!=3: return false
+	if wg_backend(vulkan: false, metal: false, dx: false, web: true)!=4: return false
+	if wg_backend(vulkan: false, metal: false, dx: false, web: false)!=0: return false
+	if wg_regular(4095)!=1023 or wg_regular(0)!=0: return false
+	if wg_comparison(requested: 0, specific: false, resolve: false, rgba2: false, depth2: false)!=0: return false
+	for i in 0..<16:
+		let result=wg_comparison(requested: 2048, specific: (i&1)!=0, resolve: (i&2)!=0, rgba2: (i&4)!=0, depth2: (i&8)!=0)
+		if i<15 and result!=2: return false
+		if i==15 and result!=1: return false
+	return true

@@ -1,0 +1,103 @@
+from .install import body,replace
+
+def session(src):
+    p=src/'lib.rs'
+    s=p.read_text()
+    s=replace(s,'    current: SubmissionId,','    state:[u64;10],\n    ids:Vec<u64>,')
+    s=replace(s,'    waiting: VecDeque<(SubmissionId, Frame)>,','    waiting: VecDeque<Frame>,')
+    s=replace(s,'    lost: bool,\n    simulated: bool,\n    presented: Option<Handle<Texture>>,','')
+    s=replace(s,'            lost: false,\n            simulated: false,\n            presented: None,','')
+    s=replace(s,'current: SubmissionId(0),','state:{let mut words=[0;10];k::wg_open(&mut words,1,requested.0).unwrap();words},ids:vec![],')
+    s=body(s,'presented(','''self.state[4].checked_sub(1).map(|index|Handle::new(index as _,self.state[5] as _))''')
+    s=body(s,'generation(','''self.state[0] as u32''')
+    s=body(s,'capabilities(','''Capabilities(self.state[1] as u32)''')
+    s=body(s,'pending(','''k::wg_pending(!self.replies.is_empty(), self.state[6]!=0,self.state[7]!=0,!self.errors.is_empty(),
+        self.uploads.pending(), self.readbacks.load(std::sync::atomic::Ordering::Acquire)!=0,
+        self.unread.load(std::sync::atomic::Ordering::Acquire)!=0).unwrap()''')
+    s=body(s,'adapter_identity(','''use wgpu::Backend as B;
+        let b=self.adapter.backend;
+        AdapterIdentity{backend:k::wg_backend(b==B::Vulkan,b==B::Metal,b==B::Dx12,b==B::BrowserWebGpu).unwrap() as _,vendor:self.adapter.vendor,device:self.adapter.device}''')
+    s=replace(s,'if !self.lost {\n            self.lost = true;\n            self.simulated = true;', 'if k::wg_loss(&mut self.state,false).unwrap(){')
+    s=replace(s,'if !self.lost || !self.simulated {','if self.state[2]!=1 {')
+    s=replace(s,'if !self.lost {','if self.state[2]==0 {')
+    for physical in ['true','false']:
+        a=s.index('let generation = self\n            .generation()')
+        b=s.index(';\n',a)+1
+        s=s[:a]+f'''let generation=k::wg_generation(self.generation(),self.state[2] as _,{physical}).unwrap();
+        if generation==0 {{return Err("generation exhausted; fix: create a session".into());}}'''+s[b:]
+    s=replace(s,'next.table.generation = generation;', '''next.table.generation=generation;
+        k::wg_open(&mut next.state,generation,next.table.capabilities.0).unwrap();''')
+    s=replace(s,'self.lost = false;\n        self.simulated = false;', '''k::wg_open(&mut self.state,generation,self.table.capabilities.0).unwrap();''')
+    s=replace(s,'self.presented = None;','')
+    s=replace(s,'''if reply.generation != self.generation() || self.lost {
+                continue;
+            }
+            if matches!(reply.body, ReplyBody::DeviceLost { .. }) {
+                self.lost = true;''','''let action=k::wg_receive(self.generation(),reply.generation,self.state[2] as _,matches!(reply.body,ReplyBody::DeviceLost{..})).unwrap();
+            if action==0 {continue;}
+            if action==2 {
+                k::wg_loss(&mut self.state,true).unwrap();''')
+    s=replace(s,'self.current = submission;', 'k::wg_start(&mut self.state,&mut self.ids,submission.0,true).unwrap();')
+    s=replace(s,'self.current','SubmissionId(self.state[3])')
+    s=replace(s,'let extra = Capabilities::BASE_INSTANCE | Capabilities::SAMPLE_COUNT_TWO;','')
+    s=replace(s,'requested.0 & !extra.0','k::wg_regular(requested.0).unwrap()')
+    a=s.index('        if !adapter\n')
+    b=s.index('            return Err(',a)
+    s=s[:a]+'''        if k::wg_comparison(requested.0,
+            adapter.features().contains(wgpu::Features::TEXTURE_ADAPTER_SPECIFIC_FORMAT_FEATURES),
+            rgba.flags.contains(wgpu::TextureFormatFeatureFlags::MULTISAMPLE_RESOLVE),
+            rgba.flags.sample_count_supported(2),depth.flags.sample_count_supported(2)).unwrap()==2 {
+'''+s[b:]
+    p.write_text(s)
+    p=src/'submit.rs'
+    s=p.read_text()
+    a=s.index('        if self.staged.is_some() {')
+    b=s.index('            self.reply(',a)
+    s=s[:a]+'''        let action=loop {
+            match k::wg_start(&mut self.state,&mut self.ids,submission.0,false).unwrap(){
+                3=>{
+                    let n=k::wg_compact(&mut self.state,&mut self.ids).unwrap() as usize;
+                    if n==self.ids.len(){self.ids.resize(n+1,0)}
+                }
+                1=>{self.waiting.push_back(frame.clone());return}
+                action=>break action
+            }
+        };
+        if action==2 {
+'''+s[b:]
+    s=replace(s,'self.staged = Some(Staged {','k::wg_stage(&mut self.state,true).unwrap();self.staged = Some(Staged {')
+    s=replace(s,'self.current = pending.submission;','k::wg_stage(&mut self.state,false).unwrap();debug_assert_eq!(pending.submission,SubmissionId(self.state[3]));')
+    a=s.index('        while self.staged.is_none() {')
+    b=s.index('            self.start(',a)
+    s=s[:a]+'''        loop {
+            #[cfg(debug_assertions)]
+            if self.reverse_queue && self.state[6]==0 {
+                self.waiting.make_contiguous().reverse();
+                let n=k::wg_compact(&mut self.state,&mut self.ids).unwrap() as usize;
+                self.ids[..n].reverse();
+                self.reverse_queue=false;
+            }
+            if k::wg_next(&mut self.state,&self.ids,false).unwrap()==u32::MAX {break;}
+            let frame=self.waiting.pop_front().unwrap();
+            let id=SubmissionId(self.state[3]);
+'''+s[b:]
+    s=body(s,'cancel_pending(','''
+        self.errors.clear();
+        self.uploads=UploadBelt::new();
+        loop {
+            if self.state[6]!=0 {
+                self.staged.take().unwrap();
+                k::wg_stage(&mut self.state,false).unwrap();
+            }else if k::wg_next(&mut self.state,&self.ids,false).unwrap()!=u32::MAX {
+                self.waiting.pop_front().unwrap();
+            }else{break;}
+            self.reply(ReplyBody::Refused(Refusal{command_index:0,reason:"device lost before commit; fix: recover and resubmit".into()}));
+        }''')
+    s=replace(s,'self.current','SubmissionId(self.state[3])')
+    p.write_text(s)
+    for name in ['window','execute']:
+        p=src/(name+'.rs')
+        s=replace(p.read_text(),'self.current','SubmissionId(self.state[3])')
+        s=s.replace('self.lost ||','self.state[2]!=0 ||')
+        s=s.replace('self.presented = Some(*texture);','crate::k::wg_picture(&mut self.state,texture.index,texture.generation).unwrap();')
+        p.write_text(s)

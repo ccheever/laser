@@ -1221,6 +1221,147 @@ wg_texture_bytes(fmt: 14, width: 256, height: 9)==3072
 wg_pitch(width: 257, fmt: 14)==1280
 wg_extent(fmt: 14, n: 257)==260
 wg_texture_bytes(fmt: 14, width: 257, height: 9)==3120
+wg_pending(replies: false, staged: false, waiting: false, errors: false, uploads: false, readbacks: false, unread: false)==false
+wg_pending(replies: true, staged: false, waiting: false, errors: false, uploads: false, readbacks: false, unread: false)==true
+wg_pending(replies: false, staged: true, waiting: false, errors: false, uploads: false, readbacks: false, unread: false)==true
+wg_pending(replies: true, staged: true, waiting: false, errors: false, uploads: false, readbacks: false, unread: false)==true
+wg_pending(replies: false, staged: false, waiting: true, errors: false, uploads: false, readbacks: false, unread: false)==true
+wg_pending(replies: true, staged: false, waiting: true, errors: false, uploads: false, readbacks: false, unread: false)==true
+wg_pending(replies: false, staged: true, waiting: true, errors: false, uploads: false, readbacks: false, unread: false)==true
+wg_pending(replies: true, staged: true, waiting: true, errors: false, uploads: false, readbacks: false, unread: false)==true
+wg_pending(replies: false, staged: false, waiting: false, errors: true, uploads: false, readbacks: false, unread: false)==true
+wg_pending(replies: true, staged: false, waiting: false, errors: true, uploads: false, readbacks: false, unread: false)==true
+wg_pending(replies: false, staged: true, waiting: false, errors: true, uploads: false, readbacks: false, unread: false)==true
+wg_pending(replies: true, staged: true, waiting: false, errors: true, uploads: false, readbacks: false, unread: false)==true
+wg_pending(replies: false, staged: false, waiting: true, errors: true, uploads: false, readbacks: false, unread: false)==true
+wg_pending(replies: true, staged: false, waiting: true, errors: true, uploads: false, readbacks: false, unread: false)==true
+wg_pending(replies: false, staged: true, waiting: true, errors: true, uploads: false, readbacks: false, unread: false)==true
+wg_pending(replies: true, staged: true, waiting: true, errors: true, uploads: false, readbacks: false, unread: false)==true
+wg_pending(replies: false, staged: false, waiting: false, errors: false, uploads: true, readbacks: false, unread: false)==true
+wg_pending(replies: true, staged: false, waiting: false, errors: false, uploads: true, readbacks: false, unread: false)==true
+wg_pending(replies: false, staged: true, waiting: false, errors: false, uploads: true, readbacks: false, unread: false)==true
+wg_pending(replies: true, staged: true, waiting: false, errors: false, uploads: true, readbacks: false, unread: false)==true
+wg_pending(replies: false, staged: false, waiting: true, errors: false, uploads: true, readbacks: false, unread: false)==true
+wg_pending(replies: true, staged: false, waiting: true, errors: false, uploads: true, readbacks: false, unread: false)==true
+wg_pending(replies: false, staged: true, waiting: true, errors: false, uploads: true, readbacks: false, unread: false)==true
+wg_pending(replies: true, staged: true, waiting: true, errors: false, uploads: true, readbacks: false, unread: false)==true
+wg_pending(replies: false, staged: false, waiting: false, errors: true, uploads: true, readbacks: false, unread: false)==true
+wg_pending(replies: true, staged: false, waiting: false, errors: true, uploads: true, readbacks: false, unread: false)==true
+wg_pending(replies: false, staged: true, waiting: false, errors: true, uploads: true, readbacks: false, unread: false)==true
+wg_pending(replies: true, staged: true, waiting: false, errors: true, uploads: true, readbacks: false, unread: false)==true
+wg_pending(replies: false, staged: false, waiting: true, errors: true, uploads: true, readbacks: false, unread: false)==true
+wg_pending(replies: true, staged: false, waiting: true, errors: true, uploads: true, readbacks: false, unread: false)==true
+wg_pending(replies: false, staged: true, waiting: true, errors: true, uploads: true, readbacks: false, unread: false)==true
+wg_pending(replies: true, staged: true, waiting: true, errors: true, uploads: true, readbacks: false, unread: false)==true
+wg_pending(replies: false, staged: false, waiting: false, errors: false, uploads: false, readbacks: true, unread: false)==true
+wg_pending(replies: true, staged: false, waiting: false, errors: false, uploads: false, readbacks: true, unread: false)==true
+wg_pending(replies: false, staged: true, waiting: false, errors: false, uploads: false, readbacks: true, unread: false)==true
+wg_pending(replies: true, staged: true, waiting: false, errors: false, uploads: false, readbacks: true, unread: false)==true
+wg_pending(replies: false, staged: false, waiting: true, errors: false, uploads: false, readbacks: true, unread: false)==true
+wg_pending(replies: true, staged: false, waiting: true, errors: false, uploads: false, readbacks: true, unread: false)==true
+wg_pending(replies: false, staged: true, waiting: true, errors: false, uploads: false, readbacks: true, unread: false)==true
+wg_pending(replies: true, staged: true, waiting: true, errors: false, uploads: false, readbacks: true, unread: false)==true
+wg_pending(replies: false, staged: false, waiting: false, errors: true, uploads: false, readbacks: true, unread: false)==true
+wg_pending(replies: true, staged: false, waiting: false, errors: true, uploads: false, readbacks: true, unread: false)==true
+wg_pending(replies: false, staged: true, waiting: false, errors: true, uploads: false, readbacks: true, unread: false)==true
+wg_pending(replies: true, staged: true, waiting: false, errors: true, uploads: false, readbacks: true, unread: false)==true
+wg_pending(replies: false, staged: false, waiting: true, errors: true, uploads: false, readbacks: true, unread: false)==true
+wg_pending(replies: true, staged: false, waiting: true, errors: true, uploads: false, readbacks: true, unread: false)==true
+wg_pending(replies: false, staged: true, waiting: true, errors: true, uploads: false, readbacks: true, unread: false)==true
+wg_pending(replies: true, staged: true, waiting: true, errors: true, uploads: false, readbacks: true, unread: false)==true
+wg_pending(replies: false, staged: false, waiting: false, errors: false, uploads: true, readbacks: true, unread: false)==true
+wg_pending(replies: true, staged: false, waiting: false, errors: false, uploads: true, readbacks: true, unread: false)==true
+wg_pending(replies: false, staged: true, waiting: false, errors: false, uploads: true, readbacks: true, unread: false)==true
+wg_pending(replies: true, staged: true, waiting: false, errors: false, uploads: true, readbacks: true, unread: false)==true
+wg_pending(replies: false, staged: false, waiting: true, errors: false, uploads: true, readbacks: true, unread: false)==true
+wg_pending(replies: true, staged: false, waiting: true, errors: false, uploads: true, readbacks: true, unread: false)==true
+wg_pending(replies: false, staged: true, waiting: true, errors: false, uploads: true, readbacks: true, unread: false)==true
+wg_pending(replies: true, staged: true, waiting: true, errors: false, uploads: true, readbacks: true, unread: false)==true
+wg_pending(replies: false, staged: false, waiting: false, errors: true, uploads: true, readbacks: true, unread: false)==true
+wg_pending(replies: true, staged: false, waiting: false, errors: true, uploads: true, readbacks: true, unread: false)==true
+wg_pending(replies: false, staged: true, waiting: false, errors: true, uploads: true, readbacks: true, unread: false)==true
+wg_pending(replies: true, staged: true, waiting: false, errors: true, uploads: true, readbacks: true, unread: false)==true
+wg_pending(replies: false, staged: false, waiting: true, errors: true, uploads: true, readbacks: true, unread: false)==true
+wg_pending(replies: true, staged: false, waiting: true, errors: true, uploads: true, readbacks: true, unread: false)==true
+wg_pending(replies: false, staged: true, waiting: true, errors: true, uploads: true, readbacks: true, unread: false)==true
+wg_pending(replies: true, staged: true, waiting: true, errors: true, uploads: true, readbacks: true, unread: false)==true
+wg_pending(replies: false, staged: false, waiting: false, errors: false, uploads: false, readbacks: false, unread: true)==true
+wg_pending(replies: true, staged: false, waiting: false, errors: false, uploads: false, readbacks: false, unread: true)==true
+wg_pending(replies: false, staged: true, waiting: false, errors: false, uploads: false, readbacks: false, unread: true)==true
+wg_pending(replies: true, staged: true, waiting: false, errors: false, uploads: false, readbacks: false, unread: true)==true
+wg_pending(replies: false, staged: false, waiting: true, errors: false, uploads: false, readbacks: false, unread: true)==true
+wg_pending(replies: true, staged: false, waiting: true, errors: false, uploads: false, readbacks: false, unread: true)==true
+wg_pending(replies: false, staged: true, waiting: true, errors: false, uploads: false, readbacks: false, unread: true)==true
+wg_pending(replies: true, staged: true, waiting: true, errors: false, uploads: false, readbacks: false, unread: true)==true
+wg_pending(replies: false, staged: false, waiting: false, errors: true, uploads: false, readbacks: false, unread: true)==true
+wg_pending(replies: true, staged: false, waiting: false, errors: true, uploads: false, readbacks: false, unread: true)==true
+wg_pending(replies: false, staged: true, waiting: false, errors: true, uploads: false, readbacks: false, unread: true)==true
+wg_pending(replies: true, staged: true, waiting: false, errors: true, uploads: false, readbacks: false, unread: true)==true
+wg_pending(replies: false, staged: false, waiting: true, errors: true, uploads: false, readbacks: false, unread: true)==true
+wg_pending(replies: true, staged: false, waiting: true, errors: true, uploads: false, readbacks: false, unread: true)==true
+wg_pending(replies: false, staged: true, waiting: true, errors: true, uploads: false, readbacks: false, unread: true)==true
+wg_pending(replies: true, staged: true, waiting: true, errors: true, uploads: false, readbacks: false, unread: true)==true
+wg_pending(replies: false, staged: false, waiting: false, errors: false, uploads: true, readbacks: false, unread: true)==true
+wg_pending(replies: true, staged: false, waiting: false, errors: false, uploads: true, readbacks: false, unread: true)==true
+wg_pending(replies: false, staged: true, waiting: false, errors: false, uploads: true, readbacks: false, unread: true)==true
+wg_pending(replies: true, staged: true, waiting: false, errors: false, uploads: true, readbacks: false, unread: true)==true
+wg_pending(replies: false, staged: false, waiting: true, errors: false, uploads: true, readbacks: false, unread: true)==true
+wg_pending(replies: true, staged: false, waiting: true, errors: false, uploads: true, readbacks: false, unread: true)==true
+wg_pending(replies: false, staged: true, waiting: true, errors: false, uploads: true, readbacks: false, unread: true)==true
+wg_pending(replies: true, staged: true, waiting: true, errors: false, uploads: true, readbacks: false, unread: true)==true
+wg_pending(replies: false, staged: false, waiting: false, errors: true, uploads: true, readbacks: false, unread: true)==true
+wg_pending(replies: true, staged: false, waiting: false, errors: true, uploads: true, readbacks: false, unread: true)==true
+wg_pending(replies: false, staged: true, waiting: false, errors: true, uploads: true, readbacks: false, unread: true)==true
+wg_pending(replies: true, staged: true, waiting: false, errors: true, uploads: true, readbacks: false, unread: true)==true
+wg_pending(replies: false, staged: false, waiting: true, errors: true, uploads: true, readbacks: false, unread: true)==true
+wg_pending(replies: true, staged: false, waiting: true, errors: true, uploads: true, readbacks: false, unread: true)==true
+wg_pending(replies: false, staged: true, waiting: true, errors: true, uploads: true, readbacks: false, unread: true)==true
+wg_pending(replies: true, staged: true, waiting: true, errors: true, uploads: true, readbacks: false, unread: true)==true
+wg_pending(replies: false, staged: false, waiting: false, errors: false, uploads: false, readbacks: true, unread: true)==true
+wg_pending(replies: true, staged: false, waiting: false, errors: false, uploads: false, readbacks: true, unread: true)==true
+wg_pending(replies: false, staged: true, waiting: false, errors: false, uploads: false, readbacks: true, unread: true)==true
+wg_pending(replies: true, staged: true, waiting: false, errors: false, uploads: false, readbacks: true, unread: true)==true
+wg_pending(replies: false, staged: false, waiting: true, errors: false, uploads: false, readbacks: true, unread: true)==true
+wg_pending(replies: true, staged: false, waiting: true, errors: false, uploads: false, readbacks: true, unread: true)==true
+wg_pending(replies: false, staged: true, waiting: true, errors: false, uploads: false, readbacks: true, unread: true)==true
+wg_pending(replies: true, staged: true, waiting: true, errors: false, uploads: false, readbacks: true, unread: true)==true
+wg_pending(replies: false, staged: false, waiting: false, errors: true, uploads: false, readbacks: true, unread: true)==true
+wg_pending(replies: true, staged: false, waiting: false, errors: true, uploads: false, readbacks: true, unread: true)==true
+wg_pending(replies: false, staged: true, waiting: false, errors: true, uploads: false, readbacks: true, unread: true)==true
+wg_pending(replies: true, staged: true, waiting: false, errors: true, uploads: false, readbacks: true, unread: true)==true
+wg_pending(replies: false, staged: false, waiting: true, errors: true, uploads: false, readbacks: true, unread: true)==true
+wg_pending(replies: true, staged: false, waiting: true, errors: true, uploads: false, readbacks: true, unread: true)==true
+wg_pending(replies: false, staged: true, waiting: true, errors: true, uploads: false, readbacks: true, unread: true)==true
+wg_pending(replies: true, staged: true, waiting: true, errors: true, uploads: false, readbacks: true, unread: true)==true
+wg_pending(replies: false, staged: false, waiting: false, errors: false, uploads: true, readbacks: true, unread: true)==true
+wg_pending(replies: true, staged: false, waiting: false, errors: false, uploads: true, readbacks: true, unread: true)==true
+wg_pending(replies: false, staged: true, waiting: false, errors: false, uploads: true, readbacks: true, unread: true)==true
+wg_pending(replies: true, staged: true, waiting: false, errors: false, uploads: true, readbacks: true, unread: true)==true
+wg_pending(replies: false, staged: false, waiting: true, errors: false, uploads: true, readbacks: true, unread: true)==true
+wg_pending(replies: true, staged: false, waiting: true, errors: false, uploads: true, readbacks: true, unread: true)==true
+wg_pending(replies: false, staged: true, waiting: true, errors: false, uploads: true, readbacks: true, unread: true)==true
+wg_pending(replies: true, staged: true, waiting: true, errors: false, uploads: true, readbacks: true, unread: true)==true
+wg_pending(replies: false, staged: false, waiting: false, errors: true, uploads: true, readbacks: true, unread: true)==true
+wg_pending(replies: true, staged: false, waiting: false, errors: true, uploads: true, readbacks: true, unread: true)==true
+wg_pending(replies: false, staged: true, waiting: false, errors: true, uploads: true, readbacks: true, unread: true)==true
+wg_pending(replies: true, staged: true, waiting: false, errors: true, uploads: true, readbacks: true, unread: true)==true
+wg_pending(replies: false, staged: false, waiting: true, errors: true, uploads: true, readbacks: true, unread: true)==true
+wg_pending(replies: true, staged: false, waiting: true, errors: true, uploads: true, readbacks: true, unread: true)==true
+wg_pending(replies: false, staged: true, waiting: true, errors: true, uploads: true, readbacks: true, unread: true)==true
+wg_pending(replies: true, staged: true, waiting: true, errors: true, uploads: true, readbacks: true, unread: true)==true
+wg_generation(generation: 1, loss: 0, physical: false)==0
+wg_generation(generation: 1, loss: 1, physical: false)==2
+wg_generation(generation: 1, loss: 2, physical: false)==0
+wg_generation(generation: 2, loss: 0, physical: false)==0
+wg_generation(generation: 2, loss: 1, physical: false)==3
+wg_generation(generation: 2, loss: 2, physical: false)==0
+wg_generation(generation: 4294967294, loss: 0, physical: false)==0
+wg_generation(generation: 4294967294, loss: 1, physical: false)==4294967295
+wg_generation(generation: 4294967294, loss: 2, physical: false)==0
+wg_generation(generation: 4294967295, loss: 0, physical: false)==0
+wg_generation(generation: 4294967295, loss: 1, physical: false)==0
+wg_generation(generation: 4294967295, loss: 2, physical: false)==0
+wg_cancel_trace(first: 70, second: 20, third: 99, a: 70, b: 20, c: 99, last: 0)
 wg_format(tag: 0)==14
 wg_format(tag: 1)==15
 wg_format(tag: 2)==6

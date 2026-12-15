@@ -131,3 +131,5 @@ def install(src):
         for stat,slot in [('allocations',4),('encoders',5),('submissions',5),('written',6)]:
             s=s.replace('self.uploads.stats.'+stat,f'self.uploads.counter({slot})')
         p.write_text(replace(s,'self.uploads.stats.','self.uploads.'))
+    from .session import session
+    session(src)

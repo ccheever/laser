@@ -6,6 +6,7 @@ use std::cell::Cell;
 fn vectors() {
     window::collect(); edits();
     execute::collect();
+    session_vectors();
     crate::conversions::collect(); crate::conversions::descriptors(); masks();
     use surfaces::{CanvasGot, CanvasStep, canvas_step};
     use wgpu::CurrentSurfaceTexture as Got;
@@ -77,4 +78,41 @@ fn edits(){
     device.submit(SubmissionId(2),&Frame{commands:vec![],bytes:vec![]});
     assert!(device.surface_edit(id,true).unwrap_err().contains("busy"));
     println!("VECTOR wg_surface_edit(staged: true, waiting: false, present: true, attached: true)==1");
+}
+
+fn session_vectors(){
+    let empty=Frame{commands:vec![],bytes:vec![]};
+    let mut d=pollster::block_on(WgpuDevice::new(Capabilities::default())).unwrap();
+    for flags in 0u32..128{
+        let has=|bit:u32|flags&(1u32<<bit)!=0;
+        d.defer_scopes=true;
+        if has(1){d.submit(SubmissionId(12),&empty)}
+        if has(2){d.waiting.push_back((SubmissionId(3),empty.clone()))}
+        if has(0){d.reply(ReplyBody::Committed)}
+        if has(3){d.errors.push((SubmissionId(1),0,Box::pin(std::future::pending())))}
+        d.unread.store(has(6) as usize,std::sync::atomic::Ordering::Release);
+        d.readbacks.store(has(5) as usize,std::sync::atomic::Ordering::Release);
+        upload::set_flight(&mut d.uploads,has(4));
+        println!("VECTOR wg_pending(replies: {}, staged: {}, waiting: {}, errors: {}, uploads: {}, readbacks: {}, unread: {})=={}",has(0),has(1),has(2),has(3),has(4),has(5),has(6),d.pending());
+        d.staged=None;d.waiting.clear();d.replies.clear();d.errors.clear();
+    }
+    for generation in [1,2,u32::MAX-1,u32::MAX]{
+        for loss in 0..3{
+            d.table.generation=generation;
+            d.lost=loss!=0;d.simulated=loss==1;
+            let next=if d.recover().is_ok(){d.generation()}else{0};
+            println!("VECTOR wg_generation(generation: {generation}, loss: {loss}, physical: false)=={next}");
+        }
+    }
+    let mut d=pollster::block_on(WgpuDevice::new(Default::default())).unwrap();
+    d.defer_scopes=true;
+    for id in [70,20,99] {d.submit(SubmissionId(id),&empty)}
+    d.simulate_loss();
+    d.simulate_loss();
+    let cancelled:Vec<_>=d.poll().into_iter().map(|r|match r.body{
+        ReplyBody::Refused(e) if e.reason=="device lost before commit; fix: recover and resubmit"=>r.submission.0,
+        ReplyBody::DeviceLost{generation:1}=>0,_=>panic!()
+    }).collect();
+    assert_eq!(cancelled.len(),4);
+    println!("VECTOR wg_cancel_trace(first: 70, second: 20, third: 99, a: {}, b: {}, c: {}, last: {})",cancelled[0],cancelled[1],cancelled[2],cancelled[3]);
 }
