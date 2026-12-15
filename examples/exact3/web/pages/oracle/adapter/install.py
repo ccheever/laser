@@ -16,34 +16,7 @@ def lines(name):
 
 def head():
     s=lines('head')
-    # Plan walk, route address service, boot and typed JSON transport.
-    host=part('query')+s(84,118)+s(193,310)
-    host=host.replace('format!("head/{}.html", documents.len())',
-        'text(|d| k::web_pages_file(documents.len() as u64,d))')
-    host=host.replace('if !enabled(plan) {\n        return Ok(());\n    }\n    known.check(known.concrete)?;', '''
-    match k::web_pages_populate(enabled(plan),known.state[0],known.state[1]).unwrap(){
-        0=>return Ok(()), -1=>return Err(known.overflow()),1=>(),_=>unreachable!(),
-    }''')
-    host=host.replace("let target = raw.split('#').next().unwrap();",'''let n=k::web_pages_cold(raw.as_bytes()).unwrap();
-                let target=&raw[..usize::try_from(n).unwrap()];''').replace('if target.starts_with(\'/\') && !target.starts_with("//")','if n>0')
-    host=host.replace('let mut targets = std::collections::BTreeSet::new();','let mut targets = Vec::new();').replace('targets.insert(', 'targets.push(')
-    host=host.replace('for url in targets {','''let (data,offsets)=pack(targets.iter().map(String::as_str));
-        let mut ids=vec![0;targets.len()];
-        let mut temp=ids.clone();
-        let n=k::web_pages_enumerate(&data,&offsets,&mut ids,&mut temp).unwrap();
-        for &id in &ids[..usize::try_from(n).unwrap()] {
-            let url=std::mem::take(&mut targets[id as usize]);''')
-    host=host.replace("path_heads&&!url.contains('?')",'k::web_pages_path_head(false,false,!path_heads,url.as_bytes()).unwrap()')
-    host=host.replace('if !files.contains_key("routes.json") {','if k::web_pages_statuses(files.contains_key("routes.json"),false,false,0).unwrap()== -2 {')
-    host=host.replace(s(296,301),'''                    let status=row["document"].as_str().and_then(|f| statuses.get(f)).copied();
-                    let n=k::web_pages_statuses(true,row.get("redirect").is_some(),status.is_some(),u32::from(status.unwrap_or(0))).unwrap();
-                    if n>=0 {row["status"]=serde_json::json!(n);}
-''')
-    host=host.replace('serde_json::json!({"url":url,"document":file,"head_path":false})',
-        'crate::pages_bridge::row(2,url,&file,false)')
-    host=host.replace('serde_json::json!({"url":url,"document":file,"head_path":k::web_pages_path_head(false,false,!path_heads,url.as_bytes()).unwrap()})',
-        'crate::pages_bridge::row(3,&url,&file,path_heads)')
-    return part('head')+'\n'+host+s(311)
+    return part('head')+'\n'+part('query')+s(84,118)+part('documents')+s(311)
 
 def native():
     s=lines('native_route')

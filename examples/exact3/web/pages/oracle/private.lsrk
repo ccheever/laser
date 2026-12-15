@@ -284,3 +284,42 @@ pub fn test_web_pages_route_wire() -> bool:
 	if web_pages_answer(raw: b"\"a\"", edit kind: kind.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(0))!= -1 or kind[0]!=1: return false
 	if web_pages_answer(raw: b"{}", edit kind: kind.as_mut_slice(), edit dst: dst.as_mut_slice())!= -3: return false
 	return web_pages_answer(raw: b"\"a\"", edit kind: kind.as_mut_slice(), edit dst: dst.as_mut_slice())==1 and kind[0]==0 and dst[0]==97
+
+pub fn test_web_pages_frontier() -> bool:
+	var s: FixedArray[u32,5]=fixed_new()
+	if web_pages_frontier(edit state: s.as_mut_slice(), serial: 0, documents: 1, targets: 0, cancelled: false)!=1 or s[1]!=0: return false
+	if web_pages_frontier(edit state: s.as_mut_slice(), serial: 0, documents: 1, targets: 1, cancelled: false)!= -3: return false
+	if web_pages_frontier(edit state: s.as_mut_slice(), serial: 1, documents: 1, targets: 2, cancelled: false)!=2 or s[2]!=0: return false
+	if web_pages_frontier(edit state: s.as_mut_slice(), serial: 2, documents: 2, targets: 2, cancelled: false)!=2 or s[2]!=1: return false
+	if web_pages_frontier(edit state: s.as_mut_slice(), serial: 3, documents: 2, targets: 1, cancelled: false)!= -3: return false
+	if web_pages_frontier(edit state: s.as_mut_slice(), serial: 3, documents: 2, targets: 2, cancelled: false)!=1 or s[1]!=1: return false
+	if web_pages_frontier(edit state: s.as_mut_slice(), serial: 4, documents: 2, targets: 0, cancelled: false)!=0: return false
+	if web_pages_frontier(edit state: s.as_mut_slice(), serial: 5, documents: 3, targets: 0, cancelled: false)!= -3: return false
+	var t: FixedArray[u32,5]=fixed_new()
+	if web_pages_frontier(edit state: t.as_mut_slice(), serial: 0, documents: 1, targets: 0, cancelled: true)!= -2: return false
+	return web_pages_frontier(edit state: t.as_mut_slice(), serial: 0, documents: 1, targets: 0, cancelled: false)== -3
+
+pub fn test_web_pages_insert_order() -> bool:
+	var ends: FixedArray[u32,3]=fixed_new()
+	ends[1]=1
+	ends[2]=2
+	var dst: FixedArray[u8,7]=fixed_new()
+	if web_pages_prepend(existing: b"[0]", drafts: b"12", ends: ends.as_slice(), edit dst: dst.as_mut_slice())!=7: return false
+	if not dst.as_slice().eq_at(0,b"[2,1,0]"): return false
+	if web_pages_prepend(existing: b"[0]", drafts: b"12", ends: ends.as_slice(), edit dst: dst.as_mut_slice().take_mut(6))!= -1: return false
+	if web_pages_prepend(existing: b"[]", drafts: b"12", ends: ends.as_slice(), edit dst: dst.as_mut_slice())!=5: return false
+	if not dst.as_slice().eq_at(0,b"[2,1]"): return false
+	return web_pages_prepend(existing: b"{}", drafts: b"12", ends: ends.as_slice(), edit dst: dst.as_mut_slice())== -3
+
+pub fn test_web_pages_status_keys() -> bool:
+	var ends: FixedArray[u32,7]=fixed_new()
+	for i in 0..<4: ends[i]=i
+	ends[4]=11
+	ends[5]=12
+	ends[6]=13
+	var ids: FixedArray[u32,4]=fixed_new()
+	let data=b"xxa404.htmlxy"
+	let flags=b"\x01\x03\x01"
+	if web_pages_status_map(bytes: data, ends: ends.as_slice(), flags:, edit ids: ids.as_mut_slice().take_mut(3))!= -1: return false
+	if web_pages_status_map(bytes: data, ends: ends.as_slice(), flags:, edit ids: ids.as_mut_slice())!=0: return false
+	return ids[0]==2 and ids[1]==0 and ids[2]==0 and ids[3]==1
