@@ -61,8 +61,8 @@ fn ce_fields_keyed_change(edit rows: Slice[u64], node, set_bits, clear_bits: u32
 		if rows.len-end<3: return 1
 		var q=end
 		while q>p:
-			q-=1
-			rows[q+3]=rows[q]
+			q-=3
+			for k in 0..<3: rows[q+3+k]=rows[q+k]
 		rows[0]=as_u64(count+1)
 	rows[p]=(as_u64(node)<<32)|as_u64(flags)
 	if (set_bits&2)!=0:
