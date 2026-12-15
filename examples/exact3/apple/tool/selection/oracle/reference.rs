@@ -82,13 +82,19 @@ fn record(name: &str, p: &Plan) {
         assert!(!missing.join("data/Cargo.toml").is_file());
         let requested = [&hello, &missing].map(|app|
             [false, true].map(|compile| app_drawers_requested(p, app, compile)));
+        let entry = [&hello, &missing].map(|app|
+            [false,true].map(|compile|app_canvas(p,app,compile).unwrap().len()));
+        let residents = [None,Some(hello.as_path())].map(|target| {
+            let row=resident_canvas(p,&hello,target).unwrap();
+            (row.has_undrawn,row.single_refusal)
+        });
         let colours = p.nodes.iter().enumerate()
             .filter(|(_, n)| n.node_type == NodeType::Canvas as u8)
             .flat_map(|(i, n)| [(i, "rectangle"), (31, "é\nβ"), (u32::MAX as usize, ""), (usize::MAX, "wide")]
                 .map(|(site, label)| (i, site, hex(label.as_bytes()),
                     check_canvas_colour(p, n, site, label).err().map(|e| hex(e.to_string().as_bytes())))))
             .collect::<Vec<_>>();
-        json!({"requested":requested, "colours":colours})
+        json!({"requested":requested, "colours":colours,"entry":entry,"residents":residents})
     });
     println!("{}", json!({
         "access":name.starts_with("role-").then(|| [selection::accessibility(p),selection::landmarks(p),

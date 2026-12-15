@@ -18,7 +18,7 @@ The controls consumer uses these field queries.
 | textarea, growing_textarea | at_selection_textarea, at_selection_growing_textarea | semantic tag and field sizing bindings |
 | field_policy, secure_field_text, field_type_may_be_secure | at_selection_field_policy, at_selection_secure_field_text, at_selection_field_type_may_be_secure | values, types, editability and per-node handlers |
 | field_handles, field_submit, field_completion | at_selection_field_handles, at_selection_field_submit, at_selection_field_completion | events by node |
-| app_drawers_requested, app_canvas, resident_canvas, drawing_worker | at_selection_app_drawers_requested, at_selection_app_canvas, at_selection_resident_canvas, at_selection_drawing_worker | caller plan, request state and completions |
+| app_drawers_requested, app_canvas, resident_canvas, drawing_worker | at_selection_app_drawers_requested, at_selection_canvas_entry for both routes, at_selection_drawing_worker | caller plan, request state and completions |
 
 Only coverage.csv and the replay establish implemented behavior.
 
@@ -288,6 +288,20 @@ counts all written bytes including the prefix. Zero means the parse
 succeeded. On -1 discard both buffers and retry with more room.
 
 ### Canvas admission
+
+at_selection_canvas_entry accepts a resident bit, the compile-only bit
+and the manifest reply used by at_selection_app_drawers_requested.
+When resident is set, 2 calls the selector with the original target.
+In application mode 0 publishes an empty list and 1 requests the
+ordinary Canvas selection and publication. A larger positive number
+requests a file probe on the supplied relative path. A negative number
+requests that many bytes of buffer space in absolute value. Reuse the
+same input until the operation completes. The caller owns and releases
+the paths, worker handle and output loans. The published selection
+streams together represent CanvasSelection.
+
+After ./check.sh build, run python3 -B oracle/canvas_seeds.py with the
+same environment to replay the five targeted changes in scratch.
 
 at_selection_canvas_selection takes node and binding tables, derive
 words, surface pairs of name ID and argument count, code, string spans,

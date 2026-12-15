@@ -686,3 +686,21 @@ vectors.lsrk and tier.lsrk rejected all 53 and 47 mutations. Across
 same 21 equivalent changes remained. Nine directed faults and all 72
 adapter bypasses were detected. The two library suites passed 125 and
 13 cases. This sweep predates the four-group join and the Canvas decoder.
+
+## Canvas entry requests
+
+Both original wrappers were exercised with the next operation recorded.
+The resulting 44 application calls dispatched ordinary Canvas ten times.
+All 22 resident calls bypassed the manifest and preserved either the
+absent target or the same target path. The linked comparison uses the
+actual wrappers that dispatch the K result. The original Rust retained
+only the output structure and imports in that module. The shim performs
+the requested operations and copies the published streams. No upstream
+carrier or live subprocess test is counted here.
+
+The 108-source archive passed 3,525 replays per arm, 87 bypass checks
+and 125 Apple tool and 13 macOS cases. The first scratch mutation list
+used an absent substring on its fifth item. The corrected replay requires
+each change to build and its native comparison to fail. All five failed
+as expected, including the resident and compile-only decisions, the
+tuple state, the diagnostic type and the colour gate.

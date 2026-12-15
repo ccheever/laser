@@ -14,9 +14,9 @@ exactly once across 34 groups in prerequisite order.
 | 3 | 0 | 0 |
 | 4 | 0 | 0 |
 
-Three source files are complete at rung 2. They cover control_hooks.rs,
-gesture_hooks.rs and selection/fields.rs. Selection.rs and selection/canvas.rs
-are partial at rung 2. Counting the full file length does not imply all its code has
+Four source files are complete at rung 2. They cover control_hooks.rs,
+gesture_hooks.rs, selection/fields.rs and selection/canvas.rs. Selection.rs
+is partial at rung 2. Counting the full file length does not imply all its code has
 moved. The lead has 17 paths and 5,775 lines across two tables. The
 other 257 paths and 111,891 lines are assigned to 32 open groups, 13
 ready to start. The first diagnostics and symbols slices have landed.
@@ -85,15 +85,21 @@ payloads matched the reference including the full error bytes. The
 generated helper first failed with E0425 for Plan. Importing the
 harvested plan type fixed it. The rerun matched another 2,197 payloads,
 including the prefix and byte position of all 2,163 errors.
+Across 11 plans the selector dispatched 10 of 44 application calls and
+all 22 resident calls. Five directed changes to the entry, parser and
+selection cases were rejected. The first scratch script requested a
+missing source fragment for the fifth change. The corrected script
+repeated all five and required each to compile before comparison.
+The repository checks also passed on the decoder commit.
 
 * All 97 shared declarations and their 646 fields passed across modules
-  on three native arms and Wasm. The 108-file joined archive had 3,443
+  on three native arms and Wasm. The 108-file joined archive had 3,444
   approved and 1,960 residual Lean sites. In that overlay, 125
   Apple tool tests passed with 6 ignored and 13 macOS library tests
   passed with 1 ignored. The filters cover selection and Swift hooks.
 * Selection passed 3,520 differential vectors and five private checks
-  on each native arm and Wasm. Lean approved 1683 with 1528 residual in the
-  library and 61,215 with 5,712 residual in the Wasm tests. All 86 adapter
+  on each native arm and Wasm. Lean approved 1684 with 1528 residual in the
+  library and 61,244 with 5,747 residual in the Wasm tests. All 87 adapter
   bypasses were rejected. Four role queries agreed on a million generated
   expressions. The 378 style cases each exercise eleven queries. The standalone
   style sweep rejected all 271 changes. The grid sweep rejected 45 of 48
@@ -174,8 +180,7 @@ the complete sweep in selection/evidence.json.
   product and tier rules and emits the final style list in order.
   The date-picker timezone case runs Swift alone. The other two test
   files depend on simulator XCTest or Swift with a live device.
-* The application and resident Canvas entry wrappers remain in Rust.
-  The carrier build is an upstream operation. No live worker build is claimed. The scene
+* K dispatches both Canvas entry paths. The carrier build is an upstream operation. No live worker build is claimed. The scene
   catalogue uses a documented local K mapping pending its upstream port.
   SVG lowering still supplies accepted roots from Rust. K computes their
   descendants and excludes them from text promotion.

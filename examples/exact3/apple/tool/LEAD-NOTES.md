@@ -58,6 +58,7 @@ and the worker error prefix to at_selection_drawer_error for the complete
 diagnostic.
 at_selection_canvas_selection requests the roster after admission and
 returns the four typed result streams described in selection/README.md.
+The application and resident wrappers share at_selection_canvas_entry.
 The live adapter also uses at_selection_drawing_worker for target selection,
 at_selection_canvas_fetch for the worker command and at_selection_canvas
 for the final list or refusal. See selection/oracle/adapter/canvas_live.rs.

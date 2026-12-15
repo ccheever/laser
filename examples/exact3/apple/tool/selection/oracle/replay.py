@@ -121,6 +121,12 @@ pub fn test_at_selection_stat_request() -> bool:
 	var exact: FixedArray[u8, 15]=fixed_new()
 	short[0]=33
 	path[0]=55
+	if at_selection_canvas_entry(nodes: b"", resident: true, compile_only: false, completion: 0, edit path: path.as_mut_slice())!=2: return false
+	if at_selection_canvas_entry(nodes: b"", resident: false, compile_only: true, completion: 0, edit path: path.as_mut_slice())!=0: return false
+	if at_selection_canvas_entry(nodes: b"", resident: false, compile_only: false, completion: 0, edit path: short.as_mut_slice())!=-15: return false
+	if short[0]!=33 or path[0]!=55: return false
+	if at_selection_canvas_entry(nodes: b"", resident: false, compile_only: false, completion: 0, edit path: exact.as_mut_slice())!=15: return false
+	if not exact.as_slice().eq_at(0,b"data/Cargo.toml"): return false
 	path[15]=88
 	if at_selection_app_drawers_requested(nodes: b"", compile_only: true, completion: 0, edit path: path.as_mut_slice())!=0: return false
 	if path[0]!=55: return false
@@ -244,6 +250,9 @@ fn at_test_words(raw: Slice[u8], edit words: Slice[u32]) -> bool:
                 for compile_only, answer in enumerate(answers):
                     args = f"nodes:, compile_only: {str(bool(compile_only)).lower()}, completion: {mode+1}, edit path: path.as_mut_slice()"
                     check("app_drawers_requested", args, int(answer))
+                    check("canvas_entry",args.replace("nodes:,","nodes:, resident: false,"),canvas["entry"][mode][compile_only])
+            assert canvas["residents"]==[[True,None],[True,"same"]]
+            check("canvas_entry","nodes:, resident: true, compile_only: false, completion: 0, edit path: path.as_mut_slice()",2)
             for j, (index, site, name, error) in enumerate(canvas["colours"]):
                 n = len(error or "") // 2
                 lines += [f"\tvar dst{j}: FixedArray[u8, {n+1}]=fixed_new()", f"\tdst{j}[{n}]=88"]

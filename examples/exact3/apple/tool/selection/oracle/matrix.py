@@ -162,6 +162,11 @@ def checker():
                 for compile_only, answer in enumerate(answers):
                     lines.append(f"if(laser_at_selection_app_drawers_requested(nodes,{compile_only},{mode+1},"
                                  f"(LaserMutSliceU8){{path,15}},&end) || end!={int(answer)})return 1;")
+                    reply=canvas["entry"][mode][compile_only]
+                    lines.append(f"if(laser_at_selection_canvas_entry(nodes,0,{compile_only},{mode+1},"
+                                 f"(LaserMutSliceU8){{path,15}},&end) || end!={reply})return 1;")
+            assert canvas["residents"]==[[True,None],[True,"same"]]
+            lines.append("if(laser_at_selection_canvas_entry(nodes,1,0,0,(LaserMutSliceU8){path,0},&end) || end!=2)return 1;")
             for j, (index, site, name, error) in enumerate(canvas["colours"]):
                 def string(hexadecimal):
                     return '"' + "".join("\\x"+hexadecimal[a:a+2] for a in range(0,len(hexadecimal),2)) + '"'
@@ -222,11 +227,11 @@ def compile_checker():
     path.write_text(checker())
     subprocess.run(["cc","-std=c11","-I",work / "abi","-c",path,"-o",work / "expected.o"],check=True)
 
-def once():
+def once(program=None):
     with tempfile.TemporaryDirectory(dir=work) as tmp:
         path = Path(tmp)
         link_tests.install_types(path)
-        (path / "selection.lsrk").write_text(source())
+        (path / "selection.lsrk").write_text(source() if program is None else program)
         # A one-off fault never needs its emitted IR after this trial.
         # Bound the sweep's disk use even on a large joined library.
         (path / "cache").mkdir()
@@ -235,6 +240,7 @@ def once():
                                  "--static-lib","libmutant.a","--emit-abi","abi"],cwd=path,
                                 env=env, stdout=subprocess.DEVNULL)
         if result.returncode:
+            if program is not None: raise RuntimeError("directed change failed to compile")
             return result.returncode
         subprocess.run(["cc",work / "expected.o","libmutant.a","-o","mutant","-lm"],cwd=path,check=True)
         try:

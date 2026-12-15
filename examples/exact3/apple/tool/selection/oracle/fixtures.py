@@ -194,6 +194,7 @@ def draw_inputs(app, examples, probe=False):
         adapter=Path(__file__).parent/"adapter"
         source=(adapter/"draw.rs").read_text().replace("super::at_views::", "crate::at_views::")
         faults=[
+            ("    let projection=crate::at_views::project(plan);","canvas_entry","if resident {2} else {0}"),
             ("    let v=crate::at_views::project(plan);","canvas_selection","Ok(out)"),
             ("    let mut state=[0;2];","canvas_fetch",'Err("bypassed".to_string())'),
             ("                let mut diagnostic=vec![0;value.len()+128];","drawer_error",'Err("bypassed".to_string())'),
@@ -223,6 +224,11 @@ def draw_inputs(app, examples, probe=False):
         stub=(Path(__file__).parent/"fetch_ref.rs").read_text()
         assert 'app.join("data/Cargo.toml").is_file()' in raw and '.arg("--drawers")' in raw
         data+=stub.replace("        // ORIGINAL_RESULT",raw[a:b])
+    wrappers=(adapter/"canvas_live.rs").read_text() if probe else raw
+    for name in ("app_canvas", "resident_canvas"):
+        start=wrappers.index("pub(crate) fn "+name+"(")
+        data+="\n"+wrappers[start:wrappers.index("\n}",start)+2]+"\n"
+    data+=(Path(__file__).parent/"entry.rs").read_text()
     data+="\n"+(Path(__file__).parent/"fetch.rs").read_text()
     (examples/"at_draw_body.in").write_text(data+"\n")
 

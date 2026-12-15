@@ -116,3 +116,20 @@ fn at_draw_publish(selected:CanvasSelection)->crate::Result<Vec<String>> {
         return Err(String::from_utf8(dst).unwrap().into())
     }
 }
+
+fn at_draw_entry(plan:&exact_plan::Plan,app:&std::path::Path,resident:bool,compile_only:bool)->i64 {
+    let projection=super::at_views::project(plan);
+    let mut path=Vec::new();
+    let mut completion=0;
+    loop {
+        let op=crate::at_bridge::at_selection_canvas_entry(&projection.nodes,resident,compile_only,completion,&mut path).unwrap();
+        match op {
+            0..=2=>return op,
+            n if n<0=>path.resize(usize::try_from(-n).unwrap(),0),
+            n=>{
+                let relative=std::str::from_utf8(&path[..n as usize]).unwrap();
+                completion=if app.join(relative).is_file() {1} else {2};
+            }
+        }
+    }
+}
