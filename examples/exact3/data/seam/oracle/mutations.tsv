@@ -1,1 +1,23 @@
 request_http	if i==0: return false	if i==0: return true
+request_http	b"no-store"): return 2	b"no-store"): return 3
+request_http	b"manual"): return 1	b"manual"): return 0
+request_http	(f&SEAM_PREFETCH)!=0	(f&SEAM_PREFETCH)==0
+request	return result|4	return result
+request	result=result|2	result=result|4
+request	return result|8	return result
+request	path.len>4096	path.len>5000
+request	limit>1073741824	limit>=1073741824
+request	ms>SEAM_MAX_TIMEOUT_MS	ms>=SEAM_MAX_TIMEOUT_MS
+request	idle>SEAM_MAX_TIMEOUT_MS	idle>4000000
+request	if (f&SEAM_INDEPENDENT)==0: return 1048576	if (f&SEAM_INDEPENDENT)==0: return 4096
+request_socket	return error|3	return error|2
+request_socket	count!=0 and	count==0 and
+upload	if redirect!=0: return 6	if redirect!=0: return 5
+upload	n: total)	n: loaded)
+upload	pair[1]=b	pair[1]=a
+failure	if kind==4: return 2	if kind==4: return 1
+failure	if reason.len==0: return 0	if reason.len==0: return 6
+failure	b"offline"): return 1	b"offline"): return 2
+failure	if reason.len!=0: return	if reason.len==0: return
+presence	id==3 or id==4	id==4
+presence	b"absent"): return 1	b"absent"): return 2

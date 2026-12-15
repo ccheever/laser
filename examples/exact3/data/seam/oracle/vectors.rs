@@ -13,6 +13,8 @@ fn lit(s: impl AsRef<[u8]>) -> String {
 }
 
 fn main() {
+    requests::harvest();
+    requests::vocab();
     let tests = include_str!(concat!(env!("LANE_ROOT"), "/rust/data/seam/src/request_tests.rs"));
     let section = tests.split("fn preload_names_follow").nth(1).unwrap().split("#[test]").next().unwrap();
     let mut cases: Vec<_> = section.split('"').skip(1).step_by(2)
@@ -31,4 +33,12 @@ fn main() {
         let ok = Request::get("https://example.test").preload(&name).is_ok();
         println!("seam_request_http_preload({})=={ok}",lit(name));
     }
+}
+
+#[path = "adapter/wire.rs"]
+mod wire;
+#[path = "request.rs"]
+mod requests;
+fn bytes(call: String,expected: &[u8]){
+    println!("{call}=={} and gr_eq(a: buf.as_slice().take({}),b: {})",expected.len(),expected.len(),lit(expected));
 }

@@ -20,3 +20,19 @@ and prunes a copy of Cargo.lock offline. Builds and tests use locked
 resolution. Thin LTO consumes Rust bitcode before the Apple link step.
 Apple ar rejected rcsD and ld64.lld rejected the SDK's arm64e.x1.
 The runner uses llvm-ar and drops the lld selection for Apple clang.
+
+## Request policy
+
+The first wider replay covered 400 observations, including mixed work
+flags, repeated names, empty options, deadlines, path boundaries, all six
+failure kinds and u64 upload counters. All 23 individual mutants failed
+at runtime. The K declaration slicer keeps the transitive callees for each
+mutated case to reduce repeated native builds. The main replay uses the
+entire joined module. Lean left 267 of 982 sites checked on each target,
+including vendored code. Static messages cross as tags. The ABI still
+needs a Rust facade for the original Vec, String and closure signatures.
+
+Vendor inputs are base snapshot 002, canvas, grants, js/value, num and
+plan from the lane checkout. Shared types are byte copies. The join uses
+grants' Unicode-aware whitespace, UTF-8 validation and parsing helpers.
+Nested records and edit parameters still need a join at this pin.
