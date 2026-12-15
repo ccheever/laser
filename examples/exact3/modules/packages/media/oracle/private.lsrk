@@ -352,3 +352,20 @@ pub fn test_pcm_fragments() -> bool:
 	let want=b"[{\"chunk\":0,\"producerSeq\":1}]"
 	let n=med_append(s: b"[", payload: b"0", ring: 0, gap: 1, cap: 1, producer: 1, edit pos:, edit dst: dst.as_mut_slice(), at: 0)
 	return n==want.len and dst.as_slice().eq_at(0,want)
+
+pub fn test_value_boundaries() -> bool:
+	if not med_valid(b"1 "): return false
+	if med_valid(b"[\"\\ud800\"]"): return false
+	var nested: FixedArray[u8,515]=fixed_new()
+	for i in 0..<256:
+		nested[i]=91
+		nested[514-i]=93
+	nested[256]=34
+	nested[257]=255
+	nested[258]=34
+	if med_valid(nested.as_slice()): return false
+	nested[257]=97
+	if not med_valid(nested.as_slice()): return false
+	var pos: u32=0
+	var dst: FixedArray[u8,6]=fixed_new()
+	return med_fields(s: b"\"X\"", edit pos:, key: b"A", edit dst: dst.as_mut_slice(), at: 0, begin: 0)==4294967295
