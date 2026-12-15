@@ -1,14 +1,14 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/save-check/src/lib.rs,72,src,complete,2,check.lsrk vendor/core/head.lsrk,K reads save identities. Typed loads and Debug values supplied as completions
-game/save-check/tests/argument_routes.rs,197,test,untouched,0,,Core-only tests bypass save-check
-game/save-check/tests/arguments.rs,163,test,untouched,0,,Core-only tests bypass save-check
-game/save-check/tests/content_headers.rs,162,test,untouched,0,,Core-only tests bypass save-check
-game/save-check/tests/default_codec.rs,100,test,untouched,0,,Core-only tests bypass save-check
-game/save-check/tests/delivery_layouts.rs,55,test,untouched,0,,Core-only tests bypass save-check
-game/save-check/tests/guide.rs,39,test,untouched,0,,Core-only tests bypass save-check
-game/save-check/tests/harness.rs,69,test,replayed,2,oracle/replay.lsrk,Three test cases
-game/save-check/tests/layouts.rs,81,test,untouched,0,,Core-only tests bypass save-check
-game/save-check/tests/malformed.rs,53,test,untouched,0,,Core-only tests bypass save-check
-game/save-check/tests/migrations.rs,433,test,partial,2,oracle/replay.lsrk,Four calls in one case. Remaining cases exercise core
-game/save-check/tests/registration.rs,94,test,untouched,0,,Core-only tests bypass save-check
-game/save-check/tests/report_fields.rs,80,test,untouched,0,,Core-only tests bypass save-check
+game/save-check/src/lib.rs,71,src,complete,2,check.lsrk vendor/core/head.lsrk,K reads save identities. Typed loads and Debug values supplied as completions
+game/save-check/tests/argument_routes.rs,196,test,untouched,0,,Core-only tests bypass save-check
+game/save-check/tests/arguments.rs,162,test,untouched,0,,Core-only tests bypass save-check
+game/save-check/tests/content_headers.rs,161,test,untouched,0,,Core-only tests bypass save-check
+game/save-check/tests/default_codec.rs,99,test,untouched,0,,Core-only tests bypass save-check
+game/save-check/tests/delivery_layouts.rs,54,test,untouched,0,,Core-only tests bypass save-check
+game/save-check/tests/guide.rs,38,test,untouched,0,,Core-only tests bypass save-check
+game/save-check/tests/harness.rs,68,test,replayed,2,oracle/replay.lsrk,Three test cases
+game/save-check/tests/layouts.rs,80,test,untouched,0,,Core-only tests bypass save-check
+game/save-check/tests/malformed.rs,52,test,untouched,0,,Core-only tests bypass save-check
+game/save-check/tests/migrations.rs,432,test,partial,2,oracle/replay.lsrk,Four calls in one case. Remaining cases exercise core
+game/save-check/tests/registration.rs,93,test,untouched,0,,Core-only tests bypass save-check
+game/save-check/tests/report_fields.rs,79,test,untouched,0,,Core-only tests bypass save-check

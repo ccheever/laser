@@ -142,7 +142,7 @@ impl Meshes {
     }
     pub fn model(&mut self, m: Model) -> ModelId {
         let id = self.state[3];
-        let vertices = m.vertices.len() as u32;
+        let vertices = u32::try_from(m.vertices.len()).expect("mesh vertex count");
         let mut size = [0; 4];
         let mut args = [0; 2];
         let ranges = m
@@ -276,7 +276,13 @@ impl Producer for Meshes {
                 Owner::Entity(e) => (0, e.index, e.generation, &[][..]),
                 Owner::Instance { scope: (a, b), key } => (1, *a, *b, &key[..]),
             };
-            self.owners.extend(((9 + key.len()) as u32).to_le_bytes());
+            self.owners.extend(
+                u32::try_from(key.len())
+                    .ok()
+                    .and_then(|n| n.checked_add(9))
+                    .expect("owner key size")
+                    .to_le_bytes(),
+            );
             self.owners.push(tag);
             self.owners.extend(a.to_be_bytes());
             self.owners.extend(b.to_be_bytes());
@@ -284,7 +290,14 @@ impl Producer for Meshes {
             let (id, part, color) = t.map_or((0, 0, 0), |t| {
                 (t.model.0, t.part, u32::from_le_bytes(t.tint))
             });
-            rows.extend([at as u32, id, part, color, 0, t.is_some() as u32]);
+            rows.extend([
+                u32::try_from(at).expect("owner pool offset"),
+                id,
+                part,
+                color,
+                0,
+                t.is_some() as u32,
+            ]);
         }
         k::gmsh_tokens(&self.owners, &mut rows).unwrap();
         let code = k::gmsh_sync(
@@ -380,8 +393,11 @@ impl Producer for Meshes {
                 .unwrap();
                 pass.draw(
                     Batch::new(pipes[pipeline as usize], geometry)
-                        .range(b[2] as u32, b[3] as u32)
-                        .base_vertex(b[4] as i32)
+                        .range(
+                            u32::try_from(b[2]).expect("first index"),
+                            u32::try_from(b[3]).expect("index count"),
+                        )
+                        .base_vertex(i32::try_from(b[4]).expect("base vertex"))
                         .keys(b[0]..b[1]),
                 );
             }

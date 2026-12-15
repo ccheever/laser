@@ -35,6 +35,7 @@ pub struct DecodedShapedLine {
 }
 
 pub fn decode_shaped_line(raw: &[u8]) -> Option<DecodedShapedLine> {
+    u32::try_from(raw.len()).ok()?;
     let n = k::got_line_words(raw).unwrap();
     let mut w = vec![0; n as usize];
     if k::got_decode_line(raw, &mut w).unwrap() == 0 {
@@ -66,7 +67,7 @@ pub fn encode_shaped_line(line: &DecodedShapedLine) -> Vec<u8> {
         line.descent.to_bits(),
         line.leading.to_bits(),
         line.total_advance.to_bits(),
-        line.glyphs.len() as u32,
+        u32::try_from(line.glyphs.len()).expect("EXSL glyph count"),
     ];
     for g in &line.glyphs {
         w.extend([
@@ -93,6 +94,7 @@ pub(crate) fn bitmap(m: [u32; 5], pixels: Vec<u8>) -> GlyphBitmap {
     }
 }
 pub fn decode_rasterized_glyph(raw: &[u8]) -> Option<GlyphBitmap> {
+    u32::try_from(raw.len()).ok()?;
     let n = k::got_bitmap_len(raw).unwrap();
     let mut p = vec![0; n as usize];
     let mut m = [0; 5];
