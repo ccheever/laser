@@ -40,6 +40,9 @@ fn emit(f: &Folding, name: &str) {
     println!("reach\t{t:?}\t{e:?}\t{n}\t{want:?}");
 }
 
+include!("private.rs");
+include!("denied.rs");
+
 fn main() {
     let mut f = graph();
     emit(&f, "lib.w");
@@ -68,6 +71,8 @@ fn main() {
     }
     f.tokens[1].name = "0".into();
     emit(&f, "0");
+    private_cases();
+    denied_cases();
     #[cfg(bench_run)]
     bench(&f);
 }

@@ -37,3 +37,58 @@ pub fn test_cl_anatomy_invalid() -> bool:
   if cl_anatomy_slot_reach(tokens: t.as_slice(), edges: e.as_slice(), name: 2, edit todo: s.as_mut_slice(), edit dst: d.as_mut_slice())!=4294967295: return false
   t[1]=0
   return cl_anatomy_slot_reach(tokens: t.as_slice(), edges: e.as_slice(), name: 2, edit todo: s.as_mut_slice().take_mut(0), edit dst: d.as_mut_slice())==4294967295
+
+fn cl_anatomy_test_control(tag, kind, attrs: u32, role, bare: bool, want: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var types: FixedArray[u8,1]=fixed_new()
+  types[0]=as_u8(kind)
+  var dst: FixedArray[u8,8]=fixed_new()
+  let used=cl_anatomy_library_control(tag:, kinds: types.as_slice(), attrs:, role:, bare:, edit dst: dst.as_mut_slice().take_mut(want.len))
+  if used!=want.len or not dst.as_slice().eq_at(0,want): return false
+  if used==0: return true
+  return cl_anatomy_library_control(tag:, kinds: types.as_slice(), attrs:, role:, bare:, edit dst: dst.as_mut_slice().take_mut(used-1))==4294967295
+
+fn cl_anatomy_test_slot(data: Slice[u8], error: bool, want, flags: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var nodes: FixedArray[u32,128]=fixed_new()
+  let n=cl_anatomy_unpack(src: data, edit dst: nodes.as_mut_slice())
+  var path: FixedArray[u32,32]=fixed_new()
+  var errors: FixedArray[u32,32]=fixed_new()
+  var mark: FixedArray[u32,3]=fixed_new()
+  mark[0]=1
+  mark[2]=1
+  let got=cl_anatomy_slot_chain(nodes: nodes.as_slice().take(n), edit path: path.as_mut_slice(), edit errors: errors.as_mut_slice())
+  if error:
+    if as_u32(got)!=1 or as_u32(got>>32)!=want.len/8: return false
+  else:
+    if as_u32(got)!=0 or as_u32(got>>32)!=want.len/4: return false
+  for i in 0..<want.len/4:
+    if error:
+      if errors[i]!=want.read_u32_le(i*4): return false
+    else:
+      if path[i]!=want.read_u32_le(i*4): return false
+  for i in 0..<flags.len/4:
+    mark[1]=i
+    let bit=cl_anatomy_described(nodes: nodes.as_slice().take(n), marks: mark.as_slice(), part: 1)
+    if bit!=flags.read_u32_le(i*4): return false
+  return true
+
+fn cl_anatomy_test_platform(data, want: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var facts: FixedArray[u32,128]=fixed_new()
+  let n=cl_anatomy_unpack(src: data, edit dst: facts.as_mut_slice())
+  var held: FixedArray[u8,8]=fixed_new()
+  var reads: FixedArray[u32,16]=fixed_new()
+  let got=cl_anatomy_platform_check(facts: facts.as_slice().take(n), edit held: held.as_mut_slice(), edit reads: reads.as_mut_slice().take_mut(want.len/4))
+  if got!=want.len/4: return false
+  for i in 0..<got:
+    if reads[i]!=want.read_u32_le(i*4): return false
+  return true
+
+fn cl_anatomy_test_denied(row, v: Slice[u8], reply: u32, det: f64, want: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var buf: FixedArray[u8,256]=fixed_new()
+  let got=cl_anatomy_slot_denied(row:,value: v,reply:,det:,edit dst: buf.as_mut_slice().take_mut(want.len))
+  if got!=want.len or not buf.as_slice().eq_at(0,want): return false
+  if got==0: return true
+  return cl_anatomy_slot_denied(row:,value: v,reply:,det:,edit dst: buf.as_mut_slice().take_mut(got-1))==CL_NONE

@@ -29,3 +29,51 @@ Run `bash check.sh` in the port environment with RUST_TREE pointing at
 the pinned Exact3 tree. `bash check.sh bench` measures the same token graph
 on both optimized builds, reporting individual paired samples and peak RSS.
 No speed threshold applies to this experiment.
+
+## Implemented projections
+
+The joined driver imports the live records from the frozen sibling and
+uses foundation, the tags tables and valued lookup, and params text.
+All text in the synchronous projections borrows already validated UTF-8.
+The public denial writer also validates both byte slices. Indices and
+capacities are u32. The caller supplies disjoint scratch. CL_NONE means
+an invalid projection or insufficient capacity on count-returning calls.
+
+* `cl_anatomy_rows_of` consumes the tags expression projection. Group
+  masks have bits in GROUPS order. `cl_anatomy_surviving` reports zero
+  for shadowed rows, one for retained rows and five for malformed ranges.
+  Marks are (part, node span, own). Zero part means empty. The mark
+  checker returns the related ordinal in the high word and the reason
+  in the low word. Reasons 1 through 6 are empty, foreign, conflicting,
+  duplicate, invalid projection and undeclared.
+* `cl_anatomy_slot_chain` and the direct child test use preorder triples
+  (parent ordinal or CL_NONE, kind, span). Types 0 through 6 are
+  transparent, element, children, use, when, each and match. Low word
+  returns the PLAN status. The upper word counts successful element
+  ordinals or error pairs (cause, node ordinal). Missing and repeated
+  placements have codes 1 and 2. Additional causes use the node kind.
+* `cl_anatomy_slot_reach` takes token triples (canonical name ID, edge
+  start, count), edges with names before bases, a root ID and separate
+  stack and result slices. Size both for the number of distinct names.
+  The result count excludes the root.
+* `cl_anatomy_slot_denied` returns a UTF-8 reason length, zero on
+  acceptance. The kernel supplies a reply for relative lengths, math
+  folds and parsed transforms. See deny.lsrk for values. Supply font
+  size and leading as separate calls for a parsed shorthand.
+* `cl_anatomy_library_control` takes a tag ordinal, input-type leaves,
+  attribute mask, native-role flag and appearance-none flag. See
+  library.lsrk for the mask. Codes 1–9 select checked, value, min,
+  max, name, name or placeholder, options, progress maximum and role.
+  Code 10 goes to ClControls.buttons for later demotion. The other codes
+  go to ClControls.refused. The owner retains source spans and strings.
+* `cl_anatomy_platform_check` saturates scoped viewport facts. See
+  platform.lsrk for their four words. The result holds sorted distinct
+  read ordinals. Input lowering must assign stable span ordinals and
+  fresh registers for lexical shadowing and function summaries.
+
+`bash check.sh replay` uses stored answers. The default compares the
+live Rust harvest, runs three-arm and Wasm tests and challenges each
+vector family. `bash check.sh integrate` adds the disposable Rust overlay.
+`python3 -B oracle/mutate.py` runs the broader sweep. The experimental
+adapter replaces selected functions only. No complete file claim follows
+from a successful overlay.

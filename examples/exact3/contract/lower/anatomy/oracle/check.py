@@ -31,14 +31,44 @@ def literal(data):
 
 def replay(raw):
     tests = (here/'replay.lsrk').read_text()
+    bodies=[]
     for index,line in enumerate(raw.splitlines()):
         kind,*xs = line.split('\t')
         if kind=='reach':
             rows,edges,name,want=map(json.loads,xs)
             body=f'cl_anatomy_test_reach(rows: {literal(rows)}, edges: {literal(edges)}, name: {name}, want: {literal(want)})'
+        elif kind=='deny':
+            row,v,reply,det,want=xs
+            body=f'cl_anatomy_test_denied(row: {literal(row.encode())},v: {literal(v.encode())},reply: {reply},det: {det},want: {literal(want.encode())})'
+        elif kind=='style':
+            i,g,k,native,normal,button=xs
+            body=(f'cl_anatomy_groups_for({i})=={g} and cl_anatomy_library_knob({i})=={k}'
+                  f' and cl_anatomy_control_rows(button: false,id: {i},native_row: {native})=={normal}'
+                  f' and cl_anatomy_control_rows(button: true,id: {i},native_row: {native})=={button}')
+        elif kind=='word':
+            name,ok,group=xs
+            key=literal(name.encode())
+            body=f'cl_anatomy_word({key})=={ok} and cl_anatomy_group({key})=={group}'
+        elif kind=='control':
+            tag,ty,mask,role,bare,out=xs
+            body=f'cl_anatomy_test_control(tag: {tag},kind: {ty},attrs: {mask},role: {role},bare: {bare},want: {literal(bytes(json.loads(out)))})'
+        elif kind=='slot':
+            data,error,want,flags=map(json.loads,xs)
+            body=f'cl_anatomy_test_slot(data: {literal(data)},error: {str(error).lower()},want: {literal(want)},flags: {literal(flags)})'
+        elif kind=='platform':
+            facts,want=map(json.loads,xs)
+            body=f'cl_anatomy_test_platform(data: {literal(facts)},want: {literal(want)})'
         else:
             raise ValueError(kind)
-        tests+=f'\npub fn test_cl_anatomy_{kind}_{index}() -> bool:\n  facets no_gc, fuel\n  return {body}\n'
+        bodies.append((kind,body))
+    import itertools
+    for kind,group in itertools.groupby(bodies,key=lambda x:x[0]):
+        cases=[body for _,body in group]
+        size=1 if kind=='reach' else 10
+        for start in range(0,len(cases),size):
+            tests+=f'\npub fn test_cl_anatomy_{kind}_{start}() -> bool:\n  facets no_gc, fuel\n'
+            for body in cases[start:start+size]: tests+=f'  if not ({body}): return false\n'
+            tests+='  return true\n'
     return tests
 
 def harvest(bench):
@@ -52,13 +82,15 @@ def harvest(bench):
         if obj['reason']!='compiler-artifact': continue
         for path in obj['filenames']:
             if path.endswith('.rlib'): libs[obj['target']['name']]=Path(path)
-    rust=['rustc','--edition=2024','-O',here/'vectors.rs','-o','vectors']
-    for name in ['contract_lower','exact_forma']:
+    from private import stage
+    stage(tree,work,here)
+    rust=['rustc','--edition=2024','-O','-Cpanic=abort','vectors.rs','-o','vectors']
+    for name in ['contract_lower','exact_forma','contract_syntax','exact_kernel_style']:
         rust+=['--extern',name+'='+str(libs[name])]
     for base in sorted(set(p.parent for p in libs.values())):
         rust+=['-L','dependency='+str(base)]
     if bench:
-        run('rustc','--crate-name','bindings','--crate-type=rlib','abi/anatomy.rs','-O','-L','.','-l','static=anatomy')
+        run('rustc','--crate-name','bindings','--crate-type=rlib','abi/anatomy.rs','-Cpanic=abort','-O','-L','.','-l','static=anatomy')
         rust+=['--cfg','bench_run','--extern','bindings=libbindings.rlib','-L','.']
     run(*rust)
     if bench:
@@ -75,10 +107,11 @@ def digest(data):
 
 def main():
     prod='\n'.join((src/f).read_text() for f in (src/'sources.txt').read_text().split())
+    import assembly
+    prod=assembly.stage(work,prod)
     (work/'anatomy.lsrk').write_text(prod)
-    verify=run(laser,'verify','anatomy.lsrk','--lean',log='verify.log')
-    approved,total=map(int,re.search(r'(\d+)/(\d+) sites Lean-certified',verify).groups())
-    run(laser,'build','anatomy.lsrk','--release','--lean','--static-lib','libanatomy.a','--emit-abi','abi',log='native.log')
+    native=run(laser,'build','anatomy.lsrk','--release','--lean','--static-lib','libanatomy.a','--emit-abi','abi',log='native.log')
+    approved,total=map(int,re.search(r'LEAN (\d+)/(\d+)',native).groups())
     print('Lean',approved,total,flush=True)
     table=here/'vectors.tsv'
     if sys.argv[1:]==['replay']:
@@ -100,15 +133,17 @@ def main():
     flags=[v for name in names for v in ('--wasm-export','laser_'+name)]
     run(laser,'build','suite.lsrk','--release','--lean','--target=wasm32',*flags,log='wasm.log')
     print(run('node',here/'wasm.js',len(names)),flush=True)
-    faults=[('if seen: continue','if not seen: continue'),('if child==name: continue','if child!=name: continue')]
-    for i,(old,new) in enumerate(faults):
-        if prod.count(old)!=1: sys.exit(old)
-        (work/'fault.lsrk').write_text(prod.replace(old,new)+tests)
-        run(laser,'test','fault.lsrk',negative=True,log=f'fault{i}.log')
+    import faults
+    (work/'fault.lsrk').write_text(faults.suite(prod,tests))
+    refused=faults.rejected(run(laser,'test','fault.lsrk',negative=True,log='fault.log'))
+    print('rejected',refused,flush=True)
     evidence=dict(exact3=env['EXACT3_PIN'],compiler=env['K_PIN'],host=platform.platform(),
         rustc=run('rustc','--version').strip(),source_sha256=digest(prod.encode()),
         compiler_sha256=digest(Path(laser).read_bytes()),vectors_sha256=digest(raw.encode()),
         rung1=dict(approved=approved,residual=total-approved),rung2=dict(vectors=len(raw.splitlines()),
-        passed=len(names),wasm=len(names),refused=len(faults)),commands=commands)
+        passed=len(names),wasm=len(names),refused=refused),commands=commands)
+    if sys.argv[1:]==['integrate']:
+        import adapter
+        evidence['adapter']=adapter.integrate(work,run,'abi/anatomy.rs','anatomy')
     (src/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
 if __name__=='__main__': main()

@@ -28,3 +28,17 @@ two-input call edges. Both a function summary and a tainted argument
 must hold before that call carries a viewport. A scoped register graph
 is needed from the syntax producer. Hand-projected fixtures do not test
 that producer or replacement of Rust's lexical traversal.
+
+## Denial decisions
+
+The tag reader removes a state prefix before cl_tags_rows. The slot
+writer uses cl_params_trim and base_float from the common join. Checking
+the exponent before consuming an e distinguishes 0em from 1e-9. Zero,
+underflow and negative lengths exercise different paths from opacity.
+The kernel still has to supply relative lengths, shorthand components,
+math and transform replies. The provisional oracle compiled the original
+denied body with the pinned kernel. It compared 249 reasons, including
+empty success and a buffer one byte short for each refusal. All 917
+provisional inputs passed in 154 tests across three engines and Wasm.
+The control fixture projects literal attributes. Platform fixtures supply
+the fact graph by hand. Neither is a whole component differential.

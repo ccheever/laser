@@ -1,17 +1,26 @@
 {
-  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "source_sha256": "6f5af7a8c92450bdbd7eb28d16d8e6745bd3213fb378acc45ecc91065ba3b547",
+  "vectors_sha256": "0c62f54a894f82a3af2c94dc2579decb4a947627102437b4d5dfde35f9c269f6",
   "rung1": {
-    "approved": 146,
-    "residual": 144,
+    "approved": 847,
+    "residual": 548,
     "commands": [
-      "cat $(cat sources.txt) > wide.lsrk",
-      "laser verify wide.lsrk --lean",
-      "laser build wide.lsrk --lean --release --emit-abi wideabi --static-lib libwide.a"
+      "laser build production.lsrk --lean --release --static-lib libproduction.a --emit-abi prodabi"
     ]
   },
-  "source_sha256": "a8c05f486cbfed337ba6101c881932c6107f3ce446b118c41fcad9978ad04f45",
-  "provisional": "68 tests from isolated Rust reach body passed three arms and Wasm, linked crate pending"
+  "provisional": {
+    "tests": 154,
+    "wasm": 154,
+    "vectors": 917,
+    "oracle": "Private Rust functions and reach on isolated token rows. Linked public harvest pending.",
+    "commands": [
+      "laser test joined.lsrk",
+      "laser build wsuite.lsrk --target=wasm32 --release --lean with all tests exported",
+      "node checkwasm.js 154"
+    ]
+  }
 }

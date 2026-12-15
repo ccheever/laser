@@ -1,0 +1,30 @@
+"""Compile private Rust predicates unedited alongside the public harness."""
+def stage(tree, work, here):
+    path = tree/'contract/lower/src'
+    a = (path/'anatomy.rs').read_text()
+    lib = (path/'anatomy/library.rs').read_text()
+    controls = (path/'controls.rs').read_text()
+    slot = (path/'anatomy/slot.rs').read_text()
+    def item(text, name):
+        pos = text.index(name)
+        return text[pos:text.index('\n}',pos)+2]+'\n'
+    def array(text,name):
+        pos=text.index(name)
+        return text[pos:text.index('];',pos)+2]+'\n'
+    (work/'platform.rs').write_text((path/'anatomy/platform.rs').read_text())
+    (work/'private.rs').write_text(
+        'use exact_kernel_style::StyleId;\n'
+        'use contract_syntax::{Attr,Component,Expr,Node,Span};\n'
+        'use contract_lower::LowerError;\nmod platform;\n'
+        'mod controls {use exact_kernel_style::StyleId;\n'
+        +array(controls,'const NATIVE_ROWS:')+item(controls,'pub(crate) fn native_row(')+'}\n'
+        +item(a,'fn holds(')+item(a,'fn control_rows(')+item(a,'fn word(')
+        +item(a,'fn holds_children(')+item(lib,'fn knob(')
+        +item(lib,'fn unquoted(')+item(lib,'fn word_spans(')
+        +item(slot,'fn placement<')
+        +array(lib,'const ROLES:')+item(lib,'fn text<')+item(lib,'fn has(')
+        +item(lib,'pub(crate) struct Controls {')+item(lib,'fn check_control(')
+        +(here/'private.rs').read_text())
+    (work/'vectors.rs').write_text((here/'vectors.rs').read_text())
+    (work/'denied.rs').write_bytes((here/'denied.rs').read_bytes())
+    (work/'bench.rs').write_text((here/'bench.rs').read_text())
