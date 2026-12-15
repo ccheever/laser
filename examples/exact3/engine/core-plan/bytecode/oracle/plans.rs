@@ -388,6 +388,7 @@ fn commands() {
     // Equal lengths, different first or final byte. Neither is the module alias.
     clipboard(&p, "Alias");
     clipboard(&p, "aliat");
+    clipboard_variants(&p);
     clipboard(&p, "alia");
     clipboard(&p, "alias!");
     p.modules[0].live = true;
@@ -703,4 +704,35 @@ fn boundaries() {
     let page = body(&mut q, &[53, 1, 0, 0, 0, 40]);
     q.resource_pages[0].query_key_expr = page;
     plan(&q);
+}
+// Perturb one declaration field at a time. Keep the action and its
+// imported alias reachable, including at the exact schema prefix.
+fn clipboard_variants(p: &Plan) {
+    for i in 0..15 {
+        let mut q = p.clone();
+        match i {
+            0 => q.modules[0].send = false,
+            1 => q.modules[0].extension = StrId(13),
+            2 => q.modules[0].package = StrId(1),
+            3 => q.modules[0].declared = StrId(11),
+            4 => q.strings.set(14, "schema:core"),
+            5 => q.strings.set(14, "schema:core:"),
+            6 => q.strings.set(14, "schema:Core:"),
+            7 => q.sources[0].params.len = 0,
+            8 => q.sources[0].ty = TypesId(2),
+            9 => q.source_params[0].ty = TypesId(2),
+            10 => q.types[1].fields.len = 0,
+            11 => q.fields[0].name = StrId(9),
+            12 => q.fields[0].ty = TypesId(0),
+            13 => q.strings.set(0, "renamed!"),
+            _ => q.handlers.clear(),
+        }
+        let mut t = Tables::new(&q);
+        t.name("alias");
+        t.module(&q.modules[0]);
+        start(&t, &q);
+        predicate(1, api::clipboard_module(&q, &q.modules[0]));
+        predicate(2, api::clipboard_command(&q, "alias"));
+        predicate(3, api::clipboard_writer_required(&q));
+    }
 }
