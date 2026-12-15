@@ -1,4 +1,4 @@
-from deps import dep
+from deps import dep, join_fragments
 import csv
 import hashlib
 import json
@@ -87,14 +87,24 @@ parts='index code helpers viewport builder harness snapshot'.split()
 
 def source(part):
     if part=='joined':
+        files,fragments=join_fragments()
+        assert Path('join.list').read_text().splitlines()==files+[n+'.lsrk' for n in parts]
+        for path,body in fragments.items():
+            assert Path(path).read_text()==body.rstrip()+'\n'
         # Deduplicate base UTF-8, preserving the plan-analysis reader.
         vp=dep('viewport')
         prefix=vp[:vp.index('// Common currency')]
         assert dep('helpers').startswith(prefix)
         deps=dep('helpers')+vp[len(prefix):]+dep('code')
-        return (deps.replace('@export_abi\n','').replace('pub fn ','fn ')+
+        joined=(deps.replace('@export_abi\n','').replace('pub fn ','fn ')+
                 '\n'+Path('../types.lsrk').read_text()+'\n'+
                 '\n'.join(Path(name+'.lsrk').read_text() for name in parts))
+
+        seen=set()
+        for symbol in re.findall(r'^(?:pub )?(?:fn|const|record|sum|enum) (\w+)',joined,re.M):
+            assert symbol not in seen, f'duplicate joined declaration {symbol}'
+            seen.add(symbol)
+        return joined
 
     return (dep(part).replace('@export_abi\n','').replace('pub fn ','fn ')+'\n'+Path(os.environ.get('CE_TYPES','../types.lsrk')).read_text()
             + '\n' + Path(part+'.lsrk').read_text())
@@ -102,13 +112,13 @@ def source(part):
 
 def tests(part):
     text = Path('oracle/'+part+'_test.lsrk').read_text()
-    text=Path('oracle/common.lsrk').read_text()+text
+    text=Path('oracle/common.lsrk').read_text()+'\n'+text
     labels = {
         'harness':{'dispatch':'live known by_name expected','landing':'live due expected'},
-        'snapshot':{'slots':'s o expected l reads','modes':'tuple data expected'},
+        'snapshot':{'scope':'f p b leaf expected root_depth','slots':'s o expected l reads','modes':'tuple data expected'},
         'builder':{'builder':'d r sub expected paths list region pairs'},
         'index':{'index':'n a data d e p'},
-        'code':{'constants':'meta data flags','find':'raw flags expected result_steps','lookup':'data key result_id'},
+        'code':{'uncached':'raw count error','cache':'raw requests expected','constants':'meta data flags','find':'raw flags expected result_steps','lookup':'data key result_id'},
         'viewport':{'candidate':'plan ty kind source names kinds vp initial default_bytes expected','viewport':'kind names kinds vp expected'},
         'helpers':{'keys':'address valid text ends','resources':'data expected flags'}
     }[part]
@@ -135,7 +145,7 @@ def build(part):
         assert info['ok'] and info['lean_certify_ok'] and info['verification_mode']=='lean4'
         count=info['lean_approved_sites']
         record[arch]=dict(approved=count,residual=info['lean_total_sites']-count)
-        dest=['-o',work/(name+'.wasm')] if arch=='wasm32' else [
+        dest=['-o',work/(name+'.wasm'),'--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=1048576'] if arch=='wasm32' else [
             '--emit-abi',abi,'--static-lib',abi/('lib'+name+'.a')]
         run(laser,'build',src,*opts,'--release',*dest)
     print(part,record)
@@ -143,17 +153,17 @@ def build(part):
 
 
 mutations={
-    'snapshot':[('tracking','loads[p+2]!=0','loads[p+2]==0'),('modes','value%n','value/n'),('pairing','claimed[j]!=0','claimed[j]==0')],
+    'snapshot':[('lexical depth','if tag!=3 and key==depth','if tag==3 and key==depth'),('plan identity','if same_plan and constant:', 'if constant:'),('tracking','loads[p+2]!=0','loads[p+2]==0'),('modes','value%n','value/n'),('pairing','claimed[j]!=0','claimed[j]==0')],
     'harness':[('ended session','if session and not mounted','if not session and not mounted'),('queue stall','if state[7]==1','if state[7]==0')],
     'builder':[('view parent','sites[at+1]=parent','sites[at+1]=0'),('list cap','take>32: return 32','take>32: return 31'),('match arm','subject==3:','subject==4:')],
-    'helpers':[('row keys','if prefix==47','if prefix==46'),
+    'helpers':[('scalar type','if not present or not utf8','if not present and not utf8'),('row keys','if prefix==47','if prefix==46'),
                ('negative zero','if bits==0x8000000000000000','if bits==0'),
                ('placeholders','if link==0: value','if link==1: value')],
     'viewport':[('initial','if initial.len!=0:', 'if initial.len==0:'),('accessibility','if kinds[i]==1','if kinds[i]==2'),
                 ('segments','dst, p:, v: 6)','dst, p:, v: 5)')],
-    'code':[('constant derives','meta[pos]!=0','meta[pos]==0'),
+    'code':[('step cache','directory[i*4]==offset','directory[i*4]!=offset'),('constant derives','meta[pos]!=0','meta[pos]==0'),
             ('find shape','raw[target+1]!=24','raw[target+1]!=25'),
-            ('first hit','return id\n','return 0\n')],
+            ('first hit','if keys[id-1]==key: return id\n','if keys[id-1]==key: return 0\n')],
     'index' :[('stable ties','+4]<=order','+4]<order'),
                     ('first each','each[parent-1]==0','each[parent-1]!=0')]}
 
@@ -222,7 +232,7 @@ def main():
     one={'commands':['laser verify snapshot_PART.lsrk --lean --target=ARCH --json',
                      'laser build snapshot_PART.lsrk --lean --target=ARCH --release (native ABI archive or wasm)']}
     two={'commands':['laser test replay_PART.lsrk (also each seeded mutation)',
-                     'laser build replay_PART.lsrk --lean --target=wasm32 --release',
+                     'laser build replay_PART.lsrk --lean --target=wasm32 --release --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576',
                      'node oracle/wasm.js replay_PART.wasm']}
     for part in parts:
         one[part]=build(part)
@@ -241,8 +251,10 @@ def main():
     two['wasm_total']=sum(two[name]['wasm'] for name in parts)
     two['mutations_refused']=sum(len(two[name]['refused']) for name in parts)
     pin=Path(os.environ.get('KPORT','..'))/'exact3-pin'
-    report=dict(host=platform.platform(),rustc=run('rustc','--version').strip(),
-                compiler=run('git','-C',Path(laser).resolve().parent,'rev-parse','HEAD').strip(),
+    report=dict(k_sha256=hashlib.sha256(source('joined').encode()).hexdigest(),
+                vector_sha256=hashlib.sha256(vectors.read_bytes()).hexdigest(),
+                host=platform.platform(),rustc=run('rustc','--version').strip(),
+                compiler=os.environ.get('K_PIN') or os.environ.get('LASER_PIN') or run('git','-C',Path(laser).resolve().parent,'rev-parse','HEAD').strip(),
                 exact3=pin.read_text().strip() if pin.exists() else run('git','rev-parse','HEAD',cwd=rust).strip(),
                 source_sha256=digest.hexdigest(),vectors=len(vectors.read_text().splitlines()),
                 rungs={1:one,2:two})

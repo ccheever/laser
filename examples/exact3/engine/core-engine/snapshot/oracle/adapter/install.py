@@ -46,9 +46,20 @@ path = "lib.rs"
     body=index.read_text()
     body=body[:body.index('        let mut root_items')]+Path('oracle/adapter/index.rs').read_text()+body[body.index('        let mut steps_by_code'):]
     if 'code' in parts:
-        body=body[:body.index('        let mut is_const_derive')]+Path('oracle/adapter/adapter_constants.rs').read_text()+body[body.index('        let mut pk_finds'):]
-        body=body[:body.index('fn compute_const_derive')]+body[body.index('/// Detect the compiled'):]
-        body=body[:body.index('    let raw = plan.code(code);')]+Path('oracle/adapter/adapter_detect.rs').read_text()+body[body.index('\n#[test]'):]
+        body=(body[:body.index('        let mut steps_by_code')]+'        let n = plan.derives.len();\n'
+              +Path('oracle/adapter/adapter_constants.rs').read_text()
+              +Path('oracle/adapter/cache.rs').read_text()+body[body.index('        let const_derives'):])
+        body=body[:body.index('    pub(super) root_children')]+ '    groups: Vec<Vec<ChildItem>>,\n'+body[body.index('    pub(super) each_by_parent'):]
+        body=body[:body.index('            root_children,')]+ '            groups,\n'+body[body.index('            each_by_parent,'):]
+        body=body.replace('HashMap<ArmsId, Vec<SlotsId>>','Vec<Vec<SlotsId>>')
+        body=body.replace('HashMap<(u32, u32), Option<HashMap<String, Value>>>','Directory<Option<SnapshotKeys>>')
+        body=body.replace('HashMap<(u32, u32), ', 'Directory<').replace('HashMap::new()', 'Directory::new()')
+        body=body.replace('Plan, RegionKind, RegionsId','Plan, RegionsId').replace('use std::collections::HashMap;', '').replace('use exact_plan::bytecode::{instructions, Instruction};','')
+        start=body.index('        if let Some(p) = parent')
+        body=body[:start]+Path('oracle/adapter/read_index.rs').read_text()+body[body.index('    /// Match the exact bytecode'):]
+        body=(body[:body.index('        let mut cache = self.pk_indices')]
+              +Path('oracle/adapter/lookup.rs').read_text()+Path('oracle/adapter/steps.rs').read_text()
+              +body[body.index('\n#[test]'):])
     if 'helpers' in parts and 'viewport' in parts:
         shutil.copy('oracle/adapter/adapter_helpers.rs',source/'helpers.rs')
         shutil.copy('oracle/viewport.rs',source/'viewport.rs')
@@ -70,10 +81,13 @@ def attach(source):
     f=source/'mod.rs'
     text=splice(f.read_text(),'fn frames_to_steps','impl DevStyleSnapshot',snippet('frames'))
     text=splice(text,'fn decode_tuple_modes','impl<const DATA:',snippet('modes'))
+    text=splice(text,'    fn frames(&self)',"impl Scope for DevScope",snippet('scope'))
+    text=splice(text,'    fn cut(&self','/// Snapshot node id',snippet('locals'))
+    text=splice(text,'        for (key, core_nodes) in core_entries','        if !live_overrides.is_empty()',snippet('pairs'))
     f.write_text(text)
 
     f=source/'builder.rs'
-    text=splice(f.read_text(),'let idx = if matches!(subject','if let Some(arm)', '''let tag = if matches!(subject, Value::Bool(true)) { 1 } else { 2 };
+    text=splice(f.read_text().replace('slots_by_owner.get(&arm)','slots_by_owner.get(arm.0 as usize)'), 'let idx = if matches!(subject' ,'if let Some(arm)', '''let tag = if matches!(subject, Value::Bool(true)) { 1 } else { 2 };
                 let idx = snapshot_abi::builder::ce_snapshot_arm(1,tag).unwrap() as usize;
                 ''')
     text=splice(text,'let (idx, bound) = match subject','if let Some(arm)', '''let (tag, bound) = match subject {

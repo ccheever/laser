@@ -83,6 +83,7 @@ fn main() {
         .next()
         .unwrap();
     let simple = contract::compile(row).unwrap();
+    observe::lexical_vectors(&simple);
     let (blog, _) = contract::compile_path_mapped(std::path::Path::new(
         "../../apps/web-fixture/static-blog/app.contract",
     ))
@@ -95,15 +96,18 @@ fn main() {
         assert!(!view.roots().is_empty());
         children(p);
         code_vectors(p);
-        traversal(p,url);
+        traversal(p, url);
     }
-    traversal(&blog,"/");
-    traversal(&blog,"/articles/absent");
-    let words=(0..35).map(|i|format!("\"k{i}\"")).collect::<Vec<_>>().join(",");
-    let many=row.replace("[\"a\", \"b\"]",&format!("[{words}]"));
-    let mut list=contract::compile(&many).unwrap();
-    list.nodes.to_mut()[0].node_type=exact_kernel_style::NodeType::List as u8;
-    traversal(&list,"/");
+    traversal(&blog, "/");
+    traversal(&blog, "/articles/absent");
+    let words = (0..35)
+        .map(|i| format!("\"k{i}\""))
+        .collect::<Vec<_>>()
+        .join(",");
+    let many = row.replace("[\"a\", \"b\"]", &format!("[{words}]"));
+    let mut list = contract::compile(&many).unwrap();
+    list.nodes.to_mut()[0].node_type = exact_kernel_style::NodeType::List as u8;
+    traversal(&list, "/");
     let mut seed = 73u32;
     for _ in 0..5 {
         let mut p = blog.clone();

@@ -1,16 +1,20 @@
 import os
 import re
 import subprocess
+import tempfile
+from pathlib import Path
 from .install import install
 
 
 def integrated(rust,work,abi,parts):
     tree=install(rust,work,abi,parts)
+    logs=Path(tempfile.mkdtemp(prefix='suites-', dir=work))
+    print('Cargo logs in',logs,flush=True)
     report={'commands':[], 'suites':{}}
     def suite(name,package,*options,stock=False):
         args=['cargo','test','--offline','--locked','-p',package,*options]
         report['commands'].append(('stock ' if stock else 'adapter ')+' '.join(args))
-        log=work/(name+'.log')
+        log=logs/(name+'.log')
         print(name,flush=True)
         with log.open('w') as f:
             env=os.environ.copy()

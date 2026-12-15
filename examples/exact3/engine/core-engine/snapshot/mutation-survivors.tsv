@@ -1,0 +1,2 @@
+file	line	was	became	reason
+helpers.lsrk	58	>	>=	Equality already exceeds rest.len because at least the colon and length and separator were consumed. Additional digits cannot reduce the count. Either path returns -2 before publishing a key.
