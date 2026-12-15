@@ -1,0 +1,102 @@
+{
+  "workload": "Host header",
+  "calls": 800000,
+  "samples": [
+    {
+      "rust": {
+        "ns": 109412375,
+        "rss_kib": 1872.0,
+        "accepted": 500000
+      },
+      "native": {
+        "ns": 38132250,
+        "rss_kib": 1872.0,
+        "accepted": 500000
+      }
+    },
+    {
+      "native": {
+        "ns": 115817666,
+        "rss_kib": 1888.0,
+        "accepted": 500000
+      },
+      "rust": {
+        "ns": 187511166,
+        "rss_kib": 1872.0,
+        "accepted": 500000
+      }
+    },
+    {
+      "rust": {
+        "ns": 190198417,
+        "rss_kib": 1872.0,
+        "accepted": 500000
+      },
+      "native": {
+        "ns": 36678417,
+        "rss_kib": 1888.0,
+        "accepted": 500000
+      }
+    },
+    {
+      "native": {
+        "ns": 71986375,
+        "rss_kib": 1888.0,
+        "accepted": 500000
+      },
+      "rust": {
+        "ns": 105097500,
+        "rss_kib": 1872.0,
+        "accepted": 500000
+      }
+    },
+    {
+      "rust": {
+        "ns": 155717792,
+        "rss_kib": 1888.0,
+        "accepted": 500000
+      },
+      "native": {
+        "ns": 48179750,
+        "rss_kib": 1888.0,
+        "accepted": 500000
+      }
+    },
+    {
+      "native": {
+        "ns": 52030958,
+        "rss_kib": 1888.0,
+        "accepted": 500000
+      },
+      "rust": {
+        "ns": 119398834,
+        "rss_kib": 1872.0,
+        "accepted": 500000
+      }
+    },
+    {
+      "rust": {
+        "ns": 136108625,
+        "rss_kib": 1888.0,
+        "accepted": 500000
+      },
+      "native": {
+        "ns": 59401666,
+        "rss_kib": 1888.0,
+        "accepted": 500000
+      }
+    },
+    {
+      "native": {
+        "ns": 80906209,
+        "rss_kib": 1888.0,
+        "accepted": 500000
+      },
+      "rust": {
+        "ns": 193638958,
+        "rss_kib": 1872.0,
+        "accepted": 500000
+      }
+    }
+  ]
+}

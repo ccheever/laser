@@ -1,0 +1,29 @@
+{
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "laser": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "commands": [
+    "rustc --version",
+    "laser build local.lsrk --release --lean --emit-abi abi --static-lib liblocal.a",
+    "rustc --edition=2021 examples/isolated.rs -o isolated",
+    "./isolated",
+    "laser test replay.lsrk",
+    "laser test mutant.lsrk"
+  ],
+  "rung1": {
+    "approved": 63,
+    "residual": 22,
+    "sha256": "3f3ee3b00f04dce4c8fd0793a11eb1f43daac233397700509202ad8bcbd3dd78"
+  },
+  "oracle": "isolated original function only, full crate pending",
+  "rung2": {
+    "vectors": 83,
+    "arms": [
+      "O3",
+      "ASan/UBSan",
+      "Pilot"
+    ],
+    "mutated_port_failures": 43
+  }
+}

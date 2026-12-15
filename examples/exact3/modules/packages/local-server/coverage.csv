@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-modules/packages/local-server/src/callback.rs,566,src,untouched,0,,pending
+modules/packages/local-server/src/callback.rs,566,src,partial,1,authority.lsrk,Host validation only - isolated replay
 modules/packages/local-server/src/callback_tests.rs,493,test,untouched,0,,pending
 modules/packages/local-server/src/ffi.rs,249,src,untouched,0,,pending
 modules/packages/local-server/src/ffi_tests.rs,182,test,untouched,0,,pending
