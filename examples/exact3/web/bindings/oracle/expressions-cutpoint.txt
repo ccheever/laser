@@ -1,0 +1,5 @@
+verify $TMPDIR/joined/webjoined.lsrk: RESIDUALS (11373.07 ms)
+  Tier-1 verified 545/1023 fns, score=0.187
+  webjoined.web_expressions_copy (function 400), declared on K line 7034: Lean cutpoint check failed. Function not proved. See the loop on K line 7038.
+  webjoined.web_expressions_render (function 401), declared on K line 7043: Lean cutpoint check failed. Function not proved. Calls web_expressions_copy, whose cutpoint check also failed. See the loop on K line 7047.
+  webjoined.web_expr_read (function 403), declared on K line 7087: Lean cutpoint check failed. Function not proved. Calls web_expressions_render, whose cutpoint check also failed. Calls web_expressions_copy, whose cutpoint check also failed. See loops on K lines 7109, 7116, 7200, 7253, 7295.

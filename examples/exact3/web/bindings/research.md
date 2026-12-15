@@ -112,62 +112,122 @@ the interface. It excludes style callbacks and end-to-end publication.
 
 ## Evidence at the expanded boundary
 
-The [differential run](differential.json) compares 244 output vectors
-and 1,748 query vectors. Duplicate queries share test code. All 715
-tests passed native O3, ASan/UBSan and Pilot. Wasm matched 3,328
-calls. Lean approved 597 sites with 304 residual runtime checks on each
-target. The 34 named mutations changed an observed byte or answer.
-The [audits](oracle/audits) sampled 40 mutations per implementation
-file, 320 in all. The per-file sweeps refused 309 and exposed 11
-survivors. Further probes cover truncated reads, the empty yes branch,
-invalid selectors and UTF-8, and conditional rendering with bounded
-storage. The [recheck](oracle/recheck.json) tries both positions when
-the line has two identical operators. Only the two equivalent mutations
-in [the ledger](mutation-survivors.tsv) remain. This is a sample.
+The earlier counts above describe successive checkpoints. The current
+[differential and linked run](evidence.json) uses Rust 1.100.1 and
+Laser 9d7587d8. It compares 244 byte results and 3,205 query rows. Equal
+queries share test bodies. The 935 tests passed in native O3, native
+ASan/UBSan and Pilot. The Wasm run checked 4,954 calls including short
+buffers. The harness refused all 44 targeted edits and caught each of
+28 simulated bypasses. The native generator exercised 15 readers on
+one million seeded inputs apiece against their Rust counterparts.
+This covers the readers. It leaves end-to-end source resolution open.
 
-The full linked run used c54e9d211, then the expanded K was linked
-for all library, dimensions, root height and dependent tests. The
-full run and focused run have separate hashes and failure logs. The
-fresh focused workspace lacked the directory used for the route
-history and URL ledgers. Creating target under that workspace fixed
-both on an unchanged binary. The harness now creates it. The failed
-first run remains in focused.json. A full rerun on the expanded
-source has not been claimed. No row earns rung 3.
+### Constant and visit evaluators
 
-The primer fixtures are only observations on the private boundaries.
-The Rust adapter still projects plan inputs, calls the constant
-evaluator and resolves writer sources eagerly. Source work therefore
-can occur before the proof refuses a slot. K preserves refusal values
-on the harvested inputs. This does not prove integrated effect order.
-The binding styles and membership surfaces still lack a complete K
-census and publication owner. See [the lead requests](NOTES.md).
+The input rows identify a root range, slot and derive bodies, and
+wire strings by offset. A fixed depth of 64 mirrors the Rust active
+set limit. Saving a cursor per frame allows a dependency to finish
+before its parent scans the next instruction. A second visit to a
+slot holding Unit repeats its evaluation, as in the original sentinel
+scheme. Derive entries distinguish an empty cell from a stored Unit.
+The mutable arena stores values by offset and lends a view only
+during evaluation. Its growth cannot invalidate a saved slice. The
+linked adapter reconstructs owned Rust values after success and
+retries storage shortages. Each attempt repeats the private computation.
+
+The visit evaluator presents a single synthetic record at the supplied
+depth. Other local accesses and unexpected requests refuse. Malformed
+raw tables, missing rows, exact string ends, non-boolean results and
+limited scratch memory have separate probes. A local tagged request
+and a pair of indices work for both scopes. The cost is a wide
+signature and repeated plumbing for evaluation scratch. A private
+workspace owner could narrow that signature in a future pass. No
+syntax or compiler change is required for this experiment.
+
+The K core evaluator and its libm dependencies are the byte-exact
+imports listed in [the manifest](oracle/vendor.json). All 29 non-base
+copies were checked against revision 74a884c05. The later merge includes
+a different core evaluator for edited public steps, extended positions
+and traps. This experiment only supplies unedited K-lowered bytecode
+from plan ranges. Its results apply to the pinned copy. A dependency
+upgrade needs fresh comparisons.
+
+### Graph, style, row and stop decisions
+
+The graph selector borrows owner, operation and read tables and
+computes graph and control bits. A derive with a gated read has a
+different admission rule from an unconditional one. The row proof
+walks parent and arm indices and returns a next action. A normalized
+key is compared byte for byte, including its length. The passive-list
+cache and the durable row and scope owners remain in Rust. A sparse
+plan can make projection cost dominate the decision.
+
+Style classification separates emission policy from literal
+admission. A single JSON string must consume the full input apart
+from JSON whitespace. The pixel rule scans ASCII whitespace and
+rejects percent signs independently. The stop proof asks for the
+initializer before each writer in order and stops on refusal. It
+cannot certify the symbol edges used by the Rust resolver. Keeping
+the two phases separate makes the ordering testable and leaves a
+measurable marshaling cost. No language change proposed.
+
+### Stand-ins after the lead merge
+
+The lead accepted WebMembership and WebRowPlanDeps alongside the
+frozen WebRowPlan. The Rust carrier holds dependency and fast-slot
+vectors and the optional key across calls. Bindings passes raw ranges
+for per-call work until projection supplies generation-scoped handles.
+A table of visit depths and region ids substitutes for the routed
+frame walk. The version walk still needs scoped derive validation
+and calls. The list-site and lazy flags come from Rust until viewport
+supplies their mapping. Projection still supplies the source tables,
+census effects and writer cache. K now owns the constant evaluator
+and stop request sequence at this boundary. The expression helper
+can print an argument list from preselected names. A comma-delimited
+list cannot safely recover arbitrary JavaScript argument boundaries.
+The shapes consumer needs the individual spans.
 
 ## Paired timing and memory
 
-Both binaries ran 4,096 calls per sample on this shared host. The
-second and eighth sorted ratios give a nominal 96.1% median interval
-only with independent continuous observations. The medians of elapsed
-times are separate statistics from the median of paired ratios.
+Rollback and row DOM use 4,096 owned calls per sample. Constant
+evaluation uses 6,144 calls on a literal initializer, a derive with
+two reads and an interpolated string. It uses the original private
+function and the linked adapter in one release test binary. The
+clock excludes plan construction and includes the API conversion.
+The control invokes the same Rust body as shipping Rust, compiled
+with release LTO disabled for this comparison. Each workload uses
+a warm pair followed by nine alternating pairs. The second and
+eighth sorted ratios give a nominal 96.1% median interval with
+independent continuous observations. Shared host contention makes
+that assumption uncertain. Median elapsed times are separate from
+the median ratio. RSS includes process startup and fixture setup.
 
-| Workload | Median K / Rust time in ms | Median paired ratio and interval | Median K / Rust peak RSS in bytes | K / Rust sum of result capacities |
+| Workload | Median K / Rust ms | Median paired ratio and interval | Median K / Rust peak RSS in bytes | K / Rust sum of result capacities |
 |---|---|---|---|---|
-| [Rollback](baseline.json) | 5.796 / 2.875 | 0.979 [0.526, 2.016] | 2605056 / 2670592 | 1161216 / 430080 |
-| [Row DOM](dom-baseline.json) | 76.907 / 32.269 | 2.437 [1.056, 3.704] | 2588672 / 2949120 | 20504576 / 6189056 |
+| [Rollback](baseline.json) | 1.931 / 1.567 | 0.873 [0.333, 2.637] | 2605056 / 2703360 | 1161216 / 430080 |
+| [Row DOM](dom-baseline.json) | 76.213 / 34.579 | 1.731 [1.362, 3.347] | 2588672 / 2949120 | 20504576 / 6189056 |
+| [Constant evaluation](constant-baseline.json) | 5.063 / 2.257 | 2.254 [1.915, 2.569] | 10469376 / 10436608 | typed values, capacity unmeasured |
 
-Rust/Rust ratios ranged from 0.207 to 9.434 for rollback and 0.509
-to 4.113 for DOM. Every checksum and call count matched. The larger
-template shows a slowdown and greater reserved result capacity.
-Rollback parity remains unresolved. The per-call arena, repeated
-scans and large initial Rust output reserve are candidates for later
-profiling. No integrated cost comparison or adoption is justified.
-Keep shipping Rust. No compiler or language changes are requested.
+All checksums and call counts matched. Rust/Rust ratios ranged from
+0.370 to 4.113 for rollback, 0.992 to 1.881 for DOM and 0.892 to
+1.599 for constants. A noisy rollback result leaves parity unresolved.
+Both larger comparisons favor Rust. The DOM output reserve is large.
+The constant adapter serializes strings, computes fixed-slot facts
+and allocates scratch on every call. Profile these costs separately
+from the evaluator before changing representations. The fixtures
+cover a small subset of constant expressions. There is no paired
+integrated comparison and no basis for replacing shipping Rust.
 
-The stock control reran all 46 failed web tests and all six failed
-dependent tests in the restored workspace. All 52 failed again at
-the same panic locations. Both focused dimension assertions also
-reported identical actual and expected SHA-256 maps on stock Rust.
-This comparison only covers the observed failures. stock.json records
-the commands and oracle/stock-*.txt records the outputs.
+## Assembly and linked controls
+
+The current [assembly](combined.json) includes the lead's sanitize
+dependency. Four groups passed Lean on both targets with 4,465
+approved and 2,595 residual sites. Seven groups including derives,
+windows and shapes passed with 8,244 approved and 4,232 residual
+sites per target. Both checked 189 embed calls. The larger Wasm
+binary also checked 4 derive runtime outputs, 68 cold counts and
+9 normalized key handoffs. The complete tree and the expressions
+subsets fail as recorded in NOTES.md. Those failures remain open.
 
 ## Compiler audit after the merge
 

@@ -75,7 +75,7 @@ initializes the two operation words before borrowing the window.
 
 ## Remaining source dependencies
 
-These are missing producer interfaces at local integration 74a884c05.
+These are missing producer interfaces at local integration 0b618a2e6.
 The consumer files in [repro](repro) use proposed signatures and the
 names from each provider's README. Run `python3 -B repro/check.py`
 from bindings. It searches the provider source tree, excluding oracle
@@ -95,7 +95,7 @@ K line counts appear in the README.
 | binding-members.rs · [frame](repro/members.lsrk) | 13–31, 60–89, 167–329 | 212/329 (64.4%) | Resolve an enclosing visit frame for an arbitrary nested arm. The K guards consume an innermost-first frame table. Rust still constructs scopes and the membership tree including lazy windows. |
 | binding-stops.rs · [symbols](repro/stops.lsrk) | 46–125, 199–361 | 243/361 (67.3%) | Resolve function edges from overlaid sources in CompileSession. The original Rust parser and Location, Reference and Symbols serde types still feed the writer cache. K stops requesting writers at the first refusal. |
 | binding-styles.rs · [finite](repro/styles.lsrk) | 50–306 | 257/306 (84.0%) | Enumerate finite expression values with scope and census effects. The helper emitter produces JavaScript support code only. K chooses early outcomes and tests pixels and JSON string literals. Rust retains the leaf callback, theme and paint deltas and Parts. |
-| binding_elide.rs · [values](repro/elide.lsrk) | 16–48, 82–99, 289–302, 348–404 | 122/537 (22.7%) | Supply the ordered lexical scope values required by shapes. Operations 53–55 consume preselected values. Rust still carries RowPlan, invokes shape and census callbacks and caches passive eligibility. K owns eligibility, row gates, exact key comparison, the scalar proof and final row bytes. |
+| binding_elide.rs · [values](repro/elide.lsrk) | 16–48, 82–99, 289–302, 348–404 | 122/537 (22.7%) | Supply the ordered lexical values and individual byte boundaries required by shapes. web_expr_scope mode 2 prints an argument list, which loses those boundaries. Operations 53–55 consume preselected values. Rust still carries RowPlan, invokes shape and census callbacks and caches passive eligibility. K owns eligibility, row gates, exact key comparison, the scalar proof and final row bytes. |
 
 The compiler diagnostics for the five consumers follow, in table order.
 
@@ -113,12 +113,12 @@ The ignored comparison at web/tests/root_height.rs lines 240–289
 requires EXACT_ROOT_HEIGHT_MAIN. This lane has neither the recorded
 main hashes nor the old publication set. Deriving those hashes from
 the candidate would remove the independent check. The four active
-cases can run in the ordinary suite. Coverage stays untouched for the
+cases passed in the ordinary suite. Coverage stays untouched for the
 file until every case can replay.
 
 ## Integration
 
-See [NOTES.md](NOTES.md) for the records declaration collision and
-the expression cutpoint. The primary check keeps every failing test
+See [NOTES.md](NOTES.md) for the NumWidth and NumDecimal declaration
+collisions and the expression cutpoint. The primary check keeps every failing test
 and reruns failed cases against the original sources. These failures
 prevent promotion to rung 3 even when a stock run fails identically.

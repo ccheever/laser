@@ -146,7 +146,7 @@ biased parent and arm ids across the borrowed node and region tables.
 It calls the unmodified core-regions functions for resource reads and
 key ownership. The renderer writes either a structural kept row or a
 leaf with its ordered slot list. The host retains the inter-call
-RowPlan and the view-function census. The six-group join independently
+RowPlan and the view-function census. The seven-group join independently
 passes the shapes module's normalized bytes into K for comparison.
 
 `web_bindings_selection` returns derive, graph, graph-controls and
