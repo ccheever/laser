@@ -1,0 +1,9 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+gpu/metal/src/surface.rs,744,src,untouched,0,,Original Rust fixture or implementation.
+gpu/metal/src/window.rs,324,src,untouched,0,,Original Rust fixture or implementation.
+gpu/metal/src/host.rs,174,src,untouched,0,,Original Rust fixture or implementation.
+gpu/metal/src/window_change_tests.rs,429,test,untouched,0,,Original Rust fixture or implementation.
+gpu/metal/src/window_tests.rs,396,test,untouched,0,,Original Rust fixture or implementation.
+gpu/metal/tests/surface.rs,454,test,untouched,0,,Original Rust fixture or implementation.
+gpu/metal/tests/window/cycles.rs,437,test,untouched,0,,Original Rust fixture or implementation.
+gpu/metal/tests/window/host.rs,791,test,untouched,0,,Original Rust fixture or implementation.
