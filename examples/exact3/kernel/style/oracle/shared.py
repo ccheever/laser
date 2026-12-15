@@ -42,6 +42,15 @@ def waiting():
                         path=row['rust_path']
                         assert path not in sizes,path
                         sizes[path]=int(row['rust_lines'])
+    local=set(sizes)
+    requested={}
+    with open('shared/consumers.tsv') as stream:
+        for row in csv.DictReader(stream,delimiter='\t'):
+            path=row['rust_path']
+            key=row['seam'],path
+            assert path.startswith('contract/') and path not in local and key not in requested
+            requested[key]=row['kind']
+            assert sizes.setdefault(path,int(row['rust_lines']))==int(row['rust_lines'])
     pending=set()
     names=set()
     states={}
@@ -56,13 +65,18 @@ def waiting():
             assert state in ('open','published','adopted')
             paths=item['rows waiting'].split(',') if item['rows waiting'] else []
             assert len(set(paths))==len(paths) and (paths or state=='adopted'),name
+            for p in paths:
+                if p not in local:
+                    assert requested.pop((name,p))==item['kind']
             total=sum(sizes[p] for p in paths)
             assert total==int(item['lines waiting']) and total<=last,name
             last=total
             pending.update(paths)
             states[state]=states.get(state,0)+1
     assert pending==set(sizes),set(sizes)-pending
-    return dict(states=states,partial=len(sizes),lines=sum(sizes.values()))
+    assert not requested
+    return dict(states=states,partial=len(local),lines=sum(sizes[p] for p in local),
+                consumer_files=len(sizes)-len(local),consumer_lines=sum(sizes[p] for p in sizes.keys()-local))
 
 
 def contract_errors(raw,arms):

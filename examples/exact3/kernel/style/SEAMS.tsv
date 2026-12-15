@@ -1,8 +1,8 @@
 seam	kind	rows waiting	lines waiting	state
+StyleValue	payload	contract/lower/src/atoms/style.rs,contract/lower/src/collection.rs,contract/lower/src/decorations.rs,contract/lower/src/shorthands.rs,contract/lower/src/svg.rs,kernel/style/src/style.rs,kernel/style/src/style/calc/mod.rs,kernel/style/src/style/calc/wire.rs,kernel/style/src/style/cells.rs,kernel/style/src/style/grid.rs,kernel/style/src/style/metrics.rs,kernel/style/src/style/relative.rs,kernel/style/src/style/relative/wire.rs,kernel/style/src/style/scale.rs,kernel/style/src/style/space.rs,kernel/style/src/style/theme.rs,kernel/style/src/style/theme/typeface.rs,kernel/style/src/style_tree.rs	12255	open
 ColorValue	payload	kernel/style/src/gradient.rs,kernel/style/src/gradient/placed.rs,kernel/style/src/row_json.rs,kernel/style/src/style.rs,kernel/style/src/style/border.rs,kernel/style/src/style/profiled.rs,kernel/style/src/style/roles.rs,kernel/style/src/style/roles/session.rs,kernel/style/src/style/shadow.rs,kernel/style/src/style/stroke.rs,kernel/style/src/style/symbols.rs,kernel/style/src/style/wide.rs,kernel/style/src/style/wide/marks.rs,kernel/style/src/style/wide/reclaim.rs,kernel/style/src/style_tree.rs,kernel/style/src/svg/filter.rs,kernel/style/src/svg/mod.rs,kernel/style/src/wire/codec.rs	9037	published
 StyleProps	storage	kernel/style/src/generated.rs,kernel/style/src/mono_text.rs,kernel/style/src/style.rs,kernel/style/src/style/border.rs,kernel/style/src/style/calc/mod.rs,kernel/style/src/style/env.rs,kernel/style/src/style/grid.rs,kernel/style/src/style/relative.rs,kernel/style/src/style/relative/wire.rs,kernel/style/src/style/roles.rs,kernel/style/src/style/wide/marks.rs,kernel/style/src/style_tree.rs,kernel/style/src/svg/shape.rs	9000	open
 Comparison	object	kernel/style/src/row_json.rs,kernel/style/src/style.rs,kernel/style/src/style/calc/mod.rs,kernel/style/src/style/calc/parse.rs,kernel/style/src/style/calc/substitute.rs,kernel/style/src/style/calc/wire.rs,kernel/style/src/style/cells.rs,kernel/style/src/style/css.rs,kernel/style/src/style/env.rs,kernel/style/src/style/grid.rs,kernel/style/src/style/grid/parse.rs,kernel/style/src/style/relative.rs,kernel/style/src/style/relative/wire.rs,kernel/style/src/svg/shape.rs,kernel/style/src/wire/codec.rs	8576	published
-StyleValue	payload	kernel/style/src/style.rs,kernel/style/src/style/calc/mod.rs,kernel/style/src/style/calc/wire.rs,kernel/style/src/style/cells.rs,kernel/style/src/style/grid.rs,kernel/style/src/style/metrics.rs,kernel/style/src/style/relative.rs,kernel/style/src/style/relative/wire.rs,kernel/style/src/style/scale.rs,kernel/style/src/style/space.rs,kernel/style/src/style/theme.rs,kernel/style/src/style/theme/typeface.rs,kernel/style/src/style_tree.rs	8156	open
 Dimension	payload	kernel/style/src/row_json.rs,kernel/style/src/style.rs,kernel/style/src/style/calc/mod.rs,kernel/style/src/style/calc/parse.rs,kernel/style/src/style/calc/substitute.rs,kernel/style/src/style/calc/wire.rs,kernel/style/src/style/cells.rs,kernel/style/src/style/css.rs,kernel/style/src/style/env.rs,kernel/style/src/style/finite.rs,kernel/style/src/style/relative.rs,kernel/style/src/style/scale.rs,kernel/style/src/svg/length.rs,kernel/style/src/svg/shape.rs,kernel/style/src/svg/transform.rs,kernel/style/src/wire/codec.rs	8087	open
 Env	storage	kernel/style/src/style.rs,kernel/style/src/style/border.rs,kernel/style/src/style/calc/mod.rs,kernel/style/src/style/calc/substitute.rs,kernel/style/src/style/cells.rs,kernel/style/src/style/css.rs,kernel/style/src/style/env.rs,kernel/style/src/style/relative.rs,kernel/style/src/style_tree.rs,kernel/style/src/svg/length.rs,kernel/style/src/svg/shape.rs	6090	open
 ColorValue::parse_light_dark	callback	kernel/style/src/gradient.rs,kernel/style/src/style.rs,kernel/style/src/style/roles.rs,kernel/style/src/style/shadow.rs,kernel/style/src/style/stroke.rs,kernel/style/src/style/symbols.rs,kernel/style/src/style/theme.rs,kernel/style/src/svg/filter.rs,kernel/style/src/svg/mod.rs	5391	open
@@ -36,6 +36,7 @@ Env::Hooks	callback	kernel/style/src/style.rs,kernel/style/src/style/css.rs,kern
 calc::EnvTerm	payload	kernel/style/src/style/calc/mod.rs,kernel/style/src/style/calc/parse.rs,kernel/style/src/style/calc/substitute.rs,kernel/style/src/style/calc/text.rs,kernel/style/src/style/calc/wire.rs,kernel/style/src/style/env.rs	3192	open
 theme::Table	map	kernel/style/src/style.rs,kernel/style/src/style/roles.rs,kernel/style/src/style/theme.rs	3027	open
 calc::substitution	callback	kernel/style/src/style.rs,kernel/style/src/style/calc/mod.rs,kernel/style/src/style/calc/substitute.rs,kernel/style/src/style/env.rs	2944	open
+StyleTree	storage	contract/cli/src/bake/mod.rs,contract/cli/src/bake/tree.rs,kernel/style/src/style_tree.rs	2894	open
 wire::parse_color	callback	kernel/style/src/style/profiled.rs,kernel/style/src/style/roles.rs,kernel/style/src/style/wide.rs,kernel/style/src/wire/codec.rs	2870	open
 Env::Rect	storage	kernel/style/src/style/calc/mod.rs,kernel/style/src/style/env.rs,kernel/style/src/style_tree.rs	2758	open
 exact_schema::Metric	payload	kernel/style/src/control.rs,kernel/style/src/style/metrics.rs,kernel/style/src/style/relative.rs,kernel/style/src/style_tree.rs	2703	open
@@ -56,6 +57,7 @@ StyleProps::set_resolved	callback	kernel/style/src/generated.rs,kernel/style/src
 relative::unit_px	callback	kernel/style/src/style/relative.rs,kernel/style/src/style_tree.rs	2047	open
 metrics::override	callback	kernel/style/src/style/metrics.rs,kernel/style/src/style/roles.rs	1920	open
 roles::REPORTED	map	kernel/style/src/style/metrics.rs,kernel/style/src/style/roles.rs	1920	open
+scale::evaluate	callback	contract/lower/src/collection.rs,contract/lower/src/scale.rs,kernel/style/src/style/scale.rs	1917	open
 calc::environment_lookup	callback	kernel/style/src/style/calc/mod.rs,kernel/style/src/style/calc/substitute.rs,kernel/style/src/style/env.rs	1856	open
 exact_color::Wide	payload	kernel/style/src/gradient.rs,kernel/style/src/style/border.rs,kernel/style/src/style/wide.rs	1741	open
 roles::RolesScope	storage	kernel/style/src/style/roles.rs,kernel/style/src/style/roles/session.rs	1701	open
@@ -84,6 +86,7 @@ control::Choice	payload	kernel/style/src/control.rs,kernel/style/src/style_tree.
 GridLine	payload	kernel/style/src/style/grid.rs	1222	open
 gradient::LINKED	callback	kernel/style/src/gradient.rs	1180	open
 gradient::interpolated_with	callback	kernel/style/src/gradient.rs	1180	open
+Monospace	object	contract/cli/src/bake/layout.rs,kernel/style/src/mono_text.rs	1169	open
 calc::Entry	storage	kernel/style/src/style/calc/mod.rs,kernel/style/src/style/calc/substitute.rs,kernel/style/src/style/calc/wire.rs	1143	open
 AnimationDeclaration	storage	kernel/style/src/generated.rs,kernel/style/src/style.rs	1120	open
 exact_schema::FontFeatures	payload	kernel/style/src/style.rs,kernel/style/src/style/features.rs	1091	open
@@ -94,7 +97,6 @@ StyleNodeRef	payload	kernel/style/src/style_tree.rs	1052	open
 StyleNodeRef::child_nodes	object	kernel/style/src/style_tree.rs	1052	open
 StyleNodeRef::computed_row	callback	kernel/style/src/style_tree.rs	1052	open
 StyleOp	payload	kernel/style/src/style_tree.rs	1052	open
-StyleTree	storage	kernel/style/src/style_tree.rs	1052	open
 StyleTree::control_start	callback	kernel/style/src/style_tree.rs	1052	open
 StyleTree::initial_styles	storage	kernel/style/src/style_tree.rs	1052	open
 timeline::Grammar	callback	kernel/style/src/timeline.rs,kernel/style/src/timeline/range.rs,kernel/style/src/timeline/scroll.rs	983	open
@@ -102,9 +104,12 @@ wide::WideMark	storage	kernel/style/src/style/roles/session.rs,kernel/style/src/
 Env::local_inset_diagnostic	object	kernel/style/src/style/env.rs	937	open
 calc::Calc	object	kernel/style/src/style/calc/owner.rs,kernel/style/src/style/calc/parse.rs	934	open
 calc::Mode	object	kernel/style/src/style/calc/owner.rs,kernel/style/src/style/calc/parse.rs	934	open
+ThemeScope	storage	contract/cli/src/bake/tree.rs,kernel/style/src/style/theme.rs	915	open
 intern::Table	map	kernel/style/src/style/calc/mod.rs,kernel/style/src/style/intern.rs	906	open
 intern::Value	storage	kernel/style/src/style/calc/mod.rs,kernel/style/src/style/intern.rs	906	open
 intern::Weak_upgrade	callback	kernel/style/src/style/calc/mod.rs,kernel/style/src/style/intern.rs	906	open
+BoxShadows	storage	contract/lower/src/scale.rs,kernel/style/src/style/shadow.rs,kernel/style/src/style/wide/marks.rs	802	open
+TextShadow	storage	contract/lower/src/scale.rs,kernel/style/src/style/shadow.rs,kernel/style/src/style/wide/marks.rs	802	open
 exact_schema::ScaleCell	payload	kernel/style/src/style/scale.rs	796	open
 exact_schema::ScaleRow	storage	kernel/style/src/style/scale.rs	796	open
 exact_schema::ScaleSource	payload	kernel/style/src/style/scale.rs	796	open
@@ -118,7 +123,6 @@ exact_svg_parse::Path	storage	kernel/style/src/clip.rs,kernel/style/src/corner.r
 border::color_publication	callback	kernel/style/src/style/border.rs,kernel/style/src/style/profiled.rs,kernel/style/src/style/wide.rs	690	open
 control::metric_lookup	callback	kernel/style/src/control.rs,kernel/style/src/style/metrics.rs	656	open
 BasicShape	storage	kernel/style/src/clip.rs,kernel/style/src/shape.rs	651	open
-BoxShadows	storage	kernel/style/src/style/shadow.rs,kernel/style/src/style/wide/marks.rs	593	open
 GlyphShadow	payload	kernel/style/src/style/shadow.rs,kernel/style/src/style/wide/marks.rs	593	open
 effects::Effects	object	kernel/style/src/clip.rs,kernel/style/src/style/effects.rs,kernel/style/src/svg/filter.rs	541	open
 effects::grammar_link	callback	kernel/style/src/clip.rs,kernel/style/src/style/effects.rs,kernel/style/src/svg/filter.rs	541	open
@@ -135,7 +139,6 @@ wide::Slot	storage	kernel/style/src/style/wide/reclaim.rs	523	open
 wide::thread_registry	map	kernel/style/src/style/wide/reclaim.rs	523	open
 svg::Paint	payload	kernel/style/src/style/wide/marks.rs,kernel/style/src/svg/mod.rs	501	open
 svg::PaintFallback	payload	kernel/style/src/style/wide/marks.rs,kernel/style/src/svg/mod.rs	501	open
-theme::ThemeScope	storage	kernel/style/src/style/theme.rs	495	open
 theme::recorded	callback	kernel/style/src/style/theme.rs	495	open
 AnimationTimeline	payload	kernel/style/src/timeline.rs	481	open
 DragTimeline	payload	kernel/style/src/timeline.rs	481	open

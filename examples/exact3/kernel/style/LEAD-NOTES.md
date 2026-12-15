@@ -205,3 +205,14 @@ In wire/codec.rs decode into ks_color_pack and ks_color_set after
 validating the wire discriminant. In row_json.rs and wire/codec.rs
 read through ks_color_get and dispatch to the appropriate writer.
 A packed ID is local to its registry and cannot be sent as a color.
+
+## Contract consumers
+
+[The request ledger](shared/consumers.tsv) preserves the coordinator's
+listed dependencies, even if a consumer subsequently advances its own
+coverage. The SEAMS.tsv waiting totals include those paths. The local
+coverage ledgers continue to count only kernel/style. Consumer files
+can need several operations and must be counted once in the total.
+Column remains a schema type. The kernel owns scale::evaluate and
+the mapping from column order to the schema. The two shadow entries
+share the same 209-line consumer.
