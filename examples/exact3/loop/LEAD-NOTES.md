@@ -89,3 +89,12 @@ before K. They are separate from group integration failures.
 An imported LoJob passed by value works. Both Slice[LoJob] and
 SlabView[LoJob] now require a local declaration (LSR1003). Use the
 agreed word arrays when lending a collection of shared rows.
+
+## Compiler update 5
+
+The compiler and checker now use 91ed8193. The shared type declarations
+stay flat. The updated compiler still requires a join for a record
+containing another imported record. Use fresh full check evidence.
+The Linux process step with e78b559e3 passed the 13 unmodified cases
+in each form, all 49 replay batches, 17 mutants and 22 bypasses. This
+step ran during the update. The Darwin assertion remains separate.

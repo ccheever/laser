@@ -450,3 +450,21 @@ also matched 71 covered paths, 300 chains and 425 workspace inputs.
 This probe builds the common graph without running the group suites.
 The unit group independently exercised its own overlays. Its evidence
 and mutation history are in units/research.md.
+
+## Change to compiler 91ed8193
+
+The running check at f9f156fc9 straddled the compiler update. Its
+Linux process step reported 13 originals passing in both stock and
+adapter, 49 replay batches per mode, 17 mutation refusals and 22
+bypass refusals. Discard its build totals for pin-specific evidence.
+
+Two new unit checks and the previous unit source all failed during
+the transition with the following leading diagnostic.
+
+```
+Lean certify gate failed on `number` (237 residual site(s)): base_scale10 (function 2) failed Lean cutpoint check
+```
+
+On the new compiler and checker a clean cache built the extended unit
+graph unchanged in both native and Wasm form. The new whole check uses
+the updated pin. No vendored code has changed for this issue.
