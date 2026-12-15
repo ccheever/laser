@@ -35,6 +35,11 @@ rustc --edition 2021 -O --crate-type rlib --crate-name port "$OVERLAY/markdown/s
 rustc --edition 2021 -O oracle/stress.rs --extern stock="$(cat "$D/rlib")" \
     --extern port="$D/libport.rlib" -L "native=$D/k" -o "$D/stress"
 "$D/stress" "${MD_PROFILE:-}"
+rustc --edition 2021 -O --test oracle/large.rs --extern stock="$(cat "$D/rlib")" \
+    --extern port="$D/libport.rlib" -L "native=$D/k" -o "$D/large"
+"$D/large" --test-threads=1
+rustc --edition 2021 -O oracle/snapshot.rs -L "native=$D/k" -lstatic=md -o "$D/snapshot"
+"$D/snapshot"
 python3 oracle/bypass.py
 rustc --edition 2021 -O oracle/million.rs --extern stock="$(cat "$D/rlib")" \
     --extern port="$D/libport.rlib" -L "native=$D/k" -o "$D/million"
