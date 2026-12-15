@@ -1,0 +1,122 @@
+// Synthesize OS outcomes that cannot be made reliable with real files.
+fn at_ordering_complete(edit j: Slice[u64], result, kind, count: u64, cancel: bool) -> u32:
+	var d: FixedArray[u64,8]=fixed_new()
+	for i in 0..<4: d[i]=j[9+i]
+	d[4]=result
+	d[6]=kind
+	d[7]=count
+	return at_ordering_resume(edit job: j, done: d.as_slice(), cancel:)
+
+fn at_ordering_ok(edit j: Slice[u64]) -> u32:
+	return at_ordering_complete(edit j:, result: 0, kind: 0, count: 0, cancel: false)
+
+fn at_ordering_fail(edit j: Slice[u64], kind: u64) -> u32:
+	return at_ordering_complete(edit j:, result: 0xffffffffffffffff, kind:, count: 0, cancel: false)
+
+pub fn test_ordering_stale() -> bool:
+	var j: FixedArray[u64,18]=fixed_new()
+	var d: FixedArray[u64,8]=fixed_new()
+	j[0]=7
+	if at_ordering_load(edit job: j.as_mut_slice())!=4: return false
+	if at_ordering_load(edit job: j.as_mut_slice())!=99: return false
+	if at_ordering_resume(edit job: j.as_mut_slice(), done: d.as_slice().take(7), cancel: true)!=99: return false
+	for k in 0..<4:
+		for i in 0..<4: d[i]=j[9+i]
+		d[k]+=1
+		if at_ordering_resume(edit job: j.as_mut_slice(), done: d.as_slice(), cancel: true)!=99: return false
+		if j[1]!=1 or j[3]!=4 or j[5]!=0: return false
+	return at_ordering_complete(edit j: j.as_mut_slice(), result: 0, kind: 3, count: 0, cancel: true)==0 and j[4]==19
+
+pub fn test_ordering_load_paths() -> bool:
+	for i in 0..<12:
+		var a: FixedArray[u64,18]=fixed_new()
+		let j=a.as_mut_slice()
+		if i==0:
+			if at_stage_optional(edit job: j, present: false, length: 0)!=0 or j[8]!=0 or j[4]!=0: return false
+		else if i==1:
+			if at_stage_optional(edit job: j, present: true, length: 0)!=0 or j[4]!=18: return false
+		else if i==2 or i==3:
+			if at_ordering_read_map(edit job: j)!=8: return false
+			if i==2:
+				if at_ordering_fail(edit j:, kind: 0)!=0 or j[4]!=17: return false
+			else if at_ordering_ok(edit j:)!=0 or j[8]!=2: return false
+		else if i==4 or i==5:
+			if at_ordering_configured(edit job: j)!=24: return false
+			if i==4:
+				if at_ordering_ok(edit j:)!=0 or j[4]!=0 or j[8]!=0: return false
+			else if at_ordering_complete(edit j:, result: 1, kind: 0, count: 0, cancel: false)!=0 or j[4]!=18: return false
+		else:
+			if i==6:
+				if at_stage_optional(edit job: j, present: true, length: 1)!=4: return false
+			else:
+				if at_ordering_configured(edit job: j)!=24: return false
+				if at_ordering_complete(edit j:, result: 1, kind: 0, count: 1, cancel: false)!=4: return false
+			if i==6:
+				if at_ordering_fail(edit j:, kind: 0)!=0 or j[4]!=9: return false
+			else if i==7:
+				if at_ordering_ok(edit j:)!=0 or j[4]!=10: return false
+			else if i==8:
+				if at_ordering_complete(edit j:, result: 0, kind: 3, count: 4194305, cancel: false)!=0 or j[4]!=11: return false
+			else:
+				if at_ordering_complete(edit j:, result: 0, kind: 3, count: 4194304, cancel: false)!=8: return false
+				if i==9:
+					if at_ordering_fail(edit j:, kind: 0)!=0 or j[4]!=12: return false
+				else if at_ordering_ok(edit j:)!=0 or j[8]!=1: return false
+	return true
+
+pub fn test_ordering_collisions() -> bool:
+	var a: FixedArray[u64,18]=fixed_new()
+	let j=a.as_mut_slice()
+	if at_ordering_stage(edit job: j, length: 0)!=99 or at_ordering_stage(edit job: j, length: 4194305)!=99: return false
+	if at_ordering_stage(edit job: j, length: 4194304)!=6 or at_ordering_ok(edit j:)!=28: return false
+	for i in 0..<64:
+		if at_ordering_ok(edit j:)!=2 or j[16]!=1 or j[13]!=1: return false
+		let op=at_ordering_fail(edit j:, kind: 1)
+		if i==63: return op==0 and j[4]==16 and j[17]==64 and j[8]==0
+		if op!=28: return false
+	return false
+
+pub fn test_ordering_stage_transitions() -> bool:
+	for i in 0..<10:
+		var a: FixedArray[u64,18]=fixed_new()
+		let j=a.as_mut_slice()
+		if at_ordering_stage(edit job: j, length: 3)!=6: return false
+		if i==0:
+			if at_ordering_fail(edit j:, kind: 0)!=0 or j[4]!=13: return false
+			continue
+		if at_ordering_ok(edit j:)!=28 or at_ordering_ok(edit j:)!=2: return false
+		if i==1:
+			if at_ordering_fail(edit j:, kind: 0)!=0 or j[4]!=14: return false
+			continue
+		if i==2:
+			if at_ordering_complete(edit j:, result: 0, kind: 0, count: 0, cancel: true)!=9: return false
+		else:
+			if at_ordering_ok(edit j:)!=13 or j[12]!=1 or j[14]!=0 or j[15]!=3: return false
+			if at_ordering_complete(edit j:, result: 4, kind: 0, count: 0, cancel: false)!=99: return false
+			if at_ordering_fail(edit j:, kind: 2)!=13 or j[7]!=3: return false
+			if at_ordering_complete(edit j:, result: 2, kind: 0, count: 0, cancel: false)!=13: return false
+			if j[14]!=2 or j[15]!=1 or j[6]!=2 or j[7]!=1: return false
+			if i==3:
+				if at_ordering_ok(edit j:)!=9: return false
+			else if i==4:
+				if at_ordering_fail(edit j:, kind: 0)!=9: return false
+			else:
+				if at_ordering_complete(edit j:, result: 1, kind: 0, count: 0, cancel: false)!=17: return false
+				if i==5:
+					if at_ordering_fail(edit j:, kind: 0)!=9: return false
+				else:
+					if at_ordering_ok(edit j:)!=3: return false
+					if i==6:
+						if at_ordering_complete(edit j:, result: 0, kind: 0, count: 0, cancel: true)!=9: return false
+						if at_ordering_ok(edit j:)!=0 or j[4]!=19: return false
+						continue
+					if at_ordering_ok(edit j:)!=0 or j[8]!=3: return false
+					if at_ordering_release(edit job: j)!=9 or j[13]!=1: return false
+					if at_ordering_fail(edit j:, kind: 0)!=0 or j[4]!=0 or j[8]!=0: return false
+					if at_ordering_release(edit job: j)!=99: return false
+					continue
+		if at_ordering_fail(edit j:, kind: 0)!=3 or at_ordering_ok(edit j:)!=0 or j[8]!=0: return false
+		if i==2:
+			if j[4]!=19: return false
+		else if j[4]!=15: return false
+	return true

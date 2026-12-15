@@ -1,0 +1,2 @@
+file	line	was	became	reason
+map.lsrk	100	<	<=	Only changes trimming of a terminal CR on the final unterminated line. A header cannot affect any subsequent rows there. A symbol's trailing CR is already trimmed, and all other fields either end before that CR or lack the required delimiters.

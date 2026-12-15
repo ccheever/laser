@@ -4,3 +4,5 @@ map.lsrk
 vendor/base/radix.lsrk
 escape.lsrk
 format.lsrk
+stage.lsrk
+args.lsrk

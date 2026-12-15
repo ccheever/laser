@@ -44,6 +44,7 @@ fn parse(data:&[u8], i:usize) {
 }
 fn main(){
     maps();
+    effects();
     let mut cases=vec![vec![], b"# only comments\n\n".to_vec(), b"_main\0_foo\n".to_vec(),vec![255,254],b"_bad symbol\n".to_vec(),b"# launch order\n_main\narm64:_exact_session_create\n".to_vec(),b"_main\n_exact_session_create\n".to_vec(),b"\xff\0".to_vec(),b"a\nb:\r\n".to_vec(),"\u{2003}# c\n arm:o.o:  λ\r\nx\nx".as_bytes().to_vec(),"x\u{3000}y".as_bytes().to_vec(),b"\n #\t\n\t : #ok ".to_vec(),b"\xf0\x9f".to_vec()];
     cases.push("x\t\u{301}\\\"\u{7f} 😊".as_bytes().to_vec());
     let mut seed=1237001u32;
@@ -94,4 +95,41 @@ fn maps(){
             }
         }
     }
+}
+fn effects(){
+    use std::{fs,path::Path};
+    // This program starts with the opt-in variable absent.
+    let mut tail=vec![];
+    let out=Path::new("out/");
+    let exe=Path::new("/app/Hello");
+    assert!(append_link_tail(out,exe,&mut tail).unwrap().is_none());
+    let tmp=std::env::temp_dir().join(format!("order-vectors-{}",std::process::id()));
+    fs::create_dir(&tmp).unwrap();
+    let v=ValidatedOrderFile::parse_bytes(b"x\n".to_vec(),"x").unwrap();
+    let stage=v.stage_private(&tmp).unwrap();
+    let path=stage.path().to_owned();
+    let mut args=stage.linker_args();
+    assert_eq!(args[3],path.to_string_lossy());
+    args[3]="candidate".into();
+    assert_eq!(fs::read(&path).unwrap(),v.bytes());
+    drop(stage);
+    assert!(!path.exists());
+    for (i,(call,expected)) in [
+        ("at_append_link_tail(suffix: false, path: b\"out/\",",tail[..8].join("\0")),
+        ("at_append_link_tail(suffix: true, path: b\"/app/Hello\",",tail[8..].join("\0")),
+        ("at_ordering_args(path: b\"candidate\",",args.join("\0")),
+    ].into_iter().enumerate(){
+        println!("pub fn test_frame_{i}() -> bool:\n\tvar buf: FixedArray[u8,256]=fixed_new()");
+        println!("\tlet want={}\n\tif {call} edit dst: buf.as_mut_slice().take_mut(want.len-1))!=-as_i64(want.len): return false",lit(expected.as_bytes()));
+        println!("\tif buf[0]!=0 or {call} edit dst: buf.as_mut_slice().take_mut(want.len))!=as_i64(want.len): return false\n\treturn buf.as_slice().eq_at(0,want)");
+    }
+    let oversized=tmp.join("big");
+    fs::File::create(&oversized).unwrap().set_len(4194305).unwrap();
+    let mut sink=vec![];
+    let empty=stage_optional(Some(Path::new("")),&tmp,&mut sink).err().unwrap();
+    for (code,msg) in [(18,empty),(10,ValidatedOrderFile::load(&tmp).unwrap_err()),(11,ValidatedOrderFile::load(&oversized).unwrap_err()),(2,ValidatedOrderFile::parse_bytes(vec![0;4194305],"sample").unwrap_err())]{
+        let result=failure(msg).replace(&oversized.display().to_string(),"sample").replace(&tmp.display().to_string(),"sample");
+        println!("pub fn test_failure_{code}() -> bool:\n\treturn at_ordering_test_message(code: {code}, first: b\"sample\", second: b\"\", x: 0, y: 0, expected: {})",lit(result.as_bytes()));
+    }
+    fs::remove_dir_all(tmp).unwrap();
 }

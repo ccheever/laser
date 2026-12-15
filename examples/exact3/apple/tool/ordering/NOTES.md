@@ -1,0 +1,18 @@
+# Ordering
+
+Join in `order` sequence, deduplicating base 006 by content. No new
+shared layouts. Paths entering candidate creation are Unix OS bytes.
+Arguments enter as display text. The host owns the display conversion.
+
+## For the lead
+
+The four planned names are available. See README for the request and
+result cells. Keep the 18-word stage job through drop. The optional
+load and map read jobs have separate lifetimes. Operations 6 and 8
+request whole-directory creation and whole-file read respectively,
+17 requests flush, and 28 asks the host to issue a process-local
+atomic ticket. No edits requested to types.lsrk.
+
+The fixture projection uses the shared schema and stamp sources only
+in its own test program. A complete launch replay still needs the
+publication, Swift and windows implementations for the private hooks.

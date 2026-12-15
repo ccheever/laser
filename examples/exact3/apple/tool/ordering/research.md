@@ -45,3 +45,17 @@ The surrounding Swift link and filesystem work are outside this timer.
 [inferred] ABI projection and repeated decoding may dominate these
 tiny fixtures. Keep the first-address rule and check larger inputs
 before considering design changes. No grammar extension needed.
+
+## Private stages
+
+[observed] The K stage tracks collision count, pending identity,
+unwritten bytes, cancellation and release. It issues mkdir, exclusive
+open, write, flush, close and remove requests. The Rust shim retains
+the file handle and allocates process tickets. A rejected completion
+does not move the write cursor. Closing after a failed write preserves
+the first error. The native replay exercises all 64 collisions and
+the late cancel path, including cancellation after close.
+
+[inferred] A completion record is easier to read than indexed words,
+but the shared deconstructed format lets the link group consume this
+job without ABI changes. No new syntax or compiler change proposed.

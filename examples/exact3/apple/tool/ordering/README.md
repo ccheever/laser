@@ -29,3 +29,42 @@ path through the public adapter. Compare alternating paired elapsed times
 with the original optimized Rust and a repeated Rust noise control. Report
 median K/Rust, a paired bootstrap interval and memory. Require an interval
 wholly below one on each workload before proposing adoption.
+
+## Calls for the link group
+
+Start with 18 zeroed u64 cells and a generation in cell 0.
+Use one outstanding operation per job. Cells 0–8 follow AtJob, 9–16
+follow AtRequest and 17 counts issued candidates. Inputs, temporary
+buffers and the candidate must stay alive through completion. Return
+eight AtCompletion cells to `at_ordering_resume`. Echo the first four
+request cells, pass the result (all ones on OS failure), errno, a
+classification (1 exists, 2 interrupted, 3 regular) and byte count.
+The returned operation must equal cell 11. Return 99 rejects a malformed
+or stale transition without consuming the pending request. Zero ends the
+job. A nonzero cell 4 selects the message. Cell 8 is 0 absent, 1 order
+bytes, 2 map bytes or 3 a retained stage.
+
+* Call `at_append_link_tail` with suffix false and the output directory.
+  Split into eight fields at the first seven NULs. Append immediately.
+* Start `at_ordering_configured` for environment lookup (24), or
+  `at_stage_optional` for an explicit path. Stat (4) follows links.
+  Read (8) returns the entire file or its error. Parse the transferred
+  bytes, retaining start and length pairs only for a positive return.
+  Retry with larger scratch on -7. Other negative values select the
+  validation message by magnitude. On -5 the first pair is the trimmed
+  malformed line. The validated value can lend its bytes repeatedly.
+* Start a fresh `at_ordering_stage` on validated bytes. Create parents
+  (6), obtain a pid and nonce (28), call `at_ordering_candidate`, then
+  exclusively create (2), write (13), flush (17), close (3) and unlink
+  (9) only as requested. K tracks short writes and cleanup. Retain the
+  published stage and symbol list until `at_ordering_release`.
+* Use `at_ordering_args` for four staged arguments. Finally call
+  `at_append_link_tail` with suffix true and the executable for two.
+  Each writer returns the written length or negative required length.
+  A zero result from these nonempty writers means invalid input or a
+  failed allocation. Discard unpublished work on a trap.
+* Start `at_ordering_read_map` and pass the bytes to
+  `at_verify_link_map_order` with the name pool and span pairs. Return
+  1 means missing and 2 means inverted. Detail cells give the index
+  and the two addresses. Use message codes 7 and 8 respectively.
+  Return 3 rejects bad ABI input and 4 means failed allocation.

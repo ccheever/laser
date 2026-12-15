@@ -1,0 +1,17 @@
+pub fn test_ordering_candidate() -> bool:
+	var b: FixedArray[u8,128]=fixed_new()
+	let expected=b"\xff/.exact-order-12-18446744073709551615.order"
+	if at_ordering_candidate(dir: b"\xff/", pid: 12, nonce: 0xffffffffffffffff, edit dst: b.as_mut_slice().take_mut(expected.len-1))!=-as_i64(expected.len): return false
+	if b[0]!=0: return false
+	if at_ordering_candidate(dir: b"\xff", pid: 12, nonce: 0xffffffffffffffff, edit dst: b.as_mut_slice())!=as_i64(expected.len): return false
+	if not b.as_slice().eq_at(0,expected): return false
+	if at_ordering_constants(edit dst: b.as_mut_slice())!=((as_i64(4194304)<<32)|22): return false
+	if not b.as_slice().eq_at(0,b"EXACT_APPLE_ORDER_FILE"): return false
+	if at_ordering_args(path: b"\xff", edit dst: b.as_mut_slice())!=0: return false
+	return at_append_link_tail(suffix: true, path: b"\xff", edit dst: b.as_mut_slice())==0
+
+pub fn test_ordering_refused_dir() -> bool:
+	var buf: Arena[u8]=arena_new(1)
+	if at_ordering_dir(dir: b"xx", edit buf:): return false
+	var tiny: FixedArray[u8,21]=fixed_new()
+	return at_ordering_constants(edit dst: tiny.as_mut_slice())==-22 and tiny[0]==0
