@@ -7,7 +7,7 @@ web_markup_row and the other writers described in [README](README.md).
 The host retains no K pointer. K Markdown shares one native library and text module
 with web. Its published Piece adapter forwards to that same library. The lead's assembler joins chunks, bindings,
 sanitize and shapes. The sanitizer supplies ct_admit_url_scheme. The linked adapter uses web_bindings_style
-for the numeric style bit. The URL parser still resolves relative references. The joined test feeds K declarations into
+for the numeric style bit. Plain relative paths, fragments and queries resolve in K. The URL parser handles possible schemes, authorities and preprocessing. The joined test feeds K declarations into
 web_check_chunk_ratchets. The binding-group reader does not currently
 export runtime_id or fixed_value. The derives group now exports web_derives_indices. The caller must
 provide the matching selection, sorted read set and reached slots. The

@@ -1,0 +1,67 @@
+# Response to the independent web shapes audit
+
+The audit examined 7ed7c602af on compiler 91ed8193. The revision uses
+335a4d4504eec71fe52b2eec6c4cfcbad0c7b039 and the same Exact3 reference.
+The audit confirmed all eight rows. No row moves above rung 2.
+
+## F1 through F3, accepted factory mutations
+
+I reproduced all three survivors on the original 4,044 rows before changing
+the replay data. The differential check now rebuilds each reported edit in
+a separate Wasm library. It requires an assertion at that operation.
+A build failure or an assertion in another operation does not qualify.
+See [the fault definitions](oracle/seeds.py) and
+[the Rust edge probes](oracle/edges.rs).
+
+| Finding | Coverage added | First observed mutant difference |
+|---|---|---|
+| F1, m07 | Forwarded calls with fewer, equal and more curried values than parameters. The reported arity 1 with a, b, c now checks all three arguments forwarded to $f[0]. | Op 21 returned 28 bytes where the first failing Rust case required 30. |
+| F2, m09 | Def 0 with the only slot at index 0, later matches, no match and empty slot lists. The reference calls the pinned def_has_slot predicate. | Op 24 returned D0000 in place of D0010. Length alone would miss this. |
+| F3, m17 | Numeric LoadDerive at the first instruction, later, absent and nonnumeric, including the left/x Px example. The printer and the preliminary guard are checked separately. | Op 20 returned zero bytes where Rust wrote 34. |
+
+## F4, original bodies passing the linked tests
+
+The capture trace and linked execution now have different evidence. Only
+a successful native return through the linked bridge counts. The trace
+checks the Rust caller's file for each operation, records a byte under a
+mutex and starts empty for each Cargo job. The nine library tests must
+exercise both view stages and the application factory operations.
+The report includes zero counts for unused operations. The dedicated
+printer vectors exercise numeric CSS independently of app coverage.
+The control copies both original Rust bodies back, verifies their bytes,
+runs the same nine library and eight markup cases, and requires that
+the runtime gate reject the result even when Cargo succeeds. See
+[the gate](oracle/live.py) and [the linked trace](oracle/adapter/live_calls.rs).
+
+## Limits and adversarial inputs
+
+* The first wide arm vector failed against the old writer with -3
+  instead of the 206 bytes returned by Rust. The probe seeds an existing
+  vector length in the pinned Rust method and retains its string formatting.
+  The next serial, increments and decimal formatting now use u64. Both
+  the arm and slot writer carry high bits beside an existing boolean.
+  Inputs straddle the u32 boundary and include a 45-bit shift.
+* The JS bridge for the two complete rows sends large fields by index.
+  K writes the template and decides the field order, quoting, declaration
+  boundaries and callbacks. The bridge copies the referenced text after
+  splitting a frame. Replacements are never scanned for further handles.
+  Quoted names use K fragments with a two-byte lookbehind extended to a
+  scalar boundary. Each applicable vector also takes this path with
+  four-byte chunks. The length checks exercise both sides of 2^32 and
+  the ten-digit frame ceiling without allocating a four-GiB test result.
+  Raw ABI slices, the number of field handles and the unexpanded template
+  must still fit u32. Large aggregate payloads in the three partial rows
+  remain a separate limit. No multi-GiB allocation was measured.
+* The independent finite-name distribution is now part of the generated
+  comparison. It uses seed 0x5eeda17100000001, C0 controls, script escapes,
+  Unicode separators, non-ASCII text, empty values and internal names.
+  The expected bytes use crate::resource::quote. The original document,
+  path, activation and invalid UTF-8 comparisons continue to run.
+
+## N1 and N2
+
+The unfiltered web and dependent suites remain mandatory. A matching
+stock failure still fails the command. The base check reads vendor/base
+without --write and requires a byte match to snapshot 006. The stale
+list has no shapes entry. RUST_TREE selects the reference checkout.
+The replay command requires no Rust source or generated Rust tables.
