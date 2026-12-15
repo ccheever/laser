@@ -3,10 +3,12 @@
 The combined native test uses K for named lines, style, repeat plans,
 track calculations, sizing and fourteen geometry helpers. The repeat
 tests send all four width offers through the K copy count before K
-expands the template. Standalone checks also cover the geometry
-constructors, bounded tree walk and placement edge arithmetic. Rust
-still drives these parts of the solver, including child order, search,
-occupancy, frame state, lane updates, patches and publication.
+expands the template. Placement uses K for line resolution, checked
+extents, the occupancy store, and 64-cell probe and mark batches.
+The frame owns each placement session through terminal clear and
+retirement. Rust still controls ordering, group and cursor selection,
+coverage, frame state, lane updates, patches and publication. The geometry
+constructors and bounded tree walk have standalone checks.
 
 See [coverage](coverage.csv), the [ownership plan](PLAN.md), the
 [launcher assignments](GROUPS.tsv) and [results](research.md).
@@ -49,18 +51,19 @@ Calls beyond the adapter's representable sizes and cross-thread sharing
 are outside the evidence. Rust handles ABI messages, allocation of the
 generated session shell and temporary transfer buffers, string conversion,
 Debug formatting and the host handle's lifetime. Only the scratch overlay
-installs the five Rust module replacements and geometry helpers. Generated bindings compile as a
+installs the five module replacements and the partial geometry and
+placement adapters. Generated bindings compile as a
 separate crate to preserve the unsafe-code ban.
 
 Scaffolding line counts exclude vectors, generated bindings and evidence.
-The shell launchers are counted separately. No scaffolding counts as ported code.
+The shell launchers add 54 lines. No scaffolding counts as ported code.
 
 | Directory | Rust harness | Python | K harness | JS | Rust adapters |
 |---|---|---|---|---|---|
-| oracle | 728 | 591 | 57 | 21 | 217 |
-| geometry/oracle | 620 | 183 | 227 | 35 | 197 |
+| oracle | 735 | 704 | 95 | 21 | 217 |
+| geometry/oracle | 628 | 183 | 236 | 35 | 197 |
 | tracks/oracle | 805 | 411 | 257 | 15 | 419 |
-| place/oracle | 383 | 165 | 52 | 0 | 123 |
+| place/oracle | 532 | 245 | 84 | 27 | 229 |
 | sizing/oracle | 505 | 362 | 181 | 18 | 289 |
 
 ## Public interface

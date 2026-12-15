@@ -165,3 +165,20 @@ owner archive changes even when Cargo sees the same binding package.
 Pass an isolated --target-dir to the overlay builds in
 oracle/integration.py. The root runner uses a fresh target in its sizing
 stage until the script does this itself. The joint adapter passed.
+
+## Merge ff3c572c6
+
+The integration branch now has the same twelve path assignments and both
+staffed handoffs. The joined native build checked the 30 shared records
+and 198 fields, with 1,558 approved and 652 residual sites in the
+production archive. No new schema change was requested. The lead's
+runner still needs the staged unit order, tracks link flag and isolated
+sizing target described above. The two additional ignored tests exercise
+a passing cancellation case and the same uncached-seed failure in the
+reference and candidate. Keep the ordinary ignored count separate.
+
+## sizing, follow-up
+
+Running the identical failed overlay with an isolated CARGO_TARGET_DIR
+restored 65 grid and 192 block passes, with 21 ignored in block. It
+needed no Rust or K edits. Preserve this isolation across compiler rolls.

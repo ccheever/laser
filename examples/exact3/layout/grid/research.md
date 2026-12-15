@@ -335,13 +335,13 @@ the private fields used for the adapter. The pinned shipping grid source
 is the Rust comparison. Both builds use rustc -O, abort and thin LTO.
 K uses Lean release archives and includes the session and call overhead.
 
-The [paired samples](oracle/joined-solve.csv) show 22.50% slower median
+The [initial paired samples](oracle/baselines/initial-join/joined-solve.csv) show 22.50% slower median
 elapsed time with the K replacements, with ranks 4 and 12 at 20.97% and
 30.80%. The Rust repeat control ranged from -10.81% to +28.38% at those
 ranks. The shared host was busy. Median peak process RSS was 3,883,008
 bytes in both arms, three launches each. This result supports retaining
 Rust. Recheck the integrated workload after profiling the session calls
-and table serialization. See the [summary](oracle/joined-solve.json).
+and table serialization. See the [initial summary](oracle/baselines/initial-join/joined-solve.json).
 
 ### Mutation checks and placement ownership
 
@@ -372,3 +372,51 @@ Cargo fingerprints in the standalone sizing adapter. It failed with
 methods, including method13. A fresh target for the joint overlay passed
 all tests. The staged sizing script now gets a separate Cargo target.
 This does not change any Rust input, assertion or K implementation.
+
+### Integrated rerun with the occupancy owner
+
+The same drivers ran again at 3514415a1, on the compiler identified by
+the update 2 deployment note and resolved with git rev-parse from
+origin/compiler-next. At the time of measurement, the environment still
+printed the preceding pin. The arena regression check confirmed the new
+behavior. The host was shared. Each row gives the paired change in time
+for K, rank 4 through rank 12 of 15, and the median peak RSS of three
+separate process launches in bytes. Lower is better.
+
+| Workload | Change | Ranks 4 to 12 | Rust RSS | K RSS |
+|---|---:|---:|---:|---:|
+| [Repeat template and lookup](oracle/repeat-template.csv) | -26.87% | -30.08 to -12.61% | 3080192 | 2736128 |
+| [Block edit](oracle/block.csv) | +10.07% | -5.73 to +30.30% | 5095424 | 5144576 |
+| [Alignment](geometry/oracle/alignment.csv) | +204.07% | +110.03 to +208.84% | 2605056 | 2605056 |
+| [Geometry substitutions only](geometry/oracle/solve.csv) | +5.68% | +4.15 to +6.24% | 3817472 | 3866624 |
+| [Joined grid solve](oracle/joined-solve.csv) | +26.29% | +15.75 to +33.77% | 3817472 | 3833856 |
+
+The [line call](place/oracle/bench.csv) took 144.32% longer at the median
+of ten pairs. It includes the ABI transition. The integrated solver
+compares the same 16 children, work credit and final geometry. The joined
+run still includes the Rust phase machine. Profiles and a parity result
+are outstanding. Keep Rust in production.
+
+### Supplemental fault sample
+
+[kmutate output](oracle/mutation-sample.tsv) covers all 19 production
+files under names, geometry and place. Four faults per file, seed 1,
+produced 75 refusals and one equivalent change. The [reason](mutation-survivors.tsv)
+is that conversion of the exact clamp value is the same as returning
+the clamp. The sample supplements the deterministic faults checked on
+every run. It is not exhaustive. Two staffed groups maintain separate
+mutation suites.
+
+Run kmutate from the grid directory with --root . --max 4 --jobs 1
+--seed 1 and --run set to the command in this table. Each command uses
+the working copy supplied by kmutate. The documented lane environment
+precedes each invocation. The owner command under names also runs the
+Rust probes, stress checks and lifecycle cases.
+
+| File | Command |
+|---|---|
+| names/owner.lsrk | python3 oracle/recheck.py owner |
+| Other names sources | python3 oracle/recheck.py names |
+| Geometry sources | python3 oracle/recheck.py geometry |
+| place/owner.lsrk | ./place/check.sh owner |
+| Other place sources | python3 oracle/recheck.py place |

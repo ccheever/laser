@@ -1,11 +1,12 @@
 {
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "commands": [
     "$LASER build $WORK/geo.lsrk --lean --release --static-lib $WORK/abi/libgeo.a --emit-abi $WORK/abi --json",
     "rustc --version",
-    "printenv K_PIN",
+    "printenv GRID_COMPILER_COMMIT",
+    "printenv EXACT3_PIN",
     "cargo build --offline --locked --release -p exact-layout-grid --message-format=json",
     "rustc $WORK/src/lib.rs --edition=2021 -O -Cpanic=abort -Clto=thin -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout/117d58a1bd606e96/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout-unit/8115c832df757362/out -Ldependency=$CARGO_TARGET_DIR/release/build/foldhash/e6c3994fefb0873d/out -Ldependency=$CARGO_TARGET_DIR/release/build/hashbrown/f1900028538c59f7/out --extern=exact_layout=$CARGO_TARGET_DIR/release/build/exact-layout/117d58a1bd606e96/out/libexact_layout-117d58a1bd606e96.rlib --extern=exact_layout_grid=$CARGO_TARGET_DIR/release/libexact_layout_grid.rlib -o $WORK/harvest",
     "$WORK/harvest",
@@ -55,24 +56,25 @@
     "$LASER test $WORK/mutant.lsrk --json",
     "$LASER test $WORK/mutant.lsrk --json",
     "$LASER test $WORK/mutant.lsrk --json",
+    "$LASER test $WORK/mutant.lsrk --json",
     "$LASER test $WORK/mutant.lsrk --json"
   ],
   "rung3": "See ../evidence.json for integrated bypasses",
   "rung1": {
-    "approved": 924,
+    "approved": 930,
     "residual": 216,
-    "source_sha256": "915ebe075a4a9d8b1fb1ce7d37229b842cee359281e57360074bd289f38729e2"
+    "source_sha256": "c01be2314eb329b3716b84877600066f30a69e4447ce6e5962ec818c9b10c9cf"
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rung2": {
-    "vectors": 10350,
+    "vectors": 10360,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "tests": 21,
-    "wasm": 10350,
+    "tests": 22,
+    "wasm": 10360,
     "rejected": [
       "as_self\tvalue==LA_ALIGN_ITEMS_FLEX_START\tvalue==LA_ALIGN_ITEMS_FLEX_END",
       "justify_content\tvalue==LA_JUSTIFY_CONTENT_FLEX_END\tvalue==LA_JUSTIFY_CONTENT_CENTER",
@@ -117,8 +119,9 @@
       "natural\tif level==0 or (display!=LA_DISPLAY_BLOCK\tif level==1 or (display!=LA_DISPLAY_BLOCK",
       "natural\tif (parent&2)==0 or not independent\tif (parent&2)!=0 or not independent",
       "natural\tif final_leaf: return (left<<1)|1\tif not final_leaf: return (left<<1)|1",
-      "natural\tif column and nodes[base+28]\tif not column and nodes[base+28]"
+      "natural\tif column and nodes[base+28]\tif not column and nodes[base+28]",
+      "stretch_bits\tif mode==LA_WRITING_MODE_SIDEWAYS_LR: mode=LA_WRITING_MODE_VERTICAL_LR\tif false: mode=LA_WRITING_MODE_VERTICAL_LR"
     ],
-    "vector_sha256": "55027d79a444f34b9f0738b01c40372734ce0c5cf7df744dfdcdca73cbd7e8f6"
+    "vector_sha256": "d63cfd0b115be4ac8eb8840020633ebb4aa3fc69c886ea5466f6ad026d332162"
   }
 }
