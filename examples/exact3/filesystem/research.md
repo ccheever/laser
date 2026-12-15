@@ -40,3 +40,11 @@ harvest passed 1 library and 18 binary tests including seeded cases.
 The racing test records calls without snapshots because a pathname
 snapshot cannot track a held descriptor through atomic exchanges.
 Direct library-only cases also require live adapter tests.
+
+[observed] 121 pre-retention responses and resulting disk images matched.
+The first vector test failed "FAIL test_fs_vector_0: pilot=Ok(0)
+arm1=`test_fs_vector_0 0 0` arm2=`test_fs_vector_0 0 0`". A diagnostic
+returned 100001 (grow request). Reserving the actual completed read
+length and sizing the harness for the largest body gave 126/126 across
+the three arms. The harness stores OS-provided byte ranges and completion
+rows, never the derived K workspace. Rust produces the expected replies.
