@@ -67,6 +67,9 @@ fn more() {
         words.push(StyleId::ALL[seed as usize % StyleId::ALL.len()].name());
     }
     for (i, word) in words.into_iter().enumerate() {
+        if let Err(reason) = style_property(word) {
+            println!("pub fn test_es_word_error_{i}() -> bool:\n\treturn es_word_error(s: {}, expected: {})",literal(word.as_bytes()),literal(reason.as_bytes()));
+        }
         let mut near = [0; 3];
         let id = match style_property(word) {
             Ok(id) => id as u32,

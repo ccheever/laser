@@ -2,14 +2,24 @@ pub fn test_es_property_0() -> bool:
 	return es_name(s: b"opacity", id: 48, a: 0, b: 0, c: 0)
 pub fn test_es_property_1() -> bool:
 	return es_name(s: b"text_color", id: 75, a: 0, b: 0, c: 0)
+pub fn test_es_word_error_2() -> bool:
+	return es_word_error(s: b"tEST-ID", expected: b"`tEST-ID` is a property, not a style; choose a schema style property")
 pub fn test_es_property_2() -> bool:
 	return es_name(s: b"tEST-ID", id: 256, a: 0, b: 0, c: 0)
+pub fn test_es_word_error_3() -> bool:
+	return es_word_error(s: b"opac", expected: b"no schema style property `opac`; near names: opacity, top, cx")
 pub fn test_es_property_3() -> bool:
 	return es_name(s: b"opac", id: 257, a: 48, b: 24, c: 108)
+pub fn test_es_word_error_4() -> bool:
+	return es_word_error(s: b"z", expected: b"no schema style property `z`; near names: r, x, y")
 pub fn test_es_property_4() -> bool:
 	return es_name(s: b"z", id: 257, a: 110, b: 112, c: 113)
+pub fn test_es_word_error_5() -> bool:
+	return es_word_error(s: b"", expected: b"no schema style property ``; near names: r, x, y")
 pub fn test_es_property_5() -> bool:
 	return es_name(s: b"", id: 257, a: 110, b: 112, c: 113)
+pub fn test_es_word_error_6() -> bool:
+	return es_word_error(s: b"#", expected: b"no schema style property `#`; near names: r, x, y")
 pub fn test_es_property_6() -> bool:
 	return es_name(s: b"#", id: 257, a: 110, b: 112, c: 113)
 pub fn test_es_property_7() -> bool:
