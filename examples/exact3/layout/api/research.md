@@ -1301,3 +1301,27 @@ report that no_leaf linked lines::LineRecord. The release examples
 depend on the workspace profile. Set CARGO_PROFILE_RELEASE_LTO=false
 only when producing an rlib for a separate rustc invocation. Rechecking
 the original release examples and the two 112-test suites passed.
+
+### Host record slice on 91ed8193
+
+A read-only Slice[LaSample] now works on both targets. The native
+binding still takes &[LaSample]. Replaced the benchmark slab and
+its view with a local numeric record and a slice. For the Wasm check
+the Rust driver writes each of its 1,024 rows, the original single-row
+answers and the whole checksum outside the timed interval. The module
+matched every answer and the batch sum of 8679704305204764678.
+A separate local Arena[u8] probe filled initialized bytes, edited the
+borrowed slice and summed a read-only loan. Its three-arm test and
+four direct Wasm cases passed. No production arena handle crosses the
+ABI in either check.
+
+The first new benchmark build failed to get the LLVM bitcode section
+from an rlib built without LTO. This driver passes -Clto=thin, so
+build its own rlib with the same thin-LTO profile. The other plain
+rustc consumers still use standalone objects. See the [samples](oracle/host-update5-samples.csv)
+for 15 rotating triplets of 1,048,576 calls per arm. Median times in
+nanoseconds were 5,544,413 for stock Rust, 4,254,207 for K and
+5,651,765 for repeated Rust. The paired K differences at ranks
+3, 8 and 13 were -31.12%, -23.78% and -22.03%. The host recorded
+zero allocated bytes per timed arm and the input occupied 40,960
+bytes. Load average was 135.69. These are local baseline data.

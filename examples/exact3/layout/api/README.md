@@ -1447,7 +1447,10 @@ Set LA_FIXTURES to the directory containing the four streams from the
 full check if it differs from CARGO_TARGET_DIR/layout-api.
 
 Run `./check.sh bench` for the one optional host workload. It prints raw
-paired samples and writes CARGO_TARGET_DIR/layout-api/samples.csv. See [research](research.md).
+paired samples and writes CARGO_TARGET_DIR/layout-api/samples.csv.
+The Rust driver also exports its original inputs and results after the
+timed interval. The Wasm check reads the same record slice and compares
+each row and the complete batch. See [research](research.md).
 
 ### Scaffolding excluded from coverage
 
@@ -1456,9 +1459,9 @@ paired samples and writes CARGO_TARGET_DIR/layout-api/samples.csv. See [research
 | check.sh, oracle/wasm-cc.sh | 38 |
 | oracle/*.rs excluding bench.rs | 1266 |
 | oracle/*.py excluding bench.py | 1630 |
-| oracle/*.lsrk and oracle/*.mjs excluding bench.lsrk | 1892 |
+| oracle/*.lsrk and oracle/*.mjs excluding bench files | 1892 |
 | oracle/adapter sources | 1305 |
-| oracle/bench.rs, bench.py, bench.lsrk | 172 |
+| oracle/bench.rs, bench.py, bench.lsrk and bench.mjs | 218 |
 | oracle/storage sources | 1650 |
 | core/tests.lsrk | 588 |
 
