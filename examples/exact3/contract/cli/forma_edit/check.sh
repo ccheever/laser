@@ -19,6 +19,7 @@ fi
 if [[ "${1:-}" == trace ]]; then shift; exec python3 -u oracle/trace.py "$@"; fi
 if [[ "$#" -eq 0 ]]; then
     result=0
+    env -u RUST_TREE -u EXACT3_BASE python3 -u oracle/standalone.py || result=$?
     python3 -u oracle/check.py || result=$?
     python3 -u oracle/trace.py --suites || result=$?
     exit "$result"
