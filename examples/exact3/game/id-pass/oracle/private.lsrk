@@ -214,3 +214,15 @@ fn audit_strided_rows() -> bool:
 	let src=b"\x01\x02\x03\xffxx\x09\x08\x07\xffyy"
 	let n=idp_unpack(raw: src, edit dst: packed.as_mut_slice(), pitch: 6, width: 1)
 	return n==8 and packed.as_slice().eq_at(0,b"\x01\x02\x03\xff\x09\x08\x07\xff")
+
+fn audit_report_limits() -> bool:
+	if idp_bin_words(715827882)!=4294967293 or idp_bin_words(715827883)!=0: return false
+	var dst: FixedArray[u8, 4]=fixed_new()
+	if idp_unpack(raw: b"abcd", edit dst: dst.as_mut_slice(), pitch: 3, width: 1)!=0: return false
+	if idp_unpack(raw: b"abcd", edit dst: dst.as_mut_slice(), pitch: 5, width: 1)!=0: return false
+	if idp_unpack(raw: b"abcd", edit dst: dst.as_mut_slice(), pitch: 4, width: 1)!=4: return false
+	let t=IdpTable(ranges: 4294967290, names: 4294967294, rows: 4294967291, keys: 4294967285)
+	if idp_table_credit(t:, producer: true, bytes: 1, accepted: true).names!=4294967295: return false
+	if idp_table_credit(t:, producer: true, bytes: 2, accepted: true).ranges!=t.ranges: return false
+	if idp_table_credit(t:, producer: false, bytes: 1, accepted: true).keys!=4294967295: return false
+	return idp_table_credit(t:, producer: false, bytes: 2, accepted: true).rows==t.rows
