@@ -1,2 +1,2 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-cli/op/src/lib.rs,376,src,untouched,0,,Interface specified
+cli/op/src/lib.rs,376,src,partial,1,json.lsrk diag.lsrk request.lsrk envelope.lsrk,Record and outcome projections pending
