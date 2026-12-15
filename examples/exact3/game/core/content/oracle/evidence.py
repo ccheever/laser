@@ -1,6 +1,7 @@
 """Issue the receipt only after unmodified tests and the replay agree."""
 import csv
 import hashlib
+import subprocess
 import json
 import os
 from pathlib import Path
@@ -11,6 +12,9 @@ receipt=json.loads(Path("differential.json").read_text())
 assert Path('vectors').read_bytes()==Path('adapter-vectors').read_bytes()
 receipt['rung2']['wasm_calls']=int(Path('wasm.count').read_text())
 assert receipt['rung2']['wasm_calls']==108
+delivery=int(subprocess.check_output(['node',group/'oracle/delivery.mjs'],text=True))
+receipt['rung2']['delivery_wasm_calls']=delivery
+print("Wasm delivery calls",delivery)
 receipt['rung2']['native_decimal_calls']=int(Path("decimal.count").read_text())
 assert receipt['rung2']['native_decimal_calls']==16384
 receipt["rung2"]["isolated_bounds_checks"]=int(Path("bounds.count").read_text())
@@ -19,7 +23,7 @@ receipt["rung2"]["isolated_bounds_mutations"]=sum(
     for i,name in enumerate(["row_bounds","bake_bounds","capacity","capacity"],1))
 assert receipt["rung2"]["isolated_bounds_mutations"]==4
 receipt["rung2"]["additional_commands"]=[
-    "node oracle/wasm.mjs",
+    "node oracle/wasm.mjs", "node oracle/delivery.mjs",
     "rustc --edition 2021 -O -Lnative=$TMPDIR -lstatic=content oracle/decimal.rs && ./decimal",
     "rustc oracle/codecs.rs against the unmodified exact-game-core rlib",
     "oracle/generated.sh against the unmodified exact-game-core rlib",
