@@ -48,7 +48,7 @@ def render(kind,x,y):
         lines+=['var totals: FixedArray[u64, 3]=fixed_new()']
         for i,(size,ids) in enumerate(actual):
             lines+=array(ids,'keys'+str(i))
-            lines+=[f'var slots{i}: FixedArray[u64, {len(ids)}]=fixed_new()',f'let k{i}=ec_changed(rows: keys{i}.as_slice(), edit slots: slots{i}.as_mut_slice())',f'if k{i}!={[v for v in y["pub"] if v][i]}: return false',f'if ec_batch(found: true, blocked: {truth(blocked)}, probe: false, bytes: {size}, changed: k{i}, edit totals: totals.as_mut_slice())!={1+int(blocked)}: return false']
+            lines+=[f'var slots{i}: FixedArray[u64, {2*len(ids)}]=fixed_new()',f'let k{i}=ec_changed(rows: keys{i}.as_slice(), edit slots: slots{i}.as_mut_slice())',f'if k{i}!={[v for v in y["pub"] if v][i]}: return false',f'if ec_batch(found: true, blocked: {truth(blocked)}, probe: false, bytes: {size}, changed: k{i}, edit totals: totals.as_mut_slice())!={1+int(blocked)}: return false']
         if rows:
             lines+=['var found=false']+[f'if ec_row_text(turn: {turn}, s: {literal(t)}): found=true' for t in y['texts']]
             lines+=[f'if ec_rows_check(turn: {turn}, n: 10, found:, changed: totals[1])!=0: return false']
@@ -60,6 +60,25 @@ tests={}
 for i,line in enumerate(Path('oracle/vectors.jsonl').read_text().splitlines()):
     kind,x,y=json.loads(line)
     tests[f'{kind}_{i}']=render(kind,x,y)
+    if kind=='summary':
+        # Rust Values are unordered objects. Serialize the oracle's fields in
+        # the documented writer order so all arms check the entire payload.
+        values=['instructions','wall_ns_median','wall_ns_min']
+        layout=['repetitions',*values,'revisions','changed_nodes','revision_bytes','reads','writes',
+                'phases','read_names','write_names','publication_changed_nodes']
+        assert set(layout)==set(y)
+        ordered={k:y[k] for k in layout}
+        ordered['phases']=[{k:r[k] for k in ['name',*values]} for r in y['phases']]
+        want=json.dumps(ordered,separators=(',',':')).encode()
+        names=[r['name'] for r in y['phases']]+y['read_names']+y['write_names']
+        strings=b''.join(struct.pack('<I',len(v.encode()))+v.encode() for v in names)
+        meta=[y[k] for k in ['repetitions','revisions','changed_nodes','revision_bytes','reads','writes']]
+        meta.extend([len(y['read_names']),len(y['write_names'])])
+        size=3*(1+len(y['phases']))
+        tests[f'report_{i}']=(array(x)+array(meta,'meta')+array(y['publication_changed_nodes'],'pubs')+
+            [f'var stats: FixedArray[u64, {size}]=fixed_new()', f'var scratch: FixedArray[u64, {meta[0]}]=fixed_new()',
+             'if not ec_summary(rows: a.as_slice(), edit scratch: scratch.as_mut_slice(), edit dst: stats.as_mut_slice()): return false']+
+            exact(f'ec_report(meta: meta.as_slice(), stats: stats.as_slice(), pubs: pubs.as_slice(), names: {literal(strings)}, edit d: buf.as_mut_slice())',want))
     if kind=='drive':
         for payload in y['bodies']:
             if payload[0]=='[':
