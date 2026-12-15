@@ -43,3 +43,8 @@ messages. The three-arm replay now runs 526 vectors and rejects 17
 mutations. The overflow vectors omit unused tails following counts.
 The adapter materializes record tapes on both sides. It proves the
 forwarding boundary and makes no integrated performance claim.
+
+The base decimal code is vendored unmodified from the same tree as
+base/text. SVG numeric tokens are parsed directly into single precision.
+The private helpers for view box, aspect, length and dashes are extracted
+verbatim from the Rust source by prepare.py for harvesting.

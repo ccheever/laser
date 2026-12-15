@@ -15,3 +15,8 @@ length	let two: f32=2.0	let two: f32=3.0
 alias	shared=true	shared=false
 refusal	dst[pos]=59	dst[pos]=58
 diagnostic	 nodes (limit 65535)	 nodes (limit 65534)
+align-axis	code=1+x+3*y	code=1+y+3*x
+px	end-=2	end-=1
+box	n>=2 and f32_from_bits	n>=1 and f32_from_bits
+repeat	n%2==0: return n	n%2==1: return n
+numeric	let value=f64_to_f32(v)	let value=f64_to_f32(-v)
