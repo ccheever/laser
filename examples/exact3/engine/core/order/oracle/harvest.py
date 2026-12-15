@@ -26,3 +26,9 @@ def prepare(rust, group, generated, run):
     shutil.copyfile(rust/"engine/core/src/splices.rs", "splices.rs")
     with Path("splices.rs").open("a") as f:
         f.write('\ninclude!("release.rs");\n')
+native_cases+=["occupancy","rope_boundaries"]
+focus_keys["rope"].append("rope_boundaries")
+focus_keys["storage"].append("occupancy")
+focus_keys["balance"].append("occupancy")
+native_cases.append("origin_edit")
+focus_keys["splices"].append("origin_edit")

@@ -25,3 +25,12 @@ fonts/start.lsrk	38	<	<=	At equality the same binary32 word is written. Accepted
 order/rank.lsrk	63	>=	>	At equality selection falls through all children. Their widths sum to the requested rank. The descent ends at id zero and returns the same bounds error.
 order/rank.lsrk	63	or	and	Disabling the early return leaves the same bounds error after a scan of the root. The root counts equal the sums of entries in a published tree. No counters or state are written.
 order/rank.lsrk	63	(rendered and rank>=t.rendered) or (not rendered and rank>=t.count)	false	As above, the whole block is skipped when residual rank is at least the sum of widths and the same bounds error is returned.
+order/storage.lsrk	41	row.present	true	Absent directory reads return value zero and nothing observes the flag after this helper.
+order/storage.lsrk	95	at>0xffffffff-CORE_ORDER_STRIDE	false	Arena element counts cannot exceed 2147483647 (docs/k-page-directory.md). Even the last possible starting offset plus 34 fits in u32.
+order/storage.lsrk	95	>	>=	The compared value 4294967261 exceeds the arena element limit.
+order/balance.lsrk	70	<	<=	At equality extra is zero. Copying the right entries to the same addresses changes no row.
+order/balance.lsrk	97	middle>n	true	When middle is at most n the half-open adoption range starting at n is empty. The helper only reads the valid header.
+order/balance.lsrk	97	>	>=	At equality the additional adoption range n to n is empty.
+order/balance.lsrk	99	<	<=	At equality the additional adoption range zero to zero is empty.
+style/border.lsrk	17	<	<=	The extra assignment sets the integer one to one.
+style/border.lsrk	26	(presence&16)!=0	false	The only caller filters out role ink before passing the presence word to this private helper.

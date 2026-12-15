@@ -41,3 +41,22 @@ pub fn test_core_order_rotations() -> bool:
 	let leaf=core_rope_leaf(edit nodes: short, kind: CORE_ROPE_BASE, offset: 5, size: 7)
 	let split=core_rope_replace(edit nodes: short, root: leaf, index: 2, count: 1, replacement: 0)
 	return short.len==2 and split.left==CORE_ROPE_REFUSED and split.right==CORE_ROPE_REFUSED
+
+pub fn test_core_order_rope_boundaries() -> bool:
+	facets no_gc, fuel
+	var nodes: Arena[CoreRopeNode]=arena_new(0)
+	let a=core_rope_leaf(edit nodes:, kind: CORE_ROPE_NEW, offset: 0, size: 2)
+	let b=core_rope_leaf(edit nodes:, kind: CORE_ROPE_BASE, offset: 17, size: 5)
+	let root=core_rope_fork(edit nodes:, a:, b:)
+	if nodes.at(root-1).first!=17 or nodes.at(root-1).after!=22: return false
+	let part=core_rope_split(edit nodes:, root:, at: 2)
+	if part.left!=a or part.right!=b or nodes.len!=3: return false
+	let refused=CORE_ROPE_REFUSED
+	if core_rope_join(edit nodes:, a: refused, b:)!=refused: return false
+	if core_rope_join(edit nodes:, a:, b: refused)!=refused: return false
+	if core_rope_balance(edit nodes:, a: refused, b:)!=refused: return false
+	if core_rope_balance(edit nodes:, a:, b: refused)!=refused: return false
+	let cut=core_rope_replace(edit nodes:, root:, index: 1, count: 2, replacement: refused)
+	if nodes.len!=3 or cut.left!=refused or cut.right!=refused: return false
+	let lost=core_rope_replace(edit nodes:, root: refused, index: 1, count: 1, replacement: b)
+	return nodes.len==3 and lost.left==refused and lost.right==refused

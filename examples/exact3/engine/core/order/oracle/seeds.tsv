@@ -57,3 +57,10 @@ retire	if nodes.len>refs.len or refs.at(nodes.len-1)!=0: return true	if nodes.le
 split_budget	if id==0: return CORE_ALLOCATION_REFUSED	if false: return CORE_ALLOCATION_REFUSED
 contributions	if op==0: value.insert=children	if true: value.insert=children
 base	if index>logical: return CORE_OUT_OF_BOUNDS	if false: return CORE_OUT_OF_BOUNDS
+occupancy	if pos>0: pos-=1	if false: pos-=1
+occupancy	if h.logical>CORE_ORDER_FANOUT:	if h.logical>=CORE_ORDER_FANOUT:
+occupancy	if h.logical<CORE_ORDER_MIN:	if h.logical<=CORE_ORDER_MIN:
+occupancy	return walk.top==0	return walk.top!=0
+rope_boundaries	if x.retains==0: first=y.first	if false: first=y.first
+rope_boundaries	if pos==n:	if false:
+origin_edit	if p.moved!=CORE_ROPE_REFUSED:	if false:
