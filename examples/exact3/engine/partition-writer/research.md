@@ -123,3 +123,34 @@ a call. ABI word positions are private and unchecked for hostile inputs.
 The integrated tests are the safeguard against a misnumbered action.
 The per-module mutation samples are finite. They cannot demonstrate
 exhaustiveness or platform portability.
+
+## Mutation history
+
+The first writer sample accepted seven changes. Preserving an occupied
+slot's retry count is observable even when post returns Full. A trace of
+the earlier tag alone did not check that count. The other changes reached
+untested branches of Display. The new vectors compare bytes and lengths
+from Rust, including maximum integer widths. The first grant sample
+accepted a restore completion sent after a failed begin. A misuse check
+now asserts refusal. Two device mutations changed which fields were
+written to zero. Prefilling the descriptor with a nonzero sentinel
+detected both omissions.
+
+The final [sample](oracle/mutations.tsv) covers 40 changes in each of
+nine files. Of 360 seeded changes 358 were refused, with no timeouts.
+The two remaining changes and their equivalence arguments are in
+[mutation-survivors.tsv](mutation-survivors.tsv). These counts are from
+the per-file kmutate invocations during development. The separate 16
+hand-seeded changes in the normal check exercise named behavior on the
+assembled program.
+
+The long release sweeps run on separate directory copies. A secondary
+invocation of `python3 -B oracle/extended.py` during stock capture can
+overlap them. Its result is specific to the current capture directory,
+Rust and compiler pins, static library, bindings, adapter contents and
+command. The integration step consumes the result once. A fresh check
+removes the old capture and runs the sweep itself unless a concurrent
+invocation supplies that run's result. The ordinary and extended
+worker tests share neither stores nor writable source files during
+this overlap. The original seed harness's cwd probes run in the subprocess
+launched by their parent tests.

@@ -379,6 +379,7 @@ pub fn test_pw_lifecycle() -> bool:
 pub fn test_pw_device_requests() -> bool:
 	var names: FixedArray[u8,20]=fixed_new()
 	var meta: FixedArray[u32,10]=fixed_new()
+	for i in 0..<10: meta[i]=99
 	if pw_device_schema(edit meta: meta.as_mut_slice(),edit names: names.as_mut_slice())!=20: return false
 	if not pw_same(a: names.as_slice(),b: b"dev.exact.notesnotes"): return false
 	if meta[0]!=15 or meta[1]!=0x341c41ec or meta[2]!=7: return false

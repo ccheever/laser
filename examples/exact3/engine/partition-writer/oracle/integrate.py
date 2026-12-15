@@ -62,9 +62,9 @@ def integrate(commands,extended=True):
     device('k-device',commands)
     results['device_runs']=2
     if extended:
-        cmd='cargo test --locked --offline --release -p exact-partition-writer --lib -- --ignored --test-threads=2'
-        out=execute(cmd,'extended',commands)
-        n=int(re.findall(r'test result: ok\. (\d+) passed; 0 failed;',out)[-1])
+        import extended as optional
+        commands.append(optional.cmd)
+        n=optional.extended()
         assert n==results['exact-partition-writer']['ignored']
         results['extended']=n
         print('extended',n,flush=True)
