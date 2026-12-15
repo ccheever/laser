@@ -134,7 +134,7 @@ def pilot(ids, names, signature, source, run, work, binary, laser, count, start)
 
 
 def audit_mutations(names, signature, source, run, work, laser):
-    """Exercise the original six missed helper edits on the Rust replay."""
+    """Exercise the missed helper edits from both audits on the Rust replay."""
     import csv
     refused = []
     with open('oracle/audit.tsv') as f:

@@ -5,7 +5,7 @@ from pathlib import Path
 
 def package(run):
     meta = json.loads(run('cargo','metadata','--format-version=1','--manifest-path',
-                          'oracle/Cargo.toml','--offline','--locked'))
+                          'oracle/Cargo.toml','--offline','--locked',structured=True))
     return Path(next(p['manifest_path'] for p in meta['packages']
                      if p['name']=='libm' and p['version']=='0.2.16')).parent
 
