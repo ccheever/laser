@@ -1,0 +1,74 @@
+fn ct_dt_enter(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	let f=h[2]
+	let i=h[f+1]
+	let t=h[f]
+	let k=p[t]
+	h[f+4]=6
+	if i==0xffffffff:
+		if k==10: return ct_dt_record(p:,a:,b:,c:,edit h:,edit dst:)
+		if k==11: return ct_dt_variant(p:,a:,b:,c:,edit h:,edit dst:)
+		h[0]=ct_dt_zero(p:,b:,t:,pos: h[0],edit dst:)
+		return 0
+	h[1]+=1
+	if h[1]>16777216:
+		let pos=ct_dt_prefix(p:,h:,b:,c:,extra: b"",child: false,site: i,edit dst:)
+		return ct_ag_result(code: 12,n: ct_ag_put(edit dst:,pos:,s: b"static data exceeds the maximum node count (16777216)"))
+	if p[0]==2:
+		h[0]=ct_dt_str(s: a,pos: 0,edit dst:)
+		return 0
+	let tag=as_u32(a[i])
+	if tag==7:
+		let name=a.tail(i+5).take(ct_data_read(src: a,pos: i+1))
+		let row=ct_dt_find(p:,b:,key: name,start: 9+4*(p[2]+p[3]),count: p[4],stride: 5)
+		if row!=0:
+			let actual=p[row+2]
+			let cmp=ct_dt_compatible(p:,b:,actual:,want: t,edit work: h.tail_mut(f+14))
+			if cmp==2: return 0xffffffffffffffff
+			if cmp==0:
+				let pos=ct_dt_prefix(p:,h:,b:,c:,extra: b"",child: false,site: i,edit dst:)
+				return ct_dt_finish(pos:,code: 1,fmt: b"`data $a` has type `$b`, expected `$c`",x: name,y: b.tail(p[actual+1]).take(p[actual+2]),z: b.tail(p[t+1]).take(p[t+2]),w: b"",edit dst:)
+			let result=ct_dt_decode(s: d.tail(p[row+3]).take(p[row+4]),name:,c:,site: i,start: h[0],edit dst:)
+			if (result>>32)!=0: return result
+			h[0]=as_u32(result)
+			return 0
+	if (tag==8 and k==0) or (tag==9 and k==1):
+		h[f+4]=tag-4
+		return ct_dt_push(t:,i: i+5,kind: 0,index: 0,rule: 0,edit h:)
+	if k==7:
+		let inner=p[t+5]
+		if p[0]==0 and p[inner]==7:
+			let pos=ct_dt_prefix(p:,h:,b:,c:,extra: b"",child: false,site: i,edit dst:)
+			return ct_dt_finish(pos:,code: 3,fmt: b"nested option `$a` is not permitted",x: b.tail(p[t+1]).take(p[t+2]),y: b"",z: b"",w: b"",edit dst:)
+		if tag==0:
+			h[0]=ct_dt_scalar(v: plan_value_none(),pos: h[0],edit dst:)
+			return 0
+		if p[0]==1 and tag!=10: return ct_dt_mismatch(p:,h:,b:,c:,tag:,edit dst:)
+		if h[0]>=dst.len: return 0xffffffffffffffff
+		dst[h[0]]=5
+		h[0]+=1
+		return ct_dt_push(t: inner,i: i+5*p[0],kind: 0,index: 0,rule: 0,edit h:)
+	if k==8 or k==9: return ct_dt_array(p:,a:,b:,c:,edit h:,edit dst:)
+	if k==10: return ct_dt_record(p:,a:,b:,c:,edit h:,edit dst:)
+	if k==11 and p[0]==0:
+		let r=ct_dt_variant(p:,a:,b:,c:,edit h:,edit dst:)
+		if r!=0: return r
+		if tag==6: return ct_dt_keys(p:,h:,a:,b:,c:,row: h[f+9],edit dst:)
+		return 0
+	return ct_dt_literal(p:,a:,b:,c:,edit h:,edit dst:)
+
+@export_abi
+pub fn ct_data_eval(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	if h.len<17: return 0xffffffffffffffff
+	h[0]=0
+	h[1]=0
+	h[2]=0
+	let rule=ct_dt_ref(p:,b:,name: b.tail(p[7]).take(p[8]),field: b"",kind: 2)
+	let initial=ct_dt_push(t: p[1],i: 0,kind: 0,index: 0,rule:,edit h:)
+	if initial!=0: return initial
+	while h[2]!=0:
+		var r: u64=0
+		if h[h[2]+4]==0: r=ct_dt_enter(p:,a:,b:,c:,d:,edit h:,edit dst:)
+		else: r=ct_dt_next(p:,a:,b:,c:,edit h:,edit dst:)
+		if r!=0: return r
+		if h[0]==0xffffffff: return 0xffffffffffffffff
+	return as_u64(h[0])

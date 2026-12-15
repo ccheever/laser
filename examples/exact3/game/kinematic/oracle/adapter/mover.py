@@ -118,7 +118,14 @@ b=c.index('                            h\n',a)
 c=c[:a]+'''                            h.distance=k::kin_retract(kv(dir),kv(h.normal),h.distance,s.length,skin).unwrap();
 '''+c[b:]
 c=c.replace('s.stage!=1 || !has(self.seeds(),Seed::CeilingIgnored)','k::kin_stage_cast(s.stage,has(self.seeds(),Seed::CeilingIgnored)).unwrap()')
-c=c.replace('b.depth.total_cmp(&a.depth).then(a.entity.cmp(&b.entity))','k::kin_deeper(a.depth,b.depth,entity_key(a.entity),entity_key(b.entity)).unwrap().cmp(&0)')
+c=c.replace('use exact_game_core::data::{shared_sort_by_with, SortScratch};','')
+c=c.replace('type Lists = (Vec<Hit>, SortScratch, Vec<Entity>);',
+            'type Lists = (Vec<Hit>, HitScratch, Vec<Entity>);\n'+Path('oracle/adapter/hits.rs').read_text())
+c=c.replace('shared_sort_by_with(hits, sort, Hit::order);','sort.arrange(hits,false);')
+a=c.index('        let order: fn(&Hit, &Hit)')
+b=c.index('        hits.first().copied()',a)
+c=c[:a]+'        sort.arrange(hits,true);\n'+c[b:]
+assert c.count('sort.arrange(')==2 and 'shared_sort_by_with' not in c
 c=c.replace('h.depth > 0.0','k::kin_penetrates(h.depth).unwrap()').replace('h.depth <= 0.0','k::kin_clear(h.depth).unwrap()')
 c=c.replace('since != Some(marks.revision())','k::kin_body_refresh(since.is_some(),since.map_or(0,|r|r.0),marks.revision().0).unwrap()')
 c=c.replace('bodies.get(i).is_some() && colliders.get(i).is_none()','k::kin_body_gone(bodies.get(i).is_some(),colliders.get(i).is_some()).unwrap()')

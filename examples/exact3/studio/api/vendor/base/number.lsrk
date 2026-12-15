@@ -1,21 +1,6 @@
+from "fields.lsrk" import base_Decimal, base_Width
 // @ref LLP 0040#decimal-input — one parse yields either binary32 or
 // binary64 directly. A is_signed NaN stays integer bits across the call.
-record base_Decimal:
-	bits: u64
-	status: u32
-
-record base_Width:
-	p: u32
-	min_e: i64
-	max_e: i64
-	min_k: i64
-	max_k: i64
-	sign: u64
-	inf: u64
-	nan: u64
-	limit: u64
-	power: i64
-
 fn base_format_width(single: bool) -> base_Width:
 	if single:
 		return base_Width(p: 23, min_e: -149, max_e: 104, min_k: -46, max_k: 39, sign: 0x80000000, inf: 0x7f800000, nan: 0x7fc00000, limit: 16777216, power: 10)
@@ -329,7 +314,7 @@ fn base_read_decimal(s: Slice[u8], single: bool) -> base_Decimal:
 		if at==s.len: return base_bad_decimal()
 		let c=as_u32(s[at])
 		if c==43 or c==45: at=at+1
-		if at==s.len: return base_bad_decimal()
+		if s.len==at: return base_bad_decimal()
 		for j in at..<s.len:
 			let u=as_u32(s[j])
 			if u<48 or u>57: return base_bad_decimal()

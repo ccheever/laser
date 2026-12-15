@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+registry/launch.lsrk	16	1	and	or	refused	41	if completed==10 and ok: job[2]=1
+registry/launch.lsrk	17	1	not	(removed)	refused	35	if not ok or (completed==12 and occupied):
+registry/launch.lsrk	17	1	not ok or (completed==12 and occupied)	false	refused	39	if not ok or (completed==12 and occupied):
+registry/launch.lsrk	17	1	and	or	refused	49	if not ok or (completed==12 and occupied):
+registry/launch.lsrk	36	1	or	and	refused	31	if not ok and (prev!=2 or not absent): return 10
+registry/launch.lsrk	45	1	pid!=0	true	refused	36	if pid!=0: return 1

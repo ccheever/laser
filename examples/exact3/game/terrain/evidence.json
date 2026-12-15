@@ -1,7 +1,7 @@
 {
   "package": "exact-game-terrain",
-  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
-  "compiler_sha256": "9c2fd900f34e853cbd10a4bc7624514f1f39c4cfedaceb7aae3e16cc1631a66f",
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler_sha256": "188edfbe1ee7b6a7431f3b819ae9c5719d3f175851bedd9ead837aa2aa796b68",
   "host": "Linux-6.8.0-100-generic-x86_64-with-glibc2.39",
   "rungs": {
     "1": {
@@ -313,6 +313,11 @@
       "skipped": "tr_validate"
     },
     {
+      "command": "./through",
+      "code": 0,
+      "corrupted": "tr_center"
+    },
+    {
       "command": "laser test suite.lsrk",
       "code": 0
     },
@@ -590,11 +595,11 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "source_sha256": "07fcbc9389929bfacd20b437ef94fce4617fa91c15d7d5fe8a3410aef5129569",
   "adapter_vectors_equal": true,
-  "producer_report": "deadline None\ntotals Totals { records: 1, draws: 0, passes: 1, bytes_uploaded: 0 }",
+  "producer_report": "deadline None\nheld deadline Some(18446744073709551615)\ntotals Totals { records: 1, draws: 0, passes: 1, bytes_uploaded: 0 }\nscheduled Totals { records: 1, draws: 1, passes: 1, bytes_uploaded: 0 }\nscheduled Totals { records: 1, draws: 0, passes: 1, bytes_uploaded: 0 }\nscheduled Totals { records: 1, draws: 1, passes: 1, bytes_uploaded: 0 }",
   "adapter_controls": {
     "tr_center": "output",
     "tr_default": "exit",
-    "tr_draw": "missing call",
+    "tr_draw": "output",
     "tr_elevation": "output",
     "tr_encode": "output",
     "tr_mesh": "output",
@@ -602,11 +607,14 @@
     "tr_pack": "output",
     "tr_patch": "output",
     "tr_register": "exit",
-    "tr_report": "missing call",
+    "tr_report": "unchanged",
     "tr_shader": "output",
     "tr_sync": "output",
-    "tr_until": "missing call",
+    "tr_until": "output",
     "tr_validate": "output"
+  },
+  "result_faults": {
+    "tr_center": "output"
   },
   "unique_suite_declarations": 153,
   "runtime_entries": [

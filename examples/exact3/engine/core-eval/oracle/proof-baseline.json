@@ -1,0 +1,13 @@
+{
+  "pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "core": {
+    "approved": 3186,
+    "residual": 1562,
+    "emitted": 1465
+  },
+  "redirect": {
+    "approved": 2230,
+    "residual": 338,
+    "emitted": 338
+  }
+}

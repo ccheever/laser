@@ -1,11 +1,35 @@
-// The resolver consumes (full, token) pairs followed by (identity, "").
+// A resolver row uses the normal pair layout for every declaration,
+// including an empty token. An identity has no value payload and uses
+// the reserved length CL_NONE, impossible in a bounded pair slice.
+fn cl_params_binding(data: Slice[u8], pos: u32) -> ClParamsPair:
+  facets no_gc, fuel
+  if pos<=data.len and data.len-pos>=8 and data.read_u32_le(pos+4)==CL_NONE:
+    let key=pos+8
+    let size=data.read_u32_le(pos)
+    if size<=data.len-key and cl_text(data.tail(key).take(size)):
+      return ClParamsPair(key:, value: key+size, end: key+size)
+    return ClParamsPair(key: 0, value: 0, end: 0)
+  return cl_params_pair(data:, pos:)
+
+fn cl_params_is_identity(data: Slice[u8], p: ClParamsPair) -> bool:
+  return data.read_u32_le(p.key-4)==CL_NONE
+
+fn cl_params_bindings(data: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var pos: u32=0
+  while pos<data.len:
+    let p=cl_params_binding(data:, pos:)
+    if p.end==0: return false
+    pos=p.end
+  return true
+
 // A component with no parameters still makes a short name ambiguous.
 // First declaration wins for both names and tokens.
 fn cl_params_identity_end(data: Slice[u8], p: ClParamsPair) -> u32:
   facets no_gc, fuel
-  if p.end==p.value: return p.value
+  if cl_params_is_identity(data:, p:): return p.value
   let dot=cl_params_after(s: data.tail(p.key).take(p.value-p.key), sep: 46)
-  if dot==0: return p.key
+  if dot==0: return CL_NONE
   return p.key+dot-1
 
 fn cl_params_next_owner(data, owner: Slice[u8], after: ClRange) -> ClRange:
@@ -14,9 +38,10 @@ fn cl_params_next_owner(data, owner: Slice[u8], after: ClRange) -> ClRange:
   var best=ClRange(start: 0, length: 0)
   var pos: u32=0
   while pos<data.len:
-    let p=cl_params_pair(data:, pos:)
+    let p=cl_params_binding(data:, pos:)
     pos=p.end
     let end=cl_params_identity_end(data:, p:)
+    if end==CL_NONE: continue
     let id=data.tail(p.key).take(end-p.key)
     let start=cl_params_after(s: id, sep: 35)
     if not cl_same(a: id.tail(start), b: owner): continue
@@ -50,15 +75,15 @@ fn cl_params_ambiguous(data, name, owner: Slice[u8], edit dst: Slice[u8]) -> u32
 pub fn cl_params_resolve(data, name: Slice[u8], edit meta: Slice[u32], edit dst: Slice[u8]) -> u32:
   facets no_gc, fuel
   if meta.len<3: return 2
-  if not cl_text(name) or not cl_params_table(data): return 5
+  if not cl_text(name) or not cl_params_bindings(data): return 5
   var pos: u32=0
   var hit=ClParamsPair(key: 0, value: 0, end: 0)
   var full=false
   var token=false
   while pos<data.len:
-    let p=cl_params_pair(data:, pos:)
+    let p=cl_params_binding(data:, pos:)
     pos=p.end
-    if p.end==p.value: continue
+    if cl_params_is_identity(data:, p:): continue
     let key=data.tail(p.key).take(p.value-p.key)
     if cl_same(a: name, b: data.tail(p.value).take(p.end-p.value)): token=true
     if cl_same(a: key, b: name):
@@ -86,7 +111,10 @@ pub fn cl_params_resolve(data, name: Slice[u8], edit meta: Slice[u32], edit dst:
     let first=cl_params_next_owner(data:, owner:, after: ClRange(start: 0, length: 0))
     let second=cl_params_next_owner(data:, owner:, after: first)
     if first.start==0 or second.start!=0:
-      let n=cl_params_ambiguous(data:, name:, owner:, edit dst:)
+      // Forma indexes the empty owner on a dotless query. Lowering
+      // reports the requested spelling in its diagnostic in that case.
+      if dot==0: end=name.len
+      let n=cl_params_ambiguous(data:, name:, owner: name.take(end), edit dst:)
       if n==CL_NONE: return 2
       meta[1]=n
       return 3
@@ -94,8 +122,8 @@ pub fn cl_params_resolve(data, name: Slice[u8], edit meta: Slice[u32], edit dst:
   pos=0
   var row: u32=0
   while pos<data.len:
-    let p=cl_params_pair(data:, pos:)
-    if cl_same(a: key, b: data.tail(p.value).take(p.end-p.value)):
+    let p=cl_params_binding(data:, pos:)
+    if not cl_params_is_identity(data:, p:) and cl_same(a: key, b: data.tail(p.value).take(p.end-p.value)):
       meta[0]=row
       return 0
     row=row+1

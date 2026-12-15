@@ -423,3 +423,14 @@ test 1428. I wanted a compile-time bound across nonrecursive call
 chains. I now size the private fixture arrays from the observed
 maximum for each operation. The public API uses explicit resizable
 loans. The production Wasm entry passed the original inputs directly.
+
+### Calls and the name search
+
+In `calls/names.lsrk`, inline the two loops of `ct_ca_scan`
+in `ct_ca_find` using `CT_STANDARD_NAMES.len` and
+`CT_CA_STATUS.len` as the respective loop ends. With the two
+scope loops still in place, the 9d7587d8 native verifier reported
+`calls.function 85 failed Lean cutpoint check` for the search and
+86 for the caller. Passing the tables to a shared scan and using
+`table.len` works. A diagnostic naming the affected loop would
+help preserve direct iteration over the constant tables.

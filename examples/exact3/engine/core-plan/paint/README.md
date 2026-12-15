@@ -332,12 +332,16 @@ otherwise uses xcrun, preferring an installed 26.x SDK.
   same observations from the stock crate and the real overlay, including
   the private calls in oracle/private.rs. The export list comes from the
   generated Rust bindings. Every entry must run on the normal path.
-  An early return before each individual call must change the output or
-  abort that adapter process. Evidence records calls and skip outcomes.
+  The probe tracks the source location of each call. Every export and
+  each individual caller of a shared export is skipped in a separate
+  run. Each skip must change the output or abort that adapter process.
+  Evidence records caller names, locations, counts and skip outcomes.
 * `./oracle/faults.sh rows baked shadows motion paint_field paint`
   samples ten mutations per file by default. Each run joins the changed
   copy with its dependencies and compares it with the relevant committed
   vectors. MUTATIONS sets the sample size. Reports are in oracle/mutations.
+  This command returns 1 for any survivor, including the two equivalent
+  motion guards explained in mutation-survivors.tsv.
 * `./check.sh bench` records paired field lookup timings and peak RSS.
 * `./check.sh integrate` runs the two stock and two adapted Cargo suites.
   The host admission generator and library link the K archive. Stock
@@ -348,8 +352,8 @@ otherwise uses xcrun, preferring an installed 26.x SDK.
   This phase writes integration.json. The default `./check.sh` includes
   both phases and writes evidence.json.
 
-The six production files contain 1,566 lines of K. The adapter and
+The six production files contain 1,573 lines of K. The adapter and
 installer account for 1,818 lines. The other oracle sources and check.sh
-account for 2,921 lines. These counts exclude vectors, generated bindings,
+account for 3,089 lines. These counts exclude vectors, generated bindings,
 vendored code, evidence and mutation reports. Only the five Rust paths
 in coverage.csv contribute to the coverage total.

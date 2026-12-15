@@ -145,6 +145,15 @@ pub fn ce_linked_body(s: Slice[u8], edit steps: Slice[u64], edit dst: Slice[u8])
 	if not ce_put(edit dst:, edit w:, s: b"]\x0a"): return ce_failure(code: w.err, detail: 0)
 	return as_u64(w.pos)
 
+// A command and a send have multiple independently atomic operands.
+pub fn ce_operand_width(op, offset: u32) -> u32:
+	let n=ce_instruction_width(op)
+	if n==CE_BAD or offset>=n: return 0
+	if n==6 or n==10:
+		if n-offset>2: return 4
+		return 2
+	return n
+
 pub fn ce_instruction_width(op: u32) -> u32:
 	if op>=CE_WIDTH.len: return CE_BAD
 	return as_u32(CE_WIDTH[op])

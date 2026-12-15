@@ -92,7 +92,7 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "tests": 22,
+    "tests": 23,
     "wasm": 10384,
     "rejected": [
       "as_self\tvalue==LA_ALIGN_ITEMS_FLEX_START\tvalue==LA_ALIGN_ITEMS_FLEX_END",

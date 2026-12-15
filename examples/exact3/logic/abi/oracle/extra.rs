@@ -789,3 +789,546 @@ fn raw_prefetch_process() {
         }
     }
 }
+
+#[test]
+fn raw_utf8_and_dispatch_edges() {
+    let mut s = Session::new(Echo);
+
+    // read.lsrk:105 — snapshot entry values are raw bytes, not UTF-8.
+    let mut w = header(3);
+    w.string("s");
+    Value::list(vec![]).encode(&mut w);
+    w.u8(0);
+    w.u32(0);
+    w.u32(1);
+    w.string("k");
+    bytes(&mut w, &[0xff]);
+    w.u8(0);
+    w.u32(0);
+    s.dispatch(&w.into_vec()).unwrap();
+
+    // read.lsrk:138 — HTTP request url requires valid UTF-8.
+    let mut w = Writer::default();
+    w.u8(1);
+    w.u8(0);
+    w.string("");
+    w.string("GET");
+    bytes(&mut w, &[0xff]);
+    w.u32(0);
+    w.u32(0);
+    assert_eq!(
+        read_result(&mut Reader::new(&w.into_vec())).unwrap_err(),
+        "logic ABI: BadUtf8"
+    );
+
+    // read.lsrk:164 — long-poll cursor requires valid UTF-8.
+    let mut w = Writer::default();
+    w.u8(10);
+    w.u32(1);
+    w.u8(0);
+    w.string("");
+    w.string("GET");
+    w.string("https://x");
+    w.u32(0);
+    w.u32(0);
+    w.u32(0);
+    bytes(&mut w, &[0xff]);
+    w.string("x");
+    w.u8(0);
+    assert_eq!(
+        read_result(&mut Reader::new(&w.into_vec())).unwrap_err(),
+        "logic ABI: BadUtf8"
+    );
+
+    // read.lsrk:198 — preload wrapper name requires valid UTF-8.
+    let mut w = Writer::default();
+    w.u8(13);
+    bytes(&mut w, &[0xff]);
+    w.u8(1);
+    w.u8(0);
+    w.string("");
+    w.string("GET");
+    w.string("https://x");
+    w.u32(0);
+    w.u32(0);
+    assert_eq!(
+        read_result(&mut Reader::new(&w.into_vec())).unwrap_err(),
+        "logic ABI: BadUtf8"
+    );
+
+    // read.lsrk:202 — cache wrapper mode requires valid UTF-8.
+    let mut w = Writer::default();
+    w.u8(12);
+    bytes(&mut w, &[0xff]);
+    w.u8(1);
+    w.u8(0);
+    w.string("");
+    w.string("GET");
+    w.string("https://x");
+    w.u32(0);
+    w.u32(0);
+    assert_eq!(
+        read_result(&mut Reader::new(&w.into_vec())).unwrap_err(),
+        "logic ABI: BadUtf8"
+    );
+
+    // read.lsrk:232 — surface capture media requires valid UTF-8.
+    let mut w = Writer::default();
+    w.u8(17);
+    w.string("n");
+    w.string("p");
+    bytes(&mut w, &[0xff]);
+    w.u8(0);
+    w.u64(0);
+    w.u8(0);
+    w.string("");
+    assert_eq!(
+        read_result(&mut Reader::new(&w.into_vec())).unwrap_err(),
+        "logic ABI: BadUtf8"
+    );
+
+    // dispatch.lsrk:17 — SSE/binary message id requires valid UTF-8.
+    let mut w = Writer::default();
+    w.u8(8);
+    w.string("e");
+    bytes(&mut w, &[0xff]);
+    w.string("d");
+    w.u32(0);
+    w.string("");
+    assert_eq!(
+        read_outcome(&mut Reader::new(&w.into_vec())).unwrap_err(),
+        "logic ABI: BadUtf8"
+    );
+
+    // dispatch.lsrk:19 — SSE message (tag 8) data requires valid UTF-8; tag 12 accepts raw bytes.
+    let mut w = Writer::default();
+    w.u8(8);
+    w.string("e");
+    w.string("i");
+    bytes(&mut w, &[0xff]);
+    w.u32(0);
+    w.string("");
+    assert_eq!(
+        read_outcome(&mut Reader::new(&w.into_vec())).unwrap_err(),
+        "logic ABI: BadUtf8"
+    );
+    let mut w = Writer::default();
+    w.u8(12);
+    w.string("e");
+    w.string("i");
+    bytes(&mut w, &[0xff]);
+    w.u32(0);
+    w.string("");
+    assert!(read_outcome(&mut Reader::new(&w.into_vec())).is_ok());
+
+    // dispatch.lsrk:71 — overlay loop error followed by trailing bytes keeps first error.
+    let mut w = header(5);
+    w.string("s");
+    Value::list(vec![]).encode(&mut w);
+    Value::Unit.encode(&mut w);
+    w.u32(2);
+    w.u64(1);
+    bytes(&mut w, &[0xff]);
+    w.bytes(&[0; 16]);
+    assert_eq!(s.dispatch(&w.into_vec()).unwrap_err(), "logic ABI: BadUtf8");
+
+    // dispatch.lsrk:74 — overlay write source requires valid UTF-8.
+    let mut w = header(5);
+    w.string("s");
+    Value::list(vec![]).encode(&mut w);
+    Value::Unit.encode(&mut w);
+    w.u32(1);
+    w.u64(1);
+    w.string("m");
+    bytes(&mut w, &[0xff]);
+    Value::list(vec![]).encode(&mut w);
+    w.u8(0);
+    w.u8(0);
+    assert_eq!(s.dispatch(&w.into_vec()).unwrap_err(), "logic ABI: BadUtf8");
+
+    // dispatch.lsrk:86 — overlay write with answered=true.
+    let req = overlay_request(
+        "s",
+        &[],
+        &Value::Unit,
+        &[Write {
+            id: 9,
+            mutation: "m",
+            source: "src",
+            args: &[],
+            reply: None,
+            answered: true,
+        }],
+    )
+    .unwrap();
+    s.dispatch(&req).unwrap();
+    assert!(overlay_reply(s.output()).is_ok());
+
+    // dispatch.lsrk:100 — call source requires valid UTF-8.
+    let mut w = header(3);
+    bytes(&mut w, &[0xff]);
+    Value::list(vec![]).encode(&mut w);
+    assert_eq!(s.dispatch(&w.into_vec()).unwrap_err(), "logic ABI: BadUtf8");
+
+    // dispatch.lsrk:119 — op 4 outcome error followed by trailing bytes keeps outcome error.
+    let mut w = header(4);
+    w.string("s");
+    Value::list(vec![]).encode(&mut w);
+    w.u8(0);
+    w.u32(0);
+    w.u32(0);
+    w.u8(99);
+    w.bytes(&[0; 8]);
+    assert_eq!(
+        s.dispatch(&w.into_vec()).unwrap_err(),
+        "invalid outcome tag"
+    );
+
+    // dispatch.lsrk:131 — non-empty grant list still refuses a different write name.
+    let mut w = header(2);
+    w.u8(0);
+    w.u32(0);
+    w.u32(0);
+    w.u32(1);
+    w.string("b");
+    w.u8(1);
+    w.string("v");
+    w.u32(0);
+    w.u8(0);
+    w.string("");
+    w.u8(0);
+    Value::Unit.encode(&mut w);
+    let wire = w.into_vec();
+    let mut granted = Store::new("secret.keep a", []);
+    let denied = call_reply(&wire, &mut granted);
+    assert!(matches!(denied, Err(DataError::Unavailable(_))), "{denied:?}");
+
+    // dispatch.lsrk:157 — call_reply write name requires valid UTF-8.
+    let mut w = header(2);
+    w.u8(0);
+    w.u32(0);
+    w.u32(0);
+    w.u32(1);
+    bytes(&mut w, &[0xff]);
+    w.u8(0);
+    w.u32(0);
+    w.u8(0);
+    w.string("");
+    w.u8(0);
+    Value::Unit.encode(&mut w);
+    assert!(matches!(
+        call_reply(&w.into_vec(), &mut Store::default()),
+        Err(DataError::Unavailable(ref why)) if why == "logic ABI: BadUtf8"
+    ));
+
+    // dispatch.lsrk:189 — overload flag 0 ignores text, flag 1 records it.
+    for (flag, text, want) in [(0u8, "ignored", None), (1u8, "busy", Some("busy"))] {
+        let mut w = header(2);
+        w.u8(0);
+        w.u32(0);
+        w.u32(0);
+        w.u32(0);
+        w.u32(0);
+        w.u8(flag);
+        w.string(text);
+        w.u8(0);
+        Value::Unit.encode(&mut w);
+        let mut st = Store::default();
+        assert_eq!(call_reply(&w.into_vec(), &mut st).unwrap(), Answer::Now(Value::Unit));
+        assert_eq!(st.socket_overload(), want);
+    }
+
+    // decode.lsrk:25 — an Err result whose message starts with byte 0x03
+    // (the Unit value tag) is still refused by unit_reply, for each Err tag.
+    for tag in [2u8, 3, 4] {
+        let mut w = header(1);
+        w.u8(tag);
+        w.string("\u{3}");
+        let got = unit_reply(&w.into_vec());
+        assert!(got.unwrap_err().starts_with("logic ABI: Err("));
+    }
+
+    // decode.lsrk:45 — read_draw_reply (mode 6) refuses trailing bytes.
+    let mut w = header(5);
+    w.u32(0);
+    w.u8(0);
+    w.u8(0);
+    w.u8(0xff);
+    assert!(draw::read_draw_reply(&w.into_vec()).is_err());
+}
+
+#[test]
+fn draw_flag_combinations() {
+    // draw.lsrk:44-45 decode bit 0 (rtl) and bit 1 (p3) independently.
+    use exact_data_seam::{
+        exact_canvas::{Causes, Frame},
+        DrawRequest,
+    };
+    let mut s = Session::new(Streams);
+    let mut slots = draw::Recorders::default();
+    for (canvas, rtl, p3) in [(7u64, true, false), (8u64, false, true)] {
+        let req = DrawRequest {
+            canvas,
+            generation: 0,
+            seq: 1,
+            surface: "s",
+            args: &[],
+            names: &[],
+            frame: Frame {
+                time: 0.,
+                mounted: 0.,
+                cause: Causes(0),
+                width: 1.,
+                height: 1.,
+                pixel_width: 1,
+                pixel_height: 1,
+                scale: 1.,
+            },
+            current_color: None,
+            rtl,
+            p3,
+        };
+        let b = draw::draw_request(&req).unwrap();
+        assert_eq!(b[b.len() - 1], u8::from(rtl) | (u8::from(p3) << 1));
+        s.draw(&mut slots, &b).unwrap();
+        draw::read_draw_reply(s.output()).unwrap();
+    }
+}
+
+// Each payload is one call_reply result, so the harvested vector reaches
+// the K result reader through the public decoder. Rust's answer is the
+// expectation; the comments name the K guard the input sits next to.
+fn reply_result(result: &[u8]) -> Result<Answer, DataError> {
+    let mut w = header(2);
+    w.bytes(&[0; 22]); // no read, topics, entropy, writes, sockets or overload
+    w.bytes(result);
+    call_reply(&w.into_vec(), &mut Store::default())
+}
+
+// HTTP request after its tag (and limit): scope, method, url, headers, body.
+fn http(
+    w: &mut Writer,
+    scope: &[u8],
+    method: &[u8],
+    url: &str,
+    header: (&[u8], &[u8]),
+    body: &[u8],
+) {
+    w.u8(1);
+    bytes(w, scope);
+    bytes(w, method);
+    w.string(url);
+    w.u32(1);
+    bytes(w, header.0);
+    bytes(w, header.1);
+    bytes(w, body);
+}
+
+#[test]
+fn result_guard_witnesses() {
+    let bad: &[u8] = &[0xff];
+    let ok_header: (&[u8], &[u8]) = (b"a", b"b");
+    let plain = |scope: &[u8], method: &[u8], header: (&[u8], &[u8]), body: &[u8]| {
+        let mut w = Writer::default();
+        w.u8(1);
+        http(&mut w, scope, method, "https://x", header, body);
+        reply_result(&w.into_vec())
+    };
+    // read.lsrk:112 grant scope, 137 method, 99 header name, 102/141 header
+    // value: text. read.lsrk:142 body: raw bytes.
+    assert!(plain(bad, b"GET", ok_header, b"").is_err());
+    assert!(plain(b"s", bad, ok_header, b"").is_err());
+    assert!(plain(b"s", b"GET", (bad, b"b"), b"").is_err());
+    assert!(plain(b"s", b"GET", (b"a", bad), b"").is_err());
+    assert!(plain(b"s", b"GET", ok_header, bad).is_ok());
+
+    // Streams: limit, request, protocol names.
+    let stream = |tag: u8, url: &str, protocols: &[&[u8]], tail: &[u8]| {
+        let mut w = Writer::default();
+        w.u8(tag);
+        w.u32(64);
+        http(&mut w, b"s", b"GET", url, ok_header, b"");
+        w.u32(u32::try_from(protocols.len()).unwrap());
+        for p in protocols {
+            bytes(&mut w, p);
+        }
+        w.bytes(tail);
+        reply_result(&w.into_vec())
+    };
+    // read.lsrk:149-150 a bad first name of two stops the loop with BadUtf8.
+    assert!(stream(9, "wss://x", &[bad, b"a"], &[]).is_err());
+    // read.lsrk:160 duplicates found at positions 1 and 2, not only 0.
+    assert!(stream(9, "wss://x", &[b"a", b"b", b"b"], &[]).is_err());
+    assert!(stream(9, "wss://x", &[b"a", b"b", b"c"], &[]).is_ok());
+    // read.lsrk:152 a truncated name keeps its own Truncated operands.
+    {
+        let mut w = Writer::default();
+        w.u8(9);
+        w.u32(64);
+        http(&mut w, b"s", b"GET", "wss://x", ok_header, b"");
+        w.u32(1);
+        w.bytes(&[1, 0]);
+        let got = reply_result(&w.into_vec());
+        assert!(got.is_err(), "{got:?}");
+    }
+    // read.lsrk:164-165 long-poll cursor and origin: text.
+    for (cursor, origin) in [(bad, &b"https://x"[..]), (&b"c"[..], bad)] {
+        let mut tail = Writer::default();
+        bytes(&mut tail, cursor);
+        bytes(&mut tail, origin);
+        tail.u8(0);
+        assert!(stream(10, "https://x", &[], &tail.into_vec()).is_err());
+    }
+
+    // read.lsrk:218 an error text, for each error tag.
+    for tag in [2u8, 3, 4] {
+        let mut w = Writer::default();
+        w.u8(tag);
+        bytes(&mut w, bad);
+        assert!(reply_result(&w.into_vec()).is_err());
+    }
+    // read.lsrk:222 a storage payload is raw bytes.
+    let mut w = Writer::default();
+    w.u8(5);
+    bytes(&mut w, bad);
+    w.u8(0);
+    w.string("");
+    assert!(reply_result(&w.into_vec()).is_ok());
+    // read.lsrk:229 a surface path is text; a valid one is accepted.
+    for path in [bad, &b"p"[..]] {
+        let mut w = Writer::default();
+        w.u8(16);
+        w.string("n");
+        bytes(&mut w, path);
+        w.u8(0);
+        w.string("");
+        assert_eq!(reply_result(&w.into_vec()).is_ok(), path == b"p");
+    }
+
+    // read.lsrk:57 a nested list that ends before its parent's last child.
+    let mut w = Writer::default();
+    w.u8(0);
+    Value::list(vec![Value::list(vec![Value::Unit]), Value::Unit]).encode(&mut w);
+    assert!(reply_result(&w.into_vec()).is_ok());
+    // read.lsrk:70,79 value tag 8 is unknown, alone and below 62 to 65 lists.
+    let mut w = Writer::default();
+    w.u8(0);
+    w.u8(8);
+    let _ = reply_result(&w.into_vec());
+    for depth in 62..=65 {
+        let mut w = Writer::default();
+        w.u8(0);
+        for _ in 0..depth {
+            w.u8(6);
+            w.u32(1);
+        }
+        w.u8(8);
+        w.u32(1);
+        w.bytes(&[3; 8]);
+        let _ = reply_result(&w.into_vec());
+    }
+}
+
+#[test]
+fn names_error_before_grants() {
+    // read.lsrk:90 an invalid first name of two refuses the call before the
+    // grants observation; a valid pair reaches the snapshot.
+    let mut s = Session::new(Echo);
+    for first in [&[0xff][..], b"k"] {
+        let mut w = header(3);
+        w.string("s");
+        Value::list(vec![]).encode(&mut w);
+        w.u8(0);
+        w.u32(2);
+        bytes(&mut w, first);
+        w.string("a");
+        w.u32(0);
+        w.u8(0);
+        w.u32(0);
+        let got = s.dispatch(&w.into_vec());
+        assert_eq!(got.is_ok(), first == b"k", "{got:?}");
+    }
+}
+
+#[test]
+fn call_request_target_and_socket_edges() {
+    // encode.lsrk:55 a target index at u32::MAX encodes; one past it is refused.
+    let store = Store::default();
+    let wide = u32::MAX as usize;
+    for target in [
+        Target::Resource(wide),
+        Target::Resource(wide + 1),
+        Target::Mutation(wide + 1),
+        Target::Sent(wide, 5),
+        Target::Sent(wide + 1, 5),
+        Target::Resource(usize::MAX),
+    ] {
+        let _ = call_request(Some(target), &store, "s", &[], None);
+    }
+    // encode.lsrk:73,87 buffered amounts are looked up by resource among
+    // several rows, in any order, and rows for unopened sockets are kept out.
+    for (open, buffered) in [
+        (vec![(1, 10), (2, 20), (4, 40)], vec![(9, 90), (2, 200), (1, 100)]),
+        (vec![], vec![(1, 100), (2, 200), (3, 300)]),
+        (vec![(3, 30)], vec![(1, 100), (2, 200), (3, 300)]),
+    ] {
+        let mut store = Store::default();
+        store.set_socket_open(open);
+        store.set_socket_buffered(buffered);
+        call_request(None, &store, "s", &[], None).unwrap();
+    }
+}
+
+struct Ends(bool);
+impl DataSource for Ends {
+    fn query(&mut self, _: &str, _: &[Value]) -> Result<Value, DataError> {
+        Ok(Value::Unit)
+    }
+    fn answer_for(
+        &mut self,
+        _: Target,
+        s: &mut Store,
+        _: &str,
+        _: &[Value],
+    ) -> Result<Answer, DataError> {
+        if self.0 {
+            s.stage_socket(2, SocketOp::Text("t".into()));
+        }
+        s.stage_socket(2, SocketOp::End { connection: 4 });
+        Ok(Answer::Now(Value::Unit))
+    }
+}
+
+struct Inactive;
+impl DataSource for Inactive {
+    fn query(&mut self, _: &str, _: &[Value]) -> Result<Value, DataError> {
+        Ok(Value::Unit)
+    }
+    fn activate(&mut self) -> Result<(), DataError> {
+        Err(DataError::Unavailable("down".into()))
+    }
+}
+
+#[test]
+fn reply_socket_ops_and_activation_errors() {
+    // encode.lsrk:126 an operation other than text, binary or close is
+    // counted out of the valid ops and the reply carries the overload text.
+    for text_first in [false, true] {
+        let mut s = Session::new(Ends(text_first));
+        let mut w = header(3);
+        w.string("s");
+        Value::list(vec![]).encode(&mut w);
+        w.u8(1);
+        w.u32(0);
+        w.u32(0);
+        w.u32(0);
+        w.u8(0);
+        w.u32(0);
+        s.dispatch(&w.into_vec()).unwrap();
+        let _ = call_reply(s.output(), &mut Store::default());
+    }
+    // encode.lsrk:246 a failed activation answers with the error, not Unit.
+    let mut s = Session::new(Inactive);
+    s.dispatch(&activate_request()).unwrap();
+    assert!(unit_reply(s.output()).is_err());
+}

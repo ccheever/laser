@@ -1,3 +1,6 @@
+# Emit normal object code for direct rustc consumers, including Apple ld.
+export CARGO_PROFILE_RELEASE_LTO=false
+(cd "$RUST_TREE" && cargo build --offline --locked --release --message-format=json -p contract-syntax) > artifacts.jsonl
 python3 -B "$view/oracle/artifacts.py" > cargo.args
 deps=()
 while IFS= read -r -d '' arg; do

@@ -1,0 +1,76 @@
+// Test a ready gate interrupted once, a missed start, and both possible
+// outcomes at the end of the private watcher's five second grace period.
+pub fn test_lo_process_watch() -> u32:
+	facets no_gc, fuel
+	let input=b"\x01\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x07\x00\x00\x00\x00\x00\x00\x00\x0a\x00\x00\x00\x00\x00\x00\x00"
+	for scenario in 0..<5:
+		var state: FixedArray[u64,48]=fixed_new()
+		var bytes: FixedArray[u8,256]=fixed_new()
+		var reply: FixedArray[u64,6]=fixed_new()
+		let s=state.as_mut_slice()
+		let b=bytes.as_mut_slice()
+		let r=reply.as_mut_slice()
+		var op=lo_process_step(action: 0, operation: 2, input:, edit state: s, edit bytes: b, reply: r)
+		var live=false
+		var waited=false
+		var removed=false
+		var gate=false
+		var retried=false
+		var recorded=false
+		for i in 0..<40:
+			if op==0:
+				if s[4]!=159: break
+				live=true
+				op=lo_process_step(action: 2, operation: 2, input:, edit state: s, edit bytes: b, reply: r)
+			let p=s[4]
+			r[0]=s[1]
+			r[1]=0
+			r[2]=0
+			r[3]=s[2]
+			r[4]=s[3]
+			r[5]=0
+			if p==153:
+				if not b.eq_at(0,b"exact-watch-7-10") or not b.eq_at(as_u32(s[7]),b"sh\x00-c\x00exec >&-; read -r _ || :; kill -KILL 0"): return 1
+				r[1]=42
+			if p==154:
+				if not gate: r[2]=4
+				gate=true
+			if p==155:
+				if not gate: return 2
+				if scenario==2: r[1]=1
+			if p==157:
+				let pos=as_u32(s[9])
+				r[5]=as_u64(lo_process_put(edit dst: b, at: pos, src: b" now\x0a")-pos)
+			if p==158:
+				let expected=b"exact-watch-7-10\x09now\x0a"
+				if s[8]!=as_u64(expected.len) or not b.eq_at(0,expected): return 3
+				if scenario==3: r[2]=200
+				recorded=true
+			if p==162: waited=true
+			if p==164 or p==168:
+				if not waited: return 4
+				if scenario!=1 and (scenario!=4 or retried): r[2]=1
+			if p==165 and scenario==1: r[1]=5000000000
+			if p==167:
+				if retried or s[6]!=5: return 5
+				retried=true
+			if p==169: removed=true
+			op=lo_process_step(action: 1, operation: 2, input:, edit state: s, edit bytes: b, reply: r)
+		if not waited or op!=0 or s[23]!=0: return 6
+		if live!=(scenario!=2 and scenario!=3): return 7
+		if recorded!=(scenario!=2) or removed!=(scenario==0 or scenario==4): return 8
+		if scenario==2 and s[15]!=155: return 9
+		if scenario==3 and s[15]!=200: return 10
+	return 0
+
+pub fn test_lo_process_watch_full_reply() -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u64,48]=fixed_new()
+	var bytes: FixedArray[u8,8]=fixed_new()
+	var reply: FixedArray[u64,6]=fixed_new()
+	state[4]=157
+	state[10]=6
+	reply[5]=6
+	let pos=lo_process_put(edit dst: bytes.as_mut_slice(), at: 1, src: b"123456")
+	let op=lo_process_watch(edit s: state.as_mut_slice(), edit b: bytes.as_mut_slice(), r: reply.as_slice())
+	return op==4 and state[8]==8 and bytes.as_slice().eq_at(0,b"\x09123456\x0a")

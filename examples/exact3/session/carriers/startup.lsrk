@@ -1,0 +1,88 @@
+from "types.lsrk" import SesCarriers, SesRequest, SesCompletion
+from "text.lsrk" import base_validate
+
+// Each link has its own registry. The launcher uses slot one for its
+// registered process, module, collection engine and selection callback.
+pub fn ses_carriers_from(process: u32) -> SesCarriers:
+	return SesCarriers(select_startup: 0, origin: 1, prepare_collection: 1, process:, module: 0, collection: 0)
+
+pub fn ses_carriers_with_module(process, module: u32) -> SesCarriers:
+	return SesCarriers(select_startup: 1, origin: 0, prepare_collection: 0, process:, module:, collection: 0)
+
+pub fn ses_carriers_with_collection_module(links: SesCarriers) -> SesCarriers:
+	var next=links
+	next.origin=1
+	next.prepare_collection=1
+	next.collection=1
+	return next
+
+@export_abi
+pub fn ses_carrier_links(module, collection: bool) -> u32:
+	var links=ses_carriers_from(1)
+	if module: links=ses_carriers_with_module(process: 1, module: 1)
+	if collection: links=ses_carriers_with_collection_module(links)
+	return links.select_startup|(links.origin<<1)|(links.prepare_collection<<2)|(links.module<<3)|(links.collection<<4)
+
+@export_abi
+pub fn ses_carrier_select(stage: u32, exists: bool) -> u32:
+	if stage==0:
+		if exists: return 1
+		return 2
+	if exists: return 3
+	return 4
+
+// Check registration before touching plan data. Choices 2 and 3 invoke
+// the collection link and ordinary engine construction respectively.
+@export_abi
+pub fn ses_carrier_start(module, collection, linked: bool) -> u32:
+	if not module: return 0
+	if collection:
+		if not linked: return 1
+		return 2
+	return 3
+
+@export_abi
+pub fn ses_carrier_engine(sources: bool) -> u32:
+	if sources: return 1
+	return 0
+
+pub fn ses_built_carrier(session, epoch, serial: u64, app: u32) -> SesRequest:
+	return SesRequest(session:, epoch:, serial:, op: 1, resource: app, payload: 0, capacity: 0)
+
+fn ses_c_started(request: SesRequest, answer: SesCompletion) -> bool:
+	return request.session==answer.session and request.epoch==answer.epoch and request.serial==answer.serial and answer.count<=request.capacity and answer.status==0
+
+@export_abi
+pub fn ses_carrier_continue(delivered, expired: bool) -> bool:
+	return not delivered and not expired
+
+@export_abi
+pub fn ses_carrier_grow(words: u32) -> u32:
+	if words>=2147483648: return 4294967295
+	return words*2
+
+// Message writers first measure with an empty loan. A short loan never
+// publishes a prefix. The returned size includes the entire message.
+fn ses_c_append(edit dst: Slice[u8], pos: u64, s: Slice[u8]) -> u64:
+	let end=pos+as_u64(s.len)
+	if end<=as_u64(dst.len):
+		for i in 0..<s.len: dst[as_u32(pos)+i]=s[i]
+	return end
+
+@export_abi
+pub fn ses_carrier_message(tag: u32, source, why, status: Slice[u8], edit dst: Slice[u8]) -> u64:
+	if base_validate(source)!=as_u64(source.len) or base_validate(why)!=as_u64(why.len) or base_validate(status)!=as_u64(status.len): return 18446744073709551615
+	if tag==2: return ses_c_append(edit dst:, pos: 0, s: b"An origin collection requires the collection host. Open it with the collection host entry point.")
+	if tag==3: return ses_c_append(edit dst:, pos: 0, s: b"Both app.ts and data/Cargo.toml exist. Keep one app source implementation.")
+	if tag==4: return ses_c_append(edit dst:, pos: 0, s: b"Register an app.ts module carrier.")
+	if tag==5: return ses_c_append(edit dst:, pos: 0, s: b"The app.ts module thread closed. Reopen the session.")
+	if tag==1:
+		var p=ses_c_append(edit dst:, pos: 0, s: b"the carrier ended (")
+		p=ses_c_append(edit dst:, pos: p, s: why)
+		p=ses_c_append(edit dst:, pos: p, s: b"; ")
+		p=ses_c_append(edit dst:, pos: p, s: status)
+		return ses_c_append(edit dst:, pos: p, s: b"); the next call starts another")
+	if tag!=0: return 18446744073709551615
+	var n=ses_c_append(edit dst:, pos: 0, s: source)
+	n=ses_c_append(edit dst:, pos: n, s: b": ")
+	return ses_c_append(edit dst:, pos: n, s: why)

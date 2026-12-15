@@ -1,0 +1,6 @@
+// The final request is emit_appkit. A refusal site or diagnostic must
+// come back from the link provider before K can finish admission.
+pub fn test_repro_admit() -> bool:
+	let request=mac_admit(previous:9,failed:false,origin:false,links:true,any_refusal:false)
+	if request!=10: return false
+	return mac_admit(previous:request,failed:true,origin:false,links:true,any_refusal:true)==12

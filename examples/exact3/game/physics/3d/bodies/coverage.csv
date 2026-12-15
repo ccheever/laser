@@ -1,0 +1,7 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+game/physics/3d/src/body.rs,258,src,partial,1,validate.lsrk motion.lsrk bridge.lsrk,K owns validation and motion from borrowed inputs. The client still resolves World lookups and default components.
+game/physics/3d/src/authored.rs,273,src,partial,1,author.lsrk properties.lsrk assembly.lsrk,K owns motion properties and scaled mass assembly. Rust lends World resources and converts BodyShape rows.
+game/physics/3d/tests/authoring.rs,132,test,untouched,0,,Rust
+game/physics/3d/tests/kinematic.rs,6,test,untouched,0,,Rust
+game/physics/3d/tests/unit/identical.rs,319,test,untouched,0,,Rust
+game/physics/3d/tests/common/tier.rs,153,test,untouched,0,,Rust

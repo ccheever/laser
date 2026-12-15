@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+lookup.lsrk	10	1	false	true	refused	1	var browser=false
+lookup.lsrk	15	1	event>=16	true	refused	2	if event>=16: return 2
+lookup.lsrk	16	1	event==0	true	refused	1	if event==0: break
+lookup.lsrk	20	1	event==6	false	refused	1	if event==6:
+lookup.lsrk	22	1	count==64 and sw_key(value: token.as_slice(), pin: true)	true	refused	2	if count==64 and sw_key(value: token.as_slice(), pin: true):
+lookup.lsrk	23	1	<	<=	refused	0	for i in 0..<64:
+lookup.lsrk	29	1	and	or	refused	2	parts=n==5 and token.as_slice().eq_at(0,b"parts")
+lookup.lsrk	29	1	==	!=	refused	2	parts=n==5 and token.as_slice().eq_at(0,b"parts")
+lookup.lsrk	33	1	==	!=	refused	2	browser=n==7 and token.as_slice().eq_at(0,b"browser")
+lookup.lsrk	34	1	browser	true	refused	2	if browser: valid=false
+lookup.lsrk	34	1	browser	false	refused	1	if browser: valid=false
+lookup.lsrk	35	1	==	!=	refused	2	if depth==3 and browser and n==6 and token.as_slice().eq_at(0,b"sha256"):
+lookup.lsrk	35	1	==	!=	refused	2	if depth==3 and browser and n==6 and token.as_slice().eq_at(0,b"sha256"):
+lookup.lsrk	35	1	and	or	refused	2	if depth==3 and browser and n==6 and token.as_slice().eq_at(0,b"sha256"):
+lookup.lsrk	35	1	and	or	refused	2	if depth==3 and browser and n==6 and token.as_slice().eq_at(0,b"sha256"):
+lookup.lsrk	38	1	valid	true	refused	1	if valid: return 0
+lookup.lsrk	45	1	==	!=	refused	2	if last==0:
+lookup.lsrk	46	1	not parent	false	refused	1	if not parent: return 5
+lookup.lsrk	48	1	==	!=	refused	1	if last==1:
+lookup.lsrk	49	1	status==3	false	refused	1	if status==3: return 2
+lookup.lsrk	50	1	status==4	true	refused	1	if status==4: return 6
+lookup.lsrk	50	1	status==4	false	refused	1	if status==4: return 6
+lookup.lsrk	51	1	status==2	false	refused	2	if status==2: return 7
+lookup.lsrk	52	1	status!=0	true	refused	1	if status!=0: return 8
+lookup.lsrk	52	1	!=	==	refused	1	if status!=0: return 8
+lookup.lsrk	53	1	not parent	false	refused	1	if not parent: return 9
+lookup.lsrk	53	1	not	(removed)	refused	1	if not parent: return 9
+lookup.lsrk	55	1	==	!=	refused	1	if last==2 or last==3:
+lookup.lsrk	55	1	last==2 or last==3	false	refused	2	if last==2 or last==3:
+lookup.lsrk	55	1	last==2 or last==3	true	refused	1	if last==2 or last==3:
+lookup.lsrk	61	1	not	(removed)	refused	2	if not parent: return 1
+lookup.lsrk	61	1	not parent	true	refused	2	if not parent: return 1
+lookup.lsrk	62	1	not	(removed)	refused	2	if not name: return 2
+lookup.lsrk	67	1	==	!=	refused	1	if id.len==0: return false
+lookup.lsrk	72	1	c>=97 and c<=122	false	refused	1	if c>=97 and c<=122: continue
+lookup.lsrk	73	1	and	or	refused	1	if c!=45 and c!=95 and c!=35: return false
+lookup.lsrk	73	1	c!=45 and c!=95 and c!=35	true	refused	2	if c!=45 and c!=95 and c!=35: return false
+lookup.lsrk	73	1	!=	==	refused	2	if c!=45 and c!=95 and c!=35: return false
+lookup.lsrk	73	1	!=	==	refused	2	if c!=45 and c!=95 and c!=35: return false
+lookup.lsrk	73	1	!=	==	refused	2	if c!=45 and c!=95 and c!=35: return false

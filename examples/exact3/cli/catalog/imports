@@ -1,0 +1,6 @@
+json.lsrk base_quote
+text.lsrk base_compare
+pull.lsrk base_pull
+json.lsrk base_json base_accept
+digest.lsrk base_sha256
+dg_reader.lsrk base_toml base_toml_get

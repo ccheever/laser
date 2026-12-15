@@ -1,16 +1,16 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-host/linux/build.rs,86,build,complete,3,bdf.lsrk glyphs.lsrk,K parses and emits fonts and requests host I/O. Rust supplies file handles and host diagnostics
+host/linux/build.rs,86,build,partial,3,bdf.lsrk glyphs.lsrk,K parses and emits fonts and requests host I/O. Rust supplies file handles and host diagnostics. Pending audit fix H malformed fonts and diagnostic text
 host/linux/src/answer.rs,128,src,complete,3,answer.lsrk,K owns wire encoding and token and queue and wake sequencing. Rust lends projected plan values and holds Arc and locks and opaque messages and wake callbacks
-host/linux/src/font.rs,122,src,complete,3,font.lsrk glyphs.lsrk,K joins runs and checks metrics and publishes line spans. Rust projects strings and glyph borrows and raises refused overflows
-host/linux/src/frame.rs,384,src,complete,3,frame.lsrk types.lsrk,K controls allocation and checked geometry and row access and scaling. Rust lends pixel storage and turns K refusals into panics
+host/linux/src/font.rs,122,src,partial,3,font.lsrk glyphs.lsrk,K joins runs and checks metrics and publishes line spans. Rust projects strings and glyph borrows and raises refused overflows. Pending audit fix C pixel bound witness
+host/linux/src/frame.rs,384,src,partial,2,frame.lsrk types.lsrk,K controls allocation and checked geometry and row access and scaling. Rust lends pixel storage and turns K refusals into panics. Pending audit fix A B C negative sizes and checked arithmetic
 host/linux/src/host.rs,971,src,partial,3,host.lsrk,K owns session flags and pending revision and focus and size and queue order and image source selection. Rust holds engine and capabilities and maps and painted frame and performs callbacks and event dispatch
 host/linux/src/host/pointer.rs,183,src,complete,3,pointer.lsrk,K initializes contact and selects hit and wheel and tap actions. Rust projects controls and dispatches requests
 host/linux/src/host/typing.rs,163,src,complete,3,typing.lsrk,K owns device mode and modifiers and shortcut and stroke and tab and edit transitions. Rust projects the app table and serves requests
 host/linux/src/keymap.rs,117,src,complete,3,keymap.lsrk,K table and lookup for both shift states. Rust caches immutable pool for static borrows
-host/linux/src/keys.rs,141,src,complete,3,keys.lsrk,K owns modifier mapping and key names and UTF-8 chord matching
+host/linux/src/keys.rs,141,src,partial,3,keys.lsrk,K owns modifier mapping and key names and UTF-8 chord matching. Pending audit fix E F byte comparisons and return use
 host/linux/src/lib.rs,24,src,untouched,0,,Rust module and public reexport surface
 host/linux/src/paint.rs,449,src,partial,3,paint.lsrk,K owns control layout and line positioning and label traversal and postorder focus and child order and masking and visibility and draw decisions and geometry. Rust retains tree walk and native records and callback
-host/linux/src/remote.rs,135,src,complete,3,remote.lsrk types.lsrk,K owns directional candidate selection and stable ties
+host/linux/src/remote.rs,135,src,partial,3,remote.lsrk types.lsrk,K owns directional candidate selection and stable ties. Pending audit fix B C edge overflow and weight witness
 host/linux/src/wayland.rs,630,src,untouched,0,,Platform dispatch and buffer ownership
 host/linux/tests/answers.rs,96,test,replayed,3,oracle/adapter,3 unchanged integration cases
 host/linux/tests/keyboard.rs,107,test,replayed,3,oracle/adapter,3 unchanged integration cases
@@ -19,7 +19,7 @@ host/linux/tests/pictures.rs,143,test,replayed,3,oracle/adapter,4 unchanged inte
 host/linux/tests/pixels.rs,157,test,replayed,3,oracle/adapter,3 unchanged integration cases
 host/linux/tests/pointer.rs,350,test,replayed,3,oracle/adapter,12 unchanged integration cases
 host/linux/tests/regressions.rs,282,test,replayed,3,oracle/adapter,4 unchanged integration cases
-host/linux/tests/remote.rs,335,test,replayed,3,oracle/adapter,16 unchanged integration cases
+host/linux/tests/remote.rs,335,test,replayed,3,oracle/adapter,16 unchanged integration cases. Pending audit fix B C edge overflow and weight witness
 host/linux/tests/session.rs,402,test,replayed,3,oracle/adapter,11 unchanged integration cases
 host/linux/tests/support/mod.rs,41,test,replayed,3,oracle/adapter,Shared helpers executed by original tests
 host/linux/tests/typing.rs,412,test,replayed,3,oracle/adapter,14 unchanged integration cases

@@ -1,0 +1,290 @@
+@export_abi
+pub fn test_vfy_result_messages() -> bool:
+  var buf: FixedArray[u8,384]=fixed_new()
+  var job: FixedArray[u64,6]=fixed_new()
+  job[0]=10
+  job[1]=11
+  job[2]=12
+  job[3]=13
+  job[4]=14
+  job[5]=15
+  if vfy_result_text(op: 1,job: job.as_slice(),x: b"x",y: b"y",z: b"z",u: b"u",n: 99,edit dst: buf.as_mut_slice())!=35 or not buf.as_slice().eq_at(0,b"single result for ticket 99 after x"): return false
+  if vfy_result_text(op: 2,job: job.as_slice(),x: b"x",y: b"y",z: b"z",u: b"u",n: 99,edit dst: buf.as_mut_slice())!=23 or not buf.as_slice().eq_at(0,b"the engine panicked (x)"): return false
+  if vfy_result_text(op: 3,job: job.as_slice(),x: b"x",y: b"y",z: b"z",u: b"u",n: 99,edit dst: buf.as_mut_slice())!=19 or not buf.as_slice().eq_at(0,b"the engine panicked"): return false
+  if vfy_result_text(op: 4,job: job.as_slice(),x: b"x",y: b"y",z: b"z",u: b"u",n: 99,edit dst: buf.as_mut_slice())!=4 or not buf.as_slice().eq_at(0,b"x: y"): return false
+  if vfy_result_text(op: 5,job: job.as_slice(),x: b"x",y: b"y",z: b"z",u: b"u",n: 99,edit dst: buf.as_mut_slice())!=26 or not buf.as_slice().eq_at(0,b"ticket 99 was not replayed"): return false
+  if vfy_result_text(op: 6,job: job.as_slice(),x: b"x",y: b"y",z: b"z",u: b"u",n: 99,edit dst: buf.as_mut_slice())!=21 or not buf.as_slice().eq_at(0,b"ticket 99 disappeared"): return false
+  if vfy_result_text(op: 7,job: job.as_slice(),x: b"x",y: b"y",z: b"z",u: b"u",n: 99,edit dst: buf.as_mut_slice())!=37 or not buf.as_slice().eq_at(0,b"the first delivery of ticket 99 was x"): return false
+  if vfy_result_text(op: 8,job: job.as_slice(),x: b"x",y: b"y",z: b"z",u: b"u",n: 99,edit dst: buf.as_mut_slice())!=51 or not buf.as_slice().eq_at(0,b"duplicate reply changed the state for ticket 99 (x)"): return false
+  if vfy_result_text(op: 9,job: job.as_slice(),x: b"x",y: b"y",z: b"z",u: b"u",n: 99,edit dst: buf.as_mut_slice())!=49 or not buf.as_slice().eq_at(0,b"retired reply changed the state for ticket 99 (x)"): return false
+  if vfy_result_text(op: 10,job: job.as_slice(),x: b"x",y: b"y",z: b"z",u: b"u",n: 99,edit dst: buf.as_mut_slice())!=24 or not buf.as_slice().eq_at(0,b"ticket 99 settled with x"): return false
+  if vfy_result_text(op: 11,job: job.as_slice(),x: b"x",y: b"y",z: b"z",u: b"u",n: 99,edit dst: buf.as_mut_slice())!=257 or not buf.as_slice().eq_at(0,b"one preceding same-target request (otherwise the preceding release), one zero-time later turn if depth permits, and one pair of distinct root requests across a restore; synthetic shape samples, or a refusal for other source forms; all other replies withheld"): return false
+  if vfy_result_text(op: 12,job: job.as_slice(),x: b"x",y: b"y",z: b"z",u: b"u",n: 99,edit dst: buf.as_mut_slice())!=67 or not buf.as_slice().eq_at(0,b"late, duplicate, and newer-first delivery through the one-shot door"): return false
+  if vfy_result_text(op: 13,job: job.as_slice(),x: b"x",y: b"y",z: b"z",u: b"u",n: 99,edit dst: buf.as_mut_slice())!=101 or not buf.as_slice().eq_at(0,b"10 late schedules, 11 duplicate deliveries, 12 newer-first pairs and 13 retired-capability deliveries"): return false
+  if vfy_result_text(op: 14,job: job.as_slice(),x: b"x",y: b"y",z: b"z",u: b"u",n: 99,edit dst: buf.as_mut_slice())!=120 or not buf.as_slice().eq_at(0,b"app-call replies late, twice, and newer-first through the one-shot door; one retired capability across an engine restore"): return false
+  if vfy_result_text(op: 15,job: job.as_slice(),x: b"x",y: b"y",z: b"z",u: b"u",n: 99,edit dst: buf.as_mut_slice())!=267 or not buf.as_slice().eq_at(0,b"app calls use the kept carrier reply; pair each release with its preceding same-target call or a preceding call in its release batch; withhold other calls from the selected batch onward; the restore pair shares a session identity and uses two different root arguments"): return false
+  if vfy_result_text(op: 16,job: job.as_slice(),x: b"x",y: b"y",z: b"z",u: b"u",n: 99,edit dst: buf.as_mut_slice())!=4 or not buf.as_slice().eq_at(0,b"x; y"): return false
+  if vfy_result_text(op: 17,job: job.as_slice(),x: b"x",y: b"y",z: b"z",u: b"u",n: 99,edit dst: buf.as_mut_slice())!=104 or not buf.as_slice().eq_at(0,b"a Contract completion step that selects a held capability and can deliver it twice or after supersession"): return false
+  if vfy_result_text(op: 18,job: job.as_slice(),x: b"x",y: b"y",z: b"z",u: b"u",n: 99,edit dst: buf.as_mut_slice())!=116 or not buf.as_slice().eq_at(0,b"a Contract completion step that can carry an old capability across a session restore and deliver its captured answer"): return false
+  if vfy_result_text(op: 19,job: job.as_slice(),x: b"x",y: b"y",z: b"z",u: b"u",n: 99,edit dst: buf.as_mut_slice())!=33 or not buf.as_slice().eq_at(0,b"a replayable restore delivery (x)"): return false
+  if vfy_result_text(op: 20,job: job.as_slice(),x: b"x",y: b"y",z: b"z",u: b"u",n: 99,edit dst: buf.as_mut_slice())!=63 or not buf.as_slice().eq_at(0,b"; one restore replay refused the old release as StaleGeneration"): return false
+  if vfy_result_text(op: 21,job: job.as_slice(),x: b"x",y: b"y",z: b"z",u: b"u",n: 99,edit dst: buf.as_mut_slice())!=124 or not buf.as_slice().eq_at(0,b"The restore delivery uses the session's Answer operation. A Contract completion step for a held capability is still missing."): return false
+  if vfy_result_text(op: 22,job: job.as_slice(),x: b"x",y: b"y",z: b"z",u: b"u",n: 99,edit dst: buf.as_mut_slice())!=34 or not buf.as_slice().eq_at(0,b"an admitted completion fixture (x)"): return false
+  if vfy_result_text(op: 23,job: job.as_slice(),x: b"x",y: b"y",z: b"z",u: b"u",n: 99,edit dst: buf.as_mut_slice())!=93 or not buf.as_slice().eq_at(0,b"a Contract completion step that can hold and redeliver an app call by its captured capability"): return false
+  if vfy_result_text(op: 24,job: job.as_slice(),x: b"x",y: b"y",z: b"z",u: b"u",n: 99,edit dst: buf.as_mut_slice())!=102 or not buf.as_slice().eq_at(0,b"a Contract completion step that carries a captured app-call capability and reply across engine restore"): return false
+  if vfy_result_text(op: 25,job: job.as_slice(),x: b"x",y: b"y",z: b"z",u: b"u",n: 99,edit dst: buf.as_mut_slice())!=44 or not buf.as_slice().eq_at(0,b"an admitted app-call completion schedule (x)"): return false
+  if vfy_result_text(op: 26,job: job.as_slice(),x: b"x",y: b"y",z: b"z",u: b"u",n: 99,edit dst: buf.as_mut_slice())!=13 or not buf.as_slice().eq_at(0,b"Earlier reply"): return false
+  if vfy_result_text(op: 27,job: job.as_slice(),x: b"x",y: b"y",z: b"z",u: b"u",n: 99,edit dst: buf.as_mut_slice())!=11 or not buf.as_slice().eq_at(0,b"Later reply"): return false
+  if vfy_result_text(op: 28,job: job.as_slice(),x: b"x",y: b"y",z: b"z",u: b"u",n: 99,edit dst: buf.as_mut_slice())!=21 or not buf.as_slice().eq_at(0,b"opening x was refused"): return false
+  if vfy_result_text(op: 29,job: job.as_slice(),x: b"x",y: b"y",z: b"z",u: b"u",n: 99,edit dst: buf.as_mut_slice())!=35 or not buf.as_slice().eq_at(0,b"the session did not return its work"): return false
+  if vfy_result_text(op: 30,job: job.as_slice(),x: b"x",y: b"y",z: b"z",u: b"u",n: 99,edit dst: buf.as_mut_slice())!=47 or not buf.as_slice().eq_at(0,b"opening x did not release the same ticket for y"): return false
+  if vfy_result_text(op: 31,job: job.as_slice(),x: b"x",y: b"y",z: b"z",u: b"u",n: 99,edit dst: buf.as_mut_slice())!=45 or not buf.as_slice().eq_at(0,b"the restore did not release distinct requests"): return false
+  if vfy_result_text(op: 32,job: job.as_slice(),x: b"x",y: b"y",z: b"z",u: b"u",n: 99,edit dst: buf.as_mut_slice())!=37 or not buf.as_slice().eq_at(0,b"the session returned x for its screen"): return false
+  if vfy_result_text(op: 33,job: job.as_slice(),x: b"x",y: b"y",z: b"z",u: b"u",n: 99,edit dst: buf.as_mut_slice())!=79 or not buf.as_slice().eq_at(0,b"a retired reply changed the visible state after restore from x to y: z became u"): return false
+  if vfy_result_text(op: 34,job: job.as_slice(),x: b"x",y: b"y",z: b"z",u: b"u",n: 99,edit dst: buf.as_mut_slice())!=73 or not buf.as_slice().eq_at(0,b"the session accepted a retired reply for x after it restored and opened y"): return false
+  if vfy_result_text(op: 35,job: job.as_slice(),x: b"x",y: b"y",z: b"z",u: b"u",n: 99,edit dst: buf.as_mut_slice())!=60 or not buf.as_slice().eq_at(0,b"the restore replay did not settle as an unchanged refusal: x"): return false
+  if vfy_result_text(op: 1,job: job.as_slice().take(3),x: b"",y: b"",z: b"",u: b"",n: 0,edit dst: buf.as_mut_slice())!=0: return false
+  return vfy_result_text(op: 0,job: job.as_slice(),x: b"",y: b"",z: b"",u: b"",n: 0,edit dst: buf.as_mut_slice())==0
+
+fn vfy_result_case(count: u32,detail: Slice[u8]) -> bool:
+  var job: FixedArray[u64,6]=fixed_new()
+  for i in 0..<count:
+    if vfy_results(edit job: job.as_mut_slice(),op: 2,a: false,b: false,c: false,n: 1,m: 1)!=5: return false
+    if vfy_results(edit job: job.as_mut_slice(),op: 3,a: true,b: false,c: false,n: 0,m: 0)!=1: return false
+    for index in 0..<4:
+      let action=vfy_results(edit job: job.as_mut_slice(),op: 4,a: false,b: false,c: i>0,n: as_u64(index),m: 0)
+      if action==2: continue
+      if vfy_results(edit job: job.as_mut_slice(),op: 7,a: index!=1,b: index!=1,c: false,n: 0,m: 0)==0: return false
+      if vfy_results(edit job: job.as_mut_slice(),op: 9,a: index==1,b: index!=1,c: false,n: 0,m: 0)==0: return false
+  if job[5]!=as_u64(count)*3-1 or job[4]!=as_u64(count): return false
+  var buf: FixedArray[u8,256]=fixed_new()
+  let n=vfy_result_text(op: 13,job: job.as_slice(),x: b"",y: b"",z: b"",u: b"",n: 0,edit dst: buf.as_mut_slice())
+  return n==as_u64(detail.len) and buf.as_slice().eq_at(0,detail)
+
+@export_abi
+pub fn test_vfy_shape_limit() -> bool:
+  var job: FixedArray[u64,2]=fixed_new()
+  var dst: FixedArray[u8,128]=fixed_new()
+  if vfy_sample(edit job: job.as_mut_slice().take_mut(1),tag: 1,earlier: true,field: false,name: b"",edit dst: dst.as_mut_slice())!= -2: return false
+  for i in 0..<128:
+    if vfy_sample(edit job: job.as_mut_slice(),tag: 1,earlier: true,field: false,name: b"",edit dst: dst.as_mut_slice())!=1: return false
+  if job[0]!=128 or job[1]!=128 or dst[127]!=49: return false
+  if vfy_sample(edit job: job.as_mut_slice(),tag: 1,earlier: true,field: false,name: b"",edit dst: dst.as_mut_slice())!= -2: return false
+  if vfy_sample(edit job: job.as_mut_slice(),tag: 0,earlier: true,field: false,name: b"",edit dst: dst.as_mut_slice())!=1: return false
+  if job[0]!=0 or job[1]!=0: return false
+  if vfy_sample(edit job: job.as_mut_slice(),tag: 3,earlier: true,field: true,name: b"x",edit dst: dst.as_mut_slice().take_mut(2))!= -1: return false
+  if vfy_sample(edit job: job.as_mut_slice(),tag: 4,earlier: true,field: false,name: b"",edit dst: dst.as_mut_slice().take_mut(3))!= -1: return false
+  job[0]=129
+  return vfy_sample(edit job: job.as_mut_slice(),tag: 2,earlier: true,field: false,name: b"",edit dst: dst.as_mut_slice())== -1
+
+@export_abi
+pub fn test_vfy_result_policy() -> bool:
+  var job: FixedArray[u64,6]=fixed_new()
+  if vfy_results(edit job: job.as_mut_slice().take_mut(5),op: 0,a: false,b: false,c: false,n: 0,m: 0)!=0: return false
+  if vfy_results(edit job: job.as_mut_slice(),op: 0,a: false,b: false,c: false,n: 1,m: 0)!=2: return false
+  if vfy_results(edit job: job.as_mut_slice(),op: 0,a: true,b: false,c: false,n: 1,m: 0)!=1: return false
+  if vfy_results(edit job: job.as_mut_slice(),op: 0,a: false,b: true,c: false,n: 1,m: 0)!=2: return false
+  if vfy_results(edit job: job.as_mut_slice(),op: 0,a: true,b: true,c: false,n: 1,m: 0)!=1: return false
+  if vfy_results(edit job: job.as_mut_slice(),op: 0,a: false,b: false,c: true,n: 1,m: 0)!=2: return false
+  if vfy_results(edit job: job.as_mut_slice(),op: 0,a: true,b: false,c: true,n: 1,m: 0)!=3: return false
+  if vfy_results(edit job: job.as_mut_slice(),op: 0,a: false,b: true,c: true,n: 1,m: 0)!=2: return false
+  if vfy_results(edit job: job.as_mut_slice(),op: 0,a: true,b: true,c: true,n: 1,m: 0)!=1: return false
+  if vfy_results(edit job: job.as_mut_slice(),op: 0,a: false,b: false,c: false,n: 2,m: 0)!=2: return false
+  if vfy_results(edit job: job.as_mut_slice(),op: 0,a: true,b: false,c: false,n: 2,m: 0)!=1: return false
+  if vfy_results(edit job: job.as_mut_slice(),op: 0,a: false,b: true,c: false,n: 2,m: 0)!=2: return false
+  if vfy_results(edit job: job.as_mut_slice(),op: 0,a: true,b: true,c: false,n: 2,m: 0)!=1: return false
+  if vfy_results(edit job: job.as_mut_slice(),op: 0,a: false,b: false,c: true,n: 2,m: 0)!=2: return false
+  if vfy_results(edit job: job.as_mut_slice(),op: 0,a: true,b: false,c: true,n: 2,m: 0)!=1: return false
+  if vfy_results(edit job: job.as_mut_slice(),op: 1,a: false,b: false,c: false,n: 0,m: 0)!=1: return false
+  if vfy_results(edit job: job.as_mut_slice(),op: 1,a: true,b: false,c: false,n: 0,m: 0)!=4: return false
+  if vfy_results(edit job: job.as_mut_slice(),op: 2,a: false,b: false,c: false,n: 1,m: 1)!=5: return false
+  if vfy_results(edit job: job.as_mut_slice(),op: 2,a: false,b: false,c: false,n: 2,m: 1)!=1: return false
+  if vfy_results(edit job: job.as_mut_slice(),op: 2,a: false,b: false,c: false,n: 0,m: 1)!=5: return false
+  if vfy_results(edit job: job.as_mut_slice(),op: 3,a: false,b: false,c: false,n: 0,m: 0)!=1: return false
+  if vfy_results(edit job: job.as_mut_slice(),op: 3,a: true,b: false,c: false,n: 0,m: 0)!=1: return false
+  if vfy_results(edit job: job.as_mut_slice(),op: 4,a: false,b: false,c: false,n: 0,m: 0)!=6: return false
+  if vfy_results(edit job: job.as_mut_slice(),op: 4,a: true,b: false,c: false,n: 0,m: 0)!=6: return false
+  if vfy_results(edit job: job.as_mut_slice(),op: 4,a: false,b: false,c: false,n: 1,m: 0)!=6: return false
+  if vfy_results(edit job: job.as_mut_slice(),op: 4,a: true,b: false,c: false,n: 1,m: 0)!=7: return false
+  if vfy_results(edit job: job.as_mut_slice(),op: 4,a: false,b: false,c: false,n: 2,m: 0)!=2: return false
+  if vfy_results(edit job: job.as_mut_slice(),op: 4,a: true,b: false,c: false,n: 2,m: 0)!=2: return false
+  if vfy_results(edit job: job.as_mut_slice(),op: 4,a: false,b: true,c: false,n: 2,m: 0)!=6: return false
+  if vfy_results(edit job: job.as_mut_slice(),op: 4,a: false,b: false,c: false,n: 3,m: 0)!=2: return false
+  if vfy_results(edit job: job.as_mut_slice(),op: 4,a: true,b: false,c: false,n: 3,m: 0)!=2: return false
+  if vfy_results(edit job: job.as_mut_slice(),op: 4,a: false,b: true,c: false,n: 3,m: 0)!=2: return false
+  if vfy_results(edit job: job.as_mut_slice(),op: 4,a: true,b: true,c: false,n: 3,m: 0)!=2: return false
+  if vfy_results(edit job: job.as_mut_slice(),op: 4,a: false,b: false,c: true,n: 3,m: 0)!=8: return false
+  if vfy_results(edit job: job.as_mut_slice(),op: 5,a: false,b: false,c: false,n: 1,m: 0)!=9: return false
+  if vfy_results(edit job: job.as_mut_slice(),op: 5,a: true,b: false,c: false,n: 1,m: 0)!=1: return false
+  if vfy_results(edit job: job.as_mut_slice(),op: 5,a: false,b: true,c: false,n: 1,m: 0)!=9: return false
+  if vfy_results(edit job: job.as_mut_slice(),op: 5,a: false,b: false,c: false,n: 2,m: 0)!=10: return false
+  if vfy_results(edit job: job.as_mut_slice(),op: 5,a: true,b: false,c: false,n: 2,m: 0)!=10: return false
+  if vfy_results(edit job: job.as_mut_slice(),op: 5,a: false,b: true,c: false,n: 2,m: 0)!=1: return false
+  if vfy_results(edit job: job.as_mut_slice(),op: 5,a: false,b: false,c: false,n: 0,m: 0)!=1: return false
+  if vfy_results(edit job: job.as_mut_slice(),op: 6,a: false,b: false,c: false,n: 0,m: 0)!=11: return false
+  if vfy_results(edit job: job.as_mut_slice(),op: 6,a: true,b: false,c: false,n: 0,m: 0)!=12: return false
+  if vfy_results(edit job: job.as_mut_slice(),op: 6,a: false,b: true,c: false,n: 0,m: 0)!=11: return false
+  if vfy_results(edit job: job.as_mut_slice(),op: 6,a: true,b: true,c: false,n: 0,m: 0)!=1: return false
+  if vfy_results(edit job: job.as_mut_slice(),op: 7,a: false,b: false,c: false,n: 0,m: 0)!=1: return false
+  if vfy_results(edit job: job.as_mut_slice(),op: 7,a: true,b: false,c: false,n: 0,m: 0)!=1: return false
+  if vfy_results(edit job: job.as_mut_slice(),op: 7,a: false,b: true,c: false,n: 0,m: 0)!=1: return false
+  if vfy_results(edit job: job.as_mut_slice(),op: 7,a: true,b: true,c: false,n: 0,m: 0)!=13: return false
+  if vfy_results(edit job: job.as_mut_slice(),op: 8,a: false,b: false,c: false,n: 0,m: 0)!=14: return false
+  if vfy_results(edit job: job.as_mut_slice(),op: 8,a: true,b: false,c: false,n: 0,m: 0)!=1: return false
+  if vfy_results(edit job: job.as_mut_slice(),op: 9,a: false,b: false,c: false,n: 0,m: 0)!=16: return false
+  if vfy_results(edit job: job.as_mut_slice(),op: 9,a: true,b: false,c: false,n: 0,m: 0)!=15: return false
+  if vfy_results(edit job: job.as_mut_slice(),op: 9,a: false,b: true,c: false,n: 0,m: 0)!=1: return false
+  if vfy_results(edit job: job.as_mut_slice(),op: 9,a: true,b: true,c: false,n: 0,m: 0)!=15: return false
+  if vfy_results(edit job: job.as_mut_slice(),op: 10,a: false,b: false,c: false,n: 1,m: 1)!=1: return false
+  if vfy_results(edit job: job.as_mut_slice(),op: 10,a: true,b: false,c: false,n: 1,m: 1)!=18: return false
+  if vfy_results(edit job: job.as_mut_slice(),op: 10,a: false,b: true,c: false,n: 1,m: 1)!=18: return false
+  if vfy_results(edit job: job.as_mut_slice(),op: 10,a: true,b: true,c: false,n: 1,m: 1)!=18: return false
+  if vfy_results(edit job: job.as_mut_slice(),op: 10,a: false,b: false,c: true,n: 1,m: 1)!=1: return false
+  if vfy_results(edit job: job.as_mut_slice(),op: 10,a: true,b: false,c: true,n: 1,m: 1)!=17: return false
+  if vfy_results(edit job: job.as_mut_slice(),op: 10,a: false,b: true,c: true,n: 1,m: 1)!=17: return false
+  if vfy_results(edit job: job.as_mut_slice(),op: 10,a: false,b: false,c: false,n: 1,m: 2)!=18: return false
+  if vfy_results(edit job: job.as_mut_slice(),op: 11,a: false,b: false,c: false,n: 0,m: 0)!=19: return false
+  if vfy_results(edit job: job.as_mut_slice(),op: 11,a: true,b: false,c: false,n: 0,m: 0)!=19: return false
+  if vfy_results(edit job: job.as_mut_slice(),op: 11,a: false,b: true,c: false,n: 0,m: 0)!=19: return false
+  if vfy_results(edit job: job.as_mut_slice(),op: 11,a: true,b: true,c: false,n: 0,m: 0)!=1: return false
+  if vfy_results(edit job: job.as_mut_slice(),op: 12,a: false,b: false,c: false,n: 0,m: 0)!=2: return false
+  if vfy_results(edit job: job.as_mut_slice(),op: 12,a: false,b: false,c: false,n: 1,m: 0)!=20: return false
+  if vfy_results(edit job: job.as_mut_slice(),op: 12,a: false,b: false,c: false,n: 5,m: 0)!=20: return false
+  if vfy_results(edit job: job.as_mut_slice(),op: 12,a: false,b: false,c: false,n: 6,m: 0)!=2: return false
+  if vfy_results(edit job: job.as_mut_slice(),op: 13,a: false,b: false,c: false,n: 0,m: 0)!=1: return false
+  if vfy_results(edit job: job.as_mut_slice(),op: 13,a: true,b: false,c: false,n: 0,m: 0)!=21: return false
+  if vfy_results(edit job: job.as_mut_slice(),op: 13,a: false,b: true,c: false,n: 0,m: 0)!=21: return false
+  if vfy_results(edit job: job.as_mut_slice(),op: 13,a: true,b: true,c: false,n: 0,m: 0)!=21: return false
+  if vfy_results(edit job: job.as_mut_slice(),op: 13,a: false,b: false,c: true,n: 0,m: 0)!=21: return false
+  if vfy_results(edit job: job.as_mut_slice(),op: 14,a: false,b: false,c: false,n: 0,m: 0)!=0: return false
+  return job[0]==1 and job[1]==2 and job[2]==1 and job[3]==2 and job[4]==3 and job[5]==4
+
+@export_abi
+pub fn test_vfy_result_priority() -> bool:
+  if vfy_result_claim(op: 0,flags: 0,a: false,b: false,c: false)!=7: return false
+  if vfy_result_claim(op: 0,flags: 1,a: false,b: false,c: false)!=1: return false
+  if vfy_result_claim(op: 0,flags: 2,a: false,b: false,c: false)!=2: return false
+  if vfy_result_claim(op: 0,flags: 4,a: false,b: false,c: false)!=3: return false
+  if vfy_result_claim(op: 0,flags: 8,a: false,b: false,c: false)!=4: return false
+  if vfy_result_claim(op: 0,flags: 16,a: false,b: false,c: false)!=5: return false
+  if vfy_result_claim(op: 0,flags: 32,a: false,b: false,c: false)!=6: return false
+  if vfy_result_claim(op: 0,flags: 63,a: false,b: false,c: false)!=1: return false
+  if vfy_result_claim(op: 0,flags: 62,a: false,b: false,c: false)!=2: return false
+  if vfy_result_claim(op: 0,flags: 60,a: false,b: false,c: false)!=3: return false
+  if vfy_result_claim(op: 0,flags: 56,a: false,b: false,c: false)!=4: return false
+  if vfy_result_claim(op: 0,flags: 48,a: false,b: false,c: false)!=5: return false
+  if vfy_result_claim(op: 1,flags: 0,a: false,b: false,c: false)!=8: return false
+  if vfy_result_claim(op: 1,flags: 0,a: true,b: false,c: false)!=10: return false
+  if vfy_result_claim(op: 1,flags: 0,a: false,b: true,c: false)!=8: return false
+  if vfy_result_claim(op: 1,flags: 0,a: true,b: true,c: false)!=9: return false
+  if vfy_result_claim(op: 2,flags: 0,a: false,b: false,c: false)!=11: return false
+  if vfy_result_claim(op: 2,flags: 0,a: true,b: false,c: false)!=12: return false
+  if vfy_result_claim(op: 2,flags: 0,a: false,b: true,c: false)!=11: return false
+  if vfy_result_claim(op: 2,flags: 0,a: true,b: true,c: false)!=13: return false
+  if vfy_result_claim(op: 2,flags: 0,a: false,b: false,c: true)!=11: return false
+  if vfy_result_claim(op: 2,flags: 0,a: true,b: false,c: true)!=12: return false
+  if vfy_result_claim(op: 2,flags: 0,a: false,b: true,c: true)!=11: return false
+  if vfy_result_claim(op: 2,flags: 0,a: true,b: true,c: true)!=14: return false
+  if vfy_result_claim(op: 3,flags: 0,a: false,b: false,c: false)!=18: return false
+  if vfy_result_claim(op: 3,flags: 0,a: true,b: false,c: false)!=16: return false
+  if vfy_result_claim(op: 3,flags: 0,a: false,b: true,c: false)!=18: return false
+  if vfy_result_claim(op: 3,flags: 0,a: true,b: true,c: false)!=15: return false
+  if vfy_result_claim(op: 3,flags: 0,a: false,b: false,c: true)!=17: return false
+  if vfy_result_claim(op: 3,flags: 0,a: true,b: false,c: true)!=16: return false
+  if vfy_result_claim(op: 3,flags: 0,a: false,b: true,c: true)!=18: return false
+  if vfy_result_claim(op: 3,flags: 0,a: true,b: true,c: true)!=15: return false
+  if vfy_result_claim(op: 4,flags: 0,a: false,b: false,c: false)!=20: return false
+  if vfy_result_claim(op: 4,flags: 0,a: true,b: false,c: false)!=19: return false
+  if vfy_result_claim(op: 5,flags: 0,a: false,b: false,c: false)!=0: return false
+  return true
+
+@export_abi
+pub fn test_vfy_result_selector() -> bool:
+  if vfy_packet(op: 0,x: b"a",y: b"a",n: 0,m: 0)!=1: return false
+  if vfy_packet(op: 0,x: b"a",y: b"b",n: 0,m: 0)!=2: return false
+  if vfy_packet(op: 1,x: b"",y: b"graphql",n: 0,m: 0)!=2: return false
+  if vfy_packet(op: 1,x: b"",y: b"",n: 0,m: 0)!=1: return false
+  if vfy_packet(op: 1,x: b"a",y: b"",n: 0,m: 0)!=2: return false
+  if vfy_packet(op: 2,x: b"a",y: b"b",n: 0,m: 0)!=3: return false
+  if vfy_packet(op: 2,x: b"b",y: b"a",n: 0,m: 0)!=5: return false
+  if vfy_packet(op: 2,x: b"b",y: b"b",n: 0,m: 0)!=4: return false
+  if vfy_packet(op: 3,x: b"",y: b"",n: 1,m: 1)!=1: return false
+  if vfy_packet(op: 3,x: b"a",y: b"",n: 0,m: 0)!=2: return false
+  if vfy_packet(op: 3,x: b"",y: b"",n: 1,m: 0)!=2: return false
+  if vfy_packet(op: 4,x: b"",y: b"",n: 0,m: 0)!=2: return false
+  if vfy_packet(op: 4,x: b"a",y: b"",n: 0,m: 0)!=1: return false
+  if vfy_packet(op: 5,x: b"HTTP answers x",y: b"",n: 0,m: 0)!=2: return false
+  if vfy_packet(op: 5,x: b"HTTP",y: b"",n: 0,m: 0)!=1: return false
+  if vfy_packet(op: 6,x: b"",y: b"",n: 0,m: 0)!=200: return false
+  if vfy_packet(op: 7,x: b"",y: b"",n: 0,m: 0)!=0: return false
+  return true
+
+@export_abi
+pub fn test_vfy_result_samples() -> bool:
+  var job: FixedArray[u64,2]=fixed_new()
+  var dst: FixedArray[u8,128]=fixed_new()
+  job[0]=0
+  job[1]=0
+  if vfy_sample(edit job: job.as_mut_slice(),tag: 1,earlier: true,field: false,name: b"x",edit dst: dst.as_mut_slice())!= 1: return false
+  if job[0]!=1 or job[1]!=1 or not dst.as_slice().eq_at(0,b"1"): return false
+  job[0]=0
+  job[1]=0
+  if vfy_sample(edit job: job.as_mut_slice(),tag: 1,earlier: false,field: false,name: b"x",edit dst: dst.as_mut_slice())!= 1: return false
+  if job[0]!=1 or job[1]!=1 or not dst.as_slice().eq_at(0,b"2"): return false
+  job[0]=0
+  job[1]=0
+  if vfy_sample(edit job: job.as_mut_slice(),tag: 2,earlier: true,field: false,name: b"x",edit dst: dst.as_mut_slice())!= 1: return false
+  if job[0]!=4 or job[1]!=1 or not dst.as_slice().eq_at(0,b"true"): return false
+  job[0]=0
+  job[1]=0
+  if vfy_sample(edit job: job.as_mut_slice(),tag: 2,earlier: false,field: false,name: b"x",edit dst: dst.as_mut_slice())!= 1: return false
+  if job[0]!=5 or job[1]!=1 or not dst.as_slice().eq_at(0,b"false"): return false
+  job[0]=0
+  job[1]=0
+  if vfy_sample(edit job: job.as_mut_slice(),tag: 3,earlier: true,field: true,name: b"x",edit dst: dst.as_mut_slice())!= 1: return false
+  if job[0]!=3 or job[1]!=1 or not dst.as_slice().eq_at(0,b"\"x\""): return false
+  job[0]=0
+  job[1]=0
+  if vfy_sample(edit job: job.as_mut_slice(),tag: 3,earlier: true,field: false,name: b"x",edit dst: dst.as_mut_slice())!= 1: return false
+  if job[0]!=15 or job[1]!=1 or not dst.as_slice().eq_at(0,b"\"Earlier reply\""): return false
+  job[0]=0
+  job[1]=0
+  if vfy_sample(edit job: job.as_mut_slice(),tag: 3,earlier: false,field: false,name: b"x",edit dst: dst.as_mut_slice())!= 1: return false
+  if job[0]!=13 or job[1]!=1 or not dst.as_slice().eq_at(0,b"\"Later reply\""): return false
+  job[0]=0
+  job[1]=0
+  if vfy_sample(edit job: job.as_mut_slice(),tag: 4,earlier: false,field: false,name: b"x",edit dst: dst.as_mut_slice())!= 1: return false
+  if job[0]!=4 or job[1]!=1 or not dst.as_slice().eq_at(0,b"null"): return false
+  job[0]=0
+  job[1]=0
+  if vfy_sample(edit job: job.as_mut_slice(),tag: 5,earlier: false,field: false,name: b"x",edit dst: dst.as_mut_slice())!= 1: return false
+  if job[0]!=4 or job[1]!=1 or not dst.as_slice().eq_at(0,b"null"): return false
+  job[0]=0
+  job[1]=0
+  if vfy_sample(edit job: job.as_mut_slice(),tag: 6,earlier: false,field: false,name: b"x",edit dst: dst.as_mut_slice())!= 2: return false
+  if job[0]!=1 or job[1]!=1 or not dst.as_slice().eq_at(0,b"["): return false
+  job[0]=0
+  job[1]=0
+  if vfy_sample(edit job: job.as_mut_slice(),tag: 7,earlier: false,field: false,name: b"x",edit dst: dst.as_mut_slice())!= 3: return false
+  if job[0]!=1 or job[1]!=1 or not dst.as_slice().eq_at(0,b"{"): return false
+  job[0]=0
+  job[1]=0
+  if vfy_sample(edit job: job.as_mut_slice(),tag: 8,earlier: false,field: false,name: b"x",edit dst: dst.as_mut_slice())!= 1: return false
+  if job[0]!=4 or job[1]!=0 or not dst.as_slice().eq_at(0,b"\"x\":"): return false
+  job[0]=0
+  job[1]=0
+  if vfy_sample(edit job: job.as_mut_slice(),tag: 9,earlier: false,field: false,name: b"x",edit dst: dst.as_mut_slice())!= 1: return false
+  if job[0]!=1 or job[1]!=0 or not dst.as_slice().eq_at(0,b","): return false
+  job[0]=0
+  job[1]=0
+  if vfy_sample(edit job: job.as_mut_slice(),tag: 10,earlier: false,field: false,name: b"x",edit dst: dst.as_mut_slice())!= 1: return false
+  if job[0]!=1 or job[1]!=0 or not dst.as_slice().eq_at(0,b"]"): return false
+  job[0]=0
+  job[1]=0
+  if vfy_sample(edit job: job.as_mut_slice(),tag: 11,earlier: false,field: false,name: b"x",edit dst: dst.as_mut_slice())!= 1: return false
+  if job[0]!=1 or job[1]!=0 or not dst.as_slice().eq_at(0,b"}"): return false
+  job[0]=0
+  job[1]=0
+  if vfy_sample(edit job: job.as_mut_slice(),tag: 12,earlier: false,field: false,name: b"x",edit dst: dst.as_mut_slice())!= -2: return false
+  if job[0]!=0 or job[1]!=0 or not dst.as_slice().eq_at(0,b""): return false
+  return true

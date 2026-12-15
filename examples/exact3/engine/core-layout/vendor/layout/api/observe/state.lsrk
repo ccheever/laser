@@ -61,31 +61,72 @@ fn la_obs_optional_text(edit dst: Slice[u8], edit pos: u64, id: u64) -> void:
 fn la_obs_rank(key: u64) -> u64:
 	return (key<<32)|(key>>32)
 
+fn la_obs_before(rows: Slice[u64], other, p: u32) -> bool:
+	if rows[other]!=rows[p]: return rows[other]<rows[p]
+	let a=la_obs_rank(rows[other+1])
+	let b=la_obs_rank(rows[p+1])
+	if a!=b: return a<b
+	return other<p
+
+fn la_obs_sift(rows: Slice[u64], edit order: Slice[u32], start, n: u32) -> void:
+	facets fuel
+	var i=start
+	while i<n/2:
+		var j=i*2+1
+		if j+1<n and la_obs_before(rows:, other: order[j], p: order[j+1]): j=j+1
+		if not la_obs_before(rows:, other: order[i], p: order[j]): break
+		let tmp=order[i]
+		order[i]=order[j]
+		order[j]=tmp
+		i=j
+
+// Heap-sort handles in place. The original row offset breaks exact ties.
 fn la_obs_order(rows: Slice[u64], edit order: Slice[u32]) -> void:
 	facets fuel
 	let n=rows.len/14
-	for i in 0..<n:
-		let p=i*14
-		var j=i
-		while j>0:
-			let other=order[j-1]
-			if rows[other]<rows[p]: break
-			if rows[other]==rows[p] and la_obs_rank(rows[other+1])<=la_obs_rank(rows[p+1]): break
-			order[j]=other
-			j=j-1
-		order[j]=p
+	for i in 0..<n: order[i]=i*14
+	var root=n/2
+	while root>0:
+		root=root-1
+		let _=la_obs_sift(rows:, edit order:, start: root, n:)
+	var end=n
+	while end>1:
+		end=end-1
+		let top=order[0]
+		order[0]=order[end]
+		order[end]=top
+		let _=la_obs_sift(rows:, edit order:, start: 0, n: end)
 
 fn la_obs_owner(edit owners: Slice[u32], edit count: u32, id: u64) -> void:
-	facets fuel
 	if id==0: return
-	let value=as_u32(id)
-	var i=count
-	while i>0:
-		if owners[i-1]<=value: break
-		owners[i]=owners[i-1]
-		i=i-1
-	owners[i]=value
+	owners[count]=as_u32(id)
 	count=count+1
+
+// In-place binary radix sort. Each pass partitions equal high prefixes
+// by the next bit. This takes at most 32 passes regardless of input order.
+fn la_obs_radix(edit owners: Slice[u32], n: u32) -> void:
+	facets fuel
+	if n<2: return
+	var mask: u32=2147483648
+	var prefix: u32=0
+	while mask!=0:
+		var first: u32=0
+		while first<n:
+			let group=owners[first]&prefix
+			var end=first+1
+			while end<n and (owners[end]&prefix)==group: end=end+1
+			var lo=first
+			var hi=end
+			while lo<hi:
+				if (owners[lo]&mask)==0: lo=lo+1
+				else:
+					hi=hi-1
+					let tmp=owners[hi]
+					owners[hi]=owners[lo]
+					owners[lo]=tmp
+			first=end
+		prefix=prefix|mask
+		mask=mask>>1
 
 // counts is the sorted (id, count) result of arena.references. Consume
 // each owner's occurrence once. Two passes preserve the two diagnostics.
@@ -298,6 +339,7 @@ pub fn la_layout_job_state_text(m, rows, questions, counts, checks: Slice[u64], 
 		let _=la_obs_text(edit dst:, edit pos:, s: b"checking ")
 		let _=la_obs_leaf(edit dst:, edit pos:, data:, span: checks[i])
 		let _=la_obs_text(edit dst:, edit pos:, s: b"\n")
+	let _=la_obs_radix(edit owners:, n: count)
 	let _=la_obs_audit(edit dst:, edit pos:, counts:, owners: owners.take(count), queued: m[28])
 	return pos
 
@@ -315,6 +357,7 @@ fn la_obs_dump_valid(m, rows, questions, counts, checks: Slice[u64], bytes: u32)
 	let pairs=counts.len/2
 	for item in 0..<pairs:
 		if counts[item*2]>4294967295: return false
+		if item>0 and counts[item*2-2]>=counts[item*2]: return false
 	let triples=questions.len/3
 	for question in 0..<triples:
 		if not la_obs_span_ok(span: questions[question*3], bytes:) or not la_obs_span_ok(span: questions[question*3+1], bytes:): return false
@@ -333,3 +376,34 @@ fn la_obs_dump_valid(m, rows, questions, counts, checks: Slice[u64], bytes: u32)
 			if not la_obs_span_ok(span: r[3], bytes:): return false
 		else if r[0]!=4: return false
 	return true
+
+// Format owned values here. IntrinsicInput and MinMaxSizes are foreign
+// Debug leaves. Tags 3 and 4 represent absent and present parents.
+@export_abi
+pub fn la_obs_debug(tag, a, b: u64, input, sizes: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets fuel
+	var pos: u64=0
+	if tag==3:
+		let _=la_obs_text(edit dst:, edit pos:, s: b"None")
+	else if tag==4:
+		let _=la_obs_text(edit dst:, edit pos:, s: b"Some(")
+		let _=la_obs_node_text(edit dst:, edit pos:, node: a)
+		let _=la_obs_text(edit dst:, edit pos:, s: b")")
+	else if tag==2:
+		let _=la_obs_text(edit dst:, edit pos:, s: b"Intrinsic(IntrinsicAnswer { input: ")
+		let _=la_obs_text(edit dst:, edit pos:, s: input)
+		let _=la_obs_text(edit dst:, edit pos:, s: b", sizes: ")
+		let _=la_obs_text(edit dst:, edit pos:, s: sizes)
+		let _=la_obs_text(edit dst:, edit pos:, s: b" })")
+	else:
+		if tag>1 or a>4294967295 or b>4294967295: return 0
+		if tag==0:
+			let _=la_obs_text(edit dst:, edit pos:, s: b"Layout")
+		else:
+			let _=la_obs_text(edit dst:, edit pos:, s: b"Measure")
+		let _=la_obs_text(edit dst:, edit pos:, s: b" { space: SpaceId(")
+		let _=la_obs_number(edit dst:, edit pos:, x: a)
+		let _=la_obs_text(edit dst:, edit pos:, s: b"), fragment: ")
+		let _=la_obs_id_text(edit dst:, edit pos:, id: b)
+		let _=la_obs_text(edit dst:, edit pos:, s: b" }")
+	return pos

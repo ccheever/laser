@@ -107,3 +107,63 @@ pub fn sc_view_request(phase,count: u32) -> u32:
 	if phase<2: return phase+1
 	if phase-2<count: return 3
 	return 0
+
+// Build a frozen origin from public Data effects. The host encodes an
+// argument (1), encodes a capsule (2), or visits Content (3). Request 4
+// copies the primary blob, then 5 copies each source. The tag, clock,
+// identity, content cursor and next request are retained across calls.
+@export_abi
+pub fn sc_freeze(edit meta: Slice[u64], tag: u32, stamp,logic,content: u64, sources: u32, ok: bool) -> u32:
+	if meta.len!=6 or not ok: return SC_NONE
+	let phase=meta[5]
+	if phase==0:
+		if tag>3: return SC_NONE
+		meta[0]=as_u64(tag)
+		meta[1]=0
+		meta[2]=0
+		meta[3]=0
+		meta[4]=0
+		if tag==0 or tag==2:
+			meta[1]=stamp
+			meta[2]=logic
+			meta[3]=content
+		meta[5]=4
+		if tag==0: meta[5]=1
+		if tag==2: meta[5]=2
+		if tag==3: meta[5]=3
+	else if phase<4: meta[5]=4
+	else if phase==4 or phase==5:
+		if phase==5: meta[4]=meta[4]+1
+		if meta[0]!=3 or meta[4]>=as_u64(sources):
+			meta[5]=6
+			return 0
+		meta[5]=5
+	else: return SC_NONE
+	return as_u32(meta[5])
+
+// Directory entries are cumulative ends. Retry after growth leaves both
+// directory and the last published offset intact, even for empty blobs.
+@export_abi
+pub fn sc_blob(n: u32, src: Slice[u8], edit ends: Slice[u32], edit store: Slice[u8]) -> u32:
+	if n>=ends.len: return SC_NONE
+	var at: u32=0
+	if n!=0: at=ends[n-1]
+	if src.len>=SC_NONE-at: return SC_NONE
+	let end=at+src.len
+	if end>store.len: return end
+	ends[n]=sc_write(edit dst: store,pos: at,src:)
+	return end
+
+// Preserve every input bit, including NaNs, through view construction.
+// Insets are in top, right, bottom, left order.
+@export_abi
+pub fn sc_view_data(edit fields: Slice[u32], id,width,height,scale: u32, safe: Slice[u32]) -> bool:
+	if fields.len!=8 or (safe.len!=0 and safe.len!=4): return false
+	fields[0]=id
+	fields[1]=width
+	fields[2]=height
+	fields[3]=scale
+	for i in 0..<4:
+		fields[4+i]=0
+		if safe.len==4: fields[4+i]=safe[i]
+	return true

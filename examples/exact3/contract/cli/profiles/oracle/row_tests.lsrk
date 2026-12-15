@@ -1,0 +1,8 @@
+// The typed view does not supply a non-ID result under a style row.
+// Exercise that refusal directly, as well as both fixed payload widths.
+pub fn test_cli_profiles_widths() -> bool:
+	facets no_gc, fuel
+	let number=b"\x15\x00\x00\x00\x00\x00\x00\x00\x0b\x08\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+	let bit=b"\x11\x00\x00\x00\x00\x00\x00\x00\x1d\x04\x00\x00\x00\x01\x00\x00\x00"
+	if not cli_pr_valid(number) or not cli_pr_valid(bit): return false
+	return cli_pr_bit(s: number, i: 0)==CLI_PR_FULL

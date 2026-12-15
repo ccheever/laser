@@ -55,7 +55,7 @@ The adapter's capture branches are disabled there.
 |---|---|
 | Helper archive | 1,203 approved sites and 514 residual checks |
 | Full archive with K guard tests | 1,185 approved sites and 508 residual checks on each target |
-| Direct helper replay | 3,058 forwarded rows, 10,384 comparisons in 22 tests and Wasm |
+| Direct helper replay | 3,058 forwarded rows, 10,384 comparisons and a missing-root guard in 23 tests, plus Wasm replay |
 | Full replay | 46,454 distinct calls across 27 operations, 2,336 batches plus one guard test, and Wasm |
 | Native overlay | 65 grid and 181 block passed, four block tests ignored |
 
@@ -152,8 +152,16 @@ edited parameter, so the code uses `draft`. Named parameters caught a
 parent and child reversal before execution. The grid build still joins
 the nested and edited records in the order in SOURCES.
 
+The merge retains the lead’s additional missing-root regression.
+It passes a one-node table with root index one and seven remaining
+child credits. The walk must return false without spending any credits.
+
 ## Timing and memory
 
+The table below records this lane's Linux run at 7fce24244. Its
+two CSV files are available at that revision. The current files in
+`oracle/` are the lead's macOS measurements, including the two new
+tree workloads, reported in the [grid study](../research.md#paired-measurements-after-both-handoffs).
 The workloads and timing rule follow the lead's existing benchmark.
 Each of 15 pairs alternates which implementation runs first. A third
 Rust run measures noise. The checksums include geometry and job credit
@@ -166,8 +174,13 @@ the machine.
 
 | Workload per sample | K time change | Interval | Rust control | Rust RSS | K RSS |
 |---|---:|---:|---:|---:|---:|
-| [524,288 alignments](oracle/alignment.csv) | +108.16% | +99.08 to +135.18% | −1.31% | 2,359,296 B | 2,359,296 B |
-| [128 solves with 16 children](oracle/solve.csv) | +188.08% | +182.45 to +210.52% | +0.77% | 2,359,296 B | 2,359,296 B |
+| 524,288 alignments | +108.16% | +99.08 to +135.18% | −1.31% | 2,359,296 B | 2,359,296 B |
+| 128 solves with 16 children | +188.08% | +182.45 to +210.52% | +0.77% | 2,359,296 B | 2,359,296 B |
+
+On the merged Linux checkout, both benchmark commands produced
+15 pairs per workload. The checksums for alignment, solve, default
+tree hints and forced unproven hints matched the corresponding
+committed CSVs. Absolute timing and memory vary between hosts.
 
 The solve includes full style projections, repeated temporary Rust
 vector allocations, native calls and K work. The measurements do not

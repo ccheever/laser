@@ -1,8 +1,9 @@
 // Compare the complete ticket before touching a nonce. A callback can only
 // answer the phase in which it was issued.
 @export_abi
-pub fn ad_awaiting(hi, lo, gen, attempt, ticket_hi, ticket_lo, ticket_gen, ticket_attempt, current: u64, callback, exchanging: bool) -> bool:
-	return hi==ticket_hi and lo==ticket_lo and gen==ticket_gen and attempt==ticket_attempt and ticket_gen==current and callback==exchanging
+pub fn ad_awaiting(hi, lo, gen, attempt, ticket_hi, ticket_lo, ticket_gen, ticket_attempt, current, phase: u64, exchanging: bool) -> bool:
+	if phase!=1 and phase!=2: return false
+	return hi==ticket_hi and lo==ticket_lo and gen==ticket_gen and attempt==ticket_attempt and ticket_gen==current and (phase==2)==exchanging
 
 // The worker crosses the lease boundary before the endpoint call.
 // No matching reservation is stale. Only a busy lease may be retried.
@@ -39,14 +40,14 @@ pub fn ad_answer(present, contended: bool) -> u32:
 // issued attempt number separate until its callback finishes.
 // [sequence, authorize/exchange phase, generation, issued, nonce]
 @export_abi
-pub fn ad_attempt(edit state: Slice[u64], event: u32, generation, nonce: u64) -> bool:
+pub fn ad_attempt(edit state: Slice[u64], event: u32, generation, nonce: u64, wrap: bool) -> bool:
 	if state.len!=5: return false
 	if event==0:
-		if state[0]==18446744073709551615: return false
-		state[0]+=1
+		if state[0]==18446744073709551615 and not wrap: return false
+		state[0]=state[0]+%1
 		return state[1]==0
 	if event==1:
-		if state[1]!=0 or state[0]==0: return false
+		if state[1]!=0 or (state[0]==0 and not wrap): return false
 		state[1]=1
 		state[2]=generation
 		state[3]=state[0]

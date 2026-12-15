@@ -54,11 +54,12 @@ The live adapter borrows tree facts and layout API replies from Rust.
 K makes the geometry and style decisions. Neither row claims a test
 file. This group has no private copy of base and no STALE-BASE entry.
 
-The parent still reports geometry as partial at rung 2 and duplicates
-the style claim. Its equality check fails at `oracle/groups.py:44`.
-[For the lead](NOTES.md#for-the-lead) specifies the two deletions,
-the missing K paths, and how to validate the union under R6. Only the
-lead can edit that inventory. The group has no partial or untouched row.
+The audited parent had a duplicate style row and a stale rung 2
+geometry row. The lead removed both in the integration branch.
+After the merge of 0b618a2e6 the parent inventory checked all 22
+unique Rust paths, their line counts and their implementation paths.
+The group has no partial or untouched row. See
+[For the lead](NOTES.md#for-the-lead) for the aggregate evidence refresh.
 
 ## Isolated reproduction
 
@@ -103,3 +104,14 @@ The archive file hashes were unchanged. macOS was not run here.
   7,168 and 7,174. The two debug-check deletions failed at 896 and 897.
 * The independent kmutate run across the seven K sources rejected
   273 of 280 changes. Seven were equivalent and none timed out.
+
+## Merge verification at 0b618a2e6
+
+The merged group passed `./check.sh build` without RUST_TREE and
+`./check.sh` with the pinned Rust tree on Linux. The only change
+to this lane's evidence was the helper test count, now 23. The new
+missing-root test preserved seven credits and caught a separate
+deliberate change that returned zero. The two replay corpora,
+68 targeted mutation refusals, 27 skipped-call refusals and native
+grid and block results matched the archive run. The separate 280
+mutation sample above comes from the earlier run.

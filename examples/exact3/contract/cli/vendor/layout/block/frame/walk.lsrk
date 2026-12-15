@@ -1,0 +1,78 @@
+// Visit at most one contents edge. A scan with no answer leaves both
+// the parent cursor and the contents stack unchanged.
+fn lb_fr_peek(r: Slice[u32]) -> u32:
+	if r[1]==0:
+		if r[2]!=0: return 1
+		return 0
+	if r[3]!=LA_DISPLAY_CONTENTS: return 2
+	if r[4]==0: return 3
+	if r[4]==2: return 5
+	return 4
+
+fn lb_fr_alignment(r: Slice[u32]) -> u32:
+	if r[1]!=0 or r[2]==0: return 0
+	if r[3]!=0: return 1
+	if r[4]!=0: return 2
+	return 0
+
+fn lb_fr_opens(r: Slice[u32]) -> u32:
+	if r[1]==2 or not lb_positioned(position: r[2]): return 0
+	if r[3]!=0: return 1
+	if r[4]==0: return r[6]
+	if r[5]!=0: return 2
+	return 0
+
+fn lb_fr_bump(r: Slice[u32],edit d: Slice[u32]) -> void:
+	d[0]=r[1]
+	if r[2]!=0: d[1]=r[3]+1
+	else: d[0]=r[1]+1
+
+// Next content. 0 yielded, 1 finish, 2 query lookahead, 3 open
+// paragraph, 4 refuse unlinked inline, 5 process block.
+fn lb_fr_next(r: Slice[u32]) -> u32:
+	if r[1]==0: return 0
+	if r[1]==1: return 1
+	if r[1]==2 and r[2]==0:
+		if r[3]==0: return 2
+		if r[3]==1: return 5
+	if r[4]==0: return 4
+	return 3
+
+fn lb_fr_box(r: Slice[u32],edit d: Slice[u32]) -> void:
+	d[1]=lb_ru_bit(v: r[1]!=0 and r[2]==0)
+	d[2]=r[3]
+	d[3]=r[4]
+	if r[5]==LA_DISPLAY_NONE:
+		d[1]=0
+		return
+	let intrinsic=r[6]==2
+	if r[7]==0 and not intrinsic and r[8]!=0:
+		d[0]=1
+		return
+	if lb_positioned(position: r[9]):
+		d[1]=0
+		if not intrinsic: d[0]=2
+		return
+	if r[10]==LA_FLOAT_SIDE_NONE: d[2]=1
+	if intrinsic:
+		d[0]=3
+		return
+	if r[11]==0: d[1]=0
+	if r[10]==LA_FLOAT_SIDE_NONE: d[3]=1
+	d[0]=4
+
+fn lb_fr_static(r: Slice[u32],edit d: Slice[u32]) -> void:
+	d[0]=r[6]
+	if r[2]==LA_DIRECTION_RTL and r[3]==0 and r[4]!=0:
+		d[0]=as_u32(lu_add(a: as_i32(r[6]),b: as_i32(r[5])))
+	var y=lu_narrow(value: lb_ru_sum(lo: r[7],hi: r[8]))
+	if r[9]==0: y=lu_add(a: y,b: lb_sum(s: lb_ru_strut(p: r[10],n: r[11])))
+	d[1]=as_u32(y)
+	d[2]=lb_ru_bit(v: r[3]!=0 and la_writing_mode_is_vertical(r[1]))
+	d[3]=lb_ru_bit(v: r[4]!=0 and r[12]!=0)
+
+fn lb_fr_exclusions(r: Slice[u32],edit d: Slice[u32]) -> void:
+	if r[1]!=0 and r[2]!=0:
+		d[0]=1
+		d[1]=r[3]
+	else if r[1]!=0 and r[3]!=0: d[0]=2
