@@ -16,3 +16,10 @@ the Rust and K implementations on identical repeated recorded-frame
 decodes, including output inspection. Record raw elapsed times, median
 paired change, same-program noise and peak process RSS. This tests a
 codec boundary only. It cannot establish integrated replacement parity.
+
+[observed] Lifecycle uses five independent bits and compares positive finite
+scales as unsigned IEEE payloads. Of 30,000 seeded events across three starting
+generations, all action fields, errors and post-states matched Rust. Recovery
+at the maximum generation is included. This and serial wake handling use no
+heap. The shared Signal cannot be implemented by a lexical edit loan. See
+lane BLOCKERS.md. Serial tests do not establish scheduling behavior.
