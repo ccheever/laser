@@ -226,3 +226,38 @@ to the group. The same 122 publication rows check both the standalone
 write data and the full begin/completion protocol. A forged completion
 or bad child cannot publish an output prefix. The host adapter converts
 tags, lends values and applies one requested operation at a time.
+
+## Links after steering
+
+The current comparison consumes one borrowed pair at a time.
+cp_links_compare walks the structure with an explicit cursor stack.
+The host makes the requested child available and retains its parents.
+The implementation does not allocate a byte serialization for either
+tree. The two failure bits for numeric and bitwise equality span all
+frames. A capacity refusal can be retried with the same pair. The
+older cp_links_held entry remains available for existing preorder
+streams. Router dispatch now requests its first check and consumes
+the optional location result in K.
+
+cp_links_lease manages one exclusively lent plan slot. The last release
+retires its generation and identifies the transition that frees the
+plan. An exhausted slot never wraps. The Rust ABI still exposes its
+own Arc/Rc counts. A caller can clone an Arc without entering either
+this group or CpSession. K cannot observe that hold through a command
+stream. Until all holders use the same handle contract, the adapter
+retains the public reference type and the group claims partial credit
+for links.rs. Lines 8 through 52 form this boundary, 45/548 or 8.2%.
+
+The constant adapter queries the K library for 640 source rows and
+all 4,480 single-operation transitions. Each resulting row must be
+in the original set. This handles the Rust const call sites without
+restating the with_page and with_members logic. The adapted SourceLinks
+has a private u16 selector, so this is a source interface test, not a
+binary layout test. The same emitter binds the constant column and
+region function pointers. These are compile-time projections. They do
+not establish runtime execution of const functions. The ordinary
+scan, write, field, comparison and route decisions enter K at runtime.
+
+The first adapter emitter hit Python 3.9's "TypeError: zip() takes no
+keyword arguments". An explicit length assertion before zip now works
+on the system Python. The focused adapted column tests passed 5/5.

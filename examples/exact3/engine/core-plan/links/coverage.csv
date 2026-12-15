@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 engine/core-plan/src/columns.rs,300,src,partial,2,catalogue.lsrk columns.lsrk,K owns link dispatch lookup CpLower scan write protocol admission flags and state. Core and admission own the borrowed stores. Pending final audit.
 engine/core-plan/src/columns_tests.rs,85,test,replayed,2,oracle/probes.rs oracle/vectors.tsv,Both Contract cases replay all nine mounted property sets.
-engine/core-plan/src/links.rs,548,src,partial,2,links.lsrk,Source and product presets masks handle dispatch route and downcast decisions and held comparison. Rust still owns Arc/Rc and const callbacks.
+engine/core-plan/src/links.rs,548,src,partial,2,links.lsrk,K owns descriptors route and tree traversal plus indexed leases. Shared PlanRef ABI remains in Rust at lines 8-52.
 engine/core-plan/src/regions.rs,242,src,partial,2,regions.lsrk,K owns membership shape and tagged field construction. Rust binds const callbacks and the external template.

@@ -9,6 +9,11 @@ from harvest import copy_tree,install
 from replay import replay
 
 mutations=[
+    ("links","if generation!=row[0]","if generation==row[0]"),
+    ("links","if refs!=1: return 0","if refs==1: return 0"),
+    ("links","if disproved==3","if disproved==1"),
+    ("links","if index+1<len","if index+1<=len"),
+    ("links","if action==2: return 3","if action==1: return 3"),
     ("links","preset>=3","preset>3"),
     ("links","v.page=1","v.page=0"),
     ("links","v.lower|8","v.lower|4"),
@@ -78,12 +83,17 @@ def check(args,source,c):
     log=run(2,"cargo","test",*c.cargo,"-p","exact-core-plan","--lib","cp_harvest","--","--nocapture",
             cwd=tree,probe="private plus original fixtures")
     actual+=log.split("BEGIN_LINKS\n",1)[1].split("END_LINKS\n",1)[0]
-    if data!=actual:
+    # The platform columns are observations. Only libm defines the
+    # arithmetic oracle, even when the two implementations disagree.
+    def expected(text):
+        return ["\t".join(row.split("\t")[:4]) if row.startswith("integral\t") else row
+                for row in text.splitlines()]
+    if expected(data)!=expected(actual):
         (work/"actual.tsv").write_text(actual)
         import difflib
-        raise ValueError("oracle drift\n"+"\n".join(list(difflib.unified_diff(data.splitlines(),actual.splitlines()))[:18]))
+        raise ValueError("oracle drift\n"+"\n".join(list(difflib.unified_diff(expected(data),expected(actual)))[:18]))
     c.evidence["oracle_matches"]=True
-    math=[list(map(int,row.split("\t")[1:])) for row in data.splitlines() if row.startswith("integral\t")]
+    math=[list(map(int,row.split("\t")[1:])) for row in actual.splitlines() if row.startswith("integral\t")]
     c.evidence["libm_vs_platform"]={}
     for i,fn in enumerate(["trunc","round"],1):
         distances=[abs(r[i]-r[i+2]) for r in math]
@@ -92,7 +102,11 @@ def check(args,source,c):
     test=c.suite()
     run(1,laser,"verify","suite.lsrk","--lean")
     run(1,laser,"build","suite.lsrk","--release","--lean","--target=wasm32","-o","suite.wasm")
-    n=int(run(2,"node",c.root/"oracle/wasm.js","suite.wasm"))
+    run(2,"rustc","--edition=2024",c.root/"oracle/whitespace.rs","-o","whitespace")
+    (work/"whitespace.txt").write_text(run(2,"./whitespace"))
+    n,scalars=map(int,run(2,"node",c.root/"oracle/wasm.js","suite.wasm","whitespace.txt").splitlines())
+    assert scalars==0x110000-0x800
+    c.rungs["2"][-1]["whitespace_scalars"]=scalars
     assert n==len(re.findall("^pub fn test_cp_links_",test,re.M))
     c.rungs["2"][-1]["passed"]=n
     for group,old,new in mutations:

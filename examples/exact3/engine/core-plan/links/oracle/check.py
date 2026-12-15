@@ -74,7 +74,7 @@ def public():
         lib, = [p for p in libs if p.name.startswith(f"lib{name}-") or p.name==f"lib{name}.rlib"]
         extern.extend(["--extern",f"{name}={lib}"])
     run(2,"rustc","--edition=2024",*extern,
-        *sorted({f"-Ldependency={p.parent}" for p in libs}),root/"oracle/public.rs","-o","public")
+        *sorted({f"-Ldependency={p.parent}" for p in libs}),root/"oracle/public.rs","-o","public",libraries=[s.split("=")[0] for s in extern[1::2]])
     return run(2,"./public")
 
 
@@ -113,6 +113,8 @@ def main():
     build(source)
     if args==["build"]: return
     pins=identify()
+    if pins["rustc"].split()[1]!="1.100.1":
+        raise RuntimeError("use the toolchain pinned in rust-toolchain.toml")
     if args==["bench"]:
         from bench import measure
         return measure(run,rust,work,pins)

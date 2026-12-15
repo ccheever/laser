@@ -7,7 +7,7 @@ def implementation(types,group="all"):
     if group in ("all","columns"):
         text=Path("vendor/base/004/text.lsrk").read_text()
         body+=text[text.index("pub fn base_scalar("):text.index("// Case data")]
-        body+=text[text.index("pub fn base_whitespace("):]
+        body+=text[text.index("@export_abi\npub fn base_whitespace("):]
         body+=Path("vendor/base/005/libm/integral.lsrk").read_text()
         body+=Path("vendor/base/004/fields.lsrk").read_text()
         reader=Path("vendor/base/004/number.lsrk").read_text()
