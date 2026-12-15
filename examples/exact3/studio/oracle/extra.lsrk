@@ -47,3 +47,20 @@ pub fn test_fault_launch_and_keep() -> bool:
 	if b[4]!=2 or b[16]!=1: return false
 	if studio_show(edit b: b.as_mut_slice(), index: 1)!=10: return false
 	return b[16]==2
+
+pub fn test_saturated_refreshes() -> bool:
+	var b: FixedArray[u64,34]=fixed_new()
+	b[0]=30
+	b[1]=6
+	b[2]=2
+	b[7]=1
+	if studio_call(edit b: b.as_mut_slice(), x: 0, y: 0, z: 0, w: 0, a: b"", other: b"")!=31: return false
+	if studio_call(edit b: b.as_mut_slice(), x: 0, y: 0, z: 0, w: 0, a: b"", other: b"")!=33: return false
+	if b[4]!=1 or b[20]!=1 or b[28]!=0: return false
+	if studio_call(edit b: b.as_mut_slice(), x: 0, y: 0, z: 0, w: 0, a: b"", other: b"")!=2: return false
+	if studio_call(edit b: b.as_mut_slice(), x: 8, y: 0, z: 0, w: 0, a: b"", other: b"")!=38: return false
+	if studio_call(edit b: b.as_mut_slice(), x: 1, y: 1, z: 0, w: 0, a: b"", other: b"")!=36: return false
+	if studio_call(edit b: b.as_mut_slice(), x: 0, y: 0, z: 0, w: 0, a: b"", other: b"")!=42: return false
+	if studio_call(edit b: b.as_mut_slice(), x: 0, y: 0, z: 0, w: 0, a: b"", other: b"")!=34: return false
+	if studio_call(edit b: b.as_mut_slice(), x: 0, y: 0, z: 0, w: 0, a: b"", other: b"")!=39: return false
+	return b[4]==0 and b[20]==0 and b[23]==1
