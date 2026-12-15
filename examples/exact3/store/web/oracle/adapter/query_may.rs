@@ -30,6 +30,7 @@
                         Defect::None);
                     reply=u32::from(read.settle(result)?);
                 }
+                6=>return Ok(Some(true)),
                 7=>{self.read_stalled.set(true);return Ok(None)}
                 _=>unreachable!()
             }

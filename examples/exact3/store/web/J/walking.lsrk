@@ -1,0 +1,136 @@
+// A job's walk between and within its calls. Words are the position
+// of the last request and the flags the walk keeps across calls:
+// 1 finishing, 2 a component is open, 4 a row is pending and 8 the
+// pending row is a delete. The host holds the component, the pending
+// row, the cutter and the writer. K decides every next operation.
+// Requests: 0 yield, 1 drain, 2 stopped, 3 paused, 4 next row,
+// 5 keeps delete, 6 write row, 7 plan step, 8 move part, 9 open the
+// component, 10 drop the pending delete, 11 close the component,
+// 12 finish the cutter, 13 return the whole output, 14 drain without
+// a check. Replies: drain 1 done; paused 1 paused; next row 0 none,
+// 1 row, 2 pending, 3 delete; keeps 0 drop, 1 keep, 2 pending; plan
+// 0 none, 1 move, 2 rewrite, 3 a seeded copy already drained.
+const SW_WALK_FINISHING: u32=1
+const SW_WALK_COMPONENT: u32=2
+const SW_WALK_PENDING: u32=4
+const SW_WALK_DELETE: u32=8
+
+// The position words. Each check of drain, stop and pause has
+// three sites: the top of the loop, inside a component and after
+// a plan step. The finish drain is the fourth.
+const SW_WALK_START: u32=0
+const SW_WALK_TOP_DRAIN: u32=1
+const SW_WALK_TOP_STOP: u32=2
+const SW_WALK_TOP_PAUSE: u32=3
+const SW_WALK_NEXT: u32=4
+const SW_WALK_KEEPS: u32=5
+const SW_WALK_WRITE: u32=6
+const SW_WALK_ROW_DRAIN: u32=7
+const SW_WALK_ROW_STOP: u32=8
+const SW_WALK_ROW_PAUSE: u32=9
+const SW_WALK_DROP: u32=10
+const SW_WALK_CLOSE: u32=11
+const SW_WALK_PLAN: u32=12
+const SW_WALK_MOVE: u32=13
+const SW_WALK_OPEN: u32=14
+const SW_WALK_STEP_DRAIN: u32=15
+const SW_WALK_STEP_STOP: u32=16
+const SW_WALK_STEP_PAUSE: u32=17
+const SW_WALK_FINISH: u32=18
+const SW_WALK_LAST_DRAIN: u32=19
+const SW_WALK_DONE: u32=20
+const SW_WALK_YIELD: u32=21
+
+fn sw_walking_at(edit s: Slice[u32], at, request: u32) -> u32:
+	s[0]=at
+	return request
+
+// The host takes the pending row as it starts to write or drop it,
+// so the flag goes before the request. A failed write leaves none.
+fn sw_walking_take(edit s: Slice[u32], at, request: u32) -> u32:
+	s[1]=s[1]&(SW_WALK_FINISHING|SW_WALK_COMPONENT)
+	return sw_walking_at(edit s:, at:, request:)
+
+fn sw_walking_has(s: Slice[u32], flag: u32) -> bool:
+	return (s[1]&flag)!=0
+
+// The loop head: a finishing walk only finishes, others drain first.
+fn sw_walking_top(edit s: Slice[u32]) -> u32:
+	if sw_walking_has(s:, flag: SW_WALK_FINISHING): return sw_walking_at(edit s:, at: SW_WALK_FINISH, request: 12)
+	return sw_walking_at(edit s:, at: SW_WALK_TOP_DRAIN, request: 1)
+
+// Inside an open component: take a row, ask about a pending delete
+// or write the pending row.
+fn sw_walking_row(edit s: Slice[u32]) -> u32:
+	if not sw_walking_has(s:, flag: SW_WALK_PENDING): return sw_walking_at(edit s:, at: SW_WALK_NEXT, request: 4)
+	if sw_walking_has(s:, flag: SW_WALK_DELETE): return sw_walking_at(edit s:, at: SW_WALK_KEEPS, request: 5)
+	return sw_walking_take(edit s:, at: SW_WALK_WRITE, request: 6)
+
+fn sw_walking_yield(edit s: Slice[u32]) -> u32:
+	return sw_walking_at(edit s:, at: SW_WALK_YIELD, request: 0)
+
+// Each call begins at the loop head with the kept flags.
+@export_abi
+pub fn sw_walking_enter(edit s: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if s.len!=2 or s[1]>15: return false
+	s[0]=SW_WALK_START
+	return true
+
+@export_abi
+pub fn sw_walking_turn(edit s: Slice[u32], reply: u32) -> u32:
+	facets no_gc, fuel
+	if s.len!=2 or s[1]>15: return SW_NONE
+	let at=s[0]
+	if at==SW_WALK_START: return sw_walking_top(edit s:)
+	if at==SW_WALK_TOP_DRAIN or at==SW_WALK_ROW_DRAIN:
+		if reply==0: return sw_walking_yield(edit s:)
+		return sw_walking_at(edit s:, at: at+1, request: 2)
+	if at==SW_WALK_TOP_STOP or at==SW_WALK_ROW_STOP or at==SW_WALK_STEP_STOP:
+		return sw_walking_at(edit s:, at: at+1, request: 3)
+	if at==SW_WALK_STEP_DRAIN: return sw_walking_at(edit s:, at: SW_WALK_STEP_STOP, request: 2)
+	if at==SW_WALK_TOP_PAUSE or at==SW_WALK_ROW_PAUSE or at==SW_WALK_STEP_PAUSE:
+		if reply!=0: return sw_walking_yield(edit s:)
+		if at==SW_WALK_STEP_PAUSE: return sw_walking_top(edit s:)
+		if sw_walking_has(s:, flag: SW_WALK_COMPONENT): return sw_walking_row(edit s:)
+		return sw_walking_at(edit s:, at: SW_WALK_PLAN, request: 7)
+	if at==SW_WALK_NEXT:
+		if reply==0: return sw_walking_at(edit s:, at: SW_WALK_CLOSE, request: 11)
+		if reply==2: return sw_walking_yield(edit s:)
+		s[1]=s[1]|SW_WALK_PENDING
+		if reply==3:
+			s[1]=s[1]|SW_WALK_DELETE
+			return sw_walking_at(edit s:, at: SW_WALK_KEEPS, request: 5)
+		return sw_walking_take(edit s:, at: SW_WALK_WRITE, request: 6)
+	if at==SW_WALK_KEEPS:
+		if reply==2: return sw_walking_yield(edit s:)
+		if reply==0: return sw_walking_take(edit s:, at: SW_WALK_DROP, request: 10)
+		return sw_walking_take(edit s:, at: SW_WALK_WRITE, request: 6)
+	if at==SW_WALK_DROP: return sw_walking_row(edit s:)
+	if at==SW_WALK_WRITE: return sw_walking_at(edit s:, at: SW_WALK_ROW_DRAIN, request: 1)
+	if at==SW_WALK_CLOSE:
+		s[1]=s[1]&SW_WALK_FINISHING
+		return sw_walking_at(edit s:, at: SW_WALK_STEP_DRAIN, request: 14)
+	if at==SW_WALK_PLAN:
+		if reply==0:
+			s[1]=s[1]|SW_WALK_FINISHING
+			return sw_walking_at(edit s:, at: SW_WALK_FINISH, request: 12)
+		if reply==1: return sw_walking_at(edit s:, at: SW_WALK_MOVE, request: 8)
+		if reply==2: return sw_walking_at(edit s:, at: SW_WALK_OPEN, request: 9)
+		return sw_walking_top(edit s:)
+	if at==SW_WALK_MOVE: return sw_walking_at(edit s:, at: SW_WALK_STEP_DRAIN, request: 14)
+	if at==SW_WALK_OPEN:
+		s[1]=s[1]|SW_WALK_COMPONENT
+		return sw_walking_top(edit s:)
+	if at==SW_WALK_FINISH: return sw_walking_at(edit s:, at: SW_WALK_LAST_DRAIN, request: 1)
+	if at==SW_WALK_LAST_DRAIN:
+		if reply==0: return sw_walking_yield(edit s:)
+		return sw_walking_at(edit s:, at: SW_WALK_DONE, request: 13)
+	return SW_NONE
+
+// A call stops at the end of a written part once its appends reach
+// the slice's stop. Nothing stops a walk that has not written a part.
+@export_abi
+pub fn sw_walking_stopped(total, stop: u64, outputs: u32) -> bool:
+	facets no_gc, fuel
+	return total>=stop and outputs!=0

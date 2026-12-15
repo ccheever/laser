@@ -1368,3 +1368,28 @@ mccopy	transferSource	s[6]=s[2]	s[6]=s[3]
 mccopy	transferTarget	s[7]=as_u64(file)	s[7]=s[2]
 mccopy	transferCount	s[1]+=1	s[1]+=2
 mccopy	transferKeep	s[1]!=0 or unconfirmed	s[1]==0 or unconfirmed
+walkturn	walkFinishTop	flag: SW_WALK_FINISHING): return sw_walking_at(edit s:, at: SW_WALK_FINISH	flag: SW_WALK_DELETE): return sw_walking_at(edit s:, at: SW_WALK_FINISH
+walkturn	walkDrainStop	return sw_walking_at(edit s:, at: at+1, request: 2)	return sw_walking_at(edit s:, at: at+1, request: 3)
+walkturn	walkStopPause	return sw_walking_at(edit s:, at: at+1, request: 3)	return sw_walking_at(edit s:, at: at+1, request: 1)
+walkturn	walkStepDrain	at: SW_WALK_STEP_STOP, request: 2)	at: SW_WALK_STEP_STOP, request: 3)
+walkturn	walkPauseYield	if reply!=0: return sw_walking_yield(edit s:)	if reply==2: return sw_walking_yield(edit s:)
+walkturn	walkStepTop	if at==SW_WALK_STEP_PAUSE: return sw_walking_top(edit s:)	if at==SW_WALK_STEP_PAUSE: return sw_walking_row(edit s:)
+walkturn	walkComponentRow	flag: SW_WALK_COMPONENT): return sw_walking_row(edit s:)	flag: SW_WALK_PENDING): return sw_walking_row(edit s:)
+walkturn	walkNextClose	at: SW_WALK_CLOSE, request: 11)	at: SW_WALK_CLOSE, request: 14)
+walkturn	walkNextDelete	s[1]=s[1]|SW_WALK_DELETE	s[1]=s[1]|SW_WALK_FINISHING
+walkturn	walkDeleteKeeps	if reply==3:	if reply==1:
+walkturn	walkKeepsDrop	at: SW_WALK_DROP, request: 10)	at: SW_WALK_DROP, request: 6)
+walkturn	walkDropRow	if at==SW_WALK_DROP: return sw_walking_row(edit s:)	if at==SW_WALK_DROP: return sw_walking_top(edit s:)
+walkturn	walkWriteDrain	at: SW_WALK_ROW_DRAIN, request: 1)	at: SW_WALK_ROW_DRAIN, request: 14)
+walkturn	walkCloseFlag	s[1]=s[1]&SW_WALK_FINISHING	s[1]=s[1]&(SW_WALK_FINISHING|SW_WALK_COMPONENT)
+walkresume	walkPlanFinish	s[1]=s[1]|SW_WALK_FINISHING	s[1]=s[1]|0
+walkturn	walkPlanMove	at: SW_WALK_MOVE, request: 8)	at: SW_WALK_MOVE, request: 9)
+walkturn	walkPlanOpen	at: SW_WALK_OPEN, request: 9)	at: SW_WALK_OPEN, request: 8)
+walkturn	walkMoveStep	if at==SW_WALK_MOVE: return sw_walking_at(edit s:, at: SW_WALK_STEP_DRAIN, request: 14)	if at==SW_WALK_MOVE: return sw_walking_at(edit s:, at: SW_WALK_STEP_DRAIN, request: 1)
+walkturn	walkOpenFlag	s[1]=s[1]|SW_WALK_COMPONENT	s[1]=s[1]|0
+walkturn	walkLastDrain	at: SW_WALK_LAST_DRAIN, request: 1)	at: SW_WALK_LAST_DRAIN, request: 13)
+walkturn	walkDone	at: SW_WALK_DONE, request: 13)	at: SW_WALK_DONE, request: 12)
+walkturn	walkTakeKeep	s[1]=s[1]&(SW_WALK_FINISHING|SW_WALK_COMPONENT)	s[1]=s[1]&(SW_WALK_FINISHING|SW_WALK_COMPONENT|SW_WALK_PENDING)
+walkturn	walkEnterReset	s[0]=SW_WALK_START	s[0]=SW_WALK_YIELD
+walkstopgrid	walkStopEqual	return total>=stop and outputs!=0	return total>stop and outputs!=0
+walkstopgrid	walkStopOutputs	return total>=stop and outputs!=0	return total>=stop
