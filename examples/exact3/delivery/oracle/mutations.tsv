@@ -121,3 +121,7 @@ transfer	if status==4: return DEL_CANCEL	if false: return DEL_CANCEL
 record	if active>prior	if active<prior
 record	present and not embedded_only	present or not embedded_only
 record	present and actual==expected	present or actual==expected
+store	if done==3 and not same: return 6	if done==3 and same: return 6
+store	if status==1: return 4	if status==1: return 5
+store	present and epoch!=installed	present and epoch==installed
+store	if compat and (status==1	if compat or (status==1

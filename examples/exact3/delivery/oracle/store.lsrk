@@ -56,3 +56,21 @@ pub fn test_del_prefix_and_late() -> bool:
   if del_stage(edit job: j.as_mut_slice(),done: 30,failed: false,a: 18446744073709551615,b: 0)!=104: return false
   j[0]=16
   return del_activate(edit job: j.as_mut_slice(),done: 16,failed: false,a: 2,b: 1)==103
+
+@export_abi
+pub fn test_del_store_guards() -> bool:
+  facets no_gc, fuel
+  for i in 0..<5:
+    if del_commit_trust(done: i,failed: false,same: true)!=i+1: return false
+    if del_commit_trust(done: i,failed: true,same: false)!=7: return false
+  if del_commit_trust(done: 3,failed: false,same: false)!=6: return false
+  if del_presence(done: 0,status: 0)!=1: return false
+  for i in 1..<3:
+    if del_presence(done: i,status: 1)!=4: return false
+    if del_presence(done: i,status: 2)!=5: return false
+    if del_presence(done: i,status: 0)!=i+1: return false
+    if del_receipt_error(compat: true,status: i)!=4 or del_receipt_error(compat: false,status: i)!=i: return false
+  if del_receipt_error(compat: true,status: 3)!=3: return false
+  if del_stage_visible(present: false,epoch: 0,installed: 1): return false
+  if del_stage_visible(present: true,epoch: 1,installed: 1): return false
+  return del_stage_visible(present: true,epoch: 1,installed: 2)
