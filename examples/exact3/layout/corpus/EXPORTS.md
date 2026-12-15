@@ -239,3 +239,16 @@ The [waiting list](SEAMS.tsv) counts each partial file once per applicable seam.
 * `pub fn lc_reduced_add(edit rows: Arena[LcReduced], value: LcReduced, nodes, lists: u32, edit differences: Arena[LcDifference]) -> bool`
 * `pub fn lc_witness(edit differences: Arena[LcDifference], id, display, parent, diff: u32) -> LcWitness`
 * `pub fn lc_witness_kept(edit differences: Arena[LcDifference], a, b: LcWitness) -> bool`
+
+## Representative HTML reader
+
+[shared/html.lsrk](shared/html.lsrk) Use a reader per representative. Feed classified open, text and close spans in byte order and resolve styles through declarations.lsrk. K validates preorder IDs, image dimensions, nesting, parent links and the final HTML round trip. On failure discard the draft.
+
+* `from "shared.lsrk" import LcNode`
+* `from "nodes.lsrk" import lc_node_new`
+* `pub record LcHtmlReader`
+* `pub fn lc_html_reader(bytes: u32) -> LcHtmlReader`
+* `pub fn lc_html_open(edit r: LcHtmlReader, edit nodes: Arena[LcNode], edit stack: Slice[u32], edit parents: Slice[u32], id, tag, width, height, end: u32) -> bool`
+* `pub fn lc_html_text(edit r: LcHtmlReader, edit nodes: Arena[LcNode], stack: Slice[u32], end, first, n, limit: u32) -> bool`
+* `pub fn lc_html_close(edit r: LcHtmlReader, edit nodes: Arena[LcNode], stack: Slice[u32], tag, end: u32) -> bool`
+* `pub fn lc_html_finish(r: LcHtmlReader, source, rendered: Slice[u8]) -> bool`

@@ -24,4 +24,4 @@ Outcome, Replay and Summary counters	map	layout/corpus/src/controls/tests.rs,lay
 Named case index	map	layout/corpus/src/controls/place_space.rs,layout/corpus/src/controls/tests.rs	906	published
 Rewrite Rule, span map and owners	map	layout/corpus/src/controls/equivalent.rs,layout/corpus/src/controls/equivalent_tests.rs	830	published
 Reduced candidate and Witness	object	layout/corpus/src/reduce.rs,layout/corpus/src/reduce_tests.rs	635	published
-Representative HTML reader	object	layout/corpus/src/representatives.rs	230	open
+Representative HTML reader	object	layout/corpus/src/representatives.rs	230	published
