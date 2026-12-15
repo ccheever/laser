@@ -110,7 +110,7 @@ pub fn test_cp_paint_anim_short_stop() -> bool:
 	if cp_paint_stop(data: data.as_slice().take(8), start: 0)!=0: return false
 	if cp_paint_stop(data: data.as_slice().take(9), start: 0)!=9: return false
 	data[4]=0
-	data[17]=2
+	data[21]=2
 	// A refused first stop must not resume at the start of the entry.
 	if cp_paint_anim_entry(data: data.as_slice(), start: 0)!=0: return false
 	if cp_anim_list_is_exit(b"\x01\x00"): return false
