@@ -35,7 +35,9 @@ the providers once and use the group's order after shared.lsrk.
   digest maps, selects files and checks history pairs. It uses file and
   token keys to resolve the spelling left by earlier operations. A set
   or conditional unset may respell a library parameter. A whole unset
-  preserves its spelling. Rust supplies the resolver and app metadata.
+  preserves its spelling. The vendored lowerer resolves declarations,
+  selects fold inputs and substitutes names from its retained index.
+  Rust supplies the loaded token and component metadata.
 * K selects written attributes, combines expression tags,
   orders row edits, validates digests and finds replacement ranges. It
   rewrites state blocks and parameter sections over parsed declarations.
@@ -56,7 +58,10 @@ the providers once and use the group's order after shared.lsrk.
   Request 21 is a local is_file query. The host retains the byte backing
   and app directory handle until completion. Each nine-cell reply must
   match the session, generation and sequence. The session keeps the last
-  whole list. Discovery and approval still need a real graph and compiler.
+  whole list. cli_fe_graph filters the loaded
+  source table against app and package roots. Rust discovers the paths
+  and compiles edited overlays. cli_fe_diagnostics orders the returned
+  errors and selects parameter hints from their exact names.
 * The group-only adapter uses Rust's exact_forma designs as a control.
   The combined adapter replaces those calls too. oracle/design.py stages
   the four exports and their dependencies from 19 unchanged Forma files,
@@ -104,7 +109,7 @@ them as hard links and never writes through those links. The
 published base digests live in oracle/base.json. Inside the repository
 the check also compares the latest snapshot byte for byte.
 
-The scratch library calls the compiler-generated FFI through an isolated
+The shared module list lives in oracle/shared.txt. The scratch library calls the compiler-generated FFI through an isolated
 local fe-abi crate. The original library keeps its unsafe-code prohibition.
 The comparison checks every binding with a skipped call and also replaces
 the return value of each shared adapter call after it executes. See
