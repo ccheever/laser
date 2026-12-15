@@ -289,3 +289,15 @@ for the formatter, rustup arguments and blocking environment each
 matched a million cases. The 66th test covers Cargo home and wait4.
 At 549c1a092f, staging the merged base and disambiguating two unit
 filenames fixed the standalone joined probe. See NOTES.md.
+
+[observed] Holder error vectors first failed on rows 420 and 431
+on all three arms. Typed scanning rejected an ignored surrogate and
+formatted a scalar without the expected struct name. After fixing
+these, 128 ignored arrays followed by truX gave recursion limit at
+132 instead of expected ident at 137. The rescan now tracks container
+kinds in the K byte stack, exposing one frame at a time to base_pull.
+The 71-test replay passed. The pinned Rust Debug implementation
+generates a transition table over every non-ASCII scalar for the
+unexpected string message. The full check regenerates it and requires
+byte equality. The host now retains a single OS error rather than an
+error vector. Cleanup replies never replace the primary cause.

@@ -90,6 +90,9 @@ def tests():
             wire=len(s.encode()).to_bytes(8,'little')+bytes(8)+s.encode()
             lines.append(f'\tif not lo_process_test_roots(input: {literal(wire)}, paths: {literal(v[0])}): return {i+1}')
             continue
+        if kind=='holder_error':
+            lines.append(f'\tif not lo_process_test_holder_error(src: {literal(s)}, expected: {literal(v[0])}): return {i+1}')
+            continue
         if kind=='holder_path':
             parent,path=v
             wire=bytes(24)+s.encode()
@@ -267,6 +270,7 @@ def generated():
         print(kind,counts[kind],flush=True)
     holder=counts['holder']
     process=counts['process']
+    assert holder['messages']==holder['paths']
     assert holder['paths']>=1_000_000 and 0<holder['no_parent']<holder['paths']
     assert holder['accepted']+holder['refused']>=1_000_000
     assert process['checks'] and min(process['checks'].values())>=1_000_000
@@ -417,6 +421,10 @@ def main():
                   vector_sha256=hashlib.sha256(vectors.read_bytes()).hexdigest(),
                   host=platform.platform(),rustc=run(['rustc','--version']).strip(),passed=False)
     assert evidence['rustc'].split()[1] in (tree/'rust-toolchain.toml').read_text()
+    run(['rustc','--edition=2021','-O','oracle/debug.rs','-o',d/'debug'])
+    table=run([d/'debug']).encode()
+    assert table==Path('debug_table.lsrk').read_bytes()
+    evidence['debug_table_sha256']=hashlib.sha256(table).hexdigest()
     evidence['oracle']=capture()
     if mode=='harvest': return
     evidence['rung1']=build()

@@ -200,6 +200,17 @@ fn lo_process_vectors() {
         }
         rows.push(json!(["roots",root,paths]));
     }
+    let path=temp.path().join("errors.lock");
+    let _guard=crate::lease::Lease::acquire(&path,Duration::MAX).unwrap();
+    let holder=path.with_extension("holder.json");
+    for doc in [r#"{"x":["\ud800",truX]}"#,r#"{"x":[1e400,truX]}"#,r#"{"pid":"wrong"}"#,
+        r#"["",0]"#,r#"[1,"a\tb"]"#,r#"[1,"\u0061b"]"#,r#"[1,"é"]"#,
+        r#"{"pid":[]}"#,r#"{"expires":{}}"#,r#"[1,false]"#,r#"[true,0]"#,
+        "null","true","12",r#""bad""#,r#"{"x":["\ud800",falX]}"#] {
+        std::fs::write(&holder,doc).unwrap();
+        let e=crate::lease::Lease::acquire(&path,Duration::ZERO).err().unwrap();
+        rows.push(json!(["holder_error",doc,e.strip_prefix(&format!("{}: ",holder.display())).unwrap()]));
+    }
     std::fs::write(std::env::var("LO_VECTORS").unwrap(),
         serde_json::to_string_pretty(&rows).unwrap()).unwrap();
 }

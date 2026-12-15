@@ -59,7 +59,7 @@ fn lo_entry_witness() {
         assert_eq!(crate::lease::Lease::acquire(Path::new(""),Duration::ZERO).err().unwrap(),
                    "lock needs a parent directory");
     }
-    if enabled("step_lease") || enabled("holder_error") {
+    if enabled("step_lease") || enabled("holder_error") || enabled("lease_failure") {
         // Rust derives the directory entry ".." for "..b". Publication
         // must fail in this private subdirectory and leave no live holder.
         let parent=dir.join("double-dot");
