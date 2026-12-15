@@ -46,3 +46,12 @@ frame loan described in README.md. Constructors, updates and member
 selection share that index. Use ct_records_step for child inference
 and ct_strings_step for localization. Keep borrowed inputs stable
 throughout a walk.
+
+## 02:12 Pacific
+
+Merged 95645d51d. No other group sources or NOTES.md requests landed.
+The lead passed 1,715 vectors in 230 tests per arm, 136 directed
+changes and 285 integrated tests on the original ten providers.
+The lead row is done. The Plan runtime now supplies a vocabulary
+lookup. The next check will exercise it and the updated snapshots.
+The syntax spelling provider is still unported.

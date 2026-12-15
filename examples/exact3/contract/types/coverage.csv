@@ -43,7 +43,7 @@ contract/types/src/persist.rs,131,src,untouched,0,,patterns group
 contract/types/src/placeholder.rs,244,src,complete,3,lead/placeholder.lsrk,Explicit stacks build zeros and nested overrides. Tag declarations and Ty display remain external.
 contract/types/src/posts.rs,132,src,untouched,0,,calls group
 contract/types/src/properties.rs,264,src,untouched,0,,patterns group
-contract/types/src/records.rs,571,src,partial,0,lead/records.lsrk lead/frame.lsrk,Staged for final replay and the combined ten-file overlay.
+contract/types/src/records.rs,571,src,complete,3,lead/records.lsrk lead/frame.lsrk,K owns index and work counts plus constructor and update decisions and nominal suggestions. Rust retains borrowed Ty values and child checks.
 contract/types/src/refinements/domain.rs,390,src,untouched,0,,facts group
 contract/types/src/refinements/eval.rs,607,src,untouched,0,,facts group
 contract/types/src/refinements/mod.rs,1080,src,untouched,0,,facts group
