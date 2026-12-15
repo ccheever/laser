@@ -91,7 +91,7 @@ def sources(groups):
     return files
 
 def audit_join(text):
-    # The pinned compiler can silently return zero for missing calls.
+    # Keep the early declaration check that caught missing calls on the original pin.
     # Strip comments and byte strings before collecting grid and dependency calls.
     code=re.sub(r'//[^\n]*|b?"(?:\\.|[^"\\])*"', '', text)
     declarations=Counter(re.findall(r"(?m)^(?:pub )?(?:fn|record|sum|const|owner) +(\w+)",code))

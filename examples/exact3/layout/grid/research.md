@@ -662,3 +662,40 @@ new joined library without a Rust tree, with 2,050 approved sites and
 810 residual. The recorded replay and timings use the pinned layout
 sources. Updating the dependency in place would break the standalone
 tracks manifest, which still requires core_power.lsrk.
+
+### Authoring and performance review
+
+[observed] The [native record import RFC](../../../../llp/0040.001.000-native-record-imports.rfc.md)
+fits the grid schema. Direct imports worked for every public record.
+Passing one to a function in another file failed LSR0203. The support
+group consequently keeps its state private in the production join and
+lends slices across the adapter boundary. FixedArray.take_mut(9) failed
+LSR0107. Applying as_mut_slice() first passed native, sanitized and
+Pilot checks. This case needs a diagnostic example and no syntax change.
+
+[inferred] The existing [record loan study](../../../../llp/0038.003-record-loans.rfc.md)
+and [owner result RFC](../../../../llp/0035.001-owner-value-results.rfc.md)
+are relevant to the 32 input words and the hold ID encoding. A typed
+reply would make it harder to interchange status, index and generation.
+The Rust layout of an arbitrary style is unsuitable for a loan. Any
+experiment must retain checked offsets, the generation and the
+end-of-call lifetime. A fragment identifier conveys an obligation to
+release. A value-result conversion must preserve a single transfer even
+when the callee refuses a subsequent operation.
+
+[observed] The optimized Rust comparison uses the shipping private
+placement function. It can inline across the call, while the K arm
+crosses a generated boundary and packs nine words on each iteration.
+The joined comparison builds both grids with the same Rust flags and
+layout API. Every arm consumes a matching checksum. The 16-item case
+exercises more than support and cannot attribute its regression to
+the new code. The guard trace also uses a synchronous recording arena
+and does not measure delayed retirement cost.
+
+[inferred] A useful follow-up is to profile a whole row of column
+decisions inside one K caller, comparing it to the same loop in Rust
+and to both current dispatch paths. Keep the original stop point at
+the first invalid placement and the same ownership and charge checks.
+Measure the extra live bytes for any proposed batch. Do not infer an
+improvement from fewer calls alone. The lane excludes reviewers, so
+this assessment has no independent panel or rung 4 claim.
