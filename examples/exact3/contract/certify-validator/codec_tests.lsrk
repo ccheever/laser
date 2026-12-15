@@ -171,6 +171,8 @@ pub fn test_cv_branch_kind() -> bool:
 // reader could catch the extra digit later as trailing input.
 pub fn test_cv_tokens() -> bool:
 	facets no_gc, fuel
+	if base_skip_number(s: b"-.1", start: 0)!=0: return false
+	if base_skip_number(s: b"-e1", start: 0)!=0: return false
 	if base_skip_number(s: b"01", start: 0)!=0: return false
 	if base_skip_number(s: b"09,", start: 0)!=0: return false
 	if base_skip_number(s: b"0,", start: 0)!=1: return false

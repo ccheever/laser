@@ -150,6 +150,9 @@ fn cv_unescape(edit s: Slice[u32], a: u32, t: Slice[u8], start: u32) -> u32:
 		if b<32: return 0
 		if j>=s.len: return 1
 		if b==92:
+			// A borrowed type tag in the request must be a contiguous
+			// source string. Leave the object-key marker (1) intact.
+			if s.at(a+4)==0: s[a+4]=2
 			let unit=base_unit(s: t, at: i-1)
 			if unit==0:
 				// IgnoredAny skips escaped lone surrogates. Mark the string
