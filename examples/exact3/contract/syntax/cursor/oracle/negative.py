@@ -98,6 +98,10 @@ seeds=[
     ('attr_extent','attrs[i+2]=p.pos','attrs[i+2]=head','literals'),
     ('unit_col','next.span.col!=at.end_col','next.span.col==at.end_col','literals'),
     ('attr_unit','a bare number is pixels','a bare number is points','literals'),
+    ('attr_row_fit','if index>=attrs.len/3:', 'if index+1>=attrs.len/3:', 'cursor_literal_loans'),
+    ('attr_row_value','attrs[i+1]=value','attrs[i+1]=head','cursor_literal_loans'),
+    ('attr_unit_line','next.span.line!=at.line','next.span.line==at.line','cursor_literal_loans'),
+    ('attr_unit_msg','if n==CS_NONE: return full\n  error.line=at.line','if n==CS_NONE: return ok\n  error.line=at.line','cursor_literal_loans'),
     ('pending_group','if child.status==CS_P_GROUPED: return child','if false: return child','cursor_decl_capacity'),
     ('call_retry','if n>plans.len or','if n>=plans.len or','cursor_call_order'),
 ]

@@ -555,3 +555,10 @@ in scratch with K providing lex_cst and measure_edit_geometry over
 preorder rows. The Rust grammar still supplies events and slip success.
 The exported result record has two boolean fields. This works at
 the generated ABI even though K module imports require integer fields.
+
+[observed] Adding a short row and short message retry raised the
+cursor suite to 50 three-arm tests. Four further mutations failed the
+new test, checking exact row capacity, the published value ID, line
+adjacency and message exhaustion. This run used the geometry export.
+The previous 96 mutation results were recorded before adding that
+export. A clean combined run will exercise all 100 on one snapshot.
