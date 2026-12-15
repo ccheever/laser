@@ -31,7 +31,7 @@ def vectors():
         op,data,rows,flags,rc,text,index=json.loads(line)
         s=literal(bytes.fromhex(data))
         print(f"pub fn test_web_chunks_{op}_{i}() -> bool:")
-        print(f"\tvar dst: FixedArray[u8,{max(256 if op=="docs" and rc<0 else 1,len(text.encode()))}]=fixed_new()")
+        print(f"\tvar dst: FixedArray[u8,{max(256 if op=='docs' and rc<0 else 1,len(text.encode()))}]=fixed_new()")
         if op in ("docs","scan"):
             documents(op,s,rows,flags,rc,text,index)
             continue

@@ -44,3 +44,8 @@ vendors including records/vendor/op and records/vendor/base. Omitting
 records stopped in sanitize/vendor/contract/url.lsrk with missing
 CtUrlRefusal from shared.lsrk. Please resolve the vendor names with
 those groups. No change to either dependency is made here.
+
+Map offsets are independent prefix-end and suffix-start positions. Their
+ranges can overlap. A row flag of 3 denotes an absent file and returns
+-13 only if reached. For that result and an out-of-range slice the
+adapter reproduces the reference panic class. Earlier errors take priority.

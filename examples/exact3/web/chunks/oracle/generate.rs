@@ -6,7 +6,32 @@ fn next(seed: &mut u32) -> u32 {
     *seed
 }
 
+fn refusal_order() {
+    // Capture panic versus normal return, including errors in earlier rows.
+    let docs = ["early".to_string(), "later".to_string()];
+    let files = BTreeMap::from([(docs[0].clone(), b"<!--".to_vec())]);
+    for (keys, range) in [
+        (&docs[..], None),
+        (&docs[1..], None),
+        (&docs[..1], Some(5..5)),
+        (&docs[..1], Some(0..5)),
+        (&docs[..1], Some(4..5)),
+    ] {
+        let mut map = ImportMap::new();
+        if let Some(r) = range {
+            map.insert(docs[0].clone(), (r, policy::inline_digest(b"")));
+        }
+        let hook = std::panic::take_hook();
+        std::panic::set_hook(Box::new(|_| {}));
+        let expected = std::panic::catch_unwind(|| policy::policies(keys, &files, &map, false, false));
+        let actual = std::panic::catch_unwind(|| adapted::policies(keys, &files, &map, false, false));
+        std::panic::set_hook(hook);
+        assert_eq!(actual.ok(), expected.ok(), "{keys:?} {files:?} {map:?}");
+    }
+}
+
 fn main() {
+    refusal_order();
     let mut seed = 0x9c0b9e11;
     let docs = vec!["page".to_string()];
     let mut count = 0;
@@ -90,7 +115,9 @@ fn main() {
             bytes[at] = b;
         }
         if v & 32 != 0 {
-            map.insert(docs[0].clone(), (at..at + 1, bad));
+            let end = if v & 64 == 0 { at + 1 } else { (v as usize >> 12) % (bytes.len()+1) };
+            let hash = if v & 128 == 0 { bad } else { digest };
+            map.insert(docs[0].clone(), (at..end, hash));
         }
         let files = BTreeMap::from([(docs[0].clone(), bytes)]);
         assert_eq!(

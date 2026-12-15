@@ -123,10 +123,15 @@ pub(crate) fn policies(
     let mut t = Table::default();
     for file in documents {
         t.push(file.as_bytes());
-        t.push(&files[file]);
+        let Some(html) = files.get(file) else {
+            // K decides whether an earlier document has already failed.
+            t.rows.extend([0, 0, 3, 0, 0, 0, 0]);
+            continue;
+        };
+        t.push(html);
         if let Some((r, digest)) = map.get(file) {
             t.rows
-                .extend([1, r.start.try_into().unwrap(), r.end.try_into().unwrap()]);
+                .extend([1, r.start.try_into().unwrap_or(u32::MAX), r.end.try_into().unwrap_or(u32::MAX)]);
             t.push(digest.as_bytes());
         } else {
             t.rows.extend([0, 0, 0, 0, 0]);
@@ -149,6 +154,12 @@ pub(crate) fn policies(
         if n == -1 {
             dst.resize(dst.len() * 2, 0);
             continue;
+        }
+        if n == -13 {
+            panic!("no entry found for key");
+        }
+        if n == -3 {
+            panic!("invalid document range");
         }
         if n < 0 {
             return Err(diagnostic(n, &documents[info[0] as usize], info));
