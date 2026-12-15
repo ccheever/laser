@@ -57,9 +57,10 @@ A regular clone shares a tail. A writer prefix detaches its partial tail.
 Attaching a foreign list copies the occupied chunks before publishing
 retains. On replacement the new edge is held before releasing the old one.
 A detached chunk on its final graph release keeps a pin until graph finishes
-with its child edges. The release cursor works backwards by chunk. The K
-directory is private to the cursor and can be freed at the last pop. Rust
-receives an empty directory at that point. Cloning directory links costs
+with its child edges. The release cursor works backwards by chunk. A directory shared at the first pop keeps the original links. If its
+last reader drops between polls, the graph inherits the remaining pins
+as directory work. Otherwise the shared reader keeps the links. An
+exclusive directory frees its storage at the last pop. Cloning directory links costs
 linear time in the number of chunks. Inline storage still needs a directory
 and the host materializes typed slices. Small-list allocation parity and
 end-to-end grid performance remain unmeasured.
@@ -99,18 +100,63 @@ indexes, recent slots and the lane snapshot list. They need no external
 hashbrown or libm calls. Layout-unit arithmetic comes from the lead's
 vendor copy. No unlanded Exact3 dependency is substituted.
 
-## Final run
+## Prior Linux run
 
 All 90 tests agreed across optimized native, forced ASan/UBSan, Pilot and
 Wasm. The direct Wasm call also matched the 307 normalization vectors.
 The gate rejected 49 of 49 executable mutations. The unchanged Rust suites
 passed through the three-module overlay, with 112 API and 65 grid release
 tests and six debug publication tests. Relinking the generator against
-this overlay reproduced all six streams byte for byte. See [evidence.json](evidence.json)
-for both pins, commands, counts and stream digests and [REPORT.md](REPORT.md)
-for earlier failing output.
+this overlay reproduced all six streams byte for byte. The current evidence supersedes these counts.
 
 The [final seven pairs](oracle/final_samples.csv) gave median K 20.52 ms,
 Rust 6.80 ms and repeated Rust 7.65 ms. Both primary processes reached
 2,656 KiB median high water. The call boundary and host contention matter.
 This workload does not measure storage or reclamation throughput.
+
+## macOS revalidation
+
+Rust's shared directory can become exclusive between two one-step polls.
+The previous adapter always returned an empty directory. A 33-element list
+takes 35 steps when the reader is gone before the first poll and 37 when
+it disappears just after that poll. The two extra steps drop physical
+pins without releasing any child twice. The oracle now compares 15 such
+traces covering one, two and three chunks. In K a nonzero saved count in
+the high half of the old allocation hint distinguishes a borrowed tail
+from a popped one. The host still constructs a typed vector for the Rust
+graph's directory callback. Copying directory links or returning the
+typed vector costs linear time even when the charge matches. This limits
+what the poll-count comparison says about latency.
+
+A second check distinguishes the initial hold order from the order of
+copy-on-write operations. Every first hold comes before any detachment.
+Distinct fragment numbers expose reorderings that reference totals miss.
+K reserves copies and event space, writes first holds in list order and
+then detaches the changed chunks. Cross-arena copies use the same child
+numbers, so their holds can be emitted in this first pass too.
+
+The lane snapshot reader now checks directory and chunk bounds before
+publication. The interner checks whether the entire header and payload
+could ever fit a u32-indexed buffer before asking the caller to grow it.
+The largest admissible payload has 4,294,967,092 words. A scalar test
+checks both sides of this limit. No allocation that large was attempted.
+
+## Independent fault seeds
+
+Each of the four implementation files was sampled with kmutate's default
+40 edits and seed 1. A copied group used the lead's original definitions
+and ran the committed vectors through the native executable. These
+samples are separate from the hand-selected three-arm faults in the gate.
+The first pass accepted 12 allocator, six space, 11 lane and seven child
+edits. A later sample exposed additional gaps after validation changed.
+The new cases check exact hole reuse, copy refusal and retry, dropping
+shared lanes, malformed snapshot spans, high rectangle words, short
+interner loans, token hash tails, edge credit and reader lifetimes.
+
+The [per-edit results](oracle/kmutate.tsv) show 154 refusals out of
+160, with no timeouts reported by kmutate. A native loop that consumes
+the CPU limit also causes the check command to fail. Six equivalent
+changes survived, five in store and one in child_list. The
+[explanations](mutation-survivors.tsv) also cover two equivalent
+space edits from earlier samples. These tests sample the fault space.
+They do not prove exhaustive coverage of all operators.

@@ -473,8 +473,21 @@ impl Released {
         let p = u32::try_from(run(&self.mem, &mut self.state, 12, 0, 0, ZERO, &mut [])).unwrap();
         (p != 0).then(|| Chunk::new(&self.mem, p, true, false))
     }
-    pub(crate) fn take_directory(self) -> Option<Vec<Rc<Chunk>>> {
-        Some(vec![])
+    pub(crate) fn take_directory(mut self) -> Option<Vec<Rc<Chunk>>> {
+        let status = run(&self.mem, &mut self.state, 15, 0, 0, ZERO, &mut []);
+        match status {
+            0 => Some(Vec::new()),
+            1 => None,
+            2 => {
+                let mut pins = Vec::new();
+                while let Some(pin) = self.take_last_chunk() {
+                    pins.push(pin);
+                }
+                pins.reverse();
+                Some(pins)
+            }
+            _ => unreachable!(),
+        }
     }
 }
 impl Drop for Released {
