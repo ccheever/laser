@@ -25,16 +25,19 @@ assert header.startswith(prefix)
 paths=["graph.lsrk", *re.findall(r'^from "([^"]+)" import ',Path("graph.lsrk").read_text(),re.M)]
 assert "syntax_fields.lsrk" in paths and "session.lsrk" in paths
 # verify reports the entry alone. build checks every sibling as well.
-# A local call to a function with a precondition adds a call_requires
-# site in the standalone file. The linked checker omits that site.
+# Local calls check explicit preconditions and implicit length limits
+# on constrained containers. A call has one site even when it needs
+# both checks. Imported calls have no local callee metadata.
 proofs={"graph.lsrk":counts("graph.verify.log",verify)}
 root=Path("graph.lsrk").read_text()
 calls=0
 for name in paths[2:]:
     proofs[name]=counts(name+".verify.log",verify)
     module=Path(name).read_text()
-    for fn in re.findall(r"^pub fn (\w+)\(.*\n  requires ",module,re.M):
-        calls+=len(re.findall(r"\b"+fn+r"\(",root))
+    for fn,params,requires in re.findall(
+            r"^pub fn (\w+)\((.*)\) -> .*\n(  requires )?",module,re.M):
+        if requires or re.search(r"\b(?:Arena|Pool|FixedArray|FixedRows)\[",params):
+            calls+=len(re.findall(r"\b"+fn+r"\(",root))
 assert (approved,sites)==tuple(map(sum,zip(*proofs.values()))),proofs
 assert total==sites+calls,(total,sites,calls)
 def remaining(log):
