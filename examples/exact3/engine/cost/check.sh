@@ -21,6 +21,7 @@ fi
 python3 oracle/host.py > "$EC_DIR/host.jsonl"
 cmp oracle/host.jsonl "$EC_DIR/host.jsonl"
 python3 oracle/replay.py
+python3 oracle/audit.py "$EC_DIR/replay.lsrk" | tee "$EC_DIR/audit.log"
 "$LASER" build "$EC_DIR/replay.lsrk" --target=wasm32 --release --lean -o "$EC_DIR/test.wasm" | tee "$EC_DIR/wasm-test.log"
 node oracle/wasm.js "$EC_DIR/test.wasm" | tee -a "$EC_DIR/wasm-test.log"
 (

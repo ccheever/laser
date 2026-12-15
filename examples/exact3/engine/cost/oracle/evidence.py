@@ -47,8 +47,9 @@ runs = {k:suite(k) for k in ['reference','adapter','reference-ignored','adapter-
 sources = {str(p.relative_to(root)):digest(p) for p in sorted((root/'engine/cost').rglob('*')) if p.is_file()}
 evidence = dict(
     rust_pin=os.environ.get('EXACT3_PIN','fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f'),
-    compiler_pin=os.environ.get('K_PIN','dc92ac9bdf9c69cb80b57c2959c232341494323a'),
-    host=platform.platform(), rustc=subprocess.check_output(['rustc','--version'],text=True).strip(),
+    compiler_pin=(Path(os.environ['KPORT'])/'compiler-pin').read_text().strip() if 'KPORT' in os.environ else os.environ['K_PIN'],
+    compiler_binary_sha256=digest(Path(os.environ['LASER'])),
+    source_audit=read('audit.log').strip(), host=platform.platform(), rustc=subprocess.check_output(['rustc','--version'],text=True).strip(),
     rust_sources_sha256=sources, joined_k_sha256=digest(s/'cost.lsrk'),
     rungs={
         1:dict(commands=['laser build cost.lsrk --lean --release --emit-abi abi',
