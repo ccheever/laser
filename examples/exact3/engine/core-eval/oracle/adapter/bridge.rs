@@ -458,6 +458,7 @@ fn execute(
         scope,
         state,
         at,
+        markers,
         &code,
         &plan,
         &mut io,
@@ -518,6 +519,7 @@ fn dispatch(
     scope: &mut dyn Scope,
     state: &mut [u64; 21],
     at: &mut Marker<'_>,
+    markers: &[u32],
     code: &[u64],
     plan: &[u8],
     io: &mut Storage,
@@ -651,7 +653,12 @@ fn dispatch(
                 let values = (mem.len() / 4..state[5] as usize)
                     .map(read)
                     .collect::<Vec<_>>();
-                let made = at(arg as usize, scope, &values, tag == 163)?;
+                let index = if arg == 32766 {
+                    k::ce_marker_index(markers, narrow(pc)).unwrap()
+                } else {
+                    arg
+                };
+                let made = at(index as usize, scope, &values, tag == 163)?;
                 if tag == 163 {
                     if let Some(v) = &made {
                         handles.lend(state[8] as u32, v);
@@ -698,7 +705,7 @@ fn dispatch(
                     if !k::ce_delegate(state, token, narrow(step.pc), step.operand).unwrap() {
                         return Err(Trap::Malformed { pc: step.pc });
                     }
-                    result = dispatch(steps, p, scope, state, at, code, plan, io, vec![])?;
+                    result = dispatch(steps, p, scope, state, at, markers, code, plan, io, vec![])?;
                     Ok(())
                 };
                 (s.run)(
@@ -773,7 +780,7 @@ pub fn check_value(
             tag,
             row.elem.map_or(BAD, |id| id.0),
             narrow(fields.len() / 2),
-            row.fields.len as u32,
+            row.fields.len,
             p.list_maxima.get(i).map_or(0, |m| m.maximum),
         ]);
         for id in row.fields.iter() {
