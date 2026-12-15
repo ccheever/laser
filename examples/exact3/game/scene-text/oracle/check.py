@@ -131,6 +131,12 @@ if mode!='replay':
         f.write("impl View<'_>{"+desc[desc.index('    pub fn type_name('):desc.index('    /// Fields as')]+desc[desc.index('    pub fn fills('):desc.index('\n}\n\n/// Under the seed')]+"}\n")
         f.write("struct KView<'a>(&'a View<'a>); impl KView<'_>{fn node(&self,i:u32)->&Node{self.0.node(i)}"+Path('oracle/adapter/type.rs').read_text()+Path('oracle/adapter/fit.rs').read_text()+"}\n")
     render=(src/'describe.rs').read_text()
+    # Compare the original recursive JSON renderer on every well-formed graph.
+    with (out/'shape.rs').open('a') as f:
+        fmt=render[render.index('fn shape(desc:'):render.index('/// The textual record')]
+        f.write("use crate::q;\n"+fmt.replace('&Desc,',"&View<'_>,"))
+        display=Path('oracle/adapter/display.rs').read_text()
+        f.write(display.replace('fn shape(desc: &Desc,',"fn display(desc: &View<'_>,"))
     private+='fn render_string(input:&str)->String{'+render[render.index('            let mut s = String::from'):render.index('        Node::Option(item)')].replace('r.str()?','input')
     dev=(src/'development.rs').read_text()
     private+='fn command_result(topic:&str,tag:u32,checked:Vec<u8>)->String{'+dev[dev.index('    let bytes = variant.tag'):dev.index('    let topic = q')].replace('variant.tag','tag').replace('checked.bytes','checked')+'let topic=q(topic);'+dev[dev.index('    format!',dev.index('    let topic = q')):dev.index('#[cfg(all(test')]
@@ -239,6 +245,7 @@ mutants=[
     ('transport', 'work.near=extra', 'work.near=count'),
     ('transport', 'if last==1 and same: return 4', 'if last==1 and not same: return 4'),
     ('transport', 'if kind>3 or (calls.len', 'if kind>=3 or (calls.len'),
+    ('shapes', 'if tag==6: return st_emit(edit dst:, edit n:, s: b",', 'if tag==5: return st_emit(edit dst:, edit n:, s: b",'),
     ('keyed','return a<b\n\nfn st_sift','return a>b\n\nfn st_sift'),
     ('keyed','cmp==0 and upper','cmp==0 and not upper'),
     ('keyed','if duplicate and mode!=2:', 'if duplicate and mode==2:'),

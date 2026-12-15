@@ -15,7 +15,9 @@ def substitution(name, body):
     if name=='st_change':
         return 'if out_ret<=0 { return Ok(out_ret); } out_ret=0;'
     if name=='st_change_next':
-        return 'if last!=1 { return Ok(out_ret); } out_ret=4;'
+        return 'if last!=2 || out_ret!=3 { return Ok(out_ret); } out_ret=6;'
+    if name=='st_display':
+        return 'if out_ret<=0 { return Ok(out_ret); } out_ret=0;'
     if name=='st_bind':
         return 'if errors.is_empty() || errors[0]!=0 { return Ok(out_ret); } errors[0]=2;'
     if name=='st_table':

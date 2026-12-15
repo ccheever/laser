@@ -138,6 +138,7 @@ def integrate(here, out, root, run, env, timings=False):
     lib.write_text(body)
     replace('resident','        let path = q(at);','        return done.unwrap_or_else','spliced')
     replace('resident','#[derive(Default)]\nstruct Work', '/// Both edits and saves','change')
+    replace('describe','fn shape(desc:', '/// The textual record','display')
     rate=re.search(r'const ST_NEAR_PER_BYTE: u64=(\d+)',(here/'types.lsrk').read_text())[1]
     with (out/'abi/st.rs').open('a') as abi:
         abi.write('\npub const NEAR_PER_BYTE:u64='+rate+';\n')

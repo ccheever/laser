@@ -962,3 +962,47 @@ pub fn test_st_fault_domain() -> bool:
 	if st_fault_text(input: b"q", mode: 3, edit dst: buf.as_mut_slice())!= -2: return false
 	if st_fault_text(input: b"\xff", mode: 2, edit dst: buf.as_mut_slice())!= -2: return false
 	return st_fault_text(input: b"q", mode: 2, edit dst: buf.as_mut_slice())==21
+
+pub fn test_st_display_graph() -> u32:
+	facets no_gc, fuel
+	var rows: FixedArray[StDisplay,2]=fixed_new()
+	var fields: FixedArray[StProperty,2]=fixed_new()
+	var dst: FixedArray[u8,256]=fixed_new()
+	for i in 0..<2:
+		fields[i]=StProperty(node: 0, at: i, unit: i+1, end: i+2)
+	rows[0]=StDisplay(tag: 0, child: 0, count: 0, form: 0, at: 0, end: 0, bound: 10)
+	for tag in 0..<9:
+		for form in 0..<4:
+			rows[1]=StDisplay(tag:, child: 0, count: 2, form:, at: 0, end: 3, bound: as_u64(form))
+			let n=st_display(nodes: rows.as_slice(), fields: fields.as_slice(), pool: b"xyz", root: 1, edit dst: dst.as_mut_slice())
+			if tag==8 or ((tag==5 or tag==6) and form==3):
+				if n!= -2: return 1
+				continue
+			if n<=0 or dst[as_u32(n)-1]!=125: return 2
+			if tag==6 and not dst.as_slice().eq_at(0,b"{\"kind\":\"enum\",\"name\":\"xyz\",\"variants\":["): return 3
+			if tag==5 and not dst.as_slice().eq_at(0,b"{\"kind\":\"record\",\"name\":\"xyz\",\"form\":"): return 4
+			if tag==2 and form==0 and not dst.as_slice().eq_at(0,b"{\"kind\":\"sequence\",\"capacity\":null,"): return 5
+			if tag==7 and not dst.as_slice().eq_at(0,b"{\"kind\":\"f64\"}"): return 6
+			if form<2:
+				for cap in 0..<as_u32(n):
+					if st_display(nodes: rows.as_slice(), fields: fields.as_slice(), pool: b"xyz", root: 1, edit dst: dst.as_mut_slice().take_mut(cap))!= -1: return 7
+	for i in 0..<13:
+		var r=StDisplay(tag: 5, child: 0, count: 2, form: 1, at: 0, end: 3, bound: 11)
+		var f=StProperty(node: 0, at: 0, unit: 1, end: 2)
+		if i==0: r.tag=0
+		if i==1: r.at=4
+		if i==2: r.end=4
+		if i==3: r.child=3
+		if i==4: r.count=3
+		if i==5: f.node=1
+		if i==6: f.at=2
+		if i==7: f.unit=3
+		if i==8: f.end=4
+		if i==9 or i==10:
+			r.tag=4+(i-9)*3
+			r.child=1
+		if i==11: r.tag=8
+		rows[1]=r
+		fields[0]=f
+		if st_display(nodes: rows.as_slice(), fields: fields.as_slice(), pool: b"xyz", root: 1+as_u32(i==12), edit dst: dst.as_mut_slice())!= -2: return 8
+	return 0

@@ -29,6 +29,7 @@ st_diagnostics
 st_digest
 st_digits
 st_directory
+st_display
 st_edit_next
 st_emitting
 st_end_mark
