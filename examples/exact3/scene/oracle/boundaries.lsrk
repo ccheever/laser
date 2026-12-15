@@ -65,3 +65,18 @@ fn test_scene_boundary_sides() -> bool:
 	if rows[14]!=0 or rows[6]!=0: return false
 	b[64]=1
 	return scene_stage_text(b: b.as_slice(), d: change, held: old.as_slice(), old_text: b"x", edit rows: rows.as_mut_slice(), edit dst: dst.as_mut_slice())==19
+
+@export_abi
+fn test_scene_boundary_read() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[u32, 24]=fixed_new()
+	rows[5]=2
+	rows[8]=3
+	rows[10]=131072
+	rows[16]=5
+	rows[18]=1
+	rows[19]=3
+	rows[21]=1
+	if scene_resolve(rows: rows.as_slice(), revision: 0, node: 5, generation: 0)!=23: return false
+	rows[21]=0
+	return scene_resolve(rows: rows.as_slice(), revision: 0, node: 5, generation: 0)==0
