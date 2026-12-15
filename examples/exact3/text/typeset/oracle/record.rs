@@ -19,6 +19,7 @@ struct Log {
     lines: Vec<Line>,
     calls: [usize; 7],
     objects: String,
+    observing: bool,
 }
 thread_local! {static LOG:RefCell<Log>=RefCell::default();}
 fn put(x: u32) {
@@ -104,10 +105,22 @@ impl<S: Shaper + 'static> Typesetter for EngineTypesetter<S> {
 }
 impl ParagraphLines for Reader {
     fn next_line(&mut self, e: Option<&Exclusions<'_>>) -> Result<Option<Line>, Refusal> {
+        // Record the outermost callback. A custom breaker may edit a line
+        // after calling the engine and before returning it to the collector.
+        let inner = LOG.with(|l| std::mem::replace(&mut l.borrow_mut().observing, true));
         let r = self.0.next_line(e);
+        if inner {
+            return r;
+        }
+        LOG.with(|l| l.borrow_mut().observing = false);
         event(2);
         put(e.is_some() as u32);
         put(r.as_ref().ok().and_then(|v| v.as_ref()).map_or(0, object));
+        put(r
+            .as_ref()
+            .ok()
+            .and_then(|v| v.as_ref())
+            .map_or(0, |l| l.origin.raw() as u32));
         blob(r.as_ref().err().map_or("", |e| e.0).as_bytes());
         r
     }
@@ -128,6 +141,17 @@ fn finish(r: &Result<Vec<Line>, Refusal>) {
         }
     }
 }
+struct Tap<'a>(&'a mut dyn Typesetter);
+impl Typesetter for Tap<'_> {
+    fn paragraph(
+        &mut self,
+        i: &Items,
+        t: &[TextStyle],
+        s: &Settings,
+    ) -> Result<Box<dyn ParagraphLines>, Refusal> {
+        Ok(Box::new(Reader(self.0.paragraph(i, t, s)?)))
+    }
+}
 fn lines(
     t: &mut dyn Typesetter,
     i: &Items,
@@ -136,7 +160,7 @@ fn lines(
     e: Option<&Exclusions<'_>>,
 ) -> Result<Vec<Line>, Refusal> {
     event(4);
-    let r = stock::lines(t, i, styles, s, e);
+    let r = stock::lines(&mut Tap(t), i, styles, s, e);
     finish(&r);
     r
 }

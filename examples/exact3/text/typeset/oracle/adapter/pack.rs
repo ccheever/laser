@@ -58,6 +58,7 @@ pub fn pack(lines: &[Line], flow: &Flow, styles: &[TextStyle], direction: Direct
             l.discretionary.unwrap_or_default() as u32,
             l.glyphs.len() as u32,
             l.text_ranges.len() as u32,
+            ((l.discretionary.unwrap_or_default() as u64) >> 32) as u32,
         ]);
         for g in &l.glyphs {
             v.extend([
