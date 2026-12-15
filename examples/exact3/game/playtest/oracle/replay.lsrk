@@ -21,12 +21,18 @@ pub fn test_pt_short() -> bool:
 	return pt_decode64(src: b"AAAA",edit dst: b.as_mut_slice())==-1
 
 fn pt_check_owners(v: Slice[u8]) -> bool:
+	return pt_trial_bounds(v:,ordered_zero: false)
+
+fn pt_check_armowners(v: Slice[u8]) -> bool:
+	return pt_trial_bounds(v:,ordered_zero: true)
+
+fn pt_trial_bounds(v: Slice[u8], ordered_zero: bool) -> bool:
 	let n=v.read_u32_le(0)
 	let data=v.tail(4)
 	let src=data.take(n)
 	let want=data.tail(n)
 	var result: FixedArray[u32,128]=fixed_new()
-	let size=pt_owners(src:,edit dst: result.as_mut_slice())
+	let size=pt_owners(src:,ordered_zero,edit dst: result.as_mut_slice())
 	if size*4!=want.len: return false
 	for i in 0..<size:
 		if result[i]!=want.read_u32_le(i*4): return false
@@ -35,7 +41,7 @@ fn pt_check_owners(v: Slice[u8]) -> bool:
 @export_abi
 pub fn test_pt_owner_short() -> bool:
 	var b: FixedArray[u32,1]=fixed_new()
-	return pt_owners(src: b"bad",edit dst: b.as_mut_slice())==0
+	return pt_owners(src: b"bad",ordered_zero: false,edit dst: b.as_mut_slice())==0
 
 fn pt_same_float(a,b: u32) -> bool:
 	return a==b or ((a&0x7fffffff)>0x7f800000 and (b&0x7fffffff)>0x7f800000)
@@ -896,16 +902,16 @@ pub fn test_pt_owners_capacity() -> bool:
 	var src: FixedArray[u8,49]=fixed_new()
 	var dst: FixedArray[u32,11]=fixed_new()
 	src[8]=1
-	if pt_owners(src: src.as_slice().take(48),edit dst: dst.as_mut_slice())!=0: return false
-	if pt_owners(src: src.as_slice(),edit dst: dst.as_mut_slice().tail_mut(2))!=0: return false
-	if pt_owners(src: src.as_slice(),edit dst: dst.as_mut_slice().tail_mut(1))!=10: return false
+	if pt_owners(src: src.as_slice().take(48),ordered_zero: false,edit dst: dst.as_mut_slice())!=0: return false
+	if pt_owners(src: src.as_slice(),ordered_zero: false,edit dst: dst.as_mut_slice().tail_mut(2))!=0: return false
+	if pt_owners(src: src.as_slice(),ordered_zero: false,edit dst: dst.as_mut_slice().tail_mut(1))!=10: return false
 	src[45]=1
-	if pt_owners(src: src.as_slice(),edit dst: dst.as_mut_slice().tail_mut(1))!=0: return false
-	if pt_owners(src: src.as_slice(),edit dst: dst.as_mut_slice())!=10: return false
+	if pt_owners(src: src.as_slice(),ordered_zero: false,edit dst: dst.as_mut_slice().tail_mut(1))!=0: return false
+	if pt_owners(src: src.as_slice(),ordered_zero: false,edit dst: dst.as_mut_slice())!=10: return false
 	src[16]=1
-	if pt_owners(src: src.as_slice(),edit dst: dst.as_mut_slice())!=0: return false
+	if pt_owners(src: src.as_slice(),ordered_zero: false,edit dst: dst.as_mut_slice())!=0: return false
 	src[12]=34
-	return pt_owners(src: src.as_slice(),edit dst: dst.as_mut_slice())==0
+	return pt_owners(src: src.as_slice(),ordered_zero: false,edit dst: dst.as_mut_slice())==0
 
 @export_abi
 pub fn test_pt_args_child_capacity() -> bool:
@@ -1137,7 +1143,7 @@ pub fn test_pt_owners_arm_zero() -> bool:
 	let _=pt_put(edit dst: a.as_mut_slice(),p: 33,x: 0x80000000)
 	let _=pt_put(edit dst: a.as_mut_slice(),p: 58,x: 0x80000000)
 	let _=pt_put(edit dst: a.as_mut_slice(),p: 62,x: 0x80000000)
-	if pt_owners(src: a.as_slice(),edit dst: dst.as_mut_slice())!=10: return false
+	if pt_owners(src: a.as_slice(),ordered_zero: true,edit dst: dst.as_mut_slice())!=10: return false
 	return dst[3]==0x80000000 and dst[4]==0x80000000 and dst[5]==0 and dst[6]==0
 
 fn pt_check_projection(v: Slice[u8]) -> bool:

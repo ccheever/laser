@@ -51,7 +51,7 @@ pub fn pack(snap: &LookSnapshot, cap: usize, target: Option<&Owner>) -> Vec<u8> 
 fn unpack(snap: &LookSnapshot, cap: usize, target: Option<&Owner>) -> (Vec<OwnerActionability>, bool) {
     let covers: Vec<_> = snap.seen.iter().flat_map(|x| &x.occluded_by).collect();
     let mut buf = vec![0; 1 + 9 * snap.seen.len() + covers.len()];
-    let n = pt::pt_owners(&pack(snap, cap, target), &mut buf).unwrap() as usize;
+    let n = pt::pt_owners(&pack(snap, cap, target), cfg!(target_arch = "aarch64"), &mut buf).unwrap() as usize;
     let mut rows = Vec::new();
     let mut p = 1;
     while p < n {

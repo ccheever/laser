@@ -31,10 +31,23 @@ fn pt_owner_eq(src: Slice[u8], a,b: u32) -> bool:
 	if n!=src.read_u32_le(b): return false
 	return pt_same(src:,a: a+4,b: b+4,n:)
 
+// Rust min/max select the later equal operand on x86-64. AArch64
+// orders opposite zeros by sign. Only zeros can tie with different
+// bits here because the caller already excluded all non-finite rows.
+fn pt_bound(old,next: f32, lower,ordered_zero: bool) -> f32:
+	if ordered_zero and old==next:
+		if lower: return f32_from_bits(f32_to_bits(old)|f32_to_bits(next))
+		return f32_from_bits(f32_to_bits(old)&f32_to_bits(next))
+	if lower:
+		if old<next: return old
+	else:
+		if old>next: return old
+	return next
+
 // A row starts with a length-prefixed owner followed by a flags byte,
 // four rectangle and two point components, then an occluder count.
 // The returned permutation borrows occluder payloads by flat index.
-fn pt_summary(src: Slice[u8], start,key: u32, edit dst: Slice[u32], at: u32) -> u32:
+fn pt_summary(src: Slice[u8], start,key: u32, ordered_zero: bool, edit dst: Slice[u32], at: u32) -> u32:
 	var rect=PtRect(left: 0.0,top: 0.0,right: 0.0,bottom: 0.0)
 	var pt=PtPoint(x: 0.0,y: 0.0,valid: false)
 	var found=false
@@ -50,10 +63,13 @@ fn pt_summary(src: Slice[u8], start,key: u32, edit dst: Slice[u32], at: u32) -> 
 		if pt_owner_eq(src:,a: key,b: p):
 			let r=PtRect(left: f32_from_bits(src.read_u32_le(q+1)),top: f32_from_bits(src.read_u32_le(q+5)),right: f32_from_bits(src.read_u32_le(q+9)),bottom: f32_from_bits(src.read_u32_le(q+13)))
 			if pt_valid(r):
-				if not found or r.left<=rect.left: rect.left=r.left
-				if not found or r.top<=rect.top: rect.top=r.top
-				if not found or r.right>=rect.right: rect.right=r.right
-				if not found or r.bottom>=rect.bottom: rect.bottom=r.bottom
+				if not found:
+					rect=r
+				else:
+					rect.left=pt_bound(old: rect.left,next: r.left,lower: true,ordered_zero:)
+					rect.top=pt_bound(old: rect.top,next: r.top,lower: true,ordered_zero:)
+					rect.right=pt_bound(old: rect.right,next: r.right,lower: false,ordered_zero:)
+					rect.bottom=pt_bound(old: rect.bottom,next: r.bottom,lower: false,ordered_zero:)
 				found=true
 			let flags=as_u32(src[q])
 			if (flags&1)!=0: checked=true
@@ -92,7 +108,7 @@ fn pt_summary(src: Slice[u8], start,key: u32, edit dst: Slice[u32], at: u32) -> 
 // Input header holds width, height, cap and optional target owner.
 // Reserve nine words per look plus all occluders and a truncation flag.
 @export_abi
-pub fn pt_owners(src: Slice[u8], edit dst: Slice[u32]) -> u32:
+pub fn pt_owners(src: Slice[u8], ordered_zero: bool, edit dst: Slice[u32]) -> u32:
 	if src.len<16 or dst.len==0: return 0
 	let cap=src.read_u32_le(8)
 	let target=src.read_u32_le(12)
@@ -130,7 +146,7 @@ pub fn pt_owners(src: Slice[u8], edit dst: Slice[u32]) -> u32:
 			dst[0]=1
 			break
 		dst[at]=i
-		at=pt_summary(src:,start:,key:,edit dst:,at:)
+		at=pt_summary(src:,start:,key:,ordered_zero:,edit dst:,at:)
 		groups+=1
 		if target!=0: break
 	return at

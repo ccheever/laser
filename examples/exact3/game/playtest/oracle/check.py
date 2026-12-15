@@ -123,6 +123,24 @@ def generated():
     assert min(stats['calls'].values())>=1000000
     report['generated']=stats
 
+def live_vectors(committed, ordered_zero):
+    # Both profiles run on every K backend. For the live differential,
+    # select the full set of expected Rust results before comparing bytes.
+    lines=committed.splitlines(keepends=True)
+    x86=[line for line in lines if line.startswith("owners ")]
+    arm=[line[3:] for line in lines if line.startswith("armowners ")]
+    assert len(x86)==len(arm)>0
+    for first,second in zip(x86,arm):
+        a,b=[bytes.fromhex(line.split()[1]) for line in (first,second)]
+        start=4+int.from_bytes(a[:4],"little")
+        assert a[:start]==b[:start] and len(a)==len(b)
+        for i in range(start,len(a),4):
+            x,y=struct.unpack_from('<I',a,i)[0],struct.unpack_from('<I',b,i)[0]
+            assert x==y or {x,y}=={0,0x80000000}
+    answers=iter(arm if ordered_zero else x86)
+    return ''.join(next(answers) if line.startswith("owners ") else line
+                   for line in lines if not line.startswith("armowners "))
+
 def tests(raw):
     groups=collections.defaultdict(list)
     for line in raw.splitlines():
@@ -325,8 +343,14 @@ def main():
         (work/'memory.csv').write_text('\n'.join(memory)+'\n')
         return
     (work/'vectors.txt').write_text(raw)
-    assert raw==Path('oracle/vectors.txt').read_text(), 'Rust vector drift'
-    groups=tests(raw)
+    committed=Path('oracle/vectors.txt').read_text()
+    host=run('rustc','-vV',cwd=game)
+    target_host=re.search(r'^host: (.+)$',host,re.M)[1]
+    expected=live_vectors(committed,target_host.startswith('aarch64-'))
+    assert raw==expected, 'Rust vector drift'
+    report['stock_vectors']=dict(host=target_host,rows=len(raw.splitlines()),
+                                 sha256=hashlib.sha256(raw.encode()).hexdigest())
+    groups=tests(committed)
     values=[struct.unpack("<QQQ",bytes.fromhex(line.split()[1])) for line in raw.splitlines() if line.startswith("round ")]
     errors=[abs(a-b) for _,a,b in values if a!=b]
     report["platform_round"]=dict(inputs=len(values), different=len(errors), ulps=errors)
