@@ -7,7 +7,7 @@ fn gv_workspace(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], edit ev:
 	let root=t[f+2]
 	if stage==0: return gv_ask(edit t:, f:, stage: 1, op: 1, path: gv_path_join(edit p:, edit b:, a: root, z: gv_str(edit p:, edit b:, v: b"Cargo.toml")))
 	var m: u32=0
-	if rc==0: m=gv_toml(edit p:, edit t:, edit b:, edit ev:, s:)
+	if rc==0: m=gv_toml(edit p:, edit t:, edit b:, edit ev:, s:, lazy: false)
 	if m==0 and p.err!=1: p.err=0
 	if stage==1:
 		if m==0: return gv_done(edit t:, f:, result: gv_node(edit p:, edit t:, parent: 0, kind: 1, val: gv_str(edit p:, edit b:, v: b"the root Cargo.toml does not parse")))
@@ -295,9 +295,9 @@ fn gv_resolve(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], edit ev: S
 		var scope=ws
 		if phase==1:
 			var m: u32=0
-			if rc==0: m=gv_toml(edit p:, edit t:, edit b:, edit ev:, s:)
+			if rc==0: m=gv_toml(edit p:, edit t:, edit b:, edit ev:, s:, lazy: false)
 			if p.err!=1: p.err=0
-			let name=gv_val(t:, b:, n: gv_get(t:, b:, n: m, key: b"package"), key: b"name")
+			let name=gv_text(t:, b:, n: gv_get(t:, b:, n: m, key: b"package"), key: b"name")
 			if name==0: return gv_call(edit p:, edit t:, f:, stage: 2, op: 15, path: t[f+10], input: 0)
 			let item=gv_node(edit p:, edit t:, parent: resolved, kind: 1, val: name)
 			t[item+7]=t[f+10]

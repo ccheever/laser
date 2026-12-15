@@ -33,6 +33,10 @@ def rust():
     evidence.update(rustc=run('rustc','--version').strip(),rust_pin=env['EXACT3_PIN'])
     tree=P(env['RUST_TREE'])
     assert evidence['rustc'].split()[1] in (tree/'rust-toolchain.toml').read_text()
+    run('rustc','--edition=2021','-O','oracle/unicode.rs','-o',work/'unicode')
+    table,count=run(work/'unicode').splitlines()
+    assert table in P('layout.lsrk').read_text().splitlines(), 'Rust debug escapes changed'
+    stage['unicode_scalars']=int(count)
     (work/'turn.rs').write_text(fragment('drawing.rs','const TURN_HOOKS','#[test]'))
     (work/'replace.rs').write_text(fragment('events.rs','pub(crate) fn replace_once','/// The runner'))
     from carrier import private_methods
@@ -173,7 +177,7 @@ def main():
     stage.update(sha256=hashlib.sha256(src.encode()).hexdigest())
     if mode=='seeds':
         seeds(src)
-        P('seed-results.json').write_text(json.dumps(stage,indent=2)+'\n')
+        P(env.get('DRAW_SEED_RESULT','seed-results.json')).write_text(json.dumps(stage,indent=2)+'\n')
         return
     for target,flags in [('native',['--emit-abi',work,'--static-lib',work/'libwebdraw.a']),
                          ('wasm32',['--target=wasm32','-o',work/'webdraw.wasm'])]:
@@ -195,10 +199,11 @@ def main():
         cases(src)
         return
     if mode!='k': rust()
-    if mode=='bench':
+    if mode in ('bench','check'):
         from bench import benchmark
         benchmark(work,run)
-        return
+        stage['benchmark']='bench.json'
+        if mode=='bench': return
     replay(src)
     if mode=='k': return
     stage['wasm']=json.loads(run('node','oracle/wasm.mjs',work/'webdraw.wasm'))
@@ -209,27 +214,46 @@ def main():
     run('rustc','--edition=2021','-O','oracle/bulk.rs','@'+str(work/'flags'),'-L',work,
         '-lstatic=webdraw','-o',work/'bulk')
     bulk=json.loads(run(work/'bulk'))
-    assert len(bulk)==3 and all(ok and err and ok+err>=1000000 for err,ok in bulk)
-    for name,(err,ok) in zip(['layout','signature','module'],bulk):
+    assert len(bulk)==4 and all(ok and err and ok+err>=1000000 for err,ok in bulk)
+    for name,(err,ok) in zip(['layout','signature','module','selection'],bulk):
         stage[name+'_generated']=dict(success=ok,refused=err)
     if mode=='vectors':
         return
-    cases(src)
-    seeds(src)
-    if mode=='check':
-        from audit import sweep
-        stage['sweep']=sweep(work)
-        from integrate import integrate, verify_trace
-        stage=evidence['rung3']=dict(commands=[])
-        complete=integrate(work,stage,run,clean)
-        verify_trace(stage)
-        if not complete: raise RuntimeError('Integrated suite failed. See rung3 results and oracle/failures.')
+    # Use dedicated scratch trees for each mutation process. The Rust
+    # suite keeps its two Cargo jobs. Each mutation worker drives one K test.
+    from concurrent.futures import ThreadPoolExecutor
+    from integrate import integrate, verify_trace
+    from audit import audit, report, groups
+    assert set(P('order').read_text().splitlines())=={f+'.lsrk' for f in groups}
+    checks=stage
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        seeded=pool.submit(seed_worker)
+        mutants=[pool.submit(audit,work,f) for f in groups]
+        try:
+            cases(src)
+            stage=evidence['rung3']=dict(commands=[])
+            complete=integrate(work,stage,run,clean)
+            verify_trace(stage)
+        finally:
+            checks['seed_run']=seeded.result()
+            for result in mutants:
+                result.result()
+            checks['sweep']=report(work)
+            if checks['sweep']['refused']!=checks['sweep']['seeded']:
+                raise RuntimeError(str(checks['sweep']))
+    if not complete: raise RuntimeError('Integrated suite failed. See rung3 results and oracle/failures.')
+
+def seed_worker():
+    path=work/'seed-results.json'
+    subprocess.run(['./check.sh','seeds'],check=True,env=dict(env,DRAW_SEED_RESULT=str(path)))
+    return json.loads(path.read_text())
 
 def seeds(src):
     stage['mutations']=[]
     for good,bad in [('if mode==2:\n\t\trc=', 'if mode==1:\n\t\trc='),('if at<0:', 'if at<=0:'),
                      ('if b==45: b=95','if b==44: b=95'),('var offset: u32=24','var offset: u32=25'),
-                     ('if (mask&10)!=0:', 'if (mask&2)!=0:'),('let tuple=open==1','let tuple=open==2'),
+                     ('if (mask&10)!=0:', 'if (mask&2)!=0:'),('if open==1:','if open==2:'),
+                     ('if not web_draw_put(edit buf:,s: b"string "): return false','if web_draw_put(edit buf:,s: b"string "): return false'),
                      ('if expected!=as_u64(id):','if expected==as_u64(id):'),
                      ('if base<abi.data_end:', 'if base>abi.data_end:'),
                      ('if available<needed:', 'if available<=needed:'),

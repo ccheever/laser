@@ -136,7 +136,9 @@ pub fn game_space_graph_query(rows, grid: Slice[u32], edit hits: Slice[u64], b: 
 	let span=game_space_graph_cells(grid:, b:)
 	var count: u32=0
 	var examined: u32=0
-	if span.ok==0:
+	// A scan bounds the work when the span exceeds the entire directory
+	// plus every row. The fine loop also needs room for the coarse pass.
+	if span.ok==0 or game_space_volume(span:)>as_u64(grid[6])+as_u64(rows.len/11):
 		let n=rows.len/11
 		for i in 0..<n:
 			if rows[i*11]!=0:

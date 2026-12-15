@@ -45,6 +45,19 @@ fn lo_process_config_next(edit s: Slice[u64], edit b: Slice[u8]) -> u32:
 	if s[26]==2: return lo_process_path_request(edit s:, op: 37, stage: 81)
 	return lo_process_path_request(edit s:, op: 6, stage: 80)
 
+fn lo_process_extend_config(edit s: Slice[u64], need: u64, start: bool) -> u32:
+	if need>1073741823: return lo_process_reap_error(edit s:, code: 85)
+	var size=s[20]*2
+	if size<need: size=need
+	if size>1073741823: size=1073741823
+	if size<=s[20]: return lo_process_reap_error(edit s:, code: 85)
+	s[29]=s[4]
+	var flag: u32=86
+	if start: flag=88
+	let op=lo_process_request(edit s:, op: 1, stage: flag, slot: 0)
+	s[6]=size*4
+	return op
+
 fn lo_process_configuration(input: Slice[u8], edit s: Slice[u64], edit b: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	if input.len<16: return lo_process_reap_error(edit s:, code: 80)
@@ -52,17 +65,19 @@ fn lo_process_configuration(input: Slice[u8], edit s: Slice[u64], edit b: Slice[
 	let h=input.read_u64_le(8)
 	if n>as_u64(input.len-16) or h!=as_u64(input.len-16)-n: return lo_process_reap_error(edit s:, code: 80)
 	s[20]=as_u64(b.len/4)
-	if s[20]<64: return lo_process_reap_error(edit s:, code: 85)
+	s[21]=0
+	if s[20]<64: return lo_process_extend_config(edit s:, need: 64, start: true)
 	s[22]=s[20]
 	s[23]=s[20]*2
 	if h!=0:
-		if not lo_process_candidate(edit s:, edit b:, dir: input.tail(16+as_u32(n)), home: true): return lo_process_reap_error(edit s:, code: 85)
+		if not lo_process_candidate(edit s:, edit b:, dir: input.tail(16+as_u32(n)), home: true): return lo_process_extend_config(edit s:, need: h+28, start: true)
 	let dir=input.tail(16).take(as_u32(n))
-	if dir.len==0 or dir[0]!=47: return lo_process_reap_error(edit s:, code: 80)
-	if not lo_process_candidate(edit s:, edit b:, dir: dir.take(1), home: false): return lo_process_reap_error(edit s:, code: 85)
-	for i in 1..<dir.len:
+	var first: u32=0
+	if dir.len!=0 and dir[0]==47: first=1
+	if not lo_process_candidate(edit s:, edit b:, dir: dir.take(first), home: false): return lo_process_extend_config(edit s:, need: n+28, start: true)
+	for i in first..<dir.len:
 		if dir[i]!=47 and (i+1==dir.len or dir[i+1]==47):
-			if not lo_process_candidate(edit s:, edit b:, dir: dir.take(i+1), home: false): return lo_process_reap_error(edit s:, code: 85)
+			if not lo_process_candidate(edit s:, edit b:, dir: dir.take(i+1), home: false): return lo_process_extend_config(edit s:, need: n+28, start: true)
 	return lo_process_config_next(edit s:, edit b:)
 
 fn lo_process_hash_part(edit s: Slice[u64], edit b: Slice[u8], tag: Slice[u8], start, size: u32) -> bool:
@@ -72,10 +87,28 @@ fn lo_process_hash_part(edit s: Slice[u64], edit b: Slice[u8], tag: Slice[u8], s
 	if tag.len!=0:
 		for j in 0..<8: b[pos+j]=as_u8(as_u64(tag.len)>>(j*8))
 		pos=lo_process_put(edit dst: b, at: pos+8, src: tag)
-	for j in 0..<8: b[pos+j]=as_u8(as_u64(size)>>(j*8))
+	let prefix=pos
 	pos+=8
-	for j in 0..<size: b[pos+j]=b[start+j]
-	pos+=size
+	// Path::to_string_lossy affects the digest, never the path used for IO.
+	if tag.len!=0 or s[4]==81:
+		var i: u32=0
+		while i<size:
+			let scalar=base_scalar(s: b.tail(start).take(size), at: i)
+			let stop=as_u32(scalar>>32)
+			if as_u32(scalar)==4294967295:
+				if as_u64(pos)+3>s[20]*3: return false
+				pos=lo_process_put(edit dst: b, at: pos, src: b"\xef\xbf\xbd")
+				if stop==0: break
+				i+=stop
+			else:
+				while i<stop:
+					b[pos]=b[start+i]
+					pos+=1
+					i+=1
+	else:
+		for j in 0..<size: b[pos+j]=b[start+j]
+		pos+=size
+	for j in 0..<8: b[prefix+j]=as_u8(as_u64(pos-prefix-8)>>(j*8))
 	s[23]=as_u64(pos)
 	return true
 
@@ -100,9 +133,52 @@ fn lo_process_copy_range(edit b: Slice[u8], dst, src, count: u32) -> unit:
 	facets no_gc, fuel
 	for j in 0..<count: b[dst+j]=b[src+j]
 
+// Move the two middle regions from high to low addresses, copying
+// backwards within each one. Frame offsets in the first region stay valid.
+fn lo_process_relocate(edit b: Slice[u8], from_pos, count, delta: u32) -> unit:
+	facets no_gc, fuel
+	for j in 0..<count:
+		let at=from_pos+count-1-j
+		b[at+delta]=b[at]
+
+fn lo_process_grown(edit s: Slice[u64], edit b: Slice[u8], r: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if r[2]!=0 or s[6]>as_u64(b.len): return lo_process_reap_error(edit s:, code: 85)
+	let old=s[20]
+	let size=s[6]/4
+	let delta=size-old
+	lo_process_relocate(edit b:, from_pos: as_u32(old*2), count: as_u32(s[23]-old*2), delta: as_u32(delta*2))
+	lo_process_relocate(edit b:, from_pos: as_u32(old), count: as_u32(s[22]-old), delta: as_u32(delta))
+	s[20]=size
+	s[22]+=delta
+	s[23]+=delta*2
+	let op=lo_process_request(edit s:, op: 20, stage: 87, slot: 0)
+	s[9]=size*3
+	s[10]=size
+	if s[29]==83:
+		s[9]=s[21]
+		s[10]=size-s[21]
+	return op
+
 fn lo_process_config_reply(edit s: Slice[u64], edit b: Slice[u8], r: Slice[u64]) -> u32:
 	facets no_gc, fuel
 	if s[17]!=0: return lo_process_done(edit s:)
+	if s[4]==86: return lo_process_grown(edit s:, edit b:, r:)
+	if s[4]==87:
+		if r[2]!=0 or r[5]!=s[30]: return lo_process_reap_error(edit s:, code: 85)
+		s[4]=s[29]
+	if r[5]>4294967295: return lo_process_reap_error(edit s:, code: 85)
+	if r[2]==0 and s[4]>=81 and s[4]<=83:
+		var need=s[21]+r[5]
+		if s[4]!=83:
+			need=s[23]-s[20]*2+3*s[25]+48+r[5]
+			if s[4]==81:
+				need+=2*r[5]
+				let paths=s[22]-s[20]+4+r[5]
+				if paths>need: need=paths
+		if need>s[20]:
+			s[30]=r[5]
+			return lo_process_extend_config(edit s:, need:, start: false)
 	if r[5]>s[10]: return lo_process_reap_error(edit s:, code: 85)
 	let pos=as_u32(s[24])
 	let n=as_u32(s[25])
