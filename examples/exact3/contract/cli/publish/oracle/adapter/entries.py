@@ -3,7 +3,7 @@ from .trace import start as begin_trace,finish,all_entries
 import os,re,subprocess,sys,tempfile
 def entries(root,work,tree,run,results,adapted):
     src=tree/'contract/cli/src'
-    files={name:src/(name+'.rs') for name in ('lib','publication','surface','reach')}
+    files={name:src/(name+'.rs') for name in ('lib','publication','surface','reach','map')}
     original={name:p.read_text() for name,p in files.items()}
     faults={'publication':{'publish_plan':'Ok(())','publish_plan_output':'Ok(())'},
         'surface':{'arguments':'Ok(None)','keys':'Keys::new()','newer_rust':'None','newer_rust_than':'None','shape':'Ok(())'},
@@ -12,6 +12,12 @@ def entries(root,work,tree,run,results,adapted):
     try:
         probe=(root/'oracle/adapter/entry.rs').read_text()
         if adapted:
+            files['map'].write_text(original['map']+'\n'+(root/'oracle/adapter/mapped.rs').read_text())
+            probe=probe.replace('// Map probe.', """
+        let actual=map.publish_observe_declarations(&mapped,local,false).unwrap();
+        assert_eq!(actual.as_ref().map(|d| (&d.text,d.replay,d.widget_sources.is_some())),
+                   expected.as_ref().map(|d| (&d.text,d.replay,d.widget_sources.is_some())));
+            """)
             probe=probe.replace('// Source lookup probe.', '''
     let lease=crate::reach::SourceLease::new(&sources);
     let (path,origin)=lease.unit(0);
@@ -55,9 +61,10 @@ def entries(root,work,tree,run,results,adapted):
             helpers=decoder[decoder.index('type Args ='):decoder.index('fn read(')]
             body=decoder[decoder.index('fn decode('):decoder.index('pub(super) fn arguments(')]
             try:
-                example.write_text((root/'oracle/adapter/wide.rs').read_text()+helpers+body)
+                diagnostic=(root/'oracle/adapter/diagnostic.rs').read_text()
+                example.write_text((root/'oracle/adapter/wide.rs').read_text()+'\nmod publication { pub mod diagnostic {\n'+diagnostic+'\n}}\n'+helpers+body)
                 run(2,'wide_build',['cargo','rustc','--locked','--offline','-p','contract','--example','publish_wide','--',
-                    '--extern','cli_k='+str(work/'libcli_k.rlib'),'-L','native='+str(work),'-l','static=publisher'],tree)
+                    '--extern','cli_k='+str(work/'libcli_k.rlib'),'-L','native='+str(work),'-l','static=publisher','-l','static=seams'],tree)
                 result=run(2,'wide_mapping',[tree/'target/debug/examples/publish_wide'])
                 assert 'checked 4294967296 bytes' in result
                 results['rungs']['2'][-1]['output']=result.strip()

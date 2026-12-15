@@ -79,3 +79,40 @@ pub fn test_cli_publish_manifest_errors() -> bool:
 	if cli_reach_failure(op: 13,code: 0,current: b"a",wanted: b"b",cause: b"bad",edit words: words.as_mut_slice(),edit dst: dst.as_mut_slice())!=53: return false
 	if words[0]!=1 or words[1]!=5 or words[4]!=0 or not dst.as_slice().eq_at(0,b"`purchases.catalog` names a JSON file beside app.json"): return false
 	return cli_reach_failure(op: 4,code: 0,current: b"",wanted: b"",cause: b"",edit words: words.as_mut_slice(),edit dst: dst.as_mut_slice())==-2
+
+pub fn test_cli_publish_surface_diagnostics() -> bool:
+	facets no_gc, fuel
+	var row: FixedArray[u32, 6]=fixed_new()
+	if cli_surface_failure(shape: true,edit words: row.as_mut_slice())!=0 or row[0]!=3 or row[1]!=13 or row[4]!=0xffffffff: return false
+	return cli_surface_failure(shape: false,edit words: row.as_mut_slice())==0 and row[0]==2 and row[1]==12 and row[4]==0
+
+pub fn test_cli_publish_map_turns() -> bool:
+	facets no_gc, fuel
+	var f: FixedArray[u32, 10]=fixed_new()
+	var w: FixedArray[u32, 3]=fixed_new()
+	let none: u32=0xffffffff
+	f[0]=11
+	f[1]=12
+	f[2]=13
+	f[3]=14
+	for i in 0..<13:
+		f[6]=0
+		if i>=3: f[6]=1
+		var widget: u32=19
+		if i==8: widget=none
+		var graph: u32=14
+		if i==9: graph=15
+		var exports: u32=none
+		if i==10: exports=22
+		if i==11: f[2]=none
+		if i==12: f[1]=none
+		let stage=cli_surface_declarations(fields: f.as_slice(),sites: 11,graph:,plan: 16,exports:,local: i==1 or i==2,secondary: true,admitted: i!=3,widget:,widget_ok: i!=4,published: i!=1 and i!=5,text: 20,text_ok: i!=6,edit words: w.as_mut_slice())
+		if (i==0 or i==8) and stage!=0: return false
+		if i==1 and (stage!=2 or w[0]!=16 or w[1]!=none): return false
+		if i==2 and (stage!=4 or w[0]!=20 or w[1]!=0 or w[2]!=none): return false
+		if i==3 and (stage!=1 or w[0]!=13 or w[1]!=16 or w[2]!=1): return false
+		if (i==4 or i==6) and stage!=3: return false
+		if i==5 and (stage!=2 or w[0]!=19 or w[1]!=none): return false
+		if (i==7 or i==10) and (stage!=4 or w[0]!=20 or w[1]!=1 or w[2]!=19): return false
+		if (i==9 or i>=11) and stage!=99: return false
+	return true

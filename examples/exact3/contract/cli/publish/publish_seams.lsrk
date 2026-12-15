@@ -1,4 +1,6 @@
-from "shared.lsrk" import CliCompileError
+from "shared.lsrk" import CliCompileError, CliSourceMap, CliPublicationDeclarations
+from "source_map.lsrk" import cli_map_create, cli_map_find
+from "declarations.lsrk" import CliDeclarationTurn, cli_declarations_begin, cli_declarations_admit, cli_declarations_publish, cli_declarations_get
 from "source_table.lsrk" import CliSourceUnit, CliSourceTable, cli_source_table, cli_source_append, cli_source_unit
 from "diagnostics.lsrk" import CliDiagnosticBatch, cli_diagnostics, cli_diagnostic, cli_diagnostic_push, cli_diagnostic_write
 
@@ -99,3 +101,48 @@ pub fn cli_reach_failure(op: u32, code: i64, current, wanted, cause: Slice[u8], 
 		n=cli_pub_text(edit dst:,pos: 0,text: cause.tail(i+2))
 	else: return -2
 	return cli_pub_row(phase: 1,id:,file: 0,length: n,edit words:)
+
+// Message zero is the exact bytes returned by the surface parser or
+// shape check. The latter is a site-less BakeError::Lint at the Rust edge.
+@export_abi
+pub fn cli_surface_failure(shape: bool, edit words: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if shape: return cli_pub_row(phase: 3,id: 13,file: 0xffffffff,length: 0,edit words:)
+	return cli_pub_row(phase: 2,id: 12,file: 0,length: 0,edit words:)
+
+// The map producer keeps its dictionaries alive across requests. Replay
+// completed admissions and exports by ID, never by invoking a producer twice.
+// Responses 1 and 2 request a callback, 0 omits, 3 rejects, 4 commits.
+// 99 denotes a broken lease or failed allocation.
+@export_abi
+pub fn cli_surface_declarations(fields: Slice[u32], sites, graph, plan, exports: u32, local, secondary: bool, admitted: bool, widget: u32, widget_ok, published: bool, text: u32, text_ok: bool, edit words: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let none: u32=0xffffffff
+	if fields.len!=10 or words.len<3: return 99
+	if fields[0]==none or fields[1]==none or fields[3]==none or plan==none: return 99
+	var maps: Arena[CliSourceMap]=arena_new(0)
+	if not cli_map_create(edit maps:,sites: fields[0],sources: fields[1],snapshot: fields[2],graph: fields[3],streams: fields[4],collection: fields[5],widgets: fields[6],activities: fields[7],watch: fields[8],notfound: fields[9]!=0): return 99
+	let index=cli_map_find(maps:,sites:,graph:)
+	if index==none: return 99
+	var turn=cli_declarations_begin(map: maps.at(index),plan:,exports:,local:,secondary:)
+	if turn.stage==1:
+		if not admitted:
+			words[0]=turn.snapshot
+			words[1]=turn.plan
+			words[2]=0
+			if turn.secondary: words[2]=1
+			return 1
+		if not cli_declarations_admit(edit turn:,widget:,success: widget_ok): return turn.stage
+	if turn.stage!=2: return turn.stage
+	if not published:
+		words[0]=turn.plan
+		words[1]=turn.exports
+		return 2
+	var rows: Arena[CliPublicationDeclarations]=arena_new(0)
+	if not cli_declarations_publish(edit rows:,edit turn:,text:,success: text_ok):
+		if turn.stage==3: return 3
+		return 99
+	words[0]=cli_declarations_get(rows:,turn:)
+	words[1]=as_u32(rows.at(turn.result).replay)
+	words[2]=rows.at(turn.result).widget_sources
+	return 4

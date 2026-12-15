@@ -21,13 +21,14 @@ def traced(root,work):
     names=re.findall(r'(?m)^pub fn (cli_\w+)\(',seam)
     assert names
     for name in names:
-        if not name.endswith('_failure') and name!='cli_reach_source': continue
         start=seam.index('pub fn '+name+'(')
         point=seam.index('{',start)+1
         guard=f'\n    if std::env::var("PUBLISH_SEAM_FAULT").as_deref()==Ok("omit_{name}") {{words.fill(0);return Ok(0)}}'
         seam=seam[:point]+guard+seam[point:]
         point=seam.index('    Ok(out_ret)',point)
         guard=f'    if std::env::var("PUBLISH_SEAM_FAULT").as_deref()==Ok("id_{name}") {{words[1]^=1;}}\n'
+        if name=='cli_surface_declarations':
+            guard=guard.replace('words[1]^=1;', 'if out_ret==4 { words[1]^=1; }')
         if name=='cli_reach_source':
             guard=guard.replace('words[1]^=1;', 'words[0]^=1;')
         seam=seam[:point]+guard+seam[point:]
