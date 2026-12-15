@@ -18,6 +18,7 @@ def run(*args, cwd=root, allow=False):
             cmd = cmd.replace(env[var], '$'+var)
     if 'WAIT_IMAGES' in env:cmd=cmd.replace('&& ', '&& WAIT_IMAGES=$OUT_DIR/'+Path(env['WAIT_IMAGES']).name+' ')
     if 'WAIT_GENERATE' in env:cmd=cmd.replace('&& ', '&& WAIT_GENERATE=1 ')
+    if 'RUST_WAIT' in env: cmd=cmd.replace('&& ', '&& RUST_WAIT='+env['RUST_WAIT']+' ')
     if 'SKIP_WAIT' in env: cmd=cmd.replace('&& ', '&& SKIP_WAIT='+env['SKIP_WAIT']+' ')
     commands.append(cmd)
     print(cmd,flush=True)
@@ -116,11 +117,11 @@ def runtime(rust,libs):
     try: trials,accepted=map(int,run(d/'adapter',cwd=w).split())
     finally: del env['WAIT_GENERATE']
     assert trials==1000000 and 0<accepted<trials
-    skipped=reference.bypass()
+    skipped,substitutions=reference.bypass()
     from collections import Counter
     counts=Counter(json.loads(l)[0] for l in expected.splitlines())
     counts['revisions']=len(v.splitlines())
-    diff=dict(native=counts,skips_refused=skipped,dependencies=libs,generated_operands=generated,generated_utf8=generated,
+    diff=dict(native=counts,skips_refused=skipped,rust_substitutions_refused=substitutions,dependencies=libs,generated_operands=generated,generated_utf8=generated,
               generated_typed=generated,generated_lookup=generated,generated_bytecode=generated,
               generated_plans=dict(trials=trials,accepted=accepted),
               plan_images=dict(count=count,bytes=size,sha256=hashlib.sha256(images).hexdigest()),
