@@ -70,3 +70,12 @@ were all rejected and the Wasm runner passed all 172 cases. The two
 crate tests include a compile-fail doctest. The real host-engine
 dependent passed 14 tests. This does not exercise every carrier or
 establish that the entire host is replaceable.
+
+[observed] At the steering merge the actual joins had no duplicate
+declarations, unbound calls, dynamic eq_at needles, signed 64-bit
+slices, exported arenas or arithmetic with f32 literals. The largest
+local in any replay was the painted 24 KiB buffer. The linker now
+sets an explicit stack. A scan checks the production and test joins
+before execution. The adjusted checkout paths passed native and Wasm
+builds with the reference omitted. The base files matched snapshot 002
+byte for byte and moved to that numbered directory.

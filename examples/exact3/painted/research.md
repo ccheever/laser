@@ -42,3 +42,12 @@ form cannot represent float rectangles or private mixed-type writers.
 refused 17 mutations. The original 53 passes, one failure and one
 ignored case remain in the integration log. Both newly matched hidden
 images still trigger the original test's AWAITED assertions.
+
+[observed] At the steering merge the actual joins had no duplicate
+declarations, unbound calls, dynamic eq_at needles, signed 64-bit
+slices, exported arenas or arithmetic with f32 literals. The largest
+local in any replay was the painted 24 KiB buffer. The linker now
+sets an explicit stack. A scan checks the production and test joins
+before execution. The adjusted checkout paths passed native and Wasm
+builds with the reference omitted. The base files matched snapshot 002
+byte for byte and moved to that numbered directory.

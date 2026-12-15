@@ -246,9 +246,9 @@ def edit_timing(s):
     return Path("oracle/adapter/timing.rs").read_text()
 
 
-def integrate(cargo,workspace,lane,crate,dest,report):
+def integrate(cargo,workspace,tree,crate,dest,report):
     os.environ["HOST_RECORD"]=str(Path("oracle/adapter/record.rs").resolve())
-    orig=lane/"rust"/crate
+    orig=tree/crate
     target=workspace/crate
     os.environ["LANE_ABI"]=str(dest/"host.rs")
     files=[build,launch,lib,selection,lease,stage,edit_timing]

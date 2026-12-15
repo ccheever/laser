@@ -1,7 +1,7 @@
 mod events {
     include!(concat!(
-        env!("LANE_ROOT"),
-        "/laser/examples/exact3/session/host/oracle/events.rs"
+        env!("EXACT_ORACLE"),
+        "/events.rs"
     ));
 }
 use exact_session_host::*;

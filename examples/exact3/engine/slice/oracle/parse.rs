@@ -67,7 +67,7 @@ pub fn cases() {
         "shown",
         "root_width",
     ];
-    let notes = include_str!(concat!(env!("LANE_ROOT"), "/rust/apps/notes/slice.toml"));
+    let notes = include_str!(concat!(env!("RUST_TREE"), "/apps/notes/slice.toml"));
     let parsed: Value = toml::from_str(notes).unwrap();
     let mut count = 0;
     for step in parsed["step"].as_array().unwrap() {

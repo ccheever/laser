@@ -8,15 +8,15 @@ fn bytes(data: &[u8]) -> String {
 }
 mod parse {
     include!(concat!(
-        env!("LANE_ROOT"),
-        "/laser/examples/exact3/engine/slice/oracle/parse.rs"
+        env!("EXACT_ORACLE"),
+        "/parse.rs"
     ));
 }
 fn main() {
     parse::cases();
     let tests = include_str!(concat!(
-        env!("LANE_ROOT"),
-        "/rust/engine/slice/tests/outcome.rs"
+        env!("RUST_TREE"),
+        "/engine/slice/tests/outcome.rs"
     ));
     let mut cases = Vec::new();
     for input in tests.split("outcome(").skip(2) {

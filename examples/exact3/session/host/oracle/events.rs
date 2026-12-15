@@ -389,8 +389,8 @@ fn files() {
 
 mod wire {
     include!(concat!(
-        env!("LANE_ROOT"),
-        "/laser/examples/exact3/session/host/oracle/adapter/record.rs"
+        env!("EXACT_ORACLE"),
+        "/adapter/record.rs"
     ));
 }
 pub fn builds(mut record: BuildRecord) {
@@ -477,8 +477,8 @@ pub fn builds(mut record: BuildRecord) {
 
 mod value {
     include!(concat!(
-        env!("LANE_ROOT"),
-        "/laser/examples/exact3/session/host/oracle/adapter/value.rs"
+        env!("EXACT_ORACLE"),
+        "/adapter/value.rs"
     ));
 }
 fn nested() -> serde_json::Value {

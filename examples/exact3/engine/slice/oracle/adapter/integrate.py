@@ -98,8 +98,8 @@ def overlay(src):
         src=src.replace(old,new)
     return src
 
-def integrate(cargo,workspace,lane,crate,dest,report):
-    orig=lane/"rust"/crate
+def integrate(cargo,workspace,tree,crate,dest,report):
+    orig=tree/crate
     target=workspace/crate
     os.environ["LANE_ABI"]=str(dest/"slice.rs")
     os.environ["SLICE_OBSERVE"]=str(Path("oracle/adapter/observe.rs").resolve())

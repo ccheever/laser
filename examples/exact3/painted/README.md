@@ -42,3 +42,14 @@ The replay helper adds 10 K lines. All counts exclude generated
 bindings and generated vectors. The command exits with failure on the
 pinned hidden fixture. The original pixel assertion and ignored browser
 test are preserved.
+
+## Independent audit
+
+Use the pinned compiler and Lean checker from LASER and LASER_LEAN_CHECK.
+Set CARGO_TARGET_DIR and LASER_CACHE_DIR to writable output directories.
+Set RUST_TREE to the pinned reference, with its dependencies available
+offline to Cargo. Put llvm-ar on PATH if the system ar lacks rcsD.
+Run ./check.sh k-only to build and verify K without the reference.
+Run ./check.sh for the full audit and ./check.sh bench for the baseline.
+The scratch copy is recreated for each Rust run. The Wasm test stack
+is explicitly set to 1 MiB. Snapshot 002 supplies the unchanged base files.
