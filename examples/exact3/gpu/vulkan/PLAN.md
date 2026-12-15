@@ -155,3 +155,30 @@ returns 2, short loans return 3 and invalid operations or tag misuse return
 ordered submissions. Reported returns the submission and optionally its
 time. Consume each reply before the next operation. Drain before releasing
 a chain that still owes replies.
+
+## Verified imports and combined build
+
+On 2f0700f0, all 64 integer rows and 407 fields traversed two consumers of
+one sibling declaration file on native O3, native sanitizers and Pilot.
+The same graph built for explicit native64 with Lean. The probe in
+oracle/schema.py makes a distinct value for each field, including negative
+i32s and u64s above 32 bits, passes it to a sibling function, and verifies
+every field of the record returned. Reading a record field also worked.
+
+Use a schema import for a contract-free public function with read-only
+record inputs or results. The command line owner build still needs a
+standalone module. Passing a mutable record, a record under a function
+contract or an Arena across the module boundary failed with LSR0203.
+Keep the caller and callee together for those cases. Scalar and slice
+exports remain the host boundary. A schema-only sibling import works in
+the joined production build, so that build does not paste declarations.
+
+Run ./check.sh joined to check the shared rows and assemble the production
+archive without invoking each group's oracle. The default ./check.sh
+runs core and each landed group's check in ledger order, then builds
+the combined archive and writes combined-evidence.json. Group checkers
+must be independently runnable from their own directory. The lead stages
+one copy of each vendor provider. Group paths in join.txt must name local
+production units only, never tests, generated helpers or copies of other
+groups. A standalone owner is qualified separately by its group. Oracle
+groups may have no production units. See LEAD-NOTES.md for current issues.
