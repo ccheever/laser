@@ -163,3 +163,21 @@ cover every failed test. The output includes missing bin/esbuild,
 missing node_modules/playwright-core, differing publication hashes
 and a counter.brotli size of 495. The tools were not installed and
 the hash and size mismatches have not been attributed to a cause.
+
+The default dependent is exact-cli, which directly imports
+exact-toolchain and enables the packed web feature. The first CLI run
+passed 152 tests and failed 15. Fourteen failures contained
+`path must be shorter than SUN_LEN`. A rerun of the unmodified renamed
+executable test still failed under a 60-byte temporary directory and
+passed under a 55-byte one. The driver now passes the caller's shorter
+scratch temporary directory for CLI sessions. The remaining diagnostic
+fixture expected "The candidate failed the persisted-state compatibility
+check" where cli/src/ops/release.rs produces "The candidate failed the
+compatibility check". This diagnostic lies outside the payload module.
+The [CLI excerpts](oracle/cli-diagnostics.json) retain these failures.
+
+Building in a new scratch target with RUST_TREE unset gave the same
+1,901 approved and 910 residual sites. All generated bindings and
+native objects remain outside the port. Group contributions for storage,
+transport, signing, archive, client, catalog, origin, rotation and publish
+were absent at the coordinated head. Their 44 files remain uncredited.
