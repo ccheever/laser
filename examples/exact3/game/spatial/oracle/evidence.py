@@ -158,6 +158,14 @@ checks['total_three_arm_tests_excluding_controls']=sum([checks['additional_bound
     checks['three_arm_tests'],checks['portable_three_arm_tests'],checks['script']['ticks'],
     checks['script']['hash'],checks['extra_checks'],checks['example_checks'],
     checks['members']['grouped'],checks['narrowing']['three_arm_tests'],checks['persistent_graph']['three_arm_tests'],checks['cell_table']['three_arm_tests'],checks['search']['three_arm_tests'],checks['front']['three_arm_tests'],checks['meter']['three_arm_tests'],checks['exact']['three_arm_tests'],checks['swarm']['three_arm_tests'],checks['policy']['three_arm_tests'],checks['laws']['three_arm_tests']])
+# One captured world also exercises growing Wasm storage in the
+# portable join. Keep the raw test counts but count that world once.
+def test_names(name):
+    return set(re.findall(r'pub fn (test_\w+)\(',read(name+'.lsrk')))
+repeated=test_names('portable') & (test_names('group0') | test_names('group1'))
+assert 'test_space_answers_every0' in repeated
+checks['portable_repeats']=sorted(repeated)
+checks['total_three_arm_tests_excluding_controls']-=len(repeated)
 checks['total_mutations_rejected']=sum([checks['refused_query_mutant_rejected'],checks['cycle_mutant_rejected'],checks['runtime_mutations_rejected'],
     checks['members']['mutations_rejected'],checks['narrowing']['mutations_rejected'],checks['persistent_graph']['mutations_rejected'],checks['cell_table']['mutations_rejected'],checks['search']['mutations_rejected'],checks['format_mutants'],checks['front']['mutations_rejected'],checks['meter']['mutations_rejected'],checks['exact']['mutations_rejected'],checks['swarm']['mutations_rejected'],checks['policy']['mutations_rejected'],checks['laws']['mutations_rejected']])
 assert checks['three_arm_tests']==sum(read(f'group{n}.lsrk').count('pub fn test_') for n in (0,1))
