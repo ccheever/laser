@@ -17,7 +17,8 @@ def producers(src):
     sys.path.insert(0,str(jobs))
     from scheduler import install
     job=src/"job.rs"
-    job.write_text(install(job.read_text()).replace("jobs_k::ffi::","txn_k::"))
+    merge=re.search(r"(?ms)^fn merge_revision\(.*?^}",(jobs/"writes.rs").read_text())[0]
+    job.write_text((install(job.read_text())+"\n"+merge+"\n").replace("jobs_k::ffi::","txn_k::"))
     obs=api/"observe/oracle/adapter"
     base=src/"incremental"
     body="\n".join((obs/name).read_text() for name in ["row.rs","observe.rs","summary.rs"])
@@ -38,6 +39,8 @@ def overlay():
     work=mirror("txn_overlay")
     src=work/"layout/api/src"
     producers(src)
+    examples=src.parent/"examples"
+    (examples/"common/mod.rs").write_text((folder/"common.rs").read_text())
     path=src/"incremental.rs"
     s=path.read_text().replace("use alloc::collections::BinaryHeap;",(folder/"heap.rs").read_text())
     s=s.replace("BinaryHeap<(usize, NodeKey)>","KHeap").replace("BinaryHeap::new()","KHeap::default()")

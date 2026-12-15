@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-layout/api/examples/common/mod.rs,43,example,partial,2,products.lsrk,K registry and one-frame job with observation and receipt. General solver payloads remain external.
+layout/api/examples/common/mod.rs,43,example,complete,3,common.lsrk,K fixed fragment and factory plus request driver. Adapter supplies typed jobs and output.
 layout/api/examples/no_leaf.rs,8,example,complete,2,products.lsrk,Tree and default root plus fixed driver. Host prints output.
 layout/api/examples/seeded_leaf_storage.rs,22,example,complete,2,products.lsrk,Independent source lookup and removal including argc 8 and 9. Host supplies argc and prints.
 layout/api/examples/with_leaf.rs,18,example,complete,2,products.lsrk,Registers a measured leaf and runs the K sizing frame and release owner.

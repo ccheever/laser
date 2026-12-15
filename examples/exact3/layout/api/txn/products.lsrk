@@ -1,15 +1,3 @@
-// The examples register a single Block factory. The optional measurement
-// path stays outside the fixed product's call graph.
-fn la_txn_registry() -> LaSolverRegistry:
-	return la_solver_registry_new(1)
-
-fn la_txn_fixed(node: LaNodeKey, space: u32, epoch: u64) -> LaFragment:
-	var f=la_graph_blank()
-	f.node=node
-	f.key=LaFragmentKey(space:, epoch:)
-	f.size=LaLayoutSize(width: 40*64, height: 10*64)
-	return f
-
 // The product has one childless root. The local driver supplies the
 // default question, transfers its space hold, reads publication and
 // drains the two outgoing releases before returning raw dimensions.
