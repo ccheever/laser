@@ -95,7 +95,7 @@ fn edit(s:&str,r:u32) {
     assert_eq!(&bytes[..n as usize],expected.as_bytes(),"{s:?}, r={r}");
 }
 
-fn main() {
+fn generated() {
     let mut seed=0x62af9c31b85ed121;
     let mut b=PlanBuilder::new(0,0);
     let boolean=b.primitive(TypeKind::Bool);
@@ -173,6 +173,7 @@ fn main() {
         assert_eq!(k::web_data_conforms(&wire,ty.0,&rows,&members,&words).unwrap(),expected,"value={wire:?} type={ty:?}");
         javascript(p,&types,&members,&words,ty,&s,r);
         registry(&s,r,&wire);
+        resource_inputs(r);
         done+=1;
     }
     println!("{done}");
@@ -336,4 +337,26 @@ fn registry(s:&str,r:u32,wire:&[u8]) {
         assert_eq!((tag,read,span),(2,2,[r,0]),"value={wire:?}");
         assert_eq!(tape.len(),8,"value={wire:?}");
     }
+}
+
+// Generate resource projections with empty ranges, matching and
+// non-matching pages, and duplicate page names in declaration order.
+fn resource_inputs(r:u32) {
+    let key=r%5;
+    let args:Vec<u64>=(0..8).map(|i|(u64::from(r)<<32)|i).collect();
+    let pages=[[u64::from((r>>3)%5),10,11],[u64::from((r>>9)%5),12,13]];
+    let mut row=vec![key];
+    let mut want=vec![];
+    for shift in [4,12,20] {
+        let start=((r>>shift)%9) as usize;
+        let len=((r>>(shift+4)) as usize)%(9-start);
+        row.extend([start as u32,len as u32]);
+        want.extend_from_slice(&args[start..start+len]);
+    }
+    if let Some(page)=pages.iter().find(|p|p[0]==u64::from(key)) {
+        want.extend_from_slice(&page[1..]);
+    }
+    let mut out=vec![0;want.len()];
+    let n=k::web_active_resource_inputs(&row,&args,&pages.concat(),&mut out).unwrap();
+    assert_eq!((n,out),(want.len() as i64,want),"seed word {r}, row={row:?}, pages={pages:?}");
 }

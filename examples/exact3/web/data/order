@@ -19,6 +19,7 @@ vendor/plan/values/text.lsrk
 vendor/plan/values/value.lsrk
 vendor/plan/values/encode.lsrk
 vendor/plan/values/shape.lsrk
+vendor/active/resource_inputs.lsrk
 count.lsrk
 entry.lsrk
 evaluate.lsrk

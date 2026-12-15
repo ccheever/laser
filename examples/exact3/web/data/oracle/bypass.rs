@@ -30,6 +30,7 @@ fn main(){
     probe!(web_data_fixed(false,false,false,false,0,0) == true);
     probe!(web_data_specialize(1,false,0,1024) == 2);
     probe!(web_data_reads(&[8],&mut []) == -2);
+    probe!(web_active_resource_inputs(&[0,0,1,0,0,0,0],&[9],&[],&mut [0]) == 1);
     probe!(web_rust_bake_entry_new(&[],&[],&[],&[],&[],&[],&[],&[],&mut [0;2]) == 1);
     probe!(web_rust_bake_entry_evaluate(b"x",&[6,0,0,0,0],&mut [0;16]) == 16);
     probe!(web_data_lookup(&[1,0,0,0,98],b"b") == 1);

@@ -119,8 +119,8 @@ each missing capability, including any partial subroutines inside them.
   wire values now uses the plan group's K implementation. Rust keeps
   the public set carrier, in-memory values beyond wire limits,
   diagnostic formatting and the host callback. K now stores the
-  wire answers and builds the selected source and type tables. The plan view also needs the active
-  group's resource input spans.
+  wire answers and builds the selected source and type tables. The plan view now uses
+  the active group’s K implementation for resource input spans.
 * app_data_esm.rs needs a K TypeScript syntax and lexical binding graph.
   Lines 254–788 cover 535 of 1,330 lines (40%). See repro/modules.lsrk.
   The same identifier Date can be a parameter or an ambient reference.
