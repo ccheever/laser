@@ -101,6 +101,13 @@ replace("parser/blocks.rs", "pub(crate) struct CstSink {",
 replace("parser.rs", "    p.cst = Some(blocks::CstSink::default());",
         "    let _ = p.file_all();", "    p.cst = Some(blocks::CstSink::with_tokens(&p.tokens));\n")
 
+replace("parser/blocks.rs", "    /// Deterministic sequential binder", "    /// Execute ",
+        (adapter / "lines.rs").read_text() + "\n")
+replace("parser/blocks.rs", "    /// Consume an optional line terminator:", "    /// Parse action `if`", "")
+replace("parser.rs", "    fn newline(&mut self)", "    /// Consume `Indent`",
+        "    fn newline(&mut self) -> R<()> { self.consume_line(2).map(|_| ()) }\n\n")
+replace("parser.rs", "    fn block_more(&mut self)", "    fn required_block<T>",
+        "    fn block_more(&mut self) -> bool { self.consume_line(1).unwrap() }\n\n")
 replace("parser/blocks.rs", "    /// Parse action `if`",
         "    /// Parse action `match`", (adapter / "branches.rs").read_text() + "\n")
 replace("parser.rs", "    opt_seq: u32,", "    /// Optional parser-driven lossless",

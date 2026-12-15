@@ -468,3 +468,17 @@ list and saved span to cs_p_arm_row. Use an isolated map for a
 disabled arm. An incomplete closing parenthesis still publishes a
 successfully parsed binder. A short loan leaves the entry position,
 tree lengths and map count unchanged.
+
+## Line operations and option binders
+
+cs_p_line takes an immutable token stream and the start position.
+Mode zero skips newlines. Mode one tests block continuation and
+consumes an ending dedent. Modes two and three require a newline
+and an item terminator respectively. On success use value as the new
+position. Only mode one can return status one for a continuing block.
+Status 11 returns a diagnostic length with no movement. On CS_NONE
+check the inputs or retry with more diagnostic storage.
+
+cs_p_option_binder takes the sequence in state[0]. A successful name
+advances the counter. On CS_NONE keep the original sequence. The
+16-byte loan accommodates the largest supported synthetic name.

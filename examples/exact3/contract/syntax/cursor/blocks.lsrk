@@ -184,3 +184,40 @@ fn cs_p_block_close(edit p: CsParser, tokens, frame: Slice[u32], required: bool,
     return CsResult(status: CS_STACK_FULL, value: 0)
   if required and frame[1]==0: return CsResult(status: CS_P_EMPTY, value: 0)
   return CsResult(status: CS_OK, value: frame[1])
+
+// On entry state[0] is the next sequence. Increment it only after
+// formatting the whole synthetic name.
+@export_abi
+pub fn cs_p_option_binder(edit state: Slice[u32], edit dst: Slice[u8]) -> u32:
+  if state.len==0: return CS_NONE
+  var p=cs_p_init(1)
+  p.opt_seq=state[0]
+  let n=cs_p_fresh_opt_var(edit p:, edit dst:)
+  if n!=CS_NONE: state[0]=p.opt_seq
+  return n
+
+// A trusted lexer stream ends at a synthetic EOF. Successful operations
+// return the next position. Only block_more can return status one.
+// A newline diagnostic returns its byte count and consumes nothing.
+@export_abi
+pub fn cs_p_line(mode, start: u32, tokens: Slice[u32], text: Slice[u8], edit dst: Slice[u8]) -> CsResult:
+  let invalid=CsResult(status: CS_NONE, value: 0)
+  let n=tokens.len/11
+  if tokens.len%11!=0 or start>=n or mode>3: return invalid
+  if tokens[(n-1)*11]!=CS_T_EOF: return invalid
+  var p=cs_p_init(n)
+  p.pos=start
+  if mode==0:
+    let next=cs_p_skip_newlines(edit p:, tokens:)
+    return CsResult(status: 0, value: next)
+  if mode==1:
+    let more=cs_p_block_more(edit p:, tokens:)
+    if more: return CsResult(status: 1, value: p.pos)
+    return CsResult(status: 0, value: p.pos)
+  var line=invalid
+  if mode==2: line=cs_p_newline(edit p:, tokens:)
+  else: line=cs_p_item_end(edit p:, tokens:, text:)
+  if line.status==0: return CsResult(status: 0, value: p.pos)
+  let size=cs_p_newline_message(tokens:, text:, id: start, edit dst:)
+  if size==CS_NONE: return invalid
+  return CsResult(status: CS_P_NEWLINE, value: size)

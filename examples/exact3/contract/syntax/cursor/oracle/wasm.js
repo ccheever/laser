@@ -322,3 +322,39 @@ for(const [line,depth,first,status,next,at,level,message=""] of suffixes) {
   assert.equal(mem.subarray(addr,addr+words[25]).toString(),message)
 }
 console.log(suffixes.length,"Wasm conditional suffixes matched")
+
+// Two adjacent newlines, a dedent, a semicolon, a newline and EOF.
+// Test the ABI without scanner coalescing of blank lines.
+const lineTags=[6,6,8,5,6,9]
+for(const [i,tag] of lineTags.entries()) {
+  mem.fill(0,leaves+i*44,leaves+(i+1)*44)
+  mem.writeUInt32LE(tag,leaves+i*44)
+}
+mem.writeUInt32LE(1,leaves+3*44+28)
+mem[order]=59
+const lineRows=pair(0,leaves,66), lineText=pair(1,order,1)
+const probesLine=[
+  [0,0,0,2],[0,2,0,2],[0,4,0,5],[1,0,0,3],[1,3,1,3],[1,4,0,5],
+  [2,0,0,1],[2,5,0,5],[3,3,0,4],[3,4,0,5],[3,5,0,5],
+  [4,0,0xffffffff,0],[0,6,0xffffffff,0]
+]
+for(const [mode,start,code,at] of probesLine) {
+  assert.equal(api.laser_cs_p_line(mode,start,lineRows,lineText,pair(2,addr,192),out),0)
+  assert.deepEqual([words[24],words[25]],[code,at])
+}
+assert.equal(api.laser_cs_p_line(2,3,lineRows,lineText,pair(2,addr,192),out),0)
+assert.equal(words[24],11)
+assert.equal(mem.subarray(addr,addr+words[25]).toString(),"expected end of line, found \x60;\x60")
+const binderIds=[0,1,9,10,99,100,10000,2147483648,4294967294]
+for(const seq of binderIds) {
+  const name="__opt_"+seq
+  mem.writeUInt32LE(seq,events)
+  assert.equal(api.laser_cs_p_option_binder(pair(0,events,1),pair(1,addr,name.length-1),out),0)
+  assert.equal(words[24],0xffffffff)
+  assert.equal(mem.readUInt32LE(events),seq)
+  assert.equal(api.laser_cs_p_option_binder(pair(0,events,1),pair(1,addr,name.length),out),0)
+  assert.equal(words[24],name.length)
+  assert.equal(mem.readUInt32LE(events),seq+1)
+  assert.equal(mem.subarray(addr,addr+words[24]).toString(),name)
+}
+console.log(probesLine.length+1,"Wasm line operations,",binderIds.length,"binder sequences matched")

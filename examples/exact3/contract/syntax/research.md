@@ -897,3 +897,14 @@ text, spans, consumed token counts and retained names. Each short
 message attempt used one byte less than the diagnostic, checked the
 unchanged published prefixes and retried. The 11-test suite passed
 under native, sanitized and Pilot execution.
+
+## Line and option operations in the native grammar
+
+The scratch parser now asks K for block continuation, blank-line
+skips, newline and item-end checks and synthetic option binder names.
+The adapter reuses the loan for conditional suffixes. Removal of
+the old lookahead methods also removed the unused-method warnings.
+All 65 parity tests and 167+1 integrations passed. Both builds
+approved 1,523 of 2,587 sites with 1,064 residual. Wasm matched 14
+line operations and nine binder IDs. A nine-seed sweep caught the
+eight new faults and the repeated line index budget fault.

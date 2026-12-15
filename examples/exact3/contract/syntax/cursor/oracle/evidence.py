@@ -25,7 +25,7 @@ assert sites==approved+residual and approved and "LEAN CHECKED" in Path("verify.
 assert (approved,sites)==read("wasm.log",r"LEAN (\d+)/(\d+)")
 vectors,=read("vectors.log",r"(\d+) reference CST vectors")
 tests,total=read("parity.log",r"(\d+)/(\d+) passed")
-assert tests==total and tests>=63
+assert tests==total and tests>=65
 blocks,errors=read('control.log',r'(\d+) block vectors, (\d+) diagnostic vectors')
 uses,=read('control.log',r'(\d+) use vectors')
 names,=read("control.log",r"(\d+) name vectors")
@@ -45,7 +45,7 @@ assert blocks==78 and errors==65 and uses==99 and names==118
 repairs={name:read("repairs.log",rf"(\d+) {name} vectors")[0] for name in ("method","number","hint")}
 assert repairs=={"method":36,"number":38,"hint":21}
 negative=Path("negative.log").read_text().splitlines()
-assert len(negative)>=204 and all(x.endswith(" rejected") for x in negative)
+assert len(negative)>=212 and all(x.endswith(" rejected") for x in negative)
 deployed=Path("work/contract/syntax/src")
 assert (deployed/"cst_build.rs").read_bytes()==(group/"oracle/cst_build.rs").read_bytes()
 for name in ("grammar_table.rs","lex_raw.rs","lexer.rs"):
@@ -74,6 +74,9 @@ assert (intervals,emitted)==(979,345)
 assert (intervals,emitted)==read("wasm.log",r"(\d+) Wasm interval probes, (\d+) emitted")
 grammar=(deployed/"parser/blocks.rs").read_text()
 assert "syntax_ffi::cs_p_interval_mark(" in grammar and "syntax_ffi::cs_p_interval_end(" in grammar
+assert (14,9)==read("wasm.log",r"(\d+) Wasm line operations, (\d+) binder sequences matched")
+assert "syntax_ffi::cs_p_line(" in grammar and "syntax_ffi::cs_p_option_binder(" in grammar
+assert "fn peek_past_newlines" not in grammar
 assert "fn record(" not in grammar
 assert "fn stmt_if_kw(" not in grammar and "syntax_ffi::cs_p_if_suffix(" in grammar
 assert (statements,53,1)==read("wasm.log",r"(\d+) Wasm statement requests, (\d+) closes, (\d+) cancelled")
@@ -103,7 +106,7 @@ result={
       "tests":tests,"cst_vectors":vectors,"geometry_vectors":vectors,"repair_vectors":repairs,"block_vectors":blocks,"diagnostics":errors,"file_close":closed,"literal_lines":literals,"node_requests":requests,"statements":statements,"branches":branches,"matches":matches,"intervals":intervals,"emitted":emitted,"signatures":signatures,"use_declarations":uses,"names":names,"expectations":expected,"duplicate_messages":duplicates,"declarations":declarations,"arguments":args,"after_else":after_else,"margins":margins,"multiline_margins":multiline,"retired_views":retired,"resolved_calls":resolved,"mutations_rejected":len(negative)},
  "3":{"commands":["python3 ../oracle/adapter/install.py","python3 oracle/install.py","cargo test --offline --locked -j 1 -p contract-syntax -p contract-validate"],
       "contract-syntax":167,"contract-validate":1}},
- "wasm":{"commands":["laser build syntax.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_p_if_suffix --wasm-export laser_cs_p_interval_mark --wasm-export laser_cs_p_interval_end --wasm-export laser_cs_p_merge_refusals --wasm-export laser_cs_p_file_refusals --wasm-export laser_cs_p_property_errors --wasm-export laser_cs_is_reserved --wasm-export laser_cs_build_cst --wasm-export laser_cs_cst_address --wasm-export laser_cs_p_statement --wasm-export laser_cs_p_statement_close --wasm-export laser_cs_p_node --wasm-export laser_cs_lex --wasm-export laser_cs_lex_cst --wasm-export laser_cs_measure_edit_geometry --wasm-export laser_cs_wrap_diff_lines --wasm-export laser_cs_scan_raw","node oracle/wasm.js"],
-         "suffixes":12,"intervals":intervals,"emitted":emitted,"statement_requests":statements,"statement_closes":53,"cancelled":1,"node_requests":requests,"trees":wasm,"nodes":nodes,"geometry":vectors,"file_close":closed,"diagnostics":errors}}
+ "wasm":{"commands":["laser build syntax.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_p_line --wasm-export laser_cs_p_option_binder --wasm-export laser_cs_p_if_suffix --wasm-export laser_cs_p_interval_mark --wasm-export laser_cs_p_interval_end --wasm-export laser_cs_p_merge_refusals --wasm-export laser_cs_p_file_refusals --wasm-export laser_cs_p_property_errors --wasm-export laser_cs_is_reserved --wasm-export laser_cs_build_cst --wasm-export laser_cs_cst_address --wasm-export laser_cs_p_statement --wasm-export laser_cs_p_statement_close --wasm-export laser_cs_p_node --wasm-export laser_cs_lex --wasm-export laser_cs_lex_cst --wasm-export laser_cs_measure_edit_geometry --wasm-export laser_cs_wrap_diff_lines --wasm-export laser_cs_scan_raw","node oracle/wasm.js"],
+         "line_modes":14,"binder_ids":9,"suffixes":12,"intervals":intervals,"emitted":emitted,"statement_requests":statements,"statement_closes":53,"cancelled":1,"node_requests":requests,"trees":wasm,"nodes":nodes,"geometry":vectors,"file_close":closed,"diagnostics":errors}}
 (group/'evidence.json').write_text(json.dumps(result,indent=2)+'\n')
 print(f"{tests} parity checks, {vectors} trees, {len(negative)} mutations, {approved}/{sites} Lean sites, 168 integrated tests")

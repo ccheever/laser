@@ -210,5 +210,13 @@ seeds=[
     ('suffix_bytes','status: suffix.status, value: n','status: suffix.status, value: 0','branches'),
     ('suffix_short','n=cs_p_if_message(p:, tokens:, text:, r: suffix, edit dst:)\n    if n==CS_NONE: return invalid','n=cs_p_if_message(p:, tokens:, text:, r: suffix, edit dst:)\n    if n==CS_NONE: n=0','branches'),
     ('suffix_limit','depth==0 or depth>64: return invalid\n  if tokens[(size-1)*11]', 'depth==0 or depth>=64: return invalid\n  if tokens[(size-1)*11]', 'branches'),
+    ('line_step','status: 0, value: next)\n  if mode==1:', 'status: 0, value: start)\n  if mode==1:', 'cursor_line_steps'),
+    ('line_more','if more: return CsResult(status: 1, value: p.pos)', 'if more: return CsResult(status: 0, value: p.pos)', 'cursor_line_modes'),
+    ('line_stop','status: 1, value: p.pos)\n    return CsResult(status: 0, value: p.pos)\n  var line=invalid','status: 1, value: p.pos)\n    return CsResult(status: 0, value: start)\n  var line=invalid','cursor_line_steps'),
+    ('line_terminator','if mode==2: line=cs_p_newline','if mode!=2: line=cs_p_newline','cursor_line_steps'),
+    ('line_bad','return CsResult(status: CS_P_NEWLINE, value: size)','return CsResult(status: CS_P_NEWLINE, value: 0)','cursor_line_steps'),
+    ('line_short','if size==CS_NONE: return invalid\n  return CsResult(status: CS_P_NEWLINE','if size==CS_NONE: return CsResult(status: 0, value: 0)\n  return CsResult(status: CS_P_NEWLINE','cursor_line_modes'),
+    ('line_binder','if n!=CS_NONE: state[0]=p.opt_seq','if n==CS_NONE: state[0]=p.opt_seq','cursor_line_modes'),
+    ('line_binder_start','p.opt_seq=state[0]','p.opt_seq=0','cursor_line_modes'),
 ]
 run(tests,seeds)
