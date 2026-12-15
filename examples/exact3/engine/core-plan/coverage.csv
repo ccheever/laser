@@ -68,7 +68,7 @@ engine/core-plan/src/state/rows/runs.rs,201,src,untouched,0,,rows
 engine/core-plan/src/state/scheduled.rs,118,src,untouched,0,,data
 engine/core-plan/src/state/selection.rs,63,src,untouched,0,,admission
 engine/core-plan/src/state/settings_tests.rs,90,test,untouched,0,,session_cases
-engine/core-plan/src/state/settlement.rs,969,src,partial,2,session/settlement.lsrk;session/dispatch.lsrk;session/owner.lsrk,"Pending direct numeric writes, last-write fold and changed ids. Core turn, readers, effects, replies and layout remain Rust."
+engine/core-plan/src/state/settlement.rs,969,src,partial,2,session/settlement.lsrk;session/dispatch.lsrk;session/owner.lsrk,"Pending direct numeric writes, last-write fold, changed ids and one candidate numeric derive. Core turn, readers, effects, replies and layout remain Rust."
 engine/core-plan/src/state/splits.rs,536,src,untouched,0,,styles
 engine/core-plan/src/state/terminal_reload.rs,346,src,untouched,0,,data
 engine/core-plan/src/state/timers.rs,515,src,partial,1,clocks/timers.lsrk,Frame only. Isolated private Rust function replay.

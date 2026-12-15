@@ -76,8 +76,8 @@ def adapted_session(work, dest, env, records):
     item.update(numeric_actions=len(calls), numeric_stores=sum(int(n) for _, n in calls))
     # Unknown ids, bad arity and nonfinite parameters fail before evaluation.
     # Division by zero and overflow still send their intents to settlement.
-    if len(calls) != 13 or item["numeric_stores"] != 26:
-        raise RuntimeError("expected thirteen two-store numeric actions in K")
+    if len(calls) != 17 or item["numeric_stores"] != 30:
+        raise RuntimeError("expected seventeen numeric actions and thirty stores in K")
     item.update(operations=len(actual.splitlines()), same_vectors_as_stock=actual == expected,
                 sha256=hashlib.sha256(actual.encode()).hexdigest(), exit=int(actual != expected))
     if actual != expected:

@@ -211,3 +211,44 @@ fn arithmetic_turns() {
         invoke_numbers(trace, &p, &mut s, id, &values);
     }
 }
+
+fn division_turns() {
+    let source = include_str!(concat!(env!("CP_FIXTURES"), "/division.contract"));
+    let p = Plan::decode(&contract::compile(source).unwrap().encode()).unwrap();
+    let trace = "division";
+    let mut s = launch(trace, &p, 0., true).unwrap();
+    let initial = [7.0f64.to_bits(), 2.0f64.to_bits()];
+    record(trace, 20, "", &initial, &[], 0, &[]);
+    let derive = exact_plan::DerivesId(0);
+    let formula = p.code(p.derive(derive).body);
+    for id in [0, 1, 0, 1] {
+        let row = &p.actions[id as usize];
+        let body = p.code(row.body);
+        let code = body
+            .iter()
+            .chain(formula)
+            .map(|b| format!("{b:02x}"))
+            .collect::<String>();
+        let slots_written = row
+            .writes
+            .iter()
+            .map(|i| p.write(i).slot.0 as u64)
+            .collect::<Vec<_>>();
+        let (status, answer) = match s.action(ActionsId(id), &[]) {
+            Ok(()) => (0, s.derive(derive).unwrap().as_number().unwrap().to_bits()),
+            Err(ActionError::NonFiniteDerive { name }) => {
+                assert_eq!(name, p.str(p.derive(derive).name));
+                (14, u64::from(derive.0))
+            }
+            Err(e) => panic!("{e:?}"),
+        };
+        println!(
+            "{trace}\t25\t{code}\t{}\t{id},{},0,0,{},{}\t{status}\t{answer}",
+            words(&slots_written),
+            p.actions.len(),
+            body.len(),
+            derive.0
+        );
+        slots(trace, &s, initial.len());
+    }
+}

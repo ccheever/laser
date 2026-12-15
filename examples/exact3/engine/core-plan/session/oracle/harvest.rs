@@ -130,6 +130,7 @@ include!("turns.rs");
 fn main() {
     scalar_turns();
     arithmetic_turns();
+    division_turns();
     sample_turns();
     let empty = contract::compile(include_str!(concat!(
         env!("RUST_TREE"),

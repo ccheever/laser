@@ -67,3 +67,10 @@ EDITS.update({
     "store_pc": ("intents[3*written+2]=slot.last_pc", "intents[3*written+2]=0"),
     "step_limit": ("as_u32(lowered>>32)==CE_SPACE: return 6", "as_u32(lowered>>32)==CE_SPACE: return 8"),
 })
+
+EDITS.update({
+    "derive_input": ("value=roots.at(as_u32(arg)).candidate", "value=roots.at(as_u32(arg)).value"),
+    "derive_reject": ("if not cp_session_finite(result):", "if false:"),
+    "derive_commit": ("if derived!=0: return derived", "if derived!=0: return 0"),
+    "derive_atomic": ("if mode==CP_ACTION_STAGE: return 0", "if mode==CP_ACTION_STAGE: return cp_session_publish(edit roots:, report: false, edit msg:)"),
+})

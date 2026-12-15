@@ -192,3 +192,13 @@ In the first attempt the write-site mutant still used the old local
 with the lowered instruction index frame.next made the fault compile
 and fail at run time. The native projection forwards the ordered
 slot, value and site triples back to the real graph for settlement.
+
+The next trace harvests the original component from
+tests/expressions.rs, division_is_ieee_and_a_non_finite_quotient_refuses_the_turn.
+It decodes the plan after encoding, submits both actions, then repeats
+the refusal and retry. The unmodified session supplies the derive
+result or the named failure and both slots after each call. The K
+owner runs the action on committed data and the derive on proposed
+data. It publishes only after both pass.
+The bridge still uses the real Rust graph to schedule derives and propagate text. This trace gives
+no credit for the whole Rust test file.

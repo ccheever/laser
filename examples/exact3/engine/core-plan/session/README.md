@@ -99,3 +99,15 @@ Only inserts before a later partition move that partition. A modal
 close changes only the second boundary. Drain compacts the command
 suffix and the caller can still read the previous result on refusal.
 The result arena, attachments and root slot arena are independent.
+
+## A numeric derive in the same turn
+
+Op 25 uses the same action metadata and payload as op 24. Append a
+single admitted numeric derive's bytecode to the action in the key
+slice. Word 4 holds the action's byte count and word 5 the derive id.
+The action reads the previous snapshot. The derive reads the proposed
+root values. On success K publishes and returns the derived number's
+bits in word 0. A nonfinite derive returns status 14 and the id in
+word 0. A rejected turn preserves the slots. A derive cannot store or
+read action parameters. No graph dependency discovery or node text
+publication is included. See the division trace in oracle/turns.rs.

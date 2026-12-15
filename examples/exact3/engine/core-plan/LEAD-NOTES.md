@@ -126,3 +126,13 @@ Please pass all three --extern arguments using the exact Cargo artifact
 names. Include the new columns rows in vectors and their replay.
 The old oracle/check.py still builds a replay with only links.lsrk.
 The lead join supplies base_read_decimal, base_whitespace and UTF-8.
+
+## region_cases
+
+Ready to start against CpSession. Use the division case of
+tests/expressions.rs first. The lead harvest in session/oracle/turns.rs
+uses its original component and repeats refusal and retry. Op 25
+settles one numeric derive and the slot changes in K. See the session
+README for message words and statuses. Keep the text assertions for
+the linked graph and the full test inputs in your group. No file
+credit is claimed for tests/expressions.rs in the lead ledger.
