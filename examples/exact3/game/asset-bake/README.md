@@ -94,4 +94,8 @@ for RGBA. ab_restore requests memo and record reads. ab_timelines
 selects sheet tag order. ab_member, ab_children and ab_scalar read
 JSON offsets directly. ab_fit_fault writes fit diagnostics.
 
-Scaffolding includes 2057 lines under oracle/adapter and 3670 lines directly under oracle.
+ab_make_pcm sizes and fills the sound record. ab_make_sheet sequences
+PNG, sheet planning, bleed, placement and encoding. The scratch Rust
+adapter supplies the buffers requested at each step.
+
+Scaffolding includes 2109 lines under oracle/adapter and 3799 lines directly under oracle.

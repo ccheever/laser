@@ -158,8 +158,10 @@ replace('bake.rs','            let mut key = Hasher::new();','            let ma
             work.hashed+=1;
             let cached=memo.0.get(&key).filter(|m|ab_bridge::ab_cached_texture(&m.record,m.digest,enc as u32,picture.srgb,seeds.has(Seed::DecodeAll)).unwrap());
 """)
-replace('bake.rs','            let write = if s.pack_pcm.is_some()', '        }\n        Kind::Picture =>', '            Ok((write_sound(&w,s.pack_pcm.is_some()),[0,0]))')
-replace('bake.rs','            let cut = match laid.grid', '            Ok((record, source))','            let record=write_picture(&laid);')
+replace('bake.rs','            let w = wav::decode(bytes)', '        }\n        Kind::Picture =>',
+        '            Ok((write_sound(bytes,s.pack_pcm.is_some()).map_err(decode)?,[0,0]))')
+replace('bake.rs','            let plan = layout::plan(', '        }\n    }\n}\n\n/// The facts the declarations',
+        '            layout::write_sheet(bytes,s,sampling,layer,seeds)')
 with (src/'bake.rs').open('a') as f:
     f.write((here/'make.rs').read_text())
 replace('gltf.rs','fn materials(', 'const IDENTITY:', (here/'materials.rs').read_text())

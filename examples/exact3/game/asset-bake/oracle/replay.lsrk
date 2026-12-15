@@ -900,7 +900,7 @@ fn ab_channel_case(track: u32, accepted: bool, raw: Slice[u8]) -> bool:
 	if ab_check_channel(track:, length:8, keys:keys.as_slice().take(0)): return false
 	return ab_check_channel(track:, length:8, keys:keys.as_slice().take(raw.len/4))==accepted
 
-fn ab_mesh_case(src,record_bytes: Slice[u8]) -> bool:
+fn ab_mesh_case(code: u32, src,record_bytes: Slice[u8]) -> bool:
 	var t: FixedArray[u32,2048]=fixed_new()
 	var text: FixedArray[u8,4096]=fixed_new()
 	var bin: FixedArray[u8,512]=fixed_new()
@@ -928,7 +928,8 @@ fn ab_mesh_case(src,record_bytes: Slice[u8]) -> bool:
 	part[0]=record_bytes.read_u32_le(spans[9])
 	var bindings: FixedArray[u32,2]=fixed_new()
 	var weights: FixedArray[u32,15]=fixed_new()
-	if ab_mesh_bindings(t:t.as_slice(), text:text.as_slice(), bin:data, record_bytes:geo, pairs:pairs.as_slice(), indices:indices.as_slice(), starts:starts.as_slice(), refs:refs.as_slice(), part_nodes:part.as_slice(), edit state:state.as_mut_slice(), edit bindings:bindings.as_mut_slice(), edit weights:weights.as_mut_slice())!=0: return false
+	if ab_mesh_bindings(t:t.as_slice(), text:text.as_slice(), bin:data, record_bytes:geo, pairs:pairs.as_slice(), indices:indices.as_slice(), starts:starts.as_slice(), refs:refs.as_slice(), part_nodes:part.as_slice(), edit state:state.as_mut_slice(), edit bindings:bindings.as_mut_slice(), edit weights:weights.as_mut_slice())!=code: return false
+	if code!=0: return true
 	if state[0]!=15 or state[1]!=2: return false
 	return ab_words(values:bindings.as_slice(), expected:record_bytes.tail(spans[9]).take(8)) and ab_words(values:weights.as_slice(), expected:record_bytes.tail(spans[10]).take(60))
 
@@ -1016,3 +1017,42 @@ fn ab_fittext_case(index: u32, src,expected,fix: Slice[u8]) -> bool:
 	var sizes: FixedArray[u32,2]=fixed_new()
 	if not ab_fit_fault(path:b"triangle", index:, values:values.as_slice(), limits:limits.as_slice(), extra:extra.as_slice(), edit dst:dst.as_mut_slice(), edit fix:remedy.as_mut_slice(), edit sizes:sizes.as_mut_slice()): return false
 	return sizes[0]==expected.len and sizes[1]==fix.len and dst.as_slice().eq_at(0,expected) and remedy.as_slice().eq_at(0,fix)
+
+fn ab_makepcm_case(packed: bool, src,expected: Slice[u8]) -> bool:
+	var info: FixedArray[u32,4]=fixed_new()
+	var pcm: FixedArray[i32,16]=fixed_new()
+	var msg: FixedArray[u8,128]=fixed_new()
+	var wire: FixedArray[u8,32]=fixed_new()
+	var dst: FixedArray[u8,48]=fixed_new()
+	let first=ab_make_pcm(src:, packed:, edit info:info.as_mut_slice(), edit pcm:pcm.as_mut_slice().tail_mut(16), edit wire:wire.as_mut_slice(), edit dst:dst.as_mut_slice(), edit msg:msg.as_mut_slice())
+	if first!=2 or 16+info[2]*2!=expected.len: return false
+	let status=ab_make_pcm(src:, packed:, edit info:info.as_mut_slice(), edit pcm:pcm.as_mut_slice(), edit wire:wire.as_mut_slice(), edit dst:dst.as_mut_slice().tail_mut(48-expected.len), edit msg:msg.as_mut_slice())
+	return status==0 and dst.as_slice().eq_at(48-expected.len,expected)
+
+fn ab_makesheet_case(code: u32, header,names,rects,src,expected: Slice[u8]) -> bool:
+	var h: FixedArray[u32,19]=fixed_new()
+	var extent: FixedArray[u64,3]=fixed_new()
+	var cells: FixedArray[u32,30]=fixed_new()
+	var raw: FixedArray[u8,256]=fixed_new()
+	var idat: FixedArray[u8,512]=fixed_new()
+	var pixels: FixedArray[u8,128]=fixed_new()
+	var sheet: FixedArray[u8,512]=fixed_new()
+	var msg: FixedArray[u8,160]=fixed_new()
+	var dst: FixedArray[u8,1024]=fixed_new()
+	let words=rects.len/4
+	for i in 0..<6: h[i]=header.read_u32_le(i*4)
+	for i in 0..<words: cells[30-words+i]=rects.read_u32_le(i*4)
+	var reached=false
+	for turn in 0..<7:
+		let a=h[13]
+		let b=h[14]
+		let c=h[15]
+		let d=h[17]
+		let e=h[18]
+		let rc=ab_make_sheet(src:, names:, seed:0, edit h:h.as_mut_slice(), edit cells:cells.as_mut_slice().tail_mut(30-words), edit extent:extent.as_mut_slice(), edit msg:msg.as_mut_slice(), edit idat:idat.as_mut_slice().tail_mut(512-a), edit raw:raw.as_mut_slice().tail_mut(256-b), edit pixels:pixels.as_mut_slice().tail_mut(128-c), edit sheet:sheet.as_mut_slice().tail_mut(512-d), edit dst:dst.as_mut_slice().tail_mut(1024-e))
+		if rc==259: reached=true
+		if rc>=256 and rc<=260: continue
+		if rc!=code: return false
+		if rc!=0: return true
+		return reached and h[10]==3 and e==expected.len and dst.as_slice().eq_at(1024-e,expected)
+	return false

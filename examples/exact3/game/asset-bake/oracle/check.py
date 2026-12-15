@@ -110,7 +110,7 @@ def replay(line):
     if kind=="simulation":
         return f'return ab_simulation_case(count:{args[0]}, names:{raw(args[1])}, raw:{raw(args[2])}, expected:{raw(args[3])})'
     if kind=="binding":
-        return f'return ab_mesh_case(src:{raw(args[0])}, record_bytes:{raw(args[1])})'
+        return f'return ab_mesh_case(code:{args[0]}, src:{raw(args[1])}, record_bytes:{raw(args[2])})'
     if kind=="channel":
         return f'return ab_channel_case(track:{args[0]}, accepted:{args[1]}, raw:{raw(args[2])})'
     if kind=="shape":
@@ -161,6 +161,10 @@ def replay(line):
         return f'return ab_modelstats_case(src:{raw(args[1])}, expected:{raw(args[2])}, mask:{args[0]})'
     if kind=="normalize":
         return f'return ab_normalize_case(src:{raw(args[2])}, expected:{raw(args[3])}, bits:{args[0]}, code:{args[1]})'
+    if kind=="makepcm":
+        return f'return ab_makepcm_case(packed:{args[0]}, src:{raw(args[1])}, expected:{raw(args[2])})'
+    if kind=="makesheet":
+        return f'return ab_makesheet_case(code:{args[0]}, header:{raw(args[1])}, names:{raw(args[2])}, rects:{raw(args[3])}, src:{raw(args[4])}, expected:{raw(args[5])})'
     if kind=="sheet":
         return 'return ab_sheet_case('+', '.join(f'{key}:{raw(v)}' for key,v in zip(('header','names','rects','src','result','pixels'),args))+')'
     if kind=="disk":
@@ -313,6 +317,50 @@ def subset(unit):
                   lambda m: m[0] if m[1] in names else '',subset)
 
 
+def mutation_suite(src, helpers, experiments):
+    """Share unchanged functions, never a mutated callee, across probes."""
+    unit = src + helpers
+    decl = re.compile(r'(?m)^(?:@export_abi\n)?(?:pub )?fn (\w+)\(.*(?:\n(?:\t.*|(?=\n)))*')
+    calls = re.compile(r'\b(\w+)(?=\()')
+    bodies = {m[1]:m[0] for m in decl.finditer(unit)}
+    declarations=list(decl.finditer(src))
+    parents = collections.defaultdict(set)
+    for caller, body in bodies.items():
+        for callee in calls.findall(body):
+            parents[callee].add(caller)
+    chunks = [unit]
+    for index, (before, after, probes) in enumerate(experiments):
+        at=src.index(before)
+        root, = [m[1] for m in declarations if m.start()<=at<m.end()]
+        todo = [root]
+        changed = set()
+        while todo:
+            name = todo.pop()
+            if name not in changed:
+                changed.add(name)
+                todo.extend(parents[name])
+        def rename(m):
+            return f"fault{index}_{m[1]}" if m[1] in changed else m[1]
+        for name in sorted(changed):
+            body = bodies[name]+'\n'
+            if name==root:
+                assert body.count(before)==1
+                body=body.replace(before, after)
+            chunks.append(calls.sub(rename,body.replace('@export_abi\n','').replace('pub fn ','fn ',1)))
+        # Every original probe already passed on the unmodified library.
+        # Each mutant must make at least one of its own probes disagree.
+        checks=[]
+        for expr in probes.split('\n'):
+            if expr.startswith('\treturn '):
+                expr=expr[len('\treturn '):]
+                modified=calls.sub(rename,expr)
+                if modified!=expr:
+                    checks.append(f'\tif not ({modified}): return true')
+        assert checks, before
+        chunks.extend([f'@export_abi\npub fn test_ab_fault_{index}() -> bool:',*checks,'\treturn false\n'])
+    return subset('\n'.join(chunks))
+
+
 def module(name):
     source=Path(name).read_text()
     if name=="vendor/base/006/number.lsrk":
@@ -414,6 +462,7 @@ report["replay"]["wasm"]=wasm
 mutants = []
 report["replay"]["refused"]=mutants
 save()
+experiments=[]
 for group, before, after in [
         ("bind","cells[i]=item-1","cells[i]=item"),
         ("publish","total+=used[g*2+c]","total+=used[g*2+c]+1"),
@@ -451,6 +500,8 @@ for group, before, after in [
         ("fittext","if index==0: sizes[1]","if index==5: sizes[1]"),
         ("places4","if rem>half or","if rem>=half or"),
         ("modelstats","facts[3]=facts[3]/3","facts[3]=facts[3]/2"),
+        ("makepcm","if packed: delta=1","if packed: delta=0"),
+        ("makesheet","if h[18]>dst.len: return 259","if h[18]>dst.len: return 255"),
         ("sheet","let v=(a/n)|","let v=(a/n+1)|"),
         ("disk","s[2]+=1\n\t\t\ts[3]+=1","s[2]+=1\n\t\t\ts[3]+=2"),
         ("settings","h[10]=t[0]", "h[10]=t[0]+1"),
@@ -476,13 +527,28 @@ for group, before, after in [
         ("wav", "-128)*256", "-128)*255"),
         ("adler", "b+=a\n", "b+=1\n"),
 ]:
-    bad = d / f"bad_{group}.lsrk"
     assert src.count(before)==1, before
     probes = [code for key,code in cases.items() if key.startswith("test_ab_"+group+"_")]
     assert probes
     probe = probes[-1] if group in ("place","pack") else probes[0]
-    if group in {"fittext","places4","timeline","getter","simulation","ktx","channel","transaction","shape","publish","layers","namecheck","collision","factcheck","pose","palette","curves","modelstats","motion","tree","material","memo","texturekey","ticks","sprite","keytime","sheet","normalize","disk","walk","geometry"}:
+    if group in {"binding","makepcm","makesheet","fittext","places4","timeline","getter","simulation","ktx","channel","transaction","shape","publish","layers","namecheck","collision","factcheck","pose","palette","curves","modelstats","motion","tree","material","memo","texturekey","ticks","sprite","keytime","sheet","normalize","disk","walk","geometry"}:
         probe = "\n".join(probes)
+    experiments.append((before,after,probe))
+# Run the same faults together to avoid rebuilding shared callees
+# dozens of times. If a mutation traps, isolate all probes as before.
+batch = d / "bad_batch.lsrk"
+batch.write_text(mutation_suite(src,helpers,experiments))
+try:
+    results=run(laser,"test",batch)
+    a1,b1=map(int,re.search(r'(\d+)/(\d+) passed',results).groups())
+    assert a1==b1==len(experiments)
+    mutants.extend(before for before,_,_ in experiments)
+    save()
+except subprocess.CalledProcessError as error:
+    print(error.output)
+    print("Checking each mutation separately", flush=True)
+for index,(before,after,probe) in enumerate(experiments if not mutants else []):
+    bad=d/f"bad_{index}.lsrk"
     mutant = src.replace(before, after, 1) + helpers + '\n' + probe
     bad.write_text(subset(mutant))
     try:

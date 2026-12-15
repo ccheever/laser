@@ -325,3 +325,23 @@ Fit text uses a local four-place binary32 formatter. After multiplying
 the significand by 10000 it rounds ties to even, or doubles in decimal
 for large integers. The 37 fit and formatting cases include negative
 zero, subnormal, non-finite and near-integral values.
+
+### Record construction and repeated builds
+
+The small PNG test now passes, with 113 asset tests passing overall,
+none failing and three ignored. That mixed run predates make.lsrk.
+ab_make_pcm and ab_make_sheet own the decoder and record-writer
+sequence. Sheet storage is borrowed across requests for IDAT, raw
+rows, pixels, optional border pixels and the final record. A stage
+word keeps rectangle sorting and coordinate transfer from being
+applied twice on retry. 81 focused records passed on update 6.
+A mutation of the failed joint accessor check survived the valid
+arm fixture. The extended replay compares that fixture and two
+missing accessor failures from the stock reader.
+
+A batch mutation build copies the function with the fault and all
+transitive callers under a private prefix per seed. Each exported
+test must detect disagreement with at least one stock vector. The
+same vectors run without faults first. Reusing identical callees
+avoids recompiling the same parsers dozens of times. If the build
+or tests fail the driver tries every mutation on its own.

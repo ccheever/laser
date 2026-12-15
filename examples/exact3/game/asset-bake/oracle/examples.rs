@@ -13,7 +13,14 @@ pub fn harvest(){
     }
     assert_eq!(exact_game_core::data::fnv1a(&verdicts),models::verdicts());
     let record=gltf::bake_at(skin::ARM,"arm.gltf",1).unwrap().record;
-    println!("binding {} {}",hex(skin::ARM),hex(&record));
+    println!("binding 0 {} {}",hex(skin::ARM),hex(&record));
+    for attr in ["JOINTS_0","WEIGHTS_0"]{
+        let malformed=std::str::from_utf8(skin::ARM).unwrap().replace(attr,"MISSING_0");
+        let error=gltf::bake_at(malformed.as_bytes(),"arm.gltf",1).err().unwrap();
+        assert_eq!(error.id,"A-model-influences");
+        assert!(error.message.contains("expected a bounded unsigned integer"));
+        println!("binding 4 {} {}",hex(malformed.as_bytes()),hex(&record));
+    }
     println!("modeldigest {} {} {} {}",skin::digest(),skin::model_digest(),hex(&verdicts),hex(&record));
     for n in [1,4,40]{
         let baked=bake(&game::game(n,None),&Memo::default(),Seeds::default()).unwrap();
