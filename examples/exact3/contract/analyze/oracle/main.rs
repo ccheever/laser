@@ -126,8 +126,8 @@ fn main() {
             )
         }
     }
-    let dir = std::path::PathBuf::from(std::env::var("LANE_ROOT").unwrap())
-        .join("rust/contract/cli/tests/fixtures/read-after-write");
+    let dir = std::path::PathBuf::from(std::env::var("RUST_TREE").unwrap())
+        .join("contract/cli/tests/fixtures/read-after-write");
     let mut paths: Vec<_> = dir.read_dir().unwrap().map(|x| x.unwrap().path()).collect();
     paths.sort();
     for path in paths {

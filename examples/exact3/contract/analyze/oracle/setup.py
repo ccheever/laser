@@ -1,13 +1,12 @@
 """Isolate the dependency closure from unrelated offline Git dependencies."""
 from pathlib import Path
 import os,shutil,sys,re
-lane=Path(os.environ['LANE_ROOT'])
-src=lane/'rust'
+src=Path(os.environ['RUST_TREE']).resolve()
 here=Path(__file__).resolve().parent
-d=lane/'scratch'/sys.argv[1]
+d=Path(os.environ['TMPDIR'])/sys.argv[1]
 d.mkdir(exist_ok=True)
 for p in src.iterdir():
-    if p.name in ('Cargo.toml','Cargo.lock','contract'): continue
+    if p.name in ('Cargo.toml','Cargo.lock','contract','target','.git'): continue
     if not (d/p.name).exists(): (d/p.name).symlink_to(p)
 (d/'contract').mkdir(exist_ok=True)
 for p in (src/'contract').iterdir():
