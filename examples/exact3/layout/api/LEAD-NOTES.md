@@ -1057,3 +1057,32 @@ insert, reparent and remove with `la_saved_dirty` from
 For `src/incremental/rollback.rs` take the saved mark through
 `la_saved_exchange` on rollback of an insertion. Return its overlay
 only once to the job retirement cursor. Use the same slot pair as jobs.
+
+## Live cache rows on 335a4d45
+
+### jobs
+
+For `src/job.rs` and `src/job/cold.rs` import LaPageSlot from
+shared/pages.lsrk and the LaCacheClock, LaCacheLease and la_cache_*
+entries in EXPORTS.md from shared/cache.lsrk. Put the clock and
+arena pair on the job. On the first cache_for miss call la_cache_reserve
+before offering the fresh slot to la_pages_cache_for. Use a zero-version
+la_cache_lease for first entry. On resumption use the saved lease with
+la_cache_find before giving the 132 words to la_node_cache_lookup.
+Publish the graph and observation together through la_cache_exchange.
+Copying a cache is a borrow. Acquire draft references before replacement
+and drain the displaced holds after publication. A stale refusal leaves
+the draft with its original owner.
+
+### txn
+
+In `src/incremental.rs`, `src/incremental/revalidate.rs` and
+`src/incremental/rollback.rs` import the same page and cache modules.
+Read the 74-word observation through la_cache_find. Use its observed
+bit even when the accepted fragment is zero. Keep the lease with the
+journal entry through suspension. Before a restore read the current
+live version and exchange the restored draft, then release the
+displaced references. On removing an inserted key take the entire
+row, then release it before recycling the slot. The older version
+cannot write over a reused key. See oracle/storage/cache_tests.lsrk
+for actual graph lookup and observation release calls.

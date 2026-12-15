@@ -45,3 +45,24 @@ of `la_obs_lower_leaf(t: index, key: cursor.next)` to `la_overlay_next`.
 A result of two supplies child, including u64::MAX, one ends iteration
 and zero refuses a malformed or backwards leaf. Stop after the last
 child if done is set. Keep the index unchanged during the borrow.
+
+## shared/cache.lsrk
+
+Use alongside pages.lsrk. Keep the corresponding page pair and
+`LaCacheClock(session: u64, generation: u64, serial: u64)` together for
+the job. `LaCacheLease(session: u64, generation: u64, node: u64,
+slot: u32, version: u64, observed: u32)` identifies a particular
+incarnation and marks whether an observation is present.
+
+* Start with `la_cache_clock` and `la_cache_reserve`. Each reservation
+  adds one page payload with a four-word header, 132 graph words and
+  74 observation words. Keep the two loans at these exact lengths.
+* `la_cache_lease` gives a fresh lookup or insert request. On a hit,
+  `la_cache_find` returns the version and copies both loans. A subsequent
+  lookup with that lease requires the same incarnation. Copies are borrows.
+* `la_cache_exchange` installs a draft whose references the caller has
+  acquired, or takes a row back. Zero refuses without publication.
+  One installs a new value. Two and three return the displaced graph
+  without and with an observation respectively. The caller must release
+  those prior holds. A take consumes the lease. A version at the u64
+  limit still permits removal. Never restart a clock over a live table.

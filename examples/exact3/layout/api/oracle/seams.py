@@ -51,8 +51,16 @@ def check():
                 bodies.append(line)
     header=[prefix+" import "+", ".join(sorted(names)) for prefix,names in imports.items()]
     tests="\n".join(header+bodies)+"\n"+stock_test(trace)+Path("oracle/storage/bookmark_tests.lsrk").read_text()
-    some,=re.findall(r"^const LA_OBS_SOME: .+$",Path("observe/observe.lsrk").read_text(),re.M)
-    source.write_text(tests+"\n"+some+"\n"+join(["observe/index.lsrk","oracle/storage/slots.lsrk","oracle/storage/bookmarks.lsrk"]))
+    tests+="\n"+Path("oracle/storage/cache_tests.lsrk").read_text()
+    # Use the graph group's unmodified cache lookup without dragging the
+    # whole release queue into each test mutation. The full join builds both.
+    graph="\n".join(Path("graph",name+".lsrk").read_text() for name in ("lifetime","cache"))
+    reads=[]
+    for name in ("LA_GRAPH_NONE","la_graph_pair","la_graph_match","LaGraphHit","la_node_cache_lookup"):
+        block,=re.findall(r"^(?:fn|const|record) "+name+r"\b[^\n]*\n(?:\t[^\n]*\n)*",graph,re.M)
+        reads.append(block)
+    source.write_text(tests+"\n"+"\n".join(reads)+"\n"+join(["observe/observe.lsrk","observe/index.lsrk",
+        "oracle/storage/slots.lsrk","oracle/storage/bookmarks.lsrk"]))
     names=re.findall(r"^pub fn (test_la_\w+)\(",tests,re.M)
     control=json.loads(run(LASER,"test",source,"--target=native64","--json",capture=True))
     assert control["ok"] and control["passed"]==len(names)>0 and control["fuel_exhausted"]==0
@@ -75,6 +83,7 @@ def check():
             ("skip_exchange",r"let code=la_value_exchange\([^\n]+", "let code: u32=1","test_la_stock_slots"),
             ("replace_read",r"if not la_value_read\(slots:, words:, slot: as_u32\(token\)[^\n]+",
              "value[0]=0xffffffff","test_la_stock_slots"),
+            ("replace_cache", r"let hit=la_node_cache_lookup.*", "let hit=LaGraphHit(present: true, fragment: 0, proof: 3)", "test_la_saved_cache_planes"),
             ("replace_overlay", r"dst\[i\]=cursor.child", "dst[i]=0", "test_la_saved_cold_view")]:
         text,n=re.subn(needle,wrong,source.read_text())
         assert n==1

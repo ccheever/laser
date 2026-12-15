@@ -1,7 +1,7 @@
 seam	kind	rows waiting	lines waiting	state
 Pages<V> typed slots	storage	layout/api/src/incremental.rs,layout/api/src/incremental/children.rs,layout/api/src/incremental/revalidate.rs,layout/api/src/incremental/rollback.rs,layout/api/src/job.rs,layout/api/src/job/cold.rs,layout/api/src/pages.rs	6455	published
 Bookmarks + Bookmark	storage	layout/api/src/incremental.rs,layout/api/src/incremental/children.rs,layout/api/src/incremental/rollback.rs,layout/api/src/job.rs,layout/api/src/job/cold.rs	4769	published
-NodeCache including ObservedNode	payload	layout/api/src/incremental.rs,layout/api/src/incremental/revalidate.rs,layout/api/src/incremental/rollback.rs,layout/api/src/job.rs,layout/api/src/job/cold.rs	4717	open
+NodeCache including ObservedNode	payload	layout/api/src/incremental.rs,layout/api/src/incremental/revalidate.rs,layout/api/src/incremental/rollback.rs,layout/api/src/job.rs,layout/api/src/job/cold.rs	4717	published
 PatchedLive chains	map	layout/api/src/incremental.rs,layout/api/src/incremental/revalidate.rs,layout/api/src/incremental/rollback.rs,layout/api/src/job.rs,layout/api/src/job/cold.rs	4717	open
 SimpleTree writable slots and free list	storage	layout/api/src/incremental.rs,layout/api/src/incremental/rollback.rs,layout/api/src/style.rs,layout/api/src/style/undo.rs	4277	open
 LeafMemo page values	payload	layout/api/src/incremental.rs,layout/api/src/incremental/rollback.rs,layout/api/src/job.rs,layout/api/src/job/cold.rs	4268	open

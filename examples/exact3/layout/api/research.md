@@ -1664,3 +1664,18 @@ shared/bookmarks.lsrk gave 37 rejections and three equivalent comparisons
 listed in mutation-survivors.tsv. See the joined report for the extra
 replacement check on la_saved_view. No coverage changes in another
 writer's directory.
+
+## Cache and observation transfer, 335a4d45
+
+shared/cache.lsrk keeps graph and observation storage together under
+a versioned lease. The shared consumer now runs graph/cache.lsrk's
+lookup and observe/observe.lsrk's real record and release functions
+through an insert, a read and a take. The first Wasm attempt returned
+0/822 in the subsequent page comparison. Growing the arena detached a
+JavaScript view of memory. Recreate that view after the calls. The
+unchanged page comparison then passed all 822 operations on native
+and Wasm. All 11 three-arm and Wasm cases passed. The consumer rejected
+four bypasses and verified 921/1,552 sites on both targets. The first
+sweep found a weakened size check. The new mixed-length boundary
+cases refused it, and kmutate with oracle/seam-sweep.sh cache rejected
+40/40. Writers still need to replace their live Rust cache allocations.

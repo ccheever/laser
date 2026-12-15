@@ -5,9 +5,8 @@ const { instance } = await WebAssembly.instantiate(readFileSync(wasm))
 const { memory, __heap_base, laser_la_slot_trace } = instance.exports
 const p = __heap_base.value
 memory.grow(10)
-const args = new Uint32Array(memory.buffer, p, 10)
 for (const name of tests) {
-  args[0] = 0
+  new Uint32Array(memory.buffer, p, 1)[0] = 0
   assert.equal(instance.exports['laser_' + name](p), 0, name)
   assert.equal(new Uint32Array(memory.buffer, p, 1)[0], 1, name)
 }
@@ -19,6 +18,8 @@ for (let i = 0; i < rows.length; i += 10) {
   src.push(...rows.slice(i, i + 6))
   expected.push(...rows.slice(i + 6, i + 10))
 }
+// An arena test can grow Wasm memory, invalidating earlier JS views.
+const args = new Uint32Array(memory.buffer, p, 10)
 let top = p + 40
 for (const [i, n, size] of [[0, src.length, 4], [2, expected.length, 4], [4, 721, 8], [6, 40960, 8]]) {
   args[i] = top
