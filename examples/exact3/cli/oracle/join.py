@@ -86,7 +86,8 @@ def build(work,rows):
     files, pending = stitch(work,rows)
     result = dict(sources=files, pending=pending)
     for target, flags in [('native',['--emit-abi','abi','--static-lib','libjoined.a']),
-                          ('wasm32',['--target=wasm32','--wasm-export','laser_xcli_word'])]:
+                          ('wasm32',['--target=wasm32','--wasm-export','laser_xcli_word',
+                                     '--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=2097152'])]:
         command=[os.environ['LASER'],'build','joined.lsrk','--release','--lean',*flags,'--json']
         run=subprocess.run(command,cwd=work,text=True,capture_output=True)
         if run.returncode:
@@ -126,7 +127,7 @@ def main(mode):
         run=subprocess.run(args,cwd=overlay/group)
         report['groups'][group]=dict(command=args,exit=run.returncode)
         ok &= run.returncode==0
-        if mode=='all' and group in ('parse','catalog') and not run.returncode:
+        if mode=='all' and group in ('parse','catalog','fix') and not run.returncode:
             # The lead owns this group and its evidence. Leave every other
             # writer's evidence in the private workspace.
             evidence=overlay/group/'evidence.json'

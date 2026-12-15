@@ -112,7 +112,7 @@ fn intl_token(bits: u64, edit dst: Slice[u8]) -> i64:
 	return as_i64(w.at)
 
 @export_abi
-pub fn intl_number(symbols, digits, percent: Slice[u8], bits: u64, style: u32, grouping: bool, minimum, maximum: u32, edit dst: Slice[u8]) -> i64:
+pub fn intl_number(symbols, digits, percent: Slice[u8], bits: u64, style: u32, grouping: bool, minimum, maximum: u32, edit buf: Slice[u8], edit dst: Slice[u8]) -> i64:
 	facets no_gc, fuel
 	if style>1: return -3
 	let fraction=intl_fractions(style:, notation: 0, minimum:, maximum:)
@@ -120,17 +120,16 @@ pub fn intl_number(symbols, digits, percent: Slice[u8], bits: u64, style: u32, g
 	let absolute=bits&0x7fffffffffffffff
 	let negative=(bits>>63)!=0 and absolute<=0x7ff0000000000000
 	var ascii: FixedArray[u8, 660]=fixed_new()
-	var buf: FixedArray[u8, 4096]=fixed_new()
 	var size: i64=0
 	if absolute>=0x7ff0000000000000:
 		if style==0: return intl_token(bits:, edit dst:)
-		size=intl_token(bits: absolute, edit dst: buf.as_mut_slice())
+		size=intl_token(bits: absolute, edit dst: buf)
 	else:
 		let n=intl_scaled(bits: absolute, scale: style*2, minimum:, maximum: fraction>>16, edit dst: ascii.as_mut_slice())
 		if n<0: return n
 		let value=ascii.as_slice().take(as_u32(n))
 		if style==0:
 			return intl_decimal(symbols:, digits:, value:, grouping:, compact: false, negative:, edit dst:)
-		size=intl_decimal(symbols:, digits:, value:, grouping:, compact: false, negative: false, edit dst: buf.as_mut_slice())
+		size=intl_decimal(symbols:, digits:, value:, grouping:, compact: false, negative: false, edit dst: buf)
 	if size<0: return size
-	return intl_percent(data: percent, value: buf.as_slice().take(as_u32(size)), negative:, edit dst:)
+	return intl_percent(data: percent, value: buf.take(as_u32(size)), negative:, edit dst:)

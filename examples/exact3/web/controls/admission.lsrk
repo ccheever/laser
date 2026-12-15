@@ -297,3 +297,22 @@ pub fn web_control_admit(x: Slice[u32], edit m: Slice[u32], edit result: Slice[u
 			result[5]=result[5]+1
 		next=next+3
 	return as_i64(next)
+
+// The low word is the one-based binding for provenance. Surface
+// expressions borrow the first binding as their origin. The high word
+// is the one-based argument number, zero for a binding's own expression.
+@export_abi
+pub fn web_control_code(bindings, args: u32, position: u64) -> u64:
+	if position<as_u64(bindings): return position+1
+	let arg=position-as_u64(bindings)
+	if bindings==0 or arg>=as_u64(args): return 0
+	return ((arg+1)<<32)|1
+
+// Once per immutable plan. A handed-in document already has a verdict.
+// A missing verdict requests classification. Completing a filled slot
+// would overwrite the document's identity and must be refused.
+@export_abi
+pub fn web_control_verdict(current, completed: u32) -> i64:
+	if current!=0 and completed!=0: return -1
+	if current!=0: return as_i64(current)
+	return as_i64(completed)

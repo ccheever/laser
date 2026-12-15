@@ -33,6 +33,8 @@ def prepare():
     for f in Path('vendor/base/006').glob('*.lsrk'):
         assert f.read_bytes() == (Path('../../base/snapshot/006')/f.name).read_bytes()
         shutil.copy(f,work)
+    for f in Path('vendor/contract').glob('*.lsrk'):
+        shutil.copy(f,work)
     src.write_text('\n'.join(p.read_text() for p in sorted(Path('.').glob('*.lsrk'))))
     report['source_sha256'] = hashlib.sha256(src.read_bytes()).hexdigest()
     for target, flags in [('native',['--emit-abi',work,'--static-lib',work/'libnodes.a']),
@@ -107,7 +109,11 @@ try:
     source=prepare()
     stage=report['rung2']=dict(commands=[])
     cases=links()
-    if mode!='bench': replay(source,cases)
+    if mode!='bench':
+        import tables
+        data=tables.capture(Path(env['RUST_TREE']),work,run,mode)
+        cases+=tables.pack(data,literal,stage)
+        replay(source,cases)
 except Exception as error:
     report['failure']=str(error).replace(str(work),'$TMPDIR')
     raise
