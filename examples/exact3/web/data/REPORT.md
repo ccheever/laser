@@ -36,7 +36,10 @@ The latter found zero errors and zero unchecked references across 310
 documents and 2,089 references. See oracle/failures/gate-steer.txt
 and oracle/gate-parts.txt.
 
-The wider suite and isolated stock comparison are in progress.
+The untouched Rust build repeated all three failures in scope, including
+the same esbuild error, missing rolldown/parseAst and matching observed
+snapshot. The linked and stock snapshots differ from the expectation.
+The wider suite is in progress. The aggregate check remains red.
 See BLOCKERS.md for each ownership gap and repro. Rust still owns
 settlement, plan construction and the live callback, the TypeScript
 graph and checker, binary plan transfer and diagnostic compatibility.

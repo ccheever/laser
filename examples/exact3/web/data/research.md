@@ -276,3 +276,8 @@ protocol.lsrk on rerun, bringing the total to 103 rejected and one
 equivalent. The remaining change in runtime.lsrk adds an unreachable
 zero case after writing an opening quote. The older heap comparison
 in mutation-survivors.tsv was outside this sample.
+
+The unmodified Rust build repeated the same three failures on 1.100.1.
+The refreshed lead join at 7ed7c602af generated the identical 722,812
+bytes for sanitize, facts and data. The isolated replay and integrated
+build also agree on the native library hash saved in evidence.json.
