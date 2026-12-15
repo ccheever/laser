@@ -4,6 +4,7 @@ import fcntl, hashlib, json, os, platform, re, shlex, shutil, subprocess, sys
 from pathlib import Path
 from observe import observe, track, negative, perturb
 from basecheck import check_base
+from replay import checked_report, test_command
 
 here = Path.cwd()
 api = here.name == "api"
@@ -40,7 +41,7 @@ def run(*args, reject=False):
     p = subprocess.run(args,cwd=workspace if args[0]=="cargo" else here,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
     log = Path(args[2]).with_suffix(".log") if reject else work/"last.log"
     log.write_text(p.stdout)
-    if bool(p.returncode) != reject:
+    if p.returncode != int(reject):
         raise RuntimeError(p.stdout[-4000:])
     return p.stdout
 
@@ -132,9 +133,8 @@ def test():
     section["private_tests"]=Path("oracle/private.lsrk").read_text().count("pub fn test_")
     test=work/"test.lsrk"
     test.write_text(raw+vectors)
-    verdict=json.loads(run(laser,"test",test,"--json"))
-    assert verdict["ok"] and verdict["passed"]==section["vectors"]>0
-    assert set(verdict["arms"])=={"native-o3","native-asan-ubsan","pilot"}
+    verdict=checked_report(test,run(*test_command(laser,test)),section["vectors"])
+    section["test_report_version"]=verdict["test_report_version"]
     section.update(tests=verdict["passed"],arms=verdict["arms"],rejected=[])
     expected_probe=probe(False)
     generated()
@@ -157,8 +157,8 @@ def test():
         assert old in raw,old
         mutant=work/f"mutant_{index:02}.lsrk"
         mutant.write_text(raw.replace(old,new,1)+vectors)
-        result=json.loads(run(laser,"test",mutant,"--json",reject=True))
-        assert result["failed"]
+        output=run(*test_command(laser,mutant),reject=True)
+        result=checked_report(mutant,output,section["vectors"],mutant=True)
         return [old,new,result["failed"]]
     faults=Path("oracle/mutations.tsv").read_text().splitlines()
     jobs=int(os.environ.get("SESSION_MUTATION_JOBS","1"))
