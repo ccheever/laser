@@ -11,7 +11,7 @@ fn weight(t: &FxTarget, grow: bool) -> f64 {
     }
 }
 
-fn attempt(s: &mut FxResolution, t: &mut FxTarget, n: u32) -> Option<()> {
+pub fn attempt(s: &mut FxResolution, t: &mut FxTarget, n: u32) -> Option<()> {
     let grow = s.growing != 0;
     let base = i64::from(t.base);
     match s.phase {
@@ -85,37 +85,44 @@ pub fn offer(s: &mut FxResolution, rows: &mut [FxTarget], credit: u32, p: &mut F
             }
             continue;
         }
-        s.index = 0;
-        match s.phase {
-            1 if s.active == 0 => {
-                s.phase = 4;
-                return 2;
-            }
-            1 => {
-                let f = f64::from_bits(s.factors);
-                if f < 1. {
-                    let part = (s.initial as f64 * f) as i64;
-                    if part.wrapping_abs() < s.free.wrapping_abs() {
-                        s.free = part;
-                    }
+        if boundary(s, n) == 2 {
+            return 2;
+        }
+    }
+    1
+}
+
+pub fn boundary(s: &mut FxResolution, n: u32) -> u32 {
+    s.index = 0;
+    match s.phase {
+        1 if s.active == 0 => {
+            s.phase = 4;
+            return 2;
+        }
+        1 => {
+            let f = f64::from_bits(s.factors);
+            if f < 1. {
+                let part = (s.initial as f64 * f) as i64;
+                if part.wrapping_abs() < s.free.wrapping_abs() {
+                    s.free = part;
                 }
-                s.remaining = s.free;
-                s.phase = 2;
-                s.index = n - 1;
             }
-            2 if s.violations == 0 => {
-                s.phase = 4;
-                return 2;
-            }
-            2 => s.phase = 3,
-            _ => {
-                s.phase = 1;
-                s.weights = 0;
-                s.free = s.capacity;
-                s.factors = 0;
-                s.violations = 0;
-                s.active = 0;
-            }
+            s.remaining = s.free;
+            s.phase = 2;
+            s.index = n - 1;
+        }
+        2 if s.violations == 0 => {
+            s.phase = 4;
+            return 2;
+        }
+        2 => s.phase = 3,
+        _ => {
+            s.phase = 1;
+            s.weights = 0;
+            s.free = s.capacity;
+            s.factors = 0;
+            s.violations = 0;
+            s.active = 0;
         }
     }
     1

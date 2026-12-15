@@ -204,6 +204,33 @@ and 4,104,192 bytes. Images were 948,368 and 948,704 bytes respectively.
 
 [inferred] Neither run separates the integrated effect from control
 variation. The RSS difference is one 16 KiB page. These are whole-process
-costs on a shared machine. No integrated compact-Rust arm or complete
-K factory exists. Keep shipping Rust. Repeat paired comparisons after the
-remaining writers and upstream layout owners are linked.
+costs on a shared machine. The first two runs lacked an integrated compact Rust arm.
+The follow-up below adds that control.
+
+### Matched integrated follow-up
+
+[observed] The [Rust control](oracle/control.rs) uses the same
+adapter, row layout, checked sums, status mapping, precharge and
+non-inlined single-credit calls as the K arm. It uses the quotient
+and compact Rust algorithms from the kernel comparisons. Its rlib
+contains record declarations only. The generated K functions and object
+are absent. This control runs only under bench. The ordinary gate always
+uses the K library. The original edge test supplied 577 distinct line
+starts to the native input capture.
+
+[observed] All four arms passed the original example's measurements
+and its deliberately shifted case. In [20 rotating pairs](oracle/matched-edges.csv)
+the stock, matched and K medians were 17,563,417, 17,868,375 and
+17,673,000 ns. Median peak RSS was 4,096,000 bytes in all three arms.
+Executable sizes were 948,368, 948,400 and 948,704 bytes. Paired K
+change was +3.65% [−0.16, 8.69] against stock and −2.59% [−17.35, 5.20]
+against matched. Duplicate stock changed +9.60% [4.49, 19.89].
+The [kernel repeat](oracle/matched-kernels.csv) also measured one-credit
+K at 1,332,750 ns versus 193,791 stock and 699,625 matched, or +587.83%
+[585.88, 588.67] and +90.48% [90.08, 90.66]. At 64 credits K took
+996,875 ns versus 193,334 and 374,104 respectively.
+
+[inferred] Rust can optimize a native Rust call differently from the
+generated FFI call. Process startup and shared-machine load mask small
+effects. The matched comparison also fails to establish integrated
+parity. Retain shipping Rust and repeat after full K frame integration.
