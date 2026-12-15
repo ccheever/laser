@@ -97,3 +97,46 @@ fn kind_code(node: u8, name: &str) -> u32 {
         .try_into()
         .unwrap()
 }
+
+// Build entry requests a serde_json::Value. Transport the complete K document
+// into that host type, without giving the Rust Needs type a derived serializer.
+impl serde::Serialize for Needs {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        let mut rows = vec![
+            self.early_input.as_ref().map_or(0, admission::report_code),
+            0,
+            0,
+            0,
+            0,
+            0,
+        ];
+        let mut text = Vec::new();
+        let word = |n: usize| u32::try_from(n).unwrap();
+        if let Some(r) = &self.early_input_source {
+            rows[1..].copy_from_slice(&[
+                word(r.file.len() + 1),
+                word(r.start),
+                word(r.end),
+                word(r.line),
+                word(r.column),
+            ]);
+            text.extend_from_slice(r.file.as_bytes());
+        }
+        for source in &self.control_sources {
+            let mask = source.parts.iter().fold(0, |bits, p| {
+                bits | (1 << NAMES.iter().position(|n| n == p).unwrap())
+            });
+            rows.extend([word(source.site), mask]);
+            for field in [&source.tag, &source.test_id, &source.source] {
+                rows.push(field.as_ref().map_or(0, |s| word(s.len() + 1)));
+                if let Some(value) = field {
+                    text.extend_from_slice(value.as_bytes());
+                }
+            }
+        }
+        let result = written(|d| k::web_control_json(&rows, &text, d));
+        let value: serde_json::Value =
+            serde_json::from_str(&result).map_err(serde::ser::Error::custom)?;
+        value.serialize(serializer)
+    }
+}

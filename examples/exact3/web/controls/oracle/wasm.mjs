@@ -96,6 +96,11 @@ for (const line of records('reports.jsonl')) {
         if (!shortage) assert.deepEqual(ram.subarray(at,cursor),expected);
     }
 }
+for (const line of records('cold.tsv')) {
+    const [name,...args]=line.split(' ');
+    const expected=args.pop()==='true';
+    assert.equal(run(name,...args.map(Number)),expected?1n:0n,line);
+}
 const tests=Object.keys(k).filter(n=>n.startsWith('laser_test_web_'));
 for(const name of tests) {
     ram.writeUInt32LE(0,start);

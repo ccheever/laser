@@ -94,6 +94,8 @@ if __name__=='__main__':
     k=build()
     stage=ev['rung2']=dict(commands=[])
     from vectors import hooks,needs,admission,reports
-    tests=reader()+hooks()+needs()+admission()+reports()+Path("oracle/private.lsrk").read_text()
+    import cold
+    assert cold.reference(work,rust,run)==Path("oracle/cold.tsv").read_text()
+    tests=cold.tests()+reader()+hooks()+needs()+admission()+reports()+Path("oracle/private.lsrk").read_text()
     replay(k,tests)
     Path('evidence.json').write_text(json.dumps(ev,indent=2)+'\n')

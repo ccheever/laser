@@ -91,7 +91,8 @@ def install():
         shutil.copyfile(Path('oracle/adapter',name+'.rs'),group/(name+'.rs'))
 
     needs=group/'needs.rs'
-    needs.write_text(needs.read_text().split('impl Needs {')[0]+Path('oracle/inputs.rs').read_text()+Path('oracle/adapter/needs.rs').read_text())
+    types=needs.read_text().split('impl Needs {')[0].replace('Default, serde::Serialize','Default')
+    needs.write_text(re.sub(r'(?m)^ +#\[serde.*?\]\n','',types)+Path('oracle/inputs.rs').read_text()+Path('oracle/adapter/needs.rs').read_text())
 
     path=group/'admission.rs'
     src=path.read_text()
@@ -101,6 +102,8 @@ def install():
     src=src[:src.index('#[derive(Clone, Copy, PartialEq, Debug)]')]+src[src.index("fn literal_type<'a>"):]
     src=src[:src.index('fn model(')]+src[src.index('fn codes('):]
     path.write_text(src)
+    from adapter import cold
+    cold.install(path,edit)
     edit(path,"notes<'a>",'    render_notes(decisions)')
     edit(path,"writer",'    assert!(k::web_control_writer(ABSENT as u8).unwrap(), "{WRITER_ABSENT}");')
     edit(path,"absent",'    (!k::web_control_writer(ABSENT as u8).unwrap()).then_some(WRITER_ABSENT)')

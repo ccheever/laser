@@ -13,23 +13,25 @@
     "base": "006",
     "native64": {
       "approved": 305,
-      "residual": 915
+      "residual": 916
     },
     "wasm32": {
       "approved": 305,
-      "residual": 915
+      "residual": 916
     }
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rung2": {
     "commands": [
+      "rustc --edition=2021 -O $TMPDIR/cold.rs -o $TMPDIR/cold",
+      "$TMPDIR/cold",
       "rustc --edition=2021 -O oracle/reader.rs -o $TMPDIR/reader",
       "$TMPDIR/reader",
       "$LASER test $TMPDIR/replay.lsrk --json",
       "$LASER test $TMPDIR/replay.lsrk --json"
     ],
     "joins": 289,
-    "passed": 2454,
+    "passed": 3437,
     "arms": [
       "native-o3",
       "native-asan-ubsan",

@@ -116,3 +116,15 @@ a second label array. A row takes 20 bytes and a header 24, plus input
 text and output. K uses two passes to preserve declaration order. No
 language change proposed. The integrated run started before this module
 and uses the original Rust derives.
+
+## Cold admission
+
+[observed] Checking the guard against the Rust predicates for every
+format-7 opcode and every byte of a Call, both slot and derive flags,
+initial gating, literals and unmatched arms added 983 cases. The wire
+numbers live in K. No generated dispatch is needed. The scalar booleans
+avoid sending recursive values to K for purity. Calls per instruction
+may dominate small plans. Coalescing them into an instruction table
+would need paired timings and a separate measurement of packing time.
+K still cannot obtain a cold guard value from WebPlan alone. A live
+evaluator owner and its scope have to participate.

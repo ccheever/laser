@@ -84,3 +84,11 @@ fn render_notes<'a>(
     }
     super::written(|d| k::web_control_notes(&rows, &text, d))
 }
+
+pub(super) fn report_code(decision: &Decision) -> u32 {
+    let i = CONTROL_STRINGS
+        .iter()
+        .position(|(c, _)| *c == decision.class)
+        .unwrap();
+    1 + i as u32 + 17 * u32::from(decision.clause == Some(WRITER_ABSENT))
+}
