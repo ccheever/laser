@@ -632,3 +632,16 @@ The replay deliberately takes 56 bytes per page. The native bridge
 grows a caller buffer on demand using the returned total. The test
 count for the portable projection comes from launch and bounds
 operations in vectors.tsv, now 199. The earlier 87 was stale.
+
+## Router and visit map
+
+The router case adds a second tab, a nested launch with a fragment
+and optional raw epochs. The adapter passes the validated router and
+its text to K and reconstructs the public map by enumerating the
+returned ids. K assigns ranks by first appearance. A private case
+forces three visits into the same hash bucket, including a repeated
+u64::MAX and a page offset of one. All 12 router mutations failed
+three-arm replay. Native and wasm32 passed 189/189. The mounted
+adapter matched 2,356 operations including 42 route sections with
+SHA-256 5fc0c1e1c2ef30af45623523f464bfbf9503c434431b048e4f4876b76831f470.
+The unmodified routes and state test binaries passed 5/5 and 2/2.

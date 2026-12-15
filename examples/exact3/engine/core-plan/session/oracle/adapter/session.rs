@@ -890,3 +890,47 @@ impl Port {
         out.extend(msg[3..].iter().flat_map(|w| w.to_le_bytes()).take(size));
     }
 }
+
+impl Port {
+    pub(super) fn canonical_routes(
+        &self,
+        router: Option<exact_core_eval::routes::Router>,
+        raw: bool,
+        out: &mut Vec<u8>,
+    ) -> alloc::collections::BTreeMap<u64, u64> {
+        let mut text = Vec::new();
+        let mut facts = Vec::new();
+        if let Some(router) = router {
+            facts.extend([router.next, router.tab.len() as u64, router.tabs.len() as u64]);
+            text.extend_from_slice(router.tab.as_bytes());
+            for tab in router.tabs {
+                facts.extend([tab.name.len() as u64, tab.stack.len() as u64]);
+                text.extend_from_slice(tab.name.as_bytes());
+                for entry in tab.stack {
+                    facts.extend([entry.id, entry.url.len() as u64, entry.fragment.len() as u64]);
+                    text.extend_from_slice(entry.url.as_bytes());
+                    text.extend_from_slice(entry.fragment.as_bytes());
+                }
+            }
+        }
+        let max_bytes = 1 + facts.len() * 8 + text.len();
+        let mut msg = vec![0; 3 + max_bytes.div_ceil(8)];
+        let mut host = self.0.borrow_mut();
+        msg[1] = raw as u64;
+        assert_eq!(host.send(0, 60, &text, &facts, &mut msg).unwrap(), 0);
+        let size = usize::try_from(msg[0]).unwrap();
+        let count = usize::try_from(msg[1]).unwrap();
+        assert!(size <= max_bytes && count <= msg.len() - 3);
+        out.extend(msg[3..].iter().flat_map(|w| w.to_le_bytes()).take(size));
+        if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+            std::eprintln!("K routes {size} visits {count}");
+        }
+        if count == 0 {
+            return alloc::collections::BTreeMap::new();
+        }
+        msg[..3].copy_from_slice(&[0, raw as u64, 1]);
+        assert_eq!(host.send(0, 60, &text, &facts, &mut msg).unwrap(), 0);
+        assert_eq!(msg[1], count as u64);
+        msg[3..3 + count].iter().enumerate().map(|(i, &id)| (id, i as u64)).collect()
+    }
+}

@@ -189,7 +189,13 @@ def adapted_session(work, dest, env, records):
              (line.split("\t") for line in expected.splitlines()) if row[1] == "59" and row[4] == "0"]
     if not tails or re.findall(r"^K modal-timer bytes (\d+)$", log, re.M) != tails:
         raise RuntimeError("canonical modal and timer sections differ from Rust")
-    item.update(canonical_prefixes=len(prefixes), canonical_tails=len(tails))
+    routers = [tuple(row[6].split(",")[:2]) for row in
+               (line.split("\t") for line in expected.splitlines())
+               if row[1] == "60" and row[4] in ("0,0,0", "0,1,0")]
+    if not routers or re.findall(r"^K routes (\d+) visits (\d+)$", log, re.M) != routers:
+        raise RuntimeError("canonical route bytes or visit map sizes differ from Rust")
+    item.update(canonical_prefixes=len(prefixes), canonical_tails=len(tails),
+                canonical_routes=len(routers))
     item.update(site_lookups=len(wanted), role_queries=len(roles), handler_queries=len(handlers))
     sites = re.findall(r"^K write site (\d+) present (\d+)$", (work / "adapted-session.log").read_text(), re.M)
     requested = []

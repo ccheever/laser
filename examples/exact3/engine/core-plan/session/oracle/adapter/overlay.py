@@ -360,14 +360,15 @@ def install_payload(state):
 
 
 def install_canonical(hooks):
-    replace(hooks, "        if options.force_opaque_seed {", "                if let (Some(routes), Some(r_slot))", """        self.port.canonical(&self.plan, self.state.as_ref(), options, out, opaque, work_items);
+    replace(hooks, "        if options.force_opaque_seed {", "                if DATA {", """        self.port.canonical(&self.plan, self.state.as_ref(), options, out, opaque, work_items);
         let mut visit_map = BTreeMap::new();
         let mut ticket_map = BTreeMap::new();
         match self.state.as_ref() {
             None => (),
             Some(state) => {
                 let p = &*self.plan;
-                let router_slot = p.router.map(|s| s.0 as usize);
+                let router = self.route().and_then(|(routes, value)| routes.router(value));
+                visit_map = self.port.canonical_routes(router, options.include_raw_epoch_seed, out);
 """)
     replace(hooks, "                out.extend_from_slice(&(state.open_modals.len()", "\n            }\n        }\n        let reader = self.core.reader();",
             "                self.port.canonical_tail(&state.timers, out);")

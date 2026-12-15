@@ -953,3 +953,12 @@ wasm32 passed 187/187 and certified 1,428/2,148 sites. The narrower
 portable projection passed all 199 operations. At 3b5476346 the parent
 accepted the updated paint harness and the common text helpers. All ten
 joined steps passed and Lean certified 4,844/9,595 helper sites.
+
+Op 60 encodes active tab, optional epoch, stacks, URLs and fragments.
+A K hash table maps each distinct visit to its first ordinal. A second
+view returns the original ids by ordinal for the caller's map. The
+session harness compared 2,356 calls through the overlay and matched
+both the byte stream and all map entries. Routes passed 5/5 and state
+passed 2/2. Session replay passed 189/189 on both targets and Lean
+certified 1,495/2,241 sites. The previous joined evidence covers the
+snapshot through op 59.

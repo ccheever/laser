@@ -22,6 +22,26 @@ fn canonical_cases(empty: &Plan, stateful: &Plan) {
         advance(&trace, &mut s, 11.5);
         canonical_sample(&trace, p, &s, 0.25, &[], 8);
     }
+    let trace = "canonical_deep";
+    let p = contract::compile(
+        r#"routes nav
+  tab home "/"
+    post "/p/:id"
+  tab settings "/settings"
+
+component App
+  view
+    text "home"
+"#,
+    )
+    .unwrap();
+    let s = launch_at(trace, &p, 16., true, "/p/73#note").unwrap();
+    let (routes, value) = s.route().unwrap();
+    let router = routes.router(value).unwrap();
+    assert_eq!(router.tabs.len(), 2);
+    assert_eq!(router.tabs[0].stack.len(), 2);
+    assert!(!router.tabs[0].stack[1].fragment.is_empty());
+    canonical_sample(trace, &p, &s, 16., &[], 16);
 }
 
 fn canonical_sample(
@@ -55,6 +75,7 @@ fn canonical_sample(
     }
     for flags in 0..options_count {
         let options = CanonicalPlanOptions {
+            include_raw_epoch_seed: flags & 8 != 0,
             force_opaque_seed: flags & 1 != 0,
             omit_first_slot_seed: flags & 2 != 0,
             quadratic_rescan_seed: flags & 4 != 0,
@@ -64,7 +85,7 @@ fn canonical_sample(
         let mut opaque = Vec::new();
         let mut violations = Vec::new();
         let mut work = 19;
-        let (_, tickets) = s.canonical_encode(
+        let (visits, tickets) = s.canonical_encode(
             &[],
             options,
             &mut out,
@@ -91,6 +112,13 @@ fn canonical_sample(
             assert_eq!(out.len(), 2 + prefix + if mounted { 2 + size } else { 0 });
         }
         if mounted {
+            canonical_router(
+                trace,
+                s,
+                options.include_raw_epoch_seed,
+                &visits,
+                &out[2 + prefix..out.len() - size - 1],
+            );
             canonical_tail_pages(trace, timers, &out[out.len() - size..]);
         }
         for (page, chunk) in out[2..2 + prefix].chunks(56).enumerate() {
@@ -105,7 +133,7 @@ fn canonical_sample(
                 58,
                 &bytes,
                 &ends,
-                &[page as u64 * 56, settled.to_bits(), flags, router],
+                &[page as u64 * 56, settled.to_bits(), flags & 7, router],
                 0,
                 &answer,
             );
@@ -135,5 +163,71 @@ fn canonical_tail_pages(trace: &str, timers: &[u64], bytes: &[u8]) {
             answer.push(u64::from_le_bytes(word));
         }
         record(trace, 59, "", timers, &[page as u64 * 56], 0, &answer);
+    }
+}
+
+fn canonical_router(
+    trace: &str,
+    s: &Session,
+    raw: bool,
+    visits: &std::collections::BTreeMap<u64, u64>,
+    out: &[u8],
+) {
+    let mut text = Vec::new();
+    let mut facts = Vec::new();
+    if let Some(router) = s.route().and_then(|(routes, value)| routes.router(value)) {
+        facts.extend([
+            router.next,
+            router.tab.len() as u64,
+            router.tabs.len() as u64,
+        ]);
+        text.extend_from_slice(router.tab.as_bytes());
+        for tab in router.tabs {
+            facts.extend([tab.name.len() as u64, tab.stack.len() as u64]);
+            text.extend_from_slice(tab.name.as_bytes());
+            for entry in tab.stack {
+                facts.extend([
+                    entry.id,
+                    entry.url.len() as u64,
+                    entry.fragment.len() as u64,
+                ]);
+                text.extend_from_slice(entry.url.as_bytes());
+                text.extend_from_slice(entry.fragment.as_bytes());
+            }
+        }
+    }
+    let mut ids = vec![0; visits.len()];
+    for (&id, &rank) in visits {
+        ids[rank as usize] = id;
+    }
+    for (page, chunk) in out.chunks(56).enumerate() {
+        let mut answer = vec![out.len() as u64, ids.len() as u64, 0];
+        for b in chunk.chunks(8) {
+            let mut word = [0; 8];
+            word[..b.len()].copy_from_slice(b);
+            answer.push(u64::from_le_bytes(word));
+        }
+        record_bytes(
+            trace,
+            60,
+            &text,
+            &facts,
+            &[page as u64 * 56, raw as u64, 0],
+            0,
+            &answer,
+        );
+    }
+    for (page, chunk) in ids.chunks(7).enumerate() {
+        let mut answer = vec![out.len() as u64, ids.len() as u64, 0];
+        answer.extend_from_slice(chunk);
+        record_bytes(
+            trace,
+            60,
+            &text,
+            &facts,
+            &[page as u64 * 7, raw as u64, 1],
+            0,
+            &answer,
+        );
     }
 }

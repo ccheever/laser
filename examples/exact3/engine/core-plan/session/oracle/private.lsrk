@@ -699,3 +699,33 @@ pub fn test_cp_canonical_timer_bits() -> bool:
 	timers[0]=0
 	if cp_session_canonical_tail(s:, rows:, timers: timers.as_slice(), edit msg: msg.as_mut_slice())!=0: return false
 	return msg[0]==26 and msg[3]==timers[3] and msg[4]==0
+
+pub fn test_cp_canonical_route_ids() -> bool:
+	facets no_gc, fuel
+	var facts: FixedArray[u64,14]=fixed_new()
+	facts[2]=1
+	facts[4]=3
+	facts[5]=0xffffffffffffffff
+	facts[8]=5
+	facts[11]=0xffffffffffffffff
+	var msg: FixedArray[u64,10]=fixed_new()
+	msg[2]=1
+	if cp_session_canonical_routes(text: b"", facts: facts.as_slice(), edit msg: msg.as_mut_slice())!=0: return false
+	if msg[0]!=105 or msg[1]!=2 or msg[3]!=0xffffffffffffffff or msg[4]!=5: return false
+	msg[0]=1
+	msg[1]=0
+	msg[2]=1
+	if cp_session_canonical_routes(text: b"", facts: facts.as_slice(), edit msg: msg.as_mut_slice())!=0 or msg[3]!=5: return false
+	msg[0]=57
+	msg[1]=0
+	if cp_session_canonical_routes(text: b"", facts: facts.as_slice(), edit msg: msg.as_mut_slice())!=0: return false
+	if msg[3]!=1 or msg[6]!=0: return false
+	msg[1]=0
+	facts[13]=1
+	if cp_session_canonical_routes(text: b"", facts: facts.as_slice(), edit msg: msg.as_mut_slice())!=8: return false
+	facts[13]=0
+	facts[4]=4
+	if cp_session_canonical_routes(text: b"", facts: facts.as_slice(), edit msg: msg.as_mut_slice())!=8: return false
+	facts[4]=3
+	facts[2]=0
+	return cp_session_canonical_routes(text: b"", facts: facts.as_slice(), edit msg: msg.as_mut_slice())==8

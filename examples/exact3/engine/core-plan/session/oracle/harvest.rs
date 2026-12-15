@@ -40,6 +40,9 @@ fn record_bytes(
     );
 }
 fn launch(trace: &str, plan: &Plan, start: f64, column: bool) -> Option<Session> {
+    launch_at(trace, plan, start, column, "/")
+}
+fn launch_at(trace: &str, plan: &Plan, start: f64, column: bool, path: &str) -> Option<Session> {
     let links = if column {
         exact_core_link::dynamic(StyleColumn::Web)
     } else {
@@ -53,7 +56,7 @@ fn launch(trace: &str, plan: &Plan, start: f64, column: bool) -> Option<Session>
         needs as u64,
         u32::MAX as u64,
     ];
-    match exact_core_plan::boot_selected(plan, 1, Default::default(), "/", start, links) {
+    match exact_core_plan::boot_selected(plan, 1, Default::default(), path, start, links) {
         Ok(s) => {
             record(
                 trace,

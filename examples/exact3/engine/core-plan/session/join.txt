@@ -5,6 +5,7 @@ commands.lsrk
 names.lsrk
 sites.lsrk
 canonical.lsrk
+canonical_routes.lsrk
 timer_views.lsrk
 journal.lsrk
 frames.lsrk

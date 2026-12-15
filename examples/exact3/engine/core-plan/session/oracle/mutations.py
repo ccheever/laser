@@ -277,3 +277,18 @@ EDITS.update({
     "tail_armed": ("bits: armed, width: 1", "bits: armed^1, width: 1"),
     "tail_deadline": ("bits: timers[2*t+1], width: 8", "bits: timers[2*t], width: 8"),
 })
+
+EDITS.update({
+    "route_ids": ("if mapped==rank:", "if mapped!=rank:"),
+    "route_alias": ("==id: return as_u32(item)-1", "==id: return as_u32(item)"),
+    "route_selection": ("bits: as_u64(text[pos+i]), width: 1", "bits: as_u64(text[pos]), width: 1"),
+    "route_width": ("bits: as_u64(width), width: 8", "bits: as_u64(width), width: 4"),
+    "route_raw": ("if raw: cursor=", "if not raw: cursor="),
+    "route_epoch": ("bits: facts[0], width: 8", "bits: facts[1], width: 8"),
+    "route_tabs": ("bits: facts[2], width: 8", "bits: facts[1], width: 8"),
+    "route_depth": ("bits: count, width: 8)\n\t\tfor visit", "bits: count+1, width: 8)\n\t\tfor visit"),
+    "route_mapped": ("bits: as_u64(mapped), width: 8", "bits: facts[at], width: 8"),
+    "route_map": ("msg[3+as_u32(dest)]=facts[at]", "msg[3+as_u32(dest)]=as_u64(mapped)"),
+    "route_page": ("let dest=as_u64(rank)-offset", "let dest=as_u64(rank)"),
+    "route_trailing": ("if at!=facts.len or pos!=text.len", "if at!=facts.len and pos!=text.len"),
+})

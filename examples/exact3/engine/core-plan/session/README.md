@@ -420,5 +420,16 @@ Both operations return the full byte length, work increment and opaque
 marker in words 0–2. The remaining words hold the requested page packed
 little-endian, with zeros past the end. A native caller can request
 the entire output in one loan. The adapter supplies the slot value
-encoding from the plan and graph. The route and data sections and the
+encoding from the plan and graph. The data section and the
 scene traversal remain in Rust.
+
+Op 60 serializes a validated router. Supply consecutive bytes for
+the active tab, each tab name and each entry's URL and fragment.
+The argument words hold the next epoch, active name length and tab
+count, then each tab's name length and stack count, followed by
+its triples of visit id and the two string lengths. Empty loans
+represent the missing router. The message holds offset, raw epoch
+flag and output mode. Mode 0 returns bytes. Mode 1 returns the raw
+visit ids ordered by dense index, with the offset measured in ids.
+Words 0 and 1 return byte length and distinct id count in both modes.
+Rust projects the latter page into the public BTreeMap.
