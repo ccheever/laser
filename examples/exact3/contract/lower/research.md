@@ -383,3 +383,11 @@ projection initially rejected vendor/num as a directory. Only its
 manifest members now enter the row. The previous base 005 combined run
 ended during sites. The new full driver started on a separate copy at
 57ddbe47c with the joined dependency fix.
+
+The 116-file library passed 205 default and three ignored lowering
+tests, 177 default and two ignored exact-engine-origin tests and the
+separate spelling probe. Both default traces include computed_list.
+The operand and generated session traces reach other helpers and do
+not independently cover computed_list. See join_57ddbe47c in evidence.
+The literal-choice and text-box passes came later and are excluded
+from that integration result.
