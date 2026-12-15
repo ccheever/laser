@@ -654,3 +654,30 @@ The catalogue sweep repeat caught 39/40. The pool classifier can
 return 0 through 5 or u32::MAX, so the remaining comparison at 6 is
 equivalent. The setup repeat caught 33/40. The other seven changes
 are documented above.
+
+## Rigid sync development
+
+After the 08:39 merge, six files from the core provider changed. The
+324-file vendor snapshot matches the local origin at 74a884c05. In a
+separate development overlay, 43 debug model tests passed. Forty
+called model entries. The other three check reserved part IDs, the
+asset provider's colour refusal and compressed texture sampling on
+the device. The trace does not give those three cases direct credit.
+All 253 early-return checks failed as expected in the subsequent
+build with the group hash, layer index, motion and debug decisions.
+
+The first 208-edit sync run stopped on test_g3_refuse_180 with
+`Trap(Overflow { detail: "integer overflow: 4294967296 outside Scalar(U32) [0, 4294967295]" })`.
+The edit had disabled the full-count guard and overflowed the counter.
+The replacement falsely reports that adding to the full counter
+succeeded. The same test still requires an explicit refusal and checks
+the exact ordinary increment and decrement. Its input is unchanged.
+
+The first seeded arrival sweep rejected 29/40 changes. The repeat
+rejected 36/40 after adding version selection, short transfer and
+payload buffers, insufficient metadata, shutdown and search cases.
+Three equivalent changes remain at equality. When written equals
+the bound, subtraction returns zero. When either section is empty,
+the index check still refuses part or picture zero. The other change
+joins two capacity guards with AND. Separate shortages for order
+and slot storage are now in the repeat suite.
