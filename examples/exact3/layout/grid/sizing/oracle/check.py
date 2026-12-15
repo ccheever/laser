@@ -141,7 +141,7 @@ def mutations(prefix,suite):
 
     rows=Path("oracle/mutations.tsv").read_text().splitlines()
     start=len(evidence["commands"])
-    with ThreadPoolExecutor(max_workers=2) as pool:
+    with ThreadPoolExecutor(max_workers=3) as pool:
         rejected=list(pool.map(reject,enumerate(rows)))
     evidence["commands"][start:]=sorted(evidence["commands"][start:])
     return rejected
@@ -184,7 +184,7 @@ def targets(axes):
     error=run(laser,"build",src,*flags,reject=True)
     assert "LaserArena" in error
     src.write_text(bounded(kernel))
-    run(laser,"build",src,*flags,"--wasm-ld-arg","-z","--wasm-ld-arg","stack-size=1048576")
+    run(laser,"build",src,*flags,"--wasm-ld-arg","-zstack-size=1048576")
     count=int(run("node","oracle/wasm.js",output))
     assert count==len(axes.splitlines())
     return dict(arena_error=error.splitlines()[:2],bounded_axes=count,rows_per_array=32)

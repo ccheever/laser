@@ -40,6 +40,7 @@ use super::vector;
     (ex/'covers.inc').write_text('impl SpanKeys {'+section('coverage','    pub(crate) fn covers','fn prefix_key'))
     probe='use super::vector; use std::time::Duration;use exact_store_api::Batch;'
     probe+=section('../probe/rows','use exact_collection_api')
+    probe+=section('../probe/store','pub(super) enum Backend','pub(super) enum Operation')
     probe+=section('../probe/drive','fn token','fn page')
     probe+=section('../probe/output','pub(super) fn ns','pub(super) fn event')
     probe+=section('../probe/store','#[derive(Clone, Copy, Debug, Default','#[derive(Clone, Copy, Debug)]')
@@ -87,3 +88,13 @@ use super::vector;
     (ex/'reap.inc').write_text(planner+open('oracle/reap.rs').read())
     notice=open('oracle/notice.rs').read().replace('/*record*/',section('window/change','pub(super) struct Point','pub(super) fn diff'))
     (ex/'notice.inc').write_text(notice+open('oracle/adapter/record_loan.rs').read().split('    pub(crate) fn row(')[0]+'}\n')
+    lease=open('oracle/lease.rs').read()
+    for marker,start,stop in [('lease','struct Lease {','impl<S: Store>'),('open','    pub fn open_for(', '    pub fn move_to'),('move','    pub fn move_to(', '    /// Reads the accepted'),('credit','    /// Delivers pending','    fn prepare_view('),('issue','impl Lease {',None)]:
+        lease=lease.replace('/*'+marker+'*/',section('window/mod',start,stop))
+    (ex/'lease.inc').write_text(lease)
+    scan=open('oracle/reader.rs').read().replace('/*scan*/',section('window/read','    pub fn scan(', '    fn gap('))
+    (ex/'reader.inc').write_text(scan+open('oracle/adapter/record_loan.rs').read())
+    build=open('oracle/run.rs').read()
+    for marker,start,stop in [('view','const ROW_CAP','type Slot'),('aim','let amounts = [demand.before','        if let Some(view) = cached.filter'),('sizes','let visible = [0, 1].map', '    let mut bodies = reader.gather'),('near','fn near(', 'fn seek(')]:
+        build=build.replace('/*'+marker+'*/',section('window/run',start,stop))
+    (ex/'run.inc').write_text(build+open('oracle/adapter/record_loan.rs').read())

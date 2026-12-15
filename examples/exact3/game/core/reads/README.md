@@ -89,6 +89,6 @@ The two ignored measurements run separately. Their times are observations,
 and the unmodified tests report any missed performance bars.
 
 Production K totals 448 lines. The 142 private test lines and scaffolding
-are excluded from port counts. The oracle has 819 lines including the K
+are excluded from port counts. The oracle has 824 lines including the K
 replay and check driver. The adapter has 504 lines including 457 of Rust.
 Generated bindings and retained vector data are excluded from those totals.

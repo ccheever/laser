@@ -1,0 +1,3 @@
+pub fn door_serialize(id: u64, edit serializer: Serializer) -> u64:
+	facets no_gc
+	return serializer.serialize_u64(id)

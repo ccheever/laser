@@ -1,0 +1,5 @@
+fn digest_word(x: u32) -> u32:
+  return x
+
+fn ce_fields_identity(x: u32) -> u32:
+	return digest_word(x)

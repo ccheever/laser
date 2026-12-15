@@ -118,8 +118,14 @@ fn la_job_writes_applied(edit job: LaLayoutJob, edit fifo: Slice[u32], count, pe
 
 // A start snapshots the writes already queued. New writes cannot move the
 // boundary. The root is dispatched only once that snapshot is exhausted.
+// Busy has priority. Exhaustion is reported after the queued turn.
+fn la_job_start_status(active: bool, serial: u64) -> u32:
+	if active: return 1
+	if serial==0xffffffffffffffff: return 2
+	return 0
+
 fn la_layout_job_start(edit job: LaLayoutJob) -> bool:
-	if job.active: return false
+	if la_job_start_status(active: job.active, serial: job.serial)!=0: return false
 	job.serial=job.serial+1
 	job.left=job.queued_writes
 	job.batch=job.left!=0 or job.applying
@@ -302,3 +308,17 @@ fn la_job_frame_capacity(depth: u32) -> u32:
 	if depth>=0xffffffff/10: return 0
 	if depth>=0xffffffff/20: return 0xffffffff/10
 	return depth*2+1
+
+// Offset the result in 64 bits. Zero refuses a host count, including
+// values that would otherwise alias an empty or small container.
+fn la_job_count(value: u64) -> u64:
+	if value>0xffffffff: return 0
+	return value+1
+
+fn la_job_service_status(available, patched: bool) -> u32:
+	if available: return 0
+	if patched: return 1
+	return 2
+
+fn la_job_root_answer(ok, layout: bool) -> bool:
+	return ok and layout

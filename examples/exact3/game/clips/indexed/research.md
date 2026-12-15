@@ -14,15 +14,19 @@ Math, game data, core, asset and clips providers are unchanged copies. definitio
 
 The shared clips implementation costs more than the earlier inline sampler on this host. It copies endpoint lanes into generic interpolation and blend inputs even when one curve wins. Launching with comparable workloads and isolating those copies would be the next performance experiment. Correctness and use of shared providers took priority.
 
+## Input boundaries
+
+The private replay supplies a two-word metadata loan for an entry that requires three. It also names joint one in a single-node skeleton. Both must fail before touching a sentinel pose. A blend is reached only with one to three positive finite contributions. The shared provider cannot refuse those exact array lengths and weights.
+
 ## Baseline
 
 The workload is 4,000 linear samples of 64 nodes, summing the last rotation w bits. Six alternated release pairs in [oracle/bench.csv](oracle/bench.csv) have equal checksums. The timer covers the workload. Peak RSS covers the whole process including host initialization. Cargo release and optimized rustc are compared with Clang -O3 and contraction disabled. Shared-machine timings are descriptive.
 
 | Engine | Median ms | Range ms | Peak RSS range KiB |
 |---|---:|---:|---:|
-| Rust | 40.72 | 37.04–42.95 | 1536–2304 |
-| K | 117.80 | 101.78–145.57 | 1536–1536 |
+| Rust | 247.47 | 207.82–270.15 | 1536–2304 |
+| K | 575.72 | 511.27–615.65 | 1536–2304 |
 
 ## Recorded checks
 
-[Evidence](evidence.json) records 117 Rust comparisons in 2 groups. Optimized native, forced sanitizer checks and Pilot agreed. Node passed all 2 WebAssembly groups. The suite rejected 15 source mutations. Lean approved 736 sites with 494 residual sites on each target, including the joined providers. Residual sites retain runtime checks. The package has no local tests. Clips passed 99 tests and ignored four. No ignored result counts toward parity.
+[Evidence](evidence.json) records 117 Rust comparisons in 2 groups. Optimized native, forced sanitizer checks and Pilot agreed. Node passed all 2 WebAssembly groups. The suite rejected 17 source mutations. Lean approved 736 sites with 494 residual sites on each target, including the joined providers. Residual sites retain runtime checks. The package has no local tests. Clips passed 99 tests and ignored four. No ignored result counts toward parity.

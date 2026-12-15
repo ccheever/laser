@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 js/api/src/execution_mode.rs,385,src,complete,3,execution_mode.lsrk,All rows and contexts
 js/api/src/execution_mode_tests.rs,92,test,replayed,3,oracle/vectors.txt,All five cases
-js/api/src/lib.rs,392,src,partial,3,types.lsrk plan.lsrk decode.lsrk faults.lsrk dispatch.lsrk owner.lsrk,K config module dispatch and turn log. Generic factory VM Shape storage and typed views are host
+js/api/src/lib.rs,392,src,complete,3,types.lsrk plan.lsrk decode.lsrk faults.lsrk dispatch.lsrk owner.lsrk,K owns module config signatures log and effect protocol. Host supplies open factory VM and typed ABI projections
 js/api/tests/seeded.rs,158,test,replayed,3,oracle/vectors.txt,Original stub through owner and a differential trace

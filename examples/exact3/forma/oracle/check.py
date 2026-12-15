@@ -205,19 +205,23 @@ def replay(body, tests):
     result = json.loads(run(laser, "test", src, "--json"))
     assert result["ok"] and result["arms"] == arms and result["passed"] > 0
     stage.update(arms=arms, passed=result["passed"], refused=[])
-    for module, label, before, after in csv.reader(open(oracle / "mutations.tsv"), delimiter="\t"):
-        src = re.sub(r"(?m)^from .*\n", "", Path(f"core/{module}.lsrk").read_text())
-        assert body.count(src) == 1 and src.count(before) == 1 and before != after, label
-        mutant = work / (label + ".lsrk")
-        # Exercise each mutant with its complete replay suite, including all
-        # original vectors. Omit independent downstream suites from earlier modules.
-        split = tests.index("fn forma_read_design")
-        fmt = tests.index("fn forma_read_layout")
-        suite = {"grammar": tests[split:fmt], "fmt": tests[fmt:]}.get(module, tests[:split])
-        write(mutant, body.replace(src, src.replace(before, after)) + suite)
-        result = json.loads(run(laser, "test", mutant, "--json", reject=True))
-        assert result["arms"] == arms and result["failed"] and not result["ok"], result
-        stage["refused"].append(label)
+    import faults
+    with open(oracle / "mutations.tsv") as handle:
+        rows = list(csv.reader(handle, delimiter="\t"))
+    assert rows and len({row[1] for row in rows}) == len(rows)
+    split = tests.index("fn forma_read_design")
+    fmt = tests.index("fn forma_read_layout")
+    suites = {"base": tests[:split], "grammar": tests[split:fmt], "fmt": tests[fmt:]}
+    def part(module):
+        return re.sub(r"(?m)^from .*\n", "", Path(f"core/{module}.lsrk").read_text())
+    # Keep constants and the depth-limit mutant in literal, isolated programs.
+    isolated = {"selector_limit", "import_limit", "reimport_limit", "nested_limit"}
+    for name, suite in suites.items():
+        batch = [r for r in rows if (r[0] if r[0] in ("grammar", "fmt") else "base") == name]
+        separate = isolated.intersection(r[1] for r in batch)
+        expected = len(re.findall(r"(?m)^pub fn test_forma_", suite))
+        faults.exercise(sys.modules[__name__], body, suite, expected, batch, separate, part, name)
+    assert len(stage["refused"]) == len(rows)
 
 
 def wasm():
@@ -225,7 +229,7 @@ def wasm():
     for name in ["forma", "replay"]:
         dest = work / (name + ".wasm")
         data = json.loads(run(laser, "build", work / (name + ".lsrk"), "--release", "--lean",
-                              "--target=wasm32", "--wasm-ld-arg", "-z", "--wasm-ld-arg", "stack-size=1048576", "-o", dest, "--json"))
+                              "--target=wasm32", "--wasm-ld-arg", "-zstack-size=1048576", "-o", dest, "--json"))
         assert data["ok"]
         stage[name+"_bytes"] = data["wasm_bytes"]
     stage["tests"] = json.loads(run("node", oracle / "wasm.mjs", work / "replay.wasm"))
@@ -245,8 +249,10 @@ def stress(stock):
                    "--", "-Lnative="+str(abi), "-lstatic=forma")
         log = run(Path(os.environ["CARGO_TARGET_DIR"])/"release/examples/fuzz_grammar")
         write(work / "grammar-stress.log", log)
-        assert log.strip() == "36000 comparisons, 0 failures", log
-        stage["stress"] = {"seed": 1773, "inputs": 18000, "comparisons": 36000, "failures": 0}
+        matched = re.fullmatch(r"(\d+) comparisons, 0 failures", log.strip())
+        assert matched and int(matched[1]) >= 2_000_000, log
+        comparisons = int(matched[1])
+        stage["stress"] = {"seed": 1773, "inputs": comparisons // 2, "comparisons": comparisons, "failures": 0}
     finally:
         source.unlink()
 
@@ -268,14 +274,17 @@ def benchmark(stock):
             order.reverse()
         sample = {}
         for key in order:
-            cmd = ["/usr/bin/time", "-l", str(binary), key]
+            cmd = ["/usr/bin/time", "-l" if sys.platform == "darwin" else "-v", str(binary), key]
             stage["commands"].append(shlex.join(cmd).replace(str(target_dir), "$CARGO_TARGET_DIR"))
-            p = subprocess.run(cmd, capture_output=True, text=True, check=True)
+            p = subprocess.run(cmd, capture_output=True, text=True, check=True, env=dict(os.environ, LC_ALL="C"))
             ns, count, digest = map(int, p.stdout.split())
             if check is None:
                 check = count, digest
             assert check == (count, digest)
-            rss = int(re.search(r"(\d+)\s+maximum resident set size", p.stderr)[1])
+            if sys.platform == "darwin":
+                rss = int(re.search(r"(\d+)\s+maximum resident set size", p.stderr)[1])
+            else:
+                rss = 1024 * int(re.search(r"Maximum resident set size \(kbytes\):\s*(\d+)", p.stderr)[1])
             sample[key] = {"ns": ns, "rss_bytes": rss}
         samples.append(sample)
         print(json.dumps(sample), flush=True)

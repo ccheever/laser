@@ -1,0 +1,87 @@
+// Keep just the shots the current transition can use, even when every
+// inactive child must be stepped for its next turn.
+fn cam_fixed(s: CamState, shift: GMV2) -> CamShot:
+	var c=s.frozen
+	var l=c.lens
+	l.shift=gm_v2_add(a: l.shift, b: gm_v2_sub(a: shift, b: s.old_shift))
+	c.lens=l
+	c.cut=false
+	return c
+
+fn cam_switch(edit s: CamState, choice: u32) -> bool:
+	s.choice=choice
+	if not s.ready:
+		s.ready=true
+		s.live=choice
+		return false
+	if choice==s.live: return false
+	s.source=s.live
+	s.live=choice
+	if s.duration==0:
+		s.mixing=false
+		s.nodes=0
+		if s.fault==21: s.sticky=true
+		return true
+	s.fixed=s.mixing and s.fault!=23
+	if s.fixed:
+		s.frozen=s.last
+		s.old_shift=s.shift
+	if s.mixing and s.fault==22: s.nodes=s.nodes+1
+	else: s.nodes=1
+	s.mixing=true
+	s.elapsed=0
+	s.span=s.duration
+	s.easing=s.curve
+	return false
+
+fn cam_director(edit s: CamState, op: u32, a: Slice[u32], t: CamTick) -> u32:
+	facets fuel
+	let shift=cam_shift(t)
+	if s.phase==0:
+		if op==1 or not s.ready: return cam_ask(edit s:, phase: 1, slot: 0, request: 15)
+		s.choice=s.live
+	if s.phase==1:
+		if a[16]>=s.count or a[17]!=0: return 371
+		s.choice=a[16]
+	if op==1:
+		if s.phase==1:
+			s.cursor=0
+			s.choice=a[16]
+			if s.ready: s.choice=s.live
+			let prior=s.choice
+			let switch_cut=cam_switch(edit s:, choice: a[16])
+			s.tracking=switch_cut
+			s.choice=prior
+		else:
+			if s.slot==s.live: s.second=cam_input(a)
+			if s.slot==s.source: s.first=cam_input(a)
+		while s.cursor<s.count:
+			let i=s.cursor
+			s.cursor=i+1
+			if s.fault!=20 or i==s.choice or i==s.live or not s.has:
+				return cam_ask(edit s:, phase: 2, slot: i, request: 16)
+		if s.mixing:
+			let _=cam_advance(edit s:)
+		if not s.mixing: s.nodes=0
+	else:
+		if s.phase==0 or s.phase==1:
+			let dest=s.choice
+			if s.mixing and not s.fixed:
+				let src=s.source
+				return cam_ask(edit s:, phase: 3, slot: src, request: 17)
+			return cam_ask(edit s:, phase: 4, slot: dest, request: 17)
+		if a[15]==0: return 1
+		if s.phase==3:
+			s.first=cam_input(a)
+			let dest=s.live
+			return cam_ask(edit s:, phase: 4, slot: dest, request: 17)
+		s.second=cam_input(a)
+		s.projected=true
+	var shot=s.second
+	if s.mixing:
+		var src=s.first
+		if s.fixed: src=cam_fixed(s:, shift:)
+		shot=cam_mix(a: src, b: s.second, curve: s.easing, elapsed: s.elapsed, duration: s.span, nearer: s.fault!=13)
+	if op==1: shot.cut=shot.cut or s.tracking or s.sticky
+	s.shift=shift
+	return cam_publish(edit s:, op:, a:, shot:, moving: shot.moving, hook: true)

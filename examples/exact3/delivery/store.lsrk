@@ -104,3 +104,36 @@ pub fn del_stage_trust(owner: bool,digest: bool,root,boot_root,embedded_root,flo
   if floor<boot_floor or floor<active: return 2
   if time<boot_time or time<embedded_time: return 2
   return 0
+
+// Commit staging trust only inside the same transaction that observed
+// the previous state. 1 lock, 2 boot, 3 read trust, 4 accept, 5 success,
+// 6 stale trust, 7 I/O or verification failure.
+@export_abi
+pub fn del_commit_trust(done: u32,failed,same: bool) -> u32:
+  facets no_gc
+  if failed: return 7
+  if done==3 and not same: return 6
+  return done+1
+
+// Blob integrity refusals make an installed blob eligible for repair.
+// An I/O error is never evidence that a replacement is needed.
+@export_abi
+pub fn del_presence(done,status: u32) -> u32:
+  facets no_gc
+  if done==0: return 1
+  if status==1: return 4
+  if status!=0: return 5
+  return done+1
+
+@export_abi
+pub fn del_stage_visible(present: bool,epoch,installed: u64) -> bool:
+  facets no_gc
+  return present and epoch!=installed
+
+// Status 1 short/long, 2 wrong hash, 3 other. Receipt kind chooses
+// whether to expose the failure as a compatibility or manifest error.
+@export_abi
+pub fn del_receipt_error(compat: bool,status: u32) -> u32:
+  facets no_gc
+  if compat and (status==1 or status==2): return 4
+  return status

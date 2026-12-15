@@ -82,3 +82,46 @@ fn cl_tx_node_in(data: Slice[u8], tree: Slice[u32], node: u32, keys: Slice[u8]) 
   let id=tree[node*12+4]
   let n=cl_tx_size(data:, id:)
   return cl_tx_in(name: data.tail(id+4).take(n), keys:)
+
+// Syntax text associated with the recipe instructions. For label
+// templates the caller supplies the static side and leaves the dynamic
+// side empty. The same writer serves a literal or template suffix.
+@export_abi
+pub fn cl_tx_render(op: u32, left, right: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_text(left) or not cl_text(right): return CL_NONE
+  if op==4 or op==8 or op==9 or op==10:
+    var n=cl_put(edit dst:, pos: 0, part: left)
+    n=cl_put(edit dst:, pos: n, part: b", ")
+    return cl_put(edit dst:, pos: n, part: right)
+  if op==5 or op==12: return cl_put(edit dst:, pos: 0, part: b"__a11y_l")
+  if op==6 or op==13: return cl_put(edit dst:, pos: 0, part: b"__a11y_r")
+  if op==18: return cl_put(edit dst:, pos: 0, part: b"aria-hidden")
+  if op==19: return cl_put(edit dst:, pos: 0, part: b"true")
+  if op==20: return cl_put(edit dst:, pos: 0, part: b"aria-label")
+  if op==24: return cl_put(edit dst:, pos: 0, part: b"press")
+  if op==25: return cl_put(edit dst:, pos: 0, part: b"testId")
+  if op==26:
+    let n=cl_put(edit dst:, pos: 0, part: left)
+    return cl_put(edit dst:, pos: n, part: b"-delete")
+  if op==27:
+    let n=cl_put(edit dst:, pos: 0, part: b"ua:")
+    return cl_put(edit dst:, pos: n, part: left)
+  if op==29: return cl_put(edit dst:, pos: 0, part: b"swipeContent")
+  if op==30: return cl_put(edit dst:, pos: 0, part: b"primary-scroll-")
+  if op==31: return cl_put(edit dst:, pos: 0, part: b"navigationScroll")
+  if op==32: return cl_put(edit dst:, pos: 0, part: b"head")
+  if op==33: return cl_put(edit dst:, pos: 0, part: b"navigationBar")
+  if op==34: return cl_put(edit dst:, pos: 0, part: b"top")
+  if op==35: return cl_put(edit dst:, pos: 0, part: b"display")
+  if op==36: return cl_put(edit dst:, pos: 0, part: b"name")
+  if op==37: return cl_put(edit dst:, pos: 0, part: b"id")
+  if op==38: return cl_put(edit dst:, pos: 0, part: b"title")
+  if op==40: return cl_put(edit dst:, pos: 0, part: b"block")
+  if op==41: return cl_put(edit dst:, pos: 0, part: b"flex")
+  if op==42: return cl_put(edit dst:, pos: 0, part: b"none")
+  if op==43: return cl_put(edit dst:, pos: 0, part: b"text")
+  if op==44: return cl_put(edit dst:, pos: 0, part: b"button")
+  if op==45: return cl_put(edit dst:, pos: 0, part: b"scroll")
+  if op==46: return cl_put(edit dst:, pos: 0, part: b"@exact:id")
+  return CL_NONE

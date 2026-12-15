@@ -57,7 +57,7 @@ pub(super) fn init<const DATA: bool>(
     state: &mut State,
     questions: &BTreeMap<usize, exact_core_data::Question>,
 ) -> Result<(), String> {
-    if p.timers.is_empty() {
+    if k::cp_clocks_batch(p.timers.len() as u64, true, state.run.is_some()).unwrap() == 0 {
         return Ok(());
     }
     let mut slots = Vec::with_capacity(p.timers.len());
@@ -103,26 +103,39 @@ pub(super) fn gate_step<const DATA: bool>(
     questions: Option<&BTreeMap<usize, exact_core_data::Question>>,
     now_ms: f64,
 ) -> Result<Vec<TimerUpdate>, ActionError> {
-    if state.timers.is_empty() {
-        return Ok(Vec::new());
+    match k::cp_clocks_batch(state.timers.len() as u64, false, state.run.is_some()).unwrap() {
+        0 => return Ok(Vec::new()),
+        6 => return Err(ActionError::MissingRouter),
+        _ => (),
     }
-    let run = state.run.ok_or(ActionError::MissingRouter)?;
+    let run = state.run.unwrap();
     let mut updates = Vec::new();
-    for (index, (r, s)) in p.timers.iter().zip(&state.timers).enumerate() {
+    'rows: for (index, (r, s)) in p.timers.iter().zip(&state.timers).enumerate() {
         let f = flags(r);
         let mut scope = Image::<DATA>::new(state, changes);
         scope.questions = questions;
-        let mut gate = false;
-        if k::cp_clocks_requests(f, true).unwrap() & 1 != 0 {
-            gate = matches!(
-                run(&s.gate, p, &mut scope).map_err(ActionError::Trap)?,
-                Value::Bool(true)
-            );
-        }
-        let v = if k::cp_clocks_requests(f, gate).unwrap() & 2 != 0 {
-            run(&s.key, p, &mut scope).map_err(ActionError::Trap)?
-        } else {
-            Value::Unit
+        let mut phase = 0;
+        let mut gate_code = (0, 0);
+        let mut v = Value::Unit;
+        let mut failure = None;
+        let gate = loop {
+            let cmd =
+                k::cp_clocks_eval(f, phase, gate_code.0, gate_code.1, failure.is_some()).unwrap();
+            let code = match cmd & 255 {
+                1 => &s.gate,
+                2 => &s.key,
+                3 => break cmd & 256 != 0,
+                4 => continue 'rows,
+                5 => return Err(ActionError::Trap(failure.unwrap())),
+                _ => unreachable!(),
+            };
+            phase = cmd;
+            match run(code, p, &mut scope) {
+                Ok(Value::Bool(b)) if phase == 1 => gate_code = (3, u64::from(b)),
+                Ok(_) if phase == 1 => gate_code = (4, 0),
+                Ok(value) => v = value,
+                Err(err) => failure = Some(err),
+            }
         };
         let (tag, bits, text) = match &v {
             Value::Number(x) => (2, x.to_bits(), &[][..]),
@@ -208,10 +221,22 @@ pub(super) fn step<const DATA: bool, const SELECT: u32>(
     slot.project();
     let advanced = slot.words;
     let key = slot.text.clone();
-    let old = state.change_key.replace(nominal);
+    let mut frame = [0; 5];
+    assert_eq!(
+        k::cp_clocks_invoke(
+            &mut frame,
+            true,
+            state.change_key.is_some(),
+            state.change_key.unwrap_or_default().to_bits(),
+            nominal.to_bits()
+        ),
+        Ok(0)
+    );
+    state.change_key = (frame[3] != 0).then(|| f64::from_bits(frame[4]));
     let result = session.invoke(action, &[], Context::default(), |_, _| Ok(()));
+    assert_eq!(k::cp_clocks_invoke(&mut frame, false, false, 0, 0), Ok(0));
     if let Some(state) = session.state.as_mut() {
-        state.change_key = old;
+        state.change_key = (frame[3] != 0).then(|| f64::from_bits(frame[4]));
         let slot = &mut state.timers[index];
         assert_eq!(
             k::cp_clocks_finish(

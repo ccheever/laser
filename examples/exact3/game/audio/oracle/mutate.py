@@ -7,7 +7,36 @@ shared. A compile error or an unexpected trap does not kill a mutant.
 import os, re, subprocess
 from pathlib import Path
 
+# The two checked arithmetic mutants have a specified overflow result.
+# All others must return false on each of the three arms.
 cases = [
+    ('negative_zero','dc_zero','ga_facts','f64_from_bits(0x8000000000000000)','0.0'),
+    ('window','crossing_window','ga_crossings','if n==0: return -1.0','if n==0: return 0.0'),
+    ('release_counts','rate_floors','ga_profile','if not debug:', 'if debug:'),
+    ('audit_A','release_boundaries','ga_envelope','t>=fade','t>fade'),
+    ('audit_B','stereo_edges','ga_between','x+(y-x)*fraction','y+(x-y)*fraction'),
+    ('audit_C','source_reasons','ga_source_refusal','a[p+2]==1 and (a[p+5]&1)','a[p+2]==0 and (a[p+5]&1)'),
+    ('audit_D','level_thresholds','ga_levels','6..<10','6..<9'),
+    ('audit_E','pan_threshold','ga_spatial','0.000001','0.00001'),
+    ('audit_F','wrap_position','ga_frame','f.position+%ga_step','f.position+ga_step'),
+    ('audit_G','level_thresholds','ga_meter','a>ga_one','a>=ga_one'),
+    ('audit_H','level_thresholds','ga_levels','<ga_silent','<=ga_silent'),
+    ('audit_I','signal_states','ga_frame','8388608.0','8388607.0'),
+    ('audit_J','impact_0','ga_synthesize','0.45','0.46'),
+    ('audit_K','nan_seam','ga_facts',' or seam!=seam',''),
+    ('audit_M','pan_threshold','ga_distance_gain','seed==57','seed!=57'),
+    ('audit_N','rate_floors','ga_mixer','m[0]/1000, b: 1','m[0]/1000, b: 2'),
+    ('audit_O','release_boundaries','ga_release','length<left','length<=left'),
+    ('audit_P','release_boundaries','ga_envelope','b: length/2','b: length/3'),
+    ('audit_Q','signal_states','ga_frame','t>=ga_half','t>ga_half'),
+    ('audit_T','segment_edges','ga_frames_into','ga_sub(a: at, b: seg.start)','at-seg.start'),
+    ('audit_U','signal_states','ga_filter','y=state.high','state.high=y'),
+    ('audit_V','ramp_sources','ga_execute','m[b+3]=m[b+2]','m[b+3]=m[b+1]'),
+    ('audit_W','ramp_sources','ga_ramp','m[s+42]=m[s+40]','m[s+42]=m[s+39]'),
+    ('audit_X','rms_tie','ga_facts','if r>rms','if r>=rms'),
+    ('audit_Y','stereo_edges','ga_frame','a.base+i*stride','a.base+i*2'),
+    ('audit_Z','wrap_position','ga_frame','next: next or voice','next: next'),
+
     ('mode_count','modal_storage','ga_mode_bank','(material<<8)|i','(material<<8)|4'),
     ('prestart_fraction','track_before_start','gc_sampling_exact_track_fraction','return f64_to_f32(0.0)','return f64_to_f32(1.0)'),
     ('undo_extent','command_storage','ga_stream_room','(request[0]+as_u64(count))*2','request[0]*2'),
@@ -111,7 +140,18 @@ def run():
     path.write_text((s/'audio.lsrk').read_text()+'\n'.join(clones))
     r=subprocess.run([os.environ['LASER'],'test',path],text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
     (s/'mutants.log').write_text(r.stdout)
-    killed=set(re.findall(r'FAIL test_ga_mut_(\w+): pilot=Ok\(0\) arm1=`test_ga_mut_\w+ 0 0` arm2=`test_ga_mut_\w+ 0 0`',r.stdout))
+    killed=set(re.findall(r'FAIL test_ga_mut_(\w+): pilot=Ok\(0\) arm1=`test_ga_mut_\1 0 0` arm2=`test_ga_mut_\1 0 0`',r.stdout))
+    for name,value in [('audit_F','18446744073709551616'), ('audit_T','-1')]:
+        # Checked position addition and pre-start subtraction must overflow
+        # specifically, including the out-of-range mathematical value.
+        marker=f'test_ga_mut_{name}'
+        expected=f'arm1=`{marker} 2 0` arm2=`{marker} 2 0`'
+        if any(f'FAIL {marker}: pilot=Err("Trap(Overflow' in line and
+               f'integer overflow: {value} outside Scalar(U64)' in line and
+               expected in line for line in r.stdout.splitlines()):
+            killed.add(name)
+        else:
+            killed.discard(name)
     missing={row[0] for row in cases}-killed
     print('Three-arm mutation refusals',len(killed),'of',len(cases),flush=True)
     if missing:

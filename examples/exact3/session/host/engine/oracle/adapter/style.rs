@@ -89,10 +89,7 @@ impl Interim {
                 2 => {
                     self.call(Op::TakeCancelled)?;
                 }
-                3 => {
-                    self.about.design =
-                        exact_session_host::revision(&self.copy).map_err(internal)?
-                }
+                3 => self.about.design = revision(&self.copy).map_err(internal)?,
                 4 => url = reply!(self, Op::Url, Said::Url),
                 5 => return Ok((url, self.work()?)),
                 _ => return Err(other()),

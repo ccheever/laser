@@ -1,7 +1,7 @@
 # Core plan bytecode group
 
-Both assigned source files are complete at differential rung 2.
-The original Exact3 checkout and shared plan definitions are unchanged.
+Both assigned files have complete K implementations at differential
+rung 2. The integration check remains red on the pinned census.
 
 | Highest rung | Files | Rust lines |
 |---|---:|---:|
@@ -12,49 +12,66 @@ The original Exact3 checkout and shared plan definitions are unchanged.
 
 code.rs contributes 1,000 lines and queries.rs contributes 209.
 K owns scanning, admission decisions, value domains, dependency
-ordering and static queries over borrowed columns. Rust lends an
-admitted plan, buffers and callback implementations, then translates
-the returned values. orders.lsrk supplies DependencyOrder locally.
-The harness and adapter count separately from production coverage.
+ordering and static queries. Rust lends plan columns, buffers and
+callback implementations and converts the returned values. orders.lsrk
+implements DependencyOrder locally. No test files belong to this group.
 
-## Results
+## Compiler refresh
 
-- Native release and standalone Lean verification passed. Native
-  compilation approved 584 sites and retained 964 residual checks.
-- 2,474 Rust results replayed in 207 tests. All 207 passed on optimized
-  native, forced checks, Pilot and wasm32. Four further private tests
-  raised this to 211/211 on those same targets. The vectors sample
-  fixtures and boundaries. They do not isolate every Rust test input.
-- The checks refused 26/26 main and 7/7 supplemental mutations.
-  The initial kmutate sample caught 25/30. Tests added for the other
-  five now refuse those edits. The mutation sets overlap.
-- The unmodified stock and K-backed tests each recorded 457 passes and
-  one failure in exact-core-plan, plus 35 passes and 17 ignored in
-  exact-core-cost. Every named outcome and the census bytes matched.
-- The repository gate passed all four steps including 22/22 caps tests.
-- Seven optimized scan pairs had matching checksums. Median paired
-  K time was 1.485 times Rust, with wide variation. The K result loan
-  used 12,304 bytes. Combined process peak RSS was 1,998,848 bytes.
+- The release library and standalone Lean verification passed with
+  compiler 2f0700f0. Native compilation approved 592 sites and retained
+  963 residual checks.
+- Rust 1.100.1 reproduced all 3,358 committed results, including 3,091
+  operations on 410 plan projections, 149 scans, 94 guard calls and
+  24 guard flows. All 463 tests passed on optimized native, forced
+  checks with sanitizers, Pilot and wasm32. With four additional
+  private tests, 467/467 passed on each target. This is a sample of
+  fixtures and boundaries. It does not isolate every Rust test input.
+- The refresh fixed a resource query where equal UTF-8 names had
+  different pool indices. A test case with one row filtered
+  out now returns the first matching index. Alias tests also check
+  short and long spans and mismatches at both ends.
+- All 26 main and seven supplemental named faults failed replay.
+  kmutate sampled 40 changes in each of ten files. The first sweep
+  caught 293/400. Of the 107 survivors, 105 gained tests and two
+  have equivalence arguments in mutation-survivors.tsv. A second
+  query sweep caught 39/40, and a test now catches the remaining edit.
+  The final check rejected 108/108 exact edits, including alternate
+  sites for two ambiguous lines. These samples overlap.
+- All seven release scan pairs matched checksums. The median paired
+  K time was 1.473 times Rust. K used a 12,304-byte result loan.
+  The combined process peaked at 1,998,848 bytes RSS.
+- The repository gate passed all four steps, including 22/22 budget
+  tests and 1,637 reference checks with zero errors or unchecked
+  references.
 
 ## Blockers
 
-1. Both Cargo runs exited 101 at tests/census.rs:344 in
-   app_and_declared_fixture_plans. The group check exited 1.
-   The pinned ledger expects 81 apps and 101 plans. Both runs found
+1. Both unmodified stock and K-backed Cargo runs recorded 457 passes
+   and one failure in exact-core-plan, plus 35 passes and 17 ignored
+   in exact-core-cost. Every named outcome and the census bytes
+   matched. Both runs exited 101 at tests/census.rs:344 in
+   app_and_declared_fixture_plans. The group check exited 1. The
+   pinned ledger expects 81 apps and 101 plans. Both runs found
    83 and 103, including frame and web-fixture/routes/appearance.
-   The failure below prevents rung 3.
+   This failure prevents rung 3.
 
    ```
    census differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger
    ```
 
-2. The shared ten-group library at 404779dbb lacks base_read_decimal,
-   base_padded and PLAN_CODE_LAYOUT. It fails identically without
-   bytecode. Index, bytecode and session built together. With the
-   missing providers added in scratch, the ten-group release library
-   built with 1,642 approved and 1,798 residual Lean sites. NOTES.md
-   gives the lead the tested order. No shared files were edited.
+2. The shared parent coverage.csv has duplicate entries for
+   both paths. The group coverage.csv and parent now agree on status.
+   NOTES.md asks the lead to remove the parent copies under R6.
 
-The bytecode directory contains coverage.csv, evidence.json for the
-main run, mutation-followup.json for the extended replay, baseline.txt
-for raw timings, and research.md for reproduction details and limits.
+3. At 9a723f226 the parent join rejects SC_NONE from sites and native
+   even when bytecode is omitted. The same two groups also define
+   sc_flag. Choosing one copy exposes missing decimal, layout and
+   radix definitions. The corrected scratch graph passed all seven
+   steps, including verification, both owners and full linking.
+   NOTES.md records the exact manifest selections for the lead.
+   No shared file was edited by this lane.
+
+The bytecode directory holds coverage.csv, evidence.json for the full
+check, research.md for reproduction and limits, baseline-refresh.txt
+for raw scan timings and join-probe-synced.json for the scratch build.

@@ -1,9 +1,3 @@
-const SC_NONE: u32=4294967295
-fn sc_flag(on: bool, mask: u32) -> u32:
-	if on: return mask
-	return 0
-
-
 // Bits follow the predicates in src/node.rs, skipping the size result.
 @export_abi
 fn sc_node(id: u32) -> u32:
@@ -29,5 +23,3 @@ fn sc_computed(value,other: u32) -> u32:
 		if value==0: return 3
 		if value==4: return 1
 	return value
-
-
