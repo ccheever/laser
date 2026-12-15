@@ -1,6 +1,4 @@
-// Caller gives the opcode name from the canvas table and a quoted
-// source for duplicate-source errors. Arbitrary Rust Debug quoting stays
-// at that boundary. Other numeric and text assembly belongs here.
+// K resolves the opcode and quotes the source before assembling errors.
 fn cp_append(edit dst: Slice[u8],at: u32,s: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	if at>dst.len or s.len>dst.len-at: return 4294967295
@@ -140,3 +138,67 @@ pub fn cp_display(tag: u32,reason: Slice[u8],cap: u64,edit dst: Slice[u8]) -> u3
 		p=cp_decimal(edit dst:,at: p,x: cap)
 		return cp_append(edit dst:,at: p,s: b"; supply smaller images or draw smaller shadow blurs")
 	return p
+
+// Each little-endian transition toggles Rust's Unicode escape flag.
+fn cp_escape(x: u32) -> bool:
+	facets no_gc, fuel
+	var lo=0
+	var hi=cp_escapes.len/4
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		if cp_escapes.read_u32_le(mid*4)<=x: lo=mid+1
+		else: hi=mid
+	return (lo&1)!=0
+
+fn cp_quote(src: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if base_validate(src)!=as_u64(src.len): return 4294967295
+	var p=cp_append(edit dst:,at: 0,s: b"\x22")
+	var at=0
+	let digits=b"0123456789abcdef"
+	while at<src.len:
+		let pair=base_scalar(s: src,at:)
+		let x=as_u32(pair)
+		let end=as_u32(pair>>32)
+		if x==34 or x==92 or x==9 or x==10 or x==13 or x==0:
+			if p>dst.len or dst.len-p<2: return 4294967295
+			dst[p]=92
+			var c=x
+			if x==0: c=48
+			if x==9: c=116
+			if x==10: c=110
+			if x==13: c=114
+			dst[p+1]=as_u8(c)
+			p+=2
+		else if cp_escape(x):
+			p=cp_append(edit dst:,at: p,s: b"\x5cu{")
+			var shift=20
+			while shift>0 and (x>>shift)==0:
+				shift-=4
+			while true:
+				if p>=dst.len: return 4294967295
+				dst[p]=digits[(x>>shift)&15]
+				p+=1
+				if shift==0: break
+				shift-=4
+			p=cp_append(edit dst:,at: p,s: b"}")
+		else:
+			p=cp_append(edit dst:,at: p,s: src.tail(at).take(end-at))
+		if p==4294967295: return p
+		at=end
+	return cp_append(edit dst:,at: p,s: b"\x22")
+
+@export_abi
+pub fn cp_label(code,op: u32,src: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if code==32: return cp_quote(src:,edit dst:)
+	if canvas_arity(op)==255: return 0
+	var start=0
+	for i in 0..<op:
+		while canvas_OP_NAMES[start]!=32:
+			start+=1
+		start+=1
+	var stop=start
+	while stop<canvas_OP_NAMES.len and canvas_OP_NAMES[stop]!=32:
+		stop+=1
+	return cp_append(edit dst:,at: 0,s: canvas_OP_NAMES.tail(start).take(stop-start))

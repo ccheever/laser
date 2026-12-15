@@ -10,7 +10,7 @@ Rust call boundary have separate costs. Shipping Rust remains in place.
 
 ## Sources and baseline
 
-Snapshot 005 supplies strict UTF-8 validation, search and decimal support.
+Snapshot 006 supplies strict UTF-8 validation, search and decimal support.
 engine/cost supplies its byte writers and law. The modules list joins
 unmodified files because ec_put and ec_uint are private. Each source step
 validates before writing. Press replaces the first occurrence, all other
@@ -35,13 +35,14 @@ from before this separation.
 The observer builds a second copy of tests/judge.rs as an example to
 intercept both judge callbacks, keeping the real crate unchanged. Its
 27 distinct four-size groups give ordered bracket errors. Pilot compares
-the error class, size and attempt. The native observer compares text
+the error class, size, attempt and exact refusal text. The native observer compares text
 and duplicates, including floating ratios. With tracing enabled each
 series produces two additional five-word records. They carry the four
 readings even on success. This restored the per-bracket printout, which
-was missing from the first adapter. All 5,197 lines matched. The bulk bound specializes
-the Rust power of twelve to exponent one because each adjacent ratio is
-exactly ten. No general power function is needed. The Rust Notes match
+was missing from the first adapter. All 5,197 lines matched. The
+bulk bound specializes the Rust power of twelve to exponent one because
+each adjacent ratio is exactly ten. The check compares all three pairs
+with libm 0.2.16. Both log10 and powf also agreed exactly on Linux. The Rust Notes match
 runs against a recorder as well as both actual engines. The recorder
 checks order and payload selection. The engine run checks lines, URLs
 and frame verdicts. Pilot checks body fingerprints through ten rows,
@@ -55,8 +56,9 @@ length on success. A second map indexes the current items. The adapter
 still allocates the backing vectors, reconstructs the ordinal map for
 generic scene projection and formats Debug values. K rewrites embedded
 references, mergesorts UTF-8 lines by index, finds differences, selects
-the first worst coordinate and supplies the seven points per axis. The
-host still traverses control origins and queries the snapshots. A separate
+the first worst coordinate and supplies the seven points per axis. K
+accumulates absolute origins from raw child ranges and parent indices.
+The host still queries both snapshots and projects typed sides. A separate
 Linux probe removes the macOS guard from a copy of the two comparison
 tests to exercise both branches. The original files stay untouched.
 
@@ -68,11 +70,21 @@ LayoutDriver future stay in the host. A launch with the baseline argument
 exercises the immediate return only. Host executable layout, launch
 instructions and the release size policy are unmeasured.
 
-The build requests all eight products by stem, source and transformation.
+K emits 44 ordered build requests for all eight products by stem, source
+and transformation. The oracle compiles the original build body against
+recording file and dependency calls. A separate recorder captures 63
+normal and faulted example runs plus 12 launch paths. The actual runs
+use the real compiler products. The host binds the const generic types
+using stems and layout tags obtained from K. Each example requests
+decoding, construction, open and acknowledgement at run time. The Notes
+option parser defaults a missing variable to three and refuses a present
+invalid number. A million generated options use Rust usize parsing as the
+reference. Real launch process accounting still needs the target host.
+
 The real Contract compiler, path resolver, plan codec and link emitter
 remain dependencies in the harness. K does not implement a replacement
-plan compiler. At the merge the core-link K port supplied an image scan
-only. No corresponding callable emit, DYNAMIC admission, Plan::decode of
+plan compiler. At the merge the core-link K port supplied some layout, mask
+and data helpers. No corresponding callable emit, DYNAMIC admission, Plan::decode of
 these assets, CoreEngine product factory or Snapshot::hit is used from K.
 These opaque operations are requested from stock dependencies. In
 particular, lib.rs retains decode, admission, compile_path, public Rust
@@ -92,7 +104,7 @@ counter bound, fixture or test in the reference was changed.
 
 The paired grid run in baseline.txt alternates process order and uses
 10,000 passes over the same 166 binary64 pairs. The checksum was 1,810,000
-for each run. The two median times were 28.98 ms for Rust and 20.66 ms
+for each run. The two median times were 36.25 ms for Rust and 33.57 ms
 for K. Both processes reported 12,288 KiB maximum RSS. Process peaks
 include launch overhead and may include the parent process high water
 mark. Ten pairs on a shared machine with no separate noise control cannot
@@ -113,17 +125,19 @@ and adapter path with the pinned Rust allocator.
 
 ## Local helpers and evidence limits
 
-Base snapshot 005 supplies the map, numeric and UTF-8 helpers in
+Base snapshot 006 supplies the map, numeric and UTF-8 helpers in
 vendor/base. The byte and law helpers are from engine/cost. The
 viewport is from engine/api alongside its original model and types.
 No shared type was redefined. The local cc_member and cc_kinds build the
 phase object in sorted key order and cc_body writes the Rows array.
-The adapter converts the returned phase object to the public serde_json
-Value. The K library has no serde dependency. The preorder index,
+cc_kind_field supplies each present key to the adapter, which constructs
+the public serde_json Value from K field names and amounts without a
+Rust parser or serde derive. The K library has no serde dependency. The preorder index,
 merge sort over string ranges, first difference, counter field scanner
 and source replacement are local. They use borrowed storage. The
-adapter owns vectors and the original engine capability slots. The K
-entry points assume slice sizes and indices representable as u32.
+adapter owns vectors and the original engine capability slots. A K cycle request controls whether Notes reuses its engine. The
+Rows reply cycle includes its final read even for zero repetitions.
+The K entry points assume slice sizes and indices representable as u32.
 Malformed source anchors give a refusal. The exact Rust panic text
 is not part of the K status and is not compared.
 
@@ -132,7 +146,9 @@ mask, and bounded, sorted, refusal and short-buffer probes. The native
 generated corpus compares eight million source inputs including errors
 against the source module. A further million generated text inputs
 test the counter, renumbering, ordering, difference and held suffix
-helpers against computed expectations. Those composite probes are
+helpers against computed expectations. A further three million probes
+cover phase names, launch arguments and schedule names. The schedule
+expectations use the committed trace harvested from Rust. Those composite probes are
 separate from crate differential results. The 48 native schedules
 compare lines, URLs and frame verdicts. The recorder supplies the
 16 independent expected action sequences. Neither the engine nor
@@ -140,18 +156,25 @@ host scheduling of callbacks runs under Pilot or Wasm.
 
 An early cheapest-sample test had its minimum in the first eligible
 slot. A seeded always-false improvement condition survived. The replay
-now also requires a later slot to win. Two remaining seeded changes
-are ties. The merge end is already n when the two expressions coincide,
-and the decoder minimum on equal instructions returns the same integer.
-See mutation-survivors.tsv. Eight mutations per module is a sample.
+now also requires a later slot to win. Other additions distinguish Rows work from Notes input, delimit
+window visibility at a collapsed target, exercise an insertion beyond
+the tail and check the last byte of a formatted refusal. A phase mutant
+exposed an unbounded collision loop. The replacement probes at most one
+table. See mutation-survivors.tsv for equivalent substitutions. The
+check samples up to forty changes in each complete implementation file
+and eight in each remaining module. The mutation runner joins an
+implementation with the transitive callees of its matching tests,
+including generated replays of the committed vectors.
 The bypass control substitutes early returns for generated runtime
 calls in a separate Cargo feature. This must change the observations
 or fail a running example. The build script still needs real products.
 
 The Linux probes run the peak test's child operations and exercise
 press, reply, tail insert, move and typing for two turns at 10,000.
-This does not reproduce the timed hold, the macOS launch, linker or
-peak policy, or the deciding and law readings. Test files with such
+A separate copy of the deciding tests exercises the full timed holds.
+The counter-free deciding and product checks in those copies exercise
+their own helper logic. The macOS launch, linker and peak policy and
+the deciding and law readings are unavailable. Test files with such
 gaps remain partial or untouched. There is no dependent manifest for
 rung 3. No shipping implementation was changed.
 
@@ -163,8 +186,8 @@ and table cases and the release-only heap test. For counted cases
 --show-output retains the individual work arrays even on success.
 The native reference and adapter must produce identical COUNTED, TABLE
 and LAW records. The test process exit codes are recorded separately.
-A match to a failing oracle is still a failure. The supplementary Linux
-comparison probe drops only the platform guard in its own copy.
+A match to a failing oracle is still a failure. The supplemental Linux probes remove the macOS guards only in
+separate copies. Their counts are subtracted from the ordinary suite.
 
 The scripts trim workspace membership in scratch and use the pinned lock
 subset from engine/cost. The wrapper strips debug information for the
@@ -172,6 +195,40 @@ package under test to keep the duplicate builds within the local disk.
 Generated and pinned Rust bodies left in the staged crate are excluded
 from implementation counts. In particular these builds do not supply a
 release-size comparison of linked products. The source ledger counts
-files at their highest evidenced rung, even for partial rows. Seven
-files have differential evidence and two of those have complete K
-ownership. The rest of the crate cannot be substituted today.
+files at their highest evidenced rung, even for partial rows. Seventeen
+files reach differential evidence, including twelve complete rows, one
+entry adapter, two partial implementations and two replayed test files.
+Five source files remain partial. The integration gaps are isolated in
+repro/ and quantified in the lane BLOCKERS.md.
+
+## Compiler audit
+
+On 2f0700f0 the native and Wasm joins reject duplicate declarations before
+lowering. The compiled library checks calls against the full join. Dynamic
+byte comparisons use bounds derived from the suffix or validated line
+ranges. Replay includes distinct same-length needles and non-ASCII text.
+The mixed f32 test exercises binary32 rounding. There is no Slice[i64]
+in the implementation. The largest joined tests also ran under Node.
+A hyphen in a negative probe stem broke emitted C declarations. The probe
+now uses an underscore. In the adapter, public generic engine handles and
+borrowed driver futures remain the main source of friction. Requests
+allow closed operations to be selected by K but the host must retain
+their typed objects, perform observer calls, and resolve capability loans.
+
+## Audit follow-up
+
+The compiler update preserved the source and option refusals. The latest
+base copy is snapshot 006, including its unchanged public radix API.
+The new helpers for link selection do not supply a plan emitter or
+admission check. K selects the final positioned scroll in the turn
+journal, keeps the worst accepted frame class, requests each scene
+comparison and formats the first frame failure. The Rust adapter still
+projects event payloads, owns the applied snapshots and formats their
+scene-specific diagnostics.
+
+A collision test initially checked only the number of unique node IDs.
+A mutant stored a duplicate in the second slot and lost the colliding
+ID, keeping the count unchanged. The test now checks the exact two
+occupants across wraparound. Another case exercises a root filling its
+stack and ordinal history exactly. The empty root list with a live item
+must fail before popping the stack.

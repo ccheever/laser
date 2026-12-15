@@ -1,0 +1,79 @@
+// Completion of a requested operation drives loading. The second word
+// is the current index in the wanted list lent by the session.
+@export_abi
+pub fn gn_shelf(previous: u32, ok, debug, seed: bool, edit state: Slice[u32]) -> u32:
+	if state.len<3: return 15
+	if previous==0:
+		state[1]=0
+		state[2]=0
+		return 1
+	if previous>=9: return 15
+	if previous==8 or (not ok and (previous==5 or previous==7)):
+		if debug: return 9
+		return 14
+	if not ok:
+		if previous==6: return 8
+		return 13
+	if previous==3 and debug and seed: state[2]=1
+	if previous==7:
+		if state[1]>=state[0]: return 15
+		state[1]=state[1]+1
+	if previous==7 or previous==5:
+		if state[1]==state[0]: return 12
+		return 6
+	return previous+1
+
+@export_abi
+pub fn gn_shelf_origin(id: u64, facts, args: Slice[u8], edit dst: Slice[u8]) -> u64:
+	let n=16+as_u64(facts.len)+as_u64(args.len)
+	if n>as_u64(dst.len): return n
+	for i in 0..<4:
+		dst[i]=0
+		dst[12+i]=as_u8(facts.len>>(i*8))
+	dst[0]=1
+	for i in 0..<8: dst[4+i]=as_u8(id>>(i*8))
+	for i in 0..<facts.len: dst[16+i]=facts[i]
+	let start=16+facts.len
+	for i in 0..<args.len: dst[start+i]=args[i]
+	return n
+
+@export_abi
+pub fn gn_record_path(digest: u64, edit dst: Slice[u8]) -> bool:
+	if dst.len<24: return false
+	let prefix=b"records/"
+	for i in 0..<8: dst[i]=prefix[i]
+	for i in 0..<16:
+		dst[23-i]=BASE_HEX[as_u32((digest>>(i*4))&15)]
+	return true
+
+// Both inputs are UTF-8 from str. A valid catalogue starts each line
+// with 16 ASCII hex digits, then a separator and the source filename.
+@export_abi
+pub fn gn_source_file(paths, refusal: Slice[u8], edit span: Slice[u32]) -> bool:
+	facets fuel
+	if span.len<2 or refusal.len<16: return false
+	var pos: u32=0
+	while pos<paths.len:
+		let start=pos
+		while pos<paths.len and paths[pos]!=10: pos=pos+1
+		var end=pos
+		if pos<paths.len:
+			if end>start and paths[end-1]==13: end=end-1
+			pos=pos+1
+		if end-start>17:
+			let key=paths.tail(start).take(16)
+			for i in 0..<refusal.len-15:
+				if refusal.eq_at(i,key):
+					span[0]=start+17
+					span[1]=end
+					return true
+	return false
+
+@export_abi
+pub fn gn_premultiply(edit rows: Slice[u8]) -> unit:
+	facets fuel
+	for i in 0..<rows.len/4:
+		let at=i*4
+		let alpha=as_u32(rows[at+3])
+		for c in 0..<3:
+			rows[at+c]=as_u8(as_u32(rows[at+c])*alpha/255)

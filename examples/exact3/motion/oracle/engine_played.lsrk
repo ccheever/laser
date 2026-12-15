@@ -121,6 +121,8 @@ pub fn test_motion_engine_played() -> bool:
 
 @export_abi
 pub fn test_motion_player_refusal() -> bool:
+	// An unobserved slot can release its stale played key only.
+	if motion_play_retire(observed: false, running: false, done: false)!=MOTION_ENGINE_UNPLAY: return false
 	if motion_engine_play_transition(owned: true, running: true, ready: true)!=0: return false
 	if motion_engine_play_transition(owned: false, running: true, ready: false)!=0: return false
 	if motion_engine_played_path(played: false, running: true, tracked: true): return false

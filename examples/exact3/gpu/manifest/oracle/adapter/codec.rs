@@ -1,3 +1,23 @@
+const LIMIT: u128 = u32::MAX as u128 - 1;
+pub(crate) fn checked_pack<T: Value>(v: &T) -> Result<Vec<u8>, String> {
+    if v.extra() + 8 > LIMIT {
+        return Err("manifest arena exceeds portable slice limit".into());
+    }
+    crate::bridge::run(31, T::ID, &arena(v))
+}
+pub(crate) fn checked_list<T: Value>(values: &[T]) -> Result<Vec<u8>, String> {
+    if T::list_bytes(values) + 8 > LIMIT {
+        return Err("manifest arena exceeds portable slice limit".into());
+    }
+    let mut a = vec![0; 8];
+    let x = T::list(values, &mut a);
+    set(&mut a, 0, x);
+    crate::bridge::run(31, 64 + T::ID, &a)
+}
+pub(crate) fn checked_unpack<T: Value>(wire: &[u8]) -> Result<T, String> {
+    let a = crate::bridge::run(32, T::ID, wire)?;
+    Ok(T::get_value(&a, slot(&a, 0)))
+}
 pub(crate) fn pack<T: Value>(v: &T) -> Vec<u8> {
     crate::bridge::run(31, T::ID, &arena(v)).unwrap()
 }

@@ -1,0 +1,40 @@
+// The plan lends node spans and three words per binding (field, start,
+// length). Cursor words are node, next local binding, string and style.
+// Start with zeros. A string request (1) must be completed with exactly
+// that borrowed value. Publish background (2) or text (3) at the cursor's
+// node. Zero ends the walk, SC_NONE invalidates the entire result.
+@export_abi
+fn ce_colour_issue(nodes, bindings: Slice[u32], code, raw: Slice[u8], edit cursor: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if cursor.len<4 or nodes.len%2!=0 or bindings.len%3!=0: return SC_NONE
+	let count=nodes.len/2
+	let slots=bindings.len/3
+	if cursor[0]>count: return SC_NONE
+	if cursor[3]!=0:
+		let style=cursor[3]
+		cursor[3]=0
+		let tag=ce_issue_tag(id:style,raw:)
+		if tag!=0: return tag+1
+	let first=cursor[0]
+	for i in first..<count:
+		let start=nodes[2*i]
+		let n=nodes[2*i+1]
+		if start>slots or n>slots-start or cursor[1]>n: return SC_NONE
+		let local=cursor[1]
+		for j in local..<n:
+			let at=3*(start+j)
+			let field=bindings[at]
+			let p=bindings[at+1]
+			let size=bindings[at+2]
+			if field>131071 or p>code.len or size>code.len-p: return SC_NONE
+			let id=field&65535
+			let requested=ce_literal_id(style:field>=65536,id:,code:code.tail(p).take(size))
+			if requested==0: continue
+			cursor[0]=i
+			cursor[1]=j+1
+			cursor[2]=as_u32(requested-1)
+			cursor[3]=id
+			return 1
+		cursor[1]=0
+	cursor[0]=count
+	return 0

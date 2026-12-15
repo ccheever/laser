@@ -1,0 +1,6 @@
+// Data slots have a shape function determined by the caller's receipt type.
+record PsField:
+	tag: u32
+	shape: fn() -> u32
+pub fn ps_shape(field: PsField) -> u32:
+	return field.shape()

@@ -1,0 +1,23 @@
+file	line	class	was	became	result	source
+browser.lsrk	3	1	and	or	refused	return width>0 and height>0 and width<=limit and height<=limit
+browser.lsrk	3	1	>	>=	refused	return width>0 and height>0 and width<=limit and height<=limit
+browser.lsrk	3	1	<=	<	refused	return width>0 and height>0 and width<=limit and height<=limit
+browser.lsrk	3	1	and	or	refused	return width>0 and height>0 and width<=limit and height<=limit
+browser.lsrk	3	1	>	>=	refused	return width>0 and height>0 and width<=limit and height<=limit
+browser.lsrk	3	1	<=	<	refused	return width>0 and height>0 and width<=limit and height<=limit
+browser.lsrk	3	1	and	or	refused	return width>0 and height>0 and width<=limit and height<=limit
+browser.lsrk	3	3	0	1	refused	return width>0 and height>0 and width<=limit and height<=limit
+browser.lsrk	3	3	0	1	refused	return width>0 and height>0 and width<=limit and height<=limit
+browser.lsrk	7	1	and	or	refused	return present and width==tw and height==th and fmt==0 and (usage&1)!=0
+browser.lsrk	7	1	==	!=	refused	return present and width==tw and height==th and fmt==0 and (usage&1)!=0
+browser.lsrk	7	1	and	or	refused	return present and width==tw and height==th and fmt==0 and (usage&1)!=0
+browser.lsrk	7	1	!=	==	refused	return present and width==tw and height==th and fmt==0 and (usage&1)!=0
+browser.lsrk	7	1	and	or	refused	return present and width==tw and height==th and fmt==0 and (usage&1)!=0
+browser.lsrk	7	1	==	!=	refused	return present and width==tw and height==th and fmt==0 and (usage&1)!=0
+browser.lsrk	7	1	and	or	refused	return present and width==tw and height==th and fmt==0 and (usage&1)!=0
+browser.lsrk	7	1	==	!=	refused	return present and width==tw and height==th and fmt==0 and (usage&1)!=0
+browser.lsrk	7	2	&	|	refused	return present and width==tw and height==th and fmt==0 and (usage&1)!=0
+browser.lsrk	7	3	0	1	refused	return present and width==tw and height==th and fmt==0 and (usage&1)!=0
+browser.lsrk	7	3	0	1	refused	return present and width==tw and height==th and fmt==0 and (usage&1)!=0
+browser.lsrk	7	3	1	0	refused	return present and width==tw and height==th and fmt==0 and (usage&1)!=0
+browser.lsrk	7	3	1	2	refused	return present and width==tw and height==th and fmt==0 and (usage&1)!=0

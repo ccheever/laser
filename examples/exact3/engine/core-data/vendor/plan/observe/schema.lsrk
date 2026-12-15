@@ -33,7 +33,7 @@ pub fn obs_schema(types, fields, slots: Slice[u32], names: Slice[u8], edit buf: 
 		while true:
 			if depth>64: return 2
 			let ty=ids[depth]
-			if ty>=types.len/7: return 0
+			if ty>=types.len/7: return 3
 			let t=ty*7
 			let m=ty*33
 			if stages[depth]==0 and memo[m]==0:
@@ -59,6 +59,7 @@ pub fn obs_schema(types, fields, slots: Slice[u32], names: Slice[u8], edit buf: 
 					pos+=4
 				let index=stages[depth]-1
 				if index<size:
+					if as_u64(types[t+2])+as_u64(index)>=as_u64(fields.len/3): return 3
 					let f=(types[t+2]+index)*3
 					pos=obs_name(names:, off: fields[f+1], len: fields[f+2], edit buf:, pos:)
 					if pos==0: return 0

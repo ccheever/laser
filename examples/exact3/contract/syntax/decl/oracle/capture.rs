@@ -21,7 +21,7 @@ pub fn capture_clauses(src: &str, data: &mut Vec<u8>) {
                 }
                 data.extend(window);
                 data.push(initial as u8);
-                data.push((p.pos - start) as u8 + 4 * continued as u8 + 8 * found as u8);
+                data.push(u8::try_from(p.pos - start).unwrap() + 4 * continued as u8 + 8 * found as u8);
             }
         }
     }
@@ -37,7 +37,7 @@ pub fn rust_bench(count: u32) -> u32 {
         q.pos=1;
         let mut cont=false;
         let found=q.clause_ahead("queue",&mut cont);
-        total+=(q.pos-1) as u32+4*cont as u32+8*found as u32;
+        total+=u32::try_from(q.pos-1).unwrap()+4*cont as u32+8*found as u32;
     }
     total
 }

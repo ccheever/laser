@@ -271,7 +271,7 @@ impl OriginState {
 struct Symbols(std::collections::HashMap<String, u32>);
 impl Symbols {
     fn id(&mut self, s: &str) -> u32 {
-        let index = self.0.len() as u32;
+        let index = u32::try_from(self.0.len()).expect("projection exceeds u32");
         *self.0.entry(s.to_string()).or_insert(index)
     }
 }
@@ -296,15 +296,15 @@ fn served_part(plan: &Plan, shape: TypesId, d: &CollectionDecl) -> Result<Served
                 s.params.len,
                 ty.kind as u32,
                 ty.elem.map_or(NONE, |e| e.0),
-                start as u32,
-                text.len() as u32,
+                u32::try_from(start).expect("projection exceeds u32"),
+                u32::try_from(text.len()).expect("projection exceeds u32"),
             ]
         })
         .collect();
     let result = k::cl_col_served(
         symbols.id(name),
         shape.0,
-        from.arguments.len() as u32,
+        u32::try_from(from.arguments.len()).expect("projection exceeds u32"),
         &rows,
         text.as_bytes(),
     )
@@ -365,7 +365,12 @@ fn served_part(plan: &Plan, shape: TypesId, d: &CollectionDecl) -> Result<Served
     let paths: Vec<_> = d
         .field_paths
         .iter()
-        .flat_map(|p| [symbols.id(&p.field), p.pointer.len() as u32])
+        .flat_map(|p| {
+            [
+                symbols.id(&p.field),
+                u32::try_from(p.pointer.len()).expect("projection exceeds u32"),
+            ]
+        })
         .collect();
     let second = d.second_key.as_ref().map_or(NONE, |(n, _)| symbols.id(n));
     let mut map = vec![0; 2 * fields.len() + 1];
@@ -395,8 +400,8 @@ fn served_part(plan: &Plan, shape: TypesId, d: &CollectionDecl) -> Result<Served
             let begin = pool.len();
             pool.push_str(path.map_or_else(|| plan.str(f.name), |p| &p.pointer));
             meta.extend([
-                begin as u32,
-                pool.len() as u32,
+                u32::try_from(begin).expect("projection exceeds u32"),
+                u32::try_from(pool.len()).expect("projection exceeds u32"),
                 u32::from(path.is_some()),
                 {
                     let t = plan.type_(f.ty);
@@ -503,7 +508,7 @@ impl Lowerer<'_> {
                 let held = k::cl_col_held(actions::type_tag(t), o.decl.served.is_some()).unwrap();
                 assert_ne!(held, NONE);
                 if held & 512 != 0 {
-                    i as u32
+                    u32::try_from(i).expect("projection exceeds u32")
                 } else {
                     NONE
                 }
@@ -562,8 +567,13 @@ impl Lowerer<'_> {
                 &o.writes[w as usize].1.result.as_ref().unwrap().0
             };
             let mut name = vec![0; subject.len() + 32];
-            let encoded =
-                k::cl_col_slot(subject.as_bytes(), i as u32, &mut name, &mut o.counts).unwrap();
+            let encoded = k::cl_col_slot(
+                subject.as_bytes(),
+                u32::try_from(i).expect("projection exceeds u32"),
+                &mut name,
+                &mut o.counts,
+            )
+            .unwrap();
             let (ty, init) = inits[(encoded >> 32) as usize];
             o.statuses.push(
                 self.b
@@ -693,14 +703,26 @@ impl Lowerer<'_> {
             let rescan = false;
             let result = if rescan {
                 assert_eq!(
-                    k::cl_col_rescan(n as u32, &names, &mut dst, &mut o.counts).unwrap(),
+                    k::cl_col_rescan(
+                        u32::try_from(n).expect("projection exceeds u32"),
+                        &names,
+                        &mut dst,
+                        &mut o.counts
+                    )
+                    .unwrap(),
                     0
                 );
-                k::cl_col_pack(op, n as u32, key.0 - schema.start, &mut dst, &mut o.counts)
+                k::cl_col_pack(
+                    op,
+                    u32::try_from(n).expect("projection exceeds u32"),
+                    key.0 - schema.start,
+                    &mut dst,
+                    &mut o.counts,
+                )
             } else {
                 k::cl_col_arguments(
                     op,
-                    n as u32,
+                    u32::try_from(n).expect("projection exceeds u32"),
                     key.0 - schema.start,
                     &names,
                     &mut dst,
@@ -736,7 +758,7 @@ impl Lowerer<'_> {
                     );
                 }
                 let len = k::cl_col_locals(
-                    i as u32,
+                    u32::try_from(i).expect("projection exceeds u32"),
                     dst[1],
                     dst[0],
                     base.into(),
@@ -751,7 +773,9 @@ impl Lowerer<'_> {
                             crate::next_local(&mut locals, span)?;
                         }
                         38 => {
-                            body.load_local((cmd >> 8) as u16);
+                            body.load_local(
+                                u16::try_from(cmd >> 8).expect("local index exceeds u16"),
+                            );
                         }
                         39 => {
                             body.drop_local();
@@ -769,7 +793,12 @@ impl Lowerer<'_> {
                 let cache = &mut self.origin.as_mut().unwrap().drafts;
                 cache.resize(cache[0] as usize + 3 + count, 0);
                 let p = self.b.plan();
-                let result = k::cl_col_draft(numbers, p.types.len() as u32, cache).unwrap();
+                let result = k::cl_col_draft(
+                    numbers,
+                    u32::try_from(p.types.len()).expect("projection exceeds u32"),
+                    cache,
+                )
+                .unwrap();
                 let id = TypesId(result as u32);
                 if result >> 32 == 1 {
                     let rows: Vec<_> = numbers

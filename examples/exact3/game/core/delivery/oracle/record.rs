@@ -3,6 +3,7 @@ use exact_game_core::*;
 #[path = "cues.rs"]
 mod cues;
 include!("caps.rs");
+include!("deep.rs");
 #[path = "lz.rs"]
 mod lz;
 
@@ -255,6 +256,12 @@ fn values() {
     check::<Option<data::Seq<bool, 1>>>(26, &[1, 1, 0, 0, 0, 2], 0);
     check::<[data::Str<1>; 2]>(27, &[0, 0, 0, 0, 2, 0, 0, 0, 65, 66], 0);
     check::<Option<Vec<u32>>>(28, &[0], 0);
+    check::<O64<u8>>(29, &[0], 0);
+    check::<O65<u8>>(30, &[0], 0);
+    check::<O64<u8>>(31, &[&[1u8; 64][..], &[42]].concat(), 0);
+    check::<O65<u8>>(32, &[&[1u8; 65][..], &[42]].concat(), 0);
+    check::<O65<u8>>(33, &[1; 65], 0);
+    check::<O65<u8>>(34, &[&[1u8; 64][..], &[2]].concat(), 0);
 
     let mut t = Trace::default();
     t.msg(1, "one", &[3]);

@@ -9,7 +9,7 @@ fn sc_check_plan(row: Slice[u8]) -> bool:
 	let data=offsets.as_slice()
 	let length=sc_plan(edit state: state.as_mut_slice(),tag: as_u32(row[0]),ticks: row.read_u64_le(1),offsets: data.take(n),edit rows: rows.as_mut_slice())
 	var at=10+8*n
-	if row[at]==255: return length==SC_NONE
+	if row[at]==255: return length==4294967294
 	if length!=as_u32(row[at]): return false
 	at+=1
 	for i in 0..<length:
@@ -209,5 +209,5 @@ fn sc_check_decode(row: Slice[u8]) -> bool:
 	var values: FixedArray[u64,4]=fixed_new()
 	let code=sc_decode(edit state: state.as_mut_slice(),edit values: values.as_mut_slice(),src: wire,end: 0,ok: true)
 	var dst: FixedArray[u8,96]=fixed_new()
-	let size=sc_decode_error(code:,at: state[1],size: n,edit dst: dst.as_mut_slice())
+	let size=sc_decode_error(code:,at: as_u64(state[1]),size: as_u64(n),edit dst: dst.as_mut_slice())
 	return size==expected.len and sc_test_prefix(data: dst.as_slice(),n: size,expected:)==0

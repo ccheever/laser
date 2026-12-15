@@ -1,0 +1,42 @@
+// Sequential host reads keep only the previous effect. The u64 offset
+// addresses host storage. Only the current window must fit a K loan.
+fn fh_stream_close(fd, used: u64, status, seq: u32) -> FhIo:
+	return FhIo(op: FH_CLOSE, a: used, b: 0, handle: fd, at: 0, flags: status, index: seq)
+
+@export_abi
+pub fn fh_stream_step(cmd: u32, last: FhIo, value, errno: u64, cancel: bool) -> FhIo:
+	facets no_gc, fuel
+	certify no_alloc
+	let identity=cmd==FH_RANDOM
+	if not identity and cmd!=FH_WHOLE:
+		return fh_core_terminal(code: 6, done: 0, remaining: 0, index: 0)
+	if last.op==cmd:
+		if cancel: return fh_core_terminal(code: 7, done: 0, remaining: 0, index: 0)
+		return FhIo(op: FH_OPEN, a: 0, b: 0, handle: 0, at: 0, flags: 0, index: 0)
+	let seq=last.index+%1
+	var used=last.a
+	var fd=last.handle
+	if last.op==FH_CLOSE:
+		return fh_core_terminal(code: last.flags, done: used, remaining: 0, index: seq)
+	if last.op==FH_OPEN:
+		if errno!=0: return fh_core_terminal(code: fh_read_error(errno), done: 0, remaining: 0, index: seq)
+		fd=value
+		used=0
+	else:
+		if last.op!=FH_READ: return fh_core_terminal(code: 6, done: used, remaining: 0, index: seq)
+		if errno==0:
+			if value>last.b or value>18446744073709551615-used:
+				return fh_stream_close(fd:, used:, status: 6, seq:)
+			used+=value
+			if value==0 or (identity and used==16):
+				var status: u32=0
+				if identity and used!=16: status=2
+				return fh_stream_close(fd:, used:, status:, seq:)
+		else:
+			if errno!=4: return fh_stream_close(fd:, used:, status: fh_read_error(errno), seq:)
+	if cancel: return fh_stream_close(fd:, used:, status: 7, seq:)
+	var size=FH_WINDOW
+	if identity:
+		if used>=16: return fh_stream_close(fd:, used:, status: 6, seq:)
+		size=16-used
+	return fh_core_next(op: FH_READ, fd:, at: 0, n: size, pos: used, index: seq)

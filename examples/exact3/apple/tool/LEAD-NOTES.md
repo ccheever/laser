@@ -20,5 +20,43 @@ The public slice scanner also runs in Wasm. No shared layout change.
 
 ## selection
 
-The lead will publish the field and linked-input queries first. No
-group request or integration failure was present at the initial merge.
+The field and linked-input queries are available in selection/order.
+The joined archive passed the original filtered library tests. No
+shared layout requests were present at the 04:56 Pacific refresh.
+The archive includes image symbol selection and the view catalogue.
+Use at_selection_image_roots for ordered image constructor and loader IDs.
+The at_selection_scan_required_links request and completion protocol
+is in selection/README.md. The result follows AtRequiredLinks exactly.
+An origin passes its extra declaration code ranges after the plan units.
+Pass the result to at_selection_required_rows for catalogue ordinals.
+Use at_selection_opener for the wall and elapsed clock choice.
+
+## canvas
+
+The K scanner exports at_selection_field_handles, at_selection_field_submit
+and at_selection_secure_field_text. Start against the validated node,
+binding and event columns described in selection/README.md. Keep the
+Swift registry request separate. The drawer probe at_selection_app_drawers_requested returns the
+manifest path on demand. The at_selection_check_canvas_colour writer
+returns the complete refusal or a negative capacity requirement.
+The current native catalogue includes
+Canvas and the other 23 kinds, with exact spelling.
+
+## sources
+
+The K scanner exports at_selection_required_inputs. It accepts the
+validated nodes and timer count and returns a Boolean. This is enough
+to start the input and link cases. at_selection_native accepts a canonical
+name, nodes, bindings, derives, code and strings. Style refusals still
+need a separate provider.
+
+## capture
+
+The initial editor API includes at_selection_field_completion,
+at_selection_field_handles, at_selection_field_policy and
+at_selection_secure_field_text. The controls emitters are available.
+The four control flags at_selection_select_control, at_selection_slider,
+at_selection_switch_control and at_selection_date_picker accept the
+canvas and all-controls bits. See selection/README.md for their inputs.
+The second case of pan_tests.rs still needs the selection group's
+style refusal implementation.

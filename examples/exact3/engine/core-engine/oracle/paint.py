@@ -1,5 +1,6 @@
 """Call private paint through its verbatim unit test and wider generated inputs."""
 import os
+import stock
 import json
 from pathlib import Path
 
@@ -30,8 +31,7 @@ def harvest(c):
     }}
 """)
     compiler = c.run('rustup', 'which', 'rustc', cwd=c.rust).strip()
-    report = c.run("cargo", "build", "--offline", "--locked", "-p", "exact-core-engine",
-                   "--message-format=json", cwd=c.rust)
+    report = stock.artifacts(c)
     libs = {}
     dirs = set()
     for line in report.splitlines():
@@ -86,4 +86,4 @@ def replay(c, src, captured):
         ('diagnostic', 'raw.len-trim.a<6', 'raw.len-trim.a<7'),
     ])
     entry['vectors'] = len(rows)
-    entry['commands'].append('cargo build --offline --locked -p exact-core-engine then rustc --test capture.rs with and without --cfg exact_no_scene_colours')
+    entry['commands'].append(stock.description + ' then rustc --test capture.rs with and without --cfg exact_no_scene_colours')

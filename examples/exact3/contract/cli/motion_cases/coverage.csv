@@ -1,0 +1,8 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+contract/cli/tests/it/clock_timeline.rs,159,test,untouched,0,,motion_cases
+contract/cli/tests/it/format.rs,396,test,untouched,0,,motion_cases
+contract/cli/tests/it/keyframes.rs,753,test,untouched,0,,motion_cases
+contract/cli/tests/it/live_time.rs,302,test,untouched,0,,motion_cases
+contract/cli/tests/it/motion_feel.rs,373,test,untouched,0,,motion_cases
+contract/cli/tests/it/timelines.rs,207,test,untouched,0,,motion_cases
+contract/cli/tests/it/transient_resources.rs,389,test,untouched,0,,motion_cases

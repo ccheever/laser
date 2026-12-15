@@ -20,7 +20,7 @@ impl Parser {
         Err(bad(code, detail, start as u64))
     }
 }
-fn bad(code: u32, arg: &str, pos: u64) -> PlaytestError {
+pub(super) fn bad(code: u32, arg: &str, pos: u64) -> PlaytestError {
     let mut dst = vec![0; arg.len() + 96];
     let n = pt::pt_bad(code, arg.as_bytes(), pos, &mut dst).unwrap();
     dst.truncate(usize::try_from(n).unwrap());
@@ -44,7 +44,7 @@ pub(super) struct Json<'a> {
     pub p: u32,
 }
 impl<'a> Json<'a> {
-    fn at(self, p: u32) -> Self {
+    pub(super) fn at(self, p: u32) -> Self {
         Self { p, ..self }
     }
     pub fn get(self, key: &str) -> Option<Self> {
@@ -69,9 +69,6 @@ impl<'a> Json<'a> {
     }
     pub fn as_u64(self, k: &str) -> Read<u64> {
         self.read(7).ok_or_else(|| bad(62, k, 0))
-    }
-    pub fn as_bool(self, k: &str) -> Read<bool> {
-        self.read(1).map(|n| n != 0).ok_or_else(|| bad(63, k, 0))
     }
     pub fn as_arr(self, k: &str) -> Read<Vec<Self>> {
         let n = pt::pt_children(self.t, self.p, &mut []).unwrap();
@@ -128,7 +125,7 @@ pub(super) fn parse_filter(v: Json) -> Read<LookFilter> {
                     generation: d[2] as u32,
                 })),
                 overlay_only: d[0] & 2 != 0,
-                max_entries: (d[0] & 4 != 0).then_some(d[3] as usize),
+                max_entries: (d[0] & 4 != 0).then_some(usize::try_from(d[3]).unwrap()),
             })
         }
         n => bad(50 + n, "", 0),
@@ -171,6 +168,6 @@ pub(super) fn hex_decode(s: &str) -> Read<Vec<u8>> {
     if n < 0 {
         return Err(bad(70 + (-n) as u32, "", 0));
     }
-    dst.truncate(n as usize);
+    dst.truncate(usize::try_from(n).unwrap());
     Ok(dst)
 }

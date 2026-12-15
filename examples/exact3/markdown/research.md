@@ -373,3 +373,66 @@ of emitted C at function entry and fails for a missing definition or
 unvisited local function. It excludes the oracle, tests and shared base
 snapshot. Only base_scalar and base_validate serve Markdown. Additional
 snapshot tests exercise the rest of that file separately.
+
+## Independent review of the clean checkout, December 15
+
+The first external verdict was REFUTED. Matching the repository tests
+and exercising each K entry did not cover combined syntax. The first
+native replay of the review cases included these differences.
+
+| Input | Stock Rust | K before correction |
+|---|---|---|
+| Two ticks, space, LF, space, two ticks | Space, LF, space | LF |
+| Bare YouTube URL ending in a close parenthesis | Embed | Body |
+| Three ticks, tilde, space | One open fence with empty language | OverflowTrap |
+| JSON label with signed escape \u+041 | A | Missing face |
+
+The original run had 47 differences among 785 requests. After the fixes
+the differences disappeared. The audit response identifies the production
+change and regression test for each class. The expanded test sequence
+also covers compound generated requests, hidden markers and strict limits.
+It checks rejections by applying the old edits to a disposable copy and
+using the shipped corpus. A scan of 761 mutations found 73 initially
+accepted. The regression list and equivalence arguments are disjoint.
+
+On the old large-input probe the adapter reported
+
+    Markdown workspace exceeds u32: TryFromIntError(PosOverflow)
+
+The new estimate starts at the K source requirement with separate space
+for auxiliary arguments and retries after a capacity refusal. This
+moves the simple-source limit to 11,184,767 bytes, still bounded by the
+single region. Reducing it further in memory cost would require a more
+compact or sparse layout. The nested emphasis timing in the audit response
+also leaves a quadratic path in both implementations. The original
+video-suffix measurement above is a separate workload.
+
+The adapter now caches the actual provider string returned by K. It
+checks that K has already sorted the face rows and removed duplicates.
+Absent optional ranges travel distinctly from a present empty range.
+Regenerating the Unicode table with the pinned toolchain exposed a stale
+transition at scalar 912. The full check compares generated and committed
+tables byte for byte. The build-only path reads committed K directly.
+
+The first new archive run passed but the shared executable changed
+during the Pilot shards. The initial compiler hash differed from the
+build-only hash. I discarded that evidence and added a hash check before
+publishing a complete result. After merging update 3, I stopped an
+intermediate run before Pilot to incorporate the newly posted Rust
+guidance on generated tests and adapter bypass. The replacement uses
+a private copy of the selected compiler and fresh build directories.
+
+The million-input run exercises every typed entry on each iteration.
+Comparisons use the raw public strings and scalar values or the derived
+Debug representation of public records with matching types. This checks
+record contents, not pointer identity or allocation. The existing
+differential separately checks serialized ranges, borrowed versus owned
+fields and float bits. The bypass check makes each generated binding
+return zero in an isolated copy. It requires each corresponding test
+to pass through the real binding and fail through the altered one.
+
+The clean run on a70d1d604 took 20 minutes 17 seconds on macOS arm64.
+Lean approved 1,505 of 5,774 sites in both the full and standalone runs.
+Both retained 4,269 dynamic checks on identical joined source and compiler
+hashes. See [the audit response](AUDIT-RESPONSE.md) and [evidence](evidence.json)
+for the current results. Earlier measurements describe prior revisions.

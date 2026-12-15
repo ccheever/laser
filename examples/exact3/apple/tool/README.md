@@ -1,13 +1,13 @@
 # exact-apple-tool in Laser K
 
 This is the interface plan for the pinned Apple SDK tool. The [writer
-plan](PLAN.md) assigns publication and release. Only [coverage.csv](coverage.csv)
-and group evidence establish executable coverage. An entry in the table
+plan](PLAN.md) assigns publication and release. The [aggregate ledger](aggregate.csv) combines the [control rows](coverage.csv)
+with each writer's coverage and marks unclaimed paths untouched. An entry in the table
 reserves a name. Shipping code, host calls, application compilation and
 simulator operation stay with the Rust reference until the corresponding
 group supplies and verifies its replacement.
 
-## Running the lead group
+## Running the joined check
 
 The controls group implements all items in control_hooks.rs and
 gesture_hooks.rs. The caller lends a destination and a u32 start offset.
@@ -16,6 +16,12 @@ returns that end. A negative end requests a retry with enough space.
 The gesture scan accepts the discriminant column of a validated plan.
 A native K caller can also borrow the plan lane's private tables via
 the join in oracle/plan.py. The slice API works on both native and Wasm.
+
+The [selection group](selection/README.md) implements editor, inset,
+handler, literal, property, native view, image, input, scroll and required
+link queries against validated plan columns. K also decides control gates,
+drawer manifest requests and Canvas colour refusals. The Rust adapter projects storage and calls the K archive
+at run time. The K functions retain no storage between calls.
 
 Use the pinned LASER, LASER_LEAN_CHECK, K_PIN, EXACT3_PIN and Rust
 toolchain, with RUST_TREE pointing at Exact3 and CARGO_TARGET_DIR and
@@ -26,9 +32,9 @@ offline and locked. The checks also need Python 3, Node and kmutate.
 
 | Command | What it checks |
 | --- | --- |
-| ./check.sh build | Builds the native library and K plan consumer with Lean, runs the three-arm replays and executes the Wasm replay. No Rust tree is needed. |
-| ./check.sh | Adds inventory and oracle comparisons, generated cases, mutation testing, adapter bypass checks, Swift hook tests and exact-macos library tests. Writes [evidence.json](evidence.json). |
-| ./check.sh integrate | Adds the broader Apple tool library run, with the PID 1 test excluded. On macOS it also runs date_picker, exact-session-ios library tests and the full default exact-macos suite. Writes integration.json and exits nonzero on a failing suite. |
+| ./check.sh build | Verifies record imports, joins the landed groups in manifest order and runs both lead groups' native and Wasm replays with Lean. No Rust tree is needed. |
+| ./check.sh | Runs every landed checker, records [controls](evidence.json) and [selection](selection/evidence.json) evidence, verifies run-time adapter calls and runs Apple tool and macOS library tests on the [joined archive](joined.json). |
+| ./check.sh integrate | Adds the broader controls-overlay Apple tool library run, with the PID 1 test excluded. On macOS it also runs date_picker, exact-session-ios library tests and the full default exact-macos suite. Writes integration.json and exits nonzero on a failing suite. |
 | ./check.sh bench | Prints raw alternating pairs and summary statistics for the gesture predicate. |
 
 Only the constant C header comes from a build-time call to K. The
@@ -36,12 +42,17 @@ runtime Rust adapter copies the event column of a borrowed plan and
 lends a temporary output buffer, then appends the exact UTF-8 result
 to the caller's String. It makes no control, text or event choices.
 The original Rust test in control_hooks.rs remains byte-identical in
-the scratch overlay. Other modules outside the two files are still Rust.
+the scratch overlay. The second overlay also replaces the
+individual queries listed in the selection adapter, preserving the
+surrounding original code and every Rust test body.
 
-The oracle and benchmark use 216 Rust lines. The separate adapter uses
-69 Rust lines including its link and header helpers. The driver, replay
-generators, audit and tracing code add 640 non-Rust lines of scaffolding. Generated ABI
-bindings and compiled products stay in scratch. See [research.md](research.md)
+The controls and shared harness has 216 Rust lines, 69 Rust adapter
+lines and 1,010 Python, shell and JavaScript lines including adapter
+tools. The selection harness has 937 Rust lines, 407 Rust adapter
+lines and 772 Python lines including adapter tools. Counts cover both
+oracle directories and exclude generated bindings, evidence and vectors.
+Generated ABI bindings and compiled products stay in scratch. See
+[research.md](research.md) and [selection observations](selection/research.md)
 for the coverage boundary and failed checks.
 
 ## Public interface and owners

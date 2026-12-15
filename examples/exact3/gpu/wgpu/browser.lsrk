@@ -1,0 +1,7 @@
+@export_abi
+pub fn wg_canvas_size(width, height, limit: u32) -> bool:
+	return width>0 and height>0 and width<=limit and height<=limit
+
+@export_abi
+pub fn wg_canvas_copy(present: bool, width, height, tw, th, fmt, usage: u32) -> bool:
+	return present and width==tw and height==th and fmt==0 and (usage&1)!=0

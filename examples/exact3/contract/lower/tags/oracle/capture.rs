@@ -1,6 +1,9 @@
 #![allow(dead_code)]
-use contract_lower::tags::{self, AttrTarget as A, PropTy};
+use contract_lower::tags::{self, AttrTarget as A};
+#[cfg(not(tag_generate))]
+use contract_lower::tags::PropTy;
 use contract_syntax::{Attr, Expr, Span};
+#[cfg(not(tag_generate))]
 use exact_kernel_style::{ARIA_ROLES, PropId};
 mod error;
 use error::{LowerError, err};
@@ -110,6 +113,13 @@ use contract_lower::tags::Tag;
 mod attrs;
 include!("validators.rs");
 include!("trees.rs");
+#[cfg(tag_generate)]
+mod generate;
+#[cfg(tag_generate)]
+fn main() {
+    generate::run();
+}
+#[cfg(not(tag_generate))]
 fn main() {
     trees();
     for kind in ["tag","attr","rename"] {

@@ -1,5 +1,5 @@
-// Disabled during the unmodified suites. Only the standalone probe
-// turns this on, and each skipped entry runs in its own process.
+// Disabled during the unmodified suites. Only the probe and render
+// driver enable tracking. Each skipped entry runs in its own process.
 use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
 static WATCH: AtomicU64 = AtomicU64::new(0);
 static SEEN: AtomicU64 = AtomicU64::new(0);

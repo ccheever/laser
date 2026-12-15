@@ -1,0 +1,138 @@
+use exact_game_store::{contract, Indexed, PreparedMap, Sparse, Staging};
+
+pub fn observe() {
+    for i in [
+        0,
+        1,
+        511,
+        512,
+        513,
+        131071,
+        131072,
+        33554431,
+        33554432,
+        u32::MAX,
+    ] {
+        let mut pages = Sparse::<u32>::default();
+        *pages.entry(i) = Some(i);
+        pages.resize(i, true, false);
+        let id = pages.pages[0];
+        let mut original = pages.clone();
+        pages.resize(i, true, true);
+        let count = pages.pages.len();
+        *pages.entry(i) = None;
+        pages.resize(i, false, true);
+        assert!(pages.pages.is_empty());
+        assert_eq!(pages.compact(0), 0);
+        let first = (0..512)
+            .find(|j| original.get(id * 512 + j).is_some())
+            .unwrap();
+        original.resize(i, false, false);
+        println!(
+            "idxpage,{i},{},{},{},{first},{count},{}",
+            id >> 16,
+            (id >> 8) & 255,
+            id & 255,
+            original.pages.len()
+        );
+    }
+    for held in 0..=12 {
+        for free in 0..=held {
+            let mut s = Staging::<u32>::default();
+            for _ in 0..held {
+                let i = s.acquire();
+                s[i] = 1;
+            }
+            for i in 0..free {
+                s.release(i);
+            }
+            let mut moved = 0;
+            s.compact(|v| *v != 0, |_, _| moved += 1);
+            let mut v = vec![1u8; held];
+            contract(&mut v, free);
+            println!("idxstage,{held},{free},{},{moved},{}", s.len(), v.len());
+        }
+    }
+    for held in [1, 2, 9, 33, 255, 256, 257, 639, 640, 641] {
+        let mut rows = Indexed::<u32, u32>::partitioned(|k| u64::from(*k / 8));
+        let mut map = PreparedMap::default();
+        rows.prepare();
+        let mut pending = vec![];
+        for key in 0..held {
+            let slot = rows.prepare_insert(key);
+            pending.push((slot, key));
+            map.insert(1, key, key);
+        }
+        for (slot, key) in pending.drain(..) {
+            rows.publish_insert(slot, key);
+        }
+        rows.publish();
+        rows.settle();
+        map.commit(1);
+        map.settle();
+        map.take_replayed();
+        for n in [0, 1, 31, 32, 33, 79, 80, 81] {
+            let mut attempt = map.clone();
+            for key in held..held + n {
+                attempt.stage_insert(2, key, key);
+            }
+            attempt.finish_inserts(2, None);
+            attempt.commit(2);
+            attempt.settle();
+            println!(
+                "idxdense,{held},{n},{},{}",
+                rows.dense_arrival(n as usize) as u32,
+                attempt.take_replayed()
+            );
+        }
+        let freed = held.min(3);
+        rows.prepare();
+        for i in 0..freed {
+            let slot = rows.prepare_remove(&i).unwrap();
+            rows.publish_remove(slot);
+        }
+        for (slot, key) in pending.drain(..) {
+            rows.publish_insert(slot, key);
+        }
+        rows.publish();
+        rows.settle();
+        let prior = rows.len();
+        rows.prepare();
+        for j in 0..=freed + 1 {
+            let slot = rows.prepare_insert(held + j);
+            println!("idxslot,{held},{freed},{j},{slot},{prior}");
+            pending.push((slot, held + j));
+        }
+        for (slot, key) in pending.drain(..) {
+            rows.publish_insert(slot, key);
+        }
+        rows.publish();
+        assert_eq!(rows.len(), held as usize + 2);
+    }
+    // Recover an abandoned edit, then switch between the spare and current.
+    for epoch in [0, 5, u64::MAX] {
+        let next = epoch.wrapping_add(1);
+        let mut map = PreparedMap::<u32, u32>::default();
+        map.insert(epoch, 2, 5);
+        map.insert(epoch, 3, 7);
+        map.commit(next);
+        map.settle();
+        let a = map.planned_len(epoch);
+        let b = map.len();
+        map.commit(epoch);
+        map.settle();
+        let c = map.take_replayed();
+        map.remove(next, &2);
+        map.insert(epoch, 4, 9);
+        let d = map.take_replayed();
+        map.commit(epoch);
+        map.settle();
+        println!(
+            "idxmap,{},{},{a},{b},{c},{d},{},{}",
+            epoch as u32,
+            epoch >> 32,
+            map.len(),
+            map.peak()
+        );
+    }
+}

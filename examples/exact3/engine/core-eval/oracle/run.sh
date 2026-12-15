@@ -17,5 +17,5 @@ for d in sorted(dirs):
     print("-Ldependency="+d)
 PYTHON
 )
-rustc --edition=2021 -O oracle/main.rs -L "$S/out" -l static=ce "${search[@]}" --extern exact_plan="$(artifact exact_plan)" --extern exact_core_eval="$(artifact exact_core_eval)" -o "$S/oracle"
+rustc --edition=2021 -O oracle/main.rs -L "$S/out" -l static=ce "${search[@]}" --extern libm="$(artifact libm)" --extern exact_plan="$(artifact exact_plan)" --extern exact_core_eval="$(artifact exact_core_eval)" -o "$S/oracle"
 "$S/oracle" "${1:-diff}" | tee "$S/direct.log"

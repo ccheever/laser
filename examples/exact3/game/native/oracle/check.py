@@ -1,0 +1,196 @@
+import hashlib,json,os,platform,re,subprocess,sys,tempfile
+from pathlib import Path as P
+from reference import command_stress,metrics,script,shelf,display,turn,pointer,names,command,writer,codecs,pacing
+from replay import program,joined
+
+env=os.environ
+laser=env['LASER']
+target=P(env['CARGO_TARGET_DIR']).resolve()
+target.mkdir(parents=True,exist_ok=True)
+tmp=tempfile.TemporaryDirectory(dir=target,prefix='native_')
+work=P(tmp.name)
+env['TMPDIR']=str(work)
+files=P('modules').read_text().split()
+def run(*args,fail=False,cwd=None):
+    args=list(map(str,args))
+    desc=' '.join(args).replace(laser,'$LASER').replace(str(work),'$WORK')
+    if env.get('RUST_TREE'): desc=desc.replace(env['RUST_TREE'],'$RUST_TREE')
+    desc=desc.replace(str(target),'$CARGO_TARGET_DIR')
+    commands.append(desc if len(desc)<800 else desc.split(' -Ldependency=')[0]+' -Ldependency=<Cargo artifact directories>')
+    r=subprocess.run(args,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,cwd=cwd)
+    if fail:
+        if r.returncode and 'FAIL test_gn_' in r.stdout: return r.stdout
+    elif not r.returncode: return r.stdout
+    raise RuntimeError(desc+'\n'+r.stdout)
+
+commands=[]
+if 'replay' in sys.argv:
+    src=work/'test.lsrk'
+    src.write_text(program(sys.argv[2:] or files))
+    print(run(laser,'test',src))
+    sys.exit()
+rust=P(env['RUST_TREE']).resolve()/'game/native/src'
+def vectors(name,code,extra=()):
+    path=work/(name+'.rs')
+    path.write_text(code)
+    exe=work/name
+    run('rustc','--edition=2021','-C','overflow-checks=yes',path,'-o',exe,*extra)
+    r=subprocess.run([exe],capture_output=True,text=True)
+    if r.returncode: raise RuntimeError(r.stderr)
+    data=r.stdout
+    commands.append('$WORK/'+name)
+    if name=='codecs':
+        for f in ('png','envelope'):
+            p=P('oracle',f+'.txt')
+            subset=''.join(line for line in data.splitlines(True) if line.startswith('png ')==(f=='png'))
+            if 'record' in sys.argv: p.write_text(subset)
+            assert p.read_text()==subset,f
+        return len(data.splitlines())
+    p=P('oracle',name+'.txt')
+    if 'record' in sys.argv: p.write_text(data)
+    assert p.read_text()==data,name
+    return len(data.splitlines())
+if 'record' in sys.argv:
+    if len(sys.argv)>2:
+        for name in sys.argv[2:]: print(vectors(name,globals()[name](rust)))
+        sys.exit()
+    print(vectors('pacing',pacing(rust)))
+    print(vectors('writer',writer(rust)))
+    print(vectors('command',command(rust)))
+    print(vectors('names',names(rust)))
+    print(vectors('pointer',pointer(rust)))
+    print(vectors('turn',turn(rust)))
+    print(vectors('display',display(rust)))
+    print(vectors('shelf',shelf(rust)))
+    print(vectors('script',script(rust)))
+    print(vectors('metrics',metrics(rust)))
+    print(vectors('codecs',codecs(rust)))
+    sys.exit()
+source=joined(files)
+k=work/'native.lsrk'
+k.write_text(source)
+run(laser,'verify',k,'--lean','--json')
+b=json.loads(run(laser,'build',k,'--release','--lean','--emit-abi',work/'abi','--static-lib',work/'libgn.a','--json'))
+assert b['verification_mode']=='lean4'
+run(laser,'build',k,'--release','--lean','--target=wasm32','-o',work/'native.wasm')
+proof=dict(compiler=env['K_PIN'],exact3=env.get('EXACT3_PIN') or (P(env['KPORT'])/'exact3-pin').read_text().strip(),
+           rustc=run('rustc','--version').strip(),host=platform.platform(),
+           binary=hashlib.sha256(P(laser).read_bytes()).hexdigest(),
+           rung1=dict(commands=commands.copy(),approved=b['lean_approved'],residual=b['lean_total']-b['lean_approved'],
+           functions=len(b['portable_k']['functions']),ir=b['ir_hash'],source=hashlib.sha256(source.encode()).hexdigest()))
+print(proof['rung1'],flush=True)
+commands.clear()
+if 'build' in sys.argv:
+    sys.exit()
+if 'metadata' in sys.argv:
+    from adapter.overlay import overlay
+    stage=overlay(rust.parents[2],work)
+    run('cargo','metadata','--offline','--locked','--format-version','1','--no-deps',cwd=stage)
+    print('Overlay metadata OK')
+    sys.exit()
+
+binding=work/'libnative.rlib'
+def bindings():
+    run('rustc','--crate-name','native','--crate-type','rlib','--edition=2021','-O',
+        work/'abi/native.rs','-L',work,'-lstatic=gn','-o',binding)
+if 'bench' in sys.argv:
+    bindings()
+    (work/'bench.rs').write_text(metrics(rust,bench=True))
+    run('rustc','--edition=2021','-O','-Coverflow-checks=yes',work/'bench.rs','--extern','native='+str(binding),'-o',work/'bench')
+    print(run(work/'bench'),end='')
+    sys.exit()
+if 'integrate' in sys.argv:
+    saved=json.loads(P('evidence.json').read_text())
+    for key in ('compiler','exact3','binary','rung1','rustc'):
+        assert proof[key]==saved[key],key
+    proof=saved
+else:
+    counts={'script':vectors('script',script(rust)), 'shelf':vectors('shelf',shelf(rust)), 'display':vectors('display',display(rust)), 'turn':vectors('turn',turn(rust)), 'pointer':vectors('pointer',pointer(rust)), 'names':vectors('names',names(rust)), 'command':vectors('command',command(rust)), 'writer':vectors('writer',writer(rust)), 'pacing':vectors('pacing',pacing(rust)), 'metrics':vectors('metrics',metrics(rust)), 'codecs':vectors('codecs',codecs(rust))}
+    bindings()
+    stress=codecs(rust).split('fn main()')[0]+P('oracle/stress.rs').read_text()
+    (work/'stress.rs').write_text(stress)
+    run('rustc','--edition=2021','-O','-Coverflow-checks=yes',work/'stress.rs','--extern','native='+str(binding),'-o',work/'stress')
+    proof['stress']=[run(work/'stress').strip()]
+    for label,code in [('names_stress',names(rust).split('fn main()')[0]+P('oracle/names_stress.rs').read_text()),
+                       ('command_stress',command_stress(rust))]:
+        path=work/(label+'.rs')
+        path.write_text(code)
+        run('rustc','--edition=2021','-O','-Cdebug-assertions=yes','-Coverflow-checks=yes',
+            path,'--extern','native='+str(binding),'-o',work/label)
+        proof['stress'].append(run(work/label).strip())
+    print(proof['stress'],flush=True)
+    suite=work/'replay.lsrk'
+    suite.write_text(program(files))
+    report=run(laser,'test',suite)
+    print(report,flush=True)
+    passed,total=map(int,re.search(r'(\d+)/(\d+) passed',report).groups())
+    assert passed==total and total>=sum(counts.values())
+    mutations=[
+ ('script','s[0]<state[0]','s[0]<=state[0]'),
+ ('shelf','end-start>17','end-start>18'),
+     ('display','tries>=3','tries>=2'),
+     ('turn','streak>=4','streak>4'),
+     ('pointer','scale*16.0','scale*15.0'),
+     ('names','xdg[0]==47','xdg[0]!=47'),
+     ('command','targets[count-1]>=v[0]','targets[count-1]>v[0]'),
+     ('metrics','>=0.5','>0.5'),
+     ('writer','attempt<1023','attempt<=1023'),
+     ('pacing','elapsed_seconds>=1', 'elapsed_seconds>1'),
+     ('pacing','1000000000000/', '100000000000/'),
+     ('pacing','step.nanos=1', 'step.nanos=2'),
+     ('png','bytes<=65535','bytes<65535'),
+     ('png','if flipped:', 'if not flipped:'),
+     ('envelope','save>room','save>=room'),
+     ('metrics','r==255 and g==255','r==254 and g==255'),
+     ('metrics','>=threshold','>threshold'),
+     ('metrics','if x<half','if x<=half'),
+    ]
+    for i,(name,old,new) in enumerate(mutations):
+        print('mutating',name,old,flush=True)
+        bad=work/f'mutant{i}.lsrk'
+        src=program([name])
+        assert old in src
+        bad.write_text(src.replace(old,new,1))
+        run(laser,'test',bad,fail=True)
+    proof['rung2']=dict(commands=commands.copy(),vectors=counts,tests=total,arms=3,
+                        mutations_refused=len(mutations),reference='Original pinned function bodies in isolation')
+    proof['rung3']=None
+    P('evidence.json').write_text(json.dumps(proof,indent=2)+'\n')
+if 'isolated' not in sys.argv:
+    from adapter.overlay import overlay
+    commands.clear()
+    result=run('cargo','build','--offline','--locked','-p','exact-game-native','--message-format=json',cwd=rust.parents[1])
+    artifacts=[json.loads(line) for line in result.splitlines() if line.startswith('{')]
+    libs=[P(file) for a in artifacts if a.get('reason')=='compiler-artifact' for file in a['filenames'] if file.endswith(('.rlib','.dylib','.so'))]
+    reference=next(f for f in libs if f.name.startswith('libexact_game_native'))
+    options=['--extern','exact_game_native='+str(reference)]+['-Ldependency='+str(d) for d in sorted(set(f.parent for f in libs))]
+    session=next(f for f in libs if f.name.startswith('libexact_game_session'))
+    options+=['--extern','exact_game_session='+str(session)]
+    linked={name:vectors(name,func(rust,linked=True),options) for name,func in [('metrics',metrics),('codecs',codecs),('command',command),('script',script)]}
+    proof['linked']=dict(vectors=linked,commands=commands.copy())
+    commands.clear()
+    game=overlay(rust.parents[2],work)
+    results={}
+    for package in ('exact-game-native','exact-game-native-sound'):
+        cmd=['cargo','test','--offline','--locked','--no-fail-fast','-p',package]
+        commands.append(' '.join(cmd))
+        trace=work/package
+        trace.mkdir()
+        env['GN_TRACE']=str(trace)
+        r=subprocess.run(cmd,cwd=game,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+        report=r.stdout.replace(str(work),'$WORK').replace(str(target),'$CARGO_TARGET_DIR')
+        (target/(package+'.log')).write_text(report)
+        totals=re.findall(r'test result: .*? (\d+) passed; (\d+) failed; (\d+) ignored;',report)
+        stats={k:sum(map(int,nums)) for k,nums in zip(['passed','failed','ignored'],zip(*totals))}
+        stats['entries']=sorted(p.name for p in trace.iterdir())
+        stats['exit']=r.returncode
+        if r.returncode or not stats.get('passed'):
+            stats['output']=report[-4000:]
+        results[package]=stats
+        print(package,stats,flush=True)
+    proof['rung3']=dict(commands=commands.copy(),packages=results,scope='Only installed bodies called through K')
+    if any(v['exit'] or not v.get('passed') for v in results.values()):
+        P('evidence.json').write_text(json.dumps(proof,indent=2)+'\n')
+        sys.exit(1)
+
+P('evidence.json').write_text(json.dumps(proof,indent=2)+'\n')

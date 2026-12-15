@@ -124,3 +124,10 @@ pub fn test_gc_saves_rewrite() -> bool:
 	if gc_saves_rewrite(mode: 1, src: b"abc", edit dst: dst.as_mut_slice())!=6: return false
 	if gc_saves_rewrite(mode: 2, src: b"abc", edit dst: dst.as_mut_slice())!=1: return false
 	return gc_saves_rewrite(mode: 1, src: b"ab", edit dst: dst.as_mut_slice())==5 and dst.as_slice().eq_at(0,b"ab")
+
+pub fn test_gc_saves_half_pair() -> bool:
+	var words: FixedArray[u64, 2]=fixed_new()
+	var slots: FixedArray[u32, 1]=fixed_new()
+	let left=gc_saves_classes(saved: words.as_slice().take(1), registered: words.as_slice(), edit slots: slots.as_mut_slice())
+	let right=gc_saves_classes(saved: words.as_slice(), registered: words.as_slice().take(1), edit slots: slots.as_mut_slice())
+	return left.code==12 and right.code==12

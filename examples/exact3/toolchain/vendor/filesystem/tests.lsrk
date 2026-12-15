@@ -1,0 +1,59 @@
+pub fn test_fs_codecs() -> bool:
+	facets no_gc, fuel
+	var io=fs_init(1)
+	var buf: FixedArray[u8, 1024]=fixed_new()
+	let b=buf.as_mut_slice()
+	let p=fs_text(edit io:, edit b:, s: b"abc")
+	let digest=fs_sha(edit io:, edit b:, p:)
+	if not fs_eq(b:, p: digest, s: b"ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"): return false
+	let enc=fs_encode(edit io:, edit b:, p:)
+	if not fs_eq(b:, p: enc, s: b"YWJj"): return false
+	let dec=fs_decode(edit io:, edit b:, p: enc)
+	if fs_cmp(b:, x: dec, y: p)!=0: return false
+	let bad=fs_text(edit io:, edit b:, s: b"YR==")
+	let refused=fs_decode(edit io:, edit b:, p: bad)
+	return refused==0 and io.err==10003
+
+pub fn test_fs_json() -> bool:
+	facets no_gc, fuel
+	var io=fs_init(1)
+	var buf: FixedArray[u8, 1024]=fixed_new()
+	let b=buf.as_mut_slice()
+	var js: Arena[FsNode]=arena_new(0)
+	let p=fs_text(edit io:, edit b:, s: b"{\"a\":0,\"b\":[null,true,false],\"a\":\"\\uD83D\\uDE00\",\"c\":18446744073709551615}")
+	let obj=fs_parse(edit io:, edit b:, edit js:, p:)
+	if io.err!=0: return false
+	let v=fs_str(b:, js:, obj:, key: b"a")
+	let c=js.at(fs_get(b:, js:, obj:, key: b"c"))
+	return c.num==FS_MAX and fs_eq(b:, p: v, s: b"\xf0\x9f\x98\x80")
+
+pub fn test_fs_names_bounded_stops_early_and_flags_truncation() -> bool:
+	facets no_gc, fuel
+	var io=fs_init(1)
+	var buf: FixedArray[u8, 256]=fixed_new()
+	let b=buf.as_mut_slice()
+	var names: Arena[u32]=arena_new(0)
+	for pass in 0..<2:
+		let start=names.len
+		var limit: u32=3
+		if pass==1: limit=10
+		var truncated=false
+		for i in 0..<5:
+			let leaf=fs_text(edit io:, edit b:, s: b"a.contract")
+			b[leaf+4]=as_u8(101-i)
+			if not fs_entry(edit io:, b:, edit names:, start:, leaf:, limit:):
+				truncated=true
+				break
+		if pass==0 and (not truncated or names.len-start!=3): return false
+		if pass==1 and (truncated or names.len-start!=5): return false
+	return io.err==0 and fs_eq(b:, p: names.at(0), s: b"c.contract") and fs_eq(b:, p: names.at(3), s: b"a.contract")
+
+pub fn test_fs_bounds_and_parents() -> bool:
+	facets no_gc, fuel
+	var io=fs_init(1)
+	var buf: FixedArray[u8, 128]=fixed_new()
+	let b=buf.as_mut_slice()
+	let bad=fs_text(edit io:, edit b:, s: b"missing/../a")
+	let good=fs_text(edit io:, edit b:, s: b"missing/a")
+	if fs_relative(b:, p: bad) or not fs_relative(b:, p: good): return false
+	return fs_limit(FS_MAX)==FS_MAX and fs_limit(0)==1 and fs_mac_alias(b"/etc/config") and not fs_mac_alias(b"/etc-old")

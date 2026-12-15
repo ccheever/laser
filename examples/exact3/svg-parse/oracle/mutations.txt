@@ -72,3 +72,7 @@ path_utf8|if not num_utf8(s): return result|if false: return result
 open_end|return open>=hi|return open>hi
 scale_profile|if right: return y|if false: return y
 slice_word|second.hi-second.lo==5 and|second.hi-second.lo==5 or
+arc_sweep_pos_eq|and delta>0.0: delta=|and delta>=0.0: delta=
+plus_implicit_repeat|and b!=43 and b!=45 and b!=46:|and b!=45 and b!=46:
+apply_y_reassoc|m.b*x+m.d*y+m.f|m.b*x+(m.d*y+m.f)
+skew_css_zero_order|\tif t.y==SVG_ZERO:\n\t\tp=svg_put(edit dst:,pos:,text: b"skewX(")\n\t\tp=svg_print(v: t.x,edit dst:,pos: p)\n\telse if t.x==SVG_ZERO:\n\t\tp=svg_put(edit dst:,pos:,text: b"skewY(")\n\t\tp=svg_print(v: t.y,edit dst:,pos: p)|\tif t.x==SVG_ZERO:\n\t\tp=svg_put(edit dst:,pos:,text: b"skewY(")\n\t\tp=svg_print(v: t.y,edit dst:,pos: p)\n\telse if t.y==SVG_ZERO:\n\t\tp=svg_put(edit dst:,pos:,text: b"skewX(")\n\t\tp=svg_print(v: t.x,edit dst:,pos: p)

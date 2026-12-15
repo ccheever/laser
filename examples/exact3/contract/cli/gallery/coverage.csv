@@ -1,0 +1,6 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+contract/cli/src/gallery.rs,1340,src,untouched,0,,gallery
+contract/cli/src/gallery/inert.rs,535,src,untouched,0,,gallery
+contract/cli/src/previews.rs,987,src,untouched,0,,gallery
+contract/cli/tests/it/gallery.rs,1399,test,untouched,0,,gallery
+contract/cli/tests/it/visual.rs,213,test,untouched,0,,gallery

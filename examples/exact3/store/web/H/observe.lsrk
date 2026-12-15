@@ -1,0 +1,39 @@
+// The host supplies elapsed nanoseconds and one clock per thread.
+// Part zero includes work outside nested spans. Switching back
+// after a borrow closes never increments the parent's span count.
+@export_abi
+pub fn sw_observe_switch(current, next: u32, elapsed: u64, count: bool, edit nanos: Slice[u64], edit spans: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if current>=9 or next>=9 or nanos.len!=9 or spans.len!=9: return SW_NONE
+	nanos[current]+=elapsed
+	if count: spans[next]+=1
+	return current
+
+@export_abi
+pub fn sw_observe_run(edit totals: Slice[u64], merged: bool) -> bool:
+	facets no_gc, fuel
+	if totals.len!=2: return false
+	if merged: totals[1]+=1
+	else: totals[0]+=1
+	return true
+
+// An exclusive scope only charges an existing job. An unlisted
+// nested job suspends its parent until the host returns the loan.
+@export_abi
+pub fn sw_observe_job(file: u32, listed: bool) -> u64:
+	if not listed: return 0
+	return as_u64(file)+1
+
+@export_abi
+pub fn sw_observe_add(edit work: Slice[u64], bytes, nanos: u64) -> bool:
+	facets no_gc, fuel
+	if work.len!=4: return false
+	work[0]+=bytes
+	work[1]+=1
+	work[2]+=nanos
+	if nanos>work[3]: work[3]=nanos
+	return true
+
+@export_abi
+pub fn sw_observe_instructions(size: u64, available: bool) -> bool:
+	return size>=128 and available

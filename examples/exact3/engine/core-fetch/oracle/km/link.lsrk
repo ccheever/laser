@@ -1,7 +1,5 @@
 @export_abi
 pub fn test_fetch_link_306() -> bool:
-	var clean: FixedArray[u8,1024]=fixed_new()
-	var normalized: FixedArray[u8,1024]=fixed_new()
 	var spans: FixedArray[u32,12]=fixed_new()
 	spans[1]=4
 	spans[2]=4
@@ -15,6 +13,8 @@ pub fn test_fetch_link_306() -> bool:
 	spans[10]=359
 	spans[11]=5
 	var t: FixedArray[u32,4]=fixed_new()
+	var clean: FixedArray[u8,620]=fixed_new()
+	var normalized: FixedArray[u8,620]=fixed_new()
 	var buf: FixedArray[u8,620]=fixed_new()
 	var base: FixedArray[u8,620]=fixed_new()
 	var tmp: FixedArray[u8,620]=fixed_new()
@@ -24,8 +24,6 @@ pub fn test_fetch_link_306() -> bool:
 
 @export_abi
 pub fn test_fetch_link_308() -> bool:
-	var clean: FixedArray[u8,1024]=fixed_new()
-	var normalized: FixedArray[u8,1024]=fixed_new()
 	var spans: FixedArray[u32,12]=fixed_new()
 	spans[1]=4
 	spans[2]=4
@@ -39,6 +37,8 @@ pub fn test_fetch_link_308() -> bool:
 	spans[10]=4199
 	spans[11]=5
 	var t: FixedArray[u32,4]=fixed_new()
+	var clean: FixedArray[u8,4460]=fixed_new()
+	var normalized: FixedArray[u8,4460]=fixed_new()
 	var buf: FixedArray[u8,4460]=fixed_new()
 	var base: FixedArray[u8,4460]=fixed_new()
 	var tmp: FixedArray[u8,4460]=fixed_new()
@@ -48,8 +48,6 @@ pub fn test_fetch_link_308() -> bool:
 
 @export_abi
 pub fn test_fetch_link_310() -> bool:
-	var clean: FixedArray[u8,1024]=fixed_new()
-	var normalized: FixedArray[u8,1024]=fixed_new()
 	var spans: FixedArray[u32,12]=fixed_new()
 	spans[1]=4
 	spans[2]=4
@@ -63,6 +61,8 @@ pub fn test_fetch_link_310() -> bool:
 	spans[10]=359
 	spans[11]=5
 	var t: FixedArray[u32,4]=fixed_new()
+	var clean: FixedArray[u8,620]=fixed_new()
+	var normalized: FixedArray[u8,620]=fixed_new()
 	var buf: FixedArray[u8,620]=fixed_new()
 	var base: FixedArray[u8,620]=fixed_new()
 	var tmp: FixedArray[u8,620]=fixed_new()
@@ -72,8 +72,6 @@ pub fn test_fetch_link_310() -> bool:
 
 @export_abi
 pub fn test_fetch_link_312() -> bool:
-	var clean: FixedArray[u8,1024]=fixed_new()
-	var normalized: FixedArray[u8,1024]=fixed_new()
 	var spans: FixedArray[u32,12]=fixed_new()
 	spans[1]=4
 	spans[2]=4
@@ -87,6 +85,8 @@ pub fn test_fetch_link_312() -> bool:
 	spans[10]=4199
 	spans[11]=5
 	var t: FixedArray[u32,4]=fixed_new()
+	var clean: FixedArray[u8,4460]=fixed_new()
+	var normalized: FixedArray[u8,4460]=fixed_new()
 	var buf: FixedArray[u8,4460]=fixed_new()
 	var base: FixedArray[u8,4460]=fixed_new()
 	var tmp: FixedArray[u8,4460]=fixed_new()
@@ -96,13 +96,13 @@ pub fn test_fetch_link_312() -> bool:
 
 @export_abi
 pub fn test_fetch_link_313() -> bool:
-	var clean: FixedArray[u8,1024]=fixed_new()
-	var normalized: FixedArray[u8,1024]=fixed_new()
 	var spans: FixedArray[u32,4]=fixed_new()
 	spans[1]=4
 	spans[2]=4
 	spans[3]=60
 	var t: FixedArray[u32,4]=fixed_new()
+	var clean: FixedArray[u8,320]=fixed_new()
+	var normalized: FixedArray[u8,320]=fixed_new()
 	var buf: FixedArray[u8,320]=fixed_new()
 	var base: FixedArray[u8,320]=fixed_new()
 	var tmp: FixedArray[u8,320]=fixed_new()
@@ -112,8 +112,6 @@ pub fn test_fetch_link_313() -> bool:
 
 @export_abi
 pub fn test_fetch_link_314() -> bool:
-	var clean: FixedArray[u8,1024]=fixed_new()
-	var normalized: FixedArray[u8,1024]=fixed_new()
 	var spans: FixedArray[u32,8]=fixed_new()
 	spans[1]=4
 	spans[2]=4
@@ -123,6 +121,8 @@ pub fn test_fetch_link_314() -> bool:
 	spans[6]=68
 	spans[7]=47
 	var t: FixedArray[u32,4]=fixed_new()
+	var clean: FixedArray[u8,371]=fixed_new()
+	var normalized: FixedArray[u8,371]=fixed_new()
 	var buf: FixedArray[u8,371]=fixed_new()
 	var base: FixedArray[u8,371]=fixed_new()
 	var tmp: FixedArray[u8,371]=fixed_new()
@@ -132,8 +132,6 @@ pub fn test_fetch_link_314() -> bool:
 
 @export_abi
 pub fn test_fetch_link_315() -> bool:
-	var clean: FixedArray[u8,1024]=fixed_new()
-	var normalized: FixedArray[u8,1024]=fixed_new()
 	var spans: FixedArray[u32,8]=fixed_new()
 	spans[1]=4
 	spans[2]=4
@@ -143,6 +141,8 @@ pub fn test_fetch_link_315() -> bool:
 	spans[6]=55
 	spans[7]=60
 	var t: FixedArray[u32,4]=fixed_new()
+	var clean: FixedArray[u8,371]=fixed_new()
+	var normalized: FixedArray[u8,371]=fixed_new()
 	var buf: FixedArray[u8,371]=fixed_new()
 	var base: FixedArray[u8,371]=fixed_new()
 	var tmp: FixedArray[u8,371]=fixed_new()
@@ -152,8 +152,6 @@ pub fn test_fetch_link_315() -> bool:
 
 @export_abi
 pub fn test_fetch_link_316() -> bool:
-	var clean: FixedArray[u8,1024]=fixed_new()
-	var normalized: FixedArray[u8,1024]=fixed_new()
 	var spans: FixedArray[u32,8]=fixed_new()
 	spans[1]=4
 	spans[2]=4
@@ -163,6 +161,8 @@ pub fn test_fetch_link_316() -> bool:
 	spans[6]=24
 	spans[7]=57
 	var t: FixedArray[u32,4]=fixed_new()
+	var clean: FixedArray[u8,337]=fixed_new()
+	var normalized: FixedArray[u8,337]=fixed_new()
 	var buf: FixedArray[u8,337]=fixed_new()
 	var base: FixedArray[u8,337]=fixed_new()
 	var tmp: FixedArray[u8,337]=fixed_new()
@@ -172,13 +172,13 @@ pub fn test_fetch_link_316() -> bool:
 
 @export_abi
 pub fn test_fetch_link_317() -> bool:
-	var clean: FixedArray[u8,1024]=fixed_new()
-	var normalized: FixedArray[u8,1024]=fixed_new()
 	var spans: FixedArray[u32,4]=fixed_new()
 	spans[1]=4
 	spans[2]=4
 	spans[3]=16
 	var t: FixedArray[u32,4]=fixed_new()
+	var clean: FixedArray[u8,276]=fixed_new()
+	var normalized: FixedArray[u8,276]=fixed_new()
 	var buf: FixedArray[u8,276]=fixed_new()
 	var base: FixedArray[u8,276]=fixed_new()
 	var tmp: FixedArray[u8,276]=fixed_new()
@@ -188,13 +188,13 @@ pub fn test_fetch_link_317() -> bool:
 
 @export_abi
 pub fn test_fetch_link_318() -> bool:
-	var clean: FixedArray[u8,1024]=fixed_new()
-	var normalized: FixedArray[u8,1024]=fixed_new()
 	var spans: FixedArray[u32,4]=fixed_new()
 	spans[1]=4
 	spans[2]=4
 	spans[3]=40
 	var t: FixedArray[u32,4]=fixed_new()
+	var clean: FixedArray[u8,300]=fixed_new()
+	var normalized: FixedArray[u8,300]=fixed_new()
 	var buf: FixedArray[u8,300]=fixed_new()
 	var base: FixedArray[u8,300]=fixed_new()
 	var tmp: FixedArray[u8,300]=fixed_new()
@@ -204,13 +204,13 @@ pub fn test_fetch_link_318() -> bool:
 
 @export_abi
 pub fn test_fetch_link_319() -> bool:
-	var clean: FixedArray[u8,1024]=fixed_new()
-	var normalized: FixedArray[u8,1024]=fixed_new()
 	var spans: FixedArray[u32,4]=fixed_new()
 	spans[1]=4
 	spans[2]=4
 	spans[3]=38
 	var t: FixedArray[u32,4]=fixed_new()
+	var clean: FixedArray[u8,298]=fixed_new()
+	var normalized: FixedArray[u8,298]=fixed_new()
 	var buf: FixedArray[u8,298]=fixed_new()
 	var base: FixedArray[u8,298]=fixed_new()
 	var tmp: FixedArray[u8,298]=fixed_new()
@@ -220,13 +220,13 @@ pub fn test_fetch_link_319() -> bool:
 
 @export_abi
 pub fn test_fetch_link_320() -> bool:
-	var clean: FixedArray[u8,1024]=fixed_new()
-	var normalized: FixedArray[u8,1024]=fixed_new()
 	var spans: FixedArray[u32,4]=fixed_new()
 	spans[1]=4
 	spans[2]=4
 	spans[3]=16
 	var t: FixedArray[u32,4]=fixed_new()
+	var clean: FixedArray[u8,276]=fixed_new()
+	var normalized: FixedArray[u8,276]=fixed_new()
 	var buf: FixedArray[u8,276]=fixed_new()
 	var base: FixedArray[u8,276]=fixed_new()
 	var tmp: FixedArray[u8,276]=fixed_new()
@@ -236,13 +236,13 @@ pub fn test_fetch_link_320() -> bool:
 
 @export_abi
 pub fn test_fetch_link_321() -> bool:
-	var clean: FixedArray[u8,1024]=fixed_new()
-	var normalized: FixedArray[u8,1024]=fixed_new()
 	var spans: FixedArray[u32,4]=fixed_new()
 	spans[1]=4
 	spans[2]=4
 	spans[3]=20
 	var t: FixedArray[u32,4]=fixed_new()
+	var clean: FixedArray[u8,280]=fixed_new()
+	var normalized: FixedArray[u8,280]=fixed_new()
 	var buf: FixedArray[u8,280]=fixed_new()
 	var base: FixedArray[u8,280]=fixed_new()
 	var tmp: FixedArray[u8,280]=fixed_new()
@@ -252,13 +252,13 @@ pub fn test_fetch_link_321() -> bool:
 
 @export_abi
 pub fn test_fetch_link_322() -> bool:
-	var clean: FixedArray[u8,1024]=fixed_new()
-	var normalized: FixedArray[u8,1024]=fixed_new()
 	var spans: FixedArray[u32,4]=fixed_new()
 	spans[1]=4
 	spans[2]=4
 	spans[3]=31
 	var t: FixedArray[u32,4]=fixed_new()
+	var clean: FixedArray[u8,291]=fixed_new()
+	var normalized: FixedArray[u8,291]=fixed_new()
 	var buf: FixedArray[u8,291]=fixed_new()
 	var base: FixedArray[u8,291]=fixed_new()
 	var tmp: FixedArray[u8,291]=fixed_new()
@@ -268,13 +268,13 @@ pub fn test_fetch_link_322() -> bool:
 
 @export_abi
 pub fn test_fetch_link_323() -> bool:
-	var clean: FixedArray[u8,1024]=fixed_new()
-	var normalized: FixedArray[u8,1024]=fixed_new()
 	var spans: FixedArray[u32,4]=fixed_new()
 	spans[1]=4
 	spans[2]=4
 	spans[3]=35
 	var t: FixedArray[u32,4]=fixed_new()
+	var clean: FixedArray[u8,295]=fixed_new()
+	var normalized: FixedArray[u8,295]=fixed_new()
 	var buf: FixedArray[u8,295]=fixed_new()
 	var base: FixedArray[u8,295]=fixed_new()
 	var tmp: FixedArray[u8,295]=fixed_new()
@@ -284,13 +284,13 @@ pub fn test_fetch_link_323() -> bool:
 
 @export_abi
 pub fn test_fetch_link_324() -> bool:
-	var clean: FixedArray[u8,1024]=fixed_new()
-	var normalized: FixedArray[u8,1024]=fixed_new()
 	var spans: FixedArray[u32,4]=fixed_new()
 	spans[1]=4
 	spans[2]=4
 	spans[3]=34
 	var t: FixedArray[u32,4]=fixed_new()
+	var clean: FixedArray[u8,294]=fixed_new()
+	var normalized: FixedArray[u8,294]=fixed_new()
 	var buf: FixedArray[u8,294]=fixed_new()
 	var base: FixedArray[u8,294]=fixed_new()
 	var tmp: FixedArray[u8,294]=fixed_new()
@@ -300,13 +300,13 @@ pub fn test_fetch_link_324() -> bool:
 
 @export_abi
 pub fn test_fetch_link_325() -> bool:
-	var clean: FixedArray[u8,1024]=fixed_new()
-	var normalized: FixedArray[u8,1024]=fixed_new()
 	var spans: FixedArray[u32,4]=fixed_new()
 	spans[1]=4
 	spans[2]=4
 	spans[3]=40
 	var t: FixedArray[u32,4]=fixed_new()
+	var clean: FixedArray[u8,300]=fixed_new()
+	var normalized: FixedArray[u8,300]=fixed_new()
 	var buf: FixedArray[u8,300]=fixed_new()
 	var base: FixedArray[u8,300]=fixed_new()
 	var tmp: FixedArray[u8,300]=fixed_new()
@@ -316,13 +316,13 @@ pub fn test_fetch_link_325() -> bool:
 
 @export_abi
 pub fn test_fetch_link_326() -> bool:
-	var clean: FixedArray[u8,1024]=fixed_new()
-	var normalized: FixedArray[u8,1024]=fixed_new()
 	var spans: FixedArray[u32,4]=fixed_new()
 	spans[1]=4
 	spans[2]=4
 	spans[3]=40
 	var t: FixedArray[u32,4]=fixed_new()
+	var clean: FixedArray[u8,300]=fixed_new()
+	var normalized: FixedArray[u8,300]=fixed_new()
 	var buf: FixedArray[u8,300]=fixed_new()
 	var base: FixedArray[u8,300]=fixed_new()
 	var tmp: FixedArray[u8,300]=fixed_new()
@@ -332,13 +332,13 @@ pub fn test_fetch_link_326() -> bool:
 
 @export_abi
 pub fn test_fetch_link_327() -> bool:
-	var clean: FixedArray[u8,1024]=fixed_new()
-	var normalized: FixedArray[u8,1024]=fixed_new()
 	var spans: FixedArray[u32,4]=fixed_new()
 	spans[1]=4
 	spans[2]=4
 	spans[3]=17
 	var t: FixedArray[u32,4]=fixed_new()
+	var clean: FixedArray[u8,277]=fixed_new()
+	var normalized: FixedArray[u8,277]=fixed_new()
 	var buf: FixedArray[u8,277]=fixed_new()
 	var base: FixedArray[u8,277]=fixed_new()
 	var tmp: FixedArray[u8,277]=fixed_new()
@@ -348,13 +348,13 @@ pub fn test_fetch_link_327() -> bool:
 
 @export_abi
 pub fn test_fetch_link_328() -> bool:
-	var clean: FixedArray[u8,1024]=fixed_new()
-	var normalized: FixedArray[u8,1024]=fixed_new()
 	var spans: FixedArray[u32,4]=fixed_new()
 	spans[1]=4
 	spans[2]=4
 	spans[3]=17
 	var t: FixedArray[u32,4]=fixed_new()
+	var clean: FixedArray[u8,277]=fixed_new()
+	var normalized: FixedArray[u8,277]=fixed_new()
 	var buf: FixedArray[u8,277]=fixed_new()
 	var base: FixedArray[u8,277]=fixed_new()
 	var tmp: FixedArray[u8,277]=fixed_new()
@@ -364,8 +364,6 @@ pub fn test_fetch_link_328() -> bool:
 
 @export_abi
 pub fn test_fetch_link_329() -> bool:
-	var clean: FixedArray[u8,1024]=fixed_new()
-	var normalized: FixedArray[u8,1024]=fixed_new()
 	var spans: FixedArray[u32,8]=fixed_new()
 	spans[1]=4
 	spans[2]=4
@@ -375,6 +373,8 @@ pub fn test_fetch_link_329() -> bool:
 	spans[6]=22
 	spans[7]=14
 	var t: FixedArray[u32,4]=fixed_new()
+	var clean: FixedArray[u8,292]=fixed_new()
+	var normalized: FixedArray[u8,292]=fixed_new()
 	var buf: FixedArray[u8,292]=fixed_new()
 	var base: FixedArray[u8,292]=fixed_new()
 	var tmp: FixedArray[u8,292]=fixed_new()
@@ -384,13 +384,13 @@ pub fn test_fetch_link_329() -> bool:
 
 @export_abi
 pub fn test_fetch_link_330() -> bool:
-	var clean: FixedArray[u8,1024]=fixed_new()
-	var normalized: FixedArray[u8,1024]=fixed_new()
 	var spans: FixedArray[u32,4]=fixed_new()
 	spans[1]=4
 	spans[2]=4
 	spans[3]=30
 	var t: FixedArray[u32,4]=fixed_new()
+	var clean: FixedArray[u8,290]=fixed_new()
+	var normalized: FixedArray[u8,290]=fixed_new()
 	var buf: FixedArray[u8,290]=fixed_new()
 	var base: FixedArray[u8,290]=fixed_new()
 	var tmp: FixedArray[u8,290]=fixed_new()
@@ -400,13 +400,13 @@ pub fn test_fetch_link_330() -> bool:
 
 @export_abi
 pub fn test_fetch_link_331() -> bool:
-	var clean: FixedArray[u8,1024]=fixed_new()
-	var normalized: FixedArray[u8,1024]=fixed_new()
 	var spans: FixedArray[u32,4]=fixed_new()
 	spans[1]=4
 	spans[2]=4
 	spans[3]=23
 	var t: FixedArray[u32,4]=fixed_new()
+	var clean: FixedArray[u8,283]=fixed_new()
+	var normalized: FixedArray[u8,283]=fixed_new()
 	var buf: FixedArray[u8,283]=fixed_new()
 	var base: FixedArray[u8,283]=fixed_new()
 	var tmp: FixedArray[u8,283]=fixed_new()
@@ -416,13 +416,13 @@ pub fn test_fetch_link_331() -> bool:
 
 @export_abi
 pub fn test_fetch_link_332() -> bool:
-	var clean: FixedArray[u8,1024]=fixed_new()
-	var normalized: FixedArray[u8,1024]=fixed_new()
 	var spans: FixedArray[u32,4]=fixed_new()
 	spans[1]=4
 	spans[2]=4
 	spans[3]=13
 	var t: FixedArray[u32,4]=fixed_new()
+	var clean: FixedArray[u8,273]=fixed_new()
+	var normalized: FixedArray[u8,273]=fixed_new()
 	var buf: FixedArray[u8,273]=fixed_new()
 	var base: FixedArray[u8,273]=fixed_new()
 	var tmp: FixedArray[u8,273]=fixed_new()
@@ -432,13 +432,13 @@ pub fn test_fetch_link_332() -> bool:
 
 @export_abi
 pub fn test_fetch_link_333() -> bool:
-	var clean: FixedArray[u8,1024]=fixed_new()
-	var normalized: FixedArray[u8,1024]=fixed_new()
 	var spans: FixedArray[u32,4]=fixed_new()
 	spans[1]=4
 	spans[2]=4
 	spans[3]=15
 	var t: FixedArray[u32,4]=fixed_new()
+	var clean: FixedArray[u8,275]=fixed_new()
+	var normalized: FixedArray[u8,275]=fixed_new()
 	var buf: FixedArray[u8,275]=fixed_new()
 	var base: FixedArray[u8,275]=fixed_new()
 	var tmp: FixedArray[u8,275]=fixed_new()
@@ -448,13 +448,13 @@ pub fn test_fetch_link_333() -> bool:
 
 @export_abi
 pub fn test_fetch_link_334() -> bool:
-	var clean: FixedArray[u8,1024]=fixed_new()
-	var normalized: FixedArray[u8,1024]=fixed_new()
 	var spans: FixedArray[u32,4]=fixed_new()
 	spans[1]=4
 	spans[2]=4
 	spans[3]=10
 	var t: FixedArray[u32,4]=fixed_new()
+	var clean: FixedArray[u8,270]=fixed_new()
+	var normalized: FixedArray[u8,270]=fixed_new()
 	var buf: FixedArray[u8,270]=fixed_new()
 	var base: FixedArray[u8,270]=fixed_new()
 	var tmp: FixedArray[u8,270]=fixed_new()
@@ -464,13 +464,13 @@ pub fn test_fetch_link_334() -> bool:
 
 @export_abi
 pub fn test_fetch_link_335() -> bool:
-	var clean: FixedArray[u8,1024]=fixed_new()
-	var normalized: FixedArray[u8,1024]=fixed_new()
 	var spans: FixedArray[u32,4]=fixed_new()
 	spans[1]=4
 	spans[2]=4
 	spans[3]=17
 	var t: FixedArray[u32,4]=fixed_new()
+	var clean: FixedArray[u8,277]=fixed_new()
+	var normalized: FixedArray[u8,277]=fixed_new()
 	var buf: FixedArray[u8,277]=fixed_new()
 	var base: FixedArray[u8,277]=fixed_new()
 	var tmp: FixedArray[u8,277]=fixed_new()
@@ -480,13 +480,13 @@ pub fn test_fetch_link_335() -> bool:
 
 @export_abi
 pub fn test_fetch_link_336() -> bool:
-	var clean: FixedArray[u8,1024]=fixed_new()
-	var normalized: FixedArray[u8,1024]=fixed_new()
 	var spans: FixedArray[u32,4]=fixed_new()
 	spans[1]=4
 	spans[2]=4
 	spans[3]=13
 	var t: FixedArray[u32,4]=fixed_new()
+	var clean: FixedArray[u8,273]=fixed_new()
+	var normalized: FixedArray[u8,273]=fixed_new()
 	var buf: FixedArray[u8,273]=fixed_new()
 	var base: FixedArray[u8,273]=fixed_new()
 	var tmp: FixedArray[u8,273]=fixed_new()
@@ -496,13 +496,13 @@ pub fn test_fetch_link_336() -> bool:
 
 @export_abi
 pub fn test_fetch_link_337() -> bool:
-	var clean: FixedArray[u8,1024]=fixed_new()
-	var normalized: FixedArray[u8,1024]=fixed_new()
 	var spans: FixedArray[u32,4]=fixed_new()
 	spans[1]=4
 	spans[2]=4
 	spans[3]=41
 	var t: FixedArray[u32,4]=fixed_new()
+	var clean: FixedArray[u8,301]=fixed_new()
+	var normalized: FixedArray[u8,301]=fixed_new()
 	var buf: FixedArray[u8,301]=fixed_new()
 	var base: FixedArray[u8,301]=fixed_new()
 	var tmp: FixedArray[u8,301]=fixed_new()
@@ -512,13 +512,13 @@ pub fn test_fetch_link_337() -> bool:
 
 @export_abi
 pub fn test_fetch_link_338() -> bool:
-	var clean: FixedArray[u8,1024]=fixed_new()
-	var normalized: FixedArray[u8,1024]=fixed_new()
 	var spans: FixedArray[u32,4]=fixed_new()
 	spans[1]=4
 	spans[2]=4
 	spans[3]=37
 	var t: FixedArray[u32,4]=fixed_new()
+	var clean: FixedArray[u8,297]=fixed_new()
+	var normalized: FixedArray[u8,297]=fixed_new()
 	var buf: FixedArray[u8,297]=fixed_new()
 	var base: FixedArray[u8,297]=fixed_new()
 	var tmp: FixedArray[u8,297]=fixed_new()
@@ -528,13 +528,13 @@ pub fn test_fetch_link_338() -> bool:
 
 @export_abi
 pub fn test_fetch_link_339() -> bool:
-	var clean: FixedArray[u8,1024]=fixed_new()
-	var normalized: FixedArray[u8,1024]=fixed_new()
 	var spans: FixedArray[u32,4]=fixed_new()
 	spans[1]=4
 	spans[2]=4
 	spans[3]=37
 	var t: FixedArray[u32,4]=fixed_new()
+	var clean: FixedArray[u8,297]=fixed_new()
+	var normalized: FixedArray[u8,297]=fixed_new()
 	var buf: FixedArray[u8,297]=fixed_new()
 	var base: FixedArray[u8,297]=fixed_new()
 	var tmp: FixedArray[u8,297]=fixed_new()

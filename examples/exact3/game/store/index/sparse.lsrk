@@ -1,0 +1,19 @@
+// Encode root, branch, page and row as independent 16-bit coordinates.
+@export_abi
+pub fn gs_sparse_path(index: u32) -> u64:
+	let root=as_u64(index>>25)
+	let branch=as_u64((index>>17)&255)
+	let page=as_u64((index>>9)&255)
+	return (root<<48)|(branch<<32)|(page<<16)|as_u64(index&511)
+
+// The reference updates the u16 count in two checked operations.
+@export_abi
+pub fn gs_sparse_live(old: u32, added, removed: bool) -> u32:
+	var live=old
+	if added:
+		if live==65535: return 65536
+		live+=1
+	if removed:
+		if live==0: return 65537
+		live-=1
+	return live

@@ -1,48 +1,56 @@
 # Native group
 
-Only engine/core-plan/src/native_tables.rs and presentation.rs are
-assigned. Two partial source files, 1,322 Rust lines. The highest
-passed rung is 2 for both. Rungs 0, 1, 3 and 4 have zero rows as
-the highest rung. No Rust test files or complete replacements claimed.
+The two assigned files have K implementations for their module logic.
+Both are complete at rung 2, covering 798 native_tables.rs lines and
+524 presentation.rs lines. No files have highest rung 0, 1, 3 or 4.
+No Rust test paths are assigned. The shared session owns publication
+and release. The adapter supplies the typed edges to the other groups
+and scene storage. Retain the Rust reference.
 
-On 2f0700f0 with rustc 1.100.1 the K replay passed 80/80 tests on
-522 vectors and private checks, with the same exports passing on
-wasm32. All 29 targeted faults were refused. Release ABI comparisons
-passed 70,352/70,352. The separate kmutate sample of 82 faults had
-six survivors. Five now have refusing tests and the zero comparison
-is equivalent. The release library has 858 Lean approvals and 694
-residual checks. The suite has 1,753 approvals and 744 residuals.
-The Settings scan's median paired K/Rust ratio was 1.465 and each
-arm peaked at 1,536 KiB. npm run check passed including 22/22 budget
-tests and the reference check.
+Compiler 2f0700f0 and Rust 1.100.1 passed the following checks.
 
-## Integrated result and blockers
+* 87 of 87 replay tests on 522 reference vectors and private checks,
+  including the same 87 exports on wasm32.
+* 920 Lean approvals and 729 residual sites for the library. The suite
+  has 1,960 approvals and 779 residual sites.
+* One million generated rounds, 920,292 autocomplete refusals,
+  1,112,064 Unicode scalars and 734 malformed UTF-8 cases. Public
+  reader errors are compared as bytes.
+* 31 default and 44 native scene observations, with 75 negative
+  controls. Two observations cover the 256 const descriptors in their
+  respective builds. The other 73 count runtime K calls.
+* 70,352 release ABI comparisons and 36 rejected targeted mutations.
+  The separate kmutate sample of all eight files refused 81 of 82
+  mutations. The sole equivalent survivor is in mutation-survivors.tsv.
+* npm run check passed including 22 budget tests and the reference scan.
 
-The final default check exited 1. Both unmodified Cargo suites exited
-101 with 457 core-plan passes, one failure and 25 core-cost passes,
-six ignored. All 489 test outcomes agree. The candidate census files
-match byte for byte. The only failure is app_and_declared_fixture_plans.
-The unmodified reference includes frame and web-fixture/routes/appearance
-and writes 83 apps and 103 plans. The default ledger expects 81 and 101.
+The median paired K/Rust ratio for the Settings scan was 1.465. Peak
+RSS was 1,536 KiB per arm. See baseline.json for the raw measurements.
+No integrated performance claim. The packed command map scans linearly.
+
+## Integrated result
+
+The full check exited 1. Both Cargo commands exited 101. Stock and
+adapter agree on all 489 outcomes. Each had 457 passing core-plan
+tests and one failure, app_and_declared_fixture_plans. Its dependent
+exact-core-cost passed 25 tests and ignored six. Both emitted the
+same 603-line census, verified by cmp and the SHA-256 in evidence.json.
+The unmodified reference includes frame and web-fixture/routes/appearance.
+It emits 83 apps and 103 plans. The checked-in ledger expects 81 and
+101. The failure at engine/core-plan/tests/census.rs line 344 reads
 
     census differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger
     error: test failed, to rerun pass `-p exact-core-plan --test census`
 
-The native-only callback table and mounted scene insertion lack an
-integrated K caller. Rust still supplies the const descriptor, plan
-and property projections, diagnostic strings and publication storage.
-The default adapter routes policy decisions to K. It cannot certify
-an exact_native application. The original Rust reference must stay.
+The upstream owner must reconcile the reference corpus and ledger
+before rung 3 can pass. Neither was modified here. The default Cargo
+suites and the native callback probe exercise different configurations.
+A mounted end-to-end application remains outside this evidence.
 
-At 9a723f226 the agreed combined source lacks base_read_decimal,
-base_padded and PLAN_CODE_LAYOUT. The four-provider scratch recipe
-in NOTES.md passes laser check with zero diagnostics after excluding
-the second base_float. The parent ledger still carries the initial
-group claim and reports “coverage.csv differs from the pin or group
-ledgers”. Only the lead can edit those shared files. See BLOCKERS.md
-for diagnostics and research.md for the evidence boundaries.
+## Shared build
 
-The branch-wide `git diff --check` flags 20 records in fixtures.tsv,
-for example “oracle/fixtures.tsv:40: trailing whitespace.” Each ends
-with the delimiter before an empty eighth field (no policy rows).
-The delimiters must remain for the byte comparison and TSV decoder.
+At aa1a78cb3 the ten-group join fails with “base_Decimal defined in
+both vendor/base/004/fields.lsrk and links/vendor/base/004/fields.lsrk”.
+Removing the duplicate lead providers in scratch gave zero diagnostics.
+The parent CSV is also stale. NOTES.md records the exact lead changes.
+No compiler capability holds back any lines in the two assigned files.

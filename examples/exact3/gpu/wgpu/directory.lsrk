@@ -1,0 +1,44 @@
+// Sorted big-endian key bytes. Payloads remain opaque host objects.
+// The result packs a slot and an action: 0 missing, 1 found, 2 insert,
+// 3 remove, 4 lend more storage without changing the previous image.
+fn wg_order(keys, key: Slice[u8], at: u32) -> i32:
+	facets fuel
+	for j in 0..<key.len:
+		let a=keys[at+j]
+		if a<key[j]: return -1
+		if a>key[j]: return 1
+	return 0
+
+@export_abi
+pub fn wg_find(keys, key: Slice[u8], count: u32) -> u64:
+	facets fuel
+	var lo: u32=0
+	var hi=count
+	// At most 32 halvings for a u32 directory.
+	for depth in 0..<32:
+		if lo>=hi: break
+		let mid=lo+(hi-lo)/2
+		let cmp=wg_order(keys:, key:, at: mid*key.len)
+		if cmp==0: return (as_u64(mid)<<32)|1
+		if cmp<0: lo=mid+1
+		else: hi=mid
+	return as_u64(lo)<<32
+
+@export_abi
+pub fn wg_change(edit keys: Slice[u8], key: Slice[u8], count: u32, remove: bool) -> u64:
+	facets fuel
+	let found=wg_find(keys:, key:, count:)
+	let slot=as_u32(found>>32)
+	let first=slot*key.len
+	let end=count*key.len
+	if remove:
+		if as_u32(found)==0: return found
+		for i in first..<end-key.len: keys[i]=keys[i+key.len]
+		return (as_u64(slot)<<32)|3
+	if as_u32(found)==1: return found
+	if keys.len-end<key.len: return (as_u64(slot)<<32)|4
+	for j in 0..<end-first:
+		let i=end-j-1
+		keys[i+key.len]=keys[i]
+	for j in 0..<key.len: keys[first+j]=key[j]
+	return (as_u64(slot)<<32)|2

@@ -155,7 +155,15 @@ fn main() {
             "graphql {SEED:x} {i} {path:?}"
         );
         counters[1] += 1;
-        let fetch = [12, 1, 0, 5, shape.0, 0, path.len() as u32];
+        let fetch = [
+            12,
+            1,
+            0,
+            5,
+            shape.0,
+            0,
+            u32::try_from(path.len()).expect("projection exceeds u32"),
+        ];
         assert_eq!(
             k::cl_col_served(12, shape.0, 0, &fetch, &path),
             Ok(if graphql { 0 } else { 3 }),
@@ -189,13 +197,15 @@ fn main() {
                 ptr.as_bytes()
             });
             meta.extend([
-                start as u32,
-                text.len() as u32,
+                u32::try_from(start).expect("projection exceeds u32"),
+                u32::try_from(text.len()).expect("projection exceeds u32"),
                 u32::from(!ptr.is_empty()),
                 *kind,
             ]);
         }
-        let expected = invalid_field_pointer(p, shape, &paths).map_or(0, |slot| slot as u32 + 1);
+        let expected = invalid_field_pointer(p, shape, &paths).map_or(0, |slot| {
+            u32::try_from(slot).expect("projection exceeds u32") + 1
+        });
         keys.resize(text.len() + schema.len(), 0);
         let got = k::cl_col_paths(&text, &meta, &mut keys, &mut [0; 4], &mut [0; 6]);
         assert_eq!(got, Ok(expected), "paths {SEED:x} {i} {text:?} {meta:?}");
@@ -203,7 +213,7 @@ fn main() {
 
         a.name = String::from_utf8_lossy(&path).into_owned();
         b.name = String::from_utf8_lossy(&m).into_owned();
-        let x = random.draw(1usize << 32) as u32;
+        let x = u32::try_from(random.draw(1usize << 32)).unwrap();
         a.span = Span::at(i, x, x, 0);
         b.span = Span::at(i + 1, 2, 4, 0);
         let (e, _) = contract_types::collection_count_error([&a, &b].into_iter()).unwrap();
@@ -234,9 +244,9 @@ fn main() {
             row,
             [
                 0,
-                e.id.len() as u32,
-                e.id.len() as u32,
-                out.len() as u32,
+                u32::try_from(e.id.len()).expect("projection exceeds u32"),
+                u32::try_from(e.id.len()).expect("projection exceeds u32"),
+                u32::try_from(out.len()).expect("projection exceeds u32"),
                 e.span.source_id,
                 e.span.line,
                 e.span.col,

@@ -2,7 +2,7 @@
 
 Use the lead's base compression and digest, delivery's GDReader, codec and
 shape, and events' pending input validation once in the joined library.
-History is pending. The saves manifest excludes these prerequisites.
+History supplies the Data wire helpers and owns sealed captures. The saves manifest excludes these prerequisites.
 
 ## For the lead
 
@@ -22,14 +22,19 @@ group supplies the two migration record declarations from game/data and
 no duplicate GDTree. Move that projection into the shared data join if
 a second provider needs it.
 
-For typed load, please expose the History owner's detached constructor,
-rebuild and commit/discard operations for a loaded World. The load needs
-schema-selected argument and resource codecs, capability load and closed
-migration dispatch per game. No edit to the current frozen values is
-required for the parser, report, writer and adoption decisions.
+History now supplies vendor/game/data/wire.lsrk in its manifest.
+The isolated join uses the same path for decoder text. Please retain
+that provider before saves, or move those helpers into base if the
+History manifest changes. The aggregate needs one definition only.
 
-The aggregate join at 9a723f226 passed native64 and wasm32 Lean on
-2f0700f0. The optional group ledger command stops before reaching saves
-with `AssertionError: ('delivery', '378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe')`.
-The aggregate receipt has dc92ac9b. Please refresh the shared receipts.
-The saves rows match GROUPS.tsv and the brief's newline convention.
+For typed load, the missing piece is a closed game mapping from a
+registered slot to the detached World resource codec and provider.
+gc_sim_new_with takes a sealed capture. gc_sim_rebuild_derived enters
+the phase but the game still needs to perform the actual rebuild.
+Similarly, each typed migration index needs a game-specific transform
+and registered schema defaults. Adoption uses one candidate slot and
+indices into the two description loans. No new frozen layout is needed.
+
+After merge aa1a78cb3 the individual group ledger accepts the intermediate
+Delivery pin and reaches saves. The seven rows use the brief's newline
+convention. The aggregate join includes History's wire helpers once.

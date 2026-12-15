@@ -1,0 +1,21 @@
+file	line	was	became	reason
+reports/ticks.lsrk	12	<=	<	Equal samples have delta zero and every admitted scale is finite positive. Both paths return zero.
+reports/ticks.lsrk	15	>=	>	At 2^64 the high-half saturating cast plus the top bit produces the same MAX sentinel.
+reports/ticks.lsrk	15	nanos>=18446744073709551616.0	false	For every value at least 2^64 the signed high-half conversion saturates to i64 MAX and setting bit 63 yields None.
+reports/duration.lsrk	7	>=	>	Exponent 1058 represents at least 2^35 seconds. The high-limb overflow check also rejects it.
+reports/duration.lsrk	7	992	991	Exponent 991 is below 2^-31 seconds. It rounds to zero nanoseconds.
+reports/duration.lsrk	7	1058	1059	The extra binade always fails the high-limb overflow check.
+reports/duration.lsrk	11	0xffffffff	0xfffffffe	A product by a billion has nine low zero bits, including the cleared bit.
+reports/duration.lsrk	13	0xffffffff	0xfffffffe	The low product is a multiple of 512.
+reports/duration.lsrk	15	0	1	Every continuing branch assigns whole before its first use.
+reports/duration.lsrk	16	0	1	Every continuing branch assigns remainder before use.
+reports/duration.lsrk	17	0	1	Every continuing branch assigns half before use.
+reports/duration.lsrk	20	-	+	The shift amounts differ by 128. K masks u64 shifts to six bits, and neither arithmetic expression overflows.
+reports/duration.lsrk	24	0	1	The product low limb is divisible by 512 and cannot be one.
+reports/duration.lsrk	33	1	2	The changed mask clears only bit zero. The low product is always even.
+reports/feedback.lsrk	130	<	<=	At equality the elapsed time is zero and still below GM_WAIT. Both expressions keep the receipt pending.
+reports/probe.lsrk	9	<	<=	Only operation 3 is added. The preceding branch always returns on that operation.
+reports/probe.lsrk	9	3	4	The only newly accepted integer is 3 and both outcomes have already returned.
+reports/sampling.lsrk	9	<	<=	At 2048 the assignment writes exactly the cap already in the variable.
+reports/sampling.lsrk	9	2048	2049	The sole additional integer is 2048 and the initial cap is already 2048.
+reports/sampling.lsrk	12	6	7	Six doublings of 64 reach 4096, the maximum request. A seventh iteration always breaks without a write.

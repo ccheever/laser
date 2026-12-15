@@ -1,5 +1,5 @@
 // Each node lends enclosing, literal id, height and photo names, presence
-// bits for those two bindings, selection boundary (2 absent), event end.
+// bits (7 means both with height last), selection boundary (2 absent), event end.
 fn cp_native_nodes_valid(nodes: Slice[u32], events: Slice[u8]) -> bool:
 	if nodes.len%7!=0: return false
 	let n=nodes.len/7
@@ -7,7 +7,7 @@ fn cp_native_nodes_valid(nodes: Slice[u32], events: Slice[u8]) -> bool:
 	for i in 0..<n:
 		let at=i*7
 		if nodes[at]!=CP_NATIVE_NONE and nodes[at]>=n: return false
-		if nodes[at+4]>3 or nodes[at+5]>2: return false
+		if (nodes[at+4]>3 and nodes[at+4]!=7) or nodes[at+5]>2: return false
 		if nodes[at+6]<start or nodes[at+6]>events.len: return false
 		start=nodes[at+6]
 	return start==events.len
@@ -76,13 +76,21 @@ pub fn cp_presentation_resolve(nodes: Slice[u32], events: Slice[u8], selection: 
 			rows[p+3]=rows[p+3]|4
 			if cp_native_hears(nodes:,events:,i:,event:39): rows[p+3]=rows[p+3]|8
 			if cp_native_hears(nodes:,events:,i:,event:91): rows[p+3]=rows[p+3]|16
-		for j in 0..<2:
+		for order in 0..<2:
+			var j=order
+			if nodes[i*7+4]==7: j=1-order
 			if (nodes[i*7+4]&(1<<j))==0: continue
 			let link=cp_native_drag(nodes:,events:,i:,photo:j==1)
 			if link!=0:
 				rows[as_u32(link)*CP_NATIVE_ROW+10]=1
 				rows[p+8]=as_u32(link>>32)
 				rows[p+9]=j
+		// If a later child names an otherwise inactive ancestor, Rust
+		// inserts a fresh default row, without discarded zero rotations.
+		if rows[p+8]==0 and rows[p+1]==2 and not cp_presentation_styled(present:rows[p+2]==11,angle:rows[p+14],continuous:rows[p]!=0,touch:rows[p+3],transitions:rows[p+4],target:false):
+			rows[p+2]=0
+			for k in 11..<75:
+				rows[p+k]=0
 	var count: u32=0
 	for i in 0..<n:
 		let p=i*CP_NATIVE_ROW
@@ -142,3 +150,70 @@ pub fn cp_presentation_scale_origin(kind,id: u32, direct,gesture: bool, bindings
 		let style=bindings[i]&65535
 		if style==60 or style==179 or style==158 or style==62 or style==157 or style==143: return false
 	return true
+
+@export_abi
+pub fn cp_native_drag_flags(props: Slice[u32]) -> u32:
+	var flags: u32=0
+	for i in 0..<props.len:
+		if props[i]==75:
+			flags=flags|1
+			if (flags&2)!=0: flags=7
+		if props[i]==76: flags=(flags&1)|2
+	return flags
+
+// Projection requests. Read literal code for angles (1), a direct string
+// for keywords (2), a guarded list for indirect transitions (3), nothing
+// for other bindings. This lets the caller lend only requested code facts.
+@export_abi
+pub fn cp_presentation_request(binding: u32, direct: bool) -> u32:
+	if (binding>>16)!=1: return 0
+	let id=binding&65535
+	if id==62 or id==157: return 1
+	if id==76 or id==143:
+		if not direct: return 3
+		return 2
+	if direct and (id==83 or id==153): return 2
+	return 0
+
+// Advance to the next layout declaration (0) or dataset (1). The caller
+// can stop projecting code on the first successful result.
+@export_abi
+pub fn cp_presentation_next(bindings: Slice[u32], start,mode: u32) -> u32:
+	if start>=bindings.len or mode>1: return CP_NATIVE_NONE
+	var wanted: u32=65679
+	if mode==1: wanted=219
+	for i in start..<bindings.len:
+		if bindings[i]==wanted: return i
+	return CP_NATIVE_NONE
+
+// Rows use [node, binding, tag, number low, number high, byte end, domain
+// end]. Domain offsets are relative to the declaration's UTF-8 bytes.
+// Stage from scratch. Only a successful result publishes the ordered ids.
+@export_abi
+pub fn cp_presentation_build(nodes: Slice[u32], events: Slice[u8], selection: bool, declarations: Slice[u32], text: Slice[u8], ends: Slice[u32], edit rows: Slice[u32], edit ids: Slice[u32]) -> u64:
+	facets fuel
+	if declarations.len%7!=0 or not cp_native_nodes_valid(nodes:,events:): return 1
+	let n=nodes.len/7
+	if rows.len/CP_NATIVE_ROW<n or ids.len<n: return 2
+	let words=n*CP_NATIVE_ROW
+	for i in 0..<words: rows[i]=0
+	let count=declarations.len/7
+	var start: u32=0
+	var first: u32=0
+	for i in 0..<count:
+		let at=7*i
+		let node=declarations[at]
+		let b=declarations[at+1]
+		let tag=declarations[at+2]
+		let stop=declarations[at+5]
+		let last=declarations[at+6]
+		if node>=n or tag>3 or stop<start or stop>text.len or last<first or last>ends.len: return 1
+		if (b>>16)==1 and cp_presentation_selects(kind:1,id:b&65535):
+			let number=as_u64(declarations[at+3])|(as_u64(declarations[at+4])<<32)
+			let value=text.tail(start).take(stop-start)
+			let domain=ends.tail(first).take(last-first)
+			let _=cp_presentation_style(id:b&65535,tag:,number:,s:value,ends:domain,edit row:rows.tail_mut(node*CP_NATIVE_ROW).take_mut(CP_NATIVE_ROW))
+		start=stop
+		first=last
+	if start!=text.len or first!=ends.len: return 1
+	return cp_presentation_resolve(nodes:,events:,selection:,edit rows:,edit ids:)

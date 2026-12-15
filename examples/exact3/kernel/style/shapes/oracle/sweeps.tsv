@@ -1,0 +1,5 @@
+file	seeded	refused	timeout	survived	refused_after_new_tests	equivalent
+corner.lsrk	40	38	0	2	2	0
+shape.lsrk	40	39	0	1	1	0
+outline.lsrk	40	37	0	3	1	2
+clip.lsrk	40	30	0	10	7	3

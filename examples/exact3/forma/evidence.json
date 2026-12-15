@@ -1,8 +1,8 @@
 {
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
   "tool_sha256": {
-    "LASER": "f7255f63706ab6f36b2b89a572a665fe35470f26abfb0b158b1f0ac2d4438fe4",
+    "LASER": "dc941a81eda9457d607fd26b09c17b9ed6f8fa3f76ffaf48cf6b2be40d891a9c",
     "LASER_LEAN_CHECK": "7f8776d19d37df5f192080736deca61228501989e6ec47b3d5a6700db308fb33"
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
@@ -17,11 +17,11 @@
       "$LASER build $CARGO_TARGET_DIR/forma-check/forma.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/forma-check/abi --static-lib $CARGO_TARGET_DIR/forma-check/abi/libforma.a --json"
     ],
     "native_modules": 7,
-    "sha256": "8a02d2b29b69db552debb1ec369c98129ebe157bc0eb335f42976cae12dda4b1",
+    "sha256": "2f7e5646a533e6681b612b418a0d4c5771501e39b504410f75fb2b073f5a4a33",
     "native64": {
-      "approved": 515,
-      "residual": 417,
-      "functions": 83
+      "approved": 518,
+      "residual": 421,
+      "functions": 86
     }
   },
   "rung2": {
@@ -34,84 +34,21 @@
       "cd $CARGO_TARGET_DIR/forma-check/stock && CARGO_PROFILE_RELEASE_LTO=off cargo run --offline --locked --release --target-dir $CARGO_TARGET_DIR -p exact-forma --example syntax",
       "cd $CARGO_TARGET_DIR/forma-check/stock && CARGO_PROFILE_RELEASE_LTO=off cargo run --offline --locked --release --target-dir $CARGO_TARGET_DIR -p exact-forma --example fmt",
       "$LASER test $CARGO_TARGET_DIR/forma-check/replay.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/forma-check/initial_digit.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/forma-check/empty_segment.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/forma-check/dotted.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/forma-check/hyphens.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/forma-check/selector_limit.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/forma-check/selector_start.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/forma-check/selector_empty.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/forma-check/selector_step.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/forma-check/selector_reset.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/forma-check/selector_capacity.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/forma-check/selector_state.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/forma-check/ident_initial.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/forma-check/comments.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/forma-check/quotes.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/forma-check/escapes.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/forma-check/nested.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/forma-check/separator.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/forma-check/words.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/forma-check/indent.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/forma-check/line_position.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/forma-check/whitespace.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/forma-check/tight.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/forma-check/decode.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/forma-check/invalid_escape.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/forma-check/trailing_escape.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/forma-check/hex_name.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/forma-check/function_name.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/forma-check/substitute.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/forma-check/indent_message.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/forma-check/unicode.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/forma-check/import_limit.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/forma-check/reimport_limit.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/forma-check/nested_limit.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/forma-check/last_unit.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/forma-check/overspend.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/forma-check/remaining.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/forma-check/measurement.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/forma-check/release.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/forma-check/message.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/forma-check/json_string.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/forma-check/json_keys.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/forma-check/json_members.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/forma-check/json_charge.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/forma-check/tree_error.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/forma-check/role_prefix.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/forma-check/param_file.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/forma-check/stable_key.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/forma-check/same_conds.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/forma-check/header_name.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/forma-check/duplicate_block.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/forma-check/component_name.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/forma-check/duplicate_param.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/forma-check/param_when.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/forma-check/axis_scheme.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/forma-check/range_start.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/forma-check/dial_names.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/forma-check/dial_kind.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/forma-check/token_label.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/forma-check/conditions_order.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/forma-check/export_name.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/forma-check/diagnostic_bound.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/forma-check/header_errors.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/forma-check/deeper_indent.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/forma-check/token_col.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/forma-check/value_col.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/forma-check/meta_decode.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/forma-check/publish_errors.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/forma-check/axis_separator.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/forma-check/when_spaces.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/forma-check/replace_value.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/forma-check/metadata_spaces.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/forma-check/range_spacing.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/forma-check/comment_indent.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/forma-check/blank_lines.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/forma-check/header_layout.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/forma-check/validate_first.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/forma-check/line_endings.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/forma-check/validate_layout.lsrk --json"
+      "$LASER test $CARGO_TARGET_DIR/forma-check/base_0.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/forma-check/base_8.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/forma-check/base_16.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/forma-check/base_24.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/forma-check/base_32.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/forma-check/base_40.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/forma-check/grammar_0.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/forma-check/grammar_8.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/forma-check/grammar_16.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/forma-check/fmt_0.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/forma-check/fmt_8.lsrk --json"
     ],
     "vectors": {
       "names": 716,
@@ -129,11 +66,14 @@
     ],
     "passed": 33,
     "refused": [
+      "selector_limit",
+      "import_limit",
+      "reimport_limit",
+      "nested_limit",
       "initial_digit",
       "empty_segment",
       "dotted",
       "hyphens",
-      "selector_limit",
       "selector_start",
       "selector_empty",
       "selector_step",
@@ -159,9 +99,6 @@
       "substitute",
       "indent_message",
       "unicode",
-      "import_limit",
-      "reimport_limit",
-      "nested_limit",
       "last_unit",
       "overspend",
       "remaining",
@@ -177,6 +114,8 @@
       "param_file",
       "stable_key",
       "same_conds",
+      "rewrite_capacity",
+      "last_scalar",
       "header_name",
       "duplicate_block",
       "component_name",
@@ -207,22 +146,128 @@
       "validate_first",
       "line_endings",
       "validate_layout"
+    ],
+    "standalone_mutations": {
+      "selector_limit": 1,
+      "import_limit": 1,
+      "reimport_limit": 1,
+      "nested_limit": 1
+    },
+    "mutation_batches": [
+      [
+        "initial_digit",
+        "empty_segment",
+        "dotted",
+        "hyphens",
+        "selector_start",
+        "selector_empty",
+        "selector_step",
+        "selector_reset"
+      ],
+      [
+        "selector_capacity",
+        "selector_state",
+        "ident_initial",
+        "comments",
+        "quotes",
+        "escapes",
+        "nested",
+        "separator"
+      ],
+      [
+        "words",
+        "indent",
+        "line_position",
+        "whitespace",
+        "tight",
+        "decode",
+        "invalid_escape",
+        "trailing_escape"
+      ],
+      [
+        "hex_name",
+        "function_name",
+        "substitute",
+        "indent_message",
+        "unicode",
+        "last_unit",
+        "overspend",
+        "remaining"
+      ],
+      [
+        "measurement",
+        "release",
+        "message",
+        "json_string",
+        "json_keys",
+        "json_members",
+        "json_charge",
+        "tree_error"
+      ],
+      [
+        "role_prefix",
+        "param_file",
+        "stable_key",
+        "same_conds",
+        "rewrite_capacity",
+        "last_scalar"
+      ],
+      [
+        "header_name",
+        "duplicate_block",
+        "component_name",
+        "duplicate_param",
+        "param_when",
+        "axis_scheme",
+        "range_start",
+        "dial_names"
+      ],
+      [
+        "dial_kind",
+        "token_label",
+        "conditions_order",
+        "export_name",
+        "diagnostic_bound",
+        "header_errors",
+        "deeper_indent",
+        "token_col"
+      ],
+      [
+        "value_col",
+        "meta_decode",
+        "publish_errors"
+      ],
+      [
+        "axis_separator",
+        "when_spaces",
+        "replace_value",
+        "metadata_spaces",
+        "range_spacing",
+        "comment_indent",
+        "blank_lines",
+        "header_layout"
+      ],
+      [
+        "validate_first",
+        "line_endings",
+        "validate_layout"
+      ]
     ]
   },
   "wasm32": {
     "commands": [
       "$LASER verify $CARGO_TARGET_DIR/forma-check/forma.lsrk --target=wasm32 --lean --json",
-      "$LASER build $CARGO_TARGET_DIR/forma-check/forma.lsrk --release --lean --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $CARGO_TARGET_DIR/forma-check/forma.wasm --json",
-      "$LASER build $CARGO_TARGET_DIR/forma-check/replay.lsrk --release --lean --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $CARGO_TARGET_DIR/forma-check/replay.wasm --json",
+      "$LASER build $CARGO_TARGET_DIR/forma-check/forma.lsrk --release --lean --target=wasm32 --wasm-ld-arg -zstack-size=1048576 -o $CARGO_TARGET_DIR/forma-check/forma.wasm --json",
+      "$LASER build $CARGO_TARGET_DIR/forma-check/replay.lsrk --release --lean --target=wasm32 --wasm-ld-arg -zstack-size=1048576 -o $CARGO_TARGET_DIR/forma-check/replay.wasm --json",
       "node $CARGO_TARGET_DIR/forma-check/input/oracle/wasm.mjs $CARGO_TARGET_DIR/forma-check/replay.wasm"
     ],
     "wasm32": {
-      "approved": 515,
-      "residual": 417,
-      "functions": 83
+      "approved": 518,
+      "residual": 421,
+      "functions": 86
     },
-    "forma_bytes": 61047,
-    "replay_bytes": 550836,
+    "forma_bytes": 93477,
+    "replay_bytes": 583602,
     "tests": [
       "laser_test_forma_names",
       "laser_test_forma_subsets",
@@ -306,31 +351,408 @@
     },
     "stress": {
       "seed": 1773,
-      "inputs": 18000,
-      "comparisons": 36000,
+      "inputs": 1000002,
+      "comparisons": 2000004,
       "failures": 0
     }
   },
   "combined": {
     "commands": [
+      "rustc --edition=2021 oracle/unicode.rs -o $CARGO_TARGET_DIR/forma-check/unicode/rust-white",
+      "$CARGO_TARGET_DIR/forma-check/unicode/rust-white",
+      "$LASER run $CARGO_TARGET_DIR/forma-check/unicode/scan.lsrk --entry main --release",
       "$LASER check $CARGO_TARGET_DIR/forma-check/combined/records/app.lsrk --json",
       "$LASER run $CARGO_TARGET_DIR/forma-check/combined/records/app.lsrk --entry main --release",
+      "$LASER build $CARGO_TARGET_DIR/forma-check/combined/records/app.lsrk --release --lean --target=wasm32 -o $CARGO_TARGET_DIR/forma-check/combined/records/app.wasm --json",
+      "node $CARGO_TARGET_DIR/forma-check/input/oracle/wasm.mjs $CARGO_TARGET_DIR/forma-check/combined/records/app.wasm",
+      "cd $CARGO_TARGET_DIR/forma-check/combined/forma/values && $CARGO_TARGET_DIR/forma-check/combined/forma/values/check.sh",
       "$LASER verify $CARGO_TARGET_DIR/forma-check/combined/combined.lsrk --target=native64 --lean --json",
       "$LASER build $CARGO_TARGET_DIR/forma-check/combined/combined.lsrk --release --lean --static-lib $CARGO_TARGET_DIR/forma-check/combined/libcombined.a --json"
     ],
-    "groups": {},
+    "groups": {
+      "values": {
+        "sources": [
+          "values/css.lsrk",
+          "values/measure.lsrk",
+          "values/motion.lsrk",
+          "values/family.lsrk",
+          "values/shadow.lsrk",
+          "values/residual.lsrk",
+          "values/tokens.lsrk",
+          "values/typeface.lsrk",
+          "values/quantity.lsrk",
+          "values/value.lsrk",
+          "values/shadow_fold.lsrk",
+          "values/shadow_view.lsrk"
+        ],
+        "evidence": {
+          "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+          "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+          "tool_sha256": {
+            "LASER": "dc941a81eda9457d607fd26b09c17b9ed6f8fa3f76ffaf48cf6b2be40d891a9c",
+            "LASER_LEAN_CHECK": "7f8776d19d37df5f192080736deca61228501989e6ec47b3d5a6700db308fb33"
+          },
+          "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+          "host": "macOS-27.0.1-arm64-arm-64bit",
+          "crate_rung3": false,
+          "failures": [],
+          "rung1": {
+            "sha256": "a57394fccd4d18ebe8db2996ad4f1a9546d9d82785fcdbc88237f49582ca9e97",
+            "commands": [
+              "$LASER verify $CARGO_TARGET_DIR/forma-group-values/forma.lsrk --target=native64 --lean --json",
+              "$LASER build $CARGO_TARGET_DIR/forma-group-values/forma.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/forma-group-values/abi --static-lib $CARGO_TARGET_DIR/forma-group-values/abi/libforma.a --json"
+            ],
+            "native64": {
+              "approved": 1772,
+              "residual": 1593,
+              "functions": 269
+            }
+          },
+          "rung2": {
+            "commands": [
+              "cd $CARGO_TARGET_DIR/forma-group-values/stock && CARGO_PROFILE_RELEASE_LTO=off cargo run --offline --locked --release --target-dir $CARGO_TARGET_DIR -p exact-forma --example values",
+              "$LASER test $CARGO_TARGET_DIR/forma-group-values/replay.lsrk --json",
+              "$LASER test $CARGO_TARGET_DIR/forma-group-values/clamp.lsrk --json",
+              "$LASER test $CARGO_TARGET_DIR/forma-group-values/mutants_0.lsrk --json",
+              "$LASER test $CARGO_TARGET_DIR/forma-group-values/mutants_8.lsrk --json",
+              "$LASER test $CARGO_TARGET_DIR/forma-group-values/mutants_16.lsrk --json",
+              "$LASER test $CARGO_TARGET_DIR/forma-group-values/mutants_24.lsrk --json",
+              "$LASER test $CARGO_TARGET_DIR/forma-group-values/mutants_32.lsrk --json",
+              "$LASER test $CARGO_TARGET_DIR/forma-group-values/mutants_40.lsrk --json",
+              "$LASER test $CARGO_TARGET_DIR/forma-group-values/mutants_48.lsrk --json",
+              "$LASER test $CARGO_TARGET_DIR/forma-group-values/mutants_56.lsrk --json"
+            ],
+            "vectors": {
+              "values": 6377
+            },
+            "arms": [
+              "native-o3",
+              "native-asan-ubsan",
+              "pilot"
+            ],
+            "passed": 79,
+            "refused": [
+              "clamp",
+              "size",
+              "depth",
+              "numeric",
+              "keyword",
+              "empty",
+              "platform",
+              "seconds",
+              "request",
+              "infer",
+              "spring",
+              "balanced",
+              "generic",
+              "invalid",
+              "nest",
+              "shortest",
+              "order",
+              "subtract",
+              "cancel",
+              "divide",
+              "compare",
+              "term",
+              "not_finite",
+              "base_order",
+              "censor",
+              "parentheses",
+              "marker",
+              "font_weight",
+              "font_size",
+              "weight",
+              "italic",
+              "line_height",
+              "weight_key",
+              "named_style",
+              "precedence",
+              "opposite",
+              "zero_division",
+              "elements",
+              "nested",
+              "number_tag",
+              "relative",
+              "mix",
+              "unknown_length",
+              "subtype",
+              "inherit",
+              "shadow_kind",
+              "duration",
+              "color_projection",
+              "negative_blur",
+              "box_limit",
+              "tuple",
+              "infer_shadow",
+              "float_limit",
+              "current",
+              "shadow_type",
+              "shadow_space",
+              "shadow_name",
+              "column",
+              "frame_room"
+            ],
+            "standalone_mutations": {
+              "clamp": 2
+            },
+            "mutation_batches": [
+              [
+                "size",
+                "depth",
+                "numeric",
+                "keyword",
+                "empty",
+                "platform",
+                "seconds",
+                "request"
+              ],
+              [
+                "infer",
+                "spring",
+                "balanced",
+                "generic",
+                "invalid",
+                "nest",
+                "shortest",
+                "order"
+              ],
+              [
+                "subtract",
+                "cancel",
+                "divide",
+                "compare",
+                "term",
+                "not_finite",
+                "base_order",
+                "censor"
+              ],
+              [
+                "parentheses",
+                "marker",
+                "font_weight",
+                "font_size",
+                "weight",
+                "italic",
+                "line_height",
+                "weight_key"
+              ],
+              [
+                "named_style",
+                "precedence",
+                "opposite",
+                "zero_division",
+                "elements",
+                "nested",
+                "number_tag",
+                "relative"
+              ],
+              [
+                "mix",
+                "unknown_length",
+                "subtype",
+                "inherit",
+                "shadow_kind",
+                "duration",
+                "color_projection",
+                "negative_blur"
+              ],
+              [
+                "box_limit",
+                "tuple",
+                "infer_shadow",
+                "float_limit",
+                "current",
+                "shadow_type",
+                "shadow_space",
+                "shadow_name"
+              ],
+              [
+                "column",
+                "frame_room"
+              ]
+            ]
+          },
+          "wasm32": {
+            "commands": [
+              "$LASER verify $CARGO_TARGET_DIR/forma-group-values/forma.lsrk --target=wasm32 --lean --json",
+              "$LASER build $CARGO_TARGET_DIR/forma-group-values/forma.lsrk --release --lean --target=wasm32 --wasm-ld-arg -zstack-size=1048576 -o $CARGO_TARGET_DIR/forma-group-values/forma.wasm --json",
+              "$LASER build $CARGO_TARGET_DIR/forma-group-values/replay.lsrk --release --lean --target=wasm32 --wasm-ld-arg -zstack-size=1048576 -o $CARGO_TARGET_DIR/forma-group-values/replay.wasm --json",
+              "node $CARGO_TARGET_DIR/forma-check/combined/forma/oracle/wasm.mjs $CARGO_TARGET_DIR/forma-group-values/replay.wasm"
+            ],
+            "wasm32": {
+              "approved": 1772,
+              "residual": 1593,
+              "functions": 269
+            },
+            "forma_bytes": 258611,
+            "replay_bytes": 1164750,
+            "tests": [
+              "laser_test_forma_css_loans",
+              "laser_test_forma_font_limits",
+              "laser_test_forma_rpacket",
+              "laser_test_forma_value_edges",
+              "laser_test_forma_transition_capacity",
+              "laser_test_forma_residual_bounds",
+              "laser_test_forma_quantity_loans",
+              "laser_test_forma_shadow_loans",
+              "laser_test_forma_short_frame",
+              "laser_test_forma_values_0",
+              "laser_test_forma_values_1",
+              "laser_test_forma_values_2",
+              "laser_test_forma_values_3",
+              "laser_test_forma_values_4",
+              "laser_test_forma_values_5",
+              "laser_test_forma_values_6",
+              "laser_test_forma_values_7",
+              "laser_test_forma_values_8",
+              "laser_test_forma_values_9",
+              "laser_test_forma_values_10",
+              "laser_test_forma_values_11",
+              "laser_test_forma_values_12",
+              "laser_test_forma_values_13",
+              "laser_test_forma_values_14",
+              "laser_test_forma_values_15",
+              "laser_test_forma_values_16",
+              "laser_test_forma_values_17",
+              "laser_test_forma_values_18",
+              "laser_test_forma_values_19",
+              "laser_test_forma_values_20",
+              "laser_test_forma_values_21",
+              "laser_test_forma_values_22",
+              "laser_test_forma_values_23",
+              "laser_test_forma_values_24",
+              "laser_test_forma_values_25",
+              "laser_test_forma_values_26",
+              "laser_test_forma_values_27",
+              "laser_test_forma_values_28",
+              "laser_test_forma_values_29",
+              "laser_test_forma_values_30",
+              "laser_test_forma_values_31",
+              "laser_test_forma_values_32",
+              "laser_test_forma_values_33",
+              "laser_test_forma_values_34",
+              "laser_test_forma_values_35",
+              "laser_test_forma_values_36",
+              "laser_test_forma_values_37",
+              "laser_test_forma_values_38",
+              "laser_test_forma_values_39",
+              "laser_test_forma_values_40",
+              "laser_test_forma_values_41",
+              "laser_test_forma_values_42",
+              "laser_test_forma_values_43",
+              "laser_test_forma_values_44",
+              "laser_test_forma_values_45",
+              "laser_test_forma_values_46",
+              "laser_test_forma_values_47",
+              "laser_test_forma_values_48",
+              "laser_test_forma_values_49",
+              "laser_test_forma_values_50",
+              "laser_test_forma_values_51",
+              "laser_test_forma_values_52",
+              "laser_test_forma_values_53",
+              "laser_test_forma_values_54",
+              "laser_test_forma_values_55",
+              "laser_test_forma_values_56",
+              "laser_test_forma_values_57",
+              "laser_test_forma_values_58",
+              "laser_test_forma_values_59",
+              "laser_test_forma_values_60",
+              "laser_test_forma_values_61",
+              "laser_test_forma_values_62",
+              "laser_test_forma_values_63",
+              "laser_test_forma_values_64",
+              "laser_test_forma_values_65",
+              "laser_test_forma_values_66",
+              "laser_test_forma_values_67",
+              "laser_test_forma_values_68",
+              "laser_test_forma_values_69"
+            ]
+          },
+          "rung3": {
+            "suites": {
+              "stock": {
+                "exact-forma": {
+                  "passed": 279,
+                  "ignored": 0
+                },
+                "contract-lower": {
+                  "passed": 205,
+                  "ignored": 3
+                }
+              },
+              "integrated": {
+                "exact-forma": {
+                  "passed": 279,
+                  "ignored": 0
+                },
+                "contract-lower": {
+                  "passed": 205,
+                  "ignored": 3
+                }
+              }
+            },
+            "bypassed": [
+              "selectors.rs",
+              "lex.rs",
+              "budget.rs",
+              "syntax.rs",
+              "component.rs",
+              "fmt.rs",
+              "css.rs",
+              "motion.rs",
+              "residual.rs",
+              "typeface.rs",
+              "shadow.rs",
+              "measure.rs"
+            ],
+            "commands": [
+              "cd $CARGO_TARGET_DIR/forma-group-values/stock && CARGO_PROFILE_RELEASE_LTO=off cargo test --offline --locked --release --target-dir $CARGO_TARGET_DIR --no-fail-fast -p exact-forma -- --test-threads=4",
+              "cd $CARGO_TARGET_DIR/forma-group-values/stock && CARGO_PROFILE_RELEASE_LTO=off cargo test --offline --locked --release --target-dir $CARGO_TARGET_DIR --no-fail-fast -p contract-lower -- --test-threads=4",
+              "cd $CARGO_TARGET_DIR/forma-group-values/stock && CARGO_PROFILE_RELEASE_LTO=off cargo test --offline --locked --release --target-dir $CARGO_TARGET_DIR -p contract-lower --test operand_limits -- --ignored --test-threads=1",
+              "cd $CARGO_TARGET_DIR/forma-group-values/integrated && CARGO_PROFILE_RELEASE_LTO=off FORMA_ABI=$CARGO_TARGET_DIR/forma-group-values/abi cargo test --offline --locked --release --target-dir $CARGO_TARGET_DIR/integrated --no-fail-fast -p exact-forma -- --test-threads=4",
+              "cd $CARGO_TARGET_DIR/forma-group-values/integrated && CARGO_PROFILE_RELEASE_LTO=off FORMA_ABI=$CARGO_TARGET_DIR/forma-group-values/abi cargo test --offline --locked --release --target-dir $CARGO_TARGET_DIR/integrated --no-fail-fast -p contract-lower -- --test-threads=4",
+              "cd $CARGO_TARGET_DIR/forma-group-values/integrated && CARGO_PROFILE_RELEASE_LTO=off FORMA_ABI=$CARGO_TARGET_DIR/forma-group-values/abi cargo test --offline --locked --release --target-dir $CARGO_TARGET_DIR/integrated -p contract-lower --test operand_limits -- --ignored --test-threads=1",
+              "cd $CARGO_TARGET_DIR/forma-group-values/stock && CARGO_PROFILE_RELEASE_LTO=off cargo rustc --offline --locked --release --target-dir $CARGO_TARGET_DIR -p exact-forma --example css_stress -- -Lnative=$CARGO_TARGET_DIR/forma-group-values/abi -lstatic=forma",
+              "$CARGO_TARGET_DIR/release/examples/css_stress"
+            ],
+            "extra_operand_limits": {
+              "stock": 3,
+              "integrated": 3
+            },
+            "stress": {
+              "seed": 6907,
+              "css_inputs": 1000000
+            }
+          },
+          "group": "values"
+        },
+        "evidence_sha256": "128d6d438455012351a9c3cd577d01f754a7dcc878910cf0470bf0c6495d7806",
+        "passed": true
+      }
+    },
     "failures": [],
+    "whitespace": {
+      "scalars": 1112064,
+      "matched": 25,
+      "snapshots": [
+        "004",
+        "005"
+      ]
+    },
     "sibling_imports": {
       "records": 104,
       "fields": 377,
-      "consumers": 2
+      "consumers": 2,
+      "wasm": [
+        "laser_test_forma_layouts"
+      ]
     },
-    "sha256": "8a02d2b29b69db552debb1ec369c98129ebe157bc0eb335f42976cae12dda4b1",
+    "sha256": "a57394fccd4d18ebe8db2996ad4f1a9546d9d82785fcdbc88237f49582ca9e97",
     "native64": {
-      "approved": 515,
-      "residual": 417,
-      "functions": 83
+      "approved": 1772,
+      "residual": 1593,
+      "functions": 269
     },
-    "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe"
+    "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede"
   }
 }

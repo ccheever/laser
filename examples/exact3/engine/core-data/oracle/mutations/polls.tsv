@@ -1,41 +1,13 @@
 file	line	class	was	became	result	seconds	source
-polls.lsrk	4	1	!=	==	refused	10	return (f64_to_bits(x)&CD_INF)!=CD_INF
-polls.lsrk	19	1	not cd_is_finite(next)	false	SURVIVED	4	if not cd_is_finite(next): return CD_INF
-polls.lsrk	19	1	not	(removed)	refused	4	if not cd_is_finite(next): return CD_INF
-polls.lsrk	19	1	not cd_is_finite(next)	true	refused	4	if not cd_is_finite(next): return CD_INF
-polls.lsrk	20	1	<=	<	refused	4	if next<=limit:
-polls.lsrk	20	1	next<=limit	false	refused	4	if next<=limit:
+polls.lsrk	4	1	!=	==	refused	4	return (f64_to_bits(x)&CD_INF)!=CD_INF
+polls.lsrk	19	1	not cd_is_finite(next)	true	refused	3	if not cd_is_finite(next): return CD_INF
 polls.lsrk	20	1	next<=limit	true	refused	4	if next<=limit:
-polls.lsrk	22	1	not cd_is_finite(ratio)	false	SURVIVED	6	if not cd_is_finite(ratio): return CD_INF
-polls.lsrk	22	1	not	(removed)	refused	4	if not cd_is_finite(ratio): return CD_INF
-polls.lsrk	22	1	not cd_is_finite(ratio)	true	refused	4	if not cd_is_finite(ratio): return CD_INF
-polls.lsrk	24	1	k<1.0	false	refused	4	if k<1.0: k=1.0
-polls.lsrk	24	1	<	<=	SURVIVED	4	if k<1.0: k=1.0
-polls.lsrk	24	1	k<1.0	true	refused	15	if k<1.0: k=1.0
-polls.lsrk	26	1	and	or	refused	4	while cd_is_finite(next) and k>1.0:
+polls.lsrk	22	1	not cd_is_finite(ratio)	false	SURVIVED	3	if not cd_is_finite(ratio): return CD_INF
+polls.lsrk	24	1	k<1.0	true	refused	13	if k<1.0: k=1.0
 polls.lsrk	26	1	cd_is_finite(next) and k>1.0	false	refused	4	while cd_is_finite(next) and k>1.0:
-polls.lsrk	26	1	>	>=	SURVIVED	4	while cd_is_finite(next) and k>1.0:
-polls.lsrk	28	1	not (prev<next and prev>limit and prev>origin)	false	refused	14	if not (prev<next and prev>limit and prev>origin): break
 polls.lsrk	28	1	>	>=	SURVIVED	4	if not (prev<next and prev>limit and prev>origin): break
-polls.lsrk	28	1	>	>=	SURVIVED	4	if not (prev<next and prev>limit and prev>origin): break
-polls.lsrk	28	1	not	(removed)	refused	15	if not (prev<next and prev>limit and prev>origin): break
-polls.lsrk	28	1	and	or	refused	16	if not (prev<next and prev>limit and prev>origin): break
-polls.lsrk	28	1	and	or	refused	14	if not (prev<next and prev>limit and prev>origin): break
-polls.lsrk	28	1	not (prev<next and prev>limit and prev>origin)	true	refused	4	if not (prev<next and prev>limit and prev>origin): break
-polls.lsrk	28	1	<	<=	refused	35	if not (prev<next and prev>limit and prev>origin): break
-polls.lsrk	31	1	<=	<	refused	4	while cd_is_finite(next) and next<=limit:
-polls.lsrk	31	1	cd_is_finite(next) and next<=limit	false	refused	4	while cd_is_finite(next) and next<=limit:
-polls.lsrk	31	1	and	or	refused	15	while cd_is_finite(next) and next<=limit:
-polls.lsrk	33	1	bumped<=k	true	refused	4	if bumped<=k: return CD_INF
-polls.lsrk	33	1	bumped<=k	false	SURVIVED	4	if bumped<=k: return CD_INF
-polls.lsrk	33	1	<=	<	SURVIVED	4	if bumped<=k: return CD_INF
-polls.lsrk	35	1	not cd_is_finite(candidate) or candidate<=next	false	refused	32	if not cd_is_finite(candidate) or candidate<=next: return CD_INF
-polls.lsrk	35	1	not	(removed)	refused	4	if not cd_is_finite(candidate) or candidate<=next: return CD_INF
-polls.lsrk	35	1	or	and	refused	34	if not cd_is_finite(candidate) or candidate<=next: return CD_INF
-polls.lsrk	35	1	<=	<	refused	4	if not cd_is_finite(candidate) or candidate<=next: return CD_INF
-polls.lsrk	35	1	not cd_is_finite(candidate) or candidate<=next	true	refused	4	if not cd_is_finite(candidate) or candidate<=next: return CD_INF
-polls.lsrk	38	1	<=	<	refused	4	if not cd_is_finite(next) or next<=origin: return CD_INF
-polls.lsrk	38	1	not cd_is_finite(next) or next<=origin	true	refused	4	if not cd_is_finite(next) or next<=origin: return CD_INF
-polls.lsrk	38	1	not	(removed)	refused	4	if not cd_is_finite(next) or next<=origin: return CD_INF
-polls.lsrk	38	1	not cd_is_finite(next) or next<=origin	false	refused	4	if not cd_is_finite(next) or next<=origin: return CD_INF
-polls.lsrk	38	1	or	and	refused	4	if not cd_is_finite(next) or next<=origin: return CD_INF
+polls.lsrk	31	1	and	or	refused	13	while cd_is_finite(next) and next<=limit:
+polls.lsrk	33	1	bumped<=k	false	SURVIVED	3	if bumped<=k: return CD_INF
+polls.lsrk	33	1	<=	<	SURVIVED	3	if bumped<=k: return CD_INF
+polls.lsrk	35	1	or	and	refused	32	if not cd_is_finite(candidate) or candidate<=next: return CD_INF
+polls.lsrk	38	1	<=	<	refused	3	if not cd_is_finite(next) or next<=origin: return CD_INF

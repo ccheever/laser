@@ -60,7 +60,9 @@ pub fn result(r: u64, dst: &[u8], span: impl FnOnce(usize) -> Span) -> Result<()
     if r == 0 {
         return Ok(());
     }
-    let bytes = &dst[..r as u32 as usize];
+    assert_ne!(r, u64::MAX, "invalid syntax projection");
+    assert_ne!(r, u64::MAX - 1, "short diagnostic buffer");
+    let bytes = &dst[..usize::try_from(r & u64::from(u32::MAX)).unwrap()];
     let end = bytes.iter().position(|&b| b == 0).unwrap();
     let id = IDS
         .iter()
@@ -81,4 +83,11 @@ pub fn trace<T>(name: &str, value: T) -> T {
         }
     }
     value
+}
+
+// The pinned pool contains only records smaller than 4096 bytes.
+// Check the batch's byte count before allocation, including on 64-bit hosts.
+pub fn format_capacity(count: usize) -> Option<usize> {
+    let len = count.checked_mul(4096)?;
+    u32::try_from(len).ok().map(|n| n as usize)
 }

@@ -3,6 +3,13 @@
 // DECLARATIONS
 use super::{decode_run, k, unpack_value, EngineRow};
 impl HoldToken {
+    pub(crate) fn from_session(node: u64, property: Property, serial: u64) -> Self {
+        Self {
+            node,
+            property,
+            serial,
+        }
+    }
     fn pack(self) -> k::MotionHoldToken {
         k::MotionHoldToken {
             node: self.node,
@@ -43,6 +50,9 @@ impl HoldStart {
     }
 }
 impl TransformHold {
+    pub(crate) fn from_session(translate: HoldStart, scale: HoldStart) -> Self {
+        Self { translate, scale }
+    }
     fn pack(self) -> k::MotionTransformHold {
         k::MotionTransformHold {
             translate: self.translate.pack(),

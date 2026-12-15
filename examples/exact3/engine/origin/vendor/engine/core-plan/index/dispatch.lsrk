@@ -101,6 +101,7 @@ fn cp_index_step(edit s: CpIndexState, edit saved: CpIndexState, edit nodes: Are
 	if op==1: return cp_index_arm(edit s:, edit saved:)
 	if op==2: return cp_index_disarm(edit s:, edit nodes:, edit bytes:, edit undo:)
 	if op==3: return cp_index_rollback(edit s:, saved:, edit nodes:, edit bytes:, edit undo:)
+	if op==42: return cp_index_replace(edit s:, edit nodes:, edit bytes:, key_data: key, ends:, indexed: true, edit msg:)
 	if op==4: return cp_size_index_replace_keys(edit s:, edit nodes:, edit bytes:, key_data: key, ends:, edit msg:)
 	if op==5 or op==6: return cp_index_push(edit s:, edit nodes:, edit bytes:, edit undo:, key:, front: op==6)
 	if op==7 or op==8: return cp_index_pop(edit s:, edit nodes:, edit bytes:, edit undo:, front: op==8, edit msg:)
