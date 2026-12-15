@@ -32,6 +32,23 @@ def run(*args,cwd=None,expect=True):
     if expect is False:
         assert p.returncode and 'FAIL test_' in p.stdout,p.stdout[-900:]
     return p.stdout
+# The current compiler accepts missing condition calls and nonliteral eq_at
+# needles. Check the flattened source, including generated replay functions.
+def audit(program):
+    clean=re.sub(r'b"(?:\\.|[^"\\])*"|//[^\n]*',lambda m:'LITERAL' if m[0].startswith('b') else '',program)
+    names=re.findall(r'^(?:pub )?(?:fn|record|sum|owner|const) (\w+)',clean,re.M)
+    assert len(names)==len(set(names)), 'duplicate K declaration'
+    builtins=set("""and or if not return as_i32 as_i64 as_mut_slice as_slice as_u32 as_u64 as_u8
+        at clz32 clz64 eq_at f32_from_bits f32_to_bits f32_to_f64 f64_from_bits f64_to_bits
+        f64_to_f32 f64_to_i32_sat fixed_new i64_to_f64 read_u32_le read_u64_le tail tail_mut
+        take take_mut""".split())
+    unknown=set(re.findall(r'\b(\w+)\s*\(',clean))-set(names)-builtins
+    assert not unknown, unknown
+    for line in clean.splitlines():
+        assert not re.search(r'\beq_at\s*\((?![^,]+,\s*LITERAL\s*\))|Slice\s*\[\s*i64|arena_new\((?!0\))',line),line
+    for fn in re.split(r'^(?:pub )?fn ',clean,flags=re.M):
+        frame=sum(int(bits)*int(count)//8 for bits,count in re.findall(r'FixedArray\[[uif](\d+),\s*(\d+)\]',fn))
+        assert frame<49152,fn[:80]
 def join():
     parts=[]
     for stem in Path('order').read_text().split():
@@ -42,6 +59,7 @@ def join():
     return '\n'.join(parts)
 code=join()
 src=d/'port.lsrk'
+audit(code)
 src.write_text(code)
 if 'build' in sys.argv:
     for target in ('native64','wasm32'):
@@ -84,6 +102,7 @@ if "harvest" in sys.argv: sys.exit()
 tests='\n'.join(replay.replay(vectors.splitlines()))
 test=d/'suite.lsrk'
 test.write_text(code+'\n'+tests)
+audit(test.read_text())
 log=run(laser,'test',test)
 print(log[-400:])
 if "trial" in sys.argv: sys.exit()
