@@ -1,4 +1,4 @@
-import os,shutil
+import os,shutil,hashlib
 from pathlib import Path
 base=Path(__file__).resolve().parent
 root=Path('text/coretext')
@@ -16,13 +16,19 @@ def replace(file,start,stop,body):
 replace('ffi.rs','    pub fn fill(&mut self, s: &str)',None,read('utf.rs'))
 replace('certify.rs','//! Fail-closed','#[cfg(test)]\nmod tests',read('certify.rs'))
 (src/'certify/tables.rs').unlink()
-(root/'build.rs').write_text('''fn main() {
+abi=Path(os.environ['CT_ABI'])
+lib='ct_'+hashlib.sha256((abi/'libct.a').read_bytes()).hexdigest()[:16]
+shutil.copyfile(abi/'libct.a',abi/('lib'+lib+'.a'))
+build=lib+'.rs'
+(root/'Cargo.toml').write_text((original/'Cargo.toml').read_text().replace('[package]',f'[package]\nbuild = "{build}"'))
+(root/build).write_text('''fn main() {
+    println!("cargo:rerun-if-env-changed=CT_ABI");
     if std::env::var("CARGO_CFG_TARGET_VENDOR").as_deref()!=Ok("apple"){return;}
     let dir=std::env::var("CT_ABI").unwrap();
     println!("cargo:rustc-link-search=native={dir}");
-    println!("cargo:rustc-link-lib=static=ct");
-    println!("cargo:rerun-if-changed={dir}/libct.a");
-}''')
+    println!("cargo:rustc-link-lib=static=CT_LIBRARY");
+    println!("cargo:rerun-if-changed={dir}/libCT_LIBRARY.a");
+}'''.replace('CT_LIBRARY',lib))
 def shape(a,b,body): replace('shaper.rs',a,b,body)
 shape('pub(super) fn coalesce_script_core','#[derive(Default)]\npub struct CoreTextShaper','''
 pub(super) fn coalesce_script_core(c:char)->Option<CoalesceScript>{

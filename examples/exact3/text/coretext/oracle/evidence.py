@@ -19,7 +19,7 @@ def suite(name, command):
     for line in log.splitlines():
         if "Running unittests " in line or "Doc-tests " in line:
             package = "exact-apple-session" if "exact_apple_session" in line else "exact-text-coretext"
-        elif name in ("reference","dynamic"):
+        elif name.startswith(("reference","dynamic","selected")):
             package = "exact-apple-session"
         elif name in ("measurements", "products"):
             package = "exact-text-coretext"
@@ -30,13 +30,13 @@ def suite(name, command):
                 tally[key] += int(n)
     failures = sorted(re.findall(r"^test (.*?) \.\.\. FAILED$",log,re.M))
     messages = [x[x.index('apple/native-views/'):] if 'apple/native-views/' in x else x.strip()
-                for x in log.splitlines() if re.search(r'^Swift has |contains process state:|^ *(?:left|right): \[\("src/ffi',x)]
+                for x in log.splitlines() if re.search(r'^error\[|^Swift has |contains process state:|^ *(?:left|right): \[\("src/ffi',x)]
     return dict(command=command,exit=int(read(name+".status")),results=results,
                 failures=failures,diagnostics=messages)
 
 def observed():
     cases=defaultdict(set)
-    for f in ["calls.tsv","measurements.tsv"] + (["dynamic.tsv"] if extra else []):
+    for f in ["calls.tsv","measurements.tsv"] + (["dynamic.tsv","selected.tsv"] if extra else []):
         for line in read(f).splitlines():
             binary,case,symbol=line.split("\t")
             if case!="main":
@@ -64,7 +64,8 @@ result=dict(compiler=os.environ['LASER_PIN'],rust=os.environ['EXACT3_PIN'],
             oracle='Apple only, skipped',integration='Apple only, skipped')
 failed=False
 if extra:
-    result['wasm']=dict(command='bash oracle/wasm.sh',passed=int(read('wasm-count')))
+    wa,wb=map(int,re.search(r'LEAN (\d+)/(\d+)',read('wasm.log')).groups())
+    result['wasm']=dict(command='bash oracle/wasm.sh',passed=int(read('wasm-count')),approved=wa,residual=wb-wa)
     assert result['wasm']['passed']==t['passed']
     assert json.loads(read('wasm-seeds.json'))==mutants
 if platform.system()=='Darwin':
@@ -81,11 +82,20 @@ if platform.system()=='Darwin':
                                measurements=measures,products=products,same_as_stock=same,calls=audit)
     failed=not audit['passed'] or not same or any(x['exit'] or not x['results'] for x in [stock,mixed,measures,products])
     if extra:
-        products={x:suite(x,'bash oracle/dependent.sh '+x) for x in ['dynamic','reference']}
+        products={x:suite(x,'bash oracle/dependent.sh '+x) for x in ['dynamic','reference','dynamic-boot','reference-boot']}
         product_passed=all(x['results'] and not x['exit'] for x in products.values())
         products["completed_calls"]=sorted(set(row.split("\t")[2] for row in read("dynamic.tsv").splitlines()))
         result["dynamic_product"]=products
-        failed=failed or not product_passed or not products["completed_calls"]
+        runs={x:suite(x,'bash oracle/selected.sh '+x) for x in ['selected-stock','selected']}
+        called=defaultdict(set)
+        for line in read('selected.tsv').splitlines():
+            binary,case,symbol=line.split('\t')
+            called[case].add(symbol)
+        both=all(x['results'].get('exact-apple-session',{}).get('passed')==2 and not x['exit'] for x in runs.values())
+        runs['calls']={k:sorted(v) for k,v in sorted(called.items())}
+        runs['passed']=both and len(called)==2 and all('ct_shape' in row or 'ct_face_plan' in row for row in called.values())
+        result['plan_specific_product']=runs
+        failed=failed or not product_passed or not products["completed_calls"] or not runs["passed"]
     print('Compared stock and mixed suites',same,'missing calls',audit['missing'])
 result['passed']=not failed
 (src/'evidence.json').write_text(json.dumps(result,indent=2)+'\n')
