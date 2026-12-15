@@ -22,5 +22,8 @@
   ["s: DUO_ORDER_4", "s: DUO_ORDER_2"],
   ["if base_validate(s)!=as_u64(s.len): return -5", "if base_validate(s)!=as_u64(s.len): return -4"],
   ["expected no arguments", "expected an argument"],
-  ["factor: 1664525", "factor: 1664526"]
+  ["factor: 1664525", "factor: 1664526"],
+  ["dst.len-p<5", "dst.len-p<4"],
+  ["dst.len-p<5", "dst.len-p<=5"],
+  ["if kind==0: return -2\n\tif argc!=0: return -3", "if argc!=0: return -3\n\tif kind==0: return -2"]
 ]
