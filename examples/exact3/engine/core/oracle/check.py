@@ -25,7 +25,7 @@ evidence={
     "crate":"exact-core",
     "scope":"common declarations, lead A, landed group checks and native production join",
     "manifest_sha256":sha(src/"GROUPS.tsv"),
-    "exact3_pin":"fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    "exact3_pin":os.environ.get("EXACT3_PIN","fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"),
     "compiler_pin":pin(),
     "host":dict(system=platform.platform(),machine=platform.machine(),
                 cpu=next(line.split(":")[-1].strip() for line in Path("/proc/cpuinfo").read_text().splitlines() if line.startswith("model name")),
@@ -38,9 +38,15 @@ evidence={
 def clean(s):
     return s.replace(str(src),"$CORE").replace(str(out),"$OUT").replace(str(rust),"$RUST_TREE").replace(laser,"$LASER").replace(compiler,"$RUSTC")
 
-def record():
-    target=Path(sys.argv[1]) if len(sys.argv)>1 else src/"evidence.json"
-    target.write_text(json.dumps(evidence,indent=2)+"\n")
+def record(final=False):
+    # An interrupted gate must not replace the preceding complete report.
+    target=out/"evidence.json"
+    if final:
+        target=Path(sys.argv[1]) if len(sys.argv)>1 else src/"evidence.json"
+    with tempfile.NamedTemporaryFile(mode="w",dir=target.parent,delete=False) as f:
+        json.dump(evidence,f,indent=2)
+        f.write("\n")
+    Path(f.name).replace(target)
 
 def run(rung, name, args, cwd=out, allow=False, **env):
     section=evidence["rungs"][str(rung)] if rung else evidence["baseline"]
@@ -248,5 +254,6 @@ for phase in [combined,harvest,schema,landed,builds,contracts,parity,integration
         print(phase.__name__,repr(e),flush=True)
         evidence["failures"].append(phase.__name__+": "+clean(str(e)))
     record()
+record(final=True)
 print("Failures",evidence["failures"],flush=True)
 sys.exit(int(bool(evidence["failures"])))
