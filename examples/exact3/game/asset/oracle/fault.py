@@ -16,7 +16,7 @@ groups = {
     'lib':'limit decl rectangle geometry compose registration',
     'model':'model geometry refusals writer',
     'model_picture':'mipoverflow levels chain mask encoding bad_mips variants',
-    'record':'unpacked zerowidth faultpic faultsound wire row paint pixel pcm seeded errors delivery refusals',
+    'record':'wide unpacked zerowidth faultpic faultsound wire row paint pixel pcm seeded errors delivery refusals',
     'skeleton':'compose',
     'types':'transfer delivery registration',
 }
