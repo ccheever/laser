@@ -6,6 +6,10 @@ import subprocess
 from run import LASER, OUT, build, run
 
 SEEDS=[
+    ("intrinsic epoch","answers[n+i]=epoch","answers[n+i]=as_u64(as_u32(epoch))"),
+    ("intrinsic size","x: sizes.min_content, y: sizes.max_content","x: sizes.min_content, y: sizes.min_content"),
+    ("intrinsic release","if (answers[i]>>32)==2:","if (answers[i]>>32)==3:"),
+    ("intrinsic order","edit answers:, n:, prefix: i)","edit answers:, n:, prefix: 0)"),
     ("retain rollback","let _=la_exclusion_space_interner_release(edit a: exclusions, id: ex.id)","let _=la_exclusion_space_interner_release(edit a: exclusions, id: ex.id+1)"),
     ("missing space","retained=0x100000000|as_u64(space)","retained=0"),
     ("wrong prefix","let j=prefix-1-i","let j=i"),

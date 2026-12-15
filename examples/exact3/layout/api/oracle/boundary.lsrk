@@ -186,3 +186,53 @@ fn test_la_session_style() -> u32:
 	if dst[0]!=la_graph_pair(hi: LA_LEAF_SIZING_BUTTON, lo: LA_DISPLAY_BLOCK): return 3
 	if dst[1]!=2 or dst[2]!=3 or dst[3]!=4: return 4
 	return 0
+
+// An intrinsic value has no fragment or space hold. Its new epoch can
+// use all 64 bits, even when its size pair has both sign bits set.
+fn test_la_session_intrinsic() -> u32:
+	facets fuel
+	let key=LaNodeKey(index: 3, generation: 1)
+	var q=la_layout_job_txn_revalidate_roots(key:, root: false, questions: 1, inside: false)
+	var counts=la_txn_result(LaSpan(start: 0, count: 0))
+	var row: FixedArray[u64, 74]=fixed_new()
+	var answers: FixedArray[u64, 2]=fixed_new()
+	var dst: FixedArray[u64, 2]=fixed_new()
+	let sizes=LaMinMaxSizes(min_content: -9, max_content: -3)
+	row[10]=1
+	row[16]=21
+	row[23]=la_graph_xy(x: -9, y: -3)
+	if la_session_intrinsic(edit q:, edit answers: answers.as_mut_slice(), edit counts:, row: row.as_slice(), epoch: 0, sizes:): return 1
+	row[15]=2
+	if la_session_intrinsic(edit q:, edit answers: answers.as_mut_slice().take_mut(1), edit counts:, row: row.as_slice(), epoch: 0, sizes:): return 2
+	if q.answered!=0 or counts.nodes_revalidated!=0: return 3
+	if not la_session_intrinsic(edit q:, edit answers: answers.as_mut_slice(), edit counts:, row: row.as_slice(), epoch: 0xffffffffffffffff, sizes:): return 4
+	if row[16]!=21 or counts.short_circuits!=1 or q.action!=LA_TXN_INSTALL or q.layout: return 5
+	if not la_session_transfer(edit q:, edit answers: answers.as_mut_slice(), edit dst: dst.as_mut_slice()): return 6
+	if dst[0]!=0x200000000 or dst[1]!=0xffffffffffffffff: return 7
+	return 0
+
+fn test_la_session_intrinsic_escalate() -> u32:
+	facets fuel
+	let key=LaNodeKey(index: 2, generation: 3)
+	var q=la_layout_job_txn_revalidate_roots(key:, root: false, questions: 3, inside: false)
+	var counts=la_txn_result(LaSpan(start: 0, count: 0))
+	var row: FixedArray[u64, 74]=fixed_new()
+	var answers: FixedArray[u64, 6]=fixed_new()
+	var slots: FixedArray[u32, 1]=fixed_new()
+	var empty: FixedArray[u64, 1]=fixed_new()
+	var fifo: FixedArray[u64, 1]=fixed_new()
+	row[10]=3
+	row[15]=2
+	row[25]=2
+	row[35]=2
+	let sizes=LaMinMaxSizes(min_content: 0, max_content: 0)
+	if not la_session_intrinsic(edit q:, edit answers: answers.as_mut_slice(), edit counts:, row: row.as_slice(), epoch: 11, sizes:): return 1
+	if not la_session_intrinsic(edit q:, edit answers: answers.as_mut_slice(), edit counts:, row: row.as_slice(), epoch: 12, sizes:): return 2
+	if not la_session_intrinsic(edit q:, edit answers: answers.as_mut_slice(), edit counts:, row: row.as_slice(), epoch: 13, sizes: LaMinMaxSizes(min_content: 0, max_content: 1)): return 3
+	if q.action!=LA_TXN_RELEASE or q.isolated or counts.short_circuits!=0: return 4
+	if answers[3]!=12 or answers[4]!=11 or answers[5]!=13: return 5
+	for i in 0..<3:
+		if not la_session_release(edit q:, edit answers: answers.as_mut_slice(), edit slots: slots.as_mut_slice().take_mut(0), edit spaces: empty.as_mut_slice().take_mut(0), edit fifo: fifo.as_mut_slice().take_mut(0)): return 6
+		if answers[2-i]!=0 or answers[5-i]!=0: return 7
+	if q.action!=LA_TXN_ESCALATE or q.answered!=0 or counts.nodes_revalidated!=1: return 8
+	return 0

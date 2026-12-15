@@ -72,10 +72,10 @@ operation and a passing test in an otherwise Rust subsystem.
   lengths group resolves every request. The tree and leaf callbacks still
   come from Rust. A joined test also runs the K scroll projection.
 
-### Isolated box answers in the full join
+### Isolated answers in the full join
 
 [boundary.lsrk](boundary.lsrk) coordinates jobs, graph, lists, observe
-and txn for non-root layout and measure answers. For n questions lend
+and txn for non-root layout, measure and intrinsic answers. For n questions lend
 2n u64 words. The first n store the answer kind and fragment ID, and the
 second n hold a presence bit above the space ID. la_session_box borrows
 the provider's live fragment and canonical old and new summary slices.
@@ -84,6 +84,11 @@ jobs, and takes its own hold. On equality it retains the observation's
 space plus both optional edges before handing the result to txn. A failed
 retain leaves the cursor and references unchanged.
 
+For an intrinsic question, la_session_intrinsic compares the two signed
+sizes against the saved observation. Kind 2 uses the second word for
+the full new epoch. The rest of the input stays in the observation.
+These answers need no reference counts or FIFO space on cancellation.
+
 On mismatch the newest answer must be released first. The earlier
 accepted answers follow in their original order. la_session_cancel
 also handles a refusal while awaiting diff or publication. When txn
@@ -91,7 +96,7 @@ requests release, call la_session_release until the action changes.
 If the FIFO is full, grow it and retry. The session reserves all needed
 entries before releasing the space edges and the fragment. On install
 la_session_transfer hands the receiver two words per answer, fragment
-then space. The receiver owns those references. Action zero means the
+then space for a box, kind then epoch for an intrinsic. The receiver owns the box references. Action zero means the
 transfer is complete. No second transfer or cancellation can succeed.
 
 [projection.lsrk](projection.lsrk) prepares the comparison inputs.
@@ -104,7 +109,7 @@ payloads. The joined replay reconstructs physical storage from 205
 recorded Rust observation pairs and checks each word and comparison.
 
 The caller supplies a frame provider and lends the two compact summaries
-to la_session_box. Intrinsic answers, root installation, the bookmark store
+to la_session_box. Root installation, the bookmark store
 and a complete session driver are outside this slice. Its private tests
 cover reference ownership, refusal and retry. These tests add no new
 Rust coverage row.

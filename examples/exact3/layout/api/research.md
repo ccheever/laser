@@ -604,3 +604,17 @@ tests passed on three arms and in Wasm. Twelve separate faults failed
 one or more tests with passing controls. Using a hyphen in the first
 trial's file name produced an invalid C identifier for the ROM symbol
 on the joined source. Generated test names now use underscores.
+
+## Intrinsic answers alongside box holds
+
+The parent only compares the two intrinsic sizes in revalidate.rs.
+Equal answers reuse their input with the new node epoch. The existing
+two-word loan can carry the full epoch under tag 2. This removes any
+need for a separate allocation or a release queue entry. The answer
+still advances the transaction and participates in the ordered discard
+of a rejected run. The old observation remains unchanged on cancellation.
+Tests include a negative pair, an epoch with every bit set, a short loan
+and release with no graph storage. Nine private cases passed on all
+three K arms and direct Wasm. Four new faults in size comparison, epoch
+width, discard order and release each failed at least one test. These are
+private ownership checks, outside the per-file differential claims.
