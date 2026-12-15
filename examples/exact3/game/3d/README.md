@@ -38,8 +38,10 @@ renderer. Socket ownership includes host lookup, retained endpoints,
 dirty rows, light transforms, shader assembly and three-frame export.
 Maps selects model geometry, pipeline registration, texture arrays,
 winding and owner ranges, then projects a box or delegates to motion.
-Sky, atlas and producer cover the other 29 files. Their Rust bodies and
-the external renderer, device and scene owners still run in integration.
+Lighting owns diffuse patch admission, cloud movement, EIBL parsing
+and all five presets. The atlas and producer groups cover the other
+22 files. The original renderer, device and scene owners run in the
+mixed integration workspace.
 
 The directional shadow port fits up to three cascades, emits depth and
 sampling commands, builds WGSL and checks the filter guard. Rust forwards
@@ -110,7 +112,7 @@ padding, pointers or TypeId values cross the boundary.
 | Lamp, Spot (both new and illuminance), lamp_list | g3_lamp_*, g3_spot_*, g3_lamp_list | Scope owns input, lamps own posed rows and view grids |
 | clusters_wasm::lit3d_frames, cluster_cpu | g3_room_stream, g3_room_frame, g3_room_begin, g3_room_complete | K orders the requests, writes the frame stream and owns the CPU loop. The room lends typed frames |
 | ClusterWork, ClusterFault | G3ClusterWork, G3ClusterFault | Grid counters and development seed |
-| LampShadow, LocalShadows (new, default, atlas_size, tile_size, max_tiles, bias, normal_bias), local_shadow_list, MAX_SPOT_OUTER | G3LampShadow, g3_local_shadows_*, g3_local_shadow_list, G3_MAX_SPOT_OUTER | Atlas owner allocates view tiles and dirty bytes |
+| LampShadow, LocalShadows (new, default, atlas_size, tile_size, max_tiles, bias, normal_bias), local_shadow_list, MAX_SPOT_OUTER | G3LampShadow, g3_atlas_config, g3_atlas_set, g3_local_shadows_fit, g3_local_shadow_list, G3_MAX_SPOT_OUTER | Atlas owner allocates view tiles and dirty bytes |
 | LocalShadowWork, LocalShadowFault | G3LocalShadowWork, G3LocalShadowFault | Atlas accounting and seed |
 | shadow_receiver_wgsl, SHADOW_PASSES | g3_shadow_receiver_wgsl, g3_sun_pass | Cascade owner produces shader and pass names |
 | shadow_quality module and reexports (cascade_room, check_cascade_room_invariant, ShadowQualityFault) | g3_cascade_room, g3_cascade_slack, G3ShadowQualityFault | Cascade fit and development seed |

@@ -1,13 +1,12 @@
 # 3D port constraints
 
-## Other groups
+## Integration scope
 
-The lead owns the contract, values, sun, clusters, effects and geometry. No implementation of
-sky, visibility, atlas, models, maps,
-animation, sockets or producer was present at the last merge. Those
-8 groups have 94 paths and 25,327 Rust lines. Their assignments are
-fixed in GROUPS.tsv. The mixed test workspace still executes their
-original bodies. No whole-crate claim is made.
+All 13 assignments remain fixed in GROUPS.tsv. The lead has implemented
+values, sun, clusters, effects, geometry, visibility, models, animation,
+sockets, maps and sky. Atlas verification is in progress. The original
+producer still connects the hooks in the disposable mixed workspace.
+The release and development results are reported separately.
 
 ## Development suite
 

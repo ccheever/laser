@@ -352,7 +352,7 @@ Splitting admission, short loans and sample comparisons into three
 tests retained all assertions. This receipt is effects/evidence.json.
 Producer state and text remain in Rust in this first slice.
 
-## Remaining work
+## Earlier checkpoint before glow integration
 
 Eight ready groups remain open. Geometry has been claimed. The lead finished local lights
 and is verifying effects, glow and particle emitters (six paths, 3,017 lines). The other groups’ path lists, owners,
