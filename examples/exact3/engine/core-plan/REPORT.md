@@ -902,3 +902,14 @@ faults were refused by the three-arm tests. The repository gate
 passed 22/22 budget tests, issue checks and 2,169 references
 across 328 LLP documents and 49,140 scanned files. The full
 combined run resumed with bytecode. The plan census remains red.
+
+## Pending values on first borrow
+
+The session has 3,254 production K lines. Native and wasm32 passed
+358/358 across 286 traces, 71 private tests and one provider test.
+The wasm32 build certified 5,320/8,604 sites. Two million mixed
+pending operations matched, including lookups after each operation.
+Mounted replay matched 8,423/8,423, including nine pooled first
+borrows and three pooled settlement reads. Components passed 2/2,
+the kept-order regression 1/1 and the allocation test 1/1. This is
+a focused result. The combined run still uses the earlier snapshot.

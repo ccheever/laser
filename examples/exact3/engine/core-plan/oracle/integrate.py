@@ -152,7 +152,11 @@ def adapted_session(work, dest, env, records):
     pooled=[bytes.fromhex(line.split("\t")[2]) for line in expected.splitlines() if line.split("\t")[1]=="118"]
     if len(pooled)!=9 or payloads!=[(3,pooled[0]),(3,pooled[0]),(0,pooled[-1])]:
         raise RuntimeError(f"mismatched published direct values {payloads}")
-    item.update(direct_batches=len(prefixes), pooled_reads=len(payloads))
+    borrowed=[(int(i),bytes(json.loads(data))) for i,data in re.findall(
+        r"^K borrowed (\d+) (\[.*?\])$", (work / "adapted-session.log").read_text(), re.M)]
+    if borrowed!=[(3,pooled[0]),*((0,wire) for wire in pooled[1:])]:
+        raise RuntimeError(f"mismatched borrowed direct values {borrowed}")
+    item.update(direct_batches=len(prefixes), pooled_reads=len(payloads), borrowed_reads=len(borrowed))
     if item["direct_writes"] != pending:
         raise RuntimeError(f"unexpected K direct positions {item['direct_writes']}")
     names = re.findall(r"^K name (\d+) result (\d+)$", (work / "adapted-session.log").read_text(), re.M)

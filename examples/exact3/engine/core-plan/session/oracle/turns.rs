@@ -1128,6 +1128,8 @@ fn pending_prefix_turn() {
         } else {
             record(trace,116,"",&[],&[id.into(),bits,kind],0,&[index as u64]);
         }
+        let (tag,raw)=fields(s.slot(SlotsId(id)).unwrap());
+        record(trace,31,"",&[],&[id.into()],0,&[1,raw,index as u64,tag]);
         read(&s,&order);
         if id==3 {
             assert!(s.write_slots(Vec::new(),Vec::new()).is_err());
@@ -1171,6 +1173,7 @@ fn pending_values_turn() {
         record_bytes(trace,118,&input,&[],&[0],0,&[0]);
         let observed=s.slot(SlotsId(0)).unwrap().to_bytes();
         assert_eq!(input,observed);
+        record(trace,31,"",&[],&[0],0,&[1,0,0,5]);
         direct_bytes(trace,0,&observed);
     }
     s.write_slots(Vec::new(),Vec::new()).unwrap();

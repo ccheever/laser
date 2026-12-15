@@ -203,15 +203,19 @@ two forms while either table is present returns 8.
   word 1. The result in word 0 is the position in the host loan table.
   A repeated id replaces the token at its original position.
 * Op 31 accepts the slot and an optional fallback token. Word 0 reports
-  presence. For a hit words 1 and 2 give the token and its position.
+  presence. For a hit words 1 and 2 give the token or scalar bits and
+  the stable position. Word 3 is the same kind as op 117. Pooled
+  values return zero in word 1. Read their bytes through op 119.
   A miss preserves word 1. Unmounted sessions ignore writes and miss
   reads.
 * No action is needed on refusal. On accepted graph publication send
   op 32 and release the loans. The next batch starts at position zero.
 
 A full arena refuses a new slot with 6. Replacing an existing one
-requires no allocation. The adapter holds borrowed graph values at
-these K-selected indices until successful settlement.
+requires no new root row. Only exceptional values occupy the host
+view on submission. Ordinary values are reconstructed from K at
+the first borrowed read. Replacement invalidates that one view.
+Settlement reads the current prefix directly from K.
 
 ## Root declarations
 

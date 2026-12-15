@@ -113,7 +113,8 @@ argument lists through delivery and applies the committed batch's
 modal changes atomically. The host materializes a borrowed
 view on demand and retains exceptional loans. K stores pending primitive
 bits and owns a plan value pool for bounded strings and aggregates.
-A borrowed Rust view supplies references and exceptional loans.
+Rust requests the live kind and bits from K on first borrow. Only an
+exceptional loan needs a Rust value at submission.
 Submission order survives failed publication. Only an accepted
 publication clears the pending table. The owner resolves resource names and
 checks settled value visibility, including retained results during

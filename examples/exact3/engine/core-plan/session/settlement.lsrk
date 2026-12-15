@@ -132,9 +132,13 @@ fn cp_session_direct(edit roots: Arena[CpSessionNumber], op: u32, edit msg: Slic
 		msg[0]=0
 		if pos<n and roots.at(pos).has_pending:
 			msg[0]=1
-			msg[1]=roots.at(pos).pending
-			if cp_session_owned(roots.at(pos)): msg[1]=0
-			msg[2]=roots.at(pos).candidate
+			let found=roots.at(pos)
+			msg[1]=found.pending
+			msg[2]=found.candidate
+			msg[3]=found.value
+			if cp_session_owned(found):
+				msg[1]=0
+				msg[3]=5
 		return 0
 	if op==40:
 		msg[0]=0

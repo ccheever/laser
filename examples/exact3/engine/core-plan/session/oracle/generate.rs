@@ -1279,6 +1279,12 @@ fn differential_prefix() {
             }
             _=>(),
         }
+        let mut read=[0;10];
+        read[0]=id;
+        assert_eq!(k.send(0,31,&[],&[],&mut read).unwrap(),0);
+        if let Some((pos,(_,bits,kind)))=pending.iter().enumerate().find(|(_,row)|row.0==id) {
+            assert_eq!(read[..4],[1,*bits,pos as u64,*kind],"lookup {step}");
+        } else {assert_eq!(read[0],0);}
     }
     print!("1000000 ");
     for n in seen { print!("{n} "); }
@@ -1332,6 +1338,13 @@ fn differential_pool() {
             }
         }
         let bytes=view.iter().find(|row|row.0==id).map_or(&[][..],|row|row.1.as_slice());
+        let mut read=[0;10];
+        read[0]=id;
+        assert_eq!(k.send(0,31,&[],&[],&mut read).unwrap(),0);
+        if let Some(pos)=view.iter().position(|row|row.0==id) {
+            let kind=if bytes.is_empty(){3}else{5};
+            assert_eq!(read[..4],[1,0,pos as u64,kind],"lookup {step}");
+        } else {assert_eq!(read[0],0);}
         msg.fill(u64::MAX);
         msg[0]=id;
         assert_eq!(k.send(0,119,&[],&[],&mut msg).unwrap(),0);

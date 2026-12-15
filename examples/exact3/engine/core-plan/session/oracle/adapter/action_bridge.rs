@@ -88,7 +88,8 @@ pub(super) fn scalar_action(
 // of each loan in the public view.
 #[cfg(not(exact_core_no_std))]
 impl Port {
-    pub(super) fn set_direct(&self, slot: super::SlotsId, value: &super::Value) -> usize {
+    pub(super) fn set_direct(&self, slot: super::SlotsId, value: &super::Value)
+        -> (usize, core::cell::OnceCell<super::Value>) {
         use super::Value;
         let (kind, bits) = match value {
             Value::Number(x) => (1, x.to_bits()),
@@ -116,10 +117,12 @@ impl Port {
         if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
             std::eprintln!("K direct {} at {}", slot.0, msg[0]);
         }
-        msg[0] as usize
+        let view = core::cell::OnceCell::new();
+        if kind==0 && !pooled { let _ = view.set(value.clone()); }
+        (msg[0] as usize, view)
     }
 
-    fn pending_payload(&self, id: u32) -> super::Value {
+    fn pending_payload(&self, id: u32, borrow: bool) -> super::Value {
         let mut words=vec![0u64;10];
         loop {
             words[0]=id.into();
@@ -132,7 +135,8 @@ impl Port {
             }
             let bytes=words[1..].iter().flat_map(|x|x.to_le_bytes()).take(len).collect::<Vec<_>>();
             if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
-                std::eprintln!("K payload {id} {bytes:?}");
+                let purpose=if borrow {"borrowed"} else {"payload"};
+                std::eprintln!("K {purpose} {id} {bytes:?}");
             }
             return super::Value::from_bytes(&bytes).unwrap();
         }
@@ -141,7 +145,7 @@ impl Port {
     // Only exceptional loans use the borrowed view here. K
     // returns primitives with their exact bits, including signed zero.
     pub(super) fn prepend_direct(
-        &self, view: &[super::Value], writes: &mut Vec<(super::SlotsId, super::Value)>,
+        &self, view: &[core::cell::OnceCell<super::Value>], writes: &mut Vec<(super::SlotsId, super::Value)>,
     ) {
         use super::{SlotsId, Value};
         if view.is_empty() { return; }
@@ -154,12 +158,12 @@ impl Port {
         let mut merged = Vec::with_capacity(view.len() + writes.len());
         for (i, row) in words[1..].chunks_exact(2).enumerate() {
             let v = match row[0]>>32 {
-                0 => view[i].clone(),
+                0 => view[i].get().unwrap().clone(),
                 1 => Value::Number(f64::from_bits(row[1])),
                 2 => Value::Bool(row[1] != 0),
                 3 => Value::Unit,
                 4 => Value::Option(None),
-                5 => self.pending_payload(row[0] as u32),
+                5 => self.pending_payload(row[0] as u32, false),
                 _ => unreachable!(),
             };
             merged.push((SlotsId(row[0] as u32), v));
@@ -171,7 +175,7 @@ impl Port {
     pub(super) fn direct<'a>(
         &self,
         id: super::SlotsId,
-        values: &'a [super::Value],
+        values: &'a [core::cell::OnceCell<super::Value>],
     ) -> Option<&'a super::Value> {
         let mut msg = [0; 10];
         msg[0] = id.0.into();
@@ -179,7 +183,16 @@ impl Port {
         if msg[0] == 0 {
             return None;
         }
-        Some(&values[msg[2] as usize])
+        use super::Value;
+        let view=&values[msg[2] as usize];
+        Some(view.get_or_init(|| match msg[3] {
+            1 => Value::Number(f64::from_bits(msg[1])),
+            2 => Value::Bool(msg[1] != 0),
+            3 => Value::Unit,
+            4 => Value::Option(None),
+            5 => self.pending_payload(id.0, true),
+            _ => unreachable!("missing exceptional loan"),
+        }))
     }
 }
 
@@ -198,8 +211,10 @@ impl Port {
                 std::eprintln!("K snapshot {} {} {:?}", next, msg[0], rows);
             }
             for &row in rows {
-                let value = &state.pending_direct_slots[row as u32 as usize];
-                if !load((row >> 32) as usize, value) { return false; }
+                let id = (row >> 32) as u32;
+                let value = self.direct(super::SlotsId(id), &state.pending_direct_slots).unwrap();
+                assert!(core::ptr::eq(value, state.pending_direct_slots[row as u32 as usize].get().unwrap()));
+                if !load(id as usize, value) { return false; }
             }
             if msg[0] == u64::MAX { return true; }
             assert!(msg[0] > next);

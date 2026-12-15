@@ -1534,3 +1534,8 @@ six. The counting allocator reported 154,968 and 81,683,052 bytes,
 a reduction of 1,088 bytes at both sizes. All four seeded delivery
 changes were refused. There are only 32 spare bytes in the one-row
 case. Do not add a per-session arena without measuring that case.
+
+Pending writes now keep only exceptional values in Rust on submission.
+Op 31 projects a value into the borrowed view on first use. Both the
+primitive and pooled comparisons check the four lookup words after
+each step. The mounted trace distinguishes first use from publication.

@@ -125,7 +125,7 @@ EDITS.update({
     "pending_mode": ("if n>0 and not roots.at(0).sparse:", "if false:"),
     "pending_limit": ("if msg[0]>0xffffffff: return 8\n\tlet id=as_u32(msg[0])", "if false: return 8\n\tlet id=as_u32(msg[0])"),
     "pending_match": ("if roots.at(pos).id==id:", "if roots.at(pos).id!=id:"),
-    "pending_read": ("msg[1]=roots.at(pos).pending", "msg[1]=roots.at(0).pending"),
+    "pending_read": ("msg[1]=found.pending", "msg[1]=roots.at(0).pending"),
     "pending_write": ("if pos<n: roots[pos]=next", "if pos<n: roots[0]=next"),
     "pending_clear": ("if op==32: row.has_pending=false", "if op==32: row.has_pending=true"),
     "pending_full": ("if not roots.push(next): return 6", "if not roots.push(next): return 0"),
@@ -164,7 +164,7 @@ EDITS.update({
     "site_overwrite": ("next.last_pc=(msg[1]<<32)|msg[2]", "if next.last_pc==0: next.last_pc=(msg[1]<<32)|msg[2]"),
     "site_clear": ("else: row.has_pc=false", "else: row.has_pc=true"),
     "site_compact": ("if row.has_pc or row.has_pending:", "if row.has_pc and row.has_pending:"),
-    "site_index": ("msg[2]=roots.at(pos).candidate", "msg[2]=as_u64(pos)"),
+    "site_index": ("msg[2]=found.candidate", "msg[2]=as_u64(pos)"),
     "site_max": ("if msg[1]>0xffffffff or msg[2]>0xffffffff:", "if msg[1]>0xffffffff:"),
     "site_dense": ("row.last_pc=0xffffffffffffffff", "row.last_pc=0"),
 })
@@ -776,4 +776,10 @@ EDITS.update({
     'delivery_agenda': ('meta.agenda=meta.agenda-prior+size','meta.agenda=meta.agenda-prior'),
     'delivery_rotate': ('if prior<mark and size!=0:', 'if prior>mark and size!=0:'),
     'delivery_gate': ('if s.pooled and s.drain_end!=0:', 'if s.pooled and s.drain_end==0:'),
+})
+
+EDITS.update({
+    'borrowed_primitive': ('msg[3]=found.value','msg[3]=0'),
+    'borrowed_pooled': ('msg[3]=found.value\n\t\t\tif cp_session_owned(found):','msg[3]=found.value\n\t\t\tif not cp_session_owned(found):'),
+    'borrowed_hidden': ('msg[1]=0\n\t\t\t\tmsg[3]=5','msg[1]=found.pending\n\t\t\t\tmsg[3]=5'),
 })

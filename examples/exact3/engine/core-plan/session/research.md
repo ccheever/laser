@@ -1433,3 +1433,12 @@ the front without another allocation. The old delivery can then be
 discarded. A private test interleaves a drain and its acknowledgment
 with a parent attachment, a suspended preorder and a pending agenda.
 The command and modal caches use boxed slices only when borrowed.
+
+## Pending value references
+
+A first borrow asks op 31 for the active kind, bits and position.
+A pooled result uses op 119 for its bytes. The view is invalidated
+at that position on overwrite. The mounted check compared all nine
+pooled first borrows separately from the three reads for publication.
+The two million-step pending comparisons also check the kind and
+hidden pool handle on every hit. No pool index escapes in the reply.
