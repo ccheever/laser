@@ -16,7 +16,7 @@ pub fn command(state: &Words, op: u32, a: &Args, points: &[u32]) -> (u32, Words)
     let mut dst = [0; 200];
     let status = ffi::cam_call(state, &mut dst, op, a, points).unwrap();
     if status >= 100 {
-        refusal::raise(status, state, a)
+        refusal::deliver(dst[..7].try_into().unwrap(), a)
     }
     (status, dst)
 }

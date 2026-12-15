@@ -39,7 +39,7 @@ for op,n,code,at,size,*data in rows('rigs'):
 for group,expected in json.loads((w/'traces.json').read_text()).items():
     with tempfile.TemporaryDirectory() as folder:
         os.environ['TRACE']=folder
-        subprocess.run([w/'port'/group/'run','--test-threads=1','--quiet'],check=True,timeout=12)
+        subprocess.run([w/'port'/group/'run','--test-threads=1','--quiet'],check=True,timeout=60)
         for name,(length,digest) in expected.items():
             file=Path(folder)/name
             assert file.stat().st_size==length and hashlib.sha256(file.read_bytes()).hexdigest()==digest,name

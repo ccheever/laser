@@ -24,10 +24,15 @@ pub fn look_rotation(d: Vec3, up: Vec3) -> Quat {
 }
 #[cfg(test)]
 fn pose(translation: Vec3, rotation: Quat) -> Pose {
+    let mut dst = [0; 10];
+    assert_eq!(
+        ffi::cam_pose(&mut dst, &v(translation), &q(rotation)).unwrap(),
+        0
+    );
     Pose {
-        translation,
-        rotation,
-        scale: Vec3::ONE,
+        translation: vec3(&dst),
+        rotation: quat(&dst[3..]),
+        scale: vec3(&dst[7..]),
     }
 }
 #[cfg(test)]

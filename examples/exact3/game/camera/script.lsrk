@@ -190,6 +190,7 @@ pub fn cam_digest(ticks: u32) -> u64:
 	var second=cam_script_rig(kind: 2, ortho: false, hl: 5.0)
 	var h=gd_hasher()
 	var points: FixedArray[u32, 15]=fixed_new()
+	var zeros: FixedArray[u32, 50]=fixed_new()
 	for i in 0..<ticks:
 		let scene=cam_script(t: i, edit points: points.as_mut_slice())
 		let t=cam_script_at(i)
@@ -202,8 +203,8 @@ pub fn cam_digest(ticks: u32) -> u64:
 		if i==360:
 			dest=cam_script_rig(kind: 3, ortho: false, hl: 3.0)
 			dest.margin=0.1
-			dest.pending=true
-			blend.pending=true
+			let _=cam_cut(edit s: dest)
+			let _=cam_config(edit s: blend, op: 28, a: zeros.as_slice())
 		let f=cam_script_leaf(edit s: follow, t:, scene:, points: points.as_slice())
 		h=cam_script_hash(h:, c: f)
 		let o=cam_script_leaf(edit s: orbit, t:, scene:, points: points.as_slice())
@@ -229,3 +230,15 @@ pub fn cam_digest(ticks: u32) -> u64:
 @export_abi
 pub fn cam_camera_digest() -> u64:
 	return cam_digest(600)
+
+// Native example. The host writes these bytes to stdout.
+@export_abi
+pub fn cam_print(edit dst: Slice[u8]) -> u32:
+	if dst.len<19: return 0
+	dst[0]=48
+	dst[1]=120
+	var digits: FixedArray[u8, 16]=fixed_new()
+	let _=gd_hex16(edit dst: digits.as_mut_slice(), n: cam_camera_digest())
+	for i in 0..<16: dst[i+2]=digits[i]
+	dst[18]=10
+	return 19

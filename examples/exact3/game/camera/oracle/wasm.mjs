@@ -33,6 +33,7 @@ for (const row of readFileSync("oracle/digest.tsv","utf8").trim().split("\n")){
     const result=()=>new DataView(k.memory.buffer).getBigUint64(base,true)
     assert.equal(result(),BigInt("0x"+h),n)
     if(+n===600){
+        assert.equal(BigInt.asUintN(64,k.camera_digest()),BigInt("0x"+h))
         assert.equal(k.laser_cam_camera_digest(base),0)
         assert.equal(result(),BigInt("0x"+h))
     }

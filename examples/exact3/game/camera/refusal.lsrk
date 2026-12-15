@@ -18,6 +18,15 @@ pub fn cam_refusal(status, kind, op: u32, a, state: Slice[u32], edit fields: Sli
 		if status==115: fields[2]=a[1]
 	else if status==119:
 		fields[0]=10
+		let s=cam_load(state)
+		let b=s.bounds
+		let e=cam_extents(s:, t: cam_tick(a))
+		if cam_bad_axis(lo: b.lo.x, hi: b.hi.x, e: e.x):
+			fields[2]=f32_to_bits(b.lo.x+e.x)
+			fields[3]=f32_to_bits(b.hi.x-e.x)
+		else:
+			fields[2]=f32_to_bits(b.lo.y+e.y)
+			fields[3]=f32_to_bits(b.hi.y-e.y)
 	else if status>=103 and status<=122:
 		fields[0]=360
 	if status==363 or status==106:

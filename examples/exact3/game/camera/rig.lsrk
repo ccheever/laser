@@ -34,6 +34,7 @@ fn cam_reset(edit s: CamState) -> bool:
 	s.ready=false
 	s.tracking=false
 	s.vel=gm_v3_zero()
+	if s.kind==2: s.sampled=false
 	s.yaw=0.0
 	s.pitch=0.0
 	s.dist=0.0

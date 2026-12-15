@@ -1,24 +1,46 @@
-import json, os, platform, subprocess
+"""Summarize only after every comparator and test command succeeded."""
+import hashlib, json, os, platform, re, subprocess
 from pathlib import Path
+
 w=Path(os.environ['TMPDIR'])
 def verify(target):
     x=json.loads((w/(target+'.json')).read_text())
     assert x['ok'] and x['lean_certify_ok'] and x['verification_mode']=='lean4'
     n=x['lean_approved_sites']
     return dict(approved=n,residual=x['lean_total_sites']-n)
-data=dict(compiler=os.environ['LASER_PIN'],rust=os.environ['EXACT3_PIN'],host=platform.platform(),
-    rustc=subprocess.check_output(['rustc','--version'],text=True).strip(),
-    rung1=dict(command='laser verify --lean --target=TARGET --json and laser build --lean --release',
-        native64=verify('native64'),wasm32=verify('wasm32')),
-    rung2=dict(command='cargo build --offline --locked -p exact-game-camera, python3 oracle/record.py, cmp, laser test',
-        vectors=len((w/'rect.tsv').read_text().splitlines()),tests=(w/'tests.lsrk').read_text().count('pub fn test_cam_'),rig_calls=sum(bool(l) for l in (w/'rigs.tsv').read_text().splitlines()),mutants_refused=int((w/'mutations').read_text())))
-import re
+
 def counts(name):
     log=(w/(name+".log")).read_text()
     passed=sum(map(int,re.findall(r"test result: ok. (\d+) passed",log)))
     assert passed and "FAILED" not in log
     return passed
-data["rung2"]["wasm_rows"]=int((w/"wasm.rows").read_text().split()[1])
-data["rung3"]=dict(command="cargo test --offline --locked --no-fail-fast -p exact-game-PACKAGE",camera=counts("camera"),session=counts("session"))
-data["rung2"]["observed_integration_cases"]=sum(map(len,json.loads((w/"traces.json").read_text()).values()))
+
+tests=int(re.search(r'(\d+)/\1 passed',(w/'tests.log').read_text())[1])
+digest=(w/'k.digest').read_text().strip()
+assert digest=='0x'+(w/'results').read_text().split()[-1]
+faults=(w/'faults.txt').read_text().splitlines()
+traces=json.loads((w/'traces.json').read_text())
+rect=len((w/'rect.tsv').read_text().splitlines())
+rig=sum(bool(l) for l in (w/'rigs.tsv').read_text().splitlines())
+wasm=int((w/"wasm.rows").read_text().split()[1])
+assert wasm==rect+rig
+pin=os.environ['LASER_PIN']
+data=dict(compiler=pin,rust=os.environ['EXACT3_PIN'],host=platform.platform(),
+    compiler_sha256=hashlib.sha256(Path(os.environ['LASER']).read_bytes()).hexdigest(),
+    rustc=subprocess.check_output(['rustc','--version'],text=True).strip(),
+    k_sha256=hashlib.sha256((w/'camera.lsrk').read_bytes()).hexdigest(),
+    rung1=dict(command='bash join.sh; laser verify --lean --target=TARGET --json; laser build --lean --release (native static library and wasm32)',
+        native64=verify('native64'),wasm32=verify('wasm32')),
+    rung2=dict(command='cargo build --offline --locked -p exact-game-camera -p exact-game-render-core; python3 oracle/record.py; cmp; laser test; node oracle/wasm.mjs; python3 oracle/faults.py',
+        safe_rect=rect,rig_calls=rig,tests=tests,builds=['Native -O3','ASan/UBSan','Pilot'],
+        wasm_rows=wasm,mutants_refused=len(faults),faults=faults,
+        examples='cargo run --offline --locked -p exact-game-camera --example camera_digest; native printer cmp; wasm camera_digest()',
+        digest=digest,native_and_wasm_prefixes=len((w/'results').read_text().splitlines()),three_arm_prefixes=3,
+        observer='python3 oracle/observe.py; cmp traces.json',
+        observed_cases=sum(map(len,traces.values())),
+        trace_bytes=sum(n for cases in traces.values() for n,_ in cases.values())),
+    rung3=dict(command='bash oracle/integrate.sh; cargo test --offline --locked --no-fail-fast -p exact-game-PACKAGE',
+        camera=counts('camera'),session=counts('session'),
+        typed_command='rustc --test --cfg exact_camera_delivery_refusals; run refusal::tests:: frame::tests::',
+        typed=counts('typed')))
 Path('evidence.json').write_text(json.dumps(data,indent=2)+'\n')

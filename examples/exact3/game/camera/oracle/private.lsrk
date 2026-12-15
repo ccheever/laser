@@ -27,6 +27,13 @@ pub fn cam_private() -> u32:
 	if cam_outside(c:, t:, b:, points: pts.as_slice())!=0: return 4
 	pts[0]=f32_to_bits(edge)+1
 	if cam_outside(c:, t:, b:, points: pts.as_slice())!=1: return 5
+	pts[0]=f32_to_bits(-edge)+1
+	if cam_outside(c:, t:, b:, points: pts.as_slice())!=1: return 36
+	pts[0]=0
+	pts[1]=f32_to_bits(edge)+1
+	if cam_outside(c:, t:, b:, points: pts.as_slice())!=1: return 37
+	pts[1]=f32_to_bits(-edge)+1
+	if cam_outside(c:, t:, b:, points: pts.as_slice())!=1: return 38
 	l.mode=1
 	l.near=0.1
 	let perspective=cam_shot(p: gm_v3_zero(), q: gm_identity(), l:)
@@ -41,7 +48,7 @@ pub fn cam_private() -> u32:
 	var a: FixedArray[u32, 50]=fixed_new()
 	var dst: FixedArray[u32, 200]=fixed_new()
 	if cam_call(state: pts.as_slice(), edit dst: dst.as_mut_slice(), op: 5, a: a.as_slice(), points: pts.as_slice())!=255: return 13
-	if cam_call(state: words.as_slice(), edit dst: pts.as_mut_slice(), op: 5, a: a.as_slice(), points: pts.as_slice())!=255: return 29
+	if cam_call(state: words.as_slice(), edit dst: pts.as_mut_slice(), op: 5, a: a.as_slice(), points: words.as_slice())!=255: return 29
 	if cam_call(state: words.as_slice(), edit dst: dst.as_mut_slice(), op: 5, a: pts.as_slice(), points: pts.as_slice())!=255: return 30
 	if cam_call(state: words.as_slice(), edit dst: dst.as_mut_slice(), op: 34, a: a.as_slice(), points: pts.as_slice())!=255: return 14
 	if cam_call(state: words.as_slice(), edit dst: dst.as_mut_slice(), op: 34, a: a.as_slice(), points: words.as_slice())!=0: return 15
@@ -87,6 +94,48 @@ pub fn cam_private() -> u32:
 	a[15]=0
 	s.has=false
 	if cam_orbit(edit s:, op: 2, a: a.as_slice(), t:)!=1: return 28
+	var pose_words: FixedArray[u32, 10]=fixed_new()
+	if cam_pose(edit pose_words: pose_words.as_mut_slice(), p: a.as_slice(), q: a.as_slice())!=0 or pose_words[7]!=0x3f800000: return 31
+	if cam_pose(edit pose_words: pose_words.as_mut_slice(), p: a.as_slice().take(2), q: a.as_slice())!=255: return 32
+	if cam_pose(edit pose_words: pose_words.as_mut_slice(), p: a.as_slice(), q: a.as_slice().take(3))!=255: return 33
+	if cam_pose(edit pose_words: pts.as_mut_slice(), p: a.as_slice(), q: a.as_slice())!=255: return 34
+	var small: FixedArray[u8, 18]=fixed_new()
+	if cam_print(edit dst: small.as_mut_slice())!=0: return 35
+	var part: FixedArray[u32, 7]=fixed_new()
+	a[0]=1
+	a[1]=2
+	a[2]=3
+	a[3]=4
+	a[4]=5
+	if cam_refusal(status: 374, kind: 3, op: 0, a: a.as_slice(), state: words.as_slice(), edit fields: part.as_mut_slice())!=0: return 39
+	if part[0]!=374 or part[1]!=431 or part[2]!=2 or part[3]!=3 or part[4]!=4 or part[5]!=5: return 40
+	if cam_refusal(status: 374, kind: 3, op: 0, a: a.as_slice(), state: words.as_slice(), edit fields: pts.as_mut_slice())!=255: return 41
+	s.kind=1
+	s.elapsed=0
+	s.yaw=0.0
+	old.yaw=1.0
+	old.elapsed=3
+	let _=cam_pull(edit s:, shared: old)
+	if s.elapsed!=0 or s.yaw!=0.0: return 42
+	s.kind=2
+	s.sampled=true
+	let _=cam_reset(edit s:)
+	if s.sampled: return 43
+	let leaf=cam_script_rig(kind: 1, ortho: true, hl: 1.0)
+	if leaf.requested!=0.0: return 44
+	let before=cam_script_at(309)
+	let after=cam_script_at(310)
+	if not before.reduced or after.reduced: return 45
+	s.kind=1
+	s.vel=gm_v3_zero()
+	old.vel=gm_v3_x()
+	let _=cam_pull(edit s:, shared: old)
+	if s.vel.x!=1.0: return 46
+	s.kind=6
+	old.vel=gm_v3_zero()
+	old.sticky=true
+	let _=cam_pull(edit s:, shared: old)
+	if s.vel.x!=1.0 or not s.sticky: return 47
 	return 0
 
 pub fn test_cam_private() -> u32:

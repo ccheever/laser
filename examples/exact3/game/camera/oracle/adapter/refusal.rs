@@ -16,6 +16,9 @@ pub fn raise(status: u32, s: &Words, a: &Args) -> ! {
         ffi::cam_refusal(status, s[0], a[49], a, s, &mut fields).unwrap(),
         0
     );
+    deliver(fields, a)
+}
+pub fn deliver(fields: [u32; 7], a: &Args) -> ! {
     let [code, tag, x, y, z, w, _] = fields;
     let what = match tag {
         101 => "view size",
@@ -49,16 +52,26 @@ pub fn raise(status: u32, s: &Words, a: &Args) -> ! {
     let len = z;
     macro_rules! emit{
         ($id:literal,$msg:literal $(,$arg:expr)*)=>{
-            if cfg!(any(exact_delivery_refusals,exact_camera_delivery_refusals)){
+            if cfg!(any(exact_delivery_refusals,exact_camera_delivery_refusals,all(target_arch="wasm32",not(debug_assertions)))){
                 raise_refusal(Refusal{code:$id,arguments:vec![$($arg.into()),*]})
             }else{panic!($msg)}
         }
     }
     match code {
-        10 => panic!("min > max, or either was NaN."),
+        10 => {
+            let (lo, hi) = (f(x), f(y));
+            panic!("min > max, or either was NaN. min = {lo:?}, max = {hi:?}")
+        }
         150..=154 => {
             let name = ["height", "fov_y", "near", "shift.x", "shift.y"][(code - 150) as usize];
-            panic!("lens {name} must be finite and in range")
+            let repair = [
+                "a finite height > 0",
+                "a finite fov_y in (0, pi)",
+                "a finite near > 0",
+                "a finite shift.x offset",
+                "a finite shift.y offset",
+            ][(code - 150) as usize];
+            panic!("lens {name}={value}: use {repair}")
         }
         360 => emit!("E0360", "{what} must be finite", what),
         361 => emit!("E0361", "{what} must be >= 0", what),
@@ -103,6 +116,6 @@ pub fn raise(status: u32, s: &Words, a: &Args) -> ! {
         375 => emit!("E0375", "invalid pitch limits"),
         376 => emit!("E0376", "recover must be >= shorten"),
         377 => emit!("E0377", "shake frequency must be <= 65536"),
-        _ => panic!("invalid camera protocol {status}"),
+        _ => panic!("invalid camera protocol {code}"),
     }
 }

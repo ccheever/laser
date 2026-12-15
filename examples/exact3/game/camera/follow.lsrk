@@ -1,3 +1,22 @@
+fn cam_extents(s: CamState, t: CamTick) -> GMV2:
+	let half: f32=0.5
+	let h=s.lens.size
+	var hh=h*half
+	if s.fault==2: hh=0.0
+	let hw=hh*(t.size.width/t.size.height)
+	let axes=cam_axes(s.rot)
+	var ex=gm_abs(axes.r.x)*hw+gm_abs(axes.u.x)*hh
+	var ey=gm_abs(axes.r.y)*hw+gm_abs(axes.u.y)*hh
+	if s.fault==3:
+		ex=hw
+		ey=hh
+	return GMV2(x: ex, y: ey)
+
+fn cam_bad_axis(lo, hi, e: f32) -> bool:
+	let two: f32=2.0
+	if hi-lo<=two*e: return false
+	return not (lo+e<=hi-e)
+
 fn cam_axis(v, lo, hi, e: f32) -> f32:
 	let two: f32=2.0
 	if hi-lo<=two*e: return cam_mid(a: lo, b: hi)
@@ -11,17 +30,9 @@ fn cam_constrain(s: CamState, pos: GMV3, t: CamTick) -> GMV3:
 	let x=l.shift.x*h*half*t.size.width/t.size.height
 	let c=gm_q_rotate(q: s.rot, v: GMV3(x:, y: l.shift.y*h*half, z: 0.0))
 	let p=gm_v3_sub(a: pos, b: c)
-	var hh=h*half
-	if s.fault==2: hh=0.0
-	let hw=hh*(t.size.width/t.size.height)
-	let axes=cam_axes(s.rot)
-	var ex=gm_abs(axes.r.x)*hw+gm_abs(axes.u.x)*hh
-	var ey=gm_abs(axes.r.y)*hw+gm_abs(axes.u.y)*hh
-	if s.fault==3:
-		ex=hw
-		ey=hh
-	let px=cam_axis(v: p.x, lo: s.bounds.lo.x, hi: s.bounds.hi.x, e: ex)
-	let py=cam_axis(v: p.y, lo: s.bounds.lo.y, hi: s.bounds.hi.y, e: ey)
+	let e=cam_extents(s:, t:)
+	let px=cam_axis(v: p.x, lo: s.bounds.lo.x, hi: s.bounds.hi.x, e: e.x)
+	let py=cam_axis(v: p.y, lo: s.bounds.lo.y, hi: s.bounds.hi.y, e: e.y)
 	return gm_v3_add(a: GMV3(x: px, y: py, z: p.z), b: c)
 
 fn cam_follow_camera(s: CamState, pos: GMV3, t: CamTick) -> CamShot:
@@ -40,7 +51,9 @@ fn cam_follow(edit s: CamState, op: u32, a: Slice[u32], t: CamTick) -> u32:
 	if s.phase==0 and (op==1 or not s.ready):
 		return cam_ask(edit s:, phase: 1, slot: 0, request: 10)
 	let b=s.bounds
-	if s.bounded and (b.lo.x!=b.lo.x or b.lo.y!=b.lo.y or b.hi.x!=b.hi.x or b.hi.y!=b.hi.y): return 119
+	if s.bounded:
+		let e=cam_extents(s:, t:)
+		if cam_bad_axis(lo: b.lo.x, hi: b.hi.x, e: e.x) or cam_bad_axis(lo: b.lo.y, hi: b.hi.y, e: e.y): return 119
 	let p=cam_vec(a:, i: 16)
 	let extra=s.offset
 	if op!=1 or a[15]==0:

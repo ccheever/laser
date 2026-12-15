@@ -398,3 +398,146 @@ pub fn children() {
         );
     }
 }
+
+pub fn invalid_geometry() {
+    println!();
+    let mut sim = Sim::new::<Stage>(StageArgs { scripted: false }, 7, Identity::default()).unwrap();
+    let hero = hero_of(&sim.world());
+    let l = Lens::orthographic(1.);
+    let old = std::panic::take_hook();
+    std::panic::set_hook(Box::new(|_| {}));
+    let b = f32::to_bits;
+    for (bad, status, who, bits) in [
+        (Lens::orthographic(-1.), 150, "height=-1", b(-1.)),
+        (
+            Lens::perspective(std::f32::consts::PI, 0.1),
+            151,
+            "fov_y in",
+            b(std::f32::consts::PI),
+        ),
+        (Lens::perspective(0.5, -1.), 152, "near=-1", b(-1.)),
+    ] {
+        rejected(
+            5,
+            &[&[1][..], &lens(bad)].concat(),
+            status,
+            &[status, status, bits],
+            who,
+            || Follow::new(hero, bad),
+        );
+    }
+    let mut at = view(4);
+    at.size = Size {
+        width: 1.,
+        height: 1.,
+    };
+    at.safe = Rect {
+        x: 0.,
+        y: 0.,
+        width: 1.,
+        height: 1.,
+    };
+    let w = sim.world();
+    let p = w
+        .admit_world_pose(hero, &w.get::<WorldPose>(hero).unwrap())
+        .translation;
+    for x in [true, false] {
+        let mut tick = at;
+        if x {
+            tick.safe.x = f32::MAX;
+        } else {
+            tick.safe.y = f32::MAX;
+        }
+        let (status, value, msg) = if x {
+            (153, f32::INFINITY, "shift.x=inf")
+        } else {
+            (154, f32::NEG_INFINITY, "shift.y=-inf")
+        };
+        let a = args(tick);
+        new(1, l);
+        row(1, &a, 10, 0, &[]);
+        rejected(
+            1,
+            &[&a[..], &v(p)].concat(),
+            status,
+            &[status, status, b(value)],
+            msg,
+            || Follow::new(hero, l).step(&w, &tick),
+        );
+    }
+    for i in [0, 1, 2, 3] {
+        let mut vals = [0., 0., 1., 1.];
+        vals[i] = f32::NAN;
+        let bounds = Bounds {
+            min: Vec2::new(vals[0], vals[1]),
+            max: Vec2::new(vals[2], vals[3]),
+        };
+        let a = args(at);
+        new(1, l);
+        set(16, &vals.map(b));
+        row(1, &a, 10, 0, &[]);
+        let (lo, hi) = if i < 2 {
+            (f32::NAN, 0.5)
+        } else {
+            (0.5, f32::NAN)
+        };
+        rejected(
+            1,
+            &[&a[..], &v(p)].concat(),
+            119,
+            &[10, 119, b(lo), b(hi)],
+            &format!("min = {lo:?}, max = {hi:?}"),
+            || Follow::new(hero, l).bounds(bounds).step(&w, &at),
+        );
+    }
+    new(1, l);
+    for (i, status, msg) in [
+        (0, 101, "view size"),
+        (2, 103, "safe rect must be finite"),
+        (5, 104, "safe rect must be >="),
+    ] {
+        let mut tick = at;
+        match i {
+            0 => tick.size.width = -1.,
+            2 => tick.safe.x = f32::INFINITY,
+            _ => tick.safe.height = -1.,
+        }
+        rejected(
+            1,
+            &args(tick),
+            status,
+            &[if status == 103 { 360 } else { 361 }, status],
+            msg,
+            || Follow::new(hero, l).step(&w, &tick),
+        );
+    }
+    new(3, l);
+    rejected(
+        12,
+        &[b(f32::NAN)],
+        106,
+        &[360, 206],
+        "frame rotation",
+        || {
+            Frame::new::<Focus>(l).rotation(Quat {
+                x: f32::NAN,
+                ..Quat::IDENTITY
+            })
+        },
+    );
+    std::panic::set_hook(old);
+    let mut shake = Shake::max::<Trauma>(Still(0), |t| t.0, u64::MAX).frequency(65536.);
+    set(5, &[4, u32::MAX, u32::MAX, 1]);
+    set(26, &[b(65536.)]);
+    for trauma in [0.8, f32::NAN, 0., 1.1] {
+        sim.edit(|w| w.require_mut::<Trauma>(hero).0 = trauma);
+        let w = sim.world();
+        let mut a = args(view(u64::MAX));
+        row(1, &a, 16, 3, &[0]);
+        a.extend(shot(still(0)));
+        row(1, &a, 14, 0, &[]);
+        a.resize(50, 0);
+        w.query::<&Trauma>().for_each(|c| a.push(b(c.0)));
+        answer(1, &a, shake.step(&w, &view(u64::MAX)));
+    }
+}
