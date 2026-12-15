@@ -287,3 +287,20 @@ game/store behavior for one checkpoint and one ten-word Copy type.
 World vendored the published a4758abd column_stats.lsrk unchanged.
 The audit comparison is test scaffolding. Sim.copy_audit and general
 paged maps stay with their assigned groups.
+
+## Compiler change during the 36-source run
+
+[observed] The 09:20 check began on dc92ac9b. After World matched
+all four Wasm streams it stopped with `compiler-pin /dev/fd/63 differ:
+byte 1, line 1`. The current compiler had become 378c10b8. I stopped
+the obsolete base harvest, so the final line was `Checks failed:
+world base`. The runner issued no aggregate receipt. The previous
+29-source result remains specific to dc92ac9b.
+
+[observed] The silent-results report identifies only unused declarations
+in the projected pose math subset for this crate. The new dense math
+projection also takes a closed set of dependencies. No leading group
+uses a variable eq_at needle. With 378c10b8, all 38 production sources
+including the Hot column built without unknown names. Native64 and
+wasm32 approved 1,030/1,815 sites, leaving 785 residual. The native
+record experiment still accepts 17 of 49 layouts.
