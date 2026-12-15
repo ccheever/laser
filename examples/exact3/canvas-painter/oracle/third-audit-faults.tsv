@@ -1,4 +1,5 @@
 file	line	was	became	initial	resolution
+collect.lsrk	7	!=	==	SURVIVED	test_cp_compaction
 dashes.lsrk	83	>	>=	SURVIVED	mutation-survivors.tsv
 errors.lsrk	81	code==90	true	SURVIVED	test_cp_error_cases
 gradient.lsrk	119	<	<=	SURVIVED	mutation-survivors.tsv

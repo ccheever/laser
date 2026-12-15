@@ -93,6 +93,36 @@ must fail. The size bypass returns the correct dimensions directly
 from the header, so that rejecting it requires observing the K call.
 The integrated Cargo suites use the ordinary uninstrumented binding.
 
+### Verification and independent mutations
+
+The [evidence](evidence.json) comes from an archive of 7720b66113
+with compiler 335a4d45 and base snapshot 006. All 181 files in the
+archived crate retained identical hashes. The 118 recorded commands
+had the expected exits, including 43 failing K mutations and ten
+rejected adapter bypasses. The positive tests passed 463 cases on
+three arms, 51 painter and 32 dependent tests each on stock and on K,
+and 34 solid and ten engine vectors on Wasm. This was Linux x86_64.
+The lane had no macOS arm64 host.
+
+I ran kmutate with seed 6 and a 600-second timeout, selecting 16 edits
+per implementation file and 40 for gradient.lsrk. Nine unchanged files
+started with the previous 452-case driver. The other five used 462
+cases, including a fresh run on solid.lsrk after correcting the rounding.
+The preliminary solid run is excluded. The first pass rejected 233 of
+248 edits with no timeouts. I replayed the 15 survivors against the
+corrected implementation and expanded tests. The [third review ledger](oracle/third-audit-faults.tsv)
+identifies the seven edits now rejected and the eight equivalent edits
+explained in [mutation-survivors.tsv](mutation-survivors.tsv).
+
+The extra assertions in [edges.lsrk](oracle/edges.lsrk) check removal
+of shadowed definitions while retaining a neighboring ID, error code
+90 versus an unknown code, raw color before dithering, a stop allocation
+one word short, the top crop edge, dash offset across ShadowColor and
+each rectangle operand overflowing binary32 before addition. These
+extend existing tests. After the archive run I reran the affected
+68-test suite on all three arms against the identical engine, verified
+that its evidence entry matched, and reran the 462-case native driver.
+
 ## Second audit on 2026-12-15
 
 Commit 0d7a29d1f lowered the rows under investigation and refreshed

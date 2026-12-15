@@ -138,7 +138,7 @@ sample evaluation, refusal and rollback run in K. The private dash test
 double uses a host mutex for synchronization around its K counter.
 
 There are 2,127 lines of local engine K. Scaffolding consists of 728 lines
-under oracle/adapter and 4,226 lines in check.sh, oracle/math/main.rs and the
+under oracle/adapter and 4,238 lines in check.sh, oracle/math/main.rs and the
 top-level oracle Rust, Python, JS and K sources, including the two compiler
 reproducers. The generated K table in tables/debug.lsrk is separate.
 Counts exclude vectors, mutation data, generated bindings, vendored code

@@ -214,6 +214,13 @@ response for subsequent campaigns. The second audit rejected
 [The ledger](oracle/second-audit-faults.tsv) maps these 14 edits to the
 six new checks, one existing test and seven equivalence explanations.
 
+A third [campaign](oracle/third-audit-faults.tsv) used seed 6 on all
+14 implementation files. Of 248 mutations, 233 failed immediately
+and seven more failed after extending the private tests. Eight were
+equivalent. In particular the collector must unlink a shadowed definition
+while keeping a different live ID between two versions. The public
+probe separately checks the compaction call and lifetime of commands.
+
 ## Timing and memory
 
 The named workload is solid source-over conversion. Each batch sweeps

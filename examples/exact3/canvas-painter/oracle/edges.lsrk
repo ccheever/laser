@@ -192,6 +192,18 @@ pub fn test_cp_compaction() -> bool:
 		let table=i==5 or i==6 or i==7 or i==8
 		let path=i==68 or i==73 or i==74 or i==76 or i==81 or i==82
 		if cp_root(i)!=(table or path or i==66 or i==67): return false
+	// Versions of id 7 surround an unrelated id. Keep only the latest 7 and id 8.
+	for i in 0..<3:
+		let node=cp_alloc(edit h: h.as_mut_slice(),n: 3,refs: 1)
+		h[node]=h[5]
+		h[node+1]=as_u64(7+i%2)
+		h[node+2]=as_u64(i)
+		h[5]=as_u64(node)
+	if cp_collect(edit h: h.as_mut_slice())!=0 or h[0]!=321: return false
+	let latest=cp_find(h: h.as_slice(),root: 5,id: 7)
+	let other=cp_find(h: h.as_slice(),root: 5,id: 8)
+	if latest!=318 or other!=312 or h[latest]!=as_u64(other) or h[other]!=0: return false
+	if h[latest+2]!=2 or h[other+2]!=1: return false
 	return dead==303
 
 // Every failed block must suspend, with the first unavailable word
