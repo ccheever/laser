@@ -612,3 +612,41 @@ implementation. Both the filtered and full commands exited 1 with
 filtered run had no band operations. The full run made 689,214 native
 index calls. See [the diff](oracle/corpus-failure.txt). This suite is
 excluded from the passing count.
+
+## Flow
+
+The child has two different probe paths. A normal band step advances the
+index by at most sixteen. A height correction in Receive first finishes
+the index and checks the new edges. In the latter path the next-bottom
+lookup is skipped if the edges changed. Returning a request from K lets
+the bridge reproduce both the edge results and the sequence of index
+calls. The repeated input projection is a performance cost of keeping
+the borrowed frame in Rust during integration.
+
+An initial trace sink used a thread-local set in flow.rs. The stock
+no_process_state_and_interleaved_sessions test rejected the scratch
+source at end_to_end_reuse_and_receipts.rs:545. The recorder now links
+an external test-only deduplicator. The production bridge and the Rust
+crate have no additional process state. The scan and interleaving test
+passed on the new recordings and on the combined adapter.
+
+The regular tests do not cover the child solver's vertical modes. The
+extra Rust cases supply vertical and sideways parents, auto sides, wide
+cursor limits, intrinsic keywords, fractional offsets, NaN refusals,
+16/17 exclusion boundaries and self-collapsing children. The invariant
+cases recover the two Rust debug panics, record the state after unwinding
+and require the corresponding K result. The adapter maps these to the
+same messages. The actual exclusion storage comes from the frame and
+the layout arena. The relative-offset entry calls the vendored lengths
+solver with the same calc projection as block sizing.
+
+The independent kmutate sweep used 40 seeds each on align, answer, child
+and turn, and all 28 seeds on relative. The first passes accepted 25.
+Adding vertical, clamp, debug, short-buffer and calc vectors caught 19
+on replay. The six equivalent changes are in flow/mutation-survivors.tsv.
+The 1,791-word mutation of the inset buffer failed when all 64 calc rows
+were projected for the fourth side. The default gate also runs 19 named
+mutations and three native bypass probes. During development the first
+integrated check rejected a change to the number of supplemental Rust
+tests while running. Its evidence was discarded and the check restarted
+from the new Rust fixture.

@@ -99,3 +99,9 @@ if sys.argv[1] in ("parity","integrated"):
     vertical(dst, False)
     from frame_overlay import frame
     frame(dst, False)
+    import csv,runpy
+    with open("GROUPS.tsv") as assignments:
+        for group in csv.DictReader(assignments,delimiter="\t"):
+            overlay=Path(group["group"])/"oracle/overlay.py"
+            if group["group"]!="geometry" and overlay.is_file():
+                runpy.run_path(str(overlay))["install"](dst,False)

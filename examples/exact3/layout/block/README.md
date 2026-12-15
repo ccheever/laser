@@ -1,11 +1,14 @@
 # exact-layout-block in Laser K
 
 This is an experimental port of Exact3 fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f.
-[Aggregate coverage](aggregate.csv) tracks all 66 files. The lead's
-[ledger](coverage.csv) lists its own seven. The public index below is the
+[Aggregate coverage](aggregate.csv) tracks all 66 files. The parent
+[ledger](coverage.csv) lists the seven geometry files. Each further group
+keeps its own coverage table. The public index below is the
 **target interface**. [PLAN.md](PLAN.md) assigns each file, defines tag encodings and
 specifies how to link the frozen [exchange records](shared.lsrk).
-Shipping Rust remains in place. A name in this index alone earns no coverage.
+The [flow group](flow/README.md) implements block justification, child
+state transitions and float placement. It also routes relative offsets
+through the vendored layout API. Shipping Rust remains in place. A name in this index alone earns no coverage.
 
 **Current scope.** The bands group implements the entire private exclusion
 index. K allocates and drops the small list and sparse tree. The generated
