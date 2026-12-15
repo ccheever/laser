@@ -326,6 +326,8 @@ pub fn test_st_grammar_limits() -> bool:
 	ends[0]=5
 	for i in 1..<7:
 		ends[i]=6
+	if st_parse(tags: b"\x01\x01\x03\x04\x06", pool: b"scenex", ends: ends.as_slice().take(5), flags: 0, single: false, edit rows: rows.as_mut_slice())!=0: return false
+	if rows[0]!=13 or rows[8]!=0: return false
 	if st_parse(tags: b"\x01\x01\x03\x04\x03\x05\x06", pool: b"scenex", ends: ends.as_slice(), flags: 0, single: false, edit rows: rows.as_mut_slice())!=0: return false
 	return rows[0]==18 and (rows[8]&255)>=100
 
