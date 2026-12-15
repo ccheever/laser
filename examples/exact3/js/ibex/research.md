@@ -68,3 +68,66 @@ base text from snapshot 002. Only explicitly joined files participate
 in the checks. No exact-js-api K is present. The earlier directory and
 break token examples informed reserve-before-publication and slot reuse.
 No example body was copied.
+
+[observed] A separate run of exact-engine-js-carrier without the unified
+intl feature also failed the missing-runner case. The account test
+reported `FAILED. 19 passed; 2 failed` for
+`a_pump_never_waits_on_a_retired_runtime` and
+`a_pump_never_waits_on_a_runtime_blocked_in_its_wake`.
+No assertion or test budget was changed.
+
+## Wire framing and charging
+
+[observed] The integrated adapter passes 170 Ibex and 41 Android session
+tests, each with one upstream ignore. The unchanged K writer and 72
+wire replays ran on all three arms and Wasm. The list walk uses 65 u32
+counters (260 bytes) instead of recursive calls. base_validate replaces
+the unchecked allocation effect of validate_utf8_range. No heap storage
+is needed for the traversal. A mutation allowing growth above the limit
+initially survived all 72 tests. Added the Rust 64-to-65 capacity case to
+the limits vector. That same edit now fails. K owns the growth policy
+and the decision to flush pending charges. The VM still consumes them.
+
+[inferred] Per-step crossings and a 24-byte charge buffer are likely
+expensive. Keep the paired text timing as the lane baseline. No speed
+evidence for the VM loop. Prefer moving the whole loop before tuning.
+The absence of a native record parameter across K files does not justify
+a language change for three counters.
+
+## Actor clock and engine policy
+
+[observed] Four execution modes replay schedule, cancel, advance and
+shutdown, including the 50/25 ms pair from conformance_1209, overdue
+periods and signed saturation. The adapter maps labels to stable slots.
+K requests another slot without spending an ID on refusal. A slot costs
+24 bytes plus a Rust label. A due row costs 32 bytes. The scratch buffer
+reserves space for every live timer. Insertion sorting is quadratic for
+reverse-order bursts. The CPU cost of this representation is unresolved.
+Hoisting the slots.len/3 bound unblocked Lean without changing the range.
+
+[observed] Two artifacts from ibc_fuzz check the final offset even after
+one extra byte. Full header verification still runs in ibex-bc. K also
+owns the two distinct message escape policies, timeout precedence and
+stack/fuel limits. Formatting measures and fills in two calls. This is
+a cost risk for frequent errors. See the paired text experiment above
+for the only benchmark so far. No new language feature recommended.
+
+## Session budget and host operations
+
+[observed] Seven debit and reset traces, six host checks and a combined
+address and header trace bring replay to 244 functions with 31 rejected
+mutations. Each usage row holds five 64-bit counters. The adapter
+materializes three rows on admission. Rust retains the lease, epoch
+test and grant table. K computes saturating usage and reset. It owns
+redirect status, sensitive header recognition, IPv4 and IPv6 decisions.
+The URL and transport code stays Rust.
+
+[observed] K uses 132 bytes of stream state. Snapshot 002 supplies
+digest and text. Joining the vendored data/crypto functions requires
+indentation normalization and binding their UTF-8 predicate to
+base_validate in oracle/deps.py. No edits to the vendor files. K owns
+stream seeding and drawing, SHA and UUID formatting. Rust calls the
+OS for entropy and publishes VM values. A partial OS read or a VM
+allocation failure has no separate K replay. Copies through slices
+and conversion of each counter row need integrated measurement.
+No change to the language proposed for this section.
