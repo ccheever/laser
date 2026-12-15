@@ -1,11 +1,11 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-layout/block/examples/block_and_flex.rs,10,example,untouched,0,,products group. Rust owns the file.
-layout/block/examples/block_only.rs,10,example,untouched,0,,products group. Rust owns the file.
-layout/block/examples/block_without_inline.rs,47,example,untouched,0,,products group. Rust owns the file.
-layout/block/examples/common/mod.rs,60,example,untouched,0,,products group. Rust owns the file.
-layout/block/examples/full_layout.rs,11,example,untouched,0,,products group. Rust owns the file.
-layout/block/examples/text_only.rs,48,example,untouched,0,,products group. Rust owns the file.
-layout/block/examples/with_columns.rs,50,example,untouched,0,,products group. Rust owns the file.
+layout/block/examples/block_and_flex.rs,10,example,complete,3,products/registry.lsrk products/output.lsrk,Block and flex registration. The K product runner and original binary agree on output. Both use the frame adapter.
+layout/block/examples/block_only.rs,10,example,complete,3,products/registry.lsrk products/output.lsrk,"Block registration and nested block. The release link excludes flex, grid and columns."
+layout/block/examples/block_without_inline.rs,47,example,complete,3,products/registry.lsrk products/output.lsrk,Reduced callback set and three fixed-height siblings. Release link excludes text and lookahead.
+layout/block/examples/common/mod.rs,60,example,complete,3,products/registry.lsrk products/output.lsrk,"K emits insertion order, text, offer, budget, shaping action, failure and exact pixel formatting. The host provides opaque tree and job operations."
+layout/block/examples/full_layout.rs,11,example,complete,3,products/registry.lsrk products/output.lsrk,Grid around flex. Both solver registrations are live in the original release link.
+layout/block/examples/text_only.rs,48,example,complete,3,products/registry.lsrk products/output.lsrk,Both paragraphs shape. Text remains linked and positioning lookahead drops out.
+layout/block/examples/with_columns.rs,50,example,complete,3,products/registry.lsrk products/output.lsrk,Two columns with an explicit gap and auto fill. The second offset is checked in raw layout units.
 layout/block/src/bands.rs,315,src,complete,3,bands/edges.lsrk bands/project.lsrk bands/tree.lsrk bands/index.lsrk bands/wasm.lsrk,K owner and growable native arenas. Embedded fixture replayed. Block and parity suites exercise queries. Wasm uses bounded storage.
 layout/block/src/button.rs,209,src,complete,3,controls/button.lsrk controls/scope.lsrk controls/clamp.lsrk controls/sizes.lsrk controls/wire.lsrk,"Style conversion and refusal, fit predicate, max/min measurements, fitted offer, baseline repair and label policy."
 layout/block/src/button_scope.rs,223,src,complete,3,controls/button.lsrk controls/scope.lsrk controls/clamp.lsrk controls/sizes.lsrk controls/wire.lsrk,"Ancestor baseline and column restrictions, label stack, inset and clamped-label exceptions. Original read bound retained."
@@ -48,15 +48,15 @@ layout/block/tests/features/length_math.rs,195,test,replayed,3,geometry/resoluti
 layout/block/tests/features/line_clamp.rs,554,test,replayed,3,controls/button.lsrk controls/scope.lsrk controls/clamp.lsrk controls/sizes.lsrk controls/wire.lsrk,Five regular cases plus the ignored million-line test run on both builds. Polls and heights agree in controls/million.json.
 layout/block/tests/features/main.rs,13,test,replayed,3,controls/button.lsrk controls/scope.lsrk controls/clamp.lsrk controls/sizes.lsrk controls/wire.lsrk,"Unmodified feature binary module list. Executes this group and the block justification, length, trim and grid fixtures."
 layout/block/tests/features/margin_trim.rs,97,test,replayed,3,geometry/trim.lsrk geometry/oracle/trim_check.lsrk,Both feature tests invoke K for every resolution. Cold and resumed layouts retain Rust scheduling.
-layout/block/tests/features/named_grid_lines.rs,96,test,untouched,0,,products group. Rust owns the file.
+layout/block/tests/features/named_grid_lines.rs,96,test,replayed,3,products/registry.lsrk products/output.lsrk,Fresh and incremental placement agree with numeric placement through the block adapter.
 layout/block/tests/flow_and_position.rs,1484,test,replayed,3,position/positioned.lsrk position/position.lsrk position/wire.lsrk,32 direct position cases. Two cold cases verified through the geometry metric service.
 layout/block/tests/fragmentation.rs,98,test,replayed,3,lines/placement.lsrk lines/columns.lsrk lines/pending.lsrk lines/output.lsrk lines/wire.lsrk,Bounded refusal and unbroken block flow run unchanged on the geometry path.
-layout/block/tests/grid_contributions.rs,161,test,untouched,0,,products group. Rust owns the file.
-layout/block/tests/grid_fit_content.rs,232,test,untouched,0,,products group. Rust owns the file.
+layout/block/tests/grid_contributions.rs,161,test,replayed,3,products/registry.lsrk products/output.lsrk,Five grid contribution cases cross the block frame including clipped overflow and percentage bases.
+layout/block/tests/grid_fit_content.rs,232,test,replayed,3,products/registry.lsrk products/output.lsrk,All three cases cross the block frame including the debug-only count assertion.
 layout/block/tests/inline_edits.rs,309,test,replayed,3,inline/lookahead.lsrk inline/paragraph.lsrk inline/pass.lsrk inline/wire.lsrk,Generated edits and bidi piece splits replayed and compared in the integrated suite.
 layout/block/tests/inline_repairs.rs,207,test,replayed,3,inline/lookahead.lsrk inline/paragraph.lsrk inline/pass.lsrk inline/wire.lsrk,"Float and calc cases exercise K collection, line work and sizing including the separate metric replay."
 layout/block/tests/measured_leaves.rs,509,test,replayed,3,flow/align.lsrk flow/turn.lsrk flow/child.lsrk flow/answer.lsrk flow/relative.lsrk,All eight cases reach native flow. Inline relative movement calls the K relative-offset adapter from line output.
-layout/block/tests/paid_by_use.rs,278,test,untouched,0,,products group. Rust owns the file.
+layout/block/tests/paid_by_use.rs,278,test,partial,3,products/registry.lsrk products/output.lsrk,Both refusal tests pass and all six original products run. Apple ld rejects the ignored GNU link-map test before execution. Darwin maps and symbols checked separately.
 layout/block/tests/prepared_cache.rs,250,test,replayed,3,shaping/cache.lsrk shaping/shaper.lsrk shaping/glyphs.lsrk shaping/index.lsrk,Cache admission and reuse checked against native calls and recorded histories for both tests.
 layout/block/tests/ratio_sizing.rs,240,test,replayed,3,geometry/metrics.lsrk geometry/oracle/sizing.lsrk,All five tests call K metric construction. The frame scheduler remains Rust.
 layout/block/tests/scroll_containers.rs,1175,test,replayed,3,alignment/alignment.lsrk alignment/scroll.lsrk alignment/wire.lsrk,Scroll geometry and wide sums run through K scroll and alignment under all assigned tests.
@@ -64,4 +64,4 @@ layout/block/tests/static_position_law.rs,365,test,replayed,3,position/positione
 layout/block/tests/tree_stores.rs,158,test,replayed,3,frame/factory.lsrk frame/start.lsrk frame/walk.lsrk frame/step.lsrk frame/wire.lsrk,Two block paths and the measured-leaf plus keyword preflight through vendored API operations. The original visit and charge assertions are unchanged.
 layout/block/tests/wave8.rs,696,test,replayed,3,reuse/resume.lsrk reuse/simple.lsrk reuse/patch.lsrk reuse/wire.lsrk reuse/absolute.lsrk,Every case reached the K adapter. Caller trace checks cold budget and resume hits against Rust.
 layout/block/tests/work_bounds.rs,1066,test,replayed,3,frame/factory.lsrk frame/start.lsrk frame/walk.lsrk frame/step.lsrk frame/wire.lsrk,"All 16 stock cases dispatch through K with the original budgets, counters, release and yield checks."
-layout/block/tests/wrapped_flex.rs,80,test,untouched,0,,products group. Rust owns the file.
+layout/block/tests/wrapped_flex.rs,80,test,replayed,3,products/registry.lsrk products/output.lsrk,Wrapping flex resolved main size goes through block measurement.
