@@ -103,3 +103,11 @@ Re-scanning tables to resolve dependencies and projecting whole nodes
 can cost more than the original indexed structures. The remaining work
 for a whole-crate timing study is to link the other providers in K and
 measure a full admission with real plans. No performance parity claimed.
+
+[Observed] The [repeat on the final library](baseline.final.txt) had Rust
+times of 33,208–33,875 ns and K times of 65,292–65,833 ns per scan.
+Medians were 33,458 ns and 65,708 ns respectively. The median paired
+difference was 32,083 ns. Both counted six every time. The combined
+process peaked at 2,031,616 bytes RSS again. This is an observed slowdown
+for this FFI microbenchmark. The data do not isolate call cost from
+predicate execution.
