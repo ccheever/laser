@@ -1,0 +1,3 @@
+@export_abi
+fn test_svg_hex() -> bool:
+	return svg_parse_hex(b"#ff0088")==0x1ff0088ff and svg_parse_hex(b"#aB03")==0x1aabb0033 and svg_parse_hex(b"#xz0")==0

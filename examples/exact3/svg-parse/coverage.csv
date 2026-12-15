@@ -1,6 +1,6 @@
 rust_path,rust_lines,status,k_paths,evidence,notes
 svg-parse/build.rs,152,untouched,,,
-svg-parse/src/color.rs,162,untouched,,,
+svg-parse/src/color.rs,162,partial,color.lsrk,test_svg_hex and oracle/check.rs,Only hex and pack ported
 svg-parse/src/ids.rs,70,untouched,,,
 svg-parse/src/lib.rs,95,untouched,,,
 svg-parse/src/path.rs,638,untouched,,,

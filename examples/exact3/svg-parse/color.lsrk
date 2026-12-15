@@ -1,0 +1,26 @@
+@export_abi
+fn svg_pack_rgba(r,g,b,a: u8) -> u32:
+	return (as_u32(r)<<24)|(as_u32(g)<<16)|(as_u32(b)<<8)|as_u32(a)
+
+// Bit 32 marks success, including transparent black.
+// The accepted grammar is entirely ASCII, so success implies UTF-8.
+@export_abi
+fn svg_parse_hex(s: Slice[u8]) -> u64:
+	if s.len!=4 and s.len!=5 and s.len!=7 and s.len!=9: return 0
+	if s[0]!=35: return 0
+	var v: u64=0
+	for i in 1..<s.len:
+		let c=as_u64(s[i])
+		var d: u64=0
+		if c>=48 and c<=57:
+			d=c-48
+		else:
+			let lower=c|32
+			if lower<97 or lower>102: return 0
+			d=lower-87
+		if s.len<=5:
+			v=(v<<8)|(d*17)
+		else:
+			v=(v<<4)|d
+	if s.len==4 or s.len==7: v=(v<<8)|255
+	return 0x100000000|v
