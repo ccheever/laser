@@ -1,0 +1,121 @@
+// Bit positions follow the public diagnostic enum. Shipping builds
+// ignore every requested diagnostic, including the shader variants.
+@export_abi
+pub fn g3_solids_inject(flags: u64, tag: u32) -> u64:
+	if tag>=48: return flags
+	return flags|(as_u64(1)<<tag)
+
+@export_abi
+pub fn g3_solids_fault(flags: u64, tag: u32, development: bool) -> bool:
+	return development and tag<48 and (flags&(as_u64(1)<<tag))!=0
+
+const G3_SOLIDS_EDITS: u32=27
+
+fn g3_solids_tag(i: u32) -> u32:
+	// GlowPhaseIgnored
+	if i==0: return 45
+	// GlowTickLow
+	if i==1: return 46
+	// ColourAfterEncoding
+	if i==2: return 1
+	// DiffuseWithoutPi
+	if i==3: return 2
+	// DiffuseUnattenuated
+	if i==4: return 9
+	// DiffuseUnattenuated
+	if i==5: return 9
+	// GlossyUnfitted
+	if i==6: return 10
+	// FogPerspectiveOnly
+	if i==7: return 12
+	// FogIgnoresHeight
+	if i==8: return 6
+	// SkyLinear
+	if i==9: return 7
+	// MetalAsDielectric
+	if i==10: return 3
+	// NormalOverScale
+	if i==11: return 17
+	// DeclinedReceives
+	if i==12: return 35
+	// MetalUnread
+	if i==13: return 42
+	// FinestSkipped
+	if i==14: return 26
+	// ReceiverUnmoved
+	if i==15: return 33
+	// FlipInterpolated
+	if i==16: return 18
+	// GrazingFloor
+	if i==17: return 19
+	// PairClampedApart
+	if i==18: return 20
+	// PairClampedApart
+	if i==19: return 20
+	// PairClampedApart
+	if i==20: return 20
+	// PairToOldEdge
+	if i==21: return 21
+	// PairToOldEdge
+	if i==22: return 21
+	// PairToOldEdge
+	if i==23: return 21
+	// PairToOldEdge
+	if i==24: return 21
+	// PairToOldEdge
+	if i==25: return 21
+	// FlipWhole
+	if i==26: return 22
+	return GD_NONE
+
+fn g3_solids_edit(i: u32, src: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if i==0: return g3_solids_replace(src:, before: b"let p = f32(k.z) / 256.0;", after: b"let p = 0.0;", edit dst:)
+	if i==1: return g3_solids_replace(src:, before: b"k.x, k.y, p", after: b"k.x, 0u, p", edit dst:)
+	if i==2: return g3_solids_replace(src:, before: b"c += lit_direct(n, v, l[0].xyz, l[1].rgb * l[0].w, base, metallic, alpha) * sun;", after: b"c += pow(lit_direct(n, v, l[0].xyz, vec3f(l[0].w), base, metallic, alpha), vec3f(1.0 / 2.4)) * l[1].rgb * sun;", edit dst:)
+	if i==3: return g3_solids_replace(src:, before: b"let diffuse = (1.0 - metallic) * into * base / LIT_PI;", after: b"let diffuse = (1.0 - metallic) * into * base;", edit dst:)
+	if i==4: return g3_solids_replace(src:, before: b"let diffuse = (1.0 - metallic) * into * base / LIT_PI;", after: b"let diffuse = (1.0 - metallic) * base / LIT_PI;", edit dst:)
+	if i==5: return g3_solids_replace(src:, before: b"let diffuse = (1.0 - metallic) * (1.0 - ed) * base", after: b"let diffuse = (1.0 - metallic) * base", edit dst:)
+	if i==6: return g3_solids_replace(src:, before: b"let ambient = diffuse + glossy * (f0 * ab.x + ab.y);", after: b"let ambient = diffuse + glossy * f0;", edit dst:)
+	if i==7: return g3_solids_replace(src:, before: b"c = mix(c, l[5].rgb, 1.0 - exp(-optical));", after: b"c = mix(c, l[5].rgb, select(0.0, 1.0 - exp(-optical), e.w > 0.0));", edit dst:)
+	if i==8: return g3_solids_replace(src:, before: b"optical = l[5].w * exp(-l[6].w * (eye.y - l[7].x)) * far * spread;", after: b"optical = l[5].w * far;", edit dst:)
+	if i==9: return g3_solids_replace(src:, before: b"return mix(l[5].rgb, l[4].rgb, sqrt(d.y));", after: b"return mix(l[5].rgb, l[4].rgb, d.y);", edit dst:)
+	if i==10: return g3_solids_replace(src:, before: b"let f0 = mix(vec3f(0.04), base, metallic);", after: b"let f0 = vec3f(0.04);", edit dst:)
+	if i==11: return g3_solids_replace(src:, before: b"normal * vec3f(s.y * s.z, s.x * s.z, s.x * s.y) * outward", after: b"normal / s", edit dst:)
+	if i==12: return g3_solids_replace(src:, before: b"if (lit_payloads[in.material].v[2].z != 0.0) {", after: b"if (false) {", edit dst:)
+	if i==13: return g3_solids_replace(src:, before: b"if ((flags & 12u) != 0u) {", after: b"if (false) {", edit dst:)
+	if i==14: return g3_solids_replace(src:, before: b"for (var i = 0u; i < LIT_CASCADES; i++) {", after: b"for (var i = 1u; i < LIT_CASCADES; i++) {", edit dst:)
+	if i==15: return g3_solids_replace(src:, before: b"let lean = 1.5 + sqrt(1.0 - cosine * cosine);", after: b"let lean = 0.0;", edit dst:)
+	if i==16: return g3_solids_replace(src:, before: b"let pose = lit_pose(record.pose);", after: b"let pose = exact_pose(record.pose);", edit dst:)
+	if i==17: return g3_solids_replace(src:, before: b"let nv = max(dot(n, v), 1e-4);", after: b"let nv = max(dot(n, v), 0.1);", edit dst:)
+	if i==18: return g3_solids_replace(src:, before: b"let e = clamp(dot(r, LIT_E * p), 0.0, 1.0);", after: b"let e = dot(r, LIT_E * p);", edit dst:)
+	if i==19: return g3_solids_replace(src:, before: b"let b = clamp(k * k * k * k * k * dot(r, LIT_B * p), 0.0, e);", after: b"let b = max(k * k * k * k * k * dot(r, LIT_B * p), 0.0);", edit dst:)
+	if i==20: return g3_solids_replace(src:, before: b"return vec2f(e - b, b);", after: b"return vec2f(max(e - b, 0.0), b);", edit dst:)
+	if i==21: return g3_solids_replace(src:, before: b"let e = clamp(dot(r, LIT_E * p), 0.0, 1.0);", after: b"let e = dot(r, LIT_E * p);", edit dst:)
+	if i==22: return g3_solids_replace(src:, before: b"let b = clamp(k * k * k * k * k * dot(r, LIT_B * p), 0.0, e);", after: b"let b = max(k * k * k * k * k * dot(r, LIT_B * p), 0.0);", edit dst:)
+	if i==23: return g3_solids_replace(src:, before: b"return vec2f(e - b, b);", after: b"return vec2f(max(e - b, 0.0), b);", edit dst:)
+	if i==24: return g3_solids_replace(src:, before: b"const LIT_E = mat4x4f(", after: b"const LIT_E = mat4x4f(1.46717, -1.93106, 2.69265, -1.28295, -3.38518, 12.88923, -17.44724, 5.78917, 5.48483, -20.65887, 23.68640, -5.97623, -2.53396, 9.03558, -5.40193, -2.75730); const LIT_E_FITTED = mat4x4f(", edit dst:)
+	if i==25: return g3_solids_replace(src:, before: b"const LIT_B = mat4x4f(", after: b"const LIT_B = mat4x4f(1.31251, -4.31749, 5.13868, -2.09535, -1.58067, 9.95377, -16.00008, 7.59229, 2.37555, -13.27417, 13.89978, -2.92677, -1.12609, 8.07251, -1.85354, -1.19942); const LIT_B_FITTED = mat4x4f(", edit dst:)
+	if i==26: return g3_solids_replace(src:, before: b"pose.scale = s1;", after: b"pose.scale = s1; let p = &exact_pose_now; pose.translation = vec3f((*p)[i * 10u], (*p)[i * 10u + 1u], (*p)[i * 10u + 2u]); pose.rotation = normalize(vec4f((*p)[i * 10u + 3u], (*p)[i * 10u + 4u], (*p)[i * 10u + 5u], (*p)[i * 10u + 6u]));", edit dst:)
+	return GD_NONE
+
+fn g3_solids_replace(src, before, after: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if gd_find(src:, pat: before)==GD_NONE: return GD_NONE
+	return gd_replace(edit dst:, src:, pat: before, to: after)
+
+// Apply enabled entries in table order. The failure detail identifies
+// the first unsatisfied seed. Keep both scratch loans private until success.
+@export_abi
+pub fn g3_solids_fault_text(flags: u64, src: Slice[u8], host: bool, edit dst: Slice[u8], edit work: Slice[u8]) -> G3Progress:
+	facets fuel
+	var n=gd_copy(edit dst:, at: 0, src:)
+	if host: n=gd_replace(edit dst:, src:, pat: b"3.14159265;", to: b"3.1415926;")
+	if n==GD_NONE: return G3Progress(status: 1, detail: 0, completed: 0, remaining: 0)
+	for i in 0..<G3_SOLIDS_EDITS:
+		let tag=g3_solids_tag(i)
+		if g3_solids_fault(flags:, tag:, development: true):
+			n=g3_solids_edit(i:, src: dst.take(n), edit dst: work)
+			if n==GD_NONE or n>dst.len: return G3Progress(status: 2, detail: tag, completed: 0, remaining: 0)
+			n=gd_copy(edit dst:, at: 0, src: work.take(n))
+	return G3Progress(status: 0, detail: n, completed: as_u64(n), remaining: 0)

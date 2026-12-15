@@ -8,9 +8,9 @@ Animation was reserved at 09:01, sockets at 09:59, maps at 10:31 and sky at 11:0
 
 | Highest rung reached | Files | Rust lines | Scope |
 |---|---:|---:|---|
-| Awaiting evidence | 20 | 5,120 | 4 sources (1,718), 15 test files (3,367), 1 example (35) |
+| Awaiting evidence | 19 | 4,857 | 3 sources (1,455), 15 test files (3,367), 1 example (35) |
 | 1 only | 0 | 0 | No rows only at this rung |
-| 2 only | 9 | 3,827 | 4 sources (1,483), 4 test files (2,336), 1 example (8) |
+| 2 only | 10 | 4,090 | 5 sources (1,746), 4 test files (2,336), 1 example (8) |
 | 3, integrated | 113 | 28,426 | 33 sources (10,199), 74 test files (18,085), 6 examples (142). Includes the partial animation_states test file. |
 | 4 | 0 | 0 | Reserved for the coordinator |
 
@@ -1278,3 +1278,18 @@ on 91ed8193 rejected all 386 early returns. With the corrected adapter,
 three unchanged local shadow cases passed including both negative
 shader seeds and the six-face illumination scene. The aggregate rerun
 will check that adapter again on the new compiler.
+
+At 11:53 the overlapping join refused to publish. The messages for
+maps, animation and sockets were “compiler pin
+335a4d4504eec71fe52b2eec6c4cfcbad0c7b039 differs from joined pin
+91ed8193ec878057442a32463ff2c33e4a7b57be”. It earns no new coverage.
+The replacement started at 11:49 and a second with atlas at 11:54.
+
+## Producer diagnostics
+
+Two replay batches and 34 directed changes passed on 335a4d45.
+Both targets had 180 Lean approvals and 89 residual checks. The
+native bridge rejected 389 early returns and 43 unchanged cases
+passed across example, steady, overrides and light. This first pass
+covers the diagnostic flags and source edits only. The rest of the
+producer and its complete test surface remain under verification.

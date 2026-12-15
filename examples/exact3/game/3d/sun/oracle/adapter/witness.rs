@@ -54,6 +54,17 @@ fn g3_witness(entry: &'static str) {
                 .unwrap();
         }
     }
+    if entry.starts_with("g3_solids_") {
+        if let Some(path) = std::env::var_os("G3_PRODUCER_ENTRIES") {
+            std::fs::OpenOptions::new()
+                .create(true)
+                .append(true)
+                .open(path)
+                .unwrap()
+                .write_all(format!("{test}\t{entry}\n").as_bytes())
+                .unwrap();
+        }
+    }
     if entry.starts_with("g3_atlas_") || entry.starts_with("g3_local_shadow") {
         if let Some(path) = std::env::var_os("G3_ATLAS_ENTRIES") {
             std::fs::OpenOptions::new()

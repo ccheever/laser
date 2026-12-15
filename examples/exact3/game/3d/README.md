@@ -13,7 +13,8 @@ adds [nine rows](visibility/coverage.csv) and [models](models/README.md) adds
 [sixteen rows](animation/coverage.csv). [Sockets](sockets/README.md) covers
 [twelve paths](sockets/coverage.csv). [Maps](maps/README.md) covers
 [twelve more](maps/coverage.csv). [Sky](sky/README.md) owns [seven files](sky/coverage.csv).
-[Atlas](atlas/README.md) covers [two paths](atlas/coverage.csv). Every path has one writer.
+[Atlas](atlas/README.md) covers [two paths](atlas/coverage.csv).
+[Producer](producer/README.md) has [20 paths](producer/coverage.csv). Every path has one writer.
 The original Rust crate is the reference and remains shipping code.
 
 ## Current scope
@@ -148,6 +149,7 @@ the installed SDK 26 unless the caller already supplied SDKROOT.
 | `./models/check.sh` | Check model effects, catalogue admission, texture pools, uploads, rigid sync and browser encoding |
 | `./animation/check.sh` | Replay clock intervals, slot revisions, weights, palette ranges and crowd work |
 | `./sockets/check.sh` | Compare host admission, paired poses, joint transforms, placement and vertex expansion |
+| `./producer/check.sh` | Compare diagnostic bits and ordered shader edits |
 | `./atlas/check.sh` | Check local light selection, tile matrices, receiver text and per-view uploads |
 | `./sky/check.sh` | Check diffuse bounce, cloud motion, EIBL files, presets and shader assembly |
 | `./maps/check.sh` | Compare material shaders, registration, draw commands and projected bounds |
@@ -200,9 +202,10 @@ Sockets currently adds 398.
 Maps currently adds 385.
 Sky currently adds 525.
 Atlas currently adds 389.
-The root, sun, cluster, effects, geometry, visibility, models, animation, sockets, maps, sky and atlas oracles outside the adapters contain 8,101
-Rust, 3,025 Python, 5,199 K and 14 JavaScript lines. The adapters contain
-6,268 Rust and 1,447 Python lines including templates and observers.
-The twelve shell drivers have 94 lines. Scaffolding,
+Producer currently adds 121.
+The root, sun, cluster, effects, geometry, visibility, models, animation, sockets, maps, sky, atlas and producer oracles outside the adapters contain 8,125
+Rust, 3,072 Python, 5,230 K and 14 JavaScript lines. The adapters contain
+6,288 Rust and 1,480 Python lines including templates and observers.
+The thirteen shell drivers have 101 lines. Scaffolding,
 generated bindings, data and unchanged provider copies are excluded
 from ported totals.

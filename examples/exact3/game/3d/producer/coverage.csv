@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 game/3d/examples/lit3d_wasm.rs,35,example,untouched,0,,Interface published
-game/3d/src/faults.rs,263,src,untouched,0,,Interface published
+game/3d/src/faults.rs,263,src,complete,2,faults.lsrk,"K owns 48 diagnostic bits, 27 ordered source substitutions, missing targets and host seed selection."
 game/3d/src/producer.rs,679,src,untouched,0,,Interface published
 game/3d/src/producer_config.rs,309,src,untouched,0,,Interface published
 game/3d/src/producer_impl.rs,467,src,untouched,0,,Interface published
