@@ -480,3 +480,10 @@ All ten targeted edits for the EntityMap replay failed tests, including
 an index-only match, admission of an out-of-range key and exchanged
 encoding words. The liveness loan also has separate short storage,
 truncated header, exact capacity and stale suffix controls.
+
+The separate kmutate run of proof.lsrk exited 1, with 135 of 137
+edits refused and no timeouts. Both survivors at line 34 change
+only an argument copied to an unused return field. gc_proof_finish
+reads the discrepancy flag and count from gc_sim_prove_scratch.
+The report reads the pre-step tick from state[2] and never overwrites
+it from that result. Both cases are in mutation-survivors.tsv.
