@@ -43,7 +43,7 @@ observe::DeliveryError	payload	semantics/difftest/src/observe.rs	1268	published
 observe::HeldInput	payload	semantics/difftest/src/observe.rs	1268	published
 observe::ObserveError	payload	semantics/difftest/src/observe.rs	1268	published
 observe::Stepped	payload	semantics/difftest/src/observe.rs	1268	published
-receipt::Delivery	payload	semantics/difftest/src/receipt.rs,semantics/difftest/src/verify.rs	1231	open
+receipt::Delivery	payload	semantics/difftest/src/receipt.rs,semantics/difftest/src/verify.rs	1231	published
 receipt::Identity	payload	semantics/difftest/src/receipt.rs,semantics/difftest/src/verify.rs	1231	open
 receipt::Receipt	payload	semantics/difftest/src/receipt.rs,semantics/difftest/src/verify.rs	1231	open
 receipt::Semantics	payload	semantics/difftest/src/receipt.rs,semantics/difftest/src/verify.rs	1231	open

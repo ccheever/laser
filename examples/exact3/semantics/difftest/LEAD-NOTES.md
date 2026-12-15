@@ -164,6 +164,7 @@ Import `shared/strings.lsrk` for `walk.rs`, `receipt.rs`, `verify.rs`. Use push 
 * For `verify.rs`, replace `suggest::Suggestions` with `DtSuggestions` via `shared/property_rows.lsrk`. Use `dt_suggestions_` with add, find, set. Retain independent value and writer maps with script and step counts.
 * For `verify.rs`, replace `leanrun::memo` with `DtMemo` via `shared/jobs.lsrk`. Use `dt_memo_` with start, finish. Reuse cache hits, request the module only on miss or bypass, and write successful misses exactly once.
 * For `walk.rs`, replace `property::Step` with `DtPropertyStep` via `shared/property_rows.lsrk`. Use `dt_property_step_` with add, find, set. Hold original lines, label, ran triples, configuration and omission flags.
+* For `receipt.rs`, `verify.rs`, replace `receipt::Delivery` with `DtReceiptDelivery` via `shared/receipts.lsrk`. Use `dt_receipt_delivery_` with add, find, set. Keep delivery counts and ordered partial and skipped details.
 
 ### commands
 

@@ -1,5 +1,5 @@
 from "shared.lsrk" import DtOptions
-from "receipts.lsrk" import dt_verify_options_add, dt_verify_options_find, dt_verify_options_set
+from "receipts.lsrk" import dt_verify_options_add, dt_verify_options_find, dt_verify_options_set, DtReceiptDelivery, dt_receipt_delivery_add, dt_receipt_delivery_find, dt_receipt_delivery_set
 
 pub fn test_dt_verify_options_rows() -> u32:
 	facets no_gc, fuel
@@ -33,4 +33,24 @@ pub fn test_dt_verify_options_rows() -> u32:
 	bad2.has_seed=2
 	if dt_verify_options_add(edit rows:, value: bad2, limit: 3)!=0xffffffff: return 34
 	if dt_verify_options_set(edit rows:, id: 0, value: bad2): return 35
+	return 0
+
+pub fn test_dt_receipt_delivery_rows() -> u32:
+	facets no_gc, fuel
+	var rows: Arena[DtReceiptDelivery]=arena_new(0)
+	let item=DtReceiptDelivery(settle_bounds: 5, until_met: 6, until_not_met: 7, mutation_events: 8, mutation_bounds: 9, whole: 10, partial: 11, skipped: 12, walks: 13, stores: 14)
+	if dt_receipt_delivery_find(rows:, whole: item.whole, start: 0)!=0xffffffff: return 1
+	if dt_receipt_delivery_add(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
+	if dt_receipt_delivery_add(edit rows:, value: item, limit: 2)!=0: return 3
+	var other=item
+	other.whole=103
+	if dt_receipt_delivery_add(edit rows:, value: other, limit: 2)!=1: return 4
+	if dt_receipt_delivery_find(rows:, whole: item.whole, start: 1)!=0xffffffff: return 5
+	if dt_receipt_delivery_find(rows:, whole: other.whole, start: 0)!=1: return 6
+	if dt_receipt_delivery_add(edit rows:, value: other, limit: 2)!=0xffffffff or rows.len!=2: return 7
+	if not dt_receipt_delivery_set(edit rows:, id: 1, value: item): return 8
+	if dt_receipt_delivery_find(rows:, whole: item.whole, start: 1)!=1: return 9
+	if dt_receipt_delivery_find(rows:, whole: item.whole, start: 0)!=0: return 10
+	if rows.at(1).stores!=item.stores: return 11
+
 	return 0

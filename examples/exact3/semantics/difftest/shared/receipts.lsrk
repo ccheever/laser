@@ -22,3 +22,36 @@ pub fn dt_verify_options_set(edit rows: Arena[DtOptions], id: u32, value: DtOpti
 	if value.types>1 or value.runner_only>1 or value.has_seed>1: return false
 	rows[id]=value
 	return true
+
+// receipt::Delivery. Keep delivery counts and ordered partial and skipped details.
+pub record DtReceiptDelivery:
+	settle_bounds: u64
+	until_met: u64
+	until_not_met: u64
+	mutation_events: u64
+	mutation_bounds: u64
+	whole: u64
+	partial: u32
+	skipped: u32
+	walks: u64
+	stores: u64
+
+pub fn dt_receipt_delivery_find(rows: Arena[DtReceiptDelivery], whole: u64, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.whole==whole: return i
+	return 0xffffffff
+
+pub fn dt_receipt_delivery_add(edit rows: Arena[DtReceiptDelivery], value: DtReceiptDelivery, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	let id=rows.len
+	if id==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	return id
+
+pub fn dt_receipt_delivery_set(edit rows: Arena[DtReceiptDelivery], id: u32, value: DtReceiptDelivery) -> bool:
+	requires id<rows.len
+	rows[id]=value
+	return true
