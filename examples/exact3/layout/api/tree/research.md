@@ -10,3 +10,15 @@ text and rule. This measures a boundary and scan together. No shipping claim.
 The scan replay covers six CSS rules, seeded ASCII and part boundaries.
 Both targets use u32 slice indices. A paused read needs both source identity
 and version because stores can recycle addresses.
+
+[Observed](oracle/samples.csv) on this shared host, the median of nine
+samples was 22,389,847 ns for Rust and 17,885,578 ns for K. The second Rust
+pass ranged from 18.8 to 35.1 ms. Both paths borrow 16,386 input bytes and
+allocate no heap storage per call by inspection. The variation and different
+call boundaries preclude a speed claim.
+
+The child walk requests a read before advancing. The K header stores
+depth even in measured mode. Rust keeps the backing allocation and an Rc
+alive for a suspended scan in the integration adapter. No callback pointer
+crosses the ABI. A short stack leaves the cursor unchanged for retry.
+The per-byte visit limit is tested independently from traversal order.

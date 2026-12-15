@@ -1,0 +1,22 @@
+def children(line):
+    _,raw,*steps=line.split()
+    method="new" if raw=="1" else "measured"
+    s=f"""pub fn test_la_tree_{method}() -> bool:
+	var start: FixedArray[u32, 5]=fixed_new()
+	var walk: FixedArray[u32, 8]=fixed_new()
+	var state: FixedArray[u64, 9]=fixed_new()
+	var text: FixedArray[u8, 16385]=fixed_new()
+	for i in 0..<16384:
+		text[i]=32
+	text[16384]=120
+	if not la_box_children_{method}(edit walk: start.as_mut_slice(), index: 0, generation: 0): return false
+	if not la_box_children_restarted(walk: start.as_slice(), edit other: walk.as_mut_slice(), index: 0, generation: 0): return false
+	if la_box_children_has_raw_text(walk: walk.as_slice(), length: 1)!={str(raw=="1").lower()}: return false
+"""
+    for step in steps+["done"]:
+        want={"done":100,"-":0}.get(step)
+        if want is None:
+            i,g=map(int,step.split(":"))
+            want=i+10*(g>>31)
+        s+=f"\tif la_tree_fixture_child(edit walk: walk.as_mut_slice(), edit state: state.as_mut_slice(), bytes: text.as_slice())!={want}: return false\n"
+    return s+"\treturn true\n"

@@ -1,10 +1,10 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 layout/api/src/job_tree.rs,30,src,untouched,0,,Rust owns the file.
-layout/api/src/style.rs,1430,src,partial,2,scan.lsrk,Rendered text only.
+layout/api/src/style.rs,1430,src,partial,2,scan.lsrk,Rendered text and suspended scans.
 layout/api/src/style/admission.rs,1111,src,untouched,0,,Rust owns the file.
-layout/api/src/style/children.rs,151,src,untouched,0,,Rust owns the file.
+layout/api/src/style/children.rs,151,src,complete,2,children.lsrk scan.lsrk,K stack and request protocol. Rust lends tree reads and storage.
 layout/api/src/style/order.rs,394,src,untouched,0,,Rust owns the file.
 layout/api/src/style/state.rs,36,src,untouched,0,,Rust owns the file.
-layout/api/src/style/tests.rs,536,test,untouched,0,,Rust owns the file.
+layout/api/src/style/tests.rs,536,test,partial,2,oracle/children.lsrk,Scan replacement and store reuse vectors.
 layout/api/src/style/tree.rs,164,src,untouched,0,,Rust owns the file.
 layout/api/src/style/undo.rs,999,src,untouched,0,,Rust owns the file.

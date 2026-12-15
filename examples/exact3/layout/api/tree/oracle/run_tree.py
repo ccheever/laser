@@ -41,6 +41,14 @@ def vectors():
     assert raw==Path("oracle/answers.txt").read_text()
     tests=[]
     for i,line in enumerate(raw.splitlines()):
+        if line.startswith("children"):
+            from fixtures import children
+            tests.append(children(line))
+            continue
+        if line.startswith("scan"):
+            _,change,answer=line.split()
+            tests.append(f"pub fn test_la_tree_scan_{change}() -> bool:\n\treturn la_tree_fixture_scan({change})=={answer}\n")
+            continue
         rule,n,b,answer=map(int,line.split())
         tests.append(f"""pub fn test_la_tree_render_{i}() -> bool:
 	var a: FixedArray[u8, {max(1,n)}]=fixed_new()
@@ -66,19 +74,28 @@ def check():
         evidence["rung1"][target]=dict(approved=good,residual=total-good)
         print(target,good,total)
     if "build" in sys.argv: return
-    replay=src+"\n"+vectors()
+    if "bench" in sys.argv:
+        os.environ["TREE_ABI"]=str(out/"tree.rs")
+        run("rustc",*flags(),here/"oracle/bench.rs",f"-Lnative={out}","-lstatic=tree","-o",out/"bench",cwd=rust)
+        print(run("./bench"))
+        return
+    replay=src+"\n"+Path("oracle/children.lsrk").read_text()+"\n"+vectors()
     (out/"replay.lsrk").write_text(replay)
     r=json.loads(run(laser,"test","replay.lsrk","--json"))
     assert r["ok"] and r["passed"]==replay.count("pub fn test_la_") and len(r["arms"])==3
     evidence["rung2"]={k:r[k] for k in ["passed","failed","arms"]}
     print(evidence["rung2"])
-    seeds=[("b==12","b==11")]
+    seeds=[("b==12","b==11"),("checkpoint[6]==version","true"),("checkpoint[1]==identity","true"),("display==LA_DISPLAY_NONE or","false or")]
     for a,b in seeds:
         assert replay.count(a)==1
         (out/"mutant.lsrk").write_text(replay.replace(a,b))
         m=json.loads(run(laser,"test","mutant.lsrk","--json",fail=True))
         assert m["failed"]>0
     evidence["mutations_refused"]=len(seeds)
+    if "quick" in sys.argv: return
+    sys.modules["run_tree"]=sys.modules[__name__]
+    from adapter.integrate import integrate
+    evidence["rung3"]={"suites":integrate(),"bypassed":["style/children.rs","TextScan","renders_text"]}
     Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
 
 if __name__=="__main__":
