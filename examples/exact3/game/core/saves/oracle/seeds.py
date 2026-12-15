@@ -13,7 +13,7 @@ seeds=[
     ('storage','storage==0 or storage==2','storage==0 or storage==3'),
     ('order','not scan and previous>id','not scan and previous<id'),
     ('content','storage==1 and n!=0','storage==1 and n==0'),
-    ('pending','if status!=0: return gc_saves_bad(p:, code: 10','if status==0: return gc_saves_bad(p:, code: 10'),
+    ('pending','if status!=0: return gc_saves_input_error(p:, src: pending','if status==0: return gc_saves_input_error(p:, src: pending'),
     ('route','if invalid or paths.len%2!=0','if not invalid or paths.len%2!=0'),
     ('refusal','held save identity ','bad save identity '),
     ('outcome','if counters[i]!=0','if counters[i]==0'),

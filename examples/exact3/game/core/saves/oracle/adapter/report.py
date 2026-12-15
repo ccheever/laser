@@ -41,15 +41,7 @@ def report(s):
 
 def slots(s):
     s=s.replace('if p.hz != registration.hz {','if !crate::ks::gc_saves_rate(p.hz,registration.hz).unwrap() {')
-    s=s.replace('        let mut relation = Vec::new();','''
-        let column_ids=saved_ids(schema.saved.len(),schema.saved.iter().map(|&s|schema.columns[s].id));
-        let resource_ids=saved_ids(schema.resources.len(),schema.resources.iter().map(|r|r.id));
-        let mut relation = Vec::new();''')
-    s=replace(s,'            let known = schema\n                .saved','            let slot = *known', '''
-            let known=schema.saved.get(crate::ks::gc_saves_slot(&column_ids,entry.id).unwrap() as usize);
-''')
-    s=s.replace('let known = (0..schema.resources.len()).find(|s| schema.resources[*s].id == entry.id);',
-                'let pos=crate::ks::gc_saves_slot(&resource_ids,entry.id).unwrap() as usize; let known=(pos<resource_ids.len()).then_some(pos);')
+    s=replace(s,'        let allocator = &mut Reader::new(p.allocator);','\n    }',(here/'restore.rs').read_text())
     s=replace(s,'        for slot in &schema.content {\n            let entry = p','                .ok_or(LoadError::UnknownResource', '''
         let ids=saved_ids(p.resources.len(),p.resources.iter().map(|e|e.id));
         for slot in &schema.content {

@@ -69,3 +69,31 @@ pub fn test_gc_saves_slots() -> bool:
 	if gc_saves_slot(ids: ids.as_slice(), id: 9)!=0 or gc_saves_slot(ids: ids.as_slice(), id: 0)!=1: return false
 	if gc_saves_slot(ids: ids.as_slice(), id: 8)!=3: return false
 	return gc_saves_rate(saved: 60, current: 60) and not gc_saves_rate(saved: 0, current: 60)
+
+pub fn test_gc_saves_restore() -> bool:
+	var a: u32=0
+	var i: u32=0
+	for j in 0..<13:
+		let stop=gc_saves_restore(action: a, index: i, ok: false, columns: 2, resources: 2, names: 2, hooks: 2)
+		if stop.action!=10 or stop.index!=i: return false
+		let r=gc_saves_restore(action: a, index: i, ok: true, columns: 2, resources: 2, names: 2, hooks: 2)
+		if j==2 or j==6 or j==9 or j==11:
+			if r.action!=a or r.index!=1: return false
+		else:
+			if r.action!=a+1 or r.index!=0: return false
+		a=r.action
+		i=r.index
+	let empty=gc_saves_restore(action: 6, index: 0, ok: true, columns: 0, resources: 0, names: 0, hooks: 0)
+	return a==9 and empty.action==9
+
+pub fn test_gc_saves_names() -> bool:
+	var a: FixedArray[u8, 3]=fixed_new()
+	var b: FixedArray[u8, 3]=fixed_new()
+	a[0]=7
+	b[0]=7
+	b[2]=9
+	if gc_saves_name(saved: a.as_slice(), current: b.as_slice()): return false
+	if gc_saves_name(saved: a.as_slice(), current: b.as_slice().take(2)): return false
+	if gc_saves_name(saved: b.as_slice().take(2), current: a.as_slice()): return false
+	if not gc_saves_name(saved: a.as_slice().take(2), current: b.as_slice().take(2)): return false
+	return not gc_saves_change(before: a.as_slice().take(2), after: b.as_slice().take(2), compatible: true, removed: false) and gc_saves_change(before: a.as_slice(), after: b.as_slice(), compatible: true, removed: false)

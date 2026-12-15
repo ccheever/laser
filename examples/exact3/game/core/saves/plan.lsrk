@@ -95,3 +95,40 @@ pub fn gc_saves_slot(ids: Slice[u64], id: u64) -> u32:
 @export_abi
 pub fn gc_saves_rate(saved, current: u32) -> bool:
 	return saved==current
+
+// Detached restore protocol. A request borrows one row until completed.
+// Decode allocator, columns, install into the private store, check links,
+// read resources, read outbox, check every name, then load capabilities.
+// No entry of the candidate is published by a failed operation.
+record GcSavesRestore:
+	action: u32
+	index: u32
+
+@export_abi
+pub fn gc_saves_restore(action, index: u32, ok: bool, columns, resources, names, hooks: u32) -> GcSavesRestore:
+	if not ok or action>8: return GcSavesRestore(action: 10, index: index)
+	var next=action+1
+	var i: u32=0
+	if action==2 or action==5 or action==7 or action==8:
+		if index==4294967295: return GcSavesRestore(action: 10, index: index)
+		next=action
+		i=index+1
+	if next==2 and i>=columns:
+		next=3
+		i=0
+	if next==5 and i>=resources:
+		next=6
+		i=0
+	if next==7 and i>=names:
+		next=8
+		i=0
+	if next==8 and i>=hooks:
+		next=9
+		i=0
+	return GcSavesRestore(action: next, index: i)
+
+// Names are borrowed UTF-8 bytes from already decoded registrations.
+// Each completion advances one comparison or returns the matching index.
+@export_abi
+pub fn gc_saves_name(saved, current: Slice[u8]) -> bool:
+	return saved.len==current.len and saved.eq_at(0, current)
