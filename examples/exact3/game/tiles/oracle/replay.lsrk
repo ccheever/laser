@@ -587,13 +587,16 @@ pub fn test_wire_boundaries() -> bool:
 	if gt_encode(row: row.as_slice().take(65),edit dst: bytes.as_mut_slice()): return false
 	if gt_encode(row: row.as_slice(),edit dst: bytes.as_mut_slice()): return false
 	if not gt_encode(row: row.as_slice().take(66),edit dst: bytes.as_mut_slice()): return false
-	for i in 7..<10:
-		if gt_admit(rows: row.as_slice().take(0),key: bytes.as_slice().take(i))!=(i==8): return false
-		if gt_decode(key: bytes.as_slice().take(i),cells: bytes.as_slice().take(192),edit row: row.as_mut_slice().take_mut(66))!=(i==8): return false
-	for j in 191..<194:
-		if gt_decode(key: bytes.as_slice().take(8),cells: bytes.as_slice().take(j),edit row: row.as_mut_slice().take_mut(66))!=(j==192): return false
-	for k in 65..<68:
-		if gt_decode(key: bytes.as_slice().take(8),cells: bytes.as_slice().take(192),edit row: row.as_mut_slice().take_mut(k))!=(k==66): return false
+	if gt_admit(rows: row.as_slice().take(0),key: bytes.as_slice().take(7)): return false
+	if not gt_admit(rows: row.as_slice().take(0),key: bytes.as_slice().take(8)): return false
+	if gt_admit(rows: row.as_slice().take(0),key: bytes.as_slice().take(9)): return false
+	if gt_decode(key: bytes.as_slice().take(7),cells: bytes.as_slice().take(192),edit row: row.as_mut_slice().take_mut(66)): return false
+	if not gt_decode(key: bytes.as_slice().take(8),cells: bytes.as_slice().take(192),edit row: row.as_mut_slice().take_mut(66)): return false
+	if gt_decode(key: bytes.as_slice().take(9),cells: bytes.as_slice().take(192),edit row: row.as_mut_slice().take_mut(66)): return false
+	if gt_decode(key: bytes.as_slice().take(8),cells: bytes.as_slice().take(191),edit row: row.as_mut_slice().take_mut(66)): return false
+	if gt_decode(key: bytes.as_slice().take(8),cells: bytes.as_slice().take(193),edit row: row.as_mut_slice().take_mut(66)): return false
+	if gt_decode(key: bytes.as_slice().take(8),cells: bytes.as_slice().take(192),edit row: row.as_mut_slice().take_mut(65)): return false
+	if gt_decode(key: bytes.as_slice().take(8),cells: bytes.as_slice().take(192),edit row: row.as_mut_slice().take_mut(67)): return false
 	return true
 
 pub fn test_legend_edges() -> bool:
