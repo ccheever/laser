@@ -865,7 +865,7 @@ rolls independently. The following steps cover the finished base slice.
    copy and run core and Drift tests. The adapter checks Rust test source
    identity. Finally run the Wasm library on every vector.
 
-The 1,173 lines of oracle/base code and 143 lines of oracle/adapter
+The 1,179 lines of oracle/base code and 143 lines of oracle/adapter
 code are scaffolding, excluded from Rust coverage. Of the latter, 88
 lines are Rust forwarding code and 55 prepare and run the overlay.
 Another 136 lines in oracle/imports.py and oracle/join.py probe record

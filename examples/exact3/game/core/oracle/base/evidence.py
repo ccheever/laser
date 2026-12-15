@@ -79,6 +79,11 @@ mutants = int(re.fullmatch(r'rejected (\d+) mutations', text('mutations.log'))[1
 assert mutants > 0
 core = rust('exact-game-core.log')
 assert core == rust('harvest.log')
+groups = {}
+for group in text('checks').splitlines():
+    path = g / group / 'evidence.json'
+    if path.is_file():
+        groups[group] = {'evidence': str(path.relative_to(g)), 'sha256': digest(path)}
 receipt = {
     'crate': 'exact-game-core',
     'group': 'base',
@@ -89,6 +94,7 @@ receipt = {
         'wasm32': lean('joined-wasm32.json'),
         'commands': ['./check.sh build', 'bash check.sh (from each listed group)'],
         'group_checks_passed': text('checks').splitlines(),
+        'group_receipts': groups,
         'native_imports': read('imports.json'),
     },
     'exact3_pin': text('exact3-pin'),
