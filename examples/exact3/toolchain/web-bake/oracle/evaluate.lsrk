@@ -204,3 +204,10 @@ pub fn test_wb_dynamic_replay() -> bool:
 	if wb_replay(expected: b"a", got: b"")!=18: return false
 	if wb_replay(expected: b"", got: b"")!=0: return false
 	return wb_replay(expected: b"a\x00", got: b"a\x00")==0
+
+pub fn test_wb_retained_failure() -> bool:
+	let orphan=wb_step(mode: 1, completed: 6)
+	if wb_finish(orphan)!=6: return false
+	if wb_step(mode: orphan, completed: 0)!=1: return false
+	if wb_finish(wb_step(mode: 1, completed: 7))!=5: return false
+	return wb_finish(wb_step(mode: 2, completed: 6))==5
