@@ -1,8 +1,8 @@
-source /Users/ccheever/k-port/lanes/small-a/lane-env.sh
+if [ -n "${CHECK_ENV:-}" ]; then source "$CHECK_ENV"; fi
 source oracle/env.sh
 unset EXACT_BLESS
 export BINDINGS="$s/abi/port.rs" CARGO_NET_OFFLINE=true
-ref="$LANE_ROOT/rust"
+ref="$RUST_TREE"
 dir=$(mktemp -d "$s/workspace.XXXXXX")
 mkdir "$dir/cli"
 cp -R "$ref/diag" "$ref/Cargo.lock" "$dir/"

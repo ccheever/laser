@@ -2,7 +2,7 @@
 from pathlib import Path
 import re,os,sys
 crate=Path.cwd().name
-ref=Path(os.environ['LANE_ROOT'])/'rust'/crate
+ref=Path(os.environ['RUST_TREE'])/crate
 dst=Path(sys.argv[1])
 s=Path('oracle/vectors.rs').read_text()
 cases=[]

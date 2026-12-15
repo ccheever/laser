@@ -48,7 +48,7 @@ fn codec() {
     println!("{count} diagnostic JSON outcomes matched");
 }
 fn bench() {
-    let src = include_bytes!(concat!(env!("LANE_ROOT"), "/rust/diag/src/apply.rs"));
+    let src = include_bytes!(concat!(env!("RUST_TREE"), "/diag/src/apply.rs"));
     let work = |k_first: bool| {
         let start = std::time::Instant::now();
         let mut last = String::new();
