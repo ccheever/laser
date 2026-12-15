@@ -1,0 +1,21 @@
+@export_abi
+pub fn test_catalog_limits() -> bool:
+	facets no_gc, fuel
+	var pos: u32=0
+	if door_nat(s: b"000000019",edit pos:)!=9: return false
+	if door_extent(s: b"",edit pos:)!=4294967295: return false
+	var bytes: Arena[DoorChar]=arena_new(0)
+	var text: Arena[DoorChar]=arena_new(0)
+	pos=0
+	let truncated=b"00000001000000001100000001p00000001100000000"
+	if door_options(s: truncated,edit pos:,edit bytes:,edit text:): return false
+	// Exactly enough room for the empty value. Refuse at the missing
+	// next predicate flag, after consuming the value.
+	if pos!=truncated.len: return false
+	var header: Arena[DoorChar]=arena_new(4)
+	if door_open(edit bytes: header,tag: 1)!=4294967295: return false
+	var tiny: Arena[DoorChar]=arena_new(12)
+	if door_ordinal(edit bytes: tiny,tag: 2,value: 1): return false
+	var exact: Arena[DoorChar]=arena_new(13)
+	if not door_ordinal(edit bytes: exact,tag: 2,value: 1): return false
+	return door_size(text: exact,p: 0)==9

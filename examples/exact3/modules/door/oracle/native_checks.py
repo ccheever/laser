@@ -126,17 +126,22 @@ def owner(lib, code):
         step0(73,child,0,5,put(temporary,b'body'+bytes([req])))
         ctx=step0(93,20+req)
         step0(92,req,0,root,req,ctx)
-    step0(96,2)
+    step0(96,2,7,9,10,11,0,13,14)
     step0(114,8)
     for req in [8,9]:
         step0(116,req,0,0,0,0,0,0,0,58)
     for tag in [6,50,62,74,87,100,123]:
         step0(116,11,0,0,0,0,0,0,0,tag)
-    assert step0(130)==1 and step0(132)==1
+    assert step0(130,12)==1 and step0(132)==1
+    assert [step0(138,0,c) for c in range(8)]==[2,7,9,10,11,12,13,14]
+    assert step0(138,1,1)==step0(138,2**32,1)==0
+    assert step0(137,92,4)==2 and step0(0,0,0)==12
+    assert step0(137,92,9)==0
     assert [step0(133,i) for i in range(4)]==[13,28,9,0]
     assert step0(7,73,3,3)==4 and step0(7,73,4,3)==0 and step0(7,73,13)==0
     assert step0(7,73,4,8)==0 and step0(7,73,2**64-1)==0
     assert step0(113,3)==0 and step0(130)==1
+    assert step0(138,1,0)==3 and step0(137,92,4)==1 and step0(0,0,0)==7
     assert step0(132)==2 and step0(133)==8 and step0(133,1)==14
     assert step0(0,7,2)==3 and step0(0,7,4)==6 and step0(0,6,0)==24
     assert step0(0,5,0)==4 and step0(7,73,4,4)==5
@@ -176,4 +181,45 @@ def owner(lib, code):
         assert n==(1 if i<7 else 0)
         if n: assert add(state,1,3,loan(words,n))==1
     verify(spelling,token,b'two',1)
+    method('clear',None)(state)
+    upload=method('method8',c.c_uint64)
+    def catalog(parts):
+        return b''.join(f'{len(x):08x}'.encode()+x for x in parts)
+    def install(data,ok):
+        method('begin',None)(state,2)
+        assert method('create')(state,0)==0 and step0(80)==1
+        assert upload(state,0,loan(data))==int(ok),data
+        assert step0(1,127)==int(ok)
+        if not ok: method('clear',None)(state)
+    def packet(tag,*children):
+        data=bytes([tag])+b''.join(children)
+        return struct.pack('<I',len(data))+data
+    def number(tag,value): return packet(tag,struct.pack('<Q',value))
+    def string(value): return packet(1,value)
+    row=[b'p',b'v',b'core',b'6',b'1',b'why',b'1',b'13',b'1',b'cpu',b'2',b'arm',b'x86',b'0',b'2',b'1234']
+    data=catalog(row)
+    for i in range(1,len(data)): install(data[:i],False)
+    for i,bad in [(0,b'\xff'),(3,b'7'),(3,b'/'),(3,b':'),(3,b''),(3,b'4294967295'),
+                  (3,b'10000000000'),(4,b'2'),(6,b'2'),(8,b'2'),(10,b'42'),(14,b'3')]:
+        install(catalog(row[:i]+[bad]+row[i+1:]),False)
+    for offset in [0,4]:
+        install(data[:offset]+b'x'+data[offset+1:],False)
+    install(b'',True)
+    verify(load,0,packet(6))
+    method('clear',None)(state)
+    alt=[b'p',b'v',b'',b'0',b'0',b'yes',b'0',b'0',b'0',b'']
+    install(data+catalog(alt),True)
+    assert step0(1,83)==2 and step0(1,127)==1
+    assert step0(133,2)==sum(len(t)+4 for t in {b"p",b"v",b"core",b"why",b"",b"yes"})
+    for i,parts in enumerate([row,alt]):
+        p=step0(2,83,i)
+        for col in [0,1,2,5]:
+            verify(spelling,step0(0,p,col),parts[col])
+        assert step0(0,p,3)==int(parts[3]) and step0(0,p,4)==i
+    def record(parts,os,preds):
+        return packet(33,*map(string,parts[:3]),number(101,int(parts[3])),
+                      packet(55,number(2,int(parts[4])),string(parts[5])),os,preds,
+                      number(108,int(parts[-2])),string(parts[-1]))
+    pred=packet(22,string(b'cpu'),packet(6,string(b'arm'),string(b'x86')))
+    verify(load,0,packet(6,record(row,string(b'13'),packet(6,pred)),record(alt,packet(0),packet(6))))
     method('clear',None)(state)

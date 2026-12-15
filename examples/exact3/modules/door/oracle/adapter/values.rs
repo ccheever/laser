@@ -125,6 +125,11 @@ impl Store {
             _ => unreachable!(),
         }
     }
+    pub fn arguments_at(&self, pending: u64) -> BTreeMap<String, Json> {
+        self.after(73, self.get(pending, 2))
+            .map(|p| (self.text(self.get(p, 1)), self.json(p)))
+            .collect()
+    }
     pub fn arguments(&self, args: &BTreeMap<String, Json>, bytes: &ByteArgs) -> u64 {
         let row = self.call(73, &[0, 0, 7, 0, args.len() as u64]);
         // Finish a contiguous tree before recording any scope matches.

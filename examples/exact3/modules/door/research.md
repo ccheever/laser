@@ -470,3 +470,20 @@ mutants failed and 1,983 lines matched Rust. The 19 integrated tests
 passed, and the reachability run recorded 91 methods. The first run
 used an empty build cache. Each retained mutation result now records
 its original compiler pin.
+
+## Session ownership on update 6
+
+The native owner imports DoorTrace from door_fields.lsrk. The K event
+arena now stores the callback authority, the issued request number and
+the diagnostic symbol needed to reconstruct history. K assigns dense
+ordinals for borrowed bindings, pending calls and durable completions.
+Three Rust BTreeMaps and the eager trace list are gone. The host still
+keeps lazily created Rust borrow targets until mutation. State changes,
+predicates and wakes read K rows independently of these projections.
+The support-table builder accepts the schema library's field stream
+directly and constructs the admission index and typed predicate loan
+without a Rust SupportRow array. A million generated rows matched Rust's
+typed loan bytes and each truncated sample was refused. The focused run
+matched the 1,983 original lines and 742 new public observations. An
+initial misindented durable assignment gave “expected a single indent
+after a block opener” and was corrected before the comparison.

@@ -1,7 +1,7 @@
 // Built with the unmodified Rust crate and the freshly linked native K libraries.
 use exact_grants::{Origin, PathPrefix};
 use exact_module_door::SessionGrants;
-use exact_module_schema::GrantSpec;
+use exact_module_schema::*;
 use serde_json::Value;
 use std::collections::BTreeMap;
 
@@ -200,5 +200,110 @@ fn main() {
         }
         case_count += 1;
     }
-    println!("{path_count} {url_count} {invalid_count} {debug_count} {case_count}");
+    let installed = catalogs(&mut rng, &mut state);
+    println!("{installed} {path_count} {url_count} {invalid_count} {debug_count} {case_count}");
+}
+
+// Compare K's installation of the private schema response to the
+// declaration-order loan of the corresponding typed Rust SupportRow.
+fn catalogs(rng: &mut Inputs, state: &mut native::host::Session) -> usize {
+    use exact_module_schema::support::{DeclaredSupportStatus::*, SupportRow};
+    use rows::Loan;
+    let words = [
+        "",
+        "v",
+        "\0",
+        "\t\n",
+        "ʳ",
+        "p/k",
+        "🍂",
+        "0123456789abcdef",
+        "b\\c",
+    ];
+    let mut count = 0;
+    for i in 0..1_000_000 {
+        let target = *rng.pick(&Target::ALL);
+        let receipt_class = *rng.pick(&[
+            ReceiptClass::Unattended,
+            ReceiptClass::Attended,
+            ReceiptClass::PeripheralRig,
+        ]);
+        let detail = rng.pick(&words).to_string();
+        let package_id = format!("pkg{i}");
+        let provider = rng.pick(&words).to_string();
+        let slice = rng.pick(&words).to_string();
+        let mut fields = vec![
+            package_id.clone(),
+            provider.clone(),
+            slice.clone(),
+            (target as u64).to_string(),
+            (i & 1).to_string(),
+            detail.clone(),
+        ];
+        let status = if i & 1 == 0 {
+            Supported { binding: detail }
+        } else {
+            DeclaredRefusal { reason: detail }
+        };
+        let min_os = (i & 2 != 0).then(|| rng.pick(&words).to_string());
+        fields.push(u8::from(min_os.is_some()).to_string());
+        fields.extend(min_os.iter().cloned());
+        let mut predicates = Vec::new();
+        for j in 0..i % 3 {
+            let field = rng.pick(&words).to_string();
+            let allowed_values: Vec<_> = (0..(i + j) % 4)
+                .map(|_| rng.pick(&words).to_string())
+                .collect();
+            fields.extend(["1".into(), field.clone(), allowed_values.len().to_string()]);
+            fields.extend(allowed_values.iter().cloned());
+            predicates.push(SupportPredicate {
+                field,
+                allowed_values,
+            });
+        }
+        let target_schema_digest = format!("{i:064x}");
+        fields.extend([
+            "0".into(),
+            (receipt_class as u64).to_string(),
+            target_schema_digest.clone(),
+        ]);
+        use std::fmt::Write;
+        let mut wire = String::new();
+        for f in fields {
+            write!(wire, "{:08x}{f}", f.len()).unwrap();
+        }
+        let expected = vec![SupportRow {
+            package_id,
+            provider,
+            slice,
+            target,
+            status,
+            min_os,
+            predicates,
+            receipt_class,
+            target_schema_digest,
+        }]
+        .ms_bytes();
+        state.restart();
+        state.create(0).unwrap();
+        state.step(0, 80, &[0; 12]).unwrap();
+        assert!(state.upload(0, wire.as_bytes()).unwrap(), "{wire:?}");
+        let mut received = vec![0; expected.len()];
+        assert_eq!(
+            state.load(0, 0, &mut received).unwrap() as usize,
+            expected.len(),
+            "{wire:?}"
+        );
+        assert_eq!(received, expected, "{wire:?}");
+        state.restart();
+        state.create(0).unwrap();
+        state.step(0, 80, &[0; 12]).unwrap();
+        let cut = 1 + (rng.0 as usize % (wire.len() - 1));
+        assert!(
+            !state.upload(0, &wire.as_bytes()[..cut]).unwrap(),
+            "cut={cut} {wire:?}"
+        );
+        count += 1;
+    }
+    count
 }

@@ -1,3 +1,4 @@
+from "door_fields.lsrk" import DoorTrace
 fn door_step(edit r: Arena[DoorRow], op: u32, x: Slice[u64]) -> u64:
 	facets no_gc, fuel
 	requires x.len==12
@@ -52,12 +53,19 @@ owner DoorStore:
 	text: Arena[DoorChar]=arena_new(0)
 	rows: Arena[DoorRow]=arena_new(0)
 	loans: Arena[DoorChar]=arena_new(0)
-	events: Arena[DoorRow]=arena_new(0)
+	events: Arena[DoorTrace]=arena_new(0)
 	done: Arena[DoorId]=arena_new(0)
 	fn step(op: u32, x: Slice[u64]) -> u64:
 		facets no_gc, fuel
 		if x.len!=12: return 18446744073709551615
 		if op==7: return door_after(r: rows,tag: x[0],start: x[1],parent: x[2])
+		if op==137: return door_borrow(edit rows:,tag: x[0],key: x[1])
+		if op==138: return door_history(events:,pos: x[0],col: x[1])
+		if op==130 and x[0]!=0:
+			let error=x[0]
+			for i in 1..<rows.len:
+				let item=rows.at(i)
+				if item.t==96 and item.a==2: rows[i].f=error
 		if op==130 or op==136: return door_bit(door_collect(edit rows:,edit loans:,edit events:,edit done:,snapshots: op==136))
 		if op==131: return as_u64(door_put(edit r: rows,v: door_row(t: 131,a: 0,b: 0)))
 		if op==132: return as_u64(events.len)
@@ -137,3 +145,7 @@ owner DoorStore:
 		if part==1: return text.push(v)
 		if part==3: return loans.push(v)
 		return blob.push(v)
+
+	fn upload(data: Slice[u8]) -> bool:
+		facets no_gc, fuel
+		return door_catalog(s: data,edit rows:,edit bytes: blob,edit text:)
