@@ -90,3 +90,9 @@ pub fn ios_close(prev: u32, device, failed, closed, lease_failed: bool) -> u32:
 	if failed: return 6
 	if lease_failed: return 7
 	return 0
+
+// Preserve the reader's unconsumed suffix and charge only a completed copy.
+@export_abi
+pub fn ios_receive(previous: u64, status: u32, chunk: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets fuel
+	return host_receive(previous:, status:, chunk:, edit dst:)

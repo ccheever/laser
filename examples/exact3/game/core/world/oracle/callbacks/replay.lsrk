@@ -40,8 +40,8 @@ fn gc_callback_cost(input: Slice[u8], offset: u32) -> u32:
 // A failed callback leaves its pushed element until the next clear.
 fn gc_callback_retry(input: Slice[u8], offset: u32) -> u32:
 	facets no_gc
-	var meta: FixedArray[u64, 10]=fixed_new()
-	var raw: FixedArray[u64, 1]=fixed_new()
+	var meta: FixedArray[u64, 16]=fixed_new()
+	var raw: FixedArray[u64, 2]=fixed_new()
 	let slots=meta.as_mut_slice()
 	let in_clear=input.read_u32_le(offset+4)!=0
 	if not gc_scratch_init(edit slots:): return 0
@@ -79,7 +79,19 @@ fn gc_callback_retry(input: Slice[u8], offset: u32) -> u32:
 			if input.read_u32_le(pos+4)!=failure: return 0
 			pos+=24
 	if slots[5]!=slots[0] or slots[6]!=0: return 0
-	return pos
+	// The next tick borrows a different type, with the old slot intact.
+	if input.len-pos<48 or input.read_u32_le(pos)!=6 or input.read_u32_le(pos+24)!=7: return 0
+	let clears=slots[3]
+	if not gc_scratch_begin(edit slots:): return 0
+	let buffer=gc_world_with_scratch(edit slots:, key: 2, repeated: false, fresh: false)
+	if buffer.status!=0 or buffer.slot!=1 or not buffer.clear: return 0
+	if not gc_scratch_clear(edit slots:, loan: buffer): return 0
+	if slots[13]!=as_u64(input.read_u32_le(pos+4)): return 0
+	if not gc_scratch_push(edit slots:, edit data: raw.as_mut_slice(), loan: buffer, value: 1): return 0
+	if slots[13]!=as_u64(input.read_u32_le(pos+8)) or raw[1]!=input.read_u64_le(pos+16): return 0
+	if not gc_scratch_return(edit slots:, slot: buffer.slot, ticket: buffer.ticket, success: true): return 0
+	if slots[3]-clears!=input.read_u64_le(pos+40): return 0
+	return pos+48
 
 @export_abi
 pub fn gc_callback_replay(input: Slice[u8]) -> u32:

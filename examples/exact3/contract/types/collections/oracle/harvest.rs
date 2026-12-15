@@ -73,6 +73,10 @@ fn window(name: &str) {
 }
 fn visit(f: &File) {
     crate::collections::lookup_cases::visit(f);
+    crate::collections::window_cases::visit(f);
+    crate::collections::register_cases::visit(f);
+    crate::collections::write_cases::visit(f);
+    crate::collections::place_cases::visit(f);
     crate::collections::binding_cases::visit(f);
     counts(f.collections());
     for row in f.collections() {
@@ -125,6 +129,9 @@ fn samples() {
 include!("shape_cases.rs");
 pub fn run() {
     crate::collections::lookup_cases::extra();
+    crate::collections::window_cases::extra();
+    crate::collections::register_cases::extra();
+    crate::collections::write_cases::extra();
     crate::collections::binding_cases::additional();
     samples();
     shape_cases();

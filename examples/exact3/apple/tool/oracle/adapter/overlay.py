@@ -46,9 +46,9 @@ def test(package, flags, log, target=("--lib",)):
     cmd = ["cargo", "test", "--offline", "--locked", "-p", package, *target, "--",
            "--test-threads=1", *flags]
     env = isolated()
-    # The unmodified resources test binds a Unix socket in its tempdir.
+    # Both the macOS resource test and iOS exchange test bind a socket.
     # A nested build workspace can exceed the platform's sockaddr_un.
-    if package == "exact-macos":
+    if package in ("exact-macos", "exact-session-ios"):
         short = env.get("AT_TEST_TMPDIR")
         if not short and env.get("LANE_ROOT"):
             short = str(Path(env["LANE_ROOT"]) / "scratch")

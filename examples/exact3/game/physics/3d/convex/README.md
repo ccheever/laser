@@ -29,3 +29,32 @@ plane, 5 face winding and 6 edge incidence. Status 7 means malformed
 transport and 8 means insufficient scratch or output. P3Hull's starts
 count words within this hull's store. The shape owner releases the
 scratch after seal and retains the store until the last query completes.
+
+## Decision probes
+
+The original 618 inputs were retained. The expanded suite checks short loans,
+malformed offsets, private simplex reductions, face lookup, flip, reach,
+edge scoring, axis order, stopping conditions and exact tolerance boundaries.
+The observer appends readers inside a scratch copy of the pinned modules.
+For block-local predicates, oracle/expressions.py takes the expressions from
+the original source. The projected reader submits the same arguments to
+the K functions used by production. An early return is tested independently
+on each projected reader.
+
+The ten-file mutation sweep used the initial source line numbers in
+mutation-survivors.tsv. Of 371 trials, 290 failed the initial replay and
+81 required review. The targeted edits named audit_* exercise the 71
+additional distinctions. Two of these now undo the signed-zero tie fix.
+The ledger describes the ten edits that leave the published result unchanged.
+
+## Cargo projection
+
+The hull Data implementation passes the reader's remaining bytes straight
+to K. A short unpublished loan is retried with twice the space. On return
+the projection advances by the K cursor, rebases the error position and
+maps its code to the original public message. Successful decode projects
+the very same K store as seal. The writer appends K's encoded bytes. K's
+schema bytes are projected into Rust's Shape with the static in-memory
+field names restored. K also supplies the box face and edge constants
+used for slice-valued lookups. Those two immutable tables live for the
+duration of the process.

@@ -1,5 +1,6 @@
 restarts.lsrk
 name_work.lsrk
+directory.lsrk
 limit.lsrk
 tracks.lsrk
 decisions.lsrk
@@ -7,3 +8,4 @@ rows.lsrk
 transaction.lsrk
 publish.lsrk
 proof.lsrk
+spare_index.lsrk

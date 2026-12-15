@@ -1,13 +1,13 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-text/coretext/src/certify.rs,632,src,partial,1,certify.lsrk cmap.lsrk tables.lsrk,Table traversal and face proofs. Host lends storage and requests CF data.
-text/coretext/src/certify/tables.rs,987,src,complete,1,tables.lsrk certify.lsrk,K owns all parser families and their accumulated glyph sets.
-text/coretext/src/ffi.rs,1014,src,partial,1,utf16.lsrk,UTF-16 conversion and index mapping only. Apple object and ABI operations stay on host.
+text/coretext/src/certify.rs,632,src,complete,2,certify.lsrk cmap.lsrk tables.lsrk,K owns table order and tags; proof state; lookup and bounds cache decisions. Rust projects borrowed CF objects and test views.
+text/coretext/src/certify/tables.rs,987,src,complete,2,tables.lsrk certify.lsrk,K owns all parser families and their accumulated glyph sets.
+text/coretext/src/ffi.rs,1014,src,partial,2,utf16.lsrk,UTF-16 conversion and index mapping plus saturated CF range checks. Apple object and ABI operations stay on host.
 text/coretext/src/ffi/sys.rs,225,src,untouched,0,,Apple framework declarations
-text/coretext/src/fonts.rs,498,src,partial,1,fonts.lsrk,K chooses faces and indexes sized handles and metrics. Rust retains objects; family registrations and environment rebuild.
+text/coretext/src/fonts.rs,498,src,partial,1,fonts.lsrk,K drives custom stacks and invalidation and indexes names and handles. K sequences bundle IO and refresh. Rust holds typed face and attribute slots.
 text/coretext/src/lib.rs,16,src,untouched,0,,Apple cfg and reexports only
-text/coretext/src/shaper.rs,1147,src,partial,1,shaper.lsrk fonts.lsrk word_cache.lsrk,K selects cached windows; checks cuts; normalizes clusters; computes pens and LTR proofs. Host owns CF extraction; options; tokens and window retention.
-text/coretext/src/shaper/word_cache.rs,1053,src,partial,1,word_cache.lsrk,K owns the directory; batch; harvest; assembly; cascade selection and partitioning. Host retains typed glyph payloads and run windows.
-text/coretext/src/typesetter.rs,862,src,partial,1,typesetter.lsrk,K owns wrap; spans; unit conversion; fit; tabs; hyphen attempts; placement and exclusion probes. Rust owns Flow; paragraph lifetime and publication.
+text/coretext/src/shaper.rs,1147,src,partial,1,shaper.lsrk fonts.lsrk word_cache.lsrk,K groups visual runs and controls retention; checks cuts; normalizes clusters; computes pens and LTR proofs. K selects cache routes and indexes tokens and options. Host retains CF extraction and physical windows.
+text/coretext/src/shaper/word_cache.rs,1053,src,partial,1,word_cache.lsrk,K owns the directory; batch; harvest; assembly; cascade selection and partitioning. K stores packed glyphs and cut flags. Host retains CF batches and fallback windows.
+text/coretext/src/typesetter.rs,862,src,partial,1,typesetter.lsrk,K owns wrap; spans; unit conversion; fit; tabs; hyphen attempts; placement; glyphless intervals and exclusion probes. Rust owns Flow; paragraph lifetime and publication.
 text/coretext/tests/adapter.rs,1341,test,replayed,1,oracle/cases.tsv,Every named case reached K in the mixed build. Stock audits block rung 3.
 text/coretext/tests/audit_s0.rs,724,test,replayed,1,oracle/cases.tsv,Every named case reached K in the mixed build. Stock audits block rung 3.
 text/coretext/tests/certify.rs,471,test,replayed,1,oracle/cases.tsv,Every named case reached K in the mixed build. Stock audits block rung 3.
@@ -22,6 +22,6 @@ text/coretext/tests/products/product_base.rs,10,test,untouched,0,,Negative contr
 text/coretext/tests/products/product_engine.rs,17,test,untouched,0,,Rust engine example executed in link test. No separate input trace.
 text/coretext/tests/products/product_platform.rs,11,test,untouched,0,,Platform example executed in link test. No separate input trace.
 text/coretext/tests/public_api.rs,155,test,untouched,0,,Source and installed SDK declarations only.
-text/coretext/tests/spike.rs,591,test,untouched,0,,K calls observed on glyph tests. Face-only inputs need a separate call audit.
+text/coretext/tests/spike.rs,591,test,replayed,1,oracle/cases.tsv,All six regular cases and the ignored observation reach K.
 text/coretext/tests/support/mutants.rs,254,test,untouched,0,,Rust test-record mutations. No independent K input replay.
 text/coretext/tests/support/textkit.rs,255,test,untouched,0,,Native TextKit comparison code and ObjC operations.

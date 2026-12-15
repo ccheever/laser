@@ -1,0 +1,64 @@
+{
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "rung1": {
+    "commands": [
+      "rustc --version",
+      "$LASER verify $TMPDIR/webstyles.lsrk --lean --target=native64 --json",
+      "$LASER verify $TMPDIR/webstyles.lsrk --lean --target=wasm32 --json",
+      "$LASER build $TMPDIR/webstyles.lsrk --lean --release --emit-abi $TMPDIR --static-lib $TMPDIR/libwebstyles.a",
+      "$LASER build $TMPDIR/webstyles.lsrk --lean --release --target=wasm32 -o $TMPDIR/webstyles.wasm"
+    ],
+    "native64": {
+      "approved": 19,
+      "residual": 7
+    },
+    "wasm32": {
+      "approved": 19,
+      "residual": 7
+    }
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "rung2": {
+    "commands": [
+      "rustc --edition=2021 -O oracle/compare.rs -L $TMPDIR -lstatic=webstyles -o $TMPDIR/compare",
+      "$TMPDIR/compare",
+      "node oracle/wasm.mjs $TMPDIR/webstyles.wasm",
+      "cargo test --offline --locked -p exact-static-web --lib harvest_styles_vectors",
+      "$LASER test $TMPDIR/replay.lsrk --json",
+      "$LASER test $TMPDIR/replay.lsrk --json",
+      "$LASER test $TMPDIR/replay.lsrk --json",
+      "$LASER test $TMPDIR/replay.lsrk --json",
+      "kmutate escape.lsrk --root . --max 40 --seed 1055 --out escape.lsrk.tsv --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$STYLE_MUTATE\"'"
+    ],
+    "generated": 3000000,
+    "wasm": {
+      "calls": 4170,
+      "bytes": 119395
+    },
+    "vectors.jsonl": {
+      "count": 2085,
+      "sha256": "6f76cb61816d39f5dc407c57f7d43243d84c1ff7e18cfa53dd5837f311ae7dac"
+    },
+    "table.jsonl": {
+      "count": 256,
+      "sha256": "8cc9e7cef8fcb9dce585681953ff27deb1a3ce6bde1c59832d95e91d2c5c41c1"
+    },
+    "passed": 46,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "refused": [
+      "&amp;",
+      "context>2",
+      "s.len>dst.len-at"
+    ],
+    "escape.lsrk": {
+      "refused": 39,
+      "SURVIVED": 1
+    }
+  }
+}

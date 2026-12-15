@@ -1,0 +1,42 @@
+from pathlib import Path
+import runpy
+
+def replace(s,name,body):
+    i=s.index('{',s.index('fn '+name+'('))
+    return s[:i+1]+'\n    '+body+s[s.index('\n}',i):]
+
+def install(src,original):
+    read=runpy.run_path('ledger/oracle/source.py')['read']
+    main=src/'main.rs'
+    s=main.read_text()
+    main.write_text(s[:s.index('fn run(')]+read('dispatch')+s[s.index('fn main('):]+'\nmod lc_ledger;\n')
+    (src/'lc_ledger.rs').write_text(read('adapter')+Path('styles/oracle/pack.rs').read_text())
+    s=(original/'ledger.rs').read_text()
+    for name,call in {
+        'matched_seeds':'crate::lc_ledger::matched(corpus,set,ledger)',
+        'ledger_difference':'crate::lc_ledger::difference(before,after)',
+        'write_seed_runs':'output.push_str(&crate::lc_ledger::runs(seeds));',
+        'check_floor':'crate::lc_ledger::check_floor(set,recorded,current,refresh)',
+        'shape':'crate::lc_ledger::shape(node,kinds as u32,None)',
+    }.items(): s=replace(s,name,call)
+    (src/'ledger.rs').write_text(s)
+    s=(original/'shape.rs').read_text()
+    (src/'shape.rs').write_text(replace(s,'key','crate::lc_ledger::shape(document,2,Some(d))'))
+    # Keep the reducer provenance check tied to exactly the pinned sources.
+    s=(original/'reduce.rs').read_text()
+    for name in ['reduce','shape']:
+        (src/(name+'.reference')).write_bytes((original/(name+'.rs')).read_bytes())
+        s=s.replace('include_str!("'+name+'.rs")','include_str!("'+name+'.reference")')
+    s=replace(s,'change','''let delta=crate::lc::lc_reduce_change(d.edge.as_bytes(),d.expected.is_some()&&d.actual.is_some(),d.expected.unwrap_or_default(),d.actual.unwrap_or_default()).unwrap();
+    if delta==0x100000000 {Change::Presence(d.expected,d.actual)} else {Change::Delta(delta)}''')
+    s=replace(s,'alignment_in_scope','''let props:Vec<_>=node.properties.iter().map(|p|p.kind() as i32).collect();
+    crate::lc::lc_reduce_alignment_in_scope(node.display() as i32,parent as i32,&props).unwrap()''')
+    (src/'reduce.rs').write_text(runpy.run_path('ledger/oracle/source.py')['candidates'](s))
+    s=(original/'representatives.rs').read_text()
+    i=s.index('        let fields: Vec<_> = line.split')
+    s=s[:i]+'''        let [_, key, seed, difference, _, html, chrome, engine]=crate::lc_ledger::fields(line)?;
+'''+s[s.index('        let result = (||',i):]
+    i=s.index('            if frames != engine')
+    (src/'representatives.rs').write_text(s[:i]+'''            let recomputed=first.map(|d|crate::shape::key(&document,d)).unwrap_or_default();
+            crate::lc_ledger::verdict(engine,&frames,difference,text.as_deref(),key,&recomputed)
+'''+s[s.index('        })();',i):])

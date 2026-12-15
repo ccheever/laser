@@ -2,23 +2,23 @@
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
   "rung1": {
     "command": "laser verify --lean and laser build --lean --release",
     "native64": {
-      "approved": 1996,
-      "residual": 1600
+      "approved": 2182,
+      "residual": 1748
     },
     "wasm32": {
-      "approved": 1996,
-      "residual": 1600
+      "approved": 2182,
+      "residual": 1748
     }
   },
   "rung2": {
     "command": "cargo build --offline --locked -p exact-game-core, rustc oracle/reference.rs, laser test cases.lsrk and mutant.lsrk",
-    "passed": 449,
+    "passed": 463,
     "wasm_calls": 108,
-    "mutations": 115,
+    "mutations": 134,
     "delivery_wasm_calls": 68,
     "native_decimal_calls": 16384,
     "isolated_bounds_checks": 4,
@@ -29,7 +29,9 @@
       "rustc --edition 2021 -O -Lnative=$TMPDIR -lstatic=content oracle/decimal.rs && ./decimal",
       "rustc oracle/codecs.rs against the unmodified exact-game-core rlib",
       "oracle/generated.sh against the unmodified exact-game-core rlib",
-      "laser test bounds0.lsrk through bounds5.lsrk"
+      "laser test bounds0.lsrk through bounds5.lsrk",
+      "python3 oracle/adapter/bake_probe.py",
+      "cargo check --offline --locked --target wasm32-unknown-unknown --release -p exact-game-core --lib"
     ],
     "generated_seed": "81d0da7391fc309b",
     "generated": {
@@ -58,9 +60,21 @@
         "accepted": 500269,
         "refused": 499731
       }
-    }
+    },
+    "release_bake_requests": 3,
+    "release_core_typechecked": true
   },
   "rung3": {
+    "bake_calls": {
+      "look_bake::finalized_assets_use_the_same_description_at_export_and_session_creation": [
+        "gc_content_describe_request",
+        "gc_authoring_look_bake"
+      ],
+      "look_bake::seeded_asset_omitted_from_export_is_refused_at_session_creation": [
+        "gc_content_describe_request",
+        "gc_authoring_look_bake"
+      ]
+    },
     "targeted_dependent": {
       "command": "cargo test --offline --locked -p exact-game-scene-text --lib --test development --test look_part -- --test-threads=2",
       "results": {
@@ -69,6 +83,38 @@
         "failed": 0
       },
       "runtime_calls": {
+        "gc_content_command_tool": [
+          "a_bare_declaration_refuses_a_key_even_when_the_text_bakes_it",
+          "a_host_replaces_the_key_it_decoded",
+          "a_numeric_wrapper_keeps_its_command_extent",
+          "an_extent_on_an_incomparable_command_field_refuses_the_description",
+          "declaration_generates_controls_and_checker_encodes_or_refuses_fields",
+          "development::command_defaults::a_default_outside_its_command_extent_refuses_the_description",
+          "development::command_defaults::a_nested_default_outside_its_command_extent_refuses_an_import",
+          "development::command_defaults::defaulted_command_payload_is_checked_before_it_is_queued",
+          "edit::tests::a_field_left_out_of_a_written_record_is_inserted_with_its_separator",
+          "edit::tests::every_row_node_rewrites_exactly_its_span",
+          "edit::tests::panel_descriptions_round_trip",
+          "edit::tests::paths_validate_before_lookup_and_indices_have_one_spelling",
+          "edit::tests::seeded_a_rewrite_into_the_wrong_record_is_refused",
+          "edit::tests::seeded_an_insertion_without_its_separator_is_refused",
+          "edit::tests::seeded_an_off_by_one_span_is_refused_by_the_rewrite_property",
+          "edit::tests::what_has_no_characters_is_refused_by_its_reason",
+          "every_declared_look_identity_is_checked_even_without_written_rows",
+          "every_row_decodes_once_at_eight_and_sixty_four_rows",
+          "looks_bake_apart_and_decode_without_a_world_or_resolve",
+          "seeded_malformed_parts_are_refused_before_installation",
+          "seeded_world_bundle_with_a_look_rows_bytes_is_refused",
+          "shape_tests::empty_defaults_round_trip",
+          "shape_tests::generated_row_descriptions",
+          "shape_tests::model_walk_descriptions",
+          "the_text_refuses_a_row_in_the_other_role_and_names_its_listing"
+        ],
+        "gc_content_extent_text": [
+          "an_extent_on_an_incomparable_command_field_refuses_the_description",
+          "development::command_defaults::a_default_outside_its_command_extent_refuses_the_description",
+          "development::command_defaults::a_nested_default_outside_its_command_extent_refuses_an_import"
+        ],
         "gc_authoring_description_commands": [
           "a_numeric_wrapper_keeps_its_command_extent",
           "an_extent_on_an_incomparable_command_field_refuses_the_description",
@@ -93,8 +139,6 @@
         "gc_content_command_text": [
           "a_numeric_wrapper_keeps_its_command_extent",
           "declaration_generates_controls_and_checker_encodes_or_refuses_fields",
-          "development::command_defaults::a_default_outside_its_command_extent_refuses_the_description",
-          "development::command_defaults::a_nested_default_outside_its_command_extent_refuses_an_import",
           "development::command_defaults::defaulted_command_payload_is_checked_before_it_is_queued"
         ],
         "gc_content_part_unpack": [
@@ -117,7 +161,11 @@
       "gc_content_setup_request",
       "gc_content_part_unpack",
       "gc_content_read_request",
-      "gc_content_hash"
+      "gc_content_hash",
+      "gc_content_describe_request",
+      "gc_authoring_look_bake",
+      "gc_content_command_tool",
+      "gc_content_extent_text"
     ],
     "cargo_bindings": [
       "gc_authoring_describe",
@@ -136,10 +184,12 @@
       "gc_content_check_bytes",
       "gc_content_check_source",
       "gc_content_command_text",
+      "gc_content_command_tool",
       "gc_content_describe_request",
       "gc_content_digest_matches",
       "gc_content_each",
       "gc_content_enqueue",
+      "gc_content_extent_text",
       "gc_content_find",
       "gc_content_gate",
       "gc_content_hash",
@@ -187,10 +237,12 @@
       "gc_content_check_bytes",
       "gc_content_check_source",
       "gc_content_command_text",
+      "gc_content_command_tool",
       "gc_content_describe_request",
       "gc_content_digest_matches",
       "gc_content_each",
       "gc_content_enqueue",
+      "gc_content_extent_text",
       "gc_content_find",
       "gc_content_gate",
       "gc_content_hash",
@@ -319,11 +371,11 @@
         }
       }
     },
-    "adapter_vector_rows": 418,
+    "adapter_vector_rows": 423,
     "scope": "Runtime calls for the subsets documented in README.md. Other game core owners and generic callbacks remain Rust."
   },
   "sha256": {
-    "vectors": "4258782efcda9ebfdce528e28366ee692156c9fcacc9a8d14a8bb744c527c6f9",
-    "content.lsrk": "64454e50d1b78762b85045accba1065ced037071ae2a08371735d348c850b4ac"
+    "vectors": "379558a9e75d0e7bfd15ad5578a2eed73222879229cceb1ff0b9fe5d6668d4b9",
+    "content.lsrk": "e5fffad6287d1c31242db6671d2e25a5fc5d089d69a2ed67d5128d35b8326387"
   }
 }

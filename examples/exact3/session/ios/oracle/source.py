@@ -3,10 +3,12 @@ import re
 
 # Only join reachable declarations. In particular, UTF-8 validation does
 # not need the large case tables. Preserve each declaration byte for byte.
-def joined(validate=False):
+def joined(validate=False,plan=False):
     declarations={}
     vendor=Path("vendor")
-    for p in sorted(vendor.rglob("*.lsrk")):
+    plan_files=list(map(Path,Path("design/order").read_text().splitlines()))
+    paths=plan_files if plan else sorted(p for p in vendor.rglob("*.lsrk") if p.relative_to(vendor).parts[0]!="plan")
+    for p in paths:
         if validate:
             rel=p.relative_to(vendor)
             src=Path("../..")/rel
@@ -15,12 +17,13 @@ def joined(validate=False):
             assert src.read_bytes()==p.read_bytes(),f"changed vendor file: {p}"
             print("verified",p,flush=True)
         body=re.sub(r'^from .*\n','',p.read_text(),flags=re.M)
-        starts=list(re.finditer(r'^(?:@export_abi\n)?(?:pub )?(?:fn|const|sum|record) (\w+)',body,re.M))
+        starts=list(re.finditer(r'^(?:@export_abi\n)?(?:pub )?(?:fn|const|sum|record|owner) (\w+)',body,re.M))
         for i,m in enumerate(starts):
             end=starts[i+1].start() if i+1<len(starts) else len(body)
             assert m[1] not in declarations
             declarations[m[1]]=body[m.start():end]
     own="\n".join(p.read_text() for p in sorted(Path.cwd().glob("*.lsrk")))+"\n"
+    if plan: own=Path("design/plan.lsrk").read_text()+"\n"
     names=set()
     todo=[own]
     while todo:

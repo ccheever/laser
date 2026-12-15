@@ -68,6 +68,13 @@ def run(rung,*args,expect=()):
     return txt
 
 save()
+snapshot=subprocess.check_output(['python3','../base/refresh.py','vendor/base'],text=True)
+version=Path('vendor/base/snapshot').read_text().strip()
+if not re.fullmatch(r'\d{3}',version) or f'files match {version}, copied 0' not in snapshot:
+    raise SystemExit('vendor manifest disagrees with published snapshot')
+result['vendor']=[line.replace(str(Path.cwd())+'/', '') for line in snapshot.splitlines()]
+print(*result['vendor'],sep='\n',flush=True)
+save()
 from source import joined
 src=joined()
 md=D/'md.lsrk'
@@ -115,7 +122,8 @@ run(2,'python3','oracle/recheck.py',expect=['^refused '])
 adapter=run(3,'bash','oracle/adapter/run.sh',expect=[
     '^matched exact-markdown runtime request','^matched llp-terminal runtime request',
     '^test llp_reader_.*ok','test apply_order .*ok','test preserve_edited_records .*ok',
-    'test admission::abi_boundaries .*ok','matched large 8506923','matched large 9000000',
+    'test admission::abi_boundaries .*ok','test small_loan .*ok','test large_structured .*ok','test large_plain .*ok','test large_json .*ok',
+    'test wide_limits .*ok','^matched validation and both case mappings on','matched large 8506923','matched large 9000000','^matched emphasis 99996',
     '^refused .* adapter bypasses','^matched 1000000 generated inputs per typed entry'])
 # Unit module paths and doctest line numbers change when bodies move.
 def cases(log,states):

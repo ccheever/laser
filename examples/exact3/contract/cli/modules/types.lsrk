@@ -1,0 +1,21 @@
+// Keep the deliberately narrow equivalence used by module answers.
+// Even two identical IDs or bounded lists compare unequal.
+fn cli_module_same(d: Slice[u64], b: Slice[u8], left, right: u32) -> bool:
+	facets fuel
+	var x=left
+	var y=right
+	let rows=as_u32(d[1])
+	for depth in 0..<rows:
+		let tag=cli_m_tag(d:, id: x)
+		if tag!=cli_m_tag(d:, id: y): return false
+		x=cli_m_get(d:, id: x, i: 0)
+		y=cli_m_get(d:, id: y, i: 0)
+		if tag==2: return cli_m_equal(d:, b:, x:, y:)
+		if tag==0:
+			let n=cli_m_len(d:, id: x)
+			if n!=cli_m_len(d:, id: y): return false
+			for i in 0..<n:
+				if not cli_m_equal(d:, b:, x: cli_m_get(d:, id: x, i:), y: cli_m_get(d:, id: y, i:)): return false
+			return true
+		if tag!=3 and tag!=4: return false
+	return false

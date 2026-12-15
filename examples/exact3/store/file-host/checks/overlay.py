@@ -109,6 +109,18 @@ def overlay():
     print(info['observe'])
 
 
+def overlay_record(evidence):
+    # setup() on each adapter sets metadata for a standalone run. Only
+    # the joined source digest describes the actual combined library.
+    data=dict(evidence)
+    for key in ('group','sources','sha256'):
+        data.pop(key,None)
+    joined=dict(data['joined'])
+    joined['order']=list(joined.pop('groups'))
+    data['joined']=joined
+    return data
+
+
 if __name__=='__main__':
     if sys.argv[1:]==['preflight']:
         patches,functions=adapters()
@@ -122,4 +134,4 @@ if __name__=='__main__':
             run.evidence['failure']=str(err)
             raise
         finally:
-            Path('overlay.json').write_text(json.dumps(run.evidence,indent=2)+'\n')
+            Path('overlay.json').write_text(json.dumps(overlay_record(run.evidence),indent=2)+'\n')

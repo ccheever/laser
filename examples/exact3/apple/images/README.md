@@ -1,0 +1,95 @@
+# Apple images in Laser K
+
+Experimental interface for exact-apple-images. The [coverage table](coverage.csv)
+distinguishes implemented paths from targets. Keep shipping Rust in place.
+The port environment supplies LASER, LASER_LEAN_CHECK, RUSTUP_TOOLCHAIN,
+K_PIN, EXACT3_PIN, LASER_CACHE_DIR and CARGO_TARGET_DIR. Use a sourced
+lane shell and run these commands from this directory.
+
+```sh
+export RUST_TREE="$LANE_ROOT/rust"
+./check.sh
+./check.sh bench
+./check.sh audit
+```
+
+The first command after export rebuilds both K libraries, checks vendored
+sources, replays the oracle, runs seeded faults and compares the integrated
+suites. It writes [evidence](evidence.json). Success requires matching
+the separately recorded upstream failures too. The bench command reports
+raw samples for export generation and the full queue fixture. The optional
+long audit repeats the mutation sample with kmutate in addition to all
+regular checks. Normal checks verify the archived fault locations and
+outcomes and independently execute seven specific K mutations.
+
+This is a mixed experimental port. The build plan and export rewriting
+have complete counterparts. Entries, session and scene have integrated
+K paths but retain Rust implementations for the operations below.
+The native configuration without reports cannot compile at the pin.
+
+## Public interface and ownership
+
+Names below omit the K prefix `aim_`. The entry family uses the Rust names
+within `entries::selected` and the link prefix `exact_images_clock_shown_`.
+Rows with several suffixes identify every member of that family.
+
+| Rust | K target and owner |
+|---|---|
+| build.rs main, export::exports | build_step requests watch, read and write. exports owns normalization, duplicate detection, diagnostics and output. Cargo owns paths and files. |
+| captured, inputs (entries), transport | apple/inputs reexports. Input owner lends the captured engine, callbacks and host records. |
+| Target | scene target revision, node and generation borrowed for a call |
+| resident_image_session | create chooses failure handling. Rust keeps turns on success. Resident owns the session until free. |
+| ImageScene (CoreImageScene), producer, ImageProducer::new and snapshot, CoreImageScene::new | scene initializes K flight and generation state. The Rust producer owns snapshots. |
+| take, take_with_access, take_paired_with_access, project_live | take_step, images, map, accessible and tint. scene_collect_pairs handles paired rows. Producer publishes at most one outstanding revision. Caller releases the returned revision. |
+| acknowledge, acknowledge_dialogs, set_presented_dialogs, refuse | flight_step checks session, revision and generation before committing. Engine owns dialog commands until transfer. |
+| sizes, applied_size | batch, apply_sizes and size_map. Scene owns accepted dimensions by node. |
+| dispatch_shown, scroll_target | dispatch, inner, scroll_target, visible and scroll_row resolve inner revision, current target and subtree before engine delivery. |
+| LifecyclePublisher::Publication, SCOPED_INPUT, run, take, acknowledge, refuse | borrowed engine, scene revision, unscoped input, same take and flight operations |
+| exact_images_create, exact_images_create_inputs, exact_images_create_styled, exact_images_create_styled_inputs | open and create choose opening and error handling. Rust selects measurement and consumes the registry once. |
+| create_dialogs, create_inputs_dialogs, create_styled_dialogs, create_styled_inputs_dialogs | open and create with Rust dialog selection |
+| back_guards::{create, create_inputs, create_styled, create_styled_inputs} | open and create with Rust back guard selection |
+| exact_images_take, exact_images_take_accessible, exact_images_take_paired, exact_images_take_accessible_paired | take_step with accessibility and pairing switches |
+| exact_images_free, exact_images_acknowledge, exact_images_refuse, acknowledge_dialogs, set_presented_dialogs | release and flight_step. Host owns raw pointer conversion and dialog callback. |
+| exact_images_sizes, exact_images_snapshot_source | size_start, size_source and size_result validate and dispatch sizes. Rust lends the source row until apply. |
+| exact_images_run, run_shown, drain_input, exact_images_wake, deliver_alert | run_step orders front, parked and later work. Drain before wake or live alert. |
+| scroll (scrolled) | scroll_step validates before draining, preserves dropped observations |
+| exact_images_shown_identity, exact_images_press, exact_images_text, exact_images_native | capture, identity, live, read, post and reserve. Rust stores the shown credential and event objects. |
+| exact_images_clock_shown_submit, exact_images_clock_shown_text_with_capture, exact_images_clock_shown_field_edit_queued | submit, secure and edit_queued preserve receiver checks, privacy and node generation |
+| snapshot::{Held, ExactPixelRect}, revision, observation | shared Apple consumer instantiated by exports. Snapshot owns applied scene, revision owns borrowed arrays. |
+
+Generated consumer functions have prefix `exact_` in Rust. The build step
+selects `exact_images_` at link time for these unsafe exports. The safe
+`exact_snapshot_admits_canvas` keeps its original declaration.
+
+| Consumer items by suffix | Operation owner |
+|---|---|
+| snapshot_create, snapshot_free, snapshot_apply, snapshot_apply_measured, snapshot_seed_base, snapshot_whole, snapshot_error | Rust snapshot lifetime and status |
+| snapshot_grid_update, snapshot_pixel_rect, snapshot_header, snapshot_node, snapshot_parent, snapshot_font, snapshot_text, snapshot_name, snapshot_role, snapshot_inert, snapshot_accepts_target | Rust snapshot grid, rows and target |
+| snapshot_order, snapshot_has_modal, snapshot_scroll_extent, snapshot_entries, snapshot_all, snapshot_place, snapshot_children, snapshot_row, snapshot_node_table_mask, snapshot_side_text, snapshot_visit_reorders, snapshot_title | Rust snapshot traversal and row views. K reorder selects reorder geometry. |
+| snapshot_observe | Rust observation validation |
+| revision_wrong_base, revision_fixture, revision_header, revision_rows, revision_release | Rust revision fixtures and reads. apple_revision_release checks release. |
+
+Expected refusals return status and progress. A trap discards unpublished
+work with charge unknown. The host must supply live exclusive handles,
+disjoint writable outputs and readable ranges. Portable indices use u32,
+byte charges and revision identifiers use u64.
+
+## Boundary and evidence
+
+The native AimStore owns queue slots and the sorted map of dimensions.
+The host allocates the ten-word flight buffer and K alone mutates it.
+The Rust session owns the loader, credential, parked events and each
+opaque event value until transfer. The Rust producer accepts typed
+tables and creates revisions. Rust still constructs the side tables,
+calls the registry, invokes callbacks and maps raw pointers into borrows.
+The adapter assembles the mixed implementation in temporary storage.
+The [order file](order) lists the portable inputs. The separate native
+owner joins types, storage and owner. See [research](research.md) for
+configuration limits and tests that fail at the pin.
+
+Handwritten scaffolding in oracle includes 531 Rust lines for the harness
+and 978 Rust lines in adapter fragments, plus 130 Python lines assembling
+the adapter. These counts exclude the original Rust fragments still in
+use and generated bindings. The test driver and supporting scripts add
+620 Python lines, 33 shell lines and 12 JavaScript lines. Another 276
+lines are K test cases. None of the scaffolding counts toward coverage.

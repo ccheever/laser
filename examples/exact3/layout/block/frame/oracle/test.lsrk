@@ -1,0 +1,56 @@
+@export_abi
+pub fn lb_frame_call(row: Slice[u8],edit dst: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	return lb_block_frame_call(row:,edit dst:)
+
+@export_abi
+pub fn lb_frame_contract() -> bool:
+	facets no_gc, fuel
+	var row: FixedArray[u8,96]=fixed_new()
+	var short: FixedArray[u32,15]=fixed_new()
+	var reply: FixedArray[u32,16]=fixed_new()
+	if lb_frame_call(row: row.as_slice().take(95),edit dst: reply.as_mut_slice()): return false
+	if lb_frame_call(row: row.as_slice(),edit dst: short.as_mut_slice()): return false
+	row[0]=36
+	if lb_frame_call(row: row.as_slice(),edit dst: reply.as_mut_slice()): return false
+	row[0]=2
+	row[4]=7
+	if lb_frame_call(row: row.as_slice(),edit dst: reply.as_mut_slice()): return false
+	row[0]=28
+	row[4]=64
+	row[8]=2
+	row[12]=2
+	row[16]=1
+	if not lb_frame_call(row: row.as_slice(),edit dst: reply.as_mut_slice()): return false
+	if reply[0]!=0 or reply[1]!=0 or reply[3]!=0: return false
+	// An unrecognized configuration kind cannot install a callback.
+	row[0]=27
+	row[4]=5
+	if not lb_frame_call(row: row.as_slice(),edit dst: reply.as_mut_slice()): return false
+	if reply[0]!=0 or reply[1]!=0: return false
+	// Stale payload slots behind a missing extras handle cannot release loans.
+	row[0]=30
+	row[4]=1
+	row[8]=0
+	row[20]=1
+	if not lb_frame_call(row: row.as_slice(),edit dst: reply.as_mut_slice()): return false
+	if reply[0]!=0 or reply[1]!=0 or reply[2]!=0: return false
+	// Adjoining margins are still pending at an absolute child's static
+	// position. Ending the adjoining run consumes the pending strut.
+	row[0]=24
+	row[4]=0
+	row[12]=0
+	row[16]=0
+	row[20]=0
+	row[28]=7
+	row[36]=1
+	row[40]=5
+	if not lb_frame_call(row: row.as_slice(),edit dst: reply.as_mut_slice()): return false
+	if reply[1]!=7: return false
+	row[36]=0
+	if not lb_frame_call(row: row.as_slice(),edit dst: reply.as_mut_slice()): return false
+	return reply[1]==12
+
+pub fn test_lb_frame_contract() -> bool:
+	facets no_gc, fuel
+	return lb_frame_contract()

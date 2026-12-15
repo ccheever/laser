@@ -1,0 +1,6 @@
+// An index belongs to a longer-lived window. Reopening it must refer
+// to the same storage after the next CTLine request completes.
+@export_abi
+pub fn remember_run(edit spans: Arena[u64], span: u64) -> bool:
+	facets fuel
+	return spans.push(span)
