@@ -187,3 +187,77 @@ pub fn test_trust_path_refusals() -> bool:
   facets no_gc, fuel
   if trust_path_part(s: b"a\x22",need: 0)!=255 or trust_path_part(s: b"a",need: 3)!=255: return false
   return trust_path_part(s: b"ab",need: 2)==0
+
+// One transcript record at 1 (verdict, key, signature, message), byte
+// `flip` changed when nonzero and `cut` bytes dropped from the end.
+fn trust_candidate_with(key,sig,msg: Slice[u8],verdict: u8,flip,cut: u32,edit r: FixedArray[u64,56]) -> u32:
+  facets no_gc, fuel
+  var answers: FixedArray[u8,400]=fixed_new()
+  answers[0]=1
+  answers[1]=verdict
+  for i in 0..<32:
+    answers[2+i]=key[i]
+  for i in 0..<64:
+    answers[34+i]=sig[i]
+  for i in 0..<msg.len:
+    answers[98+i]=msg[i]
+  if flip>0: answers[flip]=answers[flip]^1
+  var dst: FixedArray[u8,400]=fixed_new()
+  r[19]=1
+  let a=answers.as_slice()
+  return trust_candidate(key:,sig:,msg:,answers: a.take(98+msg.len-cut),edit r:,edit dst: dst.as_mut_slice())
+
+// The request K makes when the transcript is used up: key, signature and
+// message in dst, the message length in r[2], r[3]=1 only if the check
+// counter r[14] wrapped to 0, no other slot or byte touched.
+fn trust_request_is(key,sig,msg: Slice[u8],count,wrapped: u64) -> bool:
+  facets no_gc, fuel
+  var r: FixedArray[u64,56]=fixed_new()
+  var dst: FixedArray[u8,400]=fixed_new()
+  for i in 0..<400:
+    dst[i]=238
+  for i in 0..<20:
+    r[i]=77
+  r[13]=3-count
+  r[14]=count
+  r[15]=3-count
+  r[19]=1
+  if trust_candidate(key:,sig:,msg:,answers: b"\x01",edit r:,edit dst: dst.as_mut_slice())!=98: return false
+  if r[1]!=77 or r[2]!=as_u64(msg.len) or r[3]!=wrapped or r[4]!=77 or r[19]!=1: return false
+  if not trust_equal(a: key,x: 0,b: dst.as_slice(),y: 0,n: 32): return false
+  if not trust_equal(a: sig,x: 0,b: dst.as_slice(),y: 32,n: 64): return false
+  if not trust_equal(a: msg,x: 0,b: dst.as_slice(),y: 96,n: msg.len): return false
+  return dst[96+msg.len]==238
+
+pub fn test_trust_candidate() -> bool:
+  facets no_gc, fuel
+  let key: Slice[u8]=b"\xbc\x24\x75\x82\xc4\x35\x1e\x72\x67\xd9\xdc\x29\x6a\x40\x7c\x5b\x67\x17\x77\x80\xcd\x74\x29\x91\x47\x8a\x84\x4e\xa8\xbd\xfc\xe4"
+  let sig: Slice[u8]=b"\x89\x9e\x54\x65\x71\x3d\x64\x31\x9e\x26\xd6\xcc\x00\xf9\xd1\xae\xed\x82\xba\x0b\x6a\x8a\x62\x5d\x57\x90\xd5\xbe\x5a\x0b\x62\x14\xd6\x50\x55\xd4\xfe\x48\x0f\x35\x22\xc8\x37\xeb\xee\xe5\xe2\xd7\x66\x87\x96\x78\x44\x7c\xd9\x44\xc7\x60\x07\xaa\xb5\x10\x07\x03"
+  var msg: FixedArray[u8,200]=fixed_new()
+  for i in 0..<200:
+    msg[i]=as_u8(i)
+  var r: FixedArray[u64,56]=fixed_new()
+  var dst: FixedArray[u8,400]=fixed_new()
+  if true:
+    let m=msg.as_slice()
+    // No transcript: K's own Ed25519.
+    if trust_candidate(key:,sig:,msg: m,answers: b"",edit r:,edit dst: dst.as_mut_slice())!=1: return false
+    if trust_candidate(key:,sig:,msg: m.take(199),answers: b"",edit r:,edit dst: dst.as_mut_slice())!=0: return false
+    if r[19]!=0: return false
+    if not trust_request_is(key:,sig:,msg: m,count: 0,wrapped: 1): return false
+    if not trust_request_is(key:,sig:,msg: m,count: 2,wrapped: 0): return false
+    // A matching record answers and moves past itself.
+    if trust_candidate_with(key:,sig:,msg: m,verdict: 1,flip: 0,cut: 0,edit r:)!=1 or r[19]!=298: return false
+    if trust_candidate_with(key:,sig:,msg: m,verdict: 0,flip: 0,cut: 0,edit r:)!=0 or r[19]!=298: return false
+    // Any other record is refused and nothing is consumed.
+    if trust_candidate_with(key:,sig:,msg: m,verdict: 2,flip: 0,cut: 0,edit r:)!=99 or r[19]!=1: return false
+    if trust_candidate_with(key:,sig:,msg: m,verdict: 1,flip: 0,cut: 1,edit r:)!=99 or r[19]!=1: return false
+    if trust_candidate_with(key:,sig:,msg: m,verdict: 1,flip: 2,cut: 0,edit r:)!=99: return false
+    if trust_candidate_with(key:,sig:,msg: m,verdict: 1,flip: 33,cut: 0,edit r:)!=99: return false
+    if trust_candidate_with(key:,sig:,msg: m,verdict: 1,flip: 34,cut: 0,edit r:)!=99: return false
+    if trust_candidate_with(key:,sig:,msg: m,verdict: 1,flip: 97,cut: 0,edit r:)!=99: return false
+    if trust_candidate_with(key:,sig:,msg: m,verdict: 1,flip: 98,cut: 0,edit r:)!=99: return false
+    if trust_candidate_with(key:,sig:,msg: m,verdict: 1,flip: 297,cut: 0,edit r:)!=99: return false
+    r[19]=2
+    if trust_candidate(key:,sig:,msg: m,answers: b"\x01",edit r:,edit dst: dst.as_mut_slice())!=99: return false
+  return true

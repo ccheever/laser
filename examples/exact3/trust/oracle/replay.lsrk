@@ -10,6 +10,23 @@ fn trust_replay(data,answers,expected: Slice[u8]) -> bool:
     if r[i]!=expected.read_u64_le(i*8): return false
   return trust_equal(a: expected,x: 136,b: dst.as_slice(),y: 0,n: expected.len-136)
 
+// K stops with 98 and asks for exactly the verifier call Rust made next.
+fn trust_replay_request(data,answers,want: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var r: FixedArray[u64,17]=fixed_new()
+  var dst: FixedArray[u8,16480]=fixed_new()
+  if trust_dispatch(data:,answers:,edit reply: r.as_mut_slice(),edit dst: dst.as_mut_slice())!=98: return false
+  if r[0]!=98 or r[2]!=as_u64(want.len-96) or r[3]!=0: return false
+  for j in 5..<17:
+    if r[j]!=0: return false
+  return trust_equal(a: want,x: 0,b: dst.as_slice(),y: 0,n: want.len)
+
+fn trust_replay_refused(data,answers: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var r: FixedArray[u64,17]=fixed_new()
+  var dst: FixedArray[u8,16480]=fixed_new()
+  return trust_dispatch(data:,answers:,edit reply: r.as_mut_slice(),edit dst: dst.as_mut_slice())==99
+
 fn trust_replay_ed(pair: Slice[u8],valid: bool) -> bool:
   facets no_gc, fuel
   let sig=pair.tail(32)

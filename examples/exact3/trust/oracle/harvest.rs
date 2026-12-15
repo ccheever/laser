@@ -874,3 +874,110 @@ fn bounds5() {
     lines[at] = String::from_utf8(id).unwrap();
     parse(1, &join(&lines.join("\n"), &sigs));
 }
+
+// Documents refused while parsing inside verification, where the reply
+// carries the role and limit: each role over its size limit, malformed,
+// and each policy refusal of a next root and of the current root.
+fn bounds6() {
+    let (a, b, t, s) = (kp(81), kp(82), kp(83), kp(84));
+    let policy = VerifierPolicy::default();
+    let head = FreshnessPolicy::SignedHead { max_age_secs: 300 };
+    let root = make_root(1, 100, 2000, head, &[&a, &b], &[&t], &[&s], &[&a, &b]);
+    let state = initial_state(root.clone(), 100);
+    let base = exact_trust::parse_root(&root).unwrap().1;
+    let mut bad: Vec<Vec<u8>> = vec![vec![b'a'; ROOT_LIMIT + 1], b"a".to_vec()];
+    for edit in 0..6 {
+        let mut meta = base.clone();
+        meta.version = 2;
+        match edit {
+            0 => meta.root.threshold = 0,
+            1 => meta.targets.threshold = 2,
+            2 => {
+                meta.timestamp.keys.clear();
+                meta.timestamp.threshold = 1;
+            }
+            3 => meta.freshness = FreshnessPolicy::Automated { max_age_secs: 86_401 },
+            4 => meta.freshness = FreshnessPolicy::SignedHead { max_age_secs: MAX_SIGNED_HEAD_AGE + 1 },
+            _ => meta.max_targets_validity = MAX_SIGNED_HEAD_AGE + 1,
+        }
+        bad.push(sign_payload(&serialize_root(&meta), &[&a, &b]));
+    }
+    for doc in &bad {
+        let r = record_chain(&state, Some(101), &[doc.as_slice()], &RingEd25519Verifier, policy);
+        assert!(r.is_err());
+        let mut current = state.clone();
+        current.root_bytes = doc.clone();
+        let r = record_update(&current, Some(101), &[], None, b"", &RingEd25519Verifier, policy);
+        assert!(r.is_err());
+    }
+    let tg = make_targets(1, 100, 400, "a", &[&t]);
+    let ts = make_timestamp(1, 100, 200, 1, &tg, &[&s]);
+    // A timestamp is read only under automated freshness.
+    let auto = FreshnessPolicy::Automated { max_age_secs: 300 };
+    let automated = initial_state(make_root(1, 100, 2000, auto, &[&a, &b], &[&t], &[&s], &[&a, &b]), 100);
+    for (st, stamp, targets) in [
+        (&state, ts.clone(), vec![b'a'; TARGETS_LIMIT + 1]),
+        (&state, ts.clone(), b"a".to_vec()),
+        (&automated, vec![b'a'; TIMESTAMP_LIMIT + 1], tg.clone()),
+        (&automated, b"a".to_vec(), tg.clone()),
+    ] {
+        let r = record_update(st, Some(101), &[], Some(&stamp), &targets, &RingEd25519Verifier, policy);
+        assert!(r.is_err());
+    }
+}
+
+// Signature queues: a repeated (key, signature) pair, keys holding
+// different numbers of signatures, and caller-built roles (stage two) that
+// list one key twice, two key IDs that differ only in their last byte, and
+// sixteen keys with one signature each.
+fn bounds7() {
+    let (a, b) = (kp(91), kp(92));
+    let tk: Vec<Ed25519KeyPair> = (100..117).map(kp).collect();
+    let policy = VerifierPolicy::default();
+    let head = FreshnessPolicy::SignedHead { max_age_secs: 300 };
+    let entry = |k: &Ed25519KeyPair| {
+        let mut raw = [0u8; 32];
+        raw.copy_from_slice(k.public_key().as_ref());
+        PublicKeyEntry { key_id: exact_trust::key_id(&raw), public_key: raw }
+    };
+    let text = String::from_utf8(make_targets(1, 100, 400, "q", &[&tk[0]])).unwrap();
+    let payload = text.split_once("\n---\n").unwrap().0.to_string();
+    let sig = |k: &Ed25519KeyPair, flip: u8| {
+        let mut s = [0u8; 64];
+        s.copy_from_slice(k.sign(payload.as_bytes()).as_ref());
+        s[0] ^= flip;
+        SignatureEntry { key_id: entry(k).key_id, signature: s }
+    };
+    let root = make_root(1, 100, 2000, head, &[&a, &b], &[&tk[0], &tk[1]], &[], &[&a, &b]);
+    let state = initial_state(root, 100);
+    for sigs in [
+        vec![sig(&tk[0], 1), sig(&tk[0], 1)],
+        vec![sig(&tk[0], 1), sig(&tk[0], 2), sig(&tk[1], 1)],
+        vec![sig(&tk[1], 1), sig(&tk[0], 1), sig(&tk[0], 1), sig(&tk[0], 2), sig(&tk[1], 0)],
+    ] {
+        let env = encode_envelope(&payload, &sigs);
+        let r = record_update(&state, Some(101), &[], None, env.as_bytes(), &RingEd25519Verifier, policy);
+        eprintln!("bounds7 parsed role: {:?}", r.as_ref().err().map(|e| &e.error));
+    }
+    let verified = record_chain(&state, Some(101), &[], &RingEd25519Verifier, policy).unwrap();
+    let mut near = entry(&tk[1]);
+    near.key_id = entry(&tk[0]).key_id;
+    let last = near.key_id.pop().unwrap();
+    near.key_id.push(if last == '0' { '1' } else { '0' });
+    let near_sig = SignatureEntry { key_id: near.key_id.clone(), signature: sig(&tk[1], 1).signature };
+    let all: Vec<PublicKeyEntry> = tk.iter().map(entry).collect();
+    for (threshold, keys, sigs) in [
+        (2, vec![entry(&tk[0]), entry(&tk[0])], vec![sig(&tk[0], 0)]),
+        (1, vec![entry(&tk[0]), entry(&tk[0])], vec![sig(&tk[0], 1), sig(&tk[0], 2)]),
+        (1, vec![entry(&tk[0]), near.clone()], vec![sig(&tk[0], 1), near_sig.clone()]),
+        (16, all[..16].to_vec(), tk[..16].iter().map(|k| sig(k, 0)).collect::<Vec<_>>()),
+        (16, all.clone(), tk[1..].iter().map(|k| sig(k, 0)).collect::<Vec<_>>()),
+        (16, all.clone(), tk[1..].iter().map(|k| sig(k, (k as *const _ == &tk[16] as *const _) as u8)).collect::<Vec<_>>()),
+    ] {
+        let mut v = verified.clone();
+        v.root.targets = RoleKeys { threshold, keys };
+        let env = encode_envelope(&payload, &sigs);
+        let r = record_release(&v, Some(101), None, env.as_bytes(), &RingEd25519Verifier, policy);
+        eprintln!("bounds7 caller role: {:?}", r.as_ref().err());
+    }
+}
