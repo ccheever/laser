@@ -1,0 +1,35 @@
+const DASH_BAD: u32=0
+const DASH_SOLID: u32=1
+const DASH_ACTIVE: u32=2
+const DASH_FULL: u32=3
+
+fn dash_single(n: f64) -> f32:
+	let limit=f32_to_f64(f32_from_bits(0x7f7fffff))
+	if n>limit: return f64_to_f32(limit)
+	if n< -limit: return f64_to_f32(-limit)
+	return f64_to_f32(n)
+
+fn dash_active(period: f32) -> bool:
+	let zero: f32=0.0
+	return period>zero and f32_to_bits(period)<0x7f800000
+
+fn dash_length_entry(n: f64,edit sound: bool,edit period: f32) -> u32:
+	if not (n>=0.0): sound=false
+	let length=dash_single(n)
+	period+=length
+	return f32_to_bits(length)
+
+fn dash_decide(sound: bool,count: u32,period: f32) -> u32:
+	if not sound or count%2!=0: return DASH_BAD
+	if not dash_active(period): return DASH_SOLID
+	return DASH_ACTIVE
+
+// Portable status query for callers that do not retain the pattern.
+@export_abi
+pub fn dash_status(src: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	var period: f32=0.0
+	var sound=true
+	for i in 0..<src.len:
+		let bits=dash_length_entry(n: f64_from_bits(src[i]),edit sound:,edit period:)
+	return dash_decide(sound:,count: src.len,period:)

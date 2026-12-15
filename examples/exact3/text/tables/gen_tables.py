@@ -318,6 +318,8 @@ def bidi_module(ucd, aliases):
     values = bytearray(CODE_POINTS)
     palette = {}
     for cp, target in sorted(mirrors.items()):
+        if target == 0 or 0xD800 <= target <= 0xDFFF:
+            raise ValueError(f"U+{target:04X} is not a representable mirror target")
         entry = ((target - cp) << 2) | bracket_types.get(cp, 0)
         values[cp] = palette.setdefault(entry, len(palette) + 1)
     module.trie("BIDI_GLYPH", values)

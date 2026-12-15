@@ -1,0 +1,95 @@
+@export_abi
+pub fn test_ibx_hash_256() -> bool:
+	facets no_gc, fuel
+	let expected=b"\xba\x78\x16\xbf\x8f\x01\xcf\xea\x41\x41\x40\xde\x5d\xae\x22\x23\xb0\x03\x61\xa3\x96\x17\x7a\x9c\xb4\x10\xff\x61\xf2\x00\x15\xad"
+	var buf: FixedArray[u8, 64]=fixed_new()
+	if ibx_digest(kind: 256, data: b"abc", edit dst: buf.as_mut_slice())!=32: return false
+	for j in 0..<expected.len:
+		if buf[j]!=expected[j]: return false
+	return true
+@export_abi
+pub fn test_ibx_hash_384() -> bool:
+	facets no_gc, fuel
+	let expected=b"\xcb\x00\x75\x3f\x45\xa3\x5e\x8b\xb5\xa0\x3d\x69\x9a\xc6\x50\x07\x27\x2c\x32\xab\x0e\xde\xd1\x63\x1a\x8b\x60\x5a\x43\xff\x5b\xed\x80\x86\x07\x2b\xa1\xe7\xcc\x23\x58\xba\xec\xa1\x34\xc8\x25\xa7"
+	var buf: FixedArray[u8, 64]=fixed_new()
+	if ibx_digest(kind: 384, data: b"abc", edit dst: buf.as_mut_slice())!=48: return false
+	for j in 0..<expected.len:
+		if buf[j]!=expected[j]: return false
+	return true
+@export_abi
+pub fn test_ibx_hash_512() -> bool:
+	facets no_gc, fuel
+	let expected=b"\xdd\xaf\x35\xa1\x93\x61\x7a\xba\xcc\x41\x73\x49\xae\x20\x41\x31\x12\xe6\xfa\x4e\x89\xa9\x7e\xa2\x0a\x9e\xee\xe6\x4b\x55\xd3\x9a\x21\x92\x99\x2a\x27\x4f\xc1\xa8\x36\xba\x3c\x23\xa3\xfe\xeb\xbd\x45\x4d\x44\x23\x64\x3c\xe8\x0e\x2a\x9a\xc9\x4f\xa5\x4c\xa4\x9f"
+	var buf: FixedArray[u8, 64]=fixed_new()
+	if ibx_digest(kind: 512, data: b"abc", edit dst: buf.as_mut_slice())!=64: return false
+	for j in 0..<expected.len:
+		if buf[j]!=expected[j]: return false
+	return true
+@export_abi
+pub fn test_ibx_seed_true() -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u32, 33]=fixed_new()
+	if not ibx_seed(seed: 7, turn: true, edit state: state.as_mut_slice()): return false
+	var dst8: FixedArray[u8, 8]=fixed_new()
+	let expected8=b"\xf1\x9e\xe3\xb9\x65\x42\x98\x44"
+	if not ibx_fill(edit state: state.as_mut_slice(), edit dst: dst8.as_mut_slice()): return false
+	for i in 0..<8:
+		if dst8[i]!=expected8[i]: return false
+	var dst16: FixedArray[u8, 16]=fixed_new()
+	let expected16=b"\xe4\x96\xaf\x30\x0e\xd6\xcb\x0d\xdf\x11\xe7\x54\x12\xe4\x25\x2c"
+	if not ibx_fill(edit state: state.as_mut_slice(), edit dst: dst16.as_mut_slice()): return false
+	for i in 0..<16:
+		if dst16[i]!=expected16[i]: return false
+	var dst65: FixedArray[u8, 65]=fixed_new()
+	let expected65=b"\x93\x16\x63\xe7\x55\x93\xc7\x29\x5b\x94\xb1\x6c\xce\xc5\xfd\xef\x37\x42\x1c\x03\x59\xfc\x11\x6b\xa7\xfa\x2e\xe5\x0e\x1c\x6f\x4a\xf0\x5d\x8c\x70\xe2\xbf\xb6\xf9\x7f\x05\xf0\x73\xa1\xa3\x1d\x46\x90\x5a\xa8\xd5\xa7\x1a\xee\xec\x56\x0b\x9b\x18\xf0\x39\xbe\x2d\xf1"
+	if not ibx_fill(edit state: state.as_mut_slice(), edit dst: dst65.as_mut_slice()): return false
+	for i in 0..<65:
+		if dst65[i]!=expected65[i]: return false
+	return true
+@export_abi
+pub fn test_ibx_seed_false() -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u32, 33]=fixed_new()
+	if not ibx_seed(seed: 7, turn: false, edit state: state.as_mut_slice()): return false
+	var dst8: FixedArray[u8, 8]=fixed_new()
+	let expected8=b"\xe8\x50\x52\x4f\xc8\xff\xe4\xf8"
+	if not ibx_fill(edit state: state.as_mut_slice(), edit dst: dst8.as_mut_slice()): return false
+	for i in 0..<8:
+		if dst8[i]!=expected8[i]: return false
+	var dst16: FixedArray[u8, 16]=fixed_new()
+	let expected16=b"\x97\x0e\xdd\x02\xd1\xbe\x9a\x86\x55\xc4\x48\x21\x51\xcb\xd5\x1a"
+	if not ibx_fill(edit state: state.as_mut_slice(), edit dst: dst16.as_mut_slice()): return false
+	for i in 0..<16:
+		if dst16[i]!=expected16[i]: return false
+	var dst65: FixedArray[u8, 65]=fixed_new()
+	let expected65=b"\x11\x7b\x9a\x7a\xe2\x96\x85\xb5\x31\x57\x19\xef\xba\x76\x4f\x3d\xb3\xc6\x31\xc9\x62\xa6\x24\xb9\x18\xc3\x64\x6e\xec\x7e\x0f\x6b\xb7\x82\xb4\xb9\x8c\x03\x87\x72\x45\xe7\x7a\x8a\x5e\xa4\xb1\x7c\x19\x5e\xbf\xcc\xc4\x4e\x67\x8a\xd5\x30\x05\x8d\x7d\x42\x4d\x49\x9b"
+	if not ibx_fill(edit state: state.as_mut_slice(), edit dst: dst65.as_mut_slice()): return false
+	for i in 0..<65:
+		if dst65[i]!=expected65[i]: return false
+	return true
+@export_abi
+pub fn test_ibx_console() -> bool:
+	facets no_gc, fuel
+	if ibx_console(left: 65517, level: 1, msg: 0)!=65511: return false
+	if ibx_console(left: 65517, level: 1, msg: 10)!=65501: return false
+	if ibx_console(left: 65517, level: 1, msg: 65510)!=1: return false
+	if ibx_console(left: 65517, level: 1, msg: 65511)!=0: return false
+	if ibx_console(left: 65517, level: 1, msg: 65512)!=18446744073709551615: return false
+	if ibx_console(left: 65517, level: 3, msg: 0)!=65511: return false
+	if ibx_console(left: 65517, level: 3, msg: 10)!=65501: return false
+	if ibx_console(left: 65517, level: 3, msg: 65510)!=1: return false
+	if ibx_console(left: 65517, level: 3, msg: 65511)!=0: return false
+	if ibx_console(left: 65517, level: 3, msg: 65512)!=18446744073709551615: return false
+	if ibx_console(left: 65517, level: 4, msg: 0)!=65510: return false
+	if ibx_console(left: 65517, level: 4, msg: 10)!=65500: return false
+	if ibx_console(left: 65517, level: 4, msg: 65510)!=0: return false
+	if ibx_console(left: 65517, level: 4, msg: 65511)!=18446744073709551615: return false
+	if ibx_console(left: 65517, level: 4, msg: 65512)!=18446744073709551615: return false
+	if ibx_console(left: 65517, level: 5, msg: 0)!=65509: return false
+	if ibx_console(left: 65517, level: 5, msg: 10)!=65499: return false
+	if ibx_console(left: 65517, level: 5, msg: 65510)!=18446744073709551615: return false
+	if ibx_console(left: 65517, level: 5, msg: 65511)!=18446744073709551615: return false
+	if ibx_console(left: 65517, level: 5, msg: 65512)!=18446744073709551615: return false
+	var dst: FixedArray[u8, 2]=fixed_new()
+	if ibx_entropy(bytes: b"\x00\xac\x5c", offset: 1, edit dst: dst.as_mut_slice())!=2: return false
+	return dst[0]==172 and dst[1]==92

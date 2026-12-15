@@ -22,7 +22,7 @@ fn lc_gap_sum(px,fraction: f64, inner_width: i32, count: i64, high: i64, low: u6
 	facets no_gc
 	let n=i64_to_f64(count)
 	let rest=px*64.0*n+fraction*(i32_to_f64(inner_width)*n)
-	let integral=floor_f64(rest)
+	let integral=lc_floor(rest)
 	var carry: u64=0
 	if rest!=integral and (rest-integral)+part>=1.0: carry=1
 	var hi: i64=0
@@ -33,10 +33,13 @@ fn lc_gap_sum(px,fraction: f64, inner_width: i32, count: i64, high: i64, low: u6
 			hi=9223372036854775807
 			lo=18446744073709551615
 		else:
-			hi=f64_to_i64_sat(floor_f64(integral/scale))
+			hi=f64_to_i64_sat(lc_floor(integral/scale))
 			let delta=integral-i64_to_f64(hi)*scale
 			if delta>=0.0:
-				lo=f64_to_u64_sat(delta)
+				if delta>=9223372036854775808.0:
+					lo=as_u64(f64_to_i64_sat(delta-9223372036854775808.0))|9223372036854775808
+				else:
+					lo=as_u64(f64_to_i64_sat(delta))
 	else:
 		let value=f64_to_i64_sat(integral)
 		lo=as_u64(value)
@@ -81,3 +84,10 @@ fn lc_offset(advance: u64, count,index: u32) -> i32:
 	let raw=(advance*as_u64(index)+as_u64(count/2))/as_u64(count)
 	if raw>2147483647: return LU_MAX
 	return as_i32(raw)
+
+fn lc_floor(x: f64) -> f64:
+	facets no_gc
+	if x>=9223372036854775808.0 or x<=-9223372036854775808.0: return x
+	let t=i64_to_f64(f64_to_i64_sat(x))
+	if t>x: return t-1.0
+	return t

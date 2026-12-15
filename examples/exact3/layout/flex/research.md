@@ -49,3 +49,23 @@ quotient split it was +64.92% [+63.42, +65.14]. Duplicate Rust was −0.02%
 median interval under independent continuous observations. Shared-host
 scheduling can violate that assumption. Inlining and FFI costs differ.
 Keep Rust. No new integer type is justified by this slice.
+
+## Alignment
+
+[observed] Instrumentation at the seven alignment entries observed 6,713
+distinct inputs. The answer binary compiled the original private module
+from the pin with Cargo's stock artifacts. Prefix, keyword, cross, static
+and placement vectors total 8,569, of which 5,073 are Packing::before.
+One early seed changing single-item SpaceBetween to return free survived
+a sample limited to the first and last 256 cases. Running every affected
+case rejected it in 14 blocks. Keep the whole group for each seed.
+
+[observed] The [second comparison](oracle/alignment.csv) includes mixed
+offsets on 64 scans of prepacked rows. K took 388,938 ns at the median,
++47.74% [47.03, 48.50] against shipping Rust, +19.36% [18.85, 23.69]
+against the quotient control. Duplicate Rust varied −0.08% [−0.21, 0.10].
+The prefix comparison was noisier (control interval −45.77% to −0.02%).
+The offset inputs occupy 243,504 bytes. No kernel heap storage. The Rust
+baseline decodes the packing tag in the loop, which may overstate normal
+stock costs. The K call crosses the generated ABI. Keep the arithmetic
+and direction masks, retain Rust in production. The current syntax suffices.

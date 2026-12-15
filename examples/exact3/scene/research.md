@@ -192,3 +192,13 @@ requires a scene test failure with sanitizer output. The dedicated
 misuse tests can catch an out-of-bounds trap as well as a wrong value.
 The check driver validates the ledger and links each rung 2 row to
 its replay groups and tested modules before invoking Cargo integration.
+
+## Audit after the compiler update
+
+Scanned both joins for unknown calls, duplicate names, eq_at, f32, arena
+construction and Slice[i64]. None were present. oracle/audit.py checks the
+restricted vocabulary on every run. The pair replay alone has a 28,000
+byte local plus two shape buffers and traversal scratch in callees. Reserve
+1 MiB in both Wasm builds. Run the entire recorded replay on Wasm including
+the large row-pair fixture. Snapshot 002 now supplies codec and text,
+with the earlier base smoke tests retained separately in the oracle.
