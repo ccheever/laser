@@ -54,8 +54,8 @@ the carrier URL, concatenated framed names, then asset path and content
 pairs. The Rust publication owner applies those pairs. It still owns the
 manifest, plan traversal and predicate, Contract compilation, diagnostic
 conversion, region selection, census callbacks and world fallback. The
-test bridge retains the original WRAPPER constant. K has the same bytes
-in assets.lsrk. See [research](research.md) for limits and missed cases.
+test bridge evaluates K once for the WRAPPER constant and compares it
+with the original declaration. See [research](research.md) for limits and missed cases.
 
 ## Reproduction
 
@@ -81,6 +81,6 @@ map-body.rs against generated declarations. K checks the resulting Wasm.
 | ./check.sh bench | Seven paired samples of 500 viewport turns on mutation.js |
 
 The handwritten adapter has 436 Rust lines including the wire encoder.
-The remaining oracle and benchmark programs have 1,336 lines of Rust,
+The remaining oracle and benchmark programs have 1,355 lines of Rust,
 Python and JavaScript. These totals exclude generated bindings, vectors,
 K tests, shell entry point and logs. None counts as ported Rust.

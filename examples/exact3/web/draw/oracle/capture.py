@@ -3,7 +3,7 @@ import collections, json, os, re, shutil, subprocess
 from pathlib import Path as P
 
 def collect(work,stage,run):
-    from integrate import focus, offline
+    from integrate import focus, offline, expected_cases
     rust=P(os.environ['RUST_TREE'])
     tree=work/'linked'
     if not tree.exists():
@@ -71,6 +71,8 @@ def collect(work,stage,run):
         unique.add('\t'.join(row[1:]))
     stage.update(passed=passed,observed=dict(sorted(seen.items())),calls=len(rows),unique=len(unique))
     (work/'test-cases.tsv').write_text('\n'.join(sorted(unique))+'\n')
+    missing=expected_cases()-set(seen)
+    assert not missing, sorted(missing)
     print('Rust calls',len(rows),'unique',len(unique),'cases',len(seen),flush=True)
     (src/'draw_capture.rs').unlink()
     return sorted(unique)

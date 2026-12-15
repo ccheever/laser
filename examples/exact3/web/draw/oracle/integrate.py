@@ -40,7 +40,9 @@ def prepare(work,tree,run):
     source=(orig/'drawing.rs').read_text()
     tests=source[source.index('const TURN_HOOKS'):source.index('pub(crate) fn turn')]+source[source.index('#[test]'):]
     tests='#[cfg(test)]\nmod hooks {\nuse super::turn;\n'+tests+'}\n'
-    wrapper=source[source.index('pub(crate) const WRAPPER'):source.index('const STYLE')]
+    run('rustc','--edition=2021','-O','oracle/wrapper.rs','-L',work,'-lstatic=webdraw','-o',work/'wrapper')
+    wrapper=run(work/'wrapper')
+    assert wrapper==source[source.index('pub(crate) const WRAPPER'):source.index('const STYLE')]
     (src/'drawing.rs').write_text(wrapper+P('oracle/adapter/drawing.rs').read_text()+tests)
     (src/'drawing_module.rs').unlink(missing_ok=True)
     shutil.copy('oracle/adapter/layout.rs',src/'drawing_layout.rs')
@@ -116,7 +118,7 @@ def integrate(work,stage,run,clean,focused_only=False):
                          for key in ('passed','failed','ignored')}
     return stage['complete']
 
-def verify_trace(stage):
+def expected_cases():
     tests=P(os.environ['RUST_TREE'])/'web/tests'
     names=set()
     for prefix,file in [('drawing_regressions::','caltrain-home/drawing_regressions.rs'),
@@ -125,6 +127,10 @@ def verify_trace(stage):
             r'(?m)^#\[test\]\n(?:#\[[^\n]*\]\n)*fn (\w+)\(', (tests/file).read_text()))
     names.add('drawing::hooks::seeded_drawing_hooks_refuse_a_missing_or_duplicate_anchor')
     assert len(names)==20, sorted(names)
+    return names
+
+def verify_trace(stage):
+    names=expected_cases()
     entries=set('web_draw_'+name for name in
                 'admits any_surface can_share_data children codes enabled file module on_route request runtime select_calls selected turn'.split())
     entries.update(('web_drawing_emit','web_layout_rust'))

@@ -248,4 +248,4 @@ finally:
     if mode in ('cases','focused','linked'):
         P(mode+'-results.json').write_text(json.dumps(evidence,indent=2)+'\n')
     if mode in ('check','vectors'):
-        P('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+        P('evidence.json' if mode=='check' else 'vectors-results.json').write_text(json.dumps(evidence,indent=2)+'\n')
