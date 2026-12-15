@@ -181,3 +181,62 @@ and modes gave 1,798 approvals and 1,040 residuals on each target.
 The 264,782-byte Wasm module passed 189 embed calls. The ten-group,
 nine-group and eight-group failures are in [NOTES.md](NOTES.md).
 These wider assembly probes are separate from check.sh.
+
+The first STEER integration with the sibling assembly passed 1,037 web
+tests including the previously separate doctest. The 47 failures and
+250 ignored tests were unchanged. The set of failures matched the
+original Rust reruns exactly. All seven chunk tests and all seven bake
+tests passed. The routes result was 84 passed, seven failed and 21
+ignored. Those seven failures matched the original control too.
+Cargo ran every suite even though the mutation worker later propagated
+the equivalent-edit exit status when the driver collected its result.
+
+The new JS sample initially left eleven changes undetected. Exact slash
+and compound token spans, arrow scope ends and parameter refusals caught
+all eleven in a fresh campaign. The current unmodified test inputs are
+recorded in 316 Rust rows, including the constant tuple, and the original
+source ceiling is checked separately.
+
+## Final differential rerun
+
+The corrected aggregate run reproduced 316 Rust rows and passed 331
+tests on native O3, ASan/UBSan, Pilot and wasm32 without exhausting fuel.
+The release build including the sibling modules approved 633 sites and
+retained 376 runtime checks. The Wasm binary was 92,946 bytes. The eleven
+simultaneous mutations caused 102 failing tests. All eight early-return
+bypasses disagreed with the Rust oracle. The native generators matched
+one million ratchet calls, seven million policy calls and three million
+closure calls. Closure results apply only to the supported fragment.
+
+The aggregate mutation pass rejected 65 of 66 ratchet seeds and all 40
+each in closure, documents, JS and policy, for 225 of 226 total. The
+tool reported zero timeouts. The remaining ratchet expression is
+equivalent because both the scaled byte count and denominator constant
+are multiples of 25. The other three entries in mutation-survivors.tsv
+describe earlier samples. Line numbers for the lexer were updated after
+its extension.
+
+## Integration refresh
+
+During the Cargo rerun the integration merge at 74a884c05 changed the
+lead's join script. No group K, shared types or Rust sources changed.
+The aggregate evidence records the two-group assembly it actually ran
+before that merge. [The latest join report](oracle/joined.json) records
+the new script's pair and seven-group checks. The new pair verifies
+1,100 sites and retains 736. The wider build approves 5,012 and retains
+2,546. Each native and Wasm export table contains the 13 chunk functions.
+The 34-group assembly still fails in other groups as documented in NOTES.
+
+## Final integration result
+
+The corrected aggregate command completed all stages and exited 1. Its
+88 unfiltered web summaries include the passing doctest. The result was
+1,037 passed, 47 failed and 250 ignored with all seven chunk tests passing.
+The bake dependent passed seven tests. Routes passed 84, failed seven
+and ignored 21. A set comparison of the final failures with the earlier
+unmodified Rust logs found no additions or omissions for either package.
+The original web control selected only those 47 names. Its exact invocation
+and the route control are preserved in the earlier evidence at 54f13b643.
+The current [evidence](evidence.json) contains the freshly measured results,
+including each failing name and diagnostic excerpt. The group remains at
+rung 2. The repository checks passed, including 22 budget tests.

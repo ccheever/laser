@@ -1,4 +1,6 @@
 fn encode_loans(state: &mut EncodeState<'_>, replay: &mut Replay) -> bool {
+    let atlas_base = gp_driver::gp_atlas_base(state.slot, state.dim).unwrap();
+    assert_ne!(atlas_base, u32::MAX);
     let mut atlas = ByteLoan::default();
     let mut instances = ByteLoan::default();
     let mut steps = StepLoan::default();
@@ -11,7 +13,7 @@ fn encode_loans(state: &mut EncodeState<'_>, replay: &mut Replay) -> bool {
             staging,
             atlas.end,
             steps.count,
-            state.slot * state.dim * state.dim / 2,
+            atlas_base,
             tiles.len() as u32,
         ]);
         if let Some(s) = b.spans.as_slice().first() {

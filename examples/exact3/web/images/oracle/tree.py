@@ -34,6 +34,7 @@ pub(crate) fn set_image_test_flags(w:&mut Worlds,flags:u32){
     assert len(inputs)==6,len(inputs)
     values=','.join('r#"'+s+'"#' for s in inputs)
     assets.write_text(assets.read_text()+'\n'+Path('oracle/adapter/plan.rs').read_text()+
+        "\nimpl ImagePlan<'_, '_> {\n"+Path('oracle/value.rs').read_text()+'}\n'+
         '\nconst INPUTS:&[&str]=&['+values+'];\n'+Path('oracle/walk.rs').read_text())
     target=work/'fixtures.tsv'
     flow=work/'flow.tsv'

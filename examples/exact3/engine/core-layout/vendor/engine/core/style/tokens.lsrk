@@ -1,0 +1,159 @@
+// The high property bit identifies custom declarations. A caller
+// supplies them in cascade order. Both direct values and fallbacks
+// use the same fixed-width row. A zero value tag means absent.
+record CoreLocalToken:
+	id: u32
+	state: u32
+	start: u32
+	target: u32
+	value: CoreStyleValue
+
+fn core_token_read(tokens: Arena[CoreStyleEntry], id: u32) -> CoreStyleValue:
+	facets no_gc, fuel
+	let pos=core_token_lower(tokens:, id:)
+	if pos==tokens.len or tokens.at(pos).id!=id: return core_style_none()
+	return tokens.at(pos).value
+
+fn core_token_winners(input: Arena[CoreStyleRule], edit local: Arena[CoreLocalToken], edit work: u64) -> bool:
+	facets no_gc, fuel
+	var order: Arena[CoreStyleIndex]=arena_new(0)
+	let n=input.len
+	for i in 0..<n:
+		let key=as_u64(input.at(i).property&32767)
+		if not order.push(CoreStyleIndex(key:, ordinal: i)): return false
+	if not core_style_rank_sort(edit entries: order, edit work:): return false
+	for i in 0..<n:
+		let e=order.at(i)
+		if i+1<n and e.key==order.at(i+1).key: continue
+		let r=input.at(e.ordinal)
+		var state: u32=2
+		if r.form==10: state=0
+		if not local.push(CoreLocalToken(id: as_u32(e.key), state:, start: 0, target: r.token, value: r.value)): return false
+	return true
+
+fn core_token_search(local: Arena[CoreLocalToken], id: u32, edit work: u64) -> u32:
+	facets no_gc, fuel
+	var lo: u32=0
+	var hi=local.len
+	while lo<hi:
+		work+=1
+		let mid=lo+(hi-lo)/2
+		let k=local.at(mid).id
+		if k==id: return mid
+		if k<id:
+			lo=mid+1
+		else:
+			hi=mid
+	return local.len
+
+// Each winner has at most one outgoing edge. State 0 is fresh,
+// 1 is active at a known path index, and 2 has a final value.
+// Invalidate a cycle before consulting any caller fallback.
+fn core_token_walk(edit local: Arena[CoreLocalToken], parent: Arena[CoreStyleEntry], edit work: u64) -> bool:
+	facets no_gc, fuel
+	var path: Arena[u32]=arena_new(0)
+	let n=local.len
+	for i in 0..<n:
+		var at=i
+		var resolved=core_style_none()
+		while at<n:
+			work+=1
+			var row=local.at(at)
+			if row.state==2:
+				resolved=row.value
+				break
+			if row.state==1:
+				while path.len>row.start:
+					work+=1
+					let index=path.at(path.len-1)
+					var cyclic=local.at(index)
+					cyclic.state=2
+					cyclic.value=core_style_none()
+					local[index]=cyclic
+					path.pop()
+				break
+			row.state=1
+			row.start=path.len
+			local[at]=row
+			if not path.push(at): return false
+			at=core_token_search(local:, id: row.target, edit work:)
+			if at==n: resolved=core_token_read(tokens: parent, id: row.target)
+		while path.len>0:
+			work+=1
+			let index=path.at(path.len-1)
+			var caller=local.at(index)
+			if resolved.tag==0: resolved=caller.value
+			caller.value=resolved
+			caller.state=2
+			local[index]=caller
+			path.pop()
+	return true
+
+fn core_token_merge(local: Arena[CoreLocalToken], parent: Arena[CoreStyleEntry], edit tokens: Arena[CoreStyleEntry], edit work: u64) -> bool:
+	facets no_gc, fuel
+	let n=local.len
+	let inherited=core_token_lower(tokens: parent, id: 32768)
+	var pos: u32=0
+	for i in 0..<n:
+		let row=local.at(i)
+		while pos<inherited and parent.at(pos).id<row.id:
+			work+=1
+			if not tokens.push(parent.at(pos)): return false
+			pos+=1
+		if pos<inherited and parent.at(pos).id==row.id: pos+=1
+		if not tokens.push(CoreStyleEntry(id: row.id, value: row.value)): return false
+	while pos<inherited:
+		if not tokens.push(parent.at(pos)): return false
+		pos+=1
+	return true
+
+fn core_resolve_tokens(input: Arena[CoreStyleRule], parent: Arena[CoreStyleEntry], edit tokens: Arena[CoreStyleEntry], edit work: u64) -> u32:
+	facets no_gc, fuel
+	var local: Arena[CoreLocalToken]=arena_new(0)
+	if not core_token_winners(input:, edit local:, edit work:): return CORE_ALLOCATION_REFUSED
+	if not core_token_walk(edit local:, parent:, edit work:): return CORE_ALLOCATION_REFUSED
+	let before=tokens.len
+	if not core_token_merge(local:, parent:, edit tokens:, edit work:):
+		while tokens.len>before:
+			tokens.pop()
+		return CORE_ALLOCATION_REFUSED
+	return CORE_OK
+
+// Seven words per declaration (key, form, variable and four value
+// words). The parent and output are sorted five-word token rows.
+@export_abi
+pub fn core_style_tokens_export(src, parent: Slice[u32], edit dst: Slice[u32], edit steps: Slice[u64]) -> u64:
+	facets no_gc, fuel
+	if src.len%7!=0 or parent.len%5!=0 or steps.len==0: return core_sir_abi_result(CORE_MALFORMED_STYLE)
+	var input: Arena[CoreStyleRule]=arena_new(0)
+	var base: Arena[CoreStyleEntry]=arena_new(0)
+	var tokens: Arena[CoreStyleEntry]=arena_new(0)
+	let count=src.len/7
+	for i in 0..<count:
+		let at=i*7
+		var r=core_sir_blank()
+		if src[at]>=32768: return core_sir_abi_result(CORE_MALFORMED_STYLE)
+		r.property=32768+src[at]
+		r.form=src[at+1]
+		r.token=src[at+2]
+		r.value=CoreStyleValue(tag: src[at+3], a: src[at+4], b: src[at+5], c: src[at+6])
+		if not input.push(r): return core_sir_abi_result(CORE_ALLOCATION_REFUSED)
+	let old=parent.len/5
+	for i in 0..<old:
+		let at=i*5
+		let v=CoreStyleValue(tag: parent[at+1], a: parent[at+2], b: parent[at+3], c: parent[at+4])
+		if not base.push(CoreStyleEntry(id: parent[at], value: v)): return core_sir_abi_result(CORE_ALLOCATION_REFUSED)
+	var work: u64=0
+	let code=core_resolve_tokens(input:, parent: base, edit tokens:, edit work:)
+	steps[0]=work
+	if code!=0: return core_sir_abi_result(code)
+	let n=tokens.len
+	if n>dst.len/5: return core_sir_abi_result(CORE_ALLOCATION_REFUSED)
+	for i in 0..<n:
+		let row=tokens.at(i)
+		dst[i*5]=row.id
+		dst[i*5+1]=row.value.tag
+		dst[i*5+2]=row.value.a
+		dst[i*5+3]=row.value.b
+		dst[i*5+4]=row.value.c
+	return as_u64(n)*5

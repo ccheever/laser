@@ -26,6 +26,19 @@ marks publication, bit 1 marks the document. Only the census owner commits
 rows. Its current standalone input uses inline bytes and one call per
 document. Borrow the current published document ID for cache replay.
 
-The plan's baked_site and active dependency queries and the publication
-prepare_checked entry still need K providers. Keep the Rust adapter
+web_census_claims now consumes the facts group's web_plan_baked_path.
+It uses immutable node pairs, region rows and arm IDs. The active dependency
+queries and publication prepare_checked entry still need K providers. Keep the Rust adapter
 confined to the oracle until those owners land.
+
+The full index web_census_entries consumes one immutable event log. Tags
+0 and 1 handle wants and records, 4 resets the current document, and 5
+and 6 let the cache replay destinations separately. The three views
+return first-occurrence ordinals sorted by key then class. This avoids
+loss of arbitrary classes when another group needs the publication map.
+The linked experiment still reads the shared Rust maps.
+
+For diagnostics, pass the plan's per-node binding or handler ids in row
+order to web_census_owner, with exclusive end offsets. Use the same
+convention for web_census_replacements over per-binding hatch kinds.
+Apply the returned one-based substitutions only after success.

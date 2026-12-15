@@ -69,3 +69,34 @@ pub(crate) fn folded(name: &str, value: &str, tokens: &[(String, String)]) -> Op
         dst.resize(2 * dst.len() + 1, 0);
     }
 }
+
+pub(crate) fn helper_literal(e: &Expr, tokens: &[(String, String)]) -> Option<Expr> {
+    let (kind, value) = match e {
+        Expr::Str(s, _) => (1, s.as_bytes()),
+        Expr::Template(..) => (2, &[][..]),
+        _ => (0, &[][..]),
+    };
+    let data = cl_ffi::pairs(tokens.iter().map(|(k, v)| (k.as_str(), v.as_str())));
+    let mut dst = vec![0; value.len()];
+    let mut site = vec![0; 1 + tokens.len()];
+    loop {
+        let action =
+            cl_ffi::cl_motion_helper_literal(kind, value, &data, &mut dst, &mut site).unwrap();
+        match action {
+            u64::MAX => dst.resize(2 * dst.len() + 1, 0),
+            0 => return None,
+            1 => {
+                let mut out = e.clone();
+                let mut sites = Vec::new();
+                rewrite(&mut out, tokens, &mut sites);
+                return (!sites.is_empty()).then_some(out);
+            }
+            _ => {
+                let Expr::Str(_, span) = e else {
+                    unreachable!()
+                };
+                return Some(Expr::Str(cl_ffi::string(dst, action as u32), *span));
+            }
+        }
+    }
+}

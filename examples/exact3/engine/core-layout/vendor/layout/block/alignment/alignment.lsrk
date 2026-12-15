@@ -1,0 +1,52 @@
+fn lb_ac_word(r: Slice[u8],i: u32) -> u32:
+	return r.read_u32_le(4*i)
+fn lb_ac_unit(r: Slice[u8],i: u32) -> i32:
+	return as_i32(lb_ac_word(r:,i:))
+
+fn lb_alignment_new(mode: u32) -> u32:
+	if mode==LA_ALIGN_CONTENT_END or mode==LA_ALIGN_CONTENT_FLEX_END: return 1
+	if mode==LA_ALIGN_CONTENT_CENTER or mode==LA_ALIGN_CONTENT_SPACE_AROUND or mode==LA_ALIGN_CONTENT_SPACE_EVENLY: return 2
+	return 0
+
+fn lb_alignment_active(divisor: u32) -> bool:
+	return divisor!=0
+
+fn lb_alignment_begin(divisor: u32,free: i32) -> i32:
+	if not lb_alignment_active(divisor:) or free<=0: return 0
+	return free/as_i32(divisor)
+
+// One child, pending position (including its containing block), or
+// coordinate. A line service may respond exhausted on the same call.
+fn lb_alignment_step(r: Slice[u8],edit d: Slice[u32]) -> void:
+	let shift=lb_ac_unit(r:,i: 1)
+	let child=lb_ac_word(r:,i: 2)
+	let pending=lb_ac_word(r:,i: 4)
+	d[1]=child
+	d[2]=pending
+	if child<lb_ac_word(r:,i: 3):
+		d[0]=1
+		d[1]=child+1
+		d[3]=as_u32(lu_add(a: lb_ac_unit(r:,i: 6),b: shift))
+	else if pending<lb_ac_word(r:,i: 5):
+		d[0]=2
+		d[2]=pending+1
+		d[3]=as_u32(lu_add(a: lb_ac_unit(r:,i: 7),b: shift))
+		if lb_ac_word(r:,i: 10)!=0:
+			d[4]=1
+			d[5]=as_u32(lu_add(a: lb_ac_unit(r:,i: 8),b: shift))
+	else if lb_ac_word(r:,i: 11)!=0 and lb_ac_word(r:,i: 9)==0:
+		d[0]=3
+		return
+	else if lb_ac_word(r:,i: 9)==2: d[0]=4
+	else:
+		if lb_ac_word(r:,i: 12)!=0: d[6]=as_u32(lu_add(a: lb_ac_unit(r:,i: 13),b: shift))
+		if lb_ac_word(r:,i: 14)!=0: d[7]=as_u32(lu_add(a: lb_ac_unit(r:,i: 15),b: shift))
+		let y=lb_ac_unit(r:,i: 16)
+		let height=lb_ac_unit(r:,i: 17)
+		let bottom=lu_add(a: lu_add(a: y,b: height),b: shift)
+		let top=lb_min(a: lu_add(a: y,b: shift),b: 0)
+		d[8]=as_u32(top)
+		d[9]=as_u32(lu_sub(a: bottom,b: top))
+		d[10]=lb_ac_word(r:,i: 18)
+		return
+	d[11]=1

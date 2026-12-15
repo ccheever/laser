@@ -18,3 +18,9 @@ if delay<1000:	if delay<=1000:
 b"http://127.0.0.1"	b"http://127.0.0.2"
 m[39]=as_u64(1)	m[39]=as_u64(6)
 if op==9 and i==OA_FORM:	if op>=9 and i==OA_FORM:
+nanos>4294967295	nanos>4294967296
+r[6]>3: return false	r[6]>4: return false
+m[48]==1 and m[59]!=0 and oa_ready(m)==0	m[48]==1 and oa_ready(m)==0
+(seen&45)!=45	(seen&13)!=13
+if ev==7 and (field==1 or field==4)	if ev==7 and (field==1 or field==4 or field==2)
+if pc<=83:	if pc<83:

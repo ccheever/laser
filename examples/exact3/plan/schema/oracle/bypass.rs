@@ -43,31 +43,52 @@ fn main() {
             api::omit($target);
             let rejected = catch_unwind(AssertUnwindSafe(&mut compare)).is_err();
             api::omit("");
+            api::alter($target);
+            let changed = catch_unwind(AssertUnwindSafe(&mut compare)).is_err();
+            api::alter("");
             std::panic::set_hook(hook);
+            assert!(
+                changed,
+                "discarded K answer {} in {}",
+                $target,
+                stringify!($actual)
+            );
             assert!(rejected, "skipped {}", $target);
             checked.push(stringify!($actual));
         }};
     }
     let v = json!({"opcodes":[{}],"tables":[{"A":1,"_p":2}]});
     check!(
-        "value_digest",
+        "cells_digest",
         bridge::digest(v.clone()),
         digest::digest(v.clone())
     );
     check!(
-        "value_digest",
+        "cells_digest",
         bridge::core_abi_digest(v.clone()),
         digest::core_abi_digest(v.clone())
     );
     check!(
-        "value_digest",
+        "cells_digest",
         bridge::table_digest(&v["tables"][0], &v["opcodes"]),
         digest::table_digest(&v["tables"][0], &v["opcodes"])
     );
     check!(
         "generate",
-        generate_source(include_bytes!("format.json")),
+        generate_source(include_bytes!("format.json")).0,
         include_bytes!("compat.rs").to_vec()
+    );
+    let input = include_bytes!("format.json");
+    let original: serde_json::Value = serde_json::from_slice(input).unwrap();
+    check!(
+        "digest",
+        table_digest(input, 0),
+        digest::table_digest(&original["tables"][0], &original["opcodes"])
+    );
+    check!(
+        "unquote",
+        generate_source(input).1.tables[0].name.clone(),
+        original["tables"][0]["name"].as_str().unwrap()
     );
     check!("pascal", pascal("ɷ_x"), "꟝X");
     check!("icon_path", icon_path("icons", "path"), true);
@@ -77,9 +98,13 @@ fn main() {
         true
     );
     check!("width", codec_width(&Codec::U16), 2);
-    let table: Table =
-        serde_json::from_value(json!({"name":"t","fields":[{"name":"n","codec":"u32"}]})).unwrap();
-    check!("row_width", row_width(&table), 4);
+    let table = generate_source(input).1.tables.remove(0);
+    let first_width = table
+        .fields
+        .iter()
+        .map(|f| codec_width(&parse_codec(&f.codec)))
+        .sum::<usize>();
+    check!("row_width", row_width(&table), first_width);
     check!("wire", host::wire(2, 3), Some(2));
     check!("span", host::span(1, 2, 3), 1..3);
     check!("span", host::indices(1, 2, 3), 1..3);

@@ -48,7 +48,7 @@ fn web_shapes_hooks(e: Slice[u32], t: Slice[u8], edit d: Slice[u8]) -> i64:
 
 fn web_shapes_match(s: Slice[u8], pos: u32, needle: Slice[u8]) -> bool:
 	facets fuel
-	return s.eq_at(pos, needle)
+	return pos<=s.len and needle.len<=s.len-pos and s.eq_at(pos, needle)
 
 // Inputs: grouping enabled, followed by parent, arm, order, in-list,
 // stringify, action, fast. Each property signature has one span.

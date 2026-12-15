@@ -1,0 +1,155 @@
+// Validation reuses comparison's line splitting, including CRLF and
+// the unterminated final line. Only the flat side drops lifted slots.
+fn dt_exp_lines(text: Slice[u8], first, stop: u32, flat: bool, edit spans: Slice[u64], count: u32) -> u32:
+	facets no_gc, fuel
+	var n=count
+	var p=first
+	while p<stop:
+		let pair=dt_compare_next(text:, start: p, stop:)
+		let end=as_u32(pair)
+		let line=text.tail(p).take(end-p)
+		if not dt_census_has(s: line, word: b"#") and not dt_census_has(s: line, word: b"ran "):
+			if not flat or dt_compare_project(line)!=0xffffffffffffffff:
+				spans[n]=(as_u64(p)<<32)|as_u64(end)
+				n+=1
+		p=as_u32(pair>>32)
+	return n
+
+fn dt_exp_diff(text: Slice[u8], a, b: Slice[u64], edit info: Slice[u64]) -> bool:
+	let at=dt_compare_diff(rust: text, lean: text, left: a, right: b)
+	if at==a.len and at==b.len: return false
+	info[0]=as_u64(at)
+	info[1]=as_u64(a.len)
+	info[2]=as_u64(b.len)
+	return true
+
+// Named metadata is recognized before splitting embedded lines. Later
+// non-ok notes replace earlier ones. An ok note never erases a failure.
+// info = discrepancy, left count, right count, diagnostic and type note.
+@export_abi
+pub fn dt_exp_verdict(text: Slice[u8], ends: Slice[u32], boundary: u32, runner: bool, edit left: Slice[u64], edit comp: Slice[u64], edit other: Slice[u64], edit info: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	requires left.len>=text.len
+	requires comp.len>=text.len
+	requires other.len>=text.len
+	requires info.len>=5
+	var err: u64=0
+	var structure: u64=0
+	var section: u32=0
+	var nl: u32=0
+	var nc: u32=0
+	var nr: u32=0
+	info[4]=0
+	for i in 0..<ends.len:
+		let start=dt_line_start(ends:, i:)
+		let end=ends[i]
+		let line=text.tail(start).take(end-start)
+		if i>=boundary:
+			nr=dt_exp_lines(text:, first: start, stop: end, flat: false, edit spans: other, count: nr)
+		else if dt_census_has(s: line, word: b"#expand-error "):
+			err=(as_u64(start+14)<<32)|as_u64(end)
+		else if dt_census_has(s: line, word: b"#struct "):
+			if not dt_census_eq(s: line.tail(8), word: b"ok"):
+				structure=(as_u64(start+8)<<32)|as_u64(end)
+		else if dt_census_has(s: line, word: b"#types "):
+			if not dt_census_eq(s: line.tail(7), word: b"ok"):
+				info[4]=(as_u64(start+7)<<32)|as_u64(end)
+		else if dt_census_eq(s: line, word: b"#flat"):
+			section=1
+		else if dt_census_eq(s: line, word: b"#comp"):
+			section=2
+		else if section==1:
+			nl=dt_exp_lines(text:, first: start, stop: end, flat: true, edit spans: left, count: nl)
+		else if section==2:
+			nc=dt_exp_lines(text:, first: start, stop: end, flat: false, edit spans: comp, count: nc)
+	if err!=0:
+		info[3]=err
+		return 1
+	if dt_exp_diff(text:, a: left.take(nl), b: comp.take(nc), edit info:): return 2
+	if runner and dt_exp_diff(text:, a: other.take(nr), b: comp.take(nc), edit info:): return 3
+	if structure!=0:
+		info[3]=structure
+		return 4
+	return 0
+
+@export_abi
+pub fn dt_lower_hex(bytes: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	requires bytes.len<=dst.len/2
+	for i in 0..<bytes.len:
+		dst[i*2]=base_hex_digit(n: as_u32(bytes[i])>>4, upper: false)
+		dst[i*2+1]=base_hex_digit(n: as_u32(bytes[i])&15, upper: false)
+	return bytes.len*2
+
+fn dt_lower_end(s: Slice[u8], pos: u32, sep: u8) -> u32:
+	var p=pos
+	while p<s.len and s[p]!=sep: p+=1
+	return p
+
+fn dt_lower_next(s: Slice[u8], p: u32) -> u32:
+	if p<s.len: return p+1
+	return p
+
+fn dt_lower_copy(s: Slice[u8], pos: u32, edit dst: Slice[u8]) -> u32:
+	for i in 0..<s.len: dst[pos+i]=s[i]
+	return pos+s.len
+
+fn dt_lower_mask(s: Slice[u8], pos: u32, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var n=pos
+	var quoted=false
+	for i in 0..<s.len:
+		if s[i]==96:
+			quoted=not quoted
+			if quoted: n=dt_lower_copy(s: b"`\xe2\x80\xa6`", pos: n, edit dst:)
+		else if not quoted:
+			dst[n]=s[i]
+			n+=1
+	return n
+
+fn dt_lower_ops(s: Slice[u8], pos: u32, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var n=pos
+	var i: u32=0
+	while i<=s.len:
+		let comma=base_find(s:, needle: b", ", start: i)
+		var end=s.len
+		if comma>=0: end=as_u32(comma)
+		let part=s.tail(i).take(end-i)
+		let side=dt_lower_end(s: part, pos: 0, sep: 32)
+		n=dt_lower_copy(s: part.take(side), pos: n, edit dst:)
+		dst[n]=32
+		n+=1
+		let at=dt_lower_next(s: part, p: side)
+		let until=dt_lower_end(s: part, pos: at, sep: 32)
+		n=dt_lower_copy(s: part.tail(at).take(until-at), pos: n, edit dst:)
+		if end==s.len: break
+		n=dt_lower_copy(s: b", ", pos: n, edit dst:)
+		i=end+2
+	return n
+
+@export_abi
+pub fn dt_lower_category(line: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	requires dst.len>=8
+	requires line.len<=(dst.len-8)/5
+	let tag_end=dt_lower_end(s: line, pos: 0, sep: 32)
+	let tag=line.take(tag_end)
+	let rest=line.tail(dt_lower_next(s: line, p: tag_end))
+	let k=dt_lower_end(s: rest, pos: 0, sep: 32)
+	let kind=rest.take(k)
+	let name=dt_lower_end(s: rest, pos: dt_lower_next(s: rest, p: k), sep: 32)
+	let msg=rest.tail(dt_lower_next(s: rest, p: name))
+	var n=dt_lower_copy(s: tag, pos: 0, edit dst:)
+	dst[n]=32
+	n=dt_lower_copy(s: kind.take(dt_lower_end(s: kind, pos: 0, sep: 45)), pos: n+1, edit dst:)
+	n=dt_lower_copy(s: b": ", pos: n, edit dst:)
+	if dt_census_eq(s: tag, word: b"BOTH"):
+		let at=base_find(s: line, needle: b": ", start: 0)
+		if at<0: return dt_lower_copy(s: msg, pos: n, edit dst:)
+		return dt_lower_mask(s: line.tail(as_u32(at)+2), pos: n, edit dst:)
+	if dt_census_eq(s: tag, word: b"STRUCT"):
+		let at=base_find(s: msg, needle: b": ", start: 0)
+		if at<0: return dt_lower_copy(s: msg, pos: n, edit dst:)
+		return dt_lower_ops(s: msg.tail(as_u32(at)+2), pos: n, edit dst:)
+	return dt_lower_mask(s: msg, pos: n, edit dst:)

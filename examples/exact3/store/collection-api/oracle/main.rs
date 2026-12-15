@@ -127,7 +127,7 @@ fn digests(seed: &mut u64) {
             .collect();
         let k = ffi::ca_digest_id(
             input.concat().as_bytes(),
-            &input.iter().map(|s| s.len() as u32).collect::<Vec<_>>(),
+            &input.iter().map(|s| u32::try_from(s.len()).unwrap()).collect::<Vec<_>>(),
         )
         .unwrap();
         let mut state = [0; 25];

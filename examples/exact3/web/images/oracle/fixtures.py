@@ -12,7 +12,9 @@ def fixtures(literal):
 def flows(literal):
     code=''
     for i,line in enumerate(Path('oracle/flow.tsv').read_text().splitlines()):
-        rows,text,answer=map(bytes.fromhex,line.split('\t'))
+        *fields,length=line.split('\t')
+        rows,text,answer=map(bytes.fromhex,fields)
+        assert len(answer)==int(length)
         code+=f'''
 pub fn test_web_images_flow_{i}() -> u32:
 	var dst: FixedArray[u8,4096]=fixed_new()
@@ -32,3 +34,14 @@ def cache(literal):
         args=[bytes.fromhex(raw),bytes.fromhex(name),digest.encode(),path.encode(),framed.encode()]
         data+=pack('<11I',*map(int,[bits,reads,size,count,retain,w,h]),*map(len,args[:4]))+b''.join(args)
     return Path('oracle/cache.lsrk').read_text()+'\npub fn test_web_images_stock_cache() -> u32:\n\treturn web_images_stock('+literal(data)+')\n'
+
+def resources(literal):
+    code=Path('oracle/resource.lsrk').read_text()
+    for i,line in enumerate(Path('oracle/resources.tsv').read_text().splitlines()):
+        data,words,text,want=line.split('\t')
+        if i%10==0:
+            if i: code+='\treturn 0\n'
+            code+=f'\npub fn test_web_images_resource_{i}() -> u32:\n'
+        s,w,t=[literal(bytes.fromhex(x)) for x in (data,words,text)]
+        code+=f'\tif web_images_resource_case(data: {s}, words: {w}, expected: {t}, want: {want})!=0: return {i+1}\n'
+    return code+'\treturn 0\n'

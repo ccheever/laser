@@ -1,0 +1,56 @@
+{
+  "transactions/axis.lsrk": {
+    "refused": 39,
+    "SURVIVED": 1
+  },
+  "transactions/debug.lsrk": {
+    "refused": 40
+  },
+  "transactions/declarations.lsrk": {
+    "refused": 40
+  },
+  "transactions/delta.lsrk": {
+    "refused": 39,
+    "SURVIVED": 1
+  },
+  "transactions/diff.lsrk": {
+    "refused": 39,
+    "SURVIVED": 1
+  },
+  "transactions/edits.lsrk": {
+    "refused": 38,
+    "SURVIVED": 2
+  },
+  "transactions/file.lsrk": {
+    "refused": 40
+  },
+  "transactions/history.lsrk": {
+    "refused": 35,
+    "SURVIVED": 5
+  },
+  "transactions/retention.lsrk": {
+    "refused": 38,
+    "SURVIVED": 2
+  },
+  "transactions/revert.lsrk": {
+    "refused": 39,
+    "SURVIVED": 1
+  },
+  "transactions/session.lsrk": {
+    "refused": 40
+  },
+  "transactions/shape.lsrk": {
+    "refused": 38,
+    "SURVIVED": 2
+  },
+  "transactions/synthetic.lsrk": {
+    "refused": 40
+  },
+  "transactions/union.lsrk": {
+    "refused": 36,
+    "SURVIVED": 4
+  },
+  "transactions/versions.lsrk": {
+    "refused": 40
+  }
+}

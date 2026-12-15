@@ -358,4 +358,90 @@ fn reference_boundaries() {
     }
     let max = format!("__RCs{}3std", base62(u64::MAX));
     record(1, max.as_bytes(), 0, 0, &named(&max));
+    // lYGhA16ahyf is u64::MAX before the disambiguator's final +1.
+    for digits in ["lYGhA16ahyf", "lYGhA16ahyg"] {
+        let s = format!("__RCs{digits}_3std");
+        let answer = named(&s);
+        assert!(answer.is_empty());
+        record(1, s.as_bytes(), 0, 0, &answer);
+    }
+}
+
+#[test]
+fn ordered_ceilings() {
+    let measured: Ledger = [
+        ("".into(), 0),
+        ("a".into(), 1),
+        ("aa".into(), 3),
+        ("ab".into(), 5),
+        ("resource:É".into(), 8),
+        ("swift:Transport".into(), 13),
+        ("swift:Vectors".into(), 21),
+        ("中".into(), 34),
+    ]
+    .into();
+    let recorded: Ledger = [
+        ("".into(), 0),
+        ("ab".into(), 4),
+        ("resource:É".into(), 8),
+        ("swift".into(), 34),
+        ("中".into(), 33),
+        ("🌲".into(), u64::MAX),
+    ]
+    .into();
+    let exe = executable_bytes(&measured);
+    let total = measured.values().sum();
+    let grouped = components(&measured);
+    check("app", &measured, &recorded, exe, total);
+    check("app", &measured, &grouped, exe, total);
+    check("app", &Ledger::new(), &recorded, 0, 0);
+}
+
+#[test]
+fn wrapping_link_and_ledger_totals() {
+    for extra in [0, 1, 2] {
+        let map = format!(
+            "# Object files:\n[1] /t/a.o\n# Symbols:\n0\t0xFFFFFFFFFFFFFFFF\t[1] _a\n0\t0x{extra}\t[1] _b\n"
+        );
+        let _ = of_link_map(map.as_bytes(), 5);
+        let _ = of_link_map(map.as_bytes(), u64::MAX);
+        let rows: Ledger = [
+            ("swift:A".into(), u64::MAX),
+            ("swift:B".into(), extra),
+        ]
+        .into();
+        let grouped = components(&rows);
+        let exe = executable_bytes(&rows);
+        check("app", &rows, &grouped, exe, exe);
+        check("app", &rows, &Ledger::new(), 5, 5);
+
+        let mut raw = String::from("# Symbols:\n");
+        for symbol in ["__RC3std", "__RIC1xNvC3std0E", "__RIC1xC3stdE", "__R!"] {
+            raw += &format!("0\tFFFFFFFFFFFFFFFF\t[1] {symbol}\n0\t{extra}\t[1] {symbol}\n");
+        }
+        let report = forbidden(raw.as_bytes());
+        report.findings();
+        report.table();
+    }
+}
+
+#[test]
+fn public_table_width_and_totals() {
+    for name in ["u", "ü", "e\u{301}", "中🌲", "12345678901234ü", "123456789012345ü", "1234567890123456ü"] {
+        let report = Forbidden {
+            crates: vec![Held { group: "app", name, owned: 3, inlined: 0, named: 0 }],
+            ..Default::default()
+        };
+        report.table();
+    }
+    for extra in [0, 1, 2] {
+        let report = Forbidden {
+            crates: [u64::MAX, extra]
+                .into_iter()
+                .map(|n| Held { group: "app", name: "ü", owned: n, inlined: n, named: n })
+                .collect(),
+            ..Default::default()
+        };
+        report.table();
+    }
 }

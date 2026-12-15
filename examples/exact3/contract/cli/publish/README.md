@@ -7,14 +7,14 @@ the interface before implementation, including crate-private callers.
 | Rust item | K entry | State and release |
 | --- | --- | --- |
 | publication::publish_plan | cli_publish_plan | The publisher appends the plan after the supplied outputs. Caller retains the bytes until settlement. |
-| publication::publish_plan_output | cli_publish_plan_output | The publisher selects destinations, issues effects and owns the transaction through commit or recovery. An absent plan preserves the primary. The host holds file handles and executes each request. |
+| publication::publish_plan_output | cli_publish_plan_output | The cursor sequences effects through commit or recovery. K decodes journal rows, selects each lock position and validates the entire rollback list before restoring in reverse order. An absent plan preserves the primary. The host holds file handles and executes each request. |
 | surface::SURFACE_ARGUMENTS_FILE | CLI_SURFACE_ARGUMENTS_FILE | Immutable UTF-8 path in the module. |
-| surface::arguments | cli_surface_arguments | The reader owns the declaration result until it publishes a complete sorted map or a diagnostic. |
-| surface::keys | cli_surface_keys | The reader discards the entire warning map after any unreadable entry. |
-| surface::newer_rust | cli_surface_newer_rust | Uses the default declaration. |
-| surface::newer_rust_than | cli_surface_newer_rust_than | The scan owns the best path and timestamp. The host lends directory entries and metadata. |
-| surface::shape | cli_surface_shape | The validator borrows plan resources and returns the first lint in plan order. |
-| reach::from_manifest | cli_from_manifest | The pass borrows syntax and a declared manifest. The caller owns the plan. Hatches, substitutes and tool faces update in order and the final app ID commits last. |
+| surface::arguments | cli_surface_read and cli_surface_arguments | The reader owns the declaration result until it publishes a complete sorted map or a diagnostic. |
+| surface::keys | cli_surface_read and cli_surface_keys | The reader discards the entire warning map after any unreadable entry. |
+| surface::newer_rust | cli_surface_newer_rust and cli_surface_scan | Reads the default declaration path and starts the same traversal. |
+| surface::newer_rust_than | cli_surface_scan and cli_surface_newer_rust_than | The cursor owns the cutoff, depth, selection and cleanup. The host holds open iterators and retains the selected OS path on request. |
+| surface::shape | cli_surface_plan and cli_surface_resource | K walks the projected Plan, resolves literals and validates record types and canvas use. |
+| reach::from_manifest | cli_reach_next and cli_from_manifest | K orders callbacks and updates, checks identity, navigation, catalogs and tool faces and emits module substitutes. Rust projects tool rows and commits the plan. |
 
 The two integration files exercise the driver, lowering, code generation,
 command and plan decoder. They stay Rust. Their status depends on which
@@ -26,3 +26,64 @@ The benchmark compares optimized Rust and K selection of the newest
 eligible game source, including equal timestamps. Alternate order after
 warmup and keep raw elapsed times and memory observations. No shipping
 performance decision follows from this workload.
+
+## Build and evidence
+
+Use the pinned port environment, including `K_PIN`, `EXACT3_PIN`,
+`LASER`, `LASER_LEAN_CHECK`, `LASER_CACHE_DIR`, `RUSTUP_TOOLCHAIN`,
+`RUST_TREE` and `CARGO_TARGET_DIR`. The lane environment also allows
+`RUST_TREE` to default to its local Rust copy. The check uses the local
+Rust toolchain, Python 3, Node and kmutate. Cargo runs offline and locked.
+Only a scratch copy under the target directory receives an adapter.
+
+For a K-only source, run `python3 oracle/join.py` here and redirect stdout
+to a scratch file with the .lsrk extension. The join stages the unchanged
+base 006 files and the Plan analysis dependencies first. It stages json_view, surface, publication, reach
+and scan. It removes repeated imports and normalizes leading indentation.
+Run `laser test` on the generated replay through `./check.sh`. The check
+returns nonzero on a failed Cargo suite even when the stock and adapted
+failure lists agree. [Evidence](evidence.json) records each command. The
+full stdout and stderr logs remain under `$CARGO_TARGET_DIR/cli-publish`.
+
+## Ownership today
+
+* K requests the surface file, handles missing files and read errors, and
+  decodes strings into a byte loan with tagged offset and length triples.
+  The shim fills the required Rust BTreeMap return types. K reads resource
+  and canvas IDs from the same projection as the bake group, with surface
+  names appended. The adapter does no Plan analysis or JSON parsing.
+* K selects lock positions in a sorted table of byte ranges. The host
+  canonicalizes paths, holds descriptors, locks files, handles OS errors
+  and supplies entropy. The journal decoder returns five words per
+  Artifact. Valid records come only from K. On rejection the shim uses
+  serde to obtain the typed reader diagnostic. It cannot accept or
+  publish a Rust-decoded value. Descriptor checks and portions of the
+  recovery walk still run in Rust. The adapter targets Unix.
+* The manifest cursor selects auth, hatches, navigation, substitutions,
+  catalog reading, faces and the final ID change. The shim retains the
+  foreign Plan, Manifest, File and Sources objects. It locates tools by
+  name, projects signatures and applies results. K expands door tags and
+  formats catalog and tool errors. The isolated run retains other groups'
+  callbacks. A second focused run links K tool signatures and digests.
+* The unmodified test runs are separate from the eight early-return
+  controls on the handwritten adapter. The controls use an additional
+  scratch test first run against stock Rust. The generated bindings
+  have independent skip probes. No control changes a checked-in Rust test.
+
+## Scaffolding
+
+Physical lines exclude generated bindings, the pin's tests and vector
+data. No scaffolding contributes to the port totals.
+
+| Local files | Lines |
+| --- | ---: |
+| Rust observation, generation, controls and timing programs | 775 |
+| Python harness outside the adapter | 482 |
+| JavaScript Wasm runner and shell entry | 25 |
+| Private K protocol tests | 423 |
+| Rust adapter including constant writer, Plan transport and skip probe | 976 |
+| Python adapter assembly and suite runner | 214 |
+| Additional host fragment assembled from publication.rs, including replacements | 277 |
+
+The separate agent join borrows its adapters directly from the agent
+group. Its code and the vendored base files are excluded here.

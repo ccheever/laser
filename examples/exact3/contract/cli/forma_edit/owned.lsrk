@@ -1,0 +1,56 @@
+// Each path is a u32 byte length and UTF-8 bytes. The split separates
+// graph paths from the retained snapshot. A whole graph replaces the
+// snapshot verbatim and needs no filesystem observation. The partial
+// case consumes an immutable CliCompletion log in nine u64 cells per
+// entry. Op 21 asks is_file relative to the caller's pinned app handle.
+@export_abi
+pub fn cli_owned_kept(paths: Slice[u8], split: u32, whole: bool, session,generation: u32, log: Slice[u64], edit request: Slice[u64], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if request.len<9: return -1
+	if split>paths.len or log.len%9!=0: return -2
+	if whole and (split!=paths.len or log.len!=0): return -2
+	var ids: Arena[u32]=arena_new(0)
+	var p: u32=0
+	var j: u32=0
+	while p<paths.len:
+		if paths.len-p<4: return -2
+		let n=cli_fe_read(s: paths, i: p)
+		if n>paths.len-p-4: return -2
+		let next=p+4+n
+		if p<split and next>split: return -2
+		if base_validate(paths.tail(p+4).take(n))!=as_u64(n): return -2
+		var keep=true
+		if p>=split:
+			if j==log.len:
+				request[0]=as_u64(session)
+				request[1]=as_u64(generation)
+				request[2]=as_u64(j/9)
+				request[3]=21
+				request[4]=0
+				request[5]=0
+				request[6]=as_u64(p+4)
+				request[7]=as_u64(n)
+				request[8]=0
+				return -4
+			if log[j]!=as_u64(session) or log[j+1]!=as_u64(generation) or log[j+2]!=as_u64(j/9): return -6
+			if log[j+3]>1: return -2
+			for k in 4..<9:
+				if log[j+k]!=0: return -2
+			keep=log[j+3]==1
+			j+=9
+		if not whole and keep:
+			if not cli_fe_file_index(s: paths, p:, edit ids:): return -3
+		p=next
+	if j!=log.len: return -6
+	request[3]=0
+	var w=CliFeWriter(n: 0, status: 0)
+	if whole:
+		if not cli_fe_byte(edit w:, edit dst:, x: 1): return -1
+		let _=cli_fe_put(edit w:, edit dst:, bytes: paths)
+	else:
+		if not cli_fe_byte(edit w:, edit dst:, x: 0): return -1
+		for i in 0..<ids.len:
+			let pos=ids.at(i)
+			let size=cli_fe_read(s: paths, i: pos)
+			if not cli_fe_put(edit w:, edit dst:, bytes: paths.tail(pos).take(4+size)): return -1
+	return cli_fe_done(w)
