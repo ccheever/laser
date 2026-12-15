@@ -1,0 +1,103 @@
+// Styles in lexical order (grouped, inset-grouped, plain). The compiler
+// omits ListStyle for unstyled lists. Emit each selector just once per list.
+fn web_windows_list(edit dst: Slice[u8], pos: i64, styles: u32) -> i64:
+	facets fuel
+	var p=web_windows_put(edit dst:, p: pos, s: b":is(")
+	var comma=false
+	for i in 0..<3:
+		if (styles&(1<<i))==0: continue
+		if comma: p=web_windows_put(edit dst:, p:, s: b",")
+		comma=true
+		p=web_windows_put(edit dst:, p:, s: b"[")
+		p=web_windows_put(edit dst:, p:, s: WEB_WINDOWS_LIST)
+		p=web_windows_put(edit dst:, p:, s: b"=\"")
+		if i==0: p=web_windows_put(edit dst:, p:, s: b"grouped")
+		if i==1: p=web_windows_put(edit dst:, p:, s: b"inset-grouped")
+		if i==2: p=web_windows_put(edit dst:, p:, s: b"plain")
+		p=web_windows_put(edit dst:, p:, s: b"\"]")
+	return web_windows_put(edit dst:, p:, s: b")")
+
+const WEB_WINDOWS_HIDDEN: Slice[u8]=b":is([style*='display:none;'],[style*='display: none;'])"
+const WEB_WINDOWS_SHOWN: Slice[u8]=b":not(:is([style*='display:none;'],[style*='display: none;']))"
+
+fn web_windows_selector(edit dst: Slice[u8], pos: i64, styles: u32, eligible, leading, top: bool) -> i64:
+	facets fuel
+	var p=web_windows_list(edit dst:, pos:, styles:)
+	p=web_windows_put(edit dst:, p:, s: b">section>div>[data-exact-grouped-row]")
+	if not eligible: return p
+	p=web_windows_put(edit dst:, p:, s: WEB_WINDOWS_SHOWN)
+	p=web_windows_put(edit dst:, p:, s: b":not([data-exact-grouped-row~=bottom],[aria-hidden=true]):has(~")
+	p=web_windows_put(edit dst:, p:, s: WEB_WINDOWS_SHOWN)
+	p=web_windows_put(edit dst:, p:, s: b")")
+	if top:
+		p=web_windows_put(edit dst:, p:, s: b":not(:has(")
+		for n in 0..<3:
+			if n>0: p=web_windows_put(edit dst:, p:, s: b",")
+			for i in 0..<n:
+				p=web_windows_put(edit dst:, p:, s: b"+")
+				p=web_windows_put(edit dst:, p:, s: WEB_WINDOWS_HIDDEN)
+			p=web_windows_put(edit dst:, p:, s: b"+")
+			p=web_windows_put(edit dst:, p:, s: WEB_WINDOWS_SHOWN)
+			p=web_windows_put(edit dst:, p:, s: b":is([data-exact-grouped-row~=top],:not([data-exact-grouped-row]):is([style*=\"border-top-width:\"],[style*=\"border-top-style:\"]))")
+		p=web_windows_put(edit dst:, p:, s: b"))")
+	if leading:
+		p=web_windows_put(edit dst:, p:, s: b":has(>[data-exact-grouped-symbol=lead]:nth-child(1 of ")
+		p=web_windows_put(edit dst:, p:, s: WEB_WINDOWS_SHOWN)
+		p=web_windows_put(edit dst:, p:, s: b")):has(>:nth-child(2 of ")
+		p=web_windows_put(edit dst:, p:, s: WEB_WINDOWS_SHOWN)
+		p=web_windows_put(edit dst:, p:, s: b":not([data-exact-grouped-symbol=accessory])))")
+	return p
+
+// Flags select cards, authored top edges, inline direction and leading
+// symbols. Each override has a site, kind (0 padding, 1 gap) and byte span.
+// Style lowering owns the UTF-8 values. K orders both passes by kind.
+@export_abi
+pub fn web_grouped_emit(styles, flags: u32, overrides: Slice[u32], values: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if styles==0: return 0
+	if styles>7 or overrides.len%4!=0: return -3
+	let top=(flags&2)!=0
+	var p=web_windows_list(edit dst:, pos: 0, styles:)
+	p=web_windows_put(edit dst:, p:, s: b"{--exact-background:Canvas;--exact-label:CanvasText;--exact-secondary-label:color-mix(in srgb,CanvasText 72%,Canvas);--exact-tertiary-label:GrayText;--exact-separator:light-dark(color-mix(in srgb,CanvasText 12.157%,transparent),color-mix(in srgb,CanvasText 16.078%,transparent))}")
+	if (styles&2)!=0:
+		p=web_windows_put(edit dst:, p:, s: b"[data-exact-list-style=inset-grouped]>section>div:empty{border-style:none!important}@supports(corner-shape:superellipse(2)){[data-exact-list-style=inset-grouped]>section>div:has(>[data-exact-grouped-row]){border-radius:calc(12px * 1.52)!important;corner-shape:superellipse(1.6)}}")
+	if (flags&1)==0: return p
+	p=web_windows_put(edit dst:, p:, s: b":where([dir=ltr],[dir=auto]:dir(ltr)){--exact-separator-origin:0%;--exact-separator-sign:1}:where([dir=rtl],[dir=auto]:dir(rtl)){--exact-separator-origin:100%;--exact-separator-sign:-1}")
+	if (flags&4)!=0:
+		p=web_windows_put(edit dst:, p:, s: b":where([style^='direction:ltr;'],[style*=';direction:ltr;']){--exact-separator-origin:0%;--exact-separator-sign:1}:where([style^='direction:rtl;'],[style*=';direction:rtl;']){--exact-separator-origin:100%;--exact-separator-sign:-1}")
+	p=web_windows_selector(edit dst:, pos: p, styles:, eligible: true, leading: false, top:)
+	p=web_windows_put(edit dst:, p:, s: b"{background-image:linear-gradient(var(--exact-separator),var(--exact-separator)),none!important;background-origin:content-box,padding-box!important;background-clip:padding-box,border-box!important;background-size:calc(100% + 100vw) 1px,auto!important;background-repeat:no-repeat!important;background-position:calc(var(--exact-separator-origin,0%) + var(--exact-separator-sign,1) * var(--exact-separator-lead,0px)) calc(100% + var(--exact-separator-bottom,0px)),0 0!important}")
+	var offsets=false
+	let count=overrides.len/4
+	for kind in 0..<2:
+		let leading=kind==1
+		if leading:
+			if (flags&8)==0: return p
+			p=web_windows_selector(edit dst:, pos: p, styles:, eligible: false, leading: false, top:)
+			p=web_windows_put(edit dst:, p:, s: b"{--exact-separator-lead:0px}")
+			p=web_windows_selector(edit dst:, pos: p, styles:, eligible: true, leading: true, top:)
+			p=web_windows_put(edit dst:, p:, s: b"{--exact-separator-lead:calc(1.415rem + 8px + 0.5225rem)}")
+		for i in 0..<count:
+			let at=i*4
+			if overrides[at+1]>1: return -3
+			if overrides[at+1]!=kind: continue
+			let start=overrides[at+2]
+			let size=overrides[at+3]
+			if start>values.len or size>values.len-start: return -3
+			let value=values.tail(start).take(size)
+			if base_validate(value)!=as_u64(size): return -2
+			if not leading and not offsets:
+				p=web_windows_selector(edit dst:, pos: p, styles:, eligible: false, leading: false, top:)
+				p=web_windows_put(edit dst:, p:, s: b"{--exact-separator-bottom:0px}")
+				offsets=true
+			p=web_windows_selector(edit dst:, pos: p, styles:, eligible: leading, leading:, top:)
+			p=web_windows_put(edit dst:, p:, s: b"[data-exact-grouped-row~=")
+			if leading: p=web_windows_put(edit dst:, p:, s: b"g")
+			else: p=web_windows_put(edit dst:, p:, s: b"p")
+			p=web_windows_index(edit dst:, p:, site: overrides[at])
+			if leading: p=web_windows_put(edit dst:, p:, s: b"]{--exact-separator-lead:calc(1.415rem + ")
+			else: p=web_windows_put(edit dst:, p:, s: b"]{--exact-separator-bottom:")
+			p=web_windows_put(edit dst:, p:, s: value)
+			if leading: p=web_windows_put(edit dst:, p:, s: b" + 0.5225rem)")
+			p=web_windows_put(edit dst:, p:, s: b"}")
+	return p

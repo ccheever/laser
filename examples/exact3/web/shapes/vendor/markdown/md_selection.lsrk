@@ -1,0 +1,126 @@
+
+fn md_sample(mask: u32, target: u32, edit w: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	var h=target
+	if h!=0 and w[h]==0: h=0
+	if w[MD_SEEN]==0:
+		let _=md_store(i: MD_SEEN, x: 1, edit w:)
+		let _=md_store(i: MD_COMMON, x: mask, edit w:)
+		let _=md_store(i: MD_HREF, x: h, edit w:)
+	else:
+		if w[MD_COMMON]!=mask: let _=md_store(i: MD_MIXED, x: 1, edit w:)
+		if not md_equal(a: w[MD_HREF], b: h, w:):
+			let _=md_store(i: MD_MIXED, x: 1, edit w:)
+			let _=md_store(i: MD_HREF, x: 0, edit w:)
+		let _=md_store(i: MD_COMMON, x: w[MD_COMMON]&mask, edit w:)
+	return 0
+
+fn md_touches(p: u32, a: u32, b: u32, w: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if a==b: return w[p]<=a and a<=w[p+1]
+	return w[p]<b and a<w[p+1]
+
+fn md_coded(a: u32, b: u32, w: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	let count=w[MD_NB]
+	for j in 0..<count:
+		let p=w[MD_BLOCK]+j*MD_BS
+		if (w[p+2]==6 or w[p+2]==7) and md_touches(p:, a:, b:, w:): return true
+	return false
+
+fn md_selection(a: u32, b: u32, edit w: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let count=w[MD_NB]
+	let total=w[MD_NC]
+	for j in 0..<count:
+		let p=w[MD_BLOCK]+j*MD_BS
+		if not md_touches(p:, a:, b:, w:): continue
+		let k=w[p+2]
+		var mask: u32=0
+		if k==1: mask=16<<w[p+3]
+		if k>=2 and k<=4: mask=512<<k
+		if k==6 or k==7:
+			mask=16384
+			let _=md_store(i: MD_FENCED, x: 1, edit w:)
+		if w[p+5]!=0: mask=mask|32768
+		let x=md_max(a:, b: w[p])
+		let y=md_min(a: b, b: w[p+1])
+		if a==b:
+			var h: u32=0
+			for t in 0..<total:
+				let q=w[MD_CON]+t*MD_CS
+				if w[q+1]<=a and a<=w[q+2]:
+					mask=mask|(w[q+4]&31)
+					if w[q+4]==MD_LINK: h=w[q+5]
+			if a>MD_TEXT:
+				mask=mask|(w[w[MD_COL_F]+a-1]&31)
+				if (w[w[MD_COL_F]+a-1]&MD_LINK)!=0: h=w[w[MD_COL_TARGET]+a-1]
+			mask=mask|(w[w[MD_COL_F]+a]&31)
+			if (w[w[MD_COL_F]+a]&MD_LINK)!=0: h=w[w[MD_COL_TARGET]+a]
+			let _=md_sample(mask:, target: h, edit w:)
+		else if x==y: let _=md_sample(mask:, target: 0, edit w:)
+		else:
+			for i in x..<y:
+				if w[w[MD_COL_H]+i]==0: let _=md_sample(mask: mask|(w[w[MD_COL_F]+i]&31), target: w[w[MD_COL_TARGET]+i], edit w:)
+	// A selection containing only hidden markers has no samples.
+	if w[MD_SEEN]==0: let _=md_store(i: MD_FENCED, x: 0, edit w:)
+	return w[MD_COMMON]
+
+fn md_token(start: u32, bitno: u32, s: Slice[u8], edit w: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if (w[MD_COMMON]&bitno)==0: return 0
+	if w[MD_TOP]>start: let _=md_put(c: 32, edit w:)
+	return md_lit(s:, edit w:)
+
+fn md_formats(edit w: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let a=w[MD_TOP]
+	let _=md_token(start: a, bitno: 1, s: b"bold", edit w:)
+	let _=md_token(start: a, bitno: 2, s: b"italic", edit w:)
+	let _=md_token(start: a, bitno: 4, s: b"code", edit w:)
+	let _=md_token(start: a, bitno: 8, s: b"strike", edit w:)
+	let _=md_token(start: a, bitno: 16, s: b"link", edit w:)
+	for i in 1..<7:
+		if md_token(start: a, bitno: 16<<i, s: b"heading", edit w:)!=0: let _=md_num(n: i, edit w:)
+	let _=md_token(start: a, bitno: 2048, s: b"bullet", edit w:)
+	let _=md_token(start: a, bitno: 4096, s: b"ordered", edit w:)
+	let _=md_token(start: a, bitno: 8192, s: b"task", edit w:)
+	let _=md_token(start: a, bitno: 16384, s: b"codeblock", edit w:)
+	let _=md_token(start: a, bitno: 32768, s: b"quote", edit w:)
+	return a
+
+fn md_unavailable(edit w: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let a=w[MD_TOP]
+	if w[MD_FENCED]!=0: let _=md_lit(s: b"bold italic code strike link heading bullet ordered task quote footnote figure toggleTask", edit w:)
+	if w[MD_SELATOM]!=0 and w[MD_FENCED]==0: let _=md_lit(s: b"link", edit w:)
+	return a
+
+fn md_facts(raw: bool, edit w: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let fmt=md_put(c: 0, edit w:)
+	let _=md_formats(edit w:)
+	let _=md_done(p: fmt, edit w:)
+	let ban=md_put(c: 0, edit w:)
+	let _=md_unavailable(edit w:)
+	let _=md_done(p: ban, edit w:)
+	let _=md_store(i: MD_RESULT, x: w[MD_TOP], edit w:)
+	if raw:
+		let _=md_string(p: fmt, edit w:)
+		let _=md_val(n: w[MD_MIXED], edit w:)
+		let _=md_string(p: w[MD_HREF], edit w:)
+		let _=md_string(p: ban, edit w:)
+		return w[MD_ERR]
+	let _=md_lit(s: b"{\"formats\":", edit w:)
+	let _=md_quoted(p: fmt, edit w:)
+	let _=md_lit(s: b",\"mixed\":", edit w:)
+	if w[MD_MIXED]==0: let _=md_lit(s: b"false", edit w:)
+	else: let _=md_lit(s: b"true", edit w:)
+	let _=md_lit(s: b",\"link\":", edit w:)
+	let _=md_quoted(p: w[MD_HREF], edit w:)
+	let _=md_lit(s: b",\"unavailable\":", edit w:)
+	let _=md_quoted(p: ban, edit w:)
+	let _=md_lit(s: b",\"atom\":", edit w:)
+	let _=md_quoted(p: w[MD_SELATOM], edit w:)
+	let _=md_put(c: 125, edit w:)
+	return w[MD_ERR]

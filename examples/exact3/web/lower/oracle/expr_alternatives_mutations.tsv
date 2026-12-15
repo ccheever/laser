@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+expr_alternatives.lsrk	12	1	not bounded	true	refused	2	if not bounded: return printed
+expr_alternatives.lsrk	14	1	taken==1	true	refused	10	if taken==1: return no
+expr_alternatives.lsrk	28	1	frame.left	true	refused	5	if frame.left: return 2
+expr_alternatives.lsrk	39	1	nodes.len%4!=0	true	refused	5	if nodes.len%4!=0: return -3
+expr_alternatives.lsrk	39	1	!=	==	refused	14	if nodes.len%4!=0: return -3
+expr_alternatives.lsrk	49	1	!=	==	refused	2	while nodes[index*4]!=0:
+expr_alternatives.lsrk	53	1	take>2 or nodes[at+2]>=index or nodes[at+3]>=index	false	SURVIVED	23	if take>2 or nodes[at+2]>=index or nodes[at+3]>=index: return -3
+expr_alternatives.lsrk	53	1	>=	>	SURVIVED	2	if take>2 or nodes[at+2]>=index or nodes[at+3]>=index: return -3
+expr_alternatives.lsrk	53	1	or	and	SURVIVED	4	if take>2 or nodes[at+2]>=index or nodes[at+3]>=index: return -3
+expr_alternatives.lsrk	54	1	==	!=	refused	592	if take==0: take=web_lower_path_get(path:, key: name)
+expr_alternatives.lsrk	54	1	take==0	true	SURVIVED	3	if take==0: take=web_lower_path_get(path:, key: name)
+expr_alternatives.lsrk	55	1	take==0	false	refused	144	if take==0:
+expr_alternatives.lsrk	55	1	==	!=	refused	204	if take==0:
+expr_alternatives.lsrk	59	1	key!=0	false	refused	16	if key!=0: break
+expr_alternatives.lsrk	59	1	!=	==	refused	4	if key!=0: break
+expr_alternatives.lsrk	63	1	key!=0	false	refused	11	if key!=0:
+expr_alternatives.lsrk	64	1	not path.push(WebLowerPath(key:, left: true))	true	refused	4	if not path.push(WebLowerPath(key:, left: true)): return -1
+expr_alternatives.lsrk	64	1	true	false	refused	2	if not path.push(WebLowerPath(key:, left: true)): return -1
+expr_alternatives.lsrk	66	1	leaves==WEB_LOWER_LIMIT	false	refused	8	if leaves==WEB_LOWER_LIMIT: return 65
+expr_alternatives.lsrk	66	1	==	!=	refused	2	if leaves==WEB_LOWER_LIMIT: return 65
+expr_alternatives.lsrk	67	1	cursor-pos!=roots.len	true	refused	11	if cursor-pos!=roots.len: return -1
+expr_alternatives.lsrk	72	1	last.left	false	refused	12	if last.left: break
+expr_alternatives.lsrk	74	1	==	!=	refused	5	if path.len==0: return as_i64(leaves)
+expr_alternatives.lsrk	74	1	path.len==0	false	refused	8	if path.len==0: return as_i64(leaves)
+expr_alternatives.lsrk	77	1	false	true	refused	5	last.left=false
+expr_alternatives.lsrk	86	1	!=	==	SURVIVED	3	if (evidence&255)>64: return (evidence&256)!=0
+expr_alternatives.lsrk	87	1	>=	>	SURVIVED	2	if root>=nodes.len/4 or root>=hits.len: return false
+expr_alternatives.lsrk	87	1	or	and	SURVIVED	3	if root>=nodes.len/4 or root>=hits.len: return false
+expr_alternatives.lsrk	87	1	root>=nodes.len/4 or root>=hits.len	false	SURVIVED	2	if root>=nodes.len/4 or root>=hits.len: return false
+expr_alternatives.lsrk	90	1	>	>=	SURVIVED	11	while stack.len>0:
+expr_alternatives.lsrk	95	1	true	false	SURVIVED	7	if hits[index]!=0: return true
+expr_alternatives.lsrk	100	1	>=	>	SURVIVED	7	if yes>=index or no>=index or taken>2: return false
+expr_alternatives.lsrk	100	1	or	and	SURVIVED	3	if yes>=index or no>=index or taken>2: return false
+expr_alternatives.lsrk	101	1	and	or	SURVIVED	2	if taken!=2 and not stack.push(no): return false
+expr_alternatives.lsrk	101	1	!=	==	SURVIVED	2	if taken!=2 and not stack.push(no): return false
+expr_alternatives.lsrk	102	1	taken!=1 and not stack.push(yes)	true	SURVIVED	3	if taken!=1 and not stack.push(yes): return false
+expr_alternatives.lsrk	112	1	bounded and count>WEB_LOWER_LIMIT	false	SURVIVED	5	if bounded and count>WEB_LOWER_LIMIT: return 65
+expr_alternatives.lsrk	112	1	bounded and count>WEB_LOWER_LIMIT	true	SURVIVED	13	if bounded and count>WEB_LOWER_LIMIT: return 65
+expr_alternatives.lsrk	112	1	and	or	SURVIVED	3	if bounded and count>WEB_LOWER_LIMIT: return 65
+expr_alternatives.lsrk	112	1	>	>=	SURVIVED	7	if bounded and count>WEB_LOWER_LIMIT: return 65

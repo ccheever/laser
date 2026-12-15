@@ -9,10 +9,30 @@ pub fn test_ao_open() -> bool:
 	return ao_open(mode: 3, opened: false, supplied: false)==6
 
 pub fn test_ao_local() -> bool:
+	if ao_offset(present: false, value: 1.0)!=0.0: return false
+	if ao_offset(present: true, value: 4.0)!=4.0: return false
+	if f64_to_bits(ao_offset(present: true, value: -0.0))!=9223372036854775808: return false
+	if ao_lend(installed: false, ok: false)!=0: return false
+	if ao_lend(installed: false, ok: true)!=1: return false
+	if ao_lend(installed: true, ok: true)!=2: return false
+	if ao_lend(installed: true, ok: false)!=3: return false
+	if ao_time(before_epoch: true, unix: true, epoch: 0, completed: false, valid: false)!=2: return false
+	if ao_time(before_epoch: false, unix: false, epoch: 0, completed: false, valid: false)!=4: return false
+	if ao_time(before_epoch: false, unix: true, epoch: 9223372036854775808, completed: false, valid: false)!=3: return false
+	if ao_time(before_epoch: false, unix: true, epoch: 9223372036854775807, completed: false, valid: false)!=1: return false
+	if ao_time(before_epoch: false, unix: true, epoch: 0, completed: true, valid: false)!=3: return false
+	if ao_time(before_epoch: false, unix: true, epoch: 0, completed: true, valid: true)!=0: return false
 	if not ao_local(9223372036854775807) or ao_local(9223372036854775808): return false
 	return ao_live(offset: 1000.0, elapsed: 4.0)==1004.0 and ao_zone(-90)==-1.5
 
 pub fn test_ao_product() -> bool:
+	if ao_bind(bits: 255, timer: true)!=31: return false
+	if ao_bind(bits: 0, timer: true)!=24: return false
+	if ao_style(previous: 0, ok: false)!=1: return false
+	if ao_style(previous: 1, ok: false)!=4: return false
+	if ao_style(previous: 1, ok: true)!=2: return false
+	if ao_style(previous: 2, ok: true)!=3: return false
+	if ao_style(previous: 3, ok: true)!=99: return false
 	if ao_registry(flags: 1, action: 4)!=1: return false
 	if ao_product(projected: false, stamps: false)!=0: return false
 	if ao_product(projected: true, stamps: false)!=67585: return false

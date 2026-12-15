@@ -1,0 +1,9 @@
+handle	handle
+displayName	display_name
+text	text
+type	r#type
+likeCount	like_count
+liked	liked
+author	author
+tags	tags
+reply	reply

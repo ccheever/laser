@@ -1,0 +1,53 @@
+// Frames are innermost first. An absent frame region has code zero,
+// with real region indices encoded one higher so plan index zero survives.
+fn web_bindings_same_visit(frames: Slice[u32], depth, visit: u32) -> bool:
+	return depth<frames.len and frames[depth]!=0 and frames[depth]-1==visit
+
+@export_abi
+pub fn web_bindings_name_guard(data: Slice[u8], frames: Slice[u32], visit: u32) -> i64:
+	facets fuel
+	var r=plan_reader_new()
+	var depth: i64= -1
+	while r.pos<data.len:
+		let ins=plan_bytecode_instructions(edit r:, data:)
+		if plan_sticky_failed(r): return -1
+		let op=ins.op
+		if op==10:
+			let arg=as_u32(ins.arg0)
+			if not web_bindings_same_visit(frames:, depth: arg, visit:): return -1
+			let field=plan_bytecode_instructions(edit r:, data:)
+			if plan_sticky_failed(r) or field.op!=12 or field.arg0!=1: return -1
+			depth=as_i64(arg)
+			continue
+		if op==1 or op==2 or op==21 or op==22 or op==27 or op==29 or op==30: continue
+		if op>=36 and op<=40: continue
+		if op==33 and ins.arg0==34: continue
+		return -1
+	return depth
+
+// A discriminating name can be on either side of equality. The result
+// holds the depth plus one in the upper word and the route name id below.
+@export_abi
+pub fn web_bindings_visit_name(data: Slice[u8], frames, routes: Slice[u32], visit: u32) -> u64:
+	facets fuel
+	var r=plan_reader_new()
+	let a=plan_bytecode_instructions(edit r:, data:)
+	let b=plan_bytecode_instructions(edit r:, data:)
+	let c=plan_bytecode_instructions(edit r:, data:)
+	let eq=plan_bytecode_instructions(edit r:, data:)
+	let last=plan_bytecode_instructions(edit r:, data:)
+	if plan_sticky_failed(r) or r.pos!=data.len or eq.op!=21 or last.op!=40: return 0
+	var name: u32=0
+	var depth: u32=0
+	if a.op==10 and b.op==12 and b.arg0==1 and c.op==2:
+		depth=as_u32(a.arg0)
+		name=as_u32(c.arg0)
+	else if a.op==2 and b.op==10 and c.op==12 and c.arg0==1:
+		depth=as_u32(b.arg0)
+		name=as_u32(a.arg0)
+	else:
+		return 0
+	if not web_bindings_same_visit(frames:, depth:, visit:): return 0
+	for i in 0..<routes.len:
+		if routes[i]==name: return (as_u64(depth+1)<<32)|as_u64(name)
+	return 0

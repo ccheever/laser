@@ -1,0 +1,13 @@
+// The ignored case needs a live simulator for the same running app
+// before and after the schema edit. Emit its first two argv lists.
+@export_abi
+pub fn ses_wait_ios_probe(open: bool, edit argv: Slice[u8]) -> u32:
+	if open:
+		let command=b"open\x00ios\x00/\x00"
+		if argv.len<command.len: return 0
+		for i in 0..<command.len: argv[i]=command[i]
+		return command.len
+	let command=b"wait\x00ios\x00--state\x00row.last == \"last-value\"\x00--within\x000\x00"
+	if argv.len<command.len: return 0
+	for i in 0..<command.len: argv[i]=command[i]
+	return command.len

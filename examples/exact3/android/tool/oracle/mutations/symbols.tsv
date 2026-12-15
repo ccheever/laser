@@ -1,0 +1,4 @@
+file	line	class	was	became	result	seconds	source
+symbols.lsrk	44	1	first==s.len	false	refused	7	if first==s.len: first=i
+symbols.lsrk	111	1	true	false	refused	6	if at_contains_ci(s:,needle: b"agentdriver"): return true
+symbols.lsrk	149	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeStatus")	true	refused	7	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeStatus"): return 26

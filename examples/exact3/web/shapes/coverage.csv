@@ -1,0 +1,9 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+web/src/component_factories.rs,767,src,partial,2,factories.lsrk,Factory calls and definitions. Rust owns expression checks and census
+web/src/markup-row.rs,589,src,partial,2,rows.lsrk,Projection and row policy. Rust owns authored syntax and bake state
+web/src/markup.rs,297,src,partial,2,bindings.lsrk markup.lsrk,Binding selection and rendering. Rust owns lowering and URL admission
+web/src/shapes.rs,634,src,partial,2,writer.lsrk views.lsrk environment.lsrk shapes.lsrk,Declarations and sharing. Rust owns eligibility and publication tables
+web/src/shapes_tests.rs,326,test,replayed,2,oracle/vectors.tsv,All six cases traced
+web/src/view-arms.rs,182,src,partial,2,arms.lsrk,Expressions and declaration deltas. Rust owns key scope and callbacks
+web/tests/root-markup.rs,197,test,replayed,2,oracle/vectors.tsv,All four cases traced including the control diagnostic
+web/tests/row-markup.rs,168,test,replayed,2,oracle/vectors.tsv,All four row refusal cases traced

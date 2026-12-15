@@ -40,3 +40,8 @@ pub fn test_wb_field_order() -> bool:
 	if wb_fields(present: false, edit fields: a.as_mut_slice())!=2: return false
 	if wb_fields(present: true, edit fields: a.as_mut_slice())!=3: return false
 	return a.as_slice().eq_at(0,b"\x00\x01\x02")
+
+pub fn test_wb_debug_invalid_scalar() -> bool:
+	facets fuel
+	var buf: FixedArray[u8,64]=fixed_new()
+	return wb_debug(s: b"\xff", edit dst: buf.as_mut_slice())==0xffffffff

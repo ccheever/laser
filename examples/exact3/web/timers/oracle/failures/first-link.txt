@@ -1,0 +1,133 @@
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on build directory
+   Compiling exact-svg-parse v0.1.0 ($TMPDIR/linked/svg-parse)
+   Compiling exact-store-api v0.1.0 ($TMPDIR/linked/store/api)
+   Compiling contract-lower v0.1.0 ($TMPDIR/linked/contract/lower)
+   Compiling exact-diag v0.1.0 ($TMPDIR/linked/diag)
+   Compiling ibex-bc v0.1.0 (https://github.com/expo/ibex3?branch=main#d0d501f0)
+   Compiling exact-kernel-style v0.1.0 ($TMPDIR/linked/kernel/style)
+   Compiling exact-collection-api v0.1.0 ($TMPDIR/linked/store/collection-api)
+   Compiling exact-svg-file v0.1.0 ($TMPDIR/linked/host/svg-file)
+   Compiling exact-plan-kernel-helpers v0.1.0 ($TMPDIR/linked/plan/kernel-helpers)
+   Compiling exact-core-engine v0.1.0 ($TMPDIR/linked/engine/core-engine)
+   Compiling exact-core-link v0.1.0 ($TMPDIR/linked/engine/core-link)
+   Compiling contract v0.1.0 ($TMPDIR/linked/contract/cli)
+   Compiling ibex-vm v0.1.0 (https://github.com/expo/ibex3?branch=main#d0d501f0)
+   Compiling exact-collection-door v0.1.0 ($TMPDIR/linked/engine/api/collections)
+   Compiling exact-session-host v0.1.0 ($TMPDIR/linked/session/host)
+   Compiling ibex-heap v0.1.0 (https://github.com/expo/ibex3?branch=main#d0d501f0)
+   Compiling ibex-seam v0.1.0 (https://github.com/expo/ibex3?branch=main#d0d501f0)
+   Compiling exact-studio-api v0.1.0 ($TMPDIR/linked/studio/api)
+   Compiling exact-style v0.1.0 ($TMPDIR/linked/engine/style)
+   Compiling exact-collection v0.1.0 ($TMPDIR/linked/store/collection)
+   Compiling exact-origin-state v0.1.0 ($TMPDIR/linked/engine/origin-state)
+   Compiling exact-store-files v0.1.0 ($TMPDIR/linked/store/files)
+   Compiling exact-store-web v0.1.0 ($TMPDIR/linked/store/web)
+warning: method `memory` is never used
+   --> store/web/src/native/runs/hold.rs:120:19
+    |
+103 | impl Queue {
+    | ---------- method in this implementation
+...
+120 |     pub(crate) fn memory(&self) -> u64 {
+    |                   ^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: method `publish_now` is never used
+   --> store/web/src/native/runs/hold.rs:760:19
+    |
+306 | impl Parts {
+    | ---------- method in this implementation
+...
+760 |     pub(crate) fn publish_now<F: FileLayer + FileInventory + RunFiles>(
+    |                   ^^^^^^^^^^^
+
+warning: fields `bound`, `used`, and `skipped` are never read
+  --> store/web/src/native/runs/relocate.rs:56:5
+   |
+52 | pub(crate) struct Relocating {
+   |                   ---------- fields in this struct
+...
+56 |     bound: u64,
+   |     ^^^^^
+...
+59 |     used: u64,
+   |     ^^^^
+60 |     /// Seeded: a part naming the file was passed over, its pointers counted as moved.
+61 |     skipped: bool,
+   |     ^^^^^^^
+   |
+   = note: `Relocating` has derived impls for the traits `Debug` and `Clone`, but these are intentionally ignored during dead code analysis
+
+warning: method `held` is never used
+  --> store/web/src/native/runs/walk.rs:72:19
+   |
+56 | impl Walking {
+   | ------------ method in this implementation
+...
+72 |     pub(crate) fn held(&self) -> u64 {
+   |                   ^^^^
+
+warning: method `held` is never used
+    --> store/web/src/native/runs/write.rs:1062:19
+     |
+1060 | impl Walked {
+     | ----------- method in this implementation
+1061 |     /// The bytes of keys and values its walk holds between calls.
+1062 |     pub(crate) fn held(&self) -> u64 {
+     |                   ^^^^
+
+warning: `exact-store-web` (lib) generated 5 warnings
+   Compiling exact-engine-origin v0.1.0 ($TMPDIR/linked/engine/origin)
+   Compiling exact-partition-writer v0.1.0 ($TMPDIR/linked/engine/partition-writer)
+   Compiling exact-op v0.1.0 ($TMPDIR/linked/cli/op)
+   Compiling exact-logic-abi v0.1.0 ($TMPDIR/linked/logic/abi)
+   Compiling exact-data-crypto v0.1.0 ($TMPDIR/linked/data/crypto)
+   Compiling exact-js-ibex v0.1.0 ($TMPDIR/linked/js/ibex)
+   Compiling exact-engine-carrier v0.1.0 ($TMPDIR/linked/engine/carrier)
+   Compiling exact-origin-start v0.1.0 ($TMPDIR/linked/engine/origin-start)
+   Compiling exact-engine-origin-development v0.1.0 ($TMPDIR/linked/engine/origin/development)
+   Compiling exact-store-file-host v0.1.0 ($TMPDIR/linked/store/file-host)
+   Compiling exact-studio v0.1.0 ($TMPDIR/linked/studio)
+warning: associated function `open` is never used
+   --> store/file-host/src/disk.rs:483:12
+    |
+482 | impl Disk {
+    | --------- associated function in this implementation
+483 |     pub fn open(dir: &Path) -> Result<Self, Refusal> {
+    |            ^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: field `0` is never read
+  --> store/file-host/src/native/names.rs:51:10
+   |
+51 |     Read(usize),
+   |     ---- ^^^^^
+   |     |
+   |     field in this variant
+   |
+   = note: `Op` has a derived impl for the trait `Clone`, but this is intentionally ignored during dead code analysis
+help: consider changing the field to be of unit type to suppress this warning while preserving the field numbering, or remove the field
+   |
+51 -     Read(usize),
+51 +     Read(()),
+   |
+
+   Compiling exact-session-api v0.1.0 ($TMPDIR/linked/session/api)
+   Compiling exact-session v0.1.0 ($TMPDIR/linked/session)
+warning: `exact-store-file-host` (lib) generated 2 warnings
+   Compiling exact-static-web v0.1.0 ($TMPDIR/linked/web)
+error[E0463]: can't find crate for `timer_k`
+    --> web/src/lib.rs:1466:1
+     |
+1466 | extern crate timer_k;
+     | ^^^^^^^^^^^^^^^^^^^^^ can't find crate
+
+For more information about this error, try `rustc --explain E0463`.
+error: could not compile `exact-static-web` (lib) due to 1 previous error
+warning: build failed, waiting for other jobs to finish...

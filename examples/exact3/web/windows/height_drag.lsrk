@@ -1,0 +1,135 @@
+// All site references and interned literal strings are one-based.
+// A drag binding whose expression is nonliteral uses 0xffffffff.
+// Row words: containing node, id literal, drag binding, flags,
+// transition choice error, property/spring validation error.
+// The result is 0 empty, 1 selected or (site << 32) | diagnostic.
+// Negative values reject malformed rows and undersized drafts.
+@export_abi
+pub fn web_height_releases(events: Slice[u8]) -> bool:
+	for i in 0..<events.len:
+		if events[i]==14: return true
+	return false
+
+fn web_windows_height_error(site, code: u32) -> i64:
+	return as_i64((as_u64(site)<<32)|as_u64(code))
+
+@export_abi
+pub fn web_height_drag_read(nodes: Slice[u32], snapshot: bool, edit table: Slice[u32]) -> i64:
+	facets fuel
+	if nodes.len%6!=0: return -3
+	let count=nodes.len/6
+	if table.len<count*2: return -1
+	for i in 0..<count:
+		table[2*i]=0
+		table[2*i+1]=0
+	var first=count
+	for i in 0..<count:
+		let at=i*6
+		let flags=nodes[at+3]
+		if (flags&3)!=1: continue
+		let release=(flags&4)!=0
+		let binding=nodes[at+2]
+		if binding==0:
+			if release and (flags&8)==0: return web_windows_height_error(site: i, code: 2)
+			continue
+		if not release: return web_windows_height_error(site: i, code: 3)
+		if binding==0xffffffff: return web_windows_height_error(site: i, code: 4)
+		var parent=nodes[at]
+		var target=count
+		var steps: u32=0
+		while parent!=0:
+			if parent>count or steps>=count: return -3
+			let owner=parent-1
+			if nodes[owner*6+1]==binding:
+				if target!=count: return web_windows_height_error(site: i, code: 5)
+				target=owner
+			parent=nodes[owner*6]
+			steps+=1
+		if target==count: return web_windows_height_error(site: i, code: 5)
+		table[2*i+1]=target+1
+		if table[2*target]!=0: continue
+		let row=target*6
+		let choice=nodes[row+4]
+		if choice!=0: return web_windows_height_error(site: target, code: choice)
+		if (nodes[row+3]&16)==0: return web_windows_height_error(site: target, code: 9)
+		let validation=nodes[row+5]
+		if validation!=0: return web_windows_height_error(site: target, code: validation)
+		table[2*target]=target+1
+		if target<first: first=target
+	if first==count: return 0
+	if snapshot: return web_windows_height_error(site: first, code: 12)
+	return 1
+
+@export_abi
+pub fn web_height_attributes(table: Slice[u32], site: u32, edit dst: Slice[u32]) -> i32:
+	if site>=table.len/2: return -3
+	if dst.len<2: return -1
+	dst[0]=table[2*site]
+	dst[1]=table[2*site+1]
+	return 0
+
+@export_abi
+pub fn web_height_message(code: u32, detail: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(detail)!=as_u64(detail.len): return -2
+	if code==2: return web_windows_put(edit dst:, p: 0, s: b"heightrelease needs heightDragFor on the same handle. Add the target's quoted id.")
+	if code==3: return web_windows_put(edit dst:, p: 0, s: b"heightDragFor needs heightrelease on the same handle. Add an action that takes height and velocity.")
+	if code==4: return web_windows_put(edit dst:, p: 0, s: b"heightDragFor must be a literal. Write the target's quoted id on the handle.")
+	if code==5: return web_windows_put(edit dst:, p: 0, s: b"heightDragFor must name a strict ancestor with a literal id. Move the handle inside its target and write the same quoted id on both nodes.")
+	if code==6: return web_windows_put(edit dst:, p: 0, s: b"Height drag transition needs CSS text.")
+	if code==7: return web_windows_put(edit dst:, p: 0, s: b"Height drag target transition needs a finite choice of CSS transitions. Write a literal or select between authored transitions.")
+	if code==8:
+		var p=web_windows_put(edit dst:, p: 0, s: b"Height drag transition ")
+		p=web_windows_put(edit dst:, p:, s: detail)
+		return web_windows_put(edit dst:, p:, s: b". Write a valid CSS transition.")
+	if code==9: return web_windows_put(edit dst:, p: 0, s: b"Height drag target height must be an inline number bound to state. Write height=sheetPx using numeric state on the target.")
+	if code==10:
+		var p=web_windows_put(edit dst:, p: 0, s: b"Height drag transition property \"")
+		p=web_windows_put(edit dst:, p:, s: detail)
+		return web_windows_put(edit dst:, p:, s: b"\" needs a single projected animatable CSS property. Use a property the web publisher prints, such as height.")
+	if code==11:
+		var p=web_windows_put(edit dst:, p: 0, s: b"Height drag transition spring on ")
+		p=web_windows_put(edit dst:, p:, s: detail)
+		return web_windows_put(edit dst:, p:, s: b" exceeds 8192 CSS segments. Use a slower spring.")
+	if code==12: return web_windows_put(edit dst:, p: 0, s: b"heightrelease needs a live document. Publish the sheet on a live route.")
+	return -3
+
+// The ceiling above 8192 is a refusal. Sample only an admitted curve.
+fn web_windows_segments(c: MotionSpringConfig, duration: f64) -> u32:
+	let squared=c.stiffness/c.mass
+	let friction=c.damping/c.mass
+	let acceleration=squared+friction*motion_math_sqrt(squared)
+	let exact=duration*motion_math_sqrt(acceleration/(8.0*(0.49/400.0)))
+	if exact>8192.0: return 8193
+	if not (exact>1.0): return 1
+	let n=f64_to_i32_sat(exact)
+	if u32_to_f64(as_u32(n))<exact: return as_u32(n)+1
+	return as_u32(n)
+
+@export_abi
+pub fn web_height_sample(k,d,m,x,v,t: f64) -> f64:
+	facets fuel
+	let c=MotionSpringConfig(stiffness: k, damping: d, mass: m)
+	let sample=motion_spring_config_sample(c:, a: x, v:, t:)
+	return sample.displacement
+
+@export_abi
+pub fn web_height_spring(k,d,m: f64, edit info: Slice[u64], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if info.len<2: return -1
+	let c=MotionSpringConfig(stiffness: k, damping: d, mass: m)
+	let duration=motion_spring_config_settle_time(c:, a: 1.0, v: 0.0)
+	let segments=web_windows_segments(c:, duration:)
+	info[0]=f64_to_bits(duration)
+	info[1]=as_u64(segments)
+	if segments>8192: return -3
+	var p=num_bytes(edit dst:, pos: 0, s: b"linear(0")
+	for i in 0..<segments:
+		if p>=as_u64(dst.len): return -1
+		let t=duration*u32_to_f64(i+1)/u32_to_f64(segments)
+		let progress=1.0-web_height_sample(k:,d:,m:,x: 1.0,v: 0.0,t:)
+		p=num_byte(edit dst:, pos: p, c: 44)
+		p=num_float(edit dst:, pos: p, bits: f64_to_bits(progress), mode: 3, frac: 6)
+	p=num_bytes(edit dst:, pos: p, s: b" 100%,1 100%)")
+	if p>as_u64(dst.len): return -1
+	return as_i64(p)

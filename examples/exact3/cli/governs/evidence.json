@@ -1,7 +1,7 @@
 {
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "commands": [
     {
@@ -145,11 +145,11 @@
     }
   ],
   "rung1": {
-    "approved": 48,
-    "residual": 25,
+    "approved": 109,
+    "residual": 62,
     "joined": {
-      "approved": 2713,
-      "residual": 1245
+      "approved": 3346,
+      "residual": 1727
     }
   },
   "rung2": {
@@ -158,12 +158,15 @@
       "ok": true,
       "passed": 1,
       "failed": 0,
+      "pilot_fuel": 5000000,
+      "fuel_exhausted": 0,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
       ],
-      "elapsed_ms": 1170.352
+      "failures": [],
+      "elapsed_ms": 2448.107
     },
     "mutations": [
       [
@@ -422,20 +425,23 @@
     "unicode_scalars": 1112064,
     "joined": {
       "ok": true,
-      "passed": 107,
+      "passed": 10,
       "failed": 0,
+      "pilot_fuel": 5000000,
+      "fuel_exhausted": 0,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
       ],
-      "elapsed_ms": 196650.874
+      "failures": [],
+      "elapsed_ms": 32144.239
     }
   },
   "wasm": {
     "vectors": 154,
     "steps": 581,
-    "bytes": 286232
+    "bytes": 440234
   },
   "indexed_files": 16067,
   "rung3": {
