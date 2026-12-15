@@ -5,7 +5,14 @@ fn observe(sim: &Sim, n: u32, rows: u32, held: bool, action: &str) {
     let mut trace = std::fs::OpenOptions::new().create(true).append(true)
         .open("cow.txt").unwrap();
     let audit = sim.copy_audit();
-    writeln!(trace, "{action} {n} {rows} {}", held as u8).unwrap();
+    let mut hot = 0xcbf2_9ce4_8422_2325u64;
+    for (entity, row) in sim.world().query::<&cow_game::Hot>().iter() {
+        hot = (hot ^ u64::from(entity.index)).wrapping_mul(0x100_0000_01b3);
+        for word in row.vals {
+            hot = (hot ^ u64::from(word.to_bits())).wrapping_mul(0x100_0000_01b3);
+        }
+    }
+    writeln!(trace, "{action} {n} {rows} {} {hot}", held as u8).unwrap();
     for name in ["llp1183_020.Hot", "llp1183_020.Cold", "llp1183_020.Rare", "llp1183_020.Mover"] {
         let c = audit.columns.iter().find(|c| c.name == name).unwrap();
         let mut findings = 0;
