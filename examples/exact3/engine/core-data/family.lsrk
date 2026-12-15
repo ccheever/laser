@@ -1,0 +1,94 @@
+// A turn interns keys by type and value. Finite numeric keys compare
+// exactly by bits after coalescing signed zero. Text IDs compare on the
+// complete UTF-8 spelling, never a hash alone.
+fn cd_identity(key, initial: u64) -> CdIdentity:
+	return CdIdentity(key:, value: initial, ticket: 0, args: 0, positions: 0, first: CD_NONE, last: CD_NONE, failure: 0, status: 2, occupied: true)
+
+fn cd_family_begin(edit rows: Arena[CdIdentity], edit order: Arena[CdPosition]) -> bool:
+	let n=rows.len
+	for i in 0..<n:
+		var row=rows.at(i)
+		row.positions=0
+		row.first=CD_NONE
+		row.last=CD_NONE
+		rows[i]=row
+	order.clear()
+	return true
+
+// Only holes visible before this pass may be filled. Leave departing
+// identities occupied until the final sweep, even when their position
+// would be convenient for an insertion.
+fn cd_family_index(edit rows: Arena[CdIdentity], key, initial: u64) -> u32:
+	let n=rows.len
+	var vacant=n
+	for i in 0..<n:
+		let row=rows.at(i)
+		if row.occupied and row.key==key: return i
+		if not row.occupied and vacant==n: vacant=i
+	let fresh=cd_identity(key:, initial:)
+	if vacant==n:
+		if not rows.push(fresh): return CD_NONE
+	else:
+		rows[vacant]=fresh
+	return vacant
+
+fn cd_family_add(edit rows: Arena[CdIdentity], edit order: Arena[CdPosition], key, initial: u64) -> u32:
+	let id=cd_family_index(edit rows:, key:, initial:)
+	if id==CD_NONE: return CD_NONE
+	let at=order.len
+	if not order.push(CdPosition(id:, next: CD_NONE)): return CD_NONE
+	var row=rows.at(id)
+	if row.positions==0:
+		row.first=at
+	else:
+		order[row.last]=CdPosition(id:, next: at)
+	row.last=at
+	row.positions+=1
+	rows[id]=row
+	return id
+
+fn cd_family_end(edit rows: Arena[CdIdentity], edit cancel: Arena[u64]) -> bool:
+	let n=rows.len
+	for i in 0..<n:
+		var row=rows.at(i)
+		if row.occupied and row.positions==0:
+			if row.ticket!=0 and not cancel.push(row.ticket): return false
+			row.occupied=false
+			rows[i]=row
+	while rows.len!=0:
+		let top=rows.len-1
+		let last=rows.at(top)
+		if last.occupied: break
+		rows.pop()
+	return true
+
+fn cd_family_reply(edit rows: Arena[CdIdentity], id: u32, value: u64, failure: u32) -> bool:
+	if id>=rows.len: return false
+	var row=rows.at(id)
+	if not row.occupied: return false
+	row.ticket=0
+	row.failure=failure
+	if failure==0:
+		row.value=value
+		if row.args!=0 and row.status!=4: row.status=0
+	rows[id]=row
+	return true
+
+fn cd_family_values(rows: Arena[CdIdentity], order: Arena[CdPosition], edit values: Arena[u64]) -> bool:
+	let n=order.len
+	for i in 0..<n:
+		let p=order.at(i)
+		let row=rows.at(p.id)
+		if not row.occupied or not values.push(row.value): return false
+	return true
+
+fn cd_family_cause(rows: Arena[CdIdentity]) -> u32:
+	var position=CD_NONE
+	var failure: u32=0
+	let n=rows.len
+	for i in 0..<n:
+		let row=rows.at(i)
+		if row.occupied and row.failure!=0 and row.first<position:
+			position=row.first
+			failure=row.failure
+	return failure

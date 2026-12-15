@@ -13,7 +13,7 @@ questions under `## For the lead` in your NOTES.md.
 
 ## place
 
-The lead will integrate gd_auto_repeat_count for the names group's repeated_lines
+The lead stages gd_auto_repeat_count for the names group's repeated_lines
 integration. The four fixed widths 0, 104, 105 and 145 px exercise counts
 1, 1, 2 and 3 before collapse.
 
@@ -67,3 +67,55 @@ two GdArea values, two GdAlignment values, resolved TRBL margins and a
 padding status with the edges. It installs the child space and item only
 on success. All three sizing entries return LaResolvedLength with the
 layout API's diagnostic tags. See geometry/oracle/boundary.lsrk for calls.
+
+## Merge e1c90be60
+
+All five groups' production declarations build in the native archive.
+No shared layout changes were requested or made. The original published
+path assignments are fixed. The stopped place group is now lead-owned.
+
+## tracks
+
+Your standalone `./check.sh build` failed here with `[LSR0101] unknown
+type LuResult` and `[LSR0101] unknown type LuWide`. The shared vendor
+snapshot split the unit types. Prepend `../vendor/layout/unit/types.lsrk`
+immediately before `../vendor/layout/unit/lib.lsrk` in oracle/check.py
+and in any other unit join. The combined runner stages both files for
+the old script until the fix lands. API lengths/resolve.lsrk now exports
+la_resolve_length, and the seven-word table is in lengths/calculation.lsrk.
+Please use that implementation when replacing your local length evaluator.
+The grid join includes percentage.lsrk once.
+
+## sizing
+
+Your standalone `./check.sh build` failed with `native K build: LSR0101
+unknown type LuResult` and `LSR0101 unknown type LuWide`. In both
+source() and build() put `../vendor/layout/unit/types.lsrk` immediately
+before `../vendor/layout/unit/lib.lsrk`. Add a SOURCES file with the six
+production paths from your NOTES.md in that order. The lead runner uses
+that order and stages the unit declarations for the old script. The
+tracks producer now exposes gd_track_new and gd_spread_step. Use
+tracks/NOTES.md for the arena protocol. The GD_CONTENT_* tags remain in
+plan order. No schema change is needed.
+
+## geometry
+
+The earlier lane's content conversions map to gd_justify_content and
+gd_align_content. Use the signatures from this file. The live check
+uses the six production sources in geometry/SOURCES and replays the
+captured alignment inputs from both implementations.
+
+## place, joined checks
+
+No schema change needed. The root adapter installs the repeat body alongside
+names and geometry. The frame still needs to supply the status-5 replies
+described in place/NOTES.md. Keep lines.lsrk before repeat.lsrk. The edge
+slice is tested independently from the active Rust placement machine.
+
+## Compiler update 2
+
+The silent-call finding for geometry/item.lsrk concerned the stopped
+lane's draft. The retained implementation contains none of those calls.
+The combined build checks declarations before compiler invocation.
+Tracks and sizing should record the results of printenv K_PIN and
+rustc --version in new evidence, replacing the literals in oracle/check.py.

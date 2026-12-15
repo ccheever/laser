@@ -1,0 +1,349 @@
+// Tags 1..3 are number, quoted literal, identifier. 10..21 are the
+// corresponding wire binary operator plus ten. Other tags use ASCII.
+fn ss_next(edit b: Slice[u8],edit p: SsExpr) -> u32:
+	facets no_gc, fuel
+	var i=p.pos
+	while i<p.limit:
+		let ch=b[i]
+		if ch!=32 and ch!=9 and ch!=10 and ch!=12 and ch!=13: break
+		i+=1
+	p.tag=0
+	if i==p.limit: return 0
+	let start=i
+	let x=as_u32(b[i])
+	i+=1
+	var y: u32=0
+	if i<p.limit: y=as_u32(b[i])
+	p.tag=x
+	if ss_alpha(x) or x==95:
+		while i<p.limit:
+			let c=as_u32(b[i])
+			if c!=95 and not ss_alpha(c) and not ss_digit(c): break
+			i+=1
+		let word=b.tail(start).take(i-start)
+		p.tag=3
+		if base_compare(a: word,b: b"and")==0: p.tag=20
+		if base_compare(a: word,b: b"or")==0: p.tag=21
+		if base_compare(a: word,b: b"not")==0: p.tag=33
+	else if ss_digit(x):
+		while i<p.limit and (ss_digit(as_u32(b[i])) or b[i]==46):
+			i+=1
+		if i<p.limit and (b[i]==69 or b[i]==101):
+			i+=1
+			if i<p.limit and (b[i]==43 or b[i]==45): i+=1
+			while i<p.limit and ss_digit(as_u32(b[i])):
+				i+=1
+		p.tag=1
+	else if x==34 or x==39:
+		var end=i
+		while i<p.limit and as_u32(b[i])!=x:
+			var c=b[i]
+			i+=1
+			if c==92 and i<p.limit:
+				c=b[i]
+				i+=1
+				if c==110: c=10
+				if c==116: c=9
+			b[end]=c
+			end+=1
+		if i==p.limit: return 1
+		p.tag=2
+		p.word=sw_span(p: start+1,n: end-start-1)
+		p.pos=i+1
+		return 0
+	else if x==43: p.tag=10
+	else if x==45: p.tag=11
+	else if x==42: p.tag=12
+	else if x==47: p.tag=13
+	else if x==61 and y==61:
+		p.tag=14
+		i+=1
+	else if x==33 and y==61:
+		p.tag=15
+		i+=1
+	else if x==60 or x==62:
+		p.tag=16
+		if x==62: p.tag=18
+		if y==61:
+			p.tag+=1
+			i+=1
+	else if (x==38 or x==124) and x==y:
+		p.tag=20
+		if x==124: p.tag=21
+		i+=1
+	else if x!=40 and x!=41 and x!=91 and x!=93 and x!=46 and x!=44 and x!=63 and x!=58 and x!=33: return 2
+	p.pos=i
+	p.word=sw_span(p: start,n: i-start)
+	return 0
+
+// Symbol rows hold scope, ID and span. Scope 1 is cells, 2 calcs,
+// 3 the loop variable, 4 tables and 5+table ID their columns.
+fn ss_find_symbol(names: Slice[u8],ctx: Slice[u64],scope: u64,word: Slice[u8]) -> u32:
+	let rows=ctx.len/3
+	for i in 0..<rows:
+		if ctx[3*i]!=scope: continue
+		let ref=ctx[3*i+2]
+		if sw_len(ref)==word.len and sw_eq(b: names,p: as_u32(ref),text: word): return as_u32(ctx[3*i+1])
+	return 65536
+
+fn ss_precedence(tag: u32) -> u32:
+	if tag<10 or tag>21: return 0
+	if tag==21: return 1
+	if tag==20: return 2
+	if tag>=16: return 4
+	if tag>=14: return 3
+	if tag>=12: return 6
+	return 5
+
+// stage, unary depth, minimum binding power, start of LHS, primary start.
+// At most seven precedence levels are pending per nested expression.
+fn ss_enter(edit f: Slice[u32],edit p: SsExpr,d,prec: u32) -> u32:
+	if d>16 or p.sp+10>f.len: return 3
+	p.sp+=5
+	f[p.sp]=0
+	f[p.sp+1]=d
+	f[p.sp+2]=prec|(d<<8)
+	f[p.sp+3]=p.n
+	return 0
+
+fn ss_primary(edit b: Slice[u8],names: Slice[u8],ctx: Slice[u64],edit f: Slice[u32],edit p: SsExpr,edit t: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let i=p.sp
+	let d=f[i+1]
+	let a=p.n
+	if p.tag==11 or p.tag==33:
+		t[a]=4
+		t[a+1]=0
+		if p.tag==33: t[a+1]=1
+		p.n+=2
+		f[i+1]+=1
+		return ss_next(edit b:,edit p:)
+	if d>=16: return 3
+	f[i+4]=a
+	f[i]=1
+	if p.tag==40:
+		f[i]=2
+		let e=ss_next(edit b:,edit p:)
+		if e!=0: return e
+		return ss_enter(edit f:,edit p:,d: d+3,prec: 1)
+	let span=p.word
+	let kind=p.tag
+	if kind==1 or kind==2:
+		t[a]=0
+		t[a+1]=2
+		t[a+2]=span
+		if kind==1:
+			let num=base_read_decimal(s: b.tail(as_u32(span)).take(sw_len(span)),single: false)
+			if num.status!=0 or not sw_finite(f64_from_bits(num.bits)): return 4
+			t[a+1]=0
+			t[a+2]=num.bits
+		p.n+=3
+		return ss_next(edit b:,edit p:)
+	if kind!=3: return 5
+	let flag=base_compare(a: b.tail(as_u32(span)).take(sw_len(span)),b: b"true")==0
+	if flag or base_compare(a: b.tail(as_u32(span)).take(sw_len(span)),b: b"false")==0:
+		t[a]=0
+		t[a+1]=1
+		t[a+2]=0
+		if flag: t[a+2]=1
+		p.n+=3
+		return ss_next(edit b:,edit p:)
+	let e=ss_next(edit b:,edit p:)
+	if e!=0: return e
+	if p.tag!=40 and p.tag!=91:
+		for k in 0..<3:
+			var scope=k
+			if k==0: scope=3
+			let id=ss_find_symbol(names:,ctx:,scope: as_u64(scope),word: b.tail(as_u32(span)).take(sw_len(span)))
+			if id==65536: continue
+			t[a]=as_u64(scope)
+			p.n+=1
+			if scope!=3:
+				t[a+1]=as_u64(id)
+				p.n+=1
+			return 0
+		p.word=span
+		return 6
+	if p.tag==91:
+		let table=ss_find_symbol(names:,ctx:,scope: 4,word: b.tail(as_u32(span)).take(sw_len(span)))
+		if table==65536: return 7
+		t[a]=10
+		t[a+1]=as_u64(table)
+		p.n+=3
+		f[i]=3
+		let r=ss_next(edit b:,edit p:)
+		if r!=0: return r
+		return ss_enter(edit f:,edit p:,d: d+3,prec: 1)
+	let op=sw_lookup(t: b"fmt|count|",name: b.tail(as_u32(span)).take(sw_len(span)))
+	let code=sw_math_name(name: b.tail(as_u32(span)).take(sw_len(span)))
+	let r=ss_next(edit b:,edit p:)
+	if r!=0: return r
+	f[i]=2
+	if op==0:
+		t[a]=8
+		p.n+=2
+		f[i]=4
+	else if op==1:
+		if p.tag!=3: return 5
+		let table=ss_find_symbol(names:,ctx:,scope: 4,word: b.tail(as_u32(p.word)).take(sw_len(p.word)))
+		if table==65536: return 7
+		if ss_next(edit b:,edit p:)!=0 or p.tag!=44: return 5
+		if ss_next(edit b:,edit p:)!=0 or p.tag!=3: return 5
+		let col=ss_find_symbol(names:,ctx:,scope: 5+as_u64(table),word: b.tail(as_u32(p.word)).take(sw_len(p.word)))
+		if col==65536: return 8
+		if ss_next(edit b:,edit p:)!=0 or p.tag<14 or p.tag>19: return 5
+		t[a]=11
+		t[a+1]=as_u64(table)
+		t[a+2]=as_u64(col)
+		t[a+3]=as_u64(p.tag-10)
+		p.n+=4
+		if ss_next(edit b:,edit p:)!=0: return 5
+	else:
+		if code==255: return 9
+		t[a]=7
+		t[a+1]=as_u64(code)
+		t[a+2]=0
+		p.n+=3
+		if p.tag==41:
+			f[i]=1
+			return ss_next(edit b:,edit p:)
+		t[a+2]=1
+		f[i]=5
+	return ss_enter(edit f:,edit p:,d: d+4,prec: 1)
+
+fn ss_after(edit b: Slice[u8],names: Slice[u8],ctx: Slice[u64],edit f: Slice[u32],edit p: SsExpr,edit t: Slice[u64]) -> u32:
+	let i=p.sp
+	let stage=f[i]
+	let d=f[i+1]
+	let prec=f[i+2]&255
+	let depth=f[i+2]>>8
+	let a=f[i+4]
+	if stage==1:
+		let power=ss_precedence(p.tag)
+		let tern=prec==1 and p.tag==63
+		if not tern and power<prec:
+			p.sp-=5
+			return 0
+		let start=f[i+3]
+		var words: u32=2
+		if tern: words=1
+		let count=p.n-start
+		for j in 0..<count:
+			let k=p.n-1-j
+			t[k+words]=t[k]
+		p.n+=words
+		if tern:
+			t[start]=6
+			f[i]=6
+		else:
+			t[start]=5
+			t[start+1]=as_u64(p.tag-10)
+		let e=ss_next(edit b:,edit p:)
+		if e!=0: return e
+		if tern: return ss_enter(edit f:,edit p:,d: depth+1,prec: 1)
+		return ss_enter(edit f:,edit p:,d: depth,prec: power+1)
+	f[i]=1
+	if stage==6:
+		if p.tag!=58: return 5
+		let e=ss_next(edit b:,edit p:)
+		if e!=0: return e
+		return ss_enter(edit f:,edit p:,d: depth+1,prec: 1)
+	if stage==3:
+		if p.tag!=93: return 5
+		if ss_next(edit b:,edit p:)!=0 or p.tag!=46: return 5
+		if ss_next(edit b:,edit p:)!=0 or p.tag!=3: return 5
+		let col=ss_find_symbol(names:,ctx:,scope: 5+t[a+1],word: b.tail(as_u32(p.word)).take(sw_len(p.word)))
+		if col==65536: return 8
+		t[a+2]=as_u64(col)
+		return ss_next(edit b:,edit p:)
+	if stage==4:
+		if p.tag!=44: return 5
+		if ss_next(edit b:,edit p:)!=0 or p.tag!=2: return 5
+		let fmt=sw_fmt_name(name: b.tail(as_u32(p.word)).take(sw_len(p.word)))
+		if fmt==255: return 10
+		t[a+1]=as_u64(fmt)
+		if ss_next(edit b:,edit p:)!=0: return 5
+	if stage==5 and p.tag==44:
+		t[a+2]+=1
+		f[i]=5
+		let e=ss_next(edit b:,edit p:)
+		if e!=0: return e
+		return ss_enter(edit f:,edit p:,d: d+4,prec: 1)
+	if p.tag!=41: return 5
+	return ss_next(edit b:,edit p:)
+
+fn ss_formula(edit b: Slice[u8],names: Slice[u8],ctx: Slice[u64],edit p: SsExpr,edit t: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	var f: FixedArray[u32,600]=fixed_new()
+	var err=ss_next(edit b:,edit p:)
+	if err!=0: return err
+	let _=ss_enter(edit f: f.as_mut_slice(),edit p:,d: 1,prec: 1)
+	while p.sp!=0:
+		if t.len-p.n<4: return 11
+		if f[p.sp]==0:
+			err=ss_primary(edit b:,names:,ctx:,edit f: f.as_mut_slice(),edit p:,edit t:)
+		else:
+			err=ss_after(edit b:,names:,ctx:,edit f: f.as_mut_slice(),edit p:,edit t:)
+		if err!=0: return err
+	if p.tag!=0: return 5
+	return 0
+
+// Mutable text is scratch and is retained as the string pool of the
+// result. On success the high word is the tape length. On failure only
+// the status and optional unknown identifier span in t[0] are published.
+@export_abi
+pub fn ss_parse_formula(edit b: Slice[u8],size: u32,names: Slice[u8],ctx: Slice[u64],interp: bool,edit t: Slice[u64]) -> u64:
+	facets no_gc, fuel
+	if size>b.len or base_validate(b.take(size))!=as_u64(size) or ctx.len%3!=0: return 13
+	let rows=ctx.len/3
+	for j in 0..<rows:
+		if not sw_utf8(b: names,s: ctx[j*3+2]) or ctx[j*3+1]>65535: return 13
+	if t.len<4: return 11
+	var p=SsExpr(limit: size,pos: 0,tag: 0,word: 0,n: 0,sp: 0)
+	if not interp:
+		let e=ss_formula(edit b:,names:,ctx:,edit p:,edit t:)
+		if e!=0:
+			if e==6: t[0]=p.word
+			return as_u64(e)
+		return as_u64(p.n)<<32
+	t[0]=9
+	t[1]=0
+	p.n=2
+	var i: u32=0
+	var start: u32=0
+	while i<size:
+		if b[i]!=123:
+			i+=1
+			continue
+		if t.len-p.n<3: return 11
+		if i>start:
+			t[p.n]=0
+			t[p.n+1]=sw_span(p: start,n: i-start)
+			p.n+=2
+			t[1]+=1
+		t[p.n]=1
+		t[1]+=1
+		p.n+=1
+		i+=1
+		p.pos=i
+		while i<size and b[i]!=125:
+			i+=1
+		if i==size: return 12
+		p.limit=i
+		let e=ss_formula(edit b:,names:,ctx:,edit p:,edit t:)
+		if e!=0:
+			if e==6: t[0]=p.word
+			return as_u64(e)
+		i+=1
+		start=i
+	if start==0:
+		t[0]=0
+		t[1]=2
+		t[2]=sw_span(p: 0,n: size)
+		return as_u64(3)<<32
+	if i>start:
+		t[p.n]=0
+		t[p.n+1]=sw_span(p: start,n: i-start)
+		p.n+=2
+		t[1]+=1
+	return as_u64(p.n)<<32

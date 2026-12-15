@@ -1,0 +1,40 @@
+// Tokens separated by spaces are aliases. Bars advance the output value.
+// Native commands are ASCII case insensitive and numbered from one.
+const SCENE_COMMANDS: Slice[u8]=b"show-modal|close|request-close|show-popover|hide-popover|toggle-popover"
+const SCENE_CAPS: Slice[u8]=b"none off|sentences on|words|characters"
+const SCENE_CONTENT: Slice[u8]=b"on off|name|honorific-prefix|given-name|additional-name|family-name|honorific-suffix|nickname|organization-title|organization|username|current-password|new-password|one-time-code|street-address|address-line1|address-line2|address-level3|address-level2|address-level1|country-name|postal-code|cc-name|cc-given-name|cc-additional-name|cc-family-name|cc-number|cc-exp|cc-exp-month|cc-exp-year|cc-csc|cc-type|bday|bday-day|bday-month|bday-year|tel|email|url"
+const SCENE_KEYBOARD: Slice[u8]=b"text|none|numeric number|decimal|tel|email|url|search"
+const SCENE_RETURN: Slice[u8]=b"enter|done|go|next|search|send"
+
+fn scene_trait_equal(value, words: Slice[u8], start: u32, command: bool) -> bool:
+	facets no_gc, fuel
+	for j in 0..<value.len:
+		var c=value[j]
+		if command and c>=65 and c<=90: c+=32
+		if words[start+j]!=c: return false
+	return true
+
+fn scene_trait_match(value, words: Slice[u8], command: bool) -> u32:
+	facets no_gc, fuel
+	var i: u32=0
+	var id: u32=0
+	if command: id=1
+	while i<words.len:
+		let start=i
+		while i<words.len and words[i]!=32 and words[i]!=124:
+			i+=1
+		if i-start==value.len and scene_trait_equal(value:, words:, start:, command:): return id
+		if i<words.len and words[i]==124: id+=1
+		i+=1
+	return 4294967295
+
+@export_abi
+fn scene_native_trait(group: u32, value: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if not scene_utf8(value): return 4294967295
+	if group==0: return scene_trait_match(value:, words: SCENE_COMMANDS, command: true)
+	if group==1: return scene_trait_match(value:, words: SCENE_CAPS, command: false)
+	if group==2: return scene_trait_match(value:, words: SCENE_CONTENT, command: false)
+	if group==3: return scene_trait_match(value:, words: SCENE_KEYBOARD, command: false)
+	if group==4: return scene_trait_match(value:, words: SCENE_RETURN, command: false)
+	return 4294967295

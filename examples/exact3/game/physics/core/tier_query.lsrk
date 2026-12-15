@@ -1,0 +1,18 @@
+pub fn pc_query_empty(budget: u64, layers: u32) -> bool:
+	return budget==0 or layers==0
+
+pub fn pc_query_current(full, reopened, since: bool) -> bool:
+	return not full and not reopened and since
+
+pub fn pc_query_outlying(has_collider, edited, contained: bool) -> bool:
+	return has_collider and not edited and not contained
+
+pub fn pc_query_leaf(edited, outlying: bool) -> bool:
+	return not edited and not outlying
+
+pub fn pc_query_visit(filter: PcQueryFilter, id, body: u64, layers: u32, sensor: bool) -> bool:
+	let excluded=filter.has_except and (filter.except==id or filter.except==body)
+	return co_allows(excluded:, mask: filter.layers, layers:, sensor:, sensors: filter.include_sensors, unlayered: false, seeds: 0)
+
+pub fn pc_query_closer(found: bool, best, travel: f64) -> bool:
+	return not found or travel<best

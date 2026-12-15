@@ -2,12 +2,13 @@
 import os
 from pathlib import Path
 s=Path(os.environ['S'])
-r=Path(os.environ['LANE_ROOT'])/'rust/location'
+r=Path(os.environ['RUST_TREE'])/'location'
 src=r/'src'
 # Preserve the private paths used by the test-only alternative spellings.
 for name in ['codec','model','declared','entity','url','restore','redirect','projection']:
     f=s/(name+'.rs')
-    if not f.exists(): f.symlink_to(src/f.name)
+    f.unlink(missing_ok=True)
+    f.symlink_to(src/f.name)
 for name in ['cases','grouped','nested','prefix','owners']:
     (s/(name+'.rs')).write_text((src/'trial'/(name+'.rs')).read_text())
 p=(src/'trial/properties.rs').read_text()

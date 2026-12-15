@@ -1,0 +1,20 @@
+fn ce_test_vector(words: Slice[u8]) -> bool:
+	facets fuel
+	var src: FixedArray[u32,12]=fixed_new()
+	var dst: FixedArray[u32,11]=fixed_new()
+	for i in 0..<12: src[i]=words.read_u32_le(i*4)
+	let status=ce_vector(src:src.as_slice(),edit dst:dst.as_mut_slice())
+	if status!=words.read_u32_le(48): return false
+	if status!=0: return true
+	for i in 0..<11:
+		if dst[i]!=words.read_u32_le(52+4*i): return false
+	return true
+
+fn ce_test_tint(words: Slice[u8]) -> bool:
+	facets fuel
+	var dst: FixedArray[u32,3]=fixed_new()
+	let status=ce_tint(scene:words.read_u32_le(0)==1,code:words.read_u32_le(4),a:words.read_u32_le(8),b:words.read_u32_le(12),style:words.read_u32_le(16),light:words.read_u32_le(20),dark:words.read_u32_le(24),edit dst:dst.as_mut_slice())
+	if status!=words.read_u32_le(28): return false
+	for i in 0..<3:
+		if dst[i]!=words.read_u32_le(32+4*i): return false
+	return true

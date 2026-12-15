@@ -68,8 +68,11 @@ def sources(groups):
                     file = group/path
                     assert file.resolve().is_relative_to(group.resolve()) and file.suffix == '.lsrk'
                     files.append(file)
+        elif group.name == 'sizing':
+            # As published in sizing/NOTES.md until its SOURCES lands.
+            files.extend(group/(n+'.lsrk') for n in ('flex','track_math','spread','axis','groups','step'))
         else:
-            files.extend(sorted(group.glob('*.lsrk')))
+            files.extend(sorted(f for f in group.glob('*.lsrk') if f.name!='owner.lsrk'))
     assert len(set(files))==len(files), 'duplicate path in a SOURCES file'
     return files
 
@@ -109,13 +112,30 @@ def joined(run, laser, work, groups, names):
     print('Grid join',stats,flush=True)
     return stats
 
-def checks(groups):
+def group_directory(group, work):
+    # Stage legacy scripts without changing another writer's source tree.
+    # Both scripts read lib.lsrk on its own. Current unit splits the types.
+    if group.name not in ('tracks','sizing'):
+        return group
+    stage=work/('stage_'+group.name)
+    stage.mkdir()
+    shutil.copytree(group,stage/group.name)
+    shutil.copyfile(schema,stage/schema)
+    shutil.copytree('vendor/layout',stage/'vendor/layout')
+    script=(group/'oracle/check.py').read_text()
+    unit=stage/'vendor/layout/unit'
+    if 'unit/lib.lsrk' in script and 'types.lsrk' not in script and 'record LuResult:' not in (unit/'lib.lsrk').read_text():
+        print('Staging unit types and lib for',group,flush=True)
+        (unit/'lib.lsrk').write_bytes((unit/'types.lsrk').read_bytes()+b'\n'+(unit/'lib.lsrk').read_bytes())
+    return stage/group.name
+
+def checks(groups,work):
     results = {}
     for group in groups:
         script = group/'check.sh'
         if script.exists():
             print('Running',script,flush=True)
-            results[str(group)] = subprocess.run(['bash','./check.sh'],cwd=group).returncode
+            results[str(group)] = subprocess.run(['bash','./check.sh'],cwd=group_directory(group,work)).returncode
         else:
             print('Awaiting',script,flush=True)
     return results

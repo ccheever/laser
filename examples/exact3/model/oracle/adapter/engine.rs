@@ -1,57 +1,98 @@
 use crate::fixtures::Fixture;
+use crate::wire::Rows;
 use core::str::FromStr;
 
 #[derive(Clone)]
 pub struct Model<A: App> {
-    app: A,
-    namespace: u64,
-    press: PressMode,
-    // Only carrier inputs and the last owned reply survive a call.
-    inputs: Vec<Command>,
-    last: Observation,
+    // Only opaque K storage survives a call. Rust never updates its contents.
+    live: Rows,
+    app: core::marker::PhantomData<A>,
     #[cfg(test)]
     pub(crate) fault: Option<Fault>,
 }
 
 impl Model<Fixture> {
     pub fn new(app: Fixture, session: u64, press: PressMode) -> Self {
-        let data = Schedule {
-            scenario: app as u16,
-            seed: 0,
-            commands: vec![],
-        }
-        .to_text();
-        let last = observation(&run(&data, 11, press as u32, session));
-        Self {
-            app,
-            namespace: session,
-            press,
-            inputs: vec![],
-            last,
+        let mut m = Self {
+            live: Rows::session(),
+            app: core::marker::PhantomData,
             #[cfg(test)]
             fault: None,
+        };
+        m.invoke(1, "", app as u32, press as u32, session, 0, 0, 0);
+        m
+    }
+    fn invoke(
+        &mut self,
+        mode: u32,
+        data: &str,
+        app: u32,
+        press: u32,
+        ns: u64,
+        generation: u64,
+        owner: u64,
+        kind: u32,
+    ) -> String {
+        loop {
+            let mut scratch = vec![0; self.live.len()];
+            let mut dst = vec![0; self.live.len()];
+            let code = {
+                #[cfg(test)]
+                let fault = self.fault.map(|f| f as u32 + 1);
+                #[cfg(not(test))]
+                let fault: Option<u32> = None;
+                if let Some(f) = fault {
+                    model_k::faulty::model_fault_session(
+                        &mut self.live,
+                        &mut scratch,
+                        data.as_bytes(),
+                        &mut dst,
+                        mode,
+                        f,
+                        press,
+                        ns,
+                        generation,
+                        owner,
+                        kind,
+                    )
+                    .unwrap()
+                } else {
+                    model_k::model_session(
+                        &mut self.live,
+                        &mut scratch,
+                        data.as_bytes(),
+                        &mut dst,
+                        mode,
+                        app,
+                        press,
+                        ns,
+                        generation,
+                        owner,
+                        kind,
+                    )
+                    .unwrap()
+                }
+            };
+            if code >> 32 == 1 {
+                let n = self.live.len();
+                assert!(n < 8_388_608, "session loan limit");
+                self.live.resize(n * 2, 0);
+                continue;
+            }
+            assert_eq!(code >> 32, 0, "session mode {mode} {data}");
+            dst.truncate(code as u32 as usize);
+            return String::from_utf8(dst).unwrap();
         }
     }
-    fn output(&self, mode: u32) -> String {
-        let schedule = Schedule {
-            scenario: self.app as u16,
-            seed: 0,
-            commands: self.inputs.clone(),
-        };
-        let press = self.press as u32;
-        #[cfg(test)]
-        let press = press + self.fault.map_or(0, |f| 2 * (f as u32 + 1));
-        run(&schedule.to_text(), mode, press, self.namespace)
+    fn query(&self, mode: u32, arg: u64) -> String {
+        self.clone().invoke(mode, "", 0, 0, arg, 0, 0, 0)
     }
     pub fn capability(&self, ticket: Ticket) -> Option<Capability> {
-        let mut rows = crate::wire::Rows::new();
-        rows.caps(26, &self.last.capabilities);
-        rows[43] = ticket;
-        rows.encode(27);
-        if rows[44] == 0 {
+        let reply = self.query(4, ticket);
+        if reply.is_empty() {
             return None;
         }
-        let c = rows.get_cap(rows[44] as usize + 1).work.identity;
+        let c = work(&mut reply.split_whitespace()).identity;
         Some(Capability {
             ticket: c.ticket,
             session: c.session,
@@ -61,20 +102,24 @@ impl Model<Fixture> {
         })
     }
     pub fn deliver(&mut self, c: Capability, completion: Completion) -> Verdict {
-        let ticket = c.ticket;
-        self.step(if c.session == self.last.session {
-            Command::Deliver { ticket, completion }
-        } else {
-            Command::ForeignDelivery {
-                ticket,
-                completion,
-                session: c.session,
-            }
-        })
-        .verdict
+        let command = Command::Deliver {
+            ticket: c.ticket,
+            completion,
+        };
+        self.invoke(
+            3,
+            &command.to_text(),
+            0,
+            0,
+            c.session,
+            c.generation,
+            c.owner,
+            Rows::kind_tag(c.kind) as u32,
+        );
+        self.live.current().verdict
     }
-    pub fn into_durable(self) -> DurableState {
-        DurableState::from_text(&self.output(8)).unwrap()
+    pub fn into_durable(mut self) -> DurableState {
+        DurableState::from_text(&self.invoke(8, "", 0, 0, 0, 0, 0, 0)).unwrap()
     }
     pub fn from_durable(app: Fixture, d: DurableState, press: PressMode) -> Self {
         let mut model = Self::new(app, d.session, press);
@@ -84,12 +129,10 @@ impl Model<Fixture> {
 }
 impl DoorSubject for Model<Fixture> {
     fn step(&mut self, c: Command) -> Response {
-        self.inputs.push(c);
-        let result = self.output(7);
-        let (snapshots, trace) = result.split_once("---\n").unwrap();
+        let snapshots = self.invoke(2, &c.to_text(), 0, 0, 0, 0, 0, 0);
+        let r = self.live.current();
         let mut obs = snapshots.trim_end().rsplit("\n\n");
-        self.last = observation(obs.next().unwrap());
-        let r = parse_trace(trace).unwrap().pop().unwrap();
+        let last = observation(obs.next().unwrap());
         let mut waited = r
             .waited
             .iter()
@@ -101,21 +144,22 @@ impl DoorSubject for Model<Fixture> {
                 waited: vec![],
             })
             .collect::<Vec<_>>();
+        assert!(obs.next().is_none());
         waited.reverse();
         Response {
             verdict: r.verdict,
             records: vec![r],
-            observation: self.observe(),
+            observation: last,
             waited,
         }
     }
     fn records(&self) -> Vec<Record> {
-        parse_trace(&self.output(0)).unwrap()
+        parse_trace(&self.query(0, 0)).unwrap()
     }
     fn observe(&self) -> Observation {
-        self.last.clone()
+        observation(&self.query(11, 0))
     }
     fn state_key(&self) -> Vec<u8> {
-        self.output(9).into_bytes()
+        self.query(9, 0).into_bytes()
     }
 }

@@ -1,0 +1,180 @@
+// @ref LLP 0040.001#canonical-data-and-chance — little-endian streaming
+// state is a value. Finishing a copy leaves the original ready for more.
+record GDSip:
+	a: u64
+	b: u64
+	c: u64
+	d: u64
+	tail: u64
+	count: u64
+
+@export_abi
+pub fn gd_keyed(lo, hi: u64) -> GDSip:
+	facets no_gc
+	certify no_alloc, no_trap
+	return GDSip(a: lo^0x736f6d6570736575, b: hi^0x646f72616e646f6d, c: lo^0x6c7967656e657261, d: hi^0x7465646279746573, tail: 0, count: 0)
+
+fn gd_sip_round(v: GDSip) -> GDSip:
+	facets no_gc
+	let a=v.a+%v.b
+	let b=((v.b<<13)|(v.b>>51))^a
+	let c=v.c+%v.d
+	let d=((v.d<<16)|(v.d>>48))^c
+	let x=((a<<32)|(a>>32))+%d
+	let y=c+%b
+	return GDSip(a: x, b: ((b<<17)|(b>>47))^y, c: (y<<32)|(y>>32), d: ((d<<21)|(d>>43))^x, tail: v.tail, count: v.count)
+
+// The ABI carries the Rust const parameter on 64-bit hosts. K ranges
+// have a 32-bit endpoint. Each high limb means 2^32 more rounds.
+fn gd_rounds32(v: GDSip, n: u32) -> GDSip:
+	facets no_gc
+	var s=v
+	for i in 0..<n:
+		s=gd_sip_round(v: s)
+	return s
+
+fn gd_permute(v: GDSip, rounds: u64) -> GDSip:
+	facets no_gc
+	let upper=as_u32(rounds>>32)
+	var s=gd_rounds32(v:, n: as_u32(rounds))
+	for block in 0..<upper:
+		s=gd_sip_round(v: s)
+		s=gd_rounds32(v: s, n: 4294967295)
+	return s
+
+fn gd_single(v: GDSip, word: u64) -> GDSip:
+	facets no_gc
+	var s=v
+	s.d=s.d^word
+	s=gd_sip_round(v: s)
+	s.a=s.a^word
+	return s
+
+fn gd_compress(v: GDSip, word: u64, rounds: u64) -> GDSip:
+	facets no_gc
+	var s=v
+	s.d=s.d^word
+	s=gd_permute(v: s, rounds:)
+	s.a=s.a^word
+	return s
+
+// Only the pending low bytes belong to a stream. Ignore forged high bits
+// even for direct callers outside the private host adapter.
+fn gd_pending(v: GDSip) -> u64:
+	facets no_gc
+	let mask: u64=1
+	return v.tail&((mask<<((v.count&7)*%8))-%1)
+
+// An unchanged count after a nonempty update signals overflow. A word
+// commits compression first, while raw bytes check the count first.
+@export_abi
+pub fn gd_word(v: GDSip, word: u64, rounds: u64) -> GDSip:
+	facets no_gc
+	certify no_alloc, no_trap
+	let shift=as_u32(v.count&7)*%8
+	let bits=gd_pending(v:)|(word<<shift)
+	var s=v
+	if rounds==1:
+		s=gd_single(v:, word: bits)
+	else:
+		s=gd_compress(v:, word: bits, rounds:)
+	s.tail=0
+	if shift!=0:
+		s.tail=word>>(as_u32(64)-%shift)
+	if v.count<=0xfffffffffffffff7: s.count=v.count+%8
+	return s
+
+@export_abi
+pub fn gd_hash_raw(v: GDSip, data: Slice[u8], rounds: u64) -> GDSip:
+	facets no_gc
+	certify no_alloc, no_trap
+	var s=v
+	let held=as_u32(v.count&7)
+	let limit: u64=0xffffffffffffffff
+	if as_u64(data.len)>limit-%v.count: return v
+	s.tail=gd_pending(v:)
+	s.count=v.count+%as_u64(data.len)
+	var at: u32=0
+	if held!=0:
+		for i in held..<8:
+			if at>=data.len: return s
+			s.tail=s.tail|(as_u64(data[at])<<(i*%8))
+			at=at+1
+		s=gd_compress(v: s, word: s.tail, rounds:)
+		s.tail=0
+	// Keep a literal one-round loop. A dynamic call per word spills all
+	// six state lanes on the tested arm64 backend.
+	if rounds==1:
+		for step in 0..<data.len:
+			if at>=data.len: break
+			if data.len-at<8: break
+			s=gd_single(v: s, word: data.read_u64_le(at))
+			at=at+8
+	else:
+		for step in 0..<data.len:
+			if at>=data.len: break
+			if data.len-at<8: break
+			s=gd_compress(v: s, word: data.read_u64_le(at), rounds:)
+			at=at+8
+	let start=at
+	for i in start..<data.len:
+		s.tail=s.tail|(as_u64(data[i])<<((i-%start)*%8))
+	return s
+
+@export_abi
+pub fn gd_finish(v: GDSip, rounds, final_rounds: u64) -> u64:
+	facets no_gc
+	certify no_alloc, no_trap
+	var s=gd_compress(v:, word: gd_pending(v:)|(v.count<<56), rounds:)
+	s.c=s.c^255
+	s=gd_permute(v: s, rounds: final_rounds)
+	return s.a^s.b^s.c^s.d
+
+@export_abi
+pub fn gd_fnv(h: u64, data: Slice[u8]) -> u64:
+	facets no_gc
+	certify no_alloc, no_trap
+	var x=h
+	for i in 0..<data.len:
+		x=(x^as_u64(data[i]))*%0x100000001b3
+	return x
+
+pub fn gd_digest(data: Slice[u8]) -> u64:
+	facets no_gc
+	certify no_alloc, no_trap
+	let lo: u64=0x61672e7463617865
+	let hi: u64=0x31687361682e656d
+	let s=gd_keyed(lo:, hi:)
+	let v=gd_hash_raw(v: s, data:, rounds: 1)
+	return gd_finish(v:, rounds: 1, final_rounds: 3)
+
+fn gd_hasher() -> GDSip:
+	return gd_keyed(lo: 0x61672e7463617865, hi: 0x31687361682e656d)
+
+@export_abi
+pub fn gd_hash_bytes(v: GDSip, data: Slice[u8], rounds: u64) -> GDSip:
+	let n=as_u64(data.len)
+	if v.count>0xfffffffffffffff7-n: return v
+	let s=gd_word(v:, word: n, rounds:)
+	return gd_hash_raw(v: s, data:, rounds:)
+
+@export_abi
+pub fn gd_hash_str(v: GDSip, data: Slice[u8], rounds: u64) -> GDSip:
+	if not gd_utf8(data): return v
+	return gd_hash_bytes(v:, data:, rounds:)
+
+@export_abi
+pub fn gd_fnv1a(data: Slice[u8]) -> u64:
+	return gd_fnv(h: 0xcbf29ce484222325, data:)
+
+@export_abi
+pub fn gd_variant_id(id: u64, tag: u32) -> u64:
+	let a=gd_word(v: gd_hasher(), word: id, rounds: 1)
+	let b=gd_word(v: a, word: as_u64(tag), rounds: 1)
+	return gd_finish(v: b, rounds: 1, final_rounds: 3)
+
+@export_abi
+pub fn gd_variant_fingerprint(name, variant: Slice[u8]) -> u64:
+	if not gd_utf8(name) or not gd_utf8(variant): return 0
+	let a=gd_fnv(h: gd_fnv1a(name), data: b"::")
+	return gd_fnv(h: a, data: variant)

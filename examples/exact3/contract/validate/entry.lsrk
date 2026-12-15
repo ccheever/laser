@@ -83,3 +83,10 @@ pub fn vl_run(t: Slice[u8],edit h: Slice[u32],edit d: Slice[u8]) -> u32:
 				h[1]=mark
 				h[3]=0
 	return n
+
+pub fn test_vl_short_store() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u32, 336]=fixed_new()
+	h[1]=80
+	let ignored=vl_new(edit h: h.as_mut_slice(), sharing: 1)
+	return h[2]==1 and h[1]==80 and h[7]==0

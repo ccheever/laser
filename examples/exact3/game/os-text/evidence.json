@@ -7,24 +7,74 @@
   "rungs": {
     "1": {
       "native64": {
-        "approved": 0,
-        "residual": 8
+        "approved": 169,
+        "residual": 191
       },
       "wasm32": {
-        "approved": 0,
-        "residual": 8
+        "approved": 169,
+        "residual": 191
       }
     },
     "2": {
       "vectors": {
-        "got_bitmap": 43
+        "got_banner": 4,
+        "got_limits": 3,
+        "got_bitmap": 49,
+        "got_line": 78,
+        "got_shape": 9,
+        "got_raster": 159,
+        "got_cache": 8,
+        "got_packet": 8
       },
-      "three_arm": 1,
-      "wasm": 1,
+      "three_arm": 8,
+      "wasm": 8,
       "rejected": [
-        "length"
+        "length",
+        "format",
+        "width",
+        "height",
+        "bearing",
+        "metrics",
+        "glyph",
+        "advance",
+        "font",
+        "scale",
+        "fire",
+        "bolt",
+        "shield",
+        "star",
+        "alpha",
+        "selector",
+        "space",
+        "bridge",
+        "cache",
+        "eviction",
+        "retry",
+        "line-limit",
+        "gap",
+        "rebase",
+        "newline",
+        "scratch",
+        "calls",
+        "dispatch",
+        "capacity",
+        "saturate",
+        "fallback"
       ],
-      "sha256": "65e6f7405b569441190808792fd7a8d272229d194a10a87614f6a6de5bf0c17b"
+      "sha256": "26d12f04406b7afaa8ecce5e2114a5873764ac2c94e708b5d2a61d7b9a55f353"
+    },
+    "3": {
+      "exact-game-os-text": {
+        "passed": 4,
+        "failed": 0,
+        "ignored": 0
+      },
+      "chronobounce": {
+        "passed": 5,
+        "failed": 1,
+        "ignored": 0,
+        "error": "result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n     Running tests/game_loop.rs ($CARGO_TARGET_DIR/debug/build/chronobounce/5d75871d411f8121/out/game_loop-5d75871d411f8121)\n\nrunning 3 tests\ntest apple_world_mounts_and_handles_fire_rewind_and_reset ... ok\ntest rewind_command_and_rfc8259_hud_json_escaping ... ok\ntest chronobounce_exercises_migration_foresight_rewind_audio_png_and_autosave ... ok\n\ntest result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n     Running tests/render_end_to_end.rs ($CARGO_TARGET_DIR/debug/build/chronobounce/722fb33c75260920/out/render_end_to_end-722fb33c75260920)\n\nrunning 3 tests\ntest chronobounce_bakes_and_verifies_all_painter_slice2_shaders ... ok\ntest chronobounce_renders_arena_pill_blur_and_exgl_glyphs_on_wgpu ... FAILED\ntest seeded_chronobounce_refuses_bundle_missing_overlay_selection ... ok\n\nfailures:\n\n---- chronobounce_renders_arena_pill_blur_and_exgl_glyphs_on_wgpu stdout ----\n\nthread 'chronobounce_renders_arena_pill_blur_and_exgl_glyphs_on_wgpu' (2488938) panicked at fixtures/chronobounce/tests/render_end_to_end.rs:184:10:\nwgpu native comparison device: \"no adapter; fix: install a GPU driver: No suitable graphics adapter found; noop support not compiled in, vulkan drivers/libraries could not be loaded, metal support not compiled in, dx12 support not compiled in, gl support not compiled in, webgpu support not compiled in\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    chronobounce_renders_arena_pill_blur_and_exgl_glyphs_on_wgpu\n\ntest result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s\n\nerror: test failed, to rerun pass `-p chronobounce --test render_end_to_end`\n   Doc-tests chronobounce\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 1 target failed:\n    `-p chronobounce --test render_end_to_end`\n"
+      }
     }
   },
   "commands": [
@@ -73,7 +123,7 @@
       "code": 0
     },
     {
-      "command": "node $HERE/oracle/wasm.mjs laser_test_got_bitmap",
+      "command": "node $HERE/oracle/wasm.mjs laser_test_got_banner laser_test_got_limits laser_test_got_bitmap laser_test_got_line laser_test_got_shape laser_test_got_raster laser_test_got_cache laser_test_got_packet",
       "code": 0
     },
     {
@@ -81,14 +131,152 @@
       "code": 1
     },
     {
-      "command": "cargo test --offline --locked -p exact-game-os-text",
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "cargo test --no-fail-fast --offline --locked -p exact-game-os-text",
       "code": 0
+    },
+    {
+      "command": "cargo test --no-fail-fast --offline --locked -p chronobounce",
+      "code": 101
+    },
+    {
+      "command": "cargo test --no-fail-fast --offline --locked -p exact-game-os-text",
+      "code": 0
+    },
+    {
+      "command": "cargo test --no-fail-fast --offline --locked -p chronobounce",
+      "code": 101
     }
   ],
-  "source_sha256": "e37d56814a03b7337f01b68303737c7e6a7973f7252b2fc8a81964ff88869a5a",
+  "source_sha256": "d44aaf4945a56cf9f4877f1bd191257cfd6a5d4af80b63cf8e986d29c709305d",
   "stock": {
     "passed": 4,
     "failed": 0,
     "ignored": 0
+  },
+  "stock_dependent": {
+    "passed": 5,
+    "failed": 1,
+    "ignored": 0,
+    "error": "result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n     Running tests/game_loop.rs ($CARGO_TARGET_DIR/debug/build/chronobounce/75bc351ee894f95f/out/game_loop-75bc351ee894f95f)\n\nrunning 3 tests\ntest rewind_command_and_rfc8259_hud_json_escaping ... ok\ntest apple_world_mounts_and_handles_fire_rewind_and_reset ... ok\ntest chronobounce_exercises_migration_foresight_rewind_audio_png_and_autosave ... ok\n\ntest result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n     Running tests/render_end_to_end.rs ($CARGO_TARGET_DIR/debug/build/chronobounce/af26389a4cbb2fb6/out/render_end_to_end-af26389a4cbb2fb6)\n\nrunning 3 tests\ntest chronobounce_bakes_and_verifies_all_painter_slice2_shaders ... ok\ntest chronobounce_renders_arena_pill_blur_and_exgl_glyphs_on_wgpu ... FAILED\ntest seeded_chronobounce_refuses_bundle_missing_overlay_selection ... ok\n\nfailures:\n\n---- chronobounce_renders_arena_pill_blur_and_exgl_glyphs_on_wgpu stdout ----\n\nthread 'chronobounce_renders_arena_pill_blur_and_exgl_glyphs_on_wgpu' (2417377) panicked at fixtures/chronobounce/tests/render_end_to_end.rs:184:10:\nwgpu native comparison device: \"no adapter; fix: install a GPU driver: No suitable graphics adapter found; noop support not compiled in, vulkan drivers/libraries could not be loaded, metal support not compiled in, dx12 support not compiled in, gl support not compiled in, webgpu support not compiled in\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    chronobounce_renders_arena_pill_blur_and_exgl_glyphs_on_wgpu\n\ntest result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s\n\nerror: test failed, to rerun pass `-p chronobounce --test render_end_to_end`\n   Doc-tests chronobounce\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 1 target failed:\n    `-p chronobounce --test render_end_to_end`\n"
   }
 }

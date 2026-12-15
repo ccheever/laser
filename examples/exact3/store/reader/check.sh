@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
-source "${LANE_ROOT:-/home/ccheever/k-port/lanes/store-reader}/lane-env.sh"
 set -euo pipefail
 cd "$(dirname "$0")"
-export S="$LANE_ROOT/scratch/reader-proof"
+: "${LASER:?}" "${LASER_LEAN_CHECK:?}" "${CARGO_TARGET_DIR:?}" "${LASER_CACHE_DIR:?}"
+export S="$CARGO_TARGET_DIR/store-reader"
 mkdir -p "$S"
 export TMPDIR="$S"
-export PATH="$(rustc --print sysroot)/lib/rustlib/x86_64-unknown-linux-gnu/bin/gcc-ld:$PATH"
+export PATH="$(rustc --print sysroot)/lib/rustlib/$(rustc -vV | sed -n 's/^host: //p')/bin/gcc-ld:$PATH"
+if [[ ${1:-} == build ]]; then exec bash oracle/full.sh; fi
+: "${RUST_TREE:?}"
 if [[ ${1:-} == bench ]]; then exec bash oracle/bench.sh; fi
 python3 oracle/evidence.py start
 run() { python3 oracle/evidence.py "$@"; }
@@ -35,5 +37,6 @@ run 1 rustc -O --edition=2021 oracle/native.rs -L "$S" -l static=rd -o "$S/repla
 run 1 "$S/replay" "$S/harvest/reader.bin"
 run 3 bash oracle/adapter/run.sh
 bash oracle/seedcheck.sh
+run 3 bash oracle/adapter/hourly.sh
 run 1 bash oracle/hourly.sh
 python3 oracle/evidence.py finish

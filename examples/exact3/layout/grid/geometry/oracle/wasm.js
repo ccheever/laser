@@ -17,6 +17,8 @@ for (const row of fs.readFileSync('geometry/oracle/vectors.tsv', 'utf8').trim().
       check('alignment_bits', [...args.map(Number), Math.floor(i/20), Math.floor(i/10)%2,
             Math.floor(i%10/2), i%2], (x&15) | ((x>>4)<<8))
     }
+  } else if (op === 'captured') {
+    check('alignment_bits', args.map(Number), Number(expected))
   } else if (op === 'natural') {
     const data = Buffer.from(args.pop(), 'hex')
     new Uint8Array(w.memory.buffer).set(data, p+16)

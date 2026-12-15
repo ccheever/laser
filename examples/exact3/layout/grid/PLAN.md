@@ -12,8 +12,8 @@ full Rust path. Needs lists production dependencies. The lead's test
 also consumes the repeat count from place. Each directory keeps its
 own check.sh, oracle, evidence and coverage for the assigned rows.
 The lead runs the names group from the crate root. Its production work
-is done. The repeat-count assertion in repeated_lines.rs still needs the
-place implementation. The first published file assignments are fixed.
+is done. The repeat-count assertion in repeated_lines.rs uses the
+place implementation in the root overlay. The first published file assignments are fixed.
 The lead owns geometry and the handoff for place. Tracks and sizing have
 active writers. A new writer needs a state change before starting work.
 

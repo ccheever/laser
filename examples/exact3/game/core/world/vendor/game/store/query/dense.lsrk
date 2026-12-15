@@ -1,0 +1,41 @@
+// Empty span means exhaustion. A run may cross any word boundary.
+@export_abi
+pub fn gs_dense_next(words: Slice[u64], start: u32) -> GsSpan:
+	requires words.len<=8
+	let end=words.len*64
+	var row=start
+	while row<end:
+		let rest=words[row/64]>>(row&63)
+		if rest!=0:
+			row+=ctz64(rest)
+			let first=row
+			while row<end:
+				let absent=(~words[row/64])>>(row&63)
+				if absent!=0:
+					row+=ctz64(absent)
+					break
+				row=(row/64+1)*64
+			return GsSpan(first:, count: row-first)
+		row=(row|63)+1
+	return GsSpan(first: end, count: 0)
+
+// Limit a mixed run to the first change of source for a single term.
+// first is 1 when this piece uses its primary page, 0 for fallback.
+@export_abi
+pub fn gs_dense_piece(own: Slice[u64], start, count: u32) -> GsSpan:
+	requires own.len<=8
+	requires start<own.len*64
+	requires count<=own.len*64-start
+	let first=as_u32((own[start/64]>>(start&63))&1)
+	var row=start
+	let end=start+count
+	while row<end:
+		var change=own[row/64]
+		if first==1: change=~change
+		let rest=change>>(row&63)
+		if rest!=0:
+			let next=row+ctz64(rest)
+			if next<end: return GsSpan(first:, count: next-start)
+			break
+		row=(row|63)+1
+	return GsSpan(first:, count:)

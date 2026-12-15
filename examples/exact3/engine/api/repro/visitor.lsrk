@@ -1,0 +1,3 @@
+pub fn ea_encode[T](value: T, edit bytes: Slice[u8]) -> u32:
+	facets no_gc
+	return 0

@@ -50,3 +50,16 @@ L0 owns overrides and sample series. The L1 session owns its clock, pending requ
 | `ProtocolCoverage` | `db_protocol_coverage` |
 | `ProtocolCoverage::evaluate` | `db_protocol_coverage_evaluate` |
 | `ProtocolCoverage::receipt_lines` | `db_protocol_coverage_receipt_lines` |
+
+## Implemented boundary
+
+| Logical group | K entry points |
+|---|---|
+| Interpreter and defaults | db_table, db_default_value_for_type, db_stream, db_equal, db_web |
+| Host calls and input or effect handling | db_admit, db_pre, db_next, db_deadline, db_gap |
+| Timer, relaunch and snapshot | db_due, db_reset_mask, db_pending, db_hash |
+| Reducer replay | db_purity, db_equal |
+| Trace and protocol coverage | db_normalize, db_equal, db_coverage, db_line |
+| Adversarial schedules | db_bounded_reorder_schedules |
+
+Rust supplies the generic reducer, door operations and writable public collections and converts typed JSON values and projected fields. K owns private table rewrites, order, masks, selection, hashing and command generation. K has no direct trait-call boundary. Numeric rows use checked u32 indices and byte fields use a little-endian u32 length. Input declarations come from the typed adapter. A depth refusal returns -4. Rust scaffolding totals 284 oracle lines including bench and 1,016 adapter lines including type declarations.

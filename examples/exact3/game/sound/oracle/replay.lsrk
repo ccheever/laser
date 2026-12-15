@@ -1,0 +1,13 @@
+@export_abi
+pub fn test_cursor_and_refusal() -> bool:
+	var s: FixedArray[u64,10]=fixed_new()
+	var c: FixedArray[u64,6]=fixed_new()
+	var b: FixedArray[u8,1]=fixed_new()
+	b[0]=42
+	if snd_copy(src: b"ab", edit dst: b.as_mut_slice())!=0 or b[0]!=42: return false
+	let _=snd_open(edit s: s.as_mut_slice(), rate: 42)
+	if snd_take(edit s: s.as_mut_slice(), edit counts: c.as_mut_slice(), history: 0, lost: 0, tick: 0, hz: 60)!=2 or s[8]!=0: return false
+	if not snd_accept(s: s.as_slice(), edit counts: c.as_mut_slice(), stale: 0, live: 0, paused: true): return false
+	if snd_record(edit counts: c.as_mut_slice(), play: false): return false
+	let _=snd_finish(edit s: s.as_mut_slice(), edit counts: c.as_mut_slice(), serial: 8, revision: 17, beyond: 25)
+	return s[6]==8 and s[7]==17 and c[4]==25 and c[3]==1 and c[0]==0

@@ -1,10 +1,10 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-engine/carrier/src/build.rs,711,build,untouched,0,,Pending
-engine/carrier/src/build_tests.rs,372,test,untouched,0,,Pending
-engine/carrier/src/drawing.rs,243,src,untouched,0,,Pending
-engine/carrier/src/lib.rs,145,src,untouched,0,,Pending
-engine/carrier/src/process.rs,114,src,untouched,0,,Pending
-engine/carrier/src/process/input.rs,78,src,untouched,0,,Pending
-engine/carrier/tests/built.rs,104,test,untouched,0,,Pending
-engine/carrier/tests/carrier.rs,183,test,untouched,0,,Pending
-engine/carrier/tests/drawing.rs,197,test,untouched,0,,Pending
+engine/carrier/src/build.rs,711,build,partial,2,build.lsrk,K owns hashing and cache transitions. Rust retains manifests and filesystem traversal.
+engine/carrier/src/build_tests.rs,372,test,partial,2,oracle/vectors.lsrk,Digest replay. Full fixtures in adapter run.
+engine/carrier/src/drawing.rs,243,src,partial,2,drawing.lsrk,Queue and drawing decisions. Rust owns synchronization and recorder map.
+engine/carrier/src/lib.rs,145,src,partial,2,answer.lsrk value.lsrk process.lsrk,Plan validation and rendering plus framing. Rust holds app values.
+engine/carrier/src/process.rs,114,src,partial,2,process.lsrk,Pipe lifecycle and wire. Rust threads and error formatting.
+engine/carrier/src/process/input.rs,78,src,untouched,0,,Platform-only socketpair and named pipe operations
+engine/carrier/tests/built.rs,104,test,untouched,0,,Pending full check
+engine/carrier/tests/carrier.rs,183,test,partial,2,oracle/vectors.lsrk,Probe calls and reply bytes. Process integration recorded separately.
+engine/carrier/tests/drawing.rs,197,test,partial,1,oracle/replay.lsrk,Private queue and frame tests. Await integration evidence.

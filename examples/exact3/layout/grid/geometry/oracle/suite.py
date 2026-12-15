@@ -37,6 +37,7 @@ def build():
     return prod,src
 
 def harvest():
+    os.environ['GRID_CAPTURE']=str(oracle.resolve())
     flags=check.harness()
     tree=work/'src'
     shutil.copytree(rust/'layout/grid/src',tree)
@@ -68,6 +69,11 @@ def replay(rows):
             params=', '.join(f'{k}: {v}' for k,v in zip(labels,args))
             call=f'gd_replay_alignment({params}, expected: {literal(expected)})'
             count+=100
+        elif op=='captured':
+            labels='tag align_self safe fallback axis pm pd cm cd'.split()
+            assert len(labels)==len(args)
+            call='gd_alignment_bits('+', '.join(f'{k}: {v}' for k,v in zip(labels,args))+f')=={expected}'
+            count+=1
         elif op=='natural':
             depth,budget,words,data=args
             call=f'gd_natural_bytes(depth: {depth}, budget: {budget}, words: {words}, data: {literal(data)})=={expected}'

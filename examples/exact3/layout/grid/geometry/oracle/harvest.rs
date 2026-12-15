@@ -59,6 +59,7 @@ fn style_cases() {
 
 fn main() {
     style_cases();
+    captured_style_cases();
     axes_cases();
     item_cases();
     limits_cases();
@@ -351,4 +352,58 @@ fn child_cases() {
             println!("child_bits\t{part}\t{pm}\t{pd}\t{cm}\t{ai}\t{ab}\t{flags}\t{ma}\t{low}\t{high}\t{block}\t{bits}");
         }
     }
+}
+
+// Check the stopped lane's serialized fixture inputs against the original
+// style module before replaying them in exactly the same order in K.
+fn captured_style_cases() {
+    let data=include_bytes!(concat!(env!("GRID_CAPTURE"), "/vectors.bin"));
+    let mut words=data.chunks_exact(4).map(|b|u32::from_le_bytes(b.try_into().unwrap()));
+    let align=|tag:u32|{
+        use AlignSelf::*;
+        [Auto,Normal,Stretch,Start,End,FlexStart,FlexEnd,Center,Baseline,LastBaseline][tag as usize]
+    };
+    let writing=|m,d|directions().nth((m*2+d) as usize).unwrap();
+    let mut count=0;
+    while let Some(n)=words.next() {
+        let m=words.next().unwrap();
+        let x:Vec<_>=words.by_ref().take(n as usize).collect();
+        let y:Vec<_>=words.by_ref().take(m as usize).collect();
+        match x[0] {
+            1=>{
+                use AlignItems::*;
+                let a=[Normal,Stretch,Start,End,FlexStart,FlexEnd,Center,Baseline,LastBaseline][x[1] as usize];
+                assert_eq!(y,[as_self(a) as u32]);
+                println!("as_self\t{}\t{}",x[1],y[0]);
+            }
+            2=>{
+                use GridAlignment::*;
+                let safe=x[3]!=0;
+                let value=match x[1] {
+                    0=>Standard(align(x[2])),1=>Safe(align(x[2])),2=>SelfStart{safe},3=>SelfEnd{safe},
+                    4=>Left{safe},5=>Right{safe},_=>panic!("alignment tag")
+                };
+                let (a,s)=resolve_alignment(value,align(x[4]),x[5] as usize,writing(x[6],x[7]),writing(x[8],x[9]));
+                assert_eq!(y,[a as u32,s as u32]);
+                print!("captured");
+                for v in &x[1..] { print!("\t{v}"); }
+                println!("\t{}",y[0]|(y[1]<<8));
+            }
+            3=>{
+                use JustifyContent::*;
+                let a=[Normal,FlexStart,FlexEnd,Start,End,Center,SpaceBetween,SpaceAround,SpaceEvenly,Stretch][x[1] as usize];
+                assert_eq!(y,[ContentAlign::from(a) as u32]);
+                println!("justify_content\t{}\t{}",x[1],y[0]);
+            }
+            4=>{
+                use AlignContent::*;
+                let a=[Normal,Stretch,Start,End,FlexStart,FlexEnd,Center,SpaceBetween,SpaceAround,SpaceEvenly,Baseline,LastBaseline][x[1] as usize];
+                assert_eq!(y,[ContentAlign::from(a) as u32]);
+                println!("align_content\t{}\t{}",x[1],y[0]);
+            }
+            _=>panic!("unknown capture"),
+        }
+        count+=1;
+    }
+    assert_eq!(count,449);
 }

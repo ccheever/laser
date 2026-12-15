@@ -13,12 +13,14 @@ pub fn model_encode(edit m: Slice[u64], edit dst: Slice[u8], mode: u32) -> u64:
 		let durable=model_checkpoint_text(edit m:, d: 44)
 	if mode==5:
 		let command=model_command_text(edit m:, c: as_u32(m[37]))
+	if mode==16:
+		let key=model_object_text(edit m:, p: 44, schema: 16, fields: MODEL_FIELDS, n: 4)
+	if mode==17:
+		let slots=model_strings_text(edit m:, head: 46)
 	if mode==22:
 		let initial=model_initial(edit m:)
 	if mode==23:
-		for i in 0..<3:
-			if model_kept(m:, key: as_u64(i)):
-				let node=model_append(edit m:, head: 44, value: as_u64(i))
+		let keys=model_keys(edit m:, head: 44)
 	if mode==24:
 		let code=model_laws(edit m:)
 	if mode==25:
@@ -31,8 +33,6 @@ pub fn model_encode(edit m: Slice[u64], edit dst: Slice[u8], mode: u32) -> u64:
 		m[r+5]=as_u64(model_propose(edit m:, r:, owner: m[c+2], action: as_u32(m[c+4]), c: completion))
 	if mode==26:
 		m[44]=model_read(edit m:, r: 44, key: m[43])
-	if mode==27:
-		m[44]=as_u64(model_capability(m:, ticket: m[43]))
 	if mode==28:
 		let e=as_u32(m[43])
 		if model_durable(m:, intent: e): m[44]=1

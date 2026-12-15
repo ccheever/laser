@@ -2,10 +2,109 @@
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "compiler": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "commands": [
-    "cargo run --offline --locked --example harvest -p contract-certify",
-    "$LASER verify lib.lsrk --lean",
-    "$LASER test vectors.lsrk"
-  ],
-  "replay": "3-arm parity test vectors.lsrk: 1/1 passed (Native -O3 == ASan/UBSan == Pilot) in 747.15 ms\n"
+  "rungs": {
+    "1": {
+      "commands": [
+        {
+          "command": "$LASER verify cc.lsrk --lean --target=native64",
+          "status": 0
+        },
+        {
+          "command": "$LASER verify cc.lsrk --lean --target=wasm32",
+          "status": 0
+        },
+        {
+          "command": "$LASER build cc.lsrk --release --lean --target=native64 --emit-abi . --static-lib libcc.a",
+          "status": 0
+        },
+        {
+          "command": "$LASER build cc.lsrk --target=wasm32 --release --lean -o cc.wasm",
+          "status": 0
+        }
+      ],
+      "source_sha256": "f61d60a8e8fe29d8d131c92a3b2867fe0a493f279f85e01220db708466e0b085",
+      "native64": {
+        "approved": 1883,
+        "residual": 1772
+      },
+      "wasm32": {
+        "approved": 1883,
+        "residual": 1772
+      }
+    },
+    "2": {
+      "commands": [
+        {
+          "command": "cargo test --offline --locked -p contract-certify --tests",
+          "status": 0
+        },
+        {
+          "command": "cargo build --offline --locked -p contract-certify --example harvest",
+          "status": 0
+        },
+        {
+          "command": "$TARGET/debug/examples/harvest",
+          "status": 0
+        },
+        {
+          "command": "node $PORT/oracle/wasm.js cc",
+          "status": 0
+        },
+        {
+          "command": "python3 $PORT/oracle/replay.py cc",
+          "status": 0
+        },
+        {
+          "command": "$LASER test vectors.lsrk --target=native64",
+          "status": 0
+        },
+        {
+          "command": "python3 $PORT/oracle/replay.py cc $PORT/oracle/seeds.json",
+          "status": 0
+        }
+      ],
+      "reference": {
+        "passed": 3,
+        "failed": 0,
+        "ignored": 0,
+        "failures": []
+      },
+      "vectors_sha256": "66ddf7a0c4b20a0dfa6a1ee73219353bea4454d864a567e74c8964ba8d10427e",
+      "wasm": 100,
+      "three_arm_vectors": 100,
+      "tests": "3-arm parity test vectors.lsrk: 102/102 passed (Native -O3 == ASan/UBSan == Pilot) in 74730.18 ms",
+      "native": 100,
+      "workspace_probes": 1000,
+      "mutations": [
+        "debit refused at 1 status 0",
+        "empty row refused at 1 status 0",
+        "pair contradiction refused at 7 status 0",
+        "frontier cap refused at 12 status 0",
+        "lower bound refused at 4 status 0",
+        "floor refused at 2 status 0",
+        "visits refused at 14 status 0",
+        "nonlinear refused at 60 status 0",
+        "division refused at 61 status 0",
+        "transcendental refused at 62 status 0",
+        "integral literal refused at 63 status 0",
+        "safe integer refused at 14 status 0",
+        "constant on left refused at 35 status 0",
+        "old bindings refused at 25 status 0",
+        "negated comparison refused at 14 status 0",
+        "equality split refused at 39 status 0",
+        "hit flag refused at 38 status 0",
+        "discharge refused at 85 status 0",
+        "frame writes refused at 99 status 0",
+        "footprint visits refused at 98 status 0",
+        "independent check refused at 14 status 0",
+        "digest refused at 14 status 0",
+        "action lookup refused at 29 status 0",
+        "property form refused at 30 status 0",
+        "match arms refused at 27 status 0"
+      ]
+    },
+    "3": {
+      "commands": []
+    }
+  }
 }

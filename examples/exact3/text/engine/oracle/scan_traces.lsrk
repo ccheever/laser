@@ -1,0 +1,57 @@
+// First five words give initial credit, event count or final credit,
+// final credit or size, size or events, then count. A grapheme event
+// is a suspension. A token event can also request strictness by offset.
+fn te_scan_trace(data: Slice[u8], mode, p: u32) -> i64:
+	facets no_gc, fuel
+	let steps=as_u8(data.read_u32_le(p))
+	var events=data.read_u32_le(p+4)
+	var credit=data.read_u32_le(p+8)
+	var bytes=data.read_u32_le(p+12)
+	let count=data.read_u32_le(p+16)
+	var words=count
+	if mode==4:
+		events=bytes
+		bytes=credit
+		credit=data.read_u32_le(p+4)
+		words=count*2
+	else:
+		events-=1
+	let src=data.tail(p+20)
+	let text=src.take(bytes)
+	var pos=p+20+bytes
+	var job=te_scan_new()
+	var rows: Arena[TeScanWord]=arena_new(0)
+	var state=te_grapheme_new()
+	var cursor=te_grapheme_start(text)
+	var work=TeWork(steps:, scheduled: 1, releases: 17)
+	var tokens=TeTokenCursor(byte: 0, count: 0, phase: 0, gathered: 0)
+	var buffer: FixedArray[u32, 2048]=fixed_new()
+	if not te_scan_begin(edit job:, text:, mode:, seed: buffer.as_slice().take(0)): return -1
+	var strict=false
+	for i in 0..<events:
+		let status=te_scan_advance(edit rows:, edit job:, edit cursor:, edit state:, edit tokens:, edit work:, text:, strict:, limit: words)
+		if job.phase!=1: return -1
+		var offset=TE_ABSENT
+		if mode==4:
+			offset=data.read_u32_le(pos)
+			pos+=4
+		if offset==TE_ABSENT:
+			if status!=1: return -1
+		else:
+			if status!=2 or offset!=tokens.byte or tokens.phase!=2: return -1
+			strict=offset%2==0
+	if te_scan_advance(edit rows:, edit job:, edit cursor:, edit state:, edit tokens:, edit work:, text:, strict:, limit: words)!=0: return -1
+	if job.phase!=2 or work.releases!=17 or as_u32(work.steps)!=credit or rows.len!=words: return -1
+	for i in 0..<words:
+		if rows.at(i).value!=data.read_u32_le(pos): return -1
+		pos+=4
+	return as_i64(pos)
+
+fn te_scan_traces(data: Slice[u8], mode, count: u32) -> bool:
+	facets no_gc, fuel
+	var pos: u32=0
+	for i in 0..<count:
+		let next=te_scan_trace(data:, mode:, p: pos)
+		if next<0: return false
+		pos=as_u32(next)
+	return pos==data.len

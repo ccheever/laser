@@ -52,7 +52,7 @@ matched optimized native, forced-check ASan/UBSan and Wasm32. The full
 Pilot run is limited by fixed storage and fuel (lane BLOCKERS.md). This
 checkpoint does not claim rung 2.
 
-## Current experiment
+## First gate before the independent audit
 
 The new [gate](check.sh) records the pins, host, commands and counts in
 [evidence.json](evidence.json). It follows the updated [port rules](../PORTING.md).
@@ -93,7 +93,7 @@ image targets. Comparing text alone would miss an adapter that borrowed
 the first duplicate every time. Wire command names also use byte lengths,
 so embedded NULs reach command validation.
 
-The final native library and K replay driver were checked with Lean.
+The first complete native library and K replay driver were checked with Lean.
 1,660 of 4,184 CheckIr sites were approved and 2,524 retained dynamic checks.
 There are no entry postconditions. Lean checks eligible safety obligations,
 while behavioral evidence comes from the oracle. Optimized native, the
@@ -150,7 +150,7 @@ K took longer on this run. Both programs include the two implementations
 for the equality check. The sample overlapped gate work on a shared host.
 It says little about full reader or editor cost. No timing gate was used.
 
-## Pilot and the coverage ledger
+## Initial sampled Pilot gate
 
 The 48 three-arm tests passed in 283,426.52 ms, including 45 batches
 of 1,580 requests, private selection scope, admission refusal and retry,
@@ -187,7 +187,7 @@ was used to launch the gate. The scripts use bash and Python. Check the
 retained samples above and the per-command exit codes written by run.py.
 The benchmark was run once.
 
-## Final sensitivity and integration
+## First sensitivity and integration run
 
 All 42 seeded K edits were rejected. The runner builds each changed
 module with Lean, replays the full stream until the first difference
@@ -202,10 +202,129 @@ new test to that count. The real dependent llp-terminal passed three
 reader tests. Its reader uses segments, pieces and plain. All gate
 commands have zero exit status in evidence.json.
 
-The cumulative ledger advances only atoms_tests.rs (91/91 requests),
+The first ledger advanced only atoms_tests.rs (91/91 requests),
 code_spans/mod.rs (59/59) and commands/mod.rs (175/175) to rung 3.
 Their captured inputs are fully represented on Pilot, their behaviors
 have refused mutations and the adapter passed both suites. Other rows
-stay at rung 1 pending full three-arm replay. This conservative accounting
+stayed at rung 1 pending full three-arm replay. This conservative accounting
 keeps the untested portion of the Pilot stream visible despite the
 successful integrated run.
+
+## Independent audit revision
+
+This section supersedes the sampled gate above. At the updated porting
+merge the active compiler pin remained dc92ac9bdf9c69cb80b57c2959c232341494323a.
+Snapshot 002 had appeared. The UTF-8 decoder in offsets was replaced by a
+length check on base_validate, with vendor/base/text.lsrk copied unchanged.
+The other local helpers differ from the snapshot interfaces. For example
+the atom parser accepts the original restricted JSON dialect, stores only
+fields of interest and keeps first-field semantics. Wire strings must
+escape control characters with the exact spelling of the Rust crate.
+Character classes are stored as committed alphanumeric boundaries, distinct
+from case maps.
+
+### K storage and the test limits
+
+Pilot copies a Val::Slice of interpreter values at function calls and
+copies back edited parameters. A 32-bit integer therefore occupies a
+whole interpreter value. Val::Bytes uses one byte per element. The K port
+now reads the same word layout from bytes with read_u32_le and writes
+four bytes in md_store. The same source runs on every arm and through
+the Rust adapter. The old 45-batch sample took 17.46 seconds in a
+development check with the packed layout. The earlier word-array test
+took 283.43 seconds including three additional private tests. These
+are test-driver observations on a shared machine. The single paired
+video-suffix sample above remains the timing baseline for the earlier
+predicate implementation.
+
+The trade-off is more explicit field accesses and more residual checks.
+Lean approved 1,493 of 5,708 sites, leaving 4,215 dynamic checks.
+The native scratch footprint for the largest full run remains about
+205 MiB. The byte slice also imposes a 32-bit byte length on the region.
+A standalone build with RUST_TREE and KPORT unset produced a byte-identical
+joined K source to the one used by the full gate.
+
+The minimal fixed-array and fuel probes produced the following failures.
+
+    [LSR0102] FixedArray[T, N] requires positive integer length N <= 1048576
+    FAIL test_md_loop: pilot=Err("Trap(FuelExhausted)") arm1=`test_md_loop 0 0` arm2=`test_md_loop 0 0`
+
+A second edit-loan probe failed with
+
+    [LSR1003] aliasing conflict on `w`: cannot acquire Shared access while Exclusive lock (from 204..223) is active (Law 1)
+
+Declare scalar operands first. The small computed-bound example now
+builds with two residuals. Reproducers are in the lane root under repro.
+
+### One Pilot request per original call
+
+The observer ran 93 tests. It retained every request, including repeated
+ones and 69,632 seeded random operations. All 84,872 original requests
+matched through optimized native, forced-check ASan/UBSan and Wasm.
+Each original is paired with exactly one Pilot request. The fixed allocation
+is 4 times (4,096 + 96 times the source length + argument bytes + 12
+times the combined configuration bytes). Consequently 2,688 plain source
+bytes fit exactly. No in-limit input was reduced. Of 3,596 oversize
+inputs, 3,528 came from the repository corpus and 68 from stress families.
+All remaining 81,276 run unchanged, including the UTF-8 reply size edges.
+
+[small.rs](oracle/small.rs) asks the stock Rust functions to evaluate
+each smaller input. It contracts long periodic runs, retaining 33 levels
+where crossing the depth-32 limit matters. Distinct, repeated and unused
+footnotes keep their relative roles. Corpus read operations use compact
+examples of the block kinds and span flags in that document. A segment
+limit scales down if the input originally exceeded it. Edit and reveal
+requests retain local line text and UTF-16 position, with fence context
+for code. This preserves the operation and the targeted syntax path.
+It does not establish identical internal branch traces, full-document
+interactions, linear-time behavior or stresses at the original size in
+Pilot. The two native arms and Wasm cover those full input values.
+
+The gate splits the Pilot stream into 2,215 batches in 32 source files.
+Each invocation is checked for its exit status and exact three-arm count.
+The second audit decodes the actual literals, checks their multiset against
+the individual request pairs, compares the full input file with the
+original calls, and checks the passing program hashes. Zero tests or a
+missing command prevents a complete result. Evidence records the sizes,
+per-module breakdown, source hashes and program outcomes.
+
+### Boundary checks and adapter dispatch
+
+An additional 95 calls from [edges.rs](oracle/edges.rs) cover malformed
+JSON and UTF-16 surrogate pairs, depth limits, command names and heading
+levels, edit refusals in code, nested links, and the 2,048-byte and
+32-run limits. These ran as nine three-arm batches, a forced-check replay
+and Wasm. Five additional misuse tests passed alongside them, plus four
+tests of private state, retry and invalid fields in reader_test. The
+malformed UTF-8 inputs and partial work regions have no safe Rust str
+equivalent. Mutation case numbers refer to the extra 95 cases followed
+by the original stream, checked first on the unmutated Wasm build.
+
+The current adapter dispatches even the range constructors, kind-count
+predicate, provider name and face position to K at runtime. The lookup
+index maps back to a borrowed Rust value. The provider name is matched
+against static Rust strings for the return lifetime. The overlay script
+extracts Rust type declarations and intact tests from the pinned sources.
+It computes no Markdown answers at build time. The integrated suite
+exercises the public API and a private selection row view. The real
+dependent is apps/llp, whose reader calls segments, pieces and plain.
+
+All 52 edited K programs built successfully and produced concrete
+differing requests. The result list in evidence.json records the index
+of each first difference. Nine private tests and 2,224 vector batches
+passed on all three arms. Of the combined 84,967 differential cases,
+81,371 used the original request on Pilot and 3,596 used the paired
+smaller request there. No fixture was omitted.
+
+The refreshed K overlay passed 20 unit tests, 69 integration tests and
+one doctest, including the ignored stress test. A byte comparison
+against the pinned Rust tree confirmed the three embedded unit-test
+bodies in reply, segment and style, plus 11 test, fixture and dependent
+files. The filtered subprocess belongs to the nesting test and is
+counted once.
+
+All three llp-terminal reader tests passed on the fresh workspace.
+The complete check.sh invocation exited zero. Under the updated rule
+allowing a smaller same-operation witness for an individually oversized
+input, all 12 source and six test rows now have rung 3 evidence. Rung 4
+belongs to the coordinator.

@@ -29,12 +29,20 @@ def overlay(rust, abi, work):
         shutil.copyfile('geometry/oracle/adapter/style.rs',grid/'src/style.rs')
         from runpy import run_path
         run_path('geometry/oracle/install.py')['install'](grid)
-        shutil.copyfile(abi/'geo.rs',native/'geo.rs')
-        shutil.copyfile(abi/'libgeo.a',native/'libgeo.a')
+    if (abi/'place.rs').exists():
+        adapter=Path('place/oracle/adapter/repeat.rs').read_text()
+        assert adapter.count('use gd_place as k;')==1
+        (grid/'src/repeat.rs').write_text(adapter.replace('use gd_place as k;', 'use gd_native::place as k;'))
+    for module in ('geo','place'):
+        if not (abi/(module+'.rs')).exists():
+            continue
+        for name in (module+'.rs','lib'+module+'.a'):
+            shutil.copyfile(abi/name,native/name)
         with (native/'lib.rs').open('a') as out:
-            out.write('\npub mod geo;\n')
+            out.write(f'\npub mod {module};\n')
         script=native/'build.rs'
-        script.write_text(script.read_text().replace('fn main() {', 'fn main() {\n    println!("cargo:rerun-if-changed=libgeo.a");\n    println!("cargo:rustc-link-lib=static=geo");'))
+        link=f'    println!("cargo:rerun-if-changed=lib{module}.a");\n    println!("cargo:rustc-link-lib=static={module}");'
+        script.write_text(script.read_text().replace('fn main() {', 'fn main() {\n'+link))
     def replace(path,old,new):
         text = (rust/path).read_text()
         assert text.count(old)==1
