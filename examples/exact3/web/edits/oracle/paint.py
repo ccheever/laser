@@ -97,10 +97,45 @@ def check(row):
         for k,v in zip(['lo','hi','start','end'],fields): params+=f', {k}: {v or 0}'
         yield f'if web_paint_direct({params}, present: {mask}, selected: {boolean("selections" in site)})!={boolean(answer)}: return false'
 
+        yield 'var tags: FixedArray[u32,21]=fixed_new()'
+        yield 'var nums: FixedArray[u64,21]=fixed_new()'
+        yield 'var pair: FixedArray[u32,2]=fixed_new()'
+        slots=[site]
+        for i,(parent,key) in enumerate(site_keys,1):
+            obj=slots[parent]
+            v=obj.get(key) if isinstance(obj,dict) else None
+            slots.append(v)
+            if isinstance(obj,dict) and key in obj:
+                tag=3 if isinstance(v,str) else 2 if isinstance(v,int) else 1
+                yield f'tags[{i}]={tag}'
+                if tag==2: yield f'nums[{i}]={v}'
+        strings=params.split(', lo:')[0]
+        expected=3 if answer else int('omitted' in (site.get('origins') or {}))
+        yield f'if web_edits_site(tags: tags.as_slice(), numbers: nums.as_slice(), {strings}, edit pair: pair.as_mut_slice())!={expected}: return false'
+        if answer:
+            assert answer==slots[18:20]
+            yield 'if pair[0]!=18 or pair[1]!=19: return false'
+
 def generate(rows):
+    yield from site_requests()
     for index,row in enumerate(rows):
         yield f'pub fn test_web_edits_{row[0]}_{index}() -> bool:'
         statements=list(check(row))
         assert statements
         for s in statements: yield '  '+s
         yield '  return true'
+
+def site_requests():
+    yield 'pub fn test_web_edits_site_loans() -> bool:'
+    yield '  var buf: FixedArray[u8,16]=fixed_new()'
+    for slot,(parent,key) in enumerate(site_keys,1):
+        yield f'  if web_edits_site_key(slot: {slot}, edit key: buf.as_mut_slice())!={256*parent+len(key)}: return false'
+        yield '  if true:'
+        yield f'    let k{slot}=buf.as_slice()'
+        yield f'    if not k{slot}.eq_at(0,{lit(key)}): return false'
+    yield '  return web_edits_site_key(slot: 21, edit key: buf.as_mut_slice())==0'
+
+site_keys=[(0,'origins'),(1,'omitted'),(2,'text_color'),(3,'record'),
+           (4,'applying'),(4,'declaration'),(4,'alias'),(0,'site'),(8,'source'),
+           (5,'file'),(6,'file'),(7,'file'),(0,'file'),(9,'start'),(9,'end'),
+           (5,'start'),(5,'end'),(4,'dial'),(4,'token'),(0,'selections')]

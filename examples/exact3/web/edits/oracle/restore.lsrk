@@ -1,0 +1,141 @@
+pub fn test_web_edits_restore_progress() -> bool:
+  var r: FixedArray[u32,3]=fixed_new()
+  var a: FixedArray[u32,2]=fixed_new()
+  var s: FixedArray[u32,6]=fixed_new()
+  r[0]=8
+  a[0]=17
+  a[1]=21
+  let readers=r.as_slice()
+  let added=a.as_slice()
+  if web_edits_restore(readers:, added:, present: false, flags: 0, edit state: s.as_mut_slice())!=1: return false
+  if s[3]!=8 or s[4]!=17 or s[5]!=21: return false
+  if web_edits_restore(readers:, added:, present: false, flags: 0, edit state: s.as_mut_slice())!=23: return false
+  if web_edits_restore(readers:, added:, present: true, flags: 0, edit state: s.as_mut_slice())!=2: return false
+  if web_edits_restore(readers:, added:, present: true, flags: 0, edit state: s.as_mut_slice())!=24: return false
+  if web_edits_restore(readers:, added:, present: true, flags: 1, edit state: s.as_mut_slice())!=25: return false
+  if web_edits_restore(readers:, added:, present: true, flags: 7, edit state: s.as_mut_slice())!=25: return false
+  if s[1]!=0 or s[2]!=0: return false
+  if web_edits_restore(readers:, added:, present: true, flags: 11, edit state: s.as_mut_slice())!=3: return false
+  if s[1]!=1 or s[2]!=1: return false
+  return web_edits_restore(readers:, added:, present: false, flags: 0, edit state: s.as_mut_slice())==0
+
+pub fn test_web_edits_clock() -> bool:
+  if web_edits_restore_begin(0)!=21 or web_edits_restore_begin(3)!=0 or web_edits_restore_begin(4)!=99: return false
+  var key: FixedArray[u8,24]=fixed_new()
+  var value: FixedArray[u32,1]=fixed_new()
+  for phase in 0..<3:
+    var end: u32=3
+    if phase==1: end=2
+    if phase==2: end=8
+    for slot in 0..<9:
+      let n=web_edits_clock(phase:, slot:, count: 8, changed: 3, edit key: key.as_mut_slice(), edit value: value.as_mut_slice())
+      if (slot<end)!=(n>0): return false
+      if slot==1 and value[0]!=8: return false
+      if slot==2 and phase!=1 and value[0]!=3: return false
+      if slot>2 and value[0]!=0: return false
+  return true
+
+pub fn test_web_edits_normalize() -> bool:
+  var p: FixedArray[u32,33]=fixed_new()
+  var mask: FixedArray[u32,3]=fixed_new()
+  var ops: FixedArray[u32,18]=fixed_new()
+  p[2]=1
+  p[3]=1
+  p[4]=3
+  p[5]=2
+  p[10]=15
+  p[19]=1
+  p[20]=1
+  mask[0]=1
+  mask[2]=1
+  let old=p.as_slice()
+  let marks=mask.as_slice()
+  if web_edits_normalize(p: old, q: old, mask: marks, insert: true, same: false, edit ops: ops.as_mut_slice().take_mut(17))!=-1: return false
+  if web_edits_normalize(p: old, q: old, mask: marks, insert: true, same: false, edit ops: ops.as_mut_slice())!=18: return false
+  if ops[0]!=1 or ops[3]!=2 or ops[4]!=2 or ops[6]!=2 or ops[7]!=0 or ops[9]!=3 or ops[12]!=4 or ops[15]!=9: return false
+  if web_edits_normalize(p: old, q: old, mask: marks, insert: false, same: true, edit ops: ops.as_mut_slice())!=18: return false
+  if ops[3]!=5 or ops[4]!=0 or ops[6]!=6 or ops[7]!=1 or ops[8]!=0 or ops[9]!=5 or ops[10]!=2 or ops[12]!=7 or ops[15]!=8: return false
+  if web_edits_proof_step(insert: true, tables: true, remaining: 20)!=22: return false
+  if web_edits_proof_step(insert: false, tables: false, remaining: 20)!=18: return false
+  if web_edits_proof_step(insert: true, tables: false, remaining: 0)!=22: return false
+  return web_edits_proof_step(insert: false, tables: true, remaining: 19)==19
+
+// One omitted row gains a direct text-color binding. Poison the unused
+// loan slots and walk the refusal edges independently of table equality.
+fn web_edits_added_case(variant: u32) -> bool:
+  var p: FixedArray[u32,17]=fixed_new()
+  p[3]=1
+  p[8]=15
+  p[9]=15
+  for i in 10..<15:
+    p[i]=17
+  var q: FixedArray[u32,40]=fixed_new()
+  q[0]=3
+  q[1]=6
+  q[2]=1
+  q[3]=1
+  q[4]=1
+  q[8]=24
+  q[9]=32
+  q[10]=34
+  for i in 11..<15:
+    q[i]=40
+  q[15]=6
+  q[16]=1
+  q[18]=7
+  q[21]=7
+  q[22]=3
+  q[24]=1
+  q[25]=75
+  q[26]=1
+  q[28]=6
+  q[30]=40
+  q[33]=1
+  q[35]=1
+  q[36]=2
+  var mask: FixedArray[u32,1]=fixed_new()
+  var added: FixedArray[u32,2]=fixed_new()
+  var readers: FixedArray[u32,3]=fixed_new()
+  readers[2]=1
+  let b=b"\x02\x00\x00\x00\x00\x28xred"
+  if variant==1: q[34]=2
+  if variant==2: readers[2]=2
+  if variant==3: q[28]=5
+  if variant==4: q[37]=1
+  if variant==5: q[25]=47
+  if variant==6: p[14]=16
+  let result=web_edits_added(p: p.as_slice(), a: b"", q: q.as_slice(), b:, names: b"x", readers: readers.as_slice(), edit mask: mask.as_mut_slice(), edit added: added.as_mut_slice())
+  if variant==0: return result==0 and mask[0]==1 and added[0]==0 and added[1]==4294967295
+  if variant==6: return result==99
+  if variant<=6: return result==22
+  // The following node starts with an identical binding. It must not be
+  // consumed once this node's old range is exhausted.
+  var old: FixedArray[u32,40]=fixed_new()
+  for i in 0..<40:
+    old[i]=q[i]
+  old[33]=0
+  if variant==8: readers[0]=1
+  var accepted: u32=0
+  var matched: u32=0
+  let code=web_edits_node(p: old.as_slice(), a: b, q: q.as_slice(), b:, names: b"x", readers: readers.as_slice(), edit added: added.as_mut_slice(), site: 0, same: true, edit accepted:, edit matched:)
+  if variant==8: return code==22
+  return code==0 and accepted==1 and matched==0
+
+pub fn test_web_edits_omitted_binding() -> bool:
+  for i in 0..<9:
+    if not web_edits_added_case(i): return false
+  var key: FixedArray[u8,1]=fixed_new()
+  if web_edits_site_key(slot: 2, edit key: key.as_mut_slice())!=-1: return false
+  var r: FixedArray[u32,1]=fixed_new()
+  var dst: FixedArray[u32,3]=fixed_new()
+  return web_edits_dial(data: b"\xff", rows: r.as_slice().take(0), name: b"", edit readers: dst.as_mut_slice())==-2
+
+pub fn test_web_edits_retain() -> bool:
+  var row: FixedArray[u32,5]=fixed_new()
+  var data: FixedArray[u8,2]=fixed_new()
+  if web_edits_retain(site: 4, base: 8, previous: false, omitted: true, direct: false, name: b"", token: b"", edit row: row.as_mut_slice(), edit data: data.as_mut_slice())!=1: return false
+  if web_edits_retain(site: 5, base: 8, previous: true, omitted: false, direct: false, name: b"", token: b"", edit row: row.as_mut_slice(), edit data: data.as_mut_slice())!=1: return false
+  if web_edits_retain(site: 6, base: 8, previous: false, omitted: true, direct: true, name: b"xx", token: b"y", edit row: row.as_mut_slice(), edit data: data.as_mut_slice())!=-1: return false
+  if web_edits_retain(site: 6, base: 8, previous: false, omitted: true, direct: true, name: b"x", token: b"y", edit row: row.as_mut_slice(), edit data: data.as_mut_slice())!=3: return false
+  if row[0]!=6 or row[1]!=8 or row[2]!=1 or row[3]!=9 or row[4]!=1: return false
+  return data[0]==120 and data[1]==121

@@ -57,41 +57,49 @@ impl Records {
 fn ix(v: usize) -> u32 {
     v.try_into().expect("portable web index")
 }
-fn file(s: &Json) -> &[u8] {
-    s["file"].as_str().unwrap_or_default().as_bytes()
-}
-
-pub(crate) fn direct_omitted_color(site: &Json) -> Option<(&str, &str)> {
-    let r = &site["origins"]["omitted"]["text_color"]["record"];
-    let app = &r["applying"];
-    let node = &site["site"]["source"];
-    let dial = r["dial"].as_str();
-    let token = r["token"].as_str();
-    let coords = [
-        node["start"].as_u64(),
-        node["end"].as_u64(),
-        app["start"].as_u64(),
-        app["end"].as_u64(),
-    ];
-    let mut present = (dial.is_some() as u32) << 4 | (token.is_some() as u32) << 5;
-    for (i, c) in coords.iter().enumerate() {
-        present |= (c.is_some() as u32) << i;
+fn site_loan(site: &Json) -> (bool, Option<(&str, &str)>) {
+    let mut slots = [None; 21];
+    let mut tags = [0; 21];
+    let mut numbers = [0; 21];
+    let mut text = [""; 21];
+    slots[0] = Some(site);
+    let mut key = [0; 16];
+    for i in 1..slots.len() {
+        let request = usize::try_from(web_edits_site_key(ix(i), &mut key).unwrap()).unwrap();
+        let name = std::str::from_utf8(&key[..request & 255]).unwrap();
+        slots[i] = slots[request >> 8].and_then(|obj| obj.get(name));
+        tags[i] = match slots[i] {
+            None => 0,
+            Some(Json::String(s)) => {
+                text[i] = s;
+                3
+            }
+            Some(Json::Number(n)) if n.is_u64() => {
+                numbers[i] = n.as_u64().unwrap();
+                2
+            }
+            _ => 1,
+        };
     }
-    let [lo, hi, start, end] = coords.map(Option::unwrap_or_default);
-    web_paint_direct(
-        file(app),
-        file(&r["declaration"]),
-        file(&r["alias"]),
-        file(site),
-        lo,
-        hi,
-        start,
-        end,
-        present,
-        site.get("selections").is_some(),
+    let mut pair = [0; 2];
+    let result = web_edits_site(
+        &tags,
+        &numbers,
+        text[10].as_bytes(),
+        text[11].as_bytes(),
+        text[12].as_bytes(),
+        text[13].as_bytes(),
+        &mut pair,
     )
-    .unwrap()
-    .then(|| (dial.unwrap(), token.unwrap()))
+    .unwrap();
+    assert!(result >= 0);
+    (
+        result & 1 != 0,
+        (result & 2 != 0).then(|| (text[pair[0] as usize], text[pair[1] as usize])),
+    )
+}
+pub(crate) fn direct_omitted_color(site: &Json) -> Option<(&str, &str)> {
+    site_loan(site).1
 }
 pub(crate) fn literal_color(s: &str) -> bool {
     web_paint_literal_color(s.as_bytes()).unwrap()
@@ -257,16 +265,29 @@ impl Preparation {
         let n = web_edits_readers(&rows, ix(plan.bindings.len()), &mut readers).unwrap();
         readers.truncate(n.try_into().unwrap());
         let mut omitted = Omitted::default();
+        let mut has_omitted_sites = false;
         for (site, entry) in sites.iter().enumerate() {
-            if let Some((name, token)) = direct_omitted_color(entry) {
-                omitted
-                    .rows
-                    .extend([ix(site), ix(omitted.data.len()), ix(name.len())]);
-                omitted.data.extend(name.as_bytes());
-                omitted
-                    .rows
-                    .extend([ix(omitted.data.len()), ix(token.len())]);
-                omitted.data.extend(token.as_bytes());
+            let (omitted_here, direct) = site_loan(entry);
+            let (name, token) = direct.unwrap_or_default();
+            let base = omitted.data.len();
+            let mut row = [0; 5];
+            omitted.data.resize(base + name.len() + token.len(), 0);
+            let flags = web_edits_retain(
+                ix(site),
+                ix(base),
+                has_omitted_sites,
+                omitted_here,
+                direct.is_some(),
+                name.as_bytes(),
+                token.as_bytes(),
+                &mut row,
+                &mut omitted.data[base..],
+            )
+            .unwrap();
+            assert!(flags >= 0);
+            has_omitted_sites = flags & 1 != 0;
+            if flags & 2 != 0 {
+                omitted.rows.extend(row)
             }
         }
         Update::Replace(Some(Arc::new(Publication {
@@ -274,7 +295,7 @@ impl Preparation {
             environment,
             pointer,
             records: self.records,
-            has_omitted_sites: sites.iter().any(|s| s["origins"].get("omitted").is_some()),
+            has_omitted_sites,
             retired: false,
             omitted,
             readers: Arc::new(readers),
@@ -293,41 +314,58 @@ fn value(p: &Plan, c: Code) -> Option<Value> {
 
 include!("paint_loan.rs");
 
-fn tables(old: &Plan, next: &Plan, same: bool, mask: &[u32], insert: bool, seed: Seed) -> bool {
+fn tables(
+    old: &Plan,
+    next: &Plan,
+    p: &Loan,
+    q: &Loan,
+    same: bool,
+    mask: &[u32],
+    insert: bool,
+    seed: Seed,
+) -> bool {
     let (mut a, mut b) = (old.clone(), next.clone());
-    a.code = Default::default();
-    b.code = Default::default();
-    if insert {
-        let mut i = 0;
-        b.theme.retain(|_| {
-            i += 1;
-            mask[i - 1] == 0
-        });
-        for (node, prior) in b.nodes.to_mut().iter_mut().zip(a.nodes.iter()) {
-            node.bindings = prior.bindings;
+    let mut ops =
+        vec![0; 3 * (3 + mask.len() + a.nodes.len() + a.bindings.len() + a.theme_slices.len())];
+    let n = loop {
+        match web_edits_normalize(&p.words, &q.words, mask, insert, same, &mut ops).unwrap() {
+            -1 => ops.resize(ops.len().checked_mul(2).unwrap(), 0),
+            n => break usize::try_from(n).unwrap(),
         }
-        b.bindings.clone_from(&a.bindings);
-    } else {
-        for (i, &flag) in mask.iter().enumerate() {
-            if flag == 0 {
-                continue;
+    };
+    for op in ops[..n].chunks_exact(3) {
+        let i = op[1] as usize;
+        let t = op[2] as usize;
+        match op[0] {
+            1 => {
+                a.code = Default::default();
+                b.code = Default::default();
             }
-            a.theme[i].value = a.theme[i].name;
-            b.theme[i].value = b.theme[i].name;
-            for slice in a.theme[i].slices.iter() {
-                a.theme_slices[slice.0 as usize].value = a.theme[i].name;
-                b.theme_slices[slice.0 as usize].value = b.theme[i].name;
+            2 => {
+                b.theme.remove(i);
             }
+            3 => b.nodes.to_mut()[i].bindings = a.nodes.get(i).unwrap().bindings,
+            4 => b.bindings.clone_from(&a.bindings),
+            5 => {
+                a.theme[i].value = a.theme[i].name;
+                b.theme[i].value = b.theme[i].name;
+            }
+            6 => {
+                a.theme_slices[i].value = a.theme[t].name;
+                b.theme_slices[i].value = b.theme[t].name;
+            }
+            7 => b.bindings.to_mut()[i].expr = a.bindings.get(i).unwrap().expr,
+            8 | 9 => {
+                if seed == Seed::SkipNodes {
+                    b.nodes.clone_from(&a.nodes)
+                }
+                if op[0] == 8 {
+                    return web_edits_tables(&a.encode(), &b.encode(), &[], &[]).unwrap();
+                }
+                break;
+            }
+            _ => unreachable!(),
         }
-        for (row, prior) in b.bindings.to_mut().iter_mut().zip(a.bindings.iter()) {
-            row.expr = prior.expr;
-        }
-    }
-    if seed == Seed::SkipNodes {
-        b.nodes.clone_from(&a.nodes);
-    }
-    if same {
-        return web_edits_tables(&a.encode(), &b.encode(), &[], &[]).unwrap();
     }
     let mut data = vec![];
     let mut words = vec![];
@@ -365,6 +403,31 @@ fn tables(old: &Plan, next: &Plan, same: bool, mask: &[u32], insert: bool, seed:
     web_edits_tables(&a.structure(), &b.structure(), &values(&a), &values(&b)).unwrap()
 }
 
+fn finish_clock(start: Option<std::time::Instant>, phase: u32, count: usize, changed: usize) {
+    if start.is_none() {
+        return;
+    }
+    let mut label = String::new();
+    let mut work = serde_json::Map::new();
+    let mut key = [0; 32];
+    let mut value = [0];
+    for slot in 0.. {
+        let n = web_edits_clock(phase, slot, ix(count), ix(changed), &mut key, &mut value).unwrap();
+        if n == 0 {
+            break;
+        }
+        let k = std::str::from_utf8(&key[..usize::try_from(n).unwrap()])
+            .unwrap()
+            .to_owned();
+        if slot == 0 {
+            label = k
+        } else {
+            work.insert(k, value[0].into());
+        }
+    }
+    crate::edit_timing::finish(start, &label, Json::Object(work));
+}
+
 fn refusal(status: u32) -> &'static str {
     match status {
         1 => "the previous insertion moved paint binding positions",
@@ -383,12 +446,19 @@ fn refusal(status: u32) -> &'static str {
         20 => "other executable code changed",
         21 => "no retained direct colour readers",
         22 => "a first colour changed more than the omitted paint bindings",
+        23 => "no unique retained record for a restored colour reader",
+        24 => "the restored colour has no fixed declaration",
+        25 => "the restored colour changes the declaration policy",
         _ => panic!("invalid proof {status}"),
     }
 }
 
-fn remaining(p: &Loan, q: &Loan, changes: &[u32]) -> u32 {
-    web_edits_remaining(
+fn complete_proof(p: &Loan, q: &Loan, insert: bool, ok: bool, changes: &[u32]) -> u32 {
+    let op = web_edits_proof_step(insert, ok, u32::MAX).unwrap();
+    if op != u32::MAX {
+        return op;
+    }
+    let r = web_edits_remaining(
         &p.words,
         &p.bytes,
         &q.words,
@@ -396,7 +466,8 @@ fn remaining(p: &Loan, q: &Loan, changes: &[u32]) -> u32 {
         changes,
         &mut vec![0; 4 * p.words[2] as usize],
     )
-    .unwrap()
+    .unwrap();
+    web_edits_proof_step(insert, ok, r).unwrap()
 }
 // Expose map cardinality to the original private proof tests. The bitmap
 // itself is indexed by every binding, including unchanged entries.
@@ -426,10 +497,13 @@ fn changed_paint(old: &Plan, new: &Plan, token: bool, seed: Seed) -> Result<Chan
     if status > 1 {
         return Err(refusal(status));
     }
-    if !tables(old, new, status == 1, &mask, false, seed) {
-        return Err(refusal(18));
-    }
-    let r = remaining(&p, &q, &changes);
+    let r = complete_proof(
+        &p,
+        &q,
+        false,
+        tables(old, new, &p, &q, status == 1, &mask, false, seed),
+        &changes,
+    );
     if r != 0 {
         return Err(refusal(r));
     }
@@ -592,6 +666,11 @@ impl Publication {
         let mut words = vec![0; 3 * (self.omitted.rows.len() / 5)];
         let n = web_edits_dial(names, &self.omitted.rows, name.as_bytes(), &mut words).unwrap();
         words.truncate(n.try_into().unwrap());
+        let start = web_edits_restore_begin(ix(words.len())).unwrap();
+        if start != 0 {
+            return Err(refusal(start));
+        }
+        let comparing = crate::edit_timing::start();
         let p = Loan::new(&self.plan, false);
         let q = Loan::new(plan, false);
         let mut mask = vec![0; plan.theme.len()];
@@ -603,57 +682,73 @@ impl Publication {
         if status > 1 {
             return Err(refusal(status));
         }
-        if !tables(&self.plan, plan, status == 1, &mask, true, seed) || remaining(&p, &q, &[]) != 0
-        {
-            return Err(refusal(22));
+        let r = complete_proof(
+            &p,
+            &q,
+            true,
+            tables(&self.plan, plan, &p, &q, status == 1, &mask, true, seed),
+            &[],
+        );
+        if r != 0 {
+            return Err(refusal(r));
         }
+        finish_clock(comparing, 0, plan.bindings.len(), added.len() / 2);
+        let lowering = crate::edit_timing::start();
         let mut styles = BTreeMap::new();
         let mut dial_sites = vec![];
-        let mut paired_color = false;
-        for (triple, ids) in words
-            .chunks_exact(3)
-            .zip(added.chunks_exact(2))
-            .skip(usize::from(seed == Seed::DropReaderSet))
-        {
-            let site = triple[0] as usize;
-            let record = self
-                .records
-                .handle(site)
-                .and_then(|h| self.records.payload(h))
-                .ok_or("no unique retained record for a restored colour reader")?;
-            let row = plan.bindings.get(ids[0] as usize).unwrap();
-            let mut data = vec![];
-            let flags = leaf(plan, &row, &value(plan, row.expr).unwrap(), &mut data)[2];
-            let mut dst = vec![0; record.css.len() + data.len()];
-            let following = if seed == Seed::AppendColor {
-                u32::MAX
-            } else {
-                ids[1]
-            };
-            match web_edits_author_color(
-                record.css.as_bytes(),
-                &data,
-                flags,
-                following,
-                &record.words(),
-                &mut dst,
-            )
-            .unwrap()
-            {
-                -5 => return Err("the restored colour has no fixed declaration"),
-                -6 => return Err("the restored colour changes the declaration policy"),
-                n => dst.truncate(n.try_into().unwrap()),
+        let mut state = [0; 6];
+        state[1] = u32::from(seed == Seed::DropReaderSet);
+        let mut record = None;
+        let mut data = vec![];
+        let mut flags = 0;
+        loop {
+            let req =
+                web_edits_restore(&words, &added, record.is_some(), flags, &mut state).unwrap();
+            let site = state[3] as usize;
+            match req {
+                0 => break,
+                1 => {
+                    record = self
+                        .records
+                        .handle(site)
+                        .and_then(|h| self.records.payload(h))
+                }
+                2 => {
+                    let row = plan.bindings.get(state[4] as usize).unwrap();
+                    data.clear();
+                    flags = leaf(plan, &row, &value(plan, row.expr).unwrap(), &mut data)[2];
+                }
+                3 => {
+                    let r = record.unwrap();
+                    let mut dst = vec![0; r.css.len() + data.len()];
+                    let following = if seed == Seed::AppendColor {
+                        u32::MAX
+                    } else {
+                        state[5]
+                    };
+                    let n = web_edits_author_color(
+                        r.css.as_bytes(),
+                        &data,
+                        flags,
+                        following,
+                        &r.words(),
+                        &mut dst,
+                    )
+                    .unwrap();
+                    dst.truncate(n.try_into().unwrap());
+                    styles.insert(site, String::from_utf8(dst).unwrap());
+                    dial_sites.push((site, StyleId::TextColor.name()));
+                }
+                status => return Err(refusal(status)),
             }
-            paired_color |= flags & 8 != 0;
-            styles.insert(site, String::from_utf8(dst).unwrap());
-            dial_sites.push((site, StyleId::TextColor.name()));
         }
+        finish_clock(lowering, 2, styles.len(), dial_sites.len());
         Ok(Delta {
             styles,
             shift,
             records: Vec::new(),
             dial_sites,
-            paired_color,
+            paired_color: state[2] != 0,
         })
     }
 }

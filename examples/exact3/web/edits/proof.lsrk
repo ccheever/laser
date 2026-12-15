@@ -337,3 +337,63 @@ pub fn web_edits_union(data: Slice[u8], words: Slice[u32], split: u32, edit orde
       tmp[n]=id
       n+=1
   return as_i64(n)
+
+// Normalize only the scratch plan pair. Requests are [operation, row,
+// owner]. The final request selects encoded equality (8) or structure
+// equality after forming the string union (9). A negative length discards
+// the entire draft, even when the last slot was the one that did not fit.
+fn web_edits_op(edit ops: Slice[u32], edit used: u32, tag, row, owner: u32) -> bool:
+  if ops.len-used<3: return false
+  ops[used]=tag
+  ops[used+1]=row
+  ops[used+2]=owner
+  used+=3
+  return true
+
+@export_abi
+pub fn web_edits_normalize(p, q, mask: Slice[u32], insert, same: bool, edit ops: Slice[u32]) -> i64:
+  facets no_gc, fuel
+  if p.len<15 or q.len<15: return -3
+  var used: u32=0
+  if not web_edits_op(edit ops:, edit used:, tag: 1, row: 0, owner: 0): return -1
+  if insert:
+    if mask.len!=q[4] or p[3]!=q[3]: return -3
+    // Remove in reverse so indices continue to address the original loan.
+    for t in 0..<mask.len:
+      let i=mask.len-1-t
+      if mask[i]!=0:
+        if not web_edits_op(edit ops:, edit used:, tag: 2, row: i, owner: 0): return -1
+    let nodes=p[3]
+    for i in 0..<nodes:
+      if not web_edits_op(edit ops:, edit used:, tag: 3, row: i, owner: 0): return -1
+    if not web_edits_op(edit ops:, edit used:, tag: 4, row: 0, owner: 0): return -1
+  else:
+    if mask.len!=p[4] or p[2]!=q[2]: return -3
+    if p[10]>p.len or mask.len>(p.len-p[10])/6: return -3
+    for i in 0..<mask.len:
+      if mask[i]==0: continue
+      if i>=q[4]: return -3
+      if not web_edits_op(edit ops:, edit used:, tag: 5, row: i, owner: 0): return -1
+      let k=p[10]+6*i
+      let start=p[k+4]
+      let count=p[k+5]
+      if start>q[5] or count>q[5]-start: return -3
+      for j in 0..<count:
+        if not web_edits_op(edit ops:, edit used:, tag: 6, row: start+j, owner: i): return -1
+    let bindings=p[2]
+    for i in 0..<bindings:
+      if not web_edits_op(edit ops:, edit used:, tag: 7, row: i, owner: 0): return -1
+  var tag: u32=9
+  if same: tag=8
+  if not web_edits_op(edit ops:, edit used:, tag:, row: 0, owner: 0): return -1
+  return as_i64(used)
+
+// Bind the plan-owner comparisons to the two different refusal policies.
+@export_abi
+pub fn web_edits_proof_step(insert, tables: bool, remaining: u32) -> u32:
+  if not tables:
+    if insert: return 22
+    return 18
+  if remaining==WEB_EDITS_NONE: return WEB_EDITS_NONE
+  if insert and remaining!=0: return 22
+  return remaining
