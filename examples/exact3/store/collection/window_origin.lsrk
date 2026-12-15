@@ -23,3 +23,104 @@ pub fn col_projection(edge: u32, reverse: bool, count, limit: u64) -> bool:
 	if count>=limit: return false
 	if reverse: return edge==2
 	return edge==0
+
+// Tags 0..3 encode cuts, tag 4 encodes a locator. The heap is a
+// temporary descriptor and value loan. Word six publishes the length.
+@export_abi
+pub fn col_order_wire(spec: Slice[u32],tag: u32,meta: Slice[u64],bytes: Slice[u8],edit h: Slice[u64],edit dst: Slice[u8]) -> u32:
+	if not ca_init(edit h:): return CA_FULL
+	let c=col_one_collection(edit h:,spec:)
+	if c==0: return as_u32(h[1])
+	var pos: u32=0
+	if tag!=0 and tag!=3:
+		var cursor: FixedArray[u32,2]=fixed_new()
+		let order=col_in_values(edit h:,meta:,bytes:,edit cursor: cursor.as_mut_slice())
+		let primary=col_in_values(edit h:,meta:,bytes:,edit cursor: cursor.as_mut_slice())
+		if h[1]!=0: return as_u32(h[1])
+		if cursor[0]!=meta.len or cursor[1]!=bytes.len: return CA_TRAILING
+		pos=ca_pair(edit h:,a: as_u64(order),b: as_u64(primary))
+		if pos==0: return CA_FULL
+	var key: u32=0
+	if tag==4:
+		key=ca_position_key(edit h:,c:,pos:)
+	else:
+		let prefix=ca_vec(edit h:,n: 0)
+		let cut=ca_pair(edit h:,a: as_u64(tag),b: as_u64(pos))
+		if cut==0: return CA_FULL
+		key=ca_cut_key(edit h:,c:,prefix:,cut:)
+	if key==0: return as_u32(h[1])
+	if h[key]>as_u64(dst.len): return CA_LENGTH
+	let count=as_u32(h[key])
+	for i in 0..<count:
+		dst[i]=ca_byte(h:,p: key,i:)
+	h[6]=as_u64(count)
+	return 0
+
+// The locator journal is private until row agreement. One offset
+// follows the header per record. Refusal is checked after the range
+// completes so a store failure retains precedence.
+@export_abi
+pub fn col_locator(edit h: Slice[u32],edit data: Slice[u8],key: Slice[u8],length: u32) -> u32:
+	if h.len<8: return 1
+	if length!=0 or key.len<19:
+		h[2]=1
+		return 17
+	let n=key.len-19
+	if h[0]>=h.len-8: return 1
+	if n>data.len-h[1]: return 2
+	let saved=col_copy(edit dst: data,at: h[1],src: key.tail(19))
+	h[1]+=n
+	h[8+h[0]]=h[1]
+	h[0]+=1
+	return 0
+
+// Commands 1 primary range, 2 count range, 3 gather, 4 append,
+// 5 done, 17 damaged. On a count mismatch no gather is attempted.
+@export_abi
+pub fn col_project_begin(edit h: Slice[u32],edge: u32,reverse,linked: bool,limit: u64) -> u32:
+	if h.len<8 or h[2]!=0: return 17
+	h[3]=0
+	h[4]=as_u32(reverse)
+	if not linked: return 1
+	if col_projection(edge:,reverse:,count: as_u64(h[0]),limit:): return 2
+	if h[0]==0: return 5
+	return 3
+
+@export_abi
+pub fn col_project_reply(h: Slice[u32],command: u32,count: u64) -> u32:
+	if h.len<8 or count!=as_u64(h[0]): return 17
+	if command==2:
+		if count==0: return 5
+		return 3
+	if command==3: return 4
+	return 17
+
+@export_abi
+pub fn col_project_slot(edit h: Slice[u32],data,position: Slice[u8]) -> u32:
+	if h.len<8 or h[3]>=h[0]: return 0
+	let i=h[3]
+	let start=h[7+i]
+	let len=h[8+i]-start
+	if not col_eq(a: position,b: data.tail(start).take(len)): return 0
+	h[3]+=1
+	if h[4]!=0: return h[0]-i
+	return i+1
+
+@export_abi
+pub fn col_project_done(h: Slice[u32]) -> bool:
+	return h.len>=8 and h[2]==0 and h[3]==h[0]
+
+@export_abi
+pub fn col_project_count(id: u32,h: Slice[u32],edit lo: Slice[u8],edit hi: Slice[u8],edit count: Slice[u64]) -> u64:
+	if h.len<8 or count.len==0: return 0
+	let first=col_family_key(id:,family: 1,ordered: false,edit dst: lo)
+	let last=col_family_key(id:,family: 2,ordered: false,edit dst: hi)
+	if first!=7 or last!=7: return 0
+	count[0]=0
+	return as_u64(h[0])+1
+
+@export_abi
+pub fn col_project_seen(edit count: Slice[u64]) -> bool:
+	if count.len==0: return false
+	count[0]+=1
+	return true

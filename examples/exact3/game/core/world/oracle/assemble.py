@@ -4,9 +4,9 @@ from pathlib import Path
 w = Path(__file__).resolve().parents[1]
 g = w.parent
 pieces = [g / 'types.lsrk'] + [w / line for line in (w / 'join').read_text().splitlines()]
-source = '\n'.join(p.read_text() for p in [g/'vendor/game/data/text.lsrk',
-                                           g/'vendor/game/data/digest.lsrk', *pieces])
-Path('library.lsrk').write_text(source)
+base = ''.join((g / line).read_text() for line in (g/'base/join').read_text().splitlines())
+Path('gc.lsrk').write_text(base)
+Path('joined.lsrk').write_text(base + '\n'.join(p.read_text() for p in pieces[1:]))
 first = pieces[:pieces.index(w / 'resources.lsrk')]
 driver = '\n'.join(p.read_text() for p in first) + '\n'.join((g / p).read_text() for p in [
     'world/oracle/vendor/types.lsrk', 'vendor/game/data/text.lsrk',

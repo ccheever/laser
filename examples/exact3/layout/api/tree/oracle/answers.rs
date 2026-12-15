@@ -4,6 +4,8 @@ use exact_layout::*;
 fn main() {
     tree::tree();
     tree::rollback();
+    tree::state();
+    tree::admission();
     order();
     children();
     // Suspended prefix from style/tests.rs, plus both sides of each part boundary.

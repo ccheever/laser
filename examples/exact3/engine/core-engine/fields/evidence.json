@@ -1,0 +1,165 @@
+{
+  "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+  "commands": [
+    "rustc --version",
+    "cat $KPORT/compiler-pin",
+    "laser verify $TMPDIR/fields.lsrk --lean --target=native64 --json",
+    "laser build $TMPDIR/fields.lsrk --lean --target=native64 --release --emit-abi $TMPDIR/abi --static-lib $TMPDIR/abi/libfields.a",
+    "laser verify $TMPDIR/fields.lsrk --lean --target=wasm32 --json",
+    "laser build $TMPDIR/fields.lsrk --lean --target=wasm32 --release -o $TMPDIR/fields.wasm",
+    "rustc -O oracle/reference.rs (see compile_reference)",
+    "$TMPDIR/reference",
+    "laser test $TMPDIR/sites_tests.lsrk",
+    "laser build $TMPDIR/sites_tests.lsrk --lean --release --target=wasm32 -o $TMPDIR/sites_tests.wasm",
+    "node oracle/wasm.js $TMPDIR/sites_tests.wasm",
+    "laser test $TMPDIR/sites_tests.lsrk",
+    "laser test $TMPDIR/sites_tests.lsrk",
+    "laser test $TMPDIR/sites_tests.lsrk",
+    "laser test $TMPDIR/sites_tests.lsrk",
+    "laser test $TMPDIR/sites_tests.lsrk",
+    "laser test $TMPDIR/video_tests.lsrk",
+    "laser build $TMPDIR/video_tests.lsrk --lean --release --target=wasm32 -o $TMPDIR/video_tests.wasm",
+    "node oracle/wasm.js $TMPDIR/video_tests.wasm",
+    "laser test $TMPDIR/video_tests.lsrk",
+    "laser test $TMPDIR/video_tests.lsrk",
+    "laser test $TMPDIR/video_tests.lsrk",
+    "laser test $TMPDIR/video_tests.lsrk",
+    "laser test $TMPDIR/video_tests.lsrk",
+    "laser test $TMPDIR/video_tests.lsrk",
+    "laser test $TMPDIR/video_tests.lsrk",
+    "laser test $TMPDIR/publication_tests.lsrk",
+    "laser build $TMPDIR/publication_tests.lsrk --lean --release --target=wasm32 -o $TMPDIR/publication_tests.wasm",
+    "node oracle/wasm.js $TMPDIR/publication_tests.wasm",
+    "laser test $TMPDIR/publication_tests.lsrk",
+    "laser test $TMPDIR/publication_tests.lsrk",
+    "laser test $TMPDIR/publication_tests.lsrk",
+    "laser test $TMPDIR/publication_tests.lsrk",
+    "laser test $TMPDIR/publication_tests.lsrk",
+    "laser test $TMPDIR/publication_tests.lsrk",
+    "laser verify $TMPDIR/fields.lsrk --lean --target=native64 --json",
+    "laser build $TMPDIR/fields.lsrk --lean --target=native64 --release --emit-abi $TMPDIR/abi --static-lib $TMPDIR/abi/libfields.a",
+    "laser verify $TMPDIR/fields.lsrk --lean --target=wasm32 --json",
+    "laser build $TMPDIR/fields.lsrk --lean --target=wasm32 --release -o $TMPDIR/fields.wasm",
+    "laser test $TMPDIR/sites_tests.lsrk",
+    "laser build $TMPDIR/sites_tests.lsrk --lean --release --target=wasm32 -o $TMPDIR/sites_tests.wasm",
+    "node oracle/wasm.js $TMPDIR/sites_tests.wasm",
+    "laser test $TMPDIR/sites_tests.lsrk",
+    "laser test $TMPDIR/sites_tests.lsrk",
+    "laser test $TMPDIR/sites_tests.lsrk",
+    "laser test $TMPDIR/sites_tests.lsrk",
+    "laser test $TMPDIR/sites_tests.lsrk"
+  ],
+  "rungs": {
+    "1": {
+      "native64": {
+        "approved": 311,
+        "residual": 123
+      },
+      "wasm32": {
+        "approved": 311,
+        "residual": 123
+      }
+    },
+    "2": {
+      "sites": {
+        "tests": 58,
+        "wasm_tests": 58,
+        "vectors": 56,
+        "refused": [
+          [
+            "s[0]>8",
+            "s[0]>7"
+          ],
+          [
+            "end-pos!=33",
+            "end-pos!=32"
+          ],
+          [
+            "if s[i]==92",
+            "if s[i]==93"
+          ],
+          [
+            "file=j",
+            "file=used"
+          ],
+          [
+            "return 3\n\tlet end=data.len",
+            "return 2\n\tlet end=data.len"
+          ]
+        ]
+      },
+      "video": {
+        "tests": 11,
+        "wasm_tests": 11,
+        "vectors": 131,
+        "refused": [
+          [
+            "paused==2",
+            "paused==1"
+          ],
+          [
+            ")!=8",
+            ")==8"
+          ],
+          [
+            "==32",
+            "!=32"
+          ],
+          [
+            "==128",
+            "!=128"
+          ],
+          [
+            "==512",
+            "!=512"
+          ],
+          [
+            "if bundled",
+            "if not bundled"
+          ],
+          [
+            "==2048",
+            "!=2048"
+          ]
+        ]
+      },
+      "publication": {
+        "tests": 6,
+        "wasm_tests": 6,
+        "vectors": 57,
+        "refused": [
+          [
+            "if present: bits=2",
+            "if present: bits=1"
+          ],
+          [
+            "key or back",
+            "key and back"
+          ],
+          [
+            "keys[j-1]<=key",
+            "keys[j-1]>=key"
+          ],
+          [
+            "current==code",
+            "current!=code"
+          ],
+          [
+            "if debug:",
+            "if not debug:"
+          ],
+          [
+            "(select&65536)==0",
+            "(select&65536)!=0"
+          ]
+        ]
+      }
+    }
+  },
+  "passed": true,
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "binary_sha256": "a5e1950cb552a0fff5a088db47a7cf276e2780b98db41599d5bf427ae3d69395",
+  "source_sha256": "f8708af15f801729cc8c2d9367a8c78c2a60a9257f005c2c369670cd637474c3"
+}

@@ -29,30 +29,39 @@ def check(group, files, inputs, seeds):
         print(group,repr(before),"rejected",flush=True)
     path.unlink()
 
-check("window",["lead/window2d","lead/window_storage","oracle/window_trace","oracle/native","oracle/window_replay","lead/window2d_tests"],["bounds","traces_0"],[
+check("window",["lead/window2d","lead/window_storage","oracle/window_trace","oracle/native","oracle/window_replay","lead/window2d_tests"],["bounds","traces_0","exhaustion"],[
     ("bounds_vectors","r0>r1","r0==r1"),
     ("bounds_vectors","sticky_rows>total_rows","sticky_rows<total_rows"),
     ("traces_0","next.next_id+=1","next.next_id+=2"),
     ("traces_0","next.version+=1","next.version+=2"),
     ("traces_0","live.at(k)","live.at(k)+1"),
-    ("traces_0","w.entered=0","w.entered=1"),
+    ("traces_0","\t\tw.entered=0","\t\tw.entered=1"),
     ("window_independent_storage","saved[i]=stage.at(w.count+i)","saved[i]=0"),
     ("window_independent_storage","cells[i]=live.at(i)","cells[i]=0"),
     ("window_refusal_and_retry","if w.version==18446744073709551615","if w.version==1"),
+    ("window_counters","w.count=used/2","w.count=0"),
+    ("window_counters","w.next_id=next_id","w.next_id=1"),
+    ("window_counters","next.left=0\n\t\tw=next","next.left=0\n\t\tnext.r0=w.r0\n\t\tw=next"),
 ])
 check("column",["lead/column","oracle/column_replay"],["columns"],[
     ("column_vectors","old.generation!=id.generation","old.generation==id.generation"),
     ("column_vectors","cell.generation==id.generation","cell.generation!=id.generation"),
     ("column_vectors","cells[i]=core_paged_column_default()","cells[i]=cells.at(i)"),
+    ("column_directory_edges","if p>=directory.len: return CORE_NO_SLOT","if p>directory.len: return CORE_NO_SLOT"),
+    ("column_budget","cells.len>base:","cells.len>base+1:"),
     ("discarded_page_reuse","directory[0]=base","directory[0]=CORE_NO_SLOT"),
 ])
-check("slots",["lead/slot","oracle/slot_replay","lead/slot_tests"],["slots"],[
+check("slots",["lead/slot","oracle/slot_replay","lead/slot_tests"],["slots","slot_images"],[
     ("slot_vectors","waiting.epoch<=state.acknowledged","waiting.epoch>state.acknowledged"),
+    ("slot_vectors","h.first==CORE_NO_SLOT: h.last=CORE_NO_SLOT","h.first==CORE_NO_SLOT: h.last=h.last"),
     ("slot_vectors","m.generation+=1","m.generation+=2"),
     ("slot_vectors","cell.released_mount=mount+1","cell.released_mount=mount"),
     ("slot_vectors","h.issued+=1","h.issued+=2"),
     ("slot_vectors","state.heads=item.heads","state.heads=state.heads"),
     ("nested_rewind","a.watermark==b.watermark","a.watermark==a.watermark"),
+    ("slot_release_budget","if status==0: state.heads=h","if true: state.heads=h"),
+    ("slot_budget","if not undo.push(page): return CORE_ALLOCATION_REFUSED","if not undo.push(page): return CORE_OUT_OF_BOUNDS"),
+    ("slot_invalid_heads","if slot!=base: return CORE_OUT_OF_BOUNDS","if slot!=base: return CORE_STALE_SLOT"),
     ("permanent_retirement","epoch>state.acknowledged","epoch!=state.acknowledged"),
     ("slot_limits","h.issued>=4294967295-CORE_SLOT_LIMIT","h.issued>=4294967295-CORE_SLOT_LIMIT+1"),
     ("slot_limits","slot>=CORE_SLOT_LIMIT: return core_slots_failed(CORE_ALLOCATION_REFUSED)","slot>=CORE_SLOT_LIMIT: return core_slots_failed(CORE_STALE_SLOT)"),
@@ -67,6 +76,8 @@ check("action",["vendor/base/text","lead/action_bits","lead/action","oracle/acti
     ("action_vectors","if argument: return CoreActionKind.ArgumentType","if argument: return CoreActionKind.SlotType"),
     ("action_vectors","CoreValueError.NonFinite: return CoreActionKind.NonFiniteValue","CoreValueError.NonFinite: return CoreActionKind.StringTooLong"),
     ("action_vectors","names.push(bytes[i])","names.push(0)"),
+    ("action_budgets","while names.len>start:","while names.len>start+1:"),
+    ("action_tags","CoreActionKind.RouterRefused: return 13","CoreActionKind.RouterRefused: return 12"),
     ("action_rejected_names","base_validate(name)!=as_u64(name.len)","false"),
 ])
 Path("mutations.json").write_text(json.dumps(results,indent=2))

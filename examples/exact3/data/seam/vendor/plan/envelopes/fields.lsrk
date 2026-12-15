@@ -1,0 +1,226 @@
+// Fixed-width descriptors produced by the selected format. Validate
+// these against the live generator in the group gate.
+const PLAN_ENV_SITE_WIDTH: u32=25
+const PLAN_ENV_OPERATIONS: u32=4
+const PLAN_ENV_SITES_TABLE: u32=4294967294
+const PLAN_ENV_ORDER_TABLE: u32=4294967293
+
+fn plan_env_unknown(edit r: PlanReader, table, field: u32, value: u8) -> bool:
+	facets no_gc
+	var e=plan_error(tag: PLAN_UNKNOWN_ENUM, x: as_u64(value), y: 0)
+	e.table=table
+	e.field=field
+	r.error=e
+	return false
+
+fn plan_env_take(edit r: PlanReader, data: Slice[u8]) -> PlanText:
+	facets no_gc, fuel
+	let span=plan_reader_str(edit r:, data:)
+	return PlanText(offset: span.offset, len: span.len, lent: true)
+
+// A loan always points into the input retained by the declaration.
+fn plan_env_write_text(edit dst: Arena[u8], data: Slice[u8], text: PlanText) -> bool:
+	facets no_gc, fuel
+	if not text.lent or text.offset>data.len: return false
+	let tail=data.tail(text.offset)
+	if text.len>tail.len: return false
+	return plan_writer_string(edit dst:, s: tail.take(text.len))
+
+fn plan_env_read_account(edit r: PlanReader, data: Slice[u8]) -> PlanAccountPartition:
+	facets no_gc
+	let policy=plan_reader_u8(edit r:, data:)
+	return PlanAccountPartition(policy:)
+
+fn plan_env_write_account(edit dst: Arena[u8], item: PlanAccountPartition) -> bool:
+	facets no_gc
+	return plan_writer_u8(edit dst:, v: item.policy)
+
+fn plan_env_read_paging(edit r: PlanReader, data: Slice[u8]) -> PlanPaging:
+	facets no_gc, fuel
+	var cur=plan_sticky_new(r)
+	let kind=plan_reader_u8(edit r: cur, data:)
+	let pointer=plan_env_take(edit r: cur, data:)
+	let query=plan_env_take(edit r: cur, data:)
+	let limit=plan_reader_u16(edit r: cur, data:)
+	r.pos=cur.pos
+	r.error=cur.error
+	return PlanPaging(next_kind: kind, cursor_pointer: pointer, query_param: query, max_pages: limit)
+
+fn plan_env_write_paging(edit dst: Arena[u8], data: Slice[u8], item: PlanPaging) -> bool:
+	facets no_gc, fuel
+	let mark=dst.len
+	if not plan_writer_u8(edit dst:, v: item.next_kind): return false
+	if not plan_env_write_text(edit dst:, data:, text: item.cursor_pointer): return plan_writer_rollback(edit dst:, mark:)
+	if not plan_env_write_text(edit dst:, data:, text: item.query_param): return plan_writer_rollback(edit dst:, mark:)
+	if not plan_writer_u16(edit dst:, v: item.max_pages): return plan_writer_rollback(edit dst:, mark:)
+	return true
+
+// Projected field in the low word and the descending flag in bit 32.
+fn plan_env_read_order(edit r: PlanReader, data: Slice[u8]) -> u64:
+	facets no_gc
+	let field=plan_reader_u32(edit r:, data:)
+	if plan_sticky_failed(r): return 0
+	let flag=plan_reader_u8(edit r:, data:)
+	if flag>1:
+		let refused=plan_env_unknown(edit r:, table: PLAN_ENV_ORDER_TABLE, field: 1, value: flag)
+		return 0
+	return as_u64(field)|(as_u64(flag)<<32)
+
+fn plan_env_write_projected(edit dst: Arena[u8], field: u32, descending: bool) -> bool:
+	facets no_gc, fuel
+	let mark=dst.len
+	if not plan_writer_u32(edit dst:, v: field): return false
+	var flag: u8=0
+	if descending: flag=1
+	if not plan_writer_u8(edit dst:, v: flag): return plan_writer_rollback(edit dst:, mark:)
+	return true
+
+fn plan_env_read_site(edit r: PlanReader, data: Slice[u8]) -> PlanWriteSite:
+	facets no_gc
+	var cur=plan_sticky_new(r)
+	let action=plan_reader_u32(edit r: cur, data:)
+	let offset=plan_reader_u32(edit r: cur, data:)
+	let operation=plan_reader_u8(edit r: cur, data:)
+	if as_u32(operation)>=PLAN_ENV_OPERATIONS:
+		let refused=plan_env_unknown(edit r: cur, table: PLAN_ENV_SITES_TABLE, field: 2, value: operation)
+	let start=plan_reader_u32(edit r: cur, data:)
+	let len=plan_reader_u32(edit r: cur, data:)
+	let result=plan_reader_u32(edit r: cur, data:)
+	let pending=plan_reader_u32(edit r: cur, data:)
+	r.pos=cur.pos
+	r.error=cur.error
+	let argument=PlanCode(offset: start, len:)
+	return PlanWriteSite(action:, statement_offset: offset, operation:, argument:, result:, pending:)
+
+fn plan_env_write_site(edit dst: Arena[u8], site: PlanWriteSite) -> bool:
+	facets no_gc, fuel
+	if as_u32(site.operation)>=PLAN_ENV_OPERATIONS: return false
+	let mark=dst.len
+	let code=site.argument
+	if not plan_writer_u32(edit dst:, v: site.action): return false
+	if not plan_writer_u32(edit dst:, v: site.statement_offset): return plan_writer_rollback(edit dst:, mark:)
+	if not plan_writer_u8(edit dst:, v: site.operation): return plan_writer_rollback(edit dst:, mark:)
+	if not plan_writer_u32(edit dst:, v: code.offset): return plan_writer_rollback(edit dst:, mark:)
+	if not plan_writer_u32(edit dst:, v: code.len): return plan_writer_rollback(edit dst:, mark:)
+	if not plan_writer_u32(edit dst:, v: site.result): return plan_writer_rollback(edit dst:, mark:)
+	if not plan_writer_u32(edit dst:, v: site.pending): return plan_writer_rollback(edit dst:, mark:)
+	return true
+
+fn plan_env_count_rows(edit r: PlanReader, data: Slice[u8], width: u32) -> u32:
+	facets no_gc
+	let n=plan_reader_count(edit r:, data:)
+	if n>plan_reader_remaining(r:, data:)/width:
+		r.error=plan_error(tag: PLAN_BAD_COUNT, x: as_u64(n), y: 0)
+		return 0
+	return n
+
+fn plan_env_read_texts(edit r: PlanReader, data: Slice[u8], edit texts: Arena[PlanText]) -> PlanRange:
+	facets no_gc, fuel
+	let start=texts.len
+	let n=plan_env_count_rows(edit r:, data:, width: 4)
+	for i in 0..<n:
+		let text=plan_env_take(edit r:, data:)
+		if plan_sticky_failed(r): break
+		if not texts.push(text):
+			r.error=plan_error(tag: PLAN_CAPACITY, x: as_u64(n), y: as_u64(i))
+			break
+	if plan_sticky_failed(r):
+		while texts.len>start:
+			texts.pop()
+		return PlanRange(start:, len: 0)
+	return PlanRange(start:, len: n)
+
+fn plan_env_write_texts(edit dst: Arena[u8], data: Slice[u8], texts: Arena[PlanText], span: PlanRange) -> bool:
+	facets no_gc, fuel
+	if span.start>texts.len or span.len>texts.len-span.start: return false
+	let mark=dst.len
+	let n=span.len
+	if not plan_writer_u32(edit dst:, v: n): return false
+	for i in 0..<n:
+		if not plan_env_write_text(edit dst:, data:, text: texts.at(span.start+i)):
+			return plan_writer_rollback(edit dst:, mark:)
+	return true
+
+fn plan_env_read_served(edit r: PlanReader, data: Slice[u8], edit texts: Arena[PlanText], extended: bool) -> PlanServedPart:
+	facets no_gc, fuel
+	let start=r.pos
+	let source=plan_reader_u32(edit r:, data:)
+	var second=PLAN_NONE
+	var pointers=PlanRange(start: texts.len, len: 0)
+	if extended and not plan_sticky_failed(r):
+		second=plan_reader_u32(edit r:, data:)
+		if not plan_sticky_failed(r): pointers=plan_env_read_texts(edit r:, data:, edit texts:)
+	let err=r.error
+	if err.tag==PLAN_CAPACITY: r.pos=start
+	return PlanServedPart(source:, second_key: second, field_pointers: pointers)
+
+fn plan_env_write_served(edit dst: Arena[u8], data: Slice[u8], texts: Arena[PlanText], item: PlanServedPart, extended: bool) -> bool:
+	facets no_gc, fuel
+	let mark=dst.len
+	if not plan_writer_u32(edit dst:, v: item.source): return false
+	if not extended: return true
+	if not plan_writer_u32(edit dst:, v: item.second_key): return plan_writer_rollback(edit dst:, mark:)
+	if not plan_env_write_texts(edit dst:, data:, texts:, span: item.field_pointers): return plan_writer_rollback(edit dst:, mark:)
+	return true
+
+fn plan_env_read_declaration(edit r: PlanReader, data: Slice[u8], name: PlanText, served: u32, edit sites: Arena[PlanWriteSite], edit texts: Arena[PlanText]) -> PlanDeclaration:
+	facets no_gc, fuel
+	let mark=sites.len
+	var cur=plan_sticky_new(r)
+	let shape=plan_reader_u32(edit r: cur, data:)
+	let key=plan_reader_u32(edit r: cur, data:)
+	let authority=plan_reader_u8(edit r: cur, data:)
+	let order_len=plan_reader_u8(edit r: cur, data:)
+	let order=plan_reader_bytes(edit r: cur, data:, n: as_u64(order_len))
+	let region=plan_reader_u32(edit r: cur, data:)
+	let pitch=plan_reader_f64(edit r: cur, data:)
+	let pending=plan_reader_u32(edit r: cur, data:)
+	let current=plan_reader_u32(edit r: cur, data:)
+	let failure=plan_reader_u32(edit r: cur, data:)
+	let count=plan_env_count_rows(edit r: cur, data:, width: PLAN_ENV_SITE_WIDTH)
+	for i in 0..<count:
+		let site=plan_env_read_site(edit r: cur, data:)
+		if plan_sticky_failed(cur): break
+		if not sites.push(site):
+			cur.error=plan_error(tag: PLAN_CAPACITY, x: as_u64(count), y: as_u64(i))
+			break
+	let entities=plan_env_read_texts(edit r: cur, data:, edit texts:)
+	let err=cur.error
+	if err.tag!=PLAN_OK:
+		while sites.len>mark:
+			sites.pop()
+	if err.tag!=PLAN_CAPACITY: r.pos=cur.pos
+	r.error=err
+	let span=PlanRange(start: mark, len: sites.len-mark)
+	let group=PlanWriteSites(rows: span, work: 0)
+	return PlanDeclaration(name:, shape:, key:, authority:, order:, region:, pitch:, pending:, current:, failure:, sites: group, entities:, served:)
+
+fn plan_env_declaration_fields(edit dst: Arena[u8], data: Slice[u8], sites: Arena[PlanWriteSite], texts: Arena[PlanText], item: PlanDeclaration) -> bool:
+	facets no_gc, fuel
+	let order=item.order
+	if order.len>255 or not plan_bytes_fit(span: order, limit: data.len): return false
+	let group=item.sites
+	let span=group.rows
+	if span.start>sites.len or span.len>sites.len-span.start: return false
+	if not plan_writer_u32(edit dst:, v: item.shape): return false
+	if not plan_writer_u32(edit dst:, v: item.key): return false
+	if not plan_writer_u8(edit dst:, v: item.authority): return false
+	if not plan_writer_u8(edit dst:, v: as_u8(order.len)): return false
+	let tail=data.tail(order.offset)
+	if not plan_writer_bytes(edit dst:, b: tail.take(order.len)): return false
+	if not plan_writer_u32(edit dst:, v: item.region): return false
+	if not plan_writer_f64(edit dst:, v: item.pitch): return false
+	if not plan_writer_u32(edit dst:, v: item.pending): return false
+	if not plan_writer_u32(edit dst:, v: item.current): return false
+	if not plan_writer_u32(edit dst:, v: item.failure): return false
+	let n=span.len
+	if not plan_writer_u32(edit dst:, v: n): return false
+	for i in 0..<n:
+		if not plan_env_write_site(edit dst:, site: sites.at(span.start+i)): return false
+	return plan_env_write_texts(edit dst:, data:, texts:, span: item.entities)
+
+fn plan_env_write_declaration(edit dst: Arena[u8], data: Slice[u8], sites: Arena[PlanWriteSite], texts: Arena[PlanText], item: PlanDeclaration) -> bool:
+	facets no_gc, fuel
+	let mark=dst.len
+	if plan_env_declaration_fields(edit dst:, data:, sites:, texts:, item:): return true
+	return plan_writer_rollback(edit dst:, mark:)

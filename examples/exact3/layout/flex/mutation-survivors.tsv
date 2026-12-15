@@ -1,0 +1,15 @@
+file	line	was	became	equivalence
+core/alignment.lsrk	6	>	>=	Private fx_prefix gets count > 0 from both checked callers. Between returns before subtracting one when count <= 1. Evenly widens before adding one.
+core/alignment.lsrk	8	<	<=	Only free == 0 changes branches. Unsigned wrapping negation of zero is zero.
+core/alignment.lsrk	14	<	<=	Only free == 0 changes branches. Both whole and remainder are zero. Neither rounding adjustment applies and negated zero is zero.
+core/distribution.lsrk	36	weight==0.0	false	For either signed zero weight the ratio is signed zero or NaN. Multiplication by a finite converted i64 and rounding leave zero or NaN. The saturating i64 conversion maps both to zero.
+core/distribution.lsrk	72	<=	<	At base zero the nonnegative finite fx_factor times positive zero gives the identical positive zero.
+core/distribution.lsrk	121	<	<=	The sampled comparison is result <= 0. Wrapped subtraction yields zero exactly when both i64 operands are equal. Their equal signs already make the first conjunct false.
+core/distribution.lsrk	220	next>=count	false	The entry rejects index > count. Each successful row advances at most to count and each boundary resets to a legal index. The preceding branch handles equality.
+core/geometry.lsrk	37	<	<=	The only new axis is 2. The following unconditional fx_physical call rejects it with the same contract trap before returning a pair.
+core/geometry.lsrk	128	>	>=	At hint == need the extra assignment stores the existing value.
+core/style.lsrk	4	<	<=	The additional cross value 2 still reaches the same contract trap in fx_cross_style. The preceding field reads and shift by four have no side effects.
+core/style.lsrk	53	false	true	The 100-word entry check leaves at least 84 words after offset 16. fx_side_array writes four and cannot fail here.
+core/style.lsrk	60	false	true	The 100-word entry check guarantees a four-word write at offset 44 succeeds. The changed failure return cannot run.
+core/style.lsrk	61	false	true	The 100-word entry check guarantees a four-word write at offset 48 succeeds. The changed failure return cannot run.
+core/style.lsrk	62	false	true	The 100-word entry check guarantees a four-word write at offset 52 succeeds. The changed failure return cannot run.

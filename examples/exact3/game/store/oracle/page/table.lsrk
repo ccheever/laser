@@ -1,0 +1,110 @@
+fn gs_replay_masks(data: Slice[u8], edit words: Slice[u64]) -> bool:
+	let n=data.len/28
+	var prior: u32=0
+	for i in 0..<n:
+		let at=i*28
+		let rows=data.read_u32_le(at)
+		if rows!=prior:
+			for j in 0..<8: words[j]=0
+			prior=rows
+		let row=data.read_u32_le(at+4)
+		let start=data.read_u32_le(at+8)
+		let slot=row>>6
+		let before=gs_page_has(word: words[slot], row:)
+		if before!=(data.read_u32_le(at+12)!=0): return false
+		words[slot]=gs_page_publish(word: words[slot], row:)
+		let after=gs_page_has(word: words[slot], row:)
+		if after!=(data.read_u32_le(at+16)!=0): return false
+		if gs_page_count(words)!=data.read_u32_le(at+20): return false
+		if gs_page_next(words:, rows:, start:)!=data.read_u32_le(at+24): return false
+	return true
+
+fn gs_replay_page_bits(data: Slice[u8]) -> bool:
+	var words: FixedArray[u64, 8]=fixed_new()
+	return gs_replay_masks(data:, edit words: words.as_mut_slice())
+
+fn gs_replay_wire(data: Slice[u8], at: u32, edit plan: Slice[u32]) -> u32:
+	let rows=data.read_u32_le(at)
+	let len=data.read_u32_le(at+4)
+	if not gs_table_headers(count: 2, remaining: as_u64(data.read_u32_le(at+32))): return 4
+	for run in 0..<2:
+		let pos=at+(run*8)
+		let start=data.read_u32_le(pos+8)
+		let count=data.read_u32_le(pos+12)
+		if not gs_table_run(edit plan:, rows:, len:, start:, count:): return 5
+	let each=as_u64(data.read_u32_le(at+24))
+	let remaining=as_u64(data.read_u32_le(at+28))
+	let slot_bytes=as_u64(data.read_u32_le(at+36))
+	let layout=as_u64(data.read_u32_le(at+40))
+	return gs_table_budget(plan:, len:, each:, remaining:, slot_bytes:, layout:, nonzero: true, within_slots: 0, within_rows: 0)
+
+fn gs_replay_table(data: Slice[u8]) -> bool:
+	let n=data.len/60
+	for i in 0..<n:
+		var plan: FixedArray[u32, 5]=fixed_new()
+		let at=i*60
+		let code=gs_replay_wire(data:, at:, edit plan: plan.as_mut_slice())
+		if code!=data.read_u32_le(at+44): return false
+		if code==0:
+			if plan.at(4)!=data.read_u32_le(at+48): return false
+			if plan.at(2)!=data.read_u32_le(at+52): return false
+			if plan.at(1)!=data.read_u32_le(at+56): return false
+	return true
+
+fn gs_replay_layout(data: Slice[u8]) -> bool:
+	let count=data.len/48
+	for i in 0..<count:
+		let at=i*48
+		let rows=data.read_u32_le(at)
+		let stride=data.read_u64_le(at+8)
+		let alignment=data.read_u64_le(at+16)
+		var result: FixedArray[u64, 3]=fixed_new()
+		let ok=gs_page_layout(rows:, stride:, alignment:, ceiling: 9223372036854775807, edit result: result.as_mut_slice())
+		if ok!=(data.read_u32_le(at+24)!=0): return false
+		if ok:
+			let offset=data.read_u64_le(at+32)
+			let bytes=data.read_u64_le(at+40)
+			if result.at(1)!=offset or result.at(2)!=offset+bytes: return false
+			if result.at(0)<8 or result.at(0)<alignment: return false
+			if gs_page_bytes(rows:, stride:)!=bytes: return false
+			if gs_page_layout(rows:, stride:, alignment:, ceiling: offset+bytes-1, edit result: result.as_mut_slice()): return false
+	return true
+
+fn gs_replay_marker(data: Slice[u8]) -> bool:
+	let n=data.len/32
+	for i in 0..<n:
+		let at=i*32
+		let rows=data.read_u32_le(at)
+		let len=data.read_u32_le(at+4)
+		let slots=as_u64(data.read_u32_le(at+8))
+		let previous=data.read_u32_le(at+12)
+		let backing=data.read_u32_le(at+16)
+		var plan: FixedArray[u32, 5]=fixed_new()
+		if not gs_table_run(edit plan: plan.as_mut_slice(), rows:, len:, start: 0, count: 1): return false
+		if not gs_table_run(edit plan: plan.as_mut_slice(), rows:, len:, start: len-1, count: 1): return false
+		let code=gs_table_budget(plan: plan.as_slice(), len:, each: 0, remaining: 0, slot_bytes: slots, layout: 64, nonzero: false, within_slots: previous, within_rows: backing)
+		if code!=data.read_u32_le(at+20): return false
+		var allocated: u32=0
+		if code==0: allocated=plan.at(2)
+		if allocated!=data.read_u32_le(at+24): return false
+		if 4+8*plan.at(3)!=data.read_u32_le(at+28): return false
+	return n>0
+
+fn gs_replay_generations(data: Slice[u8]) -> bool:
+	let n=data.len/24
+	for i in 0..<n:
+		let at=i*24
+		let rows=data.read_u32_le(at)
+		let len=data.read_u32_le(at+4)
+		let slots=as_u64(data.read_u32_le(at+8))
+		let remaining=as_u64(data.read_u32_le(at+12))
+		var plan: FixedArray[u32, 5]=fixed_new()
+		if not gs_table_run(edit plan: plan.as_mut_slice(), rows:, len:, start: 0, count: len): return false
+		var layout: FixedArray[u64, 3]=fixed_new()
+		if not gs_page_layout(rows:, stride: 4, alignment: 4, ceiling: 4294967295, edit result: layout.as_mut_slice()): return false
+		let code=gs_table_budget(plan: plan.as_slice(), len:, each: 4, remaining:, slot_bytes: slots, layout: layout.at(2), nonzero: true, within_slots: 0, within_rows: 0)
+		if code!=data.read_u32_le(at+16): return false
+		var allocated: u32=0
+		if code==0: allocated=plan.at(2)
+		if allocated!=data.read_u32_le(at+20): return false
+	return n>0

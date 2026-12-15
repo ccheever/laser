@@ -10,7 +10,8 @@ import sys
 from pathlib import Path
 
 from integrate import adapt
-from mutations import mutants
+from mutations import mutants, seeds
+from regressions import regressions
 from parts import collect, documents, joined, make_cases
 
 d = Path(os.environ["TMPDIR"])
@@ -19,9 +20,16 @@ laser = os.environ["LASER"]
 tree = d / "tree"
 svg = tree / "host/svg-file"
 os.environ["CARGO_TARGET_DIR"] = str(d / "cargo")
-results = dict(rust="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-               compiler="dc92ac9bdf9c69cb80b57c2959c232341494323a",
-               host=platform.platform(),commands=[])
+def identify():
+    root = Path(laser).resolve().parent
+    compiler = subprocess.check_output(["git","-C",root,"rev-parse","HEAD"],text=True).strip()
+    rustc = subprocess.check_output(["rustc","--version"],text=True).strip()
+    assert rustc.startswith("rustc 1.100.1 "), rustc
+    return dict(rust=os.environ["EXACT3_PIN"],compiler=compiler,rustc=rustc,
+                host=platform.platform(),commands=[])
+
+
+results = identify()
 
 
 def run(*args, cwd=None, reject=False):
@@ -90,12 +98,18 @@ run(laser,"build",file,"--release","--lean","--target=wasm32","-o",d/"svg.wasm")
 results["wasm"] = int(run("node","oracle/wasm.js",d/"svg.wasm"))
 assert results["wasm"]==r["passed"]
 
-source,expected = mutants(code,cases)
-(d/"mutants.lsrk").write_text(source)
-log = run(laser,"test",d/"mutants.lsrk",reject=True)
-failed = re.findall(r"FAIL (test_seed_\d+):",log)
-assert sorted(failed)==sorted(expected), (set(expected)-set(failed),log[-500:])
-results["mutations"] = len(failed)
+def check_mutations(name, edits):
+    source, expected = mutants(code, cases, edits)
+    file = d / (name+".lsrk")
+    file.write_text(source)
+    log = run(laser, "test", file, reject=True)
+    failed = re.findall(r"FAIL (test_seed_\d+):", log)
+    assert sorted(failed)==sorted(expected), (set(expected)-set(failed),log[-900:])
+    return len(failed)
+
+
+results["mutations"] = check_mutations("mutants", seeds)
+results["followup_mutations"] = check_mutations("followups", list(regressions()))
 
 adapt(svg,d)
 dump("adapter")

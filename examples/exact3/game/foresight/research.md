@@ -38,23 +38,20 @@ Cairn's press_at helper and the original stable sort and due condition supply
 four tied and unsorted schedules. Recomputed CRCs isolate invalid magic,
 version and payload length. All previous damaged inputs remain in the suite.
 
+## Final integration
+
+K owns the carry request and completion transitions. It selects checkpoint slots by tick, and the host retains the leases. Both branch loops pass a ten-word state to fs_resume. K requests an input, step or sample, processes success or refusal and stops on the corresponding budget boundary. The host drives actual game forks, threads, closures and generic comparisons. K orders worker results. fs_decode now requests capacity and copies the validated save into the caller's buffer. Private tests exercise refusal, missing samples and carry transitions. The 11 original local and seven Chronobounce tests passed.
+
+The checks scan joined declarations and calls, literal byte comparisons, integer slices and fixed local arrays. Floating-point arithmetic was reviewed separately. Both K targets also built with the Rust source path absent. The shared input is provider revision e1c90be60. The module list names the exact files used. Snapshot 002 and the provider files are copied unchanged where used. There is no local game engine substitute.
+
+## Compiler and mutation audit
+
+K writes the four carry errors including unpadded hexadecimal schema tags, full-width decimal ticks and host-supplied nested error details. Nine new Rust cases check tag mismatch, decode failure and missing checkpoints. The host owns the generic Data codecs and Sim handles. Wasm checks both sides of the 4 MiB limit with independently checksummed chunks, then inflates a multi-row image spanning a stored DEFLATE block boundary and compares every pixel. The original dynamic eq_at repro passes at this pin. Explicit byte comparisons remain in the replay.
+
+The compiler was 378c10b8 and the reference used rustc 1.100.1 (20ddd0171 2026-11-25). The first kmutate pass sampled 80 changes and rejected 60 immediately. We added regression coverage for 18 and documented 2 equivalent changes. A second 40-change PNG run rejected 35 immediately. Four more failed with the additional Wasm and retry cases. The other change is the same 65,535 assignment documented in the first round. The [sample log](oracle/kmutate.tsv) records the initial results and resolutions. The fixed mutation suite below is separate.
+
 ## Final measurements
 
-The hitstop_10000 workload produced 11 paired samples with
-matching checksums. Median elapsed nanoseconds were 291,500 for Rust
-and 288,875 for K including the native boundary. Maximum resident
-size was 2,129,920 bytes for the combined process. No per-language memory
-or whole-game speed comparison follows. See [raw samples](oracle/bench.txt).
+The final check ran 93 Rust vectors on optimized native, sanitizer, Pilot and Wasm. The first three arms passed 99 tests including private checks. All 30 fixed mutations were detected. Lean approved 458 of 770 sites per target under entry assumptions. The other 312 sites retain runtime checks.
 
-The final overlay used 84 Rust differential vectors, 84 three-arm tests,
-84 Wasm replays and 19 detected K mutations. Lean approved
-191 of 316 sites on each target, leaving 125 residual.
-Approval is conditional on entry assumptions. The remaining sites retain
-runtime checks. Only the vector subset runs on all builds. File-level
-replay uses the native overlay and preserves the original Rust assertions.
-The mixed package is not a standalone K implementation.
-
-The shared refresh is from local merge d0361425. Provider sources live
-under vendor/game. The fixed module list defines the actual build inputs.
-Base files use snapshot 002. Native integer record imports cannot remove
-the join on both targets. No other lane's source or compiler was patched.
+For hitstop_10000, 11 paired release samples had matching checksums. Rust took a median 308,333 ns and K including the ABI took 327,041 ns. Joint peak RSS was 2,129,920 bytes. These samples cannot isolate per-language memory or predict frame times. See [raw samples](oracle/bench.txt).

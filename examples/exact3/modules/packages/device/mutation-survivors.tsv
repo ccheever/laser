@@ -1,0 +1,2 @@
+file	line	column	was	became	source_sha256	reason
+wire.lsrk	50	51	false	true	8b2cdece85a6dc26414341aa7fa7453340a86838024de3cec7d9762920433916	Only the upper flag changes. With hex false the decimal branch of Base 004 base_padded writes ASCII 48 plus the remainder and never reads upper.

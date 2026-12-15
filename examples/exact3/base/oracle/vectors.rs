@@ -36,6 +36,8 @@ fn text() {
         b"\xf0\x9f",
         "😀:Straße:Σ".as_bytes(),
         "AΣ".as_bytes(),
+        "AΣ'B".as_bytes(),
+        "AΣ' ".as_bytes(),
         &random,
     ]
     .iter()
@@ -153,6 +155,11 @@ fn vector() {
         end();
     }
 }
+include!("allchars.rs");
+include!("utf8.rs");
+include!("merge_vectors.rs");
+include!("ascii_vectors.rs");
+include!("narrow_vectors.rs");
 include!("shared_vectors.rs");
 include!("seed.rs");
 include!("pull_vectors.rs");
@@ -172,6 +179,15 @@ fn main() {
         "text" => {
             text();
             scalars();
+            for (idx,group) in utf8_edges().chunks(16).enumerate() {
+                start(200+idx);
+                for v in group {
+                    let s=[&[0xc3,0xa9][..],v].concat();
+                    let (code,first)=utf8_result(&s);
+                    println!("\tif base_validate({})!={code} or base_scalar(s: {}, at: 2)!={first}: return false",lit(&s),lit(&s));
+                }
+                end();
+            }
         }
         "radix" => radix(),
         "cursor" => cursor(),
@@ -182,9 +198,14 @@ fn main() {
         "checksum" => checksum(),
         "ignore" => ignored_vectors(),
         "bulk" => bulk_vectors(),
+        "allchars" => allchars(),
         "vector" => vector(),
         "number" => number(),
         "order" => order(),
+        "merge" => merge_vectors(),
+        "ascii" => ascii_vectors(),
+        "narrow" => narrow_vectors(),
+        "sizes" => sizes_vectors(),
         "table" => {
             table();
             bits();

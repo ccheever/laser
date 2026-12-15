@@ -1,4 +1,5 @@
 const SC_NONE: u32=4294967295
+const SC_SHORT: u32=4294967294
 
 fn sc_eq(a,b: Slice[u8]) -> bool:
 	return base_compare(a:,b:)==0
@@ -79,13 +80,15 @@ fn sc_trim(s: Slice[u8]) -> ScSpan:
 	return ScSpan(a:,b:)
 
 fn sc_copy(edit dst: Slice[u8], pos: u32, s: Slice[u8]) -> u32:
-	if pos>dst.len or s.len>dst.len-pos: return SC_NONE
+	if pos==SC_NONE: return SC_NONE
+	if pos>=SC_SHORT or pos>dst.len or s.len>dst.len-pos or s.len>=SC_SHORT-pos: return SC_SHORT
 	for i in 0..<s.len:
 		dst[pos+i]=s[i]
 	return pos+s.len
 
 fn sc_byte(edit dst: Slice[u8], pos: u32, c: u8) -> u32:
-	if pos>=dst.len: return SC_NONE
+	if pos==SC_NONE: return SC_NONE
+	if pos>=SC_SHORT-1 or pos>=dst.len: return SC_SHORT
 	dst[pos]=c
 	return pos+1
 

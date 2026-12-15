@@ -3,6 +3,25 @@ import re
 
 
 def fixture(d, entry):
+    if entry=="engine_links":
+        body=(d/"stock/motion/src/engine/links.rs").read_text()
+        tables=[]
+        for mode in ("ALL","SETTLE"):
+            init=body.split("pub const "+mode+": EngineLinks = EngineLinks {")[1].split("};")[0]
+            labels=re.findall(r"^        (\w+): (.*),$",init,re.M)
+            assert len(labels)==28
+            tags=[]
+            for method,value in labels[1:]:
+                if value=="Engine::"+method+"_full": tag=0
+                elif value=="settle_observe": tag=1
+                elif value=="settle_advance": tag=2
+                else:
+                    answer=value.rsplit("|",1)[1].strip()
+                    tag={"None":3,"{}":4,"Ok(())":5,"Ok(engine.now)":6,"Ok(None)":7,"Ok(false)":8,"false":9}[answer]
+                tags.append(tag)
+            tables.append("&"+str(tags))
+        (d/"engine_routes.rs").write_text("["+",".join(tables)+"]")
+        return
     if entry=="color":
         # Include every inline input verbatim, including lists of bad forms.
         import json
@@ -33,6 +52,19 @@ def fixture(d, entry):
         body=body.replace("#[test]","").replace("Transitions::parse(","crate::observe(")
         actions="".join(n+"();\n" for n in names)
         (d/"parse_cases.rs").write_text(body[:body.rindex("}")]+"pub fn run(){\n"+actions+"}\n}\n")
+        return
+    if entry=="animation_parse":
+        root=d/"stock/motion"
+        cases=(root/"src/animation/tests.rs").read_text()
+        easing=(root/"tests/it/easing.rs").read_text()
+        cases+="\n#[test]\n"+easing[easing.index("fn steps_takes_at_most_two_arguments"):]
+        names=re.findall(r"#\[test\]\s+fn (\w+)\(",cases)
+        assert len(names)==19
+        cases=cases.replace("#[test]","").replace("Animations::parse(","observe_list(")
+        cases=cases.replace("Keyframes::parse(","observe_frames(").replace(".set_longhand(",".capture_field(")
+        cases=cases.replace("Slots::default()", "CaptureSlots::default()").replace("is_easing(","capture_easing(")
+        (d/"animation_parse_cases.rs").write_text("mod cases {\n"+cases+
+            "\npub fn run(){\n"+"".join(n+"();\n" for n in names)+"}\n}\n")
         return
     if entry=="animation":
         root=d/"stock/motion"

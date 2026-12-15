@@ -11,10 +11,13 @@ index. K allocates and drops the small list and sparse tree. The generated
 native session bridges Rust lifetimes. The handwritten adapter forwards
 operations and converts units, options and the one-segment Vec. Block frame
 scheduling, text, styles, the graph and other file groups still run in Rust.
-Only bands.rs earns rung 3. The [geometry group](geometry/README.md)
+The native bridge also drives the K margin-trim resolver. The [geometry group](geometry/README.md)
 now also owns 21 pure operations across geometry.rs and logical.rs,
-including the child constraint transform, margin and style predicates.
-Both rows remain partial. No standalone test file earns replay credit.
+including the child constraint transform, margin and style predicates,
+plus Metrics construction and 13 dimension and signed-margin operations.
+The vertical pass maps descendants and computes scroll geometry.
+Frame methods in geometry.rs remain partial. Both cases in tests/features/margin_trim.rs
+exercise the K resolver. Cold and resumed layout still use Rust scheduling.
 
 ## Public interface
 
@@ -101,7 +104,7 @@ Rust, Clang, LLVM ar and Node. The native measurements use macOS time.
 | `./check.sh paragraph` | Reproduce two known paragraph corpus failures on both implementations. Returns nonzero. |
 | `./check.sh corpus` | Run the additional full corpus comparison, including the same failures. Returns nonzero. |
 
-The differential, build and measurement harness under oracle has 1,133 source lines
+The differential, build and measurement harness under oracle has 1,156 source lines
 excluding data and generated bindings. The forwarding adapter has 89.
 None count as K ownership. See [research](research.md) for the results,
 limits and the separate corpus failure.

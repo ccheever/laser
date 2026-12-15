@@ -275,5 +275,135 @@ four extended served occurrences. The largest holds 65,536 field names
 and occupies 262,272 bytes. The native K replay matched all 251 with
 the name, declaration and optional served suffix in a single loan.
 The group gate also exercises every field separately on three arms.
-The additional whole-block three-arm job is long-running. A successful
+The initial whole-block diagnostic was stopped after 16 minutes.
+The largest block consists of a 128-byte prefix and 65,536 empty
+names, each encoded in four bytes. Passing the full slice through each
+helper costs a copy per call in Pilot. On a 4,096-name subcase the
+three-arm test took 25.65 seconds. Handling empty spans directly inside
+the loop reduced that run to 1.21 seconds. The K code retains the
+original offset after each length word and validates lent spans before
+writing. A scratch trial routing those writes back through a helper was
+stopped after the direct loop succeeded. A hyphenated scratch module
+name also failed in generated C. An underscore fixed it. BLOCKERS.md
+includes the minimized compiler probe.
+
+The full fixture command passed the same 251 occurrences over 32
+distinct blocks on all three arms in 5.69 seconds. Lean approved 218 of
+270 sites in the isolated native build. Across the 123 non-ignored
+fixture tests, the combined harvest recorded 6,446 observations. All
+eight driver reports reproduced the earlier hashes. A successful
 declaration replay alone earns no claim for checking the body.
+
+## Envelope boundaries and linkage
+
+The independent envelope gate passed four loan tests, 26 kernel
+projections and 89 generator tests. It also checked 426 field traces in
+one test. All 35 targeted mutations failed on the expected assertions.
+Lean approved 1,182 of 1,688 sites. The loan tests include the empty
+name at the cursor boundary, length prefix cuts, invalid descriptors,
+order width, insufficient capacity and rollback.
+
+Two symbol tests use nm on their own binary. They passed with an
+unstripped test profile and debug info disabled, first against Exact3
+and again against the lead adapter. The ordinary suites retain their
+three upstream ignores. An explicit stock run of the third ignored test
+damaged_tail_allocates_no_full_body_copy exited 101. It got through the
+Truncated assertion and failed at collection_allocation.rs line 199.
+
+```
+assertion `left == right` failed: 8906-byte body-sized allocations
+  left: 1
+ right: 0
+```
+
+The ordinary decoder copies a contiguous body. The collection writer
+needs a loan that restores the region kind without that copy. The
+test remains an open target even though it fails on the upstream pin.
+Link checks on the two Rust binaries do not establish which functions
+will survive linkage with the future K collection decoder.
+
+## Paired typed fixtures
+
+An independent parser walked 116 launch sets including 159 rows,
+4,221 refusals and 5,945 terms. The typed collection stream covers
+all 365 encode calls and 472 selected decode variants, 41 successfully
+decoded. The declaration inputs include 3,548 write sites. Reconstructing
+the wire fields from those observations matched the original 251 blocks,
+even when the optional fields or order bytes were empty. The pinned
+digest repeated on a second run with Rust 1.100.1. The eight original
+fixture hashes stayed unchanged. The typed streams do not replace the
+work and allocation assertions in the source tests.
+
+## Compiler 378c10b8
+
+Rechecked all 131 import candidates. The same 48 flat public layouts
+work. Thirty-two names participate in the current production join.
+The isolated page client passes with 80/99 Lean sites and both native
+forms at a4758abd approve 3,059/4,378. The missing base_validate
+reproducer now gets LSR0102 and the direct reader span.len bound
+verifies. Wasm Arena, a.as_slice(), noninteger record imports, cross-file
+record signatures and hyphenated ROM names still fail. The scanner
+reported ten false alarms in schema and no value errors in these
+groups. The full standalone envelope rerun on Rust 1.100.1 passed
+the same 120 tests and rejected all 35 mutations.
+
+## Capacity and first-error tests
+
+The original 40-fault writer sample missed four edits. Two changed
+the overflow branch on a buffer close to 4 GiB. A checked K append
+now accepts a caller's exclusive end offset, with the ordinary Writer
+passing PLAN_NONE. This exercises the same subtraction with a small
+buffer. Tests also supply an exact-size output loan and a destination
+too short for even the string length. Both private writer tests pass
+on optimized native, sanitizers and Pilot.
+
+The initial field sweep left ten changes undetected. A new bounded
+store test checks the prefix at each byte of a declaration, projected
+order, page, served part, site and pointer list. The retry test lends
+an undersized descriptor arena, checks rollback to a nonzero offset
+and tries again. An invalid operation followed by another complete
+site must leave the first error in place. All seven loan tests pass
+on the three arms. These tests concern private storage and cursor
+state that the public Rust result cannot express.
+
+## Launch work
+
+The Rust fixture reader checks 62 additional observations. Unindexed
+source, header and token lookup go over their own bounds at both scales.
+Repeated instruction and text reads break linearity on separate counters.
+The copied gates at three and 256 nodes exceed their charges. All four
+overlong inputs have the same peak at 4,097 and 65,536 bytes. The eager
+copy exceeds the limit. These are Rust observations for the launch
+writer. They add no K coverage. The eight per-suite digests, typed
+projection and 251-block digests are unchanged.
+
+## Semantic join and coverage
+
+On ff3c572c6 the 378c10b8 builds with and without native imports each
+approved 4,623 sites of 6,240. There were 1,617 residual checks. The two
+files in generated/ match the newly produced schema constants and typed
+functions. The semantics snapshot of the latter is identical. The root
+build uses 41 flat records from the sibling declaration module.
+
+The intermediate 41-file view combines the individual successful writer
+receipts carrying dc92ac9b. It includes all five digest tests, the two
+semantics rows and the value and text writers' integrated claims. It
+does not establish that those adapters work together or certify them
+on the new pin. The two envelope rows use the lead receipt's own
+differential and integration evidence together. A separate envelope
+rerun alone cannot promote a build script to integrated.
+
+## Fixed-width limits
+
+The field rerun rejected 38 of 40 edits. The two equivalent cases
+are explained in mutation-survivors.tsv. The account sample left seven
+edits alive. Test the private emitter with a missing frame before the
+first write and with short stores ending at the digest, policy, order
+and codec boundaries. A budget of 485 bytes must suffice. This test
+passes all three arms. A second writer sample moved the three remaining
+edits to the word overflow path. Both byte and word writes now use
+the same checked end test, with direct u32 cases immediately below
+and across the maximum. Pool tests exercise one invalid store component
+at a time and check ID and generation exhaustion. The first test with
+fresh per-iteration arenas failed LSR1005. Scoping each destination
+in a helper passed all four pool tests.

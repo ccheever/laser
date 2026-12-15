@@ -1,0 +1,82 @@
+failure_pair	call==6 or call==8	call==6 and call==8
+read_seed	kind==2: return call==5	kind==2: return call==6
+space_seed	call==7 or call==8	call==7 or call==9
+tear_kind	kind==4 and call==6	kind==4 and call==5
+fault_status	kind==1: return 4	kind==1: return 3
+short_status	kind==2: return 2	kind==2: return 3
+visible_ok	error==0: return length	error==0: return 0
+visible_full	error!=3 or length==0	error!=4 or length==0
+sector_tail	(at%512+(length-1)%512)	(at%512+length%512)
+inject_position	as_u64(next)!=state.at	as_u64(next)==state.at
+inject_mark	state.injected=1	state.injected=0
+torn_total	state.torn=state.torn+%fh_fault_visible	state.torn=state.torn*%fh_fault_visible
+incarnation	s.len!=32	s.len==32
+hex_case	c>102	c>101
+canonical	canonical and s.len>1	canonical and s.len>2
+manifest_plus	s[0]==43	s[0]==45
+digits	value>4294967295	value>=4294967295
+selector	b"selector"	b"selectOr"
+entropy	b"urandom"	b"urandom2"
+slots	leaf[0]==48 and fh_core_incarnation(parent)	leaf[0]==48 or fh_core_incarnation(parent)
+log_file	leaf[0]==108: return 4	leaf[0]==108: return 5
+open_work	c.opens=c.opens+%1	c.opens=c.opens+%2
+read_work	c.reads=c.reads+%1	c.reads=c.reads+%2
+read_volume	c.read_bytes=c.read_bytes+%bytes	c.read_bytes=c.read_bytes+%1
+length_work	c.lengths=c.lengths+%1	c.lengths=c.lengths+%2
+listing_work	c.listings=c.listings+%1	c.listings=c.listings+%2
+create_work	c.creates=c.creates+%1	c.creates=c.creates+%2
+unlink_work	c.unlinks=c.unlinks+%1	c.unlinks=c.unlinks+%2
+draw_cursor	state.draws=x	state.draws=0
+draw_mix	b^(b>>31)	b^(b>>30)
+draw_parts	lo!=0 and hi!=0	lo!=0 or hi!=0
+begin_failed	s.failed=0	s.failed=1
+begin_made	s.made=0	s.made=1
+arm	s.armed=1	s.armed=0
+visible_failure	s.armed!=0 and s.stopped==0	s.armed==0 and s.stopped==0
+denied	error==5: s.stopped=5	error==5: s.stopped=4
+first_error	if s.failed==0:	if s.failed!=0:
+descriptor_limit	s.at_limit!=0 and exhausted	s.at_limit!=0 or exhausted
+latched_stop	op==3 and s.stopped!=0	op==3 and s.stopped==0
+pub_guard	if completions.len%6!=0	if completions.len%6==0
+pub_loan	if end>as_u64(bytes.len)	if end<as_u64(bytes.len)
+pub_unlink	previous==FH_STAT: op=FH_UNLINK	previous==FH_STAT: op=FH_OPEN
+pub_stat	previous==FH_STAT and errno==2	previous==FH_STAT and errno==3
+pub_mode	flags=384	flags=420
+pub_create	previous==FH_UNLINK: op=FH_OPEN	previous==FH_UNLINK: op=FH_RENAME
+pub_handle	fd=result	fd=1
+pub_short	done+=result	done+=request.b
+pub_retry	previous!=FH_WRITE or errno!=4	previous!=FH_WRITE or errno!=5
+pub_zero	result==0 and request.b!=done	result==0 and request.b==done
+pub_barrier	done==request.b: op=FH_SYNC	done==request.b: op=FH_RENAME
+pub_rename	previous==FH_SYNC: op=FH_RENAME	previous==FH_SYNC: op=FH_DIRECTORY
+pub_dir	previous==FH_RENAME: op=FH_DIRECTORY	previous==FH_RENAME: op=0
+pub_close	op==0 and owned	op==0 and not owned
+pub_cancel	request.index==count	request.index!=count
+pub_status	errno==28: return 3	errno==28: return 4
+pub_done	previous==FH_DIRECTORY: op=0	previous==FH_DIRECTORY: op=FH_SYNC
+pub_borrow	request.op==FH_PUBLISH: op=FH_SYNC	request.op==FH_PUBLISH: op=FH_RENAME
+pub_synced	request.op==FH_NAMED: op=FH_RENAME	request.op==FH_NAMED: op=FH_SYNC
+fault_final	call>9 or	call>=9 or
+fault_limit	state.calls==4294967295	state.calls==4294967294
+fault_nonwrite	if call==6:	if true:
+name_empty	if leaf.len==0:	if false:
+pub_only_create	if op==FH_OPEN: flags=384	if true: flags=384
+pub_max	request.a>FH_MAX-request.b: return	request.a>=FH_MAX-request.b: return
+pub_wrap	request.a>FH_MAX-request.b: return	false: return
+pub_descriptors	exhausted: errno==23	exhausted: errno!=23
+pub_abandon	if owned: op=FH_CLOSE	if true: op=FH_CLOSE
+stage_parent	end-base==2	end-base==3
+stage_suffix	dst[keep+5]=101	dst[keep+5]=102
+stage_small	if need>as_u64(dst.len)	if need<as_u64(dst.len)
+stage_dots	end==path.len and dot-base==1	dot-base==1
+write_count	done+=n	done+=n-1
+write_interrupted	if errno!=4: status=	if errno!=5: status=
+write_zero	if n==0: status=4	if n==0: status=3
+write_progress	request.at+done	request.at
+write_cancel	request.index!=count	request.index==count
+write_loan	if limit>as_u64(bytes.len)	if limit>=as_u64(bytes.len)
+write_bound	request.at>FH_MAX-request.b	request.at>=FH_MAX-request.b
+write_end	or request.a>FH_MAX-request.b:	or request.a>=FH_MAX-request.b:
+stage_exact	if need>as_u64(dst.len)	if need>=as_u64(dst.len)
+stage_guard	if add!=0:	if true:
+fault_range	call>9 or state.calls==4294967295	false

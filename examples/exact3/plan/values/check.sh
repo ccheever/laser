@@ -1,16 +1,17 @@
 #!/usr/bin/env bash
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
-if [[ -n "${LANE_ROOT:-}" && -f "$LANE_ROOT/lane-env.sh" ]]; then
-    source "$LANE_ROOT/lane-env.sh" || exit 1
+: "${LASER:?}" "${LASER_LEAN_CHECK:?}" "${CARGO_TARGET_DIR:?}" "${LASER_CACHE_DIR:?}"
+export PYTHONDONTWRITEBYTECODE=1
+mkdir -p "$CARGO_TARGET_DIR" "$LASER_CACHE_DIR"
+export CARGO_TARGET_DIR="$(cd "$CARGO_TARGET_DIR" && pwd)"
+export LASER_CACHE_DIR="$(cd "$LASER_CACHE_DIR" && pwd)"
+export TMPDIR="$CARGO_TARGET_DIR/plan-values-scratch"
+mkdir -p "$TMPDIR"
+if [[ "${1:-}" != build ]]; then
+    : "${RUST_TREE:?set RUST_TREE to the pinned Exact3 checkout}"
+    export RUST_TREE="$(cd "$RUST_TREE" && pwd)"
+    cd "$RUST_TREE"
+    export PLAN_RUSTC="$(command -v rustc)"
 fi
-export RUST_TREE="${RUST_TREE:-${LANE_ROOT:?set RUST_TREE}/rust}"
-export TMPDIR="$CARGO_TARGET_DIR/plan-values-scratch" PYTHONDONTWRITEBYTECODE=1
-mkdir -p "$TMPDIR/bin"
-if command -v llvm-ar >/dev/null; then
-    ln -sf "$(command -v llvm-ar)" "$TMPDIR/bin/ar"
-    export PATH="$TMPDIR/bin:$PATH"
-fi
-cd "$RUST_TREE"
-export PLAN_RUSTC="$(rustup which rustc)"
 exec python3 "$here/oracle/check.py" "$@"

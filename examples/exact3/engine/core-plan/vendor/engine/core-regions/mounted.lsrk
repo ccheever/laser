@@ -61,7 +61,7 @@ pub fn cr_sites_mount(edit rows: Slice[u64], count, slot, gen, node, control: u3
 	rows[pos+1]=(as_u64(tag)<<32)|as_u64(node)
 	return size
 
-// Unknown target, missing handler, or one plus the first handler index.
+// Unknown target, missing handler, or two plus the first handler index.
 @export_abi
 pub fn cr_handler(row, nodes, first, kind: u32, events: Slice[u8]) -> u64:
 	if row>=nodes: return 0
@@ -82,3 +82,18 @@ pub fn cr_invocation(kind, cursor, args, takes: u32, payload, control, named, ev
 	if kind==13 or kind==87 or kind==68 or kind==90 or kind==69 or kind==49:
 		if args>=takes: return 0
 	return 1
+
+// A concrete occurrence takes priority over a mounted slot, even if
+// its declaration is outside the plan (a virtual wrapper).
+@export_abi
+pub fn cr_target(rows: Slice[u64], slot, gen: u32, explicit: bool, occurrence: u32) -> u32:
+	if explicit: return occurrence
+	return as_u32(cr_node(rows:, slot:, gen:))
+
+// Mount requests 1 show name, 2 lend space and insert, 0 return the
+// original CoreFault. No table word changes before a successful show.
+@export_abi
+pub fn cr_register(phase: u32, shown: bool, words: u32) -> u64:
+	if phase==0: return 1
+	if phase!=1 or not shown or words%2!=0 or words>CR_NONE-2: return 0
+	return (as_u64(words+2)<<32)|2

@@ -2,7 +2,7 @@
 
 Exact3 fa6a2bcc. [GROUPS.tsv](GROUPS.tsv) assigns all 115 paths once, in
 dependency order. The lead writes the root files, vendor snapshots and
-`index/`. Every other group has one writer, confined to its named directory,
+`index/` and `session/`. Every other group has one writer, confined to its named directory,
 including its own oracle, check, evidence, coverage and research. A method
 belongs to the file defining it, including extensions of Session. Submit
 coverage by original path. The lead merges rows and checks counts. A type
@@ -21,7 +21,7 @@ details and checked constructors stay private to their group. Use
 names. README maps the public surface. For extensions use the Rust
 receiver as the K name prefix.
 
-At compiler dc92ac9b copy the frozen file unchanged to the scratch
+At compiler 378c10b8 copy the frozen file unchanged to the scratch
 sibling directory and use e.g. `from "types.lsrk" import CpMeasurementToken`.
 Public fields are integers. Shared sums are records with a closed integer
 tag in source declaration order from zero unless otherwise specified.
@@ -34,12 +34,23 @@ An optional arena index reserves 0xffffffff. Use a presence flag where
 every pattern is legal. Spans are half open, field references are indices
 into the corresponding typed table, string ids address its text pool.
 
+**Native recipe.** Copy the unchanged types file beside each consumer.
+Use one named import per record in every consumer, even when both
+consumers use the same record. Do not copy records into the consumer.
+Construct and read the value locally, then call a sibling with scalars
+and slices. The native three-module experiment in oracle/schema.py
+instantiates and copies all 90 records and reads all 473 fields in two
+consumers. It built with 180/180 Lean sites and ran under laser test.
+This avoids joining the schema for native helpers and their tests.
+
 **Build order.** Import pure scalar and slice functions natively. Record
 arguments/results, sums, mutable arena loans and one owner with its
 helpers still require a single source. Join those fragments in scratch
 with the frozen schema once, required dependency declarations in their
 own published order, group functions in TSV order, caller after callee,
-then one owner or the replay entry points. Keep native import roots out
+then one owner or the replay entry points. The --owner and wasm32
+builders still require standalone sources. An ordinary native test can
+use imports. See BLOCKERS.md for the failed calls. Keep native import roots out
 of the join. Import probes and joined tests have different jobs. Never
 translate callback logic into a host closure. A link indexes an explicit
 dispatch table. At cycles, split prepare and commit and exchange command
@@ -47,6 +58,20 @@ rows or completion rows. An empty needs column spelled `-` means a
 standalone group can start with table inputs now. It does not imply a
 whole integrated call can already run. Supply tests with borrowed
 fixtures for later producers. Document any local K stand-in.
+
+## Combined build
+
+The root check visits landed groups in GROUPS.tsv order. Group checks
+run on disposable copies so generated evidence never overwrites a
+writer's checkout. Keep a group check at `<group>/check.sh`. A group
+can list its production fragments in `<group>/join.txt`, one group-relative
+path per line, in local definition order. Otherwise the lead discovers
+the group's production K. Keep owner declarations in their own file.
+The combined build includes the frozen schema once, elides imports of
+names provided by the joined graph and builds a single native library
+with CpSizeIndex. Every additional owner also gets a build against the
+same helpers. Put requests for shared declarations in NOTES.md under
+`## For the lead`. See LEAD-NOTES.md for decisions.
 
 ## Ownership and calls
 
@@ -104,3 +129,9 @@ published state and any separately committed answer. Cancellation unwinds
 the same scope. A trap discards unpublished state with charge unknown.
 Never resume a poisoned owner. No slice or mutable projection survives
 a call. Session close drains outstanding work before releasing stores.
+
+The native libraries share a graph of helpers. Build each owner with
+`--symbol-prefix cp_<Owner>_` so a final executable can link all of them.
+The combined check forces every archive member into one native link.
+The integration harness uses the same technique for its session and
+index libraries. Each owner must use its own generated bindings.

@@ -1,0 +1,12 @@
+const MS_DECLARATION_KIND: Slice[u8]=b"module-schema"
+const MS_DECLARATION_SCHEMA_VERSION: u32=1
+
+@export_abi
+pub fn ms_package_short_name(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if base_validate(s)!=as_u64(s.len): return -2
+	if s.len<=7 or not s.eq_at(0,b"@exact/"): return -3
+	if base_find(s:, needle: b"/", start: 7)>=0: return -3
+	var n: u32=0
+	if not ms_put(edit dst:, edit n:, v: s.tail(7)): return -1
+	return as_i64(n)

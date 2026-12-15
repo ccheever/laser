@@ -1,0 +1,56 @@
+# Game core archives
+
+This is the archives group of [game core](../PLAN.md). The ledger uses the
+six physical line counts from the lane brief. Names below are the interface
+contract. See coverage.csv for implementation and evidence status.
+
+| Rust item | K entry or representation | Owner |
+|---|---|---|
+| function `assemble_autosave` | `gc_assemble_autosave` | Archive publishes status, counts or bytes only on ordinary return |
+| function `compact_save` | `gc_compact_save` | Archive publishes status, counts or bytes only on ordinary return |
+| enum `AutosaveError` &nbsp; Store (0), Decode (0), Corrupt (0), NoCommittedRoot, InvalidPrefix, StaleHistory · impl Clone, Debug, Display, Eq, Error, From, PartialEq, StructuralPartialEq | `GcAutosaveError` | Archive publishes status, counts or bytes only on ordinary return |
+| struct `AutosaveDelta` · impl Clone, Debug | `GcAutosaveDelta` | Capture owns revision, counts and detached dirty sections |
+| function `AutosaveDelta::captured_revision` | `gc_autosave_delta_captured_revision` | Capture owns revision, counts and detached dirty sections |
+| function `AutosaveDelta::spans_encoded` | `gc_autosave_delta_spans_encoded` | Capture owns revision, counts and detached dirty sections |
+| function `AutosaveDelta::rows_encoded` | `gc_autosave_delta_rows_encoded` | Capture owns revision, counts and detached dirty sections |
+| struct `AutosaveStats` (generation, attempt, spans_encoded, rows_encoded, compacted_spans, delta_bytes, root_bytes, puts, reclaimed_blobs) · impl Clone, Copy, Debug, Default, Eq, PartialEq, StructuralPartialEq, TrivialClone | `GcAutosaveStats` | Archive publishes status, counts or bytes only on ordinary return |
+| struct `AutosaveTracker` | `GcAutosaveTracker` | Tracker owns history, two validated roots, attempt credit and outstanding reclaim |
+| function `AutosaveTracker::new` | `gc_autosave_tracker_new` | Tracker owns history, two validated roots, attempt credit and outstanding reclaim |
+| function `AutosaveTracker::open` | `gc_autosave_tracker_open` | Tracker owns history, two validated roots, attempt credit and outstanding reclaim |
+| function `AutosaveTracker::adopt_loaded_sim` | `gc_autosave_tracker_adopt_loaded_sim` | Tracker owns history, two validated roots, attempt credit and outstanding reclaim |
+| function `AutosaveTracker::invalidate_history` | `gc_autosave_tracker_invalidate_history` | Tracker owns history, two validated roots, attempt credit and outstanding reclaim |
+| function `AutosaveTracker::is_uncertain` | `gc_autosave_tracker_is_uncertain` | Tracker owns history, two validated roots, attempt credit and outstanding reclaim |
+| function `AutosaveTracker::reclaim_owed` | `gc_autosave_tracker_reclaim_owed` | Tracker owns history, two validated roots, attempt credit and outstanding reclaim |
+| function `AutosaveTracker::capture_delta` | `gc_autosave_tracker_capture_delta` | Tracker owns history, two validated roots, attempt credit and outstanding reclaim |
+| function `AutosaveTracker::commit` | `gc_autosave_tracker_commit` | Tracker owns history, two validated roots, attempt credit and outstanding reclaim |
+| struct `FrozenSnapshot` · impl Clone, Debug, Eq, PartialEq, StructuralPartialEq | `GcFrozenSnapshot` | Snapshot owns immutable uncompressed bytes and supplied bundles until final release |
+| function `FrozenSnapshot::identity` | `gc_frozen_snapshot_identity` | Snapshot owns immutable uncompressed bytes and supplied bundles until final release |
+| function `FrozenSnapshot::tick` | `gc_frozen_snapshot_tick` | Snapshot owns immutable uncompressed bytes and supplied bundles until final release |
+| function `FrozenSnapshot::uncompressed_bytes` | `gc_frozen_snapshot_uncompressed_bytes` | Snapshot owns immutable uncompressed bytes and supplied bundles until final release |
+| function `FrozenSnapshot::supplied_content` | `gc_frozen_snapshot_supplied_content` | Snapshot owns immutable uncompressed bytes and supplied bundles until final release |
+| function `FrozenSnapshot::to_save_bytes` | `gc_frozen_snapshot_to_save_bytes` | Snapshot owns immutable uncompressed bytes and supplied bundles until final release |
+| function `FrozenSnapshot::open` | `gc_frozen_snapshot_open` | Snapshot owns immutable uncompressed bytes and supplied bundles until final release |
+| function `FrozenSnapshot::open_with_content` | `gc_frozen_snapshot_open_with_content` | Snapshot owns immutable uncompressed bytes and supplied bundles until final release |
+| function `Sim::freeze` | `gc_sim_freeze` | Snapshot owns immutable uncompressed bytes and supplied bundles until final release |
+| function `Sim::freeze_with_content` | `gc_sim_freeze_with_content` | Snapshot owns immutable uncompressed bytes and supplied bundles until final release |
+| struct `SaverStatus` (last_committed_tick, pending, last_error) · impl Clone, Debug, Default, Eq, PartialEq, StructuralPartialEq | `GcSaverStatus` | Worker owns pending pins, FIFO, completion and first unreported error |
+| struct `BackgroundSaver` · impl Drop | `GcBackgroundSaver` | Worker owns pending pins, FIFO, completion and first unreported error |
+| function `BackgroundSaver::spawn` | `gc_background_saver_spawn` | Worker owns pending pins, FIFO, completion and first unreported error |
+| function `BackgroundSaver::submit_keep` | `gc_background_saver_submit_keep` | Worker owns pending pins, FIFO, completion and first unreported error |
+| function `BackgroundSaver::submit_put_raw` | `gc_background_saver_submit_put_raw` | Worker owns pending pins, FIFO, completion and first unreported error |
+| function `BackgroundSaver::submit_update` | `gc_background_saver_submit_update` | Worker owns pending pins, FIFO, completion and first unreported error |
+| function `BackgroundSaver::submit_drop` | `gc_background_saver_submit_drop` | Worker owns pending pins, FIFO, completion and first unreported error |
+| function `BackgroundSaver::poll_status` | `gc_background_saver_poll_status` | Worker owns pending pins, FIFO, completion and first unreported error |
+| function `BackgroundSaver::flush` | `gc_background_saver_flush` | Worker owns pending pins, FIFO, completion and first unreported error |
+
+The save provider owns the typed simulation, encoding and load. The store
+provider owns durable operations. The native host schedules workers, lends
+backing memory, transports opaque game values and invokes caller transforms.
+K decides admission, output lengths, coalescing, failure and publication.
+For a failed put the tracker keeps the prior baseline, marks uncertainty
+and recovers before attempting another publication. The two retained roots
+protect all referenced blobs from reclamation.
+
+Run `./check.sh` with the environment in [PORTING](../../../PORTING.md)
+and RUST_TREE pointing to the pinned checkout. Use `./check.sh build` for
+a standalone build and `./check.sh bench` for raw optimized sample pairs.

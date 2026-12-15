@@ -1,0 +1,238 @@
+// The tag vocabulary is fixed at kernel/tables/schema.json. Values above
+// 255 are refusal reasons. Zero skips the entire subtree silently.
+fn svg_node(tag: Slice[u8],nested: bool) -> u32:
+	if svg_eq(s: tag,t: b"svg"):
+		if nested: return 22
+		return 7
+	if svg_eq(s: tag,t: b"g") or svg_eq(s: tag,t: b"a") or svg_eq(s: tag,t: b"switch"): return 14
+	if svg_eq(s: tag,t: b"path"): return 15
+	if svg_eq(s: tag,t: b"polyline"): return 16
+	if svg_eq(s: tag,t: b"polygon"): return 17
+	if svg_eq(s: tag,t: b"circle"): return 18
+	if svg_eq(s: tag,t: b"line"): return 19
+	if svg_eq(s: tag,t: b"rect"): return 20
+	if svg_eq(s: tag,t: b"ellipse"): return 21
+	if svg_eq(s: tag,t: b"defs"): return 23
+	if svg_eq(s: tag,t: b"linearGradient"): return 24
+	if svg_eq(s: tag,t: b"radialGradient"): return 25
+	if svg_eq(s: tag,t: b"stop"): return 26
+	if svg_eq(s: tag,t: b"use"): return 27
+	if svg_eq(s: tag,t: b"symbol"): return 28
+	if svg_eq(s: tag,t: b"clipPath"): return 29
+	if svg_eq(s: tag,t: b"text"): return 30
+	if svg_eq(s: tag,t: b"tspan"): return 31
+	if svg_eq(s: tag,t: b"marker"): return 32
+	if svg_eq(s: tag,t: b"mask"): return 33
+	if svg_eq(s: tag,t: b"pattern"): return 34
+	if svg_eq(s: tag,t: b"filter"): return 36
+	if svg_at(s: tag,p: 0,t: b"fe"): return 37
+	if tag.len==0 or svg_eq(s: tag,t: b"title") or svg_eq(s: tag,t: b"desc") or svg_eq(s: tag,t: b"metadata") or svg_eq(s: tag,t: b"style"): return 0
+	if svg_eq(s: tag,t: b"script"): return 256
+	if svg_eq(s: tag,t: b"animate") or svg_eq(s: tag,t: b"animateTransform") or svg_eq(s: tag,t: b"animateMotion") or svg_eq(s: tag,t: b"set") or svg_eq(s: tag,t: b"mpath") or svg_eq(s: tag,t: b"discard"): return 257
+	if svg_eq(s: tag,t: b"image"): return 258
+	if svg_eq(s: tag,t: b"foreignObject"): return 259
+	if svg_eq(s: tag,t: b"textPath"): return 260
+	if svg_eq(s: tag,t: b"font") or svg_eq(s: tag,t: b"font-face") or svg_eq(s: tag,t: b"glyph") or svg_eq(s: tag,t: b"cursor") or svg_eq(s: tag,t: b"view"): return 261
+	return 262
+
+fn svg_local(s: Slice[u8],a,b: u32) -> u32:
+	if svg_at(s: s.take(b),p: a,t: b"svg:"): return a+4
+	if svg_find(s: s.take(b),i: a,c: 58)<b: return b
+	return a
+
+fn svg_conditional(node: u32) -> bool:
+	return node==7 or (node>=14 and node<=23) or node==27 or node==28 or node==30 or node==31 or node==33 or node==34
+
+fn svg_conditions(s: Slice[u8],rows: Slice[u32],start: u32) -> u32:
+	facets no_gc, fuel
+	var i=start+6
+	var flags: u32=0
+	while i<rows[start+5]:
+		let key=s.tail(rows[i+2]).take(rows[i+3]-rows[i+2])
+		if svg_eq(s: key,t: b"requiredFeatures"): flags=flags|1
+		if svg_eq(s: key,t: b"systemLanguage") or svg_eq(s: key,t: b"requiredExtensions"): flags=flags|2
+		i+=6
+	return flags
+
+fn svg_past(rows: Slice[u32],at: u32) -> u32:
+	facets no_gc, fuel
+	var p=rows[at+5]
+	if rows[at]==2: return p
+	while p<rows.len:
+		if rows[p]==3 and rows[p+4]==at: return p+6
+		p+=6
+	return p
+
+// One intrusive child list per creation record. Top is an offset into
+// the same output. No host stack or recursive calls are needed.
+fn svg_op(edit ops: Slice[u32],edit t: SvgTree,kind,id,code,event,a,b: u32) -> bool:
+	let n=t.used
+	if ops.len-n<12: return false
+	ops[n]=kind
+	ops[n+1]=id
+	ops[n+2]=code
+	ops[n+3]=event
+	ops[n+4]=a
+	ops[n+5]=b
+	ops[n+6]=0
+	ops[n+7]=SVG_NONE
+	ops[n+8]=SVG_NONE
+	ops[n+9]=SVG_NONE
+	ops[n+10]=0
+	ops[n+11]=t.top
+	t.used=n+12
+	if kind==1 and t.top!=SVG_NONE:
+		let parent=t.top
+		ops[n+6]=ops[parent+1]
+		let prev=ops[parent+9]
+		if prev==SVG_NONE:
+			ops[parent+8]=n
+		else:
+			ops[prev+7]=n
+		ops[parent+9]=n
+	return true
+
+fn svg_finish(edit ops: Slice[u32],edit t: SvgTree) -> bool:
+	let parent=t.top
+	let first=ops[parent+8]
+	let id=ops[parent+1]
+	t.top=ops[parent+11]
+	t.depth-=1
+	if first==SVG_NONE: return true
+	return svg_op(edit ops:,edit t:,kind: 3,id:,code: first,event: 0,a: 0,b: 0)
+
+fn svg_sheets(s: Slice[u8],rows: Slice[u32],edit ops: Slice[u32],edit t: SvgTree) -> bool:
+	facets no_gc, fuel
+	var i: u32=0
+	while i<rows.len:
+		if rows[i]==1:
+			let b=rows[i+3]
+			let a=svg_local(s:,a: rows[i+2],b:)
+			if svg_eq(s: s.tail(a).take(b-a),t: b"style"):
+				var j=rows[i+5]
+				if j<rows.len and rows[j]==5:
+					let start=rows[j+2]
+					var end=start
+					while j<rows.len and rows[j]==5:
+						end=rows[j+3]
+						j+=6
+					if not svg_op(edit ops:,edit t:,kind: 6,id: 0,code: 0,event: i,a: start,b: end): return false
+		i+=6
+	return true
+
+fn svg_tree(s: Slice[u8],rows: Slice[u32],edit ops: Slice[u32],edit t: SvgTree,edit err: u32) -> u32:
+	facets no_gc, fuel
+	if not svg_sheets(s:,rows:,edit ops:,edit t:): return 1
+	let first=t.used
+	var i: u32=0
+	while i<rows.len:
+		let parent=t.top
+		let event=rows[i]
+		err=i
+		if event==3:
+			if not svg_finish(edit ops:,edit t:): return 1
+			i+=6
+			continue
+		if event==5:
+			let start=rows[i+2]
+			var end=start
+			while i<rows.len and rows[i]==5:
+				end=rows[i+3]
+				i+=6
+			if parent==SVG_NONE or (ops[parent+10]&1)==0 or start==end: continue
+			err=ops[parent+3]
+			var target=ops[parent+1]
+			if rows[i]!=3 or ops[parent+8]!=SVG_NONE:
+				if t.count==SVG_ELEMENTS: return 30
+				t.count+=1
+				target=t.next
+				t.next+=1
+				if not svg_op(edit ops:,edit t:,kind: 1,id: target,code: 31,event: SVG_NONE,a: 0,b: 0): return 1
+			if not svg_op(edit ops:,edit t:,kind: 2,id: target,code: 0,event: 0,a: start,b: end): return 1
+			continue
+		let b=rows[i+3]
+		let a=svg_local(s:,a: rows[i+2],b:)
+		let tag=s.tail(a).take(b-a)
+		let original=svg_node(tag:,nested: parent!=SVG_NONE)
+		let condition=svg_conditions(s:,rows:,start: i)
+		if parent==SVG_NONE:
+			if original!=7: return 27
+			t.root=i
+		else:
+			if (ops[parent+10]&2)!=0 and ((ops[parent+10]&4)!=0 or (condition&1)!=0):
+				i=svg_past(rows:,at: i)
+				continue
+		if t.depth>SVG_DEPTH: return 29
+		if t.count==SVG_ELEMENTS: return 30
+		t.count+=1
+		if original==0 or original>=256:
+			if original!=0 and not svg_op(edit ops:,edit t:,kind: 4,id: 0,code: original,event: i,a: rows[i+2],b:): return 1
+			i=svg_past(rows:,at: i)
+			continue
+		var node=original
+		let excluded=svg_conditional(node) and (condition&2)!=0
+		let id=t.next
+		t.next+=1
+		if excluded and parent==SVG_NONE:
+			if not svg_op(edit ops:,edit t:,kind: 1,id:,code: 7,event: SVG_NONE,a:,b:): return 1
+			i=svg_past(rows:,at: i)
+			continue
+		if excluded:
+			node=23
+		else:
+			if parent!=SVG_NONE: ops[parent+10]=ops[parent+10]|4
+		let at=t.used
+		if not svg_op(edit ops:,edit t:,kind: 1,id:,code: node,event: i,a:,b:): return 1
+		if original==30 or original==31:
+			ops[at+10]=1
+			t.text=1
+		if svg_eq(s: tag,t: b"switch"): ops[at+10]=2
+		if event==1:
+			t.depth+=1
+			t.top=at
+		i=rows[i+5]
+	if t.root==SVG_NONE: return 26
+	let root=t.next
+	if not svg_op(edit ops:,edit t:,kind: 1,id: root,code: 0,event: SVG_NONE,a: 0,b: 0): return 1
+	if not svg_op(edit ops:,edit t:,kind: 3,id: root,code: first,event: 0,a: 0,b: 0): return 1
+	if not svg_op(edit ops:,edit t:,kind: 5,id: root,code: 0,event: 0,a: 0,b: 0): return 1
+	return 0
+
+@export_abi
+pub fn svg_parse(s: Slice[u8],edit dst: Slice[u8],edit rows: Slice[u32],edit ops: Slice[u32],edit meta: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if meta.len<10: return 1
+	let rc=svg_xml(s:,mode: 0,limit: 1048576,edit dst:,edit rows:,edit meta:)
+	if rc!=0: return rc
+	var t=SvgTree(used: 0,top: SVG_NONE,depth: 0,count: 0,next: 1,root: SVG_NONE,text: 0)
+	var err: u32=0
+	let code=svg_tree(s:,rows: rows.take(meta[0]),edit ops:,edit t:,edit err:)
+	if code==1: return 1
+	// Defer a tree refusal until earlier stylesheet and attribute requests
+	// have run, preserving the reference's first error.
+	if code!=0:
+		if not svg_op(edit ops:,edit t:,kind: 7,id: 0,code:,event: err,a: 0,b: 0): return 1
+	meta[5]=t.used
+	meta[6]=t.root
+	meta[7]=t.next
+	meta[8]=t.text
+	meta[9]=1
+	return 0
+
+// SetStyle can precede CreateView on a caller-constructed Document.
+@export_abi
+pub fn svg_islands(ops: Slice[u32],edit slots: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	let n=ops.len/3
+	for i in 0..<n:
+		let p=i*3
+		if ops[p]==1:
+			let node=ops[p+2]
+			if node==33 or node==36: return true
+			if node==7 or (node>=14 and node<=37):
+				let _=base_map64(edit slots:,key: as_u64(ops[p+1]),op: 1,value: 1)
+	for i in 0..<n:
+		let p=i*3
+		if ops[p]==2 and ops[p+2]!=0:
+			if base_map64(edit slots:,key: as_u64(ops[p+1]),op: 0,value: 0)==0x100000001: return true
+	return false
