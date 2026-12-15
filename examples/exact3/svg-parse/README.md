@@ -55,6 +55,10 @@ The check writes [evidence.json](evidence.json). On Linux x86-64 it exits
 for the failing comparisons. The benchmark times a single rectangle.
 The last command needs only the Rust tree, Cargo and its output directory.
 Compare its output with [the Linux words](oracle/linux-x86_64.txt).
+To replay the three audit arcs alone on all three K test arms, use
+`bash oracle/reference.sh replay-arcs`. This diagnostic exits 1 on Linux
+with 0/3 passed. The full check measures the same inputs directly over
+the native ABI and also reports command ends and raw row differences.
 
 Build the runtime library without any Rust sources or schema input using
 [the join script](join.sh). The following example uses a fresh directory.
@@ -127,7 +131,7 @@ a trap. Its exact charge is unknown.
 
 The eight files total 1,535 newline characters at the Rust pin. Rung 3
 covers six complete files (804 lines) and one replayed test (94 lines).
-The 637 lines of path.rs remain partial at rung 1. The oracle has 1,791
+The 637 lines of path.rs remain partial at rung 1. The oracle has 1,805
 lines including data, mutations and the benchmark. The adapter adds 418.
 The top-level check and join scripts have 29 and 14 lines. These counts
 exclude generated bindings and generated test data. The committed K IDs

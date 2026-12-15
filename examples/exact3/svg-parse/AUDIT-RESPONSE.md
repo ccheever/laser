@@ -13,7 +13,9 @@ checks command ends, row count and every coordinate bit. On Linux x86-64
 the first two inputs change count in opposite directions and the third
 changes two coordinate words. [The adapted sweep](oracle/adapter_check.rs)
 found 289 count changes and 503 coordinate-only changes in one million
-integer arcs. Both comparisons fail the check. The audit's separate
+integer arcs. Both comparisons fail the check. The separate
+`bash oracle/reference.sh replay-arcs` diagnostic reports 0/3 passed.
+All three fail on optimized native, sanitizer and Pilot builds. The audit's separate
 sample found 8,318 mismatches in eight million.
 
 [research.md](research.md) records the Linux measurement and probe

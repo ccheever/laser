@@ -194,6 +194,13 @@ fn schema() {
 }
 
 fn main() {
+    if std::env::args().nth(1).as_deref() == Some("--audit-arcs") {
+        for (i, text) in include_str!("arcs.txt").lines().enumerate() {
+            let case = path(text, false);
+            println!("@export_abi\nfn test_svg_arc_{i}() -> bool:\n\treturn svg_replay_{case}\n");
+        }
+        return;
+    }
     schema();
     let unit = include_str!(concat!(env!("R"), "/svg-parse/src/lib.rs"))
         .split_once("#[cfg(test)]")
