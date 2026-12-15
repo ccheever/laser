@@ -1,0 +1,897 @@
+const INTL_TEST_SYMBOLS: Slice[u8]=b"\x09\x00\x01\x01\x01\x02\x03X.,\x03\x03\x01"
+const INTL_TEST_EMPTY: Slice[u8]=b"\x00\x00\x00\x00\x00"
+
+// K-only ABI contracts. Bad caller buffers must never publish a result.
+@export_abi
+pub fn test_intl_load_limits() -> bool:
+	facets no_gc, fuel
+	var index: FixedArray[u32, 2]=fixed_new()
+	var bytes: FixedArray[u8, 64]=fixed_new()
+	var meta: FixedArray[u64, 4]=fixed_new()
+	if intl_load(src: b"", index: index.as_slice(), hash: 0, locale: b"", attr: b"", prefix: false, priority: 0, edit resolved: bytes.as_mut_slice(), edit meta: meta.as_mut_slice())!=1: return false
+	if intl_load(src: b"", index: index.as_slice().take(1), hash: 0, locale: b"", attr: b"", prefix: false, priority: 0, edit resolved: bytes.as_mut_slice(), edit meta: meta.as_mut_slice())!=3: return false
+	if intl_load(src: b"", index: index.as_slice(), hash: 0, locale: b"", attr: b"", prefix: false, priority: 0, edit resolved: bytes.as_mut_slice().take_mut(63), edit meta: meta.as_mut_slice())!=3: return false
+	if intl_load(src: b"", index: index.as_slice(), hash: 0, locale: b"", attr: b"", prefix: false, priority: 0, edit resolved: bytes.as_mut_slice(), edit meta: meta.as_mut_slice().take_mut(3))!=3: return false
+	if intl_load(src: b"", index: index.as_slice(), hash: 0, locale: b"\xff", attr: b"", prefix: false, priority: 0, edit resolved: bytes.as_mut_slice(), edit meta: meta.as_mut_slice())!=4: return false
+	if intl_load(src: b"", index: index.as_slice(), hash: 0, locale: b"", attr: b"\xff", prefix: false, priority: 0, edit resolved: bytes.as_mut_slice(), edit meta: meta.as_mut_slice())!=4: return false
+	if intl_insert(src: b"EXICU02\x00\x00\x01", hash: 1, singleton: false, insert: false, has: false, checksum: 0, locale: b"", attr: b"", data: b"", edit dst: bytes.as_mut_slice())!= -2: return false
+	return true
+
+@export_abi
+pub fn test_intl_precision_bounds() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8, 2]=fixed_new()
+	if intl_fractions(style: 3, notation: 0, minimum: 0, maximum: 0)!=INTL_NONE: return false
+	if intl_fractions(style: 0, notation: 3, minimum: 0, maximum: 0)!=INTL_NONE: return false
+	if intl_fractions(style: 0, notation: 0, minimum: 257, maximum: 0)!=INTL_NONE: return false
+	if intl_fractions(style: 0, notation: 0, minimum: 0, maximum: 257)!=INTL_NONE: return false
+	if intl_scaled(bits: 0, scale: 3, minimum: 0, maximum: 0, edit dst: buf.as_mut_slice())!= -2: return false
+	if intl_scaled(bits: 0, scale: 0, minimum: 257, maximum: 0, edit dst: buf.as_mut_slice())!= -2: return false
+	if intl_scaled(bits: 0, scale: 0, minimum: 0, maximum: 257, edit dst: buf.as_mut_slice())!= -2: return false
+	if intl_scaled(bits: 0, scale: 0, minimum: 0, maximum: 0, edit dst: buf.as_mut_slice().take_mut(1))!=1: return false
+	if intl_scaled(bits: 9223372036854775808, scale: 0, minimum: 0, maximum: 0, edit dst: buf.as_mut_slice().take_mut(1))!= -1: return false
+	return intl_scaled(bits: 9223372036854775808, scale: 0, minimum: 0, maximum: 0, edit dst: buf.as_mut_slice())==2
+
+@export_abi
+pub fn test_intl_chain_limits() -> bool:
+	facets no_gc, fuel
+	if intl_valid_part(src: b"LatX", pos: 0, kind: 1): return false
+	if not intl_valid_part(src: b"US\x00", pos: 0, kind: 2): return false
+	var t=IntlTables(script_keys: 0, script_values: 7, scripts: 1, region_keys: 0, region_values: 0, regions: 0, lang_keys: 0, lang_values: 0, langs: 0, parent_keys: 0, parent_end: 0, parent_values: 0, parents: 0)
+	let data: Slice[u8]=b"en\x00ShawGB\x00"
+	var tag=intl_tag(b"en-Latn-US-u-sd-usca")
+	if intl_region(src: data, t:, tag:, default_region: 1)!=1: return false
+	tag.script=0
+	if intl_region(src: b"en\x00\x00\x00\x00\x00GB\x00", t:, tag:, default_region: 1)!=1: return false
+	let a=intl_normalize(src: data, t:, priority: 0, edit tag:)
+	if tag.sd==0: return false
+	tag.region=0
+	let b=intl_normalize(src: data, t:, priority: 0, edit tag:)
+	if tag.sd!=0: return false
+	tag=intl_tag(b"en-US-u-sd-gbsct")
+	let c=intl_normalize(src: data, t:, priority: 0, edit tag:)
+	if tag.sd!=0: return false
+	tag=intl_tag(b"en-US-u-sd-uszzzz")
+	let d=intl_normalize(src: data, t:, priority: 0, edit tag:)
+	if tag.sd!=0: return false
+	tag=intl_tag(b"en-fonipa")
+	var chain=IntlChain(preferred: 17, region: 0, variant: 0, sd: 0)
+	if not intl_step(src: data, t:, priority: 1, name: b"", edit tag:, edit chain:): return false
+	if not intl_step(src: data, t:, priority: 1, name: b"", edit tag:, edit chain:): return false
+	if tag.variant==0 or tag.script!=17: return false
+	t.langs=1
+	t.lang_values=3
+	tag=intl_tag(b"en-Latn")
+	chain.region=123
+	if not intl_step(src: b"en\x00LatnUS\x00", t:, priority: 1, name: b"", edit tag:, edit chain:): return false
+	if tag.region!=123 or chain.region!=0: return false
+	let index_data: Slice[u8]=b"EXICU02\x00\x01\x01a\x01abcd\x00\x00\x01\x03und\x01X\x00"
+	var idx: FixedArray[u32, 4]=fixed_new()
+	if intl_decode(src: index_data, edit index: idx.as_mut_slice())!=4: return false
+	return intl_data_at(src: index_data, index: idx.as_slice(), hash: 0x61626364)==0
+
+@export_abi
+pub fn test_intl_locale_bounds() -> bool:
+	facets no_gc, fuel
+	var key: FixedArray[u8, 64]=fixed_new()
+	if intl_parse(tag: b"@", all_unicode: false, edit key: key.as_mut_slice())!=1: return false
+	let result=intl_locale(tag: b"AZ-u-ca-iso8601-nu-LATN", all_unicode: false, edit key: key.as_mut_slice())
+	if (result>>32)!=12: return false
+	let tag=key.as_slice().take(12)
+	if not tag.eq_at(0,b"az-u-nu-latn"): return false
+	if intl_keyword(key: tag, base: 2, name: b"ca")!=0: return false
+	return intl_keyword(key: tag, base: 2, name: b"nu")==17179869192
+
+@export_abi
+pub fn test_intl_call_refusals() -> bool:
+	facets no_gc, fuel
+	var ends: FixedArray[u32, 2]=fixed_new()
+	var state: FixedArray[u64, 5128]=fixed_new()
+	var work: FixedArray[u8, 1024]=fixed_new()
+	var aux: FixedArray[u8, 1024]=fixed_new()
+	var extra: FixedArray[u8, 1024]=fixed_new()
+	var dst: FixedArray[u8, 8]=fixed_new()
+	var scratch: FixedArray[u8, 8]=fixed_new()
+	var keys: FixedArray[u8, 8]=fixed_new()
+	if intl_call(src: b"", index: ends.as_slice(), tag: b"", category: 1, options: 0, code: b"", bits: 0, minimum: 256, maximum: 256, text: b"", ends: ends.as_slice(), edit scratch: scratch.as_mut_slice(), edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice(), edit work: work.as_mut_slice(), edit aux: aux.as_mut_slice(), edit extra: extra.as_mut_slice(), edit dst: dst.as_mut_slice())!= -4: return false
+	if intl_call(src: b"", index: ends.as_slice(), tag: b"", category: 0, options: 0, code: b"", bits: 0, minimum: 256, maximum: 256, text: b"", ends: ends.as_slice(), edit scratch: scratch.as_mut_slice(), edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice(), edit work: work.as_mut_slice(), edit aux: aux.as_mut_slice(), edit extra: extra.as_mut_slice(), edit dst: dst.as_mut_slice())!= -2: return false
+	return state[0]==0
+
+fn intl_test_tables(likely, parent: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var a: FixedArray[u8, 256]=fixed_new()
+	var b: FixedArray[u8, 256]=fixed_new()
+	var index: FixedArray[u32, 6]=fixed_new()
+	let i=intl_insert(src: b"EXICU02\x00\x00\x00", hash: 1279452765, singleton: true, insert: true, has: false, checksum: 0, locale: b"", attr: b"", data: likely, edit dst: a.as_mut_slice())
+	if i<0: return false
+	let j=intl_insert(src: a.as_slice().take(as_u32(i)), hash: 1300102813, singleton: true, insert: true, has: false, checksum: 0, locale: b"", attr: b"", data: parent, edit dst: b.as_mut_slice())
+	if j<0: return false
+	let src=b.as_slice().take(as_u32(j))
+	if intl_decode(src:, edit index: index.as_mut_slice())!=6: return false
+	var t=IntlTables(script_keys: 0, script_values: 0, scripts: 0, region_keys: 0, region_values: 0, regions: 0, lang_keys: 0, lang_values: 0, langs: 0, parent_keys: 0, parent_end: 0, parent_values: 0, parents: 0)
+	return intl_tables(src:, index: index.as_slice(), edit t:)
+
+@export_abi
+pub fn test_intl_table_shapes() -> bool:
+	facets no_gc, fuel
+	let likely: Slice[u8]=b"\x00\x00\x00\x00\x00\x00en\x00LatnUS\x00"
+	let parent: Slice[u8]=b"\x00\x00"
+	if not intl_test_tables(likely:, parent:): return false
+	if intl_test_tables(likely: b"\x01a\x00\x00\x00\x00\x00en\x00LatnUS\x00", parent:): return false
+	if intl_test_tables(likely: b"\x00\x00\x00\x00\x01a\x00en\x00LatnUS\x00", parent:): return false
+	if intl_test_tables(likely:, parent: b"\x03\x01\x00x\x0cen\x00\x01LatX\x01US\x00"): return false
+	if intl_test_tables(likely:, parent: b"\x04\x02\x00\x01\x00\x18en\x00\x00Latn\x01US\x00en\x00\x00Latn\x01US\x00"): return false
+	return true
+
+@export_abi
+pub fn test_intl_retry() -> bool:
+	facets no_gc, fuel
+	if intl_grow(capacity: 0)!=64 or intl_grow(capacity: 1)!=2: return false
+	if intl_grow(capacity: 2147483647)!=4294967294 or intl_grow(capacity: 2147483648)!=INTL_NONE: return false
+	if intl_grow(capacity: INTL_NONE)!=0: return false
+	var work: FixedArray[u8, 8]=fixed_new()
+	var dst: FixedArray[u8, 8]=fixed_new()
+	var short: FixedArray[u8, 1]=fixed_new()
+	if intl_number(symbols: b"", digits: b"", percent: b"", bits: 0x7ff0000000000000, style: 1, grouping: true, minimum: 256, maximum: 256, edit buf: short.as_mut_slice(), edit dst: dst.as_mut_slice())!= -1: return false
+	return intl_number(symbols: b"", digits: b"", percent: b"", bits: 0x7ff0000000000000, style: 1, grouping: true, minimum: 256, maximum: 256, edit buf: work.as_mut_slice(), edit dst: dst.as_mut_slice())== -2
+
+@export_abi
+pub fn test_intl_subtags() -> bool:
+	facets no_gc, fuel
+	var key: FixedArray[u8, 32]=fixed_new()
+	if not intl_valid_part(src: b"AT\x00", pos: 0, kind: 2): return false
+	return intl_locale(tag: b"en-t-en-xyz", all_unicode: false, edit key: key.as_mut_slice())==0
+
+@export_abi
+pub fn test_intl_sparse() -> bool:
+	facets no_gc, fuel
+	if intl_matches(dfa: b"", text: b""): return false
+	var d: FixedArray[u8, 642]=fixed_new()
+	var w=IntlCursor(at: 0, err: 0)
+	if not intl_copy(edit dst: d.as_mut_slice(), edit w:, data: b"rust-regex-automata-dfa-sparse"): return false
+	d[32]=255
+	d[33]=254
+	d[36]=2
+	d[312]=10
+	d[586]=6
+	d[634]=8
+	d[325]=128
+	if true:
+		if not intl_matches(dfa: d.as_slice(), text: b""): return false
+	d[634]=9
+	d[326]=128
+	if true:
+		if intl_matches(dfa: d.as_slice(), text: b""): return false
+	d[634]=1
+	if true:
+		if intl_matches(dfa: d.as_slice(), text: b""): return false
+	d[317]=1
+	d[321]=8
+	if true:
+		if not intl_matches(dfa: d.as_slice(), text: b""): return false
+	d[0]=0
+	return not intl_matches(dfa: d.as_slice(), text: b"")
+
+@export_abi
+pub fn test_intl_joiners() -> bool:
+	facets no_gc, fuel
+	var ends: FixedArray[u32, 4]=fixed_new()
+	var dst: FixedArray[u8, 8]=fixed_new()
+	for i in 0..<4:
+		ends[i]=i+1
+	let data: Slice[u8]=b"\x01A\x01\x01B\x02C!\x01\x00\x00"
+	if intl_list(data:, text: b"abcd", ends: ends.as_slice(), edit dst: dst.as_mut_slice())!=8: return false
+	if true:
+		if not dst.as_slice().eq_at(0,b"aAbBcCd!"): return false
+	if intl_list(data:, text: b"\xff", ends: ends.as_slice().take(1), edit dst: dst.as_mut_slice())!= -2: return false
+	if intl_list(data: b"\x00\x00\x00\x00\x00\x00\x02", text: b"", ends: ends.as_slice().take(0), edit dst: dst.as_mut_slice())!= -2: return false
+	var c=IntlCursor(at: 0, err: 0)
+	let row=intl_joiner(data: b"\x00\x00\x01\x00\x00\x01", edit c:, last: b"")
+	if c.err!=5: return false
+	var big: FixedArray[u8, 65540]=fixed_new()
+	big[0]=255
+	big[1]=255
+	big[2]=3
+	var reader=IntlCursor(at: 0, err: 0)
+	let huge=intl_joiner(data: big.as_slice(), edit c: reader, last: b"")
+	return reader.err==0 and (huge>>32)==65535
+
+@export_abi
+pub fn test_intl_relations() -> bool:
+	facets no_gc, fuel
+	var ops: FixedArray[u64, 8]=fixed_new()
+	if not intl_operands(decimal: b"123456789012345678", edit ops: ops.as_mut_slice()): return false
+	if ops[0]!=123456789012345678: return false
+	if not intl_operands(decimal: b"1234567890123456789", edit ops: ops.as_mut_slice()): return false
+	if ops[0]!=1234567890123456789: return false
+	if intl_rule(rule: b"", operands: ops.as_slice())!=1: return false
+	if intl_rule(rule: b"\x00\x00", operands: ops.as_slice())!=1: return false
+	if intl_rule(rule: b"\x01\x00\xc0\x00\x00\x00\x00", operands: ops.as_slice())!=0: return false
+	if intl_rule(rule: b"\x01\x00abcd", operands: ops.as_slice())!=2: return false
+	if intl_rule(rule: b"\x01\x00abcdef", operands: ops.as_slice())!=2: return false
+	if intl_rule(rule: b"\x02\x00\x05\x00abcd", operands: ops.as_slice())!=2: return false
+	if intl_rule(rule: b"\x03\x00\x05\x00\x04\x00abcdef", operands: ops.as_slice())!=2: return false
+	return intl_category(data: b"\x01\x01a\x00\x00\x00\x00", digits: b"0")==6
+
+@export_abi
+pub fn test_intl_corrupt_joiner() -> bool:
+	facets no_gc, fuel
+	var c=IntlCursor(at: 0, err: 0)
+	let row=intl_joiner(data: b"\x01\xff\x00\x00", edit c:, last: b"")
+	return c.err==5
+
+@export_abi
+pub fn test_intl_zone_tables() -> bool:
+	facets no_gc, fuel
+	if intl_transition(db: b"\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x26\x00\x00\x00\x01\x00\x00\x00", name: b"", seconds: 0)!=0: return false
+	if intl_trie(data: b"", key: b"x", fold: false)!=INTL_NONE: return false
+	if intl_trie(data: b"\x80", key: b"", fold: false)!=0: return false
+	if intl_trie(data: b"\xa0", key: b"", fold: false)!=INTL_NONE: return false
+	if intl_trie(data: b"/A\x81", key: b"/a", fold: true)!=1: return false
+	if intl_trie(data: b"A\x81", key: b"a", fold: false)!=INTL_NONE: return false
+	if intl_trie(data: b"\xc1", key: b"x", fold: false)!=INTL_NONE: return false
+	if intl_bcp(iana: b"\x08\x01", name: b"x")!=0: return false
+	if intl_metazone(periods: b"", key: b"", seconds: 0)!=0: return false
+	if intl_metazone(periods: b"\x00\x01\x80\x09\x01", key: b"", seconds: 0)!=0: return false
+	if intl_metazone(periods: b"\x00\x01\x80\x09\x01\x00\x00\x01\x00\x00\x00\x00\x02", key: b"", seconds: 0)!=2: return false
+	var dst: FixedArray[u8, 2]=fixed_new()
+	return intl_zone_name(names: b"", periods: b"", iana: b"", zone: b"", seconds: 0, dst: false, edit result: dst.as_mut_slice())==0
+
+@export_abi
+pub fn test_intl_case_bounds() -> bool:
+	facets no_gc, fuel
+	var table=IntlCase(high: 20000, fast: 4096, index: 0, index_end: 128, values: 130, values_end: 134, exceptions: 134, end: 134)
+	var bytes: FixedArray[u8, 142]=fixed_new()
+	if true:
+		if intl_property(data: bytes.as_slice(), table:, cp: 4096)!=0: return false
+	table.index_end=130
+	bytes[16]=65
+	bytes[17]=128
+	if true:
+		if intl_property(data: bytes.as_slice(), table:, cp: 4096)!=0: return false
+	bytes[16]=64
+	if true:
+		if intl_property(data: bytes.as_slice(), table:, cp: 4096)!=0: return false
+	bytes[5]=1
+	bytes[6]=128
+	bytes[7]=1
+	bytes[136]=4
+	if not intl_case_table(data: bytes.as_slice(), validate: false, edit table:): return false
+	var dst: FixedArray[u8, 16]=fixed_new()
+	var w=IntlCursor(at: 0, err: 0)
+	if intl_emit_cp(edit dst: dst.as_mut_slice().take_mut(1), edit w:, cp: 776): return false
+	if intl_exception(ex: b"", cp: 65, upper: false, relevant: true, edit dst: dst.as_mut_slice(), edit w:): return false
+	if not intl_exception(ex: b"\x00\x80\x01\x02\x03abc", cp: 65, upper: false, relevant: true, edit dst: dst.as_mut_slice(), edit w:): return false
+	if w.at!=1 or dst[0]!=97 or intl_greek(cp: 8189)!=0: return false
+	if not intl_vowel(data: b"", table:, text: b"x\xcc\x88", v: 4, previous: 0, accents: 64, before: false, edit dst: dst.as_mut_slice(), edit w:): return false
+	if not intl_vowel(data: b"", table:, text: b"", v: 4, previous: 128, accents: 64, before: false, edit dst: dst.as_mut_slice(), edit w:): return false
+	if w.at!=5: return false
+	if not intl_vowel(data: b"", table:, text: b"", v: 4, previous: 1, accents: 64, before: false, edit dst: dst.as_mut_slice(), edit w:): return false
+	return w.at==9 and dst.as_slice().eq_at(5,b"\xce\x99\xcc\x88")
+
+@export_abi
+pub fn test_intl_number_bounds() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 24]=fixed_new()
+	var buf: FixedArray[u8, 24]=fixed_new()
+	if intl_pattern(pattern: b"\xff", value: b"", sign: b"", double: false, edit dst: dst.as_mut_slice())!= -2: return false
+	if intl_decimal(symbols: b"\x01a", digits: INTL_LATIN_DIGITS, value: b"1", grouping: false, compact: false, negative: false, edit dst: dst.as_mut_slice())!= -2: return false
+	if intl_decimal(symbols: INTL_TEST_SYMBOLS, digits: INTL_LATIN_DIGITS, value: b"1", grouping: false, compact: false, negative: false, edit dst: dst.as_mut_slice())!=1: return false
+	if intl_number(symbols: INTL_TEST_SYMBOLS, digits: INTL_LATIN_DIGITS, percent: b"\x03\x03\x02%\x02\x01%\x01~\x01-\x01+", bits: 0x4024000000000000, style: 1, grouping: true, minimum: 256, maximum: 256, edit buf: buf.as_mut_slice(), edit dst: dst.as_mut_slice())!=6: return false
+	return dst.as_slice().eq_at(0,b"1,000%")
+
+@export_abi
+pub fn test_intl_relative_bounds() -> bool:
+	facets no_gc, fuel
+	if intl_row(data: b"\x02\x00\x01\x00", i: 0)!=0: return false
+	if intl_row(data: b"\x01\x00", i: 0)!=0: return false
+	if intl_choice(data: b"\x00\x01", value: b"1", rules: INTL_TEST_EMPTY)!=(1|(as_u64(2)<<32)): return false
+	if intl_choice(data: b"\x80\x00\x01\x00", value: b"1", rules: INTL_TEST_EMPTY)!=0: return false
+	if intl_choice(data: b"\x80\x02\x01a\x01\x00\x50\x01b", value: b"2", rules: INTL_TEST_EMPTY)!=(2|(as_u64(4)<<32)): return false
+	var dst: FixedArray[u8, 24]=fixed_new()
+	var buf: FixedArray[u8, 24]=fixed_new()
+	let data: Slice[u8]=b"\x00\x00\x02\x00\x01\x02\x00\x01"
+	if intl_relative(data:, rules: INTL_TEST_EMPTY, symbols: INTL_TEST_SYMBOLS, digits: INTL_LATIN_DIGITS, bits: 0, auto: true, edit buf: buf.as_mut_slice(), edit dst: dst.as_mut_slice())!=1: return false
+	if intl_relative(data: b"\x00\x00", rules: INTL_TEST_EMPTY, symbols: INTL_TEST_SYMBOLS, digits: INTL_LATIN_DIGITS, bits: 0, auto: false, edit buf: buf.as_mut_slice(), edit dst: dst.as_mut_slice())!= -2: return false
+	if intl_relative(data:, rules: INTL_TEST_EMPTY, symbols: INTL_TEST_SYMBOLS, digits: INTL_LATIN_DIGITS, bits: 0, auto: false, edit buf: buf.as_mut_slice().take_mut(0), edit dst: dst.as_mut_slice())!= -1: return false
+	return intl_relative(data:, rules: INTL_TEST_EMPTY, symbols: INTL_TEST_SYMBOLS, digits: INTL_LATIN_DIGITS, bits: 0x408f400000000000, auto: false, edit buf: buf.as_mut_slice(), edit dst: dst.as_mut_slice())==5
+
+@export_abi
+pub fn test_intl_compact_bounds() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 24]=fixed_new()
+	var buf: FixedArray[u8, 24]=fixed_new()
+	var tmp: FixedArray[u8, 24]=fixed_new()
+	let patterns: Slice[u8]=b"\x06\x01\x00\x03\x00\x01K"
+	if intl_sign(symbols: b"\x00", value: b"1", negative: true, edit dst: dst.as_mut_slice())!= -2: return false
+	if intl_sign(symbols: b"\x06\x00\x01\x00\x00\x00\x00", value: b"1", negative: true, edit dst: dst.as_mut_slice())!= -2: return false
+	if intl_sign(symbols: b"\x07\x01\x01\x00\x00\x00\x00\xff", value: b"1", negative: true, edit dst: dst.as_mut_slice())!=2: return false
+	if intl_compact_abs(patterns: b"\x02\x01\x00", rules: INTL_TEST_EMPTY, symbols: INTL_TEST_SYMBOLS, digits: INTL_LATIN_DIGITS, value: b"10", grouping: true, edit buf: buf.as_mut_slice(), edit dst: dst.as_mut_slice())!= -2: return false
+	if intl_compact_abs(patterns:, rules: INTL_TEST_EMPTY, symbols: INTL_TEST_SYMBOLS, digits: INTL_LATIN_DIGITS, value: b"1251", grouping: true, edit buf: buf.as_mut_slice(), edit dst: dst.as_mut_slice())!=4: return false
+	if true:
+		if not dst.as_slice().eq_at(0,b"1.3K"): return false
+	if intl_compact_abs(patterns:, rules: INTL_TEST_EMPTY, symbols: INTL_TEST_SYMBOLS, digits: INTL_LATIN_DIGITS, value: b"1000", grouping: true, edit buf: buf.as_mut_slice().take_mut(0), edit dst: dst.as_mut_slice())!= -1: return false
+	if intl_compact_abs(patterns:, rules: INTL_TEST_EMPTY, symbols: INTL_TEST_SYMBOLS, digits: INTL_LATIN_DIGITS, value: b"0.03", grouping: true, edit buf: buf.as_mut_slice(), edit dst: dst.as_mut_slice())!=4: return false
+	if intl_compact_abs(patterns:, rules: INTL_TEST_EMPTY, symbols: INTL_TEST_SYMBOLS, digits: INTL_LATIN_DIGITS, value: b"0", grouping: true, edit buf: buf.as_mut_slice(), edit dst: dst.as_mut_slice())!=1: return false
+	if intl_compact(patterns:, rules: INTL_TEST_EMPTY, symbols: INTL_TEST_SYMBOLS, digits: INTL_LATIN_DIGITS, percent: b"", bits: 0x7ff0000000000000, style: 0, grouping: true, minimum: 256, maximum: 256, edit buf: buf.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit dst: dst.as_mut_slice())!=3: return false
+	return intl_compact(patterns:, rules: INTL_TEST_EMPTY, symbols: INTL_TEST_SYMBOLS, digits: INTL_LATIN_DIGITS, percent: b"", bits: 0, style: 0, grouping: true, minimum: 256, maximum: 256, edit buf: buf.as_mut_slice().take_mut(0), edit tmp: tmp.as_mut_slice(), edit dst: dst.as_mut_slice())== -1
+
+@export_abi
+pub fn test_intl_zone_edges() -> bool:
+	facets no_gc, fuel
+	if intl_transition(db: b"\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x04\x00\x00\x00\x00\x00\x00\x00", name: b"", seconds: 0)!=0: return false
+	return intl_trie(data: b"\xe5\x61x\x81", key: b"x", fold: false)==1
+
+@export_abi
+pub fn test_intl_calendar_edges() -> bool:
+	facets no_gc, fuel
+	let src: Slice[u8]=b"EXICU02\x00\x01\x019\x01\x27\x52\x87\x4f\x00\x01\x01\x03und\x00\x00"
+	var index: FixedArray[u32, 4]=fixed_new()
+	if intl_decode(src:, edit index: index.as_mut_slice())!=4: return false
+	if intl_calendar_id(src:, index: index.as_slice(), locale: b"und", calendar: b"islamic")!=14: return false
+	if intl_sui(kind: 2, year: 2103)!=14943573 or intl_sui(kind: 4, year: 2103)!=14945621: return false
+	if intl_sui(kind: 2, year: 2104)!=56814251: return false
+	if intl_year_start(kind: 10, year: 1503)!=775489: return false
+	if intl_year_start(kind: 14, year: 1302)!=688045: return false
+	var fields: FixedArray[u32, 11]=fixed_new()
+	if not intl_convert(kind: 3, seconds: 0-62135596800+103604*86400+as_i64(360)*86400, edit fields: fields.as_mut_slice()): return false
+	if fields[2]!=13: return false
+	let eras: Slice[u8]=b"\x16\x01\x00\x00\x00\x01\x01X\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+	fields[0]=1
+	fields[1]=2000
+	if intl_japanese(eras:, names: b"", edit fields: fields.as_mut_slice()): return false
+	if not intl_japanese(eras:, names: b"\x01\x05\x03\x00\x01\x00X", edit fields: fields.as_mut_slice()): return false
+	var w=IntlCursor(at: 0, err: 0)
+	var dst: FixedArray[u8, 12]=fixed_new()
+	if not intl_leap_pattern(data: b"\x00\x02\x01x", digits: INTL_LATIN_DIGITS, month: 5, label: 12, width: 1, edit dst: dst.as_mut_slice(), edit w:): return false
+	if not intl_heb_group(n: 400, force: false, edit dst: dst.as_mut_slice(), edit w:): return false
+	return w.at==6 and dst.as_slice().eq_at(0,b"5x\xd7\xaa\xd7\xb3")
+
+@export_abi
+pub fn test_intl_date_edges() -> bool:
+	facets no_gc, fuel
+	var plan: FixedArray[u64, 16]=fixed_new()
+	var fields: FixedArray[u32, 11]=fixed_new()
+	var dst: FixedArray[u8, 12]=fixed_new()
+	var tmp: FixedArray[u8, 12]=fixed_new()
+	plan[2]=as_u64(8)<<32
+	if true:
+		if intl_fields(src: b"\x00\x06\x01\x00\x00\x80\xa0\x01", plan: plan.as_slice(), fields: fields.as_slice(), clock: false, edit dst: dst.as_mut_slice())!= -3: return false
+		if intl_fields(src: b"\x00\x06\x01\x00\x00\x00\xd8\x00", plan: plan.as_slice(), fields: fields.as_slice(), clock: false, edit dst: dst.as_mut_slice())!= -3: return false
+	plan[1]=32
+	plan[5]=as_u64(20)<<32
+	if true:
+		if intl_fields(src: b"\x03\x12\x03\x00\x04\x00\x08\x00\x00\x00\x00a\x00\x00\x00b\x00\x00\x00c", plan: plan.as_slice(), fields: fields.as_slice(), clock: true, edit dst: dst.as_mut_slice())!=1: return false
+		if dst[0]!=99: return false
+	plan[13]=as_u64(7)<<32
+	plan[3]=(as_u64(11)<<32)|7
+	plan[4]=(as_u64(20)<<32)|18
+	let src: Slice[u8]=b"\x01:\x04\x04GMT\x07\x00\x00\x01\x01\x01\x01+\x03\x03\x01\x010\x011\x012\x013\x014\x015\x016\x017\x018\x019"
+	if intl_gmt(src:, plan: plan.as_slice(), offset: 3600, edit buf: tmp.as_mut_slice(), edit dst: dst.as_mut_slice())!=5: return false
+	return dst.as_slice().eq_at(0,b"GMT+1")
+
+@export_abi
+pub fn test_intl_currency_bounds() -> bool:
+	facets no_gc, fuel
+	var tmp: FixedArray[u8, 24]=fixed_new()
+	var dst: FixedArray[u8, 24]=fixed_new()
+	var aux: FixedArray[u8, 24]=fixed_new()
+	var result_bytes: FixedArray[u8, 24]=fixed_new()
+	if intl_precision(fractions: b"\x03USD\x00\x02", code: b"CAD")!=256: return false
+	if intl_precision(fractions: b"\x00\x00", code: b"CAD")!=256: return false
+	if intl_precision(fractions: b"\x03\xffSD\x02\x01\x00\x02", code: b"CAD")!=2: return false
+	if intl_money_digits(bits: 0, precision: 2, minimum: 257, maximum: 0, edit dst: dst.as_mut_slice())!= -2: return false
+	if intl_currency_pattern(essentials: b"\x04\x01\x00\x02\x03\x00\x02\x00\x00", symbols: INTL_TEST_SYMBOLS, value: b"1", label: b"X", flags: 0, negative: false, edit tmp: tmp.as_mut_slice(), edit dst: dst.as_mut_slice())!= -2: return false
+	let essentials: Slice[u8]=b"\x09\x02\x00\x02\x00\x02\x03\x04\x05-\x00\x01\x01\x01\x00"
+	if intl_currency_pattern(essentials:, symbols: INTL_TEST_SYMBOLS, value: b"1", label: b"X", flags: 0, negative: true, edit tmp: tmp.as_mut_slice(), edit dst: dst.as_mut_slice())!=3: return false
+	if true:
+		if not dst.as_slice().eq_at(0,b"-1X"): return false
+	if intl_currency_pattern(essentials:, symbols: INTL_TEST_SYMBOLS, value: b"1", label: b"X", flags: 1, negative: false, edit tmp: tmp.as_mut_slice(), edit dst: dst.as_mut_slice())!=2: return false
+	if intl_currency_sample(essentials:, symbols: INTL_TEST_SYMBOLS, value: b"1", code: b"USD", symbol: b"\x02\x00\xff", negative: false, edit tmp: tmp.as_mut_slice(), edit dst: dst.as_mut_slice())!=2: return false
+	if intl_currency_pattern(essentials: b"\x05\x01\x00\x02\x03\xff\x00\x00\x00\x00", symbols: INTL_TEST_SYMBOLS, value: b"1", label: b"X", flags: 0, negative: false, edit tmp: tmp.as_mut_slice(), edit dst: dst.as_mut_slice())!=3: return false
+	if intl_replace(sample: b"X1Y", nan: true, edit dst: dst.as_mut_slice())!=5: return false
+	return intl_currency(essentials:, fractions: b"\x00\x00\x00", symbol: b"", code: b"USD", symbols: INTL_TEST_SYMBOLS, digits: INTL_LATIN_DIGITS, compact: b"\x00", rules: INTL_TEST_EMPTY, bits: 0x40c3880000000000, minimum: 256, maximum: 256, edit rendered: aux.as_mut_slice(), edit sample: tmp.as_mut_slice(), edit tmp: dst.as_mut_slice(), edit dst: result_bytes.as_mut_slice())==10
+
+@export_abi
+pub fn test_intl_validate_rows() -> bool:
+	facets no_gc, fuel
+	if intl_pattern_ok(pattern: b"\xff", double: false): return false
+	if intl_pattern_ok(pattern: b"\x04\x02x", double: true): return false
+	if intl_pattern_ok(pattern: b"\x02", double: false): return false
+	if not intl_pattern_ok(pattern: b"\x02\x03", double: true): return false
+	if not intl_pattern_ok(pattern: b"\x00", double: false): return false
+	if intl_pattern_ok(pattern: b"\x01\xff", double: false): return false
+	if intl_variants_ok(data: b"\x00"): return false
+	if not intl_variants_ok(data: b"\x00\x01"): return false
+	if intl_variants_ok(data: b"\x80\x02"): return false
+	if intl_variants_ok(data: b"\x80\x01\x01\x00"): return false
+	if intl_variants_ok(data: b"\x80\x01\x02\x00\x00"): return false
+	if intl_variants_ok(data: b"\x80\x01\x01\x01\x00"): return false
+	if intl_variants_ok(data: b"\x80\x01\x01\x01\x00\x00\xff"): return false
+	if not intl_variants_ok(data: b"\x80\x01\x01\x01\x00\x00\x01"): return false
+	if not intl_rows_ok(table: b"", kind: 0): return false
+	if intl_rows_ok(table: b"\x00", kind: 0): return false
+	if intl_rows_ok(table: b"\x02\x00", kind: 0): return false
+	if intl_rows_ok(table: b"\x02\x00\x01\x00", kind: 0): return false
+	if intl_rows_ok(table: b"\x03\x00\x01\x00\x00\x00a", kind: 0): return false
+	if not intl_rows_ok(table: b"\x02\x00\x00\x00a", kind: 0): return false
+	if intl_rows_ok(table: b"\x01\x00\xff", kind: 0): return false
+	if intl_rows_ok(table: b"\x01\x00", kind: 3): return false
+	if intl_rows_ok(table: b"\x01\x00ab", kind: 3): return false
+	if intl_rows_ok(table: b"\x01\x00\x00\x03\x03", kind: 1): return false
+	if intl_rows_ok(table: b"\x01\x00\xff", kind: 2): return false
+	if not intl_rows_ok(table: b"\x01\x00\x00\x00\x01", kind: 1): return false
+	return true
+
+@export_abi
+pub fn test_intl_plan_open_0() -> bool:
+	facets no_gc, fuel
+	let src: Slice[u8]=b"\x45\x58\x49\x43\x55\x30\x32\x00\x01\x04\x08\x00\x01\x78\x01\xc4\x92\xdc\xdd\x01\x00\x00\x01\x03\x75\x6e\x64\x00\x00"
+	var index: FixedArray[u32, 32]=fixed_new()
+	if intl_decode(src:, edit index: index.as_mut_slice())!=4: return false
+	var state: FixedArray[u64, 5128]=fixed_new()
+	return intl_open(src:, index: index.as_slice(), edit state: state.as_mut_slice())==1
+
+@export_abi
+pub fn test_intl_plan_open_1() -> bool:
+	facets no_gc, fuel
+	let src: Slice[u8]=b"\x45\x58\x49\x43\x55\x30\x32\x00\x01\x03\x08\x00\x00\x01\xc4\x92\xdc\xdd\x01\x00\x00\x01\x03\x75\x6e\x64\x00\x00"
+	var index: FixedArray[u32, 32]=fixed_new()
+	if intl_decode(src:, edit index: index.as_mut_slice())!=4: return false
+	var state: FixedArray[u64, 5128]=fixed_new()
+	return intl_open(src:, index: index.as_slice(), edit state: state.as_mut_slice())==5
+
+@export_abi
+pub fn test_intl_plan_lookup() -> bool:
+	facets no_gc, fuel
+	let src: Slice[u8]=b"\x45\x58\x49\x43\x55\x30\x32\x00\x09\x12\x0e\x01\x01\x02\x02\x03\x04\x2d\x2b\x2e\x2c\x6c\x61\x74\x6e\x03\x03\x01\x14\x01\x30\x01\x31\x01\x32\x01\x33\x01\x34\x01\x35\x01\x36\x01\x37\x01\x38\x01\x39\x09\x04\x01\x00\x02\x03\x00\x00\x00\x00\x03\x00\x00\x02\x03\x02\x00\x24\x05\x00\x00\x00\x00\x00\x06\x00\x00\x00\x00\x00\x78\x08\x00\x00\x02\x00\x01\x02\x00\x01\x07\x00\x00\x00\x00\x00\x00\x00\x0a\x31\x43\x45\x84\x00\x00\x01\x03\x75\x6e\x64\x00\x00\x99\x47\xd1\xf9\x00\x00\x01\x03\x75\x6e\x64\x04\x6c\x61\x74\x6e\x01\x99\xf1\xd0\xf3\x00\x00\x01\x03\x75\x6e\x64\x00\x02\xef\x39\x09\x62\x00\x00\x01\x03\x75\x6e\x64\x00\x03\xd9\xea\x86\x6b\x00\x00\x01\x03\x75\x6e\x64\x04\x55\x53\x44\x6e\x04\x7e\x88\x3b\x9b\x00\x00\x01\x03\x75\x6e\x64\x00\x05\x2e\x81\xf8\x43\x00\x00\x01\x03\x75\x6e\x64\x00\x06\xb2\x3f\xaf\xcc\x00\x00\x01\x03\x75\x6e\x64\x00\x07\xb9\x9a\xf4\xd6\x00\x00\x01\x03\x75\x6e\x64\x01\x4e\x08\xa3\x43\x2d\x0a\x00\x00\x00"
+	var index: FixedArray[u32, 32]=fixed_new()
+	if intl_decode(src:, edit index: index.as_mut_slice())!=21: return false
+	var plan: FixedArray[u64, 16]=fixed_new()
+	if intl_build(src:, index: index.as_slice(), locale: b"und", nu: b"", code: b"", category: 0, opts: 1, edit plan: plan.as_mut_slice()): return false
+	if plan[0]!=4191043914: return false
+	if intl_relative_hash(index: 2)!=933717933: return false
+	if intl_relative_hash(index: 8)!=1440152390: return false
+	if intl_relative_hash(index: 15)!=775677190: return false
+	if intl_relative_hash(index: 21)!=1469006077: return false
+	if intl_relative_hash(index: 22)!=3778159360: return false
+	if intl_relative_hash(index: 23)!=3585083035: return false
+	if not intl_build(src:, index: index.as_slice(), locale: b"und", nu: b"", code: b"USDn", category: 2, opts: 1, edit plan: plan.as_mut_slice()): return false
+	if (plan[7]>>32)!=6: return false
+	if not intl_build(src:, index: index.as_slice(), locale: b"und", nu: b"", code: b"USDn", category: 3, opts: 10, edit plan: plan.as_mut_slice()): return false
+	if intl_build(src:, index: index.as_slice(), locale: b"und", nu: b"", code: b"USDn", category: 4, opts: 48, edit plan: plan.as_mut_slice()): return false
+	if intl_build(src:, index: index.as_slice(), locale: b"und", nu: b"", code: b"USDn", category: 0, opts: 50, edit plan: plan.as_mut_slice()): return false
+	if not intl_build(src:, index: index.as_slice(), locale: b"und", nu: b"", code: b"USDn", category: 0, opts: 18, edit plan: plan.as_mut_slice()): return false
+	return plan[10]!=0
+
+@export_abi
+pub fn test_intl_plan_fractions() -> bool:
+	facets no_gc, fuel
+	let src: Slice[u8]=b"\x45\x58\x49\x43\x55\x30\x32\x00\x04\x12\x0e\x01\x01\x02\x02\x03\x04\x2d\x2b\x2e\x2c\x6c\x61\x74\x6e\x03\x03\x01\x14\x01\x30\x01\x31\x01\x32\x01\x33\x01\x34\x01\x35\x01\x36\x01\x37\x01\x38\x01\x39\x09\x04\x01\x00\x02\x03\x00\x00\x00\x00\x01\x00\x05\x31\x43\x45\x84\x00\x00\x01\x03\x75\x6e\x64\x00\x00\x99\x47\xd1\xf9\x00\x00\x01\x03\x75\x6e\x64\x04\x6c\x61\x74\x6e\x01\x99\xf1\xd0\xf3\x00\x00\x01\x03\x75\x6e\x64\x00\x02\xef\x39\x09\x62\x00\x00\x01\x03\x75\x6e\x64\x00\x03\xa3\x43\x2d\x0a\x00\x00\x00"
+	var index: FixedArray[u32, 32]=fixed_new()
+	if intl_decode(src:, edit index: index.as_mut_slice())!=11: return false
+	var plan: FixedArray[u64, 16]=fixed_new()
+	if intl_build(src:, index: index.as_slice(), locale: b"und", nu: b"", code: b"USDn", category: 0, opts: 2, edit plan: plan.as_mut_slice()): return false
+	return plan[0]==4013492578
+
+@export_abi
+pub fn test_intl_plan_symbol() -> bool:
+	facets no_gc, fuel
+	let src: Slice[u8]=b"\x45\x58\x49\x43\x55\x30\x32\x00\x05\x12\x0e\x01\x01\x02\x02\x03\x04\x2d\x2b\x2e\x2c\x6c\x61\x74\x6e\x03\x03\x01\x14\x01\x30\x01\x31\x01\x32\x01\x33\x01\x34\x01\x35\x01\x36\x01\x37\x01\x38\x01\x39\x09\x04\x01\x00\x02\x03\x00\x00\x00\x00\x03\x00\x00\x02\x01\x00\x06\x31\x43\x45\x84\x00\x00\x01\x03\x75\x6e\x64\x00\x00\x99\x47\xd1\xf9\x00\x00\x01\x03\x75\x6e\x64\x04\x6c\x61\x74\x6e\x01\x99\xf1\xd0\xf3\x00\x00\x01\x03\x75\x6e\x64\x00\x02\xef\x39\x09\x62\x00\x00\x01\x03\x75\x6e\x64\x00\x03\xd9\xea\x86\x6b\x00\x00\x01\x03\x75\x6e\x64\x04\x55\x53\x44\x6e\x04\xa3\x43\x2d\x0a\x00\x00\x00"
+	var index: FixedArray[u32, 32]=fixed_new()
+	if intl_decode(src:, edit index: index.as_mut_slice())!=13: return false
+	var plan: FixedArray[u64, 16]=fixed_new()
+	if intl_build(src:, index: index.as_slice(), locale: b"und", nu: b"", code: b"USDn", category: 0, opts: 18, edit plan: plan.as_mut_slice()): return false
+	return plan[0]==3656025707
+
+@export_abi
+pub fn test_intl_plan_symbols() -> bool:
+	facets no_gc, fuel
+	let src: Slice[u8]=b"\x45\x58\x49\x43\x55\x30\x32\x00\x02\x12\x0e\x02\x01\x02\x02\x03\x04\x2d\x2b\x2e\x2c\x6c\x61\x74\x6e\x03\x03\x01\x14\x01\x30\x01\x31\x01\x32\x01\x33\x01\x34\x01\x35\x01\x36\x01\x37\x01\x38\x01\x39\x02\x31\x43\x45\x84\x00\x00\x01\x03\x75\x6e\x64\x00\x00\x99\x47\xd1\xf9\x00\x00\x01\x03\x75\x6e\x64\x04\x6c\x61\x74\x6e\x01"
+	var index: FixedArray[u32, 32]=fixed_new()
+	if intl_decode(src:, edit index: index.as_mut_slice())!=6: return false
+	var plan: FixedArray[u64, 16]=fixed_new()
+	if intl_build(src:, index: index.as_slice(), locale: b"und", nu: b"", code: b"USDn", category: 0, opts: 0, edit plan: plan.as_mut_slice()): return false
+	return plan[0]!=0
+
+@export_abi
+pub fn test_intl_plan_digits() -> bool:
+	facets no_gc, fuel
+	let src: Slice[u8]=b"\x45\x58\x49\x43\x55\x30\x32\x00\x03\x12\x0e\x01\x01\x02\x02\x03\x04\x2d\x2b\x2e\x2c\x6c\x61\x74\x6e\x03\x03\x01\x14\x01\x30\x01\x31\x01\x32\x01\x33\x01\x34\x01\x35\x01\x36\x01\x37\x01\x38\x01\x39\x14\x01\xff\x01\x31\x01\x32\x01\x33\x01\x34\x01\x35\x01\x36\x01\x37\x01\x38\x01\x39\x03\x31\x43\x45\x84\x00\x00\x01\x03\x75\x6e\x64\x00\x00\x99\x47\xd1\xf9\x00\x00\x01\x03\x75\x6e\x64\x04\x6c\x61\x74\x6e\x01\x99\x47\xd1\xf9\x00\x00\x01\x03\x75\x6e\x64\x03\x66\x6f\x6f\x02"
+	var index: FixedArray[u32, 32]=fixed_new()
+	if intl_decode(src:, edit index: index.as_mut_slice())!=8: return false
+	var plan: FixedArray[u64, 16]=fixed_new()
+	if intl_build(src:, index: index.as_slice(), locale: b"und", nu: b"foo", code: b"USDn", category: 0, opts: 0, edit plan: plan.as_mut_slice()): return false
+	return plan[0]!=0
+
+@export_abi
+pub fn test_intl_plan_empty() -> bool:
+	facets no_gc, fuel
+	let src: Slice[u8]=b"\x45\x58\x49\x43\x55\x30\x32\x00\x02\x12\x0e\x01\x01\x02\x02\x03\x04\x2d\x2b\x2e\x2c\x6c\x61\x74\x6e\x03\x03\x01\x13\x00\x01\x31\x01\x32\x01\x33\x01\x34\x01\x35\x01\x36\x01\x37\x01\x38\x01\x39\x02\x31\x43\x45\x84\x00\x00\x01\x03\x75\x6e\x64\x00\x00\x99\x47\xd1\xf9\x00\x00\x01\x03\x75\x6e\x64\x04\x6c\x61\x74\x6e\x01"
+	var index: FixedArray[u32, 32]=fixed_new()
+	if intl_decode(src:, edit index: index.as_mut_slice())!=6: return false
+	var plan: FixedArray[u64, 16]=fixed_new()
+	if intl_build(src:, index: index.as_slice(), locale: b"und", nu: b"", code: b"USDn", category: 0, opts: 0, edit plan: plan.as_mut_slice()): return false
+	return plan[0]!=0
+
+@export_abi
+pub fn test_intl_validate_fields() -> bool:
+	facets no_gc, fuel
+	if not intl_rows_ok(table: b"\x01\x00", kind: 0): return false
+	if not intl_payload_ok(data: b"\x03\x03\x02%\x02\x01%\x01~\x01-\x01+", slot: 5): return false
+	if intl_payload_ok(data: b"\x03\x03\x02%\x02\x01%\x01~\x01-", slot: 5): return false
+	if intl_payload_ok(data: b"\x03\x03\x02%\x02\x01%\x01~\x01-\x01\xff", slot: 5): return false
+	if intl_payload_ok(data: b"\x03\x03\x02%\x02\x03%\x01~\x01-\x01+", slot: 5): return false
+	if intl_payload_ok(data: b"\x04\x01\x00\x02\xff\x00\x00\x00\x00", slot: 8): return false
+	if intl_payload_ok(data: b"\x04\x01\x00\x02\x03\x00\x02\x00\x00", slot: 8): return false
+	if intl_payload_ok(data: b"\x04\x01\x00\x02\x03\x00\x00\x01\x00", slot: 8): return false
+	if not intl_payload_ok(data: b"\x04\x01\x00\x02\x03\x00\x01\x00\x00\x00", slot: 8): return false
+	if intl_payload_ok(data: b"\x04\x01\x00\x02\x03\x00\x01\x01\x00\x00", slot: 8): return false
+	if intl_payload_ok(data: b"\x00", slot: 10): return false
+	if intl_payload_ok(data: b"\x06\x01\x01\x01\x01\x01\x01\x03\x03\x01", slot: 3): return false
+	return true
+
+@export_abi
+pub fn test_intl_plan_clock() -> bool:
+	facets no_gc, fuel
+	let src: Slice[u8]=b"\x45\x58\x49\x43\x55\x30\x32\x00\x03\x12\x0e\x01\x01\x02\x02\x03\x04\x2d\x2b\x2e\x2c\x6c\x61\x74\x6e\x03\x03\x01\x14\x01\x30\x01\x31\x01\x32\x01\x33\x01\x34\x01\x35\x01\x36\x01\x37\x01\x38\x01\x39\x08\x00\x06\x01\x00\x00\x00\x00\x61\x03\x31\x43\x45\x84\x00\x00\x01\x03\x75\x6e\x64\x00\x00\x99\x47\xd1\xf9\x00\x00\x01\x03\x75\x6e\x64\x04\x6c\x61\x74\x6e\x01\x09\xff\x7e\xec\x00\x00\x01\x03\x75\x6e\x64\x01\x6a\x02"
+	var index: FixedArray[u32, 32]=fixed_new()
+	if intl_decode(src:, edit index: index.as_mut_slice())!=8: return false
+	var plan: FixedArray[u64, 16]=fixed_new()
+	if intl_date_plan(src:, index: index.as_slice(), locale: b"und", nu: b"", opts: 3, edit plan: plan.as_mut_slice()): return false
+	if plan[0]==0: return false
+	if intl_date_plan(src:, index: index.as_slice(), locale: b"und", nu: b"", opts: 96, edit plan: plan.as_mut_slice()): return false
+	var state: FixedArray[u64, 5128]=fixed_new()
+	var keys: FixedArray[u8, 32]=fixed_new()
+	var scratch: FixedArray[u8, 32]=fixed_new()
+	var a: FixedArray[u8, 8]=fixed_new()
+	var b: FixedArray[u8, 8]=fixed_new()
+	var c: FixedArray[u8, 8]=fixed_new()
+	var dst: FixedArray[u8, 8]=fixed_new()
+	if intl_local(src:, index: index.as_slice(), tag: b"", date: 5, time: 4, zoned: true, zone: b"?", epoch: 8210266876800000, validate: false, edit scratch: scratch.as_mut_slice(), edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice(), edit work: a.as_mut_slice(), edit aux: b.as_mut_slice(), edit extra: c.as_mut_slice(), edit dst: dst.as_mut_slice())!= -6: return false
+	if intl_local(src:, index: index.as_slice(), tag: b"", date: 5, time: 4, zoned: true, zone: b"UTC", epoch: 8210266876800000, validate: false, edit scratch: scratch.as_mut_slice(), edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice(), edit work: a.as_mut_slice(), edit aux: b.as_mut_slice(), edit extra: c.as_mut_slice(), edit dst: dst.as_mut_slice())!= -7: return false
+	if intl_local(src:, index: index.as_slice(), tag: b"", date: 5, time: 4, zoned: true, zone: b"UTC", epoch: 0, validate: false, edit scratch: scratch.as_mut_slice(), edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice(), edit work: a.as_mut_slice(), edit aux: b.as_mut_slice(), edit extra: c.as_mut_slice(), edit dst: dst.as_mut_slice())!= -3: return false
+	if intl_local(src:, index: index.as_slice(), tag: b"", date: 0, time: 4, zoned: true, zone: b"UTC", epoch: -377705116800001, validate: false, edit scratch: scratch.as_mut_slice(), edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice(), edit work: a.as_mut_slice(), edit aux: b.as_mut_slice(), edit extra: c.as_mut_slice(), edit dst: dst.as_mut_slice())!= -990000: return false
+	if intl_local(src:, index: index.as_slice(), tag: b"", date: 0, time: 4, zoned: true, zone: b"UTC", epoch: 253402300800000, validate: false, edit scratch: scratch.as_mut_slice(), edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice(), edit work: a.as_mut_slice(), edit aux: b.as_mut_slice(), edit extra: c.as_mut_slice(), edit dst: dst.as_mut_slice())!= -1010000: return false
+	if intl_local(src:, index: index.as_slice(), tag: b"", date: 0, time: 4, zoned: true, zone: b"UTC", epoch: 0, validate: false, edit scratch: scratch.as_mut_slice(), edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice(), edit work: a.as_mut_slice(), edit aux: b.as_mut_slice(), edit extra: c.as_mut_slice(), edit dst: dst.as_mut_slice())!= -2: return false
+	if state[0]!=0 or state[2]!=0: return false
+	if intl_local(src:, index: index.as_slice(), tag: b"und", date: 0, time: 4, zoned: false, zone: b"", epoch: 0, validate: true, edit scratch: scratch.as_mut_slice(), edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice(), edit work: a.as_mut_slice(), edit aux: b.as_mut_slice(), edit extra: c.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	if state[0]!=1: return false
+	if intl_local(src:, index: index.as_slice(), tag: b"und", date: 0, time: 4, zoned: false, zone: b"", epoch: 0, validate: false, edit scratch: scratch.as_mut_slice(), edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice(), edit work: a.as_mut_slice(), edit aux: b.as_mut_slice(), edit extra: c.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(0))!= -1: return false
+	if intl_datetime(src:, index: index.as_slice(), tag: b"und", date: 0, time: 4, zoned: false, zone: b"", db: b"\x01\x00\x00\x00\x14\x00\x00\x00\x03\x00\x00\x00\x17\x00\x00\x00\x01\x00\x00\x00\x55\x54\x43\x00\x00\x00\x00\x00\x00\x00\x00\x21\xfd\x00\x00\x00\x00\x00\x00", epoch: 0, validate: false, edit scratch: scratch.as_mut_slice(), edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice(), edit work: a.as_mut_slice(), edit aux: b.as_mut_slice(), edit extra: c.as_mut_slice(), edit dst: dst.as_mut_slice())!= -8: return false
+	if intl_datetime(src:, index: index.as_slice(), tag: b"und", date: 0, time: 4, zoned: false, zone: b"", db: b"\x01\x00\x00\x00\x14\x00\x00\x00\x03\x00\x00\x00\x17\x00\x00\x00\x01\x00\x00\x00\x55\x54\x43\x00\x00\x00\x00\x00\x00\x00\x00\xdf\x02\xff\xff\x00\x00\x00\x00", epoch: 0, validate: false, edit scratch: scratch.as_mut_slice(), edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice(), edit work: a.as_mut_slice(), edit aux: b.as_mut_slice(), edit extra: c.as_mut_slice(), edit dst: dst.as_mut_slice())!= -8: return false
+	if intl_datetime(src:, index: index.as_slice(), tag: b"und", date: 0, time: 4, zoned: false, zone: b"", db: b"\x01\x00\x00\x00\x14\x00\x00\x00\x03\x00\x00\x00\x17\x00\x00\x00\x01\x00\x00\x00\x55\x54\x43\x00\x00\x00\x00\x00\x00\x00\x00\x20\xfd\x00\x00\x00\x00\x00\x00", epoch: 0, validate: false, edit scratch: scratch.as_mut_slice(), edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice(), edit work: a.as_mut_slice(), edit aux: b.as_mut_slice(), edit extra: c.as_mut_slice(), edit dst: dst.as_mut_slice())!=1: return false
+	if intl_datetime(src:, index: index.as_slice(), tag: b"und", date: 0, time: 4, zoned: false, zone: b"", db: b"\x01\x00\x00\x00\x14\x00\x00\x00\x03\x00\x00\x00\x17\x00\x00\x00\x01\x00\x00\x00\x55\x54\x43\x00\x00\x00\x00\x00\x00\x00\x00\xe0\x02\xff\xff\x00\x00\x00\x00", epoch: 0, validate: false, edit scratch: scratch.as_mut_slice(), edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice(), edit work: a.as_mut_slice(), edit aux: b.as_mut_slice(), edit extra: c.as_mut_slice(), edit dst: dst.as_mut_slice())!=1: return false
+	if intl_local(src:, index: index.as_slice(), tag: b"und", date: 0, time: 4, zoned: false, zone: b"", epoch: 0, validate: false, edit scratch: scratch.as_mut_slice(), edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice(), edit work: a.as_mut_slice(), edit aux: b.as_mut_slice(), edit extra: c.as_mut_slice(), edit dst: dst.as_mut_slice())!=1: return false
+	return state[0]==1 and dst[0]==97
+
+@export_abi
+pub fn test_intl_offset_boundaries() -> bool:
+	facets no_gc, fuel
+	var plan: FixedArray[u64, 16]=fixed_new()
+	var dst: FixedArray[u8, 12]=fixed_new()
+	var tmp: FixedArray[u8, 12]=fixed_new()
+	plan[13]=as_u64(7)<<32
+	if true:
+		if intl_gmt(src: b"\x01:\x04\x04GMT", plan: plan.as_slice(), offset: 3600, edit buf: tmp.as_mut_slice(), edit dst: dst.as_mut_slice())!= -3: return false
+	plan[3]=(as_u64(11)<<32)|7
+	plan[4]=(as_u64(20)<<32)|18
+	if intl_gmt(src: b"\x01:\x04\x04GM\xff\x07\x00\x00\x01\x01\x01\x01+\x03\x03\x01\x010\x011\x012\x013\x014\x015\x016\x017\x018\x019", plan: plan.as_slice(), offset: 3600, edit buf: tmp.as_mut_slice(), edit dst: dst.as_mut_slice())!= -3: return false
+	return intl_gmt(src: b"\x01:\x04\x04GMT\x07\x00\x00\x00\x01\x01\x01+\x03\x03\x01\x010\x011\x012\x013\x014\x015\x016\x017\x018\x019", plan: plan.as_slice(), offset: 3600, edit buf: tmp.as_mut_slice(), edit dst: dst.as_mut_slice())==4
+
+@export_abi
+pub fn test_intl_era_bounds() -> bool:
+	facets no_gc, fuel
+	if intl_year_start(kind: 14, year: 1600)!=793648: return false
+	var fields: FixedArray[u32, 11]=fixed_new()
+	fields[1]=1000
+	if not intl_convert(kind: 1, seconds: 0, edit fields: fields.as_mut_slice()): return false
+	if fields[10]!=1 or fields[1]!=456: return false
+	if not intl_convert(kind: 5, seconds: (as_i64(2796)-719163)*86400, edit fields: fields.as_mut_slice()): return false
+	if fields[0]!=1: return false
+	fields[1]=1872
+	let eras: Slice[u8]=b"\x16\x01\x00\x00\x00\x01\x01X\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+	if not intl_japanese(eras:, names: b"", edit fields: fields.as_mut_slice()): return false
+	if intl_era_width(data: b"\x00\x06\x01\x00\x00\x80\x00\x04", d: 2, numeric: false)!=5: return false
+	if intl_convert(kind: 2, seconds: 0, edit fields: fields.as_mut_slice()): return false
+	var dst: FixedArray[u8, 8]=fixed_new()
+	var w=IntlCursor(at: 0, err: 0)
+	if intl_leap_pattern(data: b"", digits: INTL_LATIN_DIGITS, month: 1, label: 12, width: 1, edit dst: dst.as_mut_slice(), edit w:): return false
+	if not intl_leap_pattern(data: b"\x00\x02\x01\xff", digits: INTL_LATIN_DIGITS, month: 1, label: 12, width: 1, edit dst: dst.as_mut_slice(), edit w:): return false
+	return not intl_roman(value: 1, edit dst: dst.as_mut_slice().take_mut(2), edit w:)
+
+@export_abi
+pub fn test_intl_empty_fields() -> bool:
+	facets no_gc, fuel
+	var tmp: FixedArray[u8, 16]=fixed_new()
+	var dst: FixedArray[u8, 16]=fixed_new()
+	if intl_relative(data: b"\x00\x00\x02\x00\x01", rules: INTL_TEST_EMPTY, symbols: INTL_TEST_SYMBOLS, digits: INTL_LATIN_DIGITS, bits: 0xbff0000000000000, auto: false, edit buf: tmp.as_mut_slice(), edit dst: dst.as_mut_slice())!= -2: return false
+	if intl_pattern(pattern: b"\x02\xff", value: b"a", sign: b"", double: true, edit dst: dst.as_mut_slice().take_mut(0))!= -2: return false
+	if intl_currency_pattern(essentials: b"\x04\x01\x00\x00\x00\x00\x00\x00\x00", symbols: INTL_TEST_SYMBOLS, value: b"1", label: b"X", flags: 0, negative: true, edit tmp: tmp.as_mut_slice(), edit dst: dst.as_mut_slice())!=1: return false
+	if intl_compact_abs(patterns: b"\x06\x01\x00\x03\x00\x01K", rules: INTL_TEST_EMPTY, symbols: INTL_TEST_SYMBOLS, digits: b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00", value: b"1000", grouping: true, edit buf: tmp.as_mut_slice(), edit dst: dst.as_mut_slice())!=1: return false
+	if intl_compact_abs(patterns: b"\x06\x01\x00\x00\x00\x01Z", rules: INTL_TEST_EMPTY, symbols: INTL_TEST_SYMBOLS, digits: INTL_LATIN_DIGITS, value: b"0", grouping: true, edit buf: tmp.as_mut_slice(), edit dst: dst.as_mut_slice())!=2: return false
+	return intl_compact_abs(patterns: b"\x00", rules: INTL_TEST_EMPTY, symbols: INTL_TEST_SYMBOLS, digits: INTL_LATIN_DIGITS, value: b"0.1", grouping: true, edit buf: tmp.as_mut_slice(), edit dst: dst.as_mut_slice())==3
+
+@export_abi
+pub fn test_intl_plan_multiple() -> bool:
+	facets no_gc, fuel
+	let src: Slice[u8]=b"\x45\x58\x49\x43\x55\x30\x32\x00\x02\x12\x0e\x01\x01\x02\x02\x03\x04\x2d\x2b\x2e\x2c\x6c\x61\x74\x6e\x03\x03\x01\x15\x02\x78\x79\x01\x31\x01\x32\x01\x33\x01\x34\x01\x35\x01\x36\x01\x37\x01\x38\x01\x39\x02\x31\x43\x45\x84\x00\x00\x01\x03\x75\x6e\x64\x00\x00\x99\x47\xd1\xf9\x00\x00\x01\x03\x75\x6e\x64\x04\x6c\x61\x74\x6e\x01"
+	var index: FixedArray[u32, 32]=fixed_new()
+	if intl_decode(src:, edit index: index.as_mut_slice())!=6: return false
+	var plan: FixedArray[u64, 16]=fixed_new()
+	if intl_build(src:, index: index.as_slice(), locale: b"und", nu: b"", code: b"USDn", category: 0, opts: 0, edit plan: plan.as_mut_slice()): return false
+	return plan[0]==2571620857
+
+@export_abi
+pub fn test_intl_plan_nu() -> bool:
+	facets no_gc, fuel
+	let src: Slice[u8]=b"\x45\x58\x49\x43\x55\x30\x32\x00\x02\x12\x0e\x01\x01\x02\x02\x03\x04\x2d\x2b\x2e\x2c\x6c\x61\x74\x6e\x03\x03\x01\x14\x01\x30\x01\x31\x01\x32\x01\x33\x01\x34\x01\x35\x01\x36\x01\x37\x01\x38\x01\x39\x02\x31\x43\x45\x84\x00\x00\x01\x03\x75\x6e\x64\x00\x00\x99\x47\xd1\xf9\x00\x00\x01\x03\x75\x6e\x64\x03\x66\x6f\x6f\x01"
+	var index: FixedArray[u32, 32]=fixed_new()
+	if intl_decode(src:, edit index: index.as_mut_slice())!=6: return false
+	var plan: FixedArray[u64, 16]=fixed_new()
+	if not intl_build(src:, index: index.as_slice(), locale: b"und", nu: b"foo", code: b"USDn", category: 0, opts: 0, edit plan: plan.as_mut_slice()): return false
+	return plan[4]!=0
+
+@export_abi
+pub fn test_intl_large_percent() -> bool:
+	facets no_gc, fuel
+	// 1e60 as percent has 63 digits. Each of 20 separators occupies 251 bytes.
+	var symbols: FixedArray[u8, 269]=fixed_new()
+	var w=IntlCursor(at: 0, err: 0)
+	if not intl_copy(edit dst: symbols.as_mut_slice(), edit w:, data: b"\x88\x02\x01\x01\x02\x02\x03\xfe-+."): return false
+	for i in 0..<251:
+		if not intl_put(edit dst: symbols.as_mut_slice(), edit w:, byte: 44): return false
+	if not intl_copy(edit dst: symbols.as_mut_slice(), edit w:, data: b"latn\x03\x03\x01"): return false
+	let percent: Slice[u8]=b"\x03\x03\x02%\x02\x01%\x01~\x01-\x01+"
+	var tmp: FixedArray[u8, 5083]=fixed_new()
+	var dst: FixedArray[u8, 5084]=fixed_new()
+	if intl_number(symbols: symbols.as_slice(), digits: INTL_LATIN_DIGITS, percent:, bits: 0x4c63e9e4e4c2f344, style: 1, grouping: true, minimum: 256, maximum: 256, edit buf: tmp.as_mut_slice().take_mut(4096), edit dst: dst.as_mut_slice())!= -1: return false
+	if intl_number(symbols: symbols.as_slice(), digits: INTL_LATIN_DIGITS, percent:, bits: 0x4c63e9e4e4c2f344, style: 1, grouping: true, minimum: 256, maximum: 256, edit buf: tmp.as_mut_slice(), edit dst: dst.as_mut_slice())!=5084: return false
+	return dst.as_slice().eq_at(0,b"100,") and dst.as_slice().eq_at(5079,b",000%")
+
+@export_abi
+pub fn test_intl_extent_bounds() -> bool:
+	facets no_gc, fuel
+	if intl_extent(used: 0, additional: 0)!=0: return false
+	if intl_extent(used: 4294967295, additional: 0)!=4294967295: return false
+	if intl_extent(used: 4294967294, additional: 1)!=4294967295: return false
+	if intl_extent(used: 4294967295, additional: 1)!= -1: return false
+	if intl_extent(used: 4294967296, additional: 0)!= -1: return false
+	if intl_extent(used: 0, additional: 4294967296)!= -1: return false
+	if intl_extent(used: 1, additional: 18446744073709551615)!= -1: return false
+	if intl_extent(used: 18446744073709551615, additional: 2)!= -1: return false
+	var c=IntlCursor(at: 0, err: 0)
+	if intl_length(src: b"\xff\xff\xff\xff\x0f", edit c:)!=INTL_NONE or c.err!=0: return false
+	c.at=0
+	if intl_length(src: b"\x80\x80\x80\x80\x10", edit c:)!=0 or c.err!=2: return false
+	c=IntlCursor(at: 0, err: 0)
+	if intl_var(src: b"\xff\xff\xff\xff\x0f", edit c:, narrow: true)!=4294967295 or c.err!=0: return false
+	c.at=0
+	if intl_var(src: b"\x80\x80\x80\x80\x10", edit c:, narrow: true)!=0 or c.err!=3: return false
+	c=IntlCursor(at: 0, err: 0)
+	if intl_var(src: b"\xff\xff\xff\xff\xff\xff\xff\xff\xff\x01", edit c:, narrow: false)!=18446744073709551615 or c.err!=0: return false
+	c.at=0
+	return intl_var(src: b"\x80\x80\x80\x80\x80\x80\x80\x80\x80\x02", edit c:, narrow: false)==0 and c.err==3
+
+@export_abi
+pub fn test_intl_frame_refusals() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 64]=fixed_new()
+	if intl_init(edit dst: dst.as_mut_slice().take_mut(9))!= -1: return false
+	if intl_init(edit dst: dst.as_mut_slice().take_mut(10))!=10: return false
+	if intl_hash_text(hash: 305441741, edit dst: dst.as_mut_slice().take_mut(7))!= -1: return false
+	if intl_hash_text(hash: 305441741, edit dst: dst.as_mut_slice().take_mut(8))!=8: return false
+	if not dst.as_slice().eq_at(0, b"1234abcd"): return false
+	if intl_insert(src: b"EXICU02\x00\x80\x80\x80\x80\x10\x00", hash: 1, singleton: false, insert: true, has: false, checksum: 0, locale: b"a", attr: b"", data: b"", edit dst: dst.as_mut_slice())!= -2: return false
+	if intl_insert(src: b"EXICU02\x00\x00\x80\x80\x80\x80\x10", hash: 1, singleton: false, insert: true, has: false, checksum: 0, locale: b"a", attr: b"", data: b"", edit dst: dst.as_mut_slice())!= -2: return false
+	if intl_insert(src: b"EXICU02\x00\x00\xff\xff\xff\xff\x0f\x00\x00\x00\x02\x00\x00\x00", hash: 1, singleton: false, insert: true, has: false, checksum: 0, locale: b"a", attr: b"", data: b"", edit dst: dst.as_mut_slice())!= -2: return false
+	if intl_insert(src: b"EXICU02\x00\x00\x01\x00\x00\x00\x01\x00\x00\xff\xff\xff\xff\x0f\x01\x7a\x00\x00", hash: 1, singleton: false, insert: true, has: false, checksum: 0, locale: b"a", attr: b"", data: b"", edit dst: dst.as_mut_slice())!= -2: return false
+	if intl_insert(src: b"EXICU02\x00\x00\x01\x00\x00\x00\x01\x00\x00\x01\x01\xff\x00\x00", hash: 1, singleton: false, insert: true, has: false, checksum: 0, locale: b"a", attr: b"", data: b"", edit dst: dst.as_mut_slice())!= -2: return false
+	var seen: FixedArray[u32, 1]=fixed_new()
+	var rows: FixedArray[u64, 2]=fixed_new()
+	var index: FixedArray[u32, 4]=fixed_new()
+	let src: Slice[u8]=b"EXICU02\x00\x01\x01x\x01\x00\x00\x00\x01\x00\x00\x01\x01z\x00\x00"
+	if intl_insert(src: b"EXICU02\x00\x01\x03x", hash: 1, singleton: false, insert: true, has: false, checksum: 0, locale: b"a", attr: b"", data: b"", edit dst: dst.as_mut_slice())!= -2: return false
+	if intl_decode(src:, edit index: index.as_mut_slice().take_mut(0))!=4: return false
+	if intl_decode(src:, edit index: index.as_mut_slice().take_mut(2))!=4: return false
+	if not intl_breakdown(src:, index: index.as_slice().take(2), edit seen: seen.as_mut_slice(), edit rows: rows.as_mut_slice()): return false
+	if intl_decode(src:, edit index: index.as_mut_slice().take_mut(3))!=4 or index[2]!=9: return false
+	if intl_decode(src:, edit index: index.as_mut_slice())!=4: return false
+	if intl_breakdown(src:, index: index.as_slice().take(1), edit seen: seen.as_mut_slice(), edit rows: rows.as_mut_slice()): return false
+	if intl_breakdown(src:, index: index.as_slice(), edit seen: seen.as_mut_slice().take_mut(0), edit rows: rows.as_mut_slice()): return false
+	if intl_breakdown(src:, index: index.as_slice(), edit seen: seen.as_mut_slice(), edit rows: rows.as_mut_slice().take_mut(1)): return false
+	return intl_breakdown(src:, index: index.as_slice(), edit seen: seen.as_mut_slice(), edit rows: rows.as_mut_slice()) and rows[1]==1
+
+@export_abi
+pub fn test_intl_refusal_order() -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u64, 5128]=fixed_new()
+	var keys: FixedArray[u8, 2]=fixed_new()
+	var scratch: FixedArray[u8, 2]=fixed_new()
+	var index: FixedArray[u32, 2]=fixed_new()
+	var plan: FixedArray[u64, 16]=fixed_new()
+	if intl_ensure(src: b"", index: index.as_slice(), tag: b"", category: 0, options: 2, code: b"", edit scratch: scratch.as_mut_slice(), edit state: state.as_mut_slice().take_mut(5127), edit keys: keys.as_mut_slice())!= -4: return false
+	if intl_ensure(src: b"", index: index.as_slice(), tag: b"", category: 5, options: 2, code: b"", edit scratch: scratch.as_mut_slice(), edit state: state.as_mut_slice().take_mut(5128), edit keys: keys.as_mut_slice())!= -4: return false
+	if intl_ensure(src: b"", index: index.as_slice(), tag: b"***", category: 0, options: 2, code: b"", edit scratch: scratch.as_mut_slice(), edit state: state.as_mut_slice().take_mut(5128), edit keys: keys.as_mut_slice())!= -4: return false
+	if intl_ensure(src: b"", index: index.as_slice(), tag: b"", category: 0, options: 2, code: b"", edit scratch: scratch.as_mut_slice(), edit state: state.as_mut_slice().take_mut(5128), edit keys: keys.as_mut_slice())!= -2: return false
+	if intl_ensure(src: b"", index: index.as_slice(), tag: b"en", category: 0, options: 2, code: b"x", edit scratch: scratch.as_mut_slice(), edit state: state.as_mut_slice().take_mut(5128), edit keys: keys.as_mut_slice())!= -5: return false
+	if intl_ensure(src: b"", index: index.as_slice(), tag: b"en", category: 0, options: 2, code: b"X1Z", edit scratch: scratch.as_mut_slice(), edit state: state.as_mut_slice().take_mut(5128), edit keys: keys.as_mut_slice())!= -5: return false
+	if intl_case(data: b"", locale: b"***", text: b"\xff", upper: true, edit scratch: scratch.as_mut_slice(), edit dst: keys.as_mut_slice())!= -4: return false
+	if intl_case(data: b"", locale: b"", text: b"a", upper: true, edit scratch: scratch.as_mut_slice(), edit dst: keys.as_mut_slice())!= -2: return false
+	if intl_case(data: b"", locale: b"en", text: b"\xff", upper: true, edit scratch: scratch.as_mut_slice(), edit dst: keys.as_mut_slice())!= -2: return false
+	if intl_case(data: b"", locale: b"en", text: b"a", upper: true, edit scratch: scratch.as_mut_slice(), edit dst: keys.as_mut_slice())!= -3: return false
+	if intl_publish(edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice(), key: b"eng", category: 0, plan: plan.as_slice())!= -4: return false
+	if state[0]!=0 or state[1]!=0 or state[6]!=0: return false
+	state[0]=18446744073709551615
+	if intl_publish(edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice(), key: b"en", category: 0, plan: plan.as_slice())!= -4: return false
+	if state[1]!=0 or state[6]!=0 or keys[0]!=0: return false
+	state[0]=18446744073709551614
+	if intl_publish(edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice(), key: b"en", category: 0, plan: plan.as_slice())!=7: return false
+	return state[0]==18446744073709551615 and state[1]==1 and state[6]==2 and keys.as_slice().eq_at(0, b"en")
+
+@export_abi
+pub fn test_intl_field_boundaries() -> bool:
+	facets no_gc, fuel
+	var plan: FixedArray[u64, 16]=fixed_new()
+	var fields: FixedArray[u32, 11]=fixed_new()
+	var dst: FixedArray[u8, 12]=fixed_new()
+	var w=IntlCursor(at: 0, err: 0)
+	if intl_name(data: b"\x03\x01\x00a", n: 1, tagged: false, edit dst: dst.as_mut_slice(), edit w:): return false
+	if w.at!=0 or not intl_name(data: b"\x03\x01\x00a", n: 0, tagged: false, edit dst: dst.as_mut_slice(), edit w:): return false
+	if w.at!=1 or dst[0]!=97: return false
+	// One numeric month, a leap prefix, and the decimal digit strings.
+	let src: Slice[u8]=b"\x00\x06\x01\x00\x00\x80\x20\x01\x00\x02\x02L\x010\x011\x012\x013\x014\x015\x016\x017\x018\x019"
+	plan[1]=as_u64(2)<<40
+	plan[2]=as_u64(8)<<32
+	plan[7]=(as_u64(4)<<32)|8
+	plan[4]=(as_u64(20)<<32)|12
+	fields[2]=1
+	fields[3]=11
+	if intl_fields(src:, plan: plan.as_slice(), fields: fields.as_slice(), clock: false, edit dst: dst.as_mut_slice())!=1 or dst[0]!=49: return false
+	fields[3]=12
+	if intl_fields(src:, plan: plan.as_slice(), fields: fields.as_slice(), clock: false, edit dst: dst.as_mut_slice())!=2 or not dst.as_slice().eq_at(0, b"L1"): return false
+	if intl_fields(src:, plan: plan.as_slice(), fields: fields.as_slice(), clock: false, edit dst: dst.as_mut_slice().take_mut(1))!= -1: return false
+	plan[7]=0
+	if intl_fields(src:, plan: plan.as_slice(), fields: fields.as_slice(), clock: false, edit dst: dst.as_mut_slice())!= -3: return false
+	// Noon uses different labels for h11 and h12.
+	let clock: Slice[u8]=b"\x00\x06\x01\x00\x00\x80\x71\x01\x010\x011\x012\x013\x014\x015\x016\x017\x018\x019"
+	plan[5]=as_u64(8)<<32
+	plan[4]=(as_u64(20)<<32)|8
+	fields[7]=12
+	plan[1]=32
+	if intl_fields(src: clock, plan: plan.as_slice(), fields: fields.as_slice(), clock: true, edit dst: dst.as_mut_slice())!=2 or not dst.as_slice().eq_at(0, b"12"): return false
+	plan[1]=(as_u64(1)<<56)|32
+	return intl_fields(src: clock, plan: plan.as_slice(), fields: fields.as_slice(), clock: true, edit dst: dst.as_mut_slice())==1 and dst[0]==48
+
+@export_abi
+pub fn test_intl_zone_error_flow() -> bool:
+	facets no_gc, fuel
+	var plan: FixedArray[u64, 16]=fixed_new()
+	var fields: FixedArray[u32, 11]=fixed_new()
+	var index: FixedArray[u32, 2]=fixed_new()
+	var dst: FixedArray[u8, 12]=fixed_new()
+	var date: FixedArray[u8, 12]=fixed_new()
+	var time: FixedArray[u8, 12]=fixed_new()
+	var label: FixedArray[u8, 12]=fixed_new()
+	// Six symbol offsets with no affixes. An absent zone name falls
+	// back to GMT. A short label buffer must propagate the retry.
+	let src: Slice[u8]=b"\x01:\x04\x04GMT\x06\x00\x00\x00\x00\x00\x00\x010\x011\x012\x013\x014\x015\x016\x017\x018\x019\x00\x06\x01\x00\x00\x00\x00a\x03\x80\x00\x02"
+	plan[13]=as_u64(7)<<32
+	plan[3]=(as_u64(6)<<32)|7
+	plan[4]=(as_u64(20)<<32)|14
+	if intl_gmt(src:, plan: plan.as_slice(), offset: 3600, edit buf: date.as_mut_slice(), edit dst: dst.as_mut_slice())!= -3: return false
+	plan[3]=(as_u64(7)<<32)|7
+	if intl_gmt(src:, plan: plan.as_slice(), offset: 3600, edit buf: date.as_mut_slice(), edit dst: dst.as_mut_slice())!=4 or not dst.as_slice().eq_at(0, b"GMT1"): return false
+	plan[5]=(as_u64(8)<<32)|34
+	plan[6]=(as_u64(4)<<32)|42
+	plan[12]=as_u64(1)<<32
+	if intl_calendar(src:, index: index.as_slice(), plan: plan.as_slice(), zone: b"", seconds: 0, offset: 3600, summer: false, edit fields: fields.as_mut_slice(), edit date: date.as_mut_slice(), edit time: time.as_mut_slice(), edit label: label.as_mut_slice().take_mut(3), edit dst: dst.as_mut_slice())!= -1: return false
+	if intl_calendar(src:, index: index.as_slice(), plan: plan.as_slice(), zone: b"", seconds: 0, offset: 3600, summer: false, edit fields: fields.as_mut_slice(), edit date: date.as_mut_slice(), edit time: time.as_mut_slice(), edit label: label.as_mut_slice().take_mut(4), edit dst: dst.as_mut_slice())!=4: return false
+	return dst.as_slice().eq_at(0, b"GMT1")
+
+@export_abi
+pub fn test_intl_cache_compaction() -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u64, 5128]=fixed_new()
+	var keys: FixedArray[u8, 132]=fixed_new()
+	var plan: FixedArray[u64, 16]=fixed_new()
+	var key: FixedArray[u8, 2]=fixed_new()
+	if intl_publish(edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice(), key: b"old", category: 0, plan: plan.as_slice())!=7: return false
+	if intl_publish(edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice(), key: b"fr", category: 1, plan: plan.as_slice())!=1031: return false
+	for i in 0..<63:
+		key[0]=as_u8(97+i/26)
+		key[1]=as_u8(97+i%26)
+		if intl_publish(edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice(), key: key.as_slice(), category: 0, plan: plan.as_slice())!=as_i64(23+16*i): return false
+	if state[6]!=131 or state[1]!=64 or state[2]!=1: return false
+	if intl_publish(edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice(), key: b"last", category: 0, plan: plan.as_slice())!=1015: return false
+	if state[6]!=132 or state[0]!=66 or state[1]!=64 or state[2]!=1: return false
+	if as_u32(state[1031])!=0 or as_u32(state[7])!=2 or as_u32(state[1015])!=128: return false
+	if not keys.as_slice().eq_at(0, b"fraaab") or not keys.as_slice().eq_at(128, b"last"): return false
+	if intl_publish(edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice(), key: b"us", category: 0, plan: plan.as_slice())!=1015: return false
+	return state[1031]==(as_u64(2)<<32) and keys.as_slice().eq_at(0, b"frab")
+
+@export_abi
+pub fn test_intl_case_delta_bounds() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 8]=fixed_new()
+	var w=IntlCursor(at: 0, err: 0)
+	if intl_exception(ex: b"\x04\x10\x42", cp: 65, upper: true, relevant: true, edit dst: dst.as_mut_slice(), edit w:): return false
+	if w.at!=0: return false
+	if not intl_exception(ex: b"\x04\x10\x41", cp: 65, upper: true, relevant: true, edit dst: dst.as_mut_slice(), edit w:): return false
+	return w.at==1 and dst[0]==0
+
+@export_abi
+pub fn test_intl_locales_extensions() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8, 48]=fixed_new()
+	if (intl_parse(tag: b"en-a-0UvkAj -1t", all_unicode: true, edit key: buf.as_mut_slice())>>32)!=2: return false
+	if intl_parse(tag: b"en-a-0UvkAj ", all_unicode: true, edit key: buf.as_mut_slice())!=3: return false
+	if intl_parse(tag: b"en-a-xy-ndV\x00-a-ab", all_unicode: true, edit key: buf.as_mut_slice())!=4: return false
+	if (intl_locale(tag: b"en-u-ca-brue", all_unicode: true, edit key: buf.as_mut_slice())>>32)!=12: return false
+	if not buf.as_slice().eq_at(0,b"en-u-ca-brue"): return false
+	if (intl_locale(tag: b"en-u-ca-trua-trxe-txue-trueabc", all_unicode: true, edit key: buf.as_mut_slice())>>32)!=30: return false
+	if not buf.as_slice().eq_at(0,b"en-u-ca-trua-trxe-txue-trueabc"): return false
+	if intl_parse(tag: b"en-t-en-a0-b!r-foo", all_unicode: true, edit key: buf.as_mut_slice())!=3: return false
+	if intl_parse(tag: b"en-u-abc-b!r-foo", all_unicode: true, edit key: buf.as_mut_slice())!=3: return false
+	if (intl_locale(tag: b"en-u-ca-gregory", all_unicode: false, edit key: buf.as_mut_slice())>>32)!=2: return false
+	if intl_parse(tag: b"en-US-FR", all_unicode: true, edit key: buf.as_mut_slice())!=2: return false
+	if intl_subcmp(tag: b"abcdef-abcde", a: 0, b: 7)!=1: return false
+	if (intl_locale(tag: b"en-u-foo-nu-latn", all_unicode: false, edit key: buf.as_mut_slice())>>32)!=12: return false
+	if not buf.as_slice().eq_at(0,b"en-u-nu-latn"): return false
+	if (intl_locale(tag: b"en-9999", all_unicode: false, edit key: buf.as_mut_slice())>>32)!=7: return false
+	if (intl_locale(tag: b"en-t-en-9999", all_unicode: false, edit key: buf.as_mut_slice())>>32)!=2: return false
+	return intl_keyword(key: b"en-u-nu-ca-gregory", base: 2, name: b"nu")==0
+
+@export_abi
+pub fn test_intl_cache_edges() -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u64, 5128]=fixed_new()
+	var keys: FixedArray[u8, 32]=fixed_new()
+	var plan: FixedArray[u64, 16]=fixed_new()
+	var scratch: FixedArray[u8, 32]=fixed_new()
+	var index: FixedArray[u32, 4]=fixed_new()
+	let empty: Slice[u8]=b"EXICU02\x00\x00\x01\xc4\x92\xdc\xdd\x00\x00\x00"
+	if intl_decode(src: empty, edit index: index.as_mut_slice())!=3: return false
+	if intl_open(src: empty, index: index.as_slice(), edit state: state.as_mut_slice())!=1: return false
+	if intl_relative_hash(index: 19)!=427122790: return false
+	plan[1]=as_u64(1)<<56
+	if intl_publish(edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice(), key: b"en-u-hc-h11", category: 1, plan: plan.as_slice())!=1031: return false
+	if intl_ensure(src: empty, index: index.as_slice(), tag: b"en-u-hc-h11", category: 1, options: 0, code: b"", edit scratch: scratch.as_mut_slice(), edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice())!=1031: return false
+	// A builder must reject an oversized entry count before editing its frame.
+	let oversized: Slice[u8]=b"EXICU02\x00\x00\x01\xc4\x92\xdc\xdd\x00\x00\x80\x80\x80\x80\x10"
+	return intl_insert(src: oversized, hash: 1, singleton: false, insert: false, has: false, checksum: 0, locale: b"", attr: b"", data: b"", edit dst: scratch.as_mut_slice())== -2
+
+@export_abi
+pub fn test_intl_cache_nu() -> bool:
+	facets no_gc, fuel
+	let src: Slice[u8]=b"\x45\x58\x49\x43\x55\x30\x32\x00\x02\x12\x0e\x01\x01\x02\x02\x03\x04\x2d\x2b\x2e\x2c\x6c\x61\x74\x6e\x03\x03\x01\x14\x01\x30\x01\x31\x01\x32\x01\x33\x01\x34\x01\x35\x01\x36\x01\x37\x01\x38\x01\x39\x02\x31\x43\x45\x84\x00\x00\x01\x03\x75\x6e\x64\x03\x66\x6f\x6f\x00\x99\x47\xd1\xf9\x00\x00\x01\x03\x75\x6e\x64\x03\x66\x6f\x6f\x01"
+	var index: FixedArray[u32, 32]=fixed_new()
+	if intl_decode(src:, edit index: index.as_mut_slice())!=6: return false
+	var plan: FixedArray[u64, 16]=fixed_new()
+	if not intl_build(src:, index: index.as_slice(), locale: b"und", nu: b"foo", code: b"USDn", category: 0, opts: 0, edit plan: plan.as_mut_slice()): return false
+	return plan[4]!=0
+
+@export_abi
+pub fn test_intl_cache_empty_digit() -> bool:
+	facets no_gc, fuel
+	let src: Slice[u8]=b"\x45\x58\x49\x43\x55\x30\x32\x00\x02\x12\x0e\x01\x01\x02\x02\x03\x04\x2d\x2b\x2e\x2c\x6c\x61\x74\x6e\x03\x03\x01\x14\x00\x81\x00\x31\x01\x32\x01\x33\x01\x34\x01\x35\x01\x36\x01\x37\x01\x38\x01\x39\x02\x31\x43\x45\x84\x00\x00\x01\x03\x75\x6e\x64\x00\x00\x99\x47\xd1\xf9\x00\x00\x01\x03\x75\x6e\x64\x04\x6c\x61\x74\x6e\x01"
+	var index: FixedArray[u32, 32]=fixed_new()
+	if intl_decode(src:, edit index: index.as_mut_slice())!=6: return false
+	var plan: FixedArray[u64, 16]=fixed_new()
+	if intl_build(src:, index: index.as_slice(), locale: b"und", nu: b"", code: b"USDn", category: 0, opts: 0, edit plan: plan.as_mut_slice()): return false
+	return plan[0]!=0
+
+@export_abi
+pub fn test_intl_cache_isolation() -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u64, 5128]=fixed_new()
+	var keys: FixedArray[u8, 32]=fixed_new()
+	var plan: FixedArray[u64, 16]=fixed_new()
+	var scratch: FixedArray[u8, 32]=fixed_new()
+	var index: FixedArray[u32, 4]=fixed_new()
+	// Buddhist preference affects date flags only.
+	let src: Slice[u8]=b"EXICU02\x00\x01\x01\x0b\x01\x27\x52\x87\x4f\x00\x00\x01\x03und\x00\x00"
+	if intl_decode(src:, edit index: index.as_mut_slice())!=4: return false
+	if intl_calendar_id(src:, index: index.as_slice(), locale: b"und", calendar: b"")!=1: return false
+	if intl_publish(edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice(), key: b"und", category: 0, plan: plan.as_slice())!=7: return false
+	return intl_ensure(src:, index: index.as_slice(), tag: b"und", category: 0, options: 0, code: b"", edit scratch: scratch.as_mut_slice(), edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice())==7

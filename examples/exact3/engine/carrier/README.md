@@ -1,22 +1,83 @@
 # Engine carrier in K
 
-This is the interface plan. See coverage.csv for current evidence.
-Names below have the ec_ prefix. The caller keeps borrowed UTF-8, value
-bytes and opaque host resources alive through the requested operation.
-Only the owner of a transition may publish its response or release its handles.
+This experimental port of exact-engine-carrier replaces selected bodies
+in a private Exact3 checkout. The [file ledger](coverage.csv) describes
+each remaining Rust responsibility. Names below use the `ec_` prefix
+unless qualified.
+
+## Interface and ownership
 
 | Rust public item | K operation and state owner |
 | --- | --- |
-| MARK, Asked { key, source, args }, Answered { key, reply } | mark, ask_line and answer_line own wire layout and framing. The host transports complete lines. |
-| Adapter<D>, Adapter::answer | answer requests one query, handles bad arguments, errors and panic completions. The app owns D. |
-| serve, serve_on | serve orders reads, calls, writes and flushes, stopping on EOF or failure |
-| args_json | args renders one plan value or a decode refusal |
-| Heard::{Answered, WriteFailed, Ended} | hear classifies output, reports writer errors and terminates the reader once |
-| Carrier, start, ask, interrupt, end, Drop | process owns writer availability, shutdown, kill and reap order. Host owns OS pipes, child and thread primitives. |
-| built, built_drawing, built_drawing_in | build selects the cache and cargo invocation. cache controls lock, recheck, staging, rename and cleanup. |
-| drawing_module | source, package locate one implementation and package. Host reads and resolves paths. |
-| patches | patches rewrites the crates.io path entries for the generated manifest |
-| DrawingSource (reexport), serve_drawing | roster encodes the app's surface declarations |
-| DrawWork<C>::Draw, Retire | work discriminant and opaque owned capability or recorder id |
-| DrawCarrier<C>, start, start_checked, Drop | worker owns stop, executor and recorder transitions. The app supplies recording and checking callbacks. |
-| room, post | queue owns capacity, reservation, retry, notification and terminal failure |
+| MARK, Asked { key, source, args }, Answered { key, reply } | hear, ask_line, answer_line and unpack own call framing and typed call payloads. The public constant and serde traits remain in the Rust facade. |
+| Adapter<D>, Adapter::answer | args admits lists, answer requests an app query and classifies its completion. failure writes the message. Rust owns D, typed values and unwinding. |
+| serve, serve_on | serve orders read, query, write and flush requests. The host provides complete lines and reports transport errors. |
+| args_json | listing and args walk a plan value with a bounded stack and produce JSON or decoder diagnostics |
+| Heard::{Answered, WriteFailed, Ended} | hear filters lines and signals closure. stream and io_error select terminal events and diagnostics. Rust executes the notifications and decodes foreign Reply variants. |
+| Carrier, start, ask, interrupt, end, Drop | process tracks writer availability, close, kill and reap order. Rust owns the child, thread, pipe and channel objects. |
+| built, built_drawing, built_drawing_in | module, hash, env, path, entry, walk, follow and frame_path govern discovery, stack transitions and digest inputs. cache selects lock, recheck, staging, rename and cleanup. main, runner, command, artifact and stderr control Cargo inputs and output. |
+| drawing_module | module requests canonicalization and reads. cargo and source select the package and the unique implementation. |
+| patches | cargo mode 2 reads the TOML event tape, patch_rows projects crates.io assignments and manifest rewrites their relative paths |
+| DrawingSource reexport, serve_drawing | surface encodes the app's declarations. The host invokes the trait. |
+| DrawWork<C>::Draw, Retire | queue and worker receive the work discriminant. The channel owns the opaque capability until delivery. |
+| DrawCarrier<C>, start, start_checked, Drop | worker, recorder and roster own stop, recorder slots and surface selection. draw, frame, draw_message, alpha, pixel and the vendored labi_encode and labi_decode project the frame, request and response. |
+| room, post | queue and post decide reservation, full, retry, notification and stopped outcomes. The host executes atomic operations and transports work. |
+
+K retains progress in per-operation scalar state and mutable loans. The
+adapter keeps loans distinct, grows them on request and releases them
+with the operation. IDs in the K path and recorder tables address opaque
+objects. Only the worker mutates its recorder slots. Shutdown keeps the
+reader alive to drain answers. The OS owns descriptor lifetimes. The
+platform-only process/input.rs stays Rust.
+
+## Running
+
+Use the pinned LASER, LASER_LEAN_CHECK, K_PIN (or LASER_PIN), Exact3
+checkout in RUST_TREE, EXACT3_PIN and RUSTUP_TOOLCHAIN. Give each run
+writable scratch in LASER_CACHE_DIR and CARGO_TARGET_DIR. The host needs
+Python 3, Node, clang and llvm-ar or ar. Install Cargo dependencies in
+the offline cache before running the Rust comparison.
+
+```sh
+./check.sh
+./check.sh bench
+```
+
+The normal run verifies the joined [K sources](order) with Lean for
+native64 and wasm32, compares freshly recorded Rust output with the
+committed vectors, checks three native arms, runs release Wasm in Node
+and requires a failing test for each directed mutation. MUTATION_JOBS
+defaults to one. A fresh disposable copy of Exact3 links the native K
+library. Each test group records successful returns through generated
+bindings in its own directory. A recorded call proves execution of that
+entry point. It says nothing about unvisited branches. File rungs apply
+only to the exercised portions in [coverage.csv](coverage.csv).
+Unexercised functions have build evidence only.
+
+The full run includes `./check.sh generate`. This builds a release
+example against stock Rust and the linked K library, compares seeded
+inputs and reports per-operation counts. In integration the harness
+also makes each native binding reached by the linked vector example
+return early, one at a time. Each such run must fail after emitting the
+matching marker.
+
+Run `./check.sh build` with RUST_TREE unset for the independent K build.
+The normal command writes `$CARGO_TARGET_DIR/port_carrier/evidence.json`.
+The [committed evidence](evidence.json) is a reviewed copy. The build,
+integrate and record modes use separate scratch outputs. The bench
+leaves the evidence untouched. Use fresh scratch when changing pins.
+Neither the reference nor this checkout receives generated files.
+
+Integration covers exact-engine-carrier, Caltrain, both ignored cold
+builds and the drawing configuration. It reruns the vector generator
+against K. Cargo uses its own carrier subdirectory under the target.
+
+The 1,083 implementation lines exclude 5,614 vendored K lines, 1,259
+adapter and installer lines, 755 harness and driver lines, 565 K helper
+and test lines, 122 vector lines, 115 directed edits and the four-line
+shell wrapper. Original Rust retained by the installer receives no K credit.
+
+NaN results are compared by class. Other floating results use exact
+bits, including signed zeros. Serialized text is compared byte for byte.
+See [research](research.md) for limits, [discovery reports](oracle/km)
+for seeded edits and [raw samples](oracle/timing.txt) for the baseline.

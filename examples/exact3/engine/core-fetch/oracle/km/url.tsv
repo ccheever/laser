@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+url.lsrk	22	1	s.len-i<3 or not fetch_ci(s: s.tail(i).take(3), pat: b"%2e")	false	refused	3	if s.len-i<3 or not fetch_ci(s: s.tail(i).take(3), pat: b"%2e"): return 0
+url.lsrk	35	1	<	<=	refused	1	for i in 0..<s.len:
+url.lsrk	36	1	s[i]>=128 or s[i]==37 or (s[i]==45 and i>0 and s[i-1]==45)	false	refused	5	if s[i]>=128 or s[i]==37 or (s[i]==45 and i>0 and s[i-1]==45): special=true
+url.lsrk	36	1	>	>=	refused	2	if s[i]>=128 or s[i]==37 or (s[i]==45 and i>0 and s[i-1]==45): special=true
+url.lsrk	36	1	and	or	refused	3	if s[i]>=128 or s[i]==37 or (s[i]==45 and i>0 and s[i-1]==45): special=true
+url.lsrk	48	1	==	!=	refused	4	if c<=32 or c==127 or c==35 or c==37 or c==47 or c==58 or c==60 or c==62 or c==63 or c==64 or c==91 or c==92 or c==93 or c==94 or c==124: return 0
+url.lsrk	48	1	==	!=	refused	2	if c<=32 or c==127 or c==35 or c==37 or c==47 or c==58 or c==60 or c==62 or c==63 or c==64 or c==91 or c==92 or c==93 or c==94 or c==124: return 0
+url.lsrk	48	1	or	and	refused	2	if c<=32 or c==127 or c==35 or c==37 or c==47 or c==58 or c==60 or c==62 or c==63 or c==64 or c==91 or c==92 or c==93 or c==94 or c==124: return 0
+url.lsrk	48	1	or	and	refused	3	if c<=32 or c==127 or c==35 or c==37 or c==47 or c==58 or c==60 or c==62 or c==63 or c==64 or c==91 or c==92 or c==93 or c==94 or c==124: return 0
+url.lsrk	48	1	==	!=	refused	3	if c<=32 or c==127 or c==35 or c==37 or c==47 or c==58 or c==60 or c==62 or c==63 or c==64 or c==91 or c==92 or c==93 or c==94 or c==124: return 0
+url.lsrk	57	1	c==9 or c==10 or c==13	false	refused	2	if c==9 or c==10 or c==13: return p
+url.lsrk	58	1	==	!=	refused	3	let path=part==0 and (c==94 or c==96 or c==123 or c==125)
+url.lsrk	59	1	path or (part==1 and c==39) or (part==2 and c==96) or c<=32 or c>=127 or c==34 or c==60 or c==62	true	refused	3	if path or (part==1 and c==39) or (part==2 and c==96) or c<=32 or c>=127 or c==34 or c==60 or c==62:
+url.lsrk	59	1	==	!=	refused	2	if path or (part==1 and c==39) or (part==2 and c==96) or c<=32 or c>=127 or c==34 or c==60 or c==62:
+url.lsrk	59	1	==	!=	refused	4	if path or (part==1 and c==39) or (part==2 and c==96) or c<=32 or c>=127 or c==34 or c==60 or c==62:
+url.lsrk	72	1	or	and	refused	3	if s.len-sep<3 or s[sep+1]!=47 or s[sep+2]!=47: return 0
+url.lsrk	90	1	true	false	refused	2	var path=true
+url.lsrk	93	1	==	!=	refused	3	if c==9 or c==10 or c==13: continue
+url.lsrk	109	1	not	(removed)	refused	3	if not fetch_ci(s: scheme, pat: b"http"):
+url.lsrk	110	1	not ftp	true	refused	3	if not ftp: return 0
+url.lsrk	123	1	s[start]==91	false	refused	4	if s[start]==91:
+url.lsrk	127	1	i<end and s[i]!=58	false	refused	3	if i<end and s[i]!=58: return 0
+url.lsrk	129	1	host==0	true	refused	3	if host==0: return 0
+url.lsrk	137	1	j<end	false	refused	4	while j<end:
+url.lsrk	144	1	==	!=	refused	3	if value>0 and s[first]==48: first=k
+url.lsrk	146	1	dst.len-p<=end-first	true	refused	3	if dst.len-p<=end-first: return 0
+url.lsrk	150	1	q<end	false	refused	3	while q<end:
+url.lsrk	160	1	i<s.len and s[i]==47	true	refused	3	if i<s.len and s[i]==47: i+=1
+url.lsrk	161	1	and	or	refused	1	while i<s.len and s[i]!=63 and s[i]!=35:
+url.lsrk	161	1	and	or	refused	1	while i<s.len and s[i]!=63 and s[i]!=35:
+url.lsrk	161	1	!=	==	refused	2	while i<s.len and s[i]!=63 and s[i]!=35:
+url.lsrk	164	1	>	>=	refused	4	if dot==2 and p>root+1:
+url.lsrk	171	1	<	<=	refused	3	while q<stop:
+url.lsrk	177	1	p==dst.len	false	refused	3	if p==dst.len: return 0
+url.lsrk	186	1	==	!=	refused	2	if s[k]==35: part=2
+url.lsrk	201	1	!=	==	refused	3	if i==0 or ((c<48 or c>57) and c!=43 and c!=45 and c!=46): return 0
+url.lsrk	205	1	s[start]==91	true	refused	2	if s[start]==91:
+url.lsrk	212	1	and	or	refused	4	if port<end and s[port]!=58: return 0
+url.lsrk	215	1	port<end	false	refused	5	if port<end:
+url.lsrk	216	1	fetch_ci(s: s.take(sep), pat: b"file")	false	refused	3	if fetch_ci(s: s.take(sep), pat: b"file"): return 0

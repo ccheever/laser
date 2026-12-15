@@ -1,42 +1,4 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-plan/build.rs,937,build,untouched,0,,schema group
-plan/build/account_origin.rs,44,src,complete,3,envelopes/account.lsrk envelopes/codec.lsrk envelopes/digest.lsrk envelopes/generate.lsrk,Generates frame order policy digest and AccountPartition read/write fields in K.
-plan/build/check_code.rs,82,src,untouched,0,,code group
-plan/build/codec.rs,906,src,untouched,0,,codec group
-plan/build/collection.rs,336,src,complete,3,envelopes/json.lsrk envelopes/digest.lsrk envelopes/codec.lsrk envelopes/collection.lsrk envelopes/body.lsrk envelopes/generate.lsrk,Generates collection and paging digests operations fields and body projections. Native build job.
-plan/build/digest.rs,75,src,partial,2,schema/hash.lsrk,domain hash only
-plan/build/rows.rs,139,src,untouched,0,,schema group
-plan/src/asm.rs,299,src,untouched,0,,code group
-plan/src/builder.rs,1488,src,untouched,0,,builder group
-plan/src/bytecode.rs,398,src,partial,2,code/bytecode.lsrk,stdlib predicates and binary operators
-plan/src/bytes.rs,284,src,complete,3,types.lsrk reader.lsrk writer.lsrk,Reader and Sticky on both targets. Owned string reads and Writer on native.
-plan/src/collection.rs,1262,src,untouched,0,,collection group
-plan/src/collection/account.rs,510,src,untouched,0,,account group
-plan/src/collection/body.rs,338,src,untouched,0,,collection group
-plan/src/collection/paging.rs,178,src,untouched,0,,account group
-plan/src/collection/write_sites.rs,110,src,untouched,0,,collection group
-plan/src/components.rs,245,src,untouched,0,,semantics group
-plan/src/entry.rs,13,src,complete,3,entry.lsrk,ASCII implies valid UTF-8. 10521 matched per target.
-plan/src/i18n.rs,674,src,untouched,0,,texts group
-plan/src/launch_set.rs,735,src,untouched,0,,launch group
-plan/src/lib.rs,1500,src,partial,1,types.lsrk,ID and span types plus errors and CodeError::at. Rust retains Plan semantics and APIs.
-plan/src/mismatch.rs,86,src,untouched,0,,values group
-plan/src/page.rs,224,src,partial,2,values/page.lsrk,canonical bits and background
-plan/src/pool.rs,248,src,complete,3,types.lsrk reader.lsrk writer.lsrk debug.lsrk pool.lsrk,Native K lent and owned strings. Cache identity uses session keys. Includes the four embedded tests.
-plan/src/shared.rs,345,src,untouched,0,,values group
-plan/src/strings.rs,325,src,partial,2,texts/hour.lsrk,hour_cycle only
-plan/src/surface_arguments.rs,295,src,untouched,0,,texts group
-plan/src/units.rs,67,src,untouched,0,,account group
-plan/src/unsettled.rs,239,src,untouched,0,,code group
-plan/src/value.rs,1033,src,untouched,0,,values group
-plan/tests/collection.rs,1495,test,untouched,0,,collection_tests group
-plan/tests/collection/projected_order.rs,140,test,untouched,0,,collection_tests group
-plan/tests/collection_add_id.rs,315,test,untouched,0,,collection_tests group
-plan/tests/collection_allocation.rs,201,test,untouched,0,,collection_tests group
-plan/tests/digest.rs,117,test,untouched,0,,schema group
-plan/tests/format.rs,1498,test,untouched,0,,Format group. Reader count and text vectors alone do not replay this file.
-plan/tests/launch_set.rs,1337,test,untouched,0,,launch group
-plan/tests/list_maxima.rs,105,test,untouched,0,,format group
-plan/tests/query.rs,243,test,untouched,0,,format group
-plan/tests/served_extended.rs,199,test,untouched,0,,collection_tests group
-plan/tests/support/collection_symbols.rs,15,test,untouched,0,,format group
+plan/src/entry.rs,12,src,complete,3,entry.lsrk,ASCII implies valid UTF-8. 10521 matched per target.
+plan/src/bytes.rs,283,src,complete,3,types.lsrk reader.lsrk writer.lsrk,Reader and Sticky on both targets. Owned string reads and Writer on native.
+plan/src/pool.rs,247,src,complete,3,types.lsrk reader.lsrk writer.lsrk debug.lsrk pool.lsrk,Native K lent and owned strings. Cache identity uses session keys. Includes the four embedded tests.

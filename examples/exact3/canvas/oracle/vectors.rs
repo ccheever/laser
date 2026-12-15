@@ -1,3 +1,6 @@
+include!("layout.rs");
+include!("colors.rs");
+include!("pixels.rs");
 include!("curves.rs");
 include!("fonts.rs");
 include!("images.rs");
@@ -23,13 +26,21 @@ fn scan(b: &[u8]) {
     emit("scan", b, &[draws_text(b) as u8]);
 }
 fn main() {
+    layouts();
+    list_api();
+    colors();
     curves();
     svg_inputs();
     fonts();
+    text_settings();
     image_traces();
     record_cases();
+    detached_paths();
+    objects();
     outlines();
     values();
+    pixels();
+    measured();
     lists();
     seam();
     exact_canvas::color::link_wide();
@@ -38,6 +49,7 @@ fn main() {
         "/tests/cases.txt"
     ))) {
         for list in lists {
+            layout(&list,8,512);
             scan(&list)
         }
     }
@@ -76,10 +88,15 @@ fn main() {
 fn structural(b: &[u8], initial: &[u32]) {
     let mut ids = initial.to_vec();
     let result = check(b, &mut ids);
-    let mut answer = vec![initial.len() as u8];
+    let mut answer = vec![u8::try_from(initial.len()).expect("length exceeds u8")];
     for id in initial {
         answer.extend(id.to_le_bytes());
     }
+    let message = result
+        .as_ref()
+        .err()
+        .map(|e| e.0.as_bytes().to_vec())
+        .unwrap_or_default();
     let count = match result {
         Ok(n) => n as u32,
         Err(e) => {
@@ -116,9 +133,60 @@ fn structural(b: &[u8], initial: &[u32]) {
     for id in ids {
         answer.extend(id.to_le_bytes());
     }
+    blob(&mut answer, &message);
+    match records(b) {
+        Ok(records) => {
+            answer.push(0);
+            for r in records {
+                answer.extend((r.op as u32).to_le_bytes());
+                answer.extend((u32::try_from(r.len()).expect("length exceeds u32")).to_le_bytes());
+            }
+        }
+        Err(e) => {
+            answer.push(1);
+            answer.extend(e.0.as_bytes());
+        }
+    }
     emit("list", b, &answer);
 }
 fn lists() {
+    for (code, n) in [
+        (99, 0),
+        (1, 1),
+        (41, 2),
+        (70, 0),
+        (71, 9),
+        (90, u32::MAX),
+        (61, u32::MAX),
+    ] {
+        let mut b = Writer::new().finish();
+        b.extend(u32::to_le_bytes(code));
+        b.extend(u32::to_le_bytes(n));
+        structural(&b, &[]);
+    }
+    for v in [0u32, 2, u32::MAX] {
+        let mut b = Writer::new().finish();
+        b[4..].copy_from_slice(&v.to_le_bytes());
+        structural(&b, &[]);
+    }
+    for (op, values) in [
+        (Op::LineCap, vec![-0.25]),
+        (Op::Composite, vec![26.]),
+        (Op::ImageSmoothing, vec![0., 3.]),
+        (Op::Image, vec![]),
+        (Op::LineJoin, vec![f64::NAN]),
+        (Op::ShadowBlur, vec![f64::NEG_INFINITY]),
+        (Op::Pattern, vec![0., 5., 4.]),
+        (Op::FillGradient, vec![1.25]),
+        (Op::StrokePattern, vec![-1.]),
+        (Op::Pattern, vec![1., 3., 0.]),
+        (Op::LineTo, vec![12., f64::INFINITY]),
+    ] {
+        let mut w = Writer::new();
+        w.op(Op::Image, &[5.]);
+        w.op(op, &values);
+        structural(&w.finish(), &[]);
+    }
     let bad_cases = include!(env!("BAD_CASES"));
     for (ops, seed_ids) in bad_cases {
         let mut w = Writer::new();
@@ -144,7 +212,8 @@ fn lists() {
     for code in 0..90 {
         if let Some(op) = Op::from_code(code) {
             let mut w = Writer::new();
-            w.op(op, &vec![1.; op.arity().unwrap_or(0)]);
+            let values: Vec<_> = (0..op.arity().unwrap_or(0)).map(|i| (i+1) as f64).collect();
+            w.op(op, &values);
             let data = w.finish();
             structural(&data, &[1]);
             emit("write", &data[8..], &data);
@@ -152,7 +221,7 @@ fn lists() {
     }
 }
 fn blob(a: &mut Vec<u8>, b: &[u8]) {
-    a.extend((b.len() as u32).to_le_bytes());
+    a.extend((u32::try_from(b.len()).expect("length exceeds u32")).to_le_bytes());
     a.extend(b);
 }
 fn seam() {
@@ -163,7 +232,7 @@ fn seam() {
         r#"{"lists":[],"frame":false,"error":null,"notes":["n"]}"#.to_owned(),
     ];
     for error in [
-        "😀",
+        "😀", "界",
         r"\ud83d\ud83d",
         r"\ud83d\u0001 tail",
         r"\ud83dA",
@@ -184,6 +253,7 @@ fn seam() {
         "{ \"frame\":}",
         "{\"f\":1}",
         r#"{"error":"\u0"}"#,
+        r#"{"error":"\u0099"#,
         r#"{"error":"\uXXXX"}"#,
         r#"{"notes":["a" "b"]}"#,
         r#"{"notes":["a"],"notes":["b","😀"]}"#,
@@ -219,11 +289,11 @@ fn seam() {
                 } else {
                     a.extend(u32::MAX.to_le_bytes());
                 }
-                a.extend((r.lists.len() as u32).to_le_bytes());
+                a.extend((u32::try_from(r.lists.len()).expect("length exceeds u32")).to_le_bytes());
                 for list in r.lists {
                     blob(&mut a, &list);
                 }
-                a.extend((r.notes.len() as u32).to_le_bytes());
+                a.extend((u32::try_from(r.notes.len()).expect("length exceeds u32")).to_le_bytes());
                 for note in r.notes {
                     blob(&mut a, note.as_bytes());
                 }
@@ -232,7 +302,7 @@ fn seam() {
         emit("reply", s.as_bytes(), &a);
     }
     for s in [
-        "", "YWI", "A", "AA", "==", "A=B=C=D", "AAECAw==", "/+/+", "!", "é",
+        "", "9999", "09", "YWI", "A", "AA", "==", "A=B=C=D", "AAECAw==", "/+/+", "!", "é",
     ] {
         let a = base64_decode(s)
             .map(|b| [vec![0], b].concat())

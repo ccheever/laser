@@ -37,13 +37,40 @@ pub fn idp_register(edit ranges: Slice[u32], names, producer: Slice[u8]) -> u32:
 		return next
 	return 0
 
-// Record slots contain id, opacity, canonical owner offset and size.
+// Sparse 24-bit radix index. Each zero-filled page has 256 words.
+// Branches store page offsets, leaves store slot+1. Only the root is
+// at offset zero, so an absent branch or leaf needs no extra bitmap.
 @export_abi
-pub fn idp_get(rows: Slice[u32], id: u32) -> u32:
-	let n=rows.len/4
-	for i in 0..<n:
-		if rows.at(i*4)==id: return i
-	return 4294967295
+pub fn idp_index_credit(index: Slice[u32], id: u32) -> u32:
+	if index.len==0: return 768
+	let middle=index.at(id>>16)
+	if middle==0: return index.len+512
+	if index.at(middle+((id>>8)&255))==0: return index.len+256
+	return index.len
+
+@export_abi
+pub fn idp_index(edit index: Slice[u32], previous, id, slot: u32) -> u32:
+	var free=previous
+	if free==0: free=256
+	let high=id>>16
+	if index.at(high)==0:
+		index[high]=free
+		free+=256
+	let mid=index.at(high)+((id>>8)&255)
+	if index.at(mid)==0:
+		index[mid]=free
+		free+=256
+	index[index.at(mid)+(id&255)]=slot+1
+	return free
+
+@export_abi
+pub fn idp_get(index: Slice[u32], id: u32) -> u32:
+	if id>idp_max_object_id or index.len==0: return 4294967295
+	let middle=index.at(id>>16)
+	if middle==0: return 4294967295
+	let leaf=index.at(middle+((id>>8)&255))
+	if leaf==0: return 4294967295
+	return index.at(leaf+(id&255))-%1
 
 fn idp_compare(rows: Slice[u32], keys: Slice[u8], a, b: u32) -> i32:
 	let x=rows.at(a*4+2)
@@ -56,3 +83,81 @@ fn idp_compare(rows: Slice[u32], keys: Slice[u8], a, b: u32) -> i32:
 		if keys.at(x+j)>keys.at(y+j): return 1
 	if n<m: return -1
 	return 0
+
+// Owner keys sort by the enum discriminant, then by two unsigned words
+// and the borrowed instance bytes. No key outlives its caller's loan.
+@export_abi
+pub fn idp_matches(kind, a, b: u32, key: Slice[u8], other, x, y: u32, bytes: Slice[u8]) -> bool:
+	if kind!=other or a!=x or b!=y or key.len!=bytes.len: return false
+	return idp_equal(bytes:, start: 0, key:)
+
+@export_abi
+pub fn idp_record(edit row: Slice[u32], edit dst: Slice[u8], start, id, kind, a, b: u32, key: Slice[u8], opaque: bool) -> u32:
+	if row.len<4 or dst.len<9 or key.len>dst.len-9: return 0
+	dst[0]=as_u8(kind)
+	for i in 0..<4:
+		let shift=(3-i)*8
+		dst[i+1]=as_u8((a>>shift)&255)
+		dst[i+5]=as_u8((b>>shift)&255)
+	for i in 0..<key.len:
+		dst[i+9]=key.at(i)
+	row[0]=id
+	row[1]=0
+	if opaque: row[1]=1
+	row[2]=start
+	row[3]=9+key.len
+	return 9+key.len
+
+// Stop at the next owner for the host predicate. A true completion
+// ends traversal. A false completion resumes at the following slot.
+@export_abi
+pub fn idp_translucent(rows: Slice[u32], first: u32) -> u32:
+	let n=rows.len/4
+	for i in first..<n:
+		if rows.at(i*4+1)==0: return i
+	return n
+
+// The four lengths are the published prefixes, independent of storage
+// capacity. An unsuccessful transaction leaves every prefix unchanged.
+@export_abi
+pub fn idp_table_new() -> IdpTable:
+	return IdpTable(ranges: 0, names: 0, rows: 0, keys: 0)
+
+@export_abi
+pub fn idp_table_credit(t: IdpTable, producer: bool, bytes: u32, accepted: bool) -> IdpTable:
+	if not accepted: return t
+	var r=t
+	if producer:
+		if t.ranges>4294967290 or bytes>4294967295-t.names: return t
+		r.ranges+=5
+		r.names+=bytes
+	else:
+		if t.rows>4294967291 or as_u64(t.keys)+9+as_u64(bytes)>4294967295: return t
+		r.rows+=4
+		r.keys+=9+bytes
+	return r
+
+@export_abi
+pub fn idp_table_reserve(edit ranges: Slice[u32], edit names: Slice[u8], producer: Slice[u8], base, capacity, start: u32) -> IdpError:
+	let status=idp_reserve(edit ranges:, base:, capacity:, start:, size: producer.len)
+	if status==0:
+		let end=idp_copy(src: producer, edit dst: names, start:)
+	return idp_result(code: status, producer_size: producer.len)
+
+@export_abi
+pub fn idp_table_add(edit ranges: Slice[u32], names, producer: Slice[u8], edit row: Slice[u32], edit dst: Slice[u8], start, kind, a, b: u32, key: Slice[u8], opaque: bool) -> IdpError:
+	if row.len<4 or dst.len<9 or key.len>dst.len-9: return idp_registration(id: 0, size: producer.len)
+	let id=idp_register(edit ranges:, names:, producer:)
+	if id!=0:
+		let size=idp_record(edit row:, edit dst:, start:, id:, kind:, a:, b:, key:, opaque:)
+	return idp_registration(id:, size: producer.len)
+
+@export_abi
+pub fn idp_predicate(rows: Slice[u32], previous: IdpPredicate, matched: bool) -> IdpPredicate:
+	var first: u32=0
+	if previous.request==1:
+		if matched: return IdpPredicate(request: 2, slot: previous.slot)
+		first=previous.slot+1
+	let slot=idp_translucent(rows:, first:)
+	if slot==rows.len/4: return IdpPredicate(request: 0, slot:)
+	return IdpPredicate(request: 1, slot:)

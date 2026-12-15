@@ -25,7 +25,10 @@ pub fn gr_next(src: Slice[u8], at: u32, suffix, unchecked: bool) -> GrSpan:
 	if src.len-at<7: return p
 	p.body=at+7
 	let n=src.read_u32_le(at+3)
-	if n>src.len-p.body: return p
+	if n>src.len-p.body:
+		p.detail=3
+		p.at=at+3
+		return p
 	p.end=p.body+n
 	if p.tag==255:
 		if p.end!=src.len and not suffix:
@@ -57,10 +60,10 @@ pub fn gr_envelope(src: Slice[u8]) -> u32:
 	return 905
 
 @export_abi
-pub fn gr_count(count: u32, left, least: u64) -> u32:
+pub fn gr_count(count, left, least: u64) -> u32:
 	if count==0: return 0
 	if least==0: return 956
-	if as_u64(count)>left/least: return 929
+	if count>4294967295 or count>left/least: return 929
 	return 0
 
 @export_abi
@@ -115,7 +118,7 @@ pub fn gr_frame_data(src: Slice[u8], tag: u32, tick: u64, contacts: bool) -> GrF
 	if src.len<12: return frame
 	frame.ordinal=src.read_u64_le(0)
 	let n=src.read_u32_le(8)
-	let code=gr_count(count: n, left: as_u64(src.len-12), least: 17)
+	let code=gr_count(count: as_u64(n), left: as_u64(src.len-12), least: 17)
 	if code!=0:
 		frame.code=code
 		frame.at=8
@@ -220,3 +223,135 @@ pub fn gr_structure(src: Slice[u8]) -> u32:
 	if order!=0: return order
 	if anchors!=(end-start)/every: return 921
 	return 0
+
+// Cursor over the canonical part order. A frame request uses tag 21
+// as a placeholder. The tag in its GrFrameView is the actual wire tag.
+@export_abi
+pub fn gr_emit_start() -> GrEmit:
+	return GrEmit(tag: 1, required: 1, record_index: 0, frame: 0, save: 0, stage: 0)
+
+@export_abi
+pub fn gr_emit_next(s: GrEmit, c: GrCapsule, frames: u32, hashed, emitted: bool) -> GrEmit:
+	var q=s
+	if s.tag==0: return q
+	if s.stage==0:
+		if s.tag<13:
+			q.tag=s.tag+1
+			if q.tag==12 and c.saved==0: q.tag=13
+			return q
+		q.stage=1
+	else if s.stage==1:
+		if s.tag==21: q.frame=s.frame+1
+		if s.tag<=21 and q.frame<frames:
+			q.tag=21
+			return q
+		if s.tag<23 and hashed:
+			q.tag=23
+			return q
+		if s.tag<24 and emitted:
+			q.tag=24
+			return q
+		if s.tag<25 and hashed:
+			q.tag=25
+			return q
+		q.record_index=s.record_index+1
+		q.frame=0
+	else if s.tag==30:
+		q.save=s.save+1
+	if q.record_index<c.records:
+		q.tag=20
+	else if q.save<c.checkpoints:
+		q.stage=2
+		q.tag=30
+		q.required=0
+	else if q.stage<3 and c.crashed!=0:
+		q.stage=3
+		q.tag=41
+		q.required=1
+	else if q.stage<4 and c.pending!=0:
+		q.stage=4
+		q.tag=40
+		q.required=0
+	else:
+		q.tag=0
+	return q
+
+@export_abi
+pub fn gr_frame_open(src: Slice[u8], trust: bool) -> GrFrame:
+	var f=GrFrame(ordinal: 0, events: 0, code: 901, at: src.len)
+	if src.len<12: return f
+	f.ordinal=src.read_u64_le(0)
+	f.events=src.read_u32_le(8)
+	f.at=8
+	f.code=0
+	if not trust: f.code=gr_count(count: as_u64(f.events), left: as_u64(src.len-12), least: 17)
+	return f
+
+@export_abi
+pub fn gr_wire_end(last: u32, trailing: bool) -> u32:
+	if last!=255 and not trailing: return 905
+	return 0
+
+@export_abi
+pub fn gr_header_at(s: GrParts, index: u32) -> u32:
+	if index>=12: return 0
+	var tag=index+1
+	if tag==12: tag=13
+	if (s.headers&(as_u32(1)<<tag))==0: return tag+65536
+	return tag
+
+// Only handles move, never checkpoint bytes. Count actual comparisons
+// separately from appends so the original bounded-work tests can observe
+// every merge. Equal keys are refused after the whole table is sorted.
+@export_abi
+pub fn gr_checkpoints(ticks: Slice[u64], edit order: Slice[u32], edit work: Slice[u32]) -> GrCheckpoints:
+	var q=GrCheckpoints(code: GD_NONE, comparisons: 0)
+	let n=ticks.len
+	if n>order.len or n>work.len: return q
+	for i in 0..<n:
+		order[i]=i
+	var width: u32=1
+	for pass in 0..<32:
+		if width>=n: break
+		var first: u32=0
+		for run in 0..<n:
+			if first>=n: break
+			var mid=n
+			if width<n-first: mid=first+width
+			var last=n
+			if width<n-mid: last=mid+width
+			var a=first
+			var b=mid
+			let stop=last
+			for i in first..<stop:
+				var take=b==last
+				if a<mid and b<last:
+					take=ticks[order[a]]<=ticks[order[b]]
+					q.comparisons=q.comparisons+1
+				if take:
+					work[i]=order[a]
+					a+=1
+				else:
+					work[i]=order[b]
+					b+=1
+			first=last
+		for i in 0..<n:
+			order[i]=work[i]
+		if width>=n-width: break
+		width=width*2
+	q.code=0
+	for i in 1..<n:
+		if ticks[order[i-1]]==ticks[order[i]]: q.code=910
+	return q
+
+// Host lengths arrive at full width. No borrowed slice is formed before
+// the capsule size check. Internal counts are carried as u32 on both ABIs.
+@export_abi
+pub fn gr_binary_gate(length: u64) -> u32:
+	if length>GR_MAX_CAPSULE_BYTES: return 900
+	return 0
+
+@export_abi
+pub fn gr_length(length: u64) -> GrToken:
+	if length>4294967295: return GrToken(code: 929, written: 0, at: 0)
+	return GrToken(code: 0, written: as_u32(length), at: 0)

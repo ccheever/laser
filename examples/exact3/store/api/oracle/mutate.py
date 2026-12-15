@@ -6,10 +6,15 @@ mutant = Path(id+'_mutant.lsrk')
 results = []
 for line in (Path(directory)/'oracle/mutations.tsv').read_text().splitlines():
     name, before, after = line.split('\t')
+    before = before.replace(r"\n","\n").replace(r"\t","\t")
     assert src.count(before)==1,(name,src.count(before))
+    after = after.replace(r"\n","\n").replace(r"\t","\t")
     mutant.write_text(src.replace(before,after))
-    proc = subprocess.run([os.environ['LASER'],'test',str(mutant),'--target=native64','--json'],capture_output=True,text=True)
-    Path(id+'-'+name+'.log').write_text(proc.stdout+proc.stderr)
+    proc = subprocess.run([sys.executable, str(Path(__file__).with_name('limit.py')), '60',
+                           os.environ['LASER'],'test',str(mutant),'--target=native64','--json'],capture_output=True,text=True)
+    Path(id+'-mutation-'+name+'.log').write_text(proc.stdout+proc.stderr)
+    if proc.returncode == 124:
+        raise RuntimeError(f"mutant {name} exceeded 60 seconds")
     try:
         result=json.loads(proc.stdout)
     except ValueError:

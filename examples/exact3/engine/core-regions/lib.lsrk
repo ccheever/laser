@@ -43,7 +43,7 @@ pub fn cr_typed(tag: u32, bits: u64, text: Slice[u8], edit dst: Slice[u8]) -> i6
 pub fn cr_numbered(data: Slice[u8], offset: u32, kept: bool, edit slots: Slice[u64], edit dst: Slice[u8]) -> i64:
 	if offset>data.len or not plan_utf8(data:, offset:, len: data.len-offset): return -1
 	var start=offset
-	var ordinal: u32=0
+	var ordinal: u64=0
 	if kept and offset<data.len and data[offset]==100:
 		for i in offset+1..<data.len:
 			if data[i]!=58: continue
@@ -51,28 +51,84 @@ pub fn cr_numbered(data: Slice[u8], offset: u32, kept: bool, edit slots: Slice[u
 			let digits=tail.take(i-offset-1)
 			var n: FixedArray[u64, 1]=fixed_new()
 			if base_integer(s: digits, is_signed: false, edit dst: n.as_mut_slice())==0:
-				if n[0]>=4294967295: return -1
-				ordinal=as_u32(n[0])
+				if n[0]==18446744073709551615: return -4
+				ordinal=n[0]
 				start=i+1
 			break
 	let len=data.len-start
-	let old=base_map_bytes(edit slots:, data:, at: start, n: len, op: 0, value: 0)
-	if (old>>32)>1: return -1
-	let prior=as_u32(old)
-	if prior==CR_NONE: return -1
-	var next=prior+1
+	// One offset/length and one full-width counter per bucket. Zero
+	// marks an empty bucket. Published counters start at one.
+	if slots.len%2!=0: return -1
+	if slots.len==0: return -3
+	let refkey=(as_u64(len)<<32)|as_u64(start)
+	var hash: u64=0xcbf29ce484222325
+	for i in start..<data.len:
+		hash=(hash^as_u64(data[i]))*%0x100000001b3
+	let cap=slots.len/2
+	var at=as_u32(hash%as_u64(cap))*2
+	var found=false
+	for step in 0..<cap:
+		if slots[at+1]==0 or base_key_equal(a: slots[at], b: refkey, bytes: true, data:):
+			found=true
+			break
+		at+=2
+		if at==slots.len: at=0
+	if not found: return -3
+	let prior=slots[at+1]
+	var next: u64=0
 	var size: u64=0
 	if kept:
 		if prior>ordinal: return 0
 		next=ordinal+1
 	else:
+		if prior==18446744073709551615: return -4
+		next=prior+1
 		if prior!=0:
 			size=num_byte(edit dst:, pos: 0, c: 100)
-			size=num_unsigned(edit dst:, pos: size, v: as_u64(prior))
+			size=num_unsigned(edit dst:, pos: size, v: prior)
 			size=num_byte(edit dst:, pos: size, c: 58)
 		let key=data.tail(start)
 		size=num_bytes(edit dst:, pos: size, s: key)
 		if size>as_u64(dst.len): return -3
-	let changed=base_map_bytes(edit slots:, data:, at: start, n: len, op: 1, value: next)
-	if (changed>>32)>2: return -3
+	slots[at]=refkey
+	slots[at+1]=next
 	return as_i64(size)
+
+// Snapshots are ordered cell ids from Scope::reads. A nested evaluation
+// owns its reads even when a cell also belongs to the suspended caller.
+// Restore the union before exposing either success or a trap. Cache hits
+// replay the same snapshot against a new caller.
+@export_abi
+pub fn cr_merge_reads(prior, mine: Slice[u64], edit merged: Slice[u64]) -> u32:
+	facets fuel
+	var i: u32=0
+	var j: u32=0
+	var n: u32=0
+	while i<prior.len or j<mine.len:
+		if n>=merged.len: return CR_NONE
+		if j==mine.len or (i<prior.len and prior[i]<mine[j]):
+			merged[n]=prior[i]
+			i+=1
+		else:
+			if i<prior.len and prior[i]==mine[j]: i+=1
+			merged[n]=mine[j]
+			j+=1
+		n+=1
+	return n
+
+// No cache write on failure. Bits 0 and 1 request restoration and
+// publication respectively. Some scopes never record subscriptions.
+@export_abi
+pub fn cr_read_reply(suspended, active, succeeded: bool) -> u32:
+	var op: u32=0
+	if suspended and active: op=1
+	if succeeded: op=op+2
+	return op
+
+// Projected tables and byte buffers have a u32 element count on both
+// targets. Validate the full extent before allocating or narrowing.
+@export_abi
+pub fn cr_extent(count: u64, stride, extra: u32) -> i64:
+	if stride==0: return -1
+	if count>as_u64((CR_NONE-extra)/stride): return -1
+	return as_i64(as_u32(count)*stride+extra)

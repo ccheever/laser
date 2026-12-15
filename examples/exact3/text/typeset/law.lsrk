@@ -1,5 +1,11 @@
 fn typeset_problem(code, number, a, b, c, d: u32) -> TypesetProblem:
-	return TypesetProblem(code:, number:, a:, b:, c:, d:)
+	return TypesetProblem(code:, number:, a: as_u64(a), b: as_u64(b), c:, d:)
+
+fn typeset_pair(v: Slice[u32], code, number, index, c, d: u32) -> TypesetProblem:
+	return TypesetProblem(code:, number:, a: typeset_full(v:, i: index), b: typeset_full(v:, i: index+1), c:, d:)
+
+fn typeset_interval(v: Slice[u32], code, number, index: u32) -> TypesetProblem:
+	return TypesetProblem(code:, number:, a: typeset_full(v:, i: index), b: 0, c: 0, d: 0)
 
 fn typeset_at(code, number, a: u32) -> TypesetProblem:
 	return typeset_problem(code:, number:, a:, b: 0, c: 0, d: 0)
@@ -15,17 +21,17 @@ fn typeset_ranges(v: Slice[u32], l, first, end, number: u32, edit work: Slice[u3
 	for j in 0..<total:
 		let p=ranges+10*j
 		let before=v[p+7]
-		if before<previous or before>count: return typeset_at(code: 6, number:, a: 0)
+		if typeset_high(v:, i: p+7)!=0 or before<previous or before>count: return typeset_at(code: 6, number:, a: 0)
 		if before>previous: pen=typeset_pen(v:, g: glyphs+5*(before-1))
 		let left=pen+typeset_raw(v[p+8])
 		if typeset_away(x: typeset_raw(v[p+4]), y: left) or typeset_away(x: typeset_raw(v[p+6]), y: typeset_raw(v[p+9])):
-			if v[p+3]==9: return typeset_at(code: 7, number:, a: v[p])
-			return typeset_at(code: 8, number:, a: v[p])
+			if v[p+3]==9: return typeset_interval(v:, code: 7, number:, index: p)
+			return typeset_interval(v:, code: 8, number:, index: p)
 		previous=before
 		pen=i32_to_f64(typeset_add(x: v[p+4], y: v[p+6]))
 		work[2*j]=v[p]
 		work[2*j+1]=p
-	let _=typeset_sort(edit work:, n: total)
+	let _=typeset_sort(v:, edit work:, n: total, wide: v[0]>=2)
 	var seen=0
 	var i=first
 	while i<end:
@@ -34,14 +40,15 @@ fn typeset_ranges(v: Slice[u32], l, first, end, number: u32, edit work: Slice[u3
 		if v[i+1]<v[i+2] and typeset_alone(kind:, c: ch):
 			if seen>=total: return typeset_at(code: 9, number:, a: v[i])
 			let p=work[2*seen+1]
-			let wrong=v[p]!=v[i] or v[p+1]!=v[i+1] or v[p+2]!=v[i+2] or v[p+3]!=ch
+			let wide=typeset_high(v:, i: p)!=0 or typeset_high(v:, i: p+1)!=0 or typeset_high(v:, i: p+2)!=0
+			let wrong=wide or v[p]!=v[i] or v[p+1]!=v[i+1] or v[p+2]!=v[i+2] or v[p+3]!=ch
 			let width=as_i32(v[p+6])
 			let below=v[l+9]==0 and v[l+8]==0 and v[p+5]!=v[l+5]
 			if wrong or width<0 or (kind!=2 and width!=0) or below:
 				return typeset_at(code: 10, number:, a: v[i])
 			seen+=1
 		i+=6
-	if seen<total: return typeset_at(code: 11, number:, a: work[2*seen])
+	if seen<total: return typeset_interval(v:, code: 11, number:, index: work[2*seen+1])
 	return typeset_at(code: 0, number:, a: 0)
 
 fn typeset_holder(work: Slice[u32], n, start: u32) -> u32:
@@ -88,6 +95,8 @@ fn typeset_coverage(v: Slice[u32], l, first, end, number, n: u32, edit work: Sli
 		let ch=v[i+5]
 		let kind=v[i+3]
 		let alone=typeset_alone(kind:, c: ch)
+		if v[i+4]==0xffffffff and (i>=blank or (ch==32 and i==leading)):
+			return typeset_at(code: 28, number:, a: (i-4)/6)
 		let trailing=i>=blank and v[i+4]<=2
 		let removed=ch==32 and (i<leading or trailing)
 		let either=i<leading and v[1]!=0
@@ -122,8 +131,8 @@ fn typeset_glyphs(v: Slice[u32], l, first, end, number, size: u32, one_way: bool
 			return typeset_problem(code: 13, number:, a: cluster, b: v[g+3], c: 0, d: 0)
 		if cluster<v[l] or cluster>=v[l+1]:
 			return typeset_problem(code: 14, number:, a: cluster, b: v[l], c: v[l+1], d: 0)
-		if a<v[l+2] or b>v[l+3] or a>=b:
-			return typeset_problem(code: 15, number:, a:, b:, c: v[l+2], d: v[l+3])
+		if typeset_high(v:, i: g+1)!=0 or typeset_high(v:, i: g+2)!=0 or a<v[l+2] or b>v[l+3] or a>=b:
+			return typeset_pair(v:, code: 15, number:, index: g+1, c: v[l+2], d: v[l+3])
 		let idx=typeset_index(v:, byte: cluster)
 		if idx>=end or v[idx]!=cluster or v[idx+1]!=a:
 			return typeset_problem(code: 16, number:, a: cluster, b: a, c: b, d: 0)
@@ -139,7 +148,7 @@ fn typeset_glyphs(v: Slice[u32], l, first, end, number, size: u32, one_way: bool
 		for j in 1..<n:
 			if work[2*j-1]>work[2*j]: return typeset_at(code: 19, number:, a: n)
 	if disc and not hyphen: return typeset_at(code: 20, number:, a: byte)
-	let _=typeset_sort(edit work:, n:)
+	let _=typeset_sort(v:, edit work:, n:, wide: false)
 	for j in 1..<n:
 		let k=2*j
 		if work[k-1]>work[k]:
@@ -149,8 +158,13 @@ fn typeset_glyphs(v: Slice[u32], l, first, end, number, size: u32, one_way: bool
 fn typeset_check(text: Slice[u8], v: Slice[u32], edit work: Slice[u32]) -> TypesetProblem:
 	facets no_gc, fuel
 	let invalid=typeset_at(code: 26, number: 0, a: 0)
-	if v.len<4 or v[2]>(v.len-4)/6: return invalid
-	var one_way=v[0]==0
+	if v.len<4 or v[0]>3: return invalid
+	var size=v.len
+	if v[0]>=2:
+		if v.len%2!=0 or v.len<8: return invalid
+		size=v.len/2
+	if v[2]>(size-4)/6: return invalid
+	var one_way=(v[0]&1)==0
 	var pos=0
 	let cells=v[2]
 	for j in 0..<cells:
@@ -166,16 +180,16 @@ fn typeset_check(text: Slice[u8], v: Slice[u32], edit work: Slice[u32]) -> Types
 	var source_end=0
 	let lines=v[3]
 	for number in 0..<lines:
-		if v.len-l<15: return invalid
+		if size-l<15: return invalid
 		let glyphs=v[l+12]
 		let ranges=v[l+13]
 		let extent=15+as_u64(glyphs)*5+as_u64(ranges)*10
-		if extent>as_u64(v.len-l): return invalid
-		if glyphs>work.len/3 or ranges>work.len/2: return typeset_at(code: 27, number:, a: 0)
+		if extent>as_u64(size-l): return invalid
+		if glyphs>work.len/3 or ranges>work.len/3: return typeset_at(code: 27, number:, a: 0)
 		let a=v[l]
 		let b=v[l+1]
-		if a!=at or b<=at or b>text.len:
-			return typeset_problem(code: 1, number:, a:, b:, c: at, d: 0)
+		if typeset_high(v:, i: l)!=0 or typeset_high(v:, i: l+1)!=0 or a!=at or b<=at or b>text.len:
+			return typeset_pair(v:, code: 1, number:, index: l, c: at, d: 0)
 		at=b
 		if b<text.len and (text[b]&192)==128: return typeset_at(code: 2, number:, a: b)
 		if as_i32(v[l+5])>as_i32(v[l+6]) and v[l+8]==0: return typeset_at(code: 3, number:, a: 0)
@@ -183,8 +197,8 @@ fn typeset_check(text: Slice[u8], v: Slice[u32], edit work: Slice[u32]) -> Types
 		let end=typeset_index(v:, byte: b)
 		let source=v[first+1]
 		let last=v[end-4]
-		if v[l+2]!=source or v[l+3]!=last or source<source_end:
-			return typeset_problem(code: 4, number:, a: v[l+2], b: v[l+3], c: source, d: last)
+		if typeset_high(v:, i: l+2)!=0 or typeset_high(v:, i: l+3)!=0 or v[l+2]!=source or v[l+3]!=last or source<source_end:
+			return typeset_pair(v:, code: 4, number:, index: l+2, c: source, d: last)
 		source_end=last
 		var hard=false
 		var i=first
@@ -197,6 +211,6 @@ fn typeset_check(text: Slice[u8], v: Slice[u32], edit work: Slice[u32]) -> Types
 		let g=typeset_glyphs(v:, l:, first:, end:, number:, size: text.len, one_way:, edit work:)
 		if g.code!=0: return g
 		l+=as_u32(extent)
-	if l!=v.len: return invalid
+	if l!=size: return invalid
 	if at!=text.len: return typeset_problem(code: 25, number: 0, a: at, b: text.len, c: 0, d: 0)
 	return typeset_at(code: 0, number: 0, a: 0)

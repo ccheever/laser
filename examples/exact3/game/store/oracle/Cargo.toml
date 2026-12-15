@@ -19,3 +19,15 @@ codegen-units = 1
 [[bin]]
 name = "rounded-bench"
 path = "bench.rs"
+
+[[bin]]
+name = "store-generated"
+path = "generated.rs"
+
+[[bin]]
+name = "store-boundaries"
+path = "boundaries.rs"
+
+[[bin]]
+name = "store-groups"
+path = "scenarios.rs"

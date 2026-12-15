@@ -1,0 +1,25 @@
+// Cell order is signed lexicographic order, including the negative half.
+@export_abi
+pub fn co_part_cell(x, y: u32) -> u64:
+	facets no_gc
+	return (as_u64(x^0x80000000)<<32)|as_u64(y^0x80000000)
+
+@export_abi
+pub fn co_part_as_cell(bits: u64) -> u64:
+	facets no_gc
+	return bits^0x8000000080000000
+
+@export_abi
+pub fn co_part_index(i: u32) -> u64:
+	facets no_gc
+	return as_u64(i)
+
+@export_abi
+pub fn co_part_as_index(bits: u64) -> u32:
+	facets no_gc
+	return as_u32(bits)
+
+@export_abi
+pub fn co_part_bits(bits: u64) -> u64:
+	facets no_gc
+	return bits

@@ -1,7 +1,6 @@
-#!/bin/bash
-source "$LANE_ROOT/lane-env.sh"
+#!/usr/bin/env bash
 args=()
 for arg in "$@"; do
   if [[ $arg != -fuse-ld=lld ]]; then args+=("$arg"); fi
 done
-exec /usr/bin/clang -ffp-contract=off "${args[@]}"
+exec "${GA_CLANG:?set GA_CLANG}" -ffp-contract=off "${args[@]}"

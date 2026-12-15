@@ -8,3 +8,14 @@ fn ibx_compare(raw: Slice[u8], wide: bool, expected: Slice[u8], edit dst: Slice[
 	for i in 0..<end:
 		if dst[i]!=expected[i]: return false
 	return true
+
+// Exercise both sides of the default 64 KiB stack boundary and a
+// high-byte Latin-1 expansion at the last writable position.
+@export_abi
+pub fn test_ibx_stack_edge() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 131080]=fixed_new()
+	dst[0]=91
+	dst[65536]=93
+	let n=ibx_string(raw: b"\xff", wide: false, edit dst: dst.as_mut_slice(), start: 131073, limit: 131080)
+	return n==131080 and dst[0]==91 and dst[65536]==93 and dst[131073]==2 and dst[131078]==195 and dst[131079]==191

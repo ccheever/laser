@@ -1,0 +1,2 @@
+file	line	change	reason
+scroll.lsrk	85	h>0.0 to h>=0.0	On +0 the existing zero and written bits agree. A negative zero cannot survive addition of two margin values made from i32 units (zero converts to +0). NaNs fail either comparison.

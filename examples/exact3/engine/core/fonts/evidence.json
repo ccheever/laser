@@ -1,0 +1,706 @@
+{
+  "group": "fonts",
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "coverage_sha256": "19f341cd66594e5c633573bd4e41fc1846d3033a634e6c6f8bf17b244e0c9666",
+  "rungs": {
+    "1": [
+      {
+        "command": "$LASER verify replay.lsrk --target=native64 --lean --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER verify portable.lsrk --target=wasm32 --lean --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER build portable.lsrk --release --lean --target=wasm32 -o replay.wasm",
+        "exit": 0
+      },
+      {
+        "command": "$LASER verify unit.lsrk --target=native64 --lean --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER build unit.lsrk --release --lean --target=native64 --emit-abi native",
+        "exit": 0
+      }
+    ],
+    "2": [
+      {
+        "command": "cargo build --offline --locked --release -p exact-core --message-format=json",
+        "exit": 0
+      },
+      {
+        "command": "rustc --edition 2021 -O $CORE/fonts/oracle/unicode.rs",
+        "exit": 0
+      },
+      {
+        "command": "./unicode",
+        "exit": 0
+      },
+      {
+        "command": "rustc --edition 2021 -O -Cpanic=abort --extern exact_core=$CARGO_TARGET_DIR/release/libexact_core.rlib main.rs",
+        "exit": 0
+      },
+      {
+        "command": "./main",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test replay.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "node $CORE/oracle/group.mjs",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test fault.lsrk --target=native64",
+        "rejected": 76
+      }
+    ],
+    "3": [
+      {
+        "command": "bash $CORE/oracle/group_adapter.sh fonts",
+        "exit": 0
+      }
+    ]
+  },
+  "vectors": {
+    "caps": {
+      "bytes": 288,
+      "sha256": "1a106d0c552659d24d99ac8ae306eff33461c915202faf5a5680bd98e4c685ab"
+    },
+    "column": {
+      "bytes": 132,
+      "sha256": "20f271422f8e12f22361e297f3ef780bd9e1e4abd5ce29a94be95b1f8d0287c6"
+    },
+    "em": {
+      "bytes": 1440,
+      "sha256": "165b636fa896a8278d124c49222116818bf20906a3f8fa8d39fdc5499cbe96b6"
+    },
+    "extensions": {
+      "bytes": 17952,
+      "sha256": "419bced0bf1e64e74cb2eb4c0ffc1543c1fd62dc6da93ddf918af88204bee952"
+    },
+    "face": {
+      "bytes": 2048,
+      "sha256": "5334d084e1a601efa6f44afc59a165e40eaf4451bb0fd00d4579fcabd814673a"
+    },
+    "fraction": {
+      "bytes": 4450,
+      "sha256": "ad0cfb3f073ca1b73ca81ebd9b7e3428a413f4ccbbd79eab7492d10b21c8d85b"
+    },
+    "leading": {
+      "bytes": 2000,
+      "sha256": "807a603098c734884224b9493d843e6d7c09a751092553a312f3ab9d7da41e01"
+    },
+    "marks": {
+      "bytes": 16032,
+      "sha256": "330acb5f6cf24cb482beeba9691d660468740f37c1df3eaf3740968851e59bc2"
+    },
+    "named": {
+      "bytes": 16416,
+      "sha256": "20f084e31de985712914a2b5155cf954d1b7d2453ceb6cb91179330aaf841e1c"
+    },
+    "range": {
+      "bytes": 5640,
+      "sha256": "7849993154899cb8b67b62e4ffd51529f501d38072b59b9e0077f1d533a8146c"
+    },
+    "rows": {
+      "bytes": 1536,
+      "sha256": "978be3d88cb7b1edfd6a764493f90cf6f696ca52e357fa391654641d4a693bb6"
+    },
+    "schema": {
+      "bytes": 2406,
+      "sha256": "e974bce15850be33b304b7768e147bed4bae2db5deaf79e6be9dcd4cef418c2a"
+    },
+    "snap": {
+      "bytes": 768,
+      "sha256": "6b4da310dad182134aa2b0a22a4845a45e3f566499cb56a2a2e1a5476c089552"
+    },
+    "start": {
+      "bytes": 21504,
+      "sha256": "852e1a6079b64dcdce8eb2eaa41ffcdd2ed3873d1b2239f67e33b46ee54e8c1f"
+    },
+    "transform": {
+      "bytes": 1381,
+      "sha256": "117a3f0a56cc311416aa3b47ddaf412719c07160cb76a275dc7fbbcf6568afd9"
+    },
+    "values": {
+      "bytes": 38107,
+      "sha256": "25d0704d68286b469a4fb5ce1c125e351b9ac789b4ed4b31667e2208c6ad33d1"
+    },
+    "words": {
+      "bytes": 10082,
+      "sha256": "5c9e428f1b4023b8f0b6f02c450e6719a9e41ebe490742ce9897f2a3472e6d29"
+    }
+  },
+  "source": {
+    "files": [
+      "types",
+      "vendor/base/text",
+      "vendor/base/fields",
+      "vendor/base/radix",
+      "vendor/base/ascii",
+      "vendor/base/number",
+      "fonts/range",
+      "fonts/face",
+      "fonts/schema",
+      "fonts/named",
+      "fonts/typography",
+      "fonts/literal",
+      "fonts/value",
+      "fonts/held",
+      "fonts/start",
+      "fonts/extensions"
+    ],
+    "sha256": "30033c1e7e337b534a94881053b34f89098239767d2521b402e25771f4e79d15"
+  },
+  "tests": {
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "passed": 20,
+    "failed": 0
+  },
+  "native_only": [
+    "marks",
+    "mark_budget",
+    "visit",
+    "extensions",
+    "extension_budget"
+  ],
+  "lean": {
+    "native64": {
+      "approved": 936,
+      "residual": 457
+    },
+    "wasm32": {
+      "approved": 660,
+      "residual": 295
+    },
+    "production": {
+      "approved": 607,
+      "residual": 307
+    }
+  },
+  "wasm_tests": 15,
+  "mutations": [
+    [
+      "range",
+      "points>=0.0",
+      "points>0.0"
+    ],
+    [
+      "range",
+      "points<=CORE_FONT_SIZE_END",
+      "points<CORE_FONT_SIZE_END"
+    ],
+    [
+      "range",
+      "points*64.0+0.5",
+      "points*64.0"
+    ],
+    [
+      "range",
+      "if precise!=0:",
+      "if false:"
+    ],
+    [
+      "em",
+      "abs)*64.0",
+      "abs)*63.0"
+    ],
+    [
+      "em",
+      "f32_from_bits(size)*",
+      "f32_from_bits(size)+"
+    ],
+    [
+      "face",
+      "family>65535",
+      "family>=65535"
+    ],
+    [
+      "face",
+      "mask=mask|2",
+      "mask=mask|1"
+    ],
+    [
+      "face",
+      "n>dst.len: return 0xffffffff",
+      "n>=dst.len: return 0xffffffff"
+    ],
+    [
+      "face",
+      "family>>8",
+      "family>>7"
+    ],
+    [
+      "face",
+      "dark>>(i*8)",
+      "dark>>(i*7)"
+    ],
+    [
+      "schema",
+      "CORE_IOS_COLUMN: u32=1",
+      "CORE_IOS_COLUMN: u32=0"
+    ],
+    [
+      "named",
+      "id>=CORE_FONT_COUNT",
+      "id>CORE_FONT_COUNT"
+    ],
+    [
+      "named",
+      "id<CORE_RAMP_COUNT",
+      "id<=CORE_RAMP_COUNT"
+    ],
+    [
+      "named",
+      "(second-first)*t",
+      "(second-first)*1.0"
+    ],
+    [
+      "named",
+      "body/lo",
+      "lo/lo"
+    ],
+    [
+      "named",
+      "body/hi",
+      "hi/hi"
+    ],
+    [
+      "leading",
+      "kind==3",
+      "kind==2"
+    ],
+    [
+      "caps",
+      "cap<0x7f800000",
+      "cap<=0x7f800000"
+    ],
+    [
+      "transform",
+      "first=not word",
+      "first=false"
+    ],
+    [
+      "transform",
+      "upper: transform==1",
+      "upper: transform==2"
+    ],
+    [
+      "transform",
+      "if transform!=3:",
+      "if transform==3:"
+    ],
+    [
+      "rows",
+      "box_bits>>2",
+      "box_bits>>1"
+    ],
+    [
+      "rows",
+      "byte)))/255.0",
+      "byte)))/256.0"
+    ],
+    [
+      "words",
+      "let neg=s[0]==45",
+      "let neg=s[0]==43"
+    ],
+    [
+      "words",
+      "if digits==0:",
+      "if false:"
+    ],
+    [
+      "words",
+      "if value==0: return 0",
+      "if false: return 0"
+    ],
+    [
+      "words",
+      "(2147483647-d)/10",
+      "(2147483646-d)/10"
+    ],
+    [
+      "words",
+      "shift<0 or shift>9",
+      "shift<=0 or shift>9"
+    ],
+    [
+      "words",
+      "if axis<1:",
+      "if axis<2:"
+    ],
+    [
+      "words",
+      "fold: false)",
+      "fold: true)"
+    ],
+    [
+      "snap",
+      "index=15",
+      "index=14"
+    ],
+    [
+      "snap",
+      "code<=3: bits",
+      "code<3: bits"
+    ],
+    [
+      "values",
+      "if i==start: i+=1",
+      "if false: i+=1"
+    ],
+    [
+      "values",
+      "value.tag!=0",
+      "value.tag==0"
+    ],
+    [
+      "values",
+      "if tag==24: return core_style_none()",
+      "if false: return core_style_none()"
+    ],
+    [
+      "values",
+      "largest*scale<=",
+      "largest*scale<0.0 and largest*scale<="
+    ],
+    [
+      "values",
+      "(color<<8)|255",
+      "(color<<8)|254"
+    ],
+    [
+      "values",
+      "if h==16: return CORE_FONT_REFUSED",
+      "if false: return CORE_FONT_REFUSED"
+    ],
+    [
+      "values",
+      "core_style_keyword(700)",
+      "core_style_keyword(701)"
+    ],
+    [
+      "values",
+      "p==18 and bits<=1",
+      "p==18 and bits<1"
+    ],
+    [
+      "values",
+      "if p>=80 and p<=83: p=49",
+      "if p>=80 and p<=83: p=28"
+    ],
+    [
+      "fraction",
+      "not core_style_signed(p) and f32_from_bits(bits)<0.0",
+      "f32_from_bits(bits)<0.0"
+    ],
+    [
+      "marks",
+      "slot%64",
+      "slot%63"
+    ],
+    [
+      "marks",
+      "pages.at(mid)<page",
+      "pages.at(mid)>page"
+    ],
+    [
+      "marks",
+      "undo.push(slot)",
+      "undo.push(0)"
+    ],
+    [
+      "mark_budget",
+      "while pages.len>start:",
+      "while pages.len>start+1:"
+    ],
+    [
+      "mark_budget",
+      "if held.link==0:",
+      "if false:"
+    ],
+    [
+      "visit",
+      "visit.root_checks+=1",
+      "visit.root_checks+=0"
+    ],
+    [
+      "visit",
+      "marked=marked&~masks[page]",
+      "marked=marked"
+    ],
+    [
+      "visit",
+      "word&(word-1)",
+      "word&0"
+    ],
+    [
+      "start",
+      "if fields.len<9",
+      "if fields.len<=9"
+    ],
+    [
+      "start",
+      "if fields[4]!=0:",
+      "if true:"
+    ],
+    [
+      "start",
+      "(shorthand or fields[8]==0)",
+      "(shorthand and fields[8]==0)"
+    ],
+    [
+      "start",
+      "pitch/size",
+      "pitch/capped"
+    ],
+    [
+      "start",
+      "fields[2]&0xff9f",
+      "fields[2]&0xffdf"
+    ],
+    [
+      "column",
+      "return column<4",
+      "return column<=4"
+    ],
+    [
+      "column",
+      "kind==4: return 18",
+      "kind==4: return 2"
+    ],
+    [
+      "column",
+      "if tag==13: return (as_u64(2)",
+      "if tag==13: return (as_u64(1)"
+    ],
+    [
+      "extensions",
+      "entry.id&0x7fff",
+      "entry.id&0xffff"
+    ],
+    [
+      "extensions",
+      "r.hyphens=n+1",
+      "r.hyphens=n"
+    ],
+    [
+      "extensions",
+      "if v.tag!=12: continue",
+      "if v.tag==12: continue"
+    ],
+    [
+      "extensions",
+      "p==62 and not measure",
+      "p==62 and measure"
+    ],
+    [
+      "extensions",
+      "v.tag!=0 and core_extension",
+      "v.tag==0 and core_extension"
+    ],
+    [
+      "extensions",
+      "tokens[i]=tokens.at(i-1)",
+      "tokens[i]=entry"
+    ],
+    [
+      "extension_budget",
+      "if not tokens.push(entry): return CORE_ALLOCATION_REFUSED",
+      "if not tokens.push(entry): return CORE_OK"
+    ],
+    [
+      "extension_budget",
+      "&~core_typography_keyword(tokens:, p: 62)",
+      "|core_typography_keyword(tokens:, p: 62)"
+    ],
+    [
+      "mark_budget",
+      "while marks.len>start:",
+      "while marks.len>=start:"
+    ],
+    [
+      "mark_budget",
+      "while pages.len>start:",
+      "while pages.len>=start:"
+    ],
+    [
+      "visit",
+      "while visit.remaining==0:",
+      "while visit.remaining!=0:"
+    ],
+    [
+      "mark_budget",
+      "while j<held.listed:",
+      "while j<=held.listed:"
+    ],
+    [
+      "extension_budget",
+      "if decorate:",
+      "if true:"
+    ],
+    [
+      "extension_budget",
+      "if ancestor!=0:",
+      "if true:"
+    ],
+    [
+      "extension_budget",
+      "a.tag!=b.tag or a.a!=b.a",
+      "a.tag!=b.tag and a.a!=b.a"
+    ],
+    [
+      "extension_budget",
+      "a.a!=b.a or a.b!=b.b",
+      "a.a!=b.a and a.b!=b.b"
+    ],
+    [
+      "extension_budget",
+      "a.b!=b.b or a.c!=b.c",
+      "a.b!=b.b and a.c!=b.c"
+    ]
+  ],
+  "integration": {
+    "exact-core": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-core",
+      "passed": 233,
+      "failed": 0,
+      "ignored": 0,
+      "calls": {
+        "laser_core_style_value_named_font": 15708,
+        "laser_core_set_leading": 14,
+        "laser_core_font_points": 3468994,
+        "laser_core_leading_flags": 1,
+        "laser_core_em_length": 10,
+        "laser_core_white_space": 93286,
+        "laser_core_range_font_size": 216784,
+        "laser_core_font_column_from_index": 750,
+        "laser_core_face_wire_size": 250073,
+        "laser_core_named_start": 6585,
+        "laser_core_font_start_line_height": 93299,
+        "laser_core_literal_export": 545,
+        "laser_core_face_encode": 1750,
+        "laser_core_named_size": 103186
+      }
+    },
+    "exact-sdui-host": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-sdui-host",
+      "passed": 17,
+      "failed": 0,
+      "ignored": 0,
+      "calls": {}
+    },
+    "exact-core-plan": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-core-plan --test hello",
+      "passed": 186,
+      "failed": 0,
+      "ignored": 0,
+      "calls": {
+        "laser_core_accepts_fraction": 2,
+        "laser_core_basis_points": 4194,
+        "laser_core_font_points": 26256,
+        "laser_core_em_length": 7,
+        "laser_core_clears": 39,
+        "laser_core_white_space": 3545,
+        "laser_core_range_font_size": 18,
+        "laser_core_font_column_from_index": 219,
+        "laser_core_face_wire_size": 9435,
+        "laser_core_font_start_line_height": 3545,
+        "laser_core_literal_export": 85462
+      }
+    }
+  }
+}

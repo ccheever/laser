@@ -9,9 +9,11 @@ fn gd_sat_add(a, b: u64) -> u64:
 	return a+b
 
 fn gd_sat_mul(a, b: u64) -> u64:
-	if b==0: return 0
-	if a>GD_MAX/b: return GD_MAX
-	return a*%b
+	// Count is a u32. Split the width to avoid a Wasm i128 helper.
+	let lo=a*%(b&4294967295)
+	let hi=a*%(b>>32)
+	if hi>4294967295: return GD_MAX
+	return gd_sat_add(a: lo, b: hi<<32)
 
 fn gd_record_id(nodes: Slice[u64], p: u32) -> u64:
 	if nodes[p]==15 or nodes[p]==16: return nodes[p+1]
@@ -219,3 +221,16 @@ pub fn gd_skip_value(nodes: Slice[u64], src: Slice[u8], fault: u32) -> GDReader:
 	r.fault=fault
 	let ok=gd_skip(edit r:, src:, nodes:, root: 0)
 	return r
+
+// Normalize a declaration marshalled into the same layout as a decoded
+// schema. The caller supplied the subtree boundaries, parents and caps.
+@export_abi
+pub fn gd_measure(edit nodes: Slice[u64]) -> u64:
+	if nodes.len<8 or nodes[4]>as_u64(nodes.len): return 0
+	let n=as_u32(nodes[4])/8
+	if n==0: return 0
+	for j in 0..<n:
+		let p=8*(n-1-j)
+		let least=gd_least(nodes:, p:)
+		nodes[p+5]=least
+	return nodes[5]

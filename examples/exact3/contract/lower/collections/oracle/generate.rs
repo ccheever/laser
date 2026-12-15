@@ -1,0 +1,264 @@
+// Fixed-seed comparisons against the pinned private reach-margin body and
+// public Exact3 pointer and duplicate-declaration checks.
+use cl_ffi as k;
+use contract_syntax::{Attr, Expr, Span};
+use exact_plan::collection::{invalid_field_pointer, served_graphql_pointer};
+const SEED: u64 = 0x116c_778e_39ad_51c3;
+const CASES: u32 = 1_000_000;
+include!("reach.rs");
+
+struct Stream(u64);
+impl Stream {
+    fn draw(&mut self, n: usize) -> usize {
+        self.0 ^= self.0 << 13;
+        self.0 ^= self.0 >> 7;
+        self.0 ^= self.0 << 17;
+        (self.0 % n as u64) as usize
+    }
+    fn word(&mut self, choices: &[&str]) -> String {
+        choices[self.draw(choices.len())].into()
+    }
+    fn pointer(&mut self, i: u32) -> Vec<u8> {
+        let depth = match i % 1024 {
+            0 => 127,
+            1 => 128,
+            2 => 126,
+            _ => self.draw(6),
+        };
+        let mut path = if self.draw(12) == 0 {
+            self.word(&["a", "\0", "~"])
+        } else {
+            String::new()
+        };
+        for _ in 0..depth {
+            path.push('/');
+            path.push_str(&self.word(&[
+                "id", "text", "errors", "", "0", "12", "~0", "~1", "x", "~01", "~", "~2", "~00",
+                "\n", "💡", "é", "a\0b", "a\rb", "a\tb",
+            ]));
+            if self.draw(12) == 0 {
+                path.push_str(&self.draw(10000000).to_string())
+            }
+        }
+        let mut b = path.into_bytes();
+        if i % 31 == 0 {
+            b.push((i / 31) as u8)
+        }
+        b
+    }
+    fn margin(&mut self, i: u32) -> Vec<u8> {
+        let mut s = String::new();
+        let count = if i % 17 == 0 {
+            self.draw(6)
+        } else {
+            1 + self.draw(2)
+        };
+        for j in 0..count {
+            if j > 0 || self.draw(8) == 0 {
+                s.push_str(&self.word(&[
+                    " ", " ", " ", "\t", "\r\n", "\u{c}", "\u{b}", "\u{a0}", "", "\0",
+                ]));
+            }
+            s.push_str(&self.word(&["", "", "", "-", "+"]));
+            if self.draw(7) == 0 {
+                s.push_str(&self.word(&[
+                    "",
+                    "0",
+                    "00",
+                    "1.",
+                    ".",
+                    "1.7976931348623157",
+                    "NaN",
+                    "-inf",
+                    "é",
+                ]));
+            } else {
+                s.push_str(&self.draw(1_000_000).to_string())
+            }
+            if self.draw(4) == 0 {
+                s.push('.');
+                s.push_str(&self.draw(1000000).to_string());
+            }
+            if self.draw(4) == 0 {
+                s.push_str(&self.word(&["e", "E-", "e+", "e-"]));
+                s.push_str(&self.draw(510).to_string());
+            }
+            s.push_str(&self.word(&["px", "PX", "%", "pX", "px", "%", "%", "em", "", "px%"]));
+        }
+        let mut b = s.into_bytes();
+        if i % 23 == 0 {
+            b.push((i / 23) as u8)
+        }
+        b
+    }
+}
+fn main() {
+    let mut random = Stream(SEED);
+    let sample=contract_syntax::parse("type Row = {\n  id: string,\n  text: number,\n  done: bool,\n}\ncollection rows: Row key id origin:\n  order (id)\ncomponent App:\n  view:\n    list virtualized=true height=256 estimated-item-height=32:\n      for r in rows:\n        row height=32:\n          text r.id\n").unwrap();
+    let checked = contract_types::check(&sample, contract_lower::tags::style).unwrap();
+    let analysis = contract_analyze::check(&checked).unwrap();
+    let contract_lower::LoweredPlan::Collection(plan, _) =
+        contract_lower::lower_with_collection_port(&checked, &analysis, None).unwrap()
+    else {
+        panic!()
+    };
+    let p = plan.plan();
+    let shape = plan.declaration().shape;
+    let schema: Vec<_> = p
+        .type_(shape)
+        .fields
+        .iter()
+        .map(|id| {
+            let f = p.field(id);
+            (p.str(f.name), p.type_(f.ty).kind as u32)
+        })
+        .collect();
+    let mut a = sample.collections()[0].clone();
+    let mut b = a.clone();
+    let mut keys = vec![];
+    let mut lower = vec![];
+    let mut out = vec![];
+    let mut counters = [0u32; 5];
+    let span = Span::at(1, 1, 1, 0);
+    for i in 0..CASES {
+        let m = random.margin(i);
+        let literal = i % 47 != 0;
+        let active = i % 37 != 0;
+        let expected = match std::str::from_utf8(&m) {
+            Ok(s) => {
+                let attr = Attr {
+                    name: "reach-margin".into(),
+                    value: if literal {
+                        Expr::Str(s.into(), span)
+                    } else {
+                        Expr::Bool(false, span)
+                    },
+                    span,
+                    written: true,
+                };
+                reference::check(&attr, active)
+            }
+            Err(_) if !active => 1,
+            Err(_) if !literal => 3,
+            Err(_) => 5,
+        };
+        lower.resize(m.len(), 0);
+        let got = k::cl_col_reach(&m, literal, active, &mut lower);
+        assert_eq!(got, Ok(expected), "reach {SEED:x} {i} {m:?}");
+        counters[0] += 1;
+        let path = random.pointer(i);
+        let valid = std::str::from_utf8(&path);
+        let graphql = valid.is_ok_and(served_graphql_pointer);
+        assert_eq!(
+            k::cl_col_graphql(&path),
+            Ok(graphql),
+            "graphql {SEED:x} {i} {path:?}"
+        );
+        counters[1] += 1;
+        let fetch = [
+            12,
+            1,
+            0,
+            5,
+            shape.0,
+            0,
+            u32::try_from(path.len()).expect("projection exceeds u32"),
+        ];
+        assert_eq!(
+            k::cl_col_served(12, shape.0, 0, &fetch, &path),
+            Ok(if graphql { 0 } else { 3 }),
+            "fetch {SEED:x} {i} {path:?}"
+        );
+        counters[2] += 1;
+
+        let mut paths = vec![
+            valid.unwrap_or("~").to_owned(),
+            String::new(),
+            String::new(),
+        ];
+        if i % 4 == 0 {
+            paths[1] = paths[0].clone();
+        }
+        if i % 4 == 1 {
+            paths[1] = format!("{}/x", paths[0]);
+        }
+        if i % 4 == 2 {
+            paths[2] = random.word(&["/id", "/id/x", "/text", "/~", "/done", "/done/"]);
+        }
+        let mut text = Vec::new();
+        let mut meta = vec![];
+        for (j, ((name, kind), ptr)) in schema.iter().zip(&paths).enumerate() {
+            let start = text.len();
+            text.extend(if j == 0 && valid.is_err() {
+                &path[..]
+            } else if ptr.is_empty() {
+                name.as_bytes()
+            } else {
+                ptr.as_bytes()
+            });
+            meta.extend([
+                u32::try_from(start).expect("projection exceeds u32"),
+                u32::try_from(text.len()).expect("projection exceeds u32"),
+                u32::from(!ptr.is_empty()),
+                *kind,
+            ]);
+        }
+        let expected = invalid_field_pointer(p, shape, &paths).map_or(0, |slot| {
+            u32::try_from(slot).expect("projection exceeds u32") + 1
+        });
+        keys.resize(text.len() + schema.len(), 0);
+        let got = k::cl_col_paths(&text, &meta, &mut keys, &mut [0; 4], &mut [0; 6]);
+        assert_eq!(got, Ok(expected), "paths {SEED:x} {i} {text:?} {meta:?}");
+        counters[3] += 1;
+
+        a.name = String::from_utf8_lossy(&path).into_owned();
+        b.name = String::from_utf8_lossy(&m).into_owned();
+        let x = u32::try_from(random.draw(1usize << 32)).unwrap();
+        a.span = Span::at(i, x, x, 0);
+        b.span = Span::at(i + 1, 2, 4, 0);
+        let (e, _) = contract_types::collection_count_error([&a, &b].into_iter()).unwrap();
+        let mut row = [0; 9];
+        out.resize(e.id.len() + e.message.len(), 0);
+        let got = k::cl_check_collection_port(
+            &[0, 0, i, x, x, 0, 0, 0, i + 1, 2, 4, 0],
+            a.name.as_bytes(),
+            b.name.as_bytes(),
+            &mut out,
+            &mut row,
+        );
+        assert_eq!(
+            got,
+            Ok(1),
+            "port {SEED:x} {i} {:?} {:?} {x}",
+            a.name,
+            b.name
+        );
+        assert_eq!(
+            out,
+            [e.id.as_bytes(), e.message.as_bytes()].concat(),
+            "port {SEED:x} {i} {:?} {:?} {x}",
+            a.name,
+            b.name
+        );
+        assert_eq!(
+            row,
+            [
+                0,
+                u32::try_from(e.id.len()).expect("projection exceeds u32"),
+                u32::try_from(e.id.len()).expect("projection exceeds u32"),
+                u32::try_from(out.len()).expect("projection exceeds u32"),
+                e.span.source_id,
+                e.span.line,
+                e.span.col,
+                e.span.end_col,
+                0
+            ],
+            "port {SEED:x} {i} {x}"
+        );
+        counters[4] += 1;
+    }
+    println!(
+        "seed={SEED:x} reach={} graphql={} fetch={} paths={} port={}",
+        counters[0], counters[1], counters[2], counters[3], counters[4]
+    );
+}

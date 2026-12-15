@@ -1,10 +1,10 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 model/src/checkpoint.rs,236,src,complete,3,checkpoint.lsrk text.lsrk,Durable hex codec and validation
-model/src/engine.rs,1158,src,partial,3,engine.lsrk recovery.lsrk step.lsrk observe.lsrk,Audit pending for persistent sessions and generic App and direct delivery
+model/src/engine.rs,1158,src,complete,3,engine.lsrk session.lsrk app.lsrk recovery.lsrk step.lsrk observe.lsrk,Persistent K session and direct carrier identity checks. Second app Echo evidenced at rung 2 only. The adapter cannot bind a Rust App
 model/src/fixtures.rs,233,src,complete,3,fixtures.lsrk,All ten setup and dispatch paths
-model/src/lib.rs,28,src,complete,3,lib.lsrk,Joined replay interface
-model/src/protocol.rs,545,src,partial,3,protocol.lsrk verdict.lsrk tags.lsrk storage.lsrk instance.lsrk serde.lsrk,Rust serde traits and adapter transport remain
+model/src/lib.rs,28,src,complete,3,lib.lsrk session.lsrk,Joined session and batch exports
+model/src/protocol.rs,545,src,partial,3,protocol.lsrk verdict.lsrk tags.lsrk storage.lsrk instance.lsrk serde.lsrk app.lsrk session.lsrk,K owns concrete JSON and session operations. The six types lack Serialize and Deserialize in the integrated crate. App and DoorSubject trait dispatch remains Rust. JSON comparisons at rung 2
 model/src/record.rs,501,src,complete,3,record.lsrk trace.lsrk schedule.lsrk,Version 2 codecs
-model/src/tests.rs,960,test,replayed,3,oracle/harvest.py oracle/search.rs oracle/adapter/run.sh,28 Rust tests including the exploration and mutation gates
+model/src/tests.rs,960,test,replayed,3,oracle/harvest.py oracle/search.rs oracle/adapter/run.sh,28 original tests. Rust explores K sessions and shrinks mutant schedules
 model/src/tests_fix.rs,294,test,replayed,3,oracle/harvest.py oracle/codec.rs oracle/adapter/run.sh,17 Rust tests including checkpoint and cancellation cases
 model/src/tests_round2.rs,520,test,replayed,3,oracle/harvest.py oracle/json.rs oracle/adapter/run.sh,13 Rust tests including nested instance identity

@@ -1,0 +1,211 @@
+"""Build the merged production graph, and run landed checks on private copies."""
+import csv
+import fcntl
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import struct
+import subprocess
+import sys
+import traceback
+import records
+import base_vendor
+import carrier
+import ce_providers
+
+
+def manifest():
+    with open('GROUPS.tsv') as stream:
+        groups = list(csv.DictReader(stream, delimiter='\t'))
+    seen = set()
+    for row in groups:
+        name = row['group']
+        assert re.fullmatch('[a-z0-9_]+', name) and name not in seen, name
+        assert row['needs'] == '-' or set(row['needs'].split(',')) <= seen, name
+        assert row['ready'] in ('yes', 'no') and row['state'] in ('open', 'lead', 'done'), name
+        seen.add(name)
+    return groups
+
+
+def inputs(root):
+    listing = root / 'join.list'
+    if listing.exists():
+        return [root / line.strip() for line in listing.read_text().splitlines()
+                if line.strip() and not line.startswith('#')]
+    return sorted((p for p in root.glob('*.lsrk')
+                   if not p.stem.endswith(('_test', '_tests')) and not p.stem.startswith('test_')),
+                  key=lambda p: (p.name != 'types.lsrk', p.name))
+
+
+def assemble(groups, order):
+    seen = set()
+    symbols = {}
+    chunks = []
+    imports = []
+    working = set()
+    base = Path.cwd()
+
+    def add(path):
+        # Select one provider across the independently versioned manifests.
+        # The root audit checks all original copies before assembly.
+        name = base_vendor.relative(path)
+        if name is not None:
+            current = Path('vendor/base/006') / name
+            if current.is_file():
+                path = current
+        path = path.resolve()
+        assert path.is_relative_to(base) and path.suffix == '.lsrk', path
+        relative = str(path.relative_to(base))
+        data = path.read_bytes()
+        key = hashlib.sha256(data).hexdigest()
+        if key in seen:
+            return
+        if key in working:
+            raise ValueError(f'import cycle through {relative}')
+        working.add(key)
+        body = []
+        lines = re.sub(r'^(  )+', lambda m: '\t' * (len(m[0]) // 2), data.decode(), flags=re.M)
+        for line in lines.splitlines():
+            match = re.fullmatch(r'from "([^"]+)" import (.+)', line)
+            if match:
+                file, names = match.groups()
+                dependency = path.parent / file
+                if not dependency.exists() and file == 'types.lsrk':
+                    dependency = base / file
+                add(dependency)
+                imports.extend((relative, x.strip()) for x in names.split(','))
+            else:
+                body.append(line)
+        append(relative, body)
+        working.remove(key)
+        seen.add(key)
+
+    def append(relative, body):
+        for line in body:
+            match = re.match(r'^(?:pub )?(?:fn|const|record|sum|owner) +([A-Za-z_]\w*)', line)
+            if match:
+                name = match[1]
+                if name in symbols:
+                    raise ValueError(f'{name} declared in {symbols[name]} and {relative}')
+                symbols[name] = relative
+        order.append(relative)
+        chunks.append('\n'.join(body) + '\n')
+    for path in ('vendor/kernel/schema/types', 'vendor/base/006/text', 'vendor/kernel/schema/common',
+                 'vendor/base/006/fields', 'vendor/base/006/radix', 'vendor/base/006/number', 'vendor/base/006/pull',
+                 'vendor/kernel/schema/numbers', 'vendor/kernel/schema/build/json',
+                 'vendor/kernel/schema/node', 'vendor/kernel/schema/paint_order'):
+        add(Path(path + '.lsrk'))
+    production = []
+    for group in groups:
+        root = Path(group['group'])
+        if not root.is_dir():
+            continue
+        files = inputs(root)
+        for path in files:
+            if 'vendor' in path.parts or 'support' in path.parts:
+                add(path)
+            elif path.resolve() != base / 'types.lsrk':
+                production.append(path)
+    # Independent lanes also request subsets. Include the two cross-group
+    # loans even when their owning group was omitted from that request.
+    selected = {group['group'] for group in groups}
+    if 'paint' in selected and 'native' not in selected:
+        add(Path('native/vendor/schema/rom.lsrk'))
+        add(Path('native/vendor/schema/rows.lsrk'))
+    if 'engine' in selected and 'windows' not in selected:
+        production.insert(0, Path('windows/bounds.lsrk'))
+    # Fields selects individual functions and the active Unicode table.
+    # Run its own assembly in a separate interpreter to keep the group's
+    # join.py distinct from the lead module of the same name.
+    if 'fields' in selected and Path('fields/join.list').exists() and 'scene_utf8' not in symbols:
+        args = [sys.executable, '-B', '../oracle/dependencies.py']
+        if 'base_m_integral' in symbols:
+            assert 'base_ceilf' in symbols
+            args.append('--state-math')
+        body = subprocess.check_output(args, cwd='fields', text=True)
+        append('fields/oracle/join.py (shared providers)', body.splitlines())
+    append('vendor/engine/core-plan/bytecode/scan.lsrk (with providers)',
+           ce_providers.bytecode('\n'.join(chunks)).splitlines())
+    append('vendor/engine/core-plan/sites/panels.lsrk (cp_tabs)', ce_providers.panel_tabs().splitlines())
+    add(Path('types.lsrk'))
+    for path in production:
+        add(path)
+    if 'engine' in selected:
+        append('vendor/engine/core-route/declarations.lsrk (with location)',
+               ce_providers.canonical('\n'.join(chunks)).splitlines())
+    for path, name in imports:
+        if name not in symbols:
+            raise ValueError(f'{path} imports missing {name}')
+    return '\n'.join(chunks)
+
+
+def group_checks(c, groups, result):
+    for group in groups:
+        name = group['group']
+        if name == 'paint' or not Path(name).is_dir():
+            continue
+        tests = Path(name) / 'check.sh'
+        if not tests.is_file():
+            result[name] = dict(passed=False, error='check.sh absent')
+            continue
+        path = c.scratch / 'checks' / name
+        if path.exists():
+            shutil.rmtree(path)
+        # Preserve relative includes of frozen declarations and lead helpers.
+        shutil.copytree(Path.cwd(), path, ignore=shutil.ignore_patterns('.git', '__pycache__'))
+        evidence = path / name / 'evidence.json'
+        evidence.unlink(missing_ok=True)
+        log = c.scratch / (name + '-check.log')
+        cmd = ['bash', 'check.sh']
+        env = dict(os.environ, PYTHONDONTWRITEBYTECODE='1')
+        if os.getenv('LANE_ROOT'):
+            env['BASH_ENV'] = str(Path(os.environ['LANE_ROOT']) / 'lane-env.sh')
+        # Different groups may both link a captured Cargo artifact list
+        # from the default target. Keep the lock across the rustc step.
+        lockfile = c.target / 'core-engine' / 'groups.lock'
+        with lockfile.open('a') as lock, log.open('w') as stream:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            print('Checking', name, flush=True)
+            run = subprocess.run(cmd, cwd=path / name, stdout=stream, stderr=subprocess.STDOUT,
+                                 env=env, pass_fds=(lock.fileno(),))
+        info = dict(command=f'cd {name} && bash check.sh', exit=run.returncode, passed=run.returncode == 0)
+        if evidence.is_file():
+            try:
+                info['evidence'] = json.loads(evidence.read_text())
+            except (ValueError, OSError) as e:
+                info.update(passed=False, error=str(e))
+        if run.returncode:
+            info['error'] = log.read_text()[-2500:]
+            print(info['error'], flush=True)
+        result[name] = info
+        # Long group checks can span several coordinator merges.
+        (c.scratch / 'group-results.json').write_text(json.dumps(result, indent=2) + '\n')
+
+
+def check(c, full):
+    groups = manifest()
+    result = c.report['combined'] = dict(order=[], groups={}, passed=False)
+    try:
+        result['imports'] = records.probe(c.scratch / 'records')
+        if Path('state/oracle/ring.lsrk').exists():
+            result['carrier'] = carrier.probe(c)
+        source = assemble(groups, result['order'])
+        result['sha256'] = hashlib.sha256(source.encode()).hexdigest()
+        c.build('combined', source)
+        c.run('rustc', '--edition=2021', '-O', 'oracle/threshold.rs', '-o', c.scratch / 'threshold')
+        table = c.scratch / 'srgb.bin'
+        table.write_bytes(struct.pack('<256I', *json.loads(Path('oracle/srgb/words.json').read_text())))
+        changes = int(c.run(c.scratch / 'threshold', table))
+        result['threshold'] = dict(command='rustc -O oracle/threshold.rs && ./threshold srgb.bin',
+                                   colours=16777216, equal=0, platform_changes=changes)
+        result['passed'] = True
+    except Exception:
+        result['error'] = traceback.format_exc()[-2000:]
+        print(result['error'], flush=True)
+    if full:
+        group_checks(c, groups, result['groups'])
+        result['passed'] &= all(g['passed'] for g in result['groups'].values())
+    return result['passed']

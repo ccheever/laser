@@ -1,8 +1,8 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-plan/kernel-helpers/src/activation.rs,92,src,partial,2,activation.lsrk,Tool doors and runtime retention. Viewport analysis pending.
-plan/kernel-helpers/src/bridge.rs,1038,src,untouched,0,,Interface only
-plan/kernel-helpers/src/decorations.rs,328,src,partial,2,decorations.lsrk roles.lsrk writer.lsrk,Kernel style patches and contextual colors remain external. JSON syntax messages not identical.
-plan/kernel-helpers/src/design.rs,305,src,untouched,0,,Interface only
-plan/kernel-helpers/src/head.rs,336,src,untouched,0,,Interface only
-plan/kernel-helpers/src/lib.rs,103,src,complete,2,lib.lsrk types.lsrk,Validated plan bindings and ancestors. Inline tests integrated separately.
-plan/kernel-helpers/src/uses.rs,881,src,complete,2,uses.lsrk seam.lsrk capabilities.lsrk,Plan and unit masks plus independent high-bit queries. Base range check before JSON tape.
+plan/kernel-helpers/src/activation.rs,92,src,complete,3,activation.lsrk wake.lsrk vendor/analysis/viewport_reads.lsrk,Tool doors and runtime retention and shared media projection.
+plan/kernel-helpers/src/bridge.rs,1038,src,partial,3,bridge.lsrk fonts.lsrk props.lsrk styles.lsrk theme.lsrk keyframes.lsrk paint.lsrk vendor/motion/animation_parse.lsrk,K resumes paint and issues typed writes. Rust kernel owns patches and scoped handle tables. Motion defaults to unlinked colors.
+plan/kernel-helpers/src/decorations.rs,328,src,partial,3,decorations.lsrk roles.lsrk writer.lsrk paint.lsrk,K orders writes and refusals. Rust kernel owns typed setters and scoped color handles.
+plan/kernel-helpers/src/design.rs,305,src,complete,3,design.lsrk debug.lsrk layout.lsrk structure.lsrk,K remaps the encoded plan and owns debug escaping and hashes and batch wire data.
+plan/kernel-helpers/src/head.rs,336,src,complete,3,head.lsrk types.lsrk,Replayed callbacks and integrated fields. Private covered mode has no public caller.
+plan/kernel-helpers/src/lib.rs,103,src,complete,3,lib.lsrk types.lsrk,Validated plan bindings and ancestors. Inline tests integrated separately.
+plan/kernel-helpers/src/uses.rs,881,src,complete,3,uses.lsrk capabilities.lsrk schema.lsrk vendor/seam/grants.lsrk,Plan and unit masks plus independent high-bit queries. Base range check before JSON tape.

@@ -1,0 +1,605 @@
+{
+  "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
+  "commands": [
+    "rustc --version",
+    "laser verify $TMPDIR/fields.lsrk --lean --target=native64 --json",
+    "laser build $TMPDIR/fields.lsrk --lean --target=native64 --release --emit-abi $TMPDIR/abi --static-lib $TMPDIR/abi/libfields.a",
+    "laser verify $TMPDIR/fields.lsrk --lean --target=wasm32 --json",
+    "laser build $TMPDIR/fields.lsrk --lean --target=wasm32 --release -o $TMPDIR/fields.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+    "rustc --edition=2021 -O oracle/md_unicode.rs -o $TMPDIR/md_unicode",
+    "$TMPDIR/md_unicode",
+    "rustc --edition=2021 -O oracle/base_unicode.rs -o $TMPDIR/base_unicode",
+    "$TMPDIR/base_unicode",
+    "cargo build --locked --offline -p exact-core-engine --message-format=json",
+    "rustc --edition=2021 -O --cfg exact_core_no_std oracle/math.rs --extern exact_libm=$CARGO_TARGET_DIR/debug/build/libm/2c51d08dbc82c1be/out/liblibm-2c51d08dbc82c1be.rlib -o $TMPDIR/math",
+    "rustc -O oracle/reference.rs (see compile_reference)",
+    "$TMPDIR/reference",
+    "$TMPDIR/math $TMPDIR/vectors.tsv",
+    "$TMPDIR/reference generate 1000000",
+    "laser test $TMPDIR/carried_tests.lsrk",
+    "laser build $TMPDIR/carried_tests.lsrk --lean --release --target=wasm32 -o $TMPDIR/carried_tests.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+    "node oracle/wasm.js $TMPDIR/carried_tests.wasm",
+    "laser test $TMPDIR/carried_tests.lsrk",
+    "laser test $TMPDIR/carried_tests.lsrk",
+    "laser test $TMPDIR/carried_tests.lsrk",
+    "laser test $TMPDIR/carried_tests.lsrk",
+    "laser test $TMPDIR/carried_tests.lsrk",
+    "laser test $TMPDIR/controls_tests.lsrk",
+    "laser build $TMPDIR/controls_tests.lsrk --lean --release --target=wasm32 -o $TMPDIR/controls_tests.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+    "node oracle/wasm.js $TMPDIR/controls_tests.wasm",
+    "laser test $TMPDIR/controls_tests.lsrk",
+    "laser test $TMPDIR/controls_tests.lsrk",
+    "laser test $TMPDIR/controls_tests.lsrk",
+    "laser test $TMPDIR/effects_tests.lsrk",
+    "laser build $TMPDIR/effects_tests.lsrk --lean --release --target=wasm32 -o $TMPDIR/effects_tests.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+    "node oracle/wasm.js $TMPDIR/effects_tests.wasm",
+    "laser test $TMPDIR/effects_tests.lsrk",
+    "laser test $TMPDIR/effects_tests.lsrk",
+    "laser test $TMPDIR/effects_tests.lsrk",
+    "laser test $TMPDIR/projection_tests.lsrk",
+    "laser build $TMPDIR/projection_tests.lsrk --lean --release --target=wasm32 -o $TMPDIR/projection_tests.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+    "node oracle/wasm.js $TMPDIR/projection_tests.wasm",
+    "laser test $TMPDIR/projection_tests.lsrk",
+    "laser test $TMPDIR/projection_tests.lsrk",
+    "laser test $TMPDIR/markdown_tests.lsrk",
+    "laser build $TMPDIR/markdown_tests.lsrk --lean --release --target=wasm32 -o $TMPDIR/markdown_tests.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+    "node oracle/wasm.js $TMPDIR/markdown_tests.wasm",
+    "laser test $TMPDIR/markdown_tests.lsrk",
+    "laser test $TMPDIR/sides_tests.lsrk",
+    "laser build $TMPDIR/sides_tests.lsrk --lean --release --target=wasm32 -o $TMPDIR/sides_tests.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+    "node oracle/wasm.js $TMPDIR/sides_tests.wasm",
+    "laser test $TMPDIR/sides_tests.lsrk",
+    "laser test $TMPDIR/sides_tests.lsrk",
+    "laser test $TMPDIR/sides_tests.lsrk",
+    "laser test $TMPDIR/publication_tests.lsrk",
+    "laser build $TMPDIR/publication_tests.lsrk --lean --release --target=wasm32 -o $TMPDIR/publication_tests.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+    "node oracle/wasm.js $TMPDIR/publication_tests.wasm",
+    "laser test $TMPDIR/publication_tests.lsrk",
+    "laser test $TMPDIR/publication_tests.lsrk",
+    "laser test $TMPDIR/publication_tests.lsrk",
+    "laser test $TMPDIR/publication_tests.lsrk",
+    "laser test $TMPDIR/publication_tests.lsrk",
+    "laser test $TMPDIR/publication_tests.lsrk",
+    "laser test $TMPDIR/sites_tests.lsrk",
+    "laser build $TMPDIR/sites_tests.lsrk --lean --release --target=wasm32 -o $TMPDIR/sites_tests.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+    "node oracle/wasm.js $TMPDIR/sites_tests.wasm",
+    "laser test $TMPDIR/sites_tests.lsrk",
+    "laser test $TMPDIR/sites_tests.lsrk",
+    "laser test $TMPDIR/sites_tests.lsrk",
+    "laser test $TMPDIR/sites_tests.lsrk",
+    "laser test $TMPDIR/sites_tests.lsrk",
+    "laser test $TMPDIR/sites_tests.lsrk",
+    "laser test $TMPDIR/video_tests.lsrk",
+    "laser build $TMPDIR/video_tests.lsrk --lean --release --target=wasm32 -o $TMPDIR/video_tests.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+    "node oracle/wasm.js $TMPDIR/video_tests.wasm",
+    "laser test $TMPDIR/video_tests.lsrk",
+    "laser test $TMPDIR/video_tests.lsrk",
+    "laser test $TMPDIR/video_tests.lsrk",
+    "laser test $TMPDIR/video_tests.lsrk",
+    "laser test $TMPDIR/video_tests.lsrk",
+    "laser test $TMPDIR/video_tests.lsrk",
+    "laser test $TMPDIR/video_tests.lsrk"
+  ],
+  "rungs": {
+    "1": {
+      "native64": {
+        "approved": 2761,
+        "residual": 4884
+      },
+      "wasm32": {
+        "approved": 2761,
+        "residual": 4884
+      }
+    },
+    "2": {
+      "carried": {
+        "tests": 51,
+        "wasm_tests": 51,
+        "vectors": 48,
+        "refused": [
+          [
+            "flags=flags|16",
+            "flags=flags|32"
+          ],
+          [
+            "if b==58: return i==0",
+            "if b==58: return i!=0"
+          ],
+          [
+            "dst[first]=123",
+            "dst[first]=125"
+          ],
+          [
+            "span.a<span.b",
+            "span.a<=span.b"
+          ],
+          [
+            "pool.eq_at(at,target)",
+            "not pool.eq_at(at,target)"
+          ]
+        ]
+      },
+      "controls": {
+        "tests": 26,
+        "wasm_tests": 26,
+        "vectors": 22,
+        "refused": [
+          [
+            "hi<=lo: hi=lo",
+            "hi<lo: hi=lo"
+          ],
+          [
+            "hi=lo\n",
+            "hi=0.0\n"
+          ],
+          [
+            "million: f32=1000000.0",
+            "million: f32=100000.0"
+          ]
+        ]
+      },
+      "effects": {
+        "tests": 25,
+        "wasm_tests": 25,
+        "vectors": 20,
+        "refused": [
+          [
+            "x>10000.0: return 10000.0",
+            "x>1000.0: return 1000.0"
+          ],
+          [
+            "if c<=r: spacing=c",
+            "if c<r: spacing=c"
+          ],
+          [
+            "entry[5]|(entry[6]<<1)",
+            "entry[6]|(entry[5]<<1)"
+          ]
+        ]
+      },
+      "projection": {
+        "tests": 22,
+        "wasm_tests": 22,
+        "vectors": 17,
+        "refused": [
+          [
+            "payload=value[0]+%1",
+            "payload=value[0]+%2"
+          ],
+          [
+            "dst[at]=101\n\tat+=1\n\tlet digits=base_digits",
+            "dst[at]=69\n\tat+=1\n\tlet digits=base_digits"
+          ]
+        ]
+      },
+      "markdown": {
+        "tests": 30,
+        "wasm_tests": 30,
+        "vectors": 26,
+        "refused": [
+          [
+            "return as_i64(used)",
+            "return as_i64(used)+1"
+          ]
+        ]
+      },
+      "sides": {
+        "tests": 10,
+        "wasm_tests": 10,
+        "vectors": 7,
+        "refused": [
+          [
+            "compared+=1",
+            "compared+=2"
+          ],
+          [
+            "rows[p+2]=handle",
+            "rows[p+2]=0"
+          ],
+          [
+            "not before.eq_at(0,after)",
+            "before.eq_at(0,after)"
+          ]
+        ]
+      },
+      "publication": {
+        "tests": 12,
+        "wasm_tests": 12,
+        "vectors": 57,
+        "refused": [
+          [
+            "if present: bits=2",
+            "if present: bits=1"
+          ],
+          [
+            "key or back",
+            "key and back"
+          ],
+          [
+            "right+=left",
+            "right=left"
+          ],
+          [
+            "current==code",
+            "current!=code"
+          ],
+          [
+            "if debug:",
+            "if not debug:"
+          ],
+          [
+            "(select&65536)==0",
+            "(select&65536)!=0"
+          ]
+        ]
+      },
+      "sites": {
+        "tests": 73,
+        "wasm_tests": 73,
+        "vectors": 68,
+        "refused": [
+          [
+            "s[0]>8",
+            "s[0]>7"
+          ],
+          [
+            "end-pos!=33",
+            "end-pos!=32"
+          ],
+          [
+            "if s[i]==92",
+            "if s[i]==93"
+          ],
+          [
+            "file=j",
+            "file=used"
+          ],
+          [
+            "id<as_u64(decl)",
+            "id<=as_u64(decl)"
+          ],
+          [
+            "return 3\n\tlet end=data.len",
+            "return 2\n\tlet end=data.len"
+          ]
+        ]
+      },
+      "video": {
+        "tests": 11,
+        "wasm_tests": 11,
+        "vectors": 131,
+        "refused": [
+          [
+            "paused==2",
+            "paused==1"
+          ],
+          [
+            ")!=8",
+            ")==8"
+          ],
+          [
+            "==32",
+            "!=32"
+          ],
+          [
+            "==128",
+            "!=128"
+          ],
+          [
+            "==512",
+            "!=512"
+          ],
+          [
+            "if bundled",
+            "if not bundled"
+          ],
+          [
+            "==2048",
+            "!=2048"
+          ]
+        ]
+      }
+    },
+    "3": {
+      "stock": {
+        "command": "cargo test --offline --locked -p exact-core-engine --test contract",
+        "exit": 101,
+        "passed": 0,
+        "ignored": 0,
+        "failure": "error[E0063]: missing field `clipboard` in initializer of `Links`\n --> engine/core-engine/tests/../../core-link/tests/fixtures/body.expr:1:1\n  |\n1 | exact_core_plan::Links {\n  | ^^^^^^^^^^^^^^^^^^^^^^ missing `clipboard`\n\nFor more information about this error, try `rustc --explain E0063`.\nerror: could not compile `exact-core-engine` (test \"contract\") due to 1 previous error\n"
+      },
+      "worker": {
+        "command": "cargo test --offline --locked -p exact-engine-worker -- --show-output",
+        "exit": 0,
+        "passed": 41,
+        "ignored": 0,
+        "adapters": {
+          "carried.rs": [
+            "box_shadow_row",
+            "button_policy",
+            "carried",
+            "control_type_of",
+            "dialog_command_of",
+            "diff_node_sides",
+            "form_control_row",
+            "image_edges",
+            "image_is_lazy",
+            "journal_lines",
+            "keyboard_hints",
+            "keyframe_anim_row",
+            "markdown",
+            "markdown_text",
+            "material_row",
+            "merge_sides",
+            "native_view_payload",
+            "parse_keyboard_event",
+            "place",
+            "pointer_target",
+            "press_feedback_row",
+            "progress_valued_state",
+            "properties",
+            "publish_refresh",
+            "range_bounds_from_props",
+            "remove_rows",
+            "remove_table_key",
+            "retained_strings",
+            "run_dialog_command_button",
+            "sanitize_range_value",
+            "scroll_edge_row",
+            "separator_role",
+            "shortcut_prop",
+            "target_prop",
+            "transform_row",
+            "uses_pointer",
+            "uses_reorder",
+            "video_flags",
+            "video_props",
+            "windowed_children"
+          ],
+          "publication_helpers.rs": [
+            "editor_flags",
+            "extent",
+            "extent_release",
+            "fault",
+            "fields_apply",
+            "fields_bindings_of",
+            "fields_declared",
+            "fields_section",
+            "header_flags",
+            "holds",
+            "is_split_placeholder",
+            "navigates",
+            "put",
+            "repeated_site",
+            "sort_removals",
+            "walked_with_key"
+          ],
+          "sites.rs": [
+            "node_site",
+            "read",
+            "sha256",
+            "sources"
+          ]
+        },
+        "returned": [
+          "ce_button_policy",
+          "ce_control_type_of",
+          "ce_editor_flags",
+          "ce_extent",
+          "ce_fields_bind_step",
+          "ce_fields_binding",
+          "ce_fields_keyed_patch",
+          "ce_fields_keyed_present",
+          "ce_fields_record_equal",
+          "ce_fields_side_visit",
+          "ce_fields_site_facts",
+          "ce_header_flags",
+          "ce_is_split_placeholder",
+          "ce_markdown",
+          "ce_navigates",
+          "ce_repeated_site",
+          "ce_sort_removals"
+        ]
+      },
+      "library": {
+        "command": "cargo test --offline --locked -p exact-core-engine --lib -- --show-output",
+        "exit": 0,
+        "passed": 89,
+        "ignored": 4,
+        "runtime": {
+          "returned": [
+            "base_sha256",
+            "ce_button_policy",
+            "ce_carried",
+            "ce_control_type_of",
+            "ce_editor_flags",
+            "ce_extent",
+            "ce_fault",
+            "ce_fields_bind_step",
+            "ce_fields_binding",
+            "ce_fields_keyed_patch",
+            "ce_fields_keyed_present",
+            "ce_fields_record_equal",
+            "ce_fields_side_visit",
+            "ce_fields_site_facts",
+            "ce_fields_slot",
+            "ce_fields_video_flags",
+            "ce_header_flags",
+            "ce_image_edges",
+            "ce_image_is_lazy",
+            "ce_is_split_placeholder",
+            "ce_markdown",
+            "ce_markdown_text",
+            "ce_navigates",
+            "ce_repeated_site",
+            "ce_sort_removals"
+          ],
+          "early_return_failures": [
+            "carried::video_tests::video_controls_do_not_change_playback_or_source_flags",
+            "publication::helpers::fields_probes::fields_adapter_probe",
+            "sites::tests::sha256_matches_standard_vector"
+          ],
+          "rust_fallback_missing": [
+            "ce_editor_flags",
+            "ce_fault",
+            "ce_markdown_text",
+            "ce_sort_removals"
+          ]
+        },
+        "probe_passed": 1
+      },
+      "engine": {
+        "command": "cargo test --offline --locked -p exact-core-engine",
+        "exit": 101,
+        "passed": 0,
+        "ignored": 0,
+        "failure": "error[E0063]: missing field `clipboard` in initializer of `Links`\n --> engine/core-engine/tests/../../core-link/tests/fixtures/body.expr:1:1\n  |\n1 | exact_core_plan::Links {\n  | ^^^^^^^^^^^^^^^^^^^^^^ missing `clipboard`\n\nFor more information about this error, try `rustc --explain E0063`.\nerror: could not compile `exact-core-engine` (test \"contract\") due to 1 previous error\nwarning: build failed, waiting for other jobs to finish...\nwarning: unused dependency `exact-markdown`\n  --> engine/core-engine/Cargo.toml:43:1\n   |\n43 | exact-markdown = { path = \"../../markdown\" }\n   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n   |\n   = note: `cargo::unused_dependencies` is set to `warn` by default\nhelp: consider removing the dependency on `exact-markdown`\nwarning: `exact-core-engine` (manifest) generated 1 warning\n"
+      },
+      "other_tests": {
+        "command": "cargo test --offline --locked -p exact-core-engine --test audit_p2p3_regressions --test column --test declarative_scene_1209 --test ibex_app_calls --test layout_env_1245 --test local_modules --test motion_press_keyframes --test multi_window_1212 --test native_views --test oracle --test pages_engine --test pull_to_refresh --test row_pairs --test scroll_allocation --test scroll_edge --test scroll_speed_1250 --test surface_messages --test targets --test wave2_image_sizes",
+        "exit": 101,
+        "passed": 109,
+        "ignored": 0,
+        "failure": "failures:\n\n---- oracle::a_direct_action_matches_lean_after_commit_and_after_refusal stdout ----\n\nthread 'oracle::a_direct_action_matches_lean_after_commit_and_after_refusal' (608614) panicked at engine/core-engine/tests/../../core-difftest/tests/subject.rs:392:10:\ncalled `Result::unwrap()` on an `Err` value: \"lake build: No such file or directory (os error 2) (is Lean installed? see semantics/README.md)\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n---- oracle::seeded_observation stdout ----\n\nthread 'oracle::seeded_observation' (608804) panicked at engine/core-engine/tests/../../core-difftest/tests/subject.rs:392:10:\ncalled `Result::unwrap()` on an `Err` value: \"lake build: No such file or directory (os error 2) (is Lean installed? see semantics/README.md)\"\n\n---- oracle::switching_arms_reordering_and_repeating_keys_match_lean_turns stdout ----\n\nthread 'oracle::switching_arms_reordering_and_repeating_keys_match_lean_turns' (608855) panicked at engine/core-engine/tests/../../core-difftest/tests/subject.rs:392:10:\ncalled `Result::unwrap()` on an `Err` value: \"lake build: No such file or directory (os error 2) (is Lean installed? see semantics/README.md)\"\n\n---- oracle::programs_match_ledger stdout ----\nPROPERTY REFUSED $TMPDIR/.tmpN4NdZk/corpus/properties/cone-clock.test.contract: 2:3 [analyze-property-read] `time` -> fn `readClock` -> `performanceNow(\u2026)`: its value would be the oracle's or would change on a step that commits nothing (expected)\nPROPERTY REFUSED $TMPDIR/.tmpN4NdZk/corpus/properties/cone-resource.test.contract: 2:3 [analyze-property-read] `outer` -> `inner` -> resource `data`: its value would be the oracle's or would change on a step that commits nothing (expected)\n\nthread '<unnamed>' (608630) panicked at engine/core-engine/tests/../../core-difftest/tests/subject.rs:392:10:\ncalled `Result::unwrap()` on an `Err` value: \"lake build: No such file or directory (os error 2) (is Lean installed? see semantics/README.md)\"\n\nthread 'oracle::programs_match_ledger' (608629) panicked at engine/core-engine/tests/../../core-difftest/tests/subject.rs:761:10:\ncalled `Result::unwrap()` on an `Err` value: Any { .. }\n\n\nfailures:\n    oracle::a_direct_action_matches_lean_after_commit_and_after_refusal\n    oracle::programs_match_ledger\n    oracle::seeded_observation\n    oracle::switching_arms_reordering_and_repeating_keys_match_lean_turns\n\ntest result: FAILED. 10 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 46.87s\n\nerror: test failed, to rerun pass `-p exact-core-engine --test oracle`\n",
+        "partial_targets": [
+          {
+            "passed": 10,
+            "failed": 4,
+            "ignored": 0
+          }
+        ]
+      },
+      "remaining": {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-core-engine --test pages_engine --test pull_to_refresh --test row_pairs --test scroll_allocation --test scroll_edge --test scroll_speed_1250 --test surface_messages --test targets --test wave2_image_sizes",
+        "exit": 0,
+        "passed": 36,
+        "failed": 0,
+        "ignored": 2
+      }
+    }
+  },
+  "passed": false,
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "binary_sha256": "32796f7e57be70bbce14478848abbc95202e4c64caf04a6797527a74990443fa",
+  "source_sha256": "f8708af15f801729cc8c2d9367a8c78c2a60a9257f005c2c369670cd637474c3",
+  "base": {
+    "vendor/base/006/codec.lsrk": "006",
+    "vendor/base/006/digest.lsrk": "006",
+    "vendor/base/006/fields.lsrk": "006",
+    "vendor/base/006/number.lsrk": "006",
+    "vendor/base/006/text.lsrk": "006",
+    "vendor/base/libm/integral.lsrk": "006",
+    "vendor/base/libm/libm-LICENSE.txt": "006"
+  },
+  "unique_symbols": 657,
+  "unicode": {
+    "md": {
+      "scalars": 1112064,
+      "sha256": "f1b1c7b5e3717ca181882ff2e48572b6ebe947491e3b8cb6ebea685862d4c21a"
+    },
+    "base": {
+      "scalars": 1112064,
+      "sha256": "0fafcb13232638ddbf1a7387223710a8d26e1dc9d4a6aa392a6f5186b6d4f254"
+    }
+  },
+  "libm_vs_platform": {
+    "range": {
+      "calls": 14,
+      "differing": 0,
+      "max_ulp": 0
+    },
+    "floor": {
+      "calls": 11,
+      "differing": 0,
+      "max_ulp": 0
+    },
+    "round": {
+      "calls": 11,
+      "differing": 0,
+      "max_ulp": 0
+    }
+  },
+  "generated": {
+    "seed": 130668527167453069,
+    "unicode": 1112064,
+    "rounds": 1000000,
+    "opcode_tags": 256,
+    "scaling": [
+      {
+        "operation": "read",
+        "rows": 500,
+        "rust_ns": 96822,
+        "k_ns": 82696
+      },
+      {
+        "operation": "sort",
+        "rows": 500,
+        "rust_ns": 2084,
+        "k_ns": 38542
+      },
+      {
+        "operation": "read",
+        "rows": 1000,
+        "rust_ns": 180800,
+        "k_ns": 168166
+      },
+      {
+        "operation": "sort",
+        "rows": 1000,
+        "rust_ns": 1613,
+        "k_ns": 85281
+      },
+      {
+        "operation": "read",
+        "rows": 2000,
+        "rust_ns": 364366,
+        "k_ns": 338126
+      },
+      {
+        "operation": "sort",
+        "rows": 2000,
+        "rust_ns": 3337,
+        "k_ns": 183224
+      },
+      {
+        "operation": "read",
+        "rows": 4000,
+        "rust_ns": 719664,
+        "k_ns": 675741
+      },
+      {
+        "operation": "sort",
+        "rows": 4000,
+        "rust_ns": 6492,
+        "k_ns": 405372
+      },
+      {
+        "operation": "read",
+        "rows": 8000,
+        "rust_ns": 1441080,
+        "k_ns": 1342886
+      },
+      {
+        "operation": "sort",
+        "rows": 8000,
+        "rust_ns": 11491,
+        "k_ns": 907207
+      },
+      {
+        "operation": "read",
+        "rows": 16000,
+        "rust_ns": 2909122,
+        "k_ns": 2714396
+      },
+      {
+        "operation": "sort",
+        "rows": 16000,
+        "rust_ns": 21230,
+        "k_ns": 2106232
+      }
+    ]
+  },
+  "differential_passed": true
+}

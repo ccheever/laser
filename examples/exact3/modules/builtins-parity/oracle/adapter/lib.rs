@@ -67,18 +67,59 @@ impl WakeLockBackend {
         String::from_utf8(bytes).unwrap()
     }
 }
+fn labels() -> &'static [&'static str; 5] {
+    static LABELS: std::sync::OnceLock<[&str; 5]> = std::sync::OnceLock::new();
+    static NAMES: std::sync::OnceLock<[String; 5]> = std::sync::OnceLock::new();
+    LABELS.get_or_init(|| {
+        NAMES
+            .get_or_init(|| BACKENDS.map(|b| b.label()))
+            .each_ref()
+            .map(String::as_str)
+    })
+}
 impl Serialize for WakeLockBackend {
     fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
-        s.serialize_str(&self.label())
+        s.serialize_unit_variant("WakeLockBackend", *self as u32, labels()[*self as usize])
+    }
+}
+struct BackendName(WakeLockBackend);
+impl<'de> Deserialize<'de> for BackendName {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        struct Name;
+        impl serde::de::Visitor<'_> for Name {
+            type Value = BackendName;
+            fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+                f.write_str("variant identifier")
+            }
+            fn visit_str<E: serde::de::Error>(self, s: &str) -> Result<BackendName, E> {
+                BACKENDS
+                    .get(k::bi_parse_backend(s.as_bytes()).unwrap() as usize)
+                    .copied()
+                    .map(BackendName)
+                    .ok_or_else(|| E::unknown_variant(s, labels()))
+            }
+        }
+        d.deserialize_identifier(Name)
     }
 }
 impl<'de> Deserialize<'de> for WakeLockBackend {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let s = String::deserialize(d)?;
-        BACKENDS
-            .get(k::bi_parse_backend(s.as_bytes()).unwrap() as usize)
-            .copied()
-            .ok_or_else(|| serde::de::Error::custom("invalid wake backend"))
+        struct Backend;
+        impl<'de> serde::de::Visitor<'de> for Backend {
+            type Value = WakeLockBackend;
+            fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+                f.write_str("enum WakeLockBackend")
+            }
+            fn visit_enum<A: serde::de::EnumAccess<'de>>(
+                self,
+                data: A,
+            ) -> Result<Self::Value, A::Error> {
+                let (BackendName(tag), payload) = data.variant::<BackendName>()?;
+                serde::de::VariantAccess::unit_variant(payload)?;
+                Ok(tag)
+            }
+        }
+        d.deserialize_enum("WakeLockBackend", labels(), Backend)
     }
 }
 pub struct WakeLockSession(Vec<u64>);
@@ -100,8 +141,12 @@ impl WakeLockSession {
     }
     pub fn acquire(&mut self) -> Option<u64> {
         let mut t = k::bi_wake(&mut self.0, 3, 0).unwrap();
+        if t == 0 && k::bi_exhausted(&self.0).unwrap() {
+            panic!("attempt to add with overflow");
+        }
         if t == 0 && k::bi_grow(&self.0).unwrap() {
-            self.0.resize(self.0.len() * 2, 0);
+            let size = u32::try_from(self.0.len() * 2).expect("wake storage exceeds K capacity");
+            self.0.resize(size as usize, 0);
             t = k::bi_wake(&mut self.0, 3, 0).unwrap();
         }
         std::num::NonZeroU64::new(t).map(|x| x.get())

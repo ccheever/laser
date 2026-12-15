@@ -1,0 +1,108 @@
+// Compare the complete ticket before touching a nonce. A callback can only
+// answer the phase in which it was issued.
+@export_abi
+pub fn ad_awaiting(hi, lo, gen, attempt, ticket_hi, ticket_lo, ticket_gen, ticket_attempt, current: u64, callback, exchanging: bool) -> bool:
+	return hi==ticket_hi and lo==ticket_lo and gen==ticket_gen and attempt==ticket_attempt and ticket_gen==current and callback==exchanging
+
+// The worker crosses the lease boundary before the endpoint call.
+// No matching reservation is stale. Only a busy lease may be retried.
+@export_abi
+pub fn ad_exchange(reserved, held, busy: bool) -> u32:
+	if not reserved: return 0
+	if held: return 1
+	if busy: return 2
+	return 0
+
+@export_abi
+pub fn ad_begin(active, acquired, kept: bool) -> u32:
+	if active or not acquired: return 0
+	if kept: return 1
+	return 2
+
+@export_abi
+pub fn ad_try_exchange(recorded, transport, missing, stale: bool) -> u32:
+	if recorded and transport: return 1
+	if missing or stale: return 2
+	return 0
+
+@export_abi
+pub fn ad_settle_attempt(ok, retryable: bool) -> bool:
+	return not ok and retryable
+
+@export_abi
+pub fn ad_answer(present, contended: bool) -> u32:
+	if not present: return 1
+	if contended: return 2
+	return 3
+
+// The sequence advances even for a refused concurrent begin. Keep the
+// issued attempt number separate until its callback finishes.
+// [sequence, authorize/exchange phase, generation, issued, nonce]
+@export_abi
+pub fn ad_attempt(edit state: Slice[u64], event: u32, generation, nonce: u64) -> bool:
+	if state.len!=5: return false
+	if event==0:
+		if state[0]==18446744073709551615: return false
+		state[0]+=1
+		return state[1]==0
+	if event==1:
+		if state[1]!=0 or state[0]==0: return false
+		state[1]=1
+		state[2]=generation
+		state[3]=state[0]
+		state[4]=nonce
+		return true
+	if event==2:
+		if state[1]!=1: return false
+		state[1]=2
+		return true
+	if event!=3: return false
+	for i in 1..<5:
+		state[i]=0
+	return true
+
+// The deferred transport has one slot. 1 records the request, 2 takes
+// the answer once, 3 rejects a second take. On return to the controller
+// preserve only a successful answer that it did not consume.
+@export_abi
+pub fn ad_slot(record, present, success, returning: bool) -> u32:
+	if returning:
+		if not record and present and success: return 4
+		return 0
+	if record: return 1
+	if present: return 2
+	return 3
+
+// The reply must belong to the same attempt before the store is followed.
+// Use both halves of the door id. Input words are [hi, lo, generation, id].
+@export_abi
+pub fn ad_same_ticket(ticket, reply: Slice[u64]) -> bool:
+	if ticket.len!=4 or reply.len!=4: return false
+	for i in 0..<4:
+		if ticket[i]!=reply[i]: return false
+	return true
+
+// Authorization response. 1 run callback, 2 cancel the controller,
+// 3 conclude the failed attempt, 4 pump, 5 accept, 0 stale.
+@export_abi
+pub fn ad_authorize(last: u32, active, callback: bool) -> u32:
+	if last==0:
+		if not active: return 0
+		if callback: return 1
+		return 2
+	if last==2: return 3
+	if last==1 or last==3: return 4
+	if last==4: return 5
+	return 0
+
+// Drop and sign-out both release the reservation first. A drop cancels
+// the nonce, while sign-out answers the call and discards kept state.
+@export_abi
+pub fn ad_end_login(last: u32, logout, active: bool) -> u32:
+	if last==0: return 1
+	if last==1 and active:
+		if logout: return 3
+		return 2
+	if last==1 or last==2 or last==3: return 4
+	if last==4 and logout: return 5
+	return 0

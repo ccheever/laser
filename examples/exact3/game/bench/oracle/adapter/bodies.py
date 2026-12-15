@@ -1,16 +1,25 @@
+# SIZES is the only constant. Ask the built K library for its two values.
+rustc("adapter/sizes.rs","sizes","-C","link-arg="+str(out/"native.o"))
+sizes=run(out/"sizes").stdout.strip()
+lib=src/"lib.rs"
+s=lib.read_text()
+a=s.index(" = ",s.index("pub const SIZES:"))+3
+b=s.index(";",a)
+lib.write_text(s[:a]+sizes+s[b:])
 dependents=[]  # No Cargo member depends on the measurement crate.
 replace_body("lib","pub fn scramble(","crate::laser_lane::gb_scramble(i).unwrap()")
 replace_body("lib","pub fn least(", """
-let mut best = f64::INFINITY;
-for _ in 0..runs {
-    let start = std::time::Instant::now();
+let mut timer=crate::laser_lane::gb_time(runs).unwrap();
+while timer.remaining>0 {
+    let start=std::time::Instant::now();
     run();
-    best = crate::laser_lane::gb_least(&[best, start.elapsed().as_nanos() as f64]).unwrap();
+    timer=crate::laser_lane::gb_elapsed(timer,start.elapsed().as_nanos() as f64).unwrap();
 }
-best""")
+timer.best""")
 replace_body("joins","pub fn matches(","crate::laser_lane::gb_matches(i,self.one_in).unwrap()")
 replace_body("joins","pub fn law(", """
 let l=crate::laser_lane::gb_join_law(self.entities, rows, self.one_in).unwrap();
+assert_eq!(l.status,0,"attempt to divide by zero");
 Law{matched:l.matched, words:l.words, pages:l.pages}""")
 replace_body("hier","pub fn law(","crate::laser_lane::gb_hier_law(self.entities,self.trees,self.leaves).unwrap()")
 replace_body("copies","pub fn moves(","crate::laser_lane::gb_moves(i,self.entities,self.percent,self.clustered).unwrap()")
@@ -22,10 +31,105 @@ cadence:[Cadence::None,Cadence::EveryTick,Cadence::EightHeld][p(4) as usize]}
 }).collect()""")
 replace_body("copies","pub fn law(", """
 let m=self.moving;
-let l=crate::laser_lane::gb_copy_law(m.entities,self.rows as u32,m.percent,m.clustered,self.cadence!=Cadence::None).unwrap();
+let l=crate::laser_lane::gb_copy_law(m.entities,u32::try_from(self.rows).expect("page size exceeds K range"),m.percent,m.clustered,self.cadence!=Cadence::None).unwrap();
+assert_eq!(l.status,0,"attempt to divide by zero");
 Law{pages:l.pages,copied:l.copied,hashed:l.hashed}""")
 replace_body("copies","fn note(", """
-let action=crate::laser_lane::gb_note(index,self.rows as u32,&mut self.saved,&mut self.count).unwrap();
+let action=crate::laser_lane::gb_note(index,u32::try_from(self.rows).expect("page size exceeds K range"),&mut self.saved,&mut self.count).unwrap();
 assert!(action<3);
 if action>0 { self.log.push((index,*placed,*stamp)); self.bytes+=WRITTEN; }
-if action==2 {self.whole.push(index/self.rows as u32);}""")
+if action==2 {self.whole.push(index/u32::try_from(self.rows).expect("page size exceeds K range"));}""")
+replace_body("joins","pub fn rows(","""
+let v=crate::laser_lane::gb_rows(i).unwrap();
+(A{x:v.x,rest:[0.5;3]},B{y:v.y,rest:[0.25;5]},C{z:v.z,rest:[2.;9]})""")
+replace_body("copies","pub fn tick(&mut self) {","""
+self.sim.step(1);
+let op=crate::laser_lane::gb_capture(self.cadence as u32,u32::try_from(self.held.len()).expect("too many held checkpoints")).unwrap();
+if op&1!=0 {self.held.clear();}
+if op&2!=0 {self.held.push_back(self.sim.checkpoint());}
+if op&4!=0 {self.held.pop_front();}""")
+replace_body("joins","pub fn read(w:","""
+let mut sum=0.;
+for (_, (a,b,c)) in w.query::<(&A,&B,&C)>().iter(){
+    sum=crate::laser_lane::gb_accumulate(sum,a.x,b.y,c.z).unwrap();
+}
+sum""")
+replace_body("joins","pub fn read_each(","""
+let mut sum=0.;
+w.query::<(&A,&B,&C)>().for_each(|(a,b,c)|{
+    sum=crate::laser_lane::gb_accumulate(sum,a.x,b.y,c.z).unwrap();
+});
+sum""")
+replace_body("joins","pub fn read_packed(","""
+let x:Vec<_>=a.iter().map(|v|v.x).collect();
+let y:Vec<_>=b.iter().map(|v|v.y).collect();
+let z:Vec<_>=c.iter().map(|v|v.z).collect();
+let r=crate::laser_lane::gb_read_packed(&x,&y,&z).unwrap();
+if r.status!=0 {let n=if r.status==1 {b.len()} else {c.len()};
+    panic!("index out of bounds: the len is {n} but the index is {n}");}
+r.total""")
+replace_body("joins","pub fn write(w:","""
+for (_, (a,b,mut c)) in w.query::<(&A,&B,&mut C)>().iter(){
+    c.z=crate::laser_lane::gb_join_value(a.x,b.y).unwrap();
+}""")
+replace_body("joins","pub fn write_each(","""
+w.query::<(&A,&B,&mut C)>().for_each(|(a,b,mut c)|{
+    c.z=crate::laser_lane::gb_join_value(a.x,b.y).unwrap();
+});""")
+replace_body("joins","pub fn write_packed(","""
+let x:Vec<_>=a.iter().map(|v|v.x).collect();
+let y:Vec<_>=b.iter().map(|v|v.y).collect();
+let mut z:Vec<_>=c.iter().map(|row|row.z).collect();
+let status=crate::laser_lane::gb_write_packed(&x,&y,&mut z).unwrap();
+for (slot,value) in c.iter_mut().zip(z){slot.z=value;}
+if status!=0 {let n=if status==1 {b.len()} else {c.len()};
+    panic!("index out of bounds: the len is {n} but the index is {n}");}""")
+# World retains opaque entity handles. Only ten are needed at one time.
+p=src/"hier.rs"
+s=p.read_text()
+a=s.index("        let at = |i: u32|")
+b=s.index("        w.insert_resource(Movers",a)
+s=s[:a]+"""
+        let mut list=Vec::new();
+        let mut tree=[None;10];
+        for i in 0..g.entities {
+            let op=crate::laser_lane::gb_forest(i,g.entities,g.trees,g.leaves).unwrap();
+            if !op.valid {break;}
+            let handle=w.spawn(Transform(Pose{
+                translation:Vec3::new(op.x,0.,0.),
+                rotation:Quat{x:0.,y:0.,z:op.z,w:op.w},
+                scale:Vec3::ONE,
+            }));
+            tree[(i%10) as usize]=Some(handle);
+            if op.parent!=u32::MAX {w.set_parent(handle,tree[(op.parent%10) as usize]).unwrap();}
+            if op.close!=u32::MAX {w.set_parent(tree[(op.close%10) as usize].unwrap(),tree[0]).unwrap();}
+            if op.mover {list.push(handle);}
+        }
+"""+s[b:]
+s=s.replace("w.require_mut::<Transform>(*e).0.translation.y += 0.01;","""let mut t=w.require_mut::<Transform>(*e);
+            t.0.translation.y=crate::laser_lane::gb_translate(t.0.translation.y).unwrap();""")
+p.write_text(s)
+replace_body("hier","pub fn measure(","""
+let mut sim=Sim::new::<Forest>(grove,1,Identity::default()).unwrap();
+let mut idle:Option<Sim>=None;
+let mut op=crate::laser_lane::gb_profile(grove.entities,grove.trees,grove.leaves).unwrap();
+while op.op!=0 {
+    let mut elapsed=0.;
+    let mut rows=0;
+    match op.op {
+        1=>sim.step(op.steps.into()),
+        2=>sim.reset_counters(),
+        3=>{sim.step(op.steps.into());rows=sim.counters().rows_propagated();}
+        4|6=>{
+            let w=if op.op==4 {&mut sim}else{idle.as_mut().unwrap()};
+            let start=std::time::Instant::now();
+            w.step(op.steps.into());
+            elapsed=start.elapsed().as_nanos() as f64;
+        }
+        5=>idle=Some(Sim::new::<Idle>(grove,1,Identity::default()).unwrap()),
+        _=>unreachable!(),
+    }
+    op=crate::laser_lane::gb_measured(&op,Counters::COUNTED,rows,elapsed).unwrap();
+}
+Row{grove,rows:op.rows,tick:op.tick,idle:op.idle}
+""")

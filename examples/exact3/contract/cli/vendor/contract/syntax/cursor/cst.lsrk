@@ -1,0 +1,150 @@
+fn cs_cst_is_known_unit(unit: Slice[u8]) -> bool:
+  return cs_is_known_unit(unit)
+
+// A CST leaf has the same five-word storage as a raw token but the
+// first word is the CsSyntaxKind ordinal. The same byte range is valid.
+@export_abi
+pub fn cs_lex_cst(src: Slice[u8], edit leaves: Slice[u32], edit stack: Slice[u32]) -> CsRawResult:
+  facets no_gc, fuel
+  let r=cs_scan_raw(src:, edit raw: leaves, edit stack:)
+  let count=r.count
+  for i in 0..<count:
+    let j=i*5
+    let token=cs_raw_to_cst_token(kind: leaves[j], start: leaves[j+1], end: leaves[j+2], line: leaves[j+3], col: leaves[j+4])
+    leaves[j]=token.kind
+  return r
+
+fn cs_cst_node_count(nodes: Slice[u32], id: u32) -> u32:
+  return nodes[id*9+7]-id
+
+fn cs_cst_node_token_count(nodes: Slice[u32], id: u32) -> u32:
+  return nodes[id*9+2]-nodes[id*9+1]
+
+fn cs_cst_node_text(src: Slice[u8], nodes: Slice[u32], id: u32) -> CsRange:
+  let start=nodes[id*9+3]
+  let end=nodes[id*9+4]
+  if end>src.len: return CsRange(start: CS_NONE, end: CS_NONE)
+  return CsRange(start:, end:)
+
+// Offset membership includes both endpoints. Descend into the first
+// matching sibling when the caller points between adjacent children.
+fn cs_cst_node_node_at(nodes: Slice[u32], id, offset: u32) -> u32:
+  facets no_gc, fuel
+  if id>=nodes.len/9 or offset<nodes[id*9+3] or offset>nodes[id*9+4]: return CS_NONE
+  var found=id
+  var i=id+1
+  while i<nodes[found*9+7]:
+    if offset<nodes[i*9+3]: break
+    if offset<=nodes[i*9+4]:
+      found=i
+      i+=1
+    else:
+      i=nodes[i*9+7]
+  return found
+
+fn cs_cst_node_is_balanced(src: Slice[u8], nodes: Slice[u32], id: u32) -> bool:
+  facets no_gc, fuel
+  let end=nodes[id*9+7]
+  for i in id..<end:
+    let j=i*9
+    let k=nodes[j]
+    var expected: u32=0
+    if k==4 or k==21: expected=4
+    if k==5: expected=5
+    if k==6 or k==2: expected=6
+    if expected!=0:
+      let lo=nodes[j+3]
+      let hi=nodes[j+4]
+      if hi<=lo or cs_cst_open(src[lo])!=expected or cs_cst_closed(src[hi-1])!=expected: return false
+      var child=i+1
+      while child<nodes[j+7]:
+        if nodes[child*9+3]==lo or nodes[child*9+4]==hi: return false
+        child=nodes[child*9+7]
+  return true
+
+@export_abi
+pub fn cs_cst_address(nodes: Slice[u32], id: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if id>=nodes.len/9: return CS_NONE
+  var node=id
+  var pos=dst.len
+  while node!=0:
+    let parent=nodes[node*9+5]
+    if parent>=node: return CS_NONE
+    var child=nodes[node*9+6]
+    if pos==0: return CS_NONE
+    pos-=1
+    dst[pos]=as_u8(48+child%10)
+    while child>=10:
+      if pos==0: return CS_NONE
+      pos-=1
+      child=child/10
+      dst[pos]=as_u8(48+child%10)
+    if pos==0: return CS_NONE
+    pos-=1
+    dst[pos]=47
+    node=parent
+  if pos<4: return CS_NONE
+  let root=cs_bytes(edit dst:, pos: 0, src: b"root")
+  let n=dst.len-pos
+  for i in 0..<n:
+    dst[i+4]=dst[pos+i]
+  return root+n
+
+// Rust str::lines removes CR only before LF. Matching counts every
+// duplicate line of the original for which the new text has any copy.
+fn cs_cst_line(src: Slice[u8], start: u32) -> CsRange:
+  facets no_gc, fuel
+  var end=start
+  while end<src.len and src[end]!=10:
+    end+=1
+  var next=end
+  if end<src.len:
+    next+=1
+    if end>start and src[end-1]==13: end-=1
+  return CsRange(start: next, end:)
+
+@export_abi
+pub fn cs_wrap_diff_lines(before, after: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var i: u32=0
+  var a: u32=0
+  var b: u32=0
+  var same: u32=0
+  while i<after.len:
+    let line=cs_cst_line(src: after, start: i)
+    i=line.start
+    b+=1
+  i=0
+  while i<before.len:
+    let line=cs_cst_line(src: before, start: i)
+    let rest=before.tail(i)
+    let word=rest.take(line.end-i)
+    a+=1
+    i=line.start
+    var j: u32=0
+    while j<after.len:
+      let candidate=cs_cst_line(src: after, start: j)
+      if candidate.end-j==word.len and cs_matches(data: after, pos: j, word:):
+        same+=1
+        break
+      j=candidate.start
+  if same>=b: return a-same
+  if a-same>CS_NONE-(b-same): return CS_NONE
+  return a-same+(b-same)
+
+// The grammar provides the completed event stream for this source.
+// Reuse the scanner's temporary stack after raw publication.
+fn cs_parse_cst(src: Slice[u8], events: Slice[u32], edit raw: Slice[u32], edit stack: Slice[u32], edit order: Slice[u32], edit nodes: Slice[u32]) -> CsResult:
+  let r=cs_scan_raw(src:, edit raw:, edit stack:)
+  if r.status!=CS_OK: return CsResult(status: r.status, value: 0)
+  return cs_build_cst(src:, raw: raw.take(r.count*5), events:, edit stack:, edit order:, edit nodes:)
+
+// Every published tree covers a validated contiguous source partition.
+// The result of parsing the slipped source comes from the grammar.
+@export_abi
+pub fn cs_measure_edit_geometry(src, wrapped: Slice[u8], nodes: Slice[u32], slip_ok: bool) -> CsEditGeometryReport:
+  let range=cs_cst_node_text(src:, nodes:, id: 0)
+  let exact=range.start==0 and range.end==src.len and cs_cst_node_is_balanced(src:, nodes:, id: 0)
+  let diff=cs_wrap_diff_lines(before: src, after: wrapped)
+  return CsEditGeometryReport(wrap_diff_lines: diff, silent_reparent_on_slip: slip_ok, cst_roundtrip_exact: exact)

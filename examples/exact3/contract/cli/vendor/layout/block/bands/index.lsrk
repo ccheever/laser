@@ -1,0 +1,59 @@
+const LB_SMALL_LIMIT: u32=16
+
+fn lb_band_add(edit small: Arena[LbBandRect], edit nodes: Arena[LbBandNode], edit state: LbBandState, side: u32, x, y, width, height: i32) -> bool:
+	facets no_gc, fuel
+	if side>4: return false
+	let bottom=lu_add(a: y,b: height)
+	if y>=bottom or width<=0: return true
+	var left=LU_MIN
+	var right=LU_MAX
+	if side==1:
+		left=lu_add(a: x,b: width)
+	else:
+		right=x
+	let rect=LbBandRect(top: y,bottom:,left:,right:)
+	if state.used!=0: return lb_band_insert(edit nodes:,edit state:,rect:)
+	if small.len<LB_SMALL_LIMIT: return small.push(rect)
+	// Promotion is all or nothing. The entire old list remains the live
+	// index until all of it and the new rectangle have been admitted.
+	var staged=LbBandState(used: 0)
+	for i in 0..<small.len:
+		let prior=small.at(i)
+		if not lb_band_insert(edit nodes:,edit state: staged,rect: prior):
+			nodes.clear()
+			return false
+	if not lb_band_insert(edit nodes:,edit state: staged,rect:):
+		nodes.clear()
+		return false
+	state=staged
+	small.clear()
+	return true
+
+owner LbBands:
+	small: Arena[LbBandRect]=arena_new(0)
+	nodes: Arena[LbBandNode]=arena_new(0)
+	state: LbBandState=LbBandState(used: 0)
+
+	fn add(side: u32, x, y, width, height: i32) -> bool:
+		facets no_gc, fuel
+		return lb_band_add(edit small:,edit nodes:,edit state:,side:,x:,y:,width:,height:)
+
+	fn promoted() -> bool:
+		facets no_gc
+		return state.used!=0
+
+	fn edges(top, bottom: i32) -> u64:
+		facets no_gc, fuel
+		let pair=lb_band_query(small:,nodes:,state:,top:,bottom:)
+		return lb_band_pack(pair)
+
+	fn next_bottom(y: i32) -> i64:
+		facets no_gc, fuel
+		return lb_band_next(small:,nodes:,state:,y:)
+
+	fn free(ox, oy, top, bottom, width: i32, direction: u32) -> u64:
+		facets no_gc, fuel
+		let lo=lu_add(a: oy,b: top)
+		let hi=lu_add(a: oy,b: bottom)
+		let pair=lb_band_query(small:,nodes:,state:,top: lo,bottom: hi)
+		return lb_band_project(ox:,oy:,top:,bottom:,width:,direction:,low: pair.left,high: pair.right)

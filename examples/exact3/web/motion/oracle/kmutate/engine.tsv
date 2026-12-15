@@ -1,0 +1,3 @@
+file	line	class	was	became	result	seconds	source
+engine.lsrk	68	1	p!=4 and a[16]==1	false	refused	10	if p!=4 and a[16]==1: flags=flags|64
+engine.lsrk	81	1	a[0]==3	true	refused	6	if a[0]==3: return wm_change(edit s:,p: 4,q: wm_slot(node:,p: 4),a:,enabled: false)

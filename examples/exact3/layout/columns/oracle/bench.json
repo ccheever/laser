@@ -1,0 +1,79 @@
+{
+  "host": "Linux-6.8.0-100-generic-x86_64-with-glibc2.39",
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "workload": "64-child intrinsic admission",
+  "frames": 40000,
+  "samples": [
+    {
+      "rust": {
+        "ns": 240917464,
+        "peak_rss_kib": 2688
+      },
+      "k": {
+        "ns": 359242151,
+        "peak_rss_kib": 2560
+      }
+    },
+    {
+      "k": {
+        "ns": 106542002,
+        "peak_rss_kib": 2432
+      },
+      "rust": {
+        "ns": 72965749,
+        "peak_rss_kib": 2560
+      }
+    },
+    {
+      "rust": {
+        "ns": 106733574,
+        "peak_rss_kib": 2432
+      },
+      "k": {
+        "ns": 89003490,
+        "peak_rss_kib": 2560
+      }
+    },
+    {
+      "k": {
+        "ns": 90301958,
+        "peak_rss_kib": 2560
+      },
+      "rust": {
+        "ns": 93184916,
+        "peak_rss_kib": 2560
+      }
+    },
+    {
+      "rust": {
+        "ns": 70635448,
+        "peak_rss_kib": 2560
+      },
+      "k": {
+        "ns": 104308113,
+        "peak_rss_kib": 2560
+      }
+    },
+    {
+      "k": {
+        "ns": 535451188,
+        "peak_rss_kib": 2560
+      },
+      "rust": {
+        "ns": 82455244,
+        "peak_rss_kib": 2560
+      }
+    },
+    {
+      "rust": {
+        "ns": 158498208,
+        "peak_rss_kib": 2688
+      },
+      "k": {
+        "ns": 205088858,
+        "peak_rss_kib": 2560
+      }
+    }
+  ]
+}

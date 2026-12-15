@@ -1,0 +1,257 @@
+# History port study
+
+## Empty Scene
+
+The first slice specializes an inert game. The only reachable tick
+effect is an increment. A u32 input always fits the u64 clock. K hashes
+the resulting tick and every part of the empty registration through
+the shared base digest implementation. The three zero allocator words
+and length-prefixed empty input come from the store and pending-input
+formats. No Rust-derived table or heap is needed. The first Lean probe
+reported "history.gc_physics_baseline failed certify no_trap" through
+gd_hash_bytes. Two fixed sequences of whole words make the lengths
+explicit and keep the claim. See evidence.json and oracle/vectors.txt.
+
+Measure batches of 128 fresh runs cycling tick counts 0 to 63. Compare
+elapsed nanoseconds, alternating order after warmup and checking outputs.
+Count allocation traffic in the same workload. This includes construction
+and hashing and says little about a game with nonempty hooks.
+
+Nine pairs in oracle/baseline.csv range from 0.99 to 10.98 ms in Rust
+and 2.42 to 3.84 microseconds in K. Medians are 1.065 ms and 3.605
+microseconds. The second Rust measurement ranges from 0.92 to 10.99 ms. The counting Rust allocator received 1,005,056 bytes
+per Rust batch and zero for the K call path. The K function also verifies
+no_alloc. This is allocation traffic, not peak memory. The Rust clock
+loop constructs a generic simulation with the full schema. Constant
+specialization removes that loop and all its allocation in K. This noisy
+control does not establish parity for the engine.
+
+## Control and diagnostics
+
+The unmodified reference supplied 108 observations including all
+three restore refusals, empty advances, the confirmation frontier,
+and UTF-8 diagnostic text. K checks the recording generation with
+Queue's landed guard. The control projection uses scalar and small
+record results. The native adapter leaves the original game functions,
+schema and payloads in Rust. For the control-only join Lean kept 78
+runtime checks. The stateful owner is a separate experiment.
+
+## Owned capture and advance
+
+A session lends a u64 slot table to K. Each entry packs a generation
+and a reference count. Checkpoint retention walks the complete root set,
+including aliased arguments. On overflow or stale generation it backs
+out the acquired prefix in reverse. The release cursor holds the final
+reference across each provider completion. An interruption invalidates
+the job and preserves its remaining references. The initial local trace
+pair representation was removed after Queue landed its packed log.
+Queue now validates and advances the window. Delivery computes the order
+and transfers the prefixes before the delivery cursor commits. Standalone
+checks select whole transitively used declarations in the same order as
+the crate. The public prelude still comes from the lead.
+
+The private owner passed the three-arm tests for rollback, poisoning,
+trace sharing, retry, fork and rig order. The first large-record Wasm
+build reported "undefined symbol: memmove" five times. Constructing a
+fresh capture field by field avoided the freestanding link failure.
+During a merge a shortened mutation join lost gc_events_pending_reserved
+and GC_QUEUE_INVALID. Mutations now run the same join and tests as
+the positive cases. No failing build counts as a seeded refusal.
+
+## Interruption traces and limits
+
+The recorder now includes the original poison.rs fixture module. For
+Brittle it drives a tick and an edit, fails capability restore, drops
+a replaced page, interrupts despawn and interrupts a shared page copy.
+The Rust fixture checks every named call in CALLS against the cause.
+For each interruption K compares the common refusal gate, poisoned
+phase or store precedence, installed clock and recovery via open.
+A checkpoint at 2 opens to an independent history that reaches 4.
+For Dialed the argument levels are 1, 2 and 9. A drop failing at 2
+leaves the suffix untouched. A failure at 9 releases 2 first. Both
+observe clock 2. K obtains the same prefixes by walking the release
+cursor against retained and outgoing handles.
+
+The test applies the observed interruption as a failed provider call.
+It does not reimplement the game's component writes, execute a Rust
+unwind in K or prove equality of the rendered and saved worlds. The
+private checks additionally expose stale handles, aliased increments,
+invalid slices, pending release acknowledgements, fork closure,
+quarantine and clock exhaustion. The reference build initially reported
+`environment variable CARGO_PKG_NAME not defined at compile time` in
+components! and `expected (), found bool` for despawn. The recorder now
+sets the actual package name and discards the result in its unit closure.
+
+The first sample of checkpoint faults let a quarantined release be
+acknowledged. The next sample accepted two changes in the clock loan
+guard and two changes to discard on an ordinary simulation. New tests
+exercise an empty acknowledgement, retry after failure, a clock loan
+without admission, quarantine, overflow and the exact boundary between
+retained and discarded messages. The targeted checks keep regression
+seeds for those branches. Sampling leaves other mutations untested.
+
+## Dependencies and language friction
+
+The core prelude provides the canonical digest and text primitives from
+the vendored game data code. Queue and Events supply recording and input
+operations. Delivery provides emission, ordering, transfer and discard.
+No separate external library is needed by these paths. The closed Scene
+specializes the empty allocator and held-input encodings in physics.lsrk.
+The private history reservation table is local to this group. It covers
+root ownership only. An owner that supplies actual pages or resources
+must implement the final synchronous release behind each returned root.
+A caller has to keep the presented frame and mutable view separate from
+the capture. These constraints preclude claiming the full game.
+
+A native signature with a callback type failed with
+`[LSR0005] expected type; found fn`. A probe for catch_unwind reported
+`[LSR0102] unknown K function`. Private K uses explicit phases and
+completion results. Nested edit arguments need an explicit variable
+and writeback. The longest state copies also needed field construction.
+The audit cost includes reviewing the provider protocol and private
+tests even when the native adapter bypasses only control decisions.
+
+## Prior measurements before typed dispatch
+
+The receipt on compiler 2f0700f0 has 306 approved and 120 residual
+sites on each production target. The remaining checks are runtime
+work. The standalone library includes the selected providers. These
+are joint counts, so the change from the earlier 78 residual checks
+cannot be attributed solely to the owner.
+
+The 122 observations comprise 26 Scene hashes, 49 confirmations,
+16 restore decisions, 10 text results, seven frame sequences, five
+forks, one interrupted empty edit, six Brittle runs and two Dialed
+runs. There are also 13 private checks. All 135 passed native,
+forced sanitizer checks, Pilot and freestanding Wasm. The production
+Wasm ABI received 26 additional direct Scene calls. All 21 fixed
+mutations produced a failing history test. The additional kmutate
+sample rejected five changes in each implementation file. These
+sets overlap. No combined count of distinct mutations is inferred.
+
+The differential extension ran while the unmodified Cargo suites
+were executing. Before combining their results we compared the
+production K join, native archive, Wasm, bindings, pins and all earlier
+observations with the integrated build. Only the eight interruption
+and retirement records were added to the reference data. The adapter
+was unchanged. The current driver overlaps the Cargo suites with mutation testing.
+
+## Typed values on Update 3
+
+The signed-slice, dynamic needle, duplicate declaration and missing-call
+scans found no affected History code. Its only f32 fields are storage.
+The compiler accepts the Wasm builds without a larger stack. Private
+records include sums and nested state so the PLAN join remains in use.
+The active pin is recorded from the run.
+
+Identity now reads and writes its exact canonical pair of u64 values.
+The data derive still owns schema evolution. The adapter lends the
+thread-local serial cell for non-Send lifetime issuance. K computes the
+successor and compares stamps. Refused::Arguments carries one of seven
+typed cases. Common data diagnostics use the unchanged vendored
+game/data/wire.lsrk and the lead's data prelude. Offsets and capacities
+wider than u32 use history's decimal path. The content provider owns
+its private fragment string.
+
+One million seeded inputs per Identity read, write and diagnostic entry
+exercise EOF, surplus bytes, both sizes of render buffer, all tag bytes,
+lone controls, UTF-8 fragments and invalid sequences. The first run
+failed on display case 89, tag 17, with 5427337570942515215 in the
+unused second word. The u32 guard belongs only to field and variant
+tags. Retained the input and fixed that guard. The repeat passed.
+
+## Closed Scene mutation audit
+
+From history with HISTORY_CORE set to the absolute parent directory,
+`kmutate physics.lsrk --root . --max 1000 --seed 1 --run 'python3 oracle/physics_mutation.py'`
+found 49 possible faults. All 49 were refused and none timed out.
+Each copy joins the shared base with its own physics source and checks
+all the committed Rust Scene cases. This isolates the file from changes
+to the private owner harness.
+
+## Installing a capture
+
+gc_history_apply_next drives the actual restore and open paths in the
+adapter. Its requests select page installation, input and content
+replacement, trace restoration, each capability by index, the world
+boundary and the ordered release of five outgoing roots. Open skips
+page replacement. A failed completion returns quarantine. The Rust
+transport holds live typed loans, converts the outgoing values to
+ManuallyDrop after the boundary and stops issuing completions on
+unwind. The protocol tests cover open and restore with either trace
+mode, zero to three capabilities and an interruption at each request.
+Rust still materializes the provider payloads, including typed saved
+capabilities. No complete store capture implementation is claimed.
+
+## Call dispatch
+
+The K dispatch table selects each operation during setup, tick, edit
+and rebuild with explicit phases. It controls content admission,
+callback scheduling, clock publication and the debug pause backlog.
+The driver keeps the typed game functions and provider effects in
+Rust. It passes a completion only on normal return. A callback panic
+leaves the existing poison guard set. Private tests cover each dispatch
+arm with and without optional content, every failed continuation,
+the final representable tick, a held confirmation and backlog overflow.
+The overlay compiled with cargo check and all 165 three-arm cases passed.
+
+## Signed and Uneven edge fixtures
+
+The supplemental recorder reads the original signed module in edges.rs.
+For Signed it saves before ticking and loads the original twin. Both
+then report their message's sign and the emission digest. The K replay
+specializes the hook, encodes the argument with the data writer and
+runs the tick effects and delivery against both answers. The K test
+does not load a general save. The inputs include negative NaN, signaling
+NaN, signed zeros, infinities, finite extrema and subnormals. We compare
+the sign of the canonical argument's emitted value and its digest, never
+the host's choice of NaN payload. The Uneven vectors exercise both a
+valid false argument and a bool whose encoder writes 2. They check
+the refusal, queue publication and unchanged clock.
+
+The 13 observations passed native, forced ASan/UBSan, Pilot and Wasm.
+The sign-bit change and inverted publication guard failed the replay.
+These are partial replays of the two assigned test files together with
+the interruption observations. A complete case replay would also need
+the other registered games and original save and frame implementations.
+
+
+## Native call audit
+
+The adapter probe runs the same Rust Brittle scenario twice. The first
+copy links the release reference, the second links the development
+adapter. Each production binding records a hit only after returning
+from the actual K call. The normal run must reach all 18 bindings and
+match the reference observation. Each early return must miss its hit
+and produce a different observation or fail the run.
+
+Initially five skipped calls changed only the hit mask. The scenario
+now releases through tick 1 before releasing through tick 2, exhausts
+a one-tick fork, tries a foreign restore, checks the camera pair after
+restoring the displayed state and tries a step after a failed edit.
+Thirteen bypasses failed the scenario and five changed its output.
+The separate example is compiled a second time with an immediate
+return of zero. It must disagree with at least one frozen Rust hash.
+
+The first integrated run left the probe's public re-exports in the
+scratch crate. Two unmodified API checks looked for a corresponding
+source module and failed. The probe now snapshots the private module
+before adding its controls. After the probe the script restores that
+module and points Cargo at the original generated bindings. The
+instrumentation is absent from both Cargo test builds.
+
+## Update 3 measurements
+
+The production join has 415 approved and 191 residual sites per
+target. The primary replay adds eight diagnostic and 18 Identity
+observations to the earlier 122, plus four new private checks to the
+earlier 13. It passes 165 cases on native, sanitizer, Pilot and Wasm.
+The additional 13 edge observations use the same History sources with
+the necessary provider declarations for their fixture.
+
+The nine batches in oracle/update3.csv have median times of
+1,103,326 ns for Rust, 4,207 ns for K and 1,048,464 ns for the Rust
+control. Ranges were 1,020,682–7,157,885 ns, 3,825–4,677 ns and
+1,036,516–12,025,963 ns respectively. Rust allocated 1,005,056 bytes
+per batch. The Rust allocator recorded zero bytes for the K path.
+These are shared-host observations for the empty Scene only.

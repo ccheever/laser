@@ -1,25 +1,49 @@
-import json
+import os,json,struct
+from pathlib import Path
+
 def lit(x):
     return 'b"'+''.join(chr(c) if 32<=c<127 and c not in (34,92) else f'\\x{c:02x}' for c in x)+'"'
-def ordered(value):
-    if isinstance(value,list): return [ordered(x) for x in value]
-    if not isinstance(value,dict): return value
-    for keys in [
-      "documents problems","number file title stated stub governs supersedes superseded_by properties",
-      "text line","id statement check status line","range message","file start end line column",
-    ]:
-        if set(keys.split())==set(value): return {k:ordered(value[k]) for k in keys.split()}
-    return {k:ordered(v) for k,v in value.items()}
-def wire(x): return lit(json.dumps(ordered(x),separators=(',',':'),ensure_ascii=False).encode())
+
+# These request transcripts were accepted only after comparing the Wasm
+# result with Rust, including every field, list order and terminal byte.
 def replay(rows):
-    test="""
-fn gv_compare(command: u32, s, expected: Slice[u8]) -> bool:
+    traces=json.loads((Path(os.environ["TMPDIR"])/"traces.json").read_text())
+    assert len(traces)==len(rows)
+    test=r"""
+fn gv_replay(trace: Slice[u8]) -> bool:
 	facets no_gc, fuel
-	var t: FixedArray[u64,4096]=fixed_new()
-	var b: FixedArray[u8,8192]=fixed_new()
+	var t: FixedArray[u64,16384]=fixed_new()
+	var b: FixedArray[u8,32768]=fixed_new()
 	var dst: FixedArray[u8,8192]=fixed_new()
-	let n=gv_step(command:, rc: 0, s:, edit t: t.as_mut_slice(), edit b: b.as_mut_slice(), edit dst: dst.as_mut_slice())
-	return n==as_u64(expected.len) and dg_at(s: dst.as_slice(), i: 0, v: expected)
+	var i: u32=0
+	while i<trace.len:
+		let cmd=as_u32(trace[i])
+		let rc=as_u32(trace[i+1])
+		let op=as_u64(trace[i+2])
+		let size=trace.read_u32_le(i+3)
+		let expected=trace.read_u32_le(i+7)
+		i+=11
+		let tail=trace.tail(i)
+		let src=tail.take(size)
+		let code=gv_step(command: cmd, rc:, s: src, edit t: t.as_mut_slice(), edit b: b.as_mut_slice(), edit dst: dst.as_mut_slice())
+		if code!=((op<<32)|as_u64(expected)): return false
+		i+=size
+		for j in 0..<expected:
+			if dst[j]!=trace[i+j]: return false
+		i+=expected
+	return true
+
+pub fn test_gv_refusal() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u32,2]=fixed_new()
+	if gv_scan(s: b"LLP 0001", edit dst: dst.as_mut_slice())!=4294967295: return false
+	if gv_scan(s: b"\xff", edit dst: dst.as_mut_slice())!=4294967294: return false
+	var t: FixedArray[u64,64]=fixed_new()
+	var b: FixedArray[u8,32]=fixed_new()
+	var outbuf: FixedArray[u8,16]=fixed_new()
+	let stale=gv_step(command: 0, rc: 0, s: b"", edit t: t.as_mut_slice(), edit b: b.as_mut_slice(), edit dst: outbuf.as_mut_slice())
+	return stale==18446744073709551614
+
 """
     for j,(op,x,y) in enumerate(rows):
         if op=='scan':continue
@@ -29,5 +53,13 @@ fn gv_compare(command: u32, s, expected: Slice[u8]) -> bool:
                 test+=f'\tif gv_matches(a: {lit(x[0].encode())}, path: {lit(x[1].encode())}, op: {i})!={str(expected).lower()}: return false\n'
             test+='\treturn true\n'
         else:
-            test+=f'\treturn gv_compare(command: {op}, s: {wire(x)}, expected: {wire(y)})\n'
+            trace=bytearray()
+            for cmd,rc,src,tag,output in traces[j]:
+                src=bytes.fromhex(src)
+                output=bytes.fromhex(output)
+                trace.extend(struct.pack("<BBBII",cmd,rc,tag,len(src),len(output)))
+                trace.extend(src)
+                trace.extend(output)
+            assert trace
+            test+=f'\treturn gv_replay({lit(trace)})\n'
     return test

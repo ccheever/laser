@@ -1,0 +1,217 @@
+use crate::store::Store;
+use std::collections::BTreeMap;
+
+#[derive(Clone, Debug)]
+pub struct LatestValueStream<T> {
+    k: Store,
+    payload: Option<T>,
+}
+impl<T: Clone> LatestValueStream<T> {
+    pub fn new(mode: HostClockMode, window_ms: u32) -> Self {
+        let k = Store::default();
+        k.call(20, &[mode as u64, window_ms.into()]);
+        Self { k, payload: None }
+    }
+    pub fn push(&mut self, now: u64, value: T) {
+        self.k.call(21, &[now, 1]);
+        if self.k.get(1, 2) != 0 {
+            self.payload = Some(value)
+        }
+    }
+    pub fn armed_deadline_ms(&self) -> Option<u64> {
+        (self.k.get(1, 4) != 0).then(|| self.k.get(1, 3))
+    }
+    fn take(&mut self, op: u32, now: u64) -> Option<T> {
+        if self.k.call(op, &[now]) == 0 {
+            None
+        } else {
+            self.payload.take()
+        }
+    }
+    pub fn on_display_frame(&mut self) -> Option<T> {
+        self.take(23, 0)
+    }
+    pub fn on_clock(&mut self, now_ms: u64) -> Option<T> {
+        self.take(22, now_ms)
+    }
+    pub fn end(&mut self) {
+        self.take(24, 0);
+    }
+    pub fn is_ended(&self) -> bool {
+        self.k.get(1, 5) != 0
+    }
+}
+
+#[derive(Clone, Debug)]
+struct Payloads<T> {
+    k: Store,
+    items: BTreeMap<u64, T>,
+    error: Option<DoorError>,
+}
+impl<T: Clone> Payloads<T> {
+    fn new(lossy: bool, capacity: u32) -> Self {
+        let k = Store::default();
+        k.call(30, &[lossy as u64, capacity.into()]);
+        Self {
+            k,
+            items: BTreeMap::new(),
+            error: None,
+        }
+    }
+    fn push(&mut self, value: T) -> u64 {
+        let result = self.k.call(31, &[]);
+        self.items.remove(&self.k.answer(0));
+        match self.k.get(1, 6) {
+            0 => {
+                self.items.insert(self.k.answer(2), value);
+            }
+            2 => {
+                self.error = Some(DoorError::OverflowError {
+                    capacity: usize::try_from(self.k.get(1, 1)).unwrap(),
+                })
+            }
+            _ => (),
+        }
+        result
+    }
+    fn offered(&self, max: usize) -> Vec<LossTolerantRecord<T>> {
+        let k = &self.k;
+        (0..k.call(32, &[max as u64]))
+            .map(|i| match k.call(33, &[max as u64, i]) {
+                1 => LossTolerantRecord::Item {
+                    value: self.items[&k.answer(0)].clone(),
+                    producer_seq: k.answer(1),
+                    delivery_seq: k.answer(2),
+                },
+                2 => LossTolerantRecord::Gap {
+                    dropped_count: k.answer(0),
+                    delivery_seq: k.answer(1),
+                    first_lost_seq: k.answer(2),
+                    last_lost_seq: k.answer(3),
+                },
+                _ => unreachable!(),
+            })
+            .collect()
+    }
+    fn finish(&mut self, n: usize, result: Result<(), StreamRefusal>) -> Result<usize, DoorError> {
+        let status = match result {
+            Ok(()) => 0,
+            Err(StreamRefusal::DoorSuspended) => 1,
+            Err(StreamRefusal::CommitRefused(_)) => 2,
+        };
+        let cause = match &result {
+            Err(StreamRefusal::CommitRefused(s)) => self.k.name(s),
+            _ => 0,
+        };
+        let used = self.k.call(34, &[n as u64, status, cause]);
+        let drops = self.k.answer(0);
+        let refused = self.k.answer(1) != 0;
+        for i in 0..drops {
+            self.items.remove(&self.k.call(38, &[i]));
+        }
+        if refused {
+            let error = DoorError::CommitRefused {
+                cause: self.k.text(self.k.get(1, 7)),
+            };
+            self.error = Some(error.clone());
+            return Err(error);
+        }
+        Ok(usize::try_from(used).unwrap())
+    }
+}
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct LosslessStream<T>(Payloads<T>);
+impl<T: Clone> LosslessStream<T> {
+    pub fn new(capacity: u32) -> Self {
+        Self(Payloads::new(false, capacity))
+    }
+    pub fn push(&mut self, item: T) -> Result<(), DoorError> {
+        self.0.push(item);
+        self.0.error.clone().map_or(Ok(()), Err)
+    }
+    pub fn drain_batch<F: FnMut(&[T]) -> Result<(), StreamRefusal>>(
+        &mut self,
+        max: usize,
+        mut deliver: F,
+    ) -> Result<usize, DoorError> {
+        let batch: Vec<_> = self
+            .0
+            .offered(max)
+            .into_iter()
+            .map(|r| match r {
+                LossTolerantRecord::Item { value, .. } => value,
+                _ => unreachable!(),
+            })
+            .collect();
+        if batch.is_empty() {
+            return self.0.error.clone().map_or(Ok(0), Err);
+        }
+        self.0.finish(batch.len(), deliver(&batch))
+    }
+    pub fn end_clean(&mut self) {
+        self.0.k.call(35, &[]);
+    }
+    pub fn pending_len(&self) -> usize {
+        usize::try_from(self.0.k.get(2, 1)).unwrap()
+    }
+    pub fn terminal_error(&self) -> Option<&DoorError> {
+        (self.0.k.get(1, 6) >= 2).then(|| self.0.error.as_ref().unwrap())
+    }
+}
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct LossTolerantStream<T>(Payloads<T>);
+impl<T: Clone> LossTolerantStream<T> {
+    pub fn new(capacity: u32) -> Self {
+        Self(Payloads::new(true, capacity))
+    }
+    pub fn push(&mut self, value: T) -> u64 {
+        self.0.push(value)
+    }
+    pub fn drain_batch<F: FnMut(&[LossTolerantRecord<T>]) -> Result<(), StreamRefusal>>(
+        &mut self,
+        max: usize,
+        mut deliver: F,
+    ) -> Result<usize, DoorError> {
+        let batch = self.0.offered(max);
+        if batch.is_empty() {
+            return Ok(0);
+        }
+        self.0.finish(batch.len(), deliver(&batch))
+    }
+    pub fn end(&mut self) {
+        self.0.k.call(35, &[]);
+    }
+    pub fn has_pending_gap(&self) -> bool {
+        self.0.k.call(36, &[]) != 0
+    }
+}
+
+impl<T: PartialEq> PartialEq for LatestValueStream<T> {
+    fn eq(&self, other: &Self) -> bool {
+        self.payload == other.payload && (0..6).all(|c| self.k.get(1, c) == other.k.get(1, c))
+    }
+}
+impl<T: Eq> Eq for LatestValueStream<T> {}
+
+impl<T: PartialEq> PartialEq for Payloads<T> {
+    fn eq(&self, other: &Self) -> bool {
+        let a = &self.k;
+        let b = &other.k;
+        if !(0..6).all(|c| a.get(1, c) == b.get(1, c)) || a.get(2, 1) != b.get(2, 1) {
+            return false;
+        }
+        if a.get(1, 0) == 0 {
+            if a.get(1, 6) != b.get(1, 6) || self.error != other.error {
+                return false;
+            }
+        } else if (a.get(1, 6) != 0) != (b.get(1, 6) != 0) {
+            return false;
+        }
+        (0..a.get(2, 1)).all(|i| {
+            let x = a.call(37, &[i]);
+            let y = b.call(37, &[i]);
+            a.answer(1) == b.answer(1) && self.items[&x] == other.items[&y]
+        })
+    }
+}
+impl<T: Eq> Eq for Payloads<T> {}

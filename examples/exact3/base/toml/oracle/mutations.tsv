@@ -1,0 +1,61 @@
+signed-digit	bt_digit(c)>=10 and c!=95	bt_digit(c)>10 and c!=95
+bom-only	s.len>=3 and s.eq_at(0,b"\xef\xbb\xbf")	s.len>3 and s.eq_at(0,b"\xef\xbb\xbf")
+force-sort	if sorted or p.late:	if true:
+wrong-mode	edit text:, sorted: false)	edit text:, sorted: true)
+position	line+=1	line+=2
+column	(bytes[j]&192)==128	(bytes[j]&192)==129
+utf8	return bt_error(valid)	return -1
+capacity	const bt_full: i64=-4294967297	const bt_full: i64=-4294967298
+key-match	if cmp==0 and events[node+4]==key.len:	if cmp!=0 and events[node+4]==key.len:
+bare-key	c!=45 and c!=95	c!=44 and c!=95
+bom	p.pos=3	p.pos=2
+comment	if bt_control(s[i]): return bt_report(edit p:, at: i, code: 25, width: 0)	if bt_control(s[i]): return bt_report(edit p:, at: i+1, code: 25, width: 0)
+crlf	if i==s.len or s[i]!=10: return bt_report(edit p:, at: i, code: 8, width: 0)	if i==s.len or s[i]!=10: return bt_report(edit p:, at: i-1, code: 8, width: 0)
+quote-run	i-run<5	i-run<4
+leading-newline	if s[i]==10: i+=1	if s[i]==10: i+=0
+escape	if c==101: return 27	if c==101: return 28
+unicode	x>1114111	x>1114110
+surrogate	x>=55296 and x<=57343	x>=55555 and x<=57343
+continuation	if multi and (bt_ws(esc) or bt_line(esc)):	if multi and bt_ws(esc):
+dotted	if header==0: tag=3	if header==0: tag=1
+implicit	header==1 and e[node]==2	header==1 and e[node]==3
+redefinition	return p.table_error	return 16
+duplicate	if conflict!=0:	if conflict==4294967295:
+array-depth	if depth>=80:	if depth>=79:
+key-depth	if depth==81:	if depth==80:
+array-order	e[tail+11]=n	e[tail+11]=0
+inline	e[node]=4	e[node]=5
+span	e[node+6]=p.pos	e[node+6]=p.pos-1
+boolean	s.eq_at(0,b"true")	s.eq_at(0,b"True")
+binary	if b==98: radix=2	if b==98: radix=3
+octal	if b==111: radix=8	if b==111: radix=7
+hex	if b==120: radix=16	if b==120: radix=15
+signed-limit	if neg: limit=limit+1	if neg: limit+=0
+underscore	bt_digit(s[j+1])>=adjacent	bt_digit(s[j+1])>16
+float	p.bits=bits[0]	p.bits=bits[0]^1
+inf	p.bits=0x7ff0000000000000	p.bits=0x7ff0000000000001
+nan	p.bits=0x7ff8000000000000	p.bits=0x7ff0000000000000
+leap	high%4==0	high%4==1
+second	bt_pair(s:, at: i+1)>60	bt_pair(s:, at: i+1)>59
+offset	offset=1440-m	offset=1440+m
+fraction	var scale: u32=100000000	var scale: u32=10000000
+hour-bound	bt_pair(s:, at: i)>23 or bt_pair	bt_pair(s:, at: i)>24 or bt_pair
+offset-hour	bt_pair(s:, at: i+1)>23	bt_pair(s:, at: i+1)>24
+month-length	if m==4 or m==6 or m==9 or m==11: days=30	if true: days=30
+dotted-conflict	if more and conflict==1:	if more or conflict==1:
+leap-low	low%4==0	low%2==0
+esc-backslash	if s[i]==34 or s[i]==92: i+=1	if s[i]==34: i+=1
+get-prefix	let cmp=base_compare(a: key, b: text.tail(a).take(size))	let cmp=base_compare(a: key, b: text.tail(a).take(key.len))
+ml-crlf-trim	i+1<end and s[i+1]==10: i+=2	i+1<end and s[i+1]==10: i+=1
+ctl-del	or c==127	or c==128
+radix-first	for j in 2..<s.len:	for j in 3..<s.len:
+zero-loop	for i in 0..<16:	for i in 0..<14:
+sort	node=e[node+14]	node=e[node+13]
+late	if sorted or p.late:	if sorted:
+error-width	let gutter=i-prefix+1	let gutter=i-prefix+2
+error-message	b"duplicate key"	b"duplicate field"
+date-code	if m==0 or m>12: return 36	if m==0 or m>12: return 35
+overflow-text	if carry>=base: return base_toml_write(edit dst:, at:, src: b"integer number overflowed")	if carry>=base: return base_toml_write(edit dst:, at:, src: b"integer overflowed")
+index-link	if cmp>0: link+=1	if cmp<0: link+=1
+container-count	if e[parent]<=6: e[parent+8]+=1	if e[parent]<=6: e[parent+8]+=0
+inline-missing	if code==48: return base_toml_write	if false: return base_toml_write

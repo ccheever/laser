@@ -1,0 +1,29 @@
+{
+  "name": "mesh-gen",
+  "dir": "mesh-gen",
+  "dependent": "exact-game-storm",
+  "libs": [
+    "exact-game-3d",
+    "exact-game-core"
+  ],
+  "control": "mg_finish",
+  "calls": [
+    "mg_emit",
+    "mg_face",
+    "mg_finish",
+    "mg_header",
+    "mg_import",
+    "mg_init",
+    "mg_part",
+    "mg_plan",
+    "mg_rebase",
+    "mg_rgba",
+    "mg_total",
+    "mg_vertices",
+    "mg_windows"
+  ],
+  "observers": [
+    "./through",
+    "./chunked"
+  ]
+}

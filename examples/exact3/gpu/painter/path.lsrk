@@ -177,10 +177,12 @@ fn gp_clip_to_device(src: Arena[gp_P],start,end: u32,t: gp_T,edit dst: Arena[gp_
 // A depth-first stack preserves point order and the exact exhaustion boundary.
 fn gp_subdivide(edit pts: Arena[gp_P],edit left: u64,t: gp_T,first: gp_Curve,arc: bool) -> bool:
 	facets no_gc, fuel
+	let scalar_one=gp_one
+	let scalar_two=gp_two
 	var pending: Arena[gp_Curve]=arena_new(0)
 	if not pending.push(first): return false
-	let third=gp_one/gp_float(3)
-	let two_thirds=gp_two/gp_float(3)
+	let third=scalar_one/gp_float(3)
+	let two_thirds=scalar_two/gp_float(3)
 	while pending.len>0:
 		let n=pending.len
 		let item=pending.at(n-1)
@@ -246,6 +248,7 @@ fn gp_load(src: Slice[u32],edit verbs: Arena[gp_Verb]) -> bool:
 
 fn gp_flatten(verbs: Arena[gp_Verb],t: gp_T,edit left: u64,edit pts: Arena[gp_P],edit cs: Arena[gp_Contour]) -> bool:
 	facets no_gc, fuel
+	let scalar_two=gp_two
 	if not (gp_finite(t.a) and gp_finite(t.b) and gp_finite(t.c) and gp_finite(t.d) and gp_finite(t.e) and gp_finite(t.f)): return true
 	var current=gp_P(x: gp_zero, y: gp_zero)
 	var active=false
@@ -274,7 +277,7 @@ fn gp_flatten(verbs: Arena[gp_Verb],t: gp_T,edit left: u64,edit pts: Arena[gp_P]
 		if v.tag==2 or v.tag==3:
 			var curve=gp_Curve(a: current, b: v.a, c: v.b, d: v.c, depth: 0)
 			if v.tag==2:
-				let k=gp_two/gp_float(3)
+				let k=scalar_two/gp_float(3)
 				let b=gp_add(a: current, b: gp_times(p: gp_sub(a: v.a, b: current), k:))
 				let c=gp_add(a: v.b, b: gp_times(p: gp_sub(a: v.a, b: v.b), k:))
 				curve=gp_Curve(a: current, b:, c:, d: v.b, depth: 0)
@@ -339,3 +342,29 @@ pub fn gp_path(src: Slice[u32],device: bool,edit credit: Slice[u64],edit dst: Sl
 	let size=gp_publish(pts:, cs:, edit dst:)
 	if size<=as_u64(dst.len): credit[0]=left
 	return size
+
+@export_abi
+pub fn gp_map_point(matrix: Slice[u32],x,y: u32,edit dst: Slice[u32]) -> bool:
+	if matrix.len!=6 or dst.len!=2: return false
+	let p=gp_map(t: gp_transform(matrix),p: gp_P(x: f32_from_bits(x),y: f32_from_bits(y)))
+	dst[0]=f32_to_bits(p.x)
+	dst[1]=f32_to_bits(p.y)
+	return true
+
+@export_abi
+pub fn gp_device_points(matrix,src: Slice[u32],edit dst: Slice[u32]) -> u64:
+	facets no_gc, fuel
+	if matrix.len!=6 or src.len%2!=0: return 18446744073709551615
+	var points: Arena[gp_P]=arena_new(0)
+	var mapped: Arena[gp_P]=arena_new(0)
+	var left: u64=18446744073709551615
+	for i in 0..<src.len/2:
+		if not points.push(gp_read_p(src:,pos: i*2)): return 18446744073709551615
+	if not gp_clip_to_device(src: points,start: 0,end: points.len,t: gp_transform(matrix),edit dst: mapped,edit left:,reverse: false): return 18446744073709551615
+	let n=as_u64(mapped.len)*2
+	if n<=as_u64(dst.len):
+		for i in 0..<mapped.len:
+			let p=mapped.at(i)
+			dst[2*i]=f32_to_bits(p.x)
+			dst[2*i+1]=f32_to_bits(p.y)
+	return n

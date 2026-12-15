@@ -13,7 +13,9 @@ fn labi_replay(data: Slice[u8]) -> u32:
 		let error=data.read_u32_le(p+20)
 		let x=data.read_u32_le(p+24)
 		let y=data.read_u32_le(p+28)
-		p+=32
+		let expected=data.read_u32_le(p+32)
+		let blob_len=data.read_u32_le(p+36)
+		p+=40
 		for i in 0..<count:
 			f[i]=data.read_u64_le(p)
 			p+=8
@@ -23,6 +25,10 @@ fn labi_replay(data: Slice[u8]) -> u32:
 		let wire=data.tail(p).take(size)
 		p+=size
 		if mode>=100:
+			// Check the private success signal before publication checks.
+			var w=LabiWriter(pos: 0,index: 0,error: 0)
+			let built=labi_construct(edit w:,edit dst: dst.as_mut_slice(),f: words,b: blob,mode: mode-100)
+			if built!=(w.error==0): return id
 			let encoded=labi_encode(mode: mode-100, f: words, b: blob, edit dst: dst.as_mut_slice())
 			if as_u32(encoded>>32)!=error: return id
 			if error!=0: continue
@@ -30,11 +36,29 @@ fn labi_replay(data: Slice[u8]) -> u32:
 			for j in 0..<size:
 				if dst[j]!=wire[j]: return id
 		else:
+			var r=LabiReader(grants: false,pos: 0,count: 3,error: 0,x: 0,y: 0)
+			let parsed=labi_parse(edit r:,b: wire,mode:,keys: words,names: blob,edit fields: fields.as_mut_slice())
+			if parsed!=(r.error==0): return id
 			let decoded=labi_decode(mode:, b: wire, keys: words, names: blob, edit fields: fields.as_mut_slice())
 			if as_u32(decoded>>32)!=error: return id
 			if error==1 or error==10 or error==16:
 				if fields[1]!=as_u64(x) or fields[2]!=as_u64(y): return id
 			if error==0 and mode<7 and fields[0]!=as_u64(size): return id
+			if expected!=0:
+				let end=as_u32(decoded)
+				if end<expected+3: return id
+				if mode!=4 and end!=expected+3: return id
+				let first=end-expected
+				let values=p+expected
+				let source=data.tail(values+expected*8).take(blob_len)
+				for i in 0..<expected:
+					let want=data.read_u64_le(values+i*8)
+					let got=fields[first+i]
+					if data[p+i]==0:
+						if got!=want: return id
+					else:
+						if not labi_equal(a: wire,s: got,b: source,t: want): return id
+				p=values+expected*8+blob_len
 	return 0
 
 // These are private state and capacity observations. Large payloads
@@ -78,3 +102,80 @@ pub fn test_labi_publication() -> bool:
 	if not labi_publish(edit output:,limit: 8,data: b"ok"): return false
 	if labi_copy(output:,edit dst: dst.as_mut_slice())!=2: return false
 	return dst.as_slice().eq_at(0,b"ok")
+
+pub fn test_labi_foreign() -> bool:
+	facets no_gc, fuel
+	if labi_export(op: 0,session: 0,ptr: 0,size: 0)!=12: return false
+	if labi_export(op: 1,session: 0,ptr: 0,size: 0)!=0: return false
+	if labi_export(op: 1,session: 1,ptr: 0,size: 0)!=1: return false
+	if labi_export(op: 4,session: 0,ptr: 5,size: 1)!=0: return false
+	if labi_export(op: 4,session: 5,ptr: 0,size: 1)!=1: return false
+	if labi_export(op: 5,session: 0,ptr: 5,size: 1)!=1: return false
+	if labi_export(op: 5,session: 5,ptr: 0,size: 1)!=0: return false
+	if labi_export(op: 6,session: 0,ptr: 0,size: 7)!=7: return false
+	var empty: FixedArray[u64, 1]=fixed_new()
+	var short: FixedArray[u64, 3]=fixed_new()
+	let denied=labi_decode(mode: 0,b: b"\x0c\x00\x00\x00\x00",keys: empty.as_slice(),names: b"",edit fields: short.as_mut_slice())
+	if (denied>>32)!=99: return false
+	var room: FixedArray[u64, 4]=fixed_new()
+	let retry=labi_decode(mode: 0,b: b"\x0c\x00\x00\x00\x00",keys: empty.as_slice(),names: b"",edit fields: room.as_mut_slice())
+	if retry!=4 or room[3]!=0: return false
+	var dst: FixedArray[u8, 24]=fixed_new()
+	let malformed=labi_encode(mode: 2,f: empty.as_slice(),b: b"",edit dst: dst.as_mut_slice())
+	return (malformed>>32)==57
+
+// Exercise sizes carried by descriptors without allocating a 4 GiB loan.
+pub fn test_labi_widths() -> bool:
+	facets no_gc, fuel
+	var f: FixedArray[u64, 12]=fixed_new()
+	var dst: FixedArray[u8, 24]=fixed_new()
+	var w=LabiWriter(pos: 0,index: 0,error: 0)
+	if labi_amount(edit w:,n: 4294967295)!=4294967295 or w.error!=0: return false
+	if labi_amount(edit w:,n: 4294967296)!=0 or w.error!=20: return false
+	if labi_amount(edit w:,n: 1)!=0 or w.error!=20: return false
+	w.error=0
+	if not labi_put(edit w:,edit dst: dst.as_mut_slice(),width: 4,v: 4294967295): return false
+	if labi_put(edit w:,edit dst: dst.as_mut_slice(),width: 4,v: 4294967296) or w.error!=20: return false
+	w.error=0
+	if not labi_put(edit w:,edit dst: dst.as_mut_slice(),width: 1,v: 255): return false
+	if labi_put(edit w:,edit dst: dst.as_mut_slice(),width: 1,v: 256) or w.error!=57: return false
+	w.error=0
+	if not labi_put(edit w:,edit dst: dst.as_mut_slice(),width: 2,v: 65535): return false
+	if labi_put(edit w:,edit dst: dst.as_mut_slice(),width: 2,v: 65536) or w.error!=57: return false
+	w.error=0
+	w.pos=4294967291
+	if not labi_put(edit w:,edit dst: dst.as_mut_slice(),width: 4,v: 0): return false
+	if labi_put(edit w:,edit dst: dst.as_mut_slice(),width: 1,v: 0) or w.error!=20: return false
+	w.error=0
+	if labi_send(edit w:,edit dst: dst.as_mut_slice(),b: b"a",s: 4294967296,kind: 2) or w.error!=20: return false
+	f[0]=4294967296
+	if (labi_encode(mode: 13,f: f.as_slice(),b: b"",edit dst: dst.as_mut_slice())>>32)!=20: return false
+	f[0]=0
+	f[5]=4294967296
+	if (labi_encode(mode: 0,f: f.as_slice(),b: b"",edit dst: dst.as_mut_slice())>>32)!=20: return false
+	f[5]=0
+	f[7]=4294967296
+	if (labi_encode(mode: 0,f: f.as_slice(),b: b"",edit dst: dst.as_mut_slice())>>32)!=20: return false
+	f[4]=4294967296
+	return (labi_encode(mode: 4,f: f.as_slice(),b: b"",edit dst: dst.as_mut_slice())>>32)==20
+
+pub fn test_labi_views() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 32]=fixed_new()
+	var grants: FixedArray[u64, 2]=fixed_new()
+	grants[0]=4294967296
+	grants[1]=4294967297
+	if labi_grants(f: grants.as_slice(),b: b"ab",edit dst: dst.as_mut_slice())!=27: return false
+	if true:
+		if not dst.as_slice().eq_at(0,b"secret.keep a\nsecret.keep b"): return false
+	if labi_valid(b: b"a",s: 2) or labi_valid(b: b"a",s: 4294967297): return false
+	if not labi_valid(b: b"a",s: 1) or not labi_valid(b: b"a",s: 4294967296): return false
+	var fields: FixedArray[u64, 16]=fixed_new()
+	var tiny: FixedArray[u64, 2]=fixed_new()
+	let too_short=labi_decode(mode: 0,b: b"",keys: grants.as_slice(),names: b"",edit fields: tiny.as_mut_slice())
+	if (too_short>>32)!=99: return false
+	let bind=labi_decode(mode: 0,b: b"\x0c\x00\x00\x00\x01\x00\x00\x00\x00x",keys: grants.as_slice(),names: b"",edit fields: fields.as_mut_slice())
+	if (bind>>32)!=82: return false
+	let observed=labi_decode(mode: 0,b: b"\x0c\x00\x00\x00\x03\x00\x00\x00\x00\x06\x00\x00\x00\x00\x00\x00\x00\x00\x00",keys: grants.as_slice(),names: b"",edit fields: fields.as_mut_slice())
+	if (observed>>32)!=1 or (observed&2147483648)==0: return false
+	return true

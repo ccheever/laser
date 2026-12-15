@@ -1,7 +1,5 @@
 {
-  "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
-  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
   "runs": [
     {
       "command": "$LASER verify $S/solid.lsrk --lean",
@@ -24,12 +22,195 @@
       "cwd": "$CRATE"
     },
     {
-      "command": "cargo build --offline --locked --release -p exact-canvas-painter -p exact-canvas-painter-dash --message-format=json",
+      "command": "printenv K_PIN",
       "exit": 0,
-      "cwd": "$RUST_TREE"
+      "cwd": "$CRATE"
     },
     {
-      "command": "rustc oracle/main.rs --edition=2024 -O -Cpanic=abort -L $S -lstatic=solid -L dependency=$CARGO_TARGET_DIR/release/build/libm/e36caa39e88558e4/out --extern libm=$CARGO_TARGET_DIR/release/build/libm/e36caa39e88558e4/out/liblibm-e36caa39e88558e4.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-num/993a75cf3d76d363/out --extern exact_num=$CARGO_TARGET_DIR/release/build/exact-num/993a75cf3d76d363/out/libexact_num-993a75cf3d76d363.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-color/45004764b7aa6d54/out --extern exact_color=$CARGO_TARGET_DIR/release/build/exact-color/45004764b7aa6d54/out/libexact_color-45004764b7aa6d54.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-motion/e65148f3247e63c0/out --extern exact_motion=$CARGO_TARGET_DIR/release/build/exact-motion/e65148f3247e63c0/out/libexact_motion-e65148f3247e63c0.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/320fd8afb2926de4/out --extern exact_gpu_device=$CARGO_TARGET_DIR/release/build/exact-gpu-device/320fd8afb2926de4/out/libexact_gpu_device-320fd8afb2926de4.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-gpu-painter/0e5288785a36af8b/out --extern exact_gpu_painter=$CARGO_TARGET_DIR/release/build/exact-gpu-painter/0e5288785a36af8b/out/libexact_gpu_painter-0e5288785a36af8b.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-canvas/da4ba6b44f7d6669/out --extern exact_canvas=$CARGO_TARGET_DIR/release/build/exact-canvas/da4ba6b44f7d6669/out/libexact_canvas-da4ba6b44f7d6669.rlib -L dependency=$CARGO_TARGET_DIR/release --extern exact_canvas_painter=$CARGO_TARGET_DIR/release/libexact_canvas_painter.rlib -L dependency=$CARGO_TARGET_DIR/release --extern exact_canvas_painter_dash=$CARGO_TARGET_DIR/release/libexact_canvas_painter_dash.rlib -o $S/vectors",
+      "command": "printenv EXACT3_PIN",
+      "exit": 0,
+      "cwd": "$CRATE"
+    },
+    {
+      "command": "rustc --version",
+      "exit": 0,
+      "cwd": "$CRATE"
+    },
+    {
+      "command": "cargo build --offline --locked --release -p exact-canvas-painter -p exact-canvas-painter-dash --message-format=json",
+      "exit": 0,
+      "cwd": "$S/reference"
+    },
+    {
+      "command": "rustc --edition=2024 -O oracle/unicode.rs -o $S/unicode",
+      "exit": 0,
+      "cwd": "$CRATE"
+    },
+    {
+      "command": "$S/unicode",
+      "exit": 0,
+      "cwd": "$CRATE"
+    },
+    {
+      "command": "cargo tree --locked --offline --manifest-path oracle/math/Cargo.toml -p libm",
+      "exit": 0,
+      "cwd": "$CRATE"
+    },
+    {
+      "command": "cargo run --locked --offline --release --manifest-path oracle/math/Cargo.toml",
+      "exit": 0,
+      "cwd": "$CRATE"
+    },
+    {
+      "command": "python3 oracle/adapter/overlay.py",
+      "exit": 0,
+      "cwd": "$CRATE"
+    },
+    {
+      "command": "rustc --edition=2024 -O -Cpanic=abort -L $S -L dependency=$CARGO_TARGET_DIR/release/build/libm/e36caa39e88558e4/out --extern libm=$CARGO_TARGET_DIR/release/build/libm/e36caa39e88558e4/out/liblibm-e36caa39e88558e4.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-num/993a75cf3d76d363/out --extern exact_num=$CARGO_TARGET_DIR/release/build/exact-num/993a75cf3d76d363/out/libexact_num-993a75cf3d76d363.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-color/45004764b7aa6d54/out --extern exact_color=$CARGO_TARGET_DIR/release/build/exact-color/45004764b7aa6d54/out/libexact_color-45004764b7aa6d54.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-motion/e65148f3247e63c0/out --extern exact_motion=$CARGO_TARGET_DIR/release/build/exact-motion/e65148f3247e63c0/out/libexact_motion-e65148f3247e63c0.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/320fd8afb2926de4/out --extern exact_gpu_device=$CARGO_TARGET_DIR/release/build/exact-gpu-device/320fd8afb2926de4/out/libexact_gpu_device-320fd8afb2926de4.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-gpu-painter/0e5288785a36af8b/out --extern exact_gpu_painter=$CARGO_TARGET_DIR/release/build/exact-gpu-painter/0e5288785a36af8b/out/libexact_gpu_painter-0e5288785a36af8b.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-canvas/da4ba6b44f7d6669/out --extern exact_canvas=$CARGO_TARGET_DIR/release/build/exact-canvas/da4ba6b44f7d6669/out/libexact_canvas-da4ba6b44f7d6669.rlib -L dependency=$CARGO_TARGET_DIR/release --extern exact_canvas_painter_dash=$CARGO_TARGET_DIR/release/libexact_canvas_painter_dash.rlib -L dependency=$CARGO_TARGET_DIR/release --extern exact_canvas_painter=$CARGO_TARGET_DIR/release/libexact_canvas_painter.rlib --crate-type=rlib --crate-name k_painter $S/integrated/canvas-painter/src/lib.rs -o $S/libk_painter.rlib",
+      "exit": 0,
+      "cwd": "$CRATE"
+    },
+    {
+      "command": "rustc --edition=2024 -O -Cpanic=abort -L $S -L dependency=$CARGO_TARGET_DIR/release/build/libm/e36caa39e88558e4/out --extern libm=$CARGO_TARGET_DIR/release/build/libm/e36caa39e88558e4/out/liblibm-e36caa39e88558e4.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-num/993a75cf3d76d363/out --extern exact_num=$CARGO_TARGET_DIR/release/build/exact-num/993a75cf3d76d363/out/libexact_num-993a75cf3d76d363.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-color/45004764b7aa6d54/out --extern exact_color=$CARGO_TARGET_DIR/release/build/exact-color/45004764b7aa6d54/out/libexact_color-45004764b7aa6d54.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-motion/e65148f3247e63c0/out --extern exact_motion=$CARGO_TARGET_DIR/release/build/exact-motion/e65148f3247e63c0/out/libexact_motion-e65148f3247e63c0.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/320fd8afb2926de4/out --extern exact_gpu_device=$CARGO_TARGET_DIR/release/build/exact-gpu-device/320fd8afb2926de4/out/libexact_gpu_device-320fd8afb2926de4.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-gpu-painter/0e5288785a36af8b/out --extern exact_gpu_painter=$CARGO_TARGET_DIR/release/build/exact-gpu-painter/0e5288785a36af8b/out/libexact_gpu_painter-0e5288785a36af8b.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-canvas/da4ba6b44f7d6669/out --extern exact_canvas=$CARGO_TARGET_DIR/release/build/exact-canvas/da4ba6b44f7d6669/out/libexact_canvas-da4ba6b44f7d6669.rlib -L dependency=$CARGO_TARGET_DIR/release --extern exact_canvas_painter_dash=$CARGO_TARGET_DIR/release/libexact_canvas_painter_dash.rlib -L dependency=$CARGO_TARGET_DIR/release --extern exact_canvas_painter=$CARGO_TARGET_DIR/release/libexact_canvas_painter.rlib --extern k_painter=$S/libk_painter.rlib oracle/generated.rs -o $S/generated",
+      "exit": 0,
+      "cwd": "$CRATE"
+    },
+    {
+      "command": "rustc --edition=2024 -O -Cpanic=abort -L $S -L dependency=$CARGO_TARGET_DIR/release/build/libm/e36caa39e88558e4/out --extern libm=$CARGO_TARGET_DIR/release/build/libm/e36caa39e88558e4/out/liblibm-e36caa39e88558e4.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-num/993a75cf3d76d363/out --extern exact_num=$CARGO_TARGET_DIR/release/build/exact-num/993a75cf3d76d363/out/libexact_num-993a75cf3d76d363.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-color/45004764b7aa6d54/out --extern exact_color=$CARGO_TARGET_DIR/release/build/exact-color/45004764b7aa6d54/out/libexact_color-45004764b7aa6d54.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-motion/e65148f3247e63c0/out --extern exact_motion=$CARGO_TARGET_DIR/release/build/exact-motion/e65148f3247e63c0/out/libexact_motion-e65148f3247e63c0.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/320fd8afb2926de4/out --extern exact_gpu_device=$CARGO_TARGET_DIR/release/build/exact-gpu-device/320fd8afb2926de4/out/libexact_gpu_device-320fd8afb2926de4.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-gpu-painter/0e5288785a36af8b/out --extern exact_gpu_painter=$CARGO_TARGET_DIR/release/build/exact-gpu-painter/0e5288785a36af8b/out/libexact_gpu_painter-0e5288785a36af8b.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-canvas/da4ba6b44f7d6669/out --extern exact_canvas=$CARGO_TARGET_DIR/release/build/exact-canvas/da4ba6b44f7d6669/out/libexact_canvas-da4ba6b44f7d6669.rlib -L dependency=$CARGO_TARGET_DIR/release --extern exact_canvas_painter_dash=$CARGO_TARGET_DIR/release/libexact_canvas_painter_dash.rlib -L dependency=$CARGO_TARGET_DIR/release --extern exact_canvas_painter=$S/libk_painter.rlib oracle/scenes.rs -o $S/bound_scenes",
+      "exit": 0,
+      "cwd": "$CRATE"
+    },
+    {
+      "command": "$S/bound_scenes",
+      "exit": 0,
+      "cwd": "$CRATE"
+    },
+    {
+      "command": "$S/generated",
+      "exit": 0,
+      "cwd": "$CRATE"
+    },
+    {
+      "command": "rustc --edition=2024 -O -Cpanic=abort -L $S -L dependency=$CARGO_TARGET_DIR/release/build/libm/e36caa39e88558e4/out --extern libm=$CARGO_TARGET_DIR/release/build/libm/e36caa39e88558e4/out/liblibm-e36caa39e88558e4.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-num/993a75cf3d76d363/out --extern exact_num=$CARGO_TARGET_DIR/release/build/exact-num/993a75cf3d76d363/out/libexact_num-993a75cf3d76d363.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-color/45004764b7aa6d54/out --extern exact_color=$CARGO_TARGET_DIR/release/build/exact-color/45004764b7aa6d54/out/libexact_color-45004764b7aa6d54.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-motion/e65148f3247e63c0/out --extern exact_motion=$CARGO_TARGET_DIR/release/build/exact-motion/e65148f3247e63c0/out/libexact_motion-e65148f3247e63c0.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/320fd8afb2926de4/out --extern exact_gpu_device=$CARGO_TARGET_DIR/release/build/exact-gpu-device/320fd8afb2926de4/out/libexact_gpu_device-320fd8afb2926de4.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-gpu-painter/0e5288785a36af8b/out --extern exact_gpu_painter=$CARGO_TARGET_DIR/release/build/exact-gpu-painter/0e5288785a36af8b/out/libexact_gpu_painter-0e5288785a36af8b.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-canvas/da4ba6b44f7d6669/out --extern exact_canvas=$CARGO_TARGET_DIR/release/build/exact-canvas/da4ba6b44f7d6669/out/libexact_canvas-da4ba6b44f7d6669.rlib -L dependency=$CARGO_TARGET_DIR/release --extern exact_canvas_painter_dash=$CARGO_TARGET_DIR/release/libexact_canvas_painter_dash.rlib -L dependency=$CARGO_TARGET_DIR/release --extern exact_canvas_painter=$CARGO_TARGET_DIR/release/libexact_canvas_painter.rlib --crate-type=rlib --crate-name bypass $S/bypasses/lib.rs -o $S/libbypass.rlib",
+      "exit": 0,
+      "cwd": "$CRATE"
+    },
+    {
+      "command": "rustc --edition=2024 -O -Cpanic=abort -L $S -L dependency=$CARGO_TARGET_DIR/release/build/libm/e36caa39e88558e4/out --extern libm=$CARGO_TARGET_DIR/release/build/libm/e36caa39e88558e4/out/liblibm-e36caa39e88558e4.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-num/993a75cf3d76d363/out --extern exact_num=$CARGO_TARGET_DIR/release/build/exact-num/993a75cf3d76d363/out/libexact_num-993a75cf3d76d363.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-color/45004764b7aa6d54/out --extern exact_color=$CARGO_TARGET_DIR/release/build/exact-color/45004764b7aa6d54/out/libexact_color-45004764b7aa6d54.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-motion/e65148f3247e63c0/out --extern exact_motion=$CARGO_TARGET_DIR/release/build/exact-motion/e65148f3247e63c0/out/libexact_motion-e65148f3247e63c0.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/320fd8afb2926de4/out --extern exact_gpu_device=$CARGO_TARGET_DIR/release/build/exact-gpu-device/320fd8afb2926de4/out/libexact_gpu_device-320fd8afb2926de4.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-gpu-painter/0e5288785a36af8b/out --extern exact_gpu_painter=$CARGO_TARGET_DIR/release/build/exact-gpu-painter/0e5288785a36af8b/out/libexact_gpu_painter-0e5288785a36af8b.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-canvas/da4ba6b44f7d6669/out --extern exact_canvas=$CARGO_TARGET_DIR/release/build/exact-canvas/da4ba6b44f7d6669/out/libexact_canvas-da4ba6b44f7d6669.rlib -L dependency=$CARGO_TARGET_DIR/release --extern exact_canvas_painter_dash=$CARGO_TARGET_DIR/release/libexact_canvas_painter_dash.rlib -L dependency=$CARGO_TARGET_DIR/release --extern exact_canvas_painter=$CARGO_TARGET_DIR/release/libexact_canvas_painter.rlib --extern k_painter=$S/libbypass.rlib oracle/skip.rs -o $S/skip",
+      "exit": 0,
+      "cwd": "$CRATE"
+    },
+    {
+      "command": "$S/skip new",
+      "exit": 0,
+      "cwd": "$CRATE"
+    },
+    {
+      "command": "$S/skip new new",
+      "exit": 1,
+      "cwd": "$CRATE",
+      "expect_failure": true
+    },
+    {
+      "command": "$S/skip with_dashes",
+      "exit": 0,
+      "cwd": "$CRATE"
+    },
+    {
+      "command": "$S/skip with_dashes with_dashes",
+      "exit": 1,
+      "cwd": "$CRATE",
+      "expect_failure": true
+    },
+    {
+      "command": "$S/skip size",
+      "exit": 0,
+      "cwd": "$CRATE"
+    },
+    {
+      "command": "$S/skip size size",
+      "exit": 1,
+      "cwd": "$CRATE",
+      "expect_failure": true
+    },
+    {
+      "command": "$S/skip add_image",
+      "exit": 0,
+      "cwd": "$CRATE"
+    },
+    {
+      "command": "$S/skip add_image add_image",
+      "exit": 1,
+      "cwd": "$CRATE",
+      "expect_failure": true
+    },
+    {
+      "command": "$S/skip translate",
+      "exit": 0,
+      "cwd": "$CRATE"
+    },
+    {
+      "command": "$S/skip translate translate",
+      "exit": 1,
+      "cwd": "$CRATE",
+      "expect_failure": true
+    },
+    {
+      "command": "$S/skip canvas_list",
+      "exit": 0,
+      "cwd": "$CRATE"
+    },
+    {
+      "command": "$S/skip canvas_list canvas_list",
+      "exit": 1,
+      "cwd": "$CRATE",
+      "expect_failure": true
+    },
+    {
+      "command": "$S/skip again",
+      "exit": 0,
+      "cwd": "$CRATE"
+    },
+    {
+      "command": "$S/skip again again",
+      "exit": 1,
+      "cwd": "$CRATE",
+      "expect_failure": true
+    },
+    {
+      "command": "$S/skip from",
+      "exit": 0,
+      "cwd": "$CRATE"
+    },
+    {
+      "command": "$S/skip from from",
+      "exit": 1,
+      "cwd": "$CRATE",
+      "expect_failure": true
+    },
+    {
+      "command": "$S/skip fmt",
+      "exit": 0,
+      "cwd": "$CRATE"
+    },
+    {
+      "command": "$S/skip fmt fmt",
+      "exit": 1,
+      "cwd": "$CRATE",
+      "expect_failure": true
+    },
+    {
+      "command": "$LASER test $S/float_regression.lsrk",
+      "exit": 0,
+      "cwd": "$CRATE",
+      "arms": 3,
+      "passed": 1,
+      "total": 1,
+      "expect_failure": false
+    },
+    {
+      "command": "rustc oracle/main.rs --edition=2024 -O -Cpanic=abort -L $S -L dependency=$CARGO_TARGET_DIR/release/build/libm/e36caa39e88558e4/out --extern libm=$CARGO_TARGET_DIR/release/build/libm/e36caa39e88558e4/out/liblibm-e36caa39e88558e4.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-num/993a75cf3d76d363/out --extern exact_num=$CARGO_TARGET_DIR/release/build/exact-num/993a75cf3d76d363/out/libexact_num-993a75cf3d76d363.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-color/45004764b7aa6d54/out --extern exact_color=$CARGO_TARGET_DIR/release/build/exact-color/45004764b7aa6d54/out/libexact_color-45004764b7aa6d54.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-motion/e65148f3247e63c0/out --extern exact_motion=$CARGO_TARGET_DIR/release/build/exact-motion/e65148f3247e63c0/out/libexact_motion-e65148f3247e63c0.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/320fd8afb2926de4/out --extern exact_gpu_device=$CARGO_TARGET_DIR/release/build/exact-gpu-device/320fd8afb2926de4/out/libexact_gpu_device-320fd8afb2926de4.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-gpu-painter/0e5288785a36af8b/out --extern exact_gpu_painter=$CARGO_TARGET_DIR/release/build/exact-gpu-painter/0e5288785a36af8b/out/libexact_gpu_painter-0e5288785a36af8b.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-canvas/da4ba6b44f7d6669/out --extern exact_canvas=$CARGO_TARGET_DIR/release/build/exact-canvas/da4ba6b44f7d6669/out/libexact_canvas-da4ba6b44f7d6669.rlib -L dependency=$CARGO_TARGET_DIR/release --extern exact_canvas_painter_dash=$CARGO_TARGET_DIR/release/libexact_canvas_painter_dash.rlib -L dependency=$CARGO_TARGET_DIR/release --extern exact_canvas_painter=$CARGO_TARGET_DIR/release/libexact_canvas_painter.rlib -lstatic=solid -o $S/vectors",
       "exit": 0,
       "cwd": "$CRATE"
     },
@@ -42,6 +223,7 @@
       "command": "$LASER test $S/solid_cases.lsrk",
       "exit": 0,
       "cwd": "$CRATE",
+      "arms": 3,
       "passed": 34,
       "total": 34,
       "expect_failure": false
@@ -50,6 +232,7 @@
       "command": "$LASER test $S/seed0.lsrk",
       "exit": 1,
       "cwd": "$CRATE",
+      "arms": 3,
       "passed": 33,
       "total": 34,
       "expect_failure": true
@@ -58,6 +241,7 @@
       "command": "$LASER test $S/seed1.lsrk",
       "exit": 1,
       "cwd": "$CRATE",
+      "arms": 3,
       "passed": 17,
       "total": 34,
       "expect_failure": true
@@ -66,6 +250,7 @@
       "command": "$LASER test $S/seed2.lsrk",
       "exit": 1,
       "cwd": "$CRATE",
+      "arms": 3,
       "passed": 32,
       "total": 34,
       "expect_failure": true
@@ -74,12 +259,13 @@
       "command": "$LASER test $S/seed3.lsrk",
       "exit": 1,
       "cwd": "$CRATE",
+      "arms": 3,
       "passed": 33,
       "total": 34,
       "expect_failure": true
     },
     {
-      "command": "rustc oracle/scenes.rs --edition=2024 -O -Cpanic=abort -L $S -lstatic=solid -L dependency=$CARGO_TARGET_DIR/release/build/libm/e36caa39e88558e4/out --extern libm=$CARGO_TARGET_DIR/release/build/libm/e36caa39e88558e4/out/liblibm-e36caa39e88558e4.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-num/993a75cf3d76d363/out --extern exact_num=$CARGO_TARGET_DIR/release/build/exact-num/993a75cf3d76d363/out/libexact_num-993a75cf3d76d363.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-color/45004764b7aa6d54/out --extern exact_color=$CARGO_TARGET_DIR/release/build/exact-color/45004764b7aa6d54/out/libexact_color-45004764b7aa6d54.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-motion/e65148f3247e63c0/out --extern exact_motion=$CARGO_TARGET_DIR/release/build/exact-motion/e65148f3247e63c0/out/libexact_motion-e65148f3247e63c0.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/320fd8afb2926de4/out --extern exact_gpu_device=$CARGO_TARGET_DIR/release/build/exact-gpu-device/320fd8afb2926de4/out/libexact_gpu_device-320fd8afb2926de4.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-gpu-painter/0e5288785a36af8b/out --extern exact_gpu_painter=$CARGO_TARGET_DIR/release/build/exact-gpu-painter/0e5288785a36af8b/out/libexact_gpu_painter-0e5288785a36af8b.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-canvas/da4ba6b44f7d6669/out --extern exact_canvas=$CARGO_TARGET_DIR/release/build/exact-canvas/da4ba6b44f7d6669/out/libexact_canvas-da4ba6b44f7d6669.rlib -L dependency=$CARGO_TARGET_DIR/release --extern exact_canvas_painter=$CARGO_TARGET_DIR/release/libexact_canvas_painter.rlib -L dependency=$CARGO_TARGET_DIR/release --extern exact_canvas_painter_dash=$CARGO_TARGET_DIR/release/libexact_canvas_painter_dash.rlib -o $S/scenes",
+      "command": "rustc oracle/scenes.rs --edition=2024 -O -Cpanic=abort -L $S -L dependency=$CARGO_TARGET_DIR/release/build/libm/e36caa39e88558e4/out --extern libm=$CARGO_TARGET_DIR/release/build/libm/e36caa39e88558e4/out/liblibm-e36caa39e88558e4.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-num/993a75cf3d76d363/out --extern exact_num=$CARGO_TARGET_DIR/release/build/exact-num/993a75cf3d76d363/out/libexact_num-993a75cf3d76d363.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-color/45004764b7aa6d54/out --extern exact_color=$CARGO_TARGET_DIR/release/build/exact-color/45004764b7aa6d54/out/libexact_color-45004764b7aa6d54.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-motion/e65148f3247e63c0/out --extern exact_motion=$CARGO_TARGET_DIR/release/build/exact-motion/e65148f3247e63c0/out/libexact_motion-e65148f3247e63c0.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/320fd8afb2926de4/out --extern exact_gpu_device=$CARGO_TARGET_DIR/release/build/exact-gpu-device/320fd8afb2926de4/out/libexact_gpu_device-320fd8afb2926de4.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-gpu-painter/0e5288785a36af8b/out --extern exact_gpu_painter=$CARGO_TARGET_DIR/release/build/exact-gpu-painter/0e5288785a36af8b/out/libexact_gpu_painter-0e5288785a36af8b.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-canvas/da4ba6b44f7d6669/out --extern exact_canvas=$CARGO_TARGET_DIR/release/build/exact-canvas/da4ba6b44f7d6669/out/libexact_canvas-da4ba6b44f7d6669.rlib -L dependency=$CARGO_TARGET_DIR/release --extern exact_canvas_painter_dash=$CARGO_TARGET_DIR/release/libexact_canvas_painter_dash.rlib -L dependency=$CARGO_TARGET_DIR/release --extern exact_canvas_painter=$CARGO_TARGET_DIR/release/libexact_canvas_painter.rlib -lstatic=solid -o $S/scenes",
       "exit": 0,
       "cwd": "$CRATE"
     },
@@ -92,22 +278,34 @@
       "command": "$LASER test $S/replay.lsrk",
       "exit": 0,
       "cwd": "$CRATE",
-      "passed": 274,
-      "total": 274,
+      "arms": 3,
+      "passed": 310,
+      "total": 310,
       "expect_failure": false
     },
     {
       "command": "$LASER test $S/private.lsrk",
       "exit": 0,
       "cwd": "$CRATE",
-      "passed": 6,
-      "total": 6,
+      "arms": 3,
+      "passed": 63,
+      "total": 63,
+      "expect_failure": false
+    },
+    {
+      "command": "$LASER test $S/boundary.lsrk",
+      "exit": 0,
+      "cwd": "$CRATE",
+      "arms": 3,
+      "passed": 33,
+      "total": 33,
       "expect_failure": false
     },
     {
       "command": "$LASER test $S/mut_framing.lsrk",
       "exit": 1,
       "cwd": "$CRATE",
+      "arms": 3,
       "passed": 0,
       "total": 1,
       "expect_failure": true
@@ -116,6 +314,7 @@
       "command": "$LASER test $S/mut_linear.lsrk",
       "exit": 1,
       "cwd": "$CRATE",
+      "arms": 3,
       "passed": 0,
       "total": 1,
       "expect_failure": true
@@ -124,6 +323,7 @@
       "command": "$LASER test $S/mut_rollback.lsrk",
       "exit": 1,
       "cwd": "$CRATE",
+      "arms": 3,
       "passed": 0,
       "total": 1,
       "expect_failure": true
@@ -132,6 +332,7 @@
       "command": "$LASER test $S/mut_shadow.lsrk",
       "exit": 1,
       "cwd": "$CRATE",
+      "arms": 3,
       "passed": 0,
       "total": 1,
       "expect_failure": true
@@ -140,6 +341,7 @@
       "command": "$LASER test $S/mut_ink.lsrk",
       "exit": 1,
       "cwd": "$CRATE",
+      "arms": 3,
       "passed": 0,
       "total": 1,
       "expect_failure": true
@@ -148,6 +350,7 @@
       "command": "$LASER test $S/mut_clip.lsrk",
       "exit": 1,
       "cwd": "$CRATE",
+      "arms": 3,
       "passed": 0,
       "total": 1,
       "expect_failure": true
@@ -156,6 +359,7 @@
       "command": "$LASER test $S/mut_cap.lsrk",
       "exit": 1,
       "cwd": "$CRATE",
+      "arms": 3,
       "passed": 0,
       "total": 1,
       "expect_failure": true
@@ -164,6 +368,7 @@
       "command": "$LASER test $S/mut_stroke.lsrk",
       "exit": 1,
       "cwd": "$CRATE",
+      "arms": 3,
       "passed": 0,
       "total": 1,
       "expect_failure": true
@@ -172,6 +377,7 @@
       "command": "$LASER test $S/mut_image.lsrk",
       "exit": 1,
       "cwd": "$CRATE",
+      "arms": 3,
       "passed": 0,
       "total": 1,
       "expect_failure": true
@@ -180,6 +386,7 @@
       "command": "$LASER test $S/mut_clear.lsrk",
       "exit": 1,
       "cwd": "$CRATE",
+      "arms": 3,
       "passed": 0,
       "total": 1,
       "expect_failure": true
@@ -188,6 +395,7 @@
       "command": "$LASER test $S/mut_radial.lsrk",
       "exit": 1,
       "cwd": "$CRATE",
+      "arms": 3,
       "passed": 0,
       "total": 1,
       "expect_failure": true
@@ -196,6 +404,7 @@
       "command": "$LASER test $S/mut_conic.lsrk",
       "exit": 1,
       "cwd": "$CRATE",
+      "arms": 3,
       "passed": 0,
       "total": 1,
       "expect_failure": true
@@ -204,6 +413,7 @@
       "command": "$LASER test $S/mut_blur.lsrk",
       "exit": 1,
       "cwd": "$CRATE",
+      "arms": 3,
       "passed": 0,
       "total": 1,
       "expect_failure": true
@@ -212,6 +422,7 @@
       "command": "$LASER test $S/mut_retry.lsrk",
       "exit": 1,
       "cwd": "$CRATE",
+      "arms": 3,
       "passed": 0,
       "total": 1,
       "expect_failure": true
@@ -220,6 +431,7 @@
       "command": "$LASER test $S/mut_image_credit.lsrk",
       "exit": 1,
       "cwd": "$CRATE",
+      "arms": 3,
       "passed": 0,
       "total": 1,
       "expect_failure": true
@@ -228,6 +440,7 @@
       "command": "$LASER test $S/mut_snapshot.lsrk",
       "exit": 1,
       "cwd": "$CRATE",
+      "arms": 3,
       "passed": 0,
       "total": 1,
       "expect_failure": true
@@ -236,6 +449,7 @@
       "command": "$LASER test $S/mut_double.lsrk",
       "exit": 1,
       "cwd": "$CRATE",
+      "arms": 3,
       "passed": 0,
       "total": 1,
       "expect_failure": true
@@ -244,6 +458,7 @@
       "command": "$LASER test $S/mut_dash_credit.lsrk",
       "exit": 1,
       "cwd": "$CRATE",
+      "arms": 3,
       "passed": 0,
       "total": 1,
       "expect_failure": true
@@ -252,12 +467,81 @@
       "command": "$LASER test $S/mut_message.lsrk",
       "exit": 1,
       "cwd": "$CRATE",
+      "arms": 3,
       "passed": 0,
       "total": 1,
       "expect_failure": true
     },
     {
-      "command": "cargo test --offline --locked -p exact-canvas-painter -p exact-canvas-painter-dash --no-fail-fast -- --test-threads=1 --nocapture",
+      "command": "$LASER test $S/mut_stop_credit.lsrk",
+      "exit": 1,
+      "cwd": "$CRATE",
+      "arms": 3,
+      "passed": 0,
+      "total": 1,
+      "expect_failure": true
+    },
+    {
+      "command": "$LASER test $S/mut_source_credit.lsrk",
+      "exit": 1,
+      "cwd": "$CRATE",
+      "arms": 3,
+      "passed": 0,
+      "total": 1,
+      "expect_failure": true
+    },
+    {
+      "command": "$LASER test $S/mut_dash_reply.lsrk",
+      "exit": 1,
+      "cwd": "$CRATE",
+      "arms": 3,
+      "passed": 0,
+      "total": 1,
+      "expect_failure": true
+    },
+    {
+      "command": "$LASER test $S/mut_pixel.lsrk",
+      "exit": 1,
+      "cwd": "$CRATE",
+      "arms": 3,
+      "passed": 0,
+      "total": 1,
+      "expect_failure": true
+    },
+    {
+      "command": "$LASER test $S/mut_angle_nan.lsrk",
+      "exit": 1,
+      "cwd": "$CRATE",
+      "arms": 3,
+      "passed": 0,
+      "total": 1,
+      "expect_failure": true
+    },
+    {
+      "command": "$LASER test $S/mut_repeat_inf.lsrk",
+      "exit": 1,
+      "cwd": "$CRATE",
+      "arms": 3,
+      "passed": 0,
+      "total": 1,
+      "expect_failure": true
+    },
+    {
+      "command": "$LASER test $S/mut_large_linear.lsrk",
+      "exit": 1,
+      "cwd": "$CRATE",
+      "arms": 3,
+      "passed": 0,
+      "total": 1,
+      "expect_failure": true
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-canvas-painter --no-fail-fast -- --test-threads=1 --nocapture",
+      "exit": 0,
+      "cwd": "$RUST_TREE"
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-canvas-painter-dash --no-fail-fast -- --test-threads=1 --nocapture",
       "exit": 0,
       "cwd": "$RUST_TREE"
     },
@@ -267,7 +551,12 @@
       "cwd": "$CRATE"
     },
     {
-      "command": "cargo test --offline --locked -p exact-canvas-painter -p exact-canvas-painter-dash --no-fail-fast -- --test-threads=1 --nocapture",
+      "command": "cargo test --offline --locked -p exact-canvas-painter --no-fail-fast -- --test-threads=1 --nocapture",
+      "exit": 0,
+      "cwd": "$S/integrated"
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-canvas-painter-dash --no-fail-fast -- --test-threads=1 --nocapture",
       "exit": 0,
       "cwd": "$S/integrated"
     },
@@ -285,6 +574,16 @@
       "command": "python3 oracle/adapter/overlay.py",
       "exit": 0,
       "cwd": "$CRATE"
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-canvas-painter --lib -- --nocapture limits::boundary",
+      "exit": 0,
+      "cwd": "$S/reference"
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-canvas-painter --lib -- --nocapture limits::boundary",
+      "exit": 0,
+      "cwd": "$S/integrated"
     },
     {
       "command": "rustc -vV",
@@ -308,33 +607,130 @@
       "residual": 6
     },
     "engine": {
-      "approved": 1432,
-      "residual": 967
+      "approved": 1560,
+      "residual": 990
     }
   },
+  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_sha256": "32796f7e57be70bbce14478848abbc95202e4c64caf04a6797527a74990443fa",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "coverage": {
+    "replayed": {
+      "files": 7,
+      "lines": 2016
+    },
+    "complete": {
+      "files": 9,
+      "lines": 2277
+    }
+  },
+  "math_reference": "libm v0.2.16",
+  "unicode_scalars": 1112064,
+  "math": {
+    "cosf": {
+      "inputs": 200000,
+      "libm_differences": 0,
+      "std_differences": 1304,
+      "max_ulp": 1,
+      "std_nan_class_differences": 0
+    },
+    "fmaf": {
+      "inputs": 200000,
+      "libm_differences": 0,
+      "std_differences": 0,
+      "max_ulp": 0,
+      "std_nan_class_differences": 0
+    },
+    "hypot": {
+      "inputs": 200000,
+      "libm_differences": 0,
+      "std_differences": 20673,
+      "max_ulp": 1,
+      "std_nan_class_differences": 0
+    },
+    "rem_euclid": {
+      "inputs": 200000,
+      "libm_differences": 0,
+      "std_differences": 0,
+      "max_ulp": 0,
+      "std_nan_class_differences": 0
+    },
+    "sinf": {
+      "inputs": 200000,
+      "libm_differences": 0,
+      "std_differences": 1335,
+      "max_ulp": 1,
+      "std_nan_class_differences": 0
+    },
+    "sqrt": {
+      "inputs": 200000,
+      "libm_differences": 0,
+      "std_differences": 0,
+      "max_ulp": 0,
+      "std_nan_class_differences": 0
+    },
+    "sqrtf": {
+      "inputs": 200000,
+      "libm_differences": 0,
+      "std_differences": 0,
+      "max_ulp": 0,
+      "std_nan_class_differences": 0
+    }
+  },
+  "bound_scene_bytes": 19316,
+  "generated": {
+    "seed": "bd272dc587ab4123",
+    "canvas_list": 1000000,
+    "list_refusals": 494732,
+    "translate": 1000000,
+    "callback_refusals": 494732,
+    "image_names": 1000000,
+    "invalid_utf8": 911042
+  },
+  "bypass_rejected": [
+    "new",
+    "with_dashes",
+    "size",
+    "add_image",
+    "translate",
+    "canvas_list",
+    "again",
+    "from",
+    "fmt"
+  ],
   "rung2": {
+    "float_regression": 1,
     "solid": 34,
-    "mutations": 23,
+    "mutations": 30,
     "arms": 3,
-    "sessions": 274,
-    "callbacks": 284,
-    "private": 6
+    "sessions": 310,
+    "callbacks": 387,
+    "edges": 52,
+    "private": 11,
+    "boundary_groups": 33
   },
   "stock": {
     "crate": 51,
-    "dependent": 32,
-    "ignored": 0
+    "ignored": 0,
+    "dependent": 32
   },
   "rung3": {
     "crate": 51,
-    "dependent": 32,
-    "ignored": 0
+    "ignored": 0,
+    "dependent": 32
   },
   "trace": {
     "callbacks": 76747,
     "refused": 4940,
     "images": 6923,
     "sha256": "77e4b07c1529d4d1baa793c86753dead3f37ab5266bccd6949c263993f778acd"
+  },
+  "boundaries": {
+    "calls": 1293,
+    "constructors": 4,
+    "successes": 1070,
+    "sha256": "02c8614695362b3e08199c99e240d432247832cdf44df2cea9a0a749ecd5599e"
   },
   "wasm_solid": {
     "command": "$LASER build $S/solid.lsrk --lean --release --target=wasm32 -o $S/solid.wasm",
@@ -344,6 +740,6 @@
   "wasm_engine": {
     "command": "$LASER build $S/engine.lsrk --lean --release --target=wasm32 -o $S/engine.wasm",
     "exit": 1,
-    "output": "wasm32 clang failed (exit status: 1):\n<stdin>:1624:24: error: unknown type name 'LaserArena'\n 1624 | uint32_t laser_gp_push(LaserArena * l_0, gp_P l_1, uint64_t * l_2, bool *out_ret);\n      |                        ^\n<stdin>:1634:40: error: unknown type name 'LaserArena'\n 1634 | uint32_t laser_gp_clip_to_device(const LaserArena * l_0, uint32_t l_1, uint32_t l_2, const gp_T * l_3, LaserArena * l_4, uint64_t * l_5, bool l_6, bool *out_ret);\n      |                                        ^\n<stdin>:1634:104: error: unknown type name 'LaserArena'\n 1634 | uint32_t laser_gp_clip_to_device(const Laser"
+    "output": "wasm32 clang failed (exit status: 1):\n<stdin>:1688:24: error: unknown type name 'LaserArena'\n 1688 | uint32_t laser_gp_push(LaserArena * l_0, gp_P l_1, uint64_t * l_2, bool *out_ret);\n      |                        ^\n<stdin>:1698:40: error: unknown type name 'LaserArena'\n 1698 | uint32_t laser_gp_clip_to_device(const LaserArena * l_0, uint32_t l_1, uint32_t l_2, const gp_T * l_3, LaserArena * l_4, uint64_t * l_5, bool l_6, bool *out_ret);\n      |                                        ^\n<stdin>:1698:104: error: unknown type name 'LaserArena'\n 1698 | uint32_t laser_gp_clip_to_device(const Laser"
   }
 }

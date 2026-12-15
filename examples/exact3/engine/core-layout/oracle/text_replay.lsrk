@@ -1,0 +1,142 @@
+fn cl_copy_trace(src: Slice[u32], edit dst: Slice[u32]) -> u32:
+	facets fuel
+	var bytes: FixedArray[u8, 16384]=fixed_new()
+	let times=src[1]
+	var len: u32=0
+	for rep in 0..<times:
+		if src.len==2:
+			let run=rep+1
+			for j in 0..<run:
+				bytes[len]=120
+				len+=1
+			bytes[len]=10
+			len+=1
+		else:
+			for j in 2..<src.len:
+				bytes[len]=as_u8(src[j])
+				len+=1
+	var state: FixedArray[u32, 6]=fixed_new()
+	var hist: FixedArray[u32, 512]=fixed_new()
+	var part: FixedArray[u8, 4096]=fixed_new()
+	var pos: u32=0
+	while true:
+		let start=state[0]
+		let status=cl_copy_edit(value: bytes.as_slice().take(len), grid: src[0]!=0, edit state: state.as_mut_slice(), edit hist: hist.as_mut_slice(), edit part: part.as_mut_slice())
+		if status>1: return status
+		let end=state[0]
+		if end-start>4096: return 5
+		for k in start..<end:
+			if part[k-start]!=bytes[k]: return 6
+		dst[pos]=status
+		dst[pos+1]=end
+		dst[pos+2]=state[5]
+		pos+=3
+		if status==1: break
+	dst[pos]=state[2]
+	let words=state[4]*2
+	if pos+1+words!=dst.len: return 7
+	for j in 0..<words: dst[pos+1+j]=hist[j]
+	return 0
+
+fn cl_compare_trace(src: Slice[u32], edit dst: Slice[u32]) -> u32:
+	facets fuel
+	var value: FixedArray[u8, 8192]=fixed_new()
+	var old: FixedArray[u8, 8192]=fixed_new()
+	let len=src[0]
+	for i in 0..<len:
+		value[i]=97
+		old[i]=97
+	if src[1]<len: old[src[1]]=98
+	var offset: u32=0
+	var pos: u32=0
+	while true:
+		let result=cl_compare_edit(value: value.as_slice().take(len), previous: old.as_slice().take(len), offset:)
+		offset=as_u32(result)
+		dst[pos]=as_u32(result>>32)
+		dst[pos+1]=offset
+		pos+=2
+		if (result>>32)!=0: break
+	if pos!=dst.len: return 3
+	return 0
+
+pub fn test_cl_text_refusal() -> bool:
+	facets fuel
+	var state: FixedArray[u32, 6]=fixed_new()
+	var hist: FixedArray[u32, 8]=fixed_new()
+	var part: FixedArray[u8, 4]=fixed_new()
+	part[0]=92
+	if cl_copy_edit(value: b"ab", grid: true, edit state: state.as_mut_slice(), edit hist: hist.as_mut_slice().take_mut(3), edit part: part.as_mut_slice())!=2: return false
+	if cl_copy_edit(value: b"abcde", grid: false, edit state: state.as_mut_slice(), edit hist: hist.as_mut_slice(), edit part: part.as_mut_slice())!=2: return false
+	if cl_copy_edit(value: b"a\xff", grid: false, edit state: state.as_mut_slice(), edit hist: hist.as_mut_slice(), edit part: part.as_mut_slice())!=3: return false
+	if state[0]!=0 or part[0]!=92: return false
+	if cl_copy_edit(value: b"ab", grid: true, edit state: state.as_mut_slice(), edit hist: hist.as_mut_slice(), edit part: part.as_mut_slice())!=0: return false
+	if cl_copy_edit(value: b"ab", grid: true, edit state: state.as_mut_slice(), edit hist: hist.as_mut_slice(), edit part: part.as_mut_slice())!=1: return false
+	if cl_compare_edit(value: b"a", previous: b"ab", offset: 0)!=8589934592: return false
+	if cl_compare_edit(value: b"a", previous: b"a", offset: 2)!=12884901888: return false
+	return hist[0]==2 and hist[1]==1 and state[2]==2 and part[0]==97
+
+// The compact cursor may finish on the last entry of a full batch.
+pub fn test_cl_compact_exact_batch() -> bool:
+	facets fuel
+	var state: FixedArray[u32, 6]=fixed_new()
+	var hist: FixedArray[u32, 258]=fixed_new()
+	var input: FixedArray[u8, 8255]=fixed_new()
+	var part: FixedArray[u8, 4096]=fixed_new()
+	var end: u32=0
+	for i in 0..<127:
+		for j in 0..<i+1:
+			input[end]=97
+			end+=1
+		input[end]=10
+		end+=1
+	for j in 0..<3:
+		if cl_copy_edit(value: input.as_slice(), grid: true, edit state: state.as_mut_slice(), edit hist: hist.as_mut_slice(), edit part: part.as_mut_slice())!=0: return false
+	if state[4]!=128: return false
+	return cl_copy_edit(value: input.as_slice(), grid: true, edit state: state.as_mut_slice(), edit hist: hist.as_mut_slice(), edit part: part.as_mut_slice())==1
+
+pub fn test_cl_histogram_edges() -> bool:
+	facets fuel
+	if cl_hist_words(0)!=2 or cl_hist_words(1)!=4: return false
+	if cl_hist_words(2)!=4 or cl_hist_words(3)!=6: return false
+	if cl_hist_words(5)!=6 or cl_hist_words(6)!=8: return false
+	if cl_hist_words(4294967295)!=185364: return false
+	var state: FixedArray[u32, 6]=fixed_new()
+	var hist: FixedArray[u32, 8]=fixed_new()
+	var part: FixedArray[u8, 4]=fixed_new()
+	part[0]=32
+	if cl_copy_edit(value: b"a", grid: true, edit state: state.as_mut_slice(), edit hist: hist.as_mut_slice().take_mut(2), edit part: part.as_mut_slice())!=2: return false
+	if state[0]!=0 or part[0]!=32: return false
+	if cl_copy_edit(value: b"a", grid: true, edit state: state.as_mut_slice(), edit hist: hist.as_mut_slice().take_mut(4), edit part: part.as_mut_slice())!=0: return false
+	return state[0]==1 and part[0]==97
+
+pub fn test_cl_bad_hist_state() -> bool:
+	facets fuel
+	var state: FixedArray[u32, 6]=fixed_new()
+	var hist: FixedArray[u32, 8]=fixed_new()
+	var part: FixedArray[u8, 4]=fixed_new()
+	part[0]=32
+	state[0]=3
+	state[4]=1
+	state[5]=2
+	if cl_copy_edit(value: b"abc", grid: true, edit state: state.as_mut_slice(), edit hist: hist.as_mut_slice(), edit part: part.as_mut_slice())!=3: return false
+	state[0]=0
+	state[4]=100
+	state[5]=0
+	if cl_copy_edit(value: b"a\nb", grid: true, edit state: state.as_mut_slice(), edit hist: hist.as_mut_slice(), edit part: part.as_mut_slice())!=3: return false
+	return state[0]==0 and state[4]==100 and part[0]==32
+
+pub fn test_cl_partial_state() -> bool:
+	facets fuel
+	var state: FixedArray[u32, 6]=fixed_new()
+	var hist: FixedArray[u32, 8]=fixed_new()
+	var part: FixedArray[u8, 4]=fixed_new()
+	for i in 1..<5:
+		state[i]=2
+		if cl_copy_edit(value: b"abc", grid: true, edit state: state.as_mut_slice(), edit hist: hist.as_mut_slice(), edit part: part.as_mut_slice())!=3: return false
+		state[i]=0
+	state[0]=1
+	state[4]=1
+	state[5]=1
+	if cl_copy_edit(value: b"abc", grid: true, edit state: state.as_mut_slice(), edit hist: hist.as_mut_slice(), edit part: part.as_mut_slice())!=3: return false
+	state[5]=0
+	return cl_copy_edit(value: b"abc", grid: false, edit state: state.as_mut_slice(), edit hist: hist.as_mut_slice(), edit part: part.as_mut_slice())==3

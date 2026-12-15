@@ -1,0 +1,307 @@
+@export_abi
+pub fn cl_a11y_merge_needs_pass(data: Slice[u8], tree, attrs: Slice[u32]) -> bool:
+  facets no_gc, fuel
+  let count=tree.len/12
+  for i in 0..<count:
+    if tree[i*12]==0 and cl_tx_attr(data:, tree:, attrs:, node: i, name: b"a11y-merge", last: false)!=CL_NONE: return true
+  return false
+
+fn cl_tx_interactive(data: Slice[u8], tree, attrs: Slice[u32], node: u32) -> bool:
+  facets no_gc, fuel
+  if cl_tx_node_in(data:, tree:, node:, keys: b"button link input textarea select details summary"): return true
+  let p=node*12
+  let n=tree[p+7]
+  for i in 0..<n:
+    let j=tree[p+6]+4*i
+    if attrs[j+1]==1 and cl_tx_match(data:, id: attrs[j], name: b"role"):
+      let id=attrs[j+2]
+      let size=cl_tx_size(data:, id:)
+      if cl_tx_in(name: data.tail(id+4).take(size), keys: b"button link tab menuitem checkbox switch radio"): return true
+  return false
+
+// Instructions 1 and 4 carry the static string flag in word 5:
+// zero for dynamic, one for empty and two for nonempty.
+fn cl_tx_leaf(data: Slice[u8], attrs: Slice[u32], at, node: u32, wrap: bool, edit dst: Slice[u32]) -> u32:
+  facets no_gc
+  let kind=attrs[at+1]
+  var flag: u32=0
+  if kind==1:
+    flag=2
+    if cl_tx_size(data:, id: attrs[at+2])==0: flag=1
+  let expr=cl_tx_emit(edit dst:, op: 1, node:, a: attrs[at+3], b: 0, c: 0, d: flag)
+  if wrap and kind!=1 and kind!=2:
+    return cl_tx_emit(edit dst:, op: 3, node:, a: expr, b: 0, c: 0, d: 0)
+  return expr
+
+fn cl_tx_op(edit dst: Slice[u32], op, node, a, b, c: u32) -> u32:
+  facets no_gc
+  return cl_tx_emit(edit dst:, op:, node:, a:, b:, c:, d: 0)
+
+fn cl_tx_join(edit dst: Slice[u32], node, left, right: u32) -> u32:
+  facets no_gc
+  if right==0 or dst[right+5]==1: return left
+  if left==0 or dst[left+5]==1: return right
+  let l=dst[left+5]==2
+  let r=dst[right+5]==2
+  if l and r:
+    return cl_tx_emit(edit dst:, op: 4, node:, a: left, b: right, c: 0, d: 2)
+  // 5,6 are local left/right references, 7 tests for empty text.
+  // 8,9,10 construct templates, 11 selects, 12,13 bind once.
+  if l:
+    let ref=cl_tx_op(edit dst:, op: 6, node:, a: 0, b: 0, c: 0)
+    let empty=cl_tx_op(edit dst:, op: 7, node:, a: ref, b: 0, c: 0)
+    let text=cl_tx_op(edit dst:, op: 8, node:, a: left, b: ref, c: 0)
+    let body=cl_tx_op(edit dst:, op: 11, node:, a: empty, b: left, c: text)
+    return cl_tx_op(edit dst:, op: 13, node:, a: right, b: body, c: 0)
+  let a=cl_tx_op(edit dst:, op: 5, node:, a: 0, b: 0, c: 0)
+  let test=cl_tx_op(edit dst:, op: 7, node:, a:, b: 0, c: 0)
+  if r:
+    let text=cl_tx_op(edit dst:, op: 9, node:, a:, b: right, c: 0)
+    let body=cl_tx_op(edit dst:, op: 11, node:, a: test, b: right, c: text)
+    return cl_tx_op(edit dst:, op: 12, node:, a: left, b: body, c: 0)
+  let b=cl_tx_op(edit dst:, op: 6, node:, a: 0, b: 0, c: 0)
+  let other=cl_tx_op(edit dst:, op: 7, node:, a: b, b: 0, c: 0)
+  let text=cl_tx_op(edit dst:, op: 10, node:, a:, b:, c: 0)
+  let inner=cl_tx_op(edit dst:, op: 11, node:, a: other, b: a, c: text)
+  let both=cl_tx_op(edit dst:, op: 11, node:, a: test, b:, c: inner)
+  let bound=cl_tx_op(edit dst:, op: 13, node:, a: right, b: both, c: 0)
+  return cl_tx_op(edit dst:, op: 12, node:, a: left, b: bound, c: 0)
+
+// Frame words: merged expression, hidden, read only, prune,
+// extraction result, hide on exit. Frames 0 and 1 survive extractions.
+fn cl_tx_open(data: Slice[u8], tree, attrs: Slice[u32], i: u32, edit f: Slice[u32], edit dst: Slice[u32]) -> bool:
+  facets no_gc, fuel
+  let p=i*12
+  let at=i*6
+  f[at+3]=0
+  f[at+4]=0
+  f[at+5]=0
+  if tree[p]!=0: return true
+  var label=CL_NONE
+  let n=tree[p+7]
+  var hidden=f[at+1]!=0
+  var has_hidden=false
+  for k in 0..<n:
+    let j=tree[p+6]+k*4
+    let name=attrs[j]
+    if cl_tx_match(data:, id: name, name: b"aria-hidden"):
+      has_hidden=true
+      if (attrs[j+1]==3 and attrs[j+2]==1) or cl_tx_string(data:, attrs:, at: j, text: b"true"): hidden=true
+    if cl_tx_match(data:, id: name, name: b"display") and cl_tx_string(data:, attrs:, at: j, text: b"none"): hidden=true
+    if label==CL_NONE and (cl_tx_match(data:, id: name, name: b"aria-label") or cl_tx_match(data:, id: name, name: b"alt")): label=j
+  if hidden:
+    f[at+3]=1
+    return true
+  let interactive=cl_tx_interactive(data:, tree:, attrs:, node: i)
+  if f[at+2]==0 and not interactive and not has_hidden: f[at+5]=1
+  if label!=CL_NONE or f[at]!=0:
+    f[at+3]=1
+    f[at+4]=f[at]
+    if label!=CL_NONE:
+      let value=cl_tx_leaf(data:, attrs:, at: label, node: i, wrap: false, edit dst:)
+      f[at+4]=value
+    return true
+  if not cl_tx_node_in(data:, tree:, node: i, keys: b"text p strong em time"):
+    if interactive: f[at+2]=1
+    f[at+5]=0
+    return true
+  let count=tree[p+9]
+  var acc: u32=0
+  for j in 0..<count:
+    let expr=cl_tx_leaf(data:, attrs:, at: tree[p+8]+4*j, node: i, wrap: true, edit dst:)
+    acc=cl_tx_join(edit dst:, node: i, left: acc, right: expr)
+  f[at+4]=acc
+  return true
+
+fn cl_tx_close(data: Slice[u8], tree: Slice[u32], i: u32, edit f: Slice[u32], edit dst: Slice[u32]) -> bool:
+  facets no_gc, fuel
+  let p=i*12
+  let at=i*6
+  let kind=tree[p]
+  var acc=f[at+4]
+  if f[at+3]==0:
+    let end=tree[p+1]
+    var j=i+1
+    if kind==13:
+      while j<end:
+        acc=cl_tx_join(edit dst:, node: i, left: acc, right: f[j*6+4])
+        j=tree[j*12+1]
+    else:
+      var first: u32=0
+      if j<end: first=f[j*6+4]
+      if kind==3 or kind==5 or kind==6:
+        var any=false
+        var prev: u32=0
+        while j<end:
+          var part=f[j*6+4]
+          if part==0:
+            part=cl_tx_op(edit dst:, op: 2, node: j, a: 0, b: 0, c: 0)
+          else:
+            any=true
+          prev=cl_tx_op(edit dst:, op: 14, node: i, a: prev, b: part, c: tree[j*12+3])
+          j=tree[j*12+1]
+        if any: acc=cl_tx_op(edit dst:, op: 15, node: i, a: prev, b: kind, c: 0)
+      else:
+        if kind==9 and first!=0:
+          acc=cl_tx_op(edit dst:, op: 16, node: i, a: first, b: 0, c: 0)
+        else:
+          if kind==1 and tree[p+10]!=CL_NONE:
+            // The producer resolves arguments before the join. Keep
+            // literal emptiness visible even when the template is a prop.
+            var flag: u32=0
+            if tree[p+11]!=CL_NONE:
+              flag=2
+              if cl_tx_size(data:, id: tree[p+11])==0: flag=1
+            acc=cl_tx_emit(edit dst:, op: 17, node: i, a: tree[p+10], b: 0, c: 0, d: flag)
+            if first!=0:
+              acc=cl_tx_join(edit dst:, node: i, left: acc, right: first)
+          else:
+            acc=cl_tx_join(edit dst:, node: i, left: acc, right: first)
+  f[at+4]=acc
+  if f[at+5]!=0 and (acc!=0 or tree[p+9]!=0):
+    f[at+1]=1
+    let _=cl_tx_op(edit dst:, op: 18, node: i, a: 0, b: 0, c: 0)
+  return true
+
+fn cl_tx_extract(data: Slice[u8], tree, attrs: Slice[u32], root: u32, edit f: Slice[u32], edit dst: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  var i=root
+  while i<tree[root*12+1]:
+    if dst[0]==CL_NONE: return CL_NONE
+    let p=i*12
+    if tree[p]==4:
+      let _=cl_tx_op(edit dst:, op: 21, node: i, a: 4, b: CL_NONE, c: 0)
+      return CL_NONE
+    f[i*6+2]=0
+    if i!=root: f[i*6+2]=f[tree[p+2]*6+2]
+    let _=cl_tx_open(data:, tree:, attrs:, i:, edit f:, edit dst:)
+    if f[i*6+3]==0 and tree[p+1]>i+1:
+      i=i+1
+      continue
+    let end=tree[p+1]
+    while true:
+      let _=cl_tx_close(data:, tree:, i:, edit f:, edit dst:)
+      if i==root: return f[root*6+4]
+      i=tree[i*12+2]
+      if tree[i*12+1]!=end: break
+    i=end
+  return 0
+
+fn cl_tx_merge_one(data: Slice[u8], tree, attrs: Slice[u32], i: u32, edit f: Slice[u32], edit dst: Slice[u32]) -> bool:
+  facets no_gc, fuel
+  let a=cl_tx_attr(data:, tree:, attrs:, node: i, name: b"a11y-merge", last: false)
+  if a==CL_NONE: return true
+  let _=cl_tx_op(edit dst:, op: 19, node: i, a:, b: 0, c: 0)
+  if attrs[a+1]!=3:
+    let _=cl_tx_op(edit dst:, op: 21, node: i, a: 1, b: a, c: 0)
+    return true
+  if attrs[a+2]==0: return true
+  let old=cl_tx_attr(data:, tree:, attrs:, node: i, name: b"aria-label", last: false)
+  if old!=CL_NONE:
+    let _=cl_tx_op(edit dst:, op: 21, node: i, a: 2, b: old, c: 0)
+    return true
+  if tree[i*12+1]<=i+1: return false
+  let value=cl_tx_extract(data:, tree:, attrs:, root: i+1, edit f:, edit dst:)
+  if value==0:
+    let _=cl_tx_op(edit dst:, op: 21, node: i, a: 3, b: a, c: 0)
+  if value!=0 and value!=CL_NONE:
+    f[i*6]=value
+    let _=cl_tx_op(edit dst:, op: 20, node: i, a:, b: value, c: 0)
+  return true
+
+@export_abi
+pub fn cl_lower_a11y_merge_with_templates(data: Slice[u8], tree, attrs: Slice[u32], edit frames: Slice[u32], edit dst: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if not cl_tx_check_tree(data:, tree:, attrs:): return 5
+  if dst.len<2 or frames.len<tree.len/2: return 2
+  dst[0]=2
+  dst[1]=0
+  let count=tree.len/12
+  for j in 0..<count:
+    frames[j*6]=0
+    frames[j*6+1]=0
+  for j in 0..<count:
+    var i=j
+    while true:
+      if tree[i*12+1]!=j+1: break
+      if tree[i*12]==0:
+        if not cl_tx_merge_one(data:, tree:, attrs:, i:, edit f: frames, edit dst:): return 5
+      if i==0: break
+      i=tree[i*12+2]
+    if dst[0]==CL_NONE: return 2
+  return 0
+
+@export_abi
+pub fn cl_lower_a11y_merge(data: Slice[u8], tree, attrs: Slice[u32], edit frames: Slice[u32], edit dst: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  return cl_lower_a11y_merge_with_templates(data:, tree:, attrs:, edit frames:, edit dst:)
+
+@export_abi
+pub fn cl_a11y_merge_mark_merged_view(data: Slice[u8], tree, attrs: Slice[u32], edit frames: Slice[u32], edit dst: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if not cl_tx_check_tree(data:, tree:, attrs:): return 5
+  if dst.len<2 or frames.len<tree.len/2: return 2
+  let count=tree.len/12
+  for j in 0..<count:
+    frames[j*6]=0
+    frames[j*6+1]=0
+  dst[0]=2
+  let result=cl_tx_extract(data:, tree:, attrs:, root: 0, edit f: frames, edit dst:)
+  if dst[0]==CL_NONE: return 2
+  dst[1]=result
+  return 0
+
+@export_abi
+pub fn cl_a11y_merge_component_template(data: Slice[u8], tree, attrs: Slice[u32], edit frames: Slice[u32], edit dst: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  return cl_a11y_merge_mark_merged_view(data:, tree:, attrs:, edit frames:, edit dst:)
+
+@export_abi
+pub fn cl_a11y_merge_message(code: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if code==1: return cl_put(edit dst:, pos: 0, part: b"\x60a11y-merge\x60 expects a boolean literal (\x60true\x60 or \x60false\x60)")
+  if code==2: return cl_put(edit dst:, pos: 0, part: b"\x60a11y-merge=true\x60 conflicts with an explicit \x60aria-label=\x60 on the same element; remove one")
+  if code==3: return cl_put(edit dst:, pos: 0, part: b"\x60a11y-merge=true\x60 found no visible text or child \x60aria-label\x60/\x60alt\x60 to merge")
+  if code==4: return cl_put(edit dst:, pos: 0, part: b"\x60a11y-merge=true\x60 cannot merge across a \x60for\x60 loop: provide an explicit \x60aria-label=\x60 instead")
+  return CL_NONE
+
+// Request a substitution from the syntax generation. A missing target
+// means a derive map. Otherwise choose the template by UTF-8 name.
+// Return its one-based ordinal and the number of selected arguments.
+// Duplicate names shadow earlier values, as in the syntax producer.
+@export_abi
+pub fn cl_a11y_merge_inputs(data: Slice[u8], templates, keys: Slice[u32], target: u32, edit selected: Slice[u32]) -> u64:
+  facets no_gc, fuel
+  if selected.len<keys.len: return 0xffffffffffffffff
+  var request: u32=1
+  if target!=CL_NONE:
+    request=0
+    for i in 0..<templates.len:
+      if cl_tx_equal(data:, left: target, right: templates[i]):
+        request=i+1
+        break
+    if request==0: return 0
+  var n: u32=0
+  for i in 0..<keys.len:
+    let k=keys[i]
+    let len=cl_tx_size(data:, id: k)
+    if len==CL_NONE: return 0xffffffffffffffff
+    let name=data.tail(k+4).take(len)
+    var lo: u32=0
+    var hi=n
+    while lo<hi:
+      let mid=lo+(hi-lo)/2
+      let p=keys[selected[mid]]
+      let size=cl_tx_size(data:, id: p)
+      if base_compare(a: data.tail(p+4).take(size), b: name)<0:
+        lo=mid+1
+      else:
+        hi=mid
+    if lo==n or not cl_tx_equal(data:, left: k, right: keys[selected[lo]]):
+      var j=n
+      while j>lo:
+        selected[j]=selected[j-1]
+        j=j-1
+      n=n+1
+    selected[lo]=i
+  return (as_u64(request)<<32)|as_u64(n)

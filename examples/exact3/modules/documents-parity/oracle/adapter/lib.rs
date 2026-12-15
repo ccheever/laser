@@ -66,8 +66,11 @@ pub enum MultipartPart {
     },
 }
 
-use std::sync::OnceLock;
 use DocumentsError::*;
+use std::sync::OnceLock;
+fn capacity() -> DocumentsError {
+    Io("document storage exceeds K capacity".into())
+}
 fn io_error(e: io::Error) -> DocumentsError {
     Io(e.to_string())
 }
@@ -139,8 +142,13 @@ impl CrossPlatformKeptStore {
         } else {
             vec![]
         };
+
+        let size = u32::try_from(raw.len())
+            .ok()
+            .and_then(|n| n.checked_mul(2)?.checked_add(128))
+            .ok_or_else(capacity)?;
         let mut index = vec![0; raw.len() / 16 + 5];
-        let mut blob = vec![0; raw.len() * 2 + 128];
+        let mut blob = vec![0; size as usize];
         let mut text = vec![0; raw.len()];
         match k::doc_open(exists, &raw, &mut index, &mut blob, &mut text).unwrap() {
             0 => {}
@@ -169,9 +177,13 @@ impl CrossPlatformKeptStore {
         self.len() == 0
     }
     pub fn get(&self, number: u64) -> Option<&KeptDocumentEntry> {
+        let span = k::doc_get(&self.index, number).unwrap();
+        if span == 0 {
+            return None;
+        }
         let i = k::doc_find(&self.index, number).unwrap();
         Some(self.views.get(i as usize)?.get_or_init(|| {
-            let span = k::doc_at(&self.index, i).unwrap();
+            debug_assert_eq!(span, k::doc_at(&self.index, i).unwrap());
             let entry = &self.blob[(span >> 32) as usize..][..span as u32 as usize];
             let mut row = [0; 7];
             let mut text = vec![0; entry.len()];
@@ -222,7 +234,9 @@ impl CrossPlatformKeptStore {
             } => (2, is_tree as u64, 0, persistable_uri),
             LinuxXdgPortal { portal_doc_id } => (3, 0, 0, portal_doc_id),
         };
-        let mut url = vec![0; display_name.len() + 32];
+        let size = u32::try_from(display_name.len() + 32).map_err(|_| capacity())?;
+        u32::try_from(id.len()).map_err(|_| capacity())?;
+        let mut url = vec![0; size as usize];
         let n = loop {
             let result = k::doc_keep(
                 &mut self.index,
@@ -242,18 +256,22 @@ impl CrossPlatformKeptStore {
                 2 => {
                     return Err(InvalidSafUri(
                         "SAF tree flag does not match URI shape".into(),
-                    ))
+                    ));
                 }
                 3 => return Err(InvalidPortalId(id)),
                 4 => {
+                    u32::try_from(self.blob.len() * 2 + 160).map_err(|_| capacity())?;
+                    u32::try_from(self.index.len() * 2).map_err(|_| capacity())?;
                     self.index.resize(self.index.len() * 2, 0);
                     self.blob.resize(self.blob.len() * 2, 0);
                 }
-                _ => return Err(Io("document number overflow".into())),
+                5 => panic!("attempt to add with overflow"),
+                _ => unreachable!(),
             }
         };
         self.views = (0..self.len()).map(|_| OnceLock::new()).collect();
-        let mut bytes = vec![0; self.blob.len() + 160];
+        let size = u32::try_from(self.blob.len() + 160).map_err(|_| capacity())?;
+        let mut bytes = vec![0; size as usize];
         let written = k::doc_save(&self.index, &self.blob, &mut bytes).unwrap();
         atomic_write_synced(&self.path, &bytes[..written as usize])?;
         Ok(string(&url[..n]))
@@ -273,9 +291,11 @@ impl StreamingMultipartReader {
         parts: Vec<MultipartPart>,
     ) -> Result<Self, DocumentsError> {
         let boundary = boundary.into();
-        if !k::doc_boundary(boundary.as_bytes()).unwrap() {
+        if u32::try_from(boundary.len()).is_err() || !k::doc_boundary(boundary.as_bytes()).unwrap()
+        {
             return Err(EmptyBoundary);
         }
+        u32::try_from(parts.len()).map_err(|_| capacity())?;
         let kinds = parts
             .iter()
             .map(|p| match p {
@@ -292,7 +312,9 @@ impl StreamingMultipartReader {
         })
     }
     fn header(&self, kind: u32, name: &str, value: &str, mime: &str) -> Vec<u8> {
-        let mut dst = vec![0; name.len() + value.len() + mime.len() + 256];
+        let size = u32::try_from(name.len() + value.len() + mime.len() + 256)
+            .expect("multipart frame exceeds K capacity");
+        let mut dst = vec![0; size as usize];
         let n = k::doc_header(
             kind,
             self.boundary.as_bytes(),

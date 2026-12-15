@@ -1,0 +1,133 @@
+file	line	class	was	became	result	source
+address.lsrk	15	1	and	or	refused	return (c>=48 and c<=57) or (c>=65 and c<=90) or (c>=97 and c<=122)
+address.lsrk	15	1	or	and	refused	return (c>=48 and c<=57) or (c>=65 and c<=90) or (c>=97 and c<=122)
+address.lsrk	27	1	not ls_alnum(c) and c!=45 and c!=95 and c!=46	true	refused	if not ls_alnum(c) and c!=45 and c!=95 and c!=46: return 2
+address.lsrk	44	1	invalid	false	refused	if invalid: return 3
+address.lsrk	115	1	a==s.len	true	refused	if a==s.len: a=i
+authority.lsrk	10	1	and	or	refused	if not s.eq_at(0,b"127.0.0.1") and not base_ascii_eq(a: s.take(9), b: b"localhost"): return false
+authority.lsrk	14	1	==	!=	refused	if i==s.len: return false
+authority.lsrk	20	1	n>65535	true	refused	if n>65535: return false
+authority.lsrk	20	1	>	>=	refused	if n>65535: return false
+authority.lsrk	22	1	==	!=	refused	return n==port
+effects.lsrk	7	1	and	or	refused	if phase==2 and not oauth: return 6
+effects.lsrk	45	1	kind==0	false	refused	if kind==0: return as_u64(n)*3
+effects.lsrk	46	1	==	!=	refused	if kind==1: return (as_u64(n)/2+1)*3
+effects.lsrk	47	1	kind==2	true	refused	if kind==2: return as_u64(n)+3
+effects.lsrk	59	1	tag==3	false	refused	if tag==3: return as_u64(n)
+ffi.lsrk	5	1	op==0	false	refused	if op==0: return -1
+ffi.lsrk	5	1	op==0	true	refused	if op==0: return -1
+ffi.lsrk	5	1	==	!=	refused	if op==0: return -1
+ffi.lsrk	6	1	op==4	true	refused	if op==4:
+ffi.lsrk	6	1	op==4	false	refused	if op==4:
+ffi.lsrk	6	1	==	!=	refused	if op==4:
+ffi.lsrk	7	1	live	false	refused	if live: return -5
+ffi.lsrk	9	1	not	(removed)	refused	if not live: return 1
+ffi.lsrk	9	1	not live	true	refused	if not live: return 1
+ffi.lsrk	9	1	not live	false	refused	if not live: return 1
+ffi.lsrk	10	1	==	!=	refused	if op==1:
+ffi.lsrk	10	1	op==1	false	refused	if op==1:
+ffi.lsrk	12	1	<	<=	refused	if host<0 or host>255 or port<0 or port>65535: return 3
+ffi.lsrk	12	1	>	>=	refused	if host<0 or host>255 or port<0 or port>65535: return 3
+ffi.lsrk	12	1	or	and	refused	if host<0 or host>255 or port<0 or port>65535: return 3
+ffi.lsrk	12	1	host<0 or host>255 or port<0 or port>65535	true	refused	if host<0 or host>255 or port<0 or port>65535: return 3
+ffi.lsrk	12	1	>	>=	refused	if host<0 or host>255 or port<0 or port>65535: return 3
+ffi.lsrk	12	1	host<0 or host>255 or port<0 or port>65535	false	refused	if host<0 or host>255 or port<0 or port>65535: return 3
+ffi.lsrk	12	1	or	and	refused	if host<0 or host>255 or port<0 or port>65535: return 3
+ffi.lsrk	13	1	ls_family(as_u32(host))==0	false	refused	if ls_family(as_u32(host))==0: return 2
+ffi.lsrk	13	1	ls_family(as_u32(host))==0	true	refused	if ls_family(as_u32(host))==0: return 2
+ffi.lsrk	13	1	==	!=	refused	if ls_family(as_u32(host))==0: return 2
+ffi.lsrk	15	1	not id_ok	false	refused	if not id_ok: return 4
+ffi.lsrk	15	1	not	(removed)	refused	if not id_ok: return 4
+ffi.lsrk	16	1	op==2	true	refused	if op==2: return -3
+ffi.lsrk	16	1	op==2	false	refused	if op==2: return -3
+ffi.lsrk	21	1	ok	true	refused	if ok: return 0
+ffi.lsrk	22	1	not bind	false	refused	if not bind: return 4
+ffi.lsrk	22	1	not	(removed)	refused	if not bind: return 4
+ffi.lsrk	22	1	not bind	true	refused	if not bind: return 4
+ffi.lsrk	23	1	refused	true	refused	if refused: return 2
+ffi.lsrk	23	1	refused	false	refused	if refused: return 2
+ffi.lsrk	28	1	!=	==	refused	if status!=0: return -as_i64(status)
+ffi.lsrk	28	1	status!=0	true	refused	if status!=0: return -as_i64(status)
+ffi.lsrk	28	1	status!=0	false	refused	if status!=0: return -as_i64(status)
+ffi.lsrk	41	1	poisoned	false	refused	if poisoned: return -6
+ffi.lsrk	48	1	true	false	refused	let code=ls_status(bind: true, ok:, refused:)
+ffi.lsrk	49	1	code!=0	false	refused	if code!=0: return code
+ffi.lsrk	49	1	code!=0	true	refused	if code!=0: return code
+ffi.lsrk	49	1	!=	==	refused	if code!=0: return code
+http.lsrk	35	1	==	!=	refused	if split==cursor: return 3
+http.lsrk	62	1	hosts==0	false	refused	if hosts==0: return 4
+http.lsrk	63	1	hosts!=1	false	refused	if hosts!=1: return 6
+http.lsrk	80	1	false	true	refused	if c<32 or c==58 or c==127: return false
+http.lsrk	83	1	==	!=	refused	if c==0 or c==10 or c==13: return false
+query.lsrk	24	1	<	<=	refused	while i<s.len:
+query.lsrk	56	1	rows[i*3]!=rows[j*3]	false	refused	if rows[i*3]!=rows[j*3]: return rows[i*3]<rows[j*3]
+query.lsrk	73	1	not ls_less(buf:, rows:, i:, j: child)	true	refused	if not ls_less(buf:, rows:, i:, j: child): break
+query.lsrk	100	1	at!=j	true	SURVIVED	else if at!=j:
+query.lsrk	153	1	fields[0]==0	false	refused	if fields[0]==0: return 11
+response.lsrk	15	1	code==0	true	refused	if code==0: return ls_callback_response(status: 200, reason: b"OK", body: b"Authentication complete. You may close this window.", edit dst:)
+response.lsrk	27	1	==	!=	refused	if code==12: return ls_callback_response(status: 400, reason: b"Bad Request", body: b"invalid OAuth state", edit dst:)
+response.lsrk	41	1	==	!=	refused	if status==200: return ls_put(edit dst:, at: n, data: b" OK\r\n")
+response.lsrk	42	1	==	!=	refused	if status==400: return ls_put(edit dst:, at: n, data: b" Bad Request\r\n")
+response.lsrk	46	1	not	(removed)	refused	if not ls_header(k:, v:): return 0
+schema.lsrk	9	3	0	1	refused	return ls_put(edit dst:, at: 0, data: LS_DESCRIPTOR)
+schema.lsrk	14	3	0	1	refused	return ls_put(edit dst:, at: 0, data: b"{\"listeners\":{},\"nextId\":1}")
+server.lsrk	25	1	ok	true	refused	if ok:
+server.lsrk	28	1	==	!=	refused	if op==1: return 7
+server.lsrk	61	1	family==6	false	refused	if family==6: origin=18
+server.lsrk	73	1	tag<1 or tag>3 or words.len<6	true	refused	if tag<1 or tag>3 or words.len<6: return false
+server.lsrk	101	1	reply	false	refused	if reply: return 1024+ls_put(edit dst: key, at: 0, data: b"address")
+session.lsrk	18	1	count+1>=ids.len	false	refused	if count+1>=ids.len: return 0
+session.lsrk	98	1	and	or	refused	if phase==2 and unix_removed: return 3
+session.lsrk	110	1	failed	false	refused	if failed: next=7
+session.lsrk	110	1	failed	true	refused	if failed: next=7
+session.lsrk	111	1	p==2 or p==3	false	refused	else if p==2 or p==3:
+transport.lsrk	39	1	err==1	true	refused	if err==1: return 4
+transport.lsrk	48	1	==	!=	refused	if used==0: return 7
+transport.lsrk	63	1	==	!=	refused	if p==1:
+transport.lsrk	102	1	==	!=	refused	if read==9: return 15
+transport.lsrk	104	1	==	!=	refused	if decision==13 or decision==14: return 2
+wake.lsrk	5	1	failed	true	refused	if failed: return 9
+wake.lsrk	5	1	failed	false	refused	if failed: return 9
+wake.lsrk	6	1	phase==0	false	refused	if phase==0:
+wake.lsrk	6	1	phase==0	true	refused	if phase==0:
+wake.lsrk	6	1	==	!=	refused	if phase==0:
+wake.lsrk	7	1	tcp	true	refused	if tcp: return 2
+wake.lsrk	9	1	==	!=	refused	if phase==1 or phase==7: return 8
+wake.lsrk	9	1	phase==1 or phase==7	true	refused	if phase==1 or phase==7: return 8
+wake.lsrk	9	1	phase==1 or phase==7	false	refused	if phase==1 or phase==7: return 8
+wake.lsrk	9	1	==	!=	refused	if phase==1 or phase==7: return 8
+wake.lsrk	10	1	==	!=	refused	if phase==6 and not same: return 10
+wake.lsrk	10	1	and	or	refused	if phase==6 and not same: return 10
+wake.lsrk	10	1	not	(removed)	refused	if phase==6 and not same: return 10
+wake.lsrk	10	1	phase==6 and not same	true	refused	if phase==6 and not same: return 10
+wake.lsrk	11	1	phase==10	true	refused	if phase==10: return 6
+wake.lsrk	12	1	==	!=	refused	if phase==8: return 0
+wake.lsrk	12	1	phase==8	false	refused	if phase==8: return 0
+wake.lsrk	17	1	failed	true	refused	if failed:
+wake.lsrk	17	1	failed	false	refused	if failed:
+wake.lsrk	18	1	not	(removed)	refused	if not windows and interrupted: return 0
+wake.lsrk	18	1	not windows and interrupted	true	refused	if not windows and interrupted: return 0
+wake.lsrk	20	1	wake	false	refused	if wake: return 2
+wake.lsrk	20	1	wake	true	refused	if wake: return 2
+wake.lsrk	21	1	listener	true	refused	if listener: return 1
+wake.lsrk	21	1	listener	false	refused	if listener: return 1
+wake.lsrk	26	1	and	or	refused	if phase==0 and byte: return 1
+wake.lsrk	26	1	phase==0 and byte	false	refused	if phase==0 and byte: return 1
+wake.lsrk	27	1	<=	<	refused	if phase<=1: return 2
+wake.lsrk	27	1	phase<=1	true	refused	if phase<=1: return 2
+wake.lsrk	27	1	phase<=1	false	refused	if phase<=1: return 2
+wake.lsrk	34	1	unix	true	refused	if unix: return 1
+wake.lsrk	34	1	unix	false	refused	if unix: return 1
+wake.lsrk	35	1	windows	true	refused	if windows: return 2
+wake.lsrk	47	1	and	or	refused	return our_ip==peer_ip and our_port==peer_port
+wake.lsrk	53	1	==	!=	refused	if op==0: return -1
+wake.lsrk	53	1	op==0	true	refused	if op==0: return -1
+wake.lsrk	53	1	op==0	false	refused	if op==0: return -1
+wake.lsrk	54	1	op==1	false	refused	if op==1: return 1
+wake.lsrk	54	1	op==1	true	refused	if op==1: return 1
+wake.lsrk	54	1	==	!=	refused	if op==1: return 1
+websocket.lsrk	25	1	p<as_u64(key.len)	false	refused	if p<as_u64(key.len): v=as_u32(key[as_u32(p)])
+websocket.lsrk	41	1	i<20	true	refused	if i<20:
+websocket.lsrk	44	1	i<40	false	refused	else if i<40: k=0x6ed9eba1
+websocket.lsrk	44	1	<	<=	refused	else if i<40: k=0x6ed9eba1
+websocket.lsrk	45	1	<	<=	refused	else if i<60:

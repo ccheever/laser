@@ -7,7 +7,7 @@ pub(crate) fn prepare_release(root:&Path,manifest:&BundleManifest,signed_manifes
     let mut op=0;
     let mut error=None;
     loop {
-        op=delivery_k::files::del_prepare(&mut j,op,error.is_some(),index.len() as u32).unwrap();
+        op=delivery_k::files::del_prepare(&mut j,op,error.is_some(),crate::packet::count32(index.len())?).unwrap();
         match op {
             9=>return Ok(temp.unwrap()),
             10=>return Err(error.unwrap()),

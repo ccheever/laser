@@ -1,3 +1,7 @@
+mod adapter_probe {
+    use exact_diag as api;
+    include!("probe.rs");
+}
 include!("capture.rs");
 use exact_diag::catalog::{Entry, FixtureFile, ENTRIES};
 use exact_diag::{
@@ -39,10 +43,7 @@ fn in_text(file: &str, text: &str, start: usize, end: usize) -> rust::Range {
     ));
     r
 }
-fn part(out: &mut Vec<u8>, bytes: &[u8]) {
-    out.extend((bytes.len() as u32).to_le_bytes());
-    out.extend(bytes)
-}
+include!("wire.rs");
 fn pack(files: &[FixtureFile]) -> Vec<u8> {
     let mut out = vec![];
     for f in files {
@@ -66,60 +67,7 @@ fn plan_edits<E: std::fmt::Display>(
         }
         r
     });
-    let mut out = vec![];
-    match &result {
-        Ok(plans) => {
-            for p in plans {
-                out.push(b'P');
-                for v in [
-                    p.file.as_bytes(),
-                    p.before.as_bytes(),
-                    p.after.as_bytes(),
-                    &p.bytes,
-                ] {
-                    part(&mut out, v)
-                }
-            }
-        }
-        Err(errors) => {
-            for e in errors {
-                let (kind, file, detail) = match e {
-                    EditError::Unreadable { file, error } => (b'U', file, vec![error.clone()]),
-                    EditError::Stale {
-                        file,
-                        expected,
-                        actual,
-                    } => (b'S', file, vec![expected.clone(), actual.clone()]),
-                    EditError::OutOfRange {
-                        file,
-                        start,
-                        end,
-                        len,
-                    } => (
-                        b'R',
-                        file,
-                        vec![start.to_string(), end.to_string(), len.to_string()],
-                    ),
-                    EditError::Overlap {
-                        file,
-                        first,
-                        second,
-                    } => (
-                        b'O',
-                        file,
-                        [first.0, first.1, second.0, second.1]
-                            .map(|v| v.to_string())
-                            .to_vec(),
-                    ),
-                };
-                out.push(kind);
-                part(&mut out, file.as_bytes());
-                for v in detail {
-                    part(&mut out, v.as_bytes())
-                }
-            }
-        }
-    }
+    let out = plan_wire(&result);
     send(4, &serde_json::to_vec(files).unwrap(), &reads, &out);
     result
 }
@@ -176,7 +124,12 @@ fn extra() {
             })
             .collect();
         revision(&bytes);
-        in_text("f", "ab\né😀\n", x as usize % 12, (x >> 10) as usize % 10);
+        in_text(
+            "f",
+            "ab\né😀\n",
+            usize::try_from(x % 12).unwrap(),
+            usize::try_from((x >> 10) % 10).unwrap(),
+        );
         let file = FileEdit {
             file: "e".into(),
             revision: rust::revision(&bytes),
@@ -205,6 +158,76 @@ fn extra() {
         .consequence(Diagnostic::new(rust::ids::CLI_UNKNOWN_VERB, "child"));
     render(&d);
     builders();
+    let mut inventory = vec![];
+    let mut schedule = vec![];
+    for row in ENTRIES {
+        part(&mut inventory, row.id.name.as_bytes());
+        part(&mut schedule, row.id.name.as_bytes());
+        for (kind, path) in [(2, "input"), (1, "record.json"), (2, "repaired")] {
+            schedule.push(kind);
+            part(&mut schedule, format!("{}/{path}", row.id.name).as_bytes());
+        }
+    }
+    send(22, &inventory, b"", b"");
+    send(24, b"", b"", &schedule);
+    render_argv(&["09AZaz".into()]);
+    render(
+        &d.clone()
+            .consequence(Diagnostic::new(rust::ids::CLI_UNKNOWN_VERB, "second")),
+    );
+    for pairs in [
+        [(2, 3), (0, 1)],
+        [(1, 1), (1, 2)],
+        [(1, 1), (2, 2)],
+        [(0, 1), (2, 2)],
+    ] {
+        let file = FileEdit {
+            file: "f".into(),
+            revision: rust::revision(b"abc"),
+            replacements: pairs
+                .into_iter()
+                .map(|(start, end)| Replacement {
+                    start,
+                    end,
+                    text: "x".into(),
+                })
+                .collect(),
+        };
+        let _ = plan_edits(&[&file], |_| Ok::<_, String>(b"abc".to_vec()));
+    }
+    for level in [
+        Applicability::MachineApplicable,
+        Applicability::PossiblyWrong,
+        Applicability::None,
+    ] {
+        send(19, &[level as u8 + 1], b"", level.describe().as_bytes());
+    }
+    let large = usize::try_from(u32::MAX).unwrap() + 1;
+    in_text("f", "é", large, usize::MAX);
+    in_text("f", "é", 1, 2);
+    // The same invalid ranges compete with read, revision and overlap errors.
+    let mut file = FileEdit {
+        file: "f".into(),
+        revision: "bad".into(),
+        replacements: [(0, 2), (1, 3), (1, 0), (3, 4), (large, usize::MAX)]
+            .into_iter()
+            .map(|(start, end)| Replacement {
+                start,
+                end,
+                text: "x".into(),
+            })
+            .collect(),
+    };
+    let _ = plan_edits(&[&file], |_| Err("missing"));
+    let _ = plan_edits(&[&file], |_| Ok::<_, String>(b"abc".to_vec()));
+    file.revision = rust::revision(b"abc");
+    let _ = plan_edits(&[&file], |_| Ok::<_, String>(b"abc".to_vec()));
+    file.replacements.truncate(2);
+    let _ = plan_edits(&[&file], |_| Ok::<_, String>(b"abc".to_vec()));
+    reviewer();
+    let data = archive(ENTRIES);
+    send(15, &data, b"", ids.as_bytes());
+    vector(format!("dg_runtime_sources(data: {})", blob(&data)));
 }
 
 fn builders() {
@@ -363,4 +386,97 @@ fn builders() {
         &metadata,
         entry.explain().as_bytes(),
     );
+}
+
+fn reviewer() {
+    std::fs::write(
+        std::env::var("PROBE_ANSWERS").unwrap(),
+        adapter_probe::exercise(|_, _| {}),
+    )
+    .unwrap();
+    let id = ids::FIX_EDIT_INVALID;
+    let json = |d: &Diagnostic| serde_json::to_vec(d).unwrap();
+    static INPUT: &[FixtureFile] = &[FixtureFile {
+        path: "a.txt",
+        bytes: b"hello\nworld\n",
+    }];
+    for msg in [
+        "line1\r\nline2",
+        "line1\nline2",
+        "line1\rline2",
+        "\r\n\r\n",
+        "end\r",
+    ] {
+        let d = Diagnostic::new(id, msg);
+        let entry = Entry {
+            id,
+            layer: "test",
+            rule: "a rule",
+            input: INPUT,
+            record: String::from_utf8(json(&d)).unwrap().leak(),
+            repaired: &[],
+        };
+        let metadata =
+            serde_json::to_vec(&(id.class, id.severity, id.title, entry.layer, entry.rule))
+                .unwrap();
+        send(
+            9,
+            &archive(std::slice::from_ref(&entry)),
+            &metadata,
+            entry.explain().as_bytes(),
+        );
+    }
+    for depth in [62, 63, 64, 70] {
+        let mut d = Diagnostic::new(id, "root");
+        for _ in 0..depth {
+            d = Diagnostic::new(id, "outer").consequence(d);
+        }
+        let data = json(&d);
+        let leaf = Diagnostic::new(id, "leaf");
+        let child = json(&leaf);
+        let rendered = rust::render(&d);
+        let next = json(&d.consequence(leaf));
+        for (op, aux, want) in [
+            (3, &b""[..], rendered.as_bytes()),
+            (37, &child[..], next.as_slice()),
+        ] {
+            vector(format!(
+                "dg_deep(op: {op}, s: {}, aux: {}, want: {})",
+                blob(&data),
+                blob(aux),
+                blob(want)
+            ));
+        }
+        match serde_json::from_slice::<Diagnostic>(&data) {
+            Ok(v) => send(5, &data, b"", &json(&v)),
+            Err(_) => vector(format!("dg_refusal(op: 5, s: {}, aux: b\"\")", blob(&data))),
+        }
+    }
+    let d = Diagnostic::new(id, "probe");
+    let base = String::from_utf8(json(&d)).unwrap();
+    for msg in [
+        r"\t\u000b",
+        r"\uDBFF\uDFFF",
+        r"\uD800\uDC00",
+        r"\uDBFF\uE000",
+        r"\uD800\uDBFF",
+    ] {
+        let wire = base.replace("probe", msg);
+        match serde_json::from_str::<Diagnostic>(&wire) {
+            Ok(v) => send(5, wire.as_bytes(), b"", &json(&v)),
+            Err(_) => vector(format!(
+                "dg_refusal(op: 5, s: {}, aux: b\"\")",
+                blob(wire.as_bytes())
+            )),
+        }
+    }
+    for bytes in [b"\xed\xa0\x80".as_slice(), b"\xed\x9f\xbf", b"\xed\xbf\xbf"] {
+        let files = &[FixtureFile { path: "f", bytes }];
+        send(
+            17,
+            &pack(files),
+            b"",
+            rust::catalog::show_files(files).as_bytes(),
+        );
+    }
 }

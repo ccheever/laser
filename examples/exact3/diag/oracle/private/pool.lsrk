@@ -1,0 +1,34 @@
+fn dg_literal(s, want: Slice[u8], json: bool) -> bool:
+	facets no_gc, fuel
+	var p=dg_state()
+	var b: FixedArray[u8,64]=fixed_new()
+	let a=dg_string(edit p:, s:, edit b: b.as_mut_slice(), json:)
+	return p.err==0 and p.i==s.len and dg_eq(b: b.as_slice(), a:, v: want)
+
+pub fn test_dg_escape_boundaries() -> bool:
+	facets no_gc, fuel
+	if not dg_literal(s: b"\"\\ud800\\udc00\"", want: b"\xf0\x90\x80\x80", json: true): return false
+	if not dg_literal(s: b"\"\\/\"", want: b"/", json: true): return false
+	if not dg_literal(s: b"\"\\U00000041\"", want: b"A", json: false): return false
+	if not dg_literal(s: b"'''\na'''", want: b"a", json: false): return false
+	if not dg_literal(s: b"'''x'''", want: b"x", json: false): return false
+	if not dg_literal(s: b"'\t'", want: b"\t", json: false): return false
+	if not dg_rejects(s: b"\"\\q\"", code: 1) or not dg_rejects(s: b"\"\t\"", code: 1): return false
+	var p=dg_state()
+	var pool: FixedArray[u8,16]=fixed_new()
+	if dg_escape(edit p:, s: b"", edit b: pool.as_mut_slice(), json: true) or p.err!=2: return false
+	p=dg_state()
+	if not dg_literal(s: b"\"\\f\"", want: b"\x0c", json: true): return false
+	if not dg_literal(s: b"\"\\x61\"", want: b"a", json: false): return false
+	if not dg_literal(s: b"\x27\x27\x27a\r\nb\x27\x27\x27", want: b"a\nb", json: false): return false
+	if not dg_literal(s: b"\x27\x27\x27a\nb\x27\x27\x27", want: b"a\nb", json: false): return false
+	let bad=dg_string(edit p:, s: b"\x27\x27\x27a\rb\x27\x27\x27", edit b: pool.as_mut_slice(), json: false)
+	if p.err!=2: return false
+	p=dg_state()
+	if dg_hex(edit p:, s: b"", count: 1)!=0xffffffff: return false
+	if dg_hex(edit p:, s: b"g", count: 1)!=0xffffffff or p.i!=0: return false
+	var w=dg_writer()
+	var dst: FixedArray[u8,1]=fixed_new()
+	w.pos=1
+	if dg_byte(edit w:, edit dst: dst.as_mut_slice(), x: 0): return false
+	return not dg_number(edit w:, edit dst: dst.as_mut_slice(), high: 0, low: 1)

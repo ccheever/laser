@@ -1,0 +1,106 @@
+fn ce_test_vector(words: Slice[u8]) -> bool:
+	facets fuel
+	var src: FixedArray[u32,12]=fixed_new()
+	var dst: FixedArray[u32,11]=fixed_new()
+	for i in 0..<12: src[i]=words.read_u32_le(i*4)
+	let status=ce_vector(src:src.as_slice(),edit dst:dst.as_mut_slice())
+	if status!=words.read_u32_le(48): return false
+	if status!=0: return true
+	for i in 0..<11:
+		if dst[i]!=words.read_u32_le(52+4*i): return false
+	return true
+
+fn ce_test_tint(words: Slice[u8]) -> bool:
+	facets fuel
+	var dst: FixedArray[u32,3]=fixed_new()
+	let status=ce_tint(scene:words.read_u32_le(0)==1,code:words.read_u32_le(4),a:words.read_u32_le(8),b:words.read_u32_le(12),style:words.read_u32_le(16),light:words.read_u32_le(20),dark:words.read_u32_le(24),edit dst:dst.as_mut_slice())
+	if status!=words.read_u32_le(28): return false
+	for i in 0..<3:
+		if dst[i]!=words.read_u32_le(32+4*i): return false
+	return true
+
+@export_abi
+fn test_ce_parent_partial_channels() -> bool:
+	facets fuel
+	var src: FixedArray[u32,18]=fixed_new()
+	var dst: FixedArray[u32,11]=fixed_new()
+	src[2]=1
+	src[9]=3
+	src[10]=23
+	src[11]=42
+	if not ce_parent(src.as_slice().take(12)): return false
+	src[12]=3
+	src[13]=7
+	src[14]=9
+	if ce_parent(src.as_slice()): return false
+	if ce_vector(src:src.as_slice(),edit dst:dst.as_mut_slice())!=0: return false
+	if dst[6]!=7 or dst[7]!=9 or dst[9]!=23 or dst[10]!=42: return false
+	src[6]=5
+	if ce_vector(src:src.as_slice(),edit dst:dst.as_mut_slice())!=1: return false
+	src[2]=0
+	return not ce_parent(src.as_slice())
+
+@export_abi
+fn test_ce_issue_cursor() -> bool:
+	facets fuel
+	var nodes: FixedArray[u32,6]=fixed_new()
+	nodes[2]=1
+	nodes[3]=3
+	nodes[5]=2
+	var bindings: FixedArray[u32,12]=fixed_new()
+	for i in 0..<4:
+		bindings[3*i]=65536+47
+		bindings[3*i+2]=6
+	bindings[3]=65536+75
+	bindings[4]=6
+	bindings[6]=47
+	bindings[10]=12
+	let code=b"\x02\x01\x00\x00\x00\x28\x02\x02\x00\x00\x00\x28\x02\x00\x00\x00\x00\x28"
+	var row: FixedArray[u32,4]=fixed_new()
+	if ce_colour_issue(nodes:nodes.as_slice(),bindings:bindings.as_slice(),code:,raw:b"",edit cursor:row.as_mut_slice())!=1: return false
+	if row[0]!=1 or row[1]!=1 or row[2]!=2 or row[3]!=75: return false
+	if ce_colour_issue(nodes:nodes.as_slice(),bindings:bindings.as_slice(),code:,raw:b" color(p3)",edit cursor:row.as_mut_slice())!=3: return false
+	if row[3]!=0 or row[0]!=1: return false
+	if ce_colour_issue(nodes:nodes.as_slice(),bindings:bindings.as_slice(),code:,raw:b"",edit cursor:row.as_mut_slice())!=1: return false
+	if row[0]!=1 or row[1]!=3 or row[2]!=0: return false
+	if ce_colour_issue(nodes:nodes.as_slice(),bindings:bindings.as_slice(),code:,raw:b"#fff",edit cursor:row.as_mut_slice())!=1: return false
+	if row[0]!=2 or row[1]!=1 or row[2]!=1: return false
+	if ce_colour_issue(nodes:nodes.as_slice(),bindings:bindings.as_slice(),code:,raw:b"color(srgb)",edit cursor:row.as_mut_slice())!=2: return false
+	if ce_colour_issue(nodes:nodes.as_slice(),bindings:bindings.as_slice(),code:,raw:b"",edit cursor:row.as_mut_slice())!=1: return false
+	if row[0]!=2 or row[1]!=2 or row[2]!=2: return false
+	if ce_colour_issue(nodes:nodes.as_slice(),bindings:bindings.as_slice(),code:,raw:b"color(p3)",edit cursor:row.as_mut_slice())!=3: return false
+	if ce_colour_issue(nodes:nodes.as_slice(),bindings:bindings.as_slice(),code:,raw:b"",edit cursor:row.as_mut_slice())!=0: return false
+	return row[0]==3 and row[1]==0 and row[3]==0
+
+@export_abi
+fn test_ce_issue_short_loans() -> bool:
+	facets fuel
+	var n: FixedArray[u32,2]=fixed_new()
+	var b: FixedArray[u32,3]=fixed_new()
+	var r: FixedArray[u32,4]=fixed_new()
+	let code=b"\x02\x00\x00\x00\x00\x28"
+	if ce_colour_issue(nodes:n.as_slice(),bindings:b.as_slice(),code:,raw:b"",edit cursor:r.as_mut_slice().take_mut(3))!=SC_NONE: return false
+	if ce_colour_issue(nodes:n.as_slice().take(1),bindings:b.as_slice(),code:,raw:b"",edit cursor:r.as_mut_slice())!=SC_NONE: return false
+	if ce_colour_issue(nodes:n.as_slice(),bindings:b.as_slice().take(2),code:,raw:b"",edit cursor:r.as_mut_slice())!=SC_NONE: return false
+	r[0]=2
+	if ce_colour_issue(nodes:n.as_slice(),bindings:b.as_slice(),code:,raw:b"",edit cursor:r.as_mut_slice())!=SC_NONE: return false
+	r[0]=0
+	n[0]=2
+	if ce_colour_issue(nodes:n.as_slice(),bindings:b.as_slice(),code:,raw:b"",edit cursor:r.as_mut_slice())!=SC_NONE: return false
+	n[0]=1
+	n[1]=1
+	if ce_colour_issue(nodes:n.as_slice(),bindings:b.as_slice(),code:,raw:b"",edit cursor:r.as_mut_slice())!=SC_NONE: return false
+	n[0]=0
+	r[1]=2
+	if ce_colour_issue(nodes:n.as_slice(),bindings:b.as_slice(),code:,raw:b"",edit cursor:r.as_mut_slice())!=SC_NONE: return false
+	r[1]=0
+	b[0]=131072
+	if ce_colour_issue(nodes:n.as_slice(),bindings:b.as_slice(),code:,raw:b"",edit cursor:r.as_mut_slice())!=SC_NONE: return false
+	b[0]=131071
+	b[1]=7
+	if ce_colour_issue(nodes:n.as_slice(),bindings:b.as_slice(),code:,raw:b"",edit cursor:r.as_mut_slice())!=SC_NONE: return false
+	b[1]=1
+	b[2]=6
+	if ce_colour_issue(nodes:n.as_slice(),bindings:b.as_slice(),code:,raw:b"",edit cursor:r.as_mut_slice())!=SC_NONE: return false
+	b[1]=0
+	return ce_colour_issue(nodes:n.as_slice(),bindings:b.as_slice(),code:,raw:b"",edit cursor:r.as_mut_slice())==0

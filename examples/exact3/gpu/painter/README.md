@@ -11,31 +11,102 @@ u32, byte and credit totals u64. No borrowed view survives a call.
 |---|---|---|
 | Color, FillRule, LineCap, LineJoin, StrokeStyle and default | RGBA bytes, rule, cap, join, style and default_style | List holds values |
 | CompositeOp, unbounded, reads_destination | op, unbounded, reads_destination | Pure tag predicates |
-| PainterCommand (Save, Restore, Draw, Clip, Blurred, Fill, Stroke, GlyphRuns, BlurRect), PaintList, default, save, restore, clip, glyph_doc, blur_rect | command tags, list, append with payload indices | List owns ordered descriptors and referenced path and document storage |
+| PainterCommand (Save, Restore, Draw, Clip, Blurred, Fill, Stroke, GlyphRuns, BlurRect), PaintList, default, save, restore, clip, glyph_doc, blur_rect | command tags, list_init, append, list_next, request | List owns ordered descriptors and referenced path and document storage |
 | Point, Allowance, unlimited, take, Exhausted | point, remaining credit, MAX, take, failure status | Geometry caller lends credit, each producer charges before append and keeps prior charges on failure |
-| Transform, identity, translate, scale, rotate, multiply, map_point, clip_to_device | transform, corresponding functions | Pure affine math, temporary polygon storage belongs to clipper |
-| PathVerb (Move, Line, Quad, Cubic, QuarterArc, Close), Path, default, new, verbs, move_to, line_to, quad_to, cubic_to, close, rect, round_rect | verb stream, path builder, append_verb, rect, round_rect | Path owns finite input stream, readers borrow it |
-| Contour, Path::flatten, flatten_within, user_contours_within, stroke_within | contour ranges, flatten with space and credit, stroke | Job releases pending work and publishes points only on success |
-| STRIP_HEIGHT, RasterStats, RowSpan, at, SparseStripMask, coverage, rasterize | STRIP_HEIGHT, stats, span, at, mask, coverage, rasterize | Rasterizer owns active edges, events and coalesced spans |
-| ClipState (Unclipped, ScissorRect, Mask), ClipStack, new, current, save, restore, clip, apply | clip tag, clip_stack, save, restore, clip, apply | Stack retains saved masks until popped, new result owns spans |
-| BLUR_SAMPLES, blur_samples | BLUR_SAMPLES, blur_samples | Replay charges before rasterizing, blur owns temporary image |
+| Transform, identity, translate, scale, rotate, multiply, map_point, clip_to_device | matrix, map_point, device_points | Pure affine math, temporary polygon storage belongs to clipper |
+| PathVerb (Move, Line, Quad, Cubic, QuarterArc, Close), Path, default, new, verbs, move_to, line_to, quad_to, cubic_to, close, rect, round_rect | verb stream, append_verb, box_path | Path owns finite input stream, readers borrow it |
+| Contour, Path::flatten, flatten_within, user_contours_within, stroke_within | contour ranges, path with space and credit, stroke | Job releases pending work and publishes points only on success |
+| STRIP_HEIGHT, RasterStats, RowSpan, at, SparseStripMask, coverage, rasterize | STRIP_HEIGHT, stats, span, row_at, lookup_step, lookup_byte, raster | Rasterizer owns active edges, events and coalesced spans |
+| ClipState (Unclipped, ScissorRect, Mask), ClipStack, new, current, save, restore, clip, apply | clip tag, saved words, save, restore, push_clip, clip | Stack retains saved masks until popped, new result owns spans |
+| BLUR_SAMPLES, blur_samples | BLUR_SAMPLES, blur_samples, box_pass | A status bit separates refusal from any u64 charge. Replay charges before rasterizing, blur owns temporary image |
 | SCRATCH, COPY_BUDGET, Budget, CompositeOp::reads_destination | SCRATCH, copy limits, budget, reads_destination | Copy planner charges regions and breaks, closes groups before conflicting draws |
 | EXGL_MAGIC, EXGL_MIN_VERSION, EXGL_MAX_VERSION, EXGL_FLAG_RTL, EXGL_DECO_UNDERLINE, EXGL_DECO_LINE_THROUGH | same constants | Immutable |
 | ExglDoc, ExglLine, ExglRun, ExglGlyph, decode_exgl, encode_exgl_v3 | flat text, line, run, glyph ranges, decode_exgl, encode_exgl_v3 | Decoder validates before publication, document owns UTF-8 and ordered rows |
 | GLYPH_ATLAS_DIM, GlyphFormat, GlyphBitmap, GlyphRasterizer::rasterize, GlyphKey, CachedGlyph, GlyphUpload | GLYPH_ATLAS_DIM, format tag, bitmap, raster request, key, location, upload | Host supplies requested bitmap, job retains shared pixels |
-| GlyphAtlasCache, default, new, dim, clear, cached_count, take_uploads, insert_with | atlas, atlas_init, dim, clear, count, drain, place | Cache owns two shelf sets and pending uploads, in-flight shelves pinned until completion |
+| GlyphAtlasCache, default, new, dim, clear, cached_count, take_uploads, insert_with | bank_init, find, place, bank_rebind, pad, pending_push, pending_next, uploads | Cache owns two shelf sets and pending uploads, in-flight shelves pinned until completion |
 | BLUR_MAX_RADIUS, BLUR_TILE_DIM, BLUR_UNIFORM_STRIDE, gaussian_weights | same constants, gaussian_weights | Tile planner owns ordered halos and weights |
-| PAINTER_WGSL, DESTINATION_WGSL, GLYPH_WGSL, BLUR_WGSL, vertex_layout | shader bytes, vertex_layout | Immutable shader assets, device consumes descriptors |
+| PAINTER_WGSL, DESTINATION_WGSL, GLYPH_WGSL, BLUR_WGSL, vertex_layout | shader, vertex_layout | Immutable shader assets, device consumes descriptors |
 | PAINTER_MEMORY_CAP_BYTES, SUBMISSION_STAGING_BYTES, Shade::sample, Ink (Solid, Shaded, Floored) | named constants, sample request, ink tag and payload | Host samples shader, encoder requests covered pixels only |
-| Replay, new, new_with_rasterizer, new_overlay | replay, prepare with rasterizer and overlay flags | Job owns remaining batches, first refusal and last submission |
-| Progress (Submitted, Pending, Complete), Painter, new, with_target_format, target_format, with_destination, with_glyph_shader, with_blur_shader, with_glyph_atlas_dim, glyph_cache | progress, session, init, config and cache view | Session owns keys, handle range, two slots and cache |
-| charged_bytes, peak_charged_bytes, take_other_replies, observe_replies, observe_embedded_replies, rebind_external_submission, reset_for_generation, can_encode | charged, peak, drain_other, observe with mode, rebind, reset, can_encode | Session retires by id, undoes refused creations and drops generation state on loss |
-| encode_step, encode_trim_step, step, replay, replay_with_rasterizer, trim_step, trim | encode, retire, drive with poll and submit requests | One frame per step, session reserves id and resources, host owns executor and waits |
+| Replay, new, new_with_rasterizer, new_overlay | list and job loans, admit, route, raster_key | Job owns remaining batches, first refusal and last submission |
+| Progress (Submitted, Pending, Complete), Painter, new, with_target_format, target_format, with_destination, with_glyph_shader, with_blur_shader, with_glyph_atlas_dim, glyph_cache | progress code, state words, setup, dimension and bank view | Session owns keys, handle range, two slots and cache |
+| charged_bytes, peak_charged_bytes, take_other_replies, observe_replies, observe_embedded_replies, rebind_external_submission, reset_for_generation, can_encode | charged, peak slot, forwarded replies, observe with mode, rebind, reset, can_encode | Session retires by id, undoes refused creations and drops generation state on loss |
+| encode_step, encode_trim_step, step, replay, replay_with_rasterizer, trim_step, trim | begin, work, placed, passes, commit, trim, turn | One frame per step, session reserves id and resources, host owns executor and waits |
+
+## Ownership in this build
+
+The table describes the desired ownership. [Coverage](coverage.csv)
+records the achieved subset. The five native libraries share only scalar
+and slice arguments. The join order and exported ABI are in
+[check.py](oracle/check.py) and the modules it calls.
+
+* K owns path and raster work arenas, mask operations, clip snapshots,
+  filters, tile and copy plans, and the EXGL codec. Output loans are
+  published by count. A failed geometry job can spend credit. Callers
+  discard unpublished buffers.
+* K owns shelf placement and eviction, raster request indices, glyph
+  positions, palette conversion, frame resource descriptors and pass
+  order. The device implements the requests. Base 006 supplies UTF-8
+  checking and shared libm functions. The copied device schema supplies
+  the descriptor tags.
+* K controls list admission, batch selection, staging limits, uniform
+  pairs, uploads, draw merging, flight slots, retries, resets and trim.
+  The host lends slabs, forwards status codes, polls and submits to the
+  device and supplies shader or raster results by key.
+* Three rows retain Rust state. Public commands and Arc objects
+  live alongside the packed list. Rust assembles replay batches, holds
+  the backing loans and command buffers, dispatches requests, mirrors
+  session fields and keeps error strings and unrelated replies. The
+  adapter replaces the body of encode but still owns the frame and step
+  vectors. This is a partial integration trial.
 
 ## Reproduction
 
-Run `./check.sh` from this directory after sourcing the lane environment.
-Use `./check.sh bench` for alternating optimized samples. The initial workload
-is a sweep over all 26 composite operators. Compare elapsed nanoseconds and
-checksums per sweep batch, with no heap allocation inside the predicate.
-The harness has 123 lines and the adapter has zero. It earns no port credit.
+Run from this crate with the pinned Laser tools on the host. Export
+`LASER`, `LASER_LEAN_CHECK`, `LASER_CACHE_DIR` and `CARGO_TARGET_DIR` as
+absolute paths. The two directories must be writable. For the Rust
+comparisons set `RUST_TREE` to the root of the pinned Exact3 checkout,
+`RUSTUP_TOOLCHAIN` to 1.100.1 and `K_PIN` to the actual compiler commit.
+For a source archive without Git metadata also export `EXACT3_PIN`.
+Cargo uses its offline registry with locked dependencies. Python 3.10+,
+a C compiler, Node and the Wasm linker are used by the harness.
+
+```bash
+python3 oracle/build.py
+./check.sh bench
+./check.sh
+```
+
+The first command needs only the K tools and Python. It builds the five
+archives under `CARGO_TARGET_DIR/painter-standalone` from local K and
+committed shader data. The benchmark alternates two optimized Rust controls
+and K on the same operator sweep and measures process peaks separately.
+The full check also checks the vendored base files against the sibling
+base snapshots, builds the Rust oracles, refreshes the vectors and runs
+native, sanitizer, Pilot and portable Wasm cases. It creates a disposable
+Rust copy under `CARGO_TARGET_DIR/gp-oracle`, runs the painter and
+exact-canvas-painter suites, checks runtime calls and compares encoded frames.
+
+[Evidence](evidence.json) records commands, pins, counts, generated
+differentials and diagnostics. The [audit response](AUDIT-RESPONSE.md)
+maps the findings to tests. To rerun the independent mutation sample
+with `kmutate` installed, use the same tool environment and run the
+following loop from here. Each command tests the temporary copy.
+
+```bash
+mkdir -p "$CARGO_TARGET_DIR/painter-mutations"
+for file in *.lsrk; do
+    kmutate "$file" --root . --run "python3 oracle/mutations.py ${file%.lsrk}" \
+        --out "$CARGO_TARGET_DIR/painter-mutations/${file%.lsrk}.tsv"
+done
+```
+
+The full check exits 1 on this Linux host after writing evidence. Six
+unmodified GPU tests cannot open a graphics adapter in either stock or
+adapted Rust. Metal examples and platform-only tests require macOS.
+Geometry uses native arenas that the freestanding Wasm runtime lacks.
+[Research notes](research.md) give the measurement limits.
+
+The adapter has 2,318 physical Rust and Python lines. The rest of the
+harness has 5,644 source lines in oracle and check.sh including the K
+boundary cases, benchmark launcher and math reference. The harness,
+generated bindings, shared snapshots and vector data earn no port credit.

@@ -1,10 +1,9 @@
 #!/usr/bin/env bash
-source "$LANE_ROOT/lane-env.sh"
 set -eu
 if [[ ! -s "$S/vectors" ]]; then bash oracle/record.sh >&2; fi
-cargo build --manifest-path "$R/Cargo.toml" --offline --locked --release -p exact-gpu-manifest -p exact-gpu-device
-lib=$CARGO_TARGET_DIR/release
-rustc -O --edition 2024 oracle/bench.rs -L dependency="$lib/deps" --extern exact_gpu_manifest="$lib/libexact_gpu_manifest.rlib" -L "$S" -lstatic=gm -o "$S/bench"
+cargo build --manifest-path "$R/Cargo.toml" --offline --locked --release -p exact-gpu-manifest -p exact-gpu-device --message-format=json > "$S/gpu.jsonl"
+clang -O2 -c oracle/peak.c -o "$S/peak.o"
+python3 oracle/link.py "$S/gpu.jsonl" exact_gpu_manifest -O oracle/bench.rs -L "$S" -lstatic=gm -C link-arg="$S/peak.o" -o "$S/bench"
 PYTHONPATH=oracle python3 - <<'PY'
 from vectors import S, vectors
 data=next(b for op,_,_,err,b,_ in vectors() if op==24 and not err and b[12:20]==(2).to_bytes(8,'little'))

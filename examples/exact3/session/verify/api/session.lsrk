@@ -4,7 +4,13 @@ fn sv_dispatch(edit d: Slice[u8], edit w: sv_Writer, s: Slice[u32], a: u32, disp
 	if sv_eq(s:, a: op, t: b"replay"): return sv_replay(edit d:, edit w:, s:, a:, display:, check_only: false)!=0
 	if sv_eq(s:, a: op, t: b"walk"): return sv_walk(edit d:, edit w:, s:, a: sv_get(s:, a: a, key: b"value"), display:)
 	if sv_eq(s:, a: op, t: b"evidence"): return sv_provenance(edit d:, edit w:, s:, a: sv_get(s:, a: a, key: b"value"), display:)
-	if sv_eq(s:, a: op, t: b"claim"): return sv_claim(edit d:, edit w:, s:, a: sv_get(s:, a: a, key: b"value"), display:)
+	if sv_eq(s:, a: op, t: b"claim"):
+		let claim=sv_get(s:, a: a, key: b"value")
+		if sv_eq(s:, a: sv_get(s:, a: claim, key: b"verdict"), t: b"false"):
+			let cp=sv_get(s:, a: claim, key: b"counterexample")
+			let status=sv_replay(edit d:, edit w:, s:, a: cp, display:, check_only: true)
+			if status!=1: return status==2
+		return sv_claim(edit d:, edit w:, s:, a: claim, display:)
 	if sv_eq(s:, a: op, t: b"invocation"):
 		let wrote7=sv_put(edit d:, edit w:, t: b"{")
 		for i in 0..<4:
@@ -34,11 +40,29 @@ fn sv_dispatch(edit d: Slice[u8], edit w: sv_Writer, s: Slice[u32], a: u32, disp
 	if op!=0 and not sv_eq(s:, a: op, t: b"receipt"): return false
 	return sv_receipt(edit d:, edit w:, s:, a:, display:, exit_only:)
 
+// Match the wire harness before any replay or fact check can return early.
+// The preorder store lets us visit nested walks without recursion.
+fn sv_valid_widths(s: Slice[u32], root: u32) -> bool:
+	facets no_gc, fuel
+	var a=root
+	while a<s.at(root+1):
+		if s.at(a)==7 and sv_get(s:, a:, key: b"merge")!=0:
+			let depth=sv_get(s:, a:, key: b"depth")
+			let deepest=sv_get(s:, a:, key: b"deepest")
+			if depth!=0 and not sv_uint(s:, a: depth, limit: 4294967295): return false
+			if deepest!=0 and not sv_uint(s:, a: deepest, limit: 4294967295): return false
+		if s.at(a)>=6:
+			a+=5
+		else:
+			a=s.at(a+1)
+	return true
+
 pub fn sv_run(t: Slice[u8], edit s: Slice[u32], edit tmp: Slice[u8], edit d: Slice[u8]) -> u64:
 	facets no_gc, fuel
 	let root=sv_parse(t:, edit s:)
 	if root==0: return 0
 	if root==1: return ~as_u64(0)
+	if not sv_valid_widths(s:, root:): return 0
 	let op=sv_get(s:, a: root, key: b"op")
 	let game=sv_eq(s:, a: op, t: b"game")
 	let display=sv_yes(s:, a: sv_get(s:, a: root, key: b"display"))

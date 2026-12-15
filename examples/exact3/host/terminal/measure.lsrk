@@ -1,0 +1,223 @@
+@export_abi
+pub fn term_measure_columns(px: f32) -> u64:
+	let col: f32=TERM_COLUMN
+	let adjustment: f32=0.01
+	let n=(px/col)+adjustment
+	let v=f32_to_f64(n)
+	if not (v>0.0): return 0
+	if v>=18446744073709551616.0: return 0xffffffffffffffff
+	if v>=9223372036854775808.0: return 0x8000000000000000|as_u64(f64_to_i64_sat(v-9223372036854775808.0))
+	return as_u64(f64_to_i64_sat(v))
+
+// Widths and byte ends are supplied by the grapheme provider. LF occupies
+// its own slot even in CRLF. Publish triples (start,end,columns).
+@export_abi
+pub fn term_measure_rows(text: Slice[u8],ends: Slice[u32],widths: Slice[u8],max_cols: u32,wrap,preserve: bool,edit dst: Slice[u32]) -> u32:
+	facets fuel
+	if ends.len!=widths.len or base_validate(text)!=as_u64(text.len): return 0xffffffff
+	var last: u32=0
+	for j in 0..<ends.len:
+		if ends[j]<=last or ends[j]>text.len or widths[j]>4: return 0xffffffff
+		if ends[j]<text.len and (text[ends[j]]&192)==128: return 0xffffffff
+		last=ends[j]
+	if last!=text.len: return 0xffffffff
+	var limit=max_cols
+	if limit==0: limit=1
+	if not wrap: limit=0xffffffff
+	let trim=wrap and not preserve
+	var i: u32=0
+	var n: u32=0
+	var first=true
+	while true:
+		var start: u32=0
+		if i>0: start=ends[i-1]
+		var ink=start
+		var width: u32=0
+		var cols: u32=0
+		var next: u32=0
+		var saved_end: u32=0
+		var saved_cols: u32=0
+		var newline=false
+		while i<ends.len:
+			var pos: u32=0
+			if i>0: pos=ends[i-1]
+			let end=ends[i]
+			if text[pos]==10:
+				newline=true
+				i+=1
+				break
+			let size=as_u32(widths[i])
+			let space=end-pos==1 and text[pos]==32
+			if size==0:
+				i+=1
+				continue
+			if trim and not first and cols==0 and space:
+				start=end
+				i+=1
+				continue
+			if cols>0 and (cols>limit or size>limit-cols):
+				if next!=0:
+					i=next
+					ink=saved_end
+					width=saved_cols
+				break
+			i+=1
+			cols+=size
+			if not trim or not space:
+				ink=end
+				width=cols
+			if space and (not trim or cols>1):
+				next=i
+				saved_end=ink
+				saved_cols=width
+		if first or cols!=0:
+			if dst.len-n<3: return 0xfffffffe
+			dst[n]=start
+			dst[n+1]=ink
+			dst[n+2]=width
+			n+=3
+		if not first and cols==0 and not newline and i<ends.len: return 0xffffffff
+		first=newline
+		if i==ends.len and not newline: break
+	return n/3
+
+// The reverse width machine handles multi-scalar ligatures. The terminal decides
+// suppression, tab expansion, fallback emoji width and the two-cell cap.
+@export_abi
+pub fn term_measure_cluster_cols(g: Slice[u8]) -> u32:
+	facets fuel
+	if g.len==1 and g[0]==9: return 4
+	var i: u32=0
+	var emoji=false
+	while i<g.len:
+		let s=base_scalar(s: g,at: i)
+		let cp=as_u32(s)
+		if cp==0xffffffff: return 0xffffffff
+		if base_control(cp): return 0
+		if cp>=0x1f300: emoji=true
+		i=as_u32(s>>32)
+	let natural=term_measure_natural(g)
+	if natural>=2 or (natural==0 and emoji): return 2
+	return as_u32(natural)
+
+@export_abi
+pub fn term_measure_metrics(triples: Slice[u32],edit dims: Slice[f32]) -> bool:
+	facets fuel
+	if dims.len<3 or triples.len%3!=0: return false
+	var width: u32=0
+	for i in 0..<(triples.len/3):
+		let cols=triples[i*3+2]
+		if cols>width: width=cols
+	let column: f32=TERM_COLUMN
+	let row: f32=TERM_ROW
+	dims[0]=f64_to_f32(u32_to_f64(width))*column
+	dims[1]=f64_to_f32(u32_to_f64(triples.len/3))*row
+	dims[2]=row
+	return true
+
+// Extended grapheme boundaries for a contiguous UTF-8 loan. Paragraph
+// mode separates LF even in CRLF, just like splitting before layout.
+fn term_measure_break(prev,cls: u32,odd,linked,joined,consonant,pict,paragraph: bool) -> bool:
+	if prev==TT_GCB_CR and cls==TT_GCB_LF: return paragraph
+	if prev==TT_GCB_Control or prev==TT_GCB_CR or prev==TT_GCB_LF: return true
+	if cls==TT_GCB_Control or cls==TT_GCB_CR or cls==TT_GCB_LF: return true
+	if prev==TT_GCB_L and (cls==TT_GCB_L or cls==TT_GCB_V or cls==TT_GCB_LV or cls==TT_GCB_LVT): return false
+	if (prev==TT_GCB_LV or prev==TT_GCB_V) and (cls==TT_GCB_V or cls==TT_GCB_T): return false
+	if (prev==TT_GCB_LVT or prev==TT_GCB_T) and cls==TT_GCB_T: return false
+	if cls==TT_GCB_Extend or cls==TT_GCB_ZWJ or cls==TT_GCB_SpacingMark or prev==TT_GCB_Prepend: return false
+	if linked and consonant: return false
+	if joined and pict: return false
+	return not (odd and cls==TT_GCB_RegionalIndicator)
+
+@export_abi
+pub fn term_measure_boundaries(text: Slice[u8],paragraph: bool,edit ends: Slice[u32]) -> u32:
+	facets fuel
+	var at: u32=0
+	var n: u32=0
+	var prev: u32=TT_GCB_Other
+	var odd=false
+	var linked=false
+	var emoji=false
+	var joined=false
+	while at<text.len:
+		let scalar=base_scalar(s: text,at:)
+		let cp=as_u32(scalar)
+		if cp==0xffffffff: return 0xffffffff
+		let cls=tt_grapheme_break_class(cp)
+		let indic=tt_indic_conjunct_break(cp)
+		let pict=tt_is_extended_pictographic(cp)
+		if at!=0 and term_measure_break(prev:,cls:,odd:,linked:,joined:,consonant: indic==TT_INCB_Consonant,pict:,paragraph:):
+			if n>=ends.len: return 0xfffffffe
+			ends[n]=at
+			n+=1
+		odd=not odd and cls==TT_GCB_RegionalIndicator
+		linked=indic==TT_INCB_Linker or (linked and indic==TT_INCB_Extend)
+		joined=emoji and cls==TT_GCB_ZWJ
+		emoji=pict or (emoji and cls==TT_GCB_Extend)
+		prev=cls
+		at=as_u32(scalar>>32)
+	if at==0: return 0
+	if n>=ends.len: return 0xfffffffe
+	ends[n]=at
+	return n+1
+
+// Non-CJK display width is a right fold. A transition is a signed
+// width adjustment biased by one and the next presentation state.
+fn term_width_class(cp: u32) -> u32:
+	facets fuel
+	var lo: u32=0
+	var hi=TERM_WIDTH_CHANGES.len/4
+	while hi-lo>1:
+		let mid=lo+(hi-lo)/2
+		if (TERM_WIDTH_CHANGES.read_u32_le(mid*4)>>8)<=cp:
+			lo=mid
+		else:
+			hi=mid
+	return as_u32(TERM_WIDTH_CHANGES[lo*4])
+
+@export_abi
+pub fn term_measure_natural(text: Slice[u8]) -> u64:
+	facets fuel
+	var p=text.len
+	var state: u32=0
+	var total: u64=0
+	while p>0:
+		let end=p
+		p=p-1
+		while p>0 and (text[p]&192)==128: p=p-1
+		let cp=base_scalar(s: text,at: p)
+		if as_u32(cp)==0xffffffff or as_u32(cp>>32)!=end: return 0xffffffffffffffff
+		let group=term_width_class(as_u32(cp))
+		let at=(group*TERM_WIDTH_COUNT+state)*2
+		total=(total+%as_u64(TERM_WIDTH_STATES[at]))-%1
+		state=as_u32(TERM_WIDTH_STATES[at+1])
+	return total
+
+// White space: normal, pre, pre-wrap, nowrap. Offer: max, min,
+// definite. High bits distinguish absent limits from zero and preserve.
+@export_abi
+pub fn term_measure_offer(space,kind: u32,width: f32) -> u64:
+	facets fuel
+	var flags: u64=0
+	if space==1 or space==2: flags=0x200000000
+	if space==1 or space==3 or kind==0: return flags
+	var cols: u64=1
+	if kind==2:
+		cols=term_measure_columns(width)
+		if cols==0: cols=1
+		if cols>0xffffffff: cols=0xffffffff
+	return flags|0x100000000|cols
+
+@export_abi
+pub fn term_measure_line(widths: Slice[u64]) -> u64:
+	facets fuel
+	var n: u64=0
+	for i in 0..<widths.len: n+=widths[i]
+	return n
+
+// Zero suppresses a cluster, bit 8 selects four spaces for a tab.
+@export_abi
+pub fn term_measure_glyph(text: Slice[u8]) -> u32:
+	facets fuel
+	if text.len==1 and text[0]==9: return 260
+	return term_measure_cluster_cols(text)

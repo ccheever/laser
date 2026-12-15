@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/player/src/handoff.rs,202,src,partial,2,handoff.lsrk,Queue admission and music mixing. Host retains VecDeque and scheduler dispatch
-game/player/src/lib.rs,530,src,partial,2,player.lsrk,Clock and sample loop. Host retains mixer calls and FIFO storage
-game/player/src/output.rs,544,src,partial,2,output.lsrk,Realtime ring and generation policy. Rust locks and callback orchestration
-game/player/tests/handoff_and_music.rs,388,test,untouched,0,,pending
-game/player/tests/player.rs,665,test,untouched,0,,pending
-game/player/tests/realtime_output.rs,646,test,untouched,0,,pending
+game/player/src/handoff.rs,201,src,partial,3,handoff.lsrk types.lsrk,"K controls the packet queue, admission, drain order and music requests. Rust owns Arc/Mutex, payload storage, scheduler and stream factory calls, and u32 music buffer conversions."
+game/player/src/lib.rs,529,src,partial,3,types.lsrk player.lsrk output.lsrk vendor/audio/mixer.lsrk,"K controls playback, mixer, batch and bank decoding, ledger requests and reservations. Rust retains typed storage, debug seed selection, receipt dispatch, volume error text and u32 slice limits on reservations and output."
+game/player/src/output.rs,543,src,partial,3,types.lsrk output.lsrk handoff.lsrk,"K controls stream configuration, ring admission and draining, generation, pause, stereo order and tail clearing. Rust owns locks, atomics, host copies, error formatting for bank, rate and open failures, and u32 slice conversions."
+game/player/tests/handoff_and_music.rs,387,test,replayed,3,oracle/adapter/run.py,4 unchanged native cases with per-test K entry checks. See oracle/adapter/calls.json.
+game/player/tests/player.rs,664,test,replayed,3,oracle/adapter/run.py,23 unchanged native cases with per-test K entry checks. See oracle/adapter/calls.json.
+game/player/tests/realtime_output.rs,645,test,replayed,3,oracle/adapter/run.py,5 unchanged native cases with per-test K entry checks. See oracle/adapter/calls.json.

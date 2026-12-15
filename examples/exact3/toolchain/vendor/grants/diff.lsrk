@@ -1,0 +1,250 @@
+// Render each category in traversal order without a second set of maps.
+// Shared keys advance both lists. A missing node is the empty map.
+fn gr_union(j: Slice[u32],d: Slice[u8],x,y: u32) -> u32:
+	facets no_gc, fuel
+	if x==0: return y
+	if y==0: return x
+	if gr_cmp(a: d.tail(j[x+4]).take(j[x+5]),b: d.tail(j[y+4]).take(j[y+5]),sep: 0)==2: return y
+	return x
+
+fn gr_diff_entry(cat: u32,scope: Slice[u8],edit dst: Slice[u8],p: u32) -> u32:
+	facets no_gc, fuel
+	var n=gr_newline(edit dst:,n: p)
+	n=gr_number(edit dst:,p: n,v: as_u64(cat),radix: 10)
+	return gr_format(edit dst:,p: n,fmt: b"\xfe$\xfe",a: scope,b: b"")
+
+fn gr_optional(j: Slice[u32],d: Slice[u8],i: u32,edit dst: Slice[u8],p: u32) -> u32:
+	facets no_gc, fuel
+	if i==0: return gr_put(edit dst:,p: p,s: b"None")
+	let bytes=d.tail(j[i+6]).take(j[i+7])
+	return gr_format(edit dst:,p: p,fmt: b"Some($)",a: bytes,b: b"")
+
+fn gr_diff_limits(j: Slice[u32],d: Slice[u8],before,after,cat: u32,scope: Slice[u8],edit dst: Slice[u8],p: u32) -> u32:
+	facets no_gc, fuel
+	var n=p
+	var x=j[before+2]
+	var y=j[after+2]
+	while x!=0 or y!=0:
+		let node=gr_union(j:,d:,x:,y:)
+		let key=d.tail(j[node+4]).take(j[node+5])
+		let a=gr_field(j:,d:,i: before,key:)
+		let b=gr_field(j:,d:,i: after,key:)
+		if a!=0: x=j[a+3]
+		if b!=0: y=j[b+3]
+		for k in 0..<5:
+			let old=gr_limit(j:,d:,i: a,k:)
+			let new=gr_limit(j:,d:,i: b,k:)
+			var v: u64=0
+			var w: u64=0
+			let left=gr_unsigned(j:,d:,i: old,edit v:)
+			let right=gr_unsigned(j:,d:,i: new,edit v: w)
+			if left==right and v==w: continue
+			let widen=not right or (left and w>v)
+			if widen!=(cat==1): continue
+			var field=old
+			if field==0: field=new
+			let label=d.tail(j[field+4]).take(j[field+5])
+			n=gr_diff_entry(cat:,scope:,edit dst:,p: n)
+			n=gr_format(edit dst:,p: n,fmt: b"limit:$.%:",a: key,b: label)
+			n=gr_optional(j:,d:,i: old,edit dst:,p: n)
+			n=gr_put(edit dst:,p: n,s: b"->")
+			n=gr_optional(j:,d:,i: new,edit dst:,p: n)
+	return n
+
+fn gr_diff_strings(j: Slice[u32],d: Slice[u8],a,b,cat: u32,scope: Slice[u8],edit dst: Slice[u8],p: u32) -> u32:
+	facets no_gc, fuel
+	let imp=cat==1 or cat==3
+	var n=p
+	if imp and a==0 and not gr_in_list(j:,d:,i: b,name: b"app",default_app: true):
+		n=gr_diff_entry(cat:,scope:,edit dst:,p: n)
+		if cat==1: return gr_put(edit dst:,p: n,s: b"allowImporters:+app")
+		return gr_put(edit dst:,p: n,s: b"allowImporters:-app")
+	var v=j[a+2]
+	while v!=0:
+		let name=d.tail(j[v+6]).take(j[v+7])
+		if not gr_in_list(j:,d:,i: b,name:,default_app: imp):
+			n=gr_diff_entry(cat:,scope:,edit dst:,p: n)
+			if cat==1:
+				n=gr_format(edit dst:,p: n,fmt: b"allowImporters:+$",a: name,b: b"")
+			else:
+				if cat==3:
+					n=gr_format(edit dst:,p: n,fmt: b"allowImporters:-$",a: name,b: b"")
+				else:
+					n=gr_format(edit dst:,p: n,fmt: b"injectGlobals:$",a: name,b: b"")
+		v=j[v+3]
+	return n
+
+fn gr_diff_grants(whole: bool,j: Slice[u32],a,b,cat: u32,scope: Slice[u8],rows: Slice[u32],t: Slice[u8],edit dst: Slice[u8],p: u32) -> u32:
+	facets no_gc, fuel
+	var n=p
+	let count=j[a+9]
+	let other=j[b+9]
+	let set=rows.tail(j[b+8])
+	let items=rows.tail(j[a+8])
+	for k in 0..<count:
+		let g=gr_get(rows: items,i: k)
+		if not whole and gr_set_covers_grant(rows: set,count: other,wt: t,nt: t,n: g): continue
+		var same=false
+		for i in 0..<other:
+			let h=gr_get(rows: set,i:)
+			if h.f==g.f: same=true
+		if same!=(cat==1 or cat==3): continue
+		n=gr_diff_entry(cat:,scope:,edit dst:,p: n)
+		if n>dst.len: return gr_NONE
+		let len=gr_label(g:,t:,edit dst: dst.tail_mut(n))
+		if len>dst.len-n: return gr_NONE
+		n+=len
+	return n
+
+fn gr_diff_presence(j: Slice[u32],d: Slice[u8],a,b,cat: u32,rows: Slice[u32],t: Slice[u8],edit dst: Slice[u8],p: u32) -> u32:
+	facets no_gc, fuel
+	if j[a+11]!=0 or j[b+11]!=0: return gr_diff_raw(j:,d:,a: j[a+11],b: j[b+11],cat:,edit dst:,p:)
+	var n=p
+	var x: u32=0
+	var y: u32=0
+	let left=rows.tail(j[a+8])
+	let right=rows.tail(j[b+8])
+	while x<j[a+9] or y<j[b+9]:
+		var g=gr_blank(f: 0,a: 0)
+		var h=gr_blank(f: 0,a: 0)
+		if x<j[a+9]: g=gr_get(rows: left,i: x)
+		if y<j[b+9]: h=gr_get(rows: right,i: y)
+		if g.f!=0 and g.f!=7:
+			x+=1
+			continue
+		if h.f!=0 and h.f!=7:
+			y+=1
+			continue
+		let cmp=gr_cmp(a: t.tail(g.a).take(g.b-g.a),b: t.tail(h.a).take(h.b-h.a),sep: 0)
+		let take_x=g.f!=0 and (h.f==0 or cmp!=2)
+		if h.f!=0 and (g.f==0 or cmp!=0): y+=1
+		if take_x:
+			x+=1
+		else:
+			g=h
+		let name=t.tail(g.a).take(g.b-g.a)
+		let v=gr_presence_value(j:,d:,app: a,name:)
+		let w=gr_presence_value(j:,d:,app: b,name:)
+		if v==w: continue
+		let stricter=(v&7)==(w&7) or (v&7)==1 or ((v&7)==2 and (w&7)==3)
+		let narrow=v==0 or (w!=0 and stricter and (v&8)>=(w&8) and (v>>4)==(w>>4))
+		if narrow!=(cat==3): continue
+		n=gr_diff_entry(cat:,scope: b"app",edit dst:,p: n)
+		n=gr_format(edit dst:,p: n,fmt: b"secret.presence:$:",a: name,b: b"")
+		n=gr_diff_words(value: v,edit dst:,p: n)
+		n=gr_put(edit dst:,p: n,s: b"->")
+		n=gr_diff_words(value: w,edit dst:,p: n)
+	return n
+
+fn gr_diff_words(value: u32,edit dst: Slice[u8],p: u32) -> u32:
+	facets no_gc, fuel
+	if value==0: return gr_put(edit dst:,p: p,s: b"none")
+	if p>dst.len: return gr_NONE
+	let len=gr_line_words(value:,edit dst: dst.tail_mut(p))
+	if len>dst.len-p: return gr_NONE
+	return p+len
+
+fn gr_diff_content(j: Slice[u32],d: Slice[u8],a,b: u32,edit dst: Slice[u8],p: u32) -> u32:
+	facets no_gc, fuel
+	var n=p
+	var v=j[b+2]
+	while v!=0:
+		let key=d.tail(j[v+4]).take(j[v+5])
+		let old=gr_field(j:,d:,i: a,key:)
+		let val=d.tail(j[v+6]).take(j[v+7])
+		if (j[v+10]&3)!=0:
+			if (j[old+10]&3)==0:
+				n=gr_diff_entry(cat: 2,scope: key,edit dst:,p: n)
+				n=gr_format(edit dst:,p: n,fmt: b"integrity:new:$",a: val,b: b"")
+			else:
+				let prev=d.tail(j[old+6]).take(j[old+7])
+				if not gr_eq(a: val,b: prev):
+					n=gr_diff_entry(cat: 2,scope: key,edit dst:,p: n)
+					n=gr_format(edit dst:,p: n,fmt: b"integrity:$->%",a: prev,b: val)
+		v=j[v+3]
+	return n
+
+fn gr_diff_edges(j: Slice[u32],d: Slice[u8],a,b,cat: u32,edit dst: Slice[u8],p: u32) -> u32:
+	facets no_gc, fuel
+	var n=p
+	var edge=j[a+2]
+	while edge!=0:
+		let imp=d.tail(j[edge+4]).take(j[edge+5])
+		let other=gr_field(j:,d:,i: b,key: imp)
+		var v=j[edge+2]
+		while v!=0:
+			if j[v+10]!=0:
+				let name=d.tail(j[v+6]).take(j[v+7])
+				var w=j[other+2]
+				var seen=false
+				while w!=0:
+					if j[w+10]!=0 and gr_value_eq(j:,d:,i: w,s: name): seen=true
+					w=j[w+3]
+				if not seen:
+					n=gr_diff_entry(cat:,scope: name,edit dst:,p: n)
+					n=gr_format(edit dst:,p: n,fmt: b"privilegedEdge:$->%",a: imp,b: name)
+			v=j[v+3]
+		edge=j[edge+3]
+	return n
+
+fn gr_diff_category(j: Slice[u32],d: Slice[u8],before,after,cat: u32,rows: Slice[u32],t: Slice[u8],edit dst: Slice[u8],p: u32) -> u32:
+	facets no_gc, fuel
+	let old=j[j[before+11]+2]
+	let new=j[j[after+11]+2]
+	if cat==2: return gr_diff_content(j:,d:,a: old,b: new,edit dst:,p:)
+	var from_root=after
+	var to_root=before
+	if cat>2:
+		from_root=before
+		to_root=after
+	let a=gr_field(j:,d:,i: from_root,key: b"app")
+	let b=gr_field(j:,d:,i: to_root,key: b"app")
+	var n=gr_diff_grants(whole: false,j:,a:,b:,cat:,scope: b"app",rows:,t:,edit dst:,p:)
+	if cat==1 or cat==3:
+		n=gr_diff_presence(j:,d:,a: gr_field(j:,d:,i: before,key: b"app"),b: gr_field(j:,d:,i: after,key: b"app"),cat:,rows:,t:,edit dst:,p: n)
+	else:
+		var ent=gr_ent_next(j:,d:,app: a,prev: 0)
+		while ent!=0:
+			if not gr_has_entitlement(j:,d:,app: b,entry: ent):
+				let cap=gr_field(j:,d:,i: ent,key: b"cap")
+				let target=gr_field(j:,d:,i: ent,key: b"target")
+				let family=d.tail(j[cap+6]).take(j[cap+7])
+				let name=d.tail(j[target+6]).take(j[target+7])
+				n=gr_diff_entry(cat:,scope: b"app",edit dst:,p: n)
+				n=gr_format(edit dst:,p: n,fmt: b"entitlement $ %",a: family,b: name)
+			ent=gr_ent_next(j:,d:,app: a,prev: ent)
+	let left=gr_field(j:,d:,i: from_root,key: b"packages")
+	let right=gr_field(j:,d:,i: to_root,key: b"packages")
+	var x=j[left+2]
+	var y=j[right+2]
+	while x!=0 or y!=0:
+		let node=gr_union(j:,d:,x:,y:)
+		let key=d.tail(j[node+4]).take(j[node+5])
+		let u=gr_field(j:,d:,i: left,key:)
+		let v=gr_field(j:,d:,i: right,key:)
+		if u!=0: x=j[u+3]
+		if v!=0: y=j[v+3]
+		n=gr_diff_grants(whole: v==0,j:,a: gr_field(j:,d:,i: u,key: b"grants"),b: gr_field(j:,d:,i: v,key: b"grants"),cat:,scope: key,rows:,t:,edit dst:,p: n)
+		if cat==1 or cat==3:
+			n=gr_diff_strings(j:,d:,a: gr_field(j:,d:,i: u,key: b"allowImporters"),b: gr_field(j:,d:,i: v,key: b"allowImporters"),cat:,scope: key,edit dst:,p: n)
+			if cat==1:
+				n=gr_diff_limits(j:,d:,before: gr_field(j:,d:,i: v,key: b"limits"),after: gr_field(j:,d:,i: u,key: b"limits"),cat:,scope: key,edit dst:,p: n)
+			else:
+				n=gr_diff_limits(j:,d:,before: gr_field(j:,d:,i: u,key: b"limits"),after: gr_field(j:,d:,i: v,key: b"limits"),cat:,scope: key,edit dst:,p: n)
+		else:
+			n=gr_diff_strings(j:,d:,a: gr_field(j:,d:,i: u,key: b"injectGlobals"),b: gr_field(j:,d:,i: v,key: b"injectGlobals"),cat:,scope: key,edit dst:,p: n)
+	if cat==1 or cat==3: return gr_diff_limits(j:,d:,before: gr_field(j:,d:,i: before,key: b"limits"),after: gr_field(j:,d:,i: after,key: b"limits"),cat:,scope: b"app",edit dst:,p: n)
+	if cat==0: return gr_diff_edges(j:,d:,a: j[new+3],b: j[old+3],cat:,edit dst:,p: n)
+	return gr_diff_edges(j:,d:,a: j[old+3],b: j[new+3],cat:,edit dst:,p: n)
+
+// Low word is rendered length, high word nonzero for human approval.
+pub fn gr_diff(j: Slice[u32],d: Slice[u8],before,after: u32,rows: Slice[u32],t: Slice[u8],edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var n: u32=0
+	var approval: u64=0
+	for cat in 0..<5:
+		n=gr_diff_category(j:,d:,before:,after:,cat:,rows:,t:,edit dst:,p: n)
+		if n>dst.len: return 18446744073709551615
+		if cat==2 and n>0: approval=1
+	return (approval<<32)|as_u64(n)
+

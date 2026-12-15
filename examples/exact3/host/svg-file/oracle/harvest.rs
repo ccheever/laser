@@ -22,23 +22,23 @@ fn bounds() {
 use exact_svg_file::{xml::{Tokens,Event},Error};
 fn hex(s:&[u8])->String{s.iter().map(|b|format!("{b:02x}")).collect()}
 fn field(dst:&mut Vec<u8>,s:&str){
-    dst.extend((s.len() as u32).to_le_bytes());
+    dst.extend(u32::try_from(s.len()).unwrap().to_le_bytes());
     dst.extend(s.as_bytes());
 }
 fn tokenize(s:&str)->Result<Tokens,Error>{
     let answer=exact_svg_file::xml::tokenize(s);
     let mut v=vec![];
     match &answer{
-        Err(e)=>{v.push(255);v.extend((e.line as u32).to_le_bytes());field(&mut v,&e.message);}
+        Err(e)=>{v.push(255);v.extend(u32::try_from(e.line).unwrap().to_le_bytes());field(&mut v,&e.message);}
         Ok(t)=>{
             v.push(t.has_doctype as u8+2*t.has_cdata as u8);
             for ev in &t.events{
                 match ev{
                     Event::Start{name,attrs,empty,line}=>{
-                        v.push(1+*empty as u8);v.extend((*line as u32).to_le_bytes());field(&mut v,name);
+                        v.push(1+*empty as u8);v.extend(u32::try_from(*line).unwrap().to_le_bytes());field(&mut v,name);
                         for (key,value) in attrs{v.push(4);field(&mut v,key);field(&mut v,value);}
                     }
-                    Event::End{name,line}=>{v.push(3);v.extend((*line as u32).to_le_bytes());field(&mut v,name);}
+                    Event::End{name,line}=>{v.push(3);v.extend(u32::try_from(*line).unwrap().to_le_bytes());field(&mut v,name);}
                     Event::Text(text)=>{v.push(5);field(&mut v,text);}
                 }
             }
@@ -101,5 +101,127 @@ fn sheets(){
             for (n,v) in winners{field(&mut bytes,n);field(&mut bytes,v);}
             println!("CSS {}:{}:{}:{}:{work}:{left}:{}",hex(s.as_bytes()),hex(tag.as_bytes()),hex(id.as_bytes()),hex(list.as_bytes()),hex(&bytes));
         }
+    }
+}
+#[path="../src/values.rs"]
+mod values;
+#[test]
+fn values_cases(){
+    for s in ["", "Arial, serif", "Foo Bar, -Apple-System", "'serif', UI-ROUNDED", "'A,B',sans-serif", "inherit", "inherit sans", "Bad,","a,,b","12","a/*x*/b","\"\"","foo(4)","monospace extra", "Gill Sans, 游ゴシック体", "A\0B", "a\\31 2", "\\1f642 face", "\"abc\\\nxyz\"", "a\\", "'abc", "A\nB", "A,/*comment*/B", "initial","ui-serif","revert-layer", "a!","-1", "--A", "A_2","sans-serif/*", "serif\\,foo", "\\20 SERIF", "sans-serif\\ ", "TEST\\,serif", "serif\\,foo abc"]{
+        let mut bytes=vec![];
+        if let Some(list)=values::families(s){
+            for (installed,name) in list{bytes.push(installed as u8);field(&mut bytes,&name);}
+        }
+        println!("FONT {}:{}",hex(s.as_bytes()),hex(&bytes));
+    }
+    for (name,value) in [("font-weight","bolder"),("font-weight","LIGHTER"),("font-weight","normal"),("font-weight","bold"),("font-weight"," 500 "),("font-size","2em"),("font-size"," 2 mm "),("font-size","24pt"),("font-style","oblique"),("opacity","25%"),("stroke-opacity","-1.1 %"),("fill-opacity","50%"),("stop-opacity","0%"),("flood-opacity","NaN%"),("other"," x ")]{
+        for parent in [0,99,100,349,350,549,550,749,750,899,900,950]{
+            let value_out=values::presentation(name,value,parent);
+            println!("VALUE {}:{}:{parent}:{}",hex(name.as_bytes()),hex(value.as_bytes()),hex(value_out.as_bytes()));
+            if name!="font-weight" || !matches!(value,"bolder"|"LIGHTER"){break;}
+        }
+    }
+}
+
+#[test]
+fn work_exhaustion() {
+    // Source order differs from matching order. A partial candidate charge
+    // must not consume the remainder on refusal.
+    let s = ".a.b.c{x:y}.b{x:b}#x.z{x:1}path{x:2}#x{x:3}.a{v:4;w:5}";
+    let mut sheet = css::Sheet::default();
+    sheet.parse(s, &mut vec![]).unwrap();
+    for start in 0..=21 {
+        let mut left = start;
+        let result = sheet.matching("path", Some("x"), &["b","a","b","c"], &mut left);
+        let rc = match result {
+            Err(css::Limit::Work) => 5,
+            Ok(_) => 0,
+            other => panic!("{other:?}"),
+        };
+        println!("WORK {}:{start}:{left}:{rc}", hex(s.as_bytes()));
+    }
+}
+
+#[test]
+fn zz_split_whitespace() {
+    // Cutting the first scalar mid-sequence makes sniff inspect the
+    // valid prefix of the entire input, including a later SVG tag.
+    let xml = format!("{}\u{2000}<svg/>", " ".repeat(4095));
+    assert!(sniff(xml.as_bytes()));
+}
+
+fn message(code: u32, line: u32, tag: &str, key: &str, value: &str, want: &str) {
+    println!("MSG {code}:{line}:{}:{}:{}:{}", hex(tag.as_bytes()),
+        hex(key.as_bytes()), hex(value.as_bytes()), hex(want.as_bytes()));
+}
+
+#[test]
+fn diagnostics() {
+    use css::Limit::*;
+    use exact_svg_file::parse;
+    for (i, limit) in [Bytes, Rules, Declarations, Work, Nesting, Applied].iter().enumerate() {
+        message(u32::try_from(i).unwrap()+2, 0, "", "", "", &limit.to_string());
+    }
+    for (code, tag) in [(256,"script"), (257,"animate"), (258,"image"),
+                        (259,"foreignObject"), (260,"textPath"), (261,"font"), (262,"unknown")] {
+        let doc = parse(&format!("<svg>\n<{tag}/></svg>")).unwrap();
+        message(code, 2, tag, "", "", &doc.warnings[0]);
+    }
+    for (code, key, value) in [(8,"font-family","default"), (9,"bad-key","x"),
+            (10,"href","outside"), (11,"fill","???"), (11,"fill",&"丸".repeat(40)),
+            (11,"fill",&"丸".repeat(41))] {
+        let doc = parse(&format!("<svg><g {key}='{value}'/></svg>")).unwrap();
+        message(code, 0, "g", key, value, &doc.warnings[0]);
+    }
+    let doc = parse("<svg><style>g > path{fill:red}</style></svg>").unwrap();
+    message(31, 0, "g > path", "", "", &doc.warnings[0]);
+    for (code,tag,source) in [(26,"",String::new()), (27,"g","<g/>".to_string()),
+        (29,"",format!("<svg>{}{}</svg>","<g>".repeat(257),"</g>".repeat(257))),
+        (30,"",format!("<svg>{}</svg>", "<title/>".repeat(50000)))] {
+        let err = parse(&source).unwrap_err();
+        message(code, u32::try_from(err.line).unwrap(), tag, "", "", &err.message);
+    }
+}
+
+#[test]
+fn properties() {
+    use exact_kernel_style::PropValue;
+    use exact_svg_file::{parse, SvgOp};
+    for (tag,key,value) in [
+        ("text","x","2"),("text","y","3"),("tspan","dx","4"),("tspan","dy","5"),
+        ("feOffset","dx","1"),("feOffset","dy","2"),("feMorphology","radius","3"),
+        ("feDisplacementMap","scale","1"),("feConvolveMatrix","order","2"),
+        ("fePointLight","x","1"),("fePointLight","y","1"),("fePointLight","z","1"),
+        ("use","href","#ok"),("g","disabled","true"),("g","disabled","false"),
+        ("g","tabIndex","-2"),("g","tabIndex","+17"),("g","scrollTop","-0.125"),
+        ("g","id","group"),
+    ] {
+        let doc = parse(&format!("<svg><{tag} {key}='{value}'/></svg>")).unwrap();
+        let (wire,kind,bits) = doc.ops.iter().find_map(|op| {
+            let SvgOp::SetProp {id: 2, prop, value: v} = op else { return None };
+            let (kind,bits) = match v {
+                PropValue::Str(s) => {assert_eq!(&s[..], value); (1, 0)},
+                PropValue::Bool(b) => (2, *b as u64),
+                PropValue::Int(i) => (3, *i as u64),
+                PropValue::Float(f) => (4, f.to_bits()),
+            };
+            Some((*prop as u16,kind,bits))
+        }).unwrap();
+        println!("PROP {}:{}:{}:{wire}:{kind}:{bits}",
+            hex(tag.as_bytes()),hex(key.as_bytes()),hex(value.as_bytes()));
+    }
+}
+
+#[test]
+fn zz_xml_bounds() {
+    // Every interval endpoint of NameStartChar, including both lower
+    // endpoints on a line where a generated comparison may hit either.
+    for values in [
+        &[192,214,216,246,248,767][..],
+        &[880,893,895,8191,8204,8205,8304,8591],
+        &[11264,12271,12289,55295,63744,64975,65008,65533,65536,983039],
+    ] {
+        let name: String = values.iter().copied().map(|x|char::from_u32(x).unwrap()).collect();
+        tokenize(&format!("<{name}/>")).unwrap();
     }
 }

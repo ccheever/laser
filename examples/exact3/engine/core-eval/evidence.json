@@ -1,32 +1,66 @@
 {
-  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+  "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
   "rungs": {
     "1": {
+      "base": [
+        "base snapshot 006 libm/binary.lsrk",
+        "base snapshot 006 libm/cube.lsrk",
+        "base snapshot 006 libm/elementary.lsrk",
+        "base snapshot 006 libm/fused.lsrk",
+        "base snapshot 006 libm/integral.lsrk",
+        "base snapshot 006 libm/libm-LICENSE.txt",
+        "base snapshot 006 libm/logarithm.lsrk",
+        "base snapshot 006 libm/power.lsrk",
+        "base snapshot 006 libm/remainder.lsrk",
+        "base snapshot 006 libm/roots.lsrk",
+        "base snapshot 006 libm/selection.lsrk",
+        "base snapshot 006 libm/single.lsrk",
+        "base snapshot 006 libm/trig.lsrk",
+        "base snapshot 006 text.lsrk"
+      ],
       "commands": [
+        "python3 oracle/base.py",
         "laser verify ce.lsrk --target=native64 --lean",
         "laser build ce.lsrk --target=native64 --release --lean --emit-abi out --static-lib out/libce.a",
-        "laser build ce.lsrk --target=wasm32 --release --lean -o ce.wasm",
-        "node oracle/wasm.js ce.wasm"
+        "laser build ce.lsrk --target=wasm32 --release --lean --wasm-ld-arg -zstack-size=1048576 -o ce.wasm",
+        "node oracle/wasm.js ce.wasm",
+        "source oracle/redirect.sh"
       ],
-      "approved": 2256,
-      "residual": 1291,
-      "wasm": "built ce (wasm32 freestanding, -O3, 320396 bytes, 9662.06 ms, elided=744, emitted=1270, LEAN 2256/3547)",
-      "wasm_tests": 10
+      "approved": 3077,
+      "residual": 1557,
+      "redirect": {
+        "approved": 2227,
+        "residual": 341,
+        "wasm": "built redirect (wasm32 freestanding, -O3, 158755 bytes, 7992.71 ms, elided=184, emitted=341, LEAN 2227/2568)",
+        "tests": 3
+      },
+      "wasm": "built ce (wasm32 freestanding, -O3, 491697 bytes, 22148.51 ms, elided=1022, emitted=1462, LEAN 3077/4634)",
+      "wasm_tests": 58
     },
     "2": {
       "commands": [
+        "laser test redirect.lsrk --target=native64",
+        "rustc --edition=2021 -O oracle/debug_table.rs and compare generated ranges",
         "source oracle/collect.sh",
+        "python3 oracle/corpus.py",
         "cargo test --offline --locked --tests",
         "source oracle/run.sh",
         "laser test ce.lsrk --target=native64",
         "python3 oracle/replay.py text number quadratic rem lists record bounds wire calls routes traps link \"fmt-*\"",
         "laser test replay.lsrk --target=native64",
-        "python3 -u oracle/mutate.py"
+        "python3 -u oracle/mutate.py",
+        "python3 oracle/guards.py"
       ],
-      "rust_tests": 13,
+      "rust_tests": 34,
       "direct": [
+        "angles 1000000 inputs each for sin and cos against libm 0.2.16",
+        "unicode 1112064 scalars each for lowercase, uppercase and Debug",
+        "wire 1000000 inputs each for instruction, lower, linked_body and UTF-8, 404422 link refusals",
+        "parseNumber 1000000 inputs, 626633 refusals",
+        "native_props 1000000 inputs, 645315 refusals",
         "14252 formatter vectors, 0 differences",
         "4105 numeric inputs x 4 modes",
         "2048 search/split/slice/replace tuples and quadratic refusal",
@@ -41,10 +75,10 @@
         "record": 9238,
         "bounds": 66,
         "wire": 201,
-        "calls": 615,
+        "calls": 675,
         "routes": 82,
         "traps": 160,
-        "link": 896,
+        "link": 956,
         "fmt-": 352,
         "fmt-ar-EG": 502,
         "fmt-ar": 448,
@@ -80,11 +114,16 @@
         "fmt-vi": 448,
         "fmt-zh": 448
       },
-      "total_vectors": 26824,
-      "three_arm_core": 10,
-      "three_arm_tests": 411,
-      "mutations": 34,
+      "total_vectors": 26944,
+      "three_arm_redirect": 3,
+      "three_arm_core": 58,
+      "three_arm_tests": 461,
+      "mutations": 39,
       "refused": [
+        "refused vec_fmt-en days+719468",
+        "refused vec_fmt-en if bits!=0: d.point=d.point+2",
+        "refused vec_fmt-de hour+11",
+        "refused vec_fmt-en magnitude+1-shown",
         "refused vec_bounds if parent.depth>64:",
         "refused vec_wire if table!=CE_BAD and arg>=",
         "refused vec_wire ^0x8000000000000000",
@@ -92,7 +131,11 @@
         "refused vec_link operand=1",
         "refused vec_routes if id==11:",
         "refused vec_traps past 64 levels",
-        "refused vec_calls ce_trig(raw:, cosine: id==53)",
+        "refused handles delta>=mem[row+2]",
+        "refused rebase v+=shift",
+        "refused rebase state[17]=1",
+        "refused context as_u64(e[9])+1",
+        "refused vec_calls bits: base_sin(raw)",
         "refused vec_calls or (id==47 and x-r>=0.5)",
         "refused vec_calls if x>65536.0: return CE_ITER",
         "refused vec_calls if not ce_js_space(c):",
@@ -115,25 +158,49 @@
         "refused vec_lists total=total+f64_from_bits",
         "refused vec_lists size+=s.read_u32_le(p+1)",
         "refused vec_lists as_u64(w.pos)>limit",
-        "refused vec_fmt-en days+719468",
-        "refused vec_fmt-en if bits!=0: d.point=d.point+2",
-        "refused vec_fmt-de hour+11",
-        "refused vec_fmt-en magnitude+1-shown"
-      ]
+        "refused redirect ignore canonical result"
+      ],
+      "audit_guards": [
+        "M1 bounds test_ce_size_boundaries",
+        "M2 bounds test_ce_empty_size",
+        "M3 expressions test_ce_concat_limit",
+        "M4 callback test_ce_callback_fuel",
+        "M5 locale test_ce_wall_endpoints",
+        "M6 calls group 2 row 383",
+        "M7 lib group 45 row 121",
+        "M8 strings test_ce_escape",
+        "M9 native_props group 41 row 9228",
+        "M10 wire test_ce_wire_endpoints",
+        "M11 bounds test_ce_size_boundaries",
+        "M12 calls test_ce_concat_limit"
+      ],
+      "generated": {
+        "angles": 1000000,
+        "unicode": 1112064,
+        "wire": 1000000,
+        "parseNumber": 1000000,
+        "native_props": 1000000
+      }
     },
     "3": {
+      "negative_control": [
+        "209 zero-return K bindings",
+        "refused skip-K facade"
+      ],
       "commands": [
+        "source oracle/adapter/control.sh",
         "source oracle/adapter/run.sh",
         "cargo test --workspace --offline --locked -- --test-threads=1"
       ],
-      "linked_literals": 880,
+      "runtime_vectors": 26944,
+      "linked_literals": 940,
       "tests": {
         "core-data": 10,
         "inline": 12,
         "format_locales": 6,
         "record": 2,
         "untrusted": 5,
-        "abi": 3
+        "abi": 21
       }
     }
   }

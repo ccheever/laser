@@ -1,0 +1,41 @@
+fn cs_p_at_part(p: CsParser, tokens: Slice[u32], text: Slice[u8]) -> bool:
+  return cs_p_at_punct(p:, tokens:, text:, word: b"::")
+
+fn cs_p_part_in_state(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit f: Slice[u32], edit rows: Slice[u32], keys: Slice[u32], names, context: Slice[u8], edit dst: Slice[u8], edit events: Slice[u32]) -> CsResult:
+  let start=p.pos
+  f[12]=cs_p_mark(p:, tokens:)
+  f[14]=start
+  let sep=cs_p_next(edit p:, tokens:)
+  let t=cs_p_peek(p:, tokens:)
+  if t.kind!=CS_T_IDENT:
+    var n=cs_bytes(edit dst:, pos: 0, src: b"`::` begins a part, `::placeholder`; found ")
+    n=cs_p_describe(t: cs_token_at(tokens:, idx: p.pos), text:, edit dst:, pos: n)
+    return cs_view_error(edit f:, status: CS_VIEW_PART, id: start, size: n)
+  f[15]=p.pos
+  let name=cs_p_next(edit p:, tokens:)
+  let tail=text.tail(t.text.start)
+  let word=tail.take(t.text.end-t.text.start)
+  let state=f[13]
+  let state_ok=state==CS_NONE or ((state==0 or state==1) and cs_token_word(t:, text:, word: b"slider-thumb"))
+  if not state_ok or cs_table_index(table: CS_PART_PSEUDOS, word:)==CS_NONE:
+    f[4]=f[15]
+    var n=cs_bytes(edit dst:, pos: 0, src: b"`")
+    if state!=CS_NONE:
+      n=cs_bytes(edit dst:, pos: n, src: b":")
+      n=cs_p_print_atom(t: cs_token_at(tokens:, idx: start-1), text:, edit dst:, pos: n)
+    n=cs_bytes(edit dst:, pos: n, src: b"::")
+    n=cs_p_print_atom(t: cs_token_at(tokens:, idx: start+1), text:, edit dst:, pos: n)
+    if not state_ok:
+      n=cs_bytes(edit dst:, pos: n, src: b"` is unsupported. A range thumb accepts :hover::slider-thumb and :active::slider-thumb.")
+    else if cs_token_word(t:, text:, word: b"before") or cs_token_word(t:, text:, word: b"after"):
+      n=cs_bytes(edit dst:, pos: n, src: b"` has no generated box in Contract: write what it would show as a child (a `text`, an `image`), which every host lays out, draws and reads aloud")
+    else:
+      n=cs_bytes(edit dst:, pos: n, src: b"` is unsupported. Use `::selection` for selected text, `::placeholder` on a text field, `::backdrop` on a dialog, `::color-swatch` on a color input, or a slider part on a range input.")
+    return cs_view_error(edit f:, status: CS_VIEW_PART, id: start, size: n)
+  return cs_view_block_start(edit p:, tokens:, text:, edit f:, edit rows:, keys:, names:, context:, edit dst:, edit events:)
+
+fn cs_p_part(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit f: Slice[u32], edit rows: Slice[u32], keys: Slice[u32], names, context: Slice[u8], edit dst: Slice[u8], edit events: Slice[u32]) -> CsResult:
+  if f[0]!=0: return cs_view_block_rows(edit p:, tokens:, text:, edit f:, edit rows:, keys:, names:, context:, edit dst:, edit events:)
+  f[13]=CS_NONE
+  f[16]=25
+  return cs_p_part_in_state(edit p:, tokens:, text:, edit f:, edit rows:, keys:, names:, context:, edit dst:, edit events:)

@@ -17,6 +17,16 @@ fn clocks() {
         (0., f64::from_bits(1), 0.),
         (0.1, 0.2, 0.3),
         (4., 0., 5.),
+        (0., 3.5953862697246305e307, 1.7976931348623151e308),
+        (-3041., 3.6002440141717165e-10, 1645029.6038129276),
+        (140737488355328., 0.1, 140737488360987.6),
+        (16., 0.1, 1211236485656503.5),
+        (9007199254740992., 0.4185442832329791, 9007199254781654.),
+        (0., 1., f64::NEG_INFINITY),
+        (0., 1., f64::NAN),
+        (2., -1., 10.),
+        (0., -0.9111505480903207, 2.1235974816989245e18),
+        (f64::MAX * 0.5, f64::MAX * 0.4, f64::MAX),
     ];
     let mut seed = 41u32;
     for _ in 0..20 {
@@ -47,10 +57,20 @@ fn clocks() {
 include!(concat!(env!("CD_HARNESS"), "/values.rs"));
 include!(concat!(env!("CD_HARNESS"), "/samples.rs"));
 include!(concat!(env!("CD_HARNESS"), "/kept.rs"));
+include!(concat!(env!("CD_HARNESS"), "/surface.rs"));
+include!(concat!(env!("CD_HARNESS"), "/facts.rs"));
 fn main() {
     clocks();
     values();
     samples();
+    folds();
     kept_cases();
+    facts();
     questions();
+    declarations();
+    surfaces();
+    selectors();
+    activities();
+    images();
+    sorted_store();
 }

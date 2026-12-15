@@ -1,0 +1,126 @@
+"""Link the joined K build once and exercise installed groups together."""
+import os,re,shutil,subprocess,runpy
+from pathlib import Path
+from integrate import overlay,baseline,outcomes
+
+GROUPS=("algebra","events","routes")
+
+def extern(library):
+    return [item for owner in ("ct",*GROUPS)
+            for item in ("--extern",f"{owner}_ffi={library}")]
+
+def make(ctx,faults=False):
+    work=ctx.work
+    input=(work/"combined/ct.rs").read_text()
+    modules=["frame","frames",*ctx.EXTRA]
+    names=[]
+    if faults:
+        # Only runtime calls present in the actual adapters are candidates.
+        referenced=set()
+        for p in (ctx.root/"oracle/adapter").glob("*.rs"):
+            if p.name!="constants.rs":
+                referenced.update(re.findall(r"::(ct_\w+)\b",p.read_text()))
+        def early(m):
+            name=m[1]
+            if name not in referenced:return m[0]
+            names.append(name)
+            return m[0]+f'\nif std::env::var("CT_SUPPRESS").as_deref()==Ok("{name}") {{return Ok(Default::default());}}\n'
+        input=re.sub(r"(?m)^pub fn (ct_\w+)\(.*\) -> Result<\w+, LaserError> \{",early,input)
+        assert set(names)==referenced,(set(names)-referenced,referenced-set(names))
+    for m in modules:
+        input+=f'\npub mod {m} {{ pub use crate::ffi; }}\n'
+    lib=work/("libfaults.rlib" if faults else "libct_ffi.rlib")
+    (work/"facade.rs").write_text(input)
+    ctx.run("rustc","--edition=2021","--crate-name","ct_ffi","--crate-type=rlib","-O",work/"facade.rs",
+            "-Lnative="+str(work),"-lstatic=joined","-o",lib,cwd=ctx.rust)
+    return lib,names
+
+def stage(ctx):
+    lib,_=make(ctx)
+    tree=overlay(ctx.run,ctx.rust,ctx.root,ctx.work,"combined-integration")
+    for name in GROUPS:
+        group=ctx.root/name
+        installer=runpy.run_path(str(group/"oracle/install.py"))
+        installer["install"](tree/"contract/types/src",group,ctx.src)
+    return tree,lib
+
+def compare(ctx,tree,info):
+    work=ctx.work
+    lib,names=make(ctx,True)
+    flags=[a for x in ctx.REFERENCE[1:] for a in ("--extern",ctx.external(x.replace("-","_")))]
+    for name,src in [("stock",ctx.src),("candidate",tree/"contract/types/src")]:
+        target=work/name
+        shutil.copytree(src,target)
+        shutil.copy(ctx.root/"oracle/exercise.rs",target)
+        with (target/"lib.rs").open("a") as f:f.write("\nmod exercise;\nfn main(){exercise::run()}\n")
+        # Observe the lazy index as well as the result. A linear scan gives
+        # the same answers if preparation is suppressed.
+        ready="self.index.get().is_some()" if name=="stock" else "self.words.lock().unwrap()[4]!=0"
+        with (target/"frame.rs").open("a") as f:
+            f.write("\nimpl Frame {pub(crate) fn index_ready(&self)->bool {"+ready+"}}\n")
+        extra=[] if name=="stock" else extern(lib)
+        ctx.run("rustc","--edition=2021","-O","-Clto=thin","-Cpanic=abort",target/"lib.rs",*ctx.dependencies(),
+                *flags,*extra,"-o",work/(name+".bin"),cwd=ctx.rust)
+    stock=ctx.run("./stock.bin")
+    candidate=ctx.run("./candidate.bin")
+    if stock!=candidate:
+        import difflib
+        raise AssertionError(list(difflib.unified_diff(stock.splitlines(),candidate.splitlines()))[:10])
+    info["calls"]=[]
+    missed=[]
+    for name in sorted(names):
+        info["commands"].append(f"CT_SUPPRESS={name} ./candidate.bin")
+        try:
+            p=subprocess.run(["./candidate.bin"],env=dict(os.environ,CT_SUPPRESS=name),
+                             cwd=work,capture_output=True,text=True,timeout=3)
+        except subprocess.TimeoutExpired:
+            missed.append(name+" timeout")
+            continue
+        if p.returncode==0 and p.stdout==stock:missed.append(name)
+        info["calls"].append({"name":name,"exit":p.returncode})
+    assert not missed,missed
+    print("Detected",len(names),"suppressed lead bindings")
+
+def generated(ctx,tree,lib):
+    info=ctx.step("generated")
+    work=ctx.work
+    src=work/"generated"
+    shutil.copytree(tree/"contract/types/src",src)
+    for module in ["url","literals"]:
+        shutil.copy(ctx.src/(module+".rs"),src/("stock_"+module+".rs"))
+    shutil.copy(ctx.root/"oracle/generated.rs",src)
+    with (src/"lib.rs").open("a") as f:
+        f.write("\nmod stock_url; mod stock_literals; mod generated; fn main(){generated::run()}\n")
+    flags=[a for x in ctx.REFERENCE[1:] for a in ("--extern",ctx.external(x.replace("-","_")))]
+    ctx.run("rustc","--edition=2021","-O","-Clto=thin","-Cpanic=abort",src/"lib.rs",*ctx.dependencies(),
+            *flags,*extern(lib),"-o",work/"generate",cwd=ctx.rust)
+    count,invalid=map(int,ctx.run("./generate").split())
+    assert count>=1_000_000 and invalid>0
+    info.update(per_entry=count,invalid_utf8=invalid,generator=ctx.sha(ctx.root/"oracle/generated.rs"))
+    print("Generated URLs and literals",count,invalid)
+
+def check(ctx):
+    info=ctx.step("combined")
+    tree,lib=stage(ctx)
+    generated(ctx,tree,lib)
+    compare(ctx,tree,ctx.step("suppressed"))
+    ctx.stage=info
+    packages=["contract-types","contract-analyze","contract-lower"]
+    expected=baseline(ctx.run,ctx.rust,ctx.work,packages)
+    flags=" ".join([f"-Ldependency={ctx.work}",*extern(lib)])
+    os.environ["RUSTFLAGS"]=os.environ["RUSTDOCFLAGS"]=flags
+    actual=[]
+    for pkg in packages:
+        out=ctx.run("cargo","test","--offline","--locked","-p",pkg,cwd=tree)
+        (ctx.work/("joined-"+pkg+".log")).write_text(out)
+        rows=outcomes(out)
+        actual+=rows
+        info[pkg]={k:sum(v==k for _,v in rows) for k in ("ok","ignored")}
+        print("Joined",pkg,info[pkg])
+    assert sorted(actual)==expected
+
+if __name__=="__main__":
+    import run as ctx
+    ctx.build_reference()
+    ctx.assembly.join(ctx)
+    check(ctx)

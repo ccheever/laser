@@ -1,0 +1,71 @@
+// Two optional u64s. Presence bits cannot be folded into request zero.
+@export_abi
+pub fn ai_key(edit keys: Slice[u64], finish: bool, request: u64) -> bool:
+	if keys.len<4: return false
+	if finish:
+		if keys[2]!=0 and keys[3]==request: return true
+		keys[0]=1
+		keys[1]=request
+		return false
+	if keys[0]!=0 and keys[1]==request: return false
+	keys[2]=1
+	keys[3]=request
+	return true
+
+// Ready, whole frame outstanding, wait for new input.
+@export_abi
+pub fn ai_recovery(state, op, verdict: u32) -> u32:
+	if op==0: return 0
+	if op==1: return 1
+	if op==2 and state==1 and verdict==AI_ACCEPTED: return 2
+	return state
+
+@export_abi
+pub fn ai_reader(session, owner, revision, since, latest: u64, generation, current: u32) -> bool:
+	return session==owner and revision>=since and revision<=latest and generation==current
+
+@export_abi
+pub fn ai_reader_since(same_generation, same_number, same_source: bool, since, revision: u64) -> u64:
+	if same_generation and same_number and same_source: return since
+	return revision
+
+@export_abi
+pub fn ai_window(success, full, geometry: bool) -> i32:
+	if success: return 1
+	if geometry:
+		if full: return -2
+		return -1
+	if full: return -1
+	return 0
+
+@export_abi
+pub fn ai_ready(error, replies, settled, modules_settled, calls, updates, closed, failed, pending: bool) -> bool:
+	return not error and not replies and settled and modules_settled and not calls and not updates and not closed and not failed and not pending
+
+// A prefix of slot/id/end triples and its concatenated UTF-8 names can
+// be shared until one of those three fields or the name bytes changes.
+@export_abi
+pub fn ai_prefix(old, fresh: Slice[u32], text, names: Slice[u8]) -> u32:
+	facets fuel
+	var offset: u32=0
+	let n=old.len/3
+	for i in 0..<n:
+		let start=i*3
+		if i>=fresh.len/3: return i
+		for j in 0..<3:
+			if old[start+j]!=fresh[start+j]: return i
+		let stop=old[start+2]
+		if stop<offset or stop>text.len or stop>names.len: return i
+		for k in offset..<stop:
+			if text[k]!=names[k]: return i
+		offset=stop
+	return n
+
+@export_abi
+pub fn ai_projection(count, previous, matched: u32, same_session: bool) -> u32:
+	if matched!=count: return 1
+	if matched!=previous:
+		if matched==0: return 0
+		return 2
+	if same_session: return 3
+	return 4

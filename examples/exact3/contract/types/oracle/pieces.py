@@ -1,0 +1,98 @@
+"""Select whole syntax and Plan declarations from unchanged snapshots."""
+from pathlib import Path
+from functools import lru_cache
+import re
+
+FILES={
+    "types":["PlanText"],
+    "texts/common":["plan_texts_span","plan_texts_empty","plan_texts_space",
+                    "plan_texts_skip","plan_texts_trim"],
+    "texts/hour":["plan_texts_lower"],
+    "texts/strings":["PlanTextsPiece","plan_texts_bad","plan_texts_expression","plan_texts_piece"],
+}
+SCHEMA=Path("vendor/plan/schema/runtime.lsrk")
+
+PLAN=[Path("vendor/plan",f+".lsrk") for f in FILES]
+SYNTAX=Path("vendor/contract/syntax")
+LITERAL={
+    SYNTAX/"shared.lsrk":["CS_NONE"],
+    SYNTAX/"lex/text.lsrk":["cs_invalid_utf8"],
+    SYNTAX/"lex/lib.lsrk":["cs_bytes"],
+    SYNTAX/"lex/grammar_table.lsrk":["cs_matches","cs_table_index"],
+    SYNTAX/"members/idioms.lsrk":["CS_METHODS","cs_is_method","cs_argument"],
+}
+SPELLING=SYNTAX/"tree/spelling.lsrk"
+
+ACCOUNT=[(Path("vendor/plan/types.lsrk"),["PLAN_NONE"]),(Path("vendor/plan/semantics/sources.lsrk"),["plan_semantics_words","plan_account_field"])]
+
+def inputs():
+    return [*PLAN,SCHEMA,*LITERAL,SPELLING,ACCOUNT[1][0],*ROUTE_INPUTS]
+
+def select(names_by_file):
+    units=[]
+    for p,names in names_by_file:
+        for name in names:
+            match=re.search(r"(?m)^(?:pub )?(?:fn|record|const) "+name+r"\b.*\n(?:[ \t].*\n)*",p.read_text())
+            assert match,(p,name)
+            # K requires one indentation style throughout a joined file.
+            units.append(re.sub(r"(?m)^(?:  )+",lambda m:"\t"*(len(m[0])//2),match[0]))
+    return "\n".join(units)
+
+@lru_cache
+def scanner():
+    return select(zip(PLAN,FILES.values()))
+
+@lru_cache
+def vocabulary():
+    return select([(SCHEMA,["plan_schema_span","plan_schema_vocabulary"])])
+
+def source(path):
+    if path==Path("routes/table.lsrk"):return route()+path.read_text()
+    s=path.read_text()
+    if path==Path("routes/calls.lsrk"):
+        return select([(SYNTAX/"members/idioms.lsrk",["cs_refusal"])])+"\n"+s
+    if path==Path("events/account.lsrk"):
+        return select(ACCOUNT)+"\n"+s
+    if path==Path("events/message.lsrk"):
+        return select([(SYNTAX/"lex/lib.lsrk",["cs_typed_event"])])+"\n"+s
+    if path==Path("algebra/enums.lsrk"):
+        return select([(SPELLING,["cs_suggestion"])])+"\n"+s
+    if path==Path("lead/strings.lsrk"):
+        marker="// Join PlanText and plan_texts_piece here."
+        assert s.count(marker)==1
+        s=s.replace(marker,scanner())
+        marker="// Join syntax spelling here."
+        assert s.count(marker)==1
+        return s.replace(marker,select([(SPELLING,["cs_tree_lower","cs_tree_case_eq","cs_one_spelling_edit"])]))
+    if path==Path("lead/literals.lsrk"):
+        marker="// Join syntax idioms here."
+        assert s.count(marker)==1
+        return s.replace(marker,select(LITERAL.items()))
+    if path==Path("lead/shadows.lsrk"):
+        marker="// Join plan_schema_vocabulary here."
+        assert s.count(marker)==1
+        return s.replace(marker,vocabulary())
+    return s
+
+ROUTE=Path("vendor/route")
+ROUTE_INPUTS=[ROUTE/(n+".lsrk") for n in ("vendor/location/store","vendor/location/url",
+              "values","location","table","index","codec","chain")]
+
+@lru_cache
+def route():
+    """Stage the transitive declarations for typed route operations."""
+    origin={}
+    for p in ROUTE_INPUTS:
+        for name in re.findall(r"(?m)^(?:pub )?(?:fn|const|record) (\w+)\b",p.read_text()):
+            assert name not in origin,name
+            origin[name]=p
+    needed=["rtInit","rtNew","rtPut","rtAdd","rtStr","rtBool","rtNum","rtTable",
+            "rtPair","rtPath","rtCheck","rtCanonical","rtResolve","rtGet","rtIs","rtInt","rtLen","rtAt"]
+    blocks={}
+    while needed:
+        name=needed.pop()
+        if name in blocks:continue
+        block=select([(origin[name],[name])])
+        blocks[name]=block
+        needed.extend(sorted(set(re.findall(r"\b\w+\b",block)).intersection(origin)))
+    return "\n".join(blocks[k] for k in origin if k in blocks)+"\n"

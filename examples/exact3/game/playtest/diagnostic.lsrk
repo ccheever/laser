@@ -1,0 +1,102 @@
+// 1..22 grammar, 31..45 predicates, 51..57 filters, 61..66 fields,
+// 72..74 hex and 128..130 mask. The parser supplies byte offsets.
+@export_abi
+pub fn pt_bad(code: u32, msg: Slice[u8], pos: u64, edit dst: Slice[u8]) -> i64:
+	if code==1: return pt_template(pattern: b"trailing characters after JSON",msg:,a: pos,b: 0,edit dst:)
+	if code==2: return pt_template(pattern: b"JSON nesting exceeds MAX_JSON_DEPTH (32)",msg:,a: pos,b: 0,edit dst:)
+	if code==3: return pt_template(pattern: b"unexpected byte at offset $",msg:,a: pos,b: 0,edit dst:)
+	if code==4: return pt_template(pattern: b"invalid literal at offset $",msg:,a: pos,b: 0,edit dst:)
+	if code==5: return pt_template(pattern: b"expected string object key",msg:,a: pos,b: 0,edit dst:)
+	if code==6: return pt_template(pattern: b"expected ':' after key",msg:,a: pos,b: 0,edit dst:)
+	if code==7: return pt_template(pattern: b"expected ',' or '}'",msg:,a: pos,b: 0,edit dst:)
+	if code==8: return pt_template(pattern: b"expected ',' or ']'",msg:,a: pos,b: 0,edit dst:)
+	if code==9: return pt_template(pattern: b"unescaped control character",msg:,a: pos,b: 0,edit dst:)
+	if code==10: return pt_template(pattern: b"unterminated escape",msg:,a: pos,b: 0,edit dst:)
+	if code==11: return pt_template(pattern: b"missing low surrogate",msg:,a: pos,b: 0,edit dst:)
+	if code==12: return pt_template(pattern: b"invalid low surrogate",msg:,a: pos,b: 0,edit dst:)
+	if code==13: return pt_template(pattern: b"unpaired low surrogate",msg:,a: pos,b: 0,edit dst:)
+	if code==14: return pt_template(pattern: b"unknown escape sequence",msg:,a: pos,b: 0,edit dst:)
+	if code==15: return pt_template(pattern: b"unterminated string",msg:,a: pos,b: 0,edit dst:)
+	if code==16: return pt_template(pattern: b"truncated \\u escape",msg:,a: pos,b: 0,edit dst:)
+	if code==17: return pt_template(pattern: b"invalid \\u escape",msg:,a: pos,b: 0,edit dst:)
+	if code==18: return pt_template(pattern: b"invalid hex in \\u escape",msg:,a: pos,b: 0,edit dst:)
+	if code==19: return pt_template(pattern: b"bad float '#'",msg:,a: pos,b: 0,edit dst:)
+	if code==20: return pt_template(pattern: b"non-finite JSON number",msg:,a: pos,b: 0,edit dst:)
+	if code==21: return pt_template(pattern: b"bad integer '#'",msg:,a: pos,b: 0,edit dst:)
+	if code==22: return pt_template(pattern: b"invalid UTF-8",msg:,a: pos,b: 0,edit dst:)
+	if code==31: return pt_template(pattern: b"expected JSON object",msg:,a: pos,b: 0,edit dst:)
+	if code==32: return pt_template(pattern: b"ticks must be a non-negative integer",msg:,a: pos,b: 0,edit dst:)
+	if code==33: return pt_template(pattern: b"event must be a string",msg:,a: pos,b: 0,edit dst:)
+	if code==34: return pt_template(pattern: b"paused_is must be a bool",msg:,a: pos,b: 0,edit dst:)
+	if code==35: return pt_template(pattern: b"fact_changed must be a string",msg:,a: pos,b: 0,edit dst:)
+	if code==36: return pt_template(pattern: b"missing 'key'",msg:,a: pos,b: 0,edit dst:)
+	if code==37: return pt_template(pattern: b"key must be a string",msg:,a: pos,b: 0,edit dst:)
+	if code==38: return pt_template(pattern: b"missing 'cmp'",msg:,a: pos,b: 0,edit dst:)
+	if code==39: return pt_template(pattern: b"cmp must be a string",msg:,a: pos,b: 0,edit dst:)
+	if code==40: return pt_template(pattern: b"unknown cmp '#'",msg:,a: pos,b: 0,edit dst:)
+	if code==41: return pt_template(pattern: b"missing 'int'",msg:,a: pos,b: 0,edit dst:)
+	if code==42: return pt_template(pattern: b"int must be an integer",msg:,a: pos,b: 0,edit dst:)
+	if code==43: return pt_template(pattern: b"milli must be an integer",msg:,a: pos,b: 0,edit dst:)
+	if code==44: return pt_template(pattern: b"unrecognized stop predicate",msg:,a: pos,b: 0,edit dst:)
+	if code==45: return pt_template(pattern: b"any must be an array",msg:,a: pos,b: 0,edit dst:)
+	if code==51: return pt_template(pattern: b"entity must be an array",msg:,a: pos,b: 0,edit dst:)
+	if code==52: return pt_template(pattern: b"entity must be [index, generation]",msg:,a: pos,b: 0,edit dst:)
+	if code==53: return pt_template(pattern: b"entity[0] must be a non-negative integer",msg:,a: pos,b: 0,edit dst:)
+	if code==54: return pt_template(pattern: b"entity[1] must be a non-negative integer",msg:,a: pos,b: 0,edit dst:)
+	if code==55: return pt_template(pattern: b"expected JSON object",msg:,a: pos,b: 0,edit dst:)
+	if code==56: return pt_template(pattern: b"overlay_only must be a bool",msg:,a: pos,b: 0,edit dst:)
+	if code==57: return pt_template(pattern: b"max_entries must be a non-negative integer",msg:,a: pos,b: 0,edit dst:)
+	if code==61: return pt_template(pattern: b"# must be a string",msg:,a: pos,b: 0,edit dst:)
+	if code==62: return pt_template(pattern: b"# must be a non-negative integer",msg:,a: pos,b: 0,edit dst:)
+	if code==63: return pt_template(pattern: b"# must be a bool",msg:,a: pos,b: 0,edit dst:)
+	if code==64: return pt_template(pattern: b"# must be an array",msg:,a: pos,b: 0,edit dst:)
+	if code==65: return pt_template(pattern: b"missing '#'",msg:,a: pos,b: 0,edit dst:)
+	if code==66: return pt_template(pattern: b"view must be a non-negative integer",msg:,a: pos,b: 0,edit dst:)
+	if code==72: return pt_template(pattern: b"odd hex payload length",msg:,a: pos,b: 0,edit dst:)
+	if code==73: return pt_template(pattern: b"invalid hex UTF-8",msg:,a: pos,b: 0,edit dst:)
+	if code==74: return pt_template(pattern: b"invalid hex byte",msg:,a: pos,b: 0,edit dst:)
+	if code==75: return pt_template(pattern: b"unknown op '#'",msg:,a: pos,b: 0,edit dst:)
+	if code==128: return pt_template(pattern: b"mask must be an array",msg:,a: pos,b: 0,edit dst:)
+	if code==129: return pt_template(pattern: b"mask[] must be a string",msg:,a: pos,b: 0,edit dst:)
+	if code==130: return pt_template(pattern: b"unknown observe mask '#'",msg:,a: pos,b: 0,edit dst:)
+	return -2
+
+@export_abi
+pub fn pt_uint(t: Slice[u64], text: Slice[u8], obj: u32, key: Slice[u8], fallback: u64, edit dst: Slice[u64]) -> bool:
+	let p=pt_find(t:,text:,obj:,key:)
+	if p!=0: return pt_read(t:,p:,want: 7,edit dst:)
+	dst[0]=fallback
+	return true
+
+// The first failed operand determines the message, even when later
+// arguments are also invalid. Slots 7 and 22 denote axis and entity.
+@export_abi
+pub fn pt_input_detail(text: Slice[u8], d: Slice[u64], edit dst: Slice[u8]) -> i64:
+	let code=as_u32(d[0]&255)
+	let i=as_u32(d[0]>>8)
+	if code==15: return pt_template(pattern: b"player $ out of u8 range",msg: b"",a: d[2],b: 0,edit dst:)
+	if code==16 or code==17:
+		var span=d[1]
+		if code==17: span=d[8]
+		let tail=text.tail(as_u32(span))
+		let msg=tail.take(as_u32(span>>32)-as_u32(span))
+		if code==16: return pt_template(pattern: b"unknown input kind '#'",msg:,a: 0,b: 0,edit dst:)
+		return pt_template(pattern: b"unknown phase '#'",msg:,a: 0,b: 0,edit dst:)
+	if code>20: return pt_flick_detail(status: code-20,edit dst:)
+	if i==0: return -2
+	let span=pt_span(table: PT_KEYS,slot: i-1)
+	let rest=PT_KEYS.tail(as_u32(span))
+	let msg=rest.take(as_u32(span>>32))
+	if code==1: return pt_bad(code: 63,msg:,pos: 0,edit dst:)
+	if code==4: return pt_bad(code: 61,msg:,pos: 0,edit dst:)
+	if code==7: return pt_bad(code: 62,msg:,pos: 0,edit dst:)
+	if code==10: return pt_bad(code: 65,msg:,pos: 0,edit dst:)
+	if code==11: return pt_bad(code: 64,msg:,pos: 0,edit dst:)
+	if code==12:
+		if i==22: return pt_template(pattern: b"entity must be [index, generation]",msg:,a: 0,b: 0,edit dst:)
+		if i==7: return pt_template(pattern: b"axis value must be a 2-element array [x, y]",msg:,a: 0,b: 0,edit dst:)
+		return pt_template(pattern: b"# must be a 2-element array [x, y]",msg:,a: 0,b: 0,edit dst:)
+	if code==13 or code==14:
+		if i==22: return pt_bad(code: 40+code,msg:,pos: 0,edit dst:)
+		if i==7: return pt_template(pattern: b"value[$] must be a finite number",msg:,a: as_u64(code-13),b: 0,edit dst:)
+	return pt_template(pattern: b"# must be a finite number",msg:,a: 0,b: 0,edit dst:)

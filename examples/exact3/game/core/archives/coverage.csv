@@ -1,0 +1,7 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+game/core/src/save/autosave.rs,862,src,complete,3,names.lsrk tracker.lsrk writer.lsrk compaction.lsrk session.lsrk capture.lsrk,K checks capture sizes and owns traversal and tables plus publication and recovery. Rust supplies typed encoders and Store calls
+game/core/src/save/autosave/assemble.rs,240,src,complete,3,assemble.lsrk session.lsrk format.lsrk names.lsrk,K requests both roots and handles fallback and run merging. Host supplies Store reads and backing memory
+game/core/src/save/autosave/format.rs,497,src,complete,3,format.lsrk writer.lsrk session.lsrk,K owns wire indexes and serialization and validation and the ordered batch of delta requests
+game/core/src/save/frozen.rs,410,src,complete,3,frozen.lsrk saver.lsrk format.lsrk effects.lsrk,K owns snapshot serialization and worker request order and completion. Rust supplies Sim calls and user callbacks and Store effects and native threads and locks
+game/core/tests/autosave_019.rs,656,test,replayed,3,oracle/tests.lsrk oracle/prefix.lsrk oracle/small.lsrk,All six cases through the integrated library including crash recovery and scaling
+game/core/tests/frozen_snapshot_018.rs,269,test,replayed,3,oracle/tests.lsrk oracle/small.lsrk oracle/refusals.lsrk,All three cases through the integrated library including worker ordering and supplied content

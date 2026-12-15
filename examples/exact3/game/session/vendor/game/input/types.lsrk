@@ -1,0 +1,8 @@
+record gi_Config:
+	dz: u32
+	scale: u32
+
+record gi_Vector:
+	x: f32
+	y: f32
+

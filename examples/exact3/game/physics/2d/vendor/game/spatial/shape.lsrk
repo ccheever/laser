@@ -1,0 +1,587 @@
+// @ref LLP 0040.001#spatial-queries — the host lends values. A query
+// never holds a pointer into the spatial index after returning.
+fn game_space_abs64(x: f64) -> f64:
+	facets no_gc
+	return f64_from_bits(f64_to_bits(x)&0x7fffffffffffffff)
+
+fn game_space_bigger(a, b: f64) -> f64:
+	facets no_gc
+	if a>b or b!=b: return a
+	return b
+
+fn game_space_smaller(a, b: f64, right_ties: bool) -> f64:
+	facets no_gc
+	// The pinned Rust build takes the right operand on equal x86-64 and Wasm
+	// slab boundaries. The arm64 build takes the negative zero.
+	if right_ties and a==b: return b
+	if a==b and a==0.0: return f64_from_bits(f64_to_bits(a)|f64_to_bits(b))
+	if a<b or b!=b: return a
+	return b
+
+fn game_space_point64(v: SpacePoint3) -> SpaceWide3:
+	facets no_gc
+	return SpaceWide3(x: f32_to_f64(v.x), y: f32_to_f64(v.y), z: f32_to_f64(v.z))
+
+@export_abi
+pub fn game_space_magnitude(v: SpaceWide3) -> f64:
+	facets no_gc
+	certify no_alloc, no_trap
+	return game_space_bigger(a: game_space_bigger(a: game_space_abs64(x: v.x), b: game_space_abs64(x: v.y)), b: game_space_abs64(x: v.z))
+
+@export_abi
+pub fn game_space_finite(p: SpacePoint3) -> bool:
+	facets no_gc
+	certify no_alloc, no_trap
+	if (f32_to_bits(p.x)&0x7fffffff)>=0x7f800000: return false
+	if (f32_to_bits(p.y)&0x7fffffff)>=0x7f800000: return false
+	return (f32_to_bits(p.z)&0x7fffffff)<0x7f800000
+
+// Restoring root. Feed 53 pairs, most significant first. The scaled
+// significand has 105 or 106 bits, so the last 42 input bits are zero.
+// At the end 0 <= remainder <= 2*root. Round up iff remainder > root.
+fn game_space_restoring(sig, odd: u64) -> u64:
+	facets no_gc
+	var input=sig<<(10+%odd)
+	var rem: u64=0
+	var root: u64=0
+	for pair in 0..<53:
+		rem=(rem<<2)|(input>>62)
+		input=input<<2
+		let trial=(root<<2)|1
+		root=root<<1
+		if rem>=trial:
+			rem=rem-%trial
+			root=root|1
+	if rem>root: root=root+%1
+	return root
+
+// Split a 54-bit estimate into two 32-bit limbs and square it exactly.
+// Accept it only inside one integer of the floor. A more distant
+// estimate uses the full restoring root, independent of host sqrt.
+fn game_space_corrected(sig, odd, r: u64) -> u64:
+	facets no_gc
+	if r<0x10000000000000 or r>0x20000000000000: return game_space_restoring(sig:, odd:)
+	let lo=r&0xffffffff
+	let hi=r>>32
+	let cross=(lo*%hi)<<1
+	let raw=lo*%lo
+	let low=raw+%(cross<<32)
+	var high=hi*%hi+%(cross>>32)
+	if low<raw: high=high+%1
+	let lower=sig<<(52+%odd)
+	let upper=sig>>(12-%odd)
+	if high<upper or (high==upper and low<=lower):
+		let left=lower-%low
+		var borrow: u64=0
+		if lower<low: borrow=1
+		if upper-%high==borrow and left<=(r<<1):
+			if left>r: return r+%1
+			return r
+	else:
+		let excess=low-%lower
+		var borrow: u64=0
+		if low<lower: borrow=1
+		if high-%upper==borrow and excess<(r<<1):
+			if excess<r: return r
+			return r-%1
+	return game_space_restoring(sig:, odd:)
+
+fn game_space_scaled_root(x: f64, slow: bool) -> f64:
+	facets no_gc
+	if x==0.0: return 0.0
+	let bits=f64_to_bits(x)
+	let exponent=(bits>>52)&0x7ff
+	let odd=(exponent&1)^1
+	let sig=(bits&0xfffffffffffff)|0x10000000000000
+	let scale=f64_from_bits(((exponent+%919)>>1)<<52)
+	var root: u64=0
+	if slow:
+		root=game_space_restoring(sig:, odd:)
+	else:
+		let value=i64_to_f64(as_i64(sig))*f64_from_bits((1075+%odd)<<52)
+		let estimate=as_u64(f64_to_i64_sat(f64_sqrt(value)))
+		root=game_space_corrected(sig:, odd:, r: estimate)
+	return i64_to_f64(as_i64(root))*scale
+
+@export_abi
+pub fn game_space_root(x: f64) -> f64:
+	facets no_gc
+	certify no_alloc, no_trap
+	return game_space_scaled_root(x:, slow: false)
+
+@export_abi
+pub fn game_space_slow(x: f64) -> f64:
+	facets no_gc
+	certify no_alloc, no_trap
+	return game_space_scaled_root(x:, slow: true)
+
+@export_abi
+pub fn game_space_unit(v: SpacePoint3) -> SpaceWide3:
+	facets no_gc
+	certify no_alloc, no_trap
+	let p=game_space_point64(v:)
+	let m=game_space_magnitude(v: p)
+	if m==0.0: return SpaceWide3(x: 0.0, y: 0.0, z: 0.0)
+	let x=p.x/m
+	let y=p.y/m
+	let z=p.z/m
+	let length=game_space_root(x: x*x+y*y+z*z)
+	return SpaceWide3(x: x/length, y: y/length, z: z/length)
+
+// A face in 0..2 is an axis. 3 denotes a ray starting inside, 4 a miss.
+fn game_space_clip_axis(ray: SpaceRaySpan, lo, hi, o, d: f64, axis: u32, right_ties: bool) -> SpaceRaySpan:
+	facets no_gc
+	var r=ray
+	if d==0.0:
+		if o<lo or o>hi: r.face=4
+		return r
+	let a=(lo-o)/d
+	let b=(hi-o)/d
+	var near=a
+	var far=b
+	if not (a<=b):
+		near=b
+		far=a
+	if near>r.enter:
+		r.enter=near
+		r.face=axis
+	r.exit=game_space_smaller(a: r.exit, b: far, right_ties:)
+	if r.enter>r.exit: r.face=4
+	return r
+
+@export_abi
+pub fn game_space_clip(lo, hi, o, d: SpaceWide3, limit: f64, right_ties: bool) -> SpaceRaySpan:
+	facets no_gc
+	certify no_alloc, no_trap
+	let ray=SpaceRaySpan(enter: 0.0, exit: limit, face: 3)
+	let a=game_space_clip_axis(ray:, lo: lo.x, hi: hi.x, o: o.x, d: d.x, axis: 0, right_ties:)
+	if a.face==4: return a
+	let b=game_space_clip_axis(ray: a, lo: lo.y, hi: hi.y, o: o.y, d: d.y, axis: 1, right_ties:)
+	if b.face==4: return b
+	return game_space_clip_axis(ray: b, lo: lo.z, hi: hi.z, o: o.z, d: d.z, axis: 2, right_ties:)
+
+fn game_space_gap1(lo, hi: f32, p: f64) -> f64:
+	facets no_gc
+	return game_space_bigger(a: game_space_bigger(a: f32_to_f64(lo)-p, b: p-f32_to_f64(hi)), b: 0.0)
+
+fn game_space_distances(v: SpaceComponentRange, lo, hi: f32, p: f64, narrow: bool) -> SpaceComponentRange:
+	facets no_gc
+	// Retain the fault injection which computes in binary32.
+	if narrow:
+		let q=f64_to_f32(p)
+		let zero: f32=0.0
+		var gap=q-hi
+		if q<lo:
+			gap=lo-q
+		else if not (gap>zero):
+			gap=zero
+		let left=game_space_abs64(x: f32_to_f64(q-lo))
+		let right=game_space_abs64(x: f32_to_f64(hi-q))
+		let span=f64_to_f32(game_space_bigger(a: left, b: right))
+		let near=f64_to_f32(v.near)+gap*gap
+		let far=f64_to_f32(v.far)+span*span
+		return SpaceComponentRange(near: f32_to_f64(near), far: f32_to_f64(far))
+	let gap=game_space_gap1(lo:, hi:, p:)
+	let span=game_space_bigger(a: game_space_abs64(x: p-f32_to_f64(lo)), b: game_space_abs64(x: f32_to_f64(hi)-p))
+	return SpaceComponentRange(near: v.near+gap*gap, far: v.far+span*span)
+
+@export_abi
+pub fn game_space_reach(lo, hi: SpacePoint3, p: SpaceWide3, narrow: bool) -> SpaceComponentRange:
+	facets no_gc
+	certify no_alloc, no_trap
+	let zero=SpaceComponentRange(near: 0.0, far: 0.0)
+	let a=game_space_distances(v: zero, lo: lo.x, hi: hi.x, p: p.x, narrow:)
+	let b=game_space_distances(v: a, lo: lo.y, hi: hi.y, p: p.y, narrow:)
+	return game_space_distances(v: b, lo: lo.z, hi: hi.z, p: p.z, narrow:)
+
+@export_abi
+pub fn game_space_gap(lo, hi: SpacePoint3, p: SpaceWide3, narrow: bool) -> f64:
+	facets no_gc
+	certify no_alloc, no_trap
+	if narrow:
+		let pair=game_space_reach(lo:, hi:, p:, narrow:)
+		return pair.near
+	let x=game_space_gap1(lo: lo.x, hi: hi.x, p: p.x)
+	let y=game_space_gap1(lo: lo.y, hi: hi.y, p: p.y)
+	let z=game_space_gap1(lo: lo.z, hi: hi.z, p: p.z)
+	return x*x+y*y+z*z
+
+// The nearest value is already a bound on one side. Step on the
+// other side only, including across signed zero and overflow to infinity.
+fn game_space_toward(x: f64, up, nearest: bool) -> f32:
+	facets no_gc
+	let f=f64_to_f32(x)
+	if nearest: return f
+	let wide=f32_to_f64(f)
+	let bits=f32_to_bits(f)
+	if up:
+		if not (wide<x): return f
+		if (bits&0x7fffffff)==0: return f32_from_bits(1)
+		if (bits>>31)!=0: return f32_from_bits(bits-%1)
+		return f32_from_bits(bits+%1)
+	if not (wide>x): return f
+	if (bits&0x7fffffff)==0: return f32_from_bits(0x80000001)
+	if (bits>>31)!=0: return f32_from_bits(bits+%1)
+	return f32_from_bits(bits-%1)
+
+fn game_space_slack() -> f64:
+	facets no_gc
+	return f64_from_bits(0x3d70000000000000)
+
+@export_abi
+pub fn game_space_ball(c: SpaceWide3, radius: f64, tight: bool) -> SpaceBox3:
+	facets no_gc
+	certify no_alloc, no_trap
+	var margin=(game_space_magnitude(v: c)+radius)*game_space_slack()
+	if tight: margin=margin*0.0
+	let x=game_space_toward(x: c.x-radius-margin, up: tight, nearest: false)
+	let y=game_space_toward(x: c.y-radius-margin, up: tight, nearest: false)
+	let z=game_space_toward(x: c.z-radius-margin, up: tight, nearest: false)
+	let lo=SpacePoint3(x:, y:, z:)
+	let a=game_space_toward(x: c.x+radius+margin, up: not tight, nearest: false)
+	let b=game_space_toward(x: c.y+radius+margin, up: not tight, nearest: false)
+	let d=game_space_toward(x: c.z+radius+margin, up: not tight, nearest: false)
+	return SpaceBox3(lo:, hi: SpacePoint3(x: a, y: b, z: d))
+
+@export_abi
+pub fn game_space_meet(lo, hi, other_lo, other_hi: SpacePoint3) -> bool:
+	facets no_gc
+	certify no_alloc, no_trap
+	if not (lo.x<=other_hi.x and other_lo.x<=hi.x): return false
+	if not (lo.y<=other_hi.y and other_lo.y<=hi.y): return false
+	return lo.z<=other_hi.z and other_lo.z<=hi.z
+
+@export_abi
+pub fn game_space_contains(lo, hi, other_lo, other_hi: SpacePoint3) -> bool:
+	facets no_gc
+	certify no_alloc, no_trap
+	if not (lo.x<=other_lo.x and other_hi.x<=hi.x): return false
+	if not (lo.y<=other_lo.y and other_hi.y<=hi.y): return false
+	return lo.z<=other_lo.z and other_hi.z<=hi.z
+
+fn game_space_cross(a, b: SpaceWide3, k: f64) -> SpaceWide3:
+	facets no_gc
+	let x=k*(a.y*b.z-a.z*b.y)
+	let y=k*(a.z*b.x-a.x*b.z)
+	let z=k*(a.x*b.y-a.y*b.x)
+	return SpaceWide3(x:, y:, z:)
+
+fn game_space_turn_axis(e, v: SpaceWide3, w, s: f64) -> SpaceWide3:
+	facets no_gc
+	let t=game_space_cross(a: v, b: e, k: 2.0)
+	let c=game_space_cross(a: v, b: t, k: 1.0)
+	let x=(e.x+w*t.x+c.x)*s
+	let y=(e.y+w*t.y+c.y)*s
+	let z=(e.z+w*t.z+c.z)*s
+	return SpaceWide3(x:, y:, z:)
+
+fn game_space_place_axis(t, a, b, c: f64, offset, half: SpaceWide3, round: u32) -> SpaceBoxSide:
+	facets no_gc
+	let moved=a*offset.x+b*offset.y+c*offset.z
+	var center=t
+	if offset.x!=0.0 or offset.y!=0.0 or offset.z!=0.0: center=t+moved
+	let reach=game_space_abs64(x: a*half.x)+game_space_abs64(x: b*half.y)+game_space_abs64(x: c*half.z)
+	var pad=0.0
+	if round==2: pad=(game_space_abs64(x: center)+reach)*game_space_slack()
+	let low=game_space_toward(x: center-reach-pad, up: false, nearest: round==1)
+	let high=game_space_toward(x: center+reach+pad, up: true, nearest: round==1)
+	return SpaceBoxSide(low:, high:)
+
+fn game_space_placed(t: SpacePoint3, basis: SpaceBasis3, offset, half: SpacePoint3, round: u32) -> SpaceBox3:
+	facets no_gc
+	let o=game_space_point64(v: offset)
+	let h=game_space_point64(v: half)
+	let x=game_space_place_axis(t: f32_to_f64(t.x), a: basis.x.x, b: basis.y.x, c: basis.z.x, offset: o, half: h, round:)
+	let y=game_space_place_axis(t: f32_to_f64(t.y), a: basis.x.y, b: basis.y.y, c: basis.z.y, offset: o, half: h, round:)
+	let z=game_space_place_axis(t: f32_to_f64(t.z), a: basis.x.z, b: basis.y.z, c: basis.z.z, offset: o, half: h, round:)
+	let lo=SpacePoint3(x: x.low, y: y.low, z: z.low)
+	let hi=SpacePoint3(x: x.high, y: y.high, z: z.high)
+	return SpaceBox3(lo:, hi:)
+
+@export_abi
+pub fn game_space_matrix(t, x, y, z, offset, half: SpacePoint3, round: u32) -> SpaceBox3:
+	facets no_gc
+	certify no_alloc, no_trap
+	let basis=SpaceBasis3(x: game_space_point64(v: x), y: game_space_point64(v: y), z: game_space_point64(v: z))
+	return game_space_placed(t:, basis:, offset:, half:, round:)
+
+@export_abi
+pub fn game_space_pose(t, xyz: SpacePoint3, scalar: f32, scale, offset, half: SpacePoint3, round: u32) -> SpaceBox3:
+	facets no_gc
+	certify no_alloc, no_trap
+	let v=game_space_point64(v: xyz)
+	let w=f32_to_f64(scalar)
+	let x=game_space_turn_axis(e: SpaceWide3(x: 1.0, y: 0.0, z: 0.0), v:, w:, s: f32_to_f64(scale.x))
+	let y=game_space_turn_axis(e: SpaceWide3(x: 0.0, y: 1.0, z: 0.0), v:, w:, s: f32_to_f64(scale.y))
+	let z=game_space_turn_axis(e: SpaceWide3(x: 0.0, y: 0.0, z: 1.0), v:, w:, s: f32_to_f64(scale.z))
+	return game_space_placed(t:, basis: SpaceBasis3(x:, y:, z:), offset:, half:, round:)
+
+// The grid holds only coordinates within +/-2^18. Include one sentinel
+// cell on either side for monotone clipping outside the occupied hull.
+@export_abi
+pub fn game_space_cell(x: f64, size: f32) -> i32:
+	facets no_gc
+	certify no_alloc, no_trap
+	let q=x/f32_to_f64(size)
+	if q>=262145.0: return 262145
+	if q<=-262145.0: return -262145
+	let t=f64_to_i32_sat(q)
+	if i32_to_f64(t)>q: return t-%1
+	return t
+
+fn game_space_cell_key(v: SpaceWide3, size: f32, less: i32) -> SpaceGridKey:
+	facets no_gc
+	let x=game_space_cell(x: v.x, size:)-%less
+	let y=game_space_cell(x: v.y, size:)-%less
+	let z=game_space_cell(x: v.z, size:)-%less
+	return SpaceGridKey(x:, y:, z:)
+
+fn game_space_extent(low, high: i32) -> u64:
+	facets no_gc
+	return as_u64(as_i64(high)-%as_i64(low)+%1)
+
+fn game_space_saturating(a, b: u64) -> u64:
+	facets no_gc
+	let limit: u64=0xffffffffffffffff
+	let upper=a>>32
+	let high=b>>32
+	if upper!=0 and high!=0: return limit
+	let left=a&0xffffffff
+	let right=b&0xffffffff
+	let low=left*%right
+	let carry=upper*%right+%high*%left
+	if carry>0xffffffff or (low>>32)+%carry>0xffffffff: return limit
+	return low+%(carry<<32)
+
+@export_abi
+pub fn game_space_cells(low, high: SpaceWide3, size: f32, short: bool, coarse: u64) -> SpaceCellSpan:
+	facets no_gc
+	certify no_alloc, no_trap
+	var less: i32=0
+	if short: less=1
+	let lo=game_space_cell_key(v: low, size:, less: 0)
+	let hi=game_space_cell_key(v: high, size:, less:)
+	let x=game_space_extent(low: lo.x, high: hi.x)
+	let y=game_space_extent(low: lo.y, high: hi.y)
+	let z=game_space_extent(low: lo.z, high: hi.z)
+	let reached=game_space_saturating(a: game_space_saturating(a: x, b: y), b: z)
+	var ok: u32=0
+	if reached<=coarse and lo.x>=-262144 and lo.y>=-262144 and lo.z>=-262144 and hi.x<=262144 and hi.y<=262144 and hi.z<=262144: ok=1
+	return SpaceCellSpan(lo:, hi:, ok:)
+
+fn game_space_lower(a, b: i32) -> i32:
+	facets no_gc
+	if a<b: return a
+	return b
+
+fn game_space_upper(a, b: i32) -> i32:
+	facets no_gc
+	if a>b: return a
+	return b
+
+@export_abi
+pub fn game_space_within(a, b, c, d: SpaceGridKey) -> SpaceCellSpan:
+	facets no_gc
+	certify no_alloc, no_trap
+	let lo=SpaceGridKey(x: game_space_upper(a: a.x, b: c.x), y: game_space_upper(a: a.y, b: c.y), z: game_space_upper(a: a.z, b: c.z))
+	let hi=SpaceGridKey(x: game_space_lower(a: b.x, b: d.x), y: game_space_lower(a: b.y, b: d.y), z: game_space_lower(a: b.z, b: d.z))
+	var ok: u32=0
+	if lo.x<=hi.x and lo.y<=hi.y and lo.z<=hi.z: ok=1
+	return SpaceCellSpan(lo:, hi:, ok:)
+
+@export_abi
+pub fn game_space_inside(key, lo, hi: SpaceGridKey) -> bool:
+	facets no_gc
+	certify no_alloc, no_trap
+	if key.x<lo.x or key.x>hi.x: return false
+	if key.y<lo.y or key.y>hi.y: return false
+	return key.z>=lo.z and key.z<=hi.z
+
+fn game_space_shift_cell(x: i32, by: i64) -> i32:
+	facets no_gc
+	if by>as_i64(2147483647)-%as_i64(x): return 2147483647
+	let bottom: i64=-2147483648
+	if by<bottom-%as_i64(x): return as_i32(bottom)
+	return as_i32(as_i64(x)+%by)
+
+fn game_space_shift_key(v: SpaceGridKey, by: i64) -> SpaceGridKey:
+	facets no_gc
+	let x=game_space_shift_cell(x: v.x, by:)
+	let y=game_space_shift_cell(x: v.y, by:)
+	let z=game_space_shift_cell(x: v.z, by:)
+	return SpaceGridKey(x:, y:, z:)
+
+@export_abi
+pub fn game_space_cube(c: SpaceGridKey, radius: i64) -> SpaceCellSpan:
+	facets no_gc
+	certify no_alloc, no_trap
+	let lo=game_space_shift_key(v: c, by: as_i64(0)-%radius)
+	let hi=game_space_shift_key(v: c, by: radius)
+	return SpaceCellSpan(lo:, hi:, ok: 1)
+
+fn game_space_farthest(distance: i64, v, a, b: i32) -> i64:
+	facets no_gc
+	let below=as_i64(a)-%as_i64(v)
+	let above=as_i64(v)-%as_i64(b)
+	var result=distance
+	if below>result: result=below
+	if above>result: result=above
+	return result
+
+@export_abi
+pub fn game_space_apart(key, lo, hi: SpaceGridKey) -> i64:
+	facets no_gc
+	certify no_alloc, no_trap
+	let x=game_space_farthest(distance: 0, v: key.x, a: lo.x, b: hi.x)
+	let y=game_space_farthest(distance: x, v: key.y, a: lo.y, b: hi.y)
+	return game_space_farthest(distance: y, v: key.z, a: lo.z, b: hi.z)
+
+@export_abi
+pub fn game_space_ordinal(key, lo, hi: SpaceGridKey) -> u64:
+	facets no_gc
+	certify no_alloc, no_trap
+	let x=as_u64(as_u32(key.x-%lo.x))
+	let y=as_u64(as_u32(key.y-%lo.y))
+	let z=as_u64(as_u32(key.z-%lo.z))
+	let row=x*%game_space_extent(low: lo.y, high: hi.y)+%y
+	return row*%game_space_extent(low: lo.z, high: hi.z)+%z
+
+@export_abi
+pub fn game_space_home(key: SpaceGridKey, mask: u64) -> u64:
+	facets no_gc
+	certify no_alloc, no_trap
+	let x=as_u64(as_u32(key.x))*%0x9e3779b97f4a7c15
+	let y=as_u64(as_u32(key.y))*%0xc2b2ae3d27d4eb4f
+	let z=as_u64(as_u32(key.z))*%0x165667b19e3779f9
+	let h=x^y^z
+	return (h^(h>>32))&mask
+
+fn game_space_side_axis(k, lo, hi: i32) -> u32:
+	facets no_gc
+	var bits: u32=0
+	if k>lo: bits=1
+	if k<hi: bits=bits|2
+	return bits
+
+@export_abi
+pub fn game_space_sides(key, lo, hi: SpaceGridKey) -> u8:
+	facets no_gc
+	certify no_alloc, no_trap
+	let x=game_space_side_axis(k: key.x, lo: lo.x, hi: hi.x)
+	let y=game_space_side_axis(k: key.y, lo: lo.y, hi: hi.y)
+	let z=game_space_side_axis(k: key.z, lo: lo.z, hi: hi.z)
+	return as_u8(x|(y<<2)|(z<<4))
+
+// A dense lookup needs the range check and the linear offset together.
+// The table allocation cannot have 2^64 slots.
+@export_abi
+pub fn game_space_dense(key, lo, hi: SpaceGridKey) -> u64:
+	facets no_gc
+	certify no_alloc, no_trap
+	if not game_space_inside(key:, lo:, hi:): return 0xffffffffffffffff
+	return game_space_ordinal(key:, lo:, hi:)
+
+@export_abi
+pub fn game_space_endpoints(low, high: SpaceWide3, size: f32, short: bool) -> SpaceCellSpan:
+	facets no_gc
+	certify no_alloc, no_trap
+	var less: i32=0
+	if short: less=1
+	let lo=game_space_cell_key(v: low, size:, less: 0)
+	let hi=game_space_cell_key(v: high, size:, less:)
+	return SpaceCellSpan(lo:, hi:, ok: 1)
+
+// Two u64 words per slot, xy then z and the place. The Rust owner
+// flattens [[u64; 2]] for this borrow. No byte reinterpretation.
+fn game_space_key_xy(key: SpaceGridKey) -> u64:
+	facets no_gc
+	return as_u64(as_u32(key.x))|(as_u64(as_u32(key.y))<<32)
+
+@export_abi
+pub fn game_space_probe(slots: Slice[u64], key: SpaceGridKey) -> u32:
+	facets no_gc
+	certify no_alloc, no_trap
+	let count=slots.len>>1
+	let mask=count-%1
+	if count==0 or (count&mask)!=0 or (slots.len&1)!=0: return 0xffffffff
+	var at=as_u32(game_space_home(key:, mask: as_u64(mask)))
+	let xy=game_space_key_xy(key:)
+	for i in 0..<count:
+		let a=at<<1
+		let b=a|1
+		if a>=slots.len or b>=slots.len: return 0xffffffff
+		let packed=slots[b]
+		if (packed>>32)==0xffffffff: return at
+		if slots[a]==xy and as_u32(packed)==as_u32(key.z): return at
+		at=(at+%1)&mask
+	return 0xffffffff
+
+// Before moving any key, find the empty slot ending this cluster.
+// An invalid range, absent entry or full table leaves all slots intact.
+@export_abi
+pub fn game_space_close(edit slots: Slice[u64], hole: u32) -> bool:
+	facets no_gc
+	certify no_alloc, no_trap
+	let count=slots.len>>1
+	let mask=count-%1
+	if hole>=count or (count&mask)!=0 or (slots.len&1)!=0: return false
+	let b=(hole<<1)|1
+	if b>=slots.len: return false
+	if (slots[b]>>32)==0xffffffff: return false
+	var end=hole
+	for i in 0..<count:
+		end=(end+%1)&mask
+		let index=(end<<1)|1
+		if index>=slots.len: return false
+		if (slots[index]>>32)==0xffffffff: break
+	if end==hole: return false
+	var gap=hole
+	var next=(gap+%1)&mask
+	for i in 0..<count:
+		if next==end: break
+		let x=next<<1
+		let y=x|1
+		if x>=slots.len or y>=slots.len: return false
+		let xy=slots[x]
+		let zp=slots[y]
+		let key=SpaceGridKey(x: as_i32(as_u32(xy)), y: as_i32(as_u32(xy>>32)), z: as_i32(as_u32(zp)))
+		let start=as_u32(game_space_home(key:, mask: as_u64(mask)))
+		if ((next-%start)&mask)>=((next-%gap)&mask):
+			let a=gap<<1
+			let c=a|1
+			if a>=slots.len or c>=slots.len: return false
+			slots[a]=xy
+			slots[c]=zp
+			gap=next
+		next=(next+%1)&mask
+	let d=gap<<1
+	let e=d|1
+	if d>=slots.len or e>=slots.len: return false
+	slots[d]=0
+	slots[e]=0xffffffff00000000
+	return true
+
+// Evaluate a batched query's two filters without returning a hit record.
+@export_abi
+pub fn game_space_touches(lo, hi, other_lo, other_hi, center: SpacePoint3, radius: f32, narrow: bool) -> bool:
+	facets no_gc
+	certify no_alloc, no_trap
+	if not game_space_meet(lo:, hi:, other_lo:, other_hi:): return false
+	let r=f32_to_f64(radius)
+	var bound=r*r
+	if narrow: bound=f32_to_f64(radius*radius)
+	return game_space_gap(lo:, hi:, p: game_space_point64(v: center), narrow:)<=bound
+
+@export_abi
+pub fn game_space_hit(lo, hi: SpacePoint3, o, d: SpaceWide3, limit: f64) -> bool:
+	facets no_gc
+	certify no_alloc, no_trap
+	let r=game_space_clip(lo: game_space_point64(v: lo), hi: game_space_point64(v: hi), o:, d:, limit:, right_ties: true)
+	return r.face!=4
+
+
+// Select the minimum tie rule used by the target Rust build.
+@export_abi
+pub fn game_space_host_clip(lo, hi, o, d: SpaceWide3, limit: f64, wasm, x86: bool) -> SpaceRaySpan:
+	facets no_gc
+	return game_space_clip(lo:, hi:, o:, d:, limit:, right_ties: wasm or x86)

@@ -1,0 +1,316 @@
+fn test_lc_frame_requests() -> bool:
+	facets no_gc, fuel
+	var d: FixedArray[i32,80]=fixed_new()
+	var frame=lc_load_frame(d.as_slice())
+	var boxes: Arena[LcBox]=arena_new(0)
+	var lines: Arena[LcLine]=arena_new(0)
+	var places: Arena[LcPlaced]=arena_new(0)
+	var pieces: Arena[LcPiece]=arena_new(0)
+	var flows: Arena[LcFlow]=arena_new(0)
+	var cols: Arena[LcColumn]=arena_new(0)
+	var scroll: Arena[LcScroll]=arena_new(0)
+	var old: Arena[LcColumn]=arena_new(0)
+	var runs: Arena[LcRun]=arena_new(0)
+	var opened: Arena[LcOpen]=arena_new(0)
+	var root=lc_load_box(d.as_slice())
+	root.n=1
+	root.first=1
+	var f=lc_load_box(d.as_slice())
+	f.display=1
+	f.w=20
+	f.lines=true
+	f.pt=1
+	f.bases=LaBaselines(first: LaOptionalUnit(present: true,raw: 1),last: LaOptionalUnit(present: false,raw: 0))
+	if not boxes.push(root) or not boxes.push(f): return false
+	frame.phase=5
+	frame.rtl=true
+	frame.inner_width=100
+	frame.sx=3
+	frame.count=2
+	d[0]=1
+	d[3]=11
+	if lc_step(boxes:,lines:,edit frame:,edit runs:,old:,edit cols:,edit opened:,edit pieces:,edit places:,edit scroll:,edit flows:,reply: d.as_slice())!=0: return false
+	if places.at(0).x!=72: return false
+	if not flows.push(lc_load_flow(d.as_slice())): return false
+	frame.phase=6
+	if lc_step(boxes:,lines:,edit frame:,edit runs:,old:,edit cols:,edit opened:,edit pieces:,edit places:,edit scroll:,edit flows:,reply: d.as_slice())!=3 or not frame.pending: return false
+	var col=LcColumn(start: 0,reach: 0,next: lc_default(),more: false,first: 0,n: 0)
+	if not cols.push(col): return false
+	col.n=1
+	if not cols.push(col) or not cols.push(col): return false
+	if lc_column_baseline(boxes:,cols:,places:,pieces:)!=0: return false
+	var q=pieces.at(0)
+	q.index=1
+	if not pieces.push(q): return false
+	var p=places.at(0)
+	p.original=1
+	if not places.push(p): return false
+	col.first=1
+	cols[2]=col
+	frame.check_baseline=true
+	return lc_publish(boxes:,edit frame:,cols:,places:,pieces:,edit scroll:)==155
+
+fn test_lc_frame_purpose() -> bool:
+	facets no_gc, fuel
+	var d: FixedArray[i32,80]=fixed_new()
+	var frame=lc_load_frame(d.as_slice())
+	var boxes: Arena[LcBox]=arena_new(0)
+	var lines: Arena[LcLine]=arena_new(0)
+	var places: Arena[LcPlaced]=arena_new(0)
+	var pieces: Arena[LcPiece]=arena_new(0)
+	var flows: Arena[LcFlow]=arena_new(0)
+	var cols: Arena[LcColumn]=arena_new(0)
+	var scroll: Arena[LcScroll]=arena_new(0)
+	var old: Arena[LcColumn]=arena_new(0)
+	var runs: Arena[LcRun]=arena_new(0)
+	var opened: Arena[LcOpen]=arena_new(0)
+	var root=lc_load_box(d.as_slice())
+	root.n=1
+	root.first=1
+	var f=lc_load_box(d.as_slice())
+	f.display=2
+	f.node=LaNodeKey(index: 1,generation: 0)
+	f.h=150
+	f.margin_positive=true
+	f.direct_seq=true
+	f.first=2
+	f.n=2
+	var c=lc_load_box(d.as_slice())
+	c.display=1
+	c.node=LaNodeKey(index: 2,generation: 0)
+	c.h=20
+	c.parent=1
+	if not boxes.push(root) or not boxes.push(f) or not boxes.push(c) or not boxes.push(c): return false
+	frame.block=100
+	frame.count=2
+	frame.phase=4
+	frame.right=1
+	frame.fixed=true
+	frame.definite=true
+	if lc_step(boxes:,lines:,edit frame:,edit runs:,old:,edit cols:,edit opened:,edit pieces:,edit places:,edit scroll:,edit flows:,reply: d.as_slice())!=105: return false
+	root.auto_fill=true
+	boxes[0]=root
+	f.n=1
+	f.text=true
+	boxes[1]=f
+	return lc_step(boxes:,lines:,edit frame:,edit runs:,old:,edit cols:,edit opened:,edit pieces:,edit places:,edit scroll:,edit flows:,reply: d.as_slice())==0
+
+fn test_lc_flow_replacement() -> bool:
+	facets no_gc, fuel
+	var d: FixedArray[i32,80]=fixed_new()
+	var frame=lc_load_frame(d.as_slice())
+	var boxes: Arena[LcBox]=arena_new(0)
+	var lines: Arena[LcLine]=arena_new(0)
+	var places: Arena[LcPlaced]=arena_new(0)
+	var pieces: Arena[LcPiece]=arena_new(0)
+	var cols: Arena[LcColumn]=arena_new(0)
+	var scroll: Arena[LcScroll]=arena_new(0)
+	var root=lc_load_box(d.as_slice())
+	root.n=1
+	root.first=1
+	var f=lc_load_box(d.as_slice())
+	f.n=2
+	f.first=2
+	f.w=20
+	f.h=30
+	f.overflow=lc_rect(w: 20,h: 30)
+	var c=lc_load_box(d.as_slice())
+	c.parent=1
+	c.h=3
+	c.x=2
+	if not boxes.push(root) or not boxes.push(f) or not boxes.push(c): return false
+	c.position=2
+	c.y=8
+	if not boxes.push(c): return false
+	let col=LcColumn(start: 0,reach: 50,next: lc_default(),more: false,first: 0,n: 1)
+	if not cols.push(col): return false
+	let place=LcPlaced(piece: 0,x: 0,y: 0,column: 0,original: 0,flow: true)
+	var original=lc_borrow(f:,id: 1,x: 0,y: 0)
+	if not places.push(place) or not pieces.push(original): return false
+	frame.block=50
+	frame.count=1
+	if lc_positioned_in_flow(boxes:,lines:,edit frame:,cols:,edit places:,edit pieces:,edit scroll:,shift: 5,used: 50)!=0: return false
+	if scroll.len!=2 or scroll.at(0).y!=13 or places.at(0).piece!=3: return false
+	if pieces.len!=4 or pieces.at(1).source!=2 or pieces.at(2).source!=3: return false
+	// A zero-height band keeps the child intact and can reuse the parent.
+	frame.block=0
+	places[0]=place
+	if lc_positioned_in_flow(boxes:,lines:,edit frame:,cols:,edit places:,edit pieces:,edit scroll:,shift: 0,used: 0)!=0: return false
+	if places.at(0).piece!=0 or scroll.at(2).y!=8: return false
+	// A width-only change to the overflow still requires a replacement.
+	original.overflow=lc_rect(w: 18,h: 30)
+	pieces[0]=original
+	places[0]=place
+	if lc_positioned_in_flow(boxes:,lines:,edit frame:,cols:,edit places:,edit pieces:,edit scroll:,shift: 0,used: 0)!=0: return false
+	return places.at(0).piece!=0 and pieces.at(places.at(0).piece).overflow.width==20
+
+fn test_lc_static_fallback() -> bool:
+	facets no_gc, fuel
+	var d: FixedArray[i32,80]=fixed_new()
+	var frame=lc_load_frame(d.as_slice())
+	var boxes: Arena[LcBox]=arena_new(0)
+	var places: Arena[LcPlaced]=arena_new(0)
+	var flows: Arena[LcFlow]=arena_new(0)
+	var cols: Arena[LcColumn]=arena_new(0)
+	var root=lc_load_box(d.as_slice())
+	root.auto_fill=true
+	var f=lc_load_box(d.as_slice())
+	f.display=1
+	f.width=1
+	f.height=1
+	f.insets=15
+	if not lc_fixed_static(f): return false
+	f.scroll=true
+	if lc_fixed_static(f): return false
+	f.scroll=false
+	if not boxes.push(root) or not boxes.push(f): return false
+	var col=LcColumn(start: 0,reach: 40,next: lc_default(),more: false,first: 0,n: 0)
+	if not cols.push(col): return false
+	var e=lc_load_flow(d.as_slice())
+	e.source=1
+	e.y=41
+	frame.count=2
+	frame.advance=180
+	if not flows.push(e): return false
+	if lc_position(boxes:,edit frame:,cols:,places:,edit flows:,origin: 10)!=0 or flows.at(0).y!=51: return false
+	col.start=40
+	if not cols.push(col): return false
+	e.block_parent=true
+	flows[0]=e
+	if lc_position(boxes:,edit frame:,cols:,places:,edit flows:,origin: 10)!=0: return false
+	return flows.at(0).y==11 and flows.at(0).x==90
+
+fn test_lc_scan_limits() -> bool:
+	facets no_gc, fuel
+	var d: FixedArray[i32,80]=fixed_new()
+	var boxes: Arena[LcBox]=arena_new(0)
+	var lines: Arena[LcLine]=arena_new(0)
+	var candidates: Arena[LcCandidate]=arena_new(0)
+	var root=lc_load_box(d.as_slice())
+	root.n=1
+	root.first=1
+	var f=lc_load_box(d.as_slice())
+	f.display=1
+	f.node=LaNodeKey(index: 1,generation: 0)
+	f.y=20
+	f.h=50
+	f.replaced=true
+	if not boxes.push(root) or not boxes.push(f): return false
+	var cut=lc_new_cut(at: lc_default(),limit: 60,left: 0,right: 1,purpose: 1,begin: 0)
+	if lc_scan(boxes:,lines:,edit cut:,edit candidates:)!=0: return false
+	if cut.tallest!=70 or candidates.len!=1 or candidates.at(0).at.forced: return false
+	candidates.pop()
+	f.replaced=false
+	f.pt=50
+	boxes[1]=f
+	cut=lc_new_cut(at: lc_default(),limit: 60,left: 0,right: 1,purpose: 1,begin: 0)
+	if lc_scan(boxes:,lines:,edit cut:,edit candidates:)!=0 or cut.tallest!=50: return false
+	root.n=2
+	boxes[0]=root
+	f.columns=true
+	boxes[1]=f
+	var c=lc_load_box(d.as_slice())
+	c.display=1
+	c.y=70
+	if not boxes.push(c): return false
+	cut=lc_new_cut(at: lc_default(),limit: 100,left: 0,right: 2,purpose: 1,begin: 0)
+	if lc_scan(boxes:,lines:,edit cut:,edit candidates:)!=101: return false
+	// An inline child crossing a line box does not make it a parallel container.
+	f.columns=false
+	f.lines=true
+	f.h=150
+	f.pt=0
+	f.n=1
+	f.first=2
+	c.y=0
+	c.h=130
+	c.inline_box=true
+	c.avoid=true
+	boxes[2]=c
+	let n=candidates.len
+	if lc_lines(boxes:,lines:,edit cut:,edit candidates:,f:,top: 0,avoid: false)!=0: return false
+	return candidates.len==n+1
+
+fn test_lc_absent_width() -> bool:
+	facets no_gc
+	var v: FixedArray[i32,2]=fixed_new()
+	if not lc_intrinsic_finish(lower: 640,upper: 1280,edges: 0,minimum: 0,maximum: LU_MAX,size: 0,fixed: false,grows: true,width: 5000,preferred: false,columns: 2,gaps: 0,edit result: v.as_mut_slice()): return false
+	if v[0]!=1280 or v[1]!=2560: return false
+	if not lc_intrinsic_finish(lower: 640,upper: 1280,edges: 0,minimum: 0,maximum: LU_MAX,size: 0,fixed: false,grows: true,width: 5000,preferred: true,columns: 2,gaps: 0,edit result: v.as_mut_slice()): return false
+	return v[0]==640 and v[1]==10000
+
+fn test_lc_first_line() -> bool:
+	facets no_gc, fuel
+	var d: FixedArray[i32,80]=fixed_new()
+	var boxes: Arena[LcBox]=arena_new(0)
+	var lines: Arena[LcLine]=arena_new(0)
+	var candidates: Arena[LcCandidate]=arena_new(0)
+	var p=lc_load_box(d.as_slice())
+	p.lines=true
+	p.length=1
+	p.orphans=1
+	p.pt=3840
+	p.h=4865
+	if not boxes.push(p): return false
+	var line=lc_load_line(d.as_slice())
+	line.y=3840
+	line.h=1025
+	if not lines.push(line): return false
+	var cut=lc_new_cut(at: lc_default(),limit: 6000,left: 0,right: 1,purpose: 0,begin: 0)
+	if lc_lines(boxes:,lines:,edit cut:,edit candidates:,f: p,top: 0,avoid: false)!=0 or cut.tallest!=4865: return false
+	line.y=4865
+	if not lines.push(line): return false
+	p.length=2
+	var at=lc_default()
+	for i in 0..<2:
+		at.start=3840+as_i32(i)
+		cut=lc_new_cut(at:,limit: 6000,left: 0,right: 1,purpose: 1,begin: 0)
+		let n=candidates.len
+		if lc_lines(boxes:,lines:,edit cut:,edit candidates:,f: p,top: 0,avoid: false)!=0: return false
+		if candidates.len!=n+1 or candidates.at(n).at.ordinal!=1: return false
+		if candidates.at(n).appeal!=3-i: return false
+	return true
+
+fn test_lc_pushed_before_resume() -> bool:
+	facets no_gc, fuel
+	var d: FixedArray[i32,80]=fixed_new()
+	var root=lc_load_box(d.as_slice())
+	root.first=1
+	root.n=1
+	var f=lc_load_box(d.as_slice())
+	f.node=LaNodeKey(index: 1,generation: 1)
+	f.display=1
+	f.columns=true
+	f.kids=1
+	f.y=201
+	f.h=79
+	var boxes: Arena[LcBox]=arena_new(0)
+	var pieces: Arena[LcPiece]=arena_new(0)
+	var stack: Arena[LcVisit]=arena_new(0)
+	var opened: Arena[LcOpen]=arena_new(0)
+	if not boxes.push(root) or not boxes.push(f): return false
+	var at=lc_default()
+	at.start=20
+	at.after=lc_break(node: root.node,ordinal: 2,forced: true)
+	var cut=lc_new_cut(at:,limit: 200,left: 0,right: 1,purpose: 4,begin: 0)
+	let stop=LaNodeKey(index: 2,generation: 1)
+	cut.stop=LcCandidate(at: lc_break(node: stop,ordinal: 1,forced: false),pos: 201,fit: 201,appeal: 3)
+	let parent=lc_borrow(f: root,id: 0,x: 0,y: 0)
+	var visit=LcVisit(piece: parent,i: 0,top: 0,local: 0,lifted: false)
+	if lc_child(boxes:,edit pieces:,opened:,cut:,edit visit:,edit stack:,id: 1,index: 0)!=103: return false
+	f.h=19
+	boxes[1]=f
+	if lc_child(boxes:,edit pieces:,opened:,cut:,edit visit:,edit stack:,id: 1,index: 0)!=0: return false
+	f.h=20
+	boxes[1]=f
+	if lc_child(boxes:,edit pieces:,opened:,cut:,edit visit:,edit stack:,id: 1,index: 0)!=103: return false
+	f.avoid=true
+	boxes[1]=f
+	if lc_child(boxes:,edit pieces:,opened:,cut:,edit visit:,edit stack:,id: 1,index: 0)!=0: return false
+	f.avoid=false
+	boxes[1]=f
+	cut.purpose=0
+	if lc_child(boxes:,edit pieces:,opened:,cut:,edit visit:,edit stack:,id: 1,index: 0)!=0: return false
+	cut.purpose=4
+	cut.stop=LcCandidate(at: lc_break(node: stop,ordinal: 1,forced: true),pos: 201,fit: 201,appeal: 3)
+	return lc_child(boxes:,edit pieces:,opened:,cut:,edit visit:,edit stack:,id: 1,index: 0)==0 and pieces.len==0

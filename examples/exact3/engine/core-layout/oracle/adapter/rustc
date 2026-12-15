@@ -1,0 +1,6 @@
+#!/bin/bash
+if [[ -n ${K_SHELL_ENV:-} ]]; then source "$K_SHELL_ENV"; fi
+if [[ " $* " == *" --crate-name exact_core_layout "* ]]; then
+    exec "$@" --extern "cl_abi=${CL_LIB:-$work/linked}/libcl_abi.rlib"
+fi
+exec "$@" "-Ldependency=${CL_LIB:-$work/linked}"

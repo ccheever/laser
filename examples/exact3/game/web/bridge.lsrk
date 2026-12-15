@@ -1,0 +1,178 @@
+// Plan a row before committing either credit. Bits 0..7 identify the
+// refusal (1 aggregate, 2 packet), 8 holds the row for the next packet,
+// 9 wakes deferred names. The high word is the new held byte count.
+@export_abi
+pub fn gw_packet(kind: u8, name, size, previous, held, used: u32) -> u64:
+	if held<previous: return 0xffffffffffffffff
+	let total=as_u64(held-previous)+as_u64(size)
+	var payload=as_u64(size)
+	var flags: u64=0
+	if kind==0 and total>262144:
+		flags=1
+		payload=17
+	if as_u64(name)+payload+13>65536:
+		flags=flags|2
+		payload=17
+	var next=as_u64(held)
+	if as_u64(name)+payload+9+as_u64(used)>65536:
+		flags=flags|256
+	else:
+		if flags==0:
+			if kind==0: next=total
+			if kind==3: next=next-as_u64(previous)
+			if (kind==0 or kind==3) and previous>size: flags=512
+	return (next<<32)|flags
+
+// Flat map rows are [payload length, name length, UTF-8 name]. A new
+// entry requires a loan of 8+name.len beyond the published prefix.
+@export_abi
+pub fn gw_held(edit map: Slice[u8], used: u32, name: Slice[u8], op, size: u32) -> u32:
+	facets fuel
+	if used>map.len or not gd_utf8(name): return GW_BAD
+	var p: u32=0
+	while p<used:
+		if used-p<8: return GW_BAD
+		let n=map.read_u32_le(p+4)
+		if n>used-p-8: return GW_BAD
+		let end=p+8+n
+		var same=n==name.len
+		if same:
+			for i in 0..<n:
+				if map[p+8+i]!=name[i]:
+					same=false
+					break
+		if same:
+			if op==1: return map.read_u32_le(p)
+			if op==3:
+				let left=used-end
+				for i in 0..<left: map[p+i]=map[end+i]
+				return p+left
+			let updated=gw_word(edit dst: map, pos: p, width: 4, bits: as_u64(size))
+			return used
+		p=end
+	if op==1: return 0
+	if op==3: return used
+	if map.len-p<8 or map.len-p-8<name.len: return GW_BAD
+	let a=gw_word(edit dst: map, pos: p, width: 4, bits: as_u64(size))
+	let b=gw_word(edit dst: map, pos: a, width: 4, bits: as_u64(name.len))
+	return gd_copy(edit dst: map, at: b, src: name)
+
+@export_abi
+pub fn gw_refusal(edit dst: Slice[u8], unit: u8, actual, limit: u32, field: Slice[u8]) -> u32:
+	facets fuel
+	if dst.len<9 or field.len>dst.len-9 or not gd_utf8(field): return GW_BAD
+	dst[0]=unit
+	let a=gw_word(edit dst:, pos: 1, width: 4, bits: as_u64(actual))
+	let b=gw_word(edit dst:, pos: a, width: 4, bits: as_u64(limit))
+	return gd_copy(edit dst:, at: b, src: field)
+
+@export_abi
+pub fn gw_reject(edit dst: Slice[u8], flags, name, size, previous, held: u32) -> u32:
+	facets fuel
+	if (flags&2)!=0:
+		var len=size
+		if (flags&1)!=0: len=17
+		let packet=gw_extent(length: as_u64(name), extra: as_u64(len)+13)
+		if packet>4294967295: return GW_BAD
+		return gw_refusal(edit dst:, unit: 0, actual: as_u32(packet), limit: 65536, field: b"<packet>")
+	if previous>held: return GW_BAD
+	let total=gw_extent(length: as_u64(held-previous), extra: as_u64(size))
+	if total>4294967295: return GW_BAD
+	return gw_refusal(edit dst:, unit: 0, actual: as_u32(total), limit: 262144, field: b"<record>")
+
+@export_abi
+pub fn gw_row(edit dst: Slice[u8], used, count: u32, kind: u8, name, data: Slice[u8]) -> u32:
+	facets fuel
+	if used<4 or used>dst.len or dst.len-used<9: return GW_BAD
+	if name.len>dst.len-used-9 or data.len>dst.len-used-9-name.len: return GW_BAD
+	if not gd_utf8(name) or count==GW_BAD: return GW_BAD
+	dst[used]=kind
+	var p=gw_word(edit dst:, pos: used+1, width: 4, bits: as_u64(name.len))
+	p=gd_copy(edit dst:, at: p, src: name)
+	p=gw_word(edit dst:, pos: p, width: 4, bits: as_u64(data.len))
+	p=gd_copy(edit dst:, at: p, src: data)
+	let header=gw_word(edit dst:, pos: 0, width: 4, bits: as_u64(count+1))
+	return p
+
+@export_abi
+pub fn gw_offer(omitted, present, refused: bool) -> u8:
+	if omitted: return 255
+	if refused: return 4
+	if not present: return 3
+	return 0
+
+// 1 discard old snapshot, 2 drain pending, 4 take current publications,
+// 8 retry, 16 take messages, 32 append end marker.
+@export_abi
+pub fn gw_take(old, epoch: u64, pending, publications, room, messages: bool) -> u32:
+	var flags: u32=0
+	if old!=epoch:
+		flags=33
+	else:
+		if pending: return 2
+		if room: flags=8
+	if publications: flags=flags|4
+	if messages: flags=flags|16
+	return flags
+
+// Requests follow a successful effect only. 1 reset, 2 drain the previous
+// packet, 4 take, 8 reoffer, 16 events, 32 snapshot end, 64 publish,
+// 128 return the failure without publishing a partial batch.
+@export_abi
+pub fn gw_batch(flags, completed: u32, failed: bool) -> u32:
+	if failed: return 128
+	for bit in 0..<6:
+		let request: u32=1<<bit
+		if request>completed and (flags&request)!=0: return request
+	return 64
+
+@export_abi
+pub fn gw_retain(waiting, offered: Slice[u8]) -> bool:
+	facets fuel
+	return base_compare(a: waiting, b: offered)!=0
+
+@export_abi
+pub fn gw_message(header: bool, lost: u64, message: bool) -> u8:
+	if header:
+		if lost!=0: return 2
+		return 0
+	if message: return 1
+	return 0
+
+// Caller supplies storage for each reservation: packet, map entry,
+// rejection payload or final output. No packet is published when empty.
+@export_abi
+pub fn gw_room(which, used, n: u32) -> u64:
+	if which==0:
+		if n==0: return 0
+		return 65536
+	if which==1: return as_u64(used)+8+as_u64(n)
+	if which==2: return 17
+	if which==3 and n!=0: return as_u64(used)
+	return 0
+
+@export_abi
+pub fn gw_commit(kind: u8, flags: u32) -> u8:
+	if (flags&3)!=0: return 4
+	return kind
+
+// A failed publication read violates the caller's live-reader contract.
+// The adapter translates this refusal to the original panic.
+@export_abi
+pub fn gw_reader(edit dst: Slice[u8], failed: bool) -> u32:
+	facets fuel
+	if not failed: return 0
+	return gd_copy(edit dst:, at: 0, src: b"a live publication reader")
+
+// A manifest omission is exactly one canonical String. High word is
+// the error offset, low word selects End, length, UTF-8 or trailing data.
+@export_abi
+pub fn gw_omit(src: Slice[u8]) -> u64:
+	facets fuel
+	var r=gd_reader()
+	let size=gd_blob(edit r:, src:, text: true)
+	if r.code==1: return (as_u64(r.at)<<32)+1
+	if r.why==2: return 2
+	if r.why==4: return 3
+	if r.pos!=src.len: return (as_u64(r.pos)<<32)+4
+	return 0

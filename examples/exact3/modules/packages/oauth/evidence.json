@@ -1,0 +1,148 @@
+{
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "setup": [
+    "rustc --version",
+    "cargo tree --offline",
+    "cargo run --offline --locked --quiet -p exact-pkg-oauth --example vectors"
+  ],
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "compiler_sha256": "eef968f6c544805048be16bf42d0bb0e38aef63bc918c52cd56539f281a60e2e",
+  "source_sha256": "11ba2eec74a27cd49dbb41f1209e282a69676d5b223f512af88020cecc3ed983",
+  "rung2": {
+    "vectors": 152,
+    "private": 9,
+    "sha256": "95416e0e5b315ceb820e6430fbae0c7ee868f72aa95d706ecaee74aaf202e999",
+    "commands": [
+      "$LASER test $SCRATCH/oauth/replay.lsrk --json",
+      "$LASER test $SCRATCH/oauth/mutant.lsrk --json",
+      "$LASER test $SCRATCH/oauth/mutant.lsrk --json",
+      "$LASER test $SCRATCH/oauth/mutant.lsrk --json",
+      "$LASER test $SCRATCH/oauth/mutant.lsrk --json",
+      "$LASER test $SCRATCH/oauth/mutant.lsrk --json",
+      "$LASER test $SCRATCH/oauth/mutant.lsrk --json",
+      "$LASER test $SCRATCH/oauth/mutant.lsrk --json",
+      "$LASER test $SCRATCH/oauth/mutant.lsrk --json",
+      "$LASER test $SCRATCH/oauth/mutant.lsrk --json",
+      "$LASER test $SCRATCH/oauth/mutant.lsrk --json",
+      "$LASER test $SCRATCH/oauth/mutant.lsrk --json",
+      "$LASER test $SCRATCH/oauth/mutant.lsrk --json",
+      "$LASER test $SCRATCH/oauth/mutant.lsrk --json",
+      "$LASER test $SCRATCH/oauth/mutant.lsrk --json",
+      "$LASER test $SCRATCH/oauth/mutant.lsrk --json",
+      "$LASER test $SCRATCH/oauth/mutant.lsrk --json",
+      "$LASER test $SCRATCH/oauth/mutant.lsrk --json",
+      "$LASER test $SCRATCH/oauth/mutant.lsrk --json",
+      "$LASER test $SCRATCH/oauth/mutant.lsrk --json",
+      "$LASER test $SCRATCH/oauth/mutant.lsrk --json",
+      "$LASER test $SCRATCH/oauth/mutant.lsrk --json",
+      "$LASER test $SCRATCH/oauth/mutant.lsrk --json",
+      "$LASER test $SCRATCH/oauth/mutant.lsrk --json",
+      "$LASER test $SCRATCH/oauth/mutant.lsrk --json",
+      "$LASER test $SCRATCH/oauth/mutant.lsrk --json",
+      "$LASER test $SCRATCH/oauth/mutant.lsrk --json",
+      "$LASER test $SCRATCH/oauth/mutant.lsrk --json",
+      "$LASER test $SCRATCH/oauth/mutant.lsrk --json",
+      "$LASER test $SCRATCH/oauth/mutant.lsrk --json",
+      "$LASER test $SCRATCH/oauth/mutant.lsrk --json"
+    ],
+    "refused": [
+      "verifier.len<43|verifier.len<=43",
+      "verifier.len>128|verifier.len>=128",
+      "if c==61: continue|if c==61: return -2",
+      "if bits>0:|if bits>2:",
+      "return diff==0|return diff!=0",
+      "if n==0: return -1|if n==0: return -2",
+      "lan or local|lan and local",
+      "if oa_reserved(key):|if not oa_reserved(key):",
+      "if endpoint[i]==35:|if endpoint[i]==36:",
+      "if not known: return 1|if not known: return 3",
+      "if required and (not supplied|if not required and (not supplied",
+      "if a<=0: return -3|if a<0: return -3",
+      "if not oa_audience|if oa_audience",
+      "if has_nonce and|if not has_nonce and",
+      "return now>exp+leeway|return now>=exp+leeway",
+      "now/1000+3600|now/1000+3601",
+      "if not refresh: return oa_text|if refresh: return oa_text",
+      "if state[2]!=login: return 2|if state[2]==login: return 2",
+      "flight[0]!=session|flight[0]==session",
+      "if flight[1]<generation:|if flight[1]<=generation:",
+      "state[0]!=flight[4]|state[0]==flight[4]",
+      "if authority!=1: return 4|if authority!=1: return 5",
+      "if completed==4 and|if completed==3 and",
+      "state[2]=state[2]+%1|state[2]=state[2]+%2",
+      "current>observed|current>=observed",
+      "state[6]>=generation|state[6]>generation",
+      "if configured and refresh: return 1|if configured and refresh: return 2",
+      "if flag and state[2]==0|if flag and state[2]!=0",
+      "if present: p=oa_put|if not present: p=oa_put",
+      "if op==1 and cmp==0: inserted=true|if op==1 and cmp!=0: inserted=true"
+    ],
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "passed": 161
+  },
+  "rung1": {
+    "commands": [
+      "$LASER verify $SCRATCH/oauth/port.lsrk --lean --target=native64 --json",
+      "$LASER build $SCRATCH/oauth/port.lsrk --target=native64 --lean --release --emit-abi $SCRATCH/oauth --static-lib $SCRATCH/oauth/libport.a",
+      "$LASER verify $SCRATCH/oauth/port.lsrk --lean --target=wasm32 --json",
+      "$LASER build $SCRATCH/oauth/replay.lsrk --target=wasm32 --lean --release -o replay.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+      "node $CRATE/oracle/wasm.js replay.wasm"
+    ],
+    "native64": {
+      "approved": 925,
+      "residual": 460
+    },
+    "wasm32": {
+      "approved": 925,
+      "residual": 460
+    },
+    "wasm_tests": 161
+  },
+  "rung3": {
+    "commands": [
+      "cargo test --offline --locked --lib -p exact-pkg-oauth",
+      "cargo test --offline --locked --lib -p exact-module-registry"
+    ],
+    "tests": {
+      "tests.rs": "f1c01b38a01fe85a140d4c279c50e637a7ce09f54fca42599f130aaf9ca58bdd"
+    },
+    "adapter": {
+      "native.rs": "962b72384dd3880087b7076ab1ec53b3e787007880aacb7908b49049b229585b",
+      "lib.rs": "e8ce467981a0018363a0131ff0a3a0eb1d8078bad84e3eadebc9acc0de3e1c2e",
+      "store.rs": "68031f8f0dc6a9565a357968116e83724a0d3178102a47f48cb232c3caa8beec"
+    },
+    "crate": [
+      "tests::seeded_refuses_rfc9207_mismatch_expired_token_without_date_and_premature_logout",
+      "tests::pkce_rfc7636_vector_oauth_flow_refresh_and_ts_codegen",
+      "tests::regression_authorize_encodes_query_blocks_reserved_overrides_handles_fragments_and_clears_tokens_on_revoke_err",
+      "tests::seeded_account_switch_401_retry_rejects_session_changed_and_signed_out",
+      "tests::oauth_csprng_pkce_epoch_fencing_revocation_origin_and_queue_cancel_no_deadlock",
+      "tests::seeded_oauth_refuses_ungranted_issuer_origin",
+      "tests::seeded_refresh_flight_is_bound_to_its_session_and_redacts_its_token",
+      "tests::seeded_sign_out_end_session_validates_origin_carries_hint_and_state_after_revocation",
+      "tests::native_oauth_host_matches_l1_parity_coalesces_refresh_redacts_debug_and_isolates_sessions"
+    ],
+    "crate_passed": 9,
+    "crate_ignored": [],
+    "dependent": [
+      "tests::e10_third_party_sdk_embed_closure_and_active_prewarm_deferral",
+      "tests::optional_answer_uses_the_doors_null_or_bare_value_shape",
+      "tests::unknown_declaration_entry_refuses_before_writing",
+      "tests::seeded_declaration_drift_refuses_mutated_operation_result",
+      "tests::exported_declarations_match_all_13_schemas_without_drift",
+      "tests::e14_beta_13_capability_app_per_artifact_containment_and_toolchain_manifest",
+      "tests::seeded_rfc_properties_release_scan_and_l1_serialized_vs_native_overhead",
+      "tests::full_beta_13_package_roster_validates_generates_and_builds_pure_host_support_table",
+      "tests::declaration_drift_detects_bounds_stream_items_windows_and_view_fields",
+      "tests::e13_app_local_composition_drive_scoped_secrets_and_live_swift6_interface"
+    ],
+    "dependent_passed": 10,
+    "dependent_ignored": []
+  }
+}

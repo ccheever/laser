@@ -1,5 +1,9 @@
 import re, os, subprocess, pathlib
 cases = [
+    ("r.has_fields=false","r.has_fields=true","identity"),
+    ("return r.fields^1","return r.fields","identity"),
+    ("if m.event>=65: return 65","if m.event>=65: return 0","payload_mode"),
+    ("tag: 4, released: false, event: 0","tag: 0, released: false, event: 0","payload_mode"),
     ("live[as_u32(m.event)]=1","live[as_u32(m.event)]=0","slots"),
     ("intensity:, sharpness:","intensity: sharpness, sharpness:","abi"),
     ("suffix: b\" exceeds the record","suffix: b\" exceeds a record","abi"),
@@ -68,6 +72,15 @@ for old,new,test in cases:
 # These checks rely on entire recorded input sequences.
 vectors = pathlib.Path("vectors.lsrk").read_text()
 for old,new in [
+    ("for i in 8..<text.len:", "for i in 9..<text.len:"),
+    ("if tag==2: limit=", "if tag>=2: limit="),
+    ("nx>=-1.0", "nx>-1.0"),
+    ("nx<=1.0", "nx<1.0"),
+    ("ny>=-1.0", "ny>-1.0"),
+    ("ny<=1.0", "ny<1.0"),
+    ("depth>=0.0", "depth>0.0"),
+    ("depth<=1.0", "depth<1.0"),
+    ("gh_finite(v:) and v>=0.0", "v>=0.0"),
     ("pixels[4*i+2]=r","pixels[4*i+2]=0"),
     ("GH_MAX_POST_BYTES: u64=65536","GH_MAX_POST_BYTES: u64=65535"),
     ("if released: q[p+9]=1","if released: q[p+9]=0"),

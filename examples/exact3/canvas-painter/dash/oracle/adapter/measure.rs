@@ -14,12 +14,22 @@ pub(crate) struct Chord {
     pub distance: f32,
     pub piece: u32,
 }
-#[derive(Debug, Default)]
+#[derive(Debug)]
 pub(crate) struct Measured {
     pub pieces: Held<Piece>,
     pub chords: Held<Chord>,
     pub raw: Vec<u32>,
     pub closed: bool,
+}
+impl Default for Measured {
+    fn default() -> Self {
+        Self {
+            pieces: Held::default(),
+            chords: Held::default(),
+            raw: vec![0; 4],
+            closed: false,
+        }
+    }
 }
 impl Measured {
     pub fn length(&self) -> f32 {
@@ -28,8 +38,14 @@ impl Measured {
     pub fn contours(c: Cursor, t: Transform, m: &mut Meter) -> Result<Held<Self>, Exhausted> {
         measured(c, t, m)
     }
-    fn push(&mut self, _: [P; 4], stored: Piece, tol: f32, m: &mut Meter) -> Result<(), Exhausted> {
-        append(self, stored, tol, m)
+    fn push(
+        &mut self,
+        measured: [P; 4],
+        stored: Piece,
+        tol: f32,
+        m: &mut Meter,
+    ) -> Result<bool, Exhausted> {
+        append(self, measured, stored, tol, m)
     }
     pub fn walk(&self, shift: [f64; 2]) -> Walk<'_> {
         Walk {

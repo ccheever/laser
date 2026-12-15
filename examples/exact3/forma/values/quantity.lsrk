@@ -1,0 +1,420 @@
+// Input records are tag, subtree end, scalar, name length, raw length,
+// name and raw text. Tags 9 and 10 end an argument and a call. No AST
+// shape is inferred by the adapter. K decides operator precedence.
+fn forma_qname(s: Slice[u8], at: u32) -> u32:
+	return at+24+s.read_u32_le(at+16)
+
+fn forma_qnext(s: Slice[u8], at: u32) -> u32:
+	return forma_qname(s:, at:)+s.read_u32_le(at+20)
+
+fn forma_qfunc(name: Slice[u8]) -> u32:
+	if name.len==0: return 4
+	return plan_semantics_words(s: name, words: b"calc min max clamp", fold: false)
+
+fn forma_qerror(edit dst: Slice[u8], id: u32, a,b,c,d,e: Slice[u8]) -> u32:
+	let p=forma_vfail(edit dst:, id:, a:, b:, c:)
+	let q=forma_add(edit dst:, pos: p, s: d)
+	return forma_add(edit dst:, pos: q, s: e)
+
+fn forma_qbad(edit dst: Slice[u8], s: Slice[u8], tag: u32, reason: Slice[u8]) -> u32:
+	return forma_face_error(edit dst:, tag:, word: s, reason:)
+
+fn forma_qsize(edit dst: Slice[u8]) -> u32:
+	return forma_face_ask(edit dst:, tag: 8, key: b"this length over base names expands to more than 256 terms: the tokens it names name others more than once")
+
+fn forma_qtyped(edit dst: Slice[u8], tag: u32, bits: u64) -> u32:
+	let p=forma_write(edit dst:, pos: 0, v: 0)
+	let h=forma_write(edit dst:, pos: p, v: tag)
+	let n=forma_write(edit dst:, pos: h, v: as_u32(bits))
+	return forma_write(edit dst:, pos: n, v: as_u32(bits>>32))
+
+fn forma_qreturn(edit dst: Slice[u8], tag: u32, data: Slice[u8]) -> u32:
+	let p=forma_write(edit dst:, pos: 0, v: 0)
+	let n=forma_write(edit dst:, pos: p, v: tag)
+	return forma_add(edit dst:, pos: n, s: data)
+
+fn forma_qinfer(s,x: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if s.len==0 or s.read_u32_le(4)!=s.len: return forma_write(edit dst:, pos: 0, v: 9)
+	let tag=s.read_u32_le(0)
+	let name=s.tail(24).take(s.read_u32_le(16))
+	if tag==4 and forma_face_unit(name)!=0 and (name.len==2 or forma_equal(a: name, b: b"rem")):
+		return forma_write(edit dst:, pos: 0, v: 1)
+	if tag==2: return forma_write(edit dst:, pos: 0, v: 2)
+	if tag==0:
+		if x.len==0: return forma_face_ask(edit dst:, tag: 4, key: name)
+		if x.read_u32_le(0)!=0: return forma_write(edit dst:, pos: 0, v: 1)
+	if tag==6 and forma_qfunc(name)<4:
+		var at: u32=0
+		var i=forma_qnext(s:, at: 0)
+		while i<s.len:
+			let child=s.read_u32_le(i)
+			if child==4: return forma_write(edit dst:, pos: 0, v: 1)
+			if child==0:
+				if at==x.len: return forma_face_ask(edit dst:, tag: 4, key: s.tail(i+24).take(s.read_u32_le(i+16)))
+				if x.read_u32_le(at)!=0: return forma_write(edit dst:, pos: 0, v: 1)
+				at+=8
+			i=forma_qnext(s:, at: i)
+		return forma_write(edit dst:, pos: 0, v: 2)
+	return forma_write(edit dst:, pos: 0, v: 9)
+
+fn forma_qdirect(s,x: Slice[u8], length: bool, edit dst: Slice[u8]) -> u32:
+	if s.len==0 or s.read_u32_le(4)!=s.len:
+		if length: return forma_face_ask(edit dst:, tag: 1, key: b"a length is one value")
+		return forma_face_ask(edit dst:, tag: 1, key: b"a number is one value")
+	let tag=s.read_u32_le(0)
+	let name=s.tail(24).take(s.read_u32_le(16))
+	let bits=s.read_u64_le(8)
+	if tag==0:
+		var at: u32=0
+		if length:
+			if x.len==0: return forma_face_ask(edit dst:, tag: 4, key: name)
+			if x.read_u32_le(0)!=0: return forma_qreturn(edit dst:, tag: 5, data: name)
+			at=8
+		if x.len==at: return forma_face_ask(edit dst:, tag: 3, key: name)
+		let kind=x.read_u32_le(at)
+		if kind==0:
+			if length: return forma_qbad(edit dst:, s: name, tag: 2, reason: b"` is no token, dial or named length")
+			return forma_qbad(edit dst:, s: name, tag: 2, reason: b"` is no token or dial")
+		if kind==1:
+			if length: return forma_qbad(edit dst:, s: name, tag: 1, reason: b"` is a number, not a length")
+			return forma_qtyped(edit dst:, tag: 1, bits: x.read_u64_le(at+8))
+		if kind<=6:
+			if not length: return forma_qbad(edit dst:, s: name, tag: 1, reason: b"` is a length, not a number")
+			return forma_qreturn(edit dst:, tag: kind, data: x.tail(at+8).take(x.read_u32_le(at+4)))
+		if kind==7: return forma_qbad(edit dst:, s: name, tag: 1, reason: b"` is a type token")
+		if kind==8: return forma_qbad(edit dst:, s: name, tag: 1, reason: b"` is a motion token")
+		if kind==9:
+			if length: return forma_qbad(edit dst:, s: name, tag: 1, reason: b"` is a shadow token, not a length")
+			return forma_qbad(edit dst:, s: name, tag: 1, reason: b"` is a shadow token, not a number")
+		if length: return forma_qbad(edit dst:, s: name, tag: 1, reason: b"` is a colour, not a length")
+		return forma_qbad(edit dst:, s: name, tag: 1, reason: b"` is a colour, not a number")
+	if tag>=2 and tag<=4:
+		if tag==2:
+			if not length: return forma_qtyped(edit dst:, tag: 1, bits:)
+			if (bits<<1)==0: return forma_qtyped(edit dst:, tag: 2, bits: 0)
+		if tag==4 and length and (name.len==2 or forma_equal(a: name, b: b"rem")):
+			let unit=forma_face_unit(name)
+			if unit!=0: return forma_qtyped(edit dst:, tag: unit, bits:)
+		var buf: FixedArray[u8,350]=fixed_new()
+		let n=forma_number(bits:, edit dst: buf.as_mut_slice())
+		let number=buf.as_slice().take(n)
+		if tag==2: return forma_qerror(edit dst:, id: 1, a: b"`", b: number, c: b"` is a number; a length says its unit (`", d: number, e: b"px`)")
+		if tag==3:
+			if length: return forma_qbad(edit dst:, s: number, tag: 1, reason: b"%`: a length token is px, `rem`, `em` or a named length, not a percentage")
+			var ratio: FixedArray[u8,350]=fixed_new()
+			let k=forma_number(bits: f64_to_bits(f64_from_bits(bits)/100.0), edit dst: ratio.as_mut_slice())
+			return forma_qerror(edit dst:, id: 1, a: b"`", b: number, c: b"%`: a number token is a number (`", d: ratio.as_slice().take(k), e: b"`)")
+		if length: return forma_qerror(edit dst:, id: 1, a: b"`", b: number, c: name, d: b"`: a length is px, `rem`, `em` or a named length", e: b"")
+		return forma_qerror(edit dst:, id: 1, a: b"`", b: number, c: name, d: b"` is a length, not a number", e: b"")
+	if length:
+		if tag==6:
+			if forma_equal(a: name, b: b"var"): return forma_face_ask(edit dst:, tag: 9, key: b"a token is named bare (`space.row`), not through `var()` (LLP 1121 D3)")
+			return forma_qbad(edit dst:, s: s.tail(forma_qname(s:, at: 0)).take(s.read_u32_le(20)), tag: 1, reason: b"` is not a length")
+		return forma_face_ask(edit dst:, tag: 1, key: b"not a length")
+	return forma_face_ask(edit dst:, tag: 1, key: b"not a number")
+
+// Quantities share the residual layout. A scalar number carries tag 1,
+// a constant length is the empty sum. Keep all scalars as binary64 bits.
+const FORMA_QMIX: u32=0xfffffff0
+const FORMA_QOVER: u32=0xfffffff1
+const FORMA_QBOTH: u32=0xfffffff2
+const FORMA_QMANY: u32=0xfffffff3
+const FORMA_QARITY: u32=0xfffffff4
+const FORMA_QUNFOLDED: u32=0xfffffff5
+
+fn forma_qatoms(q: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if q.len==16: return 0
+	var i: u32=16
+	var count: u32=0
+	while i<q.len:
+		let tag=q.read_u32_le(i+4)
+		if tag!=0: count+=1
+		if tag==1: i+=q.read_u32_le(i)
+		else: i+=16
+	return count
+
+fn forma_qfinite(q: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var i: u32=0
+	while i<q.len:
+		if (q.read_u64_le(i+8)&0x7ff0000000000000)==0x7ff0000000000000: return false
+		if i!=0 and q.read_u32_le(i+4)==1: i+=q.read_u32_le(i)
+		else: i+=16
+	return true
+
+fn forma_qop(q: Slice[u8], op: u32, edit work: Slice[u64], edit tmp: Slice[u8]) -> u32:
+	let b=q.read_u32_le(0)
+	let left=q.read_u32_le(4)
+	let right=q.read_u32_le(b+4)
+	let v=f64_from_bits(q.read_u64_le(8))
+	let w=f64_from_bits(q.read_u64_le(b+8))
+	var value: f64=0.0
+	var kind: u32=0
+	if op==43 or op==45:
+		if left!=right: return FORMA_QMIX
+		if q.len>32:
+			var sign: f64=1.0
+			if op==45: sign= -1.0
+			return forma_rcombine(data: q, op: 4, factor: sign, edit work:, edit dst: tmp)
+		kind=left
+		if op==43: value=v+w
+		else: value=v-w
+	else:
+		if right==0 and left==0: return FORMA_QBOTH
+		if op==47 and right==0:
+			if q.len>32: return FORMA_QOVER
+			return FORMA_QBOTH
+		if q.len>32:
+			if left==1: return forma_rcombine(data: q.tail(b), op: 5, factor: v, edit work:, edit dst: tmp)
+			var scale: u32=5
+			if op==47: scale=6
+			return forma_rcombine(data: q.take(b), op: scale, factor: w, edit work:, edit dst: tmp)
+		if left==1 and right==1: kind=1
+		if op==47: value=v/w
+		else: value=v*w
+	return forma_rhead(edit dst: tmp, pos: 0, size: 16, tag: kind, bits: f64_to_bits(value))
+
+fn forma_qfinish(q: Slice[u8], func: u32, edit work: Slice[u64], edit tmp: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let kind=q.read_u32_le(4)
+	var count: u32=0
+	var i: u32=0
+	var tree=false
+	while i<q.len:
+		if q.read_u32_le(i+4)!=kind: return FORMA_QMIX
+		let n=q.read_u32_le(i)
+		if n!=16: tree=true
+		i+=n
+		count+=1
+	if func==0 or func==4:
+		if count==1: return forma_add(edit dst: tmp, pos: 0, s: q)
+		if func==4: return FORMA_QUNFOLDED
+		return FORMA_QARITY
+	if func==3 and count!=3: return FORMA_QARITY
+	if tree: return forma_rselect(data: q, tag: func+1, edit work:, edit dst: tmp)
+	var value=f64_from_bits(q.read_u64_le(8))
+	if func==3:
+		let mid=f64_from_bits(q.read_u64_le(24))
+		let top=f64_from_bits(q.read_u64_le(40))
+		value=forma_rpick(a: forma_rpick(a: mid, b: top, max: false), b: value, max: true)
+	else:
+		for j in 1..<count:
+			value=forma_rpick(a: value, b: f64_from_bits(q.read_u64_le(16*j+8)), max: func==2)
+	return forma_rhead(edit dst: tmp, pos: 0, size: 16, tag: kind, bits: f64_to_bits(value))
+
+const FORMA_QREL: Slice[u8]=b"the kernel takes only px inside `calc()`, `min()`, `max()` and `clamp()`; use px values"
+
+fn forma_qbase(name: Slice[u8], edit pool: Slice[u8], pos: u32) -> u32:
+	let a=forma_rhead(edit dst: pool, pos:, size: name.len+32, tag: 0, bits: 0)
+	let b=forma_rhead(edit dst: pool, pos: a, size: name.len+16, tag: 1, bits: FORMA_ONE)
+	return forma_add(edit dst: pool, pos: b, s: name)
+
+// A high word of 0xffffffff publishes a request or refusal instead of a
+// quantity. Otherwise it records the first unread callback reply.
+fn forma_qlookup(name,text,x: Slice[u8], at,pos: u32, edit pool: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let done: u64=0xffffffff00000000
+	if at==x.len: return done|as_u64(forma_face_ask(edit dst:, tag: 5, key: name))
+	var next=at+8
+	if x.read_u32_le(at)!=0:
+		return (as_u64(next)<<32)|as_u64(forma_qbase(name:, edit pool:, pos:))
+	if next==x.len: return done|as_u64(forma_face_ask(edit dst:, tag: 3, key: name))
+	let tag=x.read_u32_le(next)
+	let bytes=x.tail(next+8).take(x.read_u32_le(next+4))
+	next+=8+bytes.len
+	if tag==0:
+		return done|as_u64(forma_qerror(edit dst:, id: 2, a: b"`", b: name, c: b"` in `", d: text, e: b"` is no token or dial"))
+	if tag==1 or tag==2:
+		return (as_u64(next)<<32)|as_u64(forma_rhead(edit dst: pool, pos:, size: 16, tag: 2-tag, bits: bytes.read_u64_le(0)))
+	if tag==5:
+		if next==x.len: return done|as_u64(forma_face_ask(edit dst:, tag: 5, key: bytes))
+		next+=8
+		if x.read_u32_le(next-8)!=0: return (as_u64(next)<<32)|as_u64(forma_qbase(name: bytes, edit pool:, pos:))
+	if tag==6:
+		var i: u32=16
+		while i<bytes.len:
+			if bytes.read_u32_le(i+4)==1:
+				let end=i+bytes.read_u32_le(i)
+				var j: u32=16
+				var seen=false
+				while j<i:
+					if bytes.read_u32_le(j+4)==1:
+						if forma_rsame(data: bytes, a: j, b: i, atom: true): seen=true
+						j+=bytes.read_u32_le(j)
+					else: j+=16
+				if not seen:
+					if next==x.len: return done|as_u64(forma_face_ask(edit dst:, tag: 5, key: bytes.tail(i+16).take(end-i-16)))
+					next+=8
+				i=end
+			else: i+=16
+		return (as_u64(next)<<32)|as_u64(forma_add(edit dst: pool, pos:, s: bytes))
+	if tag<=5:
+		let n=forma_qerror(edit dst:, id: 1, a: b"`", b: name, c: b"` in `", d: text, e: b"`: ")
+		return done|as_u64(forma_add(edit dst:, pos: n, s: FORMA_QREL))
+	if tag==7: return done|as_u64(forma_qbad(edit dst:, s: name, tag: 1, reason: b"` is a type token"))
+	if tag==8: return done|as_u64(forma_qbad(edit dst:, s: name, tag: 1, reason: b"` is a motion token"))
+	if tag==9: return done|as_u64(forma_qerror(edit dst:, id: 1, a: b"`", b: name, c: b"` is a shadow token, in `", d: text, e: b"`"))
+	return done|as_u64(forma_qerror(edit dst:, id: 1, a: b"`", b: name, c: b"` is a colour, in `", d: text, e: b"`"))
+
+// A pause retains exactly the active frames, next item, unread reply,
+// pool cursor and frame depth. The caller owns the loan for one expression.
+// A short loan discards this state and restarts with the saved reply tape.
+// Each function frame keeps its item, argument-list start, running sum,
+// running product, pending two operators, aggregate atom count and kind.
+// The result of a child occupies exactly its parent's next operand slot.
+@export_abi
+pub fn forma_quantity_step(op: u32, s,x: Slice[u8], edit f: Slice[u32], edit pool: Slice[u8], edit tmp: Slice[u8], edit work: Slice[u64], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if op==35: return forma_qinfer(s:, x:, edit dst:)
+	let length=op==36
+	if s.len==0 or s.read_u32_le(4)!=s.len or s.read_u32_le(0)!=6: return forma_qdirect(s:, x:, length:, edit dst:)
+	let top=s.tail(24).take(s.read_u32_le(16))
+	if forma_qfunc(top)>=4: return forma_qdirect(s:, x:, length:, edit dst:)
+	if work.len<pool.len/4 or f.len<260: return FORMA_SHORT
+	var i=f[256]
+	var at=f[257]
+	var p=f[258]
+	var d=f[259]
+	while i<s.len:
+		let tag=s.read_u32_le(i)
+		let a=forma_qname(s:, at: i)
+		let name=s.tail(i+24).take(s.read_u32_le(i+16))
+		let bits=s.read_u64_le(i+8)
+		let next=forma_qnext(s:, at: i)
+		if d==0 or (tag==6 and forma_qfunc(name)<=4 and f[d-3]!=1):
+			if d==256: return forma_face_ask(edit dst:, tag: 10, key: b"a value nests at most 32 functions deep")
+			if at==x.len:
+				f[256]=i
+				f[257]=at
+				f[258]=p
+				f[259]=d
+				return forma_face_ask(edit dst:, tag: 11, key: b"")
+			if x.read_u32_le(at)==0:
+				return forma_face_ask(edit dst:, tag: 12, key: b"a chain of tokens naming one another, with the functions their values nest, is at most 512 deep")
+			at+=8
+			if s.read_u32_le(i+4)==next+24:
+				return forma_qbad(edit dst:, s: s.tail(a).take(next-a), tag: 6, reason: b"` is empty")
+			f[d]=i
+			f[d+1]=p
+			f[d+2]=p
+			f[d+3]=p
+			f[d+4]=0
+			f[d+5]=0
+			f[d+6]=0
+			f[d+7]=forma_qfunc(name)
+			d+=8
+			i=next
+			continue
+		let frame=d-8
+		let root=f[frame]
+		let raw=s.tail(forma_qname(s:, at: root)).take(s.read_u32_le(root+20))
+		let product=f[frame+3]
+		let op0=f[frame+5]
+		var operand=p
+		if tag==9 or tag==10 or (tag==8 and (bits==43 or bits==45)):
+			if op0!=1: return forma_qbad(edit dst:, s: raw, tag: 6, reason: b"`: an operand is missing")
+			let sum=f[frame+2]
+			if f[frame+4]!=0:
+				let m=forma_qop(q: pool.tail(sum).take(p-sum), op: f[frame+4], edit work:, edit tmp:)
+				if m==FORMA_QMIX: return forma_qbad(edit dst:, s: raw, tag: 1, reason: b"` adds a length and a number")
+				if m==FORMA_SHORT: return m
+				if forma_qatoms(tmp.take(m))>FORMA_ATOMS: return forma_qsize(edit dst:)
+				p=forma_add(edit dst: pool, pos: sum, s: tmp.take(m))
+				if p==FORMA_SHORT: return p
+			if tag==8:
+				f[frame+4]=as_u32(bits)
+				f[frame+5]=0
+				f[frame+3]=p
+				i=next
+				continue
+			if not forma_qfinite(pool.tail(sum).take(p-sum)): return forma_qbad(edit dst:, s: raw, tag: 1, reason: b"` does not fold to a finite value")
+			let count=f[frame+6]+forma_qatoms(pool.tail(sum).take(p-sum))
+			if count>FORMA_ATOMS: return forma_qsize(edit dst:)
+			if tag==9:
+				f[frame+2]=p
+				f[frame+3]=p
+				f[frame+4]=0
+				f[frame+5]=0
+				f[frame+6]=count
+				i=next
+				continue
+			let kind=f[frame+7]
+			operand=f[frame+1]
+			let size=forma_qfinish(q: pool.tail(operand).take(p-operand), func: kind, edit work:, edit tmp:)
+			if size==FORMA_QMIX: return forma_qbad(edit dst:, s: raw, tag: 1, reason: b"` mixes a length and a number")
+			if size==FORMA_QARITY:
+				if kind==0: return forma_qbad(edit dst:, s: raw, tag: 6, reason: b"`: `calc()` takes one expression")
+				return forma_qbad(edit dst:, s: raw, tag: 6, reason: b"`: `clamp()` takes three values")
+			if size==FORMA_QUNFOLDED: return forma_qbad(edit dst:, s: raw, tag: 1, reason: b"` is not folded")
+			if size==FORMA_SHORT: return size
+			if forma_qatoms(tmp.take(size))>FORMA_ATOMS: return forma_qsize(edit dst:)
+			if at==x.len:
+				// Final addition is already committed to the argument.
+				// Re-check the result on resume without adding it twice.
+				f[frame+4]=0
+				f[256]=i
+				f[257]=at
+				f[258]=p
+				f[259]=d
+				return forma_face_ask(edit dst:, tag: 13, key: b"")
+			at+=8
+			p=forma_add(edit dst: pool, pos: operand, s: tmp.take(size))
+			if p==FORMA_SHORT: return p
+			d-=8
+			if d==0:
+				let number=pool[4]==1
+				if number and length: return forma_qbad(edit dst:, s: raw, tag: 1, reason: b"` is a number; a length's function folds to px")
+				if not number and not length: return forma_qbad(edit dst:, s: raw, tag: 1, reason: b"` is a length, not a number")
+				if number: return forma_qreturn(edit dst:, tag: 1, data: pool.tail(8).take(8))
+				if size==16: return forma_qreturn(edit dst:, tag: 2, data: pool.tail(8).take(8))
+				if forma_rsimple(pool.take(p)) and pool[20]==1: return forma_qreturn(edit dst:, tag: 5, data: pool.tail(32).take(p-32))
+				return forma_qreturn(edit dst:, tag: 6, data: pool.take(p))
+		else if tag==7 or (tag==8 and bits==42):
+			if op0!=1: return forma_qbad(edit dst:, s: raw, tag: 6, reason: b"`: an operand is missing")
+			if tag==7: f[frame+5]=47
+			else: f[frame+5]=42
+			i=next
+			continue
+		else:
+			if op0==1: return forma_qbad(edit dst:, s: raw, tag: 6, reason: b"`: two operands need an operator between them")
+			if tag==2: p=forma_rhead(edit dst: pool, pos: p, size: 16, tag: 1, bits:)
+			else if tag==4:
+				if forma_equal(a: name, b: b"px"):
+					p=forma_rhead(edit dst: pool, pos: p, size: 16, tag: 0, bits:)
+				else if forma_equal(a: name, b: b"rem") or forma_equal(a: name, b: b"em"):
+					return forma_qerror(edit dst:, id: 1, a: b"`", b: raw, c: b"`: ", d: FORMA_QREL, e: b"")
+				else:
+					var buf: FixedArray[u8,350]=fixed_new()
+					let k=forma_number(bits:, edit dst: buf.as_mut_slice())
+					let r=forma_qerror(edit dst:, id: 1, a: b"`", b: buf.as_slice().take(k), c: name, d: b"` in `", e: raw)
+					return forma_add(edit dst:, pos: r, s: b"`: a length is px here")
+			else if tag==0:
+				let status=forma_qlookup(name:, text: raw, x:, at:, pos: p, edit pool:, edit dst:)
+				if as_u32(status>>32)==FORMA_SHORT:
+					f[256]=i
+					f[257]=at
+					f[258]=p
+					f[259]=d
+					return as_u32(status)
+				at=as_u32(status>>32)
+				p=as_u32(status)
+			else if tag==3: return forma_qbad(edit dst:, s: raw, tag: 1, reason: b"`: a percentage has no px at build")
+			else: return forma_qbad(edit dst:, s: raw, tag: 6, reason: b"` is not a calculation")
+		if p==FORMA_SHORT: return p
+		let parent=d-8
+		let at_product=f[parent+3]
+		let origin=f[parent]
+		let context=s.tail(forma_qname(s:, at: origin)).take(s.read_u32_le(origin+20))
+		if operand!=at_product:
+			let n=forma_qop(q: pool.tail(at_product).take(p-at_product), op: f[parent+5], edit work:, edit tmp:)
+			if n==FORMA_QOVER: return forma_qbad(edit dst:, s: context, tag: 1, reason: b"`: a number over a length is no length")
+			if n==FORMA_QBOTH: return forma_qbad(edit dst:, s: context, tag: 1, reason: b"`: a length times or over a length is no length")
+			if n==FORMA_SHORT: return n
+			p=forma_add(edit dst: pool, pos: at_product, s: tmp.take(n))
+			if p==FORMA_SHORT: return p
+		if not forma_qfinite(pool.tail(at_product).take(p-at_product)): return forma_qbad(edit dst:, s: context, tag: 1, reason: b"` does not fold to a finite value")
+		f[parent+5]=1
+		i=next
+	return FORMA_SHORT

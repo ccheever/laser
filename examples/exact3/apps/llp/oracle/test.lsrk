@@ -1,0 +1,158 @@
+fn llp_numcase(s: Slice[u8],len,count,hash: u32) -> bool:
+	facets no_gc, fuel
+	var keys: FixedArray[u32,128]=fixed_new()
+	let v=llp_number(s:,edit keys: keys.as_mut_slice())
+	if as_u32(v>>32)!=len or as_u32(v)!=count: return false
+	var h: u32=0
+	for i in 0..<count:
+		h=h*%31+%keys[i]
+	return h==hash
+
+fn llp_entrycase(name,s,expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var keys: FixedArray[u32,128]=fixed_new()
+	var b: FixedArray[u8,2048]=fixed_new()
+	let n=llp_entry(name:,s:,edit keys: keys.as_mut_slice(),edit b: b.as_mut_slice())
+	return llp_eq(s: b.as_slice().take(n),t: expected)
+
+fn llp_blockcase(s,expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var widths: FixedArray[u32,128]=fixed_new()
+	var b: FixedArray[u8,2048]=fixed_new()
+	let n=llp_blocks(tag: 84,label: b"",s:,edit widths: widths.as_mut_slice(),edit b: b.as_mut_slice())
+	return llp_eq(s: b.as_slice().take(n),t: expected)
+
+fn llp_rowcase(id,number,title,path,kind,status: Slice[u8],depth: u32,current: bool,body,filter,expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var b: FixedArray[u8,1024]=fixed_new()
+	let rank=llp_rank(number:,title:,body:,filter:)
+	if rank==0xffffffffffffffff: return false
+	let n=llp_result(id:,number:,title:,path:,kind:,status:,depth:,current:,rank:,edit b: b.as_mut_slice())
+	return llp_eq(s: b.as_slice().take(n),t: expected)
+
+fn llp_indexcase(rows: Slice[u8],total,shown: u32,expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var b: FixedArray[u8,2048]=fixed_new()
+	let n=llp_results(root: b"fixtures",total:,shown:,rows:,edit b: b.as_mut_slice())
+	return llp_eq(s: b.as_slice().take(n),t: expected)
+
+fn llp_pagecase(path,number,title,kind,status,blocks,outline,marks,links,prev,next: Slice[u8],hits: u32,expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var b: FixedArray[u8,4096]=fixed_new()
+	let n=llp_page(path:,number:,title:,kind:,status:,blocks:,outline:,marks:,links:,prev:,next:,hits:,edit b: b.as_mut_slice())
+	return llp_eq(s: b.as_slice().take(n),t: expected)
+
+pub fn test_llp_cache() -> bool:
+	var b: FixedArray[u8,6]=fixed_new()
+	if llp_remember(key: b"abc",edit b: b.as_mut_slice()): return false
+	if not llp_remember(key: b"ab",edit b: b.as_mut_slice()): return false
+	if llp_locate(paths: b.as_slice(),key: b"ab")!=0: return false
+	if llp_locate(paths: b.as_slice(),key: b"a")!=0x500000001: return false
+	return llp_locate(paths: b.as_slice().take(5),key: b"ab")==0xffffffffffffffff
+
+fn llp_errorcase(path: Slice[u8],missing: bool,expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var b: FixedArray[u8,256]=fixed_new()
+	let n=llp_error(path:,missing:,edit b: b.as_mut_slice())
+	return llp_eq(s: b.as_slice().take(n),t: expected)
+
+fn llp_limit(expected: u32) -> bool:
+	var ranks: FixedArray[u64,121]=fixed_new()
+	var order: FixedArray[u32,121]=fixed_new()
+	let n=llp_index(rank: ranks.as_slice(),edit order: order.as_mut_slice())
+	return n==expected and order[n-1]==n-1
+
+fn llp_tablecase(expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var widths: FixedArray[u32,8]=fixed_new()
+	var b: FixedArray[u8,512]=fixed_new()
+	let n=llp_blocks(tag: 65,label: b"",s: b"A\x00B\x00\nlong\x002\x00\n",edit widths: widths.as_mut_slice(),edit b: b.as_mut_slice())
+	return llp_eq(s: b.as_slice().take(n),t: expected)
+
+pub fn test_llp_directory() -> bool:
+	if llp_directory(step: 0,result: 0,name: b"",cancel: false)!=1: return false
+	if llp_directory(step: 1,result: 1,name: b"",cancel: false)!=2: return false
+	if llp_directory(step: 1,result: 2,name: b"",cancel: false)!=8: return false
+	if llp_directory(step: 2,result: 2,name: b"",cancel: false)!=2: return false
+	if llp_directory(step: 2,result: 1,name: b"",cancel: false)!=3: return false
+	if llp_directory(step: 3,result: 1,name: b"AGENTS.md",cancel: false)!=2: return false
+	if llp_directory(step: 3,result: 1,name: b"\xff.md",cancel: false)!=2: return false
+	if llp_directory(step: 3,result: 2,name: b"x.md",cancel: false)!=2: return false
+	if llp_directory(step: 3,result: 1,name: b"x.md",cancel: false)!=4: return false
+	if llp_directory(step: 4,result: 1,name: b"",cancel: false)!=5: return false
+	if llp_directory(step: 4,result: 2,name: b"",cancel: false)!=6: return false
+	if llp_directory(step: 5,result: 1,name: b"",cancel: false)!=2: return false
+	if llp_directory(step: 6,result: 1,name: b"",cancel: false)!=2: return false
+	if llp_directory(step: 2,result: 0,name: b"",cancel: false)!=7: return false
+	if llp_directory(step: 7,result: 1,name: b"",cancel: false)!=8: return false
+	if llp_directory(step: 1,result: 2,name: b"",cancel: true)!=10: return false
+	if llp_directory(step: 1,result: 1,name: b"",cancel: true)!=9: return false
+	if llp_directory(step: 4,result: 1,name: b"",cancel: true)!=9: return false
+	if llp_directory(step: 9,result: 1,name: b"",cancel: false)!=10: return false
+	if llp_root(found: false,parent: false)!=0: return false
+	if llp_root(found: false,parent: true)!=2: return false
+	return llp_root(found: true,parent: false)==1
+
+pub fn test_llp_sort_credit() -> bool:
+	var keys: FixedArray[u32,5]=fixed_new()
+	var index: FixedArray[u32,20]=fixed_new()
+	var small: FixedArray[u32,3]=fixed_new()
+	var order: FixedArray[u32,5]=fixed_new()
+	var names: FixedArray[u8,5]=fixed_new()
+	var key: FixedArray[u32,2]=fixed_new()
+	key[0]=1
+	key[1]=2
+	if llp_append(name: b"x",key: key.as_slice(),rp: 0,kp: 0xffffffff,np: 0,edit row: index.as_mut_slice(),edit keys: keys.as_mut_slice(),edit names: names.as_mut_slice()): return false
+	if llp_append(name: b"x",key: key.as_slice(),rp: 0,kp: 0,np: 0,edit row: small.as_mut_slice(),edit keys: keys.as_mut_slice(),edit names: names.as_mut_slice()): return false
+	if not llp_append(name: b"z",key: key.as_slice().take(0),rp: 0,kp: 0,np: 0,edit row: index.as_mut_slice(),edit keys: keys.as_mut_slice(),edit names: names.as_mut_slice()): return false
+	if not llp_append(name: b"0",key: key.as_slice(),rp: 4,kp: 0,np: 1,edit row: index.as_mut_slice(),edit keys: keys.as_mut_slice(),edit names: names.as_mut_slice()): return false
+	if not llp_append(name: b"b",key: key.as_slice().take(1),rp: 8,kp: 2,np: 2,edit row: index.as_mut_slice(),edit keys: keys.as_mut_slice(),edit names: names.as_mut_slice()): return false
+	if not llp_append(name: b"a",key: key.as_slice().take(1),rp: 12,kp: 3,np: 3,edit row: index.as_mut_slice(),edit keys: keys.as_mut_slice(),edit names: names.as_mut_slice()): return false
+	if not llp_append(name: b"a",key: key.as_slice().take(1),rp: 16,kp: 4,np: 4,edit row: index.as_mut_slice(),edit keys: keys.as_mut_slice(),edit names: names.as_mut_slice()): return false
+	if llp_order(index: index.as_slice(),keys: keys.as_slice(),names: names.as_slice(),edit order: small.as_mut_slice()): return false
+	if not llp_order(index: index.as_slice(),keys: keys.as_slice(),names: names.as_slice(),edit order: order.as_mut_slice()): return false
+	return order[0]==3 and order[1]==4 and order[2]==2 and order[3]==1 and order[4]==0
+
+pub fn test_llp_request_order() -> bool:
+	if llp_request(op: 2,step: 0,file: false,has_entries: false,ok: true,cancel: false)!=1: return false
+	if llp_request(op: 2,step: 1,file: true,has_entries: false,ok: true,cancel: false)!=4: return false
+	if llp_request(op: 2,step: 4,file: true,has_entries: false,ok: false,cancel: false)!=8: return false
+	if llp_request(op: 2,step: 4,file: true,has_entries: false,ok: true,cancel: false)!=2: return false
+	if llp_request(op: 2,step: 2,file: true,has_entries: false,ok: true,cancel: false)!=3: return false
+	if llp_request(op: 2,step: 3,file: true,has_entries: false,ok: true,cancel: false)!=6: return false
+	if llp_request(op: 2,step: 3,file: false,has_entries: false,ok: true,cancel: false)!=7: return false
+	if llp_request(op: 2,step: 3,file: false,has_entries: true,ok: true,cancel: false)!=4: return false
+	if llp_request(op: 3,step: 3,file: false,has_entries: true,ok: true,cancel: false)!=5: return false
+	if llp_request(op: 3,step: 3,file: false,has_entries: true,ok: true,cancel: true)!=9: return false
+	if llp_parent(directory: false,has_parent: false)!=2: return false
+	if llp_parent(directory: false,has_parent: true)!=1: return false
+	if llp_parent(directory: true,has_parent: true)!=0: return false
+	if llp_probe(href: b"",hit: false,checked: false,file: false)!=0: return false
+	if llp_probe(href: b"#x",hit: false,checked: false,file: false)!=1: return false
+	if llp_probe(href: b"../x#f",hit: true,checked: false,file: false)!=2: return false
+	if llp_probe(href: b"x",hit: false,checked: false,file: false)!=3: return false
+	if llp_probe(href: b"x",hit: false,checked: true,file: true)!=4: return false
+	return llp_probe(href: b"x",hit: false,checked: true,file: false)==1
+
+fn llp_startcase(src,expected: Slice[u8]) -> bool:
+	var b: FixedArray[u8,128]=fixed_new()
+	let n=llp_start(src:,path: b"/books",edit b: b.as_mut_slice())
+	return llp_eq(s: b.as_slice().take(n),t: expected)
+
+pub fn test_llp_frontiers() -> bool:
+	if llp_count(s: b"\xff",q: b"a")!=0xffffffff: return false
+	if llp_count(s: b"z",q: b"\xff")!=0xffffffff: return false
+	if not llp_scan(s: b"abcdef.md"): return false
+	var rank: FixedArray[u64,4]=fixed_new()
+	rank[0]=0x300000001
+	rank[1]=0xffffffffffffffff
+	rank[2]=0x100000001
+	rank[3]=0x200000001
+	var order: FixedArray[u32,4]=fixed_new()
+	if llp_index(rank: rank.as_slice(),edit order: order.as_mut_slice())!=3: return false
+	if order[0]!=2 or order[1]!=3 or order[2]!=0: return false
+	var keys: FixedArray[u32,2]=fixed_new()
+	var empty: FixedArray[u32,1]=fixed_new()
+	var names: FixedArray[u8,2]=fixed_new()
+	if not llp_append(name: b"x",key: empty.as_slice().take(0),rp: 0,kp: 2,np: 1,edit row: order.as_mut_slice(),edit keys: keys.as_mut_slice(),edit names: names.as_mut_slice()): return false
+	return not llp_append(name: b"ab",key: empty.as_slice().take(0),rp: 0,kp: 2,np: 1,edit row: order.as_mut_slice(),edit keys: keys.as_mut_slice(),edit names: names.as_mut_slice())

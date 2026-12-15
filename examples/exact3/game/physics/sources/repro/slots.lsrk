@@ -1,0 +1,6 @@
+// A saved PagedMap entry carries the registered value codec.
+record PsPageSchema:
+	key: u32
+	skip: fn(u32) -> u32
+pub fn ps_skip(schema: PsPageSchema, cursor: u32) -> u32:
+	return schema.skip(cursor)

@@ -6,3 +6,270 @@ pub fn ha_provider(s: Slice[u8]) -> u32:
 	if base_compare(a: s, b: b"anthropic")==0: return 2
 	if base_compare(a: s, b: b"openai")==0: return 3
 	return 0
+
+@export_abi
+pub fn ha_name(id: u32,edit b: Slice[u8]) -> u32:
+	var w=HaWriter(pos: 0,failed: false)
+	if id==1:
+		let _=ha_raw(edit b:, edit w:, s: b"OPENROUTER_API_KEY")
+	else if id==2:
+		let _=ha_raw(edit b:, edit w:, s: b"ANTHROPIC_API_KEY")
+	else if id==3:
+		let _=ha_raw(edit b:, edit w:, s: b"OPENAI_API_KEY")
+	else if id==4:
+		let _=ha_raw(edit b:, edit w:, s: b"OLLAMA_HOST")
+	if w.failed: return 0
+	return w.pos
+
+@export_abi
+pub fn ha_dir(home: Slice[u8], edit b: Slice[u8]) -> u32:
+	if home.len==0: return 0
+	var w=HaWriter(pos: 0,failed: false)
+	let _=ha_raw(edit b:, edit w:, s: home)
+	if home[home.len-1]!=47:
+		let _=ha_tag(edit b:, edit w:, v: 47)
+	let _=ha_raw(edit b:, edit w:, s: b".config/exact-harness")
+	if w.failed: return 0
+	return w.pos
+
+fn ha_match(line,key: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var a=ha_left(s: line, start: 0, end: line.len)
+	if a==line.len or line[a]==35: return 0
+	if ha_starts(s: line, a:, z: line.len, t: b"export "): a+=7
+	let eq=ha_until(s: line, start: a, c: 61)
+	if eq==line.len: return 0
+	a=ha_left(s: line, start: a, end: eq)
+	let z=ha_right(s: line, start: a, end: eq)
+	if ha_eq(s: line.tail(a).take(z-a), t: key): return eq+1
+	return 0
+
+@export_abi
+pub fn ha_trim(s: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let a=ha_left(s:, start: 0, end: s.len)
+	return (as_u64(a)<<32)|as_u64(ha_right(s:, start: a, end: s.len))
+
+@export_abi
+pub fn ha_keys(file,name,env: Slice[u8], edit b: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if base_validate(file)!=as_u64(file.len) or base_validate(env)!=as_u64(env.len): return 0xffffffff
+	var w=HaWriter(pos: 0,failed: false)
+	let range=ha_trim(s: env)
+	if as_u32(range>>32)<as_u32(range):
+		let _=ha_raw(edit b:, edit w:, s: env.tail(as_u32(range>>32)).take(as_u32(range)-as_u32(range>>32)))
+	else:
+		var i: u32=0
+		var left: u32=0
+		var right: u32=0
+		while i<file.len:
+			let end=ha_until(s: file, start: i, c: 10)
+			let p=ha_match(line: file.tail(i).take(end-i), key: name)
+			if p!=0:
+				var a=ha_left(s: file, start: i+p, end:)
+				var z=ha_right(s: file, start: a, end:)
+				while a<z:
+					if file[a]!=34 and file[a]!=39: break
+					a+=1
+				while z>a:
+					if file[z-1]!=34 and file[z-1]!=39: break
+					z-=1
+				a=ha_left(s: file, start: a, end: z)
+				z=ha_right(s: file, start: a, end: z)
+				if z>a:
+					left=a
+					right=z
+			i=end+1
+		let _=ha_raw(edit b:, edit w:, s: file.tail(left).take(right-left))
+	if w.failed: return 0xffffffff
+	return w.pos
+
+@export_abi
+pub fn ha_write(file,name,value: Slice[u8], edit b: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if base_validate(file)!=as_u64(file.len) or base_validate(name)!=as_u64(name.len) or base_validate(value)!=as_u64(value.len): return 0xffffffff
+	var w=HaWriter(pos: 0,failed: false)
+	var placed=false
+	var i: u32=0
+	while i<file.len:
+		let end=ha_until(s: file, start: i, c: 10)
+		var z=end
+		if end<file.len and z>i and file[z-1]==13: z-=1
+		let line=file.tail(i).take(z-i)
+		if ha_match(line:, key: name)==0:
+			let _=ha_raw(edit b:, edit w:, s: line)
+			let _=ha_tag(edit b:, edit w:, v: 10)
+		else if not placed and value.len!=0:
+			let _=ha_raw(edit b:, edit w:, s: name)
+			let _=ha_tag(edit b:, edit w:, v: 61)
+			let _=ha_raw(edit b:, edit w:, s: value)
+			let _=ha_tag(edit b:, edit w:, v: 10)
+			placed=true
+		i=end+1
+	if not placed and value.len>0:
+		let _=ha_raw(edit b:, edit w:, s: name)
+		let _=ha_tag(edit b:, edit w:, v: 61)
+		let _=ha_raw(edit b:, edit w:, s: value)
+		let _=ha_tag(edit b:, edit w:, v: 10)
+	if w.failed: return 0xffffffff
+	if w.pos==1: return 0
+	return w.pos
+
+@export_abi
+pub fn ha_secret(key,value: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return value.len>=6 and not ha_eq(s: key, t: b"OLLAMA_HOST")
+
+@export_abi
+pub fn ha_scrub(s,secret: Slice[u8],edit b: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if base_validate(s)!=as_u64(s.len) or base_validate(secret)!=as_u64(secret.len): return 0xffffffff
+	var w=HaWriter(pos: 0,failed: false)
+	var i: u32=0
+	while i<s.len:
+		if secret.len!=0 and ha_starts(s:, a: i, z: s.len, t: secret):
+			let _=ha_raw(edit b:, edit w:, s: b"[redacted]")
+			i+=secret.len
+		else:
+			let _=ha_tag(edit b:, edit w:, v: s[i])
+			i+=1
+	if w.failed: return 0xffffffff
+	return w.pos
+
+// A sorted sequence of length-prefixed UTF-8 key/value pairs. Build a
+// replacement in a fresh loan, then publish the used length on success.
+@export_abi
+pub fn ha_update(data,name,value: Slice[u8], edit b: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if base_validate(name)!=as_u64(name.len) or base_validate(value)!=as_u64(value.len): return 0xffffffff
+	var w=HaWriter(pos: 0,failed: false)
+	var p: u32=0
+	var placed=false
+	while p<data.len:
+		let n=data.read_u32_le(p+1)
+		let v=p+5+n
+		let end=v+5+data.read_u32_le(v+1)
+		let order=base_compare(a: data.tail(p+5).take(n),b: name)
+		if order>=0 and not placed and value.len!=0:
+			let _=ha_str(edit b:, edit w:, s: name)
+			let _=ha_str(edit b:, edit w:, s: value)
+			placed=true
+		if order!=0:
+			let _=ha_raw(edit b:, edit w:, s: data.tail(p).take(end-p))
+		p=end
+	if not placed and value.len!=0:
+		let _=ha_str(edit b:, edit w:, s: name)
+		let _=ha_str(edit b:, edit w:, s: value)
+	if w.failed: return 0xffffffff
+	return w.pos
+
+@export_abi
+pub fn ha_has(data,name: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var p: u32=0
+	while p<data.len:
+		let n=data.read_u32_le(p+1)
+		if ha_eq(s: data.tail(p+5).take(n), t: name): return true
+		let v=p+5+n
+		p=v+5+data.read_u32_le(v+1)
+	return false
+
+@export_abi
+pub fn ha_list(data: Slice[u8], names: bool, edit b: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var w=HaWriter(pos: 0,failed: false)
+	var p: u32=0
+	let _=ha_tag(edit b:, edit w:, v: 4)
+	while p<data.len:
+		let n=data.read_u32_le(p+1)
+		let key=data.tail(p+5).take(n)
+		let v=p+5+n
+		let size=data.read_u32_le(v+1)
+		let value=data.tail(v+5).take(size)
+		if names:
+			let _=ha_str(edit b:, edit w:, s: key)
+		else if ha_secret(key:, value:):
+			let _=ha_str(edit b:, edit w:, s: value)
+		p=v+5+size
+	let _=ha_tag(edit b:, edit w:, v: 0)
+	if w.failed: return 0
+	return w.pos
+
+// Request codes. Call with 0 for load and 10 for persist. The high
+// word is a permission mask. 1 reads the file, 2..5 read provider
+// variables. Directory permission failure is deliberately nonfatal.
+// 11 mkdir, 12 chmod directory, 13 read prior, 14 open/truncate,
+// 15 chmod file, 16 write, 17 close, 18 close on error.
+// 20 done, 21 directory error, 22 write error, 23 cancelled.
+@export_abi
+pub fn ha_key_io(step: u32, disk,unix,ok,cancel: bool) -> u64:
+	if step>=20: return as_u64(step)
+	if cancel:
+		if step==14 and ok: return 19
+		if step==15 or step==16: return 19
+		return 23
+	if step==0:
+		if disk: return 1
+		return 2
+	if step>=1 and step<5: return as_u64(step+1)
+	if step==5: return 20
+	if step==10:
+		if disk: return 11
+		return 20
+	if step==11:
+		if not ok: return 21
+		if unix: return (as_u64(448)<<32)|12
+		return 13
+	if step==12: return 13
+	if step==13: return (as_u64(384)<<32)|14
+	if step==14:
+		if not ok: return 22
+		if unix: return (as_u64(384)<<32)|15
+		return 16
+	if step==15:
+		if not ok: return 18
+		return 16
+	if step==16:
+		if not ok: return 18
+		return 17
+	if step==17: return 20
+	if step==18: return 22
+	return 23
+
+@export_abi
+pub fn ha_key_error(status: u32,path,reason: Slice[u8],edit b: Slice[u8]) -> u32:
+	var w=HaWriter(pos: 0,failed: false)
+	if status==21:
+		let _=ha_raw(edit b:, edit w:, s: b"cannot create ")
+	else if status==22:
+		let _=ha_raw(edit b:, edit w:, s: b"cannot write ")
+	else: return 0
+	let _=ha_raw(edit b:, edit w:, s: path)
+	let _=ha_raw(edit b:, edit w:, s: b": ")
+	let _=ha_raw(edit b:, edit w:, s: reason)
+	if w.failed: return 0
+	return w.pos
+
+// Each key acts on the output of the previous pass in order, even
+// when a later key overlaps an inserted redaction. Lengths refer to
+// records encoded by ha_str. Retry a refusal with two larger loans.
+@export_abi
+pub fn ha_redactions(s,keys: Slice[u8],edit tmp: Slice[u8],edit b: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if base_validate(s)!=as_u64(s.len) or s.len>b.len: return 0xffffffff
+	var n=s.len
+	for i in 0..<s.len:
+		b[i]=s[i]
+	var p: u32=0
+	while p<keys.len:
+		if keys.len-p<5 or keys[p]!=1: return 0xffffffff
+		let len=keys.read_u32_le(p+1)
+		p+=5
+		if len>keys.len-p: return 0xffffffff
+		let next=ha_scrub(s: b.take(n),secret: keys.tail(p).take(len),edit b: tmp)
+		if next==0xffffffff or next>b.len: return 0xffffffff
+		n=next
+		for i in 0..<next:
+			b[i]=tmp[i]
+		p+=len
+	return n

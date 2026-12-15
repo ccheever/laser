@@ -1,0 +1,279 @@
+ls_poll(failed: false, interrupted: false, windows: false, listener: false, wake: false)==0
+ls_poll(failed: false, interrupted: false, windows: false, listener: false, wake: true)==2
+ls_poll(failed: false, interrupted: false, windows: false, listener: true, wake: false)==1
+ls_poll(failed: false, interrupted: false, windows: false, listener: true, wake: true)==2
+ls_host(s: b"127.0.0.1")==0
+ls_host(s: b"::1")==1
+ls_host(s: b"localhost")==2
+ls_host(s: b"LOCALHOST")==3
+ls_host(s: b"0.0.0.0")==3
+ls_host(s: b"203.0.113.5")==3
+ls_host(s: b"")==3
+ls_host(s: b"127.0.0.1.")==3
+ls_host(s: b"::")==3
+ls_host(s: b"localhost\x00")==3
+ls_family(code: 0)==4
+ls_family(code: 1)==6
+ls_family(code: 2)==4
+ls_family(code: 3)==0
+ls_family(code: 7)==0
+ls_family(code: 255)==0
+ls_check_origin(ip: b"\x7f\x00\x00\x01", port: 0, want: b"http://127.0.0.1:0")
+ls_check_origin(ip: b"\x7f\x00\x00\x01", port: 65535, want: b"http://127.0.0.1:65535")
+ls_check_origin(ip: b"\x00\x00\x00\x00", port: 0, want: b"http://0.0.0.0:0")
+ls_check_origin(ip: b"\x00\x00\x00\x00", port: 65535, want: b"http://0.0.0.0:65535")
+ls_check_origin(ip: b"\xff\xff\xff\xff", port: 0, want: b"http://255.255.255.255:0")
+ls_check_origin(ip: b"\xff\xff\xff\xff", port: 65535, want: b"http://255.255.255.255:65535")
+ls_check_origin(ip: b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01", port: 0, want: b"http://[::1]:0")
+ls_check_origin(ip: b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01", port: 65535, want: b"http://[::1]:65535")
+ls_check_origin(ip: b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00", port: 0, want: b"http://[::]:0")
+ls_check_origin(ip: b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00", port: 65535, want: b"http://[::]:65535")
+ls_check_origin(ip: b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xff\xff\x01\x02\x03\x04", port: 0, want: b"http://[::ffff:1.2.3.4]:0")
+ls_check_origin(ip: b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xff\xff\x01\x02\x03\x04", port: 65535, want: b"http://[::ffff:1.2.3.4]:65535")
+ls_check_origin(ip: b"\x00\x01\x00\x00\x00\x00\x00\x02\x00\x00\x00\x00\x00\x03\x00\x04", port: 0, want: b"http://[1::2:0:0:3:4]:0")
+ls_check_origin(ip: b"\x00\x01\x00\x00\x00\x00\x00\x02\x00\x00\x00\x00\x00\x03\x00\x04", port: 65535, want: b"http://[1::2:0:0:3:4]:65535")
+ls_check_origin(ip: b"\xfc\xfe\xff\xff\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00", port: 0, want: b"http://[fcfe:ffff::]:0")
+ls_check_origin(ip: b"\xfc\xfe\xff\xff\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00", port: 65535, want: b"http://[fcfe:ffff::]:65535")
+ls_check_origin(ip: b"\x00\x01\x00\x02\x00\x03\x00\x04\x00\x05\x00\x06\x00\x07\x00\x08", port: 0, want: b"http://[1:2:3:4:5:6:7:8]:0")
+ls_check_origin(ip: b"\x00\x01\x00\x02\x00\x03\x00\x04\x00\x05\x00\x06\x00\x07\x00\x08", port: 65535, want: b"http://[1:2:3:4:5:6:7:8]:65535")
+ls_pipe(s: b"\x5c\x5c.\x5cpipe\x5cexact-auth-1")==0
+ls_pipe(s: b"\x5c\x5c.\x5cpipe\x5cexact-")==2
+ls_pipe(s: b"\x5c\x5c.\x5cpipe\x5cexact-..\x5cescape")==2
+ls_pipe(s: b"\x5c\x5c.\x5cpipe\x5cexact-ok.")==0
+ls_pipe(s: b"\x5c\x5c.\x5cpipe\x5cexact-a..b")==2
+ls_pipe(s: b"\x5c\x5c.\x5cpipe\x5cexact-._-09AZaz")==0
+ls_pipe(s: b"\x5c\x5c.\x5cpipe\x5cexact-Z[")==2
+ls_pipe(s: b"\x5c\x5c.\x5cpipe\x5cexact-a/")==2
+ls_pipe(s: b"\x5c\x5c.\x5cpipe\x5cexact-a\x5c")==2
+ls_pipe(s: b"\x5c\x5c.\x5cpipe\x5cexact-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx")==0
+ls_pipe(s: b"\x5c\x5c.\x5cpipe\x5cexact-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx")==2
+ls_pipe(s: b"\x5c\x5c.\x5cpipe\x5cexact-~")==2
+ls_pipe(s: b"\x5c\x5c.\x5cpipe\x5cexact-\xc3\xa9")==2
+ls_pipe(s: b"\x5c\x5c.\x5cpipe\x5cother")==1
+ls_pipe(s: b"\x5c\x5c.\x5cpipe\x5cexacX-ok")==1
+ls_path(s: b"", origin: 0)==1
+ls_path(s: b"/", origin: 0)==0
+ls_path(s: b"auth", origin: 0)==1
+ls_path(s: b"/auth?x=1", origin: 0)==3
+ls_path(s: b"/a/../b", origin: 0)==2
+ls_path(s: b"/a b", origin: 0)==3
+ls_path(s: b"/..", origin: 0)==2
+ls_path(s: b"/../", origin: 0)==2
+ls_path(s: b"/Bad\x0a/..", origin: 0)==2
+ls_path(s: b"/...", origin: 0)==0
+ls_path(s: b"/\xc3\xa9", origin: 0)==3
+ls_path(s: b"/a%20", origin: 0)==0
+ls_path(s: b"/-._~!$&'()*+,;=:@/%", origin: 0)==0
+ls_path(s: b"/0AZaz9", origin: 0)==0
+ls_path(s: b"/\x00", origin: 0)==3
+ls_path(s: b"/a#", origin: 0)==3
+ls_path(s: b"/../ab", origin: 0)==2
+ls_path(s: b"/pppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp", origin: 22)==0
+ls_path(s: b"/ppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp", origin: 22)==0
+ls_path(s: b"/pppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp", origin: 22)==4
+ls_path(s: b"/pppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp", origin: 18)==0
+ls_path(s: b"/ppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp", origin: 18)==0
+ls_path(s: b"/pppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp", origin: 18)==4
+ls_check_ws(key: b"dGhlIHNhbXBsZSBub25jZQ==", want: b"s3pPLMBiTxaQ9kYGzzhZRbK+xOo=")
+ls_check_ws(key: b"", want: b"Kfh9QIsMVZcl6xEPYxPHzW8SZ8w=")
+ls_check_ws(key: b"  \x09", want: b"Kfh9QIsMVZcl6xEPYxPHzW8SZ8w=")
+ls_check_ws(key: b"\xe2\x80\x80x\xe3\x80\x80", want: b"JVxkmtKFjDcI/Pm/AGPEKSN6wT8=")
+ls_check_ws(key: b"\xed\x82\xa4", want: b"/C9+YcnQrPsxqco3yQCTgvyJGYs=")
+ls_check_ws(key: b"abc def", want: b"kZ0rcyPKc7kvMarzlj8WdMUu4Y8=")
+ls_check_ws(key: b"aaaaaaaaaaaaaaaaaaa", want: b"yzaGyu0mcUukN7CdsSwa30tnCpc=")
+ls_check_ws(key: b"bbbbbbbbbbbbbbbbbbbb", want: b"ZcAjD7PIOoLRa1NCxLLy2g7qFSM=")
+ls_check_ws(key: b"dddddddddddddddddddddddddddd", want: b"B4yIM9R1UI4iRr3vCtjKc4UgVC0=")
+ls_check_ws(key: b"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee", want: b"sS0cpR2zyNaVZTcijwBiZFQY39k=")
+ls_check_query(q: b"", dup: false, want: b"")
+ls_check_query(q: b"&&=a", dup: false, want: b"")
+ls_check_query(q: b"a", dup: false, want: b"\x01\x00\x00\x00a\x00\x00\x00\x00")
+ls_check_query(q: b"a=b&c=d", dup: false, want: b"\x01\x00\x00\x00a\x01\x00\x00\x00b\x01\x00\x00\x00c\x01\x00\x00\x00d")
+ls_check_query(q: b"a=b&a", dup: true, want: b"a")
+ls_check_query(q: b"state=bad&state=good", dup: true, want: b"state")
+ls_check_query(q: b"code=a&code=b&state=n", dup: true, want: b"code")
+ls_check_query(q: b"state=x&st%61te=y", dup: true, want: b"state")
+ls_check_query(q: b"code=a%20b&state=n", dup: false, want: b"\x04\x00\x00\x00code\x03\x00\x00\x00a b\x05\x00\x00\x00state\x01\x00\x00\x00n")
+ls_check_query(q: b"code=a&code=b&state=good", dup: true, want: b"code")
+ls_check_query(q: b"code=c&state=good", dup: false, want: b"\x04\x00\x00\x00code\x01\x00\x00\x00c\x05\x00\x00\x00state\x04\x00\x00\x00good")
+ls_check_query(q: b"z=last&b=mid&a=first&c=new", dup: false, want: b"\x01\x00\x00\x00a\x05\x00\x00\x00first\x01\x00\x00\x00b\x03\x00\x00\x00mid\x01\x00\x00\x00c\x03\x00\x00\x00new\x01\x00\x00\x00z\x04\x00\x00\x00last")
+ls_check_query(q: b"b=b&a=x&b=c", dup: true, want: b"b")
+ls_check_query(q: b"a=+%2B%20%fF%fe", dup: false, want: b"\x01\x00\x00\x00a\x09\x00\x00\x00 + \xef\xbf\xbd\xef\xbf\xbd")
+ls_check_query(q: b"%ff=ff&%FE=f", dup: true, want: b"\xef\xbf\xbd")
+ls_check_query(q: b"%=%A&%2g=%xx", dup: false, want: b"\x01\x00\x00\x00%\x02\x00\x00\x00%A\x03\x00\x00\x00%2g\x03\x00\x00\x00%xx")
+ls_check_query(q: b"%00=x&x=%e2%82", dup: false, want: b"\x01\x00\x00\x00\x00\x01\x00\x00\x00x\x01\x00\x00\x00x\x03\x00\x00\x00\xef\xbf\xbd")
+ls_check_query(q: b"\xc3\xa9=\xc3\xa1&x=%ed%a0%80&y=%f0%90%80%80", dup: false, want: b"\x01\x00\x00\x00x\x09\x00\x00\x00\xef\xbf\xbd\xef\xbf\xbd\xef\xbf\xbd\x01\x00\x00\x00y\x04\x00\x00\x00\xf0\x90\x80\x80\x02\x00\x00\x00\xc3\xa9\x02\x00\x00\x00\xc3\xa1")
+ls_check_query(q: b"abc==d&&=f&end&", dup: false, want: b"\x03\x00\x00\x00abc\x02\x00\x00\x00=d\x03\x00\x00\x00end\x00\x00\x00\x00")
+ls_check_schema(b"{\x22package_id\x22:\x22@exact/local-server\x22,\x22kind\x22:\x22first-party\x22,\x22version\x22:\x220.1.0\x22,\x22doc\x22:\x22Loopback HTTP/WebSocket, Unix domain socket, and Windows named-pipe local server.\x22,\x22allowed_profiles\x22:[],\x22coordinators\x22:[],\x22shapes\x22:[{\x22name\x22:\x22ListenerInfo\x22,\x22fields\x22:[{\x22name\x22:\x22listenerId\x22,\x22type\x22:{\x22kind\x22:\x22int\x22,\x22min\x22:1,\x22max\x22:null},\x22optional\x22:false,\x22doc\x22:\x22Session-scoped listener handle.\x22},{\x22name\x22:\x22address\x22,\x22type\x22:{\x22kind\x22:\x22string\x22,\x22max_bytes\x22:512},\x22optional\x22:false,\x22doc\x22:\x22Bound loopback URL, Unix socket path, or Windows pipe path.\x22}],\x22doc\x22:\x22Bound local listener metadata.\x22}],\x22enums\x22:[{\x22name\x22:\x22TransportKind\x22,\x22members\x22:[\x22loopback-tcp\x22,\x22unix-socket\x22,\x22windows-pipe\x22],\x22doc\x22:\x22Local server transport kind.\x22}],\x22slices\x22:[{\x22name\x22:\x22loopback\x22,\x22link_unit\x22:\x22exact_local_server_loopback\x22,\x22shared_rust_core\x22:\x22exact_pkg_local_server\x22,\x22host_services\x22:[],\x22grants\x22:[{\x22kind\x22:\x22capability\x22,\x22name\x22:\x22net.listen.loopback\x22}],\x22contributions\x22:[{\x22kind\x22:\x22android-permission\x22,\x22name\x22:\x22android.permission.INTERNET\x22}],\x22required_config_keys\x22:[],\x22doc\x22:\x22Loopback HTTP/1.1 and WebSocket listener core.\x22},{\x22name\x22:\x22ipc\x22,\x22link_unit\x22:\x22exact_local_server_ipc\x22,\x22shared_rust_core\x22:\x22exact_pkg_local_server\x22,\x22host_services\x22:[],\x22grants\x22:[{\x22kind\x22:\x22capability\x22,\x22name\x22:\x22ipc.listen\x22}],\x22contributions\x22:[],\x22required_config_keys\x22:[],\x22doc\x22:\x22Unix domain sockets and Windows named pipes.\x22}],\x22providers\x22:[{\x22name\x22:\x22default\x22,\x22default_for_targets\x22:[\x22ios\x22,\x22macos\x22,\x22android\x22,\x22linux\x22,\x22windows\x22],\x22targets\x22:[{\x22target\x22:\x22ios\x22,\x22supported\x22:true,\x22min_os\x22:null,\x22refusal_reason\x22:null,\x22binding\x22:\x22local_server_ios\x22,\x22predicates\x22:[],\x22receipt_class\x22:\x22unattended\x22},{\x22target\x22:\x22macos\x22,\x22supported\x22:true,\x22min_os\x22:null,\x22refusal_reason\x22:null,\x22binding\x22:\x22local_server_macos\x22,\x22predicates\x22:[],\x22receipt_class\x22:\x22unattended\x22},{\x22target\x22:\x22tvos\x22,\x22supported\x22:false,\x22min_os\x22:null,\x22refusal_reason\x22:\x22local socket listening is unavailable on tvos\x22,\x22binding\x22:null,\x22predicates\x22:[],\x22receipt_class\x22:\x22unattended\x22},{\x22target\x22:\x22android\x22,\x22supported\x22:true,\x22min_os\x22:null,\x22refusal_reason\x22:\x22Android serves the loopback listener only; local IPC sockets have no Android adapter.\x22,\x22binding\x22:\x22local_server_android\x22,\x22predicates\x22:[{\x22field\x22:\x22slice\x22,\x22allowed_values\x22:[\x22loopback\x22]}],\x22receipt_class\x22:\x22unattended\x22},{\x22target\x22:\x22web\x22,\x22supported\x22:false,\x22min_os\x22:null,\x22refusal_reason\x22:\x22local socket listening is unavailable on web\x22,\x22binding\x22:null,\x22predicates\x22:[],\x22receipt_class\x22:\x22unattended\x22},{\x22target\x22:\x22linux\x22,\x22supported\x22:true,\x22min_os\x22:null,\x22refusal_reason\x22:null,\x22binding\x22:\x22local_server_linux\x22,\x22predicates\x22:[],\x22receipt_class\x22:\x22unattended\x22},{\x22target\x22:\x22windows\x22,\x22supported\x22:true,\x22min_os\x22:null,\x22refusal_reason\x22:null,\x22binding\x22:\x22local_server_windows\x22,\x22predicates\x22:[],\x22receipt_class\x22:\x22unattended\x22}],\x22contributions\x22:[],\x22required_config_keys\x22:[]}],\x22operations\x22:[{\x22name\x22:\x22bindLoopback\x22,\x22slice\x22:\x22loopback\x22,\x22affinity\x22:\x22pool\x22,\x22sync_from_owner\x22:false,\x22args\x22:[{\x22name\x22:\x22host\x22,\x22type\x22:{\x22kind\x22:\x22string\x22,\x22max_bytes\x22:64},\x22optional\x22:false,\x22doc\x22:\x22Loopback IP (`127.0.0.1` or `::1`).\x22},{\x22name\x22:\x22port\x22,\x22type\x22:{\x22kind\x22:\x22int\x22,\x22min\x22:0,\x22max\x22:65535},\x22optional\x22:false,\x22doc\x22:\x22Port (0 for ephemeral).\x22}],\x22result\x22:{\x22kind\x22:\x22named\x22,\x22name\x22:\x22ListenerInfo\x22},\x22errors\x22:[\x22NON_LOOPBACK_REFUSED\x22,\x22BIND_FAILED\x22],\x22resources\x22:[{\x22package_id\x22:\x22@exact/local-server\x22,\x22resource_name\x22:\x22listeners\x22}],\x22coordinators\x22:[],\x22contention\x22:\x22queue\x22,\x22retain_lease_across_callbacks\x22:false,\x22callbacks\x22:[],\x22durable\x22:null,\x22grants\x22:[],\x22requires_user_activation\x22:false,\x22requires_foreground\x22:false,\x22doc\x22:\x22Bind a loopback TCP listener.\x22},{\x22name\x22:\x22bindUnixSocket\x22,\x22slice\x22:\x22ipc\x22,\x22affinity\x22:\x22pool\x22,\x22sync_from_owner\x22:false,\x22args\x22:[{\x22name\x22:\x22path\x22,\x22type\x22:{\x22kind\x22:\x22string\x22,\x22max_bytes\x22:256},\x22optional\x22:false,\x22doc\x22:\x22Private Unix domain socket path.\x22}],\x22result\x22:{\x22kind\x22:\x22named\x22,\x22name\x22:\x22ListenerInfo\x22},\x22errors\x22:[\x22INVALID_PATH\x22,\x22BIND_FAILED\x22],\x22resources\x22:[{\x22package_id\x22:\x22@exact/local-server\x22,\x22resource_name\x22:\x22listeners\x22}],\x22coordinators\x22:[],\x22contention\x22:\x22queue\x22,\x22retain_lease_across_callbacks\x22:false,\x22callbacks\x22:[],\x22durable\x22:null,\x22grants\x22:[],\x22requires_user_activation\x22:false,\x22requires_foreground\x22:false,\x22doc\x22:\x22Bind a `0600` Unix domain socket.\x22},{\x22name\x22:\x22closeListener\x22,\x22slice\x22:\x22loopback\x22,\x22affinity\x22:\x22pool\x22,\x22sync_from_owner\x22:false,\x22args\x22:[{\x22name\x22:\x22listenerId\x22,\x22type\x22:{\x22kind\x22:\x22int\x22,\x22min\x22:1,\x22max\x22:null},\x22optional\x22:false,\x22doc\x22:\x22Listener id to close.\x22}],\x22result\x22:{\x22kind\x22:\x22bool\x22},\x22errors\x22:[],\x22resources\x22:[{\x22package_id\x22:\x22@exact/local-server\x22,\x22resource_name\x22:\x22listeners\x22}],\x22coordinators\x22:[],\x22contention\x22:\x22queue\x22,\x22retain_lease_across_callbacks\x22:false,\x22callbacks\x22:[],\x22durable\x22:null,\x22grants\x22:[],\x22requires_user_activation\x22:false,\x22requires_foreground\x22:false,\x22doc\x22:\x22Close an active listener and release its socket.\x22}],\x22published_values\x22:[],\x22streams\x22:[{\x22name\x22:\x22requests\x22,\x22slice\x22:\x22loopback\x22,\x22item\x22:{\x22kind\x22:\x22string\x22,\x22max_bytes\x22:65536},\x22contract\x22:{\x22kind\x22:\x22lossless\x22,\x22capacity\x22:128},\x22grants\x22:[],\x22doc\x22:\x22Incoming HTTP/WebSocket request stream.\x22}],\x22views\x22:[],\x22activation_roots\x22:[]}")
+ls_limits(field: 0)==16384
+ls_limits(field: 1)==2000
+ls_limits(field: 2)==512
+ls_check_hit(head: b"GET /cb?state=n HTTP/1.1\x0d\x0a\x0d\x0a", path: b"/cb", nonce: b"n", captured: false, want: b"HTTP/1.1 400 Bad Request\x0d\x0aContent-Type: text/plain; charset=utf-8\x0d\x0aContent-Length: 19\x0d\x0aCache-Control: no-store\x0d\x0aX-Content-Type-Options: nosniff\x0d\x0aConnection: close\x0d\x0a\x0d\x0amissing Host header")
+ls_check_head(head: b"GET /cb?state=n HTTP/1.1\x0d\x0a\x0d\x0a", status: 4, method: b"", target: b"", headers: b"")
+ls_check_hit(head: b"GET /cb?state=n HTTP/1.1\x0d\x0aHost: evil.example\x0d\x0a\x0d\x0a", path: b"/cb", nonce: b"n", captured: false, want: b"HTTP/1.1 400 Bad Request\x0d\x0aContent-Type: text/plain; charset=utf-8\x0d\x0aContent-Length: 34\x0d\x0aCache-Control: no-store\x0d\x0aX-Content-Type-Options: nosniff\x0d\x0aConnection: close\x0d\x0a\x0d\x0aHost is not this loopback listener")
+ls_check_head(head: b"GET /cb?state=n HTTP/1.1\x0d\x0aHost: evil.example\x0d\x0a\x0d\x0a", status: 5, method: b"", target: b"", headers: b"")
+ls_check_hit(head: b"GET /cb?state=n HTTP/1.1\x0d\x0aHost: 127.0.0.1\x0d\x0aHost: evil.example\x0d\x0a\x0d\x0a", path: b"/cb", nonce: b"n", captured: false, want: b"HTTP/1.1 400 Bad Request\x0d\x0aContent-Type: text/plain; charset=utf-8\x0d\x0aContent-Length: 25\x0d\x0aCache-Control: no-store\x0d\x0aX-Content-Type-Options: nosniff\x0d\x0aConnection: close\x0d\x0a\x0d\x0amore than one Host header")
+ls_check_head(head: b"GET /cb?state=n HTTP/1.1\x0d\x0aHost: 127.0.0.1\x0d\x0aHost: evil.example\x0d\x0a\x0d\x0a", status: 6, method: b"", target: b"", headers: b"")
+ls_check_hit(head: b"GET /cb?state=n HTTP/1.1\x0d\x0aHOST: localhost:8123\x0d\x0a\x0d\x0a", path: b"/cb", nonce: b"n", captured: false, want: b"HTTP/1.1 200 OK\x0d\x0aContent-Type: text/plain; charset=utf-8\x0d\x0aContent-Length: 51\x0d\x0aCache-Control: no-store\x0d\x0aX-Content-Type-Options: nosniff\x0d\x0aConnection: close\x0d\x0a\x0d\x0aAuthentication complete. You may close this window.")
+ls_check_head(head: b"GET /cb?state=n HTTP/1.1\x0d\x0aHOST: localhost:8123\x0d\x0a\x0d\x0a", status: 0, method: b"GET", target: b"/cb?state=n", headers: b"\x04\x00\x00\x00host\x0e\x00\x00\x00localhost:8123")
+ls_check_hit(head: b"GET /cb?state=n HTTP/1.1\x0d\x0aHost: [::1]:8122\x0d\x0a\x0d\x0a", path: b"/cb", nonce: b"n", captured: false, want: b"HTTP/1.1 400 Bad Request\x0d\x0aContent-Type: text/plain; charset=utf-8\x0d\x0aContent-Length: 34\x0d\x0aCache-Control: no-store\x0d\x0aX-Content-Type-Options: nosniff\x0d\x0aConnection: close\x0d\x0a\x0d\x0aHost is not this loopback listener")
+ls_check_head(head: b"GET /cb?state=n HTTP/1.1\x0d\x0aHost: [::1]:8122\x0d\x0a\x0d\x0a", status: 5, method: b"", target: b"", headers: b"")
+ls_check_hit(head: b"GET /cb?state=n HTTP/1.1\x0d\x0aHost: [::1]\x0d\x0aError\x0d\x0a\x0d\x0a", path: b"/cb", nonce: b"n", captured: false, want: b"HTTP/1.1 400 Bad Request\x0d\x0aContent-Type: text/plain; charset=utf-8\x0d\x0aContent-Length: 21\x0d\x0aCache-Control: no-store\x0d\x0aX-Content-Type-Options: nosniff\x0d\x0aConnection: close\x0d\x0a\x0d\x0amalformed header line")
+ls_check_head(head: b"GET /cb?state=n HTTP/1.1\x0d\x0aHost: [::1]\x0d\x0aError\x0d\x0a\x0d\x0a", status: 3, method: b"", target: b"", headers: b"")
+ls_check_hit(head: b"GET /cb?state=n HTTP/1.1\x0d\x0a Host : [::1]\x0d\x0a\x0d\x0a", path: b"/cb", nonce: b"n", captured: false, want: b"HTTP/1.1 400 Bad Request\x0d\x0aContent-Type: text/plain; charset=utf-8\x0d\x0aContent-Length: 19\x0d\x0aCache-Control: no-store\x0d\x0aX-Content-Type-Options: nosniff\x0d\x0aConnection: close\x0d\x0a\x0d\x0amissing Host header")
+ls_check_head(head: b"GET /cb?state=n HTTP/1.1\x0d\x0a Host : [::1]\x0d\x0a\x0d\x0a", status: 0, method: b"GET", target: b"/cb?state=n", headers: b"\x04\x00\x00\x00host\x05\x00\x00\x00[::1]")
+ls_check_hit(head: b"GET /cb?state=n HTTP/1.1\x0d\x0aHost: [::1]\x0d\x0a\x0d\x0a\xff", path: b"/cb", nonce: b"n", captured: false, want: b"HTTP/1.1 400 Bad Request\x0d\x0aContent-Type: text/plain; charset=utf-8\x0d\x0aContent-Length: 20\x0d\x0aCache-Control: no-store\x0d\x0aX-Content-Type-Options: nosniff\x0d\x0aConnection: close\x0d\x0a\x0d\x0ainvalid UTF-8 header")
+ls_check_head(head: b"GET /cb?state=n HTTP/1.1\x0d\x0aHost: [::1]\x0d\x0a\x0d\x0a\xff", status: 1, method: b"", target: b"", headers: b"")
+ls_check_hit(head: b"POST /cb?state=n HTTP/1.0\x0d\x0aHost: 127.0.0.1\x0d\x0a\x0d\x0a", path: b"/cb", nonce: b"n", captured: false, want: b"HTTP/1.1 400 Bad Request\x0d\x0aContent-Type: text/plain; charset=utf-8\x0d\x0aContent-Length: 20\x0d\x0aCache-Control: no-store\x0d\x0aX-Content-Type-Options: nosniff\x0d\x0aConnection: close\x0d\x0a\x0d\x0ainvalid request line")
+ls_check_head(head: b"POST /cb?state=n HTTP/1.0\x0d\x0aHost: 127.0.0.1\x0d\x0a\x0d\x0a", status: 0, method: b"POST", target: b"/cb?state=n", headers: b"\x04\x00\x00\x00host\x09\x00\x00\x00127.0.0.1")
+ls_check_hit(head: b"GET /cb HTTP/1.0\x0d\x0aHost: 127.0.0.1\x0d\x0aX: old\x0d\x0ax: new\x0d\x0a\x0d\x0a", path: b"/cb", nonce: b"n", captured: false, want: b"HTTP/1.1 400 Bad Request\x0d\x0aContent-Type: text/plain; charset=utf-8\x0d\x0aContent-Length: 19\x0d\x0aCache-Control: no-store\x0d\x0aX-Content-Type-Options: nosniff\x0d\x0aConnection: close\x0d\x0a\x0d\x0amissing OAuth state")
+ls_check_head(head: b"GET /cb HTTP/1.0\x0d\x0aHost: 127.0.0.1\x0d\x0aX: old\x0d\x0ax: new\x0d\x0a\x0d\x0a", status: 0, method: b"GET", target: b"/cb", headers: b"\x04\x00\x00\x00host\x09\x00\x00\x00127.0.0.1\x01\x00\x00\x00x\x03\x00\x00\x00new")
+ls_check_hit(head: b"", path: b"/cb", nonce: b"n", captured: false, want: b"HTTP/1.1 400 Bad Request\x0d\x0aContent-Type: text/plain; charset=utf-8\x0d\x0aContent-Length: 20\x0d\x0aCache-Control: no-store\x0d\x0aX-Content-Type-Options: nosniff\x0d\x0aConnection: close\x0d\x0a\x0d\x0ainvalid request line")
+ls_check_head(head: b"", status: 13, method: b"", target: b"", headers: b"")
+ls_check_hit(head: b"GET", path: b"/cb", nonce: b"n", captured: false, want: b"HTTP/1.1 400 Bad Request\x0d\x0aContent-Type: text/plain; charset=utf-8\x0d\x0aContent-Length: 20\x0d\x0aCache-Control: no-store\x0d\x0aX-Content-Type-Options: nosniff\x0d\x0aConnection: close\x0d\x0a\x0d\x0ainvalid request line")
+ls_check_head(head: b"GET", status: 14, method: b"", target: b"", headers: b"")
+ls_check_hit(head: b"GET / HTTP/2", path: b"/cb", nonce: b"n", captured: false, want: b"HTTP/1.1 400 Bad Request\x0d\x0aContent-Type: text/plain; charset=utf-8\x0d\x0aContent-Length: 20\x0d\x0aCache-Control: no-store\x0d\x0aX-Content-Type-Options: nosniff\x0d\x0aConnection: close\x0d\x0a\x0d\x0ainvalid request line")
+ls_check_head(head: b"GET / HTTP/2", status: 2, method: b"", target: b"", headers: b"")
+ls_check_hit(head: b"GET / HTTP/1.1 extra", path: b"/cb", nonce: b"n", captured: false, want: b"HTTP/1.1 400 Bad Request\x0d\x0aContent-Type: text/plain; charset=utf-8\x0d\x0aContent-Length: 20\x0d\x0aCache-Control: no-store\x0d\x0aX-Content-Type-Options: nosniff\x0d\x0aConnection: close\x0d\x0a\x0d\x0ainvalid request line")
+ls_check_head(head: b"GET / HTTP/1.1 extra", status: 2, method: b"", target: b"", headers: b"")
+ls_check_hit(head: b"GET /cb HTTP/1.1\x0d\x0aHost: 127.0.0.1\x0d\x0a\x0d\x0a", path: b"/cb", nonce: b"n", captured: false, want: b"HTTP/1.1 400 Bad Request\x0d\x0aContent-Type: text/plain; charset=utf-8\x0d\x0aContent-Length: 19\x0d\x0aCache-Control: no-store\x0d\x0aX-Content-Type-Options: nosniff\x0d\x0aConnection: close\x0d\x0a\x0d\x0amissing OAuth state")
+ls_check_head(head: b"GET /cb HTTP/1.1\x0d\x0aHost: 127.0.0.1\x0d\x0a\x0d\x0a", status: 0, method: b"GET", target: b"/cb", headers: b"\x04\x00\x00\x00host\x09\x00\x00\x00127.0.0.1")
+ls_check_hit(head: b"GET /wrong HTTP/1.1\x0d\x0aHost: 127.0.0.1\x0d\x0a\x0d\x0a", path: b"/cb", nonce: b"n", captured: false, want: b"HTTP/1.1 404 Not Found\x0d\x0aContent-Type: text/plain; charset=utf-8\x0d\x0aContent-Length: 21\x0d\x0aCache-Control: no-store\x0d\x0aX-Content-Type-Options: nosniff\x0d\x0aConnection: close\x0d\x0a\x0d\x0aunknown callback path")
+ls_check_head(head: b"GET /wrong HTTP/1.1\x0d\x0aHost: 127.0.0.1\x0d\x0a\x0d\x0a", status: 0, method: b"GET", target: b"/wrong", headers: b"\x04\x00\x00\x00host\x09\x00\x00\x00127.0.0.1")
+ls_check_hit(head: b"GET /elsewhere HTTP/1.1\x0d\x0aHost: 127.0.0.1\x0d\x0a\x0d\x0a", path: b"/cb", nonce: b"n", captured: false, want: b"HTTP/1.1 404 Not Found\x0d\x0aContent-Type: text/plain; charset=utf-8\x0d\x0aContent-Length: 21\x0d\x0aCache-Control: no-store\x0d\x0aX-Content-Type-Options: nosniff\x0d\x0aConnection: close\x0d\x0a\x0d\x0aunknown callback path")
+ls_check_head(head: b"GET /elsewhere HTTP/1.1\x0d\x0aHost: 127.0.0.1\x0d\x0a\x0d\x0a", status: 0, method: b"GET", target: b"/elsewhere", headers: b"\x04\x00\x00\x00host\x09\x00\x00\x00127.0.0.1")
+ls_check_hit(head: b"GET /cb?state=n HTTP/1.1\x0d\x0aHost: 127.0.0.1\x0d\x0a\x0d\x0a", path: b"/cb", nonce: b"n", captured: false, want: b"HTTP/1.1 200 OK\x0d\x0aContent-Type: text/plain; charset=utf-8\x0d\x0aContent-Length: 51\x0d\x0aCache-Control: no-store\x0d\x0aX-Content-Type-Options: nosniff\x0d\x0aConnection: close\x0d\x0a\x0d\x0aAuthentication complete. You may close this window.")
+ls_check_head(head: b"GET /cb?state=n HTTP/1.1\x0d\x0aHost: 127.0.0.1\x0d\x0a\x0d\x0a", status: 0, method: b"GET", target: b"/cb?state=n", headers: b"\x04\x00\x00\x00host\x09\x00\x00\x00127.0.0.1")
+ls_check_hit(head: b"GET /cb?state=x HTTP/1.1\x0d\x0aHost: 127.0.0.1\x0d\x0a\x0d\x0a", path: b"/cb", nonce: b"n", captured: false, want: b"HTTP/1.1 400 Bad Request\x0d\x0aContent-Type: text/plain; charset=utf-8\x0d\x0aContent-Length: 19\x0d\x0aCache-Control: no-store\x0d\x0aX-Content-Type-Options: nosniff\x0d\x0aConnection: close\x0d\x0a\x0d\x0ainvalid OAuth state")
+ls_check_head(head: b"GET /cb?state=x HTTP/1.1\x0d\x0aHost: 127.0.0.1\x0d\x0a\x0d\x0a", status: 0, method: b"GET", target: b"/cb?state=x", headers: b"\x04\x00\x00\x00host\x09\x00\x00\x00127.0.0.1")
+ls_check_hit(head: b"GET /cb?state= HTTP/1.1\x0d\x0aHost: 127.0.0.1\x0d\x0a\x0d\x0a", path: b"/cb", nonce: b"n", captured: false, want: b"HTTP/1.1 400 Bad Request\x0d\x0aContent-Type: text/plain; charset=utf-8\x0d\x0aContent-Length: 19\x0d\x0aCache-Control: no-store\x0d\x0aX-Content-Type-Options: nosniff\x0d\x0aConnection: close\x0d\x0a\x0d\x0ainvalid OAuth state")
+ls_check_head(head: b"GET /cb?state= HTTP/1.1\x0d\x0aHost: 127.0.0.1\x0d\x0a\x0d\x0a", status: 0, method: b"GET", target: b"/cb?state=", headers: b"\x04\x00\x00\x00host\x09\x00\x00\x00127.0.0.1")
+ls_check_hit(head: b"GET /cb?state=n&code=%20a&error=denied HTTP/1.1\x0d\x0aHost: 127.0.0.1\x0d\x0a\x0d\x0a", path: b"/cb", nonce: b"n", captured: false, want: b"HTTP/1.1 200 OK\x0d\x0aContent-Type: text/plain; charset=utf-8\x0d\x0aContent-Length: 51\x0d\x0aCache-Control: no-store\x0d\x0aX-Content-Type-Options: nosniff\x0d\x0aConnection: close\x0d\x0a\x0d\x0aAuthentication complete. You may close this window.")
+ls_check_head(head: b"GET /cb?state=n&code=%20a&error=denied HTTP/1.1\x0d\x0aHost: 127.0.0.1\x0d\x0a\x0d\x0a", status: 0, method: b"GET", target: b"/cb?state=n&code=%20a&error=denied", headers: b"\x04\x00\x00\x00host\x09\x00\x00\x00127.0.0.1")
+ls_check_hit(head: b"GET /cb?code=a&code=b&state=n HTTP/1.1\x0d\x0aHost: 127.0.0.1\x0d\x0a\x0d\x0a", path: b"/cb", nonce: b"n", captured: false, want: b"HTTP/1.1 400 Bad Request\x0d\x0aContent-Type: text/plain; charset=utf-8\x0d\x0aContent-Length: 25\x0d\x0aCache-Control: no-store\x0d\x0aX-Content-Type-Options: nosniff\x0d\x0aConnection: close\x0d\x0a\x0d\x0aduplicate query parameter")
+ls_check_head(head: b"GET /cb?code=a&code=b&state=n HTTP/1.1\x0d\x0aHost: 127.0.0.1\x0d\x0a\x0d\x0a", status: 0, method: b"GET", target: b"/cb?code=a&code=b&state=n", headers: b"\x04\x00\x00\x00host\x09\x00\x00\x00127.0.0.1")
+ls_check_hit(head: b"GET /cb?state=bad&state=good HTTP/1.1\x0d\x0aHost: 127.0.0.1\x0d\x0a\x0d\x0a", path: b"/cb", nonce: b"n", captured: false, want: b"HTTP/1.1 400 Bad Request\x0d\x0aContent-Type: text/plain; charset=utf-8\x0d\x0aContent-Length: 25\x0d\x0aCache-Control: no-store\x0d\x0aX-Content-Type-Options: nosniff\x0d\x0aConnection: close\x0d\x0a\x0d\x0aduplicate query parameter")
+ls_check_head(head: b"GET /cb?state=bad&state=good HTTP/1.1\x0d\x0aHost: 127.0.0.1\x0d\x0a\x0d\x0a", status: 0, method: b"GET", target: b"/cb?state=bad&state=good", headers: b"\x04\x00\x00\x00host\x09\x00\x00\x00127.0.0.1")
+ls_check_hit(head: b"GET /cb?code=abc&state=xyz HTTP/1.1\x0d\x0aHost: 127.0.0.1\x0d\x0a\x0d\x0a", path: b"/cb", nonce: b"n", captured: false, want: b"HTTP/1.1 400 Bad Request\x0d\x0aContent-Type: text/plain; charset=utf-8\x0d\x0aContent-Length: 19\x0d\x0aCache-Control: no-store\x0d\x0aX-Content-Type-Options: nosniff\x0d\x0aConnection: close\x0d\x0a\x0d\x0ainvalid OAuth state")
+ls_check_head(head: b"GET /cb?code=abc&state=xyz HTTP/1.1\x0d\x0aHost: 127.0.0.1\x0d\x0a\x0d\x0a", status: 0, method: b"GET", target: b"/cb?code=abc&state=xyz", headers: b"\x04\x00\x00\x00host\x09\x00\x00\x00127.0.0.1")
+ls_check_hit(head: b"GET /cb?code=ok&state=s1 HTTP/1.1\x0d\x0aHost: 127.0.0.1\x0d\x0a\x0d\x0a", path: b"/cb", nonce: b"n", captured: false, want: b"HTTP/1.1 400 Bad Request\x0d\x0aContent-Type: text/plain; charset=utf-8\x0d\x0aContent-Length: 19\x0d\x0aCache-Control: no-store\x0d\x0aX-Content-Type-Options: nosniff\x0d\x0aConnection: close\x0d\x0a\x0d\x0ainvalid OAuth state")
+ls_check_head(head: b"GET /cb?code=ok&state=s1 HTTP/1.1\x0d\x0aHost: 127.0.0.1\x0d\x0a\x0d\x0a", status: 0, method: b"GET", target: b"/cb?code=ok&state=s1", headers: b"\x04\x00\x00\x00host\x09\x00\x00\x00127.0.0.1")
+ls_check_hit(head: b"GET /oauth/cb?code=c1&state=wrong-nonce HTTP/1.1\x0d\x0aHost: 127.0.0.1\x0d\x0a\x0d\x0a", path: b"/oauth/cb", nonce: b"nonce-alpha", captured: false, want: b"HTTP/1.1 400 Bad Request\x0d\x0aContent-Type: text/plain; charset=utf-8\x0d\x0aContent-Length: 19\x0d\x0aCache-Control: no-store\x0d\x0aX-Content-Type-Options: nosniff\x0d\x0aConnection: close\x0d\x0a\x0d\x0ainvalid OAuth state")
+ls_check_head(head: b"GET /oauth/cb?code=c1&state=wrong-nonce HTTP/1.1\x0d\x0aHost: 127.0.0.1\x0d\x0a\x0d\x0a", status: 0, method: b"GET", target: b"/oauth/cb?code=c1&state=wrong-nonce", headers: b"\x04\x00\x00\x00host\x09\x00\x00\x00127.0.0.1")
+ls_check_hit(head: b"GET /oauth/cb?code=code%20a&state=nonce-alpha HTTP/1.1\x0d\x0aHost: 127.0.0.1\x0d\x0a\x0d\x0a", path: b"/oauth/cb", nonce: b"nonce-alpha", captured: false, want: b"HTTP/1.1 200 OK\x0d\x0aContent-Type: text/plain; charset=utf-8\x0d\x0aContent-Length: 51\x0d\x0aCache-Control: no-store\x0d\x0aX-Content-Type-Options: nosniff\x0d\x0aConnection: close\x0d\x0a\x0d\x0aAuthentication complete. You may close this window.")
+ls_check_head(head: b"GET /oauth/cb?code=code%20a&state=nonce-alpha HTTP/1.1\x0d\x0aHost: 127.0.0.1\x0d\x0a\x0d\x0a", status: 0, method: b"GET", target: b"/oauth/cb?code=code%20a&state=nonce-alpha", headers: b"\x04\x00\x00\x00host\x09\x00\x00\x00127.0.0.1")
+ls_check_hit(head: b"GET /oauth/cb?code=replayed&state=nonce-alpha HTTP/1.1\x0d\x0aHost: 127.0.0.1\x0d\x0a\x0d\x0a", path: b"/oauth/cb", nonce: b"nonce-alpha", captured: true, want: b"HTTP/1.1 410 Gone\x0d\x0aContent-Type: text/plain; charset=utf-8\x0d\x0aContent-Length: 31\x0d\x0aCache-Control: no-store\x0d\x0aX-Content-Type-Options: nosniff\x0d\x0aConnection: close\x0d\x0a\x0d\x0aOAuth callback already consumed")
+ls_check_head(head: b"GET /oauth/cb?code=replayed&state=nonce-alpha HTTP/1.1\x0d\x0aHost: 127.0.0.1\x0d\x0a\x0d\x0a", status: 0, method: b"GET", target: b"/oauth/cb?code=replayed&state=nonce-alpha", headers: b"\x04\x00\x00\x00host\x09\x00\x00\x00127.0.0.1")
+ls_check_hit(head: b"GET /oauth/cb?code=code-b&state=nonce-beta HTTP/1.1\x0d\x0aHost: 127.0.0.1\x0d\x0a\x0d\x0a", path: b"/oauth/cb", nonce: b"nonce-beta", captured: false, want: b"HTTP/1.1 200 OK\x0d\x0aContent-Type: text/plain; charset=utf-8\x0d\x0aContent-Length: 51\x0d\x0aCache-Control: no-store\x0d\x0aX-Content-Type-Options: nosniff\x0d\x0aConnection: close\x0d\x0a\x0d\x0aAuthentication complete. You may close this window.")
+ls_check_head(head: b"GET /oauth/cb?code=code-b&state=nonce-beta HTTP/1.1\x0d\x0aHost: 127.0.0.1\x0d\x0a\x0d\x0a", status: 0, method: b"GET", target: b"/oauth/cb?code=code-b&state=nonce-beta", headers: b"\x04\x00\x00\x00host\x09\x00\x00\x00127.0.0.1")
+ls_check_hit(head: b"GET /auth?code=auth-ok&state=st-123 HTTP/1.1\x0d\x0aHost: 127.0.0.1\x0d\x0a\x0d\x0a", path: b"/auth", nonce: b"st-123", captured: false, want: b"HTTP/1.1 200 OK\x0d\x0aContent-Type: text/plain; charset=utf-8\x0d\x0aContent-Length: 51\x0d\x0aCache-Control: no-store\x0d\x0aX-Content-Type-Options: nosniff\x0d\x0aConnection: close\x0d\x0a\x0d\x0aAuthentication complete. You may close this window.")
+ls_check_head(head: b"GET /auth?code=auth-ok&state=st-123 HTTP/1.1\x0d\x0aHost: 127.0.0.1\x0d\x0a\x0d\x0a", status: 0, method: b"GET", target: b"/auth?code=auth-ok&state=st-123", headers: b"\x04\x00\x00\x00host\x09\x00\x00\x00127.0.0.1")
+ls_ffi(op: 1, live: false, record_ok: true, host: 0, port: 0, id_ok: true)==1
+ls_ffi(op: 1, live: false, record_ok: false, host: 0, port: 0, id_ok: true)==1
+ls_ffi(op: 1, live: true, record_ok: false, host: 0, port: 0, id_ok: true)==5
+ls_ffi(op: 1, live: true, record_ok: true, host: 3, port: 0, id_ok: true)==2
+ls_ffi(op: 1, live: true, record_ok: true, host: 255, port: 0, id_ok: true)==2
+ls_jni(status: ls_ffi(op: 1, live: true, record_ok: true, host: 7, port: 0, id_ok: true), value: 0)==-2
+ls_jni(status: ls_ffi(op: 1, live: true, record_ok: true, host: 0, port: 70000, id_ok: true), value: 0)==-3
+ls_jni(status: ls_ffi(op: 1, live: true, record_ok: true, host: -1, port: 0, id_ok: true), value: 0)==-3
+ls_jni(status: ls_ffi(op: 1, live: true, record_ok: true, host: 0, port: -1, id_ok: true), value: 0)==-3
+ls_jni(status: ls_ffi(op: 1, live: true, record_ok: true, host: 256, port: 0, id_ok: true), value: 0)==-3
+ls_jni(status: ls_ffi(op: 1, live: true, record_ok: true, host: 255, port: 0, id_ok: true), value: 0)==-2
+ls_jni(status: ls_ffi(op: 1, live: true, record_ok: true, host: 0, port: 65536, id_ok: true), value: 0)==-3
+ls_status(bind: false, ok: false, refused: false)==4
+ls_check_flow(oauth: false, refuse: false, cancel: false, bind: 2, close: 3, queued: 2, live: 0, left: 0, active: 0, trace: b"\x02\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x03\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00")
+ls_check_flow(oauth: false, refuse: true, cancel: false, bind: 2, close: 3, queued: 2, live: 0, left: 0, active: 0, trace: b"\x02\x00\x00\x00\x00\x00\x00\x00\xff\xff\xff\xff\xff\xff\xff\xff\x03\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00")
+ls_check_flow(oauth: true, refuse: false, cancel: false, bind: 2, close: 3, queued: 2, live: 0, left: 0, active: 0, trace: b"\x02\x00\x00\x00\x00\x00\x00\x00AB\x0f\x00\x00\x00\x00\x00\x03\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00")
+ls_check_flow(oauth: true, refuse: true, cancel: false, bind: 2, close: 3, queued: 2, live: 0, left: 0, active: 0, trace: b"\x02\x00\x00\x00\x00\x00\x00\x00\xff\xff\xff\xff\xff\xff\xff\xff\x03\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00")
+ls_check_flow(oauth: false, refuse: false, cancel: true, bind: 2, close: 3, queued: 2, live: 0, left: 0, active: 0, trace: b"")
+ls_check_session(b"\x01\x01\x02\x02\x03\x03\x01\x02\x00\x02\x00\x02\x01\x01\x00\x01")
+ls_check_initial(b"{\x22listeners\x22:{},\x22nextId\x22:1}")
+ls_check_reducer(host: b"127.0.0.1", id: 1, port: 0, tag: 1, family: 4, assigned: 40001, next: 2)
+ls_check_reducer(host: b"::1", id: 2, port: 65536, tag: 1, family: 6, assigned: 0, next: 3)
+ls_check_reducer(host: b"bad", id: 3, port: 1, tag: 3, family: 0, assigned: 0, next: 3)
+ls_check_reducer(host: b"localhost", id: 3, port: 65535, tag: 1, family: 4, assigned: 65535, next: 4)
+ls_authority(s: b"127.0.0.1", port: 8123)==true
+ls_authority(s: b"127.0.0.1:8123", port: 8123)==true
+ls_authority(s: b"localhost:8123", port: 8123)==true
+ls_authority(s: b"LOCALHOST", port: 8123)==true
+ls_authority(s: b"[::1]", port: 8123)==true
+ls_authority(s: b"[::1]:8123", port: 8123)==true
+ls_authority(s: b"", port: 8123)==false
+ls_authority(s: b"evil.example", port: 8123)==false
+ls_authority(s: b"evil.example:8123", port: 8123)==false
+ls_authority(s: b"127.0.0.1:1", port: 8123)==false
+ls_authority(s: b"127.0.0.1.evil.example", port: 8123)==false
+ls_authority(s: b"localhost.evil.example:8123", port: 8123)==false
+ls_authority(s: b"127.0.0.2:8123", port: 8123)==false
+ls_authority(s: b"[::2]:8123", port: 8123)==false
+ls_authority(s: b"[::1", port: 8123)==false
+ls_authority(s: b"127.0.0.1:+8123", port: 8123)==false
+ls_authority(s: b"127.0.0.1:", port: 8123)==false
+ls_authority(s: b"LOCALhost:", port: 0)==false
+ls_authority(s: b"LOCALhost:0", port: 0)==true
+ls_authority(s: b"LOCALhost:9", port: 9)==true
+ls_authority(s: b"LOCALhost:00008", port: 8)==true
+ls_authority(s: b"LOCALhost:65535", port: 65535)==true
+ls_authority(s: b"LOCALhost:65536", port: 0)==false
+ls_authority(s: b"LOCALhost:00000000000000000001", port: 1)==true
+ls_authority(s: b"LOCALhost:/", port: 0)==false
+ls_authority(s: b"LOCALhost:;", port: 0)==false
+ls_authority(s: b"LOCALhost:1:2", port: 1)==false
+ls_authority(s: b"LOCALhost!", port: 1)==false
+ls_authority(s: b"LOCALhost0", port: 1)==false
+ls_authority(s: b"LOCALhost:", port: 1)==false
+ls_authority(s: b"LOCALhostx1", port: 1)==false
+ls_authority(s: b"127.0.0.1:", port: 0)==false
+ls_authority(s: b"127.0.0.1:0", port: 0)==true
+ls_authority(s: b"127.0.0.1:9", port: 9)==true
+ls_authority(s: b"127.0.0.1:00008", port: 8)==true
+ls_authority(s: b"127.0.0.1:65535", port: 65535)==true
+ls_authority(s: b"127.0.0.1:65536", port: 0)==false
+ls_authority(s: b"127.0.0.1:00000000000000000001", port: 1)==true
+ls_authority(s: b"127.0.0.1:/", port: 0)==false
+ls_authority(s: b"127.0.0.1:;", port: 0)==false
+ls_authority(s: b"127.0.0.1:1:2", port: 1)==false
+ls_authority(s: b"127.0.0.1!", port: 1)==false
+ls_authority(s: b"127.0.0.10", port: 1)==false
+ls_authority(s: b"127.0.0.1:", port: 1)==false
+ls_authority(s: b"127.0.0.1x1", port: 1)==false
+ls_authority(s: b"[::1]:", port: 0)==false
+ls_authority(s: b"[::1]:0", port: 0)==true
+ls_authority(s: b"[::1]:9", port: 9)==true
+ls_authority(s: b"[::1]:00008", port: 8)==true
+ls_authority(s: b"[::1]:65535", port: 65535)==true
+ls_authority(s: b"[::1]:65536", port: 0)==false
+ls_authority(s: b"[::1]:00000000000000000001", port: 1)==true
+ls_authority(s: b"[::1]:/", port: 0)==false
+ls_authority(s: b"[::1]:;", port: 0)==false
+ls_authority(s: b"[::1]:1:2", port: 1)==false
+ls_authority(s: b"[::1]!", port: 1)==false
+ls_authority(s: b"[::1]0", port: 1)==false
+ls_authority(s: b"[::1]:", port: 1)==false
+ls_authority(s: b"[::1]x1", port: 1)==false
+ls_authority(s: b"localhost:18781", port: 18780)==false
+ls_authority(s: b"localhost:21771", port: 21771)==true
+ls_authority(s: b"localhost:42735", port: 42734)==false
+ls_authority(s: b"localhost:16756", port: 16757)==false
+ls_authority(s: b"localhost:58449", port: 58448)==false
+ls_authority(s: b"localhost:27503", port: 27503)==true
+ls_authority(s: b"localhost:41475", port: 41474)==false
+ls_authority(s: b"localhost:63864", port: 63865)==false
+ls_authority(s: b"localhost:54405", port: 54404)==false
+ls_authority(s: b"localhost:22035", port: 22035)==true
+ls_authority(s: b"localhost:58454", port: 58454)==true
+ls_authority(s: b"localhost:53180", port: 53181)==false
+ls_authority(s: b"localhost:52728", port: 52728)==true
+ls_authority(s: b"localhost:14582", port: 14583)==false
+ls_authority(s: b"localhost:16874", port: 16874)==true
+ls_authority(s: b"localhost:34881", port: 34881)==true
+ls_authority(s: b"localhost:50348", port: 50348)==true
+ls_authority(s: b"localhost:30747", port: 30747)==true
+ls_authority(s: b"localhost:52927", port: 52926)==false
+ls_authority(s: b"localhost:9989", port: 9989)==true
+ls_authority(s: b"localhost:60577", port: 60576)==false
+ls_authority(s: b"localhost:46975", port: 46975)==true
+ls_authority(s: b"localhost:57042", port: 57042)==true
+ls_authority(s: b"localhost:61449", port: 61449)==true
+ls_check_query(q: b"z=0&a=1&z=2&a=3", dup: true, want: b"z")
+ls_check_query(q: b"x=0&a=1&%61=2&x=3&a=4", dup: true, want: b"a")
+ls_check_head(head: b"GET / HTTP/1.1\x0d\x0a: first\x0d\x0a:\x0d\x0aHost: localhost:8123\x0d\x0a\x0d\x0a", status: 0, method: b"GET", target: b"/", headers: b"\x00\x00\x00\x00\x00\x00\x00\x00\x04\x00\x00\x00host\x0e\x00\x00\x00localhost:8123")

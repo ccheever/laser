@@ -1,20 +1,29 @@
 {
-  "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
-  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
   "entry": "./check.sh",
+  "base": {
+    "codec.lsrk": "006",
+    "fields.lsrk": "006",
+    "number.lsrk": "006",
+    "text.lsrk": "006"
+  },
   "setup": [
+    "rustc --version",
     "cargo run --offline --locked --release --manifest-path $WORK/ref/Cargo.toml --example vectors"
   ],
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "laser_sha256": "32796f7e57be70bbce14478848abbc95202e4c64caf04a6797527a74990443fa",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "blob": {
-    "source_sha256": "1759e336f6deedeef5fc48cd17013ef5680a030a77bfe3e9110a1618ef5992fa",
+    "source_sha256": "3011407f110ad0106311822d5ccf428c2cc603489a07ecfc3e2b3a794f331265",
     "rung1": [
       "$LASER verify $WORK/blob.lsrk --lean --target=native64 --json",
       "$LASER build $WORK/blob.lsrk --lean --release --target=native64 --emit-abi $WORK --static-lib $WORK/libblob_k.a"
     ],
     "native64": {
-      "approved": 217,
-      "residual": 183
+      "approved": 313,
+      "residual": 262
     },
     "rung2": [
       "$LASER test $WORK/blob_test.lsrk --json",
@@ -35,16 +44,18 @@
       "$LASER test $WORK/blob_bad.lsrk --json",
       "$LASER test $WORK/blob_bad.lsrk --json",
       "$LASER test $WORK/blob_bad.lsrk --json",
+      "$LASER test $WORK/blob_bad.lsrk --json",
+      "$LASER test $WORK/blob_bad.lsrk --json",
       "$LASER test $WORK/blob_bad.lsrk --json"
     ],
-    "tests": 13,
+    "tests": 23,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "vectors_sha256": "90934bd5b007f77bc14b0058b441f0c2bd1d04d8d645b6fa9b0d83f8261f24e6",
-    "assertions": 119,
+    "vectors_sha256": "f74379c520a424f4dc3f64d16524caaf9ed5e2c04735b3254f38f1a28546ccc9",
+    "assertions": 195,
     "rejected": [
       [
         "if src.len<8",
@@ -117,21 +128,29 @@
       [
         "chain.variant=tag.variant",
         "chain.variant=0"
+      ],
+      [
+        "hash>>(24-i*8)",
+        "hash>>(i*8)"
+      ],
+      [
+        "return intl_valid_values(src:, t:, default_at:)",
+        "return true"
       ]
     ],
     "wasm_commands": [
       "$LASER verify $WORK/blob_test.lsrk --lean --target=wasm32 --json",
-      "$LASER build $WORK/blob_test.lsrk --lean --release --target=wasm32 -o $WORK/blob.wasm",
+      "$LASER build $WORK/blob_test.lsrk --lean --release --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $WORK/blob.wasm",
       "node oracle/wasm.js $WORK/blob.wasm"
     ],
     "wasm32": {
-      "approved": 421,
-      "residual": 203,
-      "passed": 13
+      "approved": 632,
+      "residual": 294,
+      "passed": 23
     }
   },
   "catalogue": {
-    "source_sha256": "00e14e0bfff245544729c1d1f219f92cc8c5c14b4203d1e4809af129e86bb5ef",
+    "source_sha256": "767ec782c271f22641fa632021da9d0511def8184d0eaad7a091fff5349c2fbe",
     "rung1": [
       "$LASER verify $WORK/catalogue.lsrk --lean --target=native64 --json",
       "$LASER build $WORK/catalogue.lsrk --lean --release --target=native64 --emit-abi $WORK --static-lib $WORK/libcatalogue_k.a"
@@ -150,16 +169,18 @@
       "$LASER test $WORK/catalogue_bad.lsrk --json",
       "$LASER test $WORK/catalogue_bad.lsrk --json",
       "$LASER test $WORK/catalogue_bad.lsrk --json",
+      "$LASER test $WORK/catalogue_bad.lsrk --json",
+      "$LASER test $WORK/catalogue_bad.lsrk --json",
       "$LASER test $WORK/catalogue_bad.lsrk --json"
     ],
-    "tests": 29,
+    "tests": 30,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "vectors_sha256": "b2b0cb74ccf6d31efe911420e50d36b724d41895fed65a154ba4c365ea82e8b4",
-    "assertions": 55,
+    "vectors_sha256": "5b49de4cb0d90bc10ea4da916352b15d028fc983d1b1b7d9ac2e251ca4cbef41",
+    "assertions": 58,
     "rejected": [
       [
         "limit=3",
@@ -196,58 +217,46 @@
       [
         "if exp==2047: return -2",
         "if exp==2047: return -1"
+      ],
+      [
+        "if date: return 3",
+        "if date: return 2"
+      ],
+      [
+        "return 64|(as_u64(256)",
+        "return 32|(as_u64(256)"
       ]
     ],
     "wasm_commands": [
       "$LASER verify $WORK/catalogue_test.lsrk --lean --target=wasm32 --json",
-      "$LASER build $WORK/catalogue_test.lsrk --lean --release --target=wasm32 -o $WORK/catalogue.wasm",
+      "$LASER build $WORK/catalogue_test.lsrk --lean --release --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $WORK/catalogue.wasm",
       "node oracle/wasm.js $WORK/catalogue.wasm"
     ],
     "wasm32": {
-      "approved": 253,
+      "approved": 257,
       "residual": 159,
-      "passed": 29
+      "passed": 30
     }
-  },
-  "rung3": [
-    "cargo test --offline --locked --release --manifest-path $WORK/ref/Cargo.toml -p exact-js-intl-catalogue -p exact-js-intl-collator",
-    "cargo test --offline --locked --release --manifest-path $WORK/integrated/Cargo.toml -p exact-js-intl-catalogue -p exact-js-intl-collator"
-  ],
-  "reference": {
-    "catalogue": 4,
-    "collator": 1,
-    "cases": [
-      "catalogue::tests::number_options_keeps_style_and_notation_independent",
-      "catalogue::tests::percent_scaling_avoids_binary_float_artifacts_and_applies_before_rounding",
-      "catalogue::tests::resolved_fraction_digits_defaults_standard_percent_max_from_min",
-      "tests::seeded_invalid_collator_blob_is_refused",
-      "tests::seeded_invalid_postcard_blob_is_refused"
-    ]
-  },
-  "integrated": {
-    "catalogue": 4,
-    "collator": 1,
-    "cases": [
-      "catalogue::tests::number_options_keeps_style_and_notation_independent",
-      "catalogue::tests::percent_scaling_avoids_binary_float_artifacts_and_applies_before_rounding",
-      "catalogue::tests::resolved_fraction_digits_defaults_standard_percent_max_from_min",
-      "tests::seeded_invalid_collator_blob_is_refused",
-      "tests::seeded_invalid_postcard_blob_is_refused"
-    ]
   },
   "pack": [
     "cargo run --offline --locked --release --manifest-path $WORK/data/Cargo.toml --example render"
   ],
+  "tzdata": {
+    "version": "0.10.4",
+    "names": 597,
+    "sha256": "43fb084edd04620b37da4fdb987b8629bec444eedecf2c3e36d2d9dd135cd98d"
+  },
+  "calendars_sha256": "cba526a93638ccb3a34ec4dabe0116d2023c6747bf4965ca9f1366c1e50820ce",
   "asset_sha256": "6f87c08933c988892faf14c620b1bc93bd15fa7b6481f470b6df3f8b13bed9fb",
   "format": {
-    "source_sha256": "044c62a7d12811406ea3af1e60468a9d99664a0f0b9b2a819462a158acf579d9",
+    "source_sha256": "d11ad0bd1e9b237e211c0c5c64d0efd58cb7bdad27b4bac6931f86eb13527eeb",
     "rung1": [
       "$LASER verify $WORK/format.lsrk --lean --target=native64 --json",
       "$LASER build $WORK/format.lsrk --lean --release --target=native64 --emit-abi $WORK --static-lib $WORK/libformat_k.a"
     ],
     "native64": {
-      "approved": 529,
-      "residual": 473
+      "approved": 1453,
+      "residual": 1588
     },
     "rung2": [
       "$LASER test $WORK/format_test.lsrk --json",
@@ -262,16 +271,66 @@
       "$LASER test $WORK/format_bad.lsrk --json",
       "$LASER test $WORK/format_bad.lsrk --json",
       "$LASER test $WORK/format_bad.lsrk --json",
+      "$LASER test $WORK/format_bad.lsrk --json",
+      "$LASER test $WORK/format_bad.lsrk --json",
+      "$LASER test $WORK/format_bad.lsrk --json",
+      "$LASER test $WORK/format_bad.lsrk --json",
+      "$LASER test $WORK/format_bad.lsrk --json",
+      "$LASER test $WORK/format_bad.lsrk --json",
+      "$LASER test $WORK/format_bad.lsrk --json",
+      "$LASER test $WORK/format_bad.lsrk --json",
+      "$LASER test $WORK/format_bad.lsrk --json",
+      "$LASER test $WORK/format_bad.lsrk --json",
+      "$LASER test $WORK/format_bad.lsrk --json",
+      "$LASER test $WORK/format_bad.lsrk --json",
+      "$LASER test $WORK/format_bad.lsrk --json",
+      "$LASER test $WORK/format_bad.lsrk --json",
+      "$LASER test $WORK/format_bad.lsrk --json",
+      "$LASER test $WORK/format_bad.lsrk --json",
+      "$LASER test $WORK/format_bad.lsrk --json",
+      "$LASER test $WORK/format_bad.lsrk --json",
+      "$LASER test $WORK/format_bad.lsrk --json",
+      "$LASER test $WORK/format_bad.lsrk --json",
+      "$LASER test $WORK/format_bad.lsrk --json",
+      "$LASER test $WORK/format_bad.lsrk --json",
+      "$LASER test $WORK/format_bad.lsrk --json",
+      "$LASER test $WORK/format_bad.lsrk --json",
+      "$LASER test $WORK/format_bad.lsrk --json",
+      "$LASER test $WORK/format_bad.lsrk --json",
+      "$LASER test $WORK/format_bad.lsrk --json",
+      "$LASER test $WORK/format_bad.lsrk --json",
+      "$LASER test $WORK/format_bad.lsrk --json",
+      "$LASER test $WORK/format_bad.lsrk --json",
+      "$LASER test $WORK/format_bad.lsrk --json",
+      "$LASER test $WORK/format_bad.lsrk --json",
+      "$LASER test $WORK/format_bad.lsrk --json",
+      "$LASER test $WORK/format_bad.lsrk --json",
+      "$LASER test $WORK/format_bad.lsrk --json",
+      "$LASER test $WORK/format_bad.lsrk --json",
+      "$LASER test $WORK/format_bad.lsrk --json",
+      "$LASER test $WORK/format_bad.lsrk --json",
+      "$LASER test $WORK/format_bad.lsrk --json",
+      "$LASER test $WORK/format_bad.lsrk --json",
+      "$LASER test $WORK/format_bad.lsrk --json",
+      "$LASER test $WORK/format_bad.lsrk --json",
+      "$LASER test $WORK/format_bad.lsrk --json",
+      "$LASER test $WORK/format_bad.lsrk --json",
+      "$LASER test $WORK/format_bad.lsrk --json",
+      "$LASER test $WORK/format_bad.lsrk --json",
+      "$LASER test $WORK/format_bad.lsrk --json",
+      "$LASER test $WORK/format_bad.lsrk --json",
+      "$LASER test $WORK/format_bad.lsrk --json",
+      "$LASER test $WORK/format_bad.lsrk --json",
       "$LASER test $WORK/format_bad.lsrk --json"
     ],
-    "tests": 31,
+    "tests": 141,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "vectors_sha256": "0deede1e337ff3213bb11f999dc13cd88af4070e28203cebe82c9df44abd2f88",
-    "assertions": 115,
+    "vectors_sha256": "83bb8747c3ed9cef4c47bd8256332096ee7bf64c09f9abb82c780f5cda4f3c71",
+    "assertions": 1348,
     "rejected": [
       [
         "if modulo>0: value",
@@ -310,8 +369,8 @@
         "let j=as_u32(value[i]-48)*0"
       ],
       [
-        "scale: style*2",
-        "scale: style*1"
+        "scale: style*2, minimum:, maximum: fraction",
+        "scale: style*1, minimum:, maximum: fraction"
       ],
       [
         "if style==0: return intl_token",
@@ -320,17 +379,337 @@
       [
         "minus=(code&1)!=0",
         "minus=(code&1)==0"
+      ],
+      [
+        "if auto and n==1",
+        "if false and n==1"
+      ],
+      [
+        "if negative: return intl_interpolate",
+        "if not negative: return intl_interpolate"
+      ],
+      [
+        "if next_pattern!=0",
+        "if next_pattern==2"
+      ],
+      [
+        "var round=a[keep]>5",
+        "var round=a[keep]>=5"
+      ],
+      [
+        "if style==1: return intl_percent",
+        "if style==0: return intl_percent"
+      ],
+      [
+        "tmp[point+1+precision]>=53",
+        "tmp[point+1+precision]>53"
+      ],
+      [
+        "if i<start: start=i",
+        "if i>start: start=i"
+      ],
+      [
+        "if (i==1)==alpha:",
+        "if (i==0)==alpha:"
+      ],
+      [
+        "if upper and cp==105",
+        "if upper and cp==106"
+      ],
+      [
+        "if turkic and cp==73",
+        "if turkic and cp==74"
+      ],
+      [
+        "if hit!=0: return as_i64(hit)",
+        "if hit==99: return as_i64(hit)"
+      ],
+      [
+        "state[first+j+INTL_STRIDE]",
+        "state[first+j]"
+      ],
+      [
+        "if n==1 and ext!=120:",
+        "if n==1 and ext==120:"
+      ],
+      [
+        "state[0]=state[0]+1",
+        "state[0]=state[0]+2"
+      ],
+      [
+        "first+next_power==319",
+        "first+next_exp==319"
+      ],
+      [
+        "epoch%1000<0",
+        "epoch%1000>0"
+      ],
+      [
+        "if seconds<as_i64(db.read_u64_le",
+        "if seconds<=as_i64(db.read_u64_le"
+      ],
+      [
+        "fields[5]=(days+4)",
+        "fields[5]=(days+3)"
+      ],
+      [
+        "if d!=0 and t==4: variant=1",
+        "if d==0 and t==4: variant=1"
+      ],
+      [
+        "if fields[1]<1950 or fields[1]>2049",
+        "if fields[1]<1950 or fields[1]>2449"
+      ],
+      [
+        "if mz==0 or",
+        "if mz!=0 or"
+      ],
+      [
+        "if minutes%60!=0:",
+        "if minutes%60==0:"
+      ],
+      [
+        "if at==0: return -6",
+        "if at==0: return -7"
+      ],
+      [
+        "if lang==0x746c:",
+        "if lang==0x746d:"
+      ],
+      [
+        "if lang==0x7968:",
+        "if lang==0x7969:"
+      ],
+      [
+        "if cp==931 and before",
+        "if cp==932 and before"
+      ],
+      [
+        "if upper and lang==0x6c65:",
+        "if upper and lang==0x6c66:"
+      ],
+      [
+        "if (slots&128)!=0:",
+        "if (slots&128)==0:"
+      ],
+      [
+        "+(cp&63)",
+        "+(cp&62)"
+      ],
+      [
+        "if ids.len==0 or ids[0]!=8:",
+        "if ids.len==0 or ids[0]!=7:"
+      ],
+      [
+        "if kind==4: return INTL_KOREA",
+        "if kind==4: return INTL_CHINA"
+      ],
+      [
+        "if kind==7: return intl_jan(year+78)+80",
+        "if kind==7: return intl_jan(year+78)+81"
+      ],
+      [
+        "var ny=days-1373427",
+        "var ny=days-1373426"
+      ],
+      [
+        "var epoch: i64=103605",
+        "var epoch: i64=103606"
+      ],
+      [
+        "var d=226895",
+        "var d=226896"
+      ],
+      [
+        "if kind==13: epoch-=1",
+        "if kind==13: epoch-=2"
+      ],
+      [
+        "iso=as_i64(INTL_UMM_YEARS",
+        "iso=1+as_i64(INTL_UMM_YEARS"
+      ],
+      [
+        "var y=iso+543",
+        "var y=iso+544"
+      ],
+      [
+        "y=iso-1911",
+        "y=iso-1912"
+      ],
+      [
+        "if stamp>day: break",
+        "if stamp>=day: break"
+      ],
+      [
+        "if code==21 and value==1",
+        "if code==21 and value==2"
+      ],
+      [
+        "if code==19 and value>0",
+        "if code==19 and value>20"
+      ],
+      [
+        "if duplicate and not unicode:",
+        "if duplicate and unicode:"
+      ],
+      [
+        "hash: 3297959133)==INTL_NONE: return 4",
+        "hash: 3297959133)==INTL_NONE: return 5"
+      ],
+      [
+        "if intl_category(data: rules, digits: b\"0\")==6:",
+        "if intl_category(data: rules, digits: b\"0\")==7:"
+      ],
+      [
+        "ends: ends.as_slice().take(0), edit dst: dst.as_mut_slice())<0:",
+        "ends: ends.as_slice().take(0), edit dst: dst.as_mut_slice())>0:"
+      ],
+      [
+        "if code==20 and value<5000:",
+        "if code==20 and value<4000:"
+      ],
+      [
+        "if n==INTL_CAP: remove=as_u32(state[first]>>32)",
+        "if n>INTL_CAP: remove=as_u32(state[first]>>32)"
+      ],
+      [
+        "if n==0 or n>8: return error",
+        "if n==0 or n>9: return error"
+      ],
+      [
+        "mapped=cp-%delta",
+        "mapped=cp-delta"
       ]
     ],
     "wasm_commands": [
       "$LASER verify $WORK/format_test.lsrk --lean --target=wasm32 --json",
-      "$LASER build $WORK/format_test.lsrk --lean --release --target=wasm32 -o $WORK/format.wasm",
+      "$LASER build $WORK/format_test.lsrk --lean --release --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $WORK/format.wasm",
       "node oracle/wasm.js $WORK/format.wasm"
     ],
     "wasm32": {
-      "approved": 699,
-      "residual": 473,
-      "passed": 31
+      "approved": 3095,
+      "residual": 1839,
+      "passed": 141
     }
-  }
+  },
+  "rung3": [
+    "cargo test --offline --locked --release --manifest-path $WORK/ref/Cargo.toml -p exact-js-intl-catalogue",
+    "cargo test --offline --locked --release --manifest-path $WORK/ref/Cargo.toml -p exact-js-intl-collator",
+    "cargo run --offline --locked --release --manifest-path $WORK/ref/Cargo.toml --example probe",
+    "cargo run --offline --locked --release --manifest-path $WORK/ref/Cargo.toml --example calendars",
+    "cargo test --offline --locked --release --manifest-path $WORK/integrated/Cargo.toml -p exact-js-intl-catalogue",
+    "cargo test --offline --locked --release --manifest-path $WORK/integrated/Cargo.toml -p exact-js-intl-collator",
+    "cargo run --offline --locked --release --manifest-path $WORK/integrated/Cargo.toml --example probe",
+    "cargo run --offline --locked --release --manifest-path $WORK/integrated/Cargo.toml --example calendars"
+  ],
+  "reference": {
+    "catalogue": 4,
+    "collator": 1,
+    "cases": [
+      "catalogue::tests::number_options_keeps_style_and_notation_independent",
+      "catalogue::tests::percent_scaling_avoids_binary_float_artifacts_and_applies_before_rounding",
+      "catalogue::tests::resolved_fraction_digits_defaults_standard_percent_max_from_min",
+      "tests::seeded_invalid_collator_blob_is_refused",
+      "tests::seeded_invalid_postcard_blob_is_refused"
+    ],
+    "public_lines": 4686,
+    "public_sha256": "3f0ff1a91f3015281f997469a7a4588ba2591a384e5acd74435d00be3a1648ec",
+    "calendar_lines": 8400,
+    "calendar_sha256": "4d50fca0740c758b5348bc92d8b0ddb226067173c7b7e4dae518a2d25ffa57a5"
+  },
+  "integrated": {
+    "catalogue": 4,
+    "collator": 1,
+    "cases": [
+      "catalogue::tests::number_options_keeps_style_and_notation_independent",
+      "catalogue::tests::percent_scaling_avoids_binary_float_artifacts_and_applies_before_rounding",
+      "catalogue::tests::resolved_fraction_digits_defaults_standard_percent_max_from_min",
+      "tests::seeded_invalid_collator_blob_is_refused",
+      "tests::seeded_invalid_postcard_blob_is_refused"
+    ],
+    "public_lines": 4686,
+    "public_sha256": "3f0ff1a91f3015281f997469a7a4588ba2591a384e5acd74435d00be3a1648ec",
+    "calendar_lines": 8400,
+    "calendar_sha256": "4d50fca0740c758b5348bc92d8b0ddb226067173c7b7e4dae518a2d25ffa57a5"
+  },
+  "generated_commands": [
+    "cargo build --offline --locked --release --message-format=json --manifest-path $WORK/ref/Cargo.toml --example grammar",
+    "cargo build --offline --locked --release --message-format=json --manifest-path $WORK/integrated/Cargo.toml --example grammar",
+    "INTL_ASSET=$WORK/data/pruned.bin $WORK/ref-grammar | $WORK/integrated-grammar compare"
+  ],
+  "grammar": {
+    "seed": "7259e1c319d6f50a",
+    "locale": 1000000,
+    "valid": 484989,
+    "from_bytes": 1000000,
+    "from_postcard": 1000000,
+    "decoded": 297199,
+    "opened": 1000
+  },
+  "skip_commands": [
+    "cargo build --offline --locked --release --message-format=json --manifest-path $WORK/faults/Cargo.toml --example probe",
+    "INTL_ASSET=$WORK/data/pruned.bin INTL_SKIP= $WORK/faults-probe",
+    "INTL_ASSET=$WORK/data/pruned.bin INTL_SKIP=BlobBuilder.default $WORK/faults-probe",
+    "INTL_ASSET=$WORK/data/pruned.bin INTL_SKIP=new $WORK/faults-probe",
+    "INTL_ASSET=$WORK/data/pruned.bin INTL_SKIP=register_marker $WORK/faults-probe",
+    "INTL_ASSET=$WORK/data/pruned.bin INTL_SKIP=insert_entry $WORK/faults-probe",
+    "INTL_ASSET=$WORK/data/pruned.bin INTL_SKIP=finish $WORK/faults-probe",
+    "INTL_ASSET=$WORK/data/pruned.bin INTL_SKIP=from_bytes $WORK/faults-probe",
+    "INTL_ASSET=$WORK/data/pruned.bin INTL_SKIP=marker_count $WORK/faults-probe",
+    "INTL_ASSET=$WORK/data/pruned.bin INTL_SKIP=unique_payload_count $WORK/faults-probe",
+    "INTL_ASSET=$WORK/data/pruned.bin INTL_SKIP=marker_byte_breakdown $WORK/faults-probe",
+    "INTL_ASSET=$WORK/data/pruned.bin INTL_SKIP=load_data $WORK/faults-probe",
+    "INTL_ASSET=$WORK/data/pruned.bin INTL_SKIP=provider $WORK/faults-probe",
+    "INTL_ASSET=$WORK/data/pruned.bin INTL_SKIP=eq $WORK/faults-probe",
+    "INTL_ASSET=$WORK/data/pruned.bin INTL_SKIP=from_postcard $WORK/faults-probe",
+    "INTL_ASSET=$WORK/data/pruned.bin INTL_SKIP=formatter_builds $WORK/faults-probe",
+    "INTL_ASSET=$WORK/data/pruned.bin INTL_SKIP=cache_len $WORK/faults-probe",
+    "INTL_ASSET=$WORK/data/pruned.bin INTL_SKIP=validate_locale $WORK/faults-probe",
+    "INTL_ASSET=$WORK/data/pruned.bin INTL_SKIP=validate_number_options $WORK/faults-probe",
+    "INTL_ASSET=$WORK/data/pruned.bin INTL_SKIP=validate_list_options $WORK/faults-probe",
+    "INTL_ASSET=$WORK/data/pruned.bin INTL_SKIP=validate_plural_options $WORK/faults-probe",
+    "INTL_ASSET=$WORK/data/pruned.bin INTL_SKIP=format_number $WORK/faults-probe",
+    "INTL_ASSET=$WORK/data/pruned.bin INTL_SKIP=select_plural $WORK/faults-probe",
+    "INTL_ASSET=$WORK/data/pruned.bin INTL_SKIP=format_list $WORK/faults-probe",
+    "INTL_ASSET=$WORK/data/pruned.bin INTL_SKIP=format_relative_time $WORK/faults-probe",
+    "INTL_ASSET=$WORK/data/pruned.bin INTL_SKIP=to_locale_upper_case $WORK/faults-probe",
+    "INTL_ASSET=$WORK/data/pruned.bin INTL_SKIP=to_locale_lower_case $WORK/faults-probe",
+    "INTL_ASSET=$WORK/data/pruned.bin INTL_SKIP=validate_datetime_options $WORK/faults-probe",
+    "INTL_ASSET=$WORK/data/pruned.bin INTL_SKIP=format_datetime $WORK/faults-probe",
+    "INTL_ASSET=$WORK/data/pruned.bin INTL_SKIP=NumberOptions.default $WORK/faults-probe",
+    "INTL_ASSET=$WORK/data/pruned.bin INTL_SKIP=NumberNotation.default $WORK/faults-probe",
+    "INTL_ASSET=$WORK/data/pruned.bin INTL_SKIP=DateTimeOptions.default $WORK/faults-probe"
+  ],
+  "adapter_rejected": [
+    "BlobBuilder.default",
+    "new",
+    "register_marker",
+    "insert_entry",
+    "finish",
+    "from_bytes",
+    "marker_count",
+    "unique_payload_count",
+    "marker_byte_breakdown",
+    "load_data",
+    "provider",
+    "eq",
+    "from_postcard",
+    "formatter_builds",
+    "cache_len",
+    "validate_locale",
+    "validate_number_options",
+    "validate_list_options",
+    "validate_plural_options",
+    "format_number",
+    "select_plural",
+    "format_list",
+    "format_relative_time",
+    "to_locale_upper_case",
+    "to_locale_lower_case",
+    "validate_datetime_options",
+    "format_datetime",
+    "NumberOptions.default",
+    "NumberNotation.default",
+    "DateTimeOptions.default"
+  ]
 }

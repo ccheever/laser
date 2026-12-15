@@ -1,13 +1,17 @@
 const JP_SMALL: Slice[u8]=b"\x02\x00\x00\x00\x03\x00\x00\x00\xc9)g>\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x04\x00\x00\x00\x01\x00\x00\x00\xff\xff\xff\xff\xff\xff\xff\xff1CE\x84\x00\x00\x00\x00\x00\x00\x00\x00\x04\x00\x00\x00\x04\x00\x00\x00\x01\x00\x00\x00\xff\xff\xff\xff\xff\xff\xff\xff\xb8\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00L\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00@\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x1c\x02\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x03\x00\x00\x00\xb8\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00L\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00@\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x1c\x02\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x03\x00\x00\x00"
-const JP_PAYLOAD: Slice[u8]=b"\x00\x00\x00\x00\x06\x00\x00\x00\x0c\x00\x00\x00\x02\x00\x00\x00\x0b\xff\x02\x00\x00\x00*\xff\x02\x00\x00\x001\xff"
+const JP_PAYLOAD: Slice[u8]=b"\x00\x00\x00\x00\x08\x00\x00\x00\x10\x00\x00\x00\x04\x00\x00\x00\x00\x0b\x00\xff\x04\x00\x00\x00\x00\x2a\x00\xff\x04\x00\x00\x00\x00\x31\x00\xff"
 fn jp_replay(tag, want: Slice[u8]) -> bool:
 	facets no_gc, fuel
+	var ids: FixedArray[u32, 3]=fixed_new()
+	var order: FixedArray[u32, 3]=fixed_new()
 	var keep: FixedArray[u8, 1024]=fixed_new()
-	if jp_add(tag: b"und", edit keep: keep.as_mut_slice())!=0: return false
+	let mask=jp_start(edit keep: keep.as_mut_slice(), calendars: false)
+	if mask!=4294967295: return false
+	if jp_select(mask: 1, name: b"buddhist")!=3: return false
 	if tag.len>0:
 		if jp_add(tag:, edit keep: keep.as_mut_slice())!=0: return false
 	var buf: FixedArray[u8, 256]=fixed_new()
-	let n=jp_pack(index: JP_SMALL, bank: JP_PAYLOAD, coll: false, all: tag.len==0, calendar: 0, keep: keep.as_slice(), edit dst: buf.as_mut_slice())
+	let n=jp_pack(index: JP_SMALL, bank: JP_PAYLOAD, coll: false, all: tag.len==0, calendar: 0, keep: keep.as_slice(), edit ids: ids.as_mut_slice(), edit order: order.as_mut_slice(), edit dst: buf.as_mut_slice())
 	if n!=want.len: return false
 	for i in 0..<want.len:
 		if buf[i]!=want[i]: return false
@@ -15,6 +19,17 @@ fn jp_replay(tag, want: Slice[u8]) -> bool:
 
 @export_abi
 pub fn test_jp_short() -> bool:
+	var ids: FixedArray[u32, 3]=fixed_new()
+	var order: FixedArray[u32, 3]=fixed_new()
 	var keep: FixedArray[u8, 1024]=fixed_new()
 	var buf: FixedArray[u8, 9]=fixed_new()
-	return jp_pack(index: JP_SMALL, bank: JP_PAYLOAD, coll: false, all: true, calendar: 0, keep: keep.as_slice(), edit dst: buf.as_mut_slice())==0
+	return jp_pack(index: JP_SMALL, bank: JP_PAYLOAD, coll: false, all: true, calendar: 0, keep: keep.as_slice(), edit ids: ids.as_mut_slice(), edit order: order.as_mut_slice(), edit dst: buf.as_mut_slice())==0
+
+fn jp_check_payload(raw, want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8, 320]=fixed_new()
+	let n=jp_inner(bank: raw, begin: 0, end: raw.len, pos: 320-want.len, edit dst: buf.as_mut_slice())
+	if n!=320: return false
+	for i in 0..<want.len:
+		if buf[320-want.len+i]!=want[i]: return false
+	return jp_inner(bank: raw, begin: 0, end: raw.len, pos: 321-want.len, edit dst: buf.as_mut_slice())==0

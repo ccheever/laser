@@ -1,0 +1,605 @@
+// A private effect driver. Confirm that speculative refusal requests
+// restore, that a second delivery is rejected, and no failed prefix leaks.
+fn sc_check_resim(row: Slice[u8]) -> bool:
+	let ticks=as_u64(row[0])
+	let n=as_u32(row[1])
+	var offsets: FixedArray[u64,8]=fixed_new()
+	for i in 0..<n:
+		offsets[i]=as_u64(row[i+2])
+	let values=offsets.as_slice()
+	var state: FixedArray[u64,4]=fixed_new()
+	var restores: u32=0
+	var speculative: u32=0
+	var committed: u32=0
+	var left: u32=0
+	var right: u32=0
+	for i in 0..<128:
+		let cmd=sc_resim(edit state: state.as_mut_slice(),ticks:,offsets: values.take(n),ok: true,empty: true,world: 1,emitted: 2,expected_world: 1,expected_emitted: 2,same: true,skip: false)
+		if cmd==1: left+=1
+		if cmd==2: speculative+=1
+		if cmd==5: restores+=1
+		if cmd==6: right+=1
+		if cmd==7: committed+=1
+		if cmd==17: return row[n+2]==1 and row[n+3]==0 and restores==0
+		if cmd==11:
+			if row[n+2]!=0 or restores!=1: return false
+			return left==n and right==n and committed==speculative and committed==as_u32(row[n+3])
+	return false
+
+fn sc_check_recording(row: Slice[u8]) -> bool:
+	var phase: u32=0
+	var prepared=true
+	for i in 0..<2:
+		for j in 0..<12:
+			phase=sc_recording(phase:,admitted: true,prepared:,diverged: false)
+			if phase==2: prepared=false
+			if phase==0 or phase>=9: break
+		if (phase==0)!=(row[i]==0): return false
+	return phase==10
+
+@export_abi
+pub fn test_sc_protocol_cleanup() -> bool:
+	var st: FixedArray[u64,4]=fixed_new()
+	var empty_offsets: FixedArray[u64,1]=fixed_new()
+	let loan=empty_offsets.as_slice()
+	for fault in 0..<6:
+		st[0]=0
+		var restored=false
+		var done=false
+		for k in 0..<16:
+			let phase=st[0]
+			let ok=not (fault==0 and phase==2)
+			let empty=not ((fault==1 and phase==3) or (fault==5 and phase==10))
+			var world: u64=1
+			if fault==2: world=0
+			var emitted: u64=2
+			if fault==3: emitted=0
+			let cmd=sc_resim(edit state: st.as_mut_slice(),ticks: 1,offsets: loan.take(0),ok:,empty:,world:,emitted:,expected_world: 1,expected_emitted: 2,same: fault!=4,skip: false)
+			if cmd==5: restored=true
+			if cmd>=11:
+				if not restored: return false
+				if fault==0 and cmd!=12: return false
+				if fault==1 and cmd!=13: return false
+				if (fault==2 or fault==3) and cmd!=14: return false
+				if fault==4 and cmd!=15: return false
+				if fault==5 and cmd!=16: return false
+				done=true
+				break
+		if not done: return false
+	return true
+
+@export_abi
+pub fn test_sc_protocol_journal() -> bool:
+	var a: FixedArray[u64,2]=fixed_new()
+	var b: FixedArray[u64,2]=fixed_new()
+	var eq: FixedArray[u8,2]=fixed_new()
+	var tick: FixedArray[u64,1]=fixed_new()
+	a[0]=10
+	a[1]=11
+	b[0]=10
+	b[1]=9
+	eq[0]=1
+	let left=a.as_slice()
+	let right=b.as_slice()
+	let equal=eq.as_slice()
+	if sc_replay(left:,right:,equal:,edit tick: tick.as_mut_slice())!=1 or tick[0]!=9: return false
+	if sc_replay(left: left.take(1),right:,equal: equal.take(1),edit tick: tick.as_mut_slice())!=1 or tick[0]!=10: return false
+	if sc_replay(left: left.take(0),right:,equal: equal.take(0),edit tick: tick.as_mut_slice())!=1 or tick[0]!=9: return false
+	return sc_replay(left: left.take(1),right: right.take(1),equal: equal.take(1),edit tick: tick.as_mut_slice())==0
+
+@export_abi
+pub fn test_sc_protocol_capacity() -> bool:
+	if sc_reserve(ticks: 4294967296,host_max: 4294967295,byte_limit: 2147483647,row_bytes: 32)!=1: return false
+	if sc_reserve(ticks: 4,host_max: 50,byte_limit: 127,row_bytes: 32)!=2: return false
+	if sc_reserve(ticks: 4,host_max: 50,byte_limit: 128,row_bytes: 32)!=0: return false
+	var log: FixedArray[u64,3]=fixed_new()
+	if sc_record(edit log: log.as_mut_slice(),n: 0,cause: 11,tick: 7,value: 2,event: false)!=1: return false
+	if sc_record(edit log: log.as_mut_slice(),n: 1,cause: 22,tick: 10,value: 1,event: false)!=SC_NONE: return false
+	return log[0]==11 and log[1]==7 and log[2]==2
+
+@export_abi
+pub fn test_sc_protocol_retry() -> bool:
+	var a: FixedArray[u64,3]=fixed_new()
+	a[0]=5
+	a[1]=7
+	a[2]=8
+	let values=a.as_slice()
+	if sc_entries(ticks: values,current: 8,span: 1)!=1: return false
+	if sc_omitted(11)!=3: return false
+	if sc_advance(before: 5,after: 5,paused: true)!=1: return false
+	if sc_advance(before: 5,after: 5,paused: false)!=2: return false
+	var pins: FixedArray[u64,3]=fixed_new()
+	pins[0]=91
+	if sc_pack(ticks: values,world: values,emitted: values,edit pins: pins.as_mut_slice())!=SC_NONE or pins[0]!=91: return false
+	if sc_pack(ticks: values.take(1),world: values.take(1),emitted: values.take(1),edit pins: pins.as_mut_slice())!=1: return false
+	return pins[0]==5 and pins[2]==5
+
+@export_abi
+pub fn test_sc_protocol_loan() -> bool:
+	var dst: FixedArray[u8,16]=fixed_new()
+	dst[0]=91
+	var first: FixedArray[u64,1]=fixed_new()
+	let words=first.as_slice()
+	if sc_encode(args: b"",seed: 7,logic: 0,content: 0,inputs: b"",pins: words,edit dst: dst.as_mut_slice())!=SC_NONE: return false
+	if sc_encode(args: b"",seed: 7,logic: 0,content: 0,inputs: b"bad",pins: words.take(0),edit dst: dst.as_mut_slice())!=SC_NONE: return false
+	if sc_encode(args: b"",seed: 7,logic: 0,content: 0,inputs: b"\x01\x00\x00\x00abcdefgh",pins: words.take(0),edit dst: dst.as_mut_slice())!=SC_NONE: return false
+	if sc_example(edit dst: dst.as_mut_slice())!=68 or dst[0]!=91: return false
+	if sc_command(argc: 1,mode: b"run")!=SC_NONE: return false
+	if sc_command(argc: 3,mode: b"write")!=SC_NONE: return false
+	if sc_history(b"\xff")!=SC_NONE or sc_histories(3)!=0: return false
+	if sc_caption(tag: 0,a: 1,b: 2,key: b"\xff",detail: b"",scope: b"",edit dst: dst.as_mut_slice())!=SC_NONE: return false
+	if sc_caption(tag: 19,a: 1,b: 2,key: b"",detail: b"",scope: b"",edit dst: dst.as_mut_slice())!=SC_NONE: return false
+	if sc_format(data: b"",edit dst: dst.as_mut_slice())!=SC_NONE: return false
+	if sc_missing(mask: 0,explicit: true,named: b"\x04",fallback: b"",edit dst: dst.as_mut_slice())!=SC_NONE: return false
+	if sc_matches(data: b"bad",name: b"",source: false,index: 0,generation: 0)!=SC_NONE: return false
+	var order: FixedArray[u32,1]=fixed_new()
+	if sc_actions(data: b"\x01\x00\x00\x00\xff",edit order: order.as_mut_slice())!=SC_NONE: return false
+	if sc_actions(data: b"\x00\x00\x00\x00\x01\x00\x00\x00z",edit order: order.as_mut_slice())!=SC_NONE: return false
+	if sc_why(data: b"",edit result: order.as_mut_slice())!=SC_NONE: return false
+	return dst[0]==91
+
+@export_abi
+pub fn test_sc_protocol_admission() -> bool:
+	var pins: FixedArray[u64,2]=fixed_new()
+	pins[0]=4
+	let values=pins.as_slice()
+	var st: FixedArray[u32,3]=fixed_new()
+	if sc_drive(edit state: st.as_mut_slice(),pins: values,inputs: values.take(0),tick: 5,paused: false,loaded: false)!=10: return false
+	if sc_drive(edit state: st.as_mut_slice(),pins: values,inputs: values.take(0),tick: 3,paused: false,loaded: false)!=3: return false
+	if sc_drive(edit state: st.as_mut_slice(),pins: values,inputs: values.take(0),tick: 4,paused: true,loaded: false)!=14: return false
+	if sc_drive(edit state: st.as_mut_slice(),pins: values.take(1),inputs: values.take(0),tick: 4,paused: false,loaded: false)!=15: return false
+	var state: FixedArray[u64,2]=fixed_new()
+	state[0]=9
+	var short: FixedArray[u64,3]=fixed_new()
+	if sc_plan(edit state: state.as_mut_slice(),tag: 0,ticks: 0,offsets: values.take(0),edit rows: short.as_mut_slice())!=SC_NONE: return false
+	if state[0]!=9 or state[1]!=0: return false
+	state[1]=18446744073709551615
+	if sc_plan(edit state: state.as_mut_slice(),tag: 1,ticks: 0,offsets: values.take(0),edit rows: short.as_mut_slice())!=SC_NONE: return false
+	if state[0]!=9 or state[1]!=18446744073709551615: return false
+	state[1]=18446744073709551614
+	if sc_plan(edit state: state.as_mut_slice(),tag: 1,ticks: 0,offsets: values.take(0),edit rows: short.as_mut_slice())!=1: return false
+	if state[1]!=18446744073709551615: return false
+	if sc_recording(phase: 3,admitted: false,prepared: true,diverged: false)!=9: return false
+	if sc_recording(phase: 4,admitted: true,prepared: false,diverged: true)!=11: return false
+	if sc_workers(n: 0,threads: 3)!=0 or sc_workers(n: 8,threads: 0)!=1 or sc_workers(n: 2,threads: 3)!=2: return false
+	var index: FixedArray[u32,1]=fixed_new()
+	if sc_budget(values:,limit: 3,counted: true,bytes: false,edit index: index.as_mut_slice())!=1: return false
+	if sc_budget(values:,limit: 4,counted: true,bytes: false,edit index: index.as_mut_slice())!=0: return false
+	if sc_budget(values:,limit: 4,counted: false,bytes: false,edit index: index.as_mut_slice())!=3: return false
+	return index[0]==0
+
+@export_abi
+pub fn test_sc_protocol_shrink_failure() -> bool:
+	for fault in 1..<3:
+		var st: FixedArray[u64,12]=fixed_new()
+		var life: FixedArray[u64,4]=fixed_new()
+		var times: FixedArray[u64,1]=fixed_new()
+		var best: FixedArray[u32,1]=fixed_new()
+		var trial: FixedArray[u32,1]=fixed_new()
+		for i in 0..<4:
+			let cmd=sc_minimize(edit life: life.as_mut_slice(),edit st: st.as_mut_slice(),times: times.as_slice(),edit best: best.as_mut_slice(),edit trial: trial.as_mut_slice(),base: 0,horizon: 1,limit: 1,ok: i!=fault,hit: false,hash: 0)
+			if i<fault and cmd!=i+1: return false
+			if i==fault and fault==1:
+				if cmd!=5: return false
+				break
+			if i==fault and cmd!=7: return false
+			if i==3 and cmd!=6: return false
+	var dst: FixedArray[u8,32]=fixed_new()
+	if sc_shrink_error(code: 5,detail: b"x",edit dst: dst.as_mut_slice())!=22: return false
+	if sc_shrink_error(code: 6,detail: b"x",edit dst: dst.as_mut_slice())!=23: return false
+	return true
+
+@export_abi
+pub fn test_sc_protocol_session() -> bool:
+	var reason: FixedArray[u8,128]=fixed_new()
+	var st: FixedArray[u32,5]=fixed_new()
+	let actions=b"\x00\x02\x03\x04\x03\x05\x03\x04\x06\x02"
+	let results=b"\x00\x00\x01\x00\x01\x02\x01\x00\x00"
+	for i in 0..<actions.len:
+		let cmd=sc_session(edit st: st.as_mut_slice(),op: as_u32(actions[i]),value: i+1,ok: true,edit reason: reason.as_mut_slice())
+		if i==5 and (st[3]!=4 or st[4]!=6): return false
+		if i==7 and (st[3]!=8 or st[4]!=6): return false
+		if i==9:
+			if cmd!=SC_NONE: return false
+		else if cmd!=as_u32(results[i]): return false
+	var bad: FixedArray[u32,5]=fixed_new()
+	for i in 0..<4:
+		let cmd=sc_session(edit st: bad.as_mut_slice(),op: i,value: SC_NONE,ok: false,edit reason: reason.as_mut_slice())
+		if i==1:
+			if cmd!=0: return false
+		else if i==0:
+			if cmd!=2: return false
+		else if cmd!=3: return false
+	return bad[2]==0 and bad[4]>0 and reason[4]==100
+
+@export_abi
+pub fn test_sc_protocol_replay_messages() -> bool:
+	var dst: FixedArray[u8,180]=fixed_new()
+	if sc_replay_message(code: 9,tick: 123,left: b"one",right: b"two",edit dst: dst.as_mut_slice())!=3: return false
+	if sc_test_prefix(data: dst.as_slice(),n: 3,expected: b"one")!=0: return false
+	if sc_replay_message(code: 10,tick: 123,left: b"one",right: b"two",edit dst: dst.as_mut_slice())!=52: return false
+	if sc_test_prefix(data: dst.as_slice(),n: 52,expected: b"record/replay was not prepared at the scenario start")!=0: return false
+	if sc_replay_message(code: 11,tick: 123,left: b"one",right: b"two",edit dst: dst.as_mut_slice())!=50: return false
+	if sc_test_prefix(data: dst.as_slice(),n: 50,expected: b"replay diverged at tick 123: first difference: one")!=0: return false
+	if sc_replay_message(code: 12,tick: 123,left: b"one",right: b"two",edit dst: dst.as_mut_slice())!=70: return false
+	if sc_test_prefix(data: dst.as_slice(),n: 70,expected: b"replay messages or cues differ at tick 123; reproduce from the capsule")!=0: return false
+	if sc_replay_message(code: 13,tick: 123,left: b"one",right: b"two",edit dst: dst.as_mut_slice())!=75: return false
+	if sc_test_prefix(data: dst.as_slice(),n: 75,expected: b"replay diverged at tick 123: first difference: recorded input frames differ")!=0: return false
+	return true
+
+@export_abi
+pub fn test_sc_protocol_recording_failure() -> bool:
+	for step in 1..<9:
+		if sc_recording(phase: step,admitted: false,prepared: true,diverged: false)!=9: return false
+	return sc_recording(phase: 8,admitted: true,prepared: false,diverged: true)==12
+
+fn sc_test_prefix(data: Slice[u8], n: u32, expected: Slice[u8]) -> i32:
+	return base_compare(a: data.take(n),b: expected)
+
+@export_abi
+pub fn test_sc_protocol_rollback_messages() -> bool:
+	var dst: FixedArray[u8,180]=fixed_new()
+	if sc_rollback_message(code: 1,tick: 123,left: b"one",right: b"two",edit dst: dst.as_mut_slice())!=67: return false
+	if sc_test_prefix(data: dst.as_slice(),n: 67,expected: b"rollback count does not fit this host; use a smaller rollback count")!=0: return false
+	if sc_rollback_message(code: 2,tick: 123,left: b"one",right: b"two",edit dst: dst.as_mut_slice())!=72: return false
+	if sc_test_prefix(data: dst.as_slice(),n: 72,expected: b"rollback count cannot be held by this host; use a smaller rollback count")!=0: return false
+	if sc_rollback_message(code: 13,tick: 123,left: b"one",right: b"two",edit dst: dst.as_mut_slice())!=52: return false
+	if sc_test_prefix(data: dst.as_slice(),n: 52,expected: b"speculative rollback output left before confirmation")!=0: return false
+	if sc_rollback_message(code: 14,tick: 123,left: b"one",right: b"two",edit dst: dst.as_mut_slice())!=52: return false
+	if sc_test_prefix(data: dst.as_slice(),n: 52,expected: b"rollback diverged at tick 123: first difference: one")!=0: return false
+	if sc_rollback_message(code: 15,tick: 123,left: b"one",right: b"two",edit dst: dst.as_mut_slice())!=74: return false
+	if sc_test_prefix(data: dst.as_slice(),n: 74,expected: b"rollback delivery differs from uninterrupted output: expected one; saw two")!=0: return false
+	if sc_rollback_message(code: 16,tick: 123,left: b"one",right: b"two",edit dst: dst.as_mut_slice())!=52: return false
+	if sc_test_prefix(data: dst.as_slice(),n: 52,expected: b"rollback delivered output twice: second delivery one")!=0: return false
+	if sc_rollback_message(code: 17,tick: 123,left: b"one",right: b"two",edit dst: dst.as_mut_slice())!=67: return false
+	if sc_test_prefix(data: dst.as_slice(),n: 67,expected: b"rollback inputs must be ordered within its ticks; fix their offsets")!=0: return false
+	if sc_rollback_message(code: 18,tick: 123,left: b"one",right: b"two",edit dst: dst.as_mut_slice())!=71: return false
+	if sc_test_prefix(data: dst.as_slice(),n: 71,expected: b"rollback diverged at tick 123: first difference: emitted output differs")!=0: return false
+	return true
+
+@export_abi
+pub fn test_sc_protocol_cause() -> bool:
+	if sc_cause(n: 3,equal: b"\x00\x01\x01")!=1: return false
+	if sc_cause(n: 2,equal: b"\x00\x00")!=2: return false
+	if sc_cause(n: 1,equal: b"\x02")!=SC_NONE: return false
+	let rows=b"\x01\x00\x00\x00Z\x00\x00\x00\x00\x01\x00\x00\x00*\x03\x00\x00\x00\x03\x01\x03"
+	var dst: FixedArray[u8,4]=fixed_new()
+	if sc_policy(mask: 0,event: b"Z",data: rows,edit dst: dst.as_mut_slice())!=0: return false
+	if sc_policy(mask: 2,event: b"z",data: rows,edit dst: dst.as_mut_slice())!=2: return false
+	if dst[0]!=3 or dst[1]!=3: return false
+	if sc_policy(mask: 0,event: b"Z",data: rows.take(17),edit dst: dst.as_mut_slice())!=SC_NONE: return false
+	if sc_policy(mask: 0,event: b"Z",data: rows.take(19),edit dst: dst.as_mut_slice())!=SC_NONE: return false
+	if sc_channels(mask: 13,edit dst: dst.as_mut_slice())!=3: return false
+	return dst[0]==0 and dst[1]==2 and dst[2]==3
+
+@export_abi
+pub fn test_sc_protocol_sweep_messages() -> bool:
+	var dst: FixedArray[u8,180]=fixed_new()
+	if sc_sweep_message(code: 8,tick: 123,left: b"one",right: b"two",edit dst: dst.as_mut_slice())!=32: return false
+	if sc_test_prefix(data: dst.as_slice(),n: 32,expected: b"sweep snapshot open refused: one")!=0: return false
+	if sc_sweep_message(code: 9,tick: 123,left: b"one",right: b"two",edit dst: dst.as_mut_slice())!=17: return false
+	if sc_test_prefix(data: dst.as_slice(),n: 17,expected: b"fork refused: one")!=0: return false
+	return true
+
+@export_abi
+pub fn test_sc_protocol_workers() -> bool:
+	var st: FixedArray[u64,4]=fixed_new()
+	let sequence=b"\x01\x02\x03\x04\x05\x06\x07\x02\x03\x04\x05\x06\x07\x00"
+	for i in 0..<sequence.len:
+		let cmd=sc_worker(edit st: st.as_mut_slice(),n: 5,first: 1,stride: 2,ok: true,pages: as_u64(i)*3)
+		if cmd!=as_u32(sequence[i]): return false
+		if cmd==6 and st[3]!=3: return false
+		if cmd==2 and st[1]!=1+as_u64(i-1)/3: return false
+	for i in 1..<3:
+		st[0]=as_u64(i)
+		if sc_worker(edit st: st.as_mut_slice(),n: 1,first: 0,stride: 1,ok: false,pages: 0)!=i+7: return false
+	var next: FixedArray[u64,1]=fixed_new()
+	if not sc_sample(start: 8,done: 2,ticks: 3,edit next: next.as_mut_slice()): return false
+	return next[0]==11 and not sc_sample(start: 8,done: 3,ticks: 3,edit next: next.as_mut_slice())
+
+@export_abi
+pub fn test_sc_protocol_drive_messages() -> bool:
+	var dst: FixedArray[u8,180]=fixed_new()
+	if sc_drive_message(code: 1,tick: 123,left: b"one",right: b"two",edit dst: dst.as_mut_slice())!=56: return false
+	if sc_test_prefix(data: dst.as_slice(),n: 56,expected: b"scenario has no start; construct it with `Scenario::new`")!=0: return false
+	if sc_drive_message(code: 2,tick: 123,left: b"one",right: b"two",edit dst: dst.as_mut_slice())!=62: return false
+	if sc_test_prefix(data: dst.as_slice(),n: 62,expected: b"portable drive needs a new-world start; use arguments and seed")!=0: return false
+	if sc_drive_message(code: 3,tick: 123,left: b"one",right: b"two",edit dst: dst.as_mut_slice())!=50: return false
+	if sc_test_prefix(data: dst.as_slice(),n: 50,expected: b"portable drive cannot wait; use a fixed tick count")!=0: return false
+	if sc_drive_message(code: 4,tick: 123,left: b"one",right: b"two",edit dst: dst.as_mut_slice())!=18: return false
+	if sc_test_prefix(data: dst.as_slice(),n: 18,expected: b"view 123 is absent")!=0: return false
+	if sc_drive_message(code: 5,tick: 123,left: b"one",right: b"two",edit dst: dst.as_mut_slice())!=48: return false
+	if sc_test_prefix(data: dst.as_slice(),n: 48,expected: b"the save made at tick 123 did not load back: one")!=0: return false
+	if sc_drive_message(code: 10,tick: 123,left: b"one",right: b"two",edit dst: dst.as_mut_slice())!=61: return false
+	if sc_test_prefix(data: dst.as_slice(),n: 61,expected: b"drive pins must be nonempty and increasing; add ordered ticks")!=0: return false
+	if sc_drive_message(code: 11,tick: 123,left: b"one",right: b"two",edit dst: dst.as_mut_slice())!=62: return false
+	if sc_test_prefix(data: dst.as_slice(),n: 62,expected: b"drive inputs must be ordered by enqueue tick; order the script")!=0: return false
+	if sc_drive_message(code: 12,tick: 123,left: b"one",right: b"two",edit dst: dst.as_mut_slice())!=60: return false
+	if sc_test_prefix(data: dst.as_slice(),n: 60,expected: b"drive pin input cursor is invalid; encode the scenario again")!=0: return false
+	if sc_drive_message(code: 13,tick: 123,left: b"one",right: b"two",edit dst: dst.as_mut_slice())!=31: return false
+	if sc_test_prefix(data: dst.as_slice(),n: 31,expected: b"drive skipped input at tick 123")!=0: return false
+	if sc_drive_message(code: 14,tick: 123,left: b"one",right: b"two",edit dst: dst.as_mut_slice())!=35: return false
+	if sc_test_prefix(data: dst.as_slice(),n: 35,expected: b"drive paused at tick 123; resume it")!=0: return false
+	if sc_drive_message(code: 16,tick: 123,left: b"one",right: b"two",edit dst: dst.as_mut_slice())!=63: return false
+	if sc_test_prefix(data: dst.as_slice(),n: 63,expected: b"drive pin precedes one of its inputs; encode the scenario again")!=0: return false
+	return true
+
+@export_abi
+pub fn test_sc_protocol_opens() -> bool:
+	let modes=b"\x01\x02\x01\x03"
+	for i in 0..<4:
+		if sc_open_drive(history: i,finished: 0,ok: true)!=as_u32(modes[i]): return false
+		if sc_open_drive(history: i,finished: 1,ok: false)!=4: return false
+		let next=sc_open_drive(history: i,finished: 1,ok: true)
+		if i==2:
+			if next!=1 or sc_open_drive(history: i,finished: 2,ok: true)!=0: return false
+		else if next!=0: return false
+	if sc_start_drive(present: false,new_world: true)!=1: return false
+	if sc_start_drive(present: true,new_world: false)!=2: return false
+	if sc_start_drive(present: true,new_world: true)!=0: return false
+	var ids: FixedArray[u32,3]=fixed_new()
+	ids[1]=5
+	ids[2]=5
+	return sc_view_index(ids: ids.as_slice(),id: 5)==1 and sc_view_index(ids: ids.as_slice(),id: 6)==SC_NONE
+
+@export_abi
+pub fn test_sc_protocol_target() -> bool:
+	var dst: FixedArray[u8,64]=fixed_new()
+	let n=sc_target(tag: 1,first: 7,second: 21,offset: 1,length: 3,data: b"x\x00\xea\x1f",edit dst: dst.as_mut_slice())
+	if n>64 or sc_test_prefix(data: dst.as_slice(),n:,expected: b"instance scope 7:21 key 00ea1f")!=0: return false
+	if sc_target(tag: 0,first: 0,second: 0,offset: 0,length: 2,data: b"42",edit dst: dst.as_mut_slice())!=9: return false
+	if sc_target(tag: 1,first: 0,second: 0,offset: 1,length: 2,data: b"42",edit dst: dst.as_mut_slice())!=SC_NONE: return false
+	if not sc_action(2) or sc_action(3): return false
+	if sc_target_matches(tag: 1,first: 7,second: 2,entity: true,index: 7,generation: 2): return false
+	if sc_target_matches(tag: 0,first: 7,second: 2,entity: true,index: 7,generation: 3): return false
+	return sc_target_matches(tag: 0,first: 7,second: 2,entity: true,index: 7,generation: 2)
+
+fn sc_test_origin(tag,n: u32, sequence: Slice[u8]) -> bool:
+	var state: FixedArray[u32,2]=fixed_new()
+	for i in 0..<sequence.len:
+		let req=sc_origin(edit st: state.as_mut_slice(),tag:,sources: n,ok: true)
+		if req!=as_u32(sequence[i]): return false
+		if req==8 and state[1]!=i: return false
+	return sc_origin(edit st: state.as_mut_slice(),tag:,sources: n,ok: false)==10
+
+@export_abi
+pub fn test_sc_protocol_start() -> bool:
+	if not sc_test_origin(tag: 0,n: 0,sequence: b"\x01\x02\x00"): return false
+	if not sc_test_origin(tag: 1,n: 0,sequence: b"\x03\x00"): return false
+	if not sc_test_origin(tag: 2,n: 0,sequence: b"\x04\x05\x06\x07\x00"): return false
+	if not sc_test_origin(tag: 3,n: 2,sequence: b"\x08\x08\x09\x00"): return false
+	if not sc_test_origin(tag: 3,n: 0,sequence: b"\x09\x00"): return false
+	if not sc_test_origin(tag: 4,n: 0,sequence: b"\x0b"): return false
+	if not sc_has_action(data: b"\x02\x00\x00\x00go",name: b"go"): return false
+	if sc_has_action(data: b"\x02\x00\x00\x00go",name: b"g"): return false
+	if sc_settings(motion: true,contrast: false,dark: true)!=13: return false
+	let seq=b"\x01\x02\x03\x03\x00"
+	for i in 0..<seq.len:
+		if sc_view_request(phase: i,count: 2)!=as_u32(seq[i]): return false
+	return true
+
+fn sc_test_triple(arch,os: Slice[u8], flags: u32, expected: Slice[u8]) -> bool:
+	var dst: FixedArray[u8,64]=fixed_new()
+	let n=sc_triple(arch:,os:,flags:,edit dst: dst.as_mut_slice())
+	return n==expected.len and sc_test_prefix(data: dst.as_slice(),n:,expected:)==0
+
+@export_abi
+pub fn test_sc_protocol_platforms() -> bool:
+	if not sc_test_triple(arch: b"wasm32",os: b"unknown",flags: 0,expected: b"wasm32-unknown-unknown"): return false
+	if not sc_test_triple(arch: b"wasm32",os: b"wasi",flags: 8,expected: b"wasm32-wasip1"): return false
+	if not sc_test_triple(arch: b"aarch64",os: b"macos",flags: 1,expected: b"aarch64-apple-darwin"): return false
+	if not sc_test_triple(arch: b"aarch64",os: b"ios",flags: 5,expected: b"aarch64-apple-ios-macabi"): return false
+	if not sc_test_triple(arch: b"aarch64",os: b"linux",flags: 16,expected: b"aarch64-unknown-linux-musl"): return false
+	if not sc_test_triple(arch: b"aarch64",os: b"linux",flags: 0,expected: b"aarch64-unknown-linux-gnu"): return false
+	if not sc_test_triple(arch: b"aarch64",os: b"windows",flags: 32,expected: b"aarch64-pc-windows-msvc"): return false
+	if not sc_test_triple(arch: b"aarch64",os: b"windows",flags: 0,expected: b"aarch64-pc-windows-gnu"): return false
+	if not sc_test_triple(arch: b"aarch64",os: b"other",flags: 0,expected: b"aarch64-other"): return false
+	if not sc_test_triple(arch: b"aarch64",os: b"ios",flags: 1,expected: b"aarch64-apple-ios"): return false
+	if not sc_test_triple(arch: b"aarch64",os: b"ios",flags: 3,expected: b"aarch64-apple-ios-sim"): return false
+	if not sc_test_triple(arch: b"aarch64",os: b"tvos",flags: 1,expected: b"aarch64-apple-tvos"): return false
+	if not sc_test_triple(arch: b"aarch64",os: b"tvos",flags: 3,expected: b"aarch64-apple-tvos-sim"): return false
+	if not sc_test_triple(arch: b"aarch64",os: b"watchos",flags: 1,expected: b"aarch64-apple-watchos"): return false
+	if not sc_test_triple(arch: b"aarch64",os: b"watchos",flags: 3,expected: b"aarch64-apple-watchos-sim"): return false
+	if not sc_test_triple(arch: b"aarch64",os: b"visionos",flags: 1,expected: b"aarch64-apple-visionos"): return false
+	if not sc_test_triple(arch: b"aarch64",os: b"visionos",flags: 3,expected: b"aarch64-apple-visionos-sim"): return false
+	var dst: FixedArray[u8,32]=fixed_new()
+	if sc_profile(debug: true,edit dst: dst.as_mut_slice())!=11: return false
+	if sc_profile(debug: false,edit dst: dst.as_mut_slice())!=7: return false
+	if sc_joined(data: b"",edit dst: dst.as_mut_slice())!=4: return false
+	if sc_joined(data: b"\x00\x00\x00\x00",edit dst: dst.as_mut_slice())!=4: return false
+	if sc_joined(data: b"\x01\x00\x00\x00a\x01\x00\x00\x00b",edit dst: dst.as_mut_slice())!=4: return false
+	return sc_test_prefix(data: dst.as_slice(),n: 4,expected: b"a, b")==0
+
+@export_abi
+pub fn test_sc_protocol_observe_text() -> bool:
+	var dst: FixedArray[u8,512]=fixed_new()
+	let n0=sc_observe_text(code: 0,fields: b"\x01\x00\x00\x00x\x01\x00\x00\x00x\x01\x00\x00\x00x",edit dst: dst.as_mut_slice())
+	if n0!=24 or sc_test_prefix(data: dst.as_slice(),n: n0,expected: b"cue `x` from x at tick x")!=0: return false
+	let n1=sc_observe_text(code: 1,fields: b"",edit dst: dst.as_mut_slice())
+	if n1!=9 or sc_test_prefix(data: dst.as_slice(),n: n1,expected: b"no entity")!=0: return false
+	let n2=sc_observe_text(code: 2,fields: b"\x01\x00\x00\x00x",edit dst: dst.as_mut_slice())
+	if n2!=8 or sc_test_prefix(data: dst.as_slice(),n: n2,expected: b"entity x")!=0: return false
+	let n3=sc_observe_text(code: 3,fields: b"\x01\x00\x00\x00x\x01\x00\x00\x00x",edit dst: dst.as_mut_slice())
+	if n3!=14 or sc_test_prefix(data: dst.as_slice(),n: n3,expected: b"saw x; cues: x")!=0: return false
+	let n4=sc_observe_text(code: 4,fields: b"\x01\x00\x00\x00x\x01\x00\x00\x00x\x01\x00\x00\x00x",edit dst: dst.as_mut_slice())
+	if n4!=38 or sc_test_prefix(data: dst.as_slice(),n: n4,expected: b"saw x; cues: x earlier cues omitted; x")!=0: return false
+	let n5=sc_observe_text(code: 5,fields: b"\x01\x00\x00\x00x\x01\x00\x00\x00x",edit dst: dst.as_mut_slice())
+	if n5!=8 or sc_test_prefix(data: dst.as_slice(),n: n5,expected: b"`x` at x")!=0: return false
+	let n6=sc_observe_text(code: 6,fields: b"\x01\x00\x00\x00x\x01\x00\x00\x00x",edit dst: dst.as_mut_slice())
+	if n6!=18 or sc_test_prefix(data: dst.as_slice(),n: n6,expected: b"saw x; messages: x")!=0: return false
+	let n7=sc_observe_text(code: 7,fields: b"\x01\x00\x00\x00x",edit dst: dst.as_mut_slice())
+	if n7!=16 or sc_test_prefix(data: dst.as_slice(),n: n7,expected: b"view x is absent")!=0: return false
+	let n8=sc_observe_text(code: 8,fields: b"\x01\x00\x00\x00x\x01\x00\x00\x00x",edit dst: dst.as_mut_slice())
+	if n8!=69 or sc_test_prefix(data: dst.as_slice(),n: n8,expected: b"view x has no camera at tick x; set one in `Game::view` for this tick")!=0: return false
+	let n9=sc_observe_text(code: 9,fields: b"\x01\x00\x00\x00x",edit dst: dst.as_mut_slice())
+	if n9!=31 or sc_test_prefix(data: dst.as_slice(),n: n9,expected: b"not drawn; report had x records")!=0: return false
+	let n10=sc_observe_text(code: 10,fields: b"\x01\x00\x00\x00x",edit dst: dst.as_mut_slice())
+	if n10!=97 or sc_test_prefix(data: dst.as_slice(),n: n10,expected: b"not drawn; report had x records (a scenario draws with the producers Scenario::renderer gives it)")!=0: return false
+	let n11=sc_observe_text(code: 11,fields: b"",edit dst: dst.as_mut_slice())
+	if n11!=13 or sc_test_prefix(data: dst.as_slice(),n: n11,expected: b"no least size")!=0: return false
+	let n12=sc_observe_text(code: 12,fields: b"\x01\x00\x00\x00x\x01\x00\x00\x00x",edit dst: dst.as_mut_slice())
+	if n12!=19 or sc_test_prefix(data: dst.as_slice(),n: n12,expected: b"at least xxx points")!=0: return false
+	let n13=sc_observe_text(code: 13,fields: b"\x01\x00\x00\x00x\x01\x00\x00\x00x\x01\x00\x00\x00x\x01\x00\x00\x00x\x01\x00\x00\x00x\x01\x00\x00\x00x\x01\x00\x00\x00x\x01\x00\x00\x00x\x01\x00\x00\x00x\x01\x00\x00\x00x\x01\x00\x00\x00x\x01\x00\x00\x00x\x01\x00\x00\x00x\x01\x00\x00\x00x\x01\x00\x00\x00x\x01\x00\x00\x00x\x01\x00\x00\x00x\x01\x00\x00\x00x\x01\x00\x00\x00x",edit dst: dst.as_mut_slice())
+	if n13!=161 or sc_test_prefix(data: dst.as_slice(),n: n13,expected: b"asked for x in view x rectangle [0,0,x,x]: inside view x, inside safe rectangle [x,x,x,x] x, x; saw rect [x,x,x,x], size xxx points, inside view x, inside safe x")!=0: return false
+	let n14=sc_observe_text(code: 14,fields: b"",edit dst: dst.as_mut_slice())
+	if n14!=62 or sc_test_prefix(data: dst.as_slice(),n: n14,expected: b"no tick ran in the preceding step, so the budget has no sample")!=0: return false
+	let n15=sc_observe_text(code: 15,fields: b"",edit dst: dst.as_mut_slice())
+	if n15!=71 or sc_test_prefix(data: dst.as_slice(),n: n15,expected: b"this release build does not count logical work; run a development build")!=0: return false
+	let n16=sc_observe_text(code: 16,fields: b"\x01\x00\x00\x00x\x01\x00\x00\x00x",edit dst: dst.as_mut_slice())
+	if n16!=19 or sc_test_prefix(data: dst.as_slice(),n: n16,expected: b"maximum x at tick x")!=0: return false
+	let n17=sc_observe_text(code: 17,fields: b"\x01\x00\x00\x00x\x01\x00\x00\x00x",edit dst: dst.as_mut_slice())
+	if n17!=27 or sc_test_prefix(data: dst.as_slice(),n: n17,expected: b"recorded world x, emitted x")!=0: return false
+	let n18=sc_observe_text(code: 18,fields: b"\x01\x00\x00\x00x\x01\x00\x00\x00x",edit dst: dst.as_mut_slice())
+	if n18!=18 or sc_test_prefix(data: dst.as_slice(),n: n18,expected: b"world x, emitted x")!=0: return false
+	let n19=sc_observe_text(code: 19,fields: b"\x01\x00\x00\x00x\x01\x00\x00\x00x\x01\x00\x00\x00x\x01\x00\x00\x00x\x01\x00\x00\x00x",edit dst: dst.as_mut_slice())
+	if n19!=52 or sc_test_prefix(data: dst.as_slice(),n: n19,expected: b"expected world x, emitted x; saw world x, emitted xx")!=0: return false
+	let n20=sc_observe_text(code: 20,fields: b"",edit dst: dst.as_mut_slice())
+	if n20!=10 or sc_test_prefix(data: dst.as_slice(),n: n20,expected: b"unrecorded")!=0: return false
+	let n21=sc_observe_text(code: 21,fields: b"\x01\x00\x00\x00x",edit dst: dst.as_mut_slice())
+	if n21!=21 or sc_test_prefix(data: dst.as_slice(),n: n21,expected: b"; first difference: x")!=0: return false
+	return sc_observe_text(code: 0,fields: b"bad",edit dst: dst.as_mut_slice())==SC_NONE
+
+@export_abi
+pub fn test_sc_protocol_observations() -> bool:
+	if sc_observed(seen: 7,expected: 7)!=0 or sc_observed(seen: 8,expected: 7)!=1: return false
+	if sc_look_request(present: false,camera: false,records: 2)!=7 or sc_look_request(present: true,camera: false,records: 2)!=8: return false
+	if sc_look_request(present: true,camera: true,records: 0)!=10 or sc_look_request(present: true,camera: true,records: 2)!=9: return false
+	if sc_pin_text(flags: 0,moved: 0)!=17 or sc_pin_text(flags: 2,moved: 0)!=18 or sc_pin_text(flags: 3,moved: 1)!=19: return false
+	var dst: FixedArray[u8,18]=fixed_new()
+	if sc_digest(value: 0xfedcba9876543210,edit dst: dst.as_mut_slice())!=18: return false
+	return base_compare(a: dst.as_slice(),b: b"0xfedcba9876543210")==0
+
+@export_abi
+pub fn test_sc_protocol_run_text() -> bool:
+	var dst: FixedArray[u8,512]=fixed_new()
+	let n0=sc_run_text(code: 0,fields: b"\x01\x00\x00\x00x",edit dst: dst.as_mut_slice())
+	if n0!=55 or sc_test_prefix(data: dst.as_slice(),n: n0,expected: b"preflight found x refusal(s); correct every listed line")!=0: return false
+	let n1=sc_run_text(code: 1,fields: b"\x01\x00\x00\x00x",edit dst: dst.as_mut_slice())
+	if n1!=111 or sc_test_prefix(data: dst.as_slice(),n: n1,expected: b"start view x has invalid dimensions; give it finite positive size and scale and finite non-negative safe insets")!=0: return false
+	let n2=sc_run_text(code: 2,fields: b"\x01\x00\x00\x00x\x01\x00\x00\x00x\x01\x00\x00\x00x",edit dst: dst.as_mut_slice())
+	if n2!=68 or sc_test_prefix(data: dst.as_slice(),n: n2,expected: b"start view x is xxx pixels (zero pixels); increase its size or scale")!=0: return false
+	let n3=sc_run_text(code: 3,fields: b"\x01\x00\x00\x00x",edit dst: dst.as_mut_slice())
+	if n3!=66 or sc_test_prefix(data: dst.as_slice(),n: n3,expected: b"start view x appears more than once; give every view a distinct id")!=0: return false
+	let n4=sc_run_text(code: 4,fields: b"\x01\x00\x00\x00x\x01\x00\x00\x00x\x01\x00\x00\x00x",edit dst: dst.as_mut_slice())
+	if n4!=66 or sc_test_prefix(data: dst.as_slice(),n: n4,expected: b"line x: px action `x` has no binding; add it to the start's player")!=0: return false
+	let n5=sc_run_text(code: 5,fields: b"\x01\x00\x00\x00x\x01\x00\x00\x00x",edit dst: dst.as_mut_slice())
+	if n5!=45 or sc_test_prefix(data: dst.as_slice(),n: n5,expected: b"line x: view x is absent; add it to the start")!=0: return false
+	let n6=sc_run_text(code: 6,fields: b"\x01\x00\x00\x00x\x01\x00\x00\x00x",edit dst: dst.as_mut_slice())
+	if n6!=71 or sc_test_prefix(data: dst.as_slice(),n: n6,expected: b"line x: pointer coordinate is not finite; give a finite point in view x")!=0: return false
+	let n7=sc_run_text(code: 7,fields: b"\x01\x00\x00\x00x\x01\x00\x00\x00x\x01\x00\x00\x00x\x01\x00\x00\x00x",edit dst: dst.as_mut_slice())
+	if n7!=85 or sc_test_prefix(data: dst.as_slice(),n: n7,expected: b"line x: pointer x,x is outside view x; give a point from 0 up to its width and height")!=0: return false
+	let n8=sc_run_text(code: 8,fields: b"\x01\x00\x00\x00x",edit dst: dst.as_mut_slice())
+	if n8!=58 or sc_test_prefix(data: dst.as_slice(),n: n8,expected: b"line x: a wait waits zero ticks; give it at least one tick")!=0: return false
+	let n9=sc_run_text(code: 9,fields: b"\x01\x00\x00\x00x\x01\x00\x00\x00x",edit dst: dst.as_mut_slice())
+	if n9!=53 or sc_test_prefix(data: dst.as_slice(),n: n9,expected: b"line x: view x has no camera; set one in `Game::view`")!=0: return false
+	let n10=sc_run_text(code: 10,fields: b"\x01\x00\x00\x00x",edit dst: dst.as_mut_slice())
+	if n10!=27 or sc_test_prefix(data: dst.as_slice(),n: n10,expected: b"not run after line x failed")!=0: return false
+	let n11=sc_run_text(code: 11,fields: b"\x01\x00\x00\x00x\x01\x00\x00\x00x",edit dst: dst.as_mut_slice())
+	if n11!=29 or sc_test_prefix(data: dst.as_slice(),n: n11,expected: b"loaded x save bytes at tick x")!=0: return false
+	let n12=sc_run_text(code: 12,fields: b"\x01\x00\x00\x00x",edit dst: dst.as_mut_slice())
+	if n12!=55 or sc_test_prefix(data: dst.as_slice(),n: n12,expected: b"capsule x bytes; no divergence; messages and cues agree")!=0: return false
+	let n13=sc_run_text(code: 13,fields: b"\x01\x00\x00\x00x\x01\x00\x00\x00x",edit dst: dst.as_mut_slice())
+	if n13!=11 or sc_test_prefix(data: dst.as_slice(),n: n13,expected: b"tick x -> x")!=0: return false
+	let n14=sc_run_text(code: 14,fields: b"\x01\x00\x00\x00x\x01\x00\x00\x00x\x01\x00\x00\x00x",edit dst: dst.as_mut_slice())
+	if n14!=31 or sc_test_prefix(data: dst.as_slice(),n: n14,expected: b"held at tick x after x ticks: x")!=0: return false
+	let n15=sc_run_text(code: 15,fields: b"\x01\x00\x00\x00x\x01\x00\x00\x00x\x01\x00\x00\x00x",edit dst: dst.as_mut_slice())
+	if n15!=41 or sc_test_prefix(data: dst.as_slice(),n: n15,expected: b"last saw `x` at tick x; gave up at tick x")!=0: return false
+	let n16=sc_run_text(code: 16,fields: b"\x01\x00\x00\x00x\x01\x00\x00\x00x",edit dst: dst.as_mut_slice())
+	if n16!=29 or sc_test_prefix(data: dst.as_slice(),n: n16,expected: b"x; wait stopped after x ticks")!=0: return false
+	let n17=sc_run_text(code: 17,fields: b"\x01\x00\x00\x00x\x01\x00\x00\x00x",edit dst: dst.as_mut_slice())
+	if n17!=49 or sc_test_prefix(data: dst.as_slice(),n: n17,expected: b"save/load diverged at tick x: first difference: x")!=0: return false
+	let n18=sc_run_text(code: 18,fields: b"",edit dst: dst.as_mut_slice())
+	if n18!=31 or sc_test_prefix(data: dst.as_slice(),n: n18,expected: b"view transfer changed a view id")!=0: return false
+	let n19=sc_run_text(code: 19,fields: b"\x01\x00\x00\x00x",edit dst: dst.as_mut_slice())
+	if n19!=108 or sc_test_prefix(data: dst.as_slice(),n: n19,expected: b"world is paused at tick x; resume it by setting the game's declared pause argument to false before advancing")!=0: return false
+	let n20=sc_run_text(code: 20,fields: b"\x01\x00\x00\x00x",edit dst: dst.as_mut_slice())
+	if n20!=74 or sc_test_prefix(data: dst.as_slice(),n: n20,expected: b"world did not advance from tick x; correct the game clock before advancing")!=0: return false
+	let n21=sc_run_text(code: 21,fields: b"",edit dst: dst.as_mut_slice())
+	if n21!=22 or sc_test_prefix(data: dst.as_slice(),n: n21,expected: b"emitted output differs")!=0: return false
+	let n22=sc_run_text(code: 22,fields: b"\x01\x00\x00\x00x",edit dst: dst.as_mut_slice())
+	if n22!=31 or sc_test_prefix(data: dst.as_slice(),n: n22,expected: b"start arguments were refused: x")!=0: return false
+	let n23=sc_run_text(code: 23,fields: b"\x01\x00\x00\x00x\x01\x00\x00\x00x",edit dst: dst.as_mut_slice())
+	if n23!=24 or sc_test_prefix(data: dst.as_slice(),n: n23,expected: b"recording refused (x): x")!=0: return false
+	return sc_run_text(code: 0,fields: b"bad",edit dst: dst.as_mut_slice())==SC_NONE
+
+@export_abi
+pub fn test_sc_protocol_preflight() -> bool:
+	if sc_validate(tag: 1,bound: false,present: false,point: 0,ticks: 1,camera_pass: false,camera: false)!=4: return false
+	for i in 1..<4:
+		if sc_validate(tag: 3,bound: false,present: false,point: i,ticks: 0,camera_pass: false,camera: false)!=4+i: return false
+	if sc_validate(tag: 7,bound: true,present: true,point: 0,ticks: 0,camera_pass: false,camera: true)!=8: return false
+	if sc_validate(tag: 15,bound: false,present: false,point: 0,ticks: 0,camera_pass: false,camera: false)!=5: return false
+	if sc_validate(tag: 15,bound: false,present: true,point: 0,ticks: 0,camera_pass: true,camera: false)!=9: return false
+	var tags: FixedArray[u32,3]=fixed_new()
+	if sc_wants_record(tags.as_slice()): return false
+	tags[2]=11
+	return sc_wants_record(tags.as_slice())
+
+@export_abi
+pub fn test_sc_protocol_load() -> bool:
+	let seq=b"\x01\x02\x03\x04\x05\x06\x05\x06\x07\x08\x09\x0a\x00"
+	var state: FixedArray[u32,2]=fixed_new()
+	for i in 0..<seq.len:
+		let req=sc_transfer(edit st: state.as_mut_slice(),n: 2,ok: true,diff: false,same: true,skip: false,reference: false,replace: false)
+		if req!=as_u32(seq[i]): return false
+	state[0]=3
+	if sc_transfer(edit st: state.as_mut_slice(),n: 2,ok: true,diff: true,same: true,skip: false,reference: false,replace: false)!=13: return false
+	state[0]=5
+	if sc_transfer(edit st: state.as_mut_slice(),n: 2,ok: true,diff: false,same: false,skip: true,reference: false,replace: false)!=14: return false
+	state[0]=7
+	if sc_transfer(edit st: state.as_mut_slice(),n: 2,ok: true,diff: false,same: true,skip: true,reference: true,replace: false)!=9: return false
+	return sc_transfer(edit st: state.as_mut_slice(),n: 2,ok: false,diff: false,same: true,skip: false,reference: true,replace: false)==12
+
+@export_abi
+pub fn test_sc_protocol_after() -> bool:
+	for i in 0..<6:
+		if sc_after(phase: i,committed: true,follow: true,reference: true,recording: true,ok: true,world: 1,emitted: 2,want_world: 1,want_emitted: 2)!=i+1: return false
+	if sc_after(phase: 4,committed: true,follow: true,reference: true,recording: true,ok: true,world: 1,emitted: 2,want_world: 1,want_emitted: 3)!=8: return false
+	if sc_after(phase: 0,committed: false,follow: false,reference: true,recording: true,ok: true,world: 1,emitted: 2,want_world: 0,want_emitted: 3)!=6: return false
+	return sc_after(phase: 3,committed: true,follow: false,reference: true,recording: true,ok: false,world: 1,emitted: 2,want_world: 0,want_emitted: 3)==7
+
+@export_abi
+pub fn test_sc_protocol_prepare() -> bool:
+	var offsets: FixedArray[u64,1]=fixed_new()
+	if sc_prepare(phase: 0,ticks: 0,offsets: offsets.as_slice(),ok: true)!=17: return false
+	for i in 0..<5:
+		if sc_prepare(phase: i,ticks: 1,offsets: offsets.as_slice(),ok: true)!=i+1: return false
+	return sc_prepare(phase: 5,ticks: 1,offsets: offsets.as_slice(),ok: false)==12 and sc_prepare(phase: 5,ticks: 1,offsets: offsets.as_slice(),ok: true)==0
+
+@export_abi
+pub fn test_sc_protocol_reader() -> bool:
+	var state: FixedArray[u32,5]=fixed_new()
+	var values: FixedArray[u64,4]=fixed_new()
+	state[0]=1
+	state[1]=2
+	state[3]=1
+	if sc_decode(edit state: state.as_mut_slice(),edit values: values.as_mut_slice(),src: b"abc",end: 2,ok: false)!=5: return false
+	return sc_decode(edit state: state.as_mut_slice(),edit values: values.as_mut_slice(),src: b"abc",end: 2,ok: true)==SC_NONE
+
+@export_abi
+pub fn test_sc_protocol_lines() -> bool:
+	var st: FixedArray[u32,4]=fixed_new()
+	var rows: FixedArray[u32,8]=fixed_new()
+	var key: FixedArray[u32,2]=fixed_new()
+	let tags=b"\x0c\x07\x12\x0b"
+	for i in 0..<4:
+		if sc_add_line(edit state: st.as_mut_slice(),edit rows: rows.as_mut_slice(),tag: as_u32(tags[i]))!=i/2: return false
+	if sc_add_line(edit state: st.as_mut_slice(),edit rows: rows.as_mut_slice(),tag: 0)!=SC_NONE: return false
+	for j in 0..<4:
+		if not sc_line_at(state: st.as_slice(),rows: rows.as_slice(),at: j,edit result: key.as_mut_slice()): return false
+		if key[0]!=1-j%2 or key[1]!=j/2: return false
+	if sc_line_at(state: st.as_slice(),rows: rows.as_slice(),at: 4,edit result: key.as_mut_slice()): return false
+	return st[0]==4 and st[1]==2 and st[2]==2 and st[3]==1
+
+@export_abi
+pub fn test_sc_protocol_header() -> bool:
+	var meta: FixedArray[u32,3]=fixed_new()
+	var bytes: FixedArray[u8,4]=fixed_new()
+	if sc_header(name: b"abc",why: b"xy",refused: true,edit meta: meta.as_mut_slice(),edit bytes: bytes.as_mut_slice())!=5: return false
+	if bytes[0]!=0 or meta[0]!=0: return false
+	if sc_header(name: b"abc",why: b"x",refused: false,edit meta: meta.as_mut_slice(),edit bytes: bytes.as_mut_slice())!=SC_NONE: return false
+	if sc_header(name: b"abc",why: b"",refused: true,edit meta: meta.as_mut_slice(),edit bytes: bytes.as_mut_slice())!=3: return false
+	if meta[0]!=1 or meta[1]!=3 or meta[2]!=3: return false
+	if sc_header(name: b"a",why: b"xyz",refused: true,edit meta: meta.as_mut_slice(),edit bytes: bytes.as_mut_slice())!=4: return false
+	if base_compare(a: bytes.as_slice(),b: b"axyz")!=0: return false
+	return sc_entry_tick(tag: 0,message: 12,cue: 7)==12 and sc_entry_tick(tag: 1,message: 12,cue: 7)==7

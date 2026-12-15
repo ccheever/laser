@@ -1,0 +1,55 @@
+pub fn test_dg_bad_sequences() -> bool:
+	facets no_gc, fuel
+	if dg_invalid(s: b"\xe0\x9f", i: 0)!=1 or dg_invalid(s: b"\xf4\x90", i: 0)!=1: return false
+	if dg_invalid(s: b"\xf4\x8f", i: 0)!=2 or dg_invalid(s: b"\xe1\x80", i: 0)!=2: return false
+	var w=dg_writer()
+	var dst: FixedArray[u8,256]=fixed_new()
+	if not dg_lines(edit w:, edit dst: dst.as_mut_slice(), s: b"x\r\ny\r"): return false
+	if w.pos!=9 or not dg_at(s: dst.as_slice(), i: 0, v: b"  x\n  y\r\n"): return false
+	var t: FixedArray[u64,32]=fixed_new()
+	if not dg_header(t: t.as_slice(), b: b"", entry: 16, page: false, edit w:, edit dst: dst.as_mut_slice()): return false
+	var ref_: FixedArray[u8,512]=fixed_new()
+	return dg_reference(edit w:, edit dst: ref_.as_mut_slice())
+
+pub fn test_dg_bad_archive() -> bool:
+	facets no_gc, fuel
+	let empty=b"\x10\x00\x00\x00cli.missing-verb\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+	if not dg_refusal(op: 9, s: empty, aux: b"[\"usage\",\"error\",\"x\",\"x\",\"x\",\"x\"]"): return false
+	if not dg_refusal(op: 9, s: empty, aux: b"[\"bad\",\"error\",\"x\",\"x\",\"x\"]"): return false
+	if not dg_refusal(op: 9, s: empty, aux: b"[\"usage\",\"bad\",\"x\",\"x\",\"x\"]"): return false
+	if not dg_refusal(op: 8, s: empty, aux: b""): return false
+	let bad=b"\x10\x00\x00\x00cli.missing-verb\x01\x00\x00\x00x\x01\x00\x00\x00x\x00\x00\x00\x00"
+	return dg_replay(op: 7, s: bad, aux: b"", want: b"cli.missing-verb: record.json is not a record")
+
+pub fn test_dg_short_explanation() -> bool:
+	facets no_gc, fuel
+	var t: FixedArray[u64,32]=fixed_new()
+	var dst: FixedArray[u8,51]=fixed_new()
+	var w=dg_writer()
+	if dg_explain(t: t.as_slice(), b: b"", list: 0, entry: 16, root: 16, input: b"", raw: b"", repaired: b"", page: false, edit w:, edit dst: dst.as_mut_slice()): return false
+	return w.full and dst[48]==58 and dst[49]==10
+
+pub fn test_dg_missing_archive_input() -> bool:
+	facets no_gc, fuel
+	var p=dg_state()
+	var t: FixedArray[u64,64]=fixed_new()
+	var b: FixedArray[u8,64]=fixed_new()
+	var dst: FixedArray[u8,128]=fixed_new()
+	var w=dg_writer()
+	t[19]=32
+	t[39]=dg_copy(edit p:, edit b: b.as_mut_slice(), v: b"a.b")
+	p.free=48
+	let data=b"\x03\x00\x00\x00a.b\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+	return not dg_archive(edit p:, edit t: t.as_mut_slice(), edit b: b.as_mut_slice(), list: 16, op: 15, data:, metadata: b"", edit w:, edit dst: dst.as_mut_slice())
+
+pub fn test_dg_indent_capacity() -> bool:
+	facets no_gc, fuel
+	var w=dg_writer()
+	var short: FixedArray[u8,3]=fixed_new()
+	if not dg_put(edit w:, edit dst: short.as_mut_slice(), v: b"a\r\n"): return false
+	if dg_indent(start: 0, edit w:, edit dst: short.as_mut_slice()) or not w.full: return false
+	w=dg_writer()
+	var exact: FixedArray[u8,4]=fixed_new()
+	if not dg_put(edit w:, edit dst: exact.as_mut_slice(), v: b"a\r\n"): return false
+	if not dg_indent(start: 0, edit w:, edit dst: exact.as_mut_slice()): return false
+	return w.pos==4 and dg_at(s: exact.as_slice(), i: 0, v: b"  a\n")

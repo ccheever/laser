@@ -1,0 +1,14 @@
+bank	dst[i]=src[i]	dst[i]=1
+lost	or lost>0	or lost>100
+world	s[4]!=history	s[4]==history
+drop	counts[2]+live	counts[2]+1
+cursor	s[7]=revision	s[7]=serial
+ledger	counts[4]=beyond	counts[4]=0
+history	tick-1	tick
+order	0x020100	0x010200
+accept	delivery and	true and
+pause	paused: counts[3]=1	paused: counts[3]=0
+count	counts[0]+1	counts[0]+2
+close	s[5]=0	s[5]=1
+begin	origin: s[8]	origin: s[7]
+room	count:, edit request:	count: 0, edit request:

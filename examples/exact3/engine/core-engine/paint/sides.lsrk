@@ -1,4 +1,4 @@
-// The catalogue is a validated, relocatable JSON image produced by sc_compile.
+// The catalogue is a validated, relocatable JSON image produced by ce_catalogue.
 // Read the last occurrence of a member, like serde_json's object map.
 fn ce_field(db: Slice[u8], obj: u32, key: Slice[u8]) -> u32:
 	if obj==0 or db[obj]!=123: return 0
@@ -25,7 +25,7 @@ fn ce_cfg(db: Slice[u8], feature: u32, sparse: bool, pos: u32, edit dst: Slice[u
 	if sparse:
 		if absent: return sc_copy(edit dst:,pos:,s:b"#[cfg(not(any(target_os = \"ios\", exact_no_scene_colours)))] ")
 		if sdui: return sc_copy(edit dst:,pos:,s:b"#[cfg(all(not(any(target_os = \"ios\", exact_no_scene_colours)), any(not(target_os = \"android\"), exact_sdui)))] ")
-		return SC_NONE-1
+		return SC_NONE
 	if absent: return pos
 	if sdui: return sc_copy(edit dst:,pos:,s:b"#[cfg(any(not(target_os = \"android\"), exact_sdui))] ")
 	if ce_member(db:,p:feature,value:b"images"): return sc_copy(edit dst:,pos:,s:b"#[cfg(exact_canvas_images)] ")
@@ -33,7 +33,7 @@ fn ce_cfg(db: Slice[u8], feature: u32, sparse: bool, pos: u32, edit dst: Slice[u
 	if ce_member(db:,p:feature,value:b"admission"): return sc_copy(edit dst:,pos:,s:b"#[cfg(exact_scene_admission)] ")
 	if ce_member(db:,p:feature,value:b"vectors"): return sc_copy(edit dst:,pos:,s:b"#[cfg(exact_vectors)] ")
 	if ce_member(db:,p:feature,value:b"tier2_text"): return sc_copy(edit dst:,pos:,s:b"#[cfg(exact_tier2_text)] ")
-	return SC_NONE-1
+	return SC_NONE
 
 // Only publish the returned prefix. Negative results mean insufficient room,
 // invalid catalogue, unknown feature, or unknown sparse feature respectively.
@@ -54,7 +54,10 @@ fn ce_visit_image(db: Slice[u8], edit dst: Slice[u8]) -> i64:
 			let sparse=flag!=0 and db[flag]==116
 			let feature=ce_field(db:,obj:,key:b"feature")
 			pos=ce_cfg(db:,feature:,sparse:,pos:,edit dst:)
-			if pos==SC_NONE-1:
+			if pos==SC_SHORT: return -1
+			if pos==SC_NONE:
+				let rejected=db.tail(feature+5).take(db.read_u32_le(feature+1))
+				if not ce_feature_error(edit dst:,name:rejected,sparse:): return -1
 				if sparse: return -4
 				return -3
 			if pass==0:
@@ -66,17 +69,52 @@ fn ce_visit_image(db: Slice[u8], edit dst: Slice[u8]) -> i64:
 				pos=sc_copy(edit dst:,pos:,s:b">(scene, identities, ")
 				pos=ce_label(db:,p:rows,pos:,edit dst:)
 				pos=sc_copy(edit dst:,pos:,s:b");\n")
-			if pos==SC_NONE: return -1
+			if pos==SC_SHORT: return -1
 		if pass==0: pos=sc_copy(edit dst:,pos:,s:b"} = sides;\n")
 	pos=sc_copy(edit dst:,pos:,s:b"}\n")
-	if pos==SC_NONE: return -1
+	if pos==SC_SHORT: return -1
 	return as_i64(pos)
 
+fn ce_render(src: Slice[u8], edit db: Slice[u8], edit refs: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var status=ce_catalogue(s:src,edit dst:db,edit refs:)
+	if status==0: status=ce_visit_image(db:,edit dst:)
+	if status==0-2:
+		if not ce_catalogue_error(s:src,edit dst:): status=0-1
+	return status
+
+// Single-call ABI. All three shortages request more workspace.
 @export_abi
 fn ce_sides(src: Slice[u8], edit db: Slice[u8], edit refs: Slice[u32], edit dst: Slice[u8]) -> i64:
 	facets no_gc, fuel
-	if sc_compile(s:src,edit dst:db,edit refs:)==0: return -2
-	return ce_visit_image(db:,edit dst:)
+	let status=ce_render(src:,edit db:,edit refs:,edit dst:)
+	if status==0-1 or status<=0-5:
+		let _=sc_put_word(edit dst:,at:0,value:0)
+		return -1
+	return status
+
+// Separate loans let an input with many spaces or an early error use
+// bounded scratch. All retries replay pure parsing from the same bytes.
+fn ce_build_grow(room, kind: u32) -> u64:
+	if room>=4294967293: return 17179869184
+	var next: u32=4294967293
+	if room<128: next=256
+	else if room<2147483647: next=room*2
+	return (as_u64(kind)<<32)|as_u64(next)
+
+// High word requests image bytes (1), offset words (2), output bytes
+// (3), or refusal (4). Zero commits the low word's visitor length.
+@export_abi
+fn ce_build_render(src: Slice[u8], edit db: Slice[u8], edit refs: Slice[u32], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let status=ce_render(src:,edit db:,edit refs:,edit dst:)
+	if status>=0: return as_u64(status)
+	if status==0-5 or status==0-6 or status==0-1:
+		let _=sc_put_word(edit dst:,at:0,value:0)
+		if status==0-5: return ce_build_grow(room:db.len,kind:1)
+		if status==0-6: return ce_build_grow(room:refs.len,kind:2)
+		return ce_build_grow(room:dst.len,kind:3)
+	return 17179869184
 
 // Host operation codes. Print, read environment, read catalogue, write output.
 // The host feeds back the presence bits in no_std, back_fence, dialogs order.
@@ -106,7 +144,7 @@ fn ce_build_step(step, present: u32, ok: bool, edit msg: Slice[u8]) -> u64:
 		op=4
 		n=sc_copy(edit dst:msg,pos:0,s:b"sides_visit.rs")
 	if step>9: return 5
-	if n==SC_NONE: return 0
+	if n>=SC_SHORT: return 0
 	if n==0: return 6
 	return (as_u64(n)<<32)|op
 
@@ -115,3 +153,27 @@ fn ce_build_step(step, present: u32, ok: bool, edit msg: Slice[u8]) -> u64:
 fn ce_build_capacity(size: u64) -> u32:
 	if size>268435391: return 0
 	return as_u32(size)*16+1024
+
+// An opaque cursor carries the next request, environment bits and failure.
+// Configuration keys can be absent. A missing output directory, read error,
+// write error or rejected catalogue permanently fails this operation.
+@export_abi
+fn ce_build_next(cursor: u32, success: bool) -> u32:
+	if cursor>=2048: return cursor
+	let step=cursor&255
+	if step>=10: return cursor
+	let next=cursor+1
+	if step==4 and (cursor&512)!=0: return next
+	if step>=2 and step<=4:
+		if success: return next|(1<<(step+6))
+		return next
+	if not success: return cursor|2048
+	return next
+
+@export_abi
+fn ce_build_request(cursor: u32, edit msg: Slice[u8]) -> u64:
+	if cursor>=2048: return 0
+	let step=cursor&255
+	let reply=ce_build_step(step:,present:cursor>>8,ok:true,edit msg:)
+	if step==6 and reply!=0: return (reply&0xffffffff00000000)|7
+	return reply

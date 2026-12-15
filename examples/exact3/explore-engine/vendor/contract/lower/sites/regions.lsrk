@@ -1,0 +1,28 @@
+// The return length includes the static diagnostic ID. Zero accepts both lists.
+// CL_NONE refuses short scratch. The caller publishes only a complete result.
+@export_abi
+pub fn cl_sites_check_regions(regions, owners, spans: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if owners==regions and spans==regions: return 0
+  var n=cl_put(edit dst:, pos: 0, part: b"lower-region-sitesthe plan has ")
+  n=cl_decimal(edit dst:, pos: n, value: regions)
+  n=cl_put(edit dst:, pos: n, part: b" regions but lowering recorded ")
+  n=cl_decimal(edit dst:, pos: n, value: owners)
+  n=cl_put(edit dst:, pos: n, part: b" region owners and ")
+  n=cl_decimal(edit dst:, pos: n, value: spans)
+  return cl_put(edit dst:, pos: n, part: b" region spans; record `Sites::region` beside each region the lowering creates")
+
+// The map lends optional lookup results. An active shared body overrides
+// the expansion's tag table even when its instance is zero.
+@export_abi
+pub fn cl_sites_region(span, active, tagged, extent: u32, edit row: Slice[u32]) -> u32:
+  if row.len<3: return 2
+  var owner=active
+  if owner==CL_NONE: owner=tagged
+  if owner==CL_NONE: owner=0
+  var end=extent
+  if end==CL_NONE: end=span
+  row[0]=owner
+  row[1]=span
+  row[2]=end
+  return 0

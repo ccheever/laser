@@ -1,0 +1,316 @@
+// Token rows keep raw_idx in column five. The native adapter borrows
+// just this column for an entire file, including synthetic sentinels.
+fn cs_p_mark_column(ids: Slice[u32], start, end, stride, column: u32) -> u32:
+  facets no_gc, fuel
+  for i in start..<end:
+    let raw=ids[i*stride+column]
+    if raw!=CS_NONE: return raw
+  return CS_NONE
+
+fn cs_p_last_column(ids: Slice[u32], stop, stride, column, mark: u32) -> u32:
+  facets no_gc, fuel
+  if mark==CS_NONE: return CS_NONE
+  var pos=stop
+  while pos>0:
+    pos-=1
+    let raw=ids[pos*stride+column]
+    if raw!=CS_NONE:
+      if raw<mark: return CS_NONE
+      return raw
+  return CS_NONE
+
+fn cs_p_write_event(mark, raw, kind, seq, slot: u32, edit events: Slice[u32]) -> bool:
+  if slot>=events.len/4: return false
+  let i=slot*4
+  events[i]=mark
+  events[i+1]=raw+1
+  events[i+2]=kind
+  events[i+3]=seq
+  return true
+
+fn cs_p_mark(p: CsParser, tokens: Slice[u32]) -> u32:
+  if p.cst==CS_NONE: return CS_NONE
+  return cs_p_mark_column(ids: tokens, start: p.pos, end: p.tokens, stride: 11, column: 5)
+
+fn cs_p_finish(edit p: CsParser, tokens: Slice[u32], mark, kind: u32, edit events: Slice[u32]) -> bool:
+  if p.cst==CS_NONE: return true
+  let raw=cs_p_last_column(ids: tokens, stop: p.pos, stride: 11, column: 5, mark:)
+  if raw==CS_NONE: return true
+  if not cs_p_write_event(mark:, raw:, kind:, seq: p.cst, slot: p.cst, edit events:): return false
+  p.cst=p.cst+1
+  return true
+
+@export_abi
+pub fn cs_p_interval_mark(ids: Slice[u32], start: u32) -> u32:
+  if start>=ids.len: return CS_NONE
+  return cs_p_mark_column(ids:, start:, end: ids.len, stride: 1, column: 0)
+
+// Return the number of events to append. An empty or abandoned
+// interval never consumes event capacity. On refusal publish nothing.
+@export_abi
+pub fn cs_p_interval_end(ids: Slice[u32], stop, mark, kind, seq: u32, edit events: Slice[u32]) -> CsResult:
+  if stop>ids.len: return CsResult(status: CS_OVERFLOW, value: 0)
+  let raw=cs_p_last_column(ids:, stop:, stride: 1, column: 0, mark:)
+  if raw==CS_NONE: return CsResult(status: CS_OK, value: 0)
+  if not cs_p_write_event(mark:, raw:, kind:, seq:, slot: 0, edit events:):
+    return CsResult(status: CS_STACK_FULL, value: 0)
+  return CsResult(status: CS_OK, value: 1)
+
+fn cs_p_fresh_opt_var(edit p: CsParser, edit dst: Slice[u8]) -> u32:
+  if p.opt_seq==CS_NONE: return CS_NONE
+  let n=cs_bytes(edit dst:, pos: 0, src: b"__opt_")
+  let end=cs_append_number(edit dst:, pos: n, num: p.opt_seq)
+  if end!=CS_NONE: p.opt_seq=p.opt_seq+1
+  return end
+
+fn cs_p_skip_newlines(edit p: CsParser, tokens: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  while p.pos<p.tokens-1 and tokens[p.pos*11]==CS_T_NEWLINE:
+    p.pos=p.pos+1
+  return p.pos
+
+fn cs_p_peek_past_newlines_is(p: CsParser, tokens: Slice[u32], text, word: Slice[u8]) -> bool:
+  var probe=p
+  let pos=cs_p_skip_newlines(edit p: probe, tokens:)
+  return cs_p_at_ident(p: probe, tokens:, text:, word:)
+
+fn cs_p_peek_past_newlines_slashdash_word(p: CsParser, tokens: Slice[u32], text, word: Slice[u8]) -> bool:
+  var probe=p
+  let pos=cs_p_skip_newlines(edit p: probe, tokens:)
+  if not cs_p_eat_punct(edit p: probe, tokens:, text:, word: b"/-"): return false
+  return cs_p_at_ident(p: probe, tokens:, text:, word:)
+
+fn cs_p_block_more(edit p: CsParser, tokens: Slice[u32]) -> bool:
+  let pos=cs_p_skip_newlines(edit p:, tokens:)
+  let k=cs_p_peek_kind(p:, tokens:)
+  if k==CS_T_EOF: return false
+  if k!=CS_T_DEDENT: return true
+  let t=cs_p_next(edit p:, tokens:)
+  return false
+
+fn cs_p_item_end(edit p: CsParser, tokens: Slice[u32], text: Slice[u8]) -> CsResult:
+  let pos=p.pos
+  if cs_p_at_punct(p:, tokens:, text:, word: b"}") or cs_p_eat_punct(edit p:, tokens:, text:, word: b";"):
+    return CsResult(status: CS_OK, value: pos)
+  return cs_p_newline(edit p:, tokens:)
+
+// While discarding, redirect side tables to disjoint scratch loans.
+// Keep token progress and completed CST events on either exit path.
+fn cs_p_discard_begin(edit p: CsParser) -> CsParser:
+  let saved=p
+  p.names=0
+  p.expression_ranges=0
+  p.free=0
+  p.retired=0
+  p.edits=0
+  p.canonical_option_edits=CS_NONE
+  p.methods=0
+  p.recovered=0
+  p.hidden=0
+  return saved
+
+fn cs_p_discard_end(edit p: CsParser, saved: CsParser) -> bool:
+  p.names=saved.names
+  p.expression_ranges=saved.expression_ranges
+  p.free=saved.free
+  p.retired=saved.retired
+  p.edits=saved.edits
+  p.canonical_option_edits=saved.canonical_option_edits
+  p.methods=saved.methods
+  p.recovered=saved.recovered
+  p.hidden=saved.hidden
+  p.opt_seq=saved.opt_seq
+  return true
+
+const CS_P_BRACE: u32=12
+const CS_P_EMPTY: u32=13
+const CS_P_DONE: u32=0
+const CS_P_ITEM: u32=1
+const CS_P_DISCARD: u32=2
+
+// One five-word frame per open body. The caller supplies the grammar
+// item between next and resume. Completed child events remain visible
+// even if a later production fails. Only close can publish the item list.
+// [block mark, live count, phase, slashdash mark, item start]
+fn cs_p_block_open(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit frame: Slice[u32]) -> u32:
+  if frame.len<5: return CS_STACK_FULL
+  if cs_p_at_punct(p:, tokens:, text:, word: b"{"): return CS_P_BRACE
+  let k=cs_p_peek2(p:, tokens:)
+  if k==CS_T_NEWLINE or k==CS_T_EOF:
+    let colon=cs_p_eat_punct(edit p:, tokens:, text:, word: b":")
+  let line=cs_p_newline(edit p:, tokens:)
+  if line.status!=CS_OK: return line.status
+  frame[0]=cs_p_mark(p:, tokens:)
+  frame[1]=0
+  frame[2]=CS_P_DONE
+  frame[3]=CS_NONE
+  frame[4]=p.pos
+  if cs_p_peek_kind(p:, tokens:)==CS_T_INDENT:
+    let indent=cs_p_next(edit p:, tokens:)
+    frame[2]=CS_P_ITEM
+  return CS_OK
+
+fn cs_p_block_next(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit frame: Slice[u32]) -> u32:
+  if frame[2]==CS_P_DONE: return CS_P_DONE
+  if not cs_p_block_more(edit p:, tokens:):
+    frame[2]=CS_P_DONE
+    return CS_P_DONE
+  if cs_p_at_punct(p:, tokens:, text:, word: b"/-"):
+    frame[3]=cs_p_mark(p:, tokens:)
+    let prefix=cs_p_next(edit p:, tokens:)
+    frame[2]=CS_P_DISCARD
+  frame[4]=p.pos
+  return frame[2]
+
+fn cs_p_block_resume(edit p: CsParser, tokens: Slice[u32], saved: CsParser, item: CsResult, edit frame: Slice[u32], edit events: Slice[u32], edit items: Slice[u32]) -> u32:
+  let disabled=frame[2]==CS_P_DISCARD
+  if disabled:
+    let restored=cs_p_discard_end(edit p:, saved:)
+  if item.status!=CS_OK: return item.status
+  if frame[2]==CS_P_DONE or p.pos<=frame[4]: return CS_P_EXPECTED
+  if disabled:
+    if not cs_p_finish(edit p:, tokens:, mark: frame[3], kind: 8, edit events:): return CS_STACK_FULL
+    frame[2]=CS_P_ITEM
+  else:
+    let count=frame[1]
+    if count>=items.len: return CS_TOKEN_FULL
+    items[count]=item.value
+    frame[1]=count+1
+  return CS_OK
+
+fn cs_p_block_close(edit p: CsParser, tokens, frame: Slice[u32], required: bool, edit events: Slice[u32]) -> CsResult:
+  if frame[2]!=CS_P_DONE: return CsResult(status: CS_P_EXPECTED, value: 0)
+  if not cs_p_finish(edit p:, tokens:, mark: frame[0], kind: 3, edit events:):
+    return CsResult(status: CS_STACK_FULL, value: 0)
+  if required and frame[1]==0: return CsResult(status: CS_P_EMPTY, value: 0)
+  return CsResult(status: CS_OK, value: frame[1])
+
+// On entry state[0] is the next sequence. Increment it only after
+// formatting the whole synthetic name.
+@export_abi
+pub fn cs_p_option_binder(edit state: Slice[u32], edit dst: Slice[u8]) -> u32:
+  if state.len==0: return CS_NONE
+  var p=cs_p_init(1)
+  p.opt_seq=state[0]
+  let n=cs_p_fresh_opt_var(edit p:, edit dst:)
+  if n!=CS_NONE: state[0]=p.opt_seq
+  return n
+
+// A trusted lexer stream ends at a synthetic EOF. Successful operations
+// return the next position. Only block_more can return status one.
+// A newline diagnostic returns its byte count and consumes nothing.
+@export_abi
+pub fn cs_p_line(mode, start: u32, tokens: Slice[u32], text: Slice[u8], edit dst: Slice[u8]) -> CsResult:
+  let invalid=CsResult(status: CS_NONE, value: 0)
+  let n=tokens.len/11
+  if tokens.len%11!=0 or start>=n or mode>3: return invalid
+  if tokens[(n-1)*11]!=CS_T_EOF: return invalid
+  var p=cs_p_init(n)
+  p.pos=start
+  if mode==0:
+    let next=cs_p_skip_newlines(edit p:, tokens:)
+    return CsResult(status: 0, value: next)
+  if mode==1:
+    let more=cs_p_block_more(edit p:, tokens:)
+    if more: return CsResult(status: 1, value: p.pos)
+    return CsResult(status: 0, value: p.pos)
+  var line=invalid
+  if mode==2: line=cs_p_newline(edit p:, tokens:)
+  else: line=cs_p_item_end(edit p:, tokens:, text:)
+  if line.status==0: return CsResult(status: 0, value: p.pos)
+  let size=cs_p_newline_message(tokens:, text:, id: start, edit dst:)
+  if size==CS_NONE: return invalid
+  return CsResult(status: CS_P_NEWLINE, value: size)
+
+// A host closure may parse a child of any type. Start with child=CS_NONE,
+// then resume with its document handle. Up to two intervals can finish
+// in a step, one disabled item and its enclosing block. Publish their
+// local sequence numbers relative to the existing sink.
+@export_abi
+pub fn cs_p_body_step(start, child, seq, required: u32, tokens: Slice[u32], text, construct: Slice[u8], edit state: Slice[u32], edit items: Slice[u32], edit events: Slice[u32], edit dst: Slice[u8]) -> CsResult:
+  facets no_gc, fuel
+  let invalid=CsResult(status: CS_NONE, value: 0)
+  let count=tokens.len/11
+  if tokens.len%11!=0 or start>=count or state.len<7 or events.len<8: return invalid
+  if tokens[(count-1)*11]!=CS_T_EOF: return invalid
+  if seq==CS_NONE-1: return invalid
+  var frame: FixedArray[u32, 5]=fixed_new()
+  var p=cs_p_init(count)
+  p.pos=start
+  if seq!=CS_NONE: p.cst=0
+  var code=CS_OK
+  if child==CS_NONE:
+    code=cs_p_block_open(edit p:, tokens:, text:, edit frame: frame.as_mut_slice())
+  else:
+    if state[2]!=CS_P_ITEM and state[2]!=CS_P_DISCARD: return invalid
+    for i in 0..<5:
+      frame[i]=state[i]
+    let saved=p
+    let item=CsResult(status: CS_OK, value: child)
+    code=cs_p_block_resume(edit p:, tokens:, saved:, item:, edit frame: frame.as_mut_slice(), edit events:, edit items:)
+    if code!=CS_OK: return invalid
+  if code==CS_OK:
+    code=cs_p_block_next(edit p:, tokens:, text:, edit frame: frame.as_mut_slice())
+    if code==CS_P_DONE:
+      let done=cs_p_block_close(edit p:, tokens:, frame: frame.as_slice(), required: required!=0, edit events:)
+      code=done.status
+  var value=p.pos
+  if code==CS_P_BRACE:
+    let why=CsResult(status: CS_IF_BODY_BRACE, value: start)
+    value=cs_p_if_message(p:, tokens:, text:, r: why, edit dst:)
+  else if code==CS_P_NEWLINE:
+    value=cs_p_newline_message(tokens:, text:, id: p.pos, edit dst:)
+  else if code==CS_P_EMPTY:
+    var n=cs_bytes(edit dst:, pos: 0, src: b"\x60")
+    n=cs_bytes(edit dst:, pos: n, src: construct)
+    value=cs_bytes(edit dst:, pos: n, src: b"\x60 needs a non-empty body")
+  if value==CS_NONE: return invalid
+  var emitted: u32=0
+  if seq!=CS_NONE:
+    emitted=p.cst
+    if emitted>2: return invalid
+    for i in 0..<emitted:
+      events[i*4+3]=seq+i
+  for i in 0..<5:
+    state[i]=frame[i]
+  state[5]=p.pos
+  state[6]=emitted
+  return CsResult(status: code, value:)
+
+// A typed loan has one handle per side table. Zero designates an
+// empty table. Option edits use CS_NONE. The last word is the next
+// binder counter itself. The cursor and event log remain live.
+fn cs_p_side_handles(row: Slice[u32]) -> CsParser:
+  var p=cs_p_init(1)
+  p.names=row[0]
+  p.expression_ranges=row[1]
+  p.free=row[2]
+  p.retired=row[3]
+  p.edits=row[4]
+  p.canonical_option_edits=row[5]
+  p.methods=row[6]
+  p.recovered=row[7]
+  p.hidden=row[8]
+  p.opt_seq=row[9]
+  return p
+
+@export_abi
+pub fn cs_p_side_frame(active, saved: Slice[u32], edit next: Slice[u32]) -> bool:
+  if active.len!=10 or next.len<10: return false
+  var p=cs_p_side_handles(row: active)
+  if saved.len==0:
+    let before=cs_p_discard_begin(edit p:)
+  else:
+    if saved.len!=10: return false
+    let restored=cs_p_discard_end(edit p:, saved: cs_p_side_handles(row: saved))
+  next[0]=p.names
+  next[1]=p.expression_ranges
+  next[2]=p.free
+  next[3]=p.retired
+  next[4]=p.edits
+  next[5]=p.canonical_option_edits
+  next[6]=p.methods
+  next[7]=p.recovered
+  next[8]=p.hidden
+  next[9]=p.opt_seq
+  return true

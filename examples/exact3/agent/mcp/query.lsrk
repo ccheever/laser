@@ -1,0 +1,296 @@
+fn mcp_page_limit(s: Slice[u8], args: u32) -> u32:
+	let p=mcp_get(s:, p: args, key: b"max_bytes")
+	if p==0: return MCP_DEFAULT_RESPONSE_BYTES
+	if not mcp_unsigned(s:, p:): return 0
+	let v=mcp_uint(s:, p:)
+	if v<256: return 256
+	if v>32768: return 32768
+	return as_u32(v)
+
+fn mcp_scalar(s: Slice[u8], p, ty: u32) -> bool:
+	if ty==1: return mcp_tag(s:, p:)==34
+	if ty==3: return mcp_tag(s:, p:)==116 or mcp_tag(s:, p:)==102
+	var bits: FixedArray[u64, 1]=fixed_new()
+	return base_integer(s: s.tail(p).take(mcp_width(s:, p:)), is_signed: true, edit dst: bits.as_mut_slice())==0
+
+fn mcp_params(s: Slice[u8], reg, args: u32) -> u64:
+	facets fuel
+	let params=mcp_get(s:, p: reg, key: b"params")
+	let types=mcp_get(s:, p: reg, key: b"types")
+	var k=mcp_begin(s:, p: args)
+	while k!=0:
+		if not mcp_has(s:, p: params, v: k): return mcp_done(tag: 4, n: k)
+		k=mcp_next(s:, p: mcp_end(s:, p: k)+1)
+	k=mcp_begin(s:, p: params)
+	var t=mcp_begin(s:, p: types)
+	while k!=0:
+		let v=mcp_find(s:, p: args, key: k)
+		if v==0: return mcp_done(tag: 5, n: k)
+		let ty=as_u32(mcp_uint(s:, p: t))
+		if not mcp_scalar(s:, p: v, ty:): return mcp_done(tag: ty, n: k)
+		k=mcp_next(s:, p: k)
+		t=mcp_next(s:, p: t)
+	return 0
+
+fn mcp_reason(s: Slice[u8], status: u64, edit dst: Slice[u8], at: u32) -> u32:
+	var n=at
+	let key=as_u32(status)
+	let code=as_u32(status>>32)
+	if code==4:
+		n=mcp_put(edit dst:, at: n, text: b"unexpected parameter `")
+		n=mcp_inner(edit dst:, at: n, s:, p: key)
+		n=mcp_put(edit dst:, at: n, text: b"`")
+		return n
+	if code==5:
+		n=mcp_put(edit dst:, at: n, text: b"missing required parameter `")
+		n=mcp_inner(edit dst:, at: n, s:, p: key)
+		n=mcp_put(edit dst:, at: n, text: b"`")
+		return n
+	n=mcp_put(edit dst:, at: n, text: b"parameter `")
+	n=mcp_inner(edit dst:, at: n, s:, p: key)
+	n=mcp_put(edit dst:, at: n, text: b"` must be a")
+	if code==1: return mcp_put(edit dst:, at: n, text: b" string")
+	if code==2: return mcp_put(edit dst:, at: n, text: b" 64-bit integer")
+	return mcp_put(edit dst:, at: n, text: b" boolean")
+
+fn mcp_named(s: Slice[u8], reg, args: u32, edit dst: Slice[u8], at: u32) -> u32:
+	facets fuel
+	let params=mcp_get(s:, p: reg, key: b"params")
+	var n=at
+	n=mcp_put(edit dst:, at: n, text: b"[")
+	var p=mcp_begin(s:, p: params)
+	while p!=0:
+		if p!=mcp_begin(s:, p: params):
+			n=mcp_put(edit dst:, at: n, text: b",")
+		let v=mcp_find(s:, p: args, key: p)
+		n=mcp_put(edit dst:, at: n, text: b"[")
+		n=mcp_copy(edit dst:, at: n, s:, p:)
+		n=mcp_put(edit dst:, at: n, text: b",")
+		n=mcp_copy(edit dst:, at: n, s:, p: v)
+		n=mcp_put(edit dst:, at: n, text: b"]")
+		p=mcp_next(s:, p:)
+	n=mcp_put(edit dst:, at: n, text: b"]")
+	return n
+
+fn mcp_meta(s: Slice[u8], labels, kind, collection, field: u32) -> u32:
+	facets fuel
+	var row=mcp_begin(s:, p: labels)
+	while row!=0:
+		let tag=mcp_begin(s:, p: row)
+		let col=mcp_next(s:, p: tag)
+		let f=mcp_next(s:, p: col)
+		if mcp_uint(s:, p: tag)==as_u64(kind) and mcp_equal(s:, a: collection, b: col) and (kind==0 or mcp_equal(s:, a: field, b: f)): return mcp_next(s:, p: f)
+		row=mcp_next(s:, p: row)
+	return 0
+
+// Mode 0 query, 1 agent preview, 2 host approval. Keep the original
+// values of sensitive fields only in the host approval view.
+fn mcp_rows(s: Slice[u8], labels, rows, count, mode: u32, edit dst: Slice[u8], at: u32) -> u32:
+	facets fuel
+	var n=at
+	n=mcp_put(edit dst:, at: n, text: b"[")
+	var row=mcp_begin(s:, p: rows)
+	for i in 0..<count:
+		if i!=0:
+			n=mcp_put(edit dst:, at: n, text: b",")
+		let col=mcp_get(s:, p: row, key: b"collection")
+		let key=mcp_get(s:, p: row, key: b"key")
+		let fields=mcp_get(s:, p: row, key: b"fields")
+		let cn=mcp_meta(s:, labels:, kind: 0, collection: col, field: 0)
+		n=mcp_put(edit dst:, at: n, text: b"{\"collection\":")
+		n=mcp_copy(edit dst:, at: n, s:, p: col)
+		n=mcp_put(edit dst:, at: n, text: b",\"collection_name\":")
+		n=mcp_copy(edit dst:, at: n, s:, p: cn)
+		n=mcp_put(edit dst:, at: n, text: b",\"fields\":[")
+		var f=mcp_begin(s:, p: fields)
+		while f!=0:
+			if f!=mcp_begin(s:, p: fields):
+				n=mcp_put(edit dst:, at: n, text: b",")
+			let field=mcp_begin(s:, p: f)
+			let before=mcp_next(s:, p: field)
+			let after=mcp_next(s:, p: before)
+			let label=mcp_meta(s:, labels:, kind: 1, collection: col, field:)
+			let red=mcp_meta(s:, labels:, kind: 2, collection: col, field:)!=0
+			n=mcp_put(edit dst:, at: n, text: b"{")
+			if mode!=0:
+				n=mcp_put(edit dst:, at: n, text: b"\"after\":")
+				if red and mode==1:
+					n=mcp_put(edit dst:, at: n, text: b"\"[redacted]\"")
+				else:
+					n=mcp_copy(edit dst:, at: n, s:, p: after)
+				n=mcp_put(edit dst:, at: n, text: b",\"before\":")
+				if red and mode==1 and mcp_present(s:, p: before):
+					n=mcp_put(edit dst:, at: n, text: b"\"[redacted]\"")
+				else:
+					n=mcp_copy(edit dst:, at: n, s:, p: before)
+				n=mcp_put(edit dst:, at: n, text: b",")
+			n=mcp_put(edit dst:, at: n, text: b"\"field\":")
+			n=mcp_copy(edit dst:, at: n, s:, p: field)
+			n=mcp_put(edit dst:, at: n, text: b",\"field_name\":")
+			n=mcp_copy(edit dst:, at: n, s:, p: label)
+			n=mcp_put(edit dst:, at: n, text: b",\"redacted\":")
+			n=mcp_bool(edit dst:, at: n, value: red)
+			if mode==0:
+				n=mcp_put(edit dst:, at: n, text: b",\"value\":")
+				if red:
+					n=mcp_put(edit dst:, at: n, text: b"\"[redacted]\"")
+				else:
+					n=mcp_copy(edit dst:, at: n, s:, p: after)
+			n=mcp_put(edit dst:, at: n, text: b"}")
+			f=mcp_next(s:, p: f)
+		n=mcp_put(edit dst:, at: n, text: b"],\"key\":")
+		n=mcp_copy(edit dst:, at: n, s:, p: key)
+		n=mcp_put(edit dst:, at: n, text: b"}")
+		row=mcp_next(s:, p: row)
+	n=mcp_put(edit dst:, at: n, text: b"]")
+	return n
+
+fn mcp_page(s: Slice[u8], name, labels, rows, cursor, count, total: u32, edit dst: Slice[u8]) -> u32:
+	let truncated=count<total
+	var n: u32=0
+	n=mcp_put(edit dst:, at: n, text: b"{")
+	if truncated and not mcp_present(s:, p: cursor):
+		n=mcp_put(edit dst:, at: n, text: b"\"hint\":\"retry_with_larger_max_bytes\",")
+	n=mcp_put(edit dst:, at: n, text: b"\"next_cursor\":")
+	n=mcp_copy(edit dst:, at: n, s:, p: cursor)
+	n=mcp_put(edit dst:, at: n, text: b",\"ok\":true,\"omitted_in_page\":")
+	n=mcp_num(edit dst:, at: n, v: as_u64(total-count))
+	n=mcp_put(edit dst:, at: n, text: b",\"query\":")
+	n=mcp_copy(edit dst:, at: n, s:, p: name)
+	n=mcp_put(edit dst:, at: n, text: b",\"returned\":")
+	n=mcp_num(edit dst:, at: n, v: as_u64(count))
+	n=mcp_put(edit dst:, at: n, text: b",\"rows\":")
+	n=mcp_rows(s:, labels:, rows:, count:, mode: 0, edit dst:, at: n)
+	n=mcp_put(edit dst:, at: n, text: b",\"truncated\":")
+	n=mcp_bool(edit dst:, at: n, value: truncated)
+	n=mcp_put(edit dst:, at: n, text: b"}")
+	return n
+
+fn mcp_query_end(s: Slice[u8], name: u32, edit dst: Slice[u8], at: u32, outcome: Slice[u8], returned: u32) -> u64:
+	var n=mcp_put(edit dst:, at:, text: b"\n[")
+	n=mcp_copy(edit dst:, at: n, s:, p: name)
+	n=mcp_put(edit dst:, at: n, text: b",\"query\",\"")
+	n=mcp_put(edit dst:, at: n, text: outcome)
+	n=mcp_put(edit dst:, at: n, text: b"\",false,null,")
+	n=mcp_num(edit dst:, at: n, v: as_u64(returned))
+	n=mcp_put(edit dst:, at: n, text: b",0,0,null]")
+	if base_compare(a: outcome, b: b"ok")==0: return mcp_done(tag: 2, n:)
+	return mcp_done(tag: 3, n:)
+
+fn mcp_cursor(s: Slice[u8], p: u32) -> bool:
+	return not mcp_present(s:, p:) or mcp_clean(s:, p:, limit: MCP_MAX_CURSOR_BYTES, empty: false)
+
+fn mcp_query(s: Slice[u8], c: McpCall, edit dst: Slice[u8]) -> u64:
+	facets fuel
+	let a=c.args
+	let key=mcp_extra(s:, obj: a, keys: b"query args cursor max_bytes")
+	if key!=0: return mcp_unknown(s:, edit dst:, key:, dev: false)
+	let name=mcp_get(s:, p: a, key: b"query")
+	if mcp_tag(s:, p: name)!=34: return mcp_bad(edit dst:, text: b"query requires string `query`")
+	let args=mcp_get(s:, p: a, key: b"args")
+	if mcp_tag(s:, p: args)!=123: return mcp_bad(edit dst:, text: b"query requires object `args`")
+	let cursor=mcp_get(s:, p: a, key: b"cursor")
+	if mcp_present(s:, p: cursor) and mcp_tag(s:, p: cursor)!=34: return mcp_bad(edit dst:, text: b"query `cursor` must be a string")
+	if not mcp_cursor(s:, p: cursor): return mcp_bad(edit dst:, text: b"query `cursor` must be <= 1024 bytes with no control characters")
+	let limit=mcp_page_limit(s:, args: a)
+	if limit==0: return mcp_bad(edit dst:, text: b"query `max_bytes` must be a non-negative integer")
+	let queries=mcp_get(s:, p: c.cfg, key: b"q")
+	let reg=mcp_lookup(s:, p: queries, name:)
+	var n: u32=0
+	if reg==0:
+		n=mcp_put(edit dst:, at: n, text: b"{\"error\":\"unknown_query\",\"ok\":false,\"query\":")
+		n=mcp_copy(edit dst:, at: n, s:, p: name)
+		n=mcp_put(edit dst:, at: n, text: b"}")
+		return mcp_done(tag: 3, n:)
+	let status=mcp_params(s:, reg:, args:)
+	if status!=0:
+		n=mcp_put(edit dst:, at: n, text: b"{\"error\":\"invalid_arguments\",\"message\":\"")
+		n=mcp_reason(s:, status:, edit dst:, at: n)
+		n=mcp_put(edit dst:, at: n, text: b"\",\"ok\":false,\"query\":")
+		n=mcp_copy(edit dst:, at: n, s:, p: name)
+		n=mcp_put(edit dst:, at: n, text: b"}")
+		return mcp_done(tag: 3, n:)
+	let allowed=mcp_get(s:, p: c.cfg, key: b"a")
+	let reads=mcp_get(s:, p: reg, key: b"reads")
+	var col=mcp_begin(s:, p: reads)
+	while col!=0:
+		if mcp_present(s:, p: allowed) and not mcp_has(s:, p: allowed, v: col):
+			n=mcp_put(edit dst:, at: n, text: b"{\"denial\":\"collection_not_allowed\",\"detail\":{\"collection\":")
+			n=mcp_copy(edit dst:, at: n, s:, p: col)
+			n=mcp_put(edit dst:, at: n, text: b"},\"ok\":false,\"query\":")
+			n=mcp_copy(edit dst:, at: n, s:, p: name)
+			n=mcp_put(edit dst:, at: n, text: b"}")
+			return mcp_query_end(s:, name:, edit dst:, at: n, outcome: b"collection_not_allowed", returned: 0)
+		col=mcp_next(s:, p: col)
+	let event=mcp_begin(s:, p: c.events)
+	if event==0:
+		n=mcp_put(edit dst:, at: n, text: b"[")
+		n=mcp_copy(edit dst:, at: n, s:, p: name)
+		n=mcp_put(edit dst:, at: n, text: b",")
+		n=mcp_named(s:, reg:, args:, edit dst:, at: n)
+		n=mcp_put(edit dst:, at: n, text: b",")
+		n=mcp_copy(edit dst:, at: n, s:, p: cursor)
+		n=mcp_put(edit dst:, at: n, text: b",")
+		n=mcp_num(edit dst:, at: n, v: as_u64(MCP_MAX_QUERY_ROWS))
+		n=mcp_put(edit dst:, at: n, text: b"]")
+		return mcp_done(tag: 12, n:)
+	let err=mcp_get(s:, p: event, key: b"err")
+	if err!=0:
+		n=mcp_put(edit dst:, at: n, text: b"{\"error\":\"query_error\",\"message\":")
+		n=mcp_copy(edit dst:, at: n, s:, p: err)
+		n=mcp_put(edit dst:, at: n, text: b",\"ok\":false,\"query\":")
+		n=mcp_copy(edit dst:, at: n, s:, p: name)
+		n=mcp_put(edit dst:, at: n, text: b"}")
+		return mcp_query_end(s:, name:, edit dst:, at: n, outcome: b"query_error", returned: 0)
+	let rows=mcp_get(s:, p: event, key: b"rows")
+	let total=mcp_count(s:, p: rows)
+	let next=mcp_get(s:, p: event, key: b"next")
+	var violation: u32=0
+	if total>MCP_MAX_QUERY_ROWS: violation=1
+	if violation==0 and not mcp_cursor(s:, p: next): violation=2
+	var row=mcp_begin(s:, p: rows)
+	while row!=0 and violation==0:
+		col=mcp_get(s:, p: row, key: b"collection")
+		if not mcp_has(s:, p: reads, v: col) or (mcp_present(s:, p: allowed) and not mcp_has(s:, p: allowed, v: col)): violation=3
+		if violation==0 and not mcp_cursor(s:, p: mcp_get(s:, p: row, key: b"cursor")): violation=4
+		row=mcp_next(s:, p: row)
+	if violation!=0:
+		n=mcp_put(edit dst:, at: n, text: b"{\"error\":\"host_policy_violation\",\"message\":\"host returned")
+		if violation==1:
+			n=mcp_put(edit dst:, at: n, text: b" ")
+			n=mcp_num(edit dst:, at: n, v: as_u64(total))
+			n=mcp_put(edit dst:, at: n, text: b" rows (limit 64)")
+		if violation==2: n=mcp_put(edit dst:, at: n, text: b" invalid next_cursor")
+		if violation==3:
+			n=mcp_put(edit dst:, at: n, text: b" row from unauthorized collection ")
+			n=mcp_copy(edit dst:, at: n, s:, p: col)
+		if violation==4: n=mcp_put(edit dst:, at: n, text: b" invalid row cursor")
+		n=mcp_put(edit dst:, at: n, text: b"\",\"ok\":false,\"query\":")
+		n=mcp_copy(edit dst:, at: n, s:, p: name)
+		n=mcp_put(edit dst:, at: n, text: b"}")
+		return mcp_query_end(s:, name:, edit dst:, at: n, outcome: b"host_policy_violation", returned: 0)
+	let labels=mcp_get(s:, p: c.cfg, key: b"l")
+	var kept: u32=0
+	var resume=next
+	row=mcp_begin(s:, p: rows)
+	while row!=0:
+		var token=next
+		if kept+1<total: token=mcp_get(s:, p: row, key: b"cursor")
+		n=mcp_page(s:, name:, labels:, rows:, cursor: token, count: kept+1, total:, edit dst:)
+		if n>limit: break
+		resume=token
+		kept+=1
+		row=mcp_next(s:, p: row)
+	if kept!=0 or total==0: n=mcp_page(s:, name:, labels:, rows:, cursor: resume, count: kept, total:, edit dst:)
+	if n>limit:
+		let required=n
+		n=0
+		n=mcp_put(edit dst:, at: n, text: b"{\"error\":\"item_too_large\",\"max_bytes\":")
+		n=mcp_num(edit dst:, at: n, v: as_u64(limit))
+		n=mcp_put(edit dst:, at: n, text: b",\"ok\":false,\"query\":")
+		n=mcp_copy(edit dst:, at: n, s:, p: name)
+		n=mcp_put(edit dst:, at: n, text: b",\"required_bytes\":")
+		n=mcp_num(edit dst:, at: n, v: as_u64(required))
+		n=mcp_put(edit dst:, at: n, text: b"}")
+		return mcp_query_end(s:, name:, edit dst:, at: n, outcome: b"item_too_large", returned: 0)
+	return mcp_query_end(s:, name:, edit dst:, at: n, outcome: b"ok", returned: kept)

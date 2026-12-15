@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+history.lsrk	14	1	>	>=	SURVIVED	9	if b>a: return 0
+history.lsrk	61	1	>	>=	refused	13	if depth>65535: return 0
+history.lsrk	66	1	life>3600	false	refused	16	if life>3600: return 0
+history.lsrk	100	1	<	<=	refused	1	for i in 0..<limit:
+history.lsrk	102	1	i==n	true	refused	13	if i==n: p=32
+history.lsrk	127	1	!=	==	refused	12	if h[47]!=0 and fx_u64(h:, p: 32)>=a.tick: return false
+history.lsrk	162	1	old>horizon	false	refused	9	if old>horizon: horizon=old
+history.lsrk	168	1	>	>=	refused	10	if h[31]!=0 and fx_minus(a: horizon, b: fx_u64(h:, p: 16))>fx_lifetime(h): h[31]=0
+history.lsrk	169	1	true	false	SURVIVED	13	return true
+history.lsrk	174	1	<=	<	SURVIVED	8	if t<=0xffffffff: return gm_f32(as_u32(t))
+history.lsrk	175	1	t<0x20000000000000	false	SURVIVED	11	if t<0x20000000000000: return f64_to_f32(i64_to_f64(as_i64(t)))
+history.lsrk	187	1	!=	==	refused	13	if h[p+2]!=0 and old!=tick:
+history.lsrk	190	1	or	and	refused	13	if h[p+2]==0 or old!=tick:
+history.lsrk	190	1	==	!=	SURVIVED	12	if h[p+2]==0 or old!=tick:
+history.lsrk	190	1	h[p+2]==0 or old!=tick	false	refused	13	if h[p+2]==0 or old!=tick:
+history.lsrk	196	1	before.flags!=0 and (local or gm_pose_eq(a: before.pose, b: a.pose)) and before.density==a.density and not broke	false	refused	11	if before.flags!=0 and (local or gm_pose_eq(a: before.pose, b: a.pose)) and before.density==a.density and not broke:
+history.lsrk	196	1	or	and	refused	13	if before.flags!=0 and (local or gm_pose_eq(a: before.pose, b: a.pose)) and before.density==a.density and not broke:
+history.lsrk	197	1	before.tick!=tick or (before.flags&2)==0	true	refused	16	if before.tick!=tick or (before.flags&2)==0: return true
+history.lsrk	197	1	before.tick!=tick or (before.flags&2)==0	false	refused	13	if before.tick!=tick or (before.flags&2)==0: return true
+history.lsrk	198	1	tick==0	true	refused	14	if tick==0: return fx_write(edit h:, a:)
+history.lsrk	205	1	as_u64(i)>=tick-prev.value_tick	true	refused	13	if as_u64(i)>=tick-prev.value_tick: break
+history.lsrk	210	1	sampled	true	refused	8	if sampled: flags=5
+history.lsrk	212	1	time<=e.tick	true	refused	6	if time<=e.tick:
+history.lsrk	213	1	sampled	false	SURVIVED	14	if sampled: source=time
+history.lsrk	218	1	broke	false	refused	10	if broke: fill.flags=flags|2
+history.lsrk	230	1	n>0	true	refused	13	if n>0:
+history.lsrk	232	1	>=	>	refused	11	if prev.tick>=a.tick: return false
+history.lsrk	236	1	==	!=	refused	12	if n==h[0]:
+history.lsrk	249	1	<	<=	refused	1	for i in 0..<n:
+history.lsrk	251	1	>	>=	refused	11	if reset or fx_u64(h:, p:)>tick or fx_u64(h:, p: p+2)>tick: h[p+15]=0
+history.lsrk	254	1	>	>=	SURVIVED	9	if reset or fx_u64(h:, p: 32)>tick: h[47]=0
+history.lsrk	258	1	reset or fx_u64(h:, p: fx_point(h:, i:))>tick	true	refused	14	if reset or fx_u64(h:, p: fx_point(h:, i:))>tick:
+history.lsrk	275	1	h.len==0	false	refused	14	if h.len==0: return a
+history.lsrk	280	1	tick<0xffffffffffffffff	false	refused	11	if tick<0xffffffffffffffff:
+history.lsrk	291	1	==	!=	refused	10	if h[12]==0: return h[0]
+history.lsrk	292	1	h[14]>h[12]	false	refused	12	if h[14]>h[12]: return h[12]
+history.lsrk	292	1	h[14]>h[12]	true	refused	8	if h[14]>h[12]: return h[12]
+history.lsrk	297	1	==	!=	refused	11	if i==0: return 16
+history.lsrk	314	1	h[p+15]!=0	true	refused	9	if h[p+15]!=0: byte=as_u8(h[p+j/4]>>((j%4)*8))
+history.lsrk	323	1	==	!=	refused	14	if h[14]==0: return 0

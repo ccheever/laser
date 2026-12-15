@@ -13,7 +13,7 @@ changes=[
 changes += [
     ('plural','if n<=2: return as_u32(n)','if n<=2: return 0'),
     ('parse','s: b"few"): return 3','s: b"few"): return 4'),
-    ('name','b: b"many"','b: b"Many"'),
+    ('name','return (13<<32)+17','return (13<<32)+16'),
     ('pseudo','literal*35','literal*55'),
     ('compile','if not wildcard:', 'if wildcard:'),
     ('duplicate','duplicate MF2 variant','repeated MF2 variant'),
@@ -24,9 +24,9 @@ changes += [
     ('mismatch','kind: 3, locale:, key:','kind: 4, locale:, key:'),
 ]
 changes += [
-    ('record_length','as_u64(surface.len)+3','as_u64(surface.len)+2'),
+    ('record_length','size=prefix.len+suffix.len+1','size=prefix.len+suffix.len+2'),
     ('marker','b"surface-arguments-v1','b"surface-arguments-v2'),
-    ('record_field','x: fields.at(i)): return false','x: surface): return false'),
+    ('record_field','x: fields.at(as_u32(slot-4)))','x: surface)'),
     ('truncation','record has no end','record ended'),
     ('control','c<=159','c<=127'),
     ('space','argument and plan_texts_space(c)','not argument and plan_texts_space(c)'),
@@ -44,4 +44,25 @@ changes += [
     ('slot_kind','locale.kind!=2','locale.kind==2'),
     ('prefix_budget','if n<=result.len:', 'if n<result.len and n!=5:'),
     ('constant','return PLAN_MAX_STRING','return PLAN_MAX_STRING-1'),
+]
+changes += [('diagnostic_budget','error.len>limit','error.len>=limit')]
+changes += [
+    ('wrong_size','if at!=limit and limit!=PLAN_TEXTS_UNSIZED:', 'if at==limit and limit!=PLAN_TEXTS_UNSIZED:'),
+    ('advance', 'or n>limit-at:', 'or n>=limit-at:'),
+    ('borrow', 'if named: surface=', 'if not named: surface='),
+    ('wrong_tag','data.len!=1 or data[0]>1','data.len!=1 or data[0]>2'),
+    ('field_end','pc==count*2+3: return 3','pc==count*2+3: return 0'),
+]
+changes += [('count_guard', 'count>0x7ffffffffffffffd','count>=0x7ffffffffffffffd')]
+changes += [
+    ('lookup_equal','y: key)<=0: base=mid','y: key)<0: base=mid'),
+    ('lookup_early','if plan_texts_cmp(data:, x: row.key, y: key)<=0: base=mid',
+     'if plan_texts_cmp(data:, x: row.key, y: key)==0: return mid\n\t\tif plan_texts_cmp(data:, x: row.key, y: key)<0: base=mid'),
+]
+changes += [
+    ('cursor_value','if used>remaining:', 'if used>=remaining:'),
+    ('cursor_literal','if as_u64(raw.len)>remaining:', 'if as_u64(raw.len)>=remaining:'),
+    ('cursor_fallback','used=state[2]', 'used=0'),
+    ('cursor_offset','state[0]=as_u64(at)', 'state[0]=as_u64(data.len)'),
+    ('cursor_selection','select_only: op==26', 'select_only: false'),
 ]

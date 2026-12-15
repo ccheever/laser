@@ -8,7 +8,7 @@ fn sw_field(src: Slice[u8], edit t: Slice[u64], edit dst: Slice[u8], edit w: SwW
 	var c=SwIO(p: w.p, err: 0)
 	let i=w.i
 	w.i+=1
-	if w.mode==3: return t[i]
+	if w.mode>=3: return t[i]
 	if w.mode==0:
 		t[i]=sw_read(b: src, edit c:, n:)
 	else:

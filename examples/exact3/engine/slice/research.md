@@ -50,3 +50,36 @@ declarations, the handle bank and the generic engine boundary remain
 Rust. The copied engine API model includes verdict definitions,
 but this driver compares verdict text from the engine. Only host uses
 the model functions directly.
+
+[observed] At the steering merge the actual joins had no duplicate
+declarations, unbound calls, dynamic eq_at needles, signed 64-bit
+slices, exported arenas or arithmetic with f32 literals. The largest
+local in any replay was the painted 24 KiB buffer. The linker now
+sets an explicit stack. A scan checks the production and test joins
+before execution. The adjusted checkout paths passed native and Wasm
+builds with the reference omitted. The base files matched snapshot 002
+byte for byte and moved to that numbered directory.
+
+[observed] The steering run matched 286 Rust vectors with five private
+cases and 38 refused mutations. The first CRLF continuation vector
+failed in all three arms. Rust keeps CRLF inside the multiline value
+but trims the leading line break. The fixed parser agrees, including
+quoted keys, escaped Unicode scalars, escaped newlines, integer radices
+and separators. outcome.lsrk contains a frozen table of half-open
+ranges for Rust string Debug, computed once from the pinned toolchain
+by checking which scalar strings begin with a Unicode escape.
+
+The post, drain, response and take decisions now run in K. Take uses
+explicit requests for Engine revision, Snapshot apply and optional ack.
+The adapter transports the returned revision and forwards the failing
+completion. Both unmodified test packages passed. The table representation
+does not cover all legal TOML inputs such as dotted keys or serde's error
+text. The reader still constructs Step values and the Engine adapter
+retains open associated capability payloads and the outer loop.
+
+[observed] Compiler refresh to 378c10b8 with Rust 1.100.1. Both
+targets built with the stricter name checks and the detached program
+matched the source hash. The only arithmetic-literal candidate is a
+vendored f64 operation. All 291 cases passed four ways. All 38 mutations
+were refused, and the overlay matched all 286 answers and passed 5
+slice and 41 worker tests. Updated the timing and peak RSS samples.

@@ -1,0 +1,196 @@
+{
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler_sha256": "307adbd227b0d0beaa71e55591a4cd07883f00e5edfd584f63e4453dca9b60b1",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "ok": true,
+  "rung1": {
+    "commands": [
+      "laser verify flex.lsrk --lean --target=<target> --json",
+      "laser build flex.lsrk --lean --target=<target> --release --json and --emit-abi . on native64"
+    ],
+    "sha256": "77231b56e1b9355f8ceb4b8cf424fd56e4dcff21ede02684a1ed056bdc49b4d6",
+    "targets": {
+      "native64": {
+        "approved": 1211,
+        "total": 1912,
+        "residual": 701
+      },
+      "wasm32": {
+        "approved": 1211,
+        "total": 1912,
+        "residual": 701
+      }
+    }
+  },
+  "stock": {
+    "command": "cargo test --offline --locked -p exact-layout-flex --release -- --include-ignored",
+    "passed": 67,
+    "ignored": 0,
+    "failed": 0
+  },
+  "rung2": {
+    "commands": [
+      "cargo test --offline --locked -p exact-layout-flex --jobs 1 --release -- --include-ignored",
+      "laser test item.lsrk --target=native64 --json",
+      "laser build probe.lsrk --target=wasm32 --release --lean and node oracle/wasm.mjs item=N",
+      "rebuild seeded faults with --target=wasm32 --release --lean and replay the original vectors"
+    ],
+    "observed": {
+      "command": "cargo test --offline --locked -p exact-layout-flex --jobs 1 --release -- --include-ignored",
+      "passed": 74,
+      "ignored": 0,
+      "failed": 0
+    },
+    "supplemental": 7,
+    "threads": [
+      "a_border_box_basis_inside_its_padding_has_a_zero_content_base",
+      "a_half_unit_share_follows_the_binary64_ratio",
+      "a_relative_flex_item_unions_shifted_overflow_with_its_in_flow_margin_box",
+      "an_edge_size_moved_one_unit_is_refused",
+      "auto_margins_precede_alignment",
+      "calc_percent_box_edges_and_static_position",
+      "captures::captured_wrap_and_margin_rectangles",
+      "cold_inline_preserves_custom_block_solver_and_unlinked_refusals",
+      "definite_width_ratio_seed_refuses_losing_the_content_floor",
+      "edge_shares_are_the_measured_sizes_on_this_target",
+      "equality_refuses_dropped_maximum_and_indefinite_stretch",
+      "every_slice_matches_uninterrupted_layout",
+      "exits_identify_the_owning_css_property",
+      "fast_path_equal_600_trees",
+      "flex_distributes_alignment_remainders_in_logical_order",
+      "flex_rounds_each_share_of_the_remaining_space",
+      "fractional_grow_and_scaled_shrink",
+      "freeze_and_redistribute",
+      "image_clamps_transferred_height_once",
+      "indefinite_cross_stretch_needs_the_line_before_placement",
+      "intrinsic_inline_size_transfers_to_ratio_height_and_percentage_children",
+      "intrinsic_ratio_height_keeps_the_content_floor",
+      "intrinsic_ratio_seed_refuses_a_lost_content_floor",
+      "intrinsic_ratio_seed_refuses_the_missing_transfer",
+      "item::cross_caps_and_negative_edges",
+      "item::declared_block_and_replaced_questions",
+      "item::fitted_content_and_wrapping",
+      "item::flex_walk_boundaries",
+      "item::isolated_block_reads",
+      "item::item_axes_and_bounds",
+      "item::measured_and_track_boundaries",
+      "item::tests::walking_a_parent_preserves_a_fixed_width_childs_classification",
+      "last_baseline_centers_empty_items_in_a_vertical_column",
+      "nested_column_clamps_image_at_130",
+      "preferred_cross_stretch_uses_each_flex_line",
+      "published_tree_includes_negative_overflow_and_replays_height_proof",
+      "questions::alignment_uses_the_childs_reported_baseline",
+      "questions::an_inline_flex_measured_under_min_content_uses_the_min_content_base",
+      "questions::automatic_minimum_question_is_deferred_only_for_a_safe_base",
+      "questions::automatic_minimum_uses_the_replaced_item_size_suggestion",
+      "questions::column_text_fits_between_its_intrinsic_widths_before_alignment",
+      "questions::column_text_seed_refuses_the_offered_width_in_place_of_fit_content",
+      "questions::column_text_uses_at_most_three_questions_per_item",
+      "questions::column_text_work_seed_refuses_a_repeated_intrinsic_question",
+      "questions::eight_levels_bound_leaf_questions_and_propagate_proof",
+      "questions::empty_padded_item_keeps_its_zero_content_basis",
+      "questions::horizontal_baseline_export_uses_the_aligned_orthogonal_edge",
+      "questions::intrinsic_questions_combine_min_and_max_separately",
+      "questions::negative_space_reuses_the_base_answer",
+      "questions::zero_basis_seed_refuses_the_content_minimum_of_a_nonempty_item",
+      "ratio_content_floor_preserves_the_definite_percentage_basis",
+      "refusing_or_cancelling_an_inset_keeps_the_accepted_fragment",
+      "relative_inset_seed_refuses_the_unshifted_geometry",
+      "relative_insets_shift_placement_and_overflow_without_reflow",
+      "scrollable_extent_includes_the_end_margin_and_padding",
+      "stable_order_and_reverse_wrap",
+      "style_edit_self_only_relative_inset_and_margin_patch_parity",
+      "synthesized_baselines_share_an_offset",
+      "two_fractional_items_fit_on_one_line",
+      "tx_cold_inline_wrapped_and_column_flex_patches_match_fresh_and_rollback",
+      "wrapping_columns_use_the_minimum_when_the_maximum_is_smaller"
+    ],
+    "vectors": 81981,
+    "sha256": "eb001fd3219fe3c6a2a06ef59b796261c116d470d1dbcae9efff630074346f51",
+    "by_operation": {
+      "0": 175,
+      "1": 258,
+      "2": 8,
+      "3": 17,
+      "4": 7057,
+      "5": 80,
+      "6": 3710,
+      "7": 5461,
+      "8": 14732,
+      "9": 4445,
+      "10": 230,
+      "11": 596,
+      "12": 189,
+      "13": 3263,
+      "14": 2384,
+      "15": 5445,
+      "16": 244,
+      "17": 244,
+      "18": 1404,
+      "19": 10443,
+      "20": 9708,
+      "21": 3370,
+      "22": 6904,
+      "23": 1606,
+      "24": 8
+    },
+    "tests": 801,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "wasm": true,
+    "refused": [
+      "w[1]=64",
+      "level>=12",
+      "visit: w[43+p], slot: 2*slot",
+      "d[at]==6 or fx_reads_basis",
+      "if d[105]!=0: return 1+as_u32(fx_width_leaf(d))",
+      "if not width and d[103]==0",
+      "d[100]==LA_POSITION_ABSOLUTE",
+      "if status!=0: return status\n\tlet basis=fx_length",
+      "if not basis.ok: return basis.diagnostic",
+      "if margins.diagnostic!=0: return margins.diagnostic",
+      "if d[110]!=0:",
+      "m[44]=m[54]&1",
+      "if upper!=0: n=fx_smaller",
+      "if replaced: n=fx_smaller",
+      "if x[3]==1: high=low",
+      "if keyword==1: return low",
+      "let last=m[40]==LA_ALIGN_ITEMS_LAST_BASELINE",
+      "dst[3]=d[107]",
+      "if not reads: q[7]=0",
+      "q[15]=1\n\tlet b=1-m[33]",
+      "q[0]=2-x[4]",
+      "q[16]=3\n\t\tq[17]=q[11]\n\t\tlet _=fx_as_intrinsic",
+      "q[13]=q[13]|2",
+      "if m[42]!=0 or m[33]!=1: return false"
+    ]
+  },
+  "rung3": {
+    "adapter": "oracle/adapter/integrate.py with clang -O3 -ffp-contract=off and llvm-ar",
+    "suites": [
+      {
+        "command": "cargo test --offline --locked -p exact-layout-flex --release -- --include-ignored",
+        "passed": 67,
+        "ignored": 0,
+        "failed": 0
+      },
+      {
+        "command": "cargo test --offline --locked -p exact-layout-flex -- --include-ignored",
+        "passed": 68,
+        "ignored": 0,
+        "failed": 0
+      },
+      {
+        "command": "cargo test --offline --locked -p exact-layout-block --release",
+        "passed": 155,
+        "ignored": 20,
+        "failed": 0
+      }
+    ]
+  }
+}

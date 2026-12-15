@@ -1,5 +1,6 @@
 {
-  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "command": "bash check.sh",
@@ -13,25 +14,25 @@
       "targets_verified": 2,
       "verified_port": {
         "native64": {
-          "approved": 614,
-          "total": 1457,
-          "residual": 843
+          "approved": 1215,
+          "total": 2454,
+          "residual": 1239
         },
         "wasm32": {
-          "approved": 614,
-          "total": 1457,
-          "residual": 843
+          "approved": 1215,
+          "total": 2454,
+          "residual": 1239
         }
       },
       "native_port": {
-        "approved": 614,
-        "total": 1457,
-        "residual": 843
+        "approved": 1215,
+        "total": 2454,
+        "residual": 1239
       },
       "wasm_replay": {
-        "approved": 831,
-        "total": 1674,
-        "residual": 843
+        "approved": 1731,
+        "total": 2998,
+        "residual": 1267
       }
     },
     "2": {
@@ -63,14 +64,14 @@
         "failed": 0,
         "failures": []
       },
-      "vectors": 208,
-      "passed": 210,
+      "vectors": 240,
+      "passed": 274,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
       ],
-      "wasm_passed": 210,
+      "wasm_passed": 274,
       "additional_native": [
         "427 diagnostic JSON outcomes matched",
         "1000 revisions matched"

@@ -1,0 +1,50 @@
+// Routes in registration order. Endpoints are cumulative method and url
+// ends in a UTF-8 buffer. A one-based index identifies the response.
+@export_abi
+pub fn term_handlers_find(method,url,data: Slice[u8],ends: Slice[u32]) -> u32:
+	facets fuel
+	if ends.len%2!=0: return 0xffffffff
+	if base_validate(method)!=as_u64(method.len) or base_validate(url)!=as_u64(url.len) or base_validate(data)!=as_u64(data.len): return 0xffffffff
+	var start: u32=0
+	var found: u32=0
+	let n=ends.len/2
+	for i in 0..<n:
+		let mid=ends[2*i]
+		let end=ends[2*i+1]
+		if mid<start or end<mid or end>data.len: return 0xffffffff
+		if method.len==mid-start and url.len==end-mid and data.eq_at(mid,url):
+			var same=true
+			for j in 0..<method.len:
+				var c=as_u32(method[j])
+				if c>=97 and c<=122: c=c-32
+				if as_u32(data[start+j])!=c: same=false
+			if same: found=i+1
+		start=end
+	return found
+
+// 0 register verb, 1 default call, 2 absent executor, 3 missing
+// fixture, 4 and 5 response header. The ABI lends the response body.
+@export_abi
+pub fn term_handlers_text(op: u32,method,url: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if op>5: return 0xffffffff
+	if base_validate(method)!=as_u64(method.len) or base_validate(url)!=as_u64(url.len): return 0xffffffff
+	if op==4: return term_copy(edit dst:,p: 0,s: b"content-type")
+	if op==5: return term_copy(edit dst:,p: 0,s: b"application/json")
+	var n: u32=0
+	if op==1: n=term_copy(edit dst:,p: n,s: b"unhandled call \x60")
+	if op==2: n=term_copy(edit dst:,p: n,s: b"no HTTP executor configured for ")
+	if op==3: n=term_copy(edit dst:,p: n,s: b"{\x22error\x22:\x22no fixture for ")
+	if op==0 or op==3:
+		if n>dst.len or method.len>dst.len-n: return 0xffffffff
+		for j in 0..<method.len:
+			var c=as_u32(method[j])
+			if c>=97 and c<=122: c=c-32
+			dst[n+j]=as_u8(c)
+		n+=method.len
+		if op==0: return n
+		n=term_copy(edit dst:,p: n,s: b" ")
+	n=term_copy(edit dst:,p: n,s: url)
+	if op==1: n=term_copy(edit dst:,p: n,s: b"\x60")
+	if op==3: n=term_copy(edit dst:,p: n,s: b"\x22}")
+	return n

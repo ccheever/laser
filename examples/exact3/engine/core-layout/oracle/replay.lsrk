@@ -1,0 +1,188 @@
+fn cl_replay(op: u32, src: Slice[u32], edit dst: Slice[u32]) -> u32:
+	facets fuel
+	if op==18:
+		dst[0]=cl_reserve_action(kind: src[0], select_enabled: false, content_sized: false, equal: src[1]!=0, caption: src[2]!=0, has_key: src[3]!=0, tier2: false)
+		return 0
+	if op==14:
+		var tmp: FixedArray[u32, 3]=fixed_new()
+		var full: u32=0
+		var last: u32=0
+		for j in 0..<src.len:
+			let action=cl_undo_cursor(full:, last:, op: src[j], edit result: tmp.as_mut_slice())
+			if action==4: return 1
+			full=tmp[0]
+			last=tmp[1]
+			dst[j*3]=action
+			dst[j*3+1]=tmp[2]
+			dst[j*3+2]=0
+			if tmp[2]==0: dst[j*3+2]=1
+		return 0
+	if op==24: return cl_poll_case(src:, edit dst:)
+	if op==23: return cl_payload_case(src:, edit dst:)
+	if op==22: return cl_map_case(src:, edit dst:)
+	if op==25: return cl_tree_case(src:, edit dst:)
+	if op==19: return cl_measure_case(src:, edit dst:)
+	if op==21: return cl_select_case(src:, edit dst:)
+	if op==20: return cl_column_case(src:, edit dst:)
+	if op==1: return cl_resolve_tracks(src: src.tail(1), rem_bits: src[0], edit dst:)
+	if op==2:
+		var links: FixedArray[u32, 512]=fixed_new()
+		return cl_form_group(src:, edit dst:, edit links: links.as_mut_slice())
+	if op==3:
+		if cl_place(row: src[0], rows: src[1], column: src[2], columns: src[3], grid_cols: src[4], edit dst:): return 0
+	if op==4:
+		dst[0]=cl_terminal_kind(src[0])
+		dst[1]=0
+		if cl_measured(src[0]): dst[1]=1
+		dst[2]=0
+		if cl_natural_final(kind: src[0], custom: false): dst[2]=1
+		return 0
+	if op==5:
+		dst[0]=cl_face_font_id(family: src[0], slant: src[1])
+		return 0
+	if op==6:
+		if cl_scroll_bounds(src:, edit dst:): return 0
+	if op==7:
+		for j in 0..<src.len: dst[j]=src[j]
+		if cl_quantize_terminal_style(edit style: dst): return 0
+	if op==8:
+		var stack: FixedArray[u32, 256]=fixed_new()
+		return cl_eval_font_ops(src:, edit stack: stack.as_mut_slice(), edit dst:)
+	if op==9: return cl_copy_trace(src:, edit dst:)
+	if op==10: return cl_compare_trace(src:, edit dst:)
+	return cl_turn_cases(op:, src:, edit dst:)
+
+fn cl_case(data: Slice[u8]) -> bool:
+	facets fuel
+	let op=data.read_u32_le(0)
+	let n=data.read_u32_le(4)
+	let m=data.read_u32_le(8)
+	var x: FixedArray[u32, 1024]=fixed_new()
+	var y: FixedArray[u32, 1024]=fixed_new()
+	for i in 0..<n: x[i]=data.read_u32_le(12+i*4)
+	for i in 0..<m: y[i]=3735928559
+	let rc=cl_replay(op:, src: x.as_slice().take(n), edit dst: y.as_mut_slice().take_mut(m))
+	if rc!=0: return false
+	let base=12+n*4
+	for i in 0..<m:
+		let expected=data.read_u32_le(base+i*4)
+		if y[i]!=expected:
+			if (y[i]&2147483647)<=2139095040 or (expected&2147483647)<=2139095040: return false
+			if op==7 and i>=10 and i<=28 and i%2==0 and y[i-1]==2: continue
+			var j=i
+			if op==20 and j>0: j-=1
+			if (op==1 or op==20) and j>=3 and (j%7==3 or j%7==6):
+				let kind=y[i-2]
+				if kind==4 or ((kind==3 or kind==6) and y[i-1]==1): continue
+			return false
+	return true
+
+pub fn test_cl_rejected_plan() -> bool:
+	facets fuel
+	var x: FixedArray[u32, 10]=fixed_new()
+	var y: FixedArray[u32, 17]=fixed_new()
+	y[0]=77
+	y[3]=42
+	x[3]=10
+	if cl_resolve_tracks(src: x.as_slice().take(9), rem_bits: 0, edit dst: y.as_mut_slice())!=1: return false
+	if cl_resolve_tracks(src: x.as_slice(), rem_bits: 0, edit dst: y.as_mut_slice().take_mut(2))!=2: return false
+	if cl_resolve_tracks(src: x.as_slice(), rem_bits: 0, edit dst: y.as_mut_slice().take_mut(16))!=2: return false
+	if cl_resolve_tracks(src: x.as_slice(), rem_bits: 0, edit dst: y.as_mut_slice())!=1: return false
+	x[5]=1
+	x[8]=10
+	if cl_resolve_tracks(src: x.as_slice(), rem_bits: 0, edit dst: y.as_mut_slice())!=1: return false
+	x[5]=4
+	if cl_resolve_tracks(src: x.as_slice(), rem_bits: 0, edit dst: y.as_mut_slice())!=1: return false
+	x[5]=2
+	x[6]=10
+	if cl_resolve_tracks(src: x.as_slice(), rem_bits: 0, edit dst: y.as_mut_slice())!=1: return false
+	x[6]=0
+	x[8]=11
+	if cl_resolve_tracks(src: x.as_slice(), rem_bits: 0, edit dst: y.as_mut_slice())!=1: return false
+	return y[0]==77 and y[3]==42
+
+pub fn test_cl_rejected_group() -> bool:
+	facets fuel
+	var data: FixedArray[u32, 7]=fixed_new()
+	var dst: FixedArray[u32, 5]=fixed_new()
+	var links: FixedArray[u32, 3]=fixed_new()
+	dst[0]=99
+	data[0]=2
+	data[1]=1
+	if cl_form_group(src: data.as_slice(), edit dst: dst.as_mut_slice(), edit links: links.as_mut_slice())!=1: return false
+	data[4]=2
+	if cl_form_group(src: data.as_slice(), edit dst: dst.as_mut_slice(), edit links: links.as_mut_slice())!=1: return false
+	data[4]=1
+	if cl_form_group(src: data.as_slice().take(5), edit dst: dst.as_mut_slice(), edit links: links.as_mut_slice())!=1: return false
+	if cl_form_group(src: data.as_slice(), edit dst: dst.as_mut_slice().take_mut(4), edit links: links.as_mut_slice())!=2: return false
+	if cl_form_group(src: data.as_slice(), edit dst: dst.as_mut_slice(), edit links: links.as_mut_slice().take_mut(2))!=2: return false
+	if cl_place(row: 0, rows: 1, column: 0, columns: 1, grid_cols: 1, edit dst: dst.as_mut_slice().take_mut(4)): return false
+	if dst[0]!=99: return false
+	data[0]=4
+	data[2]=2
+	data[5]=3
+	if cl_form_group(src: data.as_slice(), edit dst: dst.as_mut_slice(), edit links: links.as_mut_slice())!=0: return false
+	if links[0]!=1 or links[1]!=2147483650 or links[2]!=0: return false
+	data[6]=2
+	if cl_form_group(src: data.as_slice(), edit dst: dst.as_mut_slice(), edit links: links.as_mut_slice())!=0: return false
+	if links[0]!=1 or links[1]!=2 or links[2]!=0: return false
+	let _=cl_coalesce(src: data.as_slice(), dst: dst.as_slice(), edit links: links.as_mut_slice(), row: 3)
+	return links[0]==1 and links[1]==0
+
+pub fn test_cl_geometry_loans() -> bool:
+	facets fuel
+	var x: FixedArray[u32, 12]=fixed_new()
+	var dst: FixedArray[u32, 29]=fixed_new()
+	dst[0]=91
+	if cl_scroll_bounds(src: x.as_slice().take(11), edit dst: dst.as_mut_slice()): return false
+	if cl_scroll_bounds(src: x.as_slice(), edit dst: dst.as_mut_slice().take_mut(10)): return false
+	if cl_quantize_terminal_style(edit style: dst.as_mut_slice()): return false
+	if cl_snap_cell(tag: 3, bits: 1065353216, side: 0)!=1065353216: return false
+	if cl_natural_final(kind: 1, custom: true): return false
+	return dst[0]==91
+
+pub fn test_cl_math_loan() -> bool:
+	facets fuel
+	var data: FixedArray[u32, 10]=fixed_new()
+	var stack: FixedArray[u32, 4]=fixed_new()
+	var dst: FixedArray[u32, 3]=fixed_new()
+	dst[0]=44
+	if cl_eval_font_ops(src: data.as_slice().take(0), edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice())!=1: return false
+	if cl_eval_font_ops(src: data.as_slice().take(9), edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice())!=1: return false
+	if cl_eval_font_ops(src: data.as_slice(), edit stack: stack.as_mut_slice().take_mut(3), edit dst: dst.as_mut_slice())!=2: return false
+	if cl_eval_font_ops(src: data.as_slice(), edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(2))!=2: return false
+	if dst[0]!=44: return false
+	if cl_basis(axis: 1, width: 9.0, height: 3.0, second_tie: false)!=3.0: return false
+	if cl_basis(axis: 2, width: 9.0, height: 3.0, second_tie: false)!=3.0: return false
+	if cl_basis(axis: 3, width: 9.0, height: 3.0, second_tie: false)!=9.0: return false
+	if cl_narrow_font(f64_from_bits(as_u64(1)<<63))!=0: return false
+	for i in 0..<6:
+		data[5]=15+i
+		data[6]=0
+		data[7]=4
+		if i==1: data[5]=28
+		if i>=4:
+			data[5]=21
+			data[7]=0
+			data[i+2]=65536
+		if cl_eval_font_ops(src: data.as_slice(), edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice())!=0 or dst[0]!=0: return false
+	// A valid child prevents a later invalid index from hiding a missing tag check.
+	var pair: FixedArray[u32, 15]=fixed_new()
+	var space: FixedArray[u32, 8]=fixed_new()
+	pair[5]=26
+	pair[6]=1
+	pair[7]=1
+	pair[10]=2
+	if cl_eval_font_ops(src: pair.as_slice(), edit stack: space.as_mut_slice(), edit dst: dst.as_mut_slice())!=0 or dst[0]!=1: return false
+	pair[5]=28
+	if cl_eval_font_ops(src: pair.as_slice(), edit stack: space.as_mut_slice(), edit dst: dst.as_mut_slice())!=0 or dst[0]!=0: return false
+	pair[5]=23
+	pair[7]=65536
+	if cl_eval_font_ops(src: pair.as_slice(), edit stack: space.as_mut_slice(), edit dst: dst.as_mut_slice())!=0 or dst[0]!=0: return false
+	data[7]=0
+	data[5]=23
+	if cl_eval_font_ops(src: data.as_slice(), edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	return dst[0]==0
+
+pub fn test_cl_checked_end() -> bool:
+	return cl_span_fits(a: 65534, b: 1) and not cl_span_fits(a: 65535, b: 1)

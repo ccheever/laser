@@ -1,9 +1,11 @@
 {
-  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "passed": true,
-  "joined_sha256": "d7d46f8b76d70611b6704ac94b0324433abb9522ae9651d36d39c83df92a0d32",
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "laser_sha256": "3e03256ac2f69c817556f71294c0e8d42bf2496925555f6ff98c8bc654693062",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "joined_sha256": "51581cdf827c181bbf48f15a47b02cb38b41b12ac1ad60a5d626d2e0e0f0148f",
   "rung1": {
     "commands": [
       "laser verify text.lsrk --target={native64,wasm32} --lean --json",
@@ -11,14 +13,14 @@
       "laser build text.lsrk --release --lean --target=wasm32 -o text.wasm"
     ],
     "native64": {
-      "approved": 177,
-      "total": 212,
-      "residual": 35
+      "approved": 1131,
+      "total": 2089,
+      "residual": 958
     },
     "wasm32": {
-      "approved": 177,
-      "total": 212,
-      "residual": 35
+      "approved": 1131,
+      "total": 2089,
+      "residual": 958
     }
   },
   "rung2": {
@@ -26,11 +28,14 @@
       "cargo build --offline --locked --release -p exact-layout",
       "rustc -Copt-level=3 --extern exact_layout=<rlib> oracle/check.rs -o make && ./make",
       "laser test replay.lsrk --json",
-      "laser test mutation.lsrk"
+      "laser test mutation.lsrk",
+      "oracle/witness.py replays the kmutate survivors on Wasm",
+      "node oracle/wasm.mjs text.wasm",
+      "laser test replay.lsrk --json (text with lengths, lists, tree and graph)"
     ],
-    "cases": 18,
+    "cases": 498,
     "test": {
-      "passed": 18,
+      "passed": 558,
       "failed": 0,
       "arms": [
         "native-o3",
@@ -39,7 +44,296 @@
       ]
     },
     "mutations": [
-      "width"
-    ]
+      {
+        "replace": "width: line.used",
+        "by": "width: line.height",
+        "witness": "test_la_text_bounds_0"
+      },
+      {
+        "replace": "hash*%0x100000001b3",
+        "by": "hash*%3",
+        "witness": "test_la_text_shape_57"
+      },
+      {
+        "replace": "family)&7",
+        "by": "family)&3",
+        "witness": "test_la_text_shape_4"
+      },
+      {
+        "replace": "bits|65536",
+        "by": "bits|32768",
+        "witness": "test_la_text_shape_1"
+      },
+      {
+        "replace": "font.index<0xfffe0000",
+        "by": "font.index<=0xfffe0000",
+        "witness": "test_la_text_shape_16"
+      },
+      {
+        "replace": "font.index>=LA_FONT_INSTANCE_GENERIC_BASE",
+        "by": "font.index>LA_FONT_INSTANCE_GENERIC_BASE",
+        "witness": "test_la_text_shape_20"
+      },
+      {
+        "replace": "size>0x80000000",
+        "by": "size>=0x80000000",
+        "witness": "test_la_text_shape_158"
+      },
+      {
+        "replace": "&192)!=128",
+        "by": "&192)==128",
+        "witness": "test_la_text_shape_121"
+      },
+      {
+        "replace": "req.font.size_bits==font.size_bits",
+        "by": "true",
+        "witness": "test_la_text_shape_127"
+      },
+      {
+        "replace": "and c>previous.id",
+        "by": "and c<previous.id",
+        "witness": "test_la_text_shape_194"
+      },
+      {
+        "replace": "and c<previous.id",
+        "by": "and c>previous.id",
+        "witness": "test_la_text_shape_123"
+      },
+      {
+        "replace": "la_text_finite(glyph.advance)",
+        "by": "true",
+        "witness": "test_la_text_shape_129"
+      },
+      {
+        "replace": "la_text_finite(glyph.x_offset)",
+        "by": "true",
+        "witness": "test_la_text_shape_131"
+      },
+      {
+        "replace": "la_text_finite(glyph.y_offset)",
+        "by": "true",
+        "witness": "test_la_text_shape_133"
+      },
+      {
+        "replace": "c>=req.target.end",
+        "by": "c>req.target.end",
+        "witness": "test_la_text_shape_210"
+      },
+      {
+        "replace": "i=n-1-j",
+        "by": "i=j",
+        "witness": "test_la_text_shape_193"
+      },
+      {
+        "replace": "flags[n+i]=0",
+        "by": "flags[n+i]=1",
+        "witness": "test_la_text_shape_122"
+      },
+      {
+        "replace": "high: f32=0.8",
+        "by": "high: f32=0.7",
+        "witness": "test_la_text_shape_29"
+      },
+      {
+        "replace": "present: n!=0",
+        "by": "present: true",
+        "witness": "test_la_text_shape_26"
+      },
+      {
+        "replace": "a: a.metric_revision, b: b.metric_revision",
+        "by": "a: b.metric_revision, b: a.metric_revision",
+        "witness": "test_la_text_shape_116"
+      },
+      {
+        "replace": "let unique=slots[id]==1",
+        "by": "let unique=true",
+        "witness": "test_la_text_detach"
+      },
+      {
+        "replace": "slots[id]=slots[id]-1",
+        "by": "slots[id]=slots[id]",
+        "witness": "test_la_text_detach"
+      },
+      {
+        "replace": "batch.posting=not ready",
+        "by": "batch.posting=ready",
+        "witness": "test_la_text_batch"
+      },
+      {
+        "replace": "x: 6)",
+        "by": "x: 5)",
+        "witness": "test_la_text_hash_0"
+      },
+      {
+        "replace": "x: data[at+10]",
+        "by": "x: 0",
+        "witness": "test_la_text_hash_1"
+      },
+      {
+        "replace": "x: data[k+1])",
+        "by": "x: data[k])",
+        "witness": "test_la_text_hash_2"
+      },
+      {
+        "replace": "x: data[k+3])",
+        "by": "x: data[k+2])",
+        "witness": "test_la_text_hash_0"
+      },
+      {
+        "replace": "and state.rest==0",
+        "by": "",
+        "witness": "test_la_text_hash_8"
+      },
+      {
+        "replace": "x: state.lines",
+        "by": "x: 0",
+        "witness": "test_la_text_hash_0"
+      },
+      {
+        "replace": "left: u32=256",
+        "by": "left: u32=255",
+        "witness": "test_la_text_cross_arena"
+      },
+      {
+        "replace": "units: 1): return pending",
+        "by": "units: 0): return pending",
+        "witness": "test_la_text_poll_0"
+      },
+      {
+        "replace": "job.arena==arena",
+        "by": "true",
+        "witness": "test_la_text_cross_arena"
+      },
+      {
+        "replace": "job.candidate+1",
+        "by": "job.candidate+2",
+        "witness": "test_la_text_collision"
+      },
+      {
+        "replace": "store[at+offset+i]!=store[job.other+offset+i]",
+        "by": "false",
+        "witness": "test_la_text_collision"
+      },
+      {
+        "replace": "store[p+3]+%1",
+        "by": "store[p+3]+%2",
+        "witness": "test_la_text_poll_0"
+      },
+      {
+        "replace": "if store[p+5]!=0:",
+        "by": "if false:",
+        "witness": "test_la_text_table"
+      },
+      {
+        "replace": "tree[0]=id+1",
+        "by": "tree[0]=id+2",
+        "witness": "test_la_text_table"
+      },
+      {
+        "replace": "if store[p+6]!=0:",
+        "by": "if false:",
+        "witness": "test_la_text_poll_22"
+      },
+      {
+        "replace": "store[p+2]<=8",
+        "by": "store[p+2]<8",
+        "witness": "test_la_text_poll_21"
+      },
+      {
+        "replace": "table.kind==kind",
+        "by": "true",
+        "witness": "test_la_text_cache"
+      },
+      {
+        "replace": "slot.present=false",
+        "by": "slot.present=true",
+        "witness": "test_la_text_cache"
+      },
+      {
+        "replace": "tree.len-p<6",
+        "by": "tree.len-p<7",
+        "witness": "test_la_text_capacity"
+      },
+      {
+        "replace": "if c==10: escape=110",
+        "by": "if c==10: escape=109",
+        "witness": "test_la_text_shape_467"
+      },
+      {
+        "replace": "return (lo&1)!=0",
+        "by": "return false",
+        "witness": "test_la_text_shape_437"
+      },
+      {
+        "replace": "window: 0xffffffffffffffff",
+        "by": "window: 4096",
+        "witness": "test_la_text_defaults"
+      },
+      {
+        "replace": "if not d.valid: return",
+        "by": "if false: return",
+        "witness": "test_la_text_refusal"
+      },
+      {
+        "replace": "if not la_text_range(store:, p: LaSpan(start: 0, count: store.len), r: target)",
+        "by": "if false",
+        "witness": "test_la_text_refusal"
+      },
+      {
+        "replace": "if not job.bound:",
+        "by": "if job.bound:",
+        "witness": "test_la_text_cross_arena"
+      },
+      {
+        "replace": "if p.id>=slots.len or slots[p.id]==0: return false",
+        "by": "if true: return false",
+        "witness": "test_la_text_detach"
+      },
+      {
+        "replace": "if batch.posting or batch.requests.start>capacity",
+        "by": "if batch.requests.start>capacity",
+        "witness": "test_la_text_batch"
+      }
+    ],
+    "mutations_rejected": 50,
+    "witnesses_rejected": 41,
+    "wasm_vectors": 498,
+    "vectors_sha256": "3a015a354f0fa1d56ce2ae48d15a654c1aebd62318000805abee4f6d076d3b8d",
+    "line_vectors": 35,
+    "graph": {
+      "passed": 1,
+      "failed": 0,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    }
+  },
+  "rung3": {
+    "commands": [
+      "rustc --edition=2024 --crate-type=rlib --crate-name=text_k -Copt-level=3 text.rs -Lnative=. -lstatic=text -o libtext_k.rlib",
+      "oracle/adapter/integrate.py runs each listed suite in the stock workspace and in the scratch overlay with --extern=text_k",
+      "rustc --test oracle/refusals.rs against stock and overlay debug libraries",
+      "relink oracle/check.rs against the release overlay and compare all public vectors"
+    ],
+    "suites": {
+      "exact-layout": {
+        "command": "cargo test --offline --locked -p exact-layout -- --include-ignored",
+        "passed": 115,
+        "failed": 0,
+        "ignored": 0
+      },
+      "exact-text-typeset": {
+        "command": "cargo test --offline --locked -p exact-text-typeset -- --include-ignored",
+        "passed": 12,
+        "failed": 0,
+        "ignored": 0
+      },
+      "stock_refusals": 3,
+      "adapted_refusals": 4,
+      "adapted_vectors": 498
+    },
+    "scope": "K line and shaping bodies at runtime. Stock graph, external trait dispatch and Rust API representations remain in the overlay."
   }
 }

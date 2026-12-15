@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/core/src/engine.rs,381,src,untouched,0,,schema
-game/core/src/registry.rs,1048,src,partial,2,registry.lsrk,Policy and list resolution and ordered slots. Integration pending after hook mismatch.
-game/core/tests/data.rs,327,test,untouched,0,,schema
-game/core/tests/declarations.rs,352,test,untouched,0,,schema
-game/core/tests/derive_names.rs,41,test,untouched,0,,schema
-game/core/tests/description.rs,26,test,partial,1,registry.lsrk oracle/replay.py,Drift description metadata and ordered ids. Layout checking pending.
+game/core/src/engine.rs,381,src,partial,3,engine.lsrk,K checks keys and denial text and present/live filtering and page ranges and activity. The integrated probe covers derived cache effects. Rust owns effective marks and World loans and cache and subtree access. Cold resource digest at rung 2.
+game/core/src/registry.rs,1048,src,partial,3,registry.lsrk layouts.lsrk rows.lsrk builder.lsrk diagnostics.lsrk,K checks settings and append slots and admission and ordering and layouts and lookups and structural runs including store budgets and SimError text except initial content. Rust supplies physical layout and owns live storage and typed hooks and custom Data decoders and validator callbacks.
+game/core/tests/data.rs,327,test,partial,2,oracle/replay.py rows.lsrk oracle/adapter/data.rs oracle/camp_history.lsrk,The alternate entry calls K for structural decode including depth 65. Gauge and Camp and zero-width inputs have differential replays. Rust hydrates T and owns live Sim persistence and world hashes.
+game/core/tests/declarations.rs,352,test,partial,2,oracle/replay.py registry.lsrk oracle/declarations.rs,K compares metadata and authoring description bytes and digest and nested difference paths. Rust retains live and paged history comparison. The ignored warning lacks the authored read site.
+game/core/tests/derive_names.rs,41,test,replayed,3,oracle/replay.py rows.lsrk oracle/adapter/data.rs,Plant and both Gesture tags replay through K. Unmodified Plant and Picked decodes use K structural acceptance. Rust tests macro name hygiene and hydrates values.
+game/core/tests/description.rs,26,test,replayed,3,registry.lsrk layouts.lsrk oracle/replay.py,Unconstructible registration resolves through K. History still owns shape factories and final description.

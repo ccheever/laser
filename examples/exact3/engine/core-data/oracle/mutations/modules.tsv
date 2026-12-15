@@ -1,0 +1,13 @@
+file	line	class	was	became	result	seconds	source
+modules.lsrk	29	1	s[i]==125	true	refused	2	if s[i]==125:
+modules.lsrk	38	1	<	<=	SURVIVED	2	while p<s.len:
+modules.lsrk	77	1	or	and	refused	3	if best.tag==0 or a<b or (a==b and (best.tag>4 or (best.tag==4 and best.id>i))):
+modules.lsrk	84	1	row.resource==resource	true	refused	2	if row.resource==resource: return i
+modules.lsrk	84	1	row.resource==resource	false	refused	2	if row.resource==resource: return i
+modules.lsrk	92	1	not cd_record(edit dst:, edit w:, fields: count)	false	refused	2	if not cd_record(edit dst:, edit w:, fields: count): return cd_write_failure(w)
+modules.lsrk	113	1	false	true	SURVIVED	3	let n=cd_decode_tree(s: b"", tree: empty, types:, fields:, names:, root: ty, absent: true, strict: false, overlay: CD_NONE, offset: w.pos, edit dst:)
+modules.lsrk	124	1	!=	==	refused	3	if f64_from_bits(cutoff)>f64_from_bits(done) or f64_from_bits(done)!=f64_from_bits(done): limit=cutoff
+modules.lsrk	150	1	not cd_from_module(text:, resource:, ty:, edit entries:)	false	refused	2	if not cd_from_module(text:, resource:, ty:, edit entries:): return 0
+modules.lsrk	168	1	not	(removed)	refused	2	if not rows.push(CdPoll(resource: 0, ty: 0, period: 0, next: times[i], seq: 0, has_marker: false, marker: CD_INF, timestamp: 0)): return CD_NONE
+modules.lsrk	175	1	!=	==	refused	2	if words.len!=6: return 0
+modules.lsrk	200	1	row.has_marker	false	SURVIVED	2	if row.has_marker: words[5]=1

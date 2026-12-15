@@ -1,0 +1,314 @@
+// Registered descriptors are sorted by decoded name. The typed host
+// keeps the checked form handles alive while this catalog is published.
+fn mcp_cmp(s: Slice[u8], a, b: u32) -> i32:
+	facets fuel
+	var i=a+1
+	var j=b+1
+	while i<s.len and j<s.len:
+		let x=base_unit(s:, at: i)
+		let y=base_unit(s:, at: j)
+		if as_u32(x)<as_u32(y): return -1
+		if as_u32(x)>as_u32(y): return 1
+		if as_u32(x)==0: return 0
+		i=as_u32(x>>32)
+		j=as_u32(y>>32)
+	return 0
+
+fn mcp_blank(s: Slice[u8], p: u32) -> bool:
+	facets fuel
+	var i=p+1
+	while i<s.len:
+		let x=base_unit(s:, at: i)
+		if as_u32(x)==0: break
+		if not base_whitespace(as_u32(x)-1): return false
+		i=as_u32(x>>32)
+	return true
+
+fn mcp_clean(s: Slice[u8], p: u32, limit: u32, empty: bool) -> bool:
+	facets fuel
+	if mcp_tag(s:, p:)!=34: return false
+	if not empty and mcp_width(s:, p:)==2: return false
+	if mcp_decoded(s:, p:)>limit: return false
+	var i=p+1
+	while i<s.len and s[i]!=34:
+		let x=base_unit(s:, at: i)
+		if as_u32(x)<=32 or as_u32(x)==128: return false
+		i=as_u32(x>>32)
+	return true
+
+fn mcp_lookup(s: Slice[u8], p, name: u32) -> u32:
+	facets fuel
+	var i=mcp_begin(s:, p:)
+	while i!=0:
+		let key=mcp_get(s:, p: i, key: b"name")
+		if mcp_equal(s:, a: key, b: name): return i
+		i=mcp_next(s:, p: i)
+	return 0
+
+fn mcp_seg_end(s: Slice[u8], pos, end: u32) -> u32:
+	for i in pos..<end:
+		if s[i]==47: return i
+	return end
+
+fn mcp_param(s: Slice[u8], params, lo, hi: u32) -> u32:
+	facets fuel
+	var k=mcp_begin(s:, p: params)
+	while k!=0:
+		if mcp_is(s:, p: k, word: s.tail(lo).take(hi-lo)): return k
+		k=mcp_next(s:, p: k)
+	return 0
+
+fn mcp_match(s: Slice[u8], route, pattern: u32) -> bool:
+	facets fuel
+	let end=mcp_end(s:, p: route)-1
+	let stop=mcp_end(s:, p: pattern)-1
+	var a=route+2
+	var b=pattern+1
+	while b<stop and s[b]==47: b+=1
+	while a<=end:
+		let i=mcp_seg_end(s:, pos: a, end:)
+		let j=mcp_seg_end(s:, pos: b, end: stop)
+		if b<j and s[b]==58:
+			if j-b==1 or a==i: return false
+		else:
+			if base_compare(a: s.tail(a).take(i-a), b: s.tail(b).take(j-b))!=0: return false
+		if i==end or j==stop: return i==end and j==stop
+		a=i+1
+		b=j+1
+	return false
+
+fn mcp_route(s: Slice[u8], route, routes, params: u32, edit dst: Slice[u8]) -> u64:
+	facets fuel
+	let end=mcp_end(s:, p: route)-1
+	var n: u32=0
+	var clean=mcp_tag(s:, p: route+1)==47 and mcp_clean(s:, p: route, limit: 0xffffffff, empty: false)
+	let start=route+2
+	for i in start..<end:
+		if s[i]==63 or s[i]==35 or (s[i]==47 and s[i-1]==47): clean=false
+	if not clean:
+		n=mcp_put(edit dst:, at: n, text: b"`")
+		n=mcp_inner(edit dst:, at: n, s:, p: route)
+		n=mcp_put(edit dst:, at: n, text: b"` must be a")
+		if params!=0: n=mcp_put(edit dst:, at: n, text: b" clean")
+		n=mcp_put(edit dst:, at: n, text: b" normalized path starting with a single `/`")
+		return mcp_done(tag: 6, n:)
+	var pos=start
+	while pos<end:
+		let hi=mcp_seg_end(s:, pos:, end:)
+		let part=s.tail(pos).take(hi-pos)
+		if base_compare(a: part, b: b".")==0 or base_compare(a: part, b: b"..")==0:
+			n=mcp_put(edit dst:, at: n, text: b"`")
+			n=mcp_inner(edit dst:, at: n, s:, p: route)
+			n=mcp_put(edit dst:, at: n, text: b"` contains dot segment `")
+			n=mcp_put(edit dst:, at: n, text: part)
+			n=mcp_put(edit dst:, at: n, text: b"`")
+			return mcp_done(tag: 6, n:)
+		if params!=0 and s[pos]==58:
+			if hi==pos+1 or mcp_param(s:, params:, lo: pos+1, hi:)==0:
+				n=mcp_put(edit dst:, at: n, text: b"route parameter `")
+				n=mcp_put(edit dst:, at: n, text: part)
+				n=mcp_put(edit dst:, at: n, text: b"` is not declared in operation param_names")
+				return mcp_done(tag: 6, n:)
+		pos=hi+1
+	var r=mcp_begin(s:, p: routes)
+	if r==0: return 0
+	while r!=0:
+		let pattern=mcp_get(s:, p: r, key: b"pattern")
+		if params==0 and mcp_match(s:, route:, pattern:): return 0
+		if params!=0 and mcp_equal(s:, a: route, b: pattern): return 0
+		r=mcp_next(s:, p: r)
+	if params==0:
+		n=mcp_put(edit dst:, at: n, text: b"`")
+		n=mcp_inner(edit dst:, at: n, s:, p: route)
+		n=mcp_put(edit dst:, at: n, text: b"` does not match any route declared in manifest.routes")
+	else:
+		n=mcp_put(edit dst:, at: n, text: b"`")
+		n=mcp_inner(edit dst:, at: n, s:, p: route)
+		n=mcp_put(edit dst:, at: n, text: b"` is not declared in manifest.routes")
+	return mcp_done(tag: 6, n:)
+
+@export_abi
+pub fn mcp_context(s: Slice[u8], epoch: u64, edit dst: Slice[u8]) -> u64:
+	facets fuel
+	let ctx=mcp_begin(s:, p: 1)
+	if not mcp_present(s:, p: ctx): return 0
+	let route=mcp_get(s:, p: ctx, key: b"active_route")
+	let bad=mcp_route(s:, route:, routes: mcp_get(s:, p: mcp_get(s:, p: mcp_next(s:, p: ctx), key: b"m"), key: b"routes"), params: 0, edit dst:)
+	if bad!=0: return bad
+	let params=mcp_get(s:, p: ctx, key: b"query_params")
+	let count=mcp_count(s:, p: params)
+	if count>MCP_MAX_CONTEXT_QUERY_PARAMS: return mcp_done(tag: 2, n: count)
+	var p=mcp_begin(s:, p: params)
+	var n: u32=0
+	while p!=0:
+		let v=mcp_end(s:, p:)+1
+		if not mcp_clean(s:, p:, limit: MCP_MAX_CONTEXT_ENTRY_BYTES, empty: false) or not mcp_clean(s:, p: v, limit: MCP_MAX_CONTEXT_ENTRY_BYTES, empty: true):
+			n=mcp_put(edit dst:, at: n, text: b"query parameter `")
+			n=mcp_inner(edit dst:, at: n, s:, p:)
+			n=mcp_put(edit dst:, at: n, text: b"` violates length or control-byte bounds")
+			return mcp_done(tag: 4, n:)
+		p=mcp_next(s:, p: v)
+	let sel=mcp_get(s:, p: ctx, key: b"selection")
+	let size=mcp_count(s:, p: sel)
+	if size>MCP_MAX_CONTEXT_SELECTION: return mcp_done(tag: 3, n: size)
+	p=mcp_begin(s:, p: sel)
+	while p!=0:
+		if not mcp_clean(s:, p:, limit: MCP_MAX_CONTEXT_ENTRY_BYTES, empty: false): return mcp_text(edit dst:, tag: 4, text: b"selection entry violates non-empty, length, or control-byte bounds")
+		p=mcp_next(s:, p:)
+	n=mcp_context_json(s:, ctx:, epoch:, edit dst:)
+	if n>MCP_MAX_CONTEXT_BYTES: return mcp_done(tag: 5, n:)
+	return 0
+
+fn mcp_reads(s: Slice[u8], reads: u32, edit dst: Slice[u8], at: u32) -> u32:
+	facets fuel
+	var n=at
+	n=mcp_put(edit dst:, at: n, text: b"[")
+	var low: u64=0
+	while low<65536:
+		var best: u64=65536
+		var p=mcp_begin(s:, p: reads)
+		while p!=0:
+			let x=mcp_uint(s:, p:)
+			if x>=low and x<best: best=x
+			p=mcp_next(s:, p:)
+		if best==65536: break
+		if low!=0:
+			n=mcp_put(edit dst:, at: n, text: b",")
+		n=mcp_num(edit dst:, at: n, v: best)
+		low=best+1
+	n=mcp_put(edit dst:, at: n, text: b"]")
+	return n
+
+@export_abi
+pub fn mcp_register(s: Slice[u8], query: bool, edit dst: Slice[u8]) -> u64:
+	facets fuel
+	let reg=mcp_begin(s:, p: 1)
+	let cfg=mcp_next(s:, p: reg)
+	var section: u32=1
+	if query: section=2
+	let catalog=mcp_section(s:, cfg:, section:)
+	let routes=mcp_get(s:, p: mcp_get(s:, p: cfg, key: b"m"), key: b"routes")
+	let name=mcp_get(s:, p: reg, key: b"name")
+	if mcp_blank(s:, p: name): return mcp_done(tag: 1, n: 0)
+	if mcp_lookup(s:, p: catalog, name:)!=0: return mcp_done(tag: 2, n: 0)
+	let params=mcp_get(s:, p: reg, key: b"params")
+	let types=mcp_get(s:, p: reg, key: b"types")
+	let reads=mcp_get(s:, p: reg, key: b"reads")
+	if query and mcp_begin(s:, p: reads)==0: return mcp_done(tag: 7, n: 0)
+	if mcp_count(s:, p: params)!=mcp_count(s:, p: types): return mcp_done(tag: 3, n: mcp_count(s:, p: types))
+	var p=mcp_begin(s:, p: params)
+	var idx: u32=0
+	while p!=0:
+		if mcp_blank(s:, p:): return mcp_done(tag: 4, n: idx)
+		var q=mcp_begin(s:, p: params)
+		while q!=p:
+			if mcp_equal(s:, a: p, b: q): return mcp_done(tag: 5, n: idx)
+			q=mcp_next(s:, p: q)
+		idx+=1
+		p=mcp_next(s:, p:)
+	let route=mcp_get(s:, p: reg, key: b"route")
+	if mcp_present(s:, p: route):
+		let bad=mcp_route(s:, route:, routes:, params:, edit dst:)
+		if bad!=0: return bad
+	var n: u32=0
+	n=mcp_put(edit dst:, at: n, text: b"[")
+	var next=mcp_begin(s:, p: catalog)
+	var inserted=false
+	while next!=0 or not inserted:
+		if n>1:
+			n=mcp_put(edit dst:, at: n, text: b",")
+		let key=mcp_get(s:, p: next, key: b"name")
+		if not inserted and (next==0 or mcp_cmp(s:, a: name, b: key)<0):
+			inserted=true
+			if query:
+				n=mcp_put(edit dst:, at: n, text: s.tail(reg).take(reads-reg))
+				n=mcp_reads(s:, reads:, edit dst:, at: n)
+				let after=mcp_end(s:, p: reads)
+				n=mcp_put(edit dst:, at: n, text: s.tail(after).take(mcp_end(s:, p: reg)-after))
+			else:
+				n=mcp_copy(edit dst:, at: n, s:, p: reg)
+		else:
+			n=mcp_copy(edit dst:, at: n, s:, p: next)
+			next=mcp_next(s:, p: next)
+	n=mcp_put(edit dst:, at: n, text: b"]")
+	return mcp_done(tag: 0, n:)
+
+@export_abi
+pub fn mcp_label(s: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	let row=mcp_begin(s:, p: 1)
+	let labels=mcp_section(s:, cfg: mcp_next(s:, p: row), section: 3)
+	var n: u32=0
+	n=mcp_put(edit dst:, at: n, text: b"[")
+	n=mcp_copy(edit dst:, at: n, s:, p: row)
+	var p=mcp_begin(s:, p: labels)
+	while p!=0:
+		let a=mcp_begin(s:, p:)
+		let b=mcp_next(s:, p: a)
+		let x=mcp_begin(s:, p: row)
+		let y=mcp_next(s:, p: x)
+		let f=mcp_next(s:, p: b)
+		let z=mcp_next(s:, p: y)
+		if not mcp_equal(s:, a:, b: x) or not mcp_equal(s:, a: b, b: y) or not mcp_equal(s:, a: f, b: z):
+			n=mcp_put(edit dst:, at: n, text: b",")
+			n=mcp_copy(edit dst:, at: n, s:, p:)
+		p=mcp_next(s:, p:)
+	n=mcp_put(edit dst:, at: n, text: b"]")
+	return n
+
+// Rust error traits borrow this UTF-8 rendering for the duration of fmt.
+@export_abi
+pub fn mcp_display(tag: u32, msg: Slice[u8], a, b: u64, edit dst: Slice[u8]) -> u32:
+	var n: u32=0
+	if tag==1: return mcp_put(edit dst:, at: 0, text: b"name must not be empty")
+	if tag==7: return mcp_put(edit dst:, at: 0, text: b"query must declare at least one read collection")
+	if tag==2: n=mcp_put(edit dst:, at: 0, text: b"duplicate name `")
+	if tag==4: n=mcp_put(edit dst:, at: 0, text: b"invalid parameter name `")
+	if tag==5: n=mcp_put(edit dst:, at: 0, text: b"duplicate parameter name `")
+	if n>0:
+		n=mcp_put(edit dst:, at: n, text: msg)
+		return mcp_put(edit dst:, at: n, text: b"`")
+	if tag==6: n=mcp_put(edit dst:, at: 0, text: b"invalid handoff route: ")
+	if tag==8: n=mcp_put(edit dst:, at: 0, text: b"invalid active route: ")
+	if tag==11: n=mcp_put(edit dst:, at: 0, text: b"invalid context entry: ")
+	if n>0: return mcp_put(edit dst:, at: n, text: msg)
+	if tag==3: n=mcp_put(edit dst:, at: 0, text: b"expected ")
+	if tag==9 or tag==10: n=mcp_put(edit dst:, at: 0, text: b"context has ")
+	if tag==12: n=mcp_put(edit dst:, at: 0, text: b"serialized context is ")
+	n=mcp_num(edit dst:, at: n, v: a)
+	if tag==3: n=mcp_put(edit dst:, at: n, text: b" parameter names, found ")
+	if tag==9: n=mcp_put(edit dst:, at: n, text: b" query_params (limit ")
+	if tag==10: n=mcp_put(edit dst:, at: n, text: b" selection entries (limit ")
+	if tag==12: n=mcp_put(edit dst:, at: n, text: b" bytes (limit ")
+	n=mcp_num(edit dst:, at: n, v: b)
+	if tag!=3: n=mcp_put(edit dst:, at: n, text: b")")
+	return n
+
+// The published catalog is one canonical byte store. Its sections are
+// addressed by offsets only while a loan is active. The change request
+// is [candidate,old catalog]. Tag zero constructs [allow,id,manifest].
+fn mcp_section(s: Slice[u8], cfg, section: u32) -> u32:
+	if section==1: return mcp_get(s:, p: cfg, key: b"o")
+	if section==2: return mcp_get(s:, p: cfg, key: b"q")
+	if section==3: return mcp_get(s:, p: cfg, key: b"l")
+	return mcp_get(s:, p: cfg, key: b"c")
+
+@export_abi
+pub fn mcp_catalog(s: Slice[u8], section: u32, edit dst: Slice[u8]) -> u32:
+	let value=mcp_begin(s:, p: 1)
+	let cfg=mcp_next(s:, p: value)
+	if section==0:
+		var n=mcp_put(edit dst:, at: 0, text: b"{\"a\":")
+		n=mcp_copy(edit dst:, at: n, s:, p: value)
+		n=mcp_put(edit dst:, at: n, text: b",\"c\":null,\"d\":")
+		n=mcp_copy(edit dst:, at: n, s:, p: cfg)
+		n=mcp_put(edit dst:, at: n, text: b",\"l\":[],\"m\":")
+		n=mcp_copy(edit dst:, at: n, s:, p: mcp_next(s:, p: cfg))
+		return mcp_put(edit dst:, at: n, text: b",\"o\":[],\"q\":[]}")
+	if section>4: return 0
+	let old=mcp_section(s:, cfg:, section:)
+	if old==0: return 0
+	let end=mcp_end(s:, p: old)
+	var n=mcp_put(edit dst:, at: 0, text: s.tail(cfg).take(old-cfg))
+	n=mcp_copy(edit dst:, at: n, s:, p: value)
+	return mcp_put(edit dst:, at: n, text: s.tail(end).take(mcp_end(s:, p: cfg)-end))

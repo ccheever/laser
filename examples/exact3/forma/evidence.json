@@ -1,80 +1,307 @@
 {
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "tool_sha256": {
+    "LASER": "dc941a81eda9457d607fd26b09c17b9ed6f8fa3f76ffaf48cf6b2be40d891a9c",
+    "LASER_LEAN_CHECK": "7f8776d19d37df5f192080736deca61228501989e6ec47b3d5a6700db308fb33"
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "crate_rung3": false,
   "failures": [],
   "rung1": {
-    "sha256": "9e0fd96c51f42613cb5a12bf4f9e6afd480a3c8478716245c3e9b72ac6767005",
     "commands": [
-      "$LASER verify $LANE_ROOT/scratch/forma/forma.lsrk --target=native64 --lean --json",
-      "$LASER build $LANE_ROOT/scratch/forma/forma.lsrk --release --lean --emit-abi $LANE_ROOT/scratch/forma/abi --static-lib $LANE_ROOT/scratch/forma/abi/libforma.a --json"
+      "$LASER check $CARGO_TARGET_DIR/forma-check/native/smoke.lsrk --json",
+      "$LASER run $CARGO_TARGET_DIR/forma-check/native/smoke.lsrk --entry main --release",
+      "$LASER verify $CARGO_TARGET_DIR/forma-check/forma.lsrk --target=native64 --lean --json",
+      "$LASER build $CARGO_TARGET_DIR/forma-check/forma.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/forma-check/abi --static-lib $CARGO_TARGET_DIR/forma-check/abi/libforma.a --json"
     ],
+    "native_modules": 7,
+    "sha256": "2f7e5646a533e6681b612b418a0d4c5771501e39b504410f75fb2b073f5a4a33",
     "native64": {
-      "approved": 13,
-      "residual": 4,
-      "functions": 6
+      "approved": 518,
+      "residual": 421,
+      "functions": 86
     }
   },
   "rung2": {
     "commands": [
-      "cd $LANE_ROOT/scratch/forma/stock && CARGO_PROFILE_RELEASE_LTO=off cargo run --offline --locked --release --target-dir $LANE_ROOT/scratch/target -p exact-forma --example name",
-      "cd $LANE_ROOT/scratch/forma/stock && CARGO_PROFILE_RELEASE_LTO=off cargo run --offline --locked --release --target-dir $LANE_ROOT/scratch/target -p exact-forma --example selectors",
-      "$LASER test $LANE_ROOT/scratch/forma/replay.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/forma/initial_digit.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/forma/empty_segment.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/forma/dotted.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/forma/hyphens.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/forma/selector_limit.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/forma/selector_start.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/forma/selector_empty.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/forma/selector_step.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/forma/selector_reset.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/forma/selector_capacity.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/forma/selector_state.lsrk --json"
+      "cd $CARGO_TARGET_DIR/forma-check/stock && CARGO_PROFILE_RELEASE_LTO=off cargo run --offline --locked --release --target-dir $CARGO_TARGET_DIR -p exact-forma --example name",
+      "cd $CARGO_TARGET_DIR/forma-check/stock && CARGO_PROFILE_RELEASE_LTO=off cargo run --offline --locked --release --target-dir $CARGO_TARGET_DIR -p exact-forma --example selectors",
+      "cd $CARGO_TARGET_DIR/forma-check/stock && CARGO_PROFILE_RELEASE_LTO=off cargo run --offline --locked --release --target-dir $CARGO_TARGET_DIR -p exact-forma --example lex",
+      "cd $CARGO_TARGET_DIR/forma-check/stock && CARGO_PROFILE_RELEASE_LTO=off cargo run --offline --locked --release --target-dir $CARGO_TARGET_DIR -p exact-forma --example budget",
+      "cd $CARGO_TARGET_DIR/forma-check/stock && CARGO_PROFILE_RELEASE_LTO=off cargo run --offline --locked --release --target-dir $CARGO_TARGET_DIR -p exact-forma --example conditions",
+      "cd $CARGO_TARGET_DIR/forma-check/stock && CARGO_PROFILE_RELEASE_LTO=off cargo run --offline --locked --release --target-dir $CARGO_TARGET_DIR -p exact-forma --example syntax",
+      "cd $CARGO_TARGET_DIR/forma-check/stock && CARGO_PROFILE_RELEASE_LTO=off cargo run --offline --locked --release --target-dir $CARGO_TARGET_DIR -p exact-forma --example fmt",
+      "$LASER test $CARGO_TARGET_DIR/forma-check/replay.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/forma-check/selector_limit.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/forma-check/import_limit.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/forma-check/reimport_limit.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/forma-check/nested_limit.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/forma-check/base_0.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/forma-check/base_8.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/forma-check/base_16.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/forma-check/base_24.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/forma-check/base_32.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/forma-check/base_40.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/forma-check/grammar_0.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/forma-check/grammar_8.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/forma-check/grammar_16.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/forma-check/fmt_0.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/forma-check/fmt_8.lsrk --json"
     ],
     "vectors": {
       "names": 716,
-      "selectors": 81
+      "selectors": 81,
+      "lex": 739,
+      "budget": 273,
+      "conditions": 64,
+      "syntax": 138,
+      "fmt": 178
     },
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 3,
+    "passed": 33,
     "refused": [
+      "selector_limit",
+      "import_limit",
+      "reimport_limit",
+      "nested_limit",
       "initial_digit",
       "empty_segment",
       "dotted",
       "hyphens",
-      "selector_limit",
       "selector_start",
       "selector_empty",
       "selector_step",
       "selector_reset",
       "selector_capacity",
-      "selector_state"
+      "selector_state",
+      "ident_initial",
+      "comments",
+      "quotes",
+      "escapes",
+      "nested",
+      "separator",
+      "words",
+      "indent",
+      "line_position",
+      "whitespace",
+      "tight",
+      "decode",
+      "invalid_escape",
+      "trailing_escape",
+      "hex_name",
+      "function_name",
+      "substitute",
+      "indent_message",
+      "unicode",
+      "last_unit",
+      "overspend",
+      "remaining",
+      "measurement",
+      "release",
+      "message",
+      "json_string",
+      "json_keys",
+      "json_members",
+      "json_charge",
+      "tree_error",
+      "role_prefix",
+      "param_file",
+      "stable_key",
+      "same_conds",
+      "rewrite_capacity",
+      "last_scalar",
+      "header_name",
+      "duplicate_block",
+      "component_name",
+      "duplicate_param",
+      "param_when",
+      "axis_scheme",
+      "range_start",
+      "dial_names",
+      "dial_kind",
+      "token_label",
+      "conditions_order",
+      "export_name",
+      "diagnostic_bound",
+      "header_errors",
+      "deeper_indent",
+      "token_col",
+      "value_col",
+      "meta_decode",
+      "publish_errors",
+      "axis_separator",
+      "when_spaces",
+      "replace_value",
+      "metadata_spaces",
+      "range_spacing",
+      "comment_indent",
+      "blank_lines",
+      "header_layout",
+      "validate_first",
+      "line_endings",
+      "validate_layout"
+    ],
+    "standalone_mutations": {
+      "selector_limit": 1,
+      "import_limit": 1,
+      "reimport_limit": 1,
+      "nested_limit": 1
+    },
+    "mutation_batches": [
+      [
+        "initial_digit",
+        "empty_segment",
+        "dotted",
+        "hyphens",
+        "selector_start",
+        "selector_empty",
+        "selector_step",
+        "selector_reset"
+      ],
+      [
+        "selector_capacity",
+        "selector_state",
+        "ident_initial",
+        "comments",
+        "quotes",
+        "escapes",
+        "nested",
+        "separator"
+      ],
+      [
+        "words",
+        "indent",
+        "line_position",
+        "whitespace",
+        "tight",
+        "decode",
+        "invalid_escape",
+        "trailing_escape"
+      ],
+      [
+        "hex_name",
+        "function_name",
+        "substitute",
+        "indent_message",
+        "unicode",
+        "last_unit",
+        "overspend",
+        "remaining"
+      ],
+      [
+        "measurement",
+        "release",
+        "message",
+        "json_string",
+        "json_keys",
+        "json_members",
+        "json_charge",
+        "tree_error"
+      ],
+      [
+        "role_prefix",
+        "param_file",
+        "stable_key",
+        "same_conds",
+        "rewrite_capacity",
+        "last_scalar"
+      ],
+      [
+        "header_name",
+        "duplicate_block",
+        "component_name",
+        "duplicate_param",
+        "param_when",
+        "axis_scheme",
+        "range_start",
+        "dial_names"
+      ],
+      [
+        "dial_kind",
+        "token_label",
+        "conditions_order",
+        "export_name",
+        "diagnostic_bound",
+        "header_errors",
+        "deeper_indent",
+        "token_col"
+      ],
+      [
+        "value_col",
+        "meta_decode",
+        "publish_errors"
+      ],
+      [
+        "axis_separator",
+        "when_spaces",
+        "replace_value",
+        "metadata_spaces",
+        "range_spacing",
+        "comment_indent",
+        "blank_lines",
+        "header_layout"
+      ],
+      [
+        "validate_first",
+        "line_endings",
+        "validate_layout"
+      ]
     ]
   },
   "wasm32": {
     "commands": [
-      "$LASER verify $LANE_ROOT/scratch/forma/forma.lsrk --target=wasm32 --lean --json",
-      "$LASER build $LANE_ROOT/scratch/forma/forma.lsrk --release --lean --target=wasm32 -o $LANE_ROOT/scratch/forma/forma.wasm --json",
-      "$LASER build $LANE_ROOT/scratch/forma/replay.lsrk --release --lean --target=wasm32 -o $LANE_ROOT/scratch/forma/replay.wasm --json",
-      "node $LANE_ROOT/laser/examples/exact3/forma/oracle/wasm.mjs $LANE_ROOT/scratch/forma/replay.wasm"
+      "$LASER verify $CARGO_TARGET_DIR/forma-check/forma.lsrk --target=wasm32 --lean --json",
+      "$LASER build $CARGO_TARGET_DIR/forma-check/forma.lsrk --release --lean --target=wasm32 --wasm-ld-arg -zstack-size=1048576 -o $CARGO_TARGET_DIR/forma-check/forma.wasm --json",
+      "$LASER build $CARGO_TARGET_DIR/forma-check/replay.lsrk --release --lean --target=wasm32 --wasm-ld-arg -zstack-size=1048576 -o $CARGO_TARGET_DIR/forma-check/replay.wasm --json",
+      "node $CARGO_TARGET_DIR/forma-check/input/oracle/wasm.mjs $CARGO_TARGET_DIR/forma-check/replay.wasm"
     ],
     "wasm32": {
-      "approved": 13,
-      "residual": 4,
-      "functions": 6
+      "approved": 518,
+      "residual": 421,
+      "functions": 86
     },
-    "forma_bytes": 2107,
-    "replay_bytes": 18804,
+    "forma_bytes": 93477,
+    "replay_bytes": 583602,
     "tests": [
       "laser_test_forma_names",
       "laser_test_forma_subsets",
-      "laser_test_forma_subset_retry"
+      "laser_test_forma_subset_retry",
+      "laser_test_forma_invalid_continuation",
+      "laser_test_forma_lex",
+      "laser_test_forma_lex_loans",
+      "laser_test_forma_lex_boundaries",
+      "laser_test_forma_unquote_room",
+      "laser_test_forma_work",
+      "laser_test_forma_work_misuse",
+      "laser_test_forma_budget_boundaries",
+      "laser_test_forma_json_bounds",
+      "laser_test_forma_conditions",
+      "laser_test_forma_condition_loans",
+      "laser_test_forma_parse_capacity",
+      "laser_test_forma_design_loans",
+      "laser_test_forma_design_0",
+      "laser_test_forma_design_1",
+      "laser_test_forma_design_2",
+      "laser_test_forma_design_3",
+      "laser_test_forma_design_4",
+      "laser_test_forma_design_5",
+      "laser_test_forma_design_6",
+      "laser_test_forma_design_7",
+      "laser_test_forma_format_loans",
+      "laser_test_forma_format_invalid_rows",
+      "laser_test_forma_layout_0",
+      "laser_test_forma_layout_1",
+      "laser_test_forma_layout_2",
+      "laser_test_forma_layout_3",
+      "laser_test_forma_layout_4",
+      "laser_test_forma_layout_5",
+      "laser_test_forma_layout_6"
     ]
   },
   "rung3": {
@@ -102,13 +329,847 @@
     },
     "bypassed": [
       "selectors.rs",
-      "lex.rs::is_name"
+      "lex.rs",
+      "budget.rs",
+      "syntax.rs",
+      "component.rs",
+      "fmt.rs"
     ],
     "commands": [
-      "cd $LANE_ROOT/scratch/forma/stock && CARGO_PROFILE_RELEASE_LTO=off cargo test --offline --locked --release --target-dir $LANE_ROOT/scratch/target --no-fail-fast -p exact-forma -- --test-threads=4",
-      "cd $LANE_ROOT/scratch/forma/stock && CARGO_PROFILE_RELEASE_LTO=off cargo test --offline --locked --release --target-dir $LANE_ROOT/scratch/target --no-fail-fast -p contract-lower -- --test-threads=4",
-      "cd $LANE_ROOT/scratch/forma/integrated && CARGO_PROFILE_RELEASE_LTO=off FORMA_ABI=$LANE_ROOT/scratch/forma/abi cargo test --offline --locked --release --target-dir $LANE_ROOT/scratch/target/integrated --no-fail-fast -p exact-forma -- --test-threads=4",
-      "cd $LANE_ROOT/scratch/forma/integrated && CARGO_PROFILE_RELEASE_LTO=off FORMA_ABI=$LANE_ROOT/scratch/forma/abi cargo test --offline --locked --release --target-dir $LANE_ROOT/scratch/target/integrated --no-fail-fast -p contract-lower -- --test-threads=4"
-    ]
+      "cd $CARGO_TARGET_DIR/forma-check/stock && CARGO_PROFILE_RELEASE_LTO=off cargo test --offline --locked --release --target-dir $CARGO_TARGET_DIR --no-fail-fast -p exact-forma -- --test-threads=4",
+      "cd $CARGO_TARGET_DIR/forma-check/stock && CARGO_PROFILE_RELEASE_LTO=off cargo test --offline --locked --release --target-dir $CARGO_TARGET_DIR --no-fail-fast -p contract-lower -- --test-threads=4",
+      "cd $CARGO_TARGET_DIR/forma-check/stock && CARGO_PROFILE_RELEASE_LTO=off cargo test --offline --locked --release --target-dir $CARGO_TARGET_DIR -p contract-lower --test operand_limits -- --ignored --test-threads=1",
+      "cd $CARGO_TARGET_DIR/forma-check/integrated && CARGO_PROFILE_RELEASE_LTO=off FORMA_ABI=$CARGO_TARGET_DIR/forma-check/abi cargo test --offline --locked --release --target-dir $CARGO_TARGET_DIR/integrated --no-fail-fast -p exact-forma -- --test-threads=4",
+      "cd $CARGO_TARGET_DIR/forma-check/integrated && CARGO_PROFILE_RELEASE_LTO=off FORMA_ABI=$CARGO_TARGET_DIR/forma-check/abi cargo test --offline --locked --release --target-dir $CARGO_TARGET_DIR/integrated --no-fail-fast -p contract-lower -- --test-threads=4",
+      "cd $CARGO_TARGET_DIR/forma-check/integrated && CARGO_PROFILE_RELEASE_LTO=off FORMA_ABI=$CARGO_TARGET_DIR/forma-check/abi cargo test --offline --locked --release --target-dir $CARGO_TARGET_DIR/integrated -p contract-lower --test operand_limits -- --ignored --test-threads=1",
+      "cd $CARGO_TARGET_DIR/forma-check/stock && CARGO_PROFILE_RELEASE_LTO=off cargo rustc --offline --locked --release --target-dir $CARGO_TARGET_DIR -p exact-forma --example fuzz_grammar -- -Lnative=$CARGO_TARGET_DIR/forma-check/abi -lstatic=forma",
+      "$CARGO_TARGET_DIR/release/examples/fuzz_grammar"
+    ],
+    "extra_operand_limits": {
+      "stock": 3,
+      "integrated": 3
+    },
+    "stress": {
+      "seed": 1773,
+      "inputs": 1000002,
+      "comparisons": 2000004,
+      "failures": 0
+    }
+  },
+  "combined": {
+    "commands": [
+      "rustc --edition=2021 oracle/unicode.rs -o $CARGO_TARGET_DIR/forma-check/unicode/rust-white",
+      "$CARGO_TARGET_DIR/forma-check/unicode/rust-white",
+      "$LASER run $CARGO_TARGET_DIR/forma-check/unicode/scan.lsrk --entry main --release",
+      "$LASER check $CARGO_TARGET_DIR/forma-check/combined/records/app.lsrk --json",
+      "$LASER run $CARGO_TARGET_DIR/forma-check/combined/records/app.lsrk --entry main --release",
+      "$LASER build $CARGO_TARGET_DIR/forma-check/combined/records/app.lsrk --release --lean --target=wasm32 -o $CARGO_TARGET_DIR/forma-check/combined/records/app.wasm --json",
+      "node $CARGO_TARGET_DIR/forma-check/input/oracle/wasm.mjs $CARGO_TARGET_DIR/forma-check/combined/records/app.wasm",
+      "cd $CARGO_TARGET_DIR/forma-check/combined/forma/values && $CARGO_TARGET_DIR/forma-check/combined/forma/values/check.sh",
+      "cd $CARGO_TARGET_DIR/forma-check/combined/forma/color && $CARGO_TARGET_DIR/forma-check/combined/forma/color/check.sh",
+      "$LASER verify $CARGO_TARGET_DIR/forma-check/combined/combined.lsrk --target=native64 --lean --json",
+      "$LASER build $CARGO_TARGET_DIR/forma-check/combined/combined.lsrk --release --lean --static-lib $CARGO_TARGET_DIR/forma-check/combined/libcombined.a --json"
+    ],
+    "groups": {
+      "values": {
+        "sources": [
+          "values/css.lsrk",
+          "values/measure.lsrk",
+          "values/motion.lsrk",
+          "values/family.lsrk",
+          "values/shadow.lsrk",
+          "values/residual.lsrk",
+          "values/tokens.lsrk",
+          "values/typeface.lsrk",
+          "values/quantity.lsrk",
+          "values/value.lsrk",
+          "values/shadow_fold.lsrk",
+          "values/shadow_view.lsrk"
+        ],
+        "evidence": {
+          "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+          "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+          "tool_sha256": {
+            "LASER": "dc941a81eda9457d607fd26b09c17b9ed6f8fa3f76ffaf48cf6b2be40d891a9c",
+            "LASER_LEAN_CHECK": "7f8776d19d37df5f192080736deca61228501989e6ec47b3d5a6700db308fb33"
+          },
+          "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+          "host": "macOS-27.0.1-arm64-arm-64bit",
+          "crate_rung3": false,
+          "failures": [],
+          "rung1": {
+            "sha256": "a57394fccd4d18ebe8db2996ad4f1a9546d9d82785fcdbc88237f49582ca9e97",
+            "commands": [
+              "$LASER verify $CARGO_TARGET_DIR/forma-group-values/forma.lsrk --target=native64 --lean --json",
+              "$LASER build $CARGO_TARGET_DIR/forma-group-values/forma.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/forma-group-values/abi --static-lib $CARGO_TARGET_DIR/forma-group-values/abi/libforma.a --json"
+            ],
+            "native64": {
+              "approved": 1772,
+              "residual": 1593,
+              "functions": 269
+            }
+          },
+          "rung2": {
+            "commands": [
+              "cd $CARGO_TARGET_DIR/forma-group-values/stock && CARGO_PROFILE_RELEASE_LTO=off cargo run --offline --locked --release --target-dir $CARGO_TARGET_DIR -p exact-forma --example values",
+              "$LASER test $CARGO_TARGET_DIR/forma-group-values/replay.lsrk --json",
+              "$LASER test $CARGO_TARGET_DIR/forma-group-values/clamp.lsrk --json",
+              "$LASER test $CARGO_TARGET_DIR/forma-group-values/mutants_0.lsrk --json",
+              "$LASER test $CARGO_TARGET_DIR/forma-group-values/mutants_8.lsrk --json",
+              "$LASER test $CARGO_TARGET_DIR/forma-group-values/mutants_16.lsrk --json",
+              "$LASER test $CARGO_TARGET_DIR/forma-group-values/mutants_24.lsrk --json",
+              "$LASER test $CARGO_TARGET_DIR/forma-group-values/mutants_32.lsrk --json",
+              "$LASER test $CARGO_TARGET_DIR/forma-group-values/mutants_40.lsrk --json",
+              "$LASER test $CARGO_TARGET_DIR/forma-group-values/mutants_48.lsrk --json",
+              "$LASER test $CARGO_TARGET_DIR/forma-group-values/mutants_56.lsrk --json"
+            ],
+            "vectors": {
+              "values": 6377
+            },
+            "arms": [
+              "native-o3",
+              "native-asan-ubsan",
+              "pilot"
+            ],
+            "passed": 79,
+            "refused": [
+              "clamp",
+              "size",
+              "depth",
+              "numeric",
+              "keyword",
+              "empty",
+              "platform",
+              "seconds",
+              "request",
+              "infer",
+              "spring",
+              "balanced",
+              "generic",
+              "invalid",
+              "nest",
+              "shortest",
+              "order",
+              "subtract",
+              "cancel",
+              "divide",
+              "compare",
+              "term",
+              "not_finite",
+              "base_order",
+              "censor",
+              "parentheses",
+              "marker",
+              "font_weight",
+              "font_size",
+              "weight",
+              "italic",
+              "line_height",
+              "weight_key",
+              "named_style",
+              "precedence",
+              "opposite",
+              "zero_division",
+              "elements",
+              "nested",
+              "number_tag",
+              "relative",
+              "mix",
+              "unknown_length",
+              "subtype",
+              "inherit",
+              "shadow_kind",
+              "duration",
+              "color_projection",
+              "negative_blur",
+              "box_limit",
+              "tuple",
+              "infer_shadow",
+              "float_limit",
+              "current",
+              "shadow_type",
+              "shadow_space",
+              "shadow_name",
+              "column",
+              "frame_room"
+            ],
+            "standalone_mutations": {
+              "clamp": 2
+            },
+            "mutation_batches": [
+              [
+                "size",
+                "depth",
+                "numeric",
+                "keyword",
+                "empty",
+                "platform",
+                "seconds",
+                "request"
+              ],
+              [
+                "infer",
+                "spring",
+                "balanced",
+                "generic",
+                "invalid",
+                "nest",
+                "shortest",
+                "order"
+              ],
+              [
+                "subtract",
+                "cancel",
+                "divide",
+                "compare",
+                "term",
+                "not_finite",
+                "base_order",
+                "censor"
+              ],
+              [
+                "parentheses",
+                "marker",
+                "font_weight",
+                "font_size",
+                "weight",
+                "italic",
+                "line_height",
+                "weight_key"
+              ],
+              [
+                "named_style",
+                "precedence",
+                "opposite",
+                "zero_division",
+                "elements",
+                "nested",
+                "number_tag",
+                "relative"
+              ],
+              [
+                "mix",
+                "unknown_length",
+                "subtype",
+                "inherit",
+                "shadow_kind",
+                "duration",
+                "color_projection",
+                "negative_blur"
+              ],
+              [
+                "box_limit",
+                "tuple",
+                "infer_shadow",
+                "float_limit",
+                "current",
+                "shadow_type",
+                "shadow_space",
+                "shadow_name"
+              ],
+              [
+                "column",
+                "frame_room"
+              ]
+            ]
+          },
+          "wasm32": {
+            "commands": [
+              "$LASER verify $CARGO_TARGET_DIR/forma-group-values/forma.lsrk --target=wasm32 --lean --json",
+              "$LASER build $CARGO_TARGET_DIR/forma-group-values/forma.lsrk --release --lean --target=wasm32 --wasm-ld-arg -zstack-size=1048576 -o $CARGO_TARGET_DIR/forma-group-values/forma.wasm --json",
+              "$LASER build $CARGO_TARGET_DIR/forma-group-values/replay.lsrk --release --lean --target=wasm32 --wasm-ld-arg -zstack-size=1048576 -o $CARGO_TARGET_DIR/forma-group-values/replay.wasm --json",
+              "node $CARGO_TARGET_DIR/forma-check/combined/forma/oracle/wasm.mjs $CARGO_TARGET_DIR/forma-group-values/replay.wasm"
+            ],
+            "wasm32": {
+              "approved": 1772,
+              "residual": 1593,
+              "functions": 269
+            },
+            "forma_bytes": 258611,
+            "replay_bytes": 1164750,
+            "tests": [
+              "laser_test_forma_css_loans",
+              "laser_test_forma_font_limits",
+              "laser_test_forma_rpacket",
+              "laser_test_forma_value_edges",
+              "laser_test_forma_transition_capacity",
+              "laser_test_forma_residual_bounds",
+              "laser_test_forma_quantity_loans",
+              "laser_test_forma_shadow_loans",
+              "laser_test_forma_short_frame",
+              "laser_test_forma_values_0",
+              "laser_test_forma_values_1",
+              "laser_test_forma_values_2",
+              "laser_test_forma_values_3",
+              "laser_test_forma_values_4",
+              "laser_test_forma_values_5",
+              "laser_test_forma_values_6",
+              "laser_test_forma_values_7",
+              "laser_test_forma_values_8",
+              "laser_test_forma_values_9",
+              "laser_test_forma_values_10",
+              "laser_test_forma_values_11",
+              "laser_test_forma_values_12",
+              "laser_test_forma_values_13",
+              "laser_test_forma_values_14",
+              "laser_test_forma_values_15",
+              "laser_test_forma_values_16",
+              "laser_test_forma_values_17",
+              "laser_test_forma_values_18",
+              "laser_test_forma_values_19",
+              "laser_test_forma_values_20",
+              "laser_test_forma_values_21",
+              "laser_test_forma_values_22",
+              "laser_test_forma_values_23",
+              "laser_test_forma_values_24",
+              "laser_test_forma_values_25",
+              "laser_test_forma_values_26",
+              "laser_test_forma_values_27",
+              "laser_test_forma_values_28",
+              "laser_test_forma_values_29",
+              "laser_test_forma_values_30",
+              "laser_test_forma_values_31",
+              "laser_test_forma_values_32",
+              "laser_test_forma_values_33",
+              "laser_test_forma_values_34",
+              "laser_test_forma_values_35",
+              "laser_test_forma_values_36",
+              "laser_test_forma_values_37",
+              "laser_test_forma_values_38",
+              "laser_test_forma_values_39",
+              "laser_test_forma_values_40",
+              "laser_test_forma_values_41",
+              "laser_test_forma_values_42",
+              "laser_test_forma_values_43",
+              "laser_test_forma_values_44",
+              "laser_test_forma_values_45",
+              "laser_test_forma_values_46",
+              "laser_test_forma_values_47",
+              "laser_test_forma_values_48",
+              "laser_test_forma_values_49",
+              "laser_test_forma_values_50",
+              "laser_test_forma_values_51",
+              "laser_test_forma_values_52",
+              "laser_test_forma_values_53",
+              "laser_test_forma_values_54",
+              "laser_test_forma_values_55",
+              "laser_test_forma_values_56",
+              "laser_test_forma_values_57",
+              "laser_test_forma_values_58",
+              "laser_test_forma_values_59",
+              "laser_test_forma_values_60",
+              "laser_test_forma_values_61",
+              "laser_test_forma_values_62",
+              "laser_test_forma_values_63",
+              "laser_test_forma_values_64",
+              "laser_test_forma_values_65",
+              "laser_test_forma_values_66",
+              "laser_test_forma_values_67",
+              "laser_test_forma_values_68",
+              "laser_test_forma_values_69"
+            ]
+          },
+          "rung3": {
+            "suites": {
+              "stock": {
+                "exact-forma": {
+                  "passed": 279,
+                  "ignored": 0
+                },
+                "contract-lower": {
+                  "passed": 205,
+                  "ignored": 3
+                }
+              },
+              "integrated": {
+                "exact-forma": {
+                  "passed": 279,
+                  "ignored": 0
+                },
+                "contract-lower": {
+                  "passed": 205,
+                  "ignored": 3
+                }
+              }
+            },
+            "bypassed": [
+              "selectors.rs",
+              "lex.rs",
+              "budget.rs",
+              "syntax.rs",
+              "component.rs",
+              "fmt.rs",
+              "css.rs",
+              "motion.rs",
+              "residual.rs",
+              "typeface.rs",
+              "shadow.rs",
+              "measure.rs"
+            ],
+            "commands": [
+              "cd $CARGO_TARGET_DIR/forma-group-values/stock && CARGO_PROFILE_RELEASE_LTO=off cargo test --offline --locked --release --target-dir $CARGO_TARGET_DIR --no-fail-fast -p exact-forma -- --test-threads=4",
+              "cd $CARGO_TARGET_DIR/forma-group-values/stock && CARGO_PROFILE_RELEASE_LTO=off cargo test --offline --locked --release --target-dir $CARGO_TARGET_DIR --no-fail-fast -p contract-lower -- --test-threads=4",
+              "cd $CARGO_TARGET_DIR/forma-group-values/stock && CARGO_PROFILE_RELEASE_LTO=off cargo test --offline --locked --release --target-dir $CARGO_TARGET_DIR -p contract-lower --test operand_limits -- --ignored --test-threads=1",
+              "cd $CARGO_TARGET_DIR/forma-group-values/integrated && CARGO_PROFILE_RELEASE_LTO=off FORMA_ABI=$CARGO_TARGET_DIR/forma-group-values/abi cargo test --offline --locked --release --target-dir $CARGO_TARGET_DIR/integrated --no-fail-fast -p exact-forma -- --test-threads=4",
+              "cd $CARGO_TARGET_DIR/forma-group-values/integrated && CARGO_PROFILE_RELEASE_LTO=off FORMA_ABI=$CARGO_TARGET_DIR/forma-group-values/abi cargo test --offline --locked --release --target-dir $CARGO_TARGET_DIR/integrated --no-fail-fast -p contract-lower -- --test-threads=4",
+              "cd $CARGO_TARGET_DIR/forma-group-values/integrated && CARGO_PROFILE_RELEASE_LTO=off FORMA_ABI=$CARGO_TARGET_DIR/forma-group-values/abi cargo test --offline --locked --release --target-dir $CARGO_TARGET_DIR/integrated -p contract-lower --test operand_limits -- --ignored --test-threads=1",
+              "cd $CARGO_TARGET_DIR/forma-group-values/stock && CARGO_PROFILE_RELEASE_LTO=off cargo rustc --offline --locked --release --target-dir $CARGO_TARGET_DIR -p exact-forma --example css_stress -- -Lnative=$CARGO_TARGET_DIR/forma-group-values/abi -lstatic=forma",
+              "$CARGO_TARGET_DIR/release/examples/css_stress"
+            ],
+            "extra_operand_limits": {
+              "stock": 3,
+              "integrated": 3
+            },
+            "stress": {
+              "seed": 6907,
+              "css_inputs": 1000000
+            }
+          },
+          "group": "values"
+        },
+        "evidence_sha256": "128d6d438455012351a9c3cd577d01f754a7dcc878910cf0470bf0c6495d7806",
+        "passed": true
+      },
+      "color": {
+        "sources": [
+          "color/index.lsrk",
+          "color/icon.lsrk",
+          "color/params.lsrk",
+          "color/placement.lsrk",
+          "color/view.lsrk",
+          "color/fold.lsrk",
+          "color/arithmetic.lsrk",
+          "color/channels.lsrk",
+          "color/mix.lsrk"
+        ],
+        "evidence": {
+          "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+          "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+          "tool_sha256": {
+            "LASER": "dc941a81eda9457d607fd26b09c17b9ed6f8fa3f76ffaf48cf6b2be40d891a9c",
+            "LASER_LEAN_CHECK": "7f8776d19d37df5f192080736deca61228501989e6ec47b3d5a6700db308fb33"
+          },
+          "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+          "host": "macOS-27.0.1-arm64-arm-64bit",
+          "crate_rung3": false,
+          "failures": [],
+          "rung1": {
+            "sha256": "8d383b031a6476e007ba0d841308aa5136d8939be884eb33e65c17c43bda65f9",
+            "commands": [
+              "$LASER verify $CARGO_TARGET_DIR/forma-group-color/forma.lsrk --target=native64 --lean --json",
+              "$LASER build $CARGO_TARGET_DIR/forma-group-color/forma.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/forma-group-color/abi --static-lib $CARGO_TARGET_DIR/forma-group-color/abi/libforma.a --json"
+            ],
+            "native64": {
+              "approved": 3072,
+              "residual": 2398,
+              "functions": 474
+            }
+          },
+          "rung2": {
+            "commands": [
+              "cd $CARGO_TARGET_DIR/forma-group-color/stock && CARGO_PROFILE_RELEASE_LTO=off cargo run --offline --locked --release --target-dir $CARGO_TARGET_DIR -p exact-forma --example color",
+              "$LASER test $CARGO_TARGET_DIR/forma-group-color/replay.lsrk --json",
+              "$LASER test $CARGO_TARGET_DIR/forma-group-color/param_line.lsrk --json",
+              "$LASER test $CARGO_TARGET_DIR/forma-group-color/mutants_0.lsrk --json",
+              "$LASER test $CARGO_TARGET_DIR/forma-group-color/mutants_8.lsrk --json",
+              "$LASER test $CARGO_TARGET_DIR/forma-group-color/mutants_16.lsrk --json",
+              "$LASER test $CARGO_TARGET_DIR/forma-group-color/mutants_24.lsrk --json",
+              "$LASER test $CARGO_TARGET_DIR/forma-group-color/mutants_32.lsrk --json",
+              "$LASER test $CARGO_TARGET_DIR/forma-group-color/mutants_40.lsrk --json",
+              "$LASER test $CARGO_TARGET_DIR/forma-group-color/mutants_48.lsrk --json",
+              "$LASER test $CARGO_TARGET_DIR/forma-group-color/mutants_56.lsrk --json",
+              "$LASER test $CARGO_TARGET_DIR/forma-group-color/mutants_64.lsrk --json",
+              "$LASER test $CARGO_TARGET_DIR/forma-group-color/mutants_72.lsrk --json",
+              "$LASER test $CARGO_TARGET_DIR/forma-group-color/mutants_80.lsrk --json",
+              "$LASER test $CARGO_TARGET_DIR/forma-group-color/mutants_88.lsrk --json"
+            ],
+            "vectors": {
+              "color": 2032
+            },
+            "arms": [
+              "native-o3",
+              "native-asan-ubsan",
+              "pilot"
+            ],
+            "passed": 44,
+            "refused": [
+              "param_line",
+              "source_start",
+              "component_end",
+              "whitespace",
+              "quote",
+              "svg_dot",
+              "svg_parent",
+              "windows",
+              "symbol",
+              "material",
+              "duplicate_source",
+              "requires_source",
+              "misplaced",
+              "icon_alias",
+              "first_valid",
+              "name_check",
+              "duplicates",
+              "reject_whens",
+              "asset_location",
+              "diagnostic_at_value",
+              "collision",
+              "utf8_key_space",
+              "short_name",
+              "icons_empty",
+              "identity",
+              "full_match",
+              "ambiguous",
+              "unknown",
+              "called_sort",
+              "dedup",
+              "scoped",
+              "icon_kind",
+              "own_join",
+              "override_line",
+              "compiled_default",
+              "scope_default",
+              "prefix",
+              "red_channel",
+              "byte_alpha",
+              "clip_parse",
+              "wide_tag",
+              "pair_side",
+              "pair_css",
+              "both_sides",
+              "view_host",
+              "hue_units",
+              "radians",
+              "turns",
+              "channel_none",
+              "unknown_component",
+              "missing_hue",
+              "add_terms",
+              "factor_product",
+              "quotient",
+              "pct_scale",
+              "clamp_count",
+              "same_units",
+              "nonfinite",
+              "reduce_min",
+              "absolute_space",
+              "srgb_range",
+              "legacy_commas",
+              "alpha_count",
+              "three_channels",
+              "gray_threshold",
+              "relative_byte",
+              "unclamped",
+              "relative_keyword",
+              "bad_literal",
+              "named_role",
+              "type_kind",
+              "missing_name",
+              "child_first",
+              "two_sides",
+              "contrast_threshold",
+              "native_asset",
+              "web_braces",
+              "platform_order",
+              "platform_fallback",
+              "var_message",
+              "depth_limit",
+              "release_guard",
+              "hue_carry",
+              "weighted_alpha",
+              "named_method",
+              "mix_zero",
+              "share_remaining",
+              "over_total",
+              "weight_range",
+              "infer_space",
+              "reject_two_weights",
+              "weight_type",
+              "step_ratio",
+              "both_gray",
+              "empty_last",
+              "empty_after_method"
+            ],
+            "standalone_mutations": {
+              "param_line": 2
+            },
+            "mutation_batches": [
+              [
+                "source_start",
+                "component_end",
+                "whitespace",
+                "quote",
+                "svg_dot",
+                "svg_parent",
+                "windows",
+                "symbol"
+              ],
+              [
+                "material",
+                "duplicate_source",
+                "requires_source",
+                "misplaced",
+                "icon_alias",
+                "first_valid",
+                "name_check",
+                "duplicates"
+              ],
+              [
+                "reject_whens",
+                "asset_location",
+                "diagnostic_at_value",
+                "collision",
+                "utf8_key_space",
+                "short_name",
+                "icons_empty",
+                "identity"
+              ],
+              [
+                "full_match",
+                "ambiguous",
+                "unknown",
+                "called_sort",
+                "dedup",
+                "scoped",
+                "icon_kind",
+                "own_join"
+              ],
+              [
+                "override_line",
+                "compiled_default",
+                "scope_default",
+                "prefix",
+                "red_channel",
+                "byte_alpha",
+                "clip_parse",
+                "wide_tag"
+              ],
+              [
+                "pair_side",
+                "pair_css",
+                "both_sides",
+                "view_host",
+                "hue_units",
+                "radians",
+                "turns",
+                "channel_none"
+              ],
+              [
+                "unknown_component",
+                "missing_hue",
+                "add_terms",
+                "factor_product",
+                "quotient",
+                "pct_scale",
+                "clamp_count",
+                "same_units"
+              ],
+              [
+                "nonfinite",
+                "reduce_min",
+                "absolute_space",
+                "srgb_range",
+                "legacy_commas",
+                "alpha_count",
+                "three_channels",
+                "gray_threshold"
+              ],
+              [
+                "relative_byte",
+                "unclamped",
+                "relative_keyword",
+                "bad_literal",
+                "named_role",
+                "type_kind",
+                "missing_name",
+                "child_first"
+              ],
+              [
+                "two_sides",
+                "contrast_threshold",
+                "native_asset",
+                "web_braces",
+                "platform_order",
+                "platform_fallback",
+                "var_message",
+                "depth_limit"
+              ],
+              [
+                "release_guard",
+                "hue_carry",
+                "weighted_alpha",
+                "named_method",
+                "mix_zero",
+                "share_remaining",
+                "over_total",
+                "weight_range"
+              ],
+              [
+                "infer_space",
+                "reject_two_weights",
+                "weight_type",
+                "step_ratio",
+                "both_gray",
+                "empty_last",
+                "empty_after_method"
+              ]
+            ]
+          },
+          "wasm32": {
+            "commands": [
+              "$LASER verify $CARGO_TARGET_DIR/forma-group-color/forma.lsrk --target=wasm32 --lean --json",
+              "$LASER build $CARGO_TARGET_DIR/forma-group-color/forma.lsrk --release --lean --target=wasm32 --wasm-ld-arg -zstack-size=1048576 -o $CARGO_TARGET_DIR/forma-group-color/forma.wasm --json",
+              "$LASER build $CARGO_TARGET_DIR/forma-group-color/replay.lsrk --release --lean --target=wasm32 --wasm-ld-arg -zstack-size=1048576 -o $CARGO_TARGET_DIR/forma-group-color/replay.wasm --json",
+              "node $CARGO_TARGET_DIR/forma-check/combined/forma/oracle/wasm.mjs $CARGO_TARGET_DIR/forma-group-color/replay.wasm"
+            ],
+            "wasm32": {
+              "approved": 3072,
+              "residual": 2398,
+              "functions": 474
+            },
+            "forma_bytes": 507947,
+            "replay_bytes": 998794,
+            "tests": [
+              "laser_test_forma_icon_loans",
+              "laser_test_forma_index_wrap",
+              "laser_test_forma_empty_index_key",
+              "laser_test_forma_params_loans",
+              "laser_test_forma_placement_capacity",
+              "laser_test_forma_hex_loans",
+              "laser_test_forma_color_canonical_capacity",
+              "laser_test_forma_color_frame_capacity",
+              "laser_test_forma_mix_allocations",
+              "laser_test_forma_color_0",
+              "laser_test_forma_color_1",
+              "laser_test_forma_color_2",
+              "laser_test_forma_color_3",
+              "laser_test_forma_color_4",
+              "laser_test_forma_color_5",
+              "laser_test_forma_color_6",
+              "laser_test_forma_color_7",
+              "laser_test_forma_color_8",
+              "laser_test_forma_color_9",
+              "laser_test_forma_color_10",
+              "laser_test_forma_color_11",
+              "laser_test_forma_color_12",
+              "laser_test_forma_color_13",
+              "laser_test_forma_color_14",
+              "laser_test_forma_color_15",
+              "laser_test_forma_color_16",
+              "laser_test_forma_color_17",
+              "laser_test_forma_color_18",
+              "laser_test_forma_color_19",
+              "laser_test_forma_color_20",
+              "laser_test_forma_color_21",
+              "laser_test_forma_color_22",
+              "laser_test_forma_color_23",
+              "laser_test_forma_color_24",
+              "laser_test_forma_color_25",
+              "laser_test_forma_color_26",
+              "laser_test_forma_color_27",
+              "laser_test_forma_color_28",
+              "laser_test_forma_color_29",
+              "laser_test_forma_color_30",
+              "laser_test_forma_color_31",
+              "laser_test_forma_color_32",
+              "laser_test_forma_color_33",
+              "laser_test_forma_color_34"
+            ]
+          },
+          "rung3": {
+            "suites": {
+              "stock": {
+                "exact-forma": {
+                  "passed": 279,
+                  "ignored": 0
+                },
+                "contract-lower": {
+                  "passed": 205,
+                  "ignored": 3
+                }
+              },
+              "integrated": {
+                "exact-forma": {
+                  "passed": 279,
+                  "ignored": 0
+                },
+                "contract-lower": {
+                  "passed": 205,
+                  "ignored": 3
+                }
+              }
+            },
+            "bypassed": [
+              "selectors.rs",
+              "lex.rs",
+              "budget.rs",
+              "syntax.rs",
+              "component.rs",
+              "fmt.rs",
+              "css.rs",
+              "motion.rs",
+              "residual.rs",
+              "typeface.rs",
+              "shadow.rs",
+              "measure.rs",
+              "icon.rs",
+              "params.rs",
+              "fold.rs",
+              "color_fn.rs"
+            ],
+            "commands": [
+              "cd $CARGO_TARGET_DIR/forma-group-color/stock && CARGO_PROFILE_RELEASE_LTO=off cargo test --offline --locked --release --target-dir $CARGO_TARGET_DIR --no-fail-fast -p exact-forma -- --test-threads=4",
+              "cd $CARGO_TARGET_DIR/forma-group-color/stock && CARGO_PROFILE_RELEASE_LTO=off cargo test --offline --locked --release --target-dir $CARGO_TARGET_DIR --no-fail-fast -p contract-lower -- --test-threads=4",
+              "cd $CARGO_TARGET_DIR/forma-group-color/stock && CARGO_PROFILE_RELEASE_LTO=off cargo test --offline --locked --release --target-dir $CARGO_TARGET_DIR -p contract-lower --test operand_limits -- --ignored --test-threads=1",
+              "cd $CARGO_TARGET_DIR/forma-group-color/integrated && CARGO_PROFILE_RELEASE_LTO=off FORMA_ABI=$CARGO_TARGET_DIR/forma-group-color/abi cargo test --offline --locked --release --target-dir $CARGO_TARGET_DIR/integrated --no-fail-fast -p exact-forma -- --test-threads=4",
+              "cd $CARGO_TARGET_DIR/forma-group-color/integrated && CARGO_PROFILE_RELEASE_LTO=off FORMA_ABI=$CARGO_TARGET_DIR/forma-group-color/abi cargo test --offline --locked --release --target-dir $CARGO_TARGET_DIR/integrated --no-fail-fast -p contract-lower -- --test-threads=4",
+              "cd $CARGO_TARGET_DIR/forma-group-color/integrated && CARGO_PROFILE_RELEASE_LTO=off FORMA_ABI=$CARGO_TARGET_DIR/forma-group-color/abi cargo test --offline --locked --release --target-dir $CARGO_TARGET_DIR/integrated -p contract-lower --test operand_limits -- --ignored --test-threads=1",
+              "cd $CARGO_TARGET_DIR/forma-group-color/icon-stress && rustc --edition=2021 -O main.rs -Lnative=$CARGO_TARGET_DIR/forma-group-color/abi -lstatic=forma -o compare",
+              "$CARGO_TARGET_DIR/forma-group-color/icon-stress/compare",
+              "rustc --edition=2021 -O --crate-name color_k --crate-type rlib $CARGO_TARGET_DIR/forma-group-color/abi/forma.rs -o $CARGO_TARGET_DIR/forma-group-color/abi/libcolor_k.rlib",
+              "cd $CARGO_TARGET_DIR/forma-group-color/stock && CARGO_PROFILE_RELEASE_LTO=off cargo rustc --offline --locked --release --target-dir $CARGO_TARGET_DIR -p exact-forma --example color_stress -- --extern color_k=$CARGO_TARGET_DIR/forma-group-color/abi/libcolor_k.rlib -Lnative=$CARGO_TARGET_DIR/forma-group-color/abi -lstatic=forma",
+              "$CARGO_TARGET_DIR/release/examples/color_stress"
+            ],
+            "extra_operand_limits": {
+              "stock": 3,
+              "integrated": 3
+            },
+            "stress": {
+              "seed": 87917,
+              "icon_inputs": 1000000,
+              "fold_seed": 5729,
+              "fold_inputs": 1000000
+            }
+          },
+          "group": "color"
+        },
+        "evidence_sha256": "0e9431e419149911eb7a507d8f2a147310c86f5e05b1c8369f80159018d43372",
+        "passed": true
+      }
+    },
+    "failures": [],
+    "whitespace": {
+      "scalars": 1112064,
+      "matched": 25,
+      "snapshots": [
+        "004",
+        "005"
+      ]
+    },
+    "sibling_imports": {
+      "records": 104,
+      "fields": 377,
+      "consumers": 2,
+      "wasm": [
+        "laser_test_forma_layouts"
+      ]
+    },
+    "sha256": "8d383b031a6476e007ba0d841308aa5136d8939be884eb33e65c17c43bda65f9",
+    "native64": {
+      "approved": 3072,
+      "residual": 2398,
+      "functions": 474
+    },
+    "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede"
   }
 }

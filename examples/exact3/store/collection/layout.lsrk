@@ -1,3 +1,108 @@
 @export_abi
 pub fn col_layout_key(id: u32, edit dst: Slice[u8]) -> u32:
 	return col_family_key(id:, family: 7, ordered: false, edit dst:)
+
+// The request survives host calls in words 8..19 of the catalog heap.
+// Phase 5 is a single unmarked read. All other requests are exactly
+// collection-api's Access protocol. A missing layout differs from [].
+fn col_access_save(edit h: Slice[u64],a: CaAccess) -> u32:
+	h[8]=as_u64(a.phase)
+	h[9]=as_u64(a.d)
+	h[10]=as_u64(a.allow_local)
+	h[11]=as_u64(a.keys)
+	h[12]=as_u64(a.stored)
+	h[13]=as_u64(a.index)
+	h[14]=as_u64(a.lo)
+	h[15]=as_u64(a.hi)
+	h[16]=as_u64(a.wanted)
+	h[17]=a.first
+	h[18]=as_u64(a.writes)
+	if h[1]!=0: return 0
+	if a.phase!=0: return a.phase
+	let count=as_u32(h[a.writes])
+	var total: u64=0
+	for i in 0..<count:
+		let pair=as_u32(h[a.writes+i+1])
+		let value=as_u32(h[pair+1])
+		total+=6+h[as_u32(h[pair])]
+		if value!=0: total+=h[value]
+		if total>SAPI_MAX_BATCH_BYTES: return ca_layout_error(edit h:,id: as_u32(a.first),why: 16)
+	return 0
+
+@export_abi
+pub fn col_layout_begin(spec: Slice[u32],local: bool,edit h: Slice[u64]) -> u32:
+	if not ca_init(edit h:): return 0
+	if ca_alloc(edit h:,n: 12)==0: return 0
+	let d=ca_catalog(edit h:,spec:)
+	if d==0: return 0
+	let cs=as_u32(h[d+1])
+	let n=as_u32(h[cs])
+	let keys=ca_vec(edit h:,n:)
+	if keys==0: return 0
+	var marked=false
+	for i in 0..<n:
+		let c=as_u32(h[cs+i+1])
+		if ca_marked(h:,c:): marked=true
+		var key: FixedArray[u8,7]=fixed_new()
+		let len=col_layout_key(id: as_u32(h[c]),edit dst: key.as_mut_slice())
+		let blob=ca_bytes(edit h:,s: key.as_slice().take(len))
+		if blob==0: return 0
+		h[keys+i+1]=as_u64(blob)
+	var a=ca_open_layouts(edit h:,d:,keys:,allow_local: local)
+	a.stored=ca_vec(edit h:,n:)
+	if a.stored==0: return 0
+	h[a.stored]=0
+	h[19]=as_u64(marked)
+	if not marked: a.phase=5
+	if n==0: a.phase=0
+	return col_access_save(edit h:,a:)
+
+@export_abi
+pub fn col_layout_value(edit h: Slice[u64],present: bool,bytes: Slice[u8]) -> bool:
+	if h.len<20 or (h[8]!=1 and h[8]!=5): return false
+	let list=as_u32(h[12])
+	if h[list]>=h[as_u32(h[11])]:
+		let bad=ca_layout_error(edit h:,id: 0,why: 17)
+		return false
+	var p: u32=0
+	if present:
+		p=ca_bytes(edit h:,s: bytes)
+		if p==0: return false
+	return ca_push(edit h:,list:,item: p)
+
+// In unmarked mode a read failure belongs to its own collection,
+// and earlier refusals must suppress all later store requests.
+fn col_unmarked_step(edit h: Slice[u64],edit a: CaAccess,failure: u32,found: bool) -> u32:
+	let cs=as_u32(h[a.d+1])
+	let c=as_u32(h[cs+1+a.index])
+	let id=as_u32(h[c])
+	let key=as_u32(h[a.keys+1+a.index])
+	let phase=a.phase
+	a.phase=0
+	if failure!=0: return ca_layout_error(edit h:,id:,why: ca_store_refusal(code: failure-1))
+	if phase==5:
+		if h[a.stored]!=1: return ca_layout_error(edit h:,id:,why: 17)
+		let stored=as_u32(h[a.stored+1])
+		h[a.stored]=0
+		if ca_is_paged(h:,bytes: stored): return ca_error(edit h:,code: 115,a: id,b: 0,c: 0)
+		let layout=ca_layout_read(edit h:,d: a.d,c:,stored:,allow_local: a.allow_local)
+		if h[1]!=0: return 0
+		let request=ca_layout_edit(edit h:,edit a:,layout:,key:,id:,wanted: 0)
+		if request!=0 or h[1]!=0: return request
+	else:
+		if found: return ca_error(edit h:,code: 113,a: id,b: 0,c: 0)
+		if not ca_layout_write(edit h:,edit a:,id:,key:): return 0
+	a.index=a.index+1
+	if as_u64(a.index)<h[cs]: a.phase=5
+	return a.phase
+
+@export_abi
+pub fn col_layout_step(edit h: Slice[u64],failure: u32,found: bool) -> u32:
+	if h.len<20 or h[1]!=0: return 0
+	if h[8]==0: return ca_fail(edit h:,code: CA_TAG)
+	var a=CaAccess(phase: as_u32(h[8]),d: as_u32(h[9]),allow_local: h[10]!=0,keys: as_u32(h[11]),stored: as_u32(h[12]),index: as_u32(h[13]),lo: as_u32(h[14]),hi: as_u32(h[15]),wanted: as_u32(h[16]),first: h[17],writes: as_u32(h[18]))
+	if h[19]!=0:
+		let next=ca_access_step(edit h:,edit a:,values: as_u32(h[12]),failure:,found:)
+	else:
+		let next=col_unmarked_step(edit h:,edit a:,failure:,found:)
+	return col_access_save(edit h:,a:)

@@ -1,0 +1,161 @@
+// Canonical nonzero table identities. 0 means no slot. The producer
+// owns every transition, including replacement before take and drain
+// after acknowledgement. Sequence numbers can skip cancelled offers.
+fn scene_producer_new(session: u64, generation: u32) -> SceneProducer:
+	requires session!=0 and generation!=0
+	return SceneProducer(walked: 0, session:, generation:, revision: 0, base: 0, held: 0, offered: 0, taken: false, pending: 0)
+
+fn scene_producer_based(p: SceneProducer) -> bool:
+	return p.base!=0 and p.offered==0 and not p.taken
+
+fn scene_producer_take_acknowledged(edit p: SceneProducer) -> u64:
+	if not scene_producer_based(p): return 0
+	let owned=p.held
+	p.held=0
+	return owned
+
+fn scene_producer_restore(edit p: SceneProducer, tables: u64) -> unit:
+	if p.base!=0: p.held=tables
+
+fn scene_producer_offer_from(edit p: SceneProducer, tables, projection: u64) -> u32:
+	if tables==0: return 7
+	if p.taken:
+		if p.offered==0: p.offered=p.walked
+		p.pending=tables
+		return 0
+	if p.offered==tables: return 0
+	var previous=p.held
+	if p.base!=0 and previous==0:
+		if projection==0: return 9
+		previous=projection
+	if previous==tables:
+		p.offered=0
+		return 0
+	if p.revision==18446744073709551615: return 5
+	p.revision+=1
+	p.offered=tables
+	return 0
+
+fn scene_producer_offer(edit p: SceneProducer, tables: u64) -> u32:
+	return scene_producer_offer_from(edit p:, tables:, projection: 0)
+
+fn scene_producer_take(edit p: SceneProducer) -> u64:
+	if p.taken or p.offered==0: return 0
+	p.taken=true
+	return p.revision
+
+fn scene_producer_acknowledge(edit p: SceneProducer, session: u64, generation: u32, revision: u64) -> u32:
+	if p.session!=session or p.generation!=generation: return 1
+	if revision!=0 and p.base==revision: return 0
+	if (p.offered==0 and not p.taken) or p.revision!=revision:
+		if revision>p.base and revision<=p.revision: return 3
+		return 4
+	if not p.taken: return 2
+	p.base=revision
+	p.held=p.offered
+	p.offered=0
+	p.taken=false
+	let next=p.pending
+	p.pending=0
+	if next!=0: return scene_producer_offer(edit p:, tables: next)
+	return 0
+
+fn scene_producer_refused(edit p: SceneProducer) -> bool:
+	p.base=0
+	p.held=0
+	p.offered=0
+	p.pending=0
+	p.taken=false
+	return true
+
+fn scene_producer_effect_revision(edit p: SceneProducer) -> u32:
+	if p.base==0: return 6
+	if p.offered!=0 or p.taken: return 8
+	if p.base==18446744073709551615: return 5
+	p.revision=p.base+1
+	p.offered=p.held
+	p.held=0
+	p.taken=true
+	return 0
+
+// Six words per observation: refusal, taken number, base, content,
+// acknowledged content, can-publish. Refusal does not stop a trace.
+@export_abi
+fn scene_producer_trace(ops: Slice[u32], values: Slice[u64], edit observations: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if ops.len!=values.len or ops.len>observations.len/6: return false
+	var p=scene_producer_new(session: 1, generation: 1)
+	var loan: u64=0
+	for j in 0..<ops.len:
+		let op=ops[j]
+		let value=values[j]
+		var status: u32=0
+		var emitted: u64=0
+		if op==0 or op==1:
+			status=scene_producer_offer(edit p:, tables: value)
+		if op==1 or op==2:
+			if status==0: emitted=scene_producer_take(edit p:)
+		if op==3 or op==4:
+			var session: u64=1
+			if op==4: session=2
+			status=scene_producer_acknowledge(edit p:, session:, generation: 1, revision: value)
+		if op==5:
+			let ok=scene_producer_refused(edit p:)
+		if op==6:
+			status=scene_producer_effect_revision(edit p:)
+			if status==0: emitted=p.revision
+		if op==7: loan=scene_producer_take_acknowledged(edit p:)
+		if op==8:
+			let _=scene_producer_restore(edit p:, tables: loan)
+			loan=0
+		if op==9 or op==10:
+			var projection: u64=0
+			if op==9: projection=loan
+			status=scene_producer_offer_from(edit p:, tables: value, projection:)
+			if status==0:
+				emitted=scene_producer_take(edit p:)
+				if emitted!=0: p.walked=p.offered
+		let at=j*6
+		observations[at]=as_u64(status)
+		observations[at+1]=emitted
+		observations[at+2]=0
+		observations[at+3]=0
+		if emitted!=0:
+			observations[at+2]=p.base
+			if op!=6: observations[at+3]=p.offered
+		observations[at+4]=p.held
+		observations[at+5]=0
+		if scene_producer_based(p): observations[at+5]=1
+	return true
+
+@export_abi
+fn test_scene_one_revision_in_flight() -> bool:
+	var p=scene_producer_new(session: 1, generation: 1)
+	if scene_producer_offer(edit p:, tables: 1)!=0 or scene_producer_take(edit p:)!=1: return false
+	if scene_producer_acknowledge(edit p:, session: 1, generation: 1, revision: 1)!=0: return false
+	if scene_producer_offer(edit p:, tables: 2)!=0 or scene_producer_take(edit p:)!=2: return false
+	if scene_producer_offer(edit p:, tables: 3)!=0 or scene_producer_take(edit p:)!=0: return false
+	if scene_producer_offer(edit p:, tables: 4)!=0 or scene_producer_take(edit p:)!=0: return false
+	if scene_producer_acknowledge(edit p:, session: 1, generation: 1, revision: 2)!=0: return false
+	if scene_producer_take(edit p:)!=3 or p.base!=2 or p.offered!=4: return false
+	return scene_producer_take(edit p:)==0
+
+@export_abi
+fn test_scene_acknowledgement_of_a_replaced_revision() -> bool:
+	var p=scene_producer_new(session: 1, generation: 1)
+	if scene_producer_offer(edit p:, tables: 1)!=0 or scene_producer_take(edit p:)!=1: return false
+	if scene_producer_acknowledge(edit p:, session: 1, generation: 1, revision: 1)!=0: return false
+	if scene_producer_offer(edit p:, tables: 2)!=0: return false
+	if scene_producer_offer(edit p:, tables: 3)!=0: return false
+	if scene_producer_acknowledge(edit p:, session: 1, generation: 1, revision: 2)!=3: return false
+	if scene_producer_acknowledge(edit p:, session: 1, generation: 1, revision: 3)!=2: return false
+	if scene_producer_take(edit p:)!=3 or p.base!=1: return false
+	if scene_producer_acknowledge(edit p:, session: 1, generation: 1, revision: 3)!=0: return false
+	if scene_producer_offer(edit p:, tables: 1)!=0: return false
+	return scene_producer_acknowledge(edit p:, session: 1, generation: 1, revision: 2)==4
+
+@export_abi
+fn test_scene_producer_reset_result() -> bool:
+	facets no_gc, fuel
+	var p=scene_producer_new(session: 1, generation: 1)
+	return scene_producer_refused(edit p:)

@@ -1,11 +1,297 @@
 {
-  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
-  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
-  "rung1": {
-    "laser verify fetch.lsrk --lean": "LEAN CHECKED (412.55 ms, 1021/2155 sites Lean-certified, fail-closed mask applied)"
+  "coverage": {
+    "command": "wc -l (newline count)",
+    "lines": {
+      "complete": 2368,
+      "replayed": 1695
+    },
+    "files": 12
   },
-  "differential": {
-    "laser test cases.lsrk": 49
-  }
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler_sha256": "3e03256ac2f69c817556f71294c0e8d42bf2496925555f6ff98c8bc654693062",
+  "audited_declarations": [
+    920,
+    247
+  ],
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "entry": "./check.sh",
+  "rung1": {
+    "main": {
+      "command": "laser build fetch.lsrk --release --lean --emit-abi abi --static-lib libfetch.a",
+      "approved": 2022,
+      "sites": 3974,
+      "residual": 1952,
+      "sha256": "3c0a36f63b578a8e101e0dd09b559f88d7e3ce78dd16c9e1baea0645d0fd5f91"
+    },
+    "diagnostic": {
+      "command": "laser build diagnose.lsrk --target=native64 --release --lean --emit-abi diag --static-lib libdiagnose.a",
+      "approved": 1038,
+      "sites": 1723,
+      "residual": 685,
+      "sha256": "8e5f0842d33bc8616289d8f3414e68148029e1fbd7fc7bb72a593033e200efc5"
+    },
+    "replay": {
+      "command": "laser build replay.lsrk --release --lean --emit-abi testabi --static-lib libreplay.a",
+      "approved": 2066,
+      "sites": 4061,
+      "residual": 1995,
+      "sha256": "9948dd5e62a2bd0b5748e05154a01760b7ef6864f0c082575a03e1702e44ab2c"
+    },
+    "portable": {
+      "command": "laser build fetch.lsrk --target=wasm32 --release --lean --wasm-ld-arg -zstack-size=1048576 -o fetch.wasm",
+      "approved": 2022,
+      "sites": 3974,
+      "residual": 1952
+    }
+  },
+  "rung2": {
+    "control": {
+      "command": "cargo test --offline --locked -p exact-core-fetch -- --test-threads=1",
+      "passed": 32,
+      "ignored": 0,
+      "passed_by_binary": [
+        30,
+        2,
+        0
+      ]
+    },
+    "origin_control": {
+      "command": "cargo test --offline --locked -p exact-engine-origin -- --test-threads=1",
+      "passed": 177,
+      "ignored": 2,
+      "passed_by_binary": [
+        59,
+        4,
+        12,
+        18,
+        4,
+        6,
+        1,
+        24,
+        14,
+        6,
+        10,
+        5,
+        13,
+        1
+      ]
+    },
+    "generated": {
+      "command": "oracle/generated.py compare via ./check.sh",
+      "seed": "0x9e3779b9",
+      "per_entry": 1000000,
+      "entries": [
+        "reply",
+        "listed",
+        "decode",
+        "decode_bound",
+        "decode_bound_flat",
+        "decode_bound_mapped",
+        "decode_bound_paged",
+        "decode_bound_paged_spelled",
+        "normalized_request_url",
+        "failure",
+        "request",
+        "page"
+      ],
+      "bypasses_refused": 12,
+      "returned_from_k": {
+        "decode": [
+          "graphql",
+          "hook",
+          "plan",
+          "select"
+        ],
+        "reply": [
+          "graphql",
+          "hook",
+          "plan",
+          "select"
+        ],
+        "bound": [
+          "graphql",
+          "hook",
+          "plan",
+          "select"
+        ],
+        "flat": [
+          "graphql",
+          "hook",
+          "plan",
+          "select"
+        ],
+        "mapped": [
+          "graphql",
+          "hook",
+          "paths",
+          "plan",
+          "select"
+        ],
+        "listed": [
+          "graphql",
+          "hook",
+          "landing",
+          "listing_request",
+          "open_listing",
+          "plan",
+          "select"
+        ],
+        "page": [
+          "failure",
+          "graphql",
+          "hook",
+          "page",
+          "plan",
+          "select"
+        ],
+        "failure": [
+          "failure",
+          "graphql"
+        ],
+        "paged": [
+          "continuation",
+          "cursor",
+          "graphql",
+          "hook",
+          "paths",
+          "plan",
+          "select"
+        ],
+        "spelled": [
+          "continuation",
+          "graphql",
+          "hook",
+          "link",
+          "plan",
+          "select"
+        ],
+        "normalize": [
+          "normalize"
+        ],
+        "request": [
+          "plan",
+          "request",
+          "variables"
+        ]
+      }
+    },
+    "harvest": "cargo test --offline --locked -p exact-core-fetch --lib -- --test-threads=1 (observer copy)",
+    "harvest_tests": 33,
+    "urls": 95,
+    "three": {
+      "command": "laser test three.lsrk",
+      "passed": 572
+    },
+    "messages": {
+      "command": "laser test messages.lsrk --target=native64",
+      "passed": 22
+    },
+    "compact_selection": 352,
+    "continuation": 54,
+    "requests": 35,
+    "page_messages": 5,
+    "failure_records": 8,
+    "capacity_retry": 1,
+    "float_probes": 1,
+    "vendor_tests": 2,
+    "portable_probes": 34,
+    "native_probes": 7,
+    "native": {
+      "command": "rustc --edition=2021 -O oracle/native.rs -L . -lstatic=replay && ./native packed.bin",
+      "passed": 464
+    },
+    "wasm": {
+      "command": "laser build replay.lsrk --target=wasm32 --release --lean --wasm-ld-arg -zstack-size=1048576 -o replay.wasm && node oracle/wasm.js .",
+      "approved": 2066,
+      "sites": 4061,
+      "residual": 1995,
+      "passed": 464
+    },
+    "mutations": {
+      "command": "laser test mutants.lsrk && laser test diag_mutants.lsrk --target=native64 (both expect failures)",
+      "refused": 40,
+      "tests": {
+        "scans": "test_fetch_vector_11_m0",
+        "skip-conversion": "test_fetch_vector_11_m1",
+        "sign": "test_fetch_vector_30_m2",
+        "grammar": "test_fetch_vector_230_m3",
+        "json-depth": "test_fetch_vector_90_m4",
+        "pointer-depth": "test_fetch_vector_256_m5",
+        "strict-index": "test_fetch_vector_251_m6",
+        "pointer-escape": "test_fetch_vector_258_m7",
+        "flat-slot": "test_fetch_vector_260_m8",
+        "graphql": "test_fetch_vector_140_m9",
+        "credit": "test_fetch_vector_169_m10",
+        "string-copy": "test_fetch_vector_30_m11",
+        "conflict": "test_fetch_vector_432_m12",
+        "invalid-path": "test_fetch_vector_416_m13",
+        "surrogate": "test_fetch_vector_359_m14",
+        "byte-credit": "test_fetch_vector_399_m15",
+        "page-limit": "test_fetch_vector_170_m16",
+        "page-report": "test_fetch_vector_173_m17",
+        "page-maximum": "test_fetch_vector_171_m18",
+        "cursor-kind": "test_fetch_vector_295_m19",
+        "retry": "test_fetch_capacity_m20",
+        "place": "test_fetch_vector_121_m21",
+        "remap": "test_fetch_vector_122_m22",
+        "overflow": "test_fetch_vector_10_m23",
+        "link-anchor": "test_fetch_link_313_m24",
+        "link-duplicate": "test_fetch_link_330_m25",
+        "link-fragment": "test_fetch_link_331_m26",
+        "link-origin": "test_fetch_link_323_m27",
+        "link-port": "test_fetch_link_318_m28",
+        "cursor": "test_fetch_cursor_275_m29",
+        "request-escape": "test_fetch_request_0_m30",
+        "request-secret": "test_fetch_request_10_m31",
+        "request-crlf": "test_fetch_request_6_m32",
+        "request-serving": "test_fetch_request_30_m33",
+        "request-graphql": "test_fetch_request_20_m34",
+        "request-body": "test_fetch_request_15_m35",
+        "failure-record": "test_fetch_failure_0_m0",
+        "diagnostic-limit": "test_fetch_diagnostic_171_m1",
+        "diagnostic-error": "test_fetch_diagnostic_174_m2",
+        "diagnostic-missing": "test_fetch_diagnostic_175_m3"
+      }
+    }
+  },
+  "rung3": {
+    "exact-core-fetch": {
+      "command": "cargo test --offline --locked -p exact-core-fetch -- --test-threads=1",
+      "passed": 32,
+      "ignored": 0,
+      "passed_by_binary": [
+        30,
+        2,
+        0
+      ]
+    },
+    "exact-engine-origin": {
+      "command": "cargo test --offline --locked -p exact-engine-origin -- --test-threads=1",
+      "passed": 177,
+      "ignored": 2,
+      "passed_by_binary": [
+        59,
+        4,
+        12,
+        18,
+        4,
+        6,
+        1,
+        24,
+        14,
+        6,
+        10,
+        5,
+        13,
+        1
+      ]
+    }
+  },
+  "limits": [
+    "Pilot covers compact distinct projections. Native and Wasm include oversized and duplicate projections.",
+    "Arena diagnostics are native64 only. wasm32 clang reports unknown type name LaserArena.",
+    "Rust transports plan rows, invokes external callbacks, binds const function pointers and materializes indexed Values."
+  ]
 }

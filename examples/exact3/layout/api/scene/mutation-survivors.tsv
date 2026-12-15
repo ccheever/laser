@@ -1,0 +1,5 @@
+file	line	was	became	reason
+receipt.lsrk	308	==	!=	A paired frame has equal parent scene keys by construction. Inverting either equality bypasses the shortcut. la_scene_advance performs the same charged visit, including the shared-chunk skip or comparison of identical edge placements.
+interim.lsrk	77	<	<=	Including parent zero leaves the wrapped difference equal to child. The strict comparison of the difference stays false.
+interim.lsrk	77	<	<=	Including a difference equal to child can matter only for parent zero under wrapping subtraction. The strict negative-parent check stays false.
+interim.lsrk	78	>	>=	Including parent zero leaves the difference equal to child, and a difference equal to child requires parent zero. Changing either comparison alone leaves the other strict comparison false.

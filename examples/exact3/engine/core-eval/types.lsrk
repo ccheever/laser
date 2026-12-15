@@ -49,6 +49,12 @@ record CeSize:
 record CeFrame:
 	cut: u32
 	skip_mark: bool
+	resolved: bool
+	track: bool
+	aliases: u32
+	once: u32
+	head: u64
+	operand: u64
 	pc: u32
 	op: u32
 	next: u32
@@ -61,9 +67,3 @@ record CeFrame:
 	depth: u32
 	detail: u32
 	limit: u32
-
-
-record CeAngle:
-	q: u32
-	hi: f64
-	lo: f64

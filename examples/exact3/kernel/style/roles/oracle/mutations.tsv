@@ -1,0 +1,37 @@
+flat	system and ks_role_eq(s:,p: name)	not system and ks_role_eq(s:,p: name)
+alias	sc_len(alias)>0 and ks_role_eq	sc_len(alias)>1 and not ks_role_eq
+variable	if end==s.len: return KS_ROLE_NONE	if end!=s.len: return KS_ROLE_NONE
+fallback	s[i]==44 or s[i]==41	s[i]==44 and s[i]==41
+accent	if web and not ks_role_web(row)	if web and ks_role_web(row)
+ink	return n==word.len	return n!=word.len
+prefix	start=7	start=6
+system	if ks_role_css(name): bits=1	if ks_role_css(name): bits=0
+macos	bits=bits|8	bits=bits|4
+tint	bits=bits|16	bits=bits|8
+neutral	if neutral: col=6	if neutral: col=4
+dark	ks_role_chip(row:,col: col+1)<<32	ks_role_chip(row:,col: col)<<32
+theme	word: b"accent")	word: b"Accent")
+case	if i>0 and ks_role_upper(name[i])	if i==0 and ks_role_upper(name[i])
+ordering	i>=initial and at!=0	i>initial and at!=0
+duplicate	if at==0: first[id]=n	if at!=0: first[id]=n
+filter	key<count and key!=(code>>8)	key<=count and key!=(code>>8)
+cycle	key!=(code>>8)	key==(code>>8)
+second	if second!=entries.len: return second	if second!=entries.len: return pos
+generation	session<<20	session<<19
+asset	return name.len>6	return name.len>=6
+class	name.len<=5 or name[0]<97	name.len<=6 or name[0]<97
+space	c!=47 and c!=32	c!=47 and c!=31
+literal	if depth==0: return as_u64(i)	if depth==1: return as_u64(i)
+semicolon	name[i]==125 or name[i]==59	name[i]==125 or name[i]==58
+slots	if fields[at+1]!=0: return false	if fields[at+1]==0: return false
+ios	b: b"ios"): return false	b: b"iOS"): return false
+order	p=num_bytes(edit dst:,pos: p,s: b"macos ")	p=num_bytes(edit dst:,pos: p,s: b"ios ")
+alpha	fields[8]=as_u32(b)	fields[8]=as_u32(a)
+commas	if text[i]==44 and depth==0	if text[i]==44 and depth!=0
+cap	if count>=1024: return 0xffffffff	if count>1024: return 0xffffffff
+dedup	if found<count: return found	if found<count: return count
+reportBound	key>=512 and key<2560	key>512 and key<2560
+retention	if ks_report_tint(sc_child(p: rows,i: key>>1))	if not ks_report_tint(sc_child(p: rows,i: key>>1))
+either	(state[base]>>32)==1 or (state[base+1]>>32)==1	(state[base]>>32)==1 and (state[base+1]>>32)==1
+zero	state[key]=(entry&0xffffffff)|0x100000000	state[key]=(entry&0xffffffff)
+drop	if changed or n!=old.len	if changed

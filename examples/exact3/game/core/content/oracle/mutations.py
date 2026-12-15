@@ -1,0 +1,191 @@
+"""Isolate each change in its own copy of the affected K functions.
+Call one existing differential case unchanged except for symbol routing."""
+import re
+
+# Function(s) to clone from leaf to caller, changed expression, replacement,
+# zero-based vector in the replay list.
+command='gc_authoring_description_check_command_value'
+extents='gc_authoring_description_check_command_extents'
+numeric='gc_authoring_description_numeric_kind'
+within='gc_content_within'
+case='gc_content_case'
+faults=[
+    (['gc_content_hash'],'gd_hash_bytes','gd_hash_raw',273),
+    ([command,case],'r.code=2','r.code=0',0),
+    ([command,case],'r.code=3','r.code=0',46),
+    ([command,case],'r.code=4','r.code=0',38),
+    ([command,case],'r.code=5','r.code=0',37),
+    ([command,case],'r.code=7','r.code=0',2),
+    ([command,case],'r.code=6','r.code=0',47),
+    ([command,case],'if limit==0: return r','if limit==0: limit=1',57),
+    ([command,case],'if tag==3 or tag==5: limit=b','if tag==3: limit=b',75),
+    ([command,case],'if tag==4: limit=as_u32(data[0])','if tag==4: limit=0',75),
+    ([command,case],'if tag==2: limit=data.read_u32_le(0)','if tag==2: limit=0',75),
+    ([within,command,case],'raw<=gc_content_unsigned(hi)','raw<gc_content_unsigned(hi)',97),
+    ([within,command,case],'v<lower or v>upper','v<=lower or v>upper',112),
+    ([within,command,case],'x<=hi','x<hi',222),
+    ([numeric,case],'child<=10','child<10',239),
+    ([extents,case],'lo>hi','lo==hi',261),
+    ([extents,case],'if bad.code!=0:', 'if bad.code==0:',264),
+]
+def mutants(src, tests):
+    copies=[]
+    for i,(chain,old,new,index) in enumerate(faults):
+        names={name:f'{name}_seed_{i}' for name in chain}
+        def reroute(line):
+            return re.sub(r'\b\w+(?=\()',lambda m:names.get(m[0],m[0]),line)
+        for j,name in enumerate(chain):
+            match=re.search(r'^(?:pub )?fn '+name+r'\(.*\n(?:\t.*\n|\n)*',src,re.M)
+            assert match,name
+            fn=match[0]
+            if j==0:
+                assert fn.count(old)==1, (name,old)
+                fn=fn.replace(old,new)
+            copies.append(reroute(fn))
+        trial=reroute(tests[index])
+        assert trial!=tests[index], (chain,index)
+        copies.append(re.sub(r'test_gc_\w+',f'test_gc_content_seed_{i}',trial))
+    return src+''.join(copies)
+rows='gc_content_rows_case'
+part='gc_content_part_case'
+read='gc_look_part_read'
+decode='gc_look_part_decode'
+reader='gc_content_reader'
+lend='gc_sim_lend_look_rows'
+global_read='gc_global_out_look_row'
+faults.extend([
+    ([lend,rows],'other.found==0 or not','other.found==0 or',288),
+    ([lend,rows],'if other.found==0:\n','if other.found!=0:\n',288),
+    (['gc_content_search',global_read,'gc_out_look_row',rows],'r.probes=r.probes+1\n\tr.at','r.probes=r.probes+2\n\tr.at',288),
+    (['gc_content_install','gc_look_rows_set','gc_content_collision_case'],'if storage[start+i]!=spelling[i]: return r','if storage[start+i]==spelling[i]: break',290),
+    (['gc_view_tick_look_row','gc_content_bake_case'],'delivery: true','delivery: false',291),
+    (['gc_authoring_look_bake'],'found!=expected','found==expected',293),
+    ([global_read],'not gc_content_declared','gc_content_declared',294),
+    (['gc_look_part_digest',part],'bytes.tail(16)','bytes.tail(8)',296),
+    (['gc_content_part_header',read,part],'found!=expected','found==expected',297),
+    ([reader,read,part],'last_key>=key','last_key>key',299),
+    ([reader,read,part],'gd_fnv1a(spelling)!=key','false',301),
+    ([read,part],'if gc_content_codec','if 0!=0 and gc_content_codec',302),
+    (['gc_content_part_header',read,part],'checksum!=actual','checksum==actual',381),
+    ([decode],'r.code=7','r.code=0',382),
+    ([decode],'r.code=5','r.code=0',383),
+])
+life='gc_content_life_case'
+queue='gc_content_queue'
+init='gc_content_initialise'
+resolve='gc_content_resolve'
+for code in [490,491,492,495,496,497]:
+    faults.append((['gc_content_gate'],f'return {code}','return 0',399))
+faults.extend([
+    (['gc_content_codec'],'if bytes.len<4 or bytes.read_u32_le(0)!=bytes.len-4: return 493','if bytes.len<4 or bytes.read_u32_le(0)!=bytes.len-4: return 0',399),
+    (['gc_content_make_blob','gc_content_maker_case'],'bytes[i]=value','bytes[i]=0',384),
+    (['gc_content_admit',life],'table[j]>tick','table[j]>=tick',394),
+    (['gc_content_enqueue',queue,init,life],'table[prev]<=tick','table[prev]<tick',398),
+    (['gc_content_reuse',queue,init,life],'if duplicate:', 'if not duplicate:',398),
+    ([resolve,'gc_content_resolver_case'],'work.decoded=work.decoded+as_u64(bytes.len)','work.decoded=work.decoded+1',400),
+    ([resolve,'gc_content_resolver_case'],'if resolver==2:', 'if resolver==3:',400),
+    (['gc_content_canonical',resolve,'gc_content_resolver_case'],'if not trust','if trust',400),
+    (['gc_content_check_bytes','gc_content_limit_case'],'size>GC_CONTENT_LIMIT-used','size>=GC_CONTENT_LIMIT-used',401),
+    (['gc_content_install','gc_content_add_seeded'],'r.code=499','r.code=0',402),
+])
+writer='gc_authoring_description_unchecked'
+faults.extend([
+    (['gc_authoring_description_export'],'digest>>(i*8)','digest>>0',403),
+    (['gc_content_node',writer],'gc_content_float(node[4])','gc_content_float(node[3])',403),
+    (['gc_authoring_description_declare',writer],'assets[j+6]','assets[j+2]',404),
+    ([writer],'span: tools[j+2], raw: false, name: true','span: tools[j+2], raw: false, name: false',404),
+])
+faults.extend([
+    (['gc_authoring_describe'],'if listing[j+1]==0:', 'if listing[j+1]!=0:',405),
+    (['gc_authoring_describe'],'code: 2, first: k','code: 0, first: k',405),
+])
+faults.extend([
+    (['gc_content_construct'],'if result.code!=0:', 'if result.code==0:',406),
+    (['gc_content_provider'],'if overrides: return 3','if overrides: return 0',407),
+    (['gc_content_read_complete'],'or not decoded','or decoded',407),
+    (['gc_content_intern'],'return ends.len','return 0',408),
+])
+text='gc_content_command_text'
+decimal='gc_content_decimal'
+faults.extend([
+    ([text,case],'b"value"','b"Value"',0),
+    ([text,case],'b"["','b"("',69),
+    ([text,case],'mag=0-%mag','mag=1-%mag',49),
+    ([decimal],'b"NaN"','b"nan"',411),
+    ([decimal],'if (bits>>63)!=0','if (bits>>63)==0',412),
+    ([decimal],'if exponent==0 and mantissa==0','if exponent==0',410),
+    ([decimal],'point=point-1','point=point-2',416),
+    ([decimal],'point=point+1\n\tvar digits','point=point+2\n\tvar digits',415),
+])
+faults.extend([
+    (['gc_content_start'],'if starts[i*2]==id:', 'if starts[i*2]!=id:',423),
+    (['gc_content_check_source'],'if not supplied: continue','if supplied: continue',423),
+    (['gc_content_check_source'],'size>GC_CONTENT_LIMIT-used','size>=GC_CONTENT_LIMIT-used',423),
+    (['gc_content_publish'],'content: true','content: false',424),
+    (['gc_registration_content_seeded'],'or fault==8','or fault==7',425),
+])
+faults.append(([command],'as_u64(b)>as_u64(members.len/2)','as_u64(b)>=as_u64(members.len/2)',426))
+faults.extend([
+    (['gc_content_digest_matches','gc_content_resolve'],'actual==digest','actual!=digest',421),
+    (['gc_content_string'],'not raw and not gd_utf8(bytes)','false',427),
+    (['gc_content_node_equal'],'a.len<10','a.len<=10',427),
+])
+faults.extend([
+    (['gc_registration_computed'],'if plan.len<6:', 'if plan.len<=6:',429),
+    (['gc_registration_supplied'],'plan[2]=1','plan[2]=0',429),
+])
+faults.extend([
+    (['gc_content_describe_request'],'present and not delivery','present or not delivery',431),
+    (['gc_content_read_request'],'read.count>bytes.len-read.first','read.count>=bytes.len-read.first',431),
+    (['gc_content_read_request'],'if provider==3: return 2','if provider==3: return 1',431),
+])
+faults.extend([
+    (['gc_content_part_pack'],'x: checksum','x: description',432),
+    (['gc_content_part_unpack'],'r.count>entries.len/4','r.count>=entries.len/4',432),
+    (['gc_look_rows_work'],'if decode:','if not decode:',432),
+])
+faults.extend([
+    (['gc_content_node_index'],'ends.len<count-1','ends.len<=count-1',433),
+    (['gc_content_tool_rows'],'return 1+keys.len','return keys.len',433),
+])
+faults.extend([
+    (['gc_content_setup_request'],'if failed or','if false or',434),
+    (['gc_content_setup_request'],'if step<=n','if step<n',434),
+    (['gc_content_lookup_hook'],'plan[j]==id','plan[j]!=id',434),
+    (['gc_content_pending'],'return 495','return 496',434),
+    (['gc_content_charge'],'work.encoded+size','work.encoded+1',434),
+])
+faults.append(([init],'if source and session.supplied:', 'if false:',436))
+faults.extend([
+    (['gc_content_word'],'at>dst.len','at>=dst.len',437),
+    (['gc_content_strings'],'first>names.len or count','first>names.len and count',437),
+    (['gc_content_node_equal'],'if step!=0:', 'if false:',437),
+    ([extents],'a>members.len/2 or b>', 'a>members.len/2 and b>',438),
+])
+faults.extend([
+    (['gc_content_row_fits'],'rows[j+4]>0xffffffff','rows[j+4]>=0xffffffff',439),
+    ([command],'nodes[p+2]>0xffffffff','false',440),
+    (['gc_content_word'],'(x>>(n*%8))!=0','false',441),
+])
+faults.extend([
+    ([command],'tag!=5 or flags==0','tag!=5 and flags==0',442),
+    ([command],'flags==0 or b!=1','flags==0 and b!=1',442),
+])
+
+faults.extend([
+    ([init],'plan.len%6!=0 or starts.len%2!=0','plan.len%6!=0 and starts.len%2!=0',443),
+    ([init],'starts.len%2!=0 or restored.len%3!=0','starts.len%2!=0 and restored.len%3!=0',443),
+    ([init],'plan[p+5]>255','false',443),
+])
+for word in (1, 3, 5):
+    faults.append(([init],f'plan[p+{word}]>0xffffffff',f'plan[p+{word}]>=0xffffffff',443))
+for word in ('defaults[m*2]', 'defaults[m*2+1]', 'members[m*2+1]'):
+    faults.append(([extents],word+'>0xffffffff',word+'>=0xffffffff',444))
+faults.extend([
+    (['gc_content_resolve_edit'],'held.first>storage.len','held.first>=storage.len',445),
+    (['gc_content_resolve_edit'],'held.count>storage.len-held.first','held.count>=storage.len-held.first',445),
+    ([queue],'table[j+3]>0xffffffff or table[j+4]', 'table[j+3]>0xffffffff and table[j+4]',446),
+    (['gc_content_declared'],'not gd_utf8(key)','false',447),
+    (['gc_content_provider'],'if listing:', 'if true:',447),
+])
+faults.append((['gc_authoring_description_commands'],'roles[i]==6','roles[i]==5',448))

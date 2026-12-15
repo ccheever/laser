@@ -41,3 +41,49 @@ fn core_replay_traces(data: Slice[u8], expected: u32) -> bool:
 		steps+=(n-4)/6
 	return steps==expected and p==data.len
 
+
+fn core_check_window_counters(data: Slice[u8], pos: u32) -> u32:
+	facets no_gc, fuel
+	var live: Arena[u64]=arena_new(0)
+	var stage: Arena[u64]=arena_new(0)
+	var copied: Arena[u64]=arena_new(0)
+	var w=core_view_empty()
+	var copy=core_view_empty()
+	let sticky=as_u32(data.read_u64_le(pos))
+	if core_view_open(edit w:, rows: 8, cols: 8, sticky_rows: sticky, sticky_cols: sticky)!=0: return 0
+	var p=pos+8
+	for step in 0..<10:
+		w.next_id=data.read_u64_le(p+32)
+		w.version=data.read_u64_le(p+40)
+		let code=core_view_step(edit w:, edit live:, edit stage:, r0: data.read_u32_le(p), r1: data.read_u32_le(p+8), c0: data.read_u32_le(p+16), c1: data.read_u32_le(p+24))
+		if code!=data.read_u32_le(p+48): return 0
+		if w.next_id!=data.read_u64_le(p+56) or w.version!=data.read_u64_le(p+64): return 0
+		if w.r0!=data.read_u32_le(p+72) or w.r1!=data.read_u32_le(p+80): return 0
+		if w.c0!=data.read_u32_le(p+88) or w.c1!=data.read_u32_le(p+96): return 0
+		if w.count!=data.read_u32_le(p+104): return 0
+		let entered=data.read_u32_le(p+112)
+		let left=data.read_u32_le(p+120)
+		if code==0 and (w.entered!=entered or w.left!=left): return 0
+		p+=128
+		let words=2*(entered+left)
+		for j in 0..<words:
+			if stage.at(w.count+j)!=data.read_u64_le(p): return 0
+			p+=8
+		if core_window_copy(w:, live:, edit dest: copy, edit cells: copied)!=0: return 0
+		let count=copy.count
+		for k in 0..<count:
+			let xy=core_view_stored_coord(w: copy, live: copied, i: k)
+			if core_view_key(xy)!=data.read_u64_le(p): return 0
+			let id=core_view_cell(w: copy, live: copied, row: xy.row, col: xy.col)
+			if id!=data.read_u64_le(p+8): return 0
+			p+=16
+	return p
+
+fn test_core_window_counters() -> bool:
+	facets no_gc, fuel
+	let data=CORE_VEC_EXHAUSTION
+	var p: u32=0
+	for i in 0..<8:
+		p=core_check_window_counters(data:, pos: p)
+		if p==0: return false
+	return p==data.len

@@ -1,0 +1,5 @@
+file	line	was	became	reason
+app_fs.lsrk	70	>	>=	The equality case item 18 returns identity on the preceding line. Both predicates are identical for the remaining items.
+documents.lsrk	194	n==gr_NONE	false	A failed UTF-8 output write sets n to gr_NONE. Every subsequent gr_utf8_put rejects that offset before writing. Malformed input also returns gr_NONE. The output and final failure are identical.
+fs.lsrk	141	>	>=	The only extra comparison is at n equal to best. The guarded assignment would write the existing best value back unchanged.
+fs_roots.lsrk	220	>	>=	At at equal to rows.len the next disjunct rejects zero remaining words. Neither spelling reaches an array read.

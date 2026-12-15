@@ -1,0 +1,116 @@
+@export_abi
+pub fn cc_phase(s: Slice[u8]) -> u32:
+	facets fuel
+	if base_compare(a: s, b: b"layout")==0: return 1
+	if base_compare(a: s, b: b"take")==0 or base_compare(a: s, b: b"layout+scene")==0: return 2
+	if base_compare(a: s, b: b"acknowledge")==0: return 3
+	if base_compare(a: s, b: b"blocked-publication")==0: return 4
+	if base_compare(a: s, b: b"apply")==0: return 5
+	if base_validate(s)!=as_u64(s.len): return EC_SHORT
+	return 0
+
+// First six words are totals by kind. Then presence mask, total, ack
+// count, take count and ordered (amount, blocked) pairs.
+@export_abi
+pub fn cc_reading(kinds: Slice[u32], costs: Slice[u64], edit dst: Slice[u64]) -> u32:
+	facets fuel
+	if kinds.len!=costs.len or dst.len<10: return EC_SHORT
+	for i in 0..<10: dst[i]=0
+	var p: u32=10
+	for i in 0..<kinds.len:
+		let k=kinds[i]
+		if k>5: return EC_SHORT
+		dst[k]=dst[k]+costs[i]
+		dst[6]=dst[6]|(as_u64(1)<<k)
+		if k<4: dst[7]=dst[7]+costs[i]
+		if k==3: dst[8]=dst[8]+1
+		if k==2 or k==4:
+			if dst.len-p<2: return EC_SHORT
+			dst[9]=dst[9]+1
+			dst[p]=costs[i]
+			dst[p+1]=0
+			if k==4: dst[p+1]=1
+			p+=2
+	return p
+
+@export_abi
+pub fn cc_minimum(costs: Slice[u64], skip: u32) -> u32:
+	facets fuel
+	if skip>=costs.len: return EC_SHORT
+	var best=skip
+	for i in skip..<costs.len:
+		if costs[i]<costs[best]: best=i
+	return best
+
+@export_abi
+pub fn cc_present(step, attempts: u32, layout, blocked, frames, revision: bool) -> u32:
+	if step==0 or step==5 or (step==4 and not frames):
+		if attempts>=64: return 7
+		if layout: return 1
+		return 2
+	if step==1: return 2
+	if step==2:
+		if revision: return 3
+		return 0
+	if step==3:
+		if blocked: return 6
+		return 4
+	if step==6:
+		if revision: return 8
+		return 4
+	return 5
+
+@export_abi
+pub fn cc_changed(ids: Slice[u32], edit slots: Slice[u64]) -> u32:
+	facets fuel
+	if slots.len<ids.len: return EC_SHORT
+	for i in 0..<slots.len: slots[i]=0
+	var count: u32=0
+	for i in 0..<ids.len:
+		let key=as_u64(ids[i])+1
+		var p=(ids[i]*%2654435761)%slots.len
+		for probe in 0..<slots.len:
+			if slots[p]==0 or slots[p]==key: break
+			p+=1
+			if p==slots.len: p=0
+		if slots[p]==0:
+			slots[p]=key
+			count+=1
+	return count
+
+// JSON object in BTreeMap order. The public Rust API consumes this as
+// a Value, and the same bytes are usable directly outside that API.
+fn cc_member(d: Slice[u64], key: Slice[u8], i, pos: u32, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if (d[6]&(as_u64(1)<<i))==0: return pos
+	var p=pos
+	if p>1: p=ec_put(edit dst:, pos: p, s: b",")
+	p=ec_put(edit dst:, pos: p, s: key)
+	return ec_uint(edit dst:, pos: p, x: d[i])
+
+@export_abi
+pub fn cc_kinds(d: Slice[u64], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if d.len<7 or d[6]>63: return EC_SHORT
+	var pos=ec_put(edit dst:, pos: 0, s: b"{")
+	pos=cc_member(d:, key: b"\x22acknowledge\x22:", i: 3, pos:, edit dst:)
+	pos=cc_member(d:, key: b"\x22application\x22:", i: 5, pos:, edit dst:)
+	pos=cc_member(d:, key: b"\x22blocked\x22:", i: 4, pos:, edit dst:)
+	pos=cc_member(d:, key: b"\x22input\x22:", i: 0, pos:, edit dst:)
+	pos=cc_member(d:, key: b"\x22layout\x22:", i: 1, pos:, edit dst:)
+	pos=cc_member(d:, key: b"\x22take\x22:", i: 2, pos:, edit dst:)
+	return ec_put(edit dst:, pos:, s: b"}")
+
+// The typed Value boundary receives a key and the corresponding number.
+// Missing keys are distinct from present fields with a zero reading.
+@export_abi
+pub fn cc_kind_field(d: Slice[u64], i: u32, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if d.len<7 or d[6]>63 or i>=6: return EC_SHORT
+	if (d[6]&(as_u64(1)<<i))==0: return 0
+	if i==0: return ec_put(edit dst:, pos: 0, s: b"input")
+	if i==1: return ec_put(edit dst:, pos: 0, s: b"layout")
+	if i==2: return ec_put(edit dst:, pos: 0, s: b"take")
+	if i==3: return ec_put(edit dst:, pos: 0, s: b"acknowledge")
+	if i==4: return ec_put(edit dst:, pos: 0, s: b"blocked")
+	return ec_put(edit dst:, pos: 0, s: b"application")

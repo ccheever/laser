@@ -1,0 +1,287 @@
+// Stage tags use the public Phase order with a private sixth stage for a
+// released partition that this door may retry. Only a shown engine is lent.
+const AD_OUTSIDE: u32=0
+const AD_STARTING: u32=1
+const AD_INSIDE: u32=2
+const AD_CLOSING: u32=3
+const AD_FAILED: u32=4
+const AD_RETRYING: u32=5
+
+@export_abi
+pub fn ad_phase(stage: u32) -> u32:
+	if stage==AD_RETRYING: return AD_STARTING
+	return stage
+
+@export_abi
+pub fn ad_partition(stage: u32) -> bool:
+	return stage==AD_STARTING or stage==AD_RETRYING or stage==AD_INSIDE
+
+@export_abi
+pub fn ad_landed(stage: u32, outstanding: u64) -> bool:
+	return stage==AD_INSIDE and outstanding==0
+
+@export_abi
+pub fn ad_settled(stage: u32, outstanding: u64, busy, waiting: bool) -> bool:
+	if busy or waiting: return false
+	return stage==AD_OUTSIDE or stage==AD_FAILED or ad_landed(stage:, outstanding:)
+
+@export_abi
+pub fn ad_live(hi, lo, generation, login, verified, opened, issued_hi, issued_lo, issued_generation, issued_login: u64) -> bool:
+	return issued_hi==hi and issued_lo==lo and issued_generation==generation and issued_login==login and verified==opened
+
+@export_abi
+pub fn ad_follow(busy, unchanged: bool, verified, opened: u64) -> bool:
+	return not busy and (not unchanged or verified!=opened)
+
+@export_abi
+pub fn ad_moving(stage, state, previous: u32, refused: bool, generation, login, opened, verified: u64, key, wanted, error, prior: Slice[u8]) -> bool:
+	facets fuel
+	if stage==AD_CLOSING: return false
+	if stage==AD_FAILED or opened!=verified or generation!=login: return true
+	if ad_partition(stage:): return state!=1 or base_compare(a: key, b: wanted)!=0
+	if state!=previous: return true
+	if refused: return false
+	return state==1 or base_compare(a: error, b: prior)!=0
+
+@export_abi
+pub fn ad_retry_ms() -> u64:
+	return 20
+
+// Return positive attempt number, -1 to clear the released key, or 0
+// to publish an unrelated refusal outside the partition.
+@export_abi
+pub fn ad_refused(busy, released: bool, key, previous: Slice[u8], retries: u32) -> i32:
+	facets fuel
+	if not busy or not released or base_compare(a: key, b: previous)!=0: return 0
+	if retries>=100: return -1
+	return as_i32(retries+1)
+
+@export_abi
+pub fn ad_source(name: Slice[u8]) -> u32:
+	if name.len==12 and name.eq_at(0, b"exactAccount"): return 1
+	if name.len==11 and name.eq_at(0, b"exactSignIn"): return 2
+	if name.len==12 and name.eq_at(0, b"exactSignOut"): return 3
+	return 0
+
+@export_abi
+pub fn ad_take(issued, current: u64) -> bool:
+	return issued==current
+
+@export_abi
+pub fn ad_deliver(held, busy, pending: bool) -> u32:
+	if held: return 1
+	if busy and pending: return 2
+	return 3
+
+// Call only after consuming the preceding effect. While handling replies
+// the iterator is a snapshot: a delayed reply belongs to the next pump.
+// 1 follow, 2 take replies, 3 hand one, 4 restore suffix and land,
+// 5 retry, 6 advance, 7 collect, 8 answer, 9 pump inside, 10 refuse outside,
+// 11 advance, 12 refresh, 13 advance and stop, 0 done.
+@export_abi
+pub fn ad_pump(last, stage: u32, busy, pending, due, answered: bool) -> u32:
+	if last==0: return 1
+	if last==1:
+		if busy: return 13
+		return 2
+	if last==2 or last==3:
+		if pending and not busy: return 3
+		return 4
+	if last==4:
+		if busy: return 13
+		if due: return 5
+		return 6
+	if last==5: return 6
+	if last==6: return 7
+	if last==7: return 8
+	if last==8:
+		if answered: return 7
+		if stage==AD_INSIDE: return 9
+		if stage==AD_OUTSIDE: return 10
+		return 11
+	if last==9 or last==10: return 11
+	if last==11: return 12
+	return 0
+
+// The host retains Instant values and reports ordering. 0 means no
+// deadline, 1 contended, 2 retry, 3 refresh, 4 start bound.
+@export_abi
+pub fn ad_deadline(busy, retry, refresh, refresh_first, bound, bound_first: bool) -> u32:
+	var chosen: u32=0
+	if busy:
+		chosen=1
+	else:
+		if retry: chosen=2
+		if refresh and (not retry or refresh_first): chosen=3
+	if bound and (chosen==0 or bound_first): return 4
+	return chosen
+
+// Retire before releasing a writer. Only an in-flight close survives
+// a second retirement. Remember a dropped start's key until it closes.
+@export_abi
+pub fn ad_leave(stage: u32) -> u32:
+	if stage==AD_INSIDE: return 1
+	if stage==AD_CLOSING: return 2
+	if stage==AD_STARTING or stage==AD_RETRYING: return 3
+	return 4
+
+// 0 stable, 1 pump start, 2 pump close, 3 install, 4 refuse,
+// 5 release close result and immediately enter the new login.
+@export_abi
+pub fn ad_advance(stage, completion: u32) -> u32:
+	if stage==AD_STARTING:
+		if completion==0: return 1
+		if completion==2: return 3
+		if completion==3: return 4
+	if stage==AD_CLOSING:
+		if completion==0: return 2
+		if completion==2: return 5
+	return 0
+
+@export_abi
+pub fn ad_enter(state: u32) -> bool:
+	return state==1
+
+// The stamp is [login, verified revision, opened revision]. A failed
+// follow preserves both revisions. Enter atomically copies verified to
+// opened, including on the outside path. Return 2 for a contended lease.
+@export_abi
+pub fn ad_revision(edit stamp: Slice[u64], event: u32, value: u64, ok, busy: bool) -> u32:
+	if stamp.len!=3: return 0
+	if event==0:
+		stamp[0]=0
+		stamp[1]=value
+		stamp[2]=value
+		return 1
+	if event==1:
+		if busy: return 2
+		if ok: stamp[1]=value
+		return 1
+	if event==2:
+		stamp[0]=value
+		stamp[2]=stamp[1]
+		return 1
+	return 0
+
+// Move the generation before answering an old engine. Retirement without
+// an answer also detaches pending refresh work. 1 increase, 2 detach,
+// 3 answer, 4 leave. An unchanged answer keeps the engine in place.
+@export_abi
+pub fn ad_retirement(last: u32, answer, moving: bool) -> u32:
+	if last==0:
+		if moving: return 1
+		if answer: return 3
+	if last==1:
+		if answer: return 3
+		return 2
+	if last==2 or (last==3 and moving): return 4
+	return 0
+
+// Reply handling uses the same state across the lease callback. Effects
+// 1 queue, 2 intercept, 3 scrub, 4 acquire, 5 take kept, 6 write kept,
+// 7 spend the resend, 8 retire. A consumed reply cannot be queued again.
+@export_abi
+pub fn ad_reply(event: u32, a, b: bool) -> u32:
+	if event==0:
+		if a: return 1
+		return 2
+	if event==1 and a and b: return 3
+	if event==2 and a: return 4
+	if event==3 and a: return 5
+	if event==4 and a and b: return 6
+	if event==5 and a: return 7
+	if event==6 and a: return 8
+	return 0
+
+// Search source names in declaration order. Return a one-based row,
+// a negative UTF-8 refusal length, or zero for an invalid packet or loan.
+@export_abi
+pub fn ad_lookup(names, source: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(source)!=as_u64(source.len): return 0
+	var pos: u32=0
+	var row: u32=0
+	while pos<names.len:
+		if names.len-pos<4: return 0
+		var n: u32=0
+		for j in 0..<4:
+			n=n|(as_u32(names[pos+j])<<(8*j))
+		pos+=4
+		if n>names.len-pos: return 0
+		row+=1
+		if n==source.len and names.eq_at(pos, source): return as_i64(row)
+		pos+=n
+	let why=b"the plan declares no source `"
+	if dst.len<=why.len or source.len>=dst.len-why.len: return 0
+	let begin=sapi_copy(edit dst:, pos: 0, src: why)
+	let end=sapi_copy(edit dst:, pos: begin, src: source)
+	dst[end]=96
+	return 0-as_i64(end+1)
+
+// K owns the snapshot cursor. Stop on the first changed generation. The
+// initial count still decides whether to collect more work next pump.
+@export_abi
+pub fn ad_calls(edit cursor: Slice[u32], total: u32, issued, current: u64) -> u32:
+	if cursor.len!=1 or cursor[0]>total: return 0
+	if total==0: return 1
+	if cursor[0]==total or issued!=current: return 2
+	cursor[0]+=1
+	return 3
+
+// Outside opening and installation inside have separate completions.
+// 1 decode, 2 select, 3 construct, 4 open, 5 publish outside, 6 failure.
+// 7 fence, 8 read, 9 open kept, 10 record failure, 11 post, 12 publish.
+@export_abi
+pub fn ad_install(last: u32, inside, failed: bool) -> u32:
+	if last==0:
+		if inside: return 7
+		return 1
+	if last<=4:
+		if failed: return 6
+		return last+1
+	if last==7 or last==8 or last==11: return last+1
+	if last==9:
+		if failed: return 10
+		return 11
+	if last==10: return 11
+	return 0
+
+// Outside collections never open. Request the next batch (1), finish
+// (0), skip open (2), or report recovery (3,4,6) or retry (5).
+@export_abi
+pub fn ad_collection(op: u32, pending: bool) -> u32:
+	if op==0:
+		if pending: return 1
+		return 0
+	if op==1: return 2
+	if op==2: return 3
+	if op==3: return 4
+	if op==4: return 5
+	if op==5: return 6
+	return 0
+
+// The directory must validate before decoding the envelope. A failed
+// decode reports the already validated path. Build links only after both.
+// 1 directory, 2 decode, 3 partition, 4 links, 5 launch, 6 return failure.
+@export_abi
+pub fn ad_partition_start(last: u32, failed: bool) -> u32:
+	if last==0: return 1
+	if last==1 or last==2:
+		if failed: return 6
+		return last+1
+	if last==3 or last==4: return last+1
+	return 0
+
+// Effects visible at the outer API. Unlock clears only an outside
+// refusal. A refused logout leaves the pending sign-in undisturbed.
+// Engine index zero is absent, one is outside and two is inside.
+@export_abi
+pub fn ad_stage_action(event, stage: u32, ok, present: bool) -> u32:
+	if event==0:
+		if stage==AD_OUTSIDE: return 1
+		if stage==AD_INSIDE: return 2
+	if event==1 and stage==AD_OUTSIDE: return 3
+	if event==2 and ok: return 4
+	if event==3 and stage==AD_OUTSIDE and ok and present: return 5
+	if event==4 and stage==AD_RETRYING: return 6
+	return 0

@@ -33,6 +33,24 @@ fn gr_policy_vector(id: u32,a,b: Slice[u8],num: u32,z: Slice[u8]) -> bool:
 	var work: FixedArray[u8,2048]=fixed_new()
 	var doc=gr_doc()
 	var r: u64=0
+	if id==44:
+		var cursor: FixedArray[u32,3]=fixed_new()
+		var g=gr_Grant(f: 1,kind: 3,scheme: 2,port: 0,a: 0,b: 0,c: 0,mask: 0)
+		if num==9: g=gr_Grant(f: 9,kind: 0,scheme: 0,port: 0,a: 0,b: 1,c: 1,mask: 256)
+		let saved=gr_set(edit rows:,i: 0,g:)
+		let left=gr_typed(source: a,graph: b"[{\x22b\x22:\x22h\x22},{}]",rows:,t: b"m",edit state: cursor.as_mut_slice(),edit j:,edit d:,edit buf: work.as_mut_slice(),edit dst:)
+		let right=gr_typed(source: b,graph: b"[{\x22b\x22:\x22h\x22},{}]",rows:,t: b"m",edit state: cursor.as_mut_slice(),edit j:,edit d:,edit buf: work.as_mut_slice(),edit dst:)
+		if (left>>32)!=0 or (right>>32)!=0 or cursor[2]!=8: return false
+		let delta=gr_diff(j:,d:,before: as_u32(left),after: as_u32(right),rows:,t: b"m",edit dst:)
+		return (delta>>32)==as_u64(z[0]) and (as_u32(delta)==0)==(z[1]==1) and gr_eq(a: z.tail(2),b: dst.take(as_u32(delta)))
+	if id==34:
+		var cursor: FixedArray[u32,3]=fixed_new()
+		let left=gr_typed(source: a,graph: b"[{},{}]",rows:,t:,edit state: cursor.as_mut_slice(),edit j:,edit d:,edit buf: work.as_mut_slice(),edit dst:)
+		if (left>>32)!=0 or not gr_eq(a: z.take(64),b: dst.take(64)): return false
+		let right=gr_typed(source: b,graph: b"[{},{}]",rows:,t:,edit state: cursor.as_mut_slice(),edit j:,edit d:,edit buf: work.as_mut_slice(),edit dst:)
+		if (right>>32)!=0 or not gr_eq(a: z.tail(64).take(64),b: dst.take(64)): return false
+		let delta=gr_diff(j:,d:,before: as_u32(left),after: as_u32(right),rows:,t:,edit dst:)
+		return as_u32(delta>>32)==num and gr_eq(a: z.tail(128),b: dst.take(as_u32(delta)))
 	if id==28:
 		if a.len>=7 and gr_eq(a: a.take(7),b: b"manual:"):
 			let manual=gr_json(s: a.tail(7),edit j:,edit d:,edit doc:)

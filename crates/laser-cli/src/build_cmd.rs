@@ -7,9 +7,8 @@ use std::path::{Path, PathBuf};
 use std::process::{self, Command};
 use std::time::Instant;
 
-use laser_emit_c::{emit_module, is_valid_symbol_prefix, EmitOptions};
+use laser_emit_c::{cc_driver::native_archive, is_valid_symbol_prefix, try_emit_module, EmitOptions};
 use crate::target::{self, Target};
-use laser_ir::elaborate_for_width;
 use crate::project;
 use laser_sunfish::{BuildPolicy, SunfishCache};
 use laser_verify::{
@@ -20,6 +19,7 @@ use laser_verify::{
 use crate::{file_has_imports, first_positional, jstr, mapped_input, std_dir_arg};
 
 mod portable;
+mod wasm_graph;
 
 fn git_rev_short() -> String {
     Command::new("git")
@@ -229,13 +229,9 @@ pub(crate) fn cmd_build(args: &[String], json: bool, target: Target) -> i32 {
     let std_dir = std_dir_arg(args);
     let p = Path::new(path);
     let is_multi = p.is_dir() || file_has_imports(p);
-    if is_multi {
+    if is_multi && !target_wasm32 {
         if emit_inline_hdr.is_some() {
             eprintln!("error: `--emit-inline-header` is only supported on single-module builds");
-            return 2;
-        }
-        if target_wasm32 {
-            eprintln!("error: `--target=wasm32` is only supported on single-module builds");
             return 2;
         }
         return cmd_build_program(
@@ -262,19 +258,24 @@ pub(crate) fn cmd_build(args: &[String], json: bool, target: Target) -> i32 {
         eprintln!("--batch-lean requires a directory or an entry with imports");
         return 2;
     }
-    let input = if target_wasm32 {
-        crate::load_module(path).map(|(name, src)| (name, src, None))
+    let (mut m, source_map, providers) = if is_multi {
+        match wasm_graph::prepare(p, std_dir.as_deref(), &cache, lean_bin.as_deref()) {
+            Ok((entry, providers)) => (entry, None, Some(providers)),
+            Err(e) => {
+                eprintln!("{e}");
+                return 1;
+            }
+        }
     } else {
-        mapped_input(path)
-    };
-    let (name, src, source_map) = match input {
-        Ok(v) => v,
-        Err(e) => {
-            eprintln!("{e}");
-            return 2;
+        match mapped_input(path) {
+            Ok((name, src, map)) => (crate::elaborate_input(path, &name, &src, target), map, None),
+            Err(e) => {
+                eprintln!("{e}");
+                return 2;
+            }
         }
     };
-    let mut m = elaborate_for_width(&name, &src, target.width());
+    let name = m.name.clone();
     let size = target::label(&m, json);
     if m.has_errors() {
         for d in &m.diagnostics {
@@ -305,6 +306,10 @@ pub(crate) fn cmd_build(args: &[String], json: bool, target: Target) -> i32 {
                     wasm_ld_args.push(args[i + 1].clone());
                     i += 2;
                 }
+                arg if arg.starts_with("--wasm-ld-arg=") => {
+                    wasm_ld_args.push(arg["--wasm-ld-arg=".len()..].to_owned());
+                    i += 1;
+                }
                 "--wasm-shim" if i + 1 < args.len() => {
                     wasm_shim_path = Some(PathBuf::from(&args[i + 1]));
                     i += 2;
@@ -329,10 +334,23 @@ pub(crate) fn cmd_build(args: &[String], json: bool, target: Target) -> i32 {
                     wasm_custom_sections.push((sec_name.to_string(), payload));
                     i += 2;
                 }
-                _ => i += 1,
+                "--target" | "--symbol-prefix" | "--std-dir" | "-o" | "--out" if i + 1 < args.len() => i += 2,
+                "--release" | "--dev" | "--lean" | "--tier1-only" | "--json"
+                | "--force-all-checks" | "--wasm-opt-size" => i += 1,
+                arg if arg.starts_with("--target=") || arg == path => i += 1,
+                arg => {
+                    eprintln!("unknown or incomplete wasm32 build argument `{arg}`");
+                    return 2;
+                }
             }
         }
-        let lean_info = if let Some(lb) = lean_bin.as_deref() {
+        if wasm_ld_args.iter().any(String::is_empty) {
+            eprintln!("--wasm-ld-arg requires a nonempty argument");
+            return 2;
+        }
+        let lean_info = if let Some(providers) = &providers {
+            providers.lean
+        } else if let Some(lb) = lean_bin.as_deref() {
             let _ = verify_module(&mut m);
             let (ir, spec) = target::witness_keys(&m, ("wasm_ir", "wasm_spec"));
             let (lsrw, total_sites) = build_module_lsrw(&m, &ir, &spec);
@@ -359,15 +377,18 @@ pub(crate) fn cmd_build(args: &[String], json: bool, target: Target) -> i32 {
             };
             let _ = fs::remove_file(&lsrw_tmp);
             // Fail closed on wasm32 Lean certify + cutpoint gates (`Beam cb0d3ba4 Phase 19` Step 19.0)!
-            let lean_cert_ok = laser_verify::evaluate_post_mask_certify_strict(&m, &mask);
-            if !lean_cert_ok {
+            let failures = laser_verify::contracts::strict_failures(&m, &mask);
+            if !failures.is_empty() {
                 eprintln!(
                     "error: wasm32 Lean certify gate failed ({}/{} sites Lean-certified)",
                     mask.approved_sites, mask.total_sites
                 );
+                for msg in crate::feedback::explain(&m, source_map.as_ref(), &failures).messages {
+                    eprintln!("{msg}");
+                }
                 return 1;
             }
-            Some(mask)
+            Some((u64::from(mask.approved_sites), u64::from(mask.total_sites)))
         } else {
             let rep = verify_module(&mut m);
             if !rep.certify_ok {
@@ -381,17 +402,36 @@ pub(crate) fn cmd_build(args: &[String], json: bool, target: Target) -> i32 {
             eprintln!("error: `--symbol-prefix` cannot be combined with `--wasm-export`");
             return 2;
         }
-        let bundle = emit_module(
-            &m,
-            EmitOptions {
-                force_all_checks,
-                static_internal: has_explicit_exports,
-                header_inline: false,
-                symbol_prefix: symbol_prefix.clone(),
-                ..EmitOptions::default()
-            },
-        );
-        let mut combined_c = bundle.c_source.clone();
+        let opts = EmitOptions {
+            force_all_checks,
+            static_internal: is_multi || has_explicit_exports,
+            symbol_prefix: symbol_prefix.clone(),
+            ..EmitOptions::default()
+        };
+        let (mut combined_c, mut elided, mut emitted) =
+            match laser_emit_c::emit_c_source_only(&m, opts.clone()) {
+                Ok(unit) => unit,
+                Err(e) => {
+                    eprintln!("error: {e}");
+                    return 1;
+                }
+            };
+        let mut dependencies = Vec::new();
+        if let Some(group) = providers {
+            for module in group.modules {
+                match laser_emit_c::emit_c_source_only(&module, opts.clone()) {
+                    Ok((c, pass, kept)) => {
+                        dependencies.push(c);
+                        elided += pass;
+                        emitted += kept;
+                    }
+                    Err(e) => {
+                        eprintln!("{}: {e}", module.name);
+                        return 1;
+                    }
+                }
+            }
+        }
         if let Some(ref sp) = wasm_shim_path {
             match fs::read_to_string(sp) {
                 Ok(shim_src) => {
@@ -412,8 +452,9 @@ pub(crate) fn cmd_build(args: &[String], json: bool, target: Target) -> i32 {
             strip: release || wasm_opt_size,
             custom_sections: wasm_custom_sections,
         };
-        match laser_emit_c::compile_c_to_wasm32_with_opts(
+        match laser_emit_c::wasm::compile_graph_to_wasm32(
             &combined_c,
+            &dependencies,
             &wasm_out,
             wasm_opt_flag,
             &wasm_opts,
@@ -423,11 +464,11 @@ pub(crate) fn cmd_build(args: &[String], json: bool, target: Target) -> i32 {
                 let vmode = if lean_info.is_some() { "lean4" } else { "tier1-only" };
                 let lean_tag = lean_info
                     .as_ref()
-                    .map(|mk| format!(", LEAN {}/{}", mk.approved_sites, mk.total_sites))
+                    .map(|(n, total)| format!(", LEAN {}/{}", n, total))
                     .unwrap_or_else(|| ", UNVERIFIED --tier1-only".to_string());
                 let lean_json = lean_info
                     .as_ref()
-                    .map(|mk| format!(",\"lean_approved\":{},\"lean_total\":{}", mk.approved_sites, mk.total_sites))
+                    .map(|(n, total)| format!(",\"lean_approved\":{},\"lean_total\":{}", n, total))
                     .unwrap_or_default();
                 if json {
                     println!(
@@ -435,8 +476,8 @@ pub(crate) fn cmd_build(args: &[String], json: bool, target: Target) -> i32 {
                         jstr(&name),
                         jstr(wasm_opt_flag),
                         jstr(vmode),
-                        bundle.checks_elided,
-                        bundle.checks_emitted,
+                        elided,
+                        emitted,
                         jstr(&wasm_out.display().to_string()),
                         elapsed_ms,
                     );
@@ -445,8 +486,8 @@ pub(crate) fn cmd_build(args: &[String], json: bool, target: Target) -> i32 {
                         "built {} (wasm32 freestanding, {wasm_opt_flag}, {nbytes} bytes, {:.2} ms, elided={}, emitted={}{lean_tag})\n  wasm: {}",
                         name,
                         elapsed_ms,
-                        bundle.checks_elided,
-                        bundle.checks_emitted,
+                        elided,
+                        emitted,
                         wasm_out.display(),
                     );
                 }
@@ -459,7 +500,7 @@ pub(crate) fn cmd_build(args: &[String], json: bool, target: Target) -> i32 {
         }
     }
     let (art, lean_info) = if let Some(lb) = lean_bin.as_deref() {
-        match cache.build_module_object_lean_with_prefix(
+        match cache.build_module_object_lean_with_report(
             &mut m,
             &[],
             opt_flag,
@@ -468,6 +509,9 @@ pub(crate) fn cmd_build(args: &[String], json: bool, target: Target) -> i32 {
             policy,
             false,
             &symbol_prefix,
+            Some(&|module, failures| {
+                crate::feedback::explain(module, source_map.as_ref(), failures).messages.join("\n")
+            }),
         ) {
             Ok((a, mk)) => (a, Some(mk)),
             Err(e) => {
@@ -508,15 +552,11 @@ pub(crate) fn cmd_build(args: &[String], json: bool, target: Target) -> i32 {
             }
         }
         let _ = fs::remove_file(lib_path);
-        let status = Command::new("ar")
-            .arg("rcsD")
-            .arg(lib_path)
-            .arg(&art.obj_path)
-            .status();
+        let status = native_archive(lib_path).arg(&art.obj_path).status();
         match status {
             Ok(st) if st.success() => {}
             Ok(st) => {
-                eprintln!("ar rcsD failed ({st})");
+                eprintln!("ar failed ({st})");
                 return 1;
             }
             Err(e) => {
@@ -529,7 +569,7 @@ pub(crate) fn cmd_build(args: &[String], json: bool, target: Target) -> i32 {
         if art.cache_hit && lean_info.is_none() {
             let _ = verify_module(&mut m);
         }
-        let bundle = emit_module(
+        let bundle = match try_emit_module(
             &m,
             EmitOptions {
                 force_all_checks,
@@ -538,7 +578,13 @@ pub(crate) fn cmd_build(args: &[String], json: bool, target: Target) -> i32 {
                 symbol_prefix: symbol_prefix.clone(),
                 ..EmitOptions::default()
             },
-        );
+        ) {
+            Ok(bundle) => bundle,
+            Err(e) => {
+                eprintln!("error: {e}");
+                return 1;
+            }
+        };
         if let Some(parent) = hdr_path.parent() {
             if !parent.as_os_str().is_empty() {
                 let _ = fs::create_dir_all(parent);
@@ -556,7 +602,7 @@ pub(crate) fn cmd_build(args: &[String], json: bool, target: Target) -> i32 {
         if art.cache_hit && lean_info.is_none() {
             let _ = verify_module(&mut m);
         }
-        let bundle = emit_module(
+        let bundle = match try_emit_module(
             &m,
             EmitOptions {
                 force_all_checks,
@@ -564,7 +610,13 @@ pub(crate) fn cmd_build(args: &[String], json: bool, target: Target) -> i32 {
                 symbol_prefix: symbol_prefix.clone(),
                 ..EmitOptions::default()
             },
-        );
+        ) {
+            Ok(bundle) => bundle,
+            Err(e) => {
+                eprintln!("error: {e}");
+                return 1;
+            }
+        };
         let _ = fs::create_dir_all(&dir);
         let cmd_s = format!(
             "laser build {path}{width_flag} {mode_cmd_flag}{ver_cmd_flag}{pfx_cmd_flag} --emit-abi"
@@ -704,15 +756,14 @@ fn cmd_build_program(
             }
         }
         let _ = fs::remove_file(lib_path);
-        let mut cmd = Command::new("ar");
-        cmd.arg("rcsD").arg(lib_path);
+        let mut cmd = native_archive(lib_path);
         for a in &arts {
             cmd.arg(&a.obj_path);
         }
         match cmd.status() {
             Ok(st) if st.success() => {}
             Ok(st) => {
-                eprintln!("ar rcsD failed ({st})");
+                eprintln!("ar failed ({st})");
                 return 1;
             }
             Err(e) => {
@@ -728,7 +779,7 @@ fn cmd_build_program(
             if a.cache_hit && lean_bin.is_none() {
                 let _ = verify_module(m);
             }
-            let bundle = emit_module(
+            let bundle = match try_emit_module(
                 m,
                 EmitOptions {
                     force_all_checks: policy.force_all_checks,
@@ -736,7 +787,13 @@ fn cmd_build_program(
                     symbol_prefix: symbol_prefix.to_string(),
                     ..EmitOptions::default()
                 },
-            );
+            ) {
+                Ok(bundle) => bundle,
+                Err(e) => {
+                    eprintln!("error: {e}");
+                    return 1;
+                }
+            };
             let roots = if k_dir { " --k-modules" } else { "" };
             let batch_flag = batch.map_or_else(String::new, |b| format!(" {}", b.flag));
             let cmd_s = format!(

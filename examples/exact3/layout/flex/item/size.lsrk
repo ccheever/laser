@@ -1,0 +1,164 @@
+// The first 100 words use the geometry projection. Basis, keywords,
+// replacement, position, factors, alignment, outset and parent follow.
+// Container words start at 119, a mutable item uses the 33 metric words
+// followed by axis, margins, flags and content sizes. Node and final
+// fragment handles never change in these operations.
+fn fx_item_limit(m: Slice[u32], at, a: u32) -> i32:
+	if fx_has(mask: m[16+(at-12)/2], axis: a): return as_i32(m[at+a])
+	return 2147483647
+
+fn fx_item_inner(n, edge: i32) -> i32:
+	return fx_larger(a: lu_sub(a: n, b: edge), b: 0)
+
+fn fx_item_intrinsic(d: Slice[u32], a: u32) -> bool:
+	return fx_intrinsic_keyword(d:, at: 56+4*a) or fx_intrinsic_keyword(d:, at: 72+4*a)
+
+fn fx_item_visible(d: Slice[u32], a: u32) -> bool:
+	return d[10+a]==LA_OVERFLOW_VISIBLE or d[10+a]==LA_OVERFLOW_CLIP
+
+fn fx_item_margin(c,m: Slice[u32], a: u32) -> i64:
+	let sides=fx_sides(axis: a, mode: c[0], reverse: c[8])
+	return as_i64(as_i32(m[34+as_u32(sides.x)]))+as_i64(as_i32(m[34+as_u32(sides.y)]))
+
+fn fx_item_offer(c,m: Slice[u32], a: u32, line: i32) -> i32:
+	return fx_unit(as_i64(line)-fx_item_margin(c:, m:, a:))
+
+fn fx_item_stretch(c,m: Slice[u32], line: i32) -> i32:
+	let n=fx_item_offer(c:, m:, a: 1-c[7], line:)
+	return fx_metrics_clamp(axis: 1-m[33], value: n, m:)
+
+fn fx_item_axis_basis(c: Slice[u32], swap: u32) -> u32:
+	let mask=fx_basis(present: c[4], definite: c[5], item: true)
+	if swap==0: return mask
+	return ((mask&1)<<1)|(mask>>1)
+
+fn fx_item_outset(d: Slice[u32], a: u32, basis: LaOptionalUnit, edit m: Slice[u32]) -> void:
+	for i in 0..<4: m[34+i]=as_u32(lu_sub(a: as_i32(m[34+i]), b: as_i32(d[111+i])))
+	let physical=as_i32(m[8+a])
+	var edge=lu_add(a: physical, b: as_i32(d[115]))
+	if d[2]==LA_BOX_SIZING_BORDER_BOX:
+		var limit=fx_item_limit(m:, at: 12, a:)
+		if basis.present: limit=basis.raw
+		edge=fx_smaller(a: edge, b: limit)
+		edge=fx_smaller(a: edge, b: fx_item_limit(m:, at: 14, a:))
+		edge=fx_larger(a: physical, b: edge)
+	m[8+a]=as_u32(edge)
+	m[10+a]=as_u32(fx_larger(a: as_i32(m[10+a]), b: edge))
+	if fx_has(mask: m[16], axis: a): m[12+a]=as_u32(fx_larger(a: as_i32(m[12+a]), b: edge))
+
+fn fx_item_initial_base(d,c: Slice[u32], basis: LaOptionalUnit, edit m: Slice[u32]) -> void:
+	facets fuel
+	let a=m[33]
+	let b=1-a
+	let edge=as_i32(m[8+a])
+	let replaced=d[105]!=0
+	let specified=fx_has(mask: m[16], axis: a) and not (replaced and fx_item_intrinsic(d:, a:))
+	let no_basis=(m[39]&48)==0
+	var sp: i32=0
+	if specified: sp=lu_sub(a: as_i32(m[12+a]), b: edge)
+	if basis.present:
+		var n=fx_larger(a: basis.raw, b: 0)
+		if d[2]==LA_BOX_SIZING_BORDER_BOX: n=fx_item_inner(n:, edge:)
+		m[43]=as_u32(n)
+		m[54]=1
+	else if d[100]==0 and no_basis and specified:
+		m[43]=as_u32(sp)
+		m[54]=1
+	let cross=1-c[7]
+	if fx_has(mask: m[16], axis: b) and not (replaced and fx_item_intrinsic(d:, a: b)):
+		m[47]=as_u32(fx_metrics_clamp(axis: b, value: as_i32(m[12+b]), m:))
+		m[48]=m[47]
+		m[54]=m[54]|12
+	else if m[41]!=0 and m[42]!=0 and fx_has(mask: c[5], axis: cross):
+		let pair=fx_sides(axis: cross, mode: c[0], reverse: c[8])
+		let n=lu_sub(a: as_i32(c[2+cross]), b: as_i32(m[34+as_u32(pair.x)]))
+		let v=lu_sub(a: n, b: as_i32(m[34+as_u32(pair.y)]))
+		m[48]=as_u32(fx_metrics_clamp(axis: b, value: v, m:))
+		m[54]=m[54]|8
+	let automatic=d[56+4*a]==0 and fx_item_visible(d:, a:)
+	if (m[54]&1)!=0:
+		let base=as_i32(m[43])
+		let plain=d[6]==0 and not replaced
+		let cap=plain and fx_has(mask: m[17], axis: a) and lu_sub(a: as_i32(m[14+a]), b: edge)<=base
+		m[46]=as_u32(automatic and ((specified and (sp==base or (plain and sp<=base))) or cap))
+	else if (m[54]&8)!=0 and no_basis and ((m[39]>>(2*a))&3)==0:
+		let r=fx_metrics_ratio(axis: a, mode: d[0], value: as_i32(m[48]), m:)
+		if r!=0:
+			m[43]=as_u32(fx_item_inner(n: as_i32(r), edge:))
+			m[54]=m[54]|1
+			m[46]=as_u32(automatic and d[118]!=0)
+	if fx_item_intrinsic(d:, a:): m[46]=0
+	m[44]=m[54]&1
+	if not automatic and not fx_intrinsic_keyword(d:, at: 56+4*a):
+		m[45]=as_u32(lu_sub(a: as_i32(m[10+a]), b: edge))
+		m[54]=m[54]|2
+
+@export_abi
+fn fx_item_new(d: Slice[u32], edit m: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	requires d.len>=131 and m.len>=55
+	let c=d.tail(119)
+	let calc=d.tail(131)
+	let swap=as_u32(fx_vertical(d[0])!=fx_vertical(c[0]))
+	let a=c[7]^swap
+	let b=1-a
+	var s: FixedArray[u32, 100]=fixed_new()
+	for i in 0..<100: s[i]=d[i]
+	s[88]=c[2+swap]
+	s[89]=c[3-swap]
+	s[90]=fx_item_axis_basis(c:, swap:)|((c[4]&1)<<2)
+	s[91]=c[2]
+	let status=fx_box_new(d: s.as_slice(), calc:, edit dst: m)
+	if status!=0: return status
+	let basis=fx_length(d:, at: 100, has: fx_has(mask: s[90], axis: a), basis: as_i32(s[88+a]), calc:)
+	if not basis.ok: return basis.diagnostic
+	let margins=la_resolve_signed_edges(values: fx_length_sides(d:, at: 40), basis: fx_inline_basis(s.as_slice()), table: fx_table(d:, calc:), rows: calc)
+	if margins.diagnostic!=0: return margins.diagnostic
+	for j in 33..<55: m[j]=0
+	m[33]=a
+	let _=fx_side_array(s: margins.values, edit dst: m.tail_mut(34))
+	if d[110]!=0:
+		let _=fx_item_outset(d:, a:, basis: basis.value, edit m:)
+	var auto: u32=0
+	for j in 0..<4:
+		if d[40+4*j]==0: auto=auto|(as_u32(1)<<j)
+	m[38]=auto
+	let at=64+4*b
+	let align=fx_cross_style(parent: d[116], item: d[109], cross: b, mode: d[0], size_tag: d[at], keyword: d[at+1], preferred: (d[104]>>(2*b))&3, auto_margin: auto)
+	m[39]=d[104]
+	for i in 0..<2:
+		if ((m[39]>>(2*i))&3)==0 and fx_intrinsic_keyword(d:, at: 64+4*i): m[39]=m[39]|((1+d[65+4*i])<<(2*i))
+	m[40]=align.alignment
+	m[41]=as_u32(align.stretch)
+	m[42]=as_u32(d[117]==LA_FLEX_WRAP_NOWRAP)
+	m[52]=as_u32(d[106]==LA_POSITION_RELATIVE)
+	m[53]=as_u32(d[10]!=0 or d[11]!=0)
+	let _=fx_item_initial_base(d:, c:, basis: basis.value, edit m:)
+	return 0
+
+fn fx_supply_content(mode: u32, low, high: i32, replaced: bool, edit m: Slice[u32]) -> void:
+	facets fuel
+	let a=m[33]
+	let b=1-a
+	let edge=as_i32(m[8+a])
+	if (m[54]&1)==0:
+		m[43]=as_u32(fx_item_inner(n: high, edge:))
+		m[54]=m[54]|1
+	if (m[54]&2)!=0: return
+	var n=low
+	let lower=fx_metrics_ratio(axis: a, mode:, value: as_i32(m[10+b]), m:)
+	if lower!=0: n=fx_larger(a: n, b: as_i32(lower))
+	let cross=(m[54]&8)!=0
+	if (replaced or a!=0 or not cross) and fx_has(mask: m[17], axis: b):
+		let v=fx_larger(a: as_i32(m[14+b]), b: as_i32(m[10+b]))
+		let upper=fx_metrics_ratio(axis: a, mode:, value: v, m:)
+		if upper!=0: n=fx_smaller(a: n, b: as_i32(upper))
+	if cross:
+		let r=fx_metrics_ratio(axis: a, mode:, value: as_i32(m[48]), m:)
+		if r!=0:
+			if replaced: n=fx_smaller(a: n, b: as_i32(r))
+			else: n=fx_larger(a: n, b: as_i32(r))
+	n=fx_smaller(a: n, b: fx_item_limit(m:, at: 12, a:))
+	n=fx_smaller(a: n, b: fx_item_limit(m:, at: 14, a:))
+	m[45]=as_u32(fx_item_inner(n:, edge:))
+	m[54]=m[54]|2

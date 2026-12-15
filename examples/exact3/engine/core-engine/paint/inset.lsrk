@@ -2,11 +2,14 @@ fn ce_linear(channel: u32) -> f32:
 	return f32_from_bits(CE_LINEAR.read_u32_le(channel*4))
 
 fn ce_unit(channel: u32) -> f32:
-	return f64_to_f32(i32_to_f64(as_i32(channel)))/255.0
+	let full: f32=255.0
+	return f64_to_f32(i32_to_f64(as_i32(channel)))/full
 
 fn ce_scale(channel: u32, factor: f32) -> u32:
-	let value=ce_unit(channel)*factor*255.99998
-	if value>=255.0: return 255
+	let scale: f32=255.99998
+	let full: f32=255.0
+	let value=ce_unit(channel)*factor*scale
+	if value>=full: return 255
 	return as_u32(f64_to_i32_sat(f32_to_f64(value)))
 
 fn ce_shade(rgba: u32, light: bool) -> u32:
@@ -21,13 +24,16 @@ fn ce_shade(rgba: u32, light: bool) -> u32:
 		if light: return 0x54545400|alpha
 		return alpha
 	let v=ce_unit(peak)
+	let cut: f32=0.33
+	let one: f32=1.0
 	var factor: f32=0.0
 	if light:
-		var high=v+0.33
-		if high>1.0: high=1.0
+		var high=v+cut
+		if high>one: high=one
 		factor=high/v
 	else:
-		if v>0.33: factor=(v-0.33)/v
+		let over: f32=v-cut
+		if v>cut: factor=over/v
 	let red=ce_scale(channel:r, factor:)
 	let green=ce_scale(channel:g, factor:)
 	let blue=ce_scale(channel:b, factor:)
@@ -39,11 +45,16 @@ fn ce_inset_rgba(rgba: u32, shadowed: bool) -> u32:
 	let r=ce_linear(rgba>>24)
 	let g=ce_linear((rgba>>16)&255)
 	let b=ce_linear((rgba>>8)&255)
-	let lum=r*0.2126+g*0.7152+b*0.0722
-	if lum<=0.014443844:
+	let red: f32=0.2126
+	let green: f32=0.7152
+	let blue: f32=0.0722
+	let low: f32=0.014443844
+	let high: f32=0.83077
+	let lum=r*red+g*green+b*blue
+	if lum<=low:
 		let once=ce_shade(rgba:,light:true)
 		if shadowed: return once
 		return ce_shade(rgba:once,light:true)
 	if shadowed: return ce_shade(rgba:,light:false)
-	if lum>0.83077: return rgba
+	if lum>high: return rgba
 	return ce_shade(rgba:,light:true)

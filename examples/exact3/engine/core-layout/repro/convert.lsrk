@@ -1,0 +1,4 @@
+// src/convert.rs:31 needs live loans for this operation in txn/incremental.lsrk.
+fn cl_probe_convert(edit table: LaCalcTable, edit rows: Slice[u32], expr: Slice[u32]) -> LaCalcResult:
+	facets fuel
+	return la_layout_job_intern_calc(edit table:, edit rows:, expr:)

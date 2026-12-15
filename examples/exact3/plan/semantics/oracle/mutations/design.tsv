@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+semantics/design.lsrk	7	1	==	!=	refused	1	return base_compare(a:, b:)==0
+semantics/design.lsrk	14	1	!=	==	refused	1	if base_compare(a: structure, b: other)!=0: return 0
+semantics/design.lsrk	14	1	base_compare(a: structure, b: other)!=0	false	refused	1	if base_compare(a: structure, b: other)!=0: return 0
+semantics/design.lsrk	15	1	left.len!=values.len or ids.len!=sources.len	false	refused	1	if left.len!=values.len or ids.len!=sources.len: return 4
+semantics/design.lsrk	15	1	left.len!=values.len or ids.len!=sources.len	true	refused	0	if left.len!=values.len or ids.len!=sources.len: return 4
+semantics/design.lsrk	15	1	or	and	refused	1	if left.len!=values.len or ids.len!=sources.len: return 4
+semantics/design.lsrk	17	1	<	<=	refused	0	for i in 0..<left.len:
+semantics/design.lsrk	18	1	==	!=	refused	1	if borrow and values[i]==0:
+semantics/design.lsrk	18	1	borrow and values[i]==0	true	refused	1	if borrow and values[i]==0:
+semantics/design.lsrk	18	1	and	or	refused	1	if borrow and values[i]==0:
+semantics/design.lsrk	19	1	not	(removed)	refused	1	if i>=right.len or not plan_semantics_equal(old:, next:, left: left[i], right: right[i]): borrow=false
+semantics/design.lsrk	19	1	or	and	refused	3	if i>=right.len or not plan_semantics_equal(old:, next:, left: left[i], right: right[i]): borrow=false
+semantics/design.lsrk	19	1	>=	>	refused	2	if i>=right.len or not plan_semantics_equal(old:, next:, left: left[i], right: right[i]): borrow=false
+semantics/design.lsrk	19	1	false	true	refused	1	if i>=right.len or not plan_semantics_equal(old:, next:, left: left[i], right: right[i]): borrow=false
+semantics/design.lsrk	19	1	i>=right.len or not plan_semantics_equal(old:, next:, left: left[i], right: right[i])	true	refused	1	if i>=right.len or not plan_semantics_equal(old:, next:, left: left[i], right: right[i]): borrow=false
+semantics/design.lsrk	19	1	i>=right.len or not plan_semantics_equal(old:, next:, left: left[i], right: right[i])	false	refused	1	if i>=right.len or not plan_semantics_equal(old:, next:, left: left[i], right: right[i]): borrow=false
+semantics/design.lsrk	20	1	borrow	true	refused	0	if borrow: return 1
+semantics/design.lsrk	20	1	borrow	false	refused	1	if borrow: return 1
+semantics/design.lsrk	21	1	mapped.len<ids.len or strings.len<left.len	false	refused	1	if mapped.len<ids.len or strings.len<left.len: return 3
+semantics/design.lsrk	21	1	or	and	refused	1	if mapped.len<ids.len or strings.len<left.len: return 3
+semantics/design.lsrk	21	1	<	<=	refused	1	if mapped.len<ids.len or strings.len<left.len: return 3
+semantics/design.lsrk	24	1	<	<=	refused	0	for i in 0..<left.len:
+semantics/design.lsrk	25	1	not	(removed)	refused	1	if not free.push(values[i]): return 3
+semantics/design.lsrk	25	1	not free.push(values[i])	false	refused	1	if not free.push(values[i]): return 3
+semantics/design.lsrk	25	1	not free.push(values[i])	true	refused	1	if not free.push(values[i]): return 3
+semantics/design.lsrk	27	1	<	<=	refused	0	for i in 0..<right.len:
+semantics/design.lsrk	28	1	not assigned.push(PLAN_NONE)	false	refused	1	if not assigned.push(PLAN_NONE): return 3
+semantics/design.lsrk	28	1	not	(removed)	refused	1	if not assigned.push(PLAN_NONE): return 3
+semantics/design.lsrk	30	1	<	<=	refused	0	for i in 0..<ids.len:
+semantics/design.lsrk	33	1	>=	>	refused	1	if id>=left.len or source>=right.len: return 4
+semantics/design.lsrk	33	1	>=	>	refused	1	if id>=left.len or source>=right.len: return 4
+semantics/design.lsrk	33	1	id>=left.len or source>=right.len	true	refused	1	if id>=left.len or source>=right.len: return 4
+semantics/design.lsrk	36	1	free.at(id)!=0	true	refused	1	if free.at(id)!=0:
+semantics/design.lsrk	39	1	!=	==	refused	3	else if previous!=PLAN_NONE: id=previous
+semantics/design.lsrk	39	1	previous!=PLAN_NONE	false	refused	1	else if previous!=PLAN_NONE: id=previous
+semantics/design.lsrk	43	1	(current>>32)==0	true	refused	1	if (current>>32)==0:
+semantics/design.lsrk	43	1	==	!=	refused	1	if (current>>32)==0:
+semantics/design.lsrk	47	1	not equal	true	refused	1	if not equal:
+semantics/design.lsrk	48	1	count>=strings.len	false	refused	1	if count>=strings.len: return 3
+semantics/design.lsrk	48	1	count>=strings.len	true	refused	3	if count>=strings.len: return 3

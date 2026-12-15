@@ -1,0 +1,23 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+work=$(mktemp -d "$CARGO_TARGET_DIR/content-sample.XXXXXXXX")
+export TMPDIR="$work"
+echo "$work"
+mkdir "$work/group"
+cp -r join *.lsrk oracle "$work/group"
+# No unrelated schemas, test replacements or fixture helpers.
+(cd ..; cat types.lsrk vendor/game/data/{text,digest}.lsrk
+ sed -n '/^fn gc_schema_compare(/,/^$/p' schema/registry.lsrk
+ sed -n '/^const GC_WORLD_HEAD:/p; /^pub fn gc_world_new(/,/^$/p' world/world.lsrk
+ cat world/access.lsrk world/resources.lsrk
+) > "$work/group/providers.lsrk"
+cd "$work/group"
+files=()
+while IFS= read -r path; do files+=("$path"); done < join
+if (( $# )); then files=("$@"); fi
+status=0
+for file in "${files[@]}"; do
+    kmutate "$file" --root . --run 'bash oracle/mutation-check.sh' --max "${SAMPLE_SIZE:-6}" --jobs "${SAMPLE_JOBS:-2}" --out "$work/$file.tsv" || status=$?
+done
+exit "$status"

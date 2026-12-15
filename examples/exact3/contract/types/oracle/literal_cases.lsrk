@@ -1,0 +1,54 @@
+fn ct_lit_test(op: u32, name: Slice[u8], i: u32, a, b: Slice[u8], form: u32, bits: u64, edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if op==0: return ct_literal_argument(name:, i:, spec: a, literal: form, value: b, edit dst:)
+	if op==1: return ct_digits_argument(name:, i:, lo: a, hi: b, form:, bits:, edit dst:)
+	return ct_currency_code(style: name, code: form, edit dst:)
+
+fn ct_lit_case(op: u32, name: Slice[u8], i: u32, a, b: Slice[u8], form: u32, bits: u64, tag: u32, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if op==3:
+		var work: FixedArray[u32, 32]=fixed_new()
+		return ct_edit_distance(a: name, b: a, edit row: work.as_mut_slice())==as_u64(tag)
+	var dst: FixedArray[u8, 640]=fixed_new()
+	let n=expected.len
+	dst[0]=188
+	if n!=0:
+		let small=ct_lit_test(op:, name:, i:, a:, b:, form:, bits:, edit dst: dst.as_mut_slice().take_mut(n-1))
+		if small!=0x400000000 or dst[0]!=188: return false
+	let got=ct_lit_test(op:, name:, i:, a:, b:, form:, bits:, edit dst: dst.as_mut_slice().take_mut(n))
+	if as_u32(got>>32)!=tag or as_u32(got)!=n: return false
+	for j in 0..<n:
+		if dst[j]!=expected[j]: return false
+	return true
+
+pub fn test_ct_literals_refusal() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 8]=fixed_new()
+	var row: FixedArray[u32, 3]=fixed_new()
+	if ct_literal_argument(name: b"\xff", i: 0, spec: b"", literal: 1, value: b"", edit dst: dst.as_mut_slice())!=0x300000000: return false
+	if ct_digits_argument(name: b"", i: 0, lo: b"", hi: b"", form: 3, bits: 0, edit dst: dst.as_mut_slice())!=0x300000000: return false
+	if ct_currency_code(style: b"decimal", code: 3, edit dst: dst.as_mut_slice())!=0x300000000: return false
+	if ct_edit_distance(a: b"a", b: b"\x80", edit row: row.as_mut_slice())!=0x300000000: return false
+	if ct_edit_distance(a: b"", b: b"abc", edit row: row.as_mut_slice())!=0x400000000: return false
+	return ct_edit_distance(a: b"", b: b"ab", edit row: row.as_mut_slice())==2
+
+pub fn test_ct_lit_whole_edges() -> bool:
+	facets no_gc, fuel
+	if ct_lit_whole(0x7ff0000000000000) or ct_lit_whole(0xfff8000000000001): return false
+	if not ct_lit_whole(0) or not ct_lit_whole(0x8000000000000000): return false
+	if ct_lit_whole(0x3fe0000000000000): return false
+	if ct_lit_whole(1) or ct_lit_whole(0x3fefffffffffffff): return false
+	if ct_lit_whole(0x432fffffffffffff): return false
+	if not ct_lit_whole(0x4330000000000000): return false
+	return ct_lit_whole(0x7fefffffffffffff)
+
+pub fn test_ct_lit_sizing() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 128]=fixed_new()
+	let name=b"a_long_generic_function_01234567890123456789012345678901234567890123456789"
+	let size=ct_lit_argument(name:, i: 0xffffffff, edit dst: dst.as_mut_slice(), write: false)
+	if size>128 or size<as_u64(name.len) or dst[0]!=0: return false
+	if size!=ct_lit_argument(name:, i: 0xffffffff, edit dst: dst.as_mut_slice(), write: true): return false
+	if ct_literal_argument(name: b"a", i: 0, spec: b"x", literal: 2, value: b"y", edit dst: dst.as_mut_slice())!=0x300000000: return false
+	if ct_literal_argument(name: b"a", i: 0, spec: b"\xff", literal: 0, value: b"y", edit dst: dst.as_mut_slice())!=0x300000000: return false
+	return ct_literal_argument(name: b"a", i: 0, spec: b"x", literal: 1, value: b"\xff", edit dst: dst.as_mut_slice())==0x300000000

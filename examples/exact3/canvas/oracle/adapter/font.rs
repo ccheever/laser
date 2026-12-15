@@ -1,13 +1,20 @@
 use port_canvas::ffi;
+impl Default for Font {
+    fn default() -> Self {
+        let mut out = vec![0; 64];
+        let n = ffi::canvas_default_font(&mut out).unwrap();
+        unpack(out, n).unwrap()
+    }
+}
 impl Font {
     fn render(&self, families: bool) -> String {
         let mut data = vec![self.style, self.caps];
         data.extend(self.weight.to_le_bytes());
         data.extend(self.stretch.to_le_bytes());
         data.extend(self.size.to_le_bytes());
-        data.extend((self.families.len() as u32).to_le_bytes());
+        data.extend((u32::try_from(self.families.len()).expect("length exceeds u32")).to_le_bytes());
         for family in &self.families {
-            data.extend((family.len() as u32).to_le_bytes());
+            data.extend((u32::try_from(family.len()).expect("length exceeds u32")).to_le_bytes());
             data.extend(family.as_bytes());
         }
         let mut out = vec![0; data.len() * 2 + 80];
@@ -33,6 +40,9 @@ pub fn length_px(t: &str, allow_percent: bool) -> Option<f64> {
 pub fn parse(input: &str) -> Option<Font> {
     let mut out = vec![0; 5 * input.len() + 64];
     let size = ffi::canvas_parse_font(input.as_bytes(), &mut out).unwrap();
+    unpack(out, size)
+}
+fn unpack(mut out: Vec<u8>, size: u32) -> Option<Font> {
     if size == 0 {
         return None;
     }

@@ -1,0 +1,95 @@
+pub fn test_cd_beat_edges() -> bool:
+	let one=f64_to_bits(1.0)
+	let minus=f64_to_bits(0.0-1.0)
+	if cd_floor(0.0-1.25)!=0.0-2.0 or cd_floor(0.0-2.0)!=0.0-2.0: return false
+	if cd_floor(2.25)!=2.0 or cd_floor(1.0)!=1.0: return false
+	if cd_floor(4503599627370496.0)!=4503599627370496.0: return false
+	if cd_floor(0.0-4503599627370496.0)!=0.0-4503599627370496.0: return false
+	if cd_floor(1000000000000000000000000000000.0)!=1000000000000000000000000000000.0 or cd_floor(0.0-1000000000000000000000000000000.0)!=0.0-1000000000000000000000000000000.0: return false
+	if cd_beat_after(start: 0, period: one, cutoff: 0)!=one: return false
+	if cd_beat_after(start: 0, period: one, cutoff: one)!=f64_to_bits(2.0): return false
+	if cd_beat_after(start: one, period: minus, cutoff: one)!=CD_INF: return false
+	if cd_beat_after(start: 0, period: 0, cutoff: minus)!=CD_INF: return false
+	if cd_beat_after(start: 0, period: 1, cutoff: 1)!=2: return false
+	if cd_beat_after(start: CD_INF, period: 0, cutoff: 0)!=CD_INF: return false
+	return cd_beat_after(start: 0, period: CD_INF+1, cutoff: 0)==CD_INF
+
+pub fn test_cd_poll_find_due() -> bool:
+	var resources: FixedArray[u64, 3]=fixed_new()
+	resources[0]=1
+	resources[1]=1
+	if cd_poll_find(resources: resources.as_slice(), resource: 1)!=0: return false
+	if cd_poll_find(resources: resources.as_slice(), resource: 0)!=2: return false
+	if cd_poll_find(resources: resources.as_slice(), resource: 2)!=CD_NONE: return false
+	var times: FixedArray[u64, 3]=fixed_new()
+	times[0]=CD_INF
+	times[1]=CD_INF+1
+	times[2]=CD_INF
+	if cd_poll_next(times.as_slice())!=CD_NONE: return false
+	times[1]=0
+	times[2]=9223372036854775808
+	if cd_poll_next(times.as_slice())!=2: return false
+	times[1]=times[2]
+	return cd_poll_next(times.as_slice())==1
+
+pub fn test_cd_poll_failed_step() -> bool:
+	var words: FixedArray[u64, 6]=fixed_new()
+	var types: FixedArray[u32, 6]=fixed_new()
+	var dst: FixedArray[u8, 5]=fixed_new()
+	words[0]=f64_to_bits(10.0)
+	words[1]=f64_to_bits(20.0)
+	words[2]=2
+	words[3]=CD_INF
+	words[4]=f64_to_bits(3.0)
+	let t=types.as_slice()
+	if cd_poll_event(action: 1, text: b"", resource: 0, ty: 0, edit words: words.as_mut_slice(), now: 0, nominal: 0, cutoff: 0, live: false, types: t, fields: t, names: b"", edit dst: dst.as_mut_slice())!=0: return false
+	if words[2]!=3 or words[4]!=f64_to_bits(3.0) or words[1]!=f64_to_bits(20.0): return false
+	if cd_poll_event(action: 2, text: b"", resource: 0, ty: 0, edit words: words.as_mut_slice(), now: CD_INF+1, nominal: 0, cutoff: f64_to_bits(31.0), live: false, types: t, fields: t, names: b"", edit dst: dst.as_mut_slice())!=1: return false
+	return words[1]==f64_to_bits(40.0)
+
+pub fn test_cd_poll_parser_edges() -> bool:
+	let text=b"  { \"poll\" : {\"default\":-1.25e+1}, \"more\": 3 }"
+	let span=cd_section(s: text, key: b"\"poll\"")
+	if span==0 or cd_find_number(text:, key: b"\"default\"", section: span)!=f64_to_bits(0.0-12.5): return false
+	if cd_key(s: text, key: b"poll", start: 0)!=9: return false
+	if cd_key(s: text, key: b"poll", start: 10)!=CD_NONE: return false
+	if cd_section(s: b"bad:x", key: b"bad")!=0: return false
+	if cd_section(s: b"bad", key: b"bad")!=0: return false
+	if cd_section(s: b"bad : {{}", key: b"bad")!=0: return false
+	if cd_section(s: b"bad : {{}}", key: b"bad")!=((as_u64(7)<<32)|9): return false
+	if cd_colon(s: b"x", start: 0)!=CD_NONE: return false
+	if cd_skip_space(s: b" \n\t", start: 0)!=3: return false
+	if cd_skip_space(s: b" \nx", start: 0)!=2: return false
+	var entries: Arena[CdPoll]=arena_new(0)
+	if cd_from_module(text: b"\xff", resource: 0, ty: 0, edit entries:): return false
+	if cd_from_module(text:, resource: 0, ty: 0, edit entries:): return false
+	if cd_poll_index(entries:, resource: 0)!=CD_NONE: return false
+	return not cd_reschedule_poll(edit entries:, index: 0, nominal: 0, done: 0, cutoff: 0)
+
+pub fn test_cd_poll_table_edges() -> bool:
+	var rows: Arena[CdPoll]=arena_new(0)
+	var dst: FixedArray[u8, 32]=fixed_new()
+	var types: FixedArray[u32, 12]=fixed_new()
+	var fields: FixedArray[u32, 2]=fixed_new()
+	var words: FixedArray[u64, 6]=fixed_new()
+	let modtext=b"{\"poll\":{\"default\":10}}"
+	if cd_step_poll(edit entries: rows, index: 0, now: 0, nominal: 0, cutoff: 0, live: true, types: types.as_slice(), fields: fields.as_slice(), names: b"", edit dst: dst.as_mut_slice())!=0: return false
+	if cd_open_poll(text: modtext, resource: 1, ty: 0, edit entries: rows, types: types.as_slice(), fields: fields.as_slice(), names: b"", edit dst: dst.as_mut_slice())!=0: return false
+	if rows.len!=0: return false
+	types[0]=6
+	if cd_poll_event(action: 0, text: modtext, resource: 1, ty: 0, edit words: words.as_mut_slice(), now: 0, nominal: 0, cutoff: 0, live: false, types: types.as_slice(), fields: fields.as_slice(), names: b"", edit dst: dst.as_mut_slice())!=5: return false
+	if words[0]!=f64_to_bits(10.0) or words[1]!=words[0] or words[3]!=CD_INF: return false
+	if not cd_from_module(text: modtext, resource: 1, ty: 0, edit entries: rows): return false
+	if cd_poll_index(entries: rows, resource: 2)!=CD_NONE: return false
+	let due=cd_book_due(mutation: CdDue(at: words[0], tag: 4, id: 7), entries: rows)
+	if due.id!=0: return false
+	let earlier=cd_book_due(mutation: CdDue(at: f64_to_bits(5.0), tag: 5, id: 3), entries: rows)
+	if earlier.id!=3: return false
+	let other=cd_book_due(mutation: CdDue(at: words[0], tag: 1, id: 3), entries: rows)
+	if other.id!=3: return false
+	if not cd_reschedule_poll(edit entries: rows, index: 0, nominal: 0, done: f64_to_bits(31.0), cutoff: 0): return false
+	let row=rows.at(0)
+	if row.next!=f64_to_bits(40.0): return false
+	types[4]=1
+	fields[1]=1
+	return cd_poll_value(row:, types: types.as_slice(), fields: fields.as_slice(), names: b"\x07\x00\x00\x00samples", edit dst: dst.as_mut_slice())==0

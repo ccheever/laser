@@ -46,8 +46,6 @@ def install(rust, dst):
         delivery_k::transfer::del_unhex(text.as_bytes(),&mut dst).unwrap().then_some(dst)''')
     s=s.replace("if sha256_bytes(bytes) != digest", "if !delivery_k::transfer::del_hash_ok(bytes,&digest).unwrap()")
     write("lib",s+(here/"transfer.rs").read_text()+"\nmod packet;\n")
-    write("assets",read("assets").replace("if exact_trust::sha256_bytes(&bytes) != blob.sha256",
-                      "if !delivery_k::transfer::del_hash_ok(&bytes,&blob.sha256).unwrap()"))
     r=read("record")
     r=r[:r.index("pub(crate) fn write_bytes(")]+(here/"record.rs").read_text()+"\n"+r[r.index("pub(crate) fn sync_dir("):]
     r=body(r,"pub(crate) fn write_checkpoint",'''
@@ -82,22 +80,18 @@ def install(rust, dst):
     write("store",s)
     from boot import install_boot
     install_boot(body,here,read,write)
-    from collection import install_collection
-    install_collection(body,here,read,write)
+    write("directory",(here/"directory.rs").read_text())
+    write("collection",(here/"collection.rs").read_text())
     trust=dst/"trust/src"
     shutil.copytree(rust/"trust/src",trust,dirs_exist_ok=True)
     t=(trust/"lib.rs").read_text()
-    start=t.index("impl Ed25519Verifier for RingEd25519Verifier")
-    t=t[:start]+body(t[start:],"    fn verify(","delivery_k::signature::trust_ed25519(public_key,message,signature).unwrap()")
-    t=body(t,"pub fn sha256_bytes(", "let mut hash=[0;32];delivery_k::trust::trust_sha256_bytes(data,&mut hash).unwrap();hash")
-    (trust/"lib.rs").write_text(t)
     p=(trust/"parse.rs").read_text()
-    for name in ("root","targets","timestamp"):
-        p=p[:p.index("pub fn parse_"+name+"(")]+p[p.index("pub fn serialize_"+name+"("):]
-    (trust/"parse.rs").write_text(p+"\n"+(here/"trust_parse.rs").read_text())
     v=(trust/"verify.rs").read_text()
-    v=v[:v.index("fn verify_threshold(")]+(here/"trust_verify.rs").read_text()+"\n"+v[v.index("pub fn verify_update("):]
-    (trust/"verify.rs").write_text(v)
+    api=t[:t.index("mod origin;")]+t[t.index("pub const ROOT_LIMIT"):t.index("impl Ed25519Verifier")]+t[t.index("/// Freshness policy"):]
+    api+=p[p.index("#[derive"):p.index("fn malformed")]
+    api+=v[v.index("#[derive"):v.index("fn check_domain_channel")]
+    packet=(here.parent/"trust_packet.rs").read_text()
+    (trust/"lib.rs").write_text(api+packet[packet.index("fn pins"):]+(here/"trust.rs").read_text())
     write("lib",body(read("lib"),"pub fn validate_origin_url(","delivery_k::trust::trust_valid_origin_url(origin.as_bytes(),true).unwrap()"))
     from host import install_host
     install_host(body,here,read,write)
@@ -110,3 +104,9 @@ def install(rust, dst):
     write("boot",read("boot")+(here/"boot_bytes.rs").read_text())
     from files import install_files
     install_files(body,here,read,write)
+    from startup import install_startup
+    install_startup(body,here,read,write)
+    from lifecycle import install_lifecycle
+    install_lifecycle(body,here,read,write)
+    from handoff import install_handoff
+    install_handoff(body,here,read,write)

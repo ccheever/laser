@@ -1,6 +1,18 @@
 const DASH_LIMIT: u32=262144
-const DASH_EXHAUSTED: u32=1
-const DASH_TRANSITIONS: u32=2
+const DASH_EXHAUSTED: u32=2
+const DASH_TRANSITIONS: u32=1
+const DASH_INVALID: u32=3
+const DASH_NO_PIECE: u32=4
+
+// The generated Rust session accepts at most i32::MAX words per loan.
+// Check before packing any path, reserving storage or narrowing its count.
+@export_abi
+pub fn dash_fits(n: u64,verbs: bool) -> bool:
+	if verbs: return n<=(2147483647-14)/4
+	return n<=2147483647
+
+fn dash_reply_fits(n: u32) -> bool:
+	return n<=2147483645
 
 fn dash_meter(left: u64) -> DashMeter:
 	return DashMeter(left:,work: 0,visits: 0,remaining: DASH_LIMIT,error: 0)
@@ -32,6 +44,51 @@ fn dash_transition(edit m: DashMeter) -> bool:
 	m.remaining-=1
 	return true
 
-fn dash_verb(src: Slice[u32],pos: u32) -> gp_Verb:
-	let i=6+(pos-1)*7
-	return gp_Verb(tag: src[i],a: gp_read_p(src:,pos: i+1),b: gp_read_p(src:,pos: i+3),c: gp_read_p(src:,pos: i+5))
+// cp_cut gives each verb a tag and three packed pairs. The request
+// can be a tail loan from a larger context, so q[13] governs the end.
+fn dash_verb(q: Slice[u64],pos: u32) -> gp_Verb:
+	let i=14+(pos-1)*4
+	var tag: u32=6
+	if q[i]<=5: tag=as_u32(q[i])
+	return gp_Verb(tag:,a: cp_point(q[i+1]),b: cp_point(q[i+2]),c: cp_point(q[i+3]))
+
+fn dash_gap(gaps: Arena[u32],pos: u32) -> f32:
+	return f32_from_bits(gaps.at(pos-1))
+
+fn dash_path(paths: Arena[DashMeasured],pos: u32) -> DashMeasured:
+	return paths.at(pos-1)
+
+fn dash_here(chords: Arena[DashChord],pos: u32) -> DashChord:
+	return chords.at(pos-1)
+
+fn dash_current(pieces: Arena[DashPiece],w: DashWalk) -> DashPiece:
+	return pieces.at(w.piece-1)
+
+// These two positions are already paid for during construction.
+fn dash_endpoint(pieces: Arena[DashPiece],c: DashMeasured,first: bool) -> DashPiece:
+	if first: return pieces.at(c.first)
+	return pieces.at(c.past-1)
+
+// A large path arrives in whole-verb loans. Staging copies the transport
+// only. The metered walk still decides when to inspect each tag.
+fn dash_stage(q: Slice[u64],edit staged: Arena[gp_Verb]) -> bool:
+	facets no_gc, fuel
+	return dash_load_verbs(q:,limit: DASH_MAX_ITEMS,edit staged:)
+
+fn dash_load_verbs(q: Slice[u64],limit: u32,edit staged: Arena[gp_Verb]) -> bool:
+	facets no_gc, fuel
+	if q.len<14 or q[13]>as_u64((q.len-14)/4): return false
+	let n=as_u32(q[13])
+	if as_u64(staged.len)+as_u64(n)>as_u64(limit): return false
+	for i in 0..<n:
+		if not staged.push(dash_verb(q:,pos: i+1)): return false
+	return true
+
+fn dash_extent(q: Slice[u64],staged: Arena[gp_Verb]) -> bool:
+	if q.len<14: return false
+	if staged.len!=0: return q[13]==as_u64(staged.len)
+	return q[13]<=as_u64((q.len-14)/4)
+
+fn dash_authored(q: Slice[u64],staged: Arena[gp_Verb],pos: u32) -> gp_Verb:
+	if staged.len!=0: return staged.at(pos-1)
+	return dash_verb(q:,pos:)

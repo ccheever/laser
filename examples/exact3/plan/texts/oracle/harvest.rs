@@ -8,7 +8,7 @@ fn vector(op: u8, input: &[u8], expected: &[u8]) {
     stdout.write_all(&[op]).unwrap();
     for bytes in [input, expected] {
         stdout
-            .write_all(&(bytes.len() as u32).to_le_bytes())
+            .write_all(&u32::try_from(bytes.len()).unwrap().to_le_bytes())
             .unwrap();
         stdout.write_all(bytes).unwrap();
     }
@@ -17,6 +17,7 @@ fn vector(op: u8, input: &[u8], expected: &[u8]) {
 fn main() {
     strings();
     slot_edges();
+    unvalidated_tables();
     i18n::harvest();
     surface::harvest();
     for s in [
@@ -28,6 +29,18 @@ fn main() {
         "u-Hc-h23-n",
         "hc",
         "hc-h123",
+        "hc-h23-n",
+        "hc-h1",
+        "hc-h2",
+        "hc-12",
+        "hc-h22",
+        "hc-x12",
+        "hc-h13-hc-h23",
+        "-hc-h12",
+        "hc-H23-",
+        "hh-h12",
+        "ac-h12",
+        "hc-",
     ] {
         let c = hour_cycle(s).map_or(0, |s| s[1..].parse::<u8>().unwrap());
         vector(1, s.as_bytes(), &[c]);
@@ -86,6 +99,13 @@ fn strings() {
         ("{missing}", None, 8),
         ("{missing}", None, 9),
         ("literal", None, 6),
+        ("literal", None, 7),
+        ("{a}{b}", Some("x"), 0),
+        ("} {later}", Some("ok"), 10),
+        ("x{later}", Some("ok"), 0),
+        ("{early}{", Some("x"), 1),
+        ("{early}{", Some("x"), 0),
+        ("{a}", Some("x"), usize::MAX),
         ("{x}", Some(""), 0),
     ] {
         interpolation(text, v, n)
@@ -108,8 +128,45 @@ fn strings() {
         "{\u{2000}$x\u{3000}}",
         "{x}, {x}\\{",
         "{x}{.}",
+        "{#x:y,@}",
+        "{/a,b}",
+        "{x@,:y}",
+        "{x,@}",
+        "{x@,}",
+        "{x @}",
+        "{x y}",
+        "{-a}",
+        "{x-}",
+        "{a0}",
+        "{A9}",
+        "{_}",
+        "{aZz}",
+        "{A}",
+        "{Z}",
+        "{[}",
+        "{`}",
+        "{a/}",
+        "{a:}",
+        "{a@}",
+        "{x}{bad name}{ignored}",
+        "{$}",
+        "{}",
+        "\u{a0}.x {",
+        "\\",
+        "{x}\u{2007}.key",
+        "{\u{85}x\u{a0}}",
+        "{x\u{200b}}",
     ] {
         interpolation(s, None, 30);
+    }
+    // Include every Unicode White_Space code point and its immediate neighbors.
+    for code in [
+        9, 13, 32, 133, 160, 5760, 8192, 8202, 8232, 8233, 8239, 8287, 12288,
+    ] {
+        for cp in [code - 1, code, code + 1] {
+            let space = char::from_u32(cp).unwrap();
+            interpolation(&format!("{{{space}x{space}}}"), Some("ok"), 2);
+        }
     }
     let mut seed = 417u32;
     for i in 0..32 {
@@ -126,12 +183,15 @@ fn strings() {
         ("de", "en-US-u-rg-gbzzzz-hc-h23"),
         ("de", "de-DE-u-hc-h11"),
         ("de", "en-U-hc-h12"),
+        ("en-u-hc-h23", "zh-u-hc-h12"),
+        ("", "-u-hc-h23"),
+        ("x", "-u-"),
     ] {
         let mut x = input(a);
         string(&mut x, b);
         vector(5, &x, format_tag(a, b).as_bytes());
     }
-    for i in 0..12 {
+    for i in 0..16 {
         let mut b = PlanBuilder::new(0, 1);
         let ty = b.primitive(TypeKind::String);
         let c = b.constant(&Value::str("en"));
@@ -140,24 +200,41 @@ fn strings() {
         if i != 0 && i != 1 {
             b.set_locale(l)
         }
-        if i != 0 && i != 3 {
+        if i != 0 && i != 3 && i != 14 {
             b.set_format(if i == 4 { l } else { f })
         }
         if i > 0 && i != 2 {
-            b.locale("en", false, "fmt", &[("a", "base"), ("b", "hi {who}")]);
+            b.locale(
+                "en",
+                false,
+                if i == 14 { "" } else { "fmt" },
+                &[("a", "base"), ("b", "hi {who}")],
+            );
             let name = match i {
-                5 => "EN",
+                5 | 12 | 13 | 15 => "EN",
                 6 => "",
                 _ => "zh-Hant",
             };
             let texts = match i {
-                7 => vec![("a", "{")],
+                7 | 12 | 13 | 15 => vec![("a", "{")],
                 8 => vec![("b", ""), ("a", "")],
                 9 => vec![("a", ""), ("a", "")],
                 _ => vec![("a", "译")],
             };
-            b.locale(name, false, if i == 10 { "" } else { "fmt2" }, &texts);
-            b.locale("de-u-hc-h12", false, "fmt3", &[]);
+            b.locale(
+                name,
+                false,
+                if matches!(i, 10 | 13 | 14) {
+                    ""
+                } else {
+                    "fmt2"
+                },
+                &texts,
+            );
+            b.locale("de-u-hc-h12", false, if i == 14 { "" } else { "fmt3" }, &[]);
+        }
+        if i == 15 {
+            b.set_format(l);
         }
         let p = b.plan();
         let mut result = vec![];
@@ -170,7 +247,7 @@ fn strings() {
             e => panic!("{e:?}"),
         }
         vector(6, &validation(p), &result);
-        if i != 0 && i != 11 {
+        if !matches!(i, 0 | 11 | 14) {
             continue;
         }
         for locale in [
@@ -179,6 +256,16 @@ fn strings() {
             "de-u-hc-h12",
             "de-u-hc-h12 h23",
             "en H12",
+            "en h12",
+            "en h23",
+            "en ",
+            "en h23 more",
+            "ZH-HANT",
+            "zh-Hant-x-y",
+            "-",
+            "",
+            "e",
+            "zh-Han",
             "en",
             "absent",
         ] {
@@ -186,7 +273,8 @@ fn strings() {
             string(&mut x, locale);
             let idx = |name: Option<&str>| {
                 name.map_or(u32::MAX, |v| {
-                    p.locales.iter().position(|r| p.str(r.name) == v).unwrap() as u32
+                    u32::try_from(p.locales.iter().position(|r| p.str(r.name) == v).unwrap())
+                        .unwrap()
                 })
             };
             vector(7, &x, &idx(p.resolve_locale(locale)).to_le_bytes());
@@ -204,11 +292,11 @@ fn strings() {
                 out.extend(u32::MAX.to_le_bytes())
             }
             vector(9, &x, &out);
-            for key in ["a", "b", "z"] {
+            for key in ["", "a", "aa", "b", "z"] {
                 let mut y = x.clone();
                 string(&mut y, key);
                 let n = p.localized(locale, key).map_or(u32::MAX, |v| {
-                    p.texts.iter().position(|r| p.str(r.text) == v).unwrap() as u32
+                    u32::try_from(p.texts.iter().position(|r| p.str(r.text) == v).unwrap()).unwrap()
                 });
                 vector(8, &y, &n.to_le_bytes());
             }
@@ -249,5 +337,42 @@ fn slot_edges() {
             e => panic!("{e:?}"),
         }
         vector(6, &validation(&p), &result);
+    }
+}
+
+// The borrowed PlanBuilder view is observable before validation. Ask the
+// pinned library which duplicate it selects and which unsorted keys it misses.
+fn unvalidated_tables() {
+    for keys in ["cabad", "aabbb", "bbbb", "baba", "ba", "b", ""] {
+        let rows: Vec<_> = keys
+            .as_bytes()
+            .iter()
+            .enumerate()
+            .map(|(i, c)| {
+                (
+                    match c {
+                        b'a' => "a",
+                        b'b' => "b",
+                        b'c' => "c",
+                        _ => "d",
+                    },
+                    ["C", "A", "B", "A2", "D"][i],
+                )
+            })
+            .collect();
+        let mut b = PlanBuilder::new(0, 0);
+        b.locale("en", false, "", &rows);
+        let p = b.plan();
+        for locale in ["en", "absent"] {
+            for key in ["b", "a", "c", "d", "e", ""] {
+                let mut x = tables(p);
+                string(&mut x, locale);
+                string(&mut x, key);
+                let index = p.localized(locale, key).map_or(u32::MAX, |v| {
+                    u32::try_from(rows.iter().position(|r| r.1 == v).unwrap()).unwrap()
+                });
+                vector(8, &x, &index.to_le_bytes());
+            }
+        }
     }
 }

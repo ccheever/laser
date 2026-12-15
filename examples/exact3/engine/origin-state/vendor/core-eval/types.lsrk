@@ -40,3 +40,36 @@ record CeDate:
 	days: i64
 	minutes: u32
 
+record CeSize:
+	nodes: u64
+	bytes: u64
+	depth: u32
+	err: u32
+
+record CeFrame:
+	cut: u32
+	skip_mark: bool
+	resolved: bool
+	track: bool
+	aliases: u32
+	once: u32
+	head: u64
+	operand: u64
+	pc: u32
+	op: u32
+	next: u32
+	end: u32
+	sp: u32
+	base: u32
+	lp: u32
+	cp: u32
+	fuel: u64
+	depth: u32
+	detail: u32
+	limit: u32
+
+
+record CeAngle:
+	q: u32
+	hi: f64
+	lo: f64

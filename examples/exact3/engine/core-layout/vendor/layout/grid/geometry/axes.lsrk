@@ -1,0 +1,134 @@
+// The same permutation applies to lengths, optional insets and raw units.
+// Return indices in TRBL order so a caller can keep its own value type.
+fn gd_logical_edges(writing: LaWriting, axis: u32) -> LaIndexPair:
+	let mode=writing.mode
+	if axis!=0:
+		if mode==LA_WRITING_MODE_HORIZONTAL_TB: return LaIndexPair(first: 0, second: 2)
+		if mode==LA_WRITING_MODE_VERTICAL_RL or mode==LA_WRITING_MODE_SIDEWAYS_RL: return LaIndexPair(first: 1, second: 3)
+		return LaIndexPair(first: 3, second: 1)
+	let rtl=writing.direction==LA_DIRECTION_RTL
+	if mode==LA_WRITING_MODE_HORIZONTAL_TB:
+		if rtl: return LaIndexPair(first: 1, second: 3)
+		return LaIndexPair(first: 3, second: 1)
+	if rtl!=(mode==LA_WRITING_MODE_SIDEWAYS_LR): return LaIndexPair(first: 2, second: 0)
+	return LaIndexPair(first: 0, second: 2)
+
+fn gd_sides(top, right, bottom, left: i32) -> LaLayoutSides:
+	return LaLayoutSides(top:, right:, bottom:, left:)
+
+fn gd_side(s: LaLayoutSides, index: u32) -> i32:
+	if index==0: return s.top
+	if index==1: return s.right
+	if index==2: return s.bottom
+	return s.left
+
+fn gd_logical_sides(writing: LaWriting, s: LaLayoutSides, axis: u32) -> LaUnitPair:
+	let order=gd_logical_edges(writing:, axis:)
+	return LaUnitPair(first: gd_side(s:, index: order.first), second: gd_side(s:, index: order.second))
+
+fn gd_logical_size(writing: LaWriting, size: LaLayoutSize) -> LaUnitPair:
+	if writing.mode==LA_WRITING_MODE_HORIZONTAL_TB: return LaUnitPair(first: size.width, second: size.height)
+	return LaUnitPair(first: size.height, second: size.width)
+
+fn gd_physical_size(writing: LaWriting, size: LaUnitPair) -> LaLayoutSize:
+	if writing.mode==LA_WRITING_MODE_HORIZONTAL_TB: return LaLayoutSize(width: size.first, height: size.second)
+	return LaLayoutSize(width: size.second, height: size.first)
+
+fn gd_physical_offset(writing: LaWriting, parent, child: LaUnitPair, inline_pos, block_pos: i64) -> LaLayoutPoint:
+	var i=inline_pos
+	var b=block_pos
+	if writing.direction==LA_DIRECTION_RTL: i=as_i64(parent.first)-%i-%as_i64(child.first)
+	if writing.mode==LA_WRITING_MODE_VERTICAL_RL: b=as_i64(parent.second)-%b-%as_i64(child.second)
+	if writing.mode==LA_WRITING_MODE_HORIZONTAL_TB: return LaLayoutPoint(x: lu_narrow(i), y: lu_narrow(b))
+	return LaLayoutPoint(x: lu_narrow(b), y: lu_narrow(i))
+
+fn gd_low(a, b: i64) -> i64:
+	if a<b: return a
+	return b
+
+fn gd_high(a, b: i64) -> i64:
+	if a>b: return a
+	return b
+
+fn gd_union(a, b: LaLayoutRect, offset: LaLayoutPoint) -> LaLayoutRect:
+	if not la_has_scrollable_area(b): return a
+	let ax=as_i64(a.x)
+	let ay=as_i64(a.y)
+	let bx=as_i64(b.x)+as_i64(offset.x)
+	let by=as_i64(b.y)+as_i64(offset.y)
+	let x=gd_low(a: ax, b: bx)
+	let y=gd_low(a: ay, b: by)
+	let right=gd_high(a: ax+as_i64(a.width), b: bx+as_i64(b.width))
+	let bottom=gd_high(a: ay+as_i64(a.height), b: by+as_i64(b.height))
+	return LaLayoutRect(x: lu_narrow(x), y: lu_narrow(y), width: lu_narrow(right-x), height: lu_narrow(bottom-y))
+
+fn gd_border_box(size: LaLayoutSize) -> LaLayoutRect:
+	return LaLayoutRect(x: 0, y: 0, width: size.width, height: size.height)
+
+fn gd_auto_alignment(value: LaGridAlignment) -> bool:
+	return value.tag==LA_GRID_ALIGNMENT_STANDARD and value.align_self==LA_ALIGN_SELF_AUTO
+
+fn gd_item_alignment(parent, child: LaBoxStyle, axis: u32) -> GdAlignment:
+	return gd_pick_alignment(parent: parent.writing, child: child.writing, axis:, items: parent.align_items, self_align: child.align_self, justify: child.grid_item.justify_self, align: child.grid_item.align_self, justify_default: parent.grid_container.justify_items, align_default: parent.grid_container.align_items)
+
+fn gd_pick_alignment(parent, child: LaWriting, axis, items, self_align: u32, justify, align, justify_default, align_default: LaGridAlignment) -> GdAlignment:
+	var own=justify
+	var inherited=justify_default
+	var fallback=LA_ALIGN_SELF_NORMAL
+	if axis==1:
+		own=align
+		inherited=align_default
+		if gd_auto_alignment(own) and self_align!=LA_ALIGN_SELF_AUTO:
+			own=LaGridAlignment(tag: LA_GRID_ALIGNMENT_STANDARD, align_self: self_align, safe: false)
+		else:
+			fallback=gd_as_self(items)
+	if gd_auto_alignment(own): own=inherited
+	return gd_resolve_alignment(value: own, fallback:, axis:, parent:, child:)
+
+fn gd_item_geometry_offset(item: GdItemGeometry, axis: u32, child_size: i32) -> i64:
+	var origin=item.origin_inline
+	var size=item.size_inline
+	var align=item.align_inline
+	var before=item.margin_inline_start
+	var after=item.margin_inline_end
+	var margins=as_u32(item.has_margin)&3
+	if axis==1:
+		origin=item.origin_block
+		size=item.size_block
+		align=item.align_block
+		before=item.margin_block_start
+		after=item.margin_block_end
+		margins=(as_u32(item.has_margin)>>2)&3
+	if (margins&1)==0: before=0
+	if (margins&2)==0: after=0
+	let free=as_i64(size)-as_i64(child_size)-as_i64(before)-as_i64(after)
+	let start=origin+%as_i64(before)
+	if margins==0: return start+%(gd_high(a: 0, b: free)/2)
+	if margins==2: return start+%gd_high(a: 0, b: free)
+	if margins==1: return start
+	if ((as_u32(item.safe)>>axis)&1)!=0 and free<0: return start
+	if align==LA_ALIGN_SELF_END or align==LA_ALIGN_SELF_FLEX_END or align==LA_ALIGN_SELF_LAST_BASELINE: return start+%free
+	if align==LA_ALIGN_SELF_CENTER: return start+%(free/2)
+	return start
+
+// Result bits 0..31 hold the signed raw offset. Presence and last use bits 32 and 33.
+fn gd_item_geometry_baseline(item: GdItemGeometry, parent, child: LaWriting, axis: u32, size: i32, lines: LaBaselines) -> u64:
+	var align=item.align_inline
+	if axis==1: align=item.align_block
+	let last=align==LA_ALIGN_SELF_LAST_BASELINE
+	if not last and align!=LA_ALIGN_SELF_BASELINE: return 0
+	if ((as_u32(item.has_margin)>>(axis*2))&3)!=3: return 0
+	var offset=size
+	var reversed=false
+	if gd_physical_y(axis:, mode: parent.mode):
+		offset=la_baselines_horizontal(lines:, container: parent.mode, item: child.mode, height: size, last:)
+		reversed=gd_reversed(writing: parent, y: true)
+	else:
+		if not la_writing_mode_is_vertical(child.mode): return 0
+		let line=la_baselines_for_alignment(lines:, last:)
+		if line.present: offset=line.raw
+		reversed=gd_reversed(writing: parent, y: false)!=gd_reversed(writing: child, y: false)
+	if reversed: offset=lu_sub(a: size, b: offset)
+	let value=(as_u64(1)<<32)|as_u64(as_u32(offset))
+	if last!=reversed: return value|(as_u64(1)<<33)
+	return value

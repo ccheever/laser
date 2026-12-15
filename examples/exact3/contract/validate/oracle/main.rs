@@ -54,6 +54,7 @@ fn vector(
     r
 }
 fn main() {
+    lookup_vectors();
     dag_vectors(true);
     dag_vectors(false);
     let (f, mut e, mut p) = read_only_plan_with_injected_store();
@@ -84,6 +85,10 @@ fn main() {
     clean.extend([15, 40]);
     let mut cases = vec![
         clean.clone(),
+        vec![8, 1, 0, 0, 0, 40],
+        vec![1, 1, 30, 2, 0, 0, 0],
+        vec![40, 36],
+        vec![1, 1, 30, 13, 0, 0, 0, 3, 29, 14, 0, 0, 0, 4, 36, 40],
         vec![],
         vec![40],
         vec![0, 0],
@@ -116,6 +121,14 @@ fn main() {
         vec![4, 27],
         vec![9, 1, 0],
     ];
+    for opcode in [10, 11, 31, 32, 61].into_iter().chain(43..=60) {
+        cases.push(vec![opcode]);
+    }
+    for size in 0..10 {
+        let mut bytes = vec![41];
+        bytes.resize(size + 1, 0);
+        cases.push(bytes);
+    }
     let mut seed = 0x94a7u32;
     for _ in 0..12 {
         seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
@@ -150,6 +163,38 @@ fn main() {
         let ff = contract_syntax::parse(&src).unwrap();
         let ee = contract_syntax::expand(&ff).unwrap();
         vector(&ff, &ee, &p, true);
+    }
+    let span = e.root.actions[0].span;
+    for stmt in [
+        Stmt::Send {
+            target: "missing".into(),
+            source: "startActivity".into(),
+            args: vec![],
+            span,
+        },
+        Stmt::Send {
+            target: "missing".into(),
+            source: "fetch".into(),
+            args: vec![],
+            span,
+        },
+        Stmt::More {
+            target: "more".into(),
+            span,
+        },
+        Stmt::Retry {
+            target: "again".into(),
+            span,
+        },
+        Stmt::Match {
+            subject: Expr::None(span),
+            some: ("s".into(), vec![]),
+            none: vec![],
+            span,
+        },
+    ] {
+        e.root.actions[0].body = vec![stmt];
+        vector(&f, &e, &p, true);
     }
     e.root.actions.clear();
     e.root.derives.clear();
@@ -208,6 +253,13 @@ fn dag_vectors(sharing: bool) {
         Some(NodeId(0)),
         Concat(NodeId(0), NodeId(1)),
         Field(NodeId(0), 4),
+        // Different fields in the same bucket, and equal string hashes.
+        Slot(259),
+        Str("Aa".into()),
+        Str("BB".into()),
+        Str("Aa".into()),
+        List(vec![NodeId(0), NodeId(1)]),
+        List(vec![NodeId(0), NodeId(2)]),
     ] {
         let a = t.dag_node(&v);
         cmds.push(t.row(&[0, a, 0, 0]));
@@ -215,6 +267,17 @@ fn dag_vectors(sharing: bool) {
         word(&mut d, id.0);
         count = count.max(id.0 + 1);
         emit(&arena, count, &mut d);
+    }
+    if sharing {
+        let future = NodeId(count + 1);
+        for v in [Some(future), Slot(919), Some(future)] {
+            let a = t.dag_node(&v);
+            cmds.push(t.row(&[0, a, 0, 0]));
+            let id = arena.mk(v);
+            word(&mut d, id.0);
+            count = count.max(id.0 + 1);
+            emit(&arena, count, &mut d);
+        }
     }
     for cmd in [
         [1, 0, 2, 2],
@@ -243,8 +306,8 @@ fn dag_vectors(sharing: bool) {
         count = count.max(id.0 + 1);
         emit(&arena, count, &mut d);
     }
-    let base = std::collections::BTreeMap::from([(1, NodeId(0))]);
-    let yes = std::collections::BTreeMap::from([(1, NodeId(1)), (2, NodeId(2))]);
+    let base = std::collections::BTreeMap::from([(1, NodeId(0)), (2, NodeId(1))]);
+    let yes = std::collections::BTreeMap::from([(1, NodeId(1)), (2, NodeId(2)), (3, NodeId(1))]);
     let no = std::collections::BTreeMap::from([(1, NodeId(2))]);
     let cmd = [5, 0, t.writes(&base), t.writes(&yes), t.writes(&no)];
     cmds.push(t.row(&cmd));
@@ -264,9 +327,14 @@ fn dag_vectors(sharing: bool) {
         instructions: 0,
         dag_nodes: 0,
     };
-    for k in 0..6 {
+    for k in 0..11 {
+        let mut left = left.clone();
+        if (6..=8).contains(&k) {
+            left.effects
+                .push((NodeId(1), EffectObs::Command("say".into(), vec![NodeId(0)])));
+        }
         let mut right = left.clone();
-        let mut declared = std::collections::BTreeSet::from([1]);
+        let mut declared = std::collections::BTreeSet::from([1, 2]);
         match k {
             0 => right.write_allowlist_ok = false,
             1 => right.return_val = NodeId(1),
@@ -275,6 +343,15 @@ fn dag_vectors(sharing: bool) {
             4 => right
                 .effects
                 .push((NodeId(1), EffectObs::Command("say".into(), vec![NodeId(1)]))),
+            6 => right.effects[0].0 = NodeId(2),
+            7 => right.effects[0].1 = EffectObs::Command("look".into(), vec![NodeId(0)]),
+            8 => right.effects[0].1 = EffectObs::Command("say".into(), vec![NodeId(1)]),
+            9 => {
+                right.writes.remove(&2);
+            }
+            10 => {
+                right.writes.clear();
+            }
             _ => (),
         }
         let cmd = [
@@ -293,6 +370,125 @@ fn dag_vectors(sharing: bool) {
         );
         emit(&arena, count, &mut d);
     }
+    if sharing {
+        // 31*0+31 and 31*1+0 collide even though the lists differ.
+        for v in [
+            List(vec![NodeId(0), NodeId(31)]),
+            List(vec![NodeId(1), NodeId(0)]),
+        ] {
+            let a = t.dag_node(&v);
+            cmds.push(t.row(&[0, a, 0, 0]));
+            let id = arena.mk(v);
+            word(&mut d, id.0);
+            count = count.max(id.0 + 1);
+            emit(&arena, count, &mut d);
+        }
+    }
+    // Double the unshared subtree until both weight caps take effect.
+    let mut previous = NodeId(0);
+    for _ in 0..32 {
+        let v = Binary(2, previous, previous);
+        let a = t.dag_node(&v);
+        cmds.push(t.row(&[0, a, 0, 0]));
+        previous = arena.mk(v);
+        word(&mut d, previous.0);
+        count = count.max(previous.0 + 1);
+        emit(&arena, count, &mut d);
+    }
     t.cells[66] = t.list(cmds);
     record(t.finish(), d);
+}
+
+fn lookup_vectors() {
+    use exact_plan::{MutationMode, MutationsRow, ResourcesRow, SlotsId, Stdlib, TypesId};
+    let (f, mut e, mut p) = read_only_plan_with_injected_store();
+    let span = e.root.actions[0].span;
+    p.code.to_mut().clear();
+    p.code.to_mut().extend([4, 40]);
+    p.derives[0].body.len = 2;
+    p.actions[0].body.len = 2;
+    // Force lookup of all names, including the ones that use higher wire IDs.
+    for op in Stdlib::ALL {
+        e.root.derives[0].expr = Expr::Call(op.name().into(), vec![], span);
+        vector(&f, &e, &p, true);
+    }
+    p.slots.push(p.slots[0].clone());
+    p.derives.push(p.derives[0].clone());
+    let name = StrId(p.strings.len() as u32);
+    p.strings.push("wire");
+    p.mutations.push(MutationsRow {
+        name,
+        slot: SlotsId(0),
+        ty: TypesId(0),
+        refreshes: Default::default(),
+        then: None,
+        mode: MutationMode::Queue,
+    });
+    for _ in 0..2 {
+        p.resources.push(ResourcesRow {
+            name,
+            source: name,
+            args: Default::default(),
+            context: 0,
+            ty: TypesId(0),
+            initial: Default::default(),
+            initial_args: Default::default(),
+            reader: false,
+            placeholder: None,
+            placeholder_value: Default::default(),
+            each: Default::default(),
+            transient: false,
+            keep: false,
+            gate: Default::default(),
+        });
+    }
+    let value = Expr::Ident("count".into(), span);
+    e.root.actions[0].body = vec![Stmt::Refresh {
+        target: "wire".into(),
+        span,
+    }];
+    for expr in [
+        Expr::None(span),
+        value.clone(),
+        Expr::Ident("doubled".into(), span),
+        Expr::Ident("wire".into(), span),
+        Expr::Binary(
+            BinOp::Add,
+            Box::new(value.clone()),
+            Box::new(Expr::Str("x".into(), span)),
+            span,
+        ),
+        Expr::Template(
+            vec![
+                TemplatePart::Expr(value.clone()),
+                TemplatePart::Text("!".into()),
+                TemplatePart::Expr(value.clone()),
+            ],
+            span,
+        ),
+    ] {
+        e.root.derives[0].expr = expr;
+        vector(&f, &e, &p, true);
+    }
+    for source in ["fetch", "updateActivity", "endActivity"] {
+        e.root.actions[0].body = vec![Stmt::Send {
+            target: "wire".into(),
+            source: source.into(),
+            args: vec![value.clone(), Expr::None(span)],
+            span,
+        }];
+        vector(&f, &e, &p, true);
+    }
+    let command = Stmt::Command {
+        name: "send".into(),
+        args: vec![value.clone(), value.clone()],
+        span,
+    };
+    e.root.actions[0].body = vec![Stmt::If {
+        cond: value,
+        then: vec![],
+        otherwise: vec![command],
+        span,
+    }];
+    vector(&f, &e, &p, true);
 }

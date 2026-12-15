@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+compare.lsrk	4	1	or	and	refused	14	if row.len<14 or result.len<3 or row[13]==0: return false
+compare.lsrk	4	1	<	<=	refused	13	if row.len<14 or result.len<3 or row[13]==0: return false
+compare.lsrk	4	1	row.len<14 or result.len<3 or row[13]==0	true	refused	11	if row.len<14 or result.len<3 or row[13]==0: return false
+compare.lsrk	4	1	row.len<14 or result.len<3 or row[13]==0	false	refused	8	if row.len<14 or result.len<3 or row[13]==0: return false
+compare.lsrk	4	1	false	true	refused	6	if row.len<14 or result.len<3 or row[13]==0: return false
+compare.lsrk	7	1	and	or	refused	14	result[2]=la_obs_flag(row[13]==marked and row[4]==serial)
+compare.lsrk	7	1	==	!=	refused	12	result[2]=la_obs_flag(row[13]==marked and row[4]==serial)
+compare.lsrk	8	1	true	false	refused	10	return true
+compare.lsrk	16	1	<	<=	refused	11	if c.len<7: return 3
+compare.lsrk	18	1	or	and	refused	14	if row.len<74 or row[0]==0 or row[8]!=0 or not lineage:
+compare.lsrk	18	1	row.len<74 or row[0]==0 or row[8]!=0 or not lineage	false	refused	14	if row.len<74 or row[0]==0 or row[8]!=0 or not lineage:
+compare.lsrk	18	1	==	!=	refused	11	if row.len<74 or row[0]==0 or row[8]!=0 or not lineage:
+compare.lsrk	18	1	!=	==	refused	10	if row.len<74 or row[0]==0 or row[8]!=0 or not lineage:
+compare.lsrk	18	1	row.len<74 or row[0]==0 or row[8]!=0 or not lineage	true	refused	7	if row.len<74 or row[0]==0 or row[8]!=0 or not lineage:
+compare.lsrk	21	1	>	>=	refused	9	if row[10]>6 or c[0]>row[10]: return 3
+compare.lsrk	21	1	>	>=	refused	8	if row[10]>6 or c[0]>row[10]: return 3
+compare.lsrk	21	1	or	and	refused	8	if row[10]>6 or c[0]>row[10]: return 3
+compare.lsrk	21	1	row[10]>6 or c[0]>row[10]	false	refused	5	if row[10]>6 or c[0]>row[10]: return 3
+compare.lsrk	22	1	==	!=	refused	13	if reply==3: return 3
+compare.lsrk	22	1	reply==3	true	refused	6	if reply==3: return 3
+compare.lsrk	23	1	==	!=	refused	9	if reply==4: return 4
+compare.lsrk	23	1	reply==4	true	refused	10	if reply==4: return 4
+compare.lsrk	23	1	reply==4	false	refused	7	if reply==4: return 4
+compare.lsrk	24	1	!=	==	refused	11	if reply!=0:
+compare.lsrk	24	1	reply!=0	true	refused	5	if reply!=0:
+compare.lsrk	25	1	>=	>	refused	6	if c[0]>=row[10]: return 3
+compare.lsrk	25	1	c[0]>=row[10]	true	refused	6	if c[0]>=row[10]: return 3
+compare.lsrk	26	1	c[3]==2	true	refused	6	if c[3]==2:
+compare.lsrk	26	1	c[3]==2	false	refused	7	if c[3]==2:
+compare.lsrk	27	1	reply!=2 or value!=c[5]	true	refused	12	if reply!=2 or value!=c[5]: return 2
+compare.lsrk	29	1	reply!=1	false	refused	5	if reply!=1: return 2
+compare.lsrk	29	1	reply!=1	true	refused	5	if reply!=1: return 2
+compare.lsrk	31	1	not equal_summary	false	refused	11	if not equal_summary: return 2
+compare.lsrk	33	1	c[0]==row[10]	true	refused	11	if c[0]==row[10]: return 0
+compare.lsrk	33	1	==	!=	refused	6	if c[0]==row[10]: return 0
+compare.lsrk	49	1	==	!=	refused	9	if op==2:
+compare.lsrk	49	1	op==2	false	refused	9	if op==2:
+compare.lsrk	49	1	op==2	true	refused	6	if op==2:
+compare.lsrk	54	1	op==3	true	refused	11	else if op==3:
+compare.lsrk	54	1	==	!=	refused	12	else if op==3:

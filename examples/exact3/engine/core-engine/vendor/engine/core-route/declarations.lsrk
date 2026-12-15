@@ -1,0 +1,183 @@
+// The trusted plan projection starts after the location header. All
+// names have explicit byte lengths, including query names with commas.
+const CR_NONE: u32=4294967295
+fn cr_field(p: Slice[u32], ty: u32, name: Slice[u8]) -> u32:
+  if ty>=(p[34]-p[33])/5: return CR_NONE
+  let t=p[33]+5*ty
+  let n=p[t+4]
+  for i in 0..<n:
+    let f=p[34]+2*(p[t+3]+i)
+    if loc_is(a: p, s: p[f], b: name): return p[f+1]
+  return CR_NONE
+
+fn cr_elem(p: Slice[u32], ty: u32) -> u32:
+  if ty>=(p[34]-p[33])/5: return CR_NONE
+  return p[p[33]+ty*5+2]
+
+fn cr_params(p: Slice[u32], edit a: Slice[u32]) -> u32:
+  let tabs=cr_field(p:, ty: p[32], name: b"tabs")
+  let stack=cr_field(p:, ty: cr_elem(p:, ty: tabs), name: b"stack")
+  let params=cr_field(p:, ty: cr_elem(p:, ty: stack), name: b"params")
+  if params==CR_NONE: return loc_undeclared(edit a:)
+  let xs=loc_list(edit a:)
+  let t=p[33]+5*params
+  let n=p[t+4]
+  for i in 0..<n:
+    let f=p[34]+2*(p[t+3]+i)
+    let _=loc_push(edit a:, xs:, k: p[f], v: 0)
+  return xs
+
+fn cr_kind(k: u32) -> u32:
+  if k==1: return 3
+  if k==2: return 4
+  if k==3: return 2
+  if k==4: return 5
+  return 0
+
+fn cr_defs(p: Slice[u32], index: u32, edit a: Slice[u32]) -> u32:
+  let defs=loc_list(edit a:)
+  let n=(p[37]-p[36])/7
+  for i in 0..<n:
+    let t=p[36]+7*i
+    if p[t]!=index: continue
+    let variants=loc_csv(edit a:, s: p[t+3])
+    var def=p[t+6]
+    if loc_len(a: p, s: def)==0: def=0
+    let _=loc_param(edit a:, defs:, name: p[t+1], kind: cr_kind(p[t+2]), required: p[t+4], variants:, identity: p[t+5]&1, default_value: def)
+  return defs
+
+fn cr_policy(p: Slice[u32], index: u32) -> u32:
+  var policy: u32=0
+  let n=(p[40]-p[39])/2
+  for i in 0..<n:
+    let j=p[39]+2*i
+    if p[j]==index: policy=loc_policy(p[j+1])
+  return policy
+
+fn cr_routes(p: Slice[u32], patterns: bool, edit a: Slice[u32]) -> u32:
+  let rows=loc_list(edit a:)
+  let count=(p[36]-p[35])/9
+  if patterns:
+    let params=(p[37]-p[36])/7
+    for j in 0..<params:
+      if p[p[36]+7*j]>=count: return loc_undeclared(edit a:)
+  for i in 0..<count:
+    let r=p[35]+9*i
+    if patterns and (p[r+4]!=0 or loc_is(a: p, s: p[r+6], b: b"@static")): continue
+    let row=loc_alloc(edit a:, n: 14)
+    let defs=cr_defs(p:, index: i, edit a:)
+    let parts=loc_pattern_parts(edit a:, s: p[r+1])
+    if loc_failed(a): return 0
+    a[row]=p[r]
+    a[row+1]=p[r+1]
+    a[row+2]=defs
+    a[row+10]=parts
+    if p[r+2]!=CR_NONE:
+      let parent=loc_decimal(edit a:, n: as_u64(p[r+2]), signed: false)
+      a[row+7]=parent
+    if p[r+3]!=0:
+      let tab=loc_lit(edit a:, b: b"T")
+      a[row+11]=tab
+    if p[r+4]!=0:
+      let nf=loc_lit(edit a:, b: b"N")
+      a[row+11]=nf
+    a[row+12]=cr_policy(p:, index: i)
+    let pages=p[r+5]
+    if pages!=0:
+      let xs=loc_list(edit a:)
+      let size=p[pages]
+      for j in 0..<size:
+        let _=loc_push(edit a:, xs:, k: p[pages+1+j], v: 0)
+      a[row+9]=xs
+      a[9]=1
+    let _=loc_push(edit a:, xs: rows, k: p[r], v: row)
+  return rows
+
+fn cr_map(p: Slice[u32], s: u32, edit a: Slice[u32]) -> u32:
+  let n=loc_len(a: p, s:)
+  let dst=loc_buf(edit a:, n:)
+  var start: u32=0
+  while start<n:
+    let end=loc_find(a: p, s:, start:, c: 44)
+    let eq=loc_find(a: p, s:, start:, c: 61)
+    if eq<end:
+      if loc_len(a:, s: dst)>0:
+        let _=loc_add(edit a:, s: dst, c: 44)
+      for i in start..<end:
+        var c=loc_byte(a: p, s:, i:)
+        if i==eq: c=58
+        let _=loc_add(edit a:, s: dst, c:)
+    start=end+1
+  return dst
+
+fn cr_redirects(p: Slice[u32], edit a: Slice[u32]) -> u32:
+  let redirects=loc_list(edit a:)
+  let n=(p[39]-p[38])/4
+  let count=(p[36]-p[35])/9
+  for i in 0..<n:
+    let at=p[38]+4*i
+    if p[at]>=count: continue
+    let row=loc_list(edit a:)
+    let _=loc_push(edit a:, xs: row, k: 0, v: 0)
+    let _=loc_push(edit a:, xs: row, k: p[at+1], v: 0)
+    let _=loc_push(edit a:, xs: row, k: p[p[35]+9*p[at]], v: 0)
+    let mapping=cr_map(p:, s: p[at+2], edit a:)
+    let _=loc_push(edit a:, xs: row, k: mapping, v: 0)
+    let status=loc_decimal(edit a:, n: as_u64(p[at+3]&65535), signed: false)
+    let _=loc_push(edit a:, xs: row, k: status, v: 0)
+    let _=loc_push(edit a:, xs: redirects, k: p[at+1], v: row)
+  return redirects
+
+// Modes: strict, web, table validation, pattern check, automatic entity,
+// forced reuse, forced no-reuse, redirect with raw fallback.
+fn cr_resolve(plan: Slice[u32], raw: Slice[u8], mode: u32, origin: Slice[u8], edit a: Slice[u32]) -> u32:
+  if a.len<32 or plan.len<48: return 0
+  for i in 0..<32: a[i]=0
+  if a.len<plan.len:
+    a[1]=1
+    return 0
+  for i in 32..<plan.len: a[i]=plan[i]
+  a[0]=plan.len
+  if mode==6: return 0
+  var s=loc_lit(edit a:, b: raw)
+  if not loc_valid(a:, s:): return loc_error(edit a:, code: 4, detail: b"input", fix: b"encode valid UTF-8 text")
+  if mode==7 and plan[38]==plan[39]: return s
+  let queries=loc_list(edit a:)
+  let lo=plan[37]
+  let hi=plan[38]
+  for i in lo..<hi:
+    let _=loc_push(edit a:, xs: queries, k: plan[i], v: 0)
+  a[15]=queries
+  if mode==1:
+    s=loc_web_entry_query(edit a:, s:, declared: queries)
+    if loc_failed(a): return 0
+  if mode==3:
+    let candidates=cr_routes(p: plan, patterns: true, edit a:)
+    if loc_failed(a): return 0
+    return loc_check_patterns(edit a:, rows: candidates, static_check: false)
+  let params=cr_params(p: plan, edit a:)
+  if loc_failed(a): return 0
+  a[11]=1
+  a[14]=params
+  let rows=cr_routes(p: plan, patterns: false, edit a:)
+  if loc_failed(a): return 0
+  let _=loc_declared(edit a:, rows:)
+  if loc_check_table(edit a:)==0: return 0
+  let redirects=cr_redirects(p: plan, edit a:)
+  a[6]=redirects
+  if loc_check_redirects(edit a:, checked: true)==0: return 0
+  if mode==2: return loc_buf(edit a:, n: 0)
+  if mode==4 or mode==5:
+    let base=loc_lit(edit a:, b: origin)
+    var policy: u32=4
+    if mode==5: policy=1
+    return loc_entity(edit a:, s:, origin: base, override_policy: policy)
+  return loc_canonical(edit a:, s:, frag: true, legacy: false)
+
+@export_abi
+pub fn cr_canonical(plan: Slice[u32], raw: Slice[u8], mode: u32, origin: Slice[u8], edit a: Slice[u32]) -> u32:
+  let result=cr_resolve(plan:, raw:, mode:, origin:, edit a:)
+  if mode==7 and a.len>=32 and a[1]==0 and a[2]!=0:
+    let _=loc_reset_error(edit a:)
+    return loc_lit(edit a:, b: raw)
+  return result

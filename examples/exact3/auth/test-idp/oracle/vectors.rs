@@ -116,7 +116,12 @@ impl Trace {
             expired_token: f & 32 != 0,
             token_in_subject: f & 64 != 0,
             reject_bearer: f & 128 != 0,
-            ..Default::default()
+            token_status: (f & 512 != 0).then_some(if f & 2048 != 0 {
+                "302 Found"
+            } else {
+                "429 Slow"
+            }),
+            token_body: (f & 1024 != 0).then_some("chosen"),
         };
         let response = self.owner.respond(
             wire::Request {
@@ -153,12 +158,19 @@ impl Trace {
                         );
                     }
                 }
-                (u32::from(ty.starts_with("text/html")), s)
+                (
+                    if status == 429 {
+                        3
+                    } else {
+                        u32::from(ty.starts_with("text/html"))
+                    },
+                    s,
+                )
             }
         };
         let expected = self.normalize(&text);
-        let flags = f + if form.is_some() { 256 } else { 0 };
-        println!("\tif id_respond(edit m: m.as_mut_slice(), edit d: d.as_mut_slice(), edit outbuf: outbuf.as_mut_slice(), edit saved: saved.as_mut_slice(), cfg:, method: b\"{method}\", target: {}, bearer: {}, form: {}, random: {}, status: b\"\", body: b\"\", flags: {flags}, now: {})!={}: return false",lit(target.as_bytes()),lit(self.normalize(bearer).as_bytes()),lit(self.normalize(form.unwrap_or_default()).as_bytes()),lit(&entropy),self.id,expected.len());
+        let flags = (f & 2047) + if form.is_some() { 256 } else { 0 };
+        println!("\tif id_respond(edit m: m.as_mut_slice(), edit d: d.as_mut_slice(), edit outbuf: outbuf.as_mut_slice(), edit saved: saved.as_mut_slice(), cfg:, method: b\"{method}\", target: {}, bearer: {}, form: {}, random: {}, status: {}, body: {}, flags: {flags}, now: {})!={}: return false",lit(target.as_bytes()),lit(self.normalize(bearer).as_bytes()),lit(self.normalize(form.unwrap_or_default()).as_bytes()),lit(&entropy),lit(fault.token_status.unwrap_or("").as_bytes()),lit(fault.token_body.unwrap_or("").as_bytes()),self.id,expected.len());
         println!("\tif m[15]!={status} or m[16]!={kind} or m[2]!={} or m[18]!={} or not outbuf.as_slice().eq_at(0, {}): return false",self.owner.refreshes(),self.owner.served().len(),lit(expected.as_bytes()));
         (status, text)
     }
@@ -201,7 +213,16 @@ impl Trace {
     }
     fn end(&mut self) {
         self.get("/fixture/log");
-        println!("\treturn true");
+        let mut journal = Vec::new();
+        for served in self.owner.served() {
+            journal.extend(u64::from(served.status).to_le_bytes());
+            for field in [&served.method, &served.path] {
+                journal.extend(u32::try_from(field.len()).unwrap().to_le_bytes());
+                journal.extend(field.as_bytes());
+            }
+        }
+        println!("\tif id_snapshot(m: m.as_slice(), d: d.as_slice(), kind: 4, edit dst: outbuf.as_mut_slice())!={}: return false",journal.len());
+        println!("\treturn outbuf.as_slice().eq_at(0,{})", lit(&journal));
     }
 }
 include!(concat!(env!("K_WORK"), "/inputs.rs"));
@@ -451,6 +472,78 @@ fn traces() {
         }
         t.end();
     }
+    let mut t = Trace::new(21, Default::default(), 0);
+    t.authorize(CALLBACK, Some("unknown"));
+    t.authorize(CALLBACK, Some(""));
+    t.flags = 4;
+    t.authorize(CALLBACK, Some("unknown"));
+    t.authorize("notes:/x?error=a", Some("alice"));
+    t.flags = 0;
+    let code = t.code(CALLBACK, Some("alice"));
+    t.flags = 512 | 1024 | 8 | 16;
+    t.step("POST", "/oauth/token", None, "");
+    t.step("POST", "/oauth/token", Some("x=a&x=b"), "");
+    t.redeem(&code, CLIENT, CALLBACK, VERIFIER);
+    t.flags = 512;
+    t.post(&[("grant_type", "bad")]);
+    t.flags = 512 | 1024 | 2048;
+    t.redeem(&code, CLIENT, CALLBACK, VERIFIER);
+    t.flags = 0;
+    let token = t.redeem(&code, CLIENT, CALLBACK, VERIFIER);
+    let refresh = value(&token, "refresh_token");
+    t.flags = 8 | 16;
+    t.rotate(&refresh);
+    t.flags = 16;
+    t.rotate(&refresh);
+    t.flags = 0;
+    t.post(&[
+        ("grant_type", "refresh_token"),
+        ("client_id", "mismatch"),
+        ("refresh_token", &refresh),
+    ]);
+    t.post(&[("grant_type", "refresh_token"), ("refresh_token", &refresh)]);
+    t.end();
+    let mut t = Trace::new(22, Default::default(), 0);
+    for uri in [
+        "notes://[1:2:3:4:5:6:7:8]/",
+        "notes://[::]/",
+        "notes://[1:2:3:4:5:6:7:8:9]/",
+        "notes://[abcd:0:0:0:f:ff:ff:0]/",
+        "notes://[::ffff:192.0.2.255]/",
+        "notes://[::ffff:192.0.2.256]/",
+        "notes://[::ffff:192.0.2.01]/",
+        "notes://[::ffff:192.0.2]/",
+        "notes://[::ffff:192.0.2.a]/",
+        "notes://[:::]/",
+        "notes://host:65535",
+        "notes://host:99999",
+        "notes:/./a/..",
+        "notes:/b/..//x",
+        "NOTES:one?x=1&iss=y",
+        "notes:/a?error=y",
+        "notes:/a?is%73=",
+    ] {
+        t.authorize(uri, Some("bob"));
+    }
+    t.end();
+    let mut t = Trace::new(23, Default::default(), 0);
+    t.authorize("http://127.0.0.1./cb", Some("alice"));
+    t.authorize("notes://lo gin/cb", Some("alice"));
+    t.authorize("notes:/cb?x", Some("alice"));
+    t.end();
+    for (i,host) in ["127.0.0.1", "127.0.0.1.", "127.0.0.1%2e", "127.0.0.1。", "127.0.0.1．", "127.0.0.1｡", "127.0.0.1..", "127.0.0.10", "127.0.0.1%00", "127.1", "localhost", "LOCALHOST", "localhost.", "localhost%2e", "[::1]", "[0:0::1]", "[::1].", "127.0.0.1%EF%BC%8E", "127.0.0.1%EF%BB%BF"].into_iter().enumerate() {
+        let mut t=Trace::new(24+i, Default::default(),0);
+        for suffix in ["/cb", ":80/cb?x", ":31415", ":65535/a/../b", ":65536/", "/cb?state=bad"] {
+            t.authorize(&format!("http://{host}{suffix}"),Some("alice"));
+        }
+        t.end();
+    }
+    for (i,seconds) in [18446744073,18446744074,1<<62].into_iter().enumerate(){
+        let mut t=Trace::new(43+i,IdpConfig {access_ttl:Some(Duration::from_secs(seconds)),..Default::default()},0);
+        let c=t.code(CALLBACK,Some("alice"));
+        t.redeem(&c,CLIENT,CALLBACK,VERIFIER);
+        t.end();
+    }
 }
 
 fn streams() -> (std::net::TcpStream, std::net::TcpStream) {
@@ -472,6 +565,18 @@ fn wire_cases() {
         "GET / HTTP/1.2\r\n\r\n".into(),
         "GET / HTTP/1.1\r\nInvalid Name: x\r\n\r\n".into(),
     ];
+    for req in [
+        "\r\nPOST /x HTTP/1.0\r\nContent-Length: \u{a0}+3\u{3000}\r\nContent-Type: \u{a0}application/x-www-form-urlencoded\u{a0}; x\r\nAuthorization:\tBearer abc\t\r\nAuthorization: Bearer abcdef\r\n\r\nk=v",
+        "POST / HTTP/1.1\r\nContent-Length: -1\r\n\r\n",
+        "GET / HTTP/1.1\r\nX: a\x7f\r\n\r\n",
+        "GET / HTTP/1.1\r\n:X\r\n\r\n",
+        "GET / HTTP/1.1\r\nX: a\rz\r\n\r\n",
+        "GET / HTTP/1.1\r\nAuthorization: Basic xy\r\nAuthorization: Bearer abc\r\n\r\n",
+        "GET / HTTP/1.1\r\nContent-Type: text/plain\r\nContent-Type: application/x-www-form-urlencoded\r\n\r\n",
+        "GET / HTTP/1.1\r\nContent-Length: 1\r\nTransfer-Encoding: chunked\r\n\r\nx",
+        "GET /\x7f HTTP/1.1\r\n\r\n","GET  HTTP/1.1\r\n\r\n","G@T / HTTP/1.1\r\n\r\n",
+        "GET / HTTP/1.1z\r\n\r\n","GET / HTTP/1.1\r\nHost: x\r\n\r\n"
+    ] { requests.push(req.into()); }
     for count in [32, 33] {
         requests.push(format!(
             "GET / HTTP/1.1\r\n{}\r\n",
@@ -502,6 +607,8 @@ fn wire_cases() {
                         data.len(),
                         lit(&data)
                     );
+                } else if index == 4 {
+                    println!("\tif ix[4]!=ix[5]: return false")
                 }
             }
             println!("\treturn true")

@@ -1,0 +1,174 @@
+// Strict bounds keep a job cut from returning the cursor itself.
+@export_abi
+pub fn col_nearer(at, cut, other: Slice[u8], forward: bool) -> bool:
+	let a=base_compare(a: at, b: cut)
+	let b=base_compare(a: cut, b: other)
+	if forward: return a<0 and b<0
+	return a>0 and b>0
+
+// Refuse non-finite velocity before opening a collection. Identity and
+// prefix checks precede primary and position projection.
+@export_abi
+pub fn col_reader_velocity(bits: u64) -> bool:
+	return ((bits>>52)&2047)!=2047
+
+@export_abi
+pub fn col_reader_anchor(id,target: u32,same,prefix: bool) -> bool:
+	return id==target and same and prefix
+
+// Scan words are phase, direction, limit, count, generation, cursor
+// length, lower and upper lengths, request limit, byte frontier, emit
+// offset and family length. Staged positions are length-prefixed and
+// retain the generation observed before the range request.
+@export_abi
+pub fn col_scan_begin(edit h: Slice[u64],forward: bool,limit: u32,at: Slice[u8],edit cursor: Slice[u8]) -> bool:
+	if h.len<12 or not col_copy(edit dst: cursor,at: 0,src: at): return false
+	for i in 0..<12:
+		h[i]=0
+	h[1]=as_u64(forward)
+	h[2]=as_u64(limit)
+	h[5]=as_u64(at.len)
+	return true
+
+fn col_scan_bounds(edit h: Slice[u64],prefix,lo,hi: Slice[u8],points: bool,edit a: Slice[u8],edit b: Slice[u8]) -> u32:
+	h[6]=as_u64(col_mark_key(prefix:,cut: lo,version: 18446744073709551615,numbered: points and h[1]!=0,edit dst: a))
+	h[7]=as_u64(col_mark_key(prefix:,cut: hi,version: 0,numbered: false,edit dst: b))
+	if h[6]==0 or h[7]==0: return 7
+	h[11]=as_u64(prefix.len)
+	if points:
+		h[8]=1
+		h[0]=3
+	else:
+		h[8]=h[2]-h[3]
+		h[0]=4
+	return as_u32(h[0])
+
+fn col_scan_order(edit h: Slice[u64],id: u32,prefix,cursor,next: Slice[u8],edit a: Slice[u8],edit b: Slice[u8]) -> u32:
+	var key: FixedArray[u8,1024]=fixed_new()
+	let n=col_order_prefix(id:,prefix:,generation: h[4],edit dst: key.as_mut_slice())
+	if n==0: return 7
+	let family=key.as_slice().take(n)
+	if h[1]!=0: return col_scan_bounds(edit h:,prefix: family,lo: cursor,hi: next,points: false,edit a:,edit b:)
+	return col_scan_bounds(edit h:,prefix: family,lo: next,hi: cursor,points: false,edit a:,edit b:)
+
+// 1 asks coverage, 2 asks the job index, 3 scans change points,
+// 4 scans order keys. Terminals are end (0), full (5), gap (6),
+// malformed (7). A gap never consumes a position.
+@export_abi
+pub fn col_scan_step(edit h: Slice[u64],edit cursor: Slice[u8],id: u32,prefix,lo,hi,next: Slice[u8],loaded: bool,generation: u64,edit a: Slice[u8],edit b: Slice[u8]) -> u32:
+	if h.len<12 or h[5]>as_u64(cursor.len): return 7
+	if h[0]==4:
+		if h[2]==h[3]: return 5
+		if not col_copy(edit dst: cursor,at: 0,src: next): return 7
+		h[5]=as_u64(next.len)
+		h[0]=0
+	let at=cursor.take(as_u32(h[5]))
+	if h[0]==0:
+		if h[1]!=0:
+			if col_eq(a: at,b: hi): return 0
+		else if col_eq(a: at,b: lo): return 0
+		h[0]=1
+		return 1
+	if h[0]==1:
+		if not loaded: return 6
+		h[4]=generation
+		h[0]=2
+		return 2
+	if h[0]==2:
+		var tmp: FixedArray[u8,1024]=fixed_new()
+		let n=col_cut_prefix(id:,prefix:,edit dst: tmp.as_mut_slice())
+		if n==0: return 7
+		let family=tmp.as_slice().take(n)
+		if h[1]!=0: return col_scan_bounds(edit h:,prefix: family,lo: at,hi: next,points: true,edit a:,edit b:)
+		return col_scan_bounds(edit h:,prefix: family,lo: next,hi: at,points: true,edit a:,edit b:)
+	if h[0]!=3: return 7
+	return col_scan_order(edit h:,id:,prefix:,cursor: at,next:,edit a:,edit b:)
+
+@export_abi
+pub fn col_scan_point(h: Slice[u64],key: Slice[u8]) -> u32:
+	if h.len<12 or h[11]+8>=as_u64(key.len): return 0
+	return key.len-8
+
+@export_abi
+pub fn col_scan_store(edit h: Slice[u64],edit data: Slice[u8],key: Slice[u8]) -> u32:
+	if h.len<12 or h[11]>as_u64(key.len) or h[3]>=h[2]: return 0
+	let suffix=key.tail(as_u32(h[11]))
+	if h[9]+12+as_u64(suffix.len)>as_u64(data.len): return 2
+	let n=col_vector(src: suffix,at: as_u32(h[9]),edit dst: data)
+	let ok=col_be64(edit dst: data,at: n,value: h[4])
+	h[9]=as_u64(n+8)
+	h[3]+=1
+	return 1
+
+@export_abi
+pub fn col_scan_emit(edit h: Slice[u64],data: Slice[u8],edit value: Slice[u64]) -> bool:
+	if h.len<12 or value.len<3 or h[10]>=h[9]: return false
+	let at=as_u32(h[10])
+	let n=col_u32(src: data,at:)
+	value[0]=as_u64(at+4)
+	value[1]=as_u64(n)
+	value[2]=col_u64(src: data,at: at+4+n)
+	h[10]+=12+as_u64(n)
+	return true
+
+@export_abi
+pub fn col_scan_gap(ticket: bool) -> u32:
+	if ticket: return 2
+	return 3
+
+// Restore an apart value from the commit or a matching held summary.
+// 0 requests a gather, 1 returns the completed primary, 2 is damaged,
+// and 13 repeats the projection with a larger loan.
+@export_abi
+pub fn col_patch_complete(spec: Slice[u32],record,field: Slice[u8],present: bool,old: Slice[u64],bytes: Slice[u8],edit h: Slice[u64]) -> u32:
+	if not ca_init(edit h:): return CA_FULL
+	let c=col_one_collection(edit h:,spec:)
+	if c==0: return CA_FULL
+	let marked=ca_marked(h:,c:)
+	let status=col_primary_append(src: record,marked:,edit h:)
+	if status==CA_FULL: return CA_FULL
+	if status!=0: return 2
+	if not marked: return 1
+	let root=as_u32(h[5])
+	let puts=ca_vec(edit h:,n: 1)
+	if puts==0: return CA_FULL
+	if present:
+		let part=ca_bytes(edit h:,s: field)
+		if part==0: return CA_FULL
+		h[puts+1]=as_u64(part)
+	else:
+		h[puts+1]=0
+	var body: u32=0
+	var held: u32=0
+	if old.len!=0:
+		let r=col_primary_inputs(edit h:,meta: old,bytes:,only_row: false)
+		if r==0: return CA_FULL
+		body=as_u32(h[r])
+		held=as_u32(h[r+5])
+	let code=ca_complete(edit h:,c:,body: as_u32(h[root]),sums: as_u32(h[root+5]),puts:,old: body,held:)
+	if h[1]==as_u64(CA_FULL): return CA_FULL
+	return code
+
+// Record the row completion chosen for each pending key. 1 means
+// delete, 2 keeps a ready body and 3 asks a gather in input order.
+@export_abi
+pub fn col_patch_choice(deleted,ready: bool) -> u32:
+	if deleted: return 1
+	if ready: return 2
+	return 3
+
+@export_abi
+pub fn col_patch_inside(lo,hi,position: Slice[u8]) -> bool:
+	return base_compare(a: lo,b: position)<0 and base_compare(a: position,b: hi)<0
+
+@export_abi
+pub fn col_gather_keep(present: bool,held,wanted: u64) -> bool:
+	return present and held==wanted
+
+@export_abi
+pub fn col_gather_check(wanted,actual: u64,expected,position: Slice[u8]) -> bool:
+	return wanted==actual and col_eq(a: expected,b: position)
+
+@export_abi
+pub fn col_gather_size(keys,values: u32) -> bool:
+	return keys==values

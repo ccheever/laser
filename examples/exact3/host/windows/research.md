@@ -12,17 +12,88 @@ Baseline workload chosen before measurement is a clean Tick on a booted
 and already presented tally, counting successful returns and alternating
 the order of equal sized batches. Include call cost and record process RSS.
 
-All 53 traces passed, plus two private protocol tests. The 55 exports
-also ran under Node. Nine edits failed. The four original tests link
-against generated bindings. The adapter retains the Rust enum and holds
-the pending Painted value and control iterator position between requests.
-The original host owns frame allocation and callbacks. K has scalar state
-only. A stroke leaving the window and two revisions back to back have
-synthetic protocol coverage. The startup branches have no Windows oracle.
-No downstream exists to qualify rung 3.
+All 53 dispatch traces, seven startup traces and two private protocol
+checks passed on all three K arms and Node. Fourteen mutations failed.
+The four original tests link against generated bindings. The adapter
+retains the Rust enum and holds the pending Painted value and control
+iterator position between requests. The original host owns frame
+allocation and callbacks. K has scalar state only. A stroke leaving the
+window and two revisions back to back have synthetic protocol coverage.
 
-In oracle/bench.txt, eight 200,000-call batches took 1.95–2.42 ms in K
-including adapter versus 0.70–0.73 ms in Rust. Both use the same test
+The process comparison adds missing and excess arguments, read and
+decode errors, launch success and launch refusal, and the Linux stub.
+Host paths and I/O errors are Linux observations. The launch responses
+are simulated. No Win32 library, callback, timer or paint behavior was
+tested. There is no dependent for rung 3. No available exact-linux K
+provider or K plan decoder accepts this live host or decoded Plan.
+The K programs do not inspect their layouts. The editable constant
+is checked against the Rust provider during integration. There are no
+shared K records here for the native record import update.
+
+The earlier eight 200,000-call batches took 2.08–3.61 ms in K
+including adapter versus 0.80–1.03 ms in Rust. Both use the same test
 process and host, with opt-level 3 on exact-windows and release K.
-Peak RSS was 44,900 KiB for the combined process. This does not isolate
+Peak RSS was 44,452 KiB for the combined process. This does not isolate
 memory by arm or measure painting. Keep the shipping Rust.
+
+## Compiler update 2
+
+The joined declaration scan found no collisions, and the compiler
+accepted all call sites. There is no eq_at, i64 slice, arena, f32
+literal arithmetic or large local buffer here. The largest fixed local
+in a replay is 512 bytes. The compiler pin exported by the run environment
+and the version printed by rustc now enter evidence at run time.
+
+The first independent sample refused 39/40 dispatch and 32/40 startup
+changes. Missing cases were short storage, unknown diagnostics, the
+text services message and the exact message buffer allowance. The
+private tests now pin those contracts. Repeating the same samples
+refused 40/40 in both files. The process-level tests retain the seven
+reference results and the simulated window completion described above.
+
+The negative probe in repro/window_callback.lsrk is separate from the
+build. A procedure name cannot be passed as a system callback address.
+Requests can delegate this operation to a real Windows host. Registering
+and owning that callback, window handles, threads, and pixel presentation
+is the platform interface left in win32.rs. A workspace search at the
+pin still finds no Cargo dependent of exact-windows.
+
+The refreshed check compares the actual passing test names from
+both Cargo runs. All four passed with K and all four failed when
+dispatch returned early. Separate early returns changed startup
+cases 0 through 4, covering Linux, missing and extra arguments and
+the two path diagnostics. The two simulated launches stayed the
+same. All 64 checks passed per arm and under Node. Lean approved
+12 sites with 7 residual and the 14 deliberate edits all failed.
+
+The updated oracle/bench.txt contains eight alternating optimized
+Tick batches, each 200,000 calls. K including bindings took 11.35–19.46 ms,
+Rust 0.94–7.06 ms, and process high-water RSS was 44,900 KiB. These
+are elapsed times on a heavily shared Linux host. The K batches are
+slower and the change in machine load makes comparisons between
+runs unreliable. The sample does not include Win32 presentation.
+
+## Compiler update 3
+
+The archive run on Linux x86-64 used compiler 2f0700f0 and Rust
+1.100.1. All 65 tests passed per arm and under Node. These include
+a fifth private test combining a host error with a leave request or
+an editable control and checking argument versus platform precedence.
+The process adapter uses a checked argument count. Dispatch continues
+to pass signed coordinates as the same 32 bits. All four original
+integration cases and seven process cases agreed. The 14 seeded
+changes, the early-return checks and both 40-edit kmutate samples
+were refused. Lean approved 12 sites with seven residual checks.
+
+The static library and Wasm module also built without RUST_TREE.
+An extra development Wasm trace reached all seven implementation
+functions. The non-Windows process refusal and simulated launches
+do not establish Win32 parity. Update 3 still rejects the function
+value in repro/window_callback.lsrk. No real dependent was found.
+
+The latest eight paired Tick batches in oracle/bench.txt took
+10.78–22.05 ms in K with bindings and 0.92–11.63 ms in Rust. Peak
+child RSS was 43,008 KiB. Timings are noisy on this host. The median
+K batch remains slower. The memory measurement now uses getrusage
+for the test process and the executable comes from Cargo JSON.
+The macOS path is untested here.

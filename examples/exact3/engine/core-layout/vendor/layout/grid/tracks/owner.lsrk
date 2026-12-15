@@ -1,0 +1,71 @@
+fn gd_track_request(s: GdSpreadDraft, count: u32) -> u32:
+	if not gd_spread_needs_track(s): return 4294967295
+	let index=s.first+s.cursor
+	if index>=count: return 4294967294
+	return index
+
+// The native Rust interface keeps independent lifetimes for a span
+// and the axis plan. A step lends one track and forwards one action.
+owner GdTrackSession:
+	plan: GdPlannedTracks=GdPlannedTracks(slot: 0, generation: 0, dirty_count: 0)
+	cells: Arena[GdPlanCell]=arena_new(0)
+	states: Arena[GdSpreadDraft]=arena_new(0)
+	entries: Arena[GdSpreadEntry]=arena_new(0)
+
+	fn init_plan() -> bool:
+		plan=gd_planned_tracks_default(0)
+		return true
+
+	fn ensure(len: u32) -> bool:
+		facets fuel
+		return gd_planned_tracks_ensure_len(edit plan:, len:, edit cells:)
+
+	fn empty() -> bool:
+		return gd_planned_tracks_is_empty(plan)
+
+	fn publish(words: Slice[u64]) -> bool:
+		let action=GdSpreadAction(status: as_u32(words[0]), visits: as_u32(words[1]), kind: as_u32(words[2]), index: as_u32(words[3]), value: as_i64(words[4]))
+		return gd_spread_publish(a: action, edit plan:, edit cells:)
+
+	fn pop(edit dst: Slice[u64]) -> bool:
+		facets fuel
+		let v=gd_planned_tracks_pop(edit plan:, edit cells:)
+		if not v.present: return false
+		dst[0]=as_u64(v.index)
+		dst[1]=as_u64(v.value)
+		return true
+
+	fn begin(first, end, stage: u32, target, gap: i32, flexible: bool, group: u32) -> bool:
+		if states.len!=0 or first>end or end>4096: return false
+		let range=GdRange(start: first, end:)
+		return states.push(gd_spread_new(range:, stage:, target:, gap:, flexible:, group:, slot: 0))
+
+	// The joined provider has already checked the table covers the span.
+	fn requested() -> u32:
+		let s=states.at(0)
+		return gd_track_request(s:, count: s.end)
+
+	fn requested_in(count: u32) -> u32:
+		return gd_track_request(s: states.at(0), count:)
+
+	fn advance(row: Slice[u64], edit dst: Slice[u64]) -> bool:
+		facets fuel
+		var t=gd_track_collapsed()
+		t.min_tag=as_u32(row[0])
+		t.max_tag=as_u32(row[1])
+		t.max_raw=as_i32(row[2])
+		t.max_weight_lo=row[3]
+		t.max_weight_hi=as_i64(row[4])
+		t.base=as_i32(row[5])
+		t.has_limit=as_u8(row[6])
+		t.limit=as_i32(row[7])
+		t.growing_limit_group=as_u32(row[8])
+		var s=states.at(0)
+		let a=gd_spread_advance(edit s:, t:, edit entries:, capacity: 4096)
+		states[0]=s
+		dst[0]=as_u64(a.status)
+		dst[1]=as_u64(a.visits)
+		dst[2]=as_u64(a.kind)
+		dst[3]=as_u64(a.index)
+		dst[4]=as_u64(a.value)
+		return a.status==2

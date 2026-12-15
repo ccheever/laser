@@ -96,7 +96,8 @@ fn ca_remember(edit h: Slice[u64], table, slots, fields: u32) -> bool:
 			let p=as_u32(payload)
 			let len=as_u32(h[p])
 			for k in 0..<len:
-				hash=(hash^as_u64(ca_byte(h:, p:, i: k)))*%1099511628211
+				let octet=(h[p+1+(k>>3)]>>((k&7)*8))&255
+				hash=(hash^octet)*%1099511628211
 		else:
 			hash=(hash^payload)*%1099511628211
 	let index=table+1+as_u32((hash^(hash>>32))%h[table])
@@ -179,7 +180,7 @@ fn ca_input_field(edit h: Slice[u64], f, index: u32, s: Slice[u8], edit cursor: 
 	let uses=h[f+3]
 	if uses!=0:
 		// A u32 input length times a u32 projection count always fits u64.
-		var cost=as_u64(n)*%as_u64(as_u32(uses))
+		var cost=as_u64(n)*uses
 		if cost>room: return ca_error(edit h:, code: 214, a: index, b: number, c: 0)
 		for j in 0..<n:
 			if raw[j]==0: cost=cost+uses

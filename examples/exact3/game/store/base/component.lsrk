@@ -41,3 +41,40 @@ pub fn gs_listed_slot(bases: Slice[u64], list: u64, index: u32) -> u64:
 			if base>4294967295-as_u64(index): return 4294967297
 			return base+as_u64(index)
 	return 4294967296
+
+// A derived entity hash feeds two u32 writes in declaration order. Keep
+// these words separate at the host boundary for arbitrary Hasher types.
+@export_abi
+pub fn gs_entity_default() -> GsEntity:
+	return GsEntity(index: 0, generation: 0)
+
+@export_abi
+pub fn gs_entity_hash(index, generation: u32) -> u64:
+	return (as_u64(index)<<32)|as_u64(generation)
+
+@export_abi
+pub fn gs_entity_compare(a, generation_a, b, generation_b: u32) -> u32:
+	let left=gs_entity_hash(index: a, generation: generation_a)
+	let right=gs_entity_hash(index: b, generation: generation_b)
+	if right>left: return 0
+	if left>right: return 2
+	return 1
+
+// Names are consecutive UTF-8 spans. The header gives the record name end,
+// field count and retired count. Each field has tag, kind, default flag
+// and name end. Kind 3 is the u32 codec used by gs_entity_encode.
+@export_abi
+pub fn gs_entity_schema(edit names: Slice[u8], edit parts: Slice[u32]) -> bool:
+	if names.len<21 or parts.len<11: return false
+	parts[0]=gd_copy(edit dst: names, at: 0, src: b"Entity")
+	parts[1]=2
+	parts[2]=0
+	parts[3]=0
+	parts[4]=3
+	parts[5]=0
+	parts[6]=gd_copy(edit dst: names, at: parts[0], src: b"index")
+	parts[7]=1
+	parts[8]=3
+	parts[9]=0
+	parts[10]=gd_copy(edit dst: names, at: parts[6], src: b"generation")
+	return true

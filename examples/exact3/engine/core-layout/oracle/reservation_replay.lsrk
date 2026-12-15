@@ -1,0 +1,193 @@
+fn cl_map_case(src: Slice[u32], edit dst: Slice[u32]) -> u32:
+	facets fuel
+	var current: FixedArray[u8, 128]=fixed_new()
+	var prior: FixedArray[u8, 128]=fixed_new()
+	var next: FixedArray[u8, 128]=fixed_new()
+	var word: FixedArray[u8, 32]=fixed_new()
+	var saved=false
+	var size: u32=0
+	var original: u32=0
+	var n: u32=0
+	var p: u32=0
+	while p<src.len:
+		let slot=src[p]
+		let op=src[p+1]
+		let len=src[p+2]
+		for j in 0..<len: word[j]=as_u8(src[p+3+j])
+		p+=len+3
+		dst[n]=0
+		if op>=3:
+			if saved and op==4:
+				size=original
+				let bound=original
+				for j in 0..<bound: current[j]=prior[j]
+			saved=false
+		else:
+			var flags: u32=40
+			if saved: flags+=64
+			if slot!=99: flags+=128
+			let receipt=cl_reservation_write(store: current.as_slice().take(size), slot:, generation: 0, kind: 1, flags:, op:, text: word.as_slice().take(len), edit dest: next.as_mut_slice())
+			let action=as_u32(receipt>>32)
+			if (action&16)!=0:
+				if saved: return 1
+				saved=true
+				original=size
+				let bound=size
+				for j in 0..<bound: prior[j]=current[j]
+			if (action&15)==3: dst[n]=1
+			if action!=0:
+				size=as_u32(receipt)
+				let bound=size
+				for j in 0..<bound: current[j]=next[j]
+		dst[n+1]=0
+		if saved: dst[n+1]=1
+		n+=2
+		for j in 0..<3:
+			var id: u32=7
+			if j==1: id=320
+			if j==2: id=2
+			let loc=cl_reservation_at(store: current.as_slice().take(size), slot: id, generation: 0)
+			dst[n]=0
+			if (loc>>32)==1:
+				let at=as_u32(loc)
+				let k=as_u32(current[at+8])
+				dst[n]=k+1
+				for i in 0..<k: dst[n+1+i]=as_u32(current[at+12+i])
+				n+=k
+			n+=1
+	if n!=dst.len: return 2
+	return 0
+
+pub fn test_cl_reservation_guards() -> bool:
+	facets fuel
+	if cl_reserve_action(kind: 29, select_enabled: true, content_sized: false, equal: false, caption: false, has_key: true, tier2: false)!=2: return false
+	if cl_reserve_action(kind: 2, select_enabled: false, content_sized: true, equal: false, caption: false, has_key: true, tier2: false)!=3: return false
+	if cl_reserve_action(kind: 4, select_enabled: false, content_sized: false, equal: false, caption: false, has_key: true, tier2: true)!=1: return false
+	var data: FixedArray[u8, 13]=fixed_new()
+	if cl_reservation_size(kept: 12, add: 4294967283, action: 1)!=8589934591: return false
+	if cl_reservation_size(kept: 13, add: 4294967283, action: 1)!=21474836480: return false
+	if cl_entry_size(4294967283)!=4294967295 or cl_entry_size(4294967284)!=0: return false
+	var result_buf: FixedArray[u8, 13]=fixed_new()
+	if cl_reservation_write(store: b"", slot: 4, generation: 9, kind: 29, flags: 137, op: 2, text: b"z", edit dest: result_buf.as_mut_slice())!=8589934605: return false
+	if cl_reservation_write(store: b"", slot: 4, generation: 9, kind: 5, flags: 138, op: 2, text: b"z", edit dest: result_buf.as_mut_slice())!=12884901901: return false
+	if cl_reservation_write(store: b"", slot: 4, generation: 9, kind: 1, flags: 132, op: 2, text: b"z", edit dest: result_buf.as_mut_slice())!=4294967309: return false
+	if cl_reservation_write(store: b"", slot: 4, generation: 9, kind: 1, flags: 152, op: 2, text: b"z", edit dest: result_buf.as_mut_slice())!=4294967309: return false
+	data[0]=77
+	if cl_reservation_write(store: result_buf.as_slice(), slot: 4, generation: 9, kind: 1, flags: 136, op: 1, text: b"", edit dest: data.as_mut_slice())!=12884901888: return false
+	if data[0]!=77: return false
+	if cl_reservation_write(store: b"", slot: 4, generation: 9, kind: 1, flags: 136, op: 2, text: b"z", edit dest: data.as_mut_slice().take_mut(12))!=12884901901: return false
+	if data[0]!=77: return false
+	if cl_reservation_write(store: b"", slot: 4, generation: 9, kind: 1, flags: 136, op: 2, text: b"z", edit dest: data.as_mut_slice())!=12884901901: return false
+	if cl_reservation_at(store: data.as_slice(), slot: 4, generation: 8)!=0: return false
+	if cl_reservation_at(store: data.as_slice(), slot: 4, generation: 10)!=13: return false
+	if cl_reservation_at(store: data.as_slice(), slot: 4, generation: 9)!=4294967296: return false
+	if cl_reservation_at(store: data.as_slice().take(11), slot: 4, generation: 9)!=8589934592: return false
+	if cl_reservation_at(store: data.as_slice().take(12), slot: 4, generation: 9)!=8589934592: return false
+	if cl_reservation_write(store: b"a", slot: 4, generation: 9, kind: 1, flags: 136, op: 2, text: b"z", edit dest: data.as_mut_slice())!=21474836480: return false
+	if cl_reservation_write(store: b"", slot: 4, generation: 9, kind: 1, flags: 136, op: 2, text: b"\xff", edit dest: data.as_mut_slice())!=21474836480: return false
+	if cl_reservation_write(store: b"", slot: 4, generation: 9, kind: 1, flags: 136, op: 3, text: b"", edit dest: data.as_mut_slice())!=21474836480: return false
+	if cl_reservation_write(store: b"", slot: 4, generation: 9, kind: 1, flags: 136, op: 1, text: b"z", edit dest: data.as_mut_slice())!=21474836480: return false
+	if cl_reservation_write(store: b"", slot: 4, generation: 9, kind: 1, flags: 128, op: 2, text: b"z", edit dest: data.as_mut_slice())!=17179869184: return false
+	return data[0]==4 and data[4]==9 and data[12]==122
+
+// Run the same Rust trace against the indexed store. Each leaf owns
+// one small text loan here, exactly as the adapter owns one Rc handle.
+fn cl_tree_case(src: Slice[u32], edit dst: Slice[u32]) -> u32:
+	facets fuel
+	var tree: FixedArray[u32, 24]=fixed_new()
+	var prior: FixedArray[u32, 24]=fixed_new()
+	var holds: FixedArray[u8, 264]=fixed_new()
+	var kept: FixedArray[u8, 264]=fixed_new()
+	var text: FixedArray[u8, 32]=fixed_new()
+	var saved=false
+	var n: u32=0
+	var p: u32=0
+	while p<src.len:
+		let slot=src[p]
+		let op=src[p+1]
+		let len=src[p+2]
+		for j in 0..<len: text[j]=as_u8(src[p+3+j])
+		p+=len+3
+		dst[n]=0
+		if op>=3:
+			if saved and op==4:
+				for j in 0..<24: tree[j]=prior[j]
+				for j in 0..<264: holds[j]=kept[j]
+			saved=false
+		else:
+			var flags: u32=40
+			if saved: flags+=64
+			if slot!=99: flags+=128
+			let hit=cl_res_find(tree: tree.as_slice(), slot:, generation: 0)
+			if hit>=8: return 3
+			let base=hit*33
+			let action=cl_res_change(kind: 1, flags:, op:, exists: hit!=0, old: holds.as_slice().tail(base+1).take(as_u32(holds[base])), text: text.as_slice().take(len))
+			if (action&16)!=0:
+				if saved: return 1
+				saved=true
+				for j in 0..<24: prior[j]=tree[j]
+				for j in 0..<264: kept[j]=holds[j]
+			if (action&15)==3: dst[n]=1
+			if action!=0:
+				let id=cl_res_index(edit tree: tree.as_mut_slice(), slot:, generation: 0, remove: op!=2)
+				if id==0 or id>=8 or (hit!=0 and id!=hit): return 4
+				holds[id*33]=as_u8(len)
+				for i in 0..<len: holds[id*33+1+i]=text[i]
+		dst[n+1]=0
+		if saved: dst[n+1]=1
+		n+=2
+		for j in 0..<3:
+			var id: u32=7
+			if j==1: id=320
+			if j==2: id=2
+			let loc=cl_res_find(tree: tree.as_slice(), slot: id, generation: 0)
+			if loc>=8: return 5
+			dst[n]=0
+			if loc!=0:
+				let at=loc*33
+				let size=as_u32(holds[at])
+				dst[n]=size+1
+				for i in 0..<size: dst[n+1+i]=as_u32(holds[at+1+i])
+				n+=size
+			n+=1
+	if n!=dst.len: return 2
+	return 0
+
+pub fn test_cl_index_edges() -> bool:
+	facets fuel
+	var tree: FixedArray[u32, 18]=fixed_new()
+	if cl_res_index(edit tree: tree.as_mut_slice().take_mut(0), slot: 0, generation: 0, remove: false)!=4294967294: return false
+	if cl_res_index(edit tree: tree.as_mut_slice().take_mut(3), slot: 0, generation: 0, remove: false)!=4294967294: return false
+	if cl_res_index(edit tree: tree.as_mut_slice().take_mut(6), slot: 0, generation: 0, remove: false)!=1: return false
+	if cl_res_index(edit tree: tree.as_mut_slice().take_mut(9), slot: 0, generation: 1, remove: false)!=4294967294: return false
+	if tree[2]!=1: return false
+	if cl_res_index(edit tree: tree.as_mut_slice().take_mut(12), slot: 0, generation: 1, remove: false)!=2: return false
+	if cl_res_index(edit tree: tree.as_mut_slice(), slot: 4294967295, generation: 4294967295, remove: false)!=4: return false
+	if cl_res_find(tree: tree.as_slice(), slot: 0, generation: 1)!=2: return false
+	if cl_res_find(tree: tree.as_slice(), slot: 0, generation: 2)!=0: return false
+	if cl_res_find(tree: tree.as_slice(), slot: 4294967295, generation: 4294967295)!=4: return false
+	if cl_res_index(edit tree: tree.as_mut_slice(), slot: 0, generation: 0, remove: true)!=1: return false
+	if cl_res_index(edit tree: tree.as_mut_slice(), slot: 0, generation: 0, remove: true)!=0: return false
+	if cl_res_index(edit tree: tree.as_mut_slice(), slot: 1, generation: 0, remove: false)!=1: return false
+	if tree[2]!=5: return false
+	if cl_res_find(tree: tree.as_slice(), slot: 0, generation: 1)!=2: return false
+	return cl_res_find(tree: tree.as_slice(), slot: 1, generation: 0)==1
+
+pub fn test_cl_bad_path() -> bool:
+	facets fuel
+	var tree: FixedArray[u32, 12]=fixed_new()
+	tree[2]=4
+	if cl_res_find(tree: tree.as_slice(), slot: 0, generation: 0)!=4294967295: return false
+	tree[2]=2
+	tree[0]=1
+	tree[3]=65
+	tree[4]=2
+	tree[6]=64
+	if cl_res_find(tree: tree.as_slice(), slot: 0, generation: 0)!=4294967295: return false
+	tree[0]=2
+	tree[1]=1
+	tree[3]=64
+	if cl_res_index(edit tree: tree.as_mut_slice(), slot: 2, generation: 0, remove: false)!=4294967295: return false
+	if cl_res_change(kind: 1, flags: 128, op: 3, exists: false, old: b"", text: b"")!=5: return false
+	if cl_res_change(kind: 1, flags: 128, op: 1, exists: false, old: b"", text: b"a")!=5: return false
+	return cl_res_change(kind: 1, flags: 160, op: 2, exists: true, old: b"a", text: b"a")==0

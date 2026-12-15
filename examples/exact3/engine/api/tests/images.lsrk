@@ -1,0 +1,77 @@
+pub fn test_ea_image_refusals() -> bool:
+	facets no_gc, fuel
+	var lookup: FixedArray[u32,16]=fixed_new()
+	var live: FixedArray[u64,6]=fixed_new()
+	var rows: FixedArray[u64,6]=fixed_new()
+	var buf: FixedArray[u8,2]=fixed_new()
+	if ea_image_request(scope: 1, requested: 1, session: 0, revision: 0, reports: rows.as_slice().take(0), edit live: live.as_mut_slice(), bytes: b"", edit work: lookup.as_mut_slice())!=EA_IDLE: return false
+	if ea_image_request(scope: 1, requested: 1, session: 0, revision: 0, reports: rows.as_slice().take(5), edit live: live.as_mut_slice(), bytes: b"", edit work: lookup.as_mut_slice())!=EA_APP_REFUSED: return false
+	live[1]=1
+	live[4]=4294967296
+	live[5]=0x41a0000042200000
+	rows[1]=1
+	rows[4]=4294967296
+	if ea_image_request(scope: 1, requested: 1, session: 0, revision: 1, reports: rows.as_slice(), edit live: live.as_mut_slice(), bytes: b"x", edit work: lookup.as_mut_slice())!=EA_APP_REFUSED: return false
+	if ea_image_sizes(session: 0, revision: 1, native_button_sizing: true, reports: rows.as_slice(), edit live: live.as_mut_slice(), bytes: b"x", captions: b"\x00", edit work: lookup.as_mut_slice())!=EA_APP_REFUSED: return false
+	if ea_image_sizes(session: 0, revision: 1, native_button_sizing: true, reports: rows.as_slice(), edit live: live.as_mut_slice(), bytes: b"x", captions: b"\x01", edit work: lookup.as_mut_slice())!=EA_ACCEPTED or live[5]!=0: return false
+	rows[5]=0x41a0000000000000
+	if ea_image_request(scope: 1, requested: 1, session: 0, revision: 1, reports: rows.as_slice(), edit live: live.as_mut_slice(), bytes: b"x", edit work: lookup.as_mut_slice())!=EA_APP_REFUSED: return false
+	rows[5]=0x0000000041a00000
+	if ea_image_request(scope: 1, requested: 1, session: 0, revision: 1, reports: rows.as_slice(), edit live: live.as_mut_slice(), bytes: b"x", edit work: lookup.as_mut_slice())!=EA_APP_REFUSED: return false
+	rows[5]=0x7fc0000141a00000
+	if ea_image_request(scope: 1, requested: 1, session: 0, revision: 1, reports: rows.as_slice(), edit live: live.as_mut_slice(), bytes: b"x", edit work: lookup.as_mut_slice())!=EA_APP_REFUSED: return false
+	if ea_encode_image(words: rows.as_slice(), bytes: b"", edit dst: buf.as_mut_slice())!=-2: return false
+	rows[5]=0x41a000007fc00001
+	if ea_image_request(scope: 1, requested: 1, session: 0, revision: 1, reports: rows.as_slice(), edit live: live.as_mut_slice(), bytes: b"x", edit work: lookup.as_mut_slice())!=EA_APP_REFUSED: return false
+	if ea_encode_image(words: rows.as_slice(), bytes: b"x", edit dst: buf.as_mut_slice())!=-1: return false
+	return ea_sample_decode_image(s: b"[1,2,3,4,\x22abc\x22,5,6]", edit words: rows.as_mut_slice(), edit bytes: buf.as_mut_slice())==-1
+
+pub fn test_ea_image_limits() -> bool:
+	facets no_gc, fuel
+	var lookup: FixedArray[u32,16]=fixed_new()
+	var live: FixedArray[u64,6]=fixed_new()
+	var report: FixedArray[u64,6]=fixed_new()
+	var buf: FixedArray[u8,200]=fixed_new()
+	for i in 2..<4:
+		report[i]=4294967296
+		if ea_encode_image(words: report.as_slice(), bytes: b"", edit dst: buf.as_mut_slice())!=-2: return false
+		if ea_image_request(scope: 8, requested: 7, session: 1, revision: 0, reports: report.as_slice(), edit live: live.as_mut_slice(), bytes: b"", edit work: lookup.as_mut_slice())!=6: return false
+		if ea_image_request(scope: 8, requested: 8, session: 1, revision: 0, reports: report.as_slice(), edit live: live.as_mut_slice(), bytes: b"", edit work: lookup.as_mut_slice())!=5: return false
+		if ea_image_request(scope: 8, requested: 8, session: 0, revision: 0, reports: report.as_slice(), edit live: live.as_mut_slice(), bytes: b"", edit work: lookup.as_mut_slice())!=16: return false
+		report[i]=4294967295
+		if ea_encode_image(words: report.as_slice(), bytes: b"", edit dst: buf.as_mut_slice())<0: return false
+		live[i]=4294967296
+		if ea_image_request(scope: 8, requested: 8, session: 0, revision: 0, reports: report.as_slice(), edit live: live.as_mut_slice(), bytes: b"", edit work: lookup.as_mut_slice())!=16: return false
+		live[i]=4294967295
+	return true
+
+pub fn test_ea_stale_image_batch() -> bool:
+	facets no_gc, fuel
+	var lookup: FixedArray[u32,16]=fixed_new()
+	var rows: FixedArray[u64,12]=fixed_new()
+	var live: FixedArray[u64,6]=fixed_new()
+	var buf: FixedArray[u8,180]=fixed_new()
+	rows[1]=1
+	rows[5]=0x400000003f800000
+	if ea_image_request(scope: 0, requested: 0, session: 0, revision: 1, reports: rows.as_slice().take(6), edit live: live.as_mut_slice(), bytes: b"", edit work: lookup.as_mut_slice())!=16: return false
+	rows[5]=0
+	if ea_image_request(scope: 0, requested: 0, session: 0, revision: 1, reports: rows.as_slice().take(6), edit live: live.as_mut_slice(), bytes: b"", edit work: lookup.as_mut_slice())!=2: return false
+	rows[4]=4294967296
+	live[4]=4294967296
+	rows[5]=0x400000003f800000
+	rows[7]=1
+	rows[8]=1
+	rows[10]=rows[4]
+	rows[11]=rows[5]
+	if ea_image_request(scope: 0, requested: 0, session: 0, revision: 1, reports: rows.as_slice(), edit live: live.as_mut_slice(), bytes: b"a", edit work: lookup.as_mut_slice())!=0: return false
+	if live[5]!=rows[5]: return false
+	rows[5]=0x8000000080000000
+	live[5]=0
+	if ea_image_sizes(session: 0, revision: 1, native_button_sizing: true, reports: rows.as_slice().take(6), edit live: live.as_mut_slice(), bytes: b"a", captions: b"\x01", edit work: lookup.as_mut_slice())!=2: return false
+	if live[5]!=0: return false
+	if ea_encode_image(words: rows.as_slice().take(6), bytes: b"\xff", edit dst: buf.as_mut_slice())!=-2: return false
+	rows[1]=0xffffffffffffffff
+	if ea_encode_image(words: rows.as_slice().take(6), bytes: b"a", edit dst: buf.as_mut_slice())<0: return false
+	if base_find(s: buf.as_slice(), needle: b"18446744073709551615", start: 0)<0: return false
+	if ea_sample_decode_image(s: b"[1,2,3,4,\x22abc\x22,5,6]", edit words: rows.as_mut_slice().take_mut(6), edit bytes: buf.as_mut_slice().take_mut(2))!=-1: return false
+	return rows[1]==0xffffffffffffffff

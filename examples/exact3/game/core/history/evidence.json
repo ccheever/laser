@@ -1,0 +1,72 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "laser_sha256": "3e03256ac2f69c817556f71294c0e8d42bf2496925555f6ff98c8bc654693062",
+  "source": "7d2a4fe1c9dc0a36819e557bedd98fd1b416d185675aaffc944aa392412fdb57",
+  "rung1": {
+    "command": "laser verify --lean and laser build --lean --release",
+    "targets": {
+      "native64": {
+        "approved": 415,
+        "residual": 191
+      },
+      "wasm32": {
+        "approved": 415,
+        "residual": 191
+      }
+    }
+  },
+  "rung2": {
+    "command": "./check.sh (cargo build --offline --locked --release, rustc -O, laser test, node wasm.mjs and wasm-replay.mjs)",
+    "tests": 165,
+    "vectors": 148,
+    "wasm": 165,
+    "wasm_physics": 26,
+    "mutants": 28,
+    "edges": {
+      "tests": 13,
+      "wasm": 13,
+      "mutants": 2,
+      "command": "./check.sh edges"
+    },
+    "generated_per_entry": 1000000
+  },
+  "rung3": {
+    "physics": 26,
+    "command": "cargo test --offline --locked -p <package> in adapter scratch copy",
+    "bypasses_rejected": [
+      "gc_history_admit",
+      "gc_history_apply_next",
+      "gc_history_charge",
+      "gc_history_delivery_gate",
+      "gc_history_display",
+      "gc_history_effect",
+      "gc_history_equal",
+      "gc_history_frame",
+      "gc_history_keep_input",
+      "gc_history_publish",
+      "gc_history_restore_check",
+      "gc_history_restore_input",
+      "gc_history_same_view",
+      "gc_history_steps",
+      "gc_history_successor",
+      "gc_history_whole",
+      "gc_sim_confirm",
+      "gc_sim_confirmed_through",
+      "gc_physics_baseline"
+    ],
+    "exact-game-core": {
+      "passed": 887,
+      "ignored": 19
+    },
+    "exact-game-drift": {
+      "passed": 16,
+      "ignored": 0
+    },
+    "edges": 24,
+    "poison": 14,
+    "bun": "1.4.5"
+  }
+}

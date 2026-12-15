@@ -40,16 +40,36 @@ models a finite-height float, offers the full width below it, and fails
 at 1,024 callbacks. This does not establish termination when no segment
 ever fits. The additional 512 paragraph trials compared 141 refusals,
 1,849 first-line or rewound results, 575 exclusion calls and 734 law
-results including edits to glyphs. The fixtures include 329 law calls.
-K passed all four tests on three arms and Wasm. On each target Lean
-approved 240 of 477 production sites. The remaining 237 keep runtime
+results including edits to glyphs. The fixtures include 357 law calls.
+K passed all twelve tests on three arms and Wasm. On each target Lean
+approved 263 of 573 production sites. The remaining 310 keep runtime
 checks. Packed indices and variable arithmetic account for many of them.
 
-The interval and cluster ordering pass uses insertion sort and can be
-quadratic on long reversed runs. Rust's unstable sort need not choose
+The audit found quadratic time on reversed runs. Both sorts now use
+heapsort with the input index as a tie breaker and a linear fast path for
+ordered inputs. The worst case is O(n log n). An initial combined order
+scan and heap loop failed the Lean cutpoint gate. Factoring the order
+scan into its own function passed both targets. Rust's unstable sort need not choose
 the same tie order on large malformed interval lists with duplicate
 bytes. The vectors exercise duplicate intervals but do not exhaust that
 case. No shipping replacement is proposed.
+
+## Long lines after the audit
+
+One release comparison on Apple arm64 with rustc 1.100.1, in microseconds
+for one law call including projection. The vectors assert the line and
+glyph counts and check descending source order on Hebrew input.
+
+| Text | Glyphs | Rust | K |
+|---|---:|---:|---:|
+| Hebrew | 20,000 | 374 | 2,801 |
+| Hebrew | 60,000 | 1,153 | 9,452 |
+| Latin | 20,000 | 373 | 1,558 |
+
+The audit measured the old insertion sort on a different Linux host.
+These timings measure the new implementation locally. K is still slower
+than Rust. The growth over the two Hebrew inputs was about 3.4 times
+for three times as many glyphs.
 
 ## Baseline
 
@@ -59,13 +79,13 @@ The first two alternate execution order. Both use release builds,
 the same prepared lines and exact success checks.
 
 ```
-4586 9243 4578
-4532 9056 4517
-4503 9233 4524
-4506 9376 4502
-4508 9292 4569
-4519 9290 4481
-4498 9185 4522
+4897 10663 4700
+4934 10526 4894
+4805 10603 4814
+5014 10011 4560
+4520 10062 4652
+4780 10561 4606
+4742 10750 4754
 ```
 
 K was slower in every pair. The separate allocator probe saw 384 Rust

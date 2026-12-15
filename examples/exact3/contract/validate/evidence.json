@@ -1,7 +1,10 @@
 {
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
-  "compiler": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler_sha256": "3e03256ac2f69c817556f71294c0e8d42bf2496925555f6ff98c8bc654693062",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05)",
   "rungs": {
     "1": {
       "commands": [
@@ -22,14 +25,14 @@
           "status": 0
         }
       ],
-      "source_sha256": "3d8286e02f68df290552bf05aad1b896a3294ea1eaa1142fc22beb24955cc36a",
+      "source_sha256": "eac76214badbb523d585ebfb551e860f4168f192f9db3a1208eb903cfc6031cb",
       "native64": {
-        "approved": 991,
-        "residual": 966
+        "approved": 999,
+        "residual": 981
       },
       "wasm32": {
-        "approved": 991,
-        "residual": 966
+        "approved": 999,
+        "residual": 981
       }
     },
     "2": {
@@ -43,7 +46,7 @@
           "status": 0
         },
         {
-          "command": "/home/ccheever/k-port/lanes/contract-certify-and1/scratch/target/debug/examples/harvest",
+          "command": "$TARGET/debug/examples/harvest",
           "status": 0
         },
         {
@@ -69,36 +72,49 @@
         "ignored": 0,
         "failures": []
       },
-      "vectors_sha256": "628a8dd8eaa733ec58ce4047cee34426cdb86fa1e40d381737b817f0ae551b1a",
-      "wasm": 59,
-      "three_arm_vectors": 59,
-      "tests": "3-arm parity test vectors.lsrk: 60/60 passed (Native -O3 == ASan/UBSan == Pilot) in 10825.90 ms",
-      "native": 59,
+      "vectors_sha256": "319e1d326844498c28cf02bf33615ba55d51426cea865344ead3c4173068502e",
+      "wasm": 174,
+      "three_arm_vectors": 174,
+      "tests": "3-arm parity test vectors.lsrk: 190/190 passed (Native -O3 == ASan/UBSan == Pilot) in 56372.41 ms",
+      "native": 174,
+      "workspace_probes": 1740,
       "mutations": [
-        "reject undeclared store refused at 2 status 0",
-        "guarded join refused at 0 status 0",
+        "reject undeclared store refused at 75 status 0",
+        "guarded join refused at 73 status 0",
+        "forward reference refused at 73 status 0",
+        "weight cap refused at 74 status 0",
+        "total cap refused at 74 status 0",
         "intern refused at 0 status 0",
-        "unshared weight refused at 1 status 0",
-        "negation refused at 0 status 0",
-        "selection refused at 4 status 0",
-        "instructions refused at 6 status 0",
-        "bad local refused at 17 status 0",
-        "bad jump refused at 20 status 0",
-        "back edge refused at 19 status 0",
-        "bad jif refused at 23 status 0",
-        "bad join refused at 25 status 0",
-        "branch bounds refused at 22 status 0",
-        "join bounds refused at 26 status 0",
-        "branch stack refused at 24 status 0",
-        "underflow refused at 16 status 0",
-        "unknown opcode refused at 13 status 0",
-        "truncated refused at 9 status 0",
-        "stdlib refused at 15 status 0",
-        "effect order refused at 0 status 0",
-        "slot declaration refused at 0 status 0",
-        "AST arithmetic refused at 6 status 0",
+        "unshared weight refused at 74 status 0",
+        "negation refused at 73 status 0",
+        "selection refused at 77 status 0",
+        "instructions refused at 0 status 0",
+        "AST slot refused at 163 status 0",
+        "AST symbol refused at 164 status 0",
+        "AST mutation refused at 169 status 0",
+        "AST resource refused at 164 status 0",
+        "AST activity refused at 70 status 0",
+        "AST match refused at 172 status 0",
+        "AST pagination refused at 170 status 0",
+        "bad local refused at 94 status 0",
+        "bad jump refused at 97 status 0",
+        "back edge refused at 96 status 0",
+        "bad jif refused at 100 status 0",
+        "bad join refused at 102 status 0",
+        "branch bounds refused at 81 status 0",
+        "join bounds refused at 103 status 0",
+        "branch stack refused at 101 status 0",
+        "drop local refused at 95 status 0",
+        "outside opcode refused at 115 status 0",
+        "underflow refused at 93 status 0",
+        "unknown opcode refused at 90 status 0",
+        "truncated refused at 86 status 0",
+        "stdlib refused at 92 status 0",
+        "effect order refused at 63 status 0",
+        "slot declaration refused at 73 status 0",
+        "AST arithmetic refused at 79 status 0",
         "mismatch refused at 0 status 0",
-        "write map refused at 0 status 0"
+        "write map refused at 73 status 0"
       ]
     },
     "3": {
@@ -118,50 +134,45 @@
         "ignored": 0,
         "failures": []
       },
+      "public_vectors": 174,
       "adapter": {
-        "passed": 81,
-        "failed": 39,
+        "passed": 114,
+        "failed": 6,
         "ignored": 16,
         "failures": [
-          "requests::tests::complete_failure_reproduction_and_program_expansion_omit_caller_records",
-          "a_false_claim_is_a_finding_with_the_commands_that_replay_it",
-          "a_handle_answers_at_once_and_wait_takes_the_receipt",
-          "an_option_like_edit_replays_as_a_value",
-          "hello_passes_with_its_receipt",
-          "due_timers_can_reach_a_state_in_deadline_order",
-          "failure_witness_tries_a_replay_even_after_an_outcome_with_no_named_view",
-          "one_time_results_are_probed_and_restore_refuses_a_stale_reply",
-          "request_failures_are_delivered_and_the_declared_failed_state_is_shown",
-          "seeded_a_duplicate_delivered_to_another_live_capability_is_refused",
-          "seeded_lost_clear_replays_each_edit_and_reports_the_missing_patch",
           "seeded_notes_save_reports_the_wire_body_and_replays_the_two_inputs",
-          "seeded_request_without_a_presentation_check_is_refused",
-          "seeded_skipping_the_due_timer_is_refused",
-          "seeded_an_unnamed_failure_cannot_mask_a_replayable_witness",
-          "seeded_term_obligation_that_omits_render_work_is_refused",
-          "seeded_term_obligation_that_drops_a_warning_is_refused",
-          "seeded_url_comparing_the_live_state_to_itself_is_refused",
-          "termination_has_one_identical_claim_at_one_and_eight_states",
-          "termination_points_to_timer_and_sequence_declarations",
-          "termination_names_each_input_even_when_the_runtime_meter_trips",
-          "typed_failures::seeded_a_different_failure_word_cannot_refute_the_fact",
-          "the_routed_fixture_has_its_receipt_and_its_session_does_not_move",
-          "typed_failures::typed_fetch_counterexamples_run_as_authored_tests",
-          "verify_reads_image_routes_and_names_unread_records_without_moving_the_session",
-          "url_cold_open_keeps_the_declared_context_and_leaves_local_state_out",
+          "seeded_lost_clear_replays_each_edit_and_reports_the_missing_patch",
           "closed_statics_and_thread_local_inventory_covers_five_crates",
           "q7_measurement_over_23_properties_on_in_tree_apps_triggers_certifier",
-          "e2e_verify_receipt_certs_frames_replayed_false_requires_discharge_and_type_checks",
           "notes_dropped_save_guards_are_caught",
-          "e2e_verify_receipt_protocol_coverage_strict_lowering_occlusion_and_web_witness",
-          "a_served_walk_leaves_the_session_where_it_stood",
-          "seeded_a_walk_that_drives_the_session_is_refused",
-          "seeded_a_control_whose_name_empties_is_false_and_replays",
-          "seeded_a_counterexample_that_does_not_replay_is_refused",
-          "notes_reaches_each_route_and_names_each_control",
-          "seeded_a_declared_route_nothing_reaches_is_false_naming_it",
-          "the_receipt_serializes_each_claim_with_its_evidence",
-          "seeded_a_restored_panic_is_false_and_replays"
+          "notes_reaches_each_route_and_names_each_control"
+        ],
+        "cargo_commands": [
+          "cargo test --no-fail-fast -p contract-validate --offline --locked",
+          "cargo run --offline --locked -p contract-validate --example forward_validate",
+          "cargo build --profile test -p exact-cli --bins --offline --locked",
+          "cargo test --no-fail-fast -p exact-session-verify --offline --locked"
+        ],
+        "diagnostics": [
+          "thread 'seeded_notes_save_reports_the_wire_body_and_replays_the_two_inputs' (1749232) panicked at session/verify/tests/cli.rs:189:60:\ncalled `Option::unwrap()` on a `None` value\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
+          "thread 'seeded_lost_clear_replays_each_edit_and_reports_the_missing_patch' (1749167) panicked at session/verify/tests/cli.rs:217:5:\nassertion `left == right` failed: {\n  \"artifacts\": [],\n  \"envelope\": 1,\n  \"exit_code\": 1,\n  \"findings\": [\n    {\n      \"actual\": \"termination: app.contract:67:7: main entry `app`: The compiler cannot bound the instances of render loop from this input (The number of retained navigation visits). Each visit can render a separate row, even when visits share a route. A fixed bound requires a limit on how many visits the view can render.\\napp.contract:85:7: main entry `app`: The compiler cannot bound the instances of render loop from this input (The number of retained navigation visits). Each visit can render a separate row, even when visits share a route. A fixed bound requires a limit on how many visits the view can render.\\napp.contract:85:7: main entry `app`: The compiler cannot bound the instances of render loop from this input (The reply to `list`). Cap the unbounded subjects of this loop and its enclosing loops. Cap each list before iterating, for example `items.slice(0, 1)`.\",\n      \"class\": \"finding\",\n      \"consequences\": [],\n      \"doc\": \"diag/REFERENCE.md#verify.incomplete\",\n      \"expected\": null,\n      \"fixes\": [\n        {\n          \"action\": {\n            \"argv\": [\n              \"exact\",\n              \"explain\",\n              \"verify.incomplete\"\n            ],\n            \"kind\": \"command\"\n          },\n          \"applicability\": \"none\",\n ",
+          "thread 'closed_statics_and_thread_local_inventory_covers_five_crates' (1777192) panicked at session/verify/tests/exact_state.rs:433:9:\nunlisted non-test statics in 5-crate runtime:\nengine/core-link/src/development.rs:14: unlisted static `ACCOUNT_SOURCES`\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
+          "thread 'q7_measurement_over_23_properties_on_in_tree_apps_triggers_certifier' (1781323) panicked at session/verify/tests/footprints_and_certify.rs:308:52:\nproperty parses: CompileError { pass: \"syntax\", id: \"syntax-legacy-boolean-op\", message: \"`or` was retired in Contract Slate v1 (LLP 1248): write `||`\", span: Span { line: 2, col: 17, end_col: 19, source_id: 0 }, file: None, related: [] }\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
+          "thread 'notes_dropped_save_guards_are_caught' (1782335) panicked at session/verify/tests/id_and_enum.rs:544:5:\nexpected save guard line in apps/notes\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
+          "thread 'notes_reaches_each_route_and_names_each_control' (1787988) panicked at session/verify/tests/verify.rs:110:5:\nassertion `left == right` failed\n  left: \"incomplete (hostless): 9 held, 0 false, 1 unknown\"\n right: \"incomplete (hostless): 8 held, 0 false, 2 unknown\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace"
+        ]
+      },
+      "stock": {
+        "passed": 114,
+        "failed": 6,
+        "ignored": 16,
+        "failures": [
+          "seeded_lost_clear_replays_each_edit_and_reports_the_missing_patch",
+          "seeded_notes_save_reports_the_wire_body_and_replays_the_two_inputs",
+          "closed_statics_and_thread_local_inventory_covers_five_crates",
+          "q7_measurement_over_23_properties_on_in_tree_apps_triggers_certifier",
+          "notes_dropped_save_guards_are_caught",
+          "notes_reaches_each_route_and_names_each_control"
         ],
         "cargo_commands": [
           "cargo test --no-fail-fast -p contract-validate --offline --locked",
@@ -169,62 +180,13 @@
           "cargo test --no-fail-fast -p exact-session-verify --offline --locked"
         ],
         "diagnostics": [
-          "thread 'requests::tests::complete_failure_reproduction_and_program_expansion_omit_caller_records' (1187942) panicked at session/verify/src/requests_tests.rs:527:18:\ncalled `Result::unwrap()` on an `Err` value: \"/home/ccheever/k-port/lanes/contract-certify-and1/scratch/target/tmp/exact-sock-aba5a1bbb2ce107c: path must be shorter than SUN_LEN\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
-          "thread 'a_false_claim_is_a_finding_with_the_commands_that_replay_it' (1188364) panicked at session/verify/tests/cli.rs:148:5:\nassertion `left == right` failed\n  left: (Some(\"usage\"), Some(2))\n right: (Some(\"findings\"), Some(1))\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
-          "thread 'a_handle_answers_at_once_and_wait_takes_the_receipt' (1188366) panicked at session/verify/tests/cli.rs:134:66:\ncalled `Option::unwrap()` on a `None` value",
-          "thread 'an_option_like_edit_replays_as_a_value' (1188367) panicked at session/verify/tests/cli.rs:293:5:\nassertion `left == right` failed\n  left: Null\n right: \"false\"",
-          "thread 'hello_passes_with_its_receipt' (1188430) panicked at session/verify/tests/cli.rs:108:5:\nassertion `left == right` failed\n  left: (Some(\"usage\"), Some(2))\n right: (Some(\"pass\"), Some(0))",
-          "thread 'due_timers_can_reach_a_state_in_deadline_order' (1188420) panicked at session/verify/tests/cli.rs:310:28:\nno claims: {\"artifacts\":[],\"envelope\":1,\"exit_code\":2,\"findings\":[{\"actual\":null,\"class\":\"usage\",\"consequences\":[],\"doc\":\"diag/REFERENCE.md#session.no-app\",\"expected\":null,\"fixes\":[{\"action\":{\"argv\":[\"exact\",\"explain\",\"session.no-app\"],\"kind\":\"command\"},\"applicability\":\"none\",\"title\":\"Read the rule for session.no-app\"}],\"host_fact\":null,\"id\":\"session.no-app\",\"lost\":\"Nothing ran.\",\"message\":\"the session did not start: refused: /home/ccheever/k-port/lanes/contract-certify-and1/scratch/target/tmp/exact-sock-3ee00c6f9d4b467f: path must be shorter than SUN_LEN\",\"range\":null,\"related\":[],\"severity\":\"error\"}],\"next\":[{\"applicability\":\"none\",\"argv\":[\"exact\",\"explain\",\"session.no-app\"],\"why\":\"Read the rule for session.no-app\"}],\"receipt\":{\"argv\":[\"exact\",\"verify\",\"--depth\",\"2\",\"--json\"],\"elapsed_ms\":19,\"input\":{\"args\":{\"depth\":2,\"merge\":null,\"states\":null},\"flags\":{\"handle\":false,\"help\":false,\"json\":true,\"strict\":false},\"host\":null,\"target\":null},\"tool\":\"exact\",\"version\":\"0.1.0\"},\"result\":null,\"verb\":\"verify\",\"verdict\":\"usage\"}",
-          "thread 'failure_witness_tries_a_replay_even_after_an_outcome_with_no_named_view' (1188422) panicked at session/verify/tests/cli.rs:310:28:\nno claims: {\"artifacts\":[],\"envelope\":1,\"exit_code\":2,\"findings\":[{\"actual\":null,\"class\":\"usage\",\"consequences\":[],\"doc\":\"diag/REFERENCE.md#session.no-app\",\"expected\":null,\"fixes\":[{\"action\":{\"argv\":[\"exact\",\"explain\",\"session.no-app\"],\"kind\":\"command\"},\"applicability\":\"none\",\"title\":\"Read the rule for session.no-app\"}],\"host_fact\":null,\"id\":\"session.no-app\",\"lost\":\"Nothing ran.\",\"message\":\"the session did not start: refused: /home/ccheever/k-port/lanes/contract-certify-and1/scratch/target/tmp/exact-sock-32f653833d41c392: path must be shorter than SUN_LEN\",\"range\":null,\"related\":[],\"severity\":\"error\"}],\"next\":[{\"applicability\":\"none\",\"argv\":[\"exact\",\"explain\",\"session.no-app\"],\"why\":\"Read the rule for session.no-app\"}],\"receipt\":{\"argv\":[\"exact\",\"verify\",\"--depth\",\"0\",\"--json\"],\"elapsed_ms\":24,\"input\":{\"args\":{\"depth\":0,\"merge\":null,\"states\":null},\"flags\":{\"handle\":false,\"help\":false,\"json\":true,\"strict\":false},\"host\":null,\"target\":null},\"tool\":\"exact\",\"version\":\"0.1.0\"},\"result\":null,\"verb\":\"verify\",\"verdict\":\"usage\"}",
-          "thread 'one_time_results_are_probed_and_restore_refuses_a_stale_reply' (1188505) panicked at session/verify/tests/cli.rs:310:28:\nno claims: {\"artifacts\":[],\"envelope\":1,\"exit_code\":2,\"findings\":[{\"actual\":null,\"class\":\"usage\",\"consequences\":[],\"doc\":\"diag/REFERENCE.md#session.no-app\",\"expected\":null,\"fixes\":[{\"action\":{\"argv\":[\"exact\",\"explain\",\"session.no-app\"],\"kind\":\"command\"},\"applicability\":\"none\",\"title\":\"Read the rule for session.no-app\"}],\"host_fact\":null,\"id\":\"session.no-app\",\"lost\":\"Nothing ran.\",\"message\":\"the session did not start: refused: /home/ccheever/k-port/lanes/contract-certify-and1/scratch/target/tmp/exact-sock-a859921658bc93d8: path must be shorter than SUN_LEN\",\"range\":null,\"related\":[],\"severity\":\"error\"}],\"next\":[{\"applicability\":\"none\",\"argv\":[\"exact\",\"explain\",\"session.no-app\"],\"why\":\"Read the rule for session.no-app\"}],\"receipt\":{\"argv\":[\"exact\",\"verify\",\"--depth\",\"1\",\"--json\"],\"elapsed_ms\":33,\"input\":{\"args\":{\"depth\":1,\"merge\":null,\"states\":null},\"flags\":{\"handle\":false,\"help\":false,\"json\":true,\"strict\":false},\"host\":null,\"target\":null},\"tool\":\"exact\",\"version\":\"0.1.0\"},\"result\":null,\"verb\":\"verify\",\"verdict\":\"usage\"}",
-          "thread 'request_failures_are_delivered_and_the_declared_failed_state_is_shown' (1188526) panicked at session/verify/tests/cli.rs:310:28:\nno claims: {\"artifacts\":[],\"envelope\":1,\"exit_code\":2,\"findings\":[{\"actual\":null,\"class\":\"usage\",\"consequences\":[],\"doc\":\"diag/REFERENCE.md#session.no-app\",\"expected\":null,\"fixes\":[{\"action\":{\"argv\":[\"exact\",\"explain\",\"session.no-app\"],\"kind\":\"command\"},\"applicability\":\"none\",\"title\":\"Read the rule for session.no-app\"}],\"host_fact\":null,\"id\":\"session.no-app\",\"lost\":\"Nothing ran.\",\"message\":\"the session did not start: refused: /home/ccheever/k-port/lanes/contract-certify-and1/scratch/target/tmp/exact-sock-c4544f717129ba4e: path must be shorter than SUN_LEN\",\"range\":null,\"related\":[],\"severity\":\"error\"}],\"next\":[{\"applicability\":\"none\",\"argv\":[\"exact\",\"explain\",\"session.no-app\"],\"why\":\"Read the rule for session.no-app\"}],\"receipt\":{\"argv\":[\"exact\",\"verify\",\"--depth\",\"0\",\"--json\"],\"elapsed_ms\":24,\"input\":{\"args\":{\"depth\":0,\"merge\":null,\"states\":null},\"flags\":{\"handle\":false,\"help\":false,\"json\":true,\"strict\":false},\"host\":null,\"target\":null},\"tool\":\"exact\",\"version\":\"0.1.0\"},\"result\":null,\"verb\":\"verify\",\"verdict\":\"usage\"}",
-          "thread 'seeded_a_duplicate_delivered_to_another_live_capability_is_refused' (1188574) panicked at session/verify/tests/cli.rs:310:28:\nno claims: {\"artifacts\":[],\"envelope\":1,\"exit_code\":2,\"findings\":[{\"actual\":null,\"class\":\"usage\",\"consequences\":[],\"doc\":\"diag/REFERENCE.md#session.no-app\",\"expected\":null,\"fixes\":[{\"action\":{\"argv\":[\"exact\",\"explain\",\"session.no-app\"],\"kind\":\"command\"},\"applicability\":\"none\",\"title\":\"Read the rule for session.no-app\"}],\"host_fact\":null,\"id\":\"session.no-app\",\"lost\":\"Nothing ran.\",\"message\":\"the session did not start: refused: /home/ccheever/k-port/lanes/contract-certify-and1/scratch/target/tmp/exact-sock-91e7c46f3587c2c2: path must be shorter than SUN_LEN\",\"range\":null,\"related\":[],\"severity\":\"error\"}],\"next\":[{\"applicability\":\"none\",\"argv\":[\"exact\",\"explain\",\"session.no-app\"],\"why\":\"Read the rule for session.no-app\"}],\"receipt\":{\"argv\":[\"exact\",\"verify\",\"--depth\",\"1\",\"--json\"],\"elapsed_ms\":22,\"input\":{\"args\":{\"depth\":1,\"merge\":null,\"states\":null},\"flags\":{\"handle\":false,\"help\":false,\"json\":true,\"strict\":false},\"host\":null,\"target\":null},\"tool\":\"exact\",\"version\":\"0.1.0\"},\"result\":null,\"verb\":\"verify\",\"verdict\":\"usage\"}",
-          "thread 'seeded_lost_clear_replays_each_edit_and_reports_the_missing_patch' (1188619) panicked at session/verify/tests/cli.rs:217:5:\nassertion `left == right` failed: {\n  \"artifacts\": [],\n  \"envelope\": 1,\n  \"exit_code\": 2,\n  \"findings\": [\n    {\n      \"actual\": null,\n      \"class\": \"usage\",\n      \"consequences\": [],\n      \"doc\": \"diag/REFERENCE.md#session.no-app\",\n      \"expected\": null,\n      \"fixes\": [\n        {\n          \"action\": {\n            \"argv\": [\n              \"exact\",\n              \"explain\",\n              \"session.no-app\"\n            ],\n            \"kind\": \"command\"\n          },\n          \"applicability\": \"none\",\n          \"title\": \"Read the rule for session.no-app\"\n        }\n      ],\n      \"host_fact\": null,\n      \"id\": \"session.no-app\",\n      \"lost\": \"Nothing ran.\",\n      \"message\": \"the session did not start: refused: /home/ccheever/k-port/lanes/contract-certify-and1/scratch/target/tmp/exact-sock-6406651e3c0fa43d: path must be shorter than SUN_LEN\",\n      \"range\": null,\n      \"related\": [],\n      \"severity\": \"error\"\n    }\n  ],\n  \"next\": [\n    {\n      \"applicability\": \"none\",\n      \"argv\": [\n        \"exact\",\n        \"explain\",\n        \"session.no-app\"\n      ],\n      \"why\": \"Read the rule for session.no-app\"\n    }\n  ],\n  \"receipt\": {\n    \"argv\": [\n      \"exact\",\n      \"verify\",\n      \"--json\"\n    ],\n    \"elapsed_ms\": 35,\n    \"input\": {\n      \"args\": {\n        \"depth\": null,\n        \"merge\": null,\n        \"states\": null\n      },\n      \"flags\": {\n        \"handle\": f",
-          "thread 'seeded_notes_save_reports_the_wire_body_and_replays_the_two_inputs' (1188622) panicked at session/verify/tests/cli.rs:178:5:\nassertion `left == right` failed\n  left: Null\n right: \"unknown\"",
-          "thread 'seeded_request_without_a_presentation_check_is_refused' (1188750) panicked at session/verify/tests/cli.rs:310:28:\nno claims: {\"artifacts\":[],\"envelope\":1,\"exit_code\":2,\"findings\":[{\"actual\":null,\"class\":\"usage\",\"consequences\":[],\"doc\":\"diag/REFERENCE.md#session.no-app\",\"expected\":null,\"fixes\":[{\"action\":{\"argv\":[\"exact\",\"explain\",\"session.no-app\"],\"kind\":\"command\"},\"applicability\":\"none\",\"title\":\"Read the rule for session.no-app\"}],\"host_fact\":null,\"id\":\"session.no-app\",\"lost\":\"Nothing ran.\",\"message\":\"the session did not start: refused: /home/ccheever/k-port/lanes/contract-certify-and1/scratch/target/tmp/exact-sock-ab109de978de47e9: path must be shorter than SUN_LEN\",\"range\":null,\"related\":[],\"severity\":\"error\"}],\"next\":[{\"applicability\":\"none\",\"argv\":[\"exact\",\"explain\",\"session.no-app\"],\"why\":\"Read the rule for session.no-app\"}],\"receipt\":{\"argv\":[\"exact\",\"verify\",\"--depth\",\"0\",\"--json\"],\"elapsed_ms\":23,\"input\":{\"args\":{\"depth\":0,\"merge\":null,\"states\":null},\"flags\":{\"handle\":false,\"help\":false,\"json\":true,\"strict\":false},\"host\":null,\"target\":null},\"tool\":\"exact\",\"version\":\"0.1.0\"},\"result\":null,\"verb\":\"verify\",\"verdict\":\"usage\"}",
-          "thread 'seeded_skipping_the_due_timer_is_refused' (1188752) panicked at session/verify/tests/cli.rs:310:28:\nno claims: {\"artifacts\":[],\"envelope\":1,\"exit_code\":2,\"findings\":[{\"actual\":null,\"class\":\"usage\",\"consequences\":[],\"doc\":\"diag/REFERENCE.md#session.no-app\",\"expected\":null,\"fixes\":[{\"action\":{\"argv\":[\"exact\",\"explain\",\"session.no-app\"],\"kind\":\"command\"},\"applicability\":\"none\",\"title\":\"Read the rule for session.no-app\"}],\"host_fact\":null,\"id\":\"session.no-app\",\"lost\":\"Nothing ran.\",\"message\":\"the session did not start: refused: /home/ccheever/k-port/lanes/contract-certify-and1/scratch/target/tmp/exact-sock-4c8d726c5eaec984: path must be shorter than SUN_LEN\",\"range\":null,\"related\":[],\"severity\":\"error\"}],\"next\":[{\"applicability\":\"none\",\"argv\":[\"exact\",\"explain\",\"session.no-app\"],\"why\":\"Read the rule for session.no-app\"}],\"receipt\":{\"argv\":[\"exact\",\"verify\",\"--depth\",\"2\",\"--json\"],\"elapsed_ms\":21,\"input\":{\"args\":{\"depth\":2,\"merge\":null,\"states\":null},\"flags\":{\"handle\":false,\"help\":false,\"json\":true,\"strict\":false},\"host\":null,\"target\":null},\"tool\":\"exact\",\"version\":\"0.1.0\"},\"result\":null,\"verb\":\"verify\",\"verdict\":\"usage\"}",
-          "thread 'seeded_an_unnamed_failure_cannot_mask_a_replayable_witness' (1188594) panicked at session/verify/tests/cli.rs:310:28:\nno claims: {\"artifacts\":[],\"envelope\":1,\"exit_code\":2,\"findings\":[{\"actual\":null,\"class\":\"usage\",\"consequences\":[],\"doc\":\"diag/REFERENCE.md#session.no-app\",\"expected\":null,\"fixes\":[{\"action\":{\"argv\":[\"exact\",\"explain\",\"session.no-app\"],\"kind\":\"command\"},\"applicability\":\"none\",\"title\":\"Read the rule for session.no-app\"}],\"host_fact\":null,\"id\":\"session.no-app\",\"lost\":\"Nothing ran.\",\"message\":\"the session did not start: refused: /home/ccheever/k-port/lanes/contract-certify-and1/scratch/target/tmp/exact-sock-79f824c0889448b3: path must be shorter than SUN_LEN\",\"range\":null,\"related\":[],\"severity\":\"error\"}],\"next\":[{\"applicability\":\"none\",\"argv\":[\"exact\",\"explain\",\"session.no-app\"],\"why\":\"Read the rule for session.no-app\"}],\"receipt\":{\"argv\":[\"exact\",\"verify\",\"--depth\",\"0\",\"--json\"],\"elapsed_ms\":22,\"input\":{\"args\":{\"depth\":0,\"merge\":null,\"states\":null},\"flags\":{\"handle\":false,\"help\":false,\"json\":true,\"strict\":false},\"host\":null,\"target\":null},\"tool\":\"exact\",\"version\":\"0.1.0\"},\"result\":null,\"verb\":\"verify\",\"verdict\":\"usage\"}",
-          "thread 'seeded_term_obligation_that_omits_render_work_is_refused' (1188820) panicked at session/verify/tests/cli.rs:310:28:\nno claims: {\"artifacts\":[],\"envelope\":1,\"exit_code\":2,\"findings\":[{\"actual\":null,\"class\":\"usage\",\"consequences\":[],\"doc\":\"diag/REFERENCE.md#session.no-app\",\"expected\":null,\"fixes\":[{\"action\":{\"argv\":[\"exact\",\"explain\",\"session.no-app\"],\"kind\":\"command\"},\"applicability\":\"none\",\"title\":\"Read the rule for session.no-app\"}],\"host_fact\":null,\"id\":\"session.no-app\",\"lost\":\"Nothing ran.\",\"message\":\"the session did not start: refused: /home/ccheever/k-port/lanes/contract-certify-and1/scratch/target/tmp/exact-sock-647be35d82e50b05: path must be shorter than SUN_LEN\",\"range\":null,\"related\":[],\"severity\":\"error\"}],\"next\":[{\"applicability\":\"none\",\"argv\":[\"exact\",\"explain\",\"session.no-app\"],\"why\":\"Read the rule for session.no-app\"}],\"receipt\":{\"argv\":[\"exact\",\"verify\",\"--depth\",\"1\",\"--json\"],\"elapsed_ms\":27,\"input\":{\"args\":{\"depth\":1,\"merge\":null,\"states\":null},\"flags\":{\"handle\":false,\"help\":false,\"json\":true,\"strict\":false},\"host\":null,\"target\":null},\"tool\":\"exact\",\"version\":\"0.1.0\"},\"result\":null,\"verb\":\"verify\",\"verdict\":\"usage\"}",
-          "thread 'seeded_term_obligation_that_drops_a_warning_is_refused' (1188811) panicked at session/verify/tests/cli.rs:310:28:\nno claims: {\"artifacts\":[],\"envelope\":1,\"exit_code\":2,\"findings\":[{\"actual\":null,\"class\":\"usage\",\"consequences\":[],\"doc\":\"diag/REFERENCE.md#session.no-app\",\"expected\":null,\"fixes\":[{\"action\":{\"argv\":[\"exact\",\"explain\",\"session.no-app\"],\"kind\":\"command\"},\"applicability\":\"none\",\"title\":\"Read the rule for session.no-app\"}],\"host_fact\":null,\"id\":\"session.no-app\",\"lost\":\"Nothing ran.\",\"message\":\"the session did not start: refused: /home/ccheever/k-port/lanes/contract-certify-and1/scratch/target/tmp/exact-sock-2798db217bd4c469: path must be shorter than SUN_LEN\",\"range\":null,\"related\":[],\"severity\":\"error\"}],\"next\":[{\"applicability\":\"none\",\"argv\":[\"exact\",\"explain\",\"session.no-app\"],\"why\":\"Read the rule for session.no-app\"}],\"receipt\":{\"argv\":[\"exact\",\"verify\",\"--depth\",\"1\",\"--json\"],\"elapsed_ms\":30,\"input\":{\"args\":{\"depth\":1,\"merge\":null,\"states\":null},\"flags\":{\"handle\":false,\"help\":false,\"json\":true,\"strict\":false},\"host\":null,\"target\":null},\"tool\":\"exact\",\"version\":\"0.1.0\"},\"result\":null,\"verb\":\"verify\",\"verdict\":\"usage\"}",
-          "thread 'seeded_url_comparing_the_live_state_to_itself_is_refused' (1188858) panicked at session/verify/tests/cli.rs:310:28:\nno claims: {\"artifacts\":[],\"envelope\":1,\"exit_code\":2,\"findings\":[{\"actual\":null,\"class\":\"usage\",\"consequences\":[],\"doc\":\"diag/REFERENCE.md#session.no-app\",\"expected\":null,\"fixes\":[{\"action\":{\"argv\":[\"exact\",\"explain\",\"session.no-app\"],\"kind\":\"command\"},\"applicability\":\"none\",\"title\":\"Read the rule for session.no-app\"}],\"host_fact\":null,\"id\":\"session.no-app\",\"lost\":\"Nothing ran.\",\"message\":\"the session did not start: refused: /home/ccheever/k-port/lanes/contract-certify-and1/scratch/target/tmp/exact-sock-4b6dc84a372ae6a3: path must be shorter than SUN_LEN\",\"range\":null,\"related\":[],\"severity\":\"error\"}],\"next\":[{\"applicability\":\"none\",\"argv\":[\"exact\",\"explain\",\"session.no-app\"],\"why\":\"Read the rule for session.no-app\"}],\"receipt\":{\"argv\":[\"exact\",\"verify\",\"--depth\",\"1\",\"--json\"],\"elapsed_ms\":26,\"input\":{\"args\":{\"depth\":1,\"merge\":null,\"states\":null},\"flags\":{\"handle\":false,\"help\":false,\"json\":true,\"strict\":false},\"host\":null,\"target\":null},\"tool\":\"exact\",\"version\":\"0.1.0\"},\"result\":null,\"verb\":\"verify\",\"verdict\":\"usage\"}",
-          "thread 'termination_has_one_identical_claim_at_one_and_eight_states' (1188930) panicked at session/verify/tests/cli.rs:310:28:\nno claims: {\"artifacts\":[],\"envelope\":1,\"exit_code\":2,\"findings\":[{\"actual\":null,\"class\":\"usage\",\"consequences\":[],\"doc\":\"diag/REFERENCE.md#session.no-app\",\"expected\":null,\"fixes\":[{\"action\":{\"argv\":[\"exact\",\"explain\",\"session.no-app\"],\"kind\":\"command\"},\"applicability\":\"none\",\"title\":\"Read the rule for session.no-app\"}],\"host_fact\":null,\"id\":\"session.no-app\",\"lost\":\"Nothing ran.\",\"message\":\"the session did not start: refused: /home/ccheever/k-port/lanes/contract-certify-and1/scratch/target/tmp/exact-sock-7638665dd5082c60: path must be shorter than SUN_LEN\",\"range\":null,\"related\":[],\"severity\":\"error\"}],\"next\":[{\"applicability\":\"none\",\"argv\":[\"exact\",\"explain\",\"session.no-app\"],\"why\":\"Read the rule for session.no-app\"}],\"receipt\":{\"argv\":[\"exact\",\"verify\",\"--depth\",\"3\",\"--states\",\"1\",\"--json\"],\"elapsed_ms\":26,\"input\":{\"args\":{\"depth\":3,\"merge\":null,\"states\":1},\"flags\":{\"handle\":false,\"help\":false,\"json\":true,\"strict\":false},\"host\":null,\"target\":null},\"tool\":\"exact\",\"version\":\"0.1.0\"},\"result\":null,\"verb\":\"verify\",\"verdict\":\"usage\"}",
-          "thread 'termination_points_to_timer_and_sequence_declarations' (1188955) panicked at session/verify/tests/cli.rs:310:28:\nno claims: {\"artifacts\":[],\"envelope\":1,\"exit_code\":2,\"findings\":[{\"actual\":null,\"class\":\"usage\",\"consequences\":[],\"doc\":\"diag/REFERENCE.md#session.no-app\",\"expected\":null,\"fixes\":[{\"action\":{\"argv\":[\"exact\",\"explain\",\"session.no-app\"],\"kind\":\"command\"},\"applicability\":\"none\",\"title\":\"Read the rule for session.no-app\"}],\"host_fact\":null,\"id\":\"session.no-app\",\"lost\":\"Nothing ran.\",\"message\":\"the session did not start: refused: /home/ccheever/k-port/lanes/contract-certify-and1/scratch/target/tmp/exact-sock-28bb2528be1159a9: path must be shorter than SUN_LEN\",\"range\":null,\"related\":[],\"severity\":\"error\"}],\"next\":[{\"applicability\":\"none\",\"argv\":[\"exact\",\"explain\",\"session.no-app\"],\"why\":\"Read the rule for session.no-app\"}],\"receipt\":{\"argv\":[\"exact\",\"verify\",\"--depth\",\"0\",\"--json\"],\"elapsed_ms\":23,\"input\":{\"args\":{\"depth\":0,\"merge\":null,\"states\":null},\"flags\":{\"handle\":false,\"help\":false,\"json\":true,\"strict\":false},\"host\":null,\"target\":null},\"tool\":\"exact\",\"version\":\"0.1.0\"},\"result\":null,\"verb\":\"verify\",\"verdict\":\"usage\"}",
-          "thread 'termination_names_each_input_even_when_the_runtime_meter_trips' (1188944) panicked at session/verify/tests/cli.rs:310:28:\nno claims: {\"artifacts\":[],\"envelope\":1,\"exit_code\":2,\"findings\":[{\"actual\":null,\"class\":\"usage\",\"consequences\":[],\"doc\":\"diag/REFERENCE.md#session.no-app\",\"expected\":null,\"fixes\":[{\"action\":{\"argv\":[\"exact\",\"explain\",\"session.no-app\"],\"kind\":\"command\"},\"applicability\":\"none\",\"title\":\"Read the rule for session.no-app\"}],\"host_fact\":null,\"id\":\"session.no-app\",\"lost\":\"Nothing ran.\",\"message\":\"the session did not start: refused: /home/ccheever/k-port/lanes/contract-certify-and1/scratch/target/tmp/exact-sock-b6a8d764ae3f5f59: path must be shorter than SUN_LEN\",\"range\":null,\"related\":[],\"severity\":\"error\"}],\"next\":[{\"applicability\":\"none\",\"argv\":[\"exact\",\"explain\",\"session.no-app\"],\"why\":\"Read the rule for session.no-app\"}],\"receipt\":{\"argv\":[\"exact\",\"verify\",\"--depth\",\"1\",\"--json\"],\"elapsed_ms\":26,\"input\":{\"args\":{\"depth\":1,\"merge\":null,\"states\":null},\"flags\":{\"handle\":false,\"help\":false,\"json\":true,\"strict\":false},\"host\":null,\"target\":null},\"tool\":\"exact\",\"version\":\"0.1.0\"},\"result\":null,\"verb\":\"verify\",\"verdict\":\"usage\"}",
-          "thread 'typed_failures::seeded_a_different_failure_word_cannot_refute_the_fact' (1189006) panicked at session/verify/tests/cli.rs:310:28:\nno claims: {\"artifacts\":[],\"envelope\":1,\"exit_code\":2,\"findings\":[{\"actual\":null,\"class\":\"usage\",\"consequences\":[],\"doc\":\"diag/REFERENCE.md#session.no-app\",\"expected\":null,\"fixes\":[{\"action\":{\"argv\":[\"exact\",\"explain\",\"session.no-app\"],\"kind\":\"command\"},\"applicability\":\"none\",\"title\":\"Read the rule for session.no-app\"}],\"host_fact\":null,\"id\":\"session.no-app\",\"lost\":\"Nothing ran.\",\"message\":\"the session did not start: refused: /home/ccheever/k-port/lanes/contract-certify-and1/scratch/target/tmp/exact-sock-b73a23a5fc1e69b8: path must be shorter than SUN_LEN\",\"range\":null,\"related\":[],\"severity\":\"error\"}],\"next\":[{\"applicability\":\"none\",\"argv\":[\"exact\",\"explain\",\"session.no-app\"],\"why\":\"Read the rule for session.no-app\"}],\"receipt\":{\"argv\":[\"exact\",\"verify\",\"--depth\",\"0\",\"--json\"],\"elapsed_ms\":21,\"input\":{\"args\":{\"depth\":0,\"merge\":null,\"states\":null},\"flags\":{\"handle\":false,\"help\":false,\"json\":true,\"strict\":false},\"host\":null,\"target\":null},\"tool\":\"exact\",\"version\":\"0.1.0\"},\"result\":null,\"verb\":\"verify\",\"verdict\":\"usage\"}",
-          "thread 'the_routed_fixture_has_its_receipt_and_its_session_does_not_move' (1189003) panicked at session/verify/tests/cli.rs:124:5:\nassertion `left == right` failed: {\n  \"artifacts\": [],\n  \"envelope\": 1,\n  \"exit_code\": 2,\n  \"findings\": [\n    {\n      \"actual\": null,\n      \"class\": \"usage\",\n      \"consequences\": [],\n      \"doc\": \"diag/REFERENCE.md#session.no-app\",\n      \"expected\": null,\n      \"fixes\": [\n        {\n          \"action\": {\n            \"argv\": [\n              \"exact\",\n              \"explain\",\n              \"session.no-app\"\n            ],\n            \"kind\": \"command\"\n          },\n          \"applicability\": \"none\",\n          \"title\": \"Read the rule for session.no-app\"\n        }\n      ],\n      \"host_fact\": null,\n      \"id\": \"session.no-app\",\n      \"lost\": \"Nothing ran.\",\n      \"message\": \"the session did not start: refused: /home/ccheever/k-port/lanes/contract-certify-and1/scratch/target/tmp/exact-sock-91341ac7b405d35b: path must be shorter than SUN_LEN\",\n      \"range\": null,\n      \"related\": [],\n      \"severity\": \"error\"\n    }\n  ],\n  \"next\": [\n    {\n      \"applicability\": \"none\",\n      \"argv\": [\n        \"exact\",\n        \"explain\",\n        \"session.no-app\"\n      ],\n      \"why\": \"Read the rule for session.no-app\"\n    }\n  ],\n  \"receipt\": {\n    \"argv\": [\n      \"exact\",\n      \"verify\",\n      \"--depth\",\n      \"2\",\n      \"--json\"\n    ],\n    \"elapsed_ms\": 35,\n    \"input\": {\n      \"args\": {\n        \"depth\": 2,\n        \"merge\": null,\n        \"states\": null\n      },\n      \"flags",
-          "thread 'typed_failures::typed_fetch_counterexamples_run_as_authored_tests' (1189057) panicked at session/verify/tests/cli.rs:310:28:\nno claims: {\"artifacts\":[],\"envelope\":1,\"exit_code\":2,\"findings\":[{\"actual\":null,\"class\":\"usage\",\"consequences\":[],\"doc\":\"diag/REFERENCE.md#session.no-app\",\"expected\":null,\"fixes\":[{\"action\":{\"argv\":[\"exact\",\"explain\",\"session.no-app\"],\"kind\":\"command\"},\"applicability\":\"none\",\"title\":\"Read the rule for session.no-app\"}],\"host_fact\":null,\"id\":\"session.no-app\",\"lost\":\"Nothing ran.\",\"message\":\"the session did not start: refused: /home/ccheever/k-port/lanes/contract-certify-and1/scratch/target/tmp/exact-sock-5e8a7713f8943384: path must be shorter than SUN_LEN\",\"range\":null,\"related\":[],\"severity\":\"error\"}],\"next\":[{\"applicability\":\"none\",\"argv\":[\"exact\",\"explain\",\"session.no-app\"],\"why\":\"Read the rule for session.no-app\"}],\"receipt\":{\"argv\":[\"exact\",\"verify\",\"--depth\",\"0\",\"--json\"],\"elapsed_ms\":29,\"input\":{\"args\":{\"depth\":0,\"merge\":null,\"states\":null},\"flags\":{\"handle\":false,\"help\":false,\"json\":true,\"strict\":false},\"host\":null,\"target\":null},\"tool\":\"exact\",\"version\":\"0.1.0\"},\"result\":null,\"verb\":\"verify\",\"verdict\":\"usage\"}",
-          "thread 'verify_reads_image_routes_and_names_unread_records_without_moving_the_session' (1189083) panicked at session/verify/tests/cli.rs:883:62:\nthe app opened",
-          "thread 'url_cold_open_keeps_the_declared_context_and_leaves_local_state_out' (1189065) panicked at session/verify/tests/cli.rs:310:28:\nno claims: {\"artifacts\":[],\"envelope\":1,\"exit_code\":2,\"findings\":[{\"actual\":null,\"class\":\"usage\",\"consequences\":[],\"doc\":\"diag/REFERENCE.md#session.no-app\",\"expected\":null,\"fixes\":[{\"action\":{\"argv\":[\"exact\",\"explain\",\"session.no-app\"],\"kind\":\"command\"},\"applicability\":\"none\",\"title\":\"Read the rule for session.no-app\"}],\"host_fact\":null,\"id\":\"session.no-app\",\"lost\":\"Nothing ran.\",\"message\":\"the session did not start: refused: /home/ccheever/k-port/lanes/contract-certify-and1/scratch/target/tmp/exact-sock-30acf7b0dd566076: path must be shorter than SUN_LEN\",\"range\":null,\"related\":[],\"severity\":\"error\"}],\"next\":[{\"applicability\":\"none\",\"argv\":[\"exact\",\"explain\",\"session.no-app\"],\"why\":\"Read the rule for session.no-app\"}],\"receipt\":{\"argv\":[\"exact\",\"verify\",\"--depth\",\"1\",\"--json\"],\"elapsed_ms\":27,\"input\":{\"args\":{\"depth\":1,\"merge\":null,\"states\":null},\"flags\":{\"handle\":false,\"help\":false,\"json\":true,\"strict\":false},\"host\":null,\"target\":null},\"tool\":\"exact\",\"version\":\"0.1.0\"},\"result\":null,\"verb\":\"verify\",\"verdict\":\"usage\"}",
-          "thread 'closed_statics_and_thread_local_inventory_covers_five_crates' (1191946) panicked at session/verify/tests/exact_state.rs:433:9:\nunlisted non-test statics in 5-crate runtime:\nengine/core-link/src/development.rs:14: unlisted static `ACCOUNT_SOURCES`\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
-          "thread 'q7_measurement_over_23_properties_on_in_tree_apps_triggers_certifier' (1193085) panicked at session/verify/tests/footprints_and_certify.rs:308:52:\nproperty parses: CompileError { pass: \"syntax\", id: \"syntax-legacy-boolean-op\", message: \"`or` was retired in Contract Slate v1 (LLP 1248): write `||`\", span: Span { line: 2, col: 17, end_col: 19, source_id: 0 }, file: None, related: [] }\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
-          "thread 'e2e_verify_receipt_certs_frames_replayed_false_requires_discharge_and_type_checks' (1193083) panicked at session/verify/tests/footprints_and_certify.rs:770:5:\nassertion `left == right` failed: must refute buggy property: never reaches (0, 1): unknown; needs a counterexample that replays (/home/ccheever/k-port/lanes/contract-certify-and1/scratch/target/tmp/exact-sock-3b878908e0ccc427: path must be shorter than SUN_LEN); property violated at `open /; press node 2` (state values: a=0, b=1)\n  left: \"unknown\"\n right: \"false\"",
-          "thread 'notes_dropped_save_guards_are_caught' (1193134) panicked at session/verify/tests/id_and_enum.rs:544:5:\nexpected save guard line in apps/notes\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
-          "thread 'e2e_verify_receipt_protocol_coverage_strict_lowering_occlusion_and_web_witness' (1193424) panicked at session/verify/tests/s4_protocol_validate_scene.rs:639:5:\nassertion `left == right` failed: pointer-reachability: unknown; needs a counterexample that replays (/home/ccheever/k-port/lanes/contract-certify-and1/scratch/target/tmp/exact-sock-f46373ea601dbfef: path must be shorter than SUN_LEN); control node 2 at / is occluded in hostless hit-test (bounds (20.0, 20.0, 120.0, 48.0), hits [Some(4), Some(4), Some(4), Some(4), Some(4)])\n  left: \"unknown\"\n right: \"false\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
-          "thread 'a_served_walk_leaves_the_session_where_it_stood' (1193473) panicked at session/verify/tests/served.rs:61:91:\ncalled `Result::unwrap()` on an `Err` value: \"no fresh session\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
-          "thread 'seeded_a_walk_that_drives_the_session_is_refused' (1193474) panicked at session/verify/tests/served.rs:81:5:\nassertion failed: refused.is_err_and(|why| why.contains(\"the walk moved the session\"))",
-          "thread 'seeded_a_control_whose_name_empties_is_false_and_replays' (1193517) panicked at session/verify/tests/verify.rs:290:89:\ncalled `Result::unwrap()` on an `Err` value: \"Controls says: controls: unknown; needs a counterexample that replays (/home/ccheever/k-port/lanes/contract-certify-and1/scratch/target/tmp/exact-sock-6da26df24d4ad7ef: path must be shorter than SUN_LEN); node 2 (button) at / has the name \\\"\\\"\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
-          "thread 'seeded_a_counterexample_that_does_not_replay_is_refused' (1193523) panicked at session/verify/tests/verify.rs:359:5:\ncontrols: unknown; needs a counterexample that replays (/home/ccheever/k-port/lanes/contract-certify-and1/scratch/target/tmp/exact-sock-7daeca7efe257fad: path must be shorter than SUN_LEN); node 2 (button) at / has the name \"\"",
-          "thread 'notes_reaches_each_route_and_names_each_control' (1193516) panicked at session/verify/tests/verify.rs:110:5:\nassertion `left == right` failed\n  left: \"incomplete (hostless): 6 held, 0 false, 4 unknown\"\n right: \"incomplete (hostless): 8 held, 0 false, 2 unknown\"",
-          "thread 'seeded_a_declared_route_nothing_reaches_is_false_naming_it' (1193631) panicked at session/verify/tests/verify.rs:318:78:\ncalled `Result::unwrap()` on an `Err` value: \"Reachability says: reachability: unknown; needs a counterexample that replays (/home/ccheever/k-port/lanes/contract-certify-and1/scratch/target/tmp/exact-sock-3cf26dd01158dc57: path must be shorter than SUN_LEN); not reached from its URL or from launch within the bound: notfound; `/no-declared-route` opens page instead\"",
-          "thread 'the_receipt_serializes_each_claim_with_its_evidence' (1194038) panicked at session/verify/tests/verify.rs:379:5:\nassertion `left == right` failed\n  left: (Some(\"controls\"), Some(\"unknown\"))\n right: (Some(\"controls\"), Some(\"false\"))",
-          "thread 'seeded_a_restored_panic_is_false_and_replays' (1193670) panicked at session/verify/src/seed.rs:16:26:\nrouter URL is refused: the location table refuses `/items/b?unread=1` (route `item`): UnknownParameter: unread; fix: use a parameter declared on this destination",
-          "thread 'seeded_a_restored_panic_is_false_and_replays' (1193670) panicked at session/verify/src/seed.rs:16:26:\nrouter URL is refused: the location table refuses `/items/b?unread=1` (route `item`): UnknownParameter: unread; fix: use a parameter declared on this destination",
-          "thread 'seeded_a_restored_panic_is_false_and_replays' (1193670) panicked at session/verify/src/seed.rs:16:26:\nrouter URL is refused: the location table refuses `/items/b?unread=1` (route `item`): UnknownParameter: unread; fix: use a parameter declared on this destination",
-          "thread 'seeded_a_restored_panic_is_false_and_replays' (1193670) panicked at session/verify/src/seed.rs:16:26:\nrouter URL is refused: the location table refuses `/items/b?unread=1` (route `item`): UnknownParameter: unread; fix: use a parameter declared on this destination",
-          "thread 'seeded_a_restored_panic_is_false_and_replays' (1193670) panicked at session/verify/src/seed.rs:16:26:\nrouter URL is refused: the location table refuses `/items/b?unread=1` (route `item`): UnknownParameter: unread; fix: use a parameter declared on this destination",
-          "thread 'seeded_a_restored_panic_is_false_and_replays' (1193670) panicked at session/verify/tests/verify.rs:348:87:\ncalled `Result::unwrap()` on an `Err` value: \"NoRuntimeError says: no-runtime-error: unknown; needs a counterexample that replays (/home/ccheever/k-port/lanes/contract-certify-and1/scratch/target/tmp/exact-sock-46af46484ed9d97c: path must be shorter than SUN_LEN); the engine panicked on 5 input sequences, first on `open /items/1; press node 28`: router URL is refused: the location table refuses `/items/b?unread=1` (route `item`): UnknownParameter: unread; fix: use a parameter declared on this destination\""
+          "thread 'seeded_lost_clear_replays_each_edit_and_reports_the_missing_patch' (2534229) panicked at session/verify/tests/cli.rs:217:5:\nassertion `left == right` failed: {\n  \"artifacts\": [],\n  \"envelope\": 1,\n  \"exit_code\": 1,\n  \"findings\": [\n    {\n      \"actual\": \"termination: app.contract:67:7: main entry `app`: The compiler cannot bound the instances of render loop from this input (The number of retained navigation visits). Each visit can render a separate row, even when visits share a route. A fixed bound requires a limit on how many visits the view can render.\\napp.contract:85:7: main entry `app`: The compiler cannot bound the instances of render loop from this input (The number of retained navigation visits). Each visit can render a separate row, even when visits share a route. A fixed bound requires a limit on how many visits the view can render.\\napp.contract:85:7: main entry `app`: The compiler cannot bound the instances of render loop from this input (The reply to `list`). Cap the unbounded subjects of this loop and its enclosing loops. Cap each list before iterating, for example `items.slice(0, 1)`.\",\n      \"class\": \"finding\",\n      \"consequences\": [],\n      \"doc\": \"diag/REFERENCE.md#verify.incomplete\",\n      \"expected\": null,\n      \"fixes\": [\n        {\n          \"action\": {\n            \"argv\": [\n              \"exact\",\n              \"explain\",\n              \"verify.incomplete\"\n            ],\n            \"kind\": \"command\"\n          },\n          \"applicability\": \"none\",\n ",
+          "thread 'seeded_notes_save_reports_the_wire_body_and_replays_the_two_inputs' (2534266) panicked at session/verify/tests/cli.rs:189:60:\ncalled `Option::unwrap()` on a `None` value",
+          "thread 'closed_statics_and_thread_local_inventory_covers_five_crates' (2556322) panicked at session/verify/tests/exact_state.rs:433:9:\nunlisted non-test statics in 5-crate runtime:\nengine/core-link/src/development.rs:14: unlisted static `ACCOUNT_SOURCES`\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
+          "thread 'q7_measurement_over_23_properties_on_in_tree_apps_triggers_certifier' (2561787) panicked at session/verify/tests/footprints_and_certify.rs:308:52:\nproperty parses: CompileError { pass: \"syntax\", id: \"syntax-legacy-boolean-op\", message: \"`or` was retired in Contract Slate v1 (LLP 1248): write `||`\", span: Span { line: 2, col: 17, end_col: 19, source_id: 0 }, file: None, related: [] }\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
+          "thread 'notes_dropped_save_guards_are_caught' (2562460) panicked at session/verify/tests/id_and_enum.rs:544:5:\nexpected save guard line in apps/notes\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
+          "thread 'notes_reaches_each_route_and_names_each_control' (2566151) panicked at session/verify/tests/verify.rs:110:5:\nassertion `left == right` failed\n  left: \"incomplete (hostless): 9 held, 0 false, 1 unknown\"\n right: \"incomplete (hostless): 8 held, 0 false, 2 unknown\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace"
         ]
-      },
-      "stock": {
-        "passed": 0,
-        "failed": 0,
-        "ignored": 0,
-        "failures": [],
-        "cargo_commands": [
-          "cargo test --no-fail-fast -p contract-validate --offline --locked"
-        ],
-        "diagnostics": [],
-        "error": "rate `dag` in this scope\n   --> contract/validate/examples/project.rs:288:62\n    |\n288 |     fn writes(&mut self, m: &std::collections::BTreeMap<u32, dag::NodeId>) -> u32 {\n    |                                                              ^^^ use of unresolved module or unlinked crate `dag`\n    |\n    = help: if you wanted to use a crate named `dag`, use `cargo add dag` to add it to your `Cargo.toml`\n\nerror[E0433]: cannot find module or crate `dag` in this scope\n   --> contract/validate/examples/project.rs:295:27\n    |\n295 |     fn obs(&mut self, a: &dag::BodyObs) -> u32 {\n    |                           ^^^ use of unresolved module or unlinked crate `dag`\n    |\n    = help: if you wanted to use a crate named `dag`, use `cargo add dag` to add it to your `Cargo.toml`\n\nSome errors have detailed explanations: E0433, E0531, E0532.\nFor more information about an error, try `rustc --explain E0433`.\nerror: could not compile `contract-validate` (example \"main\") due to 24 previous errors\nTraceback (most recent call last):\n  File \"/home/ccheever/k-port/lanes/contract-certify-and1/laser/examples/exact3/contract/validate/oracle/adapter/run.py\", line 51, in <module>\n    subprocess.run(full,cwd=work,env=env,check=True)\n  File \"/usr/lib/python3.12/subprocess.py\", line 571, in run\n    raise CalledProcessError(retcode, process.args,\nsubprocess.CalledProcessError: Command '['cargo', 'test', '--no-fail-fast', '-p', 'contract-validate', '--offline', '--locked']' returned non-zero exit status 101.\n"
       },
       "passed_all": false
     }

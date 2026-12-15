@@ -1,0 +1,69 @@
+pub fn test_file() -> bool:
+	var attempt: FixedArray[u64,1]=fixed_new()
+	if med_file(edit attempt: attempt.as_mut_slice(), event: 0, size: 67108865)!=6: return false
+	if med_file(edit attempt: attempt.as_mut_slice(), event: 0, size: 67108864)!=1: return false
+	if med_file(edit attempt: attempt.as_mut_slice(), event: 1, size: 0)!=2: return false
+	for i in 0..<31:
+		if med_file(edit attempt: attempt.as_mut_slice(), event: 2, size: 0)!=2: return false
+	if med_file(edit attempt: attempt.as_mut_slice(), event: 2, size: 0)!=7: return false
+	if med_file(edit attempt: attempt.as_mut_slice(), event: 3, size: 0)!=3: return false
+	return med_file(edit attempt: attempt.as_mut_slice(), event: 4, size: 0)==4
+
+pub fn test_checkpoint() -> bool:
+	var dst: FixedArray[u8,4]=fixed_new()
+	dst[0]=66
+	if med_step(tag: 1, name: b"", id: 1, now: 0, target: b"ios", session: b"{", durable: b"{}", payload: b"null", edit dst: dst.as_mut_slice())!=4294967294: return false
+	if dst[0]!=66: return false
+	if med_schema(edit dst: dst.as_mut_slice())!=-1: return false
+	if dst[0]!=66: return false
+	return med_initial(edit dst: dst.as_mut_slice())==4294967295
+
+pub fn test_refusal() -> bool:
+	var s: FixedArray[u64,13]=fixed_new()
+	if med_capture(edit s: s.as_mut_slice(), op: 0, now: 1, audio: 0, video: 0, codec: 0)!=0: return false
+	if med_push(edit s: s.as_mut_slice(), seq: 1, rate: 48000, channels: 1, duration: 20, peak: 400)!=5: return false
+	if s[9]!=1 or s[8]!=0: return false
+	if med_capture(edit s: s.as_mut_slice(), op: 3, now: 1, audio: 0, video: 0, codec: 0)!=0: return false
+	return med_push(edit s: s.as_mut_slice(), seq: 1, rate: 48000, channels: 1, duration: 20, peak: 400)==1
+
+pub fn test_admit() -> bool:
+	var s: FixedArray[u64,3]=fixed_new()
+	if med_host(edit s: s.as_mut_slice(), event: 0, op: 0, error: 0, now: 9)!=0: return false
+	if med_host(edit s: s.as_mut_slice(), event: 1, op: 2, error: 0, now: 30)!=11: return false
+	if med_host(edit s: s.as_mut_slice(), event: 1, op: 1, error: 0, now: 30)!=10: return false
+	if s[0]!=9: return false
+	if med_host(edit s: s.as_mut_slice(), event: 2, op: 1, error: 0, now: 2)!=1: return false
+	if s[0]!=9: return false
+	if med_host(edit s: s.as_mut_slice(), event: 4, op: 0, error: 2, now: 0)!=12: return false
+	if med_host(edit s: s.as_mut_slice(), event: 4, op: 0, error: 5, now: 0)!=13: return false
+	if med_host(edit s: s.as_mut_slice(), event: 4, op: 1, error: 3, now: 0)!=14: return false
+	if med_host(edit s: s.as_mut_slice(), event: 4, op: 1, error: 4, now: 0)!=15: return false
+	if med_host(edit s: s.as_mut_slice(), event: 4, op: 2, error: 1, now: 0)!=16: return false
+	if med_host(edit s: s.as_mut_slice(), event: 4, op: 1, error: 2, now: 0)!=17: return false
+	if med_host(edit s: s.as_mut_slice(), event: 4, op: 1, error: 1, now: 0)!=17: return false
+	return s[1]==0 and s[2]==0
+
+pub fn test_error_message() -> bool:
+	var dst: FixedArray[u8,6]=fixed_new()
+	if med_message(status: 15, detail: b"detail", debug_text: b"debug", edit dst: dst.as_mut_slice())!=6: return false
+	if dst[2]!=116: return false
+	if med_message(status: 16, detail: b"detail", debug_text: b"debug", edit dst: dst.as_mut_slice())!=5: return false
+	return dst[2]==98
+
+pub fn test_bad_wire() -> bool:
+	var buffer: FixedArray[u8,96]=fixed_new()
+	if med_step(tag: 1, name: b"\xff", id: 1, now: 1, target: b"ios", session: b"{}", durable: b"{}", payload: b"{}", edit dst: buffer.as_mut_slice())!=4294967294: return false
+	if med_step(tag: 1, name: b"", id: 1, now: 1, target: b"ios", session: b"{}", durable: b"{}", payload: b"[", edit dst: buffer.as_mut_slice())!=4294967294: return false
+	if med_num(edit dst: buffer.as_mut_slice(), at: 0, x: 31)!=2 or buffer[0]!=51 or buffer[1]!=49: return false
+	if med_end(s: b"[{},[]],1", at: 0)!=7: return false
+	return med_end(s: b"{},1", at: 0)==2
+
+pub fn test_error_tags() -> bool:
+	var dst: FixedArray[u8,64]=fixed_new()
+	if med_text(code: 14, arg: b"", edit dst: dst.as_mut_slice())!=12: return false
+	if med_text(code: 20, arg: b"", edit dst: dst.as_mut_slice())!=33: return false
+	var s: FixedArray[u64,3]=fixed_new()
+	if med_host(edit s: s.as_mut_slice(), event: 3, op: 2, error: 0, now: 0)!=0: return false
+	if s[1]!=0 or s[2]!=1: return false
+	if med_moof(s: b"x\"moof\"", p: 0): return false
+	return med_item(s: b"{\"chunk\":[null,123,1,1,1]}", pos: 0, delivery: 1, edit dst: dst.as_mut_slice(), at: 0, comma: false)==0

@@ -1,0 +1,17 @@
+keys.rs	var_for	None
+keys.rs	default_dir	None
+keys.rs	load	Self::default()
+keys.rs	set	Ok(())
+keys.rs	write_line	Ok(())
+keys.rs	scrub	String::new()
+lib.rs	entry_count	0
+lib.rs	poll_changed	false
+lib.rs	markdown_to_blocks	vec![]
+lib.rs	call	Err("early".into())
+keys.rs	has	false
+keys.rs	secrets	vec![]
+lib.rs	push_background_notice	()
+lib.rs	retired_count	usize::MAX
+lib.rs	active_model	String::new()
+lib.rs	entry_models	vec![]
+lib.rs	new	Self{inner:Arc::new(Mutex::new(Session{store:Store{m:vec![0;128],bytes:vec![0;4096],queue:vec![0;512],toast:vec![0;512]},cwd:String::new(),keys:Keys::default()}))}

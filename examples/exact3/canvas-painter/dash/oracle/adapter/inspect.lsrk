@@ -68,7 +68,7 @@ fn dash_trace(m: DashMeter,edit trace: Slice[u64]) -> bool:
 	trace[3]=as_u64(DASH_LIMIT-m.remaining)
 	return true
 
-fn dash_fixture(gaps: Arena[u32],total: u32,src: Slice[u32],flags: u32,params: Slice[u64],edit trace: Slice[u64],edit result: Arena[u32]) -> u32:
+fn dash_fixture(gaps: Arena[u32],total: u32,src: Slice[u32],flags: u32,params: Slice[u64],edit trace: Slice[u64],edit result: Arena[u64]) -> u32:
 	facets no_gc, fuel
 	var pieces: Arena[DashPiece]=arena_new(0)
 	var chords: Arena[DashChord]=arena_new(0)
@@ -101,7 +101,7 @@ pub fn dash_eval_piece(src: Slice[u32],between: bool,t0,t1: f64,edit dst: Slice[
 
 // 0 contours, 1 append, 2 locate, 3 piece, 4 segment, 5 tidy.
 @export_abi
-pub fn dash_inspect(op: u32,src,args: Slice[u32],edit trace: Slice[u64],edit dst: Slice[u32]) -> u32:
+pub fn dash_inspect(op: u32,src,args: Slice[u32],q: Slice[u64],edit trace: Slice[u64],edit dst: Slice[u32]) -> u32:
 	facets no_gc, fuel
 	var pieces: Arena[DashPiece]=arena_new(0)
 	var chords: Arena[DashChord]=arena_new(0)
@@ -111,7 +111,7 @@ pub fn dash_inspect(op: u32,src,args: Slice[u32],edit trace: Slice[u64],edit dst
 	var n: u32=0
 	var ok=true
 	if op==0:
-		ok=dash_measure(src:,t: gp_transform(src),edit pieces:,edit chords:,edit paths:,edit m:)
+		ok=dash_measure(q:,t: cp_transform(cp_matrix(h: q,i: 7)),edit pieces:,edit chords:,edit paths:,edit m:)
 	else:
 		if op==5:
 			let count=src.len/2
@@ -122,13 +122,18 @@ pub fn dash_inspect(op: u32,src,args: Slice[u32],edit trace: Slice[u64],edit dst
 			if not dash_load(src:,edit pieces:,edit chords:,edit paths:): return 0xffffffff
 			var c=paths.at(0)
 			if op==1:
-				let p=dash_load_piece(src: args,pos: 0)
-				ok=dash_push(edit pieces:,edit chords:,edit c:,p:,kept: p.a,tol: f32_from_bits(args[9]),edit m:)
+				let stored=dash_load_piece(src: args,pos: 0)
+				let p=DashPiece(kind: stored.kind,a: gp_read_p(src: args,pos: 10),b: gp_read_p(src: args,pos: 12),c: gp_read_p(src: args,pos: 14),d: gp_read_p(src: args,pos: 16))
+				let before=c.past
+				ok=dash_push_as(edit pieces:,edit chords:,edit c:,p:,stored:,tol: f32_from_bits(args[9]),edit m:)
+				trace[4]=as_u64(c.past-before)
 				paths[0]=c
 			else:
+				if trace[4]>as_u64(c.end) or trace[5]>as_u64(c.past): return 0xffffffff
 				var w=DashWalk(chord: as_u32(trace[4]),piece: as_u32(trace[5]),index: 0,t: gp_zero)
 				if op==2:
 					ok=dash_locate(chords:,c:,edit w:,d: f32_from_bits(args[0]),edit m:)
+					if not ok and m.error==0: return 0
 					if ok:
 						dst[0]=w.index
 						dst[1]=f32_to_bits(w.t)
@@ -144,6 +149,7 @@ pub fn dash_inspect(op: u32,src,args: Slice[u32],edit trace: Slice[u64],edit dst
 				trace[4]=as_u64(w.chord)
 				trace[5]=as_u64(w.piece)
 	let saved=dash_trace(m:,edit trace:)
+	if m.error==DASH_NO_PIECE: return 0xfffffffe
 	if not ok: return 0xffffffff
 	if op<=1: return dash_save(pieces:,chords:,paths:,edit dst:)
 	if op>=4:

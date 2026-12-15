@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+builders.lsrk	9	1	kind==1	true	refused	14	if kind==1: e[4]=x
+builders.lsrk	26	1	burst	true	refused	12	if burst: g[1]=1
+builders.lsrk	26	1	burst	false	refused	12	if burst: g[1]=1
+builders.lsrk	35	1	false	true	refused	11	if previous.len<19 or dst.len<19: return false
+builders.lsrk	43	1	or	and	refused	12	if g.len<19 or op==0 or op>11: return false
+builders.lsrk	43	1	g.len<19 or op==0 or op>11	false	refused	12	if g.len<19 or op==0 or op>11: return false
+builders.lsrk	43	1	g.len<19 or op==0 or op>11	true	refused	14	if g.len<19 or op==0 or op>11: return false
+builders.lsrk	44	1	op==1	false	refused	10	if op==1:
+builders.lsrk	47	1	==	!=	refused	10	if op==2:
+builders.lsrk	51	1	==	!=	refused	12	if op==3:
+builders.lsrk	54	1	op==4	true	refused	13	if op==4: g[4]=x
+builders.lsrk	55	1	==	!=	refused	10	if op==5: g[9]=x
+builders.lsrk	56	1	==	!=	refused	11	if op==6: g[10]=x
+builders.lsrk	56	1	op==6	true	refused	14	if op==6: g[10]=x
+builders.lsrk	56	1	op==6	false	refused	15	if op==6: g[10]=x
+builders.lsrk	57	1	op==7	false	refused	16	if op==7: g[11]=x
+builders.lsrk	59	1	op==9	true	refused	12	if op==9: g[13]=x
+builders.lsrk	59	1	op==9	false	refused	11	if op==9: g[13]=x
+builders.lsrk	62	1	true	false	refused	12	return true
+builders.lsrk	66	1	<	<=	refused	11	if dst.len<3: return false
+builders.lsrk	66	1	dst.len<3	false	refused	10	if dst.len<3: return false
+builders.lsrk	75	1	index==0	false	refused	8	if index==0: return 1
+builders.lsrk	76	1	index==1	true	refused	13	if index==1: return 2
+builders.lsrk	82	1	==	!=	refused	13	if e.len<32 or op==0 or op>18: return false
+builders.lsrk	83	1	==	!=	refused	12	if op==1: e[6]=x
+builders.lsrk	84	1	op==2	false	refused	12	if op==2: e[7]=x
+builders.lsrk	86	1	==	!=	refused	11	if op==4:
+builders.lsrk	91	1	op==6	true	refused	14	if op==6: e[21]=x
+builders.lsrk	92	1	op==7	false	refused	12	if op==7: e[22]=x
+builders.lsrk	94	1	op==9	false	refused	12	if op==9: e[20]=x
+builders.lsrk	95	1	op==10	false	refused	13	if op==10: e[6]=f32_to_bits(gm_f32(x))
+builders.lsrk	96	1	op==11	false	refused	14	if op==11:
+builders.lsrk	102	1	op==13	false	refused	16	if op==13:
+builders.lsrk	105	1	op==14	true	refused	12	if op==14: e[26]=1
+builders.lsrk	107	1	op==16	false	refused	12	if op==16:
+builders.lsrk	107	1	==	!=	refused	12	if op==16:
+builders.lsrk	110	1	op==17	false	refused	16	if op==17:
+builders.lsrk	114	1	true	false	refused	15	return true
+builders.lsrk	118	1	e[28]==2	true	refused	8	if e[28]==2:
+builders.lsrk	121	1	true	false	refused	10	return true

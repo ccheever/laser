@@ -1,0 +1,13 @@
+file	line	class	was	became	result	seconds	source
+page_store.lsrk	10	1	action!=2	false	refused	1	if action!=2:
+page_store.lsrk	10	1	!=	==	refused	2	if action!=2:
+page_store.lsrk	10	1	action!=2	true	refused	1	if action!=2:
+page_store.lsrk	11	1	state.generation==18446744073709551615	true	refused	1	if state.generation==18446744073709551615: return 4
+page_store.lsrk	18	1	action==3	false	refused	1	if action==3: return 3
+page_store.lsrk	27	1	true	false	refused	1	state.pending=true
+page_store.lsrk	43	1	!=	==	refused	2	if failure==0 and (not valid or size.err!=0): return 1
+page_store.lsrk	48	1	!=	==	refused	2	if cause!=0:
+page_store.lsrk	70	1	not chunks.push(page)	true	refused	2	if not chunks.push(page): return false
+page_store.lsrk	78	1	action==0	false	refused	1	if action==0: view.previous=0
+page_store.lsrk	78	1	==	!=	refused	1	if action==0: view.previous=0
+page_store.lsrk	85	1	true	false	refused	1	if view.live!=0: return true

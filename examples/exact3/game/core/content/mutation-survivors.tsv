@@ -1,0 +1,2 @@
+file	line	was	became	reason
+look_read.lsrk	111	read.first>bytes.len	read.first>=bytes.len	Only first == len differs. A positive count already returns 751 at the next check. For count zero the original calls gc_content_codec on an empty slice. Kinds 0 through 10 and 12 require at least one byte, 11 and 13 need a four-byte length and all others refuse. Code 493 becomes 751 in gc_content_read_complete. This helper has no effects. test_gc_content_private_look_declaration checks the empty case and the separate open-game request.

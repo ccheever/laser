@@ -85,7 +85,7 @@ test result: FAILED. 24 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out;
 error: test failed, to rerun pass `-p exact-game-audio --test audio`
 ```
 
-## Results after the lane rule change
+## Historical results before the independent audit
 
 [observed] The compiler moved to dc92ac9bdf9c69cb80b57c2959c232341494323a.
 Its integer-only public records cannot represent the f32 fields of GMV2
@@ -170,3 +170,86 @@ axis_pose_transform k 1000000 25975083 ns 9c38d638258e60eb 2015232 bytes peak RS
 K took about 43% longer in this pair. Peak RSS matched. The wrapper cost,
 compiler choices and shared host load are all included. One observation
 cannot isolate the cause or establish a stable ratio.
+
+## Independent audit follow-up
+
+[observed] See [the response](AUDIT-RESPONSE.md) for the ten findings,
+the failing vector output, runtime ownership changes and checked refusal
+examples. The Linux audit reproduced the earlier counts after repairing
+absolute paths. The current harness takes RUST_TREE and tool paths from
+the environment and regenerates every oracle under CARGO_TARGET_DIR.
+The K-only build takes committed definitions, including track sampling.
+An isolated rebuild from the K files alone with a fresh cache confirmed
+the native and Wasm builds and byte-identical joined source.
+
+[observed] On Rust 1.100.1 with the same Laser compiler, all 6,349 replay
+tests and 128 suite tests passed on the three arms. Eighteen checks
+overlap. The additional one million scalar rows matched on all arms
+and separately on native and Wasm. The [platform table](README.md#floating-point-portability)
+records the raw returned bits for opposite zero ties and six arithmetic
+NaNs. The byte-zero decimal refusal is an observable checked arithmetic
+failure in Rust. Reproducing the failure requires skipping the check
+only for hex. The K interface returns a status with untouched storage.
+
+[observed] The two targets each retained 86 of 590 checks in the
+library. With the extra scalar probe 605 of 747 sites were certified,
+leaving 142. Both verifier examples remain out-of-domain refusals.
+The earlier two overflow cases did not distinguish an isolated wrapping
+subtraction. On the first exploratory run the edited module printed
+`M7 {"passed": 22, "overflow": 2, "streams": 5}`. The added inputs
+isolate the subtraction and product. M7 then failed the colour-channel
+check. The historical mutation totals above used a different method and
+are superseded. The original paired timing remains the only baseline.
+
+[observed] The unedited control exhausted the five Rust streams and
+passed 22 fixtures and four overflow refusals. The runner reported 97
+rejections. Round 2 invalidated the shader edit, leaving 96 valid results. The integrated run passed the original math tests (18 debug,
+14 release, one explicit exhaustive release), three additional adapter
+tests in each profile and 130 audio tests including docs. The earlier
+failure of the generic Debug spelling is now guarded by the audio suite
+and the adapter's formatter test. The unmodified original Rust tests
+remain in the pinned workspace. The receipt is copied from the output
+directory only after the successful full run.
+
+## Second audit follow-up
+
+[observed] The original generator edit on the new compiler produced
+`[LSR0102] unknown K function` for gm_shader_fns. It changed the name
+of a function, so a missing declaration stopped the test before shader
+generation. The replacement changes a byte inside the output prefix.
+The focused run passed all 23 fixtures unedited. The edited prefix
+failed test_gm_shader_generation. N1, N1-max and N3 each failed
+test_gm_fixture_audit and N6 trapped in test_gm_joined_room.
+
+[observed] The first room test attempted to pass a shortened slice.
+The checker reported
+
+```
+[LSR0105] argument `dst` of `gm_joined`: expected `MutSlice[u8]`, found `Slice[u8]`
+[LSR1003] aliasing conflict on `dst`: cannot acquire Shared access while Exclusive lock (from 126229..126250) is active (Law 1)
+```
+
+The caller now provides one fixed array per length. The helper borrows
+each array for writing and checks sentinel bytes after the call.
+
+The new pin supports eq_at with a slice needle. The expander retains
+its size checks and uses the intrinsic for comparison. Cargo's JSON
+build messages supply the exact Rust artifact paths, including the
+out directories used by the pinned toolchain. No dependency directory
+layout is assumed. The earlier performance measurement remains historical.
+
+The additional angle checks exercise the low-order digits the audit's
+N5 and N5b altered. To obtain the expected fraction, concatenate four,
+five or six 24-bit digits of 2/π starting at the given offset. Multiply
+the resulting integer by the mantissa, then pad to six digits on the
+right. Divide by 2^(141 − shift) and round to the nearest integer,
+rounding ties up. Retain the low two quotient bits and split the absolute
+remainder into 24-bit words. For the large-angle checks, the signed
+fraction times π/2 gives the expected f64 before narrowing. Input
+58001d47 takes one extra digit and 58382989 takes two. The last
+bit of the first residual distinguishes using six digits unconditionally.
+
+For the column ties I called the pinned Rust Quat::from_columns with
+(−Y, −X, −Z) and (−Z, −Y, −X). The two expected bit tuples are
+(bf3504f4, 3f3504f4, 0, 0) and (bf3504f4, 0, 3f3504f4, 0). Changing
+either strict diagonal comparison changes the selected quaternion.

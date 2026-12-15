@@ -1,0 +1,64 @@
+fn term_check_evict(src: Slice[u8],charge,limit: u64,cap: u32,prune: bool) -> u32:
+	facets fuel
+	var rows: FixedArray[u64,24]=fixed_new()
+	var heap: FixedArray[u32,8]=fixed_new()
+	var remove: FixedArray[u8,8]=fixed_new()
+	for i in 0..<24: rows[i]=as_u64(src[i])
+	let visits=term_image_evict(rows: rows.as_slice(),charge:,limit:,cap:,prune:,edit heap: heap.as_mut_slice(),edit remove: remove.as_mut_slice())
+	if visits>16: return 0xffffffff
+	var mask: u32=0
+	for i in 0..<8: mask=mask|(as_u32(remove[i])<<i)
+	return mask
+
+pub fn test_term_image_limits() -> bool:
+	let png=b"\x89PNG\x0d\x0a\x1a\x0a\x00\x00\x00\x0dIHDR\x00\x00\x00\x01\x00\x00\x00\x01abcdefghi"
+	if term_image_read(len: 32,progress: 0,png: b"",eof: false)!=0: return false
+	if term_image_read(len: 33,progress: 0,png: b"",eof: false)!=33: return false
+	if term_image_read(len: 33,progress: 32,png: b"",eof: true)!=0: return false
+	if term_image_read(len: 33554433,progress: 0,png: b"",eof: false)!=0: return false
+	if term_image_read(len: 33554432,progress: 33,png: png,eof: false)!=33554400: return false
+	if term_image_read(len: 33554432,progress: 33,png: b"",eof: false)!=0: return false
+	if term_image_read(len: 33554432,progress: 33554433,png: png,eof: true)!=0: return false
+	if term_image_read(len: 33554432,progress: 33554432,png: png,eof: true)!=0xffffffff: return false
+	return term_image_decoded_at(rgba: b"abc",w: 1,h: 1,x: 0,y: 0)==0x1000000
+
+fn term_check_protocol(protocol,len: u32,expected: Slice[u8]) -> bool:
+	facets fuel
+	var data: FixedArray[u8,3073]=fixed_new()
+	for i in 0..<len: data[i]=as_u8(i)
+	var bytes: FixedArray[u8,4400]=fixed_new()
+	let n=term_image_write(protocol:,png: data.as_slice().take(len),cols: 23,rows: 10,edit dst: bytes.as_mut_slice())
+	return n==expected.len and bytes.as_slice().eq_at(0,expected)
+
+pub fn test_term_protocol_capacity() -> bool:
+	facets fuel
+	var bytes: FixedArray[u8,1]=fixed_new()
+	return term_image_write(protocol: 1,png: b"abc",cols: 1,rows: 1,edit dst: bytes.as_mut_slice())==0xffffffff
+
+fn term_check_half(w,h,cols,rows: u32,expected: Slice[u8]) -> bool:
+	facets fuel
+	var bytes: FixedArray[u8,1024]=fixed_new()
+	var packed: FixedArray[u32,128]=fixed_new()
+	for i in 0..<w*h*4: bytes[i]=as_u8(i*37+13)
+	if not term_image_half_blocks(rgba: bytes.as_slice(),w:,h:,cols:,rows:,edit dst: packed.as_mut_slice()): return false
+	if expected.len!=cols*rows*8: return false
+	for j in 0..<cols*rows*2:
+		if packed[j]!=expected.read_u32_le(j*4): return false
+	return true
+
+pub fn test_term_image_edges() -> bool:
+	facets fuel
+	var rows: FixedArray[u64,6]=fixed_new()
+	var heap: FixedArray[u32,2]=fixed_new()
+	var remove: FixedArray[u8,2]=fixed_new()
+	if term_image_older(rows: rows.as_slice(),a: 1,b: 0): return false
+	if term_image_older(rows: rows.as_slice(),a: 1,b: 1): return false
+	if not term_image_older(rows: rows.as_slice(),a: 0,b: 1): return false
+	if term_image_evict(rows: rows.as_slice(),charge: 0,limit: 0,cap: 2,prune: false,edit heap: heap.as_mut_slice(),edit remove: remove.as_mut_slice())!=0: return false
+	if term_image_protocol(request: b"",mux: false,term: b"kitty",program: b"")!=1: return false
+	var dst: FixedArray[u8,144]=fixed_new()
+	if term_image_write(protocol: 1,png: b"abc",cols: 1,rows: 1,edit dst: dst.as_mut_slice())==0xffffffff: return false
+	if term_image_half_blocks(rgba: b"abcd",w: 1,h: 1,cols: 2,rows: 1,edit dst: heap.as_mut_slice()): return false
+	let lo=term_sample_edge(i: 16777216,size: 2,total: 33554432,up: false)
+	let hi=term_sample_edge(i: 16777217,size: 2,total: 33554432,up: true)
+	return lo==1 and hi==1 and term_image_bound(start: lo,end: hi)==2 and term_image_bound(start: 1,end: 4)==4

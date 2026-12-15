@@ -1,0 +1,5 @@
+file	line	class	was	became	result	seconds	source
+atlas.lsrk	15	1	red	true	refused	16	if red: color=0xff3040f0
+atlas.lsrk	31	1	and	or	refused	19	if w==x and h==y: return 0
+atlas.lsrk	42	1	checked==1	false	refused	19	if checked==1: return edits==1
+atlas.lsrk	51	1	true	false	refused	18	if pixels.read_u32_le(i*4)==value: return true

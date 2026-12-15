@@ -87,14 +87,23 @@ fn gp_edges(pts: Arena[gp_P],cs: Arena[gp_Contour],edit edges: Arena[gp_Edge]) -
 	return true
 
 fn gp_ramp(a,b: f32,pixel: u32) -> f32:
+	let scalar_one: f32=gp_one
+	let scalar_half: f32=gp_half
 	let lo=gp_lo(a:, b:)-gp_float(pixel)
 	let hi=gp_hi(a:, b:)-gp_float(pixel)
-	if lo>=gp_one: return gp_one
+	if lo>=scalar_one: return scalar_one
 	if hi<=gp_zero: return gp_zero
-	if lo>=gp_zero and hi<=gp_one: return (lo+hi)*gp_half
+	if lo>=gp_zero and hi<=scalar_one: return (lo+hi)*scalar_half
 	let l=gp_hi(a: lo, b: gp_zero)
-	let r=gp_lo(a: hi, b: gp_one)
-	return ((r-l)*(r+l)*gp_half+gp_hi(a: hi-gp_one, b: gp_zero))/(hi-lo)
+	let r=gp_lo(a: hi, b: scalar_one)
+	let area: f32=(r-l)*(r+l)*scalar_half
+	let total: f32=area+gp_hi(a: hi-scalar_one, b: gp_zero)
+	return total/(hi-lo)
+
+fn gp_partial(sign,u,v: f32,x: u32) -> f32:
+	let one: f32=gp_one
+	let rest: f32=one-gp_ramp(a: u,b: v,pixel: x)
+	return sign*rest
 
 fn gp_cut(edit cuts: Arena[f32],v: f32) -> bool:
 	facets no_gc, fuel
@@ -138,11 +147,12 @@ fn gp_intersections(strip: Arena[gp_Edge],top,bottom: f32,edit cuts: Arena[f32],
 
 fn gp_events(edges: Arena[gp_Edge],cuts: Arena[f32],width,rule: u32,edit events: Arena[gp_Event]) -> bool:
 	facets no_gc, fuel
+	let scalar_half: f32=gp_half
 	var sweep: Arena[gp_Edge]=arena_new(0)
 	for i in 1..<cuts.len:
 		let a=cuts.at(i-1)
 		let b=cuts.at(i)
-		let mid=(a+b)*gp_half
+		let mid=(a+b)*scalar_half
 		sweep.clear()
 		for j in 0..<edges.len:
 			let e=edges.at(j)
@@ -166,7 +176,7 @@ fn gp_events(edges: Arena[gp_Edge],cuts: Arena[f32],width,rule: u32,edit events:
 			var end=gp_min(a: gp_uint(high), b: width)
 			if end<width and gp_float(end)<high: end+=1
 			for x in start..<end:
-				if not events.push(gp_Event(x:, delta: gp_zero, partial: sign*(gp_one-gp_ramp(a: u, b: v, pixel: x)))): return false
+				if not events.push(gp_Event(x:, delta: gp_zero, partial: gp_partial(sign:,u:,v:,x:))): return false
 			if not events.push(gp_Event(x: end, delta: sign, partial: gp_zero)): return false
 	return true
 
@@ -208,11 +218,12 @@ fn gp_quant(a: f32) -> u8:
 
 fn gp_row(strip: Arena[gp_Edge],dy,y,left,width,rule: u32,edit spans: Arena[gp_Span],edit data: Arena[u8],edit stats: gp_Stats) -> bool:
 	facets no_gc, fuel
+	let scalar_one: f32=gp_one
 	var edges: Arena[gp_Edge]=arena_new(0)
 	var cuts: Arena[f32]=arena_new(0)
 	var events: Arena[gp_Event]=arena_new(0)
 	let top=gp_float(dy)
-	if not gp_intersections(strip:, top:, bottom: top+gp_one, edit cuts:, edit edges:): return false
+	if not gp_intersections(strip:, top:, bottom: top+scalar_one, edit cuts:, edit edges:): return false
 	if not gp_events(edges:, cuts:, width:, rule:, edit events:): return false
 	stats.visits=stats.visits+as_u64(events.len)
 	if not gp_sort_events(edit events:): return false

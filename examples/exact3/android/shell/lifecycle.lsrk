@@ -1,0 +1,107 @@
+// Event tags follow the Rust declaration with separate focus loss/gain.
+// The 66 pending slots include two refused losses and the reserved destroy.
+// Header: booked, overflow, refused loss bits, pending loss, closed, length.
+// Result 0 closed, 1 posted refusal, 2 accepted.
+@export_abi
+pub fn ash_lifecycle(edit q: Slice[u64], tag: u32, payload, wall, input_ns: u64) -> u32:
+	if q[4]!=0: return 0
+	let accepted=tag==4 or q[0]<63
+	var loss: u64=0
+	if tag==2: loss=1
+	if tag==5: loss=2
+	if loss!=0: q[3]=1
+	if accepted or (loss&q[2])!=loss:
+		let base=6+4*as_u32(q[5])
+		var code=as_u64(tag)
+		if accepted: code+=16
+		q[base]=code
+		q[base+1]=payload
+		q[base+2]=wall
+		q[base+3]=input_ns
+		q[5]+=1
+	if accepted:
+		q[0]+=1
+		if tag==4: q[4]=1
+		if tag==3: q[2]=q[2]&as_u64(2)
+		if tag==6: q[2]=q[2]&as_u64(1)
+		return 2
+	if q[1]!=0xffffffffffffffff: q[1]+=1
+	q[2]=q[2]|loss
+	return 1
+
+@export_abi
+pub fn ash_take_lifecycle(edit q: Slice[u64], edit batch: Slice[u64]) -> u64:
+	facets fuel
+	let overflow=q[1]
+	batch[0]=q[5]
+	let n=4*as_u32(q[5])
+	for i in 0..<n:
+		batch[i+1]=q[i+6]
+	q[1]=0
+	q[2]=0
+	q[3]=0
+	q[5]=0
+	return overflow
+
+@export_abi
+pub fn ash_delivered(edit q: Slice[u64], count: u32) -> bool:
+	if as_u64(count)>q[0]: return false
+	q[0]-=as_u64(count)
+	return true
+
+// Explicit acceptance accompanies every stamp. A later destroy can be
+// accepted after an arbitrary number of refused events.
+@export_abi
+pub fn ash_apply(tag: u32, accepted, resumed, window: bool) -> u32:
+	var r=resumed
+	var w=window
+	if accepted and tag==3: r=true
+	if tag==2 or tag==4: r=false
+	if tag==5: w=false
+	if accepted and tag==6: w=true
+	var flags: u32=0
+	if r: flags+=1
+	if w: flags+=2
+	if (r and w)!=(resumed and window): flags+=4
+	return flags
+
+@export_abi
+pub fn ash_save(tag: u32, waiting: bool) -> bool:
+	return waiting and (tag==2 or tag==1 or tag==4)
+
+@export_abi
+pub fn ash_focus(current, desired: bool, n: u32) -> u32:
+	if current==desired: return 1
+	if desired and n>=64: return 0
+	if n>64: return 4
+	if n==64: return 3
+	return 2
+
+// Applied stamps remain pinned in caller slots while any published snapshot
+// references them. K alone allocates offsets and frees a delivered prefix.
+// Layout: read head, live count. The all-ones result means invalid request.
+@export_abi
+pub fn ash_history(edit state: Slice[u32], push: bool, count: u32) -> u32:
+	let head=state[0]
+	let n=state[1]
+	if push:
+		if n>=64: return 0xffffffff
+		state[1]=n+1
+		return (head+n)&63
+	if count>n: return 0xffffffff
+	state[0]=(head+count)&63
+	state[1]=n-count
+	return head
+
+@export_abi
+pub fn ash_history_slot(head, n, offset: u32, newest: bool) -> u32:
+	if offset>=n: return 0xffffffff
+	if newest: return (head+n-1-offset)&63
+	return (head+offset)&63
+
+@export_abi
+pub fn ash_inbox_flags(words: Slice[u64], closed: bool) -> u32:
+	var result: u32=0
+	if words[1]!=0 or words[5]!=0: result=1
+	if closed or words[3]!=0: result+=2
+	return result

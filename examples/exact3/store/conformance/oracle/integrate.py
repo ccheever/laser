@@ -1,8 +1,8 @@
 import re, hashlib
 
+if not sys.argv[1:]: exec((here/'oracle/audit.py').read_text())
 work = s/'integration'
-if not work.exists():
-    shutil.copytree(root/'rust',work,symlinks=True)
+copy_workspace(work)
 src = work/'store'/crate/'src'
 adapter = here/'oracle/adapter'
 prefix = 'sc_k' if crate=='conformance' else 'sq_k'
@@ -18,14 +18,14 @@ shutil.copy(s/'abi/store.rs',binding/'lib.rs')
     println!("cargo:rustc-link-lib=static=store");
     println!("cargo:rerun-if-changed={s}/libstore.a");
 }}''')
-manifest = (root/'rust/store'/crate/'Cargo.toml').read_text()
+manifest = (rust/'store'/crate/'Cargo.toml').read_text()
 (src.parent/'Cargo.toml').write_text(manifest.replace('[dependencies]', f'[dependencies]\n{prefix} = {{path="../../{prefix}"}}'))
-lock = (root/'rust/Cargo.lock').read_text()
+lock = (rust/'Cargo.lock').read_text()
 start = lock.index('dependencies = [',lock.index(f'name = "exact-store-{crate}"'))
 lock=lock[:start]+lock[start:].replace('dependencies = [',f'dependencies = [\n "{prefix}",',1)
 # The dependent directly includes src/generate.rs by path.
 host = Path('store/file-host/Cargo.toml')
-manifest=(root/'rust'/host).read_text()
+manifest=(rust/host).read_text()
 section="[target.'cfg(unix)'.dev-dependencies]"
 (work/host).write_text(manifest.replace(section,section+'\nsc_k = {path="../../sc_k"}'))
 start=lock.index('dependencies = [',lock.index('name = "exact-store-file-host"'))
@@ -37,11 +37,11 @@ bench=src.parent/'examples/lane_bench.rs'
 if sys.argv[1:]==['bench']:
     bench.parent.mkdir(exist_ok=True)
     src_text=(here/'oracle/main.rs').read_text().split('fn main()')[0]
-    src_text=src_text.replace('include!(concat!(env!("CARGO_MANIFEST_DIR"), "/src/generate.rs"));',(root/'rust/store/conformance/src/generate.rs').read_text())
+    src_text=src_text.replace('include!(concat!(env!("CARGO_MANIFEST_DIR"), "/src/generate.rs"));',(rust/'store/conformance/src/generate.rs').read_text())
     bench.write_text(src_text+(here/'oracle/bench.rs').read_text())
     output=run('cargo','run','--offline','--locked','--release','-p','exact-store-'+crate,'--example','lane_bench',cwd=work)
     print(output,end='')
-    (here/'oracle/baseline.csv').write_text(output)
+    (s/'baseline.csv').write_text(output)
     sys.exit(0)
 bench.unlink(missing_ok=True)
 
@@ -53,7 +53,8 @@ def suite(name, *args):
     return dict(passed=sum(int(p) for p,_ in results),ignored=sum(int(i) for _,i in results))
 
 shutil.copy(adapter/'generate.rs',src/'generate.rs')
-exec((adapter/'lib.py').read_text())
+shutil.copy(adapter/'reference.rs',src/'reference.rs')
+(src/'lib.rs').write_text('\n'.join((adapter/f).read_text() for f in ['lib.rs','drive.rs','replies.rs']))
 assert fixture(src.parent)==answers
 evidence['defect_and_model_traces']=len(answers)
 evidence['rung3']={
@@ -62,3 +63,5 @@ evidence['rung3']={
     'dependent':suite('dependent','--release','-p','exact-store-file-host'),
 }
 exec((here/'oracle/memory.py').read_text())
+exec((here/'oracle/generated.py').read_text())
+exec((here/'oracle/skip.py').read_text())

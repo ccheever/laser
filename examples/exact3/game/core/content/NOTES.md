@@ -1,0 +1,103 @@
+## For the lead
+
+No change to the shared declarations. Include the six production sources
+in `join` order, after delivery, schema and world. The only required
+in-crate providers are the base data hash, FNV and UTF-8 helpers, schema's
+`gc_schema_compare`, `GcContentEdit`, `gc_world_new` and the world resource
+pool. Delivery is included for schema in the standalone content build.
+
+## Lending the stores
+
+The caller lends a live prefix of the six-word directory, its byte store
+and extra capacity for a write. Word fields in order are row hash, key hash,
+byte start, spelling length, canonical length and stable typed slot. For a
+source the row hash is the digest and the key and spelling are empty.
+Publish returned counts on success. Never retain byte slices over a write.
+
+A supplied-plan record is six words per initializer in registration order.
+The session handle table is five words per row in active / pending order.
+Give `gc_content_initialise` a detached candidate and supply all starts
+as (id,digest) pairs, followed separately by restored (tick,id,digest)
+triples. On success a world may consume the candidate.
+`gc_content_publish` installs one u32 into a versioned resource slot.
+`gc_content_admit` returns the number of pending rows consumed. The caller
+subtracts this from the live pending count. A nonzero code on a resolve
+does not publish the value. Preserve the reported work on failed live edits.
+
+For presentation, give `gc_sim_lend_look_rows` the prior bake on first lend.
+Its changes are (row,key) pairs. The reader returns dependency information
+even on a miss. Only global and entity development reads retain it. Look
+providers own the byte store and retain the root through a read.
+
+## Limits
+
+Typed registration and resource storage remain open. See BLOCKERS.md and
+README.md. An id, digest or offset is never a host pointer.
+
+## Integration at 57ddbe47c
+
+The standalone join includes the shared reader, codec and shape paths from
+base/data.join once, skipping those entries in Delivery. The computed and
+supplied entry points fill a six-word registration descriptor. The dynamic
+adapter supplies a checked closure-table index and uses the all-ones u32
+marker for a slot and codec that the game has yet to assign. The registered
+game owns the dispatch. A closed plan must resolve these markers before
+calling the specialized K initializer.
+
+The aggregate verification at this merge stops at tree/batch.lsrk:114
+with LSR0105. The call site expects u64 and now receives GcPoseCount,
+as already described in LEAD-NOTES.md. No changes were made to Tree.
+
+## Integration at 9a723f226
+
+Tree now checks the overflow bit and reads the count field. The 140-source
+aggregate passed ../check.sh build on both targets with compiler 2f0700f0.
+The previous Tree/Pose build issue is resolved.
+
+## Receipt for the lead
+
+The current content receipt uses 2f0700f0. The independent ledger run
+`python3 ../oracle/ledger.py --groups` at 9a723f226 stopped on Delivery's
+378c10b8 receipt before reaching Content. The aggregate production build
+succeeds. The content paths, source line counts, runtime trace, vector
+hash and unchanged tests were checked separately. No declaration edit
+is requested. The no-content setup case needs the checkpoint owner's
+trace before the test file can be credited in full.
+
+## Request interfaces on 2f0700f0
+
+No shared type changes. For an open game, pass the ordered six-word
+descriptors and starting pairs to `gc_content_setup_request`. Start in
+state zero with no failure. Resume with the returned next state and the
+operation's failure bit. Action 1 checks the source, 2 calls the indicated
+hook with the selected start, 3 prepares a session and 4 checks pending
+edits when no session exists. Action 5 discards the staged roots and
+returns the original failure. Publish only after action zero.
+
+For a read, let `gc_content_provider` choose a directory. Retain the
+returned dependency before dispatch, including on misses. Pass the
+result to `gc_content_read_request`. Zero issues no operation, one asks
+for a typed decode of the byte span, two asks for a clone of the slot.
+Feed success to `gc_content_read_complete`. The transport ABI uses four
+words per entry, holding type and key hashes, then payload and spelling
+spans. Unpack returns offsets into the input and pack takes offsets into
+the supplied pool. A span packs length above offset.
+
+## Combined validation after the request protocol changes
+
+At 9a723f226 the 140-source build with these six Content files passes
+native64 and wasm32. Lean approved 4,927 of 9,050 sites per target.
+The group ledger command still stops on Delivery's prior compiler pin.
+
+## Audit at aa1a78cb3
+
+The combined ledger now accepts each group's receipt separately and
+normalizes the group's wc -l counts back to the assignment counts.
+Content reports 3,711 newlines across nine files. The lead's aggregate
+uses 3,720 assigned lines. The group receipt is written to the run's
+scratch directory. No source or receipt in the checkout changes.
+
+History now implements `gc_checkpoint_open` on GcSim and a pin table.
+The Rust game in tests/content.rs lines 245–252 still opens its typed
+roots through Rust without entering a Content binding. See
+repro/checkpoint.py. No shared type changes requested.

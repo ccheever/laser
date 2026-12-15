@@ -1,0 +1,228 @@
+# Selection
+
+The aggregate [public interface](../README.md#srcselectionrs) and
+[ownership plan](../PLAN.md) define the names for this group. The
+selection job borrows validated plan rows, code spans and strings.
+A successful query returns the exact Boolean or publishes ordered
+selection rows. It retains no borrowed storage. Writers reserve
+before appending a header, source fragment or refusal. A canvas
+inspection job retains the surface list until its drawer roster
+request completes or fails. The host performs requested file, worker
+and process operations. No worker may be started by a pure query.
+
+The controls consumer uses these field queries.
+
+| Original | K query | Borrowed input |
+| --- | --- | --- |
+| field_insets, content_insets | at_selection_field_insets, at_selection_content_insets | matching node and style edges |
+| textarea, growing_textarea | at_selection_textarea, at_selection_growing_textarea | semantic tag and field sizing bindings |
+| field_policy, secure_field_text, field_type_may_be_secure | at_selection_field_policy, at_selection_secure_field_text, at_selection_field_type_may_be_secure | values, types, editability and per-node handlers |
+| field_handles, field_submit, field_completion | at_selection_field_handles, at_selection_field_submit, at_selection_field_completion | events by node |
+| app_drawers_requested, app_canvas, resident_canvas, drawing_worker | at_selection_app_drawers_requested, at_selection_app_canvas, at_selection_resident_canvas, at_selection_drawing_worker | caller plan, request state and completions |
+
+Only coverage.csv and the replay establish implemented behavior.
+
+## Borrowed columns
+
+The public queries take the columns below as needed. All counts refer
+to the validated Format 7 plan. A job constructing these projections
+keeps them alive through the return. Byte offsets are little endian.
+
+| Argument | Layout |
+| --- | --- |
+| nodes | 33 bytes per node in wire order. Type at 0, parent at 1, arm at 5, order at 9, binding start and count at 13 and 17, handler start and count at 21 and 25, surface at 29 |
+| bindings | 12 bytes per binding. Kind at 0, u16 ID at 1, code offset and length at 3 and 7, written flag at 11 |
+| events | One u8 wire discriminant per handler, retaining the plan indices |
+| derives | Five u32 words per row in the exact-plan code reader's order of offset, length, owner, unsettled and type |
+| pool | Unchanged instruction bytes |
+| spans, text | A pair of little-endian u32 offset and length per string, backed by concatenated UTF-8 bytes |
+| body | A borrowed expression in the instruction pool. A literal query returns a string index or the absent value 0xffffffff |
+
+Run ./check.sh build for native and Wasm checks, or ./check.sh for a
+fresh Rust harvest, three-arm and Wasm replays and mutation sweeps.
+The root checker links the control and selection forwarding functions
+against one archive and runs the unmodified Rust tests.
+
+## Native properties and events
+
+The property scanner accepts a slice of u32 wire IDs. An empty list
+returns false. The specialized readers for test identifiers, heading,
+autofocus, drag links, drag assets, spring links, hrefs and viewport
+take only the bindings column. Keyboard geometry takes only events.
+Local drops takes both. Navigation chrome also takes the presence bit
+for the compiled router. None of these scans depends on node ranges.
+A Style binding with the same numeric ID does not count.
+
+## Native views and image hits
+
+The native query takes the case-sensitive catalogue name and the plan
+columns for nodes, bindings, derives, code and strings. For control
+nodes the last type and role binding win independently. A dynamic
+binding clears a previously known value. The schema classifier receives
+those spans and whether Value or Start appeared. Both progress forms
+select the same native kind. The control query still distinguishes them.
+
+For image hits, project only the table offsets, counts and rows read
+by cp_ancestor_nodes. Keep node, arm, region, component definition, use,
+frame and slot indices unchanged. The caller lends a u32 workspace
+for the ordered result, marks and stack. Return codes 0 and 1 mean
+false and true. Code 2 asks for a larger loan and restart, and 3 rejects
+an invalid parent or arm. Only a Control or Pressable ancestor counts.
+
+The image_roots query borrows the symbol text and seven output bytes.
+K publishes the matching name ordinals in catalogue order and returns
+the count. The caller interns those names as static strings. A shorter
+loan returns 0xffffffff without writing, even for an empty symbol table.
+
+## Canvas request and refusal
+
+The initial drawer probe starts at completion 0. A compile-only job
+returns false without a request. Otherwise K writes the relative path
+of the manifest, or returns its required capacity as a negative length.
+The caller checks the exact path for a regular file once and resumes
+with completion 1 for a file and 2 for every other outcome. K scans
+the node column only on a file result. Final values are 0 and 1.
+
+The colour query borrows one node and the usual expression columns.
+The first colour-space property decides. A missing property and the
+literal srgb succeed. A computed or unsupported colour returns the
+complete UTF-8 refusal with its site, surface and colour. An undersized
+loan receives no writes and the negative required size. Roster
+compilation and parsing, arity checks, GPU fallback and grouped
+diagnostics remain in the reference.
+
+## Control gates
+
+Slider, Switch and DatePicker consume the same columns as native view
+selection plus the canvas and all-controls flags. Select consumes the
+exact-core-link display projection. The first two words count strings
+and nodes, followed by the string boundaries in the combined UTF-8 and
+code pool. Each node has three words for type, skip and binding count
+and four words per binding for kind, ID, start and end. Skip is unused
+here. The projection retains duplicate and overlapping binding spans.
+
+## Required links
+
+The caller lends the plan projection and every code range, including
+the additional declaration arguments of a collection. Use pairs of
+u32 offsets and lengths into pool. Sources and resources are string
+indices. Slots are persist and optional owner pairs, with 0xffffffff
+for no owner. Meta is the following twelve u32 values in order.
+
+1. Format and router presence bits.
+2. Counts of sequences, fetches, mutations and keyframes.
+3. Counts of component definitions, route parameters, redirects, route
+   guards, route splits and route windows.
+
+Call at_selection_scan_required_links with account 0. Status 1 requests
+account classification from the plan owner. Resume with the same
+columns and 1 for false or 2 for true. A destination shorter than
+eleven words receives status 2. Neither status writes any words.
+On status 0 read the first eleven words in AtRequiredLinks field order.
+Zero means absent. A present row is 1, raised to 2 for a requests row
+that classifies accounts or a lists row with seek enabled. K makes
+every decision, including whether to ask for classification.
+
+## Ordered link rows and clock openers
+
+at_selection_required_rows takes the eleven result words above and a
+thirteen-byte destination. It returns the count of valid IDs in the
+published prefix, or 0xffffffff without writing if either loan is short.
+IDs follow apple/link_table.rs in declaration order. The requests
+and lists entries each have a second optional row. Use the returned
+ordinals to intern names. at_selection_opener returns 0 for clocked,
+1 for wall, 2 for monotonic and 3 for the ordinary view opener.
+
+## C and Swift registry output
+
+The caller lends UTF-8 link names concatenated in input order, with
+one u32 exclusive end per name. The product kind is 0 for ordinary,
+1 for flat, 2 for projected and 3 for notebook. The remaining inputs
+are the clock byte and the accessibility, account and border flags.
+at_selection_emit_registry returns the negated required size without
+writing if the loan is short. Retry with that many bytes. The first
+four little-endian bytes give the header size. Read the header and
+then the Swift string. A zero header size instead denotes a UTF-8
+diagnostic occupying the entire payload.
+
+The emitter preserves duplicates. Lists and list_seek follow the other
+entries, with both partitions stable. K selects origin prefixes,
+creation calls, accessibility publication, the router extension and
+the complete error for the first unknown key. The caller retains the
+input projection and releases the temporary frame after copying or
+transferring the strings. Plan decoding and the origin envelope stay
+with their providers.
+
+## Accessibility, styles and the grid
+
+The role queries take bindings, the original code pool and the string
+columns. Separator keys additionally need nodes and events. This query
+requires both a key handler and a matching role on the same node. A
+computed expression may name any role. K scans the original expression
+for this decision, including every string token, without following a
+derive as it does for a literal query.
+
+Appearance, paint, native hints, colour scopes, scroll indicators, snap,
+visual effects, appearance effects and label breaks take bindings alone.
+Typography and text_styles also take nodes. Only an implicit heading
+style on the same node can be suppressed. Unknown style IDs select no
+metadata. The written byte at binding offset 11 is significant.
+
+at_selection_registry takes bindings and the origin and router bits.
+Bit zero of its result selects the UIKit border grid. Bit one returns
+router presence. Origin constructors handle their own display scale.
+at_selection_link_border_grid writes just the two grid fragments in
+the same sized frame as the complete registry.
+
+## Containers and fields
+
+Pass the same sites projection as image_control_hit, including all
+four classes of parent edges. inline_paragraphs also takes nodes.
+accessibility_hidden additionally takes bindings. A node counts as a
+container only if some node, region, component use or component slot
+names it as parent.
+
+alerts takes bindings and the code and string pools. prompt_fields
+adds sites, nodes and the same scratch and status convention as image
+hits. It includes the field itself in the ancestor walk. header_search
+also takes derives and router presence. It starts above the field.
+A dynamic field type might be search. The enclosing tag must resolve
+to the exact header literal.
+
+## Viewport, styles and SDUI
+
+Each resource row contains four u32 words in order. They hold the
+source string ID, type kind, first field and field count. The caller
+flattens field name IDs in resource order, preserving duplicates.
+viewport_preferences also takes the two string columns. fold_env
+adds events, bindings, code and route split count. K inspects viewport
+preferences on every type and fold geometry only on records.
+
+Zero a three-word u32 cursor to start style_reads. True yields the
+binding index, next instruction offset in this binding and string ID.
+Pass the original binding ID, code range and string to the caller's
+predicate. Stop at the first acceptance or when K returns false.
+A loan shorter than three words returns false without writes. The fold
+query uses this same iterator internally. Each binding restarts at
+offset zero even if the preceding binding contained an invalid opcode.
+
+sdui takes pairs of header name and value string IDs from the fetch
+header ranges, bindings, code and both string columns. K compares the
+name case insensitively, the media type exactly and the two surface
+names as ASCII tokens in the authored semantic tag.
+
+## Clock, app sources and press feedback
+
+Use the core-plan bytecode provider's unchanged Tables projection.
+clock borrows the words, string pool and instruction bytes. app_sources
+takes words and strings and requests a u64 destination. A negative
+length requests space for the count and every potential source. On
+success the return value and word zero contain the count. Subsequent
+words identify the selected strings in declaration order.
+
+press_haptics takes the node, binding, derive, code and string columns,
+then the provider's text and writable projection. It restores the
+four scratch header words for a node argument. Start with a u32 work
+loan of the projection length plus the code byte count and a u64 loan
+of twice that size plus eight. Status 2 asks the caller to double the
+loans and retry. Zero and one denote false and true.

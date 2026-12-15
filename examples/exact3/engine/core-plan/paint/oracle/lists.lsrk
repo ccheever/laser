@@ -1,0 +1,117 @@
+fn cp_paint_check_list(data, other: Slice[u8], equal: bool, count: u32, exit, anim: bool) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 1024]=fixed_new()
+	dst[0]=77
+	let n=data.len
+	if anim:
+		if cp_anim_list_new(data:, edit dst: dst.as_mut_slice(), at: 1)!=0: return false
+		if cp_anim_list_entries(data)!=count or cp_anim_list_is_exit(data)!=exit: return false
+		if cp_anim_list_equal(a: data, b: other)!=equal: return false
+		if not cp_anim_list_equal(a: data, b: data): return false
+	else:
+		if cp_shadow_list_new(data:, edit dst: dst.as_mut_slice(), at: 1)!=0: return false
+		if cp_shadow_list_layers(data)!=count: return false
+		if cp_shadow_list_equal(a: data, b: other)!=equal: return false
+		if not cp_shadow_list_equal(a: data, b: data): return false
+	if dst[0]!=77: return false
+	for i in 0..<n:
+		if dst[1+i]!=data[i]: return false
+		if anim:
+			if cp_anim_list_entries(data.take(i))!=CP_PAINT_MISSING: return false
+		else:
+			if cp_shadow_list_layers(data.take(i))!=CP_PAINT_MISSING: return false
+	return true
+
+@export_abi
+pub fn test_cp_paint_lists() -> bool:
+	facets no_gc, fuel
+	var ids: FixedArray[u32, 6]=fixed_new()
+	if cp_paint_shadow_layers(edit inputs: ids.as_mut_slice(), id: CP_PAINT_MISSING, owned: false): return false
+	if not cp_paint_shadow_layers(edit inputs: ids.as_mut_slice(), id: 8, owned: true): return false
+	if not cp_paint_shadow_layers(edit inputs: ids.as_mut_slice(), id: 3, owned: false): return false
+	if not cp_paint_anims(edit inputs: ids.as_mut_slice(), id: 7, exit: true, owned: true): return false
+	if not cp_paint_anims(edit inputs: ids.as_mut_slice(), id: 2, exit: false, owned: true): return false
+	if ids[3]!=2 or ids[5]!=7: return false
+	if not cp_paint_anims(edit inputs: ids.as_mut_slice(), id: 9, exit: false, owned: false): return false
+	if ids[0]!=3 or ids[1]!=8 or ids[2]!=9 or ids[3]!=CP_PAINT_MISSING or ids[4]!=CP_PAINT_MISSING or ids[5]!=7: return false
+	if not cp_paint_anims(edit inputs: ids.as_mut_slice(), id: CP_PAINT_MISSING, exit: true, owned: false): return false
+	if ids[2]!=9 or ids[4]!=CP_PAINT_MISSING or ids[5]!=CP_PAINT_MISSING: return false
+	var tiny: FixedArray[u8, 5]=fixed_new()
+	tiny[0]=42
+	if cp_anim_list_new(data: b"\x00\x00\x00\x00\x00", edit dst: tiny.as_mut_slice(), at: 1)!=2: return false
+	if cp_shadow_list_new(data: b"\x00\x00\x00\x00", edit dst: tiny.as_mut_slice(), at: 2)!=2: return false
+	if cp_anim_list_new(data: b"\x02\x00\x00\x00\x00", edit dst: tiny.as_mut_slice(), at: 0)!=1: return false
+	if cp_shadow_list_new(data: b"\x00\x00\x00\x00!", edit dst: tiny.as_mut_slice(), at: 0)!=1: return false
+	if tiny[0]!=42: return false
+	return cp_anim_list_new(data: b"\x00\x00\x00\x00\x00", edit dst: tiny.as_mut_slice(), at: 0)==0
+
+@export_abi
+pub fn test_cp_paint_shadow_refusals() -> bool:
+	var layer: FixedArray[u8,26]=fixed_new()
+	layer[0]=1
+	layer[20]=2
+	if cp_shadow_list_layers(layer.as_slice())!=CP_PAINT_MISSING: return false
+	if cp_shadow_list_equal(a: layer.as_slice(), b: layer.as_slice()): return false
+	if cp_shadow_list_equal(a: layer.as_slice(), b: b""): return false
+	layer[20]=0
+	if cp_shadow_list_layers(layer.as_slice())!=1: return false
+	if cp_paint_copy(src: b"", edit dst: layer.as_mut_slice(), at: 26)!=0: return false
+	return cp_paint_copy(src: b"", edit dst: layer.as_mut_slice(), at: 27)==2
+
+@export_abi
+pub fn test_cp_paint_anim_guards() -> bool:
+	facets no_gc, fuel
+	var data: FixedArray[u8,30]=fixed_new()
+	data[1]=1
+	if cp_anim_list_entries(data.as_slice())!=1: return false
+	if cp_paint_anim_entry(data: data.as_slice(), start: 31)!=0: return false
+	if cp_paint_stop(data: data.as_slice(), start: 31)!=0: return false
+	if cp_paint_stop(data: data.as_slice(), start: 25)!=30: return false
+	if cp_paint_stop(data: data.as_slice(), start: 26)!=0: return false
+	if cp_paint_easing(data: data.as_slice(), pos: 30)!=0: return false
+	data[25]=6
+	if cp_anim_list_entries(data.as_slice())!=CP_PAINT_MISSING: return false
+	if cp_anim_list_equal(a: data.as_slice(), b: data.as_slice()): return false
+	data[25]=4
+	data[21]=2
+	if cp_anim_list_entries(data.as_slice())!=CP_PAINT_MISSING: return false
+	data[21]=1
+	data[22]=2
+	if cp_anim_list_entries(data.as_slice())!=CP_PAINT_MISSING: return false
+	data[22]=1
+	data[23]=255
+	data[24]=255
+	if cp_anim_list_entries(data.as_slice())!=1: return false
+	data[5]=0xff
+	if cp_anim_list_entries(data.as_slice())!=CP_PAINT_MISSING: return false
+	var named: FixedArray[u8,31]=fixed_new()
+	named[1]=1
+	named[5]=1
+	named[9]=0xff
+	if cp_paint_anim_entry(data: named.as_slice(), start: 5)!=0: return false
+	named[9]=0
+	if cp_paint_anim_entry(data: named.as_slice(), start: 5)!=31: return false
+	data[13]=5
+	if cp_paint_easing(data: data.as_slice(), pos: 13)!=30: return false
+	data[14]=5
+	if cp_paint_easing(data: data.as_slice(), pos: 14)!=0: return false
+	var short: FixedArray[u32,5]=fixed_new()
+	if cp_paint_read_anim(edit inputs: short.as_mut_slice(), id: 2, exit: false, owned: false): return false
+	var ids: FixedArray[u32,6]=fixed_new()
+	if not cp_paint_read_anim(edit inputs: ids.as_mut_slice(), id: 4, exit: true, owned: false): return false
+	if ids[4]!=4 or ids[5]!=CP_PAINT_MISSING: return false
+	if not cp_paint_read_anim(edit inputs: ids.as_mut_slice(), id: 5, exit: true, owned: true): return false
+	return ids[4]==CP_PAINT_MISSING and ids[5]==5
+
+@export_abi
+pub fn test_cp_paint_anim_short_stop() -> bool:
+	var data: FixedArray[u8,25]=fixed_new()
+	data[4]=2
+	if cp_paint_stop(data: data.as_slice().take(8), start: 0)!=0: return false
+	if cp_paint_stop(data: data.as_slice().take(9), start: 0)!=9: return false
+	data[4]=0
+	data[21]=2
+	// A refused first stop must not resume at the start of the entry.
+	if cp_paint_anim_entry(data: data.as_slice(), start: 0)!=0: return false
+	if cp_anim_list_is_exit(b"\x01\x00"): return false
+	return not cp_anim_list_equal(a: b"\x01\x00", b: b"\x01\x00")

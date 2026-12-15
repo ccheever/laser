@@ -149,6 +149,26 @@ fn color_replay(op: u32,s: Slice[u8]) -> bool:
 	if op==24:
 		let h=color_hue(h1: 0.0,h2: color_read_f(s:,i: 0),method: s.read_u32_le(8),written: s.read_u32_le(12)==1)
 		return f64_to_bits(h)==s.read_u64_le(16)
+	if op==26: return f64_to_bits(color_atan2(y: color_read_f(s:,i: 0),x: color_read_f(s:,i: 8)))==s.read_u64_le(16)
+	if op==29:
+		let x=color_read_f(s:,i: 0)
+		let p=color_pow(x:,y: color_read_f(s:,i: 8))
+		return f64_to_bits(p)==s.read_u64_le(16) and f64_to_bits(color_cbrt(x))==s.read_u64_le(24)
+	if op==30:
+		let e=color_exp(color_read_f(s:,i: 0))
+		let l=color_log(color_read_f(s:,i: 8))
+		return f64_to_bits(e)==s.read_u64_le(16) and f64_to_bits(l)==s.read_u64_le(24)
+	if op==31:
+		let t=color_sincos(color_read_f(s:,i: 0))
+		return f64_to_bits(t.x)==s.read_u64_le(8) and f64_to_bits(t.y)==s.read_u64_le(16)
+	if op==28:
+		let index=s.read_u32_le(0)
+		let tag=s.read_u32_le(4)
+		return color_mix_tag(index)==tag and color_mix_index(tag)==index
+	if op==27:
+		let t=color_observe(mode: s.read_u32_le(0),x: s.read_u64_le(4),y: s.read_u64_le(12),z: s.read_u64_le(20))
+		let expected=color_read_t(s:,i: 28)
+		return f64_to_bits(t.x)==f64_to_bits(expected.x) and f64_to_bits(t.y)==f64_to_bits(expected.y) and f64_to_bits(t.z)==f64_to_bits(expected.z)
 	if op==25: return color_match_t(s:,i: 24,t: color_linear_to_oklab(color_read_t(s:,i: 0)))
 	return false
 

@@ -1,0 +1,44 @@
+// Per-line portable expansion. The plan owns the wrapping tick and the
+// number of inputs admitted at this point. State changes only on success.
+// Emit ordered (command, tick, source index) triples. 12 references a
+// rollback event, 13 publishes a pin, 14 denotes an ignored observation.
+@export_abi
+pub fn sc_plan(edit state: Slice[u64], tag: u32, ticks: u64, offsets: Slice[u64], edit rows: Slice[u64]) -> u32:
+	if state.len!=2: return SC_NONE
+	if tag==14: return 0
+	if tag==13:
+		if rows.len<3: return SC_NONE
+		rows[0]=13
+		rows[1]=state[0]
+		rows[2]=state[1]
+		return 1
+	if tag==7: return 4294967294
+	if tag>11: return SC_NONE
+	var queue=sc_step(tag)
+	var tick=state[0]
+	var n: u32=0
+	for j in 0..<3:
+		if queue==0: break
+		let op=queue&255
+		queue=queue>>8
+		if op==3:
+			tick=tick+%1
+		else if op==4 or op==9:
+			if op==9:
+				if offsets.len>rows.len/3: return SC_NONE
+				for i in 0..<offsets.len:
+					rows[i*3]=12
+					rows[i*3+1]=tick+%offsets[i]
+					rows[i*3+2]=as_u64(i)
+				n=offsets.len
+			tick=tick+%ticks
+		else if op<8:
+			if n>=rows.len/3: return SC_NONE
+			rows[n*3]=as_u64(op)
+			rows[n*3+1]=tick
+			rows[n*3+2]=0
+			n+=1
+	if state[1]>18446744073709551615-as_u64(n): return SC_NONE
+	state[0]=tick
+	state[1]=state[1]+as_u64(n)
+	return n

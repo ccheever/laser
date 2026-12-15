@@ -1,0 +1,113 @@
+// Projecting onto one or two core segments uses binary32 throughout.
+record P3ConvexPair:
+	a: GMV3
+	b: GMV3
+
+record P3ConvexInterval:
+	lo: f32
+	hi: f32
+
+@export_abi
+pub fn p3_convex_clip_interval(lo, hi, a, b: f32) -> P3ConvexInterval:
+	if a<0.0 and b<0.0: return P3ConvexInterval(lo: 1.0, hi: 0.0)
+	var span=P3ConvexInterval(lo:, hi:)
+	if a<0.0:
+		let t=a/(a-b)
+		if t>lo or lo!=lo: span.lo=t
+	else if b<0.0:
+		let t=a/(a-b)
+		if t<hi or hi!=hi: span.hi=t
+	return span
+
+@export_abi
+pub fn p3_convex_spans_face(axis, normal: GMV3) -> bool:
+	return not gm_v3_eq(a: axis, b: gm_v3_zero()) and gm_abs(gm_v3_dot(a: axis, b: normal))<=0.5*gm_v3_length(axis)
+
+fn p3_convex_clamp(t: f32) -> f32:
+	if t<0.0: return 0.0
+	if t>1.0: return 1.0
+	return t
+
+fn p3_convex_along(a, d: GMV3, t: f32) -> GMV3:
+	return gm_v3_add(a:, b: gm_v3_scale(a: d, k: t))
+
+@export_abi
+pub fn p3_convex_closest(p, a, b: GMV3) -> GMV3:
+	let d=gm_v3_sub(a: b, b: a)
+	if gm_v3_eq(a: d, b: gm_v3_zero()): return a
+	let t=gm_v3_dot(a: gm_v3_sub(a: p, b: a), b: d)/gm_v3_length_squared(d)
+	return p3_convex_along(a:, d:, t: p3_convex_clamp(t))
+
+@export_abi
+pub fn p3_convex_segments(a, b, c, d: GMV3) -> P3ConvexPair:
+	let u=gm_v3_sub(a: b, b: a)
+	if gm_v3_eq(a: u, b: gm_v3_zero()):
+		return P3ConvexPair(a:, b: p3_convex_closest(p: a, a: c, b: d))
+	let v=gm_v3_sub(a: d, b: c)
+	let w=gm_v3_sub(a:, b: c)
+	let aa=gm_v3_dot(a: u, b: u)
+	let bb=gm_v3_dot(a: u, b: v)
+	let cc=gm_v3_dot(a: v, b: v)
+	if cc==0.0:
+		return P3ConvexPair(a: p3_convex_closest(p: c, a:, b:), b: c)
+	let den=aa*cc-bb*bb
+	var t: f32=0.0
+	if den>1.0e-8*aa*cc:
+		t=p3_convex_clamp((bb*gm_v3_dot(a: v, b: w)-cc*gm_v3_dot(a: u, b: w))/den)
+	let q=p3_convex_closest(p: p3_convex_along(a:, d: u, t:), a: c, b: d)
+	return P3ConvexPair(a: p3_convex_closest(p: q, a:, b:), b: q)
+
+@export_abi
+pub fn p3_convex_core(centre, axis: GMV3, half: f32) -> P3ConvexPair:
+	let delta=gm_v3_scale(a: axis, k: half)
+	return P3ConvexPair(a: gm_v3_sub(a: centre, b: delta), b: gm_v3_add(a: centre, b: delta))
+
+fn p3_convex_blank() -> P3Witness:
+	return P3Witness(a: gm_v3_zero(), b: gm_v3_zero(), i: 0, j: 0)
+
+fn p3_convex_empty(n: GMV3) -> P3Patch:
+	let w=p3_convex_blank()
+	return P3Patch(n:, count: 0, p0: w, p1: w, p2: w, p3: w, degraded: false, has_lower: false, lower: 0.0)
+
+fn p3_convex_surface(p, q, n: GMV3, ar, br: f32, feature: u32) -> P3Witness:
+	let a=p3_convex_along(a: p, d: n, t: ar)
+	let b=gm_v3_sub(a: q, b: gm_v3_scale(a: n, k: br))
+	return P3Witness(a:, b:, i: feature, j: 0)
+
+fn p3_convex_normal(p, q, last, a, b: GMV3) -> GMV3:
+	if not gm_v3_eq(a: p, b: q): return gm_v3_unit(gm_v3_sub(a: q, b: p))
+	if not gm_v3_eq(a: last, b: gm_v3_zero()): return last
+	let delta=gm_v3_sub(a: b, b: a)
+	if gm_v3_eq(a: delta, b: gm_v3_zero()): return gm_v3_x()
+	return gm_v3_unit(delta)
+
+fn p3_convex_parallel(p, n: GMV3, bc: P3ConvexPair, ar, br: f32, end: u32) -> P3Witness:
+	let q=p3_convex_closest(p:, a: bc.a, b: bc.b)
+	return p3_convex_surface(p:, q:, n:, ar:, br:, feature: 0x40000000|end)
+
+@export_abi
+pub fn p3_convex_pair(a, ay: GMV3, ar, ah: f32, b, by_axis: GMV3, br, bh: f32, last: GMV3) -> P3Patch:
+	let ac=p3_convex_core(centre: a, axis: ay, half: ah)
+	let bc=p3_convex_core(centre: b, axis: by_axis, half: bh)
+	let pq=p3_convex_segments(a: ac.a, b: ac.b, c: bc.a, d: bc.b)
+	let n=p3_convex_normal(p: pq.a, q: pq.b, last:, a:, b:)
+	let da=gm_v3_sub(a: ac.b, b: ac.a)
+	let db=gm_v3_sub(a: bc.b, b: bc.a)
+	let aa=gm_v3_length_squared(da)
+	let bb=gm_v3_length_squared(db)
+	var patch=p3_convex_empty(n)
+	if aa>0.0 and bb>0.0 and gm_v3_length_squared(gm_cross(a: da, b: db))<=0.01*0.01*aa*bb:
+		let len=gm_sqrt(aa)
+		let t=gm_v3_div(a: da, k: len)
+		let u=gm_v3_dot(a: gm_v3_sub(a: bc.a, b: ac.a), b: t)
+		let v=gm_v3_dot(a: gm_v3_sub(a: bc.b, b: ac.a), b: t)
+		let lo=gm_max(a: 0.0, b: gm_min(a: u, b: v))
+		let hi=gm_min(a: len, b: gm_max(a: u, b: v))
+		if hi-lo>1.0e-5 and gm_abs(gm_v3_dot(a: n, b: t))<=0.01:
+			patch.p0=p3_convex_parallel(p: p3_convex_along(a: ac.a, d: t, t: lo), n:, bc:, ar:, br:, end: 0)
+			patch.p1=p3_convex_parallel(p: p3_convex_along(a: ac.a, d: t, t: hi), n:, bc:, ar:, br:, end: 1)
+			patch.count=2
+			return patch
+	patch.count=1
+	patch.p0=p3_convex_surface(p: pq.a, q: pq.b, n:, ar:, br:, feature: 0)
+	return patch

@@ -27,6 +27,14 @@ pub fn copy_io_error(e: &io::Error) -> io::Error {
 }
 impl FsRoots {
     pub fn resolve_known_folder(&self, path: &str) -> Answer<PathBuf> {
+        let (root, relative) = self.resolve_parts(path)?;
+        let mut result = root.path;
+        if !relative.is_empty() {
+            result.push(relative)
+        }
+        Ok(result)
+    }
+    fn resolve_parts(&self, path: &str) -> Answer<(KnownFolder, String)> {
         let mut dest = vec![0; path.len()];
         let span = efs_resolve(path.as_bytes(), &mut dest).unwrap();
         let name = (span >> 32) as usize;
@@ -50,11 +58,49 @@ impl FsRoots {
             return Err(error(status, root.path.display().to_string()));
         }
         dest.truncate(span as u32 as usize);
-        let mut path = root.path;
-        if !dest.is_empty() {
-            path.push(String::from_utf8(dest).unwrap())
+        Ok((root, String::from_utf8(dest).unwrap()))
+    }
+    pub fn create_known(
+        &self,
+        ctx: &FsContext,
+        op: FsOp,
+        source: &str,
+        destination: Option<&str>,
+        data: &[u8],
+    ) -> Answer<FsResult> {
+        let target = destination.unwrap_or(source);
+        let (root, relative) = self.resolve_parts(target)?;
+        let (file, physical) = match root.directory {
+            Some(file) => (file, root.path),
+            None => (
+                OpenOptions::new()
+                    .read(true)
+                    .custom_flags(libc::O_DIRECTORY)
+                    .open(&root.path)?,
+                root.path.canonicalize()?,
+            ),
+        };
+        let request = efs_known_effect(op as u32).unwrap();
+        if request == 1 {
+            let at = host::walk(file, &relative, 0, false)?;
+            let info = if at.1.is_empty() {
+                at.0.metadata()?
+            } else {
+                std::fs::symlink_metadata(at.entry()?)?
+            };
+            if efs_locate_next(1, kind(&info), 0).unwrap() != 2 {
+                return Err(io::Error::from_raw_os_error(libc::ELOOP).into());
+            }
+            return Ok(FsResult::Text(
+                physical.join(relative).display().to_string(),
+            ));
         }
-        Ok(path)
+        let input = if request == 2 {
+            Some(open_read(ctx.grants, ctx.directories, ctx.roots, source)?)
+        } else {
+            None
+        };
+        private_create(op, file, &relative, input, data)
     }
     pub fn guard_known_folders(
         &mut self,
@@ -64,40 +110,49 @@ impl FsRoots {
     ) -> Option<KnownFolderGuard> {
         let resolve = self.known_folder.take()?;
         let guard = KnownFolderGuard(Arc::new(Mutex::new(Protected {
-            entries: vec![],
-            settings: vec![],
-            refused: 0,
+            entries: Table::new(),
+            settings: Table::new(),
             home: self.home.clone(),
         })));
         guard.protect(grants, settings, app_roots);
         let shared = guard.clone();
         self.known_folder = Some(Arc::new(move |name| {
-            let mut state = shared.0.lock().unwrap();
+            let mut state = shared.0.lock().unwrap_or_else(|e| e.into_inner());
             state.refresh();
-            if efs_guard_disposition(state.refused, name.as_bytes(), false).unwrap() == 4 {
+            let refusal =
+                efs_guard_lookup(&state.settings.rows, &state.settings.bytes, name.as_bytes())
+                    .unwrap();
+            if efs_guard_route(true, false, refusal).unwrap() == 4 {
                 return Err(io::Error::from_raw_os_error(libc::EACCES));
             }
             let folder = resolve(name)?;
-            if efs_guard_disposition(state.refused, name.as_bytes(), folder.directory.is_some())
-                .unwrap()
-                == 0
-            {
+            if efs_guard_route(true, folder.directory.is_some(), refusal).unwrap() == 0 {
                 return Ok(folder);
             }
             if efs_resolver_status(true, folder.path.is_absolute(), false).unwrap() == 8 {
-                return Err(io::ErrorKind::InvalidInput.into());
+                return Err(io::Error::new(
+                    io::ErrorKind::InvalidInput,
+                    "folder path is relative",
+                ));
             }
             let mut ids = Vec::new();
-            for entry in &state.entries {
+            let entries: Vec<_> = state
+                .entries
+                .indices()
+                .map(|at| state.entries.path(at).to_owned())
+                .collect();
+            for entry in &entries {
                 if let Ok(m) = entry.metadata() {
                     ids.extend([m.dev(), m.ino()])
                 }
-                if let Ok(m) = entry.symlink_metadata() {
-                    ids.extend([m.dev(), m.ino()])
-                }
             }
-            let (mut file, mut at, tail) = native::reach(&folder.path, &ids, Some(&state.entries))
-                .map_err(|e| io::Error::other(e.to_string()))?;
+            let (mut file, mut at, tail) = native::reach(
+                &folder.path,
+                &ids,
+                Some(&entries),
+                &folder.path.to_string_lossy(),
+                1,
+            )?;
             for component in tail.split('/').filter(|part| !part.is_empty()) {
                 file = host::at(&file, component, libc::O_DIRECTORY, 0)?;
                 at.push(component);
@@ -109,26 +164,56 @@ impl FsRoots {
 }
 #[derive(Clone)]
 pub struct KnownFolderGuard(Arc<Mutex<Protected>>);
+struct Table {
+    rows: Vec<u32>,
+    bytes: Vec<u8>,
+}
+impl Table {
+    fn new() -> Self {
+        Self {
+            rows: vec![0; 3],
+            bytes: Vec::new(),
+        }
+    }
+    fn insert(&mut self, role: &str, path: &Path) -> usize {
+        let text = path.as_os_str().as_bytes();
+        loop {
+            let at =
+                efs_guard_insert(&mut self.rows, &mut self.bytes, role.as_bytes(), text).unwrap();
+            assert_ne!(at, u32::MAX);
+            if at != 0 {
+                return at as usize;
+            }
+            let used = self.rows[1] as usize;
+            if self.rows[0] as usize == (self.rows.len() - 3) / 7 {
+                let cap = self.rows[0].max(1) as usize * 2;
+                self.rows.resize(3 + 7 * cap, 0);
+            }
+            let need = used + role.len() + text.len();
+            if need > self.bytes.len() {
+                self.bytes.resize(need.max(self.bytes.len() * 2), 0);
+            }
+        }
+    }
+    fn indices(&self) -> impl Iterator<Item = usize> + use<> {
+        (0..self.rows[0] as usize).map(|i| 3 + i * 7)
+    }
+    fn path(&self, at: usize) -> &Path {
+        Path::new(std::ffi::OsStr::from_bytes(
+            &self.bytes[self.rows[at + 1] as usize..self.rows[at + 2] as usize],
+        ))
+    }
+}
 struct Protected {
-    entries: Vec<PathBuf>,
-    settings: Vec<(&'static str, PathBuf)>,
-    refused: u32,
+    entries: Table,
+    settings: Table,
     home: Option<PathBuf>,
 }
 impl Protected {
     fn refresh(&mut self) {
-        for (role, file) in &self.settings {
-            let links = file.metadata().map_or(0, |m| m.nlink());
-            self.refused = efs_protect(
-                self.refused,
-                efs_role(role.as_bytes()).unwrap(),
-                links,
-                b"",
-                b"",
-                b"",
-                b"",
-            )
-            .unwrap();
+        for at in self.settings.indices() {
+            let links = self.settings.path(at).metadata().map_or(0, |m| m.nlink());
+            assert!(efs_guard_refresh(&mut self.settings.rows, at as u32, links).unwrap());
         }
     }
 }
@@ -139,43 +224,61 @@ impl KnownFolderGuard {
         settings: &[(&'static str, PathBuf)],
         app_roots: &[PathBuf],
     ) {
-        let mut table = self.0.lock().unwrap();
-        let mut entries = app_roots.to_vec();
+        let mut table = self.0.lock().unwrap_or_else(|e| e.into_inner());
+        let home = table.home.clone();
+        let mut register = |p: &Path| {
+            table.entries.insert("", p);
+            if efs_guard_alias(p.parent().is_some(), p.file_name().is_some()).unwrap() {
+                let alias = realize(p.parent().unwrap()).join(p.file_name().unwrap());
+                table.entries.insert("", &alias);
+            }
+        };
+        for p in app_roots {
+            register(p)
+        }
+        let home = home.as_deref();
         for grant in g.iter() {
             let Grant::FsWrite(prefix) = grant else {
                 continue;
             };
             let text = grants::spelling(prefix);
-            match efs_root_target(text.as_bytes(), table.home.is_some()).unwrap() {
-                1 => entries.push(text.into()),
-                6 => entries.push(table.home.as_ref().unwrap().join(&text[6..])),
+            match efs_root_target(text.as_bytes(), home.is_some()).unwrap() {
+                1 => register(Path::new(&text)),
+                6 => register(&home.unwrap().join(&text[6..])),
                 _ => {}
             }
         }
-        let start = entries.len();
-        for i in 0..start {
-            if let (Some(dir), Some(name)) = (entries[i].parent(), entries[i].file_name()) {
-                entries.push(realize(dir).join(name));
-            }
-        }
-        table.entries.extend(entries);
-        table.settings.extend_from_slice(settings);
-        table.refresh();
+        let Protected {
+            entries,
+            settings: records,
+            ..
+        } = &mut *table;
         for (role, path) in settings {
-            for i in 0..table.entries.len() {
-                let entry = &table.entries[i];
-                let refusal = efs_protect(
-                    table.refused,
-                    efs_role(role.as_bytes()).unwrap(),
+            let at = records.insert(role, path);
+            for row in entries.indices() {
+                let entry = entries.path(row);
+                assert!(efs_guard_check(
+                    &mut records.rows,
+                    at as u32,
                     0,
                     path.as_os_str().as_bytes(),
                     realize(path).as_os_str().as_bytes(),
                     entry.as_os_str().as_bytes(),
-                    realize(entry).as_os_str().as_bytes(),
+                    realize(entry).as_os_str().as_bytes()
                 )
-                .unwrap();
-                table.refused = refusal;
+                .unwrap());
             }
         }
+        table.refresh();
+    }
+}
+
+impl std::fmt::Debug for FsRoots {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("FsRoots")
+            .field("home", &self.home)
+            .field("bundle", &self.bundle)
+            .field("known_folder", &self.known_folder.is_some())
+            .finish()
     }
 }

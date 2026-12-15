@@ -2,7 +2,11 @@ import os, pathlib, subprocess, re
 root=pathlib.Path(os.environ["S"])
 src=(root/"ce.lsrk").read_text()
 mutations=[
- ("ce_trig(raw:, cosine: id==53)","ce_trig(raw:, cosine: id==52)","vec_calls"),
+ ("delta>=mem[row+2]","delta>mem[row+2]","handles"),
+ ("v+=shift","v+=0","rebase"),
+ ("state[17]=1","state[17]=2","rebase"),
+ ("as_u64(e[9])+1","as_u64(e[9])+2","context"),
+ ("bits: base_sin(raw)","bits: base_cos(raw)","vec_calls"),
  ("or (id==47 and x-r>=0.5)","or (id==47 and x-r>0.5)","vec_calls"),
  ("if x>65536.0: return CE_ITER","if x>65536.0: return CE_RANGE_ERROR","vec_calls"),
  ("if not ce_js_space(c):","if ce_js_space(c):","vec_calls"),
@@ -86,3 +90,12 @@ for old,new,test in mutations[27:]+mutations[:27]:
         continue
     print("refused "+test,old,flush=True)
 assert not failures,failures
+redirect=(root/'redirect.lsrk').read_text()
+old="if a[2]!=0: return s\n  return result"
+assert redirect.count(old)==1
+path=root/'fault_redirect.lsrk'
+path.write_text(redirect.replace(old,"if a[2]!=0: return s\n  return s"))
+result=subprocess.run([os.environ["LASER"],"test",path],stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+print(result.stdout[:500])
+assert result.returncode and "FAIL test_ce_redirect" in result.stdout
+print("refused redirect ignore canonical result")

@@ -1,0 +1,422 @@
+run	file	old_line	was	became	initial_result	current_edit	check
+first	actions.lsrk	6	w.len-(depth*3)-start<depth+4	false	SURVIVED	6 if false: return false	test_witness_space
+first	actions.lsrk	77	!=	==	SURVIVED	81 if link==0:	vector 986
+first	actions.lsrk	94	==	!=	timeout	98 if w[k]!=next: cycle=true	vector 986
+first	actions.lsrk	124	==	!=	SURVIVED	128 if k==0 and (t!=CA_TASK or t==CA_SEQUENCE): key=ca_first(x:, root: i, tag: CA_TIMER) | 128 if k==0 and (t==CA_TASK or t!=CA_SEQUENCE): key=ca_first(x:, root: i, tag: CA_TIMER)	vector 431 | vector 434
+first	actions.lsrk	125	==	!=	SURVIVED	129 if k!=1 and t==CA_MUTATION:	vector 446
+first	actions.lsrk	132	target!=0	true	SURVIVED	136 if true:	test_missing_timer
+first	actions.lsrk	134	!=	==	SURVIVED	138 if status==0: return status	vector 446
+first	actions.lsrk	155	ca_tag(x:, i: prefix)==CA_TASK	true	SURVIVED	159 if true:	vector 434
+first	actions.lsrk	158	==	!=	SURVIVED	162 else if ca_tag(x:, i: prefix)!=CA_SEQUENCE:	vector 434
+first	advice.lsrk	51	>=	>	SURVIVED	"59 if t==CA_NUMBER or t==CA_NEG or (t>CA_SUB and t<=CA_MOD): return ca_text(edit d:, p: pos, s: b""number"")"	vector 948
+first	advice.lsrk	51	<=	<	SURVIVED	"59 if t==CA_NUMBER or t==CA_NEG or (t>=CA_SUB and t<CA_MOD): return ca_text(edit d:, p: pos, s: b""number"")"	vector 949
+first	advice.lsrk	52	==	!=	SURVIVED	"60 if t!=CA_STR or t==CA_TEMPLATE: return ca_text(edit d:, p: pos, s: b""string"") | 60 if t==CA_STR or t!=CA_TEMPLATE: return ca_text(edit d:, p: pos, s: b""string"")"	vector 441 | vector 441
+first	advice.lsrk	52	==	!=	SURVIVED	"60 if t!=CA_STR or t==CA_TEMPLATE: return ca_text(edit d:, p: pos, s: b""string"") | 60 if t==CA_STR or t!=CA_TEMPLATE: return ca_text(edit d:, p: pos, s: b""string"")"	vector 441 | vector 441
+first	advice.lsrk	53	or	and	SURVIVED	"61 if t==CA_BOOL and t==CA_EQ or t==CA_OR or t==CA_AND or t==CA_UNARY or t==CA_BINARY: return ca_text(edit d:, p: pos, s: b""bool"") | 61 if t==CA_BOOL or t==CA_EQ and t==CA_OR or t==CA_AND or t==CA_UNARY or t==CA_BINARY: return ca_text(edit d:, p: pos, s: b""bool"")"	vector 950 | vector 952
+first	advice.lsrk	53	or	and	SURVIVED	"61 if t==CA_BOOL and t==CA_EQ or t==CA_OR or t==CA_AND or t==CA_UNARY or t==CA_BINARY: return ca_text(edit d:, p: pos, s: b""bool"") | 61 if t==CA_BOOL or t==CA_EQ and t==CA_OR or t==CA_AND or t==CA_UNARY or t==CA_BINARY: return ca_text(edit d:, p: pos, s: b""bool"")"	vector 950 | vector 952
+first	advice.lsrk	53	==	!=	SURVIVED	"61 if t==CA_BOOL or t==CA_EQ or t==CA_OR or t!=CA_AND or t==CA_UNARY or t==CA_BINARY: return ca_text(edit d:, p: pos, s: b""bool"")"	vector 438
+first	advice.lsrk	54	t==CA_IDENT	true	SURVIVED	68 if true:	test_resource_advice
+first	advice.lsrk	57	j!=0	false	SURVIVED	71 while false:	vector 438
+first	advice.lsrk	59	or	and	SURVIVED	73 if ca_same(x:, a: j, b: arg) and (tag==CA_STATE or tag==CA_DERIVE or tag==CA_RESOURCE and tag==CA_PROP):	vector 438
+first	advice.lsrk	59	==	!=	SURVIVED	73 if ca_same(x:, a: j, b: arg) and (tag!=CA_STATE or tag==CA_DERIVE or tag==CA_RESOURCE or tag==CA_PROP): | 73 if ca_same(x:, a: j, b: arg) and (tag==CA_STATE or tag!=CA_DERIVE or tag==CA_RESOURCE or tag==CA_PROP):	vector 581 | vector 947
+first	advice.lsrk	59	==	!=	SURVIVED	73 if ca_same(x:, a: j, b: arg) and (tag!=CA_STATE or tag==CA_DERIVE or tag==CA_RESOURCE or tag==CA_PROP): | 73 if ca_same(x:, a: j, b: arg) and (tag==CA_STATE or tag!=CA_DERIVE or tag==CA_RESOURCE or tag==CA_PROP):	vector 581 | vector 947
+first	advice.lsrk	61	"ca_len(x:, i: ty)!=0 and not ca_is(x:, a: ty, s: b""action"")"	true	SURVIVED	replaced	ca_complete and ca_arg_name, audit::cases and test_slot_spelling
+first	advice.lsrk	77	not quoted	true	SURVIVED	"157 if true: return ca_text(edit d:, p: pos, s: b""\xe2\x80\xa6"")"	vector 957
+first	advice.lsrk	129	!=	==	timeout	209 while arg==0:	trap or timeout at vector 325
+first	advice.lsrk	136	or	and	SURVIVED	replaced	ca_complete and ca_arg_name, audit::cases and test_slot_spelling
+first	advice.lsrk	138	(ch>=65 and ch<=90) or (ch>=97 and ch<=122) or ch>=128	true	SURVIVED	replaced	ca_complete and ca_arg_name, audit::cases and test_slot_spelling
+first	advice.lsrk	138	or	and	SURVIVED	replaced	ca_complete and ca_arg_name, audit::cases and test_slot_spelling
+first	arity.lsrk	6	<	<=	SURVIVED	6 while j<=w[0]:	test_interface_full (trap)
+first	arity.lsrk	14	w.len-i<10	false	SURVIVED	14 if false: return false	test_interface_full (trap)
+first	arity.lsrk	36	<	<=	SURVIVED	36 while j<=w[0]:	test_empty_carrier (trap)
+first	arity.lsrk	38	ca_tag(x:, i: key)==CA_INJECT	true	SURVIVED	38 if true:	test_action_prop_carry
+first	arity.lsrk	97	a==b	true	SURVIVED	97 if true:	vector 102
+first	arity.lsrk	110	w[id+2]!=0	false	SURVIVED	110 if false: decl=w[id+2]	test_local_declaration
+first	arity.lsrk	129	and	or	SURVIVED	129 if lo==old or hi==top: return pos	vector 105
+first	arity.lsrk	221	<	<=	SURVIVED	221 if n<=bound:	vector 103
+first	arity.lsrk	270	or	and	SURVIVED	270 if w[j]==target and ca_tag(x:, i: key)==CA_INJECT and (last==0 and ca_before(x:, a: last, b: key)):	test_two_ambient_edges
+first	arity.lsrk	286	<	<=	SURVIVED	286 while i<=ca_end(x:, i: view):	test_last_interface (trap)
+first	arity.lsrk	293	low==CA_FULL	false	SURVIVED	293 if false:	vector 107
+first	arity.lsrk	322	result!=pos	true	SURVIVED	322 if true: return result	test_second_edge_fails
+first	basic.lsrk	51	<	<=	SURVIVED	51 while i<=ca_end(x:, i: c):	vector 389
+first	basic.lsrk	54	and	or	SURVIVED	"54 if ca_tag(x:, i:)==CA_ATTR and ca_tag(x:, i: node)==CA_ELT and ca_is(x:, a: node, s: b""canvas"") or ca_is(x:, a: i, s: b""surface"") and ca_tag(x:, i: call)==CA_INVOKE: | 54 if ca_tag(x:, i:)==CA_ATTR or ca_tag(x:, i: node)==CA_ELT and ca_is(x:, a: node, s: b""canvas"") and ca_is(x:, a: i, s: b""surface"") and ca_tag(x:, i: call)==CA_INVOKE:"	vector 389 | vector 389
+first	basic.lsrk	54	and	or	SURVIVED	"54 if ca_tag(x:, i:)==CA_ATTR and ca_tag(x:, i: node)==CA_ELT and ca_is(x:, a: node, s: b""canvas"") or ca_is(x:, a: i, s: b""surface"") and ca_tag(x:, i: call)==CA_INVOKE: | 54 if ca_tag(x:, i:)==CA_ATTR or ca_tag(x:, i: node)==CA_ELT and ca_is(x:, a: node, s: b""canvas"") and ca_is(x:, a: i, s: b""surface"") and ca_tag(x:, i: call)==CA_INVOKE:"	vector 389 | vector 389
+first	basic.lsrk	81	>	>=	SURVIVED	81 if not named and given>=n:	vector 123
+first	basic.lsrk	81	and	or	SURVIVED	81 if not named or given>n:	vector 123
+first	basic.lsrk	100	m!=0	false	SURVIVED	100 while false:	vector 595
+first	basic.lsrk	102	mutation and ca_tag(x:, i: m)==CA_MUTATION	true	SURVIVED	102 if true: target=ca_first(x:, root: m, tag: CA_THEN)	vector 990
+first	basic.lsrk	102	mutation and ca_tag(x:, i: m)==CA_MUTATION	false	SURVIVED	102 if false: target=ca_first(x:, root: m, tag: CA_THEN)	vector 595
+first	basic.lsrk	103	==	!=	SURVIVED	103 if not mutation and (ca_tag(x:, i: m)==CA_TASK or ca_tag(x:, i: m)!=CA_SEQUENCE): target=ca_first(x:, root: m, tag: CA_TIMER)	vector 978
+first	basic.lsrk	113	n!=0	false	SURVIVED	113 else if false:	vector 966
+first	basic.lsrk	120	mutation	true	SURVIVED	120 if true:	vector 966
+first	basic.lsrk	131	==	!=	SURVIVED	131 if ca_tag(x:, i:)!=CA_SEND and ca_same(x:, a: i, b: m):	vector 595
+first	basic.lsrk	139	frame!=0	true	SURVIVED	143 if true:	vector 996
+first	basic.lsrk	157	i<ca_end(x:, i: view)	false	SURVIVED	161 while false:	vector 1000
+first	basic.lsrk	157	<	<=	SURVIVED	161 while i<=ca_end(x:, i: view):	test_last_component (trap)
+first	basic.lsrk	159	"ca_tag(x:, i:)==CA_ATTR and ca_is(x:, a: i, s: b""action"") and ca_tag(x:, i: node)==CA_ELT"	false	SURVIVED	163 if false:	vector 1000
+first	basic.lsrk	163	"canvas==0 or not ca_is(x:, a: node, s: b""button"")"	false	SURVIVED	167 if false:	vector 1000
+first	basic.lsrk	163	or	and	SURVIVED	"167 if canvas==0 and not ca_is(x:, a: node, s: b""button""):"	vector 1000
+first	candidate.lsrk	5	!=	==	SURVIVED	5 var prior=ca_first(x:, root: c, tag: CA_WRITE)==0	vector 0
+first	candidate.lsrk	9	t==CA_ARGS	false	SURVIVED	9 if false:	equivalent, see mutation-survivors.tsv
+first	candidate.lsrk	12	prior	true	SURVIVED	12 if true:	vector 0
+first	candidate.lsrk	13	==	!=	SURVIVED	13 if t==CA_MATCH or t!=CA_ARMS: return true | 13 if t!=CA_MATCH or t==CA_ARMS: return true	vector 0 | vector 0
+first	candidate.lsrk	13	t==CA_MATCH or t==CA_ARMS	false	SURVIVED	13 if false: return true	test_written_match
+first	candidate.lsrk	13	or	and	SURVIVED	13 if t==CA_MATCH and t==CA_ARMS: return true	test_written_match
+first	candidate.lsrk	13	==	!=	SURVIVED	13 if t==CA_MATCH or t!=CA_ARMS: return true | 13 if t!=CA_MATCH or t==CA_ARMS: return true	vector 0 | vector 0
+first	candidate.lsrk	14	==	!=	SURVIVED	14 if t==CA_ASSIGN or t==CA_LET or t!=CA_IF or t==CA_COMMAND or t==CA_SEND: | 14 if t!=CA_ASSIGN or t==CA_LET or t==CA_IF or t==CA_COMMAND or t==CA_SEND: | 14 if t==CA_ASSIGN or t==CA_LET or t==CA_IF or t!=CA_COMMAND or t==CA_SEND:	test_call_only_reads | vector 1 | vector 24
+first	candidate.lsrk	14	t==CA_ASSIGN or t==CA_LET or t==CA_IF or t==CA_COMMAND or t==CA_SEND	true	SURVIVED	14 if true:	test_call_only_reads
+first	candidate.lsrk	14	==	!=	SURVIVED	14 if t==CA_ASSIGN or t==CA_LET or t!=CA_IF or t==CA_COMMAND or t==CA_SEND: | 14 if t!=CA_ASSIGN or t==CA_LET or t==CA_IF or t==CA_COMMAND or t==CA_SEND: | 14 if t==CA_ASSIGN or t==CA_LET or t==CA_IF or t!=CA_COMMAND or t==CA_SEND:	test_call_only_reads | vector 1 | vector 24
+first	candidate.lsrk	16	<	<=	SURVIVED	16 while i<=ca_end(x:, i: s) and ca_tag(x:, i:)!=CA_ARM:	vector 33
+first	candidate.lsrk	18	!=	==	SURVIVED	18 if ca_find(x:, root: c, tag: CA_DERIVE, key: i)!=0 or ca_find(x:, root: c, tag: CA_WRITE, key: i)==0: return true | 18 if ca_find(x:, root: c, tag: CA_DERIVE, key: i)==0 or ca_find(x:, root: c, tag: CA_WRITE, key: i)!=0: return true	vector 19 | vector 15
+first	candidate.lsrk	18	ca_find(x:, root: c, tag: CA_DERIVE, key: i)!=0 or ca_find(x:, root: c, tag: CA_WRITE, key: i)!=0	true	SURVIVED	18 if true: return true	vector 19
+first	candidate.lsrk	20	<=	<	SURVIVED	20 while old<s:	vector 1
+first	candidate.lsrk	21	ca_tag(x:, i: old)==CA_ASSIGN and ca_same(x:, a: old, b: i)	true	SURVIVED	21 if true: return true	vector 19
+first	candidate.lsrk	21	and	or	SURVIVED	21 if ca_tag(x:, i: old)==CA_ASSIGN or ca_same(x:, a: old, b: i): return true	vector 19
+first	candidate.lsrk	24	t==CA_ASSIGN	true	SURVIVED	24 if true: prior=true	vector 0
+first	candidate.lsrk	24	==	!=	SURVIVED	24 if t!=CA_ASSIGN: prior=true	vector 0
+first	check.lsrk	6	first==0	false	SURVIVED	6 if false:	vector 998
+first	check.lsrk	15	ca_first(x:, root: first, tag: CA_PROP)!=0	false	SURVIVED	15 if false:	vector 412
+first	check.lsrk	18	ca_count(x:, root: 1, tag: CA_COMPONENT)>1	true	SURVIVED	18 if true:	vector 412
+first	check.lsrk	18	>	>=	SURVIVED	18 if ca_count(x:, root: 1, tag: CA_COMPONENT)>=1:	vector 412
+first	check.lsrk	18	ca_count(x:, root: 1, tag: CA_COMPONENT)>1	false	SURVIVED	18 if false:	vector 414
+first	check.lsrk	26	c==first	true	SURVIVED	26 if true: scoped=root	vector 435
+first	check.lsrk	30	c==first	true	SURVIVED	30 if true: p=ca_gates(x:, c: root, edit w:, edit d:, pos: p)	vector 1000
+first	check.lsrk	43	or	and	SURVIVED	43 if n>d.len and n==0 or d[0]==255: return n | 43 if n>d.len or n==0 and d[0]==255: return n	bounds.js vector 231 | bounds.js vector 231
+first	check.lsrk	43	n>d.len or n==0 or d[0]==255	false	SURVIVED	43 if false: return n	bounds.js vector 231
+first	check.lsrk	43	or	and	SURVIVED	43 if n>d.len and n==0 or d[0]==255: return n | 43 if n>d.len or n==0 and d[0]==255: return n	bounds.js vector 231 | bounds.js vector 231
+first	check.lsrk	43	>	>=	SURVIVED	43 if n>=d.len or n==0 or d[0]==255: return n	test_check_prefix
+first	check.lsrk	48	<	<=	SURVIVED	48 if i<=n and d[i]!=0: break	bounds.js vector 235
+first	check.lsrk	48	i<n and d[i]!=0	true	SURVIVED	48 if true: break	vector 516
+first	check.lsrk	48	and	or	SURVIVED	48 if i<n or d[i]!=0: break	vector 516
+first	chords.lsrk	52	>	>=	SURVIVED	56 if end>=j:	test_windows_variations
+first	chords.lsrk	98	"base_compare(a: s,b: b""Insert"")==0"	false	SURVIVED	102 if false: return 1	vector 1278
+first	chords.lsrk	106	"base_compare(a: s,b: b""PageDown"")==0"	false	SURVIVED	110 if false: return 1	vector 1295
+first	chords.lsrk	170	<	<=	SURVIVED	174 while j<=key:	equivalent, see mutation-survivors.tsv
+first	chords.lsrk	172	<	<=	SURVIVED	176 while end<=key and x[end]!=43:	equivalent, see mutation-survivors.tsv
+first	clock.lsrk	13	binding!=0	false	SURVIVED	13 if false:	vector 898
+first	clock.lsrk	15	ca_tag(x:, i: scope)==CA_LOCAL	true	SURVIVED	15 if true: w[i]=w[ca_child(x:, i: scope)]	test_clock_independent
+first	clock.lsrk	18	==	!=	SURVIVED	18 if def==0 and ca_find(x:, root: c, tag: CA_STATE, key: i)!=0: def=ca_find(x:, root: 1, tag: CA_FUNCTION, key: i)	vector 899
+first	clock.lsrk	20	"t==CA_INVOKE and ca_is(x:, a: i, s: b""performanceNow"")"	true	SURVIVED	20 if true: w[i]=1	vector 901
+first	clock.lsrk	27	ca_next(x:, i:)!=0	false	SURVIVED	27 if false: break	vector 898
+first	clock.lsrk	27	!=	==	SURVIVED	27 if ca_next(x:, i:)==0: break	vector 898
+first	clock.lsrk	41	==	!=	SURVIVED	41 if ca_tag(x:, i:)!=kind: w[i]=0	test_settle_resets_derived
+first	clock.lsrk	41	ca_tag(x:, i:)==kind	true	SURVIVED	41 if true: w[i]=0	test_settle_resets_derived
+first	clock.lsrk	41	ca_tag(x:, i:)==kind	false	SURVIVED	41 if false: w[i]=0	test_settle_resets_derived
+first	clock.lsrk	65	ca_tag(x:, i:)==CA_RESOURCE	true	SURVIVED	65 if true:	test_temporal_inputs
+first	clock.lsrk	68	ca_tag(x:, i: arg)==CA_ARG and ca_live(x:, c:, root: arg, edit w:)	true	SURVIVED	68 if true:	vector 897
+first	clock.lsrk	68	and	or	SURVIVED	68 if ca_tag(x:, i: arg)==CA_ARG or ca_live(x:, c:, root: arg, edit w:):	vector 897
+first	entry.lsrk	4	not ca_sizes(input: as_u64(x.len), workspace: as_u64(w.len), output: as_u64(d.len))	false	SURVIVED	4 if false: return CA_FULL-2	bounds.js width
+first	entry.lsrk	7	w.len<x.len	false	SURVIVED	7 if false: return CA_FULL	test_ca_precedence
+first	entry.lsrk	9	op==2	false	SURVIVED	9 if false: return ca_gates(x:, c:, edit w:, edit d:, pos: 0)	vector 39
+first	entry.lsrk	26	op==21	true	SURVIVED	26 if true:	vector 0
+first	entry.lsrk	29	op==10	true	SURVIVED	29 if true:	test_ca_precedence
+first	entry.lsrk	29	op==10	false	SURVIVED	29 if false:	vector 0
+first	eval.lsrk	18	and	or	SURVIVED	18 if t==CA_LOCAL or t==CA_LIST or t==CA_NAMED or t==CA_TYPED or t==CA_NEG or (t>=CA_ADD or t<=CA_MOD): return a	test_unknown_operands
+first	eval.lsrk	20	ca_find(x:, root: 1, tag: CA_FUNCTION, key: i)!=0	true	SURVIVED	20 if true: return a	test_unknown_operands
+first	eval.lsrk	22	"n==1 and ca_in(x:, i:, names: b""floor|round|ceil|length"")"	true	SURVIVED	22 if true: return a	test_unknown_operands
+first	eval.lsrk	22	and	or	SURVIVED	"22 if n==1 or ca_in(x:, i:, names: b""floor|round|ceil|length""): return a"	test_unknown_operands
+first	eval.lsrk	23	"n==2 and ca_in(x:, i:, names: b""min|max"")"	true	SURVIVED	23 if true: return a	test_unknown_operands
+first	eval.lsrk	36	t==CA_TYPED	false	SURVIVED	36 if false: return ca_typed(x:, edit w:, v: w[a], ty: i)	vector 508
+first	eval.lsrk	39	and	or	SURVIVED	"39 if t==CA_TERNARY or (t==CA_EXPR or ca_is(x:, a: i, s: b""match"")): return ca_join_value(x:, edit w:, left: w[b], right: w[ca_next(x:, i: b)])"	test_unknown_operands
+first	eval.lsrk	39	==	!=	SURVIVED	"39 if t==CA_TERNARY or (t!=CA_EXPR and ca_is(x:, a: i, s: b""match"")): return ca_join_value(x:, edit w:, left: w[b], right: w[ca_next(x:, i: b)])"	test_list_contents
+first	eval.lsrk	44	j!=0	false	SURVIVED	44 while false:	test_list_contents
+first	eval.lsrk	54	"a!=0 and b==0 and ca_in(x:, i:, names: b""floor|round|ceil|length"")"	true	SURVIVED	54 if true:	test_unknown_operands
+first	eval.lsrk	54	and	or	SURVIVED	"54 if a!=0 or b==0 and ca_in(x:, i:, names: b""floor|round|ceil|length""):"	test_unknown_operands
+first	eval.lsrk	58	==	!=	SURVIVED	58 if k!=4 or k==5: return 2 | 58 if k==4 or k!=5: return 2	vector 447 | vector 455
+first	eval.lsrk	58	k==4 or k==5	true	SURVIVED	58 if true: return 2	vector 455
+first	events.lsrk	10	b-a==ca_len(x:, i:)	true	SURVIVED	10 if true:	equivalent, see mutation-survivors.tsv
+first	events.lsrk	20	"ca_is(x:, a: node, s: b""textarea"")"	false	SURVIVED	replaced	ca_control and ca_input_kind, audit::cases input and textarea forms
+first	events.lsrk	21	"ca_is(x:, a: node, s: b""input"")"	false	SURVIVED	replaced	ca_control and ca_input_kind, audit::cases input and textarea forms
+first	events.lsrk	30	control!=0	true	SURVIVED	44 if true:	vector 509
+first	events.lsrk	39	<	<=	SURVIVED	55 if n<=64:	equivalent, see mutation-survivors.tsv
+first	events.lsrk	80	==	!=	SURVIVED	"96 if r!=7: return ca_is(x:, a: i, s: b""KeyboardGeometryEvent"")"	vector 509
+first	events.lsrk	83	==	!=	SURVIVED	"99 if r!=10: return ca_is(x:, a: i, s: b""HistorySwipeEvent"")"	vector 509
+first	events.lsrk	84	==	!=	SURVIVED	"100 if r!=11: return ca_is(x:, a: i, s: b""MouseEvent"")"	vector 509
+first	events.lsrk	85	==	!=	SURVIVED	"101 if r!=12: return ca_is(x:, a: i, s: b""ClipboardEvent"")"	vector 509
+first	events.lsrk	87	r==14	true	SURVIVED	"103 if true: return ca_is(x:, a: i, s: b""InputEvent"")"	vector 672
+first	events.lsrk	87	==	!=	SURVIVED	"103 if r!=14: return ca_is(x:, a: i, s: b""InputEvent"")"	vector 537
+first	events.lsrk	88	r==15	false	SURVIVED	"104 if false: return ca_is(x:, a: i, s: b""FocusEvent"")"	vector 672
+first	events.lsrk	90	r==17	true	SURVIVED	"106 if true: return ca_is(x:, a: i, s: b""IntersectionObserverEntry"")"	vector 729
+first	events.lsrk	95	r==22	false	SURVIVED	"111 if false: return ca_is(x:, a: i, s: b""FrameNewWindow"")"	vector 844
+first	events.lsrk	96	r==23	true	SURVIVED	"112 if true: return ca_is(x:, a: i, s: b""FrameDownload"")"	vector 850
+first	events.lsrk	97	==	!=	SURVIVED	"113 if r!=24: return ca_is(x:, a: i, s: b""FrameCapture"")"	vector 850
+first	events.lsrk	103	r==1	false	SURVIVED	"119 if false: return ca_text(edit d:, p:, s: b""PointerEvent"")"	vector 113
+first	events.lsrk	104	r==2	false	SURVIVED	"120 if false: return ca_text(edit d:, p:, s: b""WheelEvent"")"	vector 731
+first	events.lsrk	109	r==7	false	SURVIVED	"125 if false: return ca_text(edit d:, p:, s: b""KeyboardGeometryEvent"")"	vector 859
+first	events.lsrk	110	r==8	false	SURVIVED	"126 if false: return ca_text(edit d:, p:, s: b""ScrollDragEvent"")"	vector 766
+first	events.lsrk	124	r==22	true	SURVIVED	"140 if true: return ca_text(edit d:, p:, s: b""FrameNewWindow"")"	vector 325
+first	events.lsrk	126	==	!=	SURVIVED	"142 if r!=24: return ca_text(edit d:, p:, s: b""FrameCapture"")"	vector 325
+first	events.lsrk	127	r==25	true	SURVIVED	"143 if true: return ca_text(edit d:, p:, s: b""FrameUserPrompt"")"	test_typed_event
+first	events.lsrk	132	!=	==	SURVIVED	"148 if ca_is(x:, a: i, s: b""navigate"") and ca_control(x:, node: ca_parent(x:, i:))==1:"	vector 107
+first	facts.lsrk	16	j>=ca_end(x:, i: a)	true	SURVIVED	16 if true:	test_ordered_derives
+first	facts.lsrk	26	ca_tag(x:, i: j)==CA_IDENT and ca_bound(x:, i: j, stop: a, mode: 0)==0	true	SURVIVED	26 if true:	test_ordered_derives
+first	facts.lsrk	51	<	<=	SURVIVED	51 while i<=ca_end(x:, i: a):	test_terminal_action (trap)
+first	facts.lsrk	59	==	!=	SURVIVED	59 if t!=CA_COMMAND or t==CA_CALL:	vector 498
+first	facts.lsrk	61	t==CA_CALL	true	SURVIVED	61 if true: args=ca_child(x:, i:)	vector 496
+first	facts.lsrk	75	and	or	SURVIVED	75 if t==CA_ATTR or ca_tag(x:, i: ca_parent(x:, i:))==CA_ELT:	test_only_element_calls
+first	facts.lsrk	79	==	!=	SURVIVED	79 if t!=CA_BIND:	test_view_domains
+first	facts.lsrk	83	kind==CA_LOOP or kind==CA_LETVIEW	false	SURVIVED	83 if false:	vector 495
+first	facts.lsrk	83	==	!=	SURVIVED	83 if kind!=CA_LOOP or kind==CA_LETVIEW:	vector 495
+first	facts.lsrk	84	!=	==	SURVIVED	84 if kind==CA_LOOP and i==ca_first(x:, root: parent, tag: CA_BIND):	vector 495
+first	facts.lsrk	88	kind==CA_LETVIEW or value==0	false	SURVIVED	88 if false:	test_view_domains
+first	facts.lsrk	88	kind==CA_LETVIEW or value==0	true	SURVIVED	88 if true:	vector 495
+first	facts.lsrk	90	and	or	SURVIVED	90 else if value>=5 or w[value]==33:	test_view_domains
+first	facts.lsrk	120	ca_tag(x:, i:)==CA_STATE	true	SURVIVED	120 if true:	test_settled_slots
+first	facts.lsrk	129	phase==1	false	SURVIVED	129 if false: i=ca_child(x:, i: 1)	test_ambient_module
+first	facts.lsrk	129	phase==1	true	SURVIVED	129 if true: i=ca_child(x:, i: 1)	test_ambient_timer
+first	facts.lsrk	130	!=	==	SURVIVED	130 while i==0:	test_ambient_timer
+first	facts.lsrk	133	phase==0 and (tag==CA_TASK or tag==CA_SEQUENCE)	true	SURVIVED	133 if true: target=ca_first(x:, root: i, tag: CA_TIMER)	test_no_implicit_timer
+first	facts.lsrk	137	target!=0	false	SURVIVED	137 if false:	test_ambient_timer
+first	footprint.lsrk	39	ca_focus(x:, i: j)	false	SURVIVED	39 if false: w[12]=w[12]|1	equivalent, see mutation-survivors.tsv
+first	footprint.lsrk	43	<	<=	SURVIVED	43 while j<=ca_end(x:, i:):	test_terminal_action (trap)
+first	footprint.lsrk	109	p==CA_FULL	false	SURVIVED	109 if false: return CA_FULL	test_stop_at_first_component
+first	footprint.lsrk	121	p==CA_FULL	false	SURVIVED	121 if false: return CA_FULL	test_stop_before_clock
+first	format.lsrk	14	ch==10	true	SURVIVED	51 if true:	vector 505
+first	format.lsrk	22	ch<32 or ch==127	false	SURVIVED	59 else if false:	vector 506
+first	format.lsrk	22	<	<=	SURVIVED	59 else if ch<=32 or ch==127:	vector 619
+first	format.lsrk	26	>=	>	SURVIVED	replaced	ca_hex_scalar, audit::cases and suggestions::propagation scalar escapes
+first	format.lsrk	39	a==z	false	SURVIVED	71 if false: return p	test_empty_number (trap)
+first	format.lsrk	48	<	<=	SURVIVED	80 while j<=z:	vector 917
+first	format.lsrk	53	==	!=	SURVIVED	85 if start==j and (x[j]!=48 or x[j]==46): start+=1	vector 917
+first	format.lsrk	55	or	and	SURVIVED	87 if point-a>16 and start>point+4:	vector 917
+first	format.lsrk	60	<=	<	SURVIVED	92 while j<last:	vector 925
+first	format.lsrk	61	x[j]!=46	true	SURVIVED	93 if true: p=ca_byte(edit d:, p:, v: x[j])	equivalent, see mutation-survivors.tsv
+first	format.lsrk	63	>	>=	SURVIVED	95 if start>=point:	equivalent, see mutation-survivors.tsv
+first	format.lsrk	144	w[24]!=0	false	SURVIVED	176 if false: return CA_FULL	test_hold_retry
+first	format.lsrk	160	tag==CA_ASSIGN	true	SURVIVED	192 if true:	test_send_reason
+first	frame.lsrk	122	ca_tag(x:, i:)==CA_WRITE	true	SURVIVED	122 if true:	test_write_annotation
+first	gates.lsrk	18	owner==root	true	SURVIVED	18 if true: return 0	vector 410
+first	gates.lsrk	45	<	<=	SURVIVED	45 while i<=ca_end(x:, i: root):	test_gated_dependencies (trap)
+first	gates.lsrk	46	ca_tag(x:, i:)==CA_IDENT and ca_bound(x:, i:, stop: root, mode: 0)==0	true	SURVIVED	46 if true:	test_gated_dependencies
+first	gates.lsrk	73	a!=0	false	SURVIVED	73 while false:	test_gated_dependencies
+first	gates.lsrk	90	or	and	SURVIVED	90 if t==CA_ASSIGN or t==CA_SEND or t==CA_MORE or t==CA_RETRY or t==CA_REFRESH and t==CA_REFRESHES:	vector 257
+first	gates.lsrk	90	==	!=	SURVIVED	90 if t==CA_ASSIGN or t!=CA_SEND or t==CA_MORE or t==CA_RETRY or t==CA_REFRESH or t==CA_REFRESHES: | 90 if t==CA_ASSIGN or t==CA_SEND or t!=CA_MORE or t==CA_RETRY or t==CA_REFRESH or t==CA_REFRESHES:	vector 234 | vector 234
+first	gates.lsrk	90	==	!=	SURVIVED	90 if t==CA_ASSIGN or t!=CA_SEND or t==CA_MORE or t==CA_RETRY or t==CA_REFRESH or t==CA_REFRESHES: | 90 if t==CA_ASSIGN or t==CA_SEND or t!=CA_MORE or t==CA_RETRY or t==CA_REFRESH or t==CA_REFRESHES:	vector 234 | vector 234
+first	gates.lsrk	93	and	or	SURVIVED	93 if ca_tag(x:, i: r)==CA_IDENT and w[r]!=0 or ca_same(x:, a: r, b: i): return true	vector 230
+first	gates.lsrk	93	ca_tag(x:, i: r)==CA_IDENT and w[r]!=0 and ca_same(x:, a: r, b: i)	true	SURVIVED	93 if true: return true	vector 230
+first	gates.lsrk	96	t==CA_SEND	true	SURVIVED	96 if true: next=ca_find(x:, root: c, tag: CA_MUTATION, key: i)	test_gated_dependencies
+first	gates.lsrk	98	and	or	SURVIVED	98 if next!=0 or w[next+2]==0:	test_missing_write_target
+first	gates.lsrk	108	i<ca_end(x:, i: c)	false	SURVIVED	108 while false:	vector 230
+first	gates.lsrk	120	i==task	true	SURVIVED	120 if true: return true	vector 231
+first	gates.lsrk	134	page!=0	true	SURVIVED	134 if true:	test_shallow_gate
+first	gates.lsrk	156	and	or	SURVIVED	156 if ca_tag(x:, i: a)==CA_TASK or ca_first(x:, root: a, tag: CA_CHANGE)!=0:	test_unrelated_clock
+first	gates.lsrk	167	==	!=	SURVIVED	167 if task or ca_tag(x:, i: a)!=CA_SEQUENCE:	vector 1000
+first	gates.lsrk	171	==	!=	SURVIVED	171 if tag==CA_GATE or tag!=CA_OPTION:	vector 1000
+first	gates.lsrk	179	task	true	SURVIVED	179 if true:	vector 1000
+first	guards.lsrk	6	ca_tag(x:, i:)==CA_MEMBER	false	SURVIVED	6 while false:	test_slot_spelling
+first	guards.lsrk	19	and	or	SURVIVED	19 if ca_literal(x:, i: a) or ca_path(x:, node: b)!=0: return b	vector 298
+first	guards.lsrk	20	and	or	SURVIVED	20 if ca_literal(x:, i: b) or ca_path(x:, node: a)!=0: return a	vector 296
+first	guards.lsrk	20	ca_literal(x:, i: b) and ca_path(x:, node: a)!=0	true	SURVIVED	20 if true: return a	vector 296
+first	guards.lsrk	28	ca_tag(x:, i: a)!=ca_tag(x:, i: b) or not ca_same(x:, a:, b:)	false	SURVIVED	28 if false: return false	vector 293
+first	guards.lsrk	39	t==CA_OR	false	SURVIVED	39 if false:	vector 285
+first	guards.lsrk	44	not	(removed)	SURVIVED	44 if path==0 or (first!=0 and ca_path_eq(x:, left: first, right: path)): return 0	vector 285
+first	guards.lsrk	57	i<ca_end(x:, i: a)	false	SURVIVED	57 while false:	vector 284
+first	guards.lsrk	57	<	<=	SURVIVED	57 while i<=ca_end(x:, i: a):	test_hidden_distinct_roots
+first	guards.lsrk	58	ca_tag(x:, i:)==CA_OR	false	SURVIVED	58 if false:	vector 288
+first	guards.lsrk	58	==	!=	SURVIVED	58 if ca_tag(x:, i:)!=CA_OR:	vector 284
+first	guards.lsrk	58	ca_tag(x:, i:)==CA_OR	true	SURVIVED	58 if true:	vector 284
+first	guards.lsrk	63	<	<=	SURVIVED	63 while j<=ca_end(x:, i: b):	test_hidden_distinct_roots
+first	guards.lsrk	64	ca_tag(x:, i: j)==CA_OR	true	SURVIVED	64 if true:	vector 284
+first	guards.lsrk	64	==	!=	SURVIVED	64 if ca_tag(x:, i: j)!=CA_OR:	vector 284
+first	guards.lsrk	64	ca_tag(x:, i: j)==CA_OR	false	SURVIVED	64 if false:	vector 284
+first	guards.lsrk	68	==	!=	SURVIVED	68 if ca_tag(x:, i: v)!=ca_tag(x:, i: u) and ca_same(x:, a: v, b: u): return false	vector 284
+first	history.lsrk	69	==	!=	SURVIVED	69 if (tag==CA_AND or tag!=CA_TERNARY) and ca_next(x:, i: ca_child(x:, i: parent))==i: | 69 if (tag!=CA_AND or tag==CA_TERNARY) and ca_next(x:, i: ca_child(x:, i: parent))==i:	test_conditional_scope | test_conditional_scope
+first	history.lsrk	69	==	!=	SURVIVED	69 if (tag==CA_AND or tag!=CA_TERNARY) and ca_next(x:, i: ca_child(x:, i: parent))==i: | 69 if (tag!=CA_AND or tag==CA_TERNARY) and ca_next(x:, i: ca_child(x:, i: parent))==i:	test_conditional_scope | test_conditional_scope
+first	history.lsrk	111	false	true	SURVIVED	111 if j==0: return true	test_guard_retry
+first	history.lsrk	178	w[i]==w[j]	false	SURVIVED	178 if false:	test_join_same_write
+first	limits.lsrk	4	<=	<	SURVIVED	4 return input<0x7fffffff and workspace<=0xffffffff and output<=0xfffffffc | 4 return input<=0x7fffffff and workspace<0xffffffff and output<=0xfffffffc | 4 return input<=0x7fffffff and workspace<=0xffffffff and output<0xfffffffc	test_ca_width_limits | test_ca_width_limits | test_ca_width_limits
+first	limits.lsrk	4	<=	<	SURVIVED	4 return input<0x7fffffff and workspace<=0xffffffff and output<=0xfffffffc | 4 return input<=0x7fffffff and workspace<0xffffffff and output<=0xfffffffc | 4 return input<=0x7fffffff and workspace<=0xffffffff and output<0xfffffffc	test_ca_width_limits | test_ca_width_limits | test_ca_width_limits
+first	limits.lsrk	4	<=	<	SURVIVED	4 return input<0x7fffffff and workspace<=0xffffffff and output<=0xfffffffc | 4 return input<=0x7fffffff and workspace<0xffffffff and output<=0xfffffffc | 4 return input<=0x7fffffff and workspace<=0xffffffff and output<0xfffffffc	test_ca_width_limits | test_ca_width_limits | test_ca_width_limits
+first	limits.lsrk	4	and	or	SURVIVED	4 return input<=0x7fffffff or workspace<=0xffffffff and output<=0xfffffffc | 4 return input<=0x7fffffff and workspace<=0xffffffff or output<=0xfffffffc	test_ca_width_limits | test_ca_width_limits
+first	limits.lsrk	4	and	or	SURVIVED	4 return input<=0x7fffffff or workspace<=0xffffffff and output<=0xfffffffc | 4 return input<=0x7fffffff and workspace<=0xffffffff or output<=0xfffffffc	test_ca_width_limits | test_ca_width_limits
+first	limits.lsrk	4	0xffffffff	0x100000000	SURVIVED	4 return input<=0x7fffffff and workspace<=0x100000000 and output<=0xfffffffc	test_ca_width_limits
+first	limits.lsrk	23	types==0	false	SURVIVED	23 if false: return ca_missing_type(n: index, edit d:)	test_short_type_table
+first	limits.lsrk	25	index==0	false	SURVIVED	25 if false: scope=ca_first(x:, root: 1, tag: CA_ROOT)	test_missing_expanded
+first	limits.lsrk	34	j==0	false	SURVIVED	34 if false: need+=ca_count(x:, root: scope, tag: CA_INJECT)	test_missing_inject
+first	memo.lsrk	7	ca_excludes(x:, w:, left: guard, right: w[h], mode: 1)	false	SURVIVED	7 if false: return true	test_hidden_distinct_roots
+first	memo.lsrk	9	<	<=	SURVIVED	9 while j<=depth:	test_conditional_scope
+first	memo.lsrk	19	row==0	false	SURVIVED	19 if false: return CA_FULL	test_memo_full (trap)
+first	memo.lsrk	23	item==0	false	SURVIVED	23 if false: return CA_FULL	test_memo_item_full
+first	memo.lsrk	29	prev!=0	false	SURVIVED	29 while false:	test_memo_link
+first	memo.lsrk	30	w[prev]==def and w[prev+1]==ca_span(x:, i: site) and (w[prev+2]==field or ca_same(x:, a: w[prev+2], b: field))	false	SURVIVED	30 if false:	test_memo_link
+first	memo.lsrk	30	==	!=	SURVIVED	30 if w[prev]==def and w[prev+1]!=ca_span(x:, i: site) and (w[prev+2]==field or ca_same(x:, a: w[prev+2], b: field)): | 30 if w[prev]==def and w[prev+1]==ca_span(x:, i: site) and (w[prev+2]!=field or ca_same(x:, a: w[prev+2], b: field)): | 30 if w[prev]!=def and w[prev+1]==ca_span(x:, i: site) and (w[prev+2]==field or ca_same(x:, a: w[prev+2], b: field)):	vector 307 | test_memo_link | vector 310
+first	memo.lsrk	30	or	and	SURVIVED	30 if w[prev]==def and w[prev+1]==ca_span(x:, i: site) and (w[prev+2]==field and ca_same(x:, a: w[prev+2], b: field)):	test_memo_link
+first	memo.lsrk	30	==	!=	SURVIVED	30 if w[prev]==def and w[prev+1]!=ca_span(x:, i: site) and (w[prev+2]==field or ca_same(x:, a: w[prev+2], b: field)): | 30 if w[prev]==def and w[prev+1]==ca_span(x:, i: site) and (w[prev+2]!=field or ca_same(x:, a: w[prev+2], b: field)): | 30 if w[prev]!=def and w[prev+1]==ca_span(x:, i: site) and (w[prev+2]==field or ca_same(x:, a: w[prev+2], b: field)):	vector 307 | test_memo_link | vector 310
+first	memo.lsrk	34	w[prev+j]!=w[row+j]	true	SURVIVED	34 if true: equal=false	test_memo_unchanged
+first	memo.lsrk	35	equal	false	SURVIVED	35 if false:	test_memo_link
+first	payload.lsrk	7	declaration	false	SURVIVED	"7 if false: return ca_text(edit d:, p: pos, s: b""checked: bool"")"	vector 581
+first	payload.lsrk	9	and	or	SURVIVED	replaced	ca_input_kind, audit::cases mixed-case input payloads
+first	payload.lsrk	9	"ca_in(x:, i:, names: b""change|input"") and ca_is(x:, a: node, s: b""input"") and ca_is(x:, a: kind, s: b""radio"")"	false	SURVIVED	replaced	ca_input_kind, audit::cases mixed-case input payloads
+first	payload.lsrk	12	"ca_in(x:, i:, names: b""change|input"") and ca_is(x:, a: node, s: b""input"") and ca_is(x:, a: kind, s: b""range"")"	false	SURVIVED	replaced	ca_input_kind, audit::cases mixed-case input payloads
+first	payload.lsrk	13	declaration	false	SURVIVED	"13 if false: return ca_text(edit d:, p: pos, s: b""value: number"")"	vector 583
+first	payload.lsrk	15	"ca_in(x:, i:, names: b""change|input"") and ca_is(x:, a: node, s: b""input"") and ca_is(x:, a: kind, s: b""file"")"	false	SURVIVED	replaced	ca_input_kind, audit::cases mixed-case input payloads
+first	payload.lsrk	16	declaration	true	SURVIVED	"16 if true: return ca_text(edit d:, p: pos, s: b""files: Picked[]"")"	vector 587
+first	payload.lsrk	19	declaration	false	SURVIVED	"19 if false: return ca_text(edit d:, p: pos, s: b""value: string"")"	vector 346
+first	payload.lsrk	34	declaration	false	SURVIVED	"34 if false: return ca_text(edit d:, p: pos, s: b""message: string"")"	vector 784
+first	payload.lsrk	36	"ca_in(x:, i:, names: b""hover"")"	false	SURVIVED	36 if false:	vector 664
+first	payload.lsrk	46	declaration	false	SURVIVED	"46 if false: return ca_text(edit d:, p: pos, s: b""event: InputEvent"")"	vector 352
+first	payload.lsrk	48	"ca_in(x:, i:, names: b""fullscreenchange"")"	false	SURVIVED	48 if false:	vector 778
+first	payload.lsrk	49	declaration	false	SURVIVED	"49 if false: return ca_text(edit d:, p: pos, s: b""fullscreen: bool"")"	vector 778
+first	payload.lsrk	60	"ca_in(x:, i:, names: b""resize"")"	false	SURVIVED	60 if false:	vector 874
+first	payload.lsrk	63	"ca_in(x:, i:, names: b""pan"")"	true	SURVIVED	63 if true:	vector 770
+first	payload.lsrk	66	"ca_in(x:, i:, names: b""panrelease"")"	false	SURVIVED	66 if false:	vector 770
+first	payload.lsrk	66	"ca_in(x:, i:, names: b""panrelease"")"	true	SURVIVED	66 if true:	vector 854
+first	payload.lsrk	67	declaration	false	SURVIVED	"67 if false: return ca_text(edit d:, p: pos, s: b""vx: number, vy: number"")"	vector 770
+first	payload.lsrk	72	"ca_in(x:, i:, names: b""heightrelease"")"	true	SURVIVED	72 if true:	vector 863
+first	payload.lsrk	75	"ca_in(x:, i:, names: b""transformgeometry"")"	true	SURVIVED	75 if true:	vector 865
+first	payload.lsrk	76	declaration	true	SURVIVED	"76 if true: return ca_text(edit d:, p: pos, s: b""bw: number, bh: number, pw: number, ph: number"")"	vector 863
+first	payload.lsrk	79	declaration	false	SURVIVED	"79 if false: return ca_text(edit d:, p: pos, s: b""x: number, y: number, scale: number, vx: number, vy: number, vscale: number"")"	vector 865
+first	properties.lsrk	7	i<ca_end(x:, i: 1)	false	SURVIVED	7 while false:	vector 146
+first	properties.lsrk	15	owner==root	true	SURVIVED	15 if true: return pos	test_property_return
+first	properties.lsrk	15	owner==root	false	SURVIVED	15 if false: return pos	vector 143
+first	properties.lsrk	24	and	or	SURVIVED	24 if t==CA_IDENT or ca_bound(x:, i:, stop: owner, mode: 0)==0:	vector 148
+first	properties.lsrk	30	==	!=	SURVIVED	30 bad=target!=0 and ca_bound(x:, i: target, stop: owner, mode: 0)!=0	vector 140
+first	properties.lsrk	30	!=	==	SURVIVED	30 bad=target==0 and ca_bound(x:, i: target, stop: owner, mode: 0)==0	vector 140
+first	properties.lsrk	40	ca_tag(x:, i: a)==CA_FUNCTION	false	SURVIVED	40 if false:	vector 146
+first	properties.lsrk	55	!=	==	SURVIVED	55 if ca_find(x:, root: c, tag: CA_MUTATION, key: target)==0:	vector 140
+first	properties.lsrk	57	!=	==	SURVIVED	57 else if ca_find(x:, root: c, tag: CA_RESOURCE, key: target)==0:	vector 140
+first	properties.lsrk	81	ca_tag(x:, i: prop)==CA_PROPERTY	true	SURVIVED	81 if true:	test_no_foreign_hold
+first	rereads.lsrk	15	ca_tag(x:, i: c)==CA_COMPONENT	true	SURVIVED	15 if true:	test_source_use
+first	rereads.lsrk	29	ca_tag(x:, i:)==CA_IDENT and ca_same(x:, a: i, b: origin)	true	SURVIVED	29 if true:	test_source_use
+first	rereads.lsrk	29	and	or	SURVIVED	29 if ca_tag(x:, i:)==CA_IDENT or ca_same(x:, a: i, b: origin):	test_source_use
+first	rereads.lsrk	58	<	<=	SURVIVED	58 while j<=depth and not skip:	test_previous_depth
+first	rereads.lsrk	87	!=	==	SURVIVED	87 let head=d[i]==0	test_diagnostic_identity
+first	rereads.lsrk	91	related==CA_FULL	true	SURVIVED	91 if true: return true	test_diagnostic_identity
+first	rereads.lsrk	92	i<limit and d[i]==0 and d.read_u32_le(i+1)==related	false	SURVIVED	92 if false: return true	test_diagnostic_identity
+first	rereads.lsrk	175	depth+4>x.len	false	SURVIVED	175 if false: return CA_FULL	equivalent, see mutation-survivors.tsv
+first	rereads.lsrk	193	"t==CA_INVOKE and ca_is(x:, a: i, s: b""pending"")"	false	SURVIVED	193 if false: child=0	test_pending_status
+first	rereads.lsrk	199	<	<=	SURVIVED	199 while k<=depth:	test_stale_frames
+first	rereads.lsrk	200	w[k+1]==def	false	SURVIVED	200 if false: visited=true	test_cyclic_derive
+first	rereads.lsrk	218	t!=CA_IDENT	false	SURVIVED	218 else if false:	test_nonconditional_field
+first	rereads.lsrk	231	ca_tag(x:, i: parent)==CA_TERNARY	false	SURVIVED	231 if false: field=w[depth-1]	test_conditional_field
+first	rereads.lsrk	231	==	!=	SURVIVED	231 if ca_tag(x:, i: parent)!=CA_TERNARY: field=w[depth-1]	test_conditional_field
+first	rereads.lsrk	250	<	<=	SURVIVED	250 while stmt<=ca_end(x:, i: a):	test_terminal_read (trap)
+first	sends.lsrk	60	<	<=	SURVIVED	60 while k<=ca_end(x:, i: a):	test_terminal_double_send (trap)
+first	sends.lsrk	120	ca_tag(x:, i: a)==CA_ACTION	true	SURVIVED	120 if true:	test_non_action_scope
+first	sends.lsrk	122	!=	==	SURVIVED	122 while m==0:	vector 402
+first	sends.lsrk	127	both	false	SURVIVED	127 if false: mode=2	test_merge_write_guards
+first	sends.lsrk	129	<	<=	SURVIVED	129 while j<=ca_end(x:, i: a):	test_terminal_action (trap)
+first	sends.lsrk	136	and	or	SURVIVED	136 if newest and ((both and m!=0) or (not both or t==CA_SEND)):	vector 403
+first	sends.lsrk	141	not both or w[m]==0	true	SURVIVED	141 if true:	vector 402
+first	sends.lsrk	151	both or newest or t==CA_ASSIGN	true	SURVIVED	151 if true:	test_queue_preserves_guard
+first	sets.lsrk	8	>=	>	SURVIVED	8 if i>m: return false	test_slot_order (trap)
+first	sets.lsrk	8	i>=m	false	SURVIVED	8 if false: return false	test_slot_order (trap)
+first	sets.lsrk	47	i!=0	false	SURVIVED	47 while false:	test_clear_marks
+first	sets.lsrk	71	not	(removed)	SURVIVED	71 if tag==CA_IDENT and (scoped or ca_bound(x:, i:, stop: a, mode: 0)==0):	vector 1044
+first	sets.lsrk	79	and	or	SURVIVED	79 if def!=0 or w[def+18]==0:	test_cyclic_slots (timeout or trap)
+first	sets.lsrk	89	a!=0	true	SURVIVED	89 if true: pending=w[a+19]	equivalent, see mutation-survivors.tsv
+first	shortcuts.lsrk	12	m==0	false	SURVIVED	12 if false:	vector 185
+first	shortcuts.lsrk	37	>	>=	SURVIVED	37 if pos>=d.len: return CA_FULL	test_shortcut_suffix
+first	shortcuts.lsrk	37	pos>d.len	false	SURVIVED	37 if false: return CA_FULL	test_shortcut_suffix
+first	shortcuts.lsrk	72	code!=0	true	SURVIVED	72 if true:	test_unmapped_shortcut
+first	shortcuts.lsrk	77	ca_tag(x:, i: surface)==CA_ALLOW	true	SURVIVED	77 if true:	test_unknown_surface
+first	shortcuts.lsrk	123	<	<=	SURVIVED	123 else if t==CA_IDENT and depth<=8 and ca_find(x:, root: c, tag: CA_PROP, key: i)!=0:	vector 175
+first	shortcuts.lsrk	128	and	or	SURVIVED	128 if ca_tag(x:, i: j)==CA_ATTR and ca_tag(x:, i: use_site)==CA_USE and ca_same(x:, a: c, b: use_site) or ca_same(x:, a: i, b: j): | 128 if ca_tag(x:, i: j)==CA_ATTR or ca_tag(x:, i: use_site)==CA_USE and ca_same(x:, a: c, b: use_site) and ca_same(x:, a: i, b: j):	vector 159 | vector 155
+first	shortcuts.lsrk	128	and	or	SURVIVED	128 if ca_tag(x:, i: j)==CA_ATTR and ca_tag(x:, i: use_site)==CA_USE and ca_same(x:, a: c, b: use_site) or ca_same(x:, a: i, b: j): | 128 if ca_tag(x:, i: j)==CA_ATTR or ca_tag(x:, i: use_site)==CA_USE and ca_same(x:, a: c, b: use_site) and ca_same(x:, a: i, b: j):	vector 159 | vector 155
+first	shortcuts.lsrk	130	user!=0	true	SURVIVED	130 if true:	test_no_caller
+first	shortcuts.lsrk	153	!=	==	SURVIVED	153 if ca_child(x:, i:)==0:	test_shortcut_outer
+first	shortcuts.lsrk	157	and	or	SURVIVED	"157 if ca_tag(x:, i:)==CA_ELT or ca_is(x:, a: i, s: b""button""):"	test_no_text_shortcut
+first	shortcuts.lsrk	165	ca_line(x:, i: prev)==ca_line(x:, i: attr)	true	SURVIVED	165 if true:	test_ordered_locations
+first	shortcuts.lsrk	165	==	!=	SURVIVED	165 if ca_line(x:, i: prev)!=ca_line(x:, i: attr):	test_same_location_shortcuts
+first	shortcuts.lsrk	167	==	!=	SURVIVED	167 if ca_col(x:, i: prev)!=ca_col(x:, i: attr) and ca_ancestor(x:, i: prev, tag: CA_COMPONENT)!=c: break	test_same_location_shortcuts
+first	shortcuts.lsrk	174	i==view	false	SURVIVED	174 if false: break	test_shortcut_after_view
+first	suggestions.lsrk	6	<=	<	SURVIVED	6 if ch==95 or (ch>=65 and ch<90) or (ch>=97 and ch<=122): continue	test_slot_order
+first	suggestions.lsrk	6	>=	>	SURVIVED	6 if ch==95 or (ch>65 and ch<=90) or (ch>=97 and ch<=122): continue	test_slot_order
+first	suggestions.lsrk	6	and	or	SURVIVED	6 if ch==95 or (ch>=65 or ch<=90) or (ch>=97 and ch<=122): continue	test_name_order
+first	suggestions.lsrk	6	ch==95 or (ch>=65 and ch<=90) or (ch>=97 and ch<=122)	true	SURVIVED	6 if true: continue	test_name_order
+first	suggestions.lsrk	7	j==0 or ch<48 or ch>57	false	SURVIVED	7 if false: return false	test_name_order
+first	suggestions.lsrk	7	j==0 or ch<48 or ch>57	true	SURVIVED	7 if true: return false	test_slot_order
+first	suggestions.lsrk	54	not ca_identifier(x:, i:)	false	SURVIVED	54 if false:	test_unspellable_write
+first	suggestions.lsrk	76	t==CA_EXPR	false	SURVIVED	76 if false:	vector 447
+first	suggestions.lsrk	101	p==CA_FULL	false	SURVIVED	101 if false: return CA_FULL	test_stop_before_frame
+first	tree.lsrk	9	i==0	false	SURVIVED	9 if false: return 0	test_empty_tree_handles
+first	tree.lsrk	13	i==0	false	SURVIVED	13 if false: return 0	test_empty_tree_handles
+first	tree.lsrk	29	i==0	false	SURVIVED	29 if false: return 0	test_empty_tree_handles
+first	tree.lsrk	34	x.len<26 or x[0]!=0 or ca_end(x,1)!=x.len	false	SURVIVED	34 if false: return false	bounds.js malformed
+first	tree.lsrk	34	or	and	SURVIVED	34 if x.len<26 and x[0]!=0 or ca_end(x,1)!=x.len: return false	bounds.js malformed
+first	tree.lsrk	37	i<x.len	false	SURVIVED	37 while false:	bounds.js malformed
+first	tree.lsrk	38	or	and	SURVIVED	38 if x.len-i<25 and ca_parent(x,i)!=parent: return false	bounds.js malformed
+first	tree.lsrk	45	end<ca_start(x,i) or (parent!=0 and end>ca_end(x,parent))	false	SURVIVED	45 if false: return false	equivalent, see mutation-survivors.tsv
+first	tree.lsrk	61	>=	>	SURVIVED	61 if p>d.len: return CA_FULL	bounds.js vector 39
+first	tree.lsrk	61	p>=d.len	false	SURVIVED	61 if false: return CA_FULL	bounds.js vector 39
+first	tree.lsrk	67	or	and	SURVIVED	67 if p>d.len and s.len>d.len-p: return CA_FULL	bounds.js vector 207
+first	tree.lsrk	73	p>d.len or d.len-p<4	false	SURVIVED	73 if false: return CA_FULL	bounds.js vector 207
+first	tree.lsrk	73	<	<=	SURVIVED	73 if p>d.len or d.len-p<=4: return CA_FULL	test_word_capacity
+first	tree.lsrk	73	or	and	SURVIVED	73 if p>d.len and d.len-p<4: return CA_FULL	bounds.js vector 207
+first	url.lsrk	5	pos>d.len	false	SURVIVED	5 if false: return CA_FULL	test_origin_storage (trap)
+first	url.lsrk	5	>	>=	SURVIVED	5 if pos>=d.len: return CA_FULL	test_origin_invalid_utf8
+first	url.lsrk	8	(code>>32)==7	false	SURVIVED	8 if false: return CA_FULL	test_http_retry
+first	url.lsrk	14	pos>d.len	false	SURVIVED	14 if false: return CA_FULL	test_origin_storage (trap)
+first	url.lsrk	14	>	>=	SURVIVED	14 if pos>=d.len: return CA_FULL	test_origin_invalid_utf8
+first	url.lsrk	17	(code>>32)==7	false	SURVIVED	17 if false: return CA_FULL	test_http_retry
+first	url.lsrk	24	ca_tag(x:, i: cap)==CA_HTTP	true	SURVIVED	24 if true:	test_separate_origin
+first	url.lsrk	26	n==CA_FULL	false	SURVIVED	26 if false: return CA_FULL	test_origin_storage
+first	url.lsrk	27	n==size	true	SURVIVED	27 if true:	test_separate_origin
+first	url.lsrk	30	ct_url_eq(a: origin,b: allowed)	true	SURVIVED	30 if true: return 1	test_origin_storage
+first	values.lsrk	7	>	>=	SURVIVED	7 if n>=w.len-a:	test_finite_set_storage
+first	values.lsrk	37	!=	==	SURVIVED	37 if v==1 or ty==0: return v	test_finite_set_storage
+first	values.lsrk	38	"ca_is(x:, a: ty, s: b""string"")"	true	SURVIVED	38 if true: return 4	test_finite_set_storage
+first	values.lsrk	52	or	and	SURVIVED	52 if a<7 and b<7: return false	test_boolean_is_not_a_lexeme
+first	values.lsrk	52	<	<=	SURVIVED	52 if a<7 or b<=7: return false	equivalent, see mutation-survivors.tsv
+first	values.lsrk	56	t==CA_NUMBER and ca_tag(x:, i: j)==CA_NUMBER	true	SURVIVED	56 if true:	test_distinct_literals
+first	values.lsrk	60	>	>=	SURVIVED	60 if ca_len(x:, i: j)>=ca_len(x:, i:):	equivalent, see mutation-survivors.tsv
+first	values.lsrk	60	ca_len(x:, i: j)>ca_len(x:, i:)	true	SURVIVED	60 if true:	test_negated_literals
+first	values.lsrk	63	!=	==	SURVIVED	63 if ca_len(x:, i: neg)!=ca_len(x:, i: pos)+1 or x[neg+25]==45: return false | 63 if ca_len(x:, i: neg)==ca_len(x:, i: pos)+1 or x[neg+25]!=45: return false	vector 909 | vector 909
+first	values.lsrk	63	or	and	SURVIVED	63 if ca_len(x:, i: neg)!=ca_len(x:, i: pos)+1 and x[neg+25]!=45: return false	test_distinct_literals
+first	values.lsrk	63	!=	==	SURVIVED	63 if ca_len(x:, i: neg)!=ca_len(x:, i: pos)+1 or x[neg+25]==45: return false | 63 if ca_len(x:, i: neg)==ca_len(x:, i: pos)+1 or x[neg+25]!=45: return false	vector 909 | vector 909
+first	values.lsrk	144	==	!=	SURVIVED	144 if u==4 and v!=4: return 4	test_finite_set_storage
+first	view.lsrk	14	c!=0 and ca_tag(x:, i: c)==CA_COMPONENT	false	SURVIVED	14 while false:	vector 1002
+first	view.lsrk	14	and	or	SURVIVED	14 while c!=0 or ca_tag(x:, i: c)==CA_COMPONENT:	vector 1002
+first	view.lsrk	41	"not named and ca_in(x:, i:, names: b""resize|capture"")"	false	SURVIVED	41 if false: return p	vector 326
+first	view.lsrk	55	and	or	SURVIVED	55 if not shadow or ca_parameter(x:, c:, key: e)!=0: return p	vector 416
+first	view.lsrk	62	>=	>	SURVIVED	"62 if base_find(s: tag, needle: b""-"", start: 0)>0:"	vector 420
+first	view.lsrk	89	"ca_is(x:, a: i, s: b""reorderdrop"")"	false	SURVIVED	89 if false:	vector 383
+first	view.lsrk	90	not	(removed)	SURVIVED	"90 if ca_is(x:, a: ca_nth(x:, root: sig, t: CA_PARAM, index: given), s: b""string"") or not ca_is(x:, a: ca_nth(x:, root: sig, t: CA_PARAM, index: given+1), s: b""option<string>""): | 90 if not ca_is(x:, a: ca_nth(x:, root: sig, t: CA_PARAM, index: given), s: b""string"") or ca_is(x:, a: ca_nth(x:, root: sig, t: CA_PARAM, index: given+1), s: b""option<string>""):"	vector 381 | vector 381
+first	view.lsrk	90	not	(removed)	SURVIVED	"90 if ca_is(x:, a: ca_nth(x:, root: sig, t: CA_PARAM, index: given), s: b""string"") or not ca_is(x:, a: ca_nth(x:, root: sig, t: CA_PARAM, index: given+1), s: b""option<string>""): | 90 if not ca_is(x:, a: ca_nth(x:, root: sig, t: CA_PARAM, index: given), s: b""string"") or ca_is(x:, a: ca_nth(x:, root: sig, t: CA_PARAM, index: given+1), s: b""option<string>""):"	vector 381 | vector 381
+first	view.lsrk	90	or	and	SURVIVED	"90 if not ca_is(x:, a: ca_nth(x:, root: sig, t: CA_PARAM, index: given), s: b""string"") and not ca_is(x:, a: ca_nth(x:, root: sig, t: CA_PARAM, index: given+1), s: b""option<string>""):"	vector 383
+first	view.lsrk	94	"ca_in(x:, i:, names: b""pan|panrelease|detentrelease|heightrelease|transformgeometry|transformrelease"")"	true	SURVIVED	94 if true:	vector 329
+first	view.lsrk	96	not	(removed)	SURVIVED	"96 if ca_is(x:, a: ca_nth(x:, root: sig, t: CA_PARAM, index: k), s: b""number""):"	vector 382
+first	view.lsrk	96	"not ca_is(x:, a: ca_nth(x:, root: sig, t: CA_PARAM, index: k), s: b""number"")"	false	SURVIVED	96 if false:	vector 382
+first	view.lsrk	113	ca_child(x:, i:)!=0	true	SURVIVED	113 if true:	vector 357
+first	view.lsrk	116	!=	==	SURVIVED	116 while i==view:	vector 357
+first	view.lsrk	118	ca_next(x:, i:)!=0	true	SURVIVED	118 if true: break	vector 357
+first	view.lsrk	118	!=	==	SURVIVED	118 if ca_next(x:, i:)==0: break	vector 357
+first	view.lsrk	120	i==view	false	SURVIVED	120 if false: break	test_view_boundary (timeout or trap)
+first	vnext.lsrk	12	!=	==	SURVIVED	12 while m==0:	test_prefix_modules
+first	vnext.lsrk	13	and	or	SURVIVED	13 if ca_tag(x:, i: m)==CA_MODULE or ca_is(x:, a: m, s: prefix): return m	test_prefix_modules
+first	vnext.lsrk	25	"ca_in(x:, i: key, names: b""share"")"	true	SURVIVED	25 if true: return 7	vector 375
+first	vnext.lsrk	33	cap==3	false	SURVIVED	"33 if false: return ca_text(edit d:, p:, s: b""files"")"	vector 371
+first	vnext.lsrk	35	cap==5	true	SURVIVED	"35 if true: return ca_text(edit d:, p:, s: b""midi"")"	vector 365
+first	vnext.lsrk	39	cap==9	true	SURVIVED	"39 if true: return ca_text(edit d:, p:, s: b""timers"")"	test_prefix_modules
+first	vnext.lsrk	50	==	!=	SURVIVED	"50 if cap!=1 and ca_is(x:, a:, s: b""audio""): return true"	vector 370
+first	vnext.lsrk	52	==	!=	SURVIVED	"52 if cap!=3 and ca_is(x:, a:, s: b""files""): return true"	vector 372
+first	vnext.lsrk	53	==	!=	SURVIVED	"53 if cap!=4 and ca_is(x:, a:, s: b""haptics""): return true"	vector 368
+first	vnext.lsrk	54	==	!=	SURVIVED	"54 if cap!=5 and ca_is(x:, a:, s: b""midi""): return true"	vector 374
+first	vnext.lsrk	66	<	<=	SURVIVED	66 while j<=w[0]:	test_fresh_cap_table (trap)
+first	vnext.lsrk	75	t==CA_TASK	false	SURVIVED	75 if false:	vector 429
+first	vnext.lsrk	79	t==CA_SEQUENCE	false	SURVIVED	79 else if false:	vector 432
+first	vnext.lsrk	91	t==CA_ATTR	false	SURVIVED	91 else if false:	vector 426
+first	vnext.lsrk	93	t==CA_RESOURCE	false	SURVIVED	93 else if false:	vector 426
+first	vnext.lsrk	186	routes!=0 and ca_first(x:, root: app, tag: CA_ROUTES)==0	false	SURVIVED	186 if false:	vector 426
+first	vnext.lsrk	202	==	!=	SURVIVED	202 if phase==2 and t!=CA_RESOURCE:	vector 426
+first	vnext.lsrk	207	phase==3 and t==CA_ACTION	true	SURVIVED	207 if true:	test_component_capability_order
+first	vnext.lsrk	209	<	<=	SURVIVED	209 while s<=ca_end(x:, i:):	test_terminal_capability (trap)
+first	vnext.lsrk	217	<	<=	SURVIVED	217 while a<=ca_end(x:, i: view):	test_last_view (trap)
+first	walk.lsrk	30	a==0 or ca_len(x:, i: a)!=s.len	false	SURVIVED	30 if false: return false	vector 837
+first	walk.lsrk	30	or	and	SURVIVED	30 if a==0 and ca_len(x:, i: a)!=s.len: return false	vector 837
+first	walk.lsrk	63	==	!=	SURVIVED	"63 if (mode!=2 or ca_tag(x:, i: parent)!=CA_ARM) and ca_same(x:, a: b, b: i) and not (tag==CA_BIND and ca_is(x:, a: b, s: b""_"")): found=b"	test_arm_binding
+first	walk.lsrk	88	pos>d.len	false	SURVIVED	88 if false: return CA_FULL	bounds.js vector 236
+first	walk.lsrk	90	count<0	false	SURVIVED	90 if false: return CA_FULL	bounds.js vector 1088
+first	windows.lsrk	14	and	or	SURVIVED	14 if m==10 or n==2: return 2	vector 191
+first	windows.lsrk	16	and	or	SURVIVED	"16 if m==6 and n==2 or ca_eq_ascii(x:, a: key, n: b-key, s: b""delete""): return 4"	vector 191
+first	windows.lsrk	19	"ca_eq_ascii(x:, a: key, n: b-key, s: b""space"")"	true	SURVIVED	19 if true: return 6	vector 227
+first	windows.lsrk	33	and	or	SURVIVED	"33 return (b-key==1 or x[key]==43) or ca_eq_ascii(x:, a: key, n: b-key, s: b""plus"")"	test_windows_variations
+first	windows.lsrk	33	==	!=	SURVIVED	"33 return (b-key==1 and x[key]!=43) or ca_eq_ascii(x:, a: key, n: b-key, s: b""plus"")"	test_windows_variations
+advice-fix	advice.lsrk	26	ca_tag(x:, i:)==CA_MEMBER	false	SURVIVED	26 while false:	test_slot_spelling
+advice-fix	advice.lsrk	34	t==CA_IDENT	true	SURVIVED	34 else if true:	vector 332
+advice-fix	advice.lsrk	38	or	and	SURVIVED	38 if ch==35 and ch==64: break	test_slot_spelling
+advice-fix	advice.lsrk	111	append	false	SURVIVED	191 if false:	vector 581
+advice-fix	advice.lsrk	117	append	true	SURVIVED	197 if true: p=ca_payload(x:, i:, declaration: false, edit d:, pos: p)	equivalent, see mutation-survivors.tsv
+advice-fix	advice.lsrk	138	and	or	SURVIVED	replaced	ca_complete and ca_arg_name, audit::cases and test_slot_spelling
+advice-fix	advice.lsrk	138	>=	>	SURVIVED	replaced	ca_complete and ca_arg_name, audit::cases and test_slot_spelling
+advice-fix	advice.lsrk	138	<=	<	SURVIVED	replaced	ca_complete and ca_arg_name, audit::cases and test_slot_spelling

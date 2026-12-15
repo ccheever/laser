@@ -1,0 +1,183 @@
+retirement//instance
+retirement//retire
+retirement//eq
+retirement//failure
+retirement//strong_count
+retirement//clone
+retirement//drop
+retirement//default
+request//is_ordered
+request//is_plain_http
+request//has_effects
+request//is_held
+request//is_native
+request//is_auth
+process//is_process
+request//body_from_refusal
+request//body_to_refusal
+request//timeout_refusal
+request//ceiling_refusal
+request//long_poll_refusal
+request/impl Answer {/stream
+request_http//prefetch_refusal
+request_http//preload_refusal
+request_socket//protocols
+request_socket//protocols_refusal
+request_socket//check_protocols
+upload//upload_progress_refusal
+upload//upload_started
+upload//sent
+upload/impl Message {/upload_progress
+upload/impl Message {/upload_start
+upload/impl Request {/upload_progress
+request_http//prefetch
+request_http//preload
+request_http/impl CacheMode {/parse
+request_http/impl CacheMode {/name
+request_http/impl Redirect {/parse
+request_http/impl Redirect {/name
+presence//from_word
+presence//locked
+presence//word
+failure//name
+failure//of_kind
+failure//seam_error
+failure//exposed_code
+process//size
+process//name
+process//declared
+process//declared_name
+process//process
+local_network/impl CallOrigin {/word
+local_network/impl State {/word
+local_network//parse
+local_network//launch
+local_network//launch_once
+local_network//prompts
+local_network//fact
+local_network//report
+request//io_grants
+grants//own
+grants//redacted
+grants//admitting
+listen//grant_prefix
+listen//default
+listen/impl EndReason {/name
+listen/impl Standing {/name
+listen//grant_refusal
+listen//refusal
+listen//unix_path
+listen//admitting
+local_network//refusal
+local_network//static_risk
+process//summary
+encoding//unbase64
+encoding//quote
+encoding//field_str
+encoding//field_num
+encoding//field_bool
+encoding//has_duplicate_top_level_key
+canvas_capture//path_refusal
+canvas_capture//media_type_of
+canvas_capture/impl Encoding {/new
+launch_env//given
+launch_env//value
+secrets//begin_effect
+secrets//finish
+request//get
+request//native
+request//auth
+request//socket
+request//post_json
+request//storage
+request//capture_surface
+request//restore_surface
+request//listen
+request//continuation
+encoding/impl std::fmt::Display for Num/fmt
+grants//validate
+grants//parse_with
+grants//refusal
+request//check_surface_grant
+request//summary
+request//body_written
+request/impl Reply {/message
+request/impl Reply {/send
+request/impl Reply {/drop
+source//text
+store//runner_owned
+store/presence//has
+store/presence//settle_entries
+store/presence//adopt_occupancy
+store/socket//buffered_amount
+store/socket//new
+store/socket//resource
+store/socket//ticket
+store/socket//set_socket_open
+store/socket//set_socket_call
+store/socket//socket_call
+store/socket//socket
+store/socket//end_socket_call
+store/socket//note_socket_overload
+store/socket//socket_overload
+store/socket//send
+store//is_granted
+store/impl Store {/read
+store//set
+store//set_durable
+store//forget
+store//forget_durable
+source//handler
+failure//error
+store/presence//locked_message
+store/presence//unsupported_message
+store/presence//entry_name
+store/presence//presence_entry
+store/presence//admits_entry
+store/presence//presence_of
+store/presence//call_snapshot
+store/presence//occupancy
+store/presence//presence_capable
+store/presence//set_presence_capable
+store/presence//locked
+store/presence//take_locked_read
+auth//parse
+auth//from_json
+auth//to_json
+auth//summary_with
+auth//decode
+auth//declared_fixture
+auth//loopback_callback
+auth//accept
+auth//one_code_or_error
+auth//carrier_callback
+auth//session_grant_refusal
+auth//check_grants
+auth//origin
+auth//origin_admits
+auth//callbacks
+fetches//declared_request
+fetches//decode_source_reply
+fetch_template//encode
+fetch_template//expand
+fetch_template//argument
+fetch_template//text
+fetch_template//request_json_into
+encoding//untyped_json
+encoding//value_json
+request_preload//secret_in_origin
+fetches//decode_reply_of
+fetches//request_of
+request_preload/impl Launch {/new
+request_preload/impl LaunchRequest {/new
+request_preload//fill
+canvas//default
+canvas//native
+canvas//from_seam
+canvas//json
+canvas_capture//from_fetch
+canvas_capture//refused
+canvas_capture//captured_image
+grants//normalized_json
+fetch_template//pointer
+fetch_template//graphql_error

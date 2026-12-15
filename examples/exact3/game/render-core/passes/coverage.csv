@@ -1,0 +1,10 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+game/render-core/src/batch.rs,290,src,partial,3,passes/batch.lsrk,"K checks provenance, shape, extent and signed reach and counts spans. Host resolves typed handles, queries reach and invokes filters."
+game/render-core/src/lit.rs,81,src,complete,3,passes/lit.lsrk,"K owns the request mask, first refusal, codes and text. Rust wraps Fragment and supplies the two words."
+game/render-core/src/phases.rs,793,src,partial,3,passes/phases.lsrk,"K computes sort key and movement, invalidation and depth merge mode. Rust retains order and instance vectors, sorting and pass insertion."
+game/render-core/src/pixel.rs,641,src,partial,3,passes/pixel.lsrk,"K fits the integer grid and selects raster consumers and flags. Rust retains the view table, target attachments and snapping transforms."
+game/render-core/src/post.rs,228,src,partial,3,passes/post.lsrk,"K chooses variant, retirement and sweep. Rust resolves the named tables and schedules and calls producers."
+game/render-core/tests/passes.rs,1498,test,replayed,3,passes/batch.lsrk passes/lit.lsrk passes/phases.lsrk passes/pixel.lsrk passes/post.lsrk,Unchanged passes (23) via combined adapter
+game/render-core/tests/passes/attachments.rs,792,test,replayed,3,passes/batch.lsrk passes/phases.lsrk passes/pixel.lsrk passes/post.lsrk,Unchanged passes::attachments (15) via combined adapter
+game/render-core/tests/round3.rs,325,test,replayed,3,passes/batch.lsrk passes/phases.lsrk passes/pixel.lsrk,Unchanged round3 (8) via combined adapter
+game/render-core/tests/unit/blended_depth.rs,80,test,replayed,3,passes/phases.lsrk,Unchanged phases::depth_tests (2) via combined adapter

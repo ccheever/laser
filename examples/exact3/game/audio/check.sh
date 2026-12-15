@@ -1,26 +1,27 @@
-#!/bin/bash
-source "${LANE_ROOT:-/home/ccheever/k-port/lanes/game-audio}/lane-env.sh"
+#!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")"
-export S="$LANE_ROOT/scratch/audio" R="$LANE_ROOT/rust/game/audio"
+export S="${CARGO_TARGET_DIR:?}/game-audio"
 export TMPDIR="$S" K_BINDINGS="$S/abi/audio.rs" PYTHONDONTWRITEBYTECODE=1
-mkdir -p "$S/bin"
-ln -sf "$(command -v llvm-ar)" "$S/bin/ar"
-ln -sf "$(rustc --print sysroot)/lib/rustlib/$(rustc -vV | sed -n 's/^host: //p')/bin/gcc-ld/wasm-ld" "$S/bin/wasm-ld"
-ln -sf wasm-ld "$S/bin/wasm-ld-21"
-export PATH="$PWD/oracle:$S/bin:$PATH"
+source oracle/toolchain.sh
 source oracle/prepare.sh
-cat "$S/expand.lsrk" "$S/definitions.lsrk" $(cat modules) >"$S/audio.lsrk"
+cat "$S/expand.lsrk" "$S/definitions.lsrk" $(cat modules) oracle/replay.lsrk oracle/fixtures.lsrk oracle/digest.lsrk >"$S/audio.lsrk"
+python3 oracle/audit.py "$S/audio.lsrk"
 "$LASER" verify "$S/audio.lsrk" --lean --json > "$S/lean.json"
 "$LASER" build "$S/audio.lsrk" --lean --release --target=native64 --emit-abi "$S/abi" --static-lib "$S/libaudio.a" >"$S/build.log"
-(cd "$R"; cargo build --offline --locked --release -p exact-game-audio)
+if [[ ${1-} == build ]]; then
+  "$LASER" build "$S/audio.lsrk" --lean --release --target=wasm32 --wasm-ld-arg -zstack-size=8388608 -o "$S/audio.wasm"
+  exit
+fi
+export R="${RUST_TREE:?set RUST_TREE to the reference checkout}/game/audio"
+(cd "$R"; rustc --version) > "$S/rustc.version"
+(cd "$R"; cargo build --offline --locked --release -p exact-game-audio --message-format=json) | python3 oracle/paths.py release
 deps=()
 for d in "$CARGO_TARGET_DIR"/release/build/*/*/out; do deps+=(-L "dependency=$d"); done
 for dep in core audio; do
-  files=("$CARGO_TARGET_DIR"/release/build/exact-game-"$dep"/*/out/libexact_game_"$dep"-*.rlib)
-  deps+=(--extern "exact_game_$dep=${files[0]}")
+  deps+=(--extern "exact_game_$dep=$(cat "$S/release-$dep.path")")
 done
-cp oracle/{main,vectors}.rs "$S/"
+cp oracle/{main,vectors,boundaries}.rs oracle/adapter/rows.rs "$S/"
 mkdir -p "$S/adapter"
 cp oracle/adapter/reverse.rs "$S/adapter/"
 cp "$R/tests/common/stream.rs" "$S/stream.rs"
@@ -31,11 +32,31 @@ if [[ ${1-} == bench ]]; then
   exit
 fi
 "$S/oracle" > "$S/vectors.lsrk"
-cat "$S/audio.lsrk" oracle/replay.lsrk "$S/vectors.lsrk" >"$S/suite.lsrk"
+cmp oracle/reference.lsrk "$S/vectors.lsrk"
+cp "$R/src/refusal.rs" "$S/refusal.rs"
+cp oracle/reasons.rs "$S/"
+(cd "$R"; rustc --edition 2021 "${deps[@]}" "$S/reasons.rs" -o "$S/reasons")
+"$S/reasons" >"$S/reasons.lsrk"
+cmp oracle/reasons.lsrk "$S/reasons.lsrk"
+rustc --edition 2021 "${deps[@]}" oracle/schedules.rs -o "$S/schedules"
+"$S/schedules" >"$S/schedules.lsrk"
+cmp oracle/schedules.lsrk "$S/schedules.lsrk"
+cat oracle/storage.lsrk oracle/reasons.lsrk oracle/limits.lsrk oracle/challenges.lsrk oracle/audit.lsrk oracle/schedules.lsrk >>"$S/vectors.lsrk"
+cmp oracle/digests.txt "$S/digests"
+cmp oracle/fixtures.lsrk "$S/fixed.lsrk"
+rustc --edition 2021 -O oracle/example.rs -L "native=$S" -l static=audio -o "$S/example"
+"$S/example" | tee "$S/example.log"
+(cd "$R"; cargo run --offline --locked -p exact-game-audio --example audio_digest) >"$S/reference-example.log"
+cmp "$S/reference-example.log" "$S/example.log"
+cat "$S/audio.lsrk" "$S/vectors.lsrk" >"$S/suite.lsrk"
+python3 oracle/audit.py "$S/suite.lsrk"
 "$LASER" test "$S/suite.lsrk" | tee "$S/test.log"
-cat "$S/suite.lsrk" "$S/fixed.lsrk" oracle/digest.lsrk >"$S/examples.lsrk"
-"$LASER" build "$S/examples.lsrk" --lean --release --target=wasm32 --wasm-ld-arg -zstack-size=8388608 -o "$S/suite.wasm"
+"$LASER" build "$S/suite.lsrk" --lean --release --target=wasm32 --wasm-ld-arg -zstack-size=8388608 -o "$S/suite.wasm"
 node oracle/wasm.mjs | tee "$S/wasm.log"
+(cd "$R"; cargo test --offline --locked --no-fail-fast -p exact-game-audio -p exact-game-music) > "$S/reference.log" 2>&1 || { tail -60 "$S/reference.log"; exit 1; }
 bash oracle/adapter/run.sh
 bash oracle/harvest.sh
+bash oracle/profile.sh
+bash oracle/bypass.sh
+bash oracle/generated.sh
 python3 oracle/check.py

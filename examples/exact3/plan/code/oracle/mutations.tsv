@@ -25,7 +25,7 @@ labels	op: 30, label:	op: 31, label:
 labels	if state.finished or base	if false or base
 reads	for i in 0..<64:	for i in 0..<63:
 reads	cursor[2]>=64	cursor[2]>=65
-reads	region==arms[owner]	region!=arms[owner]
+reads	region==as_u64(arms[owner])	region!=as_u64(arms[owner])
 reads	body.len!=6	body.len!=5
 cuts	cut+=1	cut+=2
 orders	dep>=i	dep>i
@@ -52,3 +52,21 @@ sugar	op: 47, kind: 2	op: 10, kind: 2
 sugar	op: 31, label:	op: 29, label:
 sugar	op!=48 and op!=49	op!=48 or op!=49
 retry	if label.index>=state.labels:	if label.index<=state.labels:
+schema	if n==3:	if true:
+schema	if n>4 and data.eq_at(at,b"idx:")	if n>=4 and data.eq_at(at,b"idx:")
+pages	if list>=limit:	if list>limit:
+pages	if types[page*4]!=6 or types[list*4]!=5:	if types[page*4]!=6 and types[list*4]!=5:
+pages	if view.item==PLAN_NONE: return view	if false: return view
+pages	if f>=63 or f==0	if f>63 or f==0
+pages	if first>=available or j>=available-first:	if false:
+writer	if not plan_code_one(state:, edit dst:, op:, kind: 3, bits: 0): return false	if not plan_code_one(state:, edit dst:, op:, kind: 3, bits: 0): return true
+writer	if state.finished or state.labels!=labels.len or state.patches!=patches.len:	if false:
+checks	body.pc<branch.target	body.pc<=branch.target
+checks	branch.pc<body.target	branch.pc<=body.target
+numeric	if a[i]!=b[i]:	if true:
+numeric	let inclusive=(m&1)==0	let inclusive=(m&1)!=0
+frames	if reader>=as_u64(arms.len):	if true:
+frames	if owner<=as_u64(PLAN_NONE):	if owner<as_u64(PLAN_NONE):
+orders	if e.tag==PLAN_TRUNCATED:	if true:
+frames	if visit==2: return PLAN_CAPACITY	if false: return PLAN_CAPACITY
+checks	jump.target<=jump.pc	jump.target<jump.pc

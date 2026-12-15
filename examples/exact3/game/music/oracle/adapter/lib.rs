@@ -26,7 +26,7 @@ fn result(h: k::MusicHeader, code: u32, index: u32) -> Result<(), BlockError> {
         0 => return Ok(()),
         1 => Truncated,
         2 => BadMagic,
-        3 => InvalidChannels(h.channels as u16),
+        3 => InvalidChannels(u16::try_from(h.channels).unwrap()),
         4 => InvalidRate,
         5 => InvalidBarFrames,
         6 => InvalidLoop {
@@ -35,11 +35,12 @@ fn result(h: k::MusicHeader, code: u32, index: u32) -> Result<(), BlockError> {
             total: h.total,
         },
         7 => BufferTooSmall,
+        9 => panic!("attempt to add with overflow"),
         8 => BlockOutOfRange {
             index,
             count: h.blocks,
         },
-        256..=511 => CorruptStepIndex(code as u8),
+        256..=511 => CorruptStepIndex(u8::try_from(code - 256).unwrap()),
         _ => panic!("K status {code}"),
     })
 }
@@ -83,7 +84,7 @@ pub fn parse_exm1_header(src: &[u8]) -> Result<Exm1Header, BlockError> {
     let h = k::game_music_parse(src).unwrap();
     result(h, h.error, 0)?;
     Ok(Exm1Header {
-        channels: h.channels as u16,
+        channels: u16::try_from(h.channels).unwrap(),
         sample_rate: h.rate,
         total_frames: h.total,
         loop_start_frame: h.start,
@@ -99,7 +100,7 @@ pub fn decode_exm1_block(
     dst: &mut [f32],
 ) -> Result<usize, BlockError> {
     let n = h.valid_frames(index);
-    let code = k::game_music_decode(src, dst, h.channels.into(), n as u32).unwrap();
+    let code = k::game_music_decode(src, dst, h.channels.into(), u32::try_from(n).unwrap()).unwrap();
     if code == 2 {
         return Err(BlockError::BufferTooSmall);
     }
@@ -202,8 +203,13 @@ impl StreamQueue {
     }
 }
 pub fn tick_frame_count(t: Tick, rate: u32, hz: u32) -> usize {
-    assert!(hz != 0 && t.0 != u64::MAX);
-    k::game_music_tick(t.0, rate, hz).unwrap() as usize
+    let clock = k::game_music_checked_tick(t.0, rate, hz).unwrap();
+    match clock.error {
+        0 => clock.frames as usize,
+        1 => panic!("attempt to divide by zero"),
+        2 => panic!("attempt to add with overflow"),
+        code => panic!("unexpected tick status {code}"),
+    }
 }
 pub fn mix_pre_clamp(a: &[f32], b: &[f32], bus: f32, master: f32, dst: &mut Vec<f32>) -> u64 {
     let n =
@@ -260,6 +266,7 @@ impl MusicScheduler {
             },
         };
         self.s = k::game_music_request(&self.s, &c).unwrap();
+        assert_eq!(self.s.error, 0, "invalid transition or fade");
         if k::game_music_need(&self.s).unwrap() {
             self.supply(make);
         }
@@ -287,7 +294,7 @@ impl MusicScheduler {
         let mut at = out.len();
         out.resize(at + 2 * n, 0.);
         while at < out.len() {
-            let frames = k::game_music_until(&self.s, ((out.len() - at) / 2) as u32).unwrap();
+            let frames = k::game_music_until(&self.s, u32::try_from((out.len() - at) / 2).unwrap()).unwrap();
             if frames == 0 {
                 self.supply(&mut make);
                 continue;
@@ -297,9 +304,11 @@ impl MusicScheduler {
                 let q = self.slots[l.slot as usize].as_ref().unwrap();
                 let next =
                     k::game_music_render_one(&l, &q.tags, &q.pcm, &mut out[at..], frames).unwrap();
+                assert_eq!(next.queue.error, 0, "queue or fade refusal");
                 self.s = k::game_music_store(&self.s, i, &next).unwrap();
             }
             self.s = k::game_music_finish(&self.s, frames).unwrap();
+            assert_eq!(self.s.error, 0, "rendered frame count overflow");
             for j in 0..4 {
                 if !(0..self.s.count).any(|i| k::game_music_layer(&self.s, i).unwrap().slot == j) {
                     self.slots[j as usize] = None;

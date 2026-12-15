@@ -1,0 +1,123 @@
+{
+  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "archive_sha256": "a4064727c3ec23980330bc48a705c0cd25339e7abafd341458b23fef3a712ad6",
+  "tests": {
+    "stock/exact-game-render-core": {
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "--locked",
+        "-p",
+        "exact-game-render-core",
+        "--test",
+        "suite",
+        "--",
+        "--ignored",
+        "counted::record_",
+        "--show-output",
+        "--test-threads=1"
+      ],
+      "passed": [
+        "counted::record_counted_page",
+        "counted::record_seeded_counted_page"
+      ]
+    },
+    "overlay/exact-game-render-core": {
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "--locked",
+        "-p",
+        "exact-game-render-core",
+        "--test",
+        "suite",
+        "--",
+        "--ignored",
+        "counted::",
+        "shelf_ready::pictures::",
+        "--show-output",
+        "--test-threads=1"
+      ],
+      "passed": [
+        "counted::record_counted_page",
+        "counted::record_seeded_counted_page",
+        "counted::slow_counted_device",
+        "shelf_ready::pictures::sprite_and_tile_arrival_law_through_four_events"
+      ]
+    },
+    "stock/exact-game-2d": {
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "--locked",
+        "-p",
+        "exact-game-2d",
+        "--test",
+        "lantern_sparks",
+        "--test",
+        "particle_timing",
+        "--",
+        "--ignored",
+        "--show-output",
+        "--test-threads=1"
+      ],
+      "passed": [
+        "native_bell_frame_readings",
+        "particle_frame_readings"
+      ]
+    },
+    "overlay/exact-game-2d": {
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "--locked",
+        "-p",
+        "exact-game-2d",
+        "--test",
+        "lantern_sparks",
+        "--test",
+        "particle_timing",
+        "--",
+        "--ignored",
+        "--show-output",
+        "--test-threads=1"
+      ],
+      "passed": [
+        "native_bell_frame_readings",
+        "particle_frame_readings"
+      ]
+    }
+  },
+  "packets": {
+    "counted.frame": {
+      "bytes": 9947,
+      "sha256": "f2519ba14dab27a0084879659613ee51f79f5484d73ac92644f925d97a35d0b7"
+    },
+    "target.frame": {
+      "bytes": 68,
+      "sha256": "c217a6ad93f3f8dfeefb7f0bd12f93cdce045c7e8f6542679eb86f8002e5fec5"
+    },
+    "seeded/counted.frame": {
+      "bytes": 9947,
+      "sha256": "2427f459be90a8beb77be41459d2248ffb767097c0ff8daed9f772cb9f86e806"
+    },
+    "seeded/target.frame": {
+      "bytes": 68,
+      "sha256": "c217a6ad93f3f8dfeefb7f0bd12f93cdce045c7e8f6542679eb86f8002e5fec5"
+    },
+    "measure-0.bin": {
+      "bytes": 20743,
+      "sha256": "869567a1565aed0444163a31aebb96d4df907ea28a89c12de2d9bf4090f5bc46"
+    },
+    "measure-16384.bin": {
+      "bytes": 23463,
+      "sha256": "415d236ad103745baaa5fe0c1a2c723a7f3a868c066f3a5de238d8e440d51ba3"
+    }
+  }
+}

@@ -1,0 +1,46 @@
+fn gc_frames_check_key(channel: Slice[u8], ordinal: u32, expected: Slice[u8]) -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 24]=fixed_new()
+	dst[0]=83
+	dst[1]=79
+	let size=expected.len+1
+	if gc_frames_ordered(edit dst: dst.as_mut_slice().take_mut(size-1), at: 1, channel:, ordinal:)!=GD_NONE: return false
+	if dst[0]!=83 or dst[1]!=79: return false
+	if gc_frames_ordered(edit dst: dst.as_mut_slice().take_mut(size), at: 1, channel:, ordinal:)!=size: return false
+	if dst[0]!=83: return false
+	for i in 0..<expected.len:
+		if dst[1+i]!=expected[i]: return false
+	let key=dst.as_slice().tail(1).take(expected.len)
+	return gc_owner_ordered_ordinal(instance: true, key:, channel:)==4294967296+as_u64(ordinal)
+
+pub fn test_gc_frames_key_edges() -> bool:
+	var dst: FixedArray[u8, 16]=fixed_new()
+	dst[0]=19
+	if gc_frames_ordered(edit dst: dst.as_mut_slice(), at: 0, channel: b"\xff", ordinal: 3)!=GD_NONE: return false
+	if gc_frames_ordered(edit dst: dst.as_mut_slice(), at: 4294967294, channel: b"", ordinal: 1)!=GD_NONE: return false
+	if gc_frames_name(edit dst: dst.as_mut_slice(), at: 16, name: b"")!=GD_NONE: return false
+	if dst[0]!=19: return false
+	let key=b"\x03\x00\x00\x00hud\xff\xff\xff\xff"
+	if gc_owner_ordered_ordinal(instance: true, key:, channel: b"map")!=0: return false
+	for n in 0..<11:
+		if gc_owner_ordered_ordinal(instance: true, key: key.take(n), channel: b"hud")!=0: return false
+	for i in 0..<8:
+		let _=gd_put(edit dst: dst.as_mut_slice(), at: 0, kind: 3, bits: as_u64(4294967288+i))
+		if gc_owner_ordered_ordinal(instance: true, key: dst.as_slice().take(4), channel: b"hud")!=0: return false
+	return true
+
+pub fn test_gc_frames_key_limits() -> bool:
+	if gc_frames_key_start(at: 4294967290, size: 0, capacity: 4294967295, ordered: false)!=4294967290: return false
+	if gc_frames_key_start(at: 4294967291, size: 0, capacity: 4294967295, ordered: false)!=GD_NONE: return false
+	if gc_frames_key_start(at: 4294967295, size: 4294967295, capacity: 4294967295, ordered: false)!=GD_NONE: return false
+	if gc_frames_key_start(at: 0, size: 4294967286, capacity: 4294967294, ordered: true)!=0: return false
+	if gc_frames_key_start(at: 1, size: 4294967286, capacity: 4294967295, ordered: true)!=GD_NONE: return false
+	if gc_frames_key_start(at: 0, size: 0, capacity: 3, ordered: false)!=GD_NONE: return false
+	var dst: FixedArray[u8, 8]=fixed_new()
+	dst[0]=91
+	if gc_frames_name(edit dst: dst.as_mut_slice(), at: 0, name: b"\xff")!=GD_NONE: return false
+	if gc_frames_name(edit dst: dst.as_mut_slice(), at: 0, name: b"hello")!=GD_NONE: return false
+	if dst[0]!=91: return false
+	if gc_frames_name(edit dst: dst.as_mut_slice(), at: 0, name: b"word")!=8: return false
+	if dst.as_slice().read_u32_le(0)!=4 or dst[7]!=100: return false
+	return gc_frames_name(edit dst: dst.as_mut_slice(), at: 4, name: b"")==8

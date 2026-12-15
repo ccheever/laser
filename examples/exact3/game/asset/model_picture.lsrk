@@ -13,7 +13,7 @@ pub fn ga_unit(enc: u32) -> u32:
 pub fn ga_level_bytes(enc, side: u32) -> u64:
 	let width=as_u64(ga_block(enc))
 	let blocks=(as_u64(side)+width-1)/width
-	return blocks*blocks*as_u64(ga_unit(enc))
+	return blocks*blocks*%as_u64(ga_unit(enc))
 
 @export_abi
 pub fn ga_chain_bytes(enc, side: u32) -> u64:
@@ -21,7 +21,7 @@ pub fn ga_chain_bytes(enc, side: u32) -> u64:
 	for i in 0..<32:
 		let size=side>>i
 		if size==0: break
-		total+=ga_level_bytes(enc:, side: size)
+		total=total+%ga_level_bytes(enc:, side: size)
 	return total
 
 @export_abi
@@ -71,7 +71,7 @@ pub fn ga_mips(b: Slice[u8], edit info: Slice[u32]) -> u32:
 
 @export_abi
 pub fn ga_level(enc, size, mip: u32, edit span: Slice[u32]) -> bool:
-	if mip>=32 or (size>>mip)==0: return false
+	if mip>=32 or ga_class(size)==GA_NONE or (size>>mip)==0: return false
 	var p: u64=16
 	for i in 0..<mip:
 		p+=ga_level_bytes(enc:, side: size>>i)
@@ -83,10 +83,14 @@ pub fn ga_level(enc, size, mip: u32, edit span: Slice[u32]) -> bool:
 
 @export_abi
 pub fn ga_write_mips(enc, size, srgb: u32, src: Slice[u8], edit dst: Slice[u8]) -> u32:
+	let code=ga_mip_plan(enc:, size:, srgb:, length: src.len, capacity: dst.len)
+	if code!=0: return code
 	let cls=ga_class(size)
-	if cls==GA_NONE or enc>3 or srgb>1: return 824
-	if as_u64(src.len)!=ga_chain_bytes(enc:, side: size): return 827
-	if dst.len<src.len+16: return 838
+	let _=ga_mip_header(enc:, cls:, srgb:, edit dst:)
+	let _=ga_copy(edit dst:, p: 16, src:)
+	return 0
+
+fn ga_mip_header(enc, cls, srgb: u32, edit dst: Slice[u8]) -> u32:
 	let _=ga_copy(edit dst:, p: 0, src: b"EXAR\x06\x01")
 	if enc!=0: dst[5]=2
 	dst[6]=as_u8(cls)
@@ -94,5 +98,40 @@ pub fn ga_write_mips(enc, size, srgb: u32, src: Slice[u8], edit dst: Slice[u8]) 
 	dst[8]=as_u8(enc)
 	for i in 9..<16:
 		dst[i]=0
-	let _=ga_copy(edit dst:, p: 16, src:)
+	return 16
+
+@export_abi
+pub fn ga_levels(size: u32) -> u32:
+	var count: u32=0
+	for i in 0..<32:
+		if (size>>i)==0: break
+		count+=1
+	return count
+
+@export_abi
+pub fn ga_bits(mask: u32) -> u32:
+	return mask&15
+
+fn ga_mip_plan(enc, size, srgb, length, capacity: u32) -> u32:
+	let cls=ga_class(size)
+	if cls==GA_NONE or enc>3 or srgb>1: return 824
+	if as_u64(length)!=ga_chain_bytes(enc:, side: size): return 827
+	if capacity<length+16: return 838
+	return 0
+
+// Unchecked Rust usize arithmetic wraps. Checked builds ask for the first
+// failing operation before taking the wrapped result from the same ABI.
+@export_abi
+pub fn ga_mip_overflow(enc, side: u32, chain: bool) -> u32:
+	let width=as_u64(ga_block(enc))
+	let unit=as_u64(ga_unit(enc))
+	let blocks=(as_u64(side)+width-1)/width
+	if blocks*blocks>0xffffffffffffffff/unit: return 1
+	if not chain: return 0
+	var total: u64=0
+	for i in 0..<32:
+		let size=side>>i
+		let add=ga_level_bytes(enc:, side: size)
+		if add>0xffffffffffffffff-total: return 2
+		total+=add
 	return 0

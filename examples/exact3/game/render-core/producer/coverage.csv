@@ -1,0 +1,13 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+game/render-core/src/adding.rs,61,src,partial,3,producer/adding.lsrk,"K holds a lease and decides epoch, owner and after-sync access. Rust holds the borrow and calls boxed producers"
+game/render-core/src/producer.rs,514,src,partial,3,producer/pipeline.lsrk,"K selects variants, culling, depth writes, participating passes and mip byte ranges. Rust owns pipeline builders, name storage, callback traits and registered resources"
+game/render-core/src/producer/registrar.rs,420,src,partial,3,producer/registrar.lsrk producer/pipeline.lsrk,"K validates arrays and chains, emits selection words and checks stages and targets. Rust concatenates owned vectors, retains resources and installs hooks"
+game/render-core/src/producer/sync.rs,649,src,partial,3,producer/sync.lsrk producer/rows.lsrk,"K decides pose access, handle identity, byte and vertex ranges and ordered draw refusals. Rust retains token liveness, look iteration, updates and subscriptions"
+game/render-core/src/rows.rs,65,src,partial,3,producer/rows.lsrk,"K routes look values and computes row extent. Rust stores owner references, rows and maps"
+game/render-core/src/time.rs,53,src,partial,3,producer/time.lsrk producer/splice.lsrk,K emits the uniform and splices the first WGSL field. Rust retains the optional static hook and sends bytes to the writer
+game/render-core/tests/changed_looks.rs,122,test,replayed,3,producer/rows.lsrk,Unchanged changed_looks (4) via combined adapter
+game/render-core/tests/displayed_tick.rs,132,test,replayed,3,producer/time.lsrk producer/splice.lsrk,Unchanged displayed_tick (4) via combined adapter
+game/render-core/tests/model_limit.rs,118,test,replayed,3,vendor/game/mesh/model.lsrk producer/pipeline.lsrk,Unchanged suite on a clean target with a required early-return witness for gmsh_limit
+game/render-core/tests/pose_reads.rs,310,test,replayed,3,producer/sync.lsrk producer/rows.lsrk,Unchanged pose_reads (9) via combined adapter
+game/render-core/tests/producer_time.rs,200,test,replayed,3,producer/time.lsrk producer/splice.lsrk,Unchanged producer_time (8) via combined adapter
+game/render-core/tests/refusals.rs,366,test,replayed,3,producer/registrar.lsrk producer/sync.lsrk,Unchanged refusals (27) via combined adapter

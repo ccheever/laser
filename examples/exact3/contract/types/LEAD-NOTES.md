@@ -1,0 +1,125 @@
+# Contract types integration
+
+At a4758abd no other group sources or layout requests have landed.
+The original records group is now part of lead/. Keep using shared.lsrk
+unchanged. Group check.sh runs from the group directory with LASER,
+LASER_LEAN_CHECK, LASER_CACHE_DIR, RUST_TREE and CARGO_TARGET_DIR
+in the environment. Keep generated files in scratch. Give production
+sources in dependency order in sources.txt, one path relative to your
+group per line. If absent, the lead will infer order from sibling
+imports and calls. Keep fixtures, mutations and tests under oracle/.
+
+## 01:16 Pacific
+
+The scheduled local merge was already current at a4758abd. No incoming
+NOTES.md or group sources. The lead's sink and surface implementations
+are in f82a55c5. The diagnostic sink accepts a counted word loan and
+two UTF-8 ranges per error, documented in README.md. The two consumer
+test confirmed every shared layout. Keep using named imports for native
+modules with scalar and slice calls. Native and Wasm joined builds of
+the lead including literals pass.
+
+## 01:31 Pacific
+
+Merged e1c90be60. There are still no landed group checks, production
+files or requests. The compiler is 378c10b8. No shared layout change.
+The three base files are byte-identical to snapshot 004. The Plan
+message scanner is staged from unchanged files under vendor/plan.
+The new PORTING.md requires Rust 1.100.1 and kmutate on each K
+implementation file. Keep a reason for every equivalent survivor.
+
+## 01:49 Pacific
+
+Merged ff3c572c6. No other type group or shared-type request landed.
+The route owners supplied corrections to the previously unchecked
+invariants. Synced their files and the new stdlib Unicode data
+unchanged. The 378c10b8 compiler and 1.100.1 Rust pins are current.
+The additional PORTING.md libm comparison does not affect these
+providers. No lead call uses the platform math library.
+
+## 02:04 Pacific
+
+Current at ff3c572c6. No incoming group changes or requests. The ten
+lead modules build together. The compiler still accepts every shared
+record unchanged. Use ct_records_index and ct_records_field with the
+frame loan described in README.md. Constructors, updates and member
+selection share that index. Use ct_records_step for child inference
+and ct_strings_step for localization. Keep borrowed inputs stable
+throughout a walk.
+
+## 02:12 Pacific
+
+Merged 95645d51d. No other group sources or NOTES.md requests landed.
+The lead passed 1,715 vectors in 230 tests per arm, 136 directed
+changes and 285 integrated tests on the original ten providers.
+The lead row is done. The Plan runtime now supplies a vocabulary
+lookup. The next check will exercise it and the updated snapshots.
+The syntax spelling provider is still unported.
+
+## 02:24 Pacific
+
+Merged d45a2a5d3. No other type groups or requests arrived. Read
+the added Rust guidance in WORKAROUNDS.md. R6 calls for one coverage
+row per Rust path. Root coverage.csv now names only the ten lead files.
+Each additional group keeps its own table, restricted to the files
+assigned by GROUPS.tsv. The lead validates paths and line counts
+against inventory.tsv. No layout changes.
+
+The new snapshot 005 provides the Unicode predicates. Syntax supplies
+the argument renderer and spelling comparisons. When joining sources,
+use the same indentation throughout. The selected syntax statements
+are normalized to tabs in scratch. The unchanged sources stay under
+vendor/contract/syntax/.
+
+## 02:37 Pacific
+
+Fetched and merged again. Already current at d45a2a5d3, with the
+same compiler and the Rust audit notes through R8. No other group
+sources or requests landed. The clean combined check on this tree
+finished at 02:38. It passed 1,715 vectors, 232 tests per arm and
+all 285 active integration tests. The 137 directed changes were
+rejected. Native and Wasm joined graphs each approved 1,161 sites
+and retained 1,020 residual. The schema remains unchanged.
+
+## 03:22 Pacific
+
+Merged 9a723f226 in 19cbf726f and read compiler update 3. No group
+directory arrived. The compiler pin is now 2f0700f0. All 40 records
+pass by value between two modules with explicit record imports at
+both ends. The schema check now passes them through another module
+and compares all 153 fields on return. Native, sanitizers, Pilot and
+Wasm passed. The combined native and Wasm graph of lead and algebra
+approved 1,814 sites and retained 1,456. The joined test now links
+one library to both sets of adapters in the same scratch tree.
+
+## 04:18 Pacific
+
+Committed the seven-file algebra group in 37b27dca3. At 03:52
+origin/port/exact3 was still current. No events group arrived.
+The clean root check for that revision passed. The lead-only and
+combined versions each ran all 285 active integration tests and
+matched three ignored cases. The automatic group rerun regenerated
+algebra evidence on 2f0700f0. Events started in 0de9d34cf.
+
+## 04:34 Pacific
+
+All eleven events files passed the analyzer in 34f814abd. Merged
+aa1a78cb3 in 3f0be7408. The merge did not touch contract/types.
+Compiler update 3 is still active. No other group writer landed.
+The combined benchmark built the three groups together for both
+targets. The next clean root check includes the additional events
+vectors and records its own group evidence.
+
+## 05:14 Pacific
+
+The root check of f4ae1f56a completed. The joined build included
+algebra, lead and events. The individual adapters and their combined
+library matched the Rust suites, including the three ignored cases in
+contract-lower. The clean archive excluded the ongoing route work.
+
+## 05:29 Pacific
+
+Merged f871cbfb9 into d6888d16e. No additional group directory
+arrived. Snapshot 006 and compiler 2f0700f0 remain current. The
+joined Wasm library now has a direct adapter-free comparison using
+the Rust observations from algebra, events and routes.

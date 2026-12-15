@@ -1,0 +1,220 @@
+import json
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'oracle'))
+from group_runner import (audit, evidence, failures, finish, laser, oracle, repo,
+                          run, rust, rustc, target, work)
+
+
+def check_root():
+    for name in ['root_cases.rs','root_test.in','root.tsv','replay.py']:
+        shutil.copyfile(oracle / name, work / name)
+    run(2,'prepare',['python3',oracle/'prepare.py'])
+    run(2,'compile_vectors',['rustc','--edition=2024','root_cases.rs','-o','vectors'])
+    rows = run(2,'vectors',['./vectors'])
+    assert rows==(oracle/'root.tsv').read_text() and rows, 'changed SDK transcripts'
+    evidence['rungs']['2'][-1]['cases'] = len(rows.splitlines())
+    run(2,'generate',['python3','replay.py'])
+    run(2,'replay_root',[laser,'test','root_test.lsrk'])
+    assert evidence['rungs']['2'][-1]['passed']==(work/'root_test.lsrk').read_text().count('pub fn test_cli_')
+    rustc('root_cases','sweep','--cfg','sweep','-L','native=.','-l','static=root')
+    env = dict(EXACT_ROOT=str(work/'root.tsv'))
+    run(2,'control',['./sweep','control'],**env)
+    for name in ('sdk_root','find_for_executable'):
+        text = run(2,'bypass_'+name,['./sweep',name],exits=(7,),**env)
+        assert text.strip()=='mismatch '+name
+        evidence['rungs']['2'][-1]['refused']=True
+    text = run(2,'generated_root',['./sweep'])
+    match = re.search(r'seed (\w+) root (\d+) refused (\d+)',text)
+    assert match and int(match[2])>=1_000_000 and 0<int(match[3])<int(match[2])
+    evidence['rungs']['2'][-1].update(seed=match[1],cases=int(match[2]),refused=int(match[3]))
+
+def check_policy():
+    for name in ['policy_cases.rs','policy_test.in','policy.tsv','policy_replay.py','read_cases.rs']:
+        shutil.copyfile(oracle / name, work / name)
+    shutil.copyfile(oracle/'adapter/workspace_policy.rs',work/'workspace_adapter.rs')
+    deps = ('exact_filesystem',)
+    rustc('policy_cases','policy_vectors','-A','dead_code',deps=deps)
+    rows = run(2,'policy_answers',['./policy_vectors'])
+    assert rows==(oracle/'policy.tsv').read_text() and rows, 'changed policy vectors'
+    evidence['rungs']['2'][-1]['cases'] = len(rows.splitlines())
+    run(2,'generate_policy',['python3','policy_replay.py'])
+    run(2,'replay_policy',[laser,'test','workspace_policy_test.lsrk'])
+    assert evidence['rungs']['2'][-1]['passed']==(work/'workspace_policy_test.lsrk').read_text().count('pub fn test_cli_')
+    rustc('policy_cases','policy_sweep','--cfg','sweep','-A','dead_code','-L','native=.','-l','static=workspace_policy',deps=deps)
+    run(2,'control_lexical',['./policy_sweep','control'])
+    text = run(2,'bypass_lexical',['./policy_sweep','lexical'],exits=(7,))
+    assert text.strip()=='mismatch lexical'
+    evidence['rungs']['2'][-1]['refused']=True
+    text = run(2,'generated_policy',['./policy_sweep'])
+    match = re.search(r'seed (\w+) policy (\d+) errors (\d+) canonicalize (\d+) invalid (\d+)',text)
+    assert match and int(match[2])>=1_000_000 and all(int(v)>0 for v in match.groups()[2:])
+    evidence['rungs']['2'][-1].update(seed=match[1],cases=int(match[2]),refused=int(match[3]),
+                                    canonicalize=int(match[4]),malformed=int(match[5]))
+    rustc('read_cases','read_cases','-L','native=.','-l','static=read','-l','static=walk',
+          '-l','static=workspace_policy',deps=deps)
+    run(2,'control_workspace',['./read_cases','control'])
+    for name in (work/'entries.txt').read_text().splitlines():
+        text = run(2,'bypass_'+name,['./read_cases',name],exits=(7,))
+        assert text.strip()=='mismatch '+name
+        evidence['rungs']['2'][-1]['refused']=True
+    text = run(2,'workspace',['./read_cases'])
+    match = re.search(r'workspace comparisons (\d+)',text)
+    assert match and int(match[1])>0
+    evidence['rungs']['2'][-1].update(comparisons=int(match[1]))
+
+
+
+def check_virtual():
+    for name in ['virtual.rs','virtual.tsv','read_test.in','walk_test.in','virtual_replay.py']:
+        shutil.copyfile(oracle / name, work / name)
+    deps = ('exact_filesystem',)
+    rustc('virtual','virtual_vectors',deps=deps)
+    rows = run(2,'virtual_answers',['./virtual_vectors'])
+    assert rows==(oracle/'virtual.tsv').read_text() and rows, 'changed directory vectors'
+    evidence['rungs']['2'][-1]['cases'] = len(rows.splitlines())
+    run(2,'generate_virtual',['python3','virtual_replay.py'])
+    for name in ('read','walk'):
+        path = name+'_test.lsrk'
+        run(2,'replay_'+name,[laser,'test',path])
+        assert evidence['rungs']['2'][-1]['passed']==(work/path).read_text().count('pub fn test_cli_')
+    rustc('virtual','virtual_sweep','--cfg','sweep','-L','native=.','-l','static=read','-l','static=walk',
+          '-l','static=workspace_policy',deps=deps)
+    text = run(2,'generated_io',['./virtual_sweep'])
+    match = re.search(r'seed (\w+) read_walk (\d+) errors (\d+) truncated (\d+) invalid (\d+)',text)
+    assert match and int(match[2])>=1_000_000 and all(int(v)>0 for v in match.groups()[2:])
+    evidence['rungs']['2'][-1].update(seed=match[1],cases=int(match[2]),refused=int(match[3]),
+                                    truncated=int(match[4]),malformed=int(match[5]))
+
+
+def check_exports():
+    for name in ['exports.rs','exports.tsv','exports_test.in','export_replay.py']:
+        shutil.copyfile(oracle / name, work / name)
+    deps = ('serde_json',)
+    rustc('exports','export_vectors','-A','dead_code',deps=deps)
+    rows = run(2,'export_answers',['./export_vectors'])
+    assert rows==(oracle/'exports.tsv').read_text() and rows, 'changed export vectors'
+    evidence['rungs']['2'][-1]['cases'] = len(rows.splitlines())
+    run(2,'generate_exports',['python3','export_replay.py'])
+    run(2,'replay_exports',[laser,'test','exports_test.lsrk'])
+    assert evidence['rungs']['2'][-1]['passed']==(work/'exports_test.lsrk').read_text().count('pub fn test_cli_')
+    rustc('exports','export_sweep','--cfg','sweep','-L','native=.','-l','static=exports',deps=deps)
+    run(2,'control_exports',['./export_sweep','control'])
+    for name in ('export','entry','package_entry','package_subpath','namespace'):
+        text = run(2,'bypass_'+name,['./export_sweep',name],exits=(7,))
+        assert text.strip()=='mismatch '+name
+        evidence['rungs']['2'][-1]['refused']=True
+    text = run(2,'generated_exports',['./export_sweep'])
+    match = re.search(r'seed (\w+) documents (\d+) values (\d+) missing (\d+) errors (\d+)',text)
+    assert match and int(match[3])>=1_000_000 and all(int(v)>0 for v in match.groups()[2:])
+    evidence['rungs']['2'][-1].update(seed=match[1],cases=int(match[2]),values=int(match[3]),
+                                    missing=int(match[4]),malformed=int(match[5]))
+
+
+def check_manifest(module):
+    driver = 'glob' if module=='glob' else 'manifest_cases'
+    files = [driver+'.rs',module+'.tsv',module+'_replay.py']
+    if module=='manifest':
+        files.append('manifest_test.in')
+    for name in files:
+        shutil.copyfile(oracle / name, work / name)
+    deps = ('serde_json','glob')
+    rustc(driver,module+'_vectors',deps=deps)
+    rows = run(2,module+'_answers',['./'+module+'_vectors'])
+    assert rows==(oracle/(module+'.tsv')).read_text() and rows, 'changed '+module+' vectors'
+    evidence['rungs']['2'][-1]['cases'] = len(rows.splitlines())
+    run(2,'generate_'+module,['python3',module+'_replay.py'])
+    path = module+'_test.lsrk'
+    run(2,'replay_'+module,[laser,'test',path])
+    assert evidence['rungs']['2'][-1]['passed']==(work/path).read_text().count('pub fn test_cli_')
+    rustc(driver,module+'_sweep','--cfg','sweep','-L','native=.','-l','static='+module,deps=deps)
+    text = run(2,'generated_'+module,['./'+module+'_sweep'])
+    pattern = r'glob (\d+) include (\d+) exclude (\d+)' if module=='glob' else r'manifest (\d+) negative (\d+)'
+    match = re.search(r'seed (\w+) '+pattern,text)
+    assert match and int(match[2])>=1_000_000 and all(int(v)>0 for v in match.groups()[2:])
+    evidence['rungs']['2'][-1].update(seed=match[1],cases=int(match[2]))
+    if module=='glob':
+        evidence['rungs']['2'][-1].update(include=int(match[3]),exclude=int(match[4]))
+    else:
+        evidence['rungs']['2'][-1].update(negative=int(match[3]))
+
+
+def check_resolution():
+    for name in ('resolution_cases.rs','resolve_traces.rs','resolution.tsv','resolution_replay.py',
+                 'package_test.in','resolve_test.in'):
+        shutil.copyfile(oracle / name, work / name)
+    deps = ('serde_json','glob','exact_filesystem','exact_module_schema')
+    rustc('resolve_traces','resolver_vectors',deps=deps)
+    rows = run(2,'resolution_answers',['./resolver_vectors'])
+    assert rows==(oracle/'resolution.tsv').read_text() and rows, 'changed resolver transcripts'
+    evidence['rungs']['2'][-1]['cases'] = len(rows.splitlines())
+    run(2,'generate_resolution',['python3','resolution_replay.py'])
+    for module in ('resolve','package'):
+        path = module+'_test.lsrk'
+        run(2,'replay_'+module,[laser,'test',path])
+        assert evidence['rungs']['2'][-1]['passed']==(work/path).read_text().count('pub fn test_cli_')
+    rustc('resolution_cases','resolution_cases','-L','native=.','-l','static=package',deps=deps)
+    run(2,'control_resolver',['./resolution_cases','control'])
+    for name in (work/'resolve_entries.txt').read_text().splitlines():
+        text = run(2,'bypass_resolver_'+name,['./resolution_cases',name],exits=(7,))
+        assert text.strip()=='mismatch '+name
+        evidence['rungs']['2'][-1]['refused']=True
+    text = run(2,'resolution_filesystem',['./resolution_cases'])
+    match = re.search(r'resolver comparisons (\d+) refused (\d+)',text)
+    assert match and 0<int(match[2])<int(match[1])
+    evidence['rungs']['2'][-1].update(cases=int(match[1]),refused=int(match[2]))
+    rustc('resolve_traces','resolver_sweep','--cfg','sweep','-L','native=.','-l','static=package',deps=deps)
+    text = run(2,'generated_resolution',['./resolver_sweep'])
+    match = re.search(r'seed (\w+) resolve (\d+) refused (\d+) io (\d+)',text)
+    assert match and int(match[2])>=1_000_000 and all(int(v)>0 for v in match.groups()[2:])
+    evidence['rungs']['2'][-1].update(seed=match[1],cases=int(match[2]),refused=int(match[3]),io=int(match[4]))
+
+
+def integrate():
+    # A standalone group check uses the same full-suite runner as the
+    # aggregate and installs only the paths modules.
+    result = subprocess.run(['python3','-u','oracle/check.py','--suites','paths'],cwd=repo.parent)
+    if result.returncode:
+        failures.append('integration')
+    path = target/'contract-check/suites.json'
+    data = json.loads(path.read_text())
+    assert data['integration_groups']==['paths'] and data['compiler_pin']==evidence['compiler_pin']
+    evidence['rungs']['3']=data['rungs']['3']
+    for k in ('integration_groups','integration_delta','integration_tmpdir','integration_target'):
+        if k in data:
+            evidence[k]=data[k]
+
+
+def main():
+    version = run(2,'rustc',['rustc','--version'],cwd=rust).strip()
+    evidence['rustc_version']=version
+    assert version.split()[1]==re.search(r'channel = "([^"]+)"',(rust/'rust-toolchain.toml').read_text())[1]
+    for path in [repo.parent/'shared.lsrk',*repo.glob('*.lsrk'),
+                 *(repo.parent / 'vendor/base' / (n+'.lsrk') for n in ('fields','number','text','radix','json','pull'))]:
+        shutil.copyfile(path, work/path.name)
+    run(2,'cargo',['cargo','build','--offline','--locked','--release','-p','contract','--lib',
+                   '--message-format=json'],cwd=rust)
+    for module in ('root','workspace_policy','read','walk','exports','glob','manifest','resolve','package'):
+        run(1,'verify_'+module,[laser,'verify',module+'.lsrk','--lean'])
+        run(1,'build_'+module,[laser,'build',module+'.lsrk','--release','--lean','--emit-abi','abi',
+                               '--static-lib','lib'+module+'.a'])
+    check_root()
+    check_policy()
+    check_virtual()
+    check_exports()
+    check_manifest('glob')
+    check_manifest('manifest')
+    check_resolution()
+    for module in ('root','workspace_policy','read','walk','exports','glob','manifest','resolve','package'):
+        audit(module)
+    if not sys.argv[1:]:
+        integrate()
+    elif sys.argv[1:]!=['--group']:
+        raise SystemExit('usage: ./check.sh')
+
+
+finish(main)

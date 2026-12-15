@@ -1,24 +1,28 @@
 {
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
   "entry": "./check.sh",
-  "compiler_sha256": "61abc2236d7afa30b876c3920b2e191949c3a4b4f26ab65957f31af5d7dfd143",
+  "compiler_sha256": "3e03256ac2f69c817556f71294c0e8d42bf2496925555f6ff98c8bc654693062",
   "setup": [
+    "rustc --version",
     "clang -dumpversion"
   ],
-  "source_sha256": "9be66cd2a3a1159c90b7b68672a03d57fe6c0d35737b25eb5143569abe1be44c",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "source_sha256": "0c34c671e909cf4c8db1141497291005b750d8d94e2725c163261b29a22bc2a7",
   "rung1": [
     "$LASER verify $WORK/jp.lsrk --lean --target=native64 --json",
     "$LASER build $WORK/jp.lsrk --lean --release --target=native64 --emit-abi $WORK --static-lib $WORK/libjp.a"
   ],
   "native64": {
-    "approved": 92,
-    "residual": 91
+    "approved": 496,
+    "residual": 463
   },
   "rung2": [
     "cargo run --offline --locked --release -p exact-js-intl-pack --example jp_native",
     "cargo run --offline --locked --release -p exact-js-intl-pack --example jp_vectors",
+    "cargo run --offline --locked --release -p exact-js-intl-pack --example jp_generated",
+    "cargo run --offline --locked --release -p exact-js-intl-pack --example jp_entry",
     "$LASER test $WORK/jp_tests.lsrk --json",
     "$LASER verify $WORK/jp.lsrk --lean --target=wasm32 --json",
     "$LASER build $WORK/jp_tests.lsrk --lean --release --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $WORK/jp.wasm",
@@ -33,34 +37,74 @@
     "$LASER test $WORK/jp_bad.lsrk --json",
     "$LASER test $WORK/jp_bad.lsrk --json",
     "$LASER test $WORK/jp_bad.lsrk --json",
+    "$LASER test $WORK/jp_bad.lsrk --json",
+    "$LASER test $WORK/jp_bad.lsrk --json",
+    "$LASER test $WORK/jp_bad.lsrk --json",
+    "$LASER test $WORK/jp_bad.lsrk --json",
+    "$LASER test $WORK/jp_bad.lsrk --json",
+    "$LASER test $WORK/jp_bad.lsrk --json",
+    "$LASER test $WORK/jp_bad.lsrk --json",
+    "$LASER test $WORK/jp_bad.lsrk --json",
+    "$LASER test $WORK/jp_bad.lsrk --json",
     "$LASER test $WORK/jp_bad.lsrk --json"
   ],
-  "native_differential": 48,
-  "tests": 22,
+  "native_sha256": "2772a8741dc70843ac923e2b856ff67390e679fd8c5d6096c2400a42e846dde7",
+  "native_differential": 96,
+  "generated": {
+    "locale": {
+      "compared": 1000000,
+      "accepted": 684502
+    },
+    "pack_base": {
+      "compared": 1000669,
+      "accepted": 1158
+    },
+    "pack_collator": {
+      "compared": 1000669,
+      "accepted": 1158
+    }
+  },
+  "tests": 54,
   "arms": [
     "native-o3",
     "native-asan-ubsan",
     "pilot"
   ],
-  "vectors_sha256": "2d11192be4be07e94945a6512b37fa9aceaa03c36a5a732699af97101c0fb39a",
-  "assertions": 50,
+  "vectors_sha256": "d85f3fbd122833e328d3cb9fac1489e4456f4ec1f018f8b061607caa9a08c87d",
+  "assertions": 64,
   "rejected": [
     "n>=2\tn>2",
     "i>=3\ti>3",
     "JP_LOCALES[pos])!=n\tJP_LOCALES[pos])==n",
     "if ids[slot]==0\tif ids[slot]!=1",
     "ids[slot]-1\tids[slot]-0",
-    "x=x>>7\tx=x>>8",
+    "n=n>>7\tn=n>>8",
     "first+ordinal\tfirst+j",
     "marker<55\tmarker<56",
-    "return 256\treturn 257"
+    "return 256\treturn 257",
+    "if jp_repeat(\tif not jp_repeat(",
+    "if stage==4 and pending\tif stage==4 and not pending",
+    "if not jp_alpha(as_u32(tag[begin+1]))\tif jp_alpha(as_u32(tag[begin+1]))",
+    "Duplicated extension\tDuplicate extension",
+    "return mask|jp_calendar\treturn mask&jp_calendar",
+    "if field==1:\tif field==2:",
+    "if field==3:\tif field==4:",
+    "rest=rest>>7\trest=rest>>1",
+    "if extra>dst.len-p:\tif extra>=dst.len-p:"
   ],
   "wasm32": {
-    "approved": 92,
-    "residual": 91,
-    "passed": 22,
-    "full_assets": 4
+    "approved": 496,
+    "residual": 463,
+    "passed": 54,
+    "full_assets": 6
   },
+  "boundaries": [
+    "$LASER test $WORK/jp_boundary.lsrk --json",
+    "$LASER build $WORK/jp_boundary.lsrk --lean --release --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $WORK/jp_boundary.wasm",
+    "node $RUNNER/wasm.js $WORK/jp_boundary.wasm"
+  ],
+  "extra_cases": 4,
+  "boundary_sha256": "5f1a0343bb2c0d5b3beff25a0342f2884dad95c50b0d0850a3941a56fa5e76e0",
   "rung3": [
     "cargo test --offline --locked --release --config profile.release.lto=false -p exact-js-intl-pack",
     "cargo test --offline --locked --release --config profile.release.lto=false -p exact-js-ibex --features intl"
@@ -72,5 +116,62 @@
   "exact-js-ibex": {
     "passed": 170,
     "ignored": 1
+  },
+  "entry_checks": [
+    "cargo run --offline --locked --release --config profile.release.lto=false -p exact-js-intl-pack --example audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry"
+  ],
+  "entry_trace_sha256": "9f42f41047309d533af3469b2c56ea9e042b6eef886cd21555ed7715f95feaad",
+  "binding_calls": {
+    "jp_start": 2,
+    "from_status": 6,
+    "jp_add": 2,
+    "jp_build": 2
+  },
+  "bypasses": {
+    "pack_base": {
+      "symbol": "jp_build",
+      "remaining": 1,
+      "sha256": "4e0dd5b8672a968c2ce052da65cd4d277c7dec5c8a12e825c93fc12bd3af1120"
+    },
+    "pack_collator": {
+      "symbol": "jp_build",
+      "remaining": 1,
+      "sha256": "f6c962520571e0831b80f4e04022b358a62691e0d5dd965b7c433e543b5dda78"
+    }
+  },
+  "asset_checks": [
+    "python3 $RUNNER/assets.py $WORK 6"
+  ],
+  "rung2_assets": {
+    "commands": [
+      "$LASER build $WORK/asset_change.lsrk --lean --release --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $WORK/asset_change.wasm",
+      "node oracle/full.js $WORK/asset_change.wasm $WORK/ref/js/intl-pack",
+      "$LASER build $WORK/asset_change.lsrk --lean --release --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $WORK/asset_change.wasm",
+      "node oracle/full.js $WORK/asset_change.wasm $WORK/ref/js/intl-pack",
+      "$LASER build $WORK/asset_change.lsrk --lean --release --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $WORK/asset_change.wasm",
+      "node oracle/full.js $WORK/asset_change.wasm $WORK/ref/js/intl-pack",
+      "$LASER build $WORK/asset_change.lsrk --lean --release --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $WORK/asset_change.wasm",
+      "node oracle/full.js $WORK/asset_change.wasm $WORK/ref/js/intl-pack"
+    ],
+    "refused": [
+      {
+        "mutation": "marker==3 or marker==44\tmarker==3 or marker==45",
+        "witness": "2 65992"
+      },
+      {
+        "mutation": "if all or locale==0:\tif all or locale==1:",
+        "witness": "2 10608"
+      },
+      {
+        "mutation": "let checksum=index.read_u32_le(h+20)!=0\tlet checksum=index.read_u32_le(h+20)==0",
+        "witness": "0 1130175"
+      },
+      {
+        "mutation": "if coll or marker<55:\tif coll or marker<56:",
+        "witness": "4 60641"
+      }
+    ]
   }
 }

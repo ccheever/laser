@@ -1,1 +1,13 @@
-return 2|return 1
+b"anthropic"|b"ant"
+b"[redacted]"|b"[removed]"
+if not placed and value.len>0:|if not placed and value.len>9:
+if seq<=last: return true|if seq<last: return true
+b"mock-fast"|b"mock-slow"
+const HA_INLINE: u32=32|const HA_INLINE: u32=31
+m[18]=0|m[18]=1
+x*255/32|x*254/32
+value.len>=6|value.len>=5
+if z>a:|if z<a:
+let wake=m[12]|let wake=0
+b"Saved "|b"Save "
+let id=ha_begin(edit b:,edit w:)|let id=ha_begin(edit b:,edit w:)+1

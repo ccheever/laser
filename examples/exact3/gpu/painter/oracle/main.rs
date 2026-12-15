@@ -34,7 +34,12 @@ fn main() {
         geometry::harvest();
         return;
     }
-    if std::env::args().nth(1).is_some() {
+    if let Some(mode) = std::env::args().nth(1) {
+        if mode == "rust_memory" || mode == "k_memory" {
+            let (_, checksum) = sweep(mode == "k_memory");
+            print!("{mode},{checksum},");
+            return;
+        }
         println!("rust_ns,k_ns,control_rust_ns,checksum");
         for i in 0..10 {
             let a = sweep(i % 2 == 1);

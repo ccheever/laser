@@ -1,0 +1,13 @@
+file	line	class	was	became	result	seconds	source
+family.lsrk	29	1	==	!=	refused	9	if vacant==n:
+family.lsrk	54	1	row.occupied and row.positions==0	false	refused	2	if row.occupied and row.positions==0:
+family.lsrk	55	1	false	true	refused	2	if row.ticket!=0 and not cancel.push(row.ticket): return false
+family.lsrk	63	1	true	false	refused	6	return true
+family.lsrk	68	1	not row.occupied	false	refused	2	if not row.occupied: return false
+family.lsrk	71	1	==	!=	refused	1	if failure==0:
+family.lsrk	73	1	!=	==	refused	2	if row.args!=0 and row.status!=4: row.status=0
+family.lsrk	73	1	row.args!=0 and row.status!=4	true	refused	3	if row.args!=0 and row.status!=4: row.status=0
+family.lsrk	79	1	<	<=	refused	0	for i in 0..<n:
+family.lsrk	82	1	not	(removed)	refused	2	if not row.occupied or not values.push(row.value): return false
+family.lsrk	82	1	not row.occupied or not values.push(row.value)	false	refused	2	if not row.occupied or not values.push(row.value): return false
+family.lsrk	89	1	<	<=	refused	0	for i in 0..<n:

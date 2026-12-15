@@ -1,7 +1,8 @@
-#[link(name = "gd", kind = "static")]
+#[link(name = "gdur", kind = "static")]
 extern "C" {
-    fn laser_gd_valid_name(x: Input<u8>, out: &mut u32) -> u32;
-    fn laser_gd_action(
+    fn laser_gdur_code_index(status: u32, out: &mut u32) -> u32;
+    fn laser_gdur_valid_name(x: Input<u8>, out: &mut u32) -> u32;
+    fn laser_gdur_action(
         m: Loan<u64>,
         data: Loan<u8>,
         op: u32,
@@ -11,7 +12,7 @@ extern "C" {
         v: Input<u8>,
         out: &mut u32,
     ) -> u32;
-    fn laser_gd_fetch(
+    fn laser_gdur_fetch(
         m: Input<u64>,
         data: Input<u8>,
         name: Input<u8>,
@@ -19,7 +20,7 @@ extern "C" {
         list: bool,
         out: &mut u64,
     ) -> u32;
-    fn laser_gd_duplicate(
+    fn laser_gdur_duplicate(
         m: Input<u64>,
         data: Input<u8>,
         n: Loan<u64>,
@@ -27,7 +28,7 @@ extern "C" {
         reopen: bool,
         out: &mut bool,
     ) -> u32;
-    fn laser_gd_format(tag: u32, size: u64, dst: Loan<u8>, table: bool, out: &mut u32) -> u32;
+    fn laser_gdur_format(tag: u32, size: u64, dst: Loan<u8>, table: bool, out: &mut u32) -> u32;
 }
 fn result(code: u32, size: usize) -> Result<(), Refusal> {
     match code {
@@ -40,9 +41,12 @@ fn result(code: u32, size: usize) -> Result<(), Refusal> {
     }
 }
 pub fn valid_name(name: &str) -> Result<(), Refusal> {
+    if name.len() > u32::MAX as usize {
+        return Err(Refusal::Name);
+    }
     let mut code = 0;
     assert_eq!(
-        unsafe { laser_gd_valid_name(input(name.as_bytes()), &mut code) },
+        unsafe { laser_gdur_valid_name(input(name.as_bytes()), &mut code) },
         0
     );
     result(code, 0)
@@ -57,7 +61,9 @@ impl Refusal {
         }
     }
     pub fn code(&self) -> &'static str {
-        refusal::TABLE[self.tag() as usize - 1].0
+        let mut index = 0;
+        assert_eq!(unsafe { laser_gdur_code_index(self.tag(), &mut index) }, 0);
+        refusal::TABLE[index as usize].0
     }
 }
 impl fmt::Display for Refusal {
@@ -70,7 +76,7 @@ impl fmt::Display for Refusal {
             0
         };
         assert_eq!(
-            unsafe { laser_gd_format(self.tag(), size, loan(&mut dst), false, &mut n) },
+            unsafe { laser_gdur_format(self.tag(), size, loan(&mut dst), false, &mut n) },
             0
         );
         f.write_str(std::str::from_utf8(&dst[..n as usize]).unwrap())
@@ -79,7 +85,7 @@ impl fmt::Display for Refusal {
 #[derive(Default, Debug)]
 pub struct FaultStore {
     meta: [u64; 6],
-    data: Vec<u8>,
+    data: Backing,
 }
 impl Clone for FaultStore {
     fn clone(&self) -> Self {
@@ -90,16 +96,19 @@ impl FaultStore {
     fn duplicate(&self, reopen: bool) -> Self {
         let mut dst = Self {
             meta: [0; 6],
-            data: vec![0; self.meta[0] as usize],
+            data: Backing::default(),
         };
+        dst.data
+            .prepare(&self.meta, 0, 0, 0)
+            .expect("clone allocation");
         let mut ok = false;
         assert_eq!(
             unsafe {
-                laser_gd_duplicate(
+                laser_gdur_duplicate(
                     input(&self.meta),
-                    input(&self.data),
+                    input(self.data.bytes()),
                     loan(&mut dst.meta),
-                    loan(&mut dst.data),
+                    loan(dst.data.loans().0),
                     reopen,
                     &mut ok,
                 )
@@ -117,18 +126,15 @@ impl FaultStore {
         name: &str,
         v: &[u8],
     ) -> Result<(), Refusal> {
-        if op == 1 || op == 2 {
-            let capacity = self.meta[0] as usize + 6 + name.len() + v.len();
-            if self.data.len() < capacity {
-                self.data.resize(capacity, 0);
-            }
+        if let Err(code) = self.data.prepare(&self.meta, op, name.len(), v.len()) {
+            return result(if code == 6 { 3 } else { code }, v.len());
         }
         let mut code = 0;
         assert_eq!(
             unsafe {
-                laser_gd_action(
+                laser_gdur_action(
                     loan(&mut self.meta),
-                    loan(&mut self.data),
+                    loan(self.data.loans().0),
                     op,
                     step,
                     index,
@@ -142,13 +148,16 @@ impl FaultStore {
         result(code, v.len())
     }
     fn read(&self, name: &str, list: bool) -> Result<Option<Vec<u8>>, Refusal> {
+        if name.len() > u32::MAX as usize {
+            return Err(Refusal::Name);
+        }
         let mut dst = vec![0; self.meta[0] as usize];
         let mut answer = 0;
         assert_eq!(
             unsafe {
-                laser_gd_fetch(
+                laser_gdur_fetch(
                     input(&self.meta),
-                    input(&self.data),
+                    input(self.data.bytes()),
                     input(name.as_bytes()),
                     loan(&mut dst),
                     list,

@@ -1,27 +1,27 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-gpu/painter/examples/bake_measurements.rs,67,example,untouched,0,,
-gpu/painter/examples/matched_painter.rs,57,example,untouched,0,,
-gpu/painter/src/blur.rs,250,src,complete,2,blur.lsrk types.lsrk path.lsrk raster.lsrk,Kernel charge crop and both filter regimes. Valid precharged jobs
+gpu/painter/examples/bake_measurements.rs,67,example,untouched,0,,Metal host and baked shader examples require macOS
+gpu/painter/examples/matched_painter.rs,57,example,untouched,0,,Metal host and baked shader examples require macOS
+gpu/painter/src/blur.rs,250,src,complete,2,blur.lsrk types.lsrk path.lsrk raster.lsrk vendor/base/libm,Separate success and full u64 charge. Hypot radius and counted box passes including scratch. Filter jobs require prior admission
 gpu/painter/src/clip.rs,204,src,complete,2,clip.lsrk types.lsrk,Scissors and masks plus save and restore by value
-gpu/painter/src/destination.rs,328,src,partial,2,destination.lsrk copies.lsrk encode.lsrk,Tile splitting and copy planner. Fragment names and error text remain
-gpu/painter/src/encode.rs,649,src,partial,2,encode.lsrk,Staging checks and instance packing. Host drains queues and emits commands
-gpu/painter/src/glyph.rs,1145,src,partial,2,glyph.lsrk atlas.lsrk color.lsrk vendor/base/001/text.lsrk,EXGL v1 through v3 decode and v3 encode. Placement and padding in K. Raster callbacks and positioned runs remain
-gpu/painter/src/gpu.rs,1308,src,partial,2,gpu.lsrk,Flight slots and reply state. Rust still builds replay batches and drives executor
-gpu/painter/src/gpu_blur.rs,827,src,complete,2,color.lsrk gpu_blur.lsrk clip.lsrk raster.lsrk,Weights tile planner tint and uniforms
-gpu/painter/src/gpu_tests.rs,1495,test,untouched,0,,
-gpu/painter/src/lib.rs,215,src,partial,2,lib.lsrk,unbounded only
-gpu/painter/src/path.rs,419,src,partial,2,types.lsrk path.lsrk,Flattening and clipping plus allowance. Rust builders and rotate
-gpu/painter/src/path_tests.rs,95,test,untouched,0,,
-gpu/painter/src/raster.rs,275,src,complete,2,types.lsrk raster.lsrk path.lsrk,Stable strip sweep and mask storage. Adapter replaces raster_contours
-gpu/painter/src/resources.rs,804,src,partial,2,resources.lsrk,Handles and offsets. Host frame descriptor construction remains
+gpu/painter/src/destination.rs,328,src,complete,2,destination.lsrk copies.lsrk encode.lsrk shaders.lsrk,Tile splitting and copy planner. Fragment names from shaders.lsrk. Errors by status
+gpu/painter/src/encode.rs,649,src,partial,2,encode.lsrk passes.lsrk driver.lsrk producer.lsrk,K plans passes and publishes steps and upload bytes. Rust marshals tile and glyph queues and owns Step and Frame storage
+gpu/painter/src/glyph.rs,1145,src,partial,2,glyph.lsrk atlas.lsrk color.lsrk positions.lsrk driver.lsrk uploads.lsrk vendor/base/006/text.lsrk,K owns EXGL and atlas decisions and sample conversion and upload queue. Rust retains Arc bitmaps and cache facade and dispatches rasterizer callbacks
+gpu/painter/src/gpu.rs,1308,src,partial,2,gpu.lsrk list.lsrk driver.lsrk color.lsrk,K owns flight transitions and admission and ink and resource flags. Rust assembles typed batches and keeps opaque objects and unrelated replies and yields the host thread
+gpu/painter/src/gpu_blur.rs,827,src,complete,2,color.lsrk gpu_blur.lsrk clip.lsrk raster.lsrk vendor/base/libm,Shared exp weights and tile planning and tint and uniform packing
+gpu/painter/src/gpu_tests.rs,1495,test,replayed,2,gpu.lsrk list.lsrk passes.lsrk oracle/adapter,All 25 incl hourly cases on native adapter. Embedded seeded controls retained
+gpu/painter/src/lib.rs,215,src,complete,2,lib.lsrk list.lsrk driver.lsrk,K publishes records and selects indexed loans. Public Vec is translated on entry
+gpu/painter/src/path.rs,419,src,complete,2,types.lsrk path.lsrk turn.lsrk builders.lsrk vendor/base/libm,Path construction and transforms including point mapping and device clipping. Charged flattening and shared sincosf
+gpu/painter/src/path_tests.rs,95,test,replayed,2,path.lsrk raster.lsrk oracle/geometry.rs,Coordinate and antipodal cases plus both allowance sizes. Rust retains deliberately broken controls
+gpu/painter/src/raster.rs,275,src,complete,2,types.lsrk raster.lsrk path.lsrk,Stable merge sorts and strip sweep. K computes span lookup steps and coverage bytes from borrowed rows
+gpu/painter/src/resources.rs,804,src,complete,2,resources.lsrk bindings.lsrk driver.lsrk vendor/device/schema.lsrk,Creation and release and pipeline descriptors and frame byte appends
 gpu/painter/src/shaders.rs,69,src,complete,2,shaders.lsrk wgsl vendor/device/schema.lsrk,All four shader byte strings and vertex layout
 gpu/painter/src/stroke.rs,127,src,complete,2,types.lsrk path.lsrk stroke.lsrk,Stroke expansion includes open and closed contours and allowance failure
 gpu/painter/tests/coverage_oracle.rs,158,test,replayed,2,oracle/geometry.rs,All six fixtures harvested. Unchanged tests also ran on adapter
-gpu/painter/tests/glyph_and_blur.rs,1458,test,untouched,0,,
-gpu/painter/tests/memory_and_seeds.rs,630,test,untouched,0,,
-gpu/painter/tests/steps.rs,50,test,untouched,0,,
-gpu/painter/tests/support/area.rs,159,test,untouched,0,,
-gpu/painter/tests/support/build.rs,100,test,untouched,0,,
-gpu/painter/tests/support/device.rs,108,test,untouched,0,,
-gpu/painter/tests/support/scenes.rs,222,test,untouched,0,,
-gpu/painter/tests/support/steps.rs,284,test,untouched,0,,
+gpu/painter/tests/glyph_and_blur.rs,1458,test,untouched,0,,Six GPU cases stop at adapter discovery. Harvested lists for frame comparison without GPU
+gpu/painter/tests/memory_and_seeds.rs,630,test,untouched,0,,Five portable tests pass. Metal memory and pixel cases unavailable
+gpu/painter/tests/steps.rs,50,test,replayed,2,oracle/lists.rs oracle/engine_replay.lsrk,All three cases on adapter plus both drive traces
+gpu/painter/tests/support/area.rs,159,test,replayed,2,raster.lsrk oracle/geometry.rs,Fixture shapes used by coverage oracle and winding controls
+gpu/painter/tests/support/build.rs,100,test,replayed,2,list.lsrk oracle/frames.rs,Builders feed the scenes and base lists in the native wire comparison
+gpu/painter/tests/support/device.rs,108,test,untouched,0,,Metal executor and readback helper unavailable on Linux
+gpu/painter/tests/support/scenes.rs,222,test,replayed,2,oracle/frames.rs passes.lsrk,All scenes and base lists sent to both encoders and wire bytes compared
+gpu/painter/tests/support/steps.rs,284,test,replayed,2,oracle/lists.rs oracle/engine_replay.lsrk,Both row counts through drive. Native device double

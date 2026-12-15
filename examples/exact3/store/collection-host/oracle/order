@@ -1,3 +1,5 @@
+vendor/api/store.lsrk
+vendor/base/text.lsrk
 vendor/collection-api/types.lsrk
 vendor/collection-api/store.lsrk
 vendor/collection-api/lib.lsrk
@@ -9,5 +11,7 @@ vendor/collection-api/validate.lsrk
 vendor/collection-api/remedy.lsrk
 schema.lsrk
 build.lsrk
+page.lsrk
 source.lsrk
 view.lsrk
+reason.lsrk

@@ -101,7 +101,7 @@ number payloads are raw u64 and PLAN_NONE marks absent indices.
 | `Plan::read_code` | `plan_read_code` | plan |
 | `Plan::read_code_in` | `plan_read_code_in` | plan |
 | `Plan::owner_frames` | `plan_owner_frames` | plan |
-| `Plan::frame_cut` | `plan_frame_cut` | plan |
+| `Plan::frame_cut` | `plan_code_cut` and `plan_frame_cut` | plan |
 | `is_literal` | `plan_is_literal` | plan |
 | `Plan::validate_unsettled` | `plan_validate_unsettled` | plan |
 | `bytecode::is_literal` | `plan_is_literal` | plan |
@@ -114,32 +114,80 @@ number payloads are raw u64 and PLAN_NONE marks absent indices.
 | write_check_code | plan_write_check_code | schema build |
 | Plan::check_code, check_code_admitted, check_instructions | plan_check_code with explicit PlanMask | temporary K scratch |
 
+**Scope of completeness.** The check_code.rs row is complete for the
+pinned schema only. K compiles the ordered schema projection to a
+14-byte descriptor per opcode. Both the build and the replay compare it
+with layout.lsrk. The adapter emits validate.inc, which fixes the table
+numbers, 61 count slots and the Stdlib enum name. The assembler and
+validator also bind opcode numbers directly. A change to wire order,
+table membership or enum operands requires a new review of those
+bindings and new vectors. This port makes no generator claim for other
+schemas.
+
+The assembler preserves the refusal and panic boundary. Its Rust adapter
+uses assertion messages in place of the original operand-specific panic
+text. Its Debug implementation reports position and omits the writer,
+label vector and pending patches.
+
 ## Build and replay
 
-Run `./check.sh` with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR,
-CARGO_TARGET_DIR and RUST_TREE pointing at the specified tools, caches
-and Exact3 checkout. In a sourced lane, RUST_TREE defaults to its Rust
-copy. The driver uses Cargo offline and locked. It keeps generated K,
-native bindings, test binaries and the integration workspace under
-CARGO_TARGET_DIR/plan-code-scratch. Each run creates a fresh subdirectory
-and records its commands and results in evidence.json.
+Set `LASER`, `LASER_LEAN_CHECK`, `LASER_CACHE_DIR`, `CARGO_TARGET_DIR`
+and `RUST_TREE` in the environment. Use Rust 1.100.1 and the compiler
+from Update 2. Supply `K_PIN` (or `LASER_PIN`) and `EXACT3_PIN`.
+The driver reads `rustc --version` and hashes the compiler and shared
+K sources. It resolves the rlibs from Cargo's JSON messages. Cargo runs
+offline and locked. The first line printed is a fresh output directory
+under `CARGO_TARGET_DIR/plan-code-scratch`. The checked-in receipts are
+snapshots. A normal run leaves them intact.
 
 * `./check.sh build` needs no Rust source tree. It builds the K schema
   compiler, ordinary library, number formatter and native owner.
-* `./check.sh` regenerates the descriptor bytes with K and checks
-  layout.lsrk. It links the pinned Rust crate to harvest oracle streams,
-  tests native release, forced sanitizer checks and Pilot, runs the
-  portable decoder under Wasm, injects the mutations in oracle/mutations.tsv
-  separately and compares stock and overlay Cargo suites.
-* `./check.sh bench` writes [bench.csv](bench.csv). Decode the same
-  four inputs and compare elapsed time with matching checksums, rotating
-  order with a repeat of Rust for noise. Retain raw pairs and the median
-  and middle half of paired changes. Keep Rust unless every primary
-  comparison including integration clears parity.
+* `./check.sh` regenerates all 17 binary streams in
+  [oracle/vectors](oracle/vectors) and compares them byte for byte.
+  They include the ordered schema and its K-compiled descriptor table.
+  The runner tests release, forced sanitizer checks and Pilot, tests
+  the generated session API, replays Wasm and injects each fault in
+  [oracle/mutations.tsv](oracle/mutations.tsv) separately. It also runs
+  `kmutate` from PATH on every implementation file and verifies the
+  counts and identities of survivors. It then runs the
+  stock and overlay Cargo suites and adds a separate integration target
+  for panic behavior and the 15 runtime streams. Read `evidence.json`
+  in the output directory for the commands and results.
+* `./check.sh bench` produces `bench.csv` there. Decode the same four
+  inputs and compare elapsed times with matching checksums, rotating
+  order with a repeat of Rust for noise. See [raw pairs](bench.csv).
+
+The [sweep driver](oracle/sweep.py) gives `kmutate` three workers
+and runs one named fault at a time alongside it. Seed 1 selects up
+to 40 changes per file. The owner probe builds a Lean-checked library
+and compares session bytes to the committed forward-jump stream. The
+other files run focused three-arm tests. A nonzero tool exit for a
+survivor is accepted only with matching results and individual reasons.
+A timeout fails the check. The scratch `faults` directory contains
+the raw tables, logs and a fresh [summary](mutation-results.tsv).
+The [equivalence notes](mutation-survivors.tsv) cover only the public
+behavior of this group, including the unused parsing functions in the
+number snapshot.
+
+To repeat one sweep independently from this directory, set `TMPDIR`
+to scratch space and run the following command. A survivor makes the
+standalone tool exit nonzero.
+
+```sh
+PLAN_SHARED="$(cd .. && pwd)" kmutate check_code.lsrk --root . --seed 1 --max 40 \
+    --jobs 3 --timeout 180 --run 'python3 oracle/mutate.py check_code.lsrk' \
+    --out "$TMPDIR/check_code.tsv"
+```
+
+The number formatter receives raw bits and compares formatted bytes.
+There is no computed floating-point NaN result here. An encoded or
+decoded f64 transports its bits unchanged, including signed zero and
+NaN payloads.
 
 ## Joining the group
 
-Start with the lead's types, entry, reader, writer, debug and pool.
+Start with the lead's vendor/base/text, types, entry, reader, writer,
+debug and pool.
 Include layout.lsrk once before bytecode, decode, check_code, asm,
 unsettled and page. Import PlanCodePatch from patch.lsrk at the head
 of the ordinary graph. For a standalone owner include the same
@@ -166,10 +214,14 @@ lead and schema groups own persistent storage.
 
 Start a read_code_in request with [PLAN_NONE, frame count, 0, 0, 0].
 On status 1 map only the requested frame in word four and resume.
-Status 2 means refusal. On success, words zero and one select the last
+Status 2 means no accessible prefix. PLAN_INVALID marks a malformed
+borrow or owner reference. Frame callback answers travel as u64 to keep
+a missing answer distinct from every u32. On success words zero and one select the last
 derive or original body and the resulting prefix length. plan_is_literal
 returns PLAN_OK for true, PLAN_BAD_CODE for false and PLAN_CAPACITY on
-allocation refusal. The key writer owns an unpublished candidate until
+allocation refusal. Invalid body spans and table references are separate
+from ordinary negative answers. The Rust boundary converts them back
+to panics. The key writer owns an unpublished candidate until
 success. Discard the entire candidate on refusal.
 
 ## Adapter boundary
@@ -185,8 +237,9 @@ functions in this test overlay because a Rust constant expression cannot
 call the native binding. No const caller was exercised. This overlay
 targets the tested native consumers only.
 
-Scaffolding line counts exclude generated output. Oracle harvesting and
-schema driver use 666 Rust lines, paired timing 73, K replay 471,
-Python runner and schema transport 290, Wasm runner 32 and shell entry
-16. The Rust adapter and forwarding include use 457 lines and the
-workspace overlay 65 Python lines. None counts toward ported lines.
+Scaffolding counts use `wc -l` and exclude generated output. The oracle
+uses 868 Rust lines including the session and integration probes, 73
+for paired timing, 679 K replay lines, 472 Python lines for the drivers
+and schema transport, 32 JavaScript lines and 14 shell lines. The
+adapter adds 497 Rust lines including the validator template and 94
+Python lines. None count toward ported lines.

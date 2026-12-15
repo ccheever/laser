@@ -5,7 +5,7 @@ fn words(v: &[u32]) -> Vec<u8> {
     v.iter().flat_map(|w| w.to_le_bytes()).collect()
 }
 fn segments(segs: &[Seg]) -> Vec<u32> {
-    let mut a = vec![segs.len() as u32];
+    let mut a = vec![u32::try_from(segs.len()).expect("length exceeds u32")];
     for s in segs {
         match *s {
             Seg::Move(x, y) => a.extend([0, x.to_bits(), y.to_bits()]),
@@ -44,14 +44,14 @@ fn record(r: &Record) -> Vec<u32> {
             Align::None => 0,
             Align::Fit(x, y) => (1 + x + 3 * y) as u32,
         },
-        r.nodes.len() as u32,
-        r.rows.len() as u32,
+        u32::try_from(r.nodes.len()).expect("length exceeds u32"),
+        u32::try_from(r.rows.len()).expect("length exceeds u32"),
     ];
     if let Some(v) = r.view_box {
         t.extend(v.map(f32::to_bits));
     }
     if let Some(s) = &r.label {
-        t.push(s.len() as u32);
+        t.push(u32::try_from(s.len()).expect("length exceeds u32"));
         t.extend(s.bytes().map(u32::from));
     }
     for n in &r.nodes {
@@ -82,7 +82,7 @@ fn record(r: &Record) -> Vec<u32> {
                 s.cap as u32,
                 s.join as u32,
                 s.miter.to_bits(),
-                s.dashes.len() as u32,
+                u32::try_from(s.dashes.len()).expect("length exceeds u32"),
             ]);
             t.extend(s.dashes.iter().map(|x| x.to_bits()));
             t.extend([s.dash_offset.to_bits(), s.stroke_opacity.to_bits()]);
@@ -101,14 +101,16 @@ fn measure(g: &Geometry) {
     expected.extend(segments(&g.segments()));
     emit("geometry", &words(&a), &words(&expected));
 }
+include!("plan.rs");
 fn plan(p: exact_plan::Plan) {
+    plan_inputs(&p);
     let (records, rejected) = lower_plan(&p, None);
     let mut a = vec![];
     if !rejected.is_empty() {
         for r in rejected {
             a.extend(r.site.to_le_bytes());
             for s in [r.what, r.fix] {
-                a.extend((s.len() as u32).to_le_bytes());
+                a.extend((u32::try_from(s.len()).expect("length exceeds u32")).to_le_bytes());
                 a.extend(s.as_bytes());
             }
         }
@@ -129,12 +131,14 @@ fn plan(p: exact_plan::Plan) {
             }
         }
         a.extend(r.site.to_le_bytes());
-        a.extend((t.len() as u32).to_le_bytes());
+        a.extend((u32::try_from(t.len()).expect("length exceeds u32")).to_le_bytes());
         a.extend(words(&t));
     }
     emit("bake", &a, &exact_vector::bake(&p).unwrap());
 }
 fn main() {
+    shapes::exercise();
+    test_arcs();
     templates();
     lower_values();
     numeric();
@@ -220,7 +224,7 @@ fn templates() {
         .iter()
         .enumerate()
         {
-            let mut data = vec![(i % 2) as u8, bounds.len() as u8];
+            let mut data = vec![(i % 2) as u8, u8::try_from(bounds.len()).expect("length exceeds u8")];
             data.extend(bounds.as_bytes());
             data.extend(paths.as_bytes());
             let mut answer = vec![];
@@ -237,4 +241,144 @@ fn templates() {
             emit("template", &data, &answer);
         }
     }
+}
+
+// Exercise the stock private geometry method using its original source.
+// Thin scaffolding supplies the same maps and records unexpected errors.
+mod shapes {
+    use super::*;
+    use std::collections::BTreeMap;
+    use svg::{NodeType, PropId, Seg as KSeg, StyleId};
+    struct Probe {
+        seed: Option<fn(&str) -> String>,
+    }
+    impl Probe {
+        fn refuse(&mut self, _: u32, what: String, _: &str) {
+            panic!("{what}")
+        }
+    }
+    include!(env!("SHAPES"));
+    pub fn convert(s: &KSeg) -> Seg {
+        seg(s)
+    }
+    fn sample(ty: NodeType, args: [Option<f32>; 6], points: &str) {
+        use StyleId::*;
+        let (code, keys) = match ty {
+            NodeType::SvgCircle => (1u8, [Cx, Cy, R, Height, Rx, Ry]),
+            NodeType::SvgEllipse => (2, [Cx, Cy, Width, Height, Rx, Ry]),
+            NodeType::SvgRect => (3, [X, Y, Width, Height, Rx, Ry]),
+            NodeType::SvgLine => (4, [X, Y, Width, Height, Rx, Ry]),
+            NodeType::SvgPolyline => (5, [X, Y, Width, Height, Rx, Ry]),
+            NodeType::SvgPolygon => (6, [X, Y, Width, Height, Rx, Ry]),
+            _ => unreachable!(),
+        };
+        let mut input = vec![code];
+        let mut lengths = BTreeMap::new();
+        let mut text = BTreeMap::new();
+        for (i, arg) in args.iter().enumerate() {
+            input.extend(arg.map(f32::to_bits).unwrap_or(u32::MAX).to_le_bytes());
+            if let Some(a) = arg {
+                if code == 4 {
+                    text.insert(
+                        [PropId::X1, PropId::Y1, PropId::X2, PropId::Y2][i],
+                        a.to_string(),
+                    );
+                } else {
+                    lengths.insert(keys[i], *a);
+                }
+            }
+        }
+        text.insert(PropId::Points, points.to_owned());
+        input.extend(points.as_bytes());
+        let mut answer = vec![];
+        if let Some(g) = (Probe { seed: None }).geometry(1, ty, &text, &lengths) {
+            let (kind, data) = geometry(&g);
+            answer.push(kind);
+            answer.extend(data);
+        }
+        emit("shape", &input, &words(&answer));
+    }
+    pub fn exercise() {
+        use NodeType::*;
+        for ty in [SvgPolygon, SvgPolyline] {
+            for p in [
+                "",
+                "0",
+                "0 0",
+                "0 0 3",
+                "0,-2.5 3,4",
+                "0,0 1,2,3,4 5",
+                "-1e3 4 5 6 xx",
+            ] {
+                sample(ty, [None; 6], p);
+            }
+        }
+        for ty in [SvgCircle, SvgEllipse, SvgRect, SvgLine] {
+            for i in 0..32usize {
+                let mut a = [Some(-2.5), Some(1.), Some(4.), Some(8.), None, None];
+                if i < 4 {
+                    a[0] = None;
+                    a[2] = [None, Some(0.), Some(-1.), Some(1.)][i];
+                }
+                if i == 5 {
+                    a[3] = None;
+                }
+                if i == 6 {
+                    a[3] = Some(0.);
+                }
+                if ty == SvgRect || ty == SvgEllipse {
+                    let radii = [None, Some(-2.), Some(0.), Some(1.), Some(6.)];
+                    a[4] = radii[i % 5];
+                    a[5] = radii[(i / 5) % 5];
+                }
+                sample(ty, a, "");
+            }
+        }
+        for t in [
+            "",
+            "none",
+            "translate(0 0)",
+            "translate(2,3) scale(-1,2)",
+            "rotate(90 4 5)",
+            "scale(4) rotate(-20)",
+            "skewX(15)",
+            "skewY(0)",
+            "matrix(1 0 0 1 1 2)",
+            "rotate(NaN)",
+            "scale(1e35) scale(1e35)",
+            "bad(1)",
+        ] {
+            let mut a = vec![];
+            match svg::TransformList::parse(t) {
+                Some(l) if l.is_finite() => {
+                    let m = l.matrix();
+                    if m == svg::transform::IDENTITY {
+                        a.push(1);
+                    } else {
+                        a.push(2);
+                        a.extend(words(&m.map(f32::to_bits)));
+                    }
+                }
+                _ => a.push(0),
+            }
+            emit("transform", t.as_bytes(), &a);
+        }
+    }
+}
+
+fn test_arcs() {
+    for (large, sweep) in [(0, 0), (0, 1), (1, 0), (1, 1)] {
+        for r in [1., 7., 120.] {
+            let d = format!("M{r} 0 A{r} {r} 0 {large} {sweep} 0 {r}");
+            let p = svg::parse_d_whole(&d).unwrap();
+            let want = segments(&p.0.iter().map(shapes::convert).collect::<Vec<_>>());
+            emit("arc", d.as_bytes(), &words(&want));
+        }
+    }
+    measure(&Geometry::Ellipse {
+        cx: 0.,
+        cy: 0.,
+        rx: 1.,
+        ry: 1.,
+    });
 }

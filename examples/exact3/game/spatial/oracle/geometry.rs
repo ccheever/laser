@@ -73,6 +73,12 @@ pub fn ties() -> u32 {
     bits
 }
 
+fn bits32(x: f32) -> u32 {
+    if x.is_nan() { f32::NAN.to_bits() } else { x.to_bits() }
+}
+fn bits64(x: f64) -> u64 {
+    if x.is_nan() { f64::NAN.to_bits() } else { x.to_bits() }
+}
 pub fn run() -> u32 {
     let mut signs = 0u32;
     let mut z = 0x3f3dc77461;
@@ -107,8 +113,8 @@ pub fn run() -> u32 {
             let a = oracle::Aabb::placed(&p, matrix, offset, half, original);
             let b = candidate::Aabb::placed(&p, matrix, offset, half, ported);
             assert_eq!(
-                a.bits(),
-                b.bits(),
+                a.bits().map(|v| bits32(f32::from_bits(v))),
+                b.bits().map(|v| bits32(f32::from_bits(v))),
                 "case {i} {p:?} {offset:?} {matrix:?} {original:?}"
             );
             assert_eq!(a.finite(), b.finite());
@@ -116,8 +122,8 @@ pub fn run() -> u32 {
         let origin = oracle::wide(at);
         let d = oracle::unit(v);
         assert_eq!(
-            d.map(|x| x.map(f64::to_bits)),
-            candidate::unit(v).map(|x| x.map(f64::to_bits))
+            d.map(|x| x.map(bits64)),
+            candidate::unit(v).map(|x| x.map(bits64))
         );
         let lo = [-half.x, -half.y, -half.z];
         let hi = [half.x, half.y, half.z];
@@ -125,10 +131,10 @@ pub fn run() -> u32 {
         if let Some(dir) = d {
             let a = oracle::clip(oracle::widen(lo), oracle::widen(hi), origin, dir, radius);
             let b = candidate::clip(oracle::widen(lo), oracle::widen(hi), origin, dir, radius);
-            assert_eq!(a, b, "clip value or face case {i}");
+            assert_eq!(a.map(|(s,t,f)| (bits64(s),bits64(t),f)), b.map(|(s,t,f)| (bits64(s),bits64(t),f)), "clip value or face case {i}");
             if let (Some((s, t, _)), Some((x, y, _))) = (a, b) {
-                assert_eq!(s.to_bits(), x.to_bits());
-                if t.to_bits() != y.to_bits() {
+                assert_eq!(bits64(s), bits64(x));
+                if bits64(t) != bits64(y) {
                     assert_eq!((t, y), (0.0, 0.0));
                     signs += 1;
                 }
@@ -138,17 +144,17 @@ pub fn run() -> u32 {
             let a = oracle::reach(&lo, &hi, origin, fault);
             let b = candidate::reach(&lo, &hi, origin, fault);
             assert_eq!(
-                (a.0.to_bits(), a.1.to_bits()),
-                (b.0.to_bits(), b.1.to_bits())
+                (bits64(a.0), bits64(a.1)),
+                (bits64(b.0), bits64(b.1))
             );
             assert_eq!(
-                oracle::gap(&lo, &hi, origin, fault).to_bits(),
-                candidate::gap(&lo, &hi, origin, fault).to_bits()
+                bits64(oracle::gap(&lo, &hi, origin, fault)),
+                bits64(candidate::gap(&lo, &hi, origin, fault))
             );
             let (x, y) = oracle::ball(origin, radius, fault);
             let (a, b) = candidate::ball(origin, radius, fault);
-            assert_eq!(x.map(f32::to_bits), a.map(f32::to_bits));
-            assert_eq!(y.map(f32::to_bits), b.map(f32::to_bits));
+            assert_eq!(x.map(bits32), a.map(bits32));
+            assert_eq!(y.map(bits32), b.map(bits32));
             assert_eq!(
                 oracle::meet(&lo, &hi, (&x, &y)),
                 candidate::meet(&lo, &hi, (&a, &b))
@@ -176,6 +182,12 @@ pub fn run() -> u32 {
     signs
 }
 fn main() {
+    let o = std::hint::black_box([1.0, 0.0, 0.0]);
+    let max = std::hint::black_box(-0.0);
+    let reference = oracle::clip([-1.;3],[1.;3],o,o,max).unwrap();
+    let actual = candidate::clip([-1.;3],[1.;3],o,o,max).unwrap();
+    assert_eq!((reference.0.to_bits(),reference.1.to_bits(),reference.2),
+               (actual.0.to_bits(),actual.1.to_bits(),actual.2), "signed-zero slab");
     let signs = run();
     println!("300000 box placements, 100000 query and grid inputs. Tie mask {:#04x}, sign differences {signs}.",ties());
     assert_eq!(signs, 0);

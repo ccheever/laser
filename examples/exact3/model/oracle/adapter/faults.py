@@ -5,7 +5,7 @@ import re
 s = Path(os.environ['S'])
 rust = (Path(os.environ['R'])/'src/engine.rs').read_text()
 faults = re.findall(r'\w+',rust.split('enum Fault {')[1].split('}')[0])
-src = (s/'model.lsrk').read_text()
+src = (s/'model.lsrk').read_text().replace('pub fn ', 'fn ')
 def edit(fn, old, new):
     global src
     a=src.index('fn model_'+fn+'(')
@@ -19,12 +19,12 @@ def before(fn, anchor, new):
 def after(fn, anchor, new):
     edit(fn,anchor,anchor+'\n'+new)
 
-edit('new','m[MODEL_PRESS]=as_u64(press)','m[MODEL_PRESS]=as_u64(press&1)\n\tm[41]=as_u64(press>>1)')
+before('session','\tvar start=as_u32(m[0])','\tm[41]=as_u64(app)')
 edit('ticket_verdict','if v!=MODEL_ACCEPTED:', 'if v!=MODEL_ACCEPTED and !Owner:')
-edit('ticket_verdict','if not model_durable','if !Generation and not model_durable')
+edit('ticket_verdict','if kind<2','if !Generation and kind<2')
 edit('ticket_verdict','if m[MODEL_PAUSED]!=0:', 'if !Suspension and m[MODEL_PAUSED]!=0:')
 edit('ticket_verdict','if m[c+1]==2','if !Subscription and m[c+1]==2')
-edit('ticket_verdict','if m[p+2]!=m[MODEL_SESSION]', 'if !Session and m[p+2]!=m[MODEL_SESSION]')
+edit('ticket_verdict','if ns!=m[MODEL_SESSION]', 'if !Session and ns!=m[MODEL_SESSION]')
 edit('execute','if m[c+4]!=m[MODEL_SESSION]', 'if !Session and m[c+4]!=m[MODEL_SESSION]')
 edit('turn','if m[MODEL_REFUSE]!=0:', 'if ?RefuseAll or m[MODEL_REFUSE]!=0:')
 after('turn','\t\tm[MODEL_REFUSE]=0','''		if ?EarlyEffect or ?RefusedCapability or ?OutboxCheckpoint:
@@ -57,7 +57,7 @@ edit('ready','\t\t\tlink=h','''			if ?LostHeld:
 				m[link]=m[h]
 			else:
 				link=h''')
-edit('ready','if model_blocked(m:, op:, e:):','if model_blocked(m:, op:, e:) and not (?PrematureRecovery and m[MODEL_IMAGE]!=0):')
+edit('ready','if model_blocked(m:, op:, e:, h:):','if model_blocked(m:, op:, e:, h:) and not (?PrematureRecovery and m[MODEL_IMAGE]!=0):')
 edit('restore','while p!=0:\n\t\tlet wrote104=', 'while p!=0 and !LostAck:\n\t\tlet wrote104=')
 edit('restore','and m[q+8]==0:', 'and (m[q+8]==0 or (?DoubleDurable and m[q+8]==2)):')
 edit('restore','\t\t\tm[a+5]=2\n\t\t\tm[a+6]=0\n\t\t\tm[a+7]=0','''			if !SupersededAttempt or model_find(m:, head: MODEL_HELD, key: op)==0:
@@ -92,7 +92,7 @@ edit('cancel_held','if r!=0:', 'if r!=0 and !ReloadCancellationRecord:')
 edit('issue','\tm[q+2]=m[MODEL_TURN]','''	if (!HeldIssueTurn or m[q+6]!=0) and (!RestoreIssueTurn or m[q+6]==0):
 		m[q+2]=m[MODEL_TURN]''')
 edit('adopt','m[p+2]=m[MODEL_TURN]','if !RestoreIssueTurn: m[p+2]=m[MODEL_TURN]')
-before('replay','\tif mode==8 and','''	if mode==0 and (?UnrecordedCreate or ?HistoryRecord):
+before('session','\tif mode==0:','''	if mode==0 and (?UnrecordedCreate or ?HistoryRecord):
 		var link: u32=MODEL_HISTORY
 		var index: u64=0
 		while m[link]!=0:
@@ -108,4 +108,5 @@ before('replay','\tif mode==8 and','''	if mode==0 and (?UnrecordedCreate or ?His
 for n,fault in sorted(enumerate(faults,1),key=lambda x:-len(x[1])):
     assert '?'+fault in src or '!'+fault in src, fault
     src=src.replace('?'+fault,'m[41]=='+str(n)).replace('!'+fault,'m[41]!='+str(n))
+src=src.replace('pub fn ', 'fn ').replace('fn model_session(', 'pub fn model_fault_session(')
 (s/'faults.lsrk').write_text(src)

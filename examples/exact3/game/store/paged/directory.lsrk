@@ -1,0 +1,35 @@
+// An append returns new length and directory height. At most six
+// five-bit levels address a u32 universe even with 64-row leaves.
+@export_abi
+pub fn gs_paged_append(len, rows, levels: u32) -> GsSpan:
+	if len==GS_NONE or levels>6 or (rows!=64 and rows!=512):
+		return GsSpan(first: 0, count: 0)
+	var height=levels
+	if as_u64(len)==(as_u64(rows)<<(levels*5)): height+=1
+	return GsSpan(first: len+1, count: height)
+
+// Return the root-to-leaf directory decisions, root first in low bits.
+@export_abi
+pub fn gs_paged_path(index, shift, levels: u32) -> u32:
+	requires shift==6 or shift==9
+	requires levels<=6
+	var page=index>>shift
+	var path: u32=0
+	for i in 0..<levels:
+		path=(path<<5)|(page&31)
+		page=page>>5
+	return path
+
+// The length prefix includes the index for vectors. A keyed row already
+// carries its identity in its encoding.
+@export_abi
+pub fn gs_paged_hash(index: u32, encoding: Slice[u8], indexed: bool) -> u64:
+	var size=as_u64(encoding.len)
+	if indexed: size+=4
+	var state=gd_word(v: gd_hasher(), word: size, rounds: 1)
+	if indexed:
+		var key: FixedArray[u8, 4]=fixed_new()
+		let n=gd_put(edit dst: key.as_mut_slice(), at: 0, kind: 3, bits: as_u64(index))
+		state=gd_hash_raw(v: state, data: key.as_slice().take(n), rounds: 1)
+	state=gd_hash_raw(v: state, data: encoding, rounds: 1)
+	return gd_finish(v: state, rounds: 1, final_rounds: 3)

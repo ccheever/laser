@@ -1,0 +1,222 @@
+fn term_check_pointer(kind: u32,c,r: i32,hit,s,first: u32) -> bool:
+	facets fuel
+	var layers: FixedArray[i32,4]=fixed_new()
+	var hits: FixedArray[i32,8]=fixed_new()
+	var runs: FixedArray[i32,8]=fixed_new()
+	layers[1]=1
+	layers[2]=2
+	layers[3]=2
+	hits[0]=-1
+	hits[2]=4
+	hits[3]=4
+	for j in 0..<4:
+		hits[j+4]=layers[j]
+		runs[j]=layers[j]
+	runs[4]=1
+	runs[5]=2
+	runs[6]=1
+	runs[7]=1
+	var a: u32=0
+	var b: u32=0
+	var d: u32=0
+	if kind>0: a=8
+	if kind>=2: b=8
+	if kind==3: d=4
+	let layer=layers.as_slice().take(d)
+	let rects=hits.as_slice().take(a)
+	let links=runs.as_slice().take(b)
+	if term_pointer_hit_test(layer:,runs: links,hits: rects,c:,r:)!=hit: return false
+	if term_pointer_scroller_at(layer:,rects:,c:,r:)!=s: return false
+	return term_pointer_primary_scroller(a/4)==first
+
+pub fn test_term_bad_planes() -> bool:
+	var buf: FixedArray[i32,5]=fixed_new()
+	let bad=buf.as_slice()
+	let empty=bad.take(0)
+	if term_pointer_hit_test(layer: bad,runs: empty,hits: empty,c: 0,r: 0)!=0xffffffff: return false
+	if term_pointer_hit_test(layer: empty,runs: bad,hits: empty,c: 0,r: 0)!=0xffffffff: return false
+	if term_pointer_hit_test(layer: empty,runs: empty,hits: bad,c: 0,r: 0)!=0xffffffff: return false
+	if term_pointer_scroller_at(layer: bad,rects: empty,c: 0,r: 0)!=0xffffffff: return false
+	return term_pointer_scroller_at(layer: empty,rects: bad,c: 0,r: 0)==0xffffffff
+
+fn term_check_snap(a,b: u32,x,y,w,h: i32) -> bool:
+	var buf: FixedArray[i32,4]=fixed_new()
+	let v=f32_from_bits(a)
+	let e=f32_from_bits(b)
+	if not term_paint_snap_rect(x: v,y: v,w: e,h: e,edit dst: buf.as_mut_slice()): return false
+	return buf[0]==x and buf[1]==y and buf[2]==w and buf[3]==h
+
+pub fn test_term_snap_short() -> bool:
+	var buf: FixedArray[i32,3]=fixed_new()
+	return not term_paint_snap_rect(x: 1.0,y: 1.0,w: 1.0,h: 1.0,edit dst: buf.as_mut_slice())
+
+pub fn test_term_bad_url() -> bool:
+	return not term_grid_link_valid(b"\xff")
+fn term_check_wrap(text,offsets,widths: Slice[u8],limit: u32,wrap,pre: bool,answer: Slice[u8]) -> bool:
+	facets fuel
+	var ends: FixedArray[u32,32]=fixed_new()
+	var dst: FixedArray[u32,96]=fixed_new()
+	if term_measure_boundaries(text:,paragraph: true,edit ends: ends.as_mut_slice())!=offsets.len: return false
+	for i in 0..<offsets.len:
+		if ends[i]!=as_u32(offsets[i]): return false
+	let n=term_measure_rows(text:,ends: ends.as_slice().take(offsets.len),widths:,max_cols: limit,wrap:,preserve: pre,edit dst: dst.as_mut_slice())
+	if n!=answer.len/3: return false
+	for j in 0..<answer.len:
+		if dst[j]!=as_u32(answer[j]): return false
+	return true
+
+pub fn test_term_bad_wrap() -> bool:
+	facets fuel
+	var ends: FixedArray[u32,1]=fixed_new()
+	var dst: FixedArray[u32,2]=fixed_new()
+	if term_measure_rows(text: b"a",ends: ends.as_slice(),widths: b"\x01",max_cols: 2,wrap: true,preserve: true,edit dst: dst.as_mut_slice())!=0xffffffff: return false
+	ends[0]=1
+	if term_measure_rows(text: b"\xc3\xa9",ends: ends.as_slice(),widths: b"\x01",max_cols: 2,wrap: true,preserve: true,edit dst: dst.as_mut_slice())!=0xffffffff: return false
+	if term_measure_rows(text: b"a",ends: ends.as_slice(),widths: b"\x05",max_cols: 2,wrap: true,preserve: true,edit dst: dst.as_mut_slice())!=0xffffffff: return false
+	return term_measure_rows(text: b"a",ends: ends.as_slice(),widths: b"\x01",max_cols: 2,wrap: true,preserve: true,edit dst: dst.as_mut_slice())==0xfffffffe
+
+fn term_check_sgr(before,after: u64,depth: u32,expected: Slice[u8]) -> bool:
+	var dst: FixedArray[u8,64]=fixed_new()
+	let n=term_grid_sgr(before:,after:,depth:,edit dst: dst.as_mut_slice())
+	return n==expected.len and dst.as_slice().eq_at(0,expected)
+
+pub fn test_term_bad_metrics() -> bool:
+	var dims: FixedArray[f32,3]=fixed_new()
+	var t: FixedArray[u32,6]=fixed_new()
+	t[2]=7
+	t[5]=2
+	if term_measure_metrics(triples: t.as_slice().take(5),edit dims: dims.as_mut_slice()): return false
+	if not term_measure_metrics(triples: t.as_slice(),edit dims: dims.as_mut_slice()): return false
+	if f32_to_f64(dims[0])!=56.0 or f32_to_f64(dims[1])!=32.0 or f32_to_f64(dims[2])!=16.0: return false
+	return term_measure_cluster_cols(b"\xff")==0xffffffff
+
+fn term_check_fit(w,h: i32,sw,sh,fit,cw,ch: u32,answer: Slice[u8]) -> bool:
+	var r: FixedArray[i32,4]=fixed_new()
+	var s: FixedArray[f64,4]=fixed_new()
+	if not term_raster_fit(x: -1,y: 2,w:,h:,sw:,sh:,fit:,cw:,ch:,edit rect: r.as_mut_slice(),edit src: s.as_mut_slice()): return false
+	for i in 0..<4:
+		if as_u32(r[i])!=answer.read_u32_le(4*i): return false
+		if f64_to_bits(s[i])!=answer.read_u64_le(16+8*i): return false
+	return true
+
+pub fn test_term_bad_fit() -> bool:
+	var r: FixedArray[i32,4]=fixed_new()
+	var s: FixedArray[f64,4]=fixed_new()
+	if term_raster_fit(x: 0,y: 0,w: 1,h: 1,sw: 1,sh: 1,fit: 3,cw: 1,ch: 1,edit rect: r.as_mut_slice().take_mut(3),edit src: s.as_mut_slice()): return false
+	if term_raster_fit(x: 0,y: 0,w: 1,h: 1,sw: 1,sh: 1,fit: 3,cw: 1,ch: 1,edit rect: r.as_mut_slice(),edit src: s.as_mut_slice().take_mut(3)): return false
+	if term_raster_fit(x: 0,y: 0,w: 1,h: 1,sw: 0,sh: 1,fit: 3,cw: 1,ch: 1,edit rect: r.as_mut_slice(),edit src: s.as_mut_slice()): return false
+	if term_raster_fit(x: 0,y: 0,w: 1,h: 1,sw: 1,sh: 0,fit: 3,cw: 1,ch: 1,edit rect: r.as_mut_slice(),edit src: s.as_mut_slice()): return false
+	if term_raster_fit(x: 0,y: 0,w: 1,h: 1,sw: 1,sh: 1,fit: 0,cw: 1,ch: 1,edit rect: r.as_mut_slice(),edit src: s.as_mut_slice()): return false
+	if term_raster_fit(x: 0,y: 0,w: 1,h: 1,sw: 1,sh: 1,fit: 4,cw: 1,ch: 1,edit rect: r.as_mut_slice(),edit src: s.as_mut_slice()): return false
+	if term_raster_fit(x: 0,y: 0,w: 0,h: 1,sw: 1,sh: 1,fit: 3,cw: 0,ch: 0,edit rect: r.as_mut_slice(),edit src: s.as_mut_slice()): return false
+	return not term_raster_fit(x: 0,y: 0,w: 1,h: 0,sw: 1,sh: 1,fit: 2,cw: 0,ch: 0,edit rect: r.as_mut_slice(),edit src: s.as_mut_slice())
+
+fn term_check_screen(mode,w,h: u32,data,prev: Slice[u8],prior: bool,at: u32,expected: Slice[u8]) -> bool:
+	facets fuel
+	var dst: FixedArray[u8,2400]=fixed_new()
+	let r=term_grid_render(mode:,cols: w,rows: h,depth: 24,data:,prev:,prior:,cursor: true,cx: 2,cy: 1,edit dst: dst.as_mut_slice())
+	return as_u32(r>>32)==at and as_u32(r)==expected.len and dst.as_slice().eq_at(0,expected)
+
+pub fn test_term_bad_screen() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,512]=fixed_new()
+	if term_grid_render(mode: 5,cols: 0,rows: 0,depth: 24,data: b"",prev: b"",prior: false,cursor: false,cx: 0,cy: 0,edit dst: dst.as_mut_slice())!=0xffffffffffffffff: return false
+	if term_grid_render(mode: 2,cols: 1,rows: 1,depth: 24,data: b"bad",prev: b"",prior: false,cursor: false,cx: 0,cy: 0,edit dst: dst.as_mut_slice())!=0xffffffffffffffff: return false
+	return term_grid_render(mode: 2,cols: 0,rows: 20,depth: 24,data: b"",prev: b"",prior: false,cursor: false,cx: 0,cy: 0,edit dst: dst.as_mut_slice())==0xffffffffffffffff
+
+fn term_check_field(text,offsets,widths: Slice[u8],limit: u32,multi,secure: bool,answer: Slice[u8]) -> bool:
+	facets fuel
+	var ends: FixedArray[u32,16]=fixed_new()
+	var cells: FixedArray[u32,68]=fixed_new()
+	var stops: FixedArray[i32,34]=fixed_new()
+	if term_measure_boundaries(text:,paragraph: false,edit ends: ends.as_mut_slice())!=offsets.len: return false
+	for i in 0..<offsets.len:
+		if ends[i]!=as_u32(offsets[i]): return false
+	if not term_paint_field(text:,ends: ends.as_slice().take(offsets.len),widths:,limit:,multi:,secure:,edit cells: cells.as_mut_slice()): return false
+	let n=offsets.len+1
+	if answer.len!=6*n: return false
+	for i in 0..<n:
+		for j in 0..<4:
+			if cells[4*i+j]!=as_u32(answer[6*i+j]): return false
+		stops[i*2]=as_i32(cells[i*4])
+		stops[i*2+1]=as_i32(cells[i*4+1])
+	let view=stops.as_slice().take(n*2)
+	for i in 0..<n:
+		if term_paint_vertical(stops: view,pos: i,up: true)!=as_u32(answer[6*i+4]): return false
+		if term_paint_vertical(stops: view,pos: i,up: false)!=as_u32(answer[6*i+5]): return false
+	return true
+
+pub fn test_term_bad_field() -> bool:
+	facets fuel
+	var ends: FixedArray[u32,1]=fixed_new()
+	var cells: FixedArray[u32,8]=fixed_new()
+	var short: FixedArray[u32,7]=fixed_new()
+	ends[0]=1
+	if term_paint_field(text: b"a",ends: ends.as_slice(),widths: b"\x01\x01",limit: 1,multi: true,secure: false,edit cells: cells.as_mut_slice()): return false
+	if term_paint_field(text: b"a",ends: ends.as_slice(),widths: b"\x01",limit: 1,multi: true,secure: false,edit cells: short.as_mut_slice()): return false
+	return not term_paint_field(text: b"\xc3\xa9",ends: ends.as_slice(),widths: b"\x01",limit: 1,multi: true,secure: true,edit cells: cells.as_mut_slice())
+
+pub fn test_term_measure_edges() -> bool:
+	facets fuel
+	var ends: FixedArray[u32,12]=fixed_new()
+	var words: FixedArray[u32,12]=fixed_new()
+	if term_measure_boundaries(text: b"x",paragraph: false,edit ends: ends.as_mut_slice().take_mut(0))!=0xfffffffe: return false
+	if term_measure_boundaries(text: b"\x0d\x0a",paragraph: false,edit ends: ends.as_mut_slice())!=1: return false
+	if term_measure_boundaries(text: b"a\x0a\x0db",paragraph: false,edit ends: ends.as_mut_slice())!=4: return false
+	if term_measure_boundaries(text: b"\xe1\x86\xa8\xe1\x86\xa8",paragraph: false,edit ends: ends.as_mut_slice())!=1: return false
+	if term_measure_boundaries(text: b"\xea\xb0\x81\xe1\x86\xa8",paragraph: false,edit ends: ends.as_mut_slice())!=1: return false
+	if term_measure_boundaries(text: b"a\xe1\x86\xa8",paragraph: false,edit ends: ends.as_mut_slice())!=2: return false
+	if term_measure_boundaries(text: b"\xcc\x81\xe2\x80\x8d\xf0\x9f\x92\xbb",paragraph: false,edit ends: ends.as_mut_slice())!=2: return false
+	if term_measure_boundaries(text: b"\xcc\x81\xe0\xa4\x95",paragraph: false,edit ends: ends.as_mut_slice())!=2: return false
+	if term_measure_boundaries(text: b"\xf0\x9f\x92\xbb\xf0\x9f\x92\xbb",paragraph: false,edit ends: ends.as_mut_slice())!=2: return false
+	if term_measure_boundaries(text: b"a\xe2\x80\x8d\xf0\x9f\x92\xbb",paragraph: false,edit ends: ends.as_mut_slice())!=2: return false
+	ends[0]=1
+	if term_measure_rows(text: b"ab",ends: ends.as_slice().take(1),widths: b"\x01",max_cols: 1,wrap: true,preserve: false,edit dst: words.as_mut_slice())!=0xffffffff: return false
+	ends[0]=1
+	ends[1]=1
+	if term_measure_rows(text: b"a",ends: ends.as_slice().take(2),widths: b"\x01\x01",max_cols: 1,wrap: true,preserve: false,edit dst: words.as_mut_slice())!=0xffffffff: return false
+	ends[0]=2
+	ends[1]=1
+	if term_measure_rows(text: b"a",ends: ends.as_slice().take(2),widths: b"\x01\x01",max_cols: 1,wrap: true,preserve: false,edit dst: words.as_mut_slice())!=0xffffffff: return false
+	var sizes: FixedArray[u64,3]=fixed_new()
+	sizes[0]=2
+	sizes[1]=4
+	sizes[2]=1
+	if term_measure_line(sizes.as_slice().take(2))!=6: return false
+	if term_measure_glyph(b"\x09")!=260 or term_measure_glyph(b"a")!=1: return false
+	if term_measure_natural(b"\xc3")!=0xffffffffffffffff: return false
+	return term_measure_natural(b"\x80")==0xffffffffffffffff
+
+pub fn test_term_grid_store() -> bool:
+	facets fuel
+	var flags: FixedArray[u8,5]=fixed_new()
+	if term_grid_assign(edit row: flags.as_mut_slice(),start: 1,end: 4,wide: true,empty: false)!=4294967300: return false
+	if term_grid_assign(edit row: flags.as_mut_slice(),start: 2,end: 3,wide: false,empty: false)!=4294967300: return false
+	if flags[2]!=0 or flags[3]!=0: return false
+	if term_grid_blit(src: b"\x00\x01\x01",edit dst: flags.as_mut_slice().take_mut(2))!=1: return false
+	flags[1]=1
+	if term_grid_blit(src: b"\x00",edit dst: flags.as_mut_slice())!=2: return false
+	var ends: FixedArray[u32,2]=fixed_new()
+	ends[0]=2
+	ends[1]=4
+	if term_grid_intern(url: b"/b",data: b"/a/b",ends: ends.as_slice())!=2: return false
+	return term_grid_intern(url: b"/c",data: b"/a/b",ends: ends.as_slice())==4294967299
+
+pub fn test_term_scalars() -> bool:
+	facets fuel
+	if term_raster_scalar(0xe9)!=0x10000e9: return false
+	if term_raster_scalar(0xd800)!=0 or term_raster_scalar(0x110000)!=0: return false
+	if term_raster_scalar(0x9f)!=0x1000020 or term_raster_scalar(0x301)!=0x1000020: return false
+	if term_raster_scalar(0x2500)!=0x1002500 or term_raster_scalar(0x1fb00)!=0x101fb00: return false
+	if term_raster_scalar(0x25fd)!=0x10025fd or term_raster_scalar(0x25fe)!=0x10025fe: return false
+	if term_raster_scalar(0x2800)!=0x1002800 or term_raster_scalar(0x1fbff)!=0x101fbff: return false
+	return term_raster_scalar(0x754c)==0x200754c
+
+pub fn test_term_insets() -> bool:
+	var r: FixedArray[i32,4]=fixed_new()
+	r[2]=3
+	r[3]=1
+	if not term_paint_inner(edit rect: r.as_mut_slice(),top: 1.0,right: 0.0,bottom: 1.0,left: 0.2): return false
+	if r[0]!=1 or r[1]!=1 or r[2]!=2 or r[3]!=0: return false
+	if term_paint_color(light: 255,dark: 0xff00,night: true)!=0x1000000: return false
+	return term_paint_color(light: 0xff00ff,dark: 0,night: true)==0xff00

@@ -5,6 +5,8 @@ fn gs_run_hash(words, own: Slice[u64], split, primary: bool) -> u64:
 	while at<end:
 		let run=gs_dense_next(words:, start: at)
 		if run.count==0: break
+		if run.first<at or run.first>=end: return 18446744073709551615
+		if run.count>end-run.first: return 18446744073709551615
 		at=run.first
 		let last=at+run.count
 		while at<last:
@@ -15,13 +17,22 @@ fn gs_run_hash(words, own: Slice[u64], split, primary: bool) -> u64:
 				let piece=gs_dense_piece(own:, start: at, count: n)
 				n=piece.count
 				source=as_u64(piece.first)
-			if n==0: return 18446744073709551615
+			if n==0 or n>last-at: return 18446744073709551615
 			let code=(as_u64(at)<<11)|(as_u64(n)<<1)|source
 			hash=(hash*%1048583)+%code
 			at+=n
 	return hash
 
 fn gs_replay_query(data: Slice[u8]) -> bool:
+	// All ten terms use just the fallback. Ignore every primary word.
+	var all: FixedArray[u64, 20]=fixed_new()
+	for i in 0..<10:
+		all[2*i]=1
+		all[2*i+1]=2
+	var tally: FixedArray[u64, 2]=fixed_new()
+	let matched=gs_query_matching(pairs: all.as_slice(), supplied: 699050, excluded: 0, drop_high: false, inspect: false, edit work: tally.as_mut_slice())
+	if matched!=2 or tally.at(0)!=10 or tally.at(1)!=1: return false
+	if gs_query_covers(own: all.as_slice().take(1), fallback: all.as_slice().take(0)): return false
 	let count=data.len/304
 	for i in 0..<count:
 		let at=i*304
@@ -61,6 +72,18 @@ fn gs_replay_query(data: Slice[u8]) -> bool:
 	return true
 
 fn gs_replay_dense(data: Slice[u8]) -> bool:
+	// Adjacent fallback and primary runs crossing a word boundary.
+	var mask: FixedArray[u64, 8]=fixed_new()
+	mask[2]=18446744073709551612
+	mask[3]=3
+	let gap=gs_dense_piece(own: mask.as_slice(), start: 63, count: 449)
+	if gap.first!=0 or gap.count!=67: return false
+	let run=gs_dense_piece(own: mask.as_slice(), start: 130, count: 382)
+	if run.first!=1 or run.count!=64: return false
+	let clip=gs_dense_piece(own: mask.as_slice(), start: 192, count: 1)
+	if clip.first!=1 or clip.count!=1: return false
+	let tail=gs_dense_piece(own: mask.as_slice(), start: 194, count: 318)
+	if tail.first!=0 or tail.count!=318: return false
 	let count=data.len/208
 	for i in 0..<count:
 		let at=i*208
@@ -84,6 +107,11 @@ fn gs_replay_permute(data: Slice[u8]) -> bool:
 		let seed=data.read_u64_le(at+8)
 		let a=data.read_u32_le(at+16)
 		let b=data.read_u32_le(at+24)
+		// Consecutive samples from one Rust walk may straddle pages.
+		if at>=32 and data.read_u32_le(at-32)==shift and data.read_u64_le(at-24)==seed:
+			let prior=data.read_u32_le(at-8)
+			if gs_query_compare(seed:, shift:, a: prior, b: a)!=0: return false
+			if gs_query_compare(seed:, shift:, a:, b: prior)!=2: return false
 		if gs_query_compare(seed:, shift:, a:, b:)!=0: return false
 		if gs_query_compare(seed:, shift:, a: b, b: a)!=2: return false
 		if gs_query_compare(seed:, shift:, a:, b: a)!=1: return false

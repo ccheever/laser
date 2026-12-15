@@ -1,0 +1,115 @@
+"""Group checks use stock examples and the same Cargo overlay as the root."""
+import runpy,hashlib,re,shutil,csv,os,json
+from pathlib import Path
+import contextlib
+
+@contextlib.contextmanager
+def reference(dest):
+    with contextlib.ExitStack() as stack:
+        for group in entries():
+            if (group/"maths.py").exists():
+                stack.enter_context(runpy.run_path(str(group/"maths.py"))["reference"](dest))
+        yield
+
+def entries():
+    with open("GROUPS.tsv") as f:
+        for row in csv.DictReader(f,delimiter="\t"):
+            folder=Path(row["group"])/"oracle"
+            if (folder/"run.py").is_file(): yield folder
+
+def install(dest,integrated=False):
+    root=dest/"kernel/style"
+    for folder in entries():
+        if integrated:
+            runpy.run_path(str(folder/"overlay.py"))["apply"](dest)
+        if (folder/"access.rs").exists():
+            with (root/"src/style.rs").open("a") as out:
+                out.write("\n"+(folder/"access.rs").read_text())
+        if (folder/"reference.inc").exists():
+            shutil.copy(folder/"reference.inc",root/"examples"/(folder.parent.name+"_reference.inc"))
+        if (folder/"cases.txt").exists():
+            shutil.copy(folder/"cases.txt",root/"examples"/(folder.parent.name+"_cases.inc"))
+        shutil.copy(folder/"examples.rs", root/"examples"/(folder.parent.name+".rs"))
+
+def compare(cargo,folder,stage,env=None):
+    tests={}
+    for group in entries():
+        name=group.parent.name
+        result=cargo(folder,"run","-p","exact-kernel-style","--example",name,env=env)
+        if folder=="stock" and (group/"maths.py").exists():
+            metrics=runpy.run_path(str(group/"maths.py"))["metrics"]
+            result,raw=result.split("platform ")
+            stage.setdefault("platform",{})[name]=[metrics(r) for r in raw.split("|")]
+        ref=(group/"vectors.txt").read_text()
+        if result!=ref:
+            for i,(one,two) in enumerate(zip(result.splitlines(),ref.splitlines())):
+                if one!=two:raise AssertionError((name,i,one,two))
+            raise AssertionError((name,len(result),len(ref)))
+        stage.setdefault("group_vectors",{})[name]=dict(count=len(result.splitlines()),sha256=hashlib.sha256(result.encode()).hexdigest())
+        tests[name]=runpy.run_path(str(group/"run.py"))["tests"]()
+    return tests
+
+def generated(cargo,stock,stage,env):
+    ex=stock/"kernel/style/examples"
+    shutil.copy("oracle/grammar.rs",ex)
+    text=(stock/"kernel/style/src/style/viewport.rs").read_text()
+    (ex/"viewport.inc").write_text(text[text.index("pub(super) fn parse"):])
+    for group in entries():
+        if (group/"grammar.rs").exists():
+            shutil.copy(group/"grammar.rs",ex/(group.parent.name+".inc"))
+    try:
+        log=cargo("stock","run","-p","exact-kernel-style","--example","grammar",env=env)
+        match=re.fullmatch(r"compared (\d+) seed (\w+)\s*",log)
+        assert match and int(match[1])>=1000000,log
+        stage["generated_inputs"]=dict(per_entry=int(match[1]),seed=match[2],
+            entries="pixel viewport ratio fallback safe_area env cell local_region edge region title_bar segment env_named env_decode cells_of".split())
+        print(log.strip(),flush=True)
+        shutil.copy("oracle/schema_stress.rs",ex)
+        shutil.copy("oracle/adapter/raw.rs",ex/"candidate.inc")
+        log=cargo("stock","run","-p","exact-kernel-style","--example","schema_stress",env=env)
+        accepted,rejected=map(int,log.split())
+        assert accepted and rejected and accepted+rejected>=1000000
+        stage["generated_schemas"]=dict(accepted=accepted,refused=rejected,seed="261215")
+        print("schema",accepted,rejected,flush=True)
+        for group in entries():
+            if (group/"generated.py").exists():
+                runpy.run_path(str(group/"generated.py"))["generated"](cargo,ex,stage,env)
+            if (group/"maths.py").exists():
+                runpy.run_path(str(group/"maths.py"))["generated"](cargo,ex,stage,env)
+    finally:
+        # Plain stock tests must not require the candidate library.
+        (ex/"grammar.rs").unlink(missing_ok=True)
+        (ex/"schema_stress.rs").unlink(missing_ok=True)
+
+def refuse(jobs,run,laser,arms):
+    """Run independent negative tests only after their positive controls."""
+    def check(item):
+        name,path=item
+        response=run(laser,"test",path,"--json",rejected=True)
+        assert response.strip(), f"no test results for {path.name}"
+        result=json.loads(response)
+        assert result["failed"]>0 and result["arms"]==arms and not result["ok"],name
+        return name
+    assert len({path for name,path in jobs})==len(jobs) and jobs
+    count=int(os.environ.get("KS_FAULT_JOBS","1"))
+    assert count in (1,2)
+    if count==1:
+        return list(map(check,jobs))
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(max_workers=count) as pool:
+        return list(pool.map(check,jobs))
+
+def mutation_pass(directory,body,fixture,run,laser,arms,work):
+    jobs=[]
+    original=work/"group_control.lsrk"
+    original.write_text(body+"\n"+fixture)
+    control=json.loads(run(laser,"test",original,"--json"))
+    assert control["ok"] and control["arms"]==arms and control["passed"]>0
+    with (directory/"mutations.tsv").open() as inp:
+        for name,a,b in csv.reader(inp,delimiter="\t"):
+            assert body.count(a)==1 and a!=b,(name,body.count(a))
+            mutant=work/("fault_"+name+".lsrk")
+            mutant.write_text(body.replace(a,b)+"\n"+fixture)
+            jobs.append((name,mutant))
+    results=refuse(jobs,run,laser,arms)
+    return dict(tests=control["passed"],arms=control["arms"],refused=results)

@@ -1,0 +1,223 @@
+{
+  "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "rungs": {
+    "1": {
+      "native64": {
+        "approved": 144,
+        "residual": 54,
+        "commands": [
+          "laser verify development.lsrk --target=native64 --lean --json",
+          "laser build development.lsrk --target=native64 --lean --release --emit-abi . --static-lib libeod.a"
+        ]
+      },
+      "wasm32": {
+        "approved": 144,
+        "residual": 54,
+        "commands": [
+          "laser verify development.lsrk --target=wasm32 --lean --json",
+          "laser build development.lsrk --target=wasm32 --lean --release -o development.wasm"
+        ]
+      }
+    },
+    "2": {
+      "commands": [
+        "cargo run --offline --locked -p exact-engine-origin-development --example eod",
+        "laser test replay.lsrk --target=native64 --json",
+        "laser build replay.lsrk --target=wasm32 --release --lean -o replay.wasm",
+        "node oracle/wasm.js replay.wasm",
+        "laser test mutant.lsrk --target=native64 --json"
+      ],
+      "tests": 59,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "wasm": 59,
+      "failed_tests_by_mutation": {
+        "length": 16,
+        "contents": 20,
+        "admission": 5,
+        "selection": 5,
+        "selected": 6,
+        "directory": 10,
+        "viewport": 1,
+        "admitted_paging": 2,
+        "notebook": 1,
+        "session": 3,
+        "mapped": 8,
+        "accounts": 8,
+        "authored_accounts": 3,
+        "ordinary": 7,
+        "running": 4,
+        "source": 1,
+        "changed": 5,
+        "diagnostic": 1,
+        "table": 3,
+        "trace": 3,
+        "capacity": 2,
+        "open_error": 3,
+        "trace_error": 5,
+        "remaining": 2,
+        "window_end": 3
+      },
+      "generated_comparisons": {
+        "commands": [
+          "rustc oracle/sweep.rs --edition=2021 -C opt-level=3 -L . -l static=eod -o sweep",
+          "./sweep"
+        ],
+        "seed": 2015034153,
+        "equal": 262144,
+        "changed": 786432,
+        "multi_window_matches": 768,
+        "pairs_per_entry": 1048576
+      },
+      "kmutate": {
+        "development.lsrk": {
+          "command": "kmutate development.lsrk --root . --max 1000 --jobs 2 --run ./check.sh replay --out $WORK/development.tsv",
+          "refused": 154
+        }
+      },
+      "oracle_rows": 59
+    }
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "source_sha256": "73bcd22f205ed056240bef545f504abf078e7b59a6a4e01545440382936b5148",
+  "vectors_sha256": "6333a1c234ecfd532a15c86161c68c6846f0f6fe63a05aef79b32a4a2c832fa4",
+  "integration_attempt": {
+    "stock": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-session",
+      "completed_native_calls": [],
+      "status": 101,
+      "binaries": 32,
+      "passed": 432,
+      "failed": 11,
+      "ignored": 73,
+      "failures": [
+        "every_session_id_is_produced_by_its_fixture",
+        "notes_cli",
+        "record_cli",
+        "seeded_a_nodes_mount_attributed_to_the_wrong_turn",
+        "seeded_a_why_answered_from_current_state",
+        "seeded_an_absent_node_explained_by_a_condition_that_is_true",
+        "state::tests::compiled_argument_tests::a_design_only_rebuild_stales_an_ambiguous_inner_badge",
+        "state::tests::compiled_argument_tests::a_shared_selection_refuses_ambiguous_outer_calls_and_rebinds_a_unique_inner_call",
+        "test_driver::tests::hostless_test_runs_type_and_request_assertions_on_notes",
+        "the_notes_walk_on_a_named_host_passes_as_it_does_on_the_engine",
+        "verifying_accepts_a_concrete_launcher_in_an_arc"
+      ],
+      "prepare": [
+        "cargo build --offline --locked -p exact-cli --bins",
+        "cargo test --offline --locked -p exact-session --no-run --message-format=json"
+      ],
+      "linked_archives": [],
+      "EXACT_SESSION_TEST_PREBUILT": 1,
+      "RUST_TEST_THREADS": 2,
+      "browser": "chrome-headless-shell"
+    },
+    "crate": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-engine-origin-development",
+      "completed_native_calls": [
+        "eo_for_admitted_plan",
+        "eod_compare",
+        "eod_compare_next",
+        "eod_compiled",
+        "eod_inner",
+        "eod_open_next",
+        "eod_style_trace",
+        "eod_text",
+        "eod_trace_next",
+        "eod_viewport"
+      ],
+      "status": 0,
+      "binaries": 3,
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0,
+      "failures": [],
+      "prepare": [
+        "cargo test --offline --locked -p exact-engine-origin-development --no-run --message-format=json"
+      ],
+      "linked_archives": [
+        {
+          "path": "$WORK/libeod.a",
+          "sha256": "34ae9e10cdb5794c1aaa0339555e1d129cc37fa27dc4b08ca27cbe979cd31f2f"
+        }
+      ]
+    },
+    "dependent": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-session",
+      "completed_native_calls": [
+        "eod_application_style_trace",
+        "eod_compare",
+        "eod_compare_next",
+        "eod_compiled_with_application",
+        "eod_inner",
+        "eod_open_next",
+        "eod_text",
+        "eod_trace_next",
+        "eod_viewport"
+      ],
+      "status": 101,
+      "binaries": 32,
+      "passed": 432,
+      "failed": 11,
+      "ignored": 73,
+      "failures": [
+        "every_session_id_is_produced_by_its_fixture",
+        "notes_cli",
+        "record_cli",
+        "seeded_a_nodes_mount_attributed_to_the_wrong_turn",
+        "seeded_a_why_answered_from_current_state",
+        "seeded_an_absent_node_explained_by_a_condition_that_is_true",
+        "state::tests::compiled_argument_tests::a_design_only_rebuild_stales_an_ambiguous_inner_badge",
+        "state::tests::compiled_argument_tests::a_shared_selection_refuses_ambiguous_outer_calls_and_rebinds_a_unique_inner_call",
+        "test_driver::tests::hostless_test_runs_type_and_request_assertions_on_notes",
+        "the_notes_walk_on_a_named_host_passes_as_it_does_on_the_engine",
+        "verifying_accepts_a_concrete_launcher_in_an_arc"
+      ],
+      "prepare": [
+        "cargo build --offline --locked -p exact-cli --bins",
+        "cargo test --offline --locked -p exact-session --no-run --message-format=json"
+      ],
+      "linked_archives": [
+        {
+          "path": "$WORK/libeod.a",
+          "sha256": "34ae9e10cdb5794c1aaa0339555e1d129cc37fa27dc4b08ca27cbe979cd31f2f"
+        }
+      ],
+      "EXACT_SESSION_TEST_PREBUILT": 1,
+      "RUST_TEST_THREADS": 2,
+      "browser": "chrome-headless-shell"
+    },
+    "oracle": {
+      "command": "cargo run --offline --locked -p exact-engine-origin-development --example eod",
+      "completed_native_calls": [
+        "eo_for_admitted_plan",
+        "eod_application_style_trace",
+        "eod_compare",
+        "eod_compare_next",
+        "eod_compiled",
+        "eod_compiled_selected",
+        "eod_compiled_with_application",
+        "eod_inner",
+        "eod_open_next",
+        "eod_style_trace",
+        "eod_text",
+        "eod_trace_next",
+        "eod_viewport"
+      ],
+      "matched_rows": 59
+    },
+    "same_session_failures": true,
+    "entry_bypasses_refused": [
+      "eod_compiled",
+      "eod_compiled_selected",
+      "eod_compiled_with_application",
+      "eod_style_trace",
+      "eod_application_style_trace"
+    ]
+  }
+}

@@ -37,8 +37,12 @@ impl State {
         let mut cfg = vec![];
         let mut add = |tag, s: &str| -> io::Result<()> {
             let p = cfg.len();
-            cfg.resize(p + s.len() + 5, 0);
-            if ffi::id_register(&mut cfg, p as u32, tag, s.as_bytes()).unwrap() == 0 {
+            let end = u32::try_from(p + s.len() + 5)
+                .map_err(|_| io::Error::other("configuration exceeds K slice limit"))?;
+            cfg.resize(end as usize, 0);
+            if ffi::id_register(&mut cfg, u32::try_from(p).unwrap(), tag, s.as_bytes()).unwrap()
+                == 0
+            {
                 return Err(io::Error::other("configure a known fixture account"));
             }
             Ok(())
@@ -59,7 +63,7 @@ impl State {
             .unwrap_or_default()
             .as_nanos()
             .try_into()
-            .unwrap_or(u64::MAX);
+            .map_err(|_| io::Error::other("code lifetime exceeds K clock range"))?;
         let access = config.access_ttl.unwrap_or_default().as_secs();
         let defaults =
             (config.code_ttl.is_none() as u32) | ((config.access_ttl.is_none() as u32) << 1);
@@ -82,7 +86,7 @@ impl State {
         f: FaultConfig,
         mode: u32,
     ) -> Answer {
-        let flags = ffi::id_faults(
+        let mut flags = ffi::id_faults(
             f.bits(),
             form.is_some(),
             f.token_status.is_some(),
@@ -90,13 +94,19 @@ impl State {
         )
         .unwrap()
             | mode;
+        if Instant::now()
+            .checked_add(Duration::from_secs(self.m[7]))
+            .is_none()
+        {
+            flags |= 1 << 13;
+        }
         let body = f.token_body.unwrap_or_default().as_bytes();
         let form = form.unwrap_or_default();
         let space = |which| {
-            usize::try_from(
+            u32::try_from(
                 ffi::id_space(&self.m, &self.cfg, method, target, form, body, which).unwrap(),
             )
-            .unwrap()
+            .expect("storage exceeds K slice limit") as usize
         };
         self.db.resize(space(0), 0);
         let mut data = vec![0; space(1)];
@@ -121,14 +131,20 @@ impl State {
             f.token_status.unwrap_or_default().as_bytes(),
             body,
             flags,
-            self.epoch.elapsed().as_nanos() as u64,
+            self.epoch.elapsed().as_nanos().try_into().unwrap(),
         )
         .unwrap();
+        if n == -4 {
+            panic!("overflow when adding duration to instant");
+        }
+        if n == -3 {
+            panic!("invalid status code slice");
+        }
         data.truncate(usize::try_from(n).unwrap());
         Answer {
             data,
-            code: self.m[15] as u32,
-            kind: self.m[16] as u32,
+            code: self.m[15].try_into().unwrap(),
+            kind: self.m[16].try_into().unwrap(),
             refresh: self.m[14] != 0,
         }
     }
@@ -144,7 +160,12 @@ impl State {
         }
         let mut rows = vec![];
         while !bytes.is_empty() {
-            let status = u64::from_le_bytes(bytes[..8].try_into().unwrap()) as u16;
+            let meta = u64::from_le_bytes(bytes[..8].try_into().unwrap());
+            let status = if kind == 4 {
+                u16::try_from(meta).unwrap()
+            } else {
+                0
+            };
             bytes = &bytes[8..];
             rows.push(Served {
                 status,
@@ -265,7 +286,10 @@ impl TestIdp {
                         ffi::id_write(reply.code, reply.kind, custom, &reply.data, &mut wire)
                             .unwrap();
                     if n > wire.len() as u64 {
-                        wire.resize(n as usize, 0);
+                        wire.resize(
+                            u32::try_from(n).expect("response exceeds K slice limit") as usize,
+                            0,
+                        );
                         n = ffi::id_write(reply.code, reply.kind, custom, &reply.data, &mut wire)
                             .unwrap();
                     }

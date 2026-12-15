@@ -1,9 +1,16 @@
 def lit(h):
     return 'b"'+''.join('\\x%02x'%b for b in bytes.fromhex(h))+'"'
 def replay(lines):
+    yield open("oracle/schema_test.lsrk").read()
+    yield open("oracle/codec_test.lsrk").read()
     for i,row in enumerate(lines):
-        op,*args=row.split(' ')
-        if op=='quote':
+        op,*args=row.split()
+        args=['' if arg=='.' else arg for arg in args]
+        if op=='limits':
+            yield f"""pub fn test_obs_limits() -> bool:
+	return OBS_PERSIST_LIMIT=={args[0]} and OBS_MAX_BYTES=={args[1]} and OBS_MAX_VALUES=={args[2]}
+"""
+        elif op=='quote':
             a,b=args
             yield f"""pub fn test_obs_{i}() -> bool:
 	var dst: FixedArray[u8, 256]=fixed_new()
@@ -36,10 +43,12 @@ def replay(lines):
             elif op=='schema':
                 t,f,q,b,h=args
                 emit('var buf: FixedArray[u8,2048]=fixed_new()')
-                emit('var memo: FixedArray[u8,1024]=fixed_new()')
+                emit('var memo: FixedArray[u8,4096]=fixed_new()')
                 emit(f'let n=obs_schema(types: {words("ty",t)}, fields: {words("fld",f)}, slots: {words("slots",q)}, names: {lit(b)}, edit buf: buf.as_mut_slice(), edit memo: memo.as_mut_slice(), edit dst: dst.as_mut_slice())')
-                emit('if n!=1: return false')
-                check(h)
+                if h=='-': emit('return n==2')
+                else:
+                    emit('if n!=1: return false')
+                    check(h)
             elif op=='read':
                 t,obs,s,at,r,h=args
                 emit('var rows: FixedArray[u32,256]=fixed_new()')
@@ -48,7 +57,14 @@ def replay(lines):
                 emit(f'if n!={len(r)//8} or meta[0]!={at}: return false')
                 if r:
                     emit(f'let expected={lit(r)}')
-                    emit('for j in 0..<n:\n\t\tif rows[j]!=expected.read_u32_le(4*j): return false')
+                    emit("""for j in 0..<n:
+		if j%3==0:
+			if expected.read_u32_le(4*j)==0 and expected.read_u64_le(4*j+4)==0x7ff8000000000000:
+				let bits=(as_u64(rows[j+2])<<32)|as_u64(rows[j+1])
+				if (bits&0x7fffffffffffffff)<=0x7ff0000000000000: return false
+				rows[j+1]=0
+				rows[j+2]=0x7ff80000
+		if rows[j]!=expected.read_u32_le(4*j): return false""")
                 check(h)
             elif op=='write':
                 r,b,h=args

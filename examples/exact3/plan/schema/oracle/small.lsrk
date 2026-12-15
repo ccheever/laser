@@ -1,0 +1,125 @@
+// Exercise the generator itself under all three engines with a short schema.
+// Full fixture outputs are compiled by the integration and projection tests.
+pub fn test_plan_schema_generation() -> bool:
+	facets no_gc, fuel
+	let input=b"{\"formatVersion\":7,\"tables\":[{\"name\":\"nodes\",\"fields\":[{\"name\":\"name\",\"codec\":\"str\"}]},{\"name\":\"bindings\",\"fields\":[{\"name\":\"id\",\"codec\":\"u16\"}]},{\"name\":\"list_maxima\",\"format_extension\":true,\"fields\":[{\"name\":\"maximum\",\"codec\":\"u32\"}]}],\"enums\":{\"Kind\":[\"one\",\"two\"]},\"opcodes\":[{\"name\":\"Fetch\",\"operands\":[\"idx:nodes\"]}],\"stdlib\":[{\"name\":\"get\",\"params\":[\"number\"],\"optional\":[\"Number.MAX_VALUE\"],\"returns\":\"string\",\"locale\":true}]}"
+	var tape: FixedArray[u32,1024]=fixed_new()
+	var clean: FixedArray[u8,1024]=fixed_new()
+	var tmp: FixedArray[u8,1024]=fixed_new()
+	var dst: FixedArray[u8,32000]=fixed_new()
+	for i in 0..<3:
+		let n=plan_schema_generate(input:, mode: i, edit ends: tape.as_mut_slice(), edit canonical: clean.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit dst: dst.as_mut_slice())
+		if n<=0: return false
+		let data=dst.as_slice().take(as_u32(n))
+		if i==0:
+			if base_find(s: data, needle: b"PLAN_LAYOUT_BINDINGS: Slice[u8]=b\"2\"", start: 0)<0: return false
+			if base_find(s: data, needle: b"plan_list_maxima_read", start: 0)<0: return false
+		if i==1:
+			if base_find(s: data, needle: b"Operand::Idx(\"nodes\")", start: 0)<0: return false
+			if base_find(s: data, needle: b"StdlibDefault::Number(f64::MAX)", start: 0)<0: return false
+			if base_find(s: data, needle: b"Self::Two", start: 0)<0: return false
+		if i==2:
+			if base_find(s: data, needle: b"plan_schema_optional_mask() -> PlanMask:\x0a\x09return PlanMask(low: 4, high: 0)", start: 0)<0: return false
+	return true
+
+pub fn test_plan_schema_limits() -> bool:
+	facets no_gc, fuel
+	if plan_schema_wire(value: 255, count: 255)!=PLAN_NONE: return false
+	if plan_schema_span(start: PLAN_NONE, len: 2, limit: PLAN_NONE)!=0xffffffffffffffff: return false
+	if plan_schema_span(start: 4, len: 5, limit: 9)!=0x900000004: return false
+	let names=b"Fetch\x00Get\x00"
+	if plan_schema_vocabulary(names:, query: b"Get", wire: 0, by_name: true)!=1: return false
+	if plan_schema_vocabulary(names:, query: b"Ge", wire: 0, by_name: true)!=0xffffffffffffffff: return false
+	if plan_schema_vocabulary(names:, query: b"", wire: 1, by_name: false)!=0x900000006: return false
+	if plan_schema_call(params: 3, defaults: 2, given: 2, localized: true, mode: 2)!=1: return false
+	if plan_schema_call(params: 3, defaults: 2, given: 0, localized: true, mode: 0)!=4: return false
+	if plan_schema_call(params: 3, defaults: 2, given: 0, localized: true, mode: 1)!=1: return false
+	return plan_schema_bit(mask: b"01", wire: 1) and not plan_schema_bit(mask: b"01", wire: 2)
+
+pub fn test_plan_schema_pascal() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,16]=fixed_new()
+	let text=b"\xc3\x9f_test-more"
+	let n=plan_schema_pascal(text:, edit dst: dst.as_mut_slice())
+	if n!=10 or base_compare(a: dst.as_slice().take(10), b: b"SSTestMore")!=0: return false
+	return plan_schema_pascal(text:, edit dst: dst.as_mut_slice().take_mut(9))==-1
+
+fn plan_schema_status(input: Slice[u8], mode: u32) -> i64:
+	facets no_gc, fuel
+	var tape: FixedArray[u32,2048]=fixed_new()
+	var clean: FixedArray[u8,2048]=fixed_new()
+	var tmp: FixedArray[u8,2048]=fixed_new()
+	var dst: FixedArray[u8,1]=fixed_new()
+	return plan_schema_generate(input:, mode:, edit ends: tape.as_mut_slice(), edit canonical: clean.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit dst: dst.as_mut_slice())
+
+pub fn test_plan_schema_runtime_boundaries() -> bool:
+	facets no_gc, fuel
+	if plan_schema_wire(value: 0, count: 1)!=0 or plan_schema_wire(value: 2, count: 1)!=PLAN_NONE: return false
+	if plan_schema_span(start: 1, len: 0, limit: 0)!=0xffffffffffffffff: return false
+	if plan_schema_span(start: 1, len: 0, limit: 1)!=0x100000001: return false
+	if plan_schema_vocabulary(names: b"a\x00b\x00", query: b"", wire: 2, by_name: false)!=0xffffffffffffffff: return false
+	if plan_schema_vocabulary(names: b"a\x00b\x00", query: b"b", wire: 7, by_name: true)!=1: return false
+	if plan_schema_vocabulary(names: b"a\x00b\x00", query: b"a", wire: 1, by_name: false)!=0x300000002: return false
+	if plan_schema_call(params: 2, defaults: 3, given: 1, localized: true, mode: 1)!=PLAN_NONE: return false
+	if plan_schema_call(params: 2, defaults: 2, given: 1, localized: false, mode: 3)!=PLAN_NONE: return false
+	if plan_schema_call(params: PLAN_NONE, defaults: 0, given: 0, localized: true, mode: 0)!=PLAN_NONE: return false
+	if plan_schema_call(params: 2, defaults: 2, given: 0, localized: false, mode: 0)!=2: return false
+	if plan_schema_call(params: 2, defaults: 1, given: 0, localized: false, mode: 2)!=0: return false
+	if plan_schema_call(params: 2, defaults: 1, given: 1, localized: true, mode: 2)!=0: return false
+	if plan_schema_call(params: 2, defaults: 1, given: 2, localized: true, mode: 2)!=1: return false
+	if plan_schema_call(params: 2, defaults: 1, given: 3, localized: true, mode: 2)!=1: return false
+	return not plan_schema_bit(mask: b"01", wire: 0) and not plan_schema_bit(mask: b"", wire: 0)
+
+pub fn test_plan_schema_tags() -> bool:
+	facets no_gc, fuel
+	let widths=b"\x00\x01\x02\x04\x08\x04\x01\x04\x04\x08\x08\x08\x01\x04\x00\x00"
+	for i in 0..<widths.len:
+		if plan_schema_width(i)!=as_u32(widths[i]): return false
+	if plan_schema_row_width(b"\x01\x02\x03\x0a")!=15: return false
+	if plan_schema_icon_path(table: b"icon", field: b"path") or plan_schema_icon_path(table: b"icons", field: b"other"): return false
+	if not plan_schema_icon_path(table: b"icons", field: b"path"): return false
+	if plan_schema_codec(b"")!=0: return false
+	if plan_schema_codec(b"u8")!=1: return false
+	if plan_schema_codec(b"u16")!=2: return false
+	if plan_schema_codec(b"u32")!=3: return false
+	if plan_schema_codec(b"f64")!=4: return false
+	if plan_schema_codec(b"str")!=5: return false
+	if plan_schema_codec(b"enum:")!=6: return false
+	if plan_schema_codec(b"idx:")!=7: return false
+	if plan_schema_codec(b"opt:")!=8: return false
+	if plan_schema_codec(b"range:")!=9: return false
+	if plan_schema_codec(b"code")!=10: return false
+	if plan_schema_codec(b"bytes")!=11: return false
+	if plan_schema_codec(b"bool")!=12: return false
+	if plan_schema_codec(b"i32")!=13: return false
+	if plan_schema_codec(b"string")!=14: return false
+	if plan_schema_codec(b"???")!=0: return false
+	if plan_schema_codec(b"enum")!=0: return false
+	if plan_schema_codec(b"idx")!=0: return false
+	if plan_schema_codec(b"range")!=0: return false
+	if plan_schema_codec(b"opt")!=0: return false
+	if plan_schema_codec(b"i")!=0: return false
+	return true
+
+pub fn test_plan_schema_precedence() -> bool:
+	facets no_gc, fuel
+	if plan_schema_status(input: b"{", mode: 7)!=-2: return false
+	if plan_schema_status(input: b"{}", mode: 7)!=-3: return false
+	if plan_schema_status(input: b"{\"formatVersion\":7}", mode: 7)!=-4: return false
+	if plan_schema_status(input: b"{\"formatVersion\":7,\"enums\":{}}", mode: 7)!=-5: return false
+	if plan_schema_status(input: b"{\"formatVersion\":7,\"tables\":[{\"name\":\"nodes\",\"fields\":[{\"name\":\"x\",\"codec\":\"u8\"}]},{\"name\":\"bindings\",\"fields\":[{\"name\":\"x\",\"codec\":\"u8\"}]},{\"name\":\"list_maxima\",\"fields\":[{\"name\":\"x\",\"codec\":\"u8\"}],\"format_extension\":true}],\"enums\":{\"T\":[]},\"header\":[{\"name\":\"x\",\"codec\":\"bad\"}]}", mode: 7)!=-6: return false
+	if plan_schema_status(input: b"{\"formatVersion\":7,\"tables\":[{\"name\":\"nodes\",\"fields\":[{\"name\":\"x\",\"codec\":\"u8\"}]},{\"name\":\"bindings\",\"fields\":[{\"name\":\"x\",\"codec\":\"u8\"}]},{\"name\":\"list_maxima\",\"fields\":[{\"name\":\"x\",\"codec\":\"u8\"}],\"format_extension\":true}],\"enums\":{\"T\":[]}}", mode: 7)!=-7: return false
+	if plan_schema_status(input: b"{\"formatVersion\":7,\"tables\":[{\"name\":\"nodes\",\"fields\":[{\"name\":\"x\",\"codec\":\"u8\"}]},{\"name\":\"bindings\",\"fields\":[{\"name\":\"x\",\"codec\":\"u8\"}]},{\"name\":\"list_maxima\",\"fields\":[{\"name\":\"x\",\"codec\":\"u8\"}],\"format_extension\":true}],\"enums\":{}}", mode: 7)!=-8: return false
+	if plan_schema_status(input: b"{\"formatVersion\":7,\"tables\":[{\"name\":\"nodes\",\"fields\":[{\"name\":\"x\",\"codec\":\"u8\"}]},{\"name\":\"bindings\",\"fields\":[{\"name\":\"x\",\"codec\":\"u8\"}]},{\"name\":\"list_maxima\",\"fields\":[{\"name\":\"x\",\"codec\":\"u8\"}],\"format_extension\":true}],\"enums\":{},\"opcodes\":[]}", mode: 7)!=-9: return false
+	let valid=b"{\"formatVersion\":7,\"tables\":[{\"name\":\"nodes\",\"fields\":[{\"name\":\"x\",\"codec\":\"u8\"}]},{\"name\":\"bindings\",\"fields\":[{\"name\":\"x\",\"codec\":\"u8\"}]},{\"name\":\"list_maxima\",\"fields\":[{\"name\":\"x\",\"codec\":\"u8\"}],\"format_extension\":true}],\"enums\":{},\"opcodes\":[],\"stdlib\":[]}"
+	for i in 0..<3:
+		if plan_schema_status(input: valid, mode: i)!=-1: return false
+	return plan_schema_status(input: valid, mode: 3)==-2
+
+pub fn test_plan_unicode_18() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,3]=fixed_new()
+	let text=b"\xc9\xb7"
+	if plan_schema_pascal(text:, edit dst: dst.as_mut_slice().take_mut(2))!=-1: return false
+	if plan_schema_pascal(text:, edit dst: dst.as_mut_slice())!=3: return false
+	return base_compare(a: dst.as_slice(), b: b"\xea\x9f\x9d")==0

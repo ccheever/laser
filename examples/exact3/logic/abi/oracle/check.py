@@ -7,13 +7,45 @@ oracle = src/'oracle'
 env = os.environ
 laser = env['LASER']
 work = Path(env['TMPDIR']).resolve()
-rust = Path(env['RUST_TREE']).resolve()
+mode = sys.argv[1:]
+if mode not in ([], ['bench'], ['k'], ['collect']):
+    sys.exit('usage: ./check.sh [bench|k|collect]')
 tree = work/'tree'
 abi = tree/'logic/abi'
 env['CARGO_NET_OFFLINE'] = 'true'
-report = dict(exact3_pin='fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',
-              compiler_pin='dc92ac9bdf9c69cb80b57c2959c232341494323a',
+if mode != ['k']:
+    rust = Path(env['RUST_TREE']).resolve()
+
+def pin(which):
+    variable=which.upper()+'_PIN'
+    if which=='compiler' and ('K_PIN' in env or 'LASER_PIN' in env):
+        value=env.get('K_PIN') or env['LASER_PIN']
+        for alias in ['K_PIN','LASER_PIN','COMPILER_PIN']:
+            if env.get(alias,value)!=value:
+                raise ValueError(f'{alias} disagrees with compiler pin')
+    elif variable in env:
+        value=env[variable]
+    elif 'KPORT' in env:
+        value=subprocess.check_output(['cat',Path(env['KPORT'])/(which+'-pin')],text=True).strip()
+    else:
+        checkout=Path(shutil.which(laser)).resolve().parent if which=='compiler' else rust
+        value=subprocess.check_output(['git','-C',checkout,'rev-parse','HEAD'],text=True).strip()
+    if not re.fullmatch('[a-f0-9]{40}',value):
+        raise ValueError(f'Provide {variable} as a full commit')
+    return value
+
+def sha(path):
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+report = dict(compiler_pin=pin('compiler'), compiler_sha256=sha(shutil.which(laser)),
               host=platform.platform(), rungs={str(i): [] for i in range(1,4)}, ok=False)
+if mode != ['k']:
+    report.update(exact3_pin=pin('exact3'),rustc=subprocess.check_output(['rustc','--version'],text=True).strip())
+
+def observed(name,data):
+    (work/name).write_text(data)
+    if mode!=['collect'] and data!=(oracle/name).read_text():
+        raise ValueError(f'{name} differs from committed oracle, inspect {work/name}')
 
 def run(level, *args, cwd=work, mutation=False):
     cmd = list(map(str,args))
@@ -54,29 +86,22 @@ def copy_tree():
     (abi/'examples').mkdir(exist_ok=True)
     shutil.copy(oracle/'simple.rs',abi/'examples')
 
-def literal(b):
-    return 'b"'+''.join(f'\\x{x:02x}' for x in b)+'"'
-
 def simple():
     log=run(2,'cargo','run','--quiet','--offline','--locked','-p','exact-logic-abi','--example','simple',cwd=tree)
     lines = [x for x in log.splitlines() if re.fullmatch('[012] [-a-f0-9]+ [0-9a-f]+',x)]
-    assert len(lines)==15,log
-    (oracle/'simple.txt').write_text('\n'.join(lines)+'\n')
-    k = ['pub fn test_labi_header() -> bool:', '\tfacets no_gc, fuel', '\tvar buf: FixedArray[u8, 265]=fixed_new()']
-    for line in lines:
-        op,data,want=line.split()
-        inp=literal(bytes.fromhex(data.replace('-','')))
-        exp=literal(bytes.fromhex(want))
-        k.append(f'\tif labi_simple(op: {op}, data: {inp}, edit dst: buf.as_mut_slice())!={len(want)//2}: return false')
-        k.append(f'\tif true:\n\t\tif not buf.as_slice().eq_at(0, {exp}): return false')
-    return '\n'.join(k+['\treturn true',''])
+    assert lines,log
+    report['header_vectors']=len(lines)
+    observed('simple.txt','\n'.join(lines)+'\n')
+    from vectors import header_tests, diagnostic_tests
+    return header_tests(lines)+diagnostic_tests()
 
 def main():
-    from prepare import harness
+    from prepare import harness, install, capture, pair
     from embed import embed
     parts={name:(src/(name+'.lsrk')).read_text() for name in (src/'order').read_text().split()}
     code='\n'.join(parts.values())
     state=(src/'session.lsrk').read_text()
+    edges=(oracle/'edges.lsrk').read_text()
     (work/'state.lsrk').write_text(parts['types']+state+(src/'owner.lsrk').read_text())
     (work/'arena.lsrk').write_text(parts['types']+state)
     run(1,laser,'verify','arena.lsrk','--lean','--json')
@@ -84,6 +109,16 @@ def main():
     (work/'logic.lsrk').write_text(code)
     run(1,laser,'verify','logic.lsrk','--lean','--json')
     run(1,laser,'build','logic.lsrk','--lean','--release','--emit-abi','bindings','--static-lib','liblogic.a')
+    if mode==['k']:
+        from vectors import header_tests, diagnostic_tests
+        lines=(oracle/'simple.txt').read_text().splitlines()
+        assert lines
+        header=header_tests(lines)+diagnostic_tests()
+        replay,n,large=embed((oracle/'vectors.txt').read_text())
+        (work/'test.lsrk').write_text('\n'.join([code,state,header,replay,edges]))
+        run(2,laser,'test','test.lsrk','--json')
+        print(f'K standalone passed {n} codec and {len(lines)} header vectors')
+        return
     copy_tree()
     if sys.argv[1:]==['bench']:
         env['LABI_BINDINGS']=str(work/'bindings/logic.rs')
@@ -91,37 +126,103 @@ def main():
         run(0,'cargo','rustc','--release','--offline','--locked','-p','exact-logic-abi','--example','bench','--','-L',work,cwd=tree)
         samples=run(0,Path(env['CARGO_TARGET_DIR'])/'release/examples/bench')
         print(samples)
-        (oracle/'bench.csv').write_text(samples)
+        (work/'bench.csv').write_text(samples)
         return
+    stock=run(2,'cargo','test','--offline','--locked','-p','exact-logic-abi',cwd=tree)
+    def cases_in(log):
+        names=set(re.findall(r'^test ((?:socket_tests|tests)::\S+) \.\.\. ok$',log,re.M))
+        assert names and len(names)==sum(map(int,re.findall(r'test result: ok\. (\d+) passed',log))),log[-1000:]
+        return names
+    original=cases_in(stock)
+    if not mode:
+        from routes import audit
+        audit(oracle,abi,tree,work,run,report)
     header=simple()
     harness(oracle,abi)
     env['LABI_LOG']=str(work/'vectors.txt')
     (work/'vectors.txt').write_text('')
     run(2,'cargo','test','--offline','--locked','-p','exact-logic-abi','--lib','--','--test-threads=1',cwd=tree)
     trace=(work/'vectors.txt').read_text()
-    (oracle/'vectors.txt').write_text(trace)
+    install(oracle,abi,work)
+    harness(oracle,abi)
+    capture(abi)
+    env['LABI_LOG']=str(work/'projection.txt')
+    (work/'projection.txt').write_text('')
+    run(2,'cargo','test','--offline','--locked','-p','exact-logic-abi','--lib','--','--test-threads=1',cwd=tree)
+    extra=pair(trace,(work/'projection.txt').read_text())
+    # Every unchanged Rust case must also appear in the recorded corpus.
+    cases=set(row.split()[0] for row in trace.splitlines())
+    report['test_cases']={module:sum(name.startswith('harvest::'+module+'::') for name in cases)
+                          for module in ['tests','socket_tests']}
+    traced={name.removeprefix('harvest::') for name in cases
+            if name.startswith(('harvest::tests::','harvest::socket_tests::'))}
+    assert traced==original,original^traced
+    report['paired_trace_rows']=len(trace.splitlines())
+    report['completions']=len(extra)
+    wire=[line for line in trace.splitlines() if line.split()[1]!='R']
+    results=[line for line in trace.splitlines() if line.split()[1]=='R']
+    observed('results.txt','\n'.join(results)+'\n')
+    trace='\n'.join(wire+extra)+'\n'
+    observed('vectors.txt',trace)
+    if mode==['collect']: return
     replay,n,large=embed(trace)
-    tests=code+'\n'+state+'\n'+header+'\n'+replay
+    tests='\n'.join([code,state,header,replay,edges])
     (work/'test.lsrk').write_text(tests)
     run(2,laser,'test','test.lsrk','--json')
-    report['vectors']=dict(simple=15,codec=n,large_native=large)
+    report['vectors']=dict(simple=report['header_vectors'],codec=n,large_native=large)
+    env.update(LABI_SIMPLE=str(oracle/'simple.txt'),LABI_HEADER=env['LABI_BINDINGS'])
+    for probe,lib in [('boundary','logic'),('owner','state')]:
+        run(2,'rustc','--edition=2021',oracle/(probe+'.rs'),'-L','.', '-l','static='+lib,'-o',probe+'-probe')
+        run(2,work/(probe+'-probe'))
     run(2,laser,'build','logic.lsrk','--target=wasm32','--release','--lean','--wasm-export','laser_labi_encode','--wasm-export','laser_labi_decode','-o','logic.wasm')
     matched=int(run(2,'node',oracle/'wasm.js'))
     assert matched==n
     report['wasm_vectors']=matched
-    for i,line in enumerate((oracle/'mutations.tsv').read_text().splitlines()):
+    from concurrent.futures import ThreadPoolExecutor
+    seeds=(oracle/'mutations.tsv').read_text().splitlines()
+    def refuse(item):
+        i,line=item
         file,old,new=line.split('\t')
+        new=new.replace('\\n','\n').replace('\\t','\t')
         body=(src/file).read_text()
         assert old in body,(file,old)
         mutant=tests.replace(body,body.replace(old,new,1),1)
         assert mutant!=tests
         name=f'mutant{i}.lsrk'
         (work/name).write_text(mutant)
-        run(2,laser,'test',name,'--json',mutation=True)
-    report['mutations']=i+1
+        try:
+            run(2,laser,'test',name,'--json',mutation=True)
+        except RuntimeError:
+            return line
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        failures=list(filter(None,pool.map(refuse,enumerate(seeds))))
+    report['mutations']=len(seeds)-len(failures)
+    report['survived']=failures
+    install(oracle,abi,work)
+    for file in ['tests.rs','socket_tests.rs']:
+        assert (abi/'src'/file).read_bytes()==(rust/'logic/abi/src'/file).read_bytes()
+    checked=run(3,'cargo','test','--offline','--locked','-p','exact-logic-abi',cwd=tree)
+    integrated=cases_in(checked)
+    assert integrated==original,original^integrated
+    dep=run(3,'cargo','test','--offline','--locked','--config',"build.rustflags=['--cfg','exact_canvas_draw']",'-p','exact-engine-carrier',cwd=tree)
+    assert 'the_carrier_posts_typed_draw_results_from_the_abi ... ok' in dep
+    assert not failures,failures
+    import csv
+    rows=list(csv.DictReader((src/'coverage.csv').read_text().splitlines()))
+    assert {row['rust_path'] for row in rows}=={str(p.relative_to(rust)) for p in (rust/'logic/abi/src').glob('*.rs')}
+    for row in rows:
+        assert int(row['rust_lines'])==(rust/row['rust_path']).read_bytes().count(b'\n')
+        assert row['status']==('replayed' if row['kind']=='test' else 'complete')
+    report['coverage_lines']=sum(int(row['rust_lines']) for row in rows)
+    report['rust_source_sha256']={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted((rust/'logic/abi/src').glob('*.rs'))}
+    report['source_sha256']={str(p.relative_to(src)):hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(src.rglob('*')) if p.is_file() and (p.name in ['order','snapshot','coverage.csv'] or p.suffix in ['.lsrk','.py','.sh','.rs','.tsv','.js','.txt'])}
+    report['projected_answers']=sum(row.split()[1]=='A' for row in wire)
+    report['rungs']['2'].sort(key=lambda row:int(re.search('mutant([0-9]+)',row['command'])[1])+1 if 'mutant' in row['command'] else 0)
+    assert pin('compiler')==report['compiler_pin'] and sha(shutil.which(laser))==report['compiler_sha256']
+    assert pin('exact3')==report['exact3_pin']
     report['ok']=True
 
 try:
     main()
 finally:
-    if len(sys.argv)==1: (src/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')
+    if len(sys.argv)==1: (work/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')

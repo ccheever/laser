@@ -1,0 +1,6 @@
+// The shared libm entry consumes and returns binary32 words.
+fn gp_sin_cos(x: f32) -> gp_Turn:
+	let bits=f32_to_bits(x)
+	let s=base_sincosf(x: bits,cosine: false)
+	let c=base_sincosf(x: bits,cosine: true)
+	return gp_Turn(sine: f32_from_bits(s),cosine: f32_from_bits(c))

@@ -1,0 +1,183 @@
+// Rows hold owner tag, two scope words, key span, part and two costs.
+// Keep the original index for the caller's permutation.
+fn fx_before(rows: Slice[u32], keys: Slice[u8], x, y: u32) -> bool:
+	let a=x*8
+	let b=y*8
+	for i in 0..<3:
+		if rows[a+i]!=rows[b+i]: return rows[a+i]<rows[b+i]
+	let n=rows[a+4]
+	let m=rows[b+4]
+	let left=keys.tail(rows[a+3])
+	let right=keys.tail(rows[b+3])
+	let rank=base_compare(a: left.take(n), b: right.take(m))
+	if rank!=0: return rank<0
+	return rows[a+5]<rows[b+5]
+
+// Match Rust 1.100.1 slice::sort_unstable_by for Candidate. The order
+// within a tied group affects the first budget refusal. Move indices only.
+fn fx_median(rows: Slice[u32], keys: Slice[u8], order: Slice[u32], a, b, c: u32) -> u32:
+	let x=fx_before(rows:, keys:, x: order[a], y: order[b])
+	let y=fx_before(rows:, keys:, x: order[a], y: order[c])
+	if x!=y: return a
+	if fx_before(rows:, keys:, x: order[b], y: order[c])!=x: return c
+	return b
+
+// Reduce the pseudomedian tree in postorder. Every level divides n
+// by eight. Even a full u32 span needs at most eleven levels.
+fn fx_pivot(rows: Slice[u32], keys: Slice[u8], order: Slice[u32], lo, n: u32) -> u32:
+	var stack: FixedArray[u32, 48]=fixed_new()
+	stack[0]=lo
+	stack[1]=n/8
+	var frame: u32=0
+	var current=lo
+	var rising=false
+	while true:
+		let start=stack[frame]
+		let step=stack[frame+1]
+		if not rising and step<8:
+			current=fx_median(rows:, keys:, order:, a: start, b: start+4*step, c: start+7*step)
+			rising=true
+		else:
+			if rising and stack[frame+2]!=0 and stack[frame+3]!=0:
+				current=fx_median(rows:, keys:, order:, a: stack[frame+2]-1, b: stack[frame+3]-1, c: current)
+			else:
+				var child=start
+				if rising:
+					if stack[frame+2]==0:
+						stack[frame+2]=current+1
+						child=start+4*step
+					else:
+						stack[frame+3]=current+1
+						child=start+7*step
+				frame+=4
+				stack[frame]=child
+				stack[frame+1]=step/8
+				stack[frame+2]=0
+				stack[frame+3]=0
+				rising=false
+				continue
+		if frame==0: break
+		frame-=4
+	return current
+
+// Rust's cyclic Lomuto partition saves the first nonpivot item and
+// processes it last. A repeated pivot collects the whole equal prefix.
+fn fx_partition(rows: Slice[u32], keys: Slice[u8], edit order: Slice[u32], lo, hi, pick: u32, equal: bool) -> u32:
+	let pivot=order[pick]
+	order[pick]=order[lo]
+	order[lo]=pivot
+	let saved=order[lo+1]
+	var left=lo+1
+	for gap in lo+1..<hi:
+		var item=saved
+		if gap+1<hi: item=order[gap+1]
+		var take=false
+		if equal: take=not fx_before(rows:, keys:, x: pivot, y: item)
+		else: take=fx_before(rows:, keys:, x: item, y: pivot)
+		order[gap]=order[left]
+		order[left]=item
+		if take: left+=1
+	order[lo]=order[left-1]
+	order[left-1]=pivot
+	return left-1
+
+fn fx_heap(rows: Slice[u32], keys: Slice[u8], edit order: Slice[u32], lo, n: u32) -> bool:
+	let total=n+n/2
+	for k in 0..<total:
+		let i=total-1-k
+		var size=n
+		var node: u32=0
+		if i>=n: node=i-n
+		else:
+			size=i
+			let value=order[lo]
+			order[lo]=order[lo+i]
+			order[lo+i]=value
+		while true:
+			var child=node*2+1
+			if child>=size: break
+			if child+1<size and fx_before(rows:, keys:, x: order[lo+child], y: order[lo+child+1]): child+=1
+			let value=order[lo+node]
+			if not fx_before(rows:, keys:, x: value, y: order[lo+child]): break
+			order[lo+node]=order[lo+child]
+			order[lo+child]=value
+			node=child
+	return true
+
+fn fx_sort(rows: Slice[u32], keys: Slice[u8], edit order: Slice[u32]) -> bool:
+	let n=order.len
+	var ascending=true
+	var descending=true
+	for i in 0..<n:
+		order[i]=i
+		if i!=0 and (ascending or descending):
+			if fx_before(rows:, keys:, x: i, y: i-1): ascending=false
+			else: descending=false
+	if ascending: return true
+	if descending:
+		for i in 0..<n:
+			order[i]=n-1-i
+		return true
+	// Two levels per bit, with at most 28 bits above the low bit
+	// because a row occupies eight words of a u32-length slice.
+	var limit: u32=0
+	var len=n
+	while len>1:
+		limit+=2
+		len=len/2
+	var pending: FixedArray[u32, 192]=fixed_new()
+	var top: u32=0
+	var lo: u32=0
+	var hi=n
+	var ancestor=false
+	while true:
+		let count=hi-lo
+		if count<=32:
+			for i in lo..<hi:
+				let item=order[i]
+				var j=i
+				while j>lo:
+					let prior=order[j-1]
+					if not fx_before(rows:, keys:, x: item, y: prior): break
+					order[j]=prior
+					j-=1
+				order[j]=item
+		else:
+			if limit==0:
+				let _=fx_heap(rows:, keys:, edit order:, lo:, n: count)
+			else:
+				limit-=1
+				let pick=fx_pivot(rows:, keys:, order:, lo:, n: count)
+				let equal=ancestor and not fx_before(rows:, keys:, x: order[lo-1], y: order[pick])
+				let mid=fx_partition(rows:, keys:, edit order:, lo:, hi:, pick:, equal:)
+				if equal:
+					lo=mid+1
+					ancestor=false
+				else:
+					pending[top]=mid+1
+					pending[top+1]=hi
+					pending[top+2]=limit
+					top+=3
+					hi=mid
+				continue
+		if top==0: break
+		top-=3
+		lo=pending[top]
+		hi=pending[top+1]
+		limit=pending[top+2]
+		ancestor=true
+	return true
+
+@export_abi
+pub fn fx_admission(rows: Slice[u32], keys: Slice[u8], slots, rings: u32, edit order: Slice[u32]) -> u32:
+	let n=rows.len/8
+	if n!=order.len or rows.len%8!=0: return 0xffffffff
+	let _=fx_sort(rows:, keys:, edit order:)
+	var left=slots
+	var history=rings
+	for i in 0..<n:
+		let p=order[i]*8
+		if rows[p+6]>left or rows[p+7]>history: return i
+		left-=rows[p+6]
+		history-=rows[p+7]
+	return n

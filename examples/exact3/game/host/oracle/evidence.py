@@ -7,12 +7,26 @@ import os
 from pathlib import Path
 import platform
 import re
-import subprocess
 
 host = Path(__file__).resolve().parents[1]
-pins = Path(os.environ["KPORT"])
-rust = Path(os.environ["LANE_ROOT"]) / "rust"
-assert Path("start-pin").read_bytes() == (pins / "compiler-pin").read_bytes()
+rust = Path(os.environ["RUST_TREE"])
+
+
+def pin(name):
+    if name == "compiler":
+        supplied = os.environ.get("K_PIN") or os.environ.get("LASER_PIN")
+        if supplied:
+            return supplied
+    key = name.upper() + "_PIN"
+    if os.environ.get("KPORT"):
+        path = Path(os.environ["KPORT"]) / (name + "-pin")
+        if path.is_file():
+            return path.read_text().strip()
+    return os.environ.get(key, "unreported")
+
+
+if Path("start-pin").exists():
+    assert Path("start-pin").read_text().strip() == pin("compiler")
 
 
 def matches(file, pattern):
@@ -42,26 +56,40 @@ def parity(name):
 
 
 def cargo(file):
-    suites = collections.defaultdict(list)
+    suite = "probe"
+    results = []
     for line in Path(file).read_text().splitlines():
         if line.strip().startswith("Running "):
-            member = re.search(r"/exact-game-(host|mount)/", line)[1]
             suite = line.split(" (")[0].strip()
         match = re.match(r"test (.+?) \.\.\. (ok|ignored)", line)
         if match:
-            suites[member].append((suite, *match.groups()))
-    return {k: sorted(v) for k, v in suites.items()}
+            results.append((suite, *match.groups()))
+    assert results, file
+    return sorted(results)
 
 
+def cargo_suites(tree, mode):
+    return {m: cargo(f"{tree}-{mode}-{m}.log") for m in ("host", "mount")}
+
+
+profiles = (rust / "game/Cargo.toml").read_text().split("[profile.dev]", 1)[1]
+for tree in ("integrated", "observed"):
+    assert Path(tree, "Cargo.toml").read_text().endswith("[profile.dev]" + profiles)
+    assert Path(tree, "rust-toolchain.toml").read_bytes() == (rust / "rust-toolchain.toml").read_bytes()
+probes = cargo("stock-probes.log")
+assert probes == cargo("integrated-probes.log") and len(probes) == 10
+audit = Path("integrated-mutations").read_text().splitlines()
+assert len(audit) == 9 and all(s.startswith("refused integrated ") for s in audit)
+assert "Default Wasm stack compaction passed" in Path("stack.log").read_text()
 cases = Path("cases.txt").read_text().splitlines()
 counts = {}
 for mode in ("debug", "release"):
-    stock = cargo(f"stock-{mode}.log")
-    assert stock == cargo(f"integrated-{mode}.log")
+    stock = cargo_suites("stock", mode)
+    assert stock == cargo_suites("integrated", mode)
     assert all(stock[m] for m in ("host", "mount"))
     if mode == "debug":
         assert sorted(name.removesuffix(" - should panic") for _, name, status in stock["host"] if status == "ok") == cases
-        assert stock["host"] == cargo("observed.log")["host"]
+        assert stock["host"] == cargo("observed.log")
     counts[mode] = {m: {"passed": sum(status == "ok" for _, _, status in tests),
                          "ignored": [n for _, n, status in tests if status == "ignored"]}
                     for m, tests in stock.items()}
@@ -89,16 +117,17 @@ rows = list(csv.DictReader((host / "coverage.csv").open()))
 assert {row["rust_path"] for row in rows} == {
     str(p.relative_to(rust)) for p in (rust / "game/host").rglob("*.rs")}
 for row in rows:
-    assert len((rust / row["rust_path"]).read_bytes().split(b"\n")) == int(row["rust_lines"])
+    assert (rust / row["rust_path"]).read_bytes().count(b"\n") == int(row["rust_lines"])
     assert all((host / p).is_file() for p in row["k_paths"].split())
     assert int(row["rung"]) <= 3 and (row["status"] == "untouched") == (row["rung"] == "0")
 
 data = {
     "crate": "exact-game-host",
-    "compiler_pin": (pins / "compiler-pin").read_text().strip(),
-    "exact3_pin": (pins / "exact3-pin").read_text().strip(),
+    "compiler_pin": pin("compiler"),
+    "exact3_pin": pin("exact3"),
     "host": {"os": platform.platform(), "machine": platform.machine(), "node": platform.node(),
-             "rustc": subprocess.check_output(["rustc", "--version"], cwd=rust / "game", text=True).strip()},
+             "rustc": Path("stock-rustc").read_text().strip(),
+             "cargo": Path("stock-cargo").read_text().strip()},
     "rerun": "bash check.sh",
     "coverage": collections.Counter(row["status"] + "@" + row["rung"] for row in rows),
     "rungs": {
@@ -115,23 +144,30 @@ data = {
                            "api": build("apilog"), "comparison": build("compare.log")}
         },
         "2": {
-            "commands": ["bash oracle/harvest.sh", "bash oracle/answer.sh", "cmp oracle/cases.txt cases.txt",
+            "commands": ["source oracle/harvest.sh", "source oracle/answer.sh", "./vectors", "cmp oracle/cases.txt cases.txt",
                          "gzip -dc oracle/vectors.gz | cmp - answers", "python3 oracle/pack.py",
                          "laser test vectors.lsrk --target=native64", "laser test host.lsrk --target=native64",
-                         f"node oracle/run.mjs {wasm*2}", "./diff", "python3 -u oracle/mutate.py"],
+                         "cmp oracle/embedded.lsrk embedded.lsrk",
+                         "laser build stack.lsrk --lean --target=wasm32 --release --wasm-export laser_gh_stack -o stack.wasm",
+                         "node oracle/stack.mjs", f"node oracle/run.mjs {wasm*2}", "./diff", "python3 -u oracle/mutate.py"],
             "rust_cases": len(cases), "fixture_calls": fixture, "added_calls": extra,
             "unique_scripts": unique, "operations_after_coalescing": int(ops), "sha256": digest,
             "three_arm": {"replay_groups": vectors-base, "direct": direct-base, "base_shared": base},
-            "wasm_passed": wasm, "native_differential": diff[:-1] + [diff[-1].rsplit(" ", 1)[0]],
+            "wasm_passed": wasm, "default_stack_queue_passed": 1, "native_differential": diff[:-1] + [diff[-1].rsplit(" ", 1)[0]],
             "mutations_refused": len(mutants), "mutations": mutants
         },
         "3": {
-            "commands": ["bash oracle/adapter/run.sh",
-                         "laser build adapter.lsrk --release --lean --target=native64 --emit-abi kbindings --static-lib libadapter.a",
-                         *[f"cargo test --offline --locked {target}-p exact-game-host -p exact-game-mount{mode}"
-                           for target in ("", "--target-dir \"$CARGO_TARGET_DIR/integrated\" ")
-                           for mode in ("", " --release")]],
-            "adapter_lean_sites": build("adapter.log"),
+            "commands": ["source oracle/adapter/run.sh",
+                         "cargo build --offline --locked --release -p exact-game-host --message-format=json",
+                         *[f"cargo test --offline --locked -p exact-game-{member}{mode}"
+                           for member in ("host", "mount") for mode in ("", " --release")],
+                         "./stock-probes", "./integrated-probes", "python3 -u oracle/adapter/mutations.py"],
+            "library": "libapi.a from rung 1",
+            "profiles_identical": True,
+            "additional_probes_passed_per_build": len(probes),
+            "additional_probes": [name for _, name, _ in probes],
+            "integrated_mutations_refused": len(audit),
+            "integrated_mutations": audit,
             "stock_and_integrated_identical_test_names_and_outcomes": counts,
             "unchanged": ["host/tests", "host/src/anchors.rs tests", "host/src/scale.rs tests", "mount"],
             "scope": "Runtime calls only. Platform traits, GPU reexports and world dispatch stay Rust."

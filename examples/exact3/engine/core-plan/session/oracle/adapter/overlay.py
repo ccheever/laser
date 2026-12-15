@@ -1,0 +1,323 @@
+"""Replace the selected bodies in an isolated copy. Keep test sources intact."""
+from pathlib import Path
+import shutil
+
+
+def replace(path, start, end, code):
+    text = path.read_text()
+    assert text.count(start) == 1, start
+    left = text.index(start)
+    right = text.index(end, left)
+    path.write_text(text[:left] + code + text[right:])
+
+
+def install(root):
+    state = root / "src/state.rs"
+    directory = state.with_suffix("")
+    shutil.copyfile(Path(__file__).with_name("session.rs"), directory / "port.rs")
+    replace(state, "mod mount;", "mod root_font;", "mod mount;\nmod port;\n")
+    replace(state, "    anchored_sub_arenas: BTreeMap<SlotId, u32>,", "\n", "")
+    replace(state, "    core: CoreSession,", "\n", "    core: CoreSession,\n    port: port::Port,")
+    for name, body in [
+        ("anchor_sub_arena", "self.port.anchor(3, parent, sub_arena_id).is_some()"),
+        ("anchored_sub_arena", "self.port.anchor(4, parent, 0)"),
+        ("unanchor_sub_arena", "self.port.anchor(5, parent, 0)"),
+        ("now", "self.port.time()"),
+        ("advance", """let mut msg = [0; 10];
+        msg[0] = delta.to_bits();
+        match self.port.call(2, &mut msg) {
+            0 => (),
+            3 => return Err(ActionError::NonFiniteClock),
+            4 => return Err(ActionError::ClockOutOfRange),
+            code => panic!("session status {code}"),
+        }
+        self.now_ms = f64::from_bits(msg[0]);
+        if let Some(state) = self.state.as_mut() {
+            state.now_ms = self.now_ms;
+        }
+        Ok(())"""),
+    ]:
+        signature, = [line for line in state.read_text().splitlines() if line.startswith(f"    pub fn {name}(")]
+        replace(state, signature, "\n    }", signature + "\n        " + body)
+    replace(state, "        let old = self.now_ms;\n        let sampled =", "\n        result\n", """        let mut msg = [0; 10];
+        msg[0] = now.is_some() as u64;
+        msg[1] = now.unwrap_or_default().to_bits();
+        self.state.as_mut().ok_or(missing)?;
+        assert_eq!(self.port.call(16, &mut msg), 0);
+        self.state.as_mut().unwrap().now_ms = f64::from_bits(msg[0]);
+        let result = turn(self);
+        msg[1] = result.is_ok() as u64;
+        assert_eq!(self.port.call(17, &mut msg), 0);
+        self.now_ms = f64::from_bits(msg[0]);
+        self.state.as_mut().unwrap().now_ms = self.now_ms;""")
+    replace(directory / "boot.rs", "    if !(0. ..=MAX_CLOCK)", "\n}", """    match port::native::ffi::cp_session_launchable(now_ms.to_bits(), links.style_column.is_some()).unwrap() {
+        0 => Ok(()),
+        1 => Err("launch clock must fit the exact nonnegative millisecond range".into()),
+        2 => Err("supply the host metric column before boot".into()),
+        code => panic!("launch status {code}"),
+    }""")
+    mount = directory / "mount.rs"
+    replace(mount, "    let mut session = Session {", "\n", """    let port = port::Port::new();
+    let mut session = Session {
+        port: port.clone(),""")
+    replace(mount, "        journal: Vec::new(),", "\n", "        journal: port::Journal::new(port),")
+    replace(state, "    mounted: Sites,\n    journal: Vec<String>,", "\n    now_ms:",
+            "    mounted: Sites,\n    journal: port::Journal,")
+    replace(state, "    journal: &mut Vec<String>,\n    prepared: Prepared,", "\n",
+            "    journal: &mut port::Journal,")
+    replace(state, "    pub fn journal(&self) -> &[String] {", "\n    }",
+            "    pub fn journal(&self) -> &[String] {\n        self.journal.lines()")
+    replace(mount, "    if SELECT & crate::STATEFUL == 0 || !stateful_flag {", "\n", """    if !session.port.launch(now_ms, links.style_column.is_some(), stateful_flag, SELECT) {""")
+    hooks = directory / "hooks.rs"
+    replace(hooks, "    pub fn journal_lines(&self) -> &[String] {", "\n    }",
+            "    pub fn journal_lines(&self) -> &[String] {\n        self.journal.lines()")
+    replace(hooks, "        let hooked = self.state.as_ref()", "\n    }", """        let mut msg = [0; 10];
+        msg[0] = used.contains_key("stdlib.frame") as u64;
+        msg[1] = used.contains_key("stdlib.measure") as u64;
+        msg[2] = self.state.as_ref().is_some_and(|s| s.action_hook.is_some()) as u64;
+        assert_eq!(self.port.call(15, &mut msg), 0);
+        msg[0] != 0""")
+    replace(directory / "actions.rs", "        let row = plan\n            .actions", "        for (id, value)", """        let maybe = plan.actions.get(id.0 as usize);
+        let expected = maybe.map_or(0, |r| r.params.len as usize);
+        match port::native::ffi::cp_session_preflight(
+            id.0.into(), plan.actions.len() as u64, expected as u64, params.len() as u64
+        ).unwrap() {
+            0 => (),
+            9 => return Err(ActionError::UnknownAction(id)),
+            11 => return Err(ActionError::Arity {
+                action: plan.str(maybe.unwrap().name).into(),
+                expected,
+                actual: params.len(),
+            }),
+            code => panic!("action status {code}"),
+        }
+        let row = maybe.unwrap();
+""")
+    replace(directory / "turns.rs", "        if modal_group == 0", "        let snapshot = state.split_saved_styles.clone();", """        let state = self.state.as_mut();
+        let prior = state.as_ref().and_then(|s| s.split_saved_styles.modal_bounds.get(&modal_group).copied());
+        let (w, h) = bounds.unwrap_or_default();
+        let mut msg = [
+            modal_group as u64, self.plan.router.is_some() as u64, bounds.is_some() as u64,
+            w.to_bits() as u64, h.to_bits() as u64, 1,
+            prior.map_or(0, |(w,h)| (w as u64) << 32 | h as u64),
+        ];
+        match super::port::native::ffi::cp_session_bounds(state.is_some(), &mut msg).unwrap() {
+            0 if msg[0] == 0 => return Ok(false),
+            0 => (),
+            5 => return Err(exact_core::CoreVerdict::Refused(
+                exact_core::RefusalCause::Fault(exact_core::CoreFault::InvalidPlan),
+            )),
+            code => panic!("modal status {code}"),
+        }
+        let next = (msg[1] != 0).then_some(((msg[1] >> 32) as i32, msg[1] as i32));
+        let state = state.unwrap();
+""")
+    replace(hooks, "            state.open_modals.retain(|m| m != id);", "\n        }",
+            "            self.port.modal(id, true, &mut state.open_modals);")
+    replace(state, "        let before = state.open_modals.len();", "\n    }",
+            "        self.port.modal(id, false, &mut state.open_modals)")
+    replace(mount, "            state.open_modals = terminal_reload::filter_open_modals", "\n",
+            """            for id in terminal_reload::filter_open_modals(p, &seed.carry.open_modals) {
+                session.port.modal(&id, true, &mut state.open_modals);
+            }""")
+    # The unmodified unit tests call install directly. Lend the mounted
+    # state's handle to that function without changing its signature.
+    replace(state, "    open_modals: Vec<String>,", "\n",
+            "    open_modals: Vec<String>,\n    session_port: Option<port::Port>,")
+    replace(mount, "    let mut state = State {", "\n",
+            "    let mut state = State {\n        session_port: Some(session.port.clone()),")
+    replace(state, '        if name == "showModal" {\n            if let Some(id)', '\n        state.commands.push',
+            """        if name == "showModal" || name == "close" {
+            if let Some(id) = args.first().and_then(Value::as_str) {
+                state.session_port.as_ref().unwrap().modal(id, name == "showModal", &mut state.open_modals);
+            }
+        }""")
+    # Leave hooks and actions outside the numeric subset on their own
+    # evaluation path. Both successful paths lend intents to settlement.
+    replace(directory / "actions.rs", "                res\n            } else {", "                eval(state.run,", """                res
+            } else if port::number_action(plan, state, id, params, &mut scope.writes) {
+                Ok(())
+            } else {
+""")
+    replace(state, "fn once(mut lines: Vec<String>)", "\n#[cfg(test)]", "")
+    replace(mount, "    session.journal = once(journal);", "\n",
+            '    let lines = session.journal.prepare(journal).map_err(|e| format!("{e:?}"))?; session.journal.extend(lines);')
+    replace(directory / "settlement.rs", "            let lines = once(journal);",
+            "\n            // The host journal", "            let lines = self.journal.prepare(journal)?;")
+    replace(state, "    #[cfg(not(exact_core_no_std))]\n    geometry_frames:", "\n    #[cfg(", "")
+    replace(state, "        hooks::eval_geometry(", "\n",
+            "        self.state.session_port.as_ref().unwrap().geometry(op, args, pc)")
+    replace(hooks, "            state.geometry_frames = frames;", "\n",
+            "            state.session_port.as_ref().unwrap().set_frames(frames);")
+    replace(hooks, "pub(super) fn eval_geometry(", "/// Seed options", "")
+    replace(state, "        let mut matched = Vec::new();\n        let mut kept = Vec::with_capacity(state.commands.len());",
+            "\n    }", """        let answers = state.commands.iter()
+            .map(|(name, args)| pred(name, args.len()) as u64)
+            .collect::<Vec<_>>();
+        self.port.drain(&mut state.commands, 2, "", &answers)""")
+    replace(directory / "list/feedback.rs", "                    let journal = once(journal);",
+            "\n                    Ok((change, feedback, journal))",
+            "                    let journal = self.journal.prepare(journal)?;")
+    replace(hooks, "        for (slot, value) in writes {", "\n    }", """        for (slot, value) in writes {
+            let at = self.port.set_direct(*slot);
+            let pending = &mut state.pending_direct_slots;
+            if at == pending.len() {
+                pending.push((*slot, value.clone()));
+            } else {
+                assert_eq!(pending[at].0, *slot);
+                pending[at].1 = value.clone();
+            }
+        }""")
+    replace(state, "        if let Some((_, value)) = state\n            .pending_direct_slots", "\n        Some(&state.graph",
+            """        if let Some(value) = self.port.direct(id, &state.pending_direct_slots) {
+            return Some(value);
+        }""")
+    replace(state, "            if let Some((_, direct)) = self\n                .state\n                .pending_direct_slots",
+            "\n        }", """            if let Some(direct) = self.state.session_port.as_ref().unwrap()
+                .direct(id, &self.state.pending_direct_slots) {
+                return Ok(direct.clone());
+            }""")
+    replace(directory / "settlement.rs", "            state.pending_direct_slots.clear();", "\n",
+            """            assert_eq!(state.session_port.as_ref().unwrap().call(32, &mut [0; 10]), 0);
+            state.pending_direct_slots.clear();""")
+    for table, read in [
+        ("slots", "self.slot(SlotsId(index))"),
+        ("derives", "self.derive(exact_plan::DerivesId(index))"),
+    ]:
+        replace(hooks, "        let (index, _) = self\n            .plan\n            ." + table,
+                "\n    }", f"""        let index = self.port.named(name,
+            self.plan.{table}.iter().map(|row| (self.plan.str(row.name), row.owner.is_some())))?;
+        {read}""")
+    replace(hooks, "        state\n            .timers\n            .iter()", "\n    }",
+            "        port::armed(&state.timers)")
+    replace(state, "    change_key: Option<f64>,", "\n", "")
+    handle = "state.session_port.as_ref().unwrap()"
+    replace(state, "            state.change_key = key;", "\n",
+            f"            {handle}.set_change(key);")
+    install_timers(directory / "timers.rs", handle)
+    data = directory / "data.rs"
+    replace(data, "                    let old_key = state.change_key;", "\n",
+            f"                    let old_key = {handle}.change();")
+    replace(data, "                    state.change_key = Some(at);", "\n",
+            f"                    {handle}.set_change(Some(at));")
+    replace(data, "                    state.change_key = old_key;", "\n",
+            f"                    {handle}.set_change(old_key);")
+    replace(state, "    #[cfg(not(exact_core_no_std))]\n    last_write_pcs:", "\n}", "")
+    replace(state, "            self.state\n                .last_write_pcs", "\n        }",
+            f"            self.{handle}.store_pc(slot, action, u32::try_from(pc).unwrap());")
+    replace(directory / "actions.rs", "                state.last_write_pcs.borrow_mut().clear();", "\n",
+            f"                {handle}.clear_pcs();")
+    replace(hooks, "        self.state\n            .as_ref()?\n            .last_write_pcs",
+            "\n    }", "        self.port.last_pc(slot)")
+    replace(hooks, "            state.last_write_pcs.borrow_mut().clear();", "\n",
+            f"            {handle}.clear_pcs();")
+    replace(state, "    validate_dialog_commands: bool,", "    timers: Vec<", "")
+    replace(state, "            state.validate_dialog_commands = enabled;", "\n",
+            f"            {handle}.set_effect(42, enabled);")
+    replace(state, "        self.state\n            .as_mut()\n            .map(|s| core::mem::take(&mut s.last_turn_reset))",
+            "\n    }", "        self.port.take_reset()")
+    settle = directory / "settlement.rs"
+    replace(settle, "                        let disjoint = new_r.next > old_r.next", "\n                        Some(disjoint)",
+            f"                        let disjoint = {handle}.disjoint(old_r.next, &new_r);")
+    replace(settle, "            if state.validate_dialog_commands {", "\n            let staged_router", """            for (name, args) in &commands {
+                if !state.session_port.as_ref().unwrap().dialog(name, args.len(), || {
+                    args.first().and_then(Value::as_str).is_some_and(|id| {
+                        turn.has_dialog_target(id, crate::vocab::PropId::Popover as u16)
+                    })
+                }) {
+                    return Err(CoreFault::InvalidPlan);
+                }
+            }""")
+    replace(settle, "        state.last_turn_reset = turn_did_reset;", "\n",
+            f"        {handle}.set_effect(45, turn_did_reset);")
+    replace(state, "        self.state\n            .as_mut()\n            .map(|s| core::mem::take(&mut s.commands))",
+            "\n    }", """        let Some(state) = self.state.as_mut() else { return Vec::new() };
+        self.port.drain(&mut state.commands, 0, "", &[])""")
+    replace(state, "        let mut matched = Vec::new();\n        let mut kept = Vec::new();", "\n    }",
+            """        self.port.drain(&mut state.commands, 1, target, &[])
+            .into_iter().map(|(_, args)| args).collect()""")
+    replace(state, "            prior.append(&mut state.commands);", "\n",
+            """            self.port.enqueue(&prior, false);
+            prior.append(&mut state.commands);""")
+    replace(state, "    for (name, args) in commands {", "\n",
+            """    if !commands.is_empty() {
+        state.session_port.as_ref().unwrap().enqueue(&commands, true);
+    }
+    for (name, args) in commands {""")
+    # Each query uses the first match in its corresponding declaration
+    # table. The graph still owns the cells and message strings.
+    text = hooks.read_text()
+    for method in ["resource_asked_by_name", "resource_by_name",
+                   "resource_settled_value", "resource_snapshot", "mutation_snapshot"]:
+        start = text.index("    pub fn " + method + "(")
+        end = text.index("\n    }", start)
+        body = text[start:end]
+        lookup = "let index = self" if method == "resource_by_name" else "let (index, _) = self"
+        assert body.count(lookup) == 1
+        left = body.index(lookup)
+        table = "mutations" if method == "mutation_snapshot" else "resources"
+        body = body[:left] + f"""let index = self.port.named(name,
+            self.plan.{table}.iter().map(|row| (self.plan.str(row.name), false)))? as usize""" + body[body.index(";", left):]
+        if method == "resource_settled_value":
+            body = body[:body.index("        if failed {")] + body[body.index("        let pending ="): ]
+            body = body[:body.index("        if pending && value")] + """
+        self.port.resource_visible(pending, failed, value, || data.stand_in(index))
+            .then_some(value)"""
+        text = text[:start] + body + text[end:]
+    hooks.write_text(text)
+    replace(hooks, "        let row = self\n            .plan\n            .resource_pages", "        let start =",
+            """        let index = self.port.named(name, self.plan.resource_pages.iter().map(|row|
+            (self.plan.str(self.plan.resource(row.resource).name), false)))? as usize;
+        let row = &self.plan.resource_pages[index];
+""")
+    replace(hooks, "        let failure_message = match self.failed_resource(index)", "\n        Some((\n            pending,",
+            """        let failure_message = self.failure_for_view(index, true)
+            .map(|(_, message)| message.to_owned());""")
+    replace(hooks, "    fn failed_resource(&self, index: usize)", "        use exact_core_eval::ResourcePart::{Failed,",
+            """    fn failed_resource(&self, index: usize) -> Option<(FailureTarget, &str)> {
+        self.failure_for_view(index, false)
+    }
+
+    fn failure_for_view(&self, index: usize, snapshot: bool) -> Option<(FailureTarget, &str)> {
+""")
+    replace(hooks, "        if failed(Failed) {", "\n    }", """        let linked = SELECT & crate::PAGINATED != 0;
+        let pages = self.plan.pagination(exact_plan::ResourcesId(index as u32)).is_some();
+        let more = linked && pages && failed(FailedMore);
+        match self.port.failure_target(failed(Failed), linked, pages, more, snapshot) {
+            0 => None,
+            1 => Some((FailureTarget::Head(index), state.failure_cell(index).and_then(message)
+                .or_else(|| data.failure_message(index)).unwrap_or("failed"))),
+            2 => Some((FailureTarget::Tail(index),
+                message(data.cell(index, FailureMore)).unwrap_or("failed"))),
+            code => panic!("failure target {code}"),
+        }""")
+    replace(state, "        match due {\n            crate::Due::Poll(index) if DATA", "\n    }",
+            """        if self.port.reschedule(&self.plan, &mut state.timers,
+            DATA && state.data.is_some(), due, nominal, done, cutoff) {
+            let crate::Due::Poll(index) = due else { unreachable!() };
+            state.data.as_mut().unwrap().reschedule_poll(index, nominal, done, cutoff);
+        }""")
+
+def install_timers(path, handle):
+    """Mount the clocks adapter in the session module, retaining the pinned tests."""
+    clock = Path(__file__).resolve().parents[3] / "clocks/oracle/adapter/timers.rs"
+    source = clock.read_text()
+    # Timer slots, exported functions and change-key storage now share
+    # the session owner. Keep the clocks adapter's word projection.
+    for original, replacement, count in [
+        ("use crate::clock_abi as k;", "use super::port::native::ffi as k;", 1),
+        ("fn flags(row:", "pub(super) fn flags(row:", 1),
+        ("    words: [u64; 7],\n    text: Vec<u8>,\n    pub(super) armed:",
+         "    pub(super) words: [u64; 7],\n    text: Vec<u8>,\n    pub(super) armed:", 1),
+        ("    fn project(&mut self)", "    pub(super) fn project(&mut self)", 1),
+        ("state.change_key = (frame[3] != 0).then(|| f64::from_bits(frame[4]));",
+         f"{handle}.set_change((frame[3] != 0).then(|| f64::from_bits(frame[4])));", 2),
+        ("state.change_key.", f"{handle}.change().", 4),
+    ]:
+        if source.count(original) != count:
+            raise ValueError(f"{clock} no longer contains {count} copies of {original!r}")
+        source = source.replace(original, replacement)
+    tests = "#[cfg(test)]\nmod tests"
+    original = path.read_text()
+    assert original.count(tests) == 1
+    path.write_text(source + "\n" + original[original.index(tests):])

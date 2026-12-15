@@ -14,8 +14,46 @@ def lean(name):
     v=json.loads(read(name+'.json'))
     assert v['ok']
     return dict(approved=v['lean_approved_sites'],residual=len(v['lean_residuals']),total=v['lean_total_sites'],functions=v['total_fns'])
+def compiler_pin():
+    revision=os.environ['K_PIN']
+    if not re.fullmatch('[0-9a-f]{40}',revision):
+        raise SystemExit('Expected a full compiler revision')
+    if os.getenv('LASER_PIN',revision)!=revision:
+        raise SystemExit('Compiler pins disagree')
+    return revision
+def suites():
+    passed={}
+    ignored={}
+    package=None
+    for line in read('primary.log').splitlines():
+        if 'Running ' in line:
+            match=re.search(r'/build/exact-game-([a-z0-9-]+)/',line)
+            package=match[1].replace('-','_') if match else None
+        if 'Doc-tests exact_game_' in line:
+            package=line.split('Doc-tests exact_game_')[-1].strip()
+        match=re.search(r'test result: ok\. (\d+) passed; 0 failed; (\d+) ignored',line)
+        if match:
+            assert package
+            passed[package]=passed.get(package,0)+int(match[1])
+            ignored[package]=ignored.get(package,0)+int(match[2])
+    assert sum(passed.values())==counts('primary.log') and all(passed.values())
+    return passed,ignored
+primary,ignored=suites()
+def math_and_generator(checks):
+    checks['commands']+=['bash oracle/turn.sh '+crate,'bash oracle/generated.sh']
+    checks['libm']=read('libm-version').strip()
+    checks['trig']=read('turn.log').splitlines()
+    for fn in ('sinf','cosf'):
+        assert int(re.search(fn+r', (\d+) exact libm matches',read('turn.log'))[1])>=1_000_000
+    checks['generated']=read('generated.log').splitlines()
+    for entry in (['parse_exm1_header','decode_exm1_block'] if crate=='music' else ['utf8','find','readout']):
+        assert int(re.search('^'+entry+r' (\d+) inputs',read('generated.log'),re.M)[1])>=1_000_000
+    skip=read('skip.log')
+    assert 'test result: FAILED' in skip
+    return re.search(r'skipped (game_\w+)',skip)[1]
 e={'rust_pin': 'fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',
-   'compiler_pin':(Path(os.environ['KPORT'])/'compiler-pin').read_text().strip(),
+   'rustc':read('rustc-version').strip(),
+   'compiler_pin':compiler_pin(),
    'host':platform.system()+' '+platform.release()+' '+platform.machine(),'crate':'exact-game-'+crate,
    'command':'bash check.sh',
    'rungs':{'1':{'commands':['laser verify --lean','laser build --release --target=native64 --lean','laser build --release --target=wasm32 --lean','node oracle/wasm.mjs'],
@@ -26,12 +64,20 @@ e={'rust_pin': 'fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',
                  'native_comparisons':read('oracle.log').splitlines()}}}
 w=json.loads(read('wasm.json'))
 e['rungs']['1']['wasm_lean']=dict(approved=w['lean_approved'],total=w['lean_total'],residual=w['lean_total']-w['lean_approved'])
-if crate=='music':
-    e['rungs']['1']['wasm_scope']='Bounded codec, queue and session. Dynamic arena ownership is native only.'
-    assert counts('integration.log')==30
-    e['rungs']['3']={'commands':['bash oracle/integrate.sh','cargo test --release --offline --locked -p exact-game-music -p exact-game-audio-player --features music'],
-                     'passed':counts('integration.log'),'music':4,'audio_player':26,'adapter':'oracle/adapter/lib.rs'}
-else:
-    e['rungs']['1']['wasm_scope']='geometry and ordering'
-    e['rungs']['3']={'passed':False,'notes':'See research.md for scope and reference failures.'}
-Path('evidence.json').write_text(json.dumps(e,indent=2)+'\n')
+checks=e['rungs']['2']
+checks['commands'].append('laser test boundaries.lsrk --target=native64')
+# The owned file includes two private cases also run by replay.lsrk.
+assert parity('boundaries.log')==sum(p.read_text().count('pub fn test_') for p in [Path('owned.lsrk'),Path('oracle/boundaries.lsrk')])
+checks['additional_boundary_tests']=Path('oracle/boundaries.lsrk').read_text().count('pub fn test_')
+checks['total_three_arm_tests_excluding_controls']=checks['three_arm_tests']+checks['additional_boundary_tests']
+checks['audit_mutations_rejected']=len(re.findall('^refused ',read('audit-mutants.log'),re.M))
+assert checks['audit_mutations_rejected']==len(Path('oracle/audit_mutations.tsv').read_text().splitlines())
+checks['commands'].append('python3 oracle/audit_mutations.py')
+checks['total_mutations_rejected']=checks['audit_mutations_rejected']+checks['runtime_mutations_rejected']
+e['rungs']['1']['wasm_scope']='Bounded codec, queue and session. Dynamic arena ownership is native only.'
+refusals=counts('refusals-integrated.log')
+assert counts('refusals-reference.log')==refusals>0
+assert counts('integration.log')==sum(primary.values())+refusals
+e['rungs']['3']={'commands':['bash oracle/integrate.sh','cargo test --release --offline --locked -p exact-game-music -p exact-game-audio-player --features music','cargo test --release --locked --offline -p exact-game-music --test port_refusals','PORT_SKIP_K=1 clock_fault_order (expected failure)'],
+                 'passed':counts('integration.log'),'music':primary['music'],'audio_player':primary['audio_player'],'supplementary_refusals':refusals,'adapter':'oracle/adapter/lib.rs','bypass_rejected':math_and_generator(checks)}
+(root/'evidence.json').write_text(json.dumps(e,indent=2)+'\n')

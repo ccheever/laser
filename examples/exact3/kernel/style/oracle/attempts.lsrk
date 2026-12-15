@@ -36,7 +36,37 @@ pub fn test_ks_attempts_storage() -> bool:
 	let items=small.as_slice()
 	if items[0]!=2 or items[1]!=1: return false
 	if ks_position_try_fallbacks_css(items:, edit dst: large.as_mut_slice().take_mut(22))!= -25: return false
-	if ks_position_try_fallbacks_css(items:, edit dst: large.as_mut_slice())!=23: return false
+	if ks_position_try_fallbacks_css(items:, edit dst: large.as_mut_slice().take_mut(23))!=23: return false
+	if large[22]!=107: return false
 	if ks_position_try_fallbacks_css(items: b"\x05", edit dst: large.as_mut_slice())!= -1: return false
 	if ks_position_try_fallbacks_css(items: b"\x00", edit dst: large.as_mut_slice())!= -1: return false
 	return ks_position_try_fallbacks_parse(text: b"none\xff", edit dst: large.as_mut_slice())== -1
+
+@export_abi
+pub fn test_ks_attempt_bytes() -> bool:
+	facets no_gc, fuel
+	// One of three single flips, six ordered pairs or six permutations.
+	let encodings=b"\x01\x02\x03\x06\x07\x09\x0b\x0d\x0e\x1b\x1e\x27\x2d\x36\x39"
+	var item: FixedArray[u8,1]=fixed_new()
+	var buf: FixedArray[u8,256]=fixed_new()
+	for i in 0..<256:
+		item[0]=as_u8(i)
+		var valid=false
+		for j in 0..<encodings.len:
+			if item[0]==encodings[j]: valid=true
+		let css=ks_position_try_fallbacks_css(items: item.as_slice(), edit dst: buf.as_mut_slice())
+		let flat=ks_position_try_fallbacks_debug(items: item.as_slice(), pretty: false, edit dst: buf.as_mut_slice())
+		let pretty=ks_position_try_fallbacks_debug(items: item.as_slice(), pretty: true, edit dst: buf.as_mut_slice())
+		if valid:
+			if css<=0 or flat<=0 or pretty<=0: return false
+		else:
+			if css!= -1 or flat!= -1 or pretty!= -1: return false
+	return true
+
+@export_abi
+fn test_ks_word_boundaries() -> bool:
+	if ks_word(text: b"a", first: 1, end: 0, pattern: b""): return false
+	if ks_word(text: b"a", first: 0, end: 2, pattern: b"ax"): return false
+	if not ks_word(text: b"a", first: 1, end: 1, pattern: b""): return false
+	if not ks_word(text: b"AZ", first: 0, end: 2, pattern: b"az"): return false
+	return ks_word(text: b"@", first: 0, end: 1, pattern: b"@")

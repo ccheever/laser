@@ -1,45 +1,224 @@
 {
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
   "entry": "./check.sh",
-  "compiler_sha256": "61abc2236d7afa30b876c3920b2e191949c3a4b4f26ab65957f31af5d7dfd143",
+  "compiler_sha256": "3e03256ac2f69c817556f71294c0e8d42bf2496925555f6ff98c8bc654693062",
   "setup": [
+    "rustc --version",
     "clang -dumpversion"
   ],
-  "source_sha256": "1ec06464c120fdcd800ea010223523f57971b3bb2c8ad8e66a2d580e6c72b230",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "source_sha256": "485e1d6d470549f72ac17c0eed47cc81491dda09a59d824f248f3ec2a20a677d",
   "rung1": [
     "$LASER verify $WORK/jc.lsrk --lean --target=native64 --json",
     "$LASER build $WORK/jc.lsrk --lean --release --target=native64 --emit-abi $WORK --static-lib $WORK/libjc.a"
   ],
   "native64": {
-    "approved": 2,
-    "residual": 0
+    "approved": 885,
+    "residual": 789
   },
   "rung2": [
-    "cargo run --offline --locked --release -p exact-js-intl-collator --example jc_vectors",
+    "cargo run --offline --locked --release -p exact-js-intl-pack --example jc_native",
+    "cargo run --offline --locked --release -p exact-js-intl-pack --example jc_vectors",
+    "python3 oracle/compact.py $WORK/ref/js/intl-pack/all.blob",
+    "cargo run --offline --locked --release -p exact-js-intl-pack --example jc_generated",
+    "cargo run --offline --locked --release -p exact-js-intl-pack --example jc_entry",
     "$LASER test $WORK/jc_tests.lsrk --json",
     "$LASER verify $WORK/jc.lsrk --lean --target=wasm32 --json",
-    "$LASER build $WORK/jc_tests.lsrk --lean --release --target=wasm32 -o $WORK/jc.wasm",
-    "node /home/ccheever/k-port/lanes/js-intl-pack-and2/laser/examples/exact3/js/intl-collator/../api/oracle/wasm.js $WORK/jc.wasm",
+    "$LASER build $WORK/jc_tests.lsrk --lean --release --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $WORK/jc.wasm",
+    "node $RUNNER/wasm.js $WORK/jc.wasm",
+    "node oracle/full.js $WORK/jc.wasm $WORK/ref/js/intl-pack",
+    "$LASER test $WORK/jc_bad.lsrk --json",
+    "$LASER test $WORK/jc_bad.lsrk --json",
+    "$LASER test $WORK/jc_bad.lsrk --json",
+    "$LASER test $WORK/jc_bad.lsrk --json",
+    "$LASER test $WORK/jc_bad.lsrk --json",
+    "$LASER test $WORK/jc_bad.lsrk --json",
+    "$LASER test $WORK/jc_bad.lsrk --json",
+    "$LASER test $WORK/jc_bad.lsrk --json",
+    "$LASER test $WORK/jc_bad.lsrk --json",
+    "$LASER test $WORK/jc_bad.lsrk --json",
+    "$LASER test $WORK/jc_bad.lsrk --json",
+    "$LASER test $WORK/jc_bad.lsrk --json",
+    "$LASER test $WORK/jc_bad.lsrk --json",
+    "$LASER test $WORK/jc_bad.lsrk --json",
+    "$LASER test $WORK/jc_bad.lsrk --json",
+    "$LASER test $WORK/jc_bad.lsrk --json",
     "$LASER test $WORK/jc_bad.lsrk --json",
     "$LASER test $WORK/jc_bad.lsrk --json"
   ],
-  "tests": 1,
+  "native_sha256": "3d40288e641395df73d6b09371daae9c5c98dfde15542d15236a60ef46cbc2d5",
+  "native_differential": 1504,
+  "generated": {
+    "from_postcard": {
+      "compared": 1000000,
+      "accepted": 364687
+    },
+    "compare": {
+      "compared": 1000000,
+      "accepted": 979297
+    }
+  },
+  "tests": 37,
   "arms": [
     "native-o3",
     "native-asan-ubsan",
     "pilot"
   ],
-  "vectors_sha256": "aecfd1416be1f914b89c4e45c842df949b7a9596c6277d7f8e04a5a7002a9ae5",
-  "assertions": 12,
+  "vectors_sha256": "46fcf8306c6d4847bc481089bd07f46ff9fdc44011270cc992c04355a822c4d6",
+  "assertions": 86,
   "rejected": [
     "blob.len<8\tblob.len<=8",
-    "blob[i]!=JC_MAGIC[i]\tblob[i]==JC_MAGIC[i]"
+    "blob[i]!=INTL_MAGIC[i]\tblob[i]==INTL_MAGIC[i]",
+    "JC_CAP: u32=64\tJC_CAP: u32=63",
+    "if has>1\tif has>2",
+    "if state[2]==JC_CAP: room\tif state[2]>JC_CAP: room",
+    "numeric and jc_digit\tnot numeric and jc_digit",
+    "unit=chars[start+consumed]\tunit=0",
+    "let levels=strength+1\tlet levels=strength",
+    "if left<right: return 1\tif left<right: return 3",
+    "if v<65536\tif v<33554432",
+    "k==2 and (flags&8)==0\tk==2 and (flags&8)!=0",
+    "CollationRootV1\tCollationRootsV1",
+    "Hit the end of buffer\tEnd of buffer",
+    "upper=true\tupper=false",
+    "if keywords and size==8\tif keywords and size==9",
+    "if kind>1 or index.len%2!=0 or data.len%4!=0:\tif kind>1 or data.len%4!=0:",
+    "Deserialize (marker:\tDeserialize (Marker:",
+    "if flag>1: return 4\tif flag>2: return 4"
   ],
   "wasm32": {
-    "approved": 2,
-    "residual": 0,
-    "passed": 1
+    "approved": 885,
+    "residual": 789,
+    "passed": 37,
+    "comparisons": 1504
+  },
+  "boundaries": [
+    "$LASER test $WORK/jc_boundary.lsrk --json",
+    "$LASER build $WORK/jc_boundary.lsrk --lean --release --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $WORK/jc_boundary.wasm",
+    "node $RUNNER/wasm.js $WORK/jc_boundary.wasm"
+  ],
+  "extra_cases": 16,
+  "boundary_sha256": "cf01108de6ed38d525d84723a04a5e738a8eca5366494852beb87165b6007fbb",
+  "rung3": [
+    "cargo test --offline --locked --release --config profile.release.lto=false -p exact-js-intl-collator",
+    "cargo test --offline --locked --release --config profile.release.lto=false -p exact-js-intl-pack"
+  ],
+  "exact-js-intl-collator": {
+    "passed": 1,
+    "ignored": 0
+  },
+  "exact-js-intl-pack": {
+    "passed": 3,
+    "ignored": 0
+  },
+  "entry_checks": [
+    "cargo run --offline --locked --release --config profile.release.lto=false -p exact-js-intl-collator --example audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry"
+  ],
+  "entry_trace_sha256": "b9e6e9bb60902fa9beba7bdbc561573732760f1bb014032bdc85e5f02a65df19",
+  "binding_calls": {
+    "jc_default_options": 1,
+    "from_status": 6,
+    "jc_open": 1,
+    "jc_prepare": 1,
+    "jc_compare": 1,
+    "jc_length": 1,
+    "jc_builds": 1
+  },
+  "bypasses": {
+    "default": {
+      "symbol": "jc_default_options",
+      "remaining": 0,
+      "sha256": "f69ef3b5966f4362cd9f3651f4eb049bf567ea0daefce4a031b6e4a26567de39"
+    },
+    "from_postcard": {
+      "symbol": "jc_open",
+      "remaining": 0,
+      "sha256": "c772a2eaa99ae41f86d36b995dabd5588019f2b4949de0cd528023b1282e4c08"
+    },
+    "compare": {
+      "symbol": "jc_compare",
+      "remaining": 0,
+      "sha256": "cb72fa8c3fb4f25e5bece02c5fc197029290a1d1b9aaa02b6950d8873a3014ac"
+    },
+    "cache_len": {
+      "symbol": "jc_length",
+      "remaining": 0,
+      "sha256": "def8949e2472d0e6df707d330b7b87856e35c1ece2a9c08337427a0ebf8e615b"
+    },
+    "formatter_builds": {
+      "symbol": "jc_builds",
+      "remaining": 0,
+      "sha256": "278da92e054ad4bc4a82a2b2d6c1bb1bc16a2c86d2541586791d0bef897b16b4"
+    }
+  },
+  "asset_checks": [
+    "python3 $RUNNER/assets.py $WORK 0"
+  ],
+  "rung2_assets": {
+    "commands": [
+      "$LASER build $WORK/asset_change.lsrk --lean --release --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $WORK/asset_change.wasm",
+      "node oracle/full.js $WORK/asset_change.wasm $WORK/ref/js/intl-pack",
+      "$LASER build $WORK/asset_change.lsrk --lean --release --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $WORK/asset_change.wasm",
+      "node oracle/full.js $WORK/asset_change.wasm $WORK/ref/js/intl-pack",
+      "$LASER build $WORK/asset_change.lsrk --lean --release --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $WORK/asset_change.wasm",
+      "node oracle/full.js $WORK/asset_change.wasm $WORK/ref/js/intl-pack",
+      "$LASER build $WORK/asset_change.lsrk --lean --release --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $WORK/asset_change.wasm",
+      "node oracle/full.js $WORK/asset_change.wasm $WORK/ref/js/intl-pack",
+      "$LASER build $WORK/asset_change.lsrk --lean --release --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $WORK/asset_change.wasm",
+      "node oracle/full.js $WORK/asset_change.wasm $WORK/ref/js/intl-pack",
+      "$LASER build $WORK/asset_change.lsrk --lean --release --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $WORK/asset_change.wasm",
+      "node oracle/full.js $WORK/asset_change.wasm $WORK/ref/js/intl-pack",
+      "$LASER build $WORK/asset_change.lsrk --lean --release --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $WORK/asset_change.wasm",
+      "node oracle/full.js $WORK/asset_change.wasm $WORK/ref/js/intl-pack",
+      "$LASER build $WORK/asset_change.lsrk --lean --release --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $WORK/asset_change.wasm",
+      "node oracle/full.js $WORK/asset_change.wasm $WORK/ref/js/intl-pack",
+      "$LASER build $WORK/asset_change.lsrk --lean --release --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $WORK/asset_change.wasm",
+      "node oracle/full.js $WORK/asset_change.wasm $WORK/ref/js/intl-pack"
+    ],
+    "refused": [
+      {
+        "mutation": "if perm.len!=256 or primary==0: return primary\tif perm.len!=256 or primary>=0: return primary",
+        "witness": "\"ru\" 0 false \"\u044f\" \"A\" Ok(Less) 166 64"
+      },
+      {
+        "mutation": "backwards: (data.flags&128)!=0\tbackwards: false",
+        "witness": "\"fr-CA\" 1 false \"c\u00f4te\" \"cot\u00e9\" Ok(Less) 159 64"
+      },
+      {
+        "mutation": "shifted=(d.flags&256)!=0\tshifted=(d.flags&256)==0",
+        "witness": "\"en\" 0 false \"a!\" \"a?\" Ok(Less) 86 64"
+      },
+      {
+        "mutation": "while rank!=0 and j!=0:\twhile rank==0 and j!=0:",
+        "witness": "\"fr-CA\" 3 false \"\u00e9\\u{fffe}e\" \"e\\u{fffe}\u00e9\" Ok(Greater) 7 7"
+      },
+      {
+        "mutation": "if (v&255)==202: return (v>>8)&15\tif (v&255)==202: return 10",
+        "witness": "\"en\" 3 true \"\u0662\" \"10\" Ok(Less) 121 64"
+      },
+      {
+        "mutation": "let count=len-1\tlet count=len",
+        "witness": "\"en\" 3 true \"\ud834\udd5e\" \"\ud834\udd57\\u{1d165}\" Ok(Equal) 121 64"
+      },
+      {
+        "mutation": "if next-end==3: result.numeric=true\tif next-end!=3: result.numeric=true",
+        "witness": "\"en-US-u-kn-false\" 0 false \"a2\" \"a10\" Ok(Greater) 112 64"
+      },
+      {
+        "mutation": "if not first: lower=lower&0xffff3fff\tif first: lower=lower&0xffff3fff",
+        "witness": "\"en\" 3 false \"\u1d43\" \"A\" Ok(Greater) 1 1"
+      },
+      {
+        "mutation": "let skip=jc_prefix(b:, d: data, a:, other:, numeric:)\tlet skip: u32=0",
+        "witness": "\"en-u-co-emoji\" 3 false \"\ud83d\udc69\\u{200d}\ud83d\udc69\\u{200d}\ud83d\udc67\" \"\ud83d\udc69\\u{200d}\ud83d\udcbb\" Ok(Less) 6 6"
+      }
+    ]
   }
 }

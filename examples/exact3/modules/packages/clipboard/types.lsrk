@@ -1,0 +1,15 @@
+// Offsets are relative to the borrowed input. Zero after means incomplete.
+record ClipTag:
+	after: u32
+	start: u32
+	stop: u32
+	endtag: bool
+	href: u32
+	until: u32
+
+// A packet borrows no host object. Its payload lives in the matching
+// request slot and only a matching generation and lease can take it.
+record ClipPacket:
+	kind: u32
+	length: u64
+	expiry: u64

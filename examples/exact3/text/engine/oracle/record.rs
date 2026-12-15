@@ -29,7 +29,7 @@ fn segmentation(text: &str, dst: &mut Vec<u8>) {
 }
 
 fn fixtures(name: &str) -> Vec<String> {
-    let tests = PathBuf::from(env::var_os("LANE_ROOT").unwrap()).join("rust/text/engine/tests");
+    let tests = PathBuf::from(env::var_os("RUST_TREE").unwrap()).join("text/engine/tests");
     let file = fs::read_to_string(tests.join(format!("ucd/{name}Test.txt"))).unwrap();
     file.lines()
         .map(|s| s.split('#').next().unwrap().trim())
@@ -67,6 +67,14 @@ fn random_cases(alphabet: &str, count: usize) -> Vec<String> {
         .collect()
 }
 
+#[cfg(generated)]
+mod generated;
+#[cfg(generated)]
+fn main() {
+    generated::compare();
+}
+
+#[cfg(not(generated))]
 fn main() {
     let mut rows = fixtures("GraphemeBreak");
     assert_eq!(rows.len(), 10);
@@ -113,7 +121,7 @@ fn main() {
     println!("grapheme {}", rows.len());
 
     let corpus =
-        PathBuf::from(env::var_os("LANE_ROOT").unwrap()).join("rust/text/engine/tests/breaks.txt");
+        PathBuf::from(env::var_os("RUST_TREE").unwrap()).join("text/engine/tests/breaks.txt");
     let corpus = fs::read_to_string(corpus).unwrap();
     let texts: Vec<_> = corpus
         .lines()

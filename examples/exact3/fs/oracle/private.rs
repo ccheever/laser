@@ -96,7 +96,23 @@ fn main() {
             data,
         );
         #[cfg(adapter)]
-        let result = exact_fs::private_create(op, dir, part, src, data);
+        let result = if op == Mkdir {
+            let at = path.to_owned();
+            let roots = FsRoots {
+                known_folder: Some(std::sync::Arc::new(move |_| Ok(at.clone().into()))),
+                ..Default::default()
+            };
+            let g = exact_grants::GrantSet::none();
+            roots.create_known(
+                &FsContext::new(&g),
+                op,
+                &format!("music:/{part}"),
+                None,
+                data,
+            )
+        } else {
+            exact_fs::private_create(op, dir, part, src, data)
+        };
         let ok = match result {
             Ok(FsResult::Done) => true,
             Err(FsError::Io(_)) => false,
@@ -117,7 +133,7 @@ fn main() {
         });
         assert!(clean);
         let kind = if source == 2 { 2 } else { source };
-        println!("pub fn test_efs_create_{i}() -> bool:\n\tfacets no_gc, fuel\n\treturn efs_create_case(op: {},count: {},exists: {existed},kind: {kind},ok: {ok},present: {changed},bytes: {})",op as u32,part.split('/').count(),payload.len());
+        println!("pub fn test_efs_create_{i}() -> bool:\n\tfacets no_gc, fuel\n\treturn efs_create_case(path: b\"{part}\",op: {},count: {},exists: {existed},kind: {kind},ok: {ok},present: {changed},bytes: {})",op as u32,part.split('/').count(),payload.len());
         println!("// Published bytes {payload:?}");
     }
 }

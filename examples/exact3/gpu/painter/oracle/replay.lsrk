@@ -12,6 +12,75 @@ fn gp_replay(mode: u32,src: Slice[u32],credit,left: u64,answer: Slice[u8],refuse
 	remaining[0]=credit
 	dst[0]=0x12345678
 	var size: u64=0
+	if mode==18:
+		let u=f32_from_bits(src[0])
+		let v=f32_from_bits(src[1])
+		let sign=f32_from_bits(src[2])
+		dst[0]=f32_to_bits(gp_ramp(a: u,b: v,pixel: 0))
+		dst[1]=f32_to_bits(gp_partial(sign:,u:,v:,x: 0))
+		size=2
+	if mode==19:
+		var count: u64=0
+		let ok=gp_blur_samples(src: src.tail(3),sigma: f32_from_bits(src[2]),w: src[0],h: src[1],edit count:)
+		return ok!=refused and (refused or count==left)
+	if mode==20:
+		size=gp_stroke(src:,edit credit: remaining.as_mut_slice(),edit dst: dst.as_mut_slice())
+	if mode==21:
+		var initial: FixedArray[u32,1]=fixed_new()
+		size=gp_push_clip(current: initial.as_slice(),src:,rule: 0,w: 4,h: 4,debug: false,edit dst: dst.as_mut_slice())
+	if mode==22:
+		var weights: FixedArray[u32,36]=fixed_new()
+		let radius=gp_gaussian_weights(sigma: f32_from_bits(src[0]),edit dst: weights.as_mut_slice())
+		if radius!=answer.read_u32_le(0): return false
+		for i in 0..<36:
+			if weights[i]!=answer.read_u32_le(i*4+4): return false
+		return true
+	if mode==23:
+		if not gp_map_point(matrix: src.take(6),x: src[6],y: src[7],edit dst: dst.as_mut_slice().tail_mut(32766)): return false
+		return dst[32766]==answer.read_u32_le(0) and dst[32767]==answer.read_u32_le(4)
+	if mode==24:
+		size=gp_device_points(matrix: src.take(6),src: src.tail(6),edit dst: dst.as_mut_slice())
+	if mode==25:
+		var line: FixedArray[u32,2]=fixed_new()
+		var steps: u64=0
+		for i in 0..<4:
+			dst[i]=src[i]
+		if not gp_box_pass(edit pixels: dst.as_mut_slice(),edit line: line.as_mut_slice(),base: 1,stride: 2,left: 1,right: 0,debug: false,edit steps:): return false
+		if steps!=left: return false
+		size=4
+	if mode==26:
+		let next=gp_lookup_step(lo: 0,hi: 1,x: src[0],y: src[1],sx: src[2],sy: src[3],width: src[4])
+		var bytes: FixedArray[u8,2]=fixed_new()
+		bytes[0]=as_u8(src[5])
+		bytes[1]=as_u8(src[6])
+		dst[0]=0
+		if (next>>32)==0: dst[0]=as_u32(gp_lookup_byte(x: src[0],y: src[1],sx: src[2],sy: src[3],bytes: bytes.as_slice()))
+		size=1
+	if mode==16:
+		var keys: FixedArray[u32,16]=fixed_new()
+		var pt: FixedArray[u32,2]=fixed_new()
+		for j in 0..<3:
+			let key=gp_raster_key(edit keys: keys.as_mut_slice(),face: 2,gid: 1+j%2,size: src[5])
+			if key==18446744073709551615: return false
+			if not gp_position(run: src,index: j,bx: -1,by: 3,edit dst: pt.as_mut_slice()): return false
+			dst[1+j*2]=pt[0]
+			dst[2+j*2]=pt[1]
+		dst[0]=keys[0]
+		size=7+as_u64(gp_decorations(run: src,edit dst: dst.as_mut_slice().tail_mut(7)))
+	if mode==17:
+		var pixels: FixedArray[u8,48]=fixed_new()
+		let count=src[0]
+		for i in 0..<count:
+			pixels[i]=as_u8((i*73)%256)
+		size=gp_glyph_mask(src: src.tail(2),pixels: pixels.as_slice().take(count),rgba: src[1]!=0,debug: false,edit dst: dst.as_mut_slice())
+	if mode==13: size=as_u64(gp_box_path(src:,edit dst: dst.as_mut_slice()))
+	if mode==14:
+		var matrix: FixedArray[u32,6]=fixed_new()
+		if not gp_matrix(mode: src[0],src: src.tail(1),edit dst: matrix.as_mut_slice()): return false
+		for i in 0..<6:
+			if matrix[i]!=answer.read_u32_le(i*4): return false
+		return true
+	if mode==15: size=gp_arc_points(src:,edit credit: remaining.as_mut_slice(),edit dst: dst.as_mut_slice())
 	if mode==11: size=gp_push_clip(current: src.tail(1).take(src[0]),src: src.tail(1+src[0]),rule: 0,w: 12,h: 9,debug: false,edit dst: dst.as_mut_slice())
 	if mode==12: size=gp_stack_case(src:,edit dst: dst.as_mut_slice())
 	if mode==8:
@@ -31,7 +100,10 @@ fn gp_replay(mode: u32,src: Slice[u32],credit,left: u64,answer: Slice[u8],refuse
 	if mode==6 or mode==7:
 		let path=src.tail(2)
 		let sigma=f32_from_bits(src[1])
-		if mode==6: return gp_blur_samples(src: path,sigma:,w: src[0],h: src[0])==left
+		if mode==6:
+			var count: u64=0
+			let ok=gp_blur_samples(src: path,sigma:,w: src[0],h: src[0],edit count:)
+			return ok!=refused and (refused or count==left)
 		size=gp_blur(src: path,rule: 0,sigma:,w: src[0],h: src[0],debug: false,edit dst: dst.as_mut_slice())
 	if mode==4 or mode==5:
 		let first=src.take(src[0])

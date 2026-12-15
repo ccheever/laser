@@ -1,15 +1,37 @@
 use exact_game_physics_core::wide::*;
 use exact_game_math::{Vec3,Quat,Pose};
-fn f(a:f32)->String{format!("f32_from_bits({})",a.to_bits())}
+pub fn f(a:f32)->String{format!("f32_from_bits({})",a.to_bits())}
 fn d(a:f64)->String{format!("f64_from_bits({})",a.to_bits())}
-fn v(a:Vec3)->String{format!("GMV3(x: {}, y: {}, z: {})",f(a.x),f(a.y),f(a.z))}
+pub fn v(a:Vec3)->String{format!("GMV3(x: {}, y: {}, z: {})",f(a.x),f(a.y),f(a.z))}
 fn q(a:Quat)->String{format!("GMQuat(x: {}, y: {}, z: {}, w: {})",f(a.x),f(a.y),f(a.z),f(a.w))}
-fn pose(a:Pose)->String{format!("GMPose(t: {}, q: {}, s: {})",v(a.translation),q(a.rotation),v(a.scale))}
-fn p(a:Point)->String{let [x,y,z]=a.0;format!("PcPoint(x: {}, y: {}, z: {})",d(x),d(y),d(z))}
+pub fn pose(a:Pose)->String{format!("GMPose(t: {}, q: {}, s: {})",v(a.translation),q(a.rotation),v(a.scale))}
+pub fn p(a:Point)->String{let [x,y,z]=a.0;format!("PcPoint(x: {}, y: {}, z: {})",d(x),d(y),d(z))}
 fn point(call:&str,a:Point){println!("pc_wide_point(a: pc_{call}, b: {})",p(a));}
 fn scalar(call:&str,a:f64){println!("pc_wide_scalar(a: pc_{call}, bits: {})",a.to_bits());}
 fn vec3(call:&str,a:Vec3){println!("pc_wide_vec(a: pc_{call}, b: {})",v(a));}
 pub fn cases(){
+    // One ULP above the binade start, plus half an ULP. If a
+    // correction is required, tied corners retain mask traversal order.
+    let a=Pose::IDENTITY;
+    let b=Pose{translation:Vec3::new(0.09375,0.09375,0.0),
+        rotation:Quat{w:1.0000001,..Quat::IDENTITY},..a};
+    let c=Pose{translation:Vec3::new(524288.,524288.,0.),..a};
+    for n in [Point([0.,0.,1.]),Point([0.,1.,0.]),Point([1.,1.,0.]).unit()]{
+        let mut anchor=Anchor::new(a,b,0.125,false,true);
+        anchor.normal=n;
+        anchor.gap=0.0001;
+        anchor.depth=0.00001;
+        println!("pc_wide_anchor(a: {}, b: {}, c: {}, translating: true, n: {}, pos: {}, ori: {})",
+            pose(a),pose(b),pose(c),p(n),v(anchor.position(c)),q(anchor.orientation(c.rotation)));
+    }
+    vec3(&format!("from_segment(p: {}, a: {}, b: {})",v(Vec3::X),v(Vec3::ZERO),v(Vec3::X)),
+         from_segment(Vec3::X,[Vec3::ZERO,Vec3::X]));
+    let start=Pose{translation:Vec3::new(-1.,0.,0.),..a};
+    let vel=Vec3::new(1.0000001,0.,0.);
+    let h=0.9999999;
+    vec3(&format!("advance_origin(start: {}, end: {}, centre: {}, v: {}, h: {})",
+            pose(start),q(start.rotation),v(Vec3::X),v(vel),f(h)),
+            advance_origin(start,start.rotation,Vec3::X,vel,h));
     for x in [0.,-0.,0.1,-0.1,1.123456789,-f64::MIN_POSITIVE,1e40,-1e40]{
         println!("pc_wide_lower(a: {}, bits: {})",d(x),lower(x).to_bits());
     }

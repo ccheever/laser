@@ -1,0 +1,27 @@
+// Oracle only. A lane adapter may supply inputs but never a computed answer.
+macro_rules! compare {
+    ($call:ident, $before:expr, $after:expr, $status:expr) => {{
+        use std::io::Write;
+        let before = $before;
+        let expected = $after;
+        let status = $status;
+        let mut actual = before.clone();
+        let code = bridge::$call(&mut actual).unwrap();
+        // Stop the fault-injection child before unwinding a live fence.
+        if (code != status || actual != expected) && std::env::var_os("GV_FATAL_DIFF").is_some() {
+            eprintln!("differential {} {:?} got {:?}, wanted {:?}", stringify!($call), before,
+                (code,&actual), (status,&expected));
+            std::process::exit(85);
+        }
+        assert_eq!((code, &actual), (status, &expected), "differential {} {:?}", stringify!($call), before);
+        if std::env::var_os("GV_CAPTURE").is_some() {
+            writeln!(std::fs::OpenOptions::new().create(true).append(true)
+                .open(std::env::var_os("GV_CALLED").unwrap()).unwrap(), "{}",
+                std::thread::current().name().unwrap()).unwrap();
+            writeln!(std::fs::OpenOptions::new().create(true).append(true)
+                .open(std::env::var_os("GV_CAPTURE").unwrap()).unwrap(),
+                "[\"{}\",{:?},{:?},{}]", stringify!($call), before, expected, status).unwrap();
+        }
+        (code,actual)
+    }};
+}

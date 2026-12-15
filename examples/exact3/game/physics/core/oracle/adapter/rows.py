@@ -9,12 +9,32 @@ def overlay(src):
     s=replace(s,"pub fn keep_first(","""let n=self.len();
         let dropped=crate::ffi::pc_keep_first(n.try_into().unwrap(),limit).unwrap();
         self.0.0.truncate(n-dropped as usize); dropped""")
-    s=replace(s,"fn decode(",'''let at=r.position();
-        let events=Vec::<Impact>::decode(r)?;
-        pc_events(&events,true).map(Self).map_err(|_| DecodeError::Invalid{at,what:"expected canonical ordered impacts"})''')
+    s=replace(s,"fn decode(",'''pc_read_impacts(r).map(Self)''')
     p.write_text(s+(Path(__file__).parent/"state.rs").read_text())
     p=src/"boundary.rs"
     s=p.read_text()
+    s=replace(s,"pub fn key(","pc_manifold(crate::ffi::pc_key(pc_id(pair.low),pc_id(pair.high),low_subshape,high_subshape).unwrap())")
+    s=replace(s,"pub fn touching(","pc_manifold(crate::ffi::pc_touching(pc_id(p.low),pc_id(p.high)).unwrap())")
+    s=replace(s,'pub fn sort_by<T>(','''
+        let mut h=crate::ffi::pc_heap_begin(v.len() as u64).unwrap();
+        let mut answer=false;
+        loop{
+            match crate::ffi::pc_heap_advance(&mut h,answer).unwrap(){
+                0=>return,
+                1|2=>answer=less(&v[h.a as usize],&v[h.b as usize]),
+                3|4=>v.swap(h.a as usize,h.b as usize),
+                _=>unreachable!()
+            }
+        }''')
+    s=replace(s,'pub fn sort_unique<T:', '''
+        if !items.is_sorted(){sort(items);}
+        let mut kept=0;
+        for i in 0..items.len(){
+            let next=crate::ffi::pc_unique_next(kept as u64,kept>0&&items[kept-1]==items[i]).unwrap() as usize;
+            if next!=kept{items.swap(kept,i);}
+            kept=next;
+        }
+        items.truncate(kept);''')
     s=replace(s,"pub fn check_saved_pair(",'''let id=|k:EntityKey| (u64::from(k.index)<<32)|u64::from(k.generation);
         match crate::ffi::pc_check_saved_pair(id(k.low),id(k.high),limits.max_entity_slots).unwrap(){
             u64::MAX=>Err(StepError::Invalid("saved pair endpoints")),
@@ -44,4 +64,5 @@ def overlay(src):
         if crate::ffi::pc_pair_new(id(a),id(b),&mut y).unwrap(){
             Ok(Self{low:key(y[0]),high:key(y[1])})
         }else{Err(crate::StepError::Invalid("pair endpoints"))}''')
-    p.write_text(s)
+    from .fixed import overlay as fixed
+    p.write_text(fixed(s))

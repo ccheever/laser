@@ -1,8 +1,116 @@
 # Exact data seam
 
-Experimental port at Exact3 fa6a2bcc. Run `./check.sh` in this directory from the sourced lane.
+Experimental port at Exact3 fa6a2bcc. Run `./check.sh` in this directory with the toolchain environment sourced.
 Run `./check.sh bench` for alternating release samples of preload name validation on the same manifest names.
 Compare nanoseconds per batch after warmup and peak process RSS. Do not infer replacement parity.
+
+## Current scope
+
+This is a partial port. The table below records the destination of
+every public item, including work that still runs in Rust. Each prefix
+groups related operations. Several Rust methods can share one K entry point.
+[Coverage](coverage.csv) names the implemented files.
+[Evidence](evidence.json) lists executed replacements under
+`rung3.replacements`. A method qualifies when a generated K ABI call
+succeeds on the same thread between method entry and exit, including
+nested callees. `rung3.installed` lists the full overlay and
+`rung3.not_observed` records replacements without that observation. The check requires all methods in
+`oracle/observed.txt` to reach K and at least one such method per
+integrated source row. A row's highest
+rung applies to those operations only. The original crate and its
+dependents remain necessary. There are 19 complete source rows, six
+partial source rows and three replayed test rows. Only the lib row is
+at rung 2. The other 27 rows have integrated coverage.
+
+### Reproduction
+
+Source the toolchain environment. Set `LASER`, `LASER_LEAN_CHECK`,
+`LASER_CACHE_DIR`, `CARGO_TARGET_DIR` and `RUST_TREE` to absolute paths.
+The compiler identity is read from `K_PIN` or `LASER_PIN`. The Rust
+version comes from `rustc --version` with `RUSTUP_TOOLCHAIN` set by the
+environment. Without `RUST_TREE` the full check uses `EXACT3_BASE`.
+
+Run `./check.sh k-only` to build the portable Wasm library and native
+hosted archive with no Rust sources. The default `./check.sh` runs
+the entire comparison. It prints a unique working directory under
+`CARGO_TARGET_DIR` at startup and the path of its fresh evidence.json
+on success. It writes the generated vectors.txt there as well. Neither
+command edits the checkout. The committed vectors were collected on
+macOS. The Linux collector uses its native 108-byte sun_path capacity,
+while macOS uses 104. Each collector asks its own Rust reference for
+the results at and around that limit. Numeric results compare by bits
+including signed zero, with NaN results matched by class. JSON output
+and error messages compare byte for byte.
+
+The seeded native generator compares a million rounds of field lookup,
+duplicate keys, strings, numbers, Booleans, quoting, base64, auth URL
+parts, origins, percent decoding, preload validation and HTTP mode
+parsing against stock Rust. It stops at the first difference. This
+supplements the replay for those entries. Other entries use harvested
+cases and guard tests.
+
+The script uses Laser and Lean, Cargo and rustc, Python 3.9 or later,
+clang, system ar and Node. It creates stock and integrated
+workspaces under that directory, including independent
+copies of the lock file and separate Cargo target directories. It runs Cargo metadata offline to prune unrelated
+members before using offline locked builds. The integration workspace
+copies the seam sources and replaces method bodies. The tests and
+three dependents are unchanged. A generated bindings crate links the native
+static archive. The driver verifies test text against the source copy.
+After running the seam and logic ABI tests it relinks the vector collector
+against the overlay and checks every record against the stock output.
+A matching output still includes unreplaced Rust code. The final
+stage runs the Caltrain data and plan analysis tests on the same
+integrated workspace. Their counts appear in
+`rung3.additional_dependents` in the evidence.
+
+The portable source order is in `order`. The hosted build appends
+`order-native`. All seam record definitions are in `types.lsrk`.
+Native K can now import plain integer records, but these modules also
+pass nested records and editable arguments. The join removes the
+individual imports. It rejects duplicate declarations and unresolved prefixed calls. Vendor files
+are unchanged copies from 9a723f226, with base snapshot 005 and
+grants from 57ddbe47c. The newer grants origin parser failed its Lean
+cutpoint check with compiler 2f0700f0. See
+[research](research.md) for the original build, subsequent dependency
+refresh and remaining differences.
+
+The oracle has 4,984 lines of Rust, K, Python, shell and JavaScript at
+its top level, with 1,527 more under adapter and a 20-line check script.
+These totals exclude data, logs, bindings and generated batches. None
+counts toward the port. The main mutation pass changes
+one unique expression at a time and replays its dependent vectors on
+the three arms. A compile failure fails the gate. The complete positive
+suites run with all dependencies joined.
+
+Run `./oracle/audit.sh` for the separate seeded kmutate audit, or give it
+a module such as `store/socket` to run a single file. The default list covers every local implementation module.
+The command copies the crate per fault and runs a focused join in that copy. It uses the
+transitive callers and callees of the module, committed Rust vectors
+and direct K tests for ABI boundaries. The audit checks each survivor
+against [the equivalence notes](mutation-survivors.tsv). See
+[the sampled mutations](oracle/kmutate.tsv) for the results. The
+[compiler probes](repro/README.md) are outside both build orders.
+
+### Live interfaces
+
+| Area | K operations and ownership | What still crosses into Rust or the host |
+|---|---|---|
+| Requests | `seam_request_class` computes ordered, plain, effectful, held, native, auth and process bits. HTTP setters publish the checked preload name and prefetch bit. Upload messages include the event, NUL id and body. The body, ceiling, timeout and long-poll routines select failures. Protocol diagnostics use the native Plan string writer. `seam_request_reply` consumes the delivery state. | Request and response allocation, headers, message aggregation, callbacks, trait implementors and some static error strings. |
+| Launch | K manages cached rows and text offsets, context registration, marker and URL checks, indexed secrets and template assembly. | Process lock, environment reads, opaque URL comparison, callback objects and the launch thread. |
+| Auth | K selects environment fields, parses and validates sessions, queries and origins, selects callbacks and writes responses. | Reading named environment variables and binding fields to borrowed Rust views. |
+| Wire values | `seam_fetch_template_write` consumes tagged events. `seam_lib_untyped` imports Plan values and releases them after writing. `seam_fetches_body` processes shared shape rows. `jv_project_source` projects successful responses. | Borrowing the plan and arguments, constructing the row and event loans, assembling request objects, header iteration and handling some invalid plans. Plan and js/value arenas need the native build. |
+| Graphics | `seam_canvas_draw`, `limits`, `reply`, `fetch`, `image`, `read` own formatting and parsing. `seam_canvas_capture_step` describes serialized job transitions. | Loans for geometry, settings and Plan values, capture job locks, weak lifetime tokens, recorder and image storage. |
+| Grants and I/O | K scans ordered rows, requests validation, collects diagnostics, selects names, detects duplicates, normalizes and seals, admits origins and checks scope. K owns listener defaults, addresses and limits, local permission decisions, process request construction and clock actions. | Lent source lines, validator calls, path resolution, atomic primitives, connections, clock reads and delivery. |
+| Store | `seam_store_step` owns a caller-backed transaction slab, byte frontier, slot offsets, undo and write logs. `seam_store_change` and `seam_store_read` select integrated actions. Presence and socket functions select occupancy, byte limits, stale tickets and failure. | The overlay applies actions to the existing Rust map. Snapshot lifetime, grant scopes, kept records, retained socket payloads, canonical projection and full checkpoint storage remain Rust. Socket operation staging, overload and presence snapshot decisions run in K. |
+| Source | K selects native handler, sync key, cache action and target text. K tracks retirement generations, wake transitions and lease actions. The adapter replaces both secret provider defaults. | Arc, Weak, Mutex, dynamic traits, actual publication and cancellation, cross-thread identity and callback release. |
+
+All portable wire lengths and offsets use u32. Byte charges, timestamps
+and tickets use u64. A caller supplies disjoint byte and metadata loans.
+Only a successful result publishes the specified prefix. The u32
+maximum denotes a missing span or exhausted destination where allowed
+by the individual API. A trap discards unpublished work. The test
+facade assumes bounded inputs and is unsuitable for production use.
 
 ## Interface and ownership plan
 

@@ -1,0 +1,77 @@
+// The generic caller supplies the result of only the selected branch.
+// This numeric specialization accepts both already-computed words.
+@export_abi
+pub fn gc_paged_map_upsert(edit p: Slice[u64], m: GcPagedMap, key: u64, initial, updated: u32) -> GcPagesEdit:
+	let r=gc_paged_map_update(edit p:, m:, key:, value: updated)
+	if r.status!=0: return r
+	return gc_paged_map_insert(edit p:, m:, key:, value: initial)
+
+// Swap the retained contents, preserving both descriptors' generations.
+// The candidate now owns the old roots and retires them together.
+fn gc_pages_exchange(edit p: Slice[u64], a, b: u64) -> bool:
+	let x=as_u32(a)
+	let y=as_u32(b)
+	let n=p[x+2]
+	let node=p[x+3]
+	p[x+2]=p[y+2]
+	p[x+3]=p[y+3]
+	p[y+2]=n
+	p[y+3]=node
+	return true
+
+fn gc_pages_filter(edit p: Slice[u64], m: GcPagedMap, rejected: Slice[u64]) -> GcPagesEdit:
+	facets fuel
+	if rejected.len==0: return gc_pages_change(status: 0, need: 0)
+	let draft=gc_pages_fork(edit p:, m:)
+	if draft.index==0: return gc_pages_change(status: 2, need: 2)
+	for i in 0..<rejected.len:
+		let r=gc_paged_map_remove(edit p:, m: draft, key: rejected[i])
+		if r.status!=1:
+			let _=gc_pages_drop(edit p:, m: draft)
+			return r
+	let _=gc_pages_exchange(edit p:, a: m.index, b: draft.index)
+	if m.rows!=0:
+		let _=gc_pages_exchange(edit p:, a: m.rows, b: draft.rows)
+	let _=gc_pages_drop(edit p:, m: draft)
+	var done=gc_pages_change(status: 0, need: 0)
+	done.written=rejected.len
+	return done
+
+// Selection is in iteration order. A predicate that failed to produce
+// every reply cannot leave a partially pruned map.
+@export_abi
+pub fn gc_paged_map_retain(edit p: Slice[u64], m: GcPagedMap, keep: Slice[u8], edit scratch: Slice[u64]) -> GcPagesEdit:
+	facets fuel
+	if gc_paged_map_len(p:, h: m.index)!=as_u64(keep.len): return gc_pages_change(status: 3, need: 0)
+	var path: FixedArray[u32, 40]=fixed_new()
+	let _=gc_paged_map_iter(p:, m:, edit path: path.as_mut_slice())
+	var n: u32=0
+	for i in 0..<keep.len:
+		let row=gc_pages_step(p:, edit path: path.as_mut_slice(), action: 0, reseek: false)
+		if keep[i]==0:
+			if n==scratch.len: return gc_pages_change(status: 2, need: n+1)
+			scratch[n]=row.key
+			n=n+1
+	return gc_pages_filter(edit p:, m:, rejected: scratch.take(n))
+
+// A live entry contains its generation in the low word and 1 in
+// the high word. This distinguishes dead handles from generation 0.
+@export_abi
+pub fn gc_prune_dead_entities(edit p: Slice[u64], m: GcPagedMap, live: Slice[u64], edit scratch: Slice[u64]) -> GcPagesEdit:
+	facets fuel
+	var path: FixedArray[u32, 40]=fixed_new()
+	let r=gc_paged_map_iter(p:, m:, edit path: path.as_mut_slice())
+	if r.kind==3: return gc_pages_change(status: 3, need: 0)
+	var n: u32=0
+	while path[0]>0:
+		let row=gc_pages_step(p:, edit path: path.as_mut_slice(), action: 0, reseek: false)
+		let index=as_u32(row.key>>32)
+		let generation=as_u64(as_u32(row.key))
+		if index>=live.len or live[index]!=4294967296+generation:
+			if n==scratch.len: return gc_pages_change(status: 2, need: n+1)
+			scratch[n]=row.key
+			n=n+1
+	return gc_pages_filter(edit p:, m:, rejected: scratch.take(n))
+
+fn gc_paged_map_prune_dead(edit p: Slice[u64], m: GcPagedMap, live: Slice[u64], edit scratch: Slice[u64]) -> GcPagesEdit:
+	return gc_prune_dead_entities(edit p:, m:, live:, edit scratch:)

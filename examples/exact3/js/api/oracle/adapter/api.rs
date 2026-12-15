@@ -67,8 +67,13 @@ fn bad() -> RuntimeFault {
     }
 }
 pub fn decode_arg_list(data: &[u8]) -> Result<Vec<Value>, RuntimeFault> {
-    let mut nodes = vec![0; 2 * data.len()];
-    let n = k::ja_decode(data, &mut nodes).unwrap() as usize;
+    let words = data
+        .len()
+        .checked_mul(2)
+        .and_then(|n| i32::try_from(n).ok())
+        .ok_or_else(bad)?;
+    let mut nodes = vec![0; words as usize];
+    let n = k::ja_plan_decode(data, &mut nodes).unwrap() as usize;
     if n == 0 {
         return Err(bad());
     }
@@ -81,7 +86,10 @@ pub fn decode_arg_list(data: &[u8]) -> Result<Vec<Value>, RuntimeFault> {
             0 => Value::Number(f64::from_bits(x)),
             1 => Value::Bool(x != 0),
             2 => Value::str(
-                std::str::from_utf8(&data[x as u32 as usize..][..(x >> 32) as usize]).unwrap(),
+                std::str::from_utf8(
+                    &data[(x & u64::from(u32::MAX)) as usize..][..(x >> 32) as usize],
+                )
+                .unwrap(),
             ),
             3 => Value::Unit,
             4 => Value::Option(None),
@@ -95,12 +103,23 @@ pub fn decode_arg_list(data: &[u8]) -> Result<Vec<Value>, RuntimeFault> {
     stack.reverse();
     Ok(stack)
 }
+fn read_config(s: &mut k::host::Session) -> EngineConfig {
+    let mut words = [0; 7];
+    assert!(s.config(0, &mut words).unwrap());
+    EngineConfig {
+        memory_limit_bytes: words[0] as usize,
+        runaway_timeout_ms: words[1],
+        max_stack_bytes: words[2] as usize,
+        disable_eval: words[3] != 0,
+        freeze_intrinsics: words[4] != 0,
+        agent_seed: (words[5] != 0).then_some(words[6]),
+    }
+}
 pub struct StatelessDispatcher<E, F> {
-    config: EngineConfig,
     factory: F,
     engine: Option<E>,
-    module: CompiledModule,
-    signatures: Vec<CallSignature>,
+    module_sizes: (usize, usize),
+    shapes: Vec<Shape>,
     records: Vec<CallRecord>,
     session: std::cell::RefCell<k::host::Session>,
 }
@@ -113,18 +132,45 @@ impl<E: JsEngine, F: FnMut(&EngineConfig) -> Result<E, RuntimeFault>> StatelessD
     ) -> Result<Self, RuntimeFault> {
         let mut s = k::host::Session::new(1).unwrap();
         s.create(0).unwrap();
-        let engine = factory(&config);
+        let words = [
+            config.memory_limit_bytes as u64,
+            config.runaway_timeout_ms,
+            config.max_stack_bytes as u64,
+            config.disable_eval as u64,
+            config.freeze_intrinsics as u64,
+            config.agent_seed.is_some() as u64,
+            config.agent_seed.unwrap_or_default(),
+        ];
+        assert!(
+            s.configure(
+                0,
+                &words,
+                module.name.as_bytes(),
+                &module.bytes,
+                module.format as u32
+            )
+            .unwrap()
+        );
+        assert_eq!(s.factory_request(0).unwrap(), 2);
+        let engine = factory(&read_config(&mut s));
         assert_eq!(s.init(0, engine.is_ok()).unwrap(), engine.is_ok());
         let engine = Some(engine?);
-        for key in signatures.keys() {
-            assert!(s.signature(0, key.as_bytes()).unwrap())
+        let mut shapes = Vec::new();
+        for (key, value) in signatures {
+            let mut handle = |shape| {
+                let id = u32::try_from(shapes.len()).unwrap();
+                shapes.push(shape);
+                id
+            };
+            let args: Vec<_> = value.args.into_iter().map(&mut handle).collect();
+            let result = value.result.map_or(u32::MAX, handle);
+            assert!(s.signature(0, key.as_bytes(), &args, result).unwrap());
         }
         Ok(Self {
-            config,
             factory,
             engine,
-            module,
-            signatures: signatures.into_values().collect(),
+            module_sizes: (module.name.len(), module.bytes.len()),
+            shapes,
             records: Vec::new(),
             session: s.into(),
         })
@@ -140,18 +186,39 @@ impl<E: JsEngine, F: FnMut(&EngineConfig) -> Result<E, RuntimeFault>> StatelessD
                 1 | 4 => dead = self.engine.as_ref().unwrap().is_retired(),
                 2 => {
                     self.engine = None;
-                    match (self.factory)(&self.config) {
+                    match (self.factory)(&read_config(s)) {
                         Ok(vm) => self.engine = Some(vm),
                         Err(e) => fault = Some(e),
                     }
                 }
                 3 => {
                     let index = s.find(0, call.source.as_bytes()).unwrap();
+                    let signature = (index != u32::MAX).then(|| {
+                        let mut ids = vec![0; s.arity(0, index).unwrap() as usize];
+                        let result = s.shapes(0, index, &mut ids).unwrap();
+                        let get = |id: u32| self.shapes[id as usize].clone();
+                        CallSignature {
+                            args: ids.into_iter().map(get).collect(),
+                            result: (result != u32::MAX).then(|| get(result)),
+                        }
+                    });
+                    let mut name = vec![0; self.module_sizes.0];
+                    let mut bytes = vec![0; self.module_sizes.1];
+                    let format = [
+                        BytecodeFormat::QuickJsNg,
+                        BytecodeFormat::Hermes,
+                        BytecodeFormat::Ibex,
+                    ][s.module(0, &mut name, &mut bytes).unwrap() as usize];
+                    let module = CompiledModule {
+                        name: String::from_utf8(name).unwrap(),
+                        bytes,
+                        format,
+                    };
                     match self.engine.as_mut().unwrap().call_stateless_bytes(
-                        &self.module,
+                        &module,
                         &call.source,
                         &call.args,
-                        self.signatures.get(index as usize),
+                        signature.as_ref(),
                     ) {
                         Ok(value) => outcome = Some(value),
                         Err(e) => fault = Some(e),
@@ -181,31 +248,28 @@ impl<E: JsEngine, F: FnMut(&EngineConfig) -> Result<E, RuntimeFault>> StatelessD
             .map_or_else(Vec::new, |v| std::mem::take(&mut v.console_lines));
         let mut lines = Vec::new();
         for line in &console_lines {
-            lines.extend_from_slice(&(line.len() as u32).to_le_bytes());
+            lines.extend_from_slice(
+                &(u32::try_from(line.len()).expect("console line too long")).to_le_bytes(),
+            );
             lines.extend_from_slice(line.as_bytes())
         }
-        if fault.is_none() && outcome.is_none() {
+        if fault.is_none() && s.pending_fault(0).unwrap() == 9 {
             fault = Some(bad())
         }
         let (_, num, text) = fault.as_ref().map_or((0, 0, ""), RuntimeFault::parts);
-        assert!(s
-            .publish(0, call.source.as_bytes(), text.as_bytes(), &lines, num)
-            .unwrap());
-        let mut fields = [0; 4];
-        assert!(s.read(0, self.records.len() as u32, &mut fields).unwrap());
-        assert_eq!(fields[2], fault.as_ref().map_or(0, |f| f.parts().0 as u64));
-        let reply = match &fault {
-            Some(f) => Err(f.to_call_failure(&call.source)),
+        assert!(
+            s.publish(0, call.source.as_bytes(), text.as_bytes(), &lines, num)
+                .unwrap()
+        );
+        let record = read_record(
+            s,
+            u32::try_from(self.records.len()).expect("record index overflow"),
+        );
+        let reply = match &record.fault {
+            Some(f) => Err(f.to_call_failure(&record.source)),
             None => Ok(outcome.unwrap().value_bytes),
         };
-        self.records.push(CallRecord {
-            source: call.source.clone(),
-            entropy_draws: fields[0],
-            console_lines,
-            fault,
-            vm_retired: fields[3] != 0,
-            engine_crossings: fields[1] as u32,
-        });
+        self.records.push(record);
         Reply::Called(reply)
     }
     pub fn records(&self) -> &[CallRecord] {
@@ -218,5 +282,49 @@ impl<E: JsEngine, F: FnMut(&EngineConfig) -> Result<E, RuntimeFault>> StatelessD
     pub fn live_vm_count(&self) -> usize {
         let n = self.engine.as_ref().map_or(0, JsEngine::live_vm_count);
         self.session.borrow_mut().live(0, n as u64).unwrap() as usize
+    }
+}
+
+// Materialize the borrowed Rust view from the published K record.
+fn read_record(s: &mut k::host::Session, i: u32) -> CallRecord {
+    let mut row = [0; 8];
+    assert!(s.read(0, i, &mut row).unwrap());
+    let mut bytes = vec![0; (row[5] + row[6] + row[7]) as usize];
+    assert!(s.text(0, i, &mut bytes).unwrap());
+    let (source, tail) = bytes.split_at(row[5] as usize);
+    let (detail, mut lines) = tail.split_at(row[6] as usize);
+    let detail = String::from_utf8(detail.into()).unwrap();
+    use RuntimeFault::*;
+    let fault = match row[2] {
+        0 => None,
+        1 => Some(MemoryLimitExceeded {
+            limit_bytes: row[4] as usize,
+        }),
+        2 => Some(TurnTimeout { timeout_ms: row[4] }),
+        3 => Some(ForbiddenGlobal { name: detail }),
+        4 => Some(UnsettledMicrotask { detail }),
+        5 => Some(RuntimeError { detail }),
+        6 => Some(EngineRetired {
+            prior_fault: detail,
+        }),
+        7 => Some(InvalidBytecode { detail }),
+        8 => Some(UnknownExport { name: detail }),
+        9 => Some(BadArguments { detail }),
+        _ => unreachable!(),
+    };
+    let mut console_lines = Vec::new();
+    while !lines.is_empty() {
+        let n = u32::from_le_bytes(lines[..4].try_into().unwrap()) as usize;
+        let (text, tail) = lines[4..].split_at(n);
+        console_lines.push(String::from_utf8(text.into()).unwrap());
+        lines = tail;
+    }
+    CallRecord {
+        source: String::from_utf8(source.into()).unwrap(),
+        entropy_draws: row[0],
+        console_lines,
+        fault,
+        vm_retired: row[3] != 0,
+        engine_crossings: u32::try_from(row[1]).expect("invalid crossing count"),
     }
 }

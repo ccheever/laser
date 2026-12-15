@@ -1,0 +1,101 @@
+record CaRange:
+	lowest: u32
+	written: u32
+
+record CaDurability:
+	local: bool
+	source: u32
+
+record CaEvolution:
+	collection: u32
+	durability: CaDurability
+	digest: u64
+	shape: CaRange
+	has_outbox: bool
+	outbox: CaRange
+
+record CaEvolutionError:
+	code: u32
+	previous_max_reader: u32
+	next_written: u32
+	collection: u32
+
+record CaDecimal:
+	bits: u64
+	status: u32
+
+record CaWidth:
+	p: u32
+	min_e: i64
+	max_e: i64
+	min_k: i64
+	max_k: i64
+	sign: u64
+	inf: u64
+	nan: u64
+	limit: u64
+	power: i64
+
+record CaReader:
+	pos: u32
+	end: u32
+
+record CaWriter:
+	pos: u32
+	error: u32
+
+record CaMap:
+	dir: u32
+	leaves: u32
+	capacity: u32
+	count: u32
+	free: u32
+	bytes: bool
+	moves: u64
+	leaf_moves: u64
+
+record CaPlace:
+	leaf: u32
+	slot: u32
+	found: bool
+	checks: u32
+
+record CaRangeIter:
+	left: CaPlace
+	right: CaPlace
+
+record CaOrigin:
+	app: u32
+	name: u32
+	c: u32
+	projected: bool
+	stored: bool
+	seq: u64
+	last: bool
+	epoch: u64
+	counter: u64
+	blocked: u32
+	uncertain: u32
+	work: u32
+
+record CaRecordEdit:
+	name: u32
+	value: u32
+
+record CaLayout:
+	fields: u32
+	local: bool
+	adopt: bool
+
+record CaAccess:
+	phase: u32
+	d: u32
+	allow_local: bool
+	keys: u32
+	stored: u32
+	index: u32
+	lo: u32
+	hi: u32
+	wanted: u32
+	first: u64
+	writes: u32

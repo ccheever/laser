@@ -1,0 +1,379 @@
+@export_abi
+pub fn test_ce_state_descriptors() -> bool:
+	var w=ce_window_new(viewport: 1, body: 2, points: 3)
+	let env=CeBoxedEnv(announced_keyboard: 0, preferences: 4, env: 5, font: 6)
+	if w.viewport!=1 or w.body!=2 or w.points!=3 or w.is_primary!=1 or w.env!=0 or w.in_flight!=0: return false
+	if ce_fold(w:, fold: 6)!=0 or ce_preferences(w:, env:)!=0 or ce_font_points(w:, env:, body: 88)!=88: return false
+	w.env=7
+	w.app=12
+	w.intents=5
+	w.surface_messages=1
+	w.pending_commands=2
+	w.resolved_commands=3
+	w.in_flight=4
+	let s=ce_window_sibling(w)
+	if s.app!=12 or s.env!=7 or s.intents!=0 or s.surface_messages!=0 or s.pending_commands!=0 or s.resolved_commands!=0 or s.in_flight!=0: return false
+	if ce_fold(w: s, fold: 6)!=6 or ce_preferences(w: s, env:)!=4 or ce_font_points(w: s, env:, body: 88)!=6: return false
+	var h=ce_host_new(measure: 4, column: 3)
+	if h.text_scale!=0x3f800000 or h.facts!=0 or h.platform_dark!=0: return false
+	h.image_intrinsics=1
+	h.tier2_driver=2
+	h.tier2_handle=3
+	var sibling=ce_host_sibling(h)
+	if sibling.image_intrinsics!=0 or sibling.tier2_driver!=0 or sibling.tier2_handle!=0: return false
+	var inputs: FixedArray[u64, 12]=fixed_new()
+	if ce_session_inputs(host: h, window: w, env:, session: 99, edit dst: inputs.as_mut_slice())!=0: return false
+	if inputs[0]!=99 or inputs[1]!=3 or inputs[2]!=4 or inputs[3]!=2 or inputs[4]!=3 or inputs[5]!=0 or inputs[6]!=5 or inputs[7]!=4 or inputs[8]!=0 or inputs[9]!=0 or inputs[10]!=0x3f800000 or inputs[11]!=2: return false
+	sibling.column=4
+	if ce_session_inputs(host: sibling, window: w, env:, session: 99, edit dst: inputs.as_mut_slice())!=2: return false
+	var m=CeCallMetrics(refusals: 33, keep_finished: 1, settled: 22, ticket_visits: 4)
+	let old=ce_call_metrics_reset(edit metrics: m)
+	return old==33 and m.refusals==0 and m.keep_finished==1 and m.settled==0 and m.ticket_visits==4
+
+@export_abi
+pub fn test_ce_state_window() -> bool:
+	var dims: FixedArray[i32, 6]=fixed_new()
+	dims[0]=64
+	dims[2]=128
+	dims[5]=-64
+	var values: FixedArray[u32, 10]=fixed_new()
+	var empty: FixedArray[u32, 1]=fixed_new()
+	let blank=empty.as_slice()
+	var points: FixedArray[u32, 2]=fixed_new()
+	points[0]=1
+	points[1]=2
+	if ce_layout_env(boxed: blank.take(0), dimensions: dims.as_slice(), points: points.as_slice(), edit result: values.as_mut_slice())!=0: return false
+	if values[0]!=1 or values[1]!=2 or values[2]!=0x40000000 or values[5]!=0xbf800000 or values[6]!=0: return false
+	if ce_layout_env(boxed: blank.take(0), dimensions: dims.as_slice(), points: blank, edit result: values.as_mut_slice())!=2: return false
+	if ce_layout_env(boxed: blank.take(0), dimensions: dims.as_slice(), points: blank.take(0), edit result: points.as_mut_slice())!=1: return false
+	if ce_layout_env(boxed: points.as_slice(), dimensions: dims.as_slice(), points: blank, edit result: values.as_mut_slice())!=2: return false
+	if ce_layout_env(boxed: values.as_slice(), dimensions: dims.as_slice(), points: blank, edit result: points.as_mut_slice())!=2: return false
+	if ce_layout_env(boxed: blank.take(0), dimensions: dims.as_slice(), points: blank.take(0), edit result: values.as_mut_slice())!=0 or values[0]!=0x3f800000: return false
+	if ce_state_scaled_metric(bits: 0x3fa00000, scale: 0x40000000)!=0x3fc00000: return false
+	if ce_state_scaled_metric(bits: 0xbf000000, scale: 0x3f800000)!=0x80000000: return false
+	if ce_state_scaled_metric(bits: 0x4b000000, scale: 0x3f800000)!=0x4b000000: return false
+	var split: FixedArray[u32, 6]=fixed_new()
+	split[0]=f32_to_bits(40.0)
+	split[1]=f32_to_bits(2.0)
+	let hinge=ce_split_geometry(width: 6400, cols: 2, separating: true, split: split.as_slice())
+	if hinge.width!=100 or hinge.dual!=1 or hinge.x!=40 or hinge.span!=2: return false
+	split[3]=f32_to_bits(10.5)
+	split[4]=f32_to_bits(10.5)
+	split[5]=f32_to_bits(50.0)
+	let crease=ce_split_geometry_at(width: 6400, cols: 2, separating: true, split: split.as_slice())
+	let alone=ce_split_geometry_at(width: 64, cols: 1, separating: true, split: split.as_slice())
+	let flat=ce_split_geometry_at(width: 6400, cols: 2, separating: false, split: split.as_slice())
+	if ce_state_round(f32_from_bits(0x7f800000))!=0 or ce_state_round(f32_from_bits(0x4f800000))!=4294967295: return false
+	return crease.x==11 and crease.span==0 and alone.dual==0 and flat.dual==1 and flat.x==0
+
+@export_abi
+pub fn test_ce_state_log() -> bool:
+	var at: FixedArray[u64, 3]=fixed_new()
+	at[1]=3
+	at[2]=0xffffffffffffffff
+	if ce_reason(indices: at.as_slice(), turn: 0)!=1 or ce_reason(indices: at.as_slice(), turn: 2)!=0: return false
+	if ce_reason(indices: at.as_slice(), turn: 3)!=2 or ce_reason(indices: at.as_slice(), turn: 0xffffffffffffffff)!=3: return false
+	if ce_state_lower_bound(indices: at.as_slice(), turn: 1)!=1: return false
+	if ce_state_release_room(capacity: 16, count: 0)!=16 or ce_state_release_room(capacity: 17, count: 0)!=4 or ce_state_release_room(capacity: 21, count: 5)!=5: return false
+	var ids: FixedArray[u32, 3]=fixed_new()
+	ids[0]=1
+	ids[1]=2
+	ids[2]=3
+	if ce_log_refusal(indices: at.as_slice(), turn: 3, keys: ids.as_slice())!=2: return false
+	var dropped: FixedArray[u32, 2]=fixed_new()
+	if ce_state_compact(edit ids: ids.as_mut_slice(), count: 3, drop: 3, edit released: dropped.as_mut_slice())!=4294967295: return false
+	if ce_state_compact(edit ids: ids.as_mut_slice(), count: 3, drop: 2, edit released: dropped.as_mut_slice())!=1: return false
+	if dropped[0]!=1 or dropped[1]!=2 or ids[0]!=3 or ids[1]!=0 or ids[2]!=0: return false
+	return ce_log_action_refusal(CeReason(tag: 2, payload: 4))==4 and ce_log_action_refusal(CeReason(tag: 1, payload: 5))==0
+
+@export_abi
+pub fn test_ce_state_modal() -> bool:
+	var rows: FixedArray[u64, 6]=fixed_new()
+	rows[0]=0xffffffffffffffff
+	rows[1]=2
+	rows[3]=7
+	rows[5]=3
+	let a=rows.as_slice()
+	if not ce_is_active_modal_slot(held: true, node: 7, sides: a, key: b"", entries: a, sheet: 3): return false
+	if not ce_is_active_modal_slot(held: false, node: 0, sides: a, key: b"+007", entries: a, sheet: 3): return false
+	if not ce_is_active_modal_slot(held: false, node: 7, sides: a, key: b"18446744073709551615", entries: a, sheet: 3): return false
+	if ce_is_active_modal_slot(held: false, node: 7, sides: a, key: b"18446744073709551616", entries: a, sheet: 3): return false
+	if ce_is_active_modal_slot(held: false, node: 7, sides: a, key: b"/", entries: a, sheet: 3): return false
+	if ce_is_active_modal_slot(held: false, node: 7, sides: a, key: b"+", entries: a, sheet: 3): return false
+	return not ce_is_active_modal_slot(held: false, node: 7, sides: a, key: b"7:", entries: a, sheet: 3)
+
+@export_abi
+pub fn test_ce_state_ancestors() -> bool:
+	var p: FixedArray[u32, 3]=fixed_new()
+	if ce_slot_inert(selection: 1, slot: 0, flags: b"\x01", parents: p.as_slice()): return false
+	if ce_slot_inert(selection: 1, slot: 0, flags: b"", parents: p.as_slice()): return false
+	p[0]=1
+	p[1]=2
+	p[2]=3
+	if not ce_slot_inert(selection: 1, slot: 0, flags: b"\x01\x01\x03", parents: p.as_slice()): return false
+	if ce_slot_inert(selection: 0, slot: 0, flags: b"\x03", parents: p.as_slice()): return false
+	if ce_slot_inert(selection: 1, slot: 0, flags: b"\x01\x05\x03", parents: p.as_slice()): return false
+	if not ce_slot_inert(selection: 1, slot: 0, flags: b"\x01\x07\x03", parents: p.as_slice()): return false
+	if ce_slot_inert(selection: 1, slot: 0, flags: b"\x01\x00\x03", parents: p.as_slice()): return false
+	return ce_slot_disabled(selection: 1, slot: 1, flags: b"\x01\x09") and not ce_slot_disabled(selection: 0, slot: 1, flags: b"\x01\x09") and not ce_slot_disabled(selection: 1, slot: 2, flags: b"\x01\x09")
+
+@export_abi
+pub fn test_ce_state_projection() -> bool:
+	if not ce_delta_allowed(allowed: true, full_projection: false, snap: false, reorder: false, recovering: false): return false
+	if ce_delta_allowed(allowed: true, full_projection: false, snap: false, reorder: false, recovering: true): return false
+	if ce_delta_allowed(allowed: true, full_projection: true, snap: false, reorder: false, recovering: false): return false
+	if ce_delta_allowed(allowed: true, full_projection: false, snap: true, reorder: false, recovering: false): return false
+	if ce_delta_allowed(allowed: true, full_projection: false, snap: false, reorder: true, recovering: false): return false
+	if ce_pending_projection(based: false, edits: true, change: true, created: true, removed: false, parents: false, routed: false, guards: true, entries: true, last: true, updated: b"")!=0: return false
+	if ce_pending_projection(based: true, edits: true, change: false, created: true, removed: false, parents: false, routed: false, guards: true, entries: true, last: true, updated: b"")!=0: return false
+	if ce_pending_projection(based: true, edits: false, change: true, created: true, removed: false, parents: false, routed: false, guards: true, entries: true, last: true, updated: b"")!=1: return false
+	if ce_pending_projection(based: true, edits: true, change: true, created: false, removed: false, parents: false, routed: false, guards: true, entries: true, last: true, updated: b"\x00\x01")!=3: return false
+	if ce_pending_projection(based: true, edits: true, change: true, created: false, removed: false, parents: false, routed: false, guards: false, entries: true, last: true, updated: b"\x01")!=1: return false
+	if ce_pending_projection(based: true, edits: true, change: true, created: false, removed: false, parents: false, routed: false, guards: false, entries: false, last: true, updated: b"\x10")!=3: return false
+	if ce_pending_projection(based: true, edits: true, change: true, created: false, removed: false, parents: false, routed: false, guards: false, entries: false, last: false, updated: b"\x10")!=1: return false
+	return ce_pending_projection(based: true, edits: true, change: true, created: false, removed: false, parents: false, routed: false, guards: false, entries: false, last: false, updated: b"\x04")==2
+
+@export_abi
+pub fn test_ce_state_split_edges() -> bool:
+	var h: FixedArray[u32, 2]=fixed_new()
+	h[0]=f32_to_bits(40.0)
+	h[1]=f32_to_bits(1.0)
+	let pair=ce_split_geometry(width: 6400, cols: 2, separating: true, split: h.as_slice())
+	if pair.x!=40 or pair.span!=1: return false
+	let absent=ce_split_geometry(width: 6400, cols: 2, separating: false, split: h.as_slice())
+	if absent.x!=0: return false
+	let neg=ce_split_geometry(width: -64, cols: 2, separating: true, split: h.as_slice())
+	if neg.width!=0: return false
+	h[1]=f32_to_bits(-1.0)
+	let reversed=ce_split_geometry(width: 6400, cols: 2, separating: true, split: h.as_slice())
+	if reversed.x!=40 or reversed.span!=0: return false
+	h[1]=0x7f800000
+	let bad=ce_split_geometry(width: 6400, cols: 2, separating: true, split: h.as_slice())
+	if bad.x!=0: return false
+	var empty: FixedArray[u64, 1]=fixed_new()
+	if ce_reason(indices: empty.as_slice(), turn: 1)!=0: return false
+	return ce_state_scaled_metric(bits: 0x7e800000, scale: 0x3f800000)==0x7e800000
+
+@export_abi
+pub fn test_ce_state_boxed_and_missing() -> bool:
+	var h: FixedArray[u32, 6]=fixed_new()
+	var dst: FixedArray[u32, 6]=fixed_new()
+	var dims: FixedArray[i32, 6]=fixed_new()
+	h[0]=f32_to_bits(30.0)
+	h[1]=f32_to_bits(1.0)
+	h[4]=f32_to_bits(40.0)
+	h[5]=f32_to_bits(60.0)
+	if ce_layout_env(boxed: h.as_slice(), dimensions: dims.as_slice(), points: h.as_slice(), edit result: dst.as_mut_slice())!=0 or dst[4]!=h[4]: return false
+	let empty_left=ce_split_geometry(width: 6400, cols: 2, separating: true, split: h.as_slice())
+	if empty_left.x!=30 or empty_left.span!=1: return false
+	h[3]=f32_to_bits(20.0)
+	h[5]=0
+	let empty_right=ce_split_geometry(width: 6400, cols: 2, separating: true, split: h.as_slice())
+	if empty_right.x!=30 or empty_right.span!=1: return false
+	h[5]=f32_to_bits(60.0)
+	h[4]=f32_to_bits(12.0)
+	let overlap=ce_split_geometry(width: 6400, cols: 2, separating: true, split: h.as_slice())
+	if overlap.x!=30: return false
+	h[4]=f32_to_bits(100.0)
+	let outside=ce_split_geometry(width: 6400, cols: 2, separating: true, split: h.as_slice())
+	if outside.span!=0 or outside.x!=0: return false
+	let p=h.as_slice()
+	if ce_slot_inert(selection: 1, slot: 0, flags: b"\x01", parents: p.take(0)): return false
+	if ce_pending_projection(based: true, edits: true, change: true, created: true, removed: false, parents: false, routed: false, guards: false, entries: false, last: false, updated: b"")!=2: return false
+	if ce_pending_projection(based: true, edits: true, change: true, created: false, removed: true, parents: false, routed: false, guards: false, entries: false, last: false, updated: b"")!=2: return false
+	if ce_pending_projection(based: true, edits: true, change: true, created: false, removed: false, parents: true, routed: false, guards: false, entries: false, last: false, updated: b"")!=2: return false
+	return ce_pending_projection(based: true, edits: true, change: true, created: false, removed: false, parents: false, routed: true, guards: false, entries: false, last: false, updated: b"")==2
+
+@export_abi
+pub fn test_ce_state_retained_log() -> bool:
+	var h: FixedArray[u64, 3]=fixed_new()
+	var ids: FixedArray[u64, 2]=fixed_new()
+	var turns: FixedArray[u32, 3]=fixed_new()
+	var reasons: FixedArray[u32, 2]=fixed_new()
+	var old: FixedArray[u32, 2]=fixed_new()
+	var diag: FixedArray[u32, 1]=fixed_new()
+	h[0]=4
+	h[1]=3
+	h[2]=2
+	turns[0]=11
+	turns[1]=12
+	turns[2]=13
+	reasons[0]=21
+	reasons[1]=22
+	ids[0]=4
+	ids[1]=5
+	if ce_state_forget_log(before: 88, edit header: h.as_mut_slice(), edit turns: turns.as_mut_slice(), edit reasons: reasons.as_mut_slice(), edit indices: ids.as_mut_slice(), edit released_turns: old.as_mut_slice(), edit released_reasons: diag.as_mut_slice())!=1: return false
+	if h[0]!=4 or ids[0]!=4 or turns[0]!=11 or reasons[0]!=21 or old[0]!=0: return false
+	ids[1]=6
+	if ce_state_forget_log(before: 88, edit header: h.as_mut_slice(), edit turns: turns.as_mut_slice(), edit reasons: reasons.as_mut_slice(), edit indices: ids.as_mut_slice(), edit released_turns: old.as_mut_slice(), edit released_reasons: diag.as_mut_slice())!=0: return false
+	if h[0]!=6 or h[1]!=1 or h[2]!=1 or ids[0]!=6 or ids[1]!=0: return false
+	if turns[0]!=13 or turns[1]!=0 or turns[2]!=0 or old[0]!=11 or old[1]!=12: return false
+	if reasons[0]!=22 or reasons[1]!=0 or diag[0]!=21: return false
+	h[0]=0xffffffffffffffff
+	return ce_state_forget_log(before: 0, edit header: h.as_mut_slice(), edit turns: turns.as_mut_slice(), edit reasons: reasons.as_mut_slice(), edit indices: ids.as_mut_slice(), edit released_turns: old.as_mut_slice(), edit released_reasons: diag.as_mut_slice())==2
+
+@export_abi
+pub fn test_ce_state_limits() -> bool:
+	var h: FixedArray[u64, 3]=fixed_new()
+	var short: FixedArray[u64, 2]=fixed_new()
+	var a: FixedArray[u32, 2]=fixed_new()
+	var b: FixedArray[u32, 2]=fixed_new()
+	var c: FixedArray[u32, 2]=fixed_new()
+	var d: FixedArray[u32, 2]=fixed_new()
+	let env=CeBoxedEnv(announced_keyboard: 0, preferences: 0, env: 0, font: 0)
+	if ce_session_inputs(host: ce_host_new(measure: 1, column: 0), window: ce_window_new(viewport: 0, body: 2, points: 0), env:, session: 0, edit dst: h.as_mut_slice())!=1: return false
+	a[0]=f32_to_bits(1.0)
+	a[1]=f32_to_bits(16777215.0)
+	let limit=ce_split_geometry_at(width: 1073741888, cols: 2, separating: true, split: a.as_slice())
+	if limit.x!=0 or limit.span!=0: return false
+	if ce_state_compact(edit ids: a.as_mut_slice(), count: 3, drop: 0, edit released: b.as_mut_slice())!=4294967295: return false
+	if ce_state_compact(edit ids: a.as_mut_slice(), count: 1, drop: 2, edit released: b.as_mut_slice())!=4294967295: return false
+	h[1]=1
+	if ce_state_modal(rows: h.as_slice(), id: 2, sheet: 7): return false
+	if ce_slot_inert(selection: 1, slot: 1, flags: b"\x01", parents: b.as_slice()): return false
+	if ce_state_forget_log(before: 0, edit header: short.as_mut_slice(), edit turns: a.as_mut_slice(), edit reasons: b.as_mut_slice(), edit indices: h.as_mut_slice(), edit released_turns: c.as_mut_slice(), edit released_reasons: d.as_mut_slice())!=2: return false
+	h[1]=3
+	if ce_state_forget_log(before: 0, edit header: h.as_mut_slice(), edit turns: a.as_mut_slice(), edit reasons: b.as_mut_slice(), edit indices: short.as_mut_slice(), edit released_turns: c.as_mut_slice(), edit released_reasons: d.as_mut_slice())!=2: return false
+	h[1]=1
+	h[2]=3
+	if ce_state_forget_log(before: 0, edit header: h.as_mut_slice(), edit turns: a.as_mut_slice(), edit reasons: b.as_mut_slice(), edit indices: short.as_mut_slice(), edit released_turns: c.as_mut_slice(), edit released_reasons: d.as_mut_slice())!=2: return false
+	var one: FixedArray[u32, 1]=fixed_new()
+	var single: FixedArray[u64, 1]=fixed_new()
+	h[2]=2
+	if ce_state_forget_log(before: 0, edit header: h.as_mut_slice(), edit turns: a.as_mut_slice(), edit reasons: one.as_mut_slice(), edit indices: short.as_mut_slice(), edit released_turns: c.as_mut_slice(), edit released_reasons: d.as_mut_slice())!=2: return false
+	if ce_state_forget_log(before: 0, edit header: h.as_mut_slice(), edit turns: a.as_mut_slice(), edit reasons: b.as_mut_slice(), edit indices: single.as_mut_slice(), edit released_turns: c.as_mut_slice(), edit released_reasons: d.as_mut_slice())!=2: return false
+	h[2]=0
+	h[0]=0xfffffffffffffffe
+	return ce_state_forget_log(before: 0, edit header: h.as_mut_slice(), edit turns: a.as_mut_slice(), edit reasons: b.as_mut_slice(), edit indices: short.as_mut_slice(), edit released_turns: c.as_mut_slice(), edit released_reasons: d.as_mut_slice())==0
+
+@export_abi
+pub fn test_ce_state_settings_abi() -> bool:
+	var w: FixedArray[u64, 17]=fixed_new()
+	var h: FixedArray[u64, 10]=fixed_new()
+	var small: FixedArray[u64, 9]=fixed_new()
+	var r: FixedArray[u64, 12]=fixed_new()
+	if ce_state_window_copy(sibling: false, edit row: r.as_mut_slice())!=1 or ce_state_host_copy(sibling: false, edit row: small.as_mut_slice())!=1: return false
+	for i in 0..<17: w[i]=as_u64(i+1)
+	if ce_state_window_copy(sibling: false, edit row: w.as_mut_slice())!=0: return false
+	for i in 0..<17:
+		var expected: u64=0
+		if i==0 or i==9: expected=1
+		if i==14 or i==16: expected=as_u64(i+1)
+		if w[i]!=expected: return false
+	h[1]=2
+	h[5]=3
+	h[7]=1
+	if ce_state_host_copy(sibling: false, edit row: h.as_mut_slice())!=0 or h[1]!=2 or h[5]!=3 or h[7]!=0 or h[2]!=0x3f800000: return false
+	if ce_state_session(host: small.as_slice(), window: w.as_slice(), preferences: 3, session: 11, edit dst: r.as_mut_slice())!=1: return false
+	if ce_state_session(host: h.as_slice(), window: small.as_slice(), preferences: 3, session: 11, edit dst: r.as_mut_slice())!=1: return false
+	h[3]=7
+	h[4]=8
+	h[9]=6
+	if ce_state_session(host: h.as_slice(), window: w.as_slice(), preferences: 3, session: 11, edit dst: r.as_mut_slice())!=0: return false
+	if r[0]!=11 or r[1]!=3 or r[2]!=2 or r[3]!=17 or r[4]!=15 or r[5]!=0 or r[6]!=0 or r[7]!=0 or r[8]!=0 or r[9]!=6 or r[10]!=0x3f800000 or r[11]!=7: return false
+	if ce_state_host_copy(sibling: true, edit row: h.as_mut_slice())!=0 or h[3]!=0 or h[4]!=0 or h[9]!=6: return false
+	if ce_state_setting(boxed: true, preferences: 0, font: 0, body: 0, setting: 2)!=1 or ce_state_setting(boxed: false, preferences: 0, font: 0, body: 0, setting: 2)!=0: return false
+	var split: FixedArray[u32, 2]=fixed_new()
+	var geom: FixedArray[u32, 4]=fixed_new()
+	split[0]=f32_to_bits(30.0)
+	split[1]=f32_to_bits(2.0)
+	if ce_state_geometry(width: 6400, cols: 2, separating: true, split: geom.as_slice(), edit dst: split.as_mut_slice())!=1: return false
+	if ce_state_geometry(width: 6400, cols: 2, separating: true, split: split.as_slice(), edit dst: geom.as_mut_slice())!=0: return false
+	return geom[0]==100 and geom[1]==1 and geom[2]==30 and geom[3]==2
+
+@export_abi
+pub fn test_ce_state_hook_protocol() -> bool:
+	var h: FixedArray[u64, 5]=fixed_new()
+	var short: FixedArray[u64, 4]=fixed_new()
+	var a: u32=99
+	if ce_state_hook_begin(edit row: short.as_mut_slice(), epoch: 5, op: 1, handle: 7)!=1: return false
+	if ce_state_hook_finish(edit row: short.as_mut_slice(), serial: 1, epoch: 5, op: 1, handle: 7, status: 0, count: 1, metric: 0, scale: 0, edit answer: a)!=1: return false
+	if ce_state_hook_begin(edit row: h.as_mut_slice(), epoch: 5, op: 0, handle: 7)!=2: return false
+	if ce_state_hook_begin(edit row: h.as_mut_slice(), epoch: 5, op: 3, handle: 7)!=2: return false
+	if ce_state_hook_begin(edit row: h.as_mut_slice(), epoch: 5, op: 1, handle: 0)!=0: return false
+	if ce_state_hook_begin(edit row: h.as_mut_slice(), epoch: 5, op: 1, handle: 7)!=3 or h[1]!=1: return false
+	if ce_state_hook_begin(edit row: h.as_mut_slice(), epoch: 5, op: 1, handle: 7)!=2: return false
+	if ce_state_hook_finish(edit row: h.as_mut_slice(), serial: 1, epoch: 6, op: 1, handle: 7, status: 0, count: 1, metric: 0, scale: 0, edit answer: a)!=2: return false
+	if ce_state_hook_finish(edit row: h.as_mut_slice(), serial: 2, epoch: 5, op: 1, handle: 7, status: 0, count: 1, metric: 0, scale: 0, edit answer: a)!=2: return false
+	if ce_state_hook_finish(edit row: h.as_mut_slice(), serial: 1, epoch: 5, op: 2, handle: 7, status: 0, count: 1, metric: 0, scale: 0, edit answer: a)!=2: return false
+	if ce_state_hook_finish(edit row: h.as_mut_slice(), serial: 1, epoch: 5, op: 1, handle: 8, status: 0, count: 1, metric: 0, scale: 0, edit answer: a)!=2 or a!=99: return false
+	if ce_state_hook_finish(edit row: h.as_mut_slice(), serial: 1, epoch: 5, op: 1, handle: 7, status: 0, count: 1, metric: 0, scale: 0, edit answer: a)!=0 or a!=7: return false
+	if h[0]!=1 or h[1]!=0 or h[2]!=0 or h[3]!=0 or h[4]!=0: return false
+	if ce_state_hook_finish(edit row: h.as_mut_slice(), serial: 1, epoch: 5, op: 1, handle: 7, status: 0, count: 1, metric: 0, scale: 0, edit answer: a)!=2: return false
+	if ce_state_hook_begin(edit row: h.as_mut_slice(), epoch: 6, op: 2, handle: 2)!=3: return false
+	if ce_state_hook_finish(edit row: h.as_mut_slice(), serial: 2, epoch: 6, op: 2, handle: 2, status: 4, count: 0, metric: 0, scale: 0, edit answer: a)!=4 or a!=7: return false
+	if ce_state_hook_begin(edit row: h.as_mut_slice(), epoch: 6, op: 2, handle: 2)!=3: return false
+	if ce_state_hook_finish(edit row: h.as_mut_slice(), serial: 3, epoch: 6, op: 2, handle: 2, status: 0, count: 2, metric: 0, scale: 0, edit answer: a)!=2 or a!=7: return false
+	if ce_state_hook_begin(edit row: h.as_mut_slice(), epoch: 6, op: 2, handle: 2)!=3: return false
+	if ce_state_hook_finish(edit row: h.as_mut_slice(), serial: 4, epoch: 6, op: 2, handle: 2, status: 0, count: 1, metric: 0x3fa00000, scale: 0x40000000, edit answer: a)!=0 or a!=0x3fc00000: return false
+	h[0]=0xffffffffffffffff
+	return ce_state_hook_begin(edit row: h.as_mut_slice(), epoch: 6, op: 2, handle: 2)==2
+
+@export_abi
+pub fn test_ce_state_publication_abi() -> bool:
+	var r: FixedArray[u64, 15]=fixed_new()
+	var small: FixedArray[u64, 14]=fixed_new()
+	if ce_state_publication(scene: 3, generation: 4, sites: 5, edit row: small.as_mut_slice())!=1: return false
+	for i in 0..<15: r[i]=1
+	if ce_state_publication(scene: 3, generation: 4, sites: 5, edit row: r.as_mut_slice())!=0: return false
+	if r[0]!=3 or r[1]!=4 or r[2]!=5: return false
+	for i in 3..<15:
+		if r[i]!=0: return false
+	if ce_state_projection_request(based: false, edits: true)!=0 or ce_state_projection_request(based: true, edits: false)!=1 or ce_state_projection_request(based: true, edits: true)!=2: return false
+	if ce_state_ancestor(selection: 0, present: true, inert: true, modal: true, parent: true)!=0: return false
+	if ce_state_ancestor(selection: 1, present: false, inert: true, modal: false, parent: true)!=0: return false
+	if ce_state_ancestor(selection: 1, present: true, inert: true, modal: true, parent: true)!=1: return false
+	if ce_state_ancestor(selection: 1, present: true, inert: false, modal: true, parent: true)!=0: return false
+	if ce_state_ancestor(selection: 1, present: true, inert: false, modal: false, parent: false)!=0: return false
+	if ce_state_ancestor(selection: 1, present: true, inert: false, modal: false, parent: true)!=2: return false
+	if ce_state_diagnostic(action: true, tag: 1, handle: 5)!=0 or ce_state_diagnostic(action: true, tag: 2, handle: 5)!=5 or ce_state_diagnostic(action: false, tag: 0, handle: 3)!=3: return false
+	var m: FixedArray[u32, 5]=fixed_new()
+	var sm: FixedArray[u32, 4]=fixed_new()
+	m[0]=3
+	m[1]=1
+	m[2]=7
+	m[3]=9
+	if ce_state_reset(edit row: sm.as_mut_slice())!=1 or ce_state_reset(edit row: m.as_mut_slice())!=0: return false
+	return m[0]==0 and m[1]==1 and m[2]==0 and m[3]==9 and m[4]==3
+
+@export_abi
+pub fn test_ce_state_command_order() -> bool:
+	facets fuel
+	var c: FixedArray[u32, 42]=fixed_new()
+	var d: FixedArray[u64, 112]=fixed_new()
+	var a: FixedArray[u64, 4]=fixed_new()
+	var n: u32=0
+	let named=ce_state_target(row: false, element: 7, slot: 1)
+	let row=ce_state_target(row: true, element: 7, slot: 0xffffffffffffffff)
+	if named.tag!=0 or named.element!=7 or named.row!=0 or row.tag!=1 or row.element!=0 or row.row!=0xffffffffffffffff: return false
+	if ce_state_command(edit commands: c.as_mut_slice(), edit data: d.as_mut_slice(), edit count: n, tag: 0, target: 9, payload: 255, args: a.as_slice().take(0))!=0 or c[0]!=0: return false
+	if ce_state_command(edit commands: c.as_mut_slice(), edit data: d.as_mut_slice(), edit count: n, tag: 1, target: 9, payload: 255, args: a.as_slice().take(0))!=0 or c[3]!=1: return false
+	if ce_state_command(edit commands: c.as_mut_slice(), edit data: d.as_mut_slice(), edit count: n, tag: 2, target: 9, payload: 255, args: a.as_slice().take(0))!=0 or c[6]!=2: return false
+	if ce_state_command(edit commands: c.as_mut_slice(), edit data: d.as_mut_slice(), edit count: n, tag: 3, target: 9, payload: 255, args: a.as_slice().take(0))!=0 or c[9]!=3: return false
+	if ce_state_command(edit commands: c.as_mut_slice(), edit data: d.as_mut_slice(), edit count: n, tag: 4, target: 9, payload: 255, args: a.as_slice().take(0))!=0 or c[12]!=4: return false
+	if ce_state_command(edit commands: c.as_mut_slice(), edit data: d.as_mut_slice(), edit count: n, tag: 5, target: 9, payload: 255, args: a.as_slice().take(0))!=0 or c[15]!=5: return false
+	if ce_state_command(edit commands: c.as_mut_slice(), edit data: d.as_mut_slice(), edit count: n, tag: 6, target: 9, payload: 255, args: a.as_slice().take(0))!=0 or c[18]!=6: return false
+	if c[2]!=255 or c[4]!=9 or c[5]!=0 or c[17]!=255: return false
+	a[3]=4294967295
+	if ce_state_command(edit commands: c.as_mut_slice(), edit data: d.as_mut_slice(), edit count: n, tag: 7, target: 3, payload: 0, args: a.as_slice())!=0 or c[22]!=3 or c[23]!=8 or d[59]!=4294967295: return false
+	var pos=CeRevealPosition(tag: 0, block: 2, inline_axis: 1, smooth: 1, offset: 33)
+	if ce_state_reveal(edit commands: c.as_mut_slice(), edit data: d.as_mut_slice(), edit count: n, target: 4, position: pos)!=0 or c[24]!=8 or c[25]!=4 or c[26]!=9 or d[64]!=0 or d[65]!=2 or d[66]!=1 or d[67]!=1: return false
+	pos.tag=1
+	if ce_state_reveal(edit commands: c.as_mut_slice(), edit data: d.as_mut_slice(), edit count: n, target: 0, position: pos)!=0 or d[72]!=1 or d[73]!=33: return false
+	let s=CeShareRequest(origin: 0, present: 1, title: 8, text: 9, url: 10, pictures: 11)
+	if ce_state_share(edit commands: c.as_mut_slice(), edit data: d.as_mut_slice(), edit count: n, present: false, share: s)!=0 or c[30]!=9 or c[32]!=0: return false
+	if ce_state_share(edit commands: c.as_mut_slice(), edit data: d.as_mut_slice(), edit count: n, present: true, share: s)!=0 or c[33]!=9 or c[35]!=12: return false
+	if d[88]!=0 or d[89]!=1 or d[90]!=8 or d[91]!=9 or d[92]!=10 or d[93]!=11: return false
+	a[0]=0x7f800000
+	if ce_state_command(edit commands: c.as_mut_slice(), edit data: d.as_mut_slice(), edit count: n, tag: 10, target: 8, payload: 0, args: a.as_slice().take(2))!=2: return false
+	a[0]=0x7f7fffff
+	a[1]=0xff800001
+	if ce_state_command(edit commands: c.as_mut_slice(), edit data: d.as_mut_slice(), edit count: n, tag: 10, target: 8, payload: 0, args: a.as_slice().take(2))!=2: return false
+	a[1]=0x80000000
+	if ce_state_command(edit commands: c.as_mut_slice(), edit data: d.as_mut_slice(), edit count: n, tag: 10, target: 8, payload: 0, args: a.as_slice().take(2))!=0 or d[96]!=0x7f7fffff or d[97]!=0x80000000: return false
+	if ce_state_command(edit commands: c.as_mut_slice(), edit data: d.as_mut_slice(), edit count: n, tag: 12, target: 0, payload: 0, args: a.as_slice().take(0))!=2: return false
+	if ce_state_command(edit commands: c.as_mut_slice(), edit data: d.as_mut_slice(), edit count: n, tag: 0, target: 0, payload: 256, args: a.as_slice().take(0))!=2: return false
+	if ce_state_command(edit commands: c.as_mut_slice(), edit data: d.as_mut_slice(), edit count: n, tag: 8, target: 0, payload: 0, args: a.as_slice())!=2: return false
+	if ce_state_command(edit commands: c.as_mut_slice(), edit data: d.as_mut_slice(), edit count: n, tag: 7, target: 0, payload: 0, args: a.as_slice().take(3))!=2: return false
+	if ce_state_command(edit commands: c.as_mut_slice(), edit data: d.as_mut_slice(), edit count: n, tag: 11, target: 0, payload: 45, args: a.as_slice().take(0))!=0 or c[39]!=11 or c[41]!=45: return false
+	return ce_state_command(edit commands: c.as_mut_slice(), edit data: d.as_mut_slice(), edit count: n, tag: 11, target: 0, payload: 1, args: a.as_slice().take(0))==1 and n==14

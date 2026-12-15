@@ -2,14 +2,19 @@
 from pathlib import Path
 import ctypes as c
 import re, os
-root=Path(os.environ["LANE_ROOT"])
-d=root/"scratch/u"
+d=Path(os.environ["OUT_DIR"])
 dest=d/"integration/adapter"
-rust=root/"rust/layout/unit/src"
+rust=Path(os.environ["RUST_TREE"])/"layout/unit/src"
 with (dest/"types.rs").open("w") as out:
     for f in ("lib.rs","distribution.rs"):
         for match in re.finditer(r'(?m)^(?:#\[derive\([^\n]+\n)?pub (?:struct|enum) \w+(?:\(i\d+\);| \{[^}]*\})',(rust/f).read_text()):
-            print(match[0],file=out)
+            declaration=match[0].replace("    #[default]\n","")
+            # Keep only nominal declarations. Rust formats fieldless names
+            # and FlexItem's float fields. All comparable values go to K.
+            derives="Clone, Copy"
+            if re.search(r"pub (?:enum (?:Rounding|DistributionRule|UnitDiagnostic)|struct FlexItem) ",declaration):
+                derives+=", Debug"
+            print(re.sub(r"#\[derive\([^)]*\)\]",f"#[derive({derives})]",declaration),file=out)
 class Slice(c.Structure):
     _fields_=[("p",c.c_void_p),("n",c.c_uint32)]
 lib=c.CDLL(str(d/"unit.dylib"))

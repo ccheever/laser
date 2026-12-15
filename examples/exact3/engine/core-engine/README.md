@@ -2,8 +2,8 @@
 
 This is an experimental interface for the engine at Exact3 fa6a2bcc.
 [Plan](PLAN.md) defines lifetimes and [groups](GROUPS.tsv) assigns writers.
-[Coverage](coverage.csv) distinguishes planned entries from implemented
-work. The table covers the union of product, development, native, web, SSR,
+The lead records [paint](coverage.csv) here and [engine](engine/coverage.csv)
+in its group. Each other writer owns its own coverage.csv. The table covers the union of product, development, native, web, SSR,
 drawing, JS and no-std configurations. The pin's Rust implementation is
 the reference for all unported behavior.
 
@@ -181,7 +181,7 @@ module has one implementation. Associated types describe handle domains.
 | `CoreEngine as Calls` | `take_calls` | `ce_take_calls` | engine · `lib.rs` |
 | `CoreEngine as Deadlines` | `live_clock`, `deadline`, `armed_deadline`, `post_deadline` | `ce_live_clock`, `ce_deadline`, `ce_armed_deadline`, `ce_post_deadline` | engine · `lib.rs` |
 | `CoreEngine as KeptAnswers` | `open_kept`, `take_kept` | `ce_open_kept`, `ce_take_kept` | engine · `lib.rs` |
-| `Lifecycle` | `select`, `with_publisher`, `session_records`, `engine` | `ce_lifecycle_select`, `ce_lifecycle_with_publisher`, `ce_lifecycle_session_records`, `ce_lifecycle_engine` | engine · `lifecycle.rs` |
+| `Lifecycle` | `select`, `with_publisher`, `session_records`, `engine` | `ce_lifecycle_select`, `ce_lifecycle_with_publisher`, `ce_session_next`, `ce_lifecycle_engine` | engine · `lifecycle.rs` |
 | `Lifecycle` | `engine_mut`, `take_publication` | `ce_lifecycle_engine_mut`, `ce_lifecycle_take_publication` | engine · `lifecycle.rs` |
 | `CoreLifecycle` | `lifecycle_session`, `lifecycle_posted_len`, `lifecycle_clock_selected`, `lifecycle_queued_wake_owner` | `ce_core_lifecycle_lifecycle_session`, `ce_core_lifecycle_lifecycle_posted_len`, `ce_core_lifecycle_lifecycle_clock_selected`, `ce_core_lifecycle_lifecycle_queued_wake_owner` | engine · `lifecycle.rs` |
 | `CoreLifecycle` | `lifecycle_turns_from_mut`, `apply_posted_viewport` | `ce_core_lifecycle_lifecycle_turns_from_mut`, `ce_core_lifecycle_apply_posted_viewport` | engine · `lifecycle.rs` |
@@ -255,17 +255,116 @@ module has one implementation. Associated types describe handle domains.
 | `CoreEngine as EnvViewport` | `resize_with_sample` | `ce_resize_with_sample` | viewport · `viewport.rs` |
 | `CoreEngine as InsetViewport` | `resize_with_insets` | `ce_resize_with_insets` | viewport · `viewport.rs` |
 
+## Lead groups
+
+The [engine directory](engine/README.md) owns the input ring and lifecycle
+loans, launch and retirement decisions, turn scheduling and synchronous
+query selection. The bridge still supplies typed payloads, clock and
+publication calls, plan and route lookups, saved image codecs, the
+session and event handlers. Engine rows are partial. See the group
+README for request codes and storage lifetimes.
+
+The paint directory implements border shading, row selection and refusal,
+vector inheritance, raster tint, literal diagnostics, the scene visitor,
+stacking input storage, sibling ranks and the empty no-std operations.
+The adapter supplies plan and reader lookups, storage, shared debug
+accounting and conversion into the Rust scene container. See
+[research](research.md) for what has independent Rust vectors.
+
+* The visitor owner starts with cursor 0. Call ce_build_request, perform
+  exactly the returned operation, and pass the completion to ce_build_next.
+  The high half gives the message length. Request 1 prints a line, 2 reads
+  variable presence, 3 reads the catalogue and calls ce_build_render, 4 writes
+  its successful prefix, and 7 acquires the output directory. Request 6
+  advances without an effect. Request 5 finishes and 0 aborts. A missing
+  optional variable is a negative completion. Failure stays terminal.
+  Start a render with empty image, offset and output loans. The high
+  word selects the loan to grow on 1, 2 and 3 respectively. The low
+  word gives the new element count. Retry with the same input bytes.
+  Only 0 publishes the low word's visitor length. On 4 fail the read.
+  On abort call ce_build_message_room with the debug text of any
+  failed I/O and the unpublished output loan. Resize the image to
+  the returned length. Pass the cursor, text and output loan to
+  ce_build_failure to write the diagnostic into the expired image.
+* ce_paint borrows 44 input words and 31 result words. Read bits 0
+  and 1 of a successful result for paint and role presence. Values 4
+  and 5 refuse colour roles and 6 refuses malformed storage.
+* ce_vector_next retains one twelve-word row, starting with the
+  header, current fill and current stroke. Lend a separate six-word
+  parent row and pass cursor zero with parent availability. Requests
+  1, 2 and 3 obtain the parent, its site and its paint. Return presence
+  after each operation. Request 4 advances the parent cursor and
+  5 resolves the retained channels with ce_vector. ce_paint_failure
+  renders border, vector or tint refusals in a fresh UTF-8 loan.
+* ce_stack_put edits a counted sorted map. Supply one zero word for
+  empty. A positive response requests a new word count. Retry on the
+  same contents after growth. The u32 maximum signals invalid storage.
+  ce_stack_get reserves the u64 maximum for a miss. Mixed-generation
+  slots with the same index remain distinct.
+* ce_stack_publish takes an exclusive candidate map and preorder node,
+  cumulative-end pairs. Children are a flat ID array. Reserve one
+  scratch flag and one mask byte per child, plus three u64 words per
+  potential output row. The count selects a prefix of node, signed
+  rank bits and flags (isolation bit 0, policy bit 1). Discard scratch
+  and candidate together on failure. The projection owner publishes
+  only the successful prefix, keyed by node.
+
 ## Checks
 
-Set RUST_TREE to the Exact3 checkout and provide LASER, LASER_LEAN_CHECK,
-CARGO_TARGET_DIR and LASER_CACHE_DIR. Run `./check.sh` here for the
-differential and `./check.sh bench` for paired raw samples. See
-[research](research.md) for what each run covers.
+Set RUST_TREE to the Exact3 checkout. Provide EXACT3_PIN, K_PIN or
+LASER_PIN for the compiler, LASER, LASER_LEAN_CHECK,
+CARGO_TARGET_DIR and LASER_CACHE_DIR. Run `./check.sh` here for all checks,
+`./check.sh differential` for the vector suite or `./check.sh bench` for
+paired raw samples. The full command exits unsuccessfully on the pinned
+contract fixture's missing Links.clipboard. It verifies the stock failure
+and separately runs a diagnostic with the external fixture regenerated
+in scratch. Each non-benchmark mode writes its own results to evidence.json.
+The root runner snapshots all inputs in scratch to isolate the archive
+and Rust bridges from coordinator merges. If the checkout changes during
+the run, evidence remains in TMPDIR and the check exits unsuccessfully.
+Set CE_CHECK_RUN to a new name to retain a separate tree and logs under
+CARGO_TARGET_DIR/core-engine/runs. Named runs share one Cargo cache
+for the joined Rust adapter. Its lock covers the entire package check.
+The generated build script tracks both static archives as inputs.
+The root serializes group checks across runs because groups share
+Cargo's default artifact directory. The lead probes and integrated
+fixture comparison use a separate stock target.
 
-K owns inset_rgba and the Cargo visitor request loop. The other paths
-remain in Rust. The stock contract fixture lacks Links.clipboard. The
-adapter records the compile failure, checks stock Rust and runs a separate
-diagnostic with only that external fixture regenerated in scratch. See
-research.md for limitations. Scaffolding includes 439 lines of oracle
-code, 165 adapter lines and 11 lines in check.sh. Data files and
-generated bindings are excluded.
+The full check copies each landed group to scratch, runs its check, probes
+the shared declarations and builds the production join in manifest
+order. The lead runs paint directly. Group evidence is embedded under
+combined.groups. The bridge uses the joined library. The differential
+mode runs the paint and URL comparisons and joined build. Use `engine/check.sh`
+for the engine replay alone and `oracle/mutations.sh` for the additional
+sampled mutation audit.
+
+Scaffolding includes 3,713 lines of lead oracle code, 2,142 lines under
+engine/oracle and 2,232 adapter lines. The lead and engine check.sh scripts add 15 and 10 lines.
+Data files and generated bindings are excluded.
+
+The combined graph uses each group's join.list and shares identical
+vendor files by content hash. The root selects base 006 for text,
+number, radix, fields, pull, checksum, digest and libm. Each run compares
+the original vendored copies with every published snapshot and refuses
+a source that matches none. CE_BASE_SNAPSHOTS defaults to the checkout's
+examples/exact3/base/snapshot directory. When testing an isolated copy
+point it at that same directory. The evaluator span stays private. One engine types.lsrk
+precedes all group implementations. Run `python3 -B oracle/inventory.py`
+for crate totals. The inventory in oracle/inventory.tsv fixes all 116
+paths and the brief's line counts. A group without a directory contributes
+only untouched rows. Each landed ledger must cover its assigned paths once.
+
+Run `python3 -B oracle/exercise.py --test multi_window_1212` from here
+to build the joined targets and exercise an unchanged Rust suite in
+scratch. Substitute `--lib fuzz_tests` to select library cases. The command
+accepts Cargo test arguments after the selector. It never rewrites the
+external fixture. It gives no coverage credit by itself. Verify which
+functions reach K, vectorize their inputs, and retain mutation checks.
+
+The colour transfer check generates the 256 binary32 words in Wasm with
+the vendored base 006 libm. It checks every word against the locked
+Rust libm 0.2.16 reference and reports platform powf differences in ULPs.
+The production lookup table has no Rust or libm build dependency.
+Use `./check.sh joined` for the joined archive, paint and URL suites and scratch
+integration while independent group checks run. The default command
+also runs every landed group check.

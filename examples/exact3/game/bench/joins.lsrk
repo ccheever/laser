@@ -11,23 +11,76 @@ pub fn gb_join_law(entities, rows, one_in: u32) -> GbJoinLaw:
 	var previous: u32=4294967295
 	for i in 0..<entities:
 		if gb_matches(i:, one_in:):
+			if rows==0: return GbJoinLaw(status: 1, matched: 0, words: 0, pages: 0)
 			let page=i/rows
 			if page!=previous:
 				pages+=1
 				previous=page
 			matched+=1
-	return GbJoinLaw(matched:, words: pages*%3*%as_u64(rows/64), pages:)
+	return GbJoinLaw(status: 0, matched:, words: pages*%3*%as_u64(rows/64), pages:)
 
 @export_abi
-pub fn gb_read_packed(a, b, c: Slice[f32]) -> f32:
+pub fn gb_read_packed(a, b, c: Slice[f32]) -> GbPacked:
 	var total: f32=0.0
 	for i in 0..<a.len:
-		total+=a[i]+b[i]+c[i]
-	return total
+		if i>=b.len: return GbPacked(total:, status: 1)
+		if i>=c.len: return GbPacked(total:, status: 2)
+		total=gb_accumulate(sum: total, x: a[i], y: b[i], z: c[i])
+	return GbPacked(total:, status: 0)
 
 @export_abi
-pub fn gb_write_packed(a, b: Slice[f32], edit c: Slice[f32]) -> bool:
-	if b.len<a.len or c.len<a.len: return false
+pub fn gb_write_packed(a, b: Slice[f32], edit c: Slice[f32]) -> u32:
+	// Preserve writes before the first missing index. Rust evaluates the
+	// right-hand side (including B) before selecting the destination.
 	for i in 0..<a.len:
-		c[i]=a[i]+b[i]
-	return true
+		if i>=b.len: return 1
+		if i>=c.len: return 2
+		c[i]=gb_join_value(x: a[i], y: b[i])
+	return 0
+
+@export_abi
+pub fn gb_rows(i: u32) -> GbRow:
+	let x=f64_to_f32(u32_to_f64(i))
+	let half: f32=0.5
+	return GbRow(x:, y: x*half, z: 1.0)
+
+// All fields are laid out by entity ordinal. An absent C is never read.
+// Before editing, validate every destination and the full presence bitmap.
+@export_abi
+pub fn gb_query(a, b: Slice[f32], edit c: Slice[f32], presence: Slice[u64], rows: u32, writes: bool) -> GbCounts:
+	facets fuel
+	var r=GbCounts(matched: 0, words: 0, pages: 0, total: 0.0, status: 0)
+	if (rows!=64 and rows!=512) or b.len<a.len or c.len<a.len or as_u64(presence.len)*%64<as_u64(a.len):
+		r.status=1
+		return r
+	var at: u32=0
+	while at<a.len:
+		var n=rows
+		if a.len-at<n: n=a.len-at
+		var touched=false
+		for i in 0..<n:
+			let row=at+i
+			let word=presence[row/64]
+			if ((word>>(row%64))&1)!=0:
+				touched=true
+				r.matched+=1
+				let pair=a[row]+b[row]
+				if writes:
+					c[row]=pair
+				else:
+					r.total+=pair+c[row]
+		if touched:
+			r.pages+=1
+			r.words+=as_u64(rows/64)*%3
+		at+=n
+	return r
+
+// The scalar path consumes one borrowed World row at a time. The packed
+// path uses the same expression without an ABI crossing per row.
+@export_abi
+pub fn gb_accumulate(sum, x, y, z: f32) -> f32:
+	return sum+(x+y+z)
+
+@export_abi
+pub fn gb_join_value(x, y: f32) -> f32:
+	return x+y

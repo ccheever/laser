@@ -1,0 +1,148 @@
+# Rotation in the 3D solver
+
+## Ownership
+
+K implements the five public spatial math functions, axis classification,
+constrained normal spin, speed bound, midpoint solve, fallback and finish.
+The body owner keeps the returned spin and the optional wide momentum.
+It can drop the momentum when an impulse invalidates it. These operations
+use values only. Refusal of an invalid rotation publishes no quaternion.
+No temporary collection, heap owner or host math service is involved.
+
+The adapter maps a quaternion refusal to `Invalid("quaternion")` and
+projects fields. It keeps no alternative solver. The wide components
+stay in binary64 across a turn. The private native boundary uses the
+discriminant of P3Axes because a nested enum in a generated mirror gives
+`[LSR0105] nested outcome has no checked foreign mirror`. K does the
+classification. A span and a result import successfully from a separate
+declaration module. The nested float records still need the join in
+[oracle/join.py](oracle/join.py). Defining the convergence predicate
+before its caller removed the one forward-call residual in Lean.
+
+The vendor tree at aa1a78cb3 contains 274 unchanged K files from math,
+data, core, collide, spatial, physics/core and physics/sources, plus the
+math license. Only the math and physics/core dependencies reached by
+rotation and mesh are linked. Neither needs a provider stand-in. The
+physics-sources snapshot includes terrain, selection, slots, transactions,
+windows and types. Joining the full step still needs the terrain group.
+
+## Differential evidence
+
+The thin slice started with 122 friction pairs. Six original calls,
+52 boundary inputs and 64 seeded inputs exercised coupled and singular
+systems. Division of each numerator avoids overflow in the reciprocal
+of a tiny determinant. Equal diagonals choose x. A zero result is
+canonicalized. The matrix tests also need the positive zero that starts
+a dot product and the equality branch before averaging two equal
+least-subnormal entries.
+
+The six Rust spatial tests plus two harness tests now yield 357 vectors,
+including six checks of directly used physics-core functions. The private
+oracle compiles the original tumble.rs against its five borrowed fields
+and links the original quaternion function. Its 246 vectors include
+held and stale momentum, a locked axis, diagonal and oblique inverse
+tensors, and large turns. The body with diagonal inverse (2, 3, 5)
+and spin (2, 3, 7) distinguishes accepting at the fifth iteration
+from taking a sixth. Steps of 0.68 and 0.70 straddle the cutoff.
+A sphere with spin (2³⁰, 1, −2³⁰) loses the middle addend in binary32.
+A wider general tensor projection gives a different normal spin.
+
+The recorder collected 31 more turns from the eight original tests in
+tests/tumble.rs, including architecture/free.rs. It wraps the two callers
+in a scratch build and leaves the original functions and tests intact.
+Each sample also probes a projection onto X. The three arms check sampled ticks from each test. The native integration
+run covers the complete scenarios. A separate internal test checks
+last-on-tie selection, equality at the Newton cutoff and stale payload
+bytes in an absent option. Such bytes cannot be supplied by Rust None.
+
+The 634 vectors cover exact result bits, including signed zeros. NaNs are
+compared by class. The explicit mutations exercise comparisons, equations,
+convergence, lock tolerance, projection precision and momentum ownership.
+The forwarding probe compares 628 inputs through the actual adapter.
+Returning early from any of its 11 K entry points causes a mismatch.
+
+## Checks that exposed gaps
+
+In the initial 40-fault tumble sample, four edits survived. In the first
+full sweep, ten survived out of 115. Inputs for the yz plane, private
+state tests and the two step sizes above reduced this to two. The sphere
+cancellation then refused the missing fast path at vector 603. The
+remaining zero guard returns the same result after an otherwise invalid
+division. See [mutation-survivors.tsv](mutation-survivors.tsv) for this
+and the two zero-diagonal edits. An unchanged base must pass before
+kmutate can run. A timeout or an unexplained survivor fails the check.
+
+The last sweep refused 23 of 25 friction edits, 22 of 22 spatial edits
+and 114 of 115 tumble edits. No edit timed out. When the final sphere
+case was added the friction sweep already had its copy of 633 vectors.
+That change affects only rotation. Both subsequent sweeps used 634.
+There were no unexplained survivors.
+
+The first Wasm build failed when clang requested wasm-ld-21. The check
+now links the pinned Rust toolchain's rust-lld in scratch when needed.
+Rustdoc originally lacked the external bridge paths. Setting its flags
+to the same values as rustc fixed both documentation targets. Rustc
+also needs the Cargo package name for the capture library. One run
+during vector expansion stopped at `assert rows==recorded.read_text().splitlines()`
+because the committed inputs changed during the run. The check requires
+a fresh harvest to match. No fixture is generated during validation.
+
+## Integration
+
+The tests keep all unported bodies in Rust. The two rotation modules
+alone use the native K object. Across the 3D crate, both runs gave 459
+passed, 2 failed and 165 ignored. All 16 rotation cases passed. The
+physics-hulls dependent gave 4 passed, 0 failed and 1 ignored on both.
+The test names, targets, statuses and failure text match after removing
+thread IDs. The [evidence](rotation/evidence.json) retains the failed assertions
+and commands from a continuous rotation run on compiler 2f0700f0. This
+run built the K object and binding before starting Cargo. It reproduced
+the same two failures seen in the earlier separate runs.
+
+| Failed stock and adapted comparison | Actual bytes | Fixture bytes | First differing offset |
+|---|---:|---:|---:|
+| the_earlier_builds_hull_save_continues_each_tick, shared/durable_save.rs:132 | 5318 | 5733 | 1788 |
+| saved_worlds_continue_with_the_pinned_observations, observe.rs:553, generated-4 | 5143 | 5544 | 882 |
+
+At both offsets the actual tag is COMPACT (2) and the fixture tag is PACKED (0). The pinned
+`exact_game_core::compact_save` on each fixture yields exactly the
+actual bytes. The tests require byte equality and still fail. No
+reference, fixture or assertion was changed. No rung 3 is claimed.
+
+## Baseline
+
+The [nine paired samples](bench.json) each include 1,000,012 optimized
+friction solves after warmup. Checksums agree. The medians were 8.71 ms
+for Rust and 8.78 ms for K. Median process peak memory was 20,979,712
+bytes each, including startup. Rust samples ranged from 4.94 to 24.47 ms
+and K samples from 4.90 to 19.53 ms. The spread on the shared host is
+much larger than the median difference. This is a local baseline only.
+
+## Cross-file experiment
+
+The frozen file has 40 records and five sums. Probing each declaration
+by name in a second module makes five records available. A second probe
+changes visibility in scratch one type at a time. All 35 remaining records
+still fail the fixed-width integer rule and none of the sums import.
+The [raw diagnostics](imports.json) distinguish the two cases.
+
+The successful build extracts the five public declarations directly
+from the frozen file. A separate relay module accepts and returns each
+record. A third module checks every field. All five calls passed native
+optimized, forced sanitizer, Pilot and Wasm. The two target verifications
+approved all five sites. The release join is still needed for nested
+bodies, geometry, solver tables, flags and noninteger arithmetic.
+
+## Resynchronization after mesh
+
+The complete two-group run was made on a scratch snapshot so later
+convex edits could not change its inputs. Rotation returned 1 and mesh
+returned 0. Both stock and adapted 3D retained the two pinned byte
+failures. Root evidence lists the exact groups in each build. Paths in
+nested Cargo transcripts are relative to CARGO_TARGET_DIR even when
+P3_BUILD is several levels deeper.
+
+The merge of f871cbfb9 brought 56 added or changed vendor files.
+The vendored set now has 288 unchanged K files across seven providers.
+The three production source digests (rotation, mesh and convex) were
+unchanged after replacing the providers.

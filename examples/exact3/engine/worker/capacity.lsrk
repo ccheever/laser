@@ -1,0 +1,24 @@
+// Admission capacity is a host limit. Live slot IDs are full-width too.
+@export_abi
+pub fn ew_capacity(limit: u64) -> bool:
+	facets no_gc
+	return limit!=0
+
+@export_abi
+pub fn ew_invalid_capacity(edit message: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let fix=b"supply a positive queue capacity"
+	if message.len<fix.len: return 0
+	for i in 0..<fix.len:
+		message[i]=fix[i]
+	return fix.len
+
+// The five publication fields are consecutive in the worker header and
+// have the same empty descriptor when constructed as a standalone value.
+@export_abi
+pub fn ew_empty(edit fields: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if fields.len<5: return EW_SHAPE
+	for i in 0..<5:
+		fields[i]=0
+	return 0

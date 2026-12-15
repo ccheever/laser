@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-host/svg-file/src/css.rs,781,src,partial,3,css.lsrk alnum.lsrk,Parser cascade budgets and winners. Host mirrors blocks for private tests. Linear candidate scan.
-host/svg-file/src/lib.rs,555,src,partial,3,lib.lsrk natural.lsrk text.lsrk,sniff and natural size. Rust still lowers documents.
-host/svg-file/src/lower.rs,732,src,untouched,0,,interface only
-host/svg-file/src/values.rs,86,src,untouched,0,,interface only
-host/svg-file/src/xml.rs,588,src,complete,3,xml.lsrk types.lsrk text.lsrk,All nine inline tests plus contract-lower. Caller lends output arrays.
+host/svg-file/src/css.rs,780,src,complete,3,css.lsrk cascade.lsrk diagnostics.lsrk,Indexed selectors and shared blocks. Test adapter mirrors private views.
+host/svg-file/src/lib.rs,554,src,complete,3,lib.lsrk natural.lsrk text.lsrk lower.lsrk diagnostics.lsrk,sniff size parse islands and displayed errors. Caller owns the Rust result.
+host/svg-file/src/lower.rs,731,src,complete,3,lower.lsrk attribute.lsrk schema.lsrk cascade.lsrk diagnostics.lsrk,K orders operations and owns patch publication and weights. The Rust kernel style provider answers row requests.
+host/svg-file/src/values.rs,85,src,complete,3,values.lsrk natural.lsrk,Presentation and font parsing with K equivalents of cssparser and generic lookup.
+host/svg-file/src/xml.rs,587,src,complete,3,xml.lsrk types.lsrk text.lsrk,All nine inline tests plus contract-lower. Caller lends output arrays.

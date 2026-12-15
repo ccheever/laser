@@ -1,8 +1,9 @@
 #!/bin/bash
-source "$LANE_ROOT/lane-env.sh"
 args=()
+# LLVM may lower an overlapping copy to memmove even in freestanding mode.
+# Wasm bulk memory gives that operation a native, overlap-safe instruction.
+if [[ " $* " == *" --target=wasm32 "* ]]; then args+=(-mbulk-memory); fi
 for arg in "$@"; do
-  if [[ $arg != -fuse-ld=lld ]]; then args+=("$arg"); fi
+  if [[ $OSTYPE != darwin* || $arg != -fuse-ld=lld ]]; then args+=("$arg"); fi
 done
-if [[ "$*" == *wasm32* ]]; then args+=(-Wl,-z,stack-size=8388608); fi
-exec /usr/bin/clang -ffp-contract=off "${args[@]}"
+exec "$HOST_CLANG" -ffp-contract=off "${args[@]}"

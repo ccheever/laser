@@ -478,7 +478,8 @@ impl<'a> FnVerifier<'a> {
                 } => {
                     self.record_line(*span, oct);
                     self.check_pure_expr(index, oct);
-                    let width = needle.len().max(1) as i128;
+                    // @ref LLP 0041.005#checked-windows — zero width proves no readable byte.
+                    let width = needle.len() as i128;
                     if self.prove_in_bounds(*slice, index, width, oct, *span, "slice.eq_at") {
                         *unchecked = true;
                     }
@@ -1047,6 +1048,7 @@ impl<'a> FnVerifier<'a> {
                     decreases,
                     body,
                     span,
+                    ..
                 } => {
                     self.record_line(*span, oct);
                     let modified_vars = collect_modified_vars(body, &self.vmap);

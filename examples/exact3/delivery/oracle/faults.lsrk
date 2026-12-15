@@ -35,3 +35,37 @@ fn del_expect_sites(kind,mod_id: u32,ids,keys,code: Slice[u8],number: u64,reason
   for i in 0..<n:
     if dst[i]!=message[i]: return false
   return true
+
+@export_abi
+pub fn test_del_fault_request() -> bool:
+  facets no_gc, fuel
+  var n: FixedArray[u32,1]=fixed_new()
+  for i in 0..<4:
+    if del_fault_request(tag: i,count: 7,edit detail: n.as_mut_slice())!=i+1: return false
+    var expected: u32=1
+    if i==1: expected=7
+    if n[0]!=expected: return false
+  return del_fault_request(tag: 4,count: 7,edit detail: n.as_mut_slice())==0 and n[0]==0
+
+@export_abi
+pub fn test_del_queue_unknown_action() -> bool:
+  facets no_gc, fuel
+  var q: FixedArray[u64,4]=fixed_new()
+  if del_queue(edit q: q.as_mut_slice(),action: 0,limit: 2)!=0: return false
+  if del_queue(edit q: q.as_mut_slice(),action: 1,limit: 0)!=0: return false
+  if del_queue(edit q: q.as_mut_slice(),action: 3,limit: 0)!=0xffffffffffffffff: return false
+  return del_queue(edit q: q.as_mut_slice(),action: 2,limit: 0)==0
+
+@export_abi
+pub fn test_del_summary_scratch() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,96]=fixed_new()
+  dst[10]=0xff
+  if del_summary(kind: 2,code: b"",number: 0,reason: 0,exits: 0,edit dst: dst.as_mut_slice())!=10: return false
+  if dst[10]!=0xff: return false
+  let want: Slice[u8]=b"ota rollback of seq 1 (SchemaIncompatibility, 0 exits)"
+  let n=del_summary(kind: 4,code: b"",number: 1,reason: 2,exits: 0,edit dst: dst.as_mut_slice())
+  if n!=want.len: return false
+  for i in 0..<n:
+    if dst[i]!=want[i]: return false
+  return true

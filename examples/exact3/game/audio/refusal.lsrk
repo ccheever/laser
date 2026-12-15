@@ -18,13 +18,20 @@ pub fn ga_argument(code, i: u32) -> u32:
 	if code==479 and i==0: return 3
 	return 1
 
-fn ga_leaf(edit dst: Slice[u8], pos, code: u32, args: Slice[u64], text: Slice[u8]) -> u32:
-	var label: FixedArray[u8,5]=fixed_new()
+@export_abi
+pub fn ga_label(code: u32, edit label: Slice[u8]) -> u32:
+	if label.len<5 or code>999: return 0
 	label[0]=69
 	label[1]=48
 	label[2]=as_u8(48+code/100)
 	label[3]=as_u8(48+(code/10)%10)
 	label[4]=as_u8(48+code%10)
+	return 5
+
+fn ga_leaf(edit dst: Slice[u8], pos, code: u32, args: Slice[u64], text: Slice[u8]) -> u32:
+	var label: FixedArray[u8,5]=fixed_new()
+	let width=ga_label(code:, edit label: label.as_mut_slice())
+	if width!=5: return GD_NONE
 	var p=gd_refusal(edit dst:, pos:, code: label.as_slice(), nested: pos!=0)
 	let n=ga_arity(code)
 	for i in 0..<n:
@@ -291,3 +298,38 @@ fn ga_sentence(code: u32, a: Slice[u64], text: Slice[u8], edit dst: Slice[u8]) -
 		p=gd_copy(edit dst:, at: p, src: b" sets a filter or a distance model, and this mixer plays neither: make it with `Mixer::new`, or build the page again")
 		return p
 	return GD_NONE
+
+// Two adjacent five-word leaves. Keep text as a separate borrowed span.
+// Admission sends the inner payload first, then its code, sequence and tick.
+@export_abi
+pub fn ga_refused(code: u32, args: Slice[u64], edit dst: Slice[u64]) -> u32:
+	if dst.len<10 or code<450 or code>486 or code==460 or code==461 or code==485: return GD_NONE
+	var leaf=code
+	var p: u32=0
+	if code==457:
+		if args.len<6: return GD_NONE
+		leaf=as_u32(args[3])
+		if leaf==457: return GD_NONE
+		p=5
+	let n=ga_arity(leaf)
+	if args.len<n: return GD_NONE
+	for i in 0..<10:
+		dst[i]=0
+	if p!=0:
+		dst[0]=as_u64(code)
+		dst[1]=args[4]
+		dst[2]=args[5]
+	dst[p]=as_u64(leaf)
+	for i in 0..<n:
+		if ga_argument(code: leaf, i:)!=3: dst[p+1+i]=args[i]
+	if leaf==475: return as_u32(args[1])
+	return 0
+
+@export_abi
+pub fn ga_refused_same(a, b: Slice[u64], x, y: Slice[u8]) -> bool:
+	if a.len!=10 or b.len!=10 or x.len!=y.len: return false
+	for i in 0..<10:
+		if a[i]!=b[i]: return false
+	for i in 0..<x.len:
+		if x[i]!=y[i]: return false
+	return true

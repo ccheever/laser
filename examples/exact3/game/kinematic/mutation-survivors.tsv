@@ -1,0 +1,8 @@
+file	line	was	became	reason
+digest_wasm.lsrk	5	2	3	kin_script handles phases 0 and 1 specially. Every other phase returns request 3 and the same full digest. This local final call never exposes the phase.
+mover.lsrk	144	<	<=	The only added case assigns travel its current equal distance. Equal signed zeros both return the unchanged position on the next line. NaNs satisfy neither comparison.
+definitions.lsrk	73	ticks==as_u32(0)	false	For zero ticks, the next unsigned elapsed >= ticks test always returns 1 before division. The previous guard already rejects a negative offset, so the intermediate subtraction is valid for a 16-bit start phase.
+definitions.lsrk	89	<=	<	At either signed zero every ease returns zero. gm_exact_lerp selects the original value at zero, preserving its bits.
+definitions.lsrk	95	<=	<	At either signed zero all ease curves give weight zero. Each channel returns (value * 256 + 128) >> 8, the same byte.
+mover.lsrk	169	>=	>	At equality travel is strictly positive after the prior zero guard, so returning travel or length gives identical bits.
+touching.lsrk	5	<	<=	Equal u64 entity keys give the same pair minimum whichever operand is returned.

@@ -1,0 +1,118 @@
+clock	real-%boot	real+%boot
+clock	real<boot	real<=boot
+clock	offset+%boot	offset-%boot
+clock	seconds*1000000000	seconds*1000000001
+clock	step>=2	step>2
+view	w<=8192	w<8192
+view	h>=1	h>1
+view	bits==0	bits==1
+view	if b>a	if b<a
+view	/density	*density
+view	if not ash_finite(side)	if ash_finite(side)
+post	arg>65536	arg>=65536
+post	q[1]+q[2]>=128	q[1]+q[2]>128
+post	q[0]+size-arg	q[0]+size+arg
+post	q[3]=1	q[3]=0
+post	32-ring[1]	31-ring[1]
+post	(first+i)&31	(first+i)&30
+input	part>=0.5	part>0.5
+input	first+%ash_square	first-%ash_square
+input	if spare<1+booked-freed	if spare<=1+booked-freed
+input	index>=32	index>32
+input	shift+=32	shift+=31
+input	used>=64	used>=66
+input	spare>=2	spare>2
+input	px)/f32_from_bits	px)*f32_from_bits
+lifecycle	q[0]<63	q[0]<62
+lifecycle	tag==4 or q[0]	tag==3 or q[0]
+lifecycle	q[2]=q[2]|loss	q[2]=q[2]&loss
+lifecycle	base+3]=input_ns	base+3]=wall
+lifecycle	if tag==5: w=false	if tag==5: w=true
+lifecycle	desired and n>=64	desired and n>64
+lifecycle	tag==1 or tag==4	tag==1 or tag==5
+events	code==96	code==95
+events	0x01000600	0x01000200
+events	if index==4: return 23	if index==4: return 22
+events	(flags&32)	(flags&16)
+events	kind==0 or kind==1	kind==0 or kind==2
+boundary	0x100000001b3	0x100000001b4
+boundary	holders!=0	holders==0
+boundary	width<0	width<=0
+boundary	rects[i]<0	rects[i]<=0
+boundary	if completed: return 4	if completed: return 3
+windows	if s[0]==0xffffffffffffffff	if s[0]==0xfffffffffffffffe
+windows	s[5]+=1	s[5]+=2
+windows	s[1]=s[9+slot]	s[1]=s[8+slot]
+windows	if all and s[4]==2	if all and s[4]==1
+windows	if s[29+i]!=0	if s[29+i]==0
+crossing	if not stable	if stable
+crossing	if receipt: return 1	if receipt: return 0
+crossing	if not charged	if charged
+crossing	if posted==1	if posted==0
+crossing	if revision!=current	if revision==current
+moves	if slot==3:	if slot==2:
+moves	id+1	id+2
+moves	if slot==1: return 2	if slot==1: return 4
+moves	if older or duplicate	if older and duplicate
+moves	spare>=2	spare>2
+platform	attempt>=4	attempt>4
+platform	status<0	status<=0
+platform	code==0 or code==absent	code==0 and code==absent
+platform	q[0]=1000	q[0]=1001
+platform	if op==3 and ok	if op==3 or ok
+platform	if op==9: next=10	if op==9: next=0
+platform	dest[size-1]=10	dest[size-1]=13
+contacts	scan!=0 or	scan==0 or
+contacts	if not focused	if focused
+contacts	if add+2>=t.len	if add+2>t.len
+contacts	if tokens[mid]<token	if tokens[mid]<=token
+contacts	tokens[i]=tokens[i+1]	tokens[i]=tokens[i]
+planning	id>=32	id>=31
+planning	slots[i]==3	slots[i]==2
+planning	action==0	action==1
+planning	if fitted==4	if fitted==3
+lifecycle	if n>=64: return 0xffffffff	if n>64: return 0xffffffff
+lifecycle	if count>n: return 0xffffffff	if count>=n: return 0xffffffff
+lifecycle	(head+n-1-offset)&63	(head+n-1+offset)&63
+lifecycle	if closed or words[3]!=0	if closed and words[3]!=0
+boundary	if not ok: return -1	if not ok: return 1
+boundary	if done==2: return 3	if done==2: return 2
+boundary	if done==3: return 65542	if done==3: return 65543
+boundary	index>=ash_class.len	index>ash_class.len
+boundary	mount(open)	mount(opex)
+post	step==2 and wake	step==2 or wake
+post	q[8+slot]=stamp	q[8+slot]=0
+post	if q[1]>128	if q[1]>=128
+windows	(step/2)*256+1+step%2	(step/2)*256+1
+windows	if not local: return 0	if local: return 0
+windows	else if a[i]!=b[i]	else if a[i]==b[i]
+publication	tried<budget	tried<=budget
+publication	waking and helping	waking or helping
+publication	if step==5: return 6	if step==5: return 7
+publication	if changed: return 4	if changed: return 3
+events	if history: return 1	if history: return 2
+events	if device: return 0	if device: return 2
+queue	q[1]+=1+moves	q[1]+=moves
+queue	if next: return 1	if next: return 0
+queue	if fresh: return 7	if fresh: return 6
+handlers	if not owner: return 3	if not owner: return 0
+handlers	if active: return 2	if active: return 3
+handlers	if changed: return 3	if changed: return 2
+handlers	if step==1: return 2	if step==1: return 3
+crossing	if loss: return 6	if loss: return 7
+crossing	if inputs>64	if inputs>=64
+crossing	return posted or applied	return posted and applied
+crossing	if full: return 2	if full: return 3
+deferred	if q[0]>=64	if q[0]>64
+deferred	if done: return 4	if done: return 2
+deferred	if step==2 and ready	if step==2 or ready
+coordination	if initial or not thermal	if initial and not thermal
+coordination	if step==3 and posted	if step==3 or posted
+coordination	if step>=5	if step>5
+worker	if phase==1: return 3	if phase==1: return 4
+worker	if not registered: return 1	if not registered: return 3
+worker	if canceled: return 0	if canceled: return 3
+post	returned>0xfffffff7-q[1]	returned>=0xfffffff7-q[1]
+input	end>0xfffffffd	end>=0xfffffffd
+input	)>ash_reach(x: bx-ox	)>=ash_reach(x: bx-ox
+lifecycle	if n>64: return 4	if n>=64: return 4

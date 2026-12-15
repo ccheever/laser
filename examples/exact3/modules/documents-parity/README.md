@@ -10,12 +10,41 @@
 | keep, get, len, is_empty | doc_keep, doc_get, doc_count, doc_save | K controls identity validation, numbering, insertion, lookup, serialization, checksum and publication. Caller retains storage and Rust reference views. |
 | MultipartPart, StreamingMultipartReader, new, content_type_header, Read::read | doc_boundary, doc_header, doc_read | K owns the frame cursor, part selection and transitions. Caller holds stream handles and loans read buffers. |
 
-Run ./check.sh or ./check.sh bench after sourcing lane-env.sh. The baseline is successful SAF URI validation, alternating release runs with equal results required.
-
-The adapter is 353 lines. It projects public Rust types, holds filesystem and reader resources, caches immutable borrowed get results and supplies expandable loans. The Rust harness is 380 lines plus 11 benchmark lines. Generated bindings stay in scratch. Generic Serde traits remain Rust projections. K handles manifest JSON itself. K computes diagnostic positions and field errors. Exact error text outside the 37 malformed input vectors remains unverified.
+The adapter projects public Rust types, holds filesystem and reader resources, caches immutable borrowed get results and supplies expandable loans. Generic Serde traits remain Rust projections. K handles manifest JSON itself. K computes diagnostic positions and field errors. Exact error text outside the sampled malformed inputs remains unverified.
 
 The store's private index starts with next number, count and append cursor. Initialize with doc_open. Only publish these bytes and the accompanying blob together on success. On short storage, grow both and retry. Save failure retains a successfully inserted row. A trap discards the unpublished job. Release both loans at drop. Stream state is three initially zero words. The caller supplies each header frame, keeps body handles until EOF, and answers a body request with the actual byte count. A failed read leaves the request pending. Dropping a reader discards its remaining handles.
 
-The driver prepares the actual registry dependency closure under lane scratch. It prunes unrelated workspace members and transitive dev dependencies with offline cargo tree, checks remaining registry pins against the reference lock, then builds and tests with --offline --locked. It overlays only the selected crate for integration and restores it on exit. The registry uses the crate as a dev dependency. The reported 10 registry tests are the same suite for each crate.
+Identity refusal takes priority over number exhaustion. K status 5 restores the checked Rust overflow panic before insertion. The streaming caller can supply one byte at a time. A zero-length read does not advance the cursor.
 
-The build joins files in oracle/order and normalizes indentation only in scratch. See evidence.json for command lists, test names, counts and verification sites. The benchmark warms each release executable, checks equal results, alternates order for seven pairs and reports elapsed nanoseconds and process peak RSS in bytes.
+For manifest open, lend at least one byte of text scratch per input byte. The scanner first uses this loan as a stack, then releases it for entry decoding. The separate policy helper uses a 127-frame local stack. Rust retains generic Serde derives for FileProtectionClass, FileStoragePolicy, KeptDocumentIdentity and KeptDocumentEntry. The vendored text is from base snapshot 001. Fields and number come from snapshot 005. Only the scratch join removes the import of the already joined fields file.
+
+## Reproduction
+
+Set LASER to the compiler, LASER_LEAN_CHECK to its checker and LASER_CACHE_DIR and CARGO_TARGET_DIR to writable build directories. Set RUST_TREE to the pinned Exact3 checkout and RUSTUP_TOOLCHAIN to 1.100.1. Set K_PIN or LASER_PIN to the compiler commit. The full run records this value, the SHA-256 of the executable and the output of rustc --version. For a Rust archive without Git metadata, set EXACT3_PIN. Use a native C toolchain, Python 3.9 or newer, Node and the cached locked Cargo dependencies.
+
+From this directory run the following commands.
+
+```sh
+./check.sh
+env -u RUST_TREE ./check.sh k
+./check.sh bench
+```
+
+The first command regenerates the Rust vectors and compares their bytes to oracle/vectors.txt. It joins K files in oracle/order, runs the three test builds with oracle/limits.lsrk, verifies native64 and wasm32 with Lean, builds the static library, executes Wasm and runs the Rust integrations. The K-only command uses committed inputs and skips Cargo, Rust and fault seeding. The bench command warms both arms, checks their outputs and alternates seven pairs of release runs. The workload is successful SAF URI validation.
+
+All outputs, including vectors.txt, evidence.json and baseline.json, go under `$CARGO_TARGET_DIR/module-audit/documents-parity/`. Committed evidence and oracle/baseline.json are snapshots. Rust tests run in a private workspace. Its Cargo.lock is pruned with offline cargo tree and checked against the source lock before offline locked builds. Only the selected package is overlaid. The registry uses all three as dev dependencies. Supplemental adapter tests run separately after the unmodified suites.
+
+For a mutation sweep run the following loop. The replay command uses the files in each copy created by kmutate. See mutation-survivors.tsv for equivalent changes.
+
+```sh
+for file in *.lsrk vendor/*/*.lsrk
+do
+  count=40
+  case "$file" in vendor/*) count=10 ;; esac
+  kmutate "$file" --root . --max "$count" --run 'python3 -B oracle/mutate.py'
+done
+```
+
+## Scaffolding
+
+The Rust vector and comparison harnesses use 487 lines, the benchmark 11, the adapter 375 and its supplemental tests 65. The three Python drivers use 291 lines, the Node runner 11 and the supplemental K tests 190. Generated ABI bindings stay in the build directory.

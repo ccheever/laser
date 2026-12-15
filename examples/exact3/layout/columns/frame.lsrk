@@ -77,7 +77,7 @@ fn lc_end_row(boxes: Arena[LcBox],lines: Arena[LcLine],edit frame: LcFrame,cols:
 	frame.row=lu_add(a: origin,b: used)
 	if frame.right<root.n:
 		frame.phase=5
-		return 1
+		return lc_spanner_request(boxes.at(root.first+frame.right).display)
 	return lc_position(boxes:,edit frame:,cols:,places:,edit flows:,origin:)
 
 fn lc_column_baseline(boxes: Arena[LcBox],cols: Arena[LcColumn],places: Arena[LcPlaced],pieces: Arena[LcPiece]) -> u32:
@@ -167,6 +167,7 @@ fn lc_step(boxes: Arena[LcBox],lines: Arena[LcLine],edit frame: LcFrame,edit run
 		frame.answers+=1
 		col.reach=cut.reach
 		col.more=cut.stop.at.valid
+		if lc_more(column: cut.at.column,more: col.more)!=0: return 906
 		col.next=lc_next(cut:,opened:)
 		if col.more: frame.tail=lc_converge(boxes:,frame:,old:,opened:,next: col.next)
 	col.first=places.len
@@ -179,8 +180,15 @@ fn lc_step(boxes: Arena[LcBox],lines: Arena[LcLine],edit frame: LcFrame,edit run
 	col.n=places.len-col.first
 	if taken==0: frame.placed+=col.n
 	if not cols.push(col): return LC_FULL
+	let overflow=lc_more(column: frame.column,more: col.more)
+	if overflow!=0: return overflow
 	if col.more:
 		frame.column+=1
 		frame.at=col.next
 		return 0
 	return lc_end_row(boxes:,lines:,edit frame:,cols:,edit places:,edit pieces:,edit scroll:,edit flows:)
+
+fn lc_spanner_request(display: u32) -> u32:
+	facets no_gc
+	if display<1 or display>3: return 143
+	return 1

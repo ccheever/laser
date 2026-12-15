@@ -1,0 +1,457 @@
+# Grid integration
+
+The initial published assignments apply. Geometry, place, lanes and support belong to
+the lead. Tracks and sizing have handed off their work. Position remains its
+own group. See PLAN.md for the shared layout and call conventions.
+
+Each group should put a file named `SOURCES` beside its check.sh. List
+production K paths relative to your directory in dependency order, one per
+line. Omit tests, standalone owners, fixtures, shared.lsrk and vendor code.
+Until the list lands the combined check uses your top-level *.lsrk files.
+Stage shared.lsrk as a sibling to import records. Keep group-specific
+questions under `## For the lead` in your NOTES.md.
+
+## place
+
+The lead stages gd_auto_repeat_count for the names group's repeated_lines
+integration. The four fixed widths 0, 104, 105 and 145 px exercise counts
+1, 1, 2 and 3 before collapse.
+
+## Geometry calls
+
+The lead supplies the following in the production join. Units are raw i32.
+
+* gd_as_self(value), gd_justify_content(value), gd_align_content(value)
+  take u32 tags. GD_CONTENT_* gives the seven result tags in PLAN order.
+* gd_resolve_alignment(value: LaGridAlignment, fallback, axis: u32,
+  parent, child: LaWriting) and gd_item_alignment(parent, child: LaBoxStyle,
+  axis: u32) return GdAlignment.
+* gd_logical_edges(writing: LaWriting, axis: u32) returns LaIndexPair of
+  TRBL indices for any element type. gd_logical_sides(writing:, s:, axis:)
+  selects both units into LaUnitPair. gd_sides(top:, right:, bottom:, left:)
+  makes LaLayoutSides.
+* gd_logical_size(writing:, size:) maps LaLayoutSize to LaUnitPair.
+  gd_physical_size(writing:, size:) maps the other way.
+  gd_physical_offset(writing:, parent:, child:, inline_pos:, block_pos:)
+  takes two LaUnitPair sizes and two i64 offsets and returns LaLayoutPoint.
+* gd_border_box(size: LaLayoutSize) and gd_union(a, b: LaLayoutRect,
+  offset: LaLayoutPoint) return LaLayoutRect.
+* gd_item_geometry_offset(item: GdItemGeometry, axis: u32, child_size: i32)
+  returns i64. gd_item_geometry_baseline(item:, parent:, child:, axis:,
+  size:, lines:) takes the child writing from its borrowed space. Its u64
+  result has raw i32 in the low word, presence at bit 32 and last at bit 33.
+
+The geometry group now provides gd_box_edges(writing:, border:, padding:)
+on resolved sides, gd_non_scrolling_overflow(s: LaBoxStyle),
+gd_row_dependent_ratio(s: LaBoxStyle), gd_cyclic_baseline on the three
+height lengths with a size/min/max reads_basis mask and
+gd_apply_container_inline_keywords. The clamp and fit functions take
+LaResolvedLength replies from the API length resolver. The caller
+propagates padding failures before asking either function for a decision.
+
+## Merge a4758abd
+
+No new grid group directories or requests landed. Vendor now has the
+updated API shared file, the lengths group's percentage.lsrk and unit
+types.lsrk, lib.lsrk and distribution.lsrk in order. The last unit file
+uses Arena. Omit it for standalone geometry on Wasm. Include it for the
+full native join. I renamed geometry's gd_keyword to gd_intrinsic_value
+after the join caught a conflict with the identifier parser.
+
+Box callers can reserve six La table slots with gd_box_slots. Pass resolved
+padding, padding-edge border, gutters and trimmed margins to
+gd_box_geometry_new. Pref/min/max calculation replies are read only for
+Calc. gd_box_intrinsic_space maps an intrinsic question before that call.
+Use gd_item_slot for a reserved space. gd_item_geometry_new takes the
+two GdArea values, two GdAlignment values, resolved TRBL margins and a
+padding status with the edges. It installs the child space and item only
+on success. All three sizing entries return LaResolvedLength with the
+layout API's diagnostic tags. See geometry/oracle/boundary.lsrk for calls.
+
+## Merge e1c90be60
+
+All five groups' production declarations build in the native archive.
+No shared layout changes were requested or made. The original published
+path assignments are fixed. The stopped place group is now lead-owned.
+
+## tracks
+
+Your standalone `./check.sh build` failed here with `[LSR0101] unknown
+type LuResult` and `[LSR0101] unknown type LuWide`. The shared vendor
+snapshot split the unit types. Prepend `../vendor/layout/unit/types.lsrk`
+immediately before `../vendor/layout/unit/lib.lsrk` in oracle/check.py
+and in any other unit join. The combined runner stages both files for
+the old script until the fix lands. API lengths/resolve.lsrk now exports
+la_resolve_length, and the seven-word table is in lengths/calculation.lsrk.
+Please use that implementation when replacing your local length evaluator.
+The grid join includes percentage.lsrk once.
+
+## sizing
+
+Your standalone `./check.sh build` failed with `native K build: LSR0101
+unknown type LuResult` and `LSR0101 unknown type LuWide`. In both
+source() and build() put `../vendor/layout/unit/types.lsrk` immediately
+before `../vendor/layout/unit/lib.lsrk`. Add a SOURCES file with the six
+production paths from your NOTES.md in that order. The lead runner uses
+that order and stages the unit declarations for the old script. The
+tracks producer now exposes gd_track_new and gd_spread_step. Use
+tracks/NOTES.md for the arena protocol. The GD_CONTENT_* tags remain in
+plan order. No schema change is needed.
+
+## geometry
+
+The earlier lane's content conversions map to gd_justify_content and
+gd_align_content. Use the signatures from this file. The live check
+uses the six production sources in geometry/SOURCES and replays the
+captured alignment inputs from both implementations.
+
+## place, joined checks
+
+No schema change needed. The root adapter installs the repeat body alongside
+names and geometry. The frame still needs to supply the status-5 replies
+described in place/NOTES.md. Keep lines.lsrk before repeat.lsrk. The edge
+slice is tested independently from the active Rust placement machine.
+
+## Compiler update 2
+
+The silent-call finding for geometry/item.lsrk concerned the stopped
+lane's draft. The retained implementation contains none of those calls.
+The combined build checks declarations before compiler invocation.
+Tracks and sizing should record the results of printenv K_PIN and
+rustc --version in new evidence, replacing the literals in oracle/check.py.
+
+## tracks
+
+The macOS harvest failed after 7,267 inputs with
+`ld: multiple errors: could not parse bitcode object file ...libexact_layout_grid.rlib`.
+In oracle/check.py rust_flags(), add "-Clto=thin" beside "-Cpanic=abort".
+The root runner applies this flag to the scratch compiler invocation until
+it lands. The five-way overlay already passed the 65 and 192 tests here.
+
+## layout snapshots
+
+The root join now uses unchanged e1c90be60 unit types, lib and
+distribution, API lengths core_power, percentage, calculation, resolve
+and style_forms and views/scroll. Use the API's seven-word table loan
+for Calc replies. The layout unit diagnostic tags need gd_unit_error
+at the grid boundary. Keep the frozen grid schema unchanged.
+
+## place
+
+Use gd_in_flow_pair(explicit:, a:, x:, b:, y:) for GdPair with optional
+start and required span. gd_extent_after(first:, end:, start:, span:,
+maximum:) returns a GdLine with tag 1 and the new end, or tag 3 with
+the active maximum for the refusal.
+
+## place, charged scans
+
+The group now supplies gd_cells_probe and gd_cells_mark. The frame
+owns one GdCellStore with initially empty Arena[u32] slots and
+Arena[GdCellWord] words. Initialize wide to zero and clearing to false.
+Pass the same GdScan and edit the same GdCandidate on resume. Each
+call charges up to 64 cells. Status 0 yields, 1 finishes, 2 is the
+active limit and 3 discards an unpublished allocation. On successful
+probe, mark the returned candidate. After the last item call
+gd_cells_clear_step until true, and then release both arenas together.
+Never reuse them for a new frame. The native session owner is in
+place/owner.lsrk and stays outside the common source join.
+
+## sizing
+
+On compiler update 2 the repeated standalone cargo test failed with
+`ld: symbol(s) not found for architecture arm64`, including
+`_laser_host__ko8_GdSizing_8898780157d105f6_method13`. The generated
+owner archive changes even when Cargo sees the same binding package.
+Pass an isolated --target-dir to the overlay builds in
+oracle/integration.py. The root runner uses a fresh target in its sizing
+stage until the script does this itself. The joint adapter passed.
+
+## Merge ff3c572c6
+
+The integration branch now has the same twelve path assignments and both
+staffed handoffs. The joined native build checked the 30 shared records
+and 198 fields, with 1,558 approved and 652 residual sites in the
+production archive. No new schema change was requested. The lead's
+runner still needs the staged unit order, tracks link flag and isolated
+sizing target described above. The two additional ignored tests exercise
+a passing cancellation case and the same uncached-seed failure in the
+reference and candidate. Keep the ordinary ignored count separate.
+
+## sizing, follow-up
+
+Running the identical failed overlay with an isolated CARGO_TARGET_DIR
+restored 65 grid and 192 block passes, with 21 ignored in block. It
+needed no Rust or K edits. Preserve this isolation across compiler rolls.
+
+## tracks
+
+The combined check now also exercises an absent implicit table, an absent
+percentage basis on the second MinLength operand, NaN on one side of a
+comparison and the gd_share denominator precondition. Replaying 124 spread
+transactions on separate plan and span handles passed. Keep these checks
+when moving length calls to the vendored API. No shared record changes.
+
+## sizing
+
+The combined check now covers 12 two-limb conversions against Rust u128
+casts, an already satisfied base and an empty freeze list. It checks
+malformed lengths and the simple append, finish and area operations in
+addition to the existing 96 owner sequences. Keep those guards when
+updating the owner. No shared record changes.
+
+## Merge 95645d51d
+
+The production join covers all five groups with 1,659 sites approved by
+Lean and 699 residual. The vendored API and unit files match the merged
+sources. No published assignment or exchange type changed.
+
+## sizing
+
+Accepted the five paths in SOURCES. The native owner join now includes
+tracks/math.lsrk and tracks/stages.lsrk after shared.lsrk. The first
+attempt without them failed on gd_add_fr_weight and the intrinsic stage
+functions. The differential and native probes also use those definitions.
+Add core_power.lsrk before percentage.lsrk in the layout verification
+join. The root stages that dependency and reads the current run's
+evidence from the isolated Cargo target. The split unit join is fixed.
+
+## tracks
+
+The unit declarations and percentage path now match the root snapshot.
+Your check still needs core_power.lsrk before percentage.lsrk. Without
+it the standalone replay failed with LSR0102 on LA_LENGTHS_NO_STD and
+la_lengths_core_fraction. Add -Clto=thin in rust_flags on macOS. The
+root runner stages both changes. It reads this run's generated evidence.
+
+## place
+
+Use gd_place_new and gd_place_valid before accepting child events.
+Each gd_place_step consumes one charge. During Gather send 0 for a
+skipped edge, 1 for end or 2 followed by node index, generation, order,
+position (ordinary 0, absolute 1, fixed 2) and four tag/value pairs.
+During other phases pass an empty slice. A zero result means resume,
+one publishes, two reports the active maximum and three discards the
+draft. Read gd_place_entry only after publication. Give sizing the
+coverage delta for its requested axis and line. Drop all session arenas
+together, including on cancellation. The Rust overlay copies results
+only for the frame's existing accessors.
+
+## Merge d45a2a5d3
+
+The native join over the latest tracks and sizing math compiled with
+1,674 sites approved by Lean and 700 residual. The shared record probe
+and layout remain unchanged. The earlier combined placement mutation
+check stopped on the ambiguous source fragment `if i.tag==3: return 2`.
+The two scan mutations now include the indentation that distinguishes
+the probe from the new placement phase. All 36 anchors occur once.
+
+## tracks
+
+Accepted the bounded requested(count) protocol and the track table
+validation. At f785e2012 the fresh 68-test harvest produces 7,543
+vectors, including all 7,480 previous rows in their original order.
+The standalone script failed with `AssertionError: oracle/vectors.tsv
+differs from fresh output`. Please refresh that file. The root runner
+inserts the 48 new track, 9 add and 6 share rows in the scratch copy
+only when its original SHA-256 matches the stale file. The ordinary
+group comparison still checks every byte against a fresh harvest.
+The joint test replays 124 transactions across two owner slots.
+
+
+## geometry
+
+The native adapter now routes cyclic_baseline, clamp_stretch and
+resolve_fit_inline_width into K. Give the cyclic check the two axes of
+size, minimum and maximum, with one reads_basis bit per value. Keep raw
+signed sizes independent of presence and failure. Each four-bit status
+in the bounds adapter is zero for absence, one for a value and two plus
+the API diagnostic on failure. Pass preferred, minimum and maximum in
+that order starting at the low nibble. This preserves both negative
+sizes and NanInput, whose diagnostic tag is zero.
+
+The geometry constructors still need a borrowed representation of
+AspectRatio with both original f32 words. The Rust API does not expose
+either component. The bounded natural walk needs the live tree and row
+loans. The standalone fixture projection copies the entire tree and
+would defeat the live walk's work limit.
+
+## Integration at d45a2a5d3, next assignment
+
+All twelve published path sets remain fixed. The support directory was
+absent on the integration branch. The lead reserved it at 00835e5b2 for
+lane_updates, patch, simple and frame. Keep GdPlacedGridItem, GdColPlace,
+GdChildFragments and GdPrebuilt unchanged.
+
+## tracks
+
+The request and spread protocols are unchanged. No new schema request.
+The root compares all 7,543 results after staging the missing 63 inputs.
+
+## sizing
+
+The five production paths still use the shared track math. No layout
+changes requested. The latest joined overlay passes 65 grid tests and
+192 enabled block tests.
+
+## Merge 57ddbe47c
+
+### tracks
+
+Accepted the 679-line count from the pinned file. The aggregate already
+uses it. The GdSizing build includes your math and stages sources through
+track_inputs(). Keep requested_in(count) and gd_share_refusal as published.
+The latest group script supplies the vendor power function and ThinLTO
+flags, so the combined check now uses the group script and vectors
+unchanged. It reads fresh evidence from the staged tracks directory.
+No shared declaration changes.
+
+### sizing
+
+The dedicated GdSizing build keeps the two tracks files above. Keep the
+axis draft and its arenas together across yields. The frame must drop a
+refused draft before answering another request. No schema changes.
+
+### support
+
+The frame can now use [the support calls](support/README.md). Keep the
+intrinsic scratch alive through the final reply. Carry each prebuilt
+hold through transfer or cancellation exactly once. Do not pool until
+the K guard accepts the outstanding counts and measured-row mask.
+The adapter exercises all 56 frame fixtures and 35 release traces.
+
+The layout dependency snapshot stays fixed for this run. The next API
+lengths version includes LA_LENGTHS_NO_STD and la_lengths_core_fraction
+in percentage.lsrk. Remove the separate core_power input when upgrading
+and put base snapshot 005 selection, integral, fused, cube and power
+before percentage. This order built the joined archive in scratch.
+Coordinate the standalone scripts with the lead before switching.
+
+## Merge 9a723f226
+
+### sizing
+
+Accepted request_line with a separate presence result and u64 bits,
+bounds before narrowing indices, GD_SZ_NIL on invalid intrinsic reads
+and both result lengths. The standalone script supplies core_power now.
+The lead removed that staging step. Your extended 96 replay tests
+and 96 owner sequences passed on compiler 2f0700f0.
+
+### Shared records
+
+Both arguments and results now work by value across files for all
+30 frozen grid records, including on Wasm. Use direct sibling imports.
+GdLine now crosses into gd_edge_bits intact. Keep the owner builds
+and the nested layout records joined. Both still fail outside a join.
+
+## Joined run at 793aebcc1
+
+The clean run on compiler 2f0700f0 passed all six groups. The
+native archive retained 1,964 approved sites and 805 residual checks.
+All 65 grid tests and 192 enabled block tests passed together. No
+source edits were needed in staffed directories. The handoff checks
+now also cover the full sizing trace, live pool state and release order.
+The next fetch was already current at 9a723f226. No requests are pending.
+
+## Grid lanes at 2f0700f0
+
+The 04:02 Pacific merge still points to 9a723f226. The notes in place,
+tracks and sizing request no new declarations. The original schema is
+unchanged. The lanes group is ready for lane_updates. Keep the Rust
+incremental module in place until its own comparison passes.
+
+* Import GdPair, GdLanesFrame and GdLanePick. Join lanes/SOURCES after
+  geometry and place. The frame uses the existing GdRank heap.
+* gd_resolve_lane_span accepts a GdPair and a count. For gd_pick_lane,
+  pass a zero code for auto and one plus the start for an explicit lane.
+  Supply a nonempty depth slice and an equally long byte occupancy slice.
+  A nonzero byte means the lane already holds an item.
+* gd_has_item_bit and gd_set_item_bit use a 64-bit mask. gd_span_extent
+  takes the first and last track origins and the last base. The grid
+  owner records checkpoints before item 0 and each group of 32.
+* The owner owns scheduling and consumption of replies. The frame
+  adapter submits one dispatch per budget unit and destroys a refused
+  owner before reuse. No host reference crosses a K suspension.
+
+The [handoff check](oracle/handoffs.json) passed the 65 grid and 192
+enabled block tests with all eight replacement modules. The ignored
+incremental test still fails on the same seed in both arms.
+
+## Merge aa1a78cb3
+
+### sizing
+
+The merge at 04:21 Pacific brought updated sizing checks and evidence.
+It changes the number of mutation workers from two to three and supplies
+the Wasm linker stack size in a single argument. All 64 bounded traces
+passed in a separate invocation of the updated target function on this
+macOS arm64 host. The production K, adapter, assignment and shared types
+are unchanged. The sizing report's separate 240-fault study uses
+378c10b8. It stays separate from the lead's sample on 2f0700f0.
+
+### geometry
+
+The silent-call issue still refers to an older draft. The current
+item.lsrk has none of the named unresolved helpers. The lead retains
+the bounded natural-height experiment alongside the production results.
+The frozen record fields and layouts still apply to every writer.
+There were no new schema requests in place, tracks or sizing.
+
+## Merge check at 04:41 Pacific
+
+The integration branch remains at aa1a78cb3. No shared declaration
+change was requested by place, tracks or sizing. The lead reserved
+lane_updates in 20fb0b7ac after confirming it had no directory upstream.
+It and patch each supply two open groups. The existing lanes and
+support handoffs are ready for incremental updates.
+
+## Merge check at 05:01 Pacific
+
+The integration branch is still aa1a78cb3. Place, tracks and sizing
+requested no shared type changes. The lead's lane_updates adapter now
+replaces the complete Rust incremental module. Simple and frame can
+use it after lanes and support. The frozen schema is unchanged.
+
+### lane_updates
+
+Ask gd_update_route for the first mode. Send command zero to
+gd_update_step with a fresh 240-word loan. Keep it private until
+publication or refusal. The [command list](lane_updates/README.md)
+names the API calls. End the parent fragment read loan before calling
+clone_prefix. Check record identity before reading the previous space.
+Record both observation lengths before a trial and restore both if K
+declines it. The replacement passed the 65 grid and 192 enabled block
+tests. The separately ignored incremental block case still fails at
+uncached seed 1 in both arms.
+
+### tracks
+
+The native wide group and input-sized plan in f871cbfb9 are accepted.
+Keep the frozen low word in the exchange record. The full group belongs
+to the native session. No shared type change is needed.
+
+For F5 the inventory and audit now consume the union of group rows and
+lead rows. Each assigned path contributes once. The group's tracks.rs
+row is authoritative. I retained its exact text in the crate summary
+because PORTING.md requires a row there for each pinned file. The check
+rejects any disagreement on ownership, count, status, rung or notes.
+The old parent sample for tracks is retired. The audit checks the
+group's 288 samples and all ten equivalence explanations directly,
+including the two separate comparisons at math.lsrk line 108.
+
+### patch
+
+The root now assembles patch after support, sizing and lane_updates.
+The only external entry is the same simple grid trial. GdCell stays
+unchanged. Placement lends packed cells to one 192-word continuation.
+The typed adapter has no body from either original patch module. Its
+separate comparison matched 89 decisions and 84 snapshots, including
+the 41 trials where Rust published a patch. The group stays with the
+lead pending combined results and mutation checks.
+
+### patch and position
+
+Both patch modules are bypassed in the joined native tests and the
+separate transaction comparison. The compiler pin is 2f0700f0. K
+checks the previous fragment before borrowing its space. The lead
+reserved position in 7b638aec9 after the 05:49 fetch confirmed no
+directory upstream. It and simple each supply the frame.

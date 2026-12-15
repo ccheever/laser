@@ -1,0 +1,105 @@
+pub fn test_gc_delivery_garden_inputs() -> bool:
+	facets fuel
+	let data=GC_DELIVERY_DRAWS
+	for i in 0..<480:
+		let p=i*15
+		let draw=gc_clock_draw(seed: as_u64(data[p]), now: 101, at: as_u64(data[p+2]), kind: 2, value: as_u64(data[p+1]), index: data.read_u32_le(p+3), explicit_tick: true, numbered: true, fault: false, purpose: b"growth")
+		if draw.status!=0 or draw.draw!=data.read_u64_le(p+7): return false
+	return true
+
+pub fn test_gc_delivery_committed_sections() -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 1024]=fixed_new()
+	return gc_replay_blocks(data: GC_DELIVERY_BLOCKS, edit dst: dst.as_mut_slice())
+
+pub fn test_gc_delivery_base_limits() -> bool:
+	var dst: FixedArray[u8, 64]=fixed_new()
+	if gc_lz_candidate(511) or not gc_lz_candidate(512): return false
+	if gc_lz_extra(14)!=0 or gc_lz_extra(15)!=1 or gc_lz_extra(270)!=2: return false
+	let bad=gc_section_append(src: b"", edit store: dst.as_mut_slice(), used: 65, decode: true)
+	if bad.status!=GC_BLOCK_FULL or bad.length!=0: return false
+	let empty=gc_section_append(src: b"\x00\x00\x00\x00", edit store: dst.as_mut_slice(), used: 64, decode: true)
+	if empty.status!=0 or empty.length!=64 or empty.at!=0: return false
+	let invalid=gc_section_append(src: b"\x05\x00\x00\x00\x10a\x00\x00", edit store: dst.as_mut_slice(), used: 64, decode: true)
+	if invalid.status!=GC_BLOCK_INVALID or invalid.at!=8 or invalid.length!=64: return false
+	let exact=gc_lz_emit(src: b"xyz", edit dst: dst.as_mut_slice().take_mut(4), pos: 0, limit: 5, anchor: 0, ip: 3, offset: 0, matched: 0)
+	if exact.status!=0 or exact.length!=4 or exact.at!=0 or dst[0]!=48 or dst[3]!=122: return false
+	let raw=gc_lz_emit(src: b"xyz", edit dst: dst.as_mut_slice().take_mut(3), pos: 0, limit: 4, anchor: 0, ip: 3, offset: 0, matched: 0)
+	if raw.status!=GC_BLOCK_RAW or raw.at!=0 or raw.length!=0: return false
+	let short=gc_lz_emit(src: b"xyz", edit dst: dst.as_mut_slice().take_mut(3), pos: 0, limit: 5, anchor: 0, ip: 3, offset: 0, matched: 0)
+	return short.status==GC_BLOCK_FULL and short.at==0 and short.length==0
+
+pub fn test_gc_delivery_base_selectors() -> bool:
+	let a=gc_draw(seed: 1, tick: 0, index: 0, selector: 0, kind: 2, value: 0, name: b"", purpose: b"growth")
+	if a.status!=0 or a.kind!=2 or a.value!=0 or a.draw!=1293872004330071347: return false
+	let b=gc_draw(seed: 1, tick: 0, index: 1, selector: 2, kind: 13, value: 0, name: b"", purpose: b"growth")
+	if b.status!=0 or b.kind!=2 or b.value!=0 or b.draw!=18079098529351877707: return false
+	let c=gc_draw(seed: 1, tick: 0, index: 0, selector: 1, kind: 9, value: 0xabcdef1000001234, name: b"", purpose: b"growth")
+	let key=gc_entity_words(index: 0x1234, generation: 0xabcdef10)
+	if c.status!=0 or c.kind!=1 or c.value!=key.value or c.value!=0xabcdef1000001234: return false
+	let d=gc_draw(seed: 1, tick: 0, index: 0, selector: 3, kind: 9, value: 2, name: b"exact.chance.mix64.1", purpose: b"growth")
+	if d.status!=0 or d.kind!=3 or d.value!=GC_CHANCE_ID: return false
+	let name=gc_name_words(b"exact.chance.mix64.1")
+	if name.kind!=3 or name.value!=GC_CHANCE_ID: return false
+	let no=gc_draw(seed: 1, tick: 0, index: 1, selector: 7, kind: 9, value: 5, name: b"", purpose: b"\x80")
+	if no.status!=1 or no.kind!=0 or no.value!=0 or no.draw!=0: return false
+	let denied=gc_clock_draw(seed: 1, now: 0, at: 1, kind: 2, value: 0, index: 1, explicit_tick: false, numbered: true, fault: false, purpose: b"\xff")
+	return denied.status==1 and denied.kind==0 and denied.value==0 and denied.draw==0
+
+fn gc_delivery_distance(distance: u32, expected: Slice[u8]) -> bool:
+	facets fuel
+	var src: FixedArray[u8, 65586]=fixed_new()
+	var dst: FixedArray[u8, 512]=fixed_new()
+	for i in 0..<4:
+		src[i]=as_u8(97+i)
+		src[distance+i]=as_u8(97+i)
+	let result=gc_lz_compress(src: src.as_slice().take(distance+50), edit dst: dst.as_mut_slice())
+	if result.status!=0 or result.length!=expected.len: return false
+	for j in 0..<expected.len:
+		if dst[j]!=expected[j]: return false
+	return true
+
+pub fn test_gc_delivery_capacity_edges() -> bool:
+	var src: FixedArray[u8, 512]=fixed_new()
+	if gc_section_capacity(src: src.as_slice().take(511), decode: false)!=0: return false
+	if gc_section_capacity(src: src.as_slice(), decode: false)!=448: return false
+	var dst: FixedArray[u8, 9]=fixed_new()
+	let short=gc_lz_compress(src: src.as_slice(), edit dst: dst.as_mut_slice().take_mut(3))
+	if short.status!=GC_BLOCK_FULL or short.length!=0 or dst[1]!=0: return false
+	let exact=gc_lz_compress(src: src.as_slice(), edit dst: dst.as_mut_slice().take_mut(4))
+	if exact.status!=GC_BLOCK_FULL or exact.length!=0 or dst[1]!=2: return false
+	// A rejected first match must not restart the final literals at zero.
+	let space=gc_lz_compress(src: src.as_slice(), edit dst: dst.as_mut_slice())
+	if space.status!=GC_BLOCK_FULL or space.length!=0 or dst[0]!=0 or dst[1]!=2: return false
+	let cap=gc_lz_decompress(src: b"\x00\x00\x00\x10", edit dst: dst.as_mut_slice())
+	if cap.status!=GC_BLOCK_INVALID or cap.at!=4: return false
+	let large=gc_lz_decompress(src: b"\x01\x00\x00\x10", edit dst: dst.as_mut_slice())
+	if large.status!=GC_BLOCK_INVALID or large.at!=0: return false
+	let run=gc_lz_length(src: b"\xff\x00", pos: 0, nibble: 15)
+	let end=gc_lz_length(src: b"\xff", pos: 0, nibble: 15)
+	return run.valid and run.end==2 and run.bytes==270 and not end.valid and end.end==1
+
+pub fn test_gc_delivery_hostile_header() -> bool:
+	let hostile=b"\x00\x00\x00\x10"
+	if gc_delivery_loan(src: hostile, decode: true, retry: false)!=1048576: return false
+	var dst: FixedArray[u8, 4]=fixed_new()
+	let bad=gc_section_append(src: hostile, edit store: dst.as_mut_slice(), used: 0, decode: true)
+	return bad.status==GC_BLOCK_INVALID and bad.at==4 and bad.length==0
+
+pub fn test_gc_delivery_loan_bounds() -> bool:
+	if gc_delivery_loan(src: b"\xff\xff\x0f\x00", decode: true, retry: false)!=1048575: return false
+	if gc_delivery_loan(src: b"\x00\x00\x10\x00", decode: true, retry: false)!=1048576: return false
+	if gc_delivery_loan(src: b"\x01\x00\x10\x00", decode: true, retry: false)!=1048576: return false
+	if gc_delivery_loan(src: b"\x01\x00\x10\x00", decode: true, retry: true)!=1048577: return false
+	if gc_delivery_loan(src: b"\x01\x00\x00\x10", decode: true, retry: false)!=0: return false
+	return gc_delivery_loan(src: b"\x00\x00\x00\x10", decode: true, retry: true)==268435456
+
+pub fn test_gc_delivery_world_clock() -> bool:
+	let implicit=gc_clock_draw(seed: 1, now: 0, at: 1, kind: 2, value: 0, index: 1, explicit_tick: false, numbered: false, fault: false, purpose: b"growth")
+	if implicit.status!=0 or implicit.kind!=2 or implicit.value!=0 or implicit.draw!=1293872004330071347: return false
+	let numbered=gc_clock_draw(seed: 1, now: 0, at: 1, kind: 2, value: 0, index: 1, explicit_tick: false, numbered: true, fault: false, purpose: b"growth")
+	if numbered.status!=0 or numbered.draw!=18079098529351877707: return false
+	let explicit=gc_clock_draw(seed: 1, now: 1, at: 0, kind: 2, value: 0, index: 1, explicit_tick: true, numbered: false, fault: false, purpose: b"growth")
+	if explicit.status!=0 or explicit.draw!=implicit.draw: return false
+	let wrong=gc_clock_draw(seed: 1, now: 0, at: 1, kind: 2, value: 0, index: 1, explicit_tick: true, numbered: true, fault: true, purpose: b"growth")
+	return wrong.status==0 and wrong.draw==numbered.draw

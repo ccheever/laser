@@ -1,0 +1,55 @@
+pub fn test_gp_filter_limits() -> bool:
+	facets no_gc, fuel
+	var count: u64=0
+	if gp_kernel(gp_limit)==4294967295: return false
+	var src: FixedArray[u32,13]=fixed_new()
+	src[6]=2
+	src[9]=0x40000000
+	if not gp_blur_samples(src: src.as_slice(),sigma: gp_zero,w: 10,h: 10,edit count:) or count!=48: return false
+	src[6]=4
+	if not gp_blur_samples(src: src.as_slice(),sigma: gp_zero,w: 10,h: 10,edit count:) or count!=64: return false
+	var short: Arena[f32]=arena_new(1)
+	if gp_taps(sigma: gp_one,edit taps: short): return false
+	var image: Arena[f32]=arena_new(0)
+	var line: Arena[f32]=arena_new(0)
+	var taps: Arena[f32]=arena_new(0)
+	if not image.push(gp_one) or not image.push(gp_zero): return false
+	if not gp_filter_pass(edit image:,edit line:,base: 0,stride: 1,n: 2,left: 0,right: 1,taps:): return false
+	if image.at(0)!=gp_half: return false
+	if not taps.push(gp_one): return false
+	if not gp_filter_pass(edit image:,edit line:,base: 0,stride: 1,n: 2,left: 0,right: 0,taps:) or image.at(0)!=gp_half: return false
+	if gp_filter(edit image:,w: 2,h: 1,d: 2,sigma: gp_one)!=28: return false
+	if gp_filter(edit image:,w: 2,h: 1,d: 4,sigma: gp_two)!=12: return false
+	var empty: Arena[gp_Span]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	var spans: Arena[gp_Span]=arena_new(0)
+	var data: Arena[u8]=arena_new(0)
+	var stats=gp_empty_stats()
+	return gp_shadow(src: empty,bytes:,w: 100,h: 100,d: 4,r: 6,sigma: gp_two,edit spans:,edit data:,edit stats:)
+
+pub fn test_gp_box_line() -> bool:
+	facets no_gc, fuel
+	var values: FixedArray[u32,4]=fixed_new()
+	var line: FixedArray[u32,2]=fixed_new()
+	values[1]=0x3f800000
+	var steps: u64=2
+	if not gp_box_pass(edit pixels: values.as_mut_slice(),edit line: line.as_mut_slice(),base: 1,stride: 2,left: 1,right: 0,debug: true,edit steps:): return false
+	if steps!=4 or values[1]!=0x3f000000 or values[3]!=values[1] or line[0]!=0x3f800000: return false
+	return not gp_box_pass(edit pixels: values.as_mut_slice(),edit line: line.as_mut_slice(),base: 2,stride: 2,left: 1,right: 0,debug: false,edit steps:)
+
+pub fn test_gp_blur_short_storage() -> bool:
+	facets no_gc, fuel
+	var src: FixedArray[u32,6]=fixed_new()
+	var count: u64=3
+	if gp_blur_samples(src: src.as_slice().take(5),sigma: gp_zero,w: 1,h: 1,edit count:): return false
+	if not gp_blur_samples(src: src.as_slice(),sigma: gp_one,w: 1,h: 1,edit count:) or count!=0: return false
+	var box=gp_Box(x: gp_z,y: gp_z,r: gp_z,b: gp_z)
+	if not gp_grow(edit box:,p: gp_P(x: gp_zero,y: gp_one),radius: gp_one): return false
+	if gp_floor(-gp_dhalf)!=-gp_d1: return false
+	var line: Arena[f32]=arena_new(1)
+	var image: Arena[f32]=arena_new(0)
+	var taps: Arena[f32]=arena_new(0)
+	if not image.push(gp_zero): return false
+	if gp_filter_pass(edit image:,edit line:,base: 0,stride: 1,n: 1,left: 1,right: 1,taps:): return false
+	var scratch: FixedArray[u32,1]=fixed_new()
+	return not gp_box_pass(edit pixels: src.as_mut_slice(),edit line: scratch.as_mut_slice(),base: 6,stride: 1,left: 1,right: 1,debug: false,edit steps: count)

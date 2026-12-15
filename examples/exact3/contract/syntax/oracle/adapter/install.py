@@ -2,10 +2,10 @@
 from pathlib import Path
 import ast, json, os, re, shutil
 
-lane = Path(os.environ["LANE_ROOT"])
+tree = Path(os.environ["RUST_TREE"])
 here = Path.cwd()
-assert here.is_relative_to(lane/"scratch")
-stock = lane/"rust/contract/syntax"
+assert here.is_relative_to(Path(os.environ["TMPDIR"]).resolve())
+stock = tree/"contract/syntax"
 dest = here/"work/contract/syntax"
 adapter = Path(__file__).parent
 shutil.copytree(stock, dest, dirs_exist_ok=True)
@@ -35,3 +35,10 @@ code=p.read_text()
 a=code.index("pub const HOST_COMMANDS")
 b=code.index("];",a)+2
 p.write_text(code[:a]+table("HOST_COMMANDS")+code[b:])
+code=p.read_text()
+a=code.index("    pub(crate) fn token(self) -> Self {")
+b=code.index("/// The commands a host answers",a)
+c=code.index("impl std::fmt::Display for TypeExpr",b)
+assert code[c:].count("pub fn ")==1
+shutil.copyfile(adapter/"type_rows.rs",src/"type_rows.rs")
+p.write_text(code[:a]+(adapter/"lib_impl.rs").read_text()+"\n"+code[b:c]+(adapter/"type_impl.rs").read_text())

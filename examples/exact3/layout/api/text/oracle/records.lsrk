@@ -1,0 +1,358 @@
+// Test-only reader of the scene owner's wire format. Check every byte
+// against the line payload, including widths of the encoded ranges.
+fn la_text_canonical(data: Slice[u32], bytes: Slice[u8]) -> bool:
+	facets fuel
+	if bytes.len==0: return true
+	let row=la_line_record_read(data:, at: 0)
+	let bounds=la_line_record_bounds(row)
+	if as_u32(bounds.x)!=data[4] or as_u32(bounds.y)!=data[5] or as_u32(bounds.height)!=data[6] or as_u32(bounds.width)!=data[8]: return false
+	if row.glyphs.count!=0:
+		let g=la_line_record_glyph(data:, row:, i: 0)
+		if g.glyph.x_offset!=data[23] or g.source.start!=data[25]: return false
+	if row.text_ranges.count!=0:
+		let r=la_line_record_text_range(data:, row:, i: 0)
+		if r.character!=data[29] or as_u32(r.position.x)!=data[32]: return false
+	if row.atomics.count!=0:
+		let a=la_line_record_atomic(data:, row:, i: 0)
+		if a.node.generation!=data[row.atomics.start+1] or as_u32(a.bounds.y)!=data[row.atomics.start+5]: return false
+	for i in 0..<4:
+		if bytes.read_u64_le(i*8)!=as_u64(data[i]): return false
+	for i in 4..<9:
+		if bytes.read_u32_le(16+i*4)!=data[i]: return false
+	let flags=data[9]|(la_text_bit(data[17]!=0)<<1)|(data[10]<<2)
+	if as_u32(bytes[52])!=flags: return false
+	var at: u32=53
+	var src: u32=19
+	for section in 0..<3:
+		var n=data[16]
+		var stride: u32=10
+		var wide: u32=6
+		if section==1:
+			if as_u32(bytes.read_u32_le(at))!=data[14] or bytes.read_u32_le(at+4)!=data[15]: return false
+			at+=8
+			n=data[18]
+			stride=8
+			wide=2
+			src=19+data[16]*10+data[17]*6
+		if section==2:
+			if data[10]!=0:
+				if bytes.read_u64_le(at)!=as_u64(data[11]) or bytes.read_u64_le(at+8)!=as_u64(data[12]) or bytes.read_u32_le(at+16)!=data[13]: return false
+				at+=20
+			n=data[17]
+			if n==0: break
+			stride=6
+			wide=1
+			src=19+data[16]*10
+		if bytes.read_u64_le(at)!=as_u64(n): return false
+		at+=8
+		let count=n
+		let length=stride
+		for i in 0..<count:
+			for j in 0..<length:
+				if j==wide or j==wide+1:
+					if bytes.read_u64_le(at)!=as_u64(data[src]): return false
+					at+=8
+				else:
+					if bytes.read_u32_le(at)!=data[src]: return false
+					at+=4
+				src+=1
+	return at==bytes.len
+
+fn la_text_steps(data: Slice[u32], n: u32, steps: Slice[u8], hash: u64) -> bool:
+	facets fuel
+	var state=la_lines_hash_default()
+	var cursor: u32=0
+	var at: u32=0
+	for i in 0..<n:
+		for j in 0..<7:
+			var left: u32=1
+			if j==2: left=254
+			if j==3: left=256
+			if j==4: left=245
+			if j==5: left=0
+			if j==6: left=0xffffffff
+			var done=false
+			if j==0:
+				let all=la_lines_hash_add_glyphs(edit state:, data:, at:, edit left:)
+			else:
+				done=la_lines_hash_add_part(edit state:, data:, at:, edit left:)
+			if la_lines_hash_finish(state)!=steps.read_u64_le(cursor): return false
+			if as_u64(left)!=steps.read_u64_le(cursor+8): return false
+			if as_u64(la_text_bit(la_lines_hash_is_empty(state)))!=steps.read_u64_le(cursor+16): return false
+			if as_u64(la_lines_hash_lines(state))!=steps.read_u64_le(cursor+24): return false
+			cursor+=32
+			if done: break
+		at=la_line_end(data:, at:)
+	return cursor==steps.len and la_lines_hash_finish(state)==hash
+
+fn la_text_poll_trace(edit store: Slice[u32], data: Slice[u32], n, units: u32, hash: u64, trace: Slice[u8], drains: u32) -> bool:
+	facets fuel
+	var tree: FixedArray[u32, 32]=fixed_new()
+	var state: FixedArray[u32, 22]=fixed_new()
+	var pos: u32=0
+	var spent: u32=0
+	for run in 0..<3:
+		if not la_text_offer(edit store:, data:, n:, hash:, supplied: run==1, edit s: state.as_mut_slice()): return false
+		state[19]=0
+		state[20]=0
+		let zero=la_text_poll(edit tree: tree.as_mut_slice(), edit store:, edit s: state.as_mut_slice(), arena: 8)
+		if zero!=0 or state[20]!=0: return false
+		while pos<trace.len:
+			state[19]=units
+			state[20]=0
+			let result=la_text_poll(edit tree: tree.as_mut_slice(), edit store:, edit s: state.as_mut_slice(), arena: 8)
+			if state[19]!=trace.read_u32_le(pos) or state[20]!=trace.read_u32_le(pos+4): return false
+			let want=trace.read_u32_le(pos+8)
+			pos+=12
+			if want==0xffffffff:
+				if result!=0: return false
+				continue
+			if state[21]!=want or state[18]!=1: return false
+			if run==0 and (result!=1 or state[0]!=0): return false
+			if run!=0:
+				if result!=2 or state[0]==0: return false
+				let retired=la_text_line_op(op: 5, id: 0, edit tree: tree.as_mut_slice(), edit store:, edit s: state.as_mut_slice())
+				if retired!=0:
+					let bound=n+1
+					for i in 0..<bound:
+						spent+=1
+						if la_line_retire_step(edit store:, p: retired): break
+					if store[retired+1]!=0: return false
+			break
+	if pos!=trace.len: return false
+	let live=la_interned_lines_records(tree: tree.as_slice(), store:, id: 0)
+	if not live.present or live.value.count!=n: return false
+	let at=live.value.start
+	for j in 0..<data.len:
+		if store[at+j]!=data[j]: return false
+	for i in 0..<3:
+		let p=la_interned_lines_release(edit tree: tree.as_mut_slice(), edit store:, id: 0)
+		if p!=0:
+			if p==LA_LINE_NONE or i!=2: return false
+			let bound=n+1
+			for j in 0..<bound:
+				spent+=1
+				if la_line_retire_step(edit store:, p: p): break
+			if store[p+1]!=0: return false
+	return spent==drains and la_line_find(tree: tree.as_slice(), id: 0)==0
+
+fn la_text_finish(edit tree: Slice[u32], edit store: Slice[u32], edit job: LaLineIntern) -> u32:
+	facets fuel
+	for i in 0..<24:
+		var b=la_budget_new(1)
+		let r=la_interned_lines_poll(edit tree:, edit store:, edit job:, arena: 55, edit budget: b)
+		if r.status==1 or r.status==2: return r.id
+		if r.status!=0: break
+	return LA_LINE_NONE
+
+pub fn test_la_text_collision() -> bool:
+	facets fuel
+	var tree: FixedArray[u32, 64]=fixed_new()
+	var store: FixedArray[u32, 30000]=fixed_new()
+	var data: FixedArray[u32, 9747]=fixed_new()
+	let a=la_line_offer(edit store: store.as_mut_slice(), data: data.as_slice(), count: 513)
+	var first=la_line_intern_of(a)
+	first.hashing=false
+	first.hash=1
+	if la_text_finish(edit tree: tree.as_mut_slice(), edit store: store.as_mut_slice(), edit job: first)!=0: return false
+	data[9737]=1
+	let b=la_line_offer(edit store: store.as_mut_slice(), data: data.as_slice(), count: 513)
+	var second=la_line_intern_of(b)
+	second.hashing=false
+	second.hash=1
+	var budget=la_budget_new(1)
+	let suspend=la_interned_lines_poll(edit tree: tree.as_mut_slice(), edit store: store.as_mut_slice(), edit job: second, arena: 55, edit budget:)
+	if suspend.status!=0 or second.line!=255: return false
+	if la_text_finish(edit tree: tree.as_mut_slice(), edit store: store.as_mut_slice(), edit job: second)!=1: return false
+	let c=la_line_offer(edit store: store.as_mut_slice(), data: data.as_slice(), count: 513)
+	var equal=la_line_intern_of(c)
+	equal.hashing=false
+	equal.hash=1
+	budget=la_budget_new(1)
+	let pending=la_interned_lines_poll(edit tree: tree.as_mut_slice(), edit store: store.as_mut_slice(), edit job: equal, arena: 55, edit budget:)
+	if pending.status!=0 or equal.candidate!=0: return false
+	if la_interned_lines_release(edit tree: tree.as_mut_slice(), edit store: store.as_mut_slice(), id: 0)!=a: return false
+	if la_text_finish(edit tree: tree.as_mut_slice(), edit store: store.as_mut_slice(), edit job: equal)!=1: return false
+	if la_interned_lines_release(edit tree: tree.as_mut_slice(), edit store: store.as_mut_slice(), id: 1)!=0: return false
+	if la_interned_lines_release(edit tree: tree.as_mut_slice(), edit store: store.as_mut_slice(), id: 1)!=b: return false
+	return la_line_find(tree: tree.as_slice(), id: 1)==0
+
+pub fn test_la_text_cross_arena() -> bool:
+	var tree: FixedArray[u32, 32]=fixed_new()
+	var store: FixedArray[u32, 12100]=fixed_new()
+	var data: FixedArray[u32, 6019]=fixed_new()
+	data[16]=600
+	for i in 0..<600:
+		data[19+i*10]=i
+		data[22+i*10]=1065353216
+		data[26+i*10]=1
+	let p=la_line_offer(edit store: store.as_mut_slice(), data: data.as_slice(), count: 1)
+	var initial=la_line_intern_of(p)
+	if la_text_finish(edit tree: tree.as_mut_slice(), edit store: store.as_mut_slice(), edit job: initial)!=0: return false
+	let q=la_line_offer(edit store: store.as_mut_slice(), data: data.as_slice(), count: 1)
+	var job=la_line_intern_of(q)
+	var budget=la_budget_new(3)
+	for j in 0..<2:
+		let r=la_interned_lines_poll(edit tree: tree.as_mut_slice(), edit store: store.as_mut_slice(), edit job:, arena: 55, edit budget:)
+		if r.status!=0: return false
+	let refused=la_interned_lines_poll(edit tree: tree.as_mut_slice(), edit store: store.as_mut_slice(), edit job:, arena: 56, edit budget:)
+	if refused.status!=3 or budget.remaining!=1 or job.state.glyphs!=512: return false
+	if la_line_intern_drop(edit job:, edit store: store.as_mut_slice(), arena: 56)!=0: return false
+	if la_line_intern_drop(edit job:, edit store: store.as_mut_slice(), arena: 55)!=0: return false
+	return job.done and store[q+1]==0
+
+pub fn test_la_text_table() -> bool:
+	facets fuel
+	var tree: FixedArray[u32, 800]=fixed_new()
+	var store: FixedArray[u32, 1200]=fixed_new()
+	var data: FixedArray[u32, 19]=fixed_new()
+	for i in 0..<40:
+		data[4]=i
+		let block=la_line_offer(edit store: store.as_mut_slice(), data: data.as_slice(), count: 1)
+		var job=la_line_intern_of(block)
+		job.hashing=false
+		job.hash=as_u64(i%7)*%0x9e3779b97f4a7c15
+		if la_text_finish(edit tree: tree.as_mut_slice(), edit store: store.as_mut_slice(), edit job:)!=i: return false
+	for i in 0..<40:
+		let id=(i*17)%40
+		let key=as_u64(id%7)*%0x9e3779b97f4a7c15
+		let found=la_line_lower(tree: tree.as_slice(), hash: key, id:)
+		if found==0 or tree[found+1]!=id: return false
+		if not la_interned_lines_retain(tree: tree.as_slice(), edit store: store.as_mut_slice(), id:): return false
+		let p=la_interned_lines_read(tree: tree.as_slice(), edit store: store.as_mut_slice(), id:)
+		if p==0 or store[p+11]!=id: return false
+		for j in 0..<2:
+			if la_interned_lines_release(edit tree: tree.as_mut_slice(), edit store: store.as_mut_slice(), id:)!=0: return false
+		if store[p+1]!=LA_LINE_READING: return false
+		if la_interned_lines_retain(tree: tree.as_slice(), edit store: store.as_mut_slice(), id:): return false
+		if not la_interned_lines_end_read(edit store: store.as_mut_slice(), p:): return false
+		if store[p+1]!=0: return false
+	return tree[1]==0 and tree[2]==0 and tree[0]==40
+
+pub fn test_la_text_capacity() -> bool:
+	var tree: FixedArray[u32, 29]=fixed_new()
+	var store: FixedArray[u32, 53]=fixed_new()
+	var data: FixedArray[u32, 19]=fixed_new()
+	data[16]=1
+	if la_line_offer(edit store: store.as_mut_slice(), data: data.as_slice(), count: 1)!=0: return false
+	data[16]=0
+	let a=la_line_offer(edit store: store.as_mut_slice(), data: data.as_slice(), count: 1)
+	var job=la_line_intern_of(a)
+	if la_text_finish(edit tree: tree.as_mut_slice(), edit store: store.as_mut_slice(), edit job:)!=0: return false
+	data[8]=42
+	let b=la_line_offer(edit store: store.as_mut_slice(), data: data.as_slice(), count: 1)
+	if b==0 or la_line_offer(edit store: store.as_mut_slice(), data: data.as_slice(), count: 1)!=0: return false
+	var next=la_line_intern_of(b)
+	var credit=la_budget_new(2)
+	if true:
+		let small=tree.as_mut_slice()
+		let r=la_interned_lines_poll(edit tree: small.take_mut(23), edit store: store.as_mut_slice(), edit job: next, arena: 55, edit budget: credit)
+		if r.status!=5 or credit.remaining!=1 or next.block!=b: return false
+	if tree[0]!=1 or la_line_find(tree: tree.as_slice(), id: 0)==0: return false
+	if la_text_finish(edit tree: tree.as_mut_slice(), edit store: store.as_mut_slice(), edit job: next)!=1: return false
+	store[b+3]=0xffffffff
+	store[b+4]=0xffffffff
+	if la_interned_lines_retain(tree: tree.as_slice(), edit store: store.as_mut_slice(), id: 1): return false
+	if la_interned_lines_release(edit tree: tree.as_mut_slice(), edit store: store.as_mut_slice(), id: 2)!=LA_LINE_NONE: return false
+	return tree[0]==2 and store[b+3]==0xffffffff
+
+pub fn test_la_text_cache() -> bool:
+	let a=LaInlineCacheTable(kind: 45, handle: 0)
+	let b=LaInlineCacheTable(kind: 46, handle: 9)
+	var slot=LaInlineCacheSlot(present: false, table: b)
+	let miss=la_inline_cache_slot_with_if_present(slot:, kind: 46)
+	let init=la_inline_cache_slot_with_or_init(edit slot:, table: a)
+	let wrong=la_inline_cache_slot_with_or_init(edit slot:, table: b)
+	let close=la_inline_cache_table_close(edit slot:)
+	let twice=la_inline_cache_table_close(edit slot:)
+	return not miss.present and init.present and not wrong.present and close.present and close.id==0 and not twice.present
+
+pub fn test_la_text_priority() -> bool:
+	var tree: FixedArray[u32, 11]=fixed_new()
+	var store: FixedArray[u32, 27]=fixed_new()
+	var data: FixedArray[u32, 19]=fixed_new()
+	let p=la_line_offer(edit store: store.as_mut_slice(), data: data.as_slice(), count: 1)
+	if p!=1: return false
+	var job=la_line_intern_of(p)
+	var budget=la_budget_new(1)
+	let ok=la_interned_lines_poll(edit tree: tree.as_mut_slice(), edit store: store.as_mut_slice(), edit job:, arena: 0x100000001, edit budget:)
+	if ok.status!=1 or budget.remaining!=0: return false
+	let foreign=la_interned_lines_poll(edit tree: tree.as_mut_slice(), edit store: store.as_mut_slice(), edit job:, arena: 1, edit budget:)
+	if foreign.status!=3: return false
+	let pending=la_interned_lines_poll(edit tree: tree.as_mut_slice(), edit store: store.as_mut_slice(), edit job:, arena: 0x100000001, edit budget:)
+	if pending.status!=0: return false
+	budget=la_budget_new(2)
+	let done=la_interned_lines_poll(edit tree: tree.as_mut_slice(), edit store: store.as_mut_slice(), edit job:, arena: 0x100000001, edit budget:)
+	if done.status!=4 or budget.spent!=1: return false
+	if la_interned_lines_read(tree: tree.as_slice(), edit store: store.as_mut_slice(), id: 1)!=0: return false
+	if la_interned_lines_end_read(edit store: store.as_mut_slice(), p:): return false
+	if la_line_retire_step(edit store: store.as_mut_slice(), p:): return false
+	store[p+5]=0xffffffff
+	if la_interned_lines_read(tree: tree.as_slice(), edit store: store.as_mut_slice(), id: 0)!=0: return false
+	store[p+5]=0
+	if la_interned_lines_release(edit tree: tree.as_mut_slice(), edit store: store.as_mut_slice(), id: 0)!=0: return false
+	tree[0]=0xffffffff
+	let q=la_line_offer(edit store: store.as_mut_slice(), data: data.as_slice(), count: 1)
+	if q!=p: return false
+	var next=la_line_intern_of(q)
+	let full=la_interned_lines_poll(edit tree: tree.as_mut_slice(), edit store: store.as_mut_slice(), edit job: next, arena: 1, edit budget:)
+	return full.status==6 and next.block==p and budget.spent==2
+
+pub fn test_la_text_hash_limits() -> bool:
+	var row: FixedArray[u32, 19]=fixed_new()
+	var s: FixedArray[u32, 8]=fixed_new()
+	s[5]=1
+	if la_text_hash(op: 6, edit s: s.as_mut_slice(), data: row.as_slice())!=0: return false
+	let h=la_text_hash(op: 1, edit s: s.as_mut_slice(), data: row.as_slice())
+	if la_text_hash(op: 6, edit s: s.as_mut_slice(), data: row.as_slice())!=1: return false
+	s[2]=0xffffffff
+	s[3]=1
+	let bad=la_text_hash(op: 3, edit s: s.as_mut_slice(), data: row.as_slice())
+	if s[6]!=2 or s[5]!=1: return false
+	s[3]=0
+	let full=la_text_hash(op: 3, edit s: s.as_mut_slice(), data: row.as_slice())
+	if s[6]!=3 or s[5]!=1: return false
+	row[9]=2
+	if la_line_valid(data: row.as_slice(), count: 1): return false
+	row[9]=1
+	row[10]=2
+	if la_line_valid(data: row.as_slice(), count: 1): return false
+	row[10]=1
+	if not la_line_valid(data: row.as_slice(), count: 1): return false
+	row[18]=0xffffffff
+	return not la_line_valid(data: row.as_slice(), count: 1) and not la_line_valid(data: row.as_slice(), count: 0)
+
+// A missing odd ID in a collision chain needs the leftmost leaf of
+// the next subtree. Exact hits alone never walk that path.
+pub fn test_la_text_successor() -> bool:
+	var tree: FixedArray[u32, 160]=fixed_new()
+	for i in 0..<8:
+		let key=as_u64(i%2)
+		let p=la_line_insert(edit tree: tree.as_mut_slice(), hash: key, block: 100+i)
+		if p==0 or tree[p+1]!=i: return false
+	for i in 0..<8:
+		let found=la_line_lower(tree: tree.as_slice(), hash: 0, id: i)
+		if i==7:
+			if found!=0: return false
+		else:
+			if found==0 or tree[found+1]!=i+i%2: return false
+	let absent=la_line_lower(tree: tree.as_slice(), hash: 2, id: 0)
+	return absent==0
+
+pub fn test_la_text_index_limits() -> bool:
+	var short: FixedArray[u32, 5]=fixed_new()
+	if true:
+		let small=short.as_slice()
+		if la_line_find(tree: small.take(1), id: 0)!=0: return false
+	if la_line_insert(edit tree: short.as_mut_slice(), hash: 0, block: 1)!=0: return false
+	if short[0]!=0 or short[1]!=0 or short[2]!=0: return false
+	var tree: FixedArray[u32, 11]=fixed_new()
+	let p=la_line_node(edit tree: tree.as_mut_slice())
+	if p!=5 or la_line_node(edit tree: tree.as_mut_slice())!=0: return false
+	tree[p]=LA_LINE_LEAF
+	if not la_line_link(edit tree: tree.as_mut_slice(), root: 1, fresh: p, branch: 0, hash: 0, id: 0): return false
+	if tree[1]!=p: return false
+	if not la_line_unlink(edit tree: tree.as_mut_slice(), root: 1, leaf: p, hash: 0, id: 0): return false
+	if tree[1]!=0 or la_line_free_node(edit tree: tree.as_mut_slice(), p: 0): return false
+	if not la_line_free_node(edit tree: tree.as_mut_slice(), p:): return false
+	return la_line_node(edit tree: tree.as_mut_slice())==p

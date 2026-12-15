@@ -1,0 +1,579 @@
+// Host-only clock reads are nondeterministic. Check the request protocol separately.
+pub fn test_ash_requests() -> bool:
+	if ash_clock_request(launch: true, step: 0)!=1: return false
+	if ash_clock_request(launch: true, step: 1)!=2: return false
+	if ash_clock_request(launch: false, step: 0)!=2: return false
+	if ash_clock_request(launch: false, step: 1)!=3: return false
+	if ash_clock_request(launch: true, step: 2)!=0: return false
+	if ash_clock_request(launch: false, step: 3)!=0: return false
+	return ash_nanos(seconds: 2, nanos: 7)==2000000007
+
+pub fn test_ash_view_loans() -> bool:
+	var r: FixedArray[u32, 17]=fixed_new()
+	var d: FixedArray[u32, 10]=fixed_new()
+	d[0]=47
+	if ash_derive(w: 1, h: 1, bits: 1065353216, rects: r.as_slice(), edit dest: d.as_mut_slice().take_mut(9)): return false
+	if ash_derive(w: 1, h: 1, bits: 1065353216, rects: r.as_slice().take(16), edit dest: d.as_mut_slice()): return false
+	if ash_derive(w: 1, h: 1, bits: 1, rects: r.as_slice().take(16), edit dest: d.as_mut_slice().take_mut(9)): return false
+	if ash_rounds_to(back: 1.5, n: 1.0): return false
+	if ash_rounds_to(back: 0.25, n: 1.0): return false
+	if not ash_rounds_to(back: 0.5, n: 1.0): return false
+	return d[0]==47
+
+fn ash_check_stamps(q: Slice[u64], n, begin: u32, at: u64) -> bool:
+	facets fuel
+	for i in 0..<n:
+		if q[8+ash_slot(start: q[7], i: i+begin, capacity: q.len-8)]!=at+as_u64(i): return false
+	return true
+
+pub fn test_ash_post_misuse() -> bool:
+	var q: FixedArray[u64, 136]=fixed_new()
+	if ash_post(edit q: q.as_mut_slice().take_mut(135), op: 0, arg: 0, stamp: 0, rearm: false)!=4: return false
+	if ash_post(edit q: q.as_mut_slice(), op: 5, arg: 0, stamp: 0, rearm: false)!=4: return false
+	if ash_post(edit q: q.as_mut_slice(), op: 2, arg: 0, stamp: 0, rearm: false)!=0: return false
+	if ash_post(edit q: q.as_mut_slice(), op: 4, arg: 0, stamp: 0, rearm: true)!=0 or q[5]!=0: return false
+	q[2]=128
+	if ash_post(edit q: q.as_mut_slice(), op: 0, arg: 65536, stamp: 0, rearm: false)!=1: return false
+	if ash_post(edit q: q.as_mut_slice(), op: 0, arg: 65537, stamp: 0, rearm: false)!=2: return false
+	if ash_post(edit q: q.as_mut_slice(), op: 3, arg: 0, stamp: 0, rearm: false)!=4: return false
+	if ash_post(edit q: q.as_mut_slice(), op: 4, arg: 129, stamp: 0, rearm: false)!=4: return false
+	if ash_post(edit q: q.as_mut_slice(), op: 4, arg: 128, stamp: 0, rearm: false)!=0: return false
+	return q[1]==128 and q[5]==0
+
+fn ash_check_fill(edit q: Slice[u64], n: u32, at: u64, code: u32) -> bool:
+	facets fuel
+	for i in 0..<n:
+		if ash_post(edit q: q, op: 0, arg: 5, stamp: at+as_u64(i), rearm: false)!=code: return false
+		if q[5]!=1: return false
+	return true
+
+pub fn test_ash_density() -> bool:
+	return ash_density(1) and not ash_density(0) and not ash_density(0x7f800000)
+
+pub fn test_ash_input_private() -> bool:
+	var t: FixedArray[u64, 2]=fixed_new()
+	if ash_pad(edit t: t.as_mut_slice(), op: 0, device: 1, index: 0, value: 1, spare: 3)!=2: return false
+	if t[0]!=0 or t[1]!=0: return false
+	if ash_spare(queued: 42, pointers: 3, keys: 4, pads: 5)!=10: return false
+	if ash_spare(queued: 65, pointers: 0, keys: 0, pads: 0)!=0: return false
+	if ash_key(phase: 0, held: false, same: false, repeats: 0, spare: 2)!=1: return false
+	if ash_key(phase: 0, held: false, same: false, repeats: 1, spare: 2)!=0: return false
+	if ash_key(phase: 0, held: false, same: false, repeats: 0, spare: 1)!=0: return false
+	if ash_key(phase: 0, held: true, same: true, repeats: 1, spare: 0)!=3: return false
+	if ash_key(phase: 1, held: true, same: true, repeats: 0, spare: 3)!=0: return false
+	if ash_key(phase: 2, held: true, same: true, repeats: 0, spare: 0)!=2: return false
+	if ash_key(phase: 3, held: true, same: true, repeats: 0, spare: 0)!=2: return false
+	if ash_key(phase: 2, held: true, same: false, repeats: 0, spare: 3)!=0: return false
+	if ash_projectable(x: 0, y: 0, d: 0): return false
+	if ash_projectable(x: 0x7f800000, y: 0, d: 1065353216): return false
+	if ash_projectable(x: 0, y: 0x7fc00000, d: 1065353216): return false
+	return ash_projectable(x: 1, y: 0, d: 1)
+
+pub fn test_ash_pad_exact_loan() -> bool:
+	if ash_pad_growth(0xfffffffd)!=2 or ash_pad_growth(0xfffffffe)!=0: return false
+	if ash_spare(queued: 0xffffffff, pointers: 1, keys: 0, pads: 0)!=0: return false
+	var row: FixedArray[u64, 4]=fixed_new()
+	if ash_pad(edit t: row.as_mut_slice(), op: 1, device: 7, index: 0, value: 1, spare: 3)!=1: return false
+	return row[3]==4294967296
+
+fn ash_focus_trace(edges: u32) -> u32:
+	facets fuel
+	var state: u32=0
+	var observed: u32=0
+	for i in 0..<4:
+		let tag=(edges>>(4*i))&15
+		state=ash_apply(tag: tag, accepted: true, resumed: (state&1)!=0, window: (state&2)!=0)
+		if (state&4)!=0:
+			var value: u32=1
+			if (state&3)==3: value=2
+			observed=observed|(value<<(2*i))
+	return observed
+
+fn ash_fill_lifecycle(edit q: Slice[u64]) -> bool:
+	facets fuel
+	for i in 0..<63:
+		let at=as_u64(i)+3
+		if ash_lifecycle(edit q: q, tag: 7, payload: 1, wall: at, input_ns: at)!=2: return false
+	return true
+
+fn ash_check_lifecycle(b: Slice[u64]) -> bool:
+	facets fuel
+	for i in 0..<63:
+		let pos=1+4*i
+		if b[pos]!=23 or b[pos+1]!=1 or b[pos+2]!=as_u64(i)+3 or b[pos+3]!=b[pos+2]: return false
+	return true
+
+pub fn test_ash_lifecycle_private() -> bool:
+	var q: FixedArray[u64, 270]=fixed_new()
+	if ash_delivered(edit q: q.as_mut_slice(), count: 1): return false
+	q[0]=63
+	q[1]=0xffffffffffffffff
+	if ash_lifecycle(edit q: q.as_mut_slice(), tag: 7, payload: 1, wall: 0, input_ns: 0)!=1: return false
+	if q[1]!=0xffffffffffffffff: return false
+	if ash_focus(current: false, desired: true, n: 64)!=0: return false
+	if ash_focus(current: true, desired: false, n: 64)!=3: return false
+	if ash_focus(current: true, desired: false, n: 65)!=4: return false
+	if ash_focus(current: false, desired: true, n: 65)!=0: return false
+	if ash_focus(current: false, desired: false, n: 65)!=1: return false
+	if ash_focus(current: false, desired: false, n: 64)!=1: return false
+	if ash_focus(current: false, desired: true, n: 63)!=2: return false
+	if ash_apply(tag: 3, accepted: false, resumed: false, window: true)!=2: return false
+	if ash_apply(tag: 6, accepted: false, resumed: true, window: false)!=1: return false
+	if ash_apply(tag: 4, accepted: true, resumed: true, window: true)!=6: return false
+	if not ash_save(tag: 4, waiting: true) or not ash_save(tag: 2, waiting: true): return false
+	if ash_save(tag: 1, waiting: false) or ash_save(tag: 3, waiting: true): return false
+	return ash_save(tag: 1, waiting: true)
+
+pub fn test_ash_seed_loss() -> bool:
+	var q: FixedArray[u64, 270]=fixed_new()
+	q[2]=3
+	if ash_lifecycle(edit q: q.as_mut_slice(), tag: 3, payload: 0, wall: 67, input_ns: 67)!=2: return false
+	if q[2]!=2 or q[3]!=0: return false
+	if ash_lifecycle(edit q: q.as_mut_slice(), tag: 6, payload: 0, wall: 68, input_ns: 68)!=2: return false
+	return q[2]==0 and q[3]==0
+
+pub fn test_ash_motion_requests() -> bool:
+	var extra: FixedArray[i32, 17]=fixed_new()
+	if ash_insets(extra.as_slice()): return false
+	if ash_motion(kind: 0, flags: 32)!=1 or ash_motion(kind: 5, flags: 0)!=2: return false
+	if ash_motion(kind: 1, flags: 0)!=3 or ash_motion(kind: 6, flags: 32)!=4: return false
+	if ash_motion(kind: 2, flags: 0)!=5 or ash_motion(kind: 3, flags: 0)!=6: return false
+	if ash_motion(kind: 4, flags: 32)!=0: return false
+	if ash_motion_index(kind: 0, index: 2)!=0 or ash_motion_index(kind: 1, index: 2)!=0: return false
+	if ash_motion_index(kind: 6, index: 2)!=2: return false
+	if ash_axis_reply(index: 4, bits: 0x80000000, retry: false)!=23: return false
+	if ash_axis_reply(index: 4, bits: 0, retry: true)!=0: return false
+	if ash_axis_reply(index: 4, bits: 1, retry: false)!=0: return false
+	if ash_axis_reply(index: 5, bits: 0x7f800000, retry: true)!=-1: return false
+	if ash_axis_reply(index: 5, bits: 0xffc00000, retry: false)!=-1: return false
+	if ash_publication(valid: false, published: false, completed: false)!=3: return false
+	if ash_publication(valid: false, published: false, completed: true)!=4: return false
+	if ash_publication(valid: true, published: false, completed: true)!=2: return false
+	if ash_publication(valid: true, published: true, completed: false)!=1: return false
+	return ash_publication(valid: true, published: false, completed: false)==0
+
+pub fn test_ash_stage() -> bool:
+	var s: FixedArray[u64, 34]=fixed_new()
+	var h: FixedArray[u64, 7]=fixed_new()
+	if ash_find(s: s.as_slice(), id: 0)!=0: return false
+	if ash_work(s.as_slice())!=0: return false
+	if ash_publish(edit s: s.as_mut_slice(), slot: 0, staged: true, wall: 0): return false
+	if ash_entry(edit s: s.as_mut_slice(), staged: true)!=1: return false
+	if ash_entry(edit s: s.as_mut_slice(), staged: true)!=10: return false
+	if ash_publish(edit s: s.as_mut_slice(), slot: 1, staged: true, wall: 4): return false
+	if not ash_publish(edit s: s.as_mut_slice(), slot: 2, staged: true, wall: 4): return false
+	if ash_invalidate(edit s: s.as_mut_slice(), id: 1): return false
+	if not ash_invalidate(edit s: s.as_mut_slice(), id: 2): return false
+	if ash_invalidate(edit s: s.as_mut_slice(), id: 2): return false
+	if ash_update(edit s: s.as_mut_slice(), id: 2, same: true)!=2: return false
+	if ash_entry(edit s: s.as_mut_slice(), staged: true)!=3: return false
+	s[23]=1
+	s[27]=19
+	if not ash_end_all(edit s: s.as_mut_slice(), stamped: false, wall: 24): return false
+	if s[15]!=2 or s[19]!=19 or s[16]!=1: return false
+	if ash_publish(edit s: s.as_mut_slice(), slot: 3, staged: true, wall: 6): return false
+	if ash_update(edit s: s.as_mut_slice(), id: 2, same: false)!=0: return false
+	if not ash_drain(edit s: s.as_mut_slice(), all: false, edit handoff: h.as_mut_slice()): return false
+	if h[2]!=3 or h[3]!=1 or h[4]!=2 or h[5]!=3: return false
+	if ash_entry(edit s: s.as_mut_slice(), staged: true)!=4: return false
+	if not ash_full(edit s: s.as_mut_slice()): return false
+	if ash_entry(edit s: s.as_mut_slice(), staged: false)!=0: return false
+	s[31]=1
+	if ash_full(edit s: s.as_mut_slice()) or s[11]!=0: return false
+	if ash_find(s: s.as_slice(), id: 2)!=0: return false
+	s[0]=0xffffffffffffffff
+	return ash_entry(edit s: s.as_mut_slice(), staged: false)==0
+
+pub fn test_ash_exchange() -> bool:
+	if ash_exchange(changed: false, stable: false, wake: false)!=0: return false
+	if ash_exchange(changed: true, stable: false, wake: true)!=0: return false
+	if ash_exchange(changed: false, stable: true, wake: true)!=1: return false
+	if ash_exchange(changed: true, stable: true, wake: false)!=2: return false
+	if ash_exchange(changed: true, stable: true, wake: true)!=3: return false
+	if ash_help(receipt: true, active: false)!=1 or ash_help(receipt: false, active: true)!=2: return false
+	if ash_help(receipt: false, active: false)!=0 or ash_help(receipt: true, active: true)!=1: return false
+	if ash_order(left: 0, a: 2, right: 1, b: 1)!=-1 or ash_order(left: 2, a: 0, right: 1, b: 1)!=1: return false
+	if ash_order(left: 1, a: 2, right: 1, b: 1)!=1 or ash_order(left: 1, a: 1, right: 1, b: 1)!=0: return false
+	if ash_wait_ns(seconds: 0, nanos: 34)!=34 or ash_wait_ns(seconds: 2, nanos: 0)!=1000000000: return false
+	if ash_wait(local: false, registered: false, completed: false, expired: false, on_time: false, charged: false)!=6: return false
+	if ash_wait(local: true, registered: false, completed: false, expired: true, on_time: false, charged: false)!=1: return false
+	if ash_wait(local: true, registered: true, completed: false, expired: false, on_time: false, charged: false)!=2: return false
+	if ash_wait(local: true, registered: true, completed: true, expired: true, on_time: false, charged: false)!=4: return false
+	if ash_input_effect(posted: 0, pending: false)!=0 or ash_input_effect(posted: 0, pending: true)!=2: return false
+	if ash_input_effect(posted: 1, pending: false)!=6 or ash_input_effect(posted: 2, pending: true)!=1: return false
+	if ash_input_effect(posted: 3, pending: false)!=7: return false
+	if ash_thermal_revision(initial: true, revision: 1, current: 2, duplicate: true)!=0: return false
+	if ash_thermal_revision(initial: true, revision: 2, current: 2, duplicate: true)!=1: return false
+	if ash_thermal_revision(initial: true, revision: 2, current: 2, duplicate: false)!=2: return false
+	return ash_thermal_revision(initial: false, revision: 1, current: 2, duplicate: true)==2
+
+pub fn test_ash_pointer_cases() -> bool:
+	if ash_pointer(phase: 0, held: false, valid: false, canceled: false, spare: 2)!=0: return false
+	if ash_move_slot(older: true, duplicate: false, kept: false, farther: true)!=4: return false
+	if ash_move_slot(older: false, duplicate: true, kept: true, farther: true)!=4: return false
+	if ash_move_slot(older: false, duplicate: false, kept: true, farther: true)!=2: return false
+	if ash_move_slot(older: false, duplicate: false, kept: true, farther: false)!=3: return false
+	if ash_move_slot(older: false, duplicate: false, kept: false, farther: true)!=1: return false
+	if ash_move_slot(older: false, duplicate: false, kept: false, farther: false)!=2: return false
+	if ash_pointer(phase: 0, held: false, valid: true, canceled: false, spare: 2)!=1: return false
+	if ash_pointer(phase: 0, held: false, valid: true, canceled: true, spare: 1)!=5: return false
+	if ash_pointer(phase: 0, held: true, valid: true, canceled: false, spare: 2)!=0: return false
+	if ash_pointer(phase: 1, held: true, valid: true, canceled: false, spare: 0)!=3: return false
+	if ash_pointer(phase: 1, held: false, valid: true, canceled: false, spare: 3)!=0: return false
+	if ash_pointer(phase: 2, held: true, valid: true, canceled: false, spare: 0)!=2: return false
+	if ash_pointer(phase: 3, held: true, valid: false, canceled: false, spare: 0)!=4: return false
+	return ash_pointer(phase: 2, held: false, valid: false, canceled: false, spare: 0)==0
+
+pub fn test_ash_diagnostic() -> bool:
+	var q: FixedArray[u32, 2]=fixed_new()
+	if ash_diagnostic(edit state: q.as_mut_slice(), ok: false)!=1: return false
+	if ash_diagnostic(edit state: q.as_mut_slice(), ok: true)!=2: return false
+	if ash_diagnostic(edit state: q.as_mut_slice(), ok: false)!=0: return false
+	q[0]=1
+	if ash_diagnostic(edit state: q.as_mut_slice(), ok: false)!=3: return false
+	if ash_diagnostic(edit state: q.as_mut_slice(), ok: false)!=0: return false
+	q[0]=3
+	if ash_diagnostic(edit state: q.as_mut_slice(), ok: true)!=4: return false
+	if ash_diagnostic(edit state: q.as_mut_slice(), ok: false)!=0: return false
+	q[0]=4
+	if ash_diagnostic(edit state: q.as_mut_slice(), ok: true)!=5: return false
+	if ash_diagnostic(edit state: q.as_mut_slice(), ok: false)!=8: return false
+	if ash_diagnostic(edit state: q.as_mut_slice(), ok: true)!=0: return false
+	q[0]=6
+	if ash_diagnostic(edit state: q.as_mut_slice(), ok: false)!=8: return false
+	q[0]=7
+	if ash_diagnostic(edit state: q.as_mut_slice(), ok: false)!=8: return false
+	if ash_diagnostic(edit state: q.as_mut_slice(), ok: true)!=0: return false
+	q[0]=5
+	if ash_diagnostic(edit state: q.as_mut_slice(), ok: true)!=6: return false
+	if ash_diagnostic(edit state: q.as_mut_slice(), ok: true)!=7: return false
+	if ash_diagnostic(edit state: q.as_mut_slice(), ok: true)!=8: return false
+	if ash_diagnostic(edit state: q.as_mut_slice(), ok: true)!=9: return false
+	if ash_diagnostic(edit state: q.as_mut_slice(), ok: false)!=10: return false
+	if ash_diagnostic(edit state: q.as_mut_slice(), ok: true)!=0 or q[1]!=0: return false
+	var short: FixedArray[u8, 1]=fixed_new()
+	return ash_message(thermal: true, bits: 0, edit dest: short.as_mut_slice())==0
+
+pub fn test_ash_backoff() -> bool:
+	var q: FixedArray[u32, 2]=fixed_new()
+	if ash_unregister(edit q: q.as_mut_slice(), code: 0, absent: 22)!=0: return false
+	if ash_unregister(edit q: q.as_mut_slice(), code: -1, absent: 22)!=1 or q[1]!=10: return false
+	if ash_unregister(edit q: q.as_mut_slice(), code: 5, absent: 22)!=2 or q[1]!=20: return false
+	if ash_unregister(edit q: q.as_mut_slice(), code: 5, absent: 22)!=2 or q[1]!=40: return false
+	if ash_unregister(edit q: q.as_mut_slice(), code: 5, absent: 22)!=2 or q[1]!=80: return false
+	if ash_unregister(edit q: q.as_mut_slice(), code: 5, absent: 22)!=2 or q[1]!=160: return false
+	if ash_unregister(edit q: q.as_mut_slice(), code: 5, absent: 22)!=2 or q[1]!=320: return false
+	if ash_unregister(edit q: q.as_mut_slice(), code: 5, absent: 22)!=2 or q[1]!=640: return false
+	if ash_unregister(edit q: q.as_mut_slice(), code: 5, absent: 22)!=2 or q[1]!=1000: return false
+	return ash_unregister(edit q: q.as_mut_slice(), code: 22, absent: 22)==0
+
+pub fn test_ash_thermal() -> bool:
+	if ash_thermal(phase: 0, attempt: 4, closed: false, status: 0, changed: false, supplied: false, accepted: false)!=6: return false
+	if ash_thermal(phase: 0, attempt: 3, closed: true, status: 0, changed: false, supplied: false, accepted: false)!=0: return false
+	if ash_thermal(phase: 0, attempt: 3, closed: false, status: 0, changed: false, supplied: false, accepted: false)!=1: return false
+	if ash_thermal(phase: 1, attempt: 0, closed: false, status: -1, changed: false, supplied: false, accepted: false)!=2: return false
+	if ash_thermal(phase: 1, attempt: 0, closed: false, status: 0, changed: false, supplied: false, accepted: false)!=3: return false
+	if ash_thermal(phase: 2, attempt: 2, closed: false, status: -1, changed: true, supplied: true, accepted: true)!=7: return false
+	if ash_thermal(phase: 3, attempt: 3, closed: false, status: 7, changed: true, supplied: false, accepted: false)!=6: return false
+	if ash_thermal(phase: 2, attempt: 3, closed: false, status: -1, changed: false, supplied: true, accepted: true)!=0: return false
+	if ash_thermal(phase: 2, attempt: 0, closed: false, status: -1, changed: false, supplied: false, accepted: true)!=4: return false
+	if ash_thermal(phase: 3, attempt: 0, closed: false, status: 7, changed: false, supplied: true, accepted: false)!=5: return false
+	return ash_thermal(phase: 3, attempt: 0, closed: false, status: 7, changed: false, supplied: false, accepted: true)==0
+
+pub fn test_ash_capacity() -> bool:
+	var empty: FixedArray[i64,1]=fixed_new()
+	if ash_lookup(tokens: empty.as_slice().take(0), count: 0, token: 1)!=0: return false
+	var absent: FixedArray[i64,2]=fixed_new()
+	absent[0]=2
+	absent[1]=4
+	if ash_index(edit tokens: absent.as_mut_slice(), count: 2, token: 1, remove: true)!=0 or absent[0]!=2: return false
+	var short: FixedArray[i32, 3]=fixed_new()
+	if ash_press(edit t: short.as_mut_slice(), device: 1, scan: 0, code: 1, phase: 0, repeats: 0, spare: 2)!=0: return false
+	if short[0]!=0 or short[1]!=0 or short[2]!=0: return false
+	var t: FixedArray[i32, 4]=fixed_new()
+	if ash_press(edit t: t.as_mut_slice(), device: 1, scan: 0, code: 1, phase: 0, repeats: 0, spare: 2)!=1: return false
+	if ash_press(edit t: t.as_mut_slice(), device: 2, scan: 1, code: 1, phase: 0, repeats: 0, spare: 2)!=0: return false
+	if ash_held(t: t.as_slice(), device: 1, scan: 0, code: 1, focused: false): return false
+	var table: FixedArray[i64, 1]=fixed_new()
+	if ash_index(edit tokens: table.as_mut_slice(), count: 1, token: 1, remove: false)!=0xffffffffffffffff: return false
+	return table[0]==0 and t[0]==1
+
+pub fn test_ash_planning() -> bool:
+	if ash_new_pointer(seen: 0, id: -1)!=0 or ash_new_pointer(seen: 0, id: 32)!=0: return false
+	if ash_new_pointer(seen: 0, id: 0)!=1 or ash_new_pointer(seen: 1, id: 0)!=0: return false
+	if ash_new_pointer(seen: 1, id: 31)!=0x80000001: return false
+	var q: FixedArray[u32, 33]=fixed_new()
+	if ash_plan(edit slots: q.as_mut_slice(), spare: 64, seed: 0): return false
+	if ash_plan(edit slots: q.as_mut_slice().take_mut(0), spare: 0, seed: 0): return false
+	if not ash_plan(edit slots: q.as_mut_slice().take_mut(32), spare: 32, seed: 0): return false
+	if ash_plan(edit slots: q.as_mut_slice().take_mut(2), spare: 1, seed: 0): return false
+	q[0]=1
+	if ash_plan(edit slots: q.as_mut_slice().take_mut(2), spare: 1, seed: 3): return false
+	if not ash_plan(edit slots: q.as_mut_slice().take_mut(2), spare: 1, seed: 0): return false
+	if q[0]!=2 or q[1]!=0: return false
+	q[0]=3
+	q[1]=1
+	if not ash_plan(edit slots: q.as_mut_slice().take_mut(2), spare: 0, seed: 0): return false
+	if q[0]!=3 or q[1]!=1: return false
+	if not ash_plan(edit slots: q.as_mut_slice().take_mut(2), spare: 0, seed: 2): return false
+	if q[0]!=3 or q[1]!=2: return false
+	q[0]=1
+	return not ash_plan(edit slots: q.as_mut_slice().take_mut(1), spare: 0, seed: 1)
+
+fn ash_signed_token(bits: u64) -> i64:
+	return as_i64(bits)
+
+pub fn test_ash_history_limits() -> bool:
+	var s: FixedArray[u32, 2]=fixed_new()
+	s[0]=63
+	s[1]=63
+	if ash_history(edit state: s.as_mut_slice(), push: true, count: 0)!=62: return false
+	if ash_history(edit state: s.as_mut_slice(), push: true, count: 0)!=0xffffffff: return false
+	if ash_history(edit state: s.as_mut_slice(), push: false, count: 65)!=0xffffffff: return false
+	if ash_history_slot(head: 63, n: 64, offset: 0, newest: true)!=62: return false
+	if ash_history_slot(head: 63, n: 64, offset: 1, newest: false)!=0: return false
+	if ash_history_slot(head: 63, n: 64, offset: 64, newest: false)!=0xffffffff: return false
+	if ash_history(edit state: s.as_mut_slice(), push: false, count: 64)!=63 or s[0]!=63 or s[1]!=0: return false
+	var q: FixedArray[u64, 270]=fixed_new()
+	if ash_inbox_flags(words: q.as_slice(), closed: false)!=0: return false
+	if ash_inbox_flags(words: q.as_slice(), closed: true)!=2: return false
+	q[1]=1
+	if ash_inbox_flags(words: q.as_slice(), closed: false)!=1: return false
+	q[1]=0
+	q[3]=1
+	q[5]=1
+	return ash_inbox_flags(words: q.as_slice(), closed: false)==3
+
+pub fn test_ash_inbox_io() -> bool:
+	if ash_inbox_io(step: 0, haptic_push: true, n: 0, wake: true)!=0 or ash_inbox_io(step: 0, haptic_push: true, n: 1, wake: false)!=1: return false
+	if ash_inbox_io(step: 0, haptic_push: false, n: 0, wake: false)!=1 or ash_inbox_io(step: 1, haptic_push: true, n: 0, wake: false)!=2: return false
+	if ash_inbox_io(step: 1, haptic_push: false, n: 1, wake: true)!=2 or ash_inbox_io(step: 2, haptic_push: true, n: 0, wake: true)!=0: return false
+	if ash_inbox_io(step: 2, haptic_push: true, n: 1, wake: true)!=3 or ash_inbox_io(step: 2, haptic_push: true, n: 1, wake: false)!=0: return false
+	if ash_inbox_io(step: 2, haptic_push: false, n: 0, wake: true)!=3 or ash_inbox_io(step: 3, haptic_push: false, n: 1, wake: true)!=0: return false
+	var h: FixedArray[u32,99]=fixed_new()
+	var c: FixedArray[u32,5]=fixed_new()
+	if ash_haptic(edit ring: h.as_mut_slice(), drain: false, limit: 4, edit cues: c.as_mut_slice())!=0: return false
+	return ash_haptic(edit ring: h.as_mut_slice().take_mut(98), drain: false, limit: 2, edit cues: c.as_mut_slice())==1
+
+pub fn test_ash_post_growth() -> bool:
+	var q: FixedArray[u64,137]=fixed_new()
+	q[1]=1
+	if ash_post_grow(q.as_slice(),0xfffffff6)!=0xfffffff7: return false
+	if ash_post_grow(q.as_slice(),0xfffffff7)!=0xffffffffffffffff: return false
+	if ash_post_grow(q.as_slice(),0xffffffffffffffff)!=0xffffffffffffffff: return false
+	q[3]=1
+	if ash_post_grow(q.as_slice(),0xffffffffffffffff)!=0: return false
+	if ash_post(edit q: q.as_mut_slice(), op: 0, arg: 65537, stamp: 0, rearm: false)!=3: return false
+	q[1]=0
+	q[3]=0
+	if ash_post_grow(q.as_slice(),129)!=0 or ash_post_grow(q.as_slice(),130)!=130: return false
+	if ash_post(edit q: q.as_mut_slice(), op: 4, arg: 129, stamp: 0, rearm: false)!=5: return false
+	if ash_return_stamp(edit q: q.as_mut_slice(), i: 128, stamp: 754)!=128 or q[136]!=754: return false
+	q[2]=7
+	if ash_post(edit q: q.as_mut_slice(), op: 6, arg: 0, stamp: 0, rearm: false)!=0 or q[2]!=136: return false
+	if ash_post(edit q: q.as_mut_slice(), op: 1, arg: 0, stamp: 0, rearm: false)!=0: return false
+	if ash_post_grow(q.as_slice(),130)!=0: return false
+	if ash_post(edit q: q.as_mut_slice(), op: 2, arg: 0, stamp: 0, rearm: false)!=3: return false
+	return ash_post(edit q: q.as_mut_slice(), op: 4, arg: 500, stamp: 0, rearm: true)==0 and q[2]==0 and q[6]==0
+
+pub fn test_ash_handoff() -> bool:
+	if ash_handoff(n: 0, step: 0, pending: false)!=0: return false
+	if ash_handoff(n: 0, step: 0, pending: true)!=4: return false
+	if ash_handoff(n: 0, step: 1, pending: true)!=0: return false
+	if ash_handoff(n: 2, step: 0, pending: true)!=1: return false
+	if ash_handoff(n: 2, step: 1, pending: true)!=2: return false
+	if ash_handoff(n: 2, step: 2, pending: true)!=257: return false
+	if ash_handoff(n: 2, step: 3, pending: true)!=258: return false
+	if ash_handoff(n: 2, step: 4, pending: true)!=3: return false
+	if ash_handoff(n: 2, step: 5, pending: true)!=4: return false
+	if ash_handoff(n: 2, step: 5, pending: false)!=0: return false
+	if ash_handoff(n: 2, step: 6, pending: true)!=0: return false
+	var s: FixedArray[u64,34]=fixed_new()
+	if not ash_windows_empty(s.as_slice()): return false
+	s[2]=1
+	if ash_windows_empty(s.as_slice()): return false
+	s[2]=0
+	s[13]=99
+	if ash_windows_empty(s.as_slice()): return false
+	if ash_staged_slot(s.as_slice(),99,false)!=0 or ash_staged_slot(s.as_slice(),99,true)!=4: return false
+	var a: FixedArray[u32,19]=fixed_new()
+	var b: FixedArray[u32,19]=fixed_new()
+	if ash_same_facts(a: a.as_slice().take(18), b: b.as_slice()): return false
+	if ash_same_facts(a: a.as_slice(), b: b.as_slice().take(18)): return false
+	b[2]=0x80000000
+	b[0]=0x80000000
+	if ash_same_facts(a: a.as_slice(), b: b.as_slice()): return false
+	b[0]=0
+	if not ash_same_facts(a: a.as_slice(), b: b.as_slice()): return false
+	b[18]=1
+	if ash_same_facts(a: a.as_slice(), b: b.as_slice()): return false
+	b[18]=0
+	b[2]=0x7fc00000
+	a[2]=0x7fc00000
+	return not ash_same_facts(a: a.as_slice(), b: b.as_slice())
+
+pub fn test_ash_offer() -> bool:
+	if ash_pending_source(waking: false, helping: true)!=2: return false
+	if ash_pending_source(waking: true, helping: false)!=2: return false
+	if ash_pending_source(waking: true, helping: true)!=1: return false
+	if ash_needs_help(pending: false, received: false) or ash_needs_help(pending: true, received: true): return false
+	if not ash_needs_help(pending: true, received: false): return false
+	if ash_candidate(helper: false, changed: false)!=1 or ash_candidate(helper: false, changed: true)!=2: return false
+	if ash_candidate(helper: true, changed: false)!=3 or ash_candidate(helper: true, changed: true)!=4: return false
+	if ash_offer(0)!=1 or ash_offer(1)!=2 or ash_offer(2)!=3 or ash_offer(3)!=4: return false
+	if ash_offer(4)!=5 or ash_offer(5)!=6 or ash_offer(6)!=7 or ash_offer(7)!=0: return false
+	return not ash_attempt(tried: 5, budget: 3)
+
+pub fn test_ash_moments() -> bool:
+	if ash_moment(current_done: false, history: true, accepted: true)!=1: return false
+	if ash_moment(current_done: false, history: true, accepted: false)!=1: return false
+	if ash_moment(current_done: false, history: false, accepted: true)!=2: return false
+	if ash_moment(current_done: false, history: false, accepted: false)!=2: return false
+	if ash_moment(current_done: true, history: false, accepted: false)!=3: return false
+	if ash_moment(current_done: true, history: false, accepted: true)!=4: return false
+	if ash_event_object(device: false, present: false)!=2 or ash_event_object(device: false, present: true)!=1: return false
+	return ash_event_object(device: true, present: false)==0 and ash_event_object(device: true, present: true)==1
+
+pub fn test_ash_settled() -> bool:
+	var q: FixedArray[u32,2]=fixed_new()
+	if ash_record(q.as_slice(),0)!=64: return false
+	if ash_settle(edit q: q.as_mut_slice(), moves: 64)!=64: return false
+	if ash_settle(edit q: q.as_mut_slice(), moves: 62)!=0 or q[1]!=63: return false
+	if ash_settle(edit q: q.as_mut_slice(), moves: 1)!=64: return false
+	if ash_settle(edit q: q.as_mut_slice(), moves: 0)!=1 or q[1]!=64: return false
+	if ash_settle(edit q: q.as_mut_slice(), moves: 0)!=64: return false
+	if ash_record(q.as_slice(),0)!=1 or ash_record(q.as_slice(),1)!=0 or ash_record(q.as_slice(),2)!=64: return false
+	if ash_input_len(records: 4, moves: 3, loss: false)!=7 or ash_input_len(records: 64, moves: 0, loss: true)!=65: return false
+	if ash_pad_stamp(stamp: 9, removed: 11)!=11 or ash_pad_stamp(stamp: 11, removed: 9)!=11: return false
+	if ash_primary(primary: false, phase: 0, held: 1)!=0 or ash_primary(primary: true, phase: 1, held: 1)!=0: return false
+	if ash_primary(primary: true, phase: 0, held: 0)!=1 or ash_primary(primary: true, phase: 0, held: 1)!=3: return false
+	if ash_cancel(focused: false, held: 1, started: false, next: true)!=0: return false
+	if ash_cancel(focused: true, held: 0, started: false, next: true)!=0: return false
+	if ash_cancel(focused: true, held: 1, started: false, next: true)!=1: return false
+	if ash_cancel(focused: true, held: 0, started: true, next: true)!=1: return false
+	if ash_cancel(focused: true, held: 1, started: true, next: false)!=2: return false
+	if ash_cancel(focused: true, held: 0, started: true, next: false)!=3: return false
+	if ash_pointer_id(-1)!=32 or ash_pointer_id(0)!=0 or ash_pointer_id(31)!=31 or ash_pointer_id(32)!=32 or ash_pointer_id(33)!=32: return false
+	if ash_dispatch(tag: 0, focused: false, held: 1, fresh: false)!=0: return false
+	if ash_dispatch(tag: 0, focused: true, held: 0, fresh: false)!=1 or ash_dispatch(tag: 4, focused: true, held: 0, fresh: false)!=5: return false
+	if ash_dispatch(tag: 5, focused: true, held: 0, fresh: true)!=0 or ash_dispatch(tag: 6, focused: true, held: 1, fresh: false)!=0: return false
+	if ash_dispatch(tag: 5, focused: true, held: 1, fresh: false)!=6: return false
+	return ash_dispatch(tag: 5, focused: true, held: 1, fresh: true)==7
+
+pub fn test_ash_input_limits() -> bool:
+	var t: FixedArray[u64,4]=fixed_new()
+	if ash_pad(edit t: t.as_mut_slice(), op: 0, device: 0, index: 0, value: 1, spare: 3)!=1: return false
+	if ash_projectable(x: 0, y: 0, d: 0xbf800000) or ash_projectable(x: 0, y: 0, d: 0x7f800000): return false
+	if not ash_farther(ox: -40000000.0, oy: 0.0, ax: 1.0, ay: 0.0, bx: 0.0, by: 0.0): return false
+	if not ash_farther(ox: 1.0, oy: 0.0, ax: -40000000.0, ay: 0.0, bx: -33554431.0, by: 0.0): return false
+	if not ash_farther(ox: 0.0, oy: 1.0, ax: 0.0, ay: -40000000.0, bx: 0.0, by: -33554431.0): return false
+	if ash_farther(ox: 1.0, oy: 0.0, ax: -33554431.0, ay: 0.0, bx: -40000000.0, by: 0.0): return false
+	if ash_farther(ox: 0.0, oy: 1.0, ax: 0.0, ay: -33554431.0, bx: 0.0, by: -40000000.0): return false
+	return ash_farther(ox: 0.0, oy: -40000000.0, ax: 0.0, ay: 1.0, bx: 0.0, by: 0.0)
+
+pub fn test_ash_tail() -> bool:
+	var links: FixedArray[u32,131]=fixed_new()
+	if ash_append(edit links: links.as_mut_slice(), id: 0, slot: 0)!=0: return false
+	if ash_append(edit links: links.as_mut_slice(), id: 0, slot: 2)!=2: return false
+	return links[0]==1 and links[1]==1 and links[2]==2 and links[3]==0
+
+pub fn test_ash_report() -> bool:
+	if ash_launch(0,true)!=0 or ash_launch(0,false)!=1 or ash_launch(1,false)!=2 or ash_launch(2,false)!=3 or ash_launch(3,false)!=4: return false
+	if ash_created(report: false, owner: true, stage: 0)!=0 or ash_created(report: true, owner: false, stage: 0)!=3: return false
+	if ash_created(report: true, owner: true, stage: 0)!=1 or ash_created(report: true, owner: true, stage: 1)!=2: return false
+	if ash_created(report: true, owner: true, stage: 2)!=0 or ash_created(report: true, owner: true, stage: 3)!=4: return false
+	if ash_roles(token: 0, staged: 0, live: 0, present: 0)!=0 or ash_roles(token: 0, staged: 0, live: 0, present: 3)!=3: return false
+	if ash_roles(token: -1, staged: -1, live: 0, present: 3)!=1 or ash_roles(token: -1, staged: 0, live: -1, present: 3)!=2: return false
+	if ash_report(roles: 0, done: false, accepted: false)!=0 or ash_report(roles: 3, done: false, accepted: false)!=1: return false
+	if ash_report(roles: 2, done: false, accepted: false)!=2 or ash_report(roles: 1, done: true, accepted: true)!=4: return false
+	if ash_report(roles: 2, done: true, accepted: true)!=3 or ash_report(roles: 1, done: true, accepted: false)!=0: return false
+	if ash_resize(valid: true, changed: true, insets: false)!=0 or ash_resize(valid: true, changed: true, insets: true)!=1: return false
+	if ash_resize(valid: false, changed: false, insets: true)!=2 or ash_resize(valid: false, changed: true, insets: true)!=3: return false
+	if ash_fallback(completed: false, refused: true, valid: true, closed: false, active: false)!=1: return false
+	if ash_fallback(completed: false, refused: false, valid: false, closed: true, active: false)!=1: return false
+	if ash_fallback(completed: true, refused: true, valid: false, closed: true, active: false)!=0: return false
+	if ash_fallback(completed: false, refused: false, valid: true, closed: false, active: true)!=2: return false
+	return ash_fallback(completed: true, refused: false, valid: false, closed: false, active: false)==3
+
+pub fn test_ash_frame() -> bool:
+	if ash_admit(closed: true, probed: false, full: true)!=0 or ash_admit(closed: false, probed: false, full: false)!=1: return false
+	if ash_admit(closed: false, probed: true, full: true)!=2 or ash_admit(closed: false, probed: true, full: false)!=3: return false
+	if ash_repeat(revoked: true, held: true, repeats: 0)!=0 or ash_repeat(revoked: false, held: true, repeats: 1)!=1: return false
+	if ash_repeat(revoked: false, held: false, repeats: 1)!=2 or ash_repeat(revoked: false, held: false, repeats: 0)!=0: return false
+	if ash_defer(backlog: true, admitted: true, focused: false, inputs: 64)!=7 or ash_defer(backlog: false, admitted: false, focused: true, inputs: 64)!=1: return false
+	if ash_defer(backlog: false, admitted: true, focused: false, inputs: 64)!=2 or ash_defer(backlog: false, admitted: true, focused: false, inputs: 65)!=6: return false
+	if ash_defer(backlog: false, admitted: true, focused: true, inputs: 0)!=0: return false
+	if ash_frame(step: 0, pending: false, loss: false)!=1 or ash_frame(step: 1, pending: false, loss: false)!=2: return false
+	if ash_frame(step: 2, pending: true, loss: false)!=3 or ash_frame(step: 2, pending: false, loss: false)!=4: return false
+	if ash_frame(step: 3, pending: false, loss: false)!=5 or ash_frame(step: 4, pending: false, loss: true)!=6: return false
+	if ash_frame(step: 4, pending: true, loss: false)!=7 or ash_frame(step: 5, pending: true, loss: true)!=8: return false
+	if ash_frame(step: 6, pending: false, loss: false)!=0: return false
+	if ash_startup(closed: true, claimed: false, release: true)!=1 or ash_startup(closed: true, claimed: true, release: true)!=2: return false
+	if ash_startup(closed: false, claimed: false, release: false)!=0: return false
+	if ash_drop(0)!=1 or ash_drop(1)!=2 or ash_drop(2)!=3 or ash_drop(3)!=0: return false
+	if not ash_close_edge(true,4) or ash_close_edge(false,4) or ash_close_edge(true,3): return false
+	return ash_check_sources()
+
+fn ash_check_sources() -> bool:
+	facets fuel
+	for i in 0..<32:
+		if ash_can_drain(posted: (i&1)!=0, applied: (i&2)!=0, overflow: (i&4)!=0, inputs: (i&8)!=0, windows: (i&16)!=0)!=(i!=0): return false
+		if ash_signal(offered: (i&1)!=0, drain: (i&2)!=0, ending: (i&4)!=0)!=((i&7)!=0): return false
+	return true
+
+pub fn test_ash_deferred() -> bool:
+	facets fuel
+	var q: FixedArray[u64,193]=fixed_new()
+	if ash_focus_slot(q.as_slice(),0)!=0: return false
+	for i in 0..<64:
+		if not ash_deferred(edit q: q.as_mut_slice(), focused: i%2==0, input: as_u64(i), wall: 100+as_u64(i)): return false
+	if ash_deferred(edit q: q.as_mut_slice(), focused: true, input: 1, wall: 2): return false
+	if q[0]!=64 or ash_focus_slot(q.as_slice(),64)!=0: return false
+	for i in 0..<64:
+		let slot=ash_focus_slot(q.as_slice(),i)
+		if slot!=1+3*i or q[slot]!=as_u64(1-i%2) or q[slot+1]!=as_u64(i) or q[slot+2]!=100+as_u64(i): return false
+	return true
+
+pub fn test_ash_latch() -> bool:
+	if ash_latch(wait: true, step: 0, done: true, ready: false)!=1: return false
+	if ash_latch(wait: true, step: 1, done: false, ready: false)!=2: return false
+	if ash_latch(wait: true, step: 1, done: true, ready: false)!=4: return false
+	if ash_latch(wait: true, step: 2, done: false, ready: true)!=3: return false
+	if ash_latch(wait: true, step: 2, done: false, ready: false)!=4: return false
+	if ash_latch(wait: true, step: 3, done: false, ready: false)!=5: return false
+	if ash_latch(wait: true, step: 4, done: false, ready: true)!=0: return false
+	if ash_latch(wait: false, step: 0, done: false, ready: true)!=6: return false
+	if ash_latch(wait: false, step: 1, done: false, ready: false)!=7: return false
+	if ash_latch(wait: false, step: 2, done: false, ready: true)!=8: return false
+	return ash_latch(wait: false, step: 2, done: false, ready: false)==0
+
+pub fn test_ash_coordination() -> bool:
+	facets fuel
+	if not ash_writable(local: true, closed: false, duplicate: false): return false
+	if ash_writable(local: false, closed: false, duplicate: false) or ash_writable(local: true, closed: true, duplicate: false) or ash_writable(local: true, closed: false, duplicate: true): return false
+	if ash_background(posted: false, initial: false, thermal: true, accepted: true)!=0: return false
+	if ash_background(posted: true, initial: false, thermal: false, accepted: true)!=1: return false
+	if ash_background(posted: true, initial: true, thermal: true, accepted: true)!=1: return false
+	if ash_background(posted: true, initial: false, thermal: true, accepted: false)!=3: return false
+	if ash_background(posted: true, initial: false, thermal: true, accepted: true)!=7: return false
+	if ash_writer_io(0,false)!=1 or ash_writer_io(1,false)!=2 or ash_writer_io(2,false)!=3: return false
+	if ash_writer_io(3,false)!=0 or ash_writer_io(3,true)!=4 or ash_writer_io(4,true)!=0: return false
+	for i in 0..<5:
+		if ash_teardown(i)!=i+1: return false
+	if ash_teardown(5)!=0 or ash_teardown(6)!=0: return false
+	if ash_saturate(current: 3, added: 0)!=3 or ash_saturate(current: 3, added: 1)!=4: return false
+	return ash_saturate(current: 0xffffffffffffffff, added: 1)==0xffffffffffffffff
+
+pub fn test_ash_worker() -> bool:
+	if ash_manager(present: false, registered: false, code: 0)!=0 or ash_manager(present: true, registered: false, code: 0)!=1: return false
+	if ash_manager(present: true, registered: true, code: -1)!=2 or ash_manager(present: true, registered: true, code: 0)!=3: return false
+	if ash_park(status: 0, checked: false, canceled: false)!=1 or ash_park(status: 1, checked: false, canceled: false)!=0: return false
+	if ash_park(status: 2, checked: false, canceled: false)!=2 or ash_park(status: 2, checked: true, canceled: true)!=0: return false
+	if ash_park(status: 2, checked: true, canceled: false)!=3: return false
+	if ash_worker(phase: 0, stopped: true, live: true, success: false)!=0 or ash_worker(phase: 0, stopped: false, live: false, success: false)!=1: return false
+	if ash_worker(phase: 0, stopped: false, live: true, success: true)!=2 or ash_worker(phase: 0, stopped: false, live: false, success: true)!=0: return false
+	if ash_worker(phase: 1, stopped: false, live: true, success: true)!=3 or ash_worker(phase: 1, stopped: false, live: true, success: false)!=1: return false
+	if ash_worker(phase: 1, stopped: true, live: true, success: true)!=0 or ash_worker(phase: 1, stopped: false, live: false, success: false)!=0: return false
+	if ash_worker(phase: 2, stopped: false, live: true, success: true)!=4 or ash_worker(phase: 2, stopped: false, live: false, success: true)!=0: return false
+	if ash_worker(phase: 3, stopped: true, live: false, success: false)!=1: return false
+	return ash_worker(phase: 3, stopped: false, live: true, success: true)==5

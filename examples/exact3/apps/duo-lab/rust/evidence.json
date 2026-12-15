@@ -1,0 +1,226 @@
+{
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "package": "duo-lab-data",
+  "commands": [
+    [
+      "cargo test --offline --locked -p duo-lab-data --message-format=json",
+      0
+    ],
+    [
+      "$LASER build app.lsrk --release --lean --emit-abi .",
+      0
+    ],
+    [
+      "clang -O3 -ffp-contract=off -c app.c -o app.o",
+      0
+    ],
+    [
+      "rustc --edition=2021 -O -L $WORK/deps lib.rs -o $WORK/harvest --extern exact_logic_abi=$CARGO_TARGET_DIR/debug/build/exact-logic-abi/c71a7002a7bc6904/out/libexact_logic_abi-c71a7002a7bc6904.rlib --extern exact_data_seam=$CARGO_TARGET_DIR/debug/build/exact-data-seam/0a8c4da93d0ee590/out/libexact_data_seam-0a8c4da93d0ee590.rlib --extern sha2=$CARGO_TARGET_DIR/debug/build/sha2/d1c3cdc91c41cbae/out/libsha2-d1c3cdc91c41cbae.rlib --extern serde_json=$CARGO_TARGET_DIR/debug/build/serde_json/c16ebf0f847f89ac/out/libserde_json-c16ebf0f847f89ac.rlib --test",
+      0
+    ],
+    [
+      "./harvest --exact tests::harvest",
+      0
+    ],
+    [
+      "rustc --edition=2021 -O -L $WORK/deps reference.rs -o $WORK/reference --extern exact_logic_abi=$CARGO_TARGET_DIR/debug/build/exact-logic-abi/c71a7002a7bc6904/out/libexact_logic_abi-c71a7002a7bc6904.rlib --extern exact_data_seam=$CARGO_TARGET_DIR/debug/build/exact-data-seam/0a8c4da93d0ee590/out/libexact_data_seam-0a8c4da93d0ee590.rlib --extern sha2=$CARGO_TARGET_DIR/debug/build/sha2/d1c3cdc91c41cbae/out/libsha2-d1c3cdc91c41cbae.rlib --extern serde_json=$CARGO_TARGET_DIR/debug/build/serde_json/c16ebf0f847f89ac/out/libserde_json-c16ebf0f847f89ac.rlib",
+      0
+    ],
+    [
+      "./reference",
+      0
+    ],
+    [
+      "$LASER build state.lsrk --owner LabiRecorders --lean --release --emit-abi owner",
+      0
+    ],
+    [
+      "clang -O3 -ffp-contract=off -c owner/state.c -o state.o",
+      0
+    ],
+    [
+      "$LASER build combined.lsrk --lean --release --emit-abi .",
+      0
+    ],
+    [
+      "clang -O3 -ffp-contract=off -c combined.c -o app.o",
+      0
+    ],
+    [
+      "rustc --edition=2021 -O -L $WORK/deps $APP/vendor/logic/abi/adapter/lib.rs -o $WORK/libexact_logic_abi.rlib --extern exact_data_seam=$CARGO_TARGET_DIR/debug/build/exact-data-seam/0a8c4da93d0ee590/out/libexact_data_seam-0a8c4da93d0ee590.rlib --extern exact_plan=$CARGO_TARGET_DIR/debug/build/exact-plan/ec929e6a6e44dac3/out/libexact_plan-ec929e6a6e44dac3.rlib --crate-name exact_logic_abi --crate-type=rlib -Cmetadata=k_logic",
+      0
+    ],
+    [
+      "rustc --edition=2021 -O -L $WORK/deps module.rs -o $WORK/module --extern exact_logic_abi=$WORK/libexact_logic_abi.rlib --extern exact_data_seam=$CARGO_TARGET_DIR/debug/build/exact-data-seam/0a8c4da93d0ee590/out/libexact_data_seam-0a8c4da93d0ee590.rlib --extern sha2=$CARGO_TARGET_DIR/debug/build/sha2/d1c3cdc91c41cbae/out/libsha2-d1c3cdc91c41cbae.rlib --extern serde_json=$CARGO_TARGET_DIR/debug/build/serde_json/c16ebf0f847f89ac/out/libserde_json-c16ebf0f847f89ac.rlib -C link-arg=$WORK/app.o -C link-arg=state.o",
+      0
+    ],
+    [
+      "./module",
+      0
+    ],
+    [
+      "rustc --edition=2021 -O -L $WORK/deps adapter.rs -o $WORK/suite --extern exact_logic_abi=$WORK/libexact_logic_abi.rlib --extern exact_data_seam=$CARGO_TARGET_DIR/debug/build/exact-data-seam/0a8c4da93d0ee590/out/libexact_data_seam-0a8c4da93d0ee590.rlib --extern sha2=$CARGO_TARGET_DIR/debug/build/sha2/d1c3cdc91c41cbae/out/libsha2-d1c3cdc91c41cbae.rlib --extern serde_json=$CARGO_TARGET_DIR/debug/build/serde_json/c16ebf0f847f89ac/out/libserde_json-c16ebf0f847f89ac.rlib -C link-arg=$WORK/app.o --test -C link-arg=state.o",
+      0
+    ],
+    [
+      "./suite",
+      0
+    ],
+    [
+      "$LASER test replay.lsrk",
+      0
+    ],
+    [
+      "$LASER build replay.lsrk --release --lean --target=wasm32 --wasm-ld-arg -z,stack-size=1048576 -o app.wasm",
+      0
+    ],
+    [
+      "node $APP/oracle/wasm.js",
+      0
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
+    ]
+  ],
+  "rung3": {
+    "dependents": 0,
+    "status": "open",
+    "adapter": 5
+  },
+  "rust_tests": 5,
+  "rung1": {
+    "approved": 169,
+    "sites": 262,
+    "residual": 93
+  },
+  "vectors_sha256": "3fdc78ae253333a040b232eeb96f5b7691d512f11d82a2a505a0601a2548466a",
+  "integrated_lean": "896/1070",
+  "export_requests": 10,
+  "session_bytes": 115315,
+  "session_sha256": "d2815632a3296b42052420c3900f38ce0dc6fa25629e524d6f85516a7bcd1ef7",
+  "rung2": {
+    "native_sanitized_pilot": 36,
+    "wasm": 36,
+    "refused": [
+      "w.seed=1076",
+      "w.seed=951",
+      "w.seed=669",
+      "w.draws+=1",
+      "1013904223",
+      "dst[start]-32",
+      "count=1+count*11",
+      "i%10",
+      "count: 5",
+      "fields: 1, id: i",
+      "or w.full: return -1",
+      "argc!=0",
+      "kind==0: return -2",
+      "count>24",
+      "count>14",
+      "count>200",
+      "count>40",
+      "dst.len-p<9",
+      "s: DUO_ORDER_3",
+      "s: DUO_ORDER_1",
+      "s: DUO_ORDER_4",
+      "if base_validate(s)!=as_u64(s.len): return -5",
+      "expected no arguments",
+      "factor: 1664525"
+    ]
+  }
+}

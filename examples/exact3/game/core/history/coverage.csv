@@ -1,0 +1,7 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+game/core/examples/physics_baseline.rs,18,example,complete,3,history/physics.lsrk,Entire closed Scene run and canonical hash. 26 native adapter calls and 26 Wasm ABI calls.
+game/core/src/checkpoints.rs,292,src,partial,3,history/control.lsrk history/checkpoints.lsrk,K directs open and restore phases including capability order and retirement. Restore gates and budget integrated. Root retention at rung 2. Rust supplies live payloads.
+game/core/src/sim.rs,868,src,partial,3,history/control.lsrk history/sim.lsrk history/delivery.lsrk,K schedules setup tick edit and rebuild. Pause backlog and clock publication plus confirmation frame delivery and poison gates integrated. Outbox at rung 2. Rust runs game and world callbacks.
+game/core/src/sim/types.rs,181,src,partial,3,history/types.lsrk history/vendor/game/data/wire.lsrk,Lifetime stamps and typed refusal diagnostics integrated. Identity bytes at rung 2. Rust supplies content detail and provider metadata and derives.
+game/core/tests/edges.rs,1017,test,partial,2,history/oracle/edges.lsrk history/oracle/edges.txt,Signed emission and Uneven refusal. Rust supplies original save loading and other fixture games.
+game/core/tests/poison.rs,628,test,partial,2,history/oracle/interruptions.lsrk history/oracle/vectors.txt,Brittle and Dialed interruption projections. Rust owns real unwinding and interrupted presentation.

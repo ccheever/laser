@@ -1,0 +1,236 @@
+"""Install forwarding bodies only in the private build tree."""
+import os, shutil, re
+from pathlib import Path as P
+
+def replace(text, start, end, replacement):
+    i=text.index(start)
+    j=text.index(end,i)
+    return text[:i]+replacement+text[j:]
+
+def overlay(root,work):
+    stage=work/'overlay'
+    game=stage/'game'
+    # Keep relative fixture imports and every original test, including cfg tests.
+    shutil.copytree(root/'game',game,symlinks=True,ignore=shutil.ignore_patterns('target','.git'))
+    for dep in root.iterdir():
+        if dep.name not in ('game','.git','target'):
+            (stage/dep.name).symlink_to(dep.resolve(),target_is_directory=dep.is_dir())
+    native=game/'native'
+    src=native/'src'
+    # Embed generated bindings in a separate dependency. The consumer forbids unsafe.
+    shim=game/'gn'
+    shim.mkdir()
+    (shim/'Cargo.toml').write_text('[package]\nname="gn"\nversion="0.0.0"\nedition="2021"\n[lib]\npath="lib.rs"\n')
+    bindings=(work/'abi/native.rs').read_text()
+    def probe(m):
+        return m[0]+"""
+    std::thread_local!{static SEEN:std::cell::Cell<bool>=const{std::cell::Cell::new(false)};}
+    SEEN.with(|seen| if !seen.replace(true){
+        if let Some(dir)=std::env::var_os("GN_TRACE"){
+            use std::io::Write;
+            let who=std::thread::current();
+            let row=format!("{}\\n",who.name().unwrap_or("<unnamed>"));
+            let mut log=std::fs::OpenOptions::new().append(true).create(true)
+                .open(std::path::Path::new(&dir).join("%s")).unwrap();
+            log.write_all(row.as_bytes()).unwrap();
+        }
+    });
+""" % m[1]
+    traced,n=re.subn(r'(?m)^pub fn (gn_\w+)\([^{}]+\{',probe,bindings)
+    assert n>10
+    (shim/'lib.rs').write_text(traced)
+    (shim/'build.rs').write_text('fn main(){println!("cargo:rerun-if-env-changed=GN_LIB");println!("cargo:rustc-link-search=native={}", std::env::var("GN_LIB").unwrap());println!("cargo:rustc-link-lib=static=gn");}\n')
+    os.environ['GN_LIB']=str(work)
+    with (native/'Cargo.toml').open('a') as f: f.write('\n[dependencies.gn]\npath="../gn"\n')
+    lock=game/'Cargo.lock'
+    s=lock.read_text()
+    i=s.index('dependencies = [',s.index('name = "exact-game-native"'))+len('dependencies = [')
+    s=s[:i]+'\n "gn",'+s[i:]+'\n[[package]]\nname = "gn"\nversion = "0.0.0"\n'
+    lock.write_text(s)
+    held=src/'held.rs'
+    adapter=P('oracle/adapter/held.rs').read_text()
+    s=replace(held.read_text(),'pub(crate) fn envelope(', 'fn hash(',adapter.split('pub fn frame_metrics')[0])
+    s=replace(s,'pub fn frame_metrics(', 'pub fn write(',adapter[adapter.index('pub fn frame_metrics'):])
+    held.write_text(s)
+    install(src)
+    return game
+
+def install(src):
+    def body(file,start,end,implementation):
+        path=src/file
+        path.write_text(replace(path.read_text(),start,end,implementation+'\n'))
+    body('world.rs','const NANOS_PER_SECOND:', '/// The one view',P('oracle/adapter/pacing.rs').read_text())
+    body('window.rs','    let refresh = refresh.filter', '\n}', '''    match gn::gn_side_period(refresh.unwrap_or_default()).unwrap() {
+        0 => None, n => Some(Duration::from_nanos(n))
+    }''')
+    body('metal.rs','    last.is_none_or(|at| now.', '\n}', '''    gn::gn_metal_restart(last.is_some(),now.saturating_duration_since(last.unwrap_or(now)).as_secs()).unwrap()''')
+    body('durable.rs','    fn stopped(', '    fn record(', '')
+    body('durable.rs','    pub(crate) fn replace(', '\n}', P('oracle/adapter/writer.rs').read_text())
+    body('durable.rs','    match error.raw_os_error() {','\n}', '''    match gn::gn_os_error(error.raw_os_error().unwrap_or(0)).unwrap() {
+        2 => Refusal::Quota{size}, _=>Refusal::Unavailable,
+    }''')
+    body('lib.rs','    pub fn parse(', '    /// Whether the run',P('oracle/adapter/command.rs').read_text())
+    with (src/'lib.rs').open('a') as p:
+        p.write(P('oracle/adapter/seeds.rs').read_text())
+    names=P('oracle/adapter/names.rs').read_text()
+    path,other=names.split('pub fn default_store')
+    start,reload=other.split('fn encode_hex')
+    body('durable.rs','fn file_name(', 'fn create_durable(',path)
+    body('start.rs','pub fn default_store(', '/// A session with no world','pub fn default_store'+start)
+    body('start.rs','let coded = error.as_bytes()', 'let reason =', 'let coded = gn::gn_start_coded(error.as_bytes()).unwrap();')
+    body('reload.rs','fn encode_hex(', '/// Extracts a string','fn encode_hex'+reload)
+    body('reload.rs','if line.len() > MAX_LINE_BYTES {','            let _ = writeln!', 'if !gn::gn_reload_limit(line.len() as u64).unwrap() {')
+    body('window/pointer.rs','    pub fn take(window: W)', '#[cfg(test)]',P('oracle/adapter/pointer.rs').read_text())
+    body('window.rs','        let before = self.state.2;', '        #[cfg(all(test, debug_assertions))]', '''        let mut dst=[0;2];
+        let send=gn::gn_button(self.state.2,self.contact,button as u32,down,captured,&mut dst).unwrap();
+        self.state.2=dst[0];
+        self.contact=dst[1]!=0;
+        match send {
+            0=>return,
+            1=>{},
+            2=>self.forward(Event::Pointer(at,Phase::Down)),
+            3=>self.forward(Event::Pointer(at,Phase::Up)),
+            _=>unreachable!(),
+        }''')
+    body('world.rs','    fn observe(', '    /// Runs turns',P('oracle/adapter/turn.rs').read_text())
+    body('display.rs','    let bgra = format ==','\n}', '''    let bgra=format==exact_gpu_device::Format::Bgra8Unorm;
+    let at=match gn::gn_display_same(target,window,bgra).unwrap(){
+        0=>return Ok(()),
+        u32::MAX=>None,
+        n=>Some(n-1)
+    };
+    Err(format!("the window's texture is not the picture ({} bytes against {}; first differing pixel {at:?}); fix: the blit",window.len(),target.len()))''')
+    body('display.rs','            committed && (got[0]', '\n        };', '''            match gn::gn_display_poll(committed,reads,got[0].is_some(),armed,got[1].is_some()).unwrap(){
+                0=>false,1=>true,2=>!shown(d),_=>unreachable!()
+            }''')
+    body('display.rs','        match self.device.restore(physical)', '\n    }', '''        let restored=self.device.restore(physical);
+        match gn::gn_recover(tries,gives_up,restored.is_ok()).unwrap() {
+            0=>{self.lost=(false,false,0);Ok(Shown::Lost(self.device.generation()))}
+            4=>Err(format!("the device was not recovered: {}; fix: restart the game",restored.unwrap_err())),
+            next=>{
+                eprintln!("the device was not recovered ({}); it is tried again",restored.unwrap_err());
+                self.lost=(true,true,next);
+                Ok(Shown::Again)
+            }
+        }''')
+    body('vulkan/screen.rs','        if loss.replacements >= 3','\n    }','''        let elapsed=|at|u64::try_from(now.duration_since(at).as_nanos()).unwrap_or(u64::MAX);
+        match gn::gn_vulkan_due(loss.replacements.into(),elapsed(loss.since),elapsed(loss.last_try)).unwrap(){
+            2=>Err(SURFACE_LOSS.into()),n=>Ok(n==1)
+        }''')
+    body('lib.rs','        !self.held || self.window', '\n    }', '''        gn::gn_displays(self.held,self.window,self.screenshot.is_some(),self.report.is_some()).unwrap()''')
+    body('chosen.rs','    if !bundle {','        let line = format!', '''    if gn::gn_choice(bundle,false,false).unwrap()==0 {''')
+    body('chosen.rs','    match native() {','\n}', '''    let result=native();
+    match gn::gn_choice(bundle,true,result.is_ok()).unwrap(){
+        2=>{
+            let (screen,made)=result.unwrap();
+            (Some(made),format!("the host runs on the {NAME} screen ({screen})"))
+        }
+        3=>(None,stay(result.err().unwrap())),
+        _=>unreachable!(),
+    }''')
+    body('window/both.rs','        match (&mut $both.native', '\n    };', '''        match gn::gn_target($both.native.is_some(),$both.wgpu.is_some()).unwrap() {
+            1=>{let $app=$both.native.as_mut().unwrap(); $given},
+            2=>{let $app=$both.wgpu.as_mut().unwrap(); $given},
+            _=>{}
+        }''')
+    body('shelf.rs','    let mut content', '/// A host that hands',P('oracle/adapter/shelf.rs').read_text())
+    body('shelf.rs','        for p in rows.chunks_exact_mut', '        exact_game_2d::write_rows','        gn::gn_premultiply(&mut rows).unwrap();')
+    body('held.rs','fn line(words:', 'const KEPT:',P('oracle/adapter/script.rs').read_text())
+    body('durable.rs','        #[cfg(debug_assertions)]\n        let unresolved','    pub fn directory(',P('oracle/adapter/store.rs').read_text())
+    body('durable.rs','        exact_game_durable::valid_name(name)?;', '\n    }','''        let (skip,fail)=self.faults();
+        let dir=&self.dir;
+        Self::blob(&self.dir,&self.lock,skip,fail,1,name,bytes,||self.writer.replace(&dir.join(file_name(name)),bytes,through),||{}).map(|_|())''')
+    body('durable.rs','        exact_game_durable::valid_name(name)?;', '\n    }','''        Self::blob(&self.dir,&self.lock,false,false,2,name,&[],||unreachable!(),||{})''')
+    body('durable.rs','        exact_game_durable::valid_name(name)?;', '\n    }','''        let (skip,fail)=self.faults();
+        Self::blob(&self.dir,&self.lock,skip,fail,3,name,&[],||unreachable!(),||self.writer.record(Step::DirectoryFlush)).map(|_|())''')
+    body('durable.rs','        names.sort_unstable();','\n    }','''        let mut slots=vec![0;names.len()*65];
+        for (slot,name) in slots.chunks_exact_mut(65).zip(&names){
+            slot[0]=name.len()as u8;
+            slot[1..1+name.len()].copy_from_slice(name.as_bytes());
+        }
+        let mut order=vec![0;names.len()];
+        assert!(gn::gn_store_order(&slots,&mut order).unwrap());
+        Ok(order.into_iter().map(|i|std::mem::take(&mut names[i as usize])).collect())''')
+    body('durable.rs','fn create_durable(', 'fn refused(','''fn gn_failure(status:u32,size:usize)->Refusal{
+    match status {101=>Refusal::Unavailable,102=>Refusal::Quota{size},103=>Refusal::Fault,104=>Refusal::Name,_=>unreachable!()}
+}
+''')
+    from .examples import install_examples
+    install_examples(src.parent/'examples')
+    body('metal.rs','    fn prepare(', '\n}\n\nfn presents_window',P('oracle/adapter/prepare.rs').read_text())
+    body('metal.rs','    match gpu {\n        Ok((true, _))', '\n}', '''    match gn::gn_metal_admit(gpu.is_ok(),gpu.as_ref().is_ok_and(|(apple,_)|*apple)).unwrap(){
+        0=>None,
+        1=>Some(format!("this Mac's GPU ({}) is not Apple's, and the Metal executor is admitted on Apple GPUs",gpu.as_ref().unwrap().1)),
+        _=>Some(format!("the Metal executor refuses this system ({})",gpu.as_ref().unwrap_err())),
+    }''')
+    body('vulkan.rs','    let measured = driver.is_some_and','    let driver = driver.map_or_else', '''    let encode=|r:PopulationRow,d:DriverId|[r.0,r.1,r.2.as_raw() as u32,d.as_raw() as u32];
+    let population=system.population().iter().flat_map(|&(r,d)|encode(r,d)).collect::<Vec<_>>();
+    let candidate=driver.map(|d|encode(row,d)).unwrap_or_default();
+    let measured=gn::gn_vulkan_measured(driver.is_some(),&candidate,&population).unwrap();''')
+    body('start.rs','        let mut session = sized(seed);','\n}\n\n/// The default application-data',P('oracle/adapter/restore.rs').read_text())
+    body('world.rs','    pub fn apply(&mut self, event:', '    /// Starts a live window',P('oracle/adapter/apply.rs').read_text())
+    body('world.rs','        if !self.takes {','                match event {','''        let epoch=if let Event::Captured(epoch,_)=&event {Some(*epoch)}else{None};
+        if !gn::gn_admit(self.takes,epoch.is_some(),epoch.unwrap_or(0),self.session.device_epoch()).unwrap(){
+            return Ok(())
+        }
+        let device=match event {
+            Event::Captured(_,event)=>{''')
+    body('world.rs','                let paced = !by_ticks', '                let until = [until', '''                let paced=!by_ticks && self.display.paced();
+                let now=time.now();
+                let (tag,delay)=match next{
+                    Next::Stop=>(0,Duration::ZERO),Next::Wait=>(1,Duration::ZERO),
+                    Next::Frame=>(2,Duration::ZERO),Next::Sleep(wait)=>(3,wait)
+                };
+                let until=match gn::gn_wait(tag,by_ticks,paced,unpaced).unwrap(){
+                    0=>return Ok(false),
+                    1=>None,
+                    2=>Some(now),
+                    3=>{timer=Some(next_deadline(timer,now,period));timer}
+                    4=>Some(now.saturating_add(delay)),
+                    _=>unreachable!()
+                };''')
+    body('world.rs','                let hidden = |on:', '                while std::mem::take(&mut acquires)', '''                let mut acquires=gn::gn_acquire(false,false,false,next==Next::Wait,
+                    self.session.nudged(),self.on.owed,self.on.closed,self.on.covered,self.on.minimised,
+                    self.is(Seed::WaitsAfterEncode),by_ticks).unwrap();''')
+    body('world.rs','                    acquires =\n', '                }\n                let frames', '''                    acquires=gn::gn_acquire(true,self.on.size.is_some(),stale,false,false,false,
+                        self.on.closed,self.on.covered,self.on.minimised,false,false).unwrap();''')
+    body('window.rs','    held || refused','\n}', '    gn::gn_stop_ends(held,refused).unwrap()')
+    body('lib.rs','    #[cfg(debug_assertions)]\n    if command.reload_stdio', '\n}', '''    #[cfg(debug_assertions)]let reload=command.reload_stdio;
+    #[cfg(not(debug_assertions))]let reload=false;
+    match gn::gn_launch(cfg!(debug_assertions),reload,command.held,command.window,command.offscreen).unwrap(){
+        #[cfg(debug_assertions)]
+        1=>reload::run_stdio::<E,G>(&options,&command),
+        2=>held::run_with::<E,G>(&options,&command)
+            .and_then(|(mut world,drawn)|held::write(&command,&mut world,&drawn))
+            .map(|out|print!("{out}")),
+        3=>offscreen::<E,G>(options,command,started),
+        4=>window::main_with_overlay::<E,G>(options,command,started,overlay),
+        _=>unreachable!()
+    }''')
+    quote_arg='''(text:&str)->String{
+    let size=gn::gn_quote(text.as_bytes(),&mut []).unwrap();
+    let mut buf=vec![0;size as usize];
+    assert_eq!(gn::gn_quote(text.as_bytes(),&mut buf).unwrap(),size);
+    String::from_utf8(buf).unwrap()
+}
+'''
+    body('held.rs','fn json_escape(', 'fn json_f32(', 'fn json_escape'+quote_arg)
+    body('reload.rs','fn escape_json(', 'fn encode_hex(', 'fn escape_json'+quote_arg)
+    body('reload.rs','fn json_str(', 'fn parse_held_list(',P('oracle/adapter/reload.rs').read_text())
+    path=src/'reload.rs'
+    s=path.read_text()
+    s=s.replace('let reply: Result<String, String> = (|| match op.as_str() {','''let action=gn::gn_reload_op(op.as_bytes(),held,session.is_staged()).unwrap();
+        let reply: Result<String, String> = (|| match action {
+            12=>Err("cannot step while held or staged".into()),
+            13=>Err("cannot enqueue live input while held or staged".into()),''')
+    for i,key in enumerate('warm start hold carry adopt draw show resume step input forked'.split(),1):
+        s=s.replace(f'"{key}" => {{',f'{i} => {{')
+    s=s.replace('"end" => {','14 => {').replace('other => Err(format!("unknown O14 op: {other}"))','_ => Err(format!("unknown O14 op: {op}"))')
+    s=re.sub('                if held \\|\\| session.is_staged\\(\\) \\{\\n                    Err[^\\n]+\\n                \\} else \\{','                {',s)
+    s=re.sub('                held = (true|false);','                held = gn::gn_reload_hold(action).unwrap();',s)
+    assert 'if held ||' not in s
+    path.write_text(s)
+    if 'pub fn gn_capture(' in (src.parents[1]/'gn/lib.rs').read_text():
+        body('held.rs','        // Two u32 spans can fill', '\n    }',P('oracle/adapter/work.rs').read_text())
+        body('held.rs','        while time.now() < deadline', '        Err("the frame was not shown',P('oracle/adapter/capture.rs').read_text())
+        body('held.rs','        loop {\n            while let Some((at, line))', '\n    };\n    let mut frames = vec![];',P('oracle/adapter/capture_loop.rs').read_text())

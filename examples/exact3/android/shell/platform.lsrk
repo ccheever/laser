@@ -1,0 +1,85 @@
+from "number.lsrk" import base_digits
+
+// Initial thermal read. 0 done, 1 read, 2 check callback revision,
+// 3 publish, 4 read failure, 5 publish refusal, 6 retry limit, 7 recheck close and revision.
+// Phase 0 checks the weak owner's liveness and close state. Phase 1
+// receives the query, phase 2 the listener snapshot, phase 3 the post.
+@export_abi
+pub fn ash_thermal(phase, attempt: u32, closed: bool, status: i32, changed, supplied, accepted: bool) -> u32:
+	if phase==0:
+		if attempt>=4: return 6
+		if closed: return 0
+		return 1
+	if phase==1:
+		if status<0: return 2
+		return 3
+	if changed:
+		if attempt>=3: return 6
+		return 7
+	if phase==2:
+		if supplied: return 0
+		return 4
+	if accepted: return 0
+	return 5
+
+// Word 0 is the next delay, word 1 the delay to sleep now.
+// 0 release context then manager, 1 diagnose then sleep, 2 sleep.
+@export_abi
+pub fn ash_unregister(edit q: Slice[u32], code, absent: i32) -> u32:
+	if code==0 or code==absent: return 0
+	var request: u32=2
+	if q[0]==0:
+		request=1
+		q[0]=10
+	q[1]=q[0]
+	if q[0]>=500: q[0]=1000
+	else: q[0]=2*q[0]
+	return request
+
+// Host sends a completion after each request. 1 probe socket, 2 send
+// nonblocking without SIGPIPE, 3 probe pipe, 4 duplicate, 5 verify pipe,
+// 6 read access flags, 7 reopen nonblocking, 8 drop duplicate,
+// 9 write once, 10 close writer. Never retry on the holder thread.
+@export_abi
+pub fn ash_diagnostic(edit state: Slice[u32], ok: bool) -> u32:
+	let op=state[0]
+	var next: u32=0
+	if op==0: next=1
+	if op==1:
+		next=3
+		if ok: next=2
+	if op==3 and ok: next=4
+	if op==4 and ok: next=5
+	if op==5 or op==6:
+		next=8
+		if ok: next=op+1
+	if op==7:
+		if ok: state[1]=1
+		next=8
+	if op==8 and state[1]==1: next=9
+	if op==9: next=10
+	if op==10: state[1]=0
+	state[0]=next
+	return next
+
+fn ash_line(prefix: Slice[u8], bits: u64, signed: bool, edit dest: Slice[u8]) -> u32:
+	facets fuel
+	var digits: FixedArray[u8, 20]=fixed_new()
+	let count=base_digits(bits: bits, is_signed: signed, edit dst: digits.as_mut_slice())
+	if count<0: return 0
+	let n=as_u32(count)
+	let size=prefix.len+n+1
+	if dest.len<size: return 0
+	for i in 0..<prefix.len:
+		dest[i]=prefix[i]
+	for i in 0..<n:
+		dest[prefix.len+i]=digits[i]
+	dest[size-1]=10
+	return size
+
+@export_abi
+pub fn ash_message(thermal: bool, bits: u64, edit dest: Slice[u8]) -> u32:
+	facets fuel
+	if thermal:
+		return ash_line(prefix: b"Unregister the Android thermal listener: ", bits: bits, signed: true, edit dest: dest)
+	return ash_line(prefix: b"Android surfaceDestroyed timed out for window ", bits: bits, signed: false, edit dest: dest)

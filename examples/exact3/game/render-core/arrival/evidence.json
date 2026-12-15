@@ -1,0 +1,270 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "source_sha256": "ce6e14dced796e1b4e5748073fc81124d46ca44c7c2ab2a7af740d264912c245",
+  "commands": [
+    {
+      "command": "$LASER verify unit.lsrk --lean --json --target=native64",
+      "exit": 0
+    },
+    {
+      "command": "$LASER verify unit.lsrk --lean --json --target=wasm32",
+      "exit": 0
+    },
+    {
+      "command": "cargo build --message-format=json --offline --locked --release -p exact-game-render-core",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 -O -C overflow-checks=yes",
+      "exit": 0
+    },
+    {
+      "command": "./reference",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test tests.lsrk",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "rustc --version",
+      "exit": 0
+    }
+  ],
+  "rungs": {
+    "1": {
+      "native64": {
+        "verified_fns": 10,
+        "lean_total_sites": 152,
+        "lean_approved_sites": 67,
+        "residual_sites": 85
+      },
+      "wasm32": {
+        "verified_fns": 10,
+        "lean_total_sites": 152,
+        "lean_approved_sites": 67,
+        "residual_sites": 85
+      }
+    },
+    "2": {
+      "cases": {
+        "matches": 128,
+        "publish": 128,
+        "drain": 128,
+        "capacity": 144
+      },
+      "native_arms": 3,
+      "tests": 8,
+      "wasm": 8,
+      "refused": [
+        "shelf",
+        "owner",
+        "pending",
+        "last",
+        "retain",
+        "short",
+        "drain",
+        "next",
+        "capacity",
+        "vertices",
+        "bytes",
+        "payload",
+        "epoch",
+        "external"
+      ]
+    },
+    "3": {
+      "archive_sha256": "512d3926343ec845eb658923b78f33ebc36a8e21ffceedc546f8009600444695",
+      "programs": 38,
+      "packages": {
+        "exact_game_render_core": {
+          "passed": 500,
+          "ignored": 8
+        },
+        "exact_game_2d": {
+          "passed": 236,
+          "ignored": 2
+        }
+      },
+      "exact_game_post_selected": 1,
+      "cases": {
+        "arrival::tests": [
+          "cancellation_keeps_the_other_shelf",
+          "registration_and_cancellation_visit_only_the_named_scope",
+          "seeded_scope_scan_is_refused"
+        ],
+        "shelf_waits": [
+          "removal_sync_cannot_recreate_a_retired_views_wait",
+          "two_shelves_in_one_producer_and_scope_do_not_coalesce"
+        ],
+        "shelf_ready::model": [
+          "a_new_view_resolves_a_shelf_completed_after_retirement",
+          "idle::an_empty_arrival_list_costs_one_check_at_two_and_sixteen_producers",
+          "idle::seeded_idle_producer_scan_is_refused",
+          "mixed_sprite_and_particle_waits_dispatch_once_per_scope",
+          "moved_and_edited_emitters_match_arrivals_before_the_first_event",
+          "readiness_leaves_no_placeholder_and_visits_no_sprite_or_tile_wait",
+          "retired_particle_view_is_not_visited_at_readiness",
+          "seeded_dispatch_only_resolution_is_refused_by_state_invariant",
+          "seeded_missing_wait_after_retirement_is_refused_by_state_invariant",
+          "seeded_own_picture_notification_is_refused_by_placeholder_law",
+          "seeded_removed_wake_is_refused_by_arrival_order_alone",
+          "seeded_retained_wait_is_refused_by_empty_list_law",
+          "seeded_wait_time_order_is_refused_by_arrival_order_alone",
+          "seeded_wait_time_pose_is_refused_by_arrival_order_alone",
+          "seeded_world_reread_is_refused_by_waiting_producer_law",
+          "view_only_and_shared_views_keep_the_arrival_order_law",
+          "every_shelf_word_through_two_events_has_the_same_arrived_frame"
+        ],
+        "shelf_ready::pictures": [
+          "arrival_law_refuses_a_record_recreated_with_identity_pose_or_stale_order",
+          "arrival_law_refuses_own_write_retained_wait_and_world_reread",
+          "constructors::each_constructor_check_refuses_a_waiting_seed",
+          "constructors::kept_sprites_require_a_ready_shelf",
+          "constructors::sprites_require_a_ready_shelf",
+          "constructors::tiles_require_a_ready_shelf",
+          "late_sprite_pixels_keep_the_middle_order_and_nonidentity_pose",
+          "pending_draws_keep_their_pose_order_and_payload_slot_before_arrival",
+          "readiness_visits_only_eight_and_sixty_four_pending_payloads",
+          "seeded_readiness_scan_is_refused_by_the_pending_work_bound",
+          "sprite_and_kept_tile_resolve_when_another_picture_completes_the_shelf",
+          "sprite_and_tile_arrival_law_through_two_events"
+        ],
+        "shelf_ready::pictures::constructors": [
+          "each_constructor_check_refuses_a_waiting_seed",
+          "kept_sprites_require_a_ready_shelf",
+          "sprites_require_a_ready_shelf",
+          "tiles_require_a_ready_shelf"
+        ],
+        "shelf_ignored": [
+          "model::every_shelf_word_through_six_events_has_the_same_arrived_frame",
+          "pictures::sprite_and_tile_arrival_law_through_four_events"
+        ]
+      },
+      "command": "./check.sh at render-core root"
+    }
+  }
+}

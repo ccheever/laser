@@ -6,7 +6,7 @@ read_order	if sets!=0: return index|15	if sets!=0: return index|14
 slot_order	slot+1!=reads	slot!=reads
 field_order	i: j-1)>=op_field	i: j-1)>op_field
 encoding	if data[p+1]>1: return 4	if data[p+1]>2: return 4
-utf8	if c<194 or c>244	if c<194 or c>239
+utf8	lead<194 or lead>244	lead<194 or lead>239
 fields	buf[p+4]=as_u8(n)	buf[p+4]=as_u8(n+1)
 checked	cache[0]=count	cache[0]=0
 literal	buf[p+3+i]=text[i]	buf[p+3+i]=0
@@ -28,10 +28,38 @@ approval	ev[10]=3	ev[10]=1
 row_budget	ev[10]=5	ev[10]=6
 field_budget	ev[10]=6	ev[10]=5
 catalog	entries[x]=catalog[p]	entries[x]=0
-hex	return x-55	return x-54
+hex	return y-87	return y-86
 sha256	k[0]=0x428a2f98	k[0]=0x428a2f99
 before_value	ev[proposal+1]	ev[proposal]
 capacity	width>buf.len-p	width>=buf.len-p
 key_request	ev[15]=22	ev[15]=23
 field_request	ev[17]=as_u64(field)	ev[17]=0
 view	view[x+4]=as_u64(p+5)	view[x+4]=as_u64(p+4)
+a01_count	count>OP_MAX_INSTRUCTIONS	count>=OP_MAX_INSTRUCTIONS
+a05_e0	lead==224 and b<160	lead==224 and b<159
+a09_group	ev[r]==ev[x] and ev[r+1]==ev[x+1]	ev[r+1]==ev[x+1]
+a10_hex	let y=x|32	if x==71: return 0\n\tlet y=x|32
+a11_text	for i in 0..<n:\n\t\tif data[as_u32(a.bits)+i]	for i in 1..<n:\n\t\tif data[as_u32(a.bits)+i]
+a15_bool	v.bits<=1	v.bits<=2
+a16_stored	if ev[0]==2 or ev[0]==5: let code	if ev[0]==2: let code
+a17_count	what: 2, found: count+1, bound:	what: 2, found: count, bound:
+a02_operand	if data[pos+1]<=1: want=stack[sp]	if data[pos+1]<=1: want=stack[sp+1]
+a03_field	if tag==OP_TAG_KEY or tag==OP_TAG_FIELD:	if tag==OP_TAG_KEY:
+a04_order	for j in 1..<take:	for j in 2..<take:
+a06_sha	let t=h+%r+%ch	let t=h+r+%ch
+a07_rows	if ev[4]>policy[4]:	if ev[4]>=policy[4]:
+a08_allow	for j in 7..<policy.len:	for j in 8..<policy.len:
+a12_ceiling	if mode==4 and fp[0]!=0:	if mode==4:
+a13_effect	if ev[0]<2: entries[x+6]=ev[14]	if ev[0]==0: entries[x+6]=ev[14]
+a14_lookup	if rows[p]==ev[r] and rows[p+1]==ev[r+1]:	if rows[p+1]==ev[r+1]:
+a18_arity	if take>OP_MAX_KEY_ARITY:	if take>=OP_MAX_KEY_ARITY:
+a19_bytes	bits: top.bits>>32	bits: top.bits&4294967295
+a20_drift	if ev[10]!=0:\n\t\tev[4]=0	if ev[10]!=0 and ev[10]!=3:\n\t\tev[4]=0
+diff_request	result[1]=field	result[1]=0
+diff_value	result[5]=ev[proposal+3]	result[5]=0
+checked_copy	owned[i]=data[i]	owned[i]=0
+probe_limit	progress[1]!=0 and progress[0]<progress[2]	progress[0]<progress[2]
+n1_drift	if mode==4 and ev[10]==0:	if mode==4:
+n2_code	if data[pos+5]>=codes: return index|8\n\t\t\ttake=as_u32(data[pos+3])\n\t\t\tif take==0: return index|11	take=as_u32(data[pos+3])\n\t\t\tif take==0: return index|11\n\t\t\tif data[pos+5]>=codes: return index|8
+n3_unique	if fp[base+i]==as_u64(key): return	if false: return
+n4_reply	if old.ty!=0 and not op_valid(data:, v: old):	if false:

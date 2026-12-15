@@ -1,0 +1,197 @@
+// Unix component walk. Skip current-directory and redundant separators.
+// A successful result is the required length. Negative values are refusals.
+@export_abi
+pub fn ast_clean(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(s)!=as_u64(s.len): return -3
+	if s.len>0 and s[0]==47: return -1
+	var i: u32=0
+	var w=AstWriter(n: 0)
+	while i<s.len:
+		if s[i]==47:
+			i+=1
+			continue
+		let start=i
+		while i<s.len and s[i]!=47: i+=1
+		let part=s.tail(start).take(i-start)
+		if ast_eq(a: part,b: b".."): return -1
+		if ast_eq(a: part,b: b"."): continue
+		if w.n!=0: let _=ast_put(edit w:,edit dst:,s: b"/")
+		let _=ast_put(edit w:,edit dst:,s: part)
+	if w.n==0: return -2
+	return as_i64(w.n)
+
+@export_abi
+pub fn ast_component(kind: u32, link: bool) -> u32:
+	if kind==1: return 0
+	if kind!=0: return 2
+	if link: return 3
+	return 1
+
+@export_abi
+pub fn ast_read(link, regular: bool) -> u32:
+	if link: return 1
+	if not regular: return 2
+	return 0
+
+@export_abi
+pub fn ast_write(link, executable: bool) -> u32:
+	if link: return 0
+	if executable: return 493
+	return 420
+
+@export_abi
+pub fn ast_copy(name: Slice[u8], forbid, link, dir, file: bool) -> u32:
+	if forbid and ast_eq(a: name,b: b"_CodeSignature"): return 1
+	if link: return 2
+	if dir: return 3
+	if file: return 4
+	return 0
+
+@export_abi
+pub fn ast_sizes(sizes: Slice[u64]) -> u64:
+	facets fuel
+	var total: u64=0
+	for i in 0..<sizes.len: total+=sizes[i]
+	return total
+
+// A raw Unix path may have non-UTF8 bytes. Each success lends a component
+// [start,end) for one metadata request before the next component is read.
+@export_abi
+pub fn ast_prefix(rel: Slice[u8], pos: u32, link: bool) -> u64:
+	facets fuel
+	if link: return 2
+	if pos==0 and rel.len!=0 and rel[0]==47: return 1
+	var i=pos
+	while i<rel.len:
+		if rel[i]==47:
+			i+=1
+			continue
+		let start=i
+		while i<rel.len and rel[i]!=47: i+=1
+		let part=rel.tail(start).take(i-start)
+		if ast_eq(a: part,b: b"."): continue
+		if ast_eq(a: part,b: b".."): return 1
+		return (as_u64(i)<<32)|as_u64(start)
+	return 0
+
+// Stable bottom-up merge. One directory listing, or all lossy relative
+// names at the end of a size walk. Ties keep the original traversal order.
+@export_abi
+pub fn ast_sort(bytes: Slice[u8], ends: Slice[u32], edit ids: Slice[u32], edit tmp: Slice[u32]) -> bool:
+	facets fuel
+	let n=ids.len
+	if tmp.len<n or ends.len==0 or ends.len-1!=n: return false
+	if ends[0]!=0 or ends[n]!=bytes.len: return false
+	for i in 0..<n:
+		if ends[i]>ends[i+1]: return false
+		ids[i]=i
+	var width: u32=1
+	while width<n:
+		var lo: u32=0
+		while lo<n:
+			var mid=n
+			if width<n-lo: mid=lo+width
+			var hi=n
+			if width<n-mid: hi=mid+width
+			var left=lo
+			var right=mid
+			for i in lo..<hi:
+				var take_left=right==hi
+				if left<mid and right<hi:
+					let a=ids[left]
+					let b=ids[right]
+					take_left=base_compare(a: bytes.tail(ends[a]).take(ends[a+1]-ends[a]),b: bytes.tail(ends[b]).take(ends[b+1]-ends[b]))<=0
+				if take_left:
+					tmp[i]=ids[left]
+					left+=1
+				else:
+					tmp[i]=ids[right]
+					right+=1
+			lo=hi
+		for i in 0..<n: ids[i]=tmp[i]
+		if width>=n-width: break
+		width=width*2
+	return true
+
+// File requests. 0 success, 1 stat, 2 open nofollow, 3 read, 4 mkdir,
+// 5 lstat destination, 6 create, 7 write, 8 chmod. Refusals are 91..94.
+// Mode occupies the upper half of the chmod request.
+@export_abi
+pub fn ast_io(state: u32, write, parent, ok, link, file, exec: bool) -> u64:
+	if state==0:
+		if not write: return 1
+		if parent: return 4
+		return 5
+	if state!=5 and not ok: return 94
+	if state==1:
+		let decision=ast_read(link:,regular: file)
+		if decision!=0: return 90+as_u64(decision)
+		return 2
+	if state==5 and ok and link: return 93
+	if state==7: return (as_u64(ast_write(link: false,executable: exec))<<32)|8
+	if state==3 or state==8: return 0
+	return as_u64(state)+1
+
+// Directory requests. The host retains opaque entries and directory handles.
+// Depth-first traversal, including the order of checks, is driven here.
+// 1 stat root, 2 mkdir, 3 push listing, 4 advance, 5 type, 6 descend,
+// 7 read, 8 stat mode, 9 write, 10 append size, 11 pop listing.
+@export_abi
+pub fn ast_walk(state: u32, copy, forbid, ok, more, link, dir, file: bool, name: Slice[u8], mode: u32) -> u32:
+	if not ok and state!=8: return 94
+	if state==0 or state==6:
+		if copy: return 1
+		return 3
+	if state==1:
+		if link or not dir: return 95
+		return 2
+	if state==2: return 3
+	if state==4:
+		if not more: return 11
+		if copy and forbid and ast_eq(a: name,b: b"_CodeSignature"): return 96
+		return 5
+	if state==5:
+		if link and copy: return 91
+		if link: return 4
+		if dir: return 6
+		if not file: return 4
+		if copy: return 7
+		return 10
+	if state==7: return 8
+	if state==8:
+		if ok and (mode&73)!=0: return 265
+		return 9
+	if state==11 and not more: return 0
+	return 4
+
+@export_abi
+pub fn ast_slashes(edit bytes: Slice[u8]) -> bool:
+	facets fuel
+	for i in 0..<bytes.len:
+		if bytes[i]==92: bytes[i]=47
+	return true
+
+// Error 94 carries the operating system's Display text as an opaque reply.
+@export_abi
+pub fn ast_io_message(code: u32, op,path,why: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var w=AstWriter(n: 0)
+	if code==91: let _=ast_put(edit w:,edit dst:,s: b"symlink refused at \x60")
+	if code==92: let _=ast_put(edit w:,edit dst:,s: b"expected regular file at \x60")
+	if code==93: let _=ast_put(edit w:,edit dst:,s: b"refusing to write through symlink \x60")
+	if code==94:
+		let _=ast_put(edit w:,edit dst:,s: op)
+		let _=ast_put(edit w:,edit dst:,s: b" \x60")
+	if code==95: let _=ast_put(edit w:,edit dst:,s: b"expected real directory at \x60")
+	if code==96: let _=ast_put(edit w:,edit dst:,s: b"prebuilt host template contains forbidden \x60_CodeSignature\x60 at \x60")
+	if code==97: let _=ast_put(edit w:,edit dst:,s: b"unsafe relative component in \x60")
+	if code==98 or code==99: let _=ast_put(edit w:,edit dst:,s: b"path \x60")
+	let _=ast_put(edit w:,edit dst:,s: path)
+	let _=ast_put(edit w:,edit dst:,s: b"\x60")
+	if code==94:
+		let _=ast_put(edit w:,edit dst:,s: b": ")
+		let _=ast_put(edit w:,edit dst:,s: why)
+	if code==98: let _=ast_put(edit w:,edit dst:,s: b" escapes its root directory")
+	if code==99: let _=ast_put(edit w:,edit dst:,s: b" names no file")
+	return as_i64(w.n)

@@ -1,0 +1,4 @@
+file	line	was	became	reason
+buffer.lsrk	128	>	>=	At equality the merged exclusive bound is already the same unsigned value. The extra assignment leaves every byte unchanged.
+buffer.lsrk	199	>	>=	An equal extent writes the existing unsigned extent. No other field or branch uses the comparison.
+geometry.lsrk	4	>	>=	No valid encoding yields 0xffffffff. The all-white sentinel exceeds MAX_OBJECT_ID and encode returns the tagged overflow above 32 bits.

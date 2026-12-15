@@ -1,0 +1,23 @@
+pub fn test_fx_wide_trails() -> bool:
+	var h: FixedArray[u32, 80]=fixed_new()
+	let v=FX_WIDE
+	if v.len==0 or v.len%28!=0: return false
+	if fx_trail_valid(points: 0, spacing: 1.0): return false
+	if fx_trail_valid(points: 1, spacing: 1.0): return false
+	if fx_trail_valid(points: 2, spacing: 0.0): return false
+	if not fx_trail_valid(points: 2, spacing: 1.0): return false
+	if fx_words(life: 4294967296, depth: 0, points: 0, spacing: 0.0)!=0: return false
+	if fx_words(life: 1, depth: 65536, points: 2, spacing: 1.0)!=0: return false
+	for i in 0..<v.len/28:
+		let row=v.tail(i*28)
+		let tick=row.read_u64_le(4)
+		if tick==0:
+			let life=fx_trail_life(f32_from_bits(row.read_u32_le(0)))
+			if not fx_setup(edit h: h.as_mut_slice(), life:, depth: 0, points: 2, spacing: 1.0): return false
+			if not fx_deadline_valid(h.as_slice()) or fx_last_tick(h.as_slice())!=0: return false
+		let a=FxEntry(tick:, source: tick, pose: gm_pose_identity(), density: 65536, flags: 7)
+		if not fx_append(edit h: h.as_mut_slice(), a:): return false
+		if (h[31]!=0)!=(row.read_u32_le(12)!=0): return false
+		if fx_deadline_valid(h.as_slice())!=(row.read_u32_le(16)!=0): return false
+		if fx_last_tick(h.as_slice())!=row.read_u64_le(20): return false
+	return true

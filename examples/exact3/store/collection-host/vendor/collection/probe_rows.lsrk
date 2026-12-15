@@ -1,0 +1,107 @@
+// Probe shape 0 small, 1 large, 2 mixed. Edit tags in declaration order.
+@export_abi
+pub fn col_probe_chunk(shape: u32,pages: bool) -> u32:
+	if shape==0: return 1000
+	if shape==1: return 200
+	if pages: return 480
+	return 350
+
+@export_abi
+pub fn col_probe_size(shape: u32,id: u64) -> u32:
+	if shape==0 or (shape==2 and id%2==0): return 100
+	return 16384
+
+@export_abi
+pub fn col_probe_edit(edit state: Slice[u64],kind: u32,id: u64) -> bool:
+	if state.len<3 or kind>3: return false
+	if kind==0:
+		if state[0]==18446744073709551615: return false
+		state[0]=state[0]+1
+	else if kind<3:
+		if state[1]>=4294967295: return false
+		state[1]=state[1]+1
+		if kind==2:
+			if state[2]==0:
+				state[2]=id%16+1
+			else:
+				state[2]=0
+	return true
+
+@export_abi
+pub fn col_probe_text(id: u64,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let n=base_padded(x: id,hex: false,upper: false,width: 8,at: 0,edit dst:)
+	if n<0: return 0
+	return as_u32(n)
+
+@export_abi
+pub fn col_probe_bytes(id: u64,body,offset: u32,edit dst: Slice[u8]) -> bool:
+	let plain=as_u8(id%251)
+	let group=(body%2)*127
+	for i in 0..<dst.len:
+		var byte=plain
+		if body!=0:
+			let pos=offset+%i
+			let mask=base_rotr32(x: body,n: (pos%4)*8)
+			let pattern=as_u32(id)+%mask+%pos
+			byte=byte^as_u8(group+1+pattern%127)
+		dst[i]=byte
+	return true
+
+@export_abi
+pub fn col_probe_cuts(first,end,rows: u64) -> u32:
+	var code: u32=0
+	if first==0: code=1
+	if end==rows: code=code|2
+	return code
+
+// Every static projection uses the collection API catalog order.
+// The body has the sole apart marker in the second layout.
+const COL_PROBE_DESCRIPTOR: Slice[u8]=b"\x01\x01\x01\x01\x01\x00\x03\x01\x05\x00\x00\x02\x01\x00\x00\x03\x06\x00\x00\x01\x01\x01\x01\x00\x01\x01\x01\x01"
+
+@export_abi
+pub fn col_probe_schema(layout: u32,edit words: Slice[u32]) -> bool:
+	if layout>1 or words.len<28: return false
+	for i in 0..<28: words[i]=as_u32(COL_PROBE_DESCRIPTOR[i])
+	words[18]=layout
+	return true
+
+@export_abi
+pub fn col_probe_demand(first,width: u64,edit header: Slice[u32],edit dst: Slice[u8]) -> u32:
+	if width==0 or width>4294967296 or header.len<3: return 0
+	header[0]=as_u32(COL_PROBE_DESCRIPTOR[1])
+	header[1]=0
+	header[2]=as_u32(width-1)
+	return col_probe_text(id: first,edit dst:)
+
+fn col_probe_label(s: Slice[u8],edit dst: Slice[u8]) -> u32:
+	if not col_copy(edit dst:,at: 0,src: s): return 0
+	return s.len
+
+@export_abi
+pub fn col_probe_name(group,tag: u32,edit dst: Slice[u8]) -> u32:
+	if group==0:
+		if tag==0: return col_probe_label(s: b"inline",edit dst:)
+		if tag==1: return col_probe_label(s: b"apart",edit dst:)
+	if group==1:
+		if tag==0: return col_probe_label(s: b"small",edit dst:)
+		if tag==1: return col_probe_label(s: b"large",edit dst:)
+		if tag==2: return col_probe_label(s: b"mixed",edit dst:)
+	if group==2:
+		if tag==0: return col_probe_label(s: b"field",edit dst:)
+		if tag==1: return col_probe_label(s: b"body",edit dst:)
+		if tag==2: return col_probe_label(s: b"resize",edit dst:)
+		if tag==3: return col_probe_label(s: b"same",edit dst:)
+	if group==3:
+		if tag==0: return col_probe_label(s: b"native",edit dst:)
+		if tag==1: return col_probe_label(s: b"sqlite",edit dst:)
+	return 0
+
+@export_abi
+pub fn col_probe_parse(group: u32,word: Slice[u8]) -> u32:
+	if word.len==0: return CA_NONE
+	for tag in 0..<4:
+		var name: FixedArray[u8,8]=fixed_new()
+		let n=col_probe_name(group:,tag:,edit dst: name.as_mut_slice())
+		if col_eq(a: word,b: name.as_slice().take(n)): return tag
+	return CA_NONE

@@ -1,0 +1,235 @@
+// Geometry words 0..7 are sided+1, part, faults, shift, open/folds,
+// corners, ledge/rim and turns. A tile holds four X and Y lines from 8.
+// A height cell holds four vertices at 8, two patches at 20, four
+// neighbours' patches at 24 and their four ghosts at 32.
+const RG_FACE: u64=0x80000000
+const RG_EDGE: u64=0x40000000
+
+fn rg_corner_id(piece,n: u32) -> u32:
+	if n==0: return 0
+	return 4-n-piece
+
+fn rg_edge_id(piece,n: u32) -> u32:
+	if piece==0 and n<2: return n
+	if piece==1 and n>0: return n+1
+	return 4
+
+fn rg_edge(g: Slice[u64],n: u32) -> bool:
+	let low=n&1
+	let high=(n>>1)&1
+	if n>=8: return rg_fault(bits: g[5],n: n-8)
+	var side=low
+	if n<4: side=side+2
+	if g[0]==3: return side==3 and rg_fault(bits: g[4],n: 3)
+	return rg_fault(bits: g[4],n: side) and rg_fault(bits: g[4],n: 4+high)
+
+fn rg_name(k: u32,x,y: i32) -> u64:
+	return (as_u64(k)<<26)|((as_u64(x)&8191)<<13)|(as_u64(y)&8191)
+
+fn rg_feature(g: Slice[u64],piece,kind,n: u32,edit dst: Slice[u64]) -> u64:
+	var x=rg_x(g[1])
+	var y=rg_y(g[1])
+	if rg_fault(bits: g[2],n: 35):
+		x=0
+		y=0
+	var shown=false
+	var id=RG_FACE
+	if g[0]==2:
+		if piece>1 or n>=3 or (kind==2 and n!=0): return 0
+		if kind==0:
+			let j=rg_corner_id(piece:,n:)
+			if j==1 or j==2: x=x+%1
+			if j>=2: y=y+%1
+			id=rg_name(k: 0,x:,y:)
+			shown=rg_fault(bits: g[5],n: j)
+		if kind==1:
+			let e=rg_edge_id(piece:,n:)
+			var k: u32=0
+			if e==0 or e==2: k=1
+			if e==4: k=2
+			if e==1: y=y+%1
+			if e==2: x=x+%1
+			id=RG_EDGE|rg_name(k:,x:,y:)
+			shown=rg_fault(bits: g[4],n: e)
+		if kind==2: shown=true
+	else:
+		if piece!=0: return 0
+		let bx=n&1
+		let by=(n>>1)&1
+		let bz=n>>2
+		if kind==0:
+			if n>=8: return 0
+			shown=rg_edge(g:,n: by+2*bz) and rg_edge(g:,n: 4+bx+2*bz) and rg_edge(g:,n: 8+bx+2*by)
+			id=rg_name(k: bz,x: x+%as_i32(bx),y: y+%as_i32(by))
+		if kind==1:
+			if n>=12: return 0
+			shown=rg_edge(g:,n:)
+			if n<4: id=RG_EDGE|rg_name(k: by,x:,y: y+%as_i32(bx))
+			if n>=4 and n<8: id=RG_EDGE|rg_name(k: 2+by,x: x+%as_i32(bx),y:)
+			if n>=8: id=RG_EDGE|rg_name(k: 4,x: x+%as_i32(bx),y: y+%as_i32(by))
+		if kind==2:
+			if n>=6: return 0
+			shown=rg_fault(bits: g[4],n:)
+	if not shown: id=RG_FACE
+	dst[0]=(id+g[3])&0xffffffff
+	dst[1]=rg_bit(shown)
+	return 2
+
+fn rg_face(g: Slice[u64],face: u32) -> RgPatch:
+	var line: i64=0
+	if face<2: line=as_i64(rg_x(g[1]))+as_i64(face)
+	if face>=2 and face<4: line=as_i64(rg_y(g[1]))+as_i64(face)-2
+	return rg_tile_patch(face:,line:)
+
+fn rg_segment(g: Slice[u64],face: u32,edit dst: Slice[u64]) -> u64:
+	facets fuel
+	if g[0]==2 or face>=4 or not rg_fault(bits: g[4],n: face): return 0
+	let nx=rg_dx(face)
+	let ny=rg_dy(face)
+	let patch=rg_face(g:,face:)
+	dst[0]=as_u64(face)
+	dst[1]=(RG_FACE+g[3])&0xffffffff
+	dst[2]=patch.kind
+	dst[3]=patch.plane
+	for j in 0..<2:
+		let k=4+j*7
+		let along=2*as_i32(j)-1
+		let x=(3+nx+ny*along)/2
+		let y=(3+ny-nx*along)/2
+		dst[k]=g[8+as_u32(x)]
+		dst[k+1]=g[12+as_u32(y)]
+		let _=rg_feature(g:,piece: 0,kind: 1,n: as_u32(5+x+2*y),edit dst: dst.tail_mut(k+2))
+		let turn=(g[7]>>(as_u32(4)*face+as_u32(2)*j))&3
+		dst[k+4]=rg_bit(turn!=0)
+		var u=x
+		var v=y
+		if turn==1:
+			u=u+ny*along
+			v=v-nx*along
+		if turn==2:
+			u=u-nx
+			v=v-ny
+		if turn==3:
+			u=u+nx
+			v=v+ny
+		dst[k+5]=g[8+as_u32(u)]
+		dst[k+6]=g[12+as_u32(v)]
+	return 18
+
+fn rg_across(g: Slice[u64],piece,n: u32,edit dst: Slice[u64]) -> u64:
+	facets fuel
+	if g[0]!=2 or piece>1 or n>2: return 0
+	let e=rg_edge_id(piece:,n:)
+	var other=1-piece
+	var back=2-2*other
+	var p=g[1]
+	var patch=20+2*other
+	var ghost=8+3*rg_corner_id(piece: other,n: 2-piece)
+	if e!=4:
+		if rg_fault(bits: g[6],n: e): return 0
+		var x=rg_x(p)
+		var y=rg_y(p)
+		other=0
+		if e<2: other=1
+		back=1
+		if e==0: x=x-1
+		if e==1:
+			y=y+1
+			back=2
+		if e==2:
+			x=x+1
+			back=0
+		if e==3: y=y-1
+		p=rg_pair(x:,y:)
+		patch=24+2*e
+		ghost=32+3*e
+	if rg_fault(bits: g[2],n: 36): back=n
+	dst[0]=p
+	dst[1]=as_u64(other)
+	dst[2]=as_u64(back)
+	dst[3]=g[patch]
+	dst[4]=g[patch+1]
+	for j in 0..<3: dst[5+j]=g[ghost+j]
+	return 8
+
+@export_abi
+pub fn rg_supports(g: Slice[u64],face: u32,bottom,descent: f64,held: bool,slop: f64,flags: u64) -> bool:
+	if g[0]==2: return face==0
+	if face>=6 or not rg_fault(bits: g[4],n: face): return false
+	let top=rg_f(g[14])
+	let within=bottom>=top-slop
+	if g[0]==3:
+		if held or rg_fault(bits: flags,n: 16): return within
+		return gt_crosses_top(down: descent<0.0,bottom:,top:)
+	if face<2 and rg_fault(bits: g[6],n: face): return not (held or within)
+	return true
+
+@export_abi
+pub fn rg_moved(a,b: Slice[u64]) -> u32:
+	facets fuel
+	if a.len==0 or b.len==0: return 0
+	if rg_fault(bits: b[2],n: 38): return 2
+	if a[0]!=b[0]: return 0
+	if a[0]==2:
+		for j in 0..<12:
+			if rg_f(a[8+j])!=rg_f(b[8+j]): return 0
+		for j in 0..<4:
+			if a[20+j]!=b[20+j]: return 1
+	else:
+		if a[9]!=b[9] or a[10]!=b[10] or a[13]!=b[13] or a[14]!=b[14]: return 0
+		if a[4]!=b[4]: return 1
+	return 2
+
+@export_abi
+pub fn rg_part(g: Slice[u64],op,piece,n: u32,edit dst: Slice[u64]) -> u64:
+	facets fuel
+	let field=g[0]==2
+	if op==0:
+		dst[0]=1+rg_bit(field)
+		dst[1]=g[0]-1
+		return 2
+	if piece>1 or (not field and piece!=0): return 0
+	if op==1:
+		if field:
+			if n>=3: return 0
+			let at=8+rg_corner_id(piece:,n:)*3
+			for i in 0..<3: dst[i]=g[at+i]
+		else:
+			if n>=8: return 0
+			dst[0]=g[9+(n&1)]
+			dst[1]=g[13+((n>>1)&1)]
+			dst[2]=rg_bits(-f32_to_f64(GT_HALF_DEPTH))
+			if n>=4: dst[2]=rg_bits(f32_to_f64(GT_HALF_DEPTH))
+		return 3
+	if op<=4: return rg_feature(g:,piece:,kind: op-2,n:,edit dst:)
+	if op==5:
+		if field:
+			if n!=0: return 0
+			dst[0]=g[20+piece*2]
+			dst[1]=g[21+piece*2]
+		else:
+			if n>=6 or not rg_fault(bits: g[4],n: n): return 0
+			let patch=rg_face(g:,face: n)
+			dst[0]=patch.kind
+			dst[1]=patch.plane
+		return 2
+	if op==6: return rg_across(g:,piece:,n:,edit dst:)
+	if op==7: return rg_segment(g:,face: n,edit dst:)
+	if field:
+		for i in 0..<3:
+			var lo=g[8+i]
+			var hi=lo
+			for j in 0..<4:
+				let v=g[8+3*j+i]
+				lo=rg_low(a: lo,b: v)
+				hi=rg_high(a: hi,b: v)
+			dst[i]=lo
+			dst[i+3]=hi
+	else:
+		dst[0]=g[9]
+		dst[1]=g[13]
+		dst[2]=rg_bits(-f32_to_f64(GT_HALF_DEPTH))
+		dst[3]=g[10]
+		dst[4]=g[14]
+		dst[5]=rg_bits(f32_to_f64(GT_HALF_DEPTH))
+	return 6

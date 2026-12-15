@@ -1,0 +1,244 @@
+// Gather index. Each slot stores a key handle and the one-based slot
+// of its projected row. Empty and absent records differ. A resize keeps
+// all published slot numbers stable.
+fn col_rows_hash(key: Slice[u8]) -> u32:
+	var hash: u32=2166136261
+	for i in 0..<key.len: hash=(hash^as_u32(key[i]))*%16777619
+	return hash
+
+fn col_rows_grow(edit h: Slice[u64],capacity: u32) -> bool:
+	let n=2*capacity+8
+	if n>CA_NONE/3 or as_u64(n)*3+h[0]>as_u64(h.len): return false
+	let table=ca_alloc(edit h:,n: n*3)
+	if table==0: return false
+	for i in 0..<n: h[table+3*i]=0
+	let old=as_u32(h[5])
+	for i in 0..<capacity:
+		let p=old+3*i
+		if h[p]==0: continue
+		var slot=as_u32(h[p+2])%n
+		for j in 0..<n:
+			let q=table+slot*3
+			if h[q]==0:
+				for k in 0..<3: h[q+k]=h[p+k]
+				break
+			slot=(slot+1)%n
+	h[5]=as_u64(table)
+	h[6]=as_u64(n)
+	return true
+
+// Odd replies request one get_many key. Even replies reuse a row.
+// Zero needs more scratch. Refusals discard the entire point journal.
+@export_abi
+pub fn col_rows_slot(edit h: Slice[u64],key: Slice[u8]) -> u64:
+	if h.len<8: return 0
+	if h[0]==0:
+		if not ca_init(edit h:): return 0
+	if h[7]*2>=h[6]:
+		if not col_rows_grow(edit h:,capacity: as_u32(h[6])): return 0
+	let n=as_u32(h[6])
+	let hash=col_rows_hash(key:)
+	var slot=hash%n
+	for i in 0..<n:
+		let p=as_u32(h[5])+slot*3
+		if h[p]==0:
+			if h[0]+2+as_u64(key.len)/8>as_u64(h.len): return 0
+			let saved=ca_bytes(edit h:,s: key)
+			if saved==0: return 0
+			h[7]+=1
+			h[p]=as_u64(saved)
+			h[p+1]=h[7]
+			h[p+2]=as_u64(hash)
+			return 2*h[7]+1
+		if h[p+2]==as_u64(hash) and col_blob_same(h:,p: as_u32(h[p]),s: key): return 2*h[p+1]
+		slot=(slot+1)%n
+	return 0
+
+@export_abi
+pub fn col_rows_reply(count: u64,error: u32) -> u32:
+	if error!=0: return ca_store_refusal(code: error-1)
+	if count!=1: return 17
+	return 0
+
+// CaPosition reads only the tags, numeric bits and blob lengths.
+// Preserve the caller's slot for projection after all checks succeed.
+@export_abi
+pub fn col_point_position(spec: Slice[u32],meta: Slice[u64],edit h: Slice[u64]) -> u32:
+	if not ca_init(edit h:): return CA_FULL
+	let c=col_one_collection(edit h:,spec:)
+	if c==0: return as_u32(h[1])
+	if meta.len<3 or meta[2]>4294967295 or meta[2]*2!=as_u64(meta.len-3): return CA_LENGTH
+	let n=as_u32(meta[2])
+	let row=ca_alloc(edit h:,n: 3)
+	let values=ca_vec(edit h:,n:)
+	if values==0: return CA_FULL
+	h[row]=meta[0]
+	h[row+1]=meta[1]
+	h[row+2]=as_u64(values)
+	for i in 0..<n:
+		let v=ca_alloc(edit h:,n: 4)
+		if v==0: return CA_FULL
+		h[v]=meta[3+2*i]
+		h[v+1]=meta[4+2*i]
+		h[v+2]=as_u64(i)
+		if h[v]>=5:
+			h[v+3]=h[v+1]
+			h[v+1]=as_u64(v+3)
+		h[values+1+i]=as_u64(v)
+	let pos=ca_position(edit h:,c:,row:)
+	h[5]=as_u64(pos)
+	return as_u32(h[1])
+
+@export_abi
+pub fn col_point_error(length,number,position: bool) -> u32:
+	if position and length: return 4
+	if number: return 5
+	return 9
+
+// Old and incoming rows live only for one point. The staged record
+// becomes visible in word 5 only after all its field decisions succeed.
+// Return 1 to remove, 2 to reuse the generation, 3 to look up coverage.
+@export_abi
+pub fn col_point_open(spec: Slice[u32],prior: Slice[u64],held: Slice[u8],meta: Slice[u64],bytes: Slice[u8],old_generation: u64,edit h: Slice[u64]) -> u32:
+	if not ca_init(edit h:): return 0
+	if ca_alloc(edit h:,n: 16)==0: return 0
+	let c=col_one_collection(edit h:,spec:)
+	if c==0: return 0
+	h[8]=as_u64(c)
+	h[9]=0
+	h[10]=0
+	h[12]=0
+	h[13]=old_generation
+	h[14]=0
+	h[15]=0
+	h[16]=0
+	h[18]=0
+	h[19]=0
+	h[21]=0
+	if prior.len!=0:
+		let old=col_primary_inputs(edit h:,meta: prior,bytes: held,only_row: false)
+		if old==0: return 0
+		h[9]=as_u64(old)
+		h[14]=as_u64(h[old+3]==old_generation)
+	if meta.len==0: return 1
+	let root=col_primary_inputs(edit h:,meta:,bytes:,only_row: true)
+	if root==0: return 0
+	h[10]=as_u64(root)
+	let pos=ca_position(edit h:,c:,row: as_u32(h[root]))
+	if pos==0: return 0
+	h[root+2]=as_u64(pos)
+	if h[9]!=0:
+		let p=as_u32(h[as_u32(h[9])+2])
+		if ca_key_same(h:,a: as_u32(h[pos]),b: as_u32(h[p])) and ca_key_same(h:,a: as_u32(h[pos+1]),b: as_u32(h[p+1])):
+			h[12]=1
+			return 2
+	return 3
+
+// Effects 1..4 inserted, edited, moved, identical. 5 absent, 6 removed.
+@export_abi
+pub fn col_point_apply(edit h: Slice[u64],key,old_order,order: Slice[u8],generation,seq: u64) -> u32:
+	let c=as_u32(h[8])
+	let old=as_u32(h[9])
+	let root=as_u32(h[10])
+	let pk=ca_bytes(edit h:,s: key)
+	if pk==0: return 0
+	if root==0:
+		let list=ca_apart_keys(edit h:,c:,record: pk)
+		if list==0: return 0
+		h[18]=as_u64(list)
+		h[15]=5+h[14]
+		return as_u32(h[15])
+	let body=as_u32(h[root])
+	var held: u32=0
+	if old==0:
+		held=ca_vec(edit h:,n: 0)
+	else:
+		held=as_u32(h[old+5])
+	if held==0: return 0
+	let split=ca_stored(edit h:,c:,key: pk,row: body,old: held)
+	if split==0: return 0
+	let sums=as_u32(h[split+1])
+	h[18]=h[split+2]
+	var effect: u32=1
+	if h[14]!=0:
+		effect=3
+		if h[12]!=0:
+			effect=2
+			if ca_same(h:,old: as_u32(h[old]),held:,row: body,sums:): effect=4
+	h[15]=as_u64(effect)
+	h[16]=as_u64(not col_eq(a: old_order,b: order))
+	h[root]=h[split]
+	if old!=0:
+		h[root+1]=h[old+1]
+	else:
+		let pos=as_u32(h[root+2])
+		let identity=ca_pair(edit h:,a: h[c],b: h[pos+1])
+		if identity==0: return 0
+		h[root+1]=as_u64(identity)
+	h[root+3]=generation
+	h[root+4]=seq
+	h[root+5]=as_u64(sums)
+	h[5]=as_u64(root)
+	return effect
+
+// 1 delete field, 2 put field, 3 delete order, 4 insert order,
+// 5 delete primary, 6 write primary. Zero ends the transaction.
+@export_abi
+pub fn col_point_step(edit h: Slice[u64]) -> u32:
+	let list=as_u32(h[18])
+	if h[19]<h[list]:
+		h[19]+=1
+		let op=as_u32(h[list+as_u32(h[19])])
+		if h[10]==0:
+			h[20]=as_u64(op)
+			return 1
+		h[20]=h[op]
+		h[22]=h[op+1]
+		if h[22]==0: return 1
+		return 2
+	if h[21]==0:
+		h[21]=1
+		if h[9]!=0 and (h[10]==0 or h[16]!=0): return 3
+	if h[21]==1:
+		h[21]=2
+		if h[10]!=0 and h[16]!=0: return 4
+	if h[21]==2:
+		h[21]=3
+		if h[10]!=0: return 6
+		if h[9]!=0: return 5
+	return 0
+
+@export_abi
+pub fn col_point_count(edit counts: Slice[u32],effect: u32) -> bool:
+	if effect==0 or effect>6 or counts.len<6: return false
+	counts[effect-1]+=1
+	return true
+
+@export_abi
+pub fn col_point_payload(sizes: Slice[u64]) -> u64:
+	var total: u64=0
+	for i in 0..<sizes.len: total+=sizes[i]
+	return total
+
+// Validate the namespaced key before checking the value charge.
+@export_abi
+pub fn col_point_source(id: u32,name: Slice[u8],put: bool,size: u64,edit dst: Slice[u8]) -> u32:
+	let key=col_record_key(id:,name:,named: true,edit dst:)
+	if key==0: return 4
+	if not put: return key
+	if size>SAPI_MAX_BATCH_BYTES: return 3
+	return key
+
+@export_abi
+pub fn col_local_point(spec: Slice[u32],id,kind: u32,edit h: Slice[u64]) -> u32:
+	if not ca_init(edit h:): return CA_FULL
+	let d=ca_catalog(edit h:,spec:)
+	if d==0: return CA_FULL
+	let list=as_u32(h[d+1])
+	let slot=ca_slot(h:,list:,id:)
+	if slot==CA_NONE: return 8
+	let c=as_u32(h[list+1+slot])
+	if h[c+1]!=0 or ca_owner(h:,d:,id:)!=0: return 8
+	h[5]=as_u64(slot)
+	if kind==1 or kind==2: return kind
+	return 9

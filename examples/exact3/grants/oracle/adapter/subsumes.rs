@@ -82,8 +82,16 @@ pub(crate) fn encode<'a>(
                 ops: values,
             } => {
                 if let Some(set) = values {
-                    mask = 0;
-                    ops = set.iter().cloned().collect::<Vec<_>>().join(",");
+                    mask = 256;
+                    for op in set {
+                        use std::fmt::Write;
+                        write!(
+                            ops,
+                            "{:08x}{op}",
+                            u32::try_from(op.len()).expect("operation too long")
+                        )
+                        .unwrap();
+                    }
                 }
                 (9, module.clone())
             }
@@ -107,15 +115,18 @@ pub(crate) fn encode<'a>(
         let a = bytes.len();
         bytes.extend(text.bytes());
         let b = bytes.len();
+        if f <= 2 && id >= 6 {
+            bytes.extend(schemes[id].bytes());
+        }
         bytes.extend(ops.bytes());
         rows.extend([
             f,
             kind,
-            id as u32,
+            u32::try_from(id).expect("grant table exceeds u32"),
             port.into(),
-            a as u32,
-            b as u32,
-            bytes.len() as u32,
+            u32::try_from(a).expect("grant table exceeds u32"),
+            u32::try_from(b).expect("grant table exceeds u32"),
+            u32::try_from(bytes.len()).expect("grant table exceeds u32"),
             mask,
         ]);
     }

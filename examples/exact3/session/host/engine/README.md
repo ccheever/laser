@@ -7,12 +7,110 @@ K decides the next request, what to retain, when to publish and how to fail.
 
 | Rust public item | K interface | Owner |
 |---|---|---|
-| Interim, Interim::launch | se_start, se_copy | K launch sequencing, host lends client and app resources |
-| Host::about | se_about | K design selection, caller borrows host descriptor |
-| Host::send, Host::send_journaled | se_act, se_journal, se_present | K dispatches records, commits journal and advances revisions. Host holds opaque foreign payloads |
-| Host::replay_copy, CandidateStyle::replay_candidate | se_copy | K selects checks and restoration, host owns returned carrier |
-| StagedStyle::staged_style | se_style, se_replay | K sequences candidate, cleanup, callback and live replay. Host executes each request |
+| Interim, Interim::launch | se_start, se_capture, se_directory, se_read, se_design, se_digest, se_copy | K launch sequencing, host lends client and app resources |
+| Host::about | se_about | K initializes state, caller borrows foreign descriptor |
+| Host::send, Host::send_journaled | se_act, se_checkpoint, se_finish, se_append, se_present, se_reopen | K dispatches records, commits journal and advances revisions. Host holds opaque foreign payloads |
+| Host::replay_copy, CandidateStyle::replay_candidate | se_probe, se_copy | K selects checks and restoration, host owns returned carrier |
+| StagedStyle::staged_style | se_style, se_spawn, se_walk, se_find | K sequences candidate, cleanup, callback and live replay. Host executes each request |
 
 Run ./check.sh with RUST_TREE pointing at the pin and the compiler and cache
 environment set. ./check.sh bench compares admission of delivered replies on
 identical verdict and checkpoint sequences, including the boundary call.
+
+## Build and evidence
+
+Use LASER and LASER_LEAN_CHECK, private CARGO_TARGET_DIR and LASER_CACHE_DIR
+paths, K_PIN or LASER_PIN and EXACT3_PIN or RUST_PIN. The runner
+joins sources in order. It builds and verifies the native library before
+copying any Rust into scratch. Test generation takes the pin's two modules
+through an observer in scratch. For integration the runner restores the
+tests byte for byte and installs the adapter in place of src/lib.rs.
+The consumer is exact-session-host-conformance. Its notes and replayed
+fixtures exercise the host through the public traits.
+
+Each session lends K a five-word state buffer for count, first secure
+event, applied revision, presented revision and candidate sequence.
+The storage header tracks row count, byte length and foreign slot count.
+Each six-word row holds a tag, a verdict, a scalar or foreign index and
+three text spans. K computes required growth and refuses short buffers
+before copying. On success se_append returns zero for local data or a
+one-based transfer slot. All ones signals refusal. Clearing releases
+the whole prefix, including every external slot. The adapter supplies the
+backing allocations and stores the foreign Reply and Scroll payloads.
+Journal and capture growth check the ABI width and reserve backing
+storage before publication. The reference uses native-width Vec lengths.
+The K array ABI has a 32-bit limit. Allocation failure outside these
+paths remains unverified.
+
+The adapter remains substantial. It owns filesystem and socket operations,
+the session client, the scene, callback invocation, backing storage for
+launch snapshots, paths and construction of typed requests and responses. See research.md
+for remaining policy. No shipping Rust has been removed.
+
+Scaffolding includes 62 Rust oracle and trace lines, 102 generated-input
+lines, 67 probe lines, 32 benchmark lines, 347 Python runner, observation
+and trace lines, 22 replay lines, 11 Wasm driver lines, 1,191 adapter
+lines including the installer and 267 private K test lines.
+The optional combined runner adds 83 Python lines.
+
+The immutable launch capture stores contract bytes in the first entry,
+then path and content spans for each design. K decides which existing
+designs to restore when building a candidate and when to transfer the
+first token preimage. The adapter exposes paths through Unix OsStr bytes.
+
+The replay cursor packs the journal index and next operation into a u64.
+After each act, K compares the returned verdict before requesting
+presentation. A failed operation stops the walk. For reminting, se_find
+requests one live item at a time until se_live accepts a match or the
+list ends. Selection transfers the matched capability to the replay.
+
+Run ./check.sh pair to install both this adapter and the sibling session
+API into one scratch workspace. The runner gives each static library a
+distinct symbol prefix because they share vendored routines. It reruns
+the three Cargo suites and records the counts and K source digests in
+$CARGO_TARGET_DIR/session-pair/paired.json. The committed snapshot is
+oracle/paired.json. The two per-crate checks remain independent.
+
+## File effects and tests
+
+The engine borrows one directory entry name at a time as OS bytes.
+K compares the last path component, skips .exact directories and
+distinguishes a file named .forma from a file with the forma extension.
+The host supplies ReadDir handles in a stack. Finishing the outermost
+directory ends traversal. The host drops the whole stack on I/O error.
+
+For each revision, K requests the optional manifest, then a sibling
+app.forma check if necessary. K selects the design before requesting
+app.contract, hashes the contents and writes either 16 hex digits or a
+read diagnostic. Reopen resets both revision counters after the client
+succeeds. K stores clock presence independently from the raw 64-bit value.
+
+Use Rust 1.100.1. The check regenerates the observed Rust tests, compares
+them to oracle/vectors.lsrk and adds private tests before replay. For a
+mutation run from this directory use
+`kmutate effects.lsrk --root . --run 'python3 -B oracle/replay.py' --jobs 1`.
+The command uses the K and vectors in each isolated copy.
+
+The default is one directed mutation at a time. Set
+`SESSION_MUTATION_JOBS=2` to test two independent mutants at once.
+Each has its own source path and log. Both modes require a positive
+failed-test count for every mutation and preserve the table order.
+
+## Clean checkout
+
+Use the environment above and Rust 1.100.1. Run ./check.sh build with
+RUST_TREE unset to verify and build K alone. For the full ./check.sh and
+./check.sh bench set RUST_TREE to the pinned export. All build outputs
+go under $CARGO_TARGET_DIR/exact-session-host-engine, including build.json,
+evidence.json and bench.csv. The committed files are snapshots copied
+after successful runs. The runner never updates files in the checkout.
+
+The full check also builds oracle/generated.rs with the unmodified API
+package and links the release K archive. It runs one million seeded
+iterations. For integration, oracle/observe.py instruments a scratch copy
+of the generated Rust bindings. It records a hit only after a successful
+native call, checks oracle/required.txt and repeats an exercising command
+with each binding separately returning early. The test or its output
+comparison must fail. The runner refuses a compile failure in place of
+a skipped call. The extra probe runs against both installations and
+compares their output byte for byte. See research.md for its scope.

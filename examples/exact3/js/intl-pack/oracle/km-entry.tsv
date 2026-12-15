@@ -1,0 +1,3 @@
+file	line	class	was	became	result	seconds	source
+entry.lsrk	4	1	coll	false	refused	15	if coll: return jp_pack(index: JP_COLL_INDEX, bank: JP_COLL_BANK, coll:, all:, calendar:, keep:, edit ids:, edit order:, edit dst:)
+entry.lsrk	4	1	coll	true	refused	15	if coll: return jp_pack(index: JP_COLL_INDEX, bank: JP_COLL_BANK, coll:, all:, calendar:, keep:, edit ids:, edit order:, edit dst:)

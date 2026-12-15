@@ -1,9 +1,9 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/id-pass/src/buffer.rs,363,src,partial,2,buffer.lsrk,K scans and sorts. Rust marshals reports and owner keys
-game/id-pass/src/encoding.rs,88,src,complete,3,encoding.lsrk,Codec bodies bypassed. Rust presents errors and payloads
-game/id-pass/src/geometry.rs,833,src,partial,2,geometry.lsrk,Validation and rasterization in K. Device descriptor emission still Rust
-game/id-pass/src/gpu_frame.rs,58,src,partial,1,gpu_frame.lsrk,K orders the commands. Rust constructs device descriptors
-game/id-pass/src/lib.rs,23,src,untouched,0,,pending
-game/id-pass/src/table.rs,108,src,partial,2,table.lsrk,K owns range and slot decisions. Host backs the arrays and predicate callback
-game/id-pass/tests/geometry.rs,333,test,untouched,0,,pending
-game/id-pass/tests/id_pass.rs,373,test,untouched,0,,pending
+game/id-pass/src/buffer.rs,362,src,partial,3,types.lsrk buffer.lsrk table.lsrk encoding.lsrk,"K indexes pixels, scans per slot, merges owners, heapsorts and resolves reports. Rust retains dimensions, lends and materializes buffers and rejects readback loans above u32::MAX and oversized reports."
+game/id-pass/src/encoding.rs,87,src,complete,3,types.lsrk encoding.lsrk,K returns tagged errors with producer and format indices and static geometry text. The facade marshals Rust enums.
+game/id-pass/src/geometry.rs,832,src,partial,3,geometry.lsrk scene.lsrk descriptors.lsrk gpu_frame.lsrk buffer.lsrk,"K validates and projects including infinite positive w, rasterizes, selects target draws and emits GPU wire bytes. Rust iterates typed draws, guards large meshes and image loans, and calls Device decode for the public Frame."
+game/id-pass/src/gpu_frame.rs,57,src,partial,3,gpu_frame.lsrk types.lsrk,"K constructs the v5 frame including commands and checksum. Rust Device encodes the incoming commands and decodes the result, with a u32 wire and payload limit."
+game/id-pass/src/lib.rs,22,src,adapter,3,oracle/adapter/facade.rs,Only reexports. The forwarding facade checks all original exported names against the five K-backed modules.
+game/id-pass/src/table.rs,107,src,partial,3,types.lsrk table.lsrk encoding.lsrk,"K owns reservations, cursors, canonical keys, sparse radix index and predicate requests. Rust retains public IdRecords, backing storage and predicate callbacks, and refuses strings and aggregate key storage beyond the u32 loan limit."
+game/id-pass/tests/geometry.rs,332,test,replayed,3,oracle/adapter/run.py,4 unchanged native cases with per-test K entry checks. See oracle/adapter/calls.json.
+game/id-pass/tests/id_pass.rs,372,test,replayed,3,oracle/adapter/run.py,4 unchanged native cases with per-test K entry checks. See oracle/adapter/calls.json.

@@ -1,14 +1,39 @@
 {
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "commands": [
+    [
+      "laser build $TMPDIR/svg.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libsvg.a --json",
+      0
+    ],
+    [
+      "rustc --edition=2021 -O $TMPDIR/unicode.rs -L $TMPDIR -lstatic=svg -o $TMPDIR/unicode",
+      0
+    ],
+    [
+      "$TMPDIR/unicode",
+      0
+    ],
+    [
+      "cargo test --offline --locked -p exact-svg-file",
+      0
+    ],
+    [
+      "cargo test --offline --locked -p contract-lower",
+      0
+    ],
+    [
+      "cargo test --offline --locked -p exact-svg-file --test calls",
+      0
+    ],
     [
       "cargo test --offline --locked -p exact-svg-file --test harvest -- --nocapture --test-threads=1",
       0
     ],
     [
-      "laser build $TMPDIR/svg.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libsvg.a --json",
+      "cargo test --offline --locked -p exact-svg-file --test documents -- --nocapture --test-threads=1",
       0
     ],
     [
@@ -24,104 +49,100 @@
       0
     ],
     [
-      "laser test $TMPDIR/cases.lsrk --json",
+      "laser test $TMPDIR/mutants.lsrk",
       1
     ],
     [
-      "laser test $TMPDIR/cases.lsrk --json",
+      "laser test $TMPDIR/followups.lsrk",
       1
     ],
     [
-      "laser test $TMPDIR/cases.lsrk --json",
-      1
+      "cargo test --offline --locked -p exact-svg-file --test documents -- --nocapture --test-threads=1",
+      0
     ],
     [
-      "laser test $TMPDIR/cases.lsrk --json",
-      1
+      "cmp $TMPDIR/stock $TMPDIR/adapter",
+      0
     ],
     [
-      "laser test $TMPDIR/cases.lsrk --json",
-      1
+      "cargo test --offline --locked -p exact-svg-file",
+      0
     ],
     [
-      "laser test $TMPDIR/cases.lsrk --json",
-      1
+      "cargo test --offline --locked -p contract-lower",
+      0
     ],
     [
-      "laser test $TMPDIR/cases.lsrk --json",
-      1
+      "cargo test --offline --locked -p exact-svg-file --test calls",
+      0
     ],
     [
-      "laser test $TMPDIR/cases.lsrk --json",
-      1
+      "cargo run --offline --locked -p exact-svg-file --config profile.dev.package.exact-svg-file.opt-level=2 --example generated",
+      0
     ],
     [
-      "laser test $TMPDIR/cases.lsrk --json",
-      1
+      "cargo test --offline --locked -p exact-svg-file --test calls",
+      101
     ],
     [
-      "laser test $TMPDIR/cases.lsrk --json",
-      1
-    ],
-    [
-      "laser test $TMPDIR/cases.lsrk --json",
-      1
-    ],
-    [
-      "laser test $TMPDIR/cases.lsrk --json",
-      1
-    ],
-    [
-      "laser test $TMPDIR/cases.lsrk --json",
-      1
-    ],
-    [
-      "laser test $TMPDIR/cases.lsrk --json",
-      1
-    ],
-    [
-      "cargo test --offline --locked -p exact-svg-file -p contract-lower",
+      "cargo test --offline --locked -p exact-svg-file --lib -- --exact check_scan_capacity",
       0
     ]
   ],
-  "vectors": {
-    "VECTOR": 53,
-    "XML": 53,
-    "SIZE": 32,
-    "CSS": 24
-  },
   "rung1": {
-    "approved": 733,
-    "residual": 492
+    "approved": 1430,
+    "residual": 927
+  },
+  "unicode_scalars": 1112064,
+  "document_tests": 14,
+  "vectors": {
+    "VECTOR": 54,
+    "XML": 56,
+    "SIZE": 32,
+    "CSS": 24,
+    "FONT": 36,
+    "VALUE": 37,
+    "TREE": 64,
+    "WORK": 22,
+    "MSG": 24,
+    "PROP": 19
   },
   "rung2": {
     "ok": true,
-    "passed": 163,
+    "passed": 390,
     "failed": 0,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "elapsed_ms": 6125.823
+    "elapsed_ms": 57413.268
   },
-  "wasm": 163,
-  "mutations": 14,
-  "integration": [
-    109,
-    18,
-    6,
-    13,
-    3,
-    1,
-    0,
-    12,
-    1,
-    6,
-    32,
-    4,
-    30,
-    0,
-    0
+  "wasm": 390,
+  "mutations": 76,
+  "followup_mutations": 92,
+  "documents": {
+    "compared": 88,
+    "bytes": 72845161
+  },
+  "rung3": {
+    "exact-svg-file": 30,
+    "contract-lower": 205
+  },
+  "generated": 1000000,
+  "bypass": [
+    "decode",
+    "fmt",
+    "islands",
+    "natural",
+    "parse",
+    "read",
+    "root_tag",
+    "size",
+    "sniff",
+    "tokenize"
+  ],
+  "adapter_capacity": [
+    "check_scan_capacity"
   ]
 }

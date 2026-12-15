@@ -1,0 +1,86 @@
+// 0 refuses, 1 BGRA8, 2 RGBA8, 3 RGBA16F with extended linear sRGB.
+@export_abi
+pub fn wg_color(bgra, rgba, extended, hdr: bool) -> u32:
+	if hdr and extended: return 3
+	if bgra: return 1
+	if rgba: return 2
+	return 0
+
+@export_abi
+pub fn wg_hdr(fp16, extended: bool) -> bool:
+	return fp16 and extended
+
+@export_abi
+pub fn wg_readback(bgra, fp16: bool) -> u32:
+	if bgra: return 2
+	if fp16: return 6
+	return 0
+
+@export_abi
+pub fn wg_mode(mailbox: bool) -> u32:
+	if mailbox: return 1
+	return 0
+
+@export_abi
+pub fn wg_give_back(held, reclaims: bool) -> bool:
+	return held and reclaims
+
+// Each request returns a bit set: 1 drop held, 2 configure, 4 publish,
+// 8 refuse. Completion 0 is the initial call, 1 success, 2 failure.
+// Release is irreversible. A failed configure keeps both old settings.
+fn wg_configure(completion: u32) -> u32:
+	if completion==0: return 3
+	if completion==1: return 4
+	return 8
+
+@export_abi
+pub fn wg_latency(current, latency, completion: u32) -> u32:
+	if latency<1 or latency>3: return 8
+	if latency==current: return 0
+	return wg_configure(completion)
+
+@export_abi
+pub fn wg_arm(copy: bool, completion: u32) -> u32:
+	if copy: return 4
+	return wg_configure(completion)
+
+// Success and suboptimal draw. Outdated also asks for reconfiguration.
+// Other codes: retry, lost surface, lost device, retry with fault.
+@export_abi
+pub fn wg_acquire(got: u32, lost: bool) -> u32:
+	if got<2: return 0
+	if got==2: return 1
+	if got<5: return 2
+	if got==5: return 3
+	if lost: return 4
+	return 5
+
+// Acquire before input or for presentation. Loss is checked before
+// input even for an offscreen target. A held texture is consumed once.
+@export_abi
+pub fn wg_window_image(wait: bool, lost, attached, held: bool) -> u32:
+	if wait and lost: return 1
+	if not attached: return 0
+	if not held: return 2
+	if wait: return 0
+	return 3
+
+// Transfer starts with release and configuration for every window.
+// The first failure returns immediately without moving any ownership.
+// Cursor = how many were prepared, how many were moved, selected index.
+@export_abi
+pub fn wg_handoff(edit cursor: Slice[u32], count: u32, failed: bool) -> u32:
+	if failed: return 3
+	if cursor[0]<count:
+		cursor[2]=cursor[0]
+		cursor[0]=cursor[0]+1
+		return 1
+	if cursor[1]<count:
+		cursor[2]=cursor[1]
+		cursor[1]=cursor[1]+1
+		return 2
+	return 0
+
+@export_abi
+pub fn wg_preference(installed: bool) -> bool:
+	return not installed

@@ -1,0 +1,131 @@
+"""Borrow private Rust decisions and the original image and native fixtures."""
+
+def scene_inputs(app, examples):
+    tests = (app / "src/image_hit_selection_tests.rs").read_text()
+    start = tests.index("    for (name, body, expected)")
+    end = tests.rindex("\n}")
+    image = tests[start:end].replace('        assert!(native(',
+        '        record(&format!("scene-{name}"), &plan);\n        assert!(native(')
+    tests = (app / "src/selection_tests.rs").read_text()
+    native_cases = []
+    for name in ["native_sources_follow_the_control", "scroll_maintenance_follows"]:
+        start = tests.index("    for (body", tests.index("fn " + name))
+        end = tests.index("\n}", start)
+        native_cases.append(tests[start:end].replace("        assert_eq!(",
+            '        record(&format!("scene-' + name + '-{body}"), &plan);\n        assert_eq!('))
+    (examples / "at_scene.in").write_text("{\n" + "\n".join([image, *native_cases]) + "\n}\n")
+    start = tests.index("    let symbols =", tests.index("fn a_non_image_product_refuses"))
+    end = tests.index("    assert_eq!", start)
+    (examples / "at_symbols.in").write_text("{\n" + tests[start:end] + "    symbols\n}\n")
+    start = tests.index("    let source =", tests.index("fn canvas_colour_admission_names"))
+    end = tests.index("    let fixture_root", start)
+    (examples / "at_canvas.in").write_text("{\n" + tests[start:end] +
+        '    [source("\\"display-p3\\""), source("shade"), source("\\"srgb\\"")]\n}\n')
+    tier = (app / "src/tier2_selection_tests.rs").read_text()
+    start = tier.index("    let plan = contract::compile(", tier.index("fn only_a_plan_with_a_switch_links"))
+    end = tier.index("    assert!", start)
+    (examples / "at_switch.in").write_text("{\n" + tier[start:end] + "    plan\n}\n")
+    selection = (app / "src/selection.rs").read_text()
+    start = selection.index("#[derive(")
+    end = selection.index("pub(crate) fn app_sources(")
+    (examples / "at_link_types.in").write_text(selection[start:end])
+    catalogue = (app.parent / "link_table.rs").read_text()
+    a = selection.index("macro_rules! presenter")
+    b = selection.index("mod canvas;",a)
+    (examples / "at_catalogue.in").write_text(catalogue + "\n" + selection[a:b])
+    start = tests.index("fn list_plan(")
+    end = tests.index("fn list_calls(", start)
+    seek = tests.index("const ROW_SEEK:")
+    seek_end = tests.index("\n",seek)
+    a = tests.index("    let reply_plan = contract::compile(")
+    b = tests.index("    let window = list_plan(", a)
+    inputs = tests[start:end] + tests[seek:seek_end] + "\n" + tests[a:b]
+    (examples / "at_link_plans.in").write_text("{\n"+inputs+
+        '    [reply_plan, list_plan(""), list_plan(ROW_SEEK)]\n}\n')
+    a = selection.index("#[derive(Clone, Copy, Debug, PartialEq, Eq)]\npub(crate) enum OriginCollection")
+    b = selection.index("\n}", a)+2
+    start = selection.index("    pub(crate) fn constructor(",b)
+    end = selection.index("\n    }",start)+6
+    first = selection.index("#[derive(Clone, Copy)]\nenum Registry")
+    last = selection.index("\n}",first)+2
+    kinds = selection[a:b]+"\nimpl OriginCollection {\n"+selection[start:end]+"\n}\n"+selection[first:last]
+    (examples / "at_registry_types.in").write_text(kinds+"\n")
+    import re
+    registry = (app / "src/registry_selection_tests.rs").read_text()
+    samples = []
+    for group, access in re.findall(r"emit\(\s*&\[([^\]]*)\],\s*(true|false|accessible),?\s*\)", registry):
+        flags = ["false","true"] if access=="accessible" else [access]
+        for flag in flags:
+            samples.append(f'    registry_record(&[{group}], {flag}, 0, 0, false, false);')
+    if len(samples)!=6:
+        raise ValueError(f"expected all six calls from the two registry tests, got {samples}")
+    (examples / "at_registry_cases.in").write_text("{\n"+"\n".join(samples)+"\n}\n")
+    account=(app/"src/selection_account_tests.rs").read_text()
+    credential=next(row for row in account.splitlines() if row.startswith("const CREDENTIALED:"))
+    (examples / "at_credential.in").write_text("{\n"+credential+"\ncontract::compile(CREDENTIALED).unwrap()\n}\n")
+    start=selection.index("    let plan = |body|",selection.index("fn separator_keys_follow_"))
+    end=selection.index("    let passive =",start)
+    cases=selection[selection.index("    let passive =",end):selection.index("\n}",end)]
+    bodies=re.findall(r'plan\(\s*(r#"[^#]*"#|"(?:[^"\\]|\\.)*")',cases)
+    assert len(bodies)==5,bodies
+    access=tests.index("fn an_accessibility_role_or_state_selects")
+    f=tests.index("    let view = |body:",access)
+    g=tests.index("    // Seeds:",f)
+    h=tests.index("\n}",g)
+    views=re.findall(r'"      (?:[^"\\]|\\.)*"',tests[g:h])
+    assert len(views)==5,views
+    (examples/"at_access.in").write_text("{\n"+selection[start:end]+tests[f:g]+
+        "\n    ["+",\n     ".join(["plan("+b+")" for b in bodies]+["view("+b+")" for b in views])+"]\n}\n")
+    grid=(app/"src/selection_border_tests.rs").read_text()
+    a=grid.index("    for (row, selected)")
+    b=grid.index("        let (header, swift)",a)
+    body=grid[a:b].replace("row, selected","row, _selected")
+    (examples/"at_borders.in").write_text("{\n"+body+"        grid_case(&plan);\n    }\n}\n")
+    # Harvest both sides of the removed-region-edge seed, and preserve
+    # the original contract literals for prompt and router selection.
+    a=tests.index("    for (body, selected)",tests.index("fn accessibility_hidden_follows_the_hidden"))
+    b=tests.index("        assert_eq!(accessibility_hidden",a)
+    parent_inputs=tests[a:b].replace("body, selected","body, _selected")+'        parent_record(&plan);\n    }\n'
+    a=tests.index("    for (form, region)",tests.index("fn accessibility_hidden_follows_each"))
+    b=tests.index("        assert!(",a)
+    parent_inputs+=tests[a:b]+'        parent_record(&plan);\n        plan.regions[0].parent=None;\n        parent_record(&plan);\n    }\n'
+    a=tests.index("    let check =",tests.index("fn check_prompt_fields"))
+    b=tests.index("\n}",a)
+    prompt=tests[a:b]
+    prompt=prompt[:prompt.index("        assert!")]+"        parent_record(&plan);\n"+prompt[prompt.index("    };"):]
+    prompt=prompt.replace("|source, selected|","|source, _selected|")
+    for name in ["self-hidden-prompt","field-beside-alert"]:
+        fixture=(app/f"tests/accessibility/{name}.contract").read_bytes()
+        (examples/f"at_{name}.contract").write_bytes(fixture)
+        prompt=prompt.replace(f"../tests/accessibility/{name}.contract",f"at_{name}.contract")
+    hooks=(app/"src/build/swift_hooks_tests.rs").read_text()
+    a=hooks.index("    let body =",hooks.index("fn header_search_selects_the_uikit_editor"))
+    b=hooks.index("    assert!",a)
+    c=hooks.index("    for (routes",b)
+    d=hooks.index("        let mut sources",c)
+    router=hooks[a:b]+'    parent_record(&body);\n'+hooks[c:d].replace("kind, selected","kind, _selected")+'        parent_record(&plan);\n    }\n'
+    (examples/"at_parent_inputs.in").write_text("{\n"+parent_inputs+prompt+"\n"+router+"}\n")
+    # Take the viewport inputs directly from the Swift-hook test, without
+    # rebuilding the hook state in the pure selection comparison.
+    start=hooks.index("fn fold_env_selection_omits_hello")
+    end=hooks.index("\n}",start)
+    section=hooks[start:end]
+    rows=[]
+    for name in ["hello","notes","keyboard","segments","regions_only","segment_style_only","split_plan","plain_viewport_pointer"]:
+        a=section.index("    let "+name+" =")
+        b=section.index(".unwrap();",a)+len(".unwrap();")
+        rows.append(section[a:b].replace("crate::root()","exact_apple_tool::root()").replace(
+            "../../../../contract/corpus/segments.contract","at_segments.contract"))
+        rows.append(f"    viewport_record(&{name});")
+    (examples/"at_segments.contract").write_bytes((app.parents[1]/"contract/corpus/segments.contract").read_bytes())
+    a=section.index("    for (name, ty)")
+    b=section.index("        assert!",a)
+    rows.append(section[a:b]+"        viewport_record(&plan);\n    }")
+    rows.append("    plain_viewport_pointer")
+    (examples/"at_viewport_inputs.in").write_text("{\n"+"\n".join(rows)+"\n}\n")
+    suspension=(app/"src/suspension_selection_tests.rs").read_text()
+    a=suspension.index("    let cases =")
+    b=suspension.index("    let mut mismatches")
+    cases=suspension[a:b].replace("../../../apps/hello/app.contract","at_hello.contract")
+    (examples/"at_hello.contract").write_bytes((app.parents[1]/"apps/hello/app.contract").read_bytes())
+    (examples/"at_suspension.in").write_text("{\n"+cases+"    cases\n}\n")

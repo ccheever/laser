@@ -1,38 +1,53 @@
 {
-  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "setup": [
-    "cargo tree --offline",
-    "cargo run --offline --locked --quiet -p exact-documents-parity --example vectors"
+    "rustc --version",
+    "(cd $WORK && cargo tree --offline)",
+    "(cd $WORK && cargo run --offline --locked --quiet -p exact-documents-parity --example vectors)"
   ],
-  "source_sha256": "616343e266bc9645166f5d26618816530c0a825223a721a19f47f4232275eead",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler_sha256": "dc941a81eda9457d607fd26b09c17b9ed6f8fa3f76ffaf48cf6b2be40d891a9c",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rust_lines": {
+    "lib.rs": 397,
+    "tests.rs": 148
+  },
+  "source_sha256": "473bc4e04b28b5a870494d98223eee1b868f4bf270e5dd0c5e23294afacda8e2",
   "rung2": {
-    "vectors": 65,
-    "sha256": "68542eb95ebe96f33de87a7d3f05cec5631269784e17c1f5ead5cd333d71e8fe",
+    "vectors": 82,
+    "sha256": "ec1fcf190459d07708f068bfed2fe4ce24afd03099beceaa4e696f97c9005791",
     "commands": [
-      "$LASER test $LANE_ROOT/scratch/documents-parity/replay.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/documents-parity/mutant.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/documents-parity/mutant.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/documents-parity/mutant.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/documents-parity/mutant.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/documents-parity/mutant.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/documents-parity/mutant.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/documents-parity/mutant.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/documents-parity/mutant.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/documents-parity/mutant.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/documents-parity/mutant.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/documents-parity/mutant.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/documents-parity/mutant.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/documents-parity/mutant.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/documents-parity/mutant.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/documents-parity/mutant.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/documents-parity/mutant.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/documents-parity/mutant.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/documents-parity/mutant.lsrk --json"
+      "$LASER test $CARGO_TARGET_DIR/module-audit/documents-parity/replay.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/module-audit/documents-parity/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/module-audit/documents-parity/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/module-audit/documents-parity/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/module-audit/documents-parity/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/module-audit/documents-parity/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/module-audit/documents-parity/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/module-audit/documents-parity/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/module-audit/documents-parity/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/module-audit/documents-parity/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/module-audit/documents-parity/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/module-audit/documents-parity/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/module-audit/documents-parity/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/module-audit/documents-parity/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/module-audit/documents-parity/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/module-audit/documents-parity/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/module-audit/documents-parity/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/module-audit/documents-parity/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/module-audit/documents-parity/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/module-audit/documents-parity/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/module-audit/documents-parity/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/module-audit/documents-parity/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/module-audit/documents-parity/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/module-audit/documents-parity/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/module-audit/documents-parity/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/module-audit/documents-parity/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/module-audit/documents-parity/mutant.lsrk --json"
     ],
     "refused": [
-      "return 2|return 1",
+      "uri.eq_at(slash+1,b\"tree/\"): return 2|uri.eq_at(slash+1,b\"tree/\"): return 1",
       "s.len>70|s.len>69",
       "state[0]=1|state[0]=0",
       "dst[j]=13|dst[j]=12",
@@ -49,39 +64,50 @@
       "line+=1|line+=2",
       "s[obj]==91|s[obj]==92",
       "bit+3|bit+2",
-      "unknown variant|unknown identity"
+      "unknown variant|unknown identity",
+      "if left<2: return -1|if left<3: return -1",
+      "s.len>dst.len-p|s.len>=dst.len-p",
+      "if end<=p: return DOC_BAD|if end<p: return DOC_BAD",
+      "if depth>=stack.len:|if depth>=127:",
+      "if floating and base_float|if false and base_float",
+      "return doc_fail(code: 27,p: i+7)|return doc_fail(code: 27,p: i+6)",
+      "failure=doc_fail(code: 8,p: as_u32(valid)+1)|failure=doc_fail(code: 8,p: as_u32(valid))",
+      "s[first]==48|s[first]==49"
     ],
+    "supplemental": 14,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 65
+    "passed": 96
   },
   "rung1": {
     "commands": [
-      "$LASER verify $LANE_ROOT/scratch/documents-parity/port.lsrk --lean --target=native64 --json",
-      "$LASER build $LANE_ROOT/scratch/documents-parity/port.lsrk --target=native64 --lean --release --emit-abi $LANE_ROOT/scratch/documents-parity --static-lib $LANE_ROOT/scratch/documents-parity/libport.a",
-      "$LASER verify $LANE_ROOT/scratch/documents-parity/port.lsrk --lean --target=wasm32 --json",
-      "$LASER build $LANE_ROOT/scratch/documents-parity/replay.lsrk --target=wasm32 --lean --release -o replay.wasm",
-      "node /Users/ccheever/k-port/lanes/modules-small/laser/examples/exact3/modules/documents-parity/oracle/wasm.js replay.wasm"
+      "$LASER verify $CARGO_TARGET_DIR/module-audit/documents-parity/port.lsrk --lean --target=native64 --json",
+      "$LASER build $CARGO_TARGET_DIR/module-audit/documents-parity/port.lsrk --target=native64 --lean --release --emit-abi $CARGO_TARGET_DIR/module-audit/documents-parity --static-lib $CARGO_TARGET_DIR/module-audit/documents-parity/libport.a",
+      "$LASER verify $CARGO_TARGET_DIR/module-audit/documents-parity/port.lsrk --lean --target=wasm32 --json",
+      "$LASER build $CARGO_TARGET_DIR/module-audit/documents-parity/replay.lsrk --target=wasm32 --lean --release -o replay.wasm",
+      "node $CRATE/oracle/wasm.js replay.wasm"
     ],
     "native64": {
-      "approved": 713,
-      "residual": 270
+      "approved": 888,
+      "residual": 413
     },
     "wasm32": {
-      "approved": 713,
-      "residual": 270
+      "approved": 888,
+      "residual": 413
     },
-    "wasm_tests": 65
+    "wasm_tests": 96
   },
   "rung3": {
     "commands": [
-      "cargo test --offline --locked --lib -p exact-documents-parity",
-      "cargo test --offline --locked --lib -p exact-module-registry"
+      "(cd $WORK && cargo test --offline --locked --lib -p exact-documents-parity)",
+      "(cd $WORK && cargo test --offline --locked --lib -p exact-module-registry)",
+      "(cd $WORK && cargo test --offline --locked --lib -p exact-documents-parity -- runtime::)"
     ],
-    "adapter_sha256": "b9a48fcca8fa04de68ecbb9480f75fea56727420f089d43ad7b4966b3780b7d3",
+    "runtime_sha256": "93cf68c3109b47d7a4fdb3ac870603650d250af45f757513b11104e28cbe16ad",
+    "adapter_sha256": "da420701382a467637b7633117b4ce823498d3cf0f12c458c052b0830fc4f201",
     "dependent_tests_sha256": "c21864053a557788636071111a9f6b1d610ac0187735c8bd99507d36a29da012",
     "tests_sha256": "8268d5fcd1a86f90f80c898a14ddad76b5e5f78b4352877cc0ff570ea69bac78",
     "crate": [
@@ -91,16 +117,20 @@
     "crate_passed": 2,
     "dependent": [
       "tests::e10_third_party_sdk_embed_closure_and_active_prewarm_deferral",
-      "tests::unknown_declaration_entry_refuses_before_writing",
-      "tests::optional_answer_uses_the_doors_null_or_bare_value_shape",
-      "tests::seeded_declaration_drift_refuses_mutated_operation_result",
       "tests::exported_declarations_match_all_13_schemas_without_drift",
       "tests::e14_beta_13_capability_app_per_artifact_containment_and_toolchain_manifest",
+      "tests::seeded_declaration_drift_refuses_mutated_operation_result",
+      "tests::optional_answer_uses_the_doors_null_or_bare_value_shape",
+      "tests::unknown_declaration_entry_refuses_before_writing",
       "tests::seeded_rfc_properties_release_scan_and_l1_serialized_vs_native_overhead",
       "tests::full_beta_13_package_roster_validates_generates_and_builds_pure_host_support_table",
       "tests::declaration_drift_detects_bounds_stream_items_windows_and_view_fields",
       "tests::e13_app_local_composition_drive_scoped_secrets_and_live_swift6_interface"
     ],
-    "dependent_passed": 10
+    "dependent_passed": 10,
+    "runtime": [
+      "runtime::policy_and_short_reads",
+      "runtime::exhausted_document"
+    ]
   }
 }

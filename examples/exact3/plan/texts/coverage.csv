@@ -1,4 +1,4 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-plan/src/i18n.rs,674,src,complete,3,texts/plural.lsrk texts/message.lsrk texts/audit.lsrk texts/api.lsrk,sorted catalog projections and ordered variant export
-plan/src/strings.rs,325,src,complete,3,texts/hour.lsrk texts/common.lsrk texts/strings.lsrk texts/locales.lsrk texts/api.lsrk,projected locale tables and callback replies
-plan/src/surface_arguments.rs,295,src,partial,2,texts/surface.lsrk texts/api.lsrk,Rust const constructors and borrowed getter remain in adapter
+plan/src/i18n.rs,673,src,complete,3,texts/requests.lsrk texts/plural.lsrk texts/message.lsrk texts/strings.lsrk texts/audit.lsrk texts/api.lsrk,ordered variants and K selection with resumable interpolation
+plan/src/strings.rs,324,src,complete,3,texts/hour.lsrk texts/common.lsrk texts/strings.lsrk texts/locales.lsrk texts/api.lsrk,pinned locale search and K callback cursor with one final render
+plan/src/surface_arguments.rs,294,src,complete,3,texts/requests.lsrk texts/surface.lsrk texts/api.lsrk,K Wasm requests for const and runtime constructors plus a borrowed slot index

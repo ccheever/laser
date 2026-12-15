@@ -1,0 +1,105 @@
+"""Rebind production dispatch in a private workspace. Tests stay byte-identical."""
+from collections import Counter
+import hashlib
+import os
+from pathlib import Path
+import re
+from adapter import trace
+import subprocess
+
+here=Path(__file__).parent
+
+def adapter(name):
+    return "\n"+trace.instrument((here/(name+".rs")).read_text())+"\n"
+
+def overlay(tree,rust,abi,bindings):
+    columns,regions,sources=bindings
+    rel=Path("engine/core-plan")
+    src=tree/rel/"src"
+    original=rust/rel/"src"
+    for f in ["binding.rs","probes.rs","observe.rs"]:
+        (src/f).unlink(missing_ok=True)
+    text=(original/"columns.rs").read_text()
+    text=(text[:text.index("pub const COLUMNS")] + columns + adapter("columns") +
+          text[text.index("#[cfg(test)]"):])
+    (src/"columns.rs").write_text(text)
+    text=(original/"regions.rs").read_text()
+    text=(text[:text.index("/// The keyed forest")] + adapter("regions") +
+          regions + adapter("selection"))
+    (src/"regions.rs").write_text(text)
+    text=(original/"links.rs").read_text()
+    text=text[:text.index("impl IntoPlan for PlanRef")] + adapter("plan") + text[text.index("/// The source book"):]
+    text=text.replace("pub struct SourceLinks {","pub struct SourceLinks {\n    selector: u16,")
+    text=text[:text.index("impl SourceLinks {")] + sources + adapter("sources") + text[text.index("/// Capabilities of generated entries"):]
+    for start,end in [("pub fn needs_layout(","pub type LaunchRoute"),("impl RouteLinks {","/// Scroll ports"),
+                      ("pub(crate) fn forest(","pub type RegionRender"),("/// A row's field as","pub(crate) const REGION_ROWS")]:
+        i=text.index(start)
+        text=text[:i]+text[text.index(end,i):]
+    i=text.index("        let forest: &exact_core_regions::template::Forest")
+    text=text[:i]+"        let forest=forest(program)?;\n"+text[text.index("        forest.render(",i):]
+    (src/"links.rs").write_text(text+adapter("links"))
+    (src/"cp_port.rs").write_text(trace.bindings(abi))
+    (src/"lib.rs").write_text((original/"lib.rs").read_text()+"\nmod cp_port;\n")
+    build=(rust/rel/"build.rs").read_text()
+    assert build.count("fn main() {")==1
+    (tree/rel/"build.rs").write_text(build.replace("fn main() {",'''fn main() {
+        println!("cargo:rustc-link-search=native={}",env!("CP_ABI"));
+        println!("cargo:rustc-link-lib=static=links");
+        println!("cargo:rerun-if-changed={}/liblinks.a",env!("CP_ABI"));'''))
+    assert (src/"columns_tests.rs").read_bytes()==(original/"columns_tests.rs").read_bytes()
+
+def integrate(c,tree):
+    abi=c.work/"abi"
+    from adapter.wiring import wiring
+    overlay(tree,c.rust,abi,wiring(c))
+    failed=False
+    outcomes={}
+    for mode,cwd in [("stock",c.rust),("adapted",tree)]:
+        census=c.work/(mode+".tsv")
+        env=dict(os.environ,CP_ABI=str(abi),EXACT_CORE_PLAN_CENSUS_OUTPUT=str(census))
+        # The stock and adapted packages have identical Cargo identities.
+        # Their build scripts must never share cached linker directives.
+        if mode=="adapted":
+            env["CARGO_TARGET_DIR"]=str(c.work/"adapted-target")
+        for package in ["exact-core-plan","exact-core-cost"]:
+            # exact-engine-cost samples the process-wide instruction counter.
+            threads=1 if package=="exact-core-cost" else 2
+            cmd=["cargo","test",*c.cargo,"--no-fail-fast","-p",package,"--",f"--test-threads={threads}"]
+            if mode=="adapted":
+                audit=c.work/("audit-"+package)
+                audit.mkdir()
+                env["CP_AUDIT_DIR"]=str(audit)
+            log=c.work/(mode+"-"+package+".log")
+            print(mode,package,flush=True)
+            with log.open("w") as out:
+                proc=subprocess.run(cmd,cwd=cwd,env=env,stdout=out,stderr=subprocess.STDOUT)
+            text=log.read_text()
+            tests=Counter(re.findall(r"^test (.+?) \.\.\. (ok|FAILED|ignored)",text,re.M))
+            counts=re.findall(r"^test result: .*? (\d+) passed; (\d+) failed; (\d+) ignored;",text,re.M)
+            passed,bad,ignored=(sum(int(row[i]) for row in counts) for i in range(3))
+            row=dict(mode=mode,package=package,command=cmd,exit=proc.returncode,passed=passed,failed=bad,ignored=ignored,
+                     failures=[n for n,result in tests if result=="FAILED"])
+            if mode=="adapted":
+                row["CARGO_TARGET_DIR"]="$BUILD/adapted-target"
+            if package=="exact-core-plan":
+                row["column_cases"]=[n for n,result in tests if n.startswith("columns::tests::") and result=="ok"]
+                if census.exists():
+                    row["census_sha256"]=hashlib.sha256(census.read_bytes()).hexdigest()
+                    row["census"]=census.read_text().splitlines()[:3]
+            if mode=="stock":
+                outcomes[package]=tests
+            else:
+                row["early_returns_refused"]=sorted(p.name for p in audit.iterdir())
+                if package=="exact-core-plan" and not row["early_returns_refused"]:
+                    failed=True
+                row["same_outcomes"]=tests==outcomes[package]
+                if package=="exact-core-plan":
+                    stock=c.work/"stock.tsv"
+                    row["same_census"]=stock.exists() and census.exists() and stock.read_bytes()==census.read_bytes()
+            if proc.returncode or not passed or not row.get("same_outcomes",True) or not row.get("same_census",True):
+                failed=True
+                row["diagnostics"]=[line for line in text.splitlines() if line.startswith(("census differs","error", "thread '"))][:12]
+                if not passed: print(text[-1800:],flush=True)
+            print(row,flush=True)
+            c.rungs["3"].append(row)
+    if failed: raise SystemExit("integration failed, see rung 3 in evidence.json")

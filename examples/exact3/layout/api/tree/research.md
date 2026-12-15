@@ -10,3 +10,472 @@ text and rule. This measures a boundary and scan together. No shipping claim.
 The scan replay covers six CSS rules, seeded ASCII and part boundaries.
 Both targets use u32 slice indices. A paused read needs both source identity
 and version because stores can recycle addresses.
+
+[Observed](oracle/samples.csv) on this shared host, the median of nine
+samples was 22,389,847 ns for Rust and 17,885,578 ns for K. The second Rust
+pass ranged from 18.8 to 35.1 ms. Both paths borrow 16,386 input bytes and
+allocate no heap storage per call by inspection. The variation and different
+call boundaries preclude a speed claim.
+
+The child walk requests a read before advancing. The K header stores
+depth even in measured mode. Rust keeps the backing allocation and an Rc
+alive for a suspended scan in the integration adapter. No callback pointer
+crosses the ABI. A short stack leaves the cursor unchanged for retry.
+The per-byte visit limit is tested independently from traversal order.
+
+The K child list allocates space for its refusal words with the list.
+The Rust list allocates bits on demand. A logical word count still controls
+billing. The code counts ordinal changes separately from list copies.
+The stock oracle emits a rolling hash over each ordered key, generation,
+position and refusal after moves, deletion and reuse. Six widths fit Pilot.
+The two largest sizes run only through the optimized ABI on both targets.
+The test checks credit consumed against actual flag writes.
+
+Storage and edits use private rows because the public LaBoxStyle has
+nested records and bools. [The codec](storage.lsrk) is standalone K.
+One shared box occupies 213 u64 words, one text style 27 and a slot 56.
+This is expensive compared to compact Rust values. The heap reuses free
+blocks whole and can fragment. Counts fit the allocated slot space.
+Tree text entry uses the unchanged base snapshot 002 text module for
+UTF-8 validation. Neither hashbrown nor libm occurs in the assigned bodies.
+The lengths producer supplies exact decimal raw units and comparison
+evaluation. The tree keeps a frozen dependency projection as described below.
+
+The stock edit vector hashes eleven public observations including leaf
+hints, keyword reads, ordered child keys, checked removal, text, versions
+and dependency totals. Intermediate observations include two different
+turns. Exact tests for allocator failure and restoration supplement this
+hash. A hash can conceal collisions. The Rust debug rendering includes
+pointer identities. The K dump uses explicit handles and hex fields for
+comparison inside one session.
+
+The private rollback probe checks the two-stage downward move under
+one and maximum credit, zero-credit polling, orphaning, restoration,
+repeated restore rejection, and single-field damage to refusal bits and
+counts. The Rust suite through the additional order projections passed
+48 debug unit tests. That adapter marshals ordinals and lists for
+non-append operations in linear space. A fast tail projection keeps
+ordinary appends constant time. No performance inference follows from
+adapter execution.
+
+The first wide mutation run found a missing source pattern for flag
+growth. A second found a stale epoch pattern. Both failed in the harness
+before the mutant ran. Subsequent seeds change the actual flag write and
+the epoch assignment. The initial Rust runner also selected rustc 1.93.1
+outside the workspace and looked for dependencies in release/deps.
+The pinned tree uses 1.100.1 and per-package directories. Running rustc
+in the tree with paths from Cargo JSON resolved both errors.
+
+## Integration follow-up
+
+The merge at e1c90be60 brought in the lengths implementation. The
+temporary comparison replies and edge fixtures were removed. All public
+calculation operations now use the lengths owner's LaCalcTable and
+seven-word loans. Tree freezes a five-word-per-row copy for dependency
+queries before acquiring the first immutable style. Shared styles store
+eight words of box dependencies after each 205-word payload. Text and
+leaf edits reuse those counts. The extra eight words save traversing the
+grid forests when a measurement changes.
+
+The child cursor retains its mode across restarts. A raw cursor can ask
+for a new checkpoint after store reuse. A measured cursor can be kept in
+five u32 words when traversal is shallow. The K heap uses two header words
+per payload. It handles zero length, growth refusal, release and rollback
+holds without a Rust allocator. A 56-word slot, 24-word header and
+non-splitting free list trade memory for stable identities. Memory use
+depends on the order of previous allocations even at equal live node
+counts. No claim is made about peak resident memory of the entire job.
+
+The editor reserves crossed keys and journals before publishing. The
+admission adapter copies only input fields read by the rule. The order
+adapter has an O(1) append and copies an entire sibling list for a
+non-append edit. The original Rust tests still call the original
+transaction writer for high-level mutations. That run does not
+establish an integrated K owner of SimpleTree. In the K-only tests a
+measured slot can be saved, removed, restored and retired through the
+leaf table, including an exhausted undo loan and retry. The session
+owner coordinates the two services in that fixture.
+
+The fixed join is still needed. The new record importer rejects boolean
+fields as well as nested records. The group uses no dynamic K import to
+carry style aggregates. The text group now provides the identical base
+002 text file at combined link time. Vendored text is used separately
+for this group's check. The new compiler rejects missing callees in a
+joined source. Rechecking on 378c10b8 also used Rust 1.100.1.
+
+## Test inputs
+
+| style/tests.rs case | How the tree path is exercised |
+|---|---|
+| Dimension scans | 120 px, percentage, 90 px, percentage and 120 px with measured and unmeasured transitions. Both edit modes track the number of style scans. |
+| Child and text reads during rollback | A percentage indent and a measured sibling, two relative and fixed edit rounds, one-credit repairs and restored state. |
+| Four cursor restarts | Same store replacement, transferred address, shorter replacement, equal-length replacement. Stock Rust tests supply actual reused allocations. |
+| Suspended scan rollback | Original cursor and version across new text and restoration. |
+| Vertical writes | Depth 8 and 64 with siblings outside the path. Separate counts for one and three changes. |
+| Authored lengths and calculated edges | The oracle compiles the original two case bodies, shadowing their resolver names with recording forwarders. K replays raw terms, comparison programs, missing bases, saturation and NaN. |
+| Whole-tree damage | Flag change, changed count with preserved indices and a different node-local refusal. |
+| Downward reparent | Rust state equality and child identities before and after each rollback budget. K verifies the ancestor steps and the surviving refusal. |
+
+The keyword vector covers five variants in seven positions for three
+display classes. The diagnostic vector checks the stream using the
+polynomial contribution of each borrowed Debug field. This detects
+label, slot, ordering and request errors. It cannot establish that K
+independently formats nested derived Debug values. The test hashes and
+other rolling digests can collide. The K-only diagnostic comparator
+uses session handles and does not reproduce Rust allocation addresses.
+
+## Development failures and changes
+
+The old version-restoration mutation returned this result with a test
+that compared only state text.
+
+```
+{"ok":true,"passed":1,"failed":0,"arms":["native-o3","native-asan-ubsan","pilot"],"elapsed_ms":9776.903}
+```
+
+Text versions are deliberately omitted from state text. A direct version
+check now detects the change. Earlier stale mutation patterns gave
+`AssertionError` and `AssertionError: ('m[r+3]=epoch', 0)`. The runner
+requires each mutation to match once and a real failing test to run.
+
+The first length run reported the following failure.
+
+```
+FAIL test_la_tree_length_126: pilot=Ok(0) arm1=`test_la_tree_length_126 0 0` arm2=`test_la_tree_length_126 0 0`
+3-arm parity test trial.lsrk: 134/135 passed (Native -O3 == ASan/UBSan == Pilot)
+```
+
+For f32::MAX, a saturation diagnostic still carries a usable answer.
+The first temporary fixture treated all diagnostics alike. The
+production table now uses lu_saturating and the real resolver. The
+self-only edge check accepts saturated values too.
+
+The first post-merge combined build stopped with
+
+```
+ValueError: base_compare defined in tree/vendor/base/002/text.lsrk and text/vendor/base/text.lsrk
+```
+
+The two files were byte identical. SOURCES now relies on the earlier
+text group. The compiler's earlier missing memmove error and the
+non-storable slice and callback probes are recorded in BLOCKERS.md.
+
+## Integration at 57ddbe47c
+
+The lead reproduced this failure after the leaf interface changed.
+
+```
+replay.lsrk: K line 7887: la_leaf_table_edit mutates result. Use `edit result:` at the call
+```
+
+The previous call already passed result by edit. The parameter preceding
+it now takes an undo slice. The tree fixture lends its zero-length prefix
+for the refusal, then the full one-word loan for retry, restore and
+retirement. It checks the saved tag and the restored source as well as
+the original refusal and slot assertions. The combined check includes
+only production files, so the standalone replay is needed to catch this.
+
+The K transaction service can now drive the snapshot operations. The
+additional test uses the real journal for a suspended 16,385-byte scan,
+an edit, a zero-credit poll and a one-credit rollback. The original
+handle and text version must be restored before the scan resumes. The
+same suite includes the transaction group's own tree reuse, move and
+commit probes. The session that supplies Rust test-facing borrowed
+objects is a separate integration boundary.
+
+## Mutation findings
+
+A generated fault was sampled in every production source using kmutate.
+In addition to the hand-picked seeds, these survivors prompted tests.
+
+| Source | Change the earlier suite accepted | Added observation |
+|---|---|---|
+| children | Restart accepted a four-word source | Refusal and preserved target depth |
+| bitmap | Unmarked append left a pending record | Both marked and unmarked append plans |
+| admission | Suppressed the preferred-size refusal | Five keywords in every size position |
+| tree | Skipped key validity before subtree check | Removed key after reuse |
+| proofs | Reversed a proof equality | Equal and unequal normalized proofs |
+| fields | Rejected every fractional track | Equal tracks at different offsets and an unequal value |
+| undo | Required both forms of exhaustion | Independent generation and journal exhaustion before allocation |
+
+During the first sweep a running shell read the end of a modified audit
+launcher and printed `syntax error near unexpected token ';'`. The file
+results had already been written. The revised launcher passed bash
+syntax checking. Reruns use the saved source and additional witnesses.
+The sample is deliberately small. Passing this set cannot establish
+that every possible fault is detected.
+
+[The final sample](oracle/audit.tsv) contains 15 refusals and zero
+survivors, one generated change per file. Each row points to the
+original expression in the production source. The targeted reruns for
+the seven findings used the strengthened tests. The six boundary and
+journal checks passed on native-o3, native-asan-ubsan and Pilot. One is
+a repeat of the public tree trace and three come from the txn group.
+
+## Scratch adapter integrity
+
+At the final gate I compared style/tests.rs byte for byte with the
+pinned Rust source. I also compared everything from the first test
+attribute to the end of each of style/admission.rs, style/order.rs
+and style/children.rs. All four comparisons matched. These files
+contain 12, 10, 2 and 1 test cases respectively. The adapter build
+warns about unused Rust helpers, an unused order import and taking
+mutable references to temporary maximum budgets.
+
+## Compiler change during the 57ddbe47c run
+
+The previous pin passed the main 149 checks, 23 seeded mutations, the
+112 and 67 release tests and six journal and boundary checks. The
+compiler changed between the first and last checksum reads. The
+evidence writer correctly stopped at the following assertion.
+
+```
+File "oracle/limits.py", line 21, in <module>
+    assert data["compiler_sha256"]==tree.run("sha256sum",tree.laser).split()[0]
+AssertionError
+```
+
+The new run starts at 9a723f226 with compiler 2f0700f0. It regenerates
+the evidence from the Rust oracle and keeps both checksum and joined
+source assertions. The transaction group added a fourth tree test
+requiring an observation record to stay live when a tree-only restore
+is refused. The second suite counts all the transaction tests it joins
+and explicitly requires the new guard.
+
+## Final run at 9a723f226
+
+The new gate completed with the same compiler digest at both ends.
+Lean approved 2,600 sites on each target, with 1,742 residual. The
+combined build approved 6,668 on each target with 4,969 residual.
+The 149 main checks and seven journal and boundary checks passed in
+all three modes. One test repeats. The hand-seeded suite rejected all
+23 changes. The new kmutate run reproduced every row in oracle/audit.tsv
+with no timeouts. The release suites passed all 112 and 67 tests,
+including ignored cases. See REPORT.md for what each run establishes.
+
+## Steering audit on 2f0700f0
+
+No entry for layout/api appears in SILENT-FINDINGS. The joined production
+and ABI source had no duplicate declarations. The current compiler checked
+the join for missing callees. The tree production sources use no eq_at,
+signed 64-bit slices, arenas or f32 literal arithmetic. Their largest
+local array is 27 u64 words. The large arrays in replay fixtures are
+native and Pilot only. The Wasm runner supplies the large buffers.
+
+The exact state writer now lends keys, addresses, epochs, child positions,
+limit and free-list values to K one at a time. K writes the complete
+Debug syntax of these fields, including absent, unmeasured and measured
+leaf cases. The new scalar test compares each byte with a stock Rust
+format for zero, maximum values, a synthetic pointer and empty and
+nonempty lists. It passed all three arms. Opaque nested values still
+receive their own Debug calls by request. The independent packed dump
+remains useful for comparing two snapshots of the same K session.
+
+## Text input audit
+
+The first generated run failed at the following case. The printed input
+was a run of 32,769 spaces, abbreviated below.
+
+```
+assertion `left == right` failed: seed 0x5eed1248 case 65536 rule Pre bytes [32, ...]
+  left: 1
+ right: 0
+```
+
+The test caller had lent 16,384 heap words for every edit. Reusing the
+whole free blocks had left no large enough block for the final part
+boundary. The caller now requires a refusal to leave the slot and
+counters intact and checks that remaining space cannot hold the payload
+before growing the loan. It must then succeed on the same input. The
+repeat exercised this retry once. The native run compared 1,000,000
+valid inputs, 1,000,117 scan steps and 62,500 invalid UTF-8 refusals.
+The Rust String API cannot accept an invalid sequence, so the oracle
+for invalid bytes is str::from_utf8 and the K slot must stay unchanged.
+
+## Adapter bypass control
+
+A first projection trial stopped with `NameError: name 'folder' is not
+defined` in the scratch installer. Supplying the adapter path let the
+trial proceed. The first deliberate dependency bypass then reported
+`AssertionError: ('adapter accepted skipped call', 'la_tree_project_deps')`.
+The original probe used absolute sizes and did not ask for ancestor
+hints. An authored percentage and an explicit observation of the root's
+counts and hints now distinguish this case. All 15 initial controls
+were rejected with that change. The normal suites use the unmodified
+generated bindings. The separate control uses a second link of the
+same overlay and archive, with optional early returns before the FFI.
+
+## Deliberate adapter bypasses and public panics
+
+A direct rustc build of the full unit suite failed during development.
+
+```
+error: the crate `hashbrown` requires panic strategy `abort` which is incompatible with this crate's strategy of `unwind`
+error: the crate `foldhash` requires panic strategy `abort` which is incompatible with this crate's strategy of `unwind`
+error: the crate `exact_layout_unit` requires panic strategy `abort` which is incompatible with this crate's strategy of `unwind`
+```
+
+The stock Cargo suites keep their normal profiles. Only the test-only
+bitmap entry requires an additional in-module probe, so the control
+compiles the unchanged rotations and splices test alongside the same
+projected flags and generated ABI. That unit needs only std and the
+bindings. An earlier probe tried to print the TextVersion wrapper and
+got `error[E0277]: TextVersion doesn't implement Debug`. The probe now
+compares its public u64.
+
+The expanded control initially reported these accepted bypasses.
+
+```
+la_tree_project_anchor survived
+la_tree_project_order survived
+la_tree_rewind_start survived
+```
+
+An append-only tree can keep reporting valid indices when anchor reads
+always select slot zero. Reparenting 257 existing roots into position
+builds the groups through the order editor. Moving the penultimate key
+to the front then observing every ordinal exposes both failures. A
+rollback poll handles 32 records, each restoring up to 64 children.
+The probe now removes and restores 2,049 children with one credit at a
+time. It observes the poll sequence as well as the final length.
+
+The final control enumerates every K entry reached through the Rust
+overlay. A bypass must actually hit its hook and cause a different
+observation or a process failure. A normal run must first match the
+reference. All 53 individual bypasses and a combined bypass failed.
+Five public panic payloads matched the stock crate, including a stale
+read and write, anonymous mutation, cycle and invalid destination.
+
+## Audit after the writer changes
+
+The changed source selected a new mutation for undo.
+
+```
+SURVIVED undo.lsrk:99  `false` -> `true`   if la_simple_tree_undo_reparent(edit m:, edit h:, key:, former: la_tree_none(), index: 0, edit walk:)!=0: return false
+```
+
+The previous exhaustion case tried an occupied parent and a clean tail
+undo. It did not try a valid tail while its parent still had a pending
+dependency repair. The new witness checks the refusal and the generation
+and walk before charging one unit, then retries the same tail undo.
+The repeated kmutate invocation rejected the changed return. The
+15-row sample in oracle/audit.tsv reflects the final outcomes.
+
+The first run with the expanded adapter passed the full 112 and 67
+tests, then stopped at the source check because the scheduled merge
+changed core/marks.lsrk while the Rust suites were running.
+
+```
+File "oracle/limits.py", line 25, in <module>
+    assert (tree.out/"tree.lsrk").read_text()==source
+AssertionError
+```
+
+The merge also supplied three additional transaction cases. The new
+suite checks ten cases including the original seven. A clean archive
+of the merged API, c1461ee42, isolates the build from later merges.
+
+## Final verification after steering
+
+The clean run at c1461ee42 completed both Lean builds, 152 tests
+including 136 Rust vectors, eight native and eight Wasm order traces,
+the generated comparison, 26 deliberate mutations and the 54 bypass
+controls. The stock suites passed 112 and 67 cases. Ten boundary and
+transaction checks ran on all three arms. Repeating the boundary gate
+after adding the pending-undo assertion reproduced the clean run's
+evidence byte for byte. The check validates the compiler digest and
+compares the production join with the actual built file. All nine
+assigned paths occurred exactly once across the API ledgers.
+
+State formatting now reaches rung 3. No original state_text body
+remains in the overlay. Rust provides nested Debug values on request
+and the actual Rc address. The selected keys, formatted optional
+pointer, numeric fields, list structure and field order come from K.
+Two rows remain partial due to the live ownership services documented
+in BLOCKERS.md. Their K-only implementations and Rust projections
+are tested separately. The measurements in oracle/samples.csv are
+the baseline collected before the later adapter work.
+
+## Independent checkout audit
+
+The new line ledger counts newline bytes in the nine pinned files.
+The assignment counted the final split element as well. This accounts
+for the difference between 4,851 and 4,842. The set of files is unchanged.
+
+I generated a separate native driver that enters each case of each
+replay and verifies its answer, with one counter per K function from
+SOURCES. The first attempt to build this extra driver failed.
+
+```
+calls.test_la_tree_state_values (function 753), declared on K line 9188: Lean cutpoint check failed. Function not proved.
+```
+
+The generated test repeated the same comparison loop nineteen times.
+I factored out the byte comparison, keeping the per-field position,
+bounds guard and final length check. The first diagnostic run entered
+312 of 340 functions. The direct suite missed helpers for grid and
+flex values, allocation growth, style epochs, display, text refusals
+and several adapter operations. The later boundary tests exercise
+these directly. One initial comparison between a u64 free-list link
+and a u32 block ID failed to type check.
+
+```
+[LSR0105] binary operands have different integer types: `u64` and `u32`
+```
+
+The expected ID is now widened. All four added tests passed on native
+release, sanitized native and Pilot. The diagnostic uses a separate C
+copy. The Rust suite and three-arm test builds remain uninstrumented.
+
+The integrated reparent path now asks K about each ancestor before
+reading the old parent, then about the destination after accounting
+for a same-parent move. The input index crosses this boundary as u64.
+A cycle or stale key must take precedence even with usize::MAX. K also
+decides when a generation is exhausted. For the journal I found that
+converting its u64 length before comparing it with the loan could
+wrap a full journal back to slot zero. Test the original count, then
+convert only the checked index. An injected length of 2^32 exercises
+that path without allocating billions of elements.
+
+The unchanged-function measurements fell from 612 to 562 and from
+715 to 572 lines. A new guard makes the enclosing function count as
+changed. The Rust job still performs the rest of each structural edit
+and holds the payloads. Both implementations remain partial.
+
+This compiler distributes its commit in K_PIN and the compiler-pin
+file. The CLI declines the --version flag with "unknown subcommand".
+The gate records the environment pin, checks the pin files and hashes
+the executable before and after the build. The Rust version is read
+from rustc in the reference workspace.
+
+The repository archive at d60235e72 built with RUST_TREE, EXACT3_BASE
+and LANE_ROOT unset. The first full run then stopped during mutation
+selection after the main replay and generated text comparisons passed.
+
+```
+assert replay.count(a)==1,(a,replay.count(a))
+AssertionError: ('m[6]=1', 2)
+```
+
+The journal boundary fixture now also sets the subscription bit. The
+mutation includes the production return statement in its search so
+only the subscription write is changed. All 26 search strings occur
+once. A fresh archive of e97040390 was used for the rerun.
+
+The separate kmutate pass rejected one generated mutation in each
+of the 15 implementation files, with no survivors or timeouts. Its
+edit.lsrk sample now forces the removal-journal capacity guard true.
+The selected sites, replacement expressions and results are in
+oracle/audit.tsv. Only this sample was run. The deterministic seeds
+in the main gate are a separate set.
+
+The e97040390 rerun passed, with matching manifests of all 30,220
+archived files before and after the two commands. The recorded result
+has 156 main and ten boundary cases, one repeated, and no missing
+function entries. The K library passed the stock release suites with
+112 and 67 cases. The negative link rejected all 58 bypasses and the
+ten panic comparisons matched. The reference answers and generated
+function-entry ledger also matched the earlier diagnostic run.
+The combined build in the d60235e72 archive used the same production
+inputs and produced a Wasm module with no imports. See REPORT.md for
+the native and Wasm counts. Only Linux x86-64 was available here.

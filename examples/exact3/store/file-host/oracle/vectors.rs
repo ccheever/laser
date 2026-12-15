@@ -211,6 +211,21 @@ fn boundaries() {
             }
         }
     }
+    // Largest bulk request after reserving a light edit. Make each
+    // bound tight independently and on either side of replay room.
+    let bytes = max - debt::LIGHT_RECORD - 26;
+    for pressure in [139586, 139587, 139600] {
+        admission(&[65537, 1, 0, 0, 0, max, m, pressure, 1]);
+    }
+    for delta in 0..=2 {
+        for n in [bytes - 1, bytes, bytes + 1] {
+            admission(&[n, 1, 0, 0, 0, max, 32 + delta, m, 0]);
+            admission(&[n, 1, delta, 0, 0, max, 33, m, 1]);
+        }
+        admission(&[13, 1, max - 40 + delta, 0, 0, 1, m, m, 1]);
+        admission(&[13, 1, 0, m - 1, 0, max, m - delta, m, 1]);
+        admission(&[13, 1, 0, 0, m - 1, max, m, m - delta, 0]);
+    }
     // Exactly on either side of the first and second tear boundaries.
     for record in [4087u64, 4088, 4089, 8176, 8177] {
         for mode in 0..2 {
@@ -315,6 +330,33 @@ fn generated() {
             ]);
         }
     }
+    // A jump with no outstanding work can eventually roll over. A queued
+    // request at the same count must keep the counter and refuse the jump.
+    let limit = u32::MAX as u64;
+    for wait in [0, 1] {
+        let mut v = vec![0, 0, 0, limit, 0, 0, 0, 0, 0, 0, 0, 0];
+        v.extend([5, 0, 0, wait, 0, 0, 0, 0, 0, 0]);
+        debt::transition(&v);
+    }
+    // A rewrite-priced slice retains the mark until the last owed call.
+    for owed in [1, 2] {
+        for split in [0, 1] {
+            let mut v = vec![owed, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0];
+            v.extend([4, 0, 0, 1, split, 0, 0, 0, 0, 0]);
+            debt::transition(&v);
+        }
+    }
+    // Owed calls can roll on the whole charge or the fractional carry.
+    for seed in [0, 4, 7] {
+        for calls in [0, u64::MAX] {
+            let mut v = vec![u64::MAX, limit, 0, 0, 0, 0, 0, 0, 0, 0, 0, seed];
+            v.extend([3, 13, 1, 0, 1, 0, 0, calls, 1, 0]);
+            debt::transition(&v);
+        }
+    }
+    let mut v = vec![u64::MAX, limit, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+    v.extend([3, 13, 1, 0, 1, 0, 1000, 0, 0, 0]);
+    debt::transition(&v);
 }
 
 fn main() {

@@ -1,0 +1,55 @@
+"""Check every implementation file against the reviewed equivalences."""
+from collections import Counter
+import csv
+import json
+import re
+import os
+from pathlib import Path
+import subprocess
+
+
+def key(row):
+    return tuple(row[x] for x in ('file', 'line', 'was', 'became'))
+
+
+def sweep(run=True):
+    files = [str(p) for pat in ("*.lsrk", "leaf/*.lsrk") for p in sorted(Path(".").glob(pat))
+             if p.name != "types.lsrk"]
+    out = Path(os.environ["CARGO_TARGET_DIR"]).parent/"audit"
+    commands = []
+    results = {}
+    with open("mutation-survivors.tsv") as src:
+        expected = Counter(key(r) for r in csv.DictReader(src, delimiter="\t") if r['reason'])
+    actual = Counter()
+    for file in files:
+        path = out/(file[:-5].replace("/", "_")+".tsv")
+        limit = 40
+        commands.append(f"MAX_FAULTS={limit} ./oracle/audit.sh {file}")
+        if run:
+            path.unlink(missing_ok=True)
+            # kmutate returns nonzero for a survivor. Check the full TSV below.
+            work=Path(os.environ["work"])
+            jobs=1 + 2*int((work/"integration.json").exists()) + int((work/"hand.done").exists())
+            p=subprocess.run(["./oracle/audit.sh", file],env=dict(os.environ,MAX_FAULTS=str(limit),
+                AUDIT_JOBS=str(jobs)),stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+            print(p.stdout,flush=True)
+            possible,attempted=map(int,re.search(r"(\d+) possible faults, trying (\d+)",p.stdout).groups())
+            assert attempted==min(possible,limit) and attempted>0
+        with path.open() as src:
+            rows = list(csv.DictReader(src,delimiter="\t"))
+        counts = Counter(row["result"] for row in rows)
+        assert set(counts) <= {"refused","SURVIVED"}, (file, counts)
+        if run: assert len(rows)==attempted, file
+        for row in rows:
+            assert row["file"]==file and Path(file).read_text().splitlines()[int(row["line"])-1].strip()==row["source"]
+            if row["result"] == "SURVIVED":
+                actual[key(row)]+=1
+        results[file] = counts
+    assert actual==expected, (actual-expected, expected-actual)
+    return dict(commands=commands,counts=results,equivalent=sum(actual.values()))
+
+
+if __name__ == "__main__":
+    result=sweep()
+    path=Path(os.environ["work"])/"sweep.json"
+    path.write_text(json.dumps(result,indent=2)+"\n")

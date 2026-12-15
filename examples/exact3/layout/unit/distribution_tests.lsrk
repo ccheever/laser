@@ -158,3 +158,48 @@ fn test_lu_refuse_and_retry() -> bool:
 	if status!=LU_INVALID_BUFFER or dst[0]!=17 or dst[1]!=23: return false
 	let retry=lu_distribute(total: 7,factors: f.as_slice(),cumulative: true,edit dst: dst.as_mut_slice())
 	return retry==0 and dst[0]==3 and dst[1]==4
+
+// The scaled pool keeps the sign of the initial space even for opposite
+// inputs. Such a pair need not be reachable through the public freeze loop.
+fn test_lu_pool_sign() -> bool:
+	let half=lu_wide(value: LU_ONE_FACTOR>>1)
+	let neg=lu_space(initial: -4,free: 3,factors: half)
+	let pos=lu_space(initial: 4,free: -3,factors: half)
+	return neg.scaled and neg.negative and pos.scaled and not pos.negative
+
+fn test_lu_runtime_product() -> bool:
+	facets no_gc, fuel
+	let x=lu_runtime_mul(al: 3,ah: 4,bl: 5,bh: 7)
+	let y=lu_runtime_mul(al: 0xffffffffffffffff,ah: 0,bl: 0xffffffffffffffff,bh: 0)
+	let top=lu_runtime_mul(al: 1,ah: 0,bl: 0,bh: LU_SIGN)
+	return x.lo==15 and x.hi==41 and y.lo==1 and y.hi==0xfffffffffffffffe and top.lo==0 and top.hi==LU_SIGN
+
+fn test_lu_space_and_buffer_bounds() -> bool:
+	facets no_gc, fuel
+	let whole=lu_space(initial: 1,free: 2,factors: lu_wide(LU_ONE_FACTOR))
+	let zero=lu_space(initial: 0,free: 2,factors: lu_wide(1))
+	let empty=lu_space(initial: 1,free: 0,factors: lu_wide(1))
+	if whole.scaled or not zero.scaled or zero.negative or empty.negative: return false
+	let neg=lu_item(base: -1,lower: 0,upper: 4,grow: f64_to_f32(1.0),shrink: f64_to_f32(1.0))
+	let w=lu_flex_weight(item: neg,growing: false,value: LU_ONE_FACTOR)
+	if w.hi!=0 or w.lo!=0: return false
+	var col: FixedArray[i32,2]=fixed_new()
+	var f: FixedArray[f32,2]=fixed_new()
+	var dst: FixedArray[i32,2]=fixed_new()
+	let input=col.as_slice()
+	let factors=f.as_slice()
+	for j in 0..<5:
+		var lo: u32=2
+		var hi: u32=2
+		var g: u32=2
+		var sh: u32=2
+		var n: u32=2
+		if j==0: lo=1
+		if j==1: hi=1
+		if j==2: g=1
+		if j==3: sh=1
+		if j==4: n=1
+		let result=dst.as_mut_slice()
+		let code=lu_flex(container: 7,bases: input,lower: input.take(lo),upper: input.take(hi),grow: factors.take(g),shrink: factors.take(sh),cumulative: true,edit dst: result.take_mut(n))
+		if code!=LU_INVALID_BUFFER: return false
+	return true

@@ -1,13 +1,17 @@
 """Create the instrumented input collector in scratch. No reference edits."""
 import os,pathlib,shutil
-root=pathlib.Path(os.environ["LANE_ROOT"])
-source=root/"rust/grants/src"
-work=root/"scratch/oracle"
+root=pathlib.Path(os.environ["RUST_TREE"])
+source=root/"grants/src"
+work=pathlib.Path(os.environ["GR_WORK"])/"oracle"
 work.mkdir(exist_ok=True)
+shutil.copy("oracle/unicode.inc",work/"unicode.rs")
 for p in pathlib.Path("oracle").glob("*.rs"):
     shutil.copy(p,work/p.name)
 for name in ("Cargo.toml","Cargo.lock"):
     shutil.copy("oracle/"+name,work/name)
+manifest=work/'Cargo.toml'
+import json
+manifest.write_text(manifest.read_text().replace('"@GRANTS@"',json.dumps(str(root/'grants'))))
 for p in source.glob("*.rs"):
     text=p.read_text()
     def hook(signature,stmt):

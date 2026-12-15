@@ -1,0 +1,144 @@
+// Answer storage for non-root questions. The first n
+// words receive transaction holds. The following n pair them with retained
+// spaces or intrinsic epochs. A space sets bit 32, even for ID zero. A completed
+// install can transfer these pairs out of this session.
+fn la_session_retain_space(edit spaces: Slice[u64], edit exclusions: Slice[u64], edit breaks: Slice[u64], space: u32) -> bool:
+	facets fuel
+	let saved=la_space_interner_retain(edit a: spaces, id: space)
+	if not saved.ok: return false
+	if la_session_retain_edges(edit exclusions:, edit breaks:, ex: saved.value.exclusions, token: saved.value.incoming_break): return true
+	let _=la_space_interner_release(edit a: spaces, id: space)
+	return false
+
+fn la_session_retain_edges(edit exclusions: Slice[u64], edit breaks: Slice[u64], ex,token: LaOptionalId) -> bool:
+	facets fuel
+	if ex.present:
+		if not la_exclusion_space_interner_retain(edit a: exclusions, id: ex.id): return false
+	if token.present:
+		if not la_break_interner_retain(edit a: breaks, id: token.id):
+			if ex.present:
+				let _=la_exclusion_space_interner_release(edit a: exclusions, id: ex.id)
+			return false
+	return true
+
+// Reverse only the accepted prefix when entering release. The transaction
+// consumes from the end. An unequal box at the tail is released first,
+// followed by the earlier answers in insertion order (HeldAnswers::drop).
+fn la_session_order(edit answers: Slice[u64], n, prefix: u32) -> void:
+	facets fuel
+	let count=prefix/2
+	for i in 0..<count:
+		let j=prefix-1-i
+		let fragment=answers[i]
+		let space=answers[n+i]
+		answers[i]=answers[j]
+		answers[n+i]=answers[n+j]
+		answers[j]=fragment
+		answers[n+j]=space
+
+fn la_session_cancel(edit q: LaTxnBoundary, edit answers: Slice[u64], refusal: u32) -> bool:
+	facets fuel
+	if q.root or refusal==0: return false
+	if q.action!=LA_TXN_ASK and q.action!=LA_TXN_DIFF and q.action!=LA_TXN_INSTALL: return false
+	if answers.len/2<q.questions or q.answered>q.questions: return false
+	let _=la_session_order(edit answers:, n: q.questions, prefix: q.answered)
+	let _=la_txn_cancel_boundary(edit q:, after: LA_TXN_REFUSE, refusal:)
+	return true
+
+// The provider lends a fragment plus the canonical summary projections
+// from observe. On refusal no new reference escapes. Keep the same
+// provider answer live while retrying with more storage.
+fn la_session_box(edit q: LaTxnBoundary, edit answers: Slice[u64], edit counts: LaRevalidationResult, edit slots: Slice[u32], rows: Slice[u64], edit spaces: Slice[u64], edit exclusions: Slice[u64], edit breaks: Slice[u64], style, before, after: Slice[u64], key: LaFragmentKey, space, kind, old, fresh: u32, serial: u64, has_children: bool) -> bool:
+	facets fuel
+	if q.root or q.action!=LA_TXN_ASK or kind>1: return false
+	let n=q.questions
+	let index=q.answered
+	if n>6 or index>=n or answers.len/2<n: return false
+	if slots.len<4 or rows.len/LA_GRAPH_WORDS<slots[3]: return false
+	if style.len<4 or before.len<26 or after.len<26: return false
+	let equal=la_parent_summary_eq(style:, a: before, b: after)
+	let held=la_job_isolated_hold(slots_key: key, node: q.key, edit slots:, rows:, id: fresh)
+	if not held.present: return false
+	var retained: u64=0
+	if equal:
+		if not la_session_retain_space(edit spaces:, edit exclusions:, edit breaks:, space:):
+			// The provider's reference keeps the fragment alive. Undoing
+			// the extra hold therefore cannot require queue capacity.
+			var empty: FixedArray[u64, 1]=fixed_new()
+			let _=la_fragment_arena_release(edit slots:, edit fifo: empty.as_mut_slice(), id: held.id)
+			return false
+		retained=0x100000000|as_u64(space)
+	answers[n+index]=retained
+	if not equal:
+		let _=la_session_order(edit answers:, n:, prefix: index)
+	return la_txn_answer(edit q:, edit answers:, edit counts:, kind:, old:, fresh:, hold: held.id, serial:, equal:, has_children:, refusal: 0)
+
+// The input and sizes already live in the observation. Equality permits
+// reusing both, changing only the epoch on installation. A mismatch has
+// no graph hold but still occupies a transaction answer until release.
+fn la_session_intrinsic(edit q: LaTxnBoundary, edit answers: Slice[u64], edit counts: LaRevalidationResult, row: Slice[u64], epoch: u64, sizes: LaMinMaxSizes) -> bool:
+	facets fuel
+	let n=q.questions
+	let i=q.answered
+	if q.root or q.action!=LA_TXN_ASK or n>LA_OBS_LIMIT or i>=n: return false
+	if answers.len/2<n or row.len<LA_OBS_WORDS or row[10]!=as_u64(n): return false
+	let at=la_obs_at(i)
+	if row[at+1]!=2: return false
+	let equal=row[at+9]==la_graph_xy(x: sizes.min_content, y: sizes.max_content)
+	answers[n+i]=epoch
+	if not equal:
+		let _=la_session_order(edit answers:, n:, prefix: i)
+	return la_txn_answer(edit q:, edit answers:, edit counts:, kind: 2, old: 0, fresh: 0, hold: 0, serial: 0, equal:, has_children: false, refusal: 0)
+
+// Reserve all FIFO entries before releasing either half of the pair.
+// A full queue leaves both the transaction cursor and the holds intact.
+fn la_session_release(edit q: LaTxnBoundary, edit answers: Slice[u64], edit slots: Slice[u32], edit spaces: Slice[u64], edit fifo: Slice[u64]) -> bool:
+	facets fuel
+	if q.root or q.action!=LA_TXN_RELEASE or q.answered==0: return false
+	if q.answered>q.questions or answers.len/2<q.questions: return false
+	let i=q.answered-1
+	if (answers[i]>>32)==2:
+		answers[i]=0
+		answers[q.questions+i]=0
+		return la_txn_release_answer(edit q:)
+	if slots.len<4 or fifo.len==0: return false
+	let id=as_u32(answers[i])
+	let p=la_graph_find(slots:, id:)
+	if p==0 or slots[p+3]<=slots[p+4]: return false
+	var needed: u32=0
+	if slots[p+3]==1: needed=1
+	let space=answers[q.questions+i]
+	if space!=0:
+		let held=la_space_interner_get(a: spaces, id: as_u32(space))
+		if not held.ok: return false
+		needed=needed+la_graph_edge_count(exclusions: held.value.exclusions, token: held.value.incoming_break)
+	if not la_graph_room(fifo:, count: needed): return false
+	if space!=0:
+		let edges=la_space_interner_release_edges(edit a: spaces, id: as_u32(space))
+		let _=la_fragment_arena_release_space(edit fifo:, exclusions: edges.exclusions, token: edges.token)
+	let _=la_fragment_arena_release(edit slots:, edit fifo:, id:)
+	answers[i]=0
+	answers[q.questions+i]=0
+	return la_txn_release_answer(edit q:)
+
+fn la_session_consume(edit q: LaTxnBoundary, edit answers: Slice[u64]) -> void:
+	facets fuel
+	let n=q.questions
+	for i in 0..<n:
+		answers[i]=0
+		answers[n+i]=0
+	q.answered=0
+	q.action=0
+
+// The receiver reserves two words per answer and owns all copied holds
+// on success. A zero action denotes a consumed boundary. No holds remain.
+fn la_session_transfer(edit q: LaTxnBoundary, edit answers: Slice[u64], edit dst: Slice[u64]) -> bool:
+	facets fuel
+	if q.root or q.action!=LA_TXN_INSTALL or q.answered!=q.questions: return false
+	let n=q.questions
+	if answers.len/2<n or dst.len/2<n: return false
+	for i in 0..<n:
+		dst[i*2]=answers[i]
+		dst[(i*2)+1]=answers[n+i]
+	let _=la_session_consume(edit q:, edit answers:)
+	return true

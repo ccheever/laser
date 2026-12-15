@@ -1,7 +1,10 @@
+vendor/base/text
 vendor/grants/text
 vendor/grants/sha256
 vendor/grants/paths
 scope
+vendor/base/number
+messages
 types
 handles
 streams

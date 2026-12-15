@@ -1,5 +1,5 @@
 {
-  "compiler": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rungs": {
@@ -17,12 +17,24 @@
     ],
     "2": [
       {
+        "command": "rustc --version",
+        "exit": 0,
+        "counts": []
+      },
+      {
         "command": "cargo test --offline --locked --no-run --message-format=json -p caltrain-data -p caltrain -p exact-vim -p llp-terminal -p harness-terminal",
         "exit": 0,
         "counts": []
       },
       {
-        "command": "rustc --edition=2021 -O ./oracle/ref.rs -L dependency=$WORK/deps -o reference --extern exact_vim=/home/ccheever/k-port/lanes/apps-caltrain-data-and3/scratch/target/debug/build/exact-vim/f1b70ee8a4e66166/out/libexact_vim-f1b70ee8a4e66166.rlib --extern exact_plan=/home/ccheever/k-port/lanes/apps-caltrain-data-and3/scratch/target/debug/build/exact-plan/498f8963d9e05e2d/out/libexact_plan-498f8963d9e05e2d.rlib",
+        "command": "./limits",
+        "exit": 0,
+        "counts": [
+          "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished"
+        ]
+      },
+      {
+        "command": "rustc --edition=2021 -O ./oracle/ref.rs -L dependency=$WORK/deps -o reference --extern exact_vim=$CARGO_TARGET_DIR/debug/build/exact-vim/f1b70ee8a4e66166/out/libexact_vim-f1b70ee8a4e66166.rlib --extern exact_plan=$CARGO_TARGET_DIR/debug/build/exact-plan/498f8963d9e05e2d/out/libexact_plan-498f8963d9e05e2d.rlib --extern exact_terminal=$CARGO_TARGET_DIR/debug/build/exact-terminal/a47ebeedf34804b6/out/libexact_terminal-a47ebeedf34804b6.rlib",
         "exit": 0,
         "counts": []
       },
@@ -32,14 +44,26 @@
         "counts": []
       },
       {
-        "command": "laser test tests.lsrk",
+        "command": "rustc --edition=2021 -O ./oracle/generated.rs -L dependency=$WORK/deps -o generated -L . -lstatic=app --extern exact_vim=$CARGO_TARGET_DIR/debug/build/exact-vim/f1b70ee8a4e66166/out/libexact_vim-f1b70ee8a4e66166.rlib --extern exact_plan=$CARGO_TARGET_DIR/debug/build/exact-plan/498f8963d9e05e2d/out/libexact_plan-498f8963d9e05e2d.rlib --extern exact_terminal=$CARGO_TARGET_DIR/debug/build/exact-terminal/a47ebeedf34804b6/out/libexact_terminal-a47ebeedf34804b6.rlib",
+        "exit": 0,
+        "counts": []
+      },
+      {
+        "command": "./generated",
         "exit": 0,
         "counts": [
-          "3-arm parity test tests.lsrk: 93/93 passed (Native -O3 == ASan/UBSan == Pilot)"
+          "matched 1000000 generated Vim documents and searches and 1112064 Unicode scalars"
         ]
       },
       {
-        "command": "laser build tests.lsrk --release --lean --target=wasm32",
+        "command": "laser test tests.lsrk",
+        "exit": 0,
+        "counts": [
+          "3-arm parity test tests.lsrk: 167/167 passed (Native -O3 == ASan/UBSan == Pilot)"
+        ]
+      },
+      {
+        "command": "laser build tests.lsrk --release --lean --target=wasm32 --wasm-ld-arg -zstack-size=1048576",
         "exit": 0,
         "counts": []
       },
@@ -47,7 +71,7 @@
         "command": "node ./oracle/wasm.js",
         "exit": 0,
         "counts": [
-          "matched 93 Wasm tests"
+          "matched 167 Wasm tests"
         ]
       },
       {
@@ -55,45 +79,119 @@
         "exit": 1,
         "expected": "test failure",
         "counts": [
-          "3-arm parity test mut.lsrk: 82/93 passed (Native -O3 == ASan/UBSan == Pilot)"
-        ]
+          "3-arm parity test mut.lsrk: 156/167 passed (Native -O3 == ASan/UBSan == Pilot)"
+        ],
+        "mutation": "i=as_u32(next>>32)|i=s.len"
       },
       {
         "command": "laser test mut.lsrk",
         "exit": 1,
         "expected": "test failure",
         "counts": [
-          "3-arm parity test mut.lsrk: 29/93 passed (Native -O3 == ASan/UBSan == Pilot)"
-        ]
+          "3-arm parity test mut.lsrk: 96/167 passed (Native -O3 == ASan/UBSan == Pilot)"
+        ],
+        "mutation": "if c==10:|if c==11:"
       },
       {
         "command": "laser test mut.lsrk",
         "exit": 1,
         "expected": "test failure",
         "counts": [
-          "3-arm parity test mut.lsrk: 88/93 passed (Native -O3 == ASan/UBSan == Pilot)"
-        ]
+          "3-arm parity test mut.lsrk: 161/167 passed (Native -O3 == ASan/UBSan == Pilot)"
+        ],
+        "mutation": "m[2]=m[t+5]|m[2]=0"
       },
       {
         "command": "laser test mut.lsrk",
         "exit": 1,
         "expected": "test failure",
         "counts": [
-          "3-arm parity test mut.lsrk: 92/93 passed (Native -O3 == ASan/UBSan == Pilot)"
-        ]
+          "3-arm parity test mut.lsrk: 166/167 passed (Native -O3 == ASan/UBSan == Pilot)"
+        ],
+        "mutation": "if q.len==0: return 0|if q.len==0: return 1"
       },
       {
         "command": "laser test mut.lsrk",
         "exit": 1,
         "expected": "test failure",
         "counts": [
-          "3-arm parity test mut.lsrk: 78/93 passed (Native -O3 == ASan/UBSan == Pilot)"
-        ]
+          "3-arm parity test mut.lsrk: 152/167 passed (Native -O3 == ASan/UBSan == Pilot)"
+        ],
+        "mutation": "b\"NORMAL\"|b\"NORM\""
+      },
+      {
+        "command": "laser test mut.lsrk",
+        "exit": 1,
+        "expected": "test failure",
+        "counts": [
+          "3-arm parity test mut.lsrk: 166/167 passed (Native -O3 == ASan/UBSan == Pilot)"
+        ],
+        "mutation": "B written|B saved"
+      },
+      {
+        "command": "laser test mut.lsrk",
+        "exit": 1,
+        "expected": "test failure",
+        "counts": [
+          "3-arm parity test mut.lsrk: 165/167 passed (Native -O3 == ASan/UBSan == Pilot)"
+        ],
+        "mutation": "if dirty: return 3|if dirty: return 4"
+      },
+      {
+        "command": "laser test mut.lsrk",
+        "exit": 1,
+        "expected": "test failure",
+        "counts": [
+          "3-arm parity test mut.lsrk: 166/167 passed (Native -O3 == ASan/UBSan == Pilot)"
+        ],
+        "mutation": "b\"redone\"|b\"undone\""
+      },
+      {
+        "command": "laser test mut.lsrk",
+        "exit": 1,
+        "expected": "test failure",
+        "counts": [
+          "3-arm parity test mut.lsrk: 164/167 passed (Native -O3 == ASan/UBSan == Pilot)"
+        ],
+        "mutation": "b\"yanked\"|b\"copied\""
+      },
+      {
+        "command": "laser test mut.lsrk",
+        "exit": 1,
+        "expected": "test failure",
+        "counts": [
+          "3-arm parity test mut.lsrk: 166/167 passed (Native -O3 == ASan/UBSan == Pilot)"
+        ],
+        "mutation": "b\"E486: Pattern not found: \"|b\"Not found: \""
+      },
+      {
+        "command": "laser test mut.lsrk",
+        "exit": 1,
+        "expected": "test failure",
+        "counts": [
+          "3-arm parity test mut.lsrk: 166/167 passed (Native -O3 == ASan/UBSan == Pilot)"
+        ],
+        "mutation": "m[6]=255|m[6]=254"
+      },
+      {
+        "command": "rustc --edition=2021 -O $WORK/early/lib.rs -L dependency=$WORK/deps -o $WORK/early/libexact_vim.rlib --crate-name exact_vim --crate-type=rlib -L . -lstatic=app --extern exact_plan=$CARGO_TARGET_DIR/debug/build/exact-plan/498f8963d9e05e2d/out/libexact_plan-498f8963d9e05e2d.rlib --extern exact_terminal=$CARGO_TARGET_DIR/debug/build/exact-terminal/a47ebeedf34804b6/out/libexact_terminal-a47ebeedf34804b6.rlib --extern contract=$CARGO_TARGET_DIR/debug/build/contract/902e9af6ab29d680/out/libcontract-902e9af6ab29d680.rlib --extern exact_js_ibex_compile=$CARGO_TARGET_DIR/debug/build/exact-js-ibex-compile/bc79af9c482d9421/out/libexact_js_ibex_compile-bc79af9c482d9421.rlib",
+        "exit": 0,
+        "counts": []
+      },
+      {
+        "command": "rustc --edition=2021 -O ./oracle/ref.rs -L dependency=$WORK/deps -o early_replay -L . --cfg through_k --extern exact_vim=$WORK/early/libexact_vim.rlib --extern exact_plan=$CARGO_TARGET_DIR/debug/build/exact-plan/498f8963d9e05e2d/out/libexact_plan-498f8963d9e05e2d.rlib --extern exact_terminal=$CARGO_TARGET_DIR/debug/build/exact-terminal/a47ebeedf34804b6/out/libexact_terminal-a47ebeedf34804b6.rlib",
+        "exit": 0,
+        "counts": []
       }
     ],
     "3": [
       {
-        "command": "rustc --edition=2021 -O ./oracle/adapter/lib.rs -L dependency=$WORK/deps -o suite --test -L . -lstatic=app --extern exact_plan=/home/ccheever/k-port/lanes/apps-caltrain-data-and3/scratch/target/debug/build/exact-plan/498f8963d9e05e2d/out/libexact_plan-498f8963d9e05e2d.rlib --extern exact_terminal=/home/ccheever/k-port/lanes/apps-caltrain-data-and3/scratch/target/debug/build/exact-terminal/a47ebeedf34804b6/out/libexact_terminal-a47ebeedf34804b6.rlib --extern contract=/home/ccheever/k-port/lanes/apps-caltrain-data-and3/scratch/target/debug/build/contract/902e9af6ab29d680/out/libcontract-902e9af6ab29d680.rlib --extern exact_js_ibex_compile=/home/ccheever/k-port/lanes/apps-caltrain-data-and3/scratch/target/debug/build/exact-js-ibex-compile/bc79af9c482d9421/out/libexact_js_ibex_compile-bc79af9c482d9421.rlib",
+        "command": "rustc --edition=2021 -O ./oracle/limits.rs -L dependency=$WORK/deps -o limits --test",
+        "exit": 0,
+        "counts": []
+      },
+      {
+        "command": "rustc --edition=2021 -O ./oracle/adapter/lib.rs -L dependency=$WORK/deps -o suite --test -L . -lstatic=app --extern exact_plan=$CARGO_TARGET_DIR/debug/build/exact-plan/498f8963d9e05e2d/out/libexact_plan-498f8963d9e05e2d.rlib --extern exact_terminal=$CARGO_TARGET_DIR/debug/build/exact-terminal/a47ebeedf34804b6/out/libexact_terminal-a47ebeedf34804b6.rlib --extern contract=$CARGO_TARGET_DIR/debug/build/contract/902e9af6ab29d680/out/libcontract-902e9af6ab29d680.rlib --extern exact_js_ibex_compile=$CARGO_TARGET_DIR/debug/build/exact-js-ibex-compile/bc79af9c482d9421/out/libexact_js_ibex_compile-bc79af9c482d9421.rlib",
         "exit": 0,
         "counts": []
       },
@@ -105,12 +203,12 @@
         ]
       },
       {
-        "command": "rustc --edition=2021 -O ./oracle/adapter/lib.rs -L dependency=$WORK/deps -o libexact_vim.rlib --crate-name exact_vim --crate-type=rlib -L . -lstatic=app --extern exact_plan=/home/ccheever/k-port/lanes/apps-caltrain-data-and3/scratch/target/debug/build/exact-plan/498f8963d9e05e2d/out/libexact_plan-498f8963d9e05e2d.rlib --extern exact_terminal=/home/ccheever/k-port/lanes/apps-caltrain-data-and3/scratch/target/debug/build/exact-terminal/a47ebeedf34804b6/out/libexact_terminal-a47ebeedf34804b6.rlib --extern contract=/home/ccheever/k-port/lanes/apps-caltrain-data-and3/scratch/target/debug/build/contract/902e9af6ab29d680/out/libcontract-902e9af6ab29d680.rlib --extern exact_js_ibex_compile=/home/ccheever/k-port/lanes/apps-caltrain-data-and3/scratch/target/debug/build/exact-js-ibex-compile/bc79af9c482d9421/out/libexact_js_ibex_compile-bc79af9c482d9421.rlib",
+        "command": "rustc --edition=2021 -O ./oracle/adapter/lib.rs -L dependency=$WORK/deps -o libexact_vim.rlib --crate-name exact_vim --crate-type=rlib -L . -lstatic=app --extern exact_plan=$CARGO_TARGET_DIR/debug/build/exact-plan/498f8963d9e05e2d/out/libexact_plan-498f8963d9e05e2d.rlib --extern exact_terminal=$CARGO_TARGET_DIR/debug/build/exact-terminal/a47ebeedf34804b6/out/libexact_terminal-a47ebeedf34804b6.rlib --extern contract=$CARGO_TARGET_DIR/debug/build/contract/902e9af6ab29d680/out/libcontract-902e9af6ab29d680.rlib --extern exact_js_ibex_compile=$CARGO_TARGET_DIR/debug/build/exact-js-ibex-compile/bc79af9c482d9421/out/libexact_js_ibex_compile-bc79af9c482d9421.rlib",
         "exit": 0,
         "counts": []
       },
       {
-        "command": "rustc --edition=2021 -O $RUST_TREE/apps/vim/tests/vim.rs -L dependency=$WORK/deps -o suite --test --extern exact_plan=/home/ccheever/k-port/lanes/apps-caltrain-data-and3/scratch/target/debug/build/exact-plan/498f8963d9e05e2d/out/libexact_plan-498f8963d9e05e2d.rlib --extern exact_terminal=/home/ccheever/k-port/lanes/apps-caltrain-data-and3/scratch/target/debug/build/exact-terminal/a47ebeedf34804b6/out/libexact_terminal-a47ebeedf34804b6.rlib --extern contract=/home/ccheever/k-port/lanes/apps-caltrain-data-and3/scratch/target/debug/build/contract/902e9af6ab29d680/out/libcontract-902e9af6ab29d680.rlib --extern exact_js_ibex_compile=/home/ccheever/k-port/lanes/apps-caltrain-data-and3/scratch/target/debug/build/exact-js-ibex-compile/bc79af9c482d9421/out/libexact_js_ibex_compile-bc79af9c482d9421.rlib --extern exact_vim=$WORK/libexact_vim.rlib",
+        "command": "rustc --edition=2021 -O $RUST_TREE/apps/vim/tests/vim.rs -L dependency=$WORK/deps -o suite --test --extern exact_plan=$CARGO_TARGET_DIR/debug/build/exact-plan/498f8963d9e05e2d/out/libexact_plan-498f8963d9e05e2d.rlib --extern exact_terminal=$CARGO_TARGET_DIR/debug/build/exact-terminal/a47ebeedf34804b6/out/libexact_terminal-a47ebeedf34804b6.rlib --extern contract=$CARGO_TARGET_DIR/debug/build/contract/902e9af6ab29d680/out/libcontract-902e9af6ab29d680.rlib --extern exact_js_ibex_compile=$CARGO_TARGET_DIR/debug/build/exact-js-ibex-compile/bc79af9c482d9421/out/libexact_js_ibex_compile-bc79af9c482d9421.rlib --extern exact_vim=$WORK/libexact_vim.rlib",
         "exit": 0,
         "counts": []
       },
@@ -120,14 +218,260 @@
         "counts": [
           "test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished"
         ]
+      },
+      {
+        "command": "rustc --edition=2021 -O $RUST_TREE/apps/vim/src/main.rs -L dependency=$WORK/deps -o interactive -L . --extern exact_plan=$CARGO_TARGET_DIR/debug/build/exact-plan/498f8963d9e05e2d/out/libexact_plan-498f8963d9e05e2d.rlib --extern exact_terminal=$CARGO_TARGET_DIR/debug/build/exact-terminal/a47ebeedf34804b6/out/libexact_terminal-a47ebeedf34804b6.rlib --extern contract=$CARGO_TARGET_DIR/debug/build/contract/902e9af6ab29d680/out/libcontract-902e9af6ab29d680.rlib --extern exact_js_ibex_compile=$CARGO_TARGET_DIR/debug/build/exact-js-ibex-compile/bc79af9c482d9421/out/libexact_js_ibex_compile-bc79af9c482d9421.rlib --extern exact_vim=$WORK/libexact_vim.rlib",
+        "exit": 0,
+        "counts": []
+      },
+      {
+        "command": "rustc --edition=2021 -O ./oracle/ref.rs -L dependency=$WORK/deps -o through_k -L . --extern exact_vim=$WORK/libexact_vim.rlib --extern exact_plan=$CARGO_TARGET_DIR/debug/build/exact-plan/498f8963d9e05e2d/out/libexact_plan-498f8963d9e05e2d.rlib --extern exact_terminal=$CARGO_TARGET_DIR/debug/build/exact-terminal/a47ebeedf34804b6/out/libexact_terminal-a47ebeedf34804b6.rlib",
+        "exit": 0,
+        "counts": []
+      },
+      {
+        "command": "./through_k",
+        "exit": 0,
+        "counts": []
       }
     ]
   },
+  "compiler_command": "LASER_PIN or K_PIN from the compiler environment",
+  "compiler_checkout": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "declarations": 65,
   "lean": {
-    "approved": 343,
-    "residual": 315,
-    "functions": 17
+    "approved": 444,
+    "residual": 354,
+    "functions": 26
   },
-  "vectors": 94,
-  "mutations": 5
+  "generated": "matched 1000000 generated Vim documents and searches and 1112064 Unicode scalars",
+  "vectors": 162,
+  "parity_tests": 167,
+  "mutations": 11,
+  "adapter_vectors": 162,
+  "early_returns": [
+    {
+      "method": "buffer.rs::line_char_len",
+      "exit": 101,
+      "matched": false
+    },
+    {
+      "method": "buffer.rs::open_file",
+      "exit": 101,
+      "matched": false
+    },
+    {
+      "method": "buffer.rs::save",
+      "exit": 101,
+      "matched": false
+    },
+    {
+      "method": "buffer.rs::insert_text",
+      "exit": 101,
+      "matched": false
+    },
+    {
+      "method": "buffer.rs::insert_newline",
+      "exit": 0,
+      "matched": false
+    },
+    {
+      "method": "buffer.rs::backspace",
+      "exit": 0,
+      "matched": false
+    },
+    {
+      "method": "buffer.rs::delete_char",
+      "exit": 0,
+      "matched": false
+    },
+    {
+      "method": "buffer.rs::replace_char",
+      "exit": 0,
+      "matched": false
+    },
+    {
+      "method": "buffer.rs::open_line_above",
+      "exit": 0,
+      "matched": false
+    },
+    {
+      "method": "buffer.rs::open_line_below",
+      "exit": 0,
+      "matched": false
+    },
+    {
+      "method": "buffer.rs::yank_range",
+      "exit": 0,
+      "matched": false
+    },
+    {
+      "method": "buffer.rs::delete_range",
+      "exit": 0,
+      "matched": false
+    },
+    {
+      "method": "buffer.rs::paste",
+      "exit": 0,
+      "matched": false
+    },
+    {
+      "method": "buffer.rs::undo",
+      "exit": 0,
+      "matched": false
+    },
+    {
+      "method": "buffer.rs::redo",
+      "exit": 0,
+      "matched": false
+    },
+    {
+      "method": "buffer.rs::set_search",
+      "exit": 101,
+      "matched": false
+    },
+    {
+      "method": "lib.rs::build_frame",
+      "exit": 0,
+      "matched": false
+    },
+    {
+      "method": "lib.rs::process_key",
+      "exit": 0,
+      "matched": false
+    },
+    {
+      "method": "buffer.rs::from_text",
+      "exit": 101,
+      "matched": false
+    },
+    {
+      "method": "buffer.rs::line",
+      "exit": 101,
+      "matched": false
+    },
+    {
+      "method": "buffer.rs::text",
+      "exit": 0,
+      "matched": false
+    },
+    {
+      "method": "buffer.rs::clamp_pos",
+      "exit": 101,
+      "matched": false
+    },
+    {
+      "method": "buffer.rs::refresh_search",
+      "exit": 101,
+      "matched": false
+    },
+    {
+      "method": "buffer.rs::next_search_hit",
+      "exit": 101,
+      "matched": false
+    },
+    {
+      "method": "lib.rs::new",
+      "exit": 101,
+      "matched": false
+    },
+    {
+      "method": "lib.rs::with_module",
+      "exit": 101,
+      "matched": false
+    },
+    {
+      "method": "lib.rs::open_file",
+      "exit": 101,
+      "matched": false
+    },
+    {
+      "method": "lib.rs::call",
+      "exit": 101,
+      "matched": false
+    },
+    {
+      "method": "lib.rs::cursor_override",
+      "exit": 101,
+      "matched": false
+    },
+    {
+      "method": "lib.rs::on_resize",
+      "exit": 101,
+      "matched": false
+    },
+    {
+      "method": "lib.rs::should_quit",
+      "exit": 101,
+      "matched": false
+    }
+  ],
+  "private_boundaries": {
+    "commands": [
+      "laser test edges.lsrk",
+      "laser build edges.lsrk --target=wasm32 --release --lean --wasm-ld-arg -zstack-size=1048576",
+      "node ./oracle/wasm.js edges.wasm"
+    ],
+    "native_and_wasm": 7
+  },
+  "runtime_reach": {
+    "commands": [
+      "laser build trace.lsrk --dev --lean --emit-abi trace",
+      "clang -std=c11 -ffp-contract=off -O0 -Itrace hits.c -lm -o hits",
+      "./hits"
+    ],
+    "tests": 174,
+    "executed": [
+      "vim_apply",
+      "vim_begin",
+      "vim_boolean",
+      "vim_byte",
+      "vim_chars",
+      "vim_clamp",
+      "vim_commit",
+      "vim_complete",
+      "vim_cursor",
+      "vim_dec",
+      "vim_digits",
+      "vim_dispatch",
+      "vim_edit",
+      "vim_end",
+      "vim_endline",
+      "vim_equal",
+      "vim_ex",
+      "vim_fault",
+      "vim_file",
+      "vim_frame",
+      "vim_gap",
+      "vim_gutter",
+      "vim_history",
+      "vim_import",
+      "vim_intent",
+      "vim_key",
+      "vim_lead",
+      "vim_len",
+      "vim_load",
+      "vim_message",
+      "vim_min",
+      "vim_next",
+      "vim_num",
+      "vim_position",
+      "vim_raw",
+      "vim_reducer",
+      "vim_retained",
+      "vim_save",
+      "vim_saved",
+      "vim_search",
+      "vim_size",
+      "vim_span",
+      "vim_start",
+      "vim_step",
+      "vim_str",
+      "vim_style",
+      "vim_tag",
+      "vim_top"
+    ],
+    "unreached": []
+  }
 }

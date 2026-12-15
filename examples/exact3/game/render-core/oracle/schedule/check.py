@@ -18,14 +18,15 @@ game = rust / 'game'
 target = Path(os.environ['CARGO_TARGET_DIR'])
 laser = os.environ['LASER']
 def pin(name, default):
+    if default: return default
     if 'KPORT' in os.environ:
         path = Path(os.environ['KPORT'])/name
         if path.exists():
             return path.read_text().strip()
     return default
 
-evidence = dict(exact3=pin('exact3-pin','fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f'),
-                compiler=pin('compiler-pin',os.environ.get('LASER_PIN','dc92ac9bdf9c69cb80b57c2959c232341494323a')),
+evidence = dict(exact3=pin('exact3-pin',os.environ.get('EXACT3_PIN')),
+                compiler=pin('compiler-pin',os.environ.get('K_PIN') or os.environ.get('LASER_PIN')),
                 host=platform.platform(), commands=[], rungs={})
 def run(*cmd, cwd=work, fail=False, label=None):
     argv = list(map(str,cmd))
@@ -101,8 +102,11 @@ def bench(kind):
         print(a,b,'paired median %',stats.median(change),'95% CI',boot[250],boot[9750])
 
 def compile_frame(workspace, output, harness=oracle/'frame_bench.rs'):
+    # Never reuse a shipping path-dependency fingerprint in the overlay.
+    # The K binding and the exact-game-data receipt code must agree.
+    build = target if workspace==rust else work/'frame-target'
     report = run('cargo','build','--offline','--locked','--release','--message-format=json',
-                 '-p','exact-game-render-core',cwd=workspace/'game')
+                 '--target-dir', build, '-p','exact-game-render-core',cwd=workspace/'game')
     deps = {}
     for row in report.splitlines():
         if not row.startswith('{'): continue
@@ -114,7 +118,7 @@ def compile_frame(workspace, output, harness=oracle/'frame_bench.rs'):
     for name in ['exact_game_core','exact_gpu_device','exact_game_render_core']:
         flags += ['--extern', name+'='+deps[name]]
     run('rustc','--edition=2021','-O','-C','overflow-checks=yes','-C','codegen-units=1',
-        *flags,'-L'+str(target/'rc-ffi'),harness,'-o',work/output,cwd=workspace/'game')
+        *flags,'-L'+str(target/'rc-ffi'),'-L'+str(work),harness,'-o',work/output,cwd=workspace/'game')
 
 def frame_bench():
     import statistics
@@ -148,6 +152,8 @@ def frame_bench():
         change = [100*(r[col]/r[0]-1) for r in samples]
         boot=sorted(statistics.median(rng.choices(change,k=len(samples))) for _ in range(10000))
         print(col,'vs shipping paired median %',statistics.median(change),'95% CI',boot[250],boot[9750])
+    from delivery import compare
+    compare(run, compile_frame, oracle, work, overlay)
 
 def check():
     schema = (root/'types.lsrk').read_text()
@@ -166,6 +172,9 @@ def check():
         from call_counts import profile
         return profile(run, work, rust, target, laser, prepare, compile_frame, oracle)
     if sys.argv[2] not in ('check','bench'): sys.exit('expected check, build, profile or bench')
+    assert evidence['exact3'] and evidence['compiler'], 'set EXACT3_PIN and LASER_PIN outside the lane'
+    evidence['rustc']=run('rustc','--version',cwd=game).strip()
+    assert evidence['rustc'].startswith('rustc 1.100.1 ')
     data = harvest()
     assert data == (oracle/'defaults.txt').read_text(), 'Rust vectors changed'
     if sys.argv[2]=='bench':
@@ -271,7 +280,7 @@ def check():
         assert 'FAIL test_rc_' in run(laser,'test','mutant.lsrk',fail=True,label=name), name
     evidence['rungs'][2] = dict(cases={k:len(v.splitlines()) for k,v in vectors.items()},arms=3,mutations=len(edits))
     evidence['rungs'][3] = integrate(run,work,rust,target,laser)
-    (root/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+    (work/'schedule.json').write_text(json.dumps(evidence,indent=2)+'\n')
     print(evidence['rungs'])
 
 if __name__ == '__main__':

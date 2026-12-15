@@ -1,3 +1,10 @@
+ply_slots(n: 0, status: 0, dropped: 0)
+ply_slots(n: 1, status: 0, dropped: 0)
+ply_slots(n: 1024, status: 0, dropped: 0)
+ply_slots(n: 1025, status: 3, dropped: 1)
+ply_slots(n: 1026, status: 3, dropped: 1)
+ply_slots(n: 1027, status: 0, dropped: 0)
+ply_slots(n: 4294967295, status: 0, dropped: 0)
 ply_check_queue(step: 0, status: 1, count: 0, dropped: 0)
 ply_check_queue(step: 1, status: 2, count: 0, dropped: 0)
 ply_check_queue(step: 2, status: 0, count: 1, dropped: 0)
@@ -19,6 +26,116 @@ ply_configure(previous: 2, rate: 44100)==12884945988
 ply_configure(previous: 3, rate: 24000)==17179893184
 ply_configure(previous: 4, rate: 7999)==0
 ply_configure(previous: 4, rate: 192001)==0
+ply_clock_case(hz: 100, refused: 0, start: 0, lead: 0, held: true, delay: 2, next: 0, ticks: 0, skipped: 0, resyncs: 0, shrunk: 0, starved: 0, bucket: 0)
+ply_clock_case(hz: 100, refused: 0, start: 0, lead: 1, held: true, delay: 2, next: 1, ticks: 1, skipped: 0, resyncs: 0, shrunk: 0, starved: 0, bucket: 0)
+ply_clock_case(hz: 100, refused: 0, start: 0, lead: 1, held: false, delay: 2, next: 0, ticks: 0, skipped: 0, resyncs: 0, shrunk: 0, starved: 0, bucket: 0)
+ply_clock_case(hz: 100, refused: 0, start: 0, lead: 2, held: false, delay: 2, next: 1, ticks: 1, skipped: 0, resyncs: 0, shrunk: 0, starved: 0, bucket: 11)
+ply_clock_case(hz: 100, refused: 0, start: 0, lead: 3, held: false, delay: 2, next: 1, ticks: 1, skipped: 0, resyncs: 0, shrunk: 0, starved: 0, bucket: 12)
+ply_clock_case(hz: 100, refused: 0, start: 0, lead: 4, held: false, delay: 2, next: 1, ticks: 1, skipped: 0, resyncs: 0, shrunk: 8, starved: 0, bucket: 13)
+ply_clock_case(hz: 100, refused: 0, start: 0, lead: 6, held: false, delay: 2, next: 1, ticks: 1, skipped: 0, resyncs: 0, shrunk: 8, starved: 0, bucket: 15)
+ply_clock_case(hz: 100, refused: 0, start: 0, lead: 7, held: false, delay: 2, next: 6, ticks: 6, skipped: 5, resyncs: 1, shrunk: 0, starved: 0, bucket: 11)
+ply_clock_case(hz: 100, refused: 0, start: 0, lead: 10, held: false, delay: 2, next: 9, ticks: 9, skipped: 8, resyncs: 1, shrunk: 0, starved: 0, bucket: 11)
+ply_clock_case(hz: 100, refused: 0, start: 0, lead: 11, held: false, delay: 2, next: 8, ticks: 8, skipped: 8, resyncs: 1, shrunk: 0, starved: 0, bucket: 0)
+ply_clock_case(hz: 100, refused: 0, start: 0, lead: 50, held: false, delay: 2, next: 8, ticks: 8, skipped: 8, resyncs: 1, shrunk: 0, starved: 0, bucket: 0)
+ply_clock_case(hz: 100, refused: 0, start: 0, lead: 0, held: false, delay: 0, next: 1, ticks: 1, skipped: 0, resyncs: 0, shrunk: 0, starved: 1, bucket: 9)
+ply_clock_case(hz: 100, refused: 0, start: 9007199254740999, lead: 0, held: true, delay: 2, next: 9007199254740999, ticks: 0, skipped: 0, resyncs: 0, shrunk: 0, starved: 0, bucket: 0)
+ply_clock_case(hz: 100, refused: 0, start: 9007199254740999, lead: 1, held: true, delay: 2, next: 9007199254741000, ticks: 1, skipped: 0, resyncs: 0, shrunk: 0, starved: 0, bucket: 0)
+ply_clock_case(hz: 100, refused: 0, start: 9007199254740999, lead: 1, held: false, delay: 2, next: 9007199254740999, ticks: 0, skipped: 0, resyncs: 0, shrunk: 0, starved: 0, bucket: 0)
+ply_clock_case(hz: 100, refused: 0, start: 9007199254740999, lead: 2, held: false, delay: 2, next: 9007199254741000, ticks: 1, skipped: 0, resyncs: 0, shrunk: 0, starved: 0, bucket: 11)
+ply_clock_case(hz: 100, refused: 0, start: 9007199254740999, lead: 3, held: false, delay: 2, next: 9007199254741000, ticks: 1, skipped: 0, resyncs: 0, shrunk: 0, starved: 0, bucket: 12)
+ply_clock_case(hz: 100, refused: 0, start: 9007199254740999, lead: 4, held: false, delay: 2, next: 9007199254741000, ticks: 1, skipped: 0, resyncs: 0, shrunk: 8, starved: 0, bucket: 13)
+ply_clock_case(hz: 100, refused: 0, start: 9007199254740999, lead: 6, held: false, delay: 2, next: 9007199254741000, ticks: 1, skipped: 0, resyncs: 0, shrunk: 8, starved: 0, bucket: 15)
+ply_clock_case(hz: 100, refused: 0, start: 9007199254740999, lead: 7, held: false, delay: 2, next: 9007199254741005, ticks: 6, skipped: 5, resyncs: 1, shrunk: 0, starved: 0, bucket: 11)
+ply_clock_case(hz: 100, refused: 0, start: 9007199254740999, lead: 10, held: false, delay: 2, next: 9007199254741008, ticks: 9, skipped: 8, resyncs: 1, shrunk: 0, starved: 0, bucket: 11)
+ply_clock_case(hz: 100, refused: 0, start: 9007199254740999, lead: 11, held: false, delay: 2, next: 9007199254741007, ticks: 8, skipped: 8, resyncs: 1, shrunk: 0, starved: 0, bucket: 0)
+ply_clock_case(hz: 100, refused: 0, start: 9007199254740999, lead: 50, held: false, delay: 2, next: 9007199254741007, ticks: 8, skipped: 8, resyncs: 1, shrunk: 0, starved: 0, bucket: 0)
+ply_clock_case(hz: 100, refused: 0, start: 9007199254740999, lead: 0, held: false, delay: 0, next: 9007199254741000, ticks: 1, skipped: 0, resyncs: 0, shrunk: 0, starved: 1, bucket: 9)
+ply_clock_case(hz: 1000, refused: 0, start: 0, lead: 0, held: true, delay: 2, next: 0, ticks: 0, skipped: 0, resyncs: 0, shrunk: 0, starved: 0, bucket: 0)
+ply_clock_case(hz: 1000, refused: 0, start: 0, lead: 1, held: true, delay: 2, next: 1, ticks: 1, skipped: 0, resyncs: 0, shrunk: 0, starved: 0, bucket: 0)
+ply_clock_case(hz: 1000, refused: 0, start: 0, lead: 1, held: false, delay: 2, next: 0, ticks: 0, skipped: 0, resyncs: 0, shrunk: 0, starved: 0, bucket: 0)
+ply_clock_case(hz: 1000, refused: 0, start: 0, lead: 2, held: false, delay: 2, next: 1, ticks: 1, skipped: 0, resyncs: 0, shrunk: 0, starved: 0, bucket: 11)
+ply_clock_case(hz: 1000, refused: 0, start: 0, lead: 3, held: false, delay: 2, next: 1, ticks: 1, skipped: 0, resyncs: 0, shrunk: 0, starved: 0, bucket: 12)
+ply_clock_case(hz: 1000, refused: 1, start: 0, lead: 4, held: false, delay: 2, next: 0, ticks: 0, skipped: 0, resyncs: 0, shrunk: 0, starved: 0, bucket: 0)
+ply_clock_case(hz: 1000, refused: 1, start: 0, lead: 6, held: false, delay: 2, next: 0, ticks: 0, skipped: 0, resyncs: 0, shrunk: 0, starved: 0, bucket: 0)
+ply_clock_case(hz: 1000, refused: 0, start: 0, lead: 7, held: false, delay: 2, next: 6, ticks: 6, skipped: 5, resyncs: 1, shrunk: 0, starved: 0, bucket: 11)
+ply_clock_case(hz: 1000, refused: 0, start: 0, lead: 10, held: false, delay: 2, next: 9, ticks: 9, skipped: 8, resyncs: 1, shrunk: 0, starved: 0, bucket: 11)
+ply_clock_case(hz: 1000, refused: 0, start: 0, lead: 11, held: false, delay: 2, next: 8, ticks: 8, skipped: 8, resyncs: 1, shrunk: 0, starved: 0, bucket: 0)
+ply_clock_case(hz: 1000, refused: 0, start: 0, lead: 50, held: false, delay: 2, next: 8, ticks: 8, skipped: 8, resyncs: 1, shrunk: 0, starved: 0, bucket: 0)
+ply_clock_case(hz: 1000, refused: 0, start: 0, lead: 0, held: false, delay: 0, next: 1, ticks: 1, skipped: 0, resyncs: 0, shrunk: 0, starved: 1, bucket: 9)
+ply_callback_case(active: 0, rate: 44100, n: 0, outcome: 0, rendered: 0)
+ply_callback_case(active: 0, rate: 44100, n: 1, outcome: 44100, rendered: 0)
+ply_callback_case(active: 0, rate: 44100, n: 512, outcome: 44100, rendered: 0)
+ply_callback_case(active: 0, rate: 44100, n: 513, outcome: 44100, rendered: 0)
+ply_callback_case(active: 0, rate: 44100, n: 1030, outcome: 44100, rendered: 0)
+ply_callback_case(active: 0, rate: 48000, n: 0, outcome: 0, rendered: 0)
+ply_callback_case(active: 0, rate: 48000, n: 1, outcome: 48000, rendered: 0)
+ply_callback_case(active: 0, rate: 48000, n: 512, outcome: 48000, rendered: 0)
+ply_callback_case(active: 0, rate: 48000, n: 513, outcome: 48000, rendered: 0)
+ply_callback_case(active: 0, rate: 48000, n: 1030, outcome: 48000, rendered: 0)
+ply_callback_case(active: 48000, rate: 44100, n: 0, outcome: 0, rendered: 0)
+ply_callback_case(active: 48000, rate: 44100, n: 1, outcome: 44100, rendered: 0)
+ply_callback_case(active: 48000, rate: 44100, n: 512, outcome: 44100, rendered: 0)
+ply_callback_case(active: 48000, rate: 44100, n: 513, outcome: 44100, rendered: 0)
+ply_callback_case(active: 48000, rate: 44100, n: 1030, outcome: 44100, rendered: 0)
+ply_callback_case(active: 48000, rate: 48000, n: 0, outcome: 0, rendered: 0)
+ply_callback_case(active: 48000, rate: 48000, n: 1, outcome: 0, rendered: 1)
+ply_callback_case(active: 48000, rate: 48000, n: 512, outcome: 0, rendered: 512)
+ply_callback_case(active: 48000, rate: 48000, n: 513, outcome: 0, rendered: 513)
+ply_callback_case(active: 48000, rate: 48000, n: 1030, outcome: 0, rendered: 1030)
+ply_generation(current: 1, expected: 0)==false
+ply_generation(current: 1, expected: 1)==true
+ply_generation(current: 1, expected: 2)==false
+ply_generation(current: 1, expected: 4294967295)==false
+gd_variant_fingerprint(name: b"\x77\x61\x6c\x6b", variant: b"\x66\x61\x73\x74")==12789552131784245162
+gd_variant_fingerprint(name: b"", variant: b"")==584920427866486677
+gd_variant_fingerprint(name: b"\xe9\x9f\xb3", variant: b"\xf0\x9f\x8e\xb5")==72386556240020406
+gd_variant_fingerprint(name: b"\x80", variant: b"\x6f\x6b")==0
+gd_variant_fingerprint(name: b"\x6f\x6b", variant: b"\xf0\x9f")==0
+gd_finish(v: gd_hash_str(v: gd_hasher(), data: b"", rounds: 1), rounds: 1, final_rounds: 3)==16501002790452005359
+gd_finish(v: gd_hash_str(v: gd_hasher(), data: b"\x70\x6c\x61\x79\x65\x72", rounds: 1), rounds: 1, final_rounds: 3)==17356386228325974414
+gd_finish(v: gd_hash_str(v: gd_hasher(), data: b"\xe9\x9f\xb3\xf0\x9f\x8e\xb5", rounds: 1), rounds: 1, final_rounds: 3)==1375056978991535114
+gd_finish(v: gd_hash_str(v: gd_hasher(), data: b"\xe0\x80\x80", rounds: 1), rounds: 1, final_rounds: 3)==6430443921827041953
+gd_finish(v: gd_hash_str(v: gd_hasher(), data: b"\xf0\x9f", rounds: 1), rounds: 1, final_rounds: 3)==6430443921827041953
+ply_packets(cap: 0, count: 1, dropped: 34, applied: 0, last: 0, empty: true)
+ply_packets(cap: 1, count: 1, dropped: 34, applied: 0, last: 0, empty: true)
+ply_packets(cap: 2, count: 2, dropped: 33, applied: 0, last: 1, empty: true)
+ply_packets(cap: 31, count: 31, dropped: 4, applied: 0, last: 30, empty: true)
+ply_packets(cap: 32, count: 32, dropped: 3, applied: 0, last: 31, empty: true)
+ply_packets(cap: 33, count: 32, dropped: 3, applied: 0, last: 31, empty: true)
+ply_packets(cap: 18446744073709551615, count: 32, dropped: 3, applied: 0, last: 31, empty: true)
+ply_packet_size(n: 0, status: 1, actual: 0, limit: 65536)
+ply_packet_size(n: 1, status: 0, actual: 1, limit: 65536)
+ply_packet_size(n: 65535, status: 0, actual: 65535, limit: 65536)
+ply_packet_size(n: 65536, status: 0, actual: 65536, limit: 65536)
+ply_packet_size(n: 65537, status: 2, actual: 65537, limit: 65536)
+ply_push_vector(opened: false, plain: false, valid: false, code: 1, sample: b"\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff", commands: 0)
+ply_push_vector(opened: false, plain: false, valid: true, code: 1, sample: b"\x01\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x40\x1f\x00\x00\x3c\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x08", commands: 1)
+ply_push_vector(opened: false, plain: true, valid: false, code: 1, sample: b"\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff", commands: 0)
+ply_push_vector(opened: false, plain: true, valid: true, code: 1, sample: b"\x01\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x40\x1f\x00\x00\x3c\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x08", commands: 1)
+ply_push_vector(opened: true, plain: false, valid: false, code: 1, sample: b"\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff", commands: 0)
+ply_push_vector(opened: true, plain: false, valid: true, code: 0, sample: b"\x01\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x40\x1f\x00\x00\x3c\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x08", commands: 1)
+ply_push_vector(opened: true, plain: true, valid: false, code: 1, sample: b"\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff", commands: 0)
+ply_push_vector(opened: true, plain: true, valid: true, code: 0, sample: b"\x01\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x40\x1f\x00\x00\x3c\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x08", commands: 1)
+(ply_node(hz: 0, invalid: true)==0)==false
+(ply_node(hz: 0, invalid: false)==0)==false
+(ply_node(hz: 60, invalid: true)==0)==false
+(ply_node(hz: 60, invalid: false)==0)==true
+ply_pause_case(old: 0, bit: 8, paused: true)==8
+ply_pause_case(old: 8, bit: 1, paused: true)==9
+ply_pause_case(old: 9, bit: 8, paused: false)==1
+ply_pause_case(old: 1, bit: 2147483648, paused: true)==2147483649
+ply_pause_case(old: 2147483649, bit: 4294967295, paused: false)==0
+ply_control_case(previous: 0, rate: 0, ok: false, generation: 0, active: 0)
+ply_control_case(previous: 0, rate: 7999, ok: false, generation: 0, active: 0)
+ply_control_case(previous: 0, rate: 8000, ok: true, generation: 1, active: 8000)
+ply_control_case(previous: 1, rate: 8000, ok: true, generation: 2, active: 8000)
+ply_control_case(previous: 2, rate: 192000, ok: true, generation: 3, active: 192000)
+ply_control_case(previous: 3, rate: 192001, ok: false, generation: 3, active: 192000)
+ply_layout(left: 0, right: 0, planar: true)==0
+ply_layout(left: 1, right: 0, planar: true)==0
+ply_layout(left: 2, right: 4, planar: true)==2
+ply_layout(left: 7, right: 4, planar: true)==4
+ply_layout(left: 1025, right: 1024, planar: true)==1024
 ply_stretch(0)==1
 ply_stretch(1)==1
 ply_stretch(999)==1

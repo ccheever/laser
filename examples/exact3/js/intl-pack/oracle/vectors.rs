@@ -1,6 +1,8 @@
 use exact_js_intl_pack::*;
 fn main() {
     writer();
+    payloads();
+    errors();
     println!("\n@export_abi\npub fn test_jp_languages() -> bool:\n\tfacets no_gc, fuel");
     for name in [
         "en-US",
@@ -105,5 +107,80 @@ fn writer() {
         println!("\n@export_abi\npub fn test_jp_calendar_{i}() -> bool:\n\tif jp_calendar(b{name:?})!={mask}: return false");
         let p = exact_js_intl_catalogue::PostcardBlobProvider::from_bytes(&blob).unwrap();
         println!("\tvar count: u32=0\n\tfor j in 0..<91:\n\t\tif jp_enabled(coll: false, calendar: {mask}, marker: j): count+=1\n\tif count!={}: return false\n\treturn true",p.marker_count());
+    }
+}
+
+fn errors() {
+    for (i, tag) in [
+        "en-u-c8",
+        "en-u-aa-b1",
+        "en-1901-1901",
+        "de-1996-1901-1996",
+        "en-t-k0",
+        "en-t-en-k0",
+        "en-t-en-k0-x",
+        "en-t-k0-k1-foo",
+        "en-!",
+        "en-x-a",
+        "en-u-sd-gbsct",
+        "en-u-sd-ustx",
+        "es-u-sd-mxcmx",
+        "zh-u-sd-twfoo",
+        "en-001-u-sd-001z",
+        "en-u-sd-ustx-abc",
+        "en-u-sd-ustx-sd-ustx",
+        "de-1996-1901",
+        "sl-rozaj-biske-1994",
+        "en-t-fr-latn-FR-k0-abc",
+        "en-u-ca-roc-u-co-phonebk",
+        "en-0-abc",
+        "en-u-a",
+        "zh-Hant-HK-u-sd-hkxxx",
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let locales = [tag];
+        let got = pack_collator(Some(&locales));
+        if let Err(message) = got {
+            println!("\n@export_abi\npub fn test_jp_error_{i}() -> bool:\n\tfacets no_gc, fuel");
+            println!("\tvar keep: FixedArray[u8, 1024]=fixed_new()\n\tvar text: FixedArray[u8, 160]=fixed_new()");
+            println!("\tlet code=jp_add(tag: b{tag:?}, edit keep: keep.as_mut_slice())");
+            println!("\tlet n=jp_locale_error(collator: false, tag: b{tag:?}, status: code, edit dst: text.as_mut_slice())");
+            println!(
+                "\tif n!={}: return false\n\treturn text.as_slice().eq_at(0,{})",
+                message.len(),
+                lit(message.as_bytes())
+            );
+        } else {
+            println!("\n@export_abi\npub fn test_jp_accept_{i}() -> bool:\n\tfacets no_gc, fuel");
+            println!("\tvar keep: FixedArray[u8, 1024]=fixed_new()\n\treturn jp_add(tag: b{tag:?}, edit keep: keep.as_mut_slice())==0");
+        }
+    }
+}
+
+fn payloads() {
+    for (i, len) in [0u32, 1, 112, 113, 114, 127, 128, 255]
+        .into_iter()
+        .enumerate()
+    {
+        let text = "a".repeat(len as usize);
+        let value = (0xfdu8, u64::MAX, text, Some(300u16), vec![1u8, 128u8]);
+        let encoded = postcard::to_allocvec(&value).unwrap();
+        let mut fields = vec![0, 0xfd, 1];
+        fields.extend_from_slice(&u64::MAX.to_le_bytes());
+        fields.push(3);
+        fields.extend_from_slice(&len.to_le_bytes());
+        fields.extend_from_slice(value.2.as_bytes());
+        fields.extend_from_slice(&[8, 1, 1]);
+        fields.extend_from_slice(&300u64.to_le_bytes());
+        fields.extend_from_slice(&[4, 2, 0, 0, 0, 0, 1, 0, 128]);
+        println!("\n@export_abi\npub fn test_jp_payload_{i}() -> bool:\n\tfacets no_gc, fuel");
+        let want = postcard::to_allocvec(&encoded).unwrap();
+        println!(
+            "\treturn jp_check_payload(raw: {}, want: {})",
+            lit(&fields),
+            lit(&want)
+        );
     }
 }

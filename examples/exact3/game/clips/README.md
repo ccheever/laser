@@ -1,8 +1,76 @@
 # exact-game-clips in Laser K
 
-The table specifies the intended interface and ownership. Record fields travel with their record. See [coverage](coverage.csv) for implemented subsets. Unported operations and storage remain with the Rust reference. The frozen core declarations are copied verbatim in vendor/game/core.
+## Implemented scope
 
-Run `./check.sh` for evidence or `./check.sh bench` for paired timings from a sourced lane environment. Scaffolding initially contains zero lines.
+K evaluates indexed and packed curves, typed key and segment bounds,
+six-sweep rotation means, line and plane weights, spring motion, travel,
+mixed clocks and frame positions. Packed keys are 14 words each. The
+callback interface requests the next key by index. Clocks return their
+next state by value. The owner of the sample loan keeps clip bytes alive.
+The delivery writer returns an unpublished prefix on insufficient space.
+
+The adapter retains Rust clip construction, contents and codecs, named
+channel and event dispatch, root transforms, World registration and
+queries, and the error display layer. Rust supplies the named sample
+table. For the separate indexed example, K reads an embedded model,
+samples the poses, adds the rotation words and drives the timing requests.
+The CLI still needs a host for clock reads and formatted output.
+
+The adapter bypasses curves.rs and the interpolation macro. It replaces
+the handwritten Spring methods but keeps generic Data metadata and
+typed diagnostic conversion. Only these paths qualify for the integrated
+rung. The full command also tests asset-bake and Belfry and keeps their
+failures in its return status.
+
+## Checks
+
+Set `LASER`, `LASER_LEAN_CHECK`, `LASER_CACHE_DIR` and `CARGO_TARGET_DIR`.
+Keep both writable directories outside the checkout. Use the platform's
+C compiler and archiver or set `CC` and `AR`. The host supplies any SDK.
+Run `./check.sh k` for the native and Wasm builds plus native replay
+against the committed [vectors](oracle/vectors.txt), with no Rust tree.
+
+For `./check.sh` also set `RUST_TREE` to the Exact3 root above `game/`
+and select its pinned Rust toolchain. The harness records the compiler
+checkout revision and the Rust checkout revision. Supply `LASER_SOURCE`
+if the compiler binary lives outside its build tree, or `K_PIN` for a
+packaged build. For a source archive set `EXACT3_PIN`. Use full Git hashes.
+Cargo runs offline and locked. The check compares regenerated vectors,
+runs Lean on both targets, executes optimized native, ASan/UBSan, Pilot
+and Wasm, rejects targeted mutations, and runs the original Rust suites
+against stock and a separate adapter copy. Test failures retain their
+nonzero exit status.
+
+The first output line names a fresh directory under `CARGO_TARGET_DIR`.
+The full run writes `evidence.json` there. Run `./check.sh bench` for
+six alternating timing pairs and `bench.csv`. Review those files before
+refreshing the [evidence](evidence.json) and [samples](oracle/bench.csv)
+in this directory. Neither command updates the checkout.
+
+For an independent sweep from this directory run
+`kmutate FILE.lsrk --root . --jobs 3 --timeout 24 --run 'python3 -B oracle/mutate.py'`
+for each top-level implementation file. For both indexed files append `indexed` to the Python command.
+The mutation runner joins the copied sources and checks the entire
+committed vector set for that build. See [research](research.md).
+
+The harness and replay contain 1779 lines, the adapter contains
+279 lines and the launcher adds 14 lines. Counts use `wc -l` for Rust,
+K, Python and JavaScript under `oracle/` and `oracle/adapter/`. They
+exclude generated bindings, vectors, TSV files and other build output.
+
+The second join in `indexed.modules` uses the indexed provider's own
+frozen dependencies. It is a separate Wasm module. Its K entry
+`gcx_indexed_frames` has a status and an output slot. The original
+unchecked Rust symbol remains external. The request interface
+`gcx_indexed` and `gcx_poses` remains a separate trace comparison.
+
+## Interface plan
+
+The table covers the Rust surface, including planned names. Consult the
+[ledger](coverage.csv) for the implemented subset. A planned name alone
+does not imply a callable function. Shared core declarations are vendored
+unchanged. The production modules avoid imports so private types can cross
+the joined source and the same file can build for Wasm.
 
 | Rust module | Rust surface | K counterpart | Owner and lifetime |
 |---|---|---|---|
@@ -20,4 +88,20 @@ Run `./check.sh` for evidence or `./check.sh bench` for paired timings from a so
 | blend | Fading(from,elapsed,ticks,ease), done, weights, sample, fade | GcxFade, gcx_faded, gcx_fade_weights, gcx_fade_sample, gcx_fade | Fade owns previous run until completion. |
 | blend | Weights(clips,weights), winner, Blending(space,param), new, fraction, rate, mode, seek, set_rate, set_mode, step, sample | GcxWeights, gcx_winner, GcxBlend, gcx_blend_new, gcx_blend_seek, gcx_blend_rate, gcx_blend_mode, gcx_blend_step, gcx_blend_sample | Saved blend owns fractional clock, residue and direction. |
 | frame | Playback(Playing,Fading,Blending), FrameClip(id,length,position,weight), FrameClips.read, at, moving | GcxPlayback, GcxFrame, gcx_read, gcx_frame_at, gcx_moving | Snapshot owns at most three clocks without retaining the library. |
+| motion | Spring canonical bytes | gcx_spring_read, gcx_spring_write | The caller retains the 36-byte input or output loan. |
 | motion | Spring(value,velocity,target,start,phase,stiffness,damping,mass), new, check, at, at_seeded, retarget | GcxSpring, gcx_spring_new, gcx_check, gcx_at, gcx_at_seeded, gcx_retarget | Inline state. Retarget evaluates before replacing the anchor. |
+
+## Additional implemented entries
+
+| Rust module | Rust surface | K counterpart | Owner and lifetime |
+|---|---|---|---|
+| lib | list and seeded! | gcx_component, gcx_resource, gcx_seeded | IDs, roles and development guard only. |
+| clip | key and curve validation | gcx_frame, gcx_check_key, gcx_cubic_bound | Returns a typed refusal number and bound. |
+| curves | indexed sample | gcx_first, gcx_next, gcx_hold, gcx_interpolate | K asks the supplier only for needed keys. |
+| interpolation | interpolated! | gcx_interpolate, gcx_power, gcx_eval | No retained allocation. |
+| play | Run.after | gcx_after, gcx_distance | Two unsigned words carry the wide distance. |
+| blend | Mix and Blending clock | gcx_mix, gcx_span, gcx_place, gcx_fade_weight | The caller commits the returned fraction and remainder. |
+| frame | FrameClips.at | gcx_snapshot | Borrow a captured clock without a Library. |
+| refusal | typed errors and fragments | gcx_receipt | String and child receipt ranges reference a separate payload. |
+| examples | clips_digest and main | gcx_digest, gcx_print_digest | Consume the sample words and render a hexadecimal line. |
+| examples | indexed_fixture, run, indexed_frames | gcx_fixture, gcx_indexed_frames, gcx_record_frames, gcx_reading, gcx_complete_reading | Static model bytes, local poses and value-state clock requests. |

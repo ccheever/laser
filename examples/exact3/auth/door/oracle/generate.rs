@@ -1,0 +1,308 @@
+// Seeded projections, byte paths, header lists and source tables. Inputs here are
+// synthetic. No transport, credential backend or external service runs.
+use exact_auth_oauth::{AccountSnapshot, AccountState, AuthError, AuthOutcome};
+use exact_plan::{builder::PlanBuilder, TypeKind};
+extern crate self as ad_bindings;
+include!(concat!(env!("AD_ABI"), "/door.rs"));
+mod headers {
+    include!(concat!(env!("AD_SOURCE"), "/headers.rs"));
+}
+mod account {
+    include!(concat!(env!("AD_SOURCE"), "/account.rs"));
+}
+#[allow(dead_code)]
+mod reference {
+    use exact_auth_oauth::{AuthError, AuthOutcome};
+    use exact_engine_api::FailureKind;
+    use std::sync::atomic::{AtomicU8, Ordering::SeqCst};
+    include!("decisions/original.inc");
+    pub fn flags(h: &[(String, String)], handle: Option<&str>) -> u32 {
+        u32::from(credentialed(h))
+            | (u32::from(handle.is_some_and(|s| h.iter().any(|(_, v)| v.contains(s)))) << 1)
+    }
+}
+fn main() {
+    let mut seed = 0xace31u32;
+    let mut draw = || {
+        seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+        seed >> 8
+    };
+    let choose = |r: u32| {
+        [
+            "",
+            "\x01",
+            "\0",
+            "a",
+            "S",
+            "other",
+            "\r",
+            "\n",
+            "π",
+            "\x01Sa\x01",
+            "\x01Sother\x01",
+            "\x01S",
+            "\x01a\x01",
+            "\x01\x01",
+            "字",
+            "\t",
+        ][r as usize % 16]
+    };
+    let mut counts = [0u32; 10];
+    for i in 0..1_000_000 {
+        let mut value = String::new();
+        for _ in 0..draw() % 9 {
+            value.push_str(choose(draw()));
+        }
+        let seal = match draw() % 5 {
+            0 => "",
+            1 => "π",
+            2 => "\x01",
+            _ => "S",
+        };
+        let answer = match draw() % 6 {
+            0 => Err(AuthError::Locked),
+            1 => Ok(None),
+            2 => Err(AuthError::TokenHttp(429)),
+            _ => Ok(Some(choose(draw()).to_owned())),
+        };
+        let h = vec![
+            (choose(draw()).to_owned(), value.clone()),
+            ("X".to_string(), "\x01Sa\x01".to_string()),
+        ];
+        let run = |k: bool| {
+            let calls = std::cell::RefCell::new(vec![]);
+            let grant = |n: &str| {
+                calls.borrow_mut().push((1, n.to_owned()));
+                n == "a"
+            };
+            let read = |n: &str| {
+                calls.borrow_mut().push((2, n.to_owned()));
+                answer.clone()
+            };
+            let r = if k {
+                headers::fill(h.clone(), seal, grant, read)
+            } else {
+                exact_auth_door::fill(h.clone(), seal, grant, read)
+            };
+            (r, calls.into_inner())
+        };
+        assert_eq!(
+            run(false),
+            run(true),
+            "header {i} {h:?} {seal:?} {answer:?}"
+        );
+        counts[0] += 1;
+        let mut builder = PlanBuilder::new(0, 0);
+        let ty = builder.primitive(TypeKind::String);
+        let mut fields = vec![];
+        for _ in 0..draw() % 8 {
+            let names = if i % 2 == 0 {
+                [
+                    "subject",
+                    "state",
+                    "error",
+                    "subject",
+                    "error",
+                    "state",
+                    "error",
+                    value.as_str(),
+                ]
+            } else {
+                [
+                    "code",
+                    "message",
+                    "ok",
+                    "retryable",
+                    "code",
+                    "message",
+                    "ok",
+                    value.as_str(),
+                ]
+            };
+            fields.push((names[draw() as usize % 8], ty));
+        }
+        let rec = builder.record("fixture", &fields);
+        let plan = builder.plan();
+        let state = [
+            AccountState::SignedIn,
+            AccountState::SignedOut,
+            AccountState::Locked,
+            AccountState::Unavailable,
+        ][draw() as usize % 4];
+        assert_eq!(
+            account::state_name(state),
+            exact_auth_door::state_name(state)
+        );
+        let s = AccountSnapshot {
+            state,
+            issuer: String::new(),
+            account_key: String::new(),
+            subject: value.clone(),
+            error: choose(draw()).into(),
+            generation: 1,
+        };
+        let o = AuthOutcome {
+            ok: draw() % 2 == 0,
+            code: "ok",
+            message: value.clone(),
+            retryable: draw() % 2 == 0,
+        };
+        assert_eq!(
+            exact_auth_door::account_value(plan, rec, &s),
+            account::account_value(plan, rec, &s),
+            "account {i} {fields:?} {s:?}"
+        );
+        counts[1] += 1;
+        assert_eq!(
+            exact_auth_door::outcome_value(plan, rec, &o),
+            account::outcome_value(plan, rec, &o),
+            "outcome {i} {fields:?} {o:?}"
+        );
+        counts[2] += 1;
+        let handle = (draw() % 4 != 0).then(|| choose(draw()));
+        let mut cursor = [0; 2];
+        let mut reply: Option<(&str, &str)> = None;
+        loop {
+            let (name, bytes) = reply.unwrap_or(("", ""));
+            let request = ad_scan(
+                &mut cursor,
+                u32::try_from(h.len()).unwrap(),
+                reply.is_some(),
+                name.as_bytes(),
+                bytes.as_bytes(),
+                handle.is_some(),
+                handle.unwrap_or("").as_bytes(),
+            )
+            .unwrap();
+            if request == 0 {
+                break;
+            }
+            assert_eq!(request, 1);
+            let header = &h[cursor[0] as usize];
+            reply = Some((header.0.as_str(), header.1.as_str()));
+        }
+        assert_eq!(
+            cursor[1],
+            reference::flags(&h, handle),
+            "scan {i} {h:?} {handle:?}"
+        );
+        counts[3] += 1;
+        let names = [choose(draw()), "a", value.as_str(), choose(draw())];
+        let grants = &names[..draw() as usize % 5];
+        let wanted = names[draw() as usize % 4];
+        let oauth = choose(draw());
+        let mut packet = Vec::new();
+        for g in grants {
+            packet.extend_from_slice(&u32::try_from(g.len()).unwrap().to_le_bytes());
+            packet.extend_from_slice(g.as_bytes());
+        }
+        let expected = if !grants.contains(&wanted) {
+            0
+        } else if wanted == oauth {
+            1
+        } else {
+            2
+        };
+        assert_eq!(
+            ad_reader(&packet, wanted.as_bytes(), oauth.as_bytes()).unwrap(),
+            expected,
+            "reader {i} {grants:?} {wanted:?} {oauth:?}"
+        );
+        counts[4] += 1;
+        use std::os::unix::ffi::OsStrExt;
+        let mut base = match draw() % 5 {
+            0 => vec![],
+            1 => b"/\xff".to_vec(),
+            2 => b"/tmp//".to_vec(),
+            _ => vec![b'/'],
+        };
+        base.extend_from_slice(value.as_bytes());
+        let mut key = "a".repeat(64);
+        if draw() % 2 == 0 {
+            key.replace_range(draw() as usize % 65.., choose(draw()));
+        }
+        let path = std::path::Path::new(std::ffi::OsStr::from_bytes(&base));
+        let expected = exact_origin_start::AccountDirectory::new(path, &key)
+            .ok()
+            .and_then(|dir| Some(dir.path().parent()?.join("kept.exkp")));
+        let mut dest = [0; 256];
+        let n = ad_kept_path(&base, key.as_bytes(), &mut dest).unwrap() as usize;
+        assert_eq!(
+            (n != 0).then_some(&dest[..n]),
+            expected.as_ref().map(|p| p.as_os_str().as_bytes()),
+            "path {i} {base:?} {key:?}"
+        );
+        counts[5] += 1;
+        let row = ad_lookup(&packet, wanted.as_bytes(), &mut dest).unwrap();
+        match grants.iter().position(|&s| s == wanted) {
+            Some(index) => assert_eq!(
+                row,
+                i64::try_from(index).unwrap() + 1,
+                "row {i} {grants:?} {wanted:?}"
+            ),
+            None => {
+                let msg = format!("the plan declares no source `{wanted}`");
+                assert_eq!(
+                    row,
+                    -i64::try_from(msg.len()).unwrap(),
+                    "missing {i} {grants:?} {wanted:?}"
+                );
+                assert_eq!(&dest[..msg.len()], msg.as_bytes(), "reason {i} {wanted:?}");
+            }
+        }
+        counts[6] += 1;
+        let name = ["exactAccount", "exactSignIn", "exactSignOut", wanted][draw() as usize % 4];
+        let mut name = name.to_owned();
+        if draw() % 2 == 0 {
+            name.push_str(choose(draw()));
+        }
+        let tag = match name.as_str() {
+            "exactAccount" => 1,
+            "exactSignIn" => 2,
+            "exactSignOut" => 3,
+            _ => 0,
+        };
+        assert_eq!(
+            ad_source(name.as_bytes()).unwrap(),
+            tag,
+            "source {i} {name:?}"
+        );
+        counts[7] += 1;
+        let (stage, state, prior) = (draw() % 6, draw() % 4, draw() % 4);
+        let (refused, changed, revision) = (draw() % 2 == 1, draw() % 5 == 1, draw() % 7 == 1);
+        let moving = match stage {
+            1 | 2 | 5 => state != 1 || wanted != oauth || changed || revision,
+            0 if refused => state != prior || changed || revision,
+            0 => state == 1 || state != prior || value != oauth || changed || revision,
+            3 => false,
+            _ => true,
+        };
+        assert_eq!(ad_moving(stage,state,prior,refused,changed as u64,0,revision as u64,0,
+            wanted.as_bytes(),oauth.as_bytes(),value.as_bytes(),oauth.as_bytes()).unwrap(),moving,
+            "move {i} {stage} {state} {prior} {refused} {changed} {revision} {wanted:?} {oauth:?} {value:?}");
+        counts[8] += 1;
+        let retries = draw() % 103;
+        let own = refused && changed && wanted == oauth;
+        let expected = if !own {
+            0
+        } else if retries < 100 {
+            i32::try_from(retries).unwrap() + 1
+        } else {
+            -1
+        };
+        assert_eq!(
+            ad_refused(
+                refused,
+                changed,
+                wanted.as_bytes(),
+                oauth.as_bytes(),
+                retries
+            )
+            .unwrap(),
+            expected,
+            "retry {i} {refused} {changed} {wanted:?} {oauth:?} {retries}"
+        );
+        counts[9] += 1;
+    }
+    println!("{counts:?}");
+}

@@ -154,11 +154,13 @@ fn wf_payload(edit d: Slice[u8], start: u32) -> u32:
 	p=wf_four(edit d:, p:, a: neg, b: neg, c: wf_one, e: neg)
 	p=wf_four(edit d:, p:, a: wf_one, b: wf_one, c: neg, e: neg)
 	p=wf_four(edit d:, p:, a: wf_one, b: wf_one, c: neg, e: wf_one)
+	let one: f64=1.0
+	let half_extent: f64=128.0
 	for layer in 0..<2:
 		for row in 0..<5:
-			let y=f32_to_bits(f64_to_f32(1.0-u32_to_f64(24+row*48)/128.0))
+			let y=f32_to_bits(f64_to_f32(one-u32_to_f64(24+row*48)/half_extent))
 			for col in 0..<10:
-				let x=f32_to_bits(f64_to_f32(u32_to_f64(16+col*24)/128.0-1.0))
+				let x=f32_to_bits(f64_to_f32(u32_to_f64(16+col*24)/half_extent-one))
 				if layer==0:
 					p=wf_four(edit d:, p:, a: x, b: y, c: 0x3d000000, e: 0x3f400000)
 					p=wf_four(edit d:, p:, a: 0, b: wf_one, c: 0, e: wf_one)
@@ -170,8 +172,9 @@ fn wf_payload(edit d: Slice[u8], start: u32) -> u32:
 
 // Return the required size on short loans, zero on an unknown case.
 // Stage only the command block. Upload data goes straight to its final range.
-fn wf_frame(g, surface, width, height, slot, kind, k: u32, edit dst: Slice[u8]) -> u64:
+fn wf_frame(g, surface, width, height, slot, kind, k: u32, checked: bool, edit dst: Slice[u8]) -> u64:
 	facets no_gc, fuel
+	if checked and slot>42949672: return 0xfffffffffffffffe
 	var header: FixedArray[u8, 1024]=fixed_new()
 	var count: u32=24
 	var size=wf_shader.len+3268
@@ -212,6 +215,7 @@ fn wf_frame(g, surface, width, height, slot, kind, k: u32, edit dst: Slice[u8]) 
 			p=wf_draw(edit d:, start: p, g:, h:, surface:, blue:)
 		p=wf_pair(edit d:, p:, a: size, b: 0)
 	let need=as_u64(p)+as_u64(size)+8
+	if need>4294967295: return 0xffffffffffffffff
 	if need>as_u64(dst.len): return need
 	for i in 0..<p:
 		dst[i]=header[i]
@@ -231,12 +235,18 @@ fn wf_frame(g, surface, width, height, slot, kind, k: u32, edit dst: Slice[u8]) 
 
 pub fn wf_scene_at(g, surface, width, height, slot: u32, edit dst: Slice[u8]) -> u64:
 	facets no_gc, fuel
-	return wf_frame(g:, surface:, width:, height:, slot:, kind: 0, k: 0, edit dst:)
+	return wf_frame(g:, surface:, width:, height:, slot:, kind: 0, k: 0, checked: true, edit dst:)
 
 pub fn wf_case(g, kind, k: u32, edit dst: Slice[u8]) -> u64:
 	facets no_gc, fuel
-	return wf_frame(g:, surface: 0, width: 256, height: 256, slot: 0, kind:, k:, edit dst:)
+	return wf_frame(g:, surface: 0, width: 256, height: 256, slot: 0, kind:, k:, checked: true, edit dst:)
 
 pub fn wf_scene(g: u32, edit dst: Slice[u8]) -> u64:
 	facets no_gc, fuel
 	return wf_case(g:, kind: 0, k: 0, edit dst:)
+
+// Release Rust wraps the slot product. Its low two bits are always zero,
+// leaving room for the two following handles even after wrapping.
+pub fn wf_scene_wrapping(g, surface, width, height, slot: u32, edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	return wf_frame(g:, surface:, width:, height:, slot:, kind: 0, k: 0, checked: false, edit dst:)

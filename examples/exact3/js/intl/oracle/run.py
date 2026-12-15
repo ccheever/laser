@@ -4,6 +4,9 @@ import json
 import os
 from pathlib import Path
 from adapter.prepare import prepare
+from adapter.faults import skips
+from tzdata import database, subset
+from mutate import FILES, combine
 import platform
 import re
 import shlex
@@ -11,15 +14,38 @@ import shutil
 import subprocess
 import sys
 
+if not __debug__:
+    raise RuntimeError("checks require Python assertions")
 root = Path.cwd()
-lane = Path(os.environ['LANE_ROOT'])
-work = lane / 'scratch/intl'
-work.mkdir(exist_ok=True)
+work = Path(os.environ['CARGO_TARGET_DIR']).resolve() / 'intl-check'
+work.mkdir(parents=True,exist_ok=True)
+# Staged examples have common Cargo names. Isolate their artifacts from
+# other copies of the same packages in a shared parent target directory.
+os.environ['CARGO_TARGET_DIR'] = str(work / 'cargo')
 ref = work / 'ref'
-laser = os.environ['LASER']
-pins = Path(os.environ['KPORT'])
-evidence = dict(host=platform.platform(), rust_pin=(pins/'exact3-pin').read_text().strip(),
-                compiler_pin=(pins/'compiler-pin').read_text().strip(), entry='./check.sh')
+laser = shutil.which(os.environ['LASER'])
+def compiler_pin():
+    pin = os.environ.get('K_PIN') or os.environ['LASER_PIN']
+    if os.environ.get('LASER_PIN', pin) != pin:
+        raise ValueError('K_PIN and LASER_PIN disagree')
+    return pin
+
+def rust_pin():
+    if 'EXACT3_PIN' in os.environ:
+        return os.environ['EXACT3_PIN']
+    return subprocess.check_output(['git','-C',str(tree),'rev-parse','HEAD'],text=True).strip()
+
+tree = Path(os.environ.get('RUST_TREE','')).resolve()
+evidence = dict(host=platform.platform(), compiler_pin=compiler_pin(), entry='./check.sh')
+snapshots = sorted(p for p in Path('../../base/snapshot').iterdir() if p.name.isdigit())
+evidence['base'] = {}
+for path in sorted(Path('vendor/base').glob('*.lsrk')):
+    matches = [p.name for p in snapshots if (p/path.name).is_file()
+               and (p/path.name).read_bytes() == path.read_bytes()]
+    if not matches or matches[-1] != snapshots[-1].name:
+        raise ValueError(f'{path} must match base {snapshots[-1].name} (matched {matches})')
+    print(path, 'base', matches[-1], flush=True)
+    evidence['base'][path.name] = matches[-1]
 cargo = ['--offline','--locked','--release']
 log = evidence['setup'] = []
 
@@ -29,7 +55,21 @@ def run(*args, mutant=False, **kw):
     p = subprocess.run(args, text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, **kw)
     if bool(p.returncode) != mutant:
         raise RuntimeError(cmd+'\n'+p.stdout+p.stderr)
+    if mutant and not p.stdout.strip():
+        raise RuntimeError(cmd+' returned no test report\n'+p.stderr)
     return p.stdout
+
+evidence['rustc'] = run('rustc','--version').strip()
+evidence['laser_sha256'] = hashlib.sha256(Path(laser).read_bytes()).hexdigest()
+
+def compare_vectors(path, text):
+    # Keep the oracle output available even when the comparison fails.
+    generated = work / path
+    generated.parent.mkdir(parents=True, exist_ok=True)
+    generated.write_bytes(text.encode())
+    if generated.read_bytes() != Path(path).read_bytes():
+        raise ValueError(f'Rust output differs from {path}. Inspect {generated}')
+    return Path(path).read_text()
 
 def stage(path):
     path.mkdir(exist_ok=True)
@@ -38,7 +78,7 @@ def stage(path):
     for name in ['intl','intl-collator']:
         if (path/name).exists():
             shutil.rmtree(path/name)
-        shutil.copytree(lane/'rust/js'/name,path/name)
+        shutil.copytree(tree/'js'/name,path/name,copy_function=shutil.copy)
 
 def digest(data):
     return hashlib.sha256(data.encode()).hexdigest()
@@ -52,6 +92,25 @@ def proof(src, target):
     assert stats['ok'] and stats['lean_certify_ok']
     a = stats['lean_approved_sites']
     return dict(approved=a,residual=stats['lean_total_sites']-a)
+
+def reachable(code,target):
+    # Retain each transitively referenced definition verbatim, together
+    # with the types and constants. Omit the built-in zone table only
+    # when the selected tests cannot reach it.
+    pat=re.compile(r'(?m)^(?:@export_abi\n)?(?:pub )?fn (\w+)\([^\n]*\n(?:\t[^\n]*\n|\n)*')
+    bodies={m[1]:m[0] for m in pat.finditer(code)}
+    def calls(text): return set(re.findall(r'\b((?:intl|base)_\w+)\(',text))
+    needed=set()
+    queue=list(calls(target))
+    while queue:
+        fn=queue.pop()
+        if fn in needed: continue
+        needed.add(fn)
+        queue.extend(calls(bodies[fn]))
+    focused=pat.sub(lambda m: m[0] if m[1] in needed else '',code)
+    if focused.count('INTL_ZONES')==1 and 'INTL_ZONES' not in target:
+        focused=re.sub(r'(?m)^const INTL_ZONES:.*$', '', focused)
+    return focused
 
 def replay(name, code, vectors):
     global log
@@ -79,11 +138,30 @@ def replay(name, code, vectors):
         # implementation always replays every group above.
         target=vectors
         if name=='format':
-            if old in Path('cache.lsrk').read_text() or 'ext!=120' in old:
-                target='\n@export_abi\npub fn test_intl_cache'+vectors.split('pub fn test_intl_cache')[1]
+            if old in Path('case.lsrk').read_text() or 'ids[0]' in old:
+                group='case'
+            elif old in Path('calendars.lsrk').read_text():
+                group='calendar'
+            elif old in Path('date.lsrk').read_text() or old in Path('zone.lsrk').read_text():
+                group='dates'
+            elif old in Path('cache.lsrk').read_text() or 'ext!=120' in old:
+                group='cache'
+            elif old in Path('locale.lsrk').read_text():
+                group='locales'
             else:
-                target=vectors.split('pub fn test_intl_cache')[0].rsplit('@export_abi',1)[0]
-        path.write_text(code.replace(old,new,1)+target)
+                group='plural|list|number|relative|money|compact|french'
+            preamble=Path('oracle/boundaries.lsrk').read_text().split('@export_abi')[0]
+            assert vectors.count(preamble)==1
+            bodies=vectors.replace(preamble,'',1).split('@export_abi')[1:]
+            target=''.join('\n@export_abi'+body for body in bodies
+                           if re.match(r'\s*pub fn test_intl_('+group+r')(_|\()',body))
+            assert target,group
+            target=preamble+target
+            declarations=re.findall(r'(?m)^(?:pub )?(?:const|fn) (\w+)',target)
+            assert len(declarations)==len(set(declarations))
+        focused=reachable(code,target)
+        assert focused.count(old)==1,line
+        path.write_text(focused.replace(old,new,1)+target)
         result = json.loads(run(laser,'test',path,'--json',mutant=True))
         assert result['failed'],line
         row['rejected'].append([old,new])
@@ -104,25 +182,72 @@ def pack():
     stage(data)
     if (data/'intl-pack').exists():
         shutil.rmtree(data/'intl-pack')
-    shutil.copytree(lane/'rust/js/intl-pack',data/'intl-pack')
+    shutil.copytree(tree/'js/intl-pack',data/'intl-pack',copy_function=shutil.copy)
     for item in ['Cargo.toml','Cargo.lock']:
         shutil.copy('oracle/pack/'+item,data)
     folder=data/'intl-pack/examples'
     folder.mkdir()
     shutil.copy('oracle/pack/render.rs',folder)
+    db=database()
+    evidence['tzdata']=dict(version='0.10.4',names=int.from_bytes(db[:4],'little'),
+                             sha256=hashlib.sha256(db).hexdigest())
+    (data/'utc.bin').write_bytes(subset(db,{b'UTC'}))
+    (data/'tiny.bin').write_bytes(subset(db,{b'UTC',b'America/Los_Angeles',b'Asia/Kolkata'}))
     vectors=run('cargo','run',*cargo,'--manifest-path',data/'Cargo.toml','--example','render',cwd=data)
-    Path('oracle/pack/vectors.txt').write_text(vectors)
+    vectors=compare_vectors('oracle/pack/vectors.txt',vectors)
+    evidence['calendars_sha256']=hashlib.sha256((data/'calendars.bin').read_bytes()).hexdigest()
     evidence['asset_sha256']=hashlib.sha256((data/'pruned.bin').read_bytes()).hexdigest()
-    replay('format',joined('vendor/base/text vendor/base/number blob fallback load catalogue plural list number relative locale compact currency cache session'),vectors)
+    replay('format',joined(FILES),vectors+Path('oracle/boundaries.lsrk').read_text())
 
 def joined(names):
-    code=''.join(Path(name+'.lsrk').read_text() for name in names.split())
-    definitions=re.findall(r'\bfn (intl_\w+)\(',code)
+    code=combine(names)
+    definitions=re.findall(r'^(?:pub )?(?:fn|record|sum|const|owner) +(\w+)',code,re.M)
     assert len(definitions)==len(set(definitions))
     missing=set(re.findall(r'\b(intl_\w+)\(',code))-set(definitions)
     assert not missing,missing
     return code
 
+def example(path, name):
+    messages=run('cargo','build',*cargo,'--message-format=json','--manifest-path',
+                 path/'Cargo.toml','--example',name,env=dict(os.environ,INTL_WORK=str(work)))
+    binary, = (msg['executable'] for msg in map(json.loads, messages.splitlines())
+               if msg['reason']=='compiler-artifact' and msg['target']['name']==name and msg.get('executable'))
+    # Cargo may publish the next example to the same output path.
+    return shutil.copy(binary, work/(path.name+'-'+name))
+
+def grammar():
+    binaries=[]
+    for path,helpers in [(ref,'keys-ref'),(integrated,'keys-k')]:
+        folder=path/'intl/examples'
+        folder.mkdir(exist_ok=True)
+        (folder/'grammar.rs').write_text(Path('oracle/grammar.rs').read_text()+'\n'+
+                                         Path('oracle/'+helpers+'.rs').read_text())
+        binaries.append(example(path,'grammar'))
+    env=dict(os.environ,INTL_ASSET=str(work/'data/pruned.bin'))
+    log.append('INTL_ASSET=$WORK/data/pruned.bin $WORK/ref-grammar | $WORK/integrated-grammar compare')
+    with subprocess.Popen([binaries[0]],env=env,stdout=subprocess.PIPE) as reference:
+        result=subprocess.run([binaries[1],'compare'],env=env,stdin=reference.stdout,
+                              stdout=subprocess.PIPE,text=True)
+        reference.stdout.close()
+        result.check_returncode()
+        if reference.wait()!=0:
+            raise RuntimeError('reference grammar generator failed')
+    count,valid,accepted,opened=map(int,result.stdout.split())
+    if count<1_000_000 or not 0<valid<count or not 0<opened<accepted<count:
+        raise RuntimeError('missing grammar comparisons')
+    evidence['grammar']=dict(seed='7259e1c319d6f50a',locale=count,valid=valid,from_bytes=count,
+                             from_postcard=count,decoded=accepted,opened=opened)
+    print('Generated comparisons',evidence['grammar'],flush=True)
+
+if sys.argv[1:]==['k']:
+    src=work/'format.lsrk'
+    src.write_text(joined(FILES))
+    build(src)
+    run(laser,'build',src,'--lean','--release','--target=wasm32',
+        '--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=1048576','-o',work/'format.wasm')
+    print('Built native and Wasm in',work)
+    sys.exit()
+evidence['rust_pin']=rust_pin()
 if sys.argv[1:]==['format']:
     pack()
     (work/'format.json').write_text(json.dumps(evidence,indent=2)+'\n')
@@ -133,22 +258,29 @@ examples = ref/'intl/examples'
 examples.mkdir()
 if sys.argv[1:]==['bench']:
     src=work/'catalogue.lsrk'
-    src.write_text(Path('vendor/base/number.lsrk').read_text()+Path('catalogue.lsrk').read_text())
+    src.write_text(joined('vendor/base/fields vendor/base/number catalogue'))
     build(src)
     (examples/'bench.rs').write_text((ref/'intl/src/catalogue.rs').read_text()+
                                     '\n'+Path('oracle/bench.rs').read_text())
-    run('cargo','rustc',*cargo,'--manifest-path',ref/'intl/Cargo.toml','--example','bench',
+    messages=run('cargo','rustc',*cargo,'--message-format=json','--manifest-path',ref/'intl/Cargo.toml','--example','bench',
         '--','-Lnative='+str(work),'-lstatic=catalogue_k',
         env=dict(os.environ,INTL_BINDINGS=str(work/'catalogue.rs')))
-    print(run(Path(os.environ['CARGO_TARGET_DIR'])/'release/examples/bench'),end='')
+    # Measure just the benchmark process on both Linux and macOS.
+    artifacts = [json.loads(line) for line in messages.splitlines()]
+    bench, = (entry['executable'] for entry in artifacts
+              if entry['reason']=='compiler-artifact' and entry['target']['name']=='bench'
+              and entry.get('executable'))
+    launcher = work/'measure'
+    run('clang','-O2','-Wall','-Wextra','oracle/measure.c','-o',launcher)
+    print(run(launcher,bench),end='')
     sys.exit()
 (examples/'vectors.rs').write_text((ref/'intl/src/catalogue.rs').read_text()+
                                   '\n'+Path('oracle/vectors.rs').read_text()+Path('oracle/blob.rs').read_text())
 vectors = run('cargo','run',*cargo,'--manifest-path',ref/'Cargo.toml','--example','vectors')
-Path('oracle/vectors.txt').write_text(vectors)
+vectors=compare_vectors('oracle/vectors.txt',vectors)
 vectors,blobs=vectors.split('// blob\n')
-replay('blob',Path('vendor/base/text.lsrk').read_text()+Path('blob.lsrk').read_text()+Path('fallback.lsrk').read_text()+Path('load.lsrk').read_text(),blobs)
-replay('catalogue',Path('vendor/base/number.lsrk').read_text()+Path('catalogue.lsrk').read_text(),vectors)
+replay('blob',joined('vendor/base/text vendor/base/codec blob fallback load'),blobs)
+replay('catalogue',joined('vendor/base/fields vendor/base/number catalogue'),vectors)
 pack()
 log=evidence['rung3']=[]
 integrated=work/'integrated'
@@ -156,16 +288,22 @@ stage(integrated)
 prepare(integrated)
 shutil.copy('oracle/adapter/Cargo.lock',integrated)
 for package in ['intl','intl-collator']:
-    raw=lane/'rust/js'/package/'src/lib.rs'
+    raw=tree/'js'/package/'src/lib.rs'
     assert raw.read_bytes()==(integrated/package/'src/lib.rs').read_bytes()
 for label,path in [('reference',ref),('integrated',integrated)]:
-    out=run('cargo','test',*cargo,'--manifest-path',path/'Cargo.toml',
-            '-p','exact-js-intl-catalogue','-p','exact-js-intl-collator',
-            env=dict(os.environ,INTL_WORK=str(work)))
-    cases=sorted(re.findall(r'(?m)^test (\S+) \.\.\. ok$',out))
-    assert len(cases)==5 and 'tests::seeded_invalid_collator_blob_is_refused' in cases,out
-    evidence[label]=dict(catalogue=4,collator=1,cases=cases)
-    print(label,cases)
+    cases=[]
+    evidence[label]={}
+    for package,source in [('catalogue','intl'),('collator','intl-collator')]:
+        out=run('cargo','test',*cargo,'--manifest-path',path/'Cargo.toml',
+                '-p','exact-js-intl-'+package,env=dict(os.environ,INTL_WORK=str(work)))
+        passed=re.findall(r'(?m)^test (\S+) \.\.\. ok$',out)
+        expected=[name for file in (tree/'js'/source/'src').rglob('*.rs')
+                  for name in re.findall(r'#\[test\]\s+fn (\w+)',file.read_text())]
+        assert passed and sorted(expected)==sorted(name.split('::')[-1] for name in passed),out
+        evidence[label][package]=len(passed)
+        cases.extend(passed)
+    evidence[label]['cases']=sorted(cases)
+    print(label,sorted(cases),flush=True)
     folder=path/'intl/examples'
     folder.mkdir(exist_ok=True)
     shutil.copy('oracle/probe.rs',folder)
@@ -174,9 +312,27 @@ for label,path in [('reference',ref),('integrated',integrated)]:
     (work/(label+'.txt')).write_text(output)
     evidence[label]['public_lines']=len(output.splitlines())
     evidence[label]['public_sha256']=digest(output)
+    assert 'Jan 1, mcmlxx' in output and 'roman 95617584000000 ' in output
     if label=='reference': reference_output=output
     else: assert output==reference_output, 'compare reference.txt and integrated.txt in '+str(work)
     print(label,len(output.splitlines()),'public results')
+    shutil.copy('oracle/calendars.rs',folder)
+    dates=run('cargo','run',*cargo,'--manifest-path',path/'Cargo.toml','--example','calendars',
+              env=dict(os.environ,INTL_WORK=str(work),INTL_ASSET=str(work/'data/calendars.bin')))
+    (work/(label+'_dates.txt')).write_text(dates)
+    evidence[label]['calendar_lines']=len(dates.splitlines())
+    evidence[label]['calendar_sha256']=digest(dates)
+    assert dates.strip() and 'Err(' not in dates
+    if label=='reference': reference_dates=dates
+    else: assert dates==reference_dates
+    print(label,len(dates.splitlines()),'calendar results')
 assert evidence['reference']==evidence['integrated']
-assert evidence['compiler_pin']==(pins/'compiler-pin').read_text().strip()
-Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+log=evidence['generated_commands']=[]
+grammar()
+log=evidence['skip_commands']=[]
+evidence['adapter_rejected']=skips(work,integrated,example,reference_output,log)
+assert evidence['compiler_pin']==compiler_pin()
+assert evidence['laser_sha256']==hashlib.sha256(Path(laser).read_bytes()).hexdigest()
+report=work/'evidence.json'
+report.write_text(json.dumps(evidence,indent=2)+'\n')
+print('Evidence written to',report)

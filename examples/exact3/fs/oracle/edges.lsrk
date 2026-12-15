@@ -1,0 +1,487 @@
+// Private request protocol and loan boundaries. The public Rust
+// interface cannot pass malformed spans or synthetic host completions.
+pub fn test_efs_private_app_parse() -> bool:
+	facets no_gc, fuel
+	if efs_app_root(s: b"doc:/data/x",win: false)!=0: return false
+	if efs_app_root(s: b"app:////",win: false)!=0: return false
+	if efs_app_root(s: b"app:////cache/x",win: true)!=2: return false
+	if efs_app_root(s: b"app:/tmp/aux",win: true)!=0: return false
+	if efs_app_root(s: b"app:/tmp/aux",win: false)!=3: return false
+	if efs_single(s: b"app:/data/f",rights: 0,need: 4)!=11: return false
+	if efs_single(s: b"app:/data/f",rights: 4,need: 4)!=0: return false
+	if efs_single(s: b"app:/data/f",rights: 0,need: 1)!=1: return false
+	if efs_single(s: b"app:/data/f",rights: 0,need: 2)!=10: return false
+	return efs_single(s: b"app:/data/f",rights: 1,need: 1)==0
+
+pub fn test_efs_private_app_loans() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,3]=fixed_new()
+	if efs_extend(leaf: b"abc",suffix: b"x",edit dst: dst.as_mut_slice())!=gr_NONE: return false
+	if efs_extend(leaf: b"\xff",suffix: b"a",edit dst: dst.as_mut_slice())!=gr_NONE: return false
+	if efs_sqlite(dev: 1,ino: 2,pinned_dev: 1,pinned_ino: 2,kind: 1)!=0: return false
+	if efs_platform(unix: true,windows: false,document: false,edit detail: dst.as_mut_slice())!=1: return false
+	if efs_platform(unix: false,windows: true,document: false,edit detail: dst.as_mut_slice())!=2: return false
+	return efs_fallback(item: 19,edit detail: dst.as_mut_slice())==8
+
+pub fn test_efs_private_create_bounds() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,47]=fixed_new()
+	let random=b"0123456789abcdef"
+	if efs_temp(random:,staged: false,edit dst: dst.as_mut_slice())!=39: return false
+	if not gr_eq(a: dst.as_slice().take(39),b: b".exact-30313233343536373839616263646566"): return false
+	if efs_temp(random:,staged: true,edit dst: dst.as_mut_slice())!=47: return false
+	if not gr_eq(a: dst.as_slice().tail(39),b: b".partial"): return false
+	if efs_temp(random: b"bad",staged: true,edit dst: dst.as_mut_slice())!=gr_NONE: return false
+	var state: FixedArray[u32,4]=fixed_new()
+	if efs_atomic(edit state: state.as_mut_slice(),staged: false,exclusive: false,event: 0,err: 0)!=2: return false
+	state[0]=1
+	if efs_atomic(edit state: state.as_mut_slice(),staged: true,exclusive: false,event: 1,err: 2)!=2: return false
+	if efs_atomic(edit state: state.as_mut_slice(),staged: true,exclusive: false,event: 2,err: 2)!=15: return false
+	return state[1]==2
+
+pub fn test_efs_private_create_misuse() -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u32,4]=fixed_new()
+	if efs_create_step(op: 5,count: 2,cursor: 2,event: 2,err: 0,kind: 0)!=0: return false
+	if efs_create_step(op: 2,count: 1,cursor: 0,event: 0,err: 0,kind: 0)!=108: return false
+	if efs_create_io(edit state: state.as_mut_slice(),path: b"a",op: 1,event: 2,err: 0,kind: 0)!=199: return false
+	if efs_create_io(edit state: state.as_mut_slice(),path: b"..",op: 1,event: 0,err: 0,kind: 0)!=106: return false
+	return efs_create_io(edit state: state.as_mut_slice(),path: b"",op: 1,event: 0,err: 0,kind: 0)==109
+
+pub fn test_efs_private_publish_rejects() -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u32,4]=fixed_new()
+	if efs_transfer(edit state: state.as_mut_slice(),event: 1,err: 0,kind: 0)!=10: return false
+	state[0]=11
+	if efs_transfer(edit state: state.as_mut_slice(),event: 11,err: 0,kind: 2)!=14 or state[3]!=9: return false
+	state[0]=12
+	if efs_transfer(edit state: state.as_mut_slice(),event: 12,err: 0,kind: 2)!=15: return false
+	var msg: FixedArray[u8,64]=fixed_new()
+	let n=efs_publish_diagnostic(action: 14,edit dst: msg.as_mut_slice())
+	if not gr_eq(a: msg.as_slice().take(n),b: b"filesystem: write needs a regular file"): return false
+	var span: FixedArray[u32,2]=fixed_new()
+	return efs_publish_source(path: b"x",edit span: span.as_mut_slice())==12
+
+pub fn test_efs_private_unix_io() -> bool:
+	facets no_gc, fuel
+	if efs_copy(kind: 1,other: 1,dev: 4,ino: 1,to_dev: 4,to_ino: 2)!=0: return false
+	if efs_step(op: 8,event: 0,err: 0,kind: 0)!=20: return false
+	if efs_step(op: 10,event: 1,err: 0,kind: 0)!=21: return false
+	if efs_step(op: 0,event: 1,err: 0,kind: 0)!=4: return false
+	if efs_step(op: 0,event: 4,err: 0,kind: 1)!=7: return false
+	if efs_step(op: 1,event: 4,err: 0,kind: 1)!=5: return false
+	if efs_step(op: 1,event: 4,err: 0,kind: 3)!=109: return false
+	if efs_step(op: 1,event: 5,err: 0,kind: 1)!=6: return false
+	if efs_step(op: 1,event: 6,err: 0,kind: 1)!=0: return false
+	if efs_stat_bytes(size: 42,doc: true,dir: false)!=42: return false
+	if efs_remove(kind: 0,doc: false)!=0: return false
+	if efs_remove(kind: 2,doc: true)!=2: return false
+	if efs_remove(kind: 3,doc: true)!=4: return false
+	let ops=b"\x01\x02\x03\x06\x08\x0b\x0c\x0d\x0e\x0f\x11"
+	for i in 0..<ops.len:
+		if efs_leaf_check(op: as_u32(ops[i]),doc: false,leaf: false,locks: true,data: b"0")!=9: return false
+	return efs_leaf_check(op: 0,doc: false,leaf: false,locks: true,data: b"")==0
+
+pub fn test_efs_private_unix_storage() -> bool:
+	facets no_gc, fuel
+	if efs_name_budget(used: 3,limit: 5,s: b"x")!=efs_MAX: return false
+	var offsets: FixedArray[u32,2]=fixed_new()
+	var order: FixedArray[u32,1]=fixed_new()
+	offsets[1]=2
+	if efs_sort_names(edit order: order.as_mut_slice(),starts: offsets.as_slice(),data: b"x"): return false
+	var stack: FixedArray[u32,7]=fixed_new()
+	stack[0]=1
+	if efs_remove_drive(edit stack: stack.as_mut_slice(),event: 0,err: 0,count: 0,same: false)!=10: return false
+	stack[0]=0
+	stack[1]=11
+	if efs_remove_drive(edit stack: stack.as_mut_slice(),event: 11,err: 0,count: 0,same: false)!=10: return false
+	stack[1]=12
+	return efs_remove_drive(edit stack: stack.as_mut_slice(),event: 12,err: 0,count: 0,same: false)==10
+
+pub fn test_efs_private_doc_loans() -> bool:
+	facets no_gc, fuel
+	var text: FixedArray[u8,100]=fixed_new()
+	if efs_guest(kind: 0,path: b"\xff",edit dst: text.as_mut_slice())!=gr_NONE: return false
+	if efs_doc_end(b"doc:/")!=0 or efs_doc_end(b"doc:/a/..")!=0: return false
+	let n=efs_located(dev: 1,ino: 2,held_dev: 1,held_ino: 2,base: b"/dir",relative: b"f",edit dst: text.as_mut_slice())
+	if not gr_eq(a: text.as_slice().take(n),b: b"/dir/f"): return false
+	if efs_doc_platform(op: 10,native: false,path: b"doc:/a",edit dst: text.as_mut_slice())==0: return false
+	var layout: FixedArray[u32,4]=fixed_new()
+	var blob: FixedArray[u8,1]=fixed_new()
+	if efs_lease_store(target: 0,relative: b"ab",name: b"",edit layout: layout.as_mut_slice(),edit storage: blob.as_mut_slice()): return false
+	if not efs_lease_store(target: 0,relative: b"x",name: b"",edit layout: layout.as_mut_slice(),edit storage: blob.as_mut_slice()): return false
+	if efs_lease_request(op: 4,path: b"doc:/1",layout: layout.as_slice(),storage: blob.as_slice(),limit: 5)!=20: return false
+	return efs_lease_request(op: 4,path: b"doc:/1",layout: layout.as_slice(),storage: blob.as_slice(),limit: 4)==108
+
+pub fn test_efs_private_doc_effects() -> bool:
+	facets no_gc, fuel
+	if efs_locate_next(event: 1,kind: 3,err: 0)!=109: return false
+	if efs_locate_next(event: 1,kind: 1,err: 0)!=2: return false
+	if efs_locate_next(event: 2,kind: 0,err: 1)!=101: return false
+	if efs_doc_failure(status: 4,detail: b"private",copy: false)!=1: return false
+	if efs_doc_failure(status: 9,detail: b"private",copy: false)!=9: return false
+	return efs_doc_kind(9)==9 and efs_doc_kind(10)==9
+
+pub fn test_efs_private_native_edges() -> bool:
+	facets no_gc, fuel
+	if efs_limit(efs_RESULT_BYTES)!=efs_READ_BYTES: return false
+	var dst: FixedArray[u8,2]=fixed_new()
+	if efs_normalize(s: b"/x",edit dst: dst.as_mut_slice())!=2: return false
+	if efs_dispatch(op: 9,path: b"app:/tmp/f",to: b"app:/tmp/g",has: true,context: 1,rights: 1,other: 2,limit: 100,direct: false)!=0: return false
+	if efs_select(rows: b"\x01\x01\x00\x00\x00/",path: b"/x",family: 1)!=1: return false
+	if efs_select(rows: b"\x01",path: b"/x",family: 1)!=0: return false
+	if efs_link_owner(event: 1,owner: 5,user: 5,access_denied: false)!=4: return false
+	if efs_protected_tail(s: b"/x",edit dst: dst.as_mut_slice())!=1: return false
+	var tail: FixedArray[u8,8]=fixed_new()
+	if efs_protected_tail(s: b"a/b/..",edit dst: tail.as_mut_slice())!=1: return false
+	if efs_protected_tail(s: b"a/..",edit dst: tail.as_mut_slice())!=0: return false
+	if efs_open_policy(ns: 0,rights: 0,context: 0)!=1: return false
+	if efs_perform(op: 1,has: false,locks: false,leaf: true,parent: true)!=2: return false
+	var limits: FixedArray[u64,1]=fixed_new()
+	if efs_budget(edit stack: limits.as_mut_slice(),event: 0,limit: 0)!=efs_RESULT_BYTES: return false
+	return efs_finish(tag: 1,n: efs_READ_BYTES+1,limit: efs_MAX)==12
+
+pub fn test_efs_private_transfer_terminal() -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u32,4]=fixed_new()
+	state[0]=8
+	if efs_transfer(edit state: state.as_mut_slice(),event: 8,err: 0,kind: 0)!=10: return false
+	state[0]=14
+	if efs_transfer(edit state: state.as_mut_slice(),event: 14,err: 0,kind: 0)!=10: return false
+	var shortbuf: FixedArray[u32,3]=fixed_new()
+	return efs_transfer(edit state: shortbuf.as_mut_slice(),event: 0,err: 0,kind: 0)==10
+
+pub fn test_efs_private_remove_depth() -> bool:
+	facets no_gc, fuel
+	var stack: FixedArray[u32,7]=fixed_new()
+	stack[0]=1
+	stack[1]=12
+	if efs_remove_drive(edit stack: stack.as_mut_slice(),event: 12,err: 0,count: 0,same: false)!=10: return false
+	return stack[0]==1 and stack[1]==12
+
+pub fn test_efs_private_more_limits() -> bool:
+	facets no_gc, fuel
+	var shortbuf: FixedArray[u64,1]=fixed_new()
+	if efs_locks(edit slots: shortbuf.as_mut_slice(),command: 1,handle: b"bad")!=0: return false
+	if efs_number(s: b"2",trim: false,edit dst: shortbuf.as_mut_slice().tail_mut(1)): return false
+	if efs_number(s: b"\xff",trim: true,edit dst: shortbuf.as_mut_slice()): return false
+	var slots: FixedArray[u64,3]=fixed_new()
+	slots[0]=efs_MAX
+	if efs_locks(edit slots: slots.as_mut_slice(),command: 0,handle: b"")!=1: return false
+	slots[1]=2
+	if efs_lock_count(slots.as_slice())!=gr_NONE: return false
+	if efs_access_mode(b"")!=efs_MAX or efs_access_mode(b"\xff")!=efs_MAX: return false
+	if efs_access_mode(b"-2147483648")!=2147483648: return false
+	if efs_access_mode(b"2147483647")!=2147483647: return false
+	if efs_access_mode(b"2147483648")!=efs_MAX: return false
+	return efs_access_mode(b"invalid")==efs_MAX
+
+pub fn test_efs_private_digest_boundary() -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u32,4]=fixed_new()
+	var small: FixedArray[u32,26]=fixed_new()
+	var wide: FixedArray[u64,25]=fixed_new()
+	var dst: FixedArray[u8,80]=fixed_new()
+	if efs_digest_error(alg: b"\xff",edit dst: dst.as_mut_slice())!=gr_NONE: return false
+	state[1]=32
+	if efs_stream(edit state: state.as_mut_slice(),event: 1,err: 0,bytes: b"",edit small: small.as_mut_slice(),edit wide: wide.as_mut_slice(),edit dst: dst.as_mut_slice())!=3: return false
+	if efs_stream(edit state: state.as_mut_slice(),event: 0,err: 0,bytes: b"",edit small: small.as_mut_slice(),edit wide: wide.as_mut_slice(),edit dst: dst.as_mut_slice())!=1: return false
+	// Supply a smaller loan to exercise the exact capacity boundary.
+	state[2]=3
+	if efs_stream(edit state: state.as_mut_slice(),event: 1,err: 0,bytes: b"abc",edit small: small.as_mut_slice(),edit wide: wide.as_mut_slice(),edit dst: dst.as_mut_slice())!=1: return false
+	if dst[0]!=0: return false
+	if efs_stream(edit state: state.as_mut_slice(),event: 1,err: 0,bytes: b"",edit small: small.as_mut_slice(),edit wide: wide.as_mut_slice(),edit dst: dst.as_mut_slice())!=2: return false
+	return gr_eq(a: dst.as_slice().take(state[2]),b: b"ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")
+
+pub fn test_efs_private_root_effects() -> bool:
+	facets no_gc, fuel
+	if efs_root_check(s: b"home://a/",ns: 3,context: 2)!=0: return false
+	if efs_protect(refused: 0,role: 8,links: 2,spelt: b"",real: b"",prefix: b"",actual: b"")!=0: return false
+	if efs_resolver_status(known: true,absolute: false,already_open: false)!=8: return false
+	if efs_resolver_status(known: true,absolute: true,already_open: true)!=0: return false
+	if efs_resolver_status(known: true,absolute: true,already_open: false)!=1: return false
+	var code: FixedArray[u32,1]=fixed_new()
+	if not efs_copy_error(has_errno: true,raw: 3,edit code: code.as_mut_slice()) or code[0]!=3: return false
+	if efs_root_target(s: b"/x",home: false)!=1: return false
+	if efs_root_target(s: b"home:/x",home: true)!=6: return false
+	if efs_root_target(s: b"bundle:/x",home: true)!=0: return false
+	if efs_guard_route(has: true,already_open: false,refusal: 1)!=1: return false
+	if efs_guard_route(has: true,already_open: true,refusal: 4)!=4: return false
+	return efs_known_effect(10)==1 and efs_known_effect(9)==2 and efs_known_effect(1)==3
+
+pub fn test_efs_private_root_storage() -> bool:
+	facets no_gc, fuel
+	var header: FixedArray[u32,2]=fixed_new()
+	var rows: FixedArray[u32,17]=fixed_new()
+	var text: FixedArray[u8,6]=fixed_new()
+	if efs_guard_insert(edit rows: header.as_mut_slice(),edit text: text.as_mut_slice(),role: b"m",path: b"/a")!=0: return false
+	header[0]=1
+	if efs_guard_insert(edit rows: header.as_mut_slice(),edit text: text.as_mut_slice(),role: b"m",path: b"/a")!=gr_NONE: return false
+	if efs_guard_lookup(rows: header.as_slice(),text: text.as_slice(),role: b"m")!=4: return false
+	if efs_guard_insert(edit rows: rows.as_mut_slice(),edit text: text.as_mut_slice(),role: b"\xff",path: b"/a")!=gr_NONE: return false
+	if efs_guard_insert(edit rows: rows.as_mut_slice(),edit text: text.as_mut_slice(),role: b"music",path: b"/a")!=0: return false
+	if efs_guard_insert(edit rows: rows.as_mut_slice(),edit text: text.as_mut_slice(),role: b"m",path: b"/a")!=3: return false
+	if efs_guard_insert(edit rows: rows.as_mut_slice(),edit text: text.as_mut_slice(),role: b"m",path: b"/b")!=10: return false
+	return rows[0]==2 and rows[1]==6
+
+pub fn test_efs_private_error_text() -> bool:
+	facets no_gc, fuel
+	var text: FixedArray[u8,64]=fixed_new()
+	if efs_permit(rows: b"\x03\x01\x00\x00\x00/",s: b"/x",edit tmp: text.as_mut_slice())!=0: return false
+	if efs_quote_size(b"\xff")!=0: return false
+	if efs_message(denied: false,display: true,family: 0,detail: b"\xff",edit dst: text.as_mut_slice())!=gr_NONE: return false
+	if efs_message(denied: true,display: false,family: 3,detail: b"",edit dst: text.as_mut_slice())!=gr_NONE: return false
+	let n=efs_message(denied: false,display: false,family: 0,detail: b"detail",edit dst: text.as_mut_slice())
+	return gr_eq(a: text.as_slice().take(n),b: b"detail")
+
+pub fn test_efs_private_admission_rows() -> bool:
+	facets no_gc, fuel
+	var row: FixedArray[u32,8]=fixed_new()
+	var extra: FixedArray[u32,9]=fixed_new()
+	var tmp: FixedArray[u8,32]=fixed_new()
+	row[0]=3
+	row[5]=2
+	row[6]=2
+	row[7]=128
+	if not efs_admit_operation(rows: row.as_slice(),text: b"/x",family: 3,scheme: 0,port: 0,method: 0,name: b"/x/y",op: b"",edit tmp: tmp.as_mut_slice()): return false
+	if efs_admit_operation(rows: row.as_slice(),text: b"/x",family: 3,scheme: 0,port: 0,method: 0,name: b"/x/../y",op: b"",edit tmp: tmp.as_mut_slice()): return false
+	for i in 0..<8: extra[i]=row[i]
+	if efs_admit_operation(rows: extra.as_slice(),text: b"/x",family: 3,scheme: 0,port: 0,method: 0,name: b"/x",op: b"",edit tmp: tmp.as_mut_slice()): return false
+	row[0]=10
+	return not efs_admit_operation(rows: row.as_slice(),text: b"/x",family: 10,scheme: 0,port: 0,method: 0,name: b"/x",op: b"",edit tmp: tmp.as_mut_slice())
+
+pub fn test_efs_private_drive_storage() -> bool:
+	facets no_gc, fuel
+	var root: FixedArray[u8,5]=fixed_new()
+	if efs_grant_components(s: b"C:/",edit dst: root.as_mut_slice())!=5: return false
+	var full: FixedArray[u8,7]=fixed_new()
+	if efs_grant_components(s: b"C:/x",edit dst: full.as_mut_slice())!=7: return false
+	if efs_grant_components(s: b"C:/x",edit dst: root.as_mut_slice())!=gr_NONE: return false
+	if efs_grant_components(s: b"C:/\xff",edit dst: full.as_mut_slice())!=gr_NONE: return false
+	return efs_grant_components(s: b"xyz",edit dst: full.as_mut_slice())==gr_NONE
+
+pub fn test_efs_private_decode_capacity() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,2]=fixed_new()
+	if efs_argument(s: b"\xff",edit dst: buf.as_mut_slice())!=efs_MAX: return false
+	return efs_argument(s: b"42",edit dst: buf.as_mut_slice())==(as_u64(2)<<32)
+
+pub fn test_efs_private_no_native() -> bool:
+	facets no_gc, fuel
+	let path=b"doc:/x"
+	let status=efs_dispatch(op: 10,path:,to: b"",has: false,context: 64,rights: 1,other: 0,limit: 100,direct: true)
+	if status!=7: return false
+	var dst: FixedArray[u8,100]=fixed_new()
+	let n=efs_dispatch_error(route: 2,status:,op: 10,context: 64,path:,to: b"",has: false,direct: true,edit dst: dst.as_mut_slice())
+	return gr_eq(a: dst.as_slice().take(n),b: b"NotSupportedError: realpath: this host has no native path for a document: doc:/x")
+
+pub fn test_efs_private_winpath() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,100]=fixed_new()
+	let n=efs_win_located(dev: 1,ino: 1,held_dev: 1,held_ino: 1,base: b"\\\\?\\UNC\\server\\share",relative: b"",edit dst: dst.as_mut_slice())
+	if not gr_eq(a: dst.as_slice().take(n),b: b"\\\\server\\share"): return false
+	let m=efs_win_located(dev: 1,ino: 1,held_dev: 1,held_ino: 1,base: b"\\\\?\\C:\\dir",relative: b"",edit dst: dst.as_mut_slice())
+	return gr_eq(a: dst.as_slice().take(m),b: b"C:\\dir")
+
+pub fn test_efs_private_dirty() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,8]=fixed_new()
+	dst[5]=77
+	let n=efs_grant_components(s: b"C:/x",edit dst: dst.as_mut_slice())
+	return n==7 and gr_eq(a: dst.as_slice().take(n),b: b"win:C\x00x")
+
+pub fn test_efs_private_winunits() -> bool:
+	facets no_gc, fuel
+	if efs_win_extent(length: 0,capacity: 512)!=0: return false
+	if efs_win_extent(length: 512,capacity: 512)!=(as_u64(513)<<32): return false
+	if efs_win_extent(length: 511,capacity: 512)!=511: return false
+	var dst: FixedArray[u8,32]=fixed_new()
+	if efs_win_decode(units: b"\x00\xd8",edit dst: dst.as_mut_slice())!=gr_NONE: return false
+	if efs_win_decode(units: b"\x00\xdc",edit dst: dst.as_mut_slice())!=gr_NONE: return false
+	let n=efs_win_decode(units: b"A\x00\x3d\xd8\x00\xde",edit dst: dst.as_mut_slice())
+	if not gr_eq(a: dst.as_slice().take(n),b: b"A\xf0\x9f\x98\x80"): return false
+	let m=efs_win_located(dev: 1,ino: 1,held_dev: 1,held_ino: 1,base: b"C:\\",relative: b"a/b",edit dst: dst.as_mut_slice())
+	return gr_eq(a: dst.as_slice().take(m),b: b"C:\\a\\b")
+
+pub fn test_efs_private_lock_chain() -> bool:
+	facets no_gc, fuel
+	var slots: FixedArray[u64,15]=fixed_new()
+	for i in 0..<3:
+		if efs_locks(edit slots: slots.as_mut_slice(),command: 0,handle: b"")==0: return false
+	if efs_locks(edit slots: slots.as_mut_slice(),command: 0,handle: b"")!=0: return false
+	if efs_locks(edit slots: slots.as_mut_slice(),command: 1,handle: b"2")!=9: return false
+	if efs_locks(edit slots: slots.as_mut_slice(),command: 0,handle: b"")!=9: return false
+	if slots[9]!=4: return false
+	if efs_locks(edit slots: slots.as_mut_slice(),command: 1,handle: b"1")!=6: return false
+	if efs_locks(edit slots: slots.as_mut_slice(),command: 1,handle: b"1")!=0: return false
+	if efs_locks(edit slots: slots.as_mut_slice(),command: 2,handle: b"")!=12: return false
+	if efs_locks(edit slots: slots.as_mut_slice(),command: 2,handle: b"")!=9: return false
+	if efs_locks(edit slots: slots.as_mut_slice(),command: 2,handle: b"")!=0: return false
+	return efs_lock_count(slots.as_slice())==0
+
+pub fn test_efs_private_balance() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[u32,227]=fixed_new()
+	var text: FixedArray[u8,64]=fixed_new()
+	var key: FixedArray[u8,1]=fixed_new()
+	for direction in 0..<4:
+		rows[0]=0
+		rows[1]=0
+		rows[2]=0
+		for i in 0..<32:
+			var v=i
+			if direction==1: v=31-i
+			if direction==2: v=(i*17)%32
+			if direction==3: v=31-((i*17)%32)
+			key[0]=as_u8(v)
+			let at=efs_guard_insert(edit rows: rows.as_mut_slice(),edit text: text.as_mut_slice(),role: b"r",path: key.as_slice())
+			if at!=3+i*7: return false
+		if rows[rows[2]+6]<6 or rows[rows[2]+6]>7: return false
+		for i in 0..<32:
+			key[0]=as_u8(i)
+			let at=efs_guard_insert(edit rows: rows.as_mut_slice(),edit text: text.as_mut_slice(),role: b"r",path: key.as_slice())
+			if at==0 or at==gr_NONE or text[rows[at+1]]!=key[0]: return false
+	return true
+
+pub fn test_efs_private_rehash() -> bool:
+	facets no_gc, fuel
+	var first: FixedArray[u64,12]=fixed_new()
+	var grown: FixedArray[u64,24]=fixed_new()
+	for i in 0..<2:
+		if efs_locks(edit slots: first.as_mut_slice(),command: 0,handle: b"")!=6+i*3: return false
+	for i in 0..<12:
+		grown[i]=first[i]
+	if efs_locks(edit slots: grown.as_mut_slice(),command: 0,handle: b"")!=12: return false
+	if efs_locks(edit slots: grown.as_mut_slice(),command: 1,handle: b"2")!=9: return false
+	return efs_locks(edit slots: grown.as_mut_slice(),command: 1,handle: b"1")==6
+
+pub fn test_efs_private_host_steps() -> bool:
+	facets no_gc, fuel
+	if efs_offset(b"/a")!=1 or efs_offset(b"home:/root")!=6: return false
+	if efs_stat_size(size: 0,modified: 0,mode: 0,file: false,dir: true,link: false)!=91: return false
+	if efs_step(op: 1,event: 2,err: 4,kind: 0)!=104: return false
+	if efs_step(op: 13,event: 0,err: 0,kind: 0)!=24: return false
+	if efs_step(op: 16,event: 1,err: 0,kind: 1)!=8: return false
+	if efs_lossy_unit(b"\xc2\x80")!=2: return false
+	if efs_directory_step(event: 1,err: 0,create: true)!=2: return false
+	if efs_leaf_check(op: 3,doc: false,leaf: true,locks: false,data: b"")!=0: return false
+	if efs_open_mode(op: 1,doc: false)!=384: return false
+	if efs_sqlite(dev: 1,ino: 1,pinned_dev: 1,pinned_ino: 2,kind: 1)!=6: return false
+	if efs_copy(kind: 1,other: 1,dev: 1,ino: 2,to_dev: 1,to_ino: 2)!=9: return false
+	if efs_snapshot(absolute: false,missing_ok: false,err: 0)!=8: return false
+	if efs_mode_bits(4097)!=1 or efs_modified(ms: 1999,lstat: true)!=1000: return false
+	return efs_lock_error(b"EBUSY: busy")==5
+
+pub fn test_efs_private_doc_edges() -> bool:
+	facets no_gc, fuel
+	if efs_guest_status(1)!=4 or efs_guest_status(4)!=3 or efs_guest_status(5)!=9: return false
+	var shortbuf: FixedArray[u8,2]=fixed_new()
+	if efs_located(dev: 1,ino: 2,held_dev: 1,held_ino: 2,base: b"/a",relative: b"b",edit dst: shortbuf.as_mut_slice())!=gr_NONE: return false
+	var layout: FixedArray[u32,3]=fixed_new()
+	if efs_lease_store(target: 0,relative: b"x",name: b"",edit layout: layout.as_mut_slice(),edit storage: shortbuf.as_mut_slice()): return false
+	if efs_locate_next(event: 5,kind: 1,err: 0)!=109: return false
+	if efs_win_decode(units: b"\x00\x08",edit dst: shortbuf.as_mut_slice())!=gr_NONE: return false
+	if efs_win_located(dev: 1,ino: 1,held_dev: 1,held_ino: 2,base: b"ab",relative: b"",edit dst: shortbuf.as_mut_slice())!=0: return false
+	return efs_win_located(dev: 1,ino: 1,held_dev: 1,held_ino: 1,base: b"ab",relative: b"f",edit dst: shortbuf.as_mut_slice())==gr_NONE
+
+pub fn test_efs_private_dispatch_edges() -> bool:
+	facets no_gc, fuel
+	if efs_dispatch(op: 1,path: b"desktop:/x",to: b"/tmp",has: true,context: 32,rights: 2,other: 0,limit: 100,direct: false)!=4: return false
+	if efs_dispatch(op: 9,path: b"app:/data/f",to: b"",has: false,context: 1,rights: 1,other: 0,limit: 100,direct: false)!=9: return false
+	if efs_dispatch(op: 9,path: b"home:/ok",to: b"home:/..",has: true,context: 2,rights: 1,other: 2,limit: 100,direct: false)!=6: return false
+	if efs_route(op: 0,a: 3,b: 0,direct: false)!=5: return false
+	if efs_route(op: 0,a: 0,b: 3,direct: false)!=5: return false
+	if efs_perform(op: 3,has: false,locks: false,leaf: true,parent: false)!=109: return false
+	if efs_perform(op: 3,has: false,locks: false,leaf: false,parent: true)!=109: return false
+	var dst: FixedArray[u8,512]=fixed_new()
+	let n=efs_dispatch_error(route: 3,status: 6,op: 9,context: 1,path: b"app:/tmp/f",to: b"app:/unknown/x",has: true,direct: false,edit dst: dst.as_mut_slice())
+	if not gr_eq(a: dst.as_slice().take(n),b: b"filesystem: unknown app directory"): return false
+	let m=efs_dispatch_error(route: 3,status: 7,op: 17,context: 1,path: b"app:/tmp/f",to: b"",has: false,direct: false,edit dst: dst.as_mut_slice())
+	if not gr_eq(a: dst.as_slice().take(m),b: b"filesystem: flock requires a session LockTable"): return false
+	let f=efs_line_error(action: 4,family: 1,path: b"/a",line: b"/a",file: b"/a",protected: true,edit dst: dst.as_mut_slice())
+	if not gr_eq(a: dst.as_slice().take(f),b: b"/a is a file, not a directory"): return false
+	let j=efs_line_error(action: 5,family: 1,path: b"/a/x",line: b"/a/x",file: b"/b/y",protected: false,edit dst: dst.as_mut_slice())
+	let suffix=b"fs.read /b\x60 and use the file under it"
+	return j>=suffix.len and gr_eq(a: dst.as_slice().take(j).tail(j-suffix.len),b: suffix)
+
+pub fn test_efs_private_walk_edges() -> bool:
+	facets no_gc, fuel
+	var ids: FixedArray[u64,2]=fixed_new()
+	ids[0]=1
+	ids[1]=7
+	if not efs_stopped(ids: ids.as_slice(),dev: 1,ino: 7): return false
+	if efs_stopped(ids: ids.as_slice(),dev: 1,ino: 8): return false
+	if efs_reach_action(todo: b"../a",ids: ids.as_slice(),dev: 1,ino: 8)!=2: return false
+	if efs_native_operand(op: 8,has: true,target: false)!=2: return false
+	if efs_realize(found: false,name: true,parent: true)!=2: return false
+	var dst: FixedArray[u8,3]=fixed_new()
+	if efs_follow(target: b"a",rest: b"/b",links: 39,edit todo: dst.as_mut_slice())!=3: return false
+	if efs_follow(target: b"a",rest: b"/b",links: 40,edit todo: dst.as_mut_slice())!=gr_NONE: return false
+	return efs_below(tail: b"x",rest: b"y",edit dst: dst.as_mut_slice())==3 and gr_eq(a: dst.as_slice(),b: b"x/y")
+
+pub fn test_efs_private_table_edges() -> bool:
+	facets no_gc, fuel
+	var slots: FixedArray[u64,9]=fixed_new()
+	var shortbuf: FixedArray[u64,1]=fixed_new()
+	var empty: FixedArray[u64,2]=fixed_new()
+	if efs_lock_count(shortbuf.as_slice())!=gr_NONE or efs_lock_count(empty.as_slice())!=0: return false
+	slots[3]=2
+	if efs_locks(edit slots: slots.as_mut_slice(),command: 0,handle: b"")!=0: return false
+	slots[3]=0
+	if efs_locks(edit slots: slots.as_mut_slice(),command: 0,handle: b"")!=6: return false
+	if efs_lock_count(slots.as_slice())!=1: return false
+	if efs_locks(edit slots: slots.as_mut_slice(),command: 1,handle: b"1")!=6: return false
+	if efs_locks(edit slots: slots.as_mut_slice(),command: 0,handle: b"")!=6: return false
+	var small: FixedArray[u32,26]=fixed_new()
+	var wide: FixedArray[u64,25]=fixed_new()
+	var dst: FixedArray[u8,128]=fixed_new()
+	wide[8]=efs_MAX
+	if efs_digest(size: 64,flags: 0,s: b"x",edit small: small.as_mut_slice(),edit wide: wide.as_mut_slice(),edit dst: dst.as_mut_slice()): return false
+	var state: FixedArray[u32,4]=fixed_new()
+	state[0]=1
+	state[1]=32
+	return efs_stream(edit state: state.as_mut_slice(),event: 1,err: 0,bytes: b"x",edit small: small.as_mut_slice(),edit wide: wide.as_mut_slice(),edit dst: dst.as_mut_slice())==3
+
+pub fn test_efs_private_guard_edges() -> bool:
+	facets no_gc, fuel
+	if efs_known(b"music:/\xff")!=0 or efs_known(b"music:")!=0: return false
+	if efs_namespace(b"app:/\xff")!=255 or efs_guard_disposition(refused: 0,role: b"music",held: true)!=0: return false
+	if not efs_guard_alias(parent: true,leaf: true): return false
+	if efs_replaceable(link: b"/ab",prefix: b"/a",has: false,dev: 1,ino: 2,entry_dev: 1,entry_ino: 2): return false
+	if not efs_replaceable(link: b"/ab",prefix: b"/a",has: true,dev: 1,ino: 2,entry_dev: 1,entry_ino: 2): return false
+	var rows: FixedArray[u32,10]=fixed_new()
+	var text: FixedArray[u8,4]=fixed_new()
+	if efs_guard_insert(edit rows: rows.as_mut_slice(),edit text: text.as_mut_slice(),role: b"",path: b"/x")!=3: return false
+	if efs_guard_lookup(rows: rows.as_slice(),text: text.as_slice(),role: b"")!=1: return false
+	if efs_guard_check(edit rows: rows.as_mut_slice(),at: 4,links: 1,spelt: b"",real: b"",prefix: b"",actual: b""): return false
+	if not efs_guard_refresh(edit rows: rows.as_mut_slice(),at: 3,links: 2): return false
+	if rows[6]!=1: return false
+	rows[7]=10
+	if efs_guard_insert(edit rows: rows.as_mut_slice(),edit text: text.as_mut_slice(),role: b"",path: b"/a")!=gr_NONE: return false
+	rows[7]=3
+	return efs_guard_insert(edit rows: rows.as_mut_slice(),edit text: text.as_mut_slice(),role: b"",path: b"/a")==gr_NONE
+
+pub fn test_efs_private_route_limits() -> bool:
+	facets no_gc, fuel
+	if efs_native_operand(op: 9,has: true,target: true)!=2: return false
+	var stack: FixedArray[u64,1]=fixed_new()
+	stack[0]=1
+	if efs_budget(edit stack: stack.as_mut_slice(),event: 0,limit: 0)!=efs_MAX: return false
+	if efs_finish(tag: 2,n: 16,limit: 16)!=0: return false
+	if efs_dispatch(op: 17,path: b"app:/data/a",to: b"",has: false,context: 1,rights: 3,other: 0,limit: 100,direct: false)!=7: return false
+	if efs_dispatch(op: 9,path: b"app:/data/a",to: b"app:/tmp/CON",has: true,context: 1,rights: 1,other: 2,limit: 100,direct: false)!=0: return false
+	if efs_dispatch(op: 9,path: b"doc:/x/a",to: b"app:/tmp/CON",has: true,context: 9,rights: 1,other: 2,limit: 100,direct: true)!=0: return false
+	if efs_dispatch(op: 1,path: b"desktop:/x",to: b"",has: false,context: 32,rights: 2,other: 0,limit: 100,direct: false)!=0: return false
+	if efs_dispatch(op: 3,path: b"desktop:/x",to: b"",has: false,context: 32,rights: 2,other: 0,limit: 100,direct: false)!=0: return false
+	if efs_dispatch(op: 5,path: b"desktop:/x",to: b"",has: false,context: 32,rights: 2,other: 0,limit: 100,direct: false)!=0: return false
+	if efs_dispatch(op: 10,path: b"desktop:/x",to: b"",has: false,context: 32,rights: 2,other: 0,limit: 100,direct: false)!=0: return false
+	if efs_dispatch(op: 0,path: b"desktop:/x",to: b"",has: false,context: 32,rights: 3,other: 0,limit: 100,direct: false)!=4: return false
+	var dst: FixedArray[u8,128]=fixed_new()
+	let a=efs_dispatch_error(route: 1,status: 4,op: 0,context: 32,path: b"desktop:/x",to: b"",has: false,direct: false,edit dst: dst.as_mut_slice())
+	if not gr_eq(a: dst.as_slice().take(a),b: b"denied: well-known folders only create files"): return false
+	let b=efs_dispatch_error(route: 2,status: 7,op: 10,context: 72,path: b"doc:/x/a",to: b"x",has: true,direct: false,edit dst: dst.as_mut_slice())
+	if not gr_eq(a: dst.as_slice().take(b),b: b"unsupported: two-path document operation"): return false
+	let c=efs_dispatch_error(route: 3,status: 6,op: 9,context: 1,path: b"app:/bad/x",to: b"/x",has: true,direct: false,edit dst: dst.as_mut_slice())
+	if not gr_eq(a: dst.as_slice().take(c),b: b"filesystem: unknown app directory"): return false
+	let d=efs_dispatch_error(route: 5,status: 7,op: 9,context: 0,path: b"home:/x",to: b"home:/y",has: true,direct: false,edit dst: dst.as_mut_slice())
+	return gr_eq(a: dst.as_slice().take(d),b: b"unsupported: no home: directory here")

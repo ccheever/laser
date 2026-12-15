@@ -1,5 +1,7 @@
 """Build a scratch overlay. No test file or original checkout is edited."""
+import hashlib
 import sys
+import re
 import shutil
 from pathlib import Path
 
@@ -10,26 +12,54 @@ prepare()
 # Keep generated unsafe FFI in its own package. The API retains forbid(unsafe_code).
 bridge = root / 'engine/api/ea-k'
 bridge.mkdir(exist_ok=True)
-(bridge/'Cargo.toml').write_text("""[package]
+# Cargo can reuse a build script (and its previous link-search output)
+# across scratch overlays sharing a target dir. Give the bridge a distinct
+# package identity for each location, native object and binding source.
+lib = scratch/'libengine_k.a'
+bindings = scratch/'abi/api.rs'
+digest = hashlib.sha256(lib.read_bytes())
+name = 'engine_k_' + digest.hexdigest()[:24]
+# Mark only successful returns through the generated FFI wrapper. A skipped
+# call returns the Rust type's default without emitting a return marker.
+def instrument(match):
+    signature,name,call=match.groups()
+    assert 'laser_'+name+'(' in call
+    return signature+"""
+    static SKIP:std::sync::OnceLock<bool>=std::sync::OnceLock::new();
+    if *SKIP.get_or_init(|| std::env::var("EA_SKIP_K").as_deref()==Ok("NAME")) {
+        static FIRST:std::sync::Once=std::sync::Once::new();
+        FIRST.call_once(||eprintln!("bypassed NAME"));
+        return Ok(Default::default());
+    }
+""".replace("NAME",name)+call+"""
+    static TRACE:std::sync::Once=std::sync::Once::new();
+    TRACE.call_once(||if std::env::var_os("EA_TRACE").is_some(){eprintln!("returned from K NAME")});
+""".replace("NAME",name)
+bridge_src=re.sub(r'(?ms)^(pub fn (ea_\w+)\([^\n]*\{\n)(.*?LaserError::from_status\(st\)\?;)',instrument,bindings.read_text())
+digest.update(bridge_src.encode())
+digest.update(bytes(bridge.resolve()))
+version = '0.1.0-k' + digest.hexdigest()[:24]
+(bridge/'Cargo.toml').write_text(f"""[package]
 name = "ea-k"
-version = "0.1.0"
+version = "{version}"
 edition = "2021"
 [lib]
 path = "api.rs"
 """)
+shutil.copyfile(lib, bridge/f'lib{name}.a')
 (bridge/'build.rs').write_text("""fn main() {
-    println!("cargo:rustc-link-search=native={}",env!("CARGO_MANIFEST_DIR"));
-    println!("cargo:rustc-link-lib=static=engine_k");
-    println!("cargo:rerun-if-changed=libengine_k.a");
+    let here = std::env::var("CARGO_MANIFEST_DIR").unwrap();
+    println!("cargo:rustc-link-search=native={}", here);
+    println!("cargo:rustc-link-lib=static=K_LIBRARY");
+    println!("cargo:rerun-if-changed=libK_LIBRARY.a");
 }
-""")
-shutil.copy2(scratch/'abi/api.rs',bridge/'api.rs')
-shutil.copy2(scratch/'libengine_k.a',bridge/'libengine_k.a')
+""".replace("K_LIBRARY", name))
+(bridge/'api.rs').write_text(bridge_src)
 manifest = (stock.parent/'Cargo.toml').read_text()
 (api.parent/'Cargo.toml').write_text(manifest.replace('[dependencies]', '[dependencies]\nea-k = { path = "ea-k" }'))
 lock = (reference/'Cargo.lock').read_text()
 at = lock.index('dependencies = [\n',lock.index('name = "exact-engine-api"'))+len('dependencies = [\n')
-(root/'Cargo.lock').write_text(lock[:at]+' "ea-k",\n'+lock[at:]+'\n[[package]]\nname = "ea-k"\nversion = "0.1.0"\n')
+(root/'Cargo.lock').write_text(lock[:at]+' "ea-k",\n'+lock[at:]+f'\n[[package]]\nname = "ea-k"\nversion = "{version}"\n')
 
 lib = (stock/'lib.rs').read_text()
 lib = splice(lib,'fn try_from(ms: f64)',"""
@@ -55,10 +85,10 @@ lib = splice(lib,'pub fn scroll_observation(', """
     let mut h=[0;10];
     assert_eq!(ea_k::ea_scroll(session,generation,target.revision,target.node,target.generation,
         offset.to_bits(),maximum.to_bits(),completed,&mut bytes,&mut h).unwrap(),0);
-    let record=Observation {session:h[0],revision:h[1],generation:h[2] as u32,node:h[3] as u32,
-        node_generation:h[4] as u32,interaction:h[5] as u32,kind:h[6] as u32,phase:h[7] as u32,
-        value_offset:h[8] as u32,value_count:h[9] as u32};
-    (record,bytes[..h[9] as usize].to_vec())
+    let record=Observation {session:h[0],revision:h[1],generation:h[2].try_into().unwrap(),node:h[3].try_into().unwrap(),
+        node_generation:h[4].try_into().unwrap(),interaction:h[5].try_into().unwrap(),kind:h[6].try_into().unwrap(),phase:h[7].try_into().unwrap(),
+        value_offset:h[8].try_into().unwrap(),value_count:h[9].try_into().unwrap()};
+    (record,bytes[..usize::try_from(h[9]).unwrap()].to_vec())
 """)
 lib=splice(lib,'pub fn with_observation(',"""
     let bits=ea_k::ea_observe(self.ingress_bits.get(),observed_ms.to_bits()).unwrap();
@@ -84,9 +114,76 @@ lib=splice(lib,'fn completions_held(', 'ea_k::ea_default_value(6,0).unwrap()!=0'
 lib=splice(lib,'fn retire_step(', 'ea_k::ea_default_value(21,0).unwrap()!=0')
 lib=splice(lib,'fn next_turn_index(', 'ea_k::ea_default_value(19,self.turns(0).len().try_into().unwrap()).unwrap()')
 lib=splice(lib,'fn post_worker(', 'match ea_k::ea_default_value(3,0).unwrap() {1=>Err(event),_=>unreachable!()}')
+lib=splice(lib,'fn forget_turns(', 'let _=ea_k::ea_default_value(20,0).unwrap();')
+lib=splice(lib,'pub fn observed_ms(', """
+    let bits=ea_k::ea_current_observation(self.observed_ms.to_bits()).unwrap();
+    (bits!=0).then(||f64::from_bits(!bits))
+""")
+lib=splice(lib,'pub fn into_parts(', '(self.event,ea_k::ea_capture_policy(0,false,self.secure_at_capture).unwrap())')
+lib=splice(lib,'fn from(event: Event)', 'Self{event,secure_at_capture:ea_k::ea_capture_policy(0,true,false).unwrap()}')
+lib=splice(lib,'pub fn observation(', """
+    Self{event:Event::Observed{record,value},secure_at_capture:ea_k::ea_capture_policy(0,false,secure_at_capture).unwrap()}
+""")
+lib=splice(lib,'pub fn text(', """
+    let mut w=[0;7];
+    let secure_at_capture=ea_k::ea_capture_fields(2,0,node,0,text.len().try_into().unwrap(),secure_at_capture,&mut w).unwrap();
+    assert_eq!((w[0],w[6]),(2,text.len() as u64));
+    Self{event:Event::Text{node:w[2].try_into().unwrap(),text},secure_at_capture}
+""")
+lib=splice(lib,'pub fn key(', """
+    let mut w=[0;7];
+    let secure_at_capture=ea_k::ea_capture_fields(0,target.revision,target.node,target.generation,
+        value.len().try_into().unwrap(),secure_at_capture,&mut w).unwrap();
+    assert_eq!((w[0],w[6]),(0,value.len() as u64));
+    let target=exact_scene::Target::new(w[1],w[2].try_into().unwrap(),w[3].try_into().unwrap());
+    let kind=match w[4]{6=>exact_scene::NativeEvent::Key,_=>unreachable!()};
+    Self{event:Event::Native{target,kind,request:w[5],value},secure_at_capture}
+""")
+lib=splice(lib,'pub fn map_firing<G>', """
+    let tag=match &self {Self::Open(_)=>0,Self::Event(_)=>1,Self::Deliver(_)=>2,
+        Self::Edit(_)=>3,Self::ClockFired(_)=>4};
+    match (ea_k::ea_firing_request(tag).unwrap(),self) {
+        (true,Self::ClockFired(row))=>Cause::ClockFired(map(row)),
+        (false,Self::Open(row))=>Cause::Open(row),
+        (false,Self::Event(row))=>Cause::Event(row),
+        (false,Self::Deliver(row))=>Cause::Deliver(row),
+        (false,Self::Edit(row))=>Cause::Edit(row),
+        _=>unreachable!()
+    }
+""")
 (api/'lib.rs').write_text(lib)
 
 view = (stock/'viewport.rs').read_text()
+# Native FFI runs only at runtime. Drop const on the seven methods in this
+# integration overlay so every invocation goes to the generated library.
+view=view.replace('pub const fn ', 'pub fn ')
+view=splice(view,'pub fn new(', """
+    let mut w=[0;55];
+    w[39..43].copy_from_slice(&[x,y,width,height].map(f32::to_bits));
+    ea_project(0,w).fold.segments[0]
+""")
+view=splice(view,'pub fn continuous(', 'ea_default_sample(true).fold')
+view=splice(view,'pub fn none(', 'ea_default_sample(true).regions')
+view=splice(view,'pub fn some(', """
+    let mut w=[0;55];
+    for (slot,n) in w[15..35].iter_mut().zip(edges.into_iter().flatten()){*slot=n.to_bits()}
+    ea_project(1,w).regions
+""")
+view=splice(view,'pub fn from_viewport(', """
+    let mut w=[0;55];
+    w[7..10].copy_from_slice(&[viewport.width,viewport.height,viewport.font].map(f32::to_bits));
+    ea_project(2,w)
+""")
+view=splice(view,'pub fn viewport(', """
+    let s=ea_project(3,ea_words(*self));
+    Viewport{width:s.width,height:s.height,font:s.font}
+""")
+view=splice(view,'pub fn layout_env(', """
+    let s=ea_project(4,ea_words(*self));
+    let SafeAreaInsets{top,right,bottom,left}=s.safe_area;
+    LayoutEnv{safe_area:[top,right,bottom,left],viewport:[s.width,s.height],
+        keyboard_height:s.keyboard_height,fold:s.fold,regions:s.regions}
+""")
 view += (Path(__file__).parent/'viewport.rs').read_text()
 for part,ty in enumerate(['ViewportSample','ViewportFold','LayoutRegions']):
     val=['*self','ViewportSample{fold:*self,..Default::default()}','ViewportSample{regions:*self,..Default::default()}'][part]
@@ -116,13 +213,35 @@ import authority
 
 draw=(stock/'drawing.rs').read_text()
 draw=draw.replace('DrawStamp(std::sync::Arc<()>)','DrawStamp(u64)')
+draw=splice(draw,'pub fn new(session:', 'Self(ea_k::ea_draw_field(session,0,0).unwrap())')
+draw=splice(draw,'pub fn session(', 'ea_k::ea_draw_field(self.session,self.stamp.0,0).unwrap()')
+draw=splice(draw,'pub fn stamp(', """
+    assert_eq!(ea_k::ea_draw_field(self.session,self.stamp.0,1).unwrap(),self.stamp.0);
+    &self.stamp
+""")
+draw=splice(draw,'pub fn new(incarnation:', """
+    let mut w=[0;4];
+    assert!(ea_k::ea_ack_words(incarnation.session(),incarnation.stamp().0,shown.session,
+        shown.revision,shown.generation,&mut w).unwrap());
+    let shown=exact_scene::Acknowledgement::new(w[1],w[2],w[3].try_into().unwrap());
+    Self{incarnation:DrawStamp(w[0]),shown}
+""")
 draw=splice(draw,'pub fn advance(', """
     static SERIAL: std::sync::Mutex<u64>=std::sync::Mutex::new(0);
-    let mut serial=SERIAL.lock().unwrap();
-    let next=ea_k::ea_draw_stamp(self.0,*serial).unwrap();
-    assert_ne!(next,0,"drawing identity space exhausted");
-    *serial=next;
-    DrawIncarnation{session:self.0,stamp:DrawStamp(next)}
+    let mut guard=None;
+    let mut words=[0;2];
+    let mut done=0;
+    loop {
+        done=ea_k::ea_draw_step(self.0,done,&mut words).unwrap();
+        match done {
+            0=>break,
+            1=>{let serial=SERIAL.lock().unwrap();words[0]=*serial;guard=Some(serial);}
+            3=>{*guard.take().unwrap()=words[0];}
+            4=>drop(guard.take()),
+            _=>panic!("drawing identity space exhausted")
+        }
+    }
+    DrawIncarnation{session:self.0,stamp:DrawStamp(words[1])}
 """)
 draw=splice(draw,'fn eq(', 'ea_k::ea_stamp_equal(self.0,other.0).unwrap()')
 draw=splice(draw,'pub fn for_incarnation(', """
@@ -134,6 +253,8 @@ draw=splice(draw,'pub fn for_incarnation(', """
         6=>Err(exact_model::Verdict::StaleGeneration), other=>panic!("unexpected canvas code {other}")
     }
 """)
+draw=draw.replace(', Serialize, Deserialize)]',')]')
+draw+=Path('oracle/adapter/record.rs').read_text()+Path('oracle/adapter/drawing.rs').read_text()
 (api/'drawing.rs').write_text(draw)
 
 # Public re-export in the overlay lets the split image and collection
@@ -160,3 +281,15 @@ use exact_collection_api as store;
 fn hex(data:&[u8])->String {data.iter().map(|b|format!("{b:02x}")).collect()}
 fn main(){collection()}
 '''+Path('oracle/collection.rs').read_text())
+
+record=Path('oracle/adapter/record.rs').read_text()
+images=(stock/'images.rs').read_text().replace('PartialEq, Serialize, Deserialize','PartialEq')
+(api/'images.rs').write_text(images+'\nuse exact_engine_api::ea_k;\n'+record+'''
+ea_record!(ImageSize,0,0=>session,1=>revision,2=>node,3=>generation,4=>source,5=>width,6=>height);
+''')
+example=api.parent/'examples/ea_wire.rs'
+example.parent.mkdir(exist_ok=True)
+example.write_text(Path('oracle/adapter/wire.rs').read_text()+Path('oracle/images.rs').read_text()+'\n#[cfg(exact_canvas_draw)]\n'+Path('oracle/draw.rs').read_text())
+
+(api.parent/'examples/ea_probe.rs').write_text(Path('oracle/probe.rs').read_text().replace(
+    'mod protocol;', 'mod protocol {\n'+Path('oracle/protocol.rs').read_text()+'\n}'))

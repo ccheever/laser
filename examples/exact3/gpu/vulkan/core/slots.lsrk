@@ -1,0 +1,62 @@
+// The first eight slots use direct indexing. A fixed cell is empty when its
+// key is 8. The sparse suffix is ordered by the full u32 key, including MAX.
+fn gv_core_lower(rows: Arena[GvSlot], key: u32) -> u32:
+	facets fuel
+	if key<8: return key
+	var lo: u32=8
+	var hi=rows.len
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let row=rows.at(mid)
+		if row.key<key: lo=mid+1
+		else: hi=mid
+	return lo
+
+fn gv_slot_get(rows: Arena[GvSlot], key: u32) -> u32:
+	facets fuel
+	let pos=gv_core_lower(rows:, key:)
+	if pos>=rows.len: return 4294967295
+	let row=rows.at(pos)
+	if row.key!=key: return 4294967295
+	return pos
+
+// 0 unchanged, 1 inserted or changed, 3 allocation refusal.
+// Reserve first, so refusal cannot overwrite an existing binding.
+fn gv_slot_set(edit rows: Arena[GvSlot], item: GvSlot) -> u32:
+	facets fuel
+	let pos=gv_core_lower(rows:, key: item.key)
+	if pos<rows.len:
+		let row=rows.at(pos)
+		if row.key==item.key:
+			if row.a==item.a and row.b==item.b and row.c==item.c and row.d==item.d: return 0
+			rows[pos]=item
+			return 1
+		if pos<8:
+			rows[pos]=item
+			return 1
+	let start=rows.len
+	let empty=GvSlot(key: 8, a: 0, b: 0, c: 0, d: 0)
+	var need: u32=1
+	if pos>start: need=pos-start+1
+	for gap in 0..<need:
+		let reserved=rows.push(empty)
+		if not reserved:
+			while rows.len>start:
+				rows.pop()
+			return 3
+	var i=rows.len-1
+	while i>pos:
+		let prev=rows.at(i-1)
+		rows[i]=prev
+		i=i-1
+	rows[pos]=item
+	return 1
+
+// The owner ABI returns scalars. A caller must use a live index from get
+// and finish its reads before any insertion can move a sparse row.
+fn gv_slot_word(rows: Arena[GvSlot], pos, field: u32) -> u64:
+	let item=rows.at(pos)
+	if field==0: return item.a
+	if field==1: return item.b
+	if field==2: return item.c
+	return item.d

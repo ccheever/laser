@@ -295,6 +295,10 @@ fn boundaries_and_seed() {
     for (v, w) in [(0.015625, 0.0f64), (0.015626, 0.), (f64::NAN, 0.)] {
         record(21, &[v.to_bits(), w.to_bits(), r::fits(v, w) as _]);
     }
+    table_vectors();
+}
+
+fn table_vectors() {
     for (i, row) in CONVERSION_TABLE.iter().enumerate() {
         let mut words = vec![
             i as u64,
@@ -304,5 +308,54 @@ fn boundaries_and_seed() {
         ];
         words.extend(row.site.bytes().chain(row.source.bytes()).map(u64::from));
         record(23, &words);
+    }
+}
+
+#[test]
+fn review_edges() {
+    let u = LayoutUnit::from_raw;
+    let f = |base, min, max, grow, shrink| FlexItem {
+        base: u(base), min: u(min), max: u(max), grow, shrink,
+    };
+    for v in [33554432.0, -33554432.015625] {
+        let _ = LayoutUnit::from_f64(v, Rounding::Trunc);
+        let _ = LayoutUnit::saturating_from_f64(v, Rounding::Trunc);
+    }
+    mul_div(u(-1), i64::MIN, 1, Rounding::Trunc);
+    snap_span(LayoutPos::from_raw(i64::MIN), u(-1), 64, 1);
+    for (num, den) in [(0, 1), (1, 0), (1, -1), (i64::MIN, 1)] {
+        let origin = r::LayoutPos::from_raw(0);
+        let span = std::panic::catch_unwind(|| r::snap_span(origin, Unit::MAX, num, den));
+        let edge = std::panic::catch_unwind(|| r::snap_edge(origin, num, den));
+        assert!(span.is_err() && edge.is_err());
+        record(24, &[num as _, den as _]);
+    }
+    table_vectors();
+    let _ = LayoutUnit::from_f64(0.001, Rounding::Ceil);
+    snap_edge(LayoutPos::from_raw(i64::MIN), i64::MAX, 1);
+    let max = i32::MAX;
+    for rule in [DistributionRule::PerItemTrunc, DistributionRule::CumulativeFloor] {
+        distribute_phase(u(5), &[f32::MIN_POSITIVE, 1.], rule);
+        resolve_flexible_lengths(u(100), &[f(80, 0, 20, 1., 1.), f(0, 0, 100, 1., 1.)], rule);
+        resolve_flexible_lengths(u(100), &[f(80, 0, 20, 1., 1.), f(0, 0, 100, 0.5, 1.)], rule);
+        // Exactly one above the maximum separates the reviewer's m36.
+        resolve_flexible_lengths(u(11), &[f(0, 0, 10, 1., 1.)], rule);
+        resolve_flexible_lengths(u(1), &[f(0, 0, 0, 1., 1.)], rule);
+        distribute_phase(u(3), &[1048576., 524288.], rule);
+        distribute_phase(u(1048577), &[f32::INFINITY, 1., f32::NEG_INFINITY], rule);
+        // Removing the common power of two leaves a 65-bit product.
+        distribute_phase(u(max), &[8193., 1. / 1048576.], rule);
+        resolve_flexible_lengths(u(0), &[f(1, 0, max, 1., 0.5)], rule);
+        resolve_flexible_lengths(u(10000000), &[f(0, 0, max, 0.5, 1.)], rule);
+        resolve_flexible_lengths(u(1), &[f(1, 0, max, -1., 1.)], rule);
+        resolve_flexible_lengths(u(i32::MIN), &[
+            f(1, 0, max, 1., 1.), f(max, 0, max, 0., 0.)
+        ], rule);
+        resolve_flexible_lengths(u(100), &[f(30, 0, 20, 1., 1.)], rule);
+        // First freeze the 80 minimum. Row zero's old violation must
+        // clear before the last maximum freezes in the second round.
+        resolve_flexible_lengths(u(120), &[
+            f(0, 0, 35, 1., 1.), f(0, 80, max, 1., 1.), f(0, 0, 10, 1., 1.)
+        ], rule);
     }
 }

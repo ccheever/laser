@@ -1,0 +1,75 @@
+// Inputs whose observations require access to private handles.
+fn os_same_allocation(edit h:Arena[u32]) -> u32:
+	let row=os_vec(edit h:,tag:4)
+	let a=os_text(edit h:,s:b"a")
+	let b=os_text(edit h:,s:b"b")
+	let _=os_add(edit h:,v:row,x:a)
+	let patch=os_vec(edit h:,tag:0)
+	let _=os_add(edit h:,v:patch,x:0)
+	let _=os_add(edit h:,v:patch,x:b)
+	let step=os_step(edit h:,kind:3,key:a,data:patch)
+	let result=os_merged(edit h:,s:step,row:)
+	if row==result: return 1
+	let mark=os_mark(h)
+	if result!=os_merged(edit h:,s:step,row:): return 2
+	if mark!=os_mark(h): return 3
+	if result!=os_merged(edit h:,s:step,row:result): return 4
+	return 0
+
+fn os_nested(edit h:Arena[u32]) -> u32:
+	let base=os_mark(h)
+	let outer=os_alloc(edit h:,n:7)
+	h[outer+6]=base
+	h[outer+2]=outer
+	let _=os_launch(edit h:,frame:outer,place_only:false)
+	let saved=os_mark(h)
+	let frame=os_alloc(edit h:,n:7)
+	h[frame+6]=saved
+	let _=os_launch(edit h:,frame:,place_only:true)
+	if h[frame+2]!=outer: return 1
+	let _=os_restore(edit h:)
+	if h[OS_LAUNCH]!=outer or os_mark(h)!=saved: return 2
+	let _=os_restore(edit h:)
+	if h[OS_LAUNCH]!=0 or os_mark(h)!=base: return 3
+	return 0
+
+fn os_stamp_row(edit h:Arena[u32],x:u64) -> u32:
+	let row=os_vec(edit h:,tag:4)
+	let number=os_number(edit h:,bits:x)
+	let _=os_add(edit h:,v:row,x:number)
+	return row
+
+fn os_stamp_vector(edit h:Arena[u32],s:Slice[u8]) -> u32:
+	let row=os_stamp_row(edit h:,x:s.read_u64_le(0))
+	let point=os_step(edit h:,kind:1,key:0,data:row)
+	let points=os_vec(edit h:,tag:0)
+	let _=os_add(edit h:,v:points,x:point)
+	let rows=os_vec(edit h:,tag:0)
+	let n=s.len/8-5
+	for i in 0..<n:
+		let r=os_stamp_row(edit h:,x:s.read_u64_le(40+i*8))
+		let _=os_add(edit h:,v:rows,x:r)
+	let status=os_stamp(edit h:,steps:points,rows:,n:,field:0,floor:s.read_u64_le(8))
+	if n==0: return os_bit(status!=36)
+	if status!=0: return 1
+	if os_load(h:,p:h[h[row+1]])!=s.read_u64_le(16): return 2
+	if as_u64(h[73])!=s.read_u64_le(24) or as_u64(h[74])!=s.read_u64_le(32): return 3
+	return 0
+
+fn os_private(mode:u32,s:Slice[u8]) -> u32:
+	var h:Arena[u32]=arena_new(0)
+	let _=os_new(edit h:)
+	if mode==0: return os_same_allocation(edit h:)
+	if mode==1: return os_nested(edit h:)
+	if mode==2:
+		h[OS_PHASE]=2
+		let _=os_store(edit h:,p:OS_COUNTER,x:18446744073709551615)
+		if os_busy(h)!=6: return 1
+		let kinds=os_vec(edit h:,tag:0)
+		let _=os_capture(edit h:,kinds:,stamped:false)
+		let site=os_pack(edit h:,a:0,b:7,c:1,d:0)
+		let _=os_site(edit h:,site:)
+		if os_reach(edit h:,index:0,live:0)!=100: return 2
+		if h[h[OS_DRAWS]]!=0: return 3
+		return 0
+	return os_stamp_vector(edit h:,s:)

@@ -1,0 +1,50 @@
+"""Run the native and AppKit library tests on Linux with the same overlay."""
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import check
+from adapter import run,scene,probes
+
+
+def main():
+    flags='--cfg exact_native --cfg exact_host_appkit'
+    os.environ['RUSTFLAGS']=(os.getenv('RUSTFLAGS','')+' '+flags).strip()
+    check.evidence.update(rustflags=os.environ['RUSTFLAGS'],exact3=os.environ['EXACT3_PIN'],
+                          rustc=check.run('rustc','--version').strip(),
+                          compiler=os.getenv('K_PIN') or os.environ['LASER_PIN'])
+    check.build(check.join.engine())
+    data=check.run('cargo','build','--offline','--locked','-p','exact-core-engine',
+                   '--message-format=json',cwd=check.rust)
+    scene.declarations(map(json.loads,data.splitlines()),check.scratch)
+    root=run.overlay(check.rust,check.scratch,check.abi)
+    cmd=['cargo','test','--offline','--locked','-p','exact-core-engine','--lib','--','--show-output']
+    log=check.scratch/'native-engine.log'
+    check.commands.append(' '.join(cmd))
+    with log.open('w') as f:
+        result=subprocess.run(cmd,cwd=root,stdout=f,stderr=subprocess.STDOUT)
+    text=log.read_text()
+    evidence=dict(exit=result.returncode)
+    counts=re.search(r'test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored',text)
+    if counts:
+        evidence.update(zip(('passed','failed','ignored'),map(int,counts.groups())))
+    if not result.returncode:
+        evidence['adapters']=probes.coverage(root,check.src)
+        evidence['runtime']=probes.check(text,root,native=True)
+        evidence['probe_passed']=text.count('fields_adapter_probe ... ok')
+        evidence['passed']-=evidence['probe_passed']
+    if result.returncode:
+        at=text.find('error[')
+        evidence['failure']=(text[at:at+2400] if at>=0 else text[-2400:]).replace(str(check.scratch),'$TMPDIR')
+    check.evidence['library']=evidence
+    check.evidence['passed']=result.returncode==0 and counts is not None
+    print(evidence,flush=True)
+    if not check.evidence['passed']: raise SystemExit(1)
+
+
+if __name__=='__main__':
+    try:
+        main()
+    finally:
+        Path('native.json').write_text(json.dumps(check.evidence,indent=2)+'\n')

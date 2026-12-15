@@ -1,0 +1,65 @@
+pub fn test_cs_walk_capacity() -> bool:
+  var rows: FixedArray[u32, 12]=fixed_new()
+  var cells: FixedArray[u64, 4]=fixed_new()
+  var stack: FixedArray[u32, 2]=fixed_new()
+  var dst: FixedArray[u32, 12]=fixed_new()
+  var aux: FixedArray[u32, 2]=fixed_new()
+  rows[0]=58
+  rows[1]=4
+  rows[4]=58
+  rows[5]=4
+  rows[8]=58
+  rows[9]=13
+  cells[2]=1
+  let a=cs_walk_collect(mode: 6, root: 2, reverse: false, rows: rows.as_slice(), cells: cells.as_slice(), ranges: aux.as_slice(), edges: aux.as_slice(), edit stack: stack.as_mut_slice().take_mut(0), edit dst: dst.as_mut_slice())
+  let b=cs_walk_collect(mode: 6, root: 2, reverse: false, rows: rows.as_slice(), cells: cells.as_slice(), ranges: aux.as_slice(), edges: aux.as_slice(), edit stack: stack.as_mut_slice().take_mut(1), edit dst: dst.as_mut_slice())
+  let c=cs_walk_collect(mode: 6, root: 2, reverse: false, rows: rows.as_slice(), cells: cells.as_slice(), ranges: aux.as_slice(), edges: aux.as_slice(), edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(2))
+  let d=cs_walk_collect(mode: 6, root: 2, reverse: false, rows: rows.as_slice(), cells: cells.as_slice(), ranges: aux.as_slice(), edges: aux.as_slice(), edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(3))
+  if a!=CS_NONE or b!=CS_NONE or c!=CS_NONE or d!=3: return false
+  if dst[0]!=2 or dst[1]!=0 or dst[2]!=1: return false
+  let short=cs_walk_collect(mode: 4, root: 2, reverse: false, rows: rows.as_slice(), cells: cells.as_slice(), ranges: aux.as_slice(), edges: aux.as_slice(), edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(11))
+  let fit=cs_walk_collect(mode: 4, root: 2, reverse: false, rows: rows.as_slice(), cells: cells.as_slice(), ranges: aux.as_slice(), edges: aux.as_slice(), edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice())
+  if short!=CS_NONE or fit!=12: return false
+  aux[1]=2
+  let full=cs_node_walk(root: 0, ranges: aux.as_slice(), edges: aux.as_slice(), edit stack: stack.as_mut_slice().take_mut(1))
+  let retry=cs_node_walk(root: 0, ranges: aux.as_slice(), edges: aux.as_slice(), edit stack: stack.as_mut_slice())
+  return full.stack==CS_NONE and retry.stack==2 and stack[0]==2 and stack[1]==0
+
+pub fn test_cs_walk_binds_boundary() -> bool:
+  var pairs: FixedArray[u32, 6]=fixed_new()
+  var edges: FixedArray[u32, 2]=fixed_new()
+  pairs[1]=1
+  pairs[2]=1
+  pairs[3]=2
+  pairs[5]=2
+  edges[1]=1
+  if cs_binds_is_empty(names: CS_NONE, single: CS_NONE, index: 0, ranges: pairs.as_slice()): return false
+  if cs_binds_at(names: 2, single: CS_NONE, index: 0, at: 2, ranges: pairs.as_slice(), edges: edges.as_slice())!=0: return false
+  if cs_binds_contains(names: 2, single: CS_NONE, index: CS_NONE, ranges: pairs.as_slice(), edges: edges.as_slice(), text: b"ab", needle: b"c"): return false
+  return cs_binds_contains(names: 2, single: CS_NONE, index: CS_NONE, ranges: pairs.as_slice(), edges: edges.as_slice(), text: b"ab", needle: b"b")
+
+pub fn test_cs_walk_mixed_ends() -> bool:
+  var cur=CsWalkCursor(root: 0, mode: 0, front: 0, back: 3, offset: 0)
+  let a=cs_walk_pop(edit cur:, reverse: true)
+  let b=cs_walk_pop(edit cur:, reverse: false)
+  let c=cs_walk_pop(edit cur:, reverse: true)
+  let d=cs_walk_pop(edit cur:, reverse: false)
+  let e=cs_walk_pop(edit cur:, reverse: true)
+  return a==2 and b==0 and c==1 and d==CS_NONE and e==CS_NONE and cur.front==1 and cur.back==1
+
+pub fn test_cs_walk_fixed_limit() -> bool:
+  var cur=CsWalkCursor(root: 0, mode: 0, front: 1, back: 3, offset: 0)
+  let last=cs_walk_fixed_pop(edit cur:, reverse: false)
+  if last.status!=CS_OK or last.value!=1 or cur.front!=2: return false
+  let past=cs_walk_fixed_pop(edit cur:, reverse: false)
+  if past.status!=CS_OVERFLOW or past.value!=2 or cur.front!=2: return false
+  let reverse=cs_walk_fixed_pop(edit cur:, reverse: true)
+  if reverse.status!=CS_OVERFLOW or reverse.value!=2 or cur.back!=2: return false
+  let done=cs_walk_fixed_pop(edit cur:, reverse: true)
+  if done.status!=CS_OK or done.value!=CS_NONE: return false
+  cur.front=3
+  let inverted=cs_walk_fixed_pop(edit cur:, reverse: false)
+  if inverted.status!=CS_OK or inverted.value!=CS_NONE or cur.front!=3: return false
+  cur.front=0
+  let fit=cs_walk_fixed_pop(edit cur:, reverse: true)
+  return fit.status==CS_OK and fit.value==1 and cur.back==1

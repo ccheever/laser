@@ -1,0 +1,113 @@
+# Planar rigid bodies
+
+Experimental Exact3 port. [Coverage](coverage.csv) is the implementation
+ledger. The interface below names the intended K owners, including pending
+operations. Rust currently retains all operations except those called out
+in coverage. Never replace the shipping crate based on these measurements.
+
+## Interface
+
+Functions in a grouped row take the prefix shown and retain their Rust
+names. The nested types and public fields retain their field order. A
+world owns saved rows and resources. The capability owns the index,
+reusable solver storage and latest tool readings. A failed attempt must
+leave world state unchanged and invalidate speculative index changes.
+Only the commit phase may publish working data. Discard work after a trap.
+Indices are u32, counters and byte charges u64.
+
+| Rust API | K destination | Ownership |
+|---|---|---|
+| exact_game_physics_core::* | [physics-core surface](../core/README.md) including modules, constants, methods and variants | shared declarations and algorithms stay with physics-core |
+| Physics2D, Capability methods name, checkpoint, checkpoint_cost, restore, save, load, as_any, as_any_mut, Tier methods NAME, initialised, reopen, owe | P2World, shared pc_ tier protocol | simulation owns one capability per registration, checkpoint holds owed rows |
+| Physics2D::take_profile, seed_skip_solver_row (physics_profile) | p2_take_profile, p2_seed_skip_solver_row | solver owns counters and test switch |
+| register, register_rolling | p2_register, p2_register_rolling | registration owns grid and columns, rolling schema opt-in |
+| initialize, set | p2_initialize, p2_set | world owns resources and keyed component writes |
+| StepReport {active_bodies, manifolds, points, uncertified_prescribed} | P2StepReport | returned by value on acceptance |
+| ToolReport {report, work, indices, impacts_over_capacity, batch_setups}, tool_report | P2ToolReport, p2_tool_report | last accepted readings remain branch-local |
+| step, begin_cold_rebuild, rebuilt_equals | p2_step, p2_begin_cold_rebuild, p2_rebuilt_equals | workspace owns attempt, cursor and incidence index, tool compares scratch rebuild |
+| Shapes2D::seal, Named::NAME, SavedField::INLINE, Data::{encode,decode,shape,about}, Clone, Debug, PartialEq | P2Shapes, p2_validate, p2_shapes_* | world retains immutable shared polygon and chain tables after validation |
+| Inertia, BodyDef, JointDef, MassProperties {mass, centre, inertia} | f32, P2BodyDef, P2JointDef, P2MassProperties | by value, caller owns definitions and parts |
+| spawn_body, body_parts, replace_shape, set_motion, remove_body, spawn_joint | p2_ with physics-core tier_authoring | checked before changing world, iterator borrows world |
+| apply_force, apply_torque, apply_impulse, set_damping, set_rolling_resistance | p2_ with tier_authoring | world owns accumulators and velocities |
+| body_of, mass_properties_of, is_asleep | p2_ with tier_authoring | read-only world, temporary assembly |
+| move_kinematic, step_with_pushes, KinematicMotion | p2_ with tier_kinematic, P2KinematicMotion | world owns prescribed target, caller receives pushes |
+| query, ray_first, query_counted (debug) | p2_ with tier_query | caller owns hits, query borrows index |
+| sources::{register,register_tiles,register_kind,Kind,step} | p2_sources_*, P2SourceKind | receipt store owns accepted source edits, caller owns budget until commit |
+| sources::{rigid,tiles,Binding,Budget,Heights,SourceError,SourceMotion,TileEdits,TileWatch,Input,Refusal,HeightObstacles,Kept,LastBinding,Obstacles,Receipt,Records,TileObstacles,SourceKind,Names,Slots,check_binding,Attempt,Revision,at_end,union,windows,FaceQuery,Faces,MaterialPiece,MaterialShape,Scratch,Triangle} | physics-sources reexports, including methods and variants | producer lends material windows to the attempt, source capability owns saved records |
+| physics_planar::run | p2_run | example owns fresh simulation and returns hash |
+
+## Implemented boundaries
+
+K exports 74 planar operations. [The ledger](coverage.csv) identifies
+which part of each Rust file they cover. The port is partial.
+
+| Runtime data | K work | Retained by Rust |
+|---|---|---|
+| Saved rigid columns | Admission in body/admit.lsrk, normalized poses, targets, integration | World lookup, membership and saved column storage |
+| Shape tables | Validation, ordered compound mass, hierarchy path status, support, clipped points, terrain names, cast refusal and the binary64 vertex cursor | Sharing, codecs, source receipts, hierarchy and vertex allocation |
+| Candidate pairs | Layer filter, swept bounds, pair activation, anchor and impulse selection | Proxy grid, edit marks, walks and collection |
+| Contacts and joints | Island compression, stable row order, batch grouping, scalar row state and transitions, packed lane arithmetic | Live row storage, pack gather and scatter, iteration and substeps |
+| CCD | Carrier rate and movement, brackets, clearance and advance decisions | Pose sampling, flights, event queue, fallback and redirection |
+| Publication | Admission counts, contact transitions, scratch charges | Transaction, saved pairs, invalidation, retry and tool report |
+
+The scheduler and the scalar solver use the same twelve-word P2RowKey.
+P2Constraint adds the map locator, geometry, optional coefficients and
+impulse history. Operations 0 through 4 refresh the axes, capture closing
+speeds, warm start, solve and bounce. K derives both the joint and second
+point flags. The host copies two endpoint values in and writes returned
+values back into the current step. Outside those operations the Rust
+solver still stores the live row array and drives its phase order.
+
+The K scheduler writes a permutation and groups into exclusive scratch
+slices supplied by its caller. Row IDs, generation numbers, offsets and
+lengths are u32. A group's first two words give its size and pack index.
+The scalar sentinel is u32::MAX. Only the next size slots are live. A
+nonzero status discards all output. The host allocates transport buffers
+and still stores accepted engine state. The adapter is experimental.
+
+## Reproduction
+
+Use the pinned tools and environment in [PORTING](../../../PORTING.md).
+Set LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR,
+EXACT3_PIN, K_PIN, RUSTUP_TOOLCHAIN and RUST_TREE. Use a separate
+CARGO_TARGET_DIR for each toolchain. The check also uses Python 3, Node,
+clang, ar, wasm-ld and kmutate. Run from this directory.
+
+| Command | Work |
+|---|---|
+| `./check.sh` | Rebuild and compare, sample mutations, run both default Rust suites, extra tests and adapters, then write evidence. Exits nonzero on the reference failures. |
+| `./check.sh differential` | Verify both targets with Lean, build the ABI, regenerate and compare the committed Rust answers, run three test builds, wasm and seeded faults. Writes differential evidence only. |
+| `./check.sh replay` | Three builds from committed vectors, independent of Rust sources |
+| `./check.sh reference` and `./check.sh adapted` | Run the two halves separately using the same P2_SCRATCH. Run reference first for the test dependencies. Combine with `./check.sh report`. |
+| `./check.sh isolated` | Build the three intermediate adapters and the per-case trace after the stock Cargo test build |
+| `./check.sh extra` | Exercise the ignored, sweep, release, profiling and drawn suites on the latest integrated build |
+| `./check.sh audit` | Fast native comparison through the generated C ABI used by `./oracle/sample.sh` |
+| `./check.sh latest` | Rebuild and run unmodified physics-2d and Wharf tests against the combined adapter |
+| `./check.sh trace` | Observe successful planar calls per test in a separate native build after the Cargo test build. The two reference failures produce a nonzero result. |
+| `./check.sh bench` | Optimized paired topology run, with timing and the process high water mark in oracle/bench.txt |
+
+The check identifies the published base snapshot for each vendored file.
+The three math sources and the accompanying license match snapshot 006.
+For a relocated mutation copy, oracle/sample.sh passes P2_SNAPSHOTS from
+the checkout. Each entry must fail at least one comparison if the harness
+skips the ABI call and returns an empty result. The oracle compares NaN
+outputs by class. Otherwise it compares every bit, including signed zeros.
+
+The adapter modifies a scratch copy of the production modules. It
+byte-compares all test files with the originals. The smaller contacts,
+schedule-tests and body-tests runs use Cargo's prebuilt test dependencies.
+Their case counts overlap the full run. The staged integration commands
+isolate new bodies for comparison. Some tests only exercise host code.
+A test gets replay credit here only with evidence that every case reached
+K. Native scene tests alone are recorded at rung 1. The diagnostic log
+[oracle/calls.jsonl](oracle/calls.jsonl) records suite, case, result and
+the sorted K operations seen in that case. It covers a subset of the
+Cargo run. A nonempty list does not imply that K owns the whole step.
+
+The oracle and test drivers have 2,222 source lines. The adapter has
+551 lines, excluding the generated bindings. Neither is counted as a
+port. The original Rust pin fails one default saved-world test and the
+ignored clamp and drawn controls. See [the results](evidence.json) for
+the observed assertions. Run `python3 repro/run.py` to inspect the shared
+World, retained resource and terrain interfaces and the two earlier
+compiler diagnostics.

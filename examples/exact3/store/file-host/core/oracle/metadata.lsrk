@@ -1,0 +1,73 @@
+fn fh_metadata_errno(code: u64) -> u64:
+	if code==0: return 0
+	if code==1: return 2
+	if code==3: return 28
+	if code==5: return 13
+	return 5
+
+fn fh_probe_metadata(tag: u32, v: FixedArray[u64, 38]) -> bool:
+	facets no_gc, fuel
+	var state=fh_probe_names()
+	var h: FixedArray[u64, 12]=fixed_new()
+	var r=fh_read_command(op: 106, flags: 2, index: 0)
+	if tag==18:
+		r.op=107
+		if v[1]!=0: r.flags=6
+		state.armed=as_u32(v[0])
+	let first=fh_metadata_step(edit state:, request: r, completions: h.as_slice().take(0))
+	if first.op!=19 or first.a!=as_u64(r.op) or first.index!=0: return false
+	if tag==18:
+		h[1]=fh_metadata_errno(v[2])
+		let result=fh_metadata_step(edit state:, request: r, completions: h.as_slice().take(6))
+		if result.op!=0 or as_u64(result.flags)!=v[3] or result.index!=1: return false
+		var flags: u64=0
+		if v[5]!=0: flags=1
+		if v[6]!=0: flags+=2
+		return result.a==flags and as_u64(state.armed)==v[4] and as_u64(state.stopped)==v[6] and (state.failed!=0)==(v[5]!=0)
+	h[1]=fh_metadata_errno(v[0])
+	var stat=fh_metadata_step(edit state:, request: r, completions: h.as_slice().take(6))
+	if stat.index!=1: return false
+	if v[0]==0:
+		if stat.op!=5: return false
+		h[7]=v[1]
+		stat=fh_metadata_step(edit state:, request: r, completions: h.as_slice())
+		if stat.index!=2: return false
+	return stat.op==0 and as_u64(stat.flags)==v[2] and stat.a==v[3] and state.failed==0 and state.stopped==0
+
+@export_abi
+pub fn test_fh_metadata_plain() -> bool:
+	facets no_gc, fuel
+	var n=fh_probe_names()
+	var r=fh_read_command(op: 106, flags: 0, index: 0)
+	var h: FixedArray[u64, 12]=fixed_new()
+	let stat=fh_metadata_step(edit state: n, request: r, completions: h.as_slice().take(0))
+	if stat.op!=5 or stat.a!=0 or stat.index!=0: return false
+	let present=fh_metadata_step(edit state: n, request: r, completions: h.as_slice().take(6))
+	if present.op!=0 or present.a!=1 or present.flags!=0: return false
+	h[1]=2
+	let missing=fh_metadata_step(edit state: n, request: r, completions: h.as_slice().take(6))
+	if missing.op!=0 or missing.a!=0 or missing.flags!=0: return false
+	let extra=fh_metadata_step(edit state: n, request: r, completions: h.as_slice())
+	if extra.flags!=6: return false
+	r.op=107
+	let disabled=fh_metadata_step(edit state: n, request: r, completions: h.as_slice().take(0))
+	return disabled.op==0 and disabled.flags==0 and disabled.index==0
+
+@export_abi
+pub fn test_fh_metadata_cancel() -> bool:
+	facets no_gc, fuel
+	var n=fh_probe_names()
+	var r=fh_read_command(op: 106, flags: 3, index: 1)
+	var h: FixedArray[u64, 12]=fixed_new()
+	let cut=fh_metadata_step(edit state: n, request: r, completions: h.as_slice().take(6))
+	if cut.op!=0 or cut.flags!=7 or cut.index!=1: return false
+	let after=fh_metadata_step(edit state: n, request: r, completions: h.as_slice())
+	if after.flags!=6 or after.index!=1: return false
+	let partial=fh_metadata_step(edit state: n, request: r, completions: h.as_slice().take(5))
+	if partial.flags!=6: return false
+	r.index=0
+	let start=fh_metadata_step(edit state: n, request: r, completions: h.as_slice().take(0))
+	if start.flags!=7: return false
+	r.op=108
+	let bad=fh_metadata_step(edit state: n, request: r, completions: h.as_slice().take(0))
+	return bad.flags==6

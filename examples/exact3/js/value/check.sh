@@ -1,20 +1,19 @@
 #!/usr/bin/env bash
-source /home/ccheever/k-port/lanes/js-value/lane-env.sh
 set -euo pipefail
 ulimit -c 0
-cd "$LANE_ROOT/laser/examples/exact3/js/value"
-d="$LANE_ROOT/scratch"
-mkdir -p "$d"
+absolute() { python3 -c 'import sys, pathlib; print(pathlib.Path(sys.argv[1]).resolve())' "$1"; }
+if [[ $LASER == */* ]]; then export LASER="$(absolute "$LASER")"; fi
+if [[ $LASER_LEAN_CHECK == */* ]]; then export LASER_LEAN_CHECK="$(absolute "$LASER_LEAN_CHECK")"; fi
+export CARGO_TARGET_DIR="$(absolute "${CARGO_TARGET_DIR:?}")"
+export LASER_CACHE_DIR="$(absolute "${LASER_CACHE_DIR:?}")"
+if [[ -n ${RUST_TREE:-} ]]; then export RUST_TREE="$(absolute "$RUST_TREE")"; fi
+cd "$(dirname "$0")"
+export JV_OUT="$CARGO_TARGET_DIR/js-value"
+d="$JV_OUT"
+mkdir -p "$d" "$LASER_CACHE_DIR"
 export TMPDIR="$d" PYTHONDONTWRITEBYTECODE=1
-export PATH="$d:$PATH"
-ln -sf "$(rustc --print sysroot)/lib/rustlib/$(rustc -vV | sed -n 's/^host: //p')/bin/gcc-ld/wasm-ld" "$d/wasm-ld-$(clang -dumpversion | cut -d. -f1)"
-cat types.lsrk codec.lsrk index.lsrk decimal.lsrk store.lsrk number.lsrk parse.lsrk json.lsrk plan.lsrk decode.lsrk encode.lsrk declared.lsrk native.lsrk unicode.lsrk diagnostic.lsrk project.lsrk tree.lsrk rows.lsrk layout.lsrk slab.lsrk writer.lsrk boundary.lsrk oracle/{access,wire,replay}.lsrk > "$d/value.lsrk"
-# Duplicate declarations may otherwise be accepted silently in a join.
-duplicates=$(grep -hoE '^(pub )?(fn|const|record|sum|owner) +[A-Za-z_][A-Za-z_0-9]*' "$d/value.lsrk" oracle/adapter/transfer.lsrk | awk '{print $NF}' | sort | uniq -d)
-if [[ -n "$duplicates" ]]; then
-    printf 'Duplicate K names\n%s\n' "$duplicates" >&2
-    exit 1
-fi
+python3 oracle/join.py "$d/value.lsrk"
+python3 oracle/audit.py "$d/value.lsrk" oracle/abi.lsrk
 build_native() {
     "$LASER" build "$d/value.lsrk" --target=native64 --release --lean --emit-abi "$d" --static-lib "$d/libjv.a" --json > "$d/native.json"
 }
@@ -24,13 +23,19 @@ if [[ ${1:-} == bench ]]; then
     "$d/run_bench"
     exit
 fi
-cat "$KPORT/compiler-pin" > "$d/compiler-pin"
-(cd "$LANE_ROOT/rust" && cargo test --offline --locked --release -p exact-js-value) > "$d/rust.log" 2>&1
+if [[ ${1:-} == build ]]; then build_native; exit; fi
+: "${RUST_TREE:?supply the Exact3 checkout for the full comparison}"
+python3 oracle/provenance.py start
+rustc --edition 2024 -O oracle/unicode.rs -o "$d/unicode"
+"$d/unicode" > "$d/unicode.lsrk"
+cmp unicode.lsrk "$d/unicode.lsrk"
+(cd "$RUST_TREE" && cargo test --offline --locked --release -p exact-js-value) > "$d/rust.log" 2>&1
 python3 oracle/cases.py
 bash oracle/link.sh harvest
 "$d/run_harvest" "$d/vectors"
+python3 oracle/sample.py
 python3 oracle/replay.py
-cat "$d/value.lsrk" "$d/batches.lsrk" > "$d/check.lsrk"
+cat "$d/value.lsrk" oracle/abi.lsrk "$d/batches.lsrk" > "$d/check.lsrk"
 pids=()
 # Let siblings drain on a failure so another check can reuse scratch.
 trap 'wait' EXIT
@@ -49,6 +54,9 @@ for pid in "${pids[@]}"; do wait "$pid"; done
 trap - EXIT
 cat "$d"/{writer,reader,shapes}.json
 bash oracle/adapter/test.sh > "$d/adapter.log" 2>&1
+python3 oracle/refusals.py | tee "$d/refusals.log"
+python3 oracle/wasm-linker.py
+export PATH="$d/bin:$PATH"
 cat types.lsrk index.lsrk > "$d/index.lsrk"
 "$LASER" build "$d/index.lsrk" --target=wasm32 --release --lean -o "$d/index.wasm"
 node oracle/wasm.js "$d/index.wasm"
@@ -57,5 +65,5 @@ if "$LASER" build "$d/value.lsrk" --target=wasm32 --release --lean -o "$d/value.
     exit 1
 fi
 grep -m1 'LaserArena' "$d/wasm.log"
-cmp "$d/compiler-pin" "$KPORT/compiler-pin"
+python3 oracle/provenance.py finish
 python3 oracle/evidence.py

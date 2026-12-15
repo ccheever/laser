@@ -4,6 +4,11 @@ pub struct AppDirectories {
     pub(crate) roots: Arc<Vec<Option<File>>>,
     paths: Arc<Vec<PathBuf>>,
 }
+pub(crate) fn app_error(p: &str) -> FsError {
+    let mut detail = [0; 96];
+    let n = efs_app_error(p.as_bytes(), &mut detail).unwrap();
+    error(6, std::str::from_utf8(&detail[..n as usize]).unwrap())
+}
 impl AppDirectories {
     pub fn new(a: impl AsRef<Path>, b: impl AsRef<Path>, c: impl AsRef<Path>) -> Answer<Self> {
         Self::open([a.as_ref(), b.as_ref(), c.as_ref()], false)
@@ -44,21 +49,25 @@ impl AppDirectories {
     pub(crate) fn root(&self, p: &str) -> Answer<File> {
         let index = efs_app_root(p.as_bytes(), false).unwrap();
         if index == 0 {
-            return Err(error(6, p));
+            return Err(app_error(p));
         }
         Ok(self.roots[index as usize - 1]
             .as_ref()
-            .ok_or_else(|| error(2, p))?
+            .ok_or_else(|| io::Error::from_raw_os_error(libc::ENOENT))?
             .try_clone()?)
     }
     fn checked(&self, g: &GrantSet, p: &str, mask: u32) -> Answer<Parent> {
         let status = efs_single(p.as_bytes(), permissions(g, p), mask).unwrap();
+        if status == 6 {
+            return Err(app_error(p));
+        }
         if status != 0 {
             return Err(error(status, p));
         }
         let par = walk(self.root(p)?, p, efs_offset(p.as_bytes()).unwrap(), false)?;
         if mask != 1 {
-            par.leaf()?;
+            par.leaf()
+                .map_err(|_| error(9, "filesystem: operation needs a path below the app root"))?;
         }
         Ok(par)
     }
@@ -93,49 +102,51 @@ impl AppDirectories {
     pub fn publish_file(&self, g: &GrantSet, p: &str, source: &Path) -> Answer<bool> {
         let target = self.checked(g, p, 2)?;
         let mut state = [0; 4];
+        use std::os::unix::ffi::OsStrExt;
+        let bytes = source.as_os_str().as_bytes();
+        let mut span = [0; 3];
         let mut from = None;
         let mut reason = 0;
         let mut file = None;
         let mut event = 0;
+        let leaf = |span: [u32; 3]| -> io::Result<&str> {
+            std::str::from_utf8(&bytes[span[1] as usize..span[2] as usize])
+                .map_err(|_| io::ErrorKind::InvalidInput.into())
+        };
         loop {
             let answer: io::Result<u32> = (|| {
                 match event {
                     0 => {}
-                    1 => return Ok(kind(&target.open()?.metadata()?)),
+                    1 => file = Some(target.open()?),
+                    11 => return Ok(kind(&file.take().unwrap().metadata()?)),
                     2 => {
-                        use std::os::unix::ffi::OsStrExt;
-                        let bytes = source.as_os_str().as_bytes();
-                        let mut span = [0; 3];
                         reason = efs_publish_source(bytes, &mut span).unwrap();
-                        if reason == 1 {
-                            return Err(io::ErrorKind::InvalidInput.into());
-                        }
+                        return Ok(reason);
+                    }
+                    13 => {
                         let path =
                             Path::new(std::ffi::OsStr::from_bytes(&bytes[..span[0] as usize]));
-                        let dir = OpenOptions::new()
-                            .read(true)
-                            .custom_flags(libc::O_DIRECTORY | libc::O_NOFOLLOW)
-                            .open(path)?;
-                        if reason != 0 {
-                            return Err(io::ErrorKind::InvalidInput.into());
-                        }
-                        let name = std::str::from_utf8(&bytes[span[1] as usize..span[2] as usize])
-                            .unwrap();
-                        from = Some(Parent(dir, name.into()));
+                        from = Some(
+                            OpenOptions::new()
+                                .read(true)
+                                .custom_flags(libc::O_DIRECTORY | libc::O_NOFOLLOW)
+                                .open(path)?,
+                        );
+                        return Ok(reason);
                     }
                     3 => {
-                        let f = from.as_ref().unwrap().open()?;
-                        let tag = kind(&f.metadata()?);
-                        file = Some(f);
-                        return Ok(tag);
+                        file = Some(at(
+                            from.as_ref().unwrap(),
+                            leaf(span)?,
+                            libc::O_NONBLOCK,
+                            0,
+                        )?)
                     }
+                    12 => return Ok(kind(&file.as_ref().unwrap().metadata()?)),
                     4 => file.take().unwrap().sync_all()?,
-                    5 => {
-                        let a = from.as_ref().unwrap();
-                        rename(&a.0, &a.1, &target.0, &target.1)?;
-                    }
+                    5 => rename(from.as_ref().unwrap(), leaf(span)?, &target.0, &target.1)?,
                     6 => target.0.sync_all()?,
-                    7 => from.as_ref().unwrap().0.sync_all()?,
+                    7 => from.as_ref().unwrap().sync_all()?,
                     _ => unreachable!(),
                 }
                 Ok(0)
@@ -144,7 +155,6 @@ impl AppDirectories {
                 .as_ref()
                 .err()
                 .map_or(0, |e| efs_io_error(code(e)).unwrap());
-            let request = event;
             event = efs_transfer(
                 &mut state,
                 event,
@@ -152,21 +162,18 @@ impl AppDirectories {
                 answer.as_ref().copied().unwrap_or(0),
             )
             .unwrap();
-            if event == 8 {
-                return Ok(state[2] != 0);
-            }
-            if event == 9 {
-                if let Err(e) = answer {
-                    if reason == 0 || e.kind() != io::ErrorKind::InvalidInput {
-                        return Err(e.into());
-                    }
+            match event {
+                8 => return Ok(state[2] != 0),
+                9 => return Err(answer.unwrap_err().into()),
+                14..=17 => {
+                    let mut buf = [0; 96];
+                    let n = efs_publish_diagnostic(event, &mut buf).unwrap();
+                    return Err(error(
+                        state[3],
+                        String::from_utf8(buf[..n as usize].to_vec()).unwrap(),
+                    ));
                 }
-                let mut buf = [0; 96];
-                let n = efs_publish_message(request, reason, &mut buf).unwrap();
-                return Err(error(
-                    9,
-                    String::from_utf8(buf[..n as usize].to_vec()).unwrap(),
-                ));
+                _ => {}
             }
         }
     }
@@ -238,7 +245,11 @@ impl Staged {
                     }
                     2 => {
                         let mut random = [0; 16];
-                        getrandom::fill(&mut random).map_err(|e| error(9, e.to_string()))?;
+                        let n = efs_entropy(false, false, random.len() as u32).unwrap();
+                        let result = getrandom::fill(&mut random[..n as usize]);
+                        if efs_entropy(true, result.is_err(), n).unwrap() != 0 {
+                            return Err(error(9, result.unwrap_err().to_string()));
+                        }
                         let mut name = [0; 47];
                         let n = efs_temp(&random, staged, &mut name).unwrap();
                         self.temp = String::from_utf8(name[..n as usize].to_vec()).unwrap();
@@ -260,7 +271,9 @@ impl Staged {
                         let dir = self.target.0.as_raw_fd();
                         let a = c(&self.temp)?;
                         let b = c(&self.target.1)?;
-                        check(unsafe {
+                        // Both names and the held parent remain live until the call returns.
+                        #[cfg(target_os = "linux")]
+                        let rc = unsafe {
                             libc::renameat2(
                                 dir,
                                 a.as_ptr(),
@@ -268,7 +281,12 @@ impl Staged {
                                 b.as_ptr(),
                                 libc::RENAME_NOREPLACE,
                             )
-                        })?;
+                        };
+                        #[cfg(target_os = "macos")]
+                        let rc = unsafe {
+                            libc::renameatx_np(dir, a.as_ptr(), dir, b.as_ptr(), libc::RENAME_EXCL)
+                        };
+                        check(rc)?;
                     }
                     11 => self.target.0.sync_all()?,
                     12 => {
@@ -333,14 +351,16 @@ pub fn resolve_sqlite(g: &GrantSet, d: Option<&AppDirectories>, p: &str) -> Answ
     let physical = d.paths[index].join(std::str::from_utf8(rel).unwrap());
     let a = physical.parent().unwrap().metadata()?;
     let b = parent.0.metadata()?;
-    let leaf = match std::fs::symlink_metadata(parent.entry()) {
+    let leaf = match std::fs::symlink_metadata(parent.entry()?) {
         Ok(m) => kind(&m),
         Err(e) if e.kind() == io::ErrorKind::NotFound => 0,
         Err(e) => return Err(e.into()),
     };
-    let status = efs_sqlite(a.dev(), a.ino(), b.dev(), b.ino(), leaf).unwrap();
-    if status != 0 {
-        return Err(error(status, p));
+    match efs_sqlite(a.dev(), a.ino(), b.dev(), b.ino(), leaf).unwrap() {
+        0 => {}
+        6 => return Err(error(6, "filesystem: app directory was replaced")),
+        _ if leaf == 3 => return Err(io::Error::from_raw_os_error(libc::ELOOP).into()),
+        _ => return Err(error(9, "filesystem: database is not a regular file")),
     }
     Ok(physical)
 }
@@ -354,58 +374,63 @@ pub fn private_create(
     mut src: Option<File>,
     data: &[u8],
 ) -> Answer<FsResult> {
-    let mut offset = 0;
-    let mut parts = vec![];
-    while offset < path.len() as u32 {
-        let span = efs_walk(path.as_bytes(), offset).unwrap();
-        if span == u64::MAX {
-            return Err(error(6, path));
-        }
-        offset = (span >> 32) as u32 & 0x7fff_ffff;
-        parts.push(&path[span as u32 as usize..offset as usize]);
-        if span >> 63 != 0 {
-            break;
-        }
-    }
-    let mut cursor = 0;
+    let mut state = [0; 4];
     let mut event = 0;
-    let mut meta = 0;
     let mut out = None;
     loop {
-        event =
-            efs_create_step(op as u32, parts.len() as u32, cursor as u32, event, 0, meta).unwrap();
-        match event {
-            0 => return Ok(FsResult::Done),
-            1 => {
-                let name = c(parts[cursor])?;
-                check(unsafe { libc::mkdirat(dir.as_raw_fd(), name.as_ptr(), 0o700) })?;
+        let part = &path[state[1] as usize..state[2] as usize];
+        let result: Answer<u32> = (|| {
+            match event {
+                0 => {}
+                1 => {
+                    let name = c(part)?;
+                    check(unsafe { libc::mkdirat(dir.as_raw_fd(), name.as_ptr(), 0o700) })?;
+                }
+                2 | 8 => dir = at(&dir, part, libc::O_DIRECTORY, 0)?,
+                3 => {
+                    return Ok(kind(
+                        &src.as_ref().ok_or_else(|| error(9, path))?.metadata()?,
+                    ))
+                }
+                4 => {
+                    out = Some(at(
+                        &dir,
+                        part,
+                        libc::O_WRONLY | libc::O_CREAT | libc::O_EXCL,
+                        0o600,
+                    )?)
+                }
+                5 => {
+                    io::copy(src.as_mut().unwrap(), out.as_mut().unwrap())?;
+                }
+                6 => out.as_mut().unwrap().write_all(data)?,
+                7 => Staged::new(Parent(dir.try_clone()?, part.into())).drive(
+                    0,
+                    false,
+                    true,
+                    data,
+                    || Ok(()),
+                )?,
+                _ => unreachable!(),
             }
-            2 => {
-                dir = at(&dir, parts[cursor], libc::O_DIRECTORY, 0)?;
-                cursor += 1;
-            }
-            3 => meta = kind(&src.as_ref().ok_or_else(|| error(9, path))?.metadata()?),
-            4 => {
-                let to = walk(dir.try_clone()?, path, 0, false)?;
-                out = Some(at(
-                    &to.0,
-                    to.leaf()?,
-                    libc::O_WRONLY | libc::O_CREAT | libc::O_EXCL,
-                    0o600,
-                )?)
-            }
-            5 => {
-                io::copy(src.as_mut().unwrap(), out.as_mut().unwrap())?;
-            }
-            6 => out.as_mut().unwrap().write_all(data)?,
-            7 => Staged::new(walk(dir.try_clone()?, path, 0, false)?).drive(
-                0,
-                false,
-                true,
-                data,
-                || Ok(()),
-            )?,
-            _ => return Err(error(9, "filesystem: copy needs a regular file")),
+            Ok(0)
+        })();
+        event = efs_create_io(
+            &mut state,
+            path.as_bytes(),
+            op as u32,
+            event,
+            if result.is_err() { 9 } else { 0 },
+            result.as_ref().copied().unwrap_or(0),
+        )
+        .unwrap();
+        if event == 0 {
+            return Ok(FsResult::Done);
+        }
+        if event >= 100 {
+            return Err(result
+                .err()
+                .unwrap_or_else(|| error(event - 100, "filesystem: copy needs a regular file")));
         }
     }
 }

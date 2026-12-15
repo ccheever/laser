@@ -105,3 +105,119 @@ pub fn efs_located(dev,ino,held_dev,held_ino: u64,base,relative: Slice[u8],edit 
 	if n>=dst.len: return gr_NONE
 	dst[n]=47
 	return gr_put(edit dst:,p: n+1,s: relative)
+
+// Lease layout [target, relative_end, name_end, descriptor slot]. The
+// backing bytes and guard remain in the session until the final release.
+pub fn efs_lease_store(target: u32,relative,name: Slice[u8],edit layout: Slice[u32],edit storage: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if layout.len!=4 or not efs_lease(target:,relative:,name:): return false
+	if name.len>storage.len or relative.len>storage.len-name.len: return false
+	let end=gr_put(edit dst: storage,p: 0,s: relative)
+	let n=gr_put(edit dst: storage,p: end,s: name)
+	layout[0]=target
+	layout[1]=end
+	layout[2]=n
+	layout[3]=0
+	if target!=0: layout[3]=1
+	return true
+
+pub fn efs_provider(op: u32,copy: bool) -> u32:
+	facets no_gc
+	if not copy and (efs_required(op)&2)!=0: return 2
+	return 1
+
+pub fn efs_lease_request(op: u32,path: Slice[u8],layout: Slice[u32],storage: Slice[u8],limit: u64) -> u32:
+	facets no_gc, fuel
+	if layout.len!=4 or layout[1]>layout[2] or layout[2]>storage.len: return 102
+	if (layout[0]==0)!=(layout[3]==0): return 102
+	let relative=storage.take(layout[1])
+	let name=storage.take(layout[2]).tail(layout[1])
+	let action=efs_document(op:,target: layout[0],path:,relative:,name:)
+	if action==20 and efs_name_budget(used: 0,limit:,s: relative)==efs_MAX: return 108
+	return action
+
+// Resolve a Linux/macOS physical document name only after a no-follow
+// metadata check. The host can return errors without leaking the path.
+// 1 metadata, 2 descriptor location, 3 held identity, 4 named identity,
+// 5 publish using efs_located. A symlink is an EIO at the guest boundary.
+pub fn efs_locate_next(event,kind,err: u32) -> u32:
+	facets no_gc
+	if err!=0: return 100+err
+	if event==1 and kind==3: return 109
+	if event>=5: return 109
+	return event+1
+
+pub fn efs_doc_failure(status: u32,detail: Slice[u8],copy: bool) -> u32:
+	facets no_gc, fuel
+	if copy or gr_starts(s: detail,p: b"document ") or gr_eq(a: detail,b: efs_RESULT_LIMIT): return gr_NONE
+	if status==2: return 0
+	if status==3: return 4
+	if status==4: return 1
+	return 9
+
+pub fn efs_doc_kind(kind: u32) -> u32:
+	facets no_gc
+	if kind>9: return 9
+	return kind
+
+pub fn efs_doc_platform(op: u32,native: bool,path: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if op!=10 or native: return 0
+	if not gr_utf8(path): return gr_NONE
+	let n=gr_put(edit dst:,p: 0,s: b"NotSupportedError: realpath: this host has no native path for a document: ")
+	return gr_put(edit dst:,p: n,s: path)
+
+// A Windows host supplies the length from GetFinalPathNameByHandleW.
+// Zero reports a host error. A nonzero high word requests more UTF-16
+// storage. Otherwise the low word gives the number of units to decode.
+pub fn efs_win_extent(length,capacity: u32) -> u64:
+	facets no_gc
+	if length==0: return 0
+	if length>=capacity: return (as_u64(length)+1)<<32
+	return as_u64(length)
+
+pub fn efs_win_decode(units: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if units.len%2!=0: return gr_NONE
+	var i: u32=0
+	var n: u32=0
+	while i<units.len:
+		var cp=as_u32(units[i])|(as_u32(units[i+1])<<8)
+		i+=2
+		if cp>=55296 and cp<=57343:
+			if cp>=56320 or i==units.len: return gr_NONE
+			let low=as_u32(units[i])|(as_u32(units[i+1])<<8)
+			if low<56320 or low>57343: return gr_NONE
+			cp=65536+((cp-55296)<<10)+(low-56320)
+			i+=2
+		n=gr_utf8_put(edit dst:,p: n,cp:)
+		if n==gr_NONE: return gr_NONE
+	return n
+
+// Strip the handle prefix before asking the host to open the name.
+// After checking the returned identity, append guest components.
+pub fn efs_win_name(base: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if not gr_utf8(base): return gr_NONE
+	if gr_starts(s: base,p: b"\\\\?\\UNC\\"):
+		let n=gr_put(edit dst:,p: 0,s: b"\\\\")
+		return gr_put(edit dst:,p: n,s: base.tail(8))
+	if gr_starts(s: base,p: b"\\\\?\\"): return gr_put(edit dst:,p: 0,s: base.tail(4))
+	return gr_put(edit dst:,p: 0,s: base)
+
+pub fn efs_win_located(dev,ino,held_dev,held_ino: u64,base,relative: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if dev!=held_dev or ino!=held_ino: return 0
+	if not gr_utf8(relative): return gr_NONE
+	var n=efs_win_name(base:,edit dst:)
+	if n==gr_NONE or n==0: return gr_NONE
+	if relative.len==0: return n
+	if not gr_sep(c: dst[n-1],win: true):
+		if n==dst.len: return gr_NONE
+		dst[n]=92
+		n+=1
+	if relative.len>dst.len-n: return gr_NONE
+	for i in 0..<relative.len:
+		dst[n+i]=relative[i]
+		if relative[i]==47: dst[n+i]=92
+	return n+relative.len

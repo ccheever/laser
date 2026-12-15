@@ -1,3 +1,4 @@
+@export_abi
 fn canvas_baseline_shift(raw: Slice[f64],baseline: u32) -> f64:
 	if baseline==0: return raw[7]
 	if baseline==1: return raw[9]
@@ -6,6 +7,7 @@ fn canvas_baseline_shift(raw: Slice[f64],baseline: u32) -> f64:
 	if baseline==5: return -raw[8]
 	return 0.0
 
+@export_abi
 fn canvas_align_fraction(align: u32,rtl: bool) -> f64:
 	if align==4: return 0.5
 	if align==3 or (align==0 and rtl) or (align==1 and not rtl): return 1.0
@@ -50,3 +52,54 @@ fn canvas_estimate(chars,spaces: u32,size,letter,word: f64,edit raw: Slice[f64])
 	raw[9]=size*0.8
 	raw[10]= -size*0.2
 	return
+
+@export_abi
+fn canvas_measure(s: Slice[u8],size,letter,word: f64,edit raw: Slice[f64]) -> bool:
+	facets no_gc, fuel
+	if raw.len<11: return false
+	var at=0
+	var n=0
+	var spaces=0
+	while at<s.len:
+		let pair=base_scalar(s:,at:)
+		if as_u32(pair)==0xffffffff: return false
+		if as_u32(pair)==32: spaces+=1
+		at=as_u32(pair>>32)
+		n+=1
+	let _=canvas_estimate(chars: n,spaces:,size:,letter:,word:,edit raw:)
+	return true
+
+@export_abi
+fn canvas_prepare_text(s: Slice[u8],edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if not canvas_utf8(s) or dst.len<s.len: return false
+	for i in 0..<s.len:
+		dst[i]=as_u8(canvas_prepare(as_u32(s[i])))
+	return true
+
+@export_abi
+fn canvas_default_font(edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	return canvas_parse_font(s: b"10px sans-serif",edit dst:)
+
+@export_abi
+fn canvas_raw_metrics(values: Slice[f64],edit raw: Slice[f64]) -> bool:
+	if raw.len<11: return false
+	for i in 0..<11:
+		raw[i]=0.0
+		if i<values.len and canvas_finite(values[i]): raw[i]=values[i]
+	return true
+
+// The caller lends font and prepared UTF-8 storage until completion.
+// A request of 1 completed the estimate in raw. A request of 2 needs
+// the host's measurement of this run. Its response is the raw input
+// to canvas_metrics or canvas_position.
+@export_abi
+fn canvas_measure_begin(s: Slice[u8],size,letter_px,letter_em,word_px,word_em: f64,host: bool,edit spacing: Slice[f64],edit raw: Slice[f64]) -> u32:
+	facets no_gc, fuel
+	if spacing.len<2 or raw.len<11 or not canvas_utf8(s): return 0
+	spacing[0]=letter_px+letter_em*size
+	spacing[1]=word_px+word_em*size
+	if host: return 2
+	if not canvas_measure(s:,size:,letter: spacing[0],word: spacing[1],edit raw:): return 0
+	return 1

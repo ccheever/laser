@@ -1,0 +1,817 @@
+#![allow(macro_expanded_macro_exports_accessed_by_absolute_paths)]
+//! Unmodified public items and verbatim private excerpts versus the actual adapter.
+#![allow(dead_code, unused_imports)]
+pub use cl_ffi::trace;
+use contract_lower::{LowerError, params};
+use contract_syntax::{
+    Span,
+    params::{ComponentParam, ParamAttr, ParamValue},
+};
+include!("token.rs");
+mod cl_ffi {
+    pub use crate::trace_once;
+    include!("faults.rs");
+    include!(concat!(env!("CL_ADAPTER"), "/abi.rs"));
+}
+mod names {
+    include!(concat!(env!("CL_ADAPTER"), "/shown.rs"));
+    use super::*;
+    use contract_syntax::File;
+    use params::{ParamToken, design_tokens};
+    include!(concat!(env!("CL_ADAPTER"), "/names.rs"));
+    include!(concat!(env!("CL_ADAPTER"), "/resolve.rs"));
+    include!(concat!(env!("CL_ADAPTER"), "/entries.rs"));
+}
+mod word {
+    include!("word.rs");
+    mod k {
+        use super::At;
+        use crate::cl_ffi;
+        include!(concat!(env!("CL_ADAPTER"), "/word.rs"));
+        pub fn compare(s: &str, g: (bool, bool), q: Option<char>) {
+            assert_eq!(found(s, g, q), super::found(s, g, q), "{s:?} {g:?} {q:?}");
+            let (mut a, mut b) = (vec![], vec![]);
+            let at = || At {
+                glued: g,
+                quote: q,
+                ..super::PLAIN
+            };
+            let key = |n: &str| (n == "fill").then(|| "token".into());
+            assert_eq!(
+                (written(s, at(), &key, &mut a), a),
+                (super::written(s, at(), &key, &mut b), b),
+                "{s:?} {g:?} {q:?}"
+            );
+        }
+    }
+    pub use k::compare;
+}
+mod timing {
+    include!("timing.rs");
+    mod k {
+        use super::{Expr, Named, Span, TemplatePart};
+        use crate::cl_ffi;
+        include!(concat!(env!("CL_ADAPTER"), "/motion.rs"));
+        include!(concat!(env!("CL_ADAPTER"), "/template.rs"));
+        include!("timing_k.rs");
+        pub fn compare(
+            s: &str,
+            g: (bool, bool),
+            q: Option<char>,
+            key: &str,
+            t: &[(String, String)],
+        ) {
+            let (mut a, mut b) = (q, q);
+            assert_eq!(
+                (text(s, t, g, &mut a), a),
+                (super::text(s, t, g, &mut b), b),
+                "{s:?} {g:?} {q:?}"
+            );
+            assert_eq!(folded(key, s, t), super::folded(key, s, t), "{s:?} {key:?}");
+            let mut e = Expr::Template(
+                vec![
+                    TemplatePart::Text(s.into()),
+                    TemplatePart::Expr(Expr::Str("duration.fast".into(), Span::at(1, 2, 3, 4))),
+                    TemplatePart::Text(
+                        if g.0 {
+                            " easing.out duration.fast"
+                        } else {
+                            "duration.fast"
+                        }
+                        .into(),
+                    ),
+                    TemplatePart::Text(s.into()),
+                ],
+                Span::default(),
+            );
+            let mut other = e.clone();
+            let (mut left, mut right) = (vec![], vec![]);
+            rewrite(&mut e, t, &mut left);
+            super::rewrite(&mut other, t, &mut right);
+            assert_eq!((e, left), (other, right), "{s:?} {g:?}");
+            assert_eq!(row(key), super::row(key), "{key:?}");
+            assert_eq!(
+                layout_property_refusal(key, s),
+                super::layout_property_refusal(key, s),
+                "{key:?} {s:?}"
+            );
+        }
+    }
+    pub use k::compare;
+}
+mod theme {
+    include!("role.rs");
+}
+mod vars {
+    include!("ref.rs");
+    // Controlled row vocabulary, shared by the original and the forwarding body.
+    fn kinds(a: &Attr) -> Vec<forma::Kind> {
+        use forma::Kind::*;
+        match a.name.as_str() {
+            "shadow" => vec![BoxShadow, TextShadow],
+            "time" => vec![Duration, Easing],
+            "empty" => vec![],
+            _ => vec![Color, Length, Number],
+        }
+    }
+    include!("vars.rs");
+    struct Tokens {
+        designed: bool,
+        parsed: bool,
+        names: Vec<(String, Option<exact_forma::Kind>)>,
+    }
+    impl Tokens {
+        fn declares(&self, n: &str) -> bool {
+            !self.parsed || self.names.iter().any(|(k, _)| k == n)
+        }
+    }
+    mod k {
+        use super::*;
+        use crate::{LowerError, Span, cl_ffi};
+        include!(concat!(env!("CL_ADAPTER"), "/vars.rs"));
+        include!(concat!(env!("CL_ADAPTER"), "/refusal.rs"));
+        pub fn diagnostics(i: usize, s: &str, key: &str) {
+            let a = Attr {
+                name: ["shadow", "time", "empty", key][i % 4].into(),
+                value: contract_syntax::Expr::Str(String::new(), Span::default()),
+                span: Span::default(),
+                written: true,
+            };
+            let why = || match i % 7 {
+                0 => Why::Unnamed,
+                1 => Why::Computed,
+                _ => Why::Unknown(["ink-blue", "exact-label", key][i % 3].into(), i % 2 == 0),
+            };
+            let count = [0, 1, 2, 19, 20, 21, 24][(i / 7) % 7];
+            let names = (0..count)
+                .map(|j| {
+                    (
+                        if j == 0 {
+                            "ink.blue".to_owned()
+                        } else {
+                            format!("x{j}")
+                        },
+                        if i % 5 == 0 {
+                            Some(forma::Kind::Color)
+                        } else {
+                            None
+                        },
+                    )
+                })
+                .collect();
+            let t = Tokens {
+                designed: i % 3 != 1,
+                parsed: true,
+                names,
+            };
+            let x = refusal(&a, why(), s, a.span, &t);
+            let y = super::refusal(&a, why(), s, a.span, &t);
+            assert_eq!(
+                (x.id, x.message, x.span),
+                (y.id, y.message, y.span),
+                "{i} {key:?} {s:?}"
+            );
+        }
+        pub fn compare(s: &str, g: (bool, bool), q: Option<char>, key: &str, middle: &str) {
+            let t = Tokens {
+                designed: true,
+                parsed: !g.1,
+                names: vec![("ink".into(), None), ("space.row".into(), None)],
+            };
+            let (mut a, mut b) = (q, q);
+            assert_eq!(
+                (text(s, &t, g.0, &mut a), a),
+                (super::text(s, &t, g.0, &mut b), b),
+                "{s:?} {g:?} {q:?}"
+            );
+            assert_eq!(
+                whole_var(s),
+                contract_lower::var_tokens::whole_var(s),
+                "{s:?}"
+            );
+            assert_eq!(reads_owner(s), super::reads_owner(s), "{s:?}");
+            assert_eq!(host_property(key), super::host_property(key), "{key:?}");
+            let mut parts = vec![
+                TemplatePart::Text(if g.0 { " var(--i" } else { "VAR(--" }.into()),
+                TemplatePart::Expr(contract_syntax::Expr::Str(s.into(), Default::default())),
+                TemplatePart::Text(middle.into()),
+                TemplatePart::Text(if g.1 { "k)" } else { ") \n" }.into()),
+            ];
+            let mut copy = parts.clone();
+            assert_eq!(
+                (completed(&mut parts, &t), parts),
+                (super::completed(&mut copy, &t), copy),
+                "{s:?} {middle:?}"
+            );
+        }
+    }
+    pub use k::{compare, diagnostics, fallback_warning};
+}
+mod scaling {
+    include!("scale.rs");
+    mod k {
+        use super::{LowerCx, by_column, forma, scale};
+        include!(concat!(env!("CL_ADAPTER"), "/columns.rs"));
+        use crate::cl_ffi;
+        include!(concat!(env!("CL_ADAPTER"), "/scale.rs"));
+        pub fn witnesses() {
+            let vs = vec!["calc(space.md - 12px)".into()];
+            let k = forma::Kind::Length;
+            assert_eq!(expanded(k, &vs), super::expanded(k, &vs));
+            assert_eq!(place(k, &vs, "4px"), super::place(k, &vs, "4px"));
+            assert_eq!(
+                sizes().collect::<Vec<_>>(),
+                super::sizes().collect::<Vec<_>>()
+            );
+        }
+        pub fn compare(s: &str, d: &str, n: f32) {
+            let v = match n.to_bits() % 13 {
+                0 => format!(" calc(space.md - {}px) ", n.to_bits() % 40),
+                1 => format!("0px space.md calc(space.sm - {}px) red", n.to_bits() % 20),
+                2 => format!(
+                    "calc({}space.md{})",
+                    "calc(".repeat(n.to_bits() as usize % 34),
+                    ")".repeat(n.to_bits() as usize % 34)
+                ),
+                3 => format!(
+                    "calc({}space.md)",
+                    "space.sm + ".repeat(n.to_bits() as usize % 34)
+                ),
+                4 => format!("var(--space.xs, {s})"),
+                _ => s.to_owned(),
+            };
+            let kind = [
+                forma::Kind::Length,
+                forma::Kind::TextShadow,
+                forma::Kind::BoxShadow,
+            ][n.to_bits() as usize % 3];
+            assert_eq!(columns(&v), super::columns(&v), "{v:?}");
+            assert_eq!(ranged(&v), super::ranged(&v), "{v:?}");
+            assert_eq!(unfolded(&v), super::unfolded(&v), "{v:?}");
+            assert_eq!(shadow_columns(&v), super::shadow_columns(&v), "{v:?}");
+            assert_eq!(
+                refusal(kind, d, &v),
+                super::refusal(kind, d, &v),
+                "{kind:?} {v:?}"
+            );
+            let values_in = [s.to_string(), d.to_string(), s.to_string()];
+            assert_eq!(
+                expanded(kind, &values_in),
+                super::expanded(kind, &values_in),
+                "{values_in:?}"
+            );
+            assert_eq!(
+                place(kind, &values_in, "4px"),
+                super::place(kind, &values_in, "4px"),
+                "{values_in:?}"
+            );
+            let cx = LowerCx {
+                scale_declared: vec![d.into()],
+            };
+            assert_eq!(values(&cx, s), super::values(&cx, s), "{s:?} {d:?}");
+            assert_eq!(px(n), super::px(n), "{n:?}");
+        }
+    }
+    pub use k::{compare, witnesses};
+}
+struct Stream(u64);
+impl Stream {
+    fn next(&mut self) -> usize {
+        self.0 ^= self.0 << 13;
+        self.0 ^= self.0 >> 7;
+        self.0 ^= self.0 << 17;
+        self.0 as usize
+    }
+    fn pick<'a>(&mut self, items: &[&'a str]) -> &'a str {
+        items[self.next() % items.len()]
+    }
+}
+fn main() {
+    let mut r = Stream(0x3762_51ac_d771_d440);
+    let probe = std::env::args().nth(1);
+    let limit = if probe.is_some() { 1024 } else { 1_000_000 };
+    SKIP.set(probe.unwrap_or_default()).unwrap();
+    witnesses();
+    let mut scalars = 0;
+    for c in (0..=if limit == 1024 { 127 } else { 0x10ffff }).filter_map(char::from_u32) {
+        assert_eq!(
+            c.is_whitespace(),
+            cl_ffi::base_whitespace(c as u32).unwrap(),
+            "{c:?}"
+        );
+        scalars += 1;
+    }
+    println!("whitespace {scalars}");
+    let grammar = [
+        "",
+        " ",
+        "\0",
+        "\r\n",
+        "\t",
+        "é",
+        "🦀",
+        "\u{3000}",
+        "\\",
+        "'",
+        "\"",
+        "_",
+        "x",
+        "-",
+        ".",
+        "#",
+        "(",
+        "))",
+        ", ",
+        "var(",
+        "VAR(--",
+        "--",
+        "ink",
+        "var(--ink)",
+        "var(--ink,var(--missing,2))",
+        "var(--ink,'(')",
+        "var(--exact-safe-area-inset-left)",
+        "var(--space.row, x)",
+        "var( --foo",
+        "param.",
+        "param.fill",
+        "param.fdeadBEEf.X.y",
+        "duration.fast",
+        "easing.out",
+        "ink",
+        "color.red",
+        "0",
+    ];
+    let t = [
+        ("duration.fast".into(), "1s".into()),
+        ("easing.out".into(), "ease-out".into()),
+    ];
+    let ps = [
+        token("a#Card", "x"),
+        token("a#Card", "xx"),
+        token("b#Row", "gap"),
+    ];
+    let ids = vec!["a#Card".into(), "b#Row".into()];
+    let shown = names::Shown::new(&ps);
+    let rr = params::Resolver::new(&ps, &ids);
+    let kr = names::Resolver::new(&ps, &ids);
+    let outcome = |v: Result<&params::ParamToken, LowerError>| {
+        v.map(|p| p.full.clone())
+            .map_err(|e| (e.id, e.message, e.span))
+    };
+    let mut p = token("c#C", "x").param;
+    let mut count = 0;
+    let mut invalid = 0;
+    let mut file = contract_syntax::parse(
+        "component App\n  params\n    x: length = \"4px\"\n  view\n    text \"t\"\n",
+    )
+    .unwrap();
+    let mut use_file=contract_syntax::parse("component App\n  params\n    a: length = \"4px\"\n    b: length = \"1px\"\n  view\n    column padding=\"1px\"\n      text \"t\"\n").unwrap();
+    for i in 0..limit {
+        let bits = r.next();
+        let mut s = String::new();
+        for _ in 0..bits % 11 {
+            s.push_str(r.pick(&grammar));
+        }
+        if i % 4096 == 0 {
+            s = format!("var(--ink,{}x{})", "(".repeat(i % 65), ")".repeat(i % 65));
+        }
+        if i % 16384 == 1 {
+            s = "param.fill ".repeat(1024);
+        }
+        let g = (bits & 16 != 0, bits & 32 != 0);
+        let q = [None, None, Some('\''), Some('"')][(bits >> 6) & 3];
+        let key = r.pick(&[
+            "top",
+            "min-height",
+            "transition",
+            "animationDelay",
+            "animation-delay",
+            "-exact-exit-animation",
+            "exact-keyboard-inset-bottom",
+            "exact-safe-area-inset-left",
+            &s,
+        ]);
+        selections(&s, i);
+        uses(&mut use_file, &s, i);
+        word::compare(&s, g, q);
+        classes::compare(&s, key, g);
+        timing::compare(&s, g, q, key, &t);
+        vars::diagnostics(i, &s, key);
+        vars::compare(&s, g, q, key, r.pick(&grammar));
+        scaling::compare(
+            r.pick(&["space.md", "space.sm\n", "radius.full", " space.xl ", &s]),
+            r.pick(&["space.md", &s]),
+            f32::from_bits(bits as u32),
+        );
+        let id = r.pick(&["a#Card", "a#b#c", "", &s]);
+        assert_eq!(
+            names::token_name(id, key),
+            params::token_name(id, key),
+            "{id:?} {key:?}"
+        );
+        assert_eq!(
+            names::full_name(id, key),
+            params::full_name(id, key),
+            "{id:?} {key:?}"
+        );
+        let msg = format!(
+            "{}{}{}",
+            r.pick(&[&ps[0].token, &ps[1].token, "param."]),
+            s,
+            r.pick(&[&ps[2].token, ""])
+        );
+        assert_eq!(names::shown(&msg, &ps), params::shown(&msg, &ps), "{msg:?}");
+        assert_eq!(shown.text(&msg), params::shown(&msg, &ps), "{msg:?}");
+        let n = r.pick(&[
+            "Card.x", "a#Card.x", "Card.xx", "Row.gap", "gap", "Card", &s,
+        ]);
+        assert_eq!(kr.names_a_param(n), rr.names_a_param(n), "{n:?}");
+        assert_eq!(outcome(kr.resolve(n)), outcome(rr.resolve(n)), "{n:?}");
+        let decimal = format!(
+            "{}{}.{}e{}{}",
+            r.pick(&["", "-", "+", "\t-"]),
+            bits % 100000,
+            r.next() % 100000,
+            r.pick(&["", "-", "+"]),
+            r.next() % 395
+        );
+        let val = r.pick(&[&decimal, &decimal, "+NaN", "-Inf", "infinity", "-0", &s]);
+        let v = ParamValue::Str(val.into());
+        let norm = |n: f64| {
+            if n.is_nan() {
+                f64::NAN.to_bits()
+            } else {
+                n.to_bits()
+            }
+        };
+        assert_eq!(
+            names::number(&v).map(norm),
+            params::number(&v).map(norm),
+            "{val:?}"
+        );
+        let range = format!(
+            "{}{}{}",
+            val,
+            r.pick(&["..", " .. ", "...", ""]),
+            r.pick(&["0", &decimal, "inf", &s])
+        );
+        declarations(&mut file, i, &s, n, val, &range);
+        p.attrs = vec![ParamAttr {
+            name: "range".into(),
+            value: ParamValue::Str(range.clone()),
+            span: Default::default(),
+        }];
+        let encode = |v: Result<(f64, f64), String>| v.map(|(a, b)| (a.to_bits(), b.to_bits()));
+        assert_eq!(
+            names::range(&p).map(encode),
+            params::range(&p).map(encode),
+            "{range:?}"
+        );
+        let mut bytes = (bits as u64).to_le_bytes();
+        bytes[0] = i as u8;
+        let bytes = &bytes[..1 + (bits >> 8) % 8];
+        let valid = std::str::from_utf8(bytes).is_ok();
+        invalid += (!valid) as usize;
+        let mut hits = [0; 17];
+        assert_eq!(
+            cl_ffi::cl_params_found(bytes, 0, &mut hits).unwrap() != u32::MAX,
+            valid,
+            "{bytes:?}"
+        );
+        let mut x = [0];
+        assert_eq!(
+            cl_ffi::cl_params_number((i % 256) as u32, 0, bytes, &mut x).unwrap() != 5,
+            valid && i % 256 < 2,
+            "{bytes:?} {i}"
+        );
+        count += 1;
+    }
+    println!("invalid_utf8 {invalid}");
+    for entry in "variable_selection motion_selection unused expanded place found written grouped scoped source symbolic motion_text motion_template folded row layout var_text refusal whole_var reads_owner host_property completed columns ranged unfolded shadow_columns scale_refusal values px token_name full_name shown shown_index resolve names_a_param identities tokens declared unknown collisions folds fallback_warning number range byte_tag".split_whitespace(){
+ println!("{entry} {count}");
+ }
+}
+
+mod classes {
+    include!("classes.rs");
+    mod k {
+        use super::{Expr, LowerError, Span, TemplatePart};
+        use crate::cl_ffi;
+        include!(concat!(env!("CL_ADAPTER"), "/groups.rs"));
+        include!(concat!(env!("CL_ADAPTER"), "/owner.rs"));
+        pub fn compare(s: &str, key: &str, g: (bool, bool)) {
+            let data = vec![
+                vec![s.to_owned(), key.into(), s.into()],
+                vec![],
+                vec![key.into(), s.into()],
+            ];
+            let names = data.iter().flatten().cloned().collect::<Vec<_>>();
+            assert_eq!(
+                grouped(&names, &[0, 0, 0, 2, 2]),
+                super::grouped(data),
+                "{s:?} {key:?}"
+            );
+            let tag = if g.0 { "image" } else { s };
+            let name = if g.1 { "src" } else { key };
+            assert_eq!(sourced(tag), super::sourced(tag), "{tag:?}");
+            assert_eq!(
+                source(tag, name),
+                super::source(tag, name),
+                "{tag:?} {name:?}"
+            );
+            let value = if g.0 { format!("symbol:{s}") } else { s.into() };
+            let e = if g.1 {
+                Expr::Template(vec![TemplatePart::Text(value)], Span::default())
+            } else {
+                Expr::Str(value, Span::default())
+            };
+            assert_eq!(symbolic(&e), super::symbolic(&e), "{e:?}");
+            assert_eq!(
+                scoped(Span::default(), s, key.into(), tag).message,
+                super::scoped(Span::default(), s, key.into(), tag).message,
+                "{s:?} {key:?}"
+            );
+        }
+    }
+    pub use k::compare;
+}
+
+static SKIP: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+fn skipping(name: &str) -> bool {
+    SKIP.get().is_some_and(|s| s == name)
+}
+fn errors(v: Vec<LowerError>) -> Vec<(&'static str, String, Span)> {
+    v.into_iter().map(|e| (e.id, e.message, e.span)).collect()
+}
+fn witnesses() {
+    use cl_ffi::*;
+    let mut file=contract_syntax::parse("component App\n  params\n    x: length = \"4px\"\n    y: number = \"2\"\n  view\n    text \"t\"\n").unwrap();
+    file.components[0].params.identity = Some("app.forma#App".into());
+    assert_eq!(names::identities(&file), params::identities(&file));
+    let ps = params::tokens(&file);
+    let ks = names::tokens(&file);
+    let tokens = |v: &[params::ParamToken]| {
+        v.iter()
+            .map(|p| (p.token.clone(), p.full.clone()))
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(tokens(&ks), tokens(&ps));
+    let fold =
+        |p: exact_forma::params::Params| p.list.iter().map(|v| v.from_design).collect::<Vec<_>>();
+    assert_eq!(
+        fold(names::folds(&ps, &[], Some("app.forma"))),
+        fold(params::folds(&ps, &[], Some("app.forma")))
+    );
+    let bad = [
+        token("f6059.contract#C", "x"),
+        token("f264602.contract#C", "x"),
+    ];
+    assert_eq!(
+        errors(names::collisions(&bad)),
+        errors(params::collisions(&bad))
+    );
+    let mut wrong = token("file#Card", "x");
+    wrong.param.kind = "bad".into();
+    let rows = [wrong];
+    assert_eq!(
+        errors(names::declared(&rows).0),
+        errors(params::declared(&rows).0)
+    );
+    let mut d = exact_forma::Design::default();
+    let at = exact_forma::At {
+        value: "unknown".into(),
+        line: 1,
+        col: 2,
+    };
+    d.params.push(exact_forma::Token {
+        name: at.clone(),
+        value: at,
+        kind: None,
+        whens: vec![],
+        meta: vec![],
+    });
+    assert_eq!(
+        errors(names::unknown(&d, &ps, &[], 42)),
+        errors(params::unknown(&d, &ps, &[], 42))
+    );
+    let defaults = pairs(
+        ps.iter()
+            .map(|p| (p.token.as_str(), p.param.default.as_str())),
+    );
+    let mut missed = [0; 2];
+    let n = cl_params_unused(&defaults, b"", &mut [0; 2], &mut missed).unwrap();
+    assert_eq!(n as usize, params::unused(&file).len());
+    let mut rows = [0; 8];
+    let kinds = pairs([("color", "1"), ("duration", "1"), ("easing", "1")].into_iter());
+    assert_eq!(cl_motion_tokens(&kinds, &mut rows).unwrap(), 2);
+    assert_eq!(&rows[..2], &[1, 2]);
+    assert_eq!(
+        cl_motion_tokens_and_var_tokens(true, true, false, true, false, false).unwrap(),
+        7
+    );
+    let names = pairs([("param.a", ""), ("ink", "")].into_iter());
+    assert_eq!(
+        cl_var_tokens_tokens_from_parsed(&names, 2, true, &mut rows).unwrap(),
+        1
+    );
+    assert_eq!(&rows[..2], &[1, 1]);
+    let f = vec![(Span::default(), "var(--ink, green)".to_owned())];
+    assert_eq!(
+        vars::fallback_warning(&f).unwrap().message,
+        contract_lower::var_tokens::fallback_warning(&f)
+            .unwrap()
+            .message
+    );
+    scaling::witnesses();
+}
+
+fn declarations(
+    file: &mut contract_syntax::File,
+    i: usize,
+    s: &str,
+    name: &str,
+    val: &str,
+    range: &str,
+) {
+    let c = &mut file.components[0];
+    c.params.identity = if i % 3 == 0 { None } else { Some(s.into()) };
+    let p = &mut c.params.list[0];
+    p.kind = [
+        "length",
+        "number",
+        "type",
+        "easing",
+        "icon",
+        "duration",
+        "box-shadow",
+        s,
+    ][i % 8]
+        .into();
+    let keys = [
+        ("step", val),
+        ("range", range),
+        ("control", ["select", "token", s][i % 3]),
+        ("priority", val),
+        ("options", s),
+        ("control", "none"),
+    ];
+    p.attrs = keys[..(i / 8) % 7]
+        .iter()
+        .map(|&(k, v)| ParamAttr {
+            name: k.into(),
+            value: ParamValue::Str(v.into()),
+            span: Span::default(),
+        })
+        .collect();
+    assert_eq!(params::identities(file), names::identities(file), "{s:?}");
+    let ps = params::tokens(file);
+    let ks = names::tokens(file);
+    let tokens = |v: &[params::ParamToken]| {
+        v.iter()
+            .map(|p| (p.token.clone(), p.full.clone()))
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(tokens(&ks), tokens(&ps), "{s:?}");
+    let (x, a) = names::declared(&ps);
+    let (y, b) = params::declared(&ps);
+    assert_eq!((errors(x), a), (errors(y), b), "{s:?} {val:?} {range:?}");
+    let fs = vec![(Span::default(), format!("var(--{s}, {val})")); i % 4];
+    assert_eq!(
+        errors(vars::fallback_warning(&fs).into_iter().collect()),
+        errors(
+            contract_lower::var_tokens::fallback_warning(&fs)
+                .into_iter()
+                .collect()
+        ),
+        "{fs:?}"
+    );
+    let mut d = exact_forma::Design::default();
+    let at = exact_forma::At {
+        value: name.into(),
+        line: 1,
+        col: 2,
+    };
+    d.params.push(exact_forma::Token {
+        name: at.clone(),
+        value: at,
+        kind: None,
+        whens: vec![],
+        meta: vec![],
+    });
+    let base = [token("a#Card", "x"), token("b#Row", "gap")];
+    let ids = ["a#Card".to_string(), "b#Row".to_string()];
+    assert_eq!(
+        errors(names::unknown(&d, &base, &ids, 2)),
+        errors(params::unknown(&d, &base, &ids, 2)),
+        "{name:?}"
+    );
+    let mut collision = [
+        token("f6059.contract#C", "x"),
+        token("f264602.contract#C", "x"),
+        token("a#C", "x"),
+    ];
+    collision[i % 3].identity = s.into();
+    assert_eq!(
+        errors(names::collisions(&collision)),
+        errors(params::collisions(&collision)),
+        "{s:?}"
+    );
+    let file_name = format!("{s}.forma");
+    let mut token = token(&format!("{file_name}#C"), "x");
+    if i % 2 == 0 {
+        token.identity.push_str("#d")
+    }
+    let one = [token];
+    let file = if i % 3 == 0 {
+        None
+    } else {
+        Some(file_name.as_str())
+    };
+    assert_eq!(
+        names::folds(&one, &[], file).list[0].from_design,
+        params::folds(&one, &[], file).list[0].from_design,
+        "{file:?}"
+    );
+}
+
+fn selections(s: &str, i: usize) {
+    let declarations = [s, "param.x", "ink", "duration.fast"];
+    let table = cl_ffi::pairs(declarations.iter().map(|&n| (n, "")));
+    let mut rows = [0; 8];
+    let checked = i % 6;
+    let reuse = i % 2 == 0;
+    let n =
+        cl_ffi::cl_var_tokens_tokens_from_parsed(&table, checked as u32, reuse, &mut rows).unwrap();
+    let expected: Vec<_> = declarations
+        .iter()
+        .enumerate()
+        .take(if reuse { checked } else { declarations.len() })
+        .filter(|(_, name)| !name.starts_with(params::PREFIX))
+        .flat_map(|(i, _)| {
+            [
+                i as u32,
+                if reuse || checked == declarations.len() {
+                    i as u32
+                } else {
+                    u32::MAX
+                },
+            ]
+        })
+        .collect();
+    assert_eq!(&rows[..2 * n as usize], expected, "{s:?} {checked}");
+    let inputs = [
+        ("duration", s),
+        (s, "1"),
+        ("easing", if reuse { "1" } else { "" }),
+    ];
+    let table = cl_ffi::pairs(inputs.iter().copied());
+    let n = cl_ffi::cl_motion_tokens(&table, &mut rows).unwrap();
+    let expected: Vec<_> = inputs
+        .iter()
+        .enumerate()
+        .filter(|(_, (k, v))| {
+            matches!(
+                exact_forma::Kind::parse(k),
+                Some(exact_forma::Kind::Duration | exact_forma::Kind::Easing)
+            ) && !v.is_empty()
+        })
+        .map(|(i, _)| i as u32)
+        .collect();
+    assert_eq!(&rows[..n as usize], expected, "{s:?}");
+}
+fn uses(file: &mut contract_syntax::File, s: &str, i: usize) {
+    let keys = [
+        params::token_name("App", "a"),
+        params::token_name("App", "b"),
+    ];
+    let a = if i % 2 == 0 { keys[1].as_str() } else { s };
+    let b = if i % 3 == 0 { keys[0].as_str() } else { s };
+    let read = format!(
+        "{} {}",
+        s,
+        [keys[0].as_str(), keys[1].as_str(), "", "param.b"][i % 4]
+    );
+    let c = &mut file.components[0];
+    c.params.list[0].default = a.to_owned();
+    c.params.list[1].default = b.to_owned();
+    let contract_syntax::Node::Element { attrs, .. } = &mut c.view[0] else {
+        unreachable!()
+    };
+    attrs[0].value = contract_syntax::Expr::Str(read.clone(), Span::default());
+    let defaults = cl_ffi::pairs([(keys[0].as_str(), a), (keys[1].as_str(), b)].into_iter());
+    let mut indices = [0; 2];
+    let n =
+        cl_ffi::cl_params_unused(&defaults, read.as_bytes(), &mut [0; 2], &mut indices).unwrap();
+    let expected: Vec<_> = params::unused(file)
+        .into_iter()
+        .map(|e| {
+            file.components[0]
+                .params
+                .list
+                .iter()
+                .position(|p| p.span == e.span)
+                .unwrap() as u32
+        })
+        .collect();
+    assert_eq!(&indices[..n as usize], expected, "{read:?} {a:?} {b:?}");
+}

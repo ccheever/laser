@@ -1,0 +1,101 @@
+// The session stores only a tag. Slot one is the current host bridge,
+// slot two the platform handle. The host retains both the object and its
+// static name. Changing tags invalidates every cached span.
+sum GotBackend:
+	Fallback
+	Named
+	Android
+	Apple
+
+record GotBinding:
+	kind: GotBackend
+	slot: u32
+
+fn got_binding(tag: u32) -> GotBinding:
+	if tag==2: return GotBinding(kind: GotBackend.Named, slot: 1)
+	if tag==3: return GotBinding(kind: GotBackend.Android, slot: 1)
+	if tag==4: return GotBinding(kind: GotBackend.Apple, slot: 2)
+	return GotBinding(kind: GotBackend.Fallback, slot: 0)
+
+fn got_route(s: Slice[u64]) -> u32:
+	let b=got_binding(as_u32(s[0]))
+	match b.kind:
+		GotBackend.Fallback: return 1
+		GotBackend.Named: return 2
+		GotBackend.Android: return 2
+		GotBackend.Apple: return 4
+
+// Zero requests platform default, one forces fallback. The other requests
+// install a named or Android bridge. Publish the new slot after reset.
+@export_abi
+pub fn got_install(edit s: Slice[u64], request: u32, apple: bool, edit slots: Slice[u32]) -> u32:
+	let old=got_binding(as_u32(s[0]))
+	var tag: u32=1
+	if request==0 and apple: tag=4
+	if request==2 or request==3: tag=request
+	let fresh=got_binding(tag)
+	slots[0]=old.slot
+	slots[1]=fresh.slot
+	return got_reset(edit s:, backend: tag)
+
+// Cache length, calls, name selector, native face access and storage size.
+@export_abi
+pub fn got_inspect(s: Slice[u64], field: u32) -> u64:
+	if field==0: return s[1]
+	if field==1: return s[2]
+	if field==2: return s[0]
+	if field==3:
+		if got_route(s)==4: return 2
+		return 0
+	return 4+5*as_u64(GOT_MAX_MEMO)
+
+fn got_shape_words(count: u32) -> u32:
+	if count>429496729: return 0
+	return 5+10*count
+
+@export_abi
+pub fn got_shape_space(text, raw: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let words=got_line_words(raw)
+	var count=text.len
+	if words!=0: count=(words-5)/5
+	return got_shape_words(count)
+
+// Header is line cursor, end of source, baseline cursor, pending start,
+// and the storage extent requested for this line. Never retain a text loan.
+@export_abi
+pub fn got_doc_next(edit doc: Slice[u32], count, bytes: u32) -> bool:
+	if doc[0]>=count: return false
+	var start=doc[1]
+	if doc[0]!=0:
+		if start==0xffffffff: return false
+		start+=1
+	if bytes>0xffffffff-start: return false
+	doc[3]=start
+	doc[4]=start+bytes
+	return true
+
+@export_abi
+pub fn got_doc_finish(edit doc: Slice[u32], edit spans: Slice[u32], edit source: Slice[u8], text: Slice[u8], height, gap: u32) -> u32:
+	facets no_gc, fuel
+	let y=doc[2]
+	let start=doc[3]
+	if start>0: source[start-1]=10
+	for i in 0..<text.len:
+		source[start+i]=text[i]
+	let n=spans.len/2
+	for i in 0..<n:
+		let p=i*2
+		var lo=spans[p]
+		var hi=spans[p+1]
+		if lo>text.len: lo=text.len
+		if hi>text.len: hi=text.len
+		if hi<lo: hi=lo
+		spans[p]=start+lo
+		spans[p+1]=start+hi
+	var delta: f32=4.0
+	if got_metric(gap): delta=f32_from_bits(gap)
+	doc[0]+=1
+	doc[1]=doc[4]
+	doc[2]=f32_to_bits(f32_from_bits(y)+(f32_from_bits(height)+delta))
+	return y

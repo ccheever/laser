@@ -1,0 +1,273 @@
+# Linux port notes
+
+[Observed] The stock Rust crate uses per-side modifier bits. A US keyboard
+and a keypad interpret a code differently. The first workload is one
+million codes cycling through 0..127, with an accumulated checksum,
+two warmups and ten alternating pairs. Both implementations perform
+a lookup without heap allocation. The ABI returns a status and a u32
+with zero for a miss. Paired results include the generated wrapper.
+This is an isolated baseline on a shared host. It cannot establish
+replacement parity or whole-session memory costs.
+
+[Observed] The host owns app callbacks and an engine with live
+capabilities. Neither a borrowed byte slice nor a node ID can stand
+in for those capabilities. See the interface in README.md. The
+presentation boundary in tests/regressions.rs requires keeping an
+unshown scene separate from the frame that still receives input.
+
+## Keyboard, focus and raster checkpoint
+
+The oracle links the stock crate and records exact answers. K packs
+keymap words with NUL terminators. A per-side modifier mask preserves
+a held sibling on key release. Reflection lets the four focus directions
+share a strict comparison, including exact ties. The binary32 projection
+happens after integer addition. Rounded boxes fit with i64 cross products
+before ellipse cuts. Empty border interiors need a distinct side rule.
+
+The reference and integrated adapter both ran the 72 Linux cases.
+The adapter also ran the four exact-windows cases. These include a failed
+presentation and the six exact2 page comparisons. Dashed borders retain
+the reference's solid rendering. The original negative expectation for
+that page remains active. The oracle file holds sampled primitive
+inputs, including the explicit chord examples, PLACED rectangles and
+divider cases. The full session inputs run in the original tests. They
+are not independently replayable engine snapshots in Pilot.
+
+The benchmark file records Rust ns, K ns, checksum, Rust allocator bytes
+for the Rust arm and Rust allocator bytes for the K arm. Both allocate
+zero in this loop. The K lookup uses no heap-backed object. The counter
+cannot see a C allocation or measure a session's peak resident memory.
+
+## State, publication and remaining Rust
+
+[Observed] The session test now records size, stale and focus from
+stock boot through a discarded stage, two presentations, focus on node
+zero, clearing focus and a resize. The K replay compares those public
+observations. The separate private receipt test exercises refusal,
+retry, duplicate acknowledgement and a post surviving a busy pass.
+The pointer transition keeps the first contact, refuses motion inside
+the inclusive slop circle, asks for a scroller at the original point,
+then stores that scroller across subsequent moves. A single u64 carries
+an optional node with bit 32 set for presence. Zero is absent. The
+next distinct value, 2^33, serves as a refusal or a disabled target
+that leaves focus unchanged.
+
+[Observed] K consumes each call or field token, chooses FIFO slots
+and requests guard release before the synchronous wake. Native locks,
+Arc, the Send callback and the opaque mail objects stay with the host.
+K also writes the answer bytes. The host projects a borrowed Value
+variant, raw number bits and child count or text. The K cursor requests
+the next child at each depth. It uses plan's actual wire tag conversion
+without exporting the plan arena. Inline and heap text share a wire tag.
+The stock answers include signed zero and a NaN payload as raw bytes.
+
+[Observed] The session driver asks for each engine run, snapshots all
+ready queues before calls, then takes the mailbox, performs HTTP work,
+sends commands and asks for the revision. The phase machine accounts
+for immediate replies and retries a busy pass. K orders and deduplicates
+image sources using a heap of indices into a UTF-8 pool. It selects
+retained pictures by binary search. Pointer and typing decisions run
+in K over the same persistent loans. The adapter performs the selected
+engine, native keyboard and scroller operations.
+
+[Observed] The label walk uses an explicit K stack and distinguishes
+missing text from a present empty string. The scene walk uses K child
+order, postorder focus, line positioning and fallback face geometry.
+Rust still walks live scene rows, calls the provider, combines inherited
+state and assembles controls and scrollers. Host retains the capability
+map, the engine and its published and presented objects, timers, and
+parts of the event and navigation logic. See the lane BLOCKERS.md
+for retained line shares and examples.
+
+[Observed] vendor/REVISION and vendor/SHA256SUMS identify the copied
+K sources of engine/api, engine/core-engine, engine/core-link,
+engine/core-plan, plan and scene. All 406 source hashes were checked.
+Only the three plan declarations named in README.md are joined from
+those dependency snapshots. At this merge core-link has selectors and predicates,
+with no dynamic_images for product boot. A mock cannot run the actual
+turns, revisions or native callbacks. There are no fabricated dependency
+results or local substitutes for the missing engine. The integrated
+harness keeps the original Rust dependencies in use. The GTK trial
+and Wayland surface are platform-specific and were left alone.
+
+[Observed] Base snapshot 006 supplies text, case tables, signed stable
+order, number and fields, radix, integral and roots. The font parser
+uses base_integer with a checked i32 narrowing and cursor in lx_bdf_num.
+base_nibble handles digits in lx_bdf_bits and base_padded writes the
+PPM dimensions. Local helpers still needed include lx_eq for an exact
+byte word, lx_space for split_ascii_whitespace (which excludes vertical
+tab), lx_visible for final spacing, lx_fit for the radius ratio, and
+lx_pass for the host's post and quiet rules. directory and layout_graph
+informed the choice of slices and explicit state. No example body is
+shared by reference. The K font bytes are committed. The check verifies
+them by decoding the actual BDF and comparing to Rust glyph results.
+The separate builder consumes variable row counts and a caller-supplied
+word table, constructs a contiguous index from the minimum code point,
+then sizes and writes the Rust source. The host services file requests.
+Six outputs matched the Rust script byte for byte. Twelve refusal paths
+matched the error class and absence of output. Panic locations, system
+error suffixes and the full formatting of diagnostics are not compared.
+It never builds a fresh K table from Rust.
+
+## Evidence and misses
+
+[Observed] The audit updated the joined dependency inputs to the
+revision recorded in vendor/REVISION. The driver resolves executables
+and libm from Cargo JSON. It verifies the unmodified test directories
+and compares the actual Linux test names in both builds. It writes
+evidence and timings under the target. The Linux x86-64 run used a
+git archive extraction with before and after content hashes. The
+standalone library and replay also ran with RUST_TREE and EXACT3_BASE
+unset. macOS arm64 execution remains unverified.
+
+[Observed] A repeat on a warm target failed with
+`panicked at host/linux/build.rs:2:71: called Option::unwrap() on a None value`.
+Cargo used a previous adapted build script for the stock run because
+the scratch copy retained timestamps older than the adapter. The driver
+now copies file contents and permissions with fresh modification times.
+The stock build runs without LX_CHECK_DIR. The snapshot preflight also
+rejected a modified radix.lsrk in a separate archive with
+`vendor/base/radix.lsrk differs from base snapshot 006`. All 17 base
+sources, including number and radix, match the published 006 index.
+
+[Observed] Catching panics from the pinned dev build exposed an incorrect
+pixel miss when a public frame had less storage than its dimensions.
+K now returns a distinct refusal, even though an out-of-bounds coordinate
+still returns absence. Twenty-two saved panic and success outcomes cover
+this difference, a scale whose square overflows even with an empty
+source, dimension overflow, alpha multiplication and rectangle edges.
+The six short-frame cases distinguish transparent, clipped and visible
+writes. An eight-word input in the first guard replay caused
+`"passed":2022,"failed":6`. Giving the test the full 33-word raster
+descriptor corrected it. The pixel loan remains one word.
+Checked conversions protect usize indices and loan sizes. The generated
+Rust binding checks every slice length with u32::try_from. Unpacking a
+low word from a tagged u64 or reinterpreting a signed coordinate is a
+bit projection. A single portable loan is limited to u32 elements.
+
+[Observed] The latest kmutate results in oracle/mutations/ came from
+the dependency closure in each changed copy. Every implementation
+module had a run. The probe compares its groups of committed vectors
+and private checks. It packs repeated shapes into a single loop. Line
+numbers in the TSVs identify the code before subsequent fixes.
+
+| Module | Seeded | Refused | Timeouts | Survived |
+|---|---:|---:|---:|---:|
+| answer | 40 | 40 | 0 | 0 |
+| bdf | 40 | 35 | 0 | 5 |
+| font | 40 | 39 | 0 | 1 |
+| frame | 40 | 28 | 1 | 11 |
+| host | 40 | 33 | 0 | 7 |
+| keymap | 19 | 19 | 0 | 0 |
+| keys | 40 | 39 | 0 | 1 |
+| paint | 40 | 29 | 0 | 11 |
+| pointer | 40 | 40 | 0 | 0 |
+| remote | 40 | 40 | 0 | 0 |
+| typing | 40 | 40 | 0 | 0 |
+| Total | 419 | 382 | 1 | 36 |
+
+Changing the scale loop bound to include the end caused a 55-second
+timeout. K now refuses a zero-length step. The same fault is also
+seeded in the ordinary check. Remaining witnesses include a soft break
+after the longest line, a rounded border with a visible hole, maximum
+signed edges, the last mailbox pass, focus visibility, nonsecure fields,
+role dispatch, an exact-depth label stack, short scene loans, a missing
+BBX argument, advance 255, row 65535 and successful write completion.
+See mutation-survivors.tsv for unchanged behavior. All original probes
+are sampled results. This table does not claim a second full sweep.
+
+An intermediate negative run reported `"passed":1,"failed":110`.
+The isolated fault removed the intersection endpoint check. Another
+overflow in the width calculation masked the omission. The regression
+now also uses a negative endpoint whose wrapped value would yield a
+representable width. A diagnostic attempt to build all deliberately
+faulty programs for Wasm produced `wasm32 Lean certify gate failed
+(3785/5381 sites Lean-certified)` on the mutated lx_edit loop. Negative
+cases run in the three laser test arms. The production and positive
+programs carry no such mutations.
+
+The previous run had two hung font mutants and a timed-out BDF scan.
+Both scanners gained progress checks. These earlier faults remain in
+the explicit negative suite. The final font probe on the new source
+also exercises consecutive soft breaks after the widest line.
+
+[Observed] Earlier, each of the 11 implementation files was sampled with
+kmutate FILE.lsrk --root . --max 1 --run './check.sh probe' using the
+lane environment in each shell. mutation-results.tsv records the last
+sample per file. The first reduced probe missed the F9 positive case,
+the Back leave request, the enabled ground colour and a malformed DWIDTH.
+The probe and private checks were expanded and those faults refused on
+rerun. The equivalent row guard in font.lsrk is documented separately
+in mutation-survivors.tsv. Sampling leaves many operators untested.
+
+[Observed] Early integration measured all 72 Linux tests and four
+Windows tests passing but still reported the following missing entries.
+
+```
+Bypass refusals 81 unexercised ['lx_contains', 'lx_empty', 'lx_progress', 'lx_resize']
+AssertionError: ['lx_contains', 'lx_empty', 'lx_progress', 'lx_resize']
+```
+
+The corpus now exercises signed and zero dimensions, half-open edges,
+a resize, and four progress values measured from filled pixels. The
+unmodified tests and the harvest running against the adapter together
+reach 109 bindings. The build driver supplies two more witnesses. Injecting one early error per binding must fail its
+witness. This detects an absent call path. The value comparisons come
+from the separate unmodified tests and stock harvest. The bypass fault
+is inserted into the scratch generated module only. The caller's
+storage, wake delivery, thread scheduling, clock, GTK and compositor
+failure traces remain outside the differential corpus.
+
+[Observed] The first freestanding attempt failed twice with
+
+```
+wasm32 clang failed (exit status: 1):
+clang: error: unable to execute command: posix_spawn failed: No such file or directory
+clang: error: linker command failed with exit code 1 (use -v to see invocation)
+```
+
+The scratch driver gives Clang the versioned command name it looks up,
+then executes the existing toolchain's wasm-ld. The early counted-loop
+Lean failure was avoided with an explicit cursor. The compiler owner
+has since reported a fix. A missing saturating unsigned conversion
+required a checked binary32 threshold and a signed conversion. Borrowed
+record fields, transferable shared handles and native callable values
+remain limiting. See the lane blocker report for minimal examples.
+
+## Measurements at the updated pin
+
+[Observed] On compiler 2f0700f0 the joined library had 979 approved
+checks and 635 residual checks.
+The totals include the shared helpers. The archive matched 1,987 Rust
+vectors and passed 41 private tests on optimized native, ASan/UBSan,
+Pilot and Wasm. The three laser test arms rejected all 120
+deliberate faults. All eleven unmodified module probes passed in the
+archive with 1,070 grouped cases. These probes group comparisons
+differently from the full run. The production source passed laser check
+with zero diagnostics. A residual remains checked at runtime. These counts give no proof of native transitions or termination.
+
+[Observed] One million seeded compositions per chord, width, wrapping and
+measurement entry matched the stock crate. The exhaustive run checked lowercase
+and whitespace for all 1,112,064 Unicode scalar values. There were 499,968 additional malformed
+UTF-8 trials for each of chord, width and wrapping. Three metric
+overflows also produced the expected refusals. For the BDF path the full
+input matched 95 advances and 1,710 rows. Six separate refusals and a
+million fragment trials checked signed widths, bitmap digits and the
+first rejected line, including 416,286 malformed tokens. Those fragment
+expectations use Rust's number and hexadecimal operations from build.rs.
+They do not run a million Cargo builds or compare general diagnostics.
+
+[Observed] 4,096 binary32 samples per function matched libm 0.2.16
+for roundf, floorf and hypotf. Results other than NaN use exact bits,
+including the sign of zero. NaNs compare by class. Against this host's platform
+math the first two agreed. There were 34 hypotf differences up to one
+ULP. The distinction matters at a finger's slop threshold. The K choice
+follows the shared libm reference.
+
+[Observed] For a million Held::bit lookups the medians of ten timed
+runs were 3,452,403 ns for Rust and 3,714,607 ns for K. The paired
+checksums were 1,992,083. Neither arm charged the Rust allocator.
+The machine was shared with other builds. See the raw pairs
+in oracle/bench.txt. Timing covers only this lookup including the
+binding, with two warmups. It says little about staging or presenting
+an actual scene.

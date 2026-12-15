@@ -2,7 +2,7 @@
 
 ## What runs
 
-The joined production module has 2,796 local K lines and 336 unchanged
+The joined production module has 2,887 local K lines and 336 unchanged
 vendor lines. The K library owns frame structure, allocation within
 caller-provided slices, credit accounting, stream latching, staged graph
 updates, math measurement order and placement. Status zero publishes a
@@ -60,13 +60,14 @@ byte for byte. They supply UTF-8 scalar decoding and validation, engine
 limits, saturating addition and budget checks. Local budget.lsrk models
 remaining credits. Local style_ir.lsrk ports the bounded exact-core
 SIR1 checks used here. The full core styling pipeline is outside this
-crate. The first-party SIR1 acceptance sample is small. This is weaker
-evidence than the 8,192 extra style preset and table comparisons.
+crate. The 662 standalone SIR1 fixtures take their verdicts from Rust
+frame decoding and cover nonempty rules, order, values and subscriptions.
+The native harness also runs 8,192 style preset and table comparisons.
 
 ## Replay and negative controls
 
 The recorder redirects imports in a scratch copy of all six stock test
-cases and records 545 observations. It separately records 233 boundary
+cases and records 545 observations. It separately records 2,026 boundary
 and seeded observations. Rebuilding the oracle must match the pinned
 decompressed bytes before replay. A million-byte all-zero push is
 represented compactly and expanded back to the full input by K.
@@ -77,16 +78,24 @@ operations checks retained state and a later successful retry.
 
 | Group | Observations |
 |---|---:|
-| Frames and credits | 114 |
-| Graph | 32 |
-| Hash and display | 75 |
-| Presets | 21 |
-| Streams | 457 |
-| Events | 13 |
-| Layout, requests and diagrams | 66 |
+| Frames and credits | 455 |
+| Deep checked encodes | 6 |
+| Aggregate string budgets | 2 |
+| Maximum vector scene | 1 |
+| Graph | 54 |
+| Numeric evaluation | 200 |
+| Hash and display | 141 |
+| Presets | 27 |
+| SIR1 | 662 |
+| Streams | 478 |
+| Events | 48 |
+| Names and tags | 300 |
+| JSON numbers | 21 |
+| Layout, requests and diagrams | 176 |
 
-The groups are batched into 11 K tests. The seven vendor tests also run
-in all three arms. Requests from a recording measurer are compared in
+The 2,571 observations form 60 replay tests. Another 21 tests exercise
+private state and misuse. Seven vendor tests run in all three arms.
+Requests from a recording measurer are compared in
 order. Replaying its answers and using the built-in proportional path
 both have to match Rust geometry. An extra native case uses a 300-item
 row inside 20 nested rows and provider-specific metrics, exercising
@@ -116,7 +125,8 @@ arithmetic checks are recorded in evidence.json.
 The Wasm driver needs the laser_ symbol and a separate build without
 --emit-abi. The first Wasm invocation with --wasm-ld-arg=... failed
 with “RuntimeError: memory access out of bounds”. Separate argument
-tokens set the stack to 8 MiB. On compiler dc92ac9b plain integer record
+tokens set the stack to 8 MiB. Use
+`--wasm-ld-arg -z --wasm-ld-arg stack-size=8388608`. On compiler dc92ac9b plain integer record
 imports cannot replace this join. Record arguments and results cross
 files here, and SwTurn and SwSplit also need bool and f64 fields.
 
@@ -128,14 +138,35 @@ per sample with alternating order. Compare checksums and retain all three
 raw pairs and the shared process peak RSS. The workload covers hashing
 and the native call boundary. It provides no graph or layout timing.
 
-## Final run
+## Audit follow-up
 
-All 18 three-arm tests passed and Node ran all 11 replay groups. All
-20 source mutations were refused. On native Lean approved 1,184 of
-1,995 production sites with 811 residuals. The Wasm replay build
-reported 1,304 of 2,228. The six stock tests passed on the oracle,
-then all six and all 17 exact-sdui-host tests passed over K. These
-are runtime integration results at rung 3.
+Native multiplication by an inline decimal literal widened a product
+in script positioning. Binding all f32 arithmetic literals to typed
+locals restores the reference rounding. A separate checked-encode issue
+came from applying graph evaluation depth to an encoder preflight.
+The preflight now counts pending children and temporarily links nested
+interpolation records on the caller's typed tape. It needs no recursion
+or additional depth bound. See AUDIT-RESPONSE.md and evidence.json for
+the failure reproductions, mutation results and rerun.
+
+A later mixed-row test at f32::MAX also exposed the negative quiet NaN
+that x86 emits for invalid infinite coordinate differences. The K bit
+conversion dropped the sign. The sign chosen by sw_shift agrees for
+that case but can differ for a NaN width supplied by the caller.
+Seven custom width cases now cover both NaN signs, a nonzero payload,
+positive infinity, both zeros and a negative finite width. The recorder
+canonicalizes only NaN geometry results. Replay accepts either sign and
+any payload for these results. All other geometry remains bit-exact.
+
+The final clean archive run at compiler 378c10b8 passed all 88 three-arm
+tests and all 81 local Wasm exports. Lean approved 1,197 of 2,041
+native production sites with 844 residual checks. The Wasm replay
+build reported 1,682 of 2,707. All six unmodified wire tests passed
+on the reference and again over the K library. The 17 dependent host
+tests passed against the adapter. The separate K-only run used a
+directory with no Rust files or Cargo manifests.
+
+## Original baseline
 
 The single bench invocation produced the following elapsed times
 with checksum 7880449657732362240 in both implementations.

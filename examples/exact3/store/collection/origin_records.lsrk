@@ -34,3 +34,429 @@ pub fn col_shape_whole(src: Slice[u8], projected: bool) -> bool:
 @export_abi
 pub fn col_primary_valid(generation, stamp, seq: u64, same: bool) -> bool:
 	return generation==0 and same and stamp>0 and stamp<=seq
+
+// The installed declaration is canonical for the selected projection.
+// A mismatched declaration is parsed independently. A corrupt hash or
+// shape is damage even when the app name is different.
+@export_abi
+pub fn col_catalog(h: Slice[u64],app,name: Slice[u8],edit dst: Slice[u8]) -> u32:
+	if h.len<14: return 0
+	let c=as_u32(h[6])
+	let fields=as_u32(h[c+4])
+	let count=as_u32(h[fields])
+	let projected=h[13]!=0
+	let size=30+as_u64(app.len)+as_u64(name.len)+6*as_u64(count)+5*as_u64(projected)
+	if size>as_u64(dst.len): return 0
+	dst[0]=1+as_u8(projected)
+	let first=col_vector(src: app,at: 1,edit dst:)
+	let at=col_vector(src: name,at: first,edit dst:)
+	let id=col_be32(edit dst:,at:,value: as_u32(h[c]))
+	let shape=col_be32(edit dst:,at: at+4,value: as_u32(h[c+2]))
+	let version=col_be32(edit dst:,at: at+8,value: as_u32(h[c+3]))
+	dst[at+12]=as_u8(h[c+1])
+	let primary=col_be32(edit dst:,at: at+13,value: as_u32(h[as_u32(h[c+5])+1]))
+	let n=col_be32(edit dst:,at: at+17,value: count)
+	var cursor=at+21
+	for i in 0..<count:
+		let f=as_u32(h[fields+1+i])
+		let number=col_be32(edit dst:,at: cursor,value: as_u32(h[f]))
+		dst[cursor+4]=as_u8(h[f+1]-1)
+		dst[cursor+5]=as_u8(h[f+2])
+		cursor+=6
+	if projected:
+		let item=as_u32(h[as_u32(h[c+6])+1])
+		let number=col_be32(edit dst:,at: cursor,value: as_u32(h[item]))
+		dst[cursor+4]=as_u8(h[item+1])
+		cursor+=5
+	return cursor
+
+fn col_blob_same(h: Slice[u64],p: u32,s: Slice[u8]) -> bool:
+	if h[p]!=as_u64(s.len): return false
+	for i in 0..<s.len:
+		if ca_byte(h:,p:,i:)!=s[i]: return false
+	return true
+
+fn col_installed(edit h: Slice[u64],expected,installed: Slice[u8]) -> u32:
+	if col_eq(a: expected,b: installed): return 0
+	if installed.len<13 or (installed[0]!=1 and installed[0]!=2): return 308
+	let a=col_u32(src: installed,at: 1)
+	if a>installed.len-13: return 308
+	let n=col_u32(src: installed,at: 5+a)
+	if n>installed.len-13-a: return 308
+	let app=installed.tail(5).take(a)
+	let name=installed.tail(9+a).take(n)
+	let id=col_u32(src: installed,at: 9+a+n)
+	if ca_collection_id(app:,name:)!=as_u64(id): return 308
+	if not col_shape_whole(src: installed.tail(13+a+n),projected: installed[0]==2): return 308
+	if not col_blob_same(h:,p: as_u32(h[8]),s: app):
+		h[0]=h[10]
+		let x=ca_bytes(edit h:,s: app)
+		let y=ca_bytes(edit h:,s: name)
+		if y==0: return CA_FULL
+		h[11]=as_u64(x)
+		h[12]=as_u64(y)
+		return 306
+	if h[as_u32(h[6])]==as_u64(id) and not col_blob_same(h:,p: as_u32(h[9]),s: name): return 302
+	return 304
+
+// The edit owns one slot per distinct primary and one point per input.
+// A slot stores key, old locator, prior existence, record, outcome and
+// new locator. Invalid points stay in statement order until the gather
+// has checked all usable keys. No edit is published on a failed probe.
+@export_abi
+pub fn col_stage_new(spec: Slice[u32],linked: bool,seq,epoch,counter: u64,edit h: Slice[u64]) -> u32:
+	if not ca_init(edit h:) or ca_alloc(edit h:,n: 18)==0: return CA_FULL
+	let c=col_one_collection(edit h:,spec:)
+	if c==0: return as_u32(h[1])
+	h[8]=as_u64(c)
+	h[9]=0
+	let slots=ca_vec(edit h:,n: 8)
+	let points=ca_vec(edit h:,n: 8)
+	let keys=ca_vec(edit h:,n: 16)
+	let ops=ca_vec(edit h:,n: 25)
+	if ops==0: return CA_FULL
+	h[slots]=0
+	h[keys]=0
+	h[ops]=0
+	h[10]=as_u64(slots)
+	h[11]=as_u64(linked)
+	h[12]=as_u64(points)
+	h[13]=seq
+	h[14]=as_u64(keys)
+	h[15]=0
+	h[16]=0
+	h[20]=as_u64(ops)
+	var head: FixedArray[u8,7]=fixed_new()
+	var value: FixedArray[u8,24]=fixed_new()
+	let n=col_family_key(id: as_u32(h[c]),family: 8,ordered: false,edit dst: head.as_mut_slice())
+	let m=col_origin_encode(seq:,present: true,epoch:,counter:,edit dst: value.as_mut_slice())
+	let k=ca_bytes(edit h:,s: head.as_slice().take(n))
+	let v=ca_bytes(edit h:,s: value.as_slice().take(m))
+	if v==0: return CA_FULL
+	h[21]=as_u64(k)
+	h[22]=as_u64(v)
+	h[23]=0
+	h[24]=0
+	return 0
+
+fn col_prefixed(edit h: Slice[u64],c,suffix: u32,locator: bool) -> u32:
+	if suffix==0: return 0
+	var prefix: FixedArray[u8,19]=fixed_new()
+	var n: u32=0
+	if locator:
+		n=col_order_prefix(id: as_u32(h[c]),prefix: b"",generation: 0,edit dst: prefix.as_mut_slice())
+	else:
+		n=col_family_key(id: as_u32(h[c]),family: 1,ordered: false,edit dst: prefix.as_mut_slice())
+	let p=ca_reserve(edit h:,n: n+as_u32(h[suffix]))
+	if p==0: return 0
+	for i in 0..<n:
+		let ok=ca_put(edit h:,p:,i:,v: prefix[i])
+	let done=ca_append(edit h:,dst: p,offset: n,src: suffix,desc: false)
+	return p
+
+fn col_stage_locator(edit h: Slice[u64],c,pos: u32) -> u32:
+	let key=ca_position_key(edit h:,c:,pos:)
+	return col_prefixed(edit h:,c:,suffix: key,locator: true)
+
+fn col_stage_slot(edit h: Slice[u64],key,locator: u32) -> u32:
+	let slots=as_u32(h[10])
+	let n=as_u32(h[slots])
+	for i in 0..<n:
+		let slot=as_u32(h[slots+1+i])
+		if ca_cmp(h:,a: as_u32(h[slot]),b: key)==0: return slot
+	let p=ca_alloc(edit h:,n: 6)
+	if p==0: return 0
+	h[p]=as_u64(key)
+	h[p+1]=as_u64(locator)
+	for j in 2..<6: h[p+j]=0
+	let kept=ca_push(edit h:,list: slots,item: p)
+	let keys=as_u32(h[14])
+	let added=ca_push(edit h:,list: keys,item: key)
+	if h[11]==0:
+		let requested=ca_push(edit h:,list: keys,item: locator)
+	return p
+
+fn col_stage_point(edit h: Slice[u64],point,tag: u32,meta: Slice[u64],bytes: Slice[u8],fields: Slice[u32]) -> u32:
+	let c=as_u32(h[8])
+	var pos: u32=0
+	var root: u32=0
+	var primary: u32=0
+	var changes: u32=0
+	if tag<2:
+		root=col_primary_inputs(edit h:,meta:,bytes:,only_row: true)
+		if root==0: return as_u32(h[1])
+		pos=ca_position(edit h:,c:,row: as_u32(h[root]))
+		if pos==0: return as_u32(h[1])
+		primary=as_u32(h[pos+1])
+	else:
+		var at: FixedArray[u32,2]=fixed_new()
+		primary=col_in_values(edit h:,meta:,bytes:,edit cursor: at.as_mut_slice())
+		if primary==0: return as_u32(h[1])
+		if tag==2:
+			let values=col_in_values(edit h:,meta:,bytes:,edit cursor: at.as_mut_slice())
+			if values==0: return as_u32(h[1])
+			if h[values]!=as_u64(fields.len): return CA_LENGTH
+			changes=ca_vec(edit h:,n: fields.len)
+			if changes==0: return CA_FULL
+			for i in 0..<fields.len:
+				let pair=ca_pair(edit h:,a: as_u64(fields[i]),b: h[values+1+i])
+				if pair==0: return CA_FULL
+				h[changes+1+i]=as_u64(pair)
+			let bad=ca_check_set(h:,c:,changes:)
+			if bad!=0: return bad
+		if h[11]==0:
+			pos=ca_pair(edit h:,a: as_u64(primary),b: as_u64(primary))
+			if pos==0: return CA_FULL
+	let suffix=ca_key(edit h:,c:,key: primary)
+	let key=col_prefixed(edit h:,c:,suffix:,locator: false)
+	if key==0: return as_u32(h[1])
+	var locator: u32=0
+	if pos!=0:
+		locator=col_stage_locator(edit h:,c:,pos:)
+		if locator==0: return as_u32(h[1])
+	if root!=0:
+		let identity=ca_pair(edit h:,a: h[c],b: as_u64(primary))
+		let sums=ca_vec(edit h:,n: 0)
+		if sums==0: return CA_FULL
+		h[root+1]=as_u64(identity)
+		h[root+2]=as_u64(pos)
+		h[root+3]=0
+		h[root+4]=h[13]
+		h[root+5]=as_u64(sums)
+	let slot=col_stage_slot(edit h:,key:,locator:)
+	if slot==0: return CA_FULL
+	h[point+1]=as_u64(slot)
+	h[point+2]=as_u64(tag)
+	h[point+3]=as_u64(root)
+	h[point+4]=as_u64(changes)
+	return 0
+
+@export_abi
+pub fn col_stage_add(edit h: Slice[u64],tag: u32,meta: Slice[u64],bytes: Slice[u8],fields: Slice[u32]) -> u32:
+	if h.len<26 or h[9]>=8 or tag>3: return CA_TAG
+	let point=ca_alloc(edit h:,n: 5)
+	if point==0: return CA_FULL
+	let mark=h[0]
+	let bad=col_stage_point(edit h:,point:,tag:,meta:,bytes:,fields:)
+	if bad==CA_FULL:
+		h[0]=mark-5
+		h[1]=0
+		return CA_FULL
+	if bad!=0:
+		h[0]=mark
+		h[1]=0
+	h[point]=as_u64(bad)
+	h[as_u32(h[12])+1+as_u32(h[9])]=as_u64(point)
+	h[9]+=1
+	return 0
+
+fn col_stage_decode(edit h: Slice[u64],slot: u32,spec: Slice[u32],key,bytes: Slice[u8]) -> u32:
+	let read=col_primary_append(src: bytes,marked: false,edit h:)
+	if read!=0: return read
+	let check=col_check_record(spec:,key:,edit h:)
+	if check!=0: return check
+	let root=as_u32(h[5])
+	let pos=as_u32(h[root+2])
+	let identity=as_u32(h[root+1])
+	let same=ca_key_same(h:,a: as_u32(h[identity+1]),b: as_u32(h[pos+1]))
+	if not col_primary_valid(generation: h[root+3],stamp: h[root+4],seq: h[13]-1,same:): return CA_PROJECTION
+	if h[11]!=0:
+		let locator=col_stage_locator(edit h:,c: as_u32(h[8]),pos:)
+		if locator==0: return as_u32(h[1])
+		h[slot+1]=as_u64(locator)
+	h[slot+2]=1
+	h[slot+3]=as_u64(root)
+	return 0
+
+// The first gather is [primary,locator] for the ascending layout,
+// [primary] for projected. The second gather is old then new locators.
+@export_abi
+pub fn col_stage_value(edit h: Slice[u64],spec: Slice[u32],key: Slice[u8],present: bool,bytes: Slice[u8]) -> u32:
+	if h.len<26 or h[15]>=h[as_u32(h[14])]: return 308
+	let i=as_u32(h[15])
+	if h[23]!=0:
+		if present!=(h[15]<h[19]) or bytes.len!=0: return 308
+	else:
+		var s=i
+		if h[11]==0: s=i/2
+		let slot=as_u32(h[as_u32(h[10])+1+s])
+		if h[11]==0 and i%2==1:
+			if present!=(h[slot+2]!=0) or bytes.len!=0: return 308
+		else if present:
+			let mark=h[0]
+			let status=col_stage_decode(edit h:,slot:,spec:,key:,bytes:)
+			if status==CA_FULL:
+				h[0]=mark
+				h[1]=0
+				return status
+			if status!=0: return 308
+	h[15]+=1
+	return 0
+
+fn col_stage_apply(edit h: Slice[u64],point: u32) -> u32:
+	if h[point]!=0: return as_u32(h[point])
+	let slot=as_u32(h[point+1])
+	let tag=h[point+2]
+	let exists=h[slot+3]!=0
+	if tag==0 and exists: return 311
+	if tag==3:
+		h[slot+3]=0
+		h[slot+4]=2
+		return 0
+	if tag==2:
+		if not exists: return 312
+		let c=as_u32(h[8])
+		let root=as_u32(h[slot+3])
+		let row=as_u32(h[root])
+		let bad=ca_merge(edit h:,c:,row:,changes: as_u32(h[point+4]))
+		if bad!=0: return bad
+		h[root+4]=h[13]
+		if h[11]!=0:
+			let pos=ca_position(edit h:,c:,row:)
+			if pos==0: return as_u32(h[1])
+			let locator=ca_position_key(edit h:,c:,pos:)
+			if locator==0: return as_u32(h[1])
+			h[root+2]=as_u64(pos)
+	else:
+		h[slot+3]=h[point+3]
+	h[slot+4]=1
+	return 0
+
+fn col_stage_plan(edit h: Slice[u64]) -> u32:
+	let count=as_u32(h[9])
+	for i in 0..<count:
+		let point=as_u32(h[as_u32(h[12])+1+i])
+		let status=col_stage_apply(edit h:,point:)
+		if status!=0:
+			if status==CA_FULL: return CA_FULL
+			h[1]=0
+			h[16]=as_u64(status)
+			h[17]=as_u64(i)
+			if status<300:
+				h[18]=as_u64(status)
+				h[16]=313
+			break
+	let slots=as_u32(h[10])
+	let keys=as_u32(h[14])
+	h[keys]=0
+	h[15]=0
+	h[23]=1
+	if h[11]==0: return 0
+	let n=as_u32(h[slots])
+	for i in 0..<n:
+		let p=as_u32(h[slots+1+i])
+		if h[p+2]!=0:
+			let check=ca_push(edit h:,list: keys,item: as_u32(h[p+1]))
+	h[19]=h[keys]
+	if h[16]==0:
+		for i in 0..<n:
+			let p=as_u32(h[slots+1+i])
+			if h[p+4]!=1: continue
+			let pos=as_u32(h[as_u32(h[p+3])+2])
+			let key=col_stage_locator(edit h:,c: as_u32(h[8]),pos:)
+			if key==0: return as_u32(h[1])
+			if h[p+2]==0 or ca_cmp(h:,a: key,b: as_u32(h[p+1]))!=0:
+				h[p+5]=as_u64(key)
+				let added=ca_push(edit h:,list: keys,item: key)
+	if h[keys]!=0: return 1
+	return 0
+
+// Operation tags are delete, empty locator, primary, head.
+fn col_stage_op(edit h: Slice[u64],key,tag,value: u64) -> bool:
+	let p=ca_alloc(edit h:,n: 3)
+	if p==0: return false
+	h[p]=key
+	h[p+1]=tag
+	h[p+2]=value
+	return ca_push(edit h:,list: as_u32(h[20]),item: p)
+
+@export_abi
+pub fn col_stage_advance(edit h: Slice[u64],count: u32) -> u32:
+	if h.len<26 or h[15]!=as_u64(count) or h[15]!=h[as_u32(h[14])]: return 308
+	if h[23]==0:
+		let command=col_stage_plan(edit h:)
+		if command!=0: return command
+	if h[16]!=0: return as_u32(h[16])
+	let head=col_stage_op(edit h:,key: h[21],tag: 3,value: h[22])
+	let slots=as_u32(h[10])
+	let n=as_u32(h[slots])
+	for i in 0..<n:
+		let p=as_u32(h[slots+1+i])
+		if h[p+4]==1:
+			if h[11]==0:
+				let set=col_stage_op(edit h:,key: h[p+1],tag: 1,value: 0)
+			else if h[p+5]!=0:
+				if h[p+2]!=0:
+					let old=col_stage_op(edit h:,key: h[p+1],tag: 0,value: 0)
+				let put=col_stage_op(edit h:,key: h[p+5],tag: 1,value: 0)
+			let row=col_stage_op(edit h:,key: h[p],tag: 2,value: h[p+3])
+		else if h[p+4]==2 and h[p+2]!=0:
+			let row=col_stage_op(edit h:,key: h[p],tag: 0,value: 0)
+			let old=col_stage_op(edit h:,key: h[p+1],tag: 0,value: 0)
+	if h[1]!=0: return as_u32(h[1])
+	return 2
+
+@export_abi
+pub fn col_stage_emit(edit h: Slice[u64],i: u32,edit dst: Slice[u8]) -> u32:
+	if h.len<26 or as_u64(i)>=h[as_u32(h[20])]: return 308
+	let p=as_u32(h[as_u32(h[20])+1+i])
+	var n: u32=0
+	if h[p+1]==2:
+		var w=CaWriter(pos: 0,error: 0)
+		if not col_primary_output(h:,root: as_u32(h[p+2]),only_row: false,marked: false,edit dst:,edit w:): return w.error
+		n=w.pos
+	else if h[p+1]==3:
+		let head=as_u32(h[p+2])
+		if h[head]>as_u64(dst.len): return CA_FULL
+		n=as_u32(h[head])
+		for j in 0..<n:
+			dst[j]=ca_byte(h:,p: head,i: j)
+	let total=h[24]+6+h[as_u32(h[p])]+as_u64(n)
+	if total>SAPI_MAX_BATCH_BYTES: return 403
+	h[24]=total
+	h[5]=h[p]
+	h[6]=as_u64(n)
+	if h[p+1]==0: return 1
+	return 2
+
+// After the gather, the remaining allocations are bounded by two
+// locator encodings per point plus at most 25 operation descriptors.
+@export_abi
+pub fn col_stage_capacity(h: Slice[u64]) -> u64:
+	if h.len<26: return 0
+	if h[23]!=0 or h[11]==0: return h[0]+80
+	return h[0]+80+1200*h[9]
+
+@export_abi
+pub fn col_origin_range(id,tag: u32,reverse: bool,order,primary: Slice[u8],edit lo: Slice[u8],edit hi: Slice[u8],edit sizes: Slice[u32]) -> u32:
+	if lo.len<7 or hi.len<7 or sizes.len<2: return 0
+	sizes[0]=col_family_key(id:,family: 1,ordered: false,edit dst: lo)
+	sizes[1]=col_family_key(id:,family: 2,ordered: false,edit dst: hi)
+	var after=false
+	if tag==0:
+		if reverse: hi[6]=1
+	else if tag==3:
+		if not reverse: lo[6]=2
+	else:
+		let cmp=base_compare(a: order,b: primary)
+		after=cmp<0 or (cmp==0 and tag==2)
+		if reverse:
+			if not col_copy(edit dst: hi,at: 0,src: order): return 0
+			sizes[1]=order.len
+		else:
+			if not col_copy(edit dst: lo,at: 0,src: order): return 0
+			sizes[0]=order.len
+	if reverse:
+		if after: return 3
+		return 1
+	if after: return 2
+	return 1
+
+@export_abi
+pub fn col_origin_identity(generation,stamp,seq: u64,meta: Slice[u64],bytes: Slice[u8],edit h: Slice[u64]) -> bool:
+	if not ca_init(edit h:): return false
+	var at: FixedArray[u32,2]=fixed_new()
+	let key=col_in_values(edit h:,meta:,bytes:,edit cursor: at.as_mut_slice())
+	let saved=col_in_values(edit h:,meta:,bytes:,edit cursor: at.as_mut_slice())
+	if key==0 or saved==0 or at[0]!=meta.len or at[1]!=bytes.len: return false
+	return col_primary_valid(generation:,stamp:,seq:,same: ca_key_same(h:,a: key,b: saved))

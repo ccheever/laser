@@ -90,3 +90,36 @@ fn cd_sweep_order(roots: Arena[CdRoot], bindings, pages, failures, reads: Slice[
 			j-=1
 		edits[j]=id
 	return true
+
+// Flat root rows carry the binding's reads, optional derive, and live
+// candidate counts. Resource bindings are explicit even for scalar rows.
+@export_abi
+pub fn cd_order(table, bindings, pages, failures, reads: Slice[u32], slots, mutations: u32, edit edits: Slice[u32]) -> bool:
+	if table.len%10!=0: return false
+	var roots: Arena[CdRoot]=arena_new(0)
+	let count=table.len/10
+	for i in 0..<count:
+		let p=i*10
+		if not roots.push(CdRoot(kind: table[p], index: table[p+1], cell: table[p+2], first: table[p+3], count: table[p+4], join_first: table[p+5], join_count: table[p+6], after_alias: table[p+7]!=0, family: table[p+8]!=CD_NONE, appends: table[p+8]>table[p+9])): return false
+	return cd_sweep_order(roots:, bindings:, pages:, failures:, reads:, slots:, mutations:, edit edits:)
+
+// Each candidate carries lengths then the actual join cells. Local
+// slots cannot have a root producer and must never trigger a callback.
+@export_abi
+pub fn cd_need_roots(candidates: Slice[u64], slots: u64) -> bool:
+	facets fuel
+	var adding: u32=0
+	var joined=false
+	var p: u32=0
+	while p<candidates.len:
+		if candidates.len-p<3: return false
+		let grows=candidates[p]>candidates[p+1]
+		let n=candidates[p+2]
+		p+=3
+		if n>as_u64(candidates.len-p): return false
+		if grows:
+			adding+=1
+			for j in 0..<as_u32(n):
+				if candidates[p+j]>=slots: joined=true
+		p+=as_u32(n)
+	return adding>=2 and joined

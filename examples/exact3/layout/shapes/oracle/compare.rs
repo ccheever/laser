@@ -23,19 +23,49 @@ impl Batch {
 }
 #[derive(Default)]
 struct Replay {
+    changed: usize,
+    max_delta: u32,
+    edge_changes: usize,
     count: usize,
     retries: usize,
     file: Option<BufWriter<std::fs::File>>,
 }
 thread_local! {static LOG: RefCell<Replay>=RefCell::new(Replay::default());}
 
+mod platform;
+fn platform_counts() {
+    LOG.with_borrow(|log| {
+        println!(
+            "platform {} bands, {} different, {} max raw units, {} different edges",
+            log.count, log.changed, log.max_delta, log.edge_changes
+        )
+    });
+}
 fn same(w: i32, t: i32, b: i32, shapes: &[PlacedShape]) {
     let batch = Batch::encode(shapes);
     let expected = exact_layout_shapes::free_inline_segments(unit(w), unit(t), unit(b), shapes);
+    let native: Vec<_> = shapes.iter().map(platform::convert).collect();
+    let actual = platform_shapes::free_inline_segments(unit(w), unit(t), unit(b), &native);
+    if actual != expected {
+        LOG.with_borrow_mut(|log| {
+            log.changed += 1;
+            for ((a, b), (c, d)) in actual.iter().zip(&expected) {
+                log.max_delta = log
+                    .max_delta
+                    .max(a.raw().abs_diff(c.raw()))
+                    .max(b.raw().abs_diff(d.raw()));
+            }
+        });
+    }
     let mut edges = [0; 2];
     for (i, y) in [t, b].into_iter().enumerate() {
         edges[i] =
             exact_layout_shapes::next_band_y(unit(y), shapes).map_or(i32::MIN, LayoutUnit::raw);
+        let host_edge =
+            platform_shapes::next_band_y(unit(y), &native).map_or(i32::MIN, LayoutUnit::raw);
+        if host_edge != edges[i] {
+            LOG.with_borrow_mut(|log| log.edge_changes += 1);
+        }
         #[cfg(not(harvest))]
         assert_eq!(batch.next(y), edges[i] as i64, "y={y} {shapes:?}");
     }
@@ -140,6 +170,14 @@ fn audit_cases() {
             s
         });
         same(640, 0, 64, &shapes);
+    }
+    // Horizontal edges just below, on and above the slab midpoint.
+    for y in [49, 50, 51] {
+        let points = [100, 300, 200]
+            .map(|x| LayoutPoint { x: unit(x), y: unit(y) })
+            .to_vec();
+        let s = PlacedShape::new(ShapeOutside::Polygon { points, even_odd: true });
+        same(1000, 0, 100, &[s]);
     }
 }
 fn boundaries() {
@@ -353,12 +391,18 @@ fn generated_bands() {
 
 mod bench;
 #[cfg(not(harvest))]
+mod hypot_check;
+#[cfg(not(harvest))]
 mod pyth;
 fn main() {
     #[cfg(not(harvest))]
     if let Some(mode) = std::env::args().nth(1) {
-        if mode == "pyth" {
-            return pyth::run();
+        if mode == "pyth" || mode == "near" {
+            pyth::run(mode == "near");
+            return platform_counts();
+        }
+        if mode == "math" {
+            return hypot_check::run();
         }
         return bench::measure(&mode);
     }
@@ -376,6 +420,7 @@ fn main() {
     spill_partial_rows_and_limits();
     coincident_crossings_and_chunked_vertices();
     generated_bands();
+    platform_counts();
     LOG.with_borrow_mut(|log| {
         log.file.take().unwrap().flush().unwrap();
         println!(

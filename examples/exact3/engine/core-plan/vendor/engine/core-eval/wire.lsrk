@@ -145,6 +145,76 @@ pub fn ce_linked_body(s: Slice[u8], edit steps: Slice[u64], edit dst: Slice[u8])
 	if not ce_put(edit dst:, edit w:, s: b"]\x0a"): return ce_failure(code: w.err, detail: 0)
 	return as_u64(w.pos)
 
+// A command and a send have multiple independently atomic operands.
+pub fn ce_operand_width(op, offset: u32) -> u32:
+	let n=ce_instruction_width(op)
+	if n==CE_BAD or offset>=n: return 0
+	if n==6 or n==10:
+		if n-offset>2: return 4
+		return 2
+	return n
+
 pub fn ce_instruction_width(op: u32) -> u32:
 	if op>=CE_WIDTH.len: return CE_BAD
 	return as_u32(CE_WIDTH[op])
+
+// Private pseudo-ops 61 and 62 represent external Step.run and a projected
+// length read. High bits of the dispatch word hold outer-frame markers.
+pub fn ce_projected_length(slot, index: u32, edit step: Slice[u64]) -> bool:
+	if step.len!=2: return false
+	step[0]=(step[0]&0xffffffff00000000)|62
+	step[1]=(as_u64(slot)<<32)|as_u64(index)
+	return true
+
+// Match the pinned slice binary search. Repeated PCs select the last
+// matching marker, and step PCs can arrive in any order.
+pub fn ce_marker_index(markers: Slice[u32], pc: u32) -> u32:
+	facets fuel
+	var n=markers.len
+	if n==0: return CE_BAD
+	var base: u32=0
+	while n>1:
+		let half=n/2
+		let mid=base+half
+		if markers[mid]<=pc: base=mid
+		n-=half
+	if markers[base]!=pc: return CE_BAD
+	return base
+
+// The high 15-bit field holds index+1. Its final code is an escape
+// for a full-width lookup by the original PC at the suspension.
+fn ce_marker_bits(index: u32) -> u64:
+	if index>=32766: return 0x7fff0000
+	return as_u64(index+1)<<16
+
+pub fn ce_mark_steps(edit steps: Slice[u64], wire: Slice[u8], markers: Slice[u32]) -> u32:
+	let n=steps.len/2
+	for i in 0..<n:
+		let head=steps[i*2]
+		let pc=as_u32(head>>32)
+		let next=ce_marker_index(markers:, pc:)
+		if next==CE_BAD: continue
+		var mark=ce_marker_bits(next)
+		if wire.len>=2 and pc<wire.len-1 and wire[pc+1]==37: mark=mark|0x80000000
+		steps[i*2]=head|mark
+	return 0
+
+pub fn ce_handler_word(head: u32, operand: u64) -> u32:
+	if head==21 and operand!=0: return 22
+	return head
+
+// Handler selection is dynamic even when the caller supplies an enum
+// directly rather than a bytecode stream.
+pub fn ce_handler(id: u32, call: bool) -> u32:
+	if call:
+		if ce_roster(id)==CE_BAD: return CE_BAD
+		return 33|(id<<8)
+	if id==33 or ce_instruction_width(id)==CE_BAD: return CE_BAD
+	return id
+
+// Check the full host value before constructing any portable word.
+// An oversized index takes precedence over a missing table entry.
+pub fn ce_access(value, count: u64) -> u32:
+	if value>4294967295: return CE_SPACE
+	if value>=count: return CE_BAD
+	return 0

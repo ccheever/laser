@@ -2,19 +2,23 @@
 use alloc::vec::Vec;
 use exact_plan::{Plan, TypesId, Value};
 
+pub fn extent(n: usize) -> Option<u32> {
+    u32::try_from(n).ok()
+}
 fn word(d: &mut Vec<u8>, v: u32) {
     d.extend(v.to_le_bytes())
 }
 fn blob(d: &mut Vec<u8>, s: &str) {
-    word(d, s.len().try_into().unwrap());
+    word(d, extent(s.len()).expect("K transport length"));
     d.extend(s.as_bytes());
 }
 fn children(d: &mut Vec<u8>, x: &[Value], tag: u32) {
+    let n = extent(x.len()).expect("K transport length");
     for v in x {
         append(d, v);
     }
     word(d, tag);
-    word(d, x.len().try_into().unwrap());
+    word(d, n);
 }
 fn append(d: &mut Vec<u8>, v: &Value) {
     match v {
@@ -49,8 +53,14 @@ pub fn input(v: &Value) -> Vec<u8> {
 }
 pub fn schema(plan: &Plan) -> Vec<u8> {
     let mut d = Vec::new();
-    word(&mut d, plan.types.len().try_into().unwrap());
-    word(&mut d, plan.fields.len().try_into().unwrap());
+    word(
+        &mut d,
+        extent(plan.types.len()).expect("K transport length"),
+    );
+    word(
+        &mut d,
+        extent(plan.fields.len()).expect("K transport length"),
+    );
     for (i, t) in plan.types.iter().enumerate() {
         d.push(t.kind as u8);
         word(&mut d, t.elem.map_or(u32::MAX, |e| e.0));
@@ -58,7 +68,8 @@ pub fn schema(plan: &Plan) -> Vec<u8> {
         word(&mut d, t.fields.len);
         word(
             &mut d,
-            plan.list_maximum(TypesId(i as u32)).map_or(0, |n| n.get()),
+            plan.list_maximum(TypesId(i.try_into().unwrap()))
+                .map_or(0, |n| n.get()),
         );
         blob(&mut d, plan.str(t.name));
     }
@@ -67,4 +78,9 @@ pub fn schema(plan: &Plan) -> Vec<u8> {
         blob(&mut d, plan.str(f.name));
     }
     d
+}
+pub fn items(values: &[Value]) -> Vec<u8> {
+    let mut bytes = Vec::new();
+    children(&mut bytes, values, 6);
+    bytes
 }

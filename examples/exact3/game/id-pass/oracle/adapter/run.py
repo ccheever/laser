@@ -2,30 +2,60 @@
 import json,os,re,shutil,subprocess
 from pathlib import Path
 here=Path.cwd()
-lane=Path(os.environ['LANE_ROOT'])
+rust=Path(os.environ['RUST_TREE'])
 s=Path(os.environ['S'])
 root=s/'overlay'
 game=root/'game'
 name=here.name
-pkg,dependent={'id-pass':('id-pass','playtest'),'kinematic':('physics-kinematic','tiles'),'player':('audio-player','web-sounding')}[name]
+pkg,dependent=('id-pass', 'playtest')
 def run(*args,cwd=here):
-    r=subprocess.run(args,cwd=cwd,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+    r=subprocess.run(args,cwd=cwd,text=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
     if r.returncode:
-        print(r.stdout[-5000:])
+        print((r.stdout+r.stderr)[-5000:])
         raise SystemExit(r.returncode)
-    return r.stdout
+    return r.stdout+r.stderr
 if not (game/'Cargo.lock').is_file():
     root.mkdir(exist_ok=True)
     for part in ['apple','android','gpu','game']:
-        run('cp','-cR',lane/'rust'/part,root)
-base=lane/'rust/game'/name
+        shutil.copytree(rust/part,root/part,dirs_exist_ok=True)
+base=rust/'game'/name
 target=game/name
+for f in (base/'tests').rglob('*.rs'):
+    assert f.read_bytes()==(target/f.relative_to(base)).read_bytes(), f
 # Generated unsafe imports live in a separate binding crate. The consumers
 # keep forbid(unsafe_code). Only this local path edge changes in the lock.
 ffi=target/'bindings'
 ffi.mkdir(exist_ok=True)
-(ffi/'Cargo.toml').write_text('[package]\nname="laser-k"\nversion="0.0.0"\nedition="2021"\n[lib]\npath="port.rs"\n')
+(ffi/'Cargo.toml').write_text('[package]\nname="laser-k"\nversion="0.0.0"\nedition="2021"\n[lib]\npath="lib.rs"\n')
 shutil.copy(s/'abi/port.rs',ffi)
+# Trace the first successful call to each entry on each test thread.
+# The observer uses only static thread-local flags in the realtime path.
+wrapper="""mod port;
+pub use port::*;
+#[inline] fn trace(body: &str) {
+    if let Some(name)=std::thread::current().name() {
+        eprintln!("K_CALL[{name}][{body}]");
+    }
+}
+"""
+faults={'idp_encode_id': 'v^1', 'idp_build_id_readback_frame': 'v-1'}
+for fn,args,ret in re.findall(r'^pub fn (\w+)\(([^)]*)\) -> (Result<[^\n]+>) \{', (ffi/'port.rs').read_text(),re.M):
+    if not fn.startswith(('idp_','kin_','ply_','game_music_')): continue
+    names=','.join(a.split(':')[0].strip() for a in args.split(',') if a)
+    poison=''
+    if fn in faults:
+        poison=f'if std::env::var_os("FAULT_{fn}").is_some(){{eprintln!("K_FAULT[{fn}]");return r.map(|v|{faults[fn]});}}'
+    wrapper+=f"""pub fn {fn}({args})->{ret}{{
+    let r=port::{fn}({names});
+    if r.is_ok() {{
+        std::thread_local! {{static SEEN:std::cell::Cell<bool>=const {{std::cell::Cell::new(false)}};}}
+        if !SEEN.with(|flag|flag.replace(true)) {{ trace("{fn}"); }}
+        {poison}
+    }}
+    r
+}}
+"""
+(ffi/'lib.rs').write_text(wrapper)
 run('ar','rcs',ffi/'liblaser_port.a',s/'port.o')
 (ffi/'build.rs').write_text('fn main(){println!("cargo:rerun-if-changed=liblaser_port.a");println!("cargo:rustc-link-search=native={}",env!("CARGO_MANIFEST_DIR"));println!("cargo:rustc-link-lib=static=laser_port");}')
 (target/'Cargo.toml').write_text((base/'Cargo.toml').read_text().replace('[dependencies]','[dependencies]\nlaser-k = {path="bindings"}'))
@@ -45,14 +75,104 @@ def patch(file,changes):
     for needle,body in changes.items():
         text=replace(text,needle,body)
     (target/'src'/file).write_text(text)
+# Never inherit an earlier run's patched body when a patch is omitted.
+shutil.copytree(base/'src',target/'src',dirs_exist_ok=True)
 exec(Path('oracle/adapter/patch.py').read_text())
+(target/'tests/audit_controls.rs').unlink(missing_ok=True)
 results={}
 for package in [pkg,dependent]:
     cmd=['cargo','test','--offline','--locked','-p','exact-game-'+package]
     if package=='audio-player':cmd+=['--features','music']
+    # Avoid interleaving a trace with another test's panic hook.
+    cmd+=['--','--nocapture','--test-threads=1']
     result=run(*cmd,cwd=game)
     (s/(package+'.log')).write_text(result)
     counts=re.findall(r'test result: ok\. (\d+) passed; 0 failed; (\d+) ignored',result)
     assert counts and sum(int(a) for a,b in counts)
-    results[package]=dict(command=' '.join(cmd),passed=sum(int(a) for a,b in counts),ignored=sum(int(b) for a,b in counts))
+    calls={}
+    for thread,body in re.findall(r'K_CALL\[([^\]]+)\]\[(\w+)\]',result):
+        calls.setdefault(thread,set()).add(body)
+    visited=sorted(t for t,fns in calls.items() if any(f.startswith(('idp_','kin_','ply_','game_music_')) for f in fns))
+    assert visited,(package,'no K calls observed')
+    bodies=sorted(set.union(*calls.values()))
+    if package==pkg:
+        primary=calls
+        completed=set(re.findall(r'^test ([^ ]+)(?: - should panic)? \.\.\. ok$',result,re.M))
+        assert completed
+    results[package]=dict(k_bodies=bodies,k_threads=visited,command=' '.join(cmd),passed=sum(int(a) for a,b in counts),ignored=sum(int(b) for a,b in counts))
+# Match the public test inventory to the trace, including submodules.
+tests={}
+for f in sorted((base/'tests').rglob('*.rs')):
+    cases=re.findall(r'#\[test\]\s*(?:#\[[^\n]+\]\s*)*fn (\w+)',f.read_text())
+    names=completed.intersection(results[pkg]['k_threads'])
+    if cases:
+        tests[str(f.relative_to(base))]=dict(cases=len(cases),unobserved=[c for c in cases if not any(n.split('::')[-1]==c for n in names)])
+# The sole permitted absence must reproduce independently on this host.
+gpu='wgpu_end_to_end_rgba8_id_readback_roundtrip'
+row=tests['tests/id_pass.rs']
+geometry='seeded_invalid_geometry_refused_and_gpu_frame_validates_cleanly'
+results['not_run']=[]
+results['not_run_sections']=[]
+if gpu in row['unobserved']:
+    example=target/'examples/device_probe.rs'
+    example.parent.mkdir(exist_ok=True)
+    shutil.copy('oracle/adapter/device_probe.rs',example)
+    try:
+        cmd=['cargo','run','--offline','--locked','-p','exact-game-id-pass','--example','device_probe']
+        probe=run(*cmd,cwd=game)
+        assert 'DEVICE_UNAVAILABLE' in probe.splitlines(), (gpu,'returned without K on a host with a device')
+    finally:
+        example.unlink()
+    row['unobserved'].remove(gpu)
+    row['not_run']=[gpu]
+    results['not_run'].append(dict(test=gpu,reason='WgpuDevice::new failed',probe=' '.join(cmd)))
+    # A second test validates the CPU frame before attempting the device.
+    # Preserve every required call up to that exact boundary.
+    if 'idp_readback' not in primary.get(geometry,set()):
+        results['not_run_sections'].append(dict(test=geometry,section='GPU readback after CPU validation'))
+results[pkg]['observed']=results[pkg]['passed']-len(results['not_run'])
+assert not any(row['unobserved'] for row in tests.values()), tests
+results['test_files']=tests
+# A check on the result, independent of the presence of a trace.
+# Run the same Rust assertion first normally and then with ONE actual
+# returned K value corrupted. A build or unrelated failure cannot count.
+def challenge(entry, binary, case):
+    cmd=['cargo','test','--offline','--locked','-p','exact-game-'+pkg]
+    if pkg=='audio-player': cmd+=['--features','music']
+    cmd+=['--test',binary,'--',case,'--exact','--nocapture']
+    positive=run(*cmd,cwd=game)
+    assert f'K_CALL[{case}][{entry}]' in positive and '1 passed' in positive,(entry,positive[-1200:])
+    neg=subprocess.run(cmd,cwd=game,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,
+                       env={**os.environ,'FAULT_'+entry:'1'})
+    assert neg.returncode and f'K_FAULT[{entry}]' in neg.stdout and '1 failed' in neg.stdout,(entry,neg.stdout[-1200:])
+    results.setdefault('result_controls',{})[entry]=dict(command=' '.join(cmd),exit=neg.returncode)
+vectors=Path('oracle/vectors.txt').read_text()
+control=target/'tests/audit_controls.rs'
+code=Path('oracle/adapter/controls.rs').read_text()
+frame=re.search(r'idp_frame_order\(draws: b"[^"]+", expected: (b"[^"]+")',vectors)[1]
+code+='const EXPECTED_FRAME:&[u8]='+frame+';'
+challenge('idp_encode_id','id_pass','id_encoding_picking_and_coverage')
+control.write_text(code)
+try:
+    challenge('idp_build_id_readback_frame','audit_controls','cpu_frame')
+finally:
+    control.unlink()
+# The committed contract is per test, not a union across the suite.
+observed={t:sorted(primary[t]) for t in sorted(completed.intersection(primary))}
+(s/'calls.json').write_text(json.dumps(observed,indent=2)+'\n')
+needed=json.loads(Path('oracle/adapter/calls.json').read_text())
+skips={r['test'] for r in results.get('not_run',[])}
+if results['not_run_sections']:
+    tail={'idp_index','idp_index_credit','idp_pick','idp_readback','idp_reply_error',
+          'idp_result','idp_size','idp_size_error','idp_table_add','idp_table_credit',
+          'idp_table_new','idp_table_reserve'}
+    assert tail<=set(needed[geometry])
+    needed[geometry]=sorted(set(needed[geometry])-tail)
+    assert 'idp_scene_wire' in needed[geometry] and 'idp_validate' in needed[geometry]
+for case,entries in needed.items():
+    if case in skips: continue
+    missing=set(entries)-set(observed.get(case,[]))
+    assert not missing,(case,'missing K entries',sorted(missing))
+assert set(observed)==set(needed)-skips, set(observed)^set(needed)
+results['required_calls']=sum(len(v) for t,v in needed.items() if t not in skips)
 print(json.dumps(results))

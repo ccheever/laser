@@ -74,21 +74,9 @@ fn test_vector_retry() -> bool:
 		if output[i]!=input[i]: return false
 	return true
 
-fn vector_contains(src,word: Slice[u8]) -> bool:
-	facets no_gc, fuel
-	if word.len>src.len: return false
-	let n=src.len-word.len+1
-	for i in 0..<n:
-		if src.eq_at(i,word): return true
-	return false
-
 @export_abi
-fn vector_swift_guards(src: Slice[u8]) -> bool:
+fn test_vector_swift_missing_guard() -> bool:
 	facets no_gc, fuel
-	if not vector_utf8(src): return false
-	if not vector_contains(src:,word: b"nonFinite"): return false
-	if not vector_contains(src:,word: b"invalidParent"): return false
-	if not vector_contains(src:,word: b"invalidRow"): return false
-	if not vector_contains(src:,word: b"budgetExceeded"): return false
-	if not vector_contains(src:,word: b"minDashPeriod"): return false
-	return vector_contains(src:,word: b"maxComputedDashes")
+	let full=b"nonFinite invalidParent invalidRow budgetExceeded minDashPeriod maxComputedDashes"
+	let bad=b"nonFinite invalidParent invalidRow budgetExceeded minDashPeriod maxComputedDashXs"
+	return vector_swift_guards(full) and not vector_swift_guards(bad)

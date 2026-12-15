@@ -10,8 +10,15 @@ d=target/('port-'+p)
 d.mkdir(parents=True,exist_ok=True)
 laser=os.environ['LASER']
 bench=sys.argv[1:]==['bench']
-report=dict(host=platform.platform(),compiler=os.environ.get('K_PIN','dc92ac9bdf9c69cb80b57c2959c232341494323a'),
-    rust=os.environ.get('EXACT3_PIN','fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f'),rungs={str(i):dict(commands=[]) for i in range(1,4)})
+def identify(*args):
+    return subprocess.check_output(args, text=True).strip()
+
+compiler_root=Path(laser).resolve().parent
+report=dict(host=platform.platform(),
+    compiler=identify('git','-C',str(compiler_root),'rev-parse','HEAD'),
+    compiler_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),
+    rust=os.environ['EXACT3_PIN'],rustc=identify('rustc','--version'),
+    cargo=identify('cargo','--version'),rungs={str(i):dict(commands=[]) for i in range(1,4)})
 one,two,three=report['rungs'].values()
 def save():
     if not bench:(root/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')
@@ -96,13 +103,20 @@ run(two,'node',root/'oracle/wasm.js',prefix)
 two['wasm']=n
 save()
 run(two,'python3',root/'oracle/replay.py',prefix)
+private=root/'oracle/private.lsrk'
+test_count=n+src.count('pub fn test_')
+if private.exists():
+    with (d/'vectors.lsrk').open('a') as out:
+        out.write('\n'+private.read_text().expandtabs(2))
+    test_count+=private.read_text().count('pub fn test_')
 msg=run(two,laser,'test','vectors.lsrk','--target=native64',log='test.log').stdout
-assert f'{n+src.count("pub fn test_")}/{n+src.count("pub fn test_")} passed' in msg
+assert f'{test_count}/{test_count} passed' in msg
 two['three_arm_vectors']=n
 two['tests']=msg.strip()
 save()
 msg=run(two,'python3',root/'oracle/replay.py',prefix,root/'oracle/seeds.json',log='mutations.log').stdout
 two['native']=n
+two['workspace_probes']=n*10
 two['mutations']=msg.splitlines()[1:]
 assert len(two['mutations'])==len(json.loads((root/'oracle/seeds.json').read_text()))
 save()
@@ -111,6 +125,8 @@ for variant in ['adapter','stock']:
     before,_,after=r.stdout.partition('cargo test --no-fail-fast -p exact-session-verify')
     result=stats(after)
     if variant=='adapter':three['crate']=stats(before)
+    if variant=='adapter' and 'public vectors via Rust adapter' in before:
+        three['public_vectors']=int(re.search(r'(\d+) public vectors via Rust adapter',before).group(1))
     three[variant]=result
     three[variant]['cargo_commands']=re.findall('^cargo .+$',r.stdout,re.M)
     if r.returncode:

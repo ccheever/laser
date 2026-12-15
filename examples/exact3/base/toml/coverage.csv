@@ -1,43 +1,44 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-toml::from_str,,api,untouched,0,,
-toml::to_string,,api,untouched,0,,
-toml::toml!,,api,untouched,0,,
-toml::Table::from_str,,api,untouched,0,,
-toml::Table::get,,api,untouched,0,,
-toml::Table::contains_key,,api,untouched,0,,
-toml::Table::keys,,api,untouched,0,,
-toml::Table::values,,api,untouched,0,,
-toml::Table::iter,,api,untouched,0,,
-toml::Table::into_iter,,api,untouched,0,,
-toml::Table::len,,api,untouched,0,,
-toml::Table::is_empty,,api,untouched,0,,
-toml::Table::new,,api,untouched,0,,
-toml::Table::from_iter,,api,untouched,0,,
-toml::Table::insert,,api,untouched,0,,
-toml::Table::remove,,api,untouched,0,,
-toml::Table::get_mut,,api,untouched,0,,
-toml::Table::iter_mut,,api,untouched,0,,
-toml::Table::entry,,api,untouched,0,,
-toml::Value::from_str,,api,untouched,0,,
-toml::Value::get,,api,untouched,0,,
-toml::Value::index,,api,untouched,0,,
-toml::Value::as_integer,,api,untouched,0,,
-toml::Value::as_bool,,api,untouched,0,,
-toml::Value::as_array,,api,untouched,0,,
-toml::Value::as_str,,api,untouched,0,,
-toml::Value::as_table,,api,untouched,0,,
-toml::Value::is_table,,api,untouched,0,,
-toml::Value::is_array,,api,untouched,0,,
-toml::Value::try_into,,api,untouched,0,,
-toml::Value::try_from,,api,untouched,0,,
-toml::Value::get_mut,,api,untouched,0,,
-toml::Value::as_table_mut,,api,untouched,0,,
-toml::Value::as_array_mut,,api,untouched,0,,
-toml::Value::index_mut,,api,untouched,0,,
-toml::Value::fmt,,api,untouched,0,,
-toml::Spanned::span,,api,untouched,0,,
-toml::Spanned::get_ref,,api,untouched,0,,
-toml::Spanned::into_inner,,api,untouched,0,,
-toml::de::Error::span,,api,untouched,0,,
-toml::de::Error::fmt,,api,untouched,0,,
-src/de/error.rs::test_translate_position,64,test,untouched,0,,
+toml::from_str,,api,partial,3,reader.lsrk diagnostic.lsrk projection.lsrk,K parses and validates the documented shapes. Rust reboxes and owns additional serde types such as engine/slice Slice
+toml::to_string,,api,partial,2,render.lsrk encode.lsrk,K renders Value and Table trees and ordered scalar records including SDK Ledger. Rust supplies other Serialize field mappings
+toml::toml!,,api,partial,2,reader.lsrk encode.lsrk,K expands string slots and builds the Apple manifest. Rust compiler still evaluates arbitrary expressions and macro tokens
+toml::Table::from_str,,api,complete,3,reader.lsrk diagnostic.lsrk,K table and errors. Rust adapter reboxes owned values for integration
+toml::Table::index,,api,complete,2,reader.lsrk map.lsrk,K resolves the handle and returns the Rust indexing panic text on miss. Caller controls raising
+toml::Table::get,,api,complete,2,reader.lsrk map.lsrk,K returns the key or array element handle or zero for absence. Caller retains the loan. No Rust algorithm
+toml::Table::contains_key,,api,complete,2,reader.lsrk map.lsrk,K returns the key or array element handle or zero for absence. Caller retains the loan. No Rust algorithm
+toml::Table::keys,,api,complete,2,reader.lsrk map.lsrk,K sorted links and typed view handles. Caller owns buffer and loans. No Rust algorithm
+toml::Table::values,,api,complete,2,reader.lsrk map.lsrk,K sorted links and typed view handles. Caller owns buffer and loans. No Rust algorithm
+toml::Table::iter,,api,complete,2,reader.lsrk map.lsrk,K sorted links and typed view handles. Caller owns buffer and loans. No Rust algorithm
+toml::Table::into_iter,,api,complete,2,reader.lsrk map.lsrk,K sorted links and typed view handles. Caller owns buffer and loans. No Rust algorithm
+toml::Table::len,,api,complete,2,reader.lsrk map.lsrk,K maintains word 8 on insert and removal. Zero means empty. No Rust work
+toml::Table::is_empty,,api,complete,2,reader.lsrk map.lsrk,K maintains word 8 on insert and removal. Zero means empty. No Rust work
+toml::Table::new,,api,complete,2,reader.lsrk map.lsrk,K owns insertion and removal. Caller supplies values and predicate decisions. No Rust algorithm
+toml::Table::from_iter,,api,complete,2,reader.lsrk map.lsrk,K owns insertion and removal. Caller supplies values and predicate decisions. No Rust algorithm
+toml::Table::retain,,api,complete,2,reader.lsrk map.lsrk,K owns insertion and removal. Caller supplies values and predicate decisions. No Rust algorithm
+toml::Table::index_mut,,api,complete,2,reader.lsrk map.lsrk,K resolves the handle and returns the Rust indexing panic text on miss. Caller controls raising
+toml::Table::insert,,api,complete,2,reader.lsrk map.lsrk,K owns insertion and removal. Caller supplies values and predicate decisions. No Rust algorithm
+toml::Table::remove,,api,complete,2,reader.lsrk map.lsrk,K owns insertion and removal. Caller supplies values and predicate decisions. No Rust algorithm
+toml::Table::get_mut,,api,complete,2,reader.lsrk map.lsrk,K returns the key or array element handle or zero for absence. Caller retains the loan. No Rust algorithm
+toml::Table::iter_mut,,api,complete,2,reader.lsrk map.lsrk,K sorted links and typed view handles. Caller owns buffer and loans. No Rust algorithm
+toml::Value::get,,api,complete,2,reader.lsrk map.lsrk,K returns the key or array element handle or zero for absence. Caller retains the loan. No Rust algorithm
+toml::Value::index,,api,complete,2,reader.lsrk map.lsrk,K resolves the handle and returns the Rust indexing panic text on miss. Caller controls raising
+toml::Value::as_integer,,api,complete,2,reader.lsrk map.lsrk,K view checks the normalized kind and projects the payload. Caller retains the loan. No Rust algorithm
+toml::Value::as_bool,,api,complete,2,reader.lsrk map.lsrk,K view checks the normalized kind and projects the payload. Caller retains the loan. No Rust algorithm
+toml::Value::as_array,,api,complete,2,reader.lsrk map.lsrk,K view checks the normalized kind and projects the payload. Caller retains the loan. No Rust algorithm
+toml::Value::as_str,,api,complete,2,reader.lsrk map.lsrk,K view checks the normalized kind and projects the payload. Caller retains the loan. No Rust algorithm
+toml::Value::as_table,,api,complete,2,reader.lsrk map.lsrk,K view checks the normalized kind and projects the payload. Caller retains the loan. No Rust algorithm
+toml::Value::is_table,,api,complete,2,reader.lsrk map.lsrk,K view checks the normalized kind and projects the payload. Caller retains the loan. No Rust algorithm
+toml::Value::is_array,,api,complete,2,reader.lsrk map.lsrk,K view checks the normalized kind and projects the payload. Caller retains the loan. No Rust algorithm
+toml::Value::try_into,,api,partial,2,projection.lsrk,K converts piece growth and filtered ownership Units including errors. Other serde targets still use Rust
+toml::Value::from,,api,complete,2,reader.lsrk map.lsrk,K builds strings or arrays from supplied bytes and values. No Rust work
+toml::Value::try_from,,api,complete,2,reader.lsrk map.lsrk,K validates path bytes and writes UTF-8 refusal text. Rust lends the OS path bytes
+toml::Value::get_mut,,api,complete,2,reader.lsrk map.lsrk,K returns the key or array element handle or zero for absence. Caller retains the loan. No Rust algorithm
+toml::Value::as_table_mut,,api,complete,2,reader.lsrk map.lsrk,K view checks the normalized kind and projects the payload. Caller retains the loan. No Rust algorithm
+toml::Value::as_array_mut,,api,complete,2,reader.lsrk map.lsrk,K view checks the normalized kind and projects the payload. Caller retains the loan. No Rust algorithm
+toml::Value::index_mut,,api,complete,2,reader.lsrk map.lsrk,K resolves the handle and returns the Rust indexing panic text on miss. Caller controls raising
+toml::Value::fmt,,api,complete,2,render.lsrk,K inline rendering. No Rust work
+toml::Spanned::span,,api,complete,2,reader.lsrk map.lsrk,K view normalizes root span and supplies source windows. Rust reboxes in integration
+toml::Spanned::get_ref,,api,complete,2,reader.lsrk map.lsrk,K view normalizes root span and supplies source windows. Rust reboxes in integration
+toml::de::Error::span,,api,partial,3,reader.lsrk diagnostic.lsrk projection.lsrk,K returns document and supported typed ranges. Rust supplies spans for other serde target types
+toml::de::Error::fmt,,api,partial,3,position.lsrk diagnostic.lsrk projection.lsrk,K renders document and supported typed errors. Rust formats adapter errors and additional serde visitors
+src/de/error.rs::test_translate_position,67,test,replayed,3,position.lsrk,K position helper replays every case. Rust supplies the test harness

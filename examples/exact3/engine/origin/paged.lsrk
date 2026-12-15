@@ -1,0 +1,90 @@
+// The page cap takes precedence over a repeated cursor.
+@export_abi
+pub fn eo_next(number, limit: u32, more, repeated: bool) -> u32:
+	if more:
+		if number>=limit: return 1
+		if repeated: return 2
+	return 0
+
+// Page state: number, requests, commits, answered, high water, outstanding,
+// closed, has load, load id, has staged cursor, committing, pending ack, id.
+// A refusal ends a commit only when the consuming door calls settle.
+@export_abi
+pub fn eo_page(edit state: Slice[u64], event: u32, value: u64, number: u32, final_page: bool) -> u32:
+	if state.len<13: return 0
+	if event==1:
+		for j in 0..<13: state[j]=0
+		state[0]=1
+		state[1]=1
+		state[4]=1
+		state[5]=1
+		return 1
+	if event==2:
+		state[6]=1
+		state[9]=0
+		return 1
+	if event==3:
+		if state[5]!=0: state[5]-=1
+		return 1
+	if event==4:
+		state[9]=1
+		return 1
+	if event==5:
+		state[2]+=1
+		state[5]+=1
+		if state[5]>state[4]: state[4]=state[5]
+		state[10]=state[0]
+		return 1+as_u32(state[9]==0)
+	if event==6 or event==7:
+		state[11]=as_u64(as_u32(event==6))
+		state[12]=value
+		if state[10]==0: return 0
+		if event==7: return 6
+		if state[6]!=0: return 2
+		if state[10]!=as_u64(number) or (state[7]!=0 and state[8]!=value) or final_page!=(state[9]==0): return 3
+		if value==1: return 1
+		if final_page: return 4
+		return 5
+	if event==8:
+		let ask=state[11]!=0 and state[9]!=0 and state[6]==0
+		state[11]=0
+		state[3]+=1
+		if state[5]!=0: state[5]-=1
+		state[10]=0
+		state[9]=0
+		if not ask: return 1
+		state[7]=1
+		state[8]=state[12]
+		state[0]+=1
+		state[1]+=1
+		state[5]+=1
+		if state[5]>state[4]: state[4]=state[5]
+		return 2
+	return 0
+
+// Body cursors start with an empty history. Link cursors enter the
+// resolved request URL, falling back to the original spelling on error.
+@export_abi
+pub fn eo_first(body, attempted, resolved: bool) -> u32:
+	if body: return 0
+	if not attempted: return 1
+	if resolved: return 2
+	return 3
+
+// Completion of the dependency decoder. Only an anonymous row
+// failure requires re-reading the body with the ordinary decoder.
+@export_abi
+pub fn eo_page_result(failure: u32, field, ranked: bool) -> u32:
+	if failure==0: return 1+as_u32(ranked)
+	if failure==1:
+		if field: return 3
+		return 4
+	if failure==2: return 5
+	if failure==3: return 6
+	if failure==4: return 7
+	return 8
+
+// Select recovery for the three store refusals that require it.
+@export_abi
+pub fn eo_recover(port: bool, kind: u32) -> bool:
+	return port and (kind==1 or kind==2 or kind==3)

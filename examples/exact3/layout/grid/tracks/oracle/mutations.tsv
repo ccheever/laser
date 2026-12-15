@@ -1,0 +1,74 @@
+unit	return lu_narrow(raw)	return as_i32(raw)
+add.order	return gd_track_integer(a+b)	return gd_track_integer(a-b)
+add.round	if odd: top=top+1	if not odd: top=top+1
+share.floor	den: as_i64(denominator.lo), mode: LU_FLOOR	den: as_i64(denominator.lo), mode: LU_TRUNC
+share.high	w.hi*%t	w.hi*%0
+expand.frozen	if raw<as_i64(base): return base	if raw<=as_i64(base): return base
+expand.epsilon	f32_from_bits(0x34000000)	f32_from_bits(0)
+select.offset	if index>=0: offset=index-as_i64(count)	if index>=0: offset=index
+select.negative	if r<0: return as_u64(r+n)	if r<0: return 0
+select.explicit	if present: return GD_NATIVE_EXPLICIT	if present: return GD_NATIVE_ABSENT
+track.nan	if bits>0x7f800000: r.diagnostic=LU_NAN_INPUT	if bits>=0x7f800000: r.diagnostic=LU_NAN_INPUT
+track.minimum	if f<0.00000095367431640625: f=0.00000095367431640625	if f<0.00000095367431640625: f=0.0
+track.maximum	if f>1048576.0: f=1048576.0	if f>1048576.0: f=1.0
+track.flex	if f<=0.0: f=0.0	if f<=0.0: f=1.0
+track.cyclic	if not basis.present and (a.reads or b.reads)	if basis.present and (a.reads or b.reads)
+track.limit	t.limit=gd_track_max(a: t.base, b: high.raw)	t.limit=high.raw
+track.minlength	raw=gd_track_min(a: raw, b: b.raw)	raw=gd_track_max(a: raw, b: b.raw)
+track.second	r.diagnostic=b.diagnostic	r.diagnostic=0
+track.basis	or v.tag==LA_LENGTH_VALUE_AUTHORED_PERCENT	or v.tag==LA_LENGTH_VALUE_PX
+track.calc	count: calc.len/7, compare: comparisons	count: calc.len/7, compare: not comparisons
+track.comparison	if tag==3:	if tag==8:
+track.percent	if (word&0x7fffffff)>=0x7f800000:	if (word&0x7fffffff)>0x7f800000:
+track.count	var n=t.base	var n=t.max_raw
+track.fit	if tag==LA_GRID_TRACK_SIZE_FIT_CONTENT: kind=GD_FIT	if tag==LA_GRID_TRACK_SIZE_FIT_CONTENT: kind=GD_FIXED
+stage.next	return stage+1	return stage
+stage.grows	return stage<GD_STAGE_MIN_LIMIT	return stage<=GD_STAGE_MIN_LIMIT
+stage.affected	if flexible and t.max_tag!=GD_FLEX:	if flexible and t.max_tag==GD_FLEX:
+stage.spanning	(spanning and intrinsic)	(not spanning and intrinsic)
+stage.single	if proposed>track.base: track.base=proposed	if proposed<track.base: track.base=proposed
+stage.limit	let capped=gd_track_min(a: target, b: gd_track_fit(track))	let capped=target
+stage.group	stage==GD_STAGE_MIN_LIMIT and track.has_limit==0	stage==GD_STAGE_MIN_LIMIT and track.has_limit!=0
+stage.preferred	return max_tag!=GD_FIXED	return max_tag==GD_FIXED
+value.explicit	if spanning and flexible: return c.explicit_minimum	if spanning and flexible: return c.minimum
+value.cap	if c.has_fixed_max!=0: cap=c.fixed_max	if c.has_fixed_max==0: cap=c.fixed_max
+value.auto	if not max_content or not spanning or flexible: return 0	if not max_content or not spanning: return 0
+plan.reuse	if cell.stamp!=plan.generation:	if cell.stamp==plan.generation:
+plan.maximum	maximum and value>cell.value	maximum and value<cell.value
+plan.or	maximum: false, edit cells:	maximum: true, edit cells:
+plan.order	let dirty=cells.at(pos)	let dirty=cells.at(0)
+plan.generation	plan.generation=plan.generation+%1	plan.generation=plan.generation+%2
+plan.wrap	cells[i].stamp=0	cells[i].stamp=1
+plan.limit	let old=cells.len	if len>4096: return false\n\tlet old=cells.len
+plan.refuse	if index>=cells.len or plan.generation==0: return false	if index>=cells.len or plan.generation==0: return true
+spread.refuse	if pos>=capacity or not entries.push(e):	if pos>capacity or not entries.push(e):
+spread.zero	s.space<=0 and (grows or s.phase!=GD_SPREAD_SCAN)	s.space<=0
+spread.gap	space=space-as_i64(gap)	space=space+as_i64(gap)
+spread.limit	action.visits=1	action.visits=0
+spread.seed	action.kind=1	action.kind=0
+spread.group	track_group!=s.group	track_group==s.group
+spread.other	s.targets==GD_TARGET_OTHER and not e.affected	s.targets==GD_TARGET_OTHER and e.affected
+spread.preferred	and e.affected and e.preferred	and e.affected and not e.preferred
+spread.beyond	if s.targets==GD_TARGET_BEYOND and e.affected: cap=e.beyond	if s.targets==GD_TARGET_BEYOND and e.affected: cap=0
+spread.weight	b: gd_track_bits(factors)	b: lu_wide(0)
+spread.room	e.room=e.room-increase	e.room=0
+spread.prefix	weight: s.prefix, denominator: s.weight	weight: w, denominator: s.weight
+spread.applied	s.space=s.space-s.applied	s.space=s.space-s.applied-1
+spread.finish	if s.targets==GD_TARGET_BEYOND: return true	if s.targets==GD_TARGET_PREFERRED: return true
+spread.valid	s.end>tracks.len	s.end>=tracks.len
+plan.last	for i in old..<len:	for i in old..<len-1:
+track.implicit	if at!=GD_TRACK_ABSENT: track=sizes.at(implicit.start+at)	if at!=GD_TRACK_ABSENT: track=gd_track_auto()
+track.first	if a.diagnostic!=0: return result	if a.diagnostic==0: return result
+track.clamp	gd_track_max(a: raw, b: 0)	gd_track_min(a: raw, b: 0)
+track.counter	if t.max_tag==GD_FIXED: n=gd_track_max(a: n, b: t.max_raw)	if t.max_tag==GD_FIXED: n=t.max_raw
+plan.rollback	while cells.len>old:	while cells.len<old:
+plan.allocate	if not cells.push(GdPlanCell(value: 0, stamp: 0, dirty: 0)):	if cells.push(GdPlanCell(value: 0, stamp: 0, dirty: 0)):
+track.pattern	track=sizes.at(implicit.start+at)	track=sizes.at(implicit.start)
+track.slot	if explicit.index>=sizes.len: return gd_track_bad_slot()	if explicit.index>=sizes.len: return gd_track_resolve(spec: track, lower: track, upper: track, basis:, calc:, comparisons:)
+share.overflow	if high.hi!=0 or hi<low.hi: return 1	if hi<low.hi: return 1
+share.divisor	if denominator.hi==0 and denominator.lo==0: return 2	if denominator.hi==0 and denominator.lo==0: return 1
+share.minimum	if minimum and denominator.hi== -1	if not minimum and denominator.hi== -1
+spread.drop_high	factors.hi==0 and factors.lo<GD_ONE_FR	factors.lo<GD_ONE_FR
+spread.negative	factors.hi<0 or (factors.hi==0	false or (factors.hi==0
+spread.capacity	capacity: tracks.len	capacity: 4096
+stage.wide	return selected	return as_u64(as_u32(selected))

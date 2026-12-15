@@ -1,6 +1,71 @@
 use exact_data_seam::Value;
 fn main() {
     queries();
+    let mut data = caltrain_data::Caltrain;
+    let mut b = vec![];
+    let (surf, arity) = data.canvas_surfaces().pop().unwrap();
+    encode(
+        &Value::record(vec![
+            Value::str(data.app_id()),
+            Value::str(&surf),
+            Value::Number(arity as f64),
+        ]),
+        &mut b,
+    );
+    println!("ct_metacase(expected: b\"{}\")", bytes(&b));
+    for (a, b) in [
+        ((-19.9, -121.), (37.3947, -122.0763)),
+        ((0., 0.), (0., 0.)),
+        ((37.7765, -122.3947), (37.3947, -122.0763)),
+        ((90., 0.), (-90., 0.)),
+        ((0., 0.), (0., 180.)),
+        ((37.3947, -122.0763), (37.39470001, -122.0763)),
+    ] {
+        let d = caltrain_math_oracle::distance(a, b);
+        #[cfg(through_k)]
+        assert_eq!(caltrain_data::distance_m(a, b).to_bits(), d.to_bits());
+        println!(
+            "f64_to_bits(ct_distance(a: {:?},b: {:?},c: {:?},d: {:?}))==0x{:x}",
+            a.0,
+            a.1,
+            b.0,
+            b.1,
+            d.to_bits()
+        );
+    }
+    for x in [f64::INFINITY, f64::NEG_INFINITY] {
+        let board = Value::list(vec![Value::record(vec![
+            Value::Unit,
+            Value::Unit,
+            Value::Unit,
+            Value::Unit,
+            Value::Number(x),
+        ])]);
+        let result = caltrain_data::map::train_progress(&board, x).unwrap();
+        println!(
+            "ct_progress(at: f64_from_bits(0x{:x}), now: f64_from_bits(0x{:x}))=={result:?}",
+            x.to_bits(),
+            x.to_bits()
+        );
+    }
+    for i in -32..=32 {
+        let v = i as f64 / 32.;
+        let arg = v * std::f64::consts::PI;
+        let a = (v * 90., v * 175.);
+        let b = (37.3947, -122.0763);
+        let d = caltrain_math_oracle::distance(a, b);
+        #[cfg(through_k)]
+        assert_eq!(caltrain_data::distance_m(a, b).to_bits(), d.to_bits());
+        println!(
+            "ct_mathcase(x: 0x{:x},arg: 0x{:x},s: 0x{:x},c: 0x{:x},arc: 0x{:x},dist: 0x{:x})",
+            v.to_bits(),
+            arg.to_bits(),
+            caltrain_math_oracle::sin(arg).to_bits(),
+            caltrain_math_oracle::cos(arg).to_bits(),
+            caltrain_math_oracle::asin(v).to_bits(),
+            d.to_bits()
+        );
+    }
     drawing();
     let mut seed = 42u32;
     for at in [1000., 1800000., 1200000., 3000000.] {
@@ -45,6 +110,19 @@ fn queries() {
         ("stations", vec![loc(0., 181.)]),
         ("stations", vec![loc(37.3947, -122.0763)]),
         ("nearest", vec![zero()]),
+        ("nearest", vec![U, U]),
+        ("nearest", vec![loc(90.00001, 0.), N(-1.)]),
+        ("nearest", vec![loc(-90.00001, 0.), N(0.)]),
+        ("nearest", vec![loc(0., -180.00001), N(9.)]),
+        ("nearest", vec![loc(0., 180.00001), N(10.)]),
+        ("station", vec![s("unknown"), U]),
+        ("board", vec![U, U, U]),
+        ("board", vec![s("unknown"), s("east"), U]),
+        ("board", vec![s("unknown"), s("east"), N(day)]),
+        ("search", vec![U, U]),
+        // The San Francisco and 22nd Street distances tie at this coordinate.
+        // Asking for all nine stations exposes a reversal of their stable order.
+        ("nearest", vec![loc(16.505399501226634, -180.), N(9.)]),
         ("nearest", vec![zero(), s("3")]),
         ("station", vec![s("mv"), zero(), U]),
         ("station", vec![s("unknown"), zero()]),
@@ -61,6 +139,39 @@ fn queries() {
         ("nextTrains", vec![N(-1.)]),
         ("other", vec![U]),
     ];
+    for t in [
+        -43200000.,
+        -86400000.,
+        0.,
+        9007199254740992.,
+        1e24,
+        f64::MAX,
+        f64::NAN,
+    ] {
+        cases.push(("nextTrains", vec![N(t)]));
+        if t.is_finite() {
+            println!(
+                "f64_to_bits(ct_today(now: f64_from_bits(0x{:x})))==0x{:x}",
+                t.to_bits(),
+                (t.div_euclid(86400000.) * 86400000.).to_bits()
+            );
+        }
+    }
+    for (x, y) in [
+        (90., 180.),
+        (-90., -180.),
+        (0., -180.),
+        (-90., 180.),
+        (0., 180.),
+    ] {
+        cases.push(("stations", vec![loc(x, y)]));
+    }
+    cases.push((
+        "search",
+        vec![s("this query has more than thirty two bytes"), zero()],
+    ));
+    cases.push(("board", vec![s("sf"), s("south"), N(day + 300. * 60000.)]));
+    cases.push(("nextTrains", vec![N(day + 248. * 60000.)]));
     for n in [-1., 1.5, f64::INFINITY, 10., 0., 3., 9.] {
         cases.push(("nearest", vec![zero(), N(n)]))
     }
@@ -126,8 +237,43 @@ fn drawing() {
         Value::str("San Francisco"),
         Value::Number(1200000.),
     ]);
+    let ctx = Context2d::new();
+    let e = caltrain_data::Caltrain
+        .draw_2d("other", &[], &ctx, &frame)
+        .unwrap_err();
+    let mut b = vec![];
+    encode(&Value::str(&e.to_string()), &mut b);
+    println!("ct_othercase(expected: b\"{}\")", bytes(&b));
+    for board in [
+        Value::Unit,
+        Value::list(vec![
+            Value::Unit,
+            Value::record(vec![]),
+            Value::list(vec![Value::Unit]),
+            train.clone(),
+        ]),
+        Value::list(vec![train.clone()]),
+    ] {
+        let mut b = vec![];
+        encode(&board, &mut b);
+        for t in [0., 1200000., 1200001.] {
+            let v = caltrain_data::map::train_progress(&board, t).unwrap_or(-1.);
+            println!("ct_progress_of(a: b\"{}\",now: {t:?})=={v:?}", bytes(&b));
+        }
+    }
     for (ids, choice) in [
+        (vec![st("a"), st("b"), st("a")], "a"),
+        (
+            vec![
+                Value::Unit,
+                Value::record(vec![Value::Number(1.)]),
+                st("a"),
+                st("b"),
+            ],
+            "b",
+        ),
         (vec![st("a"), st("b")], "a"),
+        (vec![Value::record(vec![]), st("a"), st("b")], "a"),
         (vec![], "a"),
         (vec![st("x")], "y"),
         (vec![st("a")], "a"),

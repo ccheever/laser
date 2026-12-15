@@ -1,7 +1,8 @@
 {
   "crate": "canvas",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
   "command": "bash check.sh",
   "rungs": {
@@ -12,45 +13,67 @@
       ],
       "sites": {
         "native64": {
-          "approved": 2436,
-          "residual": 769
+          "approved": 5892,
+          "residual": 1658
         },
         "wasm32": {
-          "approved": 2436,
-          "residual": 769
+          "approved": 5892,
+          "residual": 1658
         }
       }
     },
     "2": {
       "commands": [
+        "python3 oracle/workspace.py reference canvas",
         "cargo build --offline --locked --release -p exact-canvas",
         "rustc oracle/vectors.rs and run harvest",
         "laser test --target=native64",
         "node (Wasm test exports)",
         "rustc oracle/check.rs and run check",
-        "laser test mutant.lsrk --target=native64"
+        "laser test mutant.lsrk --target=native64 (original family, mutant, full suite on survival)"
       ],
       "vectors": {
+        "layout": 130,
+        "opcode": 101,
+        "scalars": 6,
+        "malformed": 3,
+        "color": 252,
+        "serialize": 256,
+        "convert": 24,
+        "angle": 16,
+        "curve": 67,
+        "trig": 33,
+        "svg": 28,
         "font": 114,
+        "attribute": 79,
+        "spacing": 24,
+        "raw": 14,
         "images": 32,
         "context": 96,
-        "opposite": 80,
-        "outline": 80,
+        "detached": 32,
+        "pattern": 8,
+        "gradient": 7,
+        "opposite": 86,
+        "outline": 86,
         "causes": 512,
         "error": 4,
         "matrix": 70,
         "metrics": 70,
         "image": 12,
         "text": 25,
-        "list": 246,
+        "array": 160,
+        "draw": 80,
+        "put": 80,
+        "position": 60,
+        "list": 267,
         "write": 55,
-        "reply": 65,
-        "base64": 10,
+        "reply": 67,
+        "base64": 12,
         "scan": 99
       },
-      "vectors_sha256": "f7afe4740816ac532035c5b789d4c092d65df14d3ea9e4996e5c036c2d92d8b0",
-      "three_arm_tests": 136,
-      "wasm_tests": 136,
+      "vectors_sha256": "a3d0b9d2b72ab236eb7540dbbffb3d06b8252c04c7720b8f9a16aa42fad9fe5a",
+      "three_arm_tests": 274,
+      "wasm_tests": 274,
       "native_differential": [
         "4096 text scans"
       ],
@@ -90,7 +113,59 @@
         "units",
         "family",
         "bold",
-        "font-size"
+        "font-size",
+        "sweep-angles",
+        "tangent",
+        "collinear",
+        "corner",
+        "mirror",
+        "reflect",
+        "arc-end",
+        "svg-number",
+        "array-empty",
+        "array-width",
+        "array-height",
+        "draw-target",
+        "draw-negative",
+        "pixel-order",
+        "pixel-dirty",
+        "host-position",
+        "extent",
+        "alpha-byte",
+        "hex-digit",
+        "alpha-places",
+        "wide-link",
+        "to-p3",
+        "to-srgb",
+        "list-version",
+        "list-name",
+        "list-count",
+        "list-object",
+        "list-index",
+        "list-arity",
+        "list-display",
+        "list-scalar",
+        "layout-lines",
+        "layout-bytes",
+        "layout-round",
+        "layout-escape",
+        "layout-pixels",
+        "writer-ops",
+        "writer-capacity",
+        "spacing-ex",
+        "text-word",
+        "raw-finite",
+        "measure-letter",
+        "font-dedupe",
+        "iterator",
+        "path-append",
+        "path-radius",
+        "rotation-sine",
+        "radius-sign",
+        "image-resume",
+        "seal",
+        "pattern",
+        "gradient"
       ]
     },
     "3": {
@@ -108,10 +183,116 @@
       },
       "bypassed": [
         "seam.rs",
+        "lib.rs (composite extent, causes, error display, CSS parse and serialization in context)",
+        "context.rs (object IDs, paint opcodes, gradients, rotation and sealing)",
+        "context/image.rs (table, repetition, pattern transforms, array validation, image clipping and put including sRGB and P3)",
+        "context/text.rs (keywords, spacing, measure request, font publication, position)",
         "outline.rs",
+        "path2d.rs (parser, commands, append, paint)",
+        "geom.rs (matrix methods and curves)",
         "font.rs (parsing, serialization, preparation and measurement)",
-        "list.rs (writer and text scan)"
+        "list.rs (writer, records, text, validation, diagnostics and describe)"
       ]
     }
+  },
+  "platform_comparison": {
+    "reference": "libm 0.2.16",
+    "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+    "operations": {
+      "sincos.sin": {
+        "inputs": 79,
+        "differing": 3,
+        "max_ulp": 1,
+        "class_mismatch": 0
+      },
+      "sincos.cos": {
+        "inputs": 79,
+        "differing": 1,
+        "max_ulp": 1,
+        "class_mismatch": 0
+      },
+      "sin": {
+        "inputs": 84,
+        "differing": 0,
+        "max_ulp": 0,
+        "class_mismatch": 0
+      },
+      "cos": {
+        "inputs": 78,
+        "differing": 0,
+        "max_ulp": 0,
+        "class_mismatch": 0
+      },
+      "tan": {
+        "inputs": 25,
+        "differing": 1,
+        "max_ulp": 1,
+        "class_mismatch": 0
+      },
+      "hypot": {
+        "inputs": 40,
+        "differing": 4,
+        "max_ulp": 1,
+        "class_mismatch": 0
+      },
+      "acos": {
+        "inputs": 6,
+        "differing": 0,
+        "max_ulp": 0,
+        "class_mismatch": 0
+      },
+      "atan2": {
+        "inputs": 20,
+        "differing": 5,
+        "max_ulp": 1,
+        "class_mismatch": 0
+      },
+      "sqrt": {
+        "inputs": 9,
+        "differing": 0,
+        "max_ulp": 0,
+        "class_mismatch": 0
+      }
+    }
+  },
+  "private_regressions": {
+    "tests": [
+      "test_canvas_private_attribute",
+      "test_canvas_private_font",
+      "test_canvas_private_font_exponents",
+      "test_canvas_private_font_quotes",
+      "test_canvas_private_curve_zero",
+      "test_canvas_private_angle_equal",
+      "test_canvas_private_write_iterator",
+      "test_canvas_private_image_limits",
+      "test_canvas_private_error_length",
+      "test_canvas_private_color_storage",
+      "test_canvas_private_pattern_invalid",
+      "test_canvas_private_images_invalid",
+      "test_canvas_private_images_header",
+      "test_canvas_private_trig_clamp",
+      "test_canvas_private_context_reset",
+      "test_canvas_private_detached_cursor",
+      "test_canvas_private_svg_limits",
+      "test_canvas_private_curve_quarters"
+    ],
+    "three_arm_tests": 18,
+    "sites": {
+      "native64": {
+        "approved": 1931,
+        "residual": 1082
+      },
+      "wasm32": {
+        "approved": 1931,
+        "residual": 1082
+      }
+    },
+    "wasm_tests": 18,
+    "commands": [
+      "laser test private.lsrk --target=native64",
+      "laser verify private.lsrk --lean --target={native64,wasm32}",
+      "laser build private.lsrk --release --lean --target=wasm32",
+      "node oracle/run-wasm.cjs private.wasm"
+    ]
   }
 }

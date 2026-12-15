@@ -22,7 +22,7 @@ fn check_hue() {
                     _ => ((seed >> 16) as f64 / 128., (seed & 65535) as f64 / 128.),
                 };
                 let got = k::color_hue(a, b, mode as u32, written).unwrap();
-                assert_eq!(got.to_bits(), hue_arc(a, b, mode, written).to_bits());
+                assert_eq!(bits(got), bits(hue_arc(a, b, mode, written)));
                 count += 1;
             }
         }
@@ -30,6 +30,8 @@ fn check_hue() {
     println!("Matched {count} hue arcs");
 }
 fn main() {
+    check_raw();
+    check_guards();
     check_hue();
     check_named();
     check_text();
@@ -103,11 +105,7 @@ const METHODS: [HueMethod; 4] = [
 ];
 
 fn bits(v: f64) -> u64 {
-    if v.is_nan() {
-        f64::NAN.to_bits()
-    } else {
-        v.to_bits()
-    }
+    if v.is_nan() { f64::NAN.to_bits() } else { v.to_bits() }
 }
 fn triple(v: [f64; 3]) -> [u64; 3] {
     v.map(bits)
@@ -501,4 +499,82 @@ fn compare_mix(a: Wide, b: Wide, t: f64, how: Interpolation) {
         (triple(v), bits(alpha)),
         "{a:?} {b:?} {t} {how:?}"
     );
+}
+
+fn check_raw() {
+    let mut data = &include_bytes!("vectors.bin")[..];
+    let mut cases = 0;
+    let mut bad = 0;
+    while !data.is_empty() {
+        let len = u32::from_le_bytes(data[..4].try_into().unwrap()) as usize;
+        let row = &data[4..4 + len];
+        data = &data[4 + len..];
+        if row[0] != 27 {
+            continue;
+        }
+        let mode = u32::from_le_bytes(row[1..5].try_into().unwrap());
+        let word = |i: usize| u64::from_le_bytes(row[5 + i * 8..13 + i * 8].try_into().unwrap());
+        let [a, b, c] = [0, 1, 2].map(word);
+        let p = k::color_observe(mode, a, b, c).unwrap();
+        let got = [p.x, p.y, p.z].map(bits);
+        let expected = [3, 4, 5].map(|i| bits(f64::from_bits(word(i))));
+        if got != expected {
+            eprintln!(
+                "raw row {cases} mode {mode} {a:x} {b:x} {c:x} got {got:x?} expected {expected:x?}"
+            );
+            bad += 1;
+        }
+        cases += 1;
+    }
+    assert!(cases >= 29);
+    assert_eq!(bad, 0);
+    println!("Matched {cases} raw ABI triples");
+}
+
+fn check_guards() {
+    use k::LaserError::ContractViolation;
+    let t = kt([0.5, 0.25, 0.]);
+    let w = k::color_new(0, &t, 1.).unwrap();
+    let mut count = 0;
+    for space in [18, 19, 32, u32::MAX] {
+        assert_eq!(k::color_to_linear_srgb(space, &t), Err(ContractViolation));
+        assert_eq!(k::color_from_linear_srgb(space, &t), Err(ContractViolation));
+        assert_eq!(k::color_new(space, &t, 1.), Err(ContractViolation));
+        assert_eq!(
+            k::color_linear_srgb(&k::ColorWide { space, ..w }),
+            Err(ContractViolation)
+        );
+        count += 4;
+    }
+    for (space, hue) in [
+        (18, 9),
+        (18, 0),
+        (13, 0),
+        (14, 1),
+        (15, 2),
+        (0, 4),
+        (16, 9),
+        (17, u32::MAX),
+    ] {
+        let how = k::ColorInterpolation { space, hue };
+        assert_eq!(k::color_mix(&w, &w, 0.5, how), Err(ContractViolation));
+        assert_eq!(k::color_interpolation_css(how, &mut [0; 64]), Ok(0));
+        count += 2;
+    }
+    assert_eq!(k::color_hue(0., 1., 4, true), Err(ContractViolation));
+    assert_eq!(
+        k::color_mix(
+            &k::ColorWide { missing: 16, ..w },
+            &w,
+            0.5,
+            k::color_oklab().unwrap()
+        ),
+        Err(ContractViolation)
+    );
+    count += 2;
+    for space in MIX {
+        assert_eq!(k::color_mix_tag(space as u32), Ok(space.own() as u32));
+        assert_eq!(k::color_mix_index(space.own() as u32), Ok(space as u32));
+    }
+    println!("Matched {count} ABI refusals and 15 mix-space mappings both ways");
 }

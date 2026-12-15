@@ -22,3 +22,31 @@ pub fn test_dg_refuse_retry() -> bool:
 	let status=dg_run(op: 2, s: argv, aux: b"", edit t: t.as_mut_slice(), edit b: pool.as_mut_slice(), edit dst: tiny.as_mut_slice())
 	if status!=~as_u64(0): return false
 	return dg_replay(op: 2, s: argv, aux: b"", want: b"extra-long")
+
+fn dg_preflight_case(table, inventory, want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var t: FixedArray[u64,1024]=fixed_new()
+	var b: FixedArray[u8,1024]=fixed_new()
+	var raw: FixedArray[u8,512]=fixed_new()
+	var events: FixedArray[u32,1024]=fixed_new()
+	var dst: FixedArray[u8,1024]=fixed_new()
+	let n=dg_compile(op: 28, table:, s: inventory, edit t: t.as_mut_slice(), edit b: b.as_mut_slice(), edit events: events.as_mut_slice(), edit raw: raw.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if want.len==0: return n==0
+	return n==12884901888+as_u64(want.len) and dg_at(s: dst.as_slice(), i: 0, v: want)
+
+fn dg_deep(op: u32, s, aux, want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var nodes: FixedArray[u64,32768]=fixed_new()
+	var pool: FixedArray[u8,65536]=fixed_new()
+	var result: FixedArray[u8,98304]=fixed_new()
+	let n=dg_run(op:, s:, aux:, edit t: nodes.as_mut_slice(), edit b: pool.as_mut_slice(), edit dst: result.as_mut_slice())
+	if n!=as_u64(want.len): return false
+	return dg_at(s: result.as_slice(), i: 0, v: want)
+
+fn dg_runtime_sources(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var nodes: FixedArray[u64,16384]=fixed_new()
+	var pool: FixedArray[u8,65536]=fixed_new()
+	var result: FixedArray[u8,98304]=fixed_new()
+	let n=dg_run(op: 27, s: data, aux: b"", edit t: nodes.as_mut_slice(), edit b: pool.as_mut_slice(), edit dst: result.as_mut_slice())
+	return n>26 and n<=98304 and dg_at(s: result.as_slice(), i: 0, v: b"pub const ID_BUDGET:usize=")

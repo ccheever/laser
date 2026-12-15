@@ -1,9 +1,9 @@
-source /Users/ccheever/k-port/lanes/small-a/lane-env.sh
+if [ -n "${CHECK_ENV:-}" ]; then source "$CHECK_ENV"; fi
 source oracle/env.sh
 export PORT_DIR="$PWD" BINDINGS="$s/abi/port.rs" CARGO_NET_OFFLINE=true RUST_TEST_THREADS=1
-ref="$LANE_ROOT/rust"
+ref="$RUST_TREE"
 dir=$(mktemp -d "$s/loop.XXXXXX")
-cp -cR "$ref/." "$dir"
+python3 oracle/adapter/snapshot.py "$ref" "$dir"
 if [ "${1:-}" != stock ]; then
     cp oracle/adapter/lib.rs "$dir/piece-table/src/lib.rs"
     sed -n '/^#\[cfg(test)\]/,$p' "$ref/piece-table/src/source.rs" >> "$dir/piece-table/src/lib.rs"

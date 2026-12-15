@@ -1,4 +1,5 @@
 owner LcSolver:
+	tree: Arena[LcStyle]=arena_new(0)
 	frames: Arena[LcFrame]=arena_new(0)
 	boxes: Arena[LcBox]=arena_new(0)
 	lines: Arena[LcLine]=arena_new(0)
@@ -16,21 +17,48 @@ owner LcSolver:
 	old_height: u32=0
 	root_id: u32=4294967295
 
+	startup: u32=0
+
+	fn begin(state: u32) -> bool:
+		facets no_gc
+		startup=state
+		return true
+
+	fn request(intrinsic: bool) -> u32:
+		facets no_gc
+		if startup==4: return frames.at(0).phase+10
+		let action=lc_request(state: startup,intrinsic:)
+		if action==2: startup=1
+		if action==1: startup=3
+		if action==3: startup=4
+		return action
+
+	fn style(d: Slice[i32]) -> bool:
+		facets no_gc
+		return tree.push(lc_style(d))
+
+	fn admit(fragmented: bool) -> u32:
+		facets no_gc, fuel
+		return lc_column_item(tree:,fragmented:)
+
 	fn init(d: Slice[i32]) -> bool:
 		facets no_gc
-		return frames.len==0 and frames.push(lc_load_frame(d))
+		return frames.len==0 and frames.push(lc_frame_init(tree:,d:))
 
 	fn fragment(d: Slice[i32]) -> bool:
-		facets no_gc
-		return boxes.push(lc_load_box(d))
+		facets no_gc, fuel
+		return boxes.push(lc_project_box(tree:,d:))
 
 	fn line(d: Slice[i32]) -> bool:
 		facets no_gc
 		return lines.push(lc_load_line(d))
 
 	fn flow(d: Slice[i32]) -> bool:
-		facets no_gc
-		return flows.push(lc_load_flow(d))
+		facets no_gc, fuel
+		var e=lc_load_flow(d)
+		let f=boxes.at(e.source)
+		if f.columns: e.nested=lc_nested_positioned_height(tree:,node: f.node)
+		return flows.push(e)
 
 	fn prior(id,w,h: u32) -> bool:
 		facets no_gc
@@ -46,10 +74,6 @@ owner LcSolver:
 			previous=LC_NONE
 			return true
 		return old.push(LcColumn(start: as_i32(start),reach: as_i32(reach),next:,more:,first:,n:))
-
-	fn phase() -> u32:
-		facets no_gc
-		return frames.at(0).phase
 
 	fn advance(reply: Slice[i32],edit info: Slice[i32]) -> u32:
 		facets no_gc, fuel
@@ -114,7 +138,10 @@ owner LcSolver:
 		d[12]=p.from_y
 		d[13]=p.to_y
 		d[14]=p.dy
-		d[15]=as_i32(lc_bit(p.continues))
+		d[15]=as_i32(lc_bit(p.kind==1 and p.continues))
+		d[17]=as_i32(lc_bit(p.kind==1 and p.index>0))
+		d[18]=as_i32(lc_bit(p.kind==1))
+		d[19]=as_i32(lc_bit(p.kind!=2 and p.kind!=0))
 		d[16]=as_i32(lc_bit(p.hold))
 		return p.kind
 
@@ -166,7 +193,7 @@ owner LcSolver:
 		d[2]=c.start
 		d[3]=c.reach
 		if not c.more: return 0
-		return 28+c.next.length*12
+		return lc_record_bytes(c.next.length)
 
 	fn encode(i: u32,edit bytes: Slice[u8]) -> bool:
 		facets no_gc, fuel
@@ -215,16 +242,4 @@ owner LcSolver:
 
 	fn anchor(d: Slice[i32]) -> bool:
 		facets no_gc, fuel
-		if d[6]!=0: return true
-		let parent=LaNodeKey(index: as_u32(d[0]),generation: as_u32(d[1]))
-		let node=LaNodeKey(index: as_u32(d[2]),generation: as_u32(d[3]))
-		let n=flows.len
-		for i in 0..<n:
-			var e=flows.at(i)
-			let child=boxes.at(e.source)
-			if lc_same(a: child.node,b: node) and lc_same(a: child.real_parent,b: parent):
-				e.local=true
-				e.local_x=d[4]
-				e.local_y=d[5]
-				flows[i]=e
-		return true
+		return lc_anchor(boxes:,edit flows:,d:)

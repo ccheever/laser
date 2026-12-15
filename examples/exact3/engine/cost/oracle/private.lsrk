@@ -1,0 +1,380 @@
+// Inject host failures that cannot be induced reliably with a real kernel.
+pub fn test_ec_record() -> bool:
+	var d: FixedArray[u64, 3]=fixed_new()
+	d[0]=77
+	if ec_counter(supported: false, success: false, instructions: 0)!=1: return false
+	if ec_counter(supported: true, success: false, instructions: 0)!=2: return false
+	if ec_counter(supported: true, success: true, instructions: 0)!=3: return false
+	if ec_counter(supported: true, success: true, instructions: 1)!=0: return false
+	if ec_marked(a: 5, before: 4, ns: 9, b: 4, after: 7, edit dst: d.as_mut_slice())!=5: return false
+	if ec_marked(a: 5, before: 4, ns: 9, b: 7, after: 3, edit dst: d.as_mut_slice())!=5: return false
+	if d[0]!=77: return false
+	if ec_marked(a: 5, before: 4, ns: 9, b: 7, after: 7, edit dst: d.as_mut_slice())!=0: return false
+	return d[0]==2 and d[1]==9 and d[2]==3
+
+pub fn test_ec_pool() -> bool:
+	var p: FixedArray[u64, 47]=fixed_new()
+	var r: FixedArray[u64, 2]=fixed_new()
+	if ec_resident(edit pools: p.as_mut_slice(), op: 0, size: 1, alignment: 32768, value: 0, edit reply: r.as_mut_slice())!=1: return false
+	if ec_resident(edit pools: p.as_mut_slice(), op: 0, size: 4194304, alignment: 16384, value: 0, edit reply: r.as_mut_slice())!=2 or r[0]!=16777216: return false
+	if ec_resident(edit pools: p.as_mut_slice(), op: 2, size: 4194304, alignment: 16384, value: 0, edit reply: r.as_mut_slice())!=0 or p[44]!=0: return false
+	if ec_resident(edit pools: p.as_mut_slice(), op: 0, size: 4194305, alignment: 1, value: 0, edit reply: r.as_mut_slice())!=3 or r[0]!=8388608: return false
+	if ec_asked(edit pools: p.as_mut_slice())!=8388608 or ec_asked(edit pools: p.as_mut_slice())!=0: return false
+	if ec_resident(edit pools: p.as_mut_slice(), op: 2, size: 1, alignment: 1, value: 16384, edit reply: r.as_mut_slice())!=0: return false
+	if p[44]!=16400 or p[45]!=16793600: return false
+	if ec_resident(edit pools: p.as_mut_slice(), op: 0, size: 32, alignment: 1, value: 0, edit reply: r.as_mut_slice())!=0 or r[0]!=16416: return false
+	if ec_resident(edit pools: p.as_mut_slice(), op: 1, size: 32, alignment: 1, value: 16416, edit reply: r.as_mut_slice())!=5 or r[1]!=0: return false
+	if not ec_waiting(pools: p.as_slice(), size: 24, link: 0, first: true, edit state: r.as_mut_slice()): return false
+	if r[0]!=16416 or ec_waiting(pools: p.as_slice(), size: 24, link: 0, first: false, edit state: r.as_mut_slice()) or r[1]!=1: return false
+	if ec_resident(edit pools: p.as_mut_slice(), op: 0, size: 17, alignment: 1, value: 0, edit reply: r.as_mut_slice())!=4 or r[0]!=16416: return false
+	if ec_resident(edit pools: p.as_mut_slice(), op: 3, size: 17, alignment: 1, value: 0, edit reply: r.as_mut_slice())!=0 or p[1]!=0: return false
+	if ec_realloc(size: 17, alignment: 1, requested: 32)!=0xffffffffffffffff or ec_realloc(size: 17, alignment: 1, requested: 33)!=17: return false
+	if ec_realloc(size: 17, alignment: 1, requested: 16)!=16 or ec_realloc(size: 17, alignment: 32768, requested: 32)!=17: return false
+	if ec_wire(wired: true, present: false, unix: true) or ec_wire(wired: false, present: true, unix: true): return false
+	return ec_wire(wired: true, present: true, unix: true) and not ec_wire(wired: true, present: true, unix: false)
+
+fn ec_trace(ops, expected, labels: Slice[u8]) -> bool:
+	facets fuel
+	var at: u32=0
+	var phase: u32=0
+	var opened=false
+	for i in 0..<ops.len:
+		var op=ops[i]
+		if op>=65 and op<=90:
+			if opened or phase>=labels.len or labels[phase]!=op: return false
+			phase+=1
+			opened=true
+		else:
+			if op==46:
+				if not opened: return false
+				opened=false
+			else:
+				if op==119: continue
+				if op==122: op=118
+				if at>=expected.len or op!=expected[at]: return false
+				at+=1
+	return at==expected.len and phase==labels.len and not opened
+
+pub fn test_ec_refusal() -> bool:
+	var a: FixedArray[u64, 3]=fixed_new()
+	if not ec_present(63) or ec_present(64): return false
+	if ec_batch(found: true, blocked: true, probe: true, bytes: 50, changed: 1, edit totals: a.as_mut_slice())!=3: return false
+	if ec_batch(found: false, blocked: true, probe: true, bytes: 50, changed: 1, edit totals: a.as_mut_slice())!=0: return false
+	if a[0]!=0 or a[1]!=0 or a[2]!=0: return false
+	if not ec_finish(reads: 1, writes: 2, edit totals: a.as_mut_slice()): return false
+	if not ec_finish(reads: 3, writes: 5, edit totals: a.as_mut_slice()): return false
+	if a[0]!=4 or a[1]!=7: return false
+	if ec_rows_check(turn: 1, n: 10, found: false, changed: 1)!=1: return false
+	if ec_rows_check(turn: 4, n: 10, found: true, changed: 9)!=2: return false
+	if ec_rows_check(turn: 2, n: 10, found: false, changed: 0)!=0: return false
+	if not ec_work(count: 1, method: b"PATCH", url: b"https://cost/refresh", expected: b"PATCH", suffix: b"/refresh"): return false
+	if ec_work(count: 2, method: b"GET", url: b"/", expected: b"GET", suffix: b"/"): return false
+	if ec_work(count: 1, method: b"GET", url: b"/", expected: b"PATCH", suffix: b"/"): return false
+	if ec_work(count: 1, method: b"GET", url: b"/", expected: b"GET", suffix: b"/notes"): return false
+	if ec_work(count: 1, method: b"GET", url: b"/notes", expected: b"GET", suffix: b"/notez"): return false
+	if not ec_verdict(stage: 1, code: 1) or not ec_verdict(stage: 2, code: 2) or not ec_verdict(stage: 0, code: 0): return false
+	return not ec_verdict(stage: 0, code: 1) and not ec_verdict(stage: 1, code: 0) and not ec_verdict(stage: 2, code: 0)
+
+pub fn test_ec_layout() -> bool:
+	var keys: FixedArray[u64, 6]=fixed_new()
+	var slots: FixedArray[u64, 12]=fixed_new()
+	keys[0]=0xffffffff
+	keys[1]=0x1ffffffff
+	keys[2]=0x200000000
+	keys[3]=0x300000000
+	keys[4]=0x400000001
+	keys[5]=0x100000006
+	if ec_changed(rows: keys.as_slice(), edit slots: slots.as_mut_slice())!=3: return false
+	if ec_changed(rows: keys.as_slice(), edit slots: slots.as_mut_slice().take_mut(11))!=EC_SHORT: return false
+	if ec_cost(pairs: keys.as_slice().take(3), edit dst: slots.as_mut_slice()): return false
+	if not ec_cost(pairs: keys.as_slice().take(4), edit dst: slots.as_mut_slice()): return false
+	if slots[0]!=0x2ffffffff or slots[1]!=0x4ffffffff: return false
+	var scratch: FixedArray[u64, 1]=fixed_new()
+	if ec_summary(rows: keys.as_slice(), edit scratch: scratch.as_mut_slice(), edit dst: slots.as_mut_slice()): return false
+	return true
+
+pub fn test_ec_capacity() -> bool:
+	var d: FixedArray[u8, 32]=fixed_new()
+	if ec_run(turn: 0, edit ops: d.as_mut_slice())!=EC_SHORT or ec_run(turn: 8, edit ops: d.as_mut_slice())!=EC_SHORT: return false
+	if ec_run(turn: 7, edit ops: d.as_mut_slice().take_mut(5))!=EC_SHORT: return false
+	if ec_bodies(n: 2, mode: 0, edit dst: d.as_mut_slice())!=EC_SHORT: return false
+	if ec_bodies(n: 0, mode: 0, edit dst: d.as_mut_slice())!=2: return false
+	if ec_rows_plan(edit d: d.as_mut_slice())!=EC_SHORT: return false
+	if ec_phase(op: 75, edit dst: d.as_mut_slice())!=19 or not d.as_slice().eq_at(0, b"blocked-publication"): return false
+	if ec_phase(op: 0, edit dst: d.as_mut_slice())!=EC_SHORT: return false
+	if ec_name(kind: 0, name: b"n", edit dst: d.as_mut_slice())!=7 or not d.as_slice().eq_at(0, b"State:n"): return false
+	if ec_name(kind: 1, name: b"x", edit dst: d.as_mut_slice())!=8 or not d.as_slice().eq_at(0, b"Derive:x"): return false
+	if ec_name(kind: 2, name: b"q", edit dst: d.as_mut_slice())!=10 or not d.as_slice().eq_at(0, b"Resource:q"): return false
+	if ec_name(kind: 3, name: b"y", edit dst: d.as_mut_slice())!=10 or not d.as_slice().eq_at(0, b"Mutation:y"): return false
+	if ec_name(kind: 4, name: b"id", edit dst: d.as_mut_slice())!=8 or not d.as_slice().eq_at(0, b"Param:id"): return false
+	return ec_name(kind: 5, name: b"n", edit dst: d.as_mut_slice())==1 and d[0]==110
+
+pub fn test_ec_positioned() -> bool:
+	var a: FixedArray[u64, 8]=fixed_new()
+	var b: FixedArray[u64, 8]=fixed_new()
+	for i in 0..<8:
+		a[i]=as_u64(i)+1
+		b[i]=2
+	if not ec_minimum(edit minima: a.as_mut_slice(), costs: b.as_slice()): return false
+	if a[0]!=1 or a[1]!=2 or a[2]!=2 or a[7]!=2: return false
+	if ec_position(p: 0, n: 10)!=1 or ec_position(p: 1, n: 10)!=6 or ec_position(p: 2, n: 10)!=10: return false
+	a[3]=4
+	if ec_ratio(presses: a.as_slice().take(6), index: 0)!=4.0: return false
+	return ec_ratio(presses: a.as_slice().take(6), index: 3)==2.0 and ec_ratio(presses: a.as_slice().take(6), index: 4)==2.0
+
+pub fn test_ec_bracket() -> bool:
+	return ec_measure(0)==1 and ec_measure(1)==2 and ec_measure(2)==1 and ec_measure(3)==0
+
+pub fn test_ec_styled() -> bool:
+	var d: FixedArray[u32, 3]=fixed_new()
+	if ec_font(text: b"\xff", size: 12.0, width: 1.0, offer: 0, edit dst: d.as_mut_slice()): return false
+	if not ec_font(text: b"\xc3\xa9", size: 10.0, width: 1.0, offer: 1, edit dst: d.as_mut_slice()): return false
+	if d[0]!=0 or f32_from_bits(d[1])!=20.0: return false
+	if not ec_font(text: b"\xc3\xa9", size: 10.0, width: 1.0, offer: 2, edit dst: d.as_mut_slice()): return false
+	return f32_from_bits(d[0])==5.0 and f32_from_bits(d[1])==10.0
+
+pub fn test_ec_report_shape() -> bool:
+	var m: FixedArray[u64, 8]=fixed_new()
+	var stats: FixedArray[u64, 6]=fixed_new()
+	var pubs: FixedArray[u64, 1]=fixed_new()
+	var dst: FixedArray[u8, 512]=fixed_new()
+	m[0]=1
+	m[6]=1
+	let n=ec_report(meta: m.as_slice(), stats: stats.as_slice(), pubs: pubs.as_slice(), names: b"\x01\x00\x00\x00x\x02\x00\x00\x00\x22b", edit d: dst.as_mut_slice())
+	if n==EC_SHORT: return false
+	if base_find(s: dst.as_slice(), needle: b"\x22read_names\x22:[\x22\x5c\x22b\x22]", start: 0)<0: return false
+	return ec_report(meta: m.as_slice(), stats: stats.as_slice(), pubs: pubs.as_slice(), names: b"", edit d: dst.as_mut_slice())==EC_SHORT
+
+pub fn test_ec_trial() -> bool:
+	var a: FixedArray[u32, 5]=fixed_new()
+	var d: FixedArray[u8, 64]=fixed_new()
+	if ec_trial(index: 42, edit row: a.as_mut_slice()) or ec_trial(index: 0, edit row: a.as_mut_slice().take_mut(4)): return false
+	if not ec_trial(index: 20, edit row: a.as_mut_slice()): return false
+	if a[0]!=1 or a[1]!=10 or a[2]!=6 or a[3]!=1 or a[4]!=6: return false
+	if not ec_trial(index: 41, edit row: a.as_mut_slice()): return false
+	if a[0]!=2 or a[1]!=10000 or a[2]!=10000 or a[3]!=5 or a[4]!=6: return false
+	if ec_row_name(row: 6, text: false, edit d: d.as_mut_slice())!=5 or not d.as_slice().eq_at(0,b"row-6"): return false
+	if ec_row_name(row: 10000, text: true, edit d: d.as_mut_slice())!=12 or not d.as_slice().eq_at(0,b"Note 10000 1"): return false
+	if ec_press_key(i: 5, edit d: d.as_mut_slice())!=EC_SHORT: return false
+	if ec_press_key(i: 1, edit d: d.as_mut_slice())!=33 or not d.as_slice().eq_at(0,b"rows.core.1.press-middle.10-10000"): return false
+	if ec_press_key(i: 3, edit d: d.as_mut_slice())!=30 or not d.as_slice().eq_at(0,b"rows.core.1.press-positions.10"): return false
+	return true
+
+pub fn test_ec_requests() -> bool:
+	var d: FixedArray[u8, 6]=fixed_new()
+	if ec_event(0)!=1 or ec_event(1)!=0 or ec_event(2)!=2 or ec_event(3)!=EC_SHORT: return false
+	if ec_publication(batch: 3, edit ops: d.as_mut_slice())!=EC_SHORT: return false
+	if ec_publication(batch: 0, edit ops: d.as_mut_slice())!=1 or d[0]!=48: return false
+	if ec_publication(batch: 1, edit ops: d.as_mut_slice())!=4 or not d.as_slice().eq_at(0,b"apcf"): return false
+	if ec_publication(batch: 2, edit ops: d.as_mut_slice())!=6 or not d.as_slice().eq_at(0,b"apk0cf"): return false
+	if ec_move(step: 0, prefix: 0xffffffffffffffff, address: 0)!=1: return false
+	if ec_move(step: 0, prefix: 23, address: 0)!=2 or ec_move(step: 1, prefix: 23, address: 0)!=0: return false
+	return ec_move(step: 1, prefix: 23, address: 99)==3 and ec_move(step: 2, prefix: 23, address: 99)==4 and ec_move(step: 3, prefix: 23, address: 99)==0
+
+pub fn test_ec_boundaries() -> bool:
+	var a: FixedArray[u64, 47]=fixed_new()
+	var b: FixedArray[u64, 4]=fixed_new()
+	var c: FixedArray[u32, 3]=fixed_new()
+	var d: FixedArray[u8, 8]=fixed_new()
+	if ec_resident(edit pools: a.as_mut_slice().take_mut(46), op: 0, size: 1, alignment: 1, value: 0, edit reply: b.as_mut_slice())!=6: return false
+	if ec_resident(edit pools: a.as_mut_slice(), op: 0, size: 1, alignment: 1, value: 0, edit reply: b.as_mut_slice().take_mut(1))!=6: return false
+	if ec_resident(edit pools: a.as_mut_slice(), op: 0, size: 140737488355329, alignment: 1, value: 0, edit reply: b.as_mut_slice())!=6: return false
+	if ec_resident(edit pools: a.as_mut_slice(), op: 4, size: 1, alignment: 1, value: 0, edit reply: b.as_mut_slice())!=6: return false
+	a[44]=16384
+	if ec_waiting(pools: a.as_slice(), size: 140737488355329, link: 1, first: true, edit state: b.as_mut_slice()): return false
+	if ec_marked(a: 0, before: 0, ns: 0, b: 0, after: 0, edit dst: b.as_mut_slice().take_mut(2))!=4: return false
+	if ec_finish(reads: 0, writes: 0, edit totals: b.as_mut_slice().take_mut(1)): return false
+	if ec_font(text: b"", size: 1.0, width: 1.0, offer: 3, edit dst: c.as_mut_slice()): return false
+	if ec_font(text: b"", size: 1.0, width: 1.0, offer: 0, edit dst: c.as_mut_slice().take_mut(2)): return false
+	if ec_cost(pairs: a.as_slice().take(2), edit dst: b.as_mut_slice().take_mut(1)): return false
+	if ec_minimum(edit minima: a.as_mut_slice().take_mut(8), costs: b.as_slice()): return false
+	var tmp: FixedArray[u64, 1]=fixed_new()
+	if ec_summary(rows: b.as_slice().take(0), edit scratch: tmp.as_mut_slice(), edit dst: a.as_mut_slice()): return false
+	if ec_name(kind: 6, name: b"x", edit dst: d.as_mut_slice())!=EC_SHORT: return false
+	if ec_name(kind: 5, name: b"\xff", edit dst: d.as_mut_slice())!=EC_SHORT: return false
+	if ec_error(code: 0, a: 0, b: 0, edit dst: d.as_mut_slice())!=0: return false
+	return ec_error(code: 6, a: 0, b: 0, edit dst: d.as_mut_slice())==EC_SHORT
+
+fn ec_reply(edit a: Slice[u64], edit d: Slice[u64], ok, checked: bool, x, y: u64) -> u32:
+	return ec_bracket(edit state: a, supported: true, success: ok, checked:, value: x, system: y, edit result: d)
+
+pub fn test_ec_bracket_request() -> bool:
+	var a: FixedArray[u64, 4]=fixed_new()
+	var d: FixedArray[u64, 3]=fixed_new()
+	d[0]=91
+	if ec_reply(edit a: a.as_mut_slice().take_mut(3), edit d: d.as_mut_slice(), ok: true, checked: true, x: 0, y: 0)!=14: return false
+	if ec_reply(edit a: a.as_mut_slice(), edit d: d.as_mut_slice().take_mut(2), ok: true, checked: true, x: 0, y: 0)!=14: return false
+	if ec_reply(edit a: a.as_mut_slice(), edit d: d.as_mut_slice(), ok: true, checked: true, x: 0, y: 0)!=1: return false
+	if ec_reply(edit a: a.as_mut_slice(), edit d: d.as_mut_slice(), ok: false, checked: true, x: 1, y: 0)!=12 or a[0]!=4: return false
+	if ec_reply(edit a: a.as_mut_slice(), edit d: d.as_mut_slice(), ok: true, checked: true, x: 1, y: 0)!=16: return false
+	a[0]=1
+	if ec_reply(edit a: a.as_mut_slice(), edit d: d.as_mut_slice(), ok: true, checked: true, x: 10, y: 8)!=2: return false
+	if a[1]!=10 or a[2]!=8: return false
+	if ec_reply(edit a: a.as_mut_slice(), edit d: d.as_mut_slice(), ok: true, checked: true, x: 99, y: 0)!=1 or a[3]!=99: return false
+	if ec_reply(edit a: a.as_mut_slice(), edit d: d.as_mut_slice(), ok: true, checked: true, x: 0, y: 0)!=13: return false
+	a[0]=3
+	if ec_reply(edit a: a.as_mut_slice(), edit d: d.as_mut_slice(), ok: true, checked: true, x: 9, y: 7)!=15 or d[0]!=91: return false
+	a[0]=3
+	if ec_reply(edit a: a.as_mut_slice(), edit d: d.as_mut_slice(), ok: true, checked: false, x: 9, y: 6)!=0: return false
+	if d[0]!=0xffffffffffffffff or d[2]!=0xfffffffffffffffe or d[1]!=99: return false
+	a[0]=3
+	if ec_reply(edit a: a.as_mut_slice(), edit d: d.as_mut_slice(), ok: true, checked: true, x: 10, y: 8)!=0: return false
+	return d[0]==0 and d[1]==99 and d[2]==0 and a[0]==4
+
+pub fn test_ec_lock() -> bool:
+	if ec_access(16384)!=0x431 or ec_access(32768)!=5: return false
+	if ec_realloc(size: 1, alignment: 16384, requested: 16384)!=0xffffffffffffffff: return false
+	if ec_page()!=16384 or ec_lock(completed: 0, acquired: false, alignment: 32768)!=5: return false
+	var step=ec_lock(completed: 0, acquired: false, alignment: 16384)
+	if step!=1: return false
+	step=ec_lock(completed: step, acquired: false, alignment: 1)
+	if step!=2: return false
+	step=ec_lock(completed: step, acquired: false, alignment: 1)
+	if step!=1: return false
+	step=ec_lock(completed: step, acquired: true, alignment: 1)
+	if step!=3: return false
+	step=ec_lock(completed: step, acquired: true, alignment: 1)
+	if step!=4: return false
+	return ec_lock(completed: step, acquired: true, alignment: 1)==0
+
+pub fn test_ec_pool_limit() -> bool:
+	var p: FixedArray[u64, 47]=fixed_new()
+	var r: FixedArray[u64, 2]=fixed_new()
+	p[44]=16384
+	p[45]=81920
+	if ec_resident(edit pools: p.as_mut_slice(), op: 0, size: 65536, alignment: 1, value: 0, edit reply: r.as_mut_slice())!=0: return false
+	if r[0]!=16384 or p[44]!=81920 or p[46]!=65536: return false
+	if ec_resident(edit pools: p.as_mut_slice(), op: 0, size: 16, alignment: 16, value: 0, edit reply: r.as_mut_slice())!=2: return false
+	if ec_resident(edit pools: p.as_mut_slice(), op: 2, size: 16, alignment: 16, value: 0, edit reply: r.as_mut_slice())!=0 or p[44]!=81920 or p[45]!=81920: return false
+	if ec_resident(edit pools: p.as_mut_slice(), op: 1, size: 16, alignment: 16, value: 32, edit reply: r.as_mut_slice())!=5: return false
+	if ec_resident(edit pools: p.as_mut_slice(), op: 1, size: 16, alignment: 16, value: 48, edit reply: r.as_mut_slice())!=5 or r[1]!=32: return false
+	if ec_resident(edit pools: p.as_mut_slice(), op: 3, size: 16, alignment: 16, value: 32, edit reply: r.as_mut_slice())!=0: return false
+	if p[0]!=32 or r[0]!=48: return false
+	if ec_resident(edit pools: p.as_mut_slice(), op: 0, size: 140737488355328, alignment: 1, value: 0, edit reply: r.as_mut_slice())!=3: return false
+	if ec_resident(edit pools: p.as_mut_slice(), op: 0, size: 131072, alignment: 1, value: 0, edit reply: r.as_mut_slice())!=2: return false
+	return ec_asked(edit pools: p.as_mut_slice())==140737488355328 and ec_class(size: 32, alignment: 64)==2
+
+pub fn test_ec_stats_bounds() -> bool:
+	var a: FixedArray[u64, 4]=fixed_new()
+	var dst: FixedArray[u64, 6]=fixed_new()
+	var tmp: FixedArray[u64, 2]=fixed_new()
+	a[0]=1
+	a[1]=3
+	a[2]=8
+	if not ec_cost(pairs: a.as_slice().take(2), edit dst: dst.as_mut_slice().take_mut(2)): return false
+	if dst[0]!=1 or dst[1]!=3: return false
+	if ec_summary(rows: a.as_slice(), edit scratch: tmp.as_mut_slice(), edit dst: dst.as_mut_slice()): return false
+	if dst[0]!=1 or dst[1]!=3: return false
+	a[0]=3
+	return not ec_summary(rows: a.as_slice(), edit scratch: tmp.as_mut_slice(), edit dst: dst.as_mut_slice())
+
+pub fn test_ec_report_limits() -> bool:
+	var m: FixedArray[u64, 8]=fixed_new()
+	var s: FixedArray[u64, 4]=fixed_new()
+	var dst: FixedArray[u8, 512]=fixed_new()
+	if ec_report(meta: m.as_slice(), stats: s.as_slice().take(3), pubs: s.as_slice().take(0), names: b"", edit d: dst.as_mut_slice())==EC_SHORT: return false
+	if ec_report(meta: m.as_slice().take(7), stats: s.as_slice().take(3), pubs: s.as_slice().take(0), names: b"", edit d: dst.as_mut_slice())!=EC_SHORT: return false
+	if ec_report(meta: m.as_slice(), stats: s.as_slice(), pubs: s.as_slice().take(0), names: b"", edit d: dst.as_mut_slice())!=EC_SHORT: return false
+	if ec_report(meta: m.as_slice(), stats: s.as_slice().take(3), pubs: s.as_slice().take(0), names: b"x", edit d: dst.as_mut_slice())!=EC_SHORT: return false
+	m[7]=1
+	if ec_report(meta: m.as_slice(), stats: s.as_slice().take(3), pubs: s.as_slice().take(0), names: b"\x00\x00\x00\x00", edit d: dst.as_mut_slice())==EC_SHORT: return false
+	if ec_quote(edit d: dst.as_mut_slice(), p: 513, names: b"\x00\x00\x00\x00", at: 0)!=EC_SHORT: return false
+	return ec_quote(edit d: dst.as_mut_slice(), p: 0, names: b"\x01\x00\x00\x00\xff", at: 0)==EC_SHORT
+
+pub fn test_ec_fixture_limit() -> bool:
+	var d: FixedArray[u8, 8]=fixed_new()
+	if ec_word(edit d: d.as_mut_slice(), p: 7, x: 3, width: 2)!=EC_SHORT: return false
+	if ec_word(edit d: d.as_mut_slice(), p: 9, x: 3, width: 1)!=EC_SHORT: return false
+	if ec_word(edit d: d.as_mut_slice(), p: 8, x: 3, width: 0)!=8: return false
+	if ec_table(edit d: d.as_mut_slice(), p: 4, header: 0, id: 3, widths: b"11", fields: b"1/")!=EC_SHORT: return false
+	if ec_table(edit d: d.as_mut_slice(), p: 7, header: 0, id: 3, widths: b"4", fields: b"1/")!=EC_SHORT: return false
+	return d[0]==0 and d[3]==0
+
+pub fn test_ec_text_boundaries() -> bool:
+	var d: FixedArray[u8, 2]=fixed_new()
+	var m: FixedArray[u32, 3]=fixed_new()
+	if ec_put(edit dst: d.as_mut_slice(), pos: 2, s: b"")!=2: return false
+	if ec_uint(edit dst: d.as_mut_slice(), pos: 1, x: 10)!=EC_SHORT: return false
+	if ec_real(edit dst: d.as_mut_slice(), pos: 2, x: 1.0)!=EC_SHORT: return false
+	if not ec_font(text: b"", size: 10.0, width: f32_from_bits(0x80000000), offer: 0, edit dst: m.as_mut_slice()): return false
+	if m[0]!=0: return false
+	return ec_bodies(n: 1000000000, mode: 0, edit dst: d.as_mut_slice())==EC_SHORT
+
+pub fn test_ec_cells() -> bool:
+	facets fuel
+	var best: FixedArray[u64, 6]=fixed_new()
+	var lows: FixedArray[u64, 8]=fixed_new()
+	var costs: FixedArray[u64, 8]=fixed_new()
+	var d: FixedArray[u8, 32]=fixed_new()
+	if ec_press_ops(edit d: d.as_mut_slice())!=7 or not d.as_slice().eq_at(0,b"lfPTAwC"): return false
+	for i in 0..<42:
+		let v=as_u64(i)+10
+		for k in 0..<8: costs[k]=v+as_u64(k)
+		let state=ec_cell(index: i, costs: costs.as_slice(), edit minima: lows.as_mut_slice(), edit best: best.as_mut_slice())
+		if state!=(i%7+1)/7: return false
+		if lows[0]!=v-as_u64(i%7) or lows[7]!=lows[0]+7: return false
+	if best[0]!=10 or best[1]!=24 or best[2]!=38 or best[3]!=17 or best[4]!=31 or best[5]!=45: return false
+	if ec_cell(index: 42, costs: costs.as_slice(), edit minima: lows.as_mut_slice(), edit best: best.as_mut_slice())!=2: return false
+	if ec_cell(index: 0, costs: costs.as_slice().take(7), edit minima: lows.as_mut_slice(), edit best: best.as_mut_slice())!=2: return false
+	if ec_cell(index: 0, costs: costs.as_slice(), edit minima: lows.as_mut_slice().take_mut(7), edit best: best.as_mut_slice())!=2: return false
+	if ec_cell(index: 0, costs: costs.as_slice(), edit minima: lows.as_mut_slice(), edit best: best.as_mut_slice().take_mut(5))!=2: return false
+	if ec_press_label(index: 0, edit d: d.as_mut_slice())!=5 or not d.as_slice().eq_at(0,b"first"): return false
+	if ec_press_label(index: 1, edit d: d.as_mut_slice())!=6 or not d.as_slice().eq_at(0,b"middle"): return false
+	if ec_press_label(index: 2, edit d: d.as_mut_slice())!=4 or not d.as_slice().eq_at(0,b"last"): return false
+	if ec_press_label(index: 3, edit d: d.as_mut_slice())!=9 or not d.as_slice().eq_at(0,b"raw press"): return false
+	if ec_press_label(index: 4, edit d: d.as_mut_slice())!=13 or not d.as_slice().eq_at(0,b"take revision"): return false
+	if ec_press_label(index: 5, edit d: d.as_mut_slice())!=14 or not d.as_slice().eq_at(0,b"snapshot apply"): return false
+	if ec_press_label(index: 6, edit d: d.as_mut_slice())!=15 or not d.as_slice().eq_at(0,b"acknowledgement"): return false
+	return ec_press_label(index: 7, edit d: d.as_mut_slice())==EC_SHORT and ec_press_bound()==1.25
+
+pub fn test_ec_cursor() -> bool:
+	var a: FixedArray[u32, 4]=fixed_new()
+	if ec_next(ops: b"zPpd.", edit cursor: a.as_mut_slice().take_mut(3))!=2: return false
+	if ec_next(ops: b".", edit cursor: a.as_mut_slice())!=2: return false
+	if ec_next(ops: b"P.", edit cursor: a.as_mut_slice())!=2: return false
+	if ec_next(ops: b"Pp", edit cursor: a.as_mut_slice())!=2: return false
+	if ec_next(ops: b"PpV.", edit cursor: a.as_mut_slice())!=2 or a[0]!=0: return false
+	if ec_next(ops: b"zPpd.", edit cursor: a.as_mut_slice())!=1 or a[0]!=1 or a[1]!=0 or a[2]!=1 or a[3]!=0: return false
+	if ec_next(ops: b"zPpd.", edit cursor: a.as_mut_slice())!=1 or a[0]!=5 or a[1]!=2 or a[2]!=4 or a[3]!=80: return false
+	if ec_next(ops: b"zPpd.", edit cursor: a.as_mut_slice())!=0 or ec_next(ops: b"", edit cursor: a.as_mut_slice())!=2: return false
+	a[0]=0
+	if ec_next(ops: b"Av.", edit cursor: a.as_mut_slice())!=1 or a[3]!=65: return false
+	a[0]=0
+	if ec_next(ops: b"Zv.", edit cursor: a.as_mut_slice())!=1 or a[3]!=90: return false
+	var d: FixedArray[u8, 5]=fixed_new()
+	if ec_method(op: 103, edit dst: d.as_mut_slice())!=3 or not d.as_slice().eq_at(0,b"GET"): return false
+	if ec_method(op: 100, edit dst: d.as_mut_slice())!=3 or not d.as_slice().eq_at(0,b"GET"): return false
+	if ec_method(op: 109, edit dst: d.as_mut_slice())!=5 or not d.as_slice().eq_at(0,b"PATCH"): return false
+	if ec_method(op: 104, edit dst: d.as_mut_slice())!=5 or not d.as_slice().eq_at(0,b"PATCH"): return false
+	if ec_method(op: 0, edit dst: d.as_mut_slice())!=EC_SHORT: return false
+	return ec_reply_kind(0)==0 and ec_reply_kind(108)==1 and ec_reply_kind(120)==2 and ec_reply_kind(121)==3 and ec_reply_kind(105)==4 and ec_reply_kind(106)==4
+
+pub fn test_ec_frames() -> bool:
+	if ec_frame(left: 1, right: 0, index: 0, equal: true, a: b"", b: b"")!=2: return false
+	if ec_frame(left: 1, right: 1, index: 2, equal: true, a: b"", b: b"")!=2: return false
+	if ec_frame(left: 0, right: 0, index: 0, equal: false, a: b"", b: b"")!=0: return false
+	if ec_frame(left: 1, right: 1, index: 0, equal: true, a: b"", b: b"")!=1: return false
+	if ec_frame(left: 1, right: 1, index: 1, equal: true, a: b"x", b: b"y")!=2: return false
+	if ec_frame(left: 2, right: 2, index: 1, equal: false, a: b"x", b: b"x")!=2: return false
+	return ec_frame(left: 1, right: 1, index: 1, equal: true, a: b"x", b: b"x")==0
+
+pub fn test_ec_rows_extra() -> bool:
+	var d: FixedArray[u8, 64]=fixed_new()
+	if not ec_row_text(turn: 2, s: b"arbitrary"): return false
+	if ec_press_key(i: 0, edit d: d.as_mut_slice())!=32 or not d.as_slice().eq_at(0,b"rows.core.1.press-first.10-10000"): return false
+	if ec_press_key(i: 2, edit d: d.as_mut_slice())!=31 or not d.as_slice().eq_at(0,b"rows.core.1.press-last.10-10000"): return false
+	return ec_press_key(i: 4, edit d: d.as_mut_slice())==33 and d.as_slice().eq_at(0,b"rows.core.1.press-positions.10000")
+
+pub fn test_ec_argument_fields() -> bool:
+	var d: FixedArray[u8, 16]=fixed_new()
+	if ec_argument(op: 114, edit dst: d.as_mut_slice())!=5 or not d.as_slice().eq_at(0,b"row-1"): return false
+	if ec_argument(op: 115, edit dst: d.as_mut_slice())!=4 or not d.as_slice().eq_at(0,b"save"): return false
+	if ec_argument(op: 116, edit dst: d.as_mut_slice())!=5 or not d.as_slice().eq_at(0,b"title"): return false
+	if ec_argument(op: 102, edit dst: d.as_mut_slice())!=7 or not d.as_slice().eq_at(0,b"refresh"): return false
+	if ec_argument(op: 103, edit dst: d.as_mut_slice())!=6 or not d.as_slice().eq_at(0,b"/notes"): return false
+	if ec_argument(op: 104, edit dst: d.as_mut_slice())!=8 or not d.as_slice().eq_at(0,b"/refresh"): return false
+	if ec_argument(op: 100, edit dst: d.as_mut_slice())!=8 or not d.as_slice().eq_at(0,b"/notes/1"): return false
+	if ec_argument(op: 109, edit dst: d.as_mut_slice())!=8 or not d.as_slice().eq_at(0,b"/notes/1"): return false
+	if ec_argument(op: 101, edit dst: d.as_mut_slice())!=7 or not d.as_slice().eq_at(0,b"Note 1x"): return false
+	if ec_argument(op: 111, edit dst: d.as_mut_slice())!=1 or d[0]!=47: return false
+	return ec_work(count: 1, method: b"GET", url: b"/notes", expected: b"GET", suffix: b"/notes")

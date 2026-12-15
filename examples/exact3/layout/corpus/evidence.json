@@ -1,0 +1,515 @@
+{
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler_sha256": "9cf6a88367c8ae30ac6d550b7c27e0221569ddacc95478686a6989a577bac197",
+  "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "commands": {
+    "rung1": [
+      "laser build $TMPDIR/corpus.lsrk --release --lean --static-lib $TMPDIR/native/libcorpus.a --emit-abi $TMPDIR/native --json",
+      "laser build $TMPDIR/measurements.lsrk --release --lean --owner LcMeasurements --static-lib $TMPDIR/native/libmeasurements.a --emit-abi $TMPDIR/native --json",
+      "laser build $TMPDIR/corpus.lsrk --release --lean --target=wasm32 -o $TMPDIR/corpus.wasm --json",
+      "laser build $TMPDIR/imports/geometry.lsrk --release --lean --static-lib $TMPDIR/imports/libgeometry.a --json",
+      "laser build $TMPDIR/imports/ranges.lsrk --release --lean --static-lib $TMPDIR/imports/libranges.a --json"
+    ],
+    "rung2": [
+      "laser test $TMPDIR/replay.lsrk --json",
+      "laser test $TMPDIR/replay.lsrk --json",
+      "laser build $TMPDIR/wtests.lsrk --release --lean --target=wasm32 -o $TMPDIR/wtests.wasm --json",
+      "node oracle/wasm.js $TMPDIR/wtests.wasm",
+      "rustc -O --edition=2021 --test oracle/owner.rs -Lnative=$TMPDIR -lstatic=measurements -o $TMPDIR/owner-test",
+      "$TMPDIR/owner-test",
+      "rustc --edition=2021 --test -O oracle/geometry.rs -o $TMPDIR/geometry",
+      "$TMPDIR/geometry --test-threads=1",
+      "cargo test --offline --locked --release --no-fail-fast -p exact-layout-corpus --bin exact-layout-corpus lc_oracle -- --test-threads=1",
+      "cargo test --no-run --bin exact-layout-corpus --release --locked --offline -p exact-layout-corpus --message-format=json",
+      "rustc $TMPDIR/grammar_corpus-src/corpus/src/probe.rs --cfg test --edition=2024 -Awarnings -O -Clto=thin -L dependency=$CARGO_TARGET_DIR/release/build/block-buffer/c8aa81f479170f78/out -L dependency=$CARGO_TARGET_DIR/release/build/cfg-if/25f556624600c58a/out -L dependency=$CARGO_TARGET_DIR/release/build/cpufeatures/45382c5b98f846be/out -L dependency=$CARGO_TARGET_DIR/release/build/crypto-common/1cef7c1f7e6666b2/out -L dependency=$CARGO_TARGET_DIR/release/build/digest/bac7ab6c92df9dd5/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-layout/9a99540e8d8e539c/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-layout-block/59606c2ebeff88dd/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-layout-columns/08b84c04f591a935/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-layout-flex/f6af0135efff890d/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-layout-grid/94e0aec70c084218/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-layout-unit/c3a33306acd817ad/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-text/cf4d6e522f8d2bdf/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-text-balance/d2744c4cbc97cc23/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-text-tables/f88cd0edd519236f/out -L dependency=$CARGO_TARGET_DIR/release/build/foldhash/a5321194642b1867/out -L dependency=$CARGO_TARGET_DIR/release/build/generic-array/0b6cb1dfe05592ac/out -L dependency=$CARGO_TARGET_DIR/release/build/hashbrown/2f3599479e33ea55/out -L dependency=$CARGO_TARGET_DIR/release/build/itoa/fe353c8d31272459/out -L dependency=$CARGO_TARGET_DIR/release/build/libc/9d4ae7f53e226637/out -L dependency=$CARGO_TARGET_DIR/release/build/memchr/fcd4112265cd1d11/out -L dependency=$CARGO_TARGET_DIR/release/build/serde_core/a6824e85c8184c26/out -L dependency=$CARGO_TARGET_DIR/release/build/serde_json/223592f098bbfc4c/out -L dependency=$CARGO_TARGET_DIR/release/build/sha2/0c2a2f5423b2e445/out -L dependency=$CARGO_TARGET_DIR/release/build/typenum/fb45370b37f5e131/out -L dependency=$CARGO_TARGET_DIR/release/build/version_check/4902ca3d525390fc/out -L dependency=$CARGO_TARGET_DIR/release/build/zmij/0efd358014760404/out --extern exact_layout=$CARGO_TARGET_DIR/release/build/exact-layout/9a99540e8d8e539c/out/libexact_layout-9a99540e8d8e539c.rlib --extern exact_layout_block=$CARGO_TARGET_DIR/release/build/exact-layout-block/59606c2ebeff88dd/out/libexact_layout_block-59606c2ebeff88dd.rlib --extern exact_layout_columns=$CARGO_TARGET_DIR/release/build/exact-layout-columns/08b84c04f591a935/out/libexact_layout_columns-08b84c04f591a935.rlib --extern exact_layout_flex=$CARGO_TARGET_DIR/release/build/exact-layout-flex/f6af0135efff890d/out/libexact_layout_flex-f6af0135efff890d.rlib --extern exact_layout_grid=$CARGO_TARGET_DIR/release/build/exact-layout-grid/94e0aec70c084218/out/libexact_layout_grid-94e0aec70c084218.rlib --extern exact_text=$CARGO_TARGET_DIR/release/build/exact-text/cf4d6e522f8d2bdf/out/libexact_text-cf4d6e522f8d2bdf.rlib --extern exact_text_balance=$CARGO_TARGET_DIR/release/build/exact-text-balance/d2744c4cbc97cc23/out/libexact_text_balance-d2744c4cbc97cc23.rlib --extern serde_json=$CARGO_TARGET_DIR/release/build/serde_json/223592f098bbfc4c/out/libserde_json-223592f098bbfc4c.rlib --extern sha2=$CARGO_TARGET_DIR/release/build/sha2/0c2a2f5423b2e445/out/libsha2-0c2a2f5423b2e445.rlib -Lnative=$TMPDIR -lstatic=corpus -o $TMPDIR/grammar_corpus",
+      "$TMPDIR/grammar_corpus",
+      "laser test $TMPDIR/replay.lsrk --json",
+      "laser test $TMPDIR/replay.lsrk --json",
+      "laser test $TMPDIR/replay.lsrk --json",
+      "laser test $TMPDIR/replay.lsrk --json",
+      "laser test $TMPDIR/replay.lsrk --json",
+      "laser test $TMPDIR/replay.lsrk --json",
+      "laser test $TMPDIR/replay.lsrk --json",
+      "laser test $TMPDIR/replay.lsrk --json",
+      "laser test $TMPDIR/replay.lsrk --json",
+      "laser test $TMPDIR/replay.lsrk --json",
+      "laser test $TMPDIR/replay.lsrk --json",
+      "laser test $TMPDIR/replay.lsrk --json",
+      "laser test $TMPDIR/replay.lsrk --json",
+      "laser test $TMPDIR/replay.lsrk --json",
+      "laser test $TMPDIR/replay.lsrk --json",
+      "laser test $TMPDIR/replay.lsrk --json",
+      "laser test $TMPDIR/replay.lsrk --json",
+      "laser test $TMPDIR/replay.lsrk --json",
+      "laser test $TMPDIR/replay.lsrk --json",
+      "laser test $TMPDIR/replay.lsrk --json",
+      "laser test $TMPDIR/replay.lsrk --json",
+      "laser test $TMPDIR/replay.lsrk --json",
+      "laser test $TMPDIR/replay.lsrk --json",
+      "laser test $TMPDIR/replay.lsrk --json",
+      "laser test $TMPDIR/replay.lsrk --json",
+      "laser test $TMPDIR/replay.lsrk --json",
+      "laser test $TMPDIR/replay.lsrk --json",
+      "laser test $TMPDIR/replay.lsrk --json",
+      "laser test $TMPDIR/replay.lsrk --json",
+      "laser test $TMPDIR/replay.lsrk --json",
+      "laser build $TMPDIR/mutated/measurements.lsrk --release --lean --owner LcMeasurements --static-lib $TMPDIR/mutated/libmeasurements.a --emit-abi $TMPDIR/mutated --json",
+      "rustc -O --edition=2021 --test oracle/owner.rs -Lnative=$TMPDIR/mutated -lstatic=measurements -o $TMPDIR/mutated/owner-test",
+      "$TMPDIR/mutated/owner-test"
+    ],
+    "rung3": [
+      "laser build $TMPDIR/inline.lsrk --release --lean --static-lib $TMPDIR/native/libinline.a --emit-abi $TMPDIR/native --json",
+      "cargo test --offline --locked --release --no-fail-fast --target-dir $TMPDIR/stock-target -p exact-layout-parity -- --nocapture --test-threads=2",
+      "cargo test --offline --locked --release --no-fail-fast -p exact-layout-parity -- --nocapture --test-threads=2",
+      "cargo test --offline --locked --release --no-fail-fast --target-dir $TMPDIR/stock-target -p exact-layout-corpus -- --nocapture --test-threads=2",
+      "cargo test --offline --locked --release --no-fail-fast -p exact-layout-corpus -- --nocapture --test-threads=2",
+      "cargo test --offline --locked --release --no-fail-fast -p exact-layout-corpus --test lc_process -- --test-threads=1"
+    ]
+  },
+  "scope": {
+    "groups": 16,
+    "files": 102,
+    "lines": 29942,
+    "lead_files": 4,
+    "lead_lines": 793
+  },
+  "rung1": {
+    "native": {
+      "approved": 2568,
+      "total": 3442,
+      "residual": 874
+    },
+    "owner": {
+      "approved": 9,
+      "total": 21,
+      "residual": 12
+    },
+    "wasm32": {
+      "approved": 2568,
+      "total": 3442,
+      "residual": 874
+    },
+    "imports": {
+      "geometry": {
+        "approved": 238,
+        "total": 461,
+        "residual": 223
+      },
+      "ranges": {
+        "approved": 128,
+        "total": 195,
+        "residual": 67
+      }
+    }
+  },
+  "rung2": {
+    "by_group": {
+      "geometry": 102,
+      "ranges": 76,
+      "pages": 118,
+      "scroll": 492
+    },
+    "tests": {
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "passed": 788,
+      "failed": 0
+    },
+    "measurements": {
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "passed": 2,
+      "failed": 0
+    },
+    "wasm32": 788,
+    "owner_abi": 1,
+    "vectors": {
+      "geometry": {
+        "records": 130,
+        "distinct": 101,
+        "sha256": "497b4b9424e6af3bd95071df4aaf973b1bb5063fda9d3dd656eb2662a83b014f"
+      },
+      "cases": {
+        "records": 291,
+        "distinct": 287,
+        "sha256": "9ce0f861bb92766f4cd4b67e3a5622f6fa09b70e566656c9a7625fc6f8f0b7d4"
+      },
+      "rounds": {
+        "records": 1681,
+        "distinct": 1649,
+        "sha256": "0ef145dc38dbc06b88ffbdde29163df233b1428d3b53d1f2b0c45817f28d1543"
+      },
+      "policies": {
+        "records": 899,
+        "distinct": 249,
+        "sha256": "1903a5d43acc4c7271538fedae6f4d78b95808d0cc47fdcc394107e11f074b34"
+      }
+    },
+    "generated_refused_accepted": {
+      "gutters": [
+        800284,
+        199716
+      ],
+      "rows": [
+        566720,
+        433280
+      ],
+      "selected": [
+        449251,
+        550749
+      ]
+    },
+    "mutations": {
+      "geometry/unpublished": {
+        "was": "want[p+14]==0",
+        "became": "want[p+14]!=0",
+        "failed": 19,
+        "total": 102
+      },
+      "geometry/work": {
+        "was": "q.comparisons+=1",
+        "became": "q.comparisons+=2",
+        "failed": 98,
+        "total": 102
+      },
+      "geometry/edge order": {
+        "was": "edge: 6, want:",
+        "became": "edge: 7, want:",
+        "failed": 9,
+        "total": 102
+      },
+      "geometry/presence": {
+        "was": "edge: 5, a: w",
+        "became": "edge: 4, a: w",
+        "failed": 6,
+        "total": 102
+      },
+      "geometry/format": {
+        "was": "b\" -\"",
+        "became": "b\" ?\"",
+        "failed": 28,
+        "total": 102
+      },
+      "geometry/constructor": {
+        "was": "row[0]=3",
+        "became": "row[0]=1",
+        "failed": 1,
+        "total": 102
+      },
+      "ranges/legacy split": {
+        "was": "seed<6000",
+        "became": "seed<6001",
+        "failed": 1,
+        "total": 76
+      },
+      "ranges/ordered seeds": {
+        "was": "set_id:)+as_u64(i%500)",
+        "became": "set_id:)+as_u64(i%500)+1",
+        "failed": 26,
+        "total": 76
+      },
+      "ranges/names": {
+        "was": "b\"held-out\"",
+        "became": "b\"held-out!\"",
+        "failed": 19,
+        "total": 76
+      },
+      "ranges/selection": {
+        "was": "size==as_i64(name.len)",
+        "became": "size!=as_i64(name.len)",
+        "failed": 31,
+        "total": 76
+      },
+      "ranges/diagnostic": {
+        "was": "b\"Unknown corpus \"",
+        "became": "b\"Missing corpus \"",
+        "failed": 9,
+        "total": 76
+      },
+      "ranges/path": {
+        "was": "dst[at]=47",
+        "became": "dst[at]=46",
+        "failed": 26,
+        "total": 76
+      },
+      "pages/template": {
+        "was": "margin:0",
+        "became": "margin:1",
+        "failed": 53,
+        "total": 118
+      },
+      "pages/status": {
+        "was": "not success: return 4",
+        "became": "not success: return 5",
+        "failed": 1,
+        "total": 118
+      },
+      "pages/sign": {
+        "was": "state[5]<2147483648",
+        "became": "state[5]<=2147483648",
+        "failed": 1,
+        "total": 118
+      },
+      "pages/row width": {
+        "was": "as_i64(used/6)",
+        "became": "as_i64(used/7)",
+        "failed": 52,
+        "total": 118
+      },
+      "scroll/pair": {
+        "was": "pair.second<<8",
+        "became": "pair.second<<7",
+        "failed": 249,
+        "total": 492
+      },
+      "scroll/initial": {
+        "was": "if current and (v>>8)",
+        "became": "if not current and (v>>8)",
+        "failed": 2,
+        "total": 492
+      },
+      "scroll/round": {
+        "was": "extent+%32",
+        "became": "extent+%31",
+        "failed": 102,
+        "total": 492
+      },
+      "scroll/freeze": {
+        "was": "if frozen[i]!=0 and measured",
+        "became": "if frozen[i]==0 and measured",
+        "failed": 11,
+        "total": 492
+      },
+      "scroll/direction": {
+        "was": "sides[1-direction]",
+        "became": "sides[direction]",
+        "failed": 9,
+        "total": 492
+      },
+      "scroll/observation": {
+        "was": "13,11",
+        "became": "13,12",
+        "failed": 1,
+        "total": 492
+      },
+      "measurements/layout completion": {
+        "was": "if not finished or",
+        "became": "if finished or",
+        "failed": 2,
+        "total": 2
+      },
+      "measurements/absent slot": {
+        "was": "if slots[start]==0",
+        "became": "if slots[start]==1",
+        "failed": 1,
+        "total": 2
+      },
+      "measurements/equality": {
+        "was": "data[i]: return false",
+        "became": "data[i]: return true",
+        "failed": 1,
+        "total": 2
+      },
+      "measurements/counters": {
+        "was": "status==1",
+        "became": "status!=1",
+        "failed": 1,
+        "total": 1
+      }
+    }
+  },
+  "rung3": {
+    "inline": {
+      "producers": 15,
+      "lean": {
+        "approved": 1242,
+        "total": 1730,
+        "residual": 488
+      }
+    },
+    "parity": {
+      "stock": {
+        "passed": 161,
+        "failed": 0,
+        "ignored": 39,
+        "exit": 0,
+        "failures": [],
+        "diagnostic": [],
+        "pages": 0
+      },
+      "adapter": {
+        "passed": 161,
+        "failed": 0,
+        "ignored": 39,
+        "exit": 0,
+        "failures": [],
+        "diagnostic": [],
+        "pages": 3
+      }
+    },
+    "corpus": {
+      "stock": {
+        "passed": 304,
+        "failed": 1,
+        "ignored": 130,
+        "exit": 101,
+        "failures": [
+          "controls::paragraph_edges::paragraph_edges_match_the_browser"
+        ],
+        "diagnostic": [
+          "controls-paragraph-line-edges-differing.tsv is not the list the controls give; refresh it with EXACT_CONTROLS_REFRESH=1 and read the change",
+          "not kept: 8 rows",
+          "nested 2 space continues false Rtl BreakSpaces 30px\t1 pieces 3 2",
+          "nested 2 space continues false Rtl BreakSpaces 40px\t1 pieces 3 2",
+          "nested 2 space continues false Rtl BreakSpaces 50px\t1 pieces 3 2",
+          "nested 2 space continues false Rtl BreakSpaces 80px\t1 pieces 3 2",
+          "nested 3 space continues false Rtl BreakSpaces 30px\t1 pieces 3 2",
+          "nested 3 space continues false Rtl BreakSpaces 40px\t1 pieces 3 2",
+          "nested 3 space continues false Rtl BreakSpaces 50px\t1 pieces 3 2",
+          "nested 3 space continues false Rtl BreakSpaces 80px\t1 pieces 3 2",
+          "kept and gone: 0 rows"
+        ],
+        "pages": 0
+      },
+      "adapter": {
+        "passed": 304,
+        "failed": 1,
+        "ignored": 130,
+        "exit": 101,
+        "failures": [
+          "controls::paragraph_edges::paragraph_edges_match_the_browser"
+        ],
+        "diagnostic": [
+          "controls-paragraph-line-edges-differing.tsv is not the list the controls give; refresh it with EXACT_CONTROLS_REFRESH=1 and read the change",
+          "not kept: 8 rows",
+          "nested 2 space continues false Rtl BreakSpaces 30px\t1 pieces 3 2",
+          "nested 2 space continues false Rtl BreakSpaces 40px\t1 pieces 3 2",
+          "nested 2 space continues false Rtl BreakSpaces 50px\t1 pieces 3 2",
+          "nested 2 space continues false Rtl BreakSpaces 80px\t1 pieces 3 2",
+          "nested 3 space continues false Rtl BreakSpaces 30px\t1 pieces 3 2",
+          "nested 3 space continues false Rtl BreakSpaces 40px\t1 pieces 3 2",
+          "nested 3 space continues false Rtl BreakSpaces 50px\t1 pieces 3 2",
+          "nested 3 space continues false Rtl BreakSpaces 80px\t1 pieces 3 2",
+          "kept and gone: 0 rows"
+        ],
+        "pages": 50
+      }
+    },
+    "child_traces": 6,
+    "matched": true,
+    "passed": false,
+    "debug_measurement": {
+      "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+      "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+      "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+      "commands": [
+        "cargo test --offline --locked -p exact-layout-corpus --bin exact-layout-corpus scrollbar_measurement_observes_each_scroller_once_per_round -- --nocapture --test-threads=1",
+        "rustc --version"
+      ],
+      "test": "scrollbar_measurement_observes_each_scroller_once_per_round",
+      "passed": 1,
+      "work": [
+        "Block 8 scrollers, seed false: 3 layouts, 0 posts, 24 lookups",
+        "Block 8 scrollers, seed true: 6 layouts, 0 posts, 24 lookups",
+        "Flex 8 scrollers, seed false: 3 layouts, 0 posts, 24 lookups",
+        "Flex 8 scrollers, seed true: 6 layouts, 0 posts, 24 lookups",
+        "Grid 8 scrollers, seed false: 2 layouts, 16 posts, 16 lookups",
+        "Grid 8 scrollers, seed true: 4 layouts, 32 posts, 16 lookups",
+        "Block 64 scrollers, seed false: 3 layouts, 0 posts, 192 lookups",
+        "Block 64 scrollers, seed true: 6 layouts, 0 posts, 192 lookups",
+        "Flex 64 scrollers, seed false: 3 layouts, 0 posts, 192 lookups",
+        "Flex 64 scrollers, seed true: 6 layouts, 0 posts, 192 lookups",
+        "Grid 64 scrollers, seed false: 2 layouts, 128 posts, 128 lookups",
+        "Grid 64 scrollers, seed true: 4 layouts, 256 posts, 128 lookups"
+      ]
+    },
+    "debug_inline": {
+      "stock": {
+        "exit": 101,
+        "passed": 30,
+        "failed": 2,
+        "ignored": 13,
+        "failures": [
+          "controls::paragraph_edges::paragraph_edges_match_the_browser",
+          "controls::paragraph_edges::seeded_block_rule_paragraph_edges"
+        ],
+        "diagnostic": [
+          "not kept: 8 rows",
+          "nested 2 space continues false Rtl BreakSpaces 30px\t1 pieces 3 2",
+          "nested 2 space continues false Rtl BreakSpaces 40px\t1 pieces 3 2",
+          "nested 2 space continues false Rtl BreakSpaces 50px\t1 pieces 3 2",
+          "nested 2 space continues false Rtl BreakSpaces 80px\t1 pieces 3 2",
+          "nested 3 space continues false Rtl BreakSpaces 30px\t1 pieces 3 2",
+          "nested 3 space continues false Rtl BreakSpaces 40px\t1 pieces 3 2",
+          "nested 3 space continues false Rtl BreakSpaces 50px\t1 pieces 3 2",
+          "nested 3 space continues false Rtl BreakSpaces 80px\t1 pieces 3 2",
+          "kept and gone: 0 rows",
+          "not kept: 0 rows",
+          "kept and gone: 8 rows",
+          "paragraph-line-edges\tnested 2 space continues false Rtl BreakSpaces 30px\t1 pieces 3 2",
+          "paragraph-line-edges\tnested 2 space continues false Rtl BreakSpaces 40px\t1 pieces 3 2",
+          "paragraph-line-edges\tnested 2 space continues false Rtl BreakSpaces 50px\t1 pieces 3 2",
+          "paragraph-line-edges\tnested 2 space continues false Rtl BreakSpaces 80px\t1 pieces 3 2",
+          "paragraph-line-edges\tnested 3 space continues false Rtl BreakSpaces 30px\t1 pieces 3 2",
+          "paragraph-line-edges\tnested 3 space continues false Rtl BreakSpaces 40px\t1 pieces 3 2",
+          "paragraph-line-edges\tnested 3 space continues false Rtl BreakSpaces 50px\t1 pieces 3 2",
+          "paragraph-line-edges\tnested 3 space continues false Rtl BreakSpaces 80px\t1 pieces 3 2"
+        ]
+      },
+      "adapter": {
+        "exit": 101,
+        "passed": 30,
+        "failed": 2,
+        "ignored": 13,
+        "failures": [
+          "controls::paragraph_edges::paragraph_edges_match_the_browser",
+          "controls::paragraph_edges::seeded_block_rule_paragraph_edges"
+        ],
+        "diagnostic": [
+          "not kept: 8 rows",
+          "nested 2 space continues false Rtl BreakSpaces 30px\t1 pieces 3 2",
+          "nested 2 space continues false Rtl BreakSpaces 40px\t1 pieces 3 2",
+          "nested 2 space continues false Rtl BreakSpaces 50px\t1 pieces 3 2",
+          "nested 2 space continues false Rtl BreakSpaces 80px\t1 pieces 3 2",
+          "nested 3 space continues false Rtl BreakSpaces 30px\t1 pieces 3 2",
+          "nested 3 space continues false Rtl BreakSpaces 40px\t1 pieces 3 2",
+          "nested 3 space continues false Rtl BreakSpaces 50px\t1 pieces 3 2",
+          "nested 3 space continues false Rtl BreakSpaces 80px\t1 pieces 3 2",
+          "kept and gone: 0 rows",
+          "not kept: 0 rows",
+          "kept and gone: 8 rows",
+          "paragraph-line-edges\tnested 2 space continues false Rtl BreakSpaces 30px\t1 pieces 3 2",
+          "paragraph-line-edges\tnested 2 space continues false Rtl BreakSpaces 40px\t1 pieces 3 2",
+          "paragraph-line-edges\tnested 2 space continues false Rtl BreakSpaces 50px\t1 pieces 3 2",
+          "paragraph-line-edges\tnested 2 space continues false Rtl BreakSpaces 80px\t1 pieces 3 2",
+          "paragraph-line-edges\tnested 3 space continues false Rtl BreakSpaces 30px\t1 pieces 3 2",
+          "paragraph-line-edges\tnested 3 space continues false Rtl BreakSpaces 40px\t1 pieces 3 2",
+          "paragraph-line-edges\tnested 3 space continues false Rtl BreakSpaces 50px\t1 pieces 3 2",
+          "paragraph-line-edges\tnested 3 space continues false Rtl BreakSpaces 80px\t1 pieces 3 2"
+        ]
+      },
+      "refused_bypasses": {
+        "cases": "controls::justify_spaces::justified_break_spaces_match_the_browser",
+        "digest": "controls::justify_spaces::justified_break_spaces_match_the_browser",
+        "compare": "controls::justify_spaces::seeded_rounding_the_line_once_is_refused",
+        "layout": "controls::paragraph_runs::intrinsic_widths_include_the_first_line_indent"
+      },
+      "commands": [
+        "cargo test --offline --locked --target-dir $TMPDIR-inline/stock-debug -p exact-layout-corpus --bin exact-layout-corpus -- --nocapture --test-threads=1 controls::inline:: controls::leading:: controls::justify_spaces:: controls::bidi_wrap:: controls::bidi_pieces:: controls::trailing_space:: controls::vertical_align:: controls::wrapping:: controls::repairs:: controls::paragraph_edges:: controls::seeds:: controls::paragraph_runs:: controls::text_properties::",
+        "cargo test --offline --locked -p exact-layout-corpus --bin exact-layout-corpus -- --nocapture --test-threads=1 controls::inline:: controls::leading:: controls::justify_spaces:: controls::bidi_wrap:: controls::bidi_pieces:: controls::trailing_space:: controls::vertical_align:: controls::wrapping:: controls::repairs:: controls::paragraph_edges:: controls::seeds:: controls::paragraph_runs:: controls::text_properties::",
+        "cargo test --offline --locked -p exact-layout-corpus --bin exact-layout-corpus controls::justify_spaces::justified_break_spaces_match_the_browser -- --exact --test-threads=1",
+        "cargo test --offline --locked -p exact-layout-corpus --bin exact-layout-corpus controls::justify_spaces::justified_break_spaces_match_the_browser -- --exact --test-threads=1",
+        "cargo test --offline --locked -p exact-layout-corpus --bin exact-layout-corpus controls::justify_spaces::seeded_rounding_the_line_once_is_refused -- --exact --test-threads=1",
+        "cargo test --offline --locked -p exact-layout-corpus --bin exact-layout-corpus controls::paragraph_runs::intrinsic_widths_include_the_first_line_indent -- --exact --test-threads=1"
+      ]
+    }
+  }
+}

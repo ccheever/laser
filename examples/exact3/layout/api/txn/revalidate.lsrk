@@ -1,0 +1,167 @@
+// The heap loan contains pairs (depth, index:generation). Numeric order
+// of the second word matches NodeKey::Ord, unlike the tree storage word.
+fn la_txn_greater(heap: Slice[u64], a,b: u32) -> bool:
+	if heap[a]!=heap[b]: return heap[a]>heap[b]
+	return heap[a+1]>heap[b+1]
+
+fn la_txn_swap(edit heap: Slice[u64], a,b: u32) -> void:
+	let depth=heap[a]
+	let key=heap[a+1]
+	heap[a]=heap[b]
+	heap[a+1]=heap[b+1]
+	heap[b]=depth
+	heap[b+1]=key
+
+@export_abi
+pub fn la_txn_queue(edit heap: Slice[u64], count,depth,index,generation: u32) -> bool:
+	facets fuel
+	if count>=heap.len/2: return false
+	var child=count*2
+	heap[child]=as_u64(depth)
+	heap[child+1]=(as_u64(index)<<32)|as_u64(generation)
+	while child>0:
+		let parent=((child-2)/4)*2
+		if not la_txn_greater(heap:, a: child, b: parent): break
+		let _=la_txn_swap(edit heap:, a: child, b: parent)
+		child=parent
+	return true
+
+// The popped pair remains in the last slot until the next push.
+@export_abi
+pub fn la_txn_pop(edit heap: Slice[u64], count: u32) -> bool:
+	facets fuel
+	if count==0 or count>heap.len/2: return false
+	let end=(count-1)*2
+	let _=la_txn_swap(edit heap:, a: 0, b: end)
+	var i: u32=0
+	while i/2<(count-1)/2:
+		var larger=i*2+2
+		if larger+2<end and la_txn_greater(heap:, a: larger+2, b: larger): larger=larger+2
+		if not la_txn_greater(heap:, a: larger, b: i): break
+		let _=la_txn_swap(edit heap:, a: larger, b: i)
+		i=larger
+	return true
+
+@export_abi
+pub fn la_txn_skip_new(inserted,current,observed,parent_dirty,parent_current,root: bool) -> bool:
+	return inserted and current and not observed and parent_dirty and parent_current and not root
+
+@export_abi
+pub fn la_txn_candidate(ineligible,empty,live,hidden,queued,unread: bool) -> bool:
+	return not (ineligible or empty or not live or hidden or queued or unread)
+
+@export_abi
+pub fn la_txn_keep_patch(emitted,consumed,patched,measured: bool) -> bool:
+	return emitted or consumed or patched or not measured
+
+@export_abi
+pub fn la_txn_changed(present: bool, old_space,space,old_solver,solver: u32) -> bool:
+	return not present or old_space!=space or old_solver!=solver
+
+fn la_txn_result(retired: LaSpan) -> LaRevalidationResult:
+	return LaRevalidationResult(receipts: LaSpan(start: 0, count: 0), retired:, full_roots: 0, short_circuits: 0, nodes_revalidated: 0, spent: 0, child_questions: 0, measured_leaf_questions: 0)
+
+fn la_txn_add(a,b: u32) -> u32:
+	let sum=a+%b
+	if sum<a: return 0xffffffff
+	return sum
+
+fn la_txn_work(edit counts: LaRevalidationResult, spent,children,leaves: u32) -> void:
+	counts.spent=la_txn_add(a: counts.spent, b: spent)
+	counts.child_questions=la_txn_add(a: counts.child_questions, b: children)
+	counts.measured_leaf_questions=la_txn_add(a: counts.measured_leaf_questions, b: leaves)
+
+// Ordered receipts carry the packed key and the scene-owned receipt ID.
+// Bit 32 distinguishes full roots. A refusal leaves both cursors intact.
+fn la_txn_receive(edit counts: LaRevalidationResult, edit receipts: Slice[u64], key: LaNodeKey, full: bool, receipt: u32) -> bool:
+	var span=counts.receipts
+	if span.count>=receipts.len/2: return false
+	let at=span.count*2
+	receipts[at]=la_tree_pack(key)
+	receipts[at+1]=as_u64(receipt)|(la_tree_bit(full)<<32)
+	span.count=span.count+1
+	counts.receipts=span
+	return true
+
+// The caller lends one slot per retained answer. An effect consumes only
+// the prefix whose installation or release has been acknowledged.
+const LA_TXN_ASK: u32=1
+const LA_TXN_DIFF: u32=2
+const LA_TXN_INSTALL: u32=3
+const LA_TXN_ESCALATE: u32=4
+const LA_TXN_REFUSE: u32=5
+const LA_TXN_RELEASE: u32=6
+
+record LaTxnBoundary:
+	key: LaNodeKey
+	root: bool
+	questions: u32
+	answered: u32
+	action: u32
+	after: u32
+	layout: bool
+	old: u32
+	fresh: u32
+	serial: u64
+	inside: bool
+	keep: bool
+	isolated: bool
+	refusal: u32
+
+fn la_layout_job_txn_revalidate_roots(key: LaNodeKey, root: bool, questions: u32, inside: bool) -> LaTxnBoundary:
+	var action=LA_TXN_ASK
+	if questions==0 or (root and questions!=1): action=LA_TXN_ESCALATE
+	return LaTxnBoundary(key:, root:, questions:, answered: 0, action:, after: 0, layout: false, old: 0, fresh: 0, serial: 0, inside:, keep: false, isolated: false, refusal: 0)
+
+fn la_txn_cancel_boundary(edit q: LaTxnBoundary, after: u32, refusal: u32) -> void:
+	q.refusal=refusal
+	q.after=after
+	q.action=after
+	if q.answered!=0: q.action=LA_TXN_RELEASE
+
+fn la_txn_release_answer(edit q: LaTxnBoundary) -> bool:
+	if q.action!=LA_TXN_RELEASE or q.answered==0: return false
+	q.answered=q.answered-1
+	if q.answered==0: q.action=q.after
+	return true
+
+// kind 0 layout, 1 measure, 2 intrinsic. The jobs service transfers a
+// hold for each box answer. Observe compares the parent-visible summary.
+fn la_txn_answer(edit q: LaTxnBoundary, edit answers: Slice[u64], edit counts: LaRevalidationResult, kind,old,fresh,hold: u32, serial: u64, equal,has_children: bool, refusal: u32) -> bool:
+	if q.action!=LA_TXN_ASK or kind>2 or q.answered>=q.questions or answers.len<q.questions: return false
+	if refusal!=0:
+		let _=la_txn_cancel_boundary(edit q:, after: LA_TXN_REFUSE, refusal:)
+		return true
+	answers[q.answered]=(as_u64(kind)<<32)|as_u64(hold)
+	q.answered=q.answered+1
+	if kind==0:
+		q.layout=true
+		q.old=old
+		q.fresh=fresh
+		q.serial=serial
+	if q.root:
+		if kind!=0:
+			let _=la_txn_cancel_boundary(edit q:, after: LA_TXN_REFUSE, refusal: 1)
+			return true
+		counts.full_roots=counts.full_roots+1
+		counts.nodes_revalidated=counts.nodes_revalidated+1
+		q.action=LA_TXN_DIFF
+		return true
+	if q.answered==1: counts.nodes_revalidated=counts.nodes_revalidated+1
+	if not equal:
+		q.isolated=kind==0 and serial!=0 and has_children
+		let _=la_txn_cancel_boundary(edit q:, after: LA_TXN_ESCALATE, refusal: 0)
+		return true
+	if q.answered==q.questions:
+		counts.short_circuits=counts.short_circuits+1
+		q.action=LA_TXN_INSTALL
+		if q.layout and (q.old!=q.fresh or q.inside): q.action=LA_TXN_DIFF
+	return true
+
+fn la_txn_diff_done(edit q: LaTxnBoundary, edit counts: LaRevalidationResult, edit receipts: Slice[u64], receipt: u32, emitted,consumed,patched,measured: bool) -> bool:
+	if q.action!=LA_TXN_DIFF: return false
+	if q.root or emitted:
+		if not la_txn_receive(edit counts:, edit receipts:, key: q.key, full: q.root, receipt:): return false
+	q.keep=not q.root and la_txn_keep_patch(emitted:, consumed:, patched:, measured:)
+	q.action=LA_TXN_INSTALL
+	return true

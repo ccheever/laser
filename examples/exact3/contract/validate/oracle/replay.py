@@ -1,4 +1,5 @@
 from pathlib import Path
+from concurrent.futures import ThreadPoolExecutor
 import ctypes as c
 import json
 import subprocess
@@ -41,18 +42,24 @@ pub fn test_{p}_vector_{i}() -> bool:
     return src+''.join(out)
 
 def native(p,base,cases,mutations):
-    bufs=[c.create_string_buffer(4*262144) for _ in range(2 if p=='vl' else 6)]
-    args=[Slice(c.addressof(b),262144) for b in bufs]
-    for i,(name,old,new) in enumerate([('reference','','')]+mutations):
-        src=p
+    def replay_one(item):
+        i,(name,old,new)=item
+        # Keep the mutable workspaces and the generated C and ABI files
+        # private to each seed. The unmangled entry point is the same.
+        bufs=[c.create_string_buffer(4*262144) for _ in range(2 if p=='vl' else 6)]
+        args=[Slice(c.addressof(b),262144) for b in bufs]
+        source=Path(p+'.c')
         if i:
             assert old in base,(name,old)
-            src='mutant'
-            Path(src+'.lsrk').write_text(base.replace(old,new,1))
-            with open('mutation.log','w') as log:
-                subprocess.run([os.environ['LASER'],'build',src+'.lsrk','--release','--lean','--target=native64','--emit-abi','.'],stdout=log,check=True)
+            work=Path('seeds')/str(i)
+            work.mkdir(parents=True,exist_ok=True)
+            (work/'mutant.lsrk').write_text(base.replace(old,new,1))
+            with (work/'mutation.log').open('w') as log:
+                subprocess.run([os.environ['LASER'],'build','mutant.lsrk','--release','--lean',
+                                '--target=native64','--emit-abi','.'],cwd=work,stdout=log,check=True)
+            source=work/'mutant.c'
         so=f'./check{i}.so'
-        subprocess.run(['clang','-O2','-ffp-contract=off','-shared','-fPIC',src+'.c','-o',so],check=True)
+        subprocess.run(['clang','-O2','-ffp-contract=off','-shared','-fPIC',source,'-o',so],check=True)
         run=getattr(c.CDLL(so),'laser_'+p+'_run')
         for idx,(data,expected) in enumerate(cases):
             b=c.create_string_buffer(data)
@@ -62,11 +69,27 @@ def native(p,base,cases,mutations):
             got=bufs[-1].raw[:n.value]
             if status or got!=expected:
                 if not i:raise AssertionError((idx,status,n.value,got[:1000],expected[:1000]))
-                print(name,'refused at',idx,'status',status,flush=True)
-                break
-        else:
-            if i:raise AssertionError('survived '+name)
-            print(len(cases),'native vectors',flush=True)
+                return f'{name} refused at {idx} status {status}'
+            if not i:
+                original=int.from_bytes(data[:4],'little')
+                for size in [79,original-1,original,original+1,original+40,original+256,
+                             original+512,original+800,original+1200,original+2000]:
+                    if p=='cc':c.memset(c.addressof(bufs[-2]),0,8)
+                    args[0].n=size
+                    status=run(Slice(c.addressof(b),len(data)),*args,c.byref(n))
+                    assert status==0,(idx,size,status)
+                    if n.value==0xffffffff:
+                        if p=='cc':assert bufs[-2].raw[:4]==bytes(4)
+                    else:
+                        assert bufs[-1].raw[:n.value]==expected,(idx,size,n.value)
+                args[0].n=262144
+        if i:raise AssertionError('survived '+name)
+        return f'{len(cases)} native vectors'
+
+    print(replay_one((0,('reference','',''))),flush=True)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        for result in pool.map(replay_one,enumerate(mutations,start=1)):
+            print(result,flush=True)
 
 if __name__=='__main__':
     p=sys.argv[1]

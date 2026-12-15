@@ -1,58 +1,84 @@
 impl Interim {
     fn candidate(&self, dir: &Path, source: &[u8]) -> Result<Self, String> {
-        exact_session::copy_app(&self.copy, dir)
-            .map_err(|e| format!("copy {} to {}: {e}", self.copy.display(), dir.display()))?;
-        for (rel, b) in &self.designs {
-            let path = dir.join(rel);
-            if path.is_file() {
-                fs::write(&path, b).map_err(|e| format!("{}: {e}", path.display()))?
+        let mut action = 0;
+        let mut exists = false;
+        loop {
+            action = k::se_spawn(&self.capture.index, action, exists).unwrap();
+            let item = (action >> 32) as u32;
+            match action as u32 {
+                1 => exact_session::copy_app(&self.copy, dir).map_err(|e| {
+                    format!("copy {} to {}: {e}", self.copy.display(), dir.display())
+                })?,
+                2 => exists = dir.join(self.capture.path(item)).is_file(),
+                3 => {
+                    let path = dir.join(self.capture.path(item));
+                    fs::write(&path, self.capture.get(item, false))
+                        .map_err(|e| format!("{}: {e}", path.display()))?
+                }
+                4 => fs::write(dir.join("app.contract"), source).map_err(io)?,
+                5 => return Self::start(dir.into(), Some(self)),
+                _ => return Err("invalid launch capture".into()),
             }
         }
-        fs::write(dir.join("app.contract"), source).map_err(io)?;
-        Self::start(dir.into(), Some(self))
     }
-    fn replay(&mut self, rows: &[Entry]) -> Done<(String, Pending)> {
-        for (row, want) in rows {
-            let mut r = row.clone();
-            let t = tag(&r);
-            let expected = want.map_or(99, |v| v as u32);
-            match k::se_replay(t, expected, 99, false).unwrap() {
-                0 => continue,
-                2 => {
-                    let Record::Reply { capability: c, .. } = &mut r else {
-                        return Err(other());
-                    };
-                    *c = self
-                        .work()?
-                        .into_iter()
-                        .map(|w| w.capability)
-                        .find(|a| {
-                            k::se_live(
-                                c.ticket,
-                                c.session,
-                                c.owner,
-                                a.ticket,
-                                a.session,
-                                a.owner,
-                                c.kind == a.kind,
-                            )
-                            .unwrap()
-                        })
-                        .ok_or_else(|| {
-                            refuse(format!("the replay did not release request {}", c.ticket))
-                        })?;
+    fn replay(&mut self, rows: &Journal) -> Done<(String, Pending)> {
+        let mut action = k::se_walk(&rows.rows, 0, 99).unwrap();
+        loop {
+            let item = (action >> 32) as usize;
+            match action as u32 {
+                1 | 2 => {
+                    let (mut r, want) = rows.get(item).ok_or_else(other)?;
+                    if action as u32 == 2 {
+                        let Record::Reply { capability: c, .. } = &mut r else {
+                            return Err(other());
+                        };
+                        let mut pending = self.work()?;
+                        let count = u32::try_from(pending.len()).map_err(|_| other())?;
+                        let mut previous = 0;
+                        let mut matched = false;
+                        loop {
+                            let next = k::se_find(count, previous, matched).unwrap();
+                            match next {
+                                0 => {
+                                    *c = pending.swap_remove(previous as usize - 1).capability;
+                                    break;
+                                }
+                                u32::MAX => return Err(refuse(note(8, &c.ticket.to_string(), ""))),
+                                _ => {
+                                    let a = &pending[next as usize - 1].capability;
+                                    matched = k::se_live(
+                                        c.ticket,
+                                        c.session,
+                                        c.owner,
+                                        a.ticket,
+                                        a.session,
+                                        a.owner,
+                                        c.kind == a.kind,
+                                    )
+                                    .unwrap();
+                                    previous = next;
+                                }
+                            }
+                        }
+                    }
+                    let answer = self.act(&r, &mut 0)?;
+                    let actual = answer.reply_verdict().map_or(99, |v| v as u32);
+                    action = k::se_walk(&rows.rows, action, actual).unwrap();
+                    if action as u32 == 4 {
+                        return Err(refuse(note(
+                            9,
+                            &format!("{answer:?}"),
+                            &format!("{:?}", want.unwrap()),
+                        )));
+                    }
                 }
-                _ => {}
+                3 => {
+                    self.present()?;
+                    action = k::se_walk(&rows.rows, action, 99).unwrap();
+                }
+                5 => break,
+                _ => return Err(other()),
             }
-            let answer = self.act(&r, &mut 0)?;
-            let actual = answer.reply_verdict().map_or(99, |v| v as u32);
-            if k::se_replay(t, expected, actual, true).unwrap() == 4 {
-                return Err(refuse(format!(
-                    "the replayed reply answered {answer:?}, expected {:?}",
-                    want.unwrap()
-                )));
-            }
-            self.present()?;
         }
         let mut step = 0;
         let mut url = String::new();
@@ -63,10 +89,7 @@ impl Interim {
                 2 => {
                     self.call(Op::TakeCancelled)?;
                 }
-                3 => {
-                    self.about.design =
-                        exact_session_host::revision(&self.copy).map_err(internal)?
-                }
+                3 => self.about.design = revision(&self.copy).map_err(internal)?,
                 4 => url = reply!(self, Op::Url, Said::Url),
                 5 => return Ok((url, self.work()?)),
                 _ => return Err(other()),
@@ -85,7 +108,7 @@ impl Interim {
             value,
         } = r
         else {
-            unreachable!("only SetStyle enters staged_style")
+            return Err(other());
         };
         let mut after = String::new();
         let mut dir = PathBuf::new();
@@ -100,10 +123,14 @@ impl Interim {
                     let path = self.copy.join("app.contract");
                     let before =
                         fs::read(&path).map_err(|e| refuse(format!("{}: {e}", path.display())))?;
-                    let held = exact_session_host::revision_of(&[], &before);
+                    let mut held = [0; 16];
                     let wanted = wanted.unwrap();
-                    if held != wanted {
-                        return Err(refuse(format!("stale source preimage. The host built {held}, and the edit expects {wanted}. Close and open the host on the current source, then retry.")));
+                    if !k::se_preimage(&before, wanted.as_bytes(), &mut held).unwrap() {
+                        return Err(refuse(note(
+                            10,
+                            std::str::from_utf8(&held).unwrap(),
+                            wanted,
+                        )));
                     }
                 }
                 2 => {
@@ -139,17 +166,17 @@ impl Interim {
                     fs::write(&p, &after).map_err(|e| internal(format!("{}: {e}", p.display())))?;
                 }
                 9 => self.reopen()?,
-                10 => result = Some(self.replay(&self.journal.clone())?),
+                10 => {
+                    let rows = std::mem::take(&mut self.journal);
+                    let replayed = self.replay(&rows);
+                    self.journal = rows;
+                    result = Some(replayed?);
+                }
                 11 => {
                     let (url, work) = result.unwrap();
                     return Ok((Answered::StyleSet(Applied::Replayed), url, work));
                 }
-                12 => {
-                    return Err(refuse(format!(
-                        "event {} is secure field input; reopen a checkpoint before it to edit",
-                        self.state[1]
-                    )))
-                }
+                12 => return Err(refuse(note(12, &self.state[1].to_string(), ""))),
                 _ => return Err(error.unwrap_or_else(other)),
             }
         }
@@ -162,6 +189,9 @@ impl StagedStyle for Interim {
         digest: &str,
         commit: Box<dyn FnOnce() -> Result<(), String> + '_>,
     ) -> Result<StyleAccepted, (Revisions, Box<Diagnostic>)> {
+        if !k::se_stage_record(tag(&record)).unwrap() {
+            unreachable!("only SetStyle enters staged_style")
+        }
         let (ans, url, work) = self
             .styled(&record, Some(digest), Some(commit))
             .map_err(|e| (self.at(), e))?;
@@ -169,7 +199,10 @@ impl StagedStyle for Interim {
             return Err((self.at(), other()));
         };
         if k::se_finish(&mut self.state, tag(&record), 99, 0, true, true, true).unwrap() & 1 != 0 {
-            self.journal.push((record, None))
+            if let Err(e) = self.journal.try_push((record, None)) {
+                self.state[0] -= 1;
+                return Err((self.at(), e));
+            }
         }
         Ok(StyleAccepted {
             at: self.at(),

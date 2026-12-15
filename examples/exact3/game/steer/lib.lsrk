@@ -7,24 +7,38 @@ const ST_TOL: f32=0.0001
 
 @export_abi
 pub fn st_limits_new(speed,rate,hz: u32) -> u32:
-	if not gm_finite(f32_from_bits(speed)) or f32_from_bits(speed)<ST_ZERO: return 1
-	if not gm_finite(f32_from_bits(rate)) or f32_from_bits(rate)<ST_ZERO: return 2
+	let st_zero: f32=ST_ZERO
+	if not gm_finite(f32_from_bits(speed)) or f32_from_bits(speed)<st_zero: return 1
+	if not gm_finite(f32_from_bits(rate)) or f32_from_bits(rate)<st_zero: return 2
 	if hz==0: return 3
 	return 0
 
 @export_abi
 pub fn st_limits_dt(hz: u32) -> u32:
-	return f32_to_bits(ST_ONE/f64_to_f32(u32_to_f64(hz)))
+	let st_one: f32=ST_ONE
+	return f32_to_bits(st_one/f64_to_f32(u32_to_f64(hz)))
 
 fn st_plane_normal(p: u32) -> GMV3:
 	if p==1: return gm_v3_z()
 	return gm_v3_y()
 
 fn st_plane_forward(p: u32) -> GMV3:
+	let st_one: f32=ST_ONE
+	let st_zero: f32=ST_ZERO
 	if p==1: return gm_v3_x()
-	return GMV3(x: ST_ZERO,y: ST_ZERO,z: -ST_ONE)
+	return GMV3(x: st_zero,y: st_zero,z: -st_one)
 
 fn st_project(v: GMV3,p: u32) -> GMV3:
-	if p==1: return GMV3(x: v.x,y: v.y,z: ST_ZERO)
-	if p==2: return GMV3(x: v.x,y: ST_ZERO,z: v.z)
+	let st_zero: f32=ST_ZERO
+	if p==1: return GMV3(x: v.x,y: v.y,z: st_zero)
+	if p==2: return GMV3(x: v.x,y: st_zero,z: v.z)
 	return v
+
+// Preserve raw limits across builder operations, including signed zero.
+// Only the execution plane is suppressed by the pitch fault.
+@export_abi
+pub fn st_limits(speed,rate,hz,plane,fault: u32) -> StConfig:
+	let code=st_limits_new(speed:,rate:,hz:)
+	var effective=plane
+	if fault==2: effective=0
+	return StConfig(code:,speed:,rate:,hz:,plane:,effective:,fault:)

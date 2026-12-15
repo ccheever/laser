@@ -2,9 +2,9 @@
 from pathlib import Path
 import os, re
 
-root = Path(os.environ["LANE_ROOT"])
-tests = root / "rust/store/collection-api/tests"
-out = root / "scratch"
+root = Path(os.environ["RUST_TREE"])
+tests = root / "store/collection-api/tests"
+out = Path(os.environ["S"])
 
 def fixtures(path, name, extra="", edits=()):
     src = (tests / path).read_text()
@@ -27,7 +27,7 @@ fixtures("origin.rs","origin",edits=[
     *[(f'#[path = "origin/{n}.rs"]\nmod {n};',f'mod {n} {{ include!(concat!(env!("S"),"/{n}.rs")); }}') for n in ["edges","seeds"]]
 ])
 fixtures("support/apart_index.rs","apart",edits=[
-    ("use super::*;", ""), 
+    ("use super::*;", ""),
     ("let own_puts = (mark.puts)(&own, &own_prefix, &batch);",
      """let own_puts = (mark.puts)(&own, &own_prefix, &batch);
         for c in [&own,&other] {

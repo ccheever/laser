@@ -4,11 +4,9 @@ from pathlib import Path
 w=Path(os.environ["W"])
 r=Path(os.environ["R"])
 d=Path(__file__).resolve().parent
-overlay=w/"overlay"
-overlay.mkdir(exist_ok=True)
+overlay=Path(os.environ["OVERLAY"])
 for tree in ["game","gpu","android","apple"]:
-    if not (overlay/tree).exists():
-        shutil.copytree(r.parent/tree,overlay/tree,symlinks=True)
+    shutil.copytree(r.parent/tree,overlay/tree,symlinks=True,ignore=shutil.ignore_patterns("target", ".git"))
 shutil.copyfile(r.parent/"rust-toolchain.toml",overlay/"rust-toolchain.toml")
 dest=overlay/"game/input/src"
 src=r/"input/src"
@@ -20,7 +18,7 @@ shutil.copy(w/"abi/input.rs",dest/"k.rs")
 def lines(file,a,b):
     return "".join((src/(file+".rs")).read_text().splitlines(keepends=True)[a-1:b])
 # Data declarations, foreign type derives and borrowed literal spellings.
-decl=lines("control",4,34)+lines("control",79,86)+lines("control",198,231)
+decl=lines("control",4,19)+lines("control",79,86)+lines("control",198,231)
 decl+=lines("bindings",15,23)+lines("bindings",59,67)+lines("bindings",143,148)
 decl+=lines("hub",27,35)+lines("hub",47,65)+lines("errors",5,10)
 table=lines("control",128,144)
@@ -29,8 +27,9 @@ for g,(name,group) in enumerate(zip(["GamepadButton","PointerButton","GamepadAxi
     fields=re.findall(r'(\w+) = "([^"]+)"',row)
     labels=','.join(x for x,y in fields)
     decl+=f"""
-#[derive(Clone,Copy,Debug,PartialEq,Eq,PartialOrd,Ord,Hash,exact_game_core::Data)]
+#[derive(Clone,Copy,Debug,PartialEq,Eq,PartialOrd,Ord,Hash)]
 pub enum {name} {{ {labels} }}
+input_data!({name}, {g}, {labels});
 impl {name} {{
     pub const ALL:&'static [Self]=&[{','.join('Self::'+x for x,y in fields)}];
     pub fn as_str(self)->&'static str{{NAMES[k::gi_member({g},self as u32).unwrap() as usize]}}
@@ -47,5 +46,8 @@ names=names[:135]+names[138:]+names[135:138]
 assert len(names)==150
 decl+='const NAMES:[&str;150]=['+','.join('"'+n+'"' for n in names)+'];\n'
 decl+='impl Control {pub const ALL:&\'static str="'+all_names+'";}\n'
+step=re.search(r'GI_AXIS_STEP: f32=([0-9.]+)',(d.parent.parent/"quantize.lsrk").read_text())[1]
+motion=re.search(r'GI_MOTION: u32=([0-9]+)',controls)[1]
+decl+=f'pub const AXIS_STEP:f32={step};\npub const POINTER_MOTION:&str=NAMES[{motion}];\n'
 (dest/"surface.rs").write_text(decl)
 

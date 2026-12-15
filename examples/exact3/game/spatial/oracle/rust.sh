@@ -1,14 +1,8 @@
-source "$LANE_ROOT/lane-env.sh"
 here="$PWD"
-cd "$LANE_ROOT/rust/game"
-cargo build --release --locked --offline -p exact-game-spatial -p exact-game-core -p exact-game-data -p exact-game-math
-deps=()
-for d in "$CARGO_TARGET_DIR"/release/build/*/*/out "$CARGO_TARGET_DIR"/release/deps; do
-  if [[ -d $d ]]; then deps+=(-L "dependency=$d"); fi
-done
-for dep in core spatial data math; do
-  deps+=(--extern "exact_game_$dep=$CARGO_TARGET_DIR/release/libexact_game_$dep.rlib")
-done
+cd "$RUST_TREE/game"
+cargo build --release --locked --offline -p exact-game-spatial -p exact-game-core -p exact-game-data -p exact-game-math --message-format=json |
+  python3 "$here/oracle/artifacts.py" exact_game_core exact_game_spatial exact_game_data exact_game_math libm >"$dir/release.args"
+deps=("@$dir/release.args")
 mkdir -p "$dir/vectors"
 python3 "$here/oracle/harvest.py" spatial/tests "$dir/tests"
 python3 "$here/oracle/script.py" "$dir/tests"

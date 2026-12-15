@@ -26,3 +26,242 @@ pub fn test_del_cleanup() -> bool:
   if del_ensure(done: 1,status: 1)!=2 or del_ensure(done: 2,status: 2)!=4: return false
   if del_temp_action(done: 4,status: 1)!=7 or del_retire(done: 5,status: 1)!=8: return false
   return not del_retention_length(pinned: true,known: false,recorded: 16777217,signed: 0)
+
+fn del_expect_dir(created,opened: u32) -> u32:
+  facets no_gc
+  let op=del_ensure(done: 1,status: created)
+  return del_ensure(done: op,status: opened)
+
+fn del_expect_file(opened,stat: u32) -> u32:
+  facets no_gc
+  let op=del_regular(done: 1,status: opened)
+  if op!=2: return op
+  return del_regular(done: op,status: stat)
+
+@export_abi
+pub fn test_del_retained_set() -> bool:
+  facets no_gc, fuel
+  var slots: FixedArray[u8,64]=fixed_new()
+  var hash: FixedArray[u8,32]=fixed_new()
+  hash[31]=7
+  if del_keep(edit slots: slots.as_mut_slice(),count: 0,hash: hash.as_slice(),add: true)!=2: return false
+  if del_keep(edit slots: slots.as_mut_slice(),count: 1,hash: hash.as_slice(),add: true)!=1: return false
+  hash[31]=8
+  return del_keep(edit slots: slots.as_mut_slice(),count: 1,hash: hash.as_slice(),add: false)==0
+
+@export_abi
+pub fn test_del_directory_protocol() -> bool:
+  facets no_gc, fuel
+  if del_dir_flags(kind: 1,write: false)!=28 or del_dir_flags(kind: 2,write: false)!=28: return false
+  if del_dir_flags(kind: 3,write: false)!=114688 or del_dir_flags(kind: 5,write: true)!=98521: return false
+  if del_dir_flags(kind: 4,write: true)!=58 or del_dir_flags(kind: 4,write: false)!=56: return false
+  if del_dir_flags(kind: 6,write: false)!=0 or del_invalid()!=2: return false
+  for i in 1..<10:
+    if del_dir_request(kind: i,done: 0,status: 0,unix: true)!=i: return false
+    var first: u32=16
+    if i==1: first=1
+    if del_dir_request(kind: i,done: 0,status: 0,unix: false)!=first: return false
+    var second=i
+    if i==6: second=17
+    if del_dir_request(kind: i,done: 16,status: 0,unix: false)!=second: return false
+    if del_dir_request(kind: i,done: 17,status: 0,unix: false)!=i: return false
+    if del_dir_request(kind: i,done: 16,status: 1,unix: false)!=12: return false
+    if del_dir_request(kind: i,done: 17,status: 3,unix: false)!=12: return false
+    if del_dir_request(kind: i,done: i,status: 0,unix: true)!=10: return false
+    if del_dir_request(kind: i,done: i+1,status: 0,unix: true)!=15: return false
+    for s in 1..<4:
+      var code: u32=12
+      if i==2 and s==1: code=11
+      if i<3 and s==2: code=14
+      if del_dir_request(kind: i,done: i,status: s,unix: false)!=code: return false
+      if i==8: code=13
+      if del_dir_request(kind: i,done: i,status: s,unix: true)!=code: return false
+  for i in 0..<4:
+    if del_ancestor(i)!=i+1: return false
+  if del_dir_request(kind: 0,done: 0,status: 0,unix: true)!=15: return false
+  return del_dir_request(kind: 10,done: 0,status: 0,unix: true)==15
+
+@export_abi
+pub fn test_del_entries() -> bool:
+  facets no_gc
+  var small: FixedArray[u32,1]=fixed_new()
+  var j: FixedArray[u32,2]=fixed_new()
+  if del_names(edit j: j.as_mut_slice(),status: 0,name: b"")!=1: return false
+  if del_names(edit j: j.as_mut_slice(),status: 0,name: b"")!=2: return false
+  if del_names(edit j: j.as_mut_slice(),status: 0,name: b"..")!=2: return false
+  if del_names(edit j: j.as_mut_slice(),status: 0,name: b".a")!=3: return false
+  if del_names(edit j: j.as_mut_slice(),status: 0,name: b"")!=2: return false
+  if j[1]!=1 or del_names(edit j: j.as_mut_slice(),status: 1,name: b"")!=4: return false
+  if del_names(edit j: j.as_mut_slice(),status: 0,name: b"")!=6: return false
+  if del_names(edit j: small.as_mut_slice(),status: 0,name: b"")!=6: return false
+  j[0]=1
+  if del_names(edit j: j.as_mut_slice(),status: 2,name: b"")!=5: return false
+  j[0]=2
+  return del_names(edit j: j.as_mut_slice(),status: 2,name: b"") ==5
+
+@export_abi
+pub fn test_del_clear_errors() -> bool:
+  facets no_gc, fuel
+  var small: FixedArray[u32,2]=fixed_new()
+  var j: FixedArray[u32,3]=fixed_new()
+  if del_clear(edit j: j.as_mut_slice(),done: 1,status: 0,n: 1)!=12: return false
+  if del_clear(edit j: small.as_mut_slice(),done: 0,status: 0,n: 1)!=12: return false
+  j[0]=7
+  if del_clear(edit j: j.as_mut_slice(),done: 7,status: 0,n: 1)!=12: return false
+  j[0]=1
+  if del_clear(edit j: j.as_mut_slice(),done: 1,status: 0,n: 0)!=10: return false
+  for i in 1..<7:
+    j[0]=i
+    j[1]=0
+    j[2]=1
+    if del_clear(edit j: j.as_mut_slice(),done: i,status: 3,n: 1)!=11: return false
+    if j[0]!=11: return false
+  if not del_leaf(not_dir: false,invalid: false,looped: true): return false
+  if del_regular(done: 0,status: 0)!=1 or del_ensure(done: 0,status: 0)!=1: return false
+  if del_regular(done: 1,status: 2)!=6 or del_regular(done: 2,status: 2)!=6: return false
+  if del_ensure(done: 1,status: 2)!=5 or del_ensure(done: 1,status: 3)!=5: return false
+  return del_entry(b"a.") and del_entry(b"b") and del_entry(b"...") and del_entry(b"")
+
+fn del_prune_run(trace: Slice[u8],roots,releases,blobs,names,want: u32) -> bool:
+  facets no_gc, fuel
+  var j: FixedArray[u32,7]=fixed_new()
+  var op: u32=0
+  for i in 0..<trace.len:
+    var reply: u32=0
+    if op==2: reply=roots
+    if op==5: reply=releases
+    if op==7: reply=blobs
+    if op==9: reply=1
+    if op==15: reply=names
+    if op==17: reply=j[5]
+    op=del_prune(edit j: j.as_mut_slice(),done: op,status: 0,reply:)
+    if op!=as_u32(trace[i]): return false
+  return op==want and j[0]==op
+
+@export_abi
+pub fn test_del_pruning_order() -> bool:
+  facets no_gc, fuel
+  if not del_prune_run(trace: b"\x01\x02\x03\x04\x05\x06\x07\x08\x09\x0a\x0b\x09\x0a\x0b\x0c\x0d\x0e\x0f\x10\x11\x13\x11\x12\x13\x14\x15",roots: 2,releases: 1,blobs: 1,names: 2,want: 21): return false
+  if not del_prune_run(trace: b"\x01\x02\x03\x04\x05\x06\x07\x08\x0c\x0d\x0e\x0f\x10\x15",roots: 0,releases: 1,blobs: 0,names: 0,want: 21): return false
+  if not del_prune_run(trace: b"\x01\x02\x03\x04\x05\x06\x07\x08\x0c\x0d\x15",roots: 0,releases: 0,blobs: 0,names: 0,want: 21): return false
+  return del_prune_run(trace: b"\x01\x02\x03\x04\x05\x06\x07\x08\x16",roots: 1,releases: 0,blobs: 0,names: 0,want: 22)
+
+@export_abi
+pub fn test_del_pruning_errors() -> bool:
+  facets no_gc, fuel
+  var j: FixedArray[u32,7]=fixed_new()
+  var t: FixedArray[u32,1]=fixed_new()
+  var c: FixedArray[u32,5]=fixed_new()
+  for i in 0..<21:
+    j[0]=i
+    if del_prune(edit j: j.as_mut_slice(),done: i,status: 1,reply: 0)!=23: return false
+  if del_prune(edit j: j.as_mut_slice(),done: 23,status: 0,reply: 0)!=24: return false
+  if del_prune(edit j: j.as_mut_slice(),done: 1,status: 0,reply: 0)!=24: return false
+  if del_prune(edit j: t.as_mut_slice(),done: 0,status: 0,reply: 0)!=24: return false
+  j[0]=9
+  if del_prune(edit j: j.as_mut_slice(),done: 9,status: 0,reply: 0)!=22: return false
+  for i in 0..<4:
+    if del_temps(edit j: t.as_mut_slice(),done: i,n: 2,failed: true)!=5: return false
+    if del_temps(edit j: t.as_mut_slice(),done: i,n: 2,failed: false)!=i+1 and i!=3: return false
+  if t[0]!=1 or del_temps(edit j: t.as_mut_slice(),done: 3,n: 2,failed: false)!=4: return false
+  if del_temps(edit j: t.as_mut_slice(),done: 4,n: 2,failed: false)!=6: return false
+  if del_temps(edit j: c.as_mut_slice(),done: 1,n: 2,failed: false)!=6: return false
+  for i in 1..<8:
+    c[0]=i
+    c[4]=1
+    if del_collect(edit j: c.as_mut_slice(),done: i,status: 2,reply: 0)!=11: return false
+  c[0]=3
+  if del_collect(edit j: c.as_mut_slice(),done: 3,status: 0,reply: 0)!=12: return false
+  c[0]=5
+  c[4]=1
+  if del_collect(edit j: c.as_mut_slice(),done: 5,status: 1,reply: 1)!=6 or c[3]!=0: return false
+  c[0]=4
+  c[4]=2
+  c[2]=c[1]+1
+  if del_collect(edit j: c.as_mut_slice(),done: 4,status: 0,reply: 0)!=6: return false
+  if del_collect(edit j: c.as_mut_slice(),done: 5,status: 0,reply: 0)!=13: return false
+  if del_collect(edit j: t.as_mut_slice(),done: 0,status: 0,reply: 0)!=13: return false
+  c[0]=8
+  return del_collect(edit j: c.as_mut_slice(),done: 8,status: 0,reply: 0)==13
+
+@export_abi
+pub fn test_del_retire_failures() -> bool:
+  facets no_gc, fuel
+  let temp: Slice[u8]=b"\x08\x08\x07\x05\x07\x07\x08"
+  let retire: Slice[u8]=b"\x0b\x0b\x0a\x0a\x0a\x08\x0b\x0b\x0b"
+  for i in 0..<7:
+    if del_temp_action(done: i,status: 1)!=as_u32(temp[i]): return false
+    if del_temp_action(done: i,status: 0)!=i+1: return false
+    if del_temp_action(done: i,status: 3)!=8: return false
+    if (del_temp_action(done: i,status: 2)==5)!=(i==2): return false
+  for i in 0..<9:
+    if del_retire(done: i,status: 1)!=as_u32(retire[i]): return false
+    if del_retire(done: i,status: 2)!=11: return false
+    var next=i+1
+    if i==7: next=9
+    if del_retire(done: i,status: 0)!=next: return false
+  for i in 0..<4:
+    if del_checkpoint_step(done: i,status: 0)!=i+1: return false
+    if del_checkpoint_step(done: i,status: 1)!=6: return false
+    if del_retain(done: i,failed: false,pinned: true,known: true,recorded: 9,signed: 9)!=i+1: return false
+    if del_retain(done: i,failed: true,pinned: true,known: true,recorded: 9,signed: 9)!=6: return false
+  if del_checkpoint_step(done: 3,status: 4)!=5: return false
+  if del_retain(done: 1,failed: false,pinned: false,known: false,recorded: 0,signed: 0)!=5: return false
+  if del_retain(done: 1,failed: false,pinned: true,known: true,recorded: 8,signed: 9)!=5: return false
+  if not del_retention_length(pinned: true,known: false,recorded: 16777216,signed: 0): return false
+  return del_retire(done: 9,status: 0)==11 and del_temp_action(done: 7,status: 0)==8
+
+@export_abi
+pub fn test_del_roots() -> bool:
+  facets no_gc, fuel
+  var h: FixedArray[u8,96]=fixed_new()
+  var s: FixedArray[u64,3]=fixed_new()
+  var a: FixedArray[u32,3]=fixed_new()
+  h[31]=255
+  h[63]=1
+  h[95]=23
+  if del_roots(edit order: a.as_mut_slice(),hashes: h.as_slice(),sizes: s.as_slice(),present: 7)!=3: return false
+  if a[0]!=1 or a[1]!=2 or a[2]!=0: return false
+  h[95]=255
+  if del_roots(edit order: a.as_mut_slice(),hashes: h.as_slice(),sizes: s.as_slice(),present: 7)!=2: return false
+  if del_roots(edit order: a.as_mut_slice(),hashes: h.as_slice(),sizes: s.as_slice(),present: 4)!=1 or a[0]!=2: return false
+  s[2]=1
+  if del_roots(edit order: a.as_mut_slice(),hashes: h.as_slice(),sizes: s.as_slice(),present: 5)!=4: return false
+  if del_roots(edit order: a.as_mut_slice(),hashes: h.as_slice(),sizes: s.as_slice(),present: 8)!=5: return false
+  if del_roots(edit order: a.as_mut_slice(),hashes: b"",sizes: s.as_slice(),present: 0)!=5: return false
+  var t: FixedArray[u64,3]=fixed_new()
+  if del_checkpoint_equal(a: b"a",b: b"a",sa: s.as_slice(),sb: t.as_slice(),x: 1,y: 1): return false
+  if del_checkpoint_equal(a: b"a",b: b"a",sa: s.as_slice(),sb: s.as_slice(),x: 1,y: 2): return false
+  if del_checkpoint_equal(a: b"a",b: b"b",sa: s.as_slice(),sb: s.as_slice(),x: 1,y: 1): return false
+  if del_checkpoint_equal(a: b"a",b: b"",sa: s.as_slice(),sb: s.as_slice(),x: 1,y: 1): return false
+  return del_checkpoint_equal(a: b"a",b: b"a",sa: s.as_slice(),sb: s.as_slice(),x: 1,y: 1)
+
+@export_abi
+pub fn test_del_union() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,64]=fixed_new()
+  var small: FixedArray[u8,32]=fixed_new()
+  var hashes: FixedArray[u8,96]=fixed_new()
+  var state: FixedArray[u32,2]=fixed_new()
+  hashes[63]=175
+  if del_union(edit dst: small.as_mut_slice(),edit state: state.as_mut_slice(),src: hashes.as_slice())!=2: return false
+  if state[0]!=1 or state[1]!=1: return false
+  if del_union(edit dst: dst.as_mut_slice(),edit state: state.as_mut_slice(),src: hashes.as_slice())!=1: return false
+  if state[0]!=2 or state[1]!=0 or dst[63]!=175: return false
+  if del_unreferenced(name: b"00000000000000000000000000000000000000000000000000000000000000af",edit hashes: dst.as_mut_slice(),count: 2): return false
+  if not del_unreferenced(name: b"000000000000000000000000000000000000000000000000000000000000009f",edit hashes: dst.as_mut_slice(),count: 2): return false
+  if del_unreferenced(name: b"x",edit hashes: dst.as_mut_slice(),count: 0): return false
+  if del_keep(edit slots: dst.as_mut_slice(),count: 3,hash: small.as_slice(),add: true)!=3: return false
+  if del_keep(edit slots: dst.as_mut_slice(),count: 0,hash: b"",add: true)!=3: return false
+  if del_union(edit dst: dst.as_mut_slice(),edit state: state.as_mut_slice(),src: b"0")!=3: return false
+  state[1]=1
+  return del_union(edit dst: dst.as_mut_slice(),edit state: state.as_mut_slice(),src: b"")==3
+
+@export_abi
+pub fn test_del_empty_lists() -> bool:
+  facets no_gc, fuel
+  var index: FixedArray[u32,1]=fixed_new()
+  var state: FixedArray[u32,2]=fixed_new()
+  var dst: FixedArray[u8,32]=fixed_new()
+  if del_temps(edit j: index.as_mut_slice(),done: 2,n: 0,failed: false)!=4: return false
+  return del_union(edit dst: dst.as_mut_slice(),edit state: state.as_mut_slice(),src: b"")==1

@@ -1,0 +1,95 @@
+# Audit response for store/memory
+
+The independent run found no wrong answer. The additional cases
+guard behaviors that its mutations changed without failing a check.
+
+## F2 and F3. Shared requests and refused mutations
+
+protocol.lsrk consumes SapiRequest from the single API source.
+test_sm_nested_opens distinguishes rooted, relative and leading-dot
+paths, tries shared opens while pinned and while admitting, and checks
+that an invalid many-key input wins over an unknown token. The five
+corresponding mutations now fail. The full Rust trace also runs through
+the public adapter, including admission and visitor callbacks.
+
+## F4. Native storage
+
+SapiBacking owns three K arenas for the registry, lease slots and shared
+merge or read work. sm_plan computes capacities before narrowing.
+sm_call requests another slot only after exhausting free ones. A
+short read reports a larger size in K and requests a retry before
+publication. Rust has no registry, lease or merge Vec and never
+doubles a loan. It retains a reference-counted owner handle, packed
+metadata, input marshaling, result copies and drop guards. C allocates
+the generated owner slot and reborrows the three arena views. The
+generated destructor releases the buffers.
+
+test_sm_growth checks header and merge sizes, lease expansion and
+overflow of each byte loan. growth_preserves_held_leases_and_repeated_reads
+crosses the inline arena boundary with 41 held leases, values through
+8 KiB and 17 copies per read. The conformance and SQLite tests also run.
+
+## F5 and F8. Limits and inventory
+
+A registry has u32 offsets, including all paths, headers and rows.
+Planning can refuse before the exact limit. Tests use synthetic sizes
+at 4 GiB. No physical allocation that large was attempted. The README
+documents linear lookup, suffix moves and quadratic reverse iteration.
+A pinned finish retains the lease so the caller can end the cursor
+and retry. Existing misuse tests check close while pinned, reuse and
+rollback. The high water mark survives individual closes and ends with
+the owner. Portable Wasm uses loans. The 4,096-row integrated benchmark
+in [research.md](research.md) measures the lookup and scan costs. The source has 306 lines including
+inline tests. F1 and F7 concern the files and API crates.
+
+## F6. Reproduction
+
+The entry script resolves its own checkout and reads tool, tree and
+output settings from the environment. The K-only run reads committed
+vectors. The full run regenerates and compares them before integration.
+The shared scripts use portable sed output and wait4 peak RSS. Native
+and Wasm counts come from separate replays. Missing wasm-ld on Linux
+is recorded as a skip. New evidence stays under CARGO_TARGET_DIR.
+The measured run was on macOS arm64. Linux was not rerun here.
+
+[Evidence](evidence.json) records 9 tests on all three K arms,
+24 refused mutations, 34 integration passes and 3 ignored.
+Both targets passed Lean verification and both Wasm traces ran.
+
+## Round 2
+
+**N4 and N5.** The consumer now joins the renamed `sapi_` interface.
+`test_sm_protocol` visits two rows with a limit of one in both directions.
+It checks the remaining count after advancing, then requests one more
+row and verifies exhaustion. The `remaining-limit` mutation loses that
+write-back and fails the K test before any dependent runs.
+
+The additional cases check stale and unpinned cursors, insufficient
+loans, exact fit, failed admission, invalid batches, metadata and
+planner arithmetic at the u32 limit. Synthetic short loans exercise
+the retry paths for single reads and cursor advance even though the
+native planner already provides space for them. The owner test also
+exercises failure and retry. Under N7 a key too large for a u32 loan
+can produce Full before KeyOutOfBounds. The same loan bound applies
+to all packed keys in one read.
+
+**N3 and N5.** The common check requires K_PIN and EXACT3_PIN for a
+full run, records both and captures `rustc --version`. It locates rlibs
+through Cargo artifact messages. The stage runner terminates the
+process group on timeout. A seeded mutation has 60 seconds and must
+produce a failing test. Timeouts fail the check. A one-second probe
+of a ten-second sleep exited 124. The reference and integration stages
+each have a 600-second limit.
+
+### Mutation sweep
+
+I ran `kmutate` with its default seed and up to 40 edits per implementation
+file, including the K adapter. Each copy joined the source and tests with
+the frozen Rust vectors and ran all three K test arms.
+
+I reran the edits that passed after adding the new tests. Of 240 seeds,
+229 returned a nonzero exit code and 2 timed out.
+[The survivor list](mutation-survivors.tsv) explains the remaining
+9 equivalent edits. The
+30-second sweep timeout is separate from the check's seeded tests. Two
+loop edits prevented path comparison from making progress.

@@ -1,5 +1,6 @@
 """Build a joined K store and exercise it against the pinned Rust crate."""
 import csv
+from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
 import os
@@ -13,32 +14,31 @@ import subprocess
 import sys
 from pathlib import Path
 from base.harvest import prepare
+from extra import vectors
+from dependencies import verify_snapshots
 from owners import check_owner
+from records import joined_fragment, stage, exercise, replay_graph
+from groups import manifest, group_checks, sources, combined, NATIVE
 from adapter.integrate import integrated
 
 lane = Path(os.environ['LANE_ROOT'])
 scratch = lane / 'scratch'
-work = scratch / 'store-check'
+work = scratch / ('store-benchmark' if sys.argv[1:] == ['bench'] else 'store-joined-check')
 laser = os.environ['LASER']
-bin_dir = scratch / 'bin'
-bin_dir.mkdir(exist_ok=True)
-if not (bin_dir / 'ar').exists():
-    (bin_dir / 'ar').symlink_to(shutil.which('llvm-ar'))
-os.environ['PATH'] = str(bin_dir) + ':' + os.environ['PATH']
 cargo = ['--manifest-path', 'oracle/Cargo.toml', '--locked', '--offline']
 oracle = Path('oracle/base')
-report = dict(rust_pin='fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',
-              compiler_pin=(Path(os.environ['KPORT']) / 'compiler-pin').read_text().strip(),
+report = dict(rust_pin=os.environ['EXACT3_PIN'],
+              compiler_pin=os.environ.get('K_PIN') or os.environ['LASER_PIN'],
               host=platform.platform(), command='./check.sh', failures=[])
 steps = {}
 phase = 'setup'
 
 
-def run(*args, reject=False, cwd=None):
+def run(*args, reject=False, cwd=None, bucket=None):
     cmd = shlex.join(list(map(str, args))).replace(laser, '$LASER').replace(str(lane), '$LANE_ROOT')
     if cwd:
         cmd = 'cd ' + str(cwd).replace(str(lane), '$LANE_ROOT') + ' && ' + cmd
-    steps.setdefault(phase, []).append(cmd)
+    steps.setdefault(bucket or phase, []).append(cmd)
     p = subprocess.run(args, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, cwd=cwd)
     if (p.returncode == 0) == reject:
         raise RuntimeError(cmd + '\n' + p.stdout)
@@ -50,7 +50,7 @@ def digest(data):
 
 
 def join(paths):
-    return '\n'.join(Path(path).read_text() for path in paths)
+    return '\n'.join(joined_fragment(Path(path)) for path in paths)
 
 
 def generate(csv_text):
@@ -76,7 +76,9 @@ def verify(src, target):
 
 
 def build(src):
-    out = run(laser, 'build', src, '--release', '--lean', '--emit-abi', work/'abi',
+    native = work/'native'
+    report['native_imports'] = stage(native, src)
+    out = run(laser, 'build', native/src.name, '--release', '--lean', '--emit-abi', work/'abi',
               '--static-lib', work/'libgs.a', '--json')
     assert json.loads(out)['ok']
     os.environ['STORE_BINDINGS'] = str(work/'abi/store.rs')
@@ -91,30 +93,104 @@ def benchmark():
     pairs = [list(map(int, row.split(','))) for row in rows.splitlines()]
     rss = {}
     for mode in ('rust', 'k'):
-        raw = run('/usr/bin/time', '-l', exe, mode)
-        rss[mode] = int(re.search(r'(\d+)\s+maximum resident set size', raw)[1])
+        # Both systems run the same benchmark. Their time programs expose
+        # peak memory in different units.
+        if sys.platform == 'darwin':
+            raw = run('/usr/bin/time', '-l', exe, mode)
+            rss[mode] = int(re.search(r'(\d+)\s+maximum resident set size', raw)[1])
+        else:
+            raw = run('/usr/bin/time', '-f', 'peak_kib=%M', exe, mode)
+            rss[mode] = int(re.search(r'peak_kib=(\d+)', raw)[1]) * 1024
     med = statistics.median
     result = dict(workload='one million finite rounded keys compared to zero',
                   order='K first on even pairs, after two warmups',
                   columns=['rust_ns', 'k_ns', 'rust_repeat_ns', 'checksum'], samples=pairs,
                   paired_percent=round(100*med(k/r-1 for r,k,_,_ in pairs), 2),
                   control_percent=round(100*med(c/r-1 for r,_,c,_ in pairs), 2),
-                  peak_rss_bytes=rss, commands=steps)
+                  peak_rss_bytes=rss, commands=steps,
+                  compiler_pin=report['compiler_pin'], rust_pin=report['rust_pin'],
+                  rustc=report['rustc'], host=report['host'],
+                  source_sha256=digest((work/'store.lsrk').read_text()))
     Path('bench.json').write_text(json.dumps(result, indent=2)+'\n')
     print(result['paired_percent'], result['control_percent'], rss)
 
 
+def portable_mutations(production, replay, tests, r2):
+    # Only generated replay entries may be omitted. Helpers can have
+    # similar names. Test the exact unmutated subset before each family.
+    controls = r2['controls'] = []
+    families = {}
+    entries = re.split(r'(?=^fn )', replay, flags=re.M)
+    def keep(entry, key):
+        label = re.match(r'fn gs_replay_(\w+)\(', entry)
+        return not label or label[1] not in tests or label[1] == key
+
+    lines = []
+    for path in [oracle/'mutations.tsv', *sorted(Path('.').glob('*/oracle/mutations.tsv'))]:
+        lines.extend(path.read_text().splitlines())
+    cases = []
+    for line in lines:
+        key, name, old, new = line.split('\t')
+        assert production.count(old) == 1, old
+        mutant = work / (name+'.lsrk')
+        # Keep the entire production join. Recompile just the replay entry
+        # under mutation plus the shared test helpers.
+        if key not in families:
+            selected = ''.join(e for e in entries if keep(e, key))
+            families[key] = '\n' + selected + '\n' + tests[key]
+            control = work/('control_'+key+'.lsrk')
+            control.write_text(production + families[key])
+        mutant.write_text(production.replace(old, new) + families[key])
+        cases.append((name, mutant))
+
+    def control(key):
+        path = work/('control_'+key+'.lsrk')
+        baseline = json.loads(run(laser, 'test', path, '--json', bucket='controls'))
+        assert baseline['ok'] and baseline['passed'] == 1, baseline
+        return key
+
+    def refuse(case):
+        name, mutant = case
+        raw_verdict = run(laser, 'test', mutant, '--json', reject=True, bucket='mutants')
+        try:
+            verdict = json.loads(raw_verdict)
+        except ValueError as err:
+            raise RuntimeError(f'{name} did not run a replay: {raw_verdict}') from err
+        assert verdict['failed'] == 1 and not verdict['ok'], verdict
+        return name
+
+    assert len({name for name, _ in cases}) == len(cases)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        controls.extend(pool.map(control, families))
+        steps['controls'].sort()
+        r2['rejected'].extend(pool.map(refuse, cases))
+    steps['mutants'].sort()
+    print('Mutations', len(r2['rejected']), flush=True)
+
+
 def check(bench):
     global phase
+    phase = 'setup'
     if work.exists():
         shutil.rmtree(work)
     work.mkdir()
+    report['base_snapshots'] = verify_snapshots()
     src = work / 'store.lsrk'
-    production = join(["vendor/data/text.lsrk", "vendor/data/digest.lsrk",
-                       "vendor/data/codec.lsrk", "types.lsrk",
-                       *sorted(Path("base").glob("*.lsrk")),
-                       "store/allocator.lsrk", "save/staged.lsrk", "marks/words.lsrk",
-                       "query/mask.lsrk", "query/dense.lsrk"])
+    report['rustc'] = run('rustc', '--version').strip()
+    writers = manifest(report)
+    if not bench:
+        report['groups'] = writers
+        phase = 'imports'
+        report['imports'] = exercise(work, run)
+        phase = 'groups'
+        sources(writers)
+        failed = group_checks(writers, work, run)
+        phase = 'rung1'
+        report['joined'] = combined(writers, work, run, verify, digest)
+        print('Joined', report['joined'], flush=True)
+        if failed:
+            raise RuntimeError('Group check failures\n' + '\n'.join(failed))
+    production = join(p for p in sources(writers) if p.as_posix() not in NATIVE)
     src.write_text(production)
     if bench:
         phase = 'bench'
@@ -124,51 +200,73 @@ def check(bench):
     report['source_sha256'] = digest(production)
     phase = 'oracle'
     os.environ['PAGE_VECTORS'] = str(work/'page.csv')
+    os.environ['SLOTS_VECTORS'] = str(work/'slots.csv')
+    os.environ['TIE_VECTORS'] = str(work/'ties.csv')
     os.environ['HOLD_VECTORS'] = str(work/'holds.csv')
     prepare(lane, work)
     raw = run('cargo', 'run', *cargo, '--quiet', '--bin', 'store-vectors')
-    (work/'vectors.csv').write_text(raw)
     assert raw == (oracle/'vectors.csv').read_text(), 'Rust answers differ from stored vectors'
+    raw += vectors(work, run, cargo)
+    (work/'vectors.csv').write_text(raw)
     tests, counts = generate(raw)
-    replay = join([oracle/'replay.lsrk', 'oracle/life/replay.lsrk', 'oracle/query/replay.lsrk'])
+    replay = join([oracle/'replay.lsrk', 'oracle/life/replay.lsrk', 'oracle/query/replay.lsrk', 'oracle/holds/advice.lsrk',
+                   'oracle/save/replay.lsrk', 'oracle/paged/replay.lsrk', 'oracle/page/table.lsrk', 'oracle/page/decode.lsrk',
+                   *sorted(Path('.').glob('*/oracle/replay.lsrk'))])
     suite = work / 'replay.lsrk'
     suite.write_text(production + '\n' + replay + '\n' + '\n'.join(tests.values()))
+    graph = work/'modules'
+    report['replay_imports'] = replay_graph(graph, suite)
+    suite = graph/suite.name
     phase = 'rung2'
     passed = json.loads(run(laser, 'test', suite, '--json'))
     assert passed['ok'] and passed['passed'] == len(tests)
     r2 = report['rung2'] = dict(vectors=counts, sha256=digest(raw), tests=passed['passed'],
                                 arms=passed['arms'], rejected=[])
     print('Replay', counts, passed['arms'], flush=True)
-    for line in (oracle/'mutations.tsv').read_text().splitlines():
-        key, name, old, new = line.split('\t')
-        assert production.count(old) == 1, old
-        mutant = work / (name+'.lsrk')
-        mutant.write_text(production.replace(old, new) + '\n' + replay + '\n' + tests[key])
-        verdict = json.loads(run(laser, 'test', mutant, '--json', reject=True))
-        assert verdict['failed'] == 1 and not verdict['ok'], verdict
-        r2['rejected'].append(name)
-    phase = 'rung1'
-    report['rung1'] = dict(native64=verify(src, 'native64'), wasm32=verify(src, 'wasm32'))
-    joined = work/'joined.lsrk'
-    joined.write_text(production + '\n' + join(['page/slab.lsrk', 'holds/stack.lsrk']))
-    names = re.findall(r'^(?:pub )?(?:fn|const|record|sum|owner) +(\w+)', joined.read_text(), re.M)
-    assert len(names) == len(set(names)), 'duplicate K declaration'
-    report['joined'] = dict(declarations=len(names), source_sha256=digest(joined.read_text()),
-                            native64=verify(joined, 'native64'))
-    build(src)
-    print('Lean', report['rung1'], flush=True)
-    phase = 'wasm32'
-    wasm = work / 'replay.wasm'
-    run(laser, 'build', suite, '--target=wasm32', '--release', '--lean', '-o', wasm)
-    report['wasm_tests'] = int(run('node', 'oracle/wasm.js', wasm))
-    assert report['wasm_tests'] == len(tests)
-    for phase in ('page', 'holds'):
-        report[phase] = check_owner(phase, work, run, verify, digest)
-        print(phase, report[phase], flush=True)
-    phase = 'rung3'
-    report['rung3'] = integrated(lane, work, run)
+    # Cargo keeps its two build jobs. The two independent mutation workers
+    # take the remaining slots and write only their own K programs.
+    with ThreadPoolExecutor(max_workers=1) as background:
+        mutations = background.submit(portable_mutations, production, replay, tests, r2)
+        phase = 'rung1'
+        build(src)
+        main = work/'native'/src.name
+        report['rung1'] = dict(native64=verify(main, 'native64'), wasm32=verify(main, 'wasm32'))
+        print('Lean', report['rung1'], flush=True)
+        phase = 'wasm32'
+        wasm = work / 'replay.wasm'
+        run(laser, 'build', suite, '--target=wasm32', '--release', '--lean', '-o', wasm)
+        report['wasm_tests'] = int(run('node', 'oracle/wasm.js', wasm))
+        assert report['wasm_tests'] == len(tests)
+        for phase in ('page', 'slots', 'holds', 'ties'):
+            report[phase] = check_owner(phase, work, run, verify, digest)
+            print(phase, report[phase], flush=True)
+        phase = 'rung3'
+        report['rung3'] = integrated(lane, work, run)
+        mutations.result()
     print(report['rung3'])
-    print('Wasm', len(tests), 'mutations rejected', len(r2['rejected']))
+    groups = [report[g] for g in ('page', 'slots', 'holds', 'ties')]
+    report['totals'] = dict(portable_rows=sum(counts.values()),
+                            three_arm_tests=len(tests) + sum(g['tests'] for g in groups),
+                            bounded_three_arm_tests=sum(g['bounded']['tests'] for g in groups),
+                            wasm_tests=report['wasm_tests'] + sum(g['bounded']['wasm_tests'] for g in groups),
+                            rejected=len(r2['rejected']) + sum(len(g['rejected']) for g in groups))
+    active = os.environ.get('K_PIN') or os.environ['LASER_PIN']
+    if 'KPORT' in os.environ:
+        current = Path(os.environ['KPORT'])/'compiler-pin'
+        if current.is_file():
+            active = current.read_text().strip()
+    if active != report['compiler_pin']:
+        raise RuntimeError('Compiler changed during check to ' + active)
+    phase = 'sections'
+    fresh = work/'combined.json'
+    fresh.write_text(json.dumps(dict(report, commands=steps)))
+    for group, info in writers.items():
+        if info['check'] != 'pending joined results':
+            continue
+        info['check'] = 'failed'
+        print(run('./check.sh', '--joined', fresh, cwd=Path(group).resolve()).strip())
+        info['check'] = 'passed'
+    print(report['totals'])
 
 
 if __name__ == '__main__':

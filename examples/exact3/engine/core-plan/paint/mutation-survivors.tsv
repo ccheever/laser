@@ -1,0 +1,6 @@
+file	line	change	reason
+motion.lsrk	8	> to >=	Equality cannot occur. Near 1 the adjacent lower f32 inputs differ by 2^-24. Their exact differences from 1 straddle 1e-6 at 16 and 17 such steps. The f32 threshold is strictly between them. The subtraction is monotone.
+motion.lsrk	16	< to <=	Equality at negative f32 1e-6 is impossible. The exact negative differences at the two adjacent inputs below 1 are -16 and -17 times 2^-24, strictly straddling the rounded threshold.
+motion.lsrk	27	start>data.len to >=	Equality leaves zero bytes so the next guard data.len-start<5 returns the same 0 without reading.
+motion.lsrk	46	start>data.len to >=	Equality leaves zero bytes so the next guard data.len-start<4 returns the same 0 without reading.
+motion.lsrk	50	n>data.len-name to >=	Equality leaves no properties. Invalid UTF-8 already returns 0 and valid UTF-8 reaches data.len-props<16 and returns 0. No writes or reads beyond the name.

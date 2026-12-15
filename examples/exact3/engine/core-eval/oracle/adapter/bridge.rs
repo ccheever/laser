@@ -1,12 +1,31 @@
 mod k {
     include!(concat!(env!("S"), "/out/ce.rs"));
 }
+fn narrow(n: usize) -> u32 {
+    assert_eq!(
+        k::ce_access(n as u64, 1u64 << 32).unwrap(),
+        0,
+        "portable word overflow"
+    );
+    u32::try_from(n).unwrap()
+}
+fn table_index(id: u32, len: usize) -> usize {
+    assert_eq!(
+        k::ce_access(id.into(), len as u64).unwrap(),
+        0,
+        "plan index out of bounds"
+    );
+    id as usize
+}
 fn dec(s: &mut &[u8]) -> Value {
     unpack(s, None)
 }
 // When decoding an in-place update, map unchanged wire spans to the
 // original Rust handles. K performs both normalization and bit comparison.
 fn unpack(s: &mut &[u8], original: Option<&Value>) -> Value {
+    mapped(s, original, None)
+}
+fn decode(s: &mut &[u8], original: Option<&Value>, ctx: Option<&Origins<'_>>) -> Value {
     if let Some(old) = original {
         let bytes = val(old);
         if k::ce_equal(&bytes, &s[..bytes.len()], true).unwrap() == 1 {
@@ -25,12 +44,13 @@ fn unpack(s: &mut &[u8], original: Option<&Value>) -> Value {
         1 => Value::Bool(take(s, 1)[0] != 0),
         3 => Value::NONE,
         4 => Value::Unit,
-        5 => Value::some(unpack(
+        5 => Value::some(mapped(
             s,
             match original {
                 Some(Value::Option(Some(v))) => Some(v.as_ref()),
                 _ => None,
             },
+            ctx,
         )),
         _ => {
             let n = u32::from_le_bytes(take(s, 4).try_into().unwrap()) as usize;
@@ -39,12 +59,13 @@ fn unpack(s: &mut &[u8], original: Option<&Value>) -> Value {
             }
             let xs = (0..n)
                 .map(|i| {
-                    unpack(
+                    mapped(
                         s,
                         match original {
                             Some(Value::Record(xs) | Value::List(xs)) => xs.get(i),
                             _ => None,
                         },
+                        ctx,
                     )
                 })
                 .collect();
@@ -74,7 +95,12 @@ fn output(mut call: impl FnMut(&mut [u8]) -> u32) -> Result<String, u32> {
 }
 pub fn untyped(v: &Value, out: &mut String) {
     let bytes = val(v);
-    *out = output(|dst| k::ce_untyped(&bytes, out.as_bytes(), dst).unwrap()).unwrap()
+    let mut stack = vec![0; 64];
+    *out = output(|dst| loop {
+        let n = k::ce_untyped(&bytes, out.as_bytes(), &mut stack, dst).unwrap();
+        if n != BAD - 7 { break n; }
+        stack.resize(stack.len() * 2, 0);
+    }).unwrap()
 }
 pub mod native_props {
     use super::*;
@@ -146,8 +172,20 @@ impl Demand {
             [k::ce_merge(self as u32, b as u32).unwrap() as usize]
     }
 }
+fn question_tag(site: QuestionSite) -> (u32, u32) {
+    match site {
+        QuestionSite::Gate => (1, 0),
+        QuestionSite::Argument(i) => (2, narrow(i)),
+        QuestionSite::List => (3, 0),
+        QuestionSite::Key => (4, 0),
+        QuestionSite::PageKey => (5, 0),
+        QuestionSite::Continuation => (6, 0),
+    }
+}
 impl Trap {
     pub fn asking(self, site: QuestionSite) -> Self {
+        let (tag, arg) = question_tag(site);
+        assert!(k::ce_asking(&mut [0; 8], tag, arg).unwrap());
         Self::Question {
             site,
             cause: Box::new(self),
@@ -219,6 +257,12 @@ impl ValueSize {
         }
     }
     pub fn remaining(&self) -> (u64, usize) {
+        #[cfg(debug_assertions)]
+        assert_eq!(
+            k::ce_budget_left(&self.0).unwrap(),
+            0,
+            "size budget exhausted"
+        );
         (self.0[3], self.0[4] as usize)
     }
 }
@@ -233,8 +277,12 @@ pub fn instruction(r: &mut Reader<'_>) -> Result<(Opcode, [u64; 3]), Trap> {
         return Err(err);
     }
     let mut bytes = vec![op];
-    for _ in 0..width {
-        bytes.push(r.u8().map_err(|_| err.clone())?)
+    let mut offset = 0;
+    while offset < width {
+        let n = k::ce_operand_width(op.into(), offset).unwrap();
+        if n == 0 { return Err(err); }
+        bytes.extend_from_slice(r.bytes(n as usize).map_err(|_| err.clone())?);
+        offset += n;
     }
     let mut args = [0; 4];
     if k::ce_instruction(&bytes, 0, &mut args).unwrap() == BAD {
@@ -246,7 +294,7 @@ pub fn instruction(r: &mut Reader<'_>) -> Result<(Opcode, [u64; 3]), Trap> {
     ))
 }
 pub struct Frame<'a> {
-    token: u32,
+    dispatch: &'a mut dyn FnMut(&mut dyn Scope, u32, &Step) -> Result<(), Trap>,
     pub plan: &'a Plan,
     pub scope: &'a mut dyn Scope,
 }
@@ -257,9 +305,8 @@ pub struct Step {
     pub pc: usize,
     pub operand: u64,
 }
-fn projected(f: &mut Frame<'_>, _: &Step) -> Result<(), Trap> {
-    f.token = 62;
-    Ok(())
+fn projected(f: &mut Frame<'_>, s: &Step) -> Result<(), Trap> {
+    (f.dispatch)(f.scope, 62, s)
 }
 fn symbol(head: u32) -> Option<Handler> {
     SYMBOLS
@@ -271,11 +318,7 @@ pub fn supports(name: &str) -> bool {
     k::ce_opcode(name.as_bytes()).unwrap() != BAD
 }
 pub fn handler(op: Opcode) -> Option<Handler> {
-    if matches!(op, Opcode::Call) {
-        None
-    } else {
-        symbol(op as u32)
-    }
+    symbol(k::ce_handler(op as u32, false).unwrap())
 }
 pub fn linked_body(bytes: &[u8]) -> Result<String, String> {
     let mut steps = vec![0; bytes.len() * 2];
@@ -331,8 +374,8 @@ fn drive(
     depth: usize,
     locals: &[Value],
 ) -> Result<Value, Trap> {
-    let mut state = [0; 17];
-    state[2] = depth as u64;
+    let mut state = [0; 21];
+    state[2] = narrow(depth).into();
     execute(
         steps,
         p,
@@ -365,14 +408,14 @@ pub fn run_marked<F>(
 where
     F: FnMut(usize, &mut dyn Scope, &[Value], bool) -> Result<Option<Value>, Trap>,
 {
-    execute(steps, p, scope, &[], &mut [0; 17], code, markers, &mut at)
+    execute(steps, p, scope, &[], &mut [0; 21], code, markers, &mut at)
 }
 fn execute(
     steps: &[Step],
     p: &Plan,
     scope: &mut dyn Scope,
     locals: &[Value],
-    state: &mut [u64; 17],
+    state: &mut [u64; 21],
     wire: &[u8],
     markers: &[u32],
     at: &mut Marker<'_>,
@@ -401,47 +444,119 @@ fn execute(
             .find(|(_, f)| std::ptr::fn_addr_eq(s.run, *f))
             .map_or(61, |(head, _)| *head);
         let head = k::ce_handler_word(tag, s.operand).unwrap();
-        code.extend([(s.pc as u64) << 32 | head as u64, s.operand])
+        code.extend([(narrow(s.pc) as u64) << 32 | head as u64, s.operand])
     }
-    assert_eq!(k::ce_mark_steps(&mut code, wire, markers).unwrap(), 0);
+    if k::ce_mark_steps(&mut code, wire, markers).unwrap() != 0 {
+        return Err(Trap::Malformed { pc: 0 });
+    }
     state[1] = steps.len() as u64;
 
-    let mut mem = vec![0; 1 << 19];
-    let mut h = vec![0; 1 << 24];
-    let mut tmp = vec![0; 1 << 22];
-    let mut aux = vec![0; 1 << 19];
-    let mut text = vec![0; 1 << 20];
-    let mut schema = vec![0; 1 << 20];
-    // Keys are the actual offsets assigned by ce_accept. Preserve the host
-    // allocation when K returns its input handle (e.g. an all-kept filter).
-    let mut handles = std::collections::BTreeMap::<u32, Value>::new();
-    let mut reply = seq(locals);
+    let mut io = Storage {
+        mem: vec![0; 1024],
+        saved: vec![0; 1024],
+        h: vec![0; 8192],
+        tmp: vec![0; 4096],
+        aux: vec![0; 2048],
+        text: vec![0; 4096],
+        schema: vec![0; 4096],
+        handles: Default::default(),
+    };
+    io.handles.lend(6, &Value::list(locals.to_vec()));
+    dispatch(
+        steps,
+        p,
+        scope,
+        state,
+        at,
+        markers,
+        &code,
+        &plan,
+        &mut io,
+        seq(locals),
+    )?
+    .ok_or(Trap::NoResult)
+}
+struct Storage {
+    mem: Vec<u32>,
+    saved: Vec<u32>,
+    h: Vec<u8>,
+    tmp: Vec<u8>,
+    aux: Vec<u32>,
+    text: Vec<u8>,
+    schema: Vec<u8>,
+    handles: Handles,
+}
+impl Storage {
+    fn advance(&mut self, code: &[u64], plan: &[u8], reply: &[u8], state: &mut [u64; 21]) -> u32 {
+        // Retry only the pure interval after the last effect. K copies and
+        // relocates the active words. The response stays borrowed throughout.
+        let mut before = *state;
+        assert!(k::ce_rebase(&mut before, &self.mem, &mut self.saved).unwrap());
+        loop {
+            let tag = k::ce_drive(
+                code,
+                plan,
+                reply,
+                state,
+                &mut self.mem,
+                &mut self.h,
+                &mut self.tmp,
+                &mut self.aux,
+                &mut self.text,
+                &mut self.schema,
+            )
+            .unwrap();
+            if tag == BAD - 7 {
+                self.mem.resize(self.mem.len() * 2, 0);
+            } else if tag == BAD - 2 {
+                self.h.resize(self.h.len() * 2, 0);
+                self.tmp.resize(self.tmp.len() * 2, 0);
+                self.aux.resize(self.aux.len() * 2, 0);
+                self.text.resize(self.text.len() * 2, 0);
+                self.schema.resize(self.schema.len() * 2, 0);
+            } else {
+                self.saved.resize(self.mem.len(), 0);
+                return tag;
+            }
+            *state = before;
+            assert!(k::ce_rebase(state, &self.saved, &mut self.mem).unwrap());
+        }
+    }
+}
+fn dispatch(
+    steps: &[Step],
+    p: &Plan,
+    scope: &mut dyn Scope,
+    state: &mut [u64; 21],
+    at: &mut Marker<'_>,
+    markers: &[u32],
+    code: &[u64],
+    plan: &[u8],
+    io: &mut Storage,
+    mut reply: Vec<u8>,
+) -> Result<Option<Value>, Trap> {
     loop {
-        let tag = k::ce_drive(
-            &code,
-            &plan,
-            &reply,
-            state,
-            &mut mem,
-            &mut h,
-            &mut tmp,
-            &mut aux,
-            &mut text,
-            &mut schema,
-        )
-        .unwrap();
+        let tag = io.advance(code, plan, &reply, state);
+        let Storage {
+            mem,
+            h,
+            tmp,
+            handles,
+            ..
+        } = io;
         let pc = state[10] as usize;
         let op = state[11] as u8;
         let arg = state[12] as u32;
-        let read = |i: usize| {
-            handles
-                .get(&mem[i])
-                .cloned()
-                .unwrap_or_else(|| dec(&mut &h[mem[i] as usize..]))
-        };
+        let read = |i: usize| handles.read(mem[i], h, mem, state);
         let off = state[3] as usize;
         let args = |n: usize| (off..off + n).map(read).collect::<Vec<_>>();
-        let operand = || steps[state[7] as usize - 1].operand;
+        let operand = || {
+            if state[17] != 0 {
+                state[19]
+            } else {
+                steps[state[7] as usize - 1].operand
+            }
+        };
         let cut = |scope: &dyn Scope, owner: Option<exact_plan::ArmsId>| {
             scope
                 .cut(owner.map(|id| p.arm(id).region.0))
@@ -449,12 +564,7 @@ fn execute(
                 .unwrap_or(BAD)
         };
         let response = match tag {
-            0 => {
-                return Ok(handles
-                    .get(&arg)
-                    .cloned()
-                    .unwrap_or_else(|| dec(&mut &h[arg as usize..state[13] as usize])))
-            }
+            0 => return Ok(Some(handles.read(arg, h, mem, state))),
             102 => Value::str(p.str(exact_plan::StrId(arg))),
             106 | 162 => {
                 if tag == 106 && state[2] != 0 {
@@ -472,7 +582,7 @@ fn execute(
                 Some(row) => match scope.component_prop(p, arg, pc, state[2] as usize)? {
                     Some(v) => v,
                     None => {
-                        let mut child = [0; 17];
+                        let mut child = [0; 21];
                         let e = k::ce_enter(state, cut(scope, row.owner), &mut child).unwrap();
                         if e != 0 {
                             return Err(trap(e, pc, op, 0));
@@ -553,7 +663,17 @@ fn execute(
                 let values = (mem.len() / 4..state[5] as usize)
                     .map(read)
                     .collect::<Vec<_>>();
-                let made = at(arg as usize, scope, &values, tag == 163)?;
+                let index = if arg == 32766 {
+                    k::ce_marker_index(markers, narrow(pc)).unwrap()
+                } else {
+                    arg
+                };
+                let made = at(index as usize, scope, &values, tag == 163)?;
+                if tag == 163 {
+                    if let Some(v) = &made {
+                        handles.lend(state[8] as u32, v);
+                    }
+                }
                 reply = if tag == 163 {
                     made.as_ref().map(val).unwrap_or_default()
                 } else {
@@ -568,7 +688,12 @@ fn execute(
             165 | 166 => {
                 if tag == 165 {
                     let msg = dec(&mut &tmp[..arg as usize]);
-                    let id = (code[(state[7] as usize - 1) * 2] >> 8) & 255;
+                    let head = if state[17] != 0 {
+                        state[18]
+                    } else {
+                        code[(state[7] as usize - 1) * 2]
+                    };
+                    let id = (head >> 8) & 255;
                     let intent = ["open", "push", "replace", "back", "select", "go", "reset"]
                         [(id - 8) as usize];
                     scope.refuse(intent, msg.as_str().unwrap())
@@ -578,16 +703,32 @@ fn execute(
                 reply.clear();
                 continue;
             }
+            167 => {
+                let raw = read(off - 1);
+                resolve(scope.routes().unwrap(), raw.as_str().unwrap())
+            }
+            168 => return Ok(None),
             161 => {
                 let s = &steps[state[7] as usize - 1];
+                let mut result = None;
+                let mut invoke = |scope: &mut dyn Scope, token: u32, step: &Step| {
+                    if !k::ce_delegate(state, token, narrow(step.pc), step.operand).unwrap() {
+                        return Err(Trap::Malformed { pc: step.pc });
+                    }
+                    result = dispatch(steps, p, scope, state, at, markers, code, plan, io, vec![])?;
+                    Ok(())
+                };
                 (s.run)(
                     &mut Frame {
-                        token: 0,
+                        dispatch: &mut invoke,
                         plan: p,
                         scope,
                     },
                     s,
                 )?;
+                if result.is_some() {
+                    return Ok(result);
+                }
                 reply.clear();
                 continue;
             }
@@ -595,7 +736,7 @@ fn execute(
         };
         reply = val(&response);
         if tag != 162 {
-            handles.insert(state[8] as u32, response);
+            handles.lend(state[8] as u32, &response);
         }
     }
 }
@@ -648,19 +789,26 @@ pub fn check_value(
         rows.extend([
             tag,
             row.elem.map_or(BAD, |id| id.0),
-            (fields.len() / 2) as u32,
-            row.fields.len as u32,
+            narrow(fields.len() / 2),
+            row.fields.len,
             p.list_maxima.get(i).map_or(0, |m| m.maximum),
         ]);
         for id in row.fields.iter() {
             let field = p.field(id);
-            fields.extend([field.ty.0, names.len() as u32]);
+            fields.extend([field.ty.0, narrow(names.len())]);
             let s = p.str(field.name);
             word(&mut names, s.len());
             names.extend(s.as_bytes());
         }
     }
-    match k::ce_check_value(&val(v), ty.0, capture, &rows, &fields, &names).unwrap() {
+    let bytes = val(v);
+    let mut stack = vec![0; 192];
+    let status = loop {
+        let n = k::ce_check_value(&bytes, ty.0, capture, &rows, &fields, &names, &mut stack).unwrap();
+        if n != BAD - 7 { break n; }
+        stack.resize(stack.len() * 2, 0);
+    };
+    match status {
         0 => Ok(()),
         2 => Err(ValueError::NonFinite),
         3 => Err(ValueError::StringTooLong),
@@ -670,33 +818,43 @@ pub fn check_value(
 
 // Flatten public error discriminants to the K message interface.
 impl Trap {
-    fn tuple(&self) -> ([u32; 8], &'static str) {
+    fn project(&self, plan: Option<&Plan>) -> (Vec<u32>, Vec<u8>, &'static str) {
         use Trap::*;
-        let (code, pc, op, detail, text) = match self {
-            Reader { site, cause } => {
-                let (mut e, text) = cause.tuple();
-                let (tag, id) = match site {
-                    ReadSite::Derive(d) => (1, d.0),
-                    ReadSite::Binding(b) => (2, b.0),
-                    ReadSite::Resource(r) => (3, *r as u32),
-                    ReadSite::Region(r) => (4, *r as u32),
-                };
-                assert!(k::ce_at(&mut e, tag, id).unwrap());
-                return (e, text);
-            }
-            Question { site, cause } => {
-                let (mut e, text) = cause.tuple();
-                let (tag, id) = match site {
-                    QuestionSite::Gate => (1, 0),
-                    QuestionSite::Argument(i) => (2, *i as u32),
-                    QuestionSite::List => (3, 0),
-                    QuestionSite::Key => (4, 0),
-                    QuestionSite::PageKey => (5, 0),
-                    QuestionSite::Continuation => (6, 0),
-                };
-                assert!(k::ce_asking(&mut e, tag, id).unwrap());
-                return (e, text);
-            }
+        let mut e = vec![0; 4];
+        let mut names = vec![];
+        let mut node = self;
+        loop {
+            let mut row = [0; 8];
+            let (t, id) = match node {
+                Reader { site, cause } => {
+                    let (tag, id) = match site {
+                        ReadSite::Derive(d) => (1, d.0),
+                        ReadSite::Binding(b) => (2, b.0),
+                        ReadSite::Resource(i) => (3, narrow(*i)),
+                        ReadSite::Region(i) => (4, *i),
+                    };
+                    assert!(k::ce_at(&mut row, tag, id).unwrap());
+                    node = cause;
+                    (row[4], row[5])
+                }
+                Question { site, cause } => {
+                    let (tag, id) = question_tag(*site);
+                    assert!(k::ce_asking(&mut row, tag, id).unwrap());
+                    node = cause;
+                    (row[6] + 4, row[7])
+                }
+                _ => break,
+            };
+            let name = match (t, plan) {
+                (1, Some(p)) => p.str(p.derives[table_index(id, p.derives.len())].name),
+                (3, Some(p)) => p.str(p.resources[table_index(id, p.resources.len())].name),
+                _ => "",
+            };
+            e.extend([t, id, narrow(names.len()), narrow(name.len())]);
+            names.extend(name.as_bytes());
+        }
+        let (code, pc, op, detail, text) = match node {
+            Reader { .. } | Question { .. } => unreachable!(),
             Malformed { pc } => (1, *pc, 0, 0, ""),
             StackUnderflow { pc } => (2, *pc, 0, 0, ""),
             UnwrapNone { pc } => (3, *pc, 0, 0, ""),
@@ -713,24 +871,32 @@ impl Trap {
             IterationLimit { pc } => (14, *pc, 0, 0, ""),
             RangeCount { pc, non_finite } => (15, *pc, 0, *non_finite as u32, ""),
             PathParameter { pc } => (16, *pc, 0, 0, ""),
-            Arity { pc, expected } => (17, *pc, 0, *expected as u32, ""),
+            Arity { pc, expected } => (17, *pc, 0, narrow(*expected), ""),
             CallLimit { pc } => (18, *pc, 0, 0, ""),
             NonFiniteKey { pc } => (19, *pc, 0, 0, ""),
             NoResult => (20, 0, 0, 0, ""),
-            NonFiniteSourceArgument { pc, argument } => {
-                (21, pc.unwrap_or(usize::MAX), 0, *argument as u32, "")
-            }
+            // The tag records presence. Both words of a host PC are payload.
+            NonFiniteSourceArgument { pc: Some(pc), argument } =>
+                (21, *pc & 0xffff_ffff, narrow(*pc >> 32), narrow(*argument), ""),
+            NonFiniteSourceArgument { pc: None, argument } =>
+                (25, 0, 0, narrow(*argument), ""),
             Constraint(s) => (22, 0, 0, 0, *s),
             SlotValue { slot, typed } => (23, *slot, 0, *typed as u32, ""),
             MissingCapability { pc, capability } => (24, *pc, 0, 0, *capability),
         };
-        ([code, pc as u32, op, detail, 0, 0, 0, 0], text)
+        e[..4].copy_from_slice(&[code, narrow(pc), op, detail]);
+        (e, names, text)
     }
     pub fn at(self, site: ReadSite) -> Self {
-        let (mut tuple, _) = self.tuple();
-        let before = tuple[4];
-        assert!(k::ce_at(&mut tuple, 1, 0).unwrap());
-        if before == tuple[4] {
+        let mut row = [0; 8];
+        if matches!(self, Self::Reader { .. }) {
+            row[4] = 1
+        }
+        if matches!(self, Self::SlotValue { .. }) {
+            row[0] = 23
+        }
+        assert!(k::ce_at(&mut row, 2, 0).unwrap());
+        if row[4] != 2 {
             return self;
         }
         Self::Reader {
@@ -739,31 +905,21 @@ impl Trap {
         }
     }
     pub fn constraint(&self) -> Option<&'static str> {
-        let (e, t) = self.tuple();
-        let n = k::ce_constraint(e[0], t.as_bytes()).unwrap();
-        t.get(..n as usize)
+        let (e, _, text) = self.project(None);
+        text.get(..k::ce_constraint(e[0], text.as_bytes()).unwrap() as usize)
     }
     pub fn refused(&self) -> bool {
-        let tag = match self {
-            Self::Reader { .. } | Self::Question { .. } => 0,
-            _ => self.tuple().0[0],
-        };
-        k::ce_refused(tag).unwrap()
+        let (e, _, _) = self.project(None);
+        k::ce_refused(if e.len() == 4 { e[0] } else { 0 }).unwrap()
     }
     fn show(&self, p: &Plan, request: bool) -> String {
-        let (e, t) = self.tuple();
-        let name = match e[4] {
-            1 => p.str(p.derive(exact_plan::DerivesId(e[5])).name),
-            3 => p.str(p.resources[e[5] as usize].name),
-            _ => "",
-        };
+        let (e, names, t) = self.project(Some(p));
         let text = if e[0] == 23 {
-            p.str(p.slots[e[1] as usize].name)
+            p.str(p.slots[table_index(e[1], p.slots.len())].name)
         } else {
             t
         };
-        output(|dst| k::ce_message(&e, name.as_bytes(), text.as_bytes(), request, dst).unwrap())
-            .unwrap()
+        output(|dst| k::ce_chain(&e, &names, text.as_bytes(), request, dst).unwrap()).unwrap()
     }
     pub fn request_message(&self, p: &Plan) -> String {
         self.show(p, true)

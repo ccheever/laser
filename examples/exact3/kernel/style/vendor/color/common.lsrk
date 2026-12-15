@@ -21,6 +21,9 @@ const COLOR_HWB: u32=17
 
 fn color_magnitude(v: f64) -> f64:
 	facets no_gc
+	// NaN bits cannot round-trip through f64_to_bits. Keep the operand
+	// until the final signed transfer, which restores the original sign.
+	if v!=v: return v
 	return f64_from_bits(f64_to_bits(v)&0x7fffffffffffffff)
 
 fn color_sign_of(v: f64) -> u32:
@@ -29,18 +32,21 @@ fn color_sign_of(v: f64) -> u32:
 
 fn color_signed_value(v: f64, sign: u32) -> f64:
 	facets no_gc
+	if v!=v: return v
 	return f64_from_bits((f64_to_bits(v)&0x7fffffffffffffff)|(as_u64(sign)<<63))
 
-// Arm64 Rust min/max ignore one NaN and select -0 for min or +0
-// for max on opposite zero signs. Equal nonzero values share bits.
+// Both targets ignore one NaN. The tied zero rule depends on the
+// instruction Rust uses for min and max on the selected target.
 fn color_smaller(a,b: f64) -> f64:
 	facets no_gc
+	if a==b and COLOR_RIGHT_TIE: return b
 	if a==b: return f64_from_bits(f64_to_bits(a)|f64_to_bits(b))
 	if b<a or a!=a: return b
 	return a
 
 fn color_larger(a,b: f64) -> f64:
 	facets no_gc
+	if a==b and COLOR_RIGHT_TIE: return b
 	if a==b: return f64_from_bits(f64_to_bits(a)&f64_to_bits(b))
 	if b>a or a!=a: return b
 	return a
@@ -63,6 +69,7 @@ fn color_maximum(t: ColorTriple) -> f64:
 // binary multiples to keep huge hues and both signs of zero portable.
 fn color_rem(v,period: f64) -> f64:
 	facets no_gc, fuel
+	if v!=v: return v+v
 	var a=color_magnitude(v:)
 	if a>=f64_from_bits(0x7ff0000000000000): return v-v
 	if a<period: return v
@@ -86,7 +93,8 @@ fn color_hsl_channel(h,s,l,n: f64) -> f64:
 	facets no_gc
 	let k=color_rem(v: n+h/30.0,period: 12.0)
 	let a=s*color_smaller(a: l,b: 1.0-l)
-	return l-a*color_clamp(v: color_smaller(a: k-3.0,b: 9.0-k),lo: -1.0,hi: 1.0)
+	let q=color_clamp(v: color_smaller(a: k-3.0,b: 9.0-k),lo: -1.0,hi: 1.0)
+	return l-a*q
 
 fn color_hsl_rgb(hue,s,l: f64) -> ColorTriple:
 	facets no_gc

@@ -1,0 +1,374 @@
+// Check effects that have no deterministic socket-level stimulus.
+pub fn test_ls_ffi() -> bool:
+	if ls_ffi(op: 0, live: false, record_ok: false, host: 0, port: 0, id_ok: false)!=-1: return false
+	if ls_ffi(op: 4, live: false, record_ok: true, host: 0, port: 0, id_ok: true)!=0: return false
+	if ls_ffi(op: 4, live: true, record_ok: true, host: 0, port: 0, id_ok: true)!=-5: return false
+	if ls_ffi(op: 1, live: true, record_ok: true, host: 0, port: 65535, id_ok: true)!=-2: return false
+	if ls_ffi(op: 1, live: true, record_ok: true, host: 2, port: 0, id_ok: true)!=-2: return false
+	if ls_ffi(op: 2, live: true, record_ok: true, host: 0, port: 0, id_ok: false)!=4: return false
+	if ls_ffi(op: 2, live: true, record_ok: true, host: 0, port: 0, id_ok: true)!=-3: return false
+	if ls_ffi(op: 3, live: true, record_ok: true, host: 0, port: 0, id_ok: true)!=-4: return false
+	if ls_status(bind: true, ok: false, refused: true)!=2: return false
+	if ls_status(bind: true, ok: false, refused: false)!=3: return false
+	if ls_status(bind: true, ok: true, refused: false)!=0: return false
+	return ls_jni(status: 0, value: 65535)==65535
+
+pub fn test_ls_wake() -> bool:
+	if ls_poll(failed: true, interrupted: true, windows: true, listener: true, wake: true)!=3: return false
+	if ls_poll(failed: true, interrupted: true, windows: false, listener: true, wake: true)!=0: return false
+	if ls_poll(failed: true, interrupted: false, windows: false, listener: true, wake: true)!=3: return false
+	if ls_poll(failed: false, interrupted: false, windows: false, listener: true, wake: true)!=2: return false
+	if ls_poll(failed: false, interrupted: false, windows: false, listener: true, wake: false)!=1: return false
+	if ls_poll(failed: false, interrupted: false, windows: false, listener: false, wake: false)!=0: return false
+	if ls_signal(phase: 0, byte: false)!=2 or ls_signal(phase: 0, byte: true)!=1: return false
+	if ls_signal(phase: 1, byte: true)!=2 or ls_signal(phase: 2, byte: true)!=0: return false
+	if ls_pair(phase: 0, tcp: false, failed: false, same: false)!=1: return false
+	if ls_pair(phase: 1, tcp: false, failed: false, same: false)!=8: return false
+	if ls_pair(phase: 6, tcp: true, failed: false, same: false)!=10: return false
+	if ls_pair(phase: 10, tcp: true, failed: false, same: false)!=6: return false
+	var p: u32=0
+	for i in 2..<9:
+		if ls_pair(phase: p, tcp: true, failed: true, same: true)!=9: return false
+		p=ls_pair(phase: p, tcp: true, failed: false, same: true)
+		if p!=i: return false
+	return ls_pair(phase: p, tcp: true, failed: false, same: true)==0
+
+pub fn test_ls_session() -> bool:
+	facets fuel
+	var s: FixedArray[u64,2]=fixed_new()
+	if ls_session(edit session: s.as_mut_slice(), op: 0, tcp: 0, unix_count: 0)!=0: return false
+	if ls_session(edit session: s.as_mut_slice(), op: 4, tcp: 0, unix_count: 0)!=1: return false
+	if ls_session(edit session: s.as_mut_slice(), op: 1, tcp: 0, unix_count: 0)!=1: return false
+	if ls_session(edit session: s.as_mut_slice(), op: 3, tcp: 2, unix_count: 3)!=5: return false
+	if ls_session(edit session: s.as_mut_slice(), op: 2, tcp: 1, unix_count: 1)!=1: return false
+	if ls_session(edit session: s.as_mut_slice(), op: 5, tcp: 0, unix_count: 1)!=2: return false
+	if ls_session(edit session: s.as_mut_slice(), op: 1, tcp: 0, unix_count: 0)!=0: return false
+	if s[0]!=1 or s[1]!=1: return false
+	var ids: FixedArray[u64,3]=fixed_new()
+	if ls_table(edit ids: ids.as_mut_slice(), op: 1, id: 5)!=1: return false
+	if ls_table(edit ids: ids.as_mut_slice(), op: 1, id: 5)!=1: return false
+	if ls_table(edit ids: ids.as_mut_slice(), op: 1, id: 9)!=2: return false
+	if ls_table(edit ids: ids.as_mut_slice(), op: 1, id: 7)!=0: return false
+	if ls_table(edit ids: ids.as_mut_slice(), op: 0, id: 9)!=2: return false
+	if ls_table(edit ids: ids.as_mut_slice(), op: 2, id: 7)!=0: return false
+	if ls_table(edit ids: ids.as_mut_slice(), op: 2, id: 5)!=1: return false
+	return ids[0]==1 and ids[1]==9
+
+fn ls_unix_step(edit job: Slice[u32], phase: u32, link, failed: bool) -> u32:
+	facets fuel
+	job[0]=phase
+	return ls_unix(edit job:, path: b"/dir/a", parent: true, file: true, exists: true, link:, failed:)
+
+pub fn test_ls_unix() -> bool:
+	facets fuel
+	var job: FixedArray[u32,2]=fixed_new()
+	if ls_unix(edit job: job.as_mut_slice(), path: b"", parent: true, file: true, exists: false, link: false, failed: false)!=11: return false
+	if ls_unix(edit job: job.as_mut_slice(), path: b"rel", parent: true, file: true, exists: false, link: false, failed: false)!=11: return false
+	if ls_unix(edit job: job.as_mut_slice(), path: b"/a..b", parent: true, file: true, exists: false, link: false, failed: false)!=11: return false
+	if ls_unix(edit job: job.as_mut_slice(), path: b"/", parent: false, file: false, exists: false, link: false, failed: false)!=12: return false
+	if ls_unix(edit job: job.as_mut_slice(), path: b"/a", parent: true, file: false, exists: false, link: false, failed: false)!=13: return false
+	for i in 0..<10:
+		if ls_unix_step(edit job: job.as_mut_slice(), phase: i, link: false, failed: false)!=i+1: return false
+	if ls_unix_step(edit job: job.as_mut_slice(), phase: 1, link: true, failed: false)!=14: return false
+	job[0]=1
+	if ls_unix(edit job: job.as_mut_slice(), path: b"/a", parent: true, file: true, exists: false, link: false, failed: false)!=3: return false
+	if ls_unix_step(edit job: job.as_mut_slice(), phase: 4, link: false, failed: true)!=15: return false
+	for p in 5..<9:
+		job[1]=0
+		if ls_unix_step(edit job: job.as_mut_slice(), phase: p, link: p==7, failed: p!=7)!=9: return false
+		let code=ls_unix_step(edit job: job.as_mut_slice(), phase: 9, link: false, failed: true)
+		if p==7 and code!=14: return false
+		if p!=7 and code!=15: return false
+	if ls_mode(true)!=448 or ls_mode(false)!=384: return false
+	return ls_line(phase: 1, failed: true)==0 and ls_line(phase: 1, failed: false)==2
+
+pub fn test_ls_door() -> bool:
+	facets fuel
+	var state: FixedArray[u64,2]=fixed_new()
+	if ls_native(edit state: state.as_mut_slice(), op: 0, regular: 0, oauth: 0)!=0: return false
+	if ls_native(edit state: state.as_mut_slice(), op: 1, regular: 2, oauth: 2)!=4: return false
+	if ls_native(edit state: state.as_mut_slice(), op: 2, regular: 0, oauth: 0)!=1000001: return false
+	if ls_native(edit state: state.as_mut_slice(), op: 3, regular: 0, oauth: 0)!=1: return false
+	if ls_native(edit state: state.as_mut_slice(), op: 2, regular: 0, oauth: 0)!=1000002: return false
+	for op in 1..<4:
+		if ls_execute(op:, phase: 0, ok: true)!=op: return false
+		if ls_admit(op)!=(op!=3): return false
+		if op!=2:
+			if ls_execute(op:, phase: op, ok: true)!=5: return false
+			if ls_execute(op:, phase: op, ok: false)!=6: return false
+		if ls_execute(op:, phase: 6, ok: false)!=10: return false
+	if ls_execute(op: 2, phase: 2, ok: true)!=4 or ls_execute(op: 2, phase: 4, ok: true)!=5: return false
+	if ls_execute(op: 1, phase: 5, ok: true)!=11 or ls_execute(op: 1, phase: 5, ok: false)!=7: return false
+	if ls_execute(op: 3, phase: 5, ok: true)!=9 or ls_execute(op: 3, phase: 5, ok: false)!=8: return false
+	if ls_execute(op: 2, phase: 5, ok: false)!=10 or ls_execute(op: 3, phase: 9, ok: true)!=11: return false
+	if ls_scenario(phase: 1, pending: true)!=4 or ls_scenario(phase: 1, pending: false)!=2: return false
+	var ids: FixedArray[u64,3]=fixed_new()
+	ids[0]=2
+	ids[1]=10
+	ids[2]=11
+	var ready: FixedArray[u64,4]=fixed_new()
+	ready[0]=7
+	ready[1]=11
+	ready[2]=11
+	ready[3]=10
+	var pos: FixedArray[u32,1]=fixed_new()
+	if ls_resume(edit ids: ids.as_mut_slice(), ready: ready.as_slice(), edit cursor: pos.as_mut_slice())!=2 or pos[0]!=2: return false
+	if ls_resume(edit ids: ids.as_mut_slice(), ready: ready.as_slice(), edit cursor: pos.as_mut_slice())!=1 or pos[0]!=4: return false
+	return ls_resume(edit ids: ids.as_mut_slice(), ready: ready.as_slice(), edit cursor: pos.as_mut_slice())==0 and ids[0]==0
+
+pub fn test_ls_preflight() -> bool:
+	facets fuel
+	if ls_preflight(host: b"evil", path: b"", empty: true, native: false)!=5: return false
+	if ls_preflight(host: b"::1", path: b"", empty: true, native: false)!=6: return false
+	if ls_preflight(host: b"::1", path: b"", empty: true, native: true)!=1: return false
+	if ls_preflight(host: b"localhost", path: b"/", empty: true, native: true)!=6: return false
+	return ls_preflight(host: b"localhost", path: b"/", empty: false, native: true)==0
+
+pub fn test_ls_reducer() -> bool:
+	var r: FixedArray[u64,3]=fixed_new()
+	if ls_reduce(operation: b"bindLoopback", host: b"::1", id: 1, port: 0, edit result: r.as_mut_slice())!=1: return false
+	if r[0]!=6 or r[1]!=40001 or r[2]!=2: return false
+	if ls_reduce(operation: b"bindLoopback", host: b"localhost", id: 7, port: 65536, edit result: r.as_mut_slice())!=1: return false
+	if r[0]!=4 or r[1]!=0 or r[2]!=8: return false
+	if ls_reduce(operation: b"bindLoopback", host: b"x", id: 1, port: 0, edit result: r.as_mut_slice())!=3: return false
+	if ls_reduce(operation: b"closeListener", host: b"", id: 1, port: 0, edit result: r.as_mut_slice())!=2: return false
+	return ls_reduce(operation: b"other", host: b"x", id: 1, port: 0, edit result: r.as_mut_slice())==0
+
+pub fn test_ls_read() -> bool:
+	facets fuel
+	if ls_read(phase: 0, err: 0, oauth: true, stopping: true, expired: true, used: 0, got: 0, data: b"")!=5: return false
+	if ls_read(phase: 0, err: 0, oauth: false, stopping: true, expired: true, used: 0, got: 0, data: b"")!=6: return false
+	if ls_read(phase: 0, err: 0, oauth: true, stopping: false, expired: false, used: 0, got: 0, data: b"")!=1: return false
+	if ls_read(phase: 1, err: 0, oauth: true, stopping: false, expired: false, used: 0, got: 0, data: b"")!=2: return false
+	if ls_read(phase: 1, err: 4, oauth: true, stopping: false, expired: false, used: 0, got: 0, data: b"")!=11: return false
+	if ls_read(phase: 1, err: 4, oauth: false, stopping: false, expired: false, used: 0, got: 0, data: b"")!=10: return false
+	for i in 1..<4:
+		if ls_read(phase: 2, err: i, oauth: true, stopping: false, expired: false, used: 0, got: 0, data: b"")!=4: return false
+		let v=ls_read(phase: 2, err: i, oauth: false, stopping: false, expired: false, used: 0, got: 0, data: b"")
+		if i==1 and v!=4: return false
+		if i>1 and v!=6: return false
+	if ls_read(phase: 2, err: 4, oauth: true, stopping: true, expired: false, used: 0, got: 0, data: b"")!=5: return false
+	if ls_read(phase: 2, err: 4, oauth: false, stopping: false, expired: false, used: 0, got: 0, data: b"")!=10: return false
+	if ls_read(phase: 2, err: 0, oauth: false, stopping: false, expired: false, used: 0, got: 0, data: b"")!=7: return false
+	if ls_read(phase: 2, err: 0, oauth: false, stopping: false, expired: false, used: 1, got: 0, data: b"x")!=8: return false
+	if ls_read(phase: 2, err: 0, oauth: true, stopping: false, expired: false, used: 3, got: 1, data: b"\r\n\r\n")!=3: return false
+	if ls_read(phase: 2, err: 0, oauth: true, stopping: false, expired: false, used: 4, got: 1, data: b"x\r\n\r\n")!=3: return false
+	var buf: FixedArray[u8,16385]=fixed_new()
+	if ls_read(phase: 2, err: 0, oauth: false, stopping: false, expired: false, used: 16383, got: 1, data: buf.as_slice())!=4: return false
+	return ls_read(phase: 2, err: 0, oauth: false, stopping: false, expired: false, used: 16383, got: 2, data: buf.as_slice())==9
+
+pub fn test_ls_control() -> bool:
+	if ls_limits(3)!=250 or ls_limits(4)!=50 or ls_limits(5)!=1024 or ls_limits(6)!=5: return false
+	if ls_accept(phase: 0, err: 0, expired: false)!=1 or ls_accept(phase: 1, err: 0, expired: false)!=2: return false
+	if ls_accept(phase: 2, err: 1, expired: true)!=2 or ls_accept(phase: 2, err: 2, expired: false)!=3: return false
+	if ls_accept(phase: 2, err: 0, expired: true)!=4 or ls_accept(phase: 2, err: 2, expired: true)!=5: return false
+	if ls_accept(phase: 2, err: 4, expired: true)!=6: return false
+	if ls_stop(phase: 0, live: false)!=0 or ls_stop(phase: 4, live: true)!=0 or ls_stop(phase: 3, live: true)!=4: return false
+	if ls_write(phase: 0, oauth: false, expired: true, failed: false)!=4: return false
+	if ls_write(phase: 0, oauth: false, expired: false, failed: false)!=1: return false
+	if ls_write(phase: 1, oauth: false, expired: false, failed: true)!=2: return false
+	if ls_write(phase: 1, oauth: true, expired: false, failed: true)!=0: return false
+	if ls_write(phase: 2, oauth: true, expired: false, failed: false)!=3: return false
+	if ls_write(phase: 2, oauth: false, expired: false, failed: false)!=0: return false
+	if ls_outcome(read: 5, decision: 0, sent: false)!=99 or ls_outcome(read: 6, decision: 0, sent: false)!=16: return false
+	if ls_outcome(read: 9, decision: 0, sent: false)!=15 or ls_outcome(read: 11, decision: 0, sent: false)!=17: return false
+	return ls_outcome(read: 3, decision: 0, sent: false)==9
+
+pub fn test_ls_worker() -> bool:
+	var s: FixedArray[u32,2]=fixed_new()
+	if ls_worker(edit state: s.as_mut_slice(), result: 0, stopping: false)!=1: return false
+	if ls_worker(edit state: s.as_mut_slice(), result: 2, stopping: false)!=3: return false
+	if ls_worker(edit state: s.as_mut_slice(), result: 0, stopping: false)!=1: return false
+	if ls_worker(edit state: s.as_mut_slice(), result: 0, stopping: false)!=2: return false
+	if ls_worker(edit state: s.as_mut_slice(), result: 2, stopping: false)!=1: return false
+	if ls_worker(edit state: s.as_mut_slice(), result: 1, stopping: false)!=0: return false
+	s[0]=2
+	if ls_worker(edit state: s.as_mut_slice(), result: 4, stopping: false)!=3: return false
+	s[0]=2
+	if ls_worker(edit state: s.as_mut_slice(), result: 0, stopping: true)!=0: return false
+	s[0]=2
+	if ls_worker(edit state: s.as_mut_slice(), result: 0, stopping: false)!=4: return false
+	if ls_worker(edit state: s.as_mut_slice(), result: 0, stopping: true)!=0: return false
+	s[0]=4
+	if ls_worker(edit state: s.as_mut_slice(), result: 0, stopping: false)!=5: return false
+	if ls_worker(edit state: s.as_mut_slice(), result: 9, stopping: false)!=6 or s[1]!=0: return false
+	s[0]=5
+	if ls_worker(edit state: s.as_mut_slice(), result: 0, stopping: false)!=6 or s[1]!=1: return false
+	return ls_worker(edit state: s.as_mut_slice(), result: 0, stopping: true)==0
+
+fn ls_check_reason(status: u32, want: Slice[u8]) -> bool:
+	facets fuel
+	var dst: FixedArray[u8,128]=fixed_new()
+	let n=ls_response(part: 0, status:, k: b"", v: b"", size: 0, edit dst: dst.as_mut_slice())
+	return base_compare(a: dst.as_slice().take(n), b: want)==0
+
+pub fn test_ls_response() -> bool:
+	facets fuel
+	if not ls_check_reason(status: 200, want: b"HTTP/1.1 200 OK\r\n"): return false
+	if not ls_check_reason(status: 400, want: b"HTTP/1.1 400 Bad Request\r\n"): return false
+	if not ls_check_reason(status: 404, want: b"HTTP/1.1 404 Not Found\r\n"): return false
+	if not ls_check_reason(status: 65535, want: b"HTTP/1.1 65535 Status\r\n"): return false
+	if ls_header(k: b"", v: b"") or ls_header(k: b":", v: b""): return false
+	if ls_header(k: b"\x1f", v: b"") or ls_header(k: b"\x7f", v: b""): return false
+	if not ls_header(k: b" ", v: b"\t"): return false
+	if ls_header(k: b"x", v: b"\r") or ls_header(k: b"x", v: b"\n") or ls_header(k: b"x", v: b"\x00"): return false
+	var dst: FixedArray[u8,512]=fixed_new()
+	let a=ls_response(part: 0, status: 101, k: b"", v: b"", size: 0, edit dst: dst.as_mut_slice())
+	if a!=34 or not dst.as_slice().eq_at(0,b"HTTP/1.1 101 Switching Protocols\r\n"): return false
+	let b=ls_response(part: 1, status: 0, k: b"X", v: b"ok", size: 0, edit dst: dst.as_mut_slice())
+	if b!=7 or not dst.as_slice().eq_at(0,b"X: ok\r\n"): return false
+	let c=ls_response(part: 2, status: 0, k: b"", v: b"", size: 3, edit dst: dst.as_mut_slice())
+	if c!=40 or not dst.as_slice().eq_at(0,b"Content-Length: 3\r\nConnection: close\r\n\r\n"): return false
+	if ls_reply(code: 99, edit dst: dst.as_mut_slice())!=0: return false
+	return ls_response(part: 1, status: 0, k: b"X-Test", v: b"ok\r\nInjected: bad", size: 0, edit dst: dst.as_mut_slice())==0
+
+pub fn test_ls_effects() -> bool:
+	facets fuel
+	for i in 0..<6:
+		if ls_bind(phase: i, oauth: true, failed: true)!=7: return false
+		if ls_bind(phase: i, oauth: true, failed: false)!=i+1: return false
+		if i<2 and ls_bind(phase: i, oauth: false, failed: false)!=i+1: return false
+	if ls_bind(phase: 2, oauth: false, failed: false)!=6: return false
+	var state: FixedArray[u64,2]=fixed_new()
+	if ls_destroy(edit state: state.as_mut_slice(), phase: 1, queued: 1, servers: 1)!=1: return false
+	if state[0]!=1: return false
+	if ls_destroy(edit state: state.as_mut_slice(), phase: 1, queued: 0, servers: 1)!=2: return false
+	if ls_destroy(edit state: state.as_mut_slice(), phase: 2, queued: 0, servers: 1)!=3: return false
+	if ls_destroy(edit state: state.as_mut_slice(), phase: 3, queued: 0, servers: 0)!=4: return false
+	if ls_await(destroyed: true, present: false)!=1 or ls_await(destroyed: false, present: false)!=2 or ls_await(destroyed: false, present: true)!=3: return false
+	var dst: FixedArray[u8,128]=fixed_new()
+	let stage=ls_stage(pid: 12, id: 3, edit dst: dst.as_mut_slice())
+	if stage!=22 or not dst.as_slice().eq_at(0,b".exact-sock-stage-12-3"): return false
+	let n=ls_redirect(origin: b"http://[::1]:1", path: b"/cb", edit dst: dst.as_mut_slice())
+	if n!=17 or not dst.as_slice().eq_at(0,b"http://[::1]:1/cb"): return false
+	if ls_capacity(kind: 0, n: 3)!=9 or ls_capacity(kind: 1, n: 3)!=6: return false
+	if ls_capacity(kind: 2, n: 3)!=6 or ls_capacity(kind: 3, n: 0)!=17408: return false
+	if ls_capacity(kind: 4, n: 0)!=4096 or ls_capacity(kind: 5, n: 2)!=130: return false
+	let a=ls_operation(tag: 1, port: 1, edit name: dst.as_mut_slice())
+	if a!=4294967308 or not dst.as_slice().eq_at(0,b"bindLoopback"): return false
+	let b=ls_operation(tag: 2, port: 1, edit name: dst.as_mut_slice())
+	if b!=13 or not dst.as_slice().eq_at(0,b"closeListener"): return false
+	if ls_operation(tag: 3, port: 1, edit name: dst.as_mut_slice())!=12: return false
+	if ls_refusal(non_loopback: true, edit dst: dst.as_mut_slice())!=20 or not dst.as_slice().eq_at(0,b"NON_LOOPBACK_REFUSED"): return false
+	return ls_refusal(non_loopback: false, edit dst: dst.as_mut_slice())==11 and dst.as_slice().eq_at(0,b"BIND_FAILED")
+
+// A wrong value with the right width must fail the oracle comparison.
+pub fn test_ls_wrong_map() -> bool:
+	facets fuel
+	return not ls_check_query(q: b"a=1", dup: false, want: b"\x01\x00\x00\x00a\x01\x00\x00\x002")
+
+pub fn test_ls_wake_endpoints() -> bool:
+	facets fuel
+	if ls_backend(unix: true, windows: false)!=1: return false
+	if ls_backend(unix: false, windows: true)!=2: return false
+	if ls_backend(unix: false, windows: false)!=3: return false
+	if ls_wake_arg(0)!=-1 or ls_wake_arg(1)!=1 or ls_wake_arg(2)!=0: return false
+	if not ls_peer(our_ip: 1, our_port: 2, peer_ip: 1, peer_port: 2): return false
+	if ls_peer(our_ip: 1, our_port: 2, peer_ip: 2, peer_port: 2): return false
+	if ls_peer(our_ip: 1, our_port: 2, peer_ip: 1, peer_port: 3): return false
+	if ls_poll(failed: false, interrupted: false, windows: true, listener: false, wake: true)!=2: return false
+	if ls_poll(failed: true, interrupted: false, windows: true, listener: false, wake: false)!=3: return false
+	if ls_signal(phase: 2, byte: false)!=0: return false
+	var dst: FixedArray[u8,64]=fixed_new()
+	let n=ls_unavailable(edit dst: dst.as_mut_slice())
+	return base_compare(a: dst.as_slice().take(n), b: b"no readiness wait (poll or WSAPoll) on this target")==0
+
+pub fn test_ls_ffi_boundary() -> bool:
+	if ls_id_ok(-1) or not ls_id_ok(0) or not ls_id_ok(1): return false
+	if ls_guard(command: -4, poisoned: true)!=-6 or ls_guard(command: -5, poisoned: false)!=-5: return false
+	if ls_ffi(op: 3, live: true, record_ok: false, host: 0, port: 0, id_ok: false)!=4: return false
+	if ls_ffi(op: 2, live: false, record_ok: true, host: 0, port: 0, id_ok: false)!=1: return false
+	if ls_ffi(op: 1, live: true, record_ok: true, host: 1, port: 1, id_ok: true)!=-2: return false
+	if ls_ffi(op: 1, live: true, record_ok: true, host: 3, port: 65535, id_ok: true)!=2: return false
+	if ls_ffi(op: 1, live: false, record_ok: false, host: -1, port: -1, id_ok: true)!=1: return false
+	if ls_status(bind: false, ok: true, refused: false)!=0: return false
+	if ls_jni(status: 1, value: 9)!=-1 or ls_jni(status: 4, value: 7)!=-4: return false
+	var rec: FixedArray[u64,3]=fixed_new()
+	if ls_publish(ok: true, refused: false, id: 7, port: 92, family: 6, edit record_words: rec.as_mut_slice())!=0: return false
+	if ls_publish(ok: false, refused: true, id: 8, port: 42, family: 4, edit record_words: rec.as_mut_slice())!=2: return false
+	if ls_publish(ok: false, refused: false, id: 8, port: 42, family: 4, edit record_words: rec.as_mut_slice())!=3: return false
+	return rec[0]==7 and rec[1]==92 and rec[2]==6
+
+pub fn test_ls_serve_once() -> bool:
+	if ls_close(phase: 0, unix: false, tcp_removed: false, unix_removed: false)!=1: return false
+	if ls_close(phase: 1, unix: false, tcp_removed: true, unix_removed: false)!=4: return false
+	if ls_close(phase: 1, unix: true, tcp_removed: true, unix_removed: false)!=2: return false
+	if ls_close(phase: 2, unix: true, tcp_removed: false, unix_removed: false)!=5: return false
+	if ls_close(phase: 2, unix: true, tcp_removed: false, unix_removed: true)!=3: return false
+	if ls_close(phase: 3, unix: true, tcp_removed: false, unix_removed: true)!=4: return false
+	var job: FixedArray[u64,2]=fixed_new()
+	if ls_serve(edit state: job.as_mut_slice(), headers: 0, failed: false)!=1: return false
+	if ls_serve(edit state: job.as_mut_slice(), headers: 2, failed: false)!=2: return false
+	if ls_serve(edit state: job.as_mut_slice(), headers: 2, failed: false)!=3 or job[1]!=1: return false
+	if ls_serve(edit state: job.as_mut_slice(), headers: 2, failed: false)!=3 or job[1]!=2: return false
+	for p in 4..<7:
+		if ls_serve(edit state: job.as_mut_slice(), headers: 2, failed: false)!=p: return false
+	if ls_serve(edit state: job.as_mut_slice(), headers: 2, failed: false)!=0: return false
+	job[0]=2
+	job[1]=0
+	if ls_serve(edit state: job.as_mut_slice(), headers: 0, failed: false)!=4: return false
+	for i in 0..<6:
+		job[0]=as_u64(i)
+		if ls_serve(edit state: job.as_mut_slice(), headers: 0, failed: true)!=7: return false
+		if ls_serve(edit state: job.as_mut_slice(), headers: 0, failed: false)!=0: return false
+	return true
+
+pub fn test_ls_capture_order() -> bool:
+	if ls_capture(phase: 0, read: 5, decision: 0)!=0: return false
+	if ls_capture(phase: 0, read: 3, decision: 0)!=1: return false
+	if ls_capture(phase: 0, read: 6, decision: 0)!=3: return false
+	if ls_capture(phase: 1, read: 3, decision: 0)!=2: return false
+	if ls_capture(phase: 1, read: 3, decision: 12)!=3: return false
+	if ls_capture(phase: 2, read: 3, decision: 0)!=3: return false
+	return ls_capture(phase: 3, read: 3, decision: 0)==0
+
+fn ls_check_callback_text(tag: u32, quoted: Slice[u8], value: u64, want: Slice[u8]) -> bool:
+	facets fuel
+	var buf: FixedArray[u8,256]=fixed_new()
+	let n=ls_callback_text(tag:, quoted:, value:, edit dst: buf.as_mut_slice())
+	return base_compare(a: buf.as_slice().take(n), b: want)==0
+
+pub fn test_ls_callback_text() -> bool:
+	facets fuel
+	if not ls_check_callback_text(tag: 1, quoted: b"x", value: 0, want: b"callback path x must begin with '/'"): return false
+	if not ls_check_callback_text(tag: 2, quoted: b"x", value: 0, want: b"callback path x must not contain '..' segments"): return false
+	if not ls_check_callback_text(tag: 3, quoted: b"x", value: 0, want: b"callback path x holds a character outside RFC 3986 path characters"): return false
+	if not ls_check_callback_text(tag: 4, quoted: b"", value: 513, want: b"redirect URI may reach 513 bytes; the bound is 512"): return false
+	if not ls_check_callback_text(tag: 6, quoted: b"", value: 0, want: b"OAuth expected_state nonce must not be empty"): return false
+	if not ls_check_callback_text(tag: 7, quoted: b"", value: 0, want: b"timed out waiting for OAuth callback"): return false
+	return ls_check_callback_text(tag: 8, quoted: b"", value: 65535, want: b"exact-local-server-65535")
+
+pub fn test_ls_packet() -> bool:
+	facets fuel
+	var words: FixedArray[u64,6]=fixed_new()
+	var dst: FixedArray[u8,16]=fixed_new()
+	if ls_packet(tag: 0, number: 1, host: b"", path: b"", nonce: b"", edit words: words.as_mut_slice(), edit dst: dst.as_mut_slice()): return false
+	if ls_packet(tag: 4, number: 1, host: b"", path: b"", nonce: b"", edit words: words.as_mut_slice(), edit dst: dst.as_mut_slice()): return false
+	if not ls_packet(tag: 1, number: 42, host: b"::1", path: b"/", nonce: b"n", edit words: words.as_mut_slice(), edit dst: dst.as_mut_slice()): return false
+	if words[0]!=1 or words[1]!=42 or words[2]!=0 or words[3]!=3 or words[4]!=3 or words[5]!=3: return false
+	if not ls_packet(tag: 2, number: 17, host: b"x", path: b"/", nonce: b"n", edit words: words.as_mut_slice(), edit dst: dst.as_mut_slice()): return false
+	if words[0]!=2 or words[1]!=0 or words[2]!=17 or words[3]!=0 or words[4]!=0 or words[5]!=0: return false
+	if not ls_packet(tag: 3, number: 42, host: b"localhost", path: b"/cb", nonce: b"abcd", edit words: words.as_mut_slice(), edit dst: dst.as_mut_slice()): return false
+	if ls_packet(tag: 3, number: 42, host: b"localhost", path: b"/cb", nonce: b"abcde", edit words: words.as_mut_slice(), edit dst: dst.as_mut_slice()): return false
+	if words[0]!=3 or words[1]!=0 or words[2]!=0 or words[3]!=9 or words[4]!=12 or words[5]!=16: return false
+	if not dst.as_slice().eq_at(0,b"localhost/cbabcd"): return false
+	if ls_closed(tcp: false, oauth: false) or not ls_closed(tcp: true, oauth: true): return false
+	if not ls_closed(tcp: true, oauth: false) or not ls_closed(tcp: false, oauth: true): return false
+	if ls_field(tag: 3, reply: false, index: 0, edit key: dst.as_mut_slice())!=260 or not dst.as_slice().eq_at(0,b"host"): return false
+	if ls_field(tag: 1, reply: false, index: 1, edit key: dst.as_mut_slice())!=516 or not dst.as_slice().eq_at(0,b"port"): return false
+	if ls_field(tag: 1, reply: false, index: 2, edit key: dst.as_mut_slice())!=0: return false
+	if ls_field(tag: 2, reply: false, index: 0, edit key: dst.as_mut_slice())!=778 or not dst.as_slice().eq_at(0,b"listenerId"): return false
+	if ls_field(tag: 2, reply: false, index: 1, edit key: dst.as_mut_slice())!=0: return false
+	if ls_field(tag: 3, reply: true, index: 0, edit key: dst.as_mut_slice())!=778 or not dst.as_slice().eq_at(0,b"listenerId"): return false
+	return ls_field(tag: 1, reply: true, index: 1, edit key: dst.as_mut_slice())==1031 and dst.as_slice().eq_at(0,b"address")
+
+pub fn test_ls_origin_budget() -> bool:
+	facets fuel
+	var path: FixedArray[u8,495]=fixed_new()
+	path[0]=47
+	for i in 1..<495: path[i]=97
+	let s=path.as_slice()
+	if ls_preflight(host: b"localhost", path: s.take(490), empty: false, native: true)!=0: return false
+	if ls_preflight(host: b"127.0.0.1", path: s.take(491), empty: false, native: true)!=4: return false
+	if ls_preflight(host: b"::1", path: s.take(494), empty: false, native: true)!=0: return false
+	return ls_preflight(host: b"::1", path: s, empty: false, native: false)==4

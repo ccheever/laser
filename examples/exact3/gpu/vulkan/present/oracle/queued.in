@@ -1,0 +1,30 @@
+fn queued(result:Result<bool,R>)->Queued{
+    let expected=rust_queued(result);
+    let q=[result.is_err() as u64,result.err().unwrap_or_default().as_raw() as u32 as u64,1,0,0];
+    let mut out=q;
+    out[3]=(expected!=Queued::No) as u64;out[4]=(expected==Queued::No) as u64;
+    let (code,_)=compare!(gv_present_queued,q,out,expected as u32);
+    match code {0=>Queued::Yes,1=>Queued::No,2=>Queued::Unknown,_=>unreachable!()}
+}
+impl<M:Mode> GraphicsQueue<M> {
+    fn check_extent(size:Size)->Result<(),String>{
+        let a=Self::rust_extent(size);
+        let q=[size.width as u64,size.height as u64];
+        let (code,_)=compare!(gv_present_extent,q,q,a.is_ok() as u32);
+        if code==1{Ok(())}else{Err("invalid Vulkan surface extent; fix: supply a positive width and height".into())}
+    }
+}
+#[test]
+fn result_classes(){
+    for result in [Ok(false),Ok(true),Err(R::ERROR_SURFACE_LOST_KHR),Err(R::ERROR_OUT_OF_DATE_KHR),
+        Err(R::ERROR_FULL_SCREEN_EXCLUSIVE_MODE_LOST_EXT),Err(TIMING_QUEUE_FULL),Err(R::ERROR_DEVICE_LOST),
+        Err(R::ERROR_OUT_OF_HOST_MEMORY),Err(R::ERROR_OUT_OF_DEVICE_MEMORY),Err(R::TIMEOUT),Err(R::from_raw(-3))] {
+        for fence in [0,1]{
+            let q=[result.is_err() as u64,result.err().unwrap_or_default().as_raw() as u32 as u64,fence,9,9];
+            let queued=rust_queued(result);
+            let mut out=q;out[3]=((queued!=Queued::No) && fence==1) as u64;out[4]=(queued==Queued::No) as u64;
+            compare!(gv_present_queued,q,out,queued as u32);
+        }
+    }
+    for width in [0,1,u32::MAX]{for height in [0,1,u32::MAX]{let _=crate::VulkanDevice::check_extent(Size{width,height});}}
+}

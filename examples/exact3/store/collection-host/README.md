@@ -1,40 +1,149 @@
 # Collection host in Laser K
 
-This is an experimental port of exact-collection-host. The table fixes the
-interface before implementation. See coverage.csv for what runs. Shipping
+This is an experimental port of exact-collection-host. The table maps the
+interface. See [coverage.csv](coverage.csv) for the status of each file. Shipping
 Rust stays in place. Run `./check.sh` with RUST_TREE pointing at Exact3
-and LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR and CARGO_TARGET_DIR set.
+and LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR, EXACT3_PIN and K_PIN or LASER_PIN set.
 Use `./check.sh bench` for paired price measurements.
 
 ## Interface and lifetime
 
 | Rust surface | K counterpart | Owner |
 |---|---|---|
-| lib::queue, PROJECTED, slab root | queue module, ch_projected, projected link selection | build chooses canonical or projected |
-| build::main, schema::SCHEMA | ch_build, ch_schema | K descriptor and admission, host invokes linker |
+| lib::queue, PROJECTED, slab root | queue module, ch_projected, ch_selected, ch_host, ch_route | build chooses canonical or projected |
+| build::main, schema::SCHEMA | ch_admit, ch_build, ch_directive, ch_schema | K descriptor and admission, host invokes linker |
 | LIGHT, Kind::{Read,Apply,Barrier} | CH_LIGHT, CH_READ, CH_APPLY, CH_BARRIER | K constants |
 | Request { ticket, kind, bytes } | ChNode, lane and byte chain | queue from successful push through final dispatch or cancellation |
 | Step::{Idle,Progress,MaintenanceRefused,Reply} | ch_drive final statuses and ticket | queue transfers one reply to caller |
 | Applied::{Deferred,Busy,Answer { reply, packet }} | apply completion tag, opaque reply and optional u64 size | store transfers reply to queue, queue releases or publishes |
 | Store::Reply, read, barrier, apply, debt, maintain, reclaim | ch_drive commands and completions | external store performs exactly the requested operation, caller holds opaque reply storage |
 | Queue::default, push, settle, step | ChQueue owner, ch_push, ch_control, ch_drive | K owns FIFO links, request storage, retry, read budget, debt decisions and payment |
-| Queue::held_mut, close, end_source | held ticket and transfer, ch_control | K retains ticket through early payload transfer and clears source work separately from barriers |
+| Queue::held_mut, close, end_source | ch_held, ch_control | K retains ticket through early payload transfer and clears source work separately from barriers |
 | Price {packet,record}, Over {actual,limit}, price | ch_price, two u64 output words | K folds lengths and checks cap, caller lends distinct pairs |
 | RESUME, LOOKUP, APPLY, COVERAGE, BEGIN_PAGE, CANCEL_PAGE, Answer | ch_source request and status codes | K selects operation and diagnostic, caller lends wire bytes |
-| Commit::{None,Accepted,Oversize}, SourceStore::take_commit, batch_price | ch_apply completion, ch_price | carrier publishes one commit, K consumes once |
-| Source::open, read, apply, apply_with_schema, coverage, begin_page, cancel_page, engine, end_grant, reclaim | ch_source, ch_apply and engine commands | K controls dispatch, repetition, probing, refusal and uncertainty, collection engine owns rows, grants and tickets |
-| OPEN_VIEW, MOVE_VIEW, CLOSE_VIEW, RETURN_CREDIT, CANCEL_VIEW, OPEN_PROJECTED_VIEW, Answer, ViewPort::{default,lease,read,take} | ChView, ch_view, ch_packet | K owns correlated identity and lease, engine issues receipts |
-| Combined, collection_new, collection_drop, collection_raw, collection_open | ChQueue and ChBackend, ch_open | K queue and control state, host owns raw session and address lifetime |
-| collection_input, collection_push, collection_refusal | ch_header, ch_kind, ch_refusal | K framing, admission and templates, host lends linear memory |
-| collection_control, collection_step, collection_ticket, collection_receipt, collection_result, collection_preparation | ch_control, ch_step, ch_ticket, ch_receipt, ch_result, ch_preparation | K controls publication, host holds opaque replies and reports fields |
+| Commit::{None,Accepted,Oversize}, SourceStore::take_commit, batch_price | ch_take_commit, ch_applied, ch_batch_result, ch_price | carrier publishes one commit, K consumes once |
+| Source::open, read, apply, apply_with_schema, coverage, begin_page, cancel_page, engine, end_grant, reclaim | ch_lifetime, ch_read, ch_source, ch_batch_schema, ch_apply, ch_reply, ch_bare, ch_record_schema, ch_record_reply, ch_reason | K controls dispatch, repetition, probing, refusal and uncertainty, collection engine owns rows, grants and tickets |
+| OPEN_VIEW, MOVE_VIEW, CLOSE_VIEW, RETURN_CREDIT, CANCEL_VIEW, OPEN_PROJECTED_VIEW, Answer, ViewPort::{default,lease,read,take} | two u64 port words, ch_view, ch_take, ch_packet, ch_view_finish, ch_lease | K owns correlated identity and lease, engine issues receipts |
+| Combined, collection_new, collection_drop, collection_raw, collection_open | ch_reset_queue, ch_store, ch_store_done, ch_raw, ch_open | K queue and control state, host owns raw session and address lifetime |
+| collection_input, collection_push, collection_refusal | ch_reserve, ch_header, ch_send, ch_submit, ch_refusal | K framing, admission and templates, host lends linear memory |
+| collection_control, collection_step, collection_ticket, collection_receipt, collection_result, collection_preparation | ch_control_session, ch_grant, ch_refresh, ch_turn, ch_step, ch_ticket, ch_receipt, ch_result, ch_report, ch_preparation | K controls publication, host holds opaque replies and reports fields |
 | included web-host session_new, input, details, options, pool, served, open, maintain, debt, rate, close, destroy | external raw session commands | separate web-host session owns store, pool, debt and host resources |
+| internal Carrier, Backend, Reply and Payload | ch_store, ch_commit, ch_take_commit, ch_service, ch_finish, ch_stage, ch_delta | K selects effects, raw store and host own I/O and backing allocations |
 
 Byte loans end at return. A store operation is synchronous. The adapter may
 only complete the current command before resuming the owner. Refusals are
 values. A trap discards the owner and leaves the charge unknown.
+
+## Build and verification
+
+For a standalone K build run the following from this directory. The
+script checks the catalog for both targets before building the admission,
+queue owner, source and worker units. It produces four native libraries
+and four freestanding Wasm modules with Lean. The K build has no Rust
+input. Use a fresh output directory.
+
+```sh
+python3 -B oracle/build.py "$CARGO_TARGET_DIR/collection-k"
+```
+
+For differential and integrated checks use Bash with the environment
+above, a populated offline Cargo registry, the pinned Rust toolchain
+including wasm32-unknown-unknown, Python 3, Clang, wasm-ld and Node.
+
+```sh
+./check.sh
+./check.sh bench
+```
+
+The runner checks vendor/base against ../../base/snapshot and compares fresh vectors with the committed files. It writes
+[evidence.json](evidence.json) only on success. Its command list uses
+`$WORK` for the temporary directory inside CARGO_TARGET_DIR. Repeated
+test commands include the seeded source edits listed in the Python
+drivers. The check also runs a million generated inputs per request
+opcode against the original Rust source and view modules and a million
+unsupported reads on each public reader. It compares both published
+Wasm workers with their Rust counterparts and tests for bypasses by
+injecting early returns and linking defective K libraries. See
+[AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) for the regression cases.
+
+Use ch_read for Source::read. The broader ch_source dispatch includes
+apply, coverage and page operations. Use ch_take to poll a receipt.
+Opcode 15 in ch_view is an unknown read, including with a live lease.
+ch_batch_schema and ch_record_schema take the counted catalog layout
+from the collection API for an explicit Descriptor. A ch_bare result
+with low word 61 needs a larger byte destination. Low word 13 needs
+more scratch words. On success the high word gives the byte count.
+
+Run `./check.sh sweep` for the separate per-file mutation survey.
+It requires kmutate and runs one fault at a time with seed 1 and a
+limit of six faults per implementation file. It records counts in
+mutation-sample.tsv. Unexplained survivors, invalid baselines and
+timeouts fail the survey. See [research.md](research.md) for what each run measures.
+
+Queue dispatch returns 4 through 10 to request a synchronous operation.
+The adapter copies the current request, invokes the indicated store
+operation and reports the completion. Codes 11 through 13 control the
+opaque reply slot. No pointer to a Rust request survives a call. The
+view port has two words for identity and lease. The worker's separate
+backend loan holds the current, pending and held payload descriptors.
+The Wasm modules worker and source expose each side independently.
+Canonical and slab link both halves and fix the projection at build time.
+Their K ABI requires an effect driver. The existing browser worker
+expects synchronous exports and a raw web-host session.
+
+## Portable session
+
+Use distinct zeroed loans for the 24 backend words, 17 queue words,
+five raw session words and two view port words, all u64. Nodes occupy
+four u32 elements each, including four sentinel nodes. A word cell
+uses two u64 elements for eight bytes and a link. Both tables start
+with one extra element for the count. Keep the tables opaque. They
+may move between calls. Grow them on refusal 63 by copying their
+contents and retrying the submission. ch_reset_queue invalidates all
+prior queue indices.
+
+1. ch_reserve writes the header into a borrowed input buffer. Fill
+   the tail and pass the exact frame to ch_send. K owns a copy.
+2. Start ch_turn with zero completion and packet. A result from 0 to 6
+   is a worker step. For requests 20 through 26, ch_host selects the
+   provider and arguments. Copy an active frame with ch_request and
+   route it through ch_route for source, view or strict barrier work.
+3. For an engine answer, ch_finish selects the queue completion. Bit 8
+   requests a view poll first. Complete debt and service requests with
+   their respective results. Resume ch_turn until a step is published.
+4. ch_store and ch_store_done handle the raw store lifecycle separately.
+   A request from 32 to 44 selects an external operation. Complete it
+   once before issuing the next request. The host retains buffers for
+   all addresses still named by a pending or published reply.
+
+A return of 26 from ch_control_session asks the engine to end the
+previous grant. This is the source lifetime command CH_END. The separate
+turn protocol uses 26 for reclaim. Only ch_turn effects go through the
+queue check in ch_host.
+
+For a rejected submission call ch_report with rejected set. For an
+ordinary published result leave rejected clear. Lend the text buffer
+and its address together. K returns the code and writes the three
+fields for a local diagnostic or a successful result. A provider error
+keeps the provider's original details. Error 14 indicates bad loans.
+
+See oracle/linked.mjs for the two complete link examples, and
+oracle/packed.mjs for queue replay with full request bytes.
 
 ## Evidence boundary
 
 The workspace lists no dependent of this crate. A real dependent is
 required by PORTING.md for rung 3. The Rust seed tests compile mutations
 of included Rust source independently of the linked library.
+The separate native replay reads all nine named cases and their
+failure text from the Rust seed table. Each runs the unchanged queue
+test against an equivalent fault in a fresh K library. The descriptor
+case tests a valid catalog and the original bad binding through K and
+compares its diagnostic. These are native replays. The original seed
+harness still invokes rustc and Cargo on Rust text.
+
+The Rust harness has 1,287 lines outside the adapter. The Rust adapter
+directory contains 695 lines including a 155-line schedule driver. Other
+test and build scaffolding in oracle/ comprises 1,145 Python lines, 278
+JavaScript lines and 643 K test lines. All are excluded from port totals.
+The generated Rust bindings and original Rust tests are excluded too.

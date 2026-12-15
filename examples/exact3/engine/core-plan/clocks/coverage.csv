@@ -1,0 +1,3 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+engine/core-plan/src/live_time.rs,558,src,complete,2,clocks/timers.lsrk;clocks/format.lsrk;clocks/live_time.lsrk,"K sizes and stages snapshots, prunes dead slots, formats text, reserves widths and drives publication effects on session loans. Stock census blocks rung 3."
+engine/core-plan/src/state/timers.rs,515,src,complete,2,clocks/timers.lsrk,"K controls lowering and evaluation requests, timer phases, key updates, action context and refusals on session loans. Stock census blocks rung 3."

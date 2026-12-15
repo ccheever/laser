@@ -1,15 +1,19 @@
 """Rebuild from the pin. All generated artifacts live under CARGO_TARGET_DIR."""
-import hashlib
 import json
 import os
 from pathlib import Path
-import platform
 import re
 import shlex
 import shutil
 import subprocess
 import sys
 import tempfile
+
+sys.dont_write_bytecode=True
+from trace import join, suite
+from scalar import replay
+from mutations import EDITS
+from pins import pins
 
 ROOT = Path.cwd()
 RUST = Path(os.environ["RUST_TREE"]).resolve()
@@ -19,10 +23,7 @@ WORK = Path(tempfile.mkdtemp(dir=TARGET, prefix="cp_"))
 os.environ["TMPDIR"] = str(WORK)
 LASER = os.environ["LASER"]
 os.environ["LASER_CACHE_DIR"] = str(Path(os.environ["LASER_CACHE_DIR"]).resolve() / "cp")
-evidence = dict(exact3="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-                compiler="dc92ac9bdf9c69cb80b57c2959c232341494323a",
-                compiler_sha256=hashlib.sha256(Path(LASER).read_bytes()).hexdigest(),
-                host=platform.platform(), rungs={str(i): [] for i in range(1,4)})
+evidence = dict(**pins(RUST, LASER), rungs={str(i): [] for i in range(1,4)})
 errors = []
 
 
@@ -56,7 +57,8 @@ def run(rung, *args, cwd=WORK, refusal=False, counts=None):
         print(output[-3500:])
         raise RuntimeError(description)
     if 'passed' in entry or 'lean_approved' in entry:
-        print(output.strip().splitlines()[-1], flush=True)
+        print(next((s for s in output.splitlines() if 'LEAN CHECKED' in s),
+                   output.strip().splitlines()[-1]), flush=True)
     return output
 
 
@@ -67,50 +69,27 @@ def harness():
         if line.startswith('{'):
             paths.extend(Path(x) for x in json.loads(line).get('filenames',[]) if x.endswith(('.rlib','.so','.dylib')))
     crate, = [f for f in paths if f.name.startswith('libexact_core_plan')]
-    run(2,'rustc','--edition=2024','-Adead_code','--extern',f'exact_core_plan={crate}',
+    run(2,'rustc','--cfg','test','--edition=2024','-Adead_code','--extern',f'exact_core_plan={crate}',
         *sorted({f'-Ldependency={p.parent}' for p in paths}),ROOT/'oracle/index.rs','-o',WORK/'pinned',cwd=RUST)
     data = run(2,'./pinned')
-    if sys.argv[1:] == ['harvest']:
-        (ROOT/'oracle/vectors.tsv').write_text(data)
     if data != (ROOT/'oracle/vectors.tsv').read_text():
         raise ValueError('pinned Rust answers or inputs changed')
     return data
-
-
-def replay(data):
-    lines = []
-    for row in data.splitlines():
-        kind,*a = row.split()
-        if kind == 'valid':
-            n,h,p = a
-            lines.append(f'cp_index_height_status(f64_from_bits({n}))=={h} and cp_index_port_status(f64_from_bits({n}))=={p}')
-        elif kind == 'split':
-            lo,hi,l,r,x = a
-            lines.append(f'f64_to_bits(cp_index_split(before: f64_from_bits({lo}), after: f64_from_bits({hi}), left: f64_from_bits({l}), right: f64_from_bits({r})))=={x}')
-        elif kind == 'token':
-            epoch,generation,ok=a
-            lines.append(f'cp_index_token_matches(epoch: 1, generation: 1, sent_epoch: {epoch}, sent_generation: {generation})=={["false","true"][int(ok)]}')
-        elif kind == 'edge':
-            n,_,_,_,mid,hi,_,_=a
-            lines.append(f'f64_to_bits(cp_index_split(before: 0.0, after: f64_from_bits({hi}), left: f64_from_bits({n}), right: f64_from_bits({n})))=={mid}')
-        else:
-            raise ValueError(row)
-    body = '\npub fn test_cp_units() -> bool:\n\tfacets no_gc\n'
-    body += ''.join(f'\tif not ({s}): return false\n' for s in lines)
-    return body+'\treturn true\n',len(lines)
 
 
 def units(data):
     shutil.copy('types.lsrk',WORK)
     shutil.copy('index/units.lsrk',WORK)
     run(1,LASER,'build','units.lsrk','--release','--lean','--emit-abi','unitsabi','--static-lib','unitsabi/libunits.a')
-    base = (WORK/'types.lsrk').read_text()+ (WORK/'units.lsrk').read_text().split('\n',1)[1]
+    base = (WORK/'units.lsrk').read_text()
     suite,n = replay(data)
     (WORK/'units_test.lsrk').write_text(base+suite)
     run(1,LASER,'verify','units_test.lsrk','--lean')
     run(2,LASER,'test','units_test.lsrk',counts=dict(vectors=n))
     run(1,LASER,'build','units_test.lsrk','--release','--lean','--target=wasm32','-o','units.wasm')
     run(2,'node',ROOT/'oracle/wasm.js','units.wasm','test_cp_units',counts=dict(vectors=n))
+    if sys.argv[1:] == ['replay']:
+        return
     mutations(base,suite,{
         'negative': ('n<0.0','n<=0.0'), 'finite': ('!=0x7ff0000000000000','==0x7ff0000000000000'),
         'port': ('return 2','return 1'), 'empty_left': ('left==0.0: return before','left==0.0: return after'),
@@ -128,14 +107,80 @@ def mutations(base,suite,edits):
         run(2,LASER,'test',file,refusal=True,counts=dict(seed=name))
 
 
+def index(data):
+    base=join()
+    tests,n=suite(data)
+    private=Path('oracle/private.lsrk').read_text()
+    tests+=private
+    (WORK/'idx.lsrk').write_text(base+Path('index/owner.lsrk').read_text())
+    (WORK/'trace.lsrk').write_text(base+tests)
+    verified=run(1,LASER,'verify','trace.lsrk','--lean')
+    if 'LEAN CHECKED' not in verified:
+        raise ValueError('Lean verification failed')
+    run(1,LASER,'build','idx.lsrk','--release','--lean','--owner','CpSizeIndex','--emit-abi','abi','--static-lib','abi/libcpindex.a')
+    traces=len({row.split("\t")[1] for row in data.splitlines() if row.startswith("trace\t")})
+    extra=len(re.findall(r"^pub fn test_",private,re.M))
+    run(2,LASER,'test','trace.lsrk',counts=dict(operations=n, traces=traces, private=extra))
+    result=evidence["rungs"]["2"][-1]
+    if result.get("passed")!=traces+extra or result.get("tests")!=traces+extra:
+        raise ValueError("missing index replay results")
+    run(2,'env',f'OUT_DIR={WORK}/abi','rustc','--cfg','test','--edition=2024',
+        '-Adead_code',ROOT/'oracle/anchor_probe.rs','-Lnative=abi','-lstatic=cpindex','-o','anchor_probe')
+    output=run(2,'./anchor_probe')
+    displays,=re.findall(r"^(\d+) error displays matched$",output,re.M)
+    evidence['rungs']['2'][-1]['error_displays']=int(displays)
+    cases,=re.findall(r'^(\d+) refused replacements matched$',output,re.M)
+    evidence['rungs']['2'][-1]['cases']=int(cases)
+    membership,=re.findall(r"^(\d+) membership operations matched$",output,re.M)
+    evidence["rungs"]["2"][-1]["membership"]=int(membership)
+    previews,=re.findall(r"^(\d+) interleaved previews matched$",output,re.M)
+    evidence["rungs"]["2"][-1]["previews"]=int(previews)
+    methods,=re.findall(r"^(\d+) measurement and geometry operations matched$",output,re.M)
+    evidence["rungs"]["2"][-1]["methods"]=int(methods)
+    return base, tests
+
+
 def main():
     data=harness()
     units(data)
-    if errors:
-        raise RuntimeError(errors)
+    base, tests = index(data)
+    if sys.argv[1:] == ["replay"]:
+        return
+    def seeds():
+        mutations(base, tests, EDITS)
+        if errors:
+            raise RuntimeError(errors)
+
+    if len(sys.argv) > 1:
+        seeds()
+        return
+    from integrate import integrated
+    sys.path.insert(0, str(ROOT))
+    from session.oracle.source import implementation
+    (WORK / 'session.lsrk').write_text(implementation() + Path('session/owner.lsrk').read_text())
+    run(1,LASER,'build','session.lsrk','--release','--lean','--owner','CpSession',
+        '--symbol-prefix','cps_','--emit-abi','session_abi','--static-lib','session_abi/libsession.a')
+    if int(os.environ.get("CARGO_BUILD_JOBS", "4")) > 2:
+        seeds()
+        integrated(WORK, RUST, TARGET, evidence["rungs"]["3"])
+        return
+
+    # The unmodified K library is now closed. Only mutate private copies.
+    # Run one laser test at a time alongside the two-job Cargo build.
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        native = pool.submit(integrated, WORK, RUST, TARGET, evidence["rungs"]["3"])
+        seeds()
+        native.result()
 
 
 if __name__ == '__main__':
+    if sys.argv[1:] == ['bench']:
+        from bench import bench
+        bench(WORK,RUST,LASER)
+        sys.exit()
+    if sys.argv[1:] not in ([], ["differential"], ["replay"]):
+        sys.exit("usage: ./check.sh [differential|bench|replay]")
     try:
         main()
     except Exception as failure:
@@ -145,4 +190,8 @@ if __name__ == '__main__':
     else:
         shutil.rmtree(WORK)
     finally:
-        (ROOT/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+        path="evidence.json"
+        if sys.argv[1:] == ["replay"]:
+            path="replay-evidence.json"
+            evidence["scope"]="index replay only, excludes mutations and integration"
+        (ROOT/path).write_text(json.dumps(evidence,indent=2)+'\n')

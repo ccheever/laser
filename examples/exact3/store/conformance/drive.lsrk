@@ -1,7 +1,7 @@
 // The first four counters are step, epoch, visited rows and completed
 // handovers. A host failure ends the drive before the next request.
 @export_abi
-pub fn sc_drive(edit state: Slice[u64], steps: u64, scripted: bool, tag: u32, rows: u32) -> u32:
+pub fn sc_drive(edit state: Slice[u64], steps: u64, scripted: bool, tag: u32, rows: u64) -> u32:
 	if state.len!=4: return 99
 	if tag==0:
 		state[0]=0
@@ -9,13 +9,13 @@ pub fn sc_drive(edit state: Slice[u64], steps: u64, scripted: bool, tag: u32, ro
 		state[2]=0
 		state[3]=0
 	else:
-		if tag==4: state[2]=state[2]+as_u64(rows)
+		if tag==4: state[2]=state[2]+rows
 		if tag==7:
 			state[1]=state[1]+1
 			state[3]=state[3]+1
 		state[0]=state[0]+1
 	if state[0]<steps: return 1
-	if state[3]!=steps/64: return 2
+	if state[3]!=sc_takeovers(steps:): return 2
 	if state[2]<steps/16: return 3
 	if scripted: return 4
 	return 5

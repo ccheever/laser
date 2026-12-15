@@ -17,9 +17,10 @@ loans. The builder owns sorted JSON, selection masks, checks and output
 arenas. Return a status and discard an unpublished suffix on failure.
 A driver can then write the three published files to OUT_DIR. K owns
 the contents. Runtime code reads offsets relative to the original input
-and writes through the lead writer. The schema group supplies SHA-256
-over the domain and selected bytes. The local schema traversal stays
-private until the group publishes its full JSON and row interfaces.
+and writes through the lead writer. The schema group supplies plan_schema_read, lookup and count helpers,
+the codec width table, digest framing and SHA-256. The larger format and
+kernel loans use a read-only cursor after JSON validation. This keeps
+their size independent of the collection declaration scratch bound.
 
 Run ./check.sh in this folder. The oracle executes the original Cargo
 build script in scratch with an isolated tables directory per case.
@@ -38,12 +39,14 @@ The account and paging slices are complete files. The rest is the
 selected file. This is native build-time work.
 
 The harness starts from the original Cargo build-script executable.
-38 cases include the three unchanged pinned inputs, randomized policy
+88 cases include the three unchanged pinned inputs, randomized policy
 values, block permutations, digest omissions, changing operations,
-field reordering and malformed declarations. 17 accepted, 21 refused.
+field reordering and malformed declarations. 24 accepted, 64 refused.
 The replay checks every emitted prefix, all refusal sentinels, and the
-whole pinned result including all 60 row widths. 39 tests passed on
-all arms, 10 mutations were rejected. The independent group gate earns
+whole pinned result including all 60 row widths. The K boundary
+test covers a two-element end array, one byte too few for output,
+retry at the exact size and both intermediate cut points. A separate
+test covers 426 generated-codec traces including truncated fields. The independent group gate earns
 rung 2. The root integration gate separately checks the actual OUT_DIR
 bytes and Cargo consumers.
 
@@ -76,3 +79,43 @@ site width are checked against the generator by round-trip replay.
 The runtime oracle compiles the original generated codecs with their
 original struct declarations and read_sites. Its private field inputs
 include every byte truncation of one instance of each form.
+
+K-only misuse tests in oracle/loans.lsrk reject owned descriptors in
+a borrowed field, off-end ranges, operation 4, missing arena rows and
+a 256-byte order. They exercise success at 255 bytes and rollback
+with a nonempty prefix. The gate mutates each of the loan, operation,
+page, text prefix, order and declaration rollback decisions separately.
+
+The separate kernel projection gate uses 26 inputs. It compares the
+entire suffix beginning at LIST_NODE or expects refusal. The unmodified
+build script accepts seven projections and rejects 19. The projected
+nominal input must reproduce the whole stock file. Boundary cases
+include zero, 255, 256, 65,535 and 65,536, missing rows, wrong kinds
+and invalid JSON.
+
+The short-output cases check both the public buffer and the internal
+end offsets. In oracle/limits.lsrk the K account emitter receives only
+enough space for selected prefixes and then exactly 485 bytes. Root
+checks distinguish a 20-element array and an object whose twentieth
+member is discarded by canonicalization. The loan tests try every
+short capacity for the minimal declaration and the fixed test cases
+of its field families. A served-pointer allocation failure rewinds to
+a nonzero offset. A failed site stops before a second complete site.
+
+The private layout check removes each of ten required fields from a
+compact eight-table projection. The positive control uses the same
+kernel and header with all ten fields present. Additional checks
+stop the header on the opening constant and on an optional-field
+separator. Unknown widths and missing table and field sentinels are
+checked directly, before the public generator discards the result.
+
+Direct cursor probes cover escaped quotes and backslashes, a missing
+colon, nested lists, integer bounds, empty matches at the end sentinel,
+compact names and short hexadecimal output. A separate digest test
+compares the exact 8,192-byte compact object with a fixed SHA-256
+prefix and refuses an additional byte.
+
+The final private suite also checks a fourth frame item, a lone quote
+in a codec, a mixed underscore and hyphen ID, the first write prefix,
+the field's own short write and an extended read prefix. Numeric magic
+at the end of an object tests the string guard independently of width.

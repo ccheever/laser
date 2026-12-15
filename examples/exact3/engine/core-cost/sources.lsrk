@@ -1,0 +1,51 @@
+// A successful step publishes a new immutable source for the next edit.
+// The first two modes are Hello and Rows unchanged (0) and Press (1).
+@export_abi
+pub fn cc_steps(mode: u32) -> u32:
+	if mode==0: return 0
+	if mode==2 or mode==6: return 1
+	if mode==3 or mode==7: return 3
+	if mode<=8: return 2
+	return EC_SHORT
+
+fn cc_replace(s, anchor, value: Slice[u8], once: bool, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	let found=base_find(s:, needle: anchor, start: 0)
+	if found<0: return EC_SHORT
+	let at=as_u32(found)
+	let end=at+anchor.len
+	if not once and base_find(s:, needle: anchor, start: end)>=0: return EC_SHORT
+	let prefix=ec_put(edit dst:, pos: 0, s: s.take(at))
+	let next=ec_put(edit dst:, pos: prefix, s: value)
+	return ec_put(edit dst:, pos: next, s: s.tail(end))
+
+const CC_LOOP: Slice[u8]=b"      for item in list key=item.id:\n        Counter(item=item)\n"
+const CC_KEY: Slice[u8]=b"for item in list key=item.id:\n"
+const CC_BUTTON: Slice[u8]=b"    button press=increment testId=`row-${item.id}`:\n"
+const CC_REFRESH: Slice[u8]=b"  action refresh:\n"
+
+@export_abi
+pub fn cc_source(mode, step: u32, s: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	let count=cc_steps(mode)
+	if count==EC_SHORT or step>=count or base_validate(s)!=as_u64(s.len): return EC_SHORT
+	if mode==1:
+		if step==0: return cc_replace(s:, anchor: b"component Hello:\n", value: b"component Hello:\n  state presses = 0\n  action count:\n    presses = presses + 1\n", once: true, edit dst:)
+		return cc_replace(s:, anchor: b"    text \x22Hello world\x22\n", value: b"    button press=count testId=\x22press\x22:\n      text \x22Hello world\x22\n", once: true, edit dst:)
+	if mode==2:
+		return cc_replace(s:, anchor: CC_LOOP, value: b"      scroll height=96 testId=\x22window\x22:\n        for item in list key=item.id:\n          Counter(item=item)\n", once: false, edit dst:)
+	if mode==3:
+		if step==0: return cc_replace(s:, anchor: CC_REFRESH, value: b"  state title = \x22rows\x22\n  action relabel:\n    title = `${title}!`\n  action refresh:\n", once: false, edit dst:)
+		if step==1: return cc_replace(s:, anchor: b"    column:\n", value: b"    column aria-label=title:\n", once: false, edit dst:)
+		return cc_replace(s:, anchor: b"      button press=refresh testId=\x22refresh\x22:\n", value: b"      button press=relabel testId=\x22relabel\x22:\n        text \x22Relabel\x22\n      button press=refresh testId=\x22refresh\x22:\n", once: false, edit dst:)
+	if mode==4 or mode==5:
+		if step==1: return cc_replace(s:, anchor: CC_BUTTON, value: b"    button press=increment height=24 testId=`row-${item.id}`:\n", once: false, edit dst:)
+		if mode==4: return cc_replace(s:, anchor: CC_LOOP, value: b"      list listStyle=\x22none\x22 height=96 testId=\x22window\x22:\n        for item in list key=item.id:\n          Counter(item=item)\n", once: false, edit dst:)
+		return cc_replace(s:, anchor: CC_LOOP, value: b"      list listStyle=\x22none\x22 virtualized=true estimated-item-height=24 height=96 testId=\x22window\x22:\n        for item in list key=item.id:\n          Counter(item=item)\n", once: false, edit dst:)
+	if mode==6: return cc_replace(s:, anchor: CC_KEY, value: b"for item in list key=max(item.id, 2):\n", once: false, edit dst:)
+	if mode==7:
+		if step==0: return cc_replace(s:, anchor: b"  title: string,\n}\nsource rows()", value: b"  title: string,\n  n: option<number>,\n}\nsource rows()", once: false, edit dst:)
+		if step==1: return cc_replace(s:, anchor: CC_KEY, value: b"for item in list.concat([Row(id=-1, title=\x22last\x22, n=some(-max(z % z, 0)))]) key=item.id:\n", once: false, edit dst:)
+		return cc_replace(s:, anchor: CC_REFRESH, value: b"  state z = 0\n  action refresh:\n", once: false, edit dst:)
+	if step==0: return cc_replace(s:, anchor: b"type Row = {\n  id", value: b"routes nav:\n  home \x22/\x22\ntype Row = {\n  id", once: false, edit dst:)
+	return cc_replace(s:, anchor: CC_BUTTON, value: b"    button press=increment navigationKey=`${item.id}` testId=`row-${item.id}`:\n", once: false, edit dst:)

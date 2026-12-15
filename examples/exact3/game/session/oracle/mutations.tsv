@@ -1,0 +1,164 @@
+colour-sort	rows[i*8+1]^2147483648	rows[i*8+1]^0
+colour-count	nodes[index+1]+=4294967296	nodes[index+1]+=4294967295
+colour-perimeter	f32_to_bits(prior+p)	f32_to_bits(prior-p)
+colour-moves	tree.moves+=1	tree.moves+=2
+debug-exponent	let tiny: f32=0.0001	let tiny: f32=0.001
+report-endian	as_u32(tick>>32)	as_u32(tick>>31)
+binary-header	dst[0]=1\n\t\tpos=gs_emit_word	dst[0]=2\n\t\tpos=gs_emit_word
+cap	>most: added=most	>most: added=0
+backward	now>c.last or c.seed==1	now!=c.last or c.seed==1
+suspend	c.sampled=0	c.sampled=1
+stop	c.owed=0	c.owed=1
+rest	c.resting=1	c.resting=0
+settled	c.settled=0	c.settled=1
+rate	if hz==0: return gs_clock_live(hz: 1	if hz==0: return gs_clock_live(hz: 2
+period	return GS_SECOND/as_u64(c.hz)	return GS_SECOND
+ceil	(rate-1)	(rate-0)
+round	return 1065353215	return 1065353216
+overflow	upper>4294967295	upper>4294967295 and false
+farther	return a>b	return a>=b
+carry	if a<ax and b>=bx: return true	if a<ax and b>=bx: return false
+take-pair	rows[j]==rows[j+2]: return 2	rows[j]==rows[j+2]: return 1
+anchor	anchored!=0 and latest_only==0	anchored==0 and latest_only==0
+latest	latest_only==0	latest_only!=0
+resize	if not truncate: return gc_views_pixels	if truncate: return gc_views_pixels
+limit	x>GS_MOST	x>=GS_MOST
+level	level>1000: return GS_VOLUME_ERROR	level>=1000: return GS_VOLUME_ERROR
+order	rows[2*mid]<bus	rows[2*mid]<=bus
+volume-replace	rows[at]==bus	rows[at]!=bus
+volume-full	if n==rows.len/2: return GS_VOLUME_FULL	if n==rows.len/2: return 0
+magic	not src.eq_at(0, b"EXACT3PS\x01")	not src.eq_at(0, b"EXACT3PS\x02")
+flag	h.error=3	h.error=2
+utf8	h.error=4	h.error=1
+absent	h.error=5	h.error=1
+count	h.error=6	h.error=2
+trailing	h.error=7	h.error=0
+invalid-volume	h.error=8	h.error=1
+encode	dst[9]=as_u8(present)	dst[9]=0
+short-write	count: n)>as_u64(dst.len): return 0	count: n)>as_u64(dst.len): return 1
+retention	GS_KEPT: u64=64	GS_KEPT: u64=63
+reader-cut	numbers[mid]<first	numbers[mid]<=first
+reader-owner	not same and not unowned	not same and unowned
+lost	lost=first-at	lost=0
+ack	readers[index]=next	readers[index]=0
+reset	w.seen_cmp=0	w.seen_cmp=1
+count-shifts	w.shifts=w.shifts+gs_delta	w.shifts=0+gs_delta
+lookups	else if op==1: w.lookups=w.lookups+1	else if op==1: w.lookups=w.lookups+2
+callbacks	w.callbacks=w.callbacks+1	w.callbacks=w.callbacks+2
+visual	else if op==5: w.visits=w.visits+1	else if op==5: w.visits=w.visits+2
+staged	if staged and ticks>0	if staged and ticks>=0
+arrival	if arriving and installed	if arriving and not installed
+timed	timed and keep_settled	timed or keep_settled
+failed	if changed and not (timed and keep_settled)	if not failed and changed and not (timed and keep_settled)
+zero-turn	if ticks==0: return GS_SYNC	if ticks==0: return GS_SETTLE
+taped	if taped: return GS_TAPED_TIMED	if taped: return GS_SYNC_TIMED
+withdraw	if request==GS_WITHDRAW: return GS_DELIVER	if request==GS_WITHDRAW: return GS_DONE
+nudged	return nudged and ticks==0	return nudged
+split	if staged and not split	if staged and split
+vertical	if vertical: return bits^2147483648	if vertical: return bits
+away	if tail<=-0.5:	if tail< -0.5:
+floor	fraction>=0.5	fraction>0.5
+binding	tag==1 and i!=0	tag==1 and i>1
+double-pad	tag==2 and joined	tag==2 and not joined
+unjoined	return base|182	return base|181
+repeat-axis	if repeat: return base|185	if repeat: return base|186
+finite	absbits>=2139095040	absbits>2139095040
+zero-axis	absbits==0 or	absbits==1 or
+two-contacts	return base|187	return base|185
+pad-synthetic	event==3 and not joined	event==3 and joined
+pad-repeat	event==1 and joined	event==1 and not joined
+travel-limit	x<=bound and y>=-bound	x<bound and y>=-bound
+sum-low	low: y-(total-x)	low: 0.0
+compensated	n: m, value: product	n: m, value: err
+line	p.high==distance and p.low>=0.0	p.high==distance and p.low>0.0
+line-tail	p.high== -distance and p.low<=0.0	p.high== -distance and p.low>0.0
+grid-low	if p.low>=0.0 or	if p.low<=0.0 or
+modulo	let rem=gs_rem(x: terms[i], y: distance)	let rem=0.0
+inset	v==0.0 or gs_positive(v)	gs_positive(v)
+dirty-drop	drop_at: pos	drop_at: 0
+dirty-fill	plan.fill=pos	plan.fill=n
+dirty-rename	if tail==last: moved=pos	if tail!=last: moved=pos
+dirty-visits	plan.visits=2	plan.visits=1
+split-length	n>end: return 4294967296	n>end: return 0
+prefix	as_u64(end-n)	as_u64(end)
+rgba	var set: u32=1	var set: u32=0
+astc	set=set|6	set=set|2
+bc	set=set|8	set=set|4
+waiting	not writing or copied	not writing and copied
+arrival-gate	written and (not writing	written or (not writing
+bound	if ignored: return 1048576	if ignored: return 0
+format	format==0 or format==2	format==0 or format==1
+generation	next<=held: return 0	next<held: return 0
+early	if early: return 2	if early: return 1
+reopen	shelved and not leave_open	shelved and leave_open
+record	made!=record	made==record
+history	changed or held!=reset	changed and held!=reset
+history-wrap	held!=reset: return epoch+%1	held!=reset: return epoch+%2
+dedupe	old_born!=born or	old_born==born or
+bytes	before[i]!=after[i]	before[i]==after[i]
+coalesce	taped or not only_taped	taped and not only_taped
+supplied	only_taped) and not supplied	only_taped) and supplied
+flush	if next and flush_all:	if next or flush_all:
+retry	refused and not dropped	refused and dropped
+paused	return not paused or force	return not paused and force
+player	player==other and not gs_changed	player!=other and not gs_changed
+release	if kind==1 and not kept:	if kind==1 and kept:
+axis-cancel	if kind==2: return 2	if kind==2: return 0
+contact-cancel	if kind==3: return 3	if kind==3: return 0
+separator	dst[code.len]=58	dst[code.len]=59
+sentence	dst[start+i]=sentence[i]	dst[start+i]=0
+seed	active==requested	active!=requested
+perimeter	let two: f32=2.0	let two: f32=1.0
+centres	let half: f32=0.5\n\tlet v=x-half	let half: f32=0.0\n\tlet v=x-half
+depth	depth>=f32_from_bits	depth>f32_from_bits
+tint	<<32)|as_u64(tint)	<<32)|as_u64(0)
+walk	if walk: pos=pos+%1	if walk: pos=pos+%2
+score	collect and score<4294967295	collect and score<9
+app-key	if code==124: return 2	if code==124: return 1
+app-space	if code==49: return 1	if code==49: return 2
+elapsed	if sampled and playing:	if sampled or playing:
+pickup	level.phase==0 and tag==2	level.phase==0 and tag==9
+gate	level.phase==1 and tag==3	level.phase==1 and tag==9
+split-time	splits[count]=level.elapsed	splits[count]=0
+next-level	level.phase==2 and tag==5	level.phase==2 and tag==9
+restart	level.phase==0 and tag==6	level.phase==0 and tag==9
+live-rate	hz!=0 and cap!=0	hz==0 and cap!=0
+live-cap	hz!=0 and cap!=0	hz!=0 or cap!=0
+release-order	order[kept+i]=at+i	order[kept+i]=0
+incoming-order	order[at]=n	order[at]=0
+rebind-installed	if installed: return 2\n\t\treturn 1	if installed: return 1\n\t\treturn 1
+restore-atomic	if failed: return 4	if failed: return 3
+commit-keys	if made: return keep+4	if made: return keep+3
+keys-origin	if made: return keep+1	if made: return keep+4
+record-state	record: true): return 258	record: true): return 2
+rebuild-failure	if refused: state.effect=9	if refused: state.effect=4
+rebuild-target	if state.at<state.count: state.effect=6	if state.at<=state.count: state.effect=6
+page-driver	var driver: u32=2	var driver: u32=3
+binding-normalization	if zone==2147483648: zone=0	if zone==2147483647: zone=0
+binding-count	word: count, rounds: 1	word: 0, rounds: 1
+binding-player	word: as_u64(player), rounds: 1	word: 0, rounds: 1
+contact-replay	tag==5 and not as_read	tag==5 and as_read
+axis-identity	pad_a==pad_b and axis_a==axis_b	pad_a==pad_b or axis_a==axis_b
+pad-id	if connection>=3: r.index=as_u32(connection-3)	if connection>=3: r.index=as_u32(connection-2)
+wheel-rescale	(2046-exponent)<<52	(2045-exponent)<<52
+wheel-settle	held!=0.0 and held!=a.unit	held==0.0 and held!=a.unit
+merge-roundoff	value: residual[j]/unit_size	value: 0.0
+source-match	keys[i*2]==x and keys[i*2+1]==y	keys[i*2]==x or keys[i*2+1]==y
+history-replaced	if not quiet: d.replace=1	if quiet: d.replace=1
+delivery-serial	next: number+1	next: number
+early-cue	cue and tick>=simulated	cue and tick>simulated
+publication-drop	if at==count-1: return 3	if at!=count-1: return 3
+publication-overwrite	if changed: return 2	if changed: return 0
+content-length	if n>bytes.len-p.first:	if n>=bytes.len-p.first:
+content-code	p.tag=3	p.tag=2
+tape-restore	if old: return 4	if old: return 5
+tape-clears	if supplying and not keep: return 6	if supplying and keep: return 6
+detach-poison	if not poisoned: plan=plan|8	if poisoned: plan=plan|8
+invalid-phase	phase>=zero and phase<=one	phase>zero and phase<=one
+frame-gate	arriving and not show: return 6	arriving and show: return 6
+elapsed-underflow	now<previous: return GsPending	now<=previous: return GsPending
+elapsed-overflow	pending>18446744073709551615-elapsed	pending>=18446744073709551615-elapsed
+level-overflow	delta>18446744073709551615-level.elapsed	delta>=18446744073709551615-level.elapsed
+level-clamp	else: level.position=9	else: level.position=10
+invalid-elapsed	messages[2*i]==7	messages[2*i]==8
+parse-before-count	header.present!=0 and refused	header.present!=0 and not refused

@@ -1,0 +1,7 @@
+file	line	was	became	reason
+owner.lsrk	60	f.columns	true	The immutable source box is the same at projection and placement. The only read of e.nested in lc_position requires that box to have columns. An extra read-only style lookup for other boxes cannot affect the request, result or charged work.
+record.lsrk	60	k==0	true	k is the word offset modulo three. On offsets one and two the next two tests overwrite v with the generation or piece index before the write.
+tracks.lsrk	40	>=	>	At zero delta the original branch assigns zero to lo. Skipping that assignment preserves its initial zero.
+tracks.lsrk	56	>=	>	At top zero and a carry out of the low word the changed branch increments top to one. The final clamp then returns LU_MAX just as the early return does.
+tracks.lsrk	68	<	<=	A fit of one returns one either way. An authored nonzero unsigned count cannot be smaller than one.
+positioned_flow.lsrk	39	+%	+	Independent audit m8. The K arena length is at most i32::MAX. The index is below that length and the nonnegative i32 extra is at most i32::MAX. Their sum fits u32.

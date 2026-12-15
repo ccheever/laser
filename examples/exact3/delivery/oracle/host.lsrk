@@ -17,3 +17,82 @@ pub fn test_del_failed_resume() -> bool:
     op=del_session(action: 2,done: op,failed: op==4 or op==5,live: false,token: true,owns: true,healthy: false,embedded: false)
     if op!=as_u32(trace[i]): return false
   return true
+
+@export_abi
+pub fn test_del_slot() -> bool:
+  facets no_gc, fuel
+  for i in 0..<3:
+    var start: u32=2
+    if i==0: start=1
+    if del_slot(action: i,done: 0,status: 0,present: false)!=start: return false
+    if del_slot(action: i,done: start,status: 1,present: false)!=3: return false
+    if del_slot(action: i,done: start,status: 2,present: false)!=6: return false
+    var empty: u32=6
+    var full: u32=7
+    if i==0: full=4
+    if i==2:
+      empty=5
+      full=5
+    if del_slot(action: i,done: 3,status: 0,present: false)!=empty: return false
+    if del_slot(action: i,done: start,status: 0,present: true)!=full: return false
+  if del_slot(action: 0,done: 4,status: 0,present: true)!=7: return false
+  if del_slot(action: 0,done: 4,status: 0,present: false)!=6: return false
+  if del_slot(action: 2,done: 5,status: 0,present: false)!=7: return false
+  if del_mark_write(unix: true,interrupted: true,written: 0)!=1: return false
+  if del_mark_write(unix: false,interrupted: true,written: 0)!=3: return false
+  if del_mark_write(unix: true,interrupted: false,written: 8)!=3: return false
+  if del_mark_write(unix: true,interrupted: false,written: 9)!=2: return false
+  if del_marker_access(stage: 0,optional: true)!=3 or del_marker_access(stage: 0,optional: false)!=4: return false
+  if del_marker_access(stage: 1,optional: true)!=1 or del_marker_access(stage: 2,optional: true)!=2: return false
+  if del_read_marker(done: 1,failed: false,present: false)!=4: return false
+  if del_read_marker(done: 1,failed: false,present: true)!=2: return false
+  return del_read_marker(done: 2,failed: true,present: true)==5
+
+fn del_session_path(action: u32,live,owns,embedded: bool,steps: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var op: u32=0
+  for i in 0..<steps.len:
+    op=del_session(action:,done: op,failed: false,live:,token: false,owns:,healthy: false,embedded:)
+    if op!=as_u32(steps[i]): return false
+  return true
+
+@export_abi
+pub fn test_del_session_paths() -> bool:
+  facets no_gc, fuel
+  if not del_session_path(action: 1,live: false,owns: false,embedded: false,steps: b"\x16"): return false
+  if not del_session_path(action: 3,live: true,owns: true,embedded: false,steps: b"\x08\x09\x0a\x14"): return false
+  if not del_session_path(action: 3,live: true,owns: false,embedded: true,steps: b"\x14"): return false
+  if not del_session_path(action: 3,live: false,owns: false,embedded: false,steps: b"\x17"): return false
+  if not del_session_path(action: 4,live: true,owns: true,embedded: false,steps: b"\x0b\x0c\x0d\x14"): return false
+  if not del_session_path(action: 5,live: true,owns: true,embedded: false,steps: b"\x0e\x0f\x14"): return false
+  if not del_session_path(action: 6,live: true,owns: true,embedded: false,steps: b"\x10\x11\x14"): return false
+  if not del_session_path(action: 8,live: true,owns: false,embedded: false,steps: b"\x13\x11\x14"): return false
+  if not del_session_path(action: 8,live: false,owns: false,embedded: false,steps: b"\x11\x14"): return false
+  if del_slot(action: 2,done: 5,status: 1,present: false)!=7: return false
+  return del_session(action: 2,done: 5,failed: false,live: false,token: true,owns: true,healthy: false,embedded: false)==21
+
+@export_abi
+pub fn test_del_bridge_buffers() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,64]=fixed_new()
+  var src: FixedArray[u8,32]=fixed_new()
+  var output: FixedArray[u8,256]=fixed_new()
+  if del_host_input(now: 1,bytes: 67108864,bundle: true)!=0: return false
+  if del_host_input(now: 1,bytes: 67108865,bundle: true)!=3: return false
+  if del_host_input(now: 0,bytes: 67108865,bundle: true)!=1: return false
+  if del_release_json(status: false,staged: true,boot: false,pixel: false,healthy: false,id: 0,first: 0,seq: 0,digest: b"x",edit dst: output.as_mut_slice())!=0xffffffff: return false
+  if del_copy(edit dst: dst.as_mut_slice(),pos: 64,data: b"")!=64: return false
+  if del_copy(edit dst: dst.as_mut_slice(),pos: 65,data: b"")!=0xffffffff: return false
+  if del_copy(edit dst: dst.as_mut_slice(),pos: 63,data: b"ab")!=0xffffffff: return false
+  if del_decimal(edit dst: dst.as_mut_slice(),pos: 65,v: 0)!=0xffffffff: return false
+  if del_decimal(edit dst: dst.as_mut_slice(),pos: 63,v: 10)!=0xffffffff: return false
+  if del_decimal(edit dst: dst.as_mut_slice(),pos: 62,v: 10)!=64 or dst[62]!=49 or dst[63]!=48: return false
+  if del_json_hash(edit dst: dst.as_mut_slice(),p: 65,digests: src.as_slice(),slot: 0)!=0xffffffff: return false
+  if del_json_hash(edit dst: dst.as_mut_slice(),p: 1,digests: src.as_slice(),slot: 0)!=0xffffffff: return false
+  src[31]=0xaf
+  if del_json_hash(edit dst: dst.as_mut_slice(),p: 0,digests: src.as_slice(),slot: 0)!=64: return false
+  if dst[62]!=97 or dst[63]!=102: return false
+  let s: Slice[u8]=b"\x02\x00\x00\x00ab\x02\x00\x00\x00ac\x02\x00\x00\x00ab\x01\x00\x00\x00a"
+  if del_skip(s:,at: 6)!=12: return false
+  if del_string_eq(s:,a: 0,b: 6) or del_string_eq(s:,a: 0,b: 18): return false
+  return del_string_eq(s:,a: 0,b: 12)

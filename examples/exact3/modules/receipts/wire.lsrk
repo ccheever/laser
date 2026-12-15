@@ -1,0 +1,66 @@
+// Each UTF-8 field starts with a little-endian u32 byte length.
+// A negative result discards the entire unpublished buffer.
+const RC_FULL: u32=0xffffffff
+
+fn rc_valid(s: Slice[u8]) -> bool:
+  facets fuel
+  var p: u32=0
+  while p<s.len:
+    if s.len-p<4: return false
+    let n=s.read_u32_le(p)
+    p=p+4
+    if n>s.len-p: return false
+    if base_validate(s.tail(p).take(n))!=as_u64(n): return false
+    p=p+n
+  return true
+
+fn rc_skip(s: Slice[u8], at, count: u32) -> u32:
+  facets fuel
+  var p=at
+  for i in 0..<count:
+    if p>=s.len: return s.len
+    p=p+4+s.read_u32_le(p)
+  return p
+
+fn rc_is(s: Slice[u8], at: u32, word: Slice[u8]) -> bool:
+  facets fuel
+  if at>=s.len: return false
+  return base_compare(a: s.tail(at+4).take(s.read_u32_le(at)), b: word)==0
+
+fn rc_same(s: Slice[u8], a, b: u32) -> bool:
+  facets fuel
+  if b>=s.len: return false
+  return rc_is(s:, at: a, word: s.tail(b+4).take(s.read_u32_le(b)))
+
+fn rc_append(edit dst: Slice[u8], p: u32, value: Slice[u8]) -> u32:
+  facets fuel
+  if p>dst.len or value.len>dst.len-p: return RC_FULL
+  for i in 0..<value.len:
+    dst[p+i]=value[i]
+  return p+value.len
+
+fn rc_end(edit dst: Slice[u8], mark, p: u32) -> u32:
+  facets fuel
+  if p==RC_FULL or mark>p or p-mark<4 or p>dst.len: return RC_FULL
+  let n=p-mark-4
+  for i in 0..<4:
+    dst[mark+i]=as_u8((n>>(8*i))&255)
+  return p
+
+fn rc_begin(p: u32) -> u32:
+  if p>RC_FULL-4: return RC_FULL
+  return p+4
+
+fn rc_put(edit dst: Slice[u8], p: u32, value: Slice[u8]) -> u32:
+  facets fuel
+  let end=rc_append(edit dst:, p: rc_begin(p), value:)
+  return rc_end(edit dst:, mark: p, p: end)
+
+fn rc_copy(edit dst: Slice[u8], p: u32, s: Slice[u8], at: u32) -> u32:
+  facets fuel
+  if at>=s.len: return RC_FULL
+  return rc_append(edit dst:, p:, value: s.tail(at+4).take(s.read_u32_le(at)))
+
+fn rc_size(p: u32) -> i64:
+  if p==RC_FULL: return -1
+  return as_i64(p)

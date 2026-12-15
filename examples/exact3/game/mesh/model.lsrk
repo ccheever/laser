@@ -20,3 +20,132 @@ pub fn gmsh_model(registered: bool, vertices: u32, indices, ranges: Slice[u32], 
 			reason[0]=i
 			return 4
 	return 0
+
+// Producer header: scene, faults, registered, model count, vertex count,
+// index count and part count. Model rows: base vertex, first index, first
+// part, parts. A part row owns its draw range, bounds, first vertex colour,
+// default/current tints, payload presence, scope, owner and ten pose words.
+const GMSH_PART: u32=25
+const GMSH_NONE: u32=0xffffffff
+
+@export_abi
+pub fn gmsh_init(edit s: Slice[u32]) -> u32:
+	for i in 0..<7: s[i]=0
+	return 7
+
+@export_abi
+pub fn gmsh_linear(edit s: Slice[u32]) -> u32:
+	s[0]=1
+	return 1
+
+@export_abi
+pub fn gmsh_inject(edit s: Slice[u32], fault: u32) -> u32:
+	s[1]=s[1]|(1<<fault)
+	return s[1]
+
+@export_abi
+pub fn gmsh_reserve(s: Slice[u32], vertices: u32, indices, ranges: Slice[u32], edit size: Slice[u32], edit args: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let code=gmsh_limit(count: s[3], faults: s[1], edit args:)
+	if code!=0: return code
+	let reason=gmsh_model(registered: s[2]!=0, vertices:, indices:, ranges:, edit reason: size)
+	if reason!=0: return reason
+	// Check the returned byte and word extents before any addition.
+	if vertices>268435455 or s[4]>268435455-vertices: return 5
+	if s[5]>0xffffffff-indices.len: return 5
+	if s[3]>=1073741823 or s[6]>171798691-ranges.len/2: return 5
+	size[0]=(s[3]+1)*4
+	size[1]=(s[4]+vertices)*16
+	size[2]=s[5]+indices.len
+	size[3]=(s[6]+ranges.len/2)*GMSH_PART
+	return 0
+
+fn gmsh_word(edit dst: Slice[u8], at, value: u32) -> bool:
+	for j in 0..<4:
+		dst[at+j]=as_u8(value>>(8*j))
+	return true
+
+fn gmsh_bounds(vertices, indices: Slice[u32], start, end: u32, edit p: Slice[u32], at: u32) -> bool:
+	facets no_gc, fuel
+	for axis in 0..<3:
+		var low=f32_from_bits(0x7f7fffff)
+		var high=f32_from_bits(0xff7fffff)
+		for j in start..<end:
+			let x=f32_from_bits(vertices[indices[j]*4+axis])
+			low=gm_min(a: low, b: x)
+			high=gm_max(a: high, b: x)
+		p[at+2+axis]=f32_to_bits(low)
+		p[at+5+axis]=f32_to_bits(high)
+	p[at+8]=vertices[indices[start]*4+3]
+	return true
+
+// The caller lends the four exact extents returned by reserve. Publication
+// is the final header update after all copies and bounding boxes.
+@export_abi
+pub fn gmsh_append(edit s: Slice[u32], edit models: Slice[u32], edit geometry: Slice[u8], edit ix: Slice[u32], edit p: Slice[u32], vertices, indices, ranges, materials: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let id=s[3]
+	let n=ranges.len/2
+	models[id*4]=s[4]
+	models[id*4+1]=s[5]
+	models[id*4+2]=s[6]
+	models[id*4+3]=n
+	for i in 0..<vertices.len:
+		let wrote=gmsh_word(edit dst: geometry, at: s[4]*16+i*4, value: vertices[i])
+	for i in 0..<indices.len:
+		ix[s[5]+i]=indices[i]
+	for i in 0..<n:
+		let at=(s[6]+i)*GMSH_PART
+		let start=ranges[i*2]
+		let end=ranges[i*2+1]
+		p[at]=s[5]+start
+		p[at+1]=end-start
+		let bounded=gmsh_bounds(vertices:, indices:, start:, end:, edit p:, at:)
+		p[at+9]=materials[11*i+10]
+		p[at+10]=p[at+9]
+		p[at+11]=0
+		p[at+14]=0
+		for j in 0..<10:
+			p[at+15+j]=materials[11*i+j]
+	s[3]+=1
+	s[4]+=vertices.len/4
+	s[5]+=indices.len
+	s[6]+=n
+	return id
+
+@export_abi
+pub fn gmsh_register(edit s: Slice[u32], edit descriptor: Slice[u32]) -> bool:
+	descriptor[0]=48
+	descriptor[1]=s[0]
+	// Name, look types, shader, shader part and payload precede admission.
+	for j in 0..<6: descriptor[2+j]=j+1
+	descriptor[8]=7
+	descriptor[9]=0
+	descriptor[10]=0
+	descriptor[11]=0
+	if s[5]==0: return false
+	descriptor[8]=8
+	descriptor[9]=9+s[0]
+	descriptor[10]=11
+	s[2]=1
+	return true
+
+fn gmsh_key(model, part: u32) -> u64:
+	return (as_u64(model)<<40)|(as_u64(part)<<32)
+
+@export_abi
+pub fn gmsh_draw(s, models, p: Slice[u32], model, part: u32, depth: bool, edit batch: Slice[u64]) -> u32:
+	let at=(models[model*4+2]+part)*GMSH_PART
+	let key=gmsh_key(model:, part:)
+	batch[0]=key
+	batch[1]=key+0x100000000
+	if (s[1]&4)!=0: batch[1]=gmsh_key(model:, part: part+1)
+	if (s[1]&1)!=0:
+		batch[0]=gmsh_key(model:, part: 0)
+		batch[1]=gmsh_key(model: model+1, part: 0)
+	let draw=RcIndexRange(first: p[at], count: p[at+1], base_vertex: as_i32(models[4*model]))
+	batch[2]=as_u64(draw.first)
+	batch[3]=as_u64(draw.count)
+	batch[4]=as_u64(draw.base_vertex)
+	if depth: return 1
+	return 0

@@ -1,0 +1,169 @@
+// The output transaction is four consecutive UTF-8 spans. A zero result
+// leaves the entire destination unpublished. Input strings borrow host str.
+fn ss_msg_put(edit b: Slice[u8],at: u32,s: Slice[u8]) -> u32:
+	if at>b.len or s.len>b.len-at: return 4294967295
+	for i in 0..<s.len:
+		b[at+i]=s[i]
+	return at+s.len
+
+fn ss_line_number(edit b: Slice[u8],at: u32,line: u64) -> u32:
+	var digits: FixedArray[u8,20]=fixed_new()
+	var v=line
+	var i: u32=20
+	while i>0:
+		i-=1
+		digits[i]=as_u8(v%10+48)
+		v=v/10
+		if v==0: break
+	return ss_msg_put(edit b:,at:,s: digits.as_slice().tail(i))
+
+@export_abi
+pub fn ss_display(line: u64,op,field,code,message,fix: Slice[u8],present: bool,edit b: Slice[u8]) -> u32:
+	var p=ss_msg_put(edit b:,at: 0,s: b"line ")
+	p=ss_line_number(edit b:,at: p,line:)
+	p=ss_msg_put(edit b:,at: p,s: b" [")
+	p=ss_msg_put(edit b:,at: p,s: code)
+	p=ss_msg_put(edit b:,at: p,s: b"] (")
+	p=ss_msg_put(edit b:,at: p,s: op)
+	p=ss_msg_put(edit b:,at: p,s: b".")
+	p=ss_msg_put(edit b:,at: p,s: field)
+	p=ss_msg_put(edit b:,at: p,s: b"): ")
+	p=ss_msg_put(edit b:,at: p,s: message)
+	if present:
+		p=ss_msg_put(edit b:,at: p,s: b" (")
+		p=ss_msg_put(edit b:,at: p,s: fix)
+		p=ss_msg_put(edit b:,at: p,s: b")")
+	if p>b.len: return 0
+	return p
+
+@export_abi
+pub fn ss_wire_error(code: Slice[u8]) -> u32:
+	if ss_http_eq(a: code,b: b"NON_TEXT_SINK"): return 1
+	if ss_http_eq(a: code,b: b"UNKNOWN_KIND"): return 2
+	if ss_http_eq(a: code,b: b"CYCLIC_PARENT"): return 3
+	if ss_http_eq(a: code,b: b"CYCLE_DETECTED"): return 4
+	if ss_http_eq(a: code,b: b"BUDGET_EXCEEDED"): return 5
+	return 0
+
+fn ss_code_name(status: u32,edit b: Slice[u8]) -> u32:
+	if status>=50 and status<=54: return ss_msg_put(edit b:,at: 0,s: b"MISSING_FIELD")
+	if status==55: return ss_msg_put(edit b:,at: 0,s: b"BUDGET_EXCEEDED")
+	if status==56: return ss_msg_put(edit b:,at: 0,s: b"KIND_MISMATCH")
+	if status==57: return ss_msg_put(edit b:,at: 0,s: b"UNKNOWN_REF")
+	if status==1 or status==2: return ss_msg_put(edit b:,at: 0,s: b"JSON_SYNTAX")
+	if status==3: return ss_msg_put(edit b:,at: 0,s: b"MISSING_FIELD")
+	if status==4: return ss_msg_put(edit b:,at: 0,s: b"UNKNOWN_OP")
+	if status==5: return ss_msg_put(edit b:,at: 0,s: b"NON_TEXT_SINK")
+	if status==6: return ss_msg_put(edit b:,at: 0,s: b"UNKNOWN_FIELD")
+	if status==7 or status==8: return ss_msg_put(edit b:,at: 0,s: b"BUDGET_EXCEEDED")
+	if status==10: return ss_msg_put(edit b:,at: 0,s: b"UNKNOWN_KIND")
+	if status==11: return ss_msg_put(edit b:,at: 0,s: b"UNKNOWN_REF")
+	if status==12: return ss_msg_put(edit b:,at: 0,s: b"KIND_MISMATCH")
+	if status==13: return ss_msg_put(edit b:,at: 0,s: b"CYCLIC_PARENT")
+	if status==14: return ss_msg_put(edit b:,at: 0,s: b"UNKNOWN_STYLE")
+	if status==15: return ss_msg_put(edit b:,at: 0,s: b"UNKNOWN_FMT")
+	if status==16: return ss_msg_put(edit b:,at: 0,s: b"MISSING_INIT")
+	if status==17: return ss_msg_put(edit b:,at: 0,s: b"UNSUPPORTED_NODE_KIND")
+	if status==40: return ss_msg_put(edit b:,at: 0,s: b"CYCLE_DETECTED")
+	if status==42: return ss_msg_put(edit b:,at: 0,s: b"MISSING_DONE")
+	if status==43 or status==44: return ss_msg_put(edit b:,at: 0,s: b"EVAL_ERROR")
+	return ss_msg_put(edit b:,at: 0,s: b"GRAPH_INVALID")
+
+fn ss_problem_field(status: u32,op,key: Slice[u8],edit b: Slice[u8],at: u32) -> u32:
+	if status==50: return ss_msg_put(edit b:,at:,s: b"id")
+	if status==51 or status==55 or status==56: return ss_msg_put(edit b:,at:,s: b"cols")
+	if status==52 or status==57: return ss_msg_put(edit b:,at:,s: b"table")
+	if status==53: return ss_msg_put(edit b:,at:,s: b"vals")
+	if status==54: return ss_msg_put(edit b:,at:,s: b"kind")
+	if (status==3 and op.len==0) or status==4 or status==16 or status==42: return ss_msg_put(edit b:,at:,s: b"op")
+	if status==10 or status==17: return ss_msg_put(edit b:,at:,s: b"kind")
+	if status==13: return ss_msg_put(edit b:,at:,s: b"parent")
+	if status==14: return ss_msg_put(edit b:,at:,s: b"style")
+	if status==15: return ss_msg_put(edit b:,at:,s: b"fmt")
+	if status==40: return ss_msg_put(edit b:,at:,s: b"calcs")
+	if status==43: return ss_msg_put(edit b:,at:,s: b"when")
+	if status==44: return ss_msg_put(edit b:,at:,s: b"text")
+	return ss_msg_put(edit b:,at:,s: key)
+
+fn ss_problem_message(status: u32,op,key: Slice[u8],edit b: Slice[u8],at,code: u32) -> u32:
+	if status==50 or status==52:
+		var p=ss_msg_put(edit b:,at:,s: b"'")
+		p=ss_msg_put(edit b:,at: p,s: op)
+		if status==52: return ss_msg_put(edit b:,at: p,s: b"' requires string field 'table'")
+		return ss_msg_put(edit b:,at: p,s: b"' requires string field 'id'")
+	if status==51: return ss_msg_put(edit b:,at:,s: b"table requires array field 'cols'")
+	if status==53: return ss_msg_put(edit b:,at:,s: b"row requires array field 'vals'")
+	if status==54: return ss_msg_put(edit b:,at:,s: b"node requires string field 'kind'")
+	if status==55: return ss_msg_put(edit b:,at:,s: b"table 'cols' must have between 1 and 8 columns")
+	if status==56: return ss_msg_put(edit b:,at:,s: b"every column name in 'cols' must be a string")
+	if status==10 or status==13 or status==15 or status==17 or status==57:
+		var p=at
+		if status==10:
+			if ss_http_eq(a: op,b: b"cell"):
+				p=ss_msg_put(edit b:,at:,s: b"unknown cell kind '")
+			else:
+				p=ss_msg_put(edit b:,at:,s: b"unsupported node kind '")
+		if status==13: p=ss_msg_put(edit b:,at:,s: b"unknown or undeclared parent node '")
+		if status==15: p=ss_msg_put(edit b:,at:,s: b"unknown numeric format '")
+		if status==17: p=ss_msg_put(edit b:,at:,s: b"node kind '")
+		if status==57: p=ss_msg_put(edit b:,at:,s: b"unknown table '")
+		p=ss_msg_put(edit b:,at: p,s: key)
+		if status==17: return ss_msg_put(edit b:,at: p,s: b"' is reserved and not rendered across all hosts")
+		return ss_msg_put(edit b:,at: p,s: b"'")
+	if status==2: return ss_msg_put(edit b:,at:,s: b"JSONL line must be a JSON object")
+	if status==3 and op.len==0: return ss_msg_put(edit b:,at:,s: b"missing required string field 'op'")
+	if status==4:
+		var p=ss_msg_put(edit b:,at:,s: b"unknown op '")
+		p=ss_msg_put(edit b:,at: p,s: op)
+		return ss_msg_put(edit b:,at: p,s: b"'")
+	if status==5:
+		if ss_http_eq(a: key,b: b"style"): return ss_msg_put(edit b:,at:,s: b"raw CSS string 'style' is forbidden in Sandboxed X3WD")
+		var p=ss_msg_put(edit b:,at:,s: b"forbidden non-text string sink '")
+		p=ss_msg_put(edit b:,at: p,s: key)
+		return ss_msg_put(edit b:,at: p,s: b"' in Sandboxed X3WD")
+	if status==6:
+		var p=ss_msg_put(edit b:,at:,s: b"unrecognized field '")
+		p=ss_msg_put(edit b:,at: p,s: key)
+		p=ss_msg_put(edit b:,at: p,s: b"' on '")
+		p=ss_msg_put(edit b:,at: p,s: op)
+		return ss_msg_put(edit b:,at: p,s: b"' op")
+	if status==16: return ss_msg_put(edit b:,at:,s: b"cannot finalize widget before an 'init' op")
+	if status==40:
+		let p=ss_msg_put(edit b:,at:,s: op)
+		return ss_msg_put(edit b:,at: p,s: b" introduced a cyclic or forward calc dependency")
+	if status==42: return ss_msg_put(edit b:,at:,s: b"document ended without sealing {\"op\":\"done\"}")
+	// Keep the machine-readable code when the parser lost the detail.
+	if at>b.len or code>b.len-at: return 4294967295
+	for i in 0..<code:
+		b[at+i]=b[i]
+	return at+code
+
+fn ss_problem_fix(status: u32,op,key,hint: Slice[u8],edit b: Slice[u8],at: u32) -> u32:
+	if status==51: return ss_msg_put(edit b:,at:,s: b"add \"cols\": [\"col1\", \"col2\"]")
+	if status==54: return ss_msg_put(edit b:,at:,s: b"e.g. \"kind\": \"text\"")
+	if status==55: return ss_msg_put(edit b:,at:,s: b"use 1..=8 column names")
+	if status==17: return ss_msg_put(edit b:,at:,s: b"use rendered kinds: column|row|card|grid|text|kpi|button|slider|switch|input|chart|math|diagram|preview-card")
+	if status==1: return ss_msg_put(edit b:,at:,s: b"emit one valid JSON object per line")
+	if status==2: return ss_msg_put(edit b:,at:,s: b"wrap fields in { ... }")
+	if status==3 and op.len==0: return ss_msg_put(edit b:,at:,s: b"use one of: init, cell, table, row, calc, series, node, patch, done")
+	if status==5:
+		if ss_http_eq(a: key,b: b"style"): return ss_msg_put(edit b:,at:,s: b"use a semantic style object, e.g. \"style\":{\"surface\":\"card\",\"padding\":\"md\"}")
+		return ss_msg_put(edit b:,at:,s: b"remove forbidden sink; use semantic Forma style presets instead")
+	if status==16: return ss_msg_put(edit b:,at:,s: b"emit {\"op\":\"init\",\"id\":\"...\",\"title\":\"...\"} before \"done\"")
+	if status==40: return ss_msg_put(edit b:,at:,s: b"ensure each calc only references earlier calcs or cells")
+	if status==42: return ss_msg_put(edit b:,at:,s: b"append {\"op\":\"done\"} as the final line")
+	return ss_msg_put(edit b:,at:,s: hint)
+
+@export_abi
+pub fn ss_describe(status: u32,op,key,hint: Slice[u8],edit b: Slice[u8],edit ends: Slice[u32]) -> bool:
+	if ends.len<4: return false
+	let code=ss_code_name(status:,edit b:)
+	let field=ss_problem_field(status:,op:,key:,edit b:,at: code)
+	let msg=ss_problem_message(status:,op:,key:,edit b:,at: field,code:)
+	let end=ss_problem_fix(status:,op:,key:,hint:,edit b:,at: msg)
+	if end>=4294967295 or end>b.len: return false
+	ends[0]=code
+	ends[1]=field
+	ends[2]=msg
+	ends[3]=end
+	return true

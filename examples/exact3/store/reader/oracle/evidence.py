@@ -1,15 +1,32 @@
 import json,os,pathlib,platform,re,sys,subprocess
 P=pathlib.Path
-root=P(os.environ['LANE_ROOT'])
-path=P('evidence.json')
+root=P(os.environ['S']).parent
+def revision(tree):
+ p=subprocess.run(['git','-C',str(tree),'rev-parse','HEAD'],capture_output=True,text=True)
+ return p.stdout.strip() if p.returncode==0 else None
+
+def compiler():
+ # Resolve the installed executable first. A surrounding environment can
+ # still advertise an earlier release after an in-place compiler update.
+ exe=P(os.environ['LASER']).resolve()
+ pin=revision(exe.parent)
+ if pin:return pin
+ return os.environ.get('LASER_PIN') or os.environ['K_PIN']
+
+def rustc():
+ return subprocess.check_output(['rustc','--version'],text=True).strip()
+
+def portable(s):
+ return s.replace(str(root),'$CARGO_TARGET_DIR').replace(os.environ['LASER'],'$LASER')
+path=P(os.environ['S'])/'evidence.json'
 if sys.argv[1]=='start':
- data={'rust':'fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f','laser':(P(os.environ['KPORT'])/'compiler-pin').read_text().strip(),
+ data={'rust':revision(os.environ['RUST_TREE']) or os.environ.get('EXACT3_PIN'), 'rustc':rustc(),'laser':compiler(),
        'host':platform.platform(),'crate':P.cwd().name,'checks':[],'passed':False}
 else:
  data=json.loads(path.read_text())
  if sys.argv[1]=='finish':
-  pin=(P(os.environ['KPORT'])/'compiler-pin').read_text().strip()
-  data['passed']=bool(data['checks']) and all(c['exit']==0 for c in data['checks']) and pin==data['laser']
+  pin=compiler()
+  data['passed']=bool(data['checks']) and all(c['exit']==0 for c in data['checks']) and pin==data['laser'] and rustc()==data['rustc']
   if pin!=data['laser']:data['final_laser']=pin
  else:
   data['passed']=False
@@ -20,7 +37,7 @@ else:
   checks=re.findall(r'^.*(?:passed \(Native|test result:|sites approved by Lean|wasm vectors passed|built .*wasm32|vectors matched|selectors matched|families matched|mutation refused|Pilot unique|traces matched|cases matched|numbered vectors|generated vectors).*$',
                     log,re.M)
   print(*checks,sep='\n')
-  record={'rung':rung,'command':' '.join(cmd).replace(str(root),'$LANE_ROOT'),'exit':p.returncode,'counts':[x.replace(str(root),'$LANE_ROOT') for x in checks]}
+  record={'rung':rung,'command':portable(' '.join(cmd)),'exit':p.returncode,'counts':[portable(x) for x in checks]}
   if p.returncode:
    print(log[-3000:])
    record['failure']=log[-3000:]

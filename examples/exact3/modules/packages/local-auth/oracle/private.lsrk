@@ -1,0 +1,158 @@
+fn la_trace(op: u32, fg, activation, gesture, protect: bool, prompt, store: u32) -> u32:
+	facets no_gc, fuel
+	var phase: u32=0
+	var outcome: u32=0
+	for i in 0..<5:
+		phase=la_service(op:,phase:,foreground: fg,activated: activation,gesture:,capable: protect,outcome:)
+		if phase<10: return phase
+		if phase==11 or phase==12: outcome=prompt
+		if phase==13 or phase==14: outcome=store
+	return 99
+
+fn la_attempt(reason: Slice[u8], outcome: u32, count: u64) -> u32:
+	facets no_gc, fuel
+	var s: FixedArray[u64,1]=fixed_new()
+	var code=la_native(edit count: s.as_mut_slice(),phase: 1,auth: true,queued: false,reason:,outcome: 0)
+	if code==12: code=la_native(edit count: s.as_mut_slice(),phase: 2,auth: true,queued: false,reason:,outcome:)
+	if s[0]!=count: return 99
+	return code
+
+fn la_message(tag: u32, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,128]=fixed_new()
+	let n=la_error(tag:,edit dst: dst.as_mut_slice())
+	let buf=dst.as_slice()
+	return base_compare(a: buf.take(n),b: expected)==0
+
+pub fn test_la_protocol() -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u64,1]=fixed_new()
+	s[0]=9
+	if la_native(edit count: s.as_mut_slice(),phase: 1,auth: true,queued: true,reason: b"",outcome: 0)!=10: return false
+	if la_native(edit count: s.as_mut_slice(),phase: 1,auth: false,queued: false,reason: b"",outcome: 0)!=11: return false
+	if la_native(edit count: s.as_mut_slice(),phase: 3,auth: false,queued: false,reason: b"",outcome: 0)!=14 or s[0]!=0: return false
+	if la_edge(invalid: true,op: 2)!=4 or la_edge(invalid: false,op: 2)!=7: return false
+	if la_service(op: 2,phase: 13,foreground: true,activated: true,gesture: false,capable: true,outcome: 7)!=6: return false
+	if la_service(op: 2,phase: 10,foreground: true,activated: true,gesture: false,capable: true,outcome: 0)!=12: return false
+	return la_protects(b"strong-class3") and not la_protects(b"other") and la_increment(10)==11
+
+pub fn test_la_capacity() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,80]=fixed_new()
+	let n=la_reply(input: b"\x22\x0a",flag: false,edit dst: dst.as_mut_slice())
+	if n==0: return false
+	let clipped=la_reply(input: b"abcdefghijklmnopqrstuvwxyz",flag: true,edit dst: dst.as_mut_slice().take_mut(48))
+	if clipped!=0: return false
+	return la_reply(input: b"\xff",flag: true,edit dst: dst.as_mut_slice())==0
+
+pub fn test_la_requests() -> bool:
+	if la_service(op: 0,phase: 0,foreground: false,activated: false,gesture: false,capable: false,outcome: 0)!=10: return false
+	if la_service(op: 0,phase: 10,foreground: false,activated: false,gesture: false,capable: false,outcome: 0)!=0: return false
+	if la_service(op: 1,phase: 11,foreground: true,activated: true,gesture: false,capable: false,outcome: 0)!=0: return false
+	if la_service(op: 2,phase: 12,foreground: true,activated: true,gesture: false,capable: true,outcome: 0)!=13: return false
+	if la_service(op: 3,phase: 12,foreground: true,activated: true,gesture: false,capable: true,outcome: 0)!=14: return false
+	return la_service(op: 3,phase: 14,foreground: true,activated: true,gesture: false,capable: true,outcome: 0)==0
+
+pub fn test_la_edge() -> bool:
+	facets no_gc, fuel
+	if la_edge(invalid: false,op: 1)!=1 or la_edge(invalid: false,op: 0)!=0 or la_edge(invalid: true,op: 0)!=1: return false
+	var dst: FixedArray[u8,19]=fixed_new()
+	if la_error(tag: 4,edit dst: dst.as_mut_slice().take_mut(1))!=0: return false
+	if la_error(tag: 4,edit dst: dst.as_mut_slice())!=32: return false
+	return la_scenario(0)==11 and la_scenario(1)==12 and la_scenario(2)==14
+
+// Check the private tag-to-host vocabulary, including the exact capacity
+// boundary and the size probe used by the generated Rust binding.
+pub fn test_la_tags() -> bool:
+	facets no_gc, fuel
+	var small: FixedArray[u8,128]=fixed_new()
+	var wire: FixedArray[u8,4096]=fixed_new()
+	if la_schema(edit dst: small.as_mut_slice())!=la_descriptor.len: return false
+	if small[0]!=0: return false
+	if la_schema(edit dst: wire.as_mut_slice().take_mut(la_descriptor.len))!=la_descriptor.len: return false
+	let len=la_descriptor.len
+	for j in 0..<len:
+		if wire[j]!=la_descriptor[j]: return false
+	return true
+
+pub fn test_la_tags1() -> bool:
+	facets no_gc, fuel
+	var small: FixedArray[u8,128]=fixed_new()
+	if la_text(tag: 1,edit dst: small.as_mut_slice())!=18: return false
+	if not small.as_slice().eq_at(0,b"ForegroundRequired"): return false
+	if la_text(tag: 2,edit dst: small.as_mut_slice())!=22: return false
+	if not small.as_slice().eq_at(0,b"UserActivationRequired"): return false
+	if la_text(tag: 3,edit dst: small.as_mut_slice())!=19: return false
+	if not small.as_slice().eq_at(0,b"WeakBiometryRefused"): return false
+	if la_text(tag: 4,edit dst: small.as_mut_slice())!=13: return false
+	if not small.as_slice().eq_at(0,b"UserCancelled"): return false
+	if la_text(tag: 5,edit dst: small.as_mut_slice())!=17: return false
+	if not small.as_slice().eq_at(0,b"BiometryLockedOut"): return false
+	if la_text(tag: 6,edit dst: small.as_mut_slice())!=17: return false
+	if not small.as_slice().eq_at(0,b"SecretUnavailable"): return false
+	if la_text(tag: 7,edit dst: small.as_mut_slice())!=11: return false
+	if not small.as_slice().eq_at(0,b"Unavailable"): return false
+	if la_text(tag: 8,edit dst: small.as_mut_slice())!=8: return false
+	if not small.as_slice().eq_at(0,b"NotFound"): return false
+	if la_text(tag: 9,edit dst: small.as_mut_slice())!=4: return false
+	if not small.as_slice().eq_at(0,b"none"): return false
+	return true
+
+pub fn test_la_tags10() -> bool:
+	facets no_gc, fuel
+	var small: FixedArray[u8,128]=fixed_new()
+	if la_text(tag: 10,edit dst: small.as_mut_slice())!=11: return false
+	if not small.as_slice().eq_at(0,b"weak-class2"): return false
+	if la_text(tag: 11,edit dst: small.as_mut_slice())!=13: return false
+	if not small.as_slice().eq_at(0,b"strong-class3"): return false
+	if la_text(tag: 12,edit dst: small.as_mut_slice())!=35: return false
+	if not small.as_slice().eq_at(0,b"no platform local-auth bridge bound"): return false
+	if la_text(tag: 13,edit dst: small.as_mut_slice())!=6: return false
+	if not small.as_slice().eq_at(0,b"prompt"): return false
+	if la_text(tag: 14,edit dst: small.as_mut_slice())!=13: return false
+	if not small.as_slice().eq_at(0,b"InvalidReason"): return false
+	if la_text(tag: 15,edit dst: small.as_mut_slice())!=6: return false
+	if not small.as_slice().eq_at(0,b"reason"): return false
+	if la_text(tag: 16,edit dst: small.as_mut_slice())!=49: return false
+	if not small.as_slice().eq_at(0,b"localized authentication reason must not be empty"): return false
+	if la_text(tag: 17,edit dst: small.as_mut_slice())!=15: return false
+	if not small.as_slice().eq_at(0,b"canAuthenticate"): return false
+	if la_text(tag: 18,edit dst: small.as_mut_slice())!=12: return false
+	if not small.as_slice().eq_at(0,b"authenticate"): return false
+	if la_text(tag: 19,edit dst: small.as_mut_slice())!=17: return false
+	if not small.as_slice().eq_at(0,b"Unlock your notes"): return false
+	return true
+
+pub fn test_la_tags20() -> bool:
+	facets no_gc, fuel
+	var small: FixedArray[u8,128]=fixed_new()
+	if la_text(tag: 20,edit dst: small.as_mut_slice())!=24: return false
+	if not small.as_slice().eq_at(0,b"{\"authenticatedCount\":0}"): return false
+	if la_text(tag: 21,edit dst: small.as_mut_slice())!=28: return false
+	if not small.as_slice().eq_at(0,b"{\"biometry\":\"strong-class3\"}"): return false
+	if la_text(tag: 22,edit dst: small.as_mut_slice())!=19: return false
+	if not small.as_slice().eq_at(0,b"local-auth failed: "): return false
+	if la_text(tag: 23,edit dst: small.as_mut_slice())!=8: return false
+	if not small.as_slice().eq_at(0,b"biometry"): return false
+	if la_text(tag: 24,edit dst: small.as_mut_slice())!=17: return false
+	if not small.as_slice().eq_at(0,b"canProtectSecrets"): return false
+	if la_text(tag: 25,edit dst: small.as_mut_slice())!=18: return false
+	if not small.as_slice().eq_at(0,b"authenticatedCount"): return false
+	if la_text(tag: 26,edit dst: small.as_mut_slice())!=4: return false
+	if not small.as_slice().eq_at(0,b"true"): return false
+	return la_text(tag: 999,edit dst: small.as_mut_slice())==0
+
+pub fn test_la_reply_wire() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,80]=fixed_new()
+	let n=la_reply(input: b"x",flag: true,edit dst: dst.as_mut_slice())
+	if n<5 or dst[n-5]!=116 or dst[n-1]!=125: return false
+	let m=la_reply(input: b"x",flag: false,edit dst: dst.as_mut_slice())
+	if m<6 or dst[m-6]!=102 or dst[m-1]!=125: return false
+	return m==n+1
+
+pub fn test_la_exact_suffix() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,48]=fixed_new()
+	if la_reply(input: b"123456",flag: true,edit dst: dst.as_mut_slice())==0: return false
+	return la_reply(input: b"1234567",flag: true,edit dst: dst.as_mut_slice())==0

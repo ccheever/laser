@@ -319,3 +319,86 @@ fn lu_conversion(index: u32, edit dst: Slice[u8]) -> LuConversionSite:
 	if index==9: return lu_site(site: b"intrinsic inline size",source: b"1186 \xc2\xa71.3 candidate",rounding: LU_CEIL,edit dst:)
 	if index==10: return lu_site(site: b"device edge plus half a pixel",source: b"1186 \xc2\xa71.4",rounding: LU_FLOOR,edit dst:)
 	return LuConversionSite(site: 0,source: 0,rounding: LU_INVALID_MODE)
+
+// Default geometry has all-zero fields. Scalar equality uses == and
+// signed order uses <. A three-way comparison never subtracts the inputs.
+@export_abi
+fn lu_default_size() -> LuSize:
+	return LuSize(width: 0,height: 0)
+
+@export_abi
+fn lu_default_point() -> LuPoint:
+	return LuPoint(x: 0,y: 0)
+
+@export_abi
+fn lu_default_rect() -> LuRect:
+	return LuRect(x: 0,y: 0,width: 0,height: 0)
+
+@export_abi
+fn lu_default_sides() -> LuSides:
+	return LuSides(top: 0,right: 0,bottom: 0,left: 0)
+
+@export_abi
+fn lu_order(a,b: i64) -> i32:
+	if a<b: return -1
+	if a>b: return 1
+	return 0
+
+// Structured debug views also supply the fields fed to a K hash table.
+// A caller chooses its seed. Rust's chosen Hasher is outside this API.
+@export_abi
+fn lu_scalar_key(value: i64) -> LuKey:
+	return LuKey(a: value,b: 0,c: 0,d: 0)
+
+@export_abi
+fn lu_size_key(v: LuSize) -> LuKey:
+	return LuKey(a: as_i64(v.width),b: as_i64(v.height),c: 0,d: 0)
+
+@export_abi
+fn lu_point_key(v: LuPoint) -> LuKey:
+	return LuKey(a: as_i64(v.x),b: as_i64(v.y),c: 0,d: 0)
+
+@export_abi
+fn lu_rect_key(v: LuRect) -> LuKey:
+	return LuKey(a: as_i64(v.x),b: as_i64(v.y),c: as_i64(v.width),d: as_i64(v.height))
+
+@export_abi
+fn lu_sides_key(v: LuSides) -> LuKey:
+	return LuKey(a: as_i64(v.top),b: as_i64(v.right),c: as_i64(v.bottom),d: as_i64(v.left))
+
+fn lu_available_key(v: LuAvailable) -> LuKey:
+	match v.kind:
+		LuAvailability.Definite: return LuKey(a: 0,b: as_i64(v.raw),c: 0,d: 0)
+		LuAvailability.MinContent: return lu_scalar_key(1)
+		LuAvailability.MaxContent: return lu_scalar_key(2)
+
+@export_abi
+fn lu_equal(x,y: LuKey) -> bool:
+	return x.a==y.a and x.b==y.b and x.c==y.c and x.d==y.d
+
+@export_abi
+fn lu_hash(key: LuKey,seed: u64) -> u64:
+	let a=(seed^as_u64(key.a))*%1099511628211
+	let b=(a^as_u64(key.b))*%1099511628211
+	let c=(b^as_u64(key.c))*%1099511628211
+	return (c^as_u64(key.d))*%1099511628211
+
+
+@export_abi
+fn lu_default_unit() -> i32:
+	return LU_ZERO
+
+@export_abi
+fn lu_default_wide() -> i64:
+	return LU_SUM_ZERO
+
+// LuAvailable contains a nested sum. Marshal only the tag and active payload.
+@export_abi
+fn lu_default_available_key() -> LuKey:
+	return lu_available_key(lu_default_available())
+
+@export_abi
+fn lu_available_fields(tag: u32,raw: i32) -> LuKey:
+	if tag==0: return lu_available_key(lu_definite(raw))
+	if tag==1: return lu_available_key(lu_min_content())
+	return lu_available_key(LuAvailable(kind: LuAvailability.MaxContent,raw: 0))

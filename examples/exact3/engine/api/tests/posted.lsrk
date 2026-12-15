@@ -23,6 +23,7 @@ pub fn test_ea_scroll_capacity() -> bool:
 
 pub fn test_ea_batch_conflict_and_retry() -> bool:
 	facets no_gc, fuel
+	var lookup: FixedArray[u32,16]=fixed_new()
 	var live: FixedArray[u64, 6]=fixed_new()
 	var reports: FixedArray[u64, 12]=fixed_new()
 	live[0]=7
@@ -35,11 +36,48 @@ pub fn test_ea_batch_conflict_and_retry() -> bool:
 		reports[i+6]=live[i]
 	reports[5]=0x41a0000042200000
 	reports[11]=0x41a0000042200001
-	if ea_image_sizes(session: 7, revision: 1, native_button_sizing: false, reports: reports.as_slice(), edit live: live.as_mut_slice(), bytes: b"a", captions: b"")!=EA_APP_REFUSED or live[5]!=0: return false
+	if ea_image_sizes(session: 7, revision: 1, native_button_sizing: false, reports: reports.as_slice(), edit live: live.as_mut_slice(), bytes: b"a", captions: b"", edit work: lookup.as_mut_slice())!=EA_APP_REFUSED or live[5]!=0: return false
 	reports[11]=reports[5]
-	if ea_image_sizes(session: 7, revision: 1, native_button_sizing: false, reports: reports.as_slice(), edit live: live.as_mut_slice(), bytes: b"a", captions: b"")!=EA_ACCEPTED or live[5]!=reports[5]: return false
-	if ea_image_sizes(session: 7, revision: 1, native_button_sizing: false, reports: reports.as_slice(), edit live: live.as_mut_slice(), bytes: b"a", captions: b"")!=EA_IDLE: return false
-	if ea_image_sizes(session: 7, revision: 1, native_button_sizing: false, reports: reports.as_slice(), edit live: live.as_mut_slice(), bytes: b"\xff", captions: b"")!=EA_APP_REFUSED: return false
+	if ea_image_sizes(session: 7, revision: 1, native_button_sizing: false, reports: reports.as_slice(), edit live: live.as_mut_slice(), bytes: b"a", captions: b"", edit work: lookup.as_mut_slice())!=EA_ACCEPTED or live[5]!=reports[5]: return false
+	if ea_image_sizes(session: 7, revision: 1, native_button_sizing: false, reports: reports.as_slice(), edit live: live.as_mut_slice(), bytes: b"a", captions: b"", edit work: lookup.as_mut_slice())!=EA_IDLE: return false
+	if ea_image_sizes(session: 7, revision: 1, native_button_sizing: false, reports: reports.as_slice(), edit live: live.as_mut_slice(), bytes: b"\xff", captions: b"", edit work: lookup.as_mut_slice())!=EA_APP_REFUSED: return false
 	reports[1]=2
 	reports[7]=2
-	return ea_image_sizes(session: 7, revision: 1, native_button_sizing: false, reports: reports.as_slice(), edit live: live.as_mut_slice(), bytes: b"a", captions: b"")==EA_DROPPED and live[5]==reports[5]
+	return ea_image_sizes(session: 7, revision: 1, native_button_sizing: false, reports: reports.as_slice(), edit live: live.as_mut_slice(), bytes: b"a", captions: b"", edit work: lookup.as_mut_slice())==EA_DROPPED and live[5]==reports[5]
+
+pub fn test_ea_absence_and_equality() -> bool:
+	facets no_gc
+	let none=ea_absent()
+	let a=ea_arrival(1.0)
+	let b=ea_arrival(2.0)
+	let c=ea_with_observation(a:, ms: 2.0)
+	let d=ea_with_observation(a:, ms: 3.0)
+	let invalid=ea_with_observation(a: none, ms: 4.0)
+	if invalid.ingress!=0 or invalid.observed!=0: return false
+	if not ea_equal_arrival(a: none, b: none): return false
+	if ea_equal_arrival(a: none, b:) or ea_equal_arrival(a:, b: none): return false
+	if ea_equal_arrival(a:, b:) or ea_equal_arrival(a: c, b: d): return false
+	if ea_equal_arrival(a:, b: c) or ea_equal_arrival(a: c, b: a): return false
+	if not ea_equal_arrival(a: c, b: c): return false
+	if ea_arrival_ms(a.ingress)!=f64_to_bits(1.0): return false
+	if ea_observe(ingress: a.ingress, reading: f64_to_bits(2.0))!=c.observed: return false
+	if ea_arrival_equal(a: a.ingress, b: a.ingress, observed_a: c.observed, observed_b: d.observed): return false
+	return ea_arrival_equal(a: a.ingress, b: a.ingress, observed_a: c.observed, observed_b: c.observed)
+
+pub fn test_ea_scroll_exact() -> bool:
+	facets no_gc, fuel
+	var bytes: FixedArray[u8,3]=fixed_new()
+	var h: FixedArray[u64,10]=fixed_new()
+	if ea_scroll(session: 3, generation: 7, revision: 12, node: 4, node_generation: 5, offset: 0, maximum: 0, completed: true, edit value: bytes.as_mut_slice(), edit header: h.as_mut_slice().tail_mut(1))!=16: return false
+	if ea_scroll(session: 3, generation: 7, revision: 12, node: 4, node_generation: 5, offset: 0, maximum: 0, completed: true, edit value: bytes.as_mut_slice().tail_mut(1), edit header: h.as_mut_slice())!=20: return false
+	if ea_scroll(session: 3, generation: 7, revision: 12, node: 4, node_generation: 5, offset: 0, maximum: 0, completed: true, edit value: bytes.as_mut_slice(), edit header: h.as_mut_slice())!=0: return false
+	if h[0]!=3 or h[1]!=12 or h[2]!=7 or h[3]!=4 or h[4]!=5 or h[5]!=0 or h[6]!=3 or h[7]!=3 or h[8]!=0 or h[9]!=3: return false
+	if ea_encode_arrival(a: ea_absent(), edit dst: bytes.as_mut_slice())!=-2: return false
+	return base_compare(a: bytes.as_slice(), b: b"0/0")==0
+
+pub fn test_ea_signed_zero_observation() -> bool:
+	facets no_gc
+	let a=ea_arrival(3.0)
+	let plus=ea_with_observation(a:, ms: 0.0)
+	let minus=ea_with_observation(a:, ms: f64_from_bits(0x8000000000000000))
+	return plus.observed!=minus.observed and ea_equal_arrival(a: plus, b: minus) and ea_equal_arrival(a: minus, b: plus)

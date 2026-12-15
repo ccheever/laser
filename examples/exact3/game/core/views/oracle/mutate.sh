@@ -1,0 +1,22 @@
+#!/bin/bash
+# Keep the compiler inputs outside the tree copied by kmutate.
+set -euo pipefail
+export PRELUDE="$(mktemp "$TMPDIR/prelude.XXXXXXXX")"
+for file in "$@"; do
+    export MUTANT="$file"
+    n=${VIEWS_MAX:-40}
+    cat ../types.lsrk > "$PRELUDE"
+    case "$file" in
+        around.lsrk)
+            n=200
+            sed -n '/^record GcHistoryFrame:/,/^[[:space:]]*return GcHistoryFrame(/p' ../history/control.lsrk >> "$PRELUDE"
+            ;;
+        audit.lsrk) cat ../world/vendor/game/store/{types,base/column_stats}.lsrk >> "$PRELUDE";;
+        lens.lsrk|pixels.lsrk) ;;
+        *)
+            while IFS= read -r part; do cat "../$part"; done < deps > "$PRELUDE"
+            ;;
+    esac
+    kmutate "$file" --root "$PWD" --max "$n" --run 'bash -c "if [[ -n \$MUTATION_ENV ]]; then source \$MUTATION_ENV; fi; source oracle/mutant.sh"' --out "$TMPDIR/$file.tsv" --timeout 120 --jobs 1 || test $? = 1
+    test -s "$TMPDIR/$file.tsv"
+done

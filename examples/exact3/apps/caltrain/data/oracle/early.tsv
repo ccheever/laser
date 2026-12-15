@@ -1,0 +1,7 @@
+lib.rs	distance_m	-1.
+lib.rs	train_progress	None
+lib.rs	draw	Ok(true)
+lib.rs	app_id	""
+lib.rs	canvas_surfaces	vec![]
+lib.rs	query	Ok(Value::Unit)
+lib.rs	draw_2d	Ok(false)

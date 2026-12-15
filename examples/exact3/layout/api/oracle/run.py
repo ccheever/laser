@@ -1,4 +1,5 @@
 """Join the K files, run the real crate and replay the same answers on both targets."""
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -11,26 +12,68 @@ OUT.mkdir(exist_ok=True, parents=True)
 os.environ["TMPDIR"] = str(OUT)
 API = Path(__file__).resolve().parents[1]
 os.chdir(API)
-SOURCES = ["shared.lsrk", "vendor/layout/unit/lib.lsrk", "core/budget.lsrk", "core/ratio.lsrk", "core/types.lsrk", "core/host.lsrk", "core/lib.lsrk", "core/pages.lsrk", "core/marks.lsrk", "core/radix.lsrk", "core/dense.lsrk", "core/slots.lsrk"]
+SOURCES = ["shared.lsrk", "vendor/layout/unit/lib.lsrk", "vendor/base/table.lsrk", "core/budget.lsrk", "core/ratio.lsrk", "core/types.lsrk", "core/host.lsrk", "core/lib.lsrk", "core/pages.lsrk", "core/marks.lsrk", "core/radix.lsrk", "core/dense.lsrk", "core/slots.lsrk", "core/retire.lsrk", "core/loans.lsrk", "core/map.lsrk"]
+
+
+PIN = (Path(os.environ["KPORT"]) / "compiler-pin" if "KPORT" in os.environ
+       else API / "oracle/compiler-pin")
+
+
+def provenance():
+    current=os.environ.get("K_PIN") or os.environ.get("LASER_PIN") or PIN.read_text().strip()
+    return {"exact3_pin":os.environ.get("EXACT3_PIN","fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"),
+            "compiler_pin":current,"passed":False}
+
+
+def check_pin(evidence):
+    current=evidence["compiler_pin"]
+    assert current==PIN.read_text().strip(),"compiler changed during gate or stale environment"
+    assert current==(API/"oracle/compiler-pin").read_text().strip(),"update the recorded compiler pin"
 
 
 def run(*args, capture=False, cwd=API, env=None):
-    return subprocess.run(args, cwd=cwd, check=True, text=True, env=env,
-                          stdout=subprocess.PIPE if capture else None).stdout
+    result=subprocess.run(args,cwd=cwd,text=True,env=env,
+                          stdout=subprocess.PIPE if capture else None)
+    if result.returncode and capture and result.stdout:
+        # Verification diagnostics are in stdout even on nonzero exit.
+        try:
+            data=json.loads(result.stdout)
+        except json.JSONDecodeError:
+            data=None
+        if isinstance(data,dict) and data.get("entry_diagnostics"):
+            for entry in data["entry_diagnostics"]:
+                print(entry,flush=True)
+        else:
+            print(result.stdout[-1800:],flush=True)
+    result.check_returncode()
+    return result.stdout
 
 
-def rust(work=RUST, *opts, env=None):
+def rust(work=RUST, *opts, env=None, library='exact_layout', edition=2024):
     artifacts = run("cargo", "build", "--release", "--offline", "--locked",
                     "-p", "exact-layout", "--message-format=json", *opts, cwd=work, capture=True, env=env)
     libs = {a["target"]["name"]: Path(f) for a in map(json.loads, artifacts.splitlines())
             if a["reason"] == "compiler-artifact" for f in a["filenames"] if f.endswith(".rlib")}
-    return ["--edition=2024", "-Copt-level=3", "-Cpanic=abort", "-Ccodegen-units=1",
-            "--extern", f"exact_layout={libs['exact_layout']}",
+    return [f"--edition={edition}", "-Copt-level=3", "-Cpanic=abort", "-Ccodegen-units=1",
+            "--extern", f"{library}={libs[library]}",
             *sorted({f"-Ldependency={lib.parent}" for lib in libs.values()})]
 
 
+def source(path):
+    # Keep the published unit snapshot intact. Retire this override
+    # once its producer ships a freestanding high product for LLVM 22.
+    text = Path(path).read_text()
+    if Path(path) == Path("vendor/layout/unit/lib.lsrk"):
+        start = text.index("fn lu_product(")
+        end = text.index("fn lu_bits(", start)
+        if hashlib.sha256(text[start:end].encode()).hexdigest() != "53bdf93a90705483afab88c152201feddcf8380a00ac0ee7c8fe69cc395408fb":
+            raise ValueError("review the layout/unit high product before joining a new snapshot")
+        text = text[:start] + Path("core/product.lsrk").read_text() + "\n" + text[end:]
+    return text
+
+
 def join(extra=()):
-    return "\n".join(Path(f).read_text() for f in [*SOURCES, *extra])
+    return "\n".join(source(f) for f in [*SOURCES, *extra])
 
 
 def verify(path, target):

@@ -1,0 +1,355 @@
+# Contract syntax integration
+
+Use the frozen shared.lsrk and the parser call signatures in PLAN.md.
+Declare production source order in your directory's sources.txt, one
+relative path per line, excluding tests, bindings, shared.lsrk, and
+vendored helpers already in the root. Keep private tests under oracle/
+or in tests.lsrk. The aggregate build includes snapshot 004 fields, text,
+radix and number once. The signed argument to base_digits is named is_signed.
+Set RUST_TREE to the pinned reference for group checks. K compilation
+alone must succeed without it. Keep changes and group checks in the
+assigned directory. Put shared requests under “For the lead” in NOTES.md.
+
+## First merge at 4c2a6677
+
+Only lex had landed. The joined native64 and wasm32 builds passed.
+No shared requests were pending. The cursor owner also writes the CST.
+The parse_cases owner covers all Slate test cases.
+
+## Second merge at a4758abd
+
+Lex and cursor joined from 19 sources. Both native64 and wasm32 built
+without the Rust tree, with 780 of 1,535 sites approved. No other group
+or shared request had landed. The full check is queued behind the first
+corpus sweep. The independent cursor run passed 168 integrated tests.
+
+## Third merge at e1c90be60
+
+The coordinator branch now includes GROUPS.tsv. No new syntax group
+or type request had landed. The 20 production files for lex and cursor
+built on both targets with 951 of 1,805 sites certified. Update 2
+rejects unresolved K calls. The root join also checks cs_ calls before
+invoking the compiler. See PLAN.md for block, refusal and use APIs.
+
+## Fourth merge at ff3c572c6
+
+The 20 lex and cursor sources built on both targets without Rust.
+Lean certified 1,011 of 1,890 sites. There were no other syntax
+groups or requests for schema changes in the merge. Cursor now exposes
+cs_p_expected_message, cs_p_newline_message and cs_p_name_message.
+Each takes the offending token ID and returns the byte length written
+or CS_NONE for an insufficient loan. The combined run is in progress.
+
+## Fifth merge at ff3c572c6
+
+The coordinator branch was unchanged. No group requests were pending.
+Snapshot 004 supplies base fields, text, radix and number. The 23-source
+join certified 1,118 of 2,077 sites and built for native64 and Wasm.
+The full check is running in a separate snapshot. The focused suites
+passed 61 lex and 43 cursor checks on three builds. Use the cursor
+README for declaration requests, argument keys, authored margins and
+retired view edits. The shared syntax records have not changed.
+
+## Sixth merge at d45a2a5d3
+
+The shared declarations stay unchanged. All five NOTES files reported
+no schema requests. Keep the aggregate line counts from the lead brief.
+The physical wc -l totals in the individual ledgers differ by the
+final newline split. The aggregate matches rows by full path.
+
+### tree
+
+Please add controls.lsrk to tree/sources.txt. The manifest at this
+merge ends with store.lsrk. The 36-source production join consequently
+has zero definitions of cs_input_control and cs_payload_control, both
+called by cs_tree_test_controls in tree/tests.lsrk. The row for
+ast/controls.rs is on hold until the source lands in the join and the
+group check passes. Keep the other four files in their present order.
+
+### members
+
+The seven manifest sources joined. No shared type change is needed.
+
+### walk
+
+The binds.lsrk slice joined. Use the documented range IDs for the
+ordered edges and the existing row IDs for map and tuple entries.
+
+### decl
+
+Please remove contract/syntax/src/inline/routes.rs from decl/coverage.csv.
+It belongs to inline. The declaration group's nine assigned rows
+include the separate contract/syntax/src/routes.rs.
+
+### expr
+
+Place your sources after cursor as requested. The three production
+groups now joined before cursor are tree, members and walk.
+
+### view
+
+Use the existing members and cursor signatures. The nine row names
+match the manifest and the aggregate retains its existing line counts.
+
+### tree capture on the lead
+
+The first combined run aborted at tree/oracle/vectors.rs:38:51 with
+“stream did not contain valid UTF-8”. Cargo reused the binary from
+the lexer harvest. Its first bytes are 48 00 00 00 3a 00 00 00 and a
+binary origin header, followed by a test name. The tree reader expects
+space-separated text. The root check now separates Cargo targets by
+group. No change to the tree capture format is needed. The lead join
+also includes missing same-directory implementation files named in
+positive group coverage rows, after the manifest and with a warning.
+Please still list controls.lsrk in the manifest.
+
+The recovered 37-source join builds for both targets without Rust.
+Lean approved 1,651 of 2,834 sites. The first members check passed
+nine tests. The walk check passed its one test with 39 observations.
+
+The isolated tree rerun passed with controls included. All 424 vectors,
+21 parity tests, eight mutations, four Wasm queries and 168 integrated
+cases passed. The aggregate now includes the four integrated tree rows.
+
+The lead's next standalone join includes signatures and literal rows.
+All 39 sources built for both targets, with 1,752 of 2,970 sites
+approved. See cursor/README.md for the child requests and error spans.
+
+## Seventh merge at 57ddbe47c
+
+The 44 sources built for native64 and wasm32. Lean approved 1,952
+of 3,286 sites. No shared type changes requested. The controls file
+is now in the tree manifest. Continue to follow GROUPS.tsv order.
+
+### members
+
+Accepted the R6 request. The only root rows are the ten lead files.
+The cursor copy has been removed. Keep your nine physical counts.
+The combined check validates ownership and creates the full 93-row
+coverage.csv in scratch. For groups awaiting a first ledger it
+records untouched paths. The lead brief counts the trailing empty
+split in the aggregate. Lexical replay stays in the test evidence
+independently of the owning groups' test claims.
+
+### decl
+
+The unassigned placeholder for contract/syntax/src/inline/routes.rs
+is still present in decl/coverage.csv. Delete that row. The join
+warns and excludes this placeholder, and fails on a positive claim
+from a writer outside the assignment. Keep contract/syntax/src/routes.rs.
+
+### tree
+
+Marked done after replaying the ten integrated rows. The seventh
+snapshot matched 1,876 vectors from the tree oracle, passed 46
+three-arm checks and 46 Wasm checks, rejected 37 mutations and passed
+167 syntax tests and one dependent test. The complete checks run in
+the group adapter. This does not establish a single integrated AST
+pipeline across all groups.
+
+### members fixture failure at 57ddbe47c
+
+The isolated members check passed both K builds but failed at
+`python3 oracle/driver.py release vectors vectors` before capture.
+
+```text
+error[E0277]: the trait bound `contract_syntax::params::ParamValue: Default` is not satisfied
+  --> layouts.rs:41:49
+   |
+41 | let item = ParamAttr { name: "x".into(), value: Default::default(), span: Default::default() };
+   |                                                 ^^^^^^^^^^^^^^^^^^ the trait `Default` is not implemented for `contract_syntax::params::ParamValue`
+```
+
+Please seed the samples dictionary in members/oracle/fixtures.py with
+`"ParamValue": "ParamValue::Number(-1.25)"`. The params schema visits
+ParamAttr before ParamValue. The first constructor for ParamValue is
+emitted on line 44, after the fallback on line 41. Keep the existing
+schema order and both explicit ParamValue cases. Rerun ./check.sh and
+commit the evidence. The members integration remains unverified here.
+
+Tested the proposed ParamValue sample by changing only ParamAttr's
+value in a scratch copy of layouts.rs. The existing members vector
+driver then passed rustc --emit=metadata with the same Cargo artifacts.
+
+## Eighth merge at 57ddbe47c
+
+The upstream revision is unchanged. No new schema requests. The
+46-source standalone module built on both targets and Lean approved
+2,058/3,408 sites. The root check generated a scratch ledger with
+93 paths. The members fixture issue remains open in this snapshot.
+
+### view
+
+cs_p_node returns a child request or completes a children line.
+Use cs_p_at_continuation for the same platform keys in attribute blocks.
+The depth argument is the parent's current depth. See cursor/README.md.
+
+### decl and expr
+
+cs_p_stmt_head takes the collection group's at_write result. See
+cursor/README.md for the head, argument, send and close protocol.
+Request failure and depth restoration are separate from tree publication.
+
+## Compiler 2f0700f0
+
+The lead now generates graph.lsrk and syntax_fields.lsrk alongside
+joined.lsrk. The production graph imports only the eligible types
+it uses. The frozen schema, group manifests and standalone replay
+inputs remain unchanged. See PLAN.md for the two-module build. The
+eighth merge was still at 57ddbe47c. The same members failure
+recurred at layouts.rs:41. The earlier request still applies.
+
+## Ninth merge at 9a723f226
+
+### decl
+
+Accepted the builder request. See “Document builder and parser side
+tables” in PLAN.md for the common arguments, tuple rows, counters and
+side log. Token-indexed staging stays private. Return the resolved
+child ID to the caller. The unowned placeholder is gone.
+
+### tree
+
+Accepted the ledger request. Since 9d5967c27 the root writes only
+lex and cursor. The check verifies the 93 paths across all ledgers.
+Keep the tuple table in tree/schema.lsrk authoritative.
+
+### members
+
+The explicit ParamValue sample is now present. This resolves the
+source of the layouts.rs:41 failure. The renewed check is running.
+The root already excludes all nine member rows.
+
+### expr, view and walk
+
+Keep the manifests and physical counts you supplied. The scratch
+inventory uses the final empty split from the lead brief. Expression
+log kinds 0, 1 and 3 are preserved. No schema change requested.
+All eight landed groups joined in order from 77 sources.
+
+### cursor and expr
+
+The full join now adds cursor/assembly.lsrk after all manifests.
+Use cs_p_arm_row after cs_p_parse_match_pattern and cs_p_match_row
+to form a checked statement. cs_p_if_row folds checked conditional
+children. The integration fixtures in oracle/assembly.lsrk exercise
+both production paths including retry. Standalone group commands
+retain their original dependencies.
+
+## Tenth merge at 9a723f226
+
+No additional group requests landed. The joined graph used 80 sources,
+11 imported records and 352 resolved helper names. The aggregate
+approved 4,008/6,471 checks in both module arrangements. Its three
+assembly tests passed and all six assembly mutations were caught.
+
+### members
+
+The explicit ParamValue sample fixed the fixture. The ninth clean
+snapshot passed the whole group check on compiler 2f0700f0. The group
+is done. Its 2,017 vectors covered 91 layouts and 47 step kinds.
+Both targets passed 567 checks. All 84 sampled mutations were refused
+with no timeouts. The scratch adapter passed 167 syntax tests and
+one validation regression, plus the expected panic checks.
+
+## Eleventh merge at aa1a78cb3
+
+The combined manifest found 105 sources, 517 resolved names and 11
+imported records. No shared type changes were requested. The lead
+inventory uses the 93 original paths and counts including the final
+empty split. Root coverage still contains only the ten lead rows.
+The group reports for walk and expr are at 2f0700f0. Both groups
+are marked done. The new combined rerun is in progress.
+
+### walk
+
+The aggregate reader now expects the group report in the fresh
+target directory printed by the group check. Use ordered edges
+for lists and maps and ordinary rows for tuples and map entries.
+
+### expr
+
+Use cs_ex_expand with the original EOF count. A shared document
+will receive resolved constructor fields through cs_ex_commit.
+The private expression IDs remain local to the parser.
+
+### decl
+
+Keep src/routes.rs with decl. Each pending child needs a saved
+cursor and destination slot. Resolve completed children to common
+row IDs at the builder boundary in PLAN.md. Keep private declaration
+handles local to their loan. No additional schema fields are needed.
+
+### view
+
+Keep one frame for each outstanding request. On failure abandon
+its frame. Retain the progress guard before requesting a literal
+line in an indented body. The 18 nonreturning Rust cases belong
+in the separate diagnostic check only.
+
+### Expression effects
+
+The new expr log uses 2 for method calls, 4 for free calls and 5
+for match binders. The cursor map uses 2 for binders, 4 for source
+names and 5 for extents. Keep these loans disjoint and maintain a
+separate count for each. PLAN.md lists the conversion. No owner
+needs to renumber tags in existing code.
+
+## Twelfth merge at aa1a78cb3
+
+The fetch was unchanged. No additional requests for shared records
+arrived. The joined and imported builds both approved 6,465 of
+10,295 sites and reproduced 115 statement traces on the two targets.
+
+The combined cursor now consults cs_p_at_write for collection writes
+and cs_p_record_extent for assignments. Pass expression storage and
+the document's cursor maps as distinct loans. cs_p_action_begin
+also captures a named send target before a missing equals sign.
+For completed non-control statements use cs_p_value_statement or
+cs_p_invocation. Sibling drivers can keep the live parser and tree
+across those calls. cs_p_action_line starts a separate generation.
+Only use its returned row IDs within that generation.
+
+## Thirteenth merge at aa1a78cb3
+
+The fetch was unchanged. All six group notes were reviewed. The
+members ledger request remains satisfied and there is no new shared
+declaration request. Cursor consumers can use cs_p_name_policy for
+non-consuming dotted and platform lookahead, and cs_p_read_key to
+commit the name and position after a successful lookahead.
+
+## Fourteenth merge at f871cbfb9
+
+Decl and view have delivered all nine of their assigned paths each,
+with current-pin evidence. Marked both done. The tree and expression
+changes require no new shared declaration. The members ledger is still
+separate. Reviewed all six group notes.
+
+### Expression evidence
+
+Accepted the new scratch report location. The aggregate collector
+now reads the printed work directory for expr, decl and view inside
+each group's isolated target, verifies both pins and records the
+report hash. Each group maintains its own committed snapshot.
+
+## Fifteenth merge
+
+### tree
+
+At f871cbfb9 the tree check passed 168 syntax and validation tests
+and 285 tests across analyze, types and lower. The CLI run failed at
+contract/cli/tests/pages.rs:317 in plain_plans_keep_their_wire_image
+with 11 passed and 1 failed. The hello fixture and the test source
+match the pinned checkout.
+
+```text
+assertion `left == right` failed
+  left: "5e1cbc29f87ab0cefd8283880693dd19e3799f82d0cadb65c254878f30d8933a"
+ right: "394a5da3ced8988c47a835b84e062d59d0cdefe2f4a2f880011d09f95bb31d8b"
+```
+
+Compare the same pages test on the untouched pin and under the
+adapter. If only the adapter differs, fix the first divergent plan
+byte and add a regression. If stock also fails, preserve the failure
+and compare both encodings as a separate differential. Keep the
+original digest assertion. The lead is running the stock comparison.

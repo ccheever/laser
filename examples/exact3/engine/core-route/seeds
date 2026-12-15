@@ -1,1 +1,10 @@
 declared: queries)@declared: 0)
+rooted: rooted!=0, checked: false@rooted: false, checked: false
+if op==3: return cr_router(v:, rooted: arg!=0, edit h:)@if op==3: return 0
+if n<=1: return 0@if n>=1: return 0
+if action==3: slot[2]=1@if action==3: slot[2]=0
+if (bits<<1)==0: return 0@if (bits<<1)==0: return 1
+order>=as_u64(before)+as_u64(rtLen(a: stack, h:))@order>as_u64(before)+as_u64(rtLen(a: stack, h:))
+p[j+5]!=3@p[j+5]==0
+if mode==5: policy=1@if mode==5: policy=2
+if eq<end:@if eq<=end:

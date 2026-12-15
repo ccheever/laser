@@ -1,6 +1,6 @@
 # Lists and constraint spaces
 
-This group implements the three lists rows of the layout API plan. The table names the intended API. See coverage.csv for evidence.
+This group implements the three lists rows of the layout API plan. All three source files reached rung 3 using the Rust adapter. See [coverage.csv](coverage.csv) and [the final report](REPORT.md).
 
 ### src/space.rs · lists
 
@@ -37,7 +37,7 @@ This group implements the three lists rows of the layout API plan. The table nam
 | `PlacedChild { offset, fragment }` | `LaPlacedChild` |
 | `ChildList` | `LaChildList` |
 | `ChildList<Default>::default` | `la_child_list_default` |
-| `ChildList<Debug>::fmt` | `la_child_list_debug_fmt` |
+| `ChildList<Debug>::fmt` | `la_child_list_debug_write` |
 | `ChildList<PartialEq>::eq` | `la_child_list_partial_eq` |
 | `ChildList<Hash>::hash` | `la_child_list_hash` |
 | `ChildList<Clone>::clone` | `la_child_list_clone` |
@@ -71,6 +71,9 @@ This group implements the three lists rows of the layout API plan. The table nam
 | `LANE_CHUNK_SIZE` | `LA_LANE_CHUNK_SIZE` |
 | `LaneItemRecord { start_lane, span, stack_start, outer_stack }` | `LaLaneItemRecord` |
 | `LaneItemList` | `LaLaneItemList` |
+| `LaneItemList<Debug>::fmt` | `la_lane_item_list_debug_fmt` |
+| `LaneItemList<PartialEq>::eq` | `la_lane_item_list_partial_eq` |
+| `LaneItemList<Clone>::clone` | `la_lane_item_list_clone` |
 | `LaneItemList::with_capacity` | `la_lane_item_list_with_capacity` |
 | `LaneItemList::len` | `la_lane_item_list_len` |
 | `LaneItemList::is_empty` | `la_lane_item_list_is_empty` |
@@ -98,4 +101,97 @@ job without resuming.
 | Spaces, exclusions and tokens | Separate K tables own immutable payloads, ID sequences, reference counts and reclamation. Graph must consume both optional holds on **each** release_edges call, including nonfinal decrements, as in fragment.rs. |
 | Iterators, views and lookups | Borrowed from their corresponding owner. No slice escapes. |
 
+For shared-directory cleanup, `la_released_take_last_chunk` lends a pin
+while another reader exists. `la_released_take_directory` transfers any
+remaining pins when the last reader disappears between polls. The graph
+charges one step per remaining pin. See [NOTES.md](NOTES.md).
+
+Each interner starts with two 64-bucket directories. K doubles them
+when an insertion would exceed two live entries per bucket on average.
+The lane table grows at one per bucket. It maintains separate links
+for iteration and pop. Both tables free grown directories on final
+removal. A large lane capacity hint reserves up to 4,096 items initially.
+The list grows beyond that on demand.
+
 The tests and adapter are scaffolding. Rust retains the rest of the crate.
+
+## Reproduction
+
+From this directory run `./check.sh`. Provide the pinned Laser executable
+and Lean checker in `LASER` and `LASER_LEAN_CHECK`, cache and output
+directories in `LASER_CACHE_DIR` and `CARGO_TARGET_DIR`, the Cargo job limit
+in `CARGO_BUILD_JOBS` and Exact3 at the reference pin in `RUST_TREE`.
+Set RUSTUP_TOOLCHAIN to 1.100.1. Set `K_PIN` or `LASER_PIN` to the compiler
+commit. The check compares it with the lead's compiler pin. With only
+the shared toolchain environment, the script uses `EXACT3_BASE` as the
+reference and creates a temporary build directory. On macOS
+the paid-by-use example test requires llvm-nm or GNU nm.
+Use Python 3.9 or newer,
+Node, Rust and a populated offline Cargo cache. The gate uses the lead's
+join, verification and workspace helpers. It writes scratch copies for
+input tracing and for the Rust adapter. It compares seven binary streams and the audit transcript,
+runs the tests and mutations, checks the grid dependency path, and writes
+[evidence.json](evidence.json). See [NOTES.md](NOTES.md) for call order
+and status codes.
+
+* `./check.sh build` builds both targets with Lean using only K sources.
+* `./check.sh bench` prints seven paired normalization samples plus a
+  repeated Rust control. The process high-water mark includes
+  the test process and the input file. See [research.md](research.md).
+* `./check.sh adapter` regenerates the reference inputs, builds the Rust
+  adapter and runs the comparison, skipped-call probes and Cargo suites.
+* `./check.sh vectors` runs the committed vectors and private checks via
+  `laser run` without Rust. The full command runs `laser test` on the
+  regenerated vectors and checks them byte for byte against the committed
+  streams before running the focused mutations.
+
+For the additional mutation audit from this directory use the following
+commands. The CPU limit bounds nonterminating mutants. The unchanged copy
+must pass first. The working copy of the group and the original lead
+directory are different inputs, so make sure LISTS_API points at the lead.
+See [mutation-survivors.tsv](mutation-survivors.tsv) for equivalent changes.
+
+```sh
+export LISTS_API="$(cd .. && pwd)" TMPDIR="$CARGO_TARGET_DIR/layout-lists"
+mkdir -p "$TMPDIR"
+while read -r file; do
+    kmutate "$file" --root . --jobs 2 --seed 23 --max 55 --timeout 45 \
+        --run 'ulimit -t 7 && ./check.sh vectors' \
+        --out "$TMPDIR/$file.tsv"
+done < SOURCES
+```
+
+## Scope and scaffolding
+
+The four files in SOURCES contain 1,545 K lines. The shared declarations,
+core and vendored layout unit are supplied once by the lead. K owns the
+allocator inside each buffer, reference counts, edits, equality and hash
+streams, snapshot contents, validation and release decisions. Its lists
+use four inline entries inside an allocated directory and 32 children per
+chunk. Lane chunks hold 64 entries. A clone copies the directory links.
+A snapshot copies its data. These choices affect cost and memory layout.
+
+The Rust adapter grows the backing buffers after refusal, lends typed
+projections for reference-returning methods, forwards K's ordered graph
+events and drives Rust iterators, hashers and formatters. A mutable point
+loan writes back on the next access or drop. Every lane snapshot read decodes the
+K fields, spans, checkpoint vectors and items. K compares the decoded
+value with the original before allowing the adapter to preserve Rc
+identity. The original cannot supply missing fields. K also writes
+compact and pretty ChildList and LaneItemList debug output. The Rust formatter
+remains the sink. Interner views exist only for live IDs. Graph, scheduling and
+every other group remain the original Rust in these integration tests.
+
+The following scaffolding is excluded from coverage. Counts are physical
+lines and exclude generated bindings, vectors and the lead's tools.
+
+| Component | Lines |
+|---|---:|
+| Rust adapter modules | 1,139 |
+| Shared Rust wire conversion | 105 |
+| K call adapters including the normalization probe | 404 |
+| Rust oracle and benchmark | 655 |
+| K replay helpers and private tests | 1,149 |
+| Python including adapter setup | 545 |
+| Node Wasm drivers | 35 |
+| Shell launcher | 18 |

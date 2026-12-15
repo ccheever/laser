@@ -1,0 +1,32 @@
+pub fn test_gc_looks_track_seed_bounds() -> bool:
+	let v: f32=1.0
+	let goal: f32=2.0
+	let phase: f32=0.0
+	let t=GcTrack(value: v, target: goal, start: 0, phase: GcPhase(bits: 1), ticks: 0, curve: GcCurve.Linear)
+	if gc_track_at_seeded(t:, tick: 4294967295, phase:, fault: 2)!=v: return false
+	if gc_track_at_seeded(t:, tick: 4294967296, phase:, fault: 2)!=goal: return false
+	return gc_track_at_seeded(t:, tick: 1, phase:, fault: 2)==v
+
+pub fn test_gc_looks_track_words() -> bool:
+	let start=GcLooksSample(action: 0, weight: 0)
+	let stop=GcLooksSample(action: 1, weight: 0)
+	if gc_looks_sample_field(kind: GcLooksTrackField.Scalar, value: 2147483648, goal: 0, request: start)!=2147483648: return false
+	if gc_looks_sample_field(kind: GcLooksTrackField.Scalar, value: 2147483648, goal: 0, request: stop)!=0: return false
+	if gc_looks_retarget_check(ticks: 1, finite: false, fault: 3)!=0: return false
+	return gc_looks_retarget_check(ticks: 0, finite: false, fault: 3)==1
+
+pub fn test_gc_looks_curve_ease() -> bool:
+	let half: f32=0.5
+	let quarter: f32=0.25
+	return gc_curve_ease(curve: GcCurve.Linear, t: half)==half and gc_curve_ease(curve: GcCurve.EaseIn, t: half)==quarter
+
+pub fn test_gc_looks_request_endpoints() -> bool:
+	let zero: f32=0.0
+	let first=gc_looks_sample_request(start: 7, tick: 7, bits: 0, ticks: 2, curve: 0, phase: zero, precise: false, fault: 0)
+	let middle=gc_looks_sample_request(start: 7, tick: 8, bits: 0, ticks: 2, curve: 0, phase: zero, precise: false, fault: 0)
+	let last=gc_looks_sample_request(start: 7, tick: 9, bits: 0, ticks: 2, curve: 0, phase: zero, precise: false, fault: 0)
+	if first.action!=0 or first.weight!=0 or last.action!=1 or last.weight!=0: return false
+	if middle.action!=2 or middle.weight!=1056964608: return false
+	// An endpoint ignores the inactive interpolation payload.
+	let direct=GcLooksSample(action: 0, weight: 1065353216)
+	return gc_looks_sample_field(kind: GcLooksTrackField.Colour, value: 1, goal: 2, request: direct)==1

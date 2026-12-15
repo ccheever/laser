@@ -1,7 +1,14 @@
 {
-  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
-  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "host": {
+    "platform": "macOS-27.0.1-arm64-arm-64bit",
+    "jobs": 2
+  },
+  "passed": true,
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "production_symbols": 801,
+  "production_sha256": "f8281a763ff00884d058f85cee859f8c0be9e4bf75d50db3486fe7085f0abd63",
   "rung1": {
     "commands": [
       "laser verify lists.lsrk --target={native64,wasm32} --lean --json",
@@ -9,55 +16,487 @@
       "laser build lists.lsrk --release --lean --target=wasm32 -o lists.wasm"
     ],
     "native64": {
-      "approved": 220,
-      "total": 331,
-      "residual": 111
+      "approved": 1348,
+      "total": 2472,
+      "residual": 1124
     },
     "wasm32": {
-      "approved": 220,
-      "total": 331,
-      "residual": 111
+      "approved": 1348,
+      "total": 2472,
+      "residual": 1124
     }
   },
   "rung2": {
     "commands": [
-      "cargo build --offline --locked --release -p exact-layout",
-      "rustc oracle/make.rs --extern exact_layout=<rlib> -o make",
+      "cargo build --offline --locked --release -p exact-layout --message-format=json",
+      "rustc --edition=2024 -Copt-level=3 -Cpanic=abort -Ccodegen-units=1 -Cembed-bitcode=yes -Clto=thin oracle/make.rs --extern exact_layout=<rlib> -o make",
       "./make",
       "laser test replay.lsrk --json",
       "node oracle/check.mjs",
-      "laser test changed.lsrk --json per seeded mutation"
+      "laser build tests.lsrk --target=wasm32 --release --lean -o tests.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+      "node oracle/wasm.mjs",
+      "laser test changed.lsrk --json per control and executable mutation"
     ],
     "harvest": {
       "command": "cargo test --offline --locked --release -p exact-layout -- --include-ignored",
       "passed": 112,
       "ignored": 0,
       "failed": 0,
+      "child_calls": 66512,
+      "child_values": 27222,
       "calls": 706,
       "unique": 51
     },
-    "vectors": 307,
-    "sha256": "366753f5d7908995fa78b79be616a3363f65d3761102c72e556fe0910392f732",
     "tests": {
       "ok": true,
-      "passed": 5,
+      "passed": 123,
       "failed": 0,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
       ],
-      "elapsed_ms": 1105.383
+      "elapsed_ms": 8235.122
     },
-    "wasm": 307,
+    "wasm_normalization": 307,
+    "wasm_tests": 123,
+    "traces": {
+      "cases": {
+        "count": 307,
+        "sha256": "366753f5d7908995fa78b79be616a3363f65d3761102c72e556fe0910392f732"
+      },
+      "hashes": {
+        "count": 307,
+        "sha256": "324b63639f92941bf8d5bb563bd0eee0f7c0f45e92dfe701fc47c840beb28206"
+      },
+      "intern": {
+        "count": 42,
+        "sha256": "0543a31dd4e3d7c8261df6323f68926890a8b82fb911f954d9e72786d35500b7"
+      },
+      "lanes": {
+        "count": 285,
+        "sha256": "a249f98d3e2083e8b6a05ad4009e541e1867cf396f13195a78ba0bf8d47ea60b"
+      },
+      "children": {
+        "count": 14,
+        "sha256": "f7a9c88870180b2654b32c0e4e57046c8f00cffecc3d2c5ba810936b73088bc4"
+      },
+      "drain": {
+        "count": 15,
+        "sha256": "3baf8b4535b31d615515810805439ed132e4fbfc52acad3b179d9d6d547da10d"
+      },
+      "groups": {
+        "count": 27222,
+        "sha256": "1f410365bb215fea1e8d683fda2b4428fd87bf9f4009ee8612a4f56dc1b8e3b0"
+      }
+    },
     "rejected": {
+      "child debug": 1,
+      "intern M1": 1,
+      "lane M6": 1,
+      "lane M8": 1,
+      "intern M12": 1,
+      "child release cursor": 1,
+      "lane readback": 3,
+      "lane debug": 1,
+      "intern growth": 1,
+      "lane rehash": 1,
+      "child event order": 1,
+      "child event reservation": 2,
+      "lane snapshot offset": 1,
+      "lane shared truncation": 1,
+      "size overflow": 1,
+      "break tail bytes": 1,
+      "child directory": 1,
+      "hole splitting": 1,
+      "recent cache": 3,
+      "ref overflow": 2,
+      "lane index range": 1,
+      "lane items": 1,
+      "child inline": 3,
+      "child handoff": 6,
+      "child length": 1,
+      "child no-op": 6,
+      "child replacement": 5,
+      "child shift": 6,
+      "child prefix": 2,
+      "child foreign": 4,
+      "child equality": 7,
+      "child shared": 1,
+      "child pointer": 3,
+      "child tag": 2,
+      "child hold": 1,
+      "child arena": 2,
+      "child drop": 2,
+      "child inline release": 1,
+      "child retry": 1,
+      "child chunk release": 8,
+      "child hash": 7,
+      "child out of range": 1,
+      "lane index": 1,
+      "lane truncation": 2,
+      "lane detach": 4,
+      "lane bounds": 1,
+      "lane snapshot key": 2,
+      "lane snapshot lifetime": 1,
+      "lane checkpoint": 1,
+      "hash flags": 5,
+      "hash rare": 5,
+      "hash mix": 5,
+      "full key": 3,
+      "monotone id": 4,
+      "exhaustion": 2,
+      "retain": 2,
+      "edge handoff": 1,
+      "release": 2,
+      "token byte": 2,
+      "exclusion side": 1,
+      "capacity": 5,
       "inline calc": 4,
       "block percent": 5,
       "fixed inline": 3,
       "block offer": 5,
       "clearance": 5,
       "inline proof": 4
-    }
+    },
+    "mutations_rejected": 67
   },
-  "passed": true
+  "rung3": {
+    "suites": [
+      {
+        "command": "cargo test --offline --locked --release -p exact-layout -- --include-ignored",
+        "passed": 112,
+        "ignored": 0,
+        "failed": 0
+      },
+      {
+        "command": "cargo test --offline --locked --release -p exact-layout-grid -- --include-ignored",
+        "passed": 65,
+        "ignored": 0,
+        "failed": 0
+      },
+      {
+        "command": "cargo test --offline --locked -p exact-layout --test publication",
+        "passed": 6,
+        "failed": 0,
+        "ignored": 0
+      }
+    ],
+    "skip_faults": {
+      "la_lists_normalize": {
+        "exit": -6,
+        "differences": [
+          "cases",
+          "hashes"
+        ]
+      },
+      "la_lists_space_eq": {
+        "exit": 0,
+        "differences": [
+          "audit"
+        ]
+      },
+      "la_lists_hash": {
+        "exit": -6,
+        "differences": [
+          "cases",
+          "hashes",
+          "children",
+          "groups",
+          "lanes",
+          "intern",
+          "drain",
+          "audit"
+        ]
+      },
+      "la_lists_hash_stream": {
+        "exit": -6,
+        "differences": [
+          "cases",
+          "hashes",
+          "children",
+          "groups",
+          "lanes",
+          "intern",
+          "drain",
+          "audit"
+        ]
+      },
+      "la_lists_offer": {
+        "exit": -6,
+        "differences": [
+          "cases",
+          "hashes",
+          "children",
+          "groups",
+          "lanes",
+          "intern",
+          "drain",
+          "audit"
+        ]
+      },
+      "la_lists_lookup": {
+        "exit": -6,
+        "differences": [
+          "cases",
+          "hashes",
+          "children",
+          "groups",
+          "lanes",
+          "intern",
+          "drain",
+          "audit"
+        ]
+      },
+      "la_lists_get": {
+        "exit": -6,
+        "differences": [
+          "cases",
+          "hashes",
+          "children",
+          "groups",
+          "lanes",
+          "intern",
+          "drain",
+          "audit"
+        ]
+      },
+      "la_lists_hold": {
+        "exit": -6,
+        "differences": [
+          "cases",
+          "hashes",
+          "children",
+          "groups",
+          "lanes",
+          "intern",
+          "drain",
+          "audit"
+        ]
+      },
+      "la_lists_release": {
+        "exit": -6,
+        "differences": [
+          "cases",
+          "hashes",
+          "children",
+          "groups",
+          "lanes",
+          "intern",
+          "drain",
+          "audit"
+        ]
+      },
+      "la_lists_lane": {
+        "exit": 0,
+        "differences": [
+          "lanes",
+          "audit"
+        ]
+      },
+      "la_lists_lane_get": {
+        "exit": 0,
+        "differences": [
+          "lanes"
+        ]
+      },
+      "la_lists_table": {
+        "exit": -6,
+        "differences": [
+          "cases",
+          "hashes",
+          "children",
+          "groups",
+          "lanes",
+          "intern",
+          "drain",
+          "audit"
+        ]
+      },
+      "la_lists_containers": {
+        "exit": -6,
+        "differences": [
+          "cases",
+          "hashes",
+          "children",
+          "groups",
+          "lanes",
+          "intern",
+          "drain",
+          "audit"
+        ]
+      },
+      "la_lists_lane_same": {
+        "exit": -6,
+        "differences": [
+          "cases",
+          "hashes",
+          "children",
+          "groups",
+          "lanes",
+          "intern",
+          "drain",
+          "audit"
+        ]
+      },
+      "la_lists_lane_empty": {
+        "exit": -6,
+        "differences": [
+          "cases",
+          "hashes",
+          "children",
+          "groups",
+          "lanes",
+          "intern",
+          "drain",
+          "audit"
+        ]
+      },
+      "la_lists_lane_debug": {
+        "exit": -6,
+        "differences": [
+          "cases",
+          "hashes",
+          "children",
+          "groups",
+          "lanes",
+          "intern",
+          "drain",
+          "audit"
+        ]
+      },
+      "la_lists_snapshot": {
+        "exit": -6,
+        "differences": [
+          "cases",
+          "hashes",
+          "children",
+          "groups",
+          "lanes",
+          "intern",
+          "drain",
+          "audit"
+        ]
+      },
+      "la_lists_checkpoint": {
+        "exit": -6,
+        "differences": [
+          "cases",
+          "hashes",
+          "children",
+          "groups",
+          "lanes",
+          "intern",
+          "drain",
+          "audit"
+        ]
+      },
+      "la_lists_saved_item": {
+        "exit": -6,
+        "differences": [
+          "cases",
+          "hashes",
+          "children",
+          "groups",
+          "lanes",
+          "intern",
+          "drain",
+          "audit"
+        ]
+      },
+      "la_lists_reuse_identity": {
+        "exit": -6,
+        "differences": [
+          "cases",
+          "hashes",
+          "children",
+          "groups",
+          "lanes",
+          "intern",
+          "drain",
+          "audit"
+        ]
+      },
+      "la_lists_child_call": {
+        "exit": -6,
+        "differences": [
+          "cases",
+          "hashes",
+          "children",
+          "groups",
+          "lanes",
+          "intern",
+          "drain",
+          "audit"
+        ]
+      },
+      "la_lists_children_view": {
+        "exit": -6,
+        "differences": [
+          "cases",
+          "hashes",
+          "children",
+          "groups",
+          "lanes",
+          "intern",
+          "drain",
+          "audit"
+        ]
+      },
+      "la_lists_children_same": {
+        "exit": 0,
+        "differences": [
+          "children",
+          "audit"
+        ]
+      },
+      "la_lists_chunk_same": {
+        "exit": 0,
+        "differences": [
+          "children",
+          "audit"
+        ]
+      },
+      "la_lists_chunk": {
+        "exit": -6,
+        "differences": [
+          "cases",
+          "hashes",
+          "children",
+          "lanes",
+          "drain"
+        ]
+      },
+      "la_lists_from_vec": {
+        "exit": 0,
+        "differences": [
+          "groups",
+          "audit"
+        ]
+      },
+      "la_lists_child_debug": {
+        "exit": -6,
+        "differences": [
+          "cases",
+          "hashes",
+          "children",
+          "groups",
+          "lanes",
+          "intern",
+          "drain",
+          "audit"
+        ]
+      }
+    },
+    "audit": {
+      "sha256": "f4ed9f9303505c64e34e0035e1a79d7e739d15f9fb4dc67de56102525d02372e",
+      "bytes": 60214
+    },
+    "scope": "space.rs, lanes.rs, child_list.rs",
+    "commands": [
+      "rustc --edition=2024 --crate-type=rlib --crate-name=lists_k -Copt-level=3 instrumented.rs -Lnative=. -lstatic=lists",
+      "cargo tree --offline --locked -p exact-layout-grid",
+      "relink oracle/make.rs --cfg lists_adapter against adapted exact-layout, compare eight streams, rerun with LISTS_SKIP for each binding"
+    ]
+  }
 }

@@ -1,6 +1,7 @@
 {
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
   "host": "Darwin 27.2.0 arm64",
   "crate": "exact-game-music",
   "command": "bash check.sh",
@@ -13,16 +14,16 @@
         "node oracle/wasm.mjs"
       ],
       "native64": {
-        "approved": 419,
-        "residual": 77,
-        "total": 496,
-        "functions": 80
+        "approved": 427,
+        "residual": 78,
+        "total": 505,
+        "functions": 83
       },
-      "wasm_checks": 14,
+      "wasm_checks": 15,
       "wasm_lean": {
-        "approved": 455,
-        "total": 536,
-        "residual": 81
+        "approved": 460,
+        "total": 542,
+        "residual": 82
       },
       "wasm_scope": "Bounded codec, queue and session. Dynamic arena ownership is native only."
     },
@@ -32,27 +33,48 @@
         "python3 oracle/replay.py",
         "laser test --target=native64",
         "python3 oracle/mutate.py",
-        "rustc -O oracle/main.rs && oracle"
+        "rustc -O oracle/main.rs && oracle",
+        "laser test boundaries.lsrk --target=native64",
+        "python3 oracle/audit_mutations.py",
+        "bash oracle/turn.sh music",
+        "bash oracle/generated.sh"
       ],
       "harvest_checks": 5,
-      "three_arm_tests": 15,
-      "runtime_mutations_rejected": 10,
+      "three_arm_tests": 17,
+      "runtime_mutations_rejected": 12,
       "native_comparisons": [
         "100000 tick intervals matched",
         "24 full tracks, 1200 header probes and 7 invalid metadata inputs matched",
         "5120 queue operations matched",
         "2400 scheduler ticks and mixes matched"
+      ],
+      "additional_boundary_tests": 20,
+      "total_three_arm_tests_excluding_controls": 37,
+      "audit_mutations_rejected": 5,
+      "total_mutations_rejected": 17,
+      "libm": "libm v0.2.16",
+      "trig": [
+        "sinf, 1000014 exact libm matches, 59 platform differences, max 1 ULP",
+        "cosf, 1000014 exact libm matches, 105 platform differences, max 1 ULP"
+      ],
+      "generated": [
+        "parse_exm1_header 1000000 inputs, 229490 successes, 770510 refusals",
+        "decode_exm1_block 1000000 inputs, 511822 successes, 488178 refusals"
       ]
     },
     "3": {
       "commands": [
         "bash oracle/integrate.sh",
-        "cargo test --release --offline --locked -p exact-game-music -p exact-game-audio-player --features music"
+        "cargo test --release --offline --locked -p exact-game-music -p exact-game-audio-player --features music",
+        "cargo test --release --locked --offline -p exact-game-music --test port_refusals",
+        "PORT_SKIP_K=1 clock_fault_order (expected failure)"
       ],
-      "passed": 30,
+      "passed": 36,
       "music": 4,
       "audio_player": 26,
-      "adapter": "oracle/adapter/lib.rs"
+      "supplementary_refusals": 6,
+      "adapter": "oracle/adapter/lib.rs",
+      "bypass_rejected": "game_music_checked_tick"
     }
   }
 }

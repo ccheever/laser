@@ -1,0 +1,84 @@
+{
+  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "Linux-6.8.0-100-generic-x86_64-with-glibc2.39",
+  "compiler_sha256": "9c2fd900f34e853cbd10a4bc7624514f1f39c4cfedaceb7aae3e16cc1631a66f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "k_sha256": "5ea397c7a280dc005e3507a259d66247b35ff540ce1b6ea6d422b89a6803f15a",
+  "rung1": {
+    "command": "bash join.sh; laser verify --lean --target=TARGET --json; laser build --lean --release (native static library and wasm32)",
+    "native64": {
+      "approved": 1023,
+      "residual": 587
+    },
+    "wasm32": {
+      "approved": 1023,
+      "residual": 587
+    }
+  },
+  "rung2": {
+    "command": "cargo build --offline --locked -p exact-game-camera -p exact-game-render-core; python3 oracle/record.py; cmp; laser test; node oracle/wasm.mjs; python3 oracle/faults.py",
+    "safe_rect": 142,
+    "rig_calls": 683,
+    "tests": 23,
+    "builds": [
+      "Native -O3",
+      "ASan/UBSan",
+      "Pilot"
+    ],
+    "wasm_rows": 825,
+    "mutants_refused": 15,
+    "faults": [
+      "state",
+      "refusal",
+      "reply",
+      "configuration",
+      "collection",
+      "projection",
+      "script",
+      "inset",
+      "zero",
+      "lead",
+      "sweep",
+      "fit",
+      "noise",
+      "blend",
+      "director"
+    ],
+    "examples": "cargo run --offline --locked -p exact-game-camera --example camera_digest; native printer cmp; wasm camera_digest()",
+    "digest": "0x3855fe3868e4e617",
+    "native_and_wasm_prefixes": 13,
+    "three_arm_prefixes": 3,
+    "observer": "python3 oracle/observe.py; cmp traces.json",
+    "observed_cases": 139,
+    "trace_bytes": 23680612
+  },
+  "rung3": {
+    "command": "bash oracle/integrate.sh; cargo test --offline --locked --no-fail-fast -p exact-game-PACKAGE",
+    "camera": 147,
+    "session": 261,
+    "typed_command": "rustc --test --cfg exact_camera_delivery_refusals; run refusal::tests:: frame::tests::",
+    "generated_command": "rustc -O oracle/generated.rs with the pinned camera and adapter rlibs",
+    "safe_rect_inputs": 1262144,
+    "safe_rect_refusals": 147424,
+    "look_rotation_inputs": 1262144,
+    "look_rotation_refusals": 19921,
+    "exact_panic_messages": 108,
+    "typed": 2,
+    "skip_entrypoints": [
+      "cam_call",
+      "step-1",
+      "step-2",
+      "step-3",
+      "step-4",
+      "step-5",
+      "step-6",
+      "step-7",
+      "cam_collect",
+      "cam_pose",
+      "cam_rect",
+      "cam_refusal"
+    ],
+    "skips_refused": 12
+  }
+}

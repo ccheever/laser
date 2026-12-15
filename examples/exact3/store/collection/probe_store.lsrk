@@ -1,0 +1,138 @@
+// A delete contributes only to the delete count. A field put also
+// contributes to puts and both byte totals.
+@export_abi
+pub fn col_probe_given(edit counts: Slice[u64],key: Slice[u8],put: bool,size: u64) -> bool:
+	if counts.len<5: return false
+	if put:
+		if counts[0]==18446744073709551615 or as_u64(key.len)>18446744073709551615-counts[1]: return false
+		if size>18446744073709551615-counts[2]: return false
+		if key.len>=7 and key[0]==67 and key[1]==1 and key[6]==6 and counts[4]==18446744073709551615: return false
+		counts[0]=counts[0]+1
+		counts[1]=counts[1]+as_u64(key.len)
+		counts[2]=counts[2]+size
+		if key.len>=7 and key[0]==67 and key[1]==1 and key[6]==6: counts[4]=counts[4]+1
+	else:
+		if counts[3]==18446744073709551615: return false
+		counts[3]=counts[3]+1
+	return true
+
+@export_abi
+pub fn col_probe_ask(edit asked: Slice[u64],gets,ranges,keys: u64) -> bool:
+	if asked.len<3: return false
+	if gets>18446744073709551615-asked[0] or ranges>18446744073709551615-asked[1] or keys>18446744073709551615-asked[2]: return false
+	asked[0]=asked[0]+gets
+	asked[1]=asked[1]+ranges
+	asked[2]=asked[2]+keys
+	return true
+
+// Slots retain the request size, retries, event count and result.
+// Commands 1 serve, 2 offer, 3 pending, 4 return. Completion codes
+// 0 ok, 1 busy, 2 other failure. A failed preparation is never retried.
+@export_abi
+pub fn col_probe_begin(edit h: Slice[u64],trace: bool) -> bool:
+	if h.len<7: return false
+	for i in 0..<7: h[i]=0
+	h[1]=4
+	h[6]=as_u64(trace)
+	return true
+
+@export_abi
+pub fn col_probe_entry(edit h: Slice[u64],key,value: u64) -> bool:
+	if h.len<7 or h[0]!=0 or key>4294967295 or value>4294967295: return false
+	let size=key+value+8
+	if h[1]>18446744073709551615-size or h[2]>=4294967295: return false
+	h[1]+=size
+	h[2]+=1
+	return true
+
+@export_abi
+pub fn col_probe_offer(edit h: Slice[u64],completion: u32) -> u32:
+	if h.len<7 or h[0]>=4: return 0
+	let step=h[0]
+	h[0]=4
+	if step==0:
+		h[0]=1
+	else if step==2:
+		h[4]+=h[6]
+		if completion==1 and h[3]<65536:
+			h[3]+=1
+			h[0]=3
+	else if completion==0:
+		h[0]=2
+	if h[0]==4: h[5]=as_u64(completion)
+	return as_u32(h[0])
+
+// Reconcile a native gate with the results of jump, held and
+// maintenance requests. 1 jump, 2 held, 3 maintain, 4 busy, 5 done.
+@export_abi
+pub fn col_probe_serve(step: u32,bytes,entries: u64,reply: bool) -> u32:
+	let small=bytes<=65536 and entries<=32
+	if step==0:
+		if small: return 1
+		return 2
+	if step==1:
+		if reply: return 5
+		return 3
+	if step==2:
+		if reply: return 3
+		return 5
+	if step==3:
+		if small: return 5
+		if reply: return 2
+		return 6
+	if step==6:
+		if reply: return 4
+		return 2
+	return 0
+
+@export_abi
+pub fn col_probe_pending(step: u32,reply: bool) -> u32:
+	if step==0: return 1
+	if step==1:
+		if reply: return 2
+		return 3
+	if reply: return 1
+	return 4
+
+// Measurement bit and typed slots for commit and maintenance.
+// 0 refuses misuse, 1 advances, 2 takes an event, 3 begins recording.
+@export_abi
+pub fn col_probe_meter(edit state: Slice[u32],event: u32,success: bool) -> u32:
+	if state.len<3: return 0
+	if event==0:
+		if state[0]!=0: return 0
+		state[0]=1
+	else if event==1:
+		if state[1]!=0: return 0
+		if state[0]!=0: return 3
+	else if event==2:
+		if success: state[1]=state[0]
+	else if event==3:
+		state[0]=0
+		if state[1]!=0:
+			state[1]=0
+			return 2
+	else if event==4:
+		state[2]=1
+	else if event==5:
+		if state[2]!=0:
+			state[2]=0
+			return 2
+	else:
+		return 0
+	return 1
+
+@export_abi
+pub fn col_probe_close(panicking,success: bool) -> bool:
+	return success or panicking
+
+// Shared workload count_io selects these ten counters. The other
+// fields of the first sample are preserved across the fold.
+@export_abi
+pub fn col_probe_io(edit total: Slice[u64],sample: Slice[u64],commit,offer: bool) -> bool:
+	if total.len<10 or sample.len<10: return false
+	if offer and not commit: return true
+	for i in 0..<10:
+		if sample[i]>18446744073709551615-total[i]: return false
+	for i in 0..<10: total[i]+=sample[i]
+	return true

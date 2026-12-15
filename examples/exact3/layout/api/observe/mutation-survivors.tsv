@@ -1,0 +1,5 @@
+file	line	was	became	reason
+unfinished.lsrk	10	32	33	Commit bit is necessarily zero after the first return.
+index.lsrk	159	>	>=	When end equals len the cursor already contains len. Assigning len again has no effect.
+state.lsrk	68	<	<=	The enclosing a!=b branch rules out equality before the comparison.
+state.lsrk	69	<	<=	Heap sifting compares different slots in a permutation of unique row offsets. The same offset cannot be on both sides.

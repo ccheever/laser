@@ -1,0 +1,8 @@
+file	line	was	became	reason
+math.lsrk	64	>	>=	At at == dst.len a zero width already refuses. Every positive width exceeds dst.len - at == 0 on the next line. Both paths return GC_POSE_DATA_NONE before the first write.
+math.lsrk	179	<=	<	Equality is impossible. Near 1 + 1e-5 every f32 square differs from 1 by an integer multiple of 2^-23. Subtraction is exact here. The f32 band 0x3727c5ac lies strictly between 83 and 84 such steps.
+math.lsrk	283	gc_pose_math_keeps_root(p:)	false	Skipping this fast path composes with identity. Its guard guarantees finite translation and scale and a unit-band quaternion with no negative zeros. The unit test returns that quaternion unchanged. Multiplication by identity preserves those bits and scale. The final addition of the zero translation normalizes both signs of translation zero in both paths.
+data.lsrk	55	<	<=	The only different branch is at 40 available bytes. 40 & 0xfffffffc equals 40, identical to the full-length return.
+data.lsrk	55	40	41	For unsigned lengths available < 41 adds exactly 40 to the short branch. Its aligned length is 40, identical to the full-length return.
+math.lsrk	179	>=	>	Below one a square near 1 - 1e-5 differs from one by an integer multiple of 2^-24, with exact subtraction. The negative f32 band is strictly between -168 and -167 such steps, so equality cannot hold.
+math.lsrk	194	k==zero	true	The only nonzero k values cache 1 / sqrt(square) for 16 consecutive f32 inputs starting at 0x3f7ffff8. gc_pose_math_edges compares all 16 against the same rounded operations. Recomputing a cache hit returns identical bits. The zero case is unchanged.

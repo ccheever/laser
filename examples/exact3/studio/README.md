@@ -1,0 +1,131 @@
+# Exact Studio
+
+The board follows Exact3 LLP 1172.020 E2. See coverage.csv for the evidence reached so far.
+
+| Rust public item | K counterpart | State and lifetime |
+|---|---|---|
+| api (exact_studio_api) | vendor/studio/api, st_op and st_said schema | Clients lend typed operations and receive owned results. |
+| Copy | Studio copy slot, studio_worker | Host holds the opaque trait object until K asks for Close or transfers it to the live slot. |
+| Hosts | studio_call carrier and launch requests | Caller supplies opaque launcher callbacks. K chooses when to invoke each one. |
+| Board | studio_new and private board storage | One board owns declaration order, scenarios, previews, bounds, revision, failures, generations, launch ids and pending workers. |
+| Board::new | studio_new | Request a revision before publishing an empty board or returning the failure with its fix. App and scratch paths are opaque host handles. |
+| Studio for Board, Studio::call | studio_call | One operation at a time. K chooses declaration, selection, input, edit, tick, read and deselection effects and publishes ordered results. |
+| Drop for Board, Drop::drop | studio_call shutdown | Close live slots, drain refreshes, then remove scratch. A worker owns its copy until it closes or transfers it. |
+
+K directs replay, matching work in release order against the first answering
+fixture, and preview reads. The host executes requests for files, Contract
+edits, launcher and copy calls, threads and channel operations. Stale work
+releases its credit even when K discards its result. The current revision
+and the entry generation both matter for publication. Storage is private
+to the board and each worker. A trap invalidates the unpublished operation.
+
+## Call protocol
+
+A host keeps the two mutable loans private. It starts a fresh board with
+studio_size(0) words and studio_new. Word zero of either block names the
+outstanding request. A terminal result accepts the next operation. The
+remaining inputs are completions of the last request. The host may neither
+invent a completion nor replay it. There is one producer per worker. A
+transport trap loses the unpublished call and its exact charge. Stop and
+release the backing resources on that path.
+
+The board reserves permanent slot indices in declaration order. Within a
+slot it alone writes the generation, active refresh, liveness, preview
+presence, refusal identity and edit disposition. The physical loan grows
+only on request 107, preserving its prefix. A worker receives a copy of
+the scenario and the immutable slot index. It owns any launched copy
+until it requests Close or transfers the copy to the board. Caller-owned
+inputs and the names in carriers are UTF-8 Rust strings. The private
+revision parser accepts only the sixteen lowercase hex digits that the
+session digest can produce. A different cache key remains visible and stale.
+
+| Board reply | Action performed by the carrier |
+|---|---|
+| 0–3 | Publish Board, Edited, Ticked or shutdown completion |
+| 10 | Project the indexed card using the mask K returned |
+| 11–14 | Lend names, query launcher, install one scenario or lend the named target |
+| 15–19 | Close, launch, interact, append a live name or install preview and copy |
+| 20–24 | Enter Contract, send a token, accept or refuse publication, read the resulting revision |
+| 25–29 | Close a refusal, preview, close on read failure, publish, append the applied value |
+| 30–34 | Poll, spawn, drain, wait or drain after waiting |
+| 35–39 | Store preview or failure, close, wait during shutdown or remove the scratch tree |
+| 40–42 | Apply the stale test fault, discard stale work or append the finished name |
+| 101–106 | Return Unknown, Declared, NoHost, LiveBound, the worker refusal or Edit |
+| 107 | Grow to the requested word count and retry before a visible effect |
+
+Worker modes cover launch, refresh, input and borrowed preview. The
+worker requests launch, Open, Requests, a fixture comparison, a response
+or network failure, input, About, Url and individual observations. It
+asks explicitly for close and for publication of observations. A failed
+input preserves the live copy. A failed replay closes the acquired copy.
+A refused edit can leave hosts changed if the external transaction itself
+fails. The board publishes a new revision only after the final read.
+
+## External boundary
+
+Rust supplies storage for K's numbered slots and borrows. It holds the
+foreign API values including immutable descriptors, Made, the original
+revision string, errors, capability values, boxed Host and Arc callbacks.
+It converts these values and Debug fields, allocates the public return
+objects, executes the requested filesystem, channel, thread and timer
+operations and supplies the external Contract transaction. The native
+ABI binds each operation at run time. No original Studio implementation
+is linked into the replacement library. The root Rust workspace is a
+reference. Only a scratch copy gets an adapter.
+
+## Reproduction
+
+Supply LASER, LASER_LEAN_CHECK, K_PIN, EXACT3_PIN, LASER_CACHE_DIR,
+CARGO_TARGET_DIR, RUST_TREE and the Rust toolchain from the port
+environment. A local lane environment also identifies its Rust tree.
+Use the locked, prepopulated Cargo registry, Clang, a Wasm linker,
+Python 3.9+, Node, Bun and a local Chrome or Chromium on CHROME.
+The web and server tests use loopback. The test wrapper redirects the
+two hard-coded temporary path prefixes and isolates the lease directory.
+Its test modules are loaded directly from the reference copy.
+
+* `./check.sh build` assembles the native library with Lean without
+  loading any Rust sources.
+* `./check.sh replay` checks committed cases with the native runner.
+  Run `kmutate FILE.lsrk --root . --run './check.sh replay'` from here.
+* `./check.sh` refreshes evidence under `$CARGO_TARGET_DIR/studio`.
+  Leave that directory private to one run. The checked-in evidence and
+  timing files are snapshots.
+* `./check.sh bench` compares two already-live copies and a refused third
+  selection. It verifies each response, alternates order after warmup and
+  runs a second Rust control each round. Times include the boundary.
+
+## Scope and test data
+
+The six implementation files contain 572 physical lines. The handwritten
+Rust carrier is 800 lines including build.rs. Other harness code comprises
+697 Rust lines, 475 Python lines, 44 JavaScript lines, eight shell lines
+and 266 K lines of helpers and private tests. These counts exclude
+generated bindings, vector data and unchanged vendor files. The two
+host interfaces use many different Rust variants. Their conversions make
+the carrier larger than the original source. The replacement keeps the
+entire original library out of the linked implementation.
+
+The script oracle stores public answers and effects in oracle/answers.txt.
+The original board tests produced oracle/board-cases.tsv. Tick and Read
+are observations of a particular schedule. The remaining rows must match
+both builds byte for byte. The two packed suites cases.lsrk and
+integrated.lsrk retain distinct private K transitions from those
+comparisons. The runner checks fresh integration traces in addition to
+the saved ones. The canvas vectors exercise four predicates over the
+actual static-web fixtures and observations. Those seven tests contain
+no Studio calls. Their coverage is separate from integration of Board.
+
+Use one writer per target directory. For Chrome, set CHROME to a local
+executable or expose chrome-headless-shell on PATH. The runner also
+looks for installed Playwright headless shells. A short target path
+leaves room for the session's temporary Unix socket suffix.
+
+## Evidence at this pin
+
+The library and board tests reached rung 3. The canvas row is rung 2.
+The [study](research.md) describes the earlier socket and browser
+failures, separate reruns, mutation sampling and timing limitations.
+The [evidence snapshot](evidence.json) combines those runs. On the
+corrected socket path, the adapter passed all nine original board
+tests together. All five dependent server tests passed.

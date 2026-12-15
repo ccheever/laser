@@ -1,0 +1,53 @@
+// Slots are word offsets into node-sorted 32-word rows. The zero row
+// means no relation. Pool offsets 0 and 1 mean absent and non-string.
+const CE_NATIVE_STEP: u32=32
+
+fn ce_native_slot(r: Slice[u32], i: u32) -> bool:
+	return i<r.len and i%CE_NATIVE_STEP==0
+
+fn ce_native_valid(pool: Slice[u8], h: u32) -> bool:
+	if h<2: return true
+	if h>pool.len or pool.len-h<4: return false
+	let n=pool.read_u32_le(h)
+	let rest=pool.tail(h+4)
+	if n>rest.len: return false
+	return sc_utf8(rest.take(n))
+
+fn ce_native_full(pool: Slice[u8], h: u32) -> bool:
+	return h>=2 and pool.read_u32_le(h)!=0
+
+fn ce_native_word(pool: Slice[u8], h: u32, s: Slice[u8]) -> bool:
+	if h<2 or h>pool.len or pool.len-h<4: return false
+	if pool.read_u32_le(h)!=s.len or s.len>pool.len-h-4: return false
+	for k in 0..<s.len:
+		if pool[h+4+k]!=s[k]: return false
+	return true
+
+fn ce_native_ci(pool: Slice[u8], h: u32, s: Slice[u8]) -> bool:
+	if h<2: return false
+	return sc_ci(a:pool.tail(h+4).take(pool.read_u32_le(h)),b:s)
+
+fn ce_native_same(pool: Slice[u8], a,b: u32) -> bool:
+	if b<2 or a<2: return false
+	return ce_native_word(pool:,h:a,s:pool.tail(b+4).take(pool.read_u32_le(b)))
+
+fn ce_native_validate(r,e: Slice[u32]) -> bool:
+	return ce_native_validate_rows(r:,e:,navigation:false)
+
+fn ce_native_validate_rows(r,e: Slice[u32],navigation: bool) -> bool:
+	if r.len<32 or r.len%32!=0: return false
+	for j in 0..<32:
+		if r[j]!=0: return false
+	for j in 0..<e.len:
+		if (not navigation and e[j]==0) or not ce_native_slot(r:,i:e[j]): return false
+	let count=r.len/32
+	for k in 1..<count:
+		let i=k*32
+		if k>1 and r[i]<=r[i-32]: return false
+		if not ce_native_slot(r:,i:r[i+1]): return false
+		let start=r[i+5]
+		if start>e.len or r[i+6]>e.len-start: return false
+	return true
+
+fn ce_native_error(tag,detail: u32) -> u64:
+	return (as_u64(detail)<<32)|as_u64(tag)

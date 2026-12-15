@@ -1,0 +1,165 @@
+// The caller already has a JSON value, so the input carries typed
+// nodes. K writes its own JSON representation for mismatch diagnostics.
+fn pa_after(s: Slice[u8], i: u32) -> u32:
+	return i+s.read_u32_le(i+1)
+
+fn pa_quote(s: Slice[u8], edit d: Slice[u8], p: u32) -> u32:
+	if p>d.len: return PA_FULL
+	let n=base_quote(s:, edit dst: d.tail_mut(p))
+	if n<0: return PA_FULL
+	return p+as_u32(n)
+
+fn pa_json_leaf(s: Slice[u8], i: u32, edit d: Slice[u8], p: u32) -> u32:
+	if p>d.len: return PA_FULL
+	let k=s[i]
+	let at=i+5
+	if k==1:
+		if s[at]!=0: return pa_add(edit d:, p:, s: b"true")
+		return pa_add(edit d:, p:, s: b"false")
+	if k==2: return pa_quote(s: s.tail(at).take(pa_after(s:, i:)-at), edit d:, p:)
+	if k==3: return pa_add(edit d:, p:, s: b"null")
+	let v=s.read_u64_le(at)
+	var n: i64=0
+	if k==0:
+		n=base_display(bits: v, single: false, json: true, edit dst: d.tail_mut(p))
+	else:
+		n=base_digits(bits: v, is_signed: k==8, edit dst: d.tail_mut(p))
+	if n<0: return PA_FULL
+	return p+as_u32(n)
+
+fn pa_json_display(s: Slice[u8], start: u32, edit d: Slice[u8], pos: u32, edit w: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	var i=start
+	var p=pos
+	var top: u32=0
+	var first=true
+	while true:
+		if top>0:
+			let parent=w[top-1]
+			let obj=s[parent]==6
+			if i==pa_after(s:, i: parent):
+				top-=1
+				p=pa_byte(edit d:, p:, v: 93+32*pa_flag(obj))
+				if top==0: return p
+				first=false
+				continue
+			if not first: p=pa_byte(edit d:, p:, v: 44)
+			if obj:
+				let name=pa_item(s:, pos: i, id: 0)
+				p=pa_quote(s: s.tail(name.offset).take(name.len), edit d:, p:)
+				p=pa_byte(edit d:, p:, v: 58)
+				i=name.offset+name.len
+		if s[i]==5 or s[i]==6:
+			if top>=w.len: return PA_FULL
+			w[top]=i
+			top+=1
+			first=true
+			p=pa_byte(edit d:, p:, v: 91+32*pa_flag(s[i]==6))
+			i+=5
+		else:
+			p=pa_json_leaf(s:, i:, edit d:, p:)
+			if top==0: return p
+			i=pa_after(s:, i:)
+			first=false
+	return p
+
+fn pa_lookup(s: Slice[u8], obj: u32, key: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var i=obj+5
+	let end=pa_after(s:, i: obj)
+	while i<end:
+		let name=pa_item(s:, pos: i, id: 0)
+		i=name.offset+name.len
+		if pa_eq(a: key, b: s.tail(name.offset).take(name.len)): return i
+		i=pa_after(s:, i:)
+	return PA_FULL
+
+fn pa_separator(edit d: Slice[u8], p: u32) -> u32:
+	if p==0: return 0
+	return pa_add(edit d:, p:, s: b": ")
+
+fn pa_extra(s: Slice[u8], obj, ty: u32, edit d: Slice[u8], pos: u32) -> u32:
+	facets no_gc, fuel
+	var i=obj+5
+	let end=pa_after(s:, i: obj)
+	while i<end:
+		let name=pa_item(s:, pos: i, id: 0)
+		let key=s.tail(name.offset).take(name.len)
+		if pa_lookup(s:, obj: ty, key:)==PA_FULL:
+			var p=pa_separator(edit d:, p: pos)
+			p=pa_add(edit d:, p:, s: b"no field `")
+			p=pa_add(edit d:, p:, s: key)
+			return pa_byte(edit d:, p:, v: 96)
+		i=pa_after(s:, i: name.offset+name.len)
+	return 0
+
+const PA_DESCRIBE: Slice[u8]=b"a finite number|true or false|a string|null|a value or null|a list|an object"
+
+// Stack entries hold the parent shape, value, child cursor, position
+// and path length. A successful child restores its parent's path.
+@export_abi
+pub fn pa_check(op: u32, s: Slice[u8], edit d: Slice[u8], edit w: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let path=pa_item(s:, pos: 0, id: 0)
+	var ty=path.offset+path.len
+	var obj=pa_after(s:, i: ty)
+	var top: u32=0
+	var p=pa_add(edit d:, p: 0, s: s.tail(path.offset).take(path.len))
+	while true:
+		if p==PA_FULL: return p
+		let k=s[ty]
+		let v=s[obj]
+		if k==4 and v!=3:
+			ty+=5
+			continue
+		if k==v and (k==5 or k==6):
+			if k==6:
+				let extra=pa_extra(s:, obj:, ty:, edit d:, pos: p)
+				if extra!=0: return extra
+			if w.len-top<5: return PA_FULL
+			w[top]=ty
+			w[top+1]=obj
+			w[top+2]=obj+5
+			if k==6: w[top+2]=ty+5
+			w[top+3]=0
+			w[top+4]=p
+			top+=5
+		else:
+			if k!=v and not (k==0 and v>=7) and not (k==4 and v==3):
+				let span=pa_cut(s: PA_DESCRIBE, id: as_u32(k), sep: 124)
+				p=pa_separator(edit d:, p:)
+				p=pa_add(edit d:, p:, s: PA_DESCRIBE.tail(span.offset).take(span.len))
+				p=pa_add(edit d:, p:, s: b", not ")
+				return pa_json_display(s:, start: obj, edit d:, pos: p, edit w:)
+		while top>0:
+			let base=top-5
+			let t=w[base]
+			let o=w[base+1]
+			let i=w[base+2]
+			p=w[base+4]
+			if s[t]==5:
+				if i==pa_after(s:, i: o):
+					top=base
+					continue
+				p=pa_byte(edit d:, p:, v: 91)
+				p=pa_decimal(edit d:, p:, v: as_u64(w[base+3]))
+				p=pa_byte(edit d:, p:, v: 93)
+				w[base+3]=w[base+3]+1
+				w[base+2]=pa_after(s:, i:)
+				ty=t+5
+				obj=i
+				break
+			if i==pa_after(s:, i: t):
+				top=base
+				continue
+			let name=pa_item(s:, pos: i, id: 0)
+			let key=s.tail(name.offset).take(name.len)
+			if p!=0: p=pa_byte(edit d:, p:, v: 46)
+			p=pa_add(edit d:, p:, s: key)
+			obj=pa_lookup(s:, obj: o, key:)
+			if obj==PA_FULL: return pa_add(edit d:, p:, s: b": missing")
+			ty=name.offset+name.len
+			w[base+2]=pa_after(s:, i: ty)
+			break
+		if top==0: return 0
+	return 0

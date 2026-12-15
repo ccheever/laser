@@ -5,7 +5,7 @@ pub fn test_dash_cursor() -> bool:
 	if dash_next(edit m:,edit pos:,end: 1,around: false): return false
 	if pos!=1 or m.error!=0 or m.work!=1: return false
 	if dash_next(edit m:,edit pos:,end: 1,around: true): return false
-	return pos==0 and m.error==1 and m.left==0 and m.work==1
+	return pos==0 and m.error==DASH_EXHAUSTED and m.left==0 and m.work==1
 
 pub fn test_dash_last_transition() -> bool:
 	var m=dash_meter(0)
@@ -13,9 +13,325 @@ pub fn test_dash_last_transition() -> bool:
 	m.remaining=1
 	if not dash_transition(edit m:): return false
 	if dash_transition(edit m:): return false
-	return m.remaining==0 and m.error==2
+	return m.remaining==0 and m.error==DASH_TRANSITIONS
 
 pub fn test_dash_short_storage() -> bool:
 	var m=dash_meter(4)
 	if dash_pay(edit m:,n: 5): return false
-	return m.left==4 and m.work==0 and m.error==1
+	return m.left==4 and m.work==0 and m.error==DASH_EXHAUSTED
+
+pub fn test_dash_reply_bound() -> bool:
+	return dash_reply_fits(2147483645) and not dash_reply_fits(2147483646) and not dash_reply_fits(0xffffffff)
+
+pub fn test_dash_empty_piece() -> bool:
+	var m=dash_meter(0)
+	var w=dash_walk(dash_empty(first: 0,start: 0))
+	if dash_piece(edit w:,index: 0,end: 0,edit m:): return false
+	return m.error==DASH_NO_PIECE and m.work==0
+
+pub fn test_dash_clamp_edges() -> bool:
+	let max=f32_from_bits(0x7f7fffff)
+	let large=f64_from_bits(0x7fefffffffffffff)
+	return dash_single(large)==max and dash_single(-large)== -max
+
+pub fn test_dash_storage_error() -> bool:
+	facets no_gc, fuel
+	var gaps: Arena[u32]=arena_new(1)
+	var src: FixedArray[u64,1]=fixed_new()
+	var total: u32=42
+	return dash_accept(src: src.as_slice(),edit gaps:,edit total:)==3 and gaps.len==0 and total==42
+
+pub fn test_dash_flat_equality() -> bool:
+	let p=gp_P(x: gp_zero,y: gp_zero)
+	let q=gp_P(x: gp_half,y: gp_zero)
+	let a=DashPiece(kind: 3,a: p,b: q,c: p,d: p)
+	let b=DashPiece(kind: 3,a: p,b: p,c: q,d: p)
+	return not dash_curvy(p: a,tol: gp_half) and not dash_curvy(p: b,tol: gp_half)
+
+pub fn test_dash_empty_segment() -> bool:
+	facets no_gc, fuel
+	var pieces: Arena[DashPiece]=arena_new(0)
+	var chords: Arena[DashChord]=arena_new(0)
+	var pts: Arena[gp_P]=arena_new(0)
+	var m=dash_meter(0)
+	let c=dash_empty(first: 0,start: 0)
+	var w=dash_walk(c)
+	let frame=DashFrame(t: cp_transform(canvas_identity()),shift: gp_D(x: 0.0,y: 0.0),caps: false)
+	return dash_segment(pieces:,chords:,c:,edit w:,from: gp_one,to: gp_zero,frame:,edit pts:,edit m:) and m.work==0
+
+pub fn test_dash_seam_credit() -> bool:
+	facets no_gc, fuel
+	var gaps: Arena[u32]=arena_new(0)
+	if not gaps.push(f32_to_bits(gp_one)): return false
+	if not gaps.push(f32_to_bits(gp_one)): return false
+	let phase=DashPhase(index: 0,left: gp_one,offset: gp_zero)
+	var m=dash_meter(0)
+	if dash_seam(gaps:,period: gp_two,length: gp_one,start: phase,edit m:): return false
+	return m.error==DASH_EXHAUSTED and m.work==0
+
+pub fn test_dash_short_flag() -> bool:
+	facets no_gc, fuel
+	let frame=DashFrame(t: cp_transform(canvas_identity()),shift: gp_D(x: 0.0,y: 0.0),caps: true)
+	var pts: Arena[gp_P]=arena_new(0)
+	var result: Arena[u64]=arena_new(8)
+	if not pts.push(gp_P(x: gp_one,y: gp_two)): return false
+	if dash_keep(edit pts:,frame:,edit result:): return false
+	return result.len==1 and result.at(0)==1
+
+pub fn test_dash_last_paid_piece() -> bool:
+	facets no_gc, fuel
+	let a=gp_P(x: gp_zero,y: gp_zero)
+	let b=gp_P(x: gp_one,y: gp_zero)
+	var pieces: Arena[DashPiece]=arena_new(0)
+	var chords: Arena[DashChord]=arena_new(0)
+	var paths: Arena[DashMeasured]=arena_new(0)
+	var m=dash_meter(8)
+	var c=dash_empty(first: 0,start: 0)
+	if not dash_push(edit pieces:,edit chords:,edit c:,p: dash_line(a:,b:),kept: a,tol: gp_half,edit m:): return false
+	if dash_finish(edit paths:,c:,edit m:): return false
+	if m.error!=DASH_EXHAUSTED or paths.len!=0: return false
+	var corner=dash_empty(first: pieces.len,start: chords.len)
+	var empty=dash_meter(0)
+	if dash_corner(edit pieces:,edit chords:,path: c,edit c: corner,edit m: empty): return false
+	return empty.error==DASH_EXHAUSTED and corner.past==corner.first
+
+pub fn test_dash_segment_capacity() -> bool:
+	facets no_gc, fuel
+	let a=gp_P(x: gp_zero,y: gp_zero)
+	let b=gp_P(x: gp_one,y: gp_zero)
+	var pieces: Arena[DashPiece]=arena_new(0)
+	var chords: Arena[DashChord]=arena_new(0)
+	var pts: Arena[gp_P]=arena_new(1)
+	var m=dash_meter(12)
+	var c=dash_empty(first: 0,start: 0)
+	if not dash_push(edit pieces:,edit chords:,edit c:,p: dash_line(a:,b:),kept: a,tol: gp_half,edit m:): return false
+	var w=dash_walk(c)
+	let frame=DashFrame(t: cp_transform(canvas_identity()),shift: gp_D(x: 0.0,y: 0.0),caps: true)
+	if dash_segment(pieces:,chords:,c:,edit w:,from: gp_zero,to: gp_one,frame:,edit pts:,edit m:): return false
+	return m.left==1 and pts.len==0
+
+pub fn test_dash_limit_priority() -> bool:
+	facets no_gc, fuel
+	var gaps: Arena[u32]=arena_new(0)
+	if not gaps.push(f32_to_bits(gp_one)): return false
+	if not gaps.push(f32_to_bits(gp_one)): return false
+	var q: FixedArray[u64,22]=fixed_new()
+	q[7]=f64_to_bits(1.0)
+	q[10]=f64_to_bits(1.0)
+	q[13]=2
+	q[18]=1
+	q[19]=cp_pair(gp_P(x: gp_float(262149),y: gp_zero))
+	var trace: FixedArray[u64,4]=fixed_new()
+	var result: Arena[u64]=arena_new(0)
+	q[1]=12
+	if dash_cut(gaps:,total: f32_to_bits(gp_two),q: q.as_slice(),edit trace: trace.as_mut_slice(),edit result:)!=2: return false
+	if trace[0]!=0 or trace[1]!=4 or trace[3]!=0: return false
+	q[1]=13
+	if dash_cut(gaps:,total: f32_to_bits(gp_two),q: q.as_slice(),edit trace: trace.as_mut_slice(),edit result:)!=1: return false
+	if trace[0]!=0 or trace[1]!=5 or trace[3]!=0: return false
+	q[19]=cp_pair(gp_P(x: gp_float(262148),y: gp_zero))
+	if dash_cut(gaps:,total: f32_to_bits(gp_two),q: q.as_slice(),edit trace: trace.as_mut_slice(),edit result:)!=2: return false
+	return trace[0]==0 and trace[1]==5 and trace[3]==1
+
+pub fn test_dash_initial_line() -> bool:
+	facets no_gc, fuel
+	// A line with no preceding move starts at its own endpoint.
+	var q: FixedArray[u64,18]=fixed_new()
+	q[13]=1
+	q[14]=1
+	q[15]=cp_pair(gp_P(x: gp_two,y: gp_one))
+	var paths: Arena[DashMeasured]=arena_new(0)
+	var pieces: Arena[DashPiece]=arena_new(0)
+	var chords: Arena[DashChord]=arena_new(0)
+	var m=dash_meter(32)
+	let t=cp_transform(canvas_identity())
+	if not dash_measure(q: q.as_slice(),t:,edit pieces:,edit chords:,edit paths:,edit m:): return false
+	return paths.len==0 and pieces.len==0 and chords.len==0 and m.error==0
+
+pub fn test_dash_unpaid_finish() -> bool:
+	facets no_gc, fuel
+	// Two verb arrivals, one line costing eight, and one more move.
+	// The second move must finish the first path before resetting it.
+	var q: FixedArray[u64,26]=fixed_new()
+	q[13]=3
+	q[18]=1
+	q[19]=cp_pair(gp_P(x: gp_two,y: gp_one))
+	var paths: Arena[DashMeasured]=arena_new(0)
+	var pieces: Arena[DashPiece]=arena_new(0)
+	var chords: Arena[DashChord]=arena_new(0)
+	var m=dash_meter(11)
+	let t=cp_transform(canvas_identity())
+	if dash_measure(q: q.as_slice(),t:,edit pieces:,edit chords:,edit paths:,edit m:): return false
+	return paths.len==0 and pieces.len==1 and chords.len==1 and m.error==DASH_EXHAUSTED
+
+pub fn test_dash_unpaid_chord() -> bool:
+	facets no_gc, fuel
+	let a=gp_P(x: gp_zero,y: gp_zero)
+	let b=gp_P(x: gp_one,y: gp_zero)
+	let p=DashPiece(kind: 2,a:,b:,c: b,d: b)
+	var pieces: Arena[DashPiece]=arena_new(0)
+	var chords: Arena[DashChord]=arena_new(0)
+	var m=dash_meter(2)
+	var c=dash_empty(first: 0,start: 0)
+	if dash_push(edit pieces:,edit chords:,edit c:,p:,kept: a,tol: gp_half,edit m:): return false
+	return m.error==DASH_EXHAUSTED and m.work==2 and chords.len==0 and pieces.len==0
+
+pub fn test_dash_invalid_measurement() -> bool:
+	facets no_gc, fuel
+	var q: FixedArray[u64,18]=fixed_new()
+	q[13]=1
+	q[14]=6
+	var paths: Arena[DashMeasured]=arena_new(0)
+	var pieces: Arena[DashPiece]=arena_new(0)
+	var chords: Arena[DashChord]=arena_new(0)
+	var m=dash_meter(1)
+	let t=cp_transform(canvas_identity())
+	if dash_measure(q: q.as_slice(),t:,edit pieces:,edit chords:,edit paths:,edit m:): return false
+	return m.error==DASH_INVALID and m.work==1 and paths.len==0
+
+pub fn test_dash_flat_quadratic() -> bool:
+	facets no_gc, fuel
+	let a=gp_P(x: gp_zero,y: gp_zero)
+	let b=gp_P(x: gp_one,y: gp_zero)
+	let p=DashPiece(kind: 2,a:,b:,c: b,d: b)
+	var pieces: Arena[DashPiece]=arena_new(0)
+	var chords: Arena[DashChord]=arena_new(0)
+	var m=dash_meter(9)
+	var c=dash_empty(first: 0,start: 0)
+	if not dash_push(edit pieces:,edit chords:,edit c:,p:,kept: a,tol: gp_half,edit m:): return false
+	return m.left==0 and m.work==2 and chords.len==1 and pieces.len==1 and c.length==gp_one
+
+pub fn test_dash_unpaid_verb() -> bool:
+	facets no_gc, fuel
+	var q: FixedArray[u64,18]=fixed_new()
+	q[13]=1
+	var paths: Arena[DashMeasured]=arena_new(0)
+	var pieces: Arena[DashPiece]=arena_new(0)
+	var chords: Arena[DashChord]=arena_new(0)
+	var m=dash_meter(0)
+	let t=cp_transform(canvas_identity())
+	if dash_measure(q: q.as_slice(),t:,edit pieces:,edit chords:,edit paths:,edit m:): return false
+	return m.error==DASH_EXHAUSTED and m.work==0 and paths.len==0
+
+pub fn test_dash_publication_status() -> bool:
+	let m=dash_meter(0)
+	if dash_outcome(ok: true,m:,words: 2147483645)!=0: return false
+	if dash_outcome(ok: true,m:,words: 2147483646)!=5: return false
+	if dash_outcome(ok: true,m:,words: 0xffffffff)!=5: return false
+	if dash_outcome(ok: false,m:,words: 2147483646)!=2: return false
+	var refused=m
+	refused.error=DASH_TRANSITIONS
+	return dash_outcome(ok: false,m: refused,words: 0xffffffff)==1
+
+pub fn test_dash_input_loan_edges() -> bool:
+	if not dash_fits(n: 2147483647,verbs: false) or dash_fits(n: 2147483648,verbs: false): return false
+	if not dash_fits(n: 536870908,verbs: true) or dash_fits(n: 536870909,verbs: true): return false
+	return not dash_fits(n: 0xffffffffffffffff,verbs: true)
+
+pub fn test_dash_rounded_credit() -> bool:
+	facets no_gc, fuel
+	var gaps: Arena[u32]=arena_new(0)
+	if not gaps.push(0x4b800000): return false
+	for i in 0..<5:
+		if not gaps.push(0x3fc00000): return false
+	let period=f32_from_bits(0x4b800005)
+	var m=dash_meter(6)
+	let unpaid=dash_phase(gaps:,period:,offset: 16777224.0,edit m:)
+	if m.error!=DASH_EXHAUSTED or m.work!=6 or unpaid.left!=gp_zero: return false
+	m=dash_meter(7)
+	let paid=dash_phase(gaps:,period:,offset: 16777224.0,edit m:)
+	if m.error!=0 or m.left!=0 or paid.index!=0 or paid.left!=f32_from_bits(0x4b800000): return false
+	m=dash_meter(6)
+	let phase=DashPhase(index: 0,left: paid.left,offset: gp_zero)
+	if dash_seam(gaps:,period:,length: f32_from_bits(0x4b800004),start: phase,edit m:): return false
+	return m.error==0 and m.left==0 and m.work==6
+
+pub fn test_dash_append_limit() -> bool:
+	facets no_gc, fuel
+	if DASH_MAX_ITEMS!=4294967295: return false
+	var gaps: Arena[u32]=arena_new(0)
+	var total: u32=0
+	var sound=true
+	var src: FixedArray[u64,1]=fixed_new()
+	src[0]=f64_to_bits(1.0)
+	if not dash_extend(src: src.as_slice(),limit: 1,edit gaps:,edit total:,edit sound:): return false
+	if dash_extend(src: src.as_slice(),limit: 1,edit gaps:,edit total:,edit sound:): return false
+	return gaps.len==1 and total==0x3f800000 and sound
+
+pub fn test_dash_zero_pattern() -> bool:
+	facets no_gc, fuel
+	var gaps: Arena[u32]=arena_new(0)
+	var total: u32=42
+	var src: FixedArray[u64,2]=fixed_new()
+	return dash_accept(src: src.as_slice(),edit gaps:,edit total:)==1 and total==0 and gaps.len==2
+
+pub fn test_dash_stage_limit() -> bool:
+	facets no_gc, fuel
+	var staged: Arena[gp_Verb]=arena_new(0)
+	var q: FixedArray[u64,18]=fixed_new()
+	var header: FixedArray[u64,14]=fixed_new()
+	let full=header.as_slice()
+	if dash_extent(q: full.take(13),staged:): return false
+	if not dash_stage(q: full.take(14),edit staged:): return false
+	q[13]=1
+	if not dash_load_verbs(q: q.as_slice(),limit: 1,edit staged:): return false
+	if dash_load_verbs(q: q.as_slice(),limit: 1,edit staged:): return false
+	var small: Arena[gp_Verb]=arena_new(1)
+	if dash_stage(q: q.as_slice(),edit staged: small): return false
+	return staged.len==1 and small.len==0
+
+pub fn test_dash_piece_allocation() -> bool:
+	facets no_gc, fuel
+	let a=gp_P(x: gp_zero,y: gp_zero)
+	let b=gp_P(x: gp_one,y: gp_zero)
+	var pieces: Arena[DashPiece]=arena_new(1)
+	var chords: Arena[DashChord]=arena_new(0)
+	var c=dash_empty(first: 0,start: 0)
+	var m=dash_meter(8)
+	if dash_push(edit pieces:,edit chords:,edit c:,p: dash_line(a:,b:),kept: a,tol: gp_half,edit m:): return false
+	return pieces.len==0 and chords.len==1 and c.past==0 and m.left==0
+
+pub fn test_dash_short_measurement() -> bool:
+	facets no_gc, fuel
+	var q: FixedArray[u64,14]=fixed_new()
+	q[13]=1
+	var paths: Arena[DashMeasured]=arena_new(0)
+	var pieces: Arena[DashPiece]=arena_new(0)
+	var chords: Arena[DashChord]=arena_new(0)
+	var m=dash_meter(0)
+	let t=cp_transform(canvas_identity())
+	if dash_measure(q: q.as_slice(),t:,edit pieces:,edit chords:,edit paths:,edit m:): return false
+	return m.error==DASH_INVALID and m.work==0
+
+pub fn test_dash_empty_close() -> bool:
+	facets no_gc, fuel
+	var q: FixedArray[u64,22]=fixed_new()
+	q[13]=2
+	q[18]=5
+	var paths: Arena[DashMeasured]=arena_new(0)
+	var pieces: Arena[DashPiece]=arena_new(0)
+	var chords: Arena[DashChord]=arena_new(0)
+	var m=dash_meter(2)
+	let t=cp_transform(canvas_identity())
+	if not dash_measure(q: q.as_slice(),t:,edit pieces:,edit chords:,edit paths:,edit m:): return false
+	return paths.len==0 and m.work==2 and m.error==0
+
+pub fn test_dash_absorbed_start() -> bool:
+	facets no_gc, fuel
+	var q: FixedArray[u64,30]=fixed_new()
+	q[13]=4
+	q[18]=1
+	q[19]=cp_pair(gp_P(x: gp_float(1000000000),y: gp_zero))
+	q[22]=1
+	q[23]=cp_pair(gp_P(x: gp_float(1000000000),y: gp_one))
+	q[26]=1
+	q[27]=cp_pair(gp_P(x: gp_zero,y: gp_two))
+	var paths: Arena[DashMeasured]=arena_new(0)
+	var pieces: Arena[DashPiece]=arena_new(0)
+	var chords: Arena[DashChord]=arena_new(0)
+	var m=dash_meter(22)
+	let t=cp_transform(canvas_identity())
+	if not dash_measure(q: q.as_slice(),t:,edit pieces:,edit chords:,edit paths:,edit m:): return false
+	if paths.len!=1 or pieces.len!=2: return false
+	let last=dash_endpoint(pieces:,c: dash_path(paths:,pos: 1),first: false)
+	return last.a.y==gp_zero and last.d.y==gp_two and m.left==0

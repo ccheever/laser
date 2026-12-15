@@ -1,1 +1,29 @@
-{"name":"mesh","dir":"mesh","libs":["exact-game-core","exact-game-render-core","exact-gpu-device"],"dependent":"exact-game-easel","pin":"dc92ac9bdf9c69cb80b57c2959c232341494323a"}
+{
+  "name": "mesh",
+  "dir": "mesh",
+  "libs": [
+    "exact-game-core",
+    "exact-game-render-core",
+    "exact-gpu-device"
+  ],
+  "dependent": "exact-game-easel",
+  "dependent_dir": "fixtures/easel",
+  "entries": [
+    "gmsh_append",
+    "gmsh_bound",
+    "gmsh_change",
+    "gmsh_collect",
+    "gmsh_draw",
+    "gmsh_init",
+    "gmsh_inject",
+    "gmsh_linear",
+    "gmsh_material",
+    "gmsh_record",
+    "gmsh_register",
+    "gmsh_report",
+    "gmsh_reserve",
+    "gmsh_shader",
+    "gmsh_sync",
+    "gmsh_tokens"
+  ]
+}

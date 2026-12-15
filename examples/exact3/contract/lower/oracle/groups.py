@@ -1,0 +1,203 @@
+"""Discover group checks and join production files in the published order."""
+from pathlib import Path
+import csv,hashlib,json,os,re,shutil
+from join import import_records,joined,parts,src,syntax_parts
+from records import portable,probe
+
+def entries(root, name):
+    manifest=root/name
+    if not manifest.exists():
+        return []
+    return [line for raw in manifest.read_text().splitlines()
+            if (line:=raw.split('#',1)[0].strip())]
+
+def groups():
+    with (src/'GROUPS.tsv').open() as f:
+        for record in csv.DictReader(f,delimiter='\t'):
+            directory=src/record['group']
+            if directory.is_dir():
+                yield directory
+
+# Use group-specific order until the group supplies a sources.txt.
+orders = {
+    'locales': ['intersect','projection','live_time'],
+    'assets': ['font_axes','bundled','sounds','images','color_profile','confined'],
+    'sources': ['root_names','fetches'],
+}
+base_deps = {'tags':['number'], 'locales':['number'], 'assets':['digest'], 'sources':['table']}
+vendor_deps = {
+    'tags':['contract/syntax/'+name for name in syntax_parts],
+    'styles':['plan/types','plan/semantics/sources','num/records','num/decimal','num/lib','num/writer','num/utf8','num/digits','num/text','num/js','base/libm/remainder',
+              'forma/types','forma/core/name','forma/core/lex','forma/core/conditions',
+              'forma/core/grammar','forma/values/measure']+[
+        'kernel/style/vendor/kernel/schema/'+name for name in ('types','rom','common','build/rows','numbers','vocabulary','node','metrics')],
+    'term':['plan/types','plan/reader','plan/code/layout','plan/code/decode'],
+    'assets':['plan/semantics/paths'],
+    'sources':['contract/types/shared','contract/types/lead/url'],
+}
+
+
+def sources(folder):
+    if folder.name=='foundation':
+        return [folder/(part+'.lsrk') for part in parts]
+    if (folder/'sources.txt').exists():
+        return [folder/rel for rel in entries(folder,'sources.txt')]
+    ranked = [folder/(f+'.lsrk') for f in orders.get(folder.name, [])]
+    return ranked+[p for p in sorted(folder.glob('*.lsrk')) if p not in ranked if not p.stem.startswith(('test_', 'check_'))
+            and not p.stem.endswith(('_tests','_test')) and p.stem!='tests']
+
+def assemble():
+    base=['fields.lsrk','text.lsrk','checksum.lsrk','radix.lsrk','cursor.lsrk']
+    group_paths={}
+    deps=[]
+    for folder in groups():
+        for module in vendor_deps.get(folder.name,[]):
+            if module not in deps:
+                deps.append(module)
+        for module in base_deps.get(folder.name,[])+entries(folder,'base.txt'):
+            module=Path(module).with_suffix('.lsrk').as_posix()
+            if module not in base:
+                base.append(module)
+        files=sources(folder)
+        for file in files:
+            assert file.is_file() and file.resolve().is_relative_to(folder),file
+        if files:
+            group_paths[folder.name]=files
+    # Resolve relative Plan entries in base.txt before matching the
+    # manifest copies supplied by the group lanes.
+    paths=[(src/'vendor/base'/name).resolve() for name in base]
+    paths.extend(src/'vendor'/(name+'.lsrk') for name in deps)
+    paths=list(dict.fromkeys(paths))
+    shared={p.relative_to(src/'vendor'):p for p in paths}
+    paths.append(src/'types.lsrk')
+    for group,files in group_paths.items():
+        for path in files:
+            root=src/group/'vendor'
+            if path.is_relative_to(root):
+                key=path.relative_to(root)
+                if key==Path('plan/sources.lsrk'):
+                    key=Path('plan/semantics/sources.lsrk')
+                if key==Path('plan/paths.lsrk'):
+                    key=Path('plan/semantics/paths.lsrk')
+                if key in shared:
+                    existing=shared[key]
+                    if joined(existing).rstrip('\n')!=joined(path).rstrip('\n'):
+                        raise ValueError(f'{path} differs from shared {existing}')
+                    continue
+                shared[key]=path
+            paths.append(path)
+    assert len(set(map(Path.resolve,paths)))==len(paths)
+    names={}
+    bodies=[]
+    for path in paths:
+        body=joined(path).expandtabs(2)
+        for symbol in re.findall(r'^(?:pub )?(?:fn|const|record|sum|owner) (\w+)',body,re.M):
+            if symbol in names:
+                raise ValueError(f'{path}: duplicate {symbol} from {names[symbol]}')
+            names[symbol]=path
+        bodies.append(body)
+    return '\n'.join(bodies),[str(p.relative_to(src)) for p in paths]
+
+def stamp(path):
+    if not path.is_file():
+        return None
+    metadata = path.stat()
+    return metadata.st_ino, metadata.st_mtime_ns, metadata.st_ctime_ns
+
+
+def target_report(path, previous, laser, group):
+    """Report emitted directly under the Cargo target by this invocation."""
+    if not path.is_file() or stamp(path) == previous:
+        return None
+    report = json.loads(path.read_text())
+    source = path.with_name(group.name+'.lsrk')
+    if not source.is_file() or not all(report.get(k) for k in ('rung1', 'rung2', 'rung3')):
+        return None
+    if group.name == 'term':
+        digest = report['rung1'].get('sha256')
+    else:
+        assert group.name == 'transforms'
+        digest = report.get('joined_sha256')
+        for key, file in [('vectors_sha256', group/'oracle/vectors.tsv'),
+                          ('types_sha256', group.parent/'types.lsrk')]:
+            if report.get(key) != hashlib.sha256(file.read_bytes()).hexdigest():
+                return None
+    if digest != hashlib.sha256(source.read_bytes()).hexdigest():
+        return None
+    if report.get('compiler_sha256') != hashlib.sha256(Path(shutil.which(laser)).read_bytes()).hexdigest():
+        return None
+    return report
+
+
+def stage_groups(work):
+    stage=work/'stage/contract/lower'
+    shutil.copytree(src,stage,ignore=shutil.ignore_patterns('__pycache__'))
+    shutil.copytree(src.parents[1]/'base/snapshot',stage.parents[1]/'base/snapshot')
+    return stage
+
+
+def check(run,work,laser):
+    results={}
+    failures=[]
+    source,paths=assemble()
+    # Each writer owns their evidence. Stage an immutable input snapshot
+    # and require fresh output in the working copy of every group.
+    stage=stage_groups(work)
+    outputs={'term':'lower_term/evidence.json','transforms':'transforms/final/evidence.json'}
+    for original in groups():
+        folder=stage/original.name
+        if folder.name=='foundation':
+            continue
+        if not (folder/'check.sh').is_file():
+            if sources(folder):
+                failures.append(folder.name+' has sources but no check.sh')
+            continue
+        evidence=folder/'evidence.json'
+        evidence.unlink(missing_ok=True)
+        if folder.name in outputs:
+            output=Path(os.environ['CARGO_TARGET_DIR']).resolve()/outputs[folder.name]
+            previous=stamp(output)
+        print('Checking',folder.name,flush=True)
+        cmd=['bash','check.sh']
+        if 'LANE_ROOT' in os.environ:
+            cmd=['bash','-c','source "$LANE_ROOT/lane-env.sh" && exec bash ./check.sh']
+        p=run(*cmd, cwd=folder, log='group_'+folder.name,success=False)
+        results[folder.name]=dict(command=folder.name+'/check.sh',status=p.returncode)
+        if not p.returncode:
+            if folder.name in outputs:
+                report=target_report(output,previous,laser,folder)
+            else:
+                report=json.loads(evidence.read_text()) if evidence.is_file() else None
+            if report:
+                results[folder.name]['evidence']=report
+            else:
+                failures.append(folder.name+' check wrote no fresh matching evidence')
+        if p.returncode:
+            print(p.stdout[-1800:],flush=True)
+            failures.append(folder.name+' check failed')
+    records,fields=probe(src,work)
+    run(laser,'build','records.lsrk','--release','--lean','--static-lib','librecords.a',log='records_build')
+    output=run(laser,'test','records.lsrk',log='records').stdout
+    assert f'{records}/{records} passed' in output
+    print(output.strip(),flush=True)
+    print(portable(run,work,laser,records).strip(),flush=True)
+    if assemble()!=(source,paths):
+        raise SystemExit('joined sources changed during checks')
+    source=import_records(source)
+    (work/'combined.lsrk').write_text(source)
+    verify=run(laser,'verify','combined.lsrk','--lean',log='combined_verify')
+    approved,sites=map(int,re.search(r'(\d+)/(\d+) sites Lean-certified',verify.stdout).groups())
+    run(laser,'build','combined.lsrk','--release','--lean','--static-lib','libcombined.a',
+        '--emit-abi','combined_abi',log='combined_build')
+    print('Combined library',len(paths),'files, Lean',approved,'/',sites,flush=True)
+    report=dict(groups=results,paths=paths,records=records,fields=fields,
+                types_sha256=hashlib.sha256((work/'types.lsrk').read_bytes()).hexdigest(),
+                commands=['laser build records.lsrk --release --lean --static-lib librecords.a',
+                          'laser test records.lsrk',
+                          'laser build records.lsrk --target=wasm32 --release --lean --wasm-export laser_test_cl_import_* (per record)',
+                          'node oracle/records.js '+str(records), 'laser verify combined.lsrk --lean',
+                          'laser build combined.lsrk --release --lean --static-lib libcombined.a --emit-abi combined_abi'],
+                source_sha256=hashlib.sha256(source.encode()).hexdigest(),
+                approved=approved,residual=sites-approved,failures=failures)
+    (work/'combined.json').write_text(json.dumps(report,indent=2)+'\n')
+    return report

@@ -1,11 +1,56 @@
 # exact-module-schema in Laser K
 
-This is an experimental implementation at Exact3 fa6a2bcc. The table is the
-interface plan. See coverage.csv and evidence.json for implemented scope.
-Run `./check.sh` in this directory with the lane checkout, or add `bench`
-for alternating release samples of the same Pascal slug inputs, elapsed
-nanoseconds and peak process RSS. Compare medians after warmup. This is
-a baseline only.
+This is an experimental implementation at Exact3 fa6a2bcc. The table maps the
+public interface. See coverage.csv and evidence.json for the tested scope.
+Run `./check.sh` from this directory to harvest Rust fixtures, compare
+three K builds, test seeded faults, verify with Lean, execute Wasm and
+link the original schema and receipts suites. Use `./check.sh bench`
+for seven alternating pairs after warmup. The workload constructs
+500,000 Pascal slugs. RSS covers the entire process.
+
+Set `LASER`, `LASER_LEAN_CHECK` and `K_PIN` from the compiler environment.
+`./check.sh k` builds and verifies both targets from the committed K
+alone. The full check and benchmark also require `EXACT3_PIN`,
+`RUSTUP_TOOLCHAIN=1.100.1` and `RUST_TREE` (or `EXACT3_BASE`). Cargo
+runs locked and offline. Put Python 3, Node, kmutate and clang on PATH.
+The diagnostic native trace accepts a C compiler override in `CC`.
+On macOS, set `SDKROOT` to choose an SDK explicitly. Otherwise the runner
+probes installed SDKs if the default linker rejects the TAPI format.
+
+Outputs go to `SCHEMA_SCRATCH` or a new temporary directory printed at
+startup. The full run writes `evidence.json` and `vectors.jsonl` there,
+the standalone build writes `k-build.json` and the benchmark writes
+`baseline.json`. Set `LASER_CACHE_DIR` and `CARGO_TARGET_DIR` to reuse
+build caches. Integration replaces bodies only in a fresh scratch
+workspace. The fixture writer rebases three filesystem roots to
+`/fixtures` before framing strings. The linked adapter retains real paths.
+
+The driver compares the committed corpus and extra host directory
+orders with K. A Rust executable replays every committed row through
+the generated native bindings. A second replay counts entries into
+each schema function in a separate instrumented copy of the emitted C.
+Both compare status and output bytes. The Rust suites use the original
+uninstrumented K library. Its generated Rust bindings record a successful
+return from each called K entry. Each test process gets a new directory
+for these markers. The check requires named calls from the public
+example, schema tests and receipts tests independently. The original
+Rust example must fail the same call check.
+
+The full run compares eleven entry points on one million generated
+inputs each. The driver in `oracle/grammar.inc` uses a recorded seed
+and prints the first mismatch, including the input. JSON reference
+functions in the scratch driver take in-memory bytes in place of file
+reads. The fixed vectors also exercise real filesystem behavior.
+See `AUDIT-RESPONSE.md` for the scope of these comparisons.
+
+The check also runs one deterministic kmutate sample per implementation
+file with a candidate, using seed 1. The constant Unicode escape table
+has no candidates. To repeat an individual sample use
+`./oracle/faults.sh apple.lsrk` from this directory. The runner first
+checks the full comparison on a clean copy and caches the successful
+baseline by inputs, sources and compiler contents. Each changed copy
+must fail a test, and the main driver checks this separately from the
+exit code. The independent sample and the named seeds are finite checks.
 
 ## Interface and ownership
 
@@ -21,7 +66,54 @@ collections use ordered child ranges and references use document-local IDs.
 A reader borrows rows from the named owner. Return values belong to the caller
 after publication. Only the host performs filesystem operations. The local
 workspace owns traversal, request order, completion checks and cache lifetime.
-Until each row is implemented Rust retains the unported responsibilities.
+The adapter lends schema data, decodes published output, converts returned
+indices into Rust references and carries the Rust error types. It dispatches
+filesystem requests, including metadata, directory iteration, reads and
+canonicalization. Public algorithms call K at runtime. The named Ms records
+below describe logical layouts encoded as spans. `fields.lsrk` gives their
+field order and variant spellings. `rows.lsrk` validates loan framing.
+Callers must supply the typed shape for the selected function. Only entry
+points taking raw text accept untrusted syntax directly.
+
+Seven source rows are partial. Rust still runs serde to reconstruct
+published structures and supplies filesystem completions. The precise
+types and operations are in `coverage.csv`. In a floating bound slot,
+JSON null means absent and the strings `inf`, `-inf` and `NaN` encode
+nonfinite values. The adapter lifts serde_json's default recursion
+limit for K output so JSON framing does not reduce the Contract
+wrapper limit of 128. K enforces the language limit before publication.
+
+## Representation and limits
+
+A loan row starts with a little-endian u32 byte count including its tag.
+Tag 0 is absent. Scalar rows carry UTF-8, 64-bit payloads or a boolean.
+Products and lists contain complete child rows. Tag 99 is raw input for
+JSON readers, including invalid UTF-8. Output status -1 requests more
+capacity, -2 signals an invalid ABI input and -3 minus the diagnostic
+length represents a domain error or an explicit host request. Requests
+are resumed with a completion log. Public return values never borrow the
+temporary arenas. A Rust panic on an invalid package ID slice or
+reversed manifest bounds becomes -2 in K. The adapter raises a panic
+on that status. The comparison measures the panic outcome, without
+requiring Rust's panic message.
+
+The module declaration reader uses Contract's published raw lexer,
+string decoder and reserved-name table. It reads the type expressions
+accepted by the module schema into a bounded stack of wrapper tags and
+indices. A separate local walker implements Plan's package extension
+selection over slices. The published Plan implementation requires an
+arena interface unavailable on Wasm. See `repro/plan_arena.lsrk`.
+
+The shared TOML reader produces an event tape and decoded text.
+K handles wide integer conversion, field types, defaults, enum maps,
+flattened fields, predicate payloads and source spans. K reconstructs
+syntax errors from the source and the reader's first error offset.
+The port implements the schema entry points. It does not expose general
+Contract or serde APIs. Wording and spans for untested malformed documents
+remain a risk. Host paths must be UTF-8. Mutation results cover a finite
+sample. See research.md for scope and earlier failures.
+
+## Public mapping
 
 | Rust item | K counterpart | State owner |
 |---|---|---|
@@ -164,4 +256,7 @@ Until each row is implemented Rust retains the unported responsibilities.
 
 The root predicate re-exports and the local Apple and release re-exports use the same entries. SchemaError and ClosureError Display map to ms_schema_error_display and ms_closure_error_display. Derived traits use the row representation above.
 
-Oracle and adapter line counts at interface freeze are both zero.
+The harness has 2,939 lines across check.sh and the top-level Rust,
+include, Python, JavaScript and shell sources in oracle/. The adapter
+has 908 lines including its overlay installer. Neither figure includes
+data, K sources, generated bindings or the unmodified Rust test files.

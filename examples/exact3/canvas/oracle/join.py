@@ -1,13 +1,18 @@
-import sys
+import sys, re
 from pathlib import Path
 crate=sys.argv[1]
 src,work=map(Path,sys.argv[2:4])
 library=len(sys.argv)>4
-files=sorted((src/'vendor/base').glob('*.lsrk'))+sorted((src/'vendor/svg').glob('*.lsrk'))+sorted(src.glob('*.lsrk'))
+files=sorted((src/'vendor/libm').glob('*.lsrk'))+sorted((src/'vendor/base').glob('*.lsrk'))+sorted((src/'vendor/color/num').glob('*.lsrk'))+sorted((src/'vendor/color').glob('*.lsrk'))+sorted((src/'vendor/svg').glob('*.lsrk'))+sorted(src.glob('*.lsrk'))
 if not library: files+=[src/'oracle/base.lsrk']+[src/'oracle/replay.lsrk']
 with (work/(crate+'.lsrk')).open('w') as k:
+ names = {}
  for f in files:
-  print(f.read_text(),file=k)
+  source = re.sub(r'^from "fields[.]lsrk" import .*$', "", f.read_text(), flags=re.M)
+  for name in re.findall(r'^(?:pub )?(?:fn|const|record) (\w+)', source, re.M):
+   if name in names: raise ValueError(f"Duplicate {name} in {f} and {names[name]}")
+   names[name] = f
+  print(source,file=k)
  if library: sys.exit(0)
  lines=(work/'vectors.tsv').read_text().splitlines()
  for i,line in enumerate(lines):

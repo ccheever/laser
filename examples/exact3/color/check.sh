@@ -1,8 +1,10 @@
-#!/bin/bash
+#!/usr/bin/env bash
 set -eu
-source "${LANE_ROOT:-/Users/ccheever/k-port/lanes/color}/lane-env.sh"
 cd "$(dirname "$0")"
-export TMPDIR="$LANE_ROOT/scratch"
+: "${LASER:?}" "${LASER_LEAN_CHECK:?}" "${CARGO_TARGET_DIR:?}" "${LASER_CACHE_DIR:?}"
 unset PYTHONOPTIMIZE
-mkdir -p "$TMPDIR/native" "$TMPDIR/library" "$TMPDIR/logs"
+export PYTHONDONTWRITEBYTECODE=1
+export COLOR_BUILD="$CARGO_TARGET_DIR/color-check"
+export TMPDIR="$COLOR_BUILD/tmp"
+mkdir -p "$COLOR_BUILD"/{native,library,logs,tmp} "$LASER_CACHE_DIR"
 exec python3 oracle/run.py "$@"

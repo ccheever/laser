@@ -1,10 +1,11 @@
 {
   "crate": "exact-gpu-manifest",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
-  "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
   "command": "./check.sh",
-  "joined_sha256": "d498dc780bfedb32cb40dc16e91e653329299c70215d6584d92bfedc78f0a459",
+  "joined_sha256": "d2bcc67926b8a1893e31dfc596cc3ed98af993679a6bfd5589516e55470879a4",
   "rungs": {
     "1": {
       "commands": [
@@ -13,28 +14,65 @@
         "laser build gm.lsrk --target=wasm32 --release --lean --wasm-export laser_gm_call"
       ],
       "native64": {
-        "approved": 686,
-        "total": 1143,
-        "residual": 457
+        "approved": 810,
+        "total": 1342,
+        "residual": 532
       },
       "wasm32": {
-        "approved": 686,
-        "total": 1143,
-        "residual": 457
+        "approved": 810,
+        "total": 1342,
+        "residual": 532
       }
     },
     "2": {
       "commands": [
-        "cargo test --offline --locked --release -p exact-gpu-manifest -- --include-ignored",
+        "cargo test --offline --locked --release -p exact-gpu-manifest -- --include-ignored --nocapture --test-threads=1",
         "bash oracle/record.sh",
         "python3 oracle/replay.py",
         "laser test replay.lsrk",
         "bash oracle/pilot.sh",
         "compare",
         "sanitize < vectors",
+        "bash oracle/scale.sh",
+        "chunks",
+        "sweep sweep",
+        "bash oracle/runner.sh",
         "python3 oracle/mutations.py",
         "node oracle/wasm.js"
       ],
+      "generated": {
+        "8": {
+          "accepted": 6299,
+          "refused": 993701
+        },
+        "11": {
+          "accepted": 1000000,
+          "refused": 0
+        },
+        "12": {
+          "accepted": 24,
+          "refused": 999976
+        },
+        "21": {
+          "accepted": 257656,
+          "refused": 742344
+        },
+        "25": {
+          "accepted": 3471,
+          "refused": 996529
+        },
+        "27": {
+          "accepted": 8531,
+          "refused": 991469
+        },
+        "29": {
+          "accepted": 6497,
+          "refused": 993503
+        }
+      },
+      "chunk_comparisons": 87,
+      "unicode_scalars_per_message": 1112064,
+      "unicode_batches_per_message": 4344,
       "stock_tests": 23,
       "case_calls": {
         "dxil::tests::md5_compression_matches_rfc_1321": 4,
@@ -63,53 +101,63 @@
       },
       "operation_counts": {
         "0": 174,
-        "1": 3,
-        "2": 4,
+        "1": 4,
+        "2": 6,
         "3": 135,
-        "4": 4,
+        "4": 5,
         "5": 3,
         "6": 132,
         "7": 4,
-        "8": 5,
+        "8": 22,
         "9": 1,
         "10": 10,
-        "11": 33,
-        "12": 35,
+        "11": 46,
+        "12": 46,
         "13": 4,
         "14": 14,
-        "15": 26,
+        "15": 55,
         "16": 1,
-        "17": 7,
-        "18": 55,
+        "17": 22,
+        "18": 111,
         "19": 1,
         "20": 1,
-        "21": 14,
+        "21": 37,
         "22": 4,
         "23": 69,
-        "24": 6,
-        "25": 774,
-        "26": 13,
-        "27": 57,
+        "24": 21,
+        "25": 805,
+        "26": 22,
+        "27": 61,
         "28": 13,
         "29": 57,
-        "30": 1
+        "30": 1,
+        "31": 15,
+        "32": 12,
+        "33": 1
       },
-      "vectors": 1660,
-      "vector_sha256": "ad8f93354ed6a3922069e23e492dfdcb5d1267339621f8ed336594397a6b9f98",
-      "laser_test": 321,
+      "vectors": 1915,
+      "vector_sha256": "a3e7d96ef19223581b498b870c458f7730b39c4332e115acc0c9fe4a51253a41",
+      "laser_test": 344,
+      "laser_test_frames": 1914,
       "fips_checkpoints": 123,
       "pilot_unsplit_long_calls": 1,
-      "native64": 1660,
-      "forced_asan_ubsan": 1660,
-      "wasm32": 1660,
-      "mutations_refused": 59
+      "scale_cases": 12,
+      "native64": 1915,
+      "forced_asan_ubsan": 1915,
+      "wasm32": 1915,
+      "mutations_refused": 110
     },
     "3": {
       "commands": [
         "bash oracle/integrate.sh",
-        "cargo test --offline --locked --release -p exact-gpu-manifest -- --include-ignored --nocapture",
+        "cargo test --offline --locked --release -p exact-gpu-manifest -- --include-ignored --nocapture --test-threads=1",
         "cargo test --offline --locked --release -p exact-gpu-bake"
       ],
+      "bridge_tests": 5,
+      "skipped_k_control": {
+        "bindings_disabled": 11,
+        "tests_failed": 23
+      },
       "manifest": 23,
       "corruptions": 691,
       "dependent": "exact-gpu-bake",

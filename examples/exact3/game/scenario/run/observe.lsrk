@@ -1,0 +1,191 @@
+@export_abi
+pub fn sc_pin(flags: u32, world,emitted,want_world,want_emitted: u64) -> u32:
+	var moved: u32=0
+	if (flags&1)!=0 and world!=want_world: moved=1
+	if (flags&2)!=0 and emitted!=want_emitted: moved+=2
+	return moved
+
+@export_abi
+pub fn sc_budget(values: Slice[u64], limit: u64, counted,bytes: bool, edit index: Slice[u32]) -> u32:
+	if index.len==0: return SC_NONE
+	if values.len==0: return 2
+	if not counted and not bytes: return 3
+	var worst: u32=0
+	for i in 1..<values.len:
+		if values[i]>=values[worst]: worst=i
+	index[0]=worst
+	if values[worst]>limit: return 1
+	return 0
+
+@export_abi
+pub fn sc_entries(ticks: Slice[u64], current,span: u64) -> u32:
+	var start: u64=0
+	if current>span: start=current-span
+	for i in 0..<ticks.len:
+		if ticks[i]>=start: return i
+	return ticks.len
+
+@export_abi
+pub fn sc_omitted(count: u32) -> u32:
+	if count<=8: return 0
+	return count-8
+
+// Facts are pixel dimensions, scale, four clockwise insets from the top,
+// requested minimum width and height, flags, then matching rectangles.
+// The result retains the union, safe rectangle, point size and both tests.
+fn sc_inset(bits: u32, scale: f32) -> f32:
+	let product: f32=f32_from_bits(bits)*scale
+	let half: f32=0.5
+	let rounded: f32=product+half
+	if rounded>=4294967296.0: return 4294967296.0
+	if rounded<=0.0: return 0.0
+	return f64_to_f32(i64_to_f64(f64_to_i64_sat(f32_to_f64(rounded))))
+
+// AArch64's floating min/max preserve the IEEE zero extrema. The
+// x86_64 instruction returns the right operand for equal inputs.
+fn sc_edge(a,b: f32, low,ieee_zero: bool) -> f32:
+	if ieee_zero and a==0.0 and b==0.0:
+		if low: return f32_from_bits(f32_to_bits(a)|f32_to_bits(b))
+		return f32_from_bits(f32_to_bits(a)&f32_to_bits(b))
+	if low: return sc_min(a:,b:)
+	return sc_max(a:,b:)
+
+@export_abi
+pub fn sc_look(facts: Slice[u32], edit result: Slice[u32]) -> u32:
+	if facts.len<10 or (facts.len-10)%4!=0 or result.len<12: return SC_NONE
+	if facts.len==10: return 2
+	let w=f64_to_f32(u32_to_f64(facts[0]))
+	let h=f64_to_f32(u32_to_f64(facts[1]))
+	let scale=f32_from_bits(facts[2])
+	if not sc_finite(facts[2]) or scale<=0.0: return SC_NONE
+	var l=f32_from_bits(facts[10])
+	var t=f32_from_bits(facts[11])
+	var r=f32_from_bits(facts[12])
+	var b=f32_from_bits(facts[13])
+	let ieee_zero=(facts[9]&8)!=0
+	let remaining=(facts.len-14)/4
+	for i in 0..<remaining:
+		let p=14+i*4
+		l=sc_edge(a: l,b: f32_from_bits(facts[p]),low: true,ieee_zero:)
+		t=sc_edge(a: t,b: f32_from_bits(facts[p+1]),low: true,ieee_zero:)
+		r=sc_edge(a: r,b: f32_from_bits(facts[p+2]),low: false,ieee_zero:)
+		b=sc_edge(a: b,b: f32_from_bits(facts[p+3]),low: false,ieee_zero:)
+	let x=sc_inset(facts[6],scale)
+	let y=sc_inset(facts[3],scale)
+	let right=w-sc_inset(facts[4],scale)
+	let bottom=h-sc_inset(facts[5],scale)
+	let width=(r-l)/scale
+	let height=(b-t)/scale
+	let inside=l>=0.0 and t>=0.0 and r<=w and b<=h
+	let safe=l>=x and t>=y and r<=right and b<=bottom
+	result[0]=f32_to_bits(l)
+	result[1]=f32_to_bits(t)
+	result[2]=f32_to_bits(r)
+	result[3]=f32_to_bits(b)
+	result[4]=f32_to_bits(x)
+	result[5]=f32_to_bits(y)
+	result[6]=f32_to_bits(right)
+	result[7]=f32_to_bits(bottom)
+	result[8]=f32_to_bits(width)
+	result[9]=f32_to_bits(height)
+	if result.len>=14:
+		result[12]=f32_to_bits(w)
+		result[13]=f32_to_bits(h)
+	result[10]=0
+	result[11]=0
+	if inside: result[10]=1
+	if safe: result[11]=1
+	let flags=facts[9]
+	if (flags&1)!=0 and not inside: return 1
+	if (flags&2)!=0 and not safe: return 1
+	if (flags&4)!=0 and not (width>=f32_from_bits(facts[7]) and height>=f32_from_bits(facts[8])): return 1
+	return 0
+
+// Each row supplies a source flag, entity index, generation and name.
+// A message has no source. Source filtering applies only to named cues.
+@export_abi
+pub fn sc_matches(data,name: Slice[u8], source: bool, index,generation: u32) -> u32:
+	if not gd_utf8(name): return SC_NONE
+	var seen: u32=0
+	var at: u32=0
+	for i in 0..<data.len:
+		if at==data.len: break
+		if data.len-at<13 or data[at]>1: return SC_NONE
+		let end=sc_end(data,at+9)
+		if end==SC_NONE: return SC_NONE
+		let same=data[at]==1 and index==data.read_u32_le(at+1) and generation==data.read_u32_le(at+5)
+		let text=data.tail(at+13)
+		if (not source or same) and base_compare(a: text.take(end-at-13),b: name)==0: seen+=1
+		at=end
+	return seen
+
+@export_abi
+pub fn sc_observe_text(code: u32, fields: Slice[u8], edit dst: Slice[u8]) -> u32:
+	if code==0: return sc_slots(pattern: b"cue `\x01` from \x01 at tick \x01",fields:,edit dst:)
+	if code==1: return sc_slots(pattern: b"no entity",fields:,edit dst:)
+	if code==2: return sc_slots(pattern: b"entity \x01",fields:,edit dst:)
+	if code==3: return sc_slots(pattern: b"saw \x01; cues: \x01",fields:,edit dst:)
+	if code==4: return sc_slots(pattern: b"saw \x01; cues: \x01 earlier cues omitted; \x01",fields:,edit dst:)
+	if code==5: return sc_slots(pattern: b"`\x01` at \x01",fields:,edit dst:)
+	if code==6: return sc_slots(pattern: b"saw \x01; messages: \x01",fields:,edit dst:)
+	if code==7: return sc_slots(pattern: b"view \x01 is absent",fields:,edit dst:)
+	if code==8: return sc_slots(pattern: b"view \x01 has no camera at tick \x01; set one in `Game::view` for this tick",fields:,edit dst:)
+	if code==9: return sc_slots(pattern: b"not drawn; report had \x01 records",fields:,edit dst:)
+	if code==10: return sc_slots(pattern: b"not drawn; report had \x01 records (a scenario draws with the producers Scenario::renderer gives it)",fields:,edit dst:)
+	if code==11: return sc_slots(pattern: b"no least size",fields:,edit dst:)
+	if code==12: return sc_slots(pattern: b"at least \x01x\x01 points",fields:,edit dst:)
+	if code==13: return sc_slots(pattern: b"asked for \x01 in view \x01 rectangle [0,0,\x01,\x01]: inside view \x01, inside safe rectangle [\x01,\x01,\x01,\x01] \x01, \x01; saw rect [\x01,\x01,\x01,\x01], size \x01x\x01 points, inside view \x01, inside safe \x01",fields:,edit dst:)
+	if code==14: return sc_slots(pattern: b"no tick ran in the preceding step, so the budget has no sample",fields:,edit dst:)
+	if code==15: return sc_slots(pattern: b"this release build does not count logical work; run a development build",fields:,edit dst:)
+	if code==16: return sc_slots(pattern: b"maximum \x01 at tick \x01",fields:,edit dst:)
+	if code==17: return sc_slots(pattern: b"recorded world \x01, emitted \x01",fields:,edit dst:)
+	if code==18: return sc_slots(pattern: b"world \x01, emitted \x01",fields:,edit dst:)
+	if code==19: return sc_slots(pattern: b"expected world \x01, emitted \x01; saw world \x01, emitted \x01\x01",fields:,edit dst:)
+	if code==20: return sc_slots(pattern: b"unrecorded",fields:,edit dst:)
+	if code==21: return sc_slots(pattern: b"; first difference: \x01",fields:,edit dst:)
+	return SC_NONE
+
+@export_abi
+pub fn sc_observed(seen,expected: u64) -> u32:
+	if seen==expected: return 0
+	return 1
+
+@export_abi
+pub fn sc_look_request(present,camera: bool, records: u32) -> u32:
+	if not present: return 7
+	if not camera: return 8
+	if records==0: return 10
+	return 9
+
+@export_abi
+pub fn sc_pin_text(flags,moved: u32) -> u32:
+	if flags==0: return 17
+	if moved==0: return 18
+	return 19
+
+@export_abi
+pub fn sc_digest(value: u64, edit dst: Slice[u8]) -> u32:
+	if dst.len<18: return SC_NONE
+	let digits=b"0123456789abcdef"
+	dst[0]=48
+	dst[1]=0x78
+	for i in 0..<16:
+		dst[17-i]=digits[as_u32(value>>(i*4))&15]
+	return 18
+
+// The adapter passes tagged scalar bits, never a Display result.
+// 0 unsigned integer, 1 f32, 2 bool, 3 entity (index, generation).
+@export_abi
+pub fn sc_observe_value(tag: u32, raw: u64, generation: u32, edit dst: Slice[u8]) -> u32:
+	if tag==0: return sc_number(edit dst:,pos: 0,value: raw)
+	if raw>4294967295: return SC_NONE
+	if tag==1:
+		var part: FixedArray[u8,64]=fixed_new()
+		let n=base_display(bits: raw,single: true,json: false,edit dst: part.as_mut_slice())
+		if n<0 or n>64: return SC_NONE
+		return sc_write(edit dst:,pos: 0,src: part.as_slice().take(as_u32(n)))
+	if tag==2:
+		if raw==0: return sc_write(edit dst:,pos: 0,src: b"false")
+		if raw==1: return sc_write(edit dst:,pos: 0,src: b"true")
+	if tag==3: return sc_expand(pattern: b"\x01v\x02",a: raw,b: as_u64(generation),key: b"",detail: b"",scope: b"",edit dst:)
+	return SC_NONE

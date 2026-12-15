@@ -1,0 +1,9 @@
+fn ga_replay_verdicts(b: Slice[u8]) -> bool:
+	if not ga_verdict_edges(): return false
+	return ga_verdicts(b.tail(8))==ga_long(b:, p: 0)
+
+fn ga_replay_model_verdicts(b: Slice[u8]) -> bool:
+	return ga_model_verdicts(b.tail(8))==ga_long(b:, p: 0)
+
+fn ga_replay_motion_counts(b: Slice[u8]) -> bool:
+	return ga_motion_counts(b.tail(4))==b.read_u32_le(0)

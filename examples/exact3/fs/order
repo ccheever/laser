@@ -1,4 +1,6 @@
-vendor/base/001/text.lsrk
+vendor/base/006/number.lsrk
+vendor/base/006/text.lsrk
+vendor/grants/types.lsrk
 vendor/grants/text.lsrk
 vendor/grants/sha256.lsrk
 vendor/grants/paths.lsrk

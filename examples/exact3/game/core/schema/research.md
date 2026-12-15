@@ -5,7 +5,7 @@ called. The Rust oracle includes that file and uses its tick rate.
 Ten additional admissions compare policy boundaries through Sim::new.
 A page size of 2^32 + 64 must be rejected before narrowing. An invalid
 rate takes precedence. Lean and three execution arms agreed, and four
-seeded changes failed replay. This checks only admission policy so far.
+seeded changes failed replay. This first experiment covered admission policy.
 
 An initial rustc invocation guessed debug/deps and failed with E0463.
 Cargo here can use a separate build directory. The harness now reads
@@ -29,3 +29,318 @@ The registration's validator is replaceable. The adapter now dispatches
 that hook after content checks. Standalone K additionally checks ordinary
 paged declarations while pages is pending. The scratch adapter leaves
 the pages provider responsible for the behavior of its callback.
+
+## Layouts, rows and engine
+
+The K layout checker iterates over concatenated wire shapes and indexes
+named subtrees in preorder. It compares all bytes after matching the
+effective id. A shared map or entry takes its identity from the bytes,
+except under the original debug fault. Splitting the comparison loop
+from indexing cleared a Lean cutpoint failure. The projected GDReader
+is copied verbatim from the vendored data types file because the base
+join already declares GDSip. The shape and codec files are unchanged
+from game/data. The save-header parser still limits depth to 64.
+
+The row reader replaces the singleton store with scratch bytes plus
+an iterative walk of the declaration nodes. K checks exact consumption, handles fixed and growing
+sequences separately, validates strings, and normalizes NaNs on output.
+The store header adds 12 to diagnostic offsets. A truncated row case
+initially failed the oracle encoder with “table row count exceeds
+remaining input bytes”. The K reader and the encoder now both cover that
+separate store refusal. The initial model omitted the store's physical allocation budget.
+The audit section below covers its replacement. Typed custom Data
+implementations remain Rust.
+
+The engine owns key admission, present/live filtering and derived cache
+effects in K. The provider still supplies fallback marks, entity resolution,
+payloads and guards. Testing an unbound key requires separate presence
+and list words. A stale list-id sentinel would lose one valid u64.
+
+The first integration after the hook fix passed 186 unit tests but
+content::ten_thousand_seeded_header_mutations_load_the_same_world_or_refuse
+reported “header mutation 26 allocated 129 times, past the fixed bound
+of 128”. The transport now reserves descriptors up front.
+
+The first benchmark in oracle/bench-first.csv compares Sim::registered_name
+against K plus binding and name projection on the same 128,000 lookups
+per sample. Each side compares every name before timing and uses zero
+lookup heap allocations by construction. K borrows 960 bytes of descriptor
+words retained outside the measurement. The timing excludes schema
+construction and the Rust metadata behind both paths. K lost all nine
+pairs on this shared host. No performance parity claim.
+
+## Delivery integration and tool fixtures
+
+After merging a4758abd, delivery supplies the same GDReader, codec and
+shape implementations. Removed this group's copies. The native import
+trial cannot replace this join because the group passes records and
+uses nested GcDescription on both targets. The replay alone joins
+game/data wire, slots, fixed and view plus the matching GDSeq projection.
+It compares the three Gauge evolutions, first-difference names and
+values, and metadata for both resource sizes in all three modes with
+and without field notes. That first pass left the authoring digest in Rust. The new digest replay below closes this gap for the two declarations.
+
+Transport reservation fixed the 128-allocation failure. The following
+run passed all 21 content tests. The suite reported 558 passed, one
+failed and 17 ignored because “Bun 1.3.14 is older than the pinned Bun
+1.4.5”. The already installed pinned Bun passed every_test_file_is_registered
+in isolation. The runner now selects it from the workspace packageManager.
+
+## Runtime checks and remaining gaps
+
+The first complete pass through the adapter reached 887 core and 16
+Drift tests with 19 ignored by core. No test filter or changed assertion
+was needed. The later formatter replaces the Display match arms for
+eight error forms and retains the content provider for InitialContent.
+It borrows the base decimal, hex and UTF-8 helpers. All names and reasons
+are validated. The error destination stays unpublished on a short write.
+Wire vectors include a non-ASCII declaration name, id 15 padded to 16
+hex digits, u64::MAX and decimal capability indices.
+
+The additional native Camp check collects 700 Pack rows and 350 Fighter
+rows in each of seven states. It compares prefixes around 64 and 512,
+including the entire column, through the Rust reader and the generated
+native binding. The overlapping 119 runs visit 33,033 rows and compare
+1,581,318 bytes. This samples real owned strings, growing vectors and
+shared table payloads across setup, step, save/load, restore, open and
+resimulation. The simulator still supplies the states. No K checkpoint,
+allocator, pointer identity, capture charge or rollback claim follows.
+
+The differential harness generates K inputs from the Rust wire values.
+It uses a fixed 0x5a17 seed for damaged Fighter bytes. Stored zero-width
+values and untyped repetition have different policies. Both zero-width
+shape vectors skip in constant work and refuse render and difference.
+The declaration vectors inspect field notes, modes, fallback names,
+capacities and paths. Paged differences in a live history and the upstream ignored
+warning still need their owners.
+The description vector compares argument and event shape handles via
+truncated hashes, a weak comparison. The unmodified integrated case
+also compares the actual typed shapes in Rust. The derive name case
+passes the Plant and Gesture encodings through K. Rustc still checks
+the lexical names beside the macro expansion.
+
+The mutation driver clones only the affected call paths, renames
+each clone and checks the named witness. In a probe, changing one
+depth update gave `mutants_36.lsrk: 1/12 passed`. Restoring a saved
+depth on entering the variant masked the change. Replacing the variant
+tag with zero also gave 1/12 because Named already had that tag.
+The retained seeds change Named to one and Tuple to zero. A compile
+failure, trap, missing test or disagreement between arms fails this gate.
+
+## Costs and dependencies
+
+The final raw [samples](oracle/bench.csv) have median times of
+1,912,541 ns for Rust and 3,241,126 ns for K per 128,000 lookups.
+The median paired K/Rust ratio was 1.79. This is a shared-host measurement. Each checksum was 688,000.
+The 960 bytes are 30 descriptors of four u64 words. This is a working
+storage baseline, excluding the host vectors, names, binary size and
+schema construction. Each lookup scans linearly. Insertion ordering
+and duplicate detection in admission can take quadratic work, and
+each maker answer repeats resolution. The reference-counted root
+governs a single set of borrowed tables. The adapter still owns Rust
+allocation and the live schema's lifetime.
+
+No new external Rust dependency is used. The production library
+consumes the lead's data text and digest files and delivery's reader,
+codec and shape files. Test-only wire, fixed, slots, escape and view
+now come directly from game/data with the GDSeq type and base helpers.
+The parent links, shape index, capacity side table, descriptor ordering,
+registration pool and generation checks are local K work. No Rust
+source generator is required by the production build. Native record
+imports in dc92ac9b still exclude booleans, nested record fields and
+record-valued calls. The full join uses the lead's frozen types once.
+
+## Earlier verification
+
+The standalone library has 494 Lean-approved sites and 369 residual
+sites on each target. The combined core build joined 31 sources and
+reported 879 approved and 663 residual per target. The Rust fixture
+harvest passed 18 tests with one upstream ignore. All 142 Rust vectors
+and seven private probes passed on optimized native, ASan/UBSan, Pilot
+and Wasm. Core passed 887 tests with 19 upstream ignores. Drift passed
+16 with none ignored. The overlay leaves the original SHARED_IDS
+constant unused because the K layout comparison computes the same ids.
+
+The first repository check passed but npm's automatic update notifier
+made an unintended GET for npm's version metadata. No installation was
+performed. Use npm_config_offline=true and npm_config_update_notifier=false
+for the repository check in this environment.
+
+The earlier mutation run refused 120 of 120 substitutions. Every named
+test returned false in all three engines. No failed build counted.
+
+## Rerun on 378c10b8 and rustc 1.100.1
+
+The shared production join now uses base/data.join once. Both standalone
+targets passed release and Lean verification, 552 approved and 390
+residual out of 942 each. The join has 249 names and the replay 487.
+No duplicate declaration, unknown call, f32 literal arithmetic or
+Slice[i64] was found in the group. The largest primitive local arrays
+in either joined file total 16,384 bytes in base's gc_lz_compress.
+This is a per-function check, not an upper bound on the call stack.
+The Camp replay checks a variable eq_at needle against a bounded
+96-byte destination. Its changed tick and row selection tests detect
+false equality. The independent Wasm runs used the full replay entries.
+Imported scalar-only record declarations still cannot carry the
+nested records and record-valued calls in this group.
+
+Registration now computes append and hook slots, saved ordinals,
+settings and list kind ranges in K. Open factories still need a game
+specialization. For marks the adapter drives a twelve-word K activity
+state and supplies effective mark streams. K counts removed rows, takes
+the first eight live identities, orders resources after columns and
+emits the pending page range on a transition or drain. Comparing a u32
+request to the stored u64 initially gave LSR0105. The tag is now widened
+at the state boundary. The adapter passes the real type and capability
+names to K to produce the complete refusal text. Mutable typed guards,
+page borrows, subtree traversal and resource caches remain with Rust.
+
+The new authoring replay compares twelve complete encodings and digests
+using the content group's encoder and hash. These span the two string
+limits, three resource modes and both intact and dropped metadata.
+The nested cases exercise the changed field paths on canonical values.
+The retained and paged world comparisons still run in Rust. Forcing
+the ignored test in the unmodified suite reproduced the failure at
+declarations.rs:348. Actual file was core/src/warn.rs and the expected
+file was core/tests/declarations.rs. A two-read probe with the resource
+observation from Reads returned false on all arms when asked to
+distinguish the two source locations.
+
+The Camp trace has nine transitions including load, restore, checkpoint
+open and replay on both branches. A mutable query binding fixed E0596
+in the observer. Each transition checks all 700 Pack values plus the
+Table through the native ABI. The three-arm and Wasm trace checks the
+clock, lifetime relation, confirmation, resource and four boundary
+rows per transition. The fixed eight-tick log suffices for these cases.
+The Rust fixture compares full world hashes. This gives no general K
+save-format, allocator or hash-cache guarantee.
+
+The alternate data entry first passed five of six unmodified data
+tests. Asking for Vec<()>::shape() hit the debug assertion that growing
+items must encode at least one byte. As in the original oracle, pass
+the uncapped Seq shape with a zero-width item so the K reader can
+decide the count error. All six tests then passed with six accepted and
+eight refused structural reads. The derive-name test passed with two
+accepted reads. The adapter still calls the type's decoder for hydration.
+Those seven tests also appear in the ordinary core total.
+
+The fresh Rust harvest ran 19 cases with one upstream ignore. The 159
+Rust vectors and 19 private tests passed on optimized native, sanitizer,
+Pilot and Wasm. The first run had 176. Adding the two registry witnesses
+reran verification, harvest and both replay targets. The library source,
+native archive and Rust answers were byte-identical between runs, so
+the same integrated binaries served both. Core passed 887 cases with
+19 ignored, Drift 16 with none ignored. Offline npm run check passed
+22 caps tests and checked 1,538 LLP references with zero errors.
+
+The shared ../check.sh build on integration base 57ddbe47c stopped at
+tree/batch.lsrk:114:4 (joined.lsrk:11624) with LSR0105, expected u64
+and found GcPoseCount. The lead has documented the two consuming
+sites in Tree. The earlier smaller joined result above is historical.
+
+## Earlier mutation audit on 378c10b8
+
+The main gate rejected 134 substitutions, including both new registry
+witnesses, and the Camp gate rejected six. Each named witness returned
+false on all three native arms. This gate rejects compilation failures,
+traps, missing tests and disagreement.
+
+The original independent kmutate sample had 40 changes
+per file. Builder, diagnostics, engine and registry refused all 40.
+Layouts refused 37, rows 39. There were no timeouts. The command tests
+the transitive callers of each file in the mutated copy. Its refusal
+count is the tool's command-exit metric. The four equivalent cases
+are explained in [mutation-survivors.tsv](mutation-survivors.tsv).
+Three reject a truncated layout at an earlier bound. One skips a
+redundant length error check before another rejects the same reader.
+
+The first sample found missed list limits, hook counts, term lengths,
+truncated and nested layouts, workspace limits, a missing capacity
+and duplicate ordering and descriptor errors. New private tests cover
+these cases. The later registry sample exposed two more survivors.
+An ascending triple with one id now tests the tie on the first name.
+A malformed descriptor and zero rate together test policy precedence.
+Both exact changes also returned false on the three-arm gate.
+
+## Audit rerun on 2f0700f0
+
+The [response](AUDIT-RESPONSE.md) maps the seven findings to the new
+checks. The first version of the counterexample probe (95877b2fd)
+ran against the original reader. Its four differences were reproducible.
+
+| Input | Rust | Original K |
+|---|---|---|
+| 65 pairs of empty bounded strings | Invalid budget at 12 | 520 bytes accepted |
+| 16,448 arrays of 1,024 bytes | Invalid budget at 12 | 16,842,752 bytes accepted |
+| Deep64 record | 65 bytes | reason 7 at 80 |
+| Opt65 | 66 bytes | reason 7 at 64 |
+
+### Allocation and traversal
+
+Registration synthesizes a dense run with one header. With p nonempty
+pages the generation table costs 336p bytes, including slots and masks.
+The generation input itself covers the ratio. An empty alive page is
+cheaper. For the column, the cap before the 16 MiB ceiling is 64 times
+the sum of remaining input bytes, eight run bytes and four bytes for
+each of the first 64(p−1)+1 backed indices. The charge per page is
+16 slot bytes plus the aligned payload offset plus the physical size
+of 64 rows. A single page receives ratio grace. The absolute ceiling
+still applies. Never derive these charges from the wire length.
+The implementation checks operands against the ceiling before doing
+64-bit arithmetic. The reference hosts use 64-bit slots and the Wasm
+tests reproduce that reference.
+
+Type nodes now store parent links and pending counts. The same eight
+u64 words are sufficient at any representable depth. The capacity side
+table uses one u32 per node. The traversal needs the input-sized output
+scratch and no separate per-call stack array. Each edge walked upward
+leads to a parent with a smaller node index. A mutation that broke
+the termination condition exposed a loop. The walk is now bounded by
+the number of nodes. Two more changes that let decoding continue past
+a bad tag survived the first rerun. The new two-row tests require the
+first error at byte 12 and zero published bytes. The last row sample
+had only the unreachable fallback left.
+
+### Checks that found defects during the repair
+
+* Loading the current Data view first reported unknown GD_ESCAPE,
+  base_scalar, base_format_width and base_shortest. The replay now
+  imports escape and the required definitions from the published base
+  snapshot (006 on this run). There is no private Data directory.
+* A successful default core run ended in “No K return for
+  gc_engine_derived_capability_invalidate”. The additional public probe
+  now exercises checkpoint cost, restore and load through the overlay.
+* A run started before the two-row test was added stopped in mutate.py
+  on the missing test_gc_schema_stop_bad_row. Regenerating the replay
+  and running all 144 main substitutions together passed.
+* Concurrent Rust test progress could interrupt a caller name in a
+  combined log. The runner now reads progress and K return markers
+  from separate streams. An early control tried game/drift and failed
+  with FileNotFoundError. The dependent lives in game/fixtures/drift.
+  Its schema resolution bypass was then detected on the same binary.
+* Forcing the ignored warning test still failed at declarations.rs:348.
+  It returned core/src/warn.rs instead of core/tests/declarations.rs.
+  The recorder still lacks this authored location.
+
+The six fuzz counters are native comparisons with reproducible inputs.
+Successful row bytes use the canonical NaN class, with signed zero and
+every other bit preserved. The seeded substitutions are independent
+of the 240 kmutate samples. The latter rejected 236 changes with zero
+timeouts. The [four remaining cases](mutation-survivors.tsv) include
+three equivalent layout truncations and one unreachable return.
+Both combined builds now pass on f871cbfb9, with 6,255 of 11,350
+sites approved by Lean and 5,095 residual for each target.
+
+The exported checkout finished the full check with KPORT and the lane
+root unset. Its runner, K and oracle inputs matched this checkout.
+The fresh [evidence](evidence.json) passed a separate comparison with
+the five artifact hashes, Lean results, generated inputs and Cargo logs.
+The two standalone targets each approved 586 of 995 sites. All 183
+main tests and one Camp replay passed on the three native arms and
+on Wasm. All six million generated comparisons agreed. Core passed
+887 with 19 ignored and Drift passed 16. The call checks detected
+early returns in all 18 distinct bindings. This includes the public
+probe for hooks beyond the default suites. The two typed test binaries
+recorded eight accepts and eight refusals on K and zero K calls when
+routed to the Rust answer. The separate Opt65 probe recorded one
+successful K call.

@@ -1,0 +1,6 @@
+// The simulation supplies the final hash of its own world. Every survey
+// answer word is hashed as an eight-byte little-endian integer.
+@export_abi
+pub fn game_space_digest(words: Slice[u8]) -> u64:
+	facets no_gc
+	return gd_digest(data: words)

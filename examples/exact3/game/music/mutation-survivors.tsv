@@ -1,0 +1,6 @@
+file	line	change	reason
+schedule.lsrk	48	step==0 to false	The earlier start==target branch returns before computing step. Subtracting the smaller u32 from the strictly greater one and widening to u64 gives a positive step.
+owned.lsrk	50	return false to return true	The changed statement is in a private test with fixed inputs. A one-frame mono block needs 556 bytes. Credit 8 always refuses before modifying the prefilled single byte. The branch cannot execute on the unchanged encoder. No production path changes.
+stream.lsrk	91	head==wanted to false	For equal tags both head<wanted and head>wanted are false. The read-only lookahead cannot change the queue, and the following else breaks without removing a slot.
+owned.lsrk	50	or to and	All three predicates in this fixed private test are false. The short-credit call returns error 7 without changing length 1 or byte 123. The edit never changes an encoder operation or a test result.
+track.lsrk	86	r.error!=0 to false	A rejected push leaves the cursor, committed tags, used length and samples unchanged. The bounded loop then retries the identical block and error until capacity iterations have elapsed. There is no callback or mutable source, so the same error, block and queue are returned. This edit wastes work.

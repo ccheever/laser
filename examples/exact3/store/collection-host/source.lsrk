@@ -16,16 +16,37 @@ fn ch_malformed(h: Slice[u64], code: u32) -> u32:
 	if h[1]==as_u64(CA_FULL): return CH_SPACE
 	return code
 
+// Source.read admits only the two public reads, even when the bytes
+// would be valid for a different worker command.
+pub fn ch_read(op: u32, data: Slice[u8], edit h: Slice[u64]) -> u32:
+	if data.len<4: return 33
+	if op!=CH_RESUME and op!=CH_LOOKUP: return 34
+	return ch_source(op:, data:, text: false, light: false, edit h:)
+
 pub fn ch_source(op: u32, data: Slice[u8], text, light: bool, edit h: Slice[u64]) -> u32:
 	let d=ch_catalog(edit h:, text:)
 	if d==0: return CH_SPACE
+	return ch_source_request(op:, data:, d:, light:, edit h:)
+
+// Descriptor passed by the caller of apply_with_schema. The slice is
+// the typed catalog layout, not an index into a list of test fixtures.
+pub fn ch_batch_schema(spec: Slice[u32], data: Slice[u8], light: bool, edit h: Slice[u64]) -> u32:
+	if not ca_init(edit h:): return CH_SPACE
+	let d=ca_catalog(edit h:, spec:)
+	if d==0: return ch_malformed(h:, code: CH_INVALID)
+	return ch_source_request(op: CH_APPLY_BATCH, data:, d:, light:, edit h:)
+
+fn ch_source_request(op: u32, data: Slice[u8], d: u32, light: bool, edit h: Slice[u64]) -> u32:
 	if op==CH_APPLY_BATCH:
 		let p=ca_decode_structure(edit h:, s: data, tag: 1)
 		if p==0: return ch_malformed(h:, code: CH_INVALID)
 		h[5]=h[p]
 		h[6]=h[p+1]
 		h[7]=as_u64(p)
-		if not ca_valid_record(edit h:, d:, tag: 1, p:): return ch_malformed(h:, code: CH_REPEAT)
+		let mark=h[0]
+		let valid=ch_validate_batch(edit h:, d:, p:)
+		h[0]=mark
+		if valid==0: return ch_malformed(h:, code: CH_REPEAT)
 		if light: return CH_PROBE
 		return CH_APPLY_BATCH
 	if op==CH_CANCEL:
@@ -111,3 +132,95 @@ pub fn ch_reply(action: u32, a, b: u64, edit dst: Slice[u8]) -> u32:
 		let limit=ca_write_int(edit dst:, edit w:, v: b, width: 8)
 		return w.pos
 	return 4
+
+// Engine bridge for records with variable payloads. The borrowed wire
+// body has no envelope. Decode, validate and encode using the K catalog.
+// Low word is the error code. Only publish bytes on success.
+pub fn ch_record_reply(tag: u32, text: bool, body: Slice[u8], edit dst: Slice[u8], edit h: Slice[u64]) -> u64:
+	let d=ch_catalog(edit h:, text:)
+	if d==0: return 13
+	return ch_encode_record(tag:, d:, body:, edit dst:, edit h:)
+
+pub fn ch_record_schema(tag: u32, spec: Slice[u32], body: Slice[u8], edit dst: Slice[u8], edit h: Slice[u64]) -> u64:
+	if not ca_init(edit h:): return 13
+	let d=ca_catalog(edit h:, spec:)
+	if d==0: return h[1]
+	return ch_encode_record(tag:, d:, body:, edit dst:, edit h:)
+
+fn ch_encode_record(tag, d: u32, body: Slice[u8], edit dst: Slice[u8], edit h: Slice[u64]) -> u64:
+	var r=CaReader(pos: 0, end: body.len)
+	var p: u64=0
+	if tag==3: p=ca_read_ticket(edit h:, s: body, edit r:)
+	if tag==7: p=ca_read_refusal(edit h:, s: body, edit r:)
+	if tag==8: p=ca_read_receipt(edit h:, s: body, edit r:)
+	if tag==9: p=ca_read_resume(edit h:, s: body, edit r:)
+	if tag==10: p=ca_read_apply_reply(edit h:, s: body, edit r:)
+	if h[1]!=0: return h[1]
+	if p==0: return 3
+	if r.pos!=r.end: return 4
+	return ca_encode(edit h:, d:, tag:, p: as_u32(p), edit dst:)
+
+// An engine handle stays with its provider. These commands carry the
+// handle's lifetime, grant teardown, and two-stage reclaim protocol.
+const CH_NEW: u32=24
+const CH_ENGINE: u32=25
+const CH_END: u32=26
+const CH_RECLAIM: u32=27
+const CH_TAKE_COMMIT: u32=28
+
+pub fn ch_lifetime(op, phase: u32, success: bool, commit: u32) -> u32:
+	if op<CH_NEW or op>CH_RECLAIM: return CH_INVALID
+	if phase==0: return op
+	if op==CH_NEW and not success: return 51
+	if op==CH_RECLAIM:
+		if phase==1: return CH_TAKE_COMMIT
+		if phase!=2: return CH_INVALID
+		if commit==1: return 1
+		return 0
+	if phase!=1: return CH_INVALID
+	return 0
+
+// The engine passes optional row metadata and only the vector of field
+// values. K writes the option, shape, version, frame and contents. Coverage
+// is a bare two-way choice. Never publish a partial buffer on failure.
+const CH_OUTPUT: u64=61
+
+pub fn ch_bare(command: u32, present: bool, shape, version: u32, fields: Slice[u8], edit dst: Slice[u8], edit h: Slice[u64]) -> u64:
+	if command!=CH_LOOKUP and command!=CH_COVERAGE: return 32
+	if dst.len==0: return CH_OUTPUT
+	dst[0]=as_u8(present)
+	if command==CH_COVERAGE or not present: return 4294967296
+	if not ca_init(edit h:): return 13
+	var r=CaReader(pos: 0, end: fields.len)
+	let key=ca_read_key(edit h:, s: fields, edit r:)
+	if h[1]==13: return 13
+	if h[1]!=0 or r.pos!=r.end: return 53
+	let p=ca_alloc(edit h:, n: 3)
+	if p==0: return 13
+	h[p]=as_u64(shape)
+	h[p+1]=as_u64(version)
+	h[p+2]=key
+	var w=CaWriter(pos: 1, error: 0)
+	if not ca_write_row(h: h, edit dst:, edit w:, v: as_u64(p)): return CH_OUTPUT
+	return as_u64(w.pos)<<32
+
+// The payload accompanies a tagged commit. An oversize record is a
+// refusal before the engine may persist it. The two size words are
+// preserved until take_commit.
+pub fn ch_batch_result(over: bool, a, b: u64, edit commit: Slice[u64]) -> u32:
+	if commit.len<3: return CH_SPACE
+	if not over: return 0
+	commit[0]=2
+	commit[1]=a
+	commit[2]=b
+	return 3
+
+// A provider reports the variant and a refusal discriminant. K decides
+// which replies can be retried and which lose authority.
+pub fn ch_applied(command, variant, refusal, commit: u32) -> u32:
+	var outcome=variant
+	if variant==2:
+		outcome=3
+		if refusal==15: outcome=2
+		if refusal==20: outcome=4
+	return ch_apply(command:, outcome:, commit:)

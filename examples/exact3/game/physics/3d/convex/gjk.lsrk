@@ -1,0 +1,126 @@
+// Four support rows bound a simplex in three dimensions. A zero count
+// signals containment or failure to find a finite affine projection.
+record P3ConvexProjection:
+	count: u32
+	hit: P3Witness
+
+fn p3_gjk_diff(w: P3Witness) -> GMV3:
+	return gm_v3_sub(a: w.a, b: w.b)
+
+fn p3_gjk_weights(n: u32, p, q, r, s: GMV3, edit weight: Slice[f32]) -> bool:
+	facets fuel
+	weight[0]=1.0
+	if n==1: return true
+	let u=gm_v3_sub(a: q, b: p)
+	let v=gm_v3_sub(a: r, b: p)
+	let w=gm_v3_sub(a: s, b: p)
+	let neg=gm_v3_neg(p)
+	if n==2:
+		let t= -gm_v3_dot(a: p, b: u)/gm_v3_dot(a: u, b: u)
+		weight[0]=1.0-t
+		weight[1]=t
+	else if n==3:
+		let normal=gm_cross(a: u, b: v)
+		let den=gm_v3_length_squared(normal)
+		let t=gm_v3_dot(a: gm_cross(a: neg, b: v), b: normal)/den
+		let z=gm_v3_dot(a: gm_cross(a: u, b: neg), b: normal)/den
+		weight[0]=1.0-t-z
+		weight[1]=t
+		weight[2]=z
+	else:
+		let cross=gm_cross(a: v, b: w)
+		let den=gm_v3_dot(a: u, b: cross)
+		let t=gm_v3_dot(a: neg, b: cross)/den
+		let z=gm_v3_dot(a: u, b: gm_cross(a: neg, b: w))/den
+		let h=gm_v3_dot(a: u, b: gm_cross(a: v, b: neg))/den
+		weight[0]=1.0-t-z-h
+		weight[1]=t
+		weight[2]=z
+		weight[3]=h
+	for i in 0..<n:
+		if not (weight[i]>=0.0 and gm_finite(weight[i])): return false
+	return true
+
+fn p3_gjk_reduce(edit rows: Slice[u32], count: u32) -> P3ConvexProjection:
+	facets fuel
+	var best=f32_from_bits(0x7f800000)
+	var mask: u32=0
+	var witness=p3_convex_blank()
+	let limit: u32=1<<count
+	var weight: FixedArray[f32, 4]=fixed_new()
+	for subset in 1..<limit:
+		var ids: FixedArray[u32, 4]=fixed_new()
+		var n: u32=0
+		for i in 0..<count:
+			if (subset&(1<<i))!=0:
+				ids[n]=i
+				n=n+1
+		let first=p3_convex_hit(s: rows, i: ids[0])
+		let p=p3_gjk_diff(first)
+		let q=p3_gjk_diff(p3_convex_hit(s: rows, i: ids[1]))
+		let r=p3_gjk_diff(p3_convex_hit(s: rows, i: ids[2]))
+		let s=p3_gjk_diff(p3_convex_hit(s: rows, i: ids[3]))
+		if not p3_gjk_weights(n:, p:, q:, r:, s:, edit weight: weight.as_mut_slice()): continue
+		if n==4: return P3ConvexProjection(count: 0, hit: p3_convex_blank())
+		var a=gm_v3_zero()
+		var b=gm_v3_zero()
+		for j in 0..<n:
+			let h=p3_convex_hit(s: rows, i: ids[j])
+			a=p3_convex_along(a:, d: h.a, t: weight[j])
+			b=p3_convex_along(a: b, d: h.b, t: weight[j])
+		let d=gm_v3_length_squared(gm_v3_sub(a:, b:))
+		if d<best:
+			best=d
+			mask=subset
+			witness=P3Witness(a:, b:, i: first.i, j: first.j)
+	var kept: u32=0
+	for i in 0..<count:
+		if (mask&(1<<i))!=0:
+			let w=p3_convex_hit(s: rows, i:)
+			kept=p3_convex_write(edit dst: rows, i: kept, w:)
+	return P3ConvexProjection(count: kept, hit: witness)
+
+fn p3_gjk_support(seg: P3ConvexPair, g: P3Geometry, s: Slice[u32], n: GMV3) -> P3Witness:
+	let j=p3_convex_support(g:, s:, n: gm_v3_neg(n))
+	let b=p3_convex_point(g:, s:, id: j)
+	if gm_v3_dot(a: gm_v3_sub(a: seg.b, b: seg.a), b: n)>0.0:
+		return P3Witness(a: seg.b, b:, i: 1, j:)
+	return P3Witness(a: seg.a, b:, i: 0, j:)
+
+fn p3_gjk_reach(g: P3Geometry, s: Slice[u32]) -> f32:
+	facets fuel
+	var reach: f32=0.0
+	let count=s[0]
+	for i in 0..<count:
+		let v=p3_convex_vector(g:, v: p3_hull_point(s:, id: i))
+		let d=gm_v3_length(gm_v3_add(a: gm_v3_zero(), b: v))
+		if d>reach: reach=d
+	return reach
+
+fn p3_gjk(seg: P3ConvexPair, g: P3Geometry, s: Slice[u32], r: f32, cap: u32) -> P3Patch:
+	facets fuel
+	let none=p3_convex_empty(gm_v3_zero())
+	let length=gm_v3_length(gm_v3_sub(a: seg.b, b: seg.a))
+	let eps=1.0e-6*gm_max(a: p3_gjk_reach(g:, s:)+length*0.5+r, b: 1.0)
+	var rows: FixedArray[u32, 32]=fixed_new()
+	let seed=p3_gjk_support(seg:, g:, s:, n: gm_v3_x())
+	var count=p3_convex_write(edit dst: rows.as_mut_slice(), i: 0, w: seed)
+	for step in 0..<cap:
+		let state=p3_gjk_reduce(edit rows: rows.as_mut_slice(), count:)
+		if state.count==0: return none
+		let hit=state.hit
+		let d=p3_gjk_diff(hit)
+		let upper=gm_v3_length(d)
+		if upper<=eps: return none
+		let n=gm_v3_div(a: gm_v3_neg(d), k: upper)
+		let next=p3_gjk_support(seg:, g:, s:, n:)
+		let lower= -gm_v3_dot(a: p3_gjk_diff(next), b: n)
+		if lower>0.0 and upper-lower<=eps:
+			var patch=p3_convex_single(n:, a: p3_convex_along(a: hit.a, d: n, t: r), b: hit.b, i: hit.i, j: hit.j)
+			patch.has_lower=true
+			patch.lower=lower-r
+			return patch
+		for j in 0..<state.count:
+			if p3_convex_same(a: p3_convex_hit(s: rows.as_slice(), i: j), b: next): return none
+		count=p3_convex_write(edit dst: rows.as_mut_slice(), i: state.count, w: next)
+	return none

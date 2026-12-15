@@ -1,19 +1,27 @@
-source "$LANE_ROOT/lane-env.sh"
+python3 "$here/oracle/guard.py" "$K_BINDINGS" >"$dir/probed.rs"
+export K_BINDINGS="$dir/probed.rs"
 # Isolate the replacement and leave all test and dependent sources unchanged.
 tree="$dir/integration"
 mkdir -p "$tree"
-for dep in "$LANE_ROOT/rust"/*; do
+for dep in "$RUST_TREE"/*; do
   if [[ -d $dep && ${dep##*/} != game && ! -e $tree/${dep##*/} ]]; then ln -s "$dep" "$tree/"; fi
 done
-if [[ ! -d $tree/game ]]; then cp -cR "$LANE_ROOT/rust/game" "$tree/game"; fi
-base="$LANE_ROOT/rust/game/music/src"
+if [[ ! -d $tree/game ]]; then cp -R "$RUST_TREE/game" "$tree/game"; fi
+base="$RUST_TREE/game/music/src"
 {
   sed -n '5,8p;23,/^impl Exm1Header {/ { /^impl Exm1Header {/!p; }' "$base/codec.rs"
   sed -n '4,/^\/\/\/ Exact integer/ { /^\/\/\/ Exact integer/!p; }' "$base/scheduler.rs"
 } >"$tree/game/music/src/values.rs"
 cp "$here/oracle/adapter/lib.rs" "$tree/game/music/src/lib.rs"
-diff -r "$LANE_ROOT/rust/game/music/tests" "$tree/game/music/tests"
-diff -r "$LANE_ROOT/rust/game/player" "$tree/game/player"
+diff -r "$RUST_TREE/game/music/tests" "$tree/game/music/tests"
+diff -r "$RUST_TREE/game/player" "$tree/game/player"
 cd "$tree/game"
 export CARGO_TARGET_DIR="$dir/adapter-target" RUSTFLAGS="-L native=$dir -l static=music"
-cargo test --release --locked --offline -p exact-game-music -p exact-game-audio-player --features music
+cargo test --release --locked --offline -p exact-game-music -p exact-game-audio-player --features music 2>&1 | tee "$dir/primary.log"
+# Keep the supplementary cases separate from the original suite.
+cp "$here/oracle/refusals.rs" music/tests/port_refusals.rs
+trap 'mv music/tests/port_refusals.rs "$dir/port_refusals.rs"' EXIT
+cargo test --release --locked --offline -p exact-game-music --test port_refusals 2>&1 | tee "$dir/refusals-integrated.log"
+if PORT_SKIP_K=1 cargo test --release --locked --offline -p exact-game-music --test port_refusals clock_fault_order -- --exact >"$dir/skip.log" 2>&1; then exit 1; fi
+grep -q 'skipped game_music_checked_tick' "$dir/skip.log"
+grep -q 'test result: FAILED' "$dir/skip.log"

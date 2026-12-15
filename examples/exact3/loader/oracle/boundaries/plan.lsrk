@@ -1,0 +1,65 @@
+pub fn test_loader_plan() -> bool:
+	facets no_gc, fuel
+	var c: FixedArray[u32, 5]=fixed_new()
+	if loader_plan_begin(data: b"\x45\x58\x50\x4c\x07\x00\x00\x00\xfe\xf7\xbf\xf2\xf7\xf4\x9d\x9b\xc1\x93\x35\x88\x4c\x4c\xd8\x53", manifest: true, edit c: c.as_mut_slice())!=1: return false
+	if loader_plan_step(edit c: c.as_mut_slice(), success: true, method: b"", n: 0, size: 0)!=2: return false
+	if loader_plan_step(edit c: c.as_mut_slice(), success: true, method: b"", n: 1, size: 0)!=3: return false
+	if loader_plan_step(edit c: c.as_mut_slice(), success: true, method: b"", n: 0, size: 0)!=4: return false
+	if loader_plan_step(edit c: c.as_mut_slice(), success: true, method: b"\x47\x45\x54", n: 1, size: 0)!=5: return false
+	if loader_plan_step(edit c: c.as_mut_slice(), success: true, method: b"", n: 0, size: 0)!=6: return false
+	return c[0]==0 and c[2]==1
+
+pub fn test_loader_plan_limits() -> bool:
+	facets no_gc, fuel
+	var c: FixedArray[u32, 5]=fixed_new()
+	let raw=b"EXPL\x07\x00\x00\x00\xfe\xf7\xbf\xf2\xf7\xf4\x9d\x9b12345678"
+	c[0]=42
+	if loader_plan_begin(data: raw.take(23), manifest: false, edit c: c.as_mut_slice())!=0: return false
+	if loader_plan_begin(data: b"EXPL12345678901234567890", manifest: false, edit c: c.as_mut_slice())!=0: return false
+	if loader_plan_begin(data: b"EXPL\x07\x00\x00\x001234567890123456", manifest: false, edit c: c.as_mut_slice())!=0: return false
+	if loader_plan_begin(data: raw, manifest: false, edit c: c.as_mut_slice())!=1: return false
+	if c[0]!=0 or c[3]!=0 or c[4]!=1: return false
+	if loader_plan_step(edit c: c.as_mut_slice(), success: false, method: b"", n: 0, size: 0)!=0: return false
+	c[4]=2
+	if loader_plan_step(edit c: c.as_mut_slice(), success: true, method: b"", n: 1, size: 4294967296)!=0: return false
+	if loader_plan_step(edit c: c.as_mut_slice(), success: true, method: b"", n: 9, size: 0)!=0: return false
+	if loader_plan_step(edit c: c.as_mut_slice(), success: true, method: b"", n: 0, size: 0)!=6: return false
+	if loader_plan_step(edit c: c.as_mut_slice(), success: true, method: b"", n: 0, size: 0)!=0: return false
+	c[4]=2
+	c[3]=1
+	if loader_plan_step(edit c: c.as_mut_slice(), success: true, method: b"", n: 0, size: 0)!=0: return false
+	if loader_plan_step(edit c: c.as_mut_slice(), success: true, method: b"", n: 3, size: 1)!=3 or c[0]!=1: return false
+	if loader_plan_step(edit c: c.as_mut_slice(), success: false, method: b"", n: 0, size: 0)!=3 or c[0]!=3: return false
+	c[4]=4
+	if loader_plan_step(edit c: c.as_mut_slice(), success: false, method: b"GET", n: 0, size: 0)!=3: return false
+	c[4]=4
+	if loader_plan_step(edit c: c.as_mut_slice(), success: true, method: b"GET", n: 17, size: 0)!=6: return false
+	return c[2]==3
+
+pub fn test_loader_plan_delivery() -> bool:
+	facets no_gc, fuel
+	var c: FixedArray[u32, 5]=fixed_new()
+	var small: FixedArray[u32, 4]=fixed_new()
+	let raw=b"EXPL\x07\x00\x00\x00\xfe\xf7\xbf\xf2\xf7\xf4\x9d\x9b12345678"
+	if loader_plan_begin(data: raw, manifest: true, edit c: small.as_mut_slice())!=0: return false
+	if loader_plan_begin(data: b"EXPA\x07\x00\x00\x00\xfe\xf7\xbf\xf2\xf7\xf4\x9d\x9b12345678", manifest: false, edit c: c.as_mut_slice())!=0: return false
+	if loader_plan_begin(data: b"EXPL\x06\x00\x00\x00\xfe\xf7\xbf\xf2\xf7\xf4\x9d\x9b12345678", manifest: true, edit c: c.as_mut_slice())!=0: return false
+	if loader_plan_begin(data: raw, manifest: true, edit c: c.as_mut_slice())!=1: return false
+	if c[3]!=1 or c[4]!=1: return false
+	c[4]=0
+	if loader_plan_step(edit c: c.as_mut_slice(), success: true, method: b"GET", n: 1, size: 0)!=0: return false
+	c[4]=2
+	if loader_plan_step(edit c: c.as_mut_slice(), success: true, method: b"", n: 8, size: 4294967295)!=3: return false
+	if c[1]!=8 or c[0]!=1 or c[2]!=0: return false
+	c[4]=4
+	if loader_plan_step(edit c: c.as_mut_slice(), success: true, method: b"POST", n: 16, size: 32768)!=5: return false
+	if loader_plan_step(edit c: c.as_mut_slice(), success: true, method: b"", n: 0, size: 0)!=3: return false
+	c[4]=4
+	if loader_plan_step(edit c: c.as_mut_slice(), success: true, method: b"GET", n: 16, size: 32769)!=3: return false
+	c[4]=4
+	if loader_plan_step(edit c: c.as_mut_slice(), success: true, method: b"DROP", n: 0, size: 0)!=3: return false
+	c[3]=0
+	c[4]=4
+	if loader_plan_step(edit c: c.as_mut_slice(), success: true, method: b"DROP", n: 20, size: 32769)!=5: return false
+	if loader_plan_step(edit c: c.as_mut_slice(), success: true, method: b"", n: 0, size: 0)!=4: return false
+	return c[2]==4

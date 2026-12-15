@@ -1,0 +1,436 @@
+{
+  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "reference": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "checks": [
+    {
+      "rung": 1,
+      "command": "laser build ast.lsrk --release --lean --emit-abi . --static-lib libast.a",
+      "libraries": 1
+    },
+    {
+      "rung": 2,
+      "commands": [
+        "cargo rustc --offline --locked -p exact-apple-stamp --lib --message-format=json -- -Copt-level=3",
+        "rustc oracle/harvest.rs",
+        "harvest (compare vectors and trace)"
+      ],
+      "vectors": {
+        "classify": 218,
+        "gesture": 2,
+        "stamp": 7,
+        "publication": 42,
+        "info": 36,
+        "plist": 277,
+        "vectors": 13,
+        "lib": 55,
+        "host_manifest": 120,
+        "fs_confined": 37,
+        "privacy": 11,
+        "build": 4,
+        "manifest_impact": 389
+      }
+    },
+    {
+      "rung": 2,
+      "command": "laser test suite.lsrk",
+      "tests": 151,
+      "vectors": {
+        "classify": 218,
+        "gesture": 2,
+        "stamp": 7,
+        "publication": 42,
+        "info": 36,
+        "plist": 277,
+        "vectors": 13,
+        "lib": 55,
+        "host_manifest": 120,
+        "fs_confined": 37,
+        "privacy": 11,
+        "build": 4,
+        "manifest_impact": 389
+      },
+      "arms": [
+        "O3",
+        "ASan/UBSan",
+        "Pilot"
+      ]
+    },
+    {
+      "rung": 1,
+      "command": "laser verify ast.lsrk --target=native64 --lean --json",
+      "approved": 1886,
+      "residual": 1291
+    },
+    {
+      "rung": 1,
+      "command": "laser verify ast.lsrk --target=wasm32 --lean --json",
+      "approved": 1886,
+      "residual": 1291
+    },
+    {
+      "rung": 2,
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 && node oracle/run.js suite.wasm",
+      "tests": 151
+    },
+    {
+      "rung": 2,
+      "command": "./check.sh seeds",
+      "refusals": [
+        {
+          "file": "manifest_impact.lsrk",
+          "fault": [
+            "return as_u32(table[tag])",
+            "return 0"
+          ],
+          "refused_by": "laser_test_ast_manifest_impact_120"
+        },
+        {
+          "file": "classify.lsrk",
+          "fault": [
+            "return dev and reasons==0",
+            "return dev or reasons==0"
+          ],
+          "refused_by": "laser_test_ast_classify_0"
+        },
+        {
+          "file": "gesture.lsrk",
+          "fault": [
+            "if nodes[i]!=0: return true",
+            "if nodes[i]!=0: return false"
+          ],
+          "refused_by": "laser_test_ast_gesture_wire"
+        },
+        {
+          "file": "lib.lsrk",
+          "fault": [
+            "if done: return 7",
+            "if done: return 6"
+          ],
+          "refused_by": "laser_test_ast_lib_12"
+        },
+        {
+          "file": "host_manifest.lsrk",
+          "fault": [
+            "if schema!=1: return 1",
+            "if schema!=2: return 1"
+          ],
+          "refused_by": "laser_test_ast_host_manifest_96"
+        },
+        {
+          "file": "fs_confined.lsrk",
+          "fault": [
+            "if executable: return 493",
+            "if executable: return 420"
+          ],
+          "refused_by": "laser_test_ast_fs_confined_io"
+        },
+        {
+          "file": "publication.lsrk",
+          "fault": [
+            "if empty: return 2",
+            "if empty: return 3"
+          ],
+          "refused_by": "laser_test_ast_publication_admission"
+        },
+        {
+          "file": "stamp.lsrk",
+          "fault": [
+            "if state==4 and not signer: return 6",
+            "if state==4 and signer: return 6"
+          ],
+          "refused_by": "laser_test_ast_stamp_completion"
+        },
+        {
+          "file": "vectors.lsrk",
+          "fault": [
+            "if templates[i]!=0: return true",
+            "if templates[i]!=0: return false"
+          ],
+          "refused_by": "laser_test_ast_vectors_order"
+        },
+        {
+          "file": "build.lsrk",
+          "fault": [
+            "if actual==0 or wanted[depth]!=actual: return 5",
+            "if actual==0 or wanted[depth]==actual: return 5"
+          ],
+          "refused_by": "laser_test_ast_build_schema"
+        },
+        {
+          "file": "plist.lsrk",
+          "fault": [
+            "return dot and not empty",
+            "return dot or not empty"
+          ],
+          "refused_by": "laser_test_ast_plist_0"
+        },
+        {
+          "file": "info.lsrk",
+          "fault": [
+            "if (flags&4)!=0:",
+            "if (flags&4)==0:"
+          ],
+          "refused_by": "laser_test_ast_info_12"
+        },
+        {
+          "file": "privacy.lsrk",
+          "fault": [
+            "if slots[i]!=0:",
+            "if slots[i]==0:"
+          ],
+          "refused_by": "laser_test_ast_privacy_edges"
+        }
+      ]
+    }
+  ],
+  "unicode": "rustc -O oracle/unicode.rs && unicode (compare all ranges)",
+  "generation": {
+    "command": "constants manifest_impact.rs (byte comparison with Cargo build script)",
+    "bytes": 5688,
+    "withheld": [
+      "ast_generate",
+      "ast_impact_encode",
+      "ast_label"
+    ]
+  },
+  "harvest": {
+    "case": 21,
+    "classify": 89,
+    "stamp": 20,
+    "svg": 1,
+    "branches": 1,
+    "needed": 2,
+    "bake": 2,
+    "clipboard": 6,
+    "walk": 1,
+    "fs_error": 10,
+    "impact": 11
+  },
+  "integration": {
+    "rung": 3,
+    "files": [
+      "apple/stamp/src/fs_confined.rs",
+      "apple/stamp/src/gesture.rs",
+      "apple/stamp/src/manifest_impact.rs"
+    ],
+    "whole_crate": false,
+    "scope": "Complete rows through mixed adapter. Separate Apple Tool library failures in oracle/dependent-failures.txt.",
+    "checks": [
+      {
+        "command": "cargo test --offline --locked -p exact-apple-stamp",
+        "exit": 0,
+        "passed": 21,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "command": "cargo test --offline --locked -p exact-apple-tool --test text_styles",
+        "exit": 0,
+        "passed": 13,
+        "failed": 0,
+        "ignored": 7
+      }
+    ],
+    "witnesses": {
+      "ast_host_text": "seeded_unknown_manifest_key_fails_closed_at_every_scope",
+      "ast_contract": "seeded_unknown_manifest_key_fails_closed_at_every_scope",
+      "ast_hex": "seeded_unknown_manifest_key_fails_closed_at_every_scope",
+      "ast_sha": "seeded_unknown_manifest_key_fails_closed_at_every_scope",
+      "ast_clipboard": "seeded_unknown_manifest_key_fails_closed_at_every_scope",
+      "ast_target": "seeded_unknown_manifest_key_fails_closed_at_every_scope",
+      "ast_select": "seeded_unknown_manifest_key_fails_closed_at_every_scope",
+      "ast_surface": "seeded_unknown_manifest_key_fails_closed_at_every_scope",
+      "ast_key": "seeded_unknown_manifest_key_fails_closed_at_every_scope",
+      "ast_reason": "seeded_unknown_manifest_key_fails_closed_at_every_scope",
+      "ast_sort": "seeded_unknown_manifest_key_fails_closed_at_every_scope",
+      "ast_ignore": "seeded_unknown_manifest_key_fails_closed_at_every_scope",
+      "ast_scan": "seeded_unknown_manifest_key_fails_closed_at_every_scope",
+      "ast_dataset": "seeded_unknown_manifest_key_fails_closed_at_every_scope",
+      "ast_bridge": "seeded_unknown_manifest_key_fails_closed_at_every_scope",
+      "ast_choose": "seeded_unknown_manifest_key_fails_closed_at_every_scope",
+      "ast_needed": "seeded_unknown_manifest_key_fails_closed_at_every_scope",
+      "ast_prefix": "seeded_unknown_manifest_key_fails_closed_at_every_scope",
+      "ast_containment": "seeded_unknown_manifest_key_fails_closed_at_every_scope",
+      "ast_sites": "seeded_unknown_manifest_key_fails_closed_at_every_scope",
+      "ast_style": "seeded_unknown_manifest_key_fails_closed_at_every_scope",
+      "ast_grants": "seeded_unknown_manifest_key_fails_closed_at_every_scope",
+      "ast_privacy": "seeded_unknown_manifest_key_fails_closed_at_every_scope",
+      "ast_id": "seeded_unknown_manifest_key_fails_closed_at_every_scope",
+      "ast_version": "seeded_unknown_manifest_key_fails_closed_at_every_scope",
+      "ast_minimum": "seeded_unknown_manifest_key_fails_closed_at_every_scope",
+      "ast_options": "seeded_unknown_manifest_key_fails_closed_at_every_scope",
+      "ast_preferences": "seeded_unknown_manifest_key_fails_closed_at_every_scope",
+      "ast_classify": "seeded_unknown_manifest_key_fails_closed_at_every_scope",
+      "ast_entitlements": "seeded_unknown_manifest_key_fails_closed_at_every_scope",
+      "ast_trim": "seeded_gesture_feedback_needs_a_per_app_host",
+      "ast_presentation": "seeded_gesture_feedback_needs_a_per_app_host",
+      "ast_row_default": "seeded_gesture_feedback_needs_a_per_app_host",
+      "ast_heading": "seeded_gesture_feedback_needs_a_per_app_host",
+      "ast_carried": "seeded_gesture_feedback_needs_a_per_app_host",
+      "ast_step": "seeded_gesture_feedback_needs_a_per_app_host",
+      "ast_event": "seeded_gesture_feedback_needs_a_per_app_host",
+      "ast_verify_host": "seeded_gesture_feedback_needs_a_per_app_host",
+      "ast_clean": "seeded_gesture_feedback_needs_a_per_app_host",
+      "ast_io": "seeded_gesture_feedback_needs_a_per_app_host",
+      "ast_validate": "seeded_gesture_feedback_needs_a_per_app_host",
+      "ast_template": "seeded_gesture_feedback_needs_a_per_app_host",
+      "ast_matches": "seeded_gesture_feedback_needs_a_per_app_host",
+      "ast_admit": "seeded_gesture_feedback_needs_a_per_app_host",
+      "ast_vector_mode": "seeded_gesture_feedback_needs_a_per_app_host",
+      "ast_publication": "seeded_gesture_feedback_needs_a_per_app_host",
+      "ast_stem": "seeded_gesture_feedback_needs_a_per_app_host",
+      "ast_walk": "seeded_gesture_feedback_needs_a_per_app_host",
+      "ast_info": "seeded_gesture_feedback_needs_a_per_app_host",
+      "ast_stacks": "seeded_gesture_feedback_needs_a_per_app_host",
+      "ast_bundle": "seeded_gesture_feedback_needs_a_per_app_host",
+      "ast_slashes": "seeded_gesture_feedback_needs_a_per_app_host",
+      "ast_sizes": "seeded_gesture_feedback_needs_a_per_app_host",
+      "ast_resource": "seeded_gesture_feedback_needs_a_per_app_host",
+      "ast_charge": "seeded_gesture_feedback_needs_a_per_app_host",
+      "ast_io_message": "seeded_host_abi_digest_and_commit_mismatches_are_refused",
+      "ast_xml": "seeded_xml_escaping_and_bundle_identity_validation",
+      "ast_refusal": "seeded_xml_escaping_and_bundle_identity_validation",
+      "ast_family": "checkout_free_unsigned_stamp_emits_bundle_receipts_and_live_step_events",
+      "ast_category": "checkout_free_unsigned_stamp_emits_bundle_receipts_and_live_step_events",
+      "ast_credit": "empirical_q1_corpus_count_across_workspace_apps",
+      "ast_drawings": "empirical_q1_corpus_count_across_workspace_apps",
+      "ast_product": "empirical_q1_corpus_count_across_workspace_apps",
+      "ast_fonts": "collect_bundled_fonts_enforces_component_symlink_confinement",
+      "ast_png": "branches",
+      "ast_descendant": "branches",
+      "ast_sdk": "extra",
+      "ast_error": "extra",
+      "ast_impact_index": "extra",
+      "ast_impact_encode": "extra",
+      "ast_annotation": "extra",
+      "ast_impact": "extra"
+    },
+    "withheld": [
+      "ast_admit",
+      "ast_annotation",
+      "ast_bridge",
+      "ast_bundle",
+      "ast_carried",
+      "ast_category",
+      "ast_charge",
+      "ast_choose",
+      "ast_classify",
+      "ast_clean",
+      "ast_clipboard",
+      "ast_containment",
+      "ast_contract",
+      "ast_credit",
+      "ast_dataset",
+      "ast_descendant",
+      "ast_drawings",
+      "ast_entitlements",
+      "ast_error",
+      "ast_event",
+      "ast_family",
+      "ast_fonts",
+      "ast_grants",
+      "ast_heading",
+      "ast_hex",
+      "ast_host_text",
+      "ast_id",
+      "ast_ignore",
+      "ast_impact",
+      "ast_impact_encode",
+      "ast_impact_index",
+      "ast_info",
+      "ast_io",
+      "ast_io_message",
+      "ast_key",
+      "ast_matches",
+      "ast_minimum",
+      "ast_needed",
+      "ast_options",
+      "ast_png",
+      "ast_preferences",
+      "ast_prefix",
+      "ast_presentation",
+      "ast_privacy",
+      "ast_product",
+      "ast_publication",
+      "ast_reason",
+      "ast_refusal",
+      "ast_resource",
+      "ast_row_default",
+      "ast_scan",
+      "ast_sdk",
+      "ast_select",
+      "ast_sha",
+      "ast_sites",
+      "ast_sizes",
+      "ast_slashes",
+      "ast_sort",
+      "ast_stacks",
+      "ast_stem",
+      "ast_step",
+      "ast_style",
+      "ast_surface",
+      "ast_target",
+      "ast_template",
+      "ast_trim",
+      "ast_validate",
+      "ast_vector_mode",
+      "ast_verify_host",
+      "ast_version",
+      "ast_walk",
+      "ast_xml"
+    ],
+    "differential_commands": [
+      "cargo build --offline --locked -p exact-apple-stamp --message-format=json",
+      "rustc oracle/harvest.rs",
+      "adapted (compare vectors and trace)"
+    ],
+    "trace": {
+      "case": 21,
+      "classify": 89,
+      "stamp": 20,
+      "svg": 1,
+      "branches": 1,
+      "needed": 2,
+      "bake": 2,
+      "clipboard": 6,
+      "walk": 1,
+      "fs_error": 10,
+      "impact": 11
+    },
+    "vectors": 1211
+  },
+  "generated": {
+    "command": "rustc -O oracle/generate.rs && generated 1000000",
+    "comparisons": {
+      "admit": 1000000,
+      "app_key": 1000000,
+      "category": 1000000,
+      "clean": 1000000,
+      "clipboard": 1000000,
+      "containment": 1000000,
+      "debug": 1112064,
+      "generate": 1000000,
+      "host_ios_key": 1000000,
+      "host_platform": 1000000,
+      "id": 1000000,
+      "impact_json": 1000000,
+      "impact_serde": 1000000,
+      "manifest_reason": 1000000,
+      "minimum": 1000000,
+      "prefix": 1000000,
+      "sdk": 1000000,
+      "sha256": 1000000,
+      "shape": 1000000,
+      "sort": 1000000,
+      "stacks": 1000000,
+      "stem": 1000000,
+      "style": 1000000,
+      "top_level": 1000000,
+      "version": 1000000,
+      "xml": 1000000
+    },
+    "seed": "0xbef0125a14ef3ed1"
+  }
+}

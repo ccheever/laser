@@ -1,0 +1,270 @@
+fn ca_stmt(x: Slice[u8], i: u32) -> u32:
+	facets no_gc, fuel
+	var a=i
+	while a!=0:
+		let t=ca_tag(x:, i: a)
+		if t>=CA_LET and t<=CA_CALL: return a
+		a=ca_parent(x:, i: a)
+	return 0
+
+fn ca_origin(x: Slice[u8], i: u32) -> u32:
+	facets no_gc, fuel
+	var c=ca_next(x:, i: ca_first(x:, root: 1, tag: CA_COMPONENT))
+	var found: u32=0
+	while c!=0:
+		if ca_tag(x:, i: c)==CA_COMPONENT:
+			var a=ca_child(x:, i: c)
+			while a!=0:
+				if ca_tag(x:, i: a)==CA_DERIVE and ca_span(x:, i: ca_child(x:, i: a))==ca_span(x:, i:): found=a
+				a=ca_next(x:, i: a)
+		c=ca_next(x:, i: c)
+	return found
+
+fn ca_usage(x: Slice[u8], origin,stmt: u32) -> u32:
+	facets no_gc, fuel
+	let c=ca_parent(x:, i: origin)
+	var i=ca_start(x:, i: c)
+	var at=stmt
+	while i<ca_end(x:, i: c):
+		if ca_tag(x:, i:)==CA_IDENT and ca_same(x:, a: i, b: origin):
+			let s=ca_stmt(x:, i:)
+			if s!=0 and ca_span(x:, i: s)==ca_span(x:, i: stmt): at=i
+		i=ca_start(x:, i:)
+	return at
+
+fn ca_copied(x: Slice[u8], a,i,field: u32) -> bool:
+	facets no_gc, fuel
+	let e=ca_child(x:, i:)
+	if field==0 or ca_tag(x:, i: e)!=CA_UPDATE: return false
+	let base=ca_child(x:, i: e)
+	if ca_tag(x:, i: base)!=CA_IDENT or not ca_same(x:, a: base, b: i) or ca_bound(x:, i: base, stop: a, mode: 0)!=0: return false
+	var f=ca_next(x:, i: base)
+	while f!=0:
+		if ca_tag(x:, i: f)!=CA_NAMED or ca_same(x:, a: f, b: field): return false
+		f=ca_next(x:, i: f)
+	return true
+
+fn ca_previous(x: Slice[u8], c,a,stmt,read,key,field: u32, w: Slice[u32], depth: u32) -> u32:
+	facets no_gc, fuel
+	let h=w[x.len+1]
+	var entry=w[h+1]
+	var found: u32=0
+	while entry!=0:
+		let i=w[entry]
+		if ca_same(x:, a: i, b: key) and not ca_copied(x:, a:, i:, field:):
+			let guard=w[entry+1]
+			var skip=ca_excludes(x:, w:, left: guard, right: w[h], mode: 1)
+			var j: u32=0
+			while j<depth and not skip:
+				if ca_conditional(x:, w:, guard:, node: w[j]): skip=true
+				j+=4
+			if not skip: found=i
+		entry=w[entry+2]
+	return found
+
+fn ca_frame(x: Slice[u8], i,outer: u32) -> u32:
+	facets no_gc, fuel
+	var a=ca_ancestor(x:, i:, tag: CA_CALL)
+	var found: u32=0
+	while a!=0 and a!=outer:
+		found=a
+		a=ca_ancestor(x:, i: a, tag: CA_CALL)
+	return found
+
+fn ca_skip_string(d: Slice[u8], pos,limit: u32) -> u32:
+	facets no_gc, fuel
+	var p=pos
+	while p<limit:
+		if d[p]==0: return p+1
+		p+=1
+	return limit
+
+fn ca_seen(d: Slice[u8], start,limit,at,related: u32) -> bool:
+	facets no_gc, fuel
+	if limit>d.len: return true
+	var i=start
+	while i<limit:
+		let head=d[i]!=0
+		let id=ca_skip_string(d:, pos: i, limit:)
+		i=ca_skip_string(d:, pos: id+4, limit:)
+		if head and d.read_u32_le(id)==at:
+			if related==CA_FULL: return true
+			if i<limit and d[i]==0 and d.read_u32_le(i+1)==related: return true
+	return false
+
+fn ca_report_read(x: Slice[u8], stmt,slot,at,writer: u32, w: Slice[u32], depth: u32, edit d: Slice[u8], start,pos: u32) -> u32:
+	facets no_gc, fuel
+	if ca_seen(d:, start:, limit: pos, at: ca_span(x:, i: at), related: ca_span(x:, i: writer)): return pos
+	var p=pos
+	p=ca_error(edit d:, pos: p, span: ca_span(x:, i: at), id: b"analyze-read-after-assign")
+	p=ca_text(edit d:, p:, s: b"`")
+	p=ca_shown(edit d:, pos: p, x:, i: slot)
+	p=ca_text(edit d:, p:, s: b"` is read")
+	var frame=ca_frame(x:, i: stmt, outer: 0)
+	var via=false
+	while frame!=0:
+		if via:
+			p=ca_text(edit d:, p:, s: b" \xe2\x86\x92 ")
+		else:
+			p=ca_text(edit d:, p:, s: b" through ")
+		p=ca_text(edit d:, p:, s: b"action `")
+		p=ca_shown(edit d:, pos: p, x:, i: frame)
+		p=ca_text(edit d:, p:, s: b"`")
+		via=true
+		frame=ca_frame(x:, i: stmt, outer: frame)
+	var j: u32=0
+	while j<depth:
+		let def=w[j+1]
+		if def!=0:
+			if via:
+				p=ca_text(edit d:, p:, s: b" \xe2\x86\x92 ")
+			else:
+				p=ca_text(edit d:, p:, s: b" through ")
+			p=ca_text(edit d:, p:, s: b"derive `")
+			if ca_tag(x:, i: ca_parent(x:, i: def))==CA_COMPONENT:
+				p=ca_name(edit d:, p:, x:, i: ca_parent(x:, i: def))
+				p=ca_text(edit d:, p:, s: b".")
+			p=ca_name(edit d:, p:, x:, i: def)
+			p=ca_text(edit d:, p:, s: b"`")
+			via=true
+		j+=4
+	p=ca_text(edit d:, p:, s: b" after its assignment at line ")
+	p=ca_num(edit d:, pos: p, n: ca_line(x:, i: writer))
+	frame=ca_frame(x:, i: writer, outer: 0)
+	while frame!=0:
+		p=ca_text(edit d:, p:, s: b" through action `")
+		p=ca_shown(edit d:, pos: p, x:, i: frame)
+		p=ca_text(edit d:, p:, s: b"`")
+		frame=ca_frame(x:, i: writer, outer: frame)
+	p=ca_text(edit d:, p:, s: b". Reads see the state before the action; writes publish together. Bind the intended value before assigning and read the binding: for the new value, ``let next = count + 1; count = next; label = `n=${next}` ``; for the old value, ``let was = count; count = count + 1; label = `n=${was}` ``.")
+	p=ca_related(edit d:, pos: p, span: ca_span(x:, i: writer))
+	p=ca_text(edit d:, p:, s: b"`")
+	p=ca_shown(edit d:, pos: p, x:, i: slot)
+	p=ca_text(edit d:, p:, s: b"` is assigned here")
+	for k in 0..<2:
+		var site=writer
+		if k==1: site=stmt
+		frame=ca_frame(x:, i: site, outer: 0)
+		while frame!=0:
+			var seen=ca_span(x:, i: frame)==ca_span(x:, i: writer)
+			var old=ca_frame(x:, i: writer, outer: 0)
+			while old!=0 and k==1:
+				if ca_span(x:, i: old)==ca_span(x:, i: frame): seen=true
+				old=ca_frame(x:, i: writer, outer: old)
+			if not seen:
+				p=ca_related(edit d:, pos: p, span: ca_span(x:, i: frame))
+				p=ca_text(edit d:, p:, s: b"called action `")
+				p=ca_shown(edit d:, pos: p, x:, i: frame)
+				p=ca_text(edit d:, p:, s: b"`")
+			frame=ca_frame(x:, i: site, outer: frame)
+	p=ca_byte(edit d:, p:, v: 0)
+	return p
+
+// Each frame remembers the source identifier, definition, use site
+// and selected field. Restore all four when leaving an expression.
+fn ca_expr_reads(x: Slice[u8], c,a,stmt,expr: u32, edit w: Slice[u32], edit d: Slice[u8], start,pos: u32) -> u32:
+	facets no_gc, fuel
+	var p=pos
+	var depth: u32=0
+	var site: u32=0
+	var field: u32=0
+	var i=expr
+	var entering=true
+	while i!=0:
+		if entering:
+			if depth+4>x.len: return CA_FULL
+			w[depth]=i
+			w[depth+1]=0
+			w[depth+2]=site
+			w[depth+3]=field
+			let origin=ca_origin(x:, i:)
+			if origin!=0:
+				var j: u32=0
+				var seen=false
+				while j<depth:
+					if w[j+1]==origin: seen=true
+					j+=4
+				if not seen:
+					w[depth+1]=origin
+					if site==0: site=ca_usage(x:, origin:, stmt:)
+			depth+=4
+			let t=ca_tag(x:, i:)
+			var child=ca_child(x:, i:)
+			if t==CA_INVOKE and ca_is(x:, a: i, s: b"pending"): child=0
+			if t==CA_IDENT and ca_bound(x:, i:, stop: 0, mode: 0)==0:
+				let def=ca_find(x:, root: c, tag: CA_DERIVE, key: i)
+				if def!=0:
+					var k: u32=0
+					var visited=false
+					while k<depth:
+						if w[k+1]==def: visited=true
+						k+=4
+					if not visited:
+						if site==0: site=i
+						let cached=ca_reused(x:, edit w:, def:, site:, field:, depth:)
+						if cached==CA_FULL: return CA_FULL
+						if cached==0:
+							w[depth-3]=def
+							child=ca_child(x:, i: def)
+				else if ca_find(x:, root: c, tag: CA_STATE, key: i)!=0 or ca_find(x:, root: c, tag: CA_MUTATION, key: i)!=0:
+					let prior=ca_previous(x:, c:, a:, stmt:, read: i, key: i, field:, w:, depth:)
+					if prior!=0:
+						var at=i
+						if site!=0: at=site
+						p=ca_report_read(x:, stmt:, slot: i, at:, writer: prior, w:, depth:, edit d:, start:, pos: p)
+			if child!=0:
+				if t==CA_MEMBER:
+					field=i
+				else if t!=CA_IDENT:
+					field=0
+				i=child
+				continue
+		if depth==0: break
+		depth-=4
+		i=w[depth]
+		site=w[depth+2]
+		field=w[depth+3]
+		if depth==0: break
+		let parent=w[depth-4]
+		let next=ca_next(x:, i:)
+		if next!=0 and ca_parent(x:, i:)==parent:
+			if ca_tag(x:, i: parent)==CA_TERNARY: field=w[depth-1]
+			i=next
+			entering=true
+		else:
+			i=parent
+			entering=false
+	return p
+
+fn ca_read_after_assign(x: Slice[u8], edit w: Slice[u32], edit d: Slice[u8], start: u32) -> u32:
+	facets no_gc, fuel
+	var p=start
+	var c=ca_child(x:, i: 1)
+	while c!=0:
+		if ca_tag(x:, i: c)==CA_ROOT or (ca_tag(x:, i: c)==CA_RETAINED and ca_find(x:, root: 1, tag: CA_TARGET, key: c)!=0):
+			var a=ca_child(x:, i: c)
+			while a!=0:
+				if ca_tag(x:, i: a)==CA_ACTION and ca_later_read(x:, c:, a:):
+					var stmt=ca_start(x:, i: a)
+					if not ca_begin(x:, edit w:): return CA_FULL
+					while stmt<ca_end(x:, i: a):
+						let t=ca_tag(x:, i: stmt)
+						if not ca_branch(x:, edit w:, node: stmt, mode: 1): return CA_FULL
+						let h=w[x.len+1]
+						if w[h+1]!=0 and t>=CA_LET and t<CA_CALL:
+							let mark=w[x.len]
+							w[x.len+6]=0
+							var e=ca_child(x:, i: stmt)
+							while e!=0:
+								if ca_tag(x:, i: e)>=CA_LOCAL and ca_tag(x:, i: e)<=CA_TYPED:
+									p=ca_expr_reads(x:, c:, a:, stmt:, expr: e, edit w:, edit d:, start:, pos: p)
+								e=ca_next(x:, i: e)
+							w[x.len]=mark
+						if t==CA_ASSIGN and not ca_identity(x:, i: stmt, a:):
+							let forgotten=ca_forget(x:, edit w:, c:, target: stmt, mode: 1)
+							if not ca_append_history(x:, edit w:, h:, node: stmt, guard: w[h]): return CA_FULL
+						stmt=ca_start(x:, i: stmt)
+				a=ca_next(x:, i: a)
+		c=ca_next(x:, i: c)
+	return p
+

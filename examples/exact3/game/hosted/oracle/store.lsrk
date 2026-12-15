@@ -1,0 +1,94 @@
+fn hw_prefix(s, prefix: Slice[u8]) -> bool:
+	return s.eq_at(0, prefix)
+
+pub fn test_hw_retry() -> bool:
+	var s: FixedArray[u64, 4]=fixed_new()
+	var r: FixedArray[u32, 24]=fixed_new()
+	var errors: FixedArray[u32, 2]=fixed_new()
+	var buf: FixedArray[u8, 16]=fixed_new()
+	let keys=b"ab"
+	if hw_declare(edit rows: r.as_mut_slice(), used: 0, keys: b"a", start: 0, id: 8, formed: true)!=12: return false
+	if hw_declare(edit rows: r.as_mut_slice(), used: 12, keys:, start: 1, id: 9, formed: true)!=24: return false
+	if hw_declare(edit rows: r.as_mut_slice(), used: 24, keys: b"abc", start: 2, id: 1, formed: true)!=HW_BAD: return false
+	if hw_find(rows: r.as_slice(), keys:, key: b"b")!=12 or hw_find(rows: r.as_slice(), keys:, key: b"c")!=HW_BAD: return false
+	if hw_change(edit rows: r.as_mut_slice(), i: HW_BAD, event: 1, start: 0, length: 0)!=0: return false
+	if hw_change(edit rows: r.as_mut_slice(), i: 0, event: 1, start: 0, length: 0)!=2: return false
+	// A 65,536-byte charge would still require the opening brace.
+	let _=hw_change(edit rows: r.as_mut_slice(), i: 0, event: 3, start: 0, length: 65531)
+	if hw_poll(edit state: s.as_mut_slice(), edit rows: r.as_mut_slice(), data: b"", edit refused: errors.as_mut_slice(), arrived: false)!=1: return false
+	if errors[0]!=8 or s[0]!=0 or r[7]!=65531: return false
+	let _=hw_change(edit rows: r.as_mut_slice(), i: 0, event: 3, start: 0, length: 65530)
+	let _=hw_change(edit rows: r.as_mut_slice(), i: 12, event: 3, start: 2, length: 1)
+	if hw_poll(edit state: s.as_mut_slice(), edit rows: r.as_mut_slice(), data: b"001", edit refused: errors.as_mut_slice(), arrived: false)!=1: return false
+	if s[0]!=65535 or errors[0]!=9 or r[5]!=65530 or r[19]!=1: return false
+	if hw_publish(edit state: s.as_mut_slice(), whole: false)!=1 or s[1]!=1: return false
+	if hw_poll(edit state: s.as_mut_slice(), edit rows: r.as_mut_slice(), data: b"001", edit refused: errors.as_mut_slice(), arrived: false)!=0 or r[19]!=1: return false
+	if hw_publish(edit state: s.as_mut_slice(), whole: false)!=0: return false
+	let _=hw_change(edit rows: r.as_mut_slice(), i: 0, event: 3, start: 1, length: 1)
+	if hw_poll(edit state: s.as_mut_slice(), edit rows: r.as_mut_slice(), data: b"001", edit refused: errors.as_mut_slice(), arrived: true)!=0: return false
+	if s[0]!=12 or s[2]!=0 or r[17]!=1 or r[19]!=0: return false
+	// The first member exactly fills six bytes before the comma.
+	for n in 0..<13:
+		let dst=buf.as_mut_slice()
+		if hw_object(rows: r.as_slice(), keys:, data: b"001", edit dst: dst.take_mut(n))!=HW_BAD: return false
+	if hw_object(rows: r.as_slice(), keys:, data: b"001", edit dst: buf.as_mut_slice())!=13: return false
+	if hw_live_bytes(r.as_slice())!=2 or hw_retained(rows: r.as_slice(), start: 0)!=0 or hw_retained(rows: r.as_slice(), start: 1)!=12: return false
+	s[3]=1
+	if hw_sync(state: s.as_slice(), rows: r.as_slice(), arrived: false)!=2 or hw_sync(state: s.as_slice(), rows: r.as_slice(), arrived: true)!=3: return false
+	if hw_compact(edit rows: r.as_mut_slice(), data: b"001", edit dst: buf.as_mut_slice())!=2 or buf[0]!=48 or buf[1]!=49 or r[16]!=1: return false
+	if hw_publish(edit state: s.as_mut_slice(), whole: false)!=1: return false
+	let _=hw_change(edit rows: r.as_mut_slice(), i: 0, event: 3, start: 2, length: 1)
+	if hw_poll(edit state: s.as_mut_slice(), edit rows: r.as_mut_slice(), data: b"010", edit refused: errors.as_mut_slice(), arrived: true)!=0 or s[2]!=1: return false
+	let _=hw_change(edit rows: r.as_mut_slice(), i: 0, event: 0, start: 0, length: 0)
+	if hw_poll(edit state: s.as_mut_slice(), edit rows: r.as_mut_slice(), data: b"01", edit refused: errors.as_mut_slice(), arrived: true)!=0 or s[0]!=6: return false
+	if not hw_retain(edit state: s.as_mut_slice(), edit rows: r.as_mut_slice(), i: 12, exists: true) or s[0]!=6 or r[17]!=1: return false
+	if hw_retain(edit state: s.as_mut_slice(), edit rows: r.as_mut_slice(), i: 12, exists: false) or s[0]!=0: return false
+	if hw_retained(rows: r.as_slice(), start: 0)!=HW_BAD or hw_live_bytes(r.as_slice())!=0: return false
+	if hw_declare(edit rows: r.as_mut_slice(), used: 24, keys: b"aba", start: 2, id: 10, formed: false)!=24 or r[3]!=3: return false
+	if hw_change(edit rows: r.as_mut_slice(), i: 0, event: 3, start: 0, length: 1)!=1: return false
+	if hw_declare(edit rows: r.as_mut_slice(), used: 24, keys: b"abb", start: 2, id: 11, formed: true)!=24 or r[14]!=11: return false
+	s[1]=HW_MAX
+	if hw_publish(edit state: s.as_mut_slice(), whole: true)!=0: return false
+	return hw_publish(edit state: s.as_mut_slice(), whole: false)==2
+
+pub fn test_hw_shapes() -> bool:
+	var s: FixedArray[u32, 18]=fixed_new()
+	var stack: FixedArray[u32, 12]=fixed_new()
+	var dst: FixedArray[u8, 64]=fixed_new()
+	s[0]=15
+	s[1]=18
+	s[2]=1
+	s[6]=14
+	s[7]=18
+	s[10]=1
+	s[12]=1
+	s[13]=18
+	if hw_formed(schema: s.as_slice(), names: b"0") or not hw_formed(schema: s.as_slice(), names: b"a"): return false
+	if hw_plain(schema: s.as_slice(), names: b"a", data: b"\x01\x02", edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice())!=7: return false
+	if not hw_prefix(s: dst.as_slice(), prefix: b"{\"a\":2}"): return false
+	if hw_plain(schema: s.as_slice(), names: b"a", data: b"\x00", edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice())!=10: return false
+	s[0]=12
+	s[6]=13
+	s[8]=2
+	if hw_plain(schema: s.as_slice(), names: b"", data: b"\x02\x00\x00\x00\x01\x02\x03\x04", edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice())!=13: return false
+	if not hw_prefix(s: dst.as_slice(), prefix: b"[[1,2],[3,4]]"): return false
+	s[0]=16
+	s[6]=17
+	s[12]=17
+	s[14]=4
+	s[15]=1
+	s[16]=2
+	if hw_plain(schema: s.as_slice(), names: b"ab", data: b"\x04\x00\x00\x00", edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice())!=3: return false
+	if not hw_prefix(s: dst.as_slice(), prefix: b"\"b\""): return false
+	if hw_plain(schema: s.as_slice(), names: b"ab", data: b"\x05\x00\x00\x00", edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice())!=HW_BAD: return false
+	if not hw_formed(schema: s.as_slice(), names: b"ab"): return false
+	s[17]=1
+	return not hw_formed(schema: s.as_slice(), names: b"ab")
+
+pub fn test_hw_malformed_utf8() -> bool:
+	var s: FixedArray[u64, 4]=fixed_new()
+	var r: FixedArray[u32, 12]=fixed_new()
+	var key: FixedArray[u8, 32]=fixed_new()
+	var stack: FixedArray[u8, 32]=fixed_new()
+	let _=hw_declare(edit rows: r.as_mut_slice(), used: 0, keys: b"a", start: 0, id: 1, formed: true)
+	return not hw_snapshot(edit state: s.as_mut_slice(), edit rows: r.as_mut_slice(), keys: b"a", src: b"{\"a\":\"\xff\"}", edit stack: stack.as_mut_slice(), edit key: key.as_mut_slice())

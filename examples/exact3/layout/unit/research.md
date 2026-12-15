@@ -78,12 +78,12 @@ The compiler moved to dc92ac9b during validation. A two-module probe
 accepted a flat integer record and refused an f32 field. This removes no
 join here. Division contains a wide quotient, available space contains a
 tag, flex rows include floats, and helpers exchange records. Definitions
-are centralized in types.lsrk. The audit uses local UTF-8 validation, arena
+are centralized in types.lsrk. The first audit used local UTF-8 validation, arena
 grouping, sorted table entries and unsigned decimal output. No numbered
-base snapshot was available in the merged tree. No Exact3 dependency was
+base snapshot was available at that point. No Exact3 dependency was
 copied. The native artifact contains no Rust implementation or libm call.
 
-## Results
+## Before independent review
 
 The recorder collected 274,157 calls, with 141,807 distinct tuples in
 70 blocks. Optimized native, forced-check ASan/UBSan and Pilot each passed
@@ -104,3 +104,58 @@ The machine was shared. The benchmark bypasses adapter marshalling and
 omits the shipping workspace's profile overrides. Peak RSS includes
 startup and reference preparation. These samples cannot establish
 end-to-end performance or memory savings.
+
+## Independent review and pinned rerun
+
+The [response](AUDIT-RESPONSE.md) maps the findings to tests. The solver
+agreed with the auditor's new arithmetic inputs. The mutation results
+showed why the original random tests were insufficient. At the factor
+clamp, an error of one bit in a 64-bit weight disappears on most lines.
+The ratio 2 to 1 over exactly three units makes the error cross an
+integer boundary. Reversing two source lines while keeping counts intact
+similarly needs an ordering assertion before grouping.
+
+The new Rust class vectors exposed an additional parser defect. K refused
+an unknown class before the last assignment. Rust deferred validation.
+I reproduced the mismatch with the oracle before moving validation and
+separating file lookup from class lookup. The audit now uses base 003's
+unchanged text and radix sources for UTF-8, span comparison, substring
+search, digit classification and decimal output. Counts still parse inside
+the table grammar with checked overflow, and sorted insertion compares
+borrowed file and item spans. A scalar-key sort would lose the four-part
+order. The mutation runner edits temporary joins only.
+
+A fresh Cargo run on Rust 1.100.1 initially reused the reference test
+binary for a different workspace. Its compiled manifest directory still
+pointed at ref/layout/unit, so the stock scan could not open layout/api.
+Distinct target directories now separate the three workspaces, with
+a new output root on every invocation. The first allocation fault probe
+used two rows, which fit the runtime's inline storage. At 4,096 rows both
+arenas allocate, exposing the second-allocation cleanup path to the test.
+
+The [pinned samples](oracle/baseline-pinned.csv) are one invocation to
+verify the replacement for BSD time. wait4 reports each child's maximum
+RSS. On Darwin arm64 the median Rust and K times were 29,835,583 and
+14,993,000 ns, with peak RSS medians of 2,342,912 and 2,097,152 bytes.
+All five pairs matched the original checksum. The reviewer also found
+that small accessors through the adapter cost much more than inline Rust
+and that a four-million-row line could favor Rust. Neither workload is
+represented by the direct 32-item baseline. This evidence makes no
+shipping recommendation.
+
+## Second review
+
+A maximum initializer error and an inclusive upper guard can fail on
+different lines of input. The smallest separating case has one zero-basis
+item with a zero maximum in a one-count container. The reviewer's mutant
+allocates the count above the maximum. The original K and both Rust rules
+return zero. The recorder now includes this case and its translated
+10-count version. A repeated valid table section similarly exercises the
+file lookup independently of final class validation.
+
+The Rust adapter now routes its value operations into K. A recording
+Hasher lets the tests compare K's four-word hash against the field order
+the Rust derives actually use. This checks every key field without
+depending on the current standard library's choice of hash algorithm.
+The outer Rust Hasher receives a single digest in the adapter. The
+historical timings above describe direct arithmetic calls only.

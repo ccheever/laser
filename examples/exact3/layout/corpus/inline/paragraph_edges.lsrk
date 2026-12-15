@@ -1,0 +1,342 @@
+fn lci_edge_name(edit w: Slice[i32], d, mode, width: i32) -> i32:
+	facets fuel
+	let _=lci_text(edit w:, s: b" ")
+	let _=lci_direction(edit w:, d: d)
+	let _=lci_text(edit w:, s: b" ")
+	let _=lci_mode(edit w:, m: mode)
+	let _=lci_text(edit w:, s: b" ")
+	let _=lci_num(edit w:, value: width)
+	let _=lci_text(edit w:, s: b"px")
+	return w[0]
+
+fn lci_block(edit w: Slice[i32], d, mode, width, em: i32, text: Slice[u8]) -> i32:
+	facets fuel
+	let _=lci_edge_name(edit w:, d:, mode:, width:)
+	let _=lci_node(edit w:, depth: 0, span: 0, s: text)
+	let _=lci_prop(edit w:, key: LCI_DIR, value: d)
+	let _=lci_prop(edit w:, key: LCI_WS, value: mode)
+	let _=lci_prop(edit w:, key: LCI_WIDTH, value: width)
+	let _=lci_prop(edit w:, key: LCI_FONT, value: em)
+	let _=lci_prop(edit w:, key: LCI_LINE, value: em)
+	return w[0]
+
+fn lci_hyphen(edit w: Slice[i32], d, k: i32) -> i32:
+	facets fuel
+	if k<105:
+		let mode=lci_pick(i: k/35, a: 0, b: 4, c: 5)
+		let c=k/7%5
+		var width=32+8*c
+		if c>=3: width=64+32*(c-3)
+		let t=k%7
+		let _=lci_text(edit w:, s: b"hyphen ")
+		if t==0:
+			let _=lci_text(edit w:, s: b"word")
+			return lci_block(edit w:, d:, mode:, width:, em: 16, text: b"ab\xc2\xadcd")
+		if t==1:
+			let _=lci_text(edit w:, s: b"same text")
+			return lci_block(edit w:, d:, mode:, width:, em: 16, text: b"ab\xc2\xad cd")
+		if t==2:
+			let _=lci_text(edit w:, s: b"following span")
+			let _=lci_block(edit w:, d:, mode:, width:, em: 16, text: b"ab\xc2\xad")
+			let _=lci_node(edit w:, depth: 1, span: 1, s: b" cd")
+		if t==3:
+			let _=lci_text(edit w:, s: b"space span")
+			let _=lci_block(edit w:, d:, mode:, width:, em: 16, text: b"ab\xc2\xad")
+			let _=lci_node(edit w:, depth: 1, span: 1, s: b" ")
+			let _=lci_node(edit w:, depth: 1, span: 1, s: b"cd")
+		if t==4:
+			let _=lci_text(edit w:, s: b"after space")
+			let _=lci_block(edit w:, d:, mode:, width:, em: 16, text: b"ab\xc2\xad ")
+			let _=lci_node(edit w:, depth: 1, span: 1, s: b"cd")
+		if t==5:
+			let _=lci_text(edit w:, s: b"paragraph end")
+			return lci_block(edit w:, d:, mode:, width:, em: 16, text: b"ab\xc2\xad")
+		if t==6:
+			let _=lci_text(edit w:, s: b"trailing space")
+			return lci_block(edit w:, d:, mode:, width:, em: 16, text: b"ab\xc2\xad ")
+		return w[0]
+	if k<114:
+		let word=b"abc"
+		let letters=word.take(as_u32(k%3+1))
+		let _=lci_text(edit w:, s: b"word before kept prefix ")
+		let _=lci_text(edit w:, s: letters)
+		let _=lci_block(edit w:, d:, mode: 5, width: 32+8*((k-105)/3), em: 16, text: letters)
+		let _=lci_node(edit w:, depth: 1, span: 1, s: b" cd")
+		return w[0]
+	if k<120:
+		let width=lci_pick(i: (k-114)/2, a: 50, b: 64, c: 112)
+		let _=lci_text(edit w:, s: b"hyphen before long word")
+		return lci_block(edit w:, d:, mode: 4*(k%2), width:, em: 16, text: b"ab\xc2\xad WWW")
+	let _=lci_text(edit w:, s: b"max-content ")
+	if k==120:
+		let _=lci_quote(edit w:, s: b" ")
+	if k==121:
+		let _=lci_quote(edit w:, s: b"\n")
+	if k==122:
+		let _=lci_quote(edit w:, s: b"")
+	let _=lci_block(edit w:, d:, mode: 0, width: 160, em: 10, text: b"")
+	let _=lci_node(edit w:, depth: 1, span: 0, s: b"aaa bb\xc2\xad")
+	if k==120:
+		let _=lci_extra(edit w:, s: b" ")
+	if k==121:
+		let _=lci_extra(edit w:, s: b"\n")
+	let _=lci_prop(edit w:, key: LCI_FLOAT, value: 0)
+	return w[0]
+
+fn lci_collapse(edit w: Slice[i32], d, j: i32, left, right: Slice[u8]) -> i32:
+	facets fuel
+	let mode=j/12
+	let k=j%6
+	if k==0:
+		let _=lci_text(edit w:, s: b"unboxed")
+	if k==1:
+		let _=lci_text(edit w:, s: b"space")
+	if k==2:
+		let _=lci_text(edit w:, s: b"newline before")
+	if k==3:
+		let _=lci_text(edit w:, s: b"newline inside")
+	if k==4:
+		let _=lci_text(edit w:, s: b"newline after")
+	if k==5:
+		let _=lci_text(edit w:, s: b"indented")
+	let _=lci_edge_name(edit w:, d:, mode:, width: 120)
+	let _=lci_node(edit w:, depth: 0, span: 0, s: left)
+	if k==0 or k==2 or k==5:
+		let _=lci_extra(edit w:, s: b"\n")
+	if k>=3:
+		let _=lci_extra(edit w:, s: b" ")
+	if k==0:
+		let _=lci_extra(edit w:, s: right)
+	let _=lci_prop(edit w:, key: LCI_DIR, value: d)
+	let _=lci_prop(edit w:, key: LCI_WS, value: mode)
+	let _=lci_prop(edit w:, key: LCI_WIDTH, value: 120)
+	let _=lci_prop(edit w:, key: LCI_FONT, value: 16)
+	let _=lci_prop(edit w:, key: LCI_LINE, value: 16)
+	if k==0: return w[0]
+	if k==3:
+		let _=lci_node(edit w:, depth: 1, span: 1, s: b"\n")
+	else:
+		let _=lci_node(edit w:, depth: 1, span: 1, s: b" ")
+	let _=lci_node(edit w:, depth: 1, span: 1, s: b"")
+	if k==5:
+		let _=lci_extra(edit w:, s: b" ")
+	if k>=4:
+		let _=lci_extra(edit w:, s: b"\n")
+	let _=lci_extra(edit w:, s: right)
+	let _=lci_prop(edit w:, key: LCI_DISPLAY, value: 1)
+	return w[0]
+
+fn lci_nested(edit w: Slice[i32], d, j: i32) -> i32:
+	facets fuel
+	let mode=lci_pick(i: j/32, a: 4, b: 5, c: 3)
+	var width=30+10*(j/8%4)
+	if width==60: width=80
+	let depth=2+j/4%2
+	let tab=j/2%2==1
+	let continues=j%2==1
+	let _=lci_text(edit w:, s: b"nested ")
+	let _=lci_num(edit w:, value: depth)
+	if tab:
+		let _=lci_text(edit w:, s: b" tab")
+	else:
+		let _=lci_text(edit w:, s: b" space")
+	let _=lci_text(edit w:, s: b" continues ")
+	let _=lci_bool(edit w:, yes: continues)
+	let _=lci_block(edit w:, d:, mode:, width:, em: 10, text: b"")
+	let _=lci_node(edit w:, depth: 1, span: 1, s: b"")
+	if depth==3:
+		let _=lci_node(edit w:, depth: 2, span: 1, s: b"")
+	let _=lci_node(edit w:, depth: depth, span: 1, s: b"aaa")
+	if tab:
+		let _=lci_extra(edit w:, s: b"\t")
+	else:
+		let _=lci_extra(edit w:, s: b" ")
+	if continues:
+		let _=lci_extra(edit w:, s: b"bbbbbb")
+	else:
+		let _=lci_node(edit w:, depth: depth, span: 1, s: b"bbbbbb")
+		let _=lci_prop(edit w:, key: LCI_DISPLAY, value: 1)
+	return w[0]
+
+fn lci_newline(edit w: Slice[i32], d, j: i32, letters: Slice[u8]) -> i32:
+	facets fuel
+	let same=j%2==1
+	let _=lci_text(edit w:, s: b"newline ")
+	let _=lci_text(edit w:, s: letters)
+	let _=lci_text(edit w:, s: b" same ")
+	let _=lci_bool(edit w:, yes: same)
+	let _=lci_block(edit w:, d:, mode: 5, width: 32+8*(j/4), em: 16, text: b"")
+	let _=lci_node(edit w:, depth: 1, span: 1, s: letters)
+	let _=lci_extra(edit w:, s: b" ")
+	if same:
+		let _=lci_extra(edit w:, s: b"\n")
+	let _=lci_prop(edit w:, key: LCI_DIR, value: 1)
+	if not same:
+		let _=lci_node(edit w:, depth: 1, span: 1, s: b"\n")
+	let _=lci_node(edit w:, depth: 1, span: 1, s: b"x")
+	return w[0]
+
+fn lci_place(edit w: Slice[i32], depth: i32) -> i32:
+	facets fuel
+	let _=lci_node(edit w:, depth: depth, span: 1, s: b"")
+	let _=lci_prop(edit w:, key: LCI_POSITION, value: 1)
+	let _=lci_prop(edit w:, key: LCI_WIDTH, value: 4)
+	let _=lci_prop(edit w:, key: LCI_HEIGHT, value: 4)
+	return w[0]
+
+fn lci_wrapped(edit w: Slice[i32], d, mode, width, k: i32, placed: bool) -> i32:
+	facets fuel
+	let empty=k/2==0
+	let split=k%2==0
+	if placed:
+		let _=lci_text(edit w:, s: b"wrapped spaces")
+	else:
+		let _=lci_text(edit w:, s: b"continuation")
+	let _=lci_text(edit w:, s: b" empty ")
+	let _=lci_bool(edit w:, yes: empty)
+	let _=lci_text(edit w:, s: b" split ")
+	let _=lci_bool(edit w:, yes: split)
+	let _=lci_edge_name(edit w:, d:, mode:, width:)
+	let _=lci_node(edit w:, depth: 0, span: 0, s: b"XXX XX  ")
+	let _=lci_prop(edit w:, key: LCI_DIR, value: d)
+	let _=lci_prop(edit w:, key: LCI_WS, value: mode)
+	let _=lci_prop(edit w:, key: LCI_WIDTH, value: width)
+	if placed:
+		let _=lci_prop(edit w:, key: LCI_POSITION, value: 0)
+	else:
+		let _=lci_prop(edit w:, key: LCI_FONT, value: 16)
+		let _=lci_prop(edit w:, key: LCI_LINE, value: 16)
+	if empty:
+		let _=lci_node(edit w:, depth: 1, span: 1, s: b"")
+	if placed:
+		let _=lci_place(edit w:, depth: 1)
+	if split:
+		let _=lci_node(edit w:, depth: 1, span: 1, s: b"  ")
+		let _=lci_node(edit w:, depth: 1, span: 1, s: b"XXX")
+	else:
+		let _=lci_node(edit w:, depth: 1, span: 1, s: b"  XXX")
+	return w[0]
+
+fn lc_controls_paragraph_edges_cases(edit w: Slice[i32], i: i32) -> i32:
+	facets fuel
+	let d=i/323
+	let k=i%323
+	if k<123: return lci_hyphen(edit w:, d:, k:)
+	if k<195:
+		let j=k-123
+		if j/6%2==0:
+			let _=lci_text(edit w:, s: b"collapse words ")
+			return lci_collapse(edit w:, d:, j:, left: b"a", right: b"b")
+		let _=lci_text(edit w:, s: b"collapse wide ")
+		return lci_collapse(edit w:, d:, j:, left: b"\xe4\xb8\xad", right: b"\xe6\x96\x87")
+	if k<291: return lci_nested(edit w:, d:, j: k-195)
+	if k<303:
+		let j=k-291
+		if j/2%2==0: return lci_newline(edit w:, d:, j:, letters: b"ab")
+		return lci_newline(edit w:, d:, j:, letters: b"\xd7\x90\xd7\x91")
+	if k<319:
+		let j=k-303
+		return lci_wrapped(edit w:, d:, mode: 4+j/8, width: 40+8*(j/4%2), k: j%4, placed: false)
+	if k<322:
+		if k==319:
+			let _=lci_text(edit w:, s: b"mark U+200E")
+		if k==320:
+			let _=lci_text(edit w:, s: b"mark U+200F")
+		if k==321:
+			let _=lci_text(edit w:, s: b"mark U+061C")
+		let _=lci_block(edit w:, d:, mode: 0, width: 48, em: 16, text: b"ab")
+		if k==319:
+			let _=lci_node(edit w:, depth: 1, span: 1, s: b"\xe2\x80\x8e")
+		if k==320:
+			let _=lci_node(edit w:, depth: 1, span: 1, s: b"\xe2\x80\x8f")
+		if k==321:
+			let _=lci_node(edit w:, depth: 1, span: 1, s: b"\xd8\x9c")
+		let _=lci_node(edit w:, depth: 1, span: 1, s: b" cd")
+		return w[0]
+	let _=lci_text(edit w:, s: b"tab stop")
+	return lci_block(edit w:, d:, mode: 3, width: 200, em: 16, text: b"a\tb")
+
+fn lc_controls_paragraph_edges_placed(edit w: Slice[i32], i: i32) -> i32:
+	facets fuel
+	let d=i/104
+	let index=i%104
+	if index<4:
+		if index==0:
+			let _=lci_text(edit w:, s: b"continuous text")
+		if index==1:
+			let _=lci_text(edit w:, s: b"word closes before space")
+		if index==2:
+			let _=lci_text(edit w:, s: b"space owns a box")
+		if index==3:
+			let _=lci_text(edit w:, s: b"one inline text run")
+		let _=lci_edge_name(edit w:, d:, mode: 4, width: 40)
+		let _=lci_node(edit w:, depth: 0, span: 0, s: b"")
+		if index==0:
+			let _=lci_extra(edit w:, s: b"XXX ")
+		if index==2:
+			let _=lci_extra(edit w:, s: b"XXX")
+		let _=lci_prop(edit w:, key: LCI_DIR, value: d)
+		let _=lci_prop(edit w:, key: LCI_WS, value: 4)
+		let _=lci_prop(edit w:, key: LCI_WIDTH, value: 40)
+		let _=lci_prop(edit w:, key: LCI_POSITION, value: 0)
+		var depth: i32=1
+		if index==1:
+			let _=lci_node(edit w:, depth: 1, span: 1, s: b"XXX")
+			let _=lci_node(edit w:, depth: 1, span: 1, s: b" ")
+			let _=lci_prop(edit w:, key: LCI_DISPLAY, value: 1)
+		if index==2:
+			let _=lci_node(edit w:, depth: 1, span: 1, s: b" ")
+		if index==3:
+			let _=lci_node(edit w:, depth: 1, span: 1, s: b"XXX ")
+			depth=2
+		let _=lci_place(edit w:, depth:)
+		let _=lci_node(edit w:, depth: depth, span: 1, s: b" Y")
+		let _=lci_prop(edit w:, key: LCI_DISPLAY, value: 1)
+		return w[0]
+	let j=index-4
+	let mode=4+j/50
+	let r=j/10%5
+	var width=lci_pick(i: r, a: 40, b: 48, c: 64)
+	if r>=3: width=100+16*(r-3)
+	let k=j%10
+	if k<4: return lci_wrapped(edit w:, d:, mode:, width:, k:, placed: true)
+	if k==4:
+		let _=lci_text(edit w:, s: b"closing space")
+	if k==5:
+		let _=lci_text(edit w:, s: b"closing space before a span")
+	if k==6:
+		let _=lci_text(edit w:, s: b"leading place")
+	if k==7:
+		let _=lci_text(edit w:, s: b"empty before place")
+	if k==8:
+		let _=lci_text(edit w:, s: b"group at break")
+	if k==9:
+		let _=lci_text(edit w:, s: b"group between spaces")
+	let _=lci_edge_name(edit w:, d:, mode:, width:)
+	let _=lci_node(edit w:, depth: 0, span: 0, s: b"")
+	let _=lci_prop(edit w:, key: LCI_DIR, value: d)
+	let _=lci_prop(edit w:, key: LCI_WS, value: mode)
+	let _=lci_prop(edit w:, key: LCI_WIDTH, value: width)
+	let _=lci_prop(edit w:, key: LCI_POSITION, value: 0)
+	if k<=5:
+		let _=lci_node(edit w:, depth: 1, span: 1, s: b"XXX ")
+		let _=lci_place(edit w:, depth: 1)
+		let _=lci_node(edit w:, depth: 1, span: 1, s: b" Y")
+		if k==4:
+			let _=lci_prop(edit w:, key: LCI_DISPLAY, value: 1)
+		return w[0]
+	let _=lci_node(edit w:, depth: 1, span: 1, s: b"XXX XX ")
+	if k==7:
+		let _=lci_node(edit w:, depth: 1, span: 1, s: b"")
+	let _=lci_place(edit w:, depth: 1)
+	if k<=7:
+		let _=lci_node(edit w:, depth: 1, span: 1, s: b"  ")
+		let _=lci_node(edit w:, depth: 1, span: 1, s: b"XXXX")
+	else:
+		let _=lci_node(edit w:, depth: 1, span: 1, s: b"")
+		let _=lci_place(edit w:, depth: 1)
+		if k==8:
+			let _=lci_node(edit w:, depth: 1, span: 1, s: b"XXX")
+		else:
+			let _=lci_node(edit w:, depth: 1, span: 1, s: b" XXX")
+	return w[0]

@@ -29,3 +29,57 @@ def measure(run,exe,mode):
     print(summary)
     Path('oracle/'+mode+'.csv').write_text(data)
     Path('oracle/'+mode+'.json').write_text(json.dumps(summary,indent=2)+'\n')
+
+def joined_benchmark(run,root,rust,abi,work):
+    """Both solver builds use a single layout API with the same two field readers."""
+    import os
+    from integration import overlay
+    dst=overlay(rust,abi,work)
+    log=run('cargo','build','--offline','--locked','--release','--target-dir',work/'joined-release',
+            '-p','exact-layout-grid','-p','exact-layout-block','--message-format=json',cwd=dst)
+    libs={}
+    for line in log.splitlines():
+        if line.startswith('{'):
+            for name in json.loads(line).get('filenames',[]):
+                if name.endswith('.rlib'):
+                    libs[Path(name).stem[3:].split('-')[0]]=Path(name)
+    flags=['--edition=2021','-O','-Cpanic=abort','-Clto=thin']
+    flags+=['-Ldependency='+str(d) for d in sorted({p.parent for p in libs.values()})]
+    flags+=['--extern=exact_layout='+str(libs['exact_layout'])]
+    # Compile the pinned Rust source and the adapter copy with identical flags.
+    for label,tree in [('exact_layout_grid',rust),('grid_with_geometry',dst)]:
+        extra=[] if tree==rust else ['--extern=gd_native='+str(libs['gd_native'])]
+        run('rustc',tree/'layout/grid/src/lib.rs',*flags,'--crate-type=rlib',
+            '--crate-name='+label,*extra,'-o',work/('lib'+label+'.rlib'),cwd=tree)
+    flags+=['-Ldependency='+str(work),'--extern=gd_native='+str(libs['gd_native'])]
+    for label in ('exact_layout_grid','grid_with_geometry'):
+        flags+=['--extern='+label+'='+str(work/('lib'+label+'.rlib'))]
+    fixture=(rust/'layout/grid/tests/grid_solver.rs').read_text().split('fn run_frame(')[0]
+    (work/'fixture.rs').write_text(fixture)
+    os.environ['GEOMETRY_WORK']=str(work)
+    exe=work/'timing'
+    run('rustc',root/'geometry/oracle/bench.rs',*flags,'-o',exe,cwd=rust)
+    measure(run,exe,'joined-solve')
+    lanes=(rust/'layout/grid/tests/grid_lanes.rs').read_text().split('#[test]')[0]
+    (work/'lane_fixture.rs').write_text(lanes[lanes.index('use core::pin'):])
+    exe=work/'lane_timing'
+    run('rustc',root/'lanes/oracle/joined.rs',*flags,'-o',exe,cwd=rust)
+    count=int(run(exe,'compare'))
+    assert count==1024
+    print('Mixed lane trees compared',count,flush=True)
+    Path('lanes/oracle/mixed.json').write_text(json.dumps(dict(cases=count,seeds=512,
+        budgets=[1,4294967295],compiler=os.environ['K_PIN'],rust=os.environ['EXACT3_PIN']),indent=2)+'\n')
+    for mode in ('lane-resume','lane-cold'):
+        measure(run,exe,mode)
+
+    exe=work/'tx_timing'
+    run('rustc',root/'lane_updates/oracle/bench.rs',*flags,'-o',exe,cwd=rust)
+    os.chdir(root/'lane_updates')
+    for mode in ('joined-append','joined-resize'):
+        measure(run,exe,mode)
+
+    os.chdir(root/'patch')
+    exe=work/'patch_timing'
+    run('rustc',root/'patch/oracle/bench.rs',*flags,'--extern=exact_layout_block='+str(libs['exact_layout_block']),'-o',exe,cwd=rust)
+    for mode in ('joined-sparse','joined-dense'):
+        measure(run,exe,mode)

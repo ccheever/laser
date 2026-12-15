@@ -1,0 +1,13 @@
+file	line	class	was	became	result	seconds	source
+projection.lsrk	10	1	has_field	false	refused	1	if has_field: return as_u64(field)+1
+projection.lsrk	10	1	has_field	true	refused	3	if has_field: return as_u64(field)+1
+projection.lsrk	15	1	<=	<	refused	1	return as_u64(items)+(as_u64(pages)<<1)<=65536
+projection.lsrk	23	1	>	>=	refused	1	if n+2*(as_u64(previous)+1)>65536: return 4294967296
+projection.lsrk	23	1	n+2*(as_u64(previous)+1)>65536	true	refused	1	if n+2*(as_u64(previous)+1)>65536: return 4294967296
+projection.lsrk	24	1	maximum!=0 and n>as_u64(maximum)	false	refused	2	if maximum!=0 and n>as_u64(maximum): return 8589934592
+projection.lsrk	24	1	!=	==	refused	22	if maximum!=0 and n>as_u64(maximum): return 8589934592
+projection.lsrk	29	1	reset	false	refused	3	if reset: return 0
+projection.lsrk	36	1	not	(removed)	refused	1	if not keys or index==0: return false
+projection.lsrk	37	1	not projected	false	refused	1	if not projected: return kept==index
+projection.lsrk	37	1	not	(removed)	refused	2	if not projected: return kept==index
+projection.lsrk	38	1	==	!=	refused	1	return kept==prefix and as_u64(kept)+as_u64(added)+2*(as_u64(index)+1)<=65536

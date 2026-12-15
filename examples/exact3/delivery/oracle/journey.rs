@@ -31,6 +31,7 @@ fn run(store:&mut Delivery,f:&Fixture,mode:&str)->Result<()> {
 fn main(){
     let mode=std::env::args().nth(1).unwrap();
     let f=Fixture::new();
+    eprintln!("TRACE_BEGIN");
     if mode=="reopen" {
         let result=f.try_open_at(Path::new("store")).and_then(|mut s|{
             let launch=s.begin_launch(SCHEMA)?;
@@ -40,13 +41,11 @@ fn main(){
             let retry=s.stage_update(input.input(),SCHEMA).and_then(|id|s.missing_blobs(id));
             Ok((launch,q,retry))
         });
+        eprintln!("TRACE_END");
         println!("{result:?}");
         return
     }
-    eprintln!("TRACE_PID {}",std::process::id());
-    let mut store=f.open_at(Path::new("store"));
-    eprintln!("TRACE_BEGIN");
-    let result=run(&mut store,&f,&mode);
+    let result=f.try_open_at(Path::new("store")).and_then(|mut store|run(&mut store,&f,&mode));
     eprintln!("TRACE_END");
     println!("{result:?}");
 }

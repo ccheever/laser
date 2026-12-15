@@ -1,0 +1,250 @@
+// Check the publication contract with a short and then an exact loan.
+pub fn test_ee_exact_fit() -> bool:
+	var dst: FixedArray[u8, 4]=fixed_new()
+	dst[0]=33
+	if ee_policy_text(tag: 1, edit dst: dst.as_mut_slice().take_mut(3))!=4 or dst[0]!=33: return false
+	if ee_policy_text(tag: 1, edit dst: dst.as_mut_slice())!=4: return false
+	return dst.as_slice().eq_at(0,b"keep")
+
+pub fn test_ee_frontier() -> bool:
+	facets no_gc, fuel
+	var m: FixedArray[u64, 1024]=fixed_new()
+	var obs: FixedArray[u64, 256]=fixed_new()
+	var abc: FixedArray[u64, 512]=fixed_new()
+	var dst: FixedArray[u64, 64]=fixed_new()
+	if ee_schedules(app: 10, depth: 0, edit dst: dst.as_mut_slice(), edit m: m.as_mut_slice(), edit obs: obs.as_mut_slice(), edit abc: abc.as_mut_slice())!=0: return false
+	if ee_schedules(app: 0, depth: 0, edit dst: dst.as_mut_slice().take_mut(31), edit m: m.as_mut_slice(), edit obs: obs.as_mut_slice(), edit abc: abc.as_mut_slice())!=0: return false
+	if ee_schedules(app: 0, depth: 1, edit dst: dst.as_mut_slice(), edit m: m.as_mut_slice().take_mut(63), edit obs: obs.as_mut_slice(), edit abc: abc.as_mut_slice())!=0: return false
+	if ee_schedules(app: 0, depth: 1, edit dst: dst.as_mut_slice(), edit m: m.as_mut_slice(), edit obs: obs.as_mut_slice().take_mut(15), edit abc: abc.as_mut_slice())!=0: return false
+	if ee_schedules(app: 0, depth: 1, edit dst: dst.as_mut_slice(), edit m: m.as_mut_slice(), edit obs: obs.as_mut_slice(), edit abc: abc.as_mut_slice())!=0: return false
+	return ee_schedules(app: 1, depth: 0, edit dst: dst.as_mut_slice().take_mut(32), edit m: m.as_mut_slice(), edit obs: obs.as_mut_slice(), edit abc: abc.as_mut_slice())==31
+
+pub fn test_ee_names() -> bool:
+	if not ee_numbered(b"a0") or not ee_numbered(b"a+65535"): return false
+	if ee_numbered(b"a") or ee_numbered(b"a+") or ee_numbered(b"a65536"): return false
+	if ee_numbered(b"a/") or ee_numbered(b"a:") or ee_numbered(b"x42"): return false
+	if ee_numbered(b"a-1") or not ee_numbered(b"a9"): return false
+	var dst: FixedArray[u8, 4]=fixed_new()
+	let n=ee_controls(app: 0, names: b"a1", edit dst: dst.as_mut_slice())
+	if n!=0: return false
+	let size: f32=1.5
+	return ee_measure(text: b"a\xc2\xa2", size:)==3.0 and ee_measure(text: b"\x80", size:)<0.0
+
+// The due time alone can replace an arm. Removing it also makes a
+// reissue fresh even if neither the time nor serial changes.
+pub fn test_ee_arm_reissue() -> bool:
+	var c: FixedArray[u64, 4]=fixed_new()
+	if not ee_timer(edit clock: c.as_mut_slice(), present: true, due: 5, serial: 7): return false
+	if not ee_timer(edit clock: c.as_mut_slice(), present: true, due: 6, serial: 7): return false
+	if ee_timer(edit clock: c.as_mut_slice(), present: false, due: 6, serial: 7): return false
+	if c[1]!=0: return false
+	return ee_timer(edit clock: c.as_mut_slice(), present: true, due: 6, serial: 7)
+
+pub fn test_ee_controller_order() -> bool:
+	if ee_prepare(app: 10, completed: 0, failed: false)!=255: return false
+	if ee_prepare(app: 0, completed: 5, failed: true)!=255: return false
+	for i in 0..<4:
+		if ee_prepare(app: 9, completed: i, failed: false)!=i+1: return false
+		if ee_prepare(app: 0, completed: i+1, failed: true)!=129+i: return false
+	return ee_prepare(app: 9, completed: 4, failed: false)==0
+
+pub fn test_ee_dispatch_after_end() -> bool:
+	var obs: FixedArray[u64, 14]=fixed_new()
+	var cmd: FixedArray[u64, 6]=fixed_new()
+	obs[2]=1
+	cmd[0]=1
+	let a=ee_drive(before: obs.as_slice(), after: obs.as_slice(), cmd: cmd.as_slice(), senders: obs.as_slice().take(0), app: 0, verdict: 17, host: false)
+	let b=ee_drive(before: obs.as_slice(), after: obs.as_slice(), cmd: cmd.as_slice(), senders: obs.as_slice().take(0), app: 0, verdict: 0, host: false)
+	return a==32 and b==33
+
+pub fn test_ee_bad_text_key_loan() -> bool:
+	var b: FixedArray[u8, 3]=fixed_new()
+	b[0]=99
+	if ee_state_key(inputs: b"", edit dst: b.as_mut_slice())!=0: return false
+	if ee_state_key(inputs: b"a\x00b\x00", edit dst: b.as_mut_slice().take_mut(2))!=3 or b[0]!=99: return false
+	if ee_state_key(inputs: b"a\x00b\x00", edit dst: b.as_mut_slice())!=3: return false
+	return b.as_slice().eq_at(0,b"a\nb")
+
+pub fn test_ee_audit_key() -> bool:
+	var b: FixedArray[u8, 4]=fixed_new()
+	b[0]=99
+	if ee_state_key(inputs: b"abc", edit dst: b.as_mut_slice())!=0 or b[0]!=99: return false
+	return ee_state_key(inputs: b"abc\x00", edit dst: b.as_mut_slice())==3 and b.as_slice().eq_at(0,b"abc")
+
+pub fn test_ee_audit_end() -> bool:
+	var r: FixedArray[u64, 1]=fixed_new()
+	if ee_end(edit rows: r.as_mut_slice().take_mut(0), policy: 0): return false
+	return ee_end(edit rows: r.as_mut_slice(), policy: 0)
+
+pub fn test_ee_audit_activity() -> bool:
+	var c: FixedArray[u64, 4]=fixed_new()
+	for i in 0..<4:
+		if ee_activity(edit clock: c.as_mut_slice().take_mut(i), suspended: true, verdict: 0) or c[0]!=0: return false
+	return ee_activity(edit clock: c.as_mut_slice(), suspended: true, verdict: 0)
+
+pub fn test_ee_audit_timer() -> bool:
+	var c: FixedArray[u64, 4]=fixed_new()
+	for i in 0..<4:
+		if ee_timer(edit clock: c.as_mut_slice().take_mut(i), present: true, due: 1, serial: 2) or c[1]!=0: return false
+	return ee_timer(edit clock: c.as_mut_slice(), present: true, due: 1, serial: 2)
+
+pub fn test_ee_audit_toml() -> bool:
+	var events: FixedArray[u32, 7826]=fixed_new()
+	var text: FixedArray[u8, 600]=fixed_new()
+	var s: FixedArray[u8, 600]=fixed_new()
+	var b: FixedArray[u8, 8]=fixed_new()
+	s[0]=35
+	for i in 1..<600:
+		s[i]=97
+	let suffix=b"\n[[finding]]\nname='alpha'\nhost='keep'\nschedule='A'\ncontrol='B'\n"
+	let n=ee_copy(edit dst: s.as_mut_slice().tail_mut(600-suffix.len), text: suffix)
+	return ee_findings(s: s.as_slice(), row: 0, field: 0, edit dst: b.as_mut_slice(), edit events: events.as_mut_slice(), edit text: text.as_mut_slice())==5 and b.as_slice().eq_at(0,b"alpha")
+
+pub fn test_ee_audit_error() -> bool:
+	var m: FixedArray[u64, 512]=fixed_new()
+	var d: FixedArray[u64, 16]=fixed_new()
+	if ee_decode_schedule(s: b"bad", edit scratch: m.as_mut_slice(), edit dst: d.as_mut_slice())>=0: return false
+	let msg=b"Unsupported schedule; use exact-schedule 2."
+	if m[6]!=as_u64(msg.len): return false
+	for i in 0..<msg.len:
+		if m[as_u32(m[5])+i]!=as_u64(msg[i]): return false
+	return true
+
+pub fn test_ee_audit_restore() -> bool:
+	var m: FixedArray[u64, 2048]=fixed_new()
+	var d: FixedArray[u64, 16]=fixed_new()
+	let image=b"65786163742d64757261626c65203220313030203120310a3020370a0a363537383631363337343264373236353731373536353733373437333230333230610a"
+	let input=b"exact-schedule 2 9 42\nrestore-from 65786163742d64757261626c65203220313030203120310a3020370a0a363537383631363337343264373236353731373536353733373437333230333230610a\ndrain\n"
+	if ee_decode_schedule(s: input, edit scratch: m.as_mut_slice(), edit dst: d.as_mut_slice())!=14: return false
+	if d[0]!=9 or d[1]!=42 or d[2]!=15 or d[8]!=1 or d[4]!=as_u64(image.len): return false
+	for i in 0..<image.len:
+		if m[as_u32(d[3])+i]!=as_u64(image[i]): return false
+	return true
+
+pub fn test_ee_audit_config() -> bool:
+	if ee_config(app: 9, policy: 1)!=25 or ee_config(app: 0, policy: 0)!=0: return false
+	return ee_config(app: 10, policy: 0)==4294967295 and ee_config(app: 0, policy: 2)==4294967295
+
+pub fn test_ee_audit_utf8() -> bool:
+	var b: FixedArray[u8, 16]=fixed_new()
+	b[0]=37
+	if ee_cannot_take(transition: b"\x80", lacks: b"a", edit dst: b.as_mut_slice())!=0: return false
+	if ee_cannot_take(transition: b"a", lacks: b"\xed\xa0\x80", edit dst: b.as_mut_slice())!=0: return false
+	if ee_compile_error(app: b"\xc0\x80", detail: b"a", edit dst: b.as_mut_slice())!=0: return false
+	if ee_compile_error(app: b"a", detail: b"\x80", edit dst: b.as_mut_slice())!=0: return false
+	if ee_cannot_take(transition: b"a", lacks: b"b", edit dst: b.as_mut_slice().take_mut(15))!=16 or b[0]!=37: return false
+	return ee_cannot_take(transition: b"a", lacks: b"b", edit dst: b.as_mut_slice())==16 and b.as_slice().eq_at(0,b"Cannot take a: b")
+
+pub fn test_ee_audit_scalars() -> bool:
+	let size: f32=1.0
+	if ee_measure(text: b"a\xe2\x82\xac", size:)!=2.0: return false
+	if ee_measure(text: b"\xf0\x9f\xa7\xad", size:)!=1.0: return false
+	if ee_measure(text: b"\xf0\x9f\xa7", size:)!=-1.0: return false
+	return ee_measure(text: b"", size:)==0.0
+
+pub fn test_ee_audit_wrap() -> bool:
+	var m: FixedArray[u64, 96]=fixed_new()
+	m[33]=18446744073709551614
+	if not ee_action_taken(edit m: m.as_mut_slice(), action: 0) or m[33]!=18446744073709551615: return false
+	return ee_action_taken(edit m: m.as_mut_slice(), action: 0) and m[33]==0
+
+pub fn test_ee_directory_runs() -> bool:
+	facets no_gc, fuel
+	var r: FixedArray[u32, 101]=fixed_new()
+	var b: FixedArray[u8, 33]=fixed_new()
+	var pairs: FixedArray[u64, 66]=fixed_new()
+	let names=b"zyxwvutsrqponmlkjihgfedcba9876543"
+	for i in 0..<33:
+		let key=as_u64(names[i])
+		if ee_store(edit rows: pairs.as_mut_slice(), count: i, key:, value: as_u64(i))!=i+1: return false
+		if ee_display(edit rows: r.as_mut_slice(), edit bytes: b.as_mut_slice(), name: names.tail(i).take(1), node: i, reset: false)!=1: return false
+		for j in 0..<i+1:
+			let pos=ee_locate(rows: pairs.as_slice(), count: i+1, key: as_u64(names[j]))
+			if pos>i or pairs[2*pos+1]!=as_u64(j): return false
+			if ee_node(rows: r.as_slice(), bytes: b.as_slice(), name: names.tail(j).take(1))!=as_u64(j)+1: return false
+	return true
+
+pub fn test_ee_decode_boundaries() -> bool:
+	var events: FixedArray[u32, 26]=fixed_new()
+	var bytes: FixedArray[u8, 1]=fixed_new()
+	var b: FixedArray[u8, 1]=fixed_new()
+	if ee_findings(s: b"", row: 0, field: 0, edit dst: b.as_mut_slice(), edit events: events.as_mut_slice().take_mut(25), edit text: bytes.as_mut_slice())!=4294967292: return false
+	if ee_findings(s: b"", row: 0, field: 0, edit dst: b.as_mut_slice(), edit events: events.as_mut_slice(), edit text: bytes.as_mut_slice())!=4294967295: return false
+	var m: FixedArray[u64, 256]=fixed_new()
+	var d: FixedArray[u64, 2]=fixed_new()
+	let header=b"exact-schedule 2 0 0\n"
+	if ee_decode_schedule(s: header, edit scratch: m.as_mut_slice().take_mut(63+header.len), edit dst: d.as_mut_slice())!=0: return false
+	if ee_decode_schedule(s: header, edit scratch: m.as_mut_slice().take_mut(64+header.len), edit dst: d.as_mut_slice())!=2: return false
+	if ee_decode_schedule(s: b"exact-schedule 2 0 0\nlife 1 Nope\n", edit scratch: m.as_mut_slice(), edit dst: d.as_mut_slice())!=-1: return false
+	let expected=b"Unknown tag Nope; use a version 2 tag."
+	if m[6]!=as_u64(expected.len): return false
+	for i in 0..<expected.len:
+		if m[as_u32(m[5])+i]!=as_u64(expected[i]): return false
+	return true
+
+pub fn test_ee_dispatch_visibility() -> bool:
+	var obs: FixedArray[u64, 16]=fixed_new()
+	var cmd: FixedArray[u64, 6]=fixed_new()
+	for i in 6..<9:
+		cmd[0]=as_u64(i)
+		let status=ee_drive(before: obs.as_slice(), after: obs.as_slice(), cmd: cmd.as_slice(), senders: obs.as_slice().take(0), app: 0, verdict: 0, host: true)
+		if i!=8 and status!=35: return false
+		if i==8 and status!=37: return false
+	return true
+
+pub fn test_ee_directory_invalid() -> bool:
+	var r: FixedArray[u32, 5]=fixed_new()
+	var b: FixedArray[u8, 2]=fixed_new()
+	var v: FixedArray[u64, 2]=fixed_new()
+	if ee_slot(name: b"x7", text: b"1", edit pair: v.as_mut_slice()): return false
+	if ee_slot(name: b"p", text: b"1", edit pair: v.as_mut_slice()): return false
+	if ee_slot(name: b"p7", text: b"1", edit pair: v.as_mut_slice().take_mut(1)): return false
+	if not ee_slot(name: b"p7", text: b"1", edit pair: v.as_mut_slice()): return false
+	r[0]=1
+	r[1]=2
+	r[2]=3
+	if ee_node(rows: r.as_slice(), bytes: b.as_slice(), name: b"")!=0: return false
+	r[2]=1
+	r[3]=2
+	if ee_node(rows: r.as_slice(), bytes: b.as_slice(), name: b"")!=0: return false
+	r[3]=1
+	return ee_node(rows: r.as_slice(), bytes: b.as_slice(), name: b"\x00")==1
+
+pub fn test_ee_frontier_loans() -> bool:
+	facets no_gc, fuel
+	var m: FixedArray[u64, 2048]=fixed_new()
+	var obs: FixedArray[u64, 256]=fixed_new()
+	var abc: FixedArray[u64, 512]=fixed_new()
+	var dst: FixedArray[u64, 64]=fixed_new()
+	for app in 0..<2:
+		let n=ee_schedules(app:, depth: 0, edit dst: dst.as_mut_slice(), edit m: m.as_mut_slice(), edit obs: obs.as_mut_slice(), edit abc: abc.as_mut_slice())
+		if n==0: return false
+		let history=dst.as_slice().tail(1).take(n-1)
+		let needed=ee_options(edit m: m.as_mut_slice(), edit obs: obs.as_mut_slice(), edit abc: abc.as_mut_slice(), app:, history:)
+		if needed==0: return false
+		let p=as_u32(obs[7])
+		let caps=as_u32(obs[p])
+		if (app==0 and caps!=0) or (app==1 and caps==0): return false
+		let exact=p+1+caps*17
+		if ee_options(edit m: m.as_mut_slice(), edit obs: obs.as_mut_slice().take_mut(exact-1), edit abc: abc.as_mut_slice(), app:, history:)!=0: return false
+		if ee_options(edit m: m.as_mut_slice(), edit obs: obs.as_mut_slice().take_mut(exact), edit abc: abc.as_mut_slice(), app:, history:)!=needed: return false
+	return true
+
+// An accepted final synchronous press uses its own action. A waited
+// press uses the queued action, even when the final response is refused.
+pub fn test_ee_report_preview() -> bool:
+	var m: FixedArray[u64, 96]=fixed_new()
+	var obs: FixedArray[u64, 17]=fixed_new()
+	var cmd: FixedArray[u64, 6]=fixed_new()
+	var v: FixedArray[u64, 2]=fixed_new()
+	m[1]=3
+	obs[12]=14
+	cmd[2]=5
+	if ee_reference_gate(m: m.as_slice(), obs: obs.as_slice(), cmd: cmd.as_slice(), preview: v.as_slice().take(1))!=4: return false
+	m[5]=32
+	if ee_reference_gate(m: m.as_slice(), obs: obs.as_slice(), cmd: cmd.as_slice(), preview: v.as_slice().take(1))!=1: return false
+	obs[14]=1
+	obs[15]=3
+	v[1]=7
+	cmd[3]=2
+	return ee_reference_gate(m: m.as_slice(), obs: obs.as_slice(), cmd: cmd.as_slice(), preview: v.as_slice())==1

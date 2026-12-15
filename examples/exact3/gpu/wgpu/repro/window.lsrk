@@ -1,0 +1,6 @@
+// The second surface refuses configuration. No window has moved.
+pub fn test_wg_repro_swapchain() -> bool:
+	var cursor: FixedArray[u32,3]=fixed_new()
+	for i in 0..<2:
+		if wg_handoff(edit cursor: cursor.as_mut_slice(), count: 2, failed: false)!=1: return false
+	return wg_handoff(edit cursor: cursor.as_mut_slice(), count: 2, failed: true)==3 and cursor[1]==0

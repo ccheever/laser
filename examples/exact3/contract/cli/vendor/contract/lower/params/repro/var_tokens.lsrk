@@ -1,0 +1,10 @@
+// Expansion can carry an identical spelling from another source.
+// Recognition sees the token. Publication also needs the original span.
+pub fn test_cl_repro_carried() -> bool:
+  facets no_gc, fuel
+  var meta: FixedArray[u32,6]=fixed_new()
+  var dst: FixedArray[u8,12]=fixed_new()
+  let t=b"\x03\x00\x00\x00\x00\x00\x00\x00ink"
+  let s=b"var(--ink)"
+  if cl_var_tokens_rewrite(text: s, names: b"", flags: 0, edit dst: dst.as_mut_slice(), edit meta: meta.as_mut_slice())!=4: return false
+  return cl_var_tokens_rewrite(text: s, names: t, flags: 0, edit dst: dst.as_mut_slice(), edit meta: meta.as_mut_slice())==1

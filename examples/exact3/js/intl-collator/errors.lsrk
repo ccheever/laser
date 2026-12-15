@@ -1,0 +1,63 @@
+fn jc_label(k: u32, edit dst: Slice[u8], edit w: IntlCursor) -> bool:
+	if k==0: return intl_copy(edit dst:, edit w:, data: b"CollationReorderingV1")
+	if k==1: return intl_copy(edit dst:, edit w:, data: b"CollationRootV1")
+	if k==2: return intl_copy(edit dst:, edit w:, data: b"CollationTailoringV1")
+	if k==3: return intl_copy(edit dst:, edit w:, data: b"NormalizerNfdDataV1")
+	if k==4: return intl_copy(edit dst:, edit w:, data: b"CollationDiacriticsV1")
+	if k==5: return intl_copy(edit dst:, edit w:, data: b"CollationJamoV1")
+	if k==6: return intl_copy(edit dst:, edit w:, data: b"NormalizerNfdTablesV1")
+	if k==7: return intl_copy(edit dst:, edit w:, data: b"CollationMetadataV1")
+	return intl_copy(edit dst:, edit w:, data: b"CollationSpecialPrimariesV1")
+
+@export_abi
+pub fn jc_missing(tag: Slice[u8], status: u32, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if base_validate(tag)!=as_u64(tag.len): return 0
+	let malformed=status>=900 and status<=908
+	let identifier=status>=910 and status<=918
+	let invalid=status==920 or status==924
+	if not malformed and not identifier and not invalid and (status<8 or status>16): return 0
+	var w=IntlCursor(at: 0, err: 0)
+	if not intl_copy(edit dst:, edit w:, data: b"Collator("): return 0
+	if not intl_copy(edit dst:, edit w:, data: tag): return 0
+	var k: u32=0
+	if malformed:
+		k=status-900
+		if not intl_copy(edit dst:, edit w:, data: b"): ICU4X data error: Deserialize (marker: DataMarkerId { debug: \""): return 0
+	if identifier:
+		k=status-910
+		if not intl_copy(edit dst:, edit w:, data: b"): ICU4X data error: Missing data for identifier (marker: DataMarkerId { debug: \""): return 0
+	if invalid:
+		k=status-920
+		if not intl_copy(edit dst:, edit w:, data: b"): ICU4X data error (marker: DataMarkerId { debug: \""): return 0
+	if status>=8 and status<=16:
+		k=status-8
+		if not intl_copy(edit dst:, edit w:, data: b"): ICU4X data error: Missing data for marker (marker: DataMarkerId { debug: \""): return 0
+	if not jc_label(k:, edit dst:, edit w:): return 0
+	if not intl_copy(edit dst:, edit w:, data: b"\", hash: [116, 100, 109, 104"): return 0
+	let hash=jc_hash(k)
+	var buf: FixedArray[u8, 20]=fixed_new()
+	for i in 0..<4:
+		if not intl_copy(edit dst:, edit w:, data: b", "): return 0
+		let octet=(hash>>(24-(i*8)))&255
+		let n=base_digits(bits: as_u64(octet), is_signed: false, edit dst: buf.as_mut_slice())
+		if not intl_copy(edit dst:, edit w:, data: buf.as_slice().take(as_u32(n))): return 0
+	if not intl_copy(edit dst:, edit w:, data: b"] })"): return 0
+	if malformed:
+		if not intl_copy(edit dst:, edit w:, data: b": postcard"): return 0
+	if invalid:
+		if not intl_copy(edit dst:, edit w:, data: b": invalid"): return 0
+	return w.at
+
+@export_abi
+pub fn jc_open_error(status: u32, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var w=IntlCursor(at: 0, err: 0)
+	if status==1 and intl_copy(edit dst:, edit w:, data: b"invalid icu.postcard magic header"): return w.at
+	if not intl_copy(edit dst:, edit w:, data: b"decode icu.postcard: "): return 0
+	if status==2 and intl_copy(edit dst:, edit w:, data: b"Hit the end of buffer, expected more data"): return w.at
+	if status==3 and intl_copy(edit dst:, edit w:, data: b"Found a varint that didn't terminate. Is the usize too big for this platform?"): return w.at
+	if status==4 and intl_copy(edit dst:, edit w:, data: b"Found an Option discriminant that wasn't 0 or 1"): return w.at
+	if status==5 and intl_copy(edit dst:, edit w:, data: b"Found a bool that wasn't 0 or 1"): return w.at
+	if status==6 and intl_copy(edit dst:, edit w:, data: b"Tried to parse invalid utf-8"): return w.at
+	return 0

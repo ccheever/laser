@@ -3,18 +3,10 @@ mod k {
     include!(concat!(env!("D"), "/k/md.rs"));
 }
 use std::{borrow::Cow, collections::BTreeMap};
-fn dispatch(
-    op: u32,
-    s: &str,
-    r: Range,
-    arg: &str,
-    kinds: &str,
-    faces: &str,
-    spoken: bool,
-) -> Vec<u8> {
-    let mut n = 8192 + 128 * s.len() + 64 * (arg.len() + kinds.len() + faces.len());
+fn dispatch(op: u32, s: &str, r: Range, arg: &str, kinds: &str, faces: &str, mode: u32) -> Vec<u8> {
+    let mut bytes = initial_bytes(op, [s.len(), arg.len(), kinds.len(), faces.len()]);
     loop {
-        let mut w = vec![0; n * 4];
+        let mut w = vec![0; bytes as usize];
         let st = k::md_request(
             op,
             r.start,
@@ -23,16 +15,21 @@ fn dispatch(
             arg.as_bytes(),
             kinds.as_bytes(),
             faces.as_bytes(),
-            spoken as u32,
+            mode,
             &mut w,
         )
         .unwrap();
         match st {
-            0 => return w,
-            1 => {
-                n = n.checked_mul(2).unwrap();
-                assert!(n <= u32::MAX as usize / 4)
+            0 => {
+                static FIRST: std::sync::Once = std::sync::Once::new();
+                FIRST.call_once(|| {
+                    if let Some(path) = std::env::var_os("MD_RUNTIME_PROBE") {
+                        std::fs::write(path, op.to_string()).unwrap();
+                    }
+                });
+                return w;
             }
+            1 => bytes = grow(bytes),
             _ => panic!("md request {op} status {st}"),
         }
     }
@@ -48,11 +45,11 @@ fn output(w: Vec<u8>) -> String {
     String::from_utf8(out).unwrap()
 }
 fn call(op: u32, s: &str, r: Range, arg: &str) -> String {
-    output(dispatch(op, s, r, arg, "", "", false))
+    output(dispatch(op, s, r, arg, "", "", 0))
 }
 fn configured(op: u32, s: &str, r: Range, a: &Atoms) -> String {
     let (k, f) = a.fields();
-    output(dispatch(op, s, r, "", &k, &f, false))
+    output(dispatch(op, s, r, "", &k, &f, 2))
 }
 impl Range {
     pub fn new(start: u32, end: u32) -> Self {
@@ -63,8 +60,8 @@ impl Range {
     }
     fn from_pair(pair: u64) -> Self {
         Self {
-            start: (pair >> 32) as u32,
-            end: pair as u32,
+            start: u32::try_from(pair >> 32).unwrap(),
+            end: u32::try_from(pair & u64::from(u32::MAX)).unwrap(),
         }
     }
 }
@@ -72,7 +69,7 @@ fn num(v: &mut String, n: impl std::fmt::Display) {
     v.push_str(&format!("{n}:"))
 }
 fn txt(v: &mut String, s: &str) {
-    num(v, s.len());
+    num(v, size(s.len()));
     v.push_str(s)
 }
 fn pair(v: &mut String, r: Range) {
@@ -178,7 +175,7 @@ impl Atoms {
             .map(|k| {
                 let (key, value) = match &k.form {
                     AtomForm::Relative => ("link", "relative".to_owned()),
-                    AtomForm::Scheme(s) => ("link", s.clone()),
+                    AtomForm::Scheme(s) => ("scheme", s.clone()),
                     AtomForm::Prefix(p) => ("prefix", p.iter().collect()),
                 };
                 let role = match k.role {
@@ -196,8 +193,8 @@ impl Atoms {
         let faces=self.faces.iter().map(|(s,f)|format!(r#"{{"source":{},"label":{},"icon":{},"title":{},"color":{},"backgroundColor":{},"direction":{},"ariaLabel":{}}}"#,quoted(s),quoted(&f.label),quoted(&f.icon),quoted(&f.title),quoted(&f.color),quoted(&f.background_color),quoted(&f.direction),quoted(&f.aria_label))).collect::<Vec<_>>().join(",");
         (format!("[{kinds}]"), format!("[{faces}]"))
     }
-    fn load(k: &str, f: &str, spoken: bool) -> Self {
-        let result = output(dispatch(12, "", Range::default(), "", k, f, spoken));
+    fn load(k: &str, f: &str, mode: u32) -> Self {
+        let result = output(dispatch(12, "", Range::default(), "", k, f, mode));
         let mut d = Read(&result);
         let mut a = Self::default();
         while !d.eat(";") {
@@ -214,8 +211,12 @@ impl Atoms {
             a.kinds.push(AtomKind { name, role, form });
         }
         while !d.0.is_empty() {
+            let key = d.text();
+            // K emits strictly sorted unique keys. Reject any ordering or
+            // duplicate error before BTreeMap could conceal it.
+            assert!(a.faces.last_key_value().is_none_or(|(prev, _)| prev < &key));
             a.faces.insert(
-                d.text(),
+                key,
                 AtomFace {
                     label: d.text(),
                     icon: d.text(),
@@ -230,14 +231,14 @@ impl Atoms {
         a
     }
     pub fn parse(k: &str, f: &str) -> Self {
-        Self::load(k, f, false)
+        Self::load(k, f, 0)
     }
     pub fn spoken(&self) -> Self {
         let (k, f) = self.fields();
-        Self::load(&k, &f, true)
+        Self::load(&k, &f, 3)
     }
     pub fn is_empty(&self) -> bool {
-        k::md_empty(self.kinds.len().try_into().unwrap()).unwrap() == 1
+        k::md_empty(size(self.kinds.len())).unwrap() == 1
     }
     pub fn face(&self, s: &str) -> Option<&AtomFace> {
         let slot = configured(38, s, Range::default(), self)
@@ -259,7 +260,7 @@ pub fn style_with(s: &str, r: Option<Range>, a: &Atoms) -> Styled {
         d.eat(",");
         let range = d.bounds();
         let tag = d.comma();
-        let n = d.comma() as u8;
+        let n = u8::try_from(d.comma()).unwrap();
         let kind = match tag {
             0 => P::Body,
             1 => P::Heading(n),
@@ -280,8 +281,8 @@ pub fn style_with(s: &str, r: Option<Range>, a: &Atoms) -> Styled {
             range,
             kind,
             content: 0,
-            depth: d.comma() as u8,
-            quote: d.comma() as u8,
+            depth: u8::try_from(d.comma()).unwrap(),
+            quote: u8::try_from(d.comma()).unwrap(),
         });
         d.tag("]");
     }
@@ -289,7 +290,7 @@ pub fn style_with(s: &str, r: Option<Range>, a: &Atoms) -> Styled {
     while !d.eat("]") {
         d.eat(",");
         let range = d.bounds();
-        let style = d.comma() as u8;
+        let style = u8::try_from(d.comma()).unwrap();
         d.tag(",");
         v.spans.push(Span {
             range,
@@ -336,12 +337,12 @@ pub fn style_with(s: &str, r: Option<Range>, a: &Atoms) -> Styled {
         while !d.eat(";") {
             references.push(d.range())
         }
-        let def = d.range();
+        let definition = (!d.eat("-")).then(|| d.range());
         v.footnotes.push(Footnote {
             label,
             ordinal,
             references,
-            definition: (def != Range::default()).then_some(def),
+            definition,
         });
     }
     while !d.eat(";") {
@@ -381,13 +382,15 @@ impl Provider {
     pub fn name(self) -> &'static str {
         let result = call(39, "", Range::caret(self as u32 + 1), "");
         let name = Read(&result).text();
-        ["youtube", "x", "instagram", "tiktok"]
-            .into_iter()
-            .find(|&x| x == name)
-            .unwrap()
+        static NAMES: [std::sync::OnceLock<String>; 4] = [const { std::sync::OnceLock::new() }; 4];
+        let slot = &NAMES[self as usize];
+        let pinned = slot.get_or_init(|| name.clone());
+        assert_eq!(*pinned, name);
+        pinned.as_str()
     }
 }
 pub fn video(s: &str) -> bool {
+    size(s.len());
     k::md_video(s.as_bytes()).unwrap() == 1
 }
 pub fn segments(s: &str, n: usize) -> Vec<Segment<'_>> {
@@ -397,7 +400,7 @@ pub fn segments_with_fences(s: &str, n: usize) -> Vec<Segment<'_>> {
     segs(s, n, 6)
 }
 fn segs(s: &str, n: usize, op: u32) -> Vec<Segment<'_>> {
-    let result = call(op, s, Range::caret(n.try_into().unwrap_or(u32::MAX)), "");
+    let result = call(op, s, Range::caret(size(n)), "");
     let mut d = Read(&result);
     let mut v = vec![];
     let borrow = |d: &mut Read| {
@@ -462,7 +465,7 @@ pub fn pieces_with(s: &str, a: &Atoms) -> Vec<Piece> {
     while !d.eat(";") {
         let text = d.text();
         let scale = f32::from_bits(d.n());
-        let weight = d.n() as u16;
+        let weight = u16::try_from(d.n()).unwrap();
         let italic = d.n() != 0;
         let mono = d.n() != 0;
         let strike = d.n() != 0;
@@ -470,8 +473,7 @@ pub fn pieces_with(s: &str, a: &Atoms) -> Vec<Piece> {
         let indent = f32::from_bits(d.n());
         let hang = d.n() != 0;
         let href = d.text();
-        let r = d.range();
-        let source = (r != Range::default()).then_some(r);
+        let source = (!d.eat("-")).then(|| d.range());
         let atom = if d.eat(";") {
             None
         } else {
@@ -609,7 +611,7 @@ pub mod wire {
             3 => Code,
             4 => Strike,
             5 => Link(a.into()),
-            6 => Heading(d.n() as u8),
+            6 => Heading(u8::try_from(d.n()).unwrap()),
             7 => Bullet,
             8 => Ordered,
             9 => Task,
@@ -637,12 +639,12 @@ pub mod wire {
         configured(8, s, r, a)
     }
     pub fn edit(s: &str, r: Range, n: &str, a: &str) -> String {
-        call(9, s, r, &format!("{}:{n}{a}", n.len()))
+        call(9, s, r, &format!("{}:{n}{a}", size(n.len())))
     }
     pub fn styled(v: &Styled) -> String {
         use ParagraphKind as P;
         let mut o = String::new();
-        num(&mut o, v.paragraphs.len());
+        num(&mut o, size(v.paragraphs.len()));
         for p in &v.paragraphs {
             pair(&mut o, p.range);
             let (k, l) = match &p.kind {
@@ -665,17 +667,17 @@ pub mod wire {
             num(&mut o, p.depth);
             num(&mut o, p.quote);
         }
-        num(&mut o, v.spans.len());
+        num(&mut o, size(v.spans.len()));
         for p in &v.spans {
             pair(&mut o, p.range);
             num(&mut o, p.style);
             txt(&mut o, &p.href)
         }
-        num(&mut o, v.hidden.len());
+        num(&mut o, size(v.hidden.len()));
         for p in &v.hidden {
             pair(&mut o, *p)
         }
-        num(&mut o, v.replaced.len());
+        num(&mut o, size(v.replaced.len()));
         for p in &v.replaced {
             pair(&mut o, p.range);
             let (k, s) = match &p.with {
@@ -702,15 +704,7 @@ struct Analysis {
 }
 #[cfg(test)]
 fn analyze_selection(s: &str, r: &std::ops::Range<usize>) -> Analysis {
-    let w = dispatch(
-        16,
-        s,
-        Range::new(r.start as u32, r.end as u32),
-        "",
-        "",
-        "",
-        false,
-    );
+    let w = dispatch(16, s, Range::new(size(r.start), size(r.end)), "", "", "", 0);
     let constructs = (0..word(&w, 7))
         .map(|i| {
             let p = word(&w, 6) + i * 8;

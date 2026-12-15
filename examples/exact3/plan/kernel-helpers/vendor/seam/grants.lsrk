@@ -1,0 +1,254 @@
+const SEAM_LAUNCH: Slice[u8]=b"env.launch"
+
+@export_abi
+pub fn seam_grants_own(line: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if not gr_utf8(line): return false
+	let w=gr_words(line)
+	let cap=line.take(w.b).tail(w.a)
+	if gr_eq(a: line,b: b"doc.keep") or gr_process_line(line): return true
+	if gr_starts(s: line,p: b"net.dns-sd ") or gr_eq(a: cap,b: b"net.listen"): return true
+	if gr_eq(a: line,b: b"browser.automation") or gr_eq(a: line,b: b"payment.google-pay"): return true
+	if gr_starts(s: line,p: b"payment.apple-pay ") or gr_starts(s: line,p: b"auth."): return true
+	if gr_starts(s: line,p: b"surface.read ") or gr_starts(s: line,p: b"surface.write "): return true
+	if gr_starts(s: line.tail(w.a),p: b"device.") or gr_starts(s: line.tail(w.a),p: b"runtime."): return true
+	return gr_eq(a: cap,b: SEAM_LAUNCH)
+
+@export_abi
+pub fn seam_request_io_grants(spec: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if not gr_utf8(spec): return SEAM_NONE
+	var pos: u32=0
+	var n: u32=0
+	while pos<spec.len:
+		let r=seam_line(s: spec,edit pos:)
+		let line=spec.take(r.end).tail(r.start)
+		if line.len==0 or seam_grants_own(line): continue
+		if n!=0: n=gr_put(edit dst:,p: n,s: b"\x0a")
+		n=gr_put(edit dst:,p: n,s: line)
+	return n
+
+@export_abi
+pub fn seam_grants_redacted(url: Slice[u8],edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if not gr_utf8(url) or dst.len<url.len: return 18446744073709551615
+	var n: u32=0
+	var authority=false
+	var scheme=false
+	var stopped=false
+	var start: u32=0
+	var removed=false
+	for i in 0..<url.len:
+		let c=url[i]
+		if c==9 or c==10 or c==13: continue
+		if c==63 or c==35: break
+		if scheme and not stopped:
+			if not authority and (c==47 or c==92):
+				start=n+1
+			else:
+				authority=true
+				if c==47: stopped=true
+				if c==64:
+					n=start
+					removed=true
+					continue
+		if not scheme and c==58:
+			scheme=true
+			start=n+1
+		dst[n]=c
+		n+=1
+	if removed: return 4294967296+as_u64(n)
+	return as_u64(n)
+
+// The parser reports one ordered error at a time. A nonzero error count
+// discards every grant including those read before the failing line.
+@export_abi
+pub fn seam_grants_validate(line: Slice[u8],linked: bool,edit t: Slice[u8],edit tmp: Slice[u8],edit error: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if not gr_utf8(line): return SEAM_NONE
+	if line.len==0 or line[0]==35: return 0
+	let w=gr_words(line)
+	let cap=line.take(w.b).tail(w.a)
+	if gr_eq(a: cap,b: SEAM_LAUNCH) and (w.e!=line.len or not seam_launch_env_setting(line.take(w.d).tail(w.c))):
+		return gr_format(edit dst: error,p: 0,fmt: b"\x60$\x60: \x60env.launch\x60 takes one setting's name, \x60[A-Z][A-Z0-9_]*\x60 and not \x60EXACT_\xe2\x80\xa6\x60",a: line,b: b"")
+	if gr_eq(a: cap,b: b"net.listen") and seam_listen_grant_refusal(line):
+		return gr_format(edit dst: error,p: 0,fmt: b"\x60$\x60: net.listen admits unix: or unix:<absolute path prefix>",a: line,b: b"")
+	if gr_process_line(line):
+		let code=gr_validate(s: line,edit tmp:)
+		if code==1: return gr_process_message(s: line,code:,edit dst: error)
+		if code!=0: return gr_process_message(s: line.take(w.d).tail(w.c),code:,edit dst: error)
+	if seam_grants_own(line): return 0
+	if not linked: return gr_format(edit dst: error,p: 0,fmt: b"\x60$\x60 is I/O, which this archive does not link",a: line,b: b"")
+	var g=gr_blank(f: 0,a: 0)
+	return gr_entry(line:,edit g:,edit t:,edit tmp:,edit dst: error,p: 0)
+
+fn seam_grants_valid(spec: Slice[u8],edit t: Slice[u8],edit tmp: Slice[u8],edit error: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var pos: u32=0
+	while pos<spec.len:
+		let r=seam_line(s: spec,edit pos:)
+		if seam_grants_validate(line: spec.take(r.end).tail(r.start),linked: true,edit t:,edit tmp:,edit error:)!=0: return false
+	return gr_process(s: spec,program: b"",mode: 4,index: 0,edit tmp:,edit request: t)==0
+
+@export_abi
+pub fn seam_grants_admitting(spec,scope,url: Slice[u8],scoped: bool,sun_path: u32,edit host: Slice[u8],edit t: Slice[u8],edit tmp: Slice[u8],edit error: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if not seam_grants_valid(spec:,edit t:,edit tmp:,edit error:): return 0
+	if scoped and not seam_grants_valid(spec: scope,edit t:,edit tmp:,edit error:): return 0
+	let unix=seam_listen_unix_path(address: url,sun_path:)==0
+	if unix and scoped and not seam_subset(admitted: spec,scope:): return 0
+	let origin=gr_origin_of(s: url,edit dst: host,edit scratch: tmp)
+	if not unix and origin==0: return 0
+	let scheme=as_u32(origin>>48)
+	var family: u32=1
+	if scheme==3 or scheme==4: family=2
+	var pos: u32=0
+	var found: u64=0
+	while pos<scope.len:
+		let r=seam_line(s: scope,edit pos:)
+		let line=scope.take(r.end).tail(r.start)
+		if line.len==0 or line[0]==35: continue
+		if scoped and not seam_member(s: spec,line:): return 0
+		if found!=0: continue
+		let id=(as_u64(r.start)<<32)|as_u64(line.len)
+		if unix:
+			let p=seam_listen_grant_prefix(line)
+			if p!=0 and seam_listen_under(path: url.tail(5),prefix: line.tail(as_u32(p>>32)).take(as_u32(p))): found=id
+			continue
+		let w=gr_words(line)
+		if gr_family(line.take(w.b))!=family: continue
+		var rows: FixedArray[u32,8]=fixed_new()
+		let accepted=gr_check(s: line,f: family,scheme:,port: as_u32(origin>>32)&65535,method: 0,name: host.take(as_u32(origin)),op: b"",edit rows: rows.as_mut_slice(),edit t:,edit tmp:,edit error:)
+		if accepted==1: found=id
+	return found
+
+@export_abi
+pub fn seam_request_surface(f: u32,method,url,name,admitted,scope: Slice[u8],scoped,restore: bool,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if (f&SEAM_SURFACE)==0: return 1
+	if (f&(SEAM_CONT|SEAM_STORAGE|SEAM_HEADERS|SEAM_BODY))!=0 or not gr_eq(a: method,b: b"GET") or url.len!=0: return 2
+	if scoped and not seam_subset(admitted:,scope:): return 3
+	var n: u32=0
+	if restore:
+		n=gr_put(edit dst:,p: 0,s: b"surface.write ")
+	else:
+		n=gr_put(edit dst:,p: 0,s: b"surface.read ")
+	n=gr_put(edit dst:,p: n,s: name)
+	if n==SEAM_NONE: return SEAM_NONE
+	if not seam_member(s: scope,line: dst.take(n)): return 4
+	return 0
+
+// Parse one trimmed source row at a time. State: next byte, line number,
+// loan start and end, phase, error length and accumulated error count.
+// Actions: 0 success, 1 accept span, 2 invoke linker, 3 collect error,
+// 4 discard pending spans. A rejected linker may supply an empty reason.
+@export_abi
+pub fn seam_grants_scan(spec: Slice[u8],linked,accepted: bool,reply: Slice[u8],edit state: Slice[u32],edit t: Slice[u8],edit tmp: Slice[u8],edit why: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if state.len<7 or state[0]>spec.len: return SEAM_NONE
+	if state[4]==1:
+		state[4]=0
+		if accepted: return 1
+		var skip: u32=0
+		if gr_starts(s: reply,p: b"line 1: "): skip=8
+		let n=seam_grants_line_error(line: state[1],reason: reply.tail(skip),edit dst:)
+		if n==SEAM_NONE: return SEAM_NONE
+		state[5]=n
+		state[6]+=1
+		return 3
+	var pos=state[0]
+	while pos<spec.len:
+		let span=seam_line(s: spec,edit pos:)
+		state[0]=pos
+		state[1]+=1
+		let line=spec.take(span.end).tail(span.start)
+		if line.len==0 or line[0]==35: continue
+		state[2]=span.start
+		state[3]=span.end
+		if linked and not seam_grants_own(line):
+			state[4]=1
+			return 2
+		let err=seam_grants_validate(line:,linked: false,edit t:,edit tmp:,edit error: why)
+		if err==SEAM_NONE: return SEAM_NONE
+		if err==0: return 1
+		let n=seam_grants_line_error(line: state[1],reason: why.take(err),edit dst:)
+		if n==SEAM_NONE: return SEAM_NONE
+		state[5]=n
+		state[6]+=1
+		return 3
+	if state[4]==0:
+		state[4]=2
+		let duplicate=gr_process(s: spec,program: b"",mode: 4,index: 0,edit tmp:,edit request: t)
+		if duplicate==18446744073709551615: return SEAM_NONE
+		if duplicate!=0:
+			let name=spec.tail(as_u32(duplicate>>32)).take(as_u32(duplicate))
+			let n=gr_process_message(s: name,code: 9,edit dst: dst)
+			if n==SEAM_NONE: return SEAM_NONE
+			state[5]=n
+			state[6]+=1
+			return 3
+	if state[6]!=0: return 4
+	return 0
+
+fn seam_grants_line_error(line: u32,reason: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let p=gr_put(edit dst:,p: 0,s: b"line ")
+	let n=seam_decimal(edit dst:,p:,n: as_u64(line))
+	return gr_format(edit dst:,p: n,fmt: b": $",a: reason,b: b"")
+
+@export_abi
+pub fn seam_grants_link(spec: Slice[u8],edit rows: Slice[u32],edit t: Slice[u8],edit tmp: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	return as_u32(gr_parse(s: spec,edit rows:,edit t:,edit tmp:,edit dst:)>>32)
+
+// A first or second word of a grant line can be lent without allocation.
+@export_abi
+pub fn seam_grants_word(line: Slice[u8],launch: bool) -> u64:
+	facets no_gc, fuel
+	let w=gr_words(line)
+	if w.c==w.d: return 0
+	let a=line.take(w.b).tail(w.a)
+	if launch:
+		if not gr_eq(a:,b: SEAM_LAUNCH): return 0
+	else:
+		if not gr_eq(a:,b: b"secret.keep"): return 0
+	return (as_u64(w.c)<<32)|as_u64(w.d-w.c)
+
+@export_abi
+pub fn seam_grants_policy(line: Slice[u8],edit scratch: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if scratch.len<line.len: return 0
+	return as_u32(gr_line_presence(s: line,edit name: scratch))
+
+@export_abi
+pub fn seam_grants_spawn(spec,scope,program: Slice[u8],scoped: bool,edit tmp: Slice[u8],edit request: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if scoped and not seam_subset(admitted: spec,scope:): return 0
+	return gr_process(s: scope,program:,mode: 0,index: 0,edit tmp:,edit request:)
+
+// Complete diagnostics and declaration lists have a byte tape and end
+// offsets. Keep the first occurrence of each plan origin. In append mode
+// retain the original spec verbatim and skip its existing trimmed lines.
+@export_abi
+pub fn seam_grants_list(spec,items: Slice[u8],ends: Slice[u32],mode: u32,edit line: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var p: u32=0
+	if mode==0: p=gr_put(edit dst:,p: 0,s: b"the app's grants did not parse: ")
+	if mode==2: p=gr_put(edit dst:,p: 0,s: spec)
+	var start: u32=0
+	for i in 0..<ends.len:
+		let end=ends[i]
+		if end<start or end>items.len or p==SEAM_NONE: return SEAM_NONE
+		let item=items.take(end).tail(start)
+		start=end
+		if mode==0:
+			if i!=0: p=gr_put(edit dst:,p:,s: b"; ")
+			p=gr_put(edit dst:,p:,s: item)
+			continue
+		if seam_fetch_template_argument(names: items,ends: ends.take(i),name: item)!=SEAM_NONE: continue
+		let n=gr_format(edit dst: line,p: 0,fmt: b"net.fetch $",a: item,b: b"")
+		if n==SEAM_NONE: return SEAM_NONE
+		if mode==2 and seam_member(s: spec,line: line.take(n)): continue
+		if p!=0 and dst[p-1]!=10: p=gr_put(edit dst:,p:,s: b"\x0a")
+		p=gr_put(edit dst:,p:,s: line.take(n))
+	return p

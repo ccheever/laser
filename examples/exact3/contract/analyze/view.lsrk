@@ -85,25 +85,7 @@ fn ca_handler(x: Slice[u8], c,scoped,i: u32, edit d: Slice[u8], pos: u32) -> u32
 			p=ca_text(edit d:, p:, s: b"(location: string)`")
 			p=ca_byte(edit d:, p:, v: 0)
 			return p
-		p=ca_text(edit d:, p:, s: b"`")
-		p=ca_name(edit d:, p:, x:, i:)
-		p=ca_text(edit d:, p:, s: b"=")
-		p=ca_shown(edit d:, pos: p, x:, i: e)
-		p=ca_text(edit d:, p:, s: b"` calls `")
-		p=ca_shown(edit d:, pos: p, x:, i: e)
-		p=ca_text(edit d:, p:, s: b"` with nothing; declare `action ")
-		p=ca_shown(edit d:, pos: p, x:, i: e)
-		p=ca_text(edit d:, p:, s: b"`")
-		if record_id!=0:
-			p=ca_text(edit d:, p:, s: b", or `action ")
-			p=ca_shown(edit d:, pos: p, x:, i: e)
-			p=ca_text(edit d:, p:, s: b"(event: ")
-			p=ca_record_name(edit d:, p:, r: record_id)
-			p=ca_text(edit d:, p:, s: b")` for its `")
-			p=ca_record_name(edit d:, p:, r: record_id)
-			p=ca_text(edit d:, p:, s: b"`")
-		p=ca_byte(edit d:, p:, v: 0)
-		return p
+		return ca_advice(x:, c:, i:, a:, sig:, r: record_id, edit d:, pos: p)
 	if ca_is(x:, a: i, s: b"reorderdrop"):
 		if not ca_is(x:, a: ca_nth(x:, root: sig, t: CA_PARAM, index: given), s: b"string") or not ca_is(x:, a: ca_nth(x:, root: sig, t: CA_PARAM, index: given+1), s: b"option<string>"):
 			p=ca_error(edit d:, pos: p, span: ca_span(x:, i:), id: b"analyze-handler-type")

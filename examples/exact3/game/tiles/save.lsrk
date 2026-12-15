@@ -1,0 +1,89 @@
+// Each canonical map entry contains two little-endian i32 coordinates
+// and 64 (u16 tile, u8 flags) cells. Saves may contain non-authoring
+// flags. Preserve every bit and enforce the authoring mask only on set.
+@export_abi
+pub fn gt_encode(row: Slice[i32],edit dst: Slice[u8]) -> bool:
+	if row.len!=66 or dst.len<200: return false
+	for i in 0..<2:
+		let key=as_u32(row[i])
+		for j in 0..<4: dst[i*4+j]=as_u8(key>>(8*j))
+	for i in 0..<64:
+		let cell=as_u32(row[i+2])
+		let at=8+i*3
+		dst[at]=as_u8(cell)
+		dst[at+1]=as_u8(cell>>8)
+		dst[at+2]=as_u8(cell>>16)
+	return true
+
+// Admit the key before asking the reader for the payload. This retains
+// error precedence when a duplicate final key has a missing payload.
+@export_abi
+pub fn gt_admit(rows: Slice[i32],key: Slice[u8]) -> bool:
+	if key.len!=8 or rows.len%66!=0: return false
+	if rows.len==0: return true
+	let last=rows.len-66
+	return gt_less(x: rows[last],y: rows[last+1],u: as_i32(key.read_u32_le(0)),v: as_i32(key.read_u32_le(4)))
+
+@export_abi
+pub fn gt_decode(key,cells: Slice[u8],edit row: Slice[i32]) -> bool:
+	if key.len!=8 or cells.len!=192 or row.len!=66: return false
+	row[0]=as_i32(key.read_u32_le(0))
+	row[1]=as_i32(key.read_u32_le(4))
+	for i in 0..<64:
+		let at=i*3
+		row[2+i]=as_i32(as_u32(cells[at])|(as_u32(cells[at+1])<<8)|(as_u32(cells[at+2])<<16))
+	return true
+
+// A snapshot's cached sum is valid until a successful edit. Keyed
+// entries omit the physical page index from the engine's hash.
+@export_abi
+pub fn gt_digest(rows: Slice[i32],cached: bool,edit cache: Slice[u64]) -> u64:
+	facets fuel
+	if cached and cache[0]!=0: return cache[1]
+	var bytes: FixedArray[u8,200]=fixed_new()
+	let n=gt_count(rows)
+	var total: u64=0
+	for i in 0..<n:
+		let _=gt_encode(row: rows.tail(i*66).take(66),edit dst: bytes.as_mut_slice())
+		let sip=gd_hash_bytes(v: gd_hasher(),data: bytes.as_slice(),rounds: 1)
+		total=total+%gd_finish(v: sip,rounds: 1,final_rounds: 3)
+	cache[0]=1
+	cache[1]=total
+	return total
+
+@export_abi
+pub fn gt_first(a,b: Slice[i32],edit key: Slice[i32]) -> bool:
+	facets fuel
+	var i: u32=0
+	while i<a.len and i<b.len:
+		if not gt_same(a:,b:,i:,j: i): break
+		i+=66
+	if i==a.len and i==b.len: return false
+	if i==b.len or (i<a.len and gt_less(x: a[i],y: a[i+1],u: b[i],v: b[i+1])):
+		key[0]=a[i]
+		key[1]=a[i+1]
+	else:
+		key[0]=b[i]
+		key[1]=b[i+1]
+	return true
+
+// A standalone Cell has the same layout as a saved row element. Raw
+// flag bytes in a save are independent of the authoring mask on set.
+@export_abi
+pub fn gt_cell_from(src: Slice[u8]) -> i32:
+	if src.len!=3: return -1
+	return as_i32(as_u32(src[0])|(as_u32(src[1])<<8)|(as_u32(src[2])<<16))
+
+@export_abi
+pub fn gt_cell_to(cell: i32,edit dst: Slice[u8]) -> bool:
+	if dst.len!=3 or cell<0 or cell>16777215: return false
+	let word=as_u32(cell)
+	for i in 0..<3: dst[i]=as_u8(word>>(i*8))
+	return true
+
+@export_abi
+pub fn gt_difference_row(rows: Slice[i32],x,y: i32,edit cells: Slice[i32]) -> bool:
+	let at=gt_lookup(rows:,x:,y:)
+	if at==GT_NONE or cells.len!=64: return false
+	for i in 0..<64: cells[i]=rows[at+2+i]
+	return true

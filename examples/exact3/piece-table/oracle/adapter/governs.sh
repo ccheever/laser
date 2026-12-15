@@ -1,10 +1,10 @@
-source /Users/ccheever/k-port/lanes/small-a/lane-env.sh
+if [ -n "${CHECK_ENV:-}" ]; then source "$CHECK_ENV"; fi
 source oracle/env.sh
 export PORT_DIR="$PWD" BINDINGS="$s/abi/port.rs"
-ref="$LANE_ROOT/rust"
+ref="$RUST_TREE"
 dir=$(mktemp -d "$s/workspace.XXXXXX")
 echo "$dir" > "$s/workspace.path"
-cp -cR "$ref/." "$dir"
+python3 oracle/adapter/snapshot.py "$ref" "$dir"
 if [ "${1:-}" != stock ]; then
 cp oracle/adapter/lib.rs "$dir/piece-table/src/lib.rs"
 sed -n '/^#\[cfg(test)\]/,$p' "$ref/piece-table/src/source.rs" >> "$dir/piece-table/src/lib.rs"
@@ -24,7 +24,7 @@ git add -f .
 python3 - "$s/adapter.jsonl" <<'PY'
 import json,sys,subprocess
 bins=[m["executable"] for m in map(json.loads,open(sys.argv[1])) if m.get("executable") and m["profile"]["test"]]
-assert len(bins)==5,bins
+assert bins, "Cargo produced no test executables"
 failed=0
 for exe in bins:
  print(exe,flush=True)
