@@ -62,6 +62,11 @@ audit = {
     "prefix-js": ("if not num_prefix(edit dst:, at:): return num_reject(cap: dst.len, at:)\n\tlet pos=num_float", "if at>dst.len: return num_reject(cap: dst.len, at:)\n\tlet pos=num_float"),
 }
 more = {
+    "reject-fields": ("end: 0, left: cap, needed: 0, status: 2", "end: cap, left: 0, needed: 0, status: 2"),
+    "segment-refusal-cursor": ("pos: 0, next: start, hole: false, status: 2", "pos: 0, next: 0, hole: false, status: 2"),
+    "segment-origin": ("template.tail(start)", "template.tail(0)"),
+    "css-sign-reset": ("\n\t\tsign=false\n\treturn digit", "\n\treturn digit"),
+    "percent-multiply": ("f64_from_bits(v.bits)/100.0", "f64_from_bits(v.bits)*0.01"),
     "segment-short": ("part.pos>as_u64(dst.len)", "part.pos>=as_u64(dst.len)"),
     "segment-cursor": ("if start>template.len: return bad", "if start>=template.len: return bad"),
     "debug32-high": ("if mode==4: return num_format(edit dst:, bits:, mode:, frac:)\n\tif mode>4 or (mode==1 and bits>4294967295)", "if mode==4: return num_format(edit dst:, bits:, mode:, frac:)\n\tif mode>4"),

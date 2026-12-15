@@ -92,6 +92,13 @@ fn main() {
     piece_tests::run();
     js_tests::run();
     diagnostics();
+    let sign = "1E1-8";
+    vector(format!(
+        "return num_is_css_number({})=={}",
+        literal(sign),
+        pin::is_css_number(sign)
+    ));
+    css("9010%");
     EXTRA.lock().unwrap().take().unwrap().flush().unwrap();
     for v in [
         f64::MAX,

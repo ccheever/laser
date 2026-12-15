@@ -9,14 +9,14 @@ pub fn test_num_odd_words() -> bool:
 	let one=words.take(1)
 	let unused=num_fill(edit dst: dst.as_mut_slice(), template: b"x", args: words, blob: b"")
 	let used=num_fill(edit dst: dst.as_mut_slice(), template: b"{}", args: one, blob: b"")
-	return unused.status==2 and used.status==2
+	return num_rejected(w: unused, end: 0, left: 4) and num_rejected(w: used, end: 0, left: 4)
 
 fn num_bad_template(t: Slice[u8]) -> bool:
 	var dst: FixedArray[u8, 8]=fixed_new()
 	var a: FixedArray[u64, 2]=fixed_new()
 	let w=num_fill(edit dst: dst.as_mut_slice(), template: t, args: a.as_slice(), blob: b"")
 	let p=num_piece(edit dst: dst.as_mut_slice(), at: 0, tag: 0, value: as_u64(t.len), blob: t)
-	return w.status==2 and p.status==2
+	return num_rejected(w:, end: 0, left: 8) and num_rejected(w: p, end: 0, left: 8)
 
 pub fn test_num_four_byte_boundaries() -> bool:
 	if not num_bad_template(b"\xf5\x80\x80\x80"): return false
@@ -26,17 +26,23 @@ pub fn test_num_four_byte_boundaries() -> bool:
 	if not num_bad_template(b"\xf0\x90\x80"): return false
 	return num_utf8(b"\xf0\x90\x80\x80")
 
-fn num_prefix_refused(at: u32) -> bool:
-	var dst: FixedArray[u8, 8]=fixed_new()
+fn num_rejected(w: NumWrite, end, left: u32) -> bool:
+	return w.status==2 and w.end==end and w.left==left and w.needed==0
+
+fn num_prefix_refused(at, end, left: u32) -> bool:
+	var dst: FixedArray[u8, 64]=fixed_new()
 	dst[0]=255
 	var a: FixedArray[u64, 2]=fixed_new()
 	let js=num_push_js(edit dst: dst.as_mut_slice(), at:, bits: 0)
 	let p=num_piece(edit dst: dst.as_mut_slice(), at:, tag: 3, value: 1, blob: b"")
 	let f=num_fill_into(edit dst: dst.as_mut_slice(), at:, template: b"x", args: a.as_slice(), blob: b"")
-	return js.status==2 and p.status==2 and f.status==2 and dst[0]==255 and js.end+js.left==8
+	if not num_rejected(w: js, end:, left:): return false
+	if not num_rejected(w: p, end:, left:): return false
+	return num_rejected(w: f, end:, left:) and dst[0]==255
 
 pub fn test_num_invalid_prefix() -> bool:
-	return num_prefix_refused(1) and num_prefix_refused(9)
+	if not num_prefix_refused(at: 1, end: 1, left: 63): return false
+	return num_prefix_refused(at: 65, end: 0, left: 64)
 
 pub fn test_num_segment_progress() -> bool:
 	var dst: FixedArray[u8, 2]=fixed_new()
@@ -45,9 +51,12 @@ pub fn test_num_segment_progress() -> bool:
 	let short=num_segment(edit dst: dst.as_mut_slice(), template: b"xabc{}", start: 1)
 	if short.status!=1 or short.pos!=3 or short.next!=1 or short.hole: return false
 	let bad=num_segment(edit dst: dst.as_mut_slice(), template: b"x", start: 2)
-	if bad.status!=2: return false
+	if bad.status!=2 or bad.next!=2 or bad.pos!=0 or bad.hole: return false
 	let split=num_segment(edit dst: dst.as_mut_slice(), template: b"\xc3\xa9", start: 1)
-	if split.status!=2: return false
+	if split.status!=2 or split.next!=1 or split.pos!=0 or split.hole: return false
+	// Resume after the hole. Only the final ASCII byte needs validation.
+	let resumed=num_segment(edit dst: dst.as_mut_slice(), template: b"\xc3\xa9{}a", start: 4)
+	if resumed.status!=0 or resumed.next!=5 or resumed.pos!=1 or resumed.hole or dst[0]!=97: return false
 	let step=num_segment(edit dst: dst.as_mut_slice(), template: b"x{{y{}z", start: 1)
 	if step.status!=0 or step.pos!=2 or step.next!=6 or not step.hole: return false
 	if dst[0]!=123 or dst[1]!=121: return false
@@ -58,7 +67,7 @@ fn num_bad_format(bits: u64, mode: u32) -> bool:
 	var dst: FixedArray[u8, 64]=fixed_new()
 	let w=num_format(edit dst: dst.as_mut_slice(), bits:, mode:, frac: 0)
 	let d=num_debug(edit dst: dst.as_mut_slice(), bits:, mode:, frac: 0, pretty: false)
-	return w.status==2 and d.status==2
+	return num_rejected(w:, end: 0, left: 64) and num_rejected(w: d, end: 0, left: 64)
 
 pub fn test_num_invalid_modes_and_size() -> bool:
 	if not num_bad_format(bits: 4294967296, mode: 1): return false
@@ -72,7 +81,7 @@ pub fn test_num_invalid_modes_and_size() -> bool:
 fn num_bad_error(status, style, align, fill: u32) -> bool:
 	var dst: FixedArray[u8, 64]=fixed_new()
 	let w=num_error(edit dst: dst.as_mut_slice(), status:, style:, width: 0, precision: 0, align:, fill:)
-	return w.status==2
+	return num_rejected(w:, end: 0, left: 64)
 
 pub fn test_num_invalid_diagnostic() -> bool:
 	if not num_bad_error(status: 0, style: 0, align: 0, fill: 32): return false
