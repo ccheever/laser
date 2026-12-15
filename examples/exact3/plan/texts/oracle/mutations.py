@@ -45,3 +45,4 @@ changes += [
     ('prefix_budget','if n<=result.len:', 'if n<result.len and n!=5:'),
     ('constant','return PLAN_MAX_STRING','return PLAN_MAX_STRING-1'),
 ]
+changes += [('diagnostic_budget','error.len>limit','error.len>=limit')]
