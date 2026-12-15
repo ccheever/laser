@@ -57,6 +57,7 @@ seam_request_class(f: 32,method: b"GET",url: b"https://example.test/data")==1
 seam_request_class(f: 64,method: b"GET",url: b"https://example.test/data")==1
 seam_request_long_poll(f: 64,method: b"GET",url: b"https://example.test/data",cursor: b"cursor",field: b"id")==2
 seam_request_class(f: 128,method: b"GET",url: b"https://example.test/data")==1
+seam_upload_reason(status: 1,edit dst: buf.as_mut_slice())==84 and gr_eq(a: buf.as_slice().take(84),b: b"exactUploadProgress reports an upload's progress to its stream: give exactStream too")
 seam_upload_enable(0)==128
 seam_upload_refusal(f: 128,method: b"GET",url: b"https://example.test/data",redirect: 0)==1
 seam_request_class(f: 2048,method: b"POST",url: b"exact-native:")==16
@@ -181,49 +182,114 @@ seam_request_timeout(f: 16384,url: b"https://example.test",idle: 0,ms: 3600001)=
 seam_request_stream(f: 0,limit: 0)==1048576
 seam_request_stream(f: 2048,limit: 4096)==4096
 seam_request_stream(f: 2048,limit: 0)==0
+seam_request_class(f: 2184,method: b"POST",url: b"WS:x")==0
+seam_request_ceiling(f: 2184,limit: 1048576)==0
+seam_upload_reason(status: 2,edit dst: buf.as_mut_slice())==46 and gr_eq(a: buf.as_slice().take(46),b: b"exactUploadProgress: a WebSocket sends no body")
+seam_upload_enable(2056)==2184
+seam_upload_refusal(f: 2184,method: b"POST",url: b"WS:x",redirect: 0)==2
+seam_request_class(f: 2184,method: b"POST",url: b"http:x")==0
+seam_request_ceiling(f: 2184,limit: 1048576)==0
+seam_upload_reason(status: 0,edit dst: buf.as_mut_slice())==0 and gr_eq(a: buf.as_slice().take(0),b: b"")
+seam_upload_enable(2056)==2184
+seam_upload_refusal(f: 2184,method: b"POST",url: b"http:x",redirect: 0)==0
+seam_request_class(f: 2184,method: b"POST",url: b"HtTpS://x")==0
+seam_request_ceiling(f: 2184,limit: 1048576)==0
+seam_upload_reason(status: 0,edit dst: buf.as_mut_slice())==0 and gr_eq(a: buf.as_slice().take(0),b: b"")
+seam_upload_enable(2056)==2184
+seam_upload_refusal(f: 2184,method: b"POST",url: b"HtTpS://x",redirect: 0)==0
+seam_request_class(f: 2184,method: b"POST",url: b"1a:x")==0
+seam_request_ceiling(f: 2184,limit: 1048576)==0
+seam_upload_reason(status: 0,edit dst: buf.as_mut_slice())==0 and gr_eq(a: buf.as_slice().take(0),b: b"")
+seam_upload_enable(2056)==2184
+seam_upload_refusal(f: 2184,method: b"POST",url: b"1a:x",redirect: 0)==0
+seam_request_class(f: 2184,method: b"POST",url: b"t+7.x-y:")==0
+seam_request_ceiling(f: 2184,limit: 1048576)==0
+seam_upload_reason(status: 3,edit dst: buf.as_mut_slice())==60 and gr_eq(a: buf.as_slice().take(60),b: b"exactUploadProgress: an upload is an http: or https: request")
+seam_upload_enable(2056)==2184
+seam_upload_refusal(f: 2184,method: b"POST",url: b"t+7.x-y:",redirect: 0)==3
+seam_request_class(f: 2184,method: b"POST",url: b"ws!")==0
+seam_request_ceiling(f: 2184,limit: 1048576)==0
+seam_upload_reason(status: 0,edit dst: buf.as_mut_slice())==0 and gr_eq(a: buf.as_slice().take(0),b: b"")
+seam_upload_enable(2056)==2184
+seam_upload_refusal(f: 2184,method: b"POST",url: b"ws!",redirect: 0)==0
+seam_request_class(f: 2184,method: b"POST",url: b"local")==0
+seam_request_ceiling(f: 2184,limit: 1048576)==0
+seam_upload_reason(status: 0,edit dst: buf.as_mut_slice())==0 and gr_eq(a: buf.as_slice().take(0),b: b"")
+seam_upload_enable(2056)==2184
+seam_upload_refusal(f: 2184,method: b"POST",url: b"local",redirect: 0)==0
+seam_request_class(f: 2184,method: b"POST",url: b":")==0
+seam_request_ceiling(f: 2184,limit: 1048576)==0
+seam_upload_reason(status: 0,edit dst: buf.as_mut_slice())==0 and gr_eq(a: buf.as_slice().take(0),b: b"")
+seam_upload_enable(2056)==2184
+seam_upload_refusal(f: 2184,method: b"POST",url: b":",redirect: 0)==0
+seam_request_class(f: 2184,method: b"POST",url: b"")==0
+seam_request_ceiling(f: 2184,limit: 1048576)==0
+seam_upload_reason(status: 0,edit dst: buf.as_mut_slice())==0 and gr_eq(a: buf.as_slice().take(0),b: b"")
+seam_upload_enable(2056)==2184
+seam_upload_refusal(f: 2184,method: b"POST",url: b"",redirect: 0)==0
+seam_upload_refusal(f: 0,method: b"GET",url: b"https://example.test/up",redirect: 0)==0
+seam_test_sent(event: b"exact:progress",id: b"\x00",data: b"",present: false,a: 0,b: 0)
+seam_test_sent(event: b"exact:progress",id: b"\x00",data: b"{}",present: false,a: 0,b: 0)
+seam_test_sent(event: b"exact:progress",id: b"\x00",data: b"{\x22loaded\x22:1}",present: false,a: 0,b: 0)
+seam_test_sent(event: b"exact:progress",id: b"\x00",data: b"{\x22total\x22:2}",present: false,a: 0,b: 0)
+seam_test_sent(event: b"exact:progress",id: b"\x00",data: b"{\x22loaded\x22:1,\x22total\x22:}",present: false,a: 0,b: 0)
+seam_test_sent(event: b"exact:progress",id: b"\x00",data: b"{\x22loaded\x22:-1,\x22total\x22:2}",present: false,a: 0,b: 0)
+seam_test_sent(event: b"exact:progress",id: b"\x00",data: b"{\x22loaded\x22:2,\x22total\x22:18446744073709551616}",present: false,a: 0,b: 0)
+seam_test_sent(event: b"exact:progress",id: b"\x00",data: b"{\x22total\x22:6,\x22loaded\x22:00042x}",present: true,a: 42,b: 6)
 seam_request_class(f: 2184,method: b"POST",url: b"https://example.test/up")==0
 seam_request_ceiling(f: 2184,limit: 1048576)==0
+seam_upload_reason(status: 0,edit dst: buf.as_mut_slice())==0 and gr_eq(a: buf.as_slice().take(0),b: b"")
 seam_upload_enable(2056)==2184
 seam_upload_refusal(f: 2184,method: b"POST",url: b"https://example.test/up",redirect: 0)==0
 seam_request_class(f: 2184,method: b"POST",url: b"exact-native:")==16
 seam_request_ceiling(f: 2184,limit: 1048576)==0
+seam_upload_reason(status: 3,edit dst: buf.as_mut_slice())==60 and gr_eq(a: buf.as_slice().take(60),b: b"exactUploadProgress: an upload is an http: or https: request")
 seam_upload_enable(2056)==2184
 seam_upload_refusal(f: 2184,method: b"POST",url: b"exact-native:",redirect: 0)==3
 seam_request_class(f: 2184,method: b"POST",url: b"ftp://example.test/up")==0
 seam_request_ceiling(f: 2184,limit: 1048576)==0
+seam_upload_reason(status: 3,edit dst: buf.as_mut_slice())==60 and gr_eq(a: buf.as_slice().take(60),b: b"exactUploadProgress: an upload is an http: or https: request")
 seam_upload_enable(2056)==2184
 seam_upload_refusal(f: 2184,method: b"POST",url: b"ftp://example.test/up",redirect: 0)==3
 seam_request_class(f: 2184,method: b"POST",url: b"app:/data/up")==0
 seam_request_ceiling(f: 2184,limit: 1048576)==0
+seam_upload_reason(status: 3,edit dst: buf.as_mut_slice())==60 and gr_eq(a: buf.as_slice().take(60),b: b"exactUploadProgress: an upload is an http: or https: request")
 seam_upload_enable(2056)==2184
 seam_upload_refusal(f: 2184,method: b"POST",url: b"app:/data/up",redirect: 0)==3
 seam_request_class(f: 2184,method: b"POST",url: b"/up")==0
 seam_request_ceiling(f: 2184,limit: 1048576)==0
+seam_upload_reason(status: 0,edit dst: buf.as_mut_slice())==0 and gr_eq(a: buf.as_slice().take(0),b: b"")
 seam_upload_enable(2056)==2184
 seam_upload_refusal(f: 2184,method: b"POST",url: b"/up",redirect: 0)==0
 seam_request_class(f: 2184,method: b"POST",url: b"wss://example.test/up")==0
 seam_request_ceiling(f: 2184,limit: 1048576)==0
+seam_upload_reason(status: 2,edit dst: buf.as_mut_slice())==46 and gr_eq(a: buf.as_slice().take(46),b: b"exactUploadProgress: a WebSocket sends no body")
 seam_upload_enable(2056)==2184
 seam_upload_refusal(f: 2184,method: b"POST",url: b"wss://example.test/up",redirect: 0)==2
 seam_request_class(f: 128,method: b"GET",url: b"https://example.test/")==1
+seam_upload_reason(status: 1,edit dst: buf.as_mut_slice())==84 and gr_eq(a: buf.as_slice().take(84),b: b"exactUploadProgress reports an upload's progress to its stream: give exactStream too")
 seam_upload_enable(0)==128
 seam_upload_refusal(f: 128,method: b"GET",url: b"https://example.test/",redirect: 0)==1
 seam_request_class(f: 2184,method: b"get",url: b"https://example.test/up")==0
 seam_request_ceiling(f: 2184,limit: 1048576)==0
+seam_upload_reason(status: 5,edit dst: buf.as_mut_slice())==56 and gr_eq(a: buf.as_slice().take(56),b: b"exactUploadProgress: a GET or HEAD request sends no body")
 seam_upload_enable(2056)==2184
 seam_upload_refusal(f: 2184,method: b"get",url: b"https://example.test/up",redirect: 0)==5
 seam_request_class(f: 2248,method: b"POST",url: b"https://example.test/up")==0
 seam_request_ceiling(f: 2248,limit: 1048576)==0
+seam_upload_reason(status: 4,edit dst: buf.as_mut_slice())==46 and gr_eq(a: buf.as_slice().take(46),b: b"exactUploadProgress: a long poll sends no body")
 seam_upload_enable(2120)==2248
 seam_upload_refusal(f: 2248,method: b"POST",url: b"https://example.test/up",redirect: 0)==4
 seam_request_long_poll(f: 2248,method: b"POST",url: b"https://example.test/up",cursor: b"since",field: b"seq")==4
 seam_request_class(f: 2184,method: b"POST",url: b"https://example.test/up")==0
 seam_request_ceiling(f: 2184,limit: 1048576)==0
+seam_upload_reason(status: 6,edit dst: buf.as_mut_slice())==52 and gr_eq(a: buf.as_slice().take(52),b: b"exactUploadProgress: an upload follows its redirects")
 seam_upload_enable(2056)==2184
 seam_upload_refusal(f: 2184,method: b"POST",url: b"https://example.test/up",redirect: 1)==6
 seam_request_class(f: 18568,method: b"POST",url: b"https://example.test/up")==0
 seam_request_timeout(f: 18568,url: b"https://example.test/up",idle: 0,ms: 300000)==0
 seam_request_ceiling(f: 18568,limit: 1048576)==0
+seam_upload_reason(status: 0,edit dst: buf.as_mut_slice())==0 and gr_eq(a: buf.as_slice().take(0),b: b"")
 seam_upload_enable(18440)==18568
 seam_upload_refusal(f: 18568,method: b"POST",url: b"https://example.test/up",redirect: 0)==0
 seam_request_class(f: 18440,method: b"POST",url: b"https://example.test/up")==0
@@ -234,6 +300,7 @@ seam_request_timeout(f: 32768,url: b"wss://example.test/feed",idle: 60000,ms: 0)
 seam_request_class(f: 34952,method: b"POST",url: b"https://example.test/up")==0
 seam_request_timeout(f: 34952,url: b"https://example.test/up",idle: 60000,ms: 0)==2
 seam_request_ceiling(f: 34952,limit: 1048576)==0
+seam_upload_reason(status: 0,edit dst: buf.as_mut_slice())==0 and gr_eq(a: buf.as_slice().take(0),b: b"")
 seam_upload_enable(34824)==34952
 seam_upload_refusal(f: 34952,method: b"POST",url: b"https://example.test/up",redirect: 0)==0
 seam_request_class(f: 34824,method: b"GET",url: b"wss://example.test/feed")==0

@@ -114,3 +114,4 @@ upload	return gr_eq(a: event,b: SEAM_UPLOAD_SENDING)	return gr_eq(a: event,b: b"
 request_socket_native	if status==3: return n+length	if status==2: return n+length
 request_socket_native	b"invalid WebSocket protocol "	b"incorrect WebSocket protocol "
 request_http	if preload: return gr_put	if not preload: return gr_put
+upload	if status==4: return gr_put	if status==3: return gr_put

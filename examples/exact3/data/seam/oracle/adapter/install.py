@@ -52,7 +52,7 @@ req('prefetch_refusal','seam_k::seam_request_http_prefetch(crate::wire::flags(se
 req('preload_refusal','(!seam_k::seam_request_http_preload(self.preload.as_ref()?.as_bytes()).unwrap()).then(||crate::wire::http_reason(true))','request_http')
 req('protocols_refusal','seam_k::seam_request_socket_refusal(crate::wire::flags(self),self.url.as_bytes(),self.protocols.len().try_into().unwrap()).unwrap().then_some("exactProtocols: only a WebSocket stream takes protocols")','request_socket')
 req('check_protocols','crate::wire::protocols(self)','request_socket')
-req('upload_progress_refusal','crate::wire::reason(crate::wire::UP,seam_k::seam_upload_refusal(crate::wire::flags(self),self.method.as_bytes(),self.url.as_bytes(),self.redirect as u32).unwrap())','upload')
+req('upload_progress_refusal','let id=seam_k::seam_upload_refusal(crate::wire::flags(self),self.method.as_bytes(),self.url.as_bytes(),self.redirect as u32).unwrap();(id!=0).then(||crate::wire::static_text(crate::wire::UP,|dst|seam_k::seam_upload_reason(id,dst)))','upload')
 req('upload_started','seam_k::seam_upload_started(self.event.as_bytes(),self.id.as_bytes()).unwrap()','upload')
 req('sent','let mut v=[0;2];seam_k::seam_upload_sent(self.event.as_bytes(),self.id.as_bytes(),self.data.as_bytes(),&mut v).unwrap().then_some((v[0],v[1]))','upload')
 req('upload_progress','crate::wire::upload(false,loaded,total)','upload','impl Message {')

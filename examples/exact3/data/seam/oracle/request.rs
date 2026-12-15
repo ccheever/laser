@@ -60,6 +60,8 @@ fn check(q: Request) {
         );
     }
     if q.upload_progress {
+        let tag=code(UP,q.upload_progress_refusal());
+        bytes(format!("seam_upload_reason(status: {tag},edit dst: buf.as_mut_slice())"),q.upload_progress_refusal().unwrap_or("").as_bytes());
         println!("seam_upload_enable({})=={f}", f & !128);
         println!(
             "seam_upload_refusal({args},redirect: {})=={}",
@@ -296,6 +298,18 @@ pub fn harvest() {
         })
     };
     let u = "https://example.test/up";
+    for address in ["WS:x", "http:x", "HtTpS://x", "1a:x", "t+7.x-y:", "ws!", "local", ":", ""] {
+        check(up(address));
+    }
+    let none = Request::get(u);
+    println!("seam_upload_refusal(f: {},method: {},url: {},redirect: 0)=={}",flags(&none),lit(&none.method),lit(u),code(UP,none.upload_progress_refusal()));
+    let sample=Message::upload_progress(0, 1);
+    for data in ["", "{}",r#"{"loaded":1}"#,r#"{"total":2}"#,r#"{"loaded":1,"total":}"#,r#"{"loaded":-1,"total":2}"#,r#"{"loaded":2,"total":18446744073709551616}"#,r#"{"total":6,"loaded":00042x}"#] {
+        let v=Message{data:data.into(),..sample.clone()};
+        let ans=v.sent();
+        let (a,b)=ans.unwrap_or_default();
+        println!("seam_test_sent(event: {},id: {},data: {},present: {},a: {a},b: {b})",lit(&v.event),lit(&v.id),lit(data),ans.is_some());
+    }
     for url in [
         u,
         "exact-native:",

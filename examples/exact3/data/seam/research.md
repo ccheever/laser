@@ -330,3 +330,11 @@ The first HTTP mutation run accepted removal of the UTF-8 guard. The
 eight-byte output also refused the longer diagnostic. A 96-byte loan
 now isolates that failure from the small buffer case. The integrated
 collector matched 1,316 records with 119 replacements.
+
+## Upload
+
+K supplies exact wording for all six refusals. A static lookup in
+the facade binds those bytes to the Rust lifetime. The trace now also
+includes relative scheme candidates, mixed case, missing counters,
+numeric overflow, malformed suffixes and zero remaining capacity before
+the event, id and data writes. Fields become visible together.
