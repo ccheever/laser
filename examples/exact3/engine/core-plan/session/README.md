@@ -1012,3 +1012,20 @@ discard. In the live adapter the clock provider still validates
 keys and computes each edit. Rust lends lowered code and projects
 armed and next_ms for existing readers. The K table owns all
 committed and staged words and key bytes.
+
+## Computed style callbacks
+
+The style session entry points take the original binding id, link
+mask, provider availability, field kind and code. K calls the
+bytecode group's literal scan through a named function, chooses
+the binder and accepts one result. Preserve the resulting 64-bit
+token with the prepared declaration. Its high word identifies
+the binding. The low bytes retain the provider and request.
+K validates the token at mount and on each subsequent application.
+The design-edit path uses cp_style_replay. The host supplies the
+typed style and paint providers, parse function and turn.
+
+Trace opcode 137 exercises all 64 selection and provider combinations
+on literal and computed expressions, with missing and refusing
+callbacks. This trace number is independent of the internal timer
+reply 137, which is a return status from a different operation.

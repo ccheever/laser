@@ -11,7 +11,7 @@ join. A mutable arena loan across ordinary modules now works. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead owns index
-and session, 1,770 and 3,489 production K lines respectively.
+and session, 1,770 and 3,524 production K lines respectively.
 The shared modules contain another 518 production lines. All twenty
 other groups can start from the published interfaces and linked slices.
 Nine collaborator directories have landed through 3dfd1fda9d. The
@@ -43,7 +43,7 @@ The full evaluator, arbitrary values, hooks, inspection, mounted graph, resource
 layout turns still use Rust. See the two group READMEs.
 
 ## Checks
-The index replay and session checks through op 136 used 335a4d45.
+The index replay and session checks through op 137 used 335a4d45.
 The schema exchange also passed on 335a4d45. The clock comparison
 and clock faults ran before both compiler changes.
 
@@ -53,14 +53,14 @@ and clock faults ran before both compiler changes.
 | Index scalars | 1/1 and Node | 54 Rust vectors |
 | Index owner | 40/40 native and wasm32 | 2,490 operations in 35 traces plus five private tests |
 | Native index surface | seven fingerprints, 18 thread samples, 187 membership operations, 505 measurement and geometry calls, 12 preview edits, two refused replacements and nine error displays matched | Original indexed, splice, resize and anchor observations |
-| Session owner | 400/400 native and wasm32 | 9,892 operations in 320 traces, 79 private tests and one provider test |
+| Session owner | 402/402 native and wasm32 | 10,660 operations in 321 traces, 80 private tests and one provider test |
 | Session portable subset | Node passed | 293 portable cases before the timer store split |
 | Native session adapter | 9,892/9,892 stock operations matched | Mounted plan, batch commands, timers, geometry, names, write sites and scalar actions |
-| Joined graph | 30/30 | Eleven groups through op 136 on base 007 with the upstream static site archive |
+| Joined graph | 35/35 | Eleven groups through op 137 on base 007 with the upstream static site archive |
 | Repository gate | Passed | 22/22 budget tests, issue checks and 2,233 references in 328 LLP documents |
 
-Lean certified 672/1,344 sites on the index trace, 6,956/9,504 on the
-session trace through RunLink and 9,227/16,007 on the joined helpers. Focused replay evidence is separate from the
+Lean certified 672/1,344 sites on the index trace, 7,111/9,738 on the
+session trace through style application and 9,238/16,018 on the joined helpers. Focused replay evidence is separate from the
 older full evidence. Seven targeted mutations for replacement and
 splice work and four more for the end buffers and resize failed as expected. All ten preview mutations and eight measurement and splice mutations were detected. All eleven
 targeted end, rollback and visit mutations were detected. All five error formatting mutations, seven resource visibility changes, six page failure changes and two journal rollback changes were caught. The earlier 1,059-call command slice
@@ -1248,3 +1248,19 @@ The 23:23 UTC merge brought no new group changes. Compiler update
 6 remains current. All 488 provider modules and three bridge files
 match their owners, including the new core style and plan table
 interfaces. The live loan requirements remain in NEEDS.md.
+
+### Style application on the two-owner session
+
+Both native and wasm32 passed 402/402 with the optional timer
+store. The join passed 35/35 including the contract that rejects
+kind 3. I verified the joined source and owner definitions match
+the refreshed checkout byte for byte. The session sweep caught
+41/42. The shared sweep caught 85/87, with another caught by
+the added contract. The two equivalent changes are listed in
+mutation-survivors.tsv. The ten hand-picked faults also failed.
+
+The first mounted run stopped at ModuleNotFoundError for style_inputs
+in the package import. I corrected the standalone and package imports.
+The live plan registered two ordinary declarations and one paint
+declaration. It applied each three times, at mount and on both
+toggles. The four waiting files cover 4,649 lines and stay partial.

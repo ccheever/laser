@@ -349,6 +349,32 @@
       "tests": 3
     },
     {
+      "step": "bound_tests",
+      "command": "$LASER test bound_tests.lsrk",
+      "exit": 0,
+      "passed": 2,
+      "tests": 2
+    },
+    {
+      "step": "bound_tests_wasm",
+      "command": "$LASER build bound_tests.lsrk --release --lean --target=wasm32 -o bound_tests.wasm",
+      "exit": 0,
+      "lean_approved": 5,
+      "lean_residual": 0
+    },
+    {
+      "step": "bound_tests_node",
+      "command": "node $BUILD/schema/wasm.js bound_tests.wasm --suite bound_tests.lsrk 2",
+      "exit": 0,
+      "passed": 2,
+      "tests": 2
+    },
+    {
+      "step": "bound_tests_contract",
+      "command": "node bound_contract.js bound_tests.wasm",
+      "exit": 0
+    },
+    {
       "step": "image_tests",
       "command": "$LASER test image_tests.lsrk",
       "exit": 0,
@@ -459,15 +485,15 @@
         "lists",
         "session"
       ],
-      "sha256": "ffa10f7a765698d6754862a864596b1ce88f43cb70a64b2f54109327a7c13f2e",
-      "lean_approved": 9227,
+      "sha256": "9abf71deaefc67d5835c0fcbd7f74dcc34484874518e6551cb41f3e2eb3ad9a3",
+      "lean_approved": 9238,
       "lean_residual": 6780
     },
     {
       "step": "library",
       "command": "$LASER build joined.lsrk --release --lean --emit-abi lib --static-lib lib/libplan.a",
       "exit": 0,
-      "lean_approved": 9227,
+      "lean_approved": 9238,
       "lean_residual": 6780
     },
     {
@@ -485,15 +511,22 @@
       "imported_records": 23
     },
     {
+      "step": "CpTimerStore",
+      "command": "$LASER build joined_1.lsrk --release --lean --owner CpTimerStore --symbol-prefix cp_CpTimerStore_ --emit-abi abi_1 --static-lib abi_1/libCpTimerStore.a",
+      "exit": 0,
+      "source": "session/timer_owner.lsrk",
+      "imported_records": 23
+    },
+    {
       "step": "CpSession",
-      "command": "$LASER build joined_1.lsrk --release --lean --owner CpSession --symbol-prefix cp_CpSession_ --emit-abi abi_1 --static-lib abi_1/libCpSession.a",
+      "command": "$LASER build joined_2.lsrk --release --lean --owner CpSession --symbol-prefix cp_CpSession_ --emit-abi abi_2 --static-lib abi_2/libCpSession.a",
       "exit": 0,
       "source": "session/owner.lsrk",
       "imported_records": 23
     },
     {
       "step": "link",
-      "command": "cc -ffp-contract=off link.c -Wl,--whole-archive lib/libplan.a regions_abi/libregions.a abi_0/libCpSizeIndex.a abi_1/libCpSession.a -Wl,--no-whole-archive -lm -o linked",
+      "command": "cc -ffp-contract=off link.c -Wl,--whole-archive lib/libplan.a regions_abi/libregions.a abi_0/libCpSizeIndex.a abi_1/libCpTimerStore.a abi_2/libCpSession.a -Wl,--no-whole-archive -lm -o linked",
       "exit": 0
     }
   ]

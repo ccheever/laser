@@ -158,14 +158,15 @@ def shared_declarations():
     folder = Path(__file__).resolve().parents[2] / "shared"
     for filename in ("settings_types.lsrk", "settings.lsrk", "admission_types.lsrk", "admission.lsrk",
                      "image_types.lsrk", "image.lsrk", "run_types.lsrk", "run.lsrk",
-                     "timer_types.lsrk", "timer_table.lsrk"):
+                     "timer_types.lsrk", "timer_table.lsrk", "bound_types.lsrk", "bound.lsrk"):
         path = folder / filename
         source = path.read_text()
         for header in ['from "types.lsrk" import CpAdmitted', 'from "settings_types.lsrk" import CpRootSettings',
                        'from "admission_types.lsrk" import CpBootCursor',
                        'from "image_types.lsrk" import CpImageSlot', 'from "image_types.lsrk" import CpImageReads',
                        'from "run_types.lsrk" import CpRunLink', 'from "run_types.lsrk" import CpRunCall',
-                       'from "timer_types.lsrk" import CpTimerWords', 'from "timer_types.lsrk" import CpTimerEdit']:
+                       'from "timer_types.lsrk" import CpTimerWords', 'from "timer_types.lsrk" import CpTimerEdit',
+                       'from "bound_types.lsrk" import CpStyleCall']:
             source = source.removeprefix(header + "\n")
         # Arena loans stay inside a single wasm invocation. Sibling
         # clients import them, but the standalone join must keep them local.
@@ -195,7 +196,7 @@ def implementation():
     order = (root / "../vendor/base/order.lsrk").read_text()
     chunks.append(order[:order.index("@export_abi\npub fn base_lower32")])
     links = (root.parent / "links/links.lsrk").read_text().splitlines()
-    for flag in ["CP_LINKS_PAGINATED", "CP_LINKS_SCHEDULED", "CP_LINKS_WINDOWS", "CP_LINKS_TIMERS"]:
+    for flag in ["CP_LINKS_BOUND_STYLE", "CP_LINKS_PAGINATED", "CP_LINKS_SCHEDULED", "CP_LINKS_WINDOWS", "CP_LINKS_TIMERS"]:
         line, = [v for v in links if v.startswith("const " + flag + ":")]
         chunks.append(line)
     # The full join already contains the lists helpers. The session
@@ -226,7 +227,7 @@ def implementation():
 
 
 def private_tests():
-    return "\n".join(Path("oracle", name).read_text() for name in ("private.lsrk", "transaction_private.lsrk", "command_private.lsrk", "setting_private.lsrk", "boot_private.lsrk", "image_trace.lsrk", "run_trace.lsrk", "timer_private.lsrk"))
+    return "\n".join(Path("oracle", name).read_text() for name in ("private.lsrk", "transaction_private.lsrk", "command_private.lsrk", "setting_private.lsrk", "boot_private.lsrk", "image_trace.lsrk", "run_trace.lsrk", "timer_private.lsrk", "style_trace.lsrk"))
 
 
 def tests(data):

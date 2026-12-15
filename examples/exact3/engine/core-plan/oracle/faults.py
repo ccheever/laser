@@ -112,3 +112,33 @@ def timer_faults(work, dest, env, records):
              "state::timers::tests::frame_timer_uses_frame_interval_across_init_gate_step_and_live_reschedule",
              "CP_TIMER_FAULT", dict(skip=missing, reply=missing),
              location="state/timers.rs")
+
+
+def style_faults(work, dest, env, records):
+    exercise(work, dest, env, records,
+             "tests::chained_and_resource_guarded_computed_styles_admit_and_refuse_open_arms",
+             "CP_STYLE_FAULT", dict(skip="skipped style binding", reply="InvalidPlan"),
+             location="tests.rs")
+
+
+def check_style_calls(log, item):
+    """Observe both callback choices during mount and two actions."""
+    from collections import Counter
+    retained = {}
+    counts = Counter()
+    for line in log.splitlines():
+        if line.startswith("K style prepare "):
+            binding, request, token = map(int, line.split()[3:])
+            kind = request & 255
+            if (kind not in (1, 2) or request != binding << 32 | kind << 8 | kind
+                    or token != (request & ~255) | 3 or binding in retained):
+                raise RuntimeError(f"unexpected style registration {line}")
+            retained[binding] = (kind, token)
+        if line.startswith("K style publish "):
+            binding, token, action = map(int, line.split()[3:])
+            if retained.get(binding) != (action - 3, token):
+                raise RuntimeError(f"unexpected style provider {line}")
+            counts[binding] += 1
+    if {kind for kind, token in retained.values()} != {1, 2} or any(counts[b]!=3 for b in retained):
+        raise RuntimeError(f"incomplete style applications {retained} {counts}")
+    item.update(style_applications=sum(counts.values()), style_bindings=len(retained))

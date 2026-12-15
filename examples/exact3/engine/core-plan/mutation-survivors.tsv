@@ -26,3 +26,5 @@ session/mount.lsrk	53	facts index 1 to 2	Neither header index 1 nor 2 enters the
 session/mount.lsrk	53	facts count 1 to 0	The binding count in facts[1] is used only for region offsets. This query reads the count from the node at offset 6.
 session/mount.lsrk	53	facts count 1 to 2	The binding count in facts[1] is used only for region offsets. This query reads the count from the node at offset 6.
 shared/run.lsrk	41	initial request 0 to 1	cp_run_start assigns request on every branch before returning it.
+shared/bound.lsrk	27	request 0 to 1	Kind 0 returns before the match. The contract excludes every kind above 2. Only Ordinary and Paint can reach the assignment.
+session/bound.lsrk	13	buffer capacity 3 to 4	cp_literal reads the code and writes the first three words when available. No caller reads the fourth word.

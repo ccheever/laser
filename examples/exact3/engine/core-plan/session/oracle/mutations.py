@@ -647,7 +647,7 @@ EDITS.update({
     'answers_page': ('stage=3\n\t\telse if live','stage=1\n\t\telse if live'),
     'answers_member': ('if (targets[i]>>32)!=2:', 'if (targets[i]>>32)==2:'),
     'answers_paged': ('(selection&CP_LINKS_PAGINATED)!=0 and data.len>0','(selection&CP_LINKS_PAGINATED)==0 and data.len>0'),
-    'answers_kind': ('if kind>2: return 0xffffffff','if kind>3: return 0xffffffff'),
+    'answers_kind': ('\t\tif kind>2: return 0xffffffff','\t\tif kind>3: return 0xffffffff'),
     'answers_live': ('(live and targets.len==0)', '(live and targets.len==1)'),
     'answers_capacity': ('if targets.len>requests.len', 'if targets.len>=requests.len'),
 })
@@ -840,4 +840,17 @@ EDITS.update({
     'table_packed': ('as_u64(key[i])<<((i%8)*8)', 'as_u64(key[i])<<((i%8)*7)'),
     'table_discard': ('rows[2]=0\n\trows[3]=0\n\treturn true', 'rows[2]=1\n\trows[3]=0\n\treturn true'),
     'table_abort': ('if op==136:\n\t\tif not cp_timer_discard(edit rows:): return 8', 'if op==136:\n\t\tlet count=cp_timer_seal(edit rows:)\n\t\tif not cp_timer_publish(edit rows:, changes: count): return 8'),
+})
+
+EDITS.update({
+    'style_flag': ('enabled=(selection&CP_LINKS_BOUND_STYLE)!=0','enabled=(selection&CP_LINKS_BOUND_STYLE)==0'),
+    'style_compute': ('kind!=0 and literal(code)', 'kind!=0 and not literal(code)'),
+    'style_loan': ('as_u64(call.binding)<<32', 'as_u64(call.binding)<<31'),
+    'style_choice': ('CpStyleTarget.Paint: call.request=2','CpStyleTarget.Paint: call.request=1'),
+    'style_provider': ('if prepared: call.request=3','if not prepared: call.request=3'),
+    'style_apply': ('CpStyleTarget.Ordinary: return 4','CpStyleTarget.Ordinary: return 5'),
+    'style_mismatch': ('binding!=call.binding or call.request!=3','binding==call.binding or call.request!=3'),
+    'style_value': ('if not present: return 11', 'if not present: return 10'),
+    'style_templates': ('if display or grid: return 0','if display and grid: return 0'),
+    'style_dynamic': ('if field and evaluator and state: return 2','if field and evaluator: return 2'),
 })

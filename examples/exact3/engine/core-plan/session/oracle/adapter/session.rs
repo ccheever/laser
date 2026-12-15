@@ -943,6 +943,7 @@ include!("settings_bridge.rs");
 include!("image_bridge.rs");
 include!("run_bridge.rs");
 include!("timer_bridge.rs");
+include!("style_bridge.rs");
 
 mod viewport { include!("viewport.rs"); }
 
