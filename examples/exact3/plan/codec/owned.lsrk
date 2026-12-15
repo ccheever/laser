@@ -79,3 +79,10 @@ fn plan_codec_owned_text(header: PlanHeader, labels, text: Arena[u8], edit dst: 
 	loan.snapshot_entry=plan_codec_relocate(s: header.snapshot_entry, base: text.len)
 	loan.surface=plan_codec_relocate(s: header.surface, base: text.len)
 	return true
+
+// Read a binary pool without consuming it. A short loan is unchanged.
+fn plan_codec_loan(src: Arena[u8], edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if dst.len<src.len: return false
+	for i in 0..<src.len: dst[i]=src.at(i)
+	return true

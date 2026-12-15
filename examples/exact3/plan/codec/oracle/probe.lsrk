@@ -52,8 +52,8 @@ pub fn plan_codec_probe(data: Slice[u8], low, high: u64, mode: u32, entry: Slice
 		var ops: FixedArray[u8,2048]=fixed_new()
 		var loan=plan_codec_empty_header()
 		if not plan_codec_owned_text(header: view.header, labels:, text:, edit dst: words.as_mut_slice(), edit loan:): return PLAN_INVALID
-		if not plan_writer_into_vec(edit dst: payload, edit result: made.as_mut_slice()): return PLAN_INVALID
-		if not plan_writer_into_vec(edit dst: program, edit result: ops.as_mut_slice()): return PLAN_INVALID
+		if not plan_codec_loan(src: payload, edit dst: made.as_mut_slice()): return PLAN_INVALID
+		if not plan_codec_loan(src: program, edit dst: ops.as_mut_slice()): return PLAN_INVALID
 		if not plan_encode(header: loan, tables:, cells:, data: b"", spans:, text: words.as_slice(), bytes: made.as_slice().take(bytes.len), code: ops.as_slice().take(code.len), edit dst:): return PLAN_INVALID
 	result[9]=as_u64(dst.len)
 	if dst.len!=data.len: return PLAN_INVALID

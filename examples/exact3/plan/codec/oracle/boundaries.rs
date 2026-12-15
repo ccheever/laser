@@ -117,4 +117,11 @@ fn main() {
         save(&mut output, 0, &b);
         save(&mut output, 11, &b);
     }
+    let mut both = Vec::new();
+    for label in ["snapshot", "terminal"] {
+        both.extend((label.len() as u32).to_le_bytes());
+        both.extend(label.as_bytes());
+    }
+    both.extend([0, 0]);
+    save(&mut output, 11, &wire(24, &both));
 }

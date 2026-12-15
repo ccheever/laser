@@ -54,7 +54,7 @@ the session key remains valid for retry with empty stores.
 
 To use plan_encode, plan_structure or plan_validate_admitted on an
 owned plan, pass an empty row loan and copy the two binary pools into
-temporary slices with plan_writer_into_vec. Use plan_codec_owned_text
+temporary slices with plan_codec_loan. Use plan_codec_owned_text
 to obtain a flat text slice and corresponding header. Rebuild that
 scratch after each edit. Header labels have separate storage because
 editing a pooled string can relocate every string in the pool.

@@ -7,6 +7,7 @@ from pathlib import Path
 import platform
 import re
 import shlex
+import shutil
 import struct
 import subprocess
 import sys
@@ -17,6 +18,9 @@ plan = src.parent
 oracle = src/'oracle'
 env = os.environ
 laser = env['LASER']
+def compiler_digest():
+    return hashlib.sha256(Path(shutil.which(laser)).read_bytes()).hexdigest()
+initial=compiler_digest()
 work = Path(tempfile.mkdtemp(prefix='plan_codec_', dir=env['TMPDIR']))
 print(work, flush=True)
 evidence = dict(host=platform.platform(),rungs={'1':[], '2':[]},files={},ok=False)
@@ -156,7 +160,7 @@ def ids():
     evidence['lookup_vectors']=256
 
 def runtime():
-    from replay import read,prepare,structures
+    from replay import read,prepare,structures,validations,lifetime
     run(2,'cargo','test','--offline','--locked','--release','-p','exact-plan','--no-run',cwd=rust)
     run(2,'python3',plan/'oracle/format_inputs.py','codec')
     inputs=work/'format-inputs'
@@ -167,7 +171,7 @@ def runtime():
     rows=list(read(inputs))
     assert len(rows)==1949 and sum(not row[-1] for row in rows)==40
     extra=list(read(work/'extra'))
-    assert len(extra)==110 and sum(not row[-1] for row in extra)==24
+    assert len(extra)==111 and sum(not row[-1] for row in extra)==24
     rows.extend(extra)
     body=prepare(rows,json.loads((work/'format.json').read_text()),work)
     build('native',body,'native64')
@@ -176,12 +180,12 @@ def runtime():
     actual=run(2,'./probe')
     (work/'observed.txt').write_text(actual)
     assert actual==(work/'expected.txt').read_text()
-    evidence['native']=dict(calls=len(rows),accepted=64,refused=1995,
+    evidence['native']=dict(calls=len(rows),accepted=64,refused=1996,
                             input_sha256=hashlib.sha256((work/'probes.bin').read_bytes()).hexdigest(),
                             output_sha256=hashlib.sha256(actual.encode()).hexdigest())
     run(2,laser,'test','wire.lsrk','--target=native64','--json')
-    assert evidence['rungs']['2'][-1]['passed']==347
-    evidence['three_arm_calls']=2058
+    assert evidence['rungs']['2'][-1]['passed']==348
+    evidence['three_arm_calls']=2059
     replay('short',(work/'short.lsrk').read_text(),[
         ('digest_check','if expected!=actual:', 'if expected==actual:'),
         ('unknown_bool','(tag==6 or tag==12) and value','(tag==6 or tag==13) and value'),
@@ -195,15 +199,24 @@ def runtime():
         ('design','marks[index]=1','marks[index]=0'),
         ('patch','dst[start+pos+j]=as_u8(rank','dst[start+pos+j]=as_u8((rank+1)')])
     evidence['structure_calls']=16
+    replay('validation',validations(inputs,json.loads((work/'format.json').read_text())),[
+        ('ignore_header','header.router>=slots','header.router>PLAN_NONE'),
+        ('unchecked_code','if error.tag!=0: return plan_code_error_at(code: error, table: id','if error.tag==0: return plan_code_error_at(code: error, table: id')])
+    evidence['validation_calls']=40
+    replay('lifetime',lifetime(rows),[
+        ('stale_loan','s: header.surface, base: text.len)','s: header.surface, base: text.len+1)'),
+        ('pool_key','pool.id==0 or pool.count!=0: return plan_error(tag: PLAN_INVALID','pool.id==1 or pool.count!=0: return plan_error(tag: PLAN_INVALID')])
 
 if sys.argv[1:]!=["emit"]:
     rust=Path(env["RUST_TREE"])
-    evidence.update(compiler_pin=env["K_PIN"],exact3_pin=env["EXACT3_PIN"],rustc=env["PLAN_TOOLCHAIN"])
+    evidence.update(compiler_sha256=initial,compiler_pin=env["K_PIN"],exact3_pin=env["EXACT3_PIN"],rustc=env["PLAN_TOOLCHAIN"])
 descriptors()
 if sys.argv[1:]==['emit']:
     sys.exit(0)
 ids()
 runtime()
 evidence['files']['plan/build/codec.rs']=2
+assert initial==compiler_digest(), 'compiler changed during check'
+assert evidence['compiler_pin']==(Path(env['KPORT'])/'compiler-pin').read_text().strip()
 evidence['ok']=True
 (src/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
