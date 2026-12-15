@@ -1,4 +1,4 @@
-import os, json, sys, re, platform, hashlib, subprocess, collections, struct, shutil
+import csv, os, json, sys, re, platform, hashlib, subprocess, collections, struct, shutil
 from pathlib import Path
 from library import joined
 from concurrent.futures import ThreadPoolExecutor
@@ -254,6 +254,42 @@ def focus(src, family):
         for name in re.findall(r'\b(\w+)\(',pieces[i]):
             if name in ids:roots.append(ids[name])
     return ''.join(pieces[i] for i in sorted(active))
+def inventory(suite):
+    # This is static reachability. Binding coverage comes from the live
+    # traces and the failed skip experiments, never from this graph.
+    calls={name:set(re.findall(r"\b(\w+)\(", text)) for name,text in
+           re.findall(r"^(?:pub )?fn (\w+)\((.*?)(?=^(?:pub )?fn |\Z)",suite,re.M|re.S)}
+    local={name for path in here.glob("*.lsrk") for name in
+           re.findall(r"^(?:pub )?fn (\w+)\(",path.read_text(),re.M)}
+    def reached(roots):
+        seen=set()
+        todo=list(roots)
+        while todo:
+            name=todo.pop()
+            if name in seen:
+                continue
+            seen.add(name)
+            todo.extend(calls.get(name,set())-seen)
+        assert not local-seen, sorted(local-seen)
+        return len(local & seen)
+    report["reachable"]=dict(local=len(local),
+        replay=reached(name for name in calls if name.startswith("test_pt_")),
+        adapter=reached(report["skip_rejected"]))
+    with open("coverage.csv") as f:
+        rows=list(csv.DictReader(f))
+    files={p.relative_to(root).as_posix() for folder in ("src","tests")
+           for p in (game/"playtest"/folder).rglob("*.rs")}
+    assert len(files)==len(rows) and files=={r["rust_path"] for r in rows}
+    counts=collections.Counter()
+    for r in rows:
+        path=root/r["rust_path"]
+        lines=path.read_bytes().count(b"\n")
+        assert int(r["rust_lines"])==lines,path
+        assert r["kind"]!="test" or r["status"]=="replayed",path
+        assert all(Path(k).exists() for k in r["k_paths"].split()),path
+        counts[r["status"]]+=lines
+    report["coverage"]=dict(files=len(rows),lines=counts)
+
 def main():
     assert report["compiler"], 'set LASER_PIN to the compiler commit'
     report["rustc"]=run("rustc","--version",cwd=game).strip()
@@ -313,6 +349,7 @@ def main():
         mutations(body,replay,groups,total,wasm)
         independent.result()
         comparison.result()
+    inventory(suite.read_text())
 
 def audit(body):
     generated()
