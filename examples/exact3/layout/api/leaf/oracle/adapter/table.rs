@@ -103,6 +103,7 @@ impl LeafTable for MeasuredLeaves {
     fn clear_saved(&mut self, keep: usize) {
         let d = self.edit(6, NodeKey::default(), keep);
         if d[1] != 0 {
+            let d = call(&self.leaf_post_input(node, at, epoch, source.as_ref(), true, local));
             self.saved = Vec::new();
             self.undo = Vec::new();
         } else {
@@ -110,11 +111,11 @@ impl LeafTable for MeasuredLeaves {
         }
     }
 }
-fn source_tag(v: Option<Option<&Source>>) -> u64 {
+fn source_tag(v: Option<Option<&Source>>, read_final: bool) -> u64 {
     match v {
         None => 0,
         Some(None) => 1,
-        Some(Some(s)) => 2 + s.natural_block_is_final() as u64,
+        Some(Some(s)) => 2 + u64::from(read_final && s.natural_block_is_final()),
     }
 }
 impl SimpleTree {
@@ -122,7 +123,9 @@ impl SimpleTree {
         &self,
         node: NodeKey,
         at: Epoch,
+        epoch: Epoch,
         source: Option<&Source>,
+        read_final: bool,
         local: bool,
     ) -> [u64; 7] {
         let old = self.leaves.as_ref().and_then(|t| t.get(node));
@@ -132,17 +135,17 @@ impl SimpleTree {
             .is_some_and(|(x, y)| Rc::ptr_eq(x, y));
         [
             5,
-            source_tag(old),
-            source_tag(source.map(Some)),
+            source_tag(old, read_final),
+            source_tag(source.map(Some), read_final),
             same as u64,
             at.0,
-            self.epoch(node).0,
+            epoch.0,
             local as u64,
         ]
     }
     #[cfg(debug_assertions)]
     pub(crate) fn has_source(&self, node: NodeKey, source: Option<&Source>) -> bool {
-        call(&self.leaf_post_input(node, Epoch(0), source, false))[10] != 0
+        call(&self.leaf_post_input(node, Epoch(0), Epoch(0), source, false, false))[10] != 0
     }
     fn post_leaf(
         &mut self,
@@ -154,11 +157,14 @@ impl SimpleTree {
         if leaf_k::la_leaf_post_guard(self.contains(node)).unwrap() != 0 {
             panic!("measured leaf requires a live node");
         }
-        let d = call(&self.leaf_post_input(node, at, source.as_ref(), local));
+        // Ask K about identity and staleness before touching either callback.
+        let epoch = self.epoch(node);
+        let d = call(&self.leaf_post_input(node, at, epoch, source.as_ref(), false, local));
         if d[0] != 0 {
             return Err(LeafSuperseded);
         }
         if d[1] != 0 {
+            let d = call(&self.leaf_post_input(node, at, epoch, source.as_ref(), true, local));
             self.leaves
                 .get_or_insert_with(|| Box::<MeasuredLeaves>::default())
                 .set(node, source.map(Some));

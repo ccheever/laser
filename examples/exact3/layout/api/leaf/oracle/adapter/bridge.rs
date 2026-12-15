@@ -140,8 +140,8 @@ fn intrinsic_space(i: &IntrinsicInput) -> ConstraintSpace {
         env: EnvRevision(d[2]),
         percent_basis: [optional(d[3]), optional(d[4])],
         fixed: [None, optional(d[5]).map(|v| (v, Definite(d[8] != 0)))],
-        ignore_own_size: [d[6] != 0, false],
-        ignore_own_bounds: [d[7] != 0, false],
+        ignore_own_size: [d[6] != 0, d[9] != 0],
+        ignore_own_bounds: [d[7] != 0, d[10] != 0],
         ..Default::default()
     }
 }

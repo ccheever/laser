@@ -150,4 +150,6 @@ fn la_leaf_wire_intrinsic(w: Slice[u64], edit d: Slice[u64]) -> u32:
 	d[6]=la_leaf_bit(s.ignore_own_size.x)
 	d[7]=la_leaf_bit(s.ignore_own_bounds.x)
 	d[8]=la_leaf_bit(s.fixed_block.definite)
-	return 9
+	d[9]=la_leaf_bit(s.ignore_own_size.y)
+	d[10]=la_leaf_bit(s.ignore_own_bounds.y)
+	return 11

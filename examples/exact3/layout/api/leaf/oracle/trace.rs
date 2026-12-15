@@ -174,6 +174,8 @@ fn intrinsic_space(i: &IntrinsicInput) -> ConstraintSpace {
             s.ignore_own_size[0] as u64,
             s.ignore_own_bounds[0] as u64,
             s.fixed[1].is_none_or(|v| v.1.0) as u64,
+            s.ignore_own_size[1] as u64,
+            s.ignore_own_bounds[1] as u64,
         ],
     );
     s

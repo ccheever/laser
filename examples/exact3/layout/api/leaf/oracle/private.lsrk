@@ -69,6 +69,8 @@ fn la_leaf_limit_contract() -> u32:
 	if la_leaf_table_edit(edit meta: meta.as_mut_slice().take_mut(128), edit pool: pool.as_mut_slice().take_mut(1024), edit links: links.as_mut_slice().take_mut(6), edit undo: undo.as_mut_slice().take_mut(3), edit result: d.as_mut_slice().take_mut(3), op: LA_LEAF_REMOVE, index: 0, generation: 1, keep: 2)!=0: return 43
 	if la_leaf_table_edit(edit meta: meta.as_mut_slice().take_mut(128), edit pool: pool.as_mut_slice().take_mut(1024), edit links: links.as_mut_slice().take_mut(3), edit undo: undo.as_mut_slice().take_mut(3), edit result: d.as_mut_slice().take_mut(3), op: LA_LEAF_SET, index: 0, generation: 1, keep: 2)!=(LA_LEAF_MORE_LINKS|4): return 44
 	if la_leaf_table_edit(edit meta: meta.as_mut_slice().take_mut(0), edit pool: pool.as_mut_slice().take_mut(0), edit links: links.as_mut_slice().take_mut(6), edit undo: undo.as_mut_slice().take_mut(3), edit result: d.as_mut_slice().take_mut(3), op: LA_LEAF_SET, index: 0, generation: 1, keep: 2)!=(LA_PAGE_MORE_INDEX|as_u64(LA_PG_HEADER+8)): return 45
+	links[2]=0xffffffff
+	if la_leaf_try_slot(edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), edit links: links.as_mut_slice(), edit undo: undo.as_mut_slice(), edit result: d.as_mut_slice(), op: LA_LEAF_RESTORE, index: 0, capacity: 3)!=(LA_LEAF_MORE_UNDO|0xffffffff): return 85
 	links[2]=0x100000000
 	if la_leaf_table_edit(edit meta: meta.as_mut_slice().take_mut(128), edit pool: pool.as_mut_slice().take_mut(1024), edit links: links.as_mut_slice().take_mut(6), edit undo: undo.as_mut_slice().take_mut(3), edit result: d.as_mut_slice().take_mut(3), op: LA_LEAF_RESTORE, index: 0, generation: 1, keep: 2)!=LA_PAGE_LIMIT: return 46
 	links[2]=3
@@ -78,6 +80,10 @@ fn la_leaf_limit_contract() -> u32:
 	if la_leaf_table_edit(edit meta: meta.as_mut_slice().take_mut(128), edit pool: pool.as_mut_slice().take_mut(1024), edit links: links.as_mut_slice().take_mut(6), edit undo: undo.as_mut_slice().take_mut(3), edit result: d.as_mut_slice().take_mut(3), op: LA_LEAF_SET, index: 0, generation: 1, keep: 2)!=(LA_LEAF_MORE_LINKS|0xffffffff): return 48
 	links[0]=0xfffffffc
 	if la_leaf_table_edit(edit meta: meta.as_mut_slice().take_mut(128), edit pool: pool.as_mut_slice().take_mut(1024), edit links: links.as_mut_slice().take_mut(6), edit undo: undo.as_mut_slice().take_mut(3), edit result: d.as_mut_slice().take_mut(3), op: LA_LEAF_SET, index: 0, generation: 1, keep: 2)!=LA_PAGE_LIMIT: return 49
+	links[1]=1
+	if la_leaf_try_slot(edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), edit links: links.as_mut_slice(), edit undo: undo.as_mut_slice(), edit result: d.as_mut_slice(), op: LA_LEAF_SET, index: 0, capacity: 3)!=0: return 86
+	if links[0]!=0xfffffffc or links[1]!=0 or d[0]!=LA_PAGE_SOME: return 87
+	let _=la_leaf_try_slot(edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), edit links: links.as_mut_slice(), edit undo: undo.as_mut_slice(), edit result: d.as_mut_slice(), op: LA_LEAF_REMOVE, index: 0, capacity: 3)
 	links[0]=0
 	links[1]=1
 	if la_leaf_table_edit(edit meta: meta.as_mut_slice().take_mut(128), edit pool: pool.as_mut_slice().take_mut(1024), edit links: links.as_mut_slice().take_mut(6), edit undo: undo.as_mut_slice().take_mut(3), edit result: d.as_mut_slice().take_mut(3), op: LA_LEAF_SET, index: 0, generation: 1, keep: 2)!=LA_PAGE_LIMIT: return 50
@@ -90,6 +96,81 @@ fn la_leaf_limit_contract() -> u32:
 	if la_leaf_table_edit(edit meta: meta.as_mut_slice().take_mut(128), edit pool: pool.as_mut_slice().take_mut(1024), edit links: links.as_mut_slice().take_mut(6), edit undo: undo.as_mut_slice().take_mut(3), edit result: d.as_mut_slice().take_mut(3), op: LA_LEAF_SET, index: 0, generation: 1, keep: 2)!=0: return 56
 	if la_leaf_table_edit(edit meta: meta.as_mut_slice().take_mut(128), edit pool: pool.as_mut_slice().take_mut(1024), edit links: links.as_mut_slice().take_mut(6), edit undo: undo.as_mut_slice().take_mut(3), edit result: d.as_mut_slice().take_mut(3), op: LA_LEAF_RESTORE, index: 0, generation: 1, keep: 2)!=0: return 57
 	if d[2]!=LA_LEAF_AWAITING or links[2]!=0: return 58
+	return 0
+
+// Feed the same immutable service errors together. Remove only the winner
+// at each step. Diagnostic numbers differ so a reordered read is visible.
+fn la_leaf_precedence_contract() -> u32:
+	facets fuel
+	var w: FixedArray[u64, 128]=fixed_new()
+	var d: FixedArray[u64, 32]=fixed_new()
+	// A cyclic minimum resolved with a zero basis replaces the unresolved
+	// minimum. An indefinite offer stays absent, even with a raw payload.
+	w[8]=as_u64(LA_AVAILABLE_MIN_CONTENT)
+	w[9]=91
+	let axis=la_leaf_wire_axis(w: w.as_slice(), gutter: 3)
+	let bounds=la_leaf_bounds(axis:, edge: 12, border_box: true, zero_lower: la_leaf_some(43))
+	if bounds.lower!=31: return 83
+	let offer=la_leaf_available(axis:, bounds:)
+	if offer.present: return 84
+	w[8]=0
+	w[9]=0
+	w[0]=8
+	w[2]=1
+	w[4]=1
+	w[5]=as_u64(LA_LEAF_SIZING_BUTTON)
+	w[19]=1
+	w[20]=0x7fc00000
+	w[21]=0x3f800000
+	w[23]=2
+	w[39]=0x10000000000
+	w[55]=0x20000000000
+	w[41]=0x10000000000
+	w[57]=0x20000000000
+	w[70]=0x10000000000
+	w[43]=0x20000000000
+	w[59]=0x10000000000
+	w[51]=1
+	w[94]=0x100000000
+	if la_leaf_call(w: w.as_slice(), edit d: d.as_mut_slice())!=0: return 65
+	w[94]=4
+	if la_leaf_call(w: w.as_slice(), edit d: d.as_mut_slice())!=0: return 66
+	w[94]=0
+	if la_leaf_call(w: w.as_slice(), edit d: d.as_mut_slice())!=24 or d[0]!=3 or d[1]!=2: return 67
+	w[2]=0
+	if la_leaf_call(w: w.as_slice(), edit d: d.as_mut_slice())!=24 or d[0]!=5: return 68
+	w[4]=0
+	w[5]=as_u64(LA_LEAF_SIZING_REPLACED)
+	w[1]=1
+	if la_leaf_call(w: w.as_slice(), edit d: d.as_mut_slice())!=24 or d[0]!=4 or d[1]!=2: return 69
+	w[23]=0
+	if la_leaf_call(w: w.as_slice(), edit d: d.as_mut_slice())!=24 or d[0]!=4 or d[1]!=1: return 70
+	w[39]=0
+	if la_leaf_call(w: w.as_slice(), edit d: d.as_mut_slice())!=24 or d[0]!=4 or d[1]!=2: return 71
+	w[55]=0
+	if la_leaf_call(w: w.as_slice(), edit d: d.as_mut_slice())!=24 or d[0]!=4 or d[1]!=1: return 72
+	w[41]=0
+	if la_leaf_call(w: w.as_slice(), edit d: d.as_mut_slice())!=24 or d[0]!=4 or d[1]!=2: return 73
+	w[57]=0
+	if la_leaf_call(w: w.as_slice(), edit d: d.as_mut_slice())!=24 or d[0]!=4 or d[1]!=1: return 74
+	w[70]=0
+	if la_leaf_call(w: w.as_slice(), edit d: d.as_mut_slice())!=24 or d[0]!=4 or d[1]!=2: return 75
+	w[43]=0
+	if la_leaf_call(w: w.as_slice(), edit d: d.as_mut_slice())!=24 or d[0]!=4 or d[1]!=1: return 76
+	w[59]=0
+	w[1]=0
+	if la_leaf_call(w: w.as_slice(), edit d: d.as_mut_slice())!=24 or d[0]!=3 or d[1]!=0: return 77
+	w[77]=1
+	if la_leaf_call(w: w.as_slice(), edit d: d.as_mut_slice())!=4 or d[0]!=2: return 78
+	w[94]=1
+	w[96]=0xffffffff
+	if la_leaf_call(w: w.as_slice(), edit d: d.as_mut_slice())!=24 or d[0]!=3 or d[1]!=1: return 79
+	w[96]=0
+	if la_leaf_call(w: w.as_slice(), edit d: d.as_mut_slice())!=24 or d[0]!=4 or d[1]!=1: return 80
+	w[19]=0
+	if la_leaf_call(w: w.as_slice(), edit d: d.as_mut_slice())!=24 or d[0]!=6: return 81
+	w[1]=1
+	if la_leaf_call(w: w.as_slice(), edit d: d.as_mut_slice())!=24 or d[0]!=1: return 82
 	return 0
 
 @export_abi
@@ -137,6 +218,8 @@ pub fn la_leaf_contract() -> u32:
 	fresh.dirty=false
 	if not la_leaf_memo_record(edit slot: fresh, epoch: 1, env: 2, known: empty, m: m): return 63
 	if not fresh.dirty: return 64
+	let priority=la_leaf_precedence_contract()
+	if priority!=0: return priority
 	let limits=la_leaf_limit_contract()
 	if limits!=0: return limits
 	return la_leaf_storage_contract()

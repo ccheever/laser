@@ -1,5 +1,6 @@
 import os
 import shutil
+import sys
 from pathlib import Path
 from workspace import mirror, method, suite, RUST, OUT as ROOT
 from run import run
@@ -52,9 +53,20 @@ def prepare():
 
 def integrated():
     work,env=prepare()
+    if sys.platform == "darwin":
+        # paid_by_use asks nm for GNU-style --defined-only and --demangle.
+        nm = shutil.which(os.environ.get("LLVM_NM", "llvm-nm"))
+        if nm:
+            tools = OUT / "bin"
+            tools.mkdir(exist_ok=True)
+            link = tools / "nm"
+            link.unlink(missing_ok=True)
+            link.symlink_to(nm)
+            env["PATH"] = str(tools) + os.pathsep + os.environ["PATH"]
     results = [suite(work,p,"--","--include-ignored",env=env) for p in ("exact-layout","exact-layout-flex")]
     with (work / "layout/api/src/leaf.rs").open("a") as out:
         out.write("\n" + (HERE / "refusals.rs").read_text())
+    env["CARGO_PROFILE_RELEASE_DEBUG_ASSERTIONS"] = "true"
     bounds = suite(work, "exact-layout", "--lib", "leaf_boundaries::", env=env, label="boundaries")
-    assert bounds["passed"] == 6
+    assert bounds["passed"] == 7
     return results + [bounds]

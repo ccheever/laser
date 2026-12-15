@@ -17,6 +17,15 @@ mod leaf_boundaries {
         tree.replace_measured_leaf_local(NodeKey::default(), None);
     }
 
+    #[cfg(debug_assertions)]
+    #[test]
+    fn identity_query_without_an_epoch() {
+        let tree = SimpleTree::default();
+        assert!(tree.has_source(NodeKey::default(), None));
+        let source: Source = Rc::new(LeafMetrics::fixed([U::from_raw(1); 2]));
+        assert!(!tree.has_source(NodeKey::default(), Some(&source)));
+    }
+
     #[test]
     #[should_panic(expected = "saved measured leaf")]
     fn restore_empty() {
@@ -50,8 +59,10 @@ mod leaf_boundaries {
 
     #[test]
     fn unavailable_before_missing_key() {
-        assert!(matches!(step(true, false),
-            FrameStep::Refuse(LayoutRefusal::Leaf(LeafFailure::Unavailable))));
+        assert!(matches!(
+            step(true, false),
+            FrameStep::Refuse(LayoutRefusal::Leaf(LeafFailure::Unavailable))
+        ));
     }
 
     #[test]
