@@ -54,3 +54,9 @@ def generated(build,rust,run):
     totals=json.loads(run("./generate"))
     assert sum(totals)>=1_000_000 and min(totals)>0
     return dict(zip(("accepted","end","invalid_count","invalid_hull"),totals))
+
+suites=[
+    ("face","3d",["--lib","--","--include-ignored","--test-threads=1","geometry::poly::face_preference_tests::"]),
+    ("geometry","3d",["--test","geometry","--test","point_hull","--test","prism","--","--include-ignored","--test-threads=1"]),
+    ("hulls","hulls",["--","--test-threads=1"]),
+    ("corpus","3d",["--lib","--","--test-threads=1","geometry_corpus::"])]

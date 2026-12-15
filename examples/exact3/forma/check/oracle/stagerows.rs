@@ -16,7 +16,7 @@ fn stage_rows(){
     d.tokens=vec![reg_token(2,"foo",None,"red"),reg_token(3,"canvas",None,"blue"),reg_token(4,"-exact-fg",Some("color"),"Canvas")];
     d.icons.push(reg_token(10,"gear",Some("icon"),"icon(q)"));
     let exports=|words:&[&str]|words.iter().enumerate().map(|(j,k)|At{line:7,col:j as u32,value:k.to_string()}).collect();
-    d.exports=Some(exports(&["foo","Canvas","CANVAS","-exact-fg","fg","gear"]));
+    d.exports=Some(exports(&["foo","Canvas","CANVAS","-exact-fg","fg","Fg","gear"]));
     run(&d,&[]);
     d.dials=vec![reg_dial(11,"volume",DialKind::Number,"1",Some(("0","2")))];
     run(&d,&[]);

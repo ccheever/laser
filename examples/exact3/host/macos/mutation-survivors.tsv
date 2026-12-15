@@ -1,2 +1,13 @@
 file	line	change	reason
 launch.lsrk	31	< to <=	With exactly four bytes left the size is zero or exceeds the remaining zero bytes. Both paths already refuse.
+validate.lsrk	58	< to <=	A final four-byte header cannot be followed by a nonempty identifier. The size check rejects it.
+captured.lsrk	28	worker_engine to false	The outer navigation guard on line 26 requires not worker_engine.
+captured.lsrk	39	worker_engine to false	The outer navigation guard on line 37 requires not worker_engine.
+captured.lsrk	72	worker_engine to false	The outer window guard on line 70 requires not worker_engine.
+captured.lsrk	77	worker_engine to false	The outer window guard on line 70 requires not worker_engine.
+captured.lsrk	147	worker_engine to false	The outer native hints guard on line 145 requires not worker_engine.
+weights.lsrk	5	10 to 11	A u32 uses at most ten decimal digits. Only the used prefix is appended.
+weights.lsrk	8	false to true	Zero extension of u32 cannot set the i64 sign bit. Both formats give the same decimal digits.
+bytes.lsrk	17	< to <=	At end the next iteration immediately rejects fewer than four remaining bytes. Both paths return false.
+bytes.lsrk	28	>= to >	At equality n is exactly the u32 size. Narrowing n returns the same value.
+manifest.lsrk	99	< to <=	Every successfully indexed object ends its linked list at the closing brace offset, strictly before s.len. Its final token is not a quote.

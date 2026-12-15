@@ -52,7 +52,14 @@ function compare(input,answer) {
   let off=52
   const get=()=>{off+=4;return answer.readUInt32LE(off-4)}
   const effects=[0,0,0,0,0]
-  for(let i=0;i<s[9]*4;i+=4)if(side[i])effects[side[i]-1]++
+  for(let i=0;i<s[9]*4;i+=4){
+    if(side[i])effects[side[i]-1]++
+    if(side[i]===3){
+      const read=id=>mem.toString('utf8',base(13)+ranges[2*id],base(13)+ranges[2*id+1])
+      assert.equal(read(side[i+2]),'write `case _ =>` for the default match arm')
+      assert.equal(read(side[i+3]),'case _')
+    }
+  }
   assert.deepEqual(effects,effects.map(()=>get()))
   for(let i=0;i<4*s[7];i++)assert.equal(events[i],get())
   let occ=0

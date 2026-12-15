@@ -38,7 +38,7 @@ function replay(line, i) {
   const u32 = j => input[0].readUInt32LE(j * 4)
   const args = input.map((buf, j) => lend(buf, j === 0 ? 4 : 1))
   const [P, A, B] = args
-  const dest = lend(Buffer.alloc(1024, 0xa5))
+  const dest = lend(Buffer.alloc(prefix === 'collections' ? 2048 : 1024, 0xa5))
   const scratch = (n = 128, stride = 4) => lend(Buffer.alloc(n * stride), stride)
   const result = (slot, size) => mem.subarray(ptr(slot), ptr(slot) + size)
   function call(name, ...params) {

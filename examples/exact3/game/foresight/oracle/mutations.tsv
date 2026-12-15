@@ -28,3 +28,4 @@ count>FS_MAX-header	count>=FS_MAX-header
 count>FS_MAX-header	false
 if code==9: head	if code==7: head
 if buf[i]==48 and i==start	if buf[i]!=48 and i==start
+f32_from_bits(shake)>zero	f32_from_bits(shake)>=zero

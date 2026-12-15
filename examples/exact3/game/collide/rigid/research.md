@@ -41,7 +41,7 @@ Node read the same u64, 0x40daebf9e7dd8a75, from the wasm ABI.
 [observed] An additional standalone build used only the joined source
 in a fresh directory with RUST_TREE and EXACT3_BASE unset. The command
 `laser build rigid.lsrk --release --lean --target=wasm32 -o rigid.wasm`
-produced 148,034 bytes. WebAssembly.Module.imports returned an empty
+produced 148,609 bytes. WebAssembly.Module.imports returned an empty
 array. The native and wasm examples can compute the digest without
 access to a Rust runtime or the test vectors.
 
@@ -76,7 +76,7 @@ There is no general-purpose K persistence layer in this crate.
 library and queries are byte copies of the game ports. Collide source,
 types, wide, near, pair and placed match the coherent set published in
 game/tiles/vendor/game/collide. This keeps tiles and rigid on a single
-copy of the records and functions. Base snapshot 004 supplies FNV and
+copy of the records and functions. Base snapshot 006 supplies FNV and
 radix formatting. No types file was edited. There is no local substitute
 for another game's rigid logic. Signed checked dyadics, heap sorting
 and the range sweep are local K implementations of work done by Rust
@@ -139,11 +139,11 @@ times per pair. It alternates Rust-first and K-first, checks the same
 checksum and uses black_box on the input and output. Release Rust and
 clang -O3 with contraction off ran in one process. In the
 [12 raw pairs](oracle/bench.txt), the median elapsed times per
-1,048,576 calls were 971,292 ns for Rust and 1,606,624.5 ns for K.
-The median paired K/Rust ratio was 1.66. A descriptive 95% bootstrap
-interval was 1.44 to 1.67, using 10,000 resamples of 12 paired ratios
+1,048,576 calls were 827,937.5 ns for Rust and 1,506,437.5 ns for K.
+The median paired K/Rust ratio was 1.69. A descriptive 95% bootstrap
+interval was 1.68 to 1.73, using 10,000 resamples of 12 paired ratios
 with replacement, Python Random(1).choices, sorted median indices 249 and 9749.
-The order split gave 1.66 Rust-first and 1.62 K-first. The machine
+The order split gave 1.69 Rust-first and 1.69 K-first. The machine
 was shared. Neither kernel allocates, the input is 65,536 bytes and
 the joint maximum RSS was 2,064,384 bytes. That is a process figure,
 with no attribution to either section. The K call crosses the ABI for
@@ -310,4 +310,36 @@ retained 969 runtime checks. All 51 nonzero command statuses belong
 to deliberate changes rejected by the K tests. The 616-trial automatic
 run and the 41 binding probes are separate. The archive directory
 comparison was empty. All [coverage rows](coverage.csv) are unique
-across the port. The second audit is still pending.
+across the port.
+
+## Second independent audit
+
+[observed] The reviewer confirmed all 12 complete and seven replayed
+rows and all six previous fixes. The remaining gap concerned the public
+hex helper in the shared base dependency. The game calls the formatting
+and checksum helpers. It never reads a four-byte field with this parser.
+
+[observed] Before the refresh, the new assertion in the native driver
+failed with `assertion left == right failed: +123`, left 65536, right 291
+(exit 101). The K guard replay exited 1. With the old file under the new
+directory name, the check printed `radix.lsrk matches base snapshot 005`
+and `is stale, expected snapshot 006`. Appending a newline separately to
+each refreshed file in scratch gave `matches no published base snapshot`.
+With the snapshot tree absent, editing radix gave `differs from the
+pinned base snapshot in oracle/base.sha256`.
+
+[observed] A standalone build of 1446aced8 using LASER_PIN with K_PIN
+and RUST_TREE unset produced a 115,344-byte object and an import-free
+148,609-byte wasm module. The native ABI probe and guard replay passed.
+Direct calls to the two wasm exports from Node gave 291 and 65536 for
+`+123`, 291 for both on `0123`, 65535 for both on `ffff` and 65536 for
+both on `++12` and `+12g`. The digest stayed `0x40daebf9e7dd8a75`.
+
+[observed] The archive run of `./check.sh wide` on compiler 2f0700f0
+verified both files against snapshot 006. Native64 and wasm32 each
+approved 1,698 of 2,667 sites with Lean and retained 969 runtime checks.
+All 52 nonzero command statuses in the [evidence](evidence.json) are
+seeded test failures. Restoring the old plus handling failed one group.
+The [audit response](AUDIT-RESPONSE.md#verification) gives the suite
+and mutation totals. Directory comparisons after the wide run and
+the count benchmark were empty.

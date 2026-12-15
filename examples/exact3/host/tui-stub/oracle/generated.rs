@@ -77,5 +77,5 @@ fn main() {
         }
         total += 1;
     }
-    println!("{total} {invalid} {refused}");
+    println!("{total} {invalid} {refused} {}",surface_generated());
 }

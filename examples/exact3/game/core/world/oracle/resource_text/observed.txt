@@ -1,0 +1,11 @@
+1 0 bypass::resource_text::Counter the resource `bypass::resource_text::Counter` is not set; `insert_resource` it in `setup`
+1 1 bypass::resource_text::Counter the resource `bypass::resource_text::Counter` is not set; `insert_resource` it in `setup`
+2 1 bypass::resource_text::Counter the resource `bypass::resource_text::Counter` is borrowed, so it cannot be written
+2 0 bypass::resource_text::Counter the resource `bypass::resource_text::Counter` is being written, so it cannot be read
+2 0 bypass::resource_text::Counter the resource `bypass::resource_text::Counter` is being written, so it cannot be read
+2 1 bypass::resource_text::Counter the resource `bypass::resource_text::Counter` is borrowed, so it cannot be written
+4 1 game-core.固定 the content resource `game-core.固定` is immutable; change the content the game is built with, not the running world
+3 1 bypass::resource_text::Counter the resource `bypass::resource_text::Counter` cannot be written here: the world is read-only in `present` and `view`; change saved state in `tick`
+3 1 bypass::resource_text::Constant the resource `bypass::resource_text::Constant` cannot be written here: the world is read-only in `present` and `view`; change saved state in `tick`
+3 1 bypass::resource_text::Counter the resource `bypass::resource_text::Counter` cannot be written here: the world is read-only in `present` and `view`; change saved state in `tick`
+3 1 bypass::resource_text::Constant the resource `bypass::resource_text::Constant` cannot be written here: the world is read-only in `present` and `view`; change saved state in `tick`

@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 vector/src/lib.rs,40,src,partial,3,lib.lsrk wire.lsrk,Adapter passes lowered records to K for catalogue bytes and refusals. Rust still supplies lower_plan.
-vector/src/lower.rs,968,src,partial,3,plan.lsrk lower.lsrk template.lsrk shapes.lsrk vendor/svg arc.lsrk svg_math.lsrk vendor/libm,"K decodes constants, indexes ordered children and roots, assigns dynamic rows and lowers paths, templates, shapes, transforms, lengths, aspects and dashes. Rust walks regions, cascades paints and dispatches arbitrary seeds. Rust retains serde derives for lowerer types."
-vector/src/record.rs,675,src,partial,3,record.lsrk wire.lsrk types.lsrk geometry.lsrk utf8.lsrk vendor/libm,K owns wire codec and errors plus compact expansion and budget checks. Rust retains serde.
+vector/src/lower.rs,968,src,partial,3,plan.lsrk lower.lsrk template.lsrk shapes.lsrk vendor/svg arc.lsrk svg_math.lsrk vendor/libm,"K decodes constants, indexes ordered children and roots, assigns dynamic rows and lowers paths, templates, shapes, transforms, lengths, aspects and dashes. Rust walks regions, cascades paints and dispatches arbitrary seeds. Rust retains serde::Serialize for Lowered and Refusal, theme lookup and diagnostics."
+vector/src/record.rs,675,src,partial,3,record.lsrk wire.lsrk types.lsrk geometry.lsrk utf8.lsrk vendor/libm,"K owns wire codec and errors plus compact expansion and budget checks. Rust retains serde::Serialize for Record, Align, Node, Shape, Geometry, Seg, Paint, Cap, Join, Row and Dynamic."
 vector/tests/arguments.rs,567,test,untouched,0,,Rust and host decoder comparisons. Fixture records appear in the catalogue harvest.
 vector/tests/convergence_boundaries.rs,261,test,replayed,2,oracle/boundaries.lsrk,Host queries and all injected dependency edges and retirement observations replayed. Verdict only.
 vector/tests/folding.rs,243,test,untouched,0,,Contract compiler and state-backed engine tests run in Rust.
