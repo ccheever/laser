@@ -333,3 +333,16 @@ even when the optional fields or order bytes were empty. The pinned
 digest repeated on a second run with Rust 1.100.1. The eight original
 fixture hashes stayed unchanged. The typed streams do not replace the
 work and allocation assertions in the source tests.
+
+## Compiler 378c10b8
+
+Rechecked all 131 import candidates. The same 48 flat public layouts
+work. Thirty-two names participate in the current production join.
+The isolated page client passes with 80/99 Lean sites and both native
+forms at a4758abd approve 3,059/4,378. The missing base_validate
+reproducer now gets LSR0102 and the direct reader span.len bound
+verifies. Wasm Arena, a.as_slice(), noninteger record imports, cross-file
+record signatures and hyphenated ROM names still fail. The scanner
+reported ten false alarms in schema and no value errors in these
+groups. The full standalone envelope rerun on Rust 1.100.1 passed
+the same 120 tests and rejected all 35 mutations.

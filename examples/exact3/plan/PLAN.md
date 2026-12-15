@@ -28,7 +28,7 @@ collects the base modules once and reads each group's order file when
 present. It joins the function bodies into one scratch consumer in
 the order below and extracts the eligible declarations into a sibling
 module as described under Native imports. Native
-imports at dc92ac9b cover flat integer records. The shared types include
+imports at 378c10b8 cover flat integer records. The shared types include
 nested records and booleans. Begin with types.lsrk then the lead's
 entry.lsrk, reader.lsrk, writer.lsrk, debug.lsrk and pool.lsrk.
 Add only the group dependencies needed, with constructors before
@@ -132,7 +132,7 @@ refusal. Report unsupported paths with a standalone compiler probe.
 The pinned freestanding Wasm backend lacks Arena support. Keep the
 slice-only portion independently buildable. No Rust fallback.
 
-## Native imports at dc92ac9b
+## Native imports at 378c10b8
 
 Keep the original single-file layouts as the only editable definitions.
 For native builds run oracle/records.py on the assembled scratch source.
