@@ -30,7 +30,7 @@ def check(example, expected, methods, mode=None, stdin=b''):
 
 check('ea_calls',pick(b'collection',b'collection_id',b'reason',b'origin'),
       'collection_id collection_kind page_message origin_detail')
-check('ea_wire',pick(b'image_read'),'field_index seen_field fields_complete','EA_IMAGE_ONLY')
+check('ea_wire',pick(b'image_read'),'field_count field_name field_index seen_field fields_complete','EA_IMAGE_ONLY')
 check('ea_wire',pick(b'draw_wire'),'field_count field_name field_index seen_field fields_complete failure_shape','EA_DRAW_ONLY')
 check('ea_wire',pick(b'image_read',b'draw_wire'),
       'field_count field_name field_index seen_field fields_complete failure_shape encode_image image_request',

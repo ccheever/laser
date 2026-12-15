@@ -17,9 +17,12 @@ fn main() {
         println!("stamp {:?}",serde_json::from_str::<ReplyStamp>(wire).map(|s|s.scene_generation()));
     }
     epoch.rotate();
+    #[cfg(exact_canvas_draw)]
+    {
     let d=DrawSession::new(7).advance();
     let ack=CanvasAcknowledgement::new(&d,Acknowledgement::new(7,5,2));
     println!("draw {} {:?}",d.stamp()==d.stamp(),ack.for_incarnation(&d));
+    }
     let rect=SegmentRect::new(-3.,2.,4.,5.);
     let mut fold=ViewportFold::continuous();
     fold.cols=2;
