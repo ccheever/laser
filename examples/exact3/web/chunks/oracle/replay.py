@@ -31,7 +31,7 @@ def vectors():
         op,data,rows,flags,rc,text,index=json.loads(line)
         s=literal(bytes.fromhex(data))
         print(f"pub fn test_web_chunks_{op}_{i}() -> bool:")
-        print(f"\tvar dst: FixedArray[u8,{max(256 if op=="docs" and rc<0 else 1,len(text.encode()))}]=fixed_new()")
+        print(f"\tvar dst: FixedArray[u8,{max(256 if op=='docs' and rc<0 else 1,len(text.encode()))}]=fixed_new()")
         if op in ("docs","scan"):
             documents(op,s,rows,flags,rc,text,index)
             continue
@@ -83,3 +83,45 @@ def documents(op,s,rows,flags,rc,text,index):
     else:
         for i,v in enumerate(index):print(f"\tif index[{i}]!={v}: return false")
         print(f"\treturn dst.as_slice().eq_at(0,{literal_out})")
+
+def closures():
+    import json
+    print(Path("oracle/closure.lsrk").read_text())
+    for i,line in enumerate(Path("oracle/closure.txt").read_text().splitlines()):
+        op,data,rows,rc,text,index=json.loads(line)
+        s=literal(data.encode())
+        print(f"pub fn test_web_chunks_{op}_{i}() -> bool:")
+        print(f"\tvar dst: FixedArray[u8,{max(1,len(text.encode()))}]=fixed_new()")
+        print(f"\tlet store={s}")
+        if op!="session":
+            print(f"\tvar rows: FixedArray[u32,{max(1,len(rows))}]=fixed_new()")
+            for j,v in enumerate(rows):
+                print(f"\trows[{j}]={v}")
+        if op=="close":
+            print(f"\tvar ends: FixedArray[u32,{max(2,len(rows)//2)}]=fixed_new()")
+            if i==1:
+                print("\tlet extra=web_chunks_extra(store:, rows: rows.as_slice())")
+            call="web_close_templates(store:, rows: rows.as_slice(), edit dst: dst.as_mut_slice()"
+            end=", edit ends: ends.as_mut_slice())"
+        elif op=="helpers":
+            call=f"web_missing_session_helpers(store:, length: {index[0]}, required: rows.as_slice().take({len(rows)}), edit dst: dst.as_mut_slice()"
+            end=")"
+        else:
+            call="web_session_names(session: store, edit dst: dst.as_mut_slice()"
+            end=")"
+        if rc>0:
+            print(f"\tif {call}.take_mut({rc-1}){end}!=-1: return false")
+        print(f"\tlet rc={call}{end}")
+        print(f"\tif rc!={rc}: return false")
+        if rc<0:
+            name='b""' if rc!=-11 else 'store.tail(ends[0]).take(ends[1])'
+            print(f"\tif web_chunks_closure_message(code: rc, name: {name}, edit dst: dst.as_mut_slice())!={len(text.encode())}: return false")
+        elif op=="close":
+            for j,v in enumerate(index):
+                extra="+extra" if i==1 and j==0 else ""
+                print(f"\tif ends[{j}]{extra}!={v}: return false")
+        print(f"\treturn dst.as_slice().eq_at(0,{literal(text.encode())})")
+    print("pub fn test_web_chunks_reference_ceiling() -> bool:")
+    print(f"\treturn web_chunks_ceiling({literal(bytes.fromhex(Path('oracle/ceiling.txt').read_text()))})")
+    print("pub fn test_web_chunks_ceiling() -> bool:")
+    print(f"\treturn web_chunks_ceiling({literal(Path('chunk_api.lsrk').read_bytes())})")

@@ -10,3 +10,26 @@ pub fn g2_cutout(enabled: bool, rgba: Slice[u8]) -> bool:
 @export_abi
 pub fn g2_fault(debug: bool, flags, bit: u32) -> bool:
 	return debug and (flags&(1<<bit))!=0
+
+// Low byte first. Tags 1..4 name Pixel, Shapes, Text and Numbers.
+// Pixel supplies a borrowed service during sync, never a sync target.
+@export_abi
+pub fn g2_kinds(mask: u32, sync: bool) -> u32:
+	var plan: u32=0
+	if (mask&8)!=0: plan=4
+	if (mask&4)!=0: plan=(plan<<8)|3
+	if (mask&2)!=0: plan=(plan<<8)|2
+	if not sync and (mask&1)!=0: plan=(plan<<8)|1
+	return plan
+
+@export_abi
+pub fn g2_kind_slot(mask, tag: u32, unique: bool) -> u32:
+	if tag>3: return 0
+	if unique and (mask&(1<<tag))!=0: return 0
+	return tag+1
+
+@export_abi
+pub fn g2_draw(single: bool, key: u64) -> u32:
+	if not single: return 0x030201
+	if key<g2_band(blend: 1): return 1
+	return 2

@@ -43,11 +43,11 @@ function host(files,op,path){
 }
 function step(cmd,rc,input) {
     const result=k.laser_gv_step(cmd,rc,loan(0,0,65536,input),loan(1,65536,32768),
-        loan(2,327680,65536),loan(3,393216,65536),ret)
+        loan(2,327680,65536),loan(3,393216,16384),loan(4,458752,65536),ret)
     assert.equal(result,0)
     const n=mem.readUInt32LE(ret), op=mem.readUInt32LE(ret+4)
     assert(n<=65536)
-    return [op,Buffer.from(mem.subarray(data(393216),data(393216)+n))]
+    return [op,Buffer.from(mem.subarray(data(458752),data(458752)+n))]
 }
 const traces=[]
 let index=0,steps=0
@@ -55,7 +55,7 @@ for(const line of fs.readFileSync("oracle/vectors.jsonl","utf8").trim().split("\
     const [kind,arg,expected]=JSON.parse(line)
     const trace=[]
     try{
-        mem.fill(0,data(65536),data(393216))
+        mem.fill(0,data(65536),data(458752))
         if(kind==="scan"){
             assert.equal(k.laser_gv_scan(loan(0,0,65536,bytes(arg)),loan(1,65536,256),ret),0)
             const values=Array.from({length:mem.readUInt32LE(ret)},(_,i)=>mem.readUInt32LE(data(65536)+4*i))

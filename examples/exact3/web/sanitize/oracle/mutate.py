@@ -3,7 +3,6 @@ import os
 from pathlib import Path
 import re
 import subprocess
-import sys
 
 group = Path(__file__).resolve().parents[1]
 work = Path(os.environ['TMPDIR']).resolve()
@@ -11,7 +10,7 @@ work = Path(os.environ['TMPDIR']).resolve()
 
 def closure(src):
     dependencies = {
-        'vendor/base/text': 'base_find base_scalar base_validate BASE_PAGES BASE_FLAGS base_flags base_whitespace base_control',
+        'vendor/base/text': 'base_compare base_find base_scalar base_validate BASE_PAGES BASE_FLAGS base_flags base_whitespace base_control',
         'vendor/base/ascii': 'base_ascii_byte base_ascii_eq',
         'vendor/base/number': 'base_digits',
         'vendor/contract/shared': 'CtUrlSink CtUrlRefusal',
@@ -31,7 +30,7 @@ def check(source, dest):
     path = dest/'mutated.lsrk'
     path.write_text(closure(source))
     wasm = dest/'mutated.wasm'
-    subprocess.run([os.environ['LASER'],'build',path,'--release','--lean','--target=wasm32','-o',wasm],check=True)
+    subprocess.run([os.environ['LASER'],'build',path,'--lean','--target=wasm32','-o',wasm],check=True)
     subprocess.run(['node',group/'oracle/wasm.mjs',wasm,work/'rows.bin'],check=True,timeout=10)
 
 

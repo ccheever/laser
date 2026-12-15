@@ -1,0 +1,84 @@
+// Heads are (offset, length, start, end). The ranges cover expression
+// visits or field type nodes in source order. Use 2n index slots then
+// n traversal states, n cursors and n path indices. Empty is zero.
+fn ct_ck_bucket(p: Slice[u32],a,key: Slice[u8],slots: Slice[u32]) -> u32:
+	var hash: u32=2166136261
+	for i in 0..<key.len: hash=(hash^as_u32(key[i]))*%16777619
+	var slot=hash%slots.len
+	while slots[slot]!=0:
+		let j=2+4*(slots[slot]-1)
+		if ct_ag_eq(a: a.tail(p[j]).take(p[j+1]),b: key): break
+		slot+=1
+		if slot==slots.len: slot=0
+	return slot
+
+fn ct_ck_cycle_message(p: Slice[u32],a: Slice[u8],path: Slice[u32],edge,target: u32,edit dst: Slice[u8]) -> u64:
+	let root=path[0]
+	var start: u32=0
+	var pos: u32=0
+	var site=root
+	if p[0]==0:
+		let j=2+4*root
+		pos=ct_ag_put(edit dst:,pos:,s: b"`fn ")
+		pos=ct_ag_put(edit dst:,pos:,s: a.tail(p[j]).take(p[j+1]))
+		pos=ct_ag_put(edit dst:,pos:,s: b"` calls itself (")
+	else:
+		while path[start]!=target: start+=1
+		site=p[edge+5]
+		pos=ct_ag_put(edit dst:,pos:,s: b"shape field `")
+		pos=ct_ag_put(edit dst:,pos:,s: a.tail(p[edge+3]).take(p[edge+4]))
+		pos=ct_ag_put(edit dst:,pos:,s: b"` makes a recursive type cycle (")
+	for i in start..<path.len:
+		let j=2+4*path[i]
+		pos=ct_ag_put(edit dst:,pos:,s: a.tail(p[j]).take(p[j+1]))
+		if p[0]==0: pos=ct_ag_put(edit dst:,pos:,s: b" → ")
+		else: pos=ct_ag_put(edit dst:,pos:,s: b" -> ")
+	let last=2+4*target
+	pos=ct_ag_put(edit dst:,pos:,s: a.tail(p[last]).take(p[last+1]))
+	if p[0]==0: pos=ct_ag_put(edit dst:,pos:,s: b"): a fn is expanded where it is called, so it cannot recurse — a traversal is the data crate's")
+	else: pos=ct_ag_put(edit dst:,pos:,s: b"); plan values are finite trees")
+	return ct_ag_result(code: site+1,n: pos)
+
+@export_abi
+pub fn ct_checks_cycles(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	let n=p[1]
+	if n>h.len/5: return 0xffffffffffffffff
+	let states=n*2
+	let cursors=n*3
+	let path=n*4
+	for i in 0..<cursors: h[i]=0
+	for i in 0..<n:
+		let j=2+4*i
+		let key=a.tail(p[j]).take(p[j+1])
+		let bucket=ct_ck_bucket(p:,a:,key:,slots: h.take(states))
+		h[bucket]=i+1
+		h[cursors+i]=p[j+2]
+	for root in 0..<n:
+		if h[states+root]!=0: continue
+		var depth: u32=1
+		h[path]=root
+		h[states+root]=1
+		while depth>0:
+			let current=h[path+depth-1]
+			let edge=h[cursors+current]
+			if edge==p[5+4*current]:
+				h[states+current]=2
+				depth-=1
+				continue
+			h[cursors+current]=edge+6
+			let kind=p[edge]
+			if kind==5: return ct_ck_need(p[edge+5])
+			// A container's next node is its child. Calls outside
+			// the authored graph and non-record leaves emit no edge.
+			if kind!=1: continue
+			let key=a.tail(p[edge+1]).take(p[edge+2])
+			let slot=ct_ck_bucket(p:,a:,key:,slots: h.take(states))
+			if h[slot]==0: continue
+			let target=h[slot]-1
+			if h[states+target]==2: continue
+			if h[states+target]==1:
+				return ct_ck_cycle_message(p:,a:,path: h.tail(path).take(depth),edge:,target:,edit dst:)
+			h[path+depth]=target
+			h[states+target]=1
+			depth+=1
+	return 0

@@ -1,0 +1,11 @@
+// A successful read completion carries a u64 byte count. One full u32
+// slice plus one byte is a valid host buffer length on a 64-bit target.
+// This check requires a publication path that can consume that result.
+pub fn test_draw_large_read() -> bool:
+	var reply: FixedArray[u64,7]=fixed_new()
+	reply[0]=2
+	reply[1]=1
+	reply[3]=1
+	reply[4]=1
+	reply[5]=4294967296
+	return web_draw_matched(data: reply.as_slice(),epoch: 1,slot: 0,op: 2)

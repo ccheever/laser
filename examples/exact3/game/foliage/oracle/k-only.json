@@ -2,6 +2,10 @@
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "commands": [
     {
+      "command": "python3 ../../base/refresh.py vendor/base",
+      "exit": 0
+    },
+    {
       "command": "$LASER verify port.lsrk --lean --json",
       "exit": 0
     },
@@ -30,9 +34,13 @@
       "exit": 0
     }
   ],
+  "base": {
+    "snapshot": "006",
+    "files": 1
+  },
   "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
   "compiler_sha256": "8aba0664e772aae40109b39d8aa2df8159fc0d177ed88faf7b4c8c2b5aabd3e5",
-  "k_sha256": "065cb885f8de07383ce6768fa8ccea097658b6d0609be3e9ba099df1d79c22ac",
+  "k_sha256": "9b2f34f1584774d8220146e2d42324416cc326e94b70a63e84e1a0a0f5ab0da3",
   "lean": {
     "approved": 94,
     "residual": 48

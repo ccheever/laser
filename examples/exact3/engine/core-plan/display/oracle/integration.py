@@ -86,3 +86,35 @@ def integrated(rust,work,record=False):
     actual=trial(work,tree,'adapter',['-p','exact-engine-origin'],entries)
     actual['same_ledger']=bool(actual.get('census_sha256') and actual['census_sha256']==entries[0].get('census_sha256'))
     return entries
+
+
+def verdict(entries):
+    """Give additional failures precedence over a shared census failure."""
+    stock, observed, adapter = entries
+    issues = []
+    if not observed.get("matches"):
+        issues.append("scope trace differs or is missing")
+    digest = stock.get("census_sha256")
+    if not digest or any(e.get("census_sha256") != digest for e in entries[1:]):
+        issues.append("census outputs differ or are missing")
+    plan = "exact-core-plan"
+    baseline = observed["counts"].get(plan)
+    current = adapter["counts"].get(plan)
+    if not baseline or not baseline["passed"] or baseline != current:
+        issues.append(f"plan tests changed from {baseline} to {current}")
+    dependent = adapter["counts"].get("exact-engine-origin")
+    if not dependent or not dependent["passed"] or dependent["failed"]:
+        issues.append(f"dependent results {dependent}")
+    blocked = stock["failures"] == ["app_and_declared_fixture_plans"]
+    for row in entries:
+        if (row["failures"] != (["app_and_declared_fixture_plans"] if blocked else [])
+                or row["exit"] != (101 if blocked else 0)
+                or row["counts"].get(plan, {}).get("failed") != int(blocked)
+                or row["diagnostics"] != stock["diagnostics"]):
+            issues.append(f"{row['phase']} exit {row['exit']} failures {row['failures']} diagnostics {row['diagnostics']}")
+    if issues:
+        return 2, "Integration mismatch. " + ". ".join(issues)
+    if blocked:
+        return 1, ("Stock census blocks rung 3. Observer and adapter match stock. "
+                   "No additional test failures.")
+    return 0, "Integration passed."

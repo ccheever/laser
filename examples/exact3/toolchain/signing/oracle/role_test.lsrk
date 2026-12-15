@@ -1,0 +1,12 @@
+pub fn xtc_role_probe() -> bool:
+  facets no_gc, fuel
+  if not xtc_role_range(n: 0,start: 0,end: 0) or not xtc_role_range(n: 3,start: 1,end: 3): return false
+  if xtc_role_range(n: 3,start: 2,end: 1) or xtc_role_range(n: 3,start: 1,end: 4): return false
+  if not validate_utf8_range(bytes: b"\xffabc\xff",start: 1,end: 4): return false
+  if validate_utf8_range(bytes: b"\xffabc\xff",start: 0,end: 4): return false
+  if not validate_utf8_range(bytes: b"",start: 0,end: 0): return false
+  if validate_utf8_range(bytes: b"a",start: 0,end: 2): return false
+  var state: FixedArray[u32,8]=fixed_new()
+  var digest: FixedArray[u8,32]=fixed_new()
+  let n=trust_sha256_last(edit state: state.as_mut_slice(),data: b"abc",before: 0,edit dst: digest.as_mut_slice())
+  return n==32 and digest.as_slice().eq_at(0,b"\xba\x78\x16\xbf\x8f\x01\xcf\xea\x41\x41\x40\xde\x5d\xae\x22\x23\xb0\x03\x61\xa3\x96\x17\x7a\x9c\xb4\x10\xff\x61\xf2\x00\x15\xad")

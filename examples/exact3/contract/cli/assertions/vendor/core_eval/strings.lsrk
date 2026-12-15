@@ -1,0 +1,302 @@
+// Decode strictly, including overlong forms, surrogates and the top plane.
+const CE_BAD: u32=4294967295
+
+fn ce_width(c: u32) -> u32:
+	if c<128: return 1
+	if c<2048: return 2
+	if c<65536: return 3
+	return 4
+
+fn ce_scalar(s: Slice[u8], i: u32) -> u32:
+	let b=as_u32(s[i])
+	if b<128: return b
+	if b<194 or b>244: return CE_BAD
+	var n: u32=2
+	if b>=224: n=3
+	if b>=240: n=4
+	if n>s.len-i: return CE_BAD
+	var c=b&(127>>n)
+	for j in 1..<n:
+		let x=as_u32(s[i+j])
+		if x<128 or x>191: return CE_BAD
+		c=(c<<6)|(x&63)
+	if ce_width(c)!=n or c>1114111 or (c>=55296 and c<=57343): return CE_BAD
+	return c
+
+fn ce_valid(s: Slice[u8]) -> bool:
+	facets fuel
+	var i: u32=0
+	while i<s.len:
+		let c=ce_scalar(s:, i:)
+		if c==CE_BAD: return false
+		i+=ce_width(c)
+	return true
+
+// A pair sorts after D7FF and before E000. Within a run of pairs
+// the UTF-8 byte order already agrees with surrogate order.
+fn ce_rank(b: u32) -> u32:
+	if b==238 or b==239: return b+16
+	return b
+
+pub fn ce_order(a, b: Slice[u8]) -> i32:
+	if not ce_valid(a) or not ce_valid(b): return 2
+	for i in 0..<a.len:
+		if i==b.len: return 1
+		let x=ce_rank(as_u32(a[i]))
+		let y=ce_rank(as_u32(b[i]))
+		if x<y: return -1
+		if x>y: return 1
+	if a.len==b.len: return 0
+	return -1
+
+pub fn test_ce_order() -> bool:
+	if ce_order(a: b"09:30", b: b"10:00")!=-1: return false
+	if ce_order(a: b"\xee\x80\x80", b: b"\xf0\x90\x80\x80")!=1: return false
+	if ce_order(a: b"a", b: b"ab")!=-1: return false
+	if ce_order(a: b"b", b: b"ab")!=1: return false
+	if ce_order(a: b"", b: b"a")!=-1: return false
+	if ce_order(a: b"\xed\xa0\x80", b: b"")!=2: return false
+	return ce_order(a: b"\xc3\xa9", b: b"\xc3\xa9")==0
+
+const CE_LONG: u32=4294967294
+const CE_SPACE: u32=4294967293
+const CE_UNCHANGED: u32=4294967292
+
+fn ce_writer(limit: u64) -> CeWriter:
+	return CeWriter(pos: 0, pending: 0, limit:, err: 0)
+
+fn ce_byte(edit dst: Slice[u8], edit w: CeWriter, b: u32) -> bool:
+	if w.err!=0: return false
+	if as_u64(w.pos)>=w.limit:
+		w.err=CE_LONG
+		return false
+	if w.pos>=dst.len or w.pos>=CE_UNCHANGED-1:
+		w.err=CE_SPACE
+		return false
+	dst[w.pos]=as_u8(b)
+	w.pos+=1
+	return true
+
+fn ce_copy(edit dst: Slice[u8], edit w: CeWriter, s: Slice[u8], a, z: u32) -> bool:
+	if w.err!=0: return false
+	let n=z-a
+	if as_u64(w.pos)+as_u64(n)>w.limit:
+		w.err=CE_LONG
+		return false
+	if n>dst.len-w.pos or n>=CE_UNCHANGED-w.pos:
+		w.err=CE_SPACE
+		return false
+	let base=w.pos
+	for i in 0..<n:
+		dst[base+i]=s[a+i]
+	w.pos+=n
+	return true
+
+fn ce_put(edit dst: Slice[u8], edit w: CeWriter, s: Slice[u8]) -> bool:
+	return ce_copy(edit dst:, edit w:, s:, a: 0, z: s.len)
+
+fn ce_done(w: CeWriter) -> u32:
+	if w.err!=0: return w.err
+	return w.pos
+
+fn ce_emit(edit dst: Slice[u8], edit w: CeWriter, c: u32) -> bool:
+	let n=ce_width(c)
+	if n==1: return ce_byte(edit dst:, edit w:, b: c)
+	let head=(255<<(8-n))|(c>>((n-1)*6))
+	if not ce_byte(edit dst:, edit w:, b: head): return false
+	for i in 1..<n:
+		if not ce_byte(edit dst:, edit w:, b: 128|((c>>((n-1-i)*6))&63)): return false
+	return true
+
+fn ce_settle(edit dst: Slice[u8], edit w: CeWriter) -> bool:
+	if w.pending==0: return true
+	w.pending=0
+	return ce_emit(edit dst:, edit w:, c: 65533)
+
+fn ce_unit(edit dst: Slice[u8], edit w: CeWriter, c: u32) -> bool:
+	if c>=56320 and c<=57343:
+		let h=w.pending
+		w.pending=0
+		if h==0: return ce_emit(edit dst:, edit w:, c: 65533)
+		return ce_emit(edit dst:, edit w:, c: 65536+((h-55296)<<10)+(c-56320))
+	if not ce_settle(edit dst:, edit w:): return false
+	if c>=55296 and c<56320:
+		w.pending=c
+		return true
+	return ce_emit(edit dst:, edit w:, c:)
+
+fn ce_clamp(x: f64, n: u32) -> u32:
+	let i=f64_to_i64_sat(x)
+	if i>=as_i64(n): return n
+	if i<0:
+		if i<=0-as_i64(n): return 0
+		return as_u32(as_i64(n)+i)
+	return as_u32(i)
+
+fn ce_match(s, t: Slice[u8], i: u32) -> bool:
+	if i>s.len or t.len>s.len-i: return false
+	for j in 0..<t.len:
+		if s[i+j]!=t[j]: return false
+	return true
+
+fn ce_length(s: Slice[u8], z: u32) -> u32:
+	var n: u32=0
+	for i in 0..<z:
+		let b=as_u32(s[i])
+		if b<128 or b>=192: n+=1
+		if b>=240: n+=1
+	return n
+
+pub fn ce_index_of(s, t: Slice[u8]) -> i64:
+	if not ce_valid(s) or not ce_valid(t): return -2
+	if t.len==0: return 0
+	for i in 0..<s.len:
+		if ce_match(s:, t:, i:): return as_i64(ce_length(s:, z: i))
+	return -1
+
+pub fn ce_pieces(s, t: Slice[u8]) -> u32:
+	if not ce_valid(s) or not ce_valid(t): return CE_BAD
+	if t.len==0: return ce_length(s:, z: s.len)
+	var n: u32=1
+	var end: u32=0
+	for i in 0..<s.len:
+		if i>=end and ce_match(s:, t:, i:):
+			n+=1
+			end=i+t.len
+	return n
+
+// A cursor between halves has already advanced past the scalar's bytes.
+
+fn ce_next(s: Slice[u8], edit p: CeCursor) -> u32:
+	if p.low!=0:
+		let u=p.low
+		p.low=0
+		return u
+	let c=ce_scalar(s:, i: p.at)
+	p.at+=ce_width(c)
+	if c<65536: return c
+	p.low=56320+((c-65536)&1023)
+	return 55296+((c-65536)>>10)
+
+pub fn ce_slice(s: Slice[u8], start, end: f64, edit dst: Slice[u8]) -> u32:
+	if not ce_valid(s): return CE_BAD
+	let n=ce_length(s:, z: s.len)
+	let a=ce_clamp(x: start, n:)
+	let z=ce_clamp(x: end, n:)
+	var w=ce_writer(4294967295)
+	var p=CeCursor(at: 0, low: 0)
+	for i in 0..<z:
+		let c=ce_next(s:, edit p:)
+		if i>=a and not ce_unit(edit dst:, edit w:, c:): return w.err
+	if not ce_settle(edit dst:, edit w:): return w.err
+	return w.pos
+
+pub fn ce_split(s, t: Slice[u8], edit dst: Slice[u8], edit ends: Slice[u32]) -> u32:
+	let n=ce_pieces(s:, t:)
+	if n==CE_BAD: return CE_BAD
+	if n>ends.len: return CE_SPACE
+	var w=ce_writer(4294967295)
+	var p=CeCursor(at: 0, low: 0)
+	if t.len==0:
+		for j in 0..<n:
+			let c=ce_next(s:, edit p:)
+			if not ce_unit(edit dst:, edit w:, c:): return w.err
+			if not ce_settle(edit dst:, edit w:): return w.err
+			ends[j]=w.pos
+		return n
+	var k: u32=0
+	var a: u32=0
+	for i in 0..<s.len:
+		if i>=a and ce_match(s:, t:, i:):
+			if not ce_copy(edit dst:, edit w:, s:, a:, z: i): return w.err
+			ends[k]=w.pos
+			k+=1
+			a=i+t.len
+	if not ce_copy(edit dst:, edit w:, s:, a:, z: s.len): return w.err
+	ends[k]=w.pos
+	return n
+
+fn ce_substitute(s, repl: Slice[u8], p: CeCursor, end: u32, edit dst: Slice[u8], edit w: CeWriter) -> bool:
+	facets fuel
+	var i: u32=0
+	while i<repl.len:
+		let c=ce_scalar(s: repl, i:)
+		i+=ce_width(c)
+		if c==36 and i<repl.len:
+			let op=as_u32(repl[i])
+			if op==36: i+=1
+			if op==38 or op==96 or op==39:
+				i+=1
+				var a=p.at
+				var z=end
+				if op==96:
+					a=0
+					z=p.at
+					if p.low!=0: z-=4
+				if op==39:
+					a=end
+					z=s.len
+					if p.low!=0 and not ce_unit(edit dst:, edit w:, c: p.low): return false
+				if a<z:
+					if not ce_settle(edit dst:, edit w:): return false
+					if not ce_copy(edit dst:, edit w:, s:, a:, z:): return false
+				if op==96 and p.low!=0:
+					let u=ce_scalar(s:, i: z)
+					if not ce_unit(edit dst:, edit w:, c: 55296+((u-65536)>>10)): return false
+				continue
+		if not ce_unit(edit dst:, edit w:, c:): return false
+	return true
+
+pub fn ce_replace_all(s, t, repl: Slice[u8], limit: u64, edit dst: Slice[u8]) -> u32:
+	if not ce_valid(s) or not ce_valid(t) or not ce_valid(repl): return CE_BAD
+	var p=CeCursor(at: 0, low: 0)
+	var w=ce_writer(limit)
+	if t.len==0:
+		let n=ce_length(s:, z: s.len)
+		// A prefix or suffix at every insertion contributes at least
+		// one UTF-8 byte per code unit, even after surrogate repair.
+		if as_u64(n)*(as_u64(n)+1)/2>limit:
+			var skip=false
+			for j in 0..<repl.len:
+				if skip:
+					skip=false
+					continue
+				if repl[j]==36 and j+1<repl.len:
+					let op=repl[j+1]
+					if op==96 or op==39: return CE_LONG
+					skip=op==36
+		if not ce_substitute(s:, repl:, p:, end: 0, edit dst:, edit w:): return w.err
+		for j in 0..<n:
+			let c=ce_next(s:, edit p:)
+			if not ce_unit(edit dst:, edit w:, c:): return w.err
+			if not ce_substitute(s:, repl:, p:, end: p.at, edit dst:, edit w:): return w.err
+		if not ce_settle(edit dst:, edit w:): return w.err
+	else:
+		var a: u32=0
+		for i in 0..<s.len:
+			if i>=a and ce_match(s:, t:, i:):
+				if not ce_copy(edit dst:, edit w:, s:, a:, z: i): return w.err
+				a=i+t.len
+				p.at=i
+				if not ce_substitute(s:, repl:, p:, end: a, edit dst:, edit w:): return w.err
+		if not ce_copy(edit dst:, edit w:, s:, a:, z: s.len): return w.err
+	return w.pos
+
+pub fn ce_escape(s: Slice[u8], limit: u64, edit dst: Slice[u8]) -> u32:
+	if not ce_valid(s): return CE_BAD
+	if as_u64(s.len)>limit: return CE_LONG
+	var w=ce_writer(limit)
+	var a: u32=0
+	for i in 0..<s.len:
+		let c=as_u32(s[i])
+		if c!=38 and c!=60 and c!=62 and c!=34 and c!=39: continue
+		if not ce_copy(edit dst:, edit w:, s:, a:, z: i): return w.err
+		if c==38 and not ce_put(edit dst:, edit w:, s: b"&amp;"): return w.err
+		if c==60 and not ce_put(edit dst:, edit w:, s: b"&lt;"): return w.err
+		if c==62 and not ce_put(edit dst:, edit w:, s: b"&gt;"): return w.err
+		if c==34 and not ce_put(edit dst:, edit w:, s: b"&quot;"): return w.err
+		if c==39 and not ce_put(edit dst:, edit w:, s: b"&#39;"): return w.err
+		a=i+1
+	if a==0: return CE_UNCHANGED
+	if not ce_copy(edit dst:, edit w:, s:, a:, z: s.len): return w.err
+	return w.pos

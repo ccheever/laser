@@ -1,0 +1,126 @@
+from "text.lsrk" import base_validate
+
+const WEB_WINDOWS_LIST: Slice[u8]=b"data-exact-list-style"
+const WEB_WINDOWS_ROW: Slice[u8]=b"data-exact-grouped-row"
+const WEB_WINDOWS_SYMBOL: Slice[u8]=b"data-exact-grouped-symbol"
+
+@export_abi
+pub fn web_grouped_selected(bindings: Slice[u32]) -> bool:
+	for i in 0..<bindings.len:
+		if bindings[i]==225: return true
+	return false
+
+fn web_windows_eq(a,b: Slice[u8]) -> bool:
+	return a.len==b.len and a.eq_at(0,b)
+
+@export_abi
+pub fn web_grouped_symbol_mark(source: Slice[u8], marked, sized: bool) -> i32:
+	facets fuel
+	if base_validate(source)!=as_u64(source.len): return -2
+	if not marked or source.len<7 or not source.eq_at(0,b"symbol:"): return 0
+	var at: u32=7
+	while source.len-at>=3 and source.eq_at(at,b"sf/"): at+=3
+	let name=source.tail(at)
+	if web_windows_eq(a: name,b: b"checkmark") or web_windows_eq(a: name,b: b"forward-chevron") or web_windows_eq(a: name,b: b"chevron.forward") or web_windows_eq(a: name,b: b"chevron.right"): return 2
+	if sized: return 0
+	return 1
+
+// Top, bottom, fixed nonzero padding, and authored column gap.
+@export_abi
+pub fn web_grouped_row(site, flags: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var p: i64=0
+	for i in 0..<4:
+		if ((flags>>i)&1)==0: continue
+		if p>0: p=web_windows_put(edit dst:, p:, s: b" ")
+		if i==0: p=web_windows_put(edit dst:, p:, s: b"top")
+		if i==1: p=web_windows_put(edit dst:, p:, s: b"bottom")
+		if i==2: p=web_windows_put(edit dst:, p:, s: b"p")
+		if i==3: p=web_windows_put(edit dst:, p:, s: b"g")
+		if i>=2: p=web_windows_index(edit dst:, p:, site:)
+	return p
+
+// Return the first rejecting site or -1. An explicit stack evaluates
+// region alternatives from identical inputs. A dynamic repeat takes
+// the least fixed point including the empty run.
+record WebWindowsRun:
+	start: u32
+	remaining: u32
+	initial: u32
+	joined: u32
+	dynamic: bool
+
+@export_abi
+pub fn web_grouped_runs(program: Slice[u32]) -> i64:
+	facets fuel
+	if program.len%3!=0: return -2
+	var stack: Arena[WebWindowsRun]=arena_new(0)
+	var depth: u32=0
+	var pc: u32=0
+	var state: u32=0
+	while pc<program.len:
+		let op=program[pc]
+		let site=program[pc+1]
+		let f=program[pc+2]
+		pc+=3
+		if op==0:
+			let show=(f&1)!=0
+			if show and (state&8)!=0 and (f&4)!=0: return as_i64(site)
+			if (f&2)!=0: state=((state<<1)&15)|(state&8)
+			else: state=0
+			if show and (f&56)==8: state=state|1
+			continue
+		if op==1 or op==2:
+			if op==1 and f==0:
+				if site<pc or site>program.len or site%3!=0: return -2
+				pc=site
+				continue
+			let frame=WebWindowsRun(start: pc, remaining: f, initial: state, joined: 0, dynamic: op==2)
+			if depth==stack.len:
+				if not stack.push(frame): return -3
+			else: stack[depth]=frame
+			depth+=1
+			continue
+		if depth==0 or op>4: return -2
+		var frame=stack.at(depth-1)
+		frame.joined=frame.joined|state
+		if op==3:
+			state=frame.initial
+			stack[depth-1]=frame
+			continue
+		state=frame.joined
+		if frame.dynamic: state=state|frame.initial
+		if state==frame.initial or (not frame.dynamic and frame.remaining==1):
+			depth-=1
+			continue
+		if not frame.dynamic: frame.remaining-=1
+		frame.initial=state
+		frame.joined=0
+		pc=frame.start
+		stack[depth-1]=frame
+	if depth!=0: return -2
+	return -1
+
+// A pointer mark matters only if a containing when's subject changed.
+@export_abi
+pub fn web_grouped_pointer_checks(display, always, marks: bool, subjects: Slice[u64]) -> bool:
+	if display and not always: return true
+	if marks:
+		let count=subjects.len/2
+		for i in 0..<count:
+			if subjects[2*i]!=subjects[2*i+1]: return true
+	return false
+
+// Site flags in order: marked, bottom, image, symbol, fixed padding,
+// leading, authored gap, media gap, fixed gap. The caller submits
+// passes in census order after pointer checks and before adjacency.
+@export_abi
+pub fn web_grouped_admit(flags: u32, gap: bool) -> u32:
+	if (flags&2)!=0: return 0
+	if gap:
+		if (flags&96)==96 and (flags&384)!=256: return 4
+	else:
+		if (flags&1)!=0:
+			if (flags&12)==4: return 2
+			if (flags&16)==0: return 3
+	return 0

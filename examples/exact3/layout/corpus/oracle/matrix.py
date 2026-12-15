@@ -114,7 +114,7 @@ def probes(group,plan,custom,native_run=False):
             s=re.sub(r'#\[test\]\s+(?:#\[should_panic\(expected = "([^"]+)"\)\]\s+)?fn (\w+)\(',expose,s)
         mods[path]=lambda _,code=s:code
     mods['controls/mod.rs']='pub fn lc_diff()->usize {let mut count=0;\n'+'\n'.join(calls)+'\ncount}\n'+'pub fn lc_offline(){\n'+'\n'.join(tests)+'\n}\n'
-    if group=='flex' and native_run:
+    if group in ('flex','replaced') and native_run:
         # The temporary equality assertion compares Control field by field.
         top=mods['controls/mod.rs']
         mods['controls/mod.rs']=lambda s:s.replace('#[derive(Clone, Debug)]\npub struct Control',

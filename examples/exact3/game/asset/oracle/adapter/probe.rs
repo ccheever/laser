@@ -66,8 +66,45 @@ fn exercise<T: SavedField + Named + Debug>(v: T) {
         );
     }
 }
+// A5: a caller may change a record's public width and height; the readers
+// compute from the fields as they are, for both codings.
+fn public_fields() {
+    let hook = std::panic::take_hook();
+    std::panic::set_hook(Box::new(|_| {}));
+    use exact_game_asset::record::{self, Cut, Sampling};
+    let flat = record::write_picture([2, 2], Sampling::Nearest, 0, Cut::Grid { cols: 1, rows: 1 }, &[0; 16]);
+    let many: Vec<u8> = (0u8..16).collect();
+    let coded = record::write_picture([2, 2], Sampling::Nearest, 0, Cut::Grid { cols: 1, rows: 1 }, &many);
+    let few: Vec<u8> = [1u8, 2, 3, 4, 5, 6, 7, 8].repeat(2);
+    let palette = record::write_picture([2, 2], Sampling::Nearest, 0, Cut::Grid { cols: 1, rows: 1 }, &few);
+    for wire in [flat, coded, palette] {
+        for (w, h) in [(2, 2), (1, 2), (2, 1), (1, 1), (0, 2), (2, 0), (3, 1), (1, 4)] {
+            let mut p = record::picture(&wire).unwrap();
+            p.width = w;
+            p.height = h;
+            let mut out = Vec::new();
+            // A field larger than the record's data is a panic on both sides.
+            let shown = |f: &mut dyn FnMut() -> String| {
+                std::panic::catch_unwind(std::panic::AssertUnwindSafe(f)).unwrap_or_else(|_| "panic".into())
+            };
+            for n in [0usize, 4, 8, 12, 16] {
+                out.push(shown(&mut || {
+                    let mut row = vec![0u8; n];
+                    format!("{:?}{:?}", p.row_into(0, None, &mut row), row)
+                }));
+                out.push(shown(&mut || {
+                    let mut all = vec![0u8; n];
+                    format!("{:?}{:?}", p.pixels_into(&mut all), all)
+                }));
+            }
+            println!("fields {w} {h} {} {:?} {:?}", p.pixel_bytes(), p.rect(0), out);
+        }
+    }
+    std::panic::set_hook(hook);
+}
 fn main() {
     regressions::run(|name,row| println!("{name} {row:02x?}"));
+    public_fields();
     accessors();
     declarations::compare();
     let path = std::hint::black_box("tiles/é#oak#north");

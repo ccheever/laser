@@ -1,0 +1,26 @@
+{
+  "folding/contrast.lsrk": {
+    "refused": 40
+  },
+  "folding/ir.lsrk": {
+    "refused": 40
+  },
+  "folding/json.lsrk": {
+    "refused": 39,
+    "SURVIVED": 1
+  },
+  "folding/pipeline.lsrk": {
+    "refused": 38,
+    "SURVIVED": 2
+  },
+  "folding/public.lsrk": {
+    "refused": 40
+  },
+  "folding/publish.lsrk": {
+    "refused": 40
+  },
+  "folding/ratio.lsrk": {
+    "refused": 39,
+    "SURVIVED": 1
+  }
+}

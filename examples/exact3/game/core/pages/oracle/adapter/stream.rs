@@ -1,5 +1,7 @@
 use super::*;
-use crate::pages_abi::{gc_paged_map_insert_hinted, gc_paged_map_sorted_reader, GcPagesStream};
+use crate::pages_abi::{
+    gc_paged_map_insert_hinted, gc_paged_map_sorted_reader, gc_pages_hint_live, GcPagesStream,
+};
 
 impl<K: Data + Copy + Ord + 'static, V: Data + Copy + 'static> PagedMap<K, V> {
     pub fn sorted_reader(&self) -> impl FnMut(&K) -> Option<(V, u32)> + '_ {
@@ -77,15 +79,17 @@ impl<K: Data + Copy + Ord + 'static, V: Data + Copy + 'static> PagedMap<K, V> {
                             break;
                         }
                         let &(k, v, _) = feed.peek().unwrap();
-                        let cell = page.get_mut(s.offset as usize).and_then(Option::as_mut);
-                        let valid = cell.as_ref().is_some_and(|r| r.key == k);
+                        let offset = s.offset as usize;
+                        let live =
+                            gc_pages_hint_live(s.offset, page.len().try_into().unwrap()).unwrap();
+                        let valid = live && page[offset].as_ref().is_some_and(|r| r.key == k);
                         s = gc_paged_map_insert_hinted(s, true, true, valid, start, hint.unwrap())
                             .unwrap();
                         if s.command == 6 {
                             break;
                         }
                         assert_eq!(s.command, 5);
-                        cell.unwrap().value = v;
+                        page[offset].as_mut().unwrap().value = v;
                         feed.next();
                     }
                 }

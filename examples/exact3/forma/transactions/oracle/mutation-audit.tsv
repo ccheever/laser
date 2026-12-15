@@ -1,0 +1,601 @@
+file	line	class	was	became	result	source
+transactions/axis.lsrk	23	1	<	<=	refused	while j<m and not forma_hhas(s:,axis: a,key: forma_hval(s:,axis: b,i: j)):
+transactions/axis.lsrk	25	1	false	true	refused	if j==m: return false
+transactions/axis.lsrk	25	1	j==m	false	refused	if j==m: return false
+transactions/axis.lsrk	27	1	not	(removed)	refused	if not forma_equal(a: s.tail(s.read_u32_le(first)+4).take(forma_count(s:,field: first)),b: s.tail(s.read_u32_le(next)+4).take(forma_count(s:,field: next))): return false
+transactions/axis.lsrk	27	1	not forma_equal(a: s.tail(s.read_u32_le(first)+4).take(forma_count(s:,field: first)),b: s.tail(s.read_u32_le(next)+4).take(forma_count(s:,field: next)))	false	refused	if not forma_equal(a: s.tail(s.read_u32_le(first)+4).take(forma_count(s:,field: first)),b: s.tail(s.read_u32_le(next)+4).take(forma_count(s:,field: next))): return false
+transactions/axis.lsrk	60	1	before!=0	false	refused	if before!=0:
+transactions/axis.lsrk	61	1	<	<=	refused	for j in 0..<used:
+transactions/axis.lsrk	63	1	forma_equal(a: s.tail(s.read_u32_le(before)+4).take(forma_count(s:,field: before)),b: s.tail(s.read_u32_le(item)+4).take(forma_count(s:,field: item)))	false	refused	if forma_equal(a: s.tail(s.read_u32_le(before)+4).take(forma_count(s:,field: before)),b: s.tail(s.read_u32_le(item)+4).take(forma_count(s:,field: item))):
+transactions/axis.lsrk	67	1	j>at	false	refused	while j>at:
+transactions/axis.lsrk	67	1	>	>=	refused	while j>at:
+transactions/axis.lsrk	78	1	not	(removed)	refused	if not forma_hhas(s:,axis: a,key: item): continue
+transactions/axis.lsrk	79	1	false	true	refused	if seen>=n: return false
+transactions/axis.lsrk	81	1	not	(removed)	refused	if not forma_equal(a: s.tail(s.read_u32_le(wanted)+4).take(forma_count(s:,field: wanted)),b: s.tail(s.read_u32_le(item)+4).take(forma_count(s:,field: item))): return false
+transactions/axis.lsrk	81	1	false	true	refused	if not forma_equal(a: s.tail(s.read_u32_le(wanted)+4).take(forma_count(s:,field: wanted)),b: s.tail(s.read_u32_le(item)+4).take(forma_count(s:,field: item))): return false
+transactions/axis.lsrk	83	1	false	true	refused	if seen!=n: return false
+transactions/axis.lsrk	97	1	<	<=	refused	for j in 0..<rows0:
+transactions/axis.lsrk	99	1	not	(removed)	refused	if forma_hhas(s:,axis: b,key:) and not forma_hhas(s:,axis: a,key:): continue
+transactions/axis.lsrk	99	1	forma_hhas(s:,axis: b,key:) and not forma_hhas(s:,axis: a,key:)	false	SURVIVED	if forma_hhas(s:,axis: b,key:) and not forma_hhas(s:,axis: a,key:): continue
+transactions/axis.lsrk	99	1	forma_hhas(s:,axis: b,key:) and not forma_hhas(s:,axis: a,key:)	true	refused	if forma_hhas(s:,axis: b,key:) and not forma_hhas(s:,axis: a,key:): continue
+transactions/axis.lsrk	102	1	<	<=	refused	for i in 0..<n:
+transactions/axis.lsrk	104	1	or	and	refused	if forma_hhas(s:,axis: b,key:) or forma_hhas(s:,axis: now,key:): continue
+transactions/axis.lsrk	110	1	before==0	true	refused	if before==0: p=forma_write(edit dst:,pos: p,v: FORMA_SHORT)
+transactions/axis.lsrk	110	1	before==0	false	refused	if before==0: p=forma_write(edit dst:,pos: p,v: FORMA_SHORT)
+transactions/axis.lsrk	113	1	not forma_hsequence(s:,a:,n:,used:,scratch:)	false	refused	if not forma_hsequence(s:,a:,n:,used:,scratch:): return 0
+transactions/axis.lsrk	113	1	not forma_hsequence(s:,a:,n:,used:,scratch:)	true	refused	if not forma_hsequence(s:,a:,n:,used:,scratch:): return 0
+transactions/axis.lsrk	115	1	<	<=	refused	for i in 0..<rows1:
+transactions/axis.lsrk	117	1	forma_hhas(s:,axis: a,key:) or not forma_hhas(s:,axis: now,key:)	true	refused	if forma_hhas(s:,axis: a,key:) or not forma_hhas(s:,axis: now,key:): continue
+transactions/axis.lsrk	117	1	or	and	refused	if forma_hhas(s:,axis: a,key:) or not forma_hhas(s:,axis: now,key:): continue
+transactions/axis.lsrk	125	1	forma_hsame(s: text,x: 0,y: c[8])	true	refused	if forma_hsame(s: text,x: 0,y: c[8]): return forma_halready(s:,text:,c:,edit dst:,pos:)
+transactions/axis.lsrk	129	1	!=	==	refused	if a!=0 and b==0 and now==0: return forma_haxis_add(s:,c:,edit dst:,pos:)
+transactions/axis.lsrk	130	1	==	!=	refused	"if a==0: return forma_hconflict(s:,text:,c:,why: b""no operation removes an axis"",edit dst:,pos:)"
+transactions/axis.lsrk	130	1	a==0	true	refused	"if a==0: return forma_hconflict(s:,text:,c:,why: b""no operation removes an axis"",edit dst:,pos:)"
+transactions/axis.lsrk	130	1	a==0	false	refused	"if a==0: return forma_hconflict(s:,text:,c:,why: b""no operation removes an axis"",edit dst:,pos:)"
+transactions/axis.lsrk	131	1	==	!=	refused	if b==0 or now==0: return forma_hconflict(s:,text:,c:,why: FORMA_LATER,edit dst:,pos:)
+transactions/axis.lsrk	132	1	not forma_hshared(s:,a:,b:)	false	refused	"if not forma_hshared(s:,a:,b:): return forma_hconflict(s:,text:,c:,why: b""no operation reorders an axis's values (the first is its default)"",edit dst:,pos:)"
+transactions/axis.lsrk	132	1	not	(removed)	refused	"if not forma_hshared(s:,a:,b:): return forma_hconflict(s:,text:,c:,why: b""no operation reorders an axis's values (the first is its default)"",edit dst:,pos:)"
+transactions/axis.lsrk	134	1	s.read_u32_le(a+12)!=dark or s.read_u32_le(now+12)!=dark	false	refused	"if s.read_u32_le(a+12)!=dark or s.read_u32_le(now+12)!=dark: return forma_hconflict(s:,text:,c:,why: b""no operation changes an axis's `under`"",edit dst:,pos:)"
+transactions/axis.lsrk	134	1	!=	==	refused	"if s.read_u32_le(a+12)!=dark or s.read_u32_le(now+12)!=dark: return forma_hconflict(s:,text:,c:,why: b""no operation changes an axis's `under`"",edit dst:,pos:)"
+transactions/axis.lsrk	134	1	or	and	refused	"if s.read_u32_le(a+12)!=dark or s.read_u32_le(now+12)!=dark: return forma_hconflict(s:,text:,c:,why: b""no operation changes an axis's `under`"",edit dst:,pos:)"
+transactions/axis.lsrk	137	1	p!=0	false	refused	if p!=0: return p
+transactions/debug.lsrk	11	1	lo>=hi	true	refused	if lo>=hi: break
+transactions/debug.lsrk	11	1	lo>=hi	false	refused	if lo>=hi: break
+transactions/debug.lsrk	11	1	>=	>	refused	if lo>=hi: break
+transactions/debug.lsrk	13	1	FORMA_ESCAPES.read_u32_le(4*m)<=c	false	refused	if FORMA_ESCAPES.read_u32_le(4*m)<=c: lo=m+1
+transactions/debug.lsrk	15	1	==	!=	refused	return lo%2==1
+transactions/debug.lsrk	22	1	>	>=	refused	while shift>0 and (c>>shift)==0:
+transactions/debug.lsrk	22	1	shift>0 and (c>>shift)==0	false	refused	while shift>0 and (c>>shift)==0:
+transactions/debug.lsrk	22	1	and	or	refused	while shift>0 and (c>>shift)==0:
+transactions/debug.lsrk	24	1	true	false	refused	while true:
+transactions/debug.lsrk	24	1	true	false	refused	while true:
+transactions/debug.lsrk	25	1	>=	>	refused	if p>=dst.len: return FORMA_SHORT
+transactions/debug.lsrk	25	1	p>=dst.len	false	refused	if p>=dst.len: return FORMA_SHORT
+transactions/debug.lsrk	28	1	==	!=	refused	if shift==0: break
+transactions/debug.lsrk	36	1	i<s.len	false	refused	while i<s.len:
+transactions/debug.lsrk	36	1	<	<=	refused	while i<s.len:
+transactions/debug.lsrk	39	1	==	!=	refused	if c==FORMA_SHORT: return FORMA_SHORT
+transactions/debug.lsrk	39	1	c==FORMA_SHORT	false	refused	if c==FORMA_SHORT: return FORMA_SHORT
+transactions/debug.lsrk	39	1	c==FORMA_SHORT	true	refused	if c==FORMA_SHORT: return FORMA_SHORT
+transactions/debug.lsrk	41	1	c==34	true	refused	"if c==34: p=forma_add(edit dst:,pos: p,s: b""\\\"""")"
+transactions/debug.lsrk	42	1	==	!=	refused	"else if c==92: p=forma_add(edit dst:,pos: p,s: b""\\\\"")"
+transactions/debug.lsrk	42	1	c==92	false	refused	"else if c==92: p=forma_add(edit dst:,pos: p,s: b""\\\\"")"
+transactions/debug.lsrk	42	1	c==92	true	refused	"else if c==92: p=forma_add(edit dst:,pos: p,s: b""\\\\"")"
+transactions/debug.lsrk	43	1	c==0	true	refused	"else if c==0: p=forma_add(edit dst:,pos: p,s: b""\\0"")"
+transactions/debug.lsrk	43	1	c==0	false	refused	"else if c==0: p=forma_add(edit dst:,pos: p,s: b""\\0"")"
+transactions/debug.lsrk	44	1	c==9	false	refused	"else if c==9: p=forma_add(edit dst:,pos: p,s: b""\\t"")"
+transactions/debug.lsrk	45	1	c==10	true	refused	"else if c==10: p=forma_add(edit dst:,pos: p,s: b""\\n"")"
+transactions/debug.lsrk	45	1	c==10	false	refused	"else if c==10: p=forma_add(edit dst:,pos: p,s: b""\\n"")"
+transactions/debug.lsrk	46	1	==	!=	refused	"else if c==13: p=forma_add(edit dst:,pos: p,s: b""\\r"")"
+transactions/debug.lsrk	46	1	c==13	true	refused	"else if c==13: p=forma_add(edit dst:,pos: p,s: b""\\r"")"
+transactions/debug.lsrk	46	1	c==13	false	refused	"else if c==13: p=forma_add(edit dst:,pos: p,s: b""\\r"")"
+transactions/debug.lsrk	47	1	forma_debug_escape(c)	true	refused	else if forma_debug_escape(c): p=forma_debug_code(c:,edit dst:,pos: p)
+transactions/debug.lsrk	56	1	!=	==	refused	if tag!=11:
+transactions/debug.lsrk	56	1	tag!=11	true	refused	if tag!=11:
+transactions/debug.lsrk	56	1	tag!=11	false	refused	if tag!=11:
+transactions/debug.lsrk	57	1	==	!=	refused	"if tag==10: p=forma_add(edit dst:,pos: 0,s: b""File("")"
+transactions/debug.lsrk	63	1	i<s.len	false	refused	while i<s.len:
+transactions/debug.lsrk	63	1	<	<=	refused	while i<s.len:
+transactions/debug.lsrk	64	1	i!=0	false	refused	"if i!=0: p=forma_add(edit dst:,pos: p,s: b"", "")"
+transactions/debug.lsrk	64	1	i!=0	true	refused	"if i!=0: p=forma_add(edit dst:,pos: p,s: b"", "")"
+transactions/debug.lsrk	64	1	!=	==	refused	"if i!=0: p=forma_add(edit dst:,pos: p,s: b"", "")"
+transactions/declarations.lsrk	7	1	tag==2	false	refused	"if tag==2: return forma_add(edit dst:,pos: 0,s: b""dial"")"
+transactions/declarations.lsrk	17	1	<	<=	refused	for i in 0..<value.len:
+transactions/declarations.lsrk	19	1	==	!=	refused	if not (forma_vdigit(c) or forma_valpha(c) or c==45 or c==95 or c==46 or c==37 or c==35): quote=true
+transactions/declarations.lsrk	19	1	or	and	refused	if not (forma_vdigit(c) or forma_valpha(c) or c==45 or c==95 or c==46 or c==37 or c==35): quote=true
+transactions/declarations.lsrk	19	1	not	(removed)	refused	if not (forma_vdigit(c) or forma_valpha(c) or c==45 or c==95 or c==46 or c==37 or c==35): quote=true
+transactions/declarations.lsrk	19	1	==	!=	refused	if not (forma_vdigit(c) or forma_valpha(c) or c==45 or c==95 or c==46 or c==37 or c==35): quote=true
+transactions/declarations.lsrk	19	1	or	and	refused	if not (forma_vdigit(c) or forma_valpha(c) or c==45 or c==95 or c==46 or c==37 or c==35): quote=true
+transactions/declarations.lsrk	19	1	or	and	refused	if not (forma_vdigit(c) or forma_valpha(c) or c==45 or c==95 or c==46 or c==37 or c==35): quote=true
+transactions/declarations.lsrk	19	1	not (forma_vdigit(c) or forma_valpha(c) or c==45 or c==95 or c==46 or c==37 or c==35)	true	refused	if not (forma_vdigit(c) or forma_valpha(c) or c==45 or c==95 or c==46 or c==37 or c==35): quote=true
+transactions/declarations.lsrk	22	1	<	<=	refused	for i in 0..<value.len:
+transactions/declarations.lsrk	23	1	==	!=	refused	"if value[i]==92 or value[i]==34: p=forma_add(edit dst:,pos: p,s: b""\\"")"
+transactions/declarations.lsrk	23	1	==	!=	refused	"if value[i]==92 or value[i]==34: p=forma_add(edit dst:,pos: p,s: b""\\"")"
+transactions/declarations.lsrk	23	1	value[i]==92 or value[i]==34	true	refused	"if value[i]==92 or value[i]==34: p=forma_add(edit dst:,pos: p,s: b""\\"")"
+transactions/declarations.lsrk	32	1	range!=0	false	refused	if range!=0:
+transactions/declarations.lsrk	47	1	<	<=	refused	for i in 0..<forma_count(s:,field: row+12):
+transactions/declarations.lsrk	56	1	false	true	refused	p=forma_hshape(s:,row: t,token: false,edit dst:,pos: p)
+transactions/declarations.lsrk	64	1	axis	true	refused	"if axis: p=forma_add(edit dst:,pos: p,s: b"" | "")"
+transactions/declarations.lsrk	67	1	not axis	false	refused	if not axis: item=s.read_u32_le(item)
+transactions/declarations.lsrk	75	1	mode==4	false	refused	if mode==4:
+transactions/declarations.lsrk	75	1	mode==4	true	refused	if mode==4:
+transactions/declarations.lsrk	81	1	s.read_u32_le(row+12)==0	true	refused	if s.read_u32_le(row+12)==0: return p
+transactions/declarations.lsrk	81	1	==	!=	refused	if s.read_u32_le(row+12)==0: return p
+transactions/declarations.lsrk	81	1	s.read_u32_le(row+12)==0	false	refused	if s.read_u32_le(row+12)==0: return p
+transactions/declarations.lsrk	84	1	mode==8	true	refused	if mode==8:
+transactions/declarations.lsrk	84	1	mode==8	false	refused	if mode==8:
+transactions/declarations.lsrk	84	1	==	!=	refused	if mode==8:
+transactions/declarations.lsrk	89	1	mode==9	true	refused	if mode==9:
+transactions/declarations.lsrk	92	1	end==FORMA_SHORT	false	refused	if end==FORMA_SHORT: return end
+transactions/declarations.lsrk	92	1	end==FORMA_SHORT	true	refused	if end==FORMA_SHORT: return end
+transactions/declarations.lsrk	103	1	row==0	false	refused	if row==0: return forma_write(edit dst:,pos:,v: FORMA_SHORT)
+transactions/declarations.lsrk	105	1	==	!=	refused	if p==FORMA_SHORT: return p
+transactions/declarations.lsrk	117	1	true	false	refused	if n==FORMA_SHORT: return true
+transactions/declarations.lsrk	117	1	==	!=	refused	if n==FORMA_SHORT: return true
+transactions/declarations.lsrk	117	1	n==FORMA_SHORT	true	refused	if n==FORMA_SHORT: return true
+transactions/declarations.lsrk	121	1	==	!=	refused	if mode==4:
+transactions/declarations.lsrk	122	1	forma_count(s:,field: base)==0	false	refused	if forma_count(s:,field: base)==0: return 0
+transactions/declarations.lsrk	122	1	forma_count(s:,field: base)==0	true	refused	if forma_count(s:,field: base)==0: return 0
+transactions/declarations.lsrk	122	1	==	!=	refused	if forma_count(s:,field: base)==0: return 0
+transactions/declarations.lsrk	124	1	s.read_u32_le(base+28)==0	false	refused	if s.read_u32_le(base+28)==0: return 0
+transactions/declarations.lsrk	124	1	==	!=	refused	if s.read_u32_le(base+28)==0: return 0
+transactions/delta.lsrk	6	1	<	<=	refused	for i in 0..<count:
+transactions/delta.lsrk	10	1	<	<=	refused	for i in 0..<n:
+transactions/delta.lsrk	13	1	tab[at+2]==0	true	refused	if tab[at+2]==0:
+transactions/delta.lsrk	16	1	kind==5 or kind==6	true	refused	if kind==5 or kind==6: tab[start+3*count+(at-start)/3]=1
+transactions/delta.lsrk	16	1	kind==5 or kind==6	false	refused	if kind==5 or kind==6: tab[start+3*count+(at-start)/3]=1
+transactions/delta.lsrk	22	1	n!=forma_count(s: b,field: u+16)	false	refused	if n!=forma_count(s: b,field: u+16): return false
+transactions/delta.lsrk	22	1	false	true	refused	if n!=forma_count(s: b,field: u+16): return false
+transactions/delta.lsrk	23	1	<	<=	refused	for j in 0..<n:
+transactions/delta.lsrk	29	1	not forma_numeric_equal(a: s.tail(s.read_u32_le(a+24)+4).take(forma_count(s:,field: a+24)),b: numbers)	true	refused	if not forma_numeric_equal(a: s.tail(s.read_u32_le(a+24)+4).take(forma_count(s:,field: a+24)),b: numbers): return false
+transactions/delta.lsrk	29	1	not	(removed)	refused	if not forma_numeric_equal(a: s.tail(s.read_u32_le(a+24)+4).take(forma_count(s:,field: a+24)),b: numbers): return false
+transactions/delta.lsrk	30	1	true	false	refused	return true
+transactions/delta.lsrk	34	1	name.len<2 or name[0]!=126	false	refused	if name.len<2 or name[0]!=126: return 0
+transactions/delta.lsrk	34	1	!=	==	refused	if name.len<2 or name[0]!=126: return 0
+transactions/delta.lsrk	36	1	name[i]==43	true	refused	if name[i]==43: i+=1
+transactions/delta.lsrk	37	1	==	!=	refused	if i==name.len: return 0
+transactions/delta.lsrk	39	1	<	<=	refused	while i<name.len:
+transactions/delta.lsrk	40	1	not	(removed)	refused	if not forma_vdigit(name[i]): return 0
+transactions/delta.lsrk	40	1	not forma_vdigit(name[i])	true	refused	if not forma_vdigit(name[i]): return 0
+transactions/delta.lsrk	42	1	n>=as_u64(forma_count(s:,field: 72))	true	refused	if n>=as_u64(forma_count(s:,field: 72)): return 0
+transactions/delta.lsrk	49	1	==	!=	refused	if expr==0:
+transactions/delta.lsrk	57	1	token!=0	true	refused	if token!=0:
+transactions/delta.lsrk	57	1	!=	==	refused	if token!=0:
+transactions/delta.lsrk	57	1	token!=0	false	refused	if token!=0:
+transactions/delta.lsrk	63	1	<	<=	refused	for i in 0..<n:
+transactions/delta.lsrk	65	1	s.read_u32_le(v+4)==0	false	refused	if s.read_u32_le(v+4)==0:
+transactions/delta.lsrk	75	1	<	<=	refused	for i in 0..<n:
+transactions/delta.lsrk	80	1	tab[start+3*count+(slot-start)/3]<2	true	refused	if tab[start+3*count+(slot-start)/3]<2: continue
+transactions/delta.lsrk	82	1	label==0	false	refused	if label==0: label=forma_entry(s:,field: 12,i:)
+transactions/delta.lsrk	82	1	label==0	true	refused	if label==0: label=forma_entry(s:,field: 12,i:)
+transactions/delta.lsrk	82	1	==	!=	refused	if label==0: label=forma_entry(s:,field: 12,i:)
+transactions/delta.lsrk	108	1	u!=0 and forma_delta_equal(s:,b:,t:,u: forma_entry(s: b,field: 64,i: u-1))	false	refused	if u!=0 and forma_delta_equal(s:,b:,t:,u: forma_entry(s: b,field: 64,i: u-1)): continue
+transactions/delta.lsrk	108	1	!=	==	refused	if u!=0 and forma_delta_equal(s:,b:,t:,u: forma_entry(s: b,field: 64,i: u-1)): continue
+transactions/delta.lsrk	112	1	u!=0	true	SURVIVED	if u!=0: tab[flag]=tab[flag]|2
+transactions/delta.lsrk	114	1	<	<=	refused	for i in 0..<m:
+transactions/delta.lsrk	118	1	tab[x+2]!=0	false	refused	if tab[x+2]!=0: continue
+transactions/delta.lsrk	121	1	(tab[flag]&1)!=0	false	refused	if (tab[flag]&1)!=0: motion=1
+transactions/delta.lsrk	121	1	!=	==	refused	if (tab[flag]&1)!=0: motion=1
+transactions/delta.lsrk	121	1	(tab[flag]&1)!=0	true	refused	if (tab[flag]&1)!=0: motion=1
+transactions/delta.lsrk	125	1	app	false	refused	if app: return forma_delta_patch(s: b,tab:,start:,count: right,edit dst:,pos: p)
+transactions/delta.lsrk	125	1	app	true	refused	if app: return forma_delta_patch(s: b,tab:,start:,count: right,edit dst:,pos: p)
+transactions/diff.lsrk	6	1	<	<=	refused	while j<s.len:
+transactions/diff.lsrk	6	1	j<s.len	false	refused	while j<s.len:
+transactions/diff.lsrk	8	1	s[j-1]==10	true	refused	if s[j-1]==10: break
+transactions/diff.lsrk	14	1	!=	==	refused	while i>0 and s[i-1]!=10:
+transactions/diff.lsrk	14	1	>	>=	refused	while i>0 and s[i-1]!=10:
+transactions/diff.lsrk	14	1	i>0 and s[i-1]!=10	false	refused	while i>0 and s[i-1]!=10:
+transactions/diff.lsrk	14	1	and	or	refused	while i>0 and s[i-1]!=10:
+transactions/diff.lsrk	22	1	i<s.len	false	refused	while i<s.len:
+transactions/diff.lsrk	22	1	<	<=	refused	while i<s.len:
+transactions/diff.lsrk	26	1	count!=0	false	refused	if count!=0: line+=1
+transactions/diff.lsrk	26	1	count!=0	true	refused	if count!=0: line+=1
+transactions/diff.lsrk	35	1	<	<=	refused	while i<s.len:
+transactions/diff.lsrk	35	1	i<s.len	false	refused	while i<s.len:
+transactions/diff.lsrk	39	1	s[end-1]!=10	true	refused	"if s[end-1]!=10: p=forma_add(edit dst:,pos: p,s: b""\n\\ No newline at end of file\n"")"
+transactions/diff.lsrk	48	1	i<a.len and i<b.len	false	refused	while i<a.len and i<b.len:
+transactions/diff.lsrk	48	1	<	<=	SURVIVED	while i<a.len and i<b.len:
+transactions/diff.lsrk	50	1	not	(removed)	refused	if end!=forma_diff_next(s: b,i:) or not b.eq_at(i,a.tail(i).take(end-i)): break
+transactions/diff.lsrk	50	1	end!=forma_diff_next(s: b,i:) or not b.eq_at(i,a.tail(i).take(end-i))	true	refused	if end!=forma_diff_next(s: b,i:) or not b.eq_at(i,a.tail(i).take(end-i)): break
+transactions/diff.lsrk	55	1	and	or	refused	while x>i and y>i:
+transactions/diff.lsrk	55	1	>	>=	refused	while x>i and y>i:
+transactions/diff.lsrk	55	1	>	>=	refused	while x>i and y>i:
+transactions/diff.lsrk	58	1	!=	==	refused	if x-u!=y-v or not b.eq_at(v,a.tail(u).take(x-u)): break
+transactions/diff.lsrk	80	1	<	<=	refused	while i<s.len:
+transactions/diff.lsrk	80	1	i<s.len	false	refused	while i<s.len:
+transactions/diff.lsrk	83	1	s[end-1]==10	true	refused	if s[end-1]==10:
+transactions/diff.lsrk	85	1	==	!=	refused	if j>i and s[j-1]==13: j-=1
+transactions/diff.lsrk	85	1	and	or	refused	if j>i and s[j-1]==13: j-=1
+transactions/diff.lsrk	85	1	j>i and s[j-1]==13	false	refused	if j>i and s[j-1]==13: j-=1
+transactions/diff.lsrk	85	1	>	>=	refused	if j>i and s[j-1]==13: j-=1
+transactions/diff.lsrk	85	1	j>i and s[j-1]==13	true	refused	if j>i and s[j-1]==13: j-=1
+transactions/diff.lsrk	87	1	"line.len>0 and ((line[0]==43 and (line.len<3 or not line.eq_at(0,b""+++""))) or (line[0]==45 and (line.len<3 or not line.eq_at(0,b""---""))))"	false	refused	"if line.len>0 and ((line[0]==43 and (line.len<3 or not line.eq_at(0,b""+++""))) or (line[0]==45 and (line.len<3 or not line.eq_at(0,b""---"")))):"
+transactions/diff.lsrk	87	1	>	>=	refused	"if line.len>0 and ((line[0]==43 and (line.len<3 or not line.eq_at(0,b""+++""))) or (line[0]==45 and (line.len<3 or not line.eq_at(0,b""---"")))):"
+transactions/diff.lsrk	87	1	or	and	refused	"if line.len>0 and ((line[0]==43 and (line.len<3 or not line.eq_at(0,b""+++""))) or (line[0]==45 and (line.len<3 or not line.eq_at(0,b""---"")))):"
+transactions/diff.lsrk	87	1	and	or	refused	"if line.len>0 and ((line[0]==43 and (line.len<3 or not line.eq_at(0,b""+++""))) or (line[0]==45 and (line.len<3 or not line.eq_at(0,b""---"")))):"
+transactions/diff.lsrk	87	1	==	!=	refused	"if line.len>0 and ((line[0]==43 and (line.len<3 or not line.eq_at(0,b""+++""))) or (line[0]==45 and (line.len<3 or not line.eq_at(0,b""---"")))):"
+transactions/diff.lsrk	87	1	not	(removed)	refused	"if line.len>0 and ((line[0]==43 and (line.len<3 or not line.eq_at(0,b""+++""))) or (line[0]==45 and (line.len<3 or not line.eq_at(0,b""---"")))):"
+transactions/diff.lsrk	87	1	"line.len>0 and ((line[0]==43 and (line.len<3 or not line.eq_at(0,b""+++""))) or (line[0]==45 and (line.len<3 or not line.eq_at(0,b""---""))))"	true	refused	"if line.len>0 and ((line[0]==43 and (line.len<3 or not line.eq_at(0,b""+++""))) or (line[0]==45 and (line.len<3 or not line.eq_at(0,b""---"")))):"
+transactions/diff.lsrk	87	1	or	and	refused	"if line.len>0 and ((line[0]==43 and (line.len<3 or not line.eq_at(0,b""+++""))) or (line[0]==45 and (line.len<3 or not line.eq_at(0,b""---"")))):"
+transactions/diff.lsrk	87	1	or	and	refused	"if line.len>0 and ((line[0]==43 and (line.len<3 or not line.eq_at(0,b""+++""))) or (line[0]==45 and (line.len<3 or not line.eq_at(0,b""---"")))):"
+transactions/diff.lsrk	87	1	<	<=	refused	"if line.len>0 and ((line[0]==43 and (line.len<3 or not line.eq_at(0,b""+++""))) or (line[0]==45 and (line.len<3 or not line.eq_at(0,b""---"")))):"
+transactions/edits.lsrk	5	1	!=	==	refused	if c[1]!=0: return c[1]
+transactions/edits.lsrk	5	1	c[1]!=0	true	refused	if c[1]!=0: return c[1]
+transactions/edits.lsrk	10	1	mode==4	false	refused	"if mode==4: return forma_string(edit dst:,pos:,s: b""name"")"
+transactions/edits.lsrk	11	1	mode==5	true	refused	"if mode==5: return forma_string(edit dst:,pos:,s: b""exports"")"
+transactions/edits.lsrk	14	1	==	!=	refused	"if mode==6: p=forma_add(edit dst:,pos: p,s: b""icon "")"
+transactions/edits.lsrk	14	1	mode==6	true	refused	"if mode==6: p=forma_add(edit dst:,pos: p,s: b""icon "")"
+transactions/edits.lsrk	15	1	mode==7	false	refused	"if mode==7: p=forma_add(edit dst:,pos: p,s: b""component "")"
+transactions/edits.lsrk	15	1	==	!=	refused	"if mode==7: p=forma_add(edit dst:,pos: p,s: b""component "")"
+transactions/edits.lsrk	17	1	mode>=8	false	refused	"if mode>=8: p=forma_add(edit dst:,pos: p,s: b"" declaration"")"
+transactions/edits.lsrk	17	1	>=	>	refused	"if mode>=8: p=forma_add(edit dst:,pos: p,s: b"" declaration"")"
+transactions/edits.lsrk	22	1	==	!=	refused	if field==0: return forma_write(edit dst:,pos:,v: 0)
+transactions/edits.lsrk	25	1	<	<=	refused	for i in 0..<n:
+transactions/edits.lsrk	37	1	>	>=	SURVIVED	if what>4: what=4
+transactions/edits.lsrk	37	1	what>4	true	refused	if what>4: what=4
+transactions/edits.lsrk	37	1	what>4	false	refused	if what>4: what=4
+transactions/edits.lsrk	71	1	==	!=	refused	if raw.read_u32_le(0)==0: return forma_hambiguous_revert(reason: raw.tail(4),edit dst:)
+transactions/edits.lsrk	72	1	<	<=	refused	for group in 0..<5:
+transactions/edits.lsrk	74	1	i<raw.len	false	refused	while i<raw.len:
+transactions/edits.lsrk	78	1	tag==2	false	refused	if tag==2: phase=0
+transactions/edits.lsrk	78	1	tag==2	true	refused	if tag==2: phase=0
+transactions/edits.lsrk	79	1	==	!=	refused	if phase==group: p=forma_add(edit dst:,pos: p,s: raw.tail(i).take(size))
+transactions/edits.lsrk	79	1	phase==group	false	refused	if phase==group: p=forma_add(edit dst:,pos: p,s: raw.tail(i).take(size))
+transactions/edits.lsrk	86	1	>=	>	SURVIVED	if mode>=4 and which==3: row=0
+transactions/edits.lsrk	86	1	and	or	refused	if mode>=4 and which==3: row=0
+transactions/edits.lsrk	86	1	mode>=4 and which==3	true	refused	if mode>=4 and which==3: row=0
+transactions/edits.lsrk	87	1	mode<=1	false	refused	else if mode<=1: row=forma_hbranch(s:,token: row,conds: c[6],edit work: scratch)
+transactions/edits.lsrk	88	1	(mode==2 or mode==6) and row!=0	false	refused	else if (mode==2 or mode==6) and row!=0: row+=12
+transactions/edits.lsrk	88	1	==	!=	refused	else if (mode==2 or mode==6) and row!=0: row+=12
+transactions/edits.lsrk	88	1	==	!=	refused	else if (mode==2 or mode==6) and row!=0: row+=12
+transactions/edits.lsrk	88	1	or	and	refused	else if (mode==2 or mode==6) and row!=0: row+=12
+transactions/edits.lsrk	98	1	!=	==	refused	if tag!=20 and tag!=30: p=forma_hpairs(s:,field: c[6],edit dst:,pos: p)
+transactions/edits.lsrk	98	1	!=	==	refused	if tag!=20 and tag!=30: p=forma_hpairs(s:,field: c[6],edit dst:,pos: p)
+transactions/edits.lsrk	98	1	tag!=20 and tag!=30	false	refused	if tag!=20 and tag!=30: p=forma_hpairs(s:,field: c[6],edit dst:,pos: p)
+transactions/edits.lsrk	99	1	or	and	refused	if tag==20 or tag==21 or tag==23: p=forma_add(edit dst:,pos: p,s: text.take(c[7]))
+transactions/edits.lsrk	99	1	tag==20 or tag==21 or tag==23	false	refused	if tag==20 or tag==21 or tag==23: p=forma_add(edit dst:,pos: p,s: text.take(c[7]))
+transactions/edits.lsrk	99	1	==	!=	refused	if tag==20 or tag==21 or tag==23: p=forma_add(edit dst:,pos: p,s: text.take(c[7]))
+transactions/edits.lsrk	99	1	==	!=	refused	if tag==20 or tag==21 or tag==23: p=forma_add(edit dst:,pos: p,s: text.take(c[7]))
+transactions/edits.lsrk	106	1	s.read_u32_le(t+24)==0	true	refused	if s.read_u32_le(t+24)==0: p=forma_write(edit dst:,pos: p,v: FORMA_SHORT)
+transactions/edits.lsrk	106	1	s.read_u32_le(t+24)==0	false	refused	if s.read_u32_le(t+24)==0: p=forma_write(edit dst:,pos: p,v: FORMA_SHORT)
+transactions/edits.lsrk	123	1	next==0	true	refused	if next==0: p=forma_write(edit dst:,pos: p,v: FORMA_SHORT)
+transactions/file.lsrk	8	1	step==0	false	refused	if step==0: return 1
+transactions/file.lsrk	9	1	step==8	true	refused	if step==8: return state&0xffffffff00000000
+transactions/file.lsrk	10	1	not ok	false	refused	if not ok:
+transactions/file.lsrk	11	1	step==1 or step==9	false	refused	if step==1 or step==9: return 0x100000000
+transactions/file.lsrk	11	1	==	!=	refused	if step==1 or step==9: return 0x100000000
+transactions/file.lsrk	11	1	==	!=	refused	if step==1 or step==9: return 0x100000000
+transactions/file.lsrk	11	1	or	and	refused	if step==1 or step==9: return 0x100000000
+transactions/file.lsrk	12	1	==	!=	refused	if step==2: return 0x200000000
+transactions/file.lsrk	12	1	step==2	true	refused	if step==2: return 0x200000000
+transactions/file.lsrk	14	1	==	!=	refused	if step==1:
+transactions/file.lsrk	14	1	step==1	false	refused	if step==1:
+transactions/file.lsrk	15	1	not	(removed)	refused	if not file: return 0x300000000
+transactions/file.lsrk	15	1	not file	true	refused	if not file: return 0x300000000
+transactions/file.lsrk	15	1	not file	false	refused	if not file: return 0x300000000
+transactions/file.lsrk	18	1	step==6 or step==9	false	refused	if step==6 or step==9:
+transactions/file.lsrk	18	1	or	and	refused	if step==6 or step==9:
+transactions/file.lsrk	18	1	==	!=	refused	if step==6 or step==9:
+transactions/file.lsrk	19	1	not forma_equal(a: before,b: observed)	false	refused	if not forma_equal(a: before,b: observed):
+transactions/file.lsrk	22	1	step==9	false	refused	if step==9: return 0
+transactions/file.lsrk	22	1	==	!=	refused	if step==9: return 0
+transactions/file.lsrk	22	1	step==9	true	refused	if step==9: return 0
+transactions/file.lsrk	24	1	==	!=	refused	if step==7: return 0
+transactions/file.lsrk	24	1	step==7	true	refused	if step==7: return 0
+transactions/file.lsrk	31	1	reason==2	true	refused	if reason==2:
+transactions/file.lsrk	31	1	reason==2	false	refused	if reason==2:
+transactions/file.lsrk	31	1	==	!=	refused	if reason==2:
+transactions/file.lsrk	34	1	==	!=	refused	"if reason==3: p=forma_add(edit dst:,pos: p,s: b""edit a regular design file"")"
+transactions/file.lsrk	34	1	reason==3	true	refused	"if reason==3: p=forma_add(edit dst:,pos: p,s: b""edit a regular design file"")"
+transactions/file.lsrk	35	1	reason==4	true	refused	"else if reason==4: p=forma_add(edit dst:,pos: p,s: b""the design changed while the edit was checked"")"
+transactions/file.lsrk	35	1	==	!=	refused	"else if reason==4: p=forma_add(edit dst:,pos: p,s: b""the design changed while the edit was checked"")"
+transactions/file.lsrk	35	1	reason==4	false	refused	"else if reason==4: p=forma_add(edit dst:,pos: p,s: b""the design changed while the edit was checked"")"
+transactions/file.lsrk	37	1	reason==5	false	refused	"if reason==5: return forma_add(edit dst:,pos: p,s: b""; read a design file"")"
+transactions/file.lsrk	47	1	step<=5	false	refused	if step<=5: return 11
+transactions/file.lsrk	47	1	<=	<	refused	if step<=5: return 11
+transactions/file.lsrk	49	1	==	!=	refused	if step==5 and forma_equal(a: before,b: after): return 7
+transactions/file.lsrk	49	1	step==5 and forma_equal(a: before,b: after)	true	refused	if step==5 and forma_equal(a: before,b: after): return 7
+transactions/file.lsrk	49	1	step==5 and forma_equal(a: before,b: after)	false	refused	if step==5 and forma_equal(a: before,b: after): return 7
+transactions/file.lsrk	50	1	step==7 or step==9	true	refused	if step==7 or step==9: return 0
+transactions/file.lsrk	50	1	or	and	refused	if step==7 or step==9: return 0
+transactions/file.lsrk	50	1	==	!=	refused	if step==7 or step==9: return 0
+transactions/history.lsrk	6	1	forma_hsame(s: text,x: 0,y: a)	true	refused	if forma_hsame(s: text,x: 0,y: a): return pos
+transactions/history.lsrk	9	1	not revert	true	refused	if not revert:
+transactions/history.lsrk	9	1	not	(removed)	refused	if not revert:
+transactions/history.lsrk	13	1	==	!=	refused	if current==FORMA_SHORT: return current
+transactions/history.lsrk	13	1	current==FORMA_SHORT	false	refused	if current==FORMA_SHORT: return current
+transactions/history.lsrk	23	1	t==0	true	refused	if t==0: continue
+transactions/history.lsrk	23	1	t==0	false	refused	if t==0: continue
+transactions/history.lsrk	25	1	<	<=	refused	for i in 0..<n:
+transactions/history.lsrk	27	1	==	!=	refused	if forma_count(s:,field: conds)==0: continue
+transactions/history.lsrk	27	1	forma_count(s:,field: conds)==0	true	refused	if forma_count(s:,field: conds)==0: continue
+transactions/history.lsrk	27	1	forma_count(s:,field: conds)==0	false	refused	if forma_count(s:,field: conds)==0: continue
+transactions/history.lsrk	28	1	==	!=	refused	if pass==2 and old!=0 and forma_hbranch(s:,token: old,conds:,edit work: scratch)!=0: continue
+transactions/history.lsrk	28	1	!=	==	refused	if pass==2 and old!=0 and forma_hbranch(s:,token: old,conds:,edit work: scratch)!=0: continue
+transactions/history.lsrk	31	1	p==FORMA_SHORT	false	SURVIVED	if p==FORMA_SHORT: return p
+transactions/history.lsrk	31	1	==	!=	refused	if p==FORMA_SHORT: return p
+transactions/history.lsrk	39	1	mode==4 or mode==5	true	refused	if mode==4 or mode==5:
+transactions/history.lsrk	39	1	or	and	refused	if mode==4 or mode==5:
+transactions/history.lsrk	39	1	==	!=	refused	if mode==4 or mode==5:
+transactions/history.lsrk	50	1	>	>=	SURVIVED	if width>max: max=width
+transactions/history.lsrk	54	1	or	and	refused	if scratch>work.len or work.len-scratch<6*max+3: return FORMA_SHORT
+transactions/history.lsrk	54	1	<	<=	refused	if scratch>work.len or work.len-scratch<6*max+3: return FORMA_SHORT
+transactions/history.lsrk	64	1	p==FORMA_SHORT	false	SURVIVED	if p==FORMA_SHORT: return p
+transactions/history.lsrk	64	1	==	!=	refused	if p==FORMA_SHORT: return p
+transactions/history.lsrk	65	1	mode<=1	false	refused	if mode<=1:
+transactions/history.lsrk	65	1	<=	<	refused	if mode<=1:
+transactions/history.lsrk	67	1	==	!=	refused	if p==FORMA_SHORT: return p
+transactions/history.lsrk	67	1	p==FORMA_SHORT	false	SURVIVED	if p==FORMA_SHORT: return p
+transactions/history.lsrk	67	1	p==FORMA_SHORT	true	refused	if p==FORMA_SHORT: return p
+transactions/history.lsrk	68	1	mode<=2 and context[1]!=0 and context[2]!=0	false	refused	if mode<=2 and context[1]!=0 and context[2]!=0:
+transactions/history.lsrk	68	1	<=	<	refused	if mode<=2 and context[1]!=0 and context[2]!=0:
+transactions/history.lsrk	68	1	!=	==	refused	if mode<=2 and context[1]!=0 and context[2]!=0:
+transactions/history.lsrk	70	1	==	!=	refused	if mode==2: context[0]=8
+transactions/history.lsrk	70	1	mode==2	true	refused	if mode==2: context[0]=8
+transactions/history.lsrk	80	1	version==2 and not revert	true	refused	if version==2 and not revert: break
+transactions/history.lsrk	80	1	version==2 and not revert	false	refused	if version==2 and not revert: break
+transactions/history.lsrk	80	1	and	or	refused	if version==2 and not revert: break
+transactions/history.lsrk	82	1	why!=0	true	refused	if why!=0: return why
+transactions/history.lsrk	82	1	why!=0	false	refused	if why!=0: return why
+transactions/history.lsrk	82	1	!=	==	refused	if why!=0: return why
+transactions/history.lsrk	87	1	p==FORMA_SHORT	false	SURVIVED	if p==FORMA_SHORT: return p
+transactions/retention.lsrk	11	1	cmp==0	false	refused	if cmp==0: return true
+transactions/retention.lsrk	12	1	<	<=	SURVIVED	if cmp<0: lo=m+1
+transactions/retention.lsrk	20	1	!=	==	refused	if role or (flags&8)!=0: return true
+transactions/retention.lsrk	22	1	(flags&2)!=0	true	refused	if (flags&2)!=0: return true
+transactions/retention.lsrk	23	1	(flags&4)!=0	false	refused	else if (flags&4)!=0: return true
+transactions/retention.lsrk	24	1	true	false	refused	if forma_tx_member(s:,name:,field: 52): return true
+transactions/retention.lsrk	26	1	s.read_u32_le(28)==0	true	refused	if s.read_u32_le(28)==0: return true
+transactions/retention.lsrk	26	1	true	false	refused	if s.read_u32_le(28)==0: return true
+transactions/retention.lsrk	30	1	true	false	refused	"if forma_exports_names(line: s.tail(s.read_u32_le(e)+4).take(forma_count(s:,field: e)),name:,role: b"""",present: false): return true"
+transactions/retention.lsrk	35	1	!=	==	refused	if a.len!=b.len: return false
+transactions/retention.lsrk	35	1	a.len!=b.len	false	refused	if a.len!=b.len: return false
+transactions/retention.lsrk	36	1	<	<=	refused	for i in 0..<a.len:
+transactions/retention.lsrk	37	1	forma_vlower(a[i])!=forma_vlower(b[i])	true	refused	if forma_vlower(a[i])!=forma_vlower(b[i]): return false
+transactions/retention.lsrk	48	1	<	<=	refused	for i in 0..<count:
+transactions/retention.lsrk	51	1	or	and	refused	if row==0 or forma_tx_same(a: s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row)),b: name): return p
+transactions/retention.lsrk	51	1	==	!=	refused	if row==0 or forma_tx_same(a: s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row)),b: name): return p
+transactions/retention.lsrk	53	1	j==count	false	refused	if j==count: j=0
+transactions/retention.lsrk	53	1	==	!=	refused	if j==count: j=0
+transactions/retention.lsrk	77	1	!=	==	refused	if work[slot+2]!=0: return n
+transactions/retention.lsrk	78	1	n>=cap	false	refused	if n>=cap: return FORMA_SHORT
+transactions/retention.lsrk	91	1	i>0	false	refused	if i>0: field=forma_entry(s:,field: token+28,i: i-1)
+transactions/retention.lsrk	91	1	>	>=	refused	if i>0: field=forma_entry(s:,field: token+28,i: i-1)
+transactions/retention.lsrk	95	1	not forma_word_char(s[j])	true	refused	if not forma_word_char(s[j]):
+transactions/retention.lsrk	99	1	and	or	refused	while j<end and forma_word_char(s[j]):
+transactions/retention.lsrk	102	1	used==FORMA_SHORT	true	refused	if used==FORMA_SHORT: return used
+transactions/retention.lsrk	102	1	==	!=	refused	if used==FORMA_SHORT: return used
+transactions/retention.lsrk	116	1	n==FORMA_SHORT	true	refused	if n==FORMA_SHORT: return n
+transactions/retention.lsrk	118	1	<	<=	refused	while i<n:
+transactions/retention.lsrk	118	1	i<n	false	refused	while i<n:
+transactions/retention.lsrk	124	1	j!=0	false	refused	while j!=0:
+transactions/retention.lsrk	134	1	order.len<n	true	refused	if order.len<n: return false
+transactions/retention.lsrk	134	1	false	true	refused	if order.len<n: return false
+transactions/retention.lsrk	135	1	<	<=	refused	for i in 0..<n:
+transactions/retention.lsrk	138	1	>	>=	refused	while parent>0:
+transactions/retention.lsrk	153	1	==	!=	refused	if forma_count(s:,field: 48)==0: return 0
+transactions/retention.lsrk	156	1	work.len<6*rows+5	true	refused	if work.len<6*rows+5: return FORMA_SHORT
+transactions/retention.lsrk	156	1	<	<=	SURVIVED	if work.len<6*rows+5: return FORMA_SHORT
+transactions/retention.lsrk	160	1	==	!=	refused	if n==FORMA_SHORT: return n
+transactions/retention.lsrk	162	1	not forma_tx_order(s:,spans:,n:,edit order:)	false	refused	if not forma_tx_order(s:,spans:,n:,edit order:): return FORMA_SHORT
+transactions/retention.lsrk	162	1	not forma_tx_order(s:,spans:,n:,edit order:)	true	refused	if not forma_tx_order(s:,spans:,n:,edit order:): return FORMA_SHORT
+transactions/revert.lsrk	7	1	p==FORMA_SHORT	true	refused	if p==FORMA_SHORT: return p
+transactions/revert.lsrk	7	1	p==FORMA_SHORT	false	SURVIVED	if p==FORMA_SHORT: return p
+transactions/revert.lsrk	10	1	forma_hsame(s: tmp,x: 0,y: p)	false	refused	if forma_hsame(s: tmp,x: 0,y: p): return 1
+transactions/revert.lsrk	16	1	!=	==	refused	if shape!=1: return shape
+transactions/revert.lsrk	16	1	shape!=1	true	refused	if shape!=1: return shape
+transactions/revert.lsrk	19	1	<	<=	refused	for pass in 0..<2:
+transactions/revert.lsrk	30	1	==	!=	refused	if other==0: return 0
+transactions/revert.lsrk	32	1	!=	==	refused	if same!=1: return same
+transactions/revert.lsrk	32	1	same!=1	true	refused	if same!=1: return same
+transactions/revert.lsrk	41	1	and	or	refused	if c[1]==0 and c[3]==0: return forma_halready(s:,text:,c:,edit dst:,pos:)
+transactions/revert.lsrk	41	1	==	!=	refused	if c[1]==0 and c[3]==0: return forma_halready(s:,text:,c:,edit dst:,pos:)
+transactions/revert.lsrk	41	1	==	!=	refused	if c[1]==0 and c[3]==0: return forma_halready(s:,text:,c:,edit dst:,pos:)
+transactions/revert.lsrk	42	1	==	!=	refused	if c[2]==0 and c[3]!=0:
+transactions/revert.lsrk	43	1	was	false	refused	if was:
+transactions/revert.lsrk	43	1	was	true	refused	if was:
+transactions/revert.lsrk	46	1	==	!=	refused	if same==1: return forma_halready(s:,text:,c:,edit dst:,pos:)
+transactions/revert.lsrk	46	1	same==1	false	refused	if same==1: return forma_halready(s:,text:,c:,edit dst:,pos:)
+transactions/revert.lsrk	51	1	==	!=	refused	let param=c[0]==1
+transactions/revert.lsrk	54	1	and	or	refused	if c[6]!=0 and (added or not param): return pos
+transactions/revert.lsrk	54	1	c[6]!=0 and (added or not param)	true	refused	if c[6]!=0 and (added or not param): return pos
+transactions/revert.lsrk	55	1	c[3]==0	false	refused	if c[3]==0:
+transactions/revert.lsrk	56	1	added	false	refused	if added: return forma_halready(s:,text:,c:,edit dst:,pos:)
+transactions/revert.lsrk	57	1	not	(removed)	refused	if not param: return forma_hadd_token(s:,text:,c:,edit dst:,pos:)
+transactions/revert.lsrk	57	1	not param	false	refused	if not param: return forma_hadd_token(s:,text:,c:,edit dst:,pos:)
+transactions/revert.lsrk	57	1	not param	true	refused	if not param: return forma_hadd_token(s:,text:,c:,edit dst:,pos:)
+transactions/revert.lsrk	63	1	same==0	true	refused	if same==0: return forma_hconflict(s:,text:,c:,why: FORMA_LATER,edit dst:,pos:)
+transactions/revert.lsrk	63	1	==	!=	refused	if same==0: return forma_hconflict(s:,text:,c:,why: FORMA_LATER,edit dst:,pos:)
+transactions/revert.lsrk	64	1	param	false	refused	if param: return forma_hset(s:,text:,c:,tag: 24,edit dst:,pos:)
+transactions/revert.lsrk	71	1	c[0]>=4	true	refused	if c[0]>=4: return forma_hconflict(s:,text:,c:,why: FORMA_CANNOT,edit dst:,pos:)
+transactions/revert.lsrk	72	1	==	!=	refused	if c[0]==2: return forma_hdial(s:,text:,c:,edit scratch: tmp,edit dst:,pos:)
+transactions/revert.lsrk	73	1	c[0]==3	true	refused	if c[0]==3: return forma_haxis(s:,text:,c:,edit scratch:,edit dst:,pos:)
+transactions/revert.lsrk	75	1	and	or	refused	if param and c[5]!=0: return forma_hconflict(s:,text:,c:,why: FORMA_RESPELLED,edit dst:,pos:)
+transactions/revert.lsrk	76	1	or	and	refused	if c[1]==0 or c[2]==0:
+transactions/revert.lsrk	76	1	==	!=	refused	if c[1]==0 or c[2]==0:
+transactions/revert.lsrk	76	1	c[1]==0 or c[2]==0	false	refused	if c[1]==0 or c[2]==0:
+transactions/revert.lsrk	78	1	==	!=	refused	if c[3]==0:
+transactions/revert.lsrk	79	1	param	true	refused	"if param: return forma_hconflict(s:,text:,c:,why: b""the param has been removed since"",edit dst:,pos:)"
+transactions/revert.lsrk	83	1	text.read_u32_le(0)!=FORMA_SHORT	true	refused	if text.read_u32_le(0)!=FORMA_SHORT:
+transactions/revert.lsrk	84	1	param	true	refused	if param: return forma_hset(s:,text:,c:,tag: 23,edit dst:,pos:)
+transactions/revert.lsrk	86	1	param	false	refused	if param: return forma_hset(s:,text:,c:,tag: 24,edit dst:,pos:)
+transactions/session.lsrk	3	1	rebuild	false	refused	"if rebuild: return forma_add(edit dst:,pos: 0,s: b""rebuild"")"
+transactions/session.lsrk	8	1	or	and	refused	if prior or profile_a or profile_b or motion or not both: return true
+transactions/session.lsrk	8	1	true	false	refused	if prior or profile_a or profile_b or motion or not both: return true
+transactions/session.lsrk	8	1	or	and	refused	if prior or profile_a or profile_b or motion or not both: return true
+transactions/session.lsrk	9	1	or	and	refused	return not forma_equal(a: kept_a,b: kept_b) or not forma_equal(a: shape_a,b: shape_b)
+transactions/session.lsrk	9	1	not	(removed)	refused	return not forma_equal(a: kept_a,b: kept_b) or not forma_equal(a: shape_a,b: shape_b)
+transactions/session.lsrk	9	1	not	(removed)	refused	return not forma_equal(a: kept_a,b: kept_b) or not forma_equal(a: shape_a,b: shape_b)
+transactions/session.lsrk	25	1	app	true	refused	if app: tag=6
+transactions/session.lsrk	25	1	app	false	refused	if app: tag=6
+transactions/session.lsrk	26	1	undo	false	refused	if undo:
+transactions/session.lsrk	26	1	undo	true	refused	if undo:
+transactions/session.lsrk	28	1	app	false	refused	if app: tag=7
+transactions/session.lsrk	31	1	false	true	refused	var any=false
+transactions/session.lsrk	32	1	<	<=	refused	for j in 0..<n:
+transactions/session.lsrk	34	1	not forma_equal(a: path,b: s.tail(s.read_u32_le(key)+4).take(forma_count(s:,field: key)))	true	refused	if not forma_equal(a: path,b: s.tail(s.read_u32_le(key)+4).take(forma_count(s:,field: key))): continue
+transactions/session.lsrk	34	1	not forma_equal(a: path,b: s.tail(s.read_u32_le(key)+4).take(forma_count(s:,field: key)))	false	refused	if not forma_equal(a: path,b: s.tail(s.read_u32_le(key)+4).take(forma_count(s:,field: key))): continue
+transactions/session.lsrk	34	1	not	(removed)	refused	if not forma_equal(a: path,b: s.tail(s.read_u32_le(key)+4).take(forma_count(s:,field: key))): continue
+transactions/session.lsrk	35	1	true	false	refused	any=true
+transactions/session.lsrk	37	1	not any	true	refused	if not any: return forma_write(edit dst:,pos: 0,v: 0)
+transactions/session.lsrk	37	1	not	(removed)	refused	if not any: return forma_write(edit dst:,pos: 0,v: 0)
+transactions/session.lsrk	45	1	<	<=	refused	for i in 0..<n:
+transactions/session.lsrk	48	1	false	true	refused	var found=false
+transactions/session.lsrk	51	1	forma_equal(a: path,b: s.tail(s.read_u32_le(field)+4).take(forma_count(s:,field: field)))	false	refused	if forma_equal(a: path,b: s.tail(s.read_u32_le(field)+4).take(forma_count(s:,field: field))):
+transactions/session.lsrk	51	1	forma_equal(a: path,b: s.tail(s.read_u32_le(field)+4).take(forma_count(s:,field: field)))	true	refused	if forma_equal(a: path,b: s.tail(s.read_u32_le(field)+4).take(forma_count(s:,field: field))):
+transactions/session.lsrk	52	1	true	false	refused	found=true
+transactions/session.lsrk	54	1	not	(removed)	refused	if not found:
+transactions/session.lsrk	54	1	not found	true	refused	if not found:
+transactions/session.lsrk	54	1	not found	false	refused	if not found:
+transactions/session.lsrk	65	1	not forma_tx_order(s:,spans:,n:,edit order:)	true	refused	if not forma_tx_order(s:,spans:,n:,edit order:): return FORMA_SHORT
+transactions/session.lsrk	65	1	not forma_tx_order(s:,spans:,n:,edit order:)	false	refused	if not forma_tx_order(s:,spans:,n:,edit order:): return FORMA_SHORT
+transactions/session.lsrk	65	1	not	(removed)	refused	if not forma_tx_order(s:,spans:,n:,edit order:): return FORMA_SHORT
+transactions/session.lsrk	67	1	<	<=	refused	for i in 0..<n:
+transactions/session.lsrk	69	1	used==0 or forma_compare_pair(s:,spans:,a: order[used-1],b: index)!=1	false	refused	if used==0 or forma_compare_pair(s:,spans:,a: order[used-1],b: index)!=1:
+transactions/session.lsrk	69	1	or	and	refused	if used==0 or forma_compare_pair(s:,spans:,a: order[used-1],b: index)!=1:
+transactions/session.lsrk	69	1	==	!=	refused	if used==0 or forma_compare_pair(s:,spans:,a: order[used-1],b: index)!=1:
+transactions/session.lsrk	69	1	!=	==	refused	if used==0 or forma_compare_pair(s:,spans:,a: order[used-1],b: index)!=1:
+transactions/session.lsrk	78	1	dst.len<4	false	refused	if dst.len<4: return false
+transactions/session.lsrk	78	1	dst.len<4	true	refused	if dst.len<4: return false
+transactions/session.lsrk	78	1	false	true	refused	if dst.len<4: return false
+transactions/session.lsrk	78	1	<	<=	refused	if dst.len<4: return false
+transactions/shape.lsrk	4	1	s.read_u32_le(field)==0	true	refused	"if s.read_u32_le(field)==0: return forma_add(edit dst:,pos:,s: b""None"")"
+transactions/shape.lsrk	14	1	i!=0	true	refused	"if i!=0: p=forma_add(edit dst:,pos: p,s: b"", "")"
+transactions/shape.lsrk	14	1	!=	==	refused	"if i!=0: p=forma_add(edit dst:,pos: p,s: b"", "")"
+transactions/shape.lsrk	14	1	i!=0	false	refused	"if i!=0: p=forma_add(edit dst:,pos: p,s: b"", "")"
+transactions/shape.lsrk	27	1	<	<=	refused	for i in 0..<icons:
+transactions/shape.lsrk	36	1	<	<=	refused	for i in 0..<axes:
+transactions/shape.lsrk	43	1	!=	==	refused	p=forma_shape_bool(value: s.read_u32_le(row+12)!=0,edit dst:,pos: p)
+transactions/shape.lsrk	59	1	s.read_u32_le(v+8)==0	false	refused	if s.read_u32_le(v+8)==0: return false
+transactions/shape.lsrk	64	1	s.read_u32_le(r+16)==0	true	refused	if s.read_u32_le(r+16)==0: continue
+transactions/shape.lsrk	65	1	s.read_u32_le(r+4)!=0	true	refused	if s.read_u32_le(r+4)!=0:
+transactions/shape.lsrk	65	1	s.read_u32_le(r+4)!=0	false	refused	if s.read_u32_le(r+4)!=0:
+transactions/shape.lsrk	65	1	!=	==	refused	if s.read_u32_le(r+4)!=0:
+transactions/shape.lsrk	66	1	forma_tx_same(a: row,b: s.tail(s.read_u32_le(r)+4).take(forma_count(s:,field: r)))	false	refused	if forma_tx_same(a: row,b: s.tail(s.read_u32_le(r)+4).take(forma_count(s:,field: r))): return true
+transactions/shape.lsrk	67	1	and	or	refused	"else if row.len>=7 and forma_vword(s: row.take(7),word: b""-exact-"") and forma_tx_same(a: row.tail(7),b: s.tail(s.read_u32_le(r)+4).take(forma_count(s:,field: r))): return true"
+transactions/shape.lsrk	77	1	not forma_equal(a: s.tail(s.read_u32_le(first)+4).take(forma_count(s:,field: first)),b: s.tail(s.read_u32_le(next)+4).take(forma_count(s:,field: next)))	false	refused	if not forma_equal(a: s.tail(s.read_u32_le(first)+4).take(forma_count(s:,field: first)),b: s.tail(s.read_u32_le(next)+4).take(forma_count(s:,field: next))): return true
+transactions/shape.lsrk	81	1	and	or	refused	"if s.len>=7 and forma_vword(s: s.take(7),word: b""-exact-""): return 7"
+transactions/shape.lsrk	86	1	forma_tx_member(s:,name:,field: 56)	false	refused	if forma_tx_member(s:,name:,field: 56): return true
+transactions/shape.lsrk	86	1	forma_tx_member(s:,name:,field: 56)	true	refused	if forma_tx_member(s:,name:,field: 56): return true
+transactions/shape.lsrk	87	1	s.read_u32_le(t+8)==0	true	refused	if s.read_u32_le(t+8)==0: return false
+transactions/shape.lsrk	87	1	s.read_u32_le(t+8)==0	false	refused	if s.read_u32_le(t+8)==0: return false
+transactions/shape.lsrk	100	1	false	true	refused	return false
+transactions/shape.lsrk	110	1	and	or	refused	if not all and tag!=7 and tag!=8 and not forma_shape_custom(css: s.tail(s.read_u32_le(v)+4).take(forma_count(s:,field: v))): continue
+transactions/shape.lsrk	110	1	and	or	refused	if not all and tag!=7 and tag!=8 and not forma_shape_custom(css: s.tail(s.read_u32_le(v)+4).take(forma_count(s:,field: v))): continue
+transactions/shape.lsrk	110	1	not all and tag!=7 and tag!=8 and not forma_shape_custom(css: s.tail(s.read_u32_le(v)+4).take(forma_count(s:,field: v)))	true	refused	if not all and tag!=7 and tag!=8 and not forma_shape_custom(css: s.tail(s.read_u32_le(v)+4).take(forma_count(s:,field: v))): continue
+transactions/shape.lsrk	111	1	not first	true	refused	"if not first: p=forma_add(edit dst:,pos: p,s: b"", "")"
+transactions/shape.lsrk	113	1	and	or	refused	if not all and tag==7:
+transactions/shape.lsrk	113	1	==	!=	refused	if not all and tag==7:
+transactions/shape.lsrk	113	1	not all and tag==7	true	refused	if not all and tag==7:
+transactions/shape.lsrk	117	1	==	!=	refused	if z==FORMA_SHORT: return z
+transactions/shape.lsrk	119	1	not	(removed)	SURVIVED	else if not all and tag==8: p=forma_debug(s: s.tail(s.read_u32_le(v+16)+4).take(forma_count(s:,field: v+16)),edit dst:,pos: p)
+transactions/shape.lsrk	119	1	==	!=	refused	else if not all and tag==8: p=forma_debug(s: s.tail(s.read_u32_le(v+16)+4).take(forma_count(s:,field: v+16)),edit dst:,pos: p)
+transactions/shape.lsrk	126	1	!=	==	refused	"if (name.len==0 or not name.eq_at(0,b""~"")) and not forma_session_keeps(s:,name:,role: s.read_u32_le(t+8)!=0,kind: tag): return pos"
+transactions/shape.lsrk	126	1	not	(removed)	refused	"if (name.len==0 or not name.eq_at(0,b""~"")) and not forma_session_keeps(s:,name:,role: s.read_u32_le(t+8)!=0,kind: tag): return pos"
+transactions/shape.lsrk	126	1	and	or	refused	"if (name.len==0 or not name.eq_at(0,b""~"")) and not forma_session_keeps(s:,name:,role: s.read_u32_le(t+8)!=0,kind: tag): return pos"
+transactions/shape.lsrk	142	1	!=	==	refused	"if i!=0: p=forma_add(edit dst:,pos: p,s: b"", "")"
+transactions/shape.lsrk	142	1	i!=0	true	refused	"if i!=0: p=forma_add(edit dst:,pos: p,s: b"", "")"
+transactions/shape.lsrk	147	1	not forma_shape_folded(s:,name:,t:)	true	refused	if not forma_shape_folded(s:,name:,t:): return p
+transactions/shape.lsrk	157	1	<	<=	refused	for i in 0..<n:
+transactions/shape.lsrk	158	1	>=	>	refused	if i>=forma_count(s:,field: 12): break
+transactions/shape.lsrk	162	1	p==FORMA_SHORT	false	SURVIVED	if p==FORMA_SHORT: return p
+transactions/synthetic.lsrk	5	1	<	<=	refused	if s.len<8: return false
+transactions/synthetic.lsrk	5	1	s.len<8	false	refused	if s.len<8: return false
+transactions/synthetic.lsrk	5	1	s.len<8	true	refused	if s.len<8: return false
+transactions/synthetic.lsrk	5	1	false	true	refused	if s.len<8: return false
+transactions/synthetic.lsrk	7	1	<	<=	refused	for i in 0..<end:
+transactions/synthetic.lsrk	8	1	true	false	refused	"if forma_vword(s: s.tail(i).take(8),word: b""color(--""): return true"
+transactions/synthetic.lsrk	9	1	false	true	refused	return false
+transactions/synthetic.lsrk	14	1	s.len==0	false	refused	if s.len==0: return true
+transactions/synthetic.lsrk	14	1	==	!=	refused	if s.len==0: return true
+transactions/synthetic.lsrk	14	1	s.len==0	true	refused	if s.len==0: return true
+transactions/synthetic.lsrk	14	1	true	false	refused	if s.len==0: return true
+transactions/synthetic.lsrk	16	1	<	<=	refused	for i in 0..<n:
+transactions/synthetic.lsrk	18	1	forma_profile_read(s.tail(s.read_u32_le(row+12)+4).take(forma_count(s:,field: row+12)))	false	refused	if forma_profile_read(s.tail(s.read_u32_le(row+12)+4).take(forma_count(s:,field: row+12))): return true
+transactions/synthetic.lsrk	18	1	true	false	refused	if forma_profile_read(s.tail(s.read_u32_le(row+12)+4).take(forma_count(s:,field: row+12))): return true
+transactions/synthetic.lsrk	18	1	forma_profile_read(s.tail(s.read_u32_le(row+12)+4).take(forma_count(s:,field: row+12)))	true	refused	if forma_profile_read(s.tail(s.read_u32_le(row+12)+4).take(forma_count(s:,field: row+12))): return true
+transactions/synthetic.lsrk	22	1	true	false	refused	if forma_profile_read(s.tail(s.read_u32_le(w)+4).take(forma_count(s:,field: w))): return true
+transactions/synthetic.lsrk	22	1	forma_profile_read(s.tail(s.read_u32_le(w)+4).take(forma_count(s:,field: w)))	false	refused	if forma_profile_read(s.tail(s.read_u32_le(w)+4).take(forma_count(s:,field: w))): return true
+transactions/synthetic.lsrk	22	1	forma_profile_read(s.tail(s.read_u32_le(w)+4).take(forma_count(s:,field: w)))	true	refused	if forma_profile_read(s.tail(s.read_u32_le(w)+4).take(forma_count(s:,field: w))): return true
+transactions/synthetic.lsrk	23	1	false	true	refused	return false
+transactions/synthetic.lsrk	31	1	<	<=	refused	if keep.len<n: return FORMA_SHORT
+transactions/synthetic.lsrk	31	1	keep.len<n	true	refused	if keep.len<n: return FORMA_SHORT
+transactions/synthetic.lsrk	31	1	keep.len<n	false	refused	if keep.len<n: return FORMA_SHORT
+transactions/synthetic.lsrk	32	1	initial	false	refused	if initial:
+transactions/synthetic.lsrk	32	1	initial	true	refused	if initial:
+transactions/synthetic.lsrk	33	1	<	<=	refused	for i in 0..<n:
+transactions/synthetic.lsrk	37	1	==	!=	refused	if errors==0: return forma_write(edit dst:,pos: 0,v: 0)
+transactions/synthetic.lsrk	37	1	errors==0	true	refused	if errors==0: return forma_write(edit dst:,pos: 0,v: 0)
+transactions/synthetic.lsrk	37	1	errors==0	false	refused	if errors==0: return forma_write(edit dst:,pos: 0,v: 0)
+transactions/synthetic.lsrk	38	1	<	<=	refused	for j in 0..<errors:
+transactions/synthetic.lsrk	40	1	line<FORMA_SYNTHETIC or line-FORMA_SYNTHETIC>=n	false	refused	if line<FORMA_SYNTHETIC or line-FORMA_SYNTHETIC>=n: return forma_write(edit dst:,pos: 0,v: 0)
+transactions/synthetic.lsrk	40	1	or	and	refused	if line<FORMA_SYNTHETIC or line-FORMA_SYNTHETIC>=n: return forma_write(edit dst:,pos: 0,v: 0)
+transactions/synthetic.lsrk	40	1	<	<=	refused	if line<FORMA_SYNTHETIC or line-FORMA_SYNTHETIC>=n: return forma_write(edit dst:,pos: 0,v: 0)
+transactions/synthetic.lsrk	40	1	>=	>	refused	if line<FORMA_SYNTHETIC or line-FORMA_SYNTHETIC>=n: return forma_write(edit dst:,pos: 0,v: 0)
+transactions/synthetic.lsrk	43	1	s.read_u32_le(expr+4)!=0	false	refused	if s.read_u32_le(expr+4)!=0: return forma_write(edit dst:,pos: 0,v: 0)
+transactions/synthetic.lsrk	43	1	s.read_u32_le(expr+4)!=0	true	refused	if s.read_u32_le(expr+4)!=0: return forma_write(edit dst:,pos: 0,v: 0)
+transactions/synthetic.lsrk	43	1	!=	==	refused	if s.read_u32_le(expr+4)!=0: return forma_write(edit dst:,pos: 0,v: 0)
+transactions/synthetic.lsrk	46	1	<	<=	refused	for i in 0..<n:
+transactions/synthetic.lsrk	47	1	==	!=	refused	if keep[i]==0: continue
+transactions/synthetic.lsrk	47	1	keep[i]==0	true	refused	if keep[i]==0: continue
+transactions/synthetic.lsrk	47	1	keep[i]==0	false	refused	if keep[i]==0: continue
+transactions/union.lsrk	10	1	<	<=	refused	for j in 0..<rows0:
+transactions/union.lsrk	14	1	==	!=	refused	if id==0:
+transactions/union.lsrk	14	1	id==0	true	refused	if id==0:
+transactions/union.lsrk	16	1	<	<=	refused	for k in 0..<5:
+transactions/union.lsrk	19	1	work[id+version]==0	true	refused	if work[id+version]==0: work[id+version]=row
+transactions/union.lsrk	26	1	>	>=	refused	while j>start:
+transactions/union.lsrk	30	1	!=	==	refused	if old!=0 and work[j+2]!=0: next=old
+transactions/union.lsrk	30	1	!=	==	refused	if old!=0 and work[j+2]!=0: next=old
+transactions/union.lsrk	30	1	old!=0 and work[j+2]!=0	false	refused	if old!=0 and work[j+2]!=0: next=old
+transactions/union.lsrk	30	1	old!=0 and work[j+2]!=0	true	refused	if old!=0 and work[j+2]!=0: next=old
+transactions/union.lsrk	36	1	p<end	false	refused	while p<end:
+transactions/union.lsrk	38	1	==	!=	refused	if row==0: row=work[p+1]
+transactions/union.lsrk	38	1	row==0	true	refused	if row==0: row=work[p+1]
+transactions/union.lsrk	39	1	row==0	false	refused	if row==0: row=work[p+2]
+transactions/union.lsrk	39	1	==	!=	refused	if row==0: row=work[p+2]
+transactions/union.lsrk	39	1	row==0	true	refused	if row==0: row=work[p+2]
+transactions/union.lsrk	42	1	and	or	refused	while j>0 and name[j-1]!=35:
+transactions/union.lsrk	42	1	>	>=	refused	while j>0 and name[j-1]!=35:
+transactions/union.lsrk	42	1	j>0 and name[j-1]!=35	false	refused	while j>0 and name[j-1]!=35:
+transactions/union.lsrk	42	1	!=	==	refused	while j>0 and name[j-1]!=35:
+transactions/union.lsrk	44	1	!=	==	refused	if j!=0:
+transactions/union.lsrk	44	1	j!=0	true	refused	if j!=0:
+transactions/union.lsrk	46	1	other!=0	false	refused	if other!=0:
+transactions/union.lsrk	46	1	other!=0	true	refused	if other!=0:
+transactions/union.lsrk	54	1	<	<=	refused	for i in 0..<count:
+transactions/union.lsrk	58	1	revert	false	refused	if revert:
+transactions/union.lsrk	58	1	revert	true	SURVIVED	if revert:
+transactions/union.lsrk	60	1	field==12	true	SURVIVED	if field==12:
+transactions/union.lsrk	60	1	field==12	false	refused	if field==12:
+transactions/union.lsrk	62	1	==	!=	refused	if field==20:
+transactions/union.lsrk	70	1	<	<=	refused	for i in 0..<rows1:
+transactions/union.lsrk	73	1	field%48==4	true	refused	if field%48==4: size=forma_count(s:,field: row+16)
+transactions/union.lsrk	74	1	field%48==12 or field%48==20	true	refused	else if field%48==12 or field%48==20:
+transactions/union.lsrk	74	1	or	and	refused	else if field%48==12 or field%48==20:
+transactions/union.lsrk	76	1	<	<=	refused	for j in 0..<rows2:
+transactions/union.lsrk	79	1	size<n	false	refused	if size<n: size=n
+transactions/union.lsrk	79	1	<	<=	SURVIVED	if size<n: size=n
+transactions/union.lsrk	80	1	words<size	false	refused	if words<size: words=size
+transactions/union.lsrk	80	1	words<size	true	refused	if words<size: words=size
+transactions/union.lsrk	80	1	<	<=	SURVIVED	if words<size: words=size
+transactions/versions.lsrk	6	1	mode==3	false	refused	if mode==3: return 4
+transactions/versions.lsrk	10	1	==	!=	refused	if mode==6: return 16
+transactions/versions.lsrk	14	1	>	>=	refused	return count>table.len/3
+transactions/versions.lsrk	20	1	forma_hindex_short(table:,count:)	true	refused	if forma_hindex_short(table:,count:): return FORMA_SHORT
+transactions/versions.lsrk	21	1	<	<=	refused	for i in 0..<count:
+transactions/versions.lsrk	23	1	<	<=	refused	for j in 0..<n:
+transactions/versions.lsrk	26	1	!=	==	refused	if table[slot+2]!=0: return row
+transactions/versions.lsrk	26	1	table[slot+2]!=0	false	refused	if table[slot+2]!=0: return row
+transactions/versions.lsrk	34	1	==	!=	refused	if a==b: return true
+transactions/versions.lsrk	36	1	n!=forma_count(s:,field: b)	false	refused	if n!=forma_count(s:,field: b): return false
+transactions/versions.lsrk	36	1	!=	==	refused	if n!=forma_count(s:,field: b): return false
+transactions/versions.lsrk	37	1	!=	==	refused	if forma_hindex(s:,field: a,edit table: work)!=0: return false
+transactions/versions.lsrk	42	1	false	true	refused	if x==0 or not forma_equal(a: s.tail(s.read_u32_le(x+4)+4).take(forma_count(s:,field: x+4)),b: s.tail(s.read_u32_le(pair+4)+4).take(forma_count(s:,field: pair+4))): return false
+transactions/versions.lsrk	47	1	<	<=	refused	for j in 0..<limit:
+transactions/versions.lsrk	49	1	forma_hconds(s:,a: w+20,b: conds,edit work:)	true	refused	if forma_hconds(s:,a: w+20,b: conds,edit work:): return w
+transactions/versions.lsrk	53	1	token==0	false	refused	if token==0: return 0
+transactions/versions.lsrk	64	1	==	!=	refused	if pass==0:
+transactions/versions.lsrk	64	1	pass==0	false	refused	if pass==0:
+transactions/versions.lsrk	64	1	pass==0	true	refused	if pass==0:
+transactions/versions.lsrk	66	1	repeated==FORMA_SHORT	true	refused	if repeated==FORMA_SHORT: return repeated
+transactions/versions.lsrk	66	1	==	!=	refused	if repeated==FORMA_SHORT: return repeated
+transactions/versions.lsrk	68	1	forma_hwhen(s:,token:,conds: w+20,limit: j,edit work:)!=0	false	refused	else if forma_hwhen(s:,token:,conds: w+20,limit: j,edit work:)!=0: return token
+transactions/versions.lsrk	73	1	base==0	true	refused	"if base==0: p=forma_add(edit dst:,pos: p,s: b""the version before "")"
+transactions/versions.lsrk	74	1	base==48	false	refused	"else if base==48: p=forma_add(edit dst:,pos: p,s: b""the version after "")"
+transactions/versions.lsrk	76	1	kind==5	false	refused	if kind==5:
+transactions/versions.lsrk	76	1	kind==5	true	refused	if kind==5:
+transactions/versions.lsrk	80	1	kind>5	false	refused	"if kind>5: p=forma_add(edit dst:,pos: p,s: b""gives the "")"
+transactions/versions.lsrk	82	1	kind==0	true	refused	"if kind==0: p=forma_add(edit dst:,pos: p,s: b""axis"")"
+transactions/versions.lsrk	82	1	==	!=	refused	"if kind==0: p=forma_add(edit dst:,pos: p,s: b""axis"")"
+transactions/versions.lsrk	84	1	or	and	refused	"else if kind==2 or kind==6: p=forma_add(edit dst:,pos: p,s: b""token"")"
+transactions/versions.lsrk	84	1	==	!=	refused	"else if kind==2 or kind==6: p=forma_add(edit dst:,pos: p,s: b""token"")"
+transactions/versions.lsrk	84	1	kind==2 or kind==6	true	refused	"else if kind==2 or kind==6: p=forma_add(edit dst:,pos: p,s: b""token"")"
+transactions/versions.lsrk	89	1	kind>5	true	refused	"if kind>5: return forma_add(edit dst:,pos: p,s: b""` one `when` twice"")"
+transactions/versions.lsrk	95	1	<	<=	refused	for i in 0..<5:
+transactions/versions.lsrk	97	1	==	!=	refused	if row==FORMA_SHORT: return row
+transactions/versions.lsrk	98	1	row!=0	true	refused	if row!=0: return forma_hambiguous(s:,base:,row:,kind: i,edit dst:)
+transactions/versions.lsrk	100	1	<	<=	refused	for i in 0..<2:
+transactions/versions.lsrk	102	1	row==FORMA_SHORT	true	refused	if row==FORMA_SHORT: return row
+transactions/versions.lsrk	105	1	==	!=	refused	if pass==1: kind=6+i
+transactions/versions.lsrk	105	1	pass==1	false	refused	if pass==1: kind=6+i

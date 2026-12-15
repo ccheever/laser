@@ -1,0 +1,3 @@
+file	line	was	became	reason
+io.lsrk	24	false	true	base_padded is given a 20 byte array and width zero. Every u64 decimal fits.
+map.lsrk	187	true	false	No classified symbol can have the reserved unowned group name. Its insertion always creates a new row.

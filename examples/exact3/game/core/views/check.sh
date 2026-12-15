@@ -6,7 +6,10 @@ mkdir -p "$LASER_CACHE_DIR" "$CARGO_TARGET_DIR"
 export CARGO_TARGET_DIR="$(realpath "$CARGO_TARGET_DIR")" LASER_CACHE_DIR="$(realpath "$LASER_CACHE_DIR")"
 export TMPDIR="$(mktemp -d "$CARGO_TARGET_DIR/views.XXXXXXXX")" PYTHONDONTWRITEBYTECODE=1
 echo "$TMPDIR"
-if [[ ${1:-check} != build ]]; then export RUST_TREE="$(realpath "${RUST_TREE:?}")"; fi
+if [[ ${1:-check} != build ]]; then
+    export RUST_TREE="$(realpath "${RUST_TREE:?}")"
+    source "$VIEWS/oracle/bun.sh"
+fi
 cd "$VIEWS"
 parts=()
 while IFS= read -r part; do parts+=("$part"); done < join

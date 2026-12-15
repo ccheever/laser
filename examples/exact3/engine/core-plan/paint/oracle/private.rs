@@ -22,7 +22,9 @@ fn parser(_: &Plan, _: &BindingsRow, v: &Value) -> Option<Declaration> {
         )),
         "animation" => Declaration::KeyframeAnims(AnimList::new(vec![].into(), true)),
         "typed" => Declaration::Set(StyleValue::Length(123)),
-        "clear" => Declaration::Clear,
+        "clear" | "unset" => Declaration::Clear,
+        "dark" => Declaration::PlaceholderColour([0xff0000ff, 0x000000ff]),
+        "green" => Declaration::PlaceholderColour([0xff0000ff, 0x00ff00ff]),
         _ => return None,
     })
 }
@@ -33,8 +35,74 @@ const UNIT: StyleUnit = StyleUnit {
     paint: Some(&DYNAMIC),
     ..SCALAR_STYLES
 };
+// Keep each guarded expression nonliteral and put it on a regional node.
+// Both sides are enumerated by the production guarded-forms walker.
+fn alternatives(b: &mut PlanBuilder, id: StyleId, left: &str, right: &str) -> BindingsRow {
+    let mut branch = Asm::new();
+    let alt = branch.label();
+    let end = branch.label();
+    branch
+        .bool(true)
+        .jump_if_false(alt)
+        .str(b.str(left))
+        .jump(end)
+        .place(alt)
+        .str(b.str(right))
+        .place(end);
+    BindingsRow {
+        kind: BindingKind::Style,
+        id: id as u16,
+        expr: b.code(branch),
+        written: false,
+    }
+}
+
+fn guarded_tables(links: Links) {
+    let mut b = PlanBuilder::new(0, 0);
+    let margin = alternatives(&mut b, StyleId::MarginLeft, "unset", "clear");
+    let placeholder = alternatives(&mut b, StyleId::PlaceholderColor, "dark", "green");
+    let subject = b.constant(&Value::Bool(true));
+    let arm = b
+        .region(
+            exact_plan::RegionKind::Each,
+            None,
+            None,
+            0,
+            subject,
+            subject,
+            1,
+        )
+        .1[0];
+    b.node(0, None, Some(arm), 0, &[margin, placeholder], &[], None);
+    let p = b.plan();
+    // Without a baked link, admission of a parsed clear depends on
+    // whether the original spelling is a scalar clear keyword.
+    let scalar_only = StyleUnit {
+        baked: None,
+        ..UNIT
+    };
+    let table = baked::prepare(p, links).unwrap();
+    let rows = (BOUND.prepare)(p, parser, None, None).unwrap();
+    for word in ["unset", "clear"] {
+        let admitted = baked::region_value(
+            p,
+            &margin,
+            P::MARGIN_LEFT,
+            &Value::str(word),
+            Some(&scalar_only),
+        );
+        let stored = table.clears(P::MARGIN_LEFT, false, Literal::Str(word));
+        println!("guarded {word} {admitted:?} {stored}");
+    }
+    for word in ["dark", "green", "missing"] {
+        let id = rows.regional_choice(p, 0, placeholder.id, Literal::Str(word));
+        println!("placeholder {word} {id:?}");
+    }
+}
+
 pub fn observe(mut links: Links) {
     links.styles = Some(&UNIT);
+    guarded_tables(links);
     let mut b = PlanBuilder::new(0, 0);
     let mut a = Asm::new();
     a.load_item(0);
@@ -49,21 +117,7 @@ pub fn observe(mut links: Links) {
         expr: b.constant(&Value::str("red")),
         ..open
     };
-    let mut branch = Asm::new();
-    let alt = branch.label();
-    let end = branch.label();
-    branch
-        .bool(true)
-        .jump_if_false(alt)
-        .str(b.str("red"))
-        .jump(end)
-        .place(alt)
-        .str(b.str("palette"))
-        .place(end);
-    let guarded = BindingsRow {
-        expr: b.code(branch),
-        ..open
-    };
+    let guarded = alternatives(&mut b, StyleId::BackgroundColor, "red", "palette");
     let ty = BindingsRow {
         id: StyleId::MarginLeft as u16,
         ..open

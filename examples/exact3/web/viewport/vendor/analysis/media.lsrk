@@ -1,0 +1,166 @@
+fn pa_order(op: u32, less, equal, greater: bool) -> bool:
+	if op==23: return less
+	if op==24: return less or equal
+	if op==25: return greater
+	if op==26: return greater or equal
+	if op==21: return equal
+	return not equal
+
+fn pa_holds(v, row: Slice[u8]) -> bool:
+	let op=as_u32(row[1])
+	if v.len==0 or v[0]!=row[2]: return op==22
+	if v[0]==0:
+		let a=f64_from_bits(v.read_u64_le(1))
+		let b=f64_from_bits(row.read_u64_le(7))
+		if a!=a or b!=b: return op==22
+		return pa_order(op:, less: a<b, equal: a==b, greater: a>b)
+	if v[0]==1:
+		return pa_order(op:, less: v[1]<row[7], equal: v[1]==row[7], greater: v[1]>row[7])
+	let cmp=base_compare(a: v.tail(5), b: row.tail(7).take(row.read_u32_le(3)))
+	return pa_order(op:, less: cmp<0, equal: cmp==0, greater: cmp>0)
+
+fn pa_feature(id: u32, text: Slice[u8]) -> bool:
+	if id==11: return pa_find(s: PA_CONTRAST, key: text)!=PA_FULL
+	if id==15: return pa_find(s: PA_DISPLAY, key: text)!=PA_FULL
+	if id==19: return pa_find(s: PA_POINTER, key: text)!=PA_FULL
+	if id==20: return pa_find(s: PA_HOVER, key: text)!=PA_FULL
+	return false
+
+fn pa_query(row: Slice[u8], edit d: Slice[u8], pos: u32) -> u32:
+	let id=as_u32(row[0])
+	let op=as_u32(row[1])
+	let k=row[2]
+	let text=row.tail(7).take(row.read_u32_le(3))
+	var p=pos
+	var negate=op==22
+	if id<2 and k==0:
+		if negate: p=pa_add(edit d:, p:, s: b"not all and ")
+		if id==0:
+			p=pa_add(edit d:, p:, s: b"(width ")
+		else:
+			p=pa_add(edit d:, p:, s: b"(height ")
+		let ops=b"=|=|<|<=|>|>="
+		let sign=pa_cut(s: ops, id: op-21, sep: 124)
+		p=pa_add(edit d:, p:, s: ops.tail(sign.offset).take(sign.len))
+		p=pa_byte(edit d:, p:, v: 32)
+		p=pa_float(edit d:, p:, v: f64_from_bits(text.read_u64_le(0)))
+		return pa_add(edit d:, p:, s: b"px)")
+	if op!=21 and op!=22: return 0
+	if (id==9 or id==10) and k==1:
+		if negate==(text[0]!=0): p=pa_add(edit d:, p:, s: b"not all and ")
+		if id==9: return pa_add(edit d:, p:, s: b"(prefers-reduced-motion: reduce)")
+		return pa_add(edit d:, p:, s: b"(prefers-reduced-transparency: reduce)")
+	if k!=2: return 0
+	if id==12:
+		if pa_eq(a: text, b: b"light"):
+			negate=not negate
+		else:
+			if not pa_eq(a: text, b: b"dark"): return 0
+		if negate: p=pa_add(edit d:, p:, s: b"not all and ")
+		return pa_add(edit d:, p:, s: b"(prefers-color-scheme: dark)")
+	if not pa_feature(id:, text:): return 0
+	if negate: p=pa_add(edit d:, p:, s: b"not all and ")
+	if id==11: p=pa_add(edit d:, p:, s: b"(prefers-contrast: ")
+	if id==15: p=pa_add(edit d:, p:, s: b"(display-mode: ")
+	if id==19: p=pa_add(edit d:, p:, s: b"(pointer: ")
+	if id==20: p=pa_add(edit d:, p:, s: b"(hover: ")
+	p=pa_add(edit d:, p:, s: text)
+	return pa_byte(edit d:, p:, v: 41)
+
+// Only CSS vocabulary, finite dimensions and optional scale can be
+// returned by Viewport::field. No user-provided strings enter this Debug.
+fn pa_debug(v: Slice[u8], edit d: Slice[u8], pos: u32) -> u32:
+	if v.len==0: return pa_add(edit d:, p: pos, s: b"Unit")
+	if v[0]==4: return pa_add(edit d:, p: pos, s: b"Option(None)")
+	if v[0]==1:
+		if v[1]==0: return pa_add(edit d:, p: pos, s: b"Bool(false)")
+		return pa_add(edit d:, p: pos, s: b"Bool(true)")
+	if v[0]==2:
+		var p=pa_add(edit d:, p: pos, s: b"Str(\"")
+		p=pa_add(edit d:, p:, s: v.tail(5))
+		return pa_add(edit d:, p:, s: b"\")")
+	var p=pos
+	var i: u32=1
+	if v[0]==5:
+		p=pa_add(edit d:, p:, s: b"Option(Some(")
+		i=2
+	p=pa_add(edit d:, p:, s: b"Number(")
+	if p==PA_FULL: return p
+	let printed=num_format(edit dst: d.tail_mut(p), bits: v.read_u64_le(i), mode: 4, frac: 0)
+	if printed.status!=0: return PA_FULL
+	p+=printed.end
+	if v[0]==5: p=pa_add(edit d:, p:, s: b"))")
+	return pa_byte(edit d:, p:, v: 41)
+
+fn pa_key(s, view: Slice[u8], edit d: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var p: u32=0
+	var i: u32=24
+	var buf: FixedArray[u8, 64]=fixed_new()
+	for id in 0..<24:
+		if s[id]==0: continue
+		let name=pa_cut(s: PA_VIEWPORT_FIELDS, id:, sep: 124)
+		p=pa_add(edit d:, p:, s: PA_VIEWPORT_FIELDS.tail(name.offset).take(name.len))
+		p=pa_byte(edit d:, p:, v: 61)
+		let n=pa_field(s: view, id:, edit d: buf.as_mut_slice())
+		let v=buf.as_slice().take(n)
+		if s[id]==2:
+			p=pa_debug(v:, edit d:, pos: p)
+		else:
+			while i<s.len and as_u32(s[i])==id:
+				let hit=pa_holds(v:, row: s.tail(i))
+				p=pa_byte(edit d:, p:, v: 48+pa_flag(hit))
+				i+=7+s.read_u32_le(i+3)
+		p=pa_byte(edit d:, p:, v: 59)
+	return p
+
+fn pa_media(s: Slice[u8], id: u32, all, query: bool, edit d: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if d.len==0: return PA_FULL
+	d[0]=0
+	for j in 0..<24:
+		if not all and j!=id: continue
+		if query and j==22: continue
+		if s[j]==2: return 1
+	var p: u32=1
+	var i: u32=24
+	while i<s.len:
+		let fact=as_u32(s[i])
+		let len=7+s.read_u32_le(i+3)
+		let row=s.tail(i).take(len)
+		i+=len
+		if not all and fact!=id: continue
+		if query and fact==22: continue
+		p=pa_add(edit d:, p:, s: row)
+		if query:
+			let q=pa_word(edit d:, p:, v: 0)
+			let end=pa_query(row:, edit d:, pos: q)
+			if end==0: return 1
+			if end==PA_FULL: return end
+			let saved=pa_word(edit d:, p:, v: end-q)
+			p=end
+	d[0]=1
+	return p
+
+@export_abi
+pub fn pa_project(op: u32, s: Slice[u8], edit d: Slice[u8], edit w: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if op==6:
+		var buf: FixedArray[u8, 64]=fixed_new()
+		let n=pa_field(s:, id: as_u32(s[46]), edit d: buf.as_mut_slice())
+		return pa_byte(edit d:, p: 0, v: pa_flag(pa_holds(v: buf.as_slice().take(n), row: s.tail(46))))
+	let n=s.read_u32_le(0)
+	if n==0:
+		if op==1 and pa_find(s: PA_VIEWPORT_FIELDS, key: s.tail(4))!=PA_FULL: return PA_RANGE
+		if op==2: return 0
+		return pa_byte(edit d:, p: 0, v: pa_flag(op>=3))
+	let reads=s.tail(4).take(n)
+	let arg=s.tail(n+4)
+	if op==0:
+		for i in 0..<24:
+			if reads[i]!=0: return pa_byte(edit d:, p: 0, v: 1)
+		return pa_byte(edit d:, p: 0, v: 0)
+	if op==2: return pa_key(s: reads, view: arg, edit d:)
+	let id=pa_find(s: PA_VIEWPORT_FIELDS, key: arg)
+	if op==1: return pa_byte(edit d:, p: 0, v: pa_flag(id<24 and reads[id]!=0))
+	return pa_media(s: reads, id:, all: op==5, query: op!=3, edit d:)

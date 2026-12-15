@@ -1,0 +1,39 @@
+# Web derive study
+
+## Runtime selection
+
+The K writer owns the four cache configurations. It borrows a caller
+buffer and returns a length or refusal. All four exact-size writes and
+one-byte-short retries, plus bad flags, passed on the three arms.
+Both scope and journal mutations failed. The initial Rust harness takes
+the private functions verbatim from derive.rs and events.rs, with the
+original JS. This leaves linkage to the full crate to the integrated run.
+
+[Raw samples](baseline.csv) follow the README protocol. Nine paired
+samples ranged from 420 to 846 ms in Rust and 26 to 167 ms via K.
+The host allocates 512 bytes per K result, converts it to an owned
+String, and validates UTF-8. The largest result fits that allocation.
+K itself uses no heap for emission. Rust allocates an owned string
+and intermediate replacements. The comparison includes their cost.
+Shared-machine noise, the different allocation strategies and the
+absence of integrated measurements preclude a speed claim.
+
+The import of WebSpan from the frozen declaration file avoids copying
+the type. Explicit labels make byte writer chains long, but keeping
+negative results through each append gives one publication point.
+
+## Leaf updates
+
+All 127 leaf cases match the original writers in an isolated plan
+fixture. They include every combination of the six flags, exact output
+bytes and the exact error for each missing or duplicate work and DOM
+hook. The K test repeats each successful write with one byte too little.
+The three-arm run with runtime tests took 570 seconds on the shared host.
+The 4 KiB helper scratch holds only a fixed template with finite edits.
+Neither the supplied code nor its resource indices need to fit there.
+Shared base text snapshot 006 provides UTF-8 validation. The constant
+hooks in bindings and shapes are local until those groups land.
+
+Node and arm triples replace parent references. The caller supplies facts
+from projection, active and bindings. K walks ancestry and removes slots
+on any incompatible use. These functions have build evidence only.

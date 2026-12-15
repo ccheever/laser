@@ -1,0 +1,17 @@
+// CallCheck follows Rust declaration order. The extra tag rejects wire
+// values outside the plan roster before interpreting them as a function.
+@export_abi
+pub fn web_call_check(f: u8) -> u32:
+	if f>62: return 4
+	if plan_bytecode_stdlib_checks_string_extent(f): return 3
+	if plan_bytecode_stdlib_list_stepped(f):
+		if f==36 or f==22 or f==40: return 2
+		return 1
+	if f==55 or f==49 or f==30 or f==50: return 1
+	if f==26 or f==27 or f==31 or f==59 or f==32: return 1
+	if f==42 or f==43 or f==44: return 1
+	return 0
+
+@export_abi
+pub fn web_call_can_refuse(f: u8) -> bool:
+	return web_call_check(f)!=0

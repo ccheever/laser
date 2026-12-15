@@ -50,7 +50,7 @@ pub fn expand(style: &str, attr: &Attr) -> Result<(StyleId, Expr, Ty), LowerErro
     }
 }
 
-pub fn publish(style: &str, replaced: bool, span: Span) -> Result<(), LowerError> {
-    assert_eq!(request(style, "", 6 + u32::from(replaced), span)?, (4, 0));
+pub fn publish(style: &str, phase: u32, span: Span) -> Result<(), LowerError> {
+    assert_eq!(request(style, "", phase, span)?, (4, 0));
     Ok(())
 }

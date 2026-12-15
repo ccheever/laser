@@ -21,9 +21,9 @@ fn cs_debug_char(cp: u32, at: u32, edit dst: Slice[u8]) -> u32:
   if cp==34: return cs_bytes(edit dst:, pos: at, src: b"\x5c\x22")
   if cp==92: return cs_bytes(edit dst:, pos: at, src: b"\x5c\x5c")
   if not cs_debug_unicode(cp):
-    let end=base_emit(edit dst:, at:, x: cp)
-    if end==at: return CS_NONE
-    return end
+    let end=base_encode_scalar(x: cp, at:, edit dst:)
+    if end<0: return CS_NONE
+    return as_u32(end)
   var pos=cs_bytes(edit dst:, pos: at, src: b"\x5cu{")
   let digits=b"0123456789abcdef"
   var divisor: u32=1
