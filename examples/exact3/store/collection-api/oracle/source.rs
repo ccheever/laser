@@ -71,16 +71,16 @@ pub fn numeric(seed: &mut u64) {
         let n = rng(seed);
         let fraction = rng(seed);
         let exponent = (rng(seed) % 850) as i32 - 450;
-        let sign = ["", "-", "+", "00", "--", " ", "\r\n", "\0"][(n%8) as usize];
-        let part = ["", ".", "..", ".0", "e-", "E+", ".\n", "０"][(fraction%8) as usize];
+        let sign = ["", "-", "+", "00", "--", " ", "\r\n", "\0"][(n % 8) as usize];
+        let part = ["", ".", "..", ".0", "e-", "E+", ".\n", "０"][(fraction % 8) as usize];
         let raw = match i % 8 {
             0 => format!("{sign}{n}{part}{fraction}"),
             1 => format!("-{n}.{fraction:010}E{exponent:+}"),
-            2 => format!("{}e{}", *seed, exponent%30),
+            2 => format!("{}e{}", *seed, exponent % 30),
             3 => format!("{sign}0.{fraction}e{exponent}"),
-            4 => format!("{}{}", *seed, "0".repeat((n%78) as usize)),
+            4 => format!("{}{}", *seed, "0".repeat((n % 78) as usize)),
             5 => format!("{}{}{}", n, part, exponent),
-            6 => format!("{}e-{}", *seed, n%24),
+            6 => format!("{}e-{}", *seed, n % 24),
             _ => format!("-{}{}", n, fraction),
         };
         run(&raw);
