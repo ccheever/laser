@@ -1,6 +1,6 @@
 # scene experiment
 
-The initial differential uses unmodified release Rust, fixed fixture values and an LCG seeded in oracle/vectors.rs. Each test reads a length-delimited or fixed-width byte stream. A mutation counts only when a parity test fails. The host supplied a compatible SDK for this run. The build uses the system archiver with rcs.
+The initial differential uses unmodified release Rust, fixed fixture values and an LCG seeded in oracle/vectors.rs. Each test reads a length-delimited or fixed-width byte stream. A targeted mutation counts only when a parity test fails. The host supplied a compatible SDK for this run. The build uses the system archiver with rcs.
 
 ## Measurement rule
 
@@ -116,7 +116,7 @@ The default kmutate sample across 10 top-level K files produced
 runtime trap or CPU guard. The targeted edits below require an explicit
 failing replay group. Each sweep first checks the unmodified copy.
 The raw results are in `oracle/kmutate-*.tsv`, including header-only
-files where no edit was available. [Survivors](mutation-survivors.tsv)
+files where no edit was available. [The survivor table](mutation-survivors.tsv)
 records the reason for each unchanged result.
 
 ## Recorded run
