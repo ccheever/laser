@@ -132,3 +132,11 @@ impl EntryIndex {
     }
 }
 """)
+
+# Compare decoded records, with every f32 serialized by its bit pattern.
+oracle=Path(__file__).parent
+wire=(oracle/"wire.rs").read_text()
+doc=(oracle/"exgl.rs").read_text()
+Path("pack.rs").write_text(doc[doc.index("fn document("):doc.index("fn decode_raw(")]+
+                          wire[wire.index("fn layers("):wire.index("fn encode_bytes(")]+
+                          wire[wire.index("fn easing("):wire.index("type Pair=")])
