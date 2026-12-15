@@ -1,0 +1,57 @@
+// Fixed trace layout: position, error, x, y, value, length. The two
+// opaque tags carry a Rust error payload without inspecting its variant.
+@export_abi
+pub fn plan_bridge_read(data: Slice[u8], pos, op: u32, n, each: u64, sticky, failed: bool, edit trace: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if trace.len<6 or pos>data.len: return false
+	var r=plan_reader_new()
+	r.pos=pos
+	if sticky: r=plan_sticky_new(r)
+	if failed: r.error=plan_error(tag: 100, x: 0, y: 0)
+	var value: u64=0
+	var len: u32=0
+	if op==0: value=as_u64(plan_reader_position(r))
+	if op==1: value=as_u64(plan_reader_remaining(r:, data:))
+	if op==2:
+		var count=PLAN_NONE
+		if n<as_u64(PLAN_NONE): count=as_u32(n)
+		value=as_u64(plan_reader_reserve(r:, data:, n: count, each:))
+	if op==3 and plan_reader_is_empty(r:, data:): value=1
+	if op==4:
+		let b=plan_reader_bytes(edit r:, data:, n:)
+		value=as_u64(b.offset)
+		len=b.len
+	if op==5: value=as_u64(plan_reader_count(edit r:, data:))
+	if op==6: value=as_u64(plan_reader_peek(r:, data:))
+	if op==7: value=as_u64(plan_reader_u8(edit r:, data:))
+	if op==8: value=as_u64(plan_reader_u16(edit r:, data:))
+	if op==9: value=as_u64(plan_reader_u32(edit r:, data:))
+	if op==10: value=as_u64(as_u32(plan_reader_i32(edit r:, data:)))
+	if op==11: value=plan_reader_u64(edit r:, data:)
+	if op==12: value=plan_reader_f64(edit r:, data:)
+	if op==13:
+		let b=plan_reader_str(edit r:, data:)
+		value=as_u64(b.offset)
+		len=b.len
+	if op==14 and plan_sticky_failed(r): value=1
+	if op==15:
+		value=plan_sticky_fail(edit r:, error: plan_error(tag: 101, x: 0, y: 0), placeholder: 0)
+	if op==16: r=plan_sticky_finish(r)
+	let error=r.error
+	trace[0]=as_u64(r.pos)
+	trace[1]=as_u64(error.tag)
+	trace[2]=error.x
+	trace[3]=error.y
+	trace[4]=value
+	trace[5]=as_u64(len)
+	return true
+
+@export_abi
+pub fn plan_bridge_string(data: Slice[u8], pos: u32, edit result: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var r=plan_reader_new()
+	r.pos=pos
+	var dst: Arena[u8]=arena_new(0)
+	let text=plan_reader_string(edit r:, data:, edit dst:)
+	if plan_sticky_failed(r) or text.len!=result.len: return false
+	return plan_writer_into_vec(edit dst:, edit result:)

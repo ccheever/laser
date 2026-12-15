@@ -35,3 +35,74 @@ record srRecord:
 	end: u32
 	padding: bool
 
+record srSelection:
+	head: u32
+	prior: u32
+	root: u32
+	under: u32
+record srFrame:
+	tag: u32
+	session: u64
+	origin: u64
+	offset: u64
+	data: u32
+	n: u32
+	next: u32
+	used: u32
+
+record srPlace:
+	base: u32
+	end: u32
+	owner: u32
+	at: u32
+	origin: u32
+	fresh: bool
+	session: u64
+
+record srSegment:
+	log: u32
+	frame: u32
+	start: u32
+	size: u32
+
+record srGroup:
+	whole: bool
+	next: u32
+	session: u64
+
+record srResource:
+	id: u32
+	identity: u64
+	end: u64
+	referenced: u64
+	base: u32
+	size: u32
+
+record srRange:
+	id: u32
+	offset: u64
+	size: u64
+	kind: u32
+
+record srPart:
+	run: u32
+	first: u32
+	n: u32
+	last: u32
+	m: u32
+	file: u32
+	offset: u64
+	size: u32
+	sum: u32
+	rows: u64
+	deletes: u64
+	values: u64
+	named: u64
+
+record srTask:
+	file: u32
+	offset: u64
+	sum: u32
+	level: u32
+	first: u32
+	check: bool

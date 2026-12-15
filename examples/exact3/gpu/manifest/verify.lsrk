@@ -7,7 +7,7 @@ fn gm_ordered_layouts(s: Slice[u8], p: u32, compute: bool) -> bool:
 		if i>0 and gm_cmp(s:, a: q-32, b: q, n: 32)!=0: return false
 	return true
 
-fn gm_map(s: Slice[u8], e: GMEntry, dx: bool) -> bool:
+fn gm_map(s: Slice[u8], e: gd_ShaderEntryReflection, dx: bool) -> bool:
 	facets no_gc, fuel
 	let n=s.read_u32_le(e.name)
 	if n==0 or e.stage==2 or (dx and e.stage==3): return false

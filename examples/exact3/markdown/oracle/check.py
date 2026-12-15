@@ -16,9 +16,6 @@ def main():
     w=[]
     for idx,row in enumerate(cases()):
         op,a,b,spoken,name,s,arg,kinds,faces,out=row
-        if len(sys.argv)>1 and str(op) not in sys.argv[1:]:continue
-        if "SHORT" in os.environ and (name==b'documents' or len(s)>5000):continue
-        if "NOATOMS" in os.environ and (kinds or faces):continue
         n=8192+128*len(s)+64*(len(arg)+len(kinds)+len(faces))
         if n>len(w):w=(c.c_uint*n)()
         ret=c.c_uint(99)

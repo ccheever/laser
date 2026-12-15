@@ -29,6 +29,9 @@ case "$name" in
     set -- exact-op exact-governs;;
   style)
     pkg=engine/style/api
+    for folder in kernel/tables kernel/style; do
+      if [ ! -e "$folder" ]; then ln -s "$LANE_ROOT/rust/$folder" "$folder"; fi
+    done
     python3 "$src/oracle/adapter/install.py"
     set -- exact-style-api exact-session-host;;
 esac

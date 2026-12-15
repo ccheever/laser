@@ -21,7 +21,12 @@ mutations=[
  ("days+719468","days+719469","vec_fmt-en"),
  ("if bits!=0: d.point=d.point+2","d.point=d.point+2","vec_fmt-en"),
  ("hour+11","hour+10","vec_fmt-de"),
- ("if shown<magnitude+1","if shown<magnitude","vec_fmt-en"),
+ ("magnitude+1-shown","magnitude+2-shown","vec_fmt-en"),
+ ("if level>64:","if level>63:","vec_bounds"),
+ ("if table!=CE_BAD and arg>=","if table!=0 and table!=CE_BAD and arg>=","vec_wire"),
+ ("^0x8000000000000000","^0x0000000000000000","vec_wire"),
+ ("if h[v+1]==0:","if h[v+1]==1:","vec_wire"),
+ ("operand=1\n","operand=0\n","vec_link"),
 ]
 for old,new,test in mutations:
     assert old in src,old

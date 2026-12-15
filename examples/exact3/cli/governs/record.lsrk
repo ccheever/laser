@@ -1,0 +1,428 @@
+fn gv_number(b: Slice[u8], a: u64) -> bool:
+	facets no_gc, fuel
+	let rest=b.tail(as_u32(a))
+	let s=rest.take(dg_len(a:))
+	return s.len!=0 and gv_number_end(s:, i: 0)==s.len
+
+fn gv_slug(b: Slice[u8], a: u64) -> bool:
+	facets no_gc, fuel
+	var gap=true
+	let hi=gv_end(a:)
+	for i in as_u32(a)..<hi:
+		let c=b[i]
+		if c==45 and not gap: gap=true
+		else if gv_digit(x: c) or c>=97 and c<=122: gap=false
+		else: return false
+	return not gap
+
+fn gv_status(b: Slice[u8], a: u64) -> u32:
+	facets no_gc, fuel
+	if gv_eq(b:, a:, x: b"holds"): return 1
+	if gv_eq(b:, a:, x: b"fails"): return 2
+	if gv_eq(b:, a:, x: b"unmeasured"): return 3
+	return 0
+
+fn gv_drop_slashes(b: Slice[u8], a: u64) -> u64:
+	facets no_gc, fuel
+	var i=gv_end(a:)
+	while i>as_u32(a) and b[i-1]==47:
+		i-=1
+	return gv_view(lo: as_u32(a), hi: i)
+
+fn gv_under(b: Slice[u8], a: u64, x: u64) -> bool:
+	facets no_gc, fuel
+	return dg_len(a:)>dg_len(a: x) and gv_prefix(b:, a:, x:) and b[as_u32(a)+dg_len(a: x)]==47
+
+fn gv_pattern(b: Slice[u8], a: u64, path: u64, op: u32) -> bool:
+	facets no_gc, fuel
+	let dir=gv_ends(b:, a:, x: b"/")
+	if op==0: return dir
+	if op==1:
+		if not dir: return gv_same(b:, a:, z: path)
+		return gv_same(b:, a: gv_view(lo: as_u32(a), hi: gv_end(a:)-1), z: path) or gv_prefix(b:, a: path, x: a)
+	let inner=gv_drop_slashes(b:, a:)
+	return not gv_same(b:, a: inner, z: path) and (dg_len(a: path)==0 or gv_under(b:, a: inner, x: path))
+
+fn gv_path_ok(b: Slice[u8], a: u64) -> bool:
+	facets no_gc, fuel
+	var start=as_u32(a)
+	let hi=gv_end(a:)
+	for i in as_u32(a)..<hi:
+		let c=b[i]
+		if c==92 or c==42 or c==63 or c==91 or c==32: return false
+		if c==47 or i+1==hi:
+			var stop=i
+			if c!=47: stop+=1
+			let part=gv_view(lo: start, hi: stop)
+			if start==stop or gv_eq(b:, a: part, x: b".") or gv_eq(b:, a: part, x: b".."): return false
+			start=i+1
+	return dg_len(a:)>0
+
+fn gv_locate(b: Slice[u8], text: u64, lo: u32, hi: u32) -> DgRange:
+	facets no_gc, fuel
+	let rest=b.tail(as_u32(text))
+	let src=rest.take(dg_len(a: text))
+	return dg_range(s: src, start: as_u64(lo), end: as_u64(hi))
+
+fn gv_range(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], n: u32, key: Slice[u8], file: u64, text: u64, lo: u32, hi: u32) -> u32:
+	facets no_gc, fuel
+	let r=gv_locate(b:, text:, lo:, hi:)
+	let obj=gv_field(edit p:, edit t:, edit b:, n:, key:, kind: 4, val: 0)
+	let wrote61=gv_put(edit p:, edit t:, edit b:, n: obj, key: b"file", a: file)
+	let wrote62=gv_field(edit p:, edit t:, edit b:, n: obj, key: b"start", kind: 2, val: as_u64(r.start))
+	let wrote63=gv_field(edit p:, edit t:, edit b:, n: obj, key: b"end", kind: 2, val: as_u64(r.end))
+	let wrote64=gv_field(edit p:, edit t:, edit b:, n: obj, key: b"line", kind: 2, val: r.line)
+	let wrote65=gv_field(edit p:, edit t:, edit b:, n: obj, key: b"column", kind: 2, val: r.column)
+	return obj
+
+// A source descriptor retains text and file spans until converse checks finish.
+fn gv_problem(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], src: u32, line: u32, msg: u64) -> bool:
+	facets no_gc, fuel
+	let text=t[src+8]
+	var lo=as_u32(text)
+	for i in 1..<line:
+		if lo==gv_end(a: text): break
+		lo=gv_find(b:, a: gv_view(lo:, hi: gv_end(a: text)), x: b"\n")
+		if lo<gv_end(a: text): lo+=1
+	let hi=gv_find(b:, a: gv_view(lo:, hi: gv_end(a: text)), x: b"\n")
+	let obj=gv_node(edit p:, edit t:, parent: as_u32(t[src+9]), kind: 4, val: 0)
+	let wrote78=gv_range(edit p:, edit t:, edit b:, n: obj, key: b"range", file: t[src+7], text:, lo: lo-as_u32(text), hi: hi-as_u32(text))
+	let wrote79=gv_put(edit p:, edit t:, edit b:, n: obj, key: b"message", a: msg)
+	return false
+
+fn gv_lookup(t: Slice[u64], b: Slice[u8], docs: u32, num: u64) -> u32:
+	facets no_gc, fuel
+	var i=gv_first(t:, n: docs)
+	while i!=0:
+		if gv_same(b:, a: t[i+2], z: num): return i
+		i=gv_next(t:, n: i)
+	return 0
+
+fn gv_unquote(b: Slice[u8], a: u64) -> u64:
+	facets no_gc, fuel
+	if dg_len(a:)<2 or not gv_starts(b:, a:, x: b"`") or not gv_ends(b:, a:, x: b"`"): return 0
+	return gv_view(lo: as_u32(a)+1, hi: gv_end(a:)-1)
+
+fn gv_valid_item(b: Slice[u8], x: u64) -> bool:
+	facets no_gc, fuel
+	return dg_len(a: x)!=0 and gv_find(b:, a: x, x: b"`")==gv_end(a: x)
+
+fn gv_header_list(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], src: u32, line: u32, label: u64, value: u64, list: u32, paths: bool) -> bool:
+	facets no_gc, fuel
+	let items=gv_node(edit p:, edit t:, parent: 0, kind: 3, val: 0)
+	let wrote98=gv_split(edit p:, edit t:, b:, n: items, a: value, x: b",", clean: true)
+	var item=gv_first(t:, n: items)
+	while item!=0:
+		let a=t[item+2]
+		if paths:
+			let x=gv_unquote(b:, a:)
+			if not gv_valid_item(b:, x:): let wrote104=gv_problem(edit p:, edit t:, edit b:, src:, line:, msg: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_str(edit p:, edit b:, v: b"`"), z: a), z: gv_str(edit p:, edit b:, v: b"` is not one backticked item")))
+			else: t[item+7]=x
+		else if gv_starts(b:, a:, x: b"LLP ") and gv_number(b:, a: gv_view(lo: as_u32(a)+4, hi: gv_end(a:))):
+			let wrote107=gv_node(edit p:, edit t:, parent: list, kind: 1, val: gv_view(lo: as_u32(a)+4, hi: gv_end(a:)))
+		else:
+			let wrote109=gv_problem(edit p:, edit t:, edit b:, src:, line:, msg: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_str(edit p:, edit b:, v: b"`**"), z: label), z: gv_str(edit p:, edit b:, v: b":**` takes `LLP <number>` items; `")), z: a), z: gv_str(edit p:, edit b:, v: b"` is not one")))
+		item=gv_next(t:, n: item)
+	item=gv_first(t:, n: items)
+	while item!=0:
+		let x=t[item+7]
+		if x!=0:
+			if not gv_path_ok(b:, a: x):
+				let wrote116=gv_problem(edit p:, edit t:, edit b:, src:, line:, msg: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_str(edit p:, edit b:, v: b"`"), z: x), z: gv_str(edit p:, edit b:, v: b"` is not a path from the repository's root: a file, or a directory ending in `/`, with no glob, `.` or `..`")))
+			else if gv_contains(t:, b:, n: list, a: x): let wrote117=gv_problem(edit p:, edit t:, edit b:, src:, line:, msg: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_str(edit p:, edit b:, v: b"`"), z: x), z: gv_str(edit p:, edit b:, v: b"` is listed twice")))
+			else:
+				let q=gv_node(edit p:, edit t:, parent: list, kind: 4, val: x)
+				let wrote120=gv_put(edit p:, edit t:, edit b:, n: q, key: b"text", a: x)
+				let wrote121=gv_field(edit p:, edit t:, edit b:, n: q, key: b"line", kind: 2, val: as_u64(line))
+		item=gv_next(t:, n: item)
+	return p.err==0
+
+fn gv_cells(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], a: u64) -> u32:
+	facets no_gc, fuel
+	let list=gv_node(edit p:, edit t:, parent: 0, kind: 3, val: 0)
+	let x=gv_trim(b:, a:)
+	if dg_len(a: x)>=2 and gv_starts(b:, a: x, x: b"|") and gv_ends(b:, a: x, x: b"|"):
+		let wrote129=gv_split(edit p:, edit t:, b:, n: list, a: gv_view(lo: as_u32(x)+1, hi: gv_end(a: x)-1), x: b"|", clean: true)
+	return list
+
+fn gv_rule(t: Slice[u64], b: Slice[u8], list: u32) -> bool:
+	facets no_gc, fuel
+	if gv_count(t:, n: list)!=4: return false
+	var j=gv_first(t:, n: list)
+	while j!=0:
+		let a=t[j+2]
+		if dg_len(a:)==0: return false
+		let hi=gv_end(a:)
+		for i in as_u32(a)..<hi:
+			if b[i]!=45 and b[i]!=58: return false
+		j=gv_next(t:, n: j)
+	return true
+
+fn gv_row(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], src: u32, line: u32, props: u32, num: u64, list: u32) -> bool:
+	facets no_gc, fuel
+	let size=gv_count(t:, n: list)
+	if size!=4: return gv_problem(edit p:, edit t:, edit b:, src:, line:, msg: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_str(edit p:, edit b:, v: b"a row has 4 cells, not "), z: gv_dec(edit p:, edit b:, n: size)), z: gv_str(edit p:, edit b:, v: b"; a cell holds no `|`")))
+	let a=gv_first(t:, n: list)
+	let c=gv_next(t:, n: a)
+	let d=gv_next(t:, n: c)
+	let id=gv_unquote(b:, a: t[a+2])
+	if not gv_under(b:, a: id, x: num) or not gv_slug(b:, a: gv_view(lo: as_u32(id)+dg_len(a: num)+1, hi: gv_end(a: id))):
+		return gv_problem(edit p:, edit t:, edit b:, src:, line:, msg: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: t[a+2], z: gv_str(edit p:, edit b:, v: b" is not a backticked id `")), z: num), z: gv_str(edit p:, edit b:, v: b"/<slug>`, its slug in lowercase, digits and `-`")))
+	if gv_contains(t:, b:, n: props, a: id): return gv_problem(edit p:, edit t:, edit b:, src:, line:, msg: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_str(edit p:, edit b:, v: b"`"), z: id), z: gv_str(edit p:, edit b:, v: b"` is declared twice")))
+	let word=t[gv_next(t:, n: d)+2]
+	let code=gv_status(b:, a: word)
+	if code==0: return gv_problem(edit p:, edit t:, edit b:, src:, line:, msg: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_str(edit p:, edit b:, v: b"`"), z: id), z: gv_str(edit p:, edit b:, v: b"`: status `")), z: word), z: gv_str(edit p:, edit b:, v: b"` is not holds, fails or unmeasured")))
+	let cell=t[d+2]
+	var cmd: u64=0
+	if gv_eq(b:, a: cell, x: b"\xe2\x80\x94"):
+		if code!=3: return gv_problem(edit p:, edit t:, edit b:, src:, line:, msg: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_str(edit p:, edit b:, v: b"`"), z: id), z: gv_str(edit p:, edit b:, v: b"` has status ")), z: word), z: gv_str(edit p:, edit b:, v: b" but names no check")))
+	else:
+		cmd=gv_unquote(b:, a: cell)
+		if not gv_valid_item(b:, x: cmd) or dg_len(a: gv_trim(b:, a: cmd))==0:
+			return gv_problem(edit p:, edit t:, edit b:, src:, line:, msg: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_str(edit p:, edit b:, v: b"`"), z: id), z: gv_str(edit p:, edit b:, v: b"`: the check must be one backticked command, or `\xe2\x80\x94`")))
+	if dg_len(a: t[c+2])==0: return gv_problem(edit p:, edit t:, edit b:, src:, line:, msg: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_str(edit p:, edit b:, v: b"`"), z: id), z: gv_str(edit p:, edit b:, v: b"` has no statement")))
+	let obj=gv_node(edit p:, edit t:, parent: props, kind: 4, val: id)
+	let wrote167=gv_put(edit p:, edit t:, edit b:, n: obj, key: b"id", a: id)
+	let wrote168=gv_put(edit p:, edit t:, edit b:, n: obj, key: b"statement", a: t[c+2])
+	if cmd==0: let wrote169=gv_field(edit p:, edit t:, edit b:, n: obj, key: b"check", kind: 5, val: 0)
+	else: let wrote170=gv_put(edit p:, edit t:, edit b:, n: obj, key: b"check", a: cmd)
+	let wrote171=gv_put(edit p:, edit t:, edit b:, n: obj, key: b"status", a: word)
+	let wrote172=gv_field(edit p:, edit t:, edit b:, n: obj, key: b"line", kind: 2, val: as_u64(line))
+	return true
+
+fn gv_properties(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], src: u32, start: u32, props: u32, num: u64, at: u32) -> bool:
+	facets no_gc, fuel
+	var i=start
+	var line=at
+	while i!=0 and dg_len(a: gv_trim(b:, a: t[i+2]))==0:
+		i=gv_next(t:, n: i)
+		line+=1
+	let list=gv_cells(edit p:, edit t:, edit b:, a: t[i+2])
+	let a=gv_first(t:, n: list)
+	let c=gv_next(t:, n: a)
+	let d=gv_next(t:, n: c)
+	if gv_count(t:, n: list)!=4 or not gv_eq(b:, a: t[a+2], x: b"Id") or not gv_eq(b:, a: t[c+2], x: b"Statement") or not gv_eq(b:, a: t[d+2], x: b"Check") or not gv_eq(b:, a: t[gv_next(t:, n: d)+2], x: b"Status"):
+		return gv_problem(edit p:, edit t:, edit b:, src:, line:, msg: gv_str(edit p:, edit b:, v: b"the table's header must be `| Id | Statement | Check | Status |`"))
+	i=gv_next(t:, n: i)
+	let bar=gv_cells(edit p:, edit t:, edit b:, a: t[i+2])
+	if not gv_rule(t:, b:, list: bar): return gv_problem(edit p:, edit t:, edit b:, src:, line: line+1, msg: gv_str(edit p:, edit b:, v: b"the header must be followed by `|---|---|---|---|`"))
+	i=gv_next(t:, n: i)
+	line+=2
+	while i!=0 and gv_starts(b:, a: gv_trim(b:, a: t[i+2]), x: b"|"):
+		let cols=gv_cells(edit p:, edit t:, edit b:, a: t[i+2])
+		let wrote194=gv_row(edit p:, edit t:, edit b:, src:, line:, props:, num:, list: cols)
+		line+=1
+		i=gv_next(t:, n: i)
+	while i!=0 and not gv_starts(b:, a: t[i+2], x: b"## "):
+		if dg_len(a: gv_trim(b:, a: t[i+2]))!=0: return gv_problem(edit p:, edit t:, edit b:, src:, line:, msg: gv_str(edit p:, edit b:, v: b"the Properties section holds only its table"))
+		i=gv_next(t:, n: i)
+		line+=1
+	return true
+
+fn gv_label(b: Slice[u8], a: u64) -> u32:
+	facets no_gc, fuel
+	if gv_eq(b:, a:, x: b"Type"): return 1
+	if gv_eq(b:, a:, x: b"Status"): return 2
+	if gv_eq(b:, a:, x: b"Systems"): return 4
+	if gv_eq(b:, a:, x: b"Related"): return 8
+	if gv_eq(b:, a:, x: b"Scope"): return 16
+	if gv_eq(b:, a:, x: b"Source"): return 32
+	if gv_eq(b:, a:, x: b"Governs"): return 64
+	if gv_eq(b:, a:, x: b"Supersedes"): return 128
+	if gv_eq(b:, a:, x: b"Superseded by"): return 256
+	return 0
+
+fn gv_filename(b: Slice[u8], name: u64) -> u64:
+	facets no_gc, fuel
+	let dash=gv_find(b:, a: name, x: b"-")
+	if dash==gv_end(a: name) or not gv_ends(b:, a: name, x: b".md"): return 0
+	let rest=gv_view(lo: as_u32(name), hi: gv_end(a: name)-3)
+	let dot=gv_last(b:, a: rest, x: 46)
+	if dot<=dash or dot==gv_end(a: rest): return 0
+	let num=gv_view(lo: as_u32(name), hi: dash)
+	if not gv_number(b:, a: num) or not gv_slug(b:, a: gv_view(lo: dash+1, hi: dot)): return 0
+	let ty=gv_view(lo: dot+1, hi: gv_end(a: rest))
+	if gv_eq(b:, a: ty, x: b"rfc") or gv_eq(b:, a: ty, x: b"spec") or gv_eq(b:, a: ty, x: b"research") or gv_eq(b:, a: ty, x: b"plan") or gv_eq(b:, a: ty, x: b"principle") or gv_eq(b:, a: ty, x: b"explainer"): return num
+	return 0
+
+fn gv_document(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], rec: u32, file: u64, text: u64) -> bool:
+	facets no_gc, fuel
+	let docs=gv_get(t:, b:, n: rec, key: b"documents")
+	let src=gv_node(edit p:, edit t:, parent: 0, kind: 3, val: 0)
+	t[src+7]=file
+	t[src+8]=text
+	t[src+9]=as_u64(gv_get(t:, b:, n: rec, key: b"problems"))
+	let slash=gv_last(b:, a: file, x: 47)
+	var name=file
+	if slash<gv_end(a: file): name=gv_view(lo: slash+1, hi: gv_end(a: file))
+	let num=gv_filename(b:, name:)
+	if num==0: return gv_problem(edit p:, edit t:, edit b:, src:, line: 1, msg: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_str(edit p:, edit b:, v: b"`"), z: name), z: gv_str(edit p:, edit b:, v: b"` is not `NNNN[.NNN]-slug.type.md` with a type of rfc, spec, research, plan, principle, explainer")))
+	var pos=as_u32(text)
+	let hi=gv_end(a: text)
+	while pos<hi:
+		let stop=gv_find(b:, a: gv_view(lo: pos, hi:), x: b"\n")
+		var cut=stop
+		if stop<hi and cut>pos and b[cut-1]==13: cut-=1
+		if gv_node(edit p:, edit t:, parent: src, kind: 1, val: gv_view(lo: pos, hi: cut))==0: return false
+		pos=stop
+		if pos<hi: pos+=1
+	let heading=t[gv_first(t:, n: src)+2]
+	let lead=gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_str(edit p:, edit b:, v: b"# LLP "), z: num), z: gv_str(edit p:, edit b:, v: b": "))
+	if not gv_prefix(b:, a: heading, x: lead): return gv_problem(edit p:, edit t:, edit b:, src:, line: 1, msg: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_str(edit p:, edit b:, v: b"the first line must be `# LLP "), z: num), z: gv_str(edit p:, edit b:, v: b": <title>`")))
+	let old=gv_lookup(t:, b:, docs:, num:)
+	var parent=docs
+	if old!=0: parent=0
+	let doc=gv_node(edit p:, edit t:, parent:, kind: 4, val: num)
+	t[doc+7]=as_u64(src)
+	let wrote255=gv_put(edit p:, edit t:, edit b:, n: doc, key: b"number", a: num)
+	let wrote256=gv_put(edit p:, edit t:, edit b:, n: doc, key: b"file", a: file)
+	let wrote257=gv_put(edit p:, edit t:, edit b:, n: doc, key: b"title", a: gv_trim(b:, a: gv_view(lo: as_u32(heading)+dg_len(a: lead), hi: gv_end(a: heading))))
+	let stated=gv_put(edit p:, edit t:, edit b:, n: doc, key: b"stated", a: 0)
+	let stub=gv_field(edit p:, edit t:, edit b:, n: doc, key: b"stub", kind: 6, val: 0)
+	let pats=gv_field(edit p:, edit t:, edit b:, n: doc, key: b"governs", kind: 3, val: 0)
+	t[doc+8]=as_u64(pats)
+	let sups=gv_field(edit p:, edit t:, edit b:, n: doc, key: b"supersedes", kind: 3, val: 0)
+	let back=gv_field(edit p:, edit t:, edit b:, n: doc, key: b"superseded_by", kind: 3, val: 0)
+	let props=gv_field(edit p:, edit t:, edit b:, n: doc, key: b"properties", kind: 3, val: 0)
+	var i=gv_next(t:, n: gv_first(t:, n: src))
+	var line: u32=2
+	var seen: u32=0
+	while i!=0:
+		let a=t[i+2]
+		if gv_starts(b:, a:, x: b"## "): break
+		if gv_starts(b:, a:, x: b"**"):
+			let sep=gv_find(b:, a: gv_view(lo: as_u32(a)+2, hi: gv_end(a:)), x: b":**")
+			if sep==gv_end(a:):
+				let wrote274=gv_problem(edit p:, edit t:, edit b:, src:, line:, msg: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_str(edit p:, edit b:, v: b"`"), z: gv_trim_end(b:, a:)), z: gv_str(edit p:, edit b:, v: b"` is not a header line `**Label:** value`: the colon closes the label, inside the bold")))
+			else:
+				let key=gv_view(lo: as_u32(a)+2, hi: sep)
+				let bit=gv_label(b:, a: key)
+				let x=gv_trim(b:, a: gv_view(lo: sep+3, hi: gv_end(a:)))
+				if bit==0:
+					let wrote280=gv_problem(edit p:, edit t:, edit b:, src:, line:, msg: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_str(edit p:, edit b:, v: b"`**"), z: key), z: gv_str(edit p:, edit b:, v: b":**` is not a header label; the labels are Type, Status, Systems, Related, Scope, Source, Governs, Supersedes, Superseded by")))
+				else if (seen&bit)!=0: let wrote281=gv_problem(edit p:, edit t:, edit b:, src:, line:, msg: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_str(edit p:, edit b:, v: b"`**"), z: key), z: gv_str(edit p:, edit b:, v: b":**` appears twice")))
+				else if bit==2:
+					t[stated+2]=x
+					if gv_starts(b:, a: x, x: b"Stub"): t[stub+2]=1
+				else if bit==64: let wrote285=gv_header_list(edit p:, edit t:, edit b:, src:, line:, label: key, value: x, list: pats, paths: true)
+				else if bit==128:
+					t[src+10]=as_u64(line)
+					let wrote288=gv_header_list(edit p:, edit t:, edit b:, src:, line:, label: key, value: x, list: sups, paths: false)
+				else if bit==256:
+					t[src+11]=as_u64(line)
+					let wrote291=gv_header_list(edit p:, edit t:, edit b:, src:, line:, label: key, value: x, list: back, paths: false)
+				seen=seen|bit
+		i=gv_next(t:, n: i)
+		line+=1
+	if (seen&1)==0: let wrote295=gv_problem(edit p:, edit t:, edit b:, src:, line: 2, msg: gv_str(edit p:, edit b:, v: b"the header has no `**Type:**` line"))
+	if (seen&2)==0: let wrote296=gv_problem(edit p:, edit t:, edit b:, src:, line: 2, msg: gv_str(edit p:, edit b:, v: b"the header has no `**Status:**` line"))
+	if i!=0 and gv_eq(b:, a: gv_trim_end(b:, a: t[i+2]), x: b"## Properties"): let wrote297=gv_properties(edit p:, edit t:, edit b:, src:, start: gv_next(t:, n: i), props:, num:, at: line+1)
+	let mark=line
+	i=gv_next(t:, n: i)
+	while i!=0:
+		line+=1
+		if gv_eq(b:, a: gv_trim_end(b:, a: t[i+2]), x: b"## Properties"): let wrote302=gv_problem(edit p:, edit t:, edit b:, src:, line:, msg: gv_str(edit p:, edit b:, v: b"`## Properties` must be the first section, directly after the header"))
+		i=gv_next(t:, n: i)
+	if t[stub+2]!=0 and gv_first(t:, n: props)!=0: let wrote304=gv_problem(edit p:, edit t:, edit b:, src:, line: mark, msg: gv_str(edit p:, edit b:, v: b"a stub states no properties: its public text is pending"))
+	if old!=0: let wrote305=gv_problem(edit p:, edit t:, edit b:, src:, line: 1, msg: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_str(edit p:, edit b:, v: b"LLP "), z: num), z: gv_str(edit p:, edit b:, v: b" is also ")), z: gv_val(t:, b:, n: old, key: b"file")), z: gv_str(edit p:, edit b:, v: b"; a number names one document")))
+	return true
+
+fn gv_converse(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], docs: u32, doc: u32, rev: bool) -> bool:
+	facets no_gc, fuel
+	let src=as_u32(t[doc+7])
+	var list=gv_get(t:, b:, n: doc, key: b"supersedes")
+	var line=as_u32(t[src+10])
+	if rev:
+		list=gv_get(t:, b:, n: doc, key: b"superseded_by")
+		line=as_u32(t[src+11])
+	var i=gv_first(t:, n: list)
+	while i!=0:
+		let num=t[i+2]
+		let other=gv_lookup(t:, b:, docs:, num:)
+		var back=gv_get(t:, b:, n: other, key: b"superseded_by")
+		if rev: back=gv_get(t:, b:, n: other, key: b"supersedes")
+		if other==0 or not gv_contains(t:, b:, n: back, a: t[doc+2]):
+			var label1=gv_str(edit p:, edit b:, v: b"Supersedes")
+			var label2=gv_str(edit p:, edit b:, v: b"Superseded by")
+			if rev:
+				let tmp=label1
+				label1=label2
+				label2=tmp
+			let start=gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_str(edit p:, edit b:, v: b"`**"), z: label1), z: gv_str(edit p:, edit b:, v: b":**` names LLP ")), z: num)
+			if other==0: let wrote329=gv_problem(edit p:, edit t:, edit b:, src:, line:, msg: gv_join2(edit p:, edit b:, a: start, z: gv_str(edit p:, edit b:, v: b", which has no document")))
+			else: let wrote330=gv_problem(edit p:, edit t:, edit b:, src:, line:, msg: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: start, z: gv_str(edit p:, edit b:, v: b", whose header has no `**")), z: label2), z: gv_str(edit p:, edit b:, v: b":** LLP ")), z: t[doc+2]), z: gv_str(edit p:, edit b:, v: b"`")))
+		i=gv_next(t:, n: i)
+	return true
+
+fn gv_record(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let rec=gv_node(edit p:, edit t:, parent: 0, kind: 4, val: 0)
+	let wrote336=gv_field(edit p:, edit t:, edit b:, n: rec, key: b"documents", kind: 3, val: 0)
+	let wrote337=gv_field(edit p:, edit t:, edit b:, n: rec, key: b"problems", kind: 3, val: 0)
+	return rec
+
+fn gv_finish_record(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], rec: u32) -> u32:
+	facets no_gc, fuel
+	let docs=gv_get(t:, b:, n: rec, key: b"documents")
+	var doc=gv_first(t:, n: docs)
+	while doc!=0:
+		let wrote344=gv_converse(edit p:, edit t:, edit b:, docs:, doc:, rev: false)
+		let wrote345=gv_converse(edit p:, edit t:, edit b:, docs:, doc:, rev: true)
+		doc=gv_next(t:, n: doc)
+	return rec
+
+fn gv_read_record(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], f: u32, stage: u32, rc: u32, s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if stage==0:
+		let rec=gv_record(edit p:, edit t:, edit b:)
+		t[f+8]=as_u64(rec)
+		if t[f]==1:
+			var j=gv_first(t:, n: gv_arg(t:, f:))
+			while j!=0 and p.err==0:
+				let k=gv_first(t:, n: j)
+				let wrote357=gv_document(edit p:, edit t:, edit b:, rec:, file: t[k+2], text: t[gv_next(t:, n: k)+2])
+				j=gv_next(t:, n: j)
+			return gv_done(edit t:, f:, result: gv_finish_record(edit p:, edit t:, edit b:, rec:))
+		return gv_ask(edit t:, f:, stage: 1, op: 2, path: gv_str(edit p:, edit b:, v: b"llp"))
+	if rc!=0:
+		let err=gv_node(edit p:, edit t:, parent: 0, kind: 1, val: gv_str(edit p:, edit b:, v: s))
+		return gv_done(edit t:, f:, result: err)
+	let rec=as_u32(t[f+8])
+	if stage==1:
+		let dir=gv_directory(edit p:, edit t:, edit b:, s:)
+		let wrote367=gv_sort(edit t:, b:, n: dir)
+		t[f+9]=as_u64(gv_first(t:, n: dir))
+	else:
+		let text=gv_lossy(edit p:, edit b:, s:)
+		let wrote371=gv_document(edit p:, edit t:, edit b:, rec:, file: t[f+10], text:)
+	var i=as_u32(t[f+9])
+	while i!=0:
+		let name=t[i+2]
+		if t[i+7]==1 and dg_len(a: name)>0 and gv_digit(x: b[as_u32(name)]):
+			t[f+9]=as_u64(gv_next(t:, n: i))
+			let path=gv_join2(edit p:, edit b:, a: gv_str(edit p:, edit b:, v: b"llp/"), z: name)
+			t[f+10]=path
+			return gv_ask(edit t:, f:, stage: 2, op: 1, path:)
+		i=gv_next(t:, n: i)
+	return gv_done(edit t:, f:, result: gv_finish_record(edit p:, edit t:, edit b:, rec:))
+
+@export_abi
+pub fn gv_matches(a: Slice[u8], path: Slice[u8], op: u32) -> bool:
+	facets no_gc, fuel
+	if not dg_utf(s: a) or not dg_utf(s: path): return false
+	var n=a.len
+	if op==0: return n!=0 and a[n-1]==47
+	let dir=n!=0 and a[n-1]==47
+	if op==1:
+		if dir: n-=1
+		if path.len<n or path.len!=n and (not dir or path[n]!=47): return false
+		return dg_at(s: path, i: 0, v: a.take(n))
+	while n>0 and a[n-1]==47:
+		n-=1
+	if op==3 and path.len>=n and (path.len==n or path[n]==47) and dg_at(s: path, i: 0, v: a.take(n)): return true
+	return path.len==0 and (op==3 or n!=0) or n>path.len and a[path.len]==47 and dg_at(s: a, i: 0, v: path)
+
+@export_abi
+pub fn gv_is_number(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return s.len>0 and gv_number_end(s:, i: 0)==s.len

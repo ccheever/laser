@@ -1,0 +1,40 @@
+// Feed a one-entry directory, optionally containing a nested file.
+// The oracle provides bytes and the observed decision, never the requests.
+fn sq_replay(name, inner, bytes: Slice[u8], slot, staged: u32) -> u32:
+	facets no_gc, fuel
+	var s: FixedArray[u32, 6]=fixed_new()
+	var op=sq_kind(edit s: s.as_mut_slice(), status: 0, data: b"")
+	var listed=false
+	var inside=false
+	for i in 0..<40:
+		if op<4: return op
+		if op==12 and not listed:
+			listed=true
+			op=sq_kind(edit s: s.as_mut_slice(), status: 0, data: name)
+			continue
+		if op==15 and not inside:
+			inside=true
+			op=sq_kind(edit s: s.as_mut_slice(), status: 0, data: inner)
+			continue
+		var status: u32=0
+		if op==10 and staged==1: status=1
+		if op==12 or op==15: status=5
+		if op==16:
+			status=6
+			if inner.len!=0 and not inside: status=7
+		if op==19:
+			if s.at(5)<slot:
+				op=sq_kind(edit s: s.as_mut_slice(), status: 0, data: b"0000000000000000")
+				continue
+			if s.at(5)==slot and bytes.len>=16:
+				op=sq_kind(edit s: s.as_mut_slice(), status: 0, data: bytes.take(16))
+				continue
+			status=5
+		if op==20:
+			if bytes.len>=64:
+				op=sq_kind(edit s: s.as_mut_slice(), status: 0, data: bytes.take(64))
+				continue
+			status=5
+		if op==21 and bytes.len==64: status=5
+		op=sq_kind(edit s: s.as_mut_slice(), status:, data: b"")
+	return 99

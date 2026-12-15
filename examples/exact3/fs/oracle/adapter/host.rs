@@ -1,0 +1,411 @@
+use super::*;
+pub(crate) struct Parent(pub File, pub String);
+pub(crate) fn c(s: &str) -> io::Result<CString> {
+    Ok(CString::new(s)?)
+}
+pub(crate) fn check(n: i32) -> io::Result<()> {
+    if n < 0 {
+        Err(io::Error::last_os_error())
+    } else {
+        Ok(())
+    }
+}
+pub(crate) fn at(dir: &File, s: &str, flags: i32, mode: u32) -> io::Result<File> {
+    let name = c(s)?;
+    // The parent and terminated single component remain live. A successful
+    // openat transfers its new descriptor to File exactly once.
+    unsafe {
+        let fd = libc::openat(
+            dir.as_raw_fd(),
+            name.as_ptr(),
+            flags | libc::O_NOFOLLOW | libc::O_CLOEXEC,
+            mode,
+        );
+        check(fd)?;
+        Ok(File::from_raw_fd(fd))
+    }
+}
+fn mkdir(dir: &File, s: &str) -> io::Result<()> {
+    let name = c(s)?;
+    check(unsafe { libc::mkdirat(dir.as_raw_fd(), name.as_ptr(), 0o700) })
+}
+pub(crate) fn walk(mut dir: File, path: &str, mut cursor: u32, create: bool) -> io::Result<Parent> {
+    loop {
+        let span = efs_walk(path.as_bytes(), cursor).unwrap();
+        if span == u64::MAX {
+            return Err(io::ErrorKind::InvalidInput.into());
+        }
+        let end = (span >> 32) as u32 & 0x7fff_ffff;
+        let part = &path[span as u32 as usize..end as usize];
+        if span >> 63 != 0 {
+            return Ok(Parent(dir, part.into()));
+        }
+        if create {
+            if let Err(e) = mkdir(&dir, part) {
+                if e.kind() != io::ErrorKind::AlreadyExists {
+                    return Err(e);
+                }
+            }
+        }
+        dir = at(&dir, part, libc::O_DIRECTORY, 0)?;
+        cursor = end;
+    }
+}
+pub(crate) fn parent(ctx: &FsContext, p: &str, create: bool) -> Answer<Parent> {
+    let root = match efs_namespace(p.as_bytes()).unwrap() {
+        1 => ctx.directories.ok_or_else(|| error(7, p))?.root(p)?,
+        3 | 4 => {
+            let r = ctx.roots.ok_or_else(|| error(7, p))?;
+            let path = if efs_namespace(p.as_bytes()).unwrap() == 3 {
+                &r.home
+            } else {
+                &r.bundle
+            };
+            OpenOptions::new()
+                .read(true)
+                .custom_flags(libc::O_DIRECTORY)
+                .open(path.as_ref().ok_or_else(|| error(7, p))?)?
+        }
+        _ => return Err(error(7, "native grant walk unavailable")),
+    };
+    Ok(walk(root, p, efs_offset(p.as_bytes()).unwrap(), create)?)
+}
+pub(crate) fn kind(m: &Metadata) -> u32 {
+    if m.is_file() {
+        1
+    } else if m.is_dir() {
+        2
+    } else if m.is_symlink() {
+        3
+    } else {
+        4
+    }
+}
+impl Parent {
+    pub(crate) fn leaf(&self) -> Answer<&str> {
+        if self.1.is_empty() {
+            return Err(error(9, "operation needs a path below the root"));
+        }
+        Ok(&self.1)
+    }
+    pub(crate) fn open(&self) -> io::Result<File> {
+        if self.1.is_empty() {
+            return self.0.try_clone();
+        }
+        at(&self.0, &self.1, libc::O_NONBLOCK, 0)
+    }
+    pub(crate) fn entry(&self) -> PathBuf {
+        PathBuf::from(format!("/proc/self/fd/{}", self.0.as_raw_fd())).join(&self.1)
+    }
+}
+pub fn read_bounded_file(
+    mut file: File,
+    cap: u64,
+    cancel: &dyn Fn() -> bool,
+) -> io::Result<Vec<u8>> {
+    let mut state = [0; 4];
+    let mut event = 0;
+    let mut dst = Vec::new();
+    loop {
+        let (kind, n) = match event {
+            0 => (0, 0),
+            1 => {
+                let m = file.metadata()?;
+                (kind(&m), m.len())
+            }
+            2 => (0, cancel() as u64),
+            3 => {
+                let pos = state[1] as usize;
+                dst.resize(pos + state[2] as usize, 0);
+                (0, file.read(&mut dst[pos..])? as u64)
+            }
+            4 => {
+                dst.truncate(state[1] as usize);
+                return Ok(dst);
+            }
+            5 => {
+                return Err(match state[3] {
+                    12 => io::Error::other(RESULT_LIMIT),
+                    13 => io::Error::new(io::ErrorKind::Interrupted, "read abandoned"),
+                    _ => io::Error::other("read needs a regular file"),
+                })
+            }
+            _ => unreachable!(),
+        };
+        event = efs_read(&mut state, cap, event, 0, kind, n).unwrap();
+    }
+}
+pub fn digest(mut f: File, alg: &str) -> Result<String, String> {
+    let size = efs_algorithm(alg.as_bytes()).unwrap();
+    if size == 0 {
+        return Err(format!(
+            "TypeError: digest: SHA-256, SHA-384 or SHA-512, not {}",
+            alg.to_ascii_uppercase()
+        ));
+    }
+    let mut block = vec![0; 256 << 10];
+    let (mut h, mut wide, mut text) = ([0; 26], [0; 25], [0; 128]);
+    let mut flags = 1;
+    loop {
+        let read = f.read(&mut block);
+        let err = read
+            .as_ref()
+            .err()
+            .map_or(0, |e| if code(e) == 13 { 13 } else { 9 });
+        let n = read.as_ref().copied().unwrap_or_default();
+        match efs_hash_next(err, n as u64).unwrap() {
+            1 => continue,
+            2 => flags |= 2,
+            3 => return Err(read.unwrap_err().to_string()),
+            _ => {}
+        }
+        if !efs_digest(size, flags, &block[..n], &mut h, &mut wide, &mut text).unwrap() {
+            return Err("digest refused".into());
+        }
+        if flags & 2 != 0 {
+            return Ok(String::from_utf8(text[..size as usize * 2].to_vec()).unwrap());
+        }
+        flags = 0;
+    }
+}
+fn names(source: &Parent, limit: u64) -> Answer<FsResult> {
+    let dir = source.open()?;
+    let mut data = Vec::new();
+    let mut starts = vec![0];
+    let mut used = 0;
+    for entry in std::fs::read_dir(format!("/proc/self/fd/{}", dir.as_raw_fd()))? {
+        let name = entry?.file_name().to_string_lossy().into_owned();
+        used = efs_name_budget(used, limit, name.as_bytes()).unwrap();
+        if used == u64::MAX {
+            return Err(error(12, ""));
+        }
+        data.extend(name.as_bytes());
+        starts.push(data.len() as u32);
+    }
+    let mut order = vec![0; starts.len() - 1];
+    if !efs_sort_names(&mut order, &starts, &data).unwrap() {
+        return Err(error(9, "invalid entries"));
+    }
+    Ok(FsResult::Names(
+        order
+            .into_iter()
+            .map(|i| {
+                String::from_utf8(
+                    data[starts[i as usize] as usize..starts[i as usize + 1] as usize].to_vec(),
+                )
+                .unwrap()
+            })
+            .collect(),
+    ))
+}
+fn stat(m: &Metadata, doc: bool, lstat: bool) -> FsResult {
+    let modified = m
+        .modified()
+        .ok()
+        .and_then(|v| v.duration_since(std::time::UNIX_EPOCH).ok())
+        .map_or(0, |d| d.as_millis() as u64);
+    FsResult::Stat(Stat {
+        is_file: m.is_file(),
+        is_directory: m.is_dir(),
+        is_symlink: m.is_symlink(),
+        mode: efs_mode_bits(m.mode()).unwrap(),
+        size: efs_stat_bytes(m.len(), doc, m.is_dir()).unwrap(),
+        modified_ms: efs_modified(modified, lstat).unwrap(),
+    })
+}
+pub(crate) fn execute(
+    ctx: &FsContext,
+    op: u32,
+    source: &Parent,
+    dest: Option<&Parent>,
+    data: &[u8],
+    path: &str,
+    doc: bool,
+) -> Answer<FsResult> {
+    let mut event = 0;
+    let mut file = None;
+    let mut meta = None;
+    let mut target = None;
+    let mut result = FsResult::Done;
+    let limit = ctx.limits.bytes as u64;
+    let arg = || {
+        let span = efs_argument(data).unwrap();
+        if span == u64::MAX {
+            return Err(error(8, "invalid argument"));
+        }
+        Ok(std::str::from_utf8(&data[span as u32 as usize..(span >> 32) as usize]).unwrap())
+    };
+    let failed = |e: io::Error| {
+        if doc {
+            guest(DocumentError::from(e).kind as u32, path)
+        } else {
+            e.into()
+        }
+    };
+    loop {
+        let k = meta.as_ref().map_or(0, kind);
+        event = efs_step(op, event, 0, k).unwrap();
+        match event {
+            0 => return Ok(result),
+            1 => file = Some(source.open().map_err(failed)?),
+            2 | 3 => {
+                let flags = libc::O_WRONLY
+                    | libc::O_CREAT
+                    | libc::O_NONBLOCK
+                    | if event == 3 { libc::O_APPEND } else { 0 };
+                file = Some(
+                    at(
+                        &source.0,
+                        source.leaf()?,
+                        flags,
+                        if doc { 0o666 } else { 0o600 },
+                    )
+                    .map_err(failed)?,
+                );
+            }
+            4 | 14 => meta = Some(file.as_ref().unwrap().metadata().map_err(failed)?),
+            5 => target.as_ref().or(file.as_ref()).unwrap().set_len(0)?,
+            6 => file.as_mut().unwrap().write_all(data)?,
+            7 => {
+                result = FsResult::Bytes(
+                    read_bounded_file(file.take().unwrap(), efs_limit(limit).unwrap(), &|| false)
+                        .map_err(failed)?,
+                )
+            }
+            8 => {
+                result =
+                    FsResult::Text(digest(file.take().unwrap(), arg()?).map_err(FsError::failed)?)
+            }
+            9 => result = stat(meta.as_ref().unwrap(), doc, false),
+            10 => AtomicTarget(Parent(source.0.try_clone()?, source.leaf()?.into())).write(data)?,
+            11 => {
+                let mode = efs_mode(data).unwrap();
+                if mode == u32::MAX {
+                    return Err(error(8, "filesystem: chmod needs a mode"));
+                }
+                check(unsafe { libc::fchmod(file.as_ref().unwrap().as_raw_fd(), mode) })?;
+            }
+            12 => {
+                let f = at(
+                    &source.0,
+                    source.leaf()?,
+                    libc::O_RDWR | libc::O_CREAT,
+                    0o644,
+                )?;
+                let ms = efs_timeout(data).unwrap();
+                let id = ctx
+                    .locks
+                    .ok_or_else(|| error(7, path))?
+                    .lock(f, Duration::from_millis(ms))
+                    .map_err(|e| {
+                        error(
+                            efs_lock_error(e.as_bytes()).unwrap(),
+                            format!("filesystem: {e}"),
+                        )
+                    })?;
+                result = FsResult::Text(id.to_string());
+            }
+            15 => {
+                let to = dest.ok_or_else(|| error(9, path))?;
+                let f = at(
+                    &to.0,
+                    to.leaf()?,
+                    libc::O_WRONLY | libc::O_CREAT | libc::O_NONBLOCK,
+                    0o600,
+                )?;
+                let a = meta.as_ref().unwrap();
+                let b = f.metadata()?;
+                let err = efs_copy(kind(a), kind(&b), a.dev(), a.ino(), b.dev(), b.ino()).unwrap();
+                if err != 0 {
+                    return Err(error(err, "copy requires distinct regular files"));
+                }
+                target = Some(f);
+            }
+            16 => {
+                io::copy(file.as_mut().unwrap(), target.as_mut().unwrap())?;
+            }
+            17 => result = names(source, limit)?,
+            18 => {
+                if !source.1.is_empty() {
+                    if let Err(e) = mkdir(&source.0, &source.1) {
+                        if e.kind() != io::ErrorKind::AlreadyExists {
+                            return Err(e.into());
+                        }
+                    }
+                    at(&source.0, &source.1, libc::O_DIRECTORY, 0)?;
+                }
+            }
+            19 => {
+                source.leaf()?;
+                remove(source, doc)?;
+            }
+            20 => {
+                let to = dest.ok_or_else(|| error(9, path))?;
+                rename(&source.0, source.leaf()?, &to.0, to.leaf()?)?;
+            }
+            21 => {
+                let mut buf = vec![0; path.len()];
+                let n = gr_path(path.as_bytes(), &mut buf).unwrap();
+                if n == u32::MAX {
+                    return Err(error(8, path));
+                }
+                buf.truncate(n as usize);
+                result = FsResult::Text(String::from_utf8(buf).unwrap())
+            }
+            22 => {
+                source.leaf()?;
+                result = stat(&std::fs::symlink_metadata(source.entry())?, doc, true);
+            }
+            23 => {
+                source.leaf()?;
+                result = FsResult::Text(
+                    std::fs::read_link(source.entry())?
+                        .to_string_lossy()
+                        .into_owned(),
+                );
+            }
+            24 => {
+                let name = c(source.leaf()?)?;
+                let mode = efs_access_mode(data).unwrap();
+                if mode > u32::MAX as u64 {
+                    return Err(error(8, "filesystem: access needs a mode"));
+                }
+                if std::fs::symlink_metadata(source.entry())?.is_symlink() {
+                    return Err(io::Error::from_raw_os_error(libc::ELOOP).into());
+                }
+                check(unsafe {
+                    libc::faccessat(
+                        source.0.as_raw_fd(),
+                        name.as_ptr(),
+                        mode as i32,
+                        libc::AT_EACCESS | libc::AT_SYMLINK_NOFOLLOW,
+                    )
+                })?;
+            }
+            25 => {
+                let name = c(source.leaf()?)?;
+                let link = c(arg()?)?;
+                check(unsafe {
+                    libc::symlinkat(link.as_ptr(), source.0.as_raw_fd(), name.as_ptr())
+                })?;
+            }
+            n if n >= 100 => return Err(error(n - 100, path)),
+            _ => return Err(error(7, "unsupported host request")),
+        }
+    }
+}
+fn remove(source: &Parent, doc: bool) -> Answer<()> {
+    let kind = match std::fs::symlink_metadata(source.entry()) {
+        Ok(m) => kind(&m),
+        Err(e) if e.kind() == io::ErrorKind::NotFound => 0,
+        Err(e) => return Err(e.into()),
+    };
+    let action = efs_remove(kind, doc).unwrap();
+    match action {
+        0 => Ok(()),
+        1 => Ok(std::fs::remove_file(source.entry())?),
+        2 => Ok(std::fs::remove_dir(source.entry())?),
+        3 => Ok(std::fs::remove_dir_all(source.entry())?),
+        _ => Err(error(9, "cannot remove document")),
+    }
+}

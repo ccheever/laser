@@ -3,7 +3,7 @@ store/faults/src/crash.rs,213,src,partial,1,types.lsrk paths.lsrk crash.lsrk,Ord
 store/faults/src/disk.rs,319,src,partial,1,types.lsrk disk.lsrk,Operations and refusals. Rust trace snapshots and message text remain
 store/faults/src/explorer.rs,477,src,partial,2,generated.lsrk,Script generation only. Explore and replay in Rust
 store/faults/src/lib.rs,139,src,partial,2,masks.lsrk,Random only. Types and report still in Rust
-store/faults/src/native.rs,396,src,partial,2,masks.lsrk,NativeCut and NativeOp still in Rust
+store/faults/src/native.rs,396,src,partial,2,masks.lsrk utf8.lsrk names.lsrk native.lsrk,Mask replay. File and name operations build. Image projection pending
 store/faults/tests/disk.rs,319,test,partial,1,disk.lsrk paths.lsrk crash.lsrk,11 cases harvested. Rust owns debug history count
 store/faults/tests/explorer.rs,696,test,untouched,0,,Awaiting vector replay
 store/faults/tests/log/format.rs,151,test,untouched,0,,Awaiting vector replay

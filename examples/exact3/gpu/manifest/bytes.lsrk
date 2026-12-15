@@ -46,36 +46,23 @@ fn gm_error(edit dst: Slice[u8], text: Slice[u8]) -> u64:
 fn gm_eq(s: Slice[u8], p: u32, text: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	if p>s.len or text.len>s.len-p: return false
-	for i in 0..<text.len:
-		if s.at(p+i)!=text.at(i): return false
-	return true
+	let tail=s.tail(p)
+	let span=tail.take(text.len)
+	return base_compare(a: span, b: text)==0
 
 fn gm_cmp(s: Slice[u8], a, b, n: u32) -> u32:
 	facets no_gc, fuel
-	for i in 0..<n:
-		if s.at(a+i)<s.at(b+i): return 0
-		if s.at(a+i)>s.at(b+i): return 2
+	let left=s.tail(a)
+	let right=s.tail(b)
+	let x=left.take(n)
+	let y=right.take(n)
+	let ordering=base_compare(a: x, b: y)
+	if ordering<0: return 0
+	if ordering>0: return 2
 	return 1
 
 fn gm_utf8(s: Slice[u8], p, n: u32) -> bool:
 	facets no_gc, fuel
-	var left: u32=0
-	var lo: u8=128
-	var hi: u8=191
-	for i in 0..<n:
-		let c=s.at(p+i)
-		if left>0:
-			if c<lo or c>hi: return false
-			left=left-1
-			lo=128
-			hi=191
-		else if c>=128:
-			if c<194 or c>244: return false
-			left=1
-			if c>=224: left=2
-			if c>=240: left=3
-			if c==224: lo=160
-			if c==237: hi=159
-			if c==240: lo=144
-			if c==244: hi=143
-	return left==0
+	let tail=s.tail(p)
+	let span=tail.take(n)
+	return base_validate(span)==as_u64(n)

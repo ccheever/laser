@@ -1,0 +1,33 @@
+fn del_expect_stream(data,digest: Slice[u8],length: u64,trace: Slice[u8],code: u32) -> bool:
+  facets no_gc, fuel
+  var j: FixedArray[u64,5]=fixed_new()
+  var h: FixedArray[u32,8]=fixed_new()
+  var b: FixedArray[u8,64]=fixed_new()
+  var op=del_transfer(edit job: j.as_mut_slice(),edit words: h.as_mut_slice(),edit block: b.as_mut_slice(),digest:,length:,data: b"",status: 0,n: 0)
+  var pos: u32=0
+  let steps=trace.len/4
+  for i in 0..<steps:
+    if op!=1 and op!=3: return false
+    let at=i*4
+    if j[4]!=as_u64(trace.read_u16_le(at)): return false
+    let n=as_u32(trace[at+3])
+    let chunk=data.tail(pos)
+    op=del_transfer(edit job: j.as_mut_slice(),edit words: h.as_mut_slice(),edit block: b.as_mut_slice(),digest:,length:,data: chunk.take(n),status: as_u32(trace[at+2]),n:)
+    if op==2:
+      if j[3]!=0 or j[4]!=as_u64(n): return false
+      op=del_transfer(edit job: j.as_mut_slice(),edit words: h.as_mut_slice(),edit block: b.as_mut_slice(),digest:,length:,data: b"",status: 0,n:)
+    pos+=n
+  return op==code
+
+fn del_expect_hex(raw,hex,input: Slice[u8],ok: bool) -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,64]=fixed_new()
+  if del_hex(s: raw,edit dst: dst.as_mut_slice())!=64: return false
+  for i in 0..<64:
+    if dst[i]!=hex[i]: return false
+  var parsed: FixedArray[u8,32]=fixed_new()
+  if del_unhex(s: input,edit dst: parsed.as_mut_slice())!=ok: return false
+  if ok:
+    for i in 0..<32:
+      if parsed[i]!=raw[i]: return false
+  return true

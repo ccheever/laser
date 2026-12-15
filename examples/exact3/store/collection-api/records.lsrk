@@ -828,3 +828,11 @@ fn ca_packet(h: Slice[u64], tag, p: u32, edit dst: Slice[u8], edit w: CaWriter) 
 	if tag==10: return ca_write_apply_reply(h:, edit dst:, edit w:, v: as_u64(p))
 	w.error=CA_TAG
 	return false
+
+// A zero value handle is Delete. Empty puts have a live length word.
+fn ca_record_edit(name, value: u32) -> CaRecordEdit:
+	return CaRecordEdit(name:, value:)
+
+fn ca_read_standalone_delta_edit(edit h: Slice[u64], s: Slice[u8], edit r: CaReader) -> u64:
+	let opcode=ca_get_int(edit h:, s:, edit r:, width: 1)
+	return ca_read_delta_edit(edit h:, s:, edit r:, opcode:)

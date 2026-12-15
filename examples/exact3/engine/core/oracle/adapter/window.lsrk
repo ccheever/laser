@@ -1,0 +1,34 @@
+	// Private scalar binding for a generated host session. Serialized
+	// copies travel only between two instances of this same owner.
+	fn axis(rows, limits: bool) -> u64:
+		facets no_gc
+		if limits:
+			if rows: return (as_u64(state.total_rows)<<32)|as_u64(state.sticky_rows)
+			return (as_u64(state.total_cols)<<32)|as_u64(state.sticky_cols)
+		if rows: return (as_u64(state.r0)<<32)|as_u64(state.r1)
+		return (as_u64(state.c0)<<32)|as_u64(state.c1)
+
+	fn change_count(departed: bool) -> u32:
+		facets no_gc
+		if departed: return state.left
+		return state.entered
+
+	fn woke() -> bool:
+		facets no_gc
+		let d=core_view_delta(state)
+		return d.woke_engine
+
+	fn copy_word(i: u32) -> u64:
+		facets no_gc
+		if i==state.count: return state.next_id
+		return cells.at(i)
+
+	fn restore_word(i: u32, word, revision: u64) -> bool:
+		facets no_gc
+		if i>state.count or word==0: return false
+		if i==state.count:
+			state.next_id=word
+			state.version=revision
+		else:
+			cells[i]=word
+		return true
