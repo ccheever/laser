@@ -423,3 +423,7 @@ Two recorder mutations exposed missing calls in the vector driver.
 The detached log vector now checks observe as well as before. Every growth
 case checks eligibility of its recording and checkpoint intervals. The K
 misuse checks also cover zero and the first over-ceiling interval.
+
+The replay driver used to assign the requested tick on any zero status.
+Removing the continue request could then hide skipped work. It now uses
+the completed run's actual tick, including the already-there path.

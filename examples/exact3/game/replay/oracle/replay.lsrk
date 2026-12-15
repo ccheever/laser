@@ -77,6 +77,7 @@ fn gr_check_grow(row: Slice[u8]) -> bool:
 fn gr_check_request(row: Slice[u8]) -> bool:
 	let target=row.read_u64_le(0)
 	var a=gr_replay_request(start: 0, end: 8, now: 4, target:, halted: 0, seek: false)
+	var now: u64=4
 	if a==2:
 		var run=gr_run(now: 4, target:, steps: 0)
 		for step in 0..<32:
@@ -85,13 +86,14 @@ fn gr_check_request(row: Slice[u8]) -> bool:
 			if run.request!=1: clock+=1
 			run=gr_run_result(state: run, now: clock, boundary: clock%2==0, panicked: false, refused: 0)
 		if run.tick!=target or run.steps!=target-4: return false
+		now=run.tick
 		a=run.halted
 	if as_u64(a)!=row.read_u64_le(8): return false
-	var now: u64=4
-	if a==0: now=target
+	if a==0 and now!=target: return false
 	var b=gr_replay_request(start: 0, end: 8, now:, target: 8, halted: a, seek: false)
-	if b==2: b=0
-	if b==0: now=8
+	if b==2:
+		b=0
+		now=8
 	if as_u64(b)!=row.read_u64_le(16) or now!=row.read_u64_le(24): return false
 	let retry=gr_replay_request(start: 0, end: 8, now:, target: 2, halted: b, seek: true)
 	return retry==1 and row.read_u64_le(32)==0 and row.read_u64_le(40)==2
