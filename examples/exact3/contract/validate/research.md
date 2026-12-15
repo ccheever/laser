@@ -60,3 +60,10 @@ K. Median process peak RSS was 3,072 and 3,840 KiB respectively, including
 setup. The samples in oracle/bench.csv predate the forward-reference
 and reader refresh. These shared-host observations include adapter
 allocation and conversion. They do not predict large plan performance.
+
+The final dependent run and stock control each reported 114 passed,
+6 failed and 16 ignored. All six captured panic excerpts matched after
+normalizing process IDs. The full public transcript also matched on 81
+cases through the Rust adapter, including arena reuse across calls.
+The capacity probes were added during the mutation run and executed
+separately on the same K build. The current runner includes both.
