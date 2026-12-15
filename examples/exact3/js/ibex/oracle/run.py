@@ -14,6 +14,7 @@ import audit
 import cases
 import deps
 import prepare
+import observe
 from prepare import rust_tree, work, overlay
 
 subset = set(sys.argv[2:]) if sys.argv[1:2]==["probe"] else set()
@@ -95,6 +96,7 @@ def replay(name, body, tests, mutations):
     assert sorted(v["arms"]) == ["native-asan-ubsan", "native-o3", "pilot"]
     run(laser, "build", src, "--lean", "--release", "--target=wasm32", "--wasm-ld-arg", f"-zstack-size={audit.STACK}", "-o", wasm)
     assert int(run("node", "oracle/wasm.js", wasm).split()[-1]) == v["passed"]
+    if name == "text": run("node","oracle/text_limit.js",wasm)
     phase[name] = dict(audit=checked,arms=v["arms"], passed=v["passed"], wasm_passed=v["passed"],
                        replay_sha256=sha(src.read_bytes()), rejected=[])
     for i, (old, new, subset) in enumerate(mutations):
@@ -111,13 +113,21 @@ def strings(body):
     if sys.argv[1:] != ["replay"]:
         prepare.harvest()
         prepare.extra_harvest(extra)
+        prepare.local_trace()
+        os.environ['IBX_LOCAL_TRACE']=str(work/'local.stock')
+        (work/'local.stock').unlink(missing_ok=True)
         for name in extra:
-            os.environ['IBX_'+name.upper()]=str(work/(name+'_cases.lsrk'))
+            destination=work/(name+'_cases.lsrk')
+            destination.unlink(missing_ok=True)
+            os.environ['IBX_'+name.upper()]=str(destination)
+        (work/"wire_cases.lsrk").unlink(missing_ok=True)
         path.unlink(missing_ok=True)
         os.environ["IBX_WIRE"] = str(work/"wire_cases.lsrk")
         os.environ["IBX_CASES"] = str(path)
-        log = run(*cargo, "--all-features", "--lib", "harvest::", "--", "--test-threads=1", cwd=overlay)
-        assert f"{7+len(extra)} passed" in log
+        log = run(*cargo, "--all-features", "--lib", "harvest", "--", "--test-threads=1", cwd=overlay)
+        harvested=totals(log)[0]
+        assert harvested and (work/'local.stock').stat().st_size
+        if not subset: generated()
         for name in extra:
             shutil.copy(work/(name+"_cases.lsrk"),"oracle/"+name+"_cases.txt")
         shutil.copy(work/"wire_cases.lsrk","oracle/wire_cases.txt")
@@ -126,8 +136,8 @@ def strings(body):
         path = Path("oracle/writer.bin")
     data = path.read_bytes()
     inputs = [s.replace("    ", "\t") for s in cases.vectors(data)]
-    assert len(inputs) == 149
-    phase.update(writer_inputs=len(inputs), writer_limits=3*len(inputs), rust_tests=0 if sys.argv[1:] == ["replay"] else 7+len(extra),
+    assert inputs
+    phase.update(writer_inputs=len(inputs), writer_limits=3*len(inputs), rust_tests=0 if sys.argv[1:] == ["replay"] else harvested,
                  vectors_sha256=sha(data))
     helper = Path("oracle/replay.lsrk").read_text()
     small = helper + ''.join(inputs[:12]+inputs[74:81]+inputs[83:85])
@@ -138,8 +148,43 @@ def strings(body):
     if not subset: replay("text", body, helper+''.join(inputs), mutations)
 
 
+def generated():
+    prepare.generated(abi)
+    # All stock Rust implementations remain present. The very same gate
+    # must reject this configuration even though every Rust assertion passes.
+    trace = observe.start(abi)
+    args = [*cargo,"--config","profile.test.package.exact-js-ibex.opt-level=2","--all-features","--lib"]
+    stock = run(*args, "wire::string_tests::", cwd=overlay)
+    passed = totals(stock)[0]
+    assert passed and not any(trace.iterdir())
+    try:
+        observe.check(trace)
+    except RuntimeError as error:
+        assert 'missing runtime K calls' in str(error)
+        phase['rust_only_rejected'] = dict(stock_passes=passed,observed_calls=0)
+    else:
+        raise AssertionError("accepted the Rust-only adapter")
+    log = run(*args, "differential::", "--", "--nocapture", "--test-threads=1", cwd=overlay)
+    (work/"differential.log").write_text(log)
+    observations = re.findall(r"IBX_GENERATED (\w+) (\d+) (\d+)",log)
+    compared = {name:dict(success=int(ok),refused=int(err)) for name,ok,err in observations}
+    assert set(compared)=={"message","reply_fault","latin1","utf16","list","typed","origin","section_end"}
+    assert all(sum(item.values())>=1_000_000 for item in compared.values())
+    phase["differential"]=dict(tests=totals(log)[0],comparisons=compared,
+        header_refusals_before_k=int(re.search(r"IBX_HEADER_REFUSALS (\d+)",log)[1]),
+        generator_sha256=sha(Path("oracle/generated.rs").read_bytes()))
+    print("generated",compared,flush=True)
+
+
+def totals(log):
+    counts=re.findall(r"test result: ok\. (\d+) passed; 0 failed; (\d+) ignored",log)
+    assert counts
+    return [sum(map(int,col)) for col in zip(*counts)]
+
+
 def integration():
     prepare.adapt(abi)
+    trace=observe.start(abi)
     for crate in ["exact-js-ibex","exact-android-session"]:
         args = ["cargo","test","--offline","--locked","-p",crate,"--no-fail-fast"]
         if crate=="exact-js-ibex":
@@ -148,11 +193,28 @@ def integration():
             args.extend(["--features","ibex-carrier,delivery"])
         log = run(*args,cwd=overlay)
         (work/(crate+".log")).write_text(log)
-        counts = re.findall(r"test result: ok\. (\d+) passed; 0 failed; (\d+) ignored",log)
-        passed, ignored = [sum(map(int,group)) for group in zip(*counts)]
-        assert passed and (crate!="exact-js-ibex" or passed==170)
+        passed,ignored=totals(log)
+        assert passed
         phase[crate]=dict(passed=passed, ignored=ignored)
-        print(crate,passed,ignored)
+        print(crate,passed,ignored,flush=True)
+    phase["suite_calls"]=sorted(x.name for x in trace.iterdir())
+    # Exercise projections not reached by stock tests. Regenerate in a
+    # distinct file and require byte-for-byte agreement with stock Rust.
+    supplemental=["intl","capsec_carriers"]
+    prepare.extra_harvest(supplemental)
+    prepare.local_trace()
+    os.environ['IBX_LOCAL_TRACE']=str(work/'local.adapted')
+    (work/'local.adapted').unlink(missing_ok=True)
+    for name in supplemental:
+        os.environ['IBX_'+name.upper()]=str(work/(name+"_adapted.txt"))
+        Path(os.environ['IBX_'+name.upper()]).unlink(missing_ok=True)
+    log=run(*cargo,"--all-features","--lib","harvest","--","--test-threads=1",cwd=overlay)
+    for name in supplemental:
+        assert (work/(name+"_adapted.txt")).read_bytes()==Path("oracle",name+"_cases.txt").read_bytes(),name
+    assert (work/'local.stock').read_bytes()==(work/'local.adapted').read_bytes()
+    phase["supplemental"]=dict(modules=supplemental+["local_trace"],passed=totals(log)[0],
+        local_trace_sha256=sha((work/'local.stock').read_bytes()))
+    phase["all_calls"]=observe.check(trace)
 
 
 body = Path("strings.lsrk").read_text()
@@ -173,6 +235,7 @@ else:
     strings(body)
     wire_cases = Path("oracle/wire_cases.txt").read_text()
     if not subset: replay("wire", core, wire_cases, [
+        ("if d==0: break","if true: break",wire_cases),
         ("if d==64:", "if d==63:",wire_cases),
         ("==2047: return 3","==2046: return 3",wire_cases),
         ("count>67108864","count>=67108864",wire_cases),

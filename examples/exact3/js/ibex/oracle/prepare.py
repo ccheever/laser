@@ -40,14 +40,18 @@ def harvest():
 
 
 
-def adapt(abi):
-    reset()
+def link(abi):
     with (src / 'lib.rs').open('a') as f:
         print(f'#[path="{abi}/ibx.rs"] mod k;', file=f)
         print(f'#[link(name="ibx",kind="static")] unsafe extern "C" {{}}', file=f)
-    shutil.copy('oracle/adapter/strings.rs', src / 'wire/strings.rs')
     (src.parent / "build.rs").write_text(
         'fn main() {println!("cargo:rustc-link-search=native=' + str(abi) + '");}\n')
+
+
+def adapt(abi):
+    reset()
+    link(abi)
+    shutil.copy('oracle/adapter/strings.rs', src / 'wire/strings.rs')
     replace_bodies('wire')
     change('wire',[(expr+'.min(RESERVE)','crate::k::ibx_reserve('+expr+' as u64).unwrap() as usize')
                    for expr in ['items.len()','fields.len()','count']])
@@ -333,3 +337,25 @@ def cache_projection():
     }
 
 """+code[b:])
+
+
+def generated(abi):
+    """Leave all Rust bodies in place and attach private differential tests."""
+    reset()
+    link(abi)
+    wire=Path('oracle/adapter/wire.rs').read_text().split('\nfn charge(')[0]
+    typed=Path('oracle/adapter/typed.rs').read_text().replace('fn validate_plan_args_bytes()', 'fn validate_plan_args_bytes(bytes: &[u8],plan: &Plan,params: &[TypesId]) -> Result<(),RuntimeFault>')
+    projections=(wire+typed).replace('fn validate_plan_', 'pub(super) fn validate_plan_')
+    tests=(src.parent/'tests/ibc_fuzz.rs').read_text()
+    fixtures=tests[tests.index('fn function(name_str'):tests.index('/// Each artifact loads')]
+    with (src/'wire.rs').open('a') as f:
+        print('\n#[cfg(test)] mod differential {',file=f)
+        print('use ibex_bc::{Opcode, LineEntry, format::{FuncBuild, ModuleBuilder}};',file=f)
+        print(fixtures,file=f)
+        print('mod projection {use super::*;',projections,'}',file=f)
+        print(Path("oracle/generated.rs").read_text(),'}',file=f)
+
+
+def local_trace():
+    with (src/'carrier/local.rs').open("a") as f:
+        print('\n#[cfg(test)] mod harvest_trace {',Path("oracle/local_trace.rs").read_text(),'}',file=f)
