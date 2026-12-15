@@ -38,6 +38,7 @@ def state(code):
 
 def clock(code):
     code=code.replace('if (floor..=MAX_CLOCK).contains(&sample) {\n        sample\n    } else {\n        floor\n    }','state_k::ce_clamp_clock(sample,floor).unwrap()')
+    code+="\nfn order_id(order:PostedOrder)->u32 {match order {PostedOrder::Arrival=>0,PostedOrder::Worker(_)=>1,PostedOrder::Untimed=>2,PostedOrder::Replay=>3}}\n"
     for name,body in CLOCK.items():
         code=replace(code,name,body)
     return code
@@ -118,3 +119,72 @@ CLOCK={
             s.set_change_key(None);
         }''',
 }
+
+CLOCK.update({
+'push_input(':'''        let policy=state_k::ce_state_stamp(self.queue.len() as u32,arrival.is_some(),
+            order_id(order),matches!(event,Event::Clock{..}),self.timing.clock.is_some(),
+            self.timing.arm.uncaptured_live,self.timing.arm.selected,
+            DATA && self.links.data.is_some_and(|links|links.has_schedule()),
+            self.timing.arm.last_arrival.is_some() || self.queue.iter().any(|q|q.arrival.is_some())).unwrap();
+        if policy==4 {return Verdict::QueueFull;}
+        #[cfg(exact_native)]
+        let secure=_secure || self.secure(&event);
+        let mut arrival_ms=None;
+        if policy==2 {arrival_ms=self.timing.clock.as_mut().map(|sample|sample());}
+        if policy==1 || policy==3 {
+            let sample=if policy==1 {self.timing.clock.as_mut().unwrap()()} else {0.};
+            let bits=state_k::ce_state_stamp_value(policy,sample,self.session.as_ref().map_or(0.,Session::now),self.clock_floor()).unwrap();
+            arrival=Arrival::try_from(f64::from_bits(!bits)).ok();
+        }
+        self.queue.push_back(QueuedInput{arrival_ms,event,#[cfg(exact_native)] secure,captured,wake:None,arrival,order});
+        Verdict::Queued''',
+'refuse_posted(':'''        let shown=matches!(event,Event::Shown{..});
+        #[cfg(exact_native)]
+        let shown=shown || matches!(event,Event::Native{..});
+        #[cfg(exact_native)]
+        let submit=(self.view.sites.submit,matches!(event,Event::Submit{..}));
+        #[cfg(not(exact_native))]
+        let submit=(false,false);
+        let code=state_k::ce_refuse_posted(self.receiver.captured,shown,submit.0,submit.1,
+            self.refuses_raw_clock(event),0).unwrap();
+        if code==0 {self.refused_at_posting(event)} else {Some(Verdict::ALL[code as usize])}''',
+'fire_deadline(':'''        if let Err(v)=self.check_wake(&arm,end){return v;}
+        let arrival=Arrival::try_from(end).ok();
+        let before=self.recorded();
+        let (verdict,halted)=self.clock_due_armed(&arm,end,arrival);
+        self.timing.arm.retire();
+        let step=state_k::ce_fire_deadline(self.timing.clock.is_some(),halted,self.recorded()!=before,end,
+            self.session.as_ref().map_or(0.,Session::now)).unwrap();
+        if step!=0 {
+            let s=self.session.as_mut().unwrap();
+            let by_ms=f64::from_bits(!step);
+            let _=s.advance(by_ms);
+            let firing=ClockFiring{arm,now_ms:s.now(),step:Some(ClockStep{scheduled_ms:None,by_ms}),live:None,arrival};
+            self.record_with_arrival(Cause::ClockFired(Box::new(firing)),Verdict::Accepted,Vec::new(),arrival);
+        }
+        verdict''',
+'settle_timed_arrival(':'''        let mut plan=[0;5];
+        let sample=if arrival.is_some() && order!=PostedOrder::Replay {self.timing.clock.as_mut().map(|sample|sample())}else{None};
+        let worker=match order {PostedOrder::Worker(ms)=>ms,_=>0.};
+        let code=state_k::ce_settle_timed_arrival(arrival.map_or(0,|a|!a.ms().to_bits()),
+            arrival.and_then(|a|a.observed_ms()).map_or(0,|v|!v.to_bits()),order_id(order),worker,sample.is_some(),
+            self.session.is_some(),sample.unwrap_or_default(),self.session.as_ref().map_or(0.,Session::now),&mut plan).unwrap();
+        if code!=0 {return Verdict::ALL[code as usize];}
+        if plan[0]!=0 {let _=self.session.as_mut().unwrap().advance(f64::from_bits(plan[0]));}
+        if plan[2]!=0 {*arrival=Some(arrival.unwrap().with_observation(f64::from_bits(!plan[2])).unwrap());}
+        let mut verdict=Verdict::Accepted;
+        if plan[3]!=0 {
+            let d=self.issued_deadline();
+            if state_k::ce_state_drive_due(plan[3],d.is_some(),d.map_or(0.,|d|d.at_ms)).unwrap() {
+                if let Some(arm)=self.internal_arm(){
+                    verdict=self.drive_due_with_live(f64::from_bits(!plan[3]),Some((&arm,*arrival)),Some(f64::from_bits(!plan[4]))).0;
+                    self.timing.arm.retire();
+                }
+            }
+        }
+        if plan[1]!=0 {
+            if let Some(s)=self.session.as_mut(){s.set_change_key(Some(f64::from_bits(!plan[1])));}
+        }
+        if plan[4]!=0 {self.timing.arm.turn_sample=Some(f64::from_bits(!plan[4]));}
+        verdict''',
+})

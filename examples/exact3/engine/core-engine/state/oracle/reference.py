@@ -24,10 +24,9 @@ def harvest(rust,tmp):
     with (src/'lib.rs').open('a') as f: f.write('\n#[cfg(test)] mod state_oracle;\n')
     os.environ['CE_VECTORS']=str(tmp/'vectors.tsv')
     cmd=['cargo','test','--offline','--locked','-p','exact-core-engine','--lib','state_oracle::state_vectors']
+    (tmp/"vectors.tsv").unlink(missing_ok=True)
     with (tmp/'harvest.log').open('w') as log:
         subprocess.run(cmd,cwd=tree,stdout=log,stderr=subprocess.STDOUT,check=True)
+    assert "1 passed; 0 failed" in (tmp/"harvest.log").read_text()
     return (tmp/'vectors.tsv').read_text()
 
-if __name__=='__main__':
-    tmp=Path(os.environ['CARGO_TARGET_DIR'])/'ce-state'
-    print(harvest(Path(os.environ['R']),tmp)[:500])
