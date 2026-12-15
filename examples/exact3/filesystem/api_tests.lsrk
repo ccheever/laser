@@ -2,7 +2,7 @@
 // borrowed callback arguments and failures absent on a healthy mount.
 fn fs_probe(op, arg: u32, name: Slice[u8], log: Slice[u64], edit b: Slice[u8]) -> FsIo:
 	facets no_gc, fuel
-	var session=FsSession(held: fs_unheld(), base: 0, again: false)
+	var session=FsSession(walk: fs_idle(), held: fs_unheld(), base: 0, again: false)
 	return fs_api(edit session:, op:, fd: 11, arg:, limit: 1, name:, aux: b"target", data: b"x", token: b"abc", log:, edit b:, pid: 7, mac: false)
 
 pub fn test_fs_suspension() -> bool:
@@ -113,7 +113,7 @@ pub fn test_fs_lock_lifetime() -> bool:
 	rows[26]=32768
 	rows[60]=1
 	let log=rows.as_slice()
-	var session=FsSession(held: fs_unheld(), base: 0, again: false)
+	var session=FsSession(walk: fs_idle(), held: fs_unheld(), base: 0, again: false)
 	let acquired=fs_api(edit session:, op: 16, fd: 11, arg: 0, limit: 0, name: b"d/.lock", aux: b"", data: b"", token: b"x", log:, edit b:, pid: 7, mac: false)
 	if acquired.err!=0 or session.base==0 or not fs_eq(b:, p: acquired.a, s: b"d/exact.json"): return false
 	let check=fs_api(edit session:, op: 17, fd: 11, arg: 0, limit: 0, name: b"", aux: b"", data: b"", token: b"", log: log.take(0), edit b:, pid: 7, mac: false)
@@ -189,12 +189,14 @@ pub fn test_fs_directory_records() -> bool:
 	let list=fs_probe(op: 6, arg: 1, name: b"", log: all.take(30), edit b:)
 	if list.err!=0 or list.b!=1 or list.c!=0: return false
 	if not fs_eq(b:, p: b.read_u32_le(list.a), s: b"a"): return false
+	let pending=fs_probe(op: 15, arg: 0, name: b"", log: all.take(12), edit b:)
+	b[pending.a]=97
 	let special=fs_probe(op: 15, arg: 0, name: b"", log: all, edit b:)
 	if special.err!=10029: return false
 	var tiny: FixedArray[u8, 30]=fixed_new()
-	tiny[input.a]=97
+	tiny[0]=0
 	let need=fs_probe(op: 15, arg: 0, name: b"", log: all, edit b: tiny.as_mut_slice())
-	return need.op==1 and need.err==FS_MORE and need.a==36
+	return need.op==1 and need.err==FS_MORE and need.a==37
 
 pub fn test_fs_descent_failure() -> bool:
 	facets no_gc, fuel
@@ -203,17 +205,14 @@ pub fn test_fs_descent_failure() -> bool:
 	let b=buf.as_mut_slice()
 	var rows: FixedArray[u64, 6]=fixed_new()
 	let log=rows.as_slice()
-	var names: Arena[u32]=arena_new(0)
-	var stack: Arena[FsFrame]=arena_new(16)
-	let frame=FsFrame(dir: 11, prefix: 0, at: 0, end: 0)
-	if not stack.push(frame): return false
 	io.err=13
-	if fs_enter(edit io:, log:, edit b:, edit names:, edit stack:, child: FS_NONE, prefix: 0): return false
-	if io.err!=13 or io.pos!=0 or stack.len!=1: return false
+	if fs_enter(edit io:, log:, edit b:, parent: 1, back: 0, child: FS_NONE, prefix: 0)!=0: return false
+	if io.err!=13 or io.pos!=0: return false
 	io.err=0
-	if fs_enter(edit io:, log:, edit b:, edit names:, edit stack:, child: 42, prefix: 0): return false
+	io.top=4294967290
+	if fs_enter(edit io:, log:, edit b:, parent: 1, back: 0, child: 42, prefix: 0)!=0: return false
 	let plan=fs_copy_plan(root: 42, path: 72)
-	return io.err==FS_FULL and io.pos==6 and stack.len==1 and not plan.immutable and plan.sync
+	return io.err==FS_FULL and io.pos==6 and not plan.immutable and plan.sync
 
 pub fn test_fs_quota_overflow() -> bool:
 	facets no_gc, fuel

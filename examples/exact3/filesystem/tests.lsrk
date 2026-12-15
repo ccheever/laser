@@ -44,6 +44,7 @@ pub fn test_fs_names_bounded_stops_early_and_flags_truncation() -> bool:
 			if not fs_entry(edit io:, b:, edit names:, start:, leaf:, limit:):
 				truncated=true
 				break
+		let sorted=fs_sort(b:, edit names:, start:)
 		if pass==0 and (not truncated or names.len-start!=3): return false
 		if pass==1 and (truncated or names.len-start!=5): return false
 	return io.err==0 and fs_eq(b:, p: names.at(0), s: b"c.contract") and fs_eq(b:, p: names.at(3), s: b"a.contract")

@@ -119,4 +119,4 @@ fn fs_valid(b: Slice[u8], p: u32) -> bool:
 	return fs_utf8(s)
 
 fn fs_init(pid: u32) -> FsIo:
-	return FsIo(mac: false, top: 8, err: 0, op: 0, fd: 0, a: 0, b: 0, c: 0, d: 0, pos: 0, pid:, detail: 0, limit: 0)
+	return FsIo(walk: fs_idle(), mac: false, top: 8, err: 0, op: 0, fd: 0, a: 0, b: 0, c: 0, d: 0, pos: 0, pid:, detail: 0, limit: 0)

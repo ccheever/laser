@@ -64,6 +64,8 @@ pub fn fs_step(edit session: FsSession, line: Slice[u8], log: Slice[u64], edit b
 	facets no_gc, fuel
 	var io=fs_init(pid)
 	io.mac=mac
+	io.walk=session.walk
+	session.walk=fs_idle()
 	let active=session.base!=0
 	var lock=fs_unheld()
 	if active:
@@ -131,6 +133,7 @@ pub fn fs_step(edit session: FsSession, line: Slice[u8], log: Slice[u64], edit b
 		if acquire and lock.fd!=FS_NONE:
 			session.held=lock
 			session.base=base
+	if io.err==FS_MORE: session.walk=io.walk
 	return io
 
 

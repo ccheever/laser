@@ -45,6 +45,7 @@ def run(rung, name, args, cwd=Path(".")):
         ("inputs_per_entry", r"(\d+) generated inputs per entry"),
         ("entries_observed", r"(\d+) K entries observed"),
         ("bypasses_rejected", r"(\d+) adapter bypasses rejected"),
+        ("scale_cases", r"(\d+) scale comparisons matched"),
         ("process_cases", r"(\d+) CLI status and stream comparisons matched"),
         ("wasm_tests", r"(\d+) wasm tests passed"),
         ("wasm_receipts", r"(\d+) wasm receipts passed"),
@@ -102,6 +103,7 @@ if not build["exit"]:
     stage(2, "decoder")
     run(2, "process", ["python3", "oracle/process.py"])
 if not build["exit"] and not harvest["exit"]:
+    run(2, "scale", ["python3", "oracle/scale.py"])
     vectors = run(2, "vectors", ["python3", "oracle/vectors.py"])
     # The two mutation workers use their own copies, never the Cargo overlay.
     pool = ThreadPoolExecutor(max_workers=1)

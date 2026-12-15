@@ -121,8 +121,9 @@ pub fn run(
             .unwrap()
     });
     let mut stream: *mut libc::DIR = std::ptr::null_mut();
+    let mut pending = None;
     loop {
-        let q = step(&log, bytes).expect("K trap, discard session");
+        let q = pending.take().unwrap_or_else(|| step(&log, bytes).expect("K trap, discard session"));
         assert_eq!(q.pos as usize, log.len(), "unconsumed effect");
         if q.op == 0 {
             assert!(stream.is_null());
@@ -155,6 +156,12 @@ pub fn run(
             }
         }
         log.extend_from_slice(&row);
+        if matches!(q.op, 8 | 12) {
+            let next = ffi::fs_pump(&q, row[0] as u32, row[1] as u32, bytes).expect("K pump");
+            if next.op != 0 {
+                pending = Some(next);
+            }
+        }
     }
 }
 

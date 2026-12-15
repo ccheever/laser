@@ -16,6 +16,8 @@ pub fn fs_api(edit session: FsSession, op, fd, arg: u32, limit: u64, name, aux, 
 	facets no_gc, fuel
 	var io=fs_init(pid)
 	io.mac=mac
+	io.walk=session.walk
+	session.walk=fs_idle()
 	var lock=fs_unheld()
 	if session.base!=0:
 		io.top=session.base
@@ -106,4 +108,5 @@ pub fn fs_api(edit session: FsSession, op, fd, arg: u32, limit: u64, name, aux, 
 				io.b=io.top-at
 	if op==20: io.a=p
 	let failed=fs_api_error(edit io:, edit b:)
+	if io.err==FS_MORE: session.walk=io.walk
 	return io

@@ -11,7 +11,7 @@ fn fs_put(edit io: FsIo, b: Slice[u8], edit js: Arena[FsNode], parent, key: u32,
 	item.key=key
 	item.parent=parent
 	var prev=obj.last
-	if obj.tag==3:
+	if obj.tag==3 and prev!=0 and fs_cmp(b:, x: key, y: js.at(prev).key)<=0:
 		prev=0
 		var j=obj.first
 		while j!=0:
