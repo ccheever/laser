@@ -525,3 +525,22 @@ shape('        } else if is_isolated && resolved_font == req.font {','          
             if store&16!=0 {
 ''')
 swap('shaper.rs',"} else if !slice.as_bytes().contains(&b' ') {","} else if store&8!=0 {")
+types('        // One glyphless interval for each preserved tab','        // Each interval is anchored', '''
+        let descriptors:Vec<_>=cells.clone().flat_map(|i|{
+            let c=flow.cells[i];
+            [c.byte() as u32,(!flow.source(i).is_empty()) as u32|((c.is_tab() as u32)<<1)|((c.is_glyphless_interval() as u32)<<2)]
+        }).collect();
+        let blank:Vec<_>=glyphless.iter().flat_map(|&(b,x,a)|[b as u64,x.to_bits(),a.to_bits()]).collect();
+        let ink:Vec<_>=glyphs.iter().flat_map(|g|[g.glyph.cluster as u64,g.inline.to_f64().to_bits(),f64::from(g.glyph.advance).to_bits()]).collect();
+        let mut gaps=vec![0;2+3*cells.len()];
+        let n=k::ct_gaps(&descriptors,&blank,&ink,origin,used,retained,trailing,rtl,&mut gaps).unwrap();
+        assert_ne!(n,u32::MAX);
+        let text_ranges:Vec<_>=gaps[2..n as usize].chunks_exact(3).map(|row|{
+            let i=cells.start+row[0] as usize;
+            let cell=flow.cells[i];
+            let pos=LayoutPoint{x:LayoutUnit::from_raw(row[1] as i32),y:baseline};
+            (cell.byte(),interval(cell.ch(),flow.source(i),pos,LayoutUnit::from_raw(row[2] as i32)))
+        }).collect();
+''')
+for i,edge in enumerate(['start','end']):
+    swap('typesetter.rs',f'unit(hang_{edge}, Rounding::Trunc)',f'LayoutUnit::from_raw(gaps[{i}] as i32)')

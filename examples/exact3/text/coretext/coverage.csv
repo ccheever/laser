@@ -7,7 +7,7 @@ text/coretext/src/fonts.rs,498,src,partial,1,fonts.lsrk,K drives custom stacks a
 text/coretext/src/lib.rs,16,src,untouched,0,,Apple cfg and reexports only
 text/coretext/src/shaper.rs,1147,src,partial,1,shaper.lsrk fonts.lsrk word_cache.lsrk,K groups visual runs and controls retention; checks cuts; normalizes clusters; computes pens and LTR proofs. K selects cache routes and indexes tokens and options. Host retains CF extraction and physical windows.
 text/coretext/src/shaper/word_cache.rs,1053,src,partial,1,word_cache.lsrk,K owns the directory; batch; harvest; assembly; cascade selection and partitioning. K stores packed glyphs and cut flags. Host retains CF batches and fallback windows.
-text/coretext/src/typesetter.rs,862,src,partial,1,typesetter.lsrk,K owns wrap; spans; unit conversion; fit; tabs; hyphen attempts; placement and exclusion probes. Rust owns Flow; paragraph lifetime and publication.
+text/coretext/src/typesetter.rs,862,src,partial,1,typesetter.lsrk,K owns wrap; spans; unit conversion; fit; tabs; hyphen attempts; placement; glyphless intervals and exclusion probes. Rust owns Flow; paragraph lifetime and publication.
 text/coretext/tests/adapter.rs,1341,test,replayed,1,oracle/cases.tsv,Every named case reached K in the mixed build. Stock audits block rung 3.
 text/coretext/tests/audit_s0.rs,724,test,replayed,1,oracle/cases.tsv,Every named case reached K in the mixed build. Stock audits block rung 3.
 text/coretext/tests/certify.rs,471,test,replayed,1,oracle/cases.tsv,Every named case reached K in the mixed build. Stock audits block rung 3.
