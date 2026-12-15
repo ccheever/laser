@@ -975,3 +975,21 @@ either literal and taking the suffix. The current TOML reader is snapshot 007,
 with 16 words per event. The direct capacity test checks 31 and 32 words.
 The sweep ledger retains the earlier compiler pin and the exact source
 and replay fingerprints used to select files for another run.
+
+### Check with the consumer's dependency set
+
+In scratch I copied contract/cli/paths/oracle/local_schema.py from the
+549c1a092f checkout, its vendor/base (006) and vendor/contract directories
+and this schema under vendor/modules/schema. Running the CLI script with
+stage installed the adapter and checked the unchanged tests. Running it
+without arguments produced cli_local.lsrk. I appended the committed
+replay functions for interface, parse_read, add_sources, module_schema_validate,
+declaration, materialize, export_declaration_json, inputs and
+module_schema_from_toml. The first attempt reproduced failures 287 and
+288. With the corrected width guard, laser test passed all 838 on Pilot,
+native O3 and ASan/UBSan. This exercises the consumer's join, not a full
+CLI build. The adapter files include workspace.rs and the source list
+now includes shared/module_schema.lsrk. Both must travel with the vendor
+update. The frozen Plan and Contract types match their originals. In
+the current Contract cursor the only reachable difference is the export
+annotation and visibility of cs_reserved_message.
