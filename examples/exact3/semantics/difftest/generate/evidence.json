@@ -62,9 +62,9 @@
   "shared": {
     "shared/strings.lsrk": "14d25f7efe8505488afaeffbab478875d5e1175cea43c21e0e4e48187f9eddce"
   },
-  "approved": 137,
+  "approved": 138,
   "residual": 119,
-  "source_sha256": "db47284b7583e3c9fdb77956f596d196a55e0969d4c0cfe0f01f8b0685e7f93f",
+  "source_sha256": "c21ccaf7dbca0129bbf26ec694047ee82e6b896375b1c2ae7bbabd5f264dfec5",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "comparisons": {
     "programs": 5668,
@@ -84,8 +84,8 @@
   ],
   "vectors": 466,
   "vectors_sha256": "24f05ba5b1be51dcbdfd273ec9c39f9acdfda888c1429f9c9e6e6e103f38e4bb",
-  "wasm": 41,
-  "tests": 41,
+  "wasm": 43,
+  "tests": 43,
   "arms": [
     "native-o3",
     "native-asan-ubsan",
