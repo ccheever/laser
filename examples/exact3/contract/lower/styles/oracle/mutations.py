@@ -315,3 +315,13 @@ seeds += [
     ('type_bindings','binding: 1, id: as_u32(rows[i])', 'binding: 0, id: as_u32(rows[i])'),
     ('type_bindings','dst[at+3]=length\n  dst[at+4]=0', 'dst[at+3]=offset\n  dst[at+4]=0'),
 ]
+seeds += [
+    ('vertical','dst[pos+i]=cl_style_lower(word[i])','dst[pos+i]=word[i]'),
+    ('vertical','b: b"text-bottom"):', 'b: b"text-bottom-"):' ),
+    ('vertical','b: b"center"):\n    if reply!=0:', 'b: b"centred"):\n    if reply!=0:'),
+    ('vertical','if word[i]==37:\n      if reply!=0:', 'if word[i]==36:\n      if reply!=0:'),
+    ('vertical','if reply==2: return cl_vertical_invalid', 'if reply==1: return cl_vertical_invalid'),
+    ('vertical','part: b"baseline\\x00")','part: b"middle\\x00")'),
+    ('vertical','an image in text takes','an image in text needs'),
+    ('vertical','a length such as `-0.2em`','a length such as `0.2em`'),
+]

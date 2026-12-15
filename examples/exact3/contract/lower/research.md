@@ -540,3 +540,8 @@ in join_bindings, including both token selection and binding publication
 from the default suites. This gives 208 lower and 179 origin passes
 for the adapter slices. The 006 rebuild approved 10,302 of 17,486
 sites on 190 inputs. Its aggregate check is a separate run.
+
+The styles bridge requests BaselineShift admission from the generated
+kernel StyleProps::set_dynamic. This external dynamic assignment is
+still Rust. The K side owns vertical-align parsing, both diagnostics
+and expression choices. See styles/research.md.

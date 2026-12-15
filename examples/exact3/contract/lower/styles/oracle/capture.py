@@ -64,6 +64,8 @@ def prepare(work):
         section('shorthands','pub(super) fn literals(', "/// CSS's two-value"))
     shutil.copyfile(here/'adapter/choices.rs',work/'choice_input.rs')
     (work/'text_box.rs').write_text(section('shorthands','fn text_box(', 'fn decoration('))
+    (work/'vertical.rs').write_text(section('shorthands','fn vertical_align(', 'fn words('))
+    shutil.copyfile(here/'vertical_cases.rs',work/'vertical_cases.rs')
     (work/'timeline.rs').write_text(section('shorthands','fn timeline(', '/// `vertical-align`'))
     shutil.copyfile(here/'timeline_cases.rs',work/'timeline_cases.rs')
     (work/'check_text_box.rs').write_text(section('shorthands','pub(crate) fn check_text_box(', '/// Each literal a value'))

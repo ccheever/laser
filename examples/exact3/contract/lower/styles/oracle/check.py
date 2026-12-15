@@ -48,6 +48,8 @@ def tests(raw):
             test=f'cl_styles_test_budget(limit: {code}, at: {lit(data)}, expected: {lit(expected)})'
         elif tag=='state_choices':
             test=f'cl_styles_state_choices(kinds: {lit(key)}, strings: {lit(data)})=={code}'
+        elif tag=='vertical':
+            test=f'cl_styles_test_vertical(text: {lit(key)}, probe: {lit(data)}, code: {code}, expected: {lit(expected)})'
         elif tag=='decoration':
             test=f'cl_styles_test_decoration(text: {lit(key)}, code: {code}, expected: {lit(expected)})'
         elif tag=='font':

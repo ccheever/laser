@@ -472,3 +472,16 @@ output and the named failing K test. This replaces the interrupted
 attempt whose test harness referenced a later declaration. The
 repeat exercised text-box, trim policy, timeline, column and font
 families on the source and vector hashes under font in evidence.json.
+
+## Vertical alignment
+
+The 291 inputs exercise supported and refused keywords, Unicode
+whitespace, case, controls, lengths, percentages, CSS functions and
+unknown suffixes. The original method supplies both result expressions
+and the exact refusal. The capture also records the dynamic dimension
+reply for the normalized word. K checks keywords and percentages first,
+requests a probe only when necessary and selects the two output values.
+The kernel's generated StyleProps::set_dynamic is a producer dependency
+pending a usable K dynamic assignment interface. The release archive
+verified 3,130 of 5,070 sites. The focused run passed 46 three-arm tests,
+including private protocol checks. The eight new edits are pending.

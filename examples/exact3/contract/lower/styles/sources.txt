@@ -27,3 +27,4 @@ faces.lsrk
 named.lsrk
 stacks.lsrk
 type_bindings.lsrk
+vertical.lsrk

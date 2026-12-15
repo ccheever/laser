@@ -361,3 +361,19 @@ written flag. Consume those rows before returning a completion.
 The all-ones result rejects the projection. Discard its output.
 The Plan builder owns code storage. All rows for one selected type
 share the expression range. Only the marker uses the constant range.
+
+### Inline image alignment
+
+Call cl_styles_vertical with reply zero and space for the original
+text plus 256 bytes. The low word counts output bytes. The high word
+indicates how to consume them.
+
+| Code | Output |
+|---|---|
+| 0 | Alignment, NUL and eight bytes of little-endian numeric shift |
+| 1 | Refusal ID, NUL and message at the original span |
+| 2 | Alignment, NUL and text shift |
+| 3 | Trimmed lowercase BaselineShift probe. Repeat with reply 1 for acceptance or 2 for refusal. |
+
+All ones rejects a malformed projection or short loan. The adapter
+passes only requests of kind 3 to the kernel.
