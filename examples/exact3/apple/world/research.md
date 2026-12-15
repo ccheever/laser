@@ -124,3 +124,28 @@ game benchmark and standalone Swift controller check do not cross the
 Apple world entry points. No test was added to force a spurious hit.
 The complete default test input stream is not a portable vector set.
 The native guest, scheduling and GPU portions run live in the overlay.
+
+## Observed failures
+
+The unmodified default Rust suite, a one-thread retry of the failing
+target and earlier mixed native runs reached the same assertion in
+tests/d33_and_m3_m4.rs at line 259.
+
+```
+M4: resumed visible RenderedWorld must resume producing pictures (pics=3, hidden=3, ended=false, refusal=None)
+```
+
+The session produced its initial pictures and saved while suspended.
+The later count stayed at the hidden count for the full assertion
+window. This run does not isolate the cause. The stand-alone Metal
+test is still required. A green dependent and other green GPU tests
+cannot establish rung 3 here.
+
+The K suite originally missed a malformed object with a valid final
+brace, exact forced tick debt at a fractional display deadline, and
+the lock-busy diagnostic. Those findings led to new cases. In a
+separate early sweep an offset shift mutant never returned. The final
+fault runner bounds the CPU of its children. The survivor table lists
+equivalent expressions, including equality at a clamp boundary and a
+UTF-8 sentinel at the end of a string. A sample of up to 40 mutations per
+implementation does not establish equivalence of all paths.

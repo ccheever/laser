@@ -9,6 +9,7 @@ contacts() {
 if [[ $# -eq 0 || "$1" == check ]]; then
     status=0
     python3 -B oracle/check.py check || status=$?
+    python3 -B oracle/repeat.py || status=$?
     contacts || status=$?
     exit "$status"
 elif [[ "$1" == contacts ]]; then

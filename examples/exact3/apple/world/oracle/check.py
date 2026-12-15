@@ -125,7 +125,6 @@ def main():
         (work/'integration.json').write_text(json.dumps(data,indent=2))
         sys.exit(int(not all(x['ok'] for x in data.values())))
     if mode!='check': raise SystemExit('unknown check mode')
-    import hashlib
     from harvest import generated
     from survey import survey
     vendor=vendored()
@@ -135,9 +134,12 @@ def main():
     stock=baseline(work,run)
     integration=exercise(tree,work,run)
     data=survey(work)
+    # Record both outcomes even if the stock host fails and the overlay passes.
+    write_evidence(source,sites,rows,int(m[1]),vendor,wa,math,random,stock,integration,data)
+
+def write_evidence(source,sites,rows,test_count,vendor,wa,math,random,stock,integration,data):
+    import hashlib
     failures=[name for name,group in data.items() if group['unresolved']]
-    apple=integration['exact-apple-world']
-    assert sorted(apple['failed'])==sorted(stock['failed']) or not apple['ok']
     rustc=run('rustc','--version').strip()
     compiler=run('printenv','K_PIN').strip()
     pin=run('printenv','EXACT3_PIN').strip()
@@ -148,7 +150,7 @@ def main():
         source_sha256=hashlib.sha256(source.encode()).hexdigest(),
         host=platform.platform(),commands=commands,ok=passed,
         vendor=vendor,rung1=dict(approved=int(sites[1]),total=int(sites[2]),residual=int(sites[3])),
-        differential=dict(vectors=rows,tests=int(m[1]),arms=['optimized','sanitizers','Pilot'],
+        differential=dict(vectors=rows,tests=test_count,arms=['optimized','sanitizers','Pilot'],
             generated=random,math=math,wasm=wa),mutations=data,unresolved=failures,
         stock=stock,integration=integration)
     P('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

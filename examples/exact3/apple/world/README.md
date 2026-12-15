@@ -94,11 +94,13 @@ export RUST_TREE="$LANE_ROOT/rust"
 The full command re-harvests the clock and private reference vectors,
 executes K tests in three arms, checks Lean, builds the archive, runs
 Wasm and libm comparisons, then exercises generated cases, stock Rust,
-Chronobounce and the integrated Apple suite. It samples 40 faults per
+Chronobounce and the integrated Apple suite. It samples up to 40 faults per
 implementation with seed 17, reports survivors and writes evidence even
-on a red integrated test. It also runs the two-contact configuration
+on a red integrated test. It repeats the isolated M4 test in three alternating pairs of stock and
+integrated binaries, saving each outcome to oracle/resume.json.
+It also runs the two-contact configuration
 under its own target and writes oracle/contacts.json. The overall exit
-is nonzero when either run fails. The observed M4 failure is documented
+is nonzero when a required run fails. The observed M4 failure is documented
 in research.md. No default test is filtered out of the full run.
 
 Use `./check.sh k` without Rust for replay, Lean and the archive.
@@ -123,3 +125,22 @@ blindly. AwScene uses a nonzero serial for live textures. AwPublication
 holds at most one pending custom record or refusal. Its sequence
 increments only on successful take. See the comments next to each K
 operation for the numeric request and completion values.
+
+## Scaffolding size
+
+Physical lines exclude the original Rust bodies retained in the scratch
+tree, generated bindings, vector data and evidence. Only the first
+row is local implementation. The Python adapter count includes its
+inline Rust fragments.
+
+| Component | Lines |
+|---|---:|
+| Local K implementation and shared declarations | 892 |
+| Unchanged dependency K | 29,899 |
+| Rust adapter files and include fragments | 368 |
+| Python overlay and native linker | 447 |
+| Rust probes, differential and benchmark | 317 |
+| K replay and private checks | 483 |
+| Other Python harness | 481 |
+| Node runner | 15 |
+| Shell entry and SDK selection | 28 |

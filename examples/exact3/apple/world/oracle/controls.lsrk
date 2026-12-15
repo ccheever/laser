@@ -2,6 +2,7 @@ pub fn test_aw_view_state() -> bool:
 	var s=AwView(width: 0, height: 0, scale: 0.0, top: 0.0, right: 0.0, bottom: 0.0, left: 0.0)
 	let v=aw_resize(edit s:, width: 390, height: 844, scale: 2.0)
 	if s.width!=390 or s.height!=844 or s.scale!=2.0 or v.x!=195.0 or v.y!=422.0: return false
+	if not aw_observe_view(edit s:, facts: v): return false
 	let i=aw_insets(edit s:, top: 4.0, right: -3.0, bottom: 2.0, left: 1.0)
 	if i.x!=195.0 or i.y!=422.0 or s.top!=4.0 or s.right!=0.0 or s.bottom!=2.0 or s.left!=1.0: return false
 	let scaled=aw_resize(edit s:, width: 120, height: 100, scale: 1.0)
