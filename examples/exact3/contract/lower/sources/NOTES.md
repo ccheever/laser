@@ -31,3 +31,28 @@ resource arguments and tools adapters. The origin dependent also
 reaches timers. Pages and surface signatures are exercised through the
 additional CLI fixture probes after both unchanged suites. This group
 does not claim the shared test files or whole-crate coverage.
+
+## Aggregate at 16433cd76
+
+The new group manifest includes twelve implementation files. The aggregate
+already deduplicates the extra Plan dependency. This group uses columns and
+scalar tags across its exported ABI and needs no shared record edits.
+
+The 171-file join with seven record imports reported LSR0102 for num_byte,
+num_bytes, num_char, num_scalar_valid, num_unsigned, num_float and num_format.
+Add num/writer, num/digits and num/text to the lead's vendor dependencies
+alongside num/records, num/decimal and num/lib. The current calls come
+from other groups. The standalone sources build uses base/number.
+
+The adapter check now requires calls to all 33 host entry points.
+The additional probes include header and command selection, sequences,
+GraphQL launch, module effects and six refusal paths. A normal run writes
+evidence under CARGO_TARGET_DIR. The stage in oracle/groups.py still
+gets its own evidence file after it removes the previous one.
+
+I confirmed the dependency fix in scratch. I appended those three
+unchanged files in writer, digits, text order before calling
+join.import_records, and staged the frozen types beside the module.
+The combined native build passed with 9,395 of 15,986 sites certified.
+The remaining cl_native_typed_prop_schema invariant diagnostic is the
+one already recorded in LEAD-NOTES.md. No lead file was changed.
