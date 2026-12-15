@@ -5,12 +5,49 @@ All history-specific records are private to the ordered join.
 
 ## For the lead
 
-No shared declaration changes requested.
+No shared declaration changes requested. History supplies wire once
+before Saves. The six group rows are unique after the lead cleanup.
+
+### Saves
+
+Use gc_history_load_idle once per staging slot. The decoder owns the
+store loan and keeps it disjoint from the live World until retirement.
+gc_history_load_world initializes the World header and returns a fresh
+handle, or a zero generation without modifying the loan. Populate
+the detached store and supply a sealed capture without a history,
+recording or queued log. Each handle needs its own reference, even
+when args and content_args name the same slot. Release the queue loan
+after copying sorted tick and pause pairs and before any callback.
+
+gc_history_load_prepare pins every root before gc_sim_new_with. On
+failure the decoder still owns the original capture. On success it
+is consumed. Run the game's rebuild against job.candidate and pass
+the resulting revision and completion to gc_history_load_rebuilt.
+Drive gc_history_load_next_hook with a stable hook table until GD_NONE,
+acknowledging each pending slot with gc_history_load_hook_result.
+A failed rebuild or hook enters retirement. gc_history_load_discard
+cancels a staged candidate. Only gc_history_load_commit can replace
+a live simulation, or fill a vacant one.
+
+After discard, failure or commit, drain gc_history_load_next_release.
+Acknowledge every nonzero generation with gc_history_load_released.
+The job returns to phase zero only after a final poll with no roots
+left. A failed acknowledgement quarantines the remainder. The caller
+must keep the store and providers alive while releases are pending.
+Typed save decoding and the rebuild itself still need closed games.
+
+### Content
+
+oracle/loaded.rs records the NoContentSetup open case from
+tests/content.rs and two variants, each with a separate save/load.
+oracle/loaded.lsrk checks the changed argument, original setup value,
+three distinct lifetimes, ticks, confirmation and the subsequent step.
+This is a History observation only. Content owns the test file.
 
 ## Joining History
 
 Read join after the base and dependency manifests. The group driver
-selects unchanged declarations from base, Delivery, Events and Queue
+selects unchanged declarations from base, World, Delivery, Events and Queue
 for isolated builds. No local declaration of a shared record is needed.
 Queue supplies gc_queue_may_restore, gc_queue_retain and log usage.
 Delivery supplies gc_outbox_take, gc_outbox_discard and gc_delivery_plan.
@@ -39,7 +76,3 @@ aggregate convention when importing the group statuses.
 
 History now uses game/data/wire.lsrk unchanged for typed diagnostic
 details. Its reader, codec and shape inputs come from base/data.join.
-If another writer needs wire, move its manifest entry into the shared
-prelude once. R6 assigns the six history rows only to this group.
-The lead aggregate still contains six planning rows at the current
-merge. Please handle aggregate deduplication at the lead level.
