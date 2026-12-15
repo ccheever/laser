@@ -169,7 +169,7 @@ struct Table {
 impl Table {
     fn new() -> Self {
         Self {
-            rows: vec![0; 2],
+            rows: vec![0; 3],
             bytes: Vec::new(),
         }
     }
@@ -182,13 +182,19 @@ impl Table {
             if at != 0 {
                 return at as usize;
             }
-            self.rows.resize(self.rows.len() + 4, 0);
-            self.bytes
-                .resize(self.bytes.len() + role.len() + text.len(), 0);
+            let used = self.rows[1] as usize;
+            if self.rows[0] as usize == (self.rows.len()-3)/7 {
+                let cap = self.rows[0].max(1) as usize * 2;
+                self.rows.resize(3 + 7 * cap, 0);
+            }
+            let need = used + role.len() + text.len();
+            if need > self.bytes.len() {
+                self.bytes.resize(need.max(self.bytes.len()*2), 0);
+            }
         }
     }
     fn indices(&self) -> impl Iterator<Item = usize> + use<> {
-        (0..self.rows[0] as usize).map(|i| 2 + i * 4)
+        (0..self.rows[0] as usize).map(|i| 3 + i * 7)
     }
     fn path(&self, at: usize) -> &Path {
         Path::new(std::ffi::OsStr::from_bytes(

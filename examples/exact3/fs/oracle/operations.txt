@@ -637,55 +637,55 @@ pub fn test_efs_growth_9() -> bool:
 	return efs_growth_case(length: 10,handle: 10)
 pub fn test_efs_take_0() -> bool:
 	facets no_gc, fuel
-	var slots: FixedArray[u64,12]=fixed_new()
+	var slots: FixedArray[u64,36]=fixed_new()
 	for j in 0..<10:
 		let _=efs_locks(edit slots: slots.as_mut_slice(),command: 0,handle: b"")
 	return (efs_locks(edit slots: slots.as_mut_slice(),command: 1,handle: b"\x30")>=2)==false and efs_lock_count(slots.as_slice())==10
 pub fn test_efs_take_1() -> bool:
 	facets no_gc, fuel
-	var slots: FixedArray[u64,12]=fixed_new()
+	var slots: FixedArray[u64,36]=fixed_new()
 	for j in 0..<10:
 		let _=efs_locks(edit slots: slots.as_mut_slice(),command: 0,handle: b"")
 	return (efs_locks(edit slots: slots.as_mut_slice(),command: 1,handle: b"\x2b\x31")>=2)==true and efs_lock_count(slots.as_slice())==9
 pub fn test_efs_take_2() -> bool:
 	facets no_gc, fuel
-	var slots: FixedArray[u64,12]=fixed_new()
+	var slots: FixedArray[u64,36]=fixed_new()
 	for j in 0..<10:
 		let _=efs_locks(edit slots: slots.as_mut_slice(),command: 0,handle: b"")
 	return (efs_locks(edit slots: slots.as_mut_slice(),command: 1,handle: b"\x31")>=2)==true and efs_lock_count(slots.as_slice())==9
 pub fn test_efs_take_3() -> bool:
 	facets no_gc, fuel
-	var slots: FixedArray[u64,12]=fixed_new()
+	var slots: FixedArray[u64,36]=fixed_new()
 	for j in 0..<10:
 		let _=efs_locks(edit slots: slots.as_mut_slice(),command: 0,handle: b"")
 	return (efs_locks(edit slots: slots.as_mut_slice(),command: 1,handle: b"\x20\x32")>=2)==false and efs_lock_count(slots.as_slice())==10
 pub fn test_efs_take_4() -> bool:
 	facets no_gc, fuel
-	var slots: FixedArray[u64,12]=fixed_new()
+	var slots: FixedArray[u64,36]=fixed_new()
 	for j in 0..<10:
 		let _=efs_locks(edit slots: slots.as_mut_slice(),command: 0,handle: b"")
 	return (efs_locks(edit slots: slots.as_mut_slice(),command: 1,handle: b"\x31\x38\x34\x34\x36\x37\x34\x34\x30\x37\x33\x37\x30\x39\x35\x35\x31\x36\x31\x36")>=2)==false and efs_lock_count(slots.as_slice())==10
 pub fn test_efs_take_5() -> bool:
 	facets no_gc, fuel
-	var slots: FixedArray[u64,12]=fixed_new()
+	var slots: FixedArray[u64,36]=fixed_new()
 	for j in 0..<10:
 		let _=efs_locks(edit slots: slots.as_mut_slice(),command: 0,handle: b"")
 	return (efs_locks(edit slots: slots.as_mut_slice(),command: 1,handle: b"\x2d\x32")>=2)==false and efs_lock_count(slots.as_slice())==10
 pub fn test_efs_take_6() -> bool:
 	facets no_gc, fuel
-	var slots: FixedArray[u64,12]=fixed_new()
+	var slots: FixedArray[u64,36]=fixed_new()
 	for j in 0..<10:
 		let _=efs_locks(edit slots: slots.as_mut_slice(),command: 0,handle: b"")
 	return (efs_locks(edit slots: slots.as_mut_slice(),command: 1,handle: b"\x31\x30")>=2)==true and efs_lock_count(slots.as_slice())==9
 pub fn test_efs_take_7() -> bool:
 	facets no_gc, fuel
-	var slots: FixedArray[u64,12]=fixed_new()
+	var slots: FixedArray[u64,36]=fixed_new()
 	for j in 0..<10:
 		let _=efs_locks(edit slots: slots.as_mut_slice(),command: 0,handle: b"")
 	return (efs_locks(edit slots: slots.as_mut_slice(),command: 1,handle: b"\x30\x33")>=2)==true and efs_lock_count(slots.as_slice())==9
 pub fn test_efs_take_8() -> bool:
 	facets no_gc, fuel
-	var slots: FixedArray[u64,12]=fixed_new()
+	var slots: FixedArray[u64,36]=fixed_new()
 	for j in 0..<10:
 		let _=efs_locks(edit slots: slots.as_mut_slice(),command: 0,handle: b"")
 	return (efs_locks(edit slots: slots.as_mut_slice(),command: 1,handle: b"\x2b")>=2)==false and efs_lock_count(slots.as_slice())==10
@@ -823,7 +823,7 @@ pub fn test_efs_leased_13() -> bool:
 	return efs_provider(op: 6,copy: false)==2 and efs_lease_request(op: 6,path: b"\x64\x6f\x63\x3a\x2f\x31\x2f\x64\x69\x72\x2f\x66\x69\x6c\x65",layout: layout.as_slice(),storage: storage.as_slice(),limit: 16777216)==0
 pub fn test_efs_rows() -> bool:
 	facets no_gc, fuel
-	var rows: FixedArray[u32,18]=fixed_new()
+	var rows: FixedArray[u32,31]=fixed_new()
 	var text: FixedArray[u8,80]=fixed_new()
 	let at0=efs_guard_insert(edit rows: rows.as_mut_slice(),edit text: text.as_mut_slice(),role: b"videos",path: b"/b")
 	if not efs_guard_check(edit rows: rows.as_mut_slice(),at: at0,links: 1,spelt: b"/b",real: b"",prefix: b"/a",actual: b"/a"): return false

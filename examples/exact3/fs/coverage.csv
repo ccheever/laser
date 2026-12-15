@@ -8,7 +8,7 @@ fs/src/documents.rs,417,src,complete,2,documents.lsrk,Indexed lease storage prov
 fs/src/fs.rs,1023,src,complete,2,fs.lsrk + app_fs_unix.lsrk,K dispatches native walk and link actions and manages reentrant result limits. Host provides paths and handles and performs file IO
 fs/src/fs_known_windows.rs,160,src,untouched,0,,Platform-specific Windows handles. No NT test host
 fs/src/fs_more.rs,244,src,complete,2,fs_more.lsrk + fs.lsrk + vendor/base/002/number.lsrk,K directs flock clock sleep slot growth streaming SHA and extended operation requests. Host supplies mutex and file storage and performs flock sleep clock and IO calls. K owns hash chains and free slots
-fs/src/fs_roots.rs,466,src,partial,1,fs_roots.lsrk + fs.lsrk,Indexed guard sets resolver effects and namespace policy. Host invokes resolver and reads metadata. Public known-folder grant unreachable at pin. F6 sorted insertion pending
+fs/src/fs_roots.rs,466,src,complete,2,fs_roots.lsrk + fs.lsrk,Indexed guard sets resolver effects and namespace policy. Host invokes resolver and reads metadata. Public known-folder grant unreachable at pin. K indexes rows with an AVL tree
 fs/src/lib.rs,144,src,complete,2,lib.lsrk + vendor/grants/subsumes.lsrk,Tagged failure views and capability decisions. Host marshals grant values and supplies requested entropy
 fs/src/windows_directory.rs,693,src,untouched,0,,Platform-specific Windows handles. No NT test host
 fs/src/windows_fs.rs,318,src,untouched,0,,Platform-specific Windows handles. No NT test host

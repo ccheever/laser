@@ -212,7 +212,7 @@ pub fn test_efs_private_root_effects() -> bool:
 pub fn test_efs_private_root_storage() -> bool:
 	facets no_gc, fuel
 	var header: FixedArray[u32,2]=fixed_new()
-	var rows: FixedArray[u32,10]=fixed_new()
+	var rows: FixedArray[u32,17]=fixed_new()
 	var text: FixedArray[u8,6]=fixed_new()
 	if efs_guard_insert(edit rows: header.as_mut_slice(),edit text: text.as_mut_slice(),role: b"m",path: b"/a")!=0: return false
 	header[0]=1
@@ -220,8 +220,8 @@ pub fn test_efs_private_root_storage() -> bool:
 	if efs_guard_lookup(rows: header.as_slice(),text: text.as_slice(),role: b"m")!=4: return false
 	if efs_guard_insert(edit rows: rows.as_mut_slice(),edit text: text.as_mut_slice(),role: b"\xff",path: b"/a")!=gr_NONE: return false
 	if efs_guard_insert(edit rows: rows.as_mut_slice(),edit text: text.as_mut_slice(),role: b"music",path: b"/a")!=0: return false
-	if efs_guard_insert(edit rows: rows.as_mut_slice(),edit text: text.as_mut_slice(),role: b"m",path: b"/a")!=2: return false
-	if efs_guard_insert(edit rows: rows.as_mut_slice(),edit text: text.as_mut_slice(),role: b"m",path: b"/b")!=6: return false
+	if efs_guard_insert(edit rows: rows.as_mut_slice(),edit text: text.as_mut_slice(),role: b"m",path: b"/a")!=3: return false
+	if efs_guard_insert(edit rows: rows.as_mut_slice(),edit text: text.as_mut_slice(),role: b"m",path: b"/b")!=10: return false
 	return rows[0]==2 and rows[1]==6
 
 pub fn test_efs_private_error_text() -> bool:
@@ -318,3 +318,39 @@ pub fn test_efs_private_lock_chain() -> bool:
 	if efs_locks(edit slots: slots.as_mut_slice(),command: 2,handle: b"")!=9: return false
 	if efs_locks(edit slots: slots.as_mut_slice(),command: 2,handle: b"")!=0: return false
 	return efs_lock_count(slots.as_slice())==0
+
+pub fn test_efs_private_balance() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[u32,227]=fixed_new()
+	var text: FixedArray[u8,64]=fixed_new()
+	var key: FixedArray[u8,1]=fixed_new()
+	for direction in 0..<4:
+		rows[0]=0
+		rows[1]=0
+		rows[2]=0
+		for i in 0..<32:
+			var v=i
+			if direction==1: v=31-i
+			if direction==2: v=(i*17)%32
+			if direction==3: v=31-((i*17)%32)
+			key[0]=as_u8(v)
+			let at=efs_guard_insert(edit rows: rows.as_mut_slice(),edit text: text.as_mut_slice(),role: b"r",path: key.as_slice())
+			if at!=3+i*7: return false
+		if rows[rows[2]+6]>7: return false
+		for i in 0..<32:
+			key[0]=as_u8(i)
+			let at=efs_guard_insert(edit rows: rows.as_mut_slice(),edit text: text.as_mut_slice(),role: b"r",path: key.as_slice())
+			if at==0 or at==gr_NONE or text[rows[at+1]]!=key[0]: return false
+	return true
+
+pub fn test_efs_private_rehash() -> bool:
+	facets no_gc, fuel
+	var first: FixedArray[u64,12]=fixed_new()
+	var grown: FixedArray[u64,24]=fixed_new()
+	for i in 0..<2:
+		if efs_locks(edit slots: first.as_mut_slice(),command: 0,handle: b"")!=6+i*3: return false
+	for i in 0..<12:
+		grown[i]=first[i]
+	if efs_locks(edit slots: grown.as_mut_slice(),command: 0,handle: b"")!=12: return false
+	if efs_locks(edit slots: grown.as_mut_slice(),command: 1,handle: b"2")!=9: return false
+	return efs_locks(edit slots: grown.as_mut_slice(),command: 1,handle: b"1")==6
