@@ -259,3 +259,19 @@ pub fn test_oa_optional_nonce() -> bool:
   let n=oa_query(logout: false, endpoint: b"", client: b"", redirect: b"", state: b"", challenge: b"", optional: b"", present: false, extra: b"", edit dst: dst.as_mut_slice())
   if n<=0: return false
   return base_find(s: dst.as_slice().take(as_u32(n)), needle: b"nonce=", start: 0)<0
+
+pub fn test_oa_sorted_edits() -> bool:
+  var dst: FixedArray[u8, 30]=fixed_new()
+  let old=b"\x01\x00\x00\x00x\x01\x00\x00\x00a\x01\x00\x00\x00y\x01\x00\x00\x00b"
+  if oa_table(op: 0, old:, key: b"w", value: b"z", edit dst: dst.as_mut_slice())!=30: return false
+  if dst[4]!=119 or dst[14]!=120 or dst[24]!=121: return false
+  if oa_table(op: 1, old:, key: b"x", value: b"", edit dst: dst.as_mut_slice())!=10: return false
+  return base_compare(a: dst.as_slice().take(10), b: old.tail(10))==0
+
+pub fn test_oa_queue_limit() -> bool:
+  var old: FixedArray[u8, 1024]=fixed_new()
+  var dst: FixedArray[u8, 1032]=fixed_new()
+  if oa_table(op: 4, old: old.as_slice(), key: b"", value: b"", edit dst: dst.as_mut_slice())!=1032: return false
+  if oa_table(op: 7, old: old.as_slice().take(1016), key: b"", value: b"", edit dst: dst.as_mut_slice())!=1024: return false
+  if oa_table(op: 7, old: old.as_slice(), key: b"", value: b"", edit dst: dst.as_mut_slice())!=1: return false
+  return dst[0]==255
