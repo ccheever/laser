@@ -32,6 +32,10 @@ and its children. The native K and Wasm replays require no graphics device.
 
 ## Reproduction
 
+The recorded run used Laser `378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe`,
+Exact3 `fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f` and
+`rustc 1.100.1 (20ddd0171 2026-11-25)`.
+
 Scaffolding has 730 harness lines (check.sh, Python, JS, Rust
 observers, benchmark and K test helpers) and 393 Rust adapter lines.
 The vector transcript, vendor code, generated bindings and data files are
