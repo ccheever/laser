@@ -27,15 +27,6 @@ The initial harness used the shell rustc outside the pinned workspace
 Then the release crate required panic strategy abort. Resolve rustc from
 the oracle workspace and match panic settings. All later links passed.
 
-## Next baseline
-
-Use the integrated Writer → Reader → Strings path on the four strings
-from pool.rs plus its trailing word. Compare equal progress, decoded
-content, push and replacement with Rust. Alternate 15 pairs after one
-warmup, include a duplicate Rust control and count allocation calls and
-peak live requested bytes separately. Keep the candidate lifetime inside
-the timed call. No tuning or replacement claim.
-
 ## Shared representation
 
 The join keeps opaque descriptors and typed spans in one source.
@@ -66,3 +57,13 @@ alignment matrix. This exercises the string reader in isolation.
 The Value decoder and whole plan are still Rust. Lean approved 124/134
 sites on both targets. Ten residual checks remain. Thirteen independent
 mutations in oracle/mutate.py returned false in their intended tests.
+
+## Differential gate
+
+The joined entry, types and reader check now runs 121 tests on three
+arms and rejects 14 mutations. Lean approved 136 of 146 sites on each
+target. The three large count inputs use the exact count and remaining
+length in the embedded tests and actual buffers for both ABI runs.
+Stock Rust passed 164 with three ignored. There is no integrated claim
+from running the stock tests. The writer and pool streams are generated
+first so the K implementation can replay them as it grows.

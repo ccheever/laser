@@ -2,10 +2,6 @@ use exact_plan::bytes::{Reader, Sticky, MAX_COUNT};
 use exact_plan::PlanError;
 use std::io::{BufWriter, Write};
 
-mod k {
-    include!(env!("PLAN_BINDINGS"));
-}
-
 fn error(e: &PlanError) -> [u64; 3] {
     match e {
         PlanError::Truncated { needed, available } => [1, *needed as u64, *available as u64],
@@ -73,9 +69,6 @@ fn main() {
     let mut count = 0;
     let mut check = |data: &[u8], op: u32, n: u32, sticky: bool| {
         let want = expected(data, op, n, sticky);
-        let mut t = [u64::MAX; 15];
-        assert!(k::plan_probe_read(data, op, n, sticky, &mut t).unwrap());
-        assert_eq!(t, want, "op {op}, n {n}, sticky {sticky}, case {count}");
         // Store long zero-filled tails sparsely for the Wasm replay.
         let prefix = if data.len() > MAX_COUNT {
             assert!(data[4..].iter().all(|b| *b == 0));
@@ -140,5 +133,5 @@ fn main() {
         }
         check(&data, op, n, sticky);
     }
-    println!("reader: {count} matched");
+    println!("reader: {count} vectors");
 }

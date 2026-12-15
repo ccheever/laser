@@ -6,6 +6,7 @@ import sys
 
 mutations = {
     "read": [
+        ("entry", "if i==0: return false", "if i==0: return true", "entry_identifier"),
         ("range", "span.len<=limit-span.start", "span.len<limit-span.start", "ranges"),
         ("code", "row:, field:, x: 0", "row: 0, field:, x: 0", "code_error_at"),
         ("endian", "(i*8)", "(i*4)", "reader"),

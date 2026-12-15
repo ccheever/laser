@@ -1,0 +1,140 @@
+"""Rebuild from the lane pins. Only a successful run awards evidence."""
+import csv
+import hashlib
+import json
+import os
+from pathlib import Path
+import platform
+import re
+import shlex
+import subprocess
+import sys
+import tempfile
+
+src = Path(__file__).resolve().parents[1]
+oracle = src / 'oracle'
+env = os.environ
+pins = Path(env['KPORT'])
+root = Path(env['LANE_ROOT'])
+laser = env['LASER']
+work = Path(tempfile.mkdtemp(prefix="plan.", dir=env['TMPDIR']))
+print("Output in", work, flush=True)
+evidence = dict(exact3_pin=(pins/'exact3-pin').read_text().strip(),
+                compiler_pin=(pins/'compiler-pin').read_text().strip(),
+                host=platform.platform(), rungs={str(i): [] for i in range(1, 4)},
+                files={}, ok=False)
+receipt = src/'evidence.json'
+
+def run(rung, *cmd, cwd=work, output=None):
+    cmd = list(map(str, cmd))
+    name = shlex.join(cmd).replace(str(work), '$WORK').replace(str(root), '$LANE_ROOT')
+    print(name, flush=True)
+    entry = dict(command=name, cwd=str(cwd).replace(str(work), '$WORK').replace(str(root), '$LANE_ROOT'))
+    result = subprocess.run(cmd, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    log = result.stdout
+    if output:
+        (work/output).write_text(log)
+    entry['exit'] = result.returncode
+    if rung:
+        evidence['rungs'][str(rung)].append(entry)
+    if result.returncode:
+        print(log[-3000:])
+        entry['failure'] = log[-3000:]
+        raise RuntimeError(name)
+    if '--json' in cmd:
+        report = json.loads(log)
+        assert report['ok']
+        if 'passed' in report:
+            assert report['passed'] and report['failed'] == 0
+            assert set(report['arms']) == {'native-o3', 'native-asan-ubsan', 'pilot'}
+            entry.update(passed=report['passed'], arms=report['arms'])
+        else:
+            assert report['verification_mode'] == 'lean4' and report['lean_certify_ok']
+            entry.update(approved=report['lean_approved_sites'], sites=report['lean_total_sites'],
+                         residual=len(report['lean_residuals']))
+    if 'test result: ok.' in log:
+        rows = re.findall(r'test result: ok\. (\d+) passed; 0 failed; (\d+) ignored', log)
+        assert rows
+        entry.update(passed=sum(int(a) for a,b in rows), ignored=sum(int(b) for a,b in rows))
+    if 'mutations rejected' in log:
+        passed, total = map(int, re.search(r'(\d+) of (\d+) mutations rejected', log).groups())
+        assert passed == total
+        entry.update(mutations=passed)
+    if 'matched ' in log:
+        entry.update(matched={k:int(v) for k,v in re.findall(r'(\w+) matched (\d+)',log)})
+    if ' vectors' in log:
+        entry.update(vectors={k:int(v) for k,v in re.findall(r'(\w+): (\d+) vectors', log)})
+    if len(entry) > 3:
+        print({k:v for k,v in entry.items() if k not in ['command','cwd','exit']}, flush=True)
+    return log
+
+def join(name, parts):
+    path = work/(name+'.lsrk')
+    path.write_text(''.join((src/(p+'.lsrk')).read_text()+'\n' for p in parts))
+    return path
+
+def verify(name, target):
+    run(1, laser, 'verify', name+'.lsrk', '--target='+target, '--lean', '--json',output=name+'-'+target+'.json')
+
+def build(name):
+    verify(name, 'native64')
+    run(1, laser, 'build', name+'.lsrk', '--target=native64', '--release', '--lean',
+        '--emit-abi', name+'abi', '--static-lib', 'lib'+name+'.a', output=name+'-build.log')
+
+def driver(name, lib, rung):
+    env['PLAN_BINDINGS'] = str(work/(lib+'abi')/(lib+'.rs'))
+    run(rung,env['PLAN_RUSTC'],'--edition=2021','-C','opt-level=3','-C','panic=abort',
+        oracle/(name+'.rs'), '-L','.', '-l','static='+lib,'-o',name)
+
+def replay(name, parts, vectors):
+    path = join(name, parts)
+    block = run(2,'python3',oracle/'embed.py',*vectors)
+    path.write_text(path.read_text()+block)
+    run(2,laser,'test',path,'--target=native64','--json',output=name+'-test.json')
+
+def bench():
+    run(0,'cargo','build','--release','--offline','--locked','-p','exact-plan',cwd=root/'rust')
+    join('entry',['entry'])
+    build('entry')
+    env['PLAN_BINDINGS'] = str(work/'entryabi/entry.rs')
+    release = Path(env['CARGO_TARGET_DIR'])/'release'
+    dirs = sorted({str(p.parent) for p in release.rglob("*.rlib")})
+    run(0,env['PLAN_RUSTC'],'--edition=2021','-C','opt-level=3','-C','panic=abort',
+        '-C','codegen-units=1',oracle/'bench.rs','--extern','exact_plan='+str(release/'libexact_plan.rlib'),
+        *['-Ldependency='+p for p in dirs],'-L','.', '-l','static=entry','-o','bench')
+    print(run(0,'./bench'))
+
+def main():
+    run(2,'bash',oracle/'harvest.sh',work,output='harvest.log')
+    evidence['vectors_sha256'] = {p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(work.glob('*.bin'))}
+    portable = ['types','entry','reader','oracle/types_test','oracle/entry_test','oracle/read_test']
+    replay('portable_vectors',portable+['oracle/replay'],['entry','read'])
+    join('read',portable)
+    run(2,'python3',oracle/'mutate.py','read')
+    build('read')
+    verify('read', 'wasm32')
+    run(1,laser,'build','read.lsrk','--target=wasm32','--release','--lean','-o','read.wasm')
+    driver('native','read',2)
+    run(2,'./native')
+    run(2,'node',oracle/'wasm.js','read.wasm','entry.bin')
+    run(2,'node',oracle/'read.js')
+    run(2,'cargo','test','--offline','--locked','--release','-p','exact-plan',cwd=root/'rust',output='stock.log')
+    evidence['files'] = {'plan/src/entry.rs':2,'plan/src/bytes.rs':2,'plan/src/lib.rs':1}
+    with (src/'coverage.csv').open() as f:
+        rows = list(csv.DictReader(f))
+    assert len({r['rust_path'] for r in rows}) == len(rows) == 41
+    for row in rows:
+        path = row['rust_path']
+        assert len((root/'rust'/path).read_bytes().split(b'\n')) == int(row['rust_lines'])
+        assert int(row['rung']) == evidence['files'].get(path, 0), path
+    evidence['ok'] = True
+
+if sys.argv[1:] == ['bench']:
+    bench()
+elif len(sys.argv) == 1:
+    try:
+        main()
+    finally:
+        receipt.write_text(json.dumps(evidence,indent=2)+'\n')
+else:
+    raise SystemExit('usage: ./check.sh [bench]')
