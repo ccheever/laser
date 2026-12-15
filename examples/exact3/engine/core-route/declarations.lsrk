@@ -56,6 +56,7 @@ fn cr_policy(p: Slice[u32], index: u32) -> u32:
 
 fn cr_routes(p: Slice[u32], patterns: bool, edit a: Slice[u32]) -> u32:
   let rows=loc_list(edit a:)
+  var domains: u32=0
   let count=(p[36]-p[35])/9
   if patterns:
     let params=(p[37]-p[36])/7
@@ -88,9 +89,22 @@ fn cr_routes(p: Slice[u32], patterns: bool, edit a: Slice[u32]) -> u32:
       let size=p[pages]
       for j in 0..<size:
         let _=loc_push(edit a:, xs:, k: p[pages+1+j], v: 0)
-      a[row+9]=xs
+      // Static page domains are keyed by name, including declarations
+      // belonging to not-found rows. The last declaration wins.
+      if domains==0: domains=loc_list(edit a:)
+      let prev=loc_lookup(a:, xs: domains, k: p[r])
+      if prev==0:
+        let _=loc_push(edit a:, xs: domains, k: p[r], v: xs)
+      else: a[prev+2]=xs
       a[9]=1
     let _=loc_push(edit a:, xs: rows, k: p[r], v: row)
+  if domains!=0:
+    var e=loc_head(a:, xs: rows)
+    while e!=0:
+      let row=loc_val(a:, e:)
+      let binding=loc_lookup(a:, xs: domains, k: loc_key(a:, e:))
+      a[row+9]=loc_val(a:, e: binding)
+      e=loc_next(a:, e:)
   return rows
 
 fn cr_map(p: Slice[u32], s: u32, edit a: Slice[u32]) -> u32:
@@ -168,7 +182,17 @@ fn cr_resolve(plan: Slice[u32], raw: Slice[u8], mode: u32, origin: Slice[u8], ed
   a[14]=params
   let rows=cr_routes(p: plan, patterns: false, edit a:)
   if loc_failed(a): return 0
-  let _=loc_declared(edit a:, rows:)
+  let live=loc_declared(edit a:, rows:)
+  if loc_failed(a): return 0
+  // A present but out-of-range parent resolves to the empty name.
+  // Handle zero means absent and cannot be published as text.
+  var e=loc_head(a:, xs: live)
+  while e!=0:
+    let row=loc_val(a:, e:)
+    if a[row+13]!=0 and a[row+7]==0:
+      let empty=loc_lit(edit a:, b: b"")
+      a[row+7]=empty
+    e=loc_next(a:, e:)
   if loc_check_table(edit a:)==0: return 0
   a[6]=redirects
   if loc_check_redirects(edit a:, checked: true)==0: return 0

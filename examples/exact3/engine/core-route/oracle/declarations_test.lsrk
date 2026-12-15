@@ -24,6 +24,10 @@ pub fn test_cr_columns() -> bool:
   plan[289]=2
   plan[290]=2
   if cr_policy(p: plan.as_slice(), index: 2)!=2 or cr_policy(p: plan.as_slice(), index: 0)!=0: return false
+  plan[40]=293
+  plan[291]=2
+  plan[292]=1
+  if cr_policy(p: plan.as_slice(), index: 2)!=1: return false
   a[0]=320
   for i in 32..<320: a[i]=plan[i]
   let defs=cr_defs(p: plan.as_slice(), index: 2, edit a: a.as_mut_slice())
@@ -48,7 +52,7 @@ pub fn test_cr_route_flags() -> bool:
   p[284]=1
   p[285]=244
   p[286]=288
-  p[287]=302
+  p[287]=65837
   p[288]=3
   p[289]=97
   p[290]=61
@@ -64,6 +68,9 @@ pub fn test_cr_route_flags() -> bool:
   if not loc_is(a: a.as_slice(), s: a[a[third+2]+11], b: b"N"): return false
   let redirects=cr_redirects(p: p.as_slice(), edit a: a.as_mut_slice())
   if loc_count(a: a.as_slice(), xs: redirects)!=1: return false
+  let rd=loc_val(a: a.as_slice(), e: loc_head(a: a.as_slice(), xs: redirects))
+  let status=loc_nth(a: a.as_slice(), xs: rd, n: 4)
+  if not loc_is(a: a.as_slice(), s: status, b: b"301"): return false
   let mapping=cr_map(p: p.as_slice(), s: 288, edit a: a.as_mut_slice())
   return loc_is(a: a.as_slice(), s: mapping, b: b"a:b")
 
