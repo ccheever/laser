@@ -50,9 +50,9 @@ def run(rung, *args, cwd=work, reject=False):
         entry['passed'] = sum(map(int,re.findall(r'test result: ok\. (\d+) passed',p.stdout)))
     return p.stdout
 
-def harvest():
+def harvest(bench=False):
     log = run(2,'cargo','test','--offline','--locked','-p','exact-plan','--test','digest',
-              '--message-format=json',cwd=rust)
+              '--message-format=json',*(['--release'] if bench else []),cwd=rust)
     libs = {}
     for line in log.splitlines():
         if line.startswith('{'):
@@ -65,6 +65,14 @@ def harvest():
     flags = ['-Ldependency='+str(p) for p in sorted(set(f.parent for f in libs.values()))]
     for name in ['exact_plan','serde_json','sha2']:
         flags.extend(['--extern',name+'='+str(libs[name])])
+    if bench:
+        (work/'bench.rs').symlink_to(src/'oracle/bench.rs')
+        env['SCHEMA_BINDINGS'] = str(work/'schemaabi/schema.rs')
+        run(0,run(0,'rustup','which','rustc',cwd=rust).strip(),'--edition=2021','bench.rs',
+            '-Copt-level=3','-Ccodegen-units=1',*flags,'-L.','-lstatic=schema')
+        print('rust_ns,k_ns,rust_control_ns')
+        print(run(0,'./bench'))
+        return
     run(2,run(2,'rustup','which','rustc',cwd=rust).strip(),'--edition=2021','harvest.rs',*flags)
     vectors = run(2,'./harvest')
     report['vectors_sha256'] = hashlib.sha256(vectors.encode()).hexdigest()
@@ -93,14 +101,22 @@ def replay(name, code, mutations):
         report['commands'][-1]['mutation'] = [old,new]
 
 def main():
+    code = join('vendor/base/text','vendor/base/number','vendor/base/json','vendor/base/digest','cursor','hash','json','digest')
+    if sys.argv[1:]==['bench']:
+        build('schema',code)
+        return harvest(True)
     vectors = harvest()
-    code = join('vendor/base/digest','hash')
     build('schema',code,True)
-    replay('hashes',code+'\n'+vectors,[('<<32','<<31')])
+    tests = code+'\n'+join('oracle/digest_test')+'\n'
+    replay('hashes',tests+vectors,[])
+    replay('short',tests+vectors.split('// short')[1],[
+        ('s[i+1]==95','s[i+1]==96'),('s[ext]!=116','s[ext]==116'),
+        ('n: as_u64(i)','n: as_u64(i)+1'),('FORMAT.SHA256','FORMAT.SHA257'),
+        ('hash.read_u32_le(4)','hash.read_u32_le(3)')])
     report['files']['plan/build/digest.rs'] = 2
     report['ok'] = True
 
 try:
     main()
 finally:
-    (src/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')
+    if len(sys.argv)==1: (src/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')

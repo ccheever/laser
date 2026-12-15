@@ -1,7 +1,7 @@
 #[path = "digest.rs"]
 mod digest;
-use exact_plan as plan;
-use serde_json::Value;
+use exact_plan::{self as plan, table_id};
+use serde_json::{json, Value};
 use std::fmt::Write;
 
 fn literal(b: &[u8]) -> String {
@@ -13,19 +13,51 @@ fn literal(b: &[u8]) -> String {
     s
 }
 
+fn case(id: &str, v: &Value, tables: &[usize], full: bool) {
+    let raw = serde_json::to_vec(v).unwrap();
+    let mut want = Vec::new();
+    want.extend(digest::core_abi_digest(v.clone()).to_le_bytes());
+    if full {
+        want.extend(digest::digest(v.clone()).to_le_bytes());
+    }
+    for &i in tables {
+        want.push(i as u8);
+        let hash = digest::table_digest(&v["tables"][i], &v["opcodes"]);
+        if id == "prose" {
+            assert_eq!(hash, table_id::table_digest(i as u8));
+        }
+        want.extend(hash.to_le_bytes());
+    }
+    println!("pub fn test_plan_digest_{id}() -> bool:\n\tfacets no_gc, fuel\n\treturn plan_schema_replay(input: {}, want: {}, full: {full})",literal(&raw),literal(&want));
+}
+
 fn main() {
     let value: Value = serde_json::from_slice(include_bytes!("format.json")).unwrap();
-    let i = plan::table_id::LIST_MAXIMA as usize;
-    let mut row = value["tables"][i].clone();
-    for edit in 0..2 {
-        if edit != 0 {
-            row["fields"][0]["codec"] = "u16".into();
-        }
-        let expected = digest::table_digest(&row, &value["opcodes"]);
-        assert_eq!(edit == 0, expected == plan::table_id::table_digest(i as u8));
-        let mut msg = b"EXACT.PLAN.TABLE.SHA256.V1\0".to_vec();
-        row.as_object_mut().unwrap().retain(|k,_| !k.starts_with('_'));
-        msg.extend(serde_json::to_vec(&row).unwrap());
-        println!("pub fn test_plan_hash_{edit}() -> bool:\n\tfacets no_gc, fuel\n\treturn plan_schema_hash({})=={expected}", literal(&msg));
+    assert_eq!(digest::core_abi_digest(value.clone()), plan::FORMAT_DIGEST);
+    case("original", &value, &[], true);
+    let mut v = value.clone();
+    v["_about"] = json!({"rewritten": ["prose"]});
+    v["tables"][0]["_new_note"] = json!("a row description");
+    v["tables"][0]["fields"][0]["_comment"] = json!("a field description");
+    v["header"][3].as_object_mut().unwrap().remove("_comment");
+    case("prose", &v, &(0..table_id::COUNT).collect::<Vec<_>>(), false);
+    for (id, i) in [("optional",table_id::LIST_MAXIMA as usize),("row",0)] {
+        let mut v = value.clone();
+        v["tables"][i]["fields"][0]["codec"] = json!("u16");
+        case(id,&v,&[i],false);
+    }
+    let mut v = value;
+    let op = v["opcodes"].as_array_mut().unwrap().iter_mut().find(|r|r["name"]=="MoreResource").unwrap();
+    assert_eq!(op["format_extension"],"resource_pages");
+    op["operands"][0] = json!("idx:mutations");
+    case("pages",&v,&[table_id::RESOURCE_PAGES as usize],false);
+    println!("// short");
+    let mut seed=0xa110ce_u32;
+    for i in 0..8 {
+        seed=seed.wrapping_mul(1664525).wrapping_add(1013904223);
+        let v=json!({"_skip":7,"a":[{"a":0,"_hidden":[true],"z":"你好"}],
+            "opcodes":[{"name":"core"},{"name":"a","format_extension":"x"},{"name":"b","format_extension":"x"}],
+            "tables":[{"name":"y","_last":"!"},{"format_extension":true,"name":"x","z":seed}],"z":[null,2.5]});
+        case(&format!("seed{i}"),&v,&[0,1],true);
     }
 }
