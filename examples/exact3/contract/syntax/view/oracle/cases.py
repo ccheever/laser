@@ -110,5 +110,17 @@ add('api Net:\n  url "root"\n  source index() -> T\ncomponent App\n  resource r 
 add('style Demo():\n  ', 'x: foo', 'x=1 y=2', '/- x=1', '/- :hover:\n    x=2',
     '::selection:\n    x=v', '&:hover:\n    x=v y=v','when env.reducedMotion:\n    y=2',
     '@media (prefers-reduced-motion: reduce):\n    opacity=0')
+add(view, 'text "caption"\n      color="red"\n      opacity=1',
+    'text "caption"\n      color="red"\n      text "child"',
+    'h2 "hi" aria-level=3','h6 "six"\n      :focus-visible\n        color="a"',
+    'for x in xs key=x:', 'for x in xs key=x { }',
+    'if x:\n      text x\n    else { }','Child(a=1)\n      text y',
+    'match x:\n      case none:\n        text "no"\n      case some(y):\n        text y')
+add('style s():\n  ','color=foo\n  /- x=1\n  y=1','x=1 y=2\n  x=3',
+    '&:active:\n    y=1\n  &:active:\n    y=2','@media (x):','@media (x: )')
+add('use ', '{ /- A, /- B, C as D } from "f"','{ A as B, A as C } from "file"')
+add(api,'source getItems(q: number) -> Item:\n    post "a"\n    get "b"\n  header "a"\n  method "GET"',
+    'source bad(a: bool, b: number,) -> T:\n    /- timeout 1',
+    'source list() -> T:\n    get "x"\n  url ""','/- url "x"\n  source name() -> T')
 Path('cases.bin').write_bytes(b''.join(struct.pack('<4I',len(s.encode()),1,1,77)+s.encode() for s in samples))
 print(len(samples),'boundary and seeded sources')

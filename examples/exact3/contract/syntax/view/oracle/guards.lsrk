@@ -1,0 +1,68 @@
+// Private loan checks. Use separate backing slices even for empty fields.
+fn cs_view_test_step(op: u32, tokens: Slice[u32], text: Slice[u8], edit f, edit rows: Slice[u32]) -> CsResult:
+  var dst: FixedArray[u8, 256]=fixed_new()
+  var events: FixedArray[u32, 4]=fixed_new()
+  var keys: FixedArray[u32, 1]=fixed_new()
+  return cs_view_step(op:, pos: 0, tokens:, text:, edit f:, edit rows:, keys: keys.as_slice().take(0), names: b"", context: b"", edit dst: dst.as_mut_slice(), edit events: events.as_mut_slice())
+
+pub fn test_cs_view_op9_import_loan() -> bool:
+  var t: FixedArray[u32, 44]=fixed_new()
+  t[0]=CS_T_PUNCT
+  t[7]=1
+  t[11]=CS_T_IDENT
+  t[17]=1
+  t[18]=2
+  t[22]=CS_T_PUNCT
+  t[28]=2
+  t[29]=3
+  t[33]=CS_T_EOF
+  var rows: FixedArray[u32, 5]=fixed_new()
+  var f: FixedArray[u32, 32]=fixed_new()
+  let short=cs_view_test_step(op: 9, tokens: t.as_slice(), text: b"{x}", edit f: f.as_mut_slice(), edit rows: rows.as_mut_slice().take_mut(4))
+  if short.status!=CS_TOKEN_FULL or f[2]!=2 or rows[3]!=0: return false
+  var retry: FixedArray[u32, 32]=fixed_new()
+  let full=cs_view_test_step(op: 9, tokens: t.as_slice(), text: b"{x}", edit f: retry.as_mut_slice(), edit rows: rows.as_mut_slice())
+  return full.status==0 and full.value==1 and retry[2]==3 and rows[3]==1 and rows[4]==CS_NONE
+
+pub fn test_cs_view_op22_max_depth() -> bool:
+  var t: FixedArray[u32, 22]=fixed_new()
+  t[0]=CS_T_IDENT
+  t[7]=4
+  t[11]=CS_T_EOF
+  var rows: FixedArray[u32, 4]=fixed_new()
+  var f: FixedArray[u32, 32]=fixed_new()
+  f[0]=2
+  f[5]=1
+  f[7]=256
+  let r=cs_view_test_step(op: 22, tokens: t.as_slice(), text: b"elif", edit f: f.as_mut_slice(), edit rows: rows.as_mut_slice())
+  if r.status!=421 or f[2]!=0 or f[8]!=0: return false
+  f[7]=255
+  let yes=cs_view_test_step(op: 22, tokens: t.as_slice(), text: b"elif", edit f: f.as_mut_slice(), edit rows: rows.as_mut_slice())
+  return yes.status==101 and f[2]==1 and f[8]==1
+
+pub fn test_cs_view_loan() -> bool:
+  var t: FixedArray[u32, 11]=fixed_new()
+  t[0]=CS_T_EOF
+  var rows: FixedArray[u32, 1]=fixed_new()
+  var f: FixedArray[u32, 32]=fixed_new()
+  let short=cs_view_test_step(op: 31, tokens: t.as_slice(), text: b"", edit f: f.as_mut_slice().take_mut(31), edit rows: rows.as_mut_slice())
+  if short.status!=CS_STACK_FULL: return false
+  let invalid=cs_view_test_step(op: 31, tokens: t.as_slice(), text: b"\xff", edit f: f.as_mut_slice(), edit rows: rows.as_mut_slice())
+  if invalid.status!=CS_UTF8: return false
+  let unknown=cs_view_test_step(op: 31, tokens: t.as_slice(), text: b"", edit f: f.as_mut_slice(), edit rows: rows.as_mut_slice())
+  if unknown.status!=CS_OVERFLOW: return false
+  t[0]=CS_T_IDENT
+  let unterminated=cs_view_test_step(op: 31, tokens: t.as_slice(), text: b"", edit f: f.as_mut_slice(), edit rows: rows.as_mut_slice())
+  return unterminated.status==CS_TOKEN_FULL
+
+pub fn test_cs_view_probes() -> bool:
+  var t: FixedArray[u32, 22]=fixed_new()
+  t[0]=CS_T_PUNCT
+  t[7]=2
+  t[11]=CS_T_IDENT
+  if not cs_view_probe(op: 7, tokens: t.as_slice(), text: b"::"): return false
+  if cs_view_probe(op: 8, tokens: t.as_slice(), text: b"::"): return false
+  t[7]=1
+  if not cs_view_probe(op: 8, tokens: t.as_slice(), text: b":"): return false
+  if cs_view_probe(op: 7, tokens: t.as_slice(), text: b":"): return false
+  return not cs_view_probe(op: 7, tokens: t.as_slice().take(11), text: b":")
