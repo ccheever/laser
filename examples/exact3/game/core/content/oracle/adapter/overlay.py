@@ -97,7 +97,7 @@ replace('authoring.rs','        for (role, shape, _, path, _) in &listed[2..]', 
         let mut words=Vec::new();
         let mut text=Vec::new();
         for (role,shape,_,path,_) in &listed[2..] {
-            let span=text.len() as u64 | ((path.len() as u64)<<32);
+            let span=u64::from(u32::try_from(text.len()).unwrap()) | (u64::from(u32::try_from(path.len()).unwrap())<<32);
             text.extend_from_slice(path.as_bytes());
             words.extend([*role as u64,matches!(shape(),Shape::Record(_)) as u64,span,words.len() as u64]);
         }
@@ -131,7 +131,7 @@ replace('authoring.rs','            let path = path.into();','\n        }\n     
             assert_ne!(n,0);
             let roles=[Role::Args,Role::Input,Role::Params,Role::Row,Role::Look,Role::LookKey];
             for record in words.chunks_exact(3).take(n as usize) {
-                d.tools.push(Tool{role:roles[record[0] as usize],node:record[1] as u32,path:paths[record[2] as usize].into()});
+                d.tools.push(Tool{role:roles[record[0] as usize],node:u32::try_from(record[1]).unwrap(),path:paths[record[2] as usize].into()});
             }""")
 sub('authoring.rs','[reg.content.contains(&r.id) as usize]',
     '[(crate::content_k::gc_content_sort(3,false,reg.content.contains(&r.id)).unwrap()-5) as usize]')
@@ -142,7 +142,7 @@ replace('content.rs','        let position = self.queued.partition_point','\n   
         let mut table=Vec::with_capacity((self.queued.len()+1)*5);
         for (t,v) in &self.queued { table.extend([t.0,v.slot as u64,v.digest,v.slot as u64,0]); }
         table.resize(table.len()+5,0);
-        let position=k::gc_content_enqueue(&mut table,0,self.queued.len() as u32,at.0,value.slot as u64,value.digest,value.slot as u32,0).unwrap() as usize;""")
+        let position=k::gc_content_enqueue(&mut table,0,u32::try_from(self.queued.len()).unwrap(),at.0,value.slot as u64,value.digest,u32::try_from(value.slot).unwrap(),0).unwrap() as usize;""")
 replace('content.rs','            let mut values = OrderedMap::new();','            Ok(Rc::new(session))',"""
             let plan=hook_plan(schema);
             let mut handles=vec![];
@@ -228,7 +228,7 @@ sub('content.rs','if fault == crate::ContentFault::AdmitComputed {',
         if state.supplied {''')
 sub('content.rs','if actual != digest {','if k::gc_content_digest_matches(actual,digest).unwrap()==false {')
 
-# Record the first call from each test thread, including calls from the
+# Record each distinct entry reached by each test thread, including calls from the
 # saved-world tests. Record only this group's production bindings. The
 # trace is separate from the byte comparison against the native oracle.
 import re
@@ -236,13 +236,15 @@ abi=Path(os.environ['CONTENT_ABI'])
 functions=set()
 for name in (group/'join').read_text().splitlines():
     functions.update(re.findall(r'^pub fn (gc_\w+)\(', (group/name).read_text(), re.M))
+assert len(functions)<=128
+bits={name:i for i,name in enumerate(sorted(functions))}
 def observe(match):
     if match[2] not in functions:
         return match[1]
     skip='\n    if super::skip_content_call("'+match[2]+'") { return Ok(Default::default()); }'
-    return match[1]+skip+'\n    super::observe_content_call("'+match[2]+'");'
+    return match[1]+skip+'\n    super::observe_content_call("'+match[2]+'",'+str(bits[match[2]])+');'
 bindings=re.sub(r'^(pub fn (gc_\w+)\(.*\{)$', observe, abi.read_text(), flags=re.M)
-assert 'observe_content_call("gc_content_hash")' in bindings
+assert 'observe_content_call("gc_content_hash",' in bindings
 (src.parent/"traced.rs").write_text(bindings+r'''
 fn skip_content_call(name: &'static str) -> bool {
     static SKIP: std::sync::OnceLock<String> = std::sync::OnceLock::new();
@@ -252,10 +254,11 @@ fn skip_content_call(name: &'static str) -> bool {
     MARK.call_once(||eprintln!("skipped {name}"));
     true
 }
-fn observe_content_call(name: &'static str) {
+fn observe_content_call(name: &'static str, bit: u32) {
     use std::io::Write;
-    thread_local! { static SEEN: std::cell::Cell<bool> = const {std::cell::Cell::new(false)}; }
-    if SEEN.with(|b| b.replace(true)) { return; }
+    thread_local! { static SEEN: std::cell::Cell<u128> = const {std::cell::Cell::new(0)}; }
+    let mask=1u128<<bit;
+    if SEEN.with(|b| b.replace(b.get()|mask)&mask!=0) { return; }
     if let Some(test) = std::thread::current().name() {
         let mut f=std::fs::OpenOptions::new().append(true).create(true)
             .open(concat!(env!("TMPDIR"),"/content.calls")).unwrap();
