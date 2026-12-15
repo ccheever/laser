@@ -87,8 +87,12 @@ def sources(group):
                   and not p.name.startswith(("test_", "smoke.")))
 
 
-def joined(files):
+def assembly(files):
+    from providers import select
+    providers=list(dict.fromkeys(p.parent/"PROVIDERS" for p in files if (p.parent/"PROVIDERS").is_file()))
     pieces = [core.library()]
+    if providers:
+        pieces.append(select(providers))
     for p in files:
         code = p.read_text()
         pieces.append(re.sub(r"(?m)^from .*\n", "", code))
@@ -102,6 +106,11 @@ def joined(files):
     plain = re.sub(r'"(?:[^"\\]|\\.)*"|//[^\n]*', '', body)
     calls = set(re.findall(r"\b((?:base|forma)_\w+)\(", plain))
     assert not calls.difference(seen), sorted(calls.difference(seen))
+    return body
+
+
+def joined(files):
+    body=assembly(files)
     src = work / "combined.lsrk"
     core.write(src, body)
     result["sha256"] = hashlib.sha256(body.encode()).hexdigest()
