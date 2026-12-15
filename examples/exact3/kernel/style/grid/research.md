@@ -39,3 +39,18 @@ guard at a positive offset left the cursor in place. Inverting
 the check for a valid number rejected the first digit. The
 control passed. The full joined replay now includes this
 additional probe.
+
+[observed] The current standalone K control with the progress
+probe passed all 67 native, Pilot and Wasm tests. The clean
+assembly, native archive and Wasm matched the Rust-backed build
+byte for byte. The standalone group command had started before
+the progress probe was added and used 66 focused tests.
+
+[observed] The grid group check on 9d7587d8 compared
+18,735 fixed records and 58,000,000 generated inputs across entries.
+All 774 tests passed on native O3, forced ASan with UBSan,
+Pilot and Node Wasm. The check rejected 43 seeded changes
+and distinguished all 153 skipped binding calls.
+The stock and integrated builds each passed 153 style tests
+and 30 SVG tests. Native had 4,194 approved and 1,701 residual
+sites. Wasm had 4,194 approved and 1,701 residual sites.
