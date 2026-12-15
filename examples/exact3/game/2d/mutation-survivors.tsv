@@ -17,3 +17,4 @@ refusal.lsrk	5	id==0	false	The schema for id zero is empty. All later ids are di
 particle_report.lsrk	28	>=	>	When offset equals count minus base, the next guard compares the unsigned frame to zero and rejects every value.	12
 refusal.lsrk	145	<	<=	At exponent 152 either branch runs zero shifts, leaving the same limbs.	
 refusal.lsrk	226	>	>=	Only ±2^-126 changes lower margin. Both intervals exclude the seven-digit neighbours 1.175494e-38 and 1.175495e-38 and include the nearest eight-digit value 1.1754944e-38 above the exact magnitude. The sign is applied afterwards.	
+hud.lsrk	121	>=	>	The only difference is U+0020. The preceding line continues without writing a visible glyph for space.	
