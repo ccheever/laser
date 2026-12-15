@@ -4,7 +4,7 @@ semantics/difftest/src/arith.rs,608,src,untouched,0,,Open group semantics.
 semantics/difftest/src/census.rs,210,src,complete,2,shared.lsrk lead/census.lsrk vendor/base/text.lsrk,Step boundaries and refusal attribution with ordered key membership and findings. One million generated observations and one million reasons.
 semantics/difftest/src/expansion.rs,530,src,untouched,0,,Open group validation.
 semantics/difftest/src/finding.rs,106,src,untouched,0,,Open group properties.
-semantics/difftest/src/gate.rs,389,src,partial,2,gate.lsrk directory.lsrk ../vendor/base/digest.lsrk ../vendor/base/codec.lsrk,K selects and sorts inputs and controls framing and checksums and publication. K directs traversal. Rust retains OS handles and JSON and case execution.
+semantics/difftest/src/gate.rs,389,src,partial,2,gate.lsrk directory.lsrk record.lsrk ../vendor/base/json.lsrk ../vendor/base/digest.lsrk ../vendor/base/codec.lsrk,K directs traversal and ordering and framing and checksums and JSON writing and publication. Rust retains OS handles and JSON reading and case execution.
 semantics/difftest/src/gen/action.rs,337,src,untouched,0,,Open group generate.
 semantics/difftest/src/gen/expr.rs,815,src,untouched,0,,Open group generate.
 semantics/difftest/src/gen/mod.rs,422,src,untouched,0,,Open group generate.

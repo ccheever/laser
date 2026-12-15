@@ -1,0 +1,114 @@
+// Narrow a domain refusal to its wire counterpart. Only the row or
+// count actually carried by the destination variant survives the move.
+// Nested errors use detail for their tag and needed for a second tag.
+@export_abi
+fn ks_decode_error_from_style_domain_error(error: KsError) -> KsError:
+	var tag: u32=SC_NONE
+	var row: u32=0
+	var detail: u32=0
+	var needed: u64=0
+	if error.domain==1:
+		if error.tag==0: tag=1
+		if error.tag==1: tag=71
+		if error.tag==2: tag=48
+		if error.tag==3: tag=49
+		if error.tag>=1 and error.tag<=3: row=error.row
+		if error.tag==4:
+			tag=53
+			needed=error.needed
+		if error.tag==5: tag=54
+		if error.tag==6: tag=56
+		if error.tag==7: tag=62
+		if error.tag==8: tag=34
+		if error.tag==7 or error.tag==8:
+			detail=error.detail
+			needed=error.needed
+	return KsError(domain: 2, tag:, row:, detail:, needed:, available: 0)
+
+// One word per discriminant. Missing wire names and out-of-range
+// discriminants invalidate the entire unpublished diagnostic.
+fn ks_error_symbol(names: Slice[u8], value: u64, pos: u64, edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var n: u64=0
+	var first: u32=0
+	for i in 0..<names.len:
+		if names[i]!=32: continue
+		if n==value:
+			if names[first]==45: return 4294967296
+			let suffix=names.tail(first)
+			return ks_append(edit dst:, pos:, word: suffix.take(i-first))
+		n+=1
+		first=i+1
+	if n!=value or first==names.len or names[first]==45: return 4294967296
+	return ks_append(edit dst:, pos:, word: names.tail(first))
+
+fn ks_error_motion(animation: bool, error: KsError, text: Slice[u8], pos: u64, edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let tag=error.detail
+	let inner=error.needed
+	var n=pos
+	if animation: n=ks_error_symbol(names: KS_NAME_ANIMATIONERROR, value: as_u64(tag), pos:, edit dst:)
+	else: n=ks_error_symbol(names: KS_NAME_TRANSITIONERROR, value: as_u64(tag), pos:, edit dst:)
+	if animation and tag!=3 and tag!=4 and tag!=10 and tag!=12: return n
+	if not animation and tag!=1 and tag!=5 and tag!=6: return n
+	n=ks_append(edit dst:, pos: n, word: b"(")
+	if animation and (tag==3 or tag==12):
+		n=ks_error_symbol(names: KS_NAME_PROPERTY, value: inner, pos: n, edit dst:)
+	else if tag==4 or tag==1:
+		n=ks_debug_str(edit dst:, pos: n, value: text)
+	else if tag==6:
+		n=ks_error_symbol(names: KS_NAME_SPRINGERROR, value: inner, pos: n, edit dst:)
+		if inner==0:
+			n=ks_append(edit dst:, pos: n, word: b"(")
+			n=ks_debug_str(edit dst:, pos: n, value: text)
+			n=ks_append(edit dst:, pos: n, word: b")")
+	else:
+		n=ks_error_symbol(names: KS_NAME_EASINGERROR, value: inner, pos: n, edit dst:)
+	return ks_append(edit dst:, pos: n, word: b")")
+
+fn ks_error_value(c: u8, error: KsError, text: Slice[u8], pos: u64, edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if c==110: return num_unsigned(edit dst:, pos:, v: error.needed)
+	if c==97: return num_unsigned(edit dst:, pos:, v: error.available)
+	if c==114: return num_unsigned(edit dst:, pos:, v: as_u64(error.row))
+	if c==113: return ks_debug_str(edit dst:, pos:, value: text)
+	if c==83: return ks_error_symbol(names: KS_NAME_STYLEID, value: as_u64(error.row), pos:, edit dst:)
+	if c==80: return ks_error_symbol(names: KS_NAME_PROPID, value: as_u64(error.row), pos:, edit dst:)
+	if c==79: return ks_error_symbol(names: KS_NAME_OPCODE, value: as_u64(error.row), pos:, edit dst:)
+	if c==75: return ks_error_symbol(names: KS_NAME_PROPKIND, value: error.needed, pos:, edit dst:)
+	if c==76: return ks_error_symbol(names: KS_NAME_PROPKIND, value: error.available, pos:, edit dst:)
+	if c==69: return ks_error_symbol(names: KS_NAME_ENVREFUSAL, value: as_u64(error.detail), pos:, edit dst:)
+	return ks_error_motion(animation: c==65, error:, text:, pos:, edit dst:)
+
+fn ks_error_render(formats: Slice[u8], error: KsError, text: Slice[u8], display: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var index: u32=0
+	var p: u32=0
+	while index<error.tag:
+		if p>=formats.len: return -1
+		if formats[p]==124: index+=1
+		p+=1
+	var n: u64=0
+	if display and error.domain==2: n=ks_append(edit dst:, pos: n, word: b"decode: ")
+	while p<formats.len:
+		let c=formats[p]
+		p+=1
+		if c==124: break
+		if c==37:
+			n=ks_error_value(c: formats[p], error:, text:, pos: n, edit dst:)
+			p+=1
+		else: n=num_byte(edit dst:, pos: n, c: as_u32(c))
+		if n>4294967295: return -1
+	if n>as_u64(dst.len): return -2-as_i64(n)
+	return as_i64(n)
+
+// The owner lends the static message (if any) alongside the flat record.
+// Display forces compact Debug even under alternate formatting.
+@export_abi
+fn ks_error_format(error: KsError, text: Slice[u8], display: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not num_utf8(text): return -1
+	if error.domain==1 and not display: return ks_error_render(formats: KS_FMT_STYLEDOMAINERROR, error:, text:, display:, edit dst:)
+	if error.domain==2: return ks_error_render(formats: KS_FMT_DECODEERROR, error:, text:, display:, edit dst:)
+	if error.domain==3: return ks_error_render(formats: KS_FMT_STYLEVALUEERROR, error:, text:, display:, edit dst:)
+	return -1

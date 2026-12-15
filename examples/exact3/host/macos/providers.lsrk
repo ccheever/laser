@@ -40,3 +40,20 @@ pub fn mac_providers(origin, swift, typescript, store, file: bool, sources, nati
 	if typescript: return 1
 	if left==0: return 0
 	return 2
+
+// The package key is consulted only after the missing-TS decision.
+// A present empty string is a package name, not the absent sentinel.
+@export_abi
+pub fn mac_rust_package(s: Slice[u8], edit tape: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if tape.len<s.len: return -3
+	if not base_index(s:,edit tape:): return -2
+	let root=base_space(s:,start:0)
+	let rust=mac_get(s:,tape:,obj:root,key:b"rust")
+	let module=mac_get(s:,tape:,obj:rust,key:b"module")
+	let pos=mac_get(s:,tape:,obj:module,key:b"package")
+	if pos>=s.len or s[pos]!=34: return -1
+	var next: FixedArray[u32,1]=fixed_new()
+	let n=base_unquote(s:,start:pos,edit next:next.as_mut_slice(),edit dst:)
+	if n<0: return -3
+	return n

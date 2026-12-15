@@ -1,0 +1,44 @@
+from "digest.lsrk" import base_sha256
+
+// Frame a module group with big-endian byte counts. A single ungrouped
+// bundle retains the digest of the bare JavaScript, even for local imports.
+@export_abi
+pub fn web_data_prepare(store: Slice[u8], lengths: Slice[u32], grouped: bool, edit hash: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if lengths.len==0: return -3
+	if hash.len<12: return -1
+	var bytes: Arena[u8]=arena_new(0)
+	var at: u32=0
+	for i in 0..<lengths.len:
+		let n=lengths[i]
+		if n>store.len-at: return -3
+		let text=store.tail(at).take(n)
+		if base_validate(text)!=as_u64(n): return -2
+		if grouped:
+			for j in 0..<8:
+				let shift: u32=56-8*j
+				if not bytes.push(as_u8(as_u64(n)>>shift)): return -1
+		for j in 0..<n:
+			if not bytes.push(text[j]): return -1
+		at+=n
+	if at!=store.len: return -3
+	var raw: FixedArray[u8,32]=fixed_new()
+	if base_sha256(s: bytes.as_slice(), edit dst: raw.as_mut_slice())!=32: return -1
+	for i in 0..<6:
+		hash[i*2]=BASE_JSON_HEX[as_u32(raw[i])>>4]
+		hash[i*2+1]=BASE_JSON_HEX[as_u32(raw[i])&15]
+	return 12
+
+@export_abi
+pub fn web_data_asset_path(hash: Slice[u8], grouped: bool, index: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if hash.len!=12: return -3
+	for i in 0..<12:
+		let b=hash[i]
+		if not ((b>=48 and b<=57) or (b>=97 and b<=102)): return -3
+	var p=web_data_emit(edit dst:, at: 0, part: b"assets/app.")
+	p=web_data_emit(edit dst:, at: p, part: hash)
+	if grouped:
+		p=web_data_emit(edit dst:, at: p, part: b"/m")
+		p=web_data_decimal(edit dst:, at: p, value: index)
+	return web_data_emit(edit dst:, at: p, part: b".mjs")

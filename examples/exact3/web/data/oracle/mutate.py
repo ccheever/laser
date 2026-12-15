@@ -1,0 +1,46 @@
+"""Run only the transitive K definitions used by tests of the mutated file."""
+import re,sys,os,subprocess
+from pathlib import Path
+from replay import cases
+
+
+def definitions(source):
+    return {m[1]:m[0] for m in re.finditer(
+        r'(?m)^(?:pub )?(?:fn|record|sum|const) (\w+)[^\n]*(?:\n\t[^\n]*)*',source)}
+
+
+def subset(target):
+    items={}
+    for name in Path('order').read_text().splitlines():
+        items.update(definitions(Path(name).read_text()))
+    items.update(definitions((Path(os.environ['WEB_SHARED'])/'types.lsrk').read_text()))
+    items.update(definitions(cases()))
+    local=set(definitions(Path(target).read_text()))
+    edges={name:set(re.findall(r'\b\w+\b',body)).intersection(items) for name,body in items.items()}
+    def closure(start):
+        visited=set()
+        todo=list(start)
+        while todo:
+            name=todo.pop()
+            if name not in visited:
+                visited.add(name)
+                todo.extend(edges[name])
+        return visited
+    tests=[name for name in items if name.startswith('test_web_') and closure([name])&local]
+    assert tests,target
+    chosen=closure(tests)
+    prefix=''
+    if 'web_data_prepare' in chosen:
+        prefix='from "digest.lsrk" import base_sha256\n'
+        (Path(os.environ['TMPDIR'])/'digest.lsrk').write_bytes(Path('vendor/base/digest.lsrk').read_bytes())
+    return prefix+'\n'.join(v for k,v in items.items() if k in chosen)+'\n'
+
+
+if __name__=='__main__':
+    src=Path(os.environ['TMPDIR'])/('mut'+str(os.getpid())+'.lsrk')
+    try:
+        src.write_text(subset(sys.argv[1]))
+        p=subprocess.run([os.environ['LASER'],'test',src,'--json'])
+        sys.exit(p.returncode)
+    finally:
+        src.unlink()

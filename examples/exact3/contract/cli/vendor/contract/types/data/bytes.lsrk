@@ -1,0 +1,37 @@
+// A short destination abandons the complete candidate. A caller
+// grows both loans before another try.
+fn ct_data_word(n,pos: u32,edit dst: Slice[u8]) -> u32:
+	if pos>dst.len or dst.len-pos<4: return 0xffffffff
+	for i in 0..<4:
+		dst[pos+i]=as_u8(n>>(8*i))
+	return pos+4
+
+fn ct_data_read(src: Slice[u8],pos: u32) -> u32:
+	var v: u32=0
+	for i in 0..<4: v=v|(as_u32(src[pos+i])<<(8*i))
+	return v
+
+fn ct_data_invalid(s,path,msg: Slice[u8],at: u32,edit dst: Slice[u8]) -> u64:
+	var line: u32=1
+	var col: u32=1
+	for i in 0..<at:
+		if s[i]==10:
+			line+=1
+			col=1
+		else:
+			col+=1
+	var pos=ct_ag_put(edit dst:,pos: 0,s: b"`")
+	pos=ct_ag_put(edit dst:,pos:,s: path)
+	pos=ct_ag_put(edit dst:,pos:,s: b"`:")
+	pos=ct_ag_decimal(n: line,pos:,edit dst:)
+	pos=ct_ag_put(edit dst:,pos:,s: b":")
+	pos=ct_ag_decimal(n: col,pos:,edit dst:)
+	pos=ct_ag_put(edit dst:,pos:,s: b": ")
+	return ct_ag_result(code: 1,n: ct_ag_put(edit dst:,pos:,s: msg))
+
+fn ct_data_unexpected(s,path: Slice[u8],at: u32,edit dst: Slice[u8]) -> u64:
+	let part=base_scalar(s:,at:)
+	let end=as_u32(part>>32)
+	var msg: FixedArray[u8,48]=fixed_new()
+	let reply=ct_ag_msg(code: 0,fmt: b"unexpected character `$a` in JSON",a: s.tail(at).take(end-at),b: b"",c: b"",d: b"",edit dst: msg.as_mut_slice())
+	return ct_data_invalid(s:,path:,msg: msg.as_slice().take(as_u32(reply)),at:,edit dst:)

@@ -1,0 +1,115 @@
+pub fn test_verify_sequence() -> bool:
+	for i in 1..<12:
+		let n=at_verify_next(request: i,ok: true)
+		if i==6 or i==11:
+			if n!=0: return false
+		else:
+			if n!=i+1: return false
+		if at_verify_next(request: i,ok: false)!=i+16: return false
+	return at_verify_next(request: 0,ok: true)==31 and at_verify_next(request: 12,ok: true)==31
+
+pub fn test_verify_reads() -> bool:
+	if at_read_half(data: b"x\xff\x81",offset: 1)!=33279: return false
+	if at_read_half(data: b"x",offset: 0)!=65536: return false
+	if at_read_half(data: b"",offset: 0)!=65536: return false
+	let s=b"      E: application \n        A: http://schemas.android.com/apk/res/android:extractNativeLibs(0x010104ea)=false"
+	if not at_extract_ok(s): return false
+	if at_extract_ok(s.take(s.len-1)): return false
+	return not at_extract_ok(b"")
+
+pub fn test_verify_limits() -> bool:
+	var slots: FixedArray[u64,6]=fixed_new()
+	if at_export_list(s: b"\xff",edit spans: slots.as_mut_slice())!= -2: return false
+	if at_export_list(s: b"a\nb\nc\nd\ne\nf\ng",edit spans: slots.as_mut_slice())!= -1: return false
+	if at_export_list(s: b"z T\naz\n aa\nz\nb\na",edit spans: slots.as_mut_slice())!=6: return false
+	return slots[0]==0xf00000010 and slots[1]==0x80000000a and slots[2]==0x400000006 and slots[3]==0xd0000000e and slots[4]==1 and slots[5]==0xb0000000c or slots[0]==0xf00000010 and slots[1]==0x80000000a and slots[2]==0x400000006 and slots[3]==0xd0000000e and slots[5]==1 and slots[4]==0xb0000000c
+
+pub fn test_verify_buffers() -> bool:
+	var dst: FixedArray[u8,128]=fixed_new()
+	if at_verify_text(op: 7,edit dst: dst.as_mut_slice())!=38: return false
+	if not dst.as_slice().eq_at(0,b"verify APK ZIP alignment\x00-c\x00-P\x0016\x00-v\x004"): return false
+	if at_verify_text(op: 8,edit dst: dst.as_mut_slice())<1 or not dst.as_slice().eq_at(0,b"verify APK signature\x00verify\x00--verbose\x00--Werr"): return false
+	if at_verify_text(op: 9,edit dst: dst.as_mut_slice())!= -2: return false
+	if at_verify_text(op: 10,edit dst: dst.as_mut_slice())<1 or not dst.as_slice().eq_at(0,b"verify Android manifest badging\x00dump\x00badging"): return false
+	if at_verify_text(op: 11,edit dst: dst.as_mut_slice())<1 or not dst.as_slice().eq_at(0,b"read the signed Android manifest\x00dump\x00xmltree\x00--file\x00AndroidManifest.xml"): return false
+	var tiny: FixedArray[u8,1]=fixed_new()
+	return at_verify_text(op: 7,edit dst: tiny.as_mut_slice())== -1
+
+pub fn test_manifest_boundaries() -> bool:
+	var spans: FixedArray[u64,4]=fixed_new()
+	let tree=b"E: a\n  A: http://schemas.android.com/apk/res/android:other=1\n  A: http://schemas.android.com/apk/res/android:k?=2\n  E: b\n  A: http://schemas.android.com/apk/res/android:k=3"
+	if at_attribute(tree:,element: b"E: a",name: b"k",edit spans: spans.as_mut_slice())!=0: return false
+	if at_badge_field(line: b"x?ab'",prefix: b"x",value: b"ab")!=2: return false
+	if at_badge_field(line: b"x''",prefix: b"x",value: b"")!=1: return false
+	if at_badge_field(line: b"x",prefix: b"x",value: b"")!=2: return false
+	return at_launch(badge: b"\xff",package: b"",activity: b"",minimum: 0,target: 0)==6
+
+pub fn test_zip_exact_extent() -> bool:
+	let signature=b"\x18\x00\x00\x00\x00\x00\x00\x00\x18\x00\x00\x00\x00\x00\x00\x00APK Sig Block 42"
+	if at_signature(data: signature,directory: 32)!=32: return false
+	var local: FixedArray[u8,30]=fixed_new()
+	local[0]=80
+	local[1]=75
+	local[2]=3
+	local[3]=4
+	var central: FixedArray[u8,46]=fixed_new()
+	var row: FixedArray[u32,6]=fixed_new()
+	if not at_entry(data: local.as_slice(),limit: 30,central: central.as_slice(),edit row: row.as_mut_slice()): return false
+	if at_entry(data: local.as_slice(),limit: 31,central: central.as_slice(),edit row: row.as_mut_slice()): return false
+	if at_entry(data: local.as_slice(),limit: 30,central: central.as_slice().take(45),edit row: row.as_mut_slice()): return false
+	var short: FixedArray[u32,5]=fixed_new()
+	return not at_entry(data: local.as_slice(),limit: 30,central: central.as_slice(),edit row: short.as_mut_slice())
+
+pub fn test_elf_bounds() -> bool:
+	var h: FixedArray[u8,120]=fixed_new()
+	let magic=b"\x7fELF\x02\x01\x01"
+	for i in 0..<7: h[i]=magic[i]
+	h[16]=3
+	h[18]=183
+	h[32]=64
+	h[54]=56
+	h[56]=1
+	if at_elf(h.as_slice())!=2: return false
+	h[64]=1
+	h[113]=64
+	if at_elf(h.as_slice())!=0: return false
+	h[112]=1
+	if at_elf(h.as_slice())!=3: return false
+	h[112]=0
+	h[80]=1
+	if at_elf(h.as_slice())!=3: return false
+	h[80]=0
+	h[32]=65
+	if at_elf(h.as_slice())!=1: return false
+	h[32]=121
+	return at_elf(h.as_slice())==1
+
+pub fn test_verify_badging() -> bool:
+	let reference=b"package: name='com.exact.android.reference'\nminSdkVersion:'31'\ntargetSdkVersion:'36'\nlaunchable-activity: name='com.exact.android.reference.MainActivity'"
+	if at_badging(badge: reference,product: 1)!=0: return false
+	if at_badging(badge: reference,product: 0)!=1: return false
+	return at_badging(badge: b"",product: 2)==6
+
+pub fn test_verify_scope() -> bool:
+	let s=b"E: a\n  X: http://schemas.android.com/apk/res/android:k=not-an-attribute"
+	var spans: FixedArray[u64,1]=fixed_new()
+	if at_attribute(tree: s,element: b"E: a",name: b"k",edit spans: spans.as_mut_slice())!=0: return false
+	var digits: FixedArray[u8,1]=fixed_new()
+	if at_decimal(n: 10,edit text: digits.as_mut_slice())!=0: return false
+	return not at_scheme(b"\xff") and not at_scheme(b": true")
+
+pub fn test_verify_end_of_input() -> bool:
+	if at_after_line(stop: 0xffffffff,size: 0xffffffff)!=0xffffffff: return false
+	if at_after_line(stop: 0xfffffffe,size: 0xffffffff)!=0xffffffff: return false
+	return at_after_line(stop: 0,size: 2)==1 and at_after_line(stop: 1,size: 1)==1
+
+pub fn test_verify_attribute_limits() -> bool:
+	var spans: FixedArray[u64,1]=fixed_new()
+	if at_attribute(tree: b"\xff",element: b"",name: b"k",edit spans: spans.as_mut_slice())!= -3: return false
+	if at_attribute(tree: b"",element: b"",name: b"\xff",edit spans: spans.as_mut_slice())!= -3: return false
+	let good=b"E: a\n  A: \n  A: http://schemas.android.com/apk/res/android:k=1"
+	if at_attribute(tree: good,element: b"E: a",name: b"k",edit spans: spans.as_mut_slice())!=1: return false
+	let odd=b"E: a\nxxA: http://schemas.android.com/apk/res/android:k=1"
+	if at_attribute(tree: odd,element: b"E: a",name: b"k",edit spans: spans.as_mut_slice())!=0: return false
+	let two=b"E: a\n  A: http://schemas.android.com/apk/res/android:k=1\n  A: http://schemas.android.com/apk/res/android:k=2"
+	return at_attribute(tree: two,element: b"E: a",name: b"k",edit spans: spans.as_mut_slice())== -2

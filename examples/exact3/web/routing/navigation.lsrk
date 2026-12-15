@@ -1,0 +1,89 @@
+// Only the fixed route links template participates in hook substitution.
+// Add the sanitizer output afterwards, so authored text cannot inject hooks.
+@export_abi
+pub fn web_routing_navigation(flags: u32, href, tx: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if flags>=2048: return -3
+	if not web_routing_valid(href) or not web_routing_valid(tx): return -2
+	let scroll=web_routing_bit(flags:, mask: 1)
+	let deferred=web_routing_bit(flags:, mask: 2)
+	let startup=web_routing_bit(flags:, mask: 4)
+	let fragments=web_routing_bit(flags:, mask: 8)
+	let literal=web_routing_bit(flags:, mask: 16)
+	let authored=web_routing_bit(flags:, mask: 32)
+	let hover=web_routing_bit(flags:, mask: 64)
+	let split=web_routing_bit(flags:, mask: 128)
+	let redirects=web_routing_bit(flags:, mask: 256)
+	let needs=web_routing_bit(flags:, mask: 512)
+	let bound=web_routing_bit(flags:, mask: 1024)
+
+	var p: i64=0
+	if needs or (split and bound):
+		p=web_routing_put(edit dst:, p:, s: href)
+	if p<0: return p
+	let n=web_routing_links(flags:, edit dst: dst.tail_mut(as_u32(p)))
+	if n<0: return n
+	p+=n
+	if literal:
+		p=web_routing_put(edit dst:, p:, s: b"const name=routeURL(destination).row.name;")
+	if deferred:
+		p=web_routing_put(edit dst:, p:, s: b"routeCapture();")
+	p=web_routing_put(edit dst:, p:, s: b"  event.intercept({focusReset:'manual',")
+	if scroll:
+		p=web_routing_put(edit dst:, p:, s: b"scroll:'manual',")
+	if deferred:
+		p=web_routing_put(edit dst:, p:, s: b"async handler(){traversing='link';try{")
+		if literal:
+			p=web_routing_put(edit dst:, p:, s: b"const factory=await regionLoad(name,event.signal);event.signal.throwIfAborted();regionPrepareView(name,factory,destination)();")
+		else if redirects:
+			p=web_routing_put(edit dst:, p:, s: b"await regionLoad(routeURL(destination).row.name);const draft=await regionPrepare(destination,owner,event.signal);event.signal.throwIfAborted();turn(draft.apply);")
+		else:
+			p=web_routing_put(edit dst:, p:, s: b"await regionLoad(routeURL(destination).row.name);event.signal.throwIfAborted();routeInput(destination,owner);")
+		p=web_routing_put(edit dst:, p:, s: b"}catch(error){regionFallback(event,error);}finally{traversing=false;}")
+	else if split:
+		p=web_routing_put(edit dst:, p:, s: tx)
+	else:
+		p=web_routing_put(edit dst:, p:, s: b"handler(){traversing='link';try{routeInput(destination,owner);}finally{traversing=false;")
+	if scroll:
+		p=web_routing_put(edit dst:, p:, s: b"routeScrollRestore(false);")
+	if deferred:
+		p=web_routing_put(edit dst:, p:, s: b"}});\nreturn true;};\nregionListen(navigation,'navigate',event=>{if(!regionLink(event))routeCapture();});\n")
+	else:
+		p=web_routing_put(edit dst:, p:, s: b"}}});\n});\n")
+	return p
+
+fn web_routing_links(flags: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let deferred=(flags&2)!=0
+	let startup=(flags&4)!=0
+	let fragments=(flags&8)!=0
+	let authored=(flags&32)!=0
+	let hover=(flags&64)!=0
+	var p: i64=0
+	p=web_routing_put(edit dst:, p:, s: WEB_ROUTING_LINKS)
+	if startup:
+		p=web_routing_patch(edit dst:, n: p, key: b"/*startup*/", value: b"adoption||", count: 1)
+	else:
+		p=web_routing_patch(edit dst:, n: p, key: b"/*startup*/", value: b"", count: 1)
+	if fragments:
+		p=web_routing_patch(edit dst:, n: p, key: b"/*hash1*/", value: b"+url.hash", count: 1)
+		p=web_routing_patch(edit dst:, n: p, key: b"/*hash2*/", value: b"+url.hash", count: 1)
+		p=web_routing_patch(edit dst:, n: p, key: b"/*fragment*/\n", value: b"  if(anchor&&r.contains(anchor)&&event.cancelable&&windowRepeatFragment(event.destination.url)){event.preventDefault();return true;}\n", count: 1)
+	else:
+		p=web_routing_patch(edit dst:, n: p, key: b"/*hash1*/", value: b"", count: 1)
+		p=web_routing_patch(edit dst:, n: p, key: b"/*hash2*/", value: b"", count: 1)
+		p=web_routing_patch(edit dst:, n: p, key: b"/*fragment*/\n", value: b"", count: 1)
+	if deferred:
+		p=web_routing_patch(edit dst:, n: p, key: b"/*listener*/", value: b"const regionLink=event=>{if(regionState.native)return true;", count: 1)
+	else:
+		p=web_routing_patch(edit dst:, n: p, key: b"/*listener*/", value: b"navigation.addEventListener('navigate',event=>{", count: 1)
+	if authored:
+		if hover:
+			p=web_routing_patch(edit dst:, n: p, key: b"/*action*/", value: b"if(owner){if(!owner._retired)owner._navigateRun({location:raw,stopPropagation(){}});return;}", count: 1)
+		else:
+			p=web_routing_patch(edit dst:, n: p, key: b"/*action*/", value: b"if(owner){owner._navigateRun({location:raw,stopPropagation(){}});return;}", count: 1)
+		p=web_routing_patch(edit dst:, n: p, key: b"/*owner*/", value: b"let owner=anchor;while(owner&&!owner._navigateRun)owner=owner.parentElement;owner??=r.querySelector('[data-route-navigate]');", count: 1)
+	else:
+		p=web_routing_patch(edit dst:, n: p, key: b"/*action*/", value: b"", count: 1)
+		p=web_routing_patch(edit dst:, n: p, key: b"/*owner*/", value: b"const owner=null;", count: 1)
+	return p

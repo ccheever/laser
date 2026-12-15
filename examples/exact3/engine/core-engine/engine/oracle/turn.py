@@ -56,5 +56,5 @@ def mutations():
         ('forget prefix', 'if stage==1 and std and development', 'if stage==1 and std or development'),
         ('forget outcomes', 'if session: return 3', 'if not session: return 3'),
         ('retired clock', 'if retired: return 0', 'if not retired: return 0'),
-        ('borrow clock', 'if std: return 1', 'if std: return 2'),
+        ('borrow clock', 'if std: return 1\n\treturn 2', 'if std: return 2\n\treturn 2'),
     ]

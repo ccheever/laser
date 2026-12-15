@@ -128,6 +128,39 @@ fn main() {
         q.set_tool_face(0, raw);
         let _ = inspect(&q);
     }
+    for (word, additive, closed) in [
+        ("other", false, false),
+        ("readss", true, true),
+        ("copies", false, true),
+        ("destroys!", false, false),
+        ("writes", true, false),
+        ("writes", false, true),
+        ("destroys", true, true),
+    ] {
+        let mut q = p.clone();
+        q.query_params.clear();
+        let empty = add(&mut q, "");
+        q.routes[0].pattern = empty;
+        q.routes[0].tab = true;
+        q.tools[0].consequence = add(&mut q, word);
+        q.tools[0].additive = additive;
+        q.tools[0].closed = closed;
+        q.tools[0].fails = Some(DerivesId(0));
+        q.set_tool_face(0, r#"{"title":"extra","doors":false}"#);
+        inspect(&q).unwrap();
+    }
+    let mut repeated = p.clone();
+    let mut record = repeated
+        .types
+        .iter()
+        .find(|r| r.kind == TypeKind::Record)
+        .unwrap()
+        .clone();
+    record.fields.len = 0;
+    repeated.types.push(record.clone());
+    record.name = add(&mut repeated, "");
+    repeated.types.push(record);
+    inspect(&repeated).unwrap();
     for i in 0..4 {
         let mut q = p.clone();
         q.routes[0].render = RenderPolicy::ALL[i];

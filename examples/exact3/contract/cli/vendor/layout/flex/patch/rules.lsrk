@@ -1,0 +1,102 @@
+// A patch cannot enlarge a box past its signed unit range. Check
+// the translated overflow endpoints in i64 before publishing a list.
+fn fx_p_fits(r: LaLayoutRect, x,y,w,h: i32) -> bool:
+	let l=as_i64(x)+as_i64(r.x)
+	let t=as_i64(y)+as_i64(r.y)
+	return l>=0 and t>=0 and l+as_i64(r.width)<=as_i64(w) and t+as_i64(r.height)<=as_i64(h)
+
+fn fx_p_bookmark(d: Slice[u32]) -> bool:
+	if d[0]!=1 or d[1]!=LA_WRITING_MODE_HORIZONTAL_TB or d[2]!=LA_FLEX_DIRECTION_COLUMN or d[3]!=LA_FLEX_WRAP_NOWRAP: return false
+	if d[4]==0 or d[5]!=0 or d[6]!=0 or d[7]!=d[8]: return false
+	if la_overflow_is_scrollable(d[9]) or la_overflow_is_scrollable(d[10]) or d[11]!=0: return false
+	if as_i32(d[12])>=lu_sub(a: LU_MAX, b: as_i32(d[8])): return false
+	return d[13]==LA_JUSTIFY_CONTENT_NORMAL or d[13]==LA_JUSTIFY_CONTENT_START or d[13]==LA_JUSTIFY_CONTENT_FLEX_START
+
+fn fx_p_child(d: Slice[u32]) -> bool:
+	facets fuel
+	if not fx_resume_item(d) or d[27]==LA_HEIGHT_PROOF_UNPROVED: return false
+	let y=fx_resume_raw(d:, at: 29)
+	let left=fx_resume_raw(d:, at: 34)
+	let x=fx_resume_raw(d:, at: 32)+fx_resume_raw(d:, at: 28)
+	if y<0 or y+fx_resume_raw(d:, at: 31)>fx_resume_raw(d:, at: 33): return false
+	return x>=left and x+fx_resume_raw(d:, at: 30)<=left+fx_resume_raw(d:, at: 35)
+
+fn fx_p_parent(d: Slice[u32]) -> bool:
+	if d[0]==0 or d[1]==0 or d[2]!=d[4] or d[3]!=d[5]: return false
+	if d[6]!=d[7] or d[8]!=0 or d[9]!=d[11] or d[10]!=d[12] or d[17]!=d[18]: return false
+	return d[13]!=0 and d[14]!=0
+
+fn fx_p_intrinsic(d: Slice[u32], w: u32) -> u32:
+	let v=lu_add(a: as_i32(w), b: as_i32(d[12]))
+	return fx_s_clamp(v: as_u32(v), low: d[9], high: d[10])
+
+fn fx_p_observe(d: Slice[u32], edit q: Slice[u32]) -> void:
+	if d[0]==0 or (d[1]!=0 and (d[2]&2)!=0): return
+	let flags=d[3]
+	let a=d[4]
+	let leaf=(flags&4)!=0
+	let ratio=(flags&64)!=0
+	let auto=(flags&128)!=0
+	let size=d[8]!=FX_OPT_NONE
+	let border=lu_add(a: as_i32(d[11]), b: as_i32(d[12]))
+	let meets=size and border>=as_i32(d[8])
+	var main=d[5]==0 or ((d[2]&1)==0 and not ratio and (not auto or meets))
+	if not main and leaf and not size:
+		if a==1 and d[7]==0 and d[11]==d[13] and d[9]==d[12] and d[10]==FX_OPT_NONE:
+			main=true
+			q[4]=1
+		else if a==0 and (flags&16)!=0 and not ratio and d[14]==FX_OPT_NONE:
+			main=true
+			q[5]=1
+			q[6]=fx_p_intrinsic(d:, w: d[15])
+			q[7]=fx_p_intrinsic(d:, w: d[16])
+	let cross=d[6]==0 or d[17]!=FX_OPT_NONE or (d[18]!=0 and d[19]!=0)
+	q[0]=1
+	q[1]=fx_s_display(d[20])
+	q[2]=as_u32(d[21]!=0 or d[22]!=0)
+	q[3]=as_u32(not (main and cross))
+
+// Three responses in order. A zero requests the service, a one reports
+// a hit and a two reports absence. On failure the serial is untouched.
+fn fx_p_resolve(d: Slice[u32], edit q: Slice[u32]) -> void:
+	q[1]=fx_s_display(d[0])
+	if d[1]==0 and d[2]!=0:
+		if d[4]==0:
+			q[0]=1
+			return
+		if d[4]==1:
+			q[0]=4
+			q[2]=1
+			return
+	if d[5]==0:
+		q[0]=2
+		return
+	if d[5]==1:
+		q[0]=5
+		return
+	if d[6]==0:
+		q[0]=3
+		q[3]=as_u32(d[2]==0)
+		return
+	if d[6]!=1: return
+	q[0]=6
+	if d[3]!=0:
+		q[4]=d[7]
+		q[5]=d[8]
+
+@export_abi
+fn fx_p_rule(op: u32, d: Slice[u32], edit q: Slice[u32]) -> void:
+	facets no_gc, fuel
+	requires d.len>=36 and q.len>=8
+	for i in 0..<8: q[i]=0
+	if op==0: q[0]=fx_s_display(d[0])
+	else if op==1: q[0]=as_u32(fx_p_bookmark(d))
+	else if op==2: q[0]=as_u32(fx_p_child(d))
+	else if op==3:
+		if fx_p_parent(d):
+			q[0]=1
+			q[1]=d[15]
+			q[2]=d[16]
+	else if op==4: let _=fx_p_observe(d:, edit q:)
+	else if op==5: q[0]=as_u32(fx_p_fits(r: fx_s_rect(d), x: as_i32(d[4]), y: as_i32(d[5]), w: as_i32(d[6]), h: as_i32(d[7])))
+	else if op==6: let _=fx_p_resolve(d:, edit q:)

@@ -105,6 +105,11 @@ def check():
     details["assigned"]=assigned_cases
     details["cases"]=cases
     details["bypasses"]=refuse(link,bypass)
+    from million import check_million
+    check_million()
+    million=json.loads(Path(name,"million.json").read_text())
+    assert million["combined"]==result["rung1"]["sha256"]
+    details["million"]=million["results"]
     assert compiler_pin()==pin
     result["commands"]=commands
     target.write_text(json.dumps(result,indent=2,sort_keys=True)+"\n")

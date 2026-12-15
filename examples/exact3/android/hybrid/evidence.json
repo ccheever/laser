@@ -9,6 +9,7 @@
     "lines": 39733,
     "coverage_rows": {
       "lead": 2,
+      "effects": 7,
       "navigation": 6
     },
     "lead_files": 2,
@@ -29,6 +30,16 @@
     "lead/reconcile.lsrk",
     "lead/traits.lsrk",
     "lead/utf16.lsrk",
+    "effects/vendor/schema/wire.lsrk",
+    "effects/vendor/clipboard/identity.lsrk",
+    "effects/vendor/clipboard/writer.lsrk",
+    "effects/clipboard.lsrk",
+    "effects/vendor/base/radix.lsrk",
+    "effects/vendor/base/ascii.lsrk",
+    "effects/http.lsrk",
+    "effects/transport.lsrk",
+    "effects/deadlines.lsrk",
+    "effects/local_calls.lsrk",
     "vendor/scene/types.lsrk",
     "vendor/scene/revision.lsrk",
     "vendor/scene/presented_stack.lsrk",
@@ -39,12 +50,12 @@
   ],
   "rung1": {
     "native": {
-      "approved": 507,
-      "residual": 345
+      "approved": 914,
+      "residual": 631
     },
     "wasm32": {
-      "approved": 507,
-      "residual": 345
+      "approved": 914,
+      "residual": 631
     }
   },
   "differential": {
@@ -265,33 +276,59 @@
     "cargo rustc --offline --locked --message-format=json --config profile.dev.package.exact-android.opt-level=3 -p exact-android --example compare -- -L $WORK -l static=fields",
     "$CARGO_TARGET_DIR/debug/examples/compare compare",
     "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --no-fail-fast",
-    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib packed_traits_round_trip (bypass pack_traits)",
-    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib packed_traits_round_trip (bypass unpack_traits)",
-    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --test fields_1246 field_hints_wire_projects (bypass encode_field_hints)",
-    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib utf16_decoder_preserves (bypass decode_utf16_strict)",
-    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib e9_reconcile (bypass on_user_type)",
-    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib e9_reconcile (bypass on_engine_text)",
-    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib e9_reconcile (bypass on_post_complete)",
-    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib e9_reconcile (bypass on_composition_ended)",
-    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib android_entries_delta_foldable_occlusion (bypass is_placeholder)",
-    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib android_entries_delta_foldable_occlusion (bypass extract_entries_with)",
-    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --test predictive_back mark_back_incoming_matches_scene (bypass mark_back_incoming)",
-    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib android_entries_delta_foldable_occlusion (bypass encode_entries_tail)",
-    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib android_entries_delta_foldable_occlusion (bypass decode_entries_tail)",
-    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib android_entries_delta_foldable_occlusion (bypass predictive_back_enabled)",
-    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib android_entries_delta_foldable_occlusion (bypass columns_disjoint_for_occlusion)",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib packed_traits_round_trip and AH_SKIP=pack_traits",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib packed_traits_round_trip and AH_SKIP=unpack_traits",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --test fields_1246 field_hints_wire_projects and AH_SKIP=encode_field_hints",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib utf16_decoder_preserves and AH_SKIP=decode_utf16_strict",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib e9_reconcile and AH_SKIP=on_user_type",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib e9_reconcile and AH_SKIP=on_engine_text",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib e9_reconcile and AH_SKIP=on_post_complete",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib e9_reconcile and AH_SKIP=on_composition_ended",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib android_entries_delta_foldable_occlusion and AH_SKIP=is_placeholder",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib android_entries_delta_foldable_occlusion and AH_SKIP=extract_entries_with",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --test predictive_back mark_back_incoming_matches_scene and AH_SKIP=mark_back_incoming",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib android_entries_delta_foldable_occlusion and AH_SKIP=encode_entries_tail",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib android_entries_delta_foldable_occlusion and AH_SKIP=decode_entries_tail",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib android_entries_delta_foldable_occlusion and AH_SKIP=predictive_back_enabled",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib android_entries_delta_foldable_occlusion and AH_SKIP=columns_disjoint_for_occlusion",
     "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --features back-to-first-tab --test predictive_back",
     "$LASER test replay.lsrk for each fault in oracle/mutations.py"
   ],
   "combined": {
     "order": [
       "lead",
+      "effects",
       "navigation"
     ],
     "checks": {
       "lead": {
         "command": "oracle/check.py check",
         "exit": 0
+      },
+      "effects": {
+        "command": "./check.sh",
+        "exit": 0,
+        "evidence": "effects/evidence.json",
+        "vectors": 385,
+        "wasm": 385,
+        "native": {
+          "headers": [
+            1000000
+          ],
+          "requests": [
+            1000000
+          ],
+          "preload": [
+            1000000,
+            93538
+          ],
+          "decode": [
+            1000000,
+            510797,
+            489203
+          ]
+        },
+        "faults": 12
       },
       "navigation": {
         "command": "./check.sh",

@@ -11,13 +11,14 @@ local_located local_overlap local_reason local_record local_record_bound
 local_require_origin payload payload_step storage_step
 apart_step place_step resolve_step entered_step resolve_reason
 marker_slots marker_bound marker_encode marker_decode cache_digest
-transport_name transport_step transport_timeout transport_url http_step http_validate_origin_url
-http_reason release_signed_message release_is_valid_semver_label release_signature_hex release_decode release_read_step release_read_reason release_verify_head release_parse_record
+transport_name transport_step transport_route transport_policy transport_ca transport_timeout transport_url http_step http_attempt roots_step roots_text bundle_step bundle_reason pem_certificates pem_error http_error http_validate_origin_url
+trust_publish_checkpoint_error trust_publish_parse_checkpoint trust_publish_format_checkpoint
+http_reason release_pin release_time release_observe release_signed_message release_is_valid_semver_label release_signature_hex release_decode release_read_step release_read_reason release_verify_head release_parse_record release_stage release_archives_step
 """.split()}
 
 def instrument(bindings,src):
     required=set()
-    for module in ['payload','local','cache','xtc_storage','installer','xtc_resolver','fetch','http','release','xtc_transport']:
+    for module in ['payload','local','cache','xtc_storage','installer','xtc_resolver','fetch','http','release','xtc_transport','trust_publish','xtc_signing']:
         required.update(re.findall(r'\bxtc::(xtc_\w+)\(', (src/(module+'.rs')).read_text()))
     data=bindings.read_text()
     names=set()

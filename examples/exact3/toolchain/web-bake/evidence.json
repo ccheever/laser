@@ -45,6 +45,11 @@
     },
     {
       "rung": 2,
+      "command": "cargo test --offline --locked -p exact-web-bake -- --test-threads=1",
+      "exit": 0
+    },
+    {
+      "rung": 2,
       "command": "rustc @link.args -O -o debug_table",
       "exit": 0,
       "source": "debug_table.rs",
@@ -64,7 +69,19 @@
     },
     {
       "rung": 2,
+      "command": "rustc @link.args -O -L. -lstatic=wb -o selection_inputs",
+      "exit": 0,
+      "source": "selection_inputs.rs",
+      "dependencies": "exact_web_bake exact_plan quote serde serde_json syn sha2"
+    },
+    {
+      "rung": 2,
       "command": "./generate",
+      "exit": 0
+    },
+    {
+      "rung": 2,
+      "command": "./selection_inputs",
       "exit": 0
     },
     {
@@ -242,6 +259,11 @@
     },
     {
       "rung": 2,
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1
+    },
+    {
+      "rung": 2,
       "command": "./vectors $RUST_TREE/toolchain/web-bake/tests/refusals.rs vm",
       "exit": 0
     },
@@ -312,6 +334,13 @@
     },
     {
       "rung": 2,
+      "command": "rustc @link.args -o json_inputs",
+      "exit": 0,
+      "source": "json_inputs.rs",
+      "dependencies": "serde_json"
+    },
+    {
+      "rung": 2,
       "command": "rustc @link.args -o cli_oracle",
       "exit": 0,
       "source": "cli.rs",
@@ -324,8 +353,23 @@
     },
     {
       "rung": 2,
+      "command": "./json_inputs",
+      "exit": 0
+    },
+    {
+      "rung": 2,
       "command": "$LASER test cli_test.lsrk --json",
       "exit": 0
+    },
+    {
+      "rung": 2,
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1
+    },
+    {
+      "rung": 2,
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1
     },
     {
       "rung": 2,
@@ -370,16 +414,16 @@
   ],
   "lean": {
     "wb_native": {
-      "approved": 1740,
-      "residual": 975
+      "approved": 1777,
+      "residual": 991
     },
     "wb_wasm32": {
-      "approved": 1740,
-      "residual": 975
+      "approved": 1777,
+      "residual": 991
     },
     "guest_native": {
-      "approved": 78,
-      "residual": 0
+      "approved": 69,
+      "residual": 45
     },
     "guest_wasm32": {
       "approved": 69,
@@ -387,11 +431,12 @@
     }
   },
   "tests": {
+    "stock": 7,
     "wasm": 2,
     "work": 16,
     "refusal": 19,
-    "vm": 54,
-    "cli": 13,
+    "vm": 64,
+    "cli": 46,
     "unit": 3,
     "refusals": 3,
     "cargo_reuse": 1,
@@ -419,6 +464,11 @@
       "fields[2]=0"
     ],
     [
+      "refusal",
+      "fields[1]=1",
+      "fields[1]=0"
+    ],
+    [
       "vm",
       "high>WB_TABLE-elements",
       "high>=WB_TABLE-elements"
@@ -437,6 +487,16 @@
       "vm",
       "if code==106:",
       "if code==107:"
+    ],
+    [
+      "cli",
+      "if code==19: return wb_put",
+      "if code==29: return wb_put"
+    ],
+    [
+      "cli",
+      "if step==2 and not trace",
+      "if step==2 and trace"
     ],
     [
       "cli",
@@ -472,6 +532,26 @@
     "package": {
       "ok": 820512,
       "err": 179488
+    },
+    "metadata": {
+      "ok": 375000,
+      "err": 625000
+    },
+    "export": {
+      "ok": 428571,
+      "err": 571429
+    },
+    "project": {
+      "ok": 333332,
+      "err": 666668
+    },
+    "refusal": {
+      "ok": 1000000,
+      "err": 0
+    },
+    "guest": {
+      "ok": 666666,
+      "err": 333334
     }
   },
   "bypasses_refused": [
@@ -503,12 +583,16 @@
       "sha256": "2c9ae216afd404969fc20c9a4ae46e85f1c92f756878d2ea42df0aeffd26e8ca"
     },
     "modules": {
-      "count": 45,
-      "sha256": "3d321a0622a70d9fc9d5603a2d6a57d9cbfa6753ebc24911002979bbaa575005"
+      "count": 47,
+      "sha256": "ca0df2cfed15608ba844031da2a4fb871231151606ef0b5d74d005b4bcd9913c"
     },
     "publication": {
-      "count": 8,
-      "sha256": "f83275ad9ae6bf3b47c3a0320e548622759507d3901e6f50144a8db4bf5d1a1a"
+      "count": 12,
+      "sha256": "036118688fc1d4d1f048f515972db1f7e866b362428c97a9897f1d10540bee8b"
+    },
+    "diagnostics": {
+      "count": 21,
+      "sha256": "e2ce62769d2b8d0ad32921e5722e52c2f9179f0d5eb607b8a2a36cb955ebe8d6"
     }
   }
 }
