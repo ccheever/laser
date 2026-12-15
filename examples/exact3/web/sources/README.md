@@ -89,3 +89,10 @@ units. The two constant files have no seedable sites. Run them
 sequentially. Use `./check.sh bench` to reproduce the optimized paired
 carrier and page-helper batches in [baseline.json](baseline.json).
 See [research](research.md) for limitations.
+
+The [coverage ledger](coverage.csv) assigns rung 3 to the backed portions
+of two partial source files and seven replayed test files. The test ledger
+counts includes once. The integrated run covers 85 assigned web tests,
+the painted browser target and the full SDUI server package. The wider
+routes and painted package failures and the sibling join are recorded
+in [research](research.md). No other web group is claimed.

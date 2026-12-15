@@ -132,3 +132,31 @@ parity. Profile the whole publisher separately once a shared generation
 can lend its tables without per-call copying. Include the shipping
 publisher and an equivalent Rust writer, pair plan setup, publication,
 diagnostics and teardown, and retain Rust on regression or uncertainty.
+
+## Integrated result
+
+[Observed] The final check passed 120 tests on native O3, native
+ASan/UBSan and Pilot. Node ran 64 Wasm replays. All 13 explicit faults
+were refused. With both assigned Rust modules bypassed the linked run
+passed 41 source library cases and 44 integration cases, including the
+normally ignored ones. The painted browser test passed in Chromium and
+the complete exact-sdui-server package passed 40 tests. The four Cargo
+commands recorded one, three, one and two processes reaching K.
+The process witness establishes linkage for a suite. It does not say
+which branches an individual test reached. SDUI tests can return before
+optional browser steps when the checkout has no node_modules directory.
+The painted test explicitly exercised the browser using cached Playwright
+1.65.1 and the installed headless shell. The package manifest asks for
+1.65.2. No dependency was installed.
+
+[Observed] Broader probes remain red. The routes suite passed 84, failed
+seven and ignored 21. A stock replay with a scratch target directory
+resolved the two missing-directory errors and reproduced the five record,
+keyboard and line-limit failures. The full painted package passed 54 and
+failed one CPU pixel expectation because hidden already matched at both
+scales. No expected results were changed. A partial lead join assembled
+80 files but failed Lean cutpoints in four sibling functions. See
+[NOTES.md](NOTES.md). The normal integration path uses only the verified
+resource and sanitize declarations and the plan closure. Rung 3 here
+describes the linked portions in this group. Neither source row is
+complete and the rest of the web crate has separate owners.

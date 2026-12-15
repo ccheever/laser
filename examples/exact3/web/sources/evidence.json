@@ -2,9 +2,7 @@
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "failures": [
-    "cargo test --offline --locked --no-fail-fast --config profile.test.package.exact-static-web.codegen-units=31 -p exact-static-web --test sources --test sources-requests --test sources-status -- --include-ignored\n    Blocking waiting for file lock on package cache\n    Blocking waiting for file lock on package cache\n    Blocking waiting for file lock on build directory\n"
-  ],
+  "failures": [],
   "rung1": {
     "commands": [
       "$LASER build $TMPDIR/websources.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libwebsources.a",
@@ -13,12 +11,12 @@
       "$LASER verify $TMPDIR/websources.lsrk --target=wasm32 --lean --json"
     ],
     "native64": {
-      "approved": 920,
-      "residual": 232
+      "approved": 965,
+      "residual": 251
     },
     "wasm32": {
-      "approved": 920,
-      "residual": 232
+      "approved": 965,
+      "residual": 251
     }
   },
   "rung2": {
@@ -30,53 +28,141 @@
       "rustc --edition=2021 -O $TMPDIR/reference.rs -o $TMPDIR/reference",
       "$TMPDIR/reference",
       "$LASER test $TMPDIR/replay.lsrk --json",
-      "$LASER test $TMPDIR/replay.lsrk --json",
-      "$LASER test $TMPDIR/replay.lsrk --json",
-      "$LASER test $TMPDIR/replay.lsrk --json",
-      "$LASER test $TMPDIR/replay.lsrk --json",
-      "$LASER test $TMPDIR/replay.lsrk --json",
-      "$LASER test $TMPDIR/replay.lsrk --json",
-      "$LASER test $TMPDIR/replay.lsrk --json",
-      "$LASER test $TMPDIR/replay.lsrk --json",
-      "$LASER test $TMPDIR/replay.lsrk --json",
+      "$LASER test $TMPDIR/mutants.lsrk --json",
       "cargo test --offline --locked --config profile.test.package.exact-static-web.codegen-units=30 -p exact-static-web --lib capture_source_vectors"
     ],
     "wasm_passed": 64,
     "page_vectors": 56,
     "carrier_vectors": 8,
-    "passed": 115,
+    "passed": 120,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
     "refused": [
-      "if tag==3: return 1",
-      "tag>7",
-      "dst.len<WEB_SOURCES_SECRET.len",
-      "if b<0: return err-1",
-      "if fields[i]>=count: return false",
-      "duplicate=true",
-      "if not app:\n\t\tn=web_sources_put",
-      "if code==-78:",
-      "if n<0: return n\n\t\tvar kind: u32=6"
+      {
+        "test": "gate_only",
+        "original": "if gates[i]!=0: return true",
+        "replacement": "if false: return true"
+      },
+      {
+        "test": "carrier_3",
+        "original": "if tag==3: return 1",
+        "replacement": "if tag==2: return 1"
+      },
+      {
+        "test": "invalid",
+        "original": "tag>7",
+        "replacement": "tag>8"
+      },
+      {
+        "test": "secret",
+        "original": "dst.len<WEB_SOURCES_SECRET.len",
+        "replacement": "dst.len<=WEB_SOURCES_SECRET.len"
+      },
+      {
+        "test": "reversed_hooks",
+        "original": "if b<0: return err-1",
+        "replacement": "if b<=0: return err-1"
+      },
+      {
+        "test": "invalid_child",
+        "original": "if fields[i]>=count: return false",
+        "replacement": "if fields[i]>=count: return true"
+      },
+      {
+        "test": "check_order",
+        "original": "duplicate=true",
+        "replacement": "duplicate=false"
+      },
+      {
+        "test": "rewrite_all_or_none",
+        "original": "if op==59 or op==60: return 17",
+        "replacement": "if op==59 or op==60: return 9"
+      },
+      {
+        "test": "keyed_log",
+        "original": "if keyed==1: k=web_sources_put",
+        "replacement": "if false: k=web_sources_put"
+      },
+      {
+        "test": "origin",
+        "original": "if not app:\n\t\tn=web_sources_put",
+        "replacement": "if false:\n\t\tn=web_sources_put"
+      },
+      {
+        "test": "invalid_message",
+        "original": "if code==-78:",
+        "replacement": "if true:"
+      },
+      {
+        "test": "empty_arguments",
+        "original": "if n<0: return n\n\t\tvar kind: u32=6",
+        "replacement": "if n<=0: return n\n\t\tvar kind: u32=6"
+      },
+      {
+        "test": "quote_chunks",
+        "original": "last-=2",
+        "replacement": "last-=1"
+      }
     ],
     "fixture_vectors": 37
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rung3": {
     "commands": [
-      "rustc --edition=2021 --crate-name web_sources_abi --crate-type=rlib $TMPDIR/websources.rs -L $TMPDIR -lstatic=websources -o $TMPDIR/libweb_sources_abi.rlib",
-      "cargo test --offline --locked --no-fail-fast --config profile.test.package.exact-static-web.codegen-units=31 -p exact-static-web --lib -- resource::sources:: --include-ignored",
-      "cargo test --offline --locked --no-fail-fast --config profile.test.package.exact-static-web.codegen-units=31 -p exact-static-web --test sources --test sources-requests --test sources-status -- --include-ignored"
+      "$LASER build $TMPDIR/planproject.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libplanproject.a",
+      "$LASER build $TMPDIR/planproject.lsrk --target=wasm32 --release --lean -o $TMPDIR/planproject.wasm",
+      "$LASER verify $TMPDIR/planproject.lsrk --target=native64 --lean --json",
+      "$LASER verify $TMPDIR/planproject.lsrk --target=wasm32 --lean --json",
+      "rustc --edition=2021 --crate-name web_sources_abi --crate-type=rlib $TMPDIR/bridge.rs -L $TMPDIR -lstatic=websources -lstatic=planproject -o $TMPDIR/libweb_sources_abi.rlib",
+      "cargo test --offline --locked --no-fail-fast --config profile.test.package.exact-static-web.codegen-units=29 -p exact-static-web --lib -- resource::sources:: --include-ignored",
+      "cargo test --offline --locked --no-fail-fast --config profile.test.package.exact-static-web.codegen-units=29 -p exact-static-web --test sources --test sources-requests --test sources-status -- --include-ignored",
+      "cargo test --offline --locked --no-fail-fast --config profile.test.package.exact-static-web.codegen-units=29 -p exact-painted --test browser -- --include-ignored",
+      "cargo test --offline --locked --no-fail-fast --config profile.test.package.exact-static-web.codegen-units=29 -p exact-sdui-server"
     ],
-    "passed": 0,
+    "passed": 126,
+    "plan_native64": {
+      "approved": 88,
+      "residual": 48
+    },
+    "plan_wasm32": {
+      "approved": 88,
+      "residual": 48
+    },
     "browser": "chromium_headless_shell-1255",
+    "playwright": "playwright-core@1.65.1@@@1",
     "passes": [
-      41
+      41,
+      44,
+      1,
+      40
     ],
     "suites": [
-      "test result: ok. 41 passed; 0 failed; 0 ignored; 0 measured; 531 filtered out"
+      "test result: ok. 41 passed; 0 failed; 0 ignored; 0 measured; 531 filtered out",
+      "test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out",
+      "test result: ok. 30 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out",
+      "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out",
+      "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out",
+      "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out",
+      "test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out",
+      "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out",
+      "test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out",
+      "test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out",
+      "test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out",
+      "test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out",
+      "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out",
+      "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out",
+      "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out",
+      "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out",
+      "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out"
+    ],
+    "processes_in_k": [
+      1,
+      3,
+      1,
+      2
     ]
   }
 }
