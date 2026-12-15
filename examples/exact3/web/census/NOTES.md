@@ -40,7 +40,12 @@ The full index web_census_entries consumes one immutable event log. Tags
 and 6 let the cache replay destinations separately. The three views
 return first-occurrence ordinals sorted by key then class. This avoids
 loss of arbitrary classes when another group needs the publication map.
-The linked experiment still reads the shared Rust maps.
+The scratch adapter now intercepts clear and extend on both live
+logs. K recomputes both views. The unmodified cache still requires
+concrete Rust maps on capture, and the publisher requires a JSON view.
+For direct K use, web_census_events(data, destination, edit dst) projects
+the document or publication class rows to the record stream used by
+handler_count and finish. A buffer as long as the input log suffices.
 
 For diagnostics, pass the plan's per-node binding or handler ids in row
 order to web_census_owner, with exclusive end offsets. Use the same
