@@ -18,6 +18,7 @@ pin=os.environ.get('K_PIN') or os.environ['LASER_PIN']
 assert re.fullmatch('[0-9a-f]{40}',pin),pin
 stack=['--wasm-ld-arg','-zstack-size=1048576']
 evidence=dict(compiler_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),
+              lean_checker_sha256=hashlib.sha256(Path(os.environ['LASER_LEAN_CHECK']).read_bytes()).hexdigest(),
               rustc=subprocess.check_output(['rustc','--version'],text=True).strip(),
               exact3=os.environ['EXACT3_PIN'],
               compiler=pin,
@@ -272,4 +273,6 @@ if mode=='check':
     shutil.copy(oracle/'mutations.tsv',work)
     evidence['files']={filename:hashlib.sha256((work/filename).read_bytes()).hexdigest()
                        for filename in ('vectors.txt','captured.txt','visits.tsv','sites.tsv','mutations.tsv')}
+    for key,exe in [('compiler_sha256',laser),('lean_checker_sha256',os.environ['LASER_LEAN_CHECK'])]:
+        assert evidence[key]==hashlib.sha256(Path(exe).read_bytes()).hexdigest(),f'{key} changed during check'
     (work/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
