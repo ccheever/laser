@@ -105,21 +105,7 @@ def install(tree,rust):
         'direct_read':'''let word=crate::web_k::web_bindings_direct_read(plan.code(code)).unwrap();
     if word==0 { return None }
     Some((Opcode::from_wire(((word>>32)-1) as u8).unwrap(),word as u32))''',
-        'prove':'''let s=plan.slot(id);
-    let flags=delivered.contains(&id) as u32 | ((s.owner.is_some() as u32)<<1)
-        | ((s.persist as u32)<<2) | (([plan.router,plan.locale,plan.format].contains(&Some(id)) as u32)<<3);
-    let init=match super::constants::evaluate(plan,s.init) {Some(Value::Number(n))=>n,_=>f64::NAN};
-    let mut facts=vec![init.to_bits()];
-    for &store in stores {
-        match sources.arms(store) {
-            Ok([a,b])=>facts.extend([0,a.to_bits(),b.to_bits()]),
-            Err(e)=>facts.extend([1+e as u64,0,0]),
-        }
-    }
-    let mut dst=[0;16];
-    let n=crate::web_k::web_binding_stops_read(flags,&facts,&mut dst).unwrap();
-    if n<0 { return Err([Refusal::Writer,Refusal::Arms,Refusal::Delivery,Refusal::Persisted,Refusal::Instance,Refusal::Initializer,Refusal::Limit][(-1-n) as usize]) }
-    Ok(dst[..n as usize].iter().copied().map(f64::from_bits).collect())''',
+        'prove':Path('oracle/adapter/prove.rs').read_text(),
     })
     stops=src/'binding-stops.rs'
     body=stops.read_text()

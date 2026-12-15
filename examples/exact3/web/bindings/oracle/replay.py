@@ -40,6 +40,14 @@ def query_cases():
             expected=len(b) if value==0 else -value
             lines.append(f'if web_binding_stops_read(flags: {arg}, facts: facts.as_slice(), edit dst: dst.as_mut_slice())!= {expected}: return false')
             for j,x in enumerate(b): lines.append(f'if dst[{j}]!={x}: return false')
+            writers=(len(a)-1)//3
+            first=expected if arg or writers==0 else -10
+            call=f'web_bindings_stop_next(flags: {arg}, writers: {writers}, facts: facts.as_slice()'
+            lines.append(f'if {call}.take(0), edit dst: dst.as_mut_slice())!= {first}: return false')
+            if first==-10:
+                lines.append(f'if {call}.take(1), edit dst: dst.as_mut_slice())!= {-6 if value==6 else -11}: return false')
+            lines.append(f'if {call}, edit dst: dst.as_mut_slice())!= {expected}: return false')
+            for j,x in enumerate(b): lines.append(f'if dst[{j}]!={x}: return false')
         if op==7:
             frames=array('frames',[2,1])
             routes=array('routes',b)

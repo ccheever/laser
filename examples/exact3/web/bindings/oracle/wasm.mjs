@@ -139,6 +139,12 @@ for (const [op,arg,a,b,value,direct,key] of JSON.parse(readFileSync("oracle/quer
         query('bindings_visit_name',[bytes(a),words([2,1]),words(b),arg],direct,'u64')
     }
     if (op===6) {
+        const count=(a.length-1)/3
+        const verdict=value?-value:b.length
+        const first=arg||!count?verdict:-10
+        for (const [len,expected] of [[0,first],[1,first===-10?(value===6?-6:-11):first],[a.length,verdict]]) {
+            query('bindings_stop_next',[arg,count,new BigUint64Array(a.slice(0,len).map(BigInt)),new BigUint64Array(16)],expected>>>0,'u32')
+        }
         const ram=Buffer.from(k.memory.buffer)
         const values=a.map(BigInt)
         const input=scratch+128
