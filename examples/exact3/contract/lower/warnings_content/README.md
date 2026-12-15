@@ -86,6 +86,6 @@ dependency and imports the records from ../types.lsrk. No production K
 source or table is generated from the Rust checkout.
 
 The adapter directory contains 620 lines. Other harness sources directly
-in oracle contain 1,295 lines, including the installer, constructed
+in oracle contain 1,296 lines, including the installer, constructed
 fixtures and replay driver. These counts exclude TSV data, generated
 bindings and the top-level check script. Scaffolding earns no coverage.

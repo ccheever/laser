@@ -187,3 +187,25 @@ When the style table acquired its shared record, the standalone contrast
 probe initially failed with "types.lsrk: No such file or directory".
 The generator now stages the very same shared declarations beside its
 instrumented K source. The production join already staged that file.
+
+[observed] The corrected native comparison agreed with Rust on the split
+ranges and equality result for 1,000,000 seeded light-dark inputs.
+324,272 split successfully and 42,386 produced equal colors. The
+128 invalid one-byte UTF-8 inserts were rejected. All 256 channel
+values matched Rust libm 0.2.16 bit for bit. On macOS arm64 the platform
+powf path differed for 23 channel values by at most one ULP. This is
+a channel comparison, not a claim about every possible color string.
+
+## Final integration
+
+[observed] The clean end-to-end command passed on 335a4d45 and Rust
+1.100.1 at fa6a2bcc. The original tests through K passed 205 in
+contract-lower and 177 in exact-engine-origin. Three and two were
+ignored respectively, matching the stock run. The generated entry
+trace recorded 7,379 calls, including 377 payload writes, 383 payload
+reads and 186 calls to the typed count visitor. The group joined the
+parent's 325 sources with zero diagnostics. The [ledger](coverage.csv)
+credits nine paths at rung 3 and the typed subset of counts at rung 2.
+The [evidence](evidence.json) records both pins, the final compiler and
+checker hashes, corpus digests, trace, comparison results and commands.
+No source change was made in the Rust checkout.
