@@ -126,3 +126,9 @@ pub fn test_lx_paint_order() -> bool:
   if lx_display(value: b"a\xcc\x81",placeholder: b"",secure: true,edit dst: buf.as_mut_slice())!=2: return false
   if not buf.as_slice().eq_at(0,b"**"): return false
   return lx_paint_actions(role: true,text: false,delegated: true,reachable: true,inert: false,scrolls: true)==4
+
+fn lx_test_atlas(src,expected: Slice[u8]) -> bool:
+  facets fuel
+  var atlas: FixedArray[u8,3515]=fixed_new()
+  if lx_bdf(src:,edit dst: atlas.as_mut_slice())!=0: return false
+  return atlas.as_slice().eq_at(0,expected) and expected.len==3515

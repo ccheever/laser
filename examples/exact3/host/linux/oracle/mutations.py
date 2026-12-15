@@ -3,6 +3,11 @@ import re
 
 # Select one existing oracle result (or private transition check) per fault.
 seeds = [
+    ("empty", "w<=0", "w<0", "contains 0 1 "),
+    ("contains", "x>=l", "x>l", "contains 1 1 1 2 "),
+    ("progress", "1000000)", "1000001)", "progress 36 250000 "),
+    ("bdf test_atlas", "dst[offset]=as_u8(width)", "dst[offset]=0", "atlas "),
+    ("resize", "state[LX_HEIGHT]=as_u64(h)", "state[LX_HEIGHT]=as_u64(w)", "session "),
     ("present", "receipt[0]=state[LX_REV]", "receipt[0]=0", "test_lx_publication"),
     ("keyboard", "field!=0", "field==0", "test_lx_session"),
     ("display", "dst[n]=42", "dst[n]=43", "test_lx_paint_order"),

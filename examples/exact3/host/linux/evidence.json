@@ -53,7 +53,15 @@
       0
     ],
     [
-      "cargo rustc --offline --locked -p exact-linux --config profile.dev.package.exact-linux.opt-level=3 --example bench -- -L $TMPDIR",
+      "cargo rustc --offline --locked -p exact-linux --config profile.dev.package.exact-linux.opt-level=3 --example generated -- -Copt-level=3 -L $TMPDIR",
+      0
+    ],
+    [
+      "$CARGO_TARGET_DIR/debug/examples/generated",
+      0
+    ],
+    [
+      "cargo rustc --offline --locked -p exact-linux --config profile.dev.package.exact-linux.opt-level=3 --example bench -- -Copt-level=3 -L $TMPDIR",
       0
     ],
     [
@@ -61,29 +69,91 @@
       0
     ],
     [
-      "cargo test -p exact-linux -p exact-windows --offline --locked",
+      "cargo test -p exact-linux --message-format=json --offline --locked",
+      0
+    ],
+    [
+      "cargo test -p exact-windows --message-format=json --offline --locked",
+      0
+    ],
+    [
+      "cargo build --example harvest -p exact-linux --message-format=json --offline --locked",
       0
     ]
   ],
   "rung1": {
-    "approved": 480,
-    "residual": 235
+    "approved": 583,
+    "residual": 335
   },
   "rung2": {
     "ok": true,
-    "passed": 1595,
+    "passed": 1729,
     "failed": 0,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "elapsed_ms": 32218.919
+    "elapsed_ms": 27674.123
   },
-  "vectors": 1586,
+  "vectors": 1717,
   "mutations": {
-    "refused": 20,
+    "refused": 29,
     "seeds": [
+      [
+        "empty",
+        "w<=0",
+        "w<0",
+        "contains 0 1 "
+      ],
+      [
+        "contains",
+        "x>=l",
+        "x>l",
+        "contains 1 1 1 2 "
+      ],
+      [
+        "progress",
+        "1000000)",
+        "1000001)",
+        "progress 36 250000 "
+      ],
+      [
+        "bdf test_atlas",
+        "dst[offset]=as_u8(width)",
+        "dst[offset]=0",
+        "atlas "
+      ],
+      [
+        "resize",
+        "state[LX_HEIGHT]=as_u64(h)",
+        "state[LX_HEIGHT]=as_u64(w)",
+        "session "
+      ],
+      [
+        "present",
+        "receipt[0]=state[LX_REV]",
+        "receipt[0]=0",
+        "test_lx_publication"
+      ],
+      [
+        "keyboard",
+        "field!=0",
+        "field==0",
+        "test_lx_session"
+      ],
+      [
+        "display",
+        "dst[n]=42",
+        "dst[n]=43",
+        "test_lx_paint_order"
+      ],
+      [
+        "children",
+        "as_i64(ranks[i])<",
+        "false and as_i64(ranks[i])>",
+        "test_lx_paint_order"
+      ],
       [
         "bit",
         "1<<i",
@@ -206,7 +276,7 @@
       ]
     ]
   },
-  "wasm": 1595,
+  "wasm": 1729,
   "atlas": {
     "glyphs": 95,
     "rows": 1710,
@@ -225,25 +295,104 @@
       1
     ]
   },
+  "generated": {
+    "per_entry": 1000000,
+    "invalid": 499968
+  },
   "bench": "oracle/bench.txt",
   "integration": {
-    "counts": [
-      3,
-      3,
-      2,
-      4,
-      3,
-      12,
-      4,
-      16,
-      11,
-      14,
-      4,
-      0,
-      0
-    ],
     "linux": 72,
     "windows": 4,
     "passed": 76
+  },
+  "bypass": {
+    "refused": {
+      "base_roundf": "regressions",
+      "lx_activate": "native",
+      "lx_aim": "regressions",
+      "lx_answer": "answers",
+      "lx_ask": "answers",
+      "lx_bit": "harvest",
+      "lx_boot": "harvest",
+      "lx_caret": "regressions",
+      "lx_center": "regressions",
+      "lx_changed": "harvest",
+      "lx_children": "harvest",
+      "lx_chord": "harvest",
+      "lx_command": "remote",
+      "lx_consumed": "remote",
+      "lx_contains": "harvest",
+      "lx_control": "harvest",
+      "lx_declares": "remote",
+      "lx_display": "regressions",
+      "lx_draw_text": "harvest",
+      "lx_due": "session",
+      "lx_edit": "typing",
+      "lx_empty": "harvest",
+      "lx_faded": "harvest",
+      "lx_field": "regressions",
+      "lx_finish_pass": "harvest",
+      "lx_flags": "remote",
+      "lx_focus": "harvest",
+      "lx_focus_by": "harvest",
+      "lx_glyph": "harvest",
+      "lx_glyph_index": "harvest",
+      "lx_held": "harvest",
+      "lx_hit": "regressions",
+      "lx_indicators": "harvest",
+      "lx_inner": "harvest",
+      "lx_key": "harvest",
+      "lx_key_byte": "harvest",
+      "lx_key_event": "typing",
+      "lx_keyboard": "keyboard",
+      "lx_keypad": "typing",
+      "lx_left": "harvest",
+      "lx_maximum": "regressions",
+      "lx_measure": "harvest",
+      "lx_name": "harvest",
+      "lx_nearest": "harvest",
+      "lx_new": "harvest",
+      "lx_opacity": "harvest",
+      "lx_opaque": "harvest",
+      "lx_page": "typing",
+      "lx_paint_actions": "harvest",
+      "lx_paint_offset": "regressions",
+      "lx_pending": "harvest",
+      "lx_picture": "harvest",
+      "lx_pixel": "harvest",
+      "lx_pixels": "harvest",
+      "lx_pointer": "regressions",
+      "lx_ppm": "harvest",
+      "lx_present": "harvest",
+      "lx_progress": "harvest",
+      "lx_raster": "harvest",
+      "lx_rect": "harvest",
+      "lx_reset_keys": "typing",
+      "lx_resize": "harvest",
+      "lx_reveal": "regressions",
+      "lx_revision": "harvest",
+      "lx_round_edge": "session",
+      "lx_scale": "harvest",
+      "lx_scaled": "harvest",
+      "lx_scaled_size": "harvest",
+      "lx_scroll": "regressions",
+      "lx_scroller": "regressions",
+      "lx_shortcut": "regressions",
+      "lx_shortcut_allowed": "remote",
+      "lx_show_focus": "regressions",
+      "lx_size": "harvest",
+      "lx_snap": "harvest",
+      "lx_stale": "harvest",
+      "lx_stop": "remote",
+      "lx_strike": "remote",
+      "lx_stroke": "regressions",
+      "lx_tab": "regressions",
+      "lx_types": "harvest",
+      "lx_visible_node": "harvest",
+      "lx_width": "harvest",
+      "lx_word_count": "harvest",
+      "lx_wrap": "harvest"
+    },
+    "unexercised": []
   }
 }

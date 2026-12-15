@@ -54,6 +54,29 @@ def replay(data):
         elif kind=="name":
             if a[0]=="6": expr="lx_name(6)==0xffffffff"
             else: expr=f"lx_match(code: lx_name({a[0]}), col: 1, s: {literal(a[1])})"
+        elif kind=="contains":
+            expr=(f"lx_empty(w: {a[0]},h: {a[1]})=={a[4]} and "
+                  f"lx_contains(l: 1,t: 2,w: {a[0]},h: {a[1]},x: {a[2]},y: {a[3]})=={a[5]}")
+        elif kind=="progress":
+            expr=f"lx_progress(w: {a[0]},value: {a[1]})=={a[2]}"
+        elif kind=="atlas":
+            expr=f"lx_test_atlas(src: {literal(a[0])},expected: {literal(a[1])})"
+        elif kind=="session":
+            body=["  var state: FixedArray[u64,13]=fixed_new()",
+                  "  var receipt: FixedArray[u64,1]=fixed_new()"]
+            calls=["lx_boot(edit state: state.as_mut_slice(),w: 256,h: 144)",
+                   None, "lx_present(edit state: state.as_mut_slice(),edit receipt: receipt.as_mut_slice())!=2",
+                   "lx_focus_by(edit state: state.as_mut_slice(),node: 4294967296,source: 0)",
+                   "lx_focus_by(edit state: state.as_mut_slice(),node: 0,source: 0)",
+                   "lx_present(edit state: state.as_mut_slice(),edit receipt: receipt.as_mut_slice())!=2",
+                   "lx_resize(edit state: state.as_mut_slice(),w: 300,h: 200)"]
+            assert len(a)==len(calls)*4
+            for j,call in enumerate(calls):
+                w,h,stale,focus=a[4*j:4*j+4]
+                if call: body.append(f"  if not ({call}): return false")
+                body.append(f"  if lx_size(state.as_slice())!={(int(h)<<32)+int(w)} or lx_stale(state.as_slice())!={stale} or lx_focus(state.as_slice())!={focus}: return false")
+            cases.append("\n".join(body+["  return true"]))
+            continue
         elif kind=="scale":
             expr=f"lx_pixels({a[0]})=={a[1]} and lx_scale({a[0]})=={a[2]}"
         elif kind=="width":
@@ -111,11 +134,69 @@ def cargo(root, *args):
 def integrate(root, examples):
     shutil.rmtree(examples)
     install(root,d)
-    log = cargo(root,"test","-p","exact-linux","-p","exact-windows")
-    counts=list(map(int,re.findall(r"test result: ok. (\d+) passed",log)))
-    print(log,flush=True)
-    assert counts == [3,3,2,4,3,12,4,16,11,14,4,0,0],counts
-    evidence["integration"]=dict(counts=counts,linux=sum(counts[:10]),windows=counts[10],passed=sum(counts))
+    # The test-only copy of each generated binding has an early-return
+    # fault selected by name. A normal run traces the first visit.
+    bindings=examples.parent/"src/k.rs"
+    def instrument(m):
+        return m[0]+'''
+    static REFUSE: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    if *REFUSE.get_or_init(|| {
+        eprintln!("LX_ENTRY @");
+        std::env::var("LX_REFUSE").as_deref()==Ok("@")
+    }) { return Err(LaserError::ContractViolation); }
+'''.replace("@",m[1])
+    bindings.write_text(re.sub(r"^pub fn ((?:lx_|base_)\w+)\(.*\{$",instrument,
+                               bindings.read_text(),flags=re.M))
+    env.pop("LX_REFUSE",None)
+    counts={}
+    for name in ["linux","windows"]:
+        log=cargo(root,"test","-p","exact-"+name,"--message-format=json")
+        if name=="linux":
+            artifacts="\n".join(line for line in log.splitlines() if line.startswith("{"))
+        log="\n".join(line for line in log.splitlines() if not line.startswith("{"))
+        print(log,flush=True)
+        actual=re.findall(r"^test (\w+) \.\.\. ok$",log,re.M)
+        tests=root/"host"/name/"tests"
+        wanted=[case for f in tests.glob("*.rs") for case in
+                re.findall(r"#\[test\]\s*fn (\w+)",f.read_text())]
+        assert wanted and sorted(actual)==sorted(wanted),(actual,wanted)
+        counts[name]=len(actual)
+    evidence["integration"]=dict(**counts,passed=sum(counts.values()))
+    examples.mkdir()
+    shutil.copy("oracle/harvest.rs",examples)
+    args=("-p","exact-linux","--message-format=json")
+    builds=[cargo(root,"build","--example","harvest",*args),
+            artifacts]
+    witnesses={}
+    for log in builds:
+        for line in log.splitlines():
+            row=json.loads(line)
+            if not row.get("executable"): continue
+            target=row["target"]
+            if target["kind"]==["example"]:
+                cmd=[row["executable"]]
+            elif target["kind"]==["test"]:
+                cmd=[row["executable"],"--nocapture","--test-threads=1"]
+            else:
+                continue
+            r=subprocess.run(cmd,cwd=examples.parent,capture_output=True,text=True,check=True)
+            if len(cmd)==1: assert r.stdout==Path("oracle/vectors.txt").read_text()
+            for entry in re.findall(r"LX_ENTRY (\w+)",r.stderr):
+                witnesses.setdefault(entry,(target["name"],cmd))
+    assert witnesses
+    for entry,(_,cmd) in sorted(witnesses.items()):
+        r=subprocess.run(cmd,cwd=examples.parent,capture_output=True,text=True,
+                         env={**env,"LX_REFUSE":entry},timeout=30)
+        assert r.returncode and "ContractViolation" in r.stderr,(entry,cmd,r.stderr[-400:])
+    called={n:witnesses[n][0] for n in sorted(witnesses)}
+    used=set()
+    for path in (examples.parent/"src").rglob("*.rs"):
+        if path!=bindings:
+            used.update(re.findall(r"k::((?:lx_|base_)\w+)\(",path.read_text()))
+    missing=sorted(used-set(called))
+    print("Bypass refusals",len(called),"unexercised",missing,flush=True)
+    evidence["bypass"]=dict(refused=called,unexercised=missing)
+    assert not missing,missing
 
 def main():
     code = sources()
@@ -173,17 +254,21 @@ def main():
         shutil.copy("oracle/"+name+".rs",d)
         extra=["--extern","libm="+libm] if name=="math" else []
         run("rustc","--edition=2021",d/(name+".rs"),"-L",d,"-l","static=lx",*extra,"-o",d/name)
-    run(d/"atlas",examples.parent/"fonts/born2bsportyv2-16.bdf")
-    evidence["atlas"]=dict(glyphs=95,rows=1710,refusals=6)
+    evidence["atlas"]=json.loads(run(d/"atlas",examples.parent/"fonts/born2bsportyv2-16.bdf"))
     evidence["math"]=json.loads(run(d/"math"))
+    shutil.copy(d/"linux.rs",examples)
+    shutil.copy("oracle/generated.rs",examples)
+    run("cargo","rustc","--offline","--locked","-p","exact-linux",
+        "--config","profile.dev.package.exact-linux.opt-level=3",
+        "--example","generated","--","-Copt-level=3","-L",d,cwd=root)
+    evidence["generated"]=json.loads(run(Path(env["CARGO_TARGET_DIR"])/"debug/examples/generated"))
     if "bench" in sys.argv:
         shutil.copy("oracle/bench.rs",examples)
-        shutil.copy(d/"linux.rs",examples)
         with (examples/"bench.rs").open("a") as f:
             f.write('\n#[link(name="lx",kind="static")] unsafe extern "C" {}\n')
         log = run("cargo","rustc","--offline","--locked","-p","exact-linux",
                   "--config","profile.dev.package.exact-linux.opt-level=3",
-                  "--example","bench","--","-L",d,cwd=root)
+                  "--example","bench","--","-Copt-level=3","-L",d,cwd=root)
         samples = run(Path(env["CARGO_TARGET_DIR"])/"debug/examples/bench")
         print(samples)
         assert len(samples.splitlines())==10

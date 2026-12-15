@@ -5,6 +5,9 @@ fn main() {
     remote();
     fonts();
     raster();
+    session();
+    atlas();
+    boundaries();
     // Covers both sides of each modifier and every code used by typing and pointer.
     let mut state = 0x1eaf1234u32;
     for code in (0..=160)
@@ -364,5 +367,75 @@ fn raster() {
                 .map(|p| format!("{p:02x}"))
                 .collect::<String>()
         );
+    }
+}
+
+// Stage and abandon one frame, retry, then move and clear focus before
+// resizing. Capture only host observations, independent of scene layout.
+fn session() {
+    use exact_linux::Host;
+    let plan = contract::compile("component App\n  view\n    text \"Page\"\n").unwrap();
+    let mut host = Host::boot(plan, "/", (), (), (256, 144)).unwrap();
+    print!("session");
+    for op in 0..7 {
+        match op {
+            1 => drop(host.stage()),
+            2 | 5 => {
+                host.frame().unwrap();
+            }
+            3 => host.set_focus(Some(0)),
+            4 => host.set_focus(None),
+            6 => host.resize((300, 200)).unwrap(),
+            _ => {}
+        }
+        let (w, h) = host.size();
+        print!(
+            " {} {} {} {}",
+            w,
+            h,
+            host.stale(),
+            host.focus().map_or(0, |n| (1u64 << 32) + n as u64)
+        );
+    }
+    println!();
+}
+
+fn atlas() {
+    let font = include_str!("../fonts/born2bsportyv2-16.bdf");
+    print!("atlas {} x", hex(font));
+    for c in ' '..='~' {
+        let (width, rows) = exact_linux::font::glyph(c);
+        print!("{width:02x}");
+        for row in rows {
+            for b in row.to_le_bytes() {
+                print!("{b:02x}");
+            }
+        }
+    }
+    println!();
+}
+
+fn boundaries() {
+    use exact_linux::{Host, Rect};
+    for w in [-1, 0, 1, 2, 8] {
+        for h in [-1, 0, 1, 2, 8] {
+            let r = Rect { x: 1, y: 2, w, h };
+            for (x, y) in [(0, 1), (1, 2), (2, 3), (1 + w, 2 + h), (w, 1 + h)] {
+                println!(
+                    "contains {w} {h} {x} {y} {} {}",
+                    r.is_empty(),
+                    r.contains(x, y)
+                );
+            }
+        }
+    }
+    for n in [0, 25, 50, 100] {
+        let plan=contract::compile(&format!("component App\n  view\n    progress value=\"{n}\" max=\"100\" width=40 height=10 aria-label=\"Load\"\n")).unwrap();
+        let mut host = Host::boot(plan, "/", (), (), (40, 10)).unwrap();
+        let frame = host.frame().unwrap();
+        let count = (2..38)
+            .filter(|&x| frame.pixel(x, 4) == Some(0xff000000))
+            .count();
+        println!("progress 36 {} {count}", n * 10000);
     }
 }
