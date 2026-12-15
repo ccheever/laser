@@ -1,28 +1,42 @@
 {
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "af0e038d40604495d1dd9d5f1d0fccee0baa4487",
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "setup": [
     "cargo tree --offline",
     "cargo run --offline --locked --quiet -p exact-subtle-crypto --example vectors"
   ],
-  "source_sha256": "0544184765d15ce6524639f1776f302023ab02abad2c9d219f54127f12816afd",
+  "source_sha256": "e8bff1aed60682f9034e4d77a48a7c8fde85d5a280b194578fe5a62d9e346411",
   "rung2": {
-    "vectors": 4,
-    "sha256": "7086b6fbe6ce416e0bf639ab860bd8ba4170f7fc0f4883e263f14752fe3228ba",
+    "vectors": 57,
+    "sha256": "2973b4920b96f9eb1b53102ac84d8363d6399eb4826ad123637c97b339442a1f",
     "commands": [
       "$LASER test $LANE_ROOT/scratch/subtle-crypto/replay.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/subtle-crypto/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/subtle-crypto/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/subtle-crypto/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/subtle-crypto/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/subtle-crypto/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/subtle-crypto/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/subtle-crypto/mutant.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/subtle-crypto/mutant.lsrk --json"
     ],
     "refused": [
-      "iv!=12|iv!=8"
+      "iv!=12|iv!=8",
+      "tag[15]=1|tag[15]=2",
+      "rcon: u8=1|rcon: u8=2",
+      "if key.len==0|if key.len==1",
+      "pad[i]^54|pad[i]^55",
+      "tag): return 0|tag): return 1",
+      "if iterations==0|if iterations==1",
+      "counter.as_slice().tail(3)|counter.as_slice().tail(2)"
     ],
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 4
+    "passed": 57
   },
   "rung1": {
     "commands": [
@@ -33,13 +47,13 @@
       "node /Users/ccheever/k-port/lanes/modules-small/laser/examples/exact3/modules/subtle-crypto/oracle/wasm.js replay.wasm"
     ],
     "native64": {
-      "approved": 0,
-      "residual": 0
+      "approved": 318,
+      "residual": 130
     },
     "wasm32": {
-      "approved": 0,
-      "residual": 0
+      "approved": 318,
+      "residual": 130
     },
-    "wasm_tests": 4
+    "wasm_tests": 57
   }
 }

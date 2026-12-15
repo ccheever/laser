@@ -1,1 +1,5 @@
+vendor/grants/sha256.lsrk
+vendor/crypto/sha512.lsrk
 lib.lsrk
+aes.lsrk
+kdf.lsrk
