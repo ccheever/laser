@@ -3,6 +3,10 @@ mod physics;
 
 fn main() {
     harvest();
+    let hook = std::panic::take_hook();
+    std::panic::set_hook(Box::new(|_| {}));
+    transactions();
+    std::panic::set_hook(hook);
     let mut x = 0x8db1f771_u32;
     for ticks in [0, 1, 2, 4, 5, 12, 50, 300, 600, 65536].into_iter().chain((0..16).map(|_| {
         x = x.wrapping_mul(1664525).wrapping_add(1013904223);
@@ -85,4 +89,38 @@ impl Game for Empty {
 
 fn fresh() -> Sim {
     Sim::new::<Empty>((), 1, Identity::default()).unwrap()
+}
+
+fn transactions() {
+    // edges.rs and poison.rs exercise these histories at the same frontiers.
+    for (start, budget, request) in [(50, 300, 300), (2, 1, 2), (0, 0, 1), (2, 2, 1), (0, 1, 0)] {
+        let mut parent = fresh();
+        parent.hold_confirmation();
+        parent.step(start);
+        let cp = parent.checkpoint();
+        let mut child = parent.fork(ForkBudget { ticks: budget, bytes: 0 }).unwrap();
+        let refused = caught(|| child.step(request));
+        let foreign = matches!(child.restore(&cp), Err(Refused::RestoreOtherHistory));
+        let child_tick = child.tick().0;
+        let confirmed = child.confirmed_through().map_or(0, |tick| tick.0 + 1);
+        let mut delivery = Delivery::new(child.lifetime());
+        let sealed = child.deliver(&mut delivery, Policy::Live).unwrap().is_empty();
+        println!("fork {start} {budget} {request} {refused} {foreign} {child_tick} {confirmed} {sealed}");
+    }
+    let mut sim = fresh();
+    sim.hold_confirmation();
+    sim.step(2);
+    let cp = sim.checkpoint();
+    let interrupted = caught(|| sim.edit(|_| panic!("edit")));
+    let step = caught(|| sim.step(1));
+    let checkpoint = caught(|| drop(sim.checkpoint()));
+    let restore = caught(|| { let _ = sim.restore(&cp); });
+    let mut opened = cp.open();
+    opened.step(2);
+    println!("poison 2 {interrupted} {step} {checkpoint} {restore} {} {} {}",
+        sim.tick().0, opened.tick().0, sim.lifetime() == opened.lifetime());
+}
+
+fn caught(f: impl FnOnce()) -> bool {
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(f)).is_err()
 }

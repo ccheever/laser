@@ -3,6 +3,8 @@ import hashlib
 import json
 import os
 from pathlib import Path
+from replay import replay
+from join import production
 import platform
 import re
 import shutil
@@ -29,15 +31,6 @@ def run(*cmd, cwd=work, **kwargs):
     return p.stdout
 
 
-def parts(root, manifest):
-    return [root / n for n in manifest.read_text().splitlines() if n and not n.startswith('#')]
-
-
-def production():
-    sources = parts(core, core / 'base/join') + [core / 'queue/input_recording.lsrk'] + parts(group, group / 'join')
-    return ''.join(f.read_text().rstrip() + '\n' for f in sources)
-
-
 def record():
     game = Path(os.environ['RUST_TREE']).resolve() / 'game'
     report = run('cargo', 'build', '--offline', '--locked', '--release', '-p',
@@ -58,8 +51,6 @@ def record():
     return run('./record')
 
 
-from replay import replay
-
 def parity(src):
     (work / 'tests.lsrk').write_text(src)
     log = run(laser, 'test', 'tests.lsrk', '--target=native64')
@@ -79,7 +70,8 @@ def pin(name):
     return os.environ[name.upper() + '_PIN']
 
 
-src = production()
+src = production(core, group)
+compiler_hash = hashlib.sha256(Path(laser).read_bytes()).hexdigest()
 (work / 'history.lsrk').write_text(src)
 frozen = here / 'vectors.txt'
 if mode == 'replay':
@@ -113,27 +105,47 @@ mutations = [('word: 60,', 'word: 59,'), ('as_u64(ticks)', 'as_u64(ticks)+%1'),
              ('tag==7: return gd_copy', 'tag==12: return gd_copy'),
              ('saved==edits', 'saved!=edits'), ('left<=2', 'left<2'),
              ('if store: return 2', 'if store: return 1'),
-             ('if staged or sealed', 'if staged and sealed')]
+             ('if staged or sealed', 'if staged and sealed'),
+             ('s.edit_serial+=1', 's.edit_serial+=2'),
+             ('job.old.next!=13', 'job.old.next!=12'),
+             ('pins[old.slot]-1', 'pins[old.slot]-0'),
+             ('s.poison=3', 's.poison=0'),
+             ('delivery.through=plan.through', 'delivery.through=0'),
+             ('job.published+=1', 'job.published+=2'),
+             ('folded=folded or paused', 'folded=paused')]
 for old, new in mutations:
-    assert old in src
-    (work / 'mutant.lsrk').write_text(src.replace(old, new) + tests)
+    body = src
+    checks = tests
+    assert body.count(old) == 1, old
+    print('Mutating', old, flush=True)
+    (work / 'mutant.lsrk').write_text(body.replace(old, new) + checks)
     p = subprocess.run([laser, 'test', 'mutant.lsrk'], cwd=work, text=True,
                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    (work / ('fault' + str(mutations.index((old, new))) + '.log')).write_text(p.stdout)
     assert p.returncode and 'FAIL test_gc_' in p.stdout, p.stdout[-500:]
 evidence = dict(exact3=pin('exact3'), compiler=pin('compiler'), rustc=run('rustc', '--version').strip(),
-                host=platform.platform(), source=hashlib.sha256(src.encode()).hexdigest(),
+                host=platform.platform(), laser_sha256=compiler_hash, source=hashlib.sha256(src.encode()).hexdigest(),
                 rung1=dict(command='laser verify --lean and laser build --lean --release', targets=lean),
                 rung2=dict(command='./check.sh (cargo build --offline --locked --release, rustc -O, laser test, node wasm.mjs)',
                            tests=count, vectors=len(vectors.splitlines()), wasm=wasm, mutants=len(mutations)))
 if mode == 'check':
     print('Running unmodified core and Drift tests', flush=True)
-    print(run('bash', here / 'adapter/test.sh', work))
-    integration = {'command': 'cargo test --offline --locked -p <package> in adapter scratch copy'}
+    integration_log = run('bash', here / 'adapter/test.sh', work)
+    print(integration_log)
+    assert 'adapter physics ' + str(wasm) in integration_log
+    integration = {'physics': wasm, 'command': 'cargo test --offline --locked -p <package> in adapter scratch copy'}
     for package in ('exact-game-core', 'exact-game-drift'):
         log = (work / (package + '.log')).read_text()
         totals = re.findall(r'test result: ok\. (\d+) passed; 0 failed; (\d+) ignored;', log)
         assert totals
         integration[package] = dict(passed=sum(int(a) for a, _ in totals),
                                     ignored=sum(int(b) for _, b in totals))
+    log = (work / 'exact-game-core.log').read_text()
+    integration['edges'] = len(re.findall(r'^test edges::.* \.\.\. ok$', log, re.M))
+    poison = log.split('Running tests/poison.rs', 1)[1].split('test result: ok.', 1)[1]
+    integration['poison'] = int(poison.split()[0])
+    integration['bun'] = (work / 'bun-version').read_text().strip()
     evidence['rung3'] = integration
+assert hashlib.sha256(Path(laser).read_bytes()).hexdigest() == compiler_hash
+assert src == production(core, group)
 (group / 'evidence.json').write_text(json.dumps(evidence, indent=2) + '\n')

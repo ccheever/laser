@@ -35,3 +35,25 @@ Queue's landed guard. The control projection uses scalar and small
 record results. The native adapter leaves the original game functions,
 schema and payloads in Rust. For the control-only join Lean kept 78
 runtime checks. The stateful owner is a separate experiment.
+
+## Owned capture and advance
+
+A session lends a u64 slot table to K. Each entry packs a generation
+and a reference count. Checkpoint retention walks the complete root set,
+including aliased arguments. On overflow or stale generation it backs
+out the acquired prefix in reverse. The release cursor holds the final
+reference across each provider completion. An interruption invalidates
+the job and preserves its remaining references. The initial local trace
+pair representation was removed after Queue landed its packed log.
+Queue now validates and advances the window. Delivery computes the order
+and transfers the prefixes before the delivery cursor commits. Standalone
+checks select whole transitively used declarations in the same order as
+the crate. The public prelude still comes from the lead.
+
+The private owner passed the three-arm tests for rollback, poisoning,
+trace sharing, retry, fork and rig order. The first large-record Wasm
+build reported "undefined symbol: memmove" five times. Constructing a
+fresh capture field by field avoided the freestanding link failure.
+During a merge a shortened mutation join lost gc_events_pending_reserved
+and GC_QUEUE_INVALID. Mutations now run the same join and tests as
+the positive cases. No failing build counts as a seeded refusal.
