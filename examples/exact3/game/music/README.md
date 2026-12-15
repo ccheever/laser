@@ -69,3 +69,12 @@ The survivor ledger covers the sample seeds. The audit response separates new re
 Only a normally passing test with a corresponding failure at a disabled
 binding contributes to the integration count. The evidence reports all
 Cargo passes separately.
+
+The generated queue uses a u64 failure offset for multi-chunk renders.
+Rebuild callers with the current bindings. The native slice ABI still
+uses u32 lengths. The edge driver compares the stock and integrated
+transcripts in the target directory before recording their length.
+
+Scaffolding excluded from coverage totals includes 327 physical lines
+under oracle/adapter and 1,945 other lines under oracle, including
+generators, tests, launchers and mutation tables.
