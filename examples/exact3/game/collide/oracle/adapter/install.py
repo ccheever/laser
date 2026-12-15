@@ -238,3 +238,14 @@ f.write_str(std::str::from_utf8(&name[..n as usize]).unwrap())''')
 p.write_text(t)
 p=src/'pair.rs'
 p.write_text(body(p.read_text(),'fn seeds(','port_ffi::co_pair_seeds(a.seeds(),b.seeds()).unwrap()'))
+p=src/'contact.rs'
+t=body(p.read_text(),'fn encode(','''let mut buf=[0;20];
+let n=port_ffi::co_contact_header(self.0.len() as u64,&mut buf).unwrap();
+assert_eq!(n,4,"a length fits in 32 bits");
+w.raw(&buf[..4]);
+for row in &self.0 {
+    let n=port_ffi::co_contact_bytes(contact_key(row.low),contact_key(row.high),row.phase as u32,&mut buf).unwrap();
+    assert_eq!(n,20);
+    w.raw(&buf);
+}''')
+p.write_text(t)

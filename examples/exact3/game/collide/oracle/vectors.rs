@@ -62,6 +62,12 @@ fn queries(){
     use exact_game_core::Entity;
     use exact_game_math::Vec3;
     let e=|index|Entity{index,generation:0};
+    for phase in [Phase::Began,Phase::Ended] {
+        let c=Contact::new(Entity{index:1,generation:99},Entity{index:17,generation:42},phase);
+        let wire=exact_game_data::encode(&Contacts::new(vec![c]));
+        let bytes=wire.iter().map(|x|format!("\\x{x:02x}")).collect::<String>();
+        println!("co_wire_contact(a: {},b: {},phase: {},wire: b\"{bytes}\")",(1u64<<32)|99,(17u64<<32)|42,phase as u32);
+    }
     let given=include!(concat!(env!("S"),"/contacts.rs"));
     let lit=|items:&[Contact]|items.iter().flat_map(|c|[c.low.index as u8,c.high.index as u8,c.phase as u8]).map(|x|format!("\\x{x:02x}")).collect::<String>();
     let ordered:Vec<_>=Contacts::new(given.clone()).iter().copied().collect();

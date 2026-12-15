@@ -160,3 +160,14 @@ pub fn test_co_facet_marker() -> bool:
 	if co_facet_name(edit dst: text.as_mut_slice())!=5: return false
 	let s=text.as_slice()
 	return s.eq_at(0,b"Facet")
+
+fn co_wire_contact(a,b: u64,phase: u32,wire: Slice[u8]) -> bool:
+	var bytes: FixedArray[u8,20]=fixed_new()
+	if co_contact_header(count: 1,edit dst: bytes.as_mut_slice())!=4: return false
+	if wire.len!=24: return false
+	for i in 0..<4:
+		if bytes[i]!=wire[i]: return false
+	if co_contact_bytes(low: a,high: b,phase:,edit dst: bytes.as_mut_slice())!=20: return false
+	for i in 0..<20:
+		if bytes[i]!=wire[4+i]: return false
+	return true

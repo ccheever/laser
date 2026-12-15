@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/collide/src/contact.rs,151,src,partial,3,contact.lsrk,K orders and validates transitions. Rust owns Vec and generic Data
+game/collide/src/contact.rs,151,src,partial,3,contact.lsrk vendor/game/data/codec.lsrk,"K owns canonical row encoding, sort and validation. Rust Data still supplies schema migration, typed iteration and the saved field contract."
 game/collide/src/lib.rs,653,src,partial,3,lib.lsrk,"Revision plan, stale ownership and derived write decisions in K. World, marks and registration remain Rust"
 game/collide/src/near.rs,518,src,complete,3,near.lsrk pair.lsrk placed.lsrk types.lsrk,"K owns tagged core geometry, triangle dispatch, marker equality and debug bytes. The Rust adapter retains the constructor used by the unit test."
 game/collide/src/pair.rs,291,src,complete,3,pair.lsrk refusal.lsrk wide.lsrk,"K owns seed union, sweep, overlap, casts, outward bounds, validation and touch state. Rust translates the tagged results."
