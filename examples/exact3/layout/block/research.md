@@ -996,3 +996,37 @@ cases and four probes. All 529 replay tests passed on each of three
 arms. Both Wasm builds matched every pair, with 621 Lean approvals and
 483 residual checks. All 46 named mutations and five bypasses failed
 as intended. Native integration passed 192 block and 161 parity tests.
+
+## Product composition and release linkage
+
+The first adapter printed the same values as the six Rust examples.
+It nevertheless linked 172 text symbols, 49 text table symbols and two
+lookahead symbols into the registration without inline formatting.
+The text-only example linked both lookahead symbols too. A shared
+factory constructed function pointers behind branches driven by a
+runtime result. The native linker had to retain the targets. The frame
+bridge now specializes the available callback slots when it is compiled.
+It still asks K for each registration, and an unavailable callback
+request fails. The text-free executable dropped all three sets of
+symbols. The text-only one dropped lookahead and kept both text crates.
+
+The ignored Rust test drives Cargo again from its test executable.
+The check supplies that build with a Cargo path that also passes the
+offline and locked flags. The unmodified test cannot use the Apple
+linker. Its first link fails with `ld: unknown options: -Map=...`.
+The separate Mach-O comparison sums sizes for live object symbols in
+__text, __const and __cstring. The read-only sections have different
+boundaries from the GNU map. No GNU section counts are inferred from
+the Mach-O sizes. A map can contain binary string bytes, so the reader
+uses a byte-preserving encoding for the ASCII headings and addresses.
+
+The recorder ran 199 cases including six instrumented originals and
+one boundary generator. The 12 assigned ordinary tests all have stock
+packets and native K calls. These and the seven added cases emitted
+3,606 observations, 3,076 distinct. Decimal probes include both signed
+extremes, exact integers, 1/64 increments and 2,560 seeded pairs. The
+K formatter emits a signed decimal and the UTF-8 multiplication sign.
+All 36 tests passed in each of the three modes. All 31 named changes
+and 80 independent mutations failed. Both Wasm comparisons matched.
+The four native bypasses cover the two named refusals, a grid track
+cap and a non-stretched wrapping item.

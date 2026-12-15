@@ -38,6 +38,9 @@ and permitted label contexts. It searches natural fragments for a line
 limit and owns the table of temporary extents for the second pass. See the
 geometry README for its per-operation protocols and excluded scaffolding.
 
+The [products group](products/README.md) builds six solver registrations,
+issues tree and poll requests, and checks native release linkage.
+
 ## Public interface
 
 Each row maps names in order. Methods retain their arguments in Rust order
