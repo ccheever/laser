@@ -12,6 +12,7 @@ body='\n'.join(sorted(lines,key=lambda line:not line.startswith('from "')))
 import re
 tests=P(os.environ['EVENT_TESTS']).read_text()
 pieces=[body,tests]+[p.read_text() for p in (source/'vendor/base').glob('*.lsrk')]+[(root/'types.lsrk').read_text()]
+pieces.append(re.sub(r"(?m)^(?:  )+",lambda m:"\t"*(len(m[0])//2),(source/"vendor/web_events_location.lsrk").read_text()))
 defs={}
 for part in pieces:
     for m in re.finditer(r'(?m)^(?:pub )?(?:fn|record|const) (\w+)\b[^\n]*(?:\n(?:\t|  )[^\n]*)*',part):

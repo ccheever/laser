@@ -178,3 +178,382 @@ pub fn test_web_events_policy_fields() -> bool:
 	if web_events_policy_field(tooltip: 1, name: b"follow_on_resize")!=8: return false
 	if web_events_policy_field(tooltip: 1, name: b"follow_on_resize_")!=0: return false
 	return true
+
+pub fn test_web_events_ineligible() -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 1024]=fixed_new()
+	if web_events_runtime(kinds: b"\x25", flags: 0, edge: b"", edit dst: dst.as_mut_slice())!=0: return false
+	if web_events_runtime(kinds: b"\x00", flags: 2, edge: b"", edit dst: dst.as_mut_slice())!=0: return false
+	if web_events_runtime(kinds: b"\x25", flags: 65536, edge: b"", edit dst: dst.as_mut_slice())!=0: return false
+	if web_events_marker(tag: b"spacer", kinds: b"", local: 1, global: 0)!=0: return false
+	if web_events_marker(tag: b"b", kinds: b"", local: 1, global: 0)!=0: return false
+	if web_events_marker(tag: b"inert", kinds: b"", local: 1, global: 0)!=0: return false
+	if web_events_marker(tag: b"container", kinds: b"", local: 1, global: 0)!=0: return false
+	if web_events_marker(tag: b"section", kinds: b"", local: 1, global: 0)!=0: return false
+	return web_events_marker(tag: b"textitem", kinds: b"", local: 1, global: 0)==0
+
+pub fn test_web_events_ink_ownership() -> bool:
+	facets fuel
+	var bindings: FixedArray[u32, 1]=fixed_new()
+	if not web_events_ink(bindings.as_slice()): return false
+	bindings[0]=65611
+	if web_events_ink(bindings.as_slice()): return false
+	bindings[0]=281
+	if web_events_ink(bindings.as_slice()): return false
+	if not web_events_grouped(b"grouped") or not web_events_grouped(b"inset-grouped"): return false
+	if web_events_grouped(b"groupedx") or web_events_grouped(b"other"): return false
+	for i in 0..<64:
+		let fixed=web_events_fixed(dev: i&1, router: (i>>1)&1, input: (i>>2)&1, joined: (i>>3)&1, writable: (i>>4)&1, stored: (i>>5)&1)
+		if fixed!=(i==2): return false
+	for i in 0..<16:
+		let state=web_events_live(included: i&1, ink: (i>>1)&1, neutral: (i>>2)&1, constant_false: (i>>3)&1)
+		if (i&1)==0:
+			if state!=2: return false
+		else if i==1 or i==9 or i==13:
+			if state!=0: return false
+		else if state!=1: return false
+	var dst: FixedArray[u8, 2]=fixed_new()
+	if web_events_stylesheet(present: 1, scheme: b"\xff", edit dst: dst.as_mut_slice())!=-2: return false
+	return web_events_stylesheet(present: 2, scheme: b"", edit dst: dst.as_mut_slice())==-3
+
+pub fn test_web_events_quote_boundary() -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 64]=fixed_new()
+	var pos: i64=0
+	if not web_events_quote(s: b"\x00\x1f \x22\\<-->\xe2\x80\xa8\xe2\x80\xa9", edit dst: dst.as_mut_slice(), edit pos:): return false
+	if not dst.as_slice().eq_at(0,b"\x22\\u0000\\u001f \\\x22\\\\\\u003c--\\u003e\\u2028\\u2029\x22"): return false
+	if web_events_quote(s: b"\xff", edit dst: dst.as_mut_slice(), edit pos:): return false
+	if pos!=-2: return false
+	if web_events_quote(s: b"", edit dst: dst.as_mut_slice(), edit pos:): return false
+	pos=0
+	if not web_events_dec(n: 4294967295, edit dst: dst.as_mut_slice(), edit pos:): return false
+	return pos==10 and dst.as_slice().eq_at(0,b"4294967295")
+
+pub fn test_web_events_shortcuts_bounds() -> bool:
+	facets fuel
+	var ends: FixedArray[u32, 2]=fixed_new()
+	var dst: FixedArray[u8, 128]=fixed_new()
+	if web_events_shortcuts(data: b"", ends: ends.as_slice(), editors: 2, repeat: 1, edit dst: dst.as_mut_slice())!=-3: return false
+	if web_events_shortcuts(data: b"", ends: ends.as_slice(), editors: 1, repeat: 3, edit dst: dst.as_mut_slice())!=-3: return false
+	if web_events_shortcuts(data: b"x", ends: ends.as_slice(), editors: 0, repeat: 0, edit dst: dst.as_mut_slice())!=-3: return false
+	ends[0]=1
+	if web_events_shortcuts(data: b"", ends: ends.as_slice(), editors: 1, repeat: 1, edit dst: dst.as_mut_slice())!=-3: return false
+	if web_events_shortcuts(data: b"x", ends: ends.as_slice(), editors: 1, repeat: 1, edit dst: dst.as_mut_slice())!=-3: return false
+	return web_events_shortcuts(data: b"\xff", ends: ends.as_slice(), editors: 1, repeat: 1, edit dst: dst.as_mut_slice())==-2
+
+pub fn test_web_events_nested_mounts() -> bool:
+	facets fuel
+	if web_focus_range(number: 0, call_range: 1, terminal: 1, bits: 0)!=0xffffffff: return false
+	if web_focus_range(number: 1, call_range: 0, terminal: 1, bits: 0)!=0xffffffff: return false
+	if web_focus_range(number: 1, call_range: 1, terminal: 0, bits: 0)!=0xffffffff: return false
+	var origin: FixedArray[u32, 9]=fixed_new()
+	if web_focus_reachable(included: 0, arms: origin.as_slice().take(0)): return false
+	if web_focus_reachable(included: 1, arms: origin.as_slice().take(2)): return false
+	if web_focus_reachable(included: 1, arms: origin.as_slice().take(3)): return false
+	origin[2]=1
+	origin[3]=8
+	origin[4]=2
+	origin[5]=3
+	origin[6]=9
+	origin[7]=2
+	origin[8]=3
+	if not web_focus_reachable(included: 1, arms: origin.as_slice()): return false
+	var entries: FixedArray[u32, 18]=fixed_new()
+	entries[0]=6
+	entries[1]=8
+	entries[2]=2
+	entries[3]=3
+	entries[4]=9
+	entries[5]=2
+	entries[6]=3
+	entries[7]=3
+	entries[8]=8
+	entries[9]=2
+	entries[10]=3
+	if web_focus_validate(origin: origin.as_slice(), targets: entries.as_slice().take(11))!=0: return false
+	if web_focus_validate(origin: origin.as_slice().take(6), targets: entries.as_slice().take(7))!=1: return false
+	if web_focus_validate(origin: origin.as_slice().take(0), targets: entries.as_slice().take(7))!=1: return false
+	entries[0]=3
+	entries[2]=0
+	entries[3]=1
+	entries[4]=0
+	if web_focus_validate(origin: origin.as_slice(), targets: entries.as_slice().take(5))!=1: return false
+	var dst: FixedArray[u8, 32]=fixed_new()
+	if web_focus_row(enabled: 0, has_id: 1, repeated: 1, named: 0, alias: b"", edit dst: dst.as_mut_slice())!=0: return false
+	if web_focus_row(enabled: 1, has_id: 0, repeated: 1, named: 0, alias: b"", edit dst: dst.as_mut_slice())!=0: return false
+	return web_focus_row(enabled: 1, has_id: 1, repeated: 0, named: 0, alias: b"", edit dst: dst.as_mut_slice())==0
+
+pub fn test_web_events_path_boundary() -> bool:
+	facets fuel
+	if web_commands_path(first: b"/app/:foo", next: b"/app/:foo")!=4: return false
+	if web_commands_path(first: b"/a/b", next: b"/a/c")!=2: return false
+	if web_commands_path(first: b"/a/b", next: b"/a/bc")!=2: return false
+	if web_commands_path(first: b"/a/b", next: b"/a/")!=2: return false
+	if web_commands_path(first: b"/a", next: b"/ab")!=0: return false
+	if web_commands_path(first: b"/a//b", next: b"/a//b")!=2: return false
+	if web_commands_path(first: b"", next: b"/a")!=0: return false
+	if web_commands_path(first: b"/a", next: b"")!=0: return false
+	if web_commands_path(first: b"/a", next: b"zz")!=0: return false
+	if web_commands_path(first: b"zz", next: b"/a")!=0: return false
+	if web_commands_path(first: b"/a", next: b"\xff")!=-2: return false
+	if web_commands_path(first: b"\xff", next: b"/a")!=-2: return false
+	var dst: FixedArray[u8, 2048]=fixed_new()
+	var work: FixedArray[u32, 256]=fixed_new()
+	if web_commands_canonical(path: b"/a;b", edit scratch: work.as_mut_slice(), edit dst: dst.as_mut_slice())!=-4: return false
+	if web_commands_canonical(path: b"", edit scratch: work.as_mut_slice(), edit dst: dst.as_mut_slice())!=1: return false
+	if web_commands_canonical(path: b"/abc", edit scratch: work.as_mut_slice().take_mut(31), edit dst: dst.as_mut_slice())!=-1: return false
+	if web_commands_canonical(path: b"/x/../c", edit scratch: work.as_mut_slice(), edit dst: dst.as_mut_slice())!=2: return false
+	if not dst.as_slice().eq_at(0,b"/c"): return false
+	if web_commands_canonical(path: b"\xff", edit scratch: work.as_mut_slice(), edit dst: dst.as_mut_slice())!=-2: return false
+	if web_commands_head(escaped: b"abc", present: 0, edit dst: dst.as_mut_slice())!=0: return false
+	if web_commands_head(escaped: b"\xff", present: 1, edit dst: dst.as_mut_slice())!=-2: return false
+	if web_commands_head(escaped: b"name", present: 1, edit dst: dst.as_mut_slice())<=0: return false
+	if web_commands_cookie(key: b"name=", path: b"/", present: 1, template: b"", edit dst: dst.as_mut_slice())<=0: return false
+	if not dst.as_slice().eq_at(0,b"const schemeCookie=\x22name=\x22,schemePath=\x22/\x22;"): return false
+	if web_commands_cookie(key: b"", path: b"", present: 0, template: b"\xff", edit dst: dst.as_mut_slice())!=-2: return false
+	if web_commands_scheme(enabled: 1, cold: 1, step: 4, edit dst: dst.as_mut_slice())!=-3: return false
+	for i in 0..<4:
+		if web_commands_scheme(enabled: 0, cold: 1, step: i, edit dst: dst.as_mut_slice())!=0: return false
+		if web_commands_scheme(enabled: 1, cold: 1, step: i, edit dst: dst.as_mut_slice())<=0: return false
+	return web_commands_scheme(enabled: 1, cold: 0, step: 0, edit dst: dst.as_mut_slice())==0
+
+pub fn test_web_events_module_errors() -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 4096]=fixed_new()
+	if web_commands_emit(bits: 0, flags: 0, runtime: b"\xff", edit dst: dst.as_mut_slice())!=-2: return false
+	if web_commands_emit(bits: 2, flags: 2, runtime: b"", edit dst: dst.as_mut_slice())!=-4: return false
+	if web_commands_emit(bits: 1, flags: 65, runtime: b"", edit dst: dst.as_mut_slice())<=0: return false
+	return base_find(s: dst.as_slice(), needle: b"const args=arguments;", start: 0)>=0
+
+pub fn test_web_events_encoding_limits() -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 80]=fixed_new()
+	var pos: i64=0
+	if not web_events_dec(n: 0, edit dst: dst.as_mut_slice(), edit pos:): return false
+	if pos!=1 or dst[0]!=48: return false
+	pos=0
+	if not web_events_quote(s: b"-->--y>>\xe2\x81\xa8\xe2\x80\xa7", edit dst: dst.as_mut_slice(), edit pos:): return false
+	if not dst.as_slice().eq_at(0,b"\x22--\\u003e--y>>\xe2\x81\xa8\xe2\x80\xa7\x22"): return false
+	pos=0
+	if web_events_quote(s: b"x<", edit dst: dst.as_mut_slice().take_mut(1), edit pos:): return false
+	if pos!=-1: return false
+	if web_events_quote(s: b"\xff", edit dst: dst.as_mut_slice(), edit pos:): return false
+	return pos==-1
+
+pub fn test_web_events_shared_segments() -> bool:
+	facets fuel
+	if web_commands_path(first: b"xa", next: b"/a")!=0: return false
+	if web_commands_path(first: b"/a", next: b"xa")!=0: return false
+	if web_commands_path(first: b"/", next: b"/")!=0: return false
+	if web_commands_path(first: b"/a/b", next: b"/a/b")!=4: return false
+	if web_commands_path(first: b"/a/b", next: b"/a")!=2: return false
+	return web_commands_path(first: b"/a/", next: b"/a/b")==2
+
+pub fn test_web_events_route_limits() -> bool:
+	facets fuel
+	var rows: FixedArray[u32, 15]=fixed_new()
+	var sources: FixedArray[u32, 5]=fixed_new()
+	var dst: FixedArray[u8, 100]=fixed_new()
+	if web_events_press_rows(data: b"", rows: rows.as_slice().take(1), redirects: 0, edit sources: sources.as_mut_slice(), edit dst: dst.as_mut_slice())!=-3: return false
+	if web_events_press_rows(data: b"", rows: rows.as_slice(), redirects: 2, edit sources: sources.as_mut_slice(), edit dst: dst.as_mut_slice())!=-3: return false
+	if web_events_press_rows(data: b"", rows: rows.as_slice(), redirects: 0, edit sources: sources.as_mut_slice().take_mut(4), edit dst: dst.as_mut_slice())!=-1: return false
+	rows[0]=2
+	if web_events_press_rows(data: b"", rows: rows.as_slice(), redirects: 0, edit sources: sources.as_mut_slice(), edit dst: dst.as_mut_slice())!=-3: return false
+	rows[0]=1
+	rows[1]=1
+	if web_events_press_rows(data: b"x", rows: rows.as_slice(), redirects: 0, edit sources: sources.as_mut_slice(), edit dst: dst.as_mut_slice())!=-3: return false
+	rows[1]=0
+	rows[2]=1
+	if web_events_press_rows(data: b"", rows: rows.as_slice(), redirects: 0, edit sources: sources.as_mut_slice(), edit dst: dst.as_mut_slice())!=-3: return false
+	if web_events_press_rows(data: b"\xff", rows: rows.as_slice(), redirects: 0, edit sources: sources.as_mut_slice(), edit dst: dst.as_mut_slice())!=-2: return false
+	rows[5]=1
+	rows[12]=4
+	let n=web_events_press_rows(data: b"a/:b", rows: rows.as_slice(), redirects: 1, edit sources: sources.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if n<=0 or not dst.as_slice().eq_at(0,b"let rows=[[[\x22a\x22,null],\x22\x22],[null,0]];"): return false
+	return sources[0]==0 and sources[1]==0xffffffff and sources[2]==0 and sources[3]==1 and sources[4]==1
+
+pub fn test_web_events_selection_state() -> bool:
+	facets fuel
+	if web_commands_tag(b"\xff")!=0xffffffff: return false
+	if web_commands_prove(bits: 2, handlers: 1, repeated: 0, dialog: 1): return false
+	if not web_commands_prove(bits: 2, handlers: 1, repeated: 1, dialog: 1): return false
+	if not web_commands_share(bits: 2, authored: 1) or web_commands_share(bits: 2, authored: 0): return false
+	if not web_commands_handles_key(kind: 59, record_arg: 1, event_cmd: 0): return false
+	if web_commands_handles_key(kind: 0, record_arg: 1, event_cmd: 1): return false
+	if web_commands_handler(bits: 0, kind: 0, node: 0, body: 0, captured: 1)!=0: return false
+	if web_commands_handler(bits: 1, kind: 0, node: 0, body: 0, captured: 1)!=2: return false
+	if web_commands_handler(bits: 1, kind: 0, node: 0, body: 0, captured: 0)!=1: return false
+	if web_commands_select(tag: 4, worlds: 0, module_cmd: 1)!=1025: return false
+	if web_commands_select(tag: 4, worlds: 0, module_cmd: 0)!=1: return false
+	if web_commands_select(tag: 16, worlds: 0, module_cmd: 0)!=145: return false
+	if web_commands_defer(close: 1, shows: 0, stores: 0)!=8: return false
+	if web_commands_defer(close: 0, shows: 1, stores: 1)!=8: return false
+	if web_commands_defer(close: 0, shows: 0, stores: 1)!=0: return false
+	var props: FixedArray[u32, 2]=fixed_new()
+	if web_commands_popovers(fragment: 0, props: props.as_slice()): return false
+	if not web_commands_popovers(fragment: 1, props: props.as_slice()): return false
+	props[1]=45
+	if not web_commands_popovers(fragment: 0, props: props.as_slice()): return false
+	if not web_commands_removes(writes: props.as_slice(), reads: props.as_slice().tail(1)): return false
+	if web_commands_removes(writes: props.as_slice().take(1), reads: props.as_slice().tail(1)): return false
+	if web_commands_reaches(value: b"ax", name: b"a") or not web_commands_reaches(value: b"a", name: b"a"): return false
+	var dst: FixedArray[u8, 128]=fixed_new()
+	if web_commands_target(arg: b" \x22x\x22 \n", edit dst: dst.as_mut_slice())!=1: return false
+	if web_commands_target(arg: b"\x22x\x22a", edit dst: dst.as_mut_slice())!=-2: return false
+	if web_commands_target(arg: b"\xff", edit dst: dst.as_mut_slice())!=-2: return false
+	return web_commands_call(op: 99, argc: 0, scoped: 0, ordered: 0, name: b"", a: b"", b: b"", c: b"", d: b"", edit dst: dst.as_mut_slice())==-3
+
+pub fn test_web_events_command_variants() -> bool:
+	facets fuel
+	if web_commands_tag(b"setMode")!=1 or web_commands_tag(b"setModex")!=0: return false
+	if web_commands_select(tag: 1, worlds: 1, module_cmd: 0)!=8192: return false
+	if web_commands_dialog(1)!=false or web_commands_activation(1)!=false: return false
+	if web_commands_tag(b"setScheme")!=2 or web_commands_tag(b"setSchemex")!=0: return false
+	if web_commands_select(tag: 2, worlds: 1, module_cmd: 0)!=2048: return false
+	if web_commands_dialog(2)!=false or web_commands_activation(2)!=false: return false
+	if web_commands_tag(b"openWindow")!=3 or web_commands_tag(b"openWindowx")!=0: return false
+	if web_commands_select(tag: 3, worlds: 1, module_cmd: 0)!=16384: return false
+	if web_commands_dialog(3)!=false or web_commands_activation(3)!=true: return false
+	if web_commands_tag(b"postMessage")!=4 or web_commands_tag(b"postMessagex")!=0: return false
+	if web_commands_select(tag: 4, worlds: 1, module_cmd: 0)!=65536: return false
+	if web_commands_dialog(4)!=false or web_commands_activation(4)!=true: return false
+	if web_commands_tag(b"sendGameMessage")!=5 or web_commands_tag(b"sendGameMessagex")!=0: return false
+	if web_commands_select(tag: 5, worlds: 1, module_cmd: 0)!=131072: return false
+	if web_commands_dialog(5)!=false or web_commands_activation(5)!=true: return false
+	if web_commands_tag(b"showModal")!=6 or web_commands_tag(b"showModalx")!=0: return false
+	if web_commands_select(tag: 6, worlds: 1, module_cmd: 0)!=3: return false
+	if web_commands_dialog(6)!=true or web_commands_activation(6)!=false: return false
+	if web_commands_tag(b"close")!=7 or web_commands_tag(b"closex")!=0: return false
+	if web_commands_select(tag: 7, worlds: 1, module_cmd: 0)!=7: return false
+	if web_commands_dialog(7)!=true or web_commands_activation(7)!=false: return false
+	if web_commands_tag(b"focus")!=8 or web_commands_tag(b"focusx")!=0: return false
+	if web_commands_select(tag: 8, worlds: 1, module_cmd: 0)!=17: return false
+	if web_commands_dialog(8)!=false or web_commands_activation(8)!=true: return false
+	if web_commands_tag(b"selectText")!=9 or web_commands_tag(b"selectTextx")!=0: return false
+	if web_commands_select(tag: 9, worlds: 1, module_cmd: 0)!=49: return false
+	if web_commands_dialog(9)!=false or web_commands_activation(9)!=true: return false
+	if web_commands_tag(b"scrollIntoView")!=10 or web_commands_tag(b"scrollIntoViewx")!=0: return false
+	if web_commands_select(tag: 10, worlds: 1, module_cmd: 0)!=81: return false
+	if web_commands_dialog(10)!=false or web_commands_activation(10)!=false: return false
+	if web_commands_tag(b"blur")!=11 or web_commands_tag(b"blurx")!=0: return false
+	if web_commands_select(tag: 11, worlds: 1, module_cmd: 0)!=257: return false
+	if web_commands_dialog(11)!=false or web_commands_activation(11)!=false: return false
+	if web_commands_tag(b"setRootFontSize")!=12 or web_commands_tag(b"setRootFontSizex")!=0: return false
+	if web_commands_select(tag: 12, worlds: 1, module_cmd: 0)!=4097: return false
+	if web_commands_dialog(12)!=false or web_commands_activation(12)!=false: return false
+	if web_commands_tag(b"preventDefault")!=13 or web_commands_tag(b"preventDefaultx")!=0: return false
+	if web_commands_select(tag: 13, worlds: 1, module_cmd: 0)!=513: return false
+	if web_commands_dialog(13)!=false or web_commands_activation(13)!=true: return false
+	if web_commands_tag(b"stopPropagation")!=14 or web_commands_tag(b"stopPropagationx")!=0: return false
+	if web_commands_select(tag: 14, worlds: 1, module_cmd: 0)!=513: return false
+	if web_commands_dialog(14)!=false or web_commands_activation(14)!=true: return false
+	if web_commands_tag(b"copyText")!=15 or web_commands_tag(b"copyTextx")!=0: return false
+	if web_commands_select(tag: 15, worlds: 1, module_cmd: 0)!=1: return false
+	if web_commands_dialog(15)!=false or web_commands_activation(15)!=true: return false
+	if web_commands_lower(tag: 0, argc: 0, event: 59, worlds: 1, module_result: 2)!=27: return false
+	if web_commands_lower(tag: 0, argc: 1, event: 59, worlds: 1, module_result: 2)!=27: return false
+	if web_commands_lower(tag: 0, argc: 2, event: 59, worlds: 1, module_result: 2)!=27: return false
+	if web_commands_lower(tag: 0, argc: 3, event: 59, worlds: 1, module_result: 2)!=27: return false
+	if web_commands_lower(tag: 0, argc: 4, event: 59, worlds: 1, module_result: 2)!=27: return false
+	if web_commands_lower(tag: 1, argc: 0, event: 59, worlds: 1, module_result: 2)!=21: return false
+	if web_commands_lower(tag: 1, argc: 1, event: 59, worlds: 1, module_result: 2)!=21: return false
+	if web_commands_lower(tag: 1, argc: 2, event: 59, worlds: 1, module_result: 2)!=1: return false
+	if web_commands_lower(tag: 1, argc: 3, event: 59, worlds: 1, module_result: 2)!=21: return false
+	if web_commands_lower(tag: 1, argc: 4, event: 59, worlds: 1, module_result: 2)!=21: return false
+	if web_commands_lower(tag: 2, argc: 0, event: 59, worlds: 1, module_result: 2)!=20: return false
+	if web_commands_lower(tag: 2, argc: 1, event: 59, worlds: 1, module_result: 2)!=2: return false
+	if web_commands_lower(tag: 2, argc: 2, event: 59, worlds: 1, module_result: 2)!=20: return false
+	if web_commands_lower(tag: 2, argc: 3, event: 59, worlds: 1, module_result: 2)!=20: return false
+	if web_commands_lower(tag: 2, argc: 4, event: 59, worlds: 1, module_result: 2)!=20: return false
+	if web_commands_lower(tag: 3, argc: 0, event: 59, worlds: 1, module_result: 2)!=22: return false
+	if web_commands_lower(tag: 3, argc: 1, event: 59, worlds: 1, module_result: 2)!=3: return false
+	if web_commands_lower(tag: 3, argc: 2, event: 59, worlds: 1, module_result: 2)!=3: return false
+	if web_commands_lower(tag: 3, argc: 3, event: 59, worlds: 1, module_result: 2)!=22: return false
+	if web_commands_lower(tag: 3, argc: 4, event: 59, worlds: 1, module_result: 2)!=22: return false
+	if web_commands_lower(tag: 4, argc: 0, event: 59, worlds: 1, module_result: 2)!=23: return false
+	if web_commands_lower(tag: 4, argc: 1, event: 59, worlds: 1, module_result: 2)!=23: return false
+	if web_commands_lower(tag: 4, argc: 2, event: 59, worlds: 1, module_result: 2)!=4: return false
+	if web_commands_lower(tag: 4, argc: 3, event: 59, worlds: 1, module_result: 2)!=23: return false
+	if web_commands_lower(tag: 4, argc: 4, event: 59, worlds: 1, module_result: 2)!=23: return false
+	if web_commands_lower(tag: 5, argc: 0, event: 59, worlds: 1, module_result: 2)!=5: return false
+	if web_commands_lower(tag: 5, argc: 1, event: 59, worlds: 1, module_result: 2)!=5: return false
+	if web_commands_lower(tag: 5, argc: 2, event: 59, worlds: 1, module_result: 2)!=5: return false
+	if web_commands_lower(tag: 5, argc: 3, event: 59, worlds: 1, module_result: 2)!=5: return false
+	if web_commands_lower(tag: 5, argc: 4, event: 59, worlds: 1, module_result: 2)!=5: return false
+	if web_commands_lower(tag: 6, argc: 0, event: 59, worlds: 1, module_result: 2)!=28: return false
+	if web_commands_lower(tag: 6, argc: 1, event: 59, worlds: 1, module_result: 2)!=6: return false
+	if web_commands_lower(tag: 6, argc: 2, event: 59, worlds: 1, module_result: 2)!=28: return false
+	if web_commands_lower(tag: 6, argc: 3, event: 59, worlds: 1, module_result: 2)!=28: return false
+	if web_commands_lower(tag: 6, argc: 4, event: 59, worlds: 1, module_result: 2)!=28: return false
+	if web_commands_lower(tag: 7, argc: 0, event: 59, worlds: 1, module_result: 2)!=28: return false
+	if web_commands_lower(tag: 7, argc: 1, event: 59, worlds: 1, module_result: 2)!=7: return false
+	if web_commands_lower(tag: 7, argc: 2, event: 59, worlds: 1, module_result: 2)!=28: return false
+	if web_commands_lower(tag: 7, argc: 3, event: 59, worlds: 1, module_result: 2)!=28: return false
+	if web_commands_lower(tag: 7, argc: 4, event: 59, worlds: 1, module_result: 2)!=28: return false
+	if web_commands_lower(tag: 8, argc: 0, event: 59, worlds: 1, module_result: 2)!=25: return false
+	if web_commands_lower(tag: 8, argc: 1, event: 59, worlds: 1, module_result: 2)!=8: return false
+	if web_commands_lower(tag: 8, argc: 2, event: 59, worlds: 1, module_result: 2)!=25: return false
+	if web_commands_lower(tag: 8, argc: 3, event: 59, worlds: 1, module_result: 2)!=25: return false
+	if web_commands_lower(tag: 8, argc: 4, event: 59, worlds: 1, module_result: 2)!=25: return false
+	if web_commands_lower(tag: 9, argc: 0, event: 59, worlds: 1, module_result: 2)!=25: return false
+	if web_commands_lower(tag: 9, argc: 1, event: 59, worlds: 1, module_result: 2)!=9: return false
+	if web_commands_lower(tag: 9, argc: 2, event: 59, worlds: 1, module_result: 2)!=25: return false
+	if web_commands_lower(tag: 9, argc: 3, event: 59, worlds: 1, module_result: 2)!=25: return false
+	if web_commands_lower(tag: 9, argc: 4, event: 59, worlds: 1, module_result: 2)!=25: return false
+	if web_commands_lower(tag: 10, argc: 0, event: 59, worlds: 1, module_result: 2)!=27: return false
+	if web_commands_lower(tag: 10, argc: 1, event: 59, worlds: 1, module_result: 2)!=27: return false
+	if web_commands_lower(tag: 10, argc: 2, event: 59, worlds: 1, module_result: 2)!=27: return false
+	if web_commands_lower(tag: 10, argc: 3, event: 59, worlds: 1, module_result: 2)!=27: return false
+	if web_commands_lower(tag: 10, argc: 4, event: 59, worlds: 1, module_result: 2)!=10: return false
+	if web_commands_lower(tag: 11, argc: 0, event: 59, worlds: 1, module_result: 2)!=11: return false
+	if web_commands_lower(tag: 11, argc: 1, event: 59, worlds: 1, module_result: 2)!=11: return false
+	if web_commands_lower(tag: 11, argc: 2, event: 59, worlds: 1, module_result: 2)!=26: return false
+	if web_commands_lower(tag: 11, argc: 3, event: 59, worlds: 1, module_result: 2)!=26: return false
+	if web_commands_lower(tag: 11, argc: 4, event: 59, worlds: 1, module_result: 2)!=26: return false
+	if web_commands_lower(tag: 12, argc: 0, event: 59, worlds: 1, module_result: 2)!=27: return false
+	if web_commands_lower(tag: 12, argc: 1, event: 59, worlds: 1, module_result: 2)!=12: return false
+	if web_commands_lower(tag: 12, argc: 2, event: 59, worlds: 1, module_result: 2)!=27: return false
+	if web_commands_lower(tag: 12, argc: 3, event: 59, worlds: 1, module_result: 2)!=27: return false
+	if web_commands_lower(tag: 12, argc: 4, event: 59, worlds: 1, module_result: 2)!=27: return false
+	if web_commands_lower(tag: 13, argc: 0, event: 59, worlds: 1, module_result: 2)!=13: return false
+	if web_commands_lower(tag: 13, argc: 1, event: 59, worlds: 1, module_result: 2)!=27: return false
+	if web_commands_lower(tag: 13, argc: 2, event: 59, worlds: 1, module_result: 2)!=27: return false
+	if web_commands_lower(tag: 13, argc: 3, event: 59, worlds: 1, module_result: 2)!=27: return false
+	if web_commands_lower(tag: 13, argc: 4, event: 59, worlds: 1, module_result: 2)!=27: return false
+	if web_commands_lower(tag: 14, argc: 0, event: 59, worlds: 1, module_result: 2)!=14: return false
+	if web_commands_lower(tag: 14, argc: 1, event: 59, worlds: 1, module_result: 2)!=27: return false
+	if web_commands_lower(tag: 14, argc: 2, event: 59, worlds: 1, module_result: 2)!=27: return false
+	if web_commands_lower(tag: 14, argc: 3, event: 59, worlds: 1, module_result: 2)!=27: return false
+	if web_commands_lower(tag: 14, argc: 4, event: 59, worlds: 1, module_result: 2)!=27: return false
+	if web_commands_lower(tag: 15, argc: 0, event: 59, worlds: 1, module_result: 2)!=24: return false
+	if web_commands_lower(tag: 15, argc: 1, event: 59, worlds: 1, module_result: 2)!=24: return false
+	if web_commands_lower(tag: 15, argc: 2, event: 59, worlds: 1, module_result: 2)!=24: return false
+	if web_commands_lower(tag: 15, argc: 3, event: 59, worlds: 1, module_result: 2)!=24: return false
+	if web_commands_lower(tag: 15, argc: 4, event: 59, worlds: 1, module_result: 2)!=24: return false
+	if web_commands_lower(tag: 4, argc: 0, event: 0, worlds: 0, module_result: 0)!=30: return false
+	if web_commands_lower(tag: 4, argc: 0, event: 0, worlds: 0, module_result: 1)!=31: return false
+	if web_commands_lower(tag: 13, argc: 0, event: 48, worlds: 0, module_result: 2)!=13: return false
+	if web_commands_lower(tag: 13, argc: 0, event: 38, worlds: 0, module_result: 2)!=13: return false
+	if web_commands_lower(tag: 14, argc: 0, event: 48, worlds: 0, module_result: 2)!=27: return false
+	if web_commands_lower(tag: 13, argc: 0, event: 9, worlds: 0, module_result: 2)!=13: return false
+	if web_commands_lower(tag: 14, argc: 0, event: 9, worlds: 0, module_result: 2)!=14: return false
+	if web_commands_lower(tag: 13, argc: 0, event: 0, worlds: 0, module_result: 2)!=27: return false
+	return true
+
+pub fn test_web_events_tooltip_limits() -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 1]=fixed_new()
+	if web_events_tooltip(part: 3, flags: 0, inset: 0, focus: 0, hover: 0, center: 0, edit dst: dst.as_mut_slice())!=-3: return false
+	if web_events_tooltip(part: 0, flags: 16, inset: 0, focus: 0, hover: 0, center: 0, edit dst: dst.as_mut_slice())!=-3: return false
+	if web_events_tooltip(part: 0, flags: 0, inset: 65536, focus: 0, hover: 0, center: 0, edit dst: dst.as_mut_slice())!=-3: return false
+	if web_events_tooltip(part: 0, flags: 0, inset: 0, focus: 65536, hover: 0, center: 0, edit dst: dst.as_mut_slice())!=-3: return false
+	if web_events_tooltip(part: 0, flags: 0, inset: 0, focus: 0, hover: 65536, center: 0, edit dst: dst.as_mut_slice())!=-3: return false
+	if web_events_tooltip(part: 0, flags: 0, inset: 0, focus: 0, hover: 0, center: 65536, edit dst: dst.as_mut_slice())!=-3: return false
+	return web_events_tooltip(part: 2, flags: 11, inset: 65535, focus: 65535, hover: 65535, center: 65535, edit dst: dst.as_mut_slice())==0
+
+pub fn test_web_events_empty_chord() -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 4096]=fixed_new()
+	var ends: FixedArray[u32, 1]=fixed_new()
+	let n=web_events_shortcuts(data: b"", ends: ends.as_slice(), editors: 0, repeat: 0, edit dst: dst.as_mut_slice())
+	return n>0 and base_find(s: dst.as_slice(), needle: b"when_hidden\x22:[\x22\x22]", start: 0)>=0

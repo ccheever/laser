@@ -6,6 +6,7 @@ def install(work,root,run):
     tree=work/'linked'
     if not tree.exists():
         shutil.copytree(root,tree,symlinks=True,ignore=shutil.ignore_patterns('target','.git'))
+    (tree/"target").mkdir(exist_ok=True)
     src=tree/'web/src'
     base=root/'web/src'
     os.environ['BINDINGS']=str(work/'webevents.rs')
@@ -63,7 +64,8 @@ def integration(work,root,run,report,clean,mode):
         cargo('assigned',web,selected+['--','--include-ignored'])
         cargo('dialogs',web,['--lib','commands::'])
     else:
+        cargo('dependent','exact-web-routes-check',[])
         cargo('web',web,[])
         cargo('hourly',web,selected+['--','--ignored'])
-        cargo('dependent','exact-web-routes-check',[])
+    P('integration.json').write_text(json.dumps(report,indent=2)+'\n')
     if failures:raise RuntimeError('Integration failed '+str(failures))

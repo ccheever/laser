@@ -120,7 +120,7 @@ def check():
     rows=list(map(json.loads,vectors.read_text().strip().split("\n")))
     tests=cases(rows)
     if mode=="prepare":
-        (work/"mutations.tests").write_text(tests)
+        P(env["EVENT_TESTS"]).write_text(tests)
         return
     src=work/'webevents.lsrk'
     replay=work/'replay.lsrk'
