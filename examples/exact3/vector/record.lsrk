@@ -72,9 +72,7 @@ fn vector_paint(s: Slice[u8],edit c: vector_Cursor,rows: u32,edit dst: Slice[u32
 	return
 
 fn vector_hypot(x,y: f32) -> f32:
-	let a=f32_to_f64(x)
-	let b=f32_to_f64(y)
-	return f64_to_f32(f64_sqrt(a*a+b*b))
+	return f32_from_bits(base_hypotf(x: f32_to_bits(x),y: f32_to_bits(y)))
 
 fn vector_shape_length(kind: u32,w,h: f32) -> f32:
 	if not vector_finite(w) or not vector_finite(h) or w<=0.0 or h<=0.0: return 0.0
