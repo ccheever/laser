@@ -142,8 +142,7 @@ pub fn gi_let_go(edit h: Slice[u32],p: u32,s: Slice[u8]) -> u32:
 		if x>=h[7]: break
 		let n=6+h[x+5]
 		if h[x+2]==p and h[x+3]!=GI_NONE:
-			let r=gi_binding(h:,p:,c: gi_channel(h[x+3]))
-			if r!=GI_NONE and gi_matches(h:,r:,p:,s:):
+			if gi_bound_name(h:,p:,c: gi_channel(h[x+3]),s:):
 				if h[GI_FAULT]==15:
 					let pos=x-h[6]
 					let _=gi_remove(edit h:,section: 6,pos:,n:)
@@ -162,10 +161,20 @@ fn gi_same_row(h: Slice[u32],r: u32,b: Slice[u32],t: u32) -> bool:
 	return gi_by_name(a: h,r:,b:,t:)==0
 
 fn gi_changed(h,b: Slice[u32],p,c: u32) -> bool:
-	if h[GI_FAULT]==10: return true
 	if c==GI_NONE: return false
+	if h[GI_FAULT]==10: return true
 	let ch=gi_channel(c)
-	return not gi_same_row(h:,r: gi_binding(h:,p:,c: ch),b:,t: gi_binding(h: b,p:,c: ch))
+	let pair=gi_last_pair(h:,p:,c: ch)
+	let t=gi_binding(h: b,p:,c: ch)
+	if pair==GI_NONE: return t!=GI_NONE
+	// The replacement passed validation, but a seeded old table can
+	// have several rows on this channel. Every old row must match.
+	let n=(pair-h[2])/2+1
+	for i in 0..<n:
+		let x=pair-2*i
+		if h[x]!=h[pair]: break
+		if not gi_same_row(h:,r: h[x+1],b:,t:): return true
+	return false
 
 fn gi_transfer(edit b: Slice[u32],h: Slice[u32],section: u32) -> unit:
 	let n=gi_len(h:,section:)
@@ -229,14 +238,14 @@ pub fn gi_rebind(edit h: Slice[u32],edit b: Slice[u32],at: u64) -> u32:
 	let old_count=h[GI_EVENTS]
 	if gi_sync_room(h)>as_u64(gi_space(h)): return GI_FULL
 	for i in held..<stop:
-		let t=h[i]
+		let t=gi_held_target(h:,entry: h[i])
 		let r=h[t]
 		let next=gi_find_target(h: b,old: h,r:)
-		let action=h[r+1]==0
+		let action=h[i]%2==0
 		if next!=GI_NONE and (h[GI_FAULT]==13 or (b[b[next]+1]==0)==action):
 			b[next+3]=h[t+3]
 			b[next+4]=h[t+4]
-			let _=gi_track(edit h: b,target: next,active: true)
+			let _=gi_track(edit h: b,target: next,axis: h[i]%2,active: true)
 		else:
 			var kind: u32=3
 			if action: kind=2
