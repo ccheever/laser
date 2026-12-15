@@ -94,6 +94,10 @@ ten retries (1,127 through 1,131 for X08 and 1,132 through 1,136 for
 X09). The four successful outputs matched byte for byte. This was an
 additional diagnostic outside the regular check.
 
+All 38 targeted mutations failed a named test. Of 90 additional
+samples, 79 failed replays, eight were compiler rejections and three
+were equivalent at the API boundary.
+
 ### 6. Host-dependent integration results
 
 The reviewer observed the same stack overflow in stock and adapted
@@ -149,7 +153,7 @@ each mutation to its changed line and observed result, separating
 compiler rejections from failed replays. The unchanged copy must pass.
 Any survivor outside [the equivalence table](mutation-survivors.tsv)
 fails the check. This sampling does not establish exhaustive coverage.
-In the final run, 81 of 90 sampled changes failed a replay, seven
+In the first round, 81 of 90 sampled changes failed a replay, seven
 broke compilation and two were equivalent. The nested-view mutation
 failed on test_cli_modules_bind_240. All 30 separate targeted faults
 failed named tests on the three-arm replay.
