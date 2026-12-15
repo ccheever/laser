@@ -32,6 +32,8 @@ SEEDS=[
     ('signal','if measured','if not measured'),
     ('attempt','if phase==2','if phase==1'),
     ('remaining','1000000000','1000000'),
+    ('remaining','*%','*'),
+    ('remaining','+%','+'),
     ('message','dst[pos+1]=191','dst[pos+1]=190'),
     ('retry','if busy','if not busy'),
     ('read','base_validate(bytes)','as_u64(bytes.len)'),

@@ -190,8 +190,7 @@ def attempt(src):
     s=body(s,'exact_origin_pump','    pump(&mut *raw,ready)')
     s=body(s,'exact_origin_deadline_ns','''    let deadline=(*raw).waiting().expect("read a waiting attempt's deadline").deadline();
     let d=deadline.checked_duration_since(Instant::now());
-    let t=d.unwrap_or_default();
-    ao_remaining(d.is_some(),t.as_secs(),t.subsec_nanos()).unwrap()''')
+    remaining(d)''')
     s=body(s,'exact_origin_drop','''    let mut owner=Box::from_raw(raw);
     owner.dispose();''')
     p.write_text(s+'\nuse crate::k::*;\n'+Path('oracle/adapter/attempt.rs').read_text())

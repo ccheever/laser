@@ -154,7 +154,10 @@ def overlay(tree,features,additions,adapt=False,optimized=False,native=False):
 
 def harvest(tree):
     exe=overlay(tree,[],{'collection.rs':Path('oracle/collection.rs').read_text(),
-                    'directory.rs':Path('oracle/directory.rs').read_text(),'presentation.rs':'use exact_engine_api::scroll_observation as scroll;\n'+Path('oracle/view.rs').read_text(),'attempt.rs':'''unsafe fn host_path(p: *const std::ffi::c_char) -> std::path::PathBuf {
+                    'directory.rs':Path('oracle/directory.rs').read_text(),'presentation.rs':'use exact_engine_api::scroll_observation as scroll;\n'+Path('oracle/view.rs').read_text(),'attempt.rs':'''fn remaining(time: Option<std::time::Duration>) -> u64 {
+    time.unwrap_or_default().as_nanos() as u64
+}
+unsafe fn host_path(p: *const std::ffi::c_char) -> std::path::PathBuf {
     std::path::PathBuf::from(std::ffi::CStr::from_ptr(p).to_string_lossy().into_owned())
 }
 '''+Path('oracle/attempt.rs').read_text()+Path('oracle/host.rs').read_text(),'lib.rs':Path('oracle/product.rs').read_text(),'clock.rs':Path('oracle/clock.rs').read_text()})
