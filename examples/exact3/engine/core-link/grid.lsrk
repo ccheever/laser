@@ -88,7 +88,7 @@ fn cl_grid_one(s: Slice[u8], mode: u32, edit dst: Slice[u32]) -> bool:
 	dst[4]=as_u32(high>>32)
 	return true
 
-fn cl_grid_group(s: Slice[u8], mode: u32, edit dst: Slice[u32]) -> u32:
+fn cl_grid_group(s: Slice[u8], mode: u32, discard: bool, edit dst: Slice[u32]) -> u32:
 	facets fuel
 	var at: u32=0
 	var n: u32=0
@@ -98,8 +98,12 @@ fn cl_grid_group(s: Slice[u8], mode: u32, edit dst: Slice[u32]) -> u32:
 			continue
 		let len=cl_grid_sep(s: s.tail(at), sep: 32)
 		if len==CP_DISPLAY_NONE: break
-		if n>=dst.len/5: return 0
-		if not cl_grid_one(s: s.tail(at).take(len), mode:, edit dst: dst.tail_mut(n*5)): return 0
+		if discard:
+			var scratch: FixedArray[u32, 5]=fixed_new()
+			if not cl_grid_one(s: s.tail(at).take(len),mode:,edit dst: scratch.as_mut_slice()): return CP_DISPLAY_NONE
+		else:
+			if n>=dst.len/5: return CP_DISPLAY_NONE
+			if not cl_grid_one(s: s.tail(at).take(len), mode:, edit dst: dst.tail_mut(n*5)): return CP_DISPLAY_NONE
 		n+=1
 		at+=len
 	return n
@@ -134,10 +138,14 @@ pub fn cl_tracks(s: Slice[u8], edit dst: Slice[u32]) -> u32:
 			else:
 				var raw: FixedArray[u64, 1]=fixed_new()
 				if base_integer(s: count, is_signed: false, edit dst: raw.as_mut_slice())!=0: return 0xffffffff
-				if raw[0]==0 or raw[0]>4096: return 0xffffffff
+				if raw[0]>4096: return 0xffffffff
 				copies=as_u32(raw[0])
-			let group=cl_grid_group(s: args.tail(split+1), mode:, edit dst: dst.tail_mut(n*5))
-			if group==0 or group>(4096-n)/copies or group>(dst.len/5-n)/copies: return 0xffffffff
+			let group=cl_grid_group(s: args.tail(split+1), mode:, discard: copies==0, edit dst: dst.tail_mut(n*5))
+			if group==CP_DISPLAY_NONE or (mode!=0 and group==0): return 0xffffffff
+			if copies==0 or group==0:
+				at+=len
+				continue
+			if group>(4096-n)/copies or group>(dst.len/5-n)/copies: return 0xffffffff
 			for i in 1..<copies:
 				for j in 0..<group*5:
 					dst[(n+i*group)*5+j]=dst[n*5+j]
