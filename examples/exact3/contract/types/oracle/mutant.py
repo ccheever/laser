@@ -33,6 +33,9 @@ def main(module):
         "strings":("strings",string_check.MODULES,string_check,()),
     }
     if Path("shared",module+".lsrk").exists():
+        import short_loan
+        if module in short_loan.PROBES:
+            short_loan.check(run,module)
         name="types" if module=="type_rows" else module
         p=Path("shared","test_"+name+".lsrk").resolve()
         result=json.loads(run.run(run.laser,"test",p,"--json"))

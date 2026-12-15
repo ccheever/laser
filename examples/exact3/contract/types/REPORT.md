@@ -1614,3 +1614,30 @@ tests unchanged and checked the two original test files again.
 This advances the partial driver to rung 3 for the scope and stack
 operations only. Rust still performs inference, declaration checks
 and publication of the final application.
+
+On `fc50e3f4b4` the ternary revision completed the fifth joined
+check. Both targets approved 8,177 sites and retained 7,304. The
+[per-commit results](oracle/shared-results.json) cover the five
+requested publications in order. The last one still matched 50,570
+group vectors, 337 surface answers, one million cases per generated
+entry and all 285 active Cargo tests. Three lower tests were ignored.
+The updated ternary sweep refused all 40 changes. The surface
+payload reader on its own refused 37 of 40.
+
+To distinguish a contract from an in-body check, a separate negative
+test calls `ct_shape_edit` with a two-word directory. The first
+fixture failed with LSR0107 and LSR0109 because I supplied three
+named arguments out of declaration order. In order, the clean call
+trapped on the precondition on all three native arms. Weakening the
+contract let the call return normally. The same negative test for
+`ct_type_find` now requires a precondition failure before any row
+read. Both clean probes passed their trap checks. Neither is a
+positive K test.
+
+The isolated frame run with Cargo's unwind-compatible dependencies
+passed all 29 unmodified scope cases, with 16 other tests filtered
+out. The new refusal and hole projections each passed their first
+test on all three arms and Wasm. The diagnostics scratch copy first
+reported `FileNotFoundError: vendor/num/decimal.lsrk`. Copying the
+complete vendor inputs restored the diagnostics tests, which
+passed under all three arms and on Wasm.

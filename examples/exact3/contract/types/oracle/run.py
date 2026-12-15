@@ -176,6 +176,10 @@ def check(joined_only=False):
         run(laser,"build",path,"--lean","--release","--target=wasm32","-o",test.stem+".wasm")
         assert int(run("node",root/"oracle/wasm.js",test.stem+".wasm"))==native["passed"]
         print(test.stem,"both targets",native["passed"])
+    import short_loan
+    loans=step("short_loans")
+    for module in short_loan.PROBES:
+        loans[module]=short_loan.check(ctx,module)
     import type_faults
     type_faults.check(ctx)
     probe=step("schema_imports")

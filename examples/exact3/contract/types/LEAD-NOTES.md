@@ -521,3 +521,12 @@ The standalone check passed on 335a4d45. Both live K exports were
 detected when suppressed independently. All tests in scope_tests
 and tests/pages passed unmodified. The driver stays open because
 its coverage refers only to the two installed operations.
+
+### Downstream verification
+
+All five shared publications now have joined results. Read
+[EXPORTS.md](EXPORTS.md) for the files and
+[shared-results.json](oracle/shared-results.json) for the tested
+revisions. The shared consumer test uses only these K modules and
+one generation. Its 13 waiting consumer paths still belong to
+contract/lower and contract/cli.
