@@ -13,12 +13,33 @@
 
 ## Platform coverage
 
-The macOS host excludes OAuthFileStore and LoggedFileBackend under
-cfg(all(unix, not(any(target_vendor = "apple", target_os = "android")))).
-The pin disables 24 tests across four files. No tests were edited or
-force-enabled. A Linux runner with the file backend is needed for those.
-The two dependent Swift tests carry upstream #[ignore]. The macOS gate
-explicitly enables them with --include-ignored.
+The one remaining capability for the four partial files is a Linux
+host with the public Exact3 OAuth file-store backend. The pinned source
+exports both types on Apple. Calling `LoggedFileBackend::oauth_store`
+there returns `Err(Unavailable("OAuth requires a leased device-only
+Keychain or Keystore backend"))`. The upstream cfg excludes 23 cases
+on Apple and restricts a separate umask case to Linux. None was edited
+or enabled artificially.
+
+[The minimal K request](repro/file_lease.lsrk) emits action 3 and accepts
+the lease result. It passes `laser check`. The [host probe](repro/file_store.rs)
+runs as a Cargo example in the check and records the backend response.
+The platform blocks this operation before a file lease can reach K.
+This is a restriction of the Rust host implementation. K syntax does
+not prevent the request.
+
+| Rust test file under auth/oauth | Disabled tests | Disabled lines | Share |
+|---|---:|---:|---:|
+| src/tests/expiry.rs | 7 | 218 / 753 | 29.0% |
+| tests/session.rs | 1 | 142 / 1,456 | 9.8% |
+| tests/session/regressions.rs | 12 | 317 / 1,408 | 22.5% |
+| tests/session/storage_regressions.rs | 4 | 98 / 563 | 17.4% |
+
+These spans count the disabled functions with their test attributes.
+Shared helpers and the enclosing file_lease module are outside these
+counts. The gate derives names, line ranges and actual exclusions from
+the pinned sources and native test output. The two ignored Swift tests
+run with `--include-ignored` on macOS.
 
 ## Friction continued
 
@@ -82,21 +103,21 @@ helpers or change the rule above. Wasm and the exported ABI rule out an
 Arena for the shared owner. A bank and its scratch must each fit u32.
 There is no claim of parity on multi-gigabyte inputs or allocator failure.
 
-## Outstanding boundaries by source file
+## Host work after the port
 
-* config.rs uses K for parsing, Unicode mapping, query policy and canonical
-  URLs. The Rust API needs owned strings and static borrowed diagnostics.
-  The grants snapshot uses bounded Unicode workspaces. The comparison
-  covers the tested grammar without certifying arbitrary WHATWG inputs.
-* session.rs requires opaque Rust backend guards, the conditional predicate,
-  immutable Rust snapshot and backing vectors described above. No local
-  substitute can exercise the unavailable file-store integration.
-* refresh.rs requires a move-only Flight and a borrowed platform transport.
-  Rust stores the handle and optional diagnostic while K selects the
-  operations, slot contents, retry delay and reload.
-* transport.rs requires url::Url at the public trait boundary, a native
-  TLS provider and the ureq host driver. A Rust DTO carries the body and
-  optional receipt. K supplies the request fields and judges the response.
+K validates and stores configuration fields and materializes diagnostics.
+The adapter exposes native DTOs, interns static messages and constructs
+the Url required by the caller's trait. K owns the frame, publishes
+snapshot spans and requests clock reads, randomness, backend calls and
+exchange. The adapter holds borrowed leases and move-only flights and
+provides backing allocations. K chooses the direct POST target, headers,
+timeout, limits and response handling. The host performs the socket and
+TLS operations. No serde derive remains in the adapter.
+
+The current ABI carries u32 slice lengths. Capacity requests beyond
+that range return zero and a frame cursor is checked before narrowing.
+Multi-gigabyte instances, allocator exhaustion, all possible IDNA labels
+and the timing of the native state comparison remain unverified.
 
 ## Other friction
 

@@ -32,7 +32,25 @@ def check(abi, crate, ws, cargo, run, section):
     probe=crate/"tests/adapter_probe.rs"
     assert not probe.exists()
     probe.write_text(P("oracle/detached.rs").read_text().replace("fn main()", "#[test]\nfn public_probe()"))
+    # The unmodified suite already passed. Count public entry points in
+    # a separate instrumented scratch build, including the public probe.
+    recorded={}
+    expected=[]
     try:
+        for path in sorted(P("oracle/adapter").glob("*.rs")):
+            if path.name=="build.rs": continue
+            dest=crate/"src"/path.name
+            recorded[dest]=dest.read_text()
+            def mark(match):
+                line=recorded[dest].count("\n",0,match.start())+1
+                key=f"{path.name}:{line}:{match[1]}"
+                expected.append(key)
+                return match[0]+f' eprintln!("OA_ENTRY {key}"); '
+            dest.write_text(re.sub(r"pub fn (\w+)\([^{]+?\{",mark,recorded[dest]))
+        calls=run("cargo","test",*cargo,"-p","exact-apple-auth","--tests","--","--nocapture","--test-threads=2",cwd=ws)
+        missed=[key for key in expected if "OA_ENTRY "+key not in calls]
+        assert expected and not missed,missed
+        section["public_entries"]=expected
         original.write_text(re.sub(pattern,instrument,saved))
         # Cargo emits paths to the actual test harnesses under this toolchain.
         import json
@@ -62,5 +80,6 @@ def check(abi, crate, ws, cargo, run, section):
         section["bypasses"]=rejected
         section["bypass_rejected"]=set(rejected)==functions
     finally:
+        for dest,text in recorded.items(): dest.write_text(text)
         original.write_text(saved)
         probe.unlink()

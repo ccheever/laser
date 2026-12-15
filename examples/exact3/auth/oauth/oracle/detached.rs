@@ -8,6 +8,10 @@ impl TokenTransport for Transport {
         if form.starts_with("grant_type=refresh_token&") {
             return Err(AuthError::InvalidConfig("fixture transport"));
         }
+        if form.contains("&code=expired&") {
+            let reply=TokenResponse::from_json(br#"{"access_token":"old-access","token_type":"Bearer","subject":"alice","issuer":"https://issuer.test","expires_in":1}"#)?;
+            return Ok(reply.received_at(Some(std::time::Duration::ZERO)));
+        }
         assert!(form.contains("&code=%EF%BF%BD&"));
         TokenResponse::from_json(br#"{"access_token":"fixture-access","refresh_token":"fixture-refresh","token_type":"Bearer","subject":"alice","issuer":"https://issuer.test"}"#)
     }
@@ -44,6 +48,30 @@ fn main() {
     .unwrap();
     assert_eq!(committed_revision(&store.lease().unwrap()), Ok(1));
     assert_eq!(live.snapshot().subject, "alice");
+    let expired = live.begin_sign_in().unwrap();
+    assert_eq!(
+        live.complete_callback(
+            expired.nonce_generation,
+            &format!(
+                "notes:/login?from=home&state={}&code=expired",
+                expired.state
+            )
+        ),
+        Err(AuthError::ExpiredToken)
+    );
+    assert_eq!(
+        live.try_read_secret_for_header("auth.access")
+            .unwrap()
+            .as_deref(),
+        Some("fixture-access")
+    );
+    {
+        let _held = store.lease().unwrap();
+        assert_eq!(
+            live.try_read_secret_for_header("auth.access"),
+            Err(AuthError::StorageBusy)
+        );
+    }
     let old = live.refresh().unwrap();
     let p = live.begin_sign_in().unwrap();
     assert_eq!(old, live.refresh().unwrap());
