@@ -41,7 +41,12 @@ provider archives have separate builds. Wasm covers the suites only.
 
 The eight unchanged K implementations retain their recorded sweeps under
 335a4d4504. Nine new implementations were swept under the same compiler.
-The final sweeps reject 660 of 673 faults. The 13 equivalent changes are
+The lane
+pin advanced to 3214567e49 during integration. The updated compiler
+reports the same 395 approved and 230 residual checks. Both K suites
+pass under its version 2 test report. oracle/sweep-pins.tsv preserves
+the original compiler for each mutation result. The final sweeps
+reject 660 of 673 faults. The 13 equivalent changes are
 listed individually in mutation-survivors.tsv. Declarations have no
 behavior to mutate. The normal check also seeds one targeted change in each
 of the 17 implementation files. Nine adapter controls short-circuit one call at a time and
@@ -138,7 +143,7 @@ See BLOCKERS.md for the integration failure.
 
 ## Paired timing and allocation baseline
 
-The live selector runs six alternating pairs of 5,000 optimized calls
+The live selector on 3214567e49 runs six alternating pairs of 5,000 optimized calls
 per order on the same 32 entries with a selected interval of 1..27.
 Both implementations returned 110,000 nodes per sample. The harness
 checks exact output before timing. The Rust counting allocator sums
@@ -147,10 +152,10 @@ buffers on the K path. The selector uses no additional K heap.
 
 | Input | Rust median ms | K median ms | Rust requested bytes | K requested bytes |
 |---|---:|---:|---:|---:|
-| Shuffled | 3.754 | 4.232 | 3,200,000 | 5,120,000 |
-| Sorted | 1.476 | 1.291 | 3,200,000 | 5,120,000 |
+| Shuffled | 5.657 | 6.394 | 3,200,000 | 5,120,000 |
+| Sorted | 2.788 | 2.443 | 3,200,000 | 5,120,000 |
 
 The K bridge requested 60% more memory on both inputs. The shuffled
-median regressed by about 13%. The ordered median improved by about 13%.
+median regressed by about 13%. The ordered median improved by about 12%.
 The short runs use reduced records on a shared machine. They give no
 whole-engine or peak memory estimate. Raw samples are in oracle/bench.txt.
