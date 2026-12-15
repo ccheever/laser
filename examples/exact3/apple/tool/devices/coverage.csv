@@ -11,4 +11,4 @@ apple/tool/tests/simulator/qualification.rs,103,test,replayed,2,oracle/fixtures.
 apple/tool/tests/simulator/reader.rs,176,test,replayed,2,oracle/fixtures.lsrk,Both wrong-base attempts. K compares all 130 observed and expected pairs each. Rust supplies snapshot reads.
 apple/tool/tests/simulator/rulings.rs,704,test,untouched,0,oracle/observations.lsrk,K checks all seven seed diagnostics. Live UIKit measurements require CoreSimulator.
 apple/tool/tests/simulator/url.rs,800,test,untouched,0,oracle/url.lsrk,K checks 48 cold and live event traces. SessionView settlement still needs a running simulator.
-apple/tool/tests/simulator/wire.rs,151,test,untouched,0,,Ignored Notes transport requires both a simulator and forbidden loopback networking.
+apple/tool/tests/simulator/wire.rs,151,test,untouched,0,oracle/observations.lsrk,K checks delivery normalization and all eleven step counts. Native Notes transport needs a loopback server and CoreSimulator.
