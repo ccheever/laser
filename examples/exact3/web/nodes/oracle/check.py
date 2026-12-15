@@ -123,6 +123,9 @@ def replay(src, cases):
                      ('loading','WEB_NODES_P_LOADING: u32=310','WEB_NODES_P_LOADING: u32=311'),
                      ('copies','if prior.length!=candidate.length','if prior.length==candidate.length'),
                      ('keyed','if p==as_i64(value.len):','if p!=as_i64(value.len):'),
+                     ('frame namespace', 'if ns==0 and web_nodes_in(tags: b"iframe exact-preview", tag:) and (id==WEB_NODES_P_SRC or id==WEB_NODES_P_SANDBOX):', 'if ns==0 or web_nodes_in(tags: b"iframe exact-preview", tag:) and (id==WEB_NODES_P_SRC or id==WEB_NODES_P_SANDBOX):'),
+                     ('frame property', 'if ns==0 and web_nodes_in(tags: b"iframe exact-preview", tag:) and (id==WEB_NODES_P_SRC or id==WEB_NODES_P_SANDBOX):', 'if ns==0 and web_nodes_in(tags: b"iframe exact-preview", tag:) or (id==WEB_NODES_P_SRC or id==WEB_NODES_P_SANDBOX):'),
+                     ('semantic binding','WEB_NODES_P_SEMANTICTAG: u32=33','WEB_NODES_P_SEMANTICTAG: u32=32'),
                      ('finite','if ((bits>>52)&2047)==2047: return -3','if ((bits>>52)&2047)!=2047: return -3')]:
         
         assert src.count(a)==1,(name,a,src.count(a))

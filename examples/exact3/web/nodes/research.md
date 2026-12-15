@@ -144,3 +144,20 @@ python3 ETIMEDOUT" and "4 check(s) failed in 61.30s." All four
 components passed individually. The caps suite passed 22 of 22 checks.
 Issue format passed. ref-check reported 310 LLP docs and 2,091 refs
 in 47,036 files with zero errors and zero unchecked.
+
+## Additional mutation and benchmark results
+
+The second kmutate sample refused 9 of 11 changes with zero timeouts.
+The last two survived and the command exited with
+"Review ['props.lsrk', 'registry.lsrk']". props.lsrk line 335 changed
+an iframe condition from and to or. registry.lsrk line 19 changed
+SemanticTag from 33 to 32. Added separate non-frame and wrong-property
+refusals, a semantic binding lookup and three directed changes covering
+both conjunctions and the constant. The preceding directed run on
+91ed8193 had rejected 19 of 19 changes including all five initial misses.
+
+On 335a4d45 the same alternating benchmark produced median elapsed
+times of 218,209,333 ns Rust and 155,540,500 ns K. Peak ru_maxrss was
+2,244,608 bytes and 1,998,848 bytes respectively. The identical checksum
+in all ten runs and the timing variation between sessions are recorded
+here to distinguish correctness from performance.

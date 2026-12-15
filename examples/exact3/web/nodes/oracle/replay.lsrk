@@ -507,3 +507,25 @@ pub fn test_web_nodes_select_fields() -> u32:
 	let symbol=web_nodes_select(kind: 2, control_type: b"", role: b"", source: b"symbol:back", tag: b"time", has_value: false, editable: false, href: false, semantic: true, edit detail: detail.as_mut_slice(), edit dst: dst.as_mut_slice())
 	if symbol!=3 or detail[0]!=1 or detail[2]!=1: return 3
 	return 0
+
+pub fn test_web_nodes_frame_refusals() -> u32:
+	var dst: FixedArray[u8,256]=fixed_new()
+	var ends: FixedArray[u32,1]=fixed_new()
+	let a=b"property src is not supported on div; use its declared element"
+	let b=b"property checked is not supported on iframe; use its declared element"
+	let n=web_nodes_scalar_error(id: 42, ns: 0, ty: 0, bits: 0, tag: b"div", text: b"/app", ids: b"", ends: ends.as_slice().take(0), edit dst: dst.as_mut_slice())
+	if n!=as_i64(a.len) or not dst.as_slice().eq_at(0,a): return 1
+	let m=web_nodes_scalar_error(id: 4, ns: 0, ty: 1, bits: 1, tag: b"iframe", text: b"", ids: b"", ends: ends.as_slice().take(0), edit dst: dst.as_mut_slice())
+	if m!=as_i64(b.len) or not dst.as_slice().eq_at(0,b): return 2
+	if web_nodes_scalar_error(id: 42, ns: 0, ty: 0, bits: 0, tag: b"iframe", text: b"/app", ids: b"", ends: ends.as_slice().take(0), edit dst: dst.as_mut_slice())!=0: return 3
+	return 0
+
+pub fn test_web_nodes_semantic_binding() -> u32:
+	var rows: FixedArray[u32,4]=fixed_new()
+	rows[0]=32
+	rows[1]=21
+	rows[2]=33
+	rows[3]=22
+	if web_nodes_binding(id: WEB_NODES_P_SEMANTICTAG, rows: rows.as_slice())!=2: return 1
+	if web_nodes_binding(id: WEB_NODES_P_SEMANTICTAG, rows: rows.as_slice().take(2))!=0: return 2
+	return 0
