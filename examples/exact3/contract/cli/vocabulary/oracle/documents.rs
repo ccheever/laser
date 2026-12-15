@@ -4,6 +4,9 @@
 mod docs;
 
 fn hex(data: &[u8]) -> String {
+    if data.is_empty() {
+        return "-".into();
+    }
     data.iter().map(|x| format!("{x:02x}")).collect()
 }
 
@@ -39,6 +42,20 @@ fn main() {
             path.file_name().unwrap().to_str().unwrap(),
             hex(&wire)
         );
+        if kind == "recipe" {
+            let text = std::fs::read_to_string(&path).unwrap();
+            let terms = include!("terms.rs");
+            let mut flags = 0u32;
+            for (i, term) in terms.iter().enumerate() {
+                if text.contains(term) {
+                    flags |= 1 << i;
+                }
+            }
+            println!(
+                "retired\t{}\t{flags}\t-",
+                path.file_name().unwrap().to_str().unwrap()
+            );
+        }
     }
     for dir in docs::patterns() {
         let bytes = std::fs::read(dir.join("app.contract")).unwrap();

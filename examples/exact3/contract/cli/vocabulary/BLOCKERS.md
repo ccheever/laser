@@ -57,6 +57,15 @@ the full starter sources and the marked blocks. Rust assembles the split
 app and exercises warning policy, parser and runner effects. The original
 six tests stay enabled.
 
+### tests/it/vocab/entries.rs, 189 lines
+
+The missing operation is the driver's source-to-plan or diagnostic call.
+`laser check repro/entries.lsrk` reports `[LSR0102] Error line 4:2
+(187..251): unknown K function` `cli_compile`. K can answer the heading
+lookup and scan all 71 recipes. The source admission checks for headings,
+attributes and keywords still need that driver, as does the notification
+diagnostic after the stock assertion in native-views.md.
+
 ## Friction
 
 ### Borrowed fixture rows
