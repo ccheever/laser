@@ -411,6 +411,8 @@ fn ss_check_builder(s,input: Slice[u8],digest: u64,version: u32,status: u64,wire
 	var dst: FixedArray[u8,4096]=fixed_new()
 	var def: FixedArray[u64,2]=fixed_new()
 	var c=sw_io()
+	var cursor: FixedArray[u64,6]=fixed_new()
+	if not ss_builder_new(pool: b"idtitle",id: sw_span(p: 0,n: 2),title: sw_span(p: 2,n: 5),digest:,edit cursor: cursor.as_mut_slice()): return false
 	let count=input.len/40
 	var n: u32=8
 	for i in 0..<count:
@@ -419,11 +421,12 @@ fn ss_check_builder(s,input: Slice[u8],digest: u64,version: u32,status: u64,wire
 		let first=sw_read(b: input,edit c:,n: 8)
 		let second=sw_read(b: input,edit c:,n: 8)
 		let fallback=as_u32(sw_read(b: input,edit c:,n: 8))
-		let r=ss_builder_add(pool: s,count: i,parent:,kind:,first:,second:,fallback:,digest:,edit t: t.as_mut_slice().tail_mut(n),edit deferred: def.as_mut_slice())
+		let r=ss_builder_append(pool: s,parent:,kind:,first:,second:,fallback:,edit cursor: cursor.as_mut_slice(),edit t: t.as_mut_slice().tail_mut(n),edit deferred: def.as_mut_slice())
 		if as_u32(r)!=i or (r>>32)==0: return false
 		if kind==129 and (def[0]!=first or def[1]!=as_u64(i)): return false
 		if kind!=129 and def[0]!=SS_NONE: return false
 		n+=as_u32(r>>32)
+	if cursor[3]!=as_u64(count) or cursor[4]!=as_u64(n-8): return false
 	let result=ss_screen_builder_try_encode_skeleton(pool: s,version:,count:,edit t: t.as_mut_slice().take_mut(n+1),edit dst: dst.as_mut_slice())
 	return result==((as_u64(wire.len)<<32)|status) and sw_eq(b: dst.as_slice(),p: 0,text: wire)
 
