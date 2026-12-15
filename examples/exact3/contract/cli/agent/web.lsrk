@@ -65,10 +65,13 @@ pub fn cli_public_web(src: Slice[u32], data: Slice[u8], edit keep: Slice[u8], ed
 		index+=1
 		i=src[i+5]
 	counts[0]=n
-	while pending>0:
+	// Every queued shape owns at least one newly marked input row.
+	for step in 0..<cap:
+		if pending==0: break
 		pending-=1
 		let schema=queue[pending]
 		pending=cli_references(src:, data:, shapes:, schema:, pending:, edit keep:, edit queue:)
+	if pending!=0: return -2
 	i=shapes+6
 	index=0
 	while i<src[shapes+5]:

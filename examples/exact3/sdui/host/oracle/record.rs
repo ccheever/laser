@@ -1,6 +1,7 @@
 use exact_sdui_host::*;
 use exact_sdui_wire::NodeKind;
 fn main() {
+    fixtures();
     leaf();
     chart();
     scenes();

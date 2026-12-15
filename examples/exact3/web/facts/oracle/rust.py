@@ -35,16 +35,32 @@ def compile_oracle(work, run):
     shutil.copytree(package/'src', src)
     shutil.copytree(package/'tests', work/'tests', dirs_exist_ok=True)
     with (src/'lib.rs').open('a') as f:
-        f.write('\nmod web_facts_probe;\nfn main() { web_facts_probe::run(); }\n')
+        f.write("""
+mod web_facts_probe;
+#[cfg(web_list_compare)]
+mod list_compare;
+fn main() {
+    #[cfg(web_list_compare)]
+    if let Some(n) = std::env::args().nth(1) {
+        return list_compare::compare(n.parse().unwrap());
+    }
+    web_facts_probe::run();
+}
+""")
+    shutil.copyfile('oracle/list_compare.rs',src/'list_compare.rs')
     shutil.copyfile('oracle/vectors.rs', src/'web_facts_probe.rs')
     args = [s for folder in sorted(folders) for s in ('-L', folder)]
     for name in sorted(paths):
         args.extend(['--extern', name+'='+paths[name]])
     (work/'deps.args').write_text('\n'.join(args)+'\n')
     binary = work/'original'
-    run('rustc', '--edition=2021', '-Cpanic=abort', '-Awarnings', src/'lib.rs',
+    api=work/'libwebfacts_api.rlib'
+    run('rustc','--edition=2021','-O','-Cpanic=abort','--crate-name','webfacts_api',
+        '--crate-type=rlib',work/'webfacts.rs','-o',api)
+    linked = ['--cfg','web_list_compare','--extern','webfacts_api='+str(api),'-L',work,'-lstatic=webfacts']
+    run('rustc', '--edition=2021', *linked, '-Cpanic=abort', '-Awarnings', src/'lib.rs',
         '@'+str(work/'deps.args'), '-o', binary, env=dict(os.environ, OUT_DIR=out,
-            CARGO_MANIFEST_DIR=str(package), CARGO_PKG_NAME='exact-static-web',
+            BINDINGS=str(work/'webfacts.rs'), CARGO_MANIFEST_DIR=str(package), CARGO_PKG_NAME='exact-static-web',
             CARGO_PKG_VERSION='0.1.0'))
     return binary
 

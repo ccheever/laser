@@ -1,0 +1,133 @@
+record P3BodyResult:
+	status: u32
+	body: P3Body
+
+fn p3_zero_inertia() -> P3Sym:
+	return P3Sym(xx: 0.0, yy: 0.0, zz: 0.0, xy: 0.0, xz: 0.0, yz: 0.0)
+
+fn p3_dynamic(b: P3Body) -> bool:
+	return b.motion==2
+
+fn p3_moving_prescription(b: P3Body) -> bool:
+	return b.has_target and (not gm_v3_eq(a: b.prescribed_linear, b: gm_v3_zero()) or not gm_v3_eq(a: b.angular.spin, b: gm_v3_zero()) or b.endpoint_moves)
+
+fn p3_awake(b: P3Body) -> bool:
+	if b.has_target: return true
+	if not p3_dynamic(b): return false
+	return (b.flags&1)==0 or not gm_v3_eq(a: b.force, b: gm_v3_zero()) or not gm_v3_eq(a: b.torque, b: gm_v3_zero())
+
+fn p3_centre_offset(b: P3Body) -> GMV3:
+	let v=b.mass.centre
+	if (f32_to_bits(v.x)|f32_to_bits(v.y)|f32_to_bits(v.z))==0 and p3_finite_q(b.angular.rot): return gm_v3_zero()
+	return gm_q_rotate(q: b.angular.rot, v:)
+
+fn p3_angular_component(b: P3Body) -> f32:
+	let v=b.angular.spin
+	return gm_max(a: gm_max(a: gm_abs(v.x), b: gm_abs(v.y)), b: gm_abs(v.z))
+
+fn p3_body_sync(body: P3Body) -> P3Body:
+	var b=body
+	b.endpoint_moves=false
+	let rot=pc_orthonormal(b.pose.q)
+	let inverse=b.mass.inverse
+	var spin=b.saved_angular
+	if p3_axis_code(b.angular.axes)==2: spin=p3_project_spin(q: rot, i: inverse, v: spin)
+	b.angular=P3Spin(rot:, inverse:, axes: body.angular.axes, spin:, held: false, momentum: pc_point_zero())
+	b.p=gm_v3_add(a: b.pose.t, b: p3_centre_offset(b))
+	var scale: f32=0.0
+	if p3_dynamic(b): scale=1.0
+	b.v=gm_v3_scale(a: b.saved_linear, k: scale)
+	b.inertia=p3_world_inv_inertia(q: rot, local: inverse)
+	return b
+
+fn p3_body_read(rows: P3Body, present, parent: bool, reserved, active: u32, dt: f32) -> P3BodyResult:
+	facets fuel
+	if not present: return P3BodyResult(status: 4, body: rows)
+	let pose=p3_rigid_pose(rows.pose)
+	if pose.status!=0: return P3BodyResult(status: pose.status, body: rows)
+	if parent: return P3BodyResult(status: 5, body: rows)
+	let status=p3_body_validate(b: rows, reserved:, active:)
+	if status!=0: return P3BodyResult(status:, body: rows)
+	var b=rows
+	b.pose=pose.pose
+	b.has_target=false
+	b.prescribed_linear=gm_v3_zero()
+	b.wake=false
+	b.radius=0.0
+	if active==1:
+		let target=p3_rigid_pose(rows.target)
+		if target.status!=0: return P3BodyResult(status: target.status, body: rows)
+		b.target=target.pose
+		b.has_target=not gm_pose_eq(a: b.target, b: b.pose)
+	if not p3_dynamic(b):
+		b.mass.inv_mass=0.0
+		b.mass.inverse=p3_zero_inertia()
+	b.angular=P3Spin(rot: gm_identity(), inverse: b.mass.inverse, axes: p3_axes(b.mass.inverse), spin: gm_v3_zero(), held: false, momentum: pc_point_zero())
+	b=p3_body_sync(b)
+	if b.has_target:
+		b.prescribed_linear=gm_v3_div(a: gm_v3_sub(a: b.target.t, b: b.pose.t), k: dt)
+		if gm_v3_eq(a: b.prescribed_linear, b: gm_v3_zero()) and gm_q_eq(a: b.target.q, b: b.pose.q):
+			b.angular.spin=gm_v3_zero()
+		else:
+			let delta=gm_q_mul(a: b.target.q, b: gm_q_inverse(b.pose.q))
+			if not p3_finite_q(delta): return P3BodyResult(status: 2, body: rows)
+			let q=pc_canonical_quat(delta)
+			let axis=GMV3(x: q.x, y: q.y, z: q.z)
+			let angle=2.0*gm_atan2(y: gm_v3_length(axis), x: q.w)
+			b.angular.spin=gm_v3_scale(a: gm_v3_unit(axis), k: angle/dt)
+		b.v=gm_v3_add(a: b.prescribed_linear, b: gm_cross(a: b.angular.spin, b: p3_centre_offset(b)))
+	return P3BodyResult(status: 0, body: b)
+
+fn p3_damp(v: GMV3, damping, h: f32) -> GMV3:
+	if damping==0.0: return v
+	return gm_v3_div(a: v, k: 1.0+h*damping)
+
+fn p3_accelerate(body: P3Body, g: GMV3, h: f32) -> P3Body:
+	if not p3_dynamic(body): return body
+	var b=body
+	let gravity=gm_v3_scale(a: g, k: b.gravity_scale)
+	let force=gm_v3_add(a: gravity, b: gm_v3_scale(a: b.force, k: b.mass.inv_mass))
+	b.v=p3_damp(v: p3_convex_along(a: b.v, d: force, t: h), damping: b.linear_damping, h:)
+	let torque=p3_mul_vec(m: b.inertia, v: b.torque)
+	b.angular.spin=p3_damp(v: p3_convex_along(a: b.angular.spin, d: torque, t: h), damping: b.angular_damping, h:)
+	return b
+
+fn p3_drift_along(body: P3Body, h: f32, turn: P3Turn) -> P3BodyResult:
+	facets fuel
+	var b=body
+	let authored=(b.ccd_mode&0xffffff7f)==1
+	let previous=gm_v3_sub(a: b.p, b: p3_centre_offset(b))
+	let spin=b.angular.spin
+	if b.has_target:
+		let speed=gm_v3_length(spin)
+		if speed>0.0:
+			let delta=pc_rotation_about_axis(axis: gm_v3_div(a: spin, k: speed), angle: speed*h)
+			let q=gm_q_normalize(gm_q_mul(a: delta, b: b.angular.rot))
+			if not p3_finite_q(q): return P3BodyResult(status: 2, body:)
+			b.angular.rot=pc_canonical_quat(q)
+			b.pose.q=b.angular.rot
+		b.pose.t=p3_convex_along(a: body.pose.t, d: b.prescribed_linear, t: h)
+		b.v=gm_v3_add(a: b.prescribed_linear, b: gm_cross(a: spin, b: p3_centre_offset(b)))
+	else:
+		if not gm_v3_eq(a: spin, b: gm_v3_zero()):
+			let r=p3_integrate_quat(q: b.angular.rot, omega: turn.rate, dt: h)
+			if r.status!=0: return P3BodyResult(status: r.status, body:)
+			b.angular.rot=r.q
+			b.pose.q=r.q
+			b.angular=p3_turn_finish(turn:, body: b.angular)
+			b.inertia=p3_world_inv_inertia(q: r.q, local: b.mass.inverse)
+		if authored: b.pose.t=pc_advance_origin(start: body.pose, end: b.pose.q, centre: b.mass.centre, v: b.v, h:)
+	let offset=p3_centre_offset(b)
+	if authored:
+		b.p=gm_v3_add(a: b.pose.t, b: offset)
+	else:
+		if b.has_target:
+			b.p=gm_v3_add(a: p3_convex_along(a: previous, d: b.prescribed_linear, t: h), b: offset)
+		else:
+			b.p=p3_convex_along(a: b.p, d: b.v, t: h)
+		b.pose.t=gm_v3_sub(a: b.p, b: offset)
+	return P3BodyResult(status: 0, body: b)
+
+fn p3_drift(body: P3Body, h: f32) -> P3BodyResult:
+	facets fuel
+	return p3_drift_along(body:, h:, turn: p3_turn_new(body: body.angular, h:))

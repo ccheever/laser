@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+events/pending.lsrk	14	1	<	<=	refused	0	for i in 0..<n:
+events/pending.lsrk	21	1	<	<=	refused	0	for i in 0..<players:
+events/pending.lsrk	23	1	<	<=	refused	0	for k in 0..<2:
+events/pending.lsrk	26	1	true	false	refused	1	if not gc_events_blob(src:, edit r:, text: true): return layout
+events/pending.lsrk	31	1	version!=3	true	refused	1	if version!=3:
+events/pending.lsrk	31	1	!=	==	refused	2	if version!=3:
+events/pending.lsrk	33	1	<	<=	refused	0	for i in 0..<presses:
+events/pending.lsrk	35	1	true	false	refused	1	if not gc_events_blob(src:, edit r:, text: true): return layout
+events/pending.lsrk	40	1	not	(removed)	refused	1	if not gc_events_take(src:, edit r:, n: 5): return layout
+events/pending.lsrk	42	1	!=	==	refused	1	layout.active=presses!=0 or contacts!=0
+events/pending.lsrk	45	1	not gc_events_skip_queue(src:, edit r:, slots:)	false	refused	1	if not gc_events_skip_queue(src:, edit r:, slots:): return layout
+events/pending.lsrk	58	1	not	(removed)	refused	1	if hashing and not s.active: end=s.presses
+events/pending.lsrk	58	1	hashing and not s.active	false	refused	1	if hashing and not s.active: end=s.presses
+events/pending.lsrk	61	1	version==3	true	refused	1	if version==3:
+events/pending.lsrk	66	1	and	or	refused	1	if s.anchors>s.moves and (src.read_u32_le(s.moves)!=0 or not gc_events_empty(a)):
+events/pending.lsrk	68	1	not	(removed)	refused	1	if not gc_events_empty(a):
+events/pending.lsrk	72	1	not	(removed)	refused	1	if pos!=GC_EVENTS_BAD and not gc_events_pending_bits(src:, s:, version:, hashing:, edit dst:): pos=GC_EVENTS_BAD
+events/pending.lsrk	72	1	pos!=GC_EVENTS_BAD and not gc_events_pending_bits(src:, s:, version:, hashing:, edit dst:)	false	refused	1	if pos!=GC_EVENTS_BAD and not gc_events_pending_bits(src:, s:, version:, hashing:, edit dst:): pos=GC_EVENTS_BAD
+events/pending.lsrk	81	1	k==1	false	refused	2	if k==1: r.pos=layout.queue
+events/pending.lsrk	86	1	k==0	false	refused	1	if k==0:
+events/pending.lsrk	91	1	!=	==	refused	1	if src[at+8]!=player or src[at+9]!=0: continue
+events/pending.lsrk	91	1	src[at+8]!=player or src[at+9]!=0	true	refused	1	if src[at+8]!=player or src[at+9]!=0: continue
+events/pending.lsrk	96	1	gc_events_names(src:, a: indices[j], b: p)==1	false	refused	1	if gc_events_names(src:, a: indices[j], b: p)==1:
+events/pending.lsrk	99	1	found	false	refused	1	if found: continue
+events/pending.lsrk	100	1	>=	>	refused	1	if used>=GC_PLAYER_INPUT_MAX_ACTIONS: return false
+events/pending.lsrk	111	1	r.error!=0	true	refused	0	if r.error!=0: return r.error
+events/pending.lsrk	123	1	not gc_events_event(src:, edit r:, slots:)	true	refused	1	if not gc_events_event(src:, edit r:, slots:): return 7
+events/pending.lsrk	130	1	seen[i]==1 and not gc_events_distinct(src:, layout: s, player: as_u8(i))	true	refused	1	if seen[i]==1 and not gc_events_distinct(src:, layout: s, player: as_u8(i)): return 12
+events/pending.lsrk	137	1	!=	==	refused	1	if src.read_u64_le(at)<now or (tag!=3 and tag!=7): return 13
+events/pending.lsrk	139	1	tag==7	false	refused	1	if tag==7: p+=4
+events/pending.lsrk	151	1	and	or	refused	1	if src[p]==src[q] and src.read_u32_le(p+1)==src.read_u32_le(q+1):
+events/pending.lsrk	151	1	==	!=	refused	3	if src[p]==src[q] and src.read_u32_le(p+1)==src.read_u32_le(q+1):
+events/pending.lsrk	154	1	not found	true	refused	1	if not found: return 14
+events/pending.lsrk	154	1	not found	false	refused	1	if not found: return 14
+events/pending.lsrk	157	1	==	!=	refused	1	if src[p]==src[q] and src.read_u32_le(p+1)==src.read_u32_le(q+1): duplicate=true
+events/pending.lsrk	157	1	==	!=	refused	1	if src[p]==src[q] and src.read_u32_le(p+1)==src.read_u32_le(q+1): duplicate=true
+events/pending.lsrk	175	1	not	(removed)	refused	1	if not gc_events_event(src:, edit r:, slots: true): return false
+events/pending.lsrk	175	1	not gc_events_event(src:, edit r:, slots: true)	true	refused	1	if not gc_events_event(src:, edit r:, slots: true): return false
+events/pending.lsrk	175	1	not gc_events_event(src:, edit r:, slots: true)	false	refused	3	if not gc_events_event(src:, edit r:, slots: true): return false
+events/pending.lsrk	178	1	true	false	refused	1	return true

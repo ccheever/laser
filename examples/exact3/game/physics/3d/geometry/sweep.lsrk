@@ -1,0 +1,230 @@
+// Suspend the triangle walk at each rank callback. The caller returns a
+// gap and time for each direction in this exact order, including repeats.
+record P3GeoSweep:
+	cluster: u32
+	travel: f32
+	last: GMV3
+	slop: f32
+	side: GMV3
+	has_side: bool
+	reverse: bool
+	seed: bool
+	witness: bool
+	near: f32
+	depth: f32
+
+record P3GeoScan:
+	status: u32
+	next: u32
+	i: u32
+	eps: f32
+	count: u32
+	local: P3GeoTriangle
+	n: GMV3
+
+record P3GeoBest:
+	n: GMV3
+	gap: f32
+	time: f32
+	share: f32
+	count: u32
+
+@export_abi
+fn p3_sweep_pair(a, b: P3ConvexFrame) -> u32:
+	if a.tag==4 and b.tag!=4: return 1
+	if a.tag!=4 and b.tag==4: return 2
+	return 0
+
+fn p3_scan_offer(edit axes: Slice[u32], size: u32, n, axis: GMV3, lateral, reverse: bool) -> u32:
+	let dir=gm_v3_unit(axis)
+	let dot=gm_v3_dot(a: dir, b: n)
+	if gm_v3_eq(a: dir, b: gm_v3_zero()) or (not lateral and dot<0.0): return size
+	if size>=axes.len/4: return 0xffffffff
+	var v=dir
+	if reverse: v=gm_v3_neg(dir)
+	let at=p3_convex_store(edit dst: axes, at: 4*size, v:)
+	var share: f32=0.0
+	if not lateral: share=gm_max(a: dot, b: 0.0)
+	axes[at]=f32_to_bits(share)
+	return size+1
+
+fn p3_scan_edge(t: P3GeoTriangle, j: u32) -> P3ConvexPair:
+	return P3ConvexPair(a: p3_geo_tri_corner(t:, j:), b: p3_geo_tri_corner(t:, j: (j+1)%3))
+
+fn p3_scan_axes(t: P3GeoTriangle, n: GMV3, interior: u32, other: P3Geometry, points: Slice[u32], reverse: bool, edit axes: Slice[u32]) -> u32:
+	facets fuel
+	let rounded=p3_geo_tag(other)==1
+	let seg=p3_convex_core(centre: other.centre, axis: other.y, half: other.half.y)
+	var count=p3_scan_offer(edit axes:, size: 0, n:, axis: n, lateral: false, reverse:)
+	var edges: u32=0
+	if not rounded:
+		let faces=p3_convex_face_count(g: other, s: points)
+		edges=p3_convex_edges(g: other, s: points)
+		for face in 0..<faces:
+			let outward=p3_convex_normal_at(g: other, s: points, face:)
+			count=p3_scan_offer(edit axes:, size: count, n:, axis: gm_v3_neg(outward), lateral: false, reverse:)
+	for j in 0..<3:
+		let e=p3_scan_edge(t:, j:)
+		let side=gm_cross(a: gm_v3_sub(a: e.b, b: e.a), b: n)
+		count=p3_scan_offer(edit axes:, size: count, n:, axis: side, lateral: true, reverse:)
+		if rounded:
+			let a=p3_mesh_project(p: seg.a, n:, origin: t.a)
+			let b=p3_mesh_project(p: seg.b, n:, origin: t.a)
+			let pair=p3_convex_segments(a:, b:, c: e.a, d: e.b)
+			let dir=gm_cross(a: n, b: gm_cross(a: gm_v3_sub(a: pair.a, b: pair.b), b: n))
+			count=p3_scan_offer(edit axes:, size: count, n:, axis: dir, lateral: true, reverse:)
+	for j in 0..<edges:
+		let e=p3_geo_edge(g: other, s: points, i: j)
+		let side=gm_cross(a: gm_v3_sub(a: e.b, b: e.a), b: n)
+		count=p3_scan_offer(edit axes:, size: count, n:, axis: side, lateral: true, reverse:)
+		count=p3_scan_offer(edit axes:, size: count, n:, axis: gm_v3_neg(side), lateral: true, reverse:)
+	for j in 0..<3:
+		let e=p3_scan_edge(t:, j:)
+		if rounded:
+			let pair=p3_convex_segments(a: seg.a, b: seg.b, c: e.a, d: e.b)
+			count=p3_scan_offer(edit axes:, size: count, n:, axis: gm_v3_sub(a: pair.a, b: pair.b), lateral: false, reverse:)
+			count=p3_scan_offer(edit axes:, size: count, n:, axis: pc_from_segment(p: seg.a, a: e.a, b: e.b), lateral: false, reverse:)
+			if not gm_v3_eq(a: seg.a, b: seg.b):
+				count=p3_scan_offer(edit axes:, size: count, n:, axis: pc_from_segment(p: seg.b, a: e.a, b: e.b), lateral: false, reverse:)
+		else:
+			for k in 0..<edges:
+				let edge=p3_geo_edge(g: other, s: points, i: k)
+				let cross=gm_cross(a: gm_v3_sub(a: e.b, b: e.a), b: gm_v3_sub(a: edge.b, b: edge.a))
+				count=p3_scan_offer(edit axes:, size: count, n:, axis: cross, lateral: false, reverse:)
+				count=p3_scan_offer(edit axes:, size: count, n:, axis: gm_v3_neg(cross), lateral: false, reverse:)
+	if rounded:
+		for i in 0..<2:
+			var p=seg.a
+			if i==1: p=seg.b
+			var inside=true
+			for j in 0..<3:
+				let edge=p3_scan_edge(t:, j:)
+				let inward=gm_cross(a: n, b: gm_v3_sub(a: edge.b, b: edge.a))
+				if not (gm_v3_dot(a: inward, b: gm_v3_sub(a: p, b: edge.a))>=0.0): inside=false
+			if inside:
+				let q=p3_mesh_project(p:, n:, origin: t.a)
+				count=p3_scan_offer(edit axes:, size: count, n:, axis: gm_v3_sub(a: p, b: q), lateral: false, reverse:)
+			for j in 0..<3:
+				let mask=(8<<j)|(8<<((j+2)%3))
+				if (interior&(1<<j))==0 and (interior&mask)==mask:
+					let corner=p3_geo_tri_corner(t:, j:)
+					count=p3_scan_offer(edit axes:, size: count, n:, axis: gm_v3_sub(a: p, b: corner), lateral: false, reverse:)
+	return count
+
+@export_abi
+fn p3_sweep_scan(frame: P3ConvexFrame, s: Slice[u32], shape: P3ConvexFrame, points: Slice[u32], request: P3GeoSweep, start: u32, edit axes: Slice[u32]) -> P3GeoScan:
+	facets fuel
+	let m=p3_mesh_view(s)
+	let g=p3_geometry(frame)
+	let other=p3_geometry(shape)
+	let r=p3_geo_reach(g: other, s: points, centre: other.centre).total
+	let distance=gm_v3_length(gm_v3_sub(a: other.centre, b: g.centre))
+	let eps=gm_min(a: 1.0e-6*gm_max(a: distance+2.0*r, b: 1.0), b: request.slop*0.001)
+	var reach=r+request.travel
+	if request.seed: reach=f32_from_bits(0x7f800000)
+	var side=request.side
+	if not request.has_side: side=p3_geo_interior(g: other, s: points)
+	var last=request.last
+	if request.reverse: last=gm_v3_neg(last)
+	let mid=p3_geo_local(g:, point: other.centre)
+	let d=gm_v3_splat(reach)
+	let query=P3Box(lo: gm_v3_sub(a: mid, b: d), hi: gm_v3_add(a: mid, b: d))
+	var at=s[m.clusters.start+request.cluster]
+	let end=s[m.nodes.start+8*at+6]
+	if start>at: at=start
+	let zero=gm_v3_zero()
+	var result=P3GeoScan(status: 0, next: end, i: 0xffffffff, eps:, count: 0, local: P3GeoTriangle(a: zero, b: zero, c: zero), n: zero)
+	while at<end:
+		let node=m.nodes.start+8*at
+		let area=P3Box(lo: p3_mesh_vec(s:, at: node), hi: p3_mesh_vec(s:, at: node+3))
+		if not p3_mesh_overlaps(a: query, b: area):
+			at=s[node+6]
+			continue
+		at=at+1
+		let i=s[node+7]
+		if i==0xffffffff: continue
+		let t=p3_geo_triangle(g:, s:, m:, i:)
+		let n=p3_convex_vector(g:, v: p3_mesh_vec(s:, at: m.normals.start+3*i))
+		let height=p3_round_distance(p: side, origin: t.a, n:)
+		if height<0.0 and -p3_lowest(g: other, s: points, n: gm_v3_neg(n))<gm_v3_dot(a: t.a, b: n) and gm_v3_dot(a: last, b: n)<=0.0: continue
+		let count=p3_scan_axes(t:, n:, interior: s[m.interior.start+i], other:, points:, reverse: request.reverse, edit axes:)
+		if count==0xffffffff:
+			result.status=8
+			return result
+		result.n=n
+		result.next=at
+		result.i=i
+		result.count=count
+		result.local=P3GeoTriangle(a: p3_mesh_corner(s:, m:, tri: i, j: 0), b: p3_mesh_corner(s:, m:, tri: i, j: 1), c: p3_mesh_corner(s:, m:, tri: i, j: 2))
+		break
+	return result
+
+fn p3_scan_clip(t: P3GeoTriangle, n: GMV3, shape: P3Geometry, points: Slice[u32], faces: u32, request: P3GeoSweep, edit poly: Slice[u32], edit buffer: Slice[u32]) -> u32:
+	facets fuel
+	if poly.len<9: return 0xffffffff
+	for i in 0..<3:
+		let end=p3_convex_store(edit dst: poly, at: 3*i, v: p3_geo_tri_corner(t:, j: i))
+	var size: u32=3
+	for face in 0..<faces:
+		let outward=p3_convex_normal_at(g: shape, s: points, face:)
+		let tilt=gm_max(a: -gm_v3_dot(a: outward, b: n), b: 0.0)
+		let tolerance=request.near*2.0+request.depth*tilt
+		let p=p3_clip_corner(g: shape, s: points, face:, j: 0)
+		let limit=p3_convex_along(a: p, d: outward, t: tolerance)
+		size=p3_clip_plane(src: poly.take(3*size), origin: limit, inward: gm_v3_neg(outward), edit dst: buffer)
+		if size>poly.len/3: return 0xffffffff
+		for k in 0..<3*size: poly[k]=buffer[k]
+	return size
+
+fn p3_scan_hits(frame: P3ConvexFrame, s: Slice[u32], shape: P3ConvexFrame, points: Slice[u32], scan: P3GeoScan, request: P3GeoSweep, best: P3GeoBest, edit poly: Slice[u32], edit buffer: Slice[u32], edit hits: Slice[u32]) -> u32:
+	facets fuel
+	if not request.witness or not (gm_abs(best.gap)<=request.near): return 0
+	let faces=p3_geo_faces(frame: shape, s: points)
+	let dot=gm_v3_dot(a: best.n, b: scan.n)
+	if faces==0 or not (dot>= -1.0e-6): return 0
+	let along=dot>=1.0-1.0e-4
+	let m=p3_mesh_view(s)
+	let g=p3_geometry(frame)
+	let other=p3_geometry(shape)
+	let i=scan.i
+	let t=p3_geo_triangle(g:, s:, m:, i:)
+	let size=p3_scan_clip(t:, n: best.n, shape: other, points:, faces:, request:, edit poly:, edit buffer:)
+	if size==0xffffffff: return size
+	let normal=p3_mesh_vec(s:, at: m.normals.start+3*i)
+	let dir=p3_convex_inverse(g:, v: best.n)
+	var count: u32=0
+	for j in 0..<size:
+		let p=p3_convex_vec(s: poly, at: j*3)
+		let local=p3_geo_local(g:, point: p)
+		let cell=p3_mesh_region(s:, m:, tri: i, n: normal, p: local)
+		let feature=cell.feature
+		if feature<6 and (s[m.interior.start+i]&(1<<feature))!=0: continue
+		if feature==6 and not along: continue
+		if not p3_mesh_admits(s:, m:, tri: i, feature:, q: local, n: dir): continue
+		if count>=hits.len/8: return 0xffffffff
+		let id=p3_mesh_canonical(s:, m:, cluster: request.cluster, feature: i*7+feature)
+		let support=p3_convex_support(g: other, s: points, n: gm_v3_neg(best.n))
+		var hit=P3Witness(a: p, b: p3_convex_along(a: p, d: best.n, t: best.gap), i: id, j: support)
+		if request.reverse: hit=p3_convex_flip_hit(hit)
+		count=p3_convex_write(edit dst: hits, i: count, w: hit)
+	return count
+
+@export_abi
+fn p3_sweep_pick(frame: P3ConvexFrame, s: Slice[u32], shape: P3ConvexFrame, points: Slice[u32], scan: P3GeoScan, request: P3GeoSweep, axes: Slice[u32], ranks: Slice[f32], edit poly: Slice[u32], edit buffer: Slice[u32], edit hits: Slice[u32]) -> P3GeoBest:
+	facets fuel
+	let low=f32_from_bits(0xff800000)
+	var best=P3GeoBest(n: scan.n, gap: low, time: low, share: 1.0, count: 0)
+	let count=scan.count
+	for i in 0..<count:
+		let gap=ranks[i*2]
+		let time=ranks[i*2+1]
+		if time>best.time or (time==best.time and gap>best.gap):
+			let dir=p3_convex_vec(s: axes, at: i*4)
+			best.n=dir
+			if request.reverse: best.n=gm_v3_neg(dir)
+			best.gap=gap
+			best.time=time
+			best.share=f32_from_bits(axes[i*4+3])
+	best.count=p3_scan_hits(frame:, s:, shape:, points:, scan:, request:, best:, edit poly:, edit buffer:, edit hits:)
+	if request.reverse: best.n=gm_v3_neg(best.n)
+	return best

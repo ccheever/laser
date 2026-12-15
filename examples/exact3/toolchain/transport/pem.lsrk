@@ -1,0 +1,161 @@
+// One input is bounded by the CA bundle reader. Never retain decoded
+// material from other section kinds, even when the parser checks them.
+fn xtc_pem_mask(x, lo, hi: u32) -> u32:
+	return (((x-%lo)>>31)|((hi-%x)>>31))-%1
+
+fn xtc_pem_symbol(b: u8) -> u32:
+	let x=as_u32(b)
+	let a=xtc_pem_mask(x:,lo: 65,hi: 90)
+	let z=xtc_pem_mask(x:,lo: 97,hi: 122)
+	let d=xtc_pem_mask(x:,lo: 48,hi: 57)
+	let plus=xtc_pem_mask(x:,lo: 43,hi: 43)
+	let slash=xtc_pem_mask(x:,lo: 47,hi: 47)
+	let blank=xtc_pem_mask(x:,lo: 9,hi: 13)|xtc_pem_mask(x:,lo: 32,hi: 32)
+	let pad=xtc_pem_mask(x:,lo: 61,hi: 61)
+	let bad=(a|z|d|plus|slash|blank|pad)^0xffffffff
+	return (a&(x-%65))|(z&(x-%71))|(d&(x+4))|(plus&62)|(slash&63)|(blank&64)|(pad&65)|(bad&66)
+
+fn xtc_pem_chunk(bits: u64, n, p: u32, keep: bool, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if not keep: return 0
+	for i in 0..<n:
+		dst[p+i]=as_u8((bits>>(as_u32(40)-8*i))&255)
+	return p+n
+
+// Error precedence depends on the decoder's eight-symbol batches.
+// An illegal ninth symbol is diagnosed before a padded previous batch.
+fn xtc_pem_decode(s: Slice[u8], keep: bool, edit dst: Slice[u8], edit info: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	var bits: u64=0
+	var pads: u32=0
+	var used: u32=0
+	var p: u32=0
+	for i in 0..<s.len:
+		let c=xtc_pem_symbol(s[i])
+		if c==64: continue
+		if c==66:
+			info[1]=as_u64(s[i])
+			return 3
+		if used==8:
+			if pads!=0: return 4
+			p=xtc_pem_chunk(bits:,n: 6,p:,keep:,edit dst:)
+			used=0
+			bits=0
+		if c==65: pads=pads|(as_u32(1)<<used)
+		else: bits=bits|(as_u64(c)<<(as_u32(42)-6*used))
+		used+=1
+	if used>4:
+		if (pads&15)!=0: return 4
+		p=xtc_pem_chunk(bits:,n: 3,p:,keep:,edit dst:)
+		bits=bits<<24
+		pads=pads>>4
+		used-=4
+	var n: u32=0
+	if used==4 and pads==0: n=3
+	else if (used==4 and pads==8) or (used==3 and pads==0): n=2
+	else if (used==4 and pads==12) or (used==2 and pads==0): n=1
+	else if used!=0: return 5
+	info[1]=as_u64(xtc_pem_chunk(bits:,n:,p:,keep:,edit dst:))
+	return 0
+
+fn xtc_pem_kind(label: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if label.len==11 and label.eq_at(0,b"CERTIFICATE"): return 1
+	if label.len==10 and label.eq_at(0,b"PUBLIC KEY"): return 2
+	if label.len==15 and label.eq_at(0,b"RSA PRIVATE KEY"): return 2
+	if label.len==11 and label.eq_at(0,b"PRIVATE KEY"): return 2
+	if label.len==14 and label.eq_at(0,b"EC PRIVATE KEY"): return 2
+	if label.len==8 and label.eq_at(0,b"X509 CRL"): return 2
+	if label.len==19 and label.eq_at(0,b"CERTIFICATE REQUEST"): return 2
+	if label.len==9 and label.eq_at(0,b"ECHCONFIG"): return 2
+	return 0
+
+fn xtc_pem_label(line: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var n: u32=0
+	var pos=line.len
+	for k in 0..<line.len:
+		let i=line.len-1-k
+		if line[i]==32: continue
+		if line[i]!=45: break
+		n+=1
+		pos=i
+	if n!=5 or pos<11: return 0
+	return pos
+
+fn xtc_pem_span(edit info: Slice[u64], start, n, tag: u32) -> u32:
+	info[1]=as_u64(start)
+	info[2]=as_u64(n)
+	return tag
+
+// Three header words and an offset/length pair per certificate. A
+// complete section needs at least 53 bytes even with no body.
+@export_abi
+pub fn xtc_pem_certificates(s: Slice[u8], edit scratch: Slice[u8], edit dst: Slice[u8], edit info: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if s.len>4194304 or scratch.len<s.len or dst.len<s.len or info.len<3+2*(s.len/53): return 255
+	info[0]=0
+	var off: u32=0
+	var label: u32=0
+	var size: u32=0
+	var fill: u32=0
+	var written: u32=0
+	while off<s.len:
+		let start=off
+		while off<s.len and s[off]!=10 and s[off]!=13:
+			off+=1
+		let line=s.tail(start).take(off-start)
+		if off<s.len: off+=1
+		if line.len>=11 and line.eq_at(0,b"-----BEGIN "):
+			let pos=xtc_pem_label(line)
+			if pos==0: return xtc_pem_span(edit info:,start:,n: line.len,tag: 2)
+			label=start+11
+			size=pos-11
+			continue
+		if label==0: continue
+		let ty=s.tail(label).take(size)
+		if line.len>=14+size and line.eq_at(0,b"-----END ") and line.eq_at(9,ty) and line.eq_at(9+size,b"-----"):
+			let kind=xtc_pem_kind(ty)
+			if kind!=0:
+				let status=xtc_pem_decode(s: scratch.take(fill),keep: kind==1,edit dst: dst.tail_mut(written),edit info:)
+				if status!=0: return status
+				if kind==1:
+					let at=3+2*as_u32(info[0])
+					info[at]=as_u64(written)
+					info[at+1]=info[1]
+					info[0]+=1
+					written+=as_u32(info[1])
+			label=0
+			fill=0
+		else:
+			for i in 0..<line.len:
+				scratch[fill+i]=line[i]
+			fill+=line.len
+	if label!=0: return xtc_pem_span(edit info:,start: label,n: size,tag: 1)
+	if info[0]==0: return 7
+	return 0
+
+@export_abi
+pub fn xtc_pem_error(tag: u32, s: Slice[u8], info: Slice[u64], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if info.len<3: return 0
+	if tag==7: return xtc_wire_add(edit dst:,p: 0,s: b"it holds no PEM certificate")
+	var p=xtc_wire_add(edit dst:,p: 0,s: b"it holds an invalid PEM certificate (")
+	if tag==1 or tag==2:
+		if info[1]>as_u64(s.len) or info[2]>as_u64(s.len)-info[1]: return 0
+		if tag==1: p=xtc_wire_add(edit dst:,p:,s: b"missing section end marker: [")
+		else: p=xtc_wire_add(edit dst:,p:,s: b"illegal section start: [")
+		for i in 0..<as_u32(info[2]):
+			if i!=0: p=xtc_wire_add(edit dst:,p:,s: b", ")
+			p=xtc_wire_nat(edit dst:,p:,value: as_u64(s[as_u32(info[1])+i]))
+		p=xtc_wire_add(edit dst:,p:,s: b"]")
+	else:
+		p=xtc_wire_add(edit dst:,p:,s: b"base64 decode error: ")
+		if tag==3:
+			p=xtc_wire_add(edit dst:,p:,s: b"InvalidCharacter(")
+			p=xtc_wire_nat(edit dst:,p:,value: info[1])
+			p=xtc_wire_add(edit dst:,p:,s: b")")
+		else if tag==4: p=xtc_wire_add(edit dst:,p:,s: b"PrematurePadding")
+		else if tag==5: p=xtc_wire_add(edit dst:,p:,s: b"InvalidTrailingPadding")
+		else: return 0
+	return xtc_wire_add(edit dst:,p:,s: b")")

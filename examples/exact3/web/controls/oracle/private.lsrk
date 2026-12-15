@@ -1,0 +1,172 @@
+// Ordinary failures leave the draft unpublished. Retry must reinitialize
+// all scratch, including a previous classification and a short write.
+pub fn test_web_controls_retry() -> bool:
+	var d: FixedArray[u8,64]=fixed_new()
+	if web_control_reader_input(reader: 2, edit d: d.as_mut_slice().take_mut(1))!=-1: return false
+	if web_control_reader_input(reader: 2, edit d: d.as_mut_slice())!=40: return false
+	if not d.as_slice().eq_at(0,b"row.events?row.events[0].press:row.press"): return false
+	if web_control_reader_input(reader: 5, edit d: d.as_mut_slice())!=-3: return false
+	if web_control_reader_input(reader: 1099511627776, edit d: d.as_mut_slice())!=-3: return false
+	if web_control_reader_join(a: 5, b: 0)!=255: return false
+	if web_control_reader_join(a: 0, b: 5)!=255: return false
+	if web_control_reader_join(a: 1099511627776, b: 0)!=255: return false
+	if web_control_reader_join(a: 0, b: 1099511627776)!=255: return false
+	return true
+
+pub fn test_web_controls_invalid_text() -> bool:
+	var d: FixedArray[u8,32]=fixed_new()
+	if web_control_repair(bits: 0, only: 0, pending: b"\xff", edit d: d.as_mut_slice())!=-2: return false
+	if web_control_mark(absent: b"\xc0", field: 0, edit d: d.as_mut_slice())!=-2: return false
+	if web_control_mark(absent: b"a", field: 3, edit d: d.as_mut_slice())!=-3: return false
+	if web_control_location(file: b"\x80", line: 1, edit d: d.as_mut_slice())!=-2: return false
+	if web_control_kind(node: 3, name: b"")!=-3: return false
+	if web_control_kind(node: 1, name: b"\xff")!=-2: return false
+	if web_control_editable(status: 3, lowered: b"")!=-3: return false
+	if web_control_editable(status: 1, lowered: b"\xff")!=-2: return false
+	if web_control_decision(rule: 34, field: 0, edit d: d.as_mut_slice())!=-3: return false
+	if web_control_decision(rule: 0, field: 3, edit d: d.as_mut_slice())!=-3: return false
+	if web_control_diagnostic(field: 3, edit d: d.as_mut_slice())!=-3: return false
+	if web_control_fragment(bits: 0, op: 7, arg: 0, edit d: d.as_mut_slice())!=-3: return false
+	if web_control_text_rows(bits: 0, reader: 1, part: 7, edit d: d.as_mut_slice())!=-3: return false
+	return web_control_ordinary_rows(bits: 0, part: 8, edit d: d.as_mut_slice())==-3
+
+pub fn test_web_controls_ancestry() -> bool:
+	var parents: FixedArray[u32,3]=fixed_new()
+	parents[2]=2
+	parents[1]=1
+	if not web_control_unconditional(parents: parents.as_slice(), armed: b"\x00\x00\x00", site: 2, window: 0): return false
+	if web_control_unconditional(parents: parents.as_slice(), armed: b"\x01\x00\x00", site: 2, window: 0): return false
+	if web_control_unconditional(parents: parents.as_slice(), armed: b"\x00\x00\x00", site: 3, window: 0): return false
+	if web_control_unconditional(parents: parents.as_slice(), armed: b"\x00\x00", site: 0, window: 0): return false
+	if web_control_unconditional(parents: parents.as_slice(), armed: b"\x00\x00\x00", site: 0, window: 1): return false
+	parents[0]=3
+	return not web_control_unconditional(parents: parents.as_slice(), armed: b"\x00\x00\x00", site: 2, window: 0)
+
+pub fn test_web_controls_handles() -> bool:
+	if web_control_hand(document: 5, wrapper: 0)!=5: return false
+	if web_control_hand(document: 5, wrapper: 1)!=0: return false
+	if web_control_maps(source: 1, decision: 2, interactive: 1, fields: 5, frozen: 7)!=7: return false
+	if not web_control_writer(0) or web_control_writer(1): return false
+	if web_control_outside(WebDecision(classification: 1, awaited: 0, clause: 1)): return false
+	if not web_control_outside(WebDecision(classification: 1, awaited: 3, clause: 0)): return false
+	let report=web_control_report(doc: 2, decision: 7, location: 3, controls: 6, sources: 5, combined: 9)
+	if report.early_input!=7 or report.early_input_source!=3 or report.controls!=6 or report.control_sources!=5 or report.combined!=9: return false
+	let source=web_control_source(site: 0, tag: 3, test_id: 4, source: 8, parts: 2)
+	return source.site==0 and source.tag==3 and source.test_id==4 and source.source==8 and source.parts==2
+
+pub fn test_web_controls_short_plan() -> bool:
+	var data: FixedArray[u32,16]=fixed_new()
+	var scratch: FixedArray[u32,16]=fixed_new()
+	var result: FixedArray[u32,6]=fixed_new()
+	if web_control_admit(x: data.as_slice().take(7), edit m: scratch.as_mut_slice(), edit result: result.as_mut_slice())!=-3: return false
+	if web_control_admit(x: data.as_slice().take(9), edit m: scratch.as_mut_slice(), edit result: result.as_mut_slice())!=-3: return false
+	if web_control_admit(x: data.as_slice(), edit m: scratch.as_mut_slice(), edit result: result.as_mut_slice())!=-3: return false
+	data[0]=2
+	if web_control_admit(x: data.as_slice(), edit m: scratch.as_mut_slice(), edit result: result.as_mut_slice())!=-3: return false
+	data[0]=1
+	if web_control_admit(x: data.as_slice(), edit m: scratch.as_mut_slice().take_mut(15), edit result: result.as_mut_slice())!=-1: return false
+	if web_control_admit(x: data.as_slice(), edit m: scratch.as_mut_slice(), edit result: result.as_mut_slice().take_mut(5))!=-1: return false
+	data[8]=9
+	if web_control_admit(x: data.as_slice(), edit m: scratch.as_mut_slice(), edit result: result.as_mut_slice())!=-3: return false
+	data[8]=1
+	data[9]=1
+	data[6]=1
+	if web_control_admit(x: data.as_slice(), edit m: scratch.as_mut_slice(), edit result: result.as_mut_slice())!=6: return false
+	if result[0]!=16 or result[1]!=0 or result[2]!=1 or result[3]!=1: return false
+	data[6]=0
+	data[9]=9
+	if web_control_admit(x: data.as_slice(), edit m: scratch.as_mut_slice(), edit result: result.as_mut_slice())!=6: return false
+	return result[2]==0 and result[3]==0
+
+pub fn test_web_controls_short_report() -> bool:
+	var data: FixedArray[u32,1]=fixed_new()
+	var fields: FixedArray[u32,1]=fixed_new()
+	if web_control_needs(doc: 8, rows: data.as_slice(), edit parts: fields.as_mut_slice())!=-3: return false
+	if web_control_needs(doc: 7, rows: data.as_slice(), edit parts: fields.as_mut_slice().take_mut(0))!=-1: return false
+	data[0]=2048
+	if web_control_needs(doc: 7, rows: data.as_slice(), edit parts: fields.as_mut_slice())!=-3: return false
+	data[0]=9
+	if web_control_needs(doc: 7, rows: data.as_slice(), edit parts: fields.as_mut_slice())!=-3: return false
+	data[0]=8
+	return web_control_needs(doc: 7, rows: data.as_slice(), edit parts: fields.as_mut_slice())==512 and fields[0]==0
+
+pub fn test_web_controls_property_boundaries() -> bool:
+	if web_controls_property(s: b"value0", name: b"value"): return false
+	if web_controls_property(s: b"value9", name: b"value"): return false
+	if web_controls_property(s: b"valueA", name: b"value"): return false
+	if web_controls_property(s: b"valueZ", name: b"value"): return false
+	if web_controls_property(s: b"value_", name: b"value"): return false
+	if web_controls_property(s: b"valuea", name: b"value"): return false
+	if web_controls_property(s: b"valuez", name: b"value"): return false
+	var d: FixedArray[u8,18]=fixed_new()
+	var p: i64=0
+	let _=web_controls_put(edit d: d.as_mut_slice(), edit p:, s: b"n.value")
+	let h=web_controls_state(2199023255552)
+	if web_controls_owned(h:, edit d: d.as_mut_slice().take_mut(17), p:)!=-1: return false
+	if web_controls_owned(h:, edit d: d.as_mut_slice(), p:)!=18: return false
+	return d.as_slice().eq_at(0,b"n./*control*/value")
+
+pub fn test_web_controls_selected() -> bool:
+	var rows: FixedArray[u32,6]=fixed_new()
+	var d: FixedArray[u8,10]=fixed_new()
+	rows[0]=1
+	rows[1]=1
+	rows[3]=1
+	rows[4]=1
+	rows[5]=1
+	if web_control_tested(tests: rows.as_slice(), text: b"abc", joiner: b"||", suffix: b"ok", edit d: d.as_mut_slice())!=10: return false
+	if not d.as_slice().eq_at(0,b"if(a||c)ok"): return false
+	rows[0]=2
+	if web_control_tested(tests: rows.as_slice(), text: b"abc", joiner: b"", suffix: b"", edit d: d.as_mut_slice())!=-3: return false
+	rows[0]=0
+	rows[4]=0
+	if web_control_tested(tests: rows.as_slice(), text: b"abc", joiner: b"", suffix: b"", edit d: d.as_mut_slice())!=0: return false
+	if web_control_tested(tests: rows.as_slice(), text: b"ab", joiner: b"", suffix: b"", edit d: d.as_mut_slice())!=-3: return false
+	if web_control_tested(tests: rows.as_slice(), text: b"abcd", joiner: b"", suffix: b"", edit d: d.as_mut_slice())!=-3: return false
+	if web_control_tested(tests: rows.as_slice(), text: b"\xc2\xa9a", joiner: b"", suffix: b"", edit d: d.as_mut_slice())!=-2: return false
+	return web_control_tested(tests: rows.as_slice(), text: b"abc", joiner: b"\x80", suffix: b"", edit d: d.as_mut_slice())==-2
+
+pub fn test_web_controls_last_node_is_not_slot() -> bool:
+	var x: FixedArray[u32,24]=fixed_new()
+	x[0]=1
+	x[16]=2
+	x[17]=1
+	x[19]=1
+	return not web_controls_valid(t: WebControlsPlan(nodes: 1, regions: 1, slots: 1, actions: 1, count: 3), x: x.as_slice())
+
+pub fn test_web_controls_presence() -> bool:
+	if web_control_kind(node: 2, name: b"button")!=0: return false
+	if web_control_kind(node: 2, name: b"button ")!=8: return false
+	if web_control_editable(status: 1, lowered: b"false")!=0: return false
+	if web_control_editable(status: 1, lowered: b"false ")!=1: return false
+	if web_control_readonly(mask: 31) or not web_control_readonly(mask: 32): return false
+	let report=web_control_report(doc: 1, decision: 7, location: 0, controls: 0, sources: 0, combined: 0)
+	if report.early_input!=0: return false
+	var d: FixedArray[u8,10]=fixed_new()
+	if web_control_mark(absent: b"a", field: 1, edit d: d.as_mut_slice())!=9: return false
+	if not d.as_slice().eq_at(0,b"absent: a"): return false
+	if web_control_mark(absent: b"a", field: 2, edit d: d.as_mut_slice())!=0: return false
+	return web_control_mark(absent: b"a", field: 0, edit d: d.as_mut_slice())==2
+
+pub fn test_web_controls_invalid_report() -> bool:
+	var row: FixedArray[u32,16]=fixed_new()
+	var d: FixedArray[u8,128]=fixed_new()
+	if web_control_json(rows: row.as_slice().take(5), text: b"", edit d: d.as_mut_slice())!=-3: return false
+	if web_control_json(rows: row.as_slice().take(7), text: b"", edit d: d.as_mut_slice())!=-3: return false
+	row[0]=35
+	if web_control_json(rows: row.as_slice().take(6), text: b"", edit d: d.as_mut_slice())!=-3: return false
+	row[0]=0
+	row[1]=2
+	if web_control_json(rows: row.as_slice().take(6), text: b"\xc3", edit d: d.as_mut_slice())!=-2: return false
+	if web_control_json(rows: row.as_slice().take(6), text: b"", edit d: d.as_mut_slice())!=-3: return false
+	row[1]=0
+	if web_control_json(rows: row.as_slice().take(6), text: b"x", edit d: d.as_mut_slice())!=-3: return false
+	if web_control_json(rows: row.as_slice().take(11), text: b"", edit d: d.as_mut_slice())!=-3: return false
+	row[7]=512
+	if web_control_json(rows: row.as_slice().take(11), text: b"", edit d: d.as_mut_slice())!=-3: return false
+	row[7]=1
+	row[12]=1
+	if web_control_json(rows: row.as_slice(), text: b"", edit d: d.as_mut_slice())!=-3: return false
+	row[11]=1
+	row[13]=2
+	return web_control_json(rows: row.as_slice(), text: b"\xff", edit d: d.as_mut_slice())==-2

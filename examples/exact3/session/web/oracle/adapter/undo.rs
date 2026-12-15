@@ -30,6 +30,32 @@ fn apply(splice: &SourceSplice, before: &str) -> Result<(String, [u32; 2]), Stri
     Ok((String::from_utf8(bytes).unwrap(), range))
 }
 
+fn overlays(
+    items: Vec<(PathBuf, String)>,
+    target: Option<&Path>,
+    after: &str,
+) -> Vec<(PathBuf, String)> {
+    let matches: Vec<u8> = items
+        .iter()
+        .map(|(p, _)| u8::from(Some(p.as_path()) == target))
+        .collect();
+    let mut rows = vec![0; items.len() * 2];
+    let n = k::sw_overlays(target.is_none(), &matches, &mut rows).unwrap();
+    assert_ne!(n, -1, "the publication holds the edited source");
+    assert!(n >= 0);
+    rows[..n as usize * 2]
+        .chunks_exact(2)
+        .map(|r| {
+            let path = items[r[0] as usize - 1].0.clone();
+            let text = match r[1] {
+                0 => after.to_owned(),
+                id => items[id as usize - 1].1.clone(),
+            };
+            (path, text)
+        })
+        .collect()
+}
+
 impl Web {
     pub(super) fn prepare_replacement(
         &self,
@@ -86,12 +112,11 @@ impl Web {
         record: &Record,
         splice: &SourceSplice,
     ) -> Result<(Prepared, String, Option<BuildInput>, Value), String> {
-        let name = match record {
-            Record::SetToken {
-                name, range: None, ..
-            } => Some(name),
-            _ => None,
+        let (name, ranged) = match record {
+            Record::SetToken { name, range, .. } => (Some(name), range.is_some()),
+            _ => (None, false),
         };
+        let plain = k::sw_restorable(name.is_some(), ranged).unwrap();
         let mut selected = None;
         let mut after = String::new();
         let mut file = String::new();
@@ -102,7 +127,7 @@ impl Web {
         let mut op = 0;
         let mut ok = true;
         loop {
-            op = k::sw_design(op, self.replaying, name.is_some(), ok).unwrap();
+            op = k::sw_design(op, self.replaying, plain, ok).unwrap();
             ok = match op {
                 1 => {
                     selected = self.design.selected_design();
@@ -170,7 +195,9 @@ impl Web {
                         self.design.source().to_owned(),
                         Some(selected.unwrap().0.to_owned()),
                         after.clone(),
-                        self.design.source_overlays().into_iter().skip(1).collect(),
+                        overlays(self.design.source_overlays(), None, &after)
+                            .into_iter()
+                            .collect(),
                     );
                     let (prepared, key, table) =
                         self.prepare_replacement(candidate, file, &after)?;
@@ -223,14 +250,11 @@ impl Web {
                     }
                 },
                 5 => {
-                    let mut items = self.design.source_overlays();
-                    items
-                        .iter_mut()
-                        .find(|(p, _)| p == &path)
-                        .unwrap()
-                        .1
-                        .clone_from(&applied.as_ref().unwrap().0);
-                    overlays = Some(items);
+                    overlays = Some(self::overlays(
+                        self.design.source_overlays(),
+                        Some(&path),
+                        &applied.as_ref().unwrap().0,
+                    ));
                     true
                 }
                 6 => {

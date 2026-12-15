@@ -2,7 +2,7 @@
 
 The initial 53 names agreed under all three arms. The short scanner
 validates the borrowed bytes using base 006. Rust already has a str. The
-seven alternating pairs in bench.json timed 1,060,000 calls each with
+original seven alternating pairs timed 1,060,000 calls each with
 an offset and length assertion per call. The first run took roughly 9 ms
 in optimized Rust and 23 ms in K. Peak process RSS was 1,900,544 bytes
 for each. The measurement includes the generated call boundary and
@@ -15,3 +15,120 @@ spans by role for a direct comparison with the four Rust fields. The first
 222 v0 cases and 53 root scans passed all three arms and Wasm. The tests
 include all ASCII letters as tags and disambiguator digits, malformed
 lengths, generic types, function signatures, constants and vendor suffixes.
+
+Map and live readers deliberately differ at CRLF, headers and malformed
+rows. The first normalizes lossy UTF-8 into local storage. The second
+publishes offsets into the original bytes. Only diagnostics use a lossy
+copy and a generated Debug escape table. The first ledger replay
+passed 442 cases per arm including Wasm. The Rust harness ran the
+19 original tests and two additional tests, with gate outputs reserved
+for the next slice.
+
+The forbidden reader keeps rule order for constant publication and
+sentinels while sorting charged names by group and key. A Y path can
+name a callable before its defining crate. Recording roles before
+charging prevents double counting. All 500 replays, including the
+19 tests' captured calls and all four projections of a Forbidden
+value, passed on the three native arms and Wasm.
+
+The filesystem simulation follows the replay convention of the filesystem
+port. The Rust reference uses std::fs directly. Its iterator, metadata and
+read calls remain primitives in the shim. K consumes completions and emits
+one pending request at a time. It closes all outstanding directories after
+a failed nested stat. Replaying the history repeats K parsing and may be
+expensive on large bundles. The 552 replays passed in all four executions.
+The first optimized generated comparison agreed for a million inputs per
+operation. The original crate and its overlay need separate Cargo output
+directories: alternating them in parallel lost an exact_svg_parse rlib.
+
+Safety checks and reachability
+
+The first v0 mutant removed the back-reference guard. It exhausted
+memory on a cycle before the sanitizer run could report a useful
+mismatch. I stopped that child by PID and moved the mutation runner to
+Wasm with a 256-page memory limit and a four-second execution timeout.
+A forward reference to a valid later root now kills this fault by value.
+The 63, 64 and 65 edge cases separate the depth boundary. A refused
+arena push now has its own v0 status, distinct from malformed grammar.
+
+The allocation and wire probes exercise a one-byte output arena,
+a bounded parser stack, insufficient object storage, malformed lengths,
+invalid UTF-8, a truncated completion and changed identity fields.
+For every nonempty vector result the test first lends one byte too few,
+checks the exact negative length and the original contents, then retries.
+The two equivalent faults are listed in mutation-survivors.tsv. The sweep
+samples sites and does not constitute exhaustive mutation coverage.
+
+An attempted raw byte filename failed on APFS with os error 92,
+"Illegal byte sequence". The probe compares the rejected read with Rust
+on that volume and uses a valid accented resource. Volumes supporting
+the name exercise actual non-UTF-8 resource display. Input maps cover
+invalid UTF-8 on either host. The Debug escape table comes from the
+pinned toolchain and is regenerated and compared at every scalar.
+
+## Results and limits
+
+The final source includes the complete grammar, group classification,
+live spans, sorted charge and ledger rows, diagnostics, host continuations
+and rendering. The original sources remain the oracle. The two direct
+base dependencies are text and radix from snapshot 006. Local helpers
+replace Rust line splitting, lossy decoding over base_scalar, integer
+radix accumulation, ordered insertion, Debug formatting, Unix path
+comparison and the continuation stack. There is no missing Exact3
+library dependency. The Product caller supplies its bundle path.
+
+With the extra negative prefix case the seven pairs in bench.json cover
+1,080,000 calls each. Median time was 12.098 ms for Rust and 38.196 ms
+for K. The median paired ratio was 3.177. Median peak process RSS was
+1,900,544 bytes for each.
+This short, shared-machine benchmark is noisy and measures the scanner
+only. It gives no basis for a replacement or an integrated speed claim.
+
+Two lessons from the trial concern ownership. The private parse stack
+makes the depth limit specific to references while allowing ordinary
+nesting to consume dynamic memory. Recording all roots separately from
+the charge also permits exact differential checks of the ignored
+instantiating crate. Scratch assembly of the full group graph first
+failed with "mixed indentation" at line 3029 in base_rotr32. Normalizing
+leading pairs of spaces in the joined string let all 104 sources build
+without changing any vendored dependency.
+
+The wider library's proxy test failed because the Swift source count is
+23,066 against 23,000. This happened with and without the adapter. A
+different test explicitly attempts termination of PID 1 and is excluded
+from both runs under the lane's process rule. The unmodified tests for the
+assigned files ran in full. The dependent's success establishes that it
+still builds and passes with the replacement installed. Its tests do not
+establish call coverage for all ledger entries. The bypass probes check
+that separately. No crate-wide rung 3 or independent review is claimed.
+
+
+## Compiler update 4 audit
+
+The three dynamic needle comparisons now use base_compare on bounded
+slices. The two remaining eq_at calls have literal needles. Prefix,
+suffix and equality tests use windows with a different last byte, short
+inputs and empty slices. The first test spelling called tail directly
+on a literal and got LSR0107. Binding the bytes before taking the view
+worked. Replay now checks each output byte without the production
+comparison helper. Production Lean approvals rose from 583 to 586 and
+residual sites fell from 342 to 338. The combined scan found no duplicate
+declarations. No floats, signed 64-bit slices or large local arrays are
+needed. The largest production fixed array is 20 bytes.
+
+The first new names sweep let the removal of the v0 prefix guard through.
+Rust returned no root for __XC3std and the committed case now rejects
+that mutation. The next sweep accepted an ignored byte push failure.
+The new one-byte arena probe checks the exact fill and the next write,
+including a failed write in the middle of a single append. Both faults
+also run as directed mutations. The Unicode range table offers no
+automatic mutation sites. A directed change to the start of the range
+containing U+0301 now checks the table against the Rust diagnostic.
+
+The generator records a separate counter for every comparison. In addition
+to the 14 earlier operations, it drives both file APIs over real fixtures
+and checks the original crate's results and errors. Generated output
+storage is sized to the reference answer. The file cases use a second
+seed, preserving the original map and symbol sequence. A clean archive
+with only the shared types supplied beside the group passed the native
+replay with RUST_TREE pointing to an absent directory.

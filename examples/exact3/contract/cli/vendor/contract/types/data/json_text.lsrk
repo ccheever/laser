@@ -1,0 +1,67 @@
+// Rust uses u16::from_str_radix on a four-byte substring. Its optional
+// leading plus and UTF-8 boundary check differ from strict JSON.
+fn ct_data_hex_error(s,path: Slice[u8],at: u32,edit dst: Slice[u8]) -> u64:
+	if s.len-at<4 or (s.len-at>4 and (s[at+4]&192)==128):
+		return ct_data_invalid(s:,path:,msg: b"incomplete `\\uXXXX` escape in JSON string",at:,edit dst:)
+	return ct_ag_msg(code: 1,fmt: b"`$a`: invalid `\\uXXXX` hex escape `$b`",a: path,b: s.tail(at).take(4),c: b"",d: b"",edit dst:)
+
+// The cursor pair always points just past the last completed unit.
+// A zero result means a successful unit or string.
+fn ct_data_unicode(s,path: Slice[u8],at,pos: u32,edit cursor: Slice[u32],edit dst: Slice[u8]) -> u64:
+	let high=base_hex4(s:,at:)
+	if high>65535: return ct_data_hex_error(s:,path:,at:,edit dst:)
+	var end=at+4
+	var scalar=high
+	if high>=56320 and high<=57343:
+		return ct_data_invalid(s:,path:,msg: b"unpaired UTF-16 low surrogate in JSON string",at: end,edit dst:)
+	if high>=55296 and high<56320:
+		if s.len-end<2 or s[end]!=92 or s[end+1]!=117:
+			return ct_data_invalid(s:,path:,msg: b"unpaired UTF-16 high surrogate in JSON string",at: end,edit dst:)
+		let low=base_hex4(s:,at: end+2)
+		if low>65535: return ct_data_hex_error(s:,path:,at: end+2,edit dst:)
+		end+=6
+		if low<56320 or low>57343:
+			return ct_data_invalid(s:,path:,msg: b"invalid UTF-16 low surrogate in JSON string",at: end,edit dst:)
+		scalar=65536+(high-55296)*1024+(low-56320)
+	let next=base_encode_scalar(x: scalar,at: pos,edit dst:)
+	if next<0: return 0xffffffffffffffff
+	cursor[0]=end
+	cursor[1]=as_u32(next)
+	return 0
+
+fn ct_data_string(s,path: Slice[u8],edit cursor: Slice[u32],edit dst: Slice[u8]) -> u64:
+	let start=cursor[1]
+	if dst.len-start<4: return 0xffffffffffffffff
+	var i=cursor[0]+1
+	var pos=start+4
+	while i<s.len:
+		let ch=s[i]
+		if ch==34:
+			let header=ct_data_word(n: pos-start-4,pos: start,edit dst:)
+			if header==0xffffffff: return 0xffffffffffffffff
+			cursor[0]=i+1
+			cursor[1]=pos
+			return 0
+		if ch<32: return ct_data_invalid(s:,path:,msg: b"unescaped control character in JSON string",at: i,edit dst:)
+		if ch!=92:
+			if pos>=dst.len: return 0xffffffffffffffff
+			dst[pos]=ch
+			i+=1
+			pos+=1
+			continue
+		if i+1==s.len: return ct_data_invalid(s:,path:,msg: b"unterminated escape in JSON string",at: i+1,edit dst:)
+		if s[i+1]==117:
+			let r=ct_data_unicode(s:,path:,at: i+2,pos:,edit cursor:,edit dst:)
+			if r!=0: return r
+			i=cursor[0]
+			pos=cursor[1]
+			continue
+		let part=base_unit(s:,at: i)
+		if part==0:
+			let at=i+1+as_u32(s[i+1]<128)
+			return ct_data_invalid(s:,path:,msg: b"invalid escape sequence in JSON string",at:,edit dst:)
+		if pos>=dst.len: return 0xffffffffffffffff
+		dst[pos]=as_u8(as_u32(part)-1)
+		pos+=1
+		i=as_u32(part>>32)
+	return ct_data_invalid(s:,path:,msg: b"unterminated JSON string",at: i,edit dst:)

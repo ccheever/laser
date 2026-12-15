@@ -1,0 +1,181 @@
+// A transition is resolved by the style owner. Height itself is
+// suppressed while held, then installed with zero duration.
+@export_abi
+pub fn web_transition_css(property: Slice[u8], duration: u64, easing: Slice[u8], delay: u64, comma: bool, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(property)!=as_u64(property.len) or base_validate(easing)!=as_u64(easing.len): return -2
+	var p: i64=0
+	if comma: p=web_windows_put(edit dst:, p:, s: b",")
+	p=web_windows_put(edit dst:, p:, s: property)
+	p=web_windows_put(edit dst:, p:, s: b" ")
+	p=web_windows_number(edit dst:, p:, bits: duration)
+	p=web_windows_put(edit dst:, p:, s: b"s ")
+	p=web_windows_put(edit dst:, p:, s: easing)
+	p=web_windows_put(edit dst:, p:, s: b" ")
+	p=web_windows_number(edit dst:, p:, bits: delay)
+	return web_windows_put(edit dst:, p:, s: b"s")
+
+@export_abi
+pub fn web_height_choice_declaration(choice: u32, held: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(held)!=as_u64(held.len): return -2
+	var p=web_windows_put(edit dst:, p: 0, s: b"--exact-height-choice:d")
+	p=web_windows_index(edit dst:, p:, site: choice)
+	p=web_windows_put(edit dst:, p:, s: b";--exact-height-hold:")
+	p=web_windows_put(edit dst:, p:, s: held)
+	return web_windows_put(edit dst:, p:, s: b";")
+
+// Target rows carry site, number of choices, offset and length of
+// held transition in the CSS store. The caller preserves plan order.
+@export_abi
+pub fn web_height_style(rows: Slice[u32], css: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if rows.len%4!=0: return -3
+	var p=web_windows_put(edit dst:, p: 0, s: b":where([data-exact-height-target]){box-sizing:border-box}:where([data-exact-height-handle]){touch-action:pan-x pinch-zoom}[data-exact-hold-height]{transition:height 0s!important}")
+	let count=rows.len/4
+	for i in 0..<count:
+		let at=i*4
+		let site=rows[at]
+		let start=rows[at+2]
+		let size=rows[at+3]
+		if start>css.len or size>css.len-start: return -3
+		let held=css.tail(start).take(size)
+		if base_validate(held)!=as_u64(size): return -2
+		let dynamic=rows[at+1]!=1
+		if dynamic:
+			p=web_windows_put(edit dst:, p:, s: b":where([data-exact-height-target=\"")
+			p=web_windows_index(edit dst:, p:, site:)
+			p=web_windows_put(edit dst:, p:, s: b"\"]){--exact-height-choice:none;--exact-height-hold:height 0s}")
+		else:
+			if web_windows_eq(a: held, b: b"height 0s"): continue
+		p=web_windows_put(edit dst:, p:, s: b"[data-exact-height-target=\"")
+		p=web_windows_index(edit dst:, p:, site:)
+		p=web_windows_put(edit dst:, p:, s: b"\"][data-exact-hold-height]{transition:")
+		if dynamic: p=web_windows_put(edit dst:, p:, s: b"var(--exact-height-hold)")
+		else: p=web_windows_put(edit dst:, p:, s: held)
+		p=web_windows_put(edit dst:, p:, s: b"!important}")
+	return p
+
+// Rows are target, choice count, spring present, stiffness, damping,
+// mass and delay. Dynamic indices include choices without springs.
+@export_abi
+pub fn web_height_script(rows: Slice[u64], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if rows.len%7!=0: return -3
+	let count=rows.len/7
+	var springs: u32=0
+	var varying=false
+	for i in 0..<count:
+		if rows[i*7+2]!=0: springs+=1
+		if rows[i*7+1]>1: varying=true
+	if springs==0: return 0
+	var p=web_windows_put(edit dst:, p: 0, s: b"const heightSpringRate=240,heightSpringLimit=2400,heightSpringRest=0.001,heightSpringConfigs={")
+	var comma=false
+	for pass in 0..<2:
+		var index: u32=0
+		for i in 0..<count:
+			let at=7*i
+			let dynamic=rows[at+1]>1
+			if dynamic!=(pass==1): continue
+			if rows[at+2]!=0:
+				if comma: p=web_windows_put(edit dst:, p:, s: b",")
+				comma=true
+				if dynamic:
+					p=web_windows_put(edit dst:, p:, s: b"d")
+					p=web_windows_index(edit dst:, p:, site: index)
+				else: p=web_windows_index(edit dst:, p:, site: as_u32(rows[at]))
+				p=web_windows_put(edit dst:, p:, s: b":[")
+				for j in 3..<7:
+					if j!=3: p=web_windows_put(edit dst:, p:, s: b",")
+					p=web_windows_number(edit dst:, p:, bits: rows[at+j])
+				p=web_windows_put(edit dst:, p:, s: b"]")
+			index+=1
+	for i in 0..<count:
+		let at=i*7
+		if rows[at+1]<=1 or (i>0 and rows[at-7]==rows[at]): continue
+		p=web_windows_put(edit dst:, p:, s: b",")
+		p=web_windows_index(edit dst:, p:, site: as_u32(rows[at]))
+		p=web_windows_put(edit dst:, p:, s: b":true")
+	p=web_windows_put(edit dst:, p:, s: b"};")
+	if varying:
+		p=web_windows_put(edit dst:, p:, s: b"function heightSpringConfig(target){const config=heightSpringConfigs[target.dataset.exactHeightTarget];return config===true?heightSpringConfigs[getComputedStyle(target).getPropertyValue('--exact-height-choice').trim()]:config}")
+	else:
+		p=web_windows_put(edit dst:, p:, s: b"function heightSpringConfig(target){return heightSpringConfigs[target.dataset.exactHeightTarget]}")
+	p=web_windows_put(edit dst:, p:, s: b"const heightSpringAnimations = new WeakMap();\n")
+	p=web_windows_put(edit dst:, p:, s: b"\n")
+	p=web_windows_put(edit dst:, p:, s: b"function stopHeightSpring(target) {\n")
+	p=web_windows_put(edit dst:, p:, s: b"  heightSpringAnimations.get(target)?.();\n")
+	p=web_windows_put(edit dst:, p:, s: b"}\n")
+	p=web_windows_put(edit dst:, p:, s: b"\n")
+	p=web_windows_put(edit dst:, p:, s: b"function heightSpring(target, from, velocity, config) {\n")
+	p=web_windows_put(edit dst:, p:, s: b"  const to = heightShown(target);\n")
+	p=web_windows_put(edit dst:, p:, s: b"  if (!Number.isFinite(to) || !Number.isFinite(from)) {\n")
+	p=web_windows_put(edit dst:, p:, s: b"    target.removeAttribute('data-exact-hold-height');\n")
+	p=web_windows_put(edit dst:, p:, s: b"    return;\n")
+	p=web_windows_put(edit dst:, p:, s: b"  }\n")
+	p=web_windows_put(edit dst:, p:, s: b"  const [stiffness, damping, mass, delay] = config;\n")
+	p=web_windows_put(edit dst:, p:, s: b"  const x = from - to;\n")
+	p=web_windows_put(edit dst:, p:, s: b"  const alpha = damping / (2 * mass), omegaSquared = stiffness / mass;\n")
+	p=web_windows_put(edit dst:, p:, s: b"  const d = alpha * alpha - omegaSquared, epsilon = omegaSquared * 1e-12;\n")
+	p=web_windows_put(edit dst:, p:, s: b"  const initial = velocity + alpha * x;\n")
+	p=web_windows_put(edit dst:, p:, s: b"  let sample;\n")
+	p=web_windows_put(edit dst:, p:, s: b"  if (d < -epsilon) {\n")
+	p=web_windows_put(edit dst:, p:, s: b"    const omega = Math.sqrt(-d), b = initial / omega;\n")
+	p=web_windows_put(edit dst:, p:, s: b"    sample = t => {\n")
+	p=web_windows_put(edit dst:, p:, s: b"      const decay = Math.exp(-alpha * t), phase = omega * t;\n")
+	p=web_windows_put(edit dst:, p:, s: b"      const c = Math.cos(phase), s = Math.sin(phase);\n")
+	p=web_windows_put(edit dst:, p:, s: b"      return [decay * (x * c + b * s),\n")
+	p=web_windows_put(edit dst:, p:, s: b"        decay * ((-alpha * x + b * omega) * c + (-alpha * b - x * omega) * s)];\n")
+	p=web_windows_put(edit dst:, p:, s: b"    };\n")
+	p=web_windows_put(edit dst:, p:, s: b"  } else if (Math.abs(d) <= epsilon) {\n")
+	p=web_windows_put(edit dst:, p:, s: b"    sample = t => {\n")
+	p=web_windows_put(edit dst:, p:, s: b"      const decay = Math.exp(-alpha * t), value = x + initial * t;\n")
+	p=web_windows_put(edit dst:, p:, s: b"      return [decay * value, decay * (initial - alpha * value)];\n")
+	p=web_windows_put(edit dst:, p:, s: b"    };\n")
+	p=web_windows_put(edit dst:, p:, s: b"  } else {\n")
+	p=web_windows_put(edit dst:, p:, s: b"    const root = Math.sqrt(d);\n")
+	p=web_windows_put(edit dst:, p:, s: b"    const r1 = -omegaSquared / (alpha + root), r2 = -alpha - root;\n")
+	p=web_windows_put(edit dst:, p:, s: b"    const moving = velocity - r1 * x;\n")
+	p=web_windows_put(edit dst:, p:, s: b"    sample = t => {\n")
+	p=web_windows_put(edit dst:, p:, s: b"      const e1 = Math.exp(r1 * t), e2 = Math.exp(r2 * t);\n")
+	p=web_windows_put(edit dst:, p:, s: b"      const phi = -e1 * Math.expm1((r2 - r1) * t) / (r1 - r2);\n")
+	p=web_windows_put(edit dst:, p:, s: b"      return [x * e1 + moving * phi, r1 * x * e1 + moving * (r1 * phi + e2)];\n")
+	p=web_windows_put(edit dst:, p:, s: b"    };\n")
+	p=web_windows_put(edit dst:, p:, s: b"  }\n")
+	p=web_windows_put(edit dst:, p:, s: b"  const frames = [];\n")
+	p=web_windows_put(edit dst:, p:, s: b"  for (let step = 0; step < heightSpringLimit; step++) {\n")
+	p=web_windows_put(edit dst:, p:, s: b"    const [offset, speed] = sample(step / heightSpringRate);\n")
+	p=web_windows_put(edit dst:, p:, s: b"    if (Math.abs(offset) < heightSpringRest && Math.abs(speed) < heightSpringRest) break;\n")
+	p=web_windows_put(edit dst:, p:, s: b"    frames.push({height: Math.max(0, to + offset) + 'px'});\n")
+	p=web_windows_put(edit dst:, p:, s: b"  }\n")
+	p=web_windows_put(edit dst:, p:, s: b"  if (!frames.length) {\n")
+	p=web_windows_put(edit dst:, p:, s: b"    target.removeAttribute('data-exact-hold-height');\n")
+	p=web_windows_put(edit dst:, p:, s: b"    return;\n")
+	p=web_windows_put(edit dst:, p:, s: b"  }\n")
+	p=web_windows_put(edit dst:, p:, s: b"  const duration = frames.length * 1000 / heightSpringRate;\n")
+	p=web_windows_put(edit dst:, p:, s: b"  frames.push({height: to + 'px'});\n")
+	p=web_windows_put(edit dst:, p:, s: b"  const animation = target.animate(frames, {duration, delay: delay * 1000, fill: 'backwards'});\n")
+	p=web_windows_put(edit dst:, p:, s: b"  const bound = target.style.height;\n")
+	p=web_windows_put(edit dst:, p:, s: b"  const observer = new MutationObserver(() => {\n")
+	p=web_windows_put(edit dst:, p:, s: b"    const next = heightSpringConfig(target);\n")
+	p=web_windows_put(edit dst:, p:, s: b"    if (target.style.height === bound && next === config) return;\n")
+	p=web_windows_put(edit dst:, p:, s: b"    const start = heightShown(target);\n")
+	p=web_windows_put(edit dst:, p:, s: b"    stop();\n")
+	p=web_windows_put(edit dst:, p:, s: b"    if (next) heightSpring(target, start, 0, next);\n")
+	p=web_windows_put(edit dst:, p:, s: b"    else heightTransitionFrom(target, start, target.style.height);\n")
+	p=web_windows_put(edit dst:, p:, s: b"  });\n")
+	p=web_windows_put(edit dst:, p:, s: b"  function stop() {\n")
+	p=web_windows_put(edit dst:, p:, s: b"    observer.disconnect();\n")
+	p=web_windows_put(edit dst:, p:, s: b"    heightSpringAnimations.delete(target);\n")
+	p=web_windows_put(edit dst:, p:, s: b"    animation.cancel();\n")
+	p=web_windows_put(edit dst:, p:, s: b"  }\n")
+	p=web_windows_put(edit dst:, p:, s: b"  observer.observe(target, {attributes: true, attributeFilter: ['style', 'class']});\n")
+	p=web_windows_put(edit dst:, p:, s: b"  heightSpringAnimations.set(target, stop);\n")
+	p=web_windows_put(edit dst:, p:, s: b"  animation.finished.then(() => {\n")
+	p=web_windows_put(edit dst:, p:, s: b"    if (heightSpringAnimations.get(target) !== stop) return;\n")
+	p=web_windows_put(edit dst:, p:, s: b"    observer.disconnect();\n")
+	p=web_windows_put(edit dst:, p:, s: b"    heightSpringAnimations.delete(target);\n")
+	p=web_windows_put(edit dst:, p:, s: b"    target.removeAttribute('data-exact-hold-height');\n")
+	p=web_windows_put(edit dst:, p:, s: b"  }, () => {});\n")
+	p=web_windows_put(edit dst:, p:, s: b"}\n")
+	return p

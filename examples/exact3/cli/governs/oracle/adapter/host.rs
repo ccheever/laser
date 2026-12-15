@@ -79,20 +79,25 @@ fn io(root: &Path, op: u32, name: &str) -> (u32, Vec<u8>) {
 pub struct Session {
     words: Vec<u64>,
     bytes: Vec<u8>,
+    events: Vec<u32>,
     output: Vec<u8>,
 }
 impl Session {
     pub fn call(&mut self, root: &Path, command: u32, input: Value) -> Value {
-        // Reserve virtual address space. The K bump cursors charge used cells.
+        // K reports short storage as ~0 before it publishes anything; the
+        // loans then double and the command starts again. Requests are
+        // reads, so repeating them is safe.
         if self.words.is_empty() {
-            self.words = vec![0; 1 << 24];
-            self.bytes = vec![0; 1 << 28];
-            self.output = vec![0; 1 << 24];
+            self.words = vec![0; 1 << 16];
+            self.bytes = vec![0; 1 << 20];
+            self.events = vec![0; 1 << 16];
+            self.output = vec![0; 1 << 16];
         }
+        let input_bytes = serde_json::to_vec(&input).unwrap();
         let mut op = command;
         let mut base = root.to_owned();
         let mut rc = 0;
-        let mut bytes = serde_json::to_vec(&input).unwrap();
+        let mut bytes = input_bytes.clone();
         loop {
             let code = gv_step(
                 op,
@@ -100,6 +105,7 @@ impl Session {
                 &bytes,
                 &mut self.words,
                 &mut self.bytes,
+                &mut self.events,
                 &mut self.output,
             )
             .unwrap_or_else(|e| {
@@ -108,9 +114,18 @@ impl Session {
                     bytes.len()
                 )
             });
+            if code == u64::MAX {
+                assert!(self.bytes.len() < 1 << 31, "K command {command}: storage refused at 2 GiB");
+                self.words.resize(self.words.len() * 2, 0);
+                self.bytes.resize(self.bytes.len() * 2, 0);
+                self.events.resize(self.events.len() * 2, 0);
+                self.output.resize(self.output.len() * 2, 0);
+                (op, rc, base, bytes) = (command, 0, root.to_owned(), input_bytes.clone());
+                continue;
+            }
             assert!(
-                code < u64::MAX - 1,
-                "K command {command}: loan or input refused ({code}) at {:?} for {input}",
+                code != u64::MAX - 1,
+                "K command {command}: input refused at {:?} for {input}",
                 &self.words[7..16]
             );
             let data = &self.output[..code as u32 as usize];

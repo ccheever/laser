@@ -69,3 +69,14 @@ fn hex(s: &[u8]) -> String {
     }
     s.iter().map(|x| format!("{x:02x}")).collect()
 }
+
+#[test]
+fn ao_samples_binding() {
+    for flags in [0u8, 1, 2, 3, 4, 5, 6, 7, 8, 128, 248, 255] {
+        let product = unsafe { Product::take(create_links(flags)) };
+        let answer = product.clock.bits()
+            | (product.wakes as u8) << 3
+            | (product.links.open_at_creation as u8) << 4;
+        println!("AO binding {flags} {} {answer}", cfg!(feature = "timer"));
+    }
+}

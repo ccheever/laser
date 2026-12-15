@@ -29,3 +29,204 @@ Unicode and SHA-256. Exact-diag supplies the revision writer. Ordered
 record construction here composes the Apple-specific fields directly
 in K. No directory or graph owner is needed for a single synchronous
 loan. The prior examples informed the reservation and release rules.
+
+## Qualification and receipts
+
+[Observed] The unmodified failure tests passed 2/2 and the real
+exact-session-ios pool subset passed 25/25 with K-backed failures.
+The next 11 comparisons preserve result objects, failed cases in
+order, suite argv, artifact metadata, deduplicated fixes and elapsed
+milliseconds. The clock value is an explicit completion. The oracle
+sets it to 1032 after the Rust call so timing does not change the
+fixture. The adapter still reconstructs Rust types through serde.
+The first mutation survey killed 36/36 class mutants. I stopped the
+next survey because the file set was changing underneath its copies.
+
+## Command and process
+
+[Observed] The 31 argv literals in main_tests.rs reached K. For phone
+commands the comparison checks the chosen launch owner, then the
+original command supplies its refusal. For reference products it checks
+the build request and the product owner's message. K also handled
+standalone app names and paths, failed starts, command status, lossy
+captures, trimming, empty cache overrides and SHA-256 block boundaries.
+There were 173 differential vectors and four state probes before
+request integration. The first 177 assertions passed. The file-limit
+request checks identity before moving the cursor, including cancellation.
+
+## Integrated boundary
+
+The K adapter passed all nine active library tests in scope, the four
+active binary tests and all 128 active exact-macos tests. The latter
+run ignored 77 by their own annotations. A separate full iOS library
+attempt failed. Its output included “path must be shorter than SUN_LEN”
+and “error[E0463]: can't find crate for `std`” for aarch64-apple-ios-sim.
+The first issue cleared with a shorter scratch path. The iOS pool and
+exchange subset passed 26 tests. The second issue needs an installed
+target, outside this lane. Do not count the full iOS suite as passed.
+
+The first diagnostic mutation run used an invalid SDKROOT and produced
+“SDK ... MacOSX26.sdk cannot be located”. It did not execute tests.
+The pinned toolchain lacks rustfmt. Formatting used the installed
+stable formatter only. The harness and runtime used the pinned Rust.
+The initial offline build lacked ibex-bc. Cargo fetched the lockfile
+once and builds thereafter used offline locked resolution.
+
+The CLI oracle extracts arguments from the Rust tests. K chooses the
+job before the child runs. A separate optimized generator compared
+1,000,000 app arguments, 1,000,000 refusing commands and 1,000,000
+lossy conversions. Unicode escape boundaries for Debug derive from the
+pinned Rust scalar table. The test rebuilds that table separately.
+The combined controls, selection and diagnostics graph certified after
+normalizing indentation in scratch. See NOTES.md for the lead change.
+
+## Final differential and mutations
+
+The native optimized, sanitizer and Pilot arms agreed on 198 Rust
+vectors and 51 private assertions. The same 249 assertions ran as
+Wasm exports. The native production build had 972 approved and 427
+residual CheckIr sites. The Wasm test build had 1,555 approved and
+432 residual. These counts include the vendored functions and cover
+different graphs. Residual checks stay live.
+
+The mutation sample uses seed 1 and at most 12 sites on each of eight
+implementation files. The Unicode table is data, checked by regeneration
+from all valid scalar values above ASCII. The sample refused all 96
+faults. It is not exhaustive. Earlier survivors exposed missing checks
+for a non-string token, a non-list cases field, a missing receipt, a
+short completion, a failed limit read, equal path and root, a dot path
+component, a non-list artifacts field, the artifact loop's last element
+and incomplete package results. The final fixtures cover these gaps.
+The 19 additional source changes must each cause a named test assertion
+to fail. A compiler error alone cannot satisfy that check. A separate
+executable injects an early return into one binding at a time. All ten
+substitutions broke observations. Two observations, the direct limit
+query and qualification step, are API probes. They do not demonstrate
+live simulator execution.
+
+## Limits on integration
+
+The unmodified library's isolated ratchet and the full library over
+the adapter both refused the same Swift line count. Cargo returned 101.
+
+    ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result
+    Swift has 23066 lines, ceiling 23000; reduce its source
+    test result: FAILED. 424 passed; 1 failed; 43 ignored
+
+No threshold changed. This blocks rung 3. The full library and binary
+are separate Cargo targets. The 66 integration test targets owned by
+other groups were outside this run. Counts for the nine assigned library
+tests are already included in 424. Of the seven cases in lib_tests.rs,
+six exercise the K path. The remaining one calls selection and stamp
+directly on six plans, so the file stays uncredited. The three Windows
+prebuild argv are covered as dispatch requests in the adapter probe.
+The Windows-only build-owner assertion could not run on macOS.
+
+The process test asks to terminate PID 1 and an out-of-range PID.
+The adapter verifies the requested TERM arguments and uses signal
+zero to test permissions and existence. Synthetic TERM completions
+cover exact error text and success. The real process test demonstrates
+no successful delivery of TERM. The unfiltered iOS attempt and its
+diagnostics are recorded above. The passing dependent is exact-macos.
+
+## Ownership and cost
+
+The vendored K inputs are unmodified base 006 text and digest,
+diag revision and the JSON, records, request, diagnostic and envelope
+modules from cli/op. The local `command.lsrk` scanner implements
+the subset of Rust Path, Debug escaping, trimming and argument matching
+needed here. The local `process.lsrk` owns limit transitions, status
+policy and artifact display. `host.lsrk` owns the qualification effect
+order and text construction. We use the shared record field order as
+scalar cells. A source join is still needed to share private token
+readers. No additional shared record was required.
+
+K uses initialized output windows and its own token and index cursors.
+The adapter allocates the tape, stores typed Rust values and supplies
+clock, path and process completions. Serializing typed inputs twice
+and reconstructing Rust values costs extra allocations. The K writers
+have no per-record heap allocation, but the integrated adapter does.
+Typed JSON conversion, malformed simulator diagnostics, contract
+formatting and product execution remain outside the claims. A live
+replacement needs those providers and a K owner for long-lived command
+buffers. No full-source row is marked complete.
+
+Median time over eight classification pairs was 1,007,208.5 ns in K,
+560,771 ns in Rust and 558,624.5 ns for the repeated Rust control.
+The paired ratios ranged from 1.731 to 1.814. This difference includes
+one ABI call per K lookup. The measurements do not isolate the compiler,
+the adapter or the cost of formatting an integrated command. The process
+RSS is shared. Keep shipping Rust in place.
+
+## Shared graph after integration refresh
+
+At the 07:35 Pacific merge the lead graph included controls, diagnostics,
+symbols and selection, 103 source paths in total. The raw build failed
+with “K line 3029: mixed indentation. Use one tab or two spaces per level
+throughout the file” inside base_rotr32. With only the scratch indentation
+rewrite in NOTES.md, the graph and unchanged shared types built with
+3,485 approved and 1,735 residual sites. No lead or vendor file was edited.
+
+## Typed failure follow-up
+
+The previous boundary accepted preformatted compiler errors and round
+tripped public diagnostic records through serde. The new runtime path
+takes raw fields and coordinate rows. K selects the active payload,
+renders both compiler formats, chooses command findings and their class,
+titles, repair, document anchor and separators, and publishes spans
+only after all fields fit. Existing lists of rich diagnostic records
+remain opaque on transfer. The binding reconstitutes the Rust public
+types. It has no serde calls. The local compile.lsrk implements the
+contract error and related location format, including Span. No provider
+for those two full renderings was present in the contract CLI port.
+
+An initial compiler error case failed 290/291. Rust uses uppercase hex
+for invalid path bytes and lowercase for Unicode scalar escapes. The
+fix passed 293/293 including invalid display and debug paths, primary
+and related ranges and the field bounds probes. The optimized generator
+matched both Rust renderings on one million inputs each. Each new file
+refused 12/12 sampled changes. The two original failure tests passed.
+
+## Host continuations
+
+The adapter now resumes K for root resolution, cache environment,
+argument and elapsed clock reads, artifact reads and build and test
+children. The artifact writer also supplies the u64 byte count. Each
+pending request retains the task, generation, sequence, opcode and
+handle. A mismatch leaves it pending. A failed read prevents publication.
+The 295-assertion run passed, including all mismatched identity cells
+and host errors. Four selected Rust failure, process and qualification
+tests passed through this boundary.
+
+The remaining raw decoding boundary is observable. The malformed
+diagnostic in repro/qualification.lsrk reaches the typed projection
+instead of producing Rust's missing id error. The control program
+runs the original serde APIs. The repro is separate from the parity
+counts and fails 0/1. The selection probe fails name resolution in
+the combined graph. Both probes are kept for the owner handoff.
+
+## Command completion
+
+The first Rust dispatch shim used a JSON round trip to convert argv and
+to print an already constructed envelope. Now K validates separate argv
+loans, quotes the command, decodes the request into typed leaves and
+publishes the original K envelope bytes. The shim transfers values by
+span and invokes the requested child or OS primitive. K chooses whether
+the pack request needs a Git read, orders the host prebuild and process,
+checks completion identity, emits stdout before each retained string on
+stderr and provides the exit status. This also resolves an ambiguity in
+the private app parser. A path with parent cli.unexpected-argument used
+to collide with the two-element error projection. Mode 35 distinguishes
+a successful parse by tag.
+
+The native replays passed 300/300. The before-and-after CLI comparison
+ran the actual executables on the original 31 argv and two extra
+commands, with argv[0] held fixed. Only the receipt elapsed digits
+were normalized. Both output streams and exit status matched all 33.
+The generated successes use the original main.rs operation body with
+recording build callbacks, so the K request is compared against the
+actual selected callback and arguments. This checks dispatch without
+creating a million products. Refusals use the unchanged Rust entry.
+One million successful requests, one million refusals and one million
+nested terminal values agreed. The original Rust binary tests passed
+all four cases on this host.

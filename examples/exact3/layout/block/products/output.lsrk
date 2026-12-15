@@ -1,0 +1,54 @@
+// The example prints LayoutUnit / 64. A denominator of 64 always
+// terminates within six fractional digits. Even i32::MIN fits 16 bytes.
+fn lb_product_byte(edit d: Slice[u32],v: u32) -> void:
+	let pos=d[1]
+	let word=2+pos/4
+	d[word]=d[word]|(v<<((pos%4)*8))
+	d[1]=pos+1
+
+fn lb_product_pixels(raw: u32,edit d: Slice[u32]) -> void:
+	var magnitude=raw
+	if as_i32(raw)<0:
+		let _=lb_product_byte(edit d:,v: 45)
+		magnitude=0-%raw
+	var whole=magnitude/64
+	var scale: u32=1
+	for i in 0..<7:
+		if whole/scale>=10: scale=scale*10
+	for i in 0..<8:
+		if scale==0: break
+		let _=lb_product_byte(edit d:,v: 48+whole/scale)
+		whole=whole%scale
+		scale=scale/10
+	var fraction=magnitude%64
+	if fraction!=0: let _=lb_product_byte(edit d:,v: 46)
+	for i in 0..<6:
+		if fraction==0: break
+		fraction=fraction*10
+		let _=lb_product_byte(edit d:,v: 48+fraction/64)
+		fraction=fraction%64
+
+// Action 1 steps again, 2 serves a shaping batch, 3 publishes,
+// 4 reports an unexpected poll and 5 fails the column assertion.
+fn lb_product_poll(id: u32,row: Slice[u8],edit d: Slice[u32]) -> void:
+	let poll=row.read_u32_le(8)
+	if poll==0:
+		d[0]=1
+		d[1]=64
+	else if poll==1 and id!=3 and id!=4: d[0]=2
+	else if poll!=2: d[0]=4
+	else if id==3:
+		d[0]=3
+		if row.read_u32_le(20)!=44*64: d[0]=5
+	else:
+		d[0]=3
+		let _=lb_product_pixels(raw: row.read_u32_le(12),edit d:)
+		let _=lb_product_byte(edit d:,v: 32)
+		let _=lb_product_byte(edit d:,v: 195)
+		let _=lb_product_byte(edit d:,v: 151)
+		let _=lb_product_byte(edit d:,v: 32)
+		let _=lb_product_pixels(raw: row.read_u32_le(16),edit d:)
+		let _=lb_product_byte(edit d:,v: 32)
+		let _=lb_product_byte(edit d:,v: 112)
+		let _=lb_product_byte(edit d:,v: 120)
+		let _=lb_product_byte(edit d:,v: 10)

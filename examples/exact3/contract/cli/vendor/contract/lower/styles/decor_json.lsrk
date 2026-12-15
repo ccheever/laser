@@ -1,0 +1,68 @@
+// Encode one selected row list, preserving the declaration's source
+// order. Nonfinite numeric literals are null under serde_json::json!.
+fn cl_decor_rows(rows: Slice[u8], begin: u32, edit temp: Slice[u8], edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  var p: u32=0
+  var n=cl_put(edit dst:, pos: begin, part: b"[")
+  while p<rows.len:
+    if rows.len-p<2: return CL_TAGS_BAD
+    if p!=0: n=cl_put(edit dst:, pos: n, part: b",")
+    n=cl_put(edit dst:, pos: n, part: b"[")
+    if n==CL_NONE: return as_u64(CL_NONE)
+    n=cl_decimal(edit dst:, pos: n, value: as_u32(rows[p]))
+    n=cl_put(edit dst:, pos: n, part: b",")
+    let kind=rows[p+1]
+    p+=2
+    if kind==1:
+      if rows.len-p<4: return CL_TAGS_BAD
+      let length=rows.read_u32_le(p)
+      p+=4
+      if length>rows.len-p: return CL_TAGS_BAD
+      let size=base_quote(s: rows.tail(p).take(length), edit dst: temp)
+      if size== -2: return CL_TAGS_BAD
+      if size<0: return as_u64(CL_NONE)
+      n=cl_put(edit dst:, pos: n, part: temp.take(as_u32(size)))
+      p+=length
+    else:
+      if kind!=2 or rows.len-p<8: return CL_TAGS_BAD
+      let bits=rows.read_u64_le(p)
+      p+=8
+      if (bits&0x7ff0000000000000)==0x7ff0000000000000:
+        n=cl_put(edit dst:, pos: n, part: b"null")
+      else:
+        let size=base_display(bits:, single: false, json: true, edit dst: temp)
+        if size<0: return as_u64(CL_NONE)
+        n=cl_put(edit dst:, pos: n, part: temp.take(as_u32(size)))
+    n=cl_put(edit dst:, pos: n, part: b"]")
+    if n==CL_NONE: return as_u64(CL_NONE)
+  return as_u64(cl_put(edit dst:, pos: n, part: b"]"))
+
+// Input follows the alias plan, each counted key followed by a counted
+// row stream. CL_NONE requests larger buffers. CL_TAGS_BAD is malformed.
+@export_abi
+pub fn cl_styles_decor_json(selected: Slice[u8], edit temp: Slice[u8], edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  var pos: u32=0
+  var n=cl_put(edit dst:, pos: 0, part: b"{")
+  while pos<selected.len:
+    if selected.len-pos<4: return CL_TAGS_BAD
+    if pos!=0: n=cl_put(edit dst:, pos: n, part: b",")
+    let key=selected.read_u32_le(pos)
+    pos+=4
+    if key>selected.len-pos: return CL_TAGS_BAD
+    let size=base_quote(s: selected.tail(pos).take(key), edit dst: temp)
+    if size== -2: return CL_TAGS_BAD
+    if size<0: return as_u64(CL_NONE)
+    n=cl_put(edit dst:, pos: n, part: temp.take(as_u32(size)))
+    n=cl_put(edit dst:, pos: n, part: b":")
+    if n==CL_NONE: return as_u64(CL_NONE)
+    pos+=key
+    if selected.len-pos<4: return CL_TAGS_BAD
+    let length=selected.read_u32_le(pos)
+    pos+=4
+    if length>selected.len-pos: return CL_TAGS_BAD
+    let end=cl_decor_rows(rows: selected.tail(pos).take(length), begin: n, edit temp:, edit dst:)
+    if end>=as_u64(CL_NONE): return end
+    n=as_u32(end)
+    pos+=length
+  return as_u64(cl_put(edit dst:, pos: n, part: b"}"))
