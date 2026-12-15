@@ -54,13 +54,16 @@ pub fn create_unique_capture_file(
     let mut path = PathBuf::new();
     let mut handle = None;
     let mut error = String::new();
-    let invalid = |code, e: std::io::Error| MediaError::InvalidConfig(text(code, &e.to_string()));
+
     loop {
         let event = match action {
-            1 => {
-                std::fs::create_dir_all(dir).map_err(|e| invalid(26, e))?;
-                1
-            }
+            1 => match std::fs::create_dir_all(dir) {
+                Ok(()) => 1,
+                Err(e) => {
+                    error = e.to_string();
+                    6
+                }
+            },
             2 => {
                 let nanos = SystemTime::now()
                     .duration_since(UNIX_EPOCH)
@@ -91,7 +94,10 @@ pub fn create_unique_capture_file(
                         3
                     }
                     Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => 2,
-                    Err(e) => return Err(invalid(27, e)),
+                    Err(e) => {
+                        error = e.to_string();
+                        7
+                    }
                 }
             }
             3 => match handle.as_mut().unwrap().write_all(contents) {
@@ -103,9 +109,10 @@ pub fn create_unique_capture_file(
             },
             4 => {
                 let _ = std::fs::remove_file(&path);
-                return Err(MediaError::InvalidConfig(text(28, &error)));
+                8
             }
             5 => return Ok(path),
+            26..=28 => return Err(MediaError::InvalidConfig(text(action, &error))),
             6 => return Err(MediaError::InvalidConfig(text(20, ""))),
             7 => return Err(MediaError::InvalidConfig(text(21, ""))),
             _ => unreachable!(),
@@ -179,87 +186,156 @@ impl<E: MediaEdge> MediaNativeHost<E> {
         med_host(&mut self.s, 0, 0, 0, now).unwrap();
     }
     pub fn push_pcm_chunk(&mut self, v: PcmChunk) -> Result<(), MediaError> {
-        self.edge.push_pcm_chunk(v)
+        let mut frame = [0; 3];
+        let mut result = None;
+        loop {
+            match med_request(&mut self.s, &mut frame, 3, 0, 0, 0).unwrap() {
+                11 => result = Some(self.edge.push_pcm_chunk(v.clone())),
+                8 => return result.unwrap(),
+                _ => unreachable!(),
+            }
+        }
     }
     pub fn drain_pcm_tap(&mut self, n: usize) -> Vec<LossTolerantRecord<PcmChunk>> {
-        self.edge.drain_pcm_tap(n)
+        let mut frame = [0; 3];
+        let mut result = None;
+        loop {
+            match med_request(&mut self.s, &mut frame, 4, 0, 0, 0).unwrap() {
+                12 => result = Some(self.edge.drain_pcm_tap(n)),
+                8 => return result.unwrap(),
+                _ => unreachable!(),
+            }
+        }
     }
     pub fn destroy(&mut self, d: &mut ModuleDoor, c: &mut HostCoordinatorRegistry) -> usize {
-        let n = self.edge.destroy();
-        d.destroy(c);
-        n
+        let mut frame = [0; 3];
+        let mut removed = 0;
+        loop {
+            match med_request(&mut self.s, &mut frame, 5, 0, 0, 0).unwrap() {
+                13 => removed = self.edge.destroy(),
+                14 => {
+                    let _ = d.destroy(c);
+                }
+                8 => return removed,
+                _ => unreachable!(),
+            }
+        }
     }
-    fn admit(
+    fn request(
         &mut self,
         d: &mut ModuleDoor,
         c: &mut HostCoordinatorRegistry,
         owner: u64,
         op: u32,
-        fg: bool,
         now: u64,
-    ) -> Result<u64, DoorError> {
-        let fg = med_admission(op, fg, &mut self.codec).unwrap();
-        let (ctx, a) = d.admit_call(
-            c,
-            PACKAGE_ID,
-            &text(op, ""),
-            &BTreeMap::new(),
-            owner,
-            CallOrigin::App,
-            false,
-            fg,
-            false,
-            None,
-            None,
-        )?;
-        let event = if matches!(a, Admission::Queued(_)) {
-            1
-        } else {
-            2
-        };
-        let action = med_host(&mut self.s, event, op, 0, now).unwrap();
-        if action >= 10 {
-            d.cancel_call(c, ctx.request_id);
-            return Err(DoorError::Busy {
-                resource: text(action, ""),
-            });
-        }
-        Ok(ctx.request_id)
-    }
-    fn complete<T>(
-        &mut self,
-        d: &mut ModuleDoor,
-        c: &mut HostCoordinatorRegistry,
-        id: u64,
-        op: u32,
-        result: Result<(T, Json), MediaError>,
-    ) -> Result<T, DoorError> {
-        match result {
-            Ok((v, value)) => {
-                med_host(&mut self.s, 3, op, 0, 0).unwrap();
-                d.deliver_reply(c, id, &Ok(value))?;
-                Ok(v)
-            }
-            Err(err) => {
-                let tag = match err {
+        foreground: bool,
+    ) -> Result<(Json, Option<RecordingOutput>), DoorError> {
+        let mut frame = [0; 3];
+        let (mut completion, mut err, mut id) = (0, 0, 0);
+        let (mut value, mut output) = (Json::Null, None);
+        let (mut door_failure, mut edge_failure) = (None, None);
+        loop {
+            let cmd = med_request(&mut self.s, &mut frame, op, completion, err, now).unwrap();
+            completion = 0;
+            let result = match cmd {
+                1 => {
+                    let fg = med_admission(op, foreground, &mut self.codec).unwrap();
+                    match d.admit_call(
+                        c,
+                        PACKAGE_ID,
+                        &text(op, ""),
+                        &BTreeMap::new(),
+                        owner,
+                        CallOrigin::App,
+                        false,
+                        fg,
+                        false,
+                        None,
+                        None,
+                    ) {
+                        Ok((ctx, a)) => {
+                            id = ctx.request_id;
+                            completion = matches!(a, Admission::Queued(_)) as u32;
+                        }
+                        Err(e) => {
+                            door_failure = Some(e);
+                            completion = 2;
+                        }
+                    }
+                    continue;
+                }
+                2 => {
+                    d.cancel_call(c, id);
+                    continue;
+                }
+                3 => self
+                    .edge
+                    .start_audio_recording(
+                        self.s[0],
+                        [AudioCodec::Rfc6716Voice, AudioCodec::Aac, AudioCodec::Pcm16]
+                            [self.codec[0] as usize],
+                    )
+                    .map(|p| self.paths[0] = p),
+                4 => self.edge.stop_recording(self.s[0]).map(|v| {
+                    let mut dst = [0; 96];
+                    let n =
+                        med_recording_json(&mut dst, 0, v.duration_ms, v.fragmented_mp4).unwrap();
+                    value = serde_json::from_slice(&dst[..n as usize]).unwrap();
+                    output = Some(v);
+                }),
+                5 => self.edge.capture_photo().map(|p| {
+                    value = Json::String(match p.file_name().and_then(|s| s.to_str()) {
+                        Some(s) => text(25, s),
+                        None => text(24, ""),
+                    });
+                    self.paths[1] = p;
+                }),
+                6 | 7 => {
+                    let reply = if cmd == 6 {
+                        Ok(value.clone())
+                    } else {
+                        Err(text(frame[1], ""))
+                    };
+                    if let Err(e) = d.deliver_reply(c, id, &reply) {
+                        door_failure = Some(e);
+                        completion = 2;
+                    }
+                    continue;
+                }
+                8 => return Ok((value, output)),
+                9 => return Err(door_failure.unwrap()),
+                10 => {
+                    return Err(DoorError::Busy {
+                        resource: text(frame[1], ""),
+                    })
+                }
+                15 => {
+                    let e = edge_failure.unwrap();
+                    let debug = format!("{e:?}");
+                    let detail = match &e {
+                        MediaError::InvalidConfig(s) | MediaError::Unavailable(s) => s.as_str(),
+                        _ => "",
+                    };
+                    let mut dst = vec![0; 128 + detail.len() + debug.len()];
+                    let n = med_message(frame[1], detail.as_bytes(), debug.as_bytes(), &mut dst)
+                        .unwrap();
+                    return Err(DoorError::Custom {
+                        code: text(frame[1], ""),
+                        message: String::from_utf8(dst[..n as usize].to_vec()).unwrap(),
+                    });
+                }
+                _ => unreachable!(),
+            };
+            if let Err(e) = result {
+                err = match e {
                     MediaError::Destroyed => 1,
                     MediaError::AlreadyRecording => 2,
                     MediaError::NotRecording => 3,
                     MediaError::InvalidConfig(_) => 4,
                     MediaError::Unavailable(_) => 5,
                 };
-                let status = med_host(&mut self.s, 4, op, tag, 0).unwrap();
-                let code = text(status, "");
-                let detail = match &err {
-                    MediaError::Unavailable(s) | MediaError::InvalidConfig(s) => s.as_str(),
-                    _ => "",
-                };
-                let debug = format!("{err:?}");
-                let mut dst = vec![0; 128 + detail.len() + debug.len()];
-                let n = med_message(status, detail.as_bytes(), debug.as_bytes(), &mut dst).unwrap();
-                let message = String::from_utf8(dst[..n as usize].to_vec()).unwrap();
-                d.deliver_reply(c, id, &Err(code.clone()))?;
-                Err(DoorError::Custom { code, message })
+                edge_failure = Some(e);
+                completion = 1;
             }
         }
     }
@@ -269,19 +345,7 @@ impl<E: MediaEdge> MediaNativeHost<E> {
         c: &mut HostCoordinatorRegistry,
         owner: u64,
     ) -> Result<Json, DoorError> {
-        let id = self.admit(d, c, owner, 0, true, 0)?;
-        let r = self
-            .edge
-            .start_audio_recording(
-                self.s[0],
-                [AudioCodec::Rfc6716Voice, AudioCodec::Aac, AudioCodec::Pcm16]
-                    [self.codec[0] as usize],
-            )
-            .map(|p| {
-                self.paths[0] = p;
-                (Json::Null, Json::Null)
-            });
-        self.complete(d, c, id, 0, r)
+        self.request(d, c, owner, 0, 0, true).map(|v| v.0)
     }
     pub fn stop_audio_recording(
         &mut self,
@@ -290,31 +354,17 @@ impl<E: MediaEdge> MediaNativeHost<E> {
         owner: u64,
         now: u64,
     ) -> Result<RecordingOutput, DoorError> {
-        let id = self.admit(d, c, owner, 1, false, now)?;
-        let r = self.edge.stop_recording(self.s[0]).map(|v| {
-            let mut dst = [0; 96];
-            let n = med_recording_json(&mut dst, 0, v.duration_ms, v.fragmented_mp4).unwrap();
-            (v, serde_json::from_slice(&dst[..n as usize]).unwrap())
-        });
-        self.complete(d, c, id, 1, r)
+        self.request(d, c, owner, 1, now, false)
+            .map(|v| v.1.unwrap())
     }
     pub fn take_photo(
         &mut self,
         d: &mut ModuleDoor,
         c: &mut HostCoordinatorRegistry,
         owner: u64,
-        fg: bool,
+        foreground: bool,
     ) -> Result<Json, DoorError> {
-        let id = self.admit(d, c, owner, 2, fg, 0)?;
-        let r = self.edge.capture_photo().map(|p| {
-            let v = Json::String(match p.file_name().and_then(|s| s.to_str()) {
-                Some(s) => text(25, s),
-                None => text(24, ""),
-            });
-            self.paths[1] = p;
-            (v.clone(), v)
-        });
-        self.complete(d, c, id, 2, r)
+        self.request(d, c, owner, 2, 0, foreground).map(|v| v.0)
     }
     pub fn run_canonical_scenario(
         &mut self,

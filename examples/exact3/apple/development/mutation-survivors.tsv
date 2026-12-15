@@ -2,3 +2,4 @@ file	line	change	reason
 calls_wire.lsrk	13	20 to 21	A u64 in decimal occupies at most 20 digits. The writer reads only the used prefix. One unused stack byte changes no observable result.
 calls_wire.lsrk	14	upper false to true	The hex switch is false. The decimal path of base_padded never reads upper.
 calls_wire.lsrk	14	width 0 to 1	The counter starts by writing a digit even for zero. The minimum width is already one.
+selections.lsrk	9	D7 checked byte addition to wrapping	Each direct bind charges at most 4 table lengths plus two publications and 64 bytes. Each length fits in u32, so even the excess path stays below 2^35. A wrapping u64 addition gives the same charge.

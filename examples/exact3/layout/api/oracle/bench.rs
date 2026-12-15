@@ -119,4 +119,21 @@ fn main() {
             std::mem::size_of_val(&rows)
         );
     }
+    // Export the exact rows and unmodified Rust answers outside the timed interval.
+    use std::io::Write;
+    let mut file = std::io::BufWriter::new(
+        std::fs::File::create(std::env::args_os().nth(1).unwrap()).unwrap(),
+    );
+    for r in &rows {
+        for word in [
+            r.ax as i32, r.ay as i32, r.w, r.h, r.x, r.y, r.width, r.height, r.right, r.bottom,
+        ] {
+            file.write_all(&word.to_le_bytes()).unwrap();
+        }
+    }
+    for r in &rows {
+        file.write_all(&stock(std::slice::from_ref(r)).to_le_bytes()).unwrap();
+    }
+    file.write_all(&expected.to_le_bytes()).unwrap();
+    file.flush().unwrap();
 }

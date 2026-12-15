@@ -1,30 +1,35 @@
 {
-  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "commands": [
     "rustc --version",
     "rustc --edition=2021 -O oracle/wire.rs -o $TMPDIR/oracle",
     "$TMPDIR/oracle",
+    "cargo test --manifest-path $RUST_TREE/Cargo.toml --offline --locked -p exact-static-web --test pinned_modules --test products --lib --no-run --message-format=json",
+    "rustc --edition=2021 $TMPDIR/harvest.rs --extern exact_static_web=$CARGO_TARGET_DIR/debug/build/exact-static-web/d2330fbe09220786/out/libexact_static_web-d2330fbe09220786.rlib --extern exact_plan=$CARGO_TARGET_DIR/debug/build/exact-plan/68b29ce740a1d51e/out/libexact_plan-68b29ce740a1d51e.rlib --extern url=$CARGO_TARGET_DIR/debug/build/url/aab47b1b2f3c959f/out/liburl-aab47b1b2f3c959f.rlib --extern serde_json=$CARGO_TARGET_DIR/debug/build/serde_json/bd52858865a0094e/out/libserde_json-bd52858865a0094e.rlib --extern base64=$CARGO_TARGET_DIR/debug/build/base64/e27abf525146eec2/out/libbase64-e27abf525146eec2.rlib -L dependency=<Cargo artifact directories> -o $TMPDIR/harvest",
+    "$TMPDIR/harvest",
     "$LASER test $TMPDIR/replay.lsrk --json",
     "$LASER build $TMPDIR/webmodules.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libwebmodules.a",
     "$LASER build $TMPDIR/webmodules.lsrk --release --lean --target=wasm32 -o $TMPDIR/webmodules.wasm",
-    "$LASER test $TMPDIR/replay.lsrk --json"
+    "$LASER build $TMPDIR/replay.lsrk --release --lean --target=wasm32 -o $TMPDIR/replay.wasm",
+    "node oracle/wasm.mjs $TMPDIR/replay.wasm 147",
+    "$LASER test $TMPDIR/fault.lsrk --json"
   ],
   "rung1": {
     "native": {
-      "approved": 83,
-      "residual": 48
+      "approved": 1836,
+      "residual": 1143
     },
     "wasm32": {
-      "approved": 83,
-      "residual": 48
+      "approved": 1836,
+      "residual": 1143
     }
   },
   "rung2": {
     "isolated": {
       "ok": true,
-      "passed": 20,
+      "passed": 147,
       "failed": 0,
       "pilot_fuel": 5000000,
       "fuel_exhausted": 0,
@@ -34,13 +39,17 @@
         "pilot"
       ],
       "failures": [],
-      "elapsed_ms": 94369.699
+      "elapsed_ms": 11394.106
+    },
+    "wasm32": {
+      "passed": 147,
+      "failures": []
     },
     "refused": [
       "omit All in destroy"
     ]
   },
   "rung3": {},
-  "sha256": "c0d256312d877f653dd7ee69e7cb1614f279dfe5f414ec73269d177a30b38e45",
+  "sha256": "0425eb56b58d8db64f7bffccca154ff1cba5f96b6e1fba079b6bca4bb7b27aa5",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
 }

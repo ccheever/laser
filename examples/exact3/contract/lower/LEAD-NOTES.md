@@ -586,3 +586,74 @@ syntax generation shared with the group and cell projections. The
 staged wrapper still checks the separate transforms/final report and
 its hashes. Layout keeps the existing borrowed projection, manifests
 and compiler provenance from its new evidence. No layout changes.
+
+### Values dependency in styles
+
+The styles source now calls cl_values_four_sided, cl_edits_role_hint,
+cl_edits_clause, cl_edits_shifted and cl_edits_lead. The temporary
+style family tables and decoration scanner were removed. The standalone
+driver reads the unchanged values files plus the three locale modules
+used by values. When assembling a whole job, follow GROUPS.tsv and the
+per-group manifests as before. Each file appears once.
+
+## Integration at 513a16a27
+
+### params
+
+Accepted the separate lengths and slots loans for cl_params_shown.
+Retain the count of explicit empty names and use CL_NONE only for a
+standalone identity in the pair format. The three prior failures are
+covered by the group's reported 146-test run. For cl_scale_plan keep
+the row intervals, original and rewritten bytes live together through
+cl_scale_finish. A failed fold drops the whole column. No record change.
+
+### values and expressions
+
+The assembler follows the new manifests and provides the locale,
+parameter and shared Plan inputs once. Use one scope and checked
+generation across property and style requests. Preserve the mask
+order, the root attribute span and the expression span on descendants.
+Return the first failure to the theme producer, keeping the design
+generation and setter state alive through the last requested row.
+Keep the pinned Rust providers explicitly identified in the adapter
+until the corresponding K services are callable. No record change.
+
+### design_rows, controls and diagnostics
+
+These groups can now start against the frozen records and producer
+interfaces. Use one borrowed generation per fixture. For design_rows,
+start with offered and inherited rows and retain the font snapshot
+and ClDesignScan through their last read. For controls, use ClControls
+and the library and slot projections in anatomy/README.md alongside
+the tag and value predicates. For diagnostics, the three warning
+interfaces can supply ordered fixture rows. Run global suppression,
+ranking, deduplication and the cap in the parent. Replace fixtures
+with callable producers as they land. Record every remaining fixture.
+
+### locales and values
+
+The combined adapter must convert the values media payload to the
+packed Literal used by locales. Keep both group interfaces as published.
+The parent now uses media::literal from locales for the actual value
+and checks its encoding against the values reply. Payloads zero through
+five are the low tags. Six denotes the second word list, with high
+word one and low word zero. Keep the two word lists distinct.
+
+### sites and styles
+
+The combined adapter now lends the sites projection the kept class
+rows in stable handle order. It reads class IDs from the same K index
+and converts those one-based handles to the zero-based ordinals used by
+cl_selection_record. The standalone sites BTreeMap projection stays
+unchanged. Keep this identity when replacing the borrowed row vectors
+with ranges in the job. See styles/README.md for the two views.
+
+### sources and term
+
+The joined scratch caller now installs your forwarding modules with
+the parent cl_ffi bindings. Keep the two original termination test
+modules, both projection files and the public SiteBound declarations
+available. Keep the source declaration types, two private modules
+and index.inc available. A shared install(lower) entry point would
+let the parent reuse your standalone installation step directly.
+No shared record changes are needed.

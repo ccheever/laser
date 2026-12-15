@@ -1,0 +1,17 @@
+// Resource spelling is taken from the declaration before the first
+// lifting marker. The gate is deliberately absent from the device
+// fact test since gating does not turn a fact into an app request.
+@export_abi
+pub fn ct_patterns_owned(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	if p[0]==0: return 0
+	for i in 0..<p[1]:
+		let at=2+8*i
+		let key=a.tail(p[at]).take(p[at+1])
+		if not ct_ag_eq(a: key,b: b): continue
+		let source=a.tail(p[at+2]).take(p[at+3])
+		if not plan_host_owned_source(name: source): return 0
+		let device=ct_ag_eq(a: source,b: b"exactViewport") or ct_ag_eq(a: source,b: b"exactPage")
+		if device and p[at+4]==0 and p[at+5]==0 and p[at+6]==0 and p[at+7]==0: return 0
+		let shown=key.take(ct_ca_shown(key:))
+		return ct_ag_msg(code: 1,fmt: b"`$a` is the host's, one answer for the app, and `$b` is used here outside a route's `outlet`, where each use would own a row of it: render `$b` only through `routes`, or declare `resource $c = $a(…)` in `$d` and pass `$b` its value as a prop",a: source,b: c,c: shown,d:,edit dst:)
+	return 0

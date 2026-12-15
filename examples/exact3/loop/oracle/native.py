@@ -17,7 +17,8 @@ def combined(run, work, folder, cases):
         (folder/'libschedule.a').symlink_to('libloop.a')
     run([sys.executable,'-B','oracle/adapter/install.py',dest,folder,'abi'])
     for name in ['hourly/schedule_tests.rs','hourly/pool_tests.rs',
-                 'units/trigger_paths_tests.rs','table_tests.rs']:
+                 'units/trigger_paths_tests.rs','units/reader_tests.rs',
+                 'units/census_tests.rs','table_tests.rs']:
         f=Path('loop/src')/name
         assert (dest/f).read_bytes()==(Path(os.environ['RUST_TREE'])/f).read_bytes(),f
     trace=work/'joint-adapter.tsv'

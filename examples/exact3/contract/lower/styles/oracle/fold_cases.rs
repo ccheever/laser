@@ -1,6 +1,10 @@
 use super::*;
 use contract_syntax::{BinOp, UnOp};
-mod projection { include!("fold_graph.rs"); }
+mod projection {
+    include!("fold_graph.rs");
+
+    include!("reference_roots.rs");
+}
 mod families { include!("family_inputs.rs"); }
 
 fn check(e: &Expr, functions: &[FnDecl], modes: &[u8]) {

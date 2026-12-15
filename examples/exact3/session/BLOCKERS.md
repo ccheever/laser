@@ -12,6 +12,13 @@ brief excludes installing the missing playwright-core module. The waits
 writer identified a cached 1.65.2 copy. Subsequent scratch runs link it
 when the cached manifest matches the pinned development dependency.
 
+Archive initially inherited a second, longer temporary path from the
+group runner. The stock run reported 215 session failures and 14 host
+engine failures. Both included `path must be shorter than SUN_LEN`.
+The group target now sits directly below the resolved Cargo root.
+The original diagnostic came from close_tests.rs at 82 and the
+host-engine reader_sequences_tests.rs at 29. No test was filtered.
+
 ### Session and verifier failures at the pin
 
 The K run has exactly the same top-level failures as the control.
@@ -36,7 +43,7 @@ The case names and captured output are in checks/evidence.json.
 ### Remaining owners
 
 The 15 open rows in GROUPS.tsv are reserved for the coordinator's
-writers. At 74a884c05 archive retains public projections, file operations
+writers. At 513a16a27 archive retains public projections, file operations
 and buffer loans in Rust. Waits needs the contract frontend and a dedicated
 iOS simulator. The carriers writer reports an answer timeout on both
 control and linked runs. See carriers/oracle/pipe-initial.txt. The other
@@ -66,7 +73,7 @@ in Rust. The edit test module does not have complete input replay.
 * In session/src/request_json.rs the decimal scanner has three runs
   of digits and then traverses the coefficient. I wanted to keep the
   range from the first digit to the exponent across the other loops.
-  The loop.lsrk reproducer fails on 2f0700f0c and 9d7587d8.
+  The loop.lsrk reproducer fails on 2f0700f0c, 9d7587d8 and 91ed8193.
 
 ```text
 pub fn scan(s: Slice[u8], pos: u32) -> u32:
@@ -105,9 +112,9 @@ Lean certify gate failed on `session` (312 residual site(s)): ses_decimal (funct
 
   The diagnostic was `[LSR0107] Error line 2:2 (31..64): unsupported call target in K`.
   Binding `let raw=b"source/0/item"` and taking `raw.take(n)` works.
-  Update 4 still reports LSR0107 on the direct literal.
+  Update 5 still reports LSR0107 on the direct literal.
 
-### Module boundaries on update 4
+### Module boundaries on updates 4 and 5
 
 The earlier scalar-only assumption at the Rust boundary was too
 conservative. The pinned compiler emitted Rust bindings for all 49
@@ -170,7 +177,7 @@ Public functions and the fixed descriptors need no such join.
 
 Plan's plan_utf8 calls base_validate and certifies no_alloc. The
 session join with the imported validator failed on both plan_utf8
-and plan_reader_str. This reproduces the failure at 9d7587d8.
+and plan_reader_str. This reproduces the failure at 9d7587d8 and 91ed8193.
 
 In provider.lsrk
 
@@ -197,3 +204,22 @@ provider prepended unchanged, both ok and lean_certify_ok were true.
 The real join retains the Plan claims and includes the matched base
 files once. It also brings base_unit, base_emit and BASE_JSON_HEX
 into scope for the observation reader.
+
+## Update 5 build environment
+
+During the first update 5 check, the Cargo step for ses_reference
+stopped while linking zerovec-derive. The build volume had recently
+reported less than 2 GiB free. The exact cause is unconfirmed.
+
+```text
+collect2: fatal error: ld terminated with signal 7 [Bus error], core dumped
+error: could not compile `zerovec-derive` (lib) due to 1 previous error
+RuntimeError: cargo run --offline --locked --quiet -p exact-session --example ses_reference
+checks no new group evidence
+```
+
+The same complete group command succeeded through linking after
+removing the failed Cargo build. It used the same joined archive.
+The comparison still failed on the stock cases above. The lead now runs
+the mutation cases before the Cargo comparisons to avoid overlapping
+their workers.

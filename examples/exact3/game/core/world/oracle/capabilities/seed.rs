@@ -69,6 +69,16 @@ fn check<const N: usize>(order: &str) {
             if let Err(payload) = attempt {
                 let reason = payload.downcast_ref::<String>().unwrap();
                 assert!(reason.contains(name) && reason.contains("not registered"));
+                use std::io::Write;
+                let full = match mode >> 1 {
+                    0 => std::any::type_name::<Dropper>(),
+                    1 => std::any::type_name::<Extra>(),
+                    2 => std::any::type_name::<Probe>(),
+                    _ => std::any::type_name::<Missing>(),
+                };
+                let mut file = std::fs::OpenOptions::new().create(true).append(true)
+                    .open("capability_reasons.txt").unwrap();
+                writeln!(file, "{full}\t{reason}").unwrap();
             }
         }
     });

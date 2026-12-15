@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+list.lsrk	8	1	and	or	refused	4	return platforms and each and not window
+list.lsrk	13	1	not platforms	false	SURVIVED	4	if not platforms: return false
+list.lsrk	13	1	false	true	refused	9	if not platforms: return false
+list.lsrk	13	1	not	(removed)	refused	5	if not platforms: return false
+list.lsrk	14	1	<	<=	refused	1	for i in 0..<regions.len:
+list.lsrk	22	1	call	true	refused	8	if call:
+list.lsrk	30	1	(flags&4)==0	true	refused	4	if (flags&4)==0: p=web_viewport_put(edit dst:,p:,s: b"}")
+list.lsrk	55	1	(flags&2)!=0 and dev	false	SURVIVED	11	if (flags&2)!=0 and dev:
+list.lsrk	58	1	(flags&2)!=0	false	SURVIVED	5	if (flags&2)!=0:
+list.lsrk	64	1	(flags&4)!=0	true	refused	4	if (flags&4)!=0:
+list.lsrk	67	1	dev	true	refused	4	if dev:
+list.lsrk	70	1	!=	==	refused	5	if (flags&8)!=0:
+list.lsrk	73	1	true	true	SURVIVED	11	if true:
+list.lsrk	80	1	!=	==	SURVIVED	7	let dev=(flags&1)!=0
+list.lsrk	106	1	i==as_u32(next)	false	refused	4	if i==as_u32(next): at+=grow
+list.lsrk	116	1	result<=-4	false	refused	5	if result<=-4:
+list.lsrk	116	1	<=	<	SURVIVED	6	if result<=-4:
+list.lsrk	135	1	dev	true	refused	5	if dev: p=web_viewport_hook(edit dst:,p:,anchor: b"/*viewport.copy*/",replacement: b"$work.domScans+=parent._slots.size;")
+list.lsrk	137	1	dev	true	refused	6	if dev: p=web_viewport_hook(edit dst:,p:,anchor: b"/*viewport.foreign*/",replacement: b"$work.domScans++;")
+list.lsrk	143	1	dev	true	refused	5	if dev: p=web_viewport_hook(edit dst:,p:,anchor: b"/*viewport.transfer*/",replacement: b"$work.domScans++;")
+list.lsrk	147	1	>=	>	SURVIVED	6	if p>=0 and (flags&4)!=0:
+list.lsrk	150	1	n<0	true	refused	8	if n<0: return n
+list.lsrk	164	1	>=	>	SURVIVED	7	if at<0 or web_viewport_find(s: source,anchor:,start: as_u32(at)+anchor.len)>=0:
+list.lsrk	170	1	==	!=	refused	10	if (flags&3)==3: p=web_viewport_put(edit dst:,p:,s: b"$work.patchRows+=rows.length;$work.domScans+=old.size;")
+list.lsrk	172	1	(flags&4)!=0	true	refused	5	if (flags&4)!=0: p=web_viewport_put(edit dst:,p:,s: b"rows.flatMap(row=>row.group&&!old.has(row.key)?[row.key,...viewportFlatten(row.children).map(child=>child.key)]:[row.key])")
+list.lsrk	172	1	(flags&4)!=0	false	refused	4	if (flags&4)!=0: p=web_viewport_put(edit dst:,p:,s: b"rows.flatMap(row=>row.group&&!old.has(row.key)?[row.key,...viewportFlatten(row.children).map(child=>child.key)]:[row.key])")
+list.lsrk	177	1	(flags&2)==0	false	SURVIVED	5	if (flags&2)==0: p=web_viewport_put(edit dst:,p:,s: b"}")
+list.lsrk	177	1	==	!=	refused	5	if (flags&2)==0: p=web_viewport_put(edit dst:,p:,s: b"}")
+list.lsrk	184	1	==	!=	refused	4	if op==0: return web_viewport_adopt(flags:,edit dst:)
+list.lsrk	186	1	!=	==	refused	6	if op==3 and (flags&8)!=0: return web_viewport_dom(source:,retire: extra,flags:,edit dst:)
+list.lsrk	187	1	==	!=	refused	5	if op==4 and (flags&10)!=0:
+list.lsrk	189	1	>=	>	SURVIVED	5	if web_viewport_find(s: source,anchor: WEB_VIEWPORT_STABLE_CURSOR,start: 0)>=0:
+list.lsrk	192	1	op==6	false	refused	6	if op==6:
+list.lsrk	195	1	==	!=	refused	5	if op==7:
+list.lsrk	195	1	op==7	true	refused	5	if op==7:
+list.lsrk	198	1	op<3 or op>5	false	refused	9	if op<3 or op>5: return -3
+list.lsrk	200	1	==	!=	refused	6	if op==5 and (flags&8)!=0:
+list.lsrk	200	1	and	or	refused	5	if op==5 and (flags&8)!=0:
+list.lsrk	203	1	==	!=	refused	4	if (flags&1)==0:
+list.lsrk	212	1	flat	true	refused	5	if flat: return 2

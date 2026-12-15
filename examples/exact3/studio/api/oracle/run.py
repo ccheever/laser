@@ -185,6 +185,28 @@ def bench():
     print(result)
     (work/"bench.csv").write_text("workload,iterations,round,rust_ns,k_ns\n"+result)
 
+
+def differential():
+    global section
+    section=report["generated"]={"seed":20261215}
+    ex="compare_"+name
+    install(Path("oracle/compare.rs"),harness/f"examples/{ex}.rs")
+    run("cargo","rustc",*cargo,"-p","exact-session-api","--release","--example",ex,"--","-Lnative="+str(abi),"-lstatic=port")
+    result=run(target/"release/examples"/ex)
+    rows={}
+    depths={}
+    for line in result.splitlines():
+        kind,key,*values=line.split()
+        if kind=="type":
+            total,accepted,projected=map(int,values)
+            assert total>=1_000_000 and 0<accepted<total
+            rows[key]=dict(documents=total,accepted=accepted,projected=projected)
+        elif kind=="depth":
+            depths[key]=int(values[0])
+    assert set(map(int,rows))==set(range(10,18))|set(range(30,37))
+    assert "40000" in depths
+    section.update(types=rows,depth_ns=depths,documents=sum(row["documents"] for row in rows.values()))
+
 def main():
     global section
     tools()
@@ -193,6 +215,7 @@ def main():
         return
     try:
         test()
+        differential()
         section=report["rung3"]={}
         integrate()
     except Exception as exc:
