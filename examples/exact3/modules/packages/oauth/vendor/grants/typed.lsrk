@@ -1,0 +1,145 @@
+// The typed interface trusts storage from the Rust enum bridge. Each
+// grant is one tagged row. The accompanying document carries package
+// counts in key order, independently keyed presence, and entitlements.
+// A zero graph length requests a store ceiling without graph resolution.
+pub fn gr_typed(source,graph: Slice[u8],rows: Slice[u32],t: Slice[u8],edit state: Slice[u32],edit j: Slice[u32],edit d: Slice[u8],edit buf: Slice[u8],edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let refused=as_u64(gr_NONE)<<32
+	if state.len!=3 or rows.len%8!=0: return refused
+	var doc=gr_doc()
+	if state[0]!=0:
+		if state[0]<12 or state[0]>j.len or state[1]>d.len or state[2]>rows.len: return refused
+		doc.next=state[0]
+		doc.used=state[1]
+	let root=gr_json(s: source,edit j:,edit d:,edit doc:)
+	if root==0: return refused
+	let app=gr_field(j:,d:,i: root,key: b"app")
+	if j[app]!=2: return refused
+	j[app+10]=1
+	j[app+11]=gr_field(j:,d:,i: root,key: b"presence")
+	let pkgs=gr_field(j:,d:,i: root,key: b"packages")
+	var pkg=j[pkgs+2]
+	var group=app
+	var field=gr_field(j:,d:,i: root,key: b"count")
+	var pos=state[2]
+	while group!=0:
+		var n: u64=0
+		if not gr_unsigned(j:,d:,i: field,edit v: n) or n>as_u64((rows.len-pos)/8): return refused
+		j[group+8]=pos
+		j[group+9]=as_u32(n)
+		pos+=as_u32(n)*8
+		if pkg==0: break
+		group=gr_field(j:,d:,i: pkg,key: b"grants")
+		if group==0: return refused
+		field=group
+		pkg=j[pkg+3]
+	if graph.len!=0:
+		let graph_id=gr_json(s: graph,edit j:,edit d:,edit doc:)
+		if graph_id==0: return refused
+		let err=gr_resolve(edit j:,d:,root:,graph: graph_id,edit doc:,rows:,t:,edit dst:)
+		if err!=0: return as_u64(err)<<32
+		if not gr_digests(j:,d:,root:,rows:,t:,edit buf:,edit dst:): return refused
+	else:
+		// A resolved snapshot needs only covered hashes and privileged
+		// edges for a diff. Never recompute approval from that projection.
+		let view=gr_field(j:,d:,i: root,key: b"resolved")
+		j[root+11]=view
+		if view!=0:
+			let hashes=j[view+2]
+			var hash=j[hashes+2]
+			while hash!=0:
+				j[hash+10]=2
+				hash=j[hash+3]
+			let edges=j[hashes+3]
+			var edge=j[edges+2]
+			while edge!=0:
+				var v=j[edge+2]
+				while v!=0:
+					j[v+10]=1
+					v=j[v+3]
+				edge=j[edge+3]
+	state[0]=doc.next
+	state[1]=doc.used
+	state[2]=pos
+	return as_u64(root)
+
+fn gr_presence_code(j: Slice[u32],d: Slice[u8],entry: u32) -> u32:
+	facets no_gc, fuel
+	if entry==0: return 0
+	return as_u32(gr_integer(j:,d:,i: j[entry+2]))
+
+fn gr_raw_words(j: Slice[u32],d: Slice[u8],entry: u32,edit dst: Slice[u8],p: u32) -> u32:
+	facets no_gc, fuel
+	if entry==0: return gr_put(edit dst:,p:,s: b"none")
+	let code=gr_presence_code(j:,d:,entry:)
+	var n=gr_policy_word(id: code&7,edit dst:,p:)
+	if (code&8)!=0: n=gr_put(edit dst:,p: n,s: b" optional")
+	var v=j[j[entry+2]+3]
+	while v!=0:
+		n=gr_put(edit dst:,p: n,s: b" ")
+		n=gr_put(edit dst:,p: n,s: d.tail(j[v+6]).take(j[v+7]))
+		v=j[v+3]
+	return n
+
+fn gr_same_words(j: Slice[u32],d: Slice[u8],a,b: u32) -> bool:
+	facets no_gc, fuel
+	var x=j[j[a+2]+3]
+	var y=j[j[b+2]+3]
+	while x!=0 and y!=0:
+		if not gr_value_eq(j:,d:,i: x,s: d.tail(j[y+6]).take(j[y+7])): return false
+		x=j[x+3]
+		y=j[y+3]
+	return x==y
+
+fn gr_diff_raw(j: Slice[u32],d: Slice[u8],a,b,cat: u32,edit dst: Slice[u8],p: u32) -> u32:
+	facets no_gc, fuel
+	var n=p
+	var x=j[a+2]
+	var y=j[b+2]
+	while x!=0 or y!=0:
+		let item=gr_union(j:,d:,x:,y:)
+		let key=d.tail(j[item+4]).take(j[item+5])
+		let left=gr_field(j:,d:,i: a,key:)
+		let right=gr_field(j:,d:,i: b,key:)
+		if left!=0: x=j[left+3]
+		if right!=0: y=j[right+3]
+		let old=gr_presence_code(j:,d:,entry: left)
+		let new=gr_presence_code(j:,d:,entry: right)
+		let same=gr_same_words(j:,d:,a: left,b: right)
+		if old==new and same: continue
+		let stricter=(old&7)==(new&7) or (old&7)==1 or ((old&7)==2 and (new&7)==3)
+		let narrow=old==0 or (new!=0 and stricter and (old&8)>=(new&8) and same)
+		if narrow!=(cat==3): continue
+		n=gr_diff_entry(cat:,scope: b"app",edit dst:,p: n)
+		n=gr_format(edit dst:,p: n,fmt: b"secret.presence:$:",a: key,b: b"")
+		n=gr_raw_words(j:,d:,entry: left,edit dst:,p: n)
+		n=gr_put(edit dst:,p: n,s: b"->")
+		n=gr_raw_words(j:,d:,entry: right,edit dst:,p: n)
+	return n
+
+fn gr_hash_raw(edit h: Slice[u32],j: Slice[u32],d: Slice[u8],map: u32,edit buf: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let count=gr_sha_u64(edit h:,v: gr_count(j:,i: map,mask: 0))
+	var entry=j[map+2]
+	while entry!=0:
+		let name=gr_sha_str(edit h:,s: d.tail(j[entry+4]).take(j[entry+5]))
+		let size=gr_raw_words(j:,d:,entry:,edit dst: buf,p: 0)
+		if size>buf.len: return false
+		let words=gr_sha_str(edit h:,s: buf.take(size))
+		entry=j[entry+3]
+	return true
+
+pub fn gr_ceiling(values,limits: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if values.len!=6 or limits.len!=6: return false
+	for i in 0..<5:
+		let bit=as_u64(1)<<as_u64(i)
+		if (limits[5]&bit)!=0 and ((values[5]&bit)==0 or values[i]>limits[i]): return false
+	return true
+
+pub fn gr_diff_has(counts: Slice[u32],approval: bool) -> bool:
+	facets no_gc, fuel
+	if counts.len!=5: return false
+	for i in 0..<5:
+		if counts[i]!=0 and (not approval or i<3): return true
+	return false

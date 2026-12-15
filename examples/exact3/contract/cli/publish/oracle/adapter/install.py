@@ -9,6 +9,7 @@ def install(root,work,tree,rust,run):
     shutil.copyfile(adapters/'path.rs',work/'path.rs')
     run(3,'path_constant',['rustc','--edition=2024','-O','path.rs',*link,'-o','path'])
     run(3,'emit_constant',['./path'])
+    shutil.copyfile(adapters/'plan.rs',tree/'contract/cli/src/publish_plan_loan.rs')
     for module in ['surface','reach','publication']:
         rel='contract/cli/src/'+module+'.rs'
         ref=(rust/rel).read_text()
@@ -39,12 +40,10 @@ def host_publication(ref):
     host+='''let rows:Vec<_>=journal.iter().map(flags).collect();
         let known=|name:&str|cli_k::cli_publish_owned(name.as_bytes(),owner,&rows).unwrap();
     '''
-    host+=part('        match names.iter().find','                if current != before && current != after')
-    host+='''let mut ids=[0;9];
-        for (index,id) in [before,after,current].into_iter().enumerate(){
-            if let Some((dev,ino))=id {ids[index*3..index*3+3].copy_from_slice(&[1,dev,ino]);}
-        }
-        let action=cli_k::cli_publish_restore(flags(artifact),&ids).unwrap();
-        if action==5 {\n'''
-    host+=part('                    return Err(io::Error::other(format!(\n                        "{} changed after publication','    fn clean(&self').replace('current != before','action!=0')
+    host+=part('        match names.iter().find','        if identity(&stage.directory, "ready")')
+    host+='        self.rollback(&stage,&journal,&slots)?;\n'
+    host+=part('        self.clean(stage, &journal, slots)','    fn clean(&self')
+    host=host.replace('BTreeSet<PathBuf>', 'Locks').replace(
+        'serde_json::from_reader::<_, Vec<Artifact>>(io::BufReader::new(file))?', 'decode(file)?')
+    assert 'decode(file)?' in host and 'serde_json' not in host
     return host+'}\n'+part('fn parent_and_name(', '#[cfg(test)]\nmod tests {')

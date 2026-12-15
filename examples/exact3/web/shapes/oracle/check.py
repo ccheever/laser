@@ -9,6 +9,10 @@ from combined import combined
 work=Path(os.environ['TMPDIR'])
 laser=os.environ['LASER']
 mode=sys.argv[1] if len(sys.argv)>1 else 'check'
+continuing=mode=='integrate'
+if continuing:mode='check'
+refresh=mode=='refresh'
+if refresh:mode='check'
 vectors=Path('oracle/vectors.tsv')
 src=work/'shapes.lsrk'
 log={'commands':[]}
@@ -92,6 +96,10 @@ if mode=='focused':
 if mode=='joined':
     print(combined(work,run))
     sys.exit()
+if mode=='pages':
+    from pages import rerun
+    rerun(work,run)
+    sys.exit()
 if mode=='bench':
     declare()
     build()
@@ -99,7 +107,10 @@ if mode=='bench':
     shutil.copy('oracle/adapter/bridge.rs',work)
     run('rustc','--edition=2021','-O',work/'bench.rs','-L',work,'-lstatic=shapes','-o',work/'bench',env=dict(os.environ,BINDINGS=str(work/'shapes.rs')))
     from bench import benchmark
-    benchmark(work/'bench',dict(compiler_pin=log['compiler'],rust_pin=log['exact3'],rustc=log['rustc']))
+    pins=dict(compiler_pin=log['compiler'],rust_pin=log['exact3'],rustc=log['rustc'])
+    benchmark(work/'bench',pins)
+    from portbench import measure
+    measure(work,run,pins)
     sys.exit()
 if mode in ('generate','check'):
     build()
@@ -114,7 +125,7 @@ else:
 assert all(not x['exit'] and x['passed'] for x in log['oracle'].values())
 if mode in ('check','generate'):
     n,errors=map(int,(work/'generated.tsv').read_text().split())
-    log['generated']=dict(seed="5eeda171",per_entry=n,invalid_utf8=errors,entries=['Markdown','HTML','keyed HTML','links','rows','data','hooks','UTF-8'])
+    log['generated']=dict(seed="5eeda171",per_entry=n,invalid_utf8=errors,entries=['Markdown','HTML','keyed HTML','links','rows','data','hooks','UTF-8','row projection','href scheme','activation'])
     assert n>=1000000 and 0<errors<n
     print(log['generated'],flush=True)
     if mode=='generate': sys.exit()
@@ -124,7 +135,7 @@ assert all(log['observed'][case] for case in expected), expected-log['observed']
 log['calls']=sum(log['observed'].values())
 data=declare()+rows+edges(work,run)+boundaries(work,run)
 actual=''.join(line+'\t'+str(len(bytes.fromhex(line.split('\t')[-1])))+'\n' for line in data.splitlines())
-if mode in ('quick','capture','regenerate','record'): vectors.write_text(actual)
+if refresh or mode in ('quick','capture','regenerate','record'): vectors.write_text(actual)
 if mode=='record': sys.exit()
 if mode=='quick':
     replay()
@@ -142,13 +153,30 @@ def save():
     Path('evidence.json').write_text(json.dumps(log,indent=2)+'\n')
 save()
 if mode=='check':
-    from audit import audit
-    log['audit']=audit()
-    save()
+    if not continuing:
+        audit_log=(work/'mutations.log').open('w')
+        process=subprocess.Popen([sys.executable,'-B','oracle/audit.py'],stdout=audit_log,stderr=subprocess.STDOUT)
     linked=suites(work,False,run,True)
     log['integration']=linked
     save()
     log['integration']=report(work,linked)
     save()
+    if continuing:
+        # Rejoin an independently started audit only on byte-identical inputs.
+        from audit import report as classify
+        root=Path(os.environ['CARGO_TARGET_DIR'])/'shape-audit'
+        files=sorted(Path('.').glob('*.lsrk'))
+        for path in files+[vectors,Path('oracle/refusals.tsv'),Path('oracle/private.lsrk'),
+                           Path('oracle/mutate.py'),Path('oracle/wasm.mjs')]:
+            assert path.read_bytes()==(root/'src'/path).read_bytes(),path
+        log['audit']=classify({p.name:root/(p.name+'.tsv') for p in files})
+        save()
+    else:
+        code=process.wait()
+        audit_log.close()
+        if Path('audit.json').exists():
+            log['audit']=json.loads(Path('audit.json').read_text())
+            save()
+        if code:sys.exit('Mutation audit failed. See mutations.log and audit.json.')
     if any(r['exit'] or not r.get('passed') for r in linked.values()):
         sys.exit('Integration failed. See evidence.json and oracle/failures.')

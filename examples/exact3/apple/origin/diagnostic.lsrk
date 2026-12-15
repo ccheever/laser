@@ -37,4 +37,13 @@ pub fn ao_diagnostic(code: u32, bits: u64, first, second: Slice[u8], edit dst: S
 		var size: FixedArray[u8,20]=fixed_new()
 		let m=base_digits(bits: bits>>32, is_signed: false, edit dst: size.as_mut_slice())
 		return ao_join(edit dst:, a: b"invalid utf-8 sequence of ", b: size.as_slice().take(as_u32(m)), c: b" bytes from index ", d: pos.as_slice().take(as_u32(n)), e: b"; supply UTF-8")
+	if code==8: return ao_join(edit dst:, a: b"lend the host clock before opening a timed origin", b: b"", c: b"", d: b"", e: b"")
+	if code==9: return ao_join(edit dst:, a: first, b: b"; ", c: second, d: b"", e: b"")
+	if code==10:
+		var digits: FixedArray[u8,20]=fixed_new()
+		let length=base_digits(bits:, is_signed: false, edit dst: digits.as_mut_slice())
+		return ao_join(edit dst:, a: b"unknown native event kind ", b: digits.as_slice().take(as_u32(length)), c: b"", d: b"", e: b"")
+	if code==11: return ao_join(edit dst:, a: b"dialog acknowledgement ", b: first, c: b"; acknowledge the applied revision", d: b"", e: b"")
+	if code==12: return ao_join(edit dst:, a: b"image size records and source arena must be present; report the shown source", b: b"", c: b"", d: b"", e: b"")
+	if code==13: return ao_join(edit dst:, a: b"image size source is outside its UTF-8 arena; report the shown source", b: b"", c: b"", d: b"", e: b"")
 	return 0

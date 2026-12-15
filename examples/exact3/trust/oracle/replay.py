@@ -1,4 +1,5 @@
 """Encode harvested Rust inputs and complete answers in independent K tests."""
+import os
 import sys
 from pathlib import Path
 
@@ -41,7 +42,9 @@ for i,line in enumerate(Path(sys.argv[1]).read_text().splitlines()):
     else:
         raise ValueError(op)
     cases.append(test(f'{op}_{i}',expr))
-for i,(pair,ok) in enumerate(proofs.items()):
+# KREPLAY_SIGNATURES=0 leaves out the verdicts' own Ed25519 checks (kreplay.sh
+# screening a verifier file, whose answers come from the recorded trace).
+for i,(pair,ok) in enumerate(proofs.items() if os.environ.get('KREPLAY_SIGNATURES')!='0' else []):
     cases.append(test(f'signature_{i}',f'trust_replay_ed(pair: {blob(pair)},valid: {int(ok)}==1)'))
 print(len(proofs),'distinct verifier calls')
 Path(sys.argv[2]).write_text(''.join(cases))

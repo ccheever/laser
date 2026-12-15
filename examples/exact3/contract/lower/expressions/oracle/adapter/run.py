@@ -63,6 +63,9 @@ def integrate(work,run):
     results['width']=suite('contract-lower','--test','operand_limits','--','--ignored','--test-threads=1')
     assert {'ct_collections_shape','cl_next_local','cl_expr_field_operand'}<=set(results['width']['reached'])
     assert results['width']['passed']==results['contract-lower']['ignored']
+    probed={p['name'] for p in results['probes']['bypasses_rejected']}
+    for package in ['contract-lower','exact-core-eval','width']:
+        assert set(results[package]['reached'])<=probed,(package,set(results[package]['reached'])-probed)
     return results
 
 def bench(work,run,flags):
@@ -166,6 +169,13 @@ impl FnBudget {
     path.write_text(data)
     # Split the reference builder exactly at its interning boundary. Bodies
     # returned from K have already been patched and terminated.
+    asm=lower.parents[2]/'plan/src/asm.rs'
+    asm.write_text(asm.read_text()+"""
+impl Asm {
+    /// Append an already assembled, branch-free K fragment.
+    pub fn expressions_append(&mut self, bytes:&[u8]) { self.w.bytes(bytes); }
+}
+""")
     builder=lower.parents[2]/'plan/src/builder.rs'
     replace(builder,'        let bytes = asm.finish();','        if let Some(code) = self.bodies.get(&bytes)', '''
         self.expressions_body(asm.finish())
