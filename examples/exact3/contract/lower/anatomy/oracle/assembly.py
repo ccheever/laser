@@ -18,6 +18,9 @@ def dependencies():
     start=params.index('fn cl_params_after(')
     prefix+='\n'+params[start:params.index('\n\n',start)]
     prefix+='\n'+join.joined(root/'params/resolve.lsrk')
+    scale=join.joined(root/'params/scale.lsrk')
+    start=scale.index('fn cl_params_scale_row(')
+    prefix+='\n'+scale[start:scale.index('\n\n',start)]
     return prefix+'\n'
 
 def stage(work,body):

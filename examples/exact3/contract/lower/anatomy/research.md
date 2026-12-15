@@ -21,7 +21,7 @@ addresses. A mark supervisor returns the first conflicting ordinal.
 Control tests give K all attribute-presence bits and type alternatives,
 including absent label and progress maxima. A postorder reduction represents
 the all-arms requirement for text. The namespace scan carries open quotes
-between fragments. Computing glue across choices is still open.
+between fragments. The later expression fragment checks cover glue across choices.
 
 Viewport propagation reaches a fixed point on single-input edges and
 two-input call edges. Both a function summary and a tainted argument
@@ -154,3 +154,31 @@ establish condition evaluation, style lookup or diagnostic wording.
 A parameter fault suppressed the export membership test. Keeping the
 same declarations while withdrawing the export gives the missing
 negative case. The linked harvest now includes that configuration.
+
+## Declaration order and source locations
+
+The 80 component cases run the original check on marked syntax. They
+compare the kinds and lines of declaration and mark errors in order.
+Synthetic node spans deliberately have no matching element. Element
+row checks have their own corpus. A bad range mutation survived this
+valid-only input. The private misuse check now tries a one-byte text
+with a two-byte name. The first location replay had swapped value and
+key arguments (LSR0109). The helper signature now matches the call.
+
+The 108 location inputs cross nine spellings with twelve candidate
+and previous graph pairs. The original line function reads both
+foldings. A removed name can be present only through an old alias.
+A current direct name may beat a current transitive match. A package
+line must be skipped. These cases compare both line and column.
+
+## Knob expressions
+
+The 32 literal observations use parsed library components and run
+check_all, analysis and lower_all in the linked Rust libraries. The
+observer counts only lower-library-literal for one margin-top row.
+The 2px control requires exactly one diagnostic. This isolates D1
+from the independent validation of CSS values. The K fixture supplies
+one named length and one role. The numeric parser and scale lookup
+come from the shared assembly. K tracks nested function and group
+cursors explicitly and accumulates whether any named knob occurred.
+A percentage can be a mix weight but cannot stand for a calc length.

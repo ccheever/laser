@@ -31,7 +31,15 @@ def stage(tree, work, here):
         +item(a,'fn native(')+item(a,'fn appearance<')+item(a,'fn element(')
         +item(a,'pub(crate) fn surviving<')+item(a,'fn classes(')
         +item(a,'pub(crate) fn rows_of(')+item(a,'fn rows(')
+        +'use super::word; use contract_syntax::anatomy::Anatomy; use contract_lower::anatomy::GROUPS;\n'
+        +item(a,'pub(crate) fn check(')+item(a,'fn names(parts:')+(here/'declarations.rs').read_text()
         +(here/'policy.rs').read_text()+'}\n'
+        +'mod theme {pub mod scan {\n'
+        +item((path/'theme/scan.rs').read_text(),'pub(crate) fn words(')
+        +'} pub mod packages {\n'
+        +next(row for row in (path/'theme/packages.rs').read_text().splitlines()
+              if row.startswith('pub(crate) const LINE:'))+'}}\n'
+        +item(slot,'fn line(')+(here/'location.rs').read_text()
         +item(slot,'fn placement<')
         +'#[derive(Debug,Clone,Default)]\n'+item(slot,'pub struct SlotChain {')
         +'#[derive(Debug,Clone,Default)]\n'+item(slot,'pub struct SlotChains {')
@@ -39,7 +47,7 @@ def stage(tree, work, here):
         +array(lib,'const ROLES:')+item(lib,'fn text<')+item(lib,'fn has(')
         +item(lib,'pub(crate) struct Controls {')+item(lib,'fn check_control(')
         +(here/'private.rs').read_text()+(here/'reads.rs').read_text()
-        +(here/'provider.rs').read_text()+(here/'written.rs').read_text())
+        +(here/'provider.rs').read_text()+(here/'written.rs').read_text()+(here/'literal.rs').read_text())
     (work/'vectors.rs').write_text((here/'vectors.rs').read_text())
     (work/'denied.rs').write_bytes((here/'denied.rs').read_bytes())
     (work/'snapshot.rs').write_bytes((here/'snapshot.rs').read_bytes())

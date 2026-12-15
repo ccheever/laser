@@ -6,7 +6,7 @@ import argparse, re, subprocess
 families={
     'platform':'platform', 'provider':'provider', 'component':'reads',
     'reach':'reach', 'slot':'slot', 'snapshot':'snapshot',
-    'library':'word style control', 'parts':'word style slot', 'deny':'deny', 'written':'written','parameter':'parameter','ir':'ir','policy':'policy',
+    'library':'word style control', 'parts':'word style slot', 'deny':'deny', 'written':'written','parameter':'parameter','ir':'ir','policy':'policy','location':'location','declarations':'declarations','literal':'literal',
 }
 parser=argparse.ArgumentParser()
 parser.add_argument('--max',type=int,default=40)
@@ -20,10 +20,10 @@ for name in args.files or families:
     target=name+'.lsrk'
     deps={
         'platform':['parts'], 'slot':['parts'], 'snapshot':['reach'], 'component':['reach','snapshot'],
-        'parts':['library','slot'], 'library':['parts'], 'written':['parts','library'],'parameter':['parts'],'policy':['parts','deny'],
+        'parts':['library','slot'], 'library':['parts'], 'written':['parts','library'],'parameter':['parts'],'policy':['parts','deny'],'location':['reach','snapshot','parts','library'],'declarations':['parts'],'literal':['deny'],
     }.get(name,[])
     prefix='const CL_NONE: u32=4294967295\n'
-    if name in ('deny','parameter','ir','policy'):
+    if name in ('deny','parameter','ir','policy','location','literal'):
         prefix=stage(root,'')
     for f in deps: prefix+=(src/(f+'.lsrk')).read_text()+'\n'
     (root/'prefix.lsrk').write_text(prefix)

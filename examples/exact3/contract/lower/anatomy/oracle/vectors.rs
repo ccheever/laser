@@ -81,6 +81,9 @@ fn main() {
     parameter_cases();
     ir_cases();
     policy::cases();
+    location_cases();
+    policy::declaration_cases();
+    literal_cases();
     #[cfg(bench_run)]
     bench(&f);
 }

@@ -88,10 +88,9 @@ The high word counts chain ordinals and the low word counts pairs. All
 ones refuses the projection. `cl_anatomy_slot_check_slots` uses those
 pairs with the same graph as reach and emits one selection byte per
 chain. Its span and reason helpers receive ordered diagnostics with
-canonical IDs. Candidate folds and generation
-of the old and new location candidates remain outside these functions.
+canonical IDs. The caller supplies both candidate and previous fold graphs.
 
-The oracle's Rust scaffolding has 1,015 lines including benchmark code.
+The oracle's Rust scaffolding has 1,261 lines including benchmark code.
 The adapter has 100 Rust and 126 Python lines. Neither is part of the
 ported line count.
 
@@ -179,3 +178,33 @@ bit 5 for an unknown group. Output pairs carry the refusal kind and
 attribute ordinal, with CL_NONE for a declaration. See policy.lsrk
 for the five refusal kinds. Zero errors is success, CL_NONE refuses
 a malformed input or a short buffer. The caller retains spans.
+
+## Declarations and locations
+
+cl_anatomy_declarations uses canonical IDs into a table of (start,
+length) ranges. ID zero denotes the empty string. Each part has a
+name ID and a slice of group IDs. Each mark has a name ID, node span
+ID and ownership flag. Supply a scratch word per part. Output triples
+encode the reason, the owner ordinal and a witness. Reasons 7–9 apply
+to declarations in input order. Mark selectors follow in mark order.
+Zero marks the insertion point for that element's row checks. The
+caller supplies the mapped spans. Discard results on CL_NONE.
+
+cl_anatomy_slot_location uses one intern table for both designs,
+one triple (name ID, line, column) per design token and the reach
+projection per fold. An empty previous design has no removed names.
+The high word gives the line, the low word the column. The fallback
+is (1, 1). All ones minus one indicates bad input or a short work
+array. The join includes the unchanged cl_params_scale_row function
+from params/scale.lsrk.
+
+## Computed library knobs
+
+cl_anatomy_library_literal checks one string or a template leaf with
+no holes. Bindings use cl_params_table format. List exact matches
+with an empty payload and case-insensitive role names with a nonempty
+payload. Scale bases use the shared scale lookup. The caller lends
+three scratch words per nesting level, including the outer function.
+Results are 0 for accepted, 1 for a literal, 2 for a short stack and
+5 for invalid input. The caller still supplies the theme generation,
+splits shorthands and selects expression leaves.
