@@ -92,7 +92,7 @@ canonical IDs. JSON field extraction, candidate folds and generation
 of the old and new location candidates remain outside these functions.
 
 The oracle's Rust scaffolding has 636 lines including benchmark code.
-The adapter has 59 Rust and 83 Python lines. Neither is part of the
+The adapter has 59 Rust and 85 Python lines. Neither is part of the
 ported line count.
 
 ## Component inputs

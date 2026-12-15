@@ -11,6 +11,8 @@ def replace(path,start,body):
 
 def install(lower):
     a=lower/'anatomy.rs'
+    a.write_text(a.read_text().replace('use crate::{tags, LowerError, Lowerer};',
+                                        'use crate::{LowerError, Lowerer};'))
     replace(a,'fn holds(','''fn holds(group:&str,id:StyleId)->bool {
         let mask=cl_ffi::cl_anatomy_group(group.as_bytes()).unwrap();
         cl_ffi::cl_anatomy_groups_for(id as u32).unwrap() & mask != 0
@@ -27,7 +29,7 @@ def install(lower):
     }''')
     slot=lower/'anatomy/slot.rs'
     project=(here.parent/'vectors.rs').read_text().split('fn project(',1)[1].split('fn emit(',1)[0]
-    replace(slot,'pub fn reach(', 'fn project('+project.replace('&Folding','&exact_forma::Folding')+(here/'reach.rs').read_text())
+    replace(slot,'pub fn reach(', (here/'reach.rs').read_text()+'\nfn project('+project.replace('&Folding','&exact_forma::Folding'))
 
 def overlay(tree,dst,components):
     dst.mkdir(exist_ok=True)

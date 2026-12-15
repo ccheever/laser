@@ -75,3 +75,15 @@ visitor. The projection supplies use edges, provision registers, and a
 single inject. It does not test expression compilation or multiple rounds
 of interdependent injects. The release harness initially lacked proc
 macro paths. Reading all target directories from Cargo fixed the link.
+
+## First joined differential
+
+On compiler 335a4d45 the linked harness agreed with all 1,088 answers.
+All 173 tests passed on optimized native, ASan/UBSan, Pilot and Wasm.
+Lean approved 961 of 1,590 production sites. The ten families each
+reported a failure under their corresponding injected change. The
+rung covers only the tested projections. Unexercised helpers and the
+missing calls in coverage.csv receive no additional credit. The first
+adapter build hit the crate's missing_docs lint because an inserted
+helper separated reach from its documentation. The helper now follows
+the exported function.
