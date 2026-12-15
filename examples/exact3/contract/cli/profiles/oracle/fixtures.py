@@ -1,0 +1,37 @@
+"""Keep the actual loops and strings of the Rust cases in the input harvester."""
+from pathlib import Path
+import re, shutil
+
+def prepare(rust,oracle,work,profiles):
+    src=rust/'contract/cli/src'
+    for name in ('picker','orientationlock'):
+        shutil.copyfile(src/(name+'.rs'),work/(name+'.rs'))
+    (work/'snapshot').mkdir(exist_ok=True)
+    shutil.copyfile(src/'snapshot/values.rs',work/'snapshot/values.rs')
+    text=(src/'snapshot.rs').read_text()
+    (work/'refusal.rs').write_text(text[text.index('fn refusal('):text.index('fn expression(')])
+    shutil.copyfile(oracle/'harvest.rs',work/'harvest.rs')
+    (work/'harvest.rs').write_text((work/'harvest.rs').read_text().replace('mod terminal;',f'#[path="{src}/terminal.rs"] mod terminal;'))
+    shutil.copyfile(oracle/'adapter/view.rs',work/'view.rs')
+    test=src.parent/'tests/it'
+    orientation=(test/'orientationlock.rs').read_text()
+    snippets=['fn fixtures(){']
+    snippets.append('orient('+re.search(r'let src = (".*");',orientation)[1]+',None);')
+    loops=orientation.split('fn a_literal_outside')[1].split('/// An app directory')[0]
+    for body in re.findall(r'(for .*?let src = format!\(.*?;)',loops,re.S):
+        snippets.append(body+'orient(&src,None);}')
+    baked=orientation.split('fn the_bake_refuses_a_type')[1].split('fn the_bake_refuses_a_lock')[0]
+    snippets.append(baked.split('{',1)[1].split('let error')[0])
+    snippets.append('orient(&lock("landscape"),Some("portrait"));')
+    snippets.append('for (manifest, word)'+baked.split('for (manifest, word)')[1].split('assert_eq!')[0]+'orient(&lock(word),manifest);}')
+    snippets.append('let computed ='+baked.split('let computed =')[1].split('assert_eq!')[0]+'orient(computed,Some("portrait"));')
+    snippets.append('for (_name, src)'+orientation.split('for (name, src)')[1].split('let error')[0]+'orient(src,None);}')
+    for name,profile in [('terminal',3),('watch',4)]:
+        if profile not in profiles: continue
+        source=(src/(name+'.rs')).read_text().split('mod tests {')[1]
+        for literal in re.findall(r'"(?:component |routes |style |use )(?:[^"\\]|\\.)*"',source):
+            snippets.append(f'check({profile},{literal},Manifest::default());')
+        if name=='watch':
+            snippets.append('check(4,include_str!(concat!(env!("RUST_TREE"),"/apps/caltrain/watch.contract")),Manifest::default());')
+    snippets.append('}')
+    (work/'fixtures.rs').write_text('\n'.join(snippets))

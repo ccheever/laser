@@ -28,3 +28,19 @@ warm-terminal 1048576 lookups, Rust_ns K_ns
 47307281 3450951 3008263813210112
 Combined process peak RSS (host units) 15828
 ```
+
+## Manifest orientation
+
+The preorder view makes a box's exclusive subtree end sufficient for the
+entire ancestry check. No stack or lock list survives the call. A span ID
+borrows the original coordinates. The differential compares ID, coordinates
+by interned span and full message in order. The syntax and manifest owners
+provide the parsed file and optional string. The plan analysis port supplies
+pa_orientation from unchanged vendored modules. Source selection takes
+whole declarations and normalizes indentation during the join.
+
+The 142 captures include the inputs of the four orientation cases and
+121 pairs with seeded nesting. A dropped box and an inverted intersection
+both changed the replay. Initial harvesting failed because the terminal
+source's relative schema include resolved in scratch. The harness now uses
+that module at its original path. No shipping or compiler change proposed.

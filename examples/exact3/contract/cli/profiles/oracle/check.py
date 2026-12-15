@@ -66,7 +66,7 @@ def compile_rs(name, link=False):
     artifacts = [json.loads(l) for l in (work/'rust.log').read_text().splitlines() if l.startswith('{')]
     libs = {a['target']['name']:f for a in artifacts if a.get('reason')=='compiler-artifact'
             for f in a['filenames'] if f.endswith('.rlib')}
-    cmd = ['rustc','--edition=2024','-O',work/(name+'.rs') if name=='bench' else oracle/(name+'.rs'),'-o',name]
+    cmd = ['rustc','--edition=2024','-O',work/(name+'.rs') if name in ('bench','harvest') else oracle/(name+'.rs'),'-o',name]
     for folder in sorted({Path(f).parent for a in artifacts if a.get('reason')=='compiler-artifact'
                           for f in a['filenames'] if f.endswith(('.rlib','.so','.dylib'))}):
         cmd.extend(['-L','dependency='+str(folder)])
@@ -136,21 +136,32 @@ def main():
     evidence['rustc_version']=run(2,'rustc',['rustc','--version']).strip()
     assert evidence['rustc_version'].split()[1] in (rust/'rust-toolchain.toml').read_text()
     run(2,'rust',['cargo','build','--offline','--locked','-p','contract','--lib','--message-format=json'],rust)
-    source = (root/'columns.lsrk').read_text()
+    from join import join
+    source = join()
     (work/'profiles.lsrk').write_text(source)
     run(1,'build',[laser,'build','profiles.lsrk','--release','--lean','--emit-abi','abi',
                    '--static-lib','libprofiles.a'])
     if sys.argv[1:]==['bench']:
         return bench()
-    replay = columns()
+    from fixtures import prepare
+    from replay import replay as vectors
+    prepare(rust,oracle,work,[1])
+    compile_rs('harvest')
+    data=run(2,'harvest',['./harvest'])
+    record('vectors',data)
+    replay = columns()+vectors(data,lit)
     (work/'tests.lsrk').write_text(source+'\n'+replay)
     run(2,'replay',[laser,'test','tests.lsrk'])
     assert steps['2'][-1]['passed']==replay.count('pub fn test_cli_')
+    for name,old,new in csv.reader((oracle/'faults.tsv').open(),delimiter='\t'):
+        assert source.count(old)==1,name
+        (work/'fault.lsrk').write_text(source.replace(old,new)+'\n'+replay)
+        run(2,'reject_'+name,[laser,'test','fault.lsrk'],reject=True)
     for fn,old in [('terminal','as_u32(CLI_TERMINAL[row])'),
                    ('watch_style','as_u32(CLI_WATCH_STYLE[row])'),
                    ('watch_prop','as_u32(CLI_WATCH_PROP[row])')]:
         assert source.count(old)==1
-        (work/'fault.lsrk').write_text(source.replace(old,'0')+'\n'+replay)
+        (work/'fault.lsrk').write_text((root/'columns.lsrk').read_text().replace(old,'0')+'\n'+replay.split('pub fn test_cli_profiles_1_')[0])
         run(2,'reject_'+fn,[laser,'test','fault.lsrk'],reject=True)
 
 

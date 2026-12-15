@@ -1,0 +1,2 @@
+orientation_box	boxed: i<until	boxed: false
+orientation_set	(lock&mask)!=0	(lock&mask)==0
