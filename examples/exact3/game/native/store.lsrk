@@ -92,29 +92,64 @@ pub fn gn_blob(op, request, reply: u32, skip, fail_sync: bool, name: Slice[u8], 
 		return 100+reply
 	return 101
 
-// Each packed entry is one length byte followed by up to 64 ASCII bytes.
-// Return indices in Rust str order. No index is published on bad input.
+// Listing replies 0 success, 1..3 I/O error, 4 skip or end.
+// The host owns the iterator, current entry and result strings.
 @export_abi
-pub fn gn_store_order(names: Slice[u8], edit order: Slice[u32]) -> bool:
+pub fn gn_list(step,reply: u32) -> u32:
+	if step==0: return 1
+	if reply>=1 and reply<=3: return 100+reply
+	if step==1 or step==5: return 2
+	if step==2:
+		if reply==4: return 6
+		return 3
+	if step==3 or step==4:
+		if reply==4: return 2
+		return step+1
+	if step==6: return 100
+	return 101
+
+// In-place max heap. Lend only the two requested names, regardless of
+// total directory size. s holds build cursor, heap end, current root,
+// larger child and two operand indices. 1 and 2 ask for two strings.
+// 3 and 4 request a swap. 0 publishes the sorted vector.
+@export_abi
+pub fn gn_store_order(step,count: u32, a,b: Slice[u8], edit s: Slice[u32]) -> u32:
 	facets fuel
-	if names.len%65!=0 or names.len/65!=order.len: return false
-	for i in 0..<order.len:
-		if names[i*65]>64: return false
-	for i in 0..<order.len:
-		let item=names.tail(65*i+1).take(as_u32(names[65*i]))
-		var low: u32=0
-		var high=i
-		while low<high:
-			let mid=low+(high-low)/2
-			let j=order[mid]*65
-			let other=names.tail(j+1).take(as_u32(names[j]))
-			if base_compare(a: item,b: other)<0:
-				high=mid
-			else:
-				low=mid+1
-		var pos=i
-		while pos>low:
-			order[pos]=order[pos-1]
-			pos=pos-1
-		order[low]=i
-	return true
+	if s.len<6: return 5
+	var sift=false
+	if step==0:
+		s[0]=count/2
+		s[1]=count
+	else:
+		if step>4 or s[1]>count: return 5
+		if step==1:
+			if base_compare(a:,b:)<0: s[3]=s[5]
+			s[4]=s[2]
+			s[5]=s[3]
+			return 2
+		if step==2:
+			if base_compare(a:,b:)<0: return 3
+		if step==3:
+			s[2]=s[3]
+			sift=true
+		if step==4:
+			s[2]=0
+			sift=true
+	if not sift or s[2]>=s[1]/2:
+		if s[0]==0:
+			if s[1]<2: return 0
+			s[1]=s[1]-1
+			s[4]=0
+			s[5]=s[1]
+			return 4
+		s[0]=s[0]-1
+		s[2]=s[0]
+	let left=s[2]*2+1
+	s[3]=left
+	if left+1<s[1]:
+		s[4]=left
+		s[5]=left+1
+		return 1
+	s[4]=s[2]
+	s[5]=left
+	return 2

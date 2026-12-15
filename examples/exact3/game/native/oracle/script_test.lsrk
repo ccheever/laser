@@ -1,0 +1,3 @@
+
+pub fn test_gn_step_mismatch() -> bool:
+	return not gn_step_word(s: b"draw",name: b"drop")

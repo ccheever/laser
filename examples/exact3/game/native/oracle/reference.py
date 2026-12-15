@@ -162,12 +162,10 @@ def examples(src):
     bundle=(root/'support/bundle.rs').read_text()
     wharf=(root/'wharf-metal.rs').read_text()
     sha=(src.parents[2]/'gpu/manifest/src/hash.rs').read_text()
-    keys=(root/'support/wharf_keys.rs').read_text()
     return (span(sha,'pub fn sha256(', '/// Versioned, little-endian')+span(bundle,'use std::path::Path;', '/// The bundle named')
             +'fn pin(manifest:&[u8],pin:Option<&str>)->Result<(),String>{\n'
             +span(wharf,'    let pin = pin.ok_or(', '/// The Metal screen').replace('exact_gpu_manifest::sha256','sha256')
-            +'fn keys(){'+span(keys,'for (action, key) in [','        let bound =')+
-            'println!("key {action} {key}");}}\n'+Path('oracle/examples.rs').read_text())
+            +Path('oracle/examples.rs').read_text())
 
 def screen(src):
     m=(src/'metal.rs').read_text()
@@ -208,3 +206,12 @@ def publication(src):
         +'fn visible(rect:[f32;4])->bool{let [l,t,r,b]=rect;let (vw,vh)=(2.,2.);'
         +span(held,'let on_screen =', '        format!(')+'on_screen}\n'
         +span(held,'fn write_capture(', '#[cfg(debug_assertions)]')+Path('oracle/publication.rs').read_text())
+
+def text_stress(src):
+    script_body=script(src).split('fn hex(b:&[u8])')[0]
+    reload_body=reload(src).split('fn hex(b:&str)')[0]
+    pin_body=examples(src).split('fn main(){')[0].replace('fn pin(', 'fn pin_check(')
+    return (script_body+reload_body+pin_body+'mod adapted {use super::*;use native as gn;\n'
+        +Path('oracle/adapter/script.rs').read_text()
+        +Path('oracle/adapter/reload.rs').read_text().replace('fn json_', 'pub fn json_')+'}\n'
+        +Path('oracle/text_stress.rs').read_text())

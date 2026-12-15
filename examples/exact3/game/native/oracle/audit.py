@@ -8,6 +8,7 @@ import sys
 from collections import Counter
 from pathlib import Path
 from replay import joined
+from probes import required as required_calls,missing
 
 root=Path(os.environ['RUST_TREE'])
 rows=list(csv.DictReader(Path('coverage.csv').open()))
@@ -23,7 +24,12 @@ for row in rows:
     assert (row['status']=='untouched')==(row['rung']=='0'),row
 for path in Path('vendor').rglob('*.lsrk'):
     parent=Path('../..')/path.relative_to('vendor')
-    if path.parent==Path('vendor/base'):parent=parent.parent/'snapshot/006'/parent.name
+    if path.parent==Path('vendor/base'):
+        snapshots=sorted(d for d in (parent.parent/'snapshot').iterdir() if d.name.isdigit())
+        matches=[d.name for d in snapshots if (d/path.name).is_file() and (d/path.name).read_bytes()==path.read_bytes()]
+        print(path,'matches base snapshots',matches)
+        assert matches and matches[-1]==snapshots[-1].name,path
+        parent=snapshots[-1]/parent.name
     assert path.read_bytes()==parent.read_bytes(),path
 for path in Path('.').rglob('*.lsrk'):
     assert len(path.read_bytes().splitlines())<=1500,path
@@ -49,9 +55,29 @@ if 'isolated' not in sys.argv and any(int(r['rung'])>=3 for r in rows):
     hits={row['thread'].split('::')[-1]:row['entered'].split() for row in traces
           if row['package']=='exact-game-native'}
     calls=set(packages['exact-game-native']['entries'])
+    normal,mutant=e['rung2']['cursor_retry']['runs']
+    assert normal['exit']==0 and mutant['exit']!=0 and normal['tests']==mutant['tests']
+    samples=e['rung3']['examples']
+    for sample in samples.values(): calls.update(sample['entries'])
+    skipped=set()
+    if sys.platform!='darwin':
+        skipped.update(('gn_metal_admit','gn_metal_restart','gn_editor'))
+    assert not (missing(calls)-skipped),missing(calls)
+    for name in ('drift','wharf','lantern-field'):
+        assert {'gn_fixture','gn_fixture_next'}<=set(samples[name]['entries'])
+    for name in ('drift-metal','drift-vulkan','wharf-metal','wharf-vulkan','live-atlas'):
+        assert 'gn_gate' in samples[name]['entries']
+    for name in ('drift','wharf'):
+        screen='metal' if sys.platform=='darwin' else 'vulkan'
+        assert 'gn_fixture_next' in samples[name+'-'+screen]['entries']
+    if skipped: print('Platform-only probes not run:',sorted(skipped))
+    assert e['bypass']['wrappers']>=len(required_calls()) and not e['bypass']['observed']
+    assert set(e['bypass']['missing'])==required_calls()
+    for call in required_calls()-skipped:
+        assert missing(calls-{call})-skipped=={call},call
     scope={'game/native/'+r['rust_path']:set(r['required_native_calls'].split())
            for r in csv.DictReader(Path('oracle/scope.tsv').open(),delimiter='\t')}
-    assert set(scope)=={r['rust_path'] for r in rows if r['kind']!='test' and r['rung']=='3'}
+    assert set(scope)>={r['rust_path'] for r in rows if r['kind']!='test' and r['rung']=='3'}
     for package,stats in packages.items():
         assert set(stats['entries']) & set.union(*scope.values()),package
     for row in rows:
@@ -68,7 +94,7 @@ if 'isolated' not in sys.argv and any(int(r['rung'])>=3 for r in rows):
             for file in row['k_paths'].split():
                 candidates.update(re.findall(r'pub fn (gn_\w+)\(', Path(file).read_text()))
             required=scope[row['rust_path']]
-            assert required and required<=candidates and required<=calls,(row,required-calls)
+            assert required and required<=candidates and required<=calls|skipped,(row,required-calls)
 print('Inventory, vendor sources, proof and test counts agree.')
 for key,n in sorted(Counter((row['kind'],row['status'],row['rung']) for row in rows).items()):
     print(*key,n)

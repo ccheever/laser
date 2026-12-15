@@ -1,0 +1,4 @@
+record GnSubscriber:
+	receive: fn(u32) -> bool
+pub fn gn_notify(s: GnSubscriber, value: u32) -> bool:
+	return s.receive(value)

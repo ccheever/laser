@@ -1,0 +1,2 @@
+pub trait GnScreen:
+	fn present(frame: u32) -> u32

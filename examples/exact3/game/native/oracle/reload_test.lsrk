@@ -45,3 +45,7 @@ pub fn test_gn_reload_state() -> bool:
 	if gn_reload_op(op: b"unknown",held: false,staged: true)!=0: return false
 	if gn_reload_op(op: b"unknown",held: true,staged: false)!=0: return false
 	return true
+
+pub fn test_gn_key_mismatch() -> bool:
+	var dst: FixedArray[u8, 4]=fixed_new()
+	return gn_json_string(s: b"\"ax\":\"one\",\"ab\":\"two\"",key: b"ab",edit dst: dst.as_mut_slice())==3 and dst.as_slice().eq_at(0,b"two")
