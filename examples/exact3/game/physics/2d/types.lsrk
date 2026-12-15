@@ -173,14 +173,31 @@ record P2Ends:
 	hi: u32
 	count: u32
 
-// A row borrows two endpoint values for one solver operation. The scheduler
-// owns the indices, sort key, bucket and backing array across operations.
+// The scheduler serializes these twelve words in this order. The bucket
+// stores i32 bits. A joint tag of zero makes the last two words inactive.
+record P2RowKey:
+	a: u32
+	b: u32
+	bucket: u32
+	low: u32
+	lowgen: u32
+	high: u32
+	highgen: u32
+	part0: u32
+	part1: u32
+	joint: u32
+	entity: u32
+	generation: u32
+
+// Endpoint values are borrowed for the duration of one operation.
 record P2Endpoint:
 	position: GMV2
 	rotation: GMV2
 	velocity: P2BodyVel
 
 record P2Constraint:
+	key: P2RowKey
+	locator: u64
 	row: P2Row
 	custom: bool
 	contacts: u32

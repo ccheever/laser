@@ -52,6 +52,11 @@ pub(super) fn probe_rows() {
         if i==2 {row.disc_radius=[0.1,0.2];}
         if i==16 {row.swept=true;row.anchors[1][0].x=0.001;}
         if i==17 {row.anchors[1][0].x=-0.25;}
+        row.bucket=-(i as i32);
+        row.locator=i;
+        row.key.low.index=42;
+        row.key.high.index=99;
+        row.key.high_subshape=i as u32;
         probe_transitions(row,[a,b],c,h);
         let r=row;
         row.refresh(&bodies,c.slop,true);
@@ -169,14 +174,18 @@ pub(super) fn probe_limits(){
         [t.gap,vec2(t.approach),t.responded[0],t.responded[1],t.closing_gap[0],t.closing_gap[1]]);
 }
 
-struct Constraint(Row);
+struct Constraint(Row,bool);
 impl Words for Constraint {
     fn push_words(self,w:&mut Vec<u64>) {
         let r=self.0;
         let [[x,y],[z,v]]=r.anchors;
         let s=r.coeff.unwrap_or(SoftCoeffs{mass_scale:0.,impulse_scale:0.,bias_rate:0.});
+        let k=r.key;
+        let e=r.joint.map(EntityKey::from_entity).unwrap_or_default();
+        w.extend(words!(r.ids[0] as u32,r.ids[1] as u32,r.bucket as u32,k.low.index,k.low.generation,
+            k.high.index,k.high.generation,k.low_subshape,k.high_subshape,r.joint.is_some(),e.index,e.generation,r.locator as u64));
         w.extend(words!(r.n,r.normal,r.tangent,r.mu,r.depth,s.mass_scale,s.impulse_scale,s.bias_rate,
-            r.gap,r.count==2,r.joint.is_some(),r.swept,r.coeff.is_some(),r.count as u32,x,y,z,v,
+            r.gap,self.1 && r.count==2,self.1 && r.joint.is_some(),r.swept,r.coeff.is_some(),r.count as u32,x,y,z,v,
             vec2(r.disc_radius),r.restitution,r.rest,r.j,r.t,r.responded[0],r.responded[1],
             r.geometric_gap,r.touching,r.closing_gap[0],r.closing_gap[1],vec2(r.approach)));
     }
@@ -187,7 +196,7 @@ fn probe_transitions(mut r:Row,mut b:[Body;2],c:PhysicsConfig,h:f32) {
     r.restitution=0.8;
     for (op,start,relax) in [(0u32,true,false),(1,false,false),(2,false,false),
                             (3,false,false),(0,false,false),(3,false,true),(4,false,false)] {
-        let old=Constraint(r);
+        let old=Constraint(r,false);
         let [a,z]=b;
         match op {
             0=>r.refresh(&b,c.slop,start),
@@ -199,7 +208,7 @@ fn probe_transitions(mut r:Row,mut b:[Body;2],c:PhysicsConfig,h:f32) {
         }
         case!("update",[op,old,c.max_push_out_speed,c.restitution_threshold,c.slop,h,relax,start,
             a.p,a.rot,Endpoint(a),z.p,z.rot,Endpoint(z)],
-            [Constraint(r),b[0].v,b[0].spin,b[1].v,b[1].spin]);
+            [Constraint(r,true),b[0].v,b[0].spin,b[1].v,b[1].spin]);
     }
 }
 
@@ -266,7 +275,7 @@ fn probe_row_edges() {
     }
     for gap in [V::ZERO,V::new(0.,-0.1),V::new(1.,-1.),V::new(-1.,1.),V::new(slop,-1.)] {
         for t in [V::ZERO,V::new(0.5,-0.25),V::new(0.25,0.25)] {
-            for vy in [0.3,0.8,1.25,4.,-4.] {
+            for vy in [0.3,0.8,1.25,2.75,4.,-4.] {
                 b.v=V::new(-2.,vy);
                 let mut pair=[a,b];
                 let r=Row{ids:[0,1],n:V::X,count:2,normal,tangent,swept:true,gap,mu:0.5,t,
@@ -279,5 +288,19 @@ fn probe_row_edges() {
                     [row.j,row.t,row.responded[0],row.responded[1],pair[0].v,pair[0].spin,pair[1].v,pair[1].spin]);
             }
         }
+    }
+    // An active second impulse makes signed zero on coordinate one observable.
+    let soft=SoftCoeffs{mass_scale:1.,impulse_scale:-0.,bias_rate:1.};
+    b.v=V::new(-0.,-0.);
+    b.spin=-1.;
+    for depth in [-0.,0.] {
+        let r=Row{ids:[0,1],n:V::X,count:1,normal,tangent,depth,gap:V::new(-0.,0.),
+            j:V::new(-0.,1.),coeff:Some(soft),..Default::default()};
+        let mut pair=[a,b];
+        let mut row=r;
+        row.solve_inner(&mut pair,c,h,false);
+        case!("solve",[r.n,normal,tangent,r.mu,r.depth,soft.mass_scale,soft.impulse_scale,soft.bias_rate,r.gap,false,false,false,
+            c.max_push_out_speed,c.restitution_threshold,c.slop,h,false,r.j,r.t,false,false,Endpoint(a),Endpoint(b)],
+            [row.j,row.t,row.responded[0],row.responded[1],pair[0].v,pair[0].spin,pair[1].v,pair[1].spin]);
     }
 }

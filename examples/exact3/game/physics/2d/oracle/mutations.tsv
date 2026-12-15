@@ -97,3 +97,5 @@ width: 5, key: 1	width: 5, key: 0	compound	7 16
 table!=2	table==2	query_allowed	0 1
 next: at+1	next: at	query_vertex	1 2
 (p.y)&mask)!=mask	(p.y)&mask)==mask	query_finite	0 2
+v!=old.t.y and r.two and gm_abs(v)==limit.y	false	solve	19
+if not joint and not (value>zero)	if not joint and value<zero	solve	106 107

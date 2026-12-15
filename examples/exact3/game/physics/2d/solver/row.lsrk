@@ -140,14 +140,16 @@ fn p2_scales(r: P2Row, c: P2Config, gap, held, speed: f32) -> P2Scales:
 		bias=pc_clamp_ordered(x: gap*rate, low: -c.cap, high: c.cap)
 	else:
 		var d=gap+r.depth
-		if d>zero: d=zero
+		if d>=zero or d!=d: d=zero
 		bias=pc_contact_bias(raw: s.bias_rate*d, cap: c.cap, held:, mass: s.mass_scale, decay: s.impulse_scale, speed:, rest: c.threshold, swept: r.swept)
 	return P2Scales(mass: s.mass_scale, decay: s.impulse_scale, bias:)
 
 fn p2_single(k, old, v: f32, s: P2Scales, joint: bool) -> f32:
 	let zero: f32=0.0
 	if k==zero: return old
-	return p2_floor(x: old+(((-s.mass*(v+s.bias))/k)-(s.decay*old)), joint:)
+	let value=old+(((-s.mass*(v+s.bias))/k)-(s.decay*old))
+	if not joint and not (value>zero): return zero
+	return value
 
 fn p2_friction(gap, k, v, old, limit: f32, joint: bool) -> f32:
 	let zero: f32=0.0
@@ -271,13 +273,15 @@ pub fn p2_update(op: u32, old: P2Constraint, c: P2Config, start: bool, first, se
 	let one: f32=1.0
 	var s=old
 	var r=s.row
+	r.two=s.contacts==2
+	r.joint=s.key.joint!=0
 	var j=s.impulses
 	let a=first.velocity
 	let b=second.velocity
 	var pair=p2_pair(a:, b:)
 	let h=P2History(gap: r.gap, rate: s.rate, first: j.first, second: j.second, close0: s.close0, close1: s.close1)
 	if op==0:
-		let q=p2_refresh(x0: s.x0, x1: s.x1, y0: s.y0, y1: s.y1, radii: s.radii, pa: first.position, rota: first.rotation, pb: second.position, rotb: second.rotation, normal: r.n, lateral: pc_tangent_2d(r.n), mass: a.mass+b.mass, ia: a.inertia, ib: b.inertia, two: r.two, swept: r.swept, thin: r.depth>zero and r.depth<c.slop, slop: c.slop, start:, touching: s.touching, closing0: s.close0, closing1: s.close1, joint: r.joint, rest: s.rest)
+		let q=p2_refresh(x0: s.x0, x1: s.x1, y0: s.y0, y1: s.y1, radii: s.radii, pa: first.position, rota: first.rotation, pb: second.position, rotb: second.rotation, normal: r.n, lateral: pc_tangent_2d(r.n), mass: a.mass+b.mass, ia: a.inertia, ib: b.inertia, two: s.contacts>1, swept: r.swept, thin: r.depth>zero and r.depth<c.slop, slop: c.slop, start:, touching: s.touching, closing0: s.close0, closing1: s.close1, joint: r.joint, rest: s.rest)
 		r.n=q.n
 		r.gap=q.gap
 		r.normal=q.normal
