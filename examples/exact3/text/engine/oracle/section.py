@@ -105,6 +105,7 @@ def main(name, mode):
     passed = test(source+body,"cases")
     if mode=="test": return
     replay_commands = commands.copy()
+    if "platform_error" in plan: platform_result=plan["platform_error"](scratch)
     commands.clear()
     proof = build(source)
     run(laser,"build","cases.lsrk","--target=wasm32","--lean","--release","-o","replay.wasm")
@@ -118,6 +119,7 @@ def main(name, mode):
     differential = dict(commands=replay_commands+commands,passed_per_arm=passed,mutations_refused=refused,
                         vectors=counts,sha256=digests)
     commands.clear()
+    if "platform_error" in plan: differential["platform"]=platform_result
     tests = integrate(plan)
     integration = dict(commands=commands.copy(),tests=tests,bypassed=plan["bypassed"])
     assert compiler_pin()==pin

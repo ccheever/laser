@@ -396,3 +396,17 @@ current ABI cannot store those borrowed callbacks on a K task. A
 request queue and shared payload owner must cross every consumer before
 removing the typed Rust future. Rerun the standalone retirement probe
 to distinguish the working K page cursor from the missing drop.
+
+## Paint
+
+Run paint/check.sh for the line-width, piece and walk checks. The
+original fast.rs glyph loop borrows a subrange of records. Compile
+oracle/limits/columns.lsrk to reproduce LSR0102 on a read-only record
+slice. The projection used by the K logical pen allocates where the
+Rust fast path borrows. Alignment attachments, piece and descendant
+maps, shape replies and emission still share a Rust-owned PreparedRef
+across yields. oracle/limits/loan.lsrk and request.lsrk reproduce
+the stored-view and callback failures for that path. The pinned
+tests in paint/ends.rs seed a whole walk between yields. The new
+adapter preserves that switch so the cost test still detects the
+change. No result covers direct K publication of a typed Line.

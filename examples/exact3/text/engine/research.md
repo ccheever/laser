@@ -636,3 +636,31 @@ host to lend every column. It preserves the original Vec capacities.
 A K owner should accept a block of cell metadata and advance the four
 columns before yielding. This could remove the per-cell call overhead
 and keep each chunk short without changing floating point order.
+
+## Paint experiment
+
+Each line-end walk now keeps its fit, place, pending hyphen, whitespace
+and phase cursors in a ten-word K state. The adapter lends cells as
+requested and preserves the test-only read and whole-walk counters.
+The replay checks final indices and reads in each phase, including a
+soft hyphen before paint positions. Piece decoration and fragment
+continuity, extent inclusion and growth, the font strut, justification
+eligibility and logical glyph advance use separate K calls. Glyphs
+are projected to pairs of cluster and f32 bits. The Rust fast path can
+read the original records in place. This is an allocation disadvantage
+of eight temporary bytes per glyph in the largest slice plus Vec state.
+
+The shared integral.lsrk and its license come unchanged from base
+snapshot 005. The private recorder initially failed with E0433 on
+libm::floor because libm is conditional on exact_core_no_std. Only
+the recording copy adds a locked dev dependency on the same 0.2.16
+crate. K matches its bits for 90 extents. Host floor changed zero
+outputs, with zero maximum ULP difference. All other floating point
+comparisons in this group use the original operation order and bits.
+
+The first replay let the direction mutation pass. Three advances
+of 1e20, -1e20 and 1 across several cluster arrangements expose the
+difference. The first phase mutation also timed out at 45 seconds.
+The replay now enforces the linear step bound as well as the number
+of yields. The sampled rerun rejects 24 of 25 changes. The remaining
+equality assignment is documented in paint/mutation-survivors.tsv.

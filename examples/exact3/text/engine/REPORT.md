@@ -7,10 +7,10 @@ Shipping Rust stays in place.
 
 | Rung | Source files | Source lines | Test files | Test lines |
 |---|---:|---:|---:|---:|
-| 0 | 12 | 6131 | 8 | 3180 |
+| 0 | 7 | 3148 | 7 | 2863 |
 | 1 | 0 | 0 | 0 | 0 |
 | 2 | 0 | 0 | 1 | 230 |
-| 3 | 12 | 6556 | 4 | 870 |
+| 3 | 17 | 9539 | 5 | 1187 |
 | 4 | 0 | 0 | 0 | 0 |
 | Total | 24 | 12687 | 13 | 4280 |
 
@@ -23,8 +23,9 @@ Shipping Rust stays in place.
 | [bidi](bidi/evidence.json) | 3524 | 47 | 47 | 35 |
 | [itemize](itemize/evidence.json) | 401 | 14 | 14 | 16 |
 | [prepare](prepare/evidence.json) | 158 | 4 | 4 | 13 |
+| [paint](paint/evidence.json) | 833 | 13 | 13 | 16 |
 
-Next groups in order are paint, selection, walk, edit.
+Next groups in order are selection, walk, edit.
 
 Each group runs in isolation. The combined check links their K bodies
 together. The [research log](research.md) keeps the earlier comparisons
@@ -52,12 +53,12 @@ Each group has a disjoint coverage table. Paths omit text/engine/.
 | `src/lines.rs` | selection | src | 1211 | untouched | 0 |
 | `src/lines/balance.rs` | selection | src | 215 | untouched | 0 |
 | `src/lines/hyphen.rs` | selection | src | 157 | untouched | 0 |
-| `src/lines/paint.rs` | paint | src | 1277 | untouched | 0 |
-| `src/lines/paint/alignment.rs` | paint | src | 382 | untouched | 0 |
-| `src/lines/paint/ends.rs` | paint | src | 337 | untouched | 0 |
-| `src/lines/paint/fast.rs` | paint | src | 620 | untouched | 0 |
-| `src/lines/paint/tests.rs` | paint | test | 317 | untouched | 0 |
-| `src/lines/pieces.rs` | paint | src | 367 | untouched | 0 |
+| `src/lines/paint.rs` | paint | src | 1277 | partial | 3 |
+| `src/lines/paint/alignment.rs` | paint | src | 382 | partial | 3 |
+| `src/lines/paint/ends.rs` | paint | src | 337 | partial | 3 |
+| `src/lines/paint/fast.rs` | paint | src | 620 | partial | 3 |
+| `src/lines/paint/tests.rs` | paint | test | 317 | replayed | 3 |
+| `src/lines/pieces.rs` | paint | src | 367 | partial | 3 |
 | `src/lines/prepare.rs` | prepare | src | 907 | partial | 3 |
 | `src/lines/prepared.rs` | prepare | src | 494 | partial | 3 |
 | `src/lines/scheduling_tests.rs` | prepare | test | 168 | partial | 3 |

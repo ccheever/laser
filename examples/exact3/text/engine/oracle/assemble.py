@@ -12,6 +12,7 @@ def assemble():
     units = ("gen_lb", "gen_bidi", "gen_grapheme", "gen_script",
              "trie", "lb", "bidi", "grapheme", "script")
     paths = [here / "vendor/base/003/text.lsrk",
+             here / "vendor/base/005/libm/integral.lsrk",
              *(tables / (name+".lsrk") for name in units),
              here / "shared.lsrk", here / "core/work.lsrk", here / "core/pages.lsrk",
              here / "core/grapheme.lsrk", here / "core/linebreak.lsrk"]
