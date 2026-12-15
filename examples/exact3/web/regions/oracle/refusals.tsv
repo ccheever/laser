@@ -20,3 +20,6 @@ graph.lsrk	101	defer_gate
 graph.lsrk	108	handler_filter
 graph.lsrk	126	pending_budget
 graph.lsrk	145	pending_budget
+literal.lsrk	106	literal_branch
+literal.lsrk	158	press_event
+literal.lsrk	166	tint_binding

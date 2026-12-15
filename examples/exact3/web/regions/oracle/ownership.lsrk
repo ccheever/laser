@@ -639,3 +639,39 @@ pub fn test_web_regions_handler_filter() -> bool:
 	if web_regions_handlers(events:, cold: false, edit dst: dst.as_mut_slice())!=3 or not dst.as_slice().eq_at(0,events): return false
 	if web_regions_handlers(events:, cold: true, edit dst: dst.as_mut_slice())!=2 or not dst.as_slice().eq_at(0,b"\x01\x02"): return false
 	return web_regions_handlers(events:, cold: true, edit dst: dst.as_mut_slice().take_mut(1))==-1
+
+pub fn test_web_regions_literal_branch() -> bool:
+	var ops: FixedArray[u32,12]=fixed_new()
+	ops[0]=6
+	ops[3]=2
+	ops[6]=21
+	ops[9]=40
+	let subject=ops.as_slice()
+	let key=subject.take(0)
+	if web_regions_literal_arm(router: 1, kind: 0, subject:, key:, literal: false): return false
+	return web_regions_literal_arm(router: 1, kind: 0, subject:, key:, literal: true)
+
+pub fn test_web_regions_press_event() -> bool:
+	var ops: FixedArray[u32,9]=fixed_new()
+	var target: FixedArray[u32,1]=fixed_new()
+	ops[0]=2
+	ops[3]=34
+	ops[6]=40
+	let writes=target.as_slice()
+	let types=b"\x02\x02"
+	if not web_regions_literal_action(router: 1, event: 0, params: 0, string_param: false, writes:, ops: ops.as_slice(), types:): return false
+	if web_regions_literal_action(router: 1, event: 1, params: 0, string_param: false, writes:, ops: ops.as_slice(), types:): return false
+	return not web_regions_literal_action(router: 1, event: 0, params: 1, string_param: false, writes:, ops: ops.as_slice(), types:)
+
+pub fn test_web_regions_tint_binding() -> bool:
+	var ops: FixedArray[u32,24]=fixed_new()
+	ops[0]=2
+	ops[3]=2
+	ops[6]=21
+	ops[9]=30
+	ops[12]=2
+	ops[15]=29
+	ops[18]=2
+	ops[21]=40
+	if web_regions_literal_binding(router: 0, kind: 1, prop: 75, ops: ops.as_slice(), literal: false, text_allowed: false, tint: false): return false
+	return web_regions_literal_binding(router: 0, kind: 1, prop: 75, ops: ops.as_slice(), literal: false, text_allowed: false, tint: true)
