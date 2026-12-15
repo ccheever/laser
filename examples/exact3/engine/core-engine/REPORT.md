@@ -5,27 +5,38 @@ The fixed manifest covers all 116 paths once. All eighteen open groups
 can start. The four test-only groups can use oracle/exercise.py to run
 one suite at a time through the partial engine.
 Merge 95645d51d brought state, windows, fields, native and snapshot.
+Merge d45a2a5d3 updated all five groups.
 The requests in NOTES.md need no changes to the shared declarations. Neither lead group is marked done.
 
 ## Coverage by highest rung
 
 | Rung | Files | Rust lines | Scope |
 | --- | ---: | ---: | --- |
-| 0 | 97 | 52,243 | No claim |
-| 1 | 7 | 3,495 | One complete and six partial |
-| 2 | 12 | 5,662 | Two complete, nine partial and one replayed |
+| 0 | 90 | 48,571 | No claim |
+| 1 | 9 | 3,760 | Two complete, five partial and two replayed |
+| 2 | 17 | 9,069 | Two complete, thirteen partial and two replayed |
 | 3 | 0 | 0 | Stock fixture refuses compilation |
 | 4 | 0 | 0 | Coordinator review |
 | Total | 116 | 61,400 | Source pin and counting convention in the brief |
 
-The complete files are native_menus.rs at rung 1 and stacking_absent.rs
-and sites.rs at rung 2. The fields lane replayed carried/video_tests.rs.
+The aggregate mirrors the file owners' ledgers. Complete files are
+native_menus.rs and tab_bar.rs at rung 1 and stacking_absent.rs and
+sites.rs at rung 2. The native group records native_dialog_tests.rs
+and native_menu_tests.rs as replayed at rung 1. The fields and windows
+groups replayed carried/video_tests.rs and multi_window_1212.rs at rung 2.
 Partial files count their full lines including behavior still in Rust.
 The bridge leaves plan admission, reader and session operations, event
 payloads, resource codecs, publisher calls, typed records and scene
 storage in Rust. See coverage.csv and BLOCKERS.md.
 
-## Joined work since the merge
+## Updated join at d45a2a5d3
+
+The 75-input joined source passed laser check and built a native
+archive with 6,026 Lean approvals and 6,996 residuals. The updated
+combined run is in progress. The previous results below apply only
+to the groups as merged at 95645d51d.
+
+## Joined work at 95645d51d
 
 The 52-input K graph passed laser check and built a native archive with
 2,280 sites approved and 1,577 residual. The expanded Rust adapter installs
@@ -35,7 +46,7 @@ passed 94 with four ignored. The revision controller brings the join to
 suite passed eight cases through the new combined adapter. The expanded
 adapter matched 238 engine observations and passed 41 worker tests.
 The contract target failed on the same missing field as the stock build.
-The full combined replay is in progress.
+The unmodified library passed 89 tests with four ignored.
 
 All five incoming groups passed their independent checks on this pin.
 They ran 171 tests per arm and on Wasm, with 25 targeted faults refused.

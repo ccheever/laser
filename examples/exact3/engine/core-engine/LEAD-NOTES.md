@@ -110,3 +110,12 @@ constants already present in state. I renamed the private paint map
 search to ce_stacking_lower to leave ce_lower for the evaluator. No
 group source change needed. The 16,653-line combined file passed
 laser check with zero diagnostics.
+
+## windows and native route linkage
+
+The combined archive and separate route driver both export
+laser_route_hinge. The first test link failed with
+`rust-lld: error: duplicate symbol: laser_route_hinge`. The lead driver
+now builds the route program with --symbol-prefix window_route_ and
+uses its matching generated bindings. Neither group needs to change
+its ABI or vendored sources.

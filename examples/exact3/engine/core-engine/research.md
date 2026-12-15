@@ -392,3 +392,31 @@ The combined adapter reproduced the 238-row engine trace and the
 dependent passed all 41 tests. Cargo again refused the original
 contract fixture with E0063. The repository check passed all four
 gates at 734f8bda6 including all 22 budget tests.
+
+## Expanded group dependency closure at d45a2a5d3
+
+The 75-input graph has 16,653 lines. state/join.list now includes
+the group's checked subset of evaluator, base and engine API helpers.
+The combined graph follows that list, native/modules and the ordered
+window, fields and snapshot sources. It reuses the groups' selections
+of vendor functions. It verifies the identical libm bodies before
+keeping the state copies and compares the two common evaluator
+constants by value and declaration. This fixes the initial duplicate
+ea_reading, base_m_integral and base_ceilf failures. The slot map
+search is now ce_stacking_lower so that snapshot can use the evaluator's
+ce_lower. One shared types.lsrk still defines all engine layouts.
+
+The Rust bridge runs fields, native and snapshot source transforms in
+private trees. It transfers changed implementation files to the combined
+tree only if they have no previous writer there. It discards the separate
+package manifests and archives. The window adapter uses the separate
+route archive requested by that group, including its JSON conversion.
+State lends ce_queue_at grants for take, checks each grant against the
+head before popping, and uses new grants on restore. The unmodified
+carrier still owns the typed Rust events.
+
+The expanded graph built on both targets with 6,026 approved and
+6,996 residual sites per target. The first linked multi-window run
+failed on duplicate symbol laser_route_hinge, present in both the
+combined graph and separate route library. The route build now uses
+a separate C symbol prefix with the compiler's generated Rust bindings.
