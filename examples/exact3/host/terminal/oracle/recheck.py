@@ -2,11 +2,12 @@
 from pathlib import Path
 import csv, os, re, subprocess, sys, tempfile
 from subset import subset
+from modules import local
 
 files = sorted(Path().glob("vendor/*/**/*.lsrk"))+sorted(Path().glob("*.lsrk"))
 vectors = Path("oracle/vectors.txt").read_text()
 def test(name, src):
-    code="\n".join(src if f==name else f.read_text() for f in files)
+    code=local("\n".join(src if f==name else f.read_text() for f in files))
     with tempfile.TemporaryDirectory() as d:
         path=Path(d)/"case.lsrk"
         path.write_text(subset(code,vectors,name.stem))

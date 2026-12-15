@@ -9,6 +9,7 @@ import subprocess
 import sys
 
 from replay import replay
+from modules import local, native
 
 env = os.environ
 work = Path(env["TMPDIR"])
@@ -84,10 +85,11 @@ def test(code, vectors):
 code = Path("vendor/base/codec.lsrk").read_text()+Path("vendor/base/radix.lsrk").read_text()+Path("vendor/base/table.lsrk").read_text()+Path("vendor/base/text.lsrk").read_text()+"\n"+"\n".join(f.read_text() for f in sorted(Path(".").glob("*.lsrk")))
 code="\n".join(f.read_text() for f in sorted(Path("vendor/text/tables").glob("*.lsrk")))+"\n"+code
 code=Path("vendor/width/data.lsrk").read_text()+"\n"+code
+code=local(code)
 if mode=="replay":
     print(test(code, committed.read_text()))
     sys.exit()
-source.write_text(code)
+source.write_text(native(code,work))
 build = json.loads(run(laser,"build",source,"--release","--lean","--emit-abi",work,
                        "--static-lib",archive,"--json"))
 assert build["ok"] and build["verification_mode"]=="lean4"
@@ -267,7 +269,7 @@ from subset import subset
 evidence["rung2"]["mutations_refused"]=[]
 for label,(old,new) in seeds.items():
     name=label.split("_")[0]
-    target = Path(name+".lsrk").read_text()
+    target = local(Path(name+".lsrk").read_text())
     assert code.count(target)==1 and target.count(old)==1, name
     mutated = code.replace(target,target.replace(old,new))
     file = work/("fault_"+label+".lsrk")

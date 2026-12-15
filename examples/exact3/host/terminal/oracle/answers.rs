@@ -70,6 +70,10 @@ fn answers() {
         6
     );
     assert_eq!(cell, [0, 0, 0x1000020, 0x1000000, 0x1000000, 0]);
+    let key = TermKey { at: 0, size: 2 };
+    let mut ids = [0];
+    assert!(term_key_indices(b"aa", &[key, key], &[key], &mut [0; 4], &mut ids).unwrap());
+    assert_eq!(ids, [2]);
     let x = i32::MAX;
     assert!(term_grid_cell_rect_overflows(x, 0, 1, 1, x, 0).unwrap());
     // A vertical sum can fail before the horizontal difference.

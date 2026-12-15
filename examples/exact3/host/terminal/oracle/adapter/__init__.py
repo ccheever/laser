@@ -138,11 +138,25 @@ fn plane(rects: impl Iterator<Item=CellRect>) -> Vec<i32> {
     body("pointer","pub fn primary_scroller(", """
         let index=crate::k::term_pointer_primary_scroller(painted.scrollers.len().try_into().unwrap()).unwrap();
         index.checked_sub(1).map(|i|painted.scrollers[i as usize])""",0)
+    with (src/"lib.rs").open("a") as f:
+        f.write("\n"+Path("oracle/adapter/ids.rs").read_text())
+    swap("surface","Mutex<HashMap<String, SurfaceSlot>>","Mutex<Slots>")
+    swap("surface","""    geometry: SurfaceGeometry,
+    node_id: Option<u32>,
+    submitted_gen: u64,
+    presented_gen: u64,
+    last_flush_ms: u32,""","    state: [u64; 9],")
+    swap("surface","""let existed = slots.contains_key(id);
+        let geom = slots.entry(id.to_string()).or_default().geometry;""",
+         "let (slot,existed)=slot_entry(&mut slots,id); let geom=slot.geometry();")
+    swap("surface","slots.get(id).map(|s| s.geometry)", "slot_index(&slots,id).map(|i|slots[i].1.geometry())")
+    swap("surface","slots.keys().cloned()", "slots.iter().map(|(id,_)|id.clone())")
+    swap("surface","slots.get(id).and_then(|s| s.frame.clone())","slot_index(&slots,id).and_then(|i|slots[i].1.frame.clone())")
     with (src/"surface.rs").open("a") as f:
         f.write(Path("oracle/adapter/surface.rs").read_text())
     body("surface","pub fn present(", """
         let mut slots=self.slots.lock().unwrap();
-        let slot=slots.entry(id.to_owned()).or_default();
+        let (slot,_)=slot_entry(&mut slots,id);
         let (status,delta)=slot.transition(3,0,expected_mount_gen.unwrap_or(0),0,expected_mount_gen.is_some());
         if delta!=0 {slot.frame=Some(Arc::new(frame));}
         let ack=slot.ack(status);
@@ -151,7 +165,7 @@ fn plane(rects: impl Iterator<Item=CellRect>) -> Vec<i32> {
         ack""")
     body("surface","pub fn clear(", """
         let mut slots=self.slots.lock().unwrap();
-        if let Some(slot)=slots.get_mut(id) {
+        if let Some(i)=slot_index(&slots,id) {\n            let slot=&mut slots[i].1;
             let (_,delta)=slot.transition(4,0,0,0,false);
             drop(slots);
             if delta!=0 {self.generation.fetch_add(delta,Ordering::AcqRel);}
@@ -167,14 +181,14 @@ fn plane(rects: impl Iterator<Item=CellRect>) -> Vec<i32> {
     for op,method in enumerate(["sync_layout","rebind_after_reload"]):
         body("surface","pub fn "+method+"(", """
         let mut slots=self.slots.lock().unwrap();
-        let by_id:HashMap<_,_>=mounted.iter().map(|(id,n,w,h)|(id,(*n,*w,*h))).collect();
+        let indices=crate::term_indices(mounted.iter().map(|m|m.0.as_str()),slots.iter().map(|row|row.0.as_str()));
         let mut changed=Vec::new();
-        for (id,slot) in slots.iter_mut() {
-            let (status,_)=match by_id.get(id) {
-                Some(&(n,w,h))=>slot.transition(OP,n,w as u64,h as u64,false),
+        for ((id,slot),index) in slots.iter_mut().zip(indices) {
+            let (status,_)=match index.checked_sub(1) {
+                Some(i)=>{let (_,n,w,h)=mounted[i as usize]; slot.transition(OP,n,w as u64,h as u64,false)},
                 None=>slot.transition(2,0,0,0,false)
             };
-            if status==1 {changed.push((id.clone(),slot.geometry));}
+            if status==1 {changed.push((id.clone(),slot.geometry()));}
         }
         changed""".replace("OP",str(op)))
     path=src/"surface.rs"

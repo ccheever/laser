@@ -22,6 +22,7 @@ seeds = {
     "paint": ("v-0.5","v-0.4"),
     "pointer": ("return 0x80000000","return 0"),
     "reload": ("0x76181e","0x76181f"),
+    "surface_lookup": ("op: 1,value: i+1", "op: 1,value: i"),
     "surface": ("guarded and a!=slot[3]", "guarded and a==slot[3]"),
     "unix": ("luma<threshold","luma>threshold"),
     "vt": ("delta-rows", "delta+rows"),

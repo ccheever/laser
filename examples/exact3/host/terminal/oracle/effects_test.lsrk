@@ -232,3 +232,24 @@ pub fn test_term_armed() -> bool:
 	var restored: Arena[TermShown]=arena_new(0)
 	if not term_shown_table(old: old.as_slice(),frame: 12,shown: ids.as_slice(),ages: ages.as_slice(),cap: 4,edit rows: restored): return false
 	return restored[3].frame==4 and restored[0].used==1 and restored[0].frame==0
+
+pub fn test_term_mounts() -> bool:
+	facets fuel
+	var keys: FixedArray[TermKey,3]=fixed_new()
+	keys[0]=TermKey(at: 0,size: 2)
+	keys[1]=TermKey(at: 2,size: 2)
+	keys[2]=TermKey(at: 4,size: 2)
+	var queries: FixedArray[TermKey,3]=fixed_new()
+	queries[0]=TermKey(at: 6,size: 2)
+	queries[1]=TermKey(at: 8,size: 2)
+	queries[2]=TermKey(at: 10,size: 2)
+	var slots: FixedArray[u64,6]=fixed_new()
+	var hits: FixedArray[u32,3]=fixed_new()
+	let data=b"abxyabxyzzab"
+	if not term_key_indices(data:,keys: keys.as_slice(),queries: queries.as_slice(),edit slots: slots.as_mut_slice(),edit indices: hits.as_mut_slice()): return false
+	if hits[0]!=2 or hits[1]!=0 or hits[2]!=3: return false
+	if term_key_indices(data:,keys: keys.as_slice(),queries: queries.as_slice(),edit slots: slots.as_mut_slice().take_mut(5),edit indices: hits.as_mut_slice()): return false
+	if term_key_indices(data:,keys: keys.as_slice(),queries: queries.as_slice(),edit slots: slots.as_mut_slice().take_mut(4),edit indices: hits.as_mut_slice()): return false
+	if term_key_indices(data:,keys: keys.as_slice(),queries: queries.as_slice(),edit slots: slots.as_mut_slice(),edit indices: hits.as_mut_slice().take_mut(2)): return false
+	if term_key_indices(data: data.take(11),keys: keys.as_slice(),queries: queries.as_slice(),edit slots: slots.as_mut_slice(),edit indices: hits.as_mut_slice()): return false
+	return not term_key_indices(data: data.take(5),keys: keys.as_slice(),queries: queries.as_slice(),edit slots: slots.as_mut_slice(),edit indices: hits.as_mut_slice())

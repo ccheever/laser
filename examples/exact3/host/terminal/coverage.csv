@@ -16,7 +16,7 @@ host/terminal/src/paint.rs,1147,src,partial,3,paint.lsrk,K arena of field cells 
 host/terminal/src/pointer.rs,63,src,complete,3,pointer.lsrk,K modal isolation and reverse selection with checked and wrapping edges. Adapter projects index to borrowed payload
 host/terminal/src/raster.rs,659,src,partial,3,raster.lsrk,K packed cell decoding and clipped blits and scalar sanitization and fitting and sextants. Rust dispatches PixelRasterOverride and certified C11 pixel kernel
 host/terminal/src/reload.rs,432,src,partial,3,reload.lsrk,K identity order and overlay glyph clipping and sizing and palette. Rust engine transfer and composition
-host/terminal/src/surface.rs,587,src,partial,3,surface.lsrk,K frame checks and slot transitions. Format parsers and error messages have differential coverage. Rust locks and holds Arc frames
+host/terminal/src/surface.rs,587,src,partial,3,surface.lsrk,K key lookup and persistent slot words and frame validation and parsers. Rust mutex and atomics and Arc frame lifetime and ID storage
 host/terminal/src/term.rs,8,src,untouched,0,,Unix namespace gate and reexports
 host/terminal/src/term/unix.rs,706,src,partial,3,unix.lsrk,K polls and terminal size and guard sequence and OSC 11 in adapter. Original tests exercise poll only. Rust rustix and signal-hook and live driver loop
 host/terminal/src/vt.rs,238,src,partial,3,vt.lsrk,K feed progress and text trimming and scrollback window and queries. Rust vt100 emulator and retained history

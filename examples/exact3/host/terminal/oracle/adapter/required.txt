@@ -31,6 +31,7 @@ term_input_edit
 term_input_focus
 term_input_paste
 term_input_shortcut
+term_key_indices
 term_keys_decoder_feed
 term_keys_decoder_flush_escape
 term_keys_key_chord
