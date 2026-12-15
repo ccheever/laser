@@ -174,7 +174,7 @@ generated=run(s/'generated')
 print(generated,flush=True)
 count=int(re.fullmatch(r'generated (\d+)\s*',generated)[1])
 assert count>=1_000_000
-e['generated']={entry:count for entry in ('kin_character_new','kin_toward','kin_walkable','kin_makes','kin_commit_direct')}
+e['generated']={entry:count for entry in ('kin_character_new','kin_toward','kin_walkable','kin_makes','kin_commit_direct','kin_hits')}
 rust('vectors')
 vectors=run(s/'vectors').splitlines()
 assert vectors

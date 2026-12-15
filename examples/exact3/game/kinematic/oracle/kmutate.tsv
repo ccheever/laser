@@ -201,6 +201,46 @@ example.lsrk	53	1	==	!=	refused	1	if r.op==3: r.action=5
 example.lsrk	53	3	5	4	refused	1	if r.op==3: r.action=5
 example.lsrk	58	3	30	29	refused	1	var order: FixedArray[u32, 30]=fixed_new()
 example.lsrk	60	3	15	14	refused	1	return f64_from_bits(samples.at(order.at(15)))
+hits.lsrk	4	1	word>=0x80000000	true	refused	2	if word>=0x80000000: return ~word
+hits.lsrk	4	1	>=	>	refused	2	if word>=0x80000000: return ~word
+hits.lsrk	12	1	x!=y	true	refused	2	if x!=y:
+hits.lsrk	12	1	!=	==	refused	2	if x!=y:
+hits.lsrk	13	1	penetrating	false	refused	2	if penetrating: return x>y
+hits.lsrk	13	1	>	>=	SURVIVED	2	if penetrating: return x>y
+hits.lsrk	15	1	owners.at(i)!=owners.at(j)	false	refused	2	if owners.at(i)!=owners.at(j): return owners.at(i)<owners.at(j)
+hits.lsrk	15	1	owners.at(i)!=owners.at(j)	true	refused	2	if owners.at(i)!=owners.at(j): return owners.at(i)<owners.at(j)
+hits.lsrk	15	1	!=	==	refused	2	if owners.at(i)!=owners.at(j): return owners.at(i)<owners.at(j)
+hits.lsrk	16	1	not penetrating	true	refused	2	if not penetrating:
+hits.lsrk	16	1	not	(removed)	refused	2	if not penetrating:
+hits.lsrk	17	1	<	<=	SURVIVED	2	if (a>>32)!=(b>>32): return (a>>32)<(b>>32)
+hits.lsrk	17	1	!=	==	refused	1	if (a>>32)!=(b>>32): return (a>>32)<(b>>32)
+hits.lsrk	17	1	(a>>32)!=(b>>32)	false	refused	2	if (a>>32)!=(b>>32): return (a>>32)<(b>>32)
+hits.lsrk	17	1	(a>>32)!=(b>>32)	true	refused	2	if (a>>32)!=(b>>32): return (a>>32)<(b>>32)
+hits.lsrk	18	1	parts.at(i)!=parts.at(j)	false	refused	2	if parts.at(i)!=parts.at(j): return parts.at(i)<parts.at(j)
+hits.lsrk	18	1	<	<=	SURVIVED	2	if parts.at(i)!=parts.at(j): return parts.at(i)<parts.at(j)
+hits.lsrk	18	1	!=	==	refused	2	if parts.at(i)!=parts.at(j): return parts.at(i)<parts.at(j)
+hits.lsrk	18	1	parts.at(i)!=parts.at(j)	true	refused	2	if parts.at(i)!=parts.at(j): return parts.at(i)<parts.at(j)
+hits.lsrk	20	1	<	<=	refused	2	return i<j
+hits.lsrk	26	1	<	<=	refused	2	while i<n/2:
+hits.lsrk	26	1	i<n/2	false	refused	2	while i<n/2:
+hits.lsrk	28	1	and	or	refused	1	if child+1<n and kin_hit_less(rank:, owners:, parts:, i: order.at(child), j: order.at(child+1), penetrating:): child+=1
+hits.lsrk	28	1	child+1<n and kin_hit_less(rank:, owners:, parts:, i: order.at(child), j: order.at(child+1), penetrating:)	false	refused	2	if child+1<n and kin_hit_less(rank:, owners:, parts:, i: order.at(child), j: order.at(child+1), penetrating:): child+=1
+hits.lsrk	28	1	child+1<n and kin_hit_less(rank:, owners:, parts:, i: order.at(child), j: order.at(child+1), penetrating:)	true	refused	2	if child+1<n and kin_hit_less(rank:, owners:, parts:, i: order.at(child), j: order.at(child+1), penetrating:): child+=1
+hits.lsrk	28	1	<	<=	refused	2	if child+1<n and kin_hit_less(rank:, owners:, parts:, i: order.at(child), j: order.at(child+1), penetrating:): child+=1
+hits.lsrk	29	1	not kin_hit_less(rank:, owners:, parts:, i: value, j: order.at(child), penetrating:)	true	refused	3	if not kin_hit_less(rank:, owners:, parts:, i: value, j: order.at(child), penetrating:): break
+hits.lsrk	29	1	not kin_hit_less(rank:, owners:, parts:, i: value, j: order.at(child), penetrating:)	false	refused	2	if not kin_hit_less(rank:, owners:, parts:, i: value, j: order.at(child), penetrating:): break
+hits.lsrk	29	1	not	(removed)	refused	2	if not kin_hit_less(rank:, owners:, parts:, i: value, j: order.at(child), penetrating:): break
+hits.lsrk	33	1	true	false	SURVIVED	3	return true
+hits.lsrk	39	1	!=	==	refused	2	if owners.len!=n or parts.len!=n or order.len<n: return false
+hits.lsrk	39	1	<	<=	refused	1	if owners.len!=n or parts.len!=n or order.len<n: return false
+hits.lsrk	39	1	owners.len!=n or parts.len!=n or order.len<n	true	refused	1	if owners.len!=n or parts.len!=n or order.len<n: return false
+hits.lsrk	39	1	false	true	refused	2	if owners.len!=n or parts.len!=n or order.len<n: return false
+hits.lsrk	39	1	or	and	refused	1	if owners.len!=n or parts.len!=n or order.len<n: return false
+hits.lsrk	39	1	or	and	refused	2	if owners.len!=n or parts.len!=n or order.len<n: return false
+hits.lsrk	39	1	owners.len!=n or parts.len!=n or order.len<n	false	refused	2	if owners.len!=n or parts.len!=n or order.len<n: return false
+hits.lsrk	40	1	<	<=	refused	1	for i in 0..<n:
+hits.lsrk	45	1	<	<=	refused	0	for j in 1..<n:
+hits.lsrk	51	1	true	false	refused	2	return true
 lib.lsrk	5	1	outside	true	refused	1	if outside: return 0
 lib.lsrk	5	1	outside	false	refused	1	if outside: return 0
 lib.lsrk	7	1	since or (walked and not keep_bodies) or fork	false	refused	1	if since or (walked and not keep_bodies) or fork: flags=flags|1

@@ -12,6 +12,14 @@ include!(concat!(env!("S"),"/comparisons.rs"));
 fn main() {
     let mut s=0x4b1d_1135u32;
     let mut count=0;
+    use exact_game_collide::{Hit,Part};
+    use exact_game_core::Entity;
+    let mut hits=Vec::new();
+    let mut expected=Vec::new();
+    let mut owners=Vec::new();
+    let mut parts=Vec::new();
+    let mut ranks=Vec::new();
+    let mut order=Vec::new();
     for i in 0..1_000_000u32 {
         s=s.wrapping_mul(1664525).wrapping_add(1013904223);
         let bits=match i%16 {
@@ -39,6 +47,28 @@ fn main() {
                 "case {i} x={bits:08x} to={:08x}: {actual:?} vs {expected:?}",to.to_bits());
         }
         assert_eq!((b.touches,b.planar),(a.touches,a.plane.is_some() as u32));
+        // Include equal keys, colliders, parts, both signed zeros and NaNs.
+        let penetrating=i&16!=0;
+        hits.clear(); expected.clear(); owners.clear(); parts.clear(); ranks.clear();
+        for j in 0..i%16 {
+            let key=s.rotate_left(j%7);
+            let owner=Entity{index:key%3,generation:(key>>3)%2};
+            let distance=match j%5 {0=>x,1=>-0.,2=>0.,_=>to};
+            let mut hit=Hit::new(owner,distance,Vec3::ZERO,Vec3::ZERO,distance);
+            if key&1==1 {hit.part=Some(Part::cell([key as i32,key.rotate_right(7) as i32]));}
+            owners.push((u64::from(owner.index)<<32)|u64::from(owner.generation));
+            parts.push(hit.part.map_or(0,|p|p.bits()));
+            ranks.push(u64::from(distance.to_bits())|(u64::from(hit.part.is_some())<<32));
+            hits.push(hit); expected.push(j);
+        }
+        expected.sort_by(|&ia,&ib| {
+            let (a,b)=(&hits[ia as usize],&hits[ib as usize]);
+            if penetrating {b.depth.total_cmp(&a.depth).then(a.entity.cmp(&b.entity))}
+            else {a.order(b)}
+        });
+        order.resize(expected.len(),0);
+        assert!(k::kin_hits(&ranks,&owners,&parts,&mut order,penetrating).unwrap());
+        assert_eq!(order,expected,"sort {i} seed {s}");
         count+=1;
     }
     println!("generated {count}");

@@ -2,6 +2,7 @@
 #[test]
 fn abi_helpers() {
     use laser_k::*;
+    assert_eq!(kin_deeper(2.,1.,9,0).unwrap(),-1);
     let zero=GMV3::default();
     let x=GMV3{x:1.,..zero};
     let y=GMV3{y:1.,..zero};

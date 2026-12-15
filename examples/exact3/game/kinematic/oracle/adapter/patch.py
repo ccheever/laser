@@ -154,9 +154,10 @@ c=c[:c.index('    let c = *w',c.index('fn walk_with<'))]+'''    let saved=w.get:
     let start=transform.unwrap();
 '''+c[c.index('    w.propagate();',c.index('fn walk_with<')):]
 (target/'src/character.rs').write_text(c)
-lib=lib.replace('        sort: SortScratch::new(),','''        sort: SortScratch::new(),
+lib=lib.replace('Reader as DataReader, SortScratch, Writer','Reader as DataReader, Writer')
+lib=lib.replace('        sort: SortScratch::new(),','''        sort: character::HitScratch::default(),
         move_keys:Vec::new(), move_order:Vec::new(), moves:Vec::new(),''')
-lib=lib.replace('    sort: SortScratch,','''    sort: SortScratch,
+lib=lib.replace('    sort: SortScratch,','''    sort: character::HitScratch,
     move_keys:Vec<u64>,
     move_order:Vec<u32>,
     moves:Vec<(exact_game_core::Entity,exact_game_core::math::Vec3)>,''')
