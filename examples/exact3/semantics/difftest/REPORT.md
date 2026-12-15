@@ -20,7 +20,9 @@ and [comparison study](compare/research.md). Keep shipping Rust.
 Run `./check.sh` from the crate with the port environment sourced.
 The combined check builds native and Wasm libraries in dependency
 order and runs each landed group's independent tests even when the
-lead suite fails. Individual evidence lives beside each writer's ledger.
+lead suite fails. [Combined results](combined.json) give the group exit
+codes, build order and source hash. The [lead results](evidence.json)
+and [comparison results](compare/evidence.json) give individual counts.
 The shared record probe passed all 42 layouts in both directions on
 all four targets, including all 194 integer fields. No name or layout
 changed. The lead and comparison library has 1,336 verified sites and
@@ -32,8 +34,7 @@ changed. The lead and comparison library has 1,336 verified sites and
 - Compare passed 465 replays per arm, including 62 shrink, 84 verdict,
   78 property companion, 98 gate, 34 batch, 74 corpus and 35 record
   cases. It rejected 122 selected faults and 45 early returns.
-  The differential
-  checks include a million generated inputs at each of seven boundaries.
+  Seven differential checks each cover a million generated inputs.
   Integrated fixture checks cover 16 property programs, 32 paired
   observations and 108 comparisons on 54 scripts.
 - See [the lead study](research.md) and [the comparison study](compare/research.md)
