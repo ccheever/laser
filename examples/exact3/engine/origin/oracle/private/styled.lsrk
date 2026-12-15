@@ -1,0 +1,7 @@
+@export_abi
+pub fn test_eo_style_steps() -> bool:
+	if eo_styled(dynamic: true, sites: 3, checked: 0, ok: true)!=0xffffffff: return false
+	if eo_styled(dynamic: false, sites: 3, checked: 0, ok: true)!=1: return false
+	if eo_styled(dynamic: false, sites: 3, checked: 1, ok: false)!=0xfffffffe: return false
+	if eo_styled(dynamic: false, sites: 3, checked: 2, ok: true)!=3: return false
+	return eo_styled(dynamic: false, sites: 3, checked: 3, ok: true)==0

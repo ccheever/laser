@@ -22,3 +22,46 @@ pub(super) fn observe(plan:&CollectionPlan, app:&str) {
     for f in c.fields {v.extend([f.number,f.scalar as u32,u32::from(f.nullable)])}
     emit(format!("catalog {} {} {}",hex(&schema),hex(app.as_bytes()),hex(&v.into_iter().flat_map(u32::to_le_bytes).collect::<Vec<_>>())));
 }
+
+#[cfg(test)]
+#[test]
+fn eo_additional_declarations() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let notebook=contract::compile_path_collection_mapped(&root.join("apps/notebook/app.contract")).unwrap();
+    observe(&notebook.plan,"dev.example.notebook");
+    for links in [CollectionLinks::NOTEBOOK,CollectionLinks::FLAT.with_projected_order()] {
+        let _=links.check(&notebook.plan);
+    }
+    let source=r#"type Note = {
+  id: string,
+  mood: enum<"calm","loud">,
+  owner: Id<Person>,
+  rank: Id<Person, number>,
+}
+collection notes: Note key id origin:
+  order (id)
+component Notes:
+  action drop:
+    write notes.remove("k")
+  view:
+    column:
+      button "drop" press=drop
+      list virtualized=true height=384 estimated-item-height=48:
+        for n in notes:
+          row height=48:
+            text n.id
+"#;
+    let (_dir, app)=crate::development_tests::compiled_from(source);
+    observe(&app.plan,"dev.example.例");
+    for n in [i64::MIN,-9007199254740992,-9007199254740991,0,9007199254740991,9007199254740992,i64::MAX] {
+        let v=records::Value::Signed(n);
+        let presented=records::Presented {
+            at: records::Located {
+                identity:records::Identity { collection:1,key:vec![v.clone()] },
+                position:records::Position { key:vec![v.clone()],order:vec![v.clone()] },
+            },
+            row:records::Row { shape:1,version:1,fields:vec![v] },
+        };
+        emit(format!("inexact {n} {}",served::inexact(&presented)));
+    }
+}

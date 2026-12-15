@@ -35,3 +35,10 @@ def install():
         else { Err(format!("collection {:?}: regenerate its product links from the admitted plan",plan.declaration().name)) }''')
     replace('paged','        if number >= max {','        if k::eo_next(number,max,true,false).unwrap()==1 {')
     replace('paged','        if repeated {','        if k::eo_next(number,max,true,repeated).unwrap()==2 {')
+    import sys
+    sys.path.insert(0,str(Path('oracle/adapter').resolve()))
+    import state
+    state.door()
+    state.source(body)
+    state.page()
+    state.callbacks(body)

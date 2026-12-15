@@ -1,0 +1,158 @@
+from observe import src,replace
+from pathlib import Path
+
+def span(module, first, last, replacement):
+    p=src/(module+'.rs')
+    s=p.read_text()
+    a=s.index(first)
+    b=s.index(last,a+len(first))
+    p.write_text(s[:a]+replacement+s[b:])
+
+def door():
+    span('lib','#[derive(Clone, Copy)]\nstruct Issued','struct Pending',Path('oracle/adapter/door.rs').read_text()+'\n')
+    replace('lib','next: FIRST_TICKET,\n                issued: BTreeMap::new(),','log: Vec::new(),')
+    span('lib','        let read = self\n            .door','        let answer = self.answer', '        let read=k::eo_read(&self.door.log,capability.ticket).unwrap();\n')
+    span('lib','        let ticket = self.door.next;', '        CollectionCapability {','''        let ticket=self.door.reserve(kind as u32+1,op,read);
+        let (info, stamp) = self.door.epoch.issue_for_owner(self.session, ticket, OWNER);
+''')
+    span('lib','        let Some(&Issued {','        let answered_op','')
+    span('lib','        if kind != capability.kind','        if matches!(kind, CollectionKind::Replace',Path('oracle/adapter/answer.rs').read_text())
+    replace('served','        let ticket = self.door.next;','')
+    replace('served','        self.door.next += 1;','        let ticket=self.door.reserve(0,None,0);')
+
+def source(body):
+    span('served','    asked: Option<(Ticket, Asked)>','    /// Rows a reply','    flight: [u64;9],\n')
+    span('served','    /// Replaces released and not yet answered:', '    pub(super) counts:', '')
+    span('served','/// Where the one request stands.', '/// Seeded excess', '')
+    span('served','            asked: None,','            counts: ServedCounts', '            flight: [0;9],\n            rows: None,\n')
+    span('served','        self.asked = Some((ticket, Asked::Out));','        let line = format!', '''        k::eo_source(&mut self.flight,1,ticket,false).unwrap();
+        self.counts.requests=self.flight[6] as usize;
+''')
+    body('served','pub fn close_served(','''        if let Some(s)=self.served.as_mut() {
+            k::eo_source(&mut s.flight,3,0,s.paging.is_some()).unwrap();
+            s.work=None;
+            if let Some(page)=s.paging.as_mut(){
+                (page.links.close)(page);
+                s.rows=None;
+                s.request=None;
+            }
+        }''')
+    body('served','pub fn unstored_replies(','''        self.served.as_ref().map_or(0,|s|k::eo_unstored_replies(&s.flight).unwrap() as usize)''')
+    replace('served','served.out -= 1;', 'k::eo_source(&mut served.flight,9,0,false).unwrap();')
+    replace('served','served.asked.is_some()', 'served.flight[1]!=0')
+    body('served','pub(crate) fn take_source_work(','''        let s=self.served.as_mut()?;
+        if k::eo_source(&mut s.flight,2,0,false).unwrap()==0 {return None}
+        s.work.take()''')
+    body('served','pub(crate) fn take_served_cancelled(','''        let Some(s)=self.served.as_mut() else {return vec![]};
+        match k::eo_source(&mut s.flight,4,0,false).unwrap(){0=>vec![],t=>vec![t]}''')
+    replace('served','            served.out += batches.len();','')
+    span('served','        match served.asked {','    }\n\n    /// The served request\'s reply', '''        let mut snapshot=served.flight;
+        match k::eo_source(&mut snapshot,5,capability.ticket,false).unwrap(){
+            0=>Ok(()),code=>Err(Door::verdict(code as u32)),
+        }
+''')
+    replace('served','served.asked = Some((capability.ticket, Asked::Answered));','k::eo_source(&mut served.flight,6,0,false).unwrap();')
+    replace('served','served.rows = Some(rows);','k::eo_source(&mut served.flight,7,0,false).unwrap();\n                    served.rows = Some(rows);')
+    replace('served','        self.counts.replaces += 1;\n        self.counts.replaced_rows += rows.len();','''        assert_eq!(k::eo_source(&mut self.flight,8,rows.len() as u64,false).unwrap(),1);
+        self.counts.replaces=self.flight[7] as usize;
+        self.counts.replaced_rows=self.flight[8] as usize;''')
+    replace('served','n.unsigned_abs() > source::NUMBER_KEY_MAX','k::eo_inexact(*n).unwrap()')
+    for mod in ['served','paged']:
+        replace(mod,'(200..300).contains(&response.status)','k::eo_http_ok(response.status as u32).unwrap()')
+
+def page():
+    span('paged','    /// The load the last answer', '    /// The next page, staged', '    ledger: std::cell::Cell<[u64;13]>,\n')
+    replace('paged','    closed: bool,','')
+    replace('paged','    pub(crate) counts: PageCounts,','')
+    span('paged','        let mut counts = PageCounts::default();','        let state = Box::new', '''        let mut ledger=[0;13];
+        k::eo_page(&mut ledger,1,0,0,false).unwrap();
+''')
+    replace('paged','            answered: std::cell::Cell::new(None),','            ledger: std::cell::Cell::new(ledger),')
+    replace('paged','            closed: false,\n            counts,','')
+    replace('paged','        page.closed = true;','        page.event(2,0,0,false);')
+    replace('paged','        self.counts\n    }','''        let s=self.ledger.get();
+        PageCounts { requests:s[1] as usize, commits:s[2] as usize, answered:s[3] as usize, most_out:s[4] as usize, out:s[5] as usize }
+    }
+
+    fn event(&self, event:u32, value:u64, number:u32, last:bool) -> u32 {
+        let mut ledger=self.ledger.get();
+        let result=k::eo_page(&mut ledger,event,value,number,last).unwrap();
+        self.ledger.set(ledger);
+        result
+    }''')
+    replace('paged','?.state().counts)','?.state().counts())')
+    replace('paged','    page.counts.ended();\n    #[cfg(test)]','    page.event(3,0,0,false);\n    #[cfg(test)]')
+    replace('paged','        page.seen.insert(next.token.clone());','        page.event(4,0,0,false);\n        page.seen.insert(next.token.clone());')
+    span('paged','    let final_page = page.next.is_none();','    page.committing =','    let final_page=page.event(5,0,0,false)==2;\n')
+    replace('paged','            page.counts.requests += 1;\n            page.counts.minted();','''            // Preserve the original out-of-order test fault in the private ledger.
+            let mut s=page.ledger.get();
+            s[0]+=1; s[1]+=1; s[5]+=1; s[4]=s[4].max(s[5]); s[9]=0;
+            page.ledger.set(s);''')
+    span('paged','    page.answered\n','    let (number, rows)', '''    let decision=match &result {
+        Ok(ack)=>page.event(6,ack.load_id,ack.page,ack.final_page),
+        Err(_)=>page.event(7,0,0,false),
+    };
+''')
+    replace('paged','    let (number, rows) = page.committing', '    let (_number, rows) = page.committing')
+    replace('paged','Ok(_) if page.closed =>','Ok(_) if decision==2 =>')
+    span('paged','        Ok(ack)\n            if ack.page !=', '            return Err("the answer names', '        Ok(_) if decision==3 => {\n')
+    replace('paged','Ok(ack) if ack.load_id != FIRST_LOAD && ack.final_page =>','Ok(ack) if decision==4 =>')
+    replace('paged','Ok(ack) if ack.load_id != FIRST_LOAD =>','Ok(ack) if decision==5 =>')
+    span('paged','    let committed = page.answered.take();','    page.current = url.clone();','''    let resume=page.event(8,0,0,false);
+    page.committing=None;
+    let next=page.next.take();
+    if resume!=2 { return }
+    let url=next.unwrap().url;
+    let state=page.ledger.get();
+    page.load_id=Some(state[8]);
+    page.page=state[0] as u32;
+''')
+
+def callbacks(body):
+    replace('hook','use exact_core_engine::ActionHook;', 'use super::k;\nuse exact_core_engine::ActionHook;')
+    replace('hook','if let Some((_, val)) = self.overrides.iter().find(|(id, _)| *id == slot) {','''let ids:Vec<_>=self.overrides.iter().map(|(id,_)|id.0).collect();
+        let index=k::eo_override(&ids,slot.0).unwrap();
+        if let Some((_,val))=self.overrides.get(index as usize) {''')
+    replace('hook','let mut args = BTreeMap::new();','let mut args = BTreeMap::new();\n        let mut pairs=Vec::new();')
+    replace('hook','if !args.contains_key(&key) {','''if k::eo_argument(&pairs,key.0,key.1).unwrap() as usize==pairs.len()/2 {
+                pairs.extend([key.0,key.1]);''')
+    span('styled','            for site in &opened.declaration().sites {','            let host = HostInputs', '''            let sites=&opened.declaration().sites;
+            let mut n=0;
+            loop {
+                let action=k::eo_styled(false,sites.len() as u32,n,true).unwrap();
+                if action==0 {break}
+                let site=&sites[action as usize-1];
+                links.check_code(&plan, site.argument)?;
+                n=action;
+            }
+''')
+    body('development','pub fn type_from_host(','''        let mut prev=0;
+        let mut input=Some(text);
+        let mut before=0;
+        let mut result=None;
+        loop {
+            prev=k::eo_development(1,prev,self.engine.posted_len() as u32,true).unwrap();
+            match prev {
+                1=>{let _=self.run();},
+                2=>{before=self.engine.next_turn_index(); result=Some(self.engine.type_from_host(test_id,input.take().unwrap()));},
+                3=>self.after_turns(before),
+                4=>self.publish_owed(),
+                5=>return result.unwrap(),
+                _=>unreachable!(),
+            }
+        }''')
+    span('development','        if matches!(capability, Capability::Engine(_)) {','        delivered\n', '''        let op=match capability {Capability::Engine(_)=>2,Capability::Source(_)=>3};
+        let mut prev=2;
+        loop {
+            prev=k::eo_development(op,prev,0,true).unwrap();
+            match prev {
+                3=>self.after_turns(before),
+                4=>self.publish_owed(),
+                5=>break,
+                _=>unreachable!(),
+            }
+        }
+''')
+    replace('paged','    page.counts.requests += 1;\n    page.counts.minted();','')
+    replace('served','            self.rows = Some(Vec::new());','''            k::eo_source(&mut self.flight,7,0,false).unwrap();
+            self.rows = Some(Vec::new());''')

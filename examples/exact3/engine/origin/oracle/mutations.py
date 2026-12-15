@@ -1,0 +1,12 @@
+mutations=[('place+1','place+2'),('bits&4','bits&2'),('bits|2','bits|4'),
+           ('first[i]=prev','first[i]=0'),('accepted or refused','accepted and refused'),
+           ('number>=limit','number>limit'),('if repeated: return 2','if repeated: return 1'),
+           ('links&31','links&15'),('links=links|64','links=links|32'),
+           ('b"served-v2"','b"served-v3"'),('dst[x+1]=1','dst[x+1]=2'),
+           ('owner!=1','owner==1'),('counter!=log[p+2]','counter==log[p+2]'),
+           ('if not fits:','if fits:'),('state[6]!=0: return 2','state[6]==0: return 2'),
+           ('if value==1: return 1','if value==2: return 1'),('ids[i]==slot','ids[i]!=slot'),
+           ('pairs[i*2+1]==size','pairs[i*2+1]!=size'),('checked<sites','checked>sites'),
+           ('if op==1 or op==2','if op==1 and op==2'),('status<300','status<=300'),
+           ('n>9007199254740991','n>=9007199254740991'),('state[8]+=value','state[8]+=1'),
+           ('if paged: state[4]=0','if not paged: state[4]=0')]

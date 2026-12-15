@@ -39,3 +39,22 @@ pub(super) fn schema(plan: &CollectionPlan) -> Result<Vec<u8>,String> {
     }
     Ok(buf)
 }
+
+pub(super) fn kinds(fields:&[RowField])->Vec<u8> {
+    fields.iter().map(|f| {
+        let tag=match f.kind {TypeKind::Number=>2,TypeKind::Bool=>3,TypeKind::String=>4,_=>0};
+        tag+8*u8::from(f.optional)
+    }).collect()
+}
+pub(super) fn tags(row:&Row)->Vec<u8> {
+    use records::Value::*;
+    row.fields.iter().map(|v|match v {
+        Null=>0,Unsigned(_)=>1,Signed(_)=>2,Number(_)=>3,Boolean(_)=>4,Text(_)=>5,Bytes(_)=>6
+    }).collect()
+}
+
+pub(super) fn elems(plan:&Plan)->Vec<u32> {
+    plan.types.iter().map(|t|match (t.kind,t.elem) {
+        (TypeKind::List,Some(id))=>id.0,_=>u32::MAX
+    }).collect()
+}

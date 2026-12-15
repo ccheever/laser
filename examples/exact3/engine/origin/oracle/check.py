@@ -5,7 +5,7 @@ env = os.environ
 work = Path(env['TMPDIR'])
 laser = env['LASER']
 from replay import generate
-files = ['vendor/store/collection-api/lib','vendor/store/collection-api/digest','types','lib','links','paged','catalog']
+files = ['vendor/store/collection-api/lib','vendor/store/collection-api/digest','types','lib','links','paged','catalog','door','served','hook','development','styled']
 src = '\n'.join(Path(f+'.lsrk').read_text() for f in files)
 mode = sys.argv[1] if len(sys.argv)>1 else 'check'
 commands = []
@@ -55,8 +55,28 @@ def library():
 
 vectors=Path('oracle/vectors.txt')
 trace=Path('oracle/observed.txt').read_text()
+private='\n'.join(p.read_text() for p in sorted(Path('oracle/private').glob('*.lsrk')))
+def wasm_tests(want):
+    log=run(laser,'build','cases.lsrk','--target=wasm32','--release','--lean','-o','cases.wasm')
+    approved,n=map(int,re.search(r'LEAN (\d+)/(\d+)',log).groups())
+    count=int(run('node',Path('oracle/wasm.js').resolve(),'cases.wasm'))
+    assert count==want
+    return dict(approved=approved,sites=n,residual=n-approved,tests=count)
 if mode=='replay':
-    print(replay(src,cases(vectors.read_text())+generate(trace)))
+    passed=replay(src,cases(vectors.read_text())+generate(trace)+private)
+    print(passed,wasm_tests(passed))
+    sys.exit()
+from mutations import mutations
+from fault import program
+def seeds():
+    for original,wrong in mutations:
+        module,=[f for f in files if original in Path(f+'.lsrk').read_text()]
+        portion,checks=program(module)
+        assert portion.count(original)==1,original
+        replay(portion.replace(original,wrong),checks,True)
+        print('refused',module,original)
+if mode=='seeds':
+    seeds()
     sys.exit()
 tree=Path(env['RUST_TREE'])
 rustc=run('rustc','--version').strip()
@@ -70,28 +90,26 @@ if mode=='bench':
     run('rustc','--edition=2021','-O',Path('oracle/bench.rs').resolve(),'-L','.', '-lstatic=origin','-o','bench')
     print(run(work/'bench'),end='')
     sys.exit()
+if mode=='integrate':
+    import suite
+    print(suite.integrate(run),suite.ignored(run))
+    sys.exit()
 data=rust('reference')
 if vectors.exists(): assert vectors.read_text()==data
 else: vectors.write_text(data)
 import suite
 control,events=suite.harvest(run)
-tests=cases(data)+generate(trace)
+tests=cases(data)+generate(trace)+private
 passed=replay(src,tests)
-mutations=[('place+1','place+2'),('bits&4','bits&2'),('bits|2','bits|4'),
-           ('first[i]=prev','first[i]=0'),('accepted or refused','accepted and refused'),
-           ('number>=limit','number>limit'),('if repeated: return 2','if repeated: return 1'),
-           ('links&31','links&15'),('links=links|64','links=links|32'),
-           ('b"served-v2"','b"served-v3"'),('dst[x+1]=1','dst[x+1]=2')]
-for original,wrong in mutations:
-    assert src.count(original)==1,original
-    replay(src.replace(original,wrong),tests,True)
+lean['wasm_tests']=wasm_tests(passed)
 wasm=run(laser,'build','origin.lsrk','--target=wasm32','--release','--lean','-o','origin.wasm')
 ok,n=map(int,re.search(r'LEAN (\d+)/(\d+)',wasm).groups())
 lean['wasm']=dict(approved=ok,sites=n,residual=n-ok)
+seeds()
 integrated=suite.integrate(run)
-assert integrated==control
+assert dict(integrated,origin=integrated["origin"]+1)==control
 evidence=dict(host=platform.platform(),rustc=rustc,compiler=env['LASER_PIN'],exact3=env['EXACT3_PIN'],
               rung1=lean,rung2=dict(vectors=len(data.splitlines()),events=events,unique=len(trace.splitlines()),observer=control,passed=passed,mutations=mutations),
-              mixed_integration=integrated,rung3=None,commands=commands)
+              mixed_integration=integrated,ignored=suite.ignored(run),rung3=None,commands=commands)
 Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
 print(lean,passed)

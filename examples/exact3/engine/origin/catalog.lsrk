@@ -111,7 +111,7 @@ pub fn eo_catalog(s, app: Slice[u8], shape: u32, edit dst: Slice[u32]) -> u32:
 	let total=fields+as_u32(ranked)
 	if dst.len<14 or total>(dst.len-14)/3: return 0
 	let id=ca_collection_id(app:, name: s.tail(32).take(s.read_u32_le(28)))
-	if id>0xffffffff: return 0
+	if not eo_id_ok(id): return 0
 	dst[0]=as_u32(id)
 	dst[1]=shape
 	dst[2]=1
@@ -153,3 +153,6 @@ pub fn eo_catalog(s, app: Slice[u8], shape: u32, edit dst: Slice[u32]) -> u32:
 		dst[8]=eo_field_number(projected-start)
 		dst[9]=s.read_u32_le(24)
 	return 14+total*3
+
+fn eo_id_ok(id: u64) -> bool:
+	return id<=0xffffffff

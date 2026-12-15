@@ -1,19 +1,19 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-engine/origin/src/catalog.rs,213,src,partial,2,catalog.lsrk lib.lsrk,Shape id and catalog layout. Rust projects plan fields and allocates static descriptor
-engine/origin/src/development.rs,177,src,untouched,0,,Rust reference
+engine/origin/src/catalog.rs,213,src,partial,1,catalog.lsrk lib.lsrk,Shape id and catalog layout. Rust projects plan fields and allocates static descriptor
+engine/origin/src/development.rs,177,src,partial,1,development.lsrk,"Typing drain, post-delivery and publication requests. Rust calls CoreEngine and owns host data"
 engine/origin/src/development_tests.rs,461,test,untouched,0,,Rust reference
-engine/origin/src/hook.rs,219,src,untouched,0,,Rust reference
-engine/origin/src/lib.rs,1465,src,partial,2,lib.lsrk,"Field numbers, Set first-read index and turn retry flags. Rust owns the session"
-engine/origin/src/links.rs,308,src,partial,2,types.lsrk links.lsrk,Clock byte codec and feature selection. Rust binds function pointers and decodes plans
+engine/origin/src/hook.rs,219,src,partial,1,hook.lsrk,"Override and argument lookup. Rust owns lowered steps, scopes and marked evaluation"
+engine/origin/src/lib.rs,1465,src,partial,1,lib.lsrk door.lsrk,"Ticket log and admission, Set index, field number and turn flags. Rust owns session, allocations and publication"
+engine/origin/src/links.rs,308,src,partial,1,types.lsrk links.lsrk,Clock byte codec and feature selection. Rust binds function pointers and decodes plans
 engine/origin/src/measure_tests.rs,112,test,untouched,0,,Rust reference
-engine/origin/src/paged.rs,515,src,partial,2,paged.lsrk,Next cursor cap and repeat decision only
+engine/origin/src/paged.rs,515,src,partial,1,paged.lsrk,"Cap and repeat decisions, page transitions, acknowledgements and counters. Rust owns requests, URLs and row payloads"
 engine/origin/src/paged_tests.rs,94,test,untouched,0,,Rust reference
 engine/origin/src/reply_tests.rs,406,test,untouched,0,,Rust reference
-engine/origin/src/served.rs,703,src,untouched,0,,Rust reference
+engine/origin/src/served.rs,703,src,partial,1,served.lsrk,"Ask, cancel, staged and outstanding state, key and HTTP boundaries. Rust owns decoding, rows and failure details"
 engine/origin/src/served_outcome_tests.rs,895,test,untouched,0,,Rust reference
 engine/origin/src/served_tests.rs,421,test,untouched,0,,Rust reference
-engine/origin/src/set_places_tests.rs,75,test,untouched,0,,Rust reference
-engine/origin/src/styled.rs,72,src,untouched,0,,Rust reference
+engine/origin/src/set_places_tests.rs,75,test,replayed,1,lib.lsrk,All four distinct/shared site inputs replayed. Rust negative control stays unchanged
+engine/origin/src/styled.rs,72,src,partial,1,styled.lsrk,"Write site requests. Rust owns startup, host and core"
 engine/origin/src/styled_tests.rs,142,test,untouched,0,,Rust reference
 engine/origin/tests/device_graph.rs,391,test,untouched,0,,Rust reference
 engine/origin/tests/fixtures/flat_served_host.rs,17,test,untouched,0,,Rust reference

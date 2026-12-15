@@ -1,0 +1,8 @@
+// Resume after the previous site check. Actions: check site (index + 1),
+// construct selected core (0), construct dynamic core (max), refuse (max-1).
+@export_abi
+pub fn eo_styled(dynamic: bool, sites, checked: u32, ok: bool) -> u32:
+	if not ok: return 0xfffffffe
+	if dynamic: return 0xffffffff
+	if checked<sites: return checked+1
+	return 0
