@@ -575,3 +575,16 @@ checkpoint passed 1,231 cases on all three engines and 1,231 on
 Wasm against 18,876 Rust answers. The next 196-input build with
 paired class rows approved 10,654 of 17,961 sites. The calls to
 class_pairs still need integration evidence on that revision.
+
+The 197-input aggregate passed 205 default lower tests with both
+class_pairs and class_merge in the call trace. The default origin
+run passed 177 tests. The 198-input library built with 10,730 of
+18,049 sites approved after adding declaration validation. Current
+evidence for the newest helpers remains separate from the stock
+tests.
+
+The first mutation run for merging paired values exposed a hole in
+the fixture. Removing either side's metric flag passed every case.
+All 1,694 comparisons used false for both flags because the apparent
+metric name was unknown to this kernel. Keep these cases and add
+confirmed names and nested metric values to each arm independently.
