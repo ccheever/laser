@@ -13,15 +13,20 @@ and separate margin payloads.
 
 The group imports both shared records directly. The motion types copy
 is a joined dependency, distinct from the unchanged sibling types.lsrk.
-The web join script accepted embed + facts + windows. At the same merge,
-assembling all eleven landed groups stopped on conflicting json.lsrk
-vendors, including records/vendor/op/json.lsrk and records/vendor/base/json.lsrk.
-This also occurs with windows excluded. Please disambiguate those modules
-when integrating. Reproduce with oracle.join.assemble in GROUPS.tsv order
-and a fresh scratch destination.
+The join of embed + facts + windows checked with four modules at
+74a884c05. With expressions present the join needs the private closure
+in expressions/oracle/join.py. The unresolved names are
+plan_bytecode_js_binary_operator, plan_bytecode_js_number_literal,
+plan_bytecode_stdlib_returns_option and stdlib_parse_number.
+The full join and the same join without windows both report
+`records/linked/private.lsrk: duplicate dg_boundary also defined in records/vendor/diag/record.lsrk`.
+Reproduce using oracle.join.assemble in GROUPS.tsv order with a fresh
+scratch destination. The earlier duplicate json.lsrk import is resolved.
 
-The fact consumer needs ordered nodes_at and regions_at for (parent,
-arm), slot owners, guard subjects, baked membership and constant or
-finite choices for each binding code and scope. The producer needs a
-plan-owned cache for the window and drag rows. See pitch.lsrk, lazy.lsrk,
-height_drag.lsrk and grouped.lsrk for the current wire layouts.
+Windows uses web_plan_children_index and web_plan_children from facts
+and plan_code_decode in the same compilation unit. It needs a borrowed
+slot and guard view, constant and finite alternatives for each binding
+code and scope, and a plan-owned cache for the window and drag rows.
+See index.lsrk, pitch.lsrk, lazy.lsrk, height_drag.lsrk and grouped.lsrk
+for current wire layouts. Each invocation currently gets one immutable
+plan generation with u32::MAX as the absent raw plan index in index.lsrk.

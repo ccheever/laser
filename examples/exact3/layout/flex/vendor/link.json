@@ -232,13 +232,15 @@
         "simple/lines.lsrk",
         "simple/cross.lsrk",
         "simple/place.lsrk",
-        "simple/publish.lsrk"
+        "simple/publish.lsrk",
+        "frame/state.lsrk",
+        "frame/edges.lsrk"
       ],
-      "sha256": "82843bb713fef80c817e7f1fb0e64534c59efb8b06022223e9ea93e3a0898d4f",
-      "symbols": 3320,
-      "approved": 12146,
-      "total": 21001,
-      "residual": 8855
+      "sha256": "34157a0508490a66ea58f8225fc15b29eb592058087b8e0039f96d5be42c63f0",
+      "symbols": 3338,
+      "approved": 12236,
+      "total": 21191,
+      "residual": 8955
     },
     "wasm32": {
       "command": "laser build link_wasm32.lsrk --target=wasm32 --release --lean --json",
@@ -422,13 +424,15 @@
         "simple/lines.lsrk",
         "simple/cross.lsrk",
         "simple/place.lsrk",
-        "simple/publish.lsrk"
+        "simple/publish.lsrk",
+        "frame/state.lsrk",
+        "frame/edges.lsrk"
       ],
-      "sha256": "3a36f8c47cd76f317d856a6256b16397920f7c6ce9aec35639f099b1e83256de",
-      "symbols": 3289,
-      "approved": 12015,
-      "total": 20834,
-      "residual": 8819
+      "sha256": "784c4d5a4df83a026f6bce3acb3013b71182b5debf09eb0f3709837ec1aa424b",
+      "symbols": 3307,
+      "approved": 12105,
+      "total": 21024,
+      "residual": 8919
     }
   },
   "imports": {
@@ -503,6 +507,10 @@
     },
     "simple": {
       "command": "simple/check.sh",
+      "status": 0
+    },
+    "frame": {
+      "command": "frame/check.sh",
       "status": 0
     }
   },

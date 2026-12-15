@@ -21,6 +21,18 @@ fn aim_trace_call(name: &'static str) {
 }
 '''
 
+# Apply one change to the *completed* reply per rerun. All calls still
+# execute. Only a consumer of the result can distinguish these reruns.
+replies={
+    'aim_read':'if data==[255] {dst[..7].copy_from_slice(b"changed"); out_ret=7;}',
+    'aim_live':'if actual==5 && expected==3 {out_ret=!out_ret;}',
+    'aim_dialog_list':'if let Some(flag)=flags.first_mut(){*flag^=1;}',
+    'aim_source_slot':'out_ret=0;',
+    'aim_field_step':'out_ret=10;',
+    'aim_native_step':'out_ret=4;',
+    'aim_field_search':'out_ret=3;',
+}
+
 def instrument(work):
     for key in ('AIM_ABI','AIM_STORE'):
         lines=Path(os.environ[key]).read_text().splitlines(True)
@@ -36,6 +48,8 @@ def instrument(work):
                          (name.startswith('store.') and line.strip().startswith('status(') and '?;' in line)):
                 hits.add(name)
                 new.append('super::aim_trace_call("'+name+'");\n')
+                if name in replies:
+                    new.append('if std::env::var("AIM_REPLY").as_deref()==Ok("'+name+'"){'+replies[name]+'}\n')
                 name=None
         required='aim_exports' if key=='AIM_ABI' else 'store.append'
         assert required in hits,hits

@@ -61,7 +61,7 @@ for directory in sorted(Path("vendor").rglob("base")):
         continue
     audit_log=run("python3","../../base/refresh.py",directory,cwd=root)
     for line in audit_log.replace(str(root)+"/","").splitlines():
-        print(line,flush=True)
+        print(line,file=sys.stderr,flush=True)
         if "\t" in line:
             name,versions=line.split("\t")
             base_versions[name]=versions.split(",")

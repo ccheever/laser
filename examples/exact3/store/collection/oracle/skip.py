@@ -8,9 +8,15 @@ TRACE = r'''
 #[cfg(debug_assertions)]
 pub fn record(name: &str) -> bool {
     use std::io::Write;
-    // A heap allocation here would change the container_cost measurements.
-    writeln!(std::io::stderr().lock(), "K_CALL\t{}\t{}", name,
+    // File-host tests can start subprocesses sharing the same stderr pipe.
+    // A Rust lock is process-local. Submit one line in a single pipe write
+    // within POSIX PIPE_BUF, without affecting container_cost allocations.
+    let mut line = [0u8; 512];
+    let mut rest = line.as_mut_slice();
+    writeln!(rest, "K_CALL\t{}\t{}", name,
         std::thread::current().name().unwrap_or("")).unwrap();
+    let unused = rest.len();
+    std::io::stderr().lock().write_all(&line[..line.len()-unused]).unwrap();
     if std::env::var("COL_SKIP").as_deref() == Ok(name) {
         writeln!(std::io::stderr(), "skipped K {}", name).unwrap();
         true

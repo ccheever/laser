@@ -1,4 +1,5 @@
 from join import source
+from decisions import surface_rows,shape
 from fixtures import stage
 import json, os, platform, re, shlex, shutil, subprocess, sys
 from pathlib import Path
@@ -58,6 +59,7 @@ def harvest():
     rows=['vec!['+','.join('('+file+',110,0)' for file in order.split(', '))+',("logic/z.rs",120,0)]' for order in orders]
     (ex/'cases').mkdir(exist_ok=True)
     for name in ('surfaces.rs','publication.rs','reach.rs'): shutil.copyfile(root/'oracle'/name,ex/'cases'/name)
+    shutil.copyfile(root/'oracle/adapter/plan.rs',ex/'cases/plan_loan.rs')
     stage(rust/'contract/cli',ex/'cases')
     run(2,'cli',['cargo','build','--offline','--locked','-p','contract','--bin','contract'],tree)
     env['PUBLISH_CLI']=str(target/'debug/contract')
@@ -92,6 +94,7 @@ def replay():
             want=(answer.get('Ok','') if kind=='args' else answer)
             size=max(len(doc.encode())*4+32,128)
             body=f'var tape: FixedArray[u32, {size}]=fixed_new()\n\tvar buf: FixedArray[u8, {size}]=fixed_new()\n\tvar dst: FixedArray[u8, {size}]=fixed_new()\n\t'
+            body+=surface_rows(kind,doc,answer,size,lit)
             if kind=='args':
                 body+=f'let n=cli_publish_json(s: {lit(doc)}, edit tape: tape.as_mut_slice(), edit dst: buf.as_mut_slice())\n\t'
                 if refusal and not answer['Err'].startswith('expected surface'):
@@ -121,11 +124,19 @@ def replay():
         elif kind=='install':
             body=f'return cli_publish_owner_first(refused: {str(v[0]).lower()},regular: {str(v[1]).lower()},size: {v[2]})'
         elif kind=='shape':
-            src,literal,shaped,valid,used,want=v
-            body=f'return cli_surface_shape(source: {lit(src)},literal: {str(literal).lower()},shaped: {str(shaped).lower()},valid: {str(valid).lower()},used: {str(used).lower()})=={want}'
+            src,literal,shaped,valid,used,want=v[:6]
+            loan=bytes(v[-1])
+            raw='b"'+''.join('\\x%02x'%b for b in loan)+'"'
+            msg=v[-2]
+            body=shape(v[:-1],lit)+'var detail: FixedArray[u8, 256]=fixed_new()\n\t'
+            body+=f'if cli_surface_plan(s: {raw},edit detail: detail.as_mut_slice(),edit dst: msg.as_mut_slice())!={len(msg.encode())} or not msg.as_slice().eq_at(0,{lit(msg)}): return false\n\t'
+            body+=f'return cli_surface_shape(source: {lit(src)},literal: {str(literal).lower()},shaped: {str(shaped).lower()},valid: {str(valid).lower()},used: {str(used).lower()})=={want}'
         elif kind=='catalog':
-            doc,ans=v
-            body=f'var ids: FixedArray[u32, {len(doc.encode())//32+1}]=fixed_new()\n\treturn cli_reach_catalog(doc: {lit(doc)},edit ids: ids.as_mut_slice())=={ans}'
+            doc,ans,msg=v
+            body=f'var ids: FixedArray[u32, {len(doc.encode())//32+1}]=fixed_new()\n\tlet code=cli_reach_catalog(doc: {lit(doc)},edit ids: ids.as_mut_slice())\n\t'
+            if msg:
+                body+=f'var dst: FixedArray[u8, 1024]=fixed_new()\n\treturn code=={ans} and cli_reach_catalog_error(code:,file: b"items.json",doc: {lit(doc)},edit dst: dst.as_mut_slice())=={len(msg.encode())} and dst.as_slice().eq_at(0,{lit(msg)})'
+            else: body+='return code==0'
         elif kind=='face':
             name,desc,sig,face,kinds,want=v
             body='var info: FixedArray[u32, 2]=fixed_new()\n\tvar dst: FixedArray[u8, 256]=fixed_new()\n\t'
@@ -136,7 +147,7 @@ def replay():
                 errors={'intents-tool':-3,'intents-door':-4,'intents-destroys-door':-5,'intents-web-description':-6,'intents-web-name':-7,
                         'type` may only':-8,'entity kind':-9,'only a string':-10,"a face's parameter":-11,'names parameter':-12,'returns':-13}
                 code=next(n for k,n in errors.items() if k in want)
-                body+=f'return n=={code}'
+                body+=f'return n=={code} and cli_reach_error(code: n,name: {lit(name)},sig: {lit(sig)},face: {lit(face)},info: info.as_slice(),edit dst: dst.as_mut_slice())=={len(want.encode())} and dst.as_slice().eq_at(0,{lit(want)})'
         elif kind=='default':
             body=f'var buf: FixedArray[u8, {len(v[0])}]=fixed_new()\n\tif cli_surface_newer_rust(edit dst: buf.as_mut_slice())!={len(v[0])}: return false\n\treturn buf.as_slice().eq_at(0,{lit(v[0])})'
         else: raise ValueError(kind)
@@ -145,8 +156,16 @@ def replay():
 
 def build():
     run(1,'snapshot',['python3',root/'../../../base/refresh.py','vendor/base'],root)
+    analysis=root/'../../../plan/analysis'
+    for local in (root/'vendor/analysis').glob('*.lsrk'):
+        ref=analysis/('vendor/plan' if local.stem=='types' else '.')/local.name
+        assert ref.read_bytes()==local.read_bytes(),local
     code=source(root)
+    declarations=re.findall(r'^(?:pub )?(?:fn|const|record|sum|owner) +(\w+)',code,re.M)
+    assert len(declarations)==len(set(declarations)), 'duplicate name in joined K'
+    results['joined_declarations']=len(declarations)
     (work/'publisher.lsrk').write_text(code)
+    run(1,'check_join',[laser,'check','publisher.lsrk'])
     run(1,'native',[laser,'build','publisher.lsrk','--release','--lean','--emit-abi','abi','--static-lib','libpublisher.a'])
     tests=code+'\n'+replay()
     (work/'tests.lsrk').write_text(tests)
@@ -180,7 +199,7 @@ def sweep():
     print(text)
     counts=json.loads(re.search(r'sweep (\[.*?\])',text)[1])
     assert min(counts)>=1000000
-    results['rungs']['2'][-1].update(seed='3f17a29d',counts=dict(zip(('arguments','keys','slots','mtime'),counts)),output=text.strip())
+    results['rungs']['2'][-1].update(seed='3f17a29d',counts=dict(zip(('arguments','keys','slots','mtime','argument_rows','key_rows'),counts)),output=text.strip())
 
 def bench():
     import resource

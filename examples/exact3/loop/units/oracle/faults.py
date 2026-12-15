@@ -58,6 +58,8 @@ def ledger(paths, mode='fault', prefix=''):
         command = "cd .. && kmutate units/margin.lsrk --root . --run 'bash units/check.sh margin'"
     if mode=='review':
         command = "cd .. && kmutate units/review.lsrk --root . --run 'bash units/check.sh review'"
-    jobs=1 if mode in ('flags','lookup','wide','command','margin','scope','review','route') else 2
+    if mode=='covered':
+        command = "cd .. && kmutate units/covered.lsrk --root . --run 'bash units/check.sh covered'"
+    jobs=1 if mode in ('flags','lookup','wide','command','margin','scope','review','route','covered','chain','membership') else 2
     return dict(command=command+f" --max 500 --jobs {jobs} --timeout 40",
                 seeded=len(rows),refused=len(rows)-len(survivors),explained=len(survivors),timeout=0)

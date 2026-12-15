@@ -5,3 +5,18 @@ fn web_css_test_number(bits: u64, want: Slice[u8]) -> bool:
 	if n!=as_i64(want.len): return false
 	if not buf.as_slice().eq_at(0,want): return false
 	return web_css_number(bits:, edit dst: buf.as_mut_slice().take_mut(want.len-1))== -1
+
+fn web_css_test_normal(prefix, body: Slice[u8], mask: u32, want: Slice[u8]) -> bool:
+	facets fuel
+	var buf: FixedArray[u8, 8192]=fixed_new()
+	let n=web_css_normalize(prefix:, body:, excluded: mask, edit dst: buf.as_mut_slice().take_mut(want.len))
+	if n!=as_i64(want.len): return false
+	if not buf.as_slice().eq_at(0,want): return false
+	if want.len==0: return true
+	return web_css_normalize(prefix:, body:, excluded: mask, edit dst: buf.as_mut_slice().take_mut(want.len-1))== -1
+
+pub fn test_web_css_invalid() -> bool:
+	facets fuel
+	var buf: FixedArray[u8, 1]=fixed_new()
+	if web_css_normalize(prefix: b"\xff", body: b"", excluded: 0, edit dst: buf.as_mut_slice())!= -2: return false
+	return web_css_normalize(prefix: b"", body: b"\xc0\xaf", excluded: 0, edit dst: buf.as_mut_slice())== -2
