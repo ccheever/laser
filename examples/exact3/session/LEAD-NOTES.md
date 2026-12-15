@@ -583,3 +583,11 @@ shared/permit.lsrk. Replace the weak reference with a checked generation
 in the predecessor. Serialize the entire claim including the state
 write. An ordinary load followed by a store is insufficient. A published
 request cannot be revoked.
+
+## checks
+
+For Table.deliver in test_faults.rs use SesDoor, ses_door_new,
+ses_door_request and ses_door_complete from shared/door.lsrk.
+Keep the table lock. Send the two request words to state.test_delivery
+for both calls and fetches. Invoke ses_fault_finish exactly once on a
+nonzero completion. Spend credit only when the rule is positive.

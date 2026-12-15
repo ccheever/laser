@@ -312,3 +312,12 @@ ses_permit_new creates a preparing permit. ses_permit_claim selects
 supersession (1) or publication (2) once. ses_permit_superseded checks
 a live matching generation. ses_permit_drop invalidates the cell.
 The host must serialize access to a shared cell.
+
+## Fault admission
+
+Import SesDoor(ticket, rule, reply, phase, answer) from
+`shared/door.lsrk`. ses_door_new creates a request.
+ses_door_request calls the named test-delivery operation once, writing
+a ticket and reply reference. ses_door_complete returns the selected
+rule for admission, its negation for refusal or zero for an invalid
+completion.
