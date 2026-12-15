@@ -641,3 +641,13 @@ index and failed assertion. All 146 targeted changes failed. Of 72
 sampled changes, 70 failed and the two known equivalents survived.
 Ten million generated comparisons still match. Lean approved 2,445
 sites and retained 1,267 in this version of transport.
+
+With CA reads and the HTTP error mapper linked, all 96 original
+toolchain tests passed. The trace saw 60,511 completed K calls and
+58 of 60 required entries. It included 82 calls to xtc_bundle_step
+and one each to xtc_bundle_reason, xtc_pem_certificates, xtc_pem_error
+and xtc_http_error. The original FIFO deadline test passed. Only
+xtc_admit_step and xtc_release_read_reason remained unreached.
+The controls detected all 60 single omissions and a complete skip.
+The linked build approved 4,003 sites and retained 1,867. The CLI
+passed 166 tests and failed its same diagnostic fixture.
