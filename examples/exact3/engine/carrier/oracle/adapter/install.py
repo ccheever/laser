@@ -27,4 +27,15 @@ replace('fn carrier_build_environment(', 'fn hash_cargo_configs(', '''fn carrier
 }''')
 replace('        let name_str = name.to_string_lossy();','        let path = entry.path();','''        if ffi::ec_entry(name.as_encoded_bytes(),2,false).unwrap()==0{continue}''')
 replace('#[derive(Default)]\nstruct CacheKey','#[cfg(test)]',(here/'digest.inc').read_text())
+replace('fn carrier_manifest(', 'fn build_cached(', (here/'manifest.inc').read_text())
+replace('/// The package a manifest names.', 'fn source(lib:', '')
+replace('/// The tree', '#[allow(clippy::too_many_arguments)]', '')
+replace('/// Local path dependencies', 'struct CacheKey(', '')
+replace('fn hash_crate_graph(', 'struct CacheKey(', (here/'graph.inc').read_text())
+replace('        let serve = if drawing', '        for kept in', '''        let mut main=vec![0;source.len()+96];
+        let n=ffi::ec_main(drawing,source.as_bytes(),&mut main).unwrap();
+        write("main.rs",std::str::from_utf8(&main[..n as usize]).unwrap())?;''')
+replace('        if !output.status.success()', 'fn manifest_part(', (here/'cargo.inc').read_text())
+s=s.replace('let mut seen = BTreeSet::new();','let mut seen = Paths::new();').replace('if seen.insert(dir.clone())','if seen.add(dir.clone())')
+s=s.replace('use std::collections::{BTreeMap, BTreeSet, VecDeque};','use std::collections::BTreeMap;')
 p.write_text(s)

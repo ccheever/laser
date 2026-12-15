@@ -1,0 +1,53 @@
+fn manifest_part(text: &str, base: &Path, mode: u32) -> Result<String, String> {
+    let root = base.as_os_str().as_encoded_bytes();
+    let mut dst = vec![0; (text.len() + root.len() + 128) * 8];
+    let mut buf = vec![0; text.len() + root.len() + 2];
+    let n = ffi::ec_manifest(text.as_bytes(), root, mode, &mut dst, &mut buf).unwrap();
+    match n {
+        u32::MAX => Err("invalid Cargo manifest".into()),
+        4294967294 => Err("Cargo patch paths must be strings".into()),
+        _ => {
+            dst.truncate(n as usize);
+            String::from_utf8(dst).map_err(|e| e.to_string())
+        }
+    }
+}
+fn package(manifest: &str) -> Option<String> {
+    manifest_part(manifest, Path::new(""), 0)
+        .ok()
+        .filter(|s| !s.is_empty())
+}
+fn manifest_path_deps(manifest: &str) -> Result<Vec<PathBuf>, String> {
+    Ok(manifest_part(manifest, Path::new(""), 1)?
+        .split_terminator('\0')
+        .map(PathBuf::from)
+        .collect())
+}
+pub fn patches(manifest: &str, tree: &Path) -> Result<String, String> {
+    manifest_part(manifest, tree, 2)
+}
+fn carrier_manifest(
+    data: &Path,
+    package: &str,
+    tree: &Path,
+    manifest: &str,
+) -> Result<String, String> {
+    let patches = patches(manifest, tree)?;
+    let data = data.as_os_str().as_encoded_bytes();
+    let carrier = tree.join("engine/carrier");
+    let carrier = carrier.as_os_str().as_encoded_bytes();
+    let mut dst = vec![0; 6 * (data.len() + carrier.len() + package.len()) + patches.len() + 512];
+    let n = ffi::ec_runner(
+        data,
+        package.as_bytes(),
+        carrier,
+        patches.as_bytes(),
+        &mut dst,
+    )
+    .unwrap();
+    if n == u32::MAX {
+        return Err("invalid path".into());
+    }
+    dst.truncate(n as usize);
+    String::from_utf8(dst).map_err(|e| e.to_string())
+}

@@ -52,3 +52,34 @@ fn ec_pixel(side, scale: f64) -> u32:
 @export_abi
 fn ec_alpha(a: u8) -> f64:
 	return u32_to_f64(as_u32(a))/255.0
+
+// Last declaration wins, as when collecting into the Rust map.
+// Arity stays u64 until compared with the decoded list count.
+@export_abi
+fn ec_roster(names: Slice[u8], ends: Slice[u32], surface: Slice[u8]) -> u32:
+	var hit=STYLE_BAD
+	var at: u32=0
+	for i in 0..<ends.len:
+		let end=ends[i]
+		if end<at or end>names.len: return STYLE_BAD
+		if base_compare(a: names.tail(at).take(end-at), b: surface)==0: hit=i
+		at=end
+	return hit
+
+// ids[0] is the live handle count. The high result word requests
+// borrow, append, swap-remove, ignore, or grow. Low word is a slot.
+@export_abi
+fn ec_recorder(edit ids: Slice[u64], key: u64, retire: bool) -> u64:
+	if ids.len==0 or ids[0]>=as_u64(ids.len): return 0x400000000
+	let n=as_u32(ids[0])
+	for i in 0..<n:
+		if ids[i+1]!=key: continue
+		if not retire: return as_u64(i)
+		ids[i+1]=ids[n]
+		ids[0]-=1
+		return 0x200000000+as_u64(i)
+	if retire: return 0x300000000
+	if n+1>=ids.len: return 0x400000000
+	ids[0]+=1
+	ids[n+1]=key
+	return 0x100000000+as_u64(n)

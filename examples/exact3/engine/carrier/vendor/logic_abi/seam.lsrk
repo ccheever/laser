@@ -1,0 +1,93 @@
+// Local data-seam predicates. A span belongs to the supplied immutable loan.
+fn labi_span(start, size: u32) -> u64:
+	facets no_gc
+	return as_u64(start)|(as_u64(size)<<32)
+
+fn labi_len(s: u64) -> u32:
+	facets no_gc
+	return as_u32(s>>32)
+
+fn labi_prefix(b: Slice[u8], s: u64, prefix: Slice[u8], fold: bool) -> bool:
+	facets no_gc, fuel
+	if labi_len(s)<prefix.len: return false
+	for i in 0..<prefix.len:
+		var c=b[as_u32(s)+i]
+		if fold and c>=65 and c<=90: c+=32
+		if c!=prefix[i]: return false
+	return true
+
+fn labi_is(b: Slice[u8], s: u64, word: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if labi_len(s)!=word.len: return false
+	return labi_prefix(b:,s:,prefix: word,fold: false)
+
+fn labi_equal(a: Slice[u8], s: u64, b: Slice[u8], t: u64) -> bool:
+	facets no_gc, fuel
+	let n=labi_len(s)
+	if n!=labi_len(t): return false
+	for i in 0..<n:
+		if a[as_u32(s)+i]!=b[as_u32(t)+i]: return false
+	return true
+
+fn labi_preload(b: Slice[u8], name: u64) -> bool:
+	facets no_gc, fuel
+	let n=labi_len(name)
+	if n==0: return false
+	for i in 0..<n:
+		let c=b[as_u32(name)+i]
+		if c>=97 and c<=122: continue
+		if i==0: return false
+		if c!=45 and (c<48 or c>57): return false
+	return true
+
+fn labi_special(b: Slice[u8], url: u64) -> bool:
+	facets no_gc, fuel
+	return labi_is(b:,s: url,word: b"exact-auth:") or labi_is(b:,s: url,word: b"exact-native:")
+
+fn labi_name(b: Slice[u8], name: u64, path: bool) -> bool:
+	facets no_gc, fuel
+	let n=labi_len(name)
+	var chars: u32=0
+	var dot=false
+	for i in 0..<n:
+		let c=b[as_u32(name)+i]
+		if c<128 or c>=192: chars+=1
+		if path and c==46:
+			if dot or i==0 or i+1==n: return false
+			dot=true
+	return chars>0 and chars<=256
+
+fn labi_poll(b: Slice[u8], other, stream: bool, url, method: u64, body: bool, cursor, origin: u64) -> u32:
+	facets no_gc, fuel
+	if other or labi_special(b:,url:): return 62
+	if not stream: return 63
+	if not labi_prefix(b:,s: url,prefix: b"http://",fold: true) and not labi_prefix(b:,s: url,prefix: b"https://",fold: true): return 64
+	if body or labi_len(method)!=3 or not labi_prefix(b:,s: method,prefix: b"get",fold: true): return 65
+	if not labi_name(b:,name: cursor,path: false): return 66
+	if not labi_name(b:,name: origin,path: true): return 67
+	return 0
+
+fn labi_token(b: Slice[u8], name: u64) -> bool:
+	facets no_gc, fuel
+	let n=labi_len(name)
+	let extra=b"!#$%&'*+-.^_`|~"
+	for i in 0..<n:
+		let c=b[as_u32(name)+i]
+		if c>=48 and c<=57: continue
+		if c>=65 and c<=90: continue
+		if c>=97 and c<=122: continue
+		var ok=false
+		for j in 0..<extra.len:
+			if c==extra[j]: ok=true
+		if not ok: return false
+	return n!=0
+
+fn labi_cache(b: Slice[u8], s: u64) -> u32:
+	facets no_gc, fuel
+	if labi_is(b:,s:,word: b"default"): return 1
+	if labi_is(b:,s:,word: b"no-store"): return 2
+	if labi_is(b:,s:,word: b"reload"): return 3
+	if labi_is(b:,s:,word: b"no-cache"): return 4
+	if labi_is(b:,s:,word: b"force-cache"): return 5
+	if labi_is(b:,s:,word: b"only-if-cached"): return 6
+	return 0
