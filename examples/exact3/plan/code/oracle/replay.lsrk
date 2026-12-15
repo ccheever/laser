@@ -6,3 +6,140 @@ pub fn test_plan_code_roster() -> bool:
 	for i in 0..<n:
 		if plan_bytecode_js_binary_operator(as_u8(i))!=PLAN_CODE_OPS.read_u16_le(i*2): return false
 	return true
+
+pub fn test_plan_code_steps() -> bool:
+	facets no_gc, fuel
+	let s=PLAN_CODE_STEPS
+	var p: u32=0
+	var result: FixedArray[u64,6]=fixed_new()
+	while p<s.len:
+		let size=s.read_u32_le(p)
+		let at=s.read_u32_le(p+4)
+		let after=s.read_u32_le(p+8)
+		p+=12
+		let tail=s.tail(p)
+		result[1]=9876
+		let status=plan_code_decode(data: tail.take(size), pos: at, edit dst: result.as_mut_slice())
+		if result[0]!=as_u64(after): return false
+		p+=size
+		let op=s[p]
+		p+=1
+		if op==255:
+			if status!=PLAN_BAD_CODE or result[1]!=9876: return false
+		else:
+			if status!=0 or result[1]!=as_u64(op): return false
+			for i in 0..<4:
+				if result[i+2]!=s.read_u64_le(p): return false
+				p+=8
+	return true
+
+pub fn test_plan_code_checks() -> bool:
+	facets no_gc, fuel
+	let s=PLAN_CODE_CHECKS
+	var lens: FixedArray[u32,61]=fixed_new()
+	for i in 0..<61:
+		lens[i]=s.read_u32_le(i*4)
+	var p: u32=244
+	var pages: FixedArray[u32,1]=fixed_new()
+	var result: FixedArray[u32,3]=fixed_new()
+	while p<s.len:
+		let size=s.read_u32_le(p)
+		let offset=s.read_u32_le(p+4)
+		let len=s.read_u32_le(p+8)
+		p+=12
+		let tail=s.tail(p)
+		let empty=pages.as_slice()
+		let tag=plan_code_validate(data: tail.take(size), offset:, len:, low: 18446744073709551615, high: 0, lengths: lens.as_slice(), pages: empty.take(0), edit dst: result.as_mut_slice())
+		p+=size
+		if tag!=s.read_u32_le(p): return false
+		p+=4
+		for i in 0..<3:
+			if result[i]!=s.read_u32_le(p): return false
+			p+=4
+	return true
+
+fn plan_code_same(dst: Arena[u8], bytes: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if dst.len!=bytes.len: return false
+	for i in 0..<bytes.len:
+		if dst.at(i)!=bytes[i]: return false
+	return true
+
+fn plan_code_test_arg(edit r: PlanReader, data: Slice[u8], i, n: u32) -> PlanArg:
+	facets no_gc
+	if i>=n: return plan_code_empty()
+	let kind=plan_reader_u8(edit r:, data:)
+	let bits=plan_reader_u64(edit r:, data:)
+	return plan_code_arg(kind:, bits:)
+
+fn plan_code_emit_case(op: u8, a, b, c: PlanArg, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var state=plan_asm_new()
+	var dst: Arena[u8]=arena_new(0)
+	var labels: Arena[u64]=arena_new(0)
+	var patches: Arena[PlanCodePatch]=arena_new(0)
+	if not plan_asm_op(state:, edit dst:, op:, a:, b:, c:): return false
+	if not plan_asm_finish(edit state:, edit dst:, labels:, patches:): return false
+	if not plan_code_same(dst:, bytes: expected): return false
+	return true
+
+pub fn test_plan_code_emit() -> bool:
+	facets no_gc, fuel
+	var r=plan_reader_new()
+	let data=PLAN_CODE_EMIT
+	while r.pos<data.len:
+		let op=plan_reader_u8(edit r:, data:)
+		let n=as_u32(plan_reader_u8(edit r:, data:))
+		let a=plan_code_test_arg(edit r:, data:, i: 0, n:)
+		let b=plan_code_test_arg(edit r:, data:, i: 1, n:)
+		let c=plan_code_test_arg(edit r:, data:, i: 2, n:)
+		let size=as_u32(plan_reader_u8(edit r:, data:))
+		let tail=data.tail(r.pos)
+		if not plan_code_emit_case(op:, a:, b:, c:, expected: tail.take(size)): return false
+		r.pos+=size
+	return true
+
+pub fn test_plan_code_labels() -> bool:
+	facets no_gc, fuel
+	var state=plan_asm_new()
+	var dst: Arena[u8]=arena_new(0)
+	var labels: Arena[u64]=arena_new(0)
+	var patches: Arena[PlanCodePatch]=arena_new(0)
+	let other=plan_asm_label(edit state:, edit labels:)
+	let end=plan_asm_label(edit state:, edit labels:)
+	if not plan_asm_bool(state:, edit dst:, value: false): return false
+	if not plan_asm_jump_if_false(edit state:, edit dst:, edit patches:, label: other): return false
+	if not plan_asm_number(state:, edit dst:, value: 4607182418800017408): return false
+	if not plan_asm_jump(edit state:, edit dst:, edit patches:, label: end): return false
+	if not plan_asm_place(state:, dst:, edit labels:, label: other): return false
+	if not plan_asm_number(state:, edit dst:, value: 4611686018427387904): return false
+	if plan_asm_is_placed(labels:, label: end): return false
+	if plan_asm_finish(edit state:, edit dst:, labels:, patches:): return false
+	if dst.len!=30 or dst.at(3)!=0: return false
+	if not plan_asm_place(state:, dst:, edit labels:, label: end): return false
+	if not plan_asm_finish(edit state:, edit dst:, labels:, patches:): return false
+	if plan_asm_simple(state:, edit dst:, op: 4): return false
+	return plan_code_same(dst:, bytes: PLAN_CODE_FORWARD)
+
+pub fn test_plan_code_capacity() -> bool:
+	facets no_gc, fuel
+	var dst: Arena[u8]=arena_new(1024)
+	let state=plan_asm_new()
+	for i in 0..<1020:
+		if not dst.push(77): return false
+	if not plan_asm_simple(state:, edit dst:, op: 4): return false
+	if plan_asm_number(state:, edit dst:, value: 0): return false
+	if plan_asm_load_local(state:, edit dst:, value: 65536): return false
+	if plan_asm_simple(state:, edit dst:, op: 9): return false
+	if dst.len!=1021 or dst.at(1020)!=4: return false
+	if not plan_asm_load_local(state:, edit dst:, value: 65535): return false
+	return dst.len==1024 and dst.at(1023)==255
+
+pub fn test_plan_code_generate() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,1024]=fixed_new()
+	let n=plan_write_check_code(data: PLAN_CODE_SCHEMA, edit dst: dst.as_mut_slice())
+	if n!=PLAN_CODE_LAYOUT.len: return false
+	for i in 0..<n:
+		if dst[i]!=PLAN_CODE_LAYOUT[i]: return false
+	return plan_write_check_code(data: PLAN_CODE_SCHEMA.take(10), edit dst: dst.as_mut_slice())==0

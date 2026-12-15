@@ -1,0 +1,5 @@
+// laser test 01-needle-nonliteral.lsrk -> 0/1 passed, all three arms agree: eq_at with a parameter as needle reports "other" equal to "range".
+fn nd_same(s, word: Slice[u8]) -> bool:
+	return s.eq_at(0,word)
+pub fn test_nd_differs() -> bool:
+	return not nd_same(s: b"other", word: b"range")

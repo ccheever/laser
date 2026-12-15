@@ -1,0 +1,23 @@
+fn lc_break(node: LaNodeKey, ordinal: u32, forced: bool) -> LcBreak:
+	facets no_gc
+	return LcBreak(node:,ordinal:,forced:,valid: true)
+
+fn lc_default() -> LcResume:
+	facets no_gc
+	let node=LaNodeKey(index: 0,generation: 0)
+	let after=LcBreak(node:,ordinal: 0,forced: false,valid: false)
+	return LcResume(column: 0,start: 0,after:,open: 0,length: 0)
+
+fn lc_here(at: LcBreak,node: LaNodeKey) -> bool:
+	facets no_gc
+	return at.valid and lc_same(a: at.node,b: node)
+
+fn lc_segment(boxes: Arena[LcBox], left: u32) -> LcResume:
+	facets no_gc
+	let root=boxes.at(0)
+	var r=lc_default()
+	if left>0 and left<root.n:
+		let f=boxes.at(root.first+left)
+		r.start=lu_sub(a: f.y,b: lc_max(x: 0,y: f.margin))
+		r.after=lc_break(node: root.node,ordinal: left,forced: true)
+	return r

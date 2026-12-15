@@ -65,3 +65,9 @@ record sfChange:
 	n: u32
 	data: u32
 	m: u32
+
+record sfRow:
+	key: u32
+	n: u32
+	value: u32
+	m: u32

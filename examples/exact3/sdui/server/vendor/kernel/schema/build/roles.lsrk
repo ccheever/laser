@@ -1,0 +1,21 @@
+@export_abi
+fn sc_role_text(id,field,index: u32,edit dst: Slice[u8]) -> u32:
+	let row=sc_row(key:b"roles",i:id)
+	if field==0: return sc_output(p:sc_field(p:row,key:b"role"),edit dst:)
+	var names=sc_field(p:row,key:b"memberRoles")
+	if field==2: names=sc_field(p:row,key:b"memberTags")
+	return sc_output(p:sc_child(p:names,i:index),edit dst:)
+
+@export_abi
+fn sc_role_keys(id: u32) -> u32:
+	let p=sc_row(key:b"roles",i:id)
+	if p==0: return SC_NONE
+	let axis=sc_choice(p:sc_field(p:,key:b"axis"),list:b"both horizontal vertical")
+	let scope=sc_is(p:sc_field(p:,key:b"scope"),s:b"descendants")
+	var flags=axis|sc_flag(on:scope,mask:4)
+	flags=flags|sc_flag(on:sc_bool(p:,key:b"orientation"),mask:8)|sc_flag(on:sc_bool(p:,key:b"wraps"),mask:16)
+	flags=flags|sc_flag(on:sc_bool(p:,key:b"press"),mask:32)|sc_flag(on:sc_bool(p:,key:b"ends"),mask:64)
+	let tab=sc_field(p:,key:b"tabEntry")
+	if sc_is(p:tab,s:b"aria-checked"): return flags|(sc_find(family:b"PropId",name:b"accessibilityChecked")<<8)
+	if sc_is(p:tab,s:b"aria-selected"): return flags|(sc_find(family:b"PropId",name:b"accessibilitySelected")<<8)
+	return flags

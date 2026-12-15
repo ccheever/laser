@@ -45,4 +45,10 @@ lean=json.loads(run(f'{laser} verify --lean {S}/os.lsrk --json'))
 assert lean['lean_certify_ok']
 a=lean['lean_approved_sites']
 evidence.update(lean_approved=a,residual=lean['lean_total_sites']-a,vectors=len(cases),mutations=1)
+from join import state
+(S/'state.lsrk').write_text(state())
+proof=json.loads(run(f'{laser} verify --lean {S}/state.lsrk --json'))
+assert proof['ok'] and proof['lean_certify_ok']
+a=proof['lean_approved_sites']
+evidence.update(state=dict(lean_approved=a,residual=proof['lean_total_sites']-a))
 Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

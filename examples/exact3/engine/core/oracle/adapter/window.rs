@@ -86,10 +86,16 @@ impl Clone for Window2D {
         let (r, s) = self.axis(true, true);
         let (c, t) = self.axis(false, true);
         let mut dest = Self::new(r, c, s, t).unwrap();
-        dest.scroll_step(self.visible_rows(), self.visible_cols())
-            .unwrap();
+        let rows = self.visible_rows();
+        let cols = self.visible_cols();
+        let count = self.realized_count() as u32;
+        assert!(dest
+            .0
+            .get_mut()
+            .restore_map(0, rows.start, rows.end, cols.start, cols.end, count)
+            .unwrap());
         let revision = self.version();
-        for i in 0..=self.realized_count() as u32 {
+        for i in 0..=count {
             let word = self.0.borrow_mut().copy_word(0, i).unwrap();
             assert!(dest.0.get_mut().restore_word(0, i, word, revision).unwrap());
         }

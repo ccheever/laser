@@ -1,0 +1,37 @@
+# exact-core-regions in Laser K
+
+Experimental interface for Exact3 fa6a2bcc. The table names the intended
+destination of the Rust API, including re-exports. See [coverage](coverage.csv)
+for what is implemented. Shipping Rust stays in place.
+
+| Public Rust item | K interface | Writer and lifetime |
+|---|---|---|
+| Row, attach, find, role, views | Core keyed text row and core_keyed_text_* | Core owns scene state, exposes borrowed views and stable IDs. |
+| mount, reconcile | cr_mount, cr_reconcile | Turn owns publication or rollback. Rows transfer on success. |
+| mounted::Sites, Default, names, new, mount, node | CrSites, cr_sites_new, cr_sites_mount, cr_node | Session owns names, slot plus generation map and lowered arguments. Show before inserting. |
+| Sites::handler, invocation, EventError (UnknownTarget, MissingHandler, ControlPayload, Argument) | cr_handler, cr_invocation, CrEvent status and detail | Invocation owns parameter prefix and first error. Caller lends plan, target and payload. |
+| template::ComponentScope (captured, slot_arm), component_scopes, component_fills | cr_component_scopes, cr_component_fills | Plan builder owns per-use capture and first reachable fill. |
+| Call | CrCall | Forest owns lowered arguments. An active frame holds the lazy result and reads. |
+| Template::declared, lower_forest | cr_declared, cr_lower_forest | Template owns topology, fields and scopes until consumed by Forest. |
+| interval, layout_parent | cr_interval, cr_layout_parent | Read-only plan queries, result by value. |
+| address, occurrences | cr_address, cr_next | K writes a checked prefix. Iterator offsets borrow original UTF-8. |
+| Forest, Render, Forest::render, rows_region | CrForest, cr_render, cr_rows_region | Forest holds compiled programs. A walk owns candidate node and instance lists and a byte budget. |
+| Keyed (identity, key, item, bytes, own), Occurrences (len, keyed, runs) | CrKeyed, CrOccurrences | K stages numbered keys and ordered survivor spans per walk. |
+| Kept (identity, stands, at, unique_len, identity_index), Fresh | cr_kept queries, empty snapshot | Caller lends prior occurrences. The candidate cannot edit them. |
+| Forest::occurrences, appended, occurrence, Rendered (nodes, reads, bytes) | cr_keys, cr_appended, cr_occurrence, CrRendered | Walk owns reads, key charges and staged children. Restore outer reads on failure. |
+| LeafBindingPlan, Forest::prepare_leaf_plan, run_leaf_plan | CrLeaf, cr_prepare_leaf, cr_run_leaf | Forest holds branch IDs and dynamic field indices. Execution owns the expression cache. |
+| Enclosing (region, value, index, context, lazy), Link, within | CrFrame, CrLink, cr_within | Frame stack owns replay order and lazy reads. No escaping loans. |
+| SoleSite (region, node, path, frames, context, call), literal_argument | CrSite, cr_literal_argument | Window owns the captured frame chain and path. |
+| WindowRead (Prop, Enclosing), window_inputs | CrWindowRead, cr_window_inputs | Subscriber retains reads crossing its boundary. |
+| RowStyle, reads, unchanged | CrStyle, cr_unchanged | Window keeps value and isolated read set, re-evaluation restores earlier reads. |
+| Hook, Sole::keeps, tracks_owned, row_style, entered_fill, keeps_window, begin | CrHook query and observation requests | Caller owns hook implementation and retained windows. |
+| Sole::charge_outer, release_outer, panel_facts, collects_panel_facts, window_facts, selects_panels | CrHook accounting and panel requests | Enclosing render controls byte balance and owns opaque panel facts. |
+| Sole::placed, replaced, retiring, released, schedules, before_kept, render | CrHook placement and render requests | Hook owns schedule, releases charges before rendering again. |
+| template::gated::Stand (Free, Open, Held), Gate::holds, render, occurrence | cr_gate, cr_gated_render, cr_gated_occurrence | Gate supplies a stand. Walk owns nesting, suppression and child order. |
+| template::delivered::resource, own, Forest::delivered | cr_resource, cr_own, cr_delivered | Borrow wire bytes. K validates the landing and selects replay or full matching. |
+
+Portable indices are u32, byte accounting u64. Validate text at intake.
+An ordinary refusal publishes only the indicated prefix. Drop unpublished
+scratch on a trap and treat its charge as unknown. Join shared sources in
+the order in `order`. Source the lane environment and run `./check.sh`
+or `./check.sh bench` here. Scaffolding starts at zero lines.

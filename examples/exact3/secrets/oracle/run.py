@@ -35,9 +35,9 @@ def test():
     src=work/"sec.lsrk"
     base=["vendor/grants/text","lib"]
     desktop=base+["vendor/grants/sha256","desktop"]
-    files=base+["file","directory","oauth"]
-    slots=desktop+["vendor/grants/codec","oauth","slot"]
-    parts=slots+["android","file","directory"]
+    files=base+["vendor/grants/sha256","vendor/grants/codec","file","directory","oauth"]
+    slots=desktop+["vendor/grants/codec","oauth","fields","slot","journal"]
+    parts=slots+["error","android","file","directory"]
     body="\n".join(Path(f+".lsrk").read_text() for f in parts)
     src.write_text(body)
     report["rung1"]["sha256"]=hashlib.sha256(body.encode()).hexdigest()
@@ -56,6 +56,7 @@ def test():
         print("pair,rust_ns,k_ns,checksum")
         print(run("/usr/bin/time","-f","peak_combined_rss_kib=%M",work/"target/release/pairs"),end="")
         return
+    replay("errors",base+["error"])
     replay("slot",slots)
     replay("files",files)
     replay("android",base+["android"])
@@ -64,10 +65,16 @@ def test():
     commands=report["rung1"]["commands"]
     owner=work/"records.lsrk"
     owner.write_text(join(["types","memory","owner"]))
+    report["rung1"]["owner_sha256"]=hashlib.sha256(owner.read_bytes()).hexdigest()
     report["rung1"]["owner"]=verify(owner,"native64")
     run(laser,"build",owner,"--owner","SecRecords","--lean","--release","--emit-abi",work/"native",
         "--static-lib",work/"librecords.a")
     replay("memory",["vendor/grants/text","types","lib","memory"],hosted=True)
+    arms=[v for v in report["rung2"].values() if isinstance(v,dict)]
+    report["totals"]=dict(vectors=sum(x["vectors"] for x in arms),
+        tests=sum(x["tests"] for x in arms),wasm=sum(x.get("wasm32",0) for x in arms),
+        rejected=sum(len(x["rejected"]) for x in arms))
+    assert report["totals"]["rejected"]==len(Path("oracle/mutations.tsv").read_text().splitlines())
     integration()
     assert pin.read_text().strip()==report["compiler_pin"]
 
@@ -81,7 +88,10 @@ def replay(name,parts,hosted=False):
     info=report["rung2"][name]={}
     commands=info["commands"]=[]
     vectors=run(work/"target/release/vectors",rust/"secrets",name)
-    Path("oracle/"+name+"_vectors.lsrk").write_text(vectors)
+    stored=Path("oracle/"+name+"_vectors.lsrk")
+    (work/stored.name).write_text(vectors)
+    assert stored.read_text()==vectors, f"Rust vectors changed for {name}"
+    info["sha256"]=hashlib.sha256(vectors.encode()).hexdigest()
     cases=Path("oracle/"+name+"_cases.lsrk")
     tests=cases.read_text() if cases.exists() else ""
     body=join(parts)
@@ -123,15 +133,26 @@ def integration():
     commands=report["rung3"]["commands"]=[]
     root=prepare(rust,work)
     env=dict(os.environ,RECORDS_RS=str(work/"native/records.rs"),SECRETS_RS=str(work/"native/sec.rs"))
-    for package in ["exact-secrets","exact-pkg-local-auth"]:
-        features=["--features","desktop"] if package=="exact-secrets" else []
-        output=run("cargo","test","--offline","--locked","-p",package,*features,
-                   "--","--test-threads=2",cwd=root,env=env)
-        (work/(package+".log")).write_text(output)
+    run("cargo","check","--offline","--locked","-p","exact-secrets","--target","wasm32-unknown-unknown",cwd=rust)
+    report["rung3"]["rust_wasm_check"]=True
+    args=["cargo","test","--offline","--locked","-p","exact-secrets","-p","exact-pkg-local-auth",
+          "--features","desktop","--","--test-threads=2"]
+    reference=None
+    for label,tree in [("original",rust),("adapted",root)]:
+        output=run(*args,cwd=tree,env=env if tree==root else None)
+        (work/(label+".log")).write_text(output)
+        passed=sorted(re.findall(r"^test (.*?) [.]{3} ok$",output,re.M))
         counts=[int(n) for n in re.findall(r"test result: ok[.] (\d+) passed",output)]
-        assert sum(counts)>0 and "0 failed" in output
-        report["rung3"][package]=dict(passed=sum(counts),binaries=counts)
-        print(package,counts,flush=True)
+        assert len(passed)==sum(counts) and sorted(counts)==[0,0,3,3,83],counts
+        if reference is None:
+            reference=passed
+        else:
+            assert passed==reference, "test inventory changed"
+        report["rung3"][label]=dict(exact_secrets=86,exact_pkg_local_auth=3,
+             names_sha256=hashlib.sha256("\n".join(passed).encode()).hexdigest())
+        print(label,counts,flush=True)
+    report["rung3"]["matched_cases"]=len(reference)
+    report["rung3"]["case_names"]=reference
     report["rung3"]["status"]="Linux partial overlay"
 
 try:

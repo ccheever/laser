@@ -7,6 +7,34 @@
     "commands": [
       "cargo run --offline --locked -q -p exact-module-schema --example vectors",
       "$LASER test $LANE_ROOT/scratch/schema/replay.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/schema/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/schema/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/schema/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/schema/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/schema/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/schema/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/schema/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/schema/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/schema/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/schema/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/schema/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/schema/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/schema/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/schema/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/schema/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/schema/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/schema/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/schema/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/schema/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/schema/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/schema/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/schema/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/schema/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/schema/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/schema/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/schema/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/schema/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/schema/mutant.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/schema/mutant.lsrk --json"
     ],
     "arms": [
@@ -14,13 +42,41 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 29,
-    "sha256": "896dbe393159425979de94698530a3ed29343bb9b219a79a5125748882828c35",
+    "passed": 229,
+    "sha256": "15cdaa85fc20f7121dc497002314822a222e8a1106fba11cb418f1a7c0b5043e",
     "refused": {
-      "pascal_slug\tvalue=c-32\tvalue=c": 22
+      "pascal_slug\tvalue=c-32\tvalue=c": 22,
+      "assemble_android_manifest\tif ms_contains_permission(base:, name:): continue\tif false: continue": 1,
+      "assemble_android_manifest\tif not ms_merged(s:, first:, path: p, xml: q):\tif true:": 2,
+      "assemble_android_manifest\tunterminated <application> tag\tbad tag": 1,
+      "assemble_android_manifest\tif not ms_blank(line):\tif true:": 4,
+      "target_impl_digest\texact-module-target-impl-v1\texact-module-target-impl-v0": 4,
+      "sha256_hex\tlet size=base_sha256(s:,\tlet size=base_sha256(s: b\"bad\",": 8,
+      "target_is_apple\treturn target<=2\treturn target<=4": 1,
+      "module_schema_default_provider\tif ms_find(s:, list: choices,\tif false and ms_find(s:, list: choices,": 1,
+      "module_schema_provider\tkey: ms_next(s:, p: 5), field: 0\tkey: ms_next(s:, p: 5), field: 1": 2,
+      "module_schema_slice\treturn ms_module_schema_provider(s:, edit dst:)\treturn -3": 2,
+      "slice_decl_adapter_sources\tp:)==12 and\tp:)==11 and": 1,
+      "target_support_refusal_for_slice\tif s[yes+5]==0\tif s[yes+5]==1": 5,
+      "slug\tsegments: true\tsegments: false": 2,
+      "kotlin_package\tlet quoted=ms_keyword(s)\tlet quoted=false": 4,
+      "view_tag\tlocal-s\tlocal-X": 10,
+      "package_short_name\ts.len<=7\ts.len<7": 1,
+      "type_string\tb\"enum<\"\tb\"kind<\"": 5,
+      "swift_type\tb\"Int64\"\tb\"Int32\"": 4,
+      "reachable_types\tif k!=9: return\tif k!=8: return": 5,
+      "reachable_types\tif not shadow:\tif false:": 3,
+      "schema_json\tfirst-party app-local\tthird-party app-local": 2,
+      "target_schema_digest\tschema_version\tschema_revised": 5,
+      "target_schema_digest\tif not ms_equal(s:, a: ms_at(s:, p: row, i: 1), b: slice): continue\tif false: continue": 5,
+      "protocol_schema_predicates_for\tb: name): dst[n]=49\tb: name): dst[n]=48": 2,
+      "protocol_schema_validate\tif ty!=2 and ty!=3:\tif ty==2 or ty==3:": 2,
+      "evaluate_response_predicate\treturn a<=b\treturn a>=b": 3,
+      "evaluate_response_predicate\tif left==MS_NONE or right==MS_NONE: return false\tif left==MS_NONE or right==MS_NONE: return true": 8,
+      "evaluate_response_predicate\t==(op==0)\t==(op==1)": 12
     }
   },
-  "source_sha256": "9b6d7da4b2eea27ffb1322ee59b4cfc35d6eb335337eaa47fd92526fd58ee056",
+  "source_sha256": "fea4c4b6b1091053ecf76d3605eb08f90db28b39855baad37d644adf51d78351",
   "rung1": {
     "commands": [
       "$LASER verify $LANE_ROOT/scratch/schema/schema.lsrk --lean --target=native64 --json",
@@ -30,13 +86,13 @@
       "node $LANE_ROOT/laser/examples/exact3/modules/schema/oracle/wasm.js schema.wasm"
     ],
     "native64": {
-      "approved": 47,
-      "residual": 32
+      "approved": 1256,
+      "residual": 641
     },
     "wasm32": {
-      "approved": 47,
-      "residual": 32
+      "approved": 1256,
+      "residual": 641
     },
-    "wasm_passed": 29
+    "wasm_passed": 229
   }
 }

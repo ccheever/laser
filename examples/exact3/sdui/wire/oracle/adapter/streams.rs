@@ -34,10 +34,17 @@ impl StreamDecoder {
         Ok(self.chunk(b)?.frames)
     }
     fn chunk(&mut self, b: &[u8]) -> Res<PushChunkOutput> {
-        let n = self.0.filled as usize + b.len();
+        let store = k::sw_needs_storage(&self.0, b).unwrap();
+        let n = if store {
+            self.0.filled as usize + b.len()
+        } else {
+            0
+        };
         let mut raw = vec![0; n];
-        let mut words = vec![0; n * 2 + 32];
-        self.1.resize(self.0.max_frame as usize, 0);
+        let mut words = vec![0; if store { n * 2 + 32 } else { 0 }];
+        if store {
+            self.1.resize(self.0.max_frame as usize, 0);
+        }
         let o = k::sw_push(&mut self.0, b, &mut self.1, &mut raw, &mut words).unwrap();
         ok(o.err)?;
         let mut w = &words[..];

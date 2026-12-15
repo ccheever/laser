@@ -58,22 +58,42 @@
     {
       "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test /Users/ccheever/k-port/lanes/game-collide-steer/scratch/foresight/suite.lsrk --target=native64 --json",
       "exit": 1
+    },
+    {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test /Users/ccheever/k-port/lanes/game-collide-steer/scratch/foresight/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test /Users/ccheever/k-port/lanes/game-collide-steer/scratch/foresight/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test /Users/ccheever/k-port/lanes/game-collide-steer/scratch/foresight/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test /Users/ccheever/k-port/lanes/game-collide-steer/scratch/foresight/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "python3 oracle/adapter/run.py",
+      "exit": 0
     }
   ],
-  "source_sha256": "83dbc84203b655d63748a3b03ecac6a07503990ab5b9aa47945aa1e3072c0e12",
+  "source_sha256": "222dd5203a6b0902a8b196f7db084d5856c72b86c3feae05a040abcd14b5df1b",
   "native64": {
-    "lean_approved_sites": 29,
-    "lean_total_sites": 29,
-    "residual": 0
+    "lean_approved_sites": 109,
+    "lean_total_sites": 160,
+    "residual": 51
   },
   "wasm32": {
-    "lean_approved_sites": 29,
-    "lean_total_sites": 29,
-    "residual": 0
+    "lean_approved_sites": 109,
+    "lean_total_sites": 160,
+    "residual": 51
   },
-  "vectors": 27,
-  "three_arm_passed": 27,
-  "wasm_passed": 27,
+  "vectors": 40,
+  "three_arm_passed": 40,
+  "wasm_passed": 40,
   "mutations": [
     [
       "state[0]=frames",
@@ -94,6 +114,38 @@
       "one-duck",
       "one+duck",
       14
+    ],
+    [
+      "0xedb88320",
+      "0xedb88321",
+      8
+    ],
+    [
+      "b+a",
+      "b+1",
+      1
+    ],
+    [
+      "not inserted:",
+      "inserted:",
+      1
+    ],
+    [
+      "a!=logic",
+      "a==logic",
+      2
     ]
-  ]
+  ],
+  "integration": {
+    "exact-game-foresight": {
+      "command": "cargo test --offline --locked -p exact-game-foresight",
+      "passed": 11,
+      "ignored": 0
+    },
+    "chronobounce": {
+      "command": "cargo test --offline --locked -p chronobounce",
+      "passed": 7,
+      "ignored": 0
+    }
+  }
 }
