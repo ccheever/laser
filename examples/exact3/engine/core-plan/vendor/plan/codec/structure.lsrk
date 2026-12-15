@@ -66,6 +66,10 @@ fn plan_codec_uses(tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8],
 
 fn plan_structure(header: PlanHeader, tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8], spans: Arena[PlanText], text, bytes, code: Slice[u8], edit dst: Arena[u8], edit values: Slice[u8]) -> bool:
 	facets no_gc, fuel
+	return plan_structure_options(header:, tables:, cells:, data:, spans:, text:, bytes:, code:, edit dst:, edit values:, present: b"")
+
+fn plan_structure_options(header: PlanHeader, tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8], spans: Arena[PlanText], text, bytes, code: Slice[u8], edit dst: Arena[u8], edit values: Slice[u8], present: Slice[u8]) -> bool:
+	facets no_gc, fuel
 	if values.len<spans.len or tables.len!=PLAN_TABLE_COUNT: return false
 	var marks: Arena[u8]=arena_new(0)
 	var starts: Arena[u8]=arena_new(0)
@@ -77,17 +81,24 @@ fn plan_structure(header: PlanHeader, tables: Arena[PlanTable], cells: Arena[u64
 	if scan==2: return false
 	let whole=scan==1 and plan_codec_uses(tables:, cells:, data:, starts:, edit marks:)
 	if not whole: patches.clear()
-	for i in 0..<spans.len:
-		if not whole: marks[i]=0
-		if marks.at(i)==0 and not order.push(i): return false
-		if not ranks.push(0): return false
+	if not plan_codec_rank_inputs(whole:, edit marks:, edit order:, edit ranks:): return false
 	if whole:
 		let _=plan_codec_sort(edit order:, spans:, text:)
 	for i in 0..<order.len:
 		ranks[order.at(i)]=i
 	let mark=dst.len
-	if not plan_codec_write(h: header, tables:, cells:, data:, spans:, text:, bytes:, code:, structure: true, order:, ranks:, patches:, edit dst:):
+	if not plan_codec_write(h: header, tables:, cells:, data:, spans:, text:, bytes:, code:, present:, structure: true, order:, ranks:, patches:, edit dst:):
 		return plan_writer_rollback(edit dst:, mark:)
 	for i in 0..<marks.len:
 		values[i]=marks.at(i)
+	return true
+
+// Keep the full set in original order on an incomplete code scan.
+// A failed scratch append cannot publish a partial permutation.
+fn plan_codec_rank_inputs(whole: bool, edit marks: Arena[u8], edit order, edit ranks: Arena[u32]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<marks.len:
+		if not whole: marks[i]=0
+		if marks.at(i)==0 and not order.push(i): return false
+		if not ranks.push(0): return false
 	return true
