@@ -11,7 +11,7 @@ layout/block/src/button.rs,209,src,untouched,0,,controls group. Rust owns the fi
 layout/block/src/button_scope.rs,223,src,untouched,0,,controls group. Rust owns the file.
 layout/block/src/clamp.rs,517,src,untouched,0,,controls group. Rust owns the file.
 layout/block/src/content_alignment.rs,184,src,untouched,0,,alignment group. Rust owns the file.
-layout/block/src/flow.rs,965,src,untouched,0,,flow group. Rust owns the file.
+layout/block/src/flow.rs,965,src,complete,3,flow/align.lsrk flow/turn.lsrk flow/child.lsrk flow/answer.lsrk flow/relative.lsrk,"K owns alignment, scheduling, retries and export. Frame and layout arena lend state, accept requests and store publications."
 layout/block/src/geometry.rs,687,src,complete,3,geometry/geometry.lsrk geometry/resolution.lsrk geometry/metrics.lsrk geometry/style_input.lsrk geometry/intrinsics.lsrk geometry/empty.lsrk,"K owns metrics, dimensions, intrinsic runs and empty answers. The bridge lends the caller’s tree and publishes into its arena. K graph publication privately tested."
 layout/block/src/inline.rs,1204,src,untouched,0,,inline group. Rust owns the file.
 layout/block/src/inline_cache.rs,308,src,untouched,0,,shaping group. Rust owns the file.
@@ -42,7 +42,7 @@ layout/block/tests/common/mod.rs,68,test,untouched,0,,frame group. Rust owns the
 layout/block/tests/common/policies.rs,57,test,untouched,0,,frame group. Rust owns the file.
 layout/block/tests/common/uncached.rs,102,test,untouched,0,,frame group. Rust owns the file.
 layout/block/tests/end_to_end_reuse_and_receipts.rs,596,test,untouched,0,,reuse group. Rust owns the file.
-layout/block/tests/features/block_justify.rs,336,test,untouched,0,,flow group. Rust owns the file.
+layout/block/tests/features/block_justify.rs,336,test,replayed,3,flow/align.lsrk flow/turn.lsrk flow/child.lsrk flow/answer.lsrk flow/relative.lsrk,All three alignment cases exercise native flow and replay Rust traces.
 layout/block/tests/features/button_content.rs,409,test,untouched,0,,controls group. Rust owns the file.
 layout/block/tests/features/length_math.rs,195,test,replayed,3,geometry/resolution.lsrk geometry/metrics.lsrk geometry/oracle/values.lsrk,Both tests call K dimension resolution using layout/api lengths. The frame scheduler remains Rust.
 layout/block/tests/features/line_clamp.rs,554,test,untouched,0,,controls group. Rust owns the file.
@@ -55,7 +55,7 @@ layout/block/tests/grid_contributions.rs,161,test,untouched,0,,products group. R
 layout/block/tests/grid_fit_content.rs,232,test,untouched,0,,products group. Rust owns the file.
 layout/block/tests/inline_edits.rs,309,test,untouched,0,,inline group. Rust owns the file.
 layout/block/tests/inline_repairs.rs,207,test,untouched,0,,inline group. Rust owns the file.
-layout/block/tests/measured_leaves.rs,509,test,untouched,0,,flow group. Rust owns the file.
+layout/block/tests/measured_leaves.rs,509,test,replayed,3,flow/align.lsrk flow/turn.lsrk flow/child.lsrk flow/answer.lsrk flow/relative.lsrk,All eight cases reach native flow. Inline relative movement calls the K relative-offset adapter from line output.
 layout/block/tests/paid_by_use.rs,278,test,untouched,0,,products group. Rust owns the file.
 layout/block/tests/prepared_cache.rs,250,test,untouched,0,,shaping group. Rust owns the file.
 layout/block/tests/ratio_sizing.rs,240,test,replayed,3,geometry/metrics.lsrk geometry/oracle/sizing.lsrk,All five tests call K metric construction. The frame scheduler remains Rust.
