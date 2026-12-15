@@ -1482,3 +1482,9 @@ The 12:56 standalone producer receipt on 335a4d45 includes these
 53 lighting rows, covers all 27 batches on optimized, checked, Pilot
 and Wasm paths, and refused all 208 directed mutations. Both targets
 recorded 593 Lean approvals and 287 residual checks.
+
+The second configuration sweep rejected 39 of 40. The remaining edit
+compares the existing vertex count to its maximum with an inclusive
+comparison. Valid meshes contain at least one vertex, so the adjacent
+remaining-capacity check always refuses that input. Changing either
+of the other two comparisons on the same line now fails by test.
