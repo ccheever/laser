@@ -630,3 +630,30 @@ sets the local counter to that ID just before the shared allocation in
 a scratch copy. The real allocator returns zero. The guard returns -1
 to the caller. Removing it incorrectly returns 16 bytes of success.
 Neither the shared allocator nor the pinned Rust source is modified.
+
+### Mutation coverage after the merge
+
+Only session, live, projection, fragments and batch changed in K.
+I ran kmutate on those five files with seed 2 and
+`--run './oracle/audit.sh'`. Of [200 changes](oracle/seams-seeds.tsv),
+184 were refused initially, with no timeouts. The log lacks column
+numbers. [The recheck](oracle/seams-recheck.tsv) exercised all 21
+possible locations for the 16 remaining changes. All four comparisons
+on live line 87 now fail a row or bound lookup. The private graph
+test rejects inconsistent roots, child spans and payload slots.
+Short destination and child scratch cases exercise the ABI. Together
+these checks caught ten more seeded changes. One further refusal
+comes from the [separate allocation probe](oracle/site_refusal.py)
+described above. Its Wasm result is included in the projection row's
+recheck count. The other five changes preserve results on the admitted
+domain. For session line 95 one of three positions is equivalent,
+so I counted that change as equivalent.
+
+[Per-file counts](oracle/mutation-files.tsv) identify the exact source
+hash and compiler for each campaign. Seven unchanged files on 335a4d45
+account for 280 refusals. The 16 files on 91ed8193 retain 632 refusals
+and eight equivalent changes. The current 28-file total is 1,107
+refusals and 13 equivalent changes out of 1,120. Earlier historical
+reasons remain in [the explanations](mutation-survivors.tsv).
+The superseded fragments bounds are in the prior revision of that
+table. A refusal count includes compiler and run-time failures.
