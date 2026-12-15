@@ -16,3 +16,7 @@ The workload is 1,000 full runs of one plain fixture, counting successful checks
 |---|---:|---:|---:|
 | Rust | 65.08 | 52.78–68.78 | 2304–2304 |
 | K | 65.94 | 57.47–73.57 | 2304–2304 |
+
+## Recorded checks
+
+[Evidence](evidence.json) records 18 Rust comparisons in 1 groups. Optimized native, forced sanitizer checks and Pilot agreed. Node passed all 1 WebAssembly groups. The suite rejected 14 source mutations. Lean approved 121 sites with 67 residual sites on each target, including the joined providers. Residual sites retain runtime checks. The original suite passed 46 tests and ignored one. Both stock and overlay Belfry passed five and failed one. The error appears before the public check call.
