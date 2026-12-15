@@ -49,7 +49,7 @@ def harvest():
     floor=(src/'trust_publish_floor.rs').read_text()
     origin=(src/'trust_publish_origin.rs').read_text()
     (work/'reference.rs').write_text(body(lib,'refuse')+body(lib,'io')+''.join(
-        body(floor,n) for n in ['merge_targets_floor','merge_timestamp_floor'])+''.join(
+        body(floor,n) for n in ['merge_targets_floor','merge_timestamp_floor','check_signer_root_header','enforce_signer_floor','enforce_timestamp_within_checkpoint'])+''.join(
         body(origin,n) for n in ['active_marker_name','prev_targets_name','ts_targets_name']))
     marker=origin[origin.index('pub(super) const ACTIVE_MARKER_PREFIX:'):origin.index('pub(crate) fn active_marker_name')]
     with (work/'reference.rs').open('a') as f:f.write(marker.replace('pub(super) ',''))
@@ -64,14 +64,14 @@ def harvest():
     caps=origin[origin.index('pub(super) const MAX_ORIGIN_ROOT_HISTORY:'):origin.index('pub(super) const ACTIVE_MARKER_PREFIX:')]
     (work/'reference_scan.rs').write_text(caps.replace('pub(super) ','')+body(origin,'list_origin_root_versions')+
         body(floor,'trust_dir_has_artifacts_inner')+body(floor,'cleanup_stale_stage_files'))
-    for name in ('main.rs','driver.rs','scan.rs','scan_driver.rs','stage.rs','stage_driver.rs','generated.rs','Cargo.lock'):
+    for name in ('main.rs','driver.rs','guard_driver.rs','guards.rs','scan.rs','scan_driver.rs','stage.rs','stage_driver.rs','generated.rs','Cargo.lock'):
         shutil.copyfile(oracle/name,work/name)
     (work/'Cargo.toml').write_text((oracle/'Cargo.toml').read_text().replace('reference/',str(tree)+'/'))
     report['rustc']=run(2,['rustc','--version']).strip()
-    run(2,['cargo','rustc','--offline','--locked','--release','--','-L',work,'-l','static=origin'])
+    run(2,['cargo','rustc','--jobs','1','--offline','--locked','--release','--','-L',work,'-l','static=origin'])
     exe=target/'release/xtc-origin-oracle'
     results=[json.loads(row) for row in run(2,[exe,'generated']).splitlines()]
-    assert [r['kind'] for r in results]==['targets','timestamp','clock','marker','stage','scan']
+    assert [r['kind'] for r in results]==['targets','timestamp','clock','marker','stage','scan','signer','bound']
     assert all(r['ok']+r['refused']>=1_000_000 for r in results)
     report['rungs']['2']['generated']=results
     print(sum(r['ok']+r['refused'] for r in results),'generated origin comparisons',flush=True)

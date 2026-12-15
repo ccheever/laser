@@ -119,3 +119,31 @@ iterator and injected errors. The sixteen native capacity checks
 include an iterator error coincident with the entry limit. The fixed
 K replay checks all selected indices, operations, versions and terminal
 tags. The original integrated tests exercise actual directory effects.
+
+## Signed floors and timestamp bounds
+
+`xtc_origin_signer` accepts an empty checkpoint or four u64 words
+for root version, targets sequence, timestamp sequence and time.
+Borrow the three hashes separately. The hash at the signer version
+of the active root chain is empty if absent. The mutable state holds
+two tag and sequence pairs followed by time. Tag 0 means absent, 1
+means sequence only and 2 includes the corresponding 32-byte hash.
+Only timestamps accept tag 1.
+
+Mode 0 checks just the domain, channel, root version and chain hash.
+Mode 1 also enforces the stored floors and migration. Mode 2 permits
+repair. Equal-sequence digest conflicts still fail in repair mode.
+A successful targets merge survives a later timestamp conflict.
+Only success advances time. Supply 160 reason bytes.
+
+`xtc_origin_bound` accepts three pairs of counters. Each contains
+the observed value followed by the checkpoint bound, in issued time,
+timestamp sequence and targets sequence order. Pass both timestamp
+and targets hash pairs, and room for the label plus 128 reason bytes.
+At a matching timestamp sequence a missing pinned digest is a conflict.
+
+For both entries a zero result means success, and 255 denotes a
+malformed loan. Otherwise the upper word selects trust-refused (1)
+or immutable-conflict (2), and the lower word gives the UTF-8 length.
+Only the named prefix is published on refusal. Rust still authenticates
+the metadata and supplies the correct chain and snapshot inputs.

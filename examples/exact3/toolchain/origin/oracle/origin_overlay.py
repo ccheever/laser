@@ -7,9 +7,15 @@ def install_origin(base,replace):
     shutil.copyfile(Path(__file__).with_name('driver.rs'),src/'xtc_origin.rs')
     with (src/'lib.rs').open('a') as f:
         f.write('\n#[cfg(unix)]\nmod xtc_origin;\n')
+    shutil.copyfile(Path(__file__).with_name('guard_driver.rs'),src/'xtc_guard.rs')
+    with (src/'lib.rs').open('a') as f:
+        f.write('\n#[cfg(unix)]\nmod xtc_guard;\n')
     file=src/'trust_publish_floor.rs'
     code=replace(file.read_text(),'merge_targets_floor','    crate::xtc_origin::targets(current,seq,sha)')
     code=replace(code,'merge_timestamp_floor','    crate::xtc_origin::merge(current,true,seq,sha)')
+    code=replace(code,'check_signer_root_header','    crate::xtc_guard::signer(active_root,chain_root_at_sf,false,&mut None,&mut None,&mut 0,Some(sf),0)')
+    code=replace(code,'enforce_signer_floor','    crate::xtc_guard::signer(active_root,chain_root_at_sf,migrated,targets_floor,timestamp_floor,time_floor,signer_floor,1+u32::from(allow_behind_signer))')
+    code=replace(code,'enforce_timestamp_within_checkpoint','    crate::xtc_guard::bound(ts,ts_hash,cp,label)')
     code=replace(code,'trust_dir_has_artifacts_inner','    super::xtc_scan(trust_fd,1+u32::from(include_stages),0).map(|v|v.1)')
     file.write_text(replace(code,'cleanup_stale_stage_files','    super::xtc_scan(trust_fd,3,active_root_version).map(drop)'))
     file=src/'trust_publish_origin.rs'

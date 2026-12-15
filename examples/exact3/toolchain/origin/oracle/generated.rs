@@ -15,7 +15,7 @@ pub fn run() {
         scan_state ^= scan_state << 17;
         scan_state
     };
-    let mut hits = [0; 6];
+    let mut hits = [0; 8];
     for i in 0..1_000_000 {
         let mut digest = [0; 32];
         for b in digest.chunks_exact_mut(8) {
@@ -54,10 +54,12 @@ pub fn run() {
         ) as usize;
         marker((next() % 3) as u32, next(), false);
         hits[3] += 1;
+        hits[6] += guards::signer(i as usize%28,1+(i/28%2) as u32,seq,false) as usize;
+        hits[7] += guards::bound(i as usize%15,seq,false) as usize;
         hits[5] += scan::random(&mut draw) as usize;
         hits[4] += stage::compare((next() % 8) as u8, (next() % 8) as u8, false) as usize;
     }
-    for (kind, ok) in ["targets", "timestamp", "clock", "marker", "stage", "scan"]
+    for (kind, ok) in ["targets", "timestamp", "clock", "marker", "stage", "scan", "signer", "bound"]
         .into_iter()
         .zip(hits)
     {

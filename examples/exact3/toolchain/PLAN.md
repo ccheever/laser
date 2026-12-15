@@ -343,3 +343,12 @@ Only success makes those ordinals visible. One record has a single
 OS and architecture, so compare the unit then the capability scope.
 Preserve the entire tuple when returning the set to the cross-platform
 requirements check.
+
+### Signer and timestamp inputs
+
+After authentication, supply the chain hash at the signer version
+to xtc_origin_signer. Use the signer checkpoint as the read-only
+input and the two live floors and time as exclusive loans. A conflict
+on the second merge preserves the result of the first. Use
+xtc_origin_bound on retained timestamp markers before considering any
+later marker. Do not publish a timestamp above a signed bound.

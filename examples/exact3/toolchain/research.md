@@ -1494,3 +1494,30 @@ rejected the modified file suffix with `changed tests in qualification`.
 The overlay now puts the helper before impl Hourly. All 8,767 bytes
 from the test marker to the end of the file match the pin. The audit
 still compares the full suffix.
+
+### Signer and timestamp limits
+
+A missing timestamp hash is legal when merging legacy floors. The
+same absence is a conflict when a retained marker claims the exact
+checkpoint sequence. The guards therefore have separate comparisons.
+The signer guard first checks the active domain, channel, version and
+pinned chain member. In ordinary mode a missing migration or a stale
+floor fails before either merge. In repair mode the targets merge can
+succeed before a timestamp conflict. Rust retains the changed targets
+even on that error. K updates the outputs in that order and moves the
+clock last.
+
+The harness runs the three original functions from trust_publish_floor
+with public Rust metadata. It compares every modified counter and hash,
+the refusal ID and the exact diagnostic bytes. There are 186 fixed
+signer observations and 45 timestamp cases, including u64 limits,
+multiple failures and non-ASCII labels. Two million generated inputs
+vary the counters and hash suffixes. The private test also refuses
+19 malformed loans. The sibling graph still uses Rust to authenticate
+the metadata and select the matching snapshots.
+
+A wide test helper with four loops passed the three test builds but
+failed the Lean cutpoint check on Wasm. A standalone reduction in the
+lane's friction log shows that removing one spare array changes the
+proof outcome. Splitting the copy and comparison loops keeps the full
+argument list, buffers, state checks and refusal assertions.

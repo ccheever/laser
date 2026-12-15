@@ -16,14 +16,14 @@ transport_name transport_step transport_route transport_policy transport_ca tran
 archive_gzip archive_retention archive_live archive_digest archive_entry archive_hex archive_safe archive_executable archive_compress archive_windows archive_plan bootstrap archive_manifest archive_pin archive_tar archive_json unpack_step parts_install parts_for parts_directory
 trust_bridge_decode trust_bridge_encode catalog_anchor catalog_step catalog_row catalog_number catalog_digest catalog_validity catalog_title catalog_line
 state_load state_reason client_confirm client_step client_exchange update_age update_receipt update_text trust_bridge_head
-origin_scan origin_stage origin_marker origin_merge origin_clock
+origin_bound origin_signer origin_scan origin_stage origin_marker origin_merge origin_clock
 trust_publish_threshold trust_publish_verify_origin trust_publish_checkpoint_error trust_publish_parse_checkpoint trust_publish_format_checkpoint
 http_reason release_pin release_time release_observe release_signed_message release_is_valid_semver_label release_signature_hex release_decode release_read_step release_read_reason release_verify_head release_parse_record release_stage release_archives_step
 """.split()}
 
 def instrument(bindings,src):
     required=set()
-    for module in ['payload','local','cache','xtc_storage','installer','xtc_resolver','fetch','http','release','xtc_transport','trust_publish','xtc_signing','lib','parts','xtc_archive','xtc_retention','xtc_participants','xtc_unpack','trust_publish_install','trust_publish_origin','xtc_origin','xtc_client','cache_update','app_exchange','trust_bridge','update','xtc_catalog','catalog','xtc_publish','origin','ledger','publish_main','publish','qualification']:
+    for module in ['payload','local','cache','xtc_storage','installer','xtc_resolver','fetch','http','release','xtc_transport','trust_publish','xtc_signing','lib','parts','xtc_archive','xtc_retention','xtc_participants','xtc_unpack','trust_publish_install','trust_publish_origin','xtc_origin','xtc_guard','xtc_client','cache_update','app_exchange','trust_bridge','update','xtc_catalog','catalog','xtc_publish','origin','ledger','publish_main','publish','qualification']:
         required.update(re.findall(r'\bxtc::(xtc_\w+)\(', (src/(module+'.rs')).read_text()))
     # Cargo can reuse a test executable from a different overlay with
     # the same workspace-relative paths. Bind every call to this graph.

@@ -112,7 +112,7 @@ linked archive and overlay sources. The original archive, target and origin test
 retention suite.
 The [origin audit](origin/oracle/case-replay.json) covers both unit
 tests and all eight recovery cases. See [origin](origin/README.md)
-for staging, directory cleanup, sequence and time ownership. A stale executable from another
+for staging, directory cleanup, signer and timestamp bounds, sequence and time ownership. A stale executable from another
 workspace fails the audit even when the set of symbols matches.
 The [client audit](client/oracle/case-replay.json) covers the six HTTP
 and confined-read cases and two trust-path cases. See [client](client/README.md)
@@ -144,7 +144,7 @@ credit.
 | transport/oracle | 3,624 | 1,317 |
 | signing/oracle | 1,003 | 155 |
 | archive/oracle | 2,886 | 784 |
-| origin/oracle | 938 | 282 |
+| origin/oracle | 1,372 | 394 |
 | client/oracle | 1,407 | 348 |
 | catalog/oracle | 1,015 | 253 |
 | rotation/oracle | 254 | 0 |
