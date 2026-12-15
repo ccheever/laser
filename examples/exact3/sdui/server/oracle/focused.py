@@ -5,7 +5,7 @@ suites={
     "sdk":"url","diagram":"diagram kind scale angle","diagnostics":"edit closest fields field schema fix","math":"tex rule",
     "template":"session stream init preset","push":"ring resume snapshot override publish",
     "demo":"demo artifact","expr_parser":"formula","jsonl":"cell line","example":"query host",
-    "manifest":"manifest","lower":"tree","contract_screen":"plan","demo_screen":"showcase",
+    "manifest":"manifest","lower":"tree","contract_screen":"plan","demo_screen":"showcase frames",
     "capabilities":"caps","widget":"doc","node":"doc","stream":"doc","patch":"doc",
     "hints":"doc","builder":"builder","preview":"doc","demo_widgets":"payload",
     "demo_payload":"payload","lib":"batch",

@@ -139,3 +139,52 @@ pub fn ss_demo_stream(section: Slice[u8],revision,clicks: u32,id,client_id,seq: 
 		ends[0]=as_u32(r>>32)
 		n=1
 	return ss_compiled_screen_encode_stream_with_deltas(init:,skeleton:,deltas: delta.as_slice().take(ends[0]),done:,ends: ends.as_slice().take(n),include_skeleton: full,edit dst:)
+
+// Produce the public screen fields, the negotiated stream, or the push
+// tuple. All offsets in keys and slots address the same caller-owned pool.
+// meta = screen, title, digest, skeleton id, version, nodes, init, skeleton, done.
+@export_abi
+pub fn ss_demo_frames(mode: u32,section: Slice[u8],revision,clicks: u32,unknown,present: bool,client,seq: u64,edit pool: Slice[u8],edit meta: Slice[u64],edit slots: Slice[u64],edit init: Slice[u8],edit skeleton: Slice[u8],edit done: Slice[u8],edit dst: Slice[u8]) -> u64:
+	if mode>3 or meta.len<9 or slots.len<24: return 31
+	var version=revision
+	var count=clicks
+	if mode!=0:
+		version=1
+		count=0
+	var rows: FixedArray[u64,144]=fixed_new()
+	var t: FixedArray[u64,256]=fixed_new()
+	let r=ss_compile_demo_screen(section:,revision: version,clicks: count,unknown:,edit rows: rows.as_mut_slice(),edit dst: pool,edit names: meta)
+	if r==0: return 31
+	let digest=ss_demo_envelope_digest()
+	let size=ss_screen_template_compile(edit pool:,used: as_u32(r>>32),rows: rows.as_slice().take(as_u32(r)*12),roots: 1,version:,digest:,edit t: t.as_mut_slice(),edit slots:,edit dst: skeleton)
+	if as_u32(size)!=0: return size
+	let id=t[1]
+	let h=ss_screen_builder_try_encode_init(id: pool.tail(as_u32(meta[0])).take(sw_len(meta[0])),title: pool.tail(as_u32(meta[1])).take(sw_len(meta[1])),digest:,sandbox: false,edit dst: init)
+	if as_u32(h)!=0: return h
+	let last=ss_screen_done(id:,sandbox: false,edit dst: done)
+	if as_u32(last)!=0: return last
+	meta[2]=digest
+	meta[3]=id
+	meta[4]=as_u64(version)
+	meta[5]=as_u64(as_u32(r))
+	meta[6]=h>>32
+	meta[7]=size>>32
+	meta[8]=last>>32
+	let a=init.take(as_u32(h>>32))
+	let b=skeleton.take(as_u32(size>>32))
+	let c=done.take(as_u32(last>>32))
+	if mode<=1:
+		var empty: FixedArray[u32,1]=fixed_new()
+		return ss_compiled_screen_encode_stream_with_deltas(init: a,skeleton: b,deltas: b"",done: c,ends: empty.as_slice().take(0),include_skeleton: true,edit dst:)
+	var summary: u32=0xffffffff
+	var note: u32=0xffffffff
+	for i in 0..<as_u32(r):
+		let key=slots[2*i]
+		if key==0xffffffffffffffff: continue
+		let name=pool.tail(as_u32(key)).take(sw_len(key))
+		if base_compare(a: name,b: b"summary")==0: summary=i
+		if base_compare(a: name,b: b"island_status")==0: note=i
+	if summary==0xffffffff or note==0xffffffff: return 32
+	if mode==2:
+		return ss_demo_stream(section:,revision:,clicks:,id:,client_id: client,seq:,present:,summary:,note:,init: a,skeleton: b,done: c,edit dst:)
+	return ss_demo_delta(section:,revision:,clicks:,id:,seq:,summary:,note:,edit dst:)

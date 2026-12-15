@@ -151,3 +151,5 @@ lib	frames[n+1]=as_u32(d[11])	frames[n+1]=0	batch_2
 lib	if r!=0: return r	if r!=0: return 0	batch_3
 diagram	1.5707963267948966	1.5707963267948968	angle_1
 diagram	return (w+inset-ss_float(count)*step)*half	return (w+inset-ss_float(count)*step)	scale_0
+demo_screen	if mode!=0:	if mode==0:	frames_8
+demo_screen	if mode==2:	if mode==3:	frames_6
