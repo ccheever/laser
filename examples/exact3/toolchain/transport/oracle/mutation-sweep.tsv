@@ -1,0 +1,37 @@
+file	line	class	was	became	result	seconds	source
+transport/wire.lsrk	7	1	end<=as_u64(dst.len)	true	refused	1	if end<=as_u64(dst.len):
+transport/wire.lsrk	8	1	<	<=	refused	0	for i in 0..<s.len:
+transport/wire.lsrk	79	1	or	and	refused	1	if p==begin or (p-begin>1 and v[begin]==48): return false
+transport/wire.lsrk	81	1	or	and	refused	1	if p==v.len or v[p]!=46: return false
+transport/wire.lsrk	92	1	c==43	false	refused	1	if c==43: build=true
+transport/wire.lsrk	106	1	or	and	refused	1	if (kind==4 or kind==6) and not xtc_wire_lower(s: value,n: 64): return 0
+transport/protocol.lsrk	37	1	not digits	true	refused	1	if not digits: return xtc_http_done(edit job:,tag: 4)
+transport/protocol.lsrk	50	1	job.len<8	true	refused	0	if job.len<8: return 255
+transport/protocol.lsrk	61	1	==	!=	refused	1	if job[0]==1:
+transport/protocol.lsrk	62	1	==	!=	refused	1	if reply[1]==0: return xtc_http_length(header:,limit:,edit job:)
+transport/protocol.lsrk	86	1	tag==11	true	refused	1	if tag==11: return xtc_wire_add(edit dst:,p: 0,s: b"configure an HTTPS origin URL without credentials, query or fragment")
+transport/protocol.lsrk	103	1	tag==9	false	refused	1	if tag==9: return xtc_wire_add(edit dst:,p:,s: b"use an origin with a TLS certificate trusted by this machine")
+transport/read.lsrk	27	1	kind.len==4 and kind.eq_at(0,b"head")	true	refused	1	if kind.len==4 and kind.eq_at(0,b"head"): job[5]=1
+transport/read.lsrk	36	1	==	!=	refused	1	if job[2]==0: job[2]=99
+transport/read.lsrk	40	1	==	!=	refused	1	if op==7:
+transport/read.lsrk	41	1	job[2]==0	true	refused	1	if job[2]==0: job[8]=1
+transport/read.lsrk	45	1	reply[1]!=0	false	refused	1	if reply[1]!=0: return xtc_http_done(edit job:,tag: 1)
+transport/read.lsrk	67	1	tag==2	true	refused	1	if tag==2:
+transport/head.lsrk	14	1	n==9 and key.eq_at(0,b"signed_at")	true	refused	2	if n==9 and key.eq_at(0,b"signed_at"): return 1
+transport/head.lsrk	28	1	start!=1 and start!=3	false	SURVIVED	2	if start!=1 and start!=3: return false
+transport/head.lsrk	42	1	field<2	true	refused	2	if field<2:
+transport/head.lsrk	52	1	!=	==	refused	2	if base_pull(s:,edit state: st.as_mut_slice())!=start+1: return false
+transport/head.lsrk	73	1	and	or	refused	3	if not xtc_wire_digit(c) and not xtc_wire_alpha(c) and c!=45 and c!=95: return 1
+transport/head.lsrk	78	1	xtc_target(target)>=4	false	refused	0	if xtc_target(target)>=4: return 3
+transport/record.lsrk	51	1	and	or	refused	5	if field!=4 and field!=5:
+transport/record.lsrk	59	1	!=	==	refused	5	if event!=6 or not xtc_record_take(s:,st:,edit buf:,edit meta:,index: at+2): return false
+transport/record.lsrk	73	1	false	true	SURVIVED	5	if n<0 or next[0]!=st[4]: return false
+transport/record.lsrk	118	1	event==7	true	refused	5	if event==7: continue
+transport/record.lsrk	134	1	meta[1]!=as_u64(commit.len) or not buf.eq_at(as_u32(meta[0]),commit)	true	refused	5	if meta[1]!=as_u64(commit.len) or not buf.eq_at(as_u32(meta[0]),commit): return false
+transport/record.lsrk	141	1	<	<=	refused	1	for id in 0..<12:
+transport/deadline.lsrk	13	1	>	>=	refused	4	if op==0 or op>5 or job[3]!=as_u64(mode): return 255
+transport/deadline.lsrk	14	1	action==2	true	refused	4	if action==2: return xtc_http_done(edit job:,tag: 99)
+transport/deadline.lsrk	18	1	status==1	true	refused	4	if status==1: return xtc_http_done(edit job:,tag: 8)
+transport/deadline.lsrk	18	1	==	!=	refused	4	if status==1: return xtc_http_done(edit job:,tag: 8)
+transport/deadline.lsrk	31	1	op==3	false	refused	4	else if op==3:
+transport/deadline.lsrk	31	1	op==3	true	refused	5	else if op==3:

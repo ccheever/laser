@@ -14,6 +14,18 @@ pub(crate) fn words(value: u64) -> (usize, usize) {
 }
 
 pub(crate) fn append_size(current: usize, add: usize) -> u32 {
-    let end = current.checked_add(add).expect("background length overflow");
+    let end = current
+        .checked_add(add)
+        .expect("background length overflow");
     u32::try_from(end).expect("background input exceeds ABI length")
+}
+
+// Seed the three loans from this call. A continuation can expand further,
+// so the regular bounded retry still applies.
+pub(crate) fn initial_capacity(state: usize, command: usize, completion: usize) -> usize {
+    state
+        .saturating_add(command)
+        .saturating_add(completion)
+        .saturating_add(256)
+        .min(usize::try_from(u32::MAX - 2).unwrap())
 }

@@ -1,0 +1,80 @@
+// A declaration can also set listStyle. It is projected when a list
+// compiles, and does not have the ordinary styleable-prop flag.
+fn cl_class_declared_prop(ordinal: u32) -> bool:
+  facets no_gc, fuel
+  var data: FixedArray[u8,3]=fixed_new()
+  if cl_tags_entry(ordinal:, edit dst: data.as_mut_slice())!=3: return false
+  let prop=data.as_slice().read_u16_le(1)
+  let flags=sc_prop(prop)
+  if flags!=SC_NONE and (flags&8)!=0: return true
+  if cl_tags_entry(ordinal: cl_tags_attr(b"listStyle"), edit dst: data.as_mut_slice())!=3: return false
+  return prop==data.as_slice().read_u16_le(1)
+
+fn cl_class_disallowed(style, name: Slice[u8], edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  var n=cl_put(edit dst:, pos: 0, part: b"lower-style-attr\x00`")
+  n=cl_put(edit dst:, pos: n, part: name)
+  n=cl_put(edit dst:, pos: n, part: b"` cannot be in `style ")
+  n=cl_put(edit dst:, pos: n, part: style)
+  n=cl_put(edit dst:, pos: n, part: b"`: a style holds style rows and styleable props (`backgroundMaterial`, `glassGroup`, `buttonStyle`, a list's `listStyle`) only \xe2\x80\x94 no `testId`, no handlers, no other props")
+  return cl_tags_failure(p: 4, size: n)
+
+fn cl_class_unknown(style, name, hint: Slice[u8], hidden: bool, reply: u32, edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  if not hidden:
+    if reply==0: return cl_tags_failure(p: 1, size: 0)
+    if reply==1: return cl_tags_failure(p: 2, size: 0)
+  var n=cl_put(edit dst:, pos: 0, part: b"lower-unknown-attr\x00`style ")
+  n=cl_put(edit dst:, pos: n, part: style)
+  n=cl_put(edit dst:, pos: n, part: b"` has no attribute `")
+  n=cl_put(edit dst:, pos: n, part: name)
+  n=cl_put(edit dst:, pos: n, part: b"`")
+  if hidden:
+    n=cl_put(edit dst:, pos: n, part: b"; the press's opacity is `opacity` in an `:active` part (LLP 1121 D8)")
+  else if reply==3:
+    n=cl_put(edit dst:, pos: n, part: hint)
+  else:
+    let renamed=cl_tags_renamed(name)
+    var buf: FixedArray[u8,256]=fixed_new()
+    if renamed!=CL_NONE:
+      let count=cl_tags_entry(ordinal: renamed, edit dst: buf.as_mut_slice())
+      if count==CL_NONE: return CL_TAGS_BAD
+      let target=buf.as_slice().take(count)
+      if count>=8 and target.eq_at(0,b":active "):
+        return cl_tags_failure(p: 3, size: cl_put(edit dst:, pos: 0, part: target))
+      n=cl_put(edit dst:, pos: n, part: b"; `")
+      n=cl_put(edit dst:, pos: n, part: name)
+      n=cl_put(edit dst:, pos: n, part: b"` is spelled `")
+      n=cl_put(edit dst:, pos: n, part: target)
+      n=cl_put(edit dst:, pos: n, part: b"` here")
+    else:
+      let count=cl_spelling_similar_attr(name:, style_only: true, edit dst: buf.as_mut_slice())
+      if count==CL_NONE: return CL_TAGS_BAD
+      if count!=0:
+        n=cl_put(edit dst:, pos: n, part: b"; did you mean `")
+        n=cl_put(edit dst:, pos: n, part: buf.as_slice().take(count))
+        n=cl_put(edit dst:, pos: n, part: b"`?")
+  return cl_tags_failure(p: 4, size: n)
+
+// Reply 0 begins validation. Replies 1 and 2 mean no hint from the
+// placeholder and CSS services respectively. Reply 3 supplies a hint.
+@export_abi
+pub fn cl_styles_class_check(style, name, text: Slice[u8], nodes: Slice[u32], hint: Slice[u8], reply: u32, edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  if not cl_text(style) or not cl_text(name) or not cl_text(hint) or reply>3: return CL_TAGS_BAD
+  if cl_tags_expression(text:, nodes:)==CL_NONE: return CL_TAGS_BAD
+  let offset=cl_tags_state_offset(name)
+  let row=name.tail(offset)
+  let hidden=cl_same(a: row, b: CL_PRESS_OPACITY_TO)
+  var target=CL_NONE
+  if not cl_same(a: name, b: CL_PRESS_OPACITY_TO):
+    target=cl_tags_attr_valued(name:, text:, nodes:)
+    if target==CL_NONE and offset!=0 and not hidden:
+      target=cl_tags_attr_valued(name: row, text:, nodes:)
+  if target==CL_NONE:
+    return cl_class_unknown(style:, name:, hint:, hidden:, reply:, edit dst:)
+  if reply!=0: return CL_TAGS_BAD
+  let kind=cl_tags_kind(target)
+  if kind==0 or kind==4 or kind==5: return 0
+  if kind==1 and cl_class_declared_prop(target): return 0
+  return cl_class_disallowed(style:, name:, edit dst:)

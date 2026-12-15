@@ -1,0 +1,149 @@
+// ZIP32 offsets refer to the borrowed APK. A rejected frame publishes no row.
+fn at_wide(data: Slice[u8], i: u32) -> u64:
+	return as_u64(data.read_u32_le(i))|(as_u64(data.read_u32_le(i+4))<<32)
+
+fn at_half(data: Slice[u8], i: u32) -> u32:
+	return as_u32(data.read_u16_le(i))
+
+@export_abi
+pub fn at_directory(data: Slice[u8], low, high: u32, edit row: Slice[u32]) -> bool:
+	if data.len<22 or row.len<3: return false
+	let end=data.len-22
+	let rec=data.tail(end)
+	if not rec.eq_at(0,b"PK\x05\x06\x00\x00\x00\x00"): return false
+	let n=at_half(data: rec,i: 10)
+	if n<low or n>high or n!=at_half(data: rec,i: 8): return false
+	let start=rec.read_u32_le(16)
+	if start>end or rec.read_u32_le(12)!=end-start or at_half(data: rec,i: 20)!=0: return false
+	row[0]=end
+	row[1]=start
+	row[2]=n
+	return true
+
+@export_abi
+pub fn at_signature(data: Slice[u8], directory: u32) -> u32:
+	if directory<32 or directory>data.len: return 0
+	let n=at_wide(data:, i: directory-24)
+	if n<24 or n>as_u64(directory-8): return 0
+	let size=as_u32(n)+8
+	if not data.eq_at(directory-16,b"APK Sig Block 42"): return 0
+	if at_wide(data:, i: directory-size)!=n: return 0
+	return size
+
+@export_abi
+pub fn at_entry(data: Slice[u8], limit: u32, central: Slice[u8], edit row: Slice[u32]) -> bool:
+	if row.len<6 or limit>data.len or central.len<46: return false
+	let names=at_half(data: central,i: 28)
+	let next=46+names+at_half(data: central,i: 30)+at_half(data: central,i: 32)
+	let pos=central.read_u32_le(42)
+	if next>central.len or pos>limit or limit-pos<30: return false
+	let local=data.tail(pos).take(limit-pos)
+	if not local.eq_at(0,b"PK\x03\x04"): return false
+	let flags=at_half(data: central,i: 8)
+	let method=at_half(data: central,i: 10)
+	let size=central.read_u32_le(20)
+	let plain=central.read_u32_le(24)
+	if (flags&1)!=0 or (method!=0 and method!=8) or (method==0 and size!=plain): return false
+	if at_half(data: local,i: 6)!=flags or at_half(data: local,i: 8)!=method: return false
+	if not local.eq_at(14,central.tail(16).take(12)): return false
+	if at_half(data: local,i: 26)!=names: return false
+	let start=30+names+at_half(data: local,i: 28)
+	if start>local.len or size>local.len-start: return false
+	let name=central.tail(46).take(names)
+	if not local.eq_at(30,name) or base_validate(name)!=as_u64(names): return false
+	row[0]=names
+	row[1]=method
+	row[2]=plain
+	row[3]=pos+start
+	row[4]=size
+	row[5]=next
+	return true
+
+// Codes 1 and 2 mean a malformed header and missing loads. 3+i names a bad load.
+@export_abi
+pub fn at_elf(data: Slice[u8]) -> u32:
+	facets fuel
+	if data.len<64 or not data.eq_at(0,b"\x7fELF\x02\x01\x01"): return 1
+	if at_half(data:,i: 16)!=3 or at_half(data:,i: 18)!=183 or at_half(data:,i: 54)!=56: return 1
+	let start=at_wide(data:,i: 32)
+	let count=at_half(data:,i: 56)
+	if start>as_u64(data.len) or count*56>data.len-as_u32(start): return 1
+	var loaded=false
+	for j in 0..<count:
+		let header=data.tail(as_u32(start)+j*56)
+		if header.read_u32_le(0)!=1: continue
+		loaded=true
+		let offset=at_wide(data: header,i: 8)
+		let address=at_wide(data: header,i: 16)
+		let file=at_wide(data: header,i: 32)
+		let mem=at_wide(data: header,i: 40)
+		let align=at_wide(data: header,i: 48)
+		if align<16384 or (align&(align-1))!=0 or offset%align!=address%align: return j+3
+		if file>mem or offset>as_u64(data.len) or file>as_u64(data.len)-offset: return j+3
+	if not loaded: return 2
+	return 0
+
+fn at_eq(a,b: Slice[u8]) -> bool:
+	return a.len==b.len and a.eq_at(0,b)
+
+fn at_component(name: Slice[u8]) -> u32:
+	if at_eq(a: name,b: b"lib/arm64-v8a/libhello_android.so"): return 1
+	if at_eq(a: name,b: b"classes.dex"): return 2
+	if at_eq(a: name,b: b"AndroidManifest.xml"): return 3
+	if at_eq(a: name,b: b"assets/hello.plan"): return 4
+	if at_eq(a: name,b: b"resources.arsc"): return 5
+	if at_eq(a: name,b: b"assets/delivery.json"): return 6
+	return 0
+
+// 1 directory, 2 signature, 3 descriptor, 4 duplicate, 5 compressed library,
+// 6 unexpected, 7 missing. A nested ELF rejection is 8 plus its code.
+@export_abi
+pub fn at_measure(data: Slice[u8], hello, delivery: bool, edit sizes: Slice[u64], edit problem: Slice[u32]) -> u32:
+	facets fuel
+	if sizes.len<7 or problem.len<2: return 8
+	var row: FixedArray[u32,6]=fixed_new()
+	if not at_directory(data:,low: 3,high: 6,edit row: row.as_mut_slice()): return 1
+	let end=row[0]
+	var index=row[1]
+	let count=row[2]
+	let block=at_signature(data:,directory: index)
+	if block==0: return 2
+	let limit=index-block
+	var plan=false
+	var seen: u32=0
+	var parts: FixedArray[u64,7]=fixed_new()
+	for j in 0..<count:
+		let central=data.tail(index).take(end-index)
+		if central.len<46 or not central.eq_at(0,b"PK\x01\x02"): return 1
+		if (at_half(data: central,i: 8)&8)!=0: return 3
+		if not at_entry(data:,limit:,central:,edit row: row.as_mut_slice()): return 1
+		let kind=at_component(central.tail(46).take(row[0]))
+		problem[0]=index+46
+		problem[1]=row[0]
+		index+=row[5]
+		let bit: u32=1<<kind
+		if (seen&bit)!=0: return 4
+		seen=seen|bit
+		if kind==0 or ((kind==1 or kind==4 or kind==6) and not hello): return 6
+		if (kind==6 and not delivery) or (kind==5 and row[1]!=0): return 6
+		if kind==1:
+			if row[1]!=0: return 5
+			let code=at_elf(data.tail(row[3]).take(row[4]))
+			if code!=0: return 8+code
+		var slot=kind
+		if kind==5: slot=3
+		if kind==4: plan=row[4]!=0
+		if kind==6: slot=4
+		parts[slot]+=as_u64(row[4])
+	if index!=end: return 1
+	if (seen&40)!=40 or parts[2]==0: return 7
+	if hello and (parts[1]==0 or not plan): return 7
+	if delivery and (seen&64)==0: return 7
+	parts[0]=as_u64(data.len)
+	parts[5]=as_u64(block)
+	let used=parts[1]+parts[2]+parts[3]+parts[4]+parts[5]
+	if used>parts[0]: return 1
+	parts[6]=parts[0]-used
+	for i in 0..<7:
+		sizes[i]=parts[i]
+	return 0

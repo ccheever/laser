@@ -10,7 +10,7 @@
     ],
     "stack_abort": true,
     "notes": [
-      "33864402 instructions exceed 33762858"
+      "34478596 instructions exceed 33762858"
     ],
     "reported": {
       "ok": 1793,
@@ -29,7 +29,7 @@
     ],
     "stack_abort": true,
     "notes": [
-      "34655176 instructions exceed 33762858"
+      "34594797 instructions exceed 33762858"
     ],
     "reported": {
       "ok": 1793,

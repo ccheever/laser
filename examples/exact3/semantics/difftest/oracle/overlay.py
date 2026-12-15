@@ -48,7 +48,7 @@ def install(build, adapter):
     manifest=(original.parent/'Cargo.toml').read_text()
     assert manifest.count('[lib]')==1
     (crate/'Cargo.toml').write_text(manifest.replace('[lib]', '[lib]\npath = "dt_impl/lib.rs"'))
-    files = ['state_path','rng','census','mirror']
+    files = ['state_path','rng','census','mirror','shrink']
     lib = (original/'lib.rs').read_text()
     lib += '''
 #[allow(unused_imports)]
@@ -68,18 +68,37 @@ mod dt_columns;
         body = (original/(unit+'.rs')).read_text()
         if adapter:
             before,marker,tests = body.partition('#[cfg(test)]\nmod tests')
-            body = Path('oracle/adapter',unit+'.rs').read_text()+marker+tests
+            module=Path('compare/oracle/adapter.rs') if unit=='shrink' else Path('oracle/adapter',unit+'.rs')
+            body = module.read_text()+marker+tests
         elif unit=='state_path':
             body += '\n#[cfg(test)]\npub(crate) mod dt_path_ref { include!("dt_path_ref.rs"); }\n'
             (src/'dt_path_ref.rs').write_text(Path('oracle/path.rs').read_text()+
                 case_module('state_path','item_cases'))
         (src/(unit+'.rs')).write_text(body)
+    shutil.copyfile('compare/oracle/directory.rs',src/'dt_directory.rs')
+    lib+='\nmod dt_directory;\n'
     if adapter:
+        from compare.oracle import gate_overlay
+        (src/'gate.rs').write_text(gate_overlay.adapted((original/'gate.rs').read_text()))
+        shutil.copyfile('compare/oracle/sidecar_adapter.rs',src/'property_corpus.rs')
         (src/'dt_ffi.rs').write_text(calls((src/'dt.rs').read_text()))
         lib=lib.replace('use dt_bindings::ffi as dt_ffi;', 'mod dt_ffi;')
-        a = lib.index('pub fn refusal_class')
-        b = lib.index('/// The unwrapped variant',a)
-        lib=lib[:a]+Path('oracle/adapter/refusal.rs').read_text()+lib[b:]
+        a = lib.index('/// A deterministic seed for a case name.')
+        b = lib.index('/// A case run on the runner',a)
+        lib=lib[:a]+lib[b:]
+        a = lib.index("/// Compile a case's program")
+        b = lib.index("/// Where generated modules",a)
+        lib=lib[:a]+Path('compare/oracle/batch_adapter.rs').read_text()+lib[b:]
+        a = lib.index("/// Run `cases` on both sides")
+        b = lib.index("/// A copy of a Lean case",a)
+        lib=lib[:a]+lib[b:]
+        a = lib.index("/// Check expectations against either evaluator")
+        b = lib.index("/// Drop chunks",a)
+        lib=lib[:a]+Path('compare/oracle/corpus_adapter.rs').read_text()+lib[b:]
+        a = lib.index("/// The runner's refusals for passing")
+        b = lib.index("/// Check a corpus case",a)
+        lib=(lib[:a]+Path('oracle/adapter/refusal.rs').read_text()+
+             Path('compare/oracle/verdict.rs').read_text()+lib[b:])
     if not adapter:
         (src/'dt_bypass.rs').write_text(copies())
         lib+='\n#[cfg(test)] mod dt_bypass;\n'
@@ -96,7 +115,15 @@ mod dt_columns;
         lib+='\n#[cfg(test)] mod dt_refusals;\n'
         lib+='\n#[cfg(test)] mod dt_census_ref;\n'
         lib+='\n#[cfg(test)]\ninclude!("dt_harvest.rs");\n'
-        shutil.copyfile('oracle/harvest.rs',src/'dt_harvest.rs')
+        shutil.copyfile('compare/oracle/sidecar_adapter.rs',src/'dt_companions.rs')
+        lib+='\n#[cfg(test)] mod dt_companions;\n'
+        lib+='\n#[cfg(test)] mod dt_programs;\n'
+        (src/'dt_programs.rs').write_text('use crate::*;\nuse crate::dt_companions as property_corpus;\n'+
+            Path('compare/oracle/corpus_adapter.rs').read_text())
+        pack=Path('compare/oracle/verdict.rs').read_text()
+        (src/'dt_harvest.rs').write_text(Path('oracle/harvest.rs').read_text()+
+            pack[pack.index('fn dt_pack'):pack.index('fn strip_lifted')]+
+            Path('compare/oracle/fixtures.rs').read_text())
     (src/'lib.rs').write_text(lib)
     os.environ.update(DT_OUTPUT=str(build),RUST_TEST_THREADS='2',DIFFTEST_JOBS='2',LEAN_NUM_THREADS='1')
 

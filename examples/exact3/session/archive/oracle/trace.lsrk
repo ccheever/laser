@@ -1,0 +1,56 @@
+// Memory file double. The K owner still issues every request. Fault codes
+// 1 and 2 remove a segment, 3 and 4 grow the file after publication.
+fn ses_archive_trace_io(edit s: Slice[u64], edit files: Slice[u64], start, fault: u32, length, seq: u64, tomb: bool) -> bool:
+	facets fuel
+	var op=start
+	var req: FixedArray[u64,7]=fixed_new()
+	for step in 0..<32:
+		if op==0: return true
+		if not ses_archive_poll(s:, edit dst: req.as_mut_slice()): return false
+		if req[3]!=as_u64(op): return false
+		let index=as_u32(req[4])
+		var status: u32=0
+		var amount=req[6]
+		let n=as_u32(s[16909+index])*5
+		let p=index*(files.len/2)
+		if op==10 and fault==index+1: status=1
+		if op==11 and fault==index+3: amount+=1
+		if op==12: amount-=1
+		if op==7:
+			if length!=amount or seq!=s[16902]: return false
+			files[p+n]=s[16918]
+			files[p+n+1]=s[16919]
+			files[p+n+2]=seq
+			files[p+n+3]=0
+			files[p+n+4]=length
+			if tomb: files[p+n+4]=0
+		op=ses_archive_ack(edit s:, req: req.as_slice(), status:, count: amount, rows: files.tail(p).take(n))
+	return false
+
+fn ses_archive_trace_put(edit s: Slice[u64], edit files: Slice[u64], ticket, gen, owner, length, seq: u64, tomb: bool) -> bool:
+	let id=ses_archive_insert(edit s:, session: 42, generation: gen, owner:, kind: 0, ticket:, payload: 1)
+	if id==0 or s[16902]!=seq: return false
+	if s[16917]==0: return length==0
+	let op=ses_archive_spill(edit s:, length:)
+	return ses_archive_trace_io(edit s:, edit files:, start: op, fault: 0, length:, seq:, tomb:)
+
+fn ses_archive_trace_find(edit s: Slice[u64], edit files: Slice[u64], ticket, gen: u64, exact: bool, fault, tag: u32, uncertain, reference: bool, seq: u64) -> bool:
+	let op=ses_archive_lookup(edit s:, ticket:, generation: gen, exact:)
+	if not ses_archive_trace_io(edit s:, edit files:, start: op, fault:, length: 0, seq: 0, tomb: false): return false
+	let r=ses_archive_result(s)
+	if r.tag!=tag or ses_archive_has_reference(s)!=reference: return false
+	if tag==1 and (r.payload==1)!=uncertain: return false
+	if tag==0 and seq!=s[16928]: return false
+	return true
+
+fn ses_archive_trace_close(edit s: Slice[u64], dir: bool) -> bool:
+	var req: FixedArray[u64,7]=fixed_new()
+	var op=ses_archive_close(edit s:)
+	if dir:
+		for i in 0..<4:
+			if not ses_archive_poll(s:, edit dst: req.as_mut_slice()): return false
+			if i<2 and (op!=14 or req[4]!=as_u64(i)): return false
+			if i==2 and op!=16: return false
+			if i==3 and op!=15: return false
+			op=ses_archive_ack(edit s:, req: req.as_slice(), status: 1, count: 0, rows: req.as_slice())
+	return op==0 and not ses_archive_live(s) and ses_archive_close(edit s:)==0

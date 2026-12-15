@@ -721,3 +721,102 @@ rejected an unparenthesized right shift with LSR0010. Parenthesizing
 the shift fixed it. The two duplicate diagnostics share a suffix.
 The class_index seed now includes the original return to distinguish
 its site.
+
+The scoped decoration projection passed 48 three-arm tests with
+200 new cases at 9d7587d8. The Rust probe executes the pinned table
+selection block with ordinal row handles. The replay compares the
+entire sorted key sequence and declaration identity. Missing targets
+leave any earlier alias intact. Unknown sources see the global table
+only if no scopes exist. The adapter still serializes the selected
+table and borrows the stored rows.
+
+The binding oracle runs the pinned method with an empty table and
+a recording typed-code service. 120 vectors check tag refusal,
+wrong and missing record types, each compilation failure, published
+code ranges and authored flags. All 43 focused three-arm tests passed.
+A supplemental adapter probe compiles a labelled field with one scoped
+alias. The stock compiler produces props 277 and 278, with written
+flags true and false, and a table containing TextColor 75 and
+TextDecorationLine 71. Require both the prop sequence and exact
+serialized table, and trace the K calls after the stock suites finish.
+
+At 9d7587d8 all 1,484 native three-arm and 1,484 Wasm tests passed
+on 22,813 comparisons. Each of the 28 decoration edits failed a
+named replay. This includes the eleven paint mutations repeated
+after the pin changed, eight scope mutations and nine binding edits.
+
+Decoration rows are now stored as binary literal fields in the adapter
+and the declaration map remains a Rust BTreeMap. K selects the visible
+rows and emits their complete JSON object, including decimal style IDs,
+string escapes, binary64 formatting and nonfinite values. Vendor base
+006 supplies number, pull and json in the standalone prefix. In the
+aggregate those sources already precede the group. Comparing the
+rendered bytes against serde_json gave 198 new answers and 49 passing
+focused three-arm tests. Extra probes cover malformed fields and short
+output. The first compiler attempt required a separate edit annotation
+on each mutable slice.
+
+At compiler 9d7587d8 the complete 23,011-answer suite passed 1,498
+tests on three native arms and on Wasm. All nine additional rendering
+mutations failed named tests. These witnesses apply to the rendering
+checkpoint and supplement the preceding 405, which ran in stages.
+
+The atom declaration replay uses the pinned declare_atoms body. A
+recording paint service supplies state keys and marks calls to finish.
+Observe the inserted row, the initial empty paint entry, the diagnostic
+ID and detail and the selected error span. The 332 comparisons include
+mixed-case schemes, nonliteral values, duplicate forms, Unicode
+whitespace and missing or repeated declarations. The 57 focused native
+tests include the standard malformed-input probes. The first test
+driver required parentheses around the shifted return code (LSR0010).
+
+At compiler 9d7587d8 the complete atom declaration checkpoint passed
+1,519 three-arm tests and 1,519 Wasm tests on 23,343 comparisons.
+The first 48 declaration answers caught eight of 14 faults. Replaying
+the remaining six against the next 192 answers rejected all six,
+including reversed default paint handling and duplicate declaration
+wording.
+
+The atomFaces driver passes the pinned bind_atom_faces method an
+instrumented type service and uses production prop_row. Sixty cases
+cover both written bits, direct and list types, bounded lists, record
+spelling and service failure. All 40 focused native tests passed.
+
+The face checkpoint passed 1,523 tests on all three native arms and
+on Wasm with 23,403 comparisons. Each of the eight edits to the
+type, request and binding paths failed a named test.
+
+The name resolver replay calls the pinned bind_atoms method with
+supplied property syntax and a recording typed-code service. A marker
+in each declaration identifies the actual selected target in Rust's
+JSON. Compare source ranges, target ordinals, spans, diagnostic IDs
+and messages, including first-match aliases, hidden and empty scopes,
+sorting with the trailing backtick, and Unicode prefix overlap.
+All 47 focused native tests passed on 160 comparisons and private
+probes. Serialization and publishing the two bindings remain in Rust.
+
+The measured style driver calls the pinned AtomStyle::finish on all
+eight optional-field masks, all three border style choices and nine
+width cases. It compares field presence, border bits including signed
+zero, error detail with decimal formatting and width span. The 216
+comparisons passed in 51 focused tests.
+
+The complete measured-field checkpoint passed 1,548 tests on each
+native arm and Wasm on 23,779 comparisons. All eight specified
+mutations failed named tests.
+
+The atom style checkpoint invokes the original method with a recording
+color validator. It observes the service's bare property, ordered IDs
+and text, resulting paint, optional measurements, span and diagnostic
+bytes. Starting a second copy with a populated width separates border
+shorthand replacement from a plain style write. The 905 comparisons
+include Unicode trim, functional colors, invalid state names, nested
+words, signed zero, absent and repeated components, implicit widths
+and forbidden measured properties on states. All 94 focused native
+tests passed. The adapter still owns persistent AtomStyle storage.
+
+Each of the 30 additional style row mutations failed a named case.
+The first 48 answers caught nine. Later windows caught the remaining
+21, including the zero-width boundary. The 1,605-test replay includes
+24,684 answers. Compare the individual checkpoints in evidence.json
+for prior edits.

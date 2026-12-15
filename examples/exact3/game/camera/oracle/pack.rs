@@ -51,16 +51,22 @@ pub fn unpack(a: &[u32]) -> Shot {
         rotation: quat(&a[3..]),
         scale: vec3(&a[7..]),
     };
-    let lens = if a[10] == 0 {
+    let mut lens = if a[10] == 0 {
         Lens::orthographic(f(a[11]))
     } else {
         Lens::perspective(f(a[11]), f(a[12]))
     };
-    Shot::new(
-        Camera::new(pose, lens.with_shift(Vec2::new(f(a[13]), f(a[14])))),
-        a[15] != 0,
-        a[16] != 0,
-    )
+    // The types are non-exhaustive. Fill public fields directly so that
+    // forwarding a caller's camera does not run the validating builders.
+    match &mut lens {
+        Lens::Orthographic { shift, .. } | Lens::Perspective { shift, .. } => {
+            *shift = Vec2::new(f(a[13]), f(a[14]))
+        }
+        _ => unreachable!(),
+    }
+    let mut camera = Camera::new(pose, Lens::orthographic(1.));
+    camera.lens = lens;
+    Shot::new(camera, a[15] != 0, a[16] != 0)
 }
 pub fn f(x: u32) -> f32 {
     f32::from_bits(x)

@@ -1,0 +1,31 @@
+owed	return owed>0	return owed>1
+fill	and fill	and not fill
+cap	held<6	held<=6
+serving	not serving and fill	serving and fill
+extent	or extent	or not extent
+busy	if busy	if not busy
+bulk	busy or owed>0	busy or owed>1
+records	records*%2>replay	records*%2>=replay
+present	present and	not present and
+space	physical*%2>	physical*%2>=
+ratio	referenced*%3	referenced*%4
+base	33554432	33554430
+turn	held+%1	held+%2
+waits	if waits:	if not waits:
+rested	done and served	done or served
+active	served and not serving	served and serving
+end	if phase==2	if phase==1
+skipped	if skipped: return 4	if not skipped: return 4
+progress	if not done:	if done:
+waiting	if not waits:	if waits:
+rest	if skipped: return 2	if not skipped: return 2
+initial	phase==0	phase!=0
+due	if not due:	if due:
+work	if not skipped and	if skipped and
+next	not waits or not serving	not waits and not serving
+ordinary	ordinary and	ordinary or
+idle	idle and not owes	idle or not owes
+flush	flush or	flush and
+admission	admission or	admission and
+light	records+%light	records-%light
+room	used>=limit	used<=limit

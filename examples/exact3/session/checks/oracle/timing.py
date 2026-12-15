@@ -6,14 +6,14 @@ import sys
 from pathlib import Path
 
 
-def baseline(run,cargo,tree,target,dest):
-    os.environ.update(SES_BINDINGS=str(dest/"session.rs"), CARGO_PROFILE_RELEASE_LTO="off")
+def baseline(run,cargo,tree,target,dest,lib="session",workload="eight failure replies with owned messages"):
+    os.environ.update(SES_BINDINGS=str(dest/f"{lib}.rs"), CARGO_PROFILE_RELEASE_LTO="off")
     examples=tree/"session/examples"
     shutil.copyfile("oracle/bench.rs",examples/"ses_bench.rs")
     cargo("rustc","--release","-p","exact-session","--example","ses_bench","--",
-          f"-Lnative={dest}","-lstatic=session")
+          f"-Lnative={dest}",f"-lstatic={lib}")
     exe=target/"release/examples/ses_bench"
-    result={"workload":"eight failure replies with owned messages","load":os.getloadavg()}
+    result={"workload":workload,"load":os.getloadavg()}
     for side in ["rust","k"]:
         p=run(shutil.which("time"),"-l" if sys.platform=="darwin" else "-v",exe,side)
         if sys.platform=="darwin":

@@ -1,0 +1,65 @@
+{
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "failures": [],
+  "rung1": {
+    "commands": [
+      "$LASER build $TMPDIR/webdraw.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libwebdraw.a",
+      "$LASER build $TMPDIR/webdraw.lsrk --release --lean --target=wasm32 -o $TMPDIR/webdraw.wasm"
+    ],
+    "sha256": "4c9b12452eb6c6a2168afab0956108fc2c41ad845b381edba03d0ec9acefd4ac",
+    "native": {
+      "approved": 1006,
+      "residual": 475
+    },
+    "wasm32": {
+      "approved": 1006,
+      "residual": 475
+    }
+  },
+  "rung2": {
+    "commands": [
+      "rustc --version",
+      "cargo build --offline --locked -p exact-static-web --message-format=json",
+      "rustc --edition=2021 -O oracle/harvest.rs @$TMPDIR/flags -o $TMPDIR/oracle",
+      "$TMPDIR/oracle",
+      "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
+      "node oracle/wasm.mjs $TMPDIR/webdraw.wasm",
+      "rustc --edition=2021 -O oracle/compare.rs -L $TMPDIR -lstatic=webdraw -o $TMPDIR/compare",
+      "$TMPDIR/compare",
+      "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
+      "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
+      "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
+      "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
+      "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
+      "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
+      "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json"
+    ],
+    "oracle_rows": 325,
+    "passed": 327,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "wasm": {
+      "calls": 56,
+      "bytes": 227305
+    },
+    "turn_generated": {
+      "success": 272400,
+      "refused": 727600
+    },
+    "mutations": [
+      "if mode==2:\n\t\trc=",
+      "if at<0:",
+      "if b==45: b=95",
+      "var offset: u32=24",
+      "if (mask&10)!=0:",
+      "let tuple=open==1",
+      "if expected!=as_u64(id):"
+    ]
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"
+}

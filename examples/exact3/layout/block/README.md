@@ -17,8 +17,9 @@ Shipping Rust remains in place. A name in this index alone earns no coverage.
 **Current scope.** The bands group implements the entire private exclusion
 index. K allocates and drops the small list and sparse tree. The generated
 native session bridges Rust lifetimes. The handwritten adapter forwards
-operations and converts units, options and the one-segment Vec. Block frame
-scheduling, inline orchestration, styles, the graph and other file groups still run in Rust.
+operations and converts units, options and the one-segment Vec. The [frame group](frame/README.md) schedules block phases,
+requests children and accounts for each poll. Rust still holds the
+borrowed style, tree, graph and callback objects.
 The native bridge also drives the K margin-trim resolver. The [geometry group](geometry/README.md)
 now also owns 21 pure operations across geometry.rs and logical.rs,
 including the child constraint transform, margin and style predicates,
@@ -28,8 +29,14 @@ K also advances intrinsic runs and computes empty-block answers, including
 budget, length failures and the height proof. Rust passes borrowed tree
 fields on request and stores successful answers in the caller's graph.
 All five ratio-sizing, two length-math and two trim cases reached K.
-Cold and resumed layout still use Rust scheduling. See the geometry
-README for the per-operation protocols and excluded scaffolding.
+The lines and inline groups manage line output, column edits, lookahead
+and the paragraph pass. Alignment advances translations and calls the
+vendored K scroll operations. [Reuse](reuse/README.md) handles resumed
+flow, cold layout and patching previously retained lists. The
+[controls group](controls/README.md) chooses the button's sizing passes
+and permitted label contexts. It searches natural fragments for a line
+limit and owns the table of temporary extents for the second pass. See the
+geometry README for its per-operation protocols and excluded scaffolding.
 
 ## Public interface
 
@@ -42,23 +49,23 @@ with its diagnostic or name. No host callback implements a layout decision.
 | Rust item from the crate root | K counterpart | Owner and result |
 |---|---|---|
 | register_block | lb_register_block | Session installs the registry slot |
-| block_factory | lb_block_factory | Job acquires a full block slot |
-| block_factory_without_places | lb_block_factory_without_places | Job acquires a slot without lookahead |
-| block_factory_without_inline | lb_block_factory_without_inline | Job acquires a flow-only slot |
-| block_factory_with_measured_leaves | lb_block_factory_with_measured_leaves | Job acquires a measured slot |
-| block_factory_with_measured_leaves_and_alignment | lb_block_factory_with_measured_leaves_and_alignment | Job enables alignment |
-| block_factory_with_measured_leaves_and_alignment_exporting_oof | lb_block_factory_with_measured_leaves_and_alignment_exporting_oof | Job enables alignment and forwards all out-of-flow children |
+| block_factory | lb_block_factory, choice 1 | Job acquires a full block slot |
+| block_factory_without_places | lb_block_factory, choice 2 | Job acquires a slot without lookahead |
+| block_factory_without_inline | lb_block_factory, choice 3 | Job acquires a flow-only slot |
+| block_factory_with_measured_leaves | lb_block_factory, choice 4 | Job acquires a measured slot |
+| block_factory_with_measured_leaves_and_alignment | lb_block_factory, choice 5 | Job enables alignment |
+| block_factory_with_measured_leaves_and_alignment_exporting_oof | lb_block_factory, choice 6 | Job enables alignment and forwards all out-of-flow children |
 | BandResolver | LbBandRequest, lb_resolve_bands | Plan selects the exclusion service, caller owns segment output |
 | BlockFrame | LbBlockFrame | Job checks generation and lends the flow slot |
 | BlockFrame::new | lb_block_frame_new | Frame owns measured flow and text cursor |
-| BlockFrame::without_places | lb_block_frame_without_places | Frame refuses an unlinked place |
-| BlockFrame::without_inline | lb_block_frame_without_inline | Frame refuses an unlinked paragraph |
-| BlockFrame::with_paragraph_clamping | lb_block_frame_with_paragraph_clamping | Frame selects clamped entry |
-| BlockFrame::with_font_services | lb_block_frame_with_font_services | Frame retains the service slot |
-| BlockFrame::omitting | lb_block_frame_omitting | Development frame stores one rule |
-| BlockFrame::with_block_alignment | lb_block_frame_with_block_alignment | Frame sets policy |
-| BlockFrame::with_inline_policies | lb_block_frame_with_inline_policies | Frame holds band and balance policies |
-| BlockFrame as SolverFrame | lb_block_frame_prepare_for_pool, lb_block_frame_recycle, lb_block_frame_allows_cold_inline_dispatch, lb_block_frame_finished_children, lb_block_frame_resume, lb_block_frame_try_answer_inline, lb_block_frame_try_answer_cold_inline, lb_block_frame_step | Job lends one frame and budget, receives an action or a retained answer |
+| BlockFrame::without_places | lb_block_factory, choice 2 | Frame refuses an unlinked place |
+| BlockFrame::without_inline | lb_block_factory, choice 3 | Frame refuses an unlinked paragraph |
+| BlockFrame::with_paragraph_clamping | lb_block_frame_recycle, configuration 4 | Frame selects clamped entry |
+| BlockFrame::with_font_services | lb_block_frame_recycle, configuration 4 | Frame retains the service slot |
+| BlockFrame::omitting | lb_block_frame_recycle, configuration 4 | Development frame stores one rule |
+| BlockFrame::with_block_alignment | lb_block_factory, choice 5 | Frame sets policy |
+| BlockFrame::with_inline_policies | lb_block_frame_recycle, configuration 4 | Frame holds band and balance policies |
+| BlockFrame as SolverFrame | lb_block_frame_recycle, lb_measured_step, lb_block_frame_step, lb_fr_reply, lb_fr_account, lb_fr_drop | Job lends one frame and budget, receives an action or a retained answer |
 | BlockRule (Clone, Copy, Debug, PartialEq, Eq) | LbBlockRule(tag, place) | Copy active fields by value, compare and display by variant |
 | sides | lb_sides | Caller receives resolved TRBL sides or a unit diagnostic |
 | positioned, is_inline, solver, requests_alignment | lb_positioned, lb_is_inline, lb_solver, lb_requests_alignment | Read-only style queries |
@@ -76,9 +83,9 @@ with its diagnostic or name. No host callback implements a layout decision.
 | lines module, line_boxes, line_inline_extents | lines group, lb_line_boxes, lb_line_inline_extents | Read published records into caller-owned pairs |
 | lines::cut_lines, cut_lines_with_baselines | lb_cut_lines, lb_cut_lines_with_baselines | Caller owns copied lines and optional baseline pair via LbLineCut |
 | configure_button_content, button_fits, check_button_contents | lb_configure_button_content, lb_button_fits, lb_check_button_contents | Tree commits style edit on success, other calls borrow |
-| ButtonFrame, new, with_clamped_labels, SolverFrame::step | LbButtonFrame, lb_button_frame_new, lb_button_frame_with_clamped_labels, lb_button_frame_step | Wrapper owns inner frame and widths |
-| ClampSizes, Default, Clone | LbClampSizes, lb_clamp_sizes_new, lb_clamp_sizes_retain | Job owns the shared path table until last release |
-| ClampFrame, new, with_line_limit, SolverFrame::step, Drop | LbClampFrame, lb_clamp_frame_new, lb_clamp_frame_with_line_limit, lb_clamp_frame_step, lb_clamp_frame_drop | Wrapper owns natural hold, search and path edits |
+| ButtonFrame, new, with_clamped_labels, SolverFrame::step | LbButtonFrame, lb_button_frame_new, lb_button_entry (6), lb_button_frame_step | Wrapper owns inner frame and widths |
+| ClampSizes, Default, Clone | LbClampSizes, lb_clamp_need, lb_clamp_change, lb_clamp_move | Job owns the shared path table until last release |
+| ClampFrame, new, with_line_limit, SolverFrame::step, Drop | LbClampFrame, lb_clamp_frame_new (both limits), lb_clamp_frame_step, lb_controls_call (21) | Wrapper owns natural hold, search and path edits |
 
 BlockRule uses these tag values in declaration order. Only Place carries the
 text engine's PlaceRule tag.
@@ -130,7 +137,7 @@ scaffolding are excluded from coverage.
 
 | Directory | Adapter | Harness |
 |---|---:|---:|
-| oracle | 89 | 1,845 |
+| oracle | 89 | 1,859 |
 | geometry/oracle | 439 | 2,836 |
 | flow/oracle | 918 | 743 |
 | position/oracle | 313 | 456 |
@@ -138,6 +145,8 @@ scaffolding are excluded from coverage.
 | lines/oracle | 427 | 680 |
 | inline/oracle | 700 | 961 |
 | alignment/oracle | 94 | 238 |
+| reuse/oracle | 634 | 669 |
+| frame/oracle | 636 | 551 |
 
 See [research](research.md) for results, limits and the separate corpus failure.
 
@@ -184,3 +193,9 @@ input and reply pairs. A test may have only metric crossings when the
 frame bypasses a phase. For the lines group the check captures those
 cases separately and checks their recorded arguments and results
 against the geometry fixture.
+
+The root check runs each group against a disposable copy with separate
+build output. It publishes the verified group reports together with
+the aggregate after confirming that sources, compiler pin, fixtures and
+coverage stayed fixed. Set `BLOCK_CHECK_JOBS` from 1 to 4 to schedule
+independent group checks concurrently. The default is one.

@@ -105,8 +105,8 @@ in the repeated five-fault sample. That first scan used up to five faults per fi
 See baseline.json for raw samples.
 
 Eight alternating pairs of 800,000 Host checks accepted 500,000 inputs
-in every arm. Median times per call were 214.81 ns for Rust and 86.18 ns
-for K including its binding. Peak RSS in KiB was 1,872 to 1,888 for Rust and
+in every arm. Median times per call were 158.57 ns for Rust and 94.01 ns
+for K including its binding. Peak RSS in KiB was 1,872 for Rust and
 1,888 for K. K was faster in seven of eight pairs. Process startup contributes
 to RSS. These samples on a loaded machine do not measure server throughput,
 stack usage of workers or listener setup.
@@ -222,7 +222,7 @@ server.lsrk:61   family==6 -> false
 The first changed the tie break for two empty header names with equal
 end offsets. The new Rust vector sends a nonempty value followed by an
 empty one, then Host. The last empty value wins. The second adds a
-self-copy, documented in mutation-survivors.tsv. The third substituted
+self-copy. When at equals j all three offsets are copied in place. The third substituted
 the IPv4 origin width for IPv6. The new direct preflight test exercises
 both limits and one byte past each. The repeated samples rejected
 both behavior changes.

@@ -1,6 +1,7 @@
 {
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "af0e038d40604495d1dd9d5f1d0fccee0baa4487",
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "Linux-6.8.0-100-generic-x86_64-with-glibc2.39",
   "rungs": {
     "1": {
@@ -12,33 +13,80 @@
       ],
       "lean": {
         "native64": {
-          "approved": 896,
-          "residual": 726,
-          "functions": 173
+          "approved": 2042,
+          "residual": 2418,
+          "functions": 361
         },
         "wasm32": {
-          "approved": 896,
-          "residual": 726,
-          "functions": 173
+          "approved": 2042,
+          "residual": 2418,
+          "functions": 361
+        },
+        "wide_native64": {
+          "approved": 2055,
+          "residual": 2437,
+          "functions": 363
+        },
+        "wide_wasm32": {
+          "approved": 2055,
+          "residual": 2437,
+          "functions": 363
         }
       },
-      "wasm_tests": 17
+      "wasm_tests": 18,
+      "module_sha256": "17635c51c8eaf931b5628c8fd3858417b5714050f2e26a62860b78d95becdae4",
+      "wide_module_sha256": "be1c3f05f662d0fe83344c1a79a0483fae865aa368f91ce126f68c2523d33c79"
     },
     "2": {
       "commands": [
         "source oracle/stock.sh",
         "source oracle/harvest.sh",
         "python3 oracle/replay.py",
-        "laser test replay.lsrk --target=native64",
-        "python3 oracle/mutate.py"
+        "python3 oracle/packets.py",
+        "python3 oracle/traces.py",
+        "python3 oracle/large.py",
+        "python3 oracle/lexemes.py",
+        "python3 oracle/oversize.py",
+        "python3 oracle/pages.py",
+        "python3 oracle/limit.py",
+        "python3 oracle/retained.py",
+        "python3 oracle/suites.py",
+        "python3 oracle/owner.py",
+        "laser test replay.lsrk --target=native64 --pilot-fuel 200000000",
+        "laser test packets.lsrk --target=native64 --pilot-fuel 200000000",
+        "laser test traces.lsrk --target=native64 --pilot-fuel 200000000",
+        "laser test expanded.lsrk --target=native64 --pilot-fuel 200000000",
+        "laser test lexemes.lsrk --target=native64 --pilot-fuel 200000000",
+        "laser test oversize.lsrk --target=native64 --pilot-fuel 200000000",
+        "laser test pages.lsrk --target=native64 --pilot-fuel 200000000",
+        "laser test counted.lsrk --target=native64 --pilot-fuel 200000000",
+        "laser test limit.lsrk --target=native64 --pilot-fuel 200000000",
+        "laser test retained.lsrk --target=native64 --pilot-fuel 200000000",
+        "python3 oracle/mutate.py",
+        "python3 oracle/ordered_seeds.py",
+        "gzip -dc oracle/vectors.gz | cmp - \"$S/vectors\"",
+        "cmp oracle/witness.lsrk \"$S/witness.lsrk\"",
+        "python3 oracle/audit.py",
+        "kmutate FILE --root . --run \"python3 oracle/audit.py\" --max 1 --seed 1 --jobs 1 --timeout 600"
       ],
+      "native_vectors": 19589,
+      "wasm_vectors": 19589,
       "stock": 69,
+      "extra_native": {
+        "rollback pairs": 10000,
+        "field digests": 1000,
+        "SHA-256 IDs": 1024,
+        "numeric conversions": 15171,
+        "structural packets": 6532
+      },
       "harvested": {
         "1": 131,
         "2": 69,
         "3": 38,
         "8": 307,
+        "58": 179,
         "29": 49,
+        "60": 5,
         "13": 129,
         "23": 256,
         "14": 73,
@@ -55,43 +103,420 @@
         "30": 638,
         "16": 40,
         "26": 78,
+        "6": 21,
         "19": 22,
-        "6": 3,
+        "59": 6,
         "7": 3,
         "31": 297,
         "32": 3774,
+        "61": 8,
+        "57": 2516,
         "4": 120,
-        "40": 22,
-        "42": 88,
-        "43": 1596,
-        "44": 1739,
-        "45": 1649,
-        "41": 4
+        "40": 25,
+        "42": 100,
+        "43": 2734,
+        "44": 1750,
+        "45": 1660,
+        "41": 8,
+        "47": 1149,
+        "46": 6,
+        "50": 1,
+        "51": 1,
+        "52": 37,
+        "53": 3,
+        "54": 8,
+        "55": 14,
+        "56": 168,
+        "62": 41
+      },
+      "required": {
+        "1": 131,
+        "2": 69,
+        "3": 38,
+        "8": 43,
+        "58": 110,
+        "29": 28,
+        "60": 5,
+        "13": 129,
+        "23": 129,
+        "14": 73,
+        "24": 73,
+        "15": 120,
+        "25": 121,
+        "12": 256,
+        "22": 263,
+        "11": 230,
+        "21": 230,
+        "17": 186,
+        "27": 186,
+        "20": 238,
+        "30": 238,
+        "16": 40,
+        "26": 40,
+        "6": 19,
+        "19": 22,
+        "59": 6,
+        "7": 3,
+        "31": 23,
+        "32": 3550,
+        "61": 8,
+        "57": 2350,
+        "4": 120,
+        "40": 25,
+        "42": 100,
+        "43": 2734,
+        "44": 1750,
+        "45": 1660,
+        "41": 8,
+        "47": 1149,
+        "46": 6,
+        "50": 1,
+        "51": 1,
+        "52": 37,
+        "53": 3,
+        "54": 8,
+        "55": 14,
+        "56": 168,
+        "62": 41
       },
       "distinct_replayed": {
         "1": 131,
         "2": 69,
         "3": 38,
+        "8": 43,
+        "29": 28,
         "13": 129,
+        "23": 129,
         "14": 73,
+        "24": 73,
         "15": 120,
+        "25": 121,
         "12": 256,
+        "22": 263,
         "11": 230,
+        "21": 230,
         "17": 186,
+        "27": 186,
         "20": 238,
+        "30": 238,
         "16": 40,
+        "26": 40,
+        "6": 19,
         "19": 22,
-        "6": 3,
         "7": 3,
-        "4": 120
+        "31": 23,
+        "32": 3550,
+        "4": 120,
+        "58": 110,
+        "60": 5,
+        "59": 6,
+        "57": 2350,
+        "54": 8,
+        "55": 14,
+        "56": 168,
+        "40": 25,
+        "42": 100,
+        "43": 2734,
+        "44": 1750,
+        "45": 1660,
+        "41": 8,
+        "46": 6,
+        "47": 1149,
+        "50": 1,
+        "51": 1,
+        "52": 37,
+        "53": 3,
+        "61": 8,
+        "62": 41
       },
-      "vector_sha256": "18dbd855250718e9ce47396425a969b64b8595ad333cf6bb8f55baf79d3aa387",
-      "three_arm_tests": 31,
-      "mutations": 10
+      "missing_three_arm": {},
+      "vector_sha256": "40fca6a229a66b1ef0456391709fc1ecf56022fd99bc483cf9fa800d5e8e6fea",
+      "suites": {
+        "replay": {
+          "tests": 798,
+          "sha256": "895cfb12a83e44d979384bcac1f3cff591f627308e2afea9c77083688bd11a90",
+          "vectors": 6567
+        },
+        "packets": {
+          "tests": 327,
+          "sha256": "1a7c9705f05976b567c3867d63ba210b0db9717e40ade4d08e8ff597e8215887",
+          "vectors": 2660
+        },
+        "traces": {
+          "tests": 44,
+          "sha256": "d96d9ddef57f34fbc503b3221f3653ae2b88b5036e0b5ae6674790a63d9f7751",
+          "vectors": 5164
+        },
+        "expanded": {
+          "tests": 82,
+          "sha256": "73f8386ccb4eaa4d6e678c4e7139b1a6ed3b90f11d76955934b355d0f86a3a4b",
+          "vectors": 64
+        },
+        "lexemes": {
+          "tests": 26,
+          "sha256": "34c58a1eced5af629b5566398feb676910f06826a873f4b7522f40e777830d1d",
+          "vectors": 8
+        },
+        "oversize": {
+          "tests": 20,
+          "sha256": "a9d38fef5ed135da4c21f680fe64982b04394e3e89acf66fb5a879e3dafa30e1",
+          "vectors": 3
+        },
+        "pages": {
+          "tests": 21,
+          "sha256": "b1de4ef31c0466b7f93ed1dead8ca37c8752199732e31c920e1ba2f21140f1e3",
+          "vectors": 3
+        },
+        "counted": {
+          "tests": 21,
+          "sha256": "14efdf845465521d35858449b1c35d8b10b43fdbb39ff4a35e0a331ad7c19647",
+          "vectors": 3
+        },
+        "limit": {
+          "tests": 19,
+          "sha256": "f0055d4e3e2a416a6059838ba367660df7859d1b078fef605919463876cf33f6",
+          "vectors": 4
+        },
+        "retained": {
+          "tests": 19,
+          "sha256": "9a222c9b41d9dcb04c90124e1b7ddeb1fa59a18a18b212cc9c8c2ea1b706bb7e",
+          "vectors": 2306
+        }
+      },
+      "three_arm_tests": 1412,
+      "audit": {
+        "inputs": "6739aaad0dbb216758a79e5063426cdc0361e4105858c488ecf86cc93a291b2c",
+        "results": {
+          "apart.lsrk": [
+            {
+              "line": "106",
+              "class": "1",
+              "was": "h[v]==0",
+              "became": "false",
+              "result": "refused"
+            }
+          ],
+          "boundary.lsrk": [
+            {
+              "line": "16",
+              "class": "1",
+              "was": "d==0",
+              "became": "true",
+              "result": "refused"
+            }
+          ],
+          "bulk.lsrk": [
+            {
+              "line": "8",
+              "class": "1",
+              "was": "p==0",
+              "became": "true",
+              "result": "refused"
+            }
+          ],
+          "descriptor.lsrk": [
+            {
+              "line": "74",
+              "class": "1",
+              "was": "h[v]==0 and h[f+2]!=0",
+              "became": "true",
+              "result": "refused"
+            }
+          ],
+          "digest.lsrk": [
+            {
+              "line": "111",
+              "class": "1",
+              "was": "==",
+              "became": "!=",
+              "result": "refused"
+            }
+          ],
+          "evolution.lsrk": [
+            {
+              "line": "52",
+              "class": "1",
+              "was": "==",
+              "became": "!=",
+              "result": "refused"
+            }
+          ],
+          "forward.lsrk": [
+            {
+              "line": "82",
+              "class": "1",
+              "was": "h[state+7]==0",
+              "became": "false",
+              "result": "refused"
+            }
+          ],
+          "layout.lsrk": [
+            {
+              "line": "149",
+              "class": "1",
+              "was": "phase==3",
+              "became": "false",
+              "result": "refused"
+            }
+          ],
+          "lib.lsrk": [
+            {
+              "line": "104",
+              "class": "1",
+              "was": "true",
+              "became": "false",
+              "result": "refused"
+            }
+          ],
+          "messages.lsrk": [
+            {
+              "line": "26",
+              "class": "1",
+              "was": "code==306",
+              "became": "true",
+              "result": "refused"
+            }
+          ],
+          "number.lsrk": [
+            {
+              "line": "127",
+              "class": "1",
+              "was": "up",
+              "became": "false",
+              "result": "refused"
+            }
+          ],
+          "ordered.lsrk": [
+            {
+              "line": "66",
+              "class": "1",
+              "was": "<",
+              "became": "<=",
+              "result": "refused"
+            }
+          ],
+          "origin.lsrk": [
+            {
+              "line": "205",
+              "class": "1",
+              "was": "==",
+              "became": "!=",
+              "result": "refused"
+            }
+          ],
+          "records.lsrk": [
+            {
+              "line": "702",
+              "class": "1",
+              "was": "true",
+              "became": "false",
+              "result": "refused"
+            }
+          ],
+          "remedy.lsrk": [
+            {
+              "line": "17",
+              "class": "1",
+              "was": "tag==22",
+              "became": "true",
+              "result": "refused"
+            }
+          ],
+          "schema.lsrk": [
+            {
+              "line": "34",
+              "class": "1",
+              "was": "<",
+              "became": "<=",
+              "result": "refused"
+            }
+          ],
+          "source.lsrk": [
+            {
+              "line": "144",
+              "class": "1",
+              "was": "!=",
+              "became": "==",
+              "result": "refused"
+            }
+          ],
+          "store.lsrk": [
+            {
+              "line": "10",
+              "class": "1",
+              "was": "code==SAPI_SUPERSEDED-1",
+              "became": "false",
+              "result": "refused"
+            }
+          ],
+          "types.lsrk": [],
+          "validate.lsrk": [
+            {
+              "line": "77",
+              "class": "1",
+              "was": "!=",
+              "became": "==",
+              "result": "refused"
+            }
+          ],
+          "wire.lsrk": [
+            {
+              "line": "67",
+              "class": "1",
+              "was": "true",
+              "became": "false",
+              "result": "refused"
+            }
+          ]
+        },
+        "seed": 1,
+        "max_per_file": 1
+      },
+      "extra_rust_vectors": 11,
+      "owner_tests": 35,
+      "owner_sha256": "4c42edf38a0019066039386c5fbed001b25eaafa2669b00b85fadc599002c1c4",
+      "mutations": 30,
+      "work_seed_sizes": {
+        "linear": [
+          64,
+          512,
+          4096
+        ],
+        "unsplit": [
+          512,
+          4096
+        ]
+      },
+      "lease_seeds": [
+        "keeps_first_error",
+        "does_not_publish_primary"
+      ],
+      "replay_notes": [
+        "Stateless identical input and answer pairs share one run.",
+        "Public origin traces replay continuously. The 4 MiB test uses the wide K module.",
+        "Pilot, native and Wasm retain both complete private histories, including all 8000 rows.",
+        "Suite test counts include shared K tests in each compiled module."
+      ]
     },
     "3": {
-      "commands": [],
-      "integrated": false
+      "commands": [
+        "source oracle/adapter/run.sh",
+        "cargo test --release --offline --locked --no-fail-fast -p exact-collection-api -p exact-collection"
+      ],
+      "integrated": [
+        "digest_id",
+        "number::convert",
+        "Descriptor::validate_owners",
+        "DescriptorError::fmt",
+        "Record::validate",
+        "shape_digest_by_field_number",
+        "validate_permanent_field_numbers",
+        "field_key",
+        "origin::collection_id"
+      ],
+      "api_passed": 69,
+      "dependent_passed": 313,
+      "ignored": 18
     }
   }
 }

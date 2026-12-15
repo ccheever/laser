@@ -9,7 +9,8 @@ for d in api collection-api memory collection; do
   cp "$p/Cargo.toml" "$d/"
 done
 ln -sfn "$RUST_TREE/store/collection-api/tests" collection-api/tests
-sed -i '/^\[dev-dependencies\]/,$d' collection/Cargo.toml
+sed '/^\[dev-dependencies\]/,$d' collection/Cargo.toml > collection/manifest
+mv collection/manifest collection/Cargo.toml
 cat > Cargo.toml <<'TOML'
 [workspace]
 members = ["api", "collection-api", "memory", "collection"]
@@ -21,4 +22,5 @@ license = "MIT"
 TOML
 cp "$RUST_TREE/Cargo.lock" .
 cargo metadata --offline --format-version 1 > ../metadata.json
+cargo test --release -p exact-collection-api --offline --locked --no-run --message-format=json > ../artifacts.jsonl
 cargo test --release -p exact-collection-api --offline --locked > ../stock.log 2>&1
