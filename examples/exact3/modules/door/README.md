@@ -22,8 +22,8 @@ all its arenas.
 
 The generated native interface passes scalars and synchronous slices.
 The private step interface takes a command and twelve u64 words. Commands
-0 through 7 inspect or intern rows, 10 through 15 operate on handles,
-20 through 38 manage streams and 40 through 49 manage views. The 50 and
+0 through 7 inspect or intern rows, 10 through 17 operate on handles,
+20 through 39 manage streams and 40 through 49 manage views. The 50 and
 60 ranges serve coordinator and lease actions. The remaining commands
 load typed inputs and apply session operations. Read [owner.lsrk](owner.lsrk)
 and [the command guide](oracle/README.md) together for the command layouts.
@@ -31,9 +31,9 @@ Clients must use valid private packets. Untrusted text goes through UTF-8
 validation. Expected refusals are returned as statuses. A trap invalidates
 the owner. Cloneable tables copy rows, symbols, binary data and temporary bytes into a fresh owner.
 
-Lease admission, queue drain and cancellation run inside K. The adapter
-loans the lease tables and coordinator rows between owners under the
-caller's exclusive Rust borrow. K rebuilds edges by lease or waiter ID.
+Lease admission, queue drain and cancellation run inside K. K orders the
+rows for transfer between owners and rebuilds edges by lease or waiter ID.
+Rust holds the two exclusive borrows and copies requested spellings.
 Replacing the public manager leaves the session and pending calls intact.
 Keys from a caller's ordered set retain that order.
 K orders effective operation keys by package and resource. It validates
@@ -57,7 +57,7 @@ The final column names the writer.
 | PROTOCOL_VIOLATION, DoorError, DoorTraceEvent | door_reason, status and door_event rows | producing operation |
 | SessionGrants, allow_capability, allow_path_prefix, allow_url_origin, check_spec | capability and scope rows, door_allow, door_grant | session |
 | PackageSessionBinding | provider and linked slice rows | session |
-| ModuleDoor, new, bind_package, binding_of, availability | door_session, door_bind, door_availability, ms_host_support_table_generate and ms_host_support_table_evaluate_declared_support | session |
+| ModuleDoor, new, bind_package, binding_of, availability | door_session, door_catalog, door_bind, door_availability, ms_host_support_table_generate and ms_host_support_table_evaluate_declared_support | session |
 | run_opted_in_activations, end_prewarm, is_activation_started | door_activation | session |
 | admit_call, ByteArgs, admit_call_with_bytes | door_start, door_admit, borrowed name and byte counts, door_admit_bytes, door_bytes | session |
 | cancel_call, retire_stale_call | door_cancel | session |
@@ -69,11 +69,11 @@ The final column names the writer.
 | pending_call_count, pending_call, holds_grant, trace | request and event queries | session |
 | register_response_predicates, deliver_reply, deliver_reply_waking, complete_call | predicate blob rows, door_resolve and ms_evaluate_response_predicate | session |
 | HandleId, SharedHandleRecord, HandleTable | u64 identity, handle and release rows | handle table |
-| allocate, retain, validate_for_consumer, release, destroy_session, active_count, released_order | door_handle | handle table |
+| allocate, retain, validate_for_consumer, release, destroy_session, active_count, released_order | door_handle, door_borrow and door_released | handle table |
 | LeaseId, WaiterId, WokenWaiter, Admission | u64 identities, wake rows, admission tags | lease manager |
 | SuspendedLeaseToken, ActiveLease, QueuedWaiter | epoch snapshot, active and waiting rows | lease manager |
 | HostCoordinatorRegistry, register, policy, can_acquire, mark_acquired, mark_released, destroy_session, active_holders | door_coordinator | host registry |
-| LeaseManager, admit, release, suspend_non_reentrant, resume_non_reentrant, cancel_without_lease, is_cancelled, is_active, queued_len, destroy_session | door_lease | lease manager |
+| LeaseManager, admit, release, suspend_non_reentrant, resume_non_reentrant, cancel_without_lease, is_cancelled, is_active, queued_len, destroy_session | door_lease, door_send and door_receive | lease manager |
 | HostClockMode, StreamRefusal | clock and completion tags | caller |
 | LatestValueStream, new, push, armed_deadline_ms, on_display_frame, on_clock, end, is_ended | door_latest | latest stream |
 | LosslessStream, new, push, drain_batch, end_clean, pending_len, terminal_error | door_stream | lossless stream |
@@ -85,14 +85,17 @@ The final column names the writer.
 ## What still crosses Rust
 
 The adapter projects public Rust types including JSON trees, errors and
-references. It retains reference targets for pending calls, bindings,
+references. It lazily materializes reference targets for pending calls, bindings,
 durable completions, handle records, snapshot maps, discarded commands,
 release order and traces. K retains the underlying typed values and makes
-the state decisions. Stream payloads use tokens. Rust keeps arbitrary T,
-calls Clone and Drop and invokes the supplied closure.
+the state decisions. K selects payload slots, clone and drop order and
+the named terminal policy in door_stream_compare. Rust keeps arbitrary T,
+calls Clone, Drop and PartialEq and invokes the supplied closure.
 The public grant builder sends indexed buckets to door_allow and
 materializes the resulting Rust collections. The schema library validates
-schemas and generates ordered support rows, including digests. The K
+schemas and generates ordered support rows, including digests.
+K consumes those rows directly. The shared DoorTrace declaration lives
+in [door_fields.lsrk](door_fields.lsrk). The K
 trace writer handles admission errors. Public session ID, generation,
 target and prewarm fields are read back on calls that consume them.
 
@@ -126,18 +129,23 @@ match the committed fixtures. To refresh evidence after a verified run,
 copy them to evidence.json, oracle/scaling.json and oracle/baseline.json here.
 The K-only build runs Lean, native ABI checks, the three replay arms
 and both Wasm builds against the committed vectors in door-k-only. To
-assemble the owner alone, concatenate the .lsrk files in [order](order)
-with a newline between files, then use the owner build command in
-[evidence.json](evidence.json). The schema dependency has its own manifest.
+assemble the owner alone, follow [run.py](oracle/run.py). Join the
+[ordered files](order) with local imports stripped and records private,
+then prepend the DoorTrace import and place its declaration file next to
+the assembled owner. The [evidence](evidence.json) gives the build command. The schema dependency has its own manifest.
 The integration script extracts declarations only and byte-compares both
 test files. Two negative controls bypass the common K command channel and
 invert the live-session gate. Both must fail tests in both packages before
 the positive integration can pass. After the ordinary comparisons,
 a separate instrumented build checks each public Rust method against
 thread-local counts of actual returns from the generated K bindings.
+Then, one method per process, the generated wrappers skip K and return
+default scalars. Each skip must change output or fail a comparison with
+Rust in vectors.rs or [ownership.rs](oracle/ownership.rs).
 The check first verifies every vendor/base file against the newest published
 snapshot. The generated differential compares
-one million paths, one million URLs and every Unicode scalar for
+one million support tables with truncations, one million paths, one
+million URLs and every Unicode scalar for
 Debug escaping, upper case and lower case. A further
 million invalid UTF-8 loans must be refused by all three text entry points.
 
@@ -148,8 +156,8 @@ door-mutations beside CARGO_TARGET_DIR. See the [sample counts](oracle/mutations
 and [survivors](mutation-survivors.tsv).
 A surviving edit can give kmutate a nonzero exit even when equivalent.
 
-The adapter has 2,541 Rust lines. The harness has 2,056 Rust lines,
-1,455 lines of Python, K and JavaScript, and 23 shell lines in the two
+The adapter has 2,544 Rust lines. The harness has 2,513 Rust lines,
+1,711 lines of Python, K and JavaScript, and 23 shell lines in the two
 launchers. These counts use wc -l. The 40 mutation specifications,
 generated bindings, extracted declarations, vectors and vendored K are
 separate. No scaffolding counts toward coverage.
@@ -164,6 +172,9 @@ arguments and every completion. K must release every temporary byte and
 return to the same active sizes after each pair. The check compares
 trace lengths and records [wall times](oracle/scaling.json) separately.
 
-This crate returns no floating-point NaN result to compare. Its
-predicates compare finite JSON numbers and its diagnostics return text.
+The ownership comparison checks bounds, JSON payloads, acceptance and
+stored numeric bits. Its samples include signed zero, both infinities,
+NaN and positive and negative subnormals. JSON cannot represent a
+nonfinite number. The test compares the actual construction and refusal
+paths, including the schema diagnostics.
 No platform transcendental routine is involved.

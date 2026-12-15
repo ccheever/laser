@@ -545,3 +545,36 @@ five gaps. The focused run rejected 91 of 91 using 1,983 vector lines and
 coordinator reset, input width and refusal details. An initial assertion
 expected a count from reset but door_clear returns zero. Checking zero
 and both tables directly now detects all 40 owner faults.
+
+## Update 6 clean archive result
+
+The three check modes passed on archive 5a115bc3b with compiler
+335a4d45 and rustc 1.100.1 on Linux x86-64. The 129 archived files
+retained their byte hashes and modification times. The independent
+K-only run used a fresh work directory with RUST_TREE unset. The
+repository check ran offline with npm update notification disabled.
+It passed 22 budget tests, issue formatting and 2,169 references.
+
+Lean approved 1,316 owner and 1,831 dependency sites, retaining checks
+at 740 and 881 respectively. The same eight decimal formatter certificates
+still give LEAN_CHECKER_MISMATCH in the separate base probe. The generated
+tests checked one million support tables and truncated loans in addition
+to the existing path, URL, invalid UTF-8 and Unicode cases. The native
+comparison included 710 numeric admission observations and six schema
+refusals for nonfinite bounds. It compared stored numeric bits where a
+JSON number was available. Unmodified tests passed 15 plus 4. All 146
+replays passed in four environments and 73 in the smaller Wasm build.
+
+The bypass probe failed on vectors for 86 methods and on ownership for
+the other five. The 40 directed mutants all failed. The edited files
+contributed 319 refusals in 320 mutations, with the equivalent extent
+guard recorded separately. The other eleven files retain their previous
+sample and compiler pin. The combined sample is 720 of 723. This sample
+counts build errors, so it does not establish semantic coverage by itself.
+
+For 1,600 sequential call pairs the measured times were 8.375 ms Rust
+and 18.944 ms K. All 2,600 pairs returned to 53 active rows, zero temporary
+bytes, 461 symbol bytes and 1,311 binary bytes. Required history keeps
+growing. The five-million-query benchmark medians were 6.246 ms Rust and
+13.378 ms K with 1,536 KiB peak RSS in both arms. These single-machine
+measurements do not cover other hosts or the native owner size limit.
