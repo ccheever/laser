@@ -34,3 +34,63 @@ byte totals u64. Optional handles start at one.
 Rust test-only Work, HomeAnswers and fixture helpers remain with the tests.
 Use the port environment with RUST_TREE pointing to the pinned reference.
 Run ./check.sh for verification or ./check.sh bench for paired samples.
+
+## Current boundary
+
+The table above describes destinations. The five source files are partial.
+The following interfaces are in the joined production build.
+
+* count.lsrk recognizes the canonical module and counts UTF-16 code units.
+  entry.lsrk walks bytecode and selects fixed entries. evaluate.lsrk
+  builds the request, maintains the serialized-key cache and checks
+  record orders. fold.lsrk maps retained indices and rewrites reads.
+  The adapter still owns the plan view, selected name set, typed values,
+  settlement calls and builder. The three entry operations consume
+  different projections. They do not yet form a complete entry owner.
+* selection.lsrk checks resource and page membership. esm.lsrk owns
+  forbidden names, module size, availability and overlapping edits.
+  assets.lsrk frames hashes and emits asset paths. arguments.lsrk,
+  runtime.lsrk and wire.lsrk encode arguments, rows, JS and hooks. Rust
+  keeps source lookup, expression lowering, the OXC graph, file reads,
+  local bundling, attachments and the module and asset maps.
+* protocol.lsrk selects the evaluator and checks its response frame.
+  types_check.lsrk selects checker outcomes and computes messages and
+  ranges. Rust keeps the toolchain, process, refusal object codec,
+  declaration provider, diagnostic metadata and source map lookups.
+
+The byte writers return a length, -1 for capacity, -2 for bad UTF-8
+or -3 for an invalid descriptor. The read decoder instead returns
+-2 minus the bad PC. A caller discards scratch on failure. Each entry
+attempt owns its K arenas. Inputs and span tables last one call. The
+caller owns the destination, cache storage and backing answer values.
+The host boundary passes scalars and slices. The adapter applies only
+to a disposable scratch copy and checks the original test files.
+
+## Checks
+
+Set LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR, K_PIN,
+EXACT3_PIN and the reference's RUSTUP_TOOLCHAIN. Use a clean target
+directory and set RUST_TREE to the pinned workspace for Rust checks.
+On Linux the offline Cargo tests use the lead's socket restriction.
+The harness uses the lead join order for facts and data. The vendor
+files are unchanged copies of base snapshot 006 and exact-plan sources.
+Private tests live under oracle and stay out of the release artifact.
+
+| Command | Work |
+| --- | --- |
+| ./check.sh k | Build and verify both targets, run three K arms and Node wasm32 using committed vectors without a Rust tree |
+| ./check.sh vectors | Add Count extraction, native differential and the four dedicated faults. Writes the scratch vectors.json |
+| ./check.sh harvest | Regenerate vectors with the reference in scratch and replay |
+| ./check.sh mutations | Sample every production K file with kmutate. Append file names to rerun individual files |
+| ./check.sh bench | Run seven optimized Count pairs and write baseline.json |
+| ./check.sh | Rebuild, reharvest and compare, replay, audit mutations, run linked tests, write evidence.json and propagate failure |
+
+The full check requires the pinned browser and TypeScript tools and
+the Rust wasm target. The captured failures are under oracle/failures.
+A failing test is never treated as an expected pass.
+
+The Rust adapter fragments under oracle/adapter total 390 lines.
+The other Rust harness files total 204 lines. The wasm runner is 14
+lines. The Python scripts stage inputs, install the adapter, construct
+test cases, invoke the tools and collect results. All are scaffolding.
+The generated Rust bindings stay in the target directory.

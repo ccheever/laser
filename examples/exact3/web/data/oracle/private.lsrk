@@ -140,6 +140,7 @@ pub fn test_web_data_orders() -> bool:
 	if detail[1]!=1: return false
 	if web_data_orders(types: types.as_slice(), fields: fields.as_slice(), names: b"lonlat", orders: keys, root: 0, edit detail: detail.as_mut_slice())!=1: return false
 	if detail[0]!=1 or detail[1]!=0: return false
+	if web_data_orders(types: types.as_slice(), fields: fields.as_slice(), names: b"latlo", orders: keys, root: 0, edit detail: detail.as_mut_slice())!=3: return false
 	if web_data_orders(types: types.as_slice(), fields: fields.as_slice(), names: b"latlon", orders: b"", root: 0, edit detail: detail.as_mut_slice())!=1: return false
 	if web_data_orders(types: types.as_slice(), fields: fields.as_slice(), names: b"latlon", orders: b"\x06\x02\x00\x00\x00\x02\x03\x00\x00\x00lat\x02\x03\x00\x00\x00lon\x03", root: 0, edit detail: detail.as_mut_slice())!=2: return false
 	return web_data_orders(types: types.as_slice(), fields: fields.as_slice(), names: b"latlon", orders: keys, root: 3, edit detail: detail.as_mut_slice())==3
@@ -302,3 +303,27 @@ pub fn test_web_data_selection() -> bool:
 	if web_data_page_calls(store:, spans: spans.as_slice().take(1), exports: 0)!=-3: return false
 	spans[9]=2
 	return web_data_page_calls(store:, spans: spans.as_slice(), exports: 2)==-3
+
+pub fn test_web_data_derive_walk() -> bool:
+	var resources: FixedArray[u32,5]=fixed_new()
+	var inputs: FixedArray[u32,2]=fixed_new()
+	var rows: FixedArray[u32,3]=fixed_new()
+	var writes: Arena[u8]=arena_new(0)
+	resources[4]=1
+	inputs[1]=5
+	rows[1]=5
+	let code=b"\x07\x00\x00\x00\x00"
+	if web_data_known(code:, resources: resources.as_slice(), inputs: inputs.as_slice(), slots: rows.as_slice().take(0), derives: rows.as_slice(), writes:, root: 0)!=1: return false
+	rows[0]=1
+	if web_data_known(code:, resources: resources.as_slice(), inputs: inputs.as_slice(), slots: rows.as_slice().take(0), derives: rows.as_slice(), writes:, root: 0)!=0: return false
+	resources[3]=1
+	return web_data_known(code:, resources: resources.as_slice(), inputs: inputs.as_slice(), slots: rows.as_slice().take(0), derives: rows.as_slice(), writes:, root: 0)==3
+
+pub fn test_web_data_empty_names() -> bool:
+	var spans: FixedArray[u32,4]=fixed_new()
+	var selected: FixedArray[u8,1]=fixed_new()
+	if web_data_admit_resources(store: b"", spans: spans.as_slice(), exports: 1, edit selected: selected.as_mut_slice())!=1: return false
+	if selected[0]!=1: return false
+	spans[3]=1
+	if web_data_admit_resources(store: b"\xff", spans: spans.as_slice(), exports: 1, edit selected: selected.as_mut_slice())!=-2: return false
+	return web_data_admit_resources(store: b"", spans: spans.as_slice(), exports: 1, edit selected: selected.as_mut_slice())==-3

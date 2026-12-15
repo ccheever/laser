@@ -13,7 +13,7 @@ def suite(work,rust,run,clean,stage,full=True):
                   NODE_OPTIONS='--require="'+str(Path('../oracle/tempdir.cjs').resolve())+'"')
     offline=[]
     if sys.platform=='linux':
-        offline=[sys.executable,'-B',str(Path('../oracle/offline.py').resolve())]
+        offline=['python3','-B',str(Path('../oracle/offline.py').resolve())]
     stage['internet_sockets_disabled']=bool(offline)
     stage['complete']=False
 
@@ -54,16 +54,39 @@ def suite(work,rust,run,clean,stage,full=True):
                 'app_data::tests::publication::app_data_browser_publications',
                 EXACT_ARRANGEMENT_OUT=str(tmp/'arms'),EXACT_APP_DATA_TRIAL=str(tmp/'control'),
                 EXACT_APP_DATA_PRODUCT=str(tmp/'typescript'))
+        execute('authored-fixtures','exact-static-web','--test','authored_data','--','--ignored',
+                'publish_browser_fixtures',EXACT_AUTHORED_DATA_ORIGIN='https://example.test',
+                EXACT_AUTHORED_DATA_OUT=str(tmp/'authored'))
         binary=Path(os.environ['CARGO_TARGET_DIR'])/'debug/exact-web-bake'
         if binary.exists():
-            execute('rust-fixtures','exact-static-web','--lib','--','--ignored',
+            execute('rust-fixtures','authored-fixtures','web-library','--lib','--','--ignored',
                     'app_data::tests::publication::rust_app_data_',
                     'app_data::tests::publication::seeded_rust_app_data_',
                     EXACT_WEB_BAKE=str(binary),EXACT_APP_DATA_PRODUCT=str(tmp/'rust'))
+    execute('web-library','exact-static-web','--lib')
+    execute('web-doc','exact-static-web','--doc')
+    # Test binaries for this package exceed 150 MiB each on Linux. Use
+    # metadata to preserve custom test paths, and unlink only executables
+    # made under the current scratch target after Cargo has run each batch.
+    batches=[]
     if full:
-        execute('exact-static-web','exact-static-web')
-    stage['complete']=full and all(stage.get(k,{}).get('exit')==0 and stage[k]['passed'] for k in
-        ('app-data','home-data','authored-data','exact-web-bake','browser-fixtures','rust-fixtures','exact-static-web'))
+        metadata=json.loads(subprocess.check_output(['cargo','metadata','--offline','--locked','--no-deps','--format-version','1'],cwd=tree))
+        package=next(p for p in metadata['packages'] if p['name']=='exact-static-web')
+        tests=sorted(t['name'] for t in package['targets'] if 'test' in t['kind'] and t['name']!='authored_data')
+        target=Path(os.environ['CARGO_TARGET_DIR']).resolve()
+        for i in range(0,len(tests),4):
+            label='web-batch-'+str(i//4)
+            batches.append(label)
+            batch=tests[i:i+4]
+            execute(label,'exact-static-web',*[a for t in batch for a in ('--test',t)])
+            stage[label]['targets']=batch
+            text=(work/(label+'.log')).read_text(errors='replace')
+            for binary in re.findall(r'(?m)^ +Running tests/[^\n]+ \(([^\n]+)\)$',text):
+                exe=Path(binary).resolve()
+                if target in exe.parents and any(exe.name.startswith(t.replace('-','_')+'-') for t in batch):
+                    exe.unlink(missing_ok=True)
+    stage['complete']=full and all(stage[k]['exit']==0 for k in batches+['web-doc']) and all(stage.get(k,{}).get('exit')==0 and stage[k]['passed'] for k in
+        ('app-data','home-data','authored-data','exact-web-bake','browser-fixtures','rust-fixtures','authored-fixtures','web-library'))
     return stage['complete']
 
 
@@ -71,7 +94,7 @@ if __name__=='__main__':
     stage={'commands':[]}
     work=Path(os.environ['CARGO_TARGET_DIR']).resolve()/'webdata'
     def clean(text):
-        return text.replace(str(work),'$TMPDIR').replace(os.environ['CARGO_TARGET_DIR'],'$CARGO_TARGET_DIR').replace(os.environ['HOME'],'$HOME')
+        return text.replace(str(Path('..').resolve()),'$WEB').replace(str(work),'$TMPDIR').replace(os.environ['CARGO_TARGET_DIR'],'$CARGO_TARGET_DIR').replace(os.environ['HOME'],'$HOME')
     def run(*args):
         stage['commands'].append(clean(shlex.join(list(map(str,args)))))
         subprocess.run(args,check=True)

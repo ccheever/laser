@@ -1,6 +1,7 @@
 import json, os, platform, re, shlex, shutil, subprocess, sys
 from pathlib import Path
 from replay import cases
+import results
 
 env=os.environ
 work=Path(env["TMPDIR"]).resolve()
@@ -11,10 +12,11 @@ report=dict(compiler_pin=env["K_PIN"],rust_pin=env['EXACT3_PIN'],host=platform.p
 stage=report['rung1']=dict(commands=[])
 src=work/'webdata.lsrk'
 def clean(s):
+    s=s.replace(str(Path("..").resolve()),"$WEB")
     for name in ['LASER','TMPDIR','CARGO_TARGET_DIR','RUST_TREE','HOME']:
         if env.get(name):
             s=s.replace(env[name],'$'+name)
-    return s.replace(str(Path('..').resolve()),'$WEB')
+    return s
 
 
 def run(*args, reject=False, **kwargs):
@@ -106,23 +108,12 @@ def replay():
 
 def harvest():
     run('python3','-B','oracle/harvest.py')
-    stage['harvest']={}
-    for name in ['entry.jsonl','esm.jsonl','args.jsonl']:
-        actual=(work/name).read_bytes()
-        if mode=='harvest':
-            Path('oracle',name).write_bytes(actual)
-        assert actual==Path('oracle',name).read_bytes(),name
-        stage['harvest'][name]=len(actual.splitlines())
+    results.vectors(work,stage,mode=='harvest')
 
 
 def audit():
     run('python3','-B','oracle/audit.py')
-    results=json.loads((work/'audit/audit.json').read_text())
-    stage['mutations']=results
-    assert sorted(results)==sorted(p.name for p in Path('.').glob('*.lsrk'))
-    for name,r in results.items():
-        if r.get('attempts')!=8 or any(row['result']!='refused' for row in r['rows']):
-            report['failures'].append('Check mutations of '+name)
+    results.audit(work,report)
 
 
 def main():
@@ -139,10 +130,12 @@ def main():
     if mode=='check':
         audit()
         import suite
-        global_stage=report['rung3']=dict(commands=[])
-        stage=global_stage
+        stage=report['rung3']=dict(commands=[])
         if not suite.suite(work,rust,run,clean,stage):
             report['failures'].append('Integrated suite failed. See rung3 for the affected commands.')
+        if stage.get('authored-data',{}).get('failed'):
+            from reference import run_reference
+            report['reference']=run_reference(work,rust)
         if report['failures']: raise SystemExit(1)
 
 

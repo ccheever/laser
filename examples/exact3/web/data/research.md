@@ -24,8 +24,8 @@ See baseline.json. Keep shipping Rust.
 
 The scratch join uses unchanged exact-plan types, reader, opcode layout,
 decoder and source classification. The view in oracle/adapter/rows.rs
-flattens immutable plan rows and active::resource_inputs spans. Facts
-has no directory at this revision. K walks derives, slots and resource
+flattens immutable plan rows and active::resource_inputs spans. The lead join includes facts/baked_arms.lsrk for guard edits.
+The adapter still obtains Plan and list limits from Rust. K walks derives, slots and resource
 inputs, distinguishing initializer dependencies from direct reads.
 It selects known resources, checks refreshes and writes, tracks the first
 failure row and remaps retained positions and bytecode reads. It builds
@@ -39,3 +39,63 @@ copy. Eleven compiled plans match on read order, PCs, opcodes, operands,
 entry status and successful selection. Initial adapter trial passed 13
 app-data and three home_data tests. The missing esbuild failure also
 occurred in the reference. See oracle/failures/reference.txt.
+
+## Browser carrier
+
+The ESM oracle appends private tests in scratch. It invokes Rust on
+forbidden names, edits, dispatcher output and hook replacement, and
+captures 92 cases. A further 27 cases use compiled types and arguments.
+The K code heap-sorts edits by position, decreasing end and original
+order. It consumes overlapping removals without swallowing a preceding
+replacement. Its argument encoder uses a bounded stack of 33 frames.
+It stages the exact source bytes, including the handling of copied lists
+for pagination. The runtime emitter is committed K. A build never reads
+Rust to generate browser code. Asset hashes use snapshot 006 SHA-256,
+including an eight-byte big-endian length before each grouped module.
+Selection takes one UTF-8 store with validated WebSpan descriptors.
+It produces an ordered bitmap, keeping duplicate source rows distinct.
+
+The full TypeScript path still needs OXC parse nodes, semantic references,
+spans, import resolution and the package-operation graph. Static lists of
+forbidden names alone cannot decide lexical scope. The unmodified alias
+test reaches the missing bundler before its browser assertions. The JS
+toolchain, directory resolver, local module bundling and plan attachment
+remain in Rust. Browser fixture exports exercise document production,
+without launching a browser.
+
+## Evaluator and diagnostics
+
+K uses the base JSON string decoder on a successful reply, preserving
+the binary suffix. It checks the framing before the process status, then
+the write result, JSON, length and hex digits. Rust launches and waits
+for the child, parses refusal objects, decodes the plan and constructs
+the final diagnostic with its provenance. Type checking uses K to order
+outcomes, render messages, normalize paths and convert byte columns to
+source positions. The first implementation counted columns from the end
+of the input for a line beyond EOF. The new test requires column four
+for the three-byte string abc even when the requested line is eight.
+The correction rescans the clamped prefix.
+
+## Evidence limits
+
+The reference helpers appended to scratch use the pinned crate's private
+methods verbatim. Only Count is also extracted verbatim for the direct
+native fuzz and timing probes. The three-arm replay checks committed
+bytes and status values. Entry vectors capture diagnostic objects and
+name sets but currently compare the status, selected rows and read tuples
+only. The adapter consumes precomputed facts and translates the selected
+row back to a Rust diagnostic. Its answer table stores Rust Values, with
+K maintaining the serialized request index. No stateful cancellation,
+process restart or full builder differential is claimed.
+
+Mutation checks use kmutate seed 1, eight sampled faults per implementation
+file. The per-file check compiles the transitive definitions needed by
+its tests, including the unchanged reference vectors. The full replay
+uses the complete facts and data join. A sample cannot establish coverage
+of every branch. The first audit exposed missing tests for slot cycles,
+invalid derive spans, exact-fit writes, empty JSON strings, grouped hashes,
+module providers and fresh page calls. Adding tests found a cutoff where
+the visited set must distinguish initializer reads from direct reads.
+The explicit upper bound follows from two modes per input, slot or derive
+span. Mutating the duplicate check now terminates with a refusal on the
+cycle test instead of growing the work queue without limit.
