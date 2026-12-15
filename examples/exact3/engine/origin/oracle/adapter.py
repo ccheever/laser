@@ -86,3 +86,5 @@ def install():
     replace('served','name.eq_ignore_ascii_case("Authorization")','k::eo_prohibited(name.as_bytes()).unwrap()')
     replace('lib','if engine.session() != session {','if !k::eo_matches(session,engine.session()).unwrap() {')
     shutil.copyfile('oracle/adapter/styled.rs',src/'styled.rs')
+    import drive
+    drive.install(body)

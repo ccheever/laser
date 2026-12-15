@@ -16,3 +16,38 @@ pub fn test_eo_slots() -> bool:
 	if first[0]!=99: return false
 	if eo_set_places(offsets: a.as_slice(), sets: flags, edit table: table.as_mut_slice(), edit first: first.as_mut_slice())!=2: return false
 	return first[0]==1 and first[1]==2 and first[2]==1
+
+@export_abi
+pub fn test_eo_drive() -> bool:
+	if eo_drive(op: 1, previous: 0, queued: true, source: false, ok: false)!=3: return false
+	for op in 2..<4:
+		if eo_drive(op:, previous: 0, queued: true, source: false, ok: true)!=1: return false
+		if eo_drive(op:, previous: 1, queued: true, source: false, ok: true)!=1: return false
+		if eo_drive(op:, previous: 1, queued: false, source: false, ok: true)!=3: return false
+		if eo_drive(op:, previous: 3, queued: false, source: true, ok: true)!=4: return false
+		if eo_drive(op:, previous: 4, queued: false, source: false, ok: false)!=6: return false
+	if eo_drive(op: 2, previous: 4, queued: true, source: false, ok: true)!=6: return false
+	if eo_drive(op: 3, previous: 4, queued: false, source: false, ok: true)!=5: return false
+	if eo_drive(op: 3, previous: 5, queued: false, source: false, ok: true)!=6: return false
+	if eo_drive(op: 4, previous: 0, queued: true, source: true, ok: true)!=2: return false
+	if eo_drive(op: 4, previous: 2, queued: false, source: true, ok: true)!=3: return false
+	if eo_drive(op: 4, previous: 2, queued: false, source: true, ok: false)!=7: return false
+	if eo_drive(op: 4, previous: 2, queued: false, source: false, ok: false)!=8: return false
+	if eo_drive(op: 4, previous: 3, queued: false, source: true, ok: true)!=6: return false
+	if eo_drive(op: 4, previous: 3, queued: false, source: false, ok: true)!=4: return false
+	if eo_drive(op: 4, previous: 6, queued: false, source: true, ok: true)!=7: return false
+	return eo_drive(op: 4, previous: 8, queued: false, source: true, ok: true)==7
+
+@export_abi
+pub fn test_eo_write_codes() -> bool:
+	var p: FixedArray[u32, 2]=fixed_new()
+	var f: FixedArray[u32, 2]=fixed_new()
+	var tiny: FixedArray[u32, 1]=fixed_new()
+	p[1]=0xfffffffe
+	if eo_write(tag: 0, places: p.as_slice(), edit fields: f.as_mut_slice())!=0: return false
+	if eo_write(tag: 1, places: p.as_slice(), edit fields: f.as_mut_slice())!=257: return false
+	if eo_write(tag: 2, places: p.as_slice(), edit fields: f.as_mut_slice())!=258: return false
+	if eo_write(tag: 4, places: p.as_slice(), edit fields: f.as_mut_slice())!=516: return false
+	if eo_write(tag: 3, places: p.as_slice(), edit fields: tiny.as_mut_slice())!=0: return false
+	if eo_write(tag: 3, places: p.as_slice(), edit fields: f.as_mut_slice())!=515: return false
+	return f[0]==1 and f[1]==0xffffffff
