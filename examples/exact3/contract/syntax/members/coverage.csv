@@ -1,10 +1,10 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/syntax/src/anatomy.rs,120,src,partial,1,shared.lsrk members/anatomy.lsrk members/payload.lsrk,Joined build verified. Differential pending
-contract/syntax/src/idioms.rs,199,src,partial,1,shared.lsrk members/idioms.lsrk members/payload.lsrk,Joined build verified. Differential pending
-contract/syntax/src/members.rs,120,src,partial,1,shared.lsrk members/members.lsrk members/payload.lsrk,Joined build verified. Differential pending
-contract/syntax/src/midi.rs,46,src,partial,1,shared.lsrk members/payload.lsrk,Joined build verified. Differential pending
-contract/syntax/src/params.rs,83,src,partial,1,shared.lsrk members/params.lsrk members/payload.lsrk,Joined build verified. Differential pending
-contract/syntax/src/sequence.rs,38,src,partial,1,shared.lsrk members/params.lsrk members/payload.lsrk,Joined build verified. Differential pending
-contract/syntax/src/tap.rs,49,src,partial,1,shared.lsrk members/payload.lsrk,Joined build verified. Differential pending
-contract/syntax/src/test_steps.rs,633,src,partial,1,shared.lsrk members/test_steps.lsrk members/payload.lsrk,Joined build verified. Differential pending
-contract/syntax/src/tool.rs,69,src,partial,1,shared.lsrk members/tool.lsrk members/payload.lsrk,Joined build verified. Differential pending
+contract/syntax/src/anatomy.rs,120,src,complete,3,shared.lsrk members/anatomy.lsrk members/payload.lsrk,Declaration writers and ordered mark extraction with slot ownership and retention mask
+contract/syntax/src/idioms.rs,199,src,complete,3,shared.lsrk members/idioms.lsrk members/payload.lsrk members/tool.lsrk,Exact method roster plus argument and repair diagnostics with scalar edit matching
+contract/syntax/src/members.rs,120,src,complete,3,shared.lsrk members/members.lsrk members/payload.lsrk,Eight-list splices and ordered declarations with callability and span handles
+contract/syntax/src/midi.rs,46,src,complete,3,shared.lsrk members/payload.lsrk,Four checked MIDI payloads with referenced byte lists and raw clock bits
+contract/syntax/src/params.rs,83,src,complete,3,shared.lsrk members/params.lsrk members/payload.lsrk,Parameter rows and first-match lookup with binary64 display and signed-zero folding
+contract/syntax/src/sequence.rs,38,src,complete,3,shared.lsrk members/params.lsrk members/payload.lsrk,Ordered sequence payload and first-match expression lookup
+contract/syntax/src/tap.rs,49,src,complete,3,shared.lsrk members/payload.lsrk,Nine checked forms including signed history bits and optional coordinate handles
+contract/syntax/src/test_steps.rs,633,src,complete,3,shared.lsrk members/test_steps.lsrk members/payload.lsrk members/tool.lsrk,All 47 step layouts and names plus failure vocabularies and quoted lines
+contract/syntax/src/tool.rs,69,src,complete,3,shared.lsrk members/tool.lsrk members/payload.lsrk,Tool payloads with consequence words and clause names
