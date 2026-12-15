@@ -12,6 +12,7 @@ from group_runner import audit, evidence, finish, laser, oracle, repo, run, rust
 def main():
     from stage_session import stage_session
     stage_session(repo.parent,work)
+    shutil.copyfile(oracle/"providers/style_tree.lsrk",work/"style_tree.lsrk")
     from stage_bake import stage_bake
     stage_bake(repo.parent,work)
     version=run(2,'rustc',['rustc','--version'],cwd=rust).strip()

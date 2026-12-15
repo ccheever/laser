@@ -449,6 +449,16 @@ relocation walk. Preserve every column until the last consumer returns.
 
 ## bake
 
+For src/bake/tree.rs and src/bake/mod.rs, replace the Rust Vec of
+operations with a K arena of `KsStyleOp` from the style owner's
+`style_tree.lsrk` module. Import `shared/builder_ops.lsrk`. Put
+`cli_ops_begin` on the builder.ops handle. Use `cli_ops_push` for
+CreateView, SetProp, SetStyle, SetChildren and AttachRoot, retaining
+the child and patch loans. `cli_ops_last` searches by view. Pass the
+prefix returned by `cli_ops_write` and the matching children to
+`ks_style_tree_apply`. Publish the resulting columns only on status
+zero. See the joined builder_ops_test.lsrk for the call order.
+
 For src/bake/mod.rs import `shared/bake_catalog.lsrk` with the bake
 wire module used below. Store a `CliCatalogSession` at the revised kind
 9 boundary. `cli_catalog_session` preserves resources and eval and takes
@@ -854,4 +864,7 @@ The `bake_memo.lsrk` join on 3214567e passed 90 cases on each target.
 The audit rejected 40 of 40 changes with no timeouts.
 
 The `bake_catalog.lsrk` join on 3214567e passed 92 cases on each target.
+The audit rejected 40 of 40 changes with no timeouts.
+
+The `builder_ops.lsrk` join on 3214567e passed 94 cases on each target.
 The audit rejected 40 of 40 changes with no timeouts.

@@ -588,3 +588,15 @@ and publishes its ID only after success. Return values are a byte
 count, -1 for capacity and -2 for invalid input. Use `cli_catalog_flags`
 on the published prefix for the placeholder, store, entropy and pending
 bits from low to high. An absent row returns 0xffffffff.
+
+## builder_ops.lsrk
+
+`CliStyleBatch` owns the first operation, count and child-pool length
+in an arena of the kernel's `KsStyleOp`. Use `cli_ops_begin` then
+`cli_ops_push` for contiguous writes. `cli_ops_last` returns the last
+matching arena position or 0xffffffff. `cli_ops_write` returns the
+number of u32s encoded by the owner's ks_style_op_set, -1 for a short
+output or -2 for invalid tags. The unchanged consumer module in
+shared/oracle/providers/style_tree.lsrk was generated at e8e8008207 by
+running `python3 -B shared/vendor.py DEST tree` under kernel/style.
+Stage it as style_tree.lsrk alongside this file.
