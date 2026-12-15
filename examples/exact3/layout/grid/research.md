@@ -49,7 +49,9 @@ hold keys across calls, append implicit suffixes and retain ordered line lists.
 It therefore implements a local arena index and byte append operations.
 No layout/api function stand-in is needed for names.
 
-[observed] The imported GdLine declaration in names/edge.lsrk and
+[observed] The K-only build joined the vendored API core, layout units and grid helpers
+without duplicate declarations. Lean approved 422 sites with 203 residual.
+The imported GdLine declaration in names/edge.lsrk and
 oracle/imports.lsrk replaces two local declarations. A signed-minimum
 round trip and unsigned maximum span test exercise the same scalar
 function through a native import. The owner still needs a single source
@@ -127,8 +129,7 @@ solver for that comparison.
 
 [observed] Each series has 15 pairs with equal checksums. The ranges
 are order statistics of paired ratios. The three process high-water
-samples per arm include runtime and executable costs. These are not
-live heap counts. The [repeat](oracle/repeat-template.json) and
+samples per arm include runtime and executable costs. Live heap counts remain unmeasured. The [repeat](oracle/repeat-template.json) and
 [block](oracle/block.json) summaries retain the samples. The control
 alone varied by over 100% on the integrated workload.
 
