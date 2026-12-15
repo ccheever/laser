@@ -67,3 +67,5 @@ The oracle records responses from the original Rust crate. Its modified test
 imports, extra collectors and adapter exist only in scratch builds. Oracle
 and adapter line counts exclude generated bindings. None counts as ported
 source. The explorer still requires a Rust Subject and visitor. See research.md.
+
+The oracle excluding adapter has 815 lines. The adapter has 474 lines.
