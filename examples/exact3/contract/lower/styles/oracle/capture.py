@@ -40,6 +40,7 @@ def prepare(work):
     sides = (rust/'shorthands.rs').read_text()
     (work/'side_split.rs').write_text(sides[sides.index('pub(crate) fn sides('):])
     shutil.copyfile(here/'sides.rs',work/'sides.rs')
+    shutil.copyfile(here/'templates.rs',work/'templates.rs')
     shutil.copyfile(here/'states.rs',work/'states.rs')
     shutil.copyfile(rust/'error.rs',work/'error.rs')
     shutil.copyfile(here.parents[1]/'tags/oracle/adapter/attrs.rs',work/'attrs.rs')

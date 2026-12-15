@@ -55,7 +55,7 @@ seeds += [
     ('type_rows','if weight: return 0','if not weight: return 0'),
     ('tokens','if part.len==0: return as_u64(cursor)', 'if part.len==1: return as_u64(cursor)'),
     ('tokens','if theme[role]==3:', 'if theme[role]==2:'),
-    ('tokens','if c==41 and depth!=0:', 'if c==42 and depth!=0:'),
+    ('tokens','let next=as_u32(scalar>>32)\n    if c==40: depth+=1\n    if c==41 and depth!=0:', 'let next=as_u32(scalar>>32)\n    if c==40: depth+=1\n    if c==42 and depth!=0:'),
     ('tokens','if depth==0 and (c==44', 'if depth!=0 and (c==44'),
     ('tokens','c==44 or base_whitespace(c)', 'c==44 and base_whitespace(c)'),
     ('tokens','or cl_tags_named(a: theme, p: role, name: part)', 'and cl_tags_named(a: theme, p: role, name: part)'),
@@ -63,7 +63,7 @@ seeds += [
 seeds += [
     ('sides','if c==41 and depth>0:', 'if c==41 and depth>1:'),
     ('sides','if depth==0 and c==47:', 'if depth!=0 and c==47:'),
-    ('sides','if depth==0 and (c==32 or c==9 or c==10 or c==12','if depth==0 and (c==32 or c==9 or c==10 or c==11'),
+    ('sides','if depth==0 and (c==32 or c==9 or c==10 or c==12 or c==13):\n', 'if depth==0 and (c==32 or c==9 or c==10 or c==11 or c==13):\n'),
     ('sides','if count==2: return index%2','if count==2: return 0'),
     ('sides','if count==3 and index==3: return 1','if count==3 and index==3: return 0'),
     ('sides','if count<=width: return 0','if count<width: return 0'),
@@ -73,4 +73,18 @@ seeds += [
     ('sides','rows[2*i+1]=number.bits','rows[2*i+1]=0'),
     ('side_arm','if count<2 and not force:', 'if count<2 or not force:'),
     ('side_arm','if count==0: ranges[0]=as_u64(text.len)','if count==0: ranges[0]=0'),
+]
+seeds += [
+    ('scheme','c<48 or c>57): return false','c<48 or c>=57): return false'),
+    ('template','if s.len==0: return false','if s.len==0: return true'),
+    ('template','c==40 or c==41 or base_whitespace(c)','c==40 or c==41 or c==32'),
+    ('template','needle: b"\\xee\\x80\\x80"','needle: b"\\xee\\x80\\x81"'),
+    ('template','if depth!=0: valid=false','if depth==0: valid=false'),
+    ('template','if kind==3: flat[end]=255','if kind==2: flat[end]=255'),
+    ('template','if dynamic and not has_text:', 'if dynamic or not has_text:'),
+    ('template','if word[i]==255: dynamic=true','if word[i]==254: dynamic=true'),
+    ('template','if c==41 and depth!=0: depth-=1\n      if depth==0', 'if c==42 and depth!=0: depth-=1\n      if depth==0'),
+    ('template','tag: 2, data: index','tag: 2, data: index+1'),
+    ('template','dst[begin]=3','dst[begin]=1'),
+    ('template','if text[i]==41:', 'if text[i]==42:'),
 ]

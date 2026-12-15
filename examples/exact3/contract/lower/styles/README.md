@@ -76,3 +76,17 @@ u32 offsets. Tag 2 carries exact f64 bits. Set force only for an arm of
 an expression whose other arm needs more than one value. No storage
 outlives its job. The adapter forwards direct strings and retains the
 input span when constructing the selected expressions.
+
+## Template words
+
+cl_styles_template_words borrows length-prefixed parts. The first byte
+is 0 for text, 1 for a string interpolation, 2 for a numeric interpolation
+and 3 for any other interpolation. A little-endian u32 counts UTF-8 bytes
+following the header, zero for the last two tags. Supply scratch as long
+as the input and result space of eight times that length. Zero keeps the
+template unsplit. CL_TAGS_BAD rejects an invalid stream or short buffer.
+On success the high word holds the count plus one and the low word is
+the used byte length. Words start with 1 for a literal or 3 for a template,
+then text (1, length, bytes) and expression (2, ordinal) chunks and a zero
+terminator. Ordinals refer to interpolations in author order. The job
+retains those expressions and the original template span.

@@ -13,6 +13,7 @@ families = {
     'words': ['atom', 'short'],
     'class': ['axes'],
     'shorthands': ['rows', 'long', 'trim'],
+    'template': ['template'],
     'sides': ['sides', 'side_arm'],
     'lengths': ['px','line_width','measure'],
     'type_tokens': ['type_rows'],

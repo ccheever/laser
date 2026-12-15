@@ -2,8 +2,10 @@ use super::*;
 use contract_syntax::TemplatePart;
 use exact_kernel_style::style::sides as box_sides;
 include!("side_split.rs");
+mod templates { include!("templates.rs"); }
 
 pub fn run() {
+    templates::run();
     let at = Span::point(55, 1);
     let items = [
         "",

@@ -110,3 +110,14 @@ Rust module. Count every word, retaining only four byte ranges. Reject
 ellipses before count errors and logical pairs before width errors.
 The remaining branch and template processing, computed lists and
 component grammars still run in Rust.
+
+## Template word projection
+
+The check includes 436 direct calls to the pinned template_words, including
+adjacent text chunks, unmatched parentheses, the reserved marker, empty
+tokens and computed-only words. The reference also verifies spans and each
+returned interpolation against the input expression. The joined build
+has 75 files with 2,713 of 4,712 sites certified. The first 12 targeted
+literal mutations all failed the replay. The independent fields audit
+refused 39 of 40 seeded faults. The surviving change excluded digit 9
+from a URL scheme. The next capture adds a9: and the same mutation.

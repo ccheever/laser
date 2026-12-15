@@ -51,6 +51,7 @@ def install_styles(lower, tag_data):
 def shorthand_bridge(text, tag_data):
     # Static Rust storage for the slices returned by rows. K chooses the
     # ordered wire IDs on each call. No lookup by input key is done here.
+    text=replace(text,'fn template_words(', '    crate::lower_style_k::template_words(parts, span)')
     literal = text.index('    let rows = longhands(name).len();',text.index('fn sides('))
     text=text[:literal]+'''    if let Expr::Str(text, span) = value {
         return crate::lower_style_k::sides_literal(name, text, *span);

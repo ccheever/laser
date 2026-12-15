@@ -122,3 +122,70 @@ pub(crate) fn sides_literal(
             .collect(),
     ))
 }
+
+pub(crate) fn template_words(
+    parts: &[contract_syntax::TemplatePart],
+    span: Span,
+) -> Option<Vec<contract_syntax::Expr>> {
+    use contract_syntax::{Expr, TemplatePart};
+    let mut data = Vec::new();
+    let mut refs = Vec::new();
+    for part in parts {
+        let (kind, text) = match part {
+            TemplatePart::Text(s) => (0, s.as_str()),
+            TemplatePart::Expr(e) => {
+                refs.push(e);
+                match e {
+                    Expr::Str(s, _) => (1, s.as_str()),
+                    Expr::Number(..) => (2, ""),
+                    _ => (3, ""),
+                }
+            }
+        };
+        data.push(kind);
+        data.extend(u32::try_from(text.len()).unwrap().to_le_bytes());
+        data.extend(text.as_bytes());
+    }
+    let mut flat = vec![0; data.len()];
+    let mut dst = vec![0; data.len() * 8];
+    let code = cl_ffi::cl_styles_template_words(&data, &mut flat, &mut dst).unwrap();
+    record("template_words");
+    assert_ne!(code, u64::MAX);
+    if code == 0 {
+        return None;
+    }
+    let mut input = &dst[..code as u32 as usize];
+    let mut words = Vec::new();
+    while let Some((&kind, rest)) = input.split_first() {
+        input = rest;
+        let mut pieces = Vec::new();
+        while input[0] != 0 {
+            let tag = input[0];
+            let value = u32::from_le_bytes(input[1..5].try_into().unwrap()) as usize;
+            input = &input[5..];
+            pieces.push(match tag {
+                1 => {
+                    let (text, rest) = input.split_at(value);
+                    input = rest;
+                    TemplatePart::Text(std::str::from_utf8(text).unwrap().into())
+                }
+                2 => TemplatePart::Expr(refs[value].clone()),
+                _ => unreachable!(),
+            });
+        }
+        input = &input[1..];
+        words.push(match kind {
+            1 => {
+                let TemplatePart::Text(s) = pieces.pop().unwrap() else {
+                    unreachable!()
+                };
+                assert!(pieces.is_empty());
+                Expr::Str(s, span)
+            }
+            3 => Expr::Template(pieces, span),
+            _ => unreachable!(),
+        });
+    }
+    assert_eq!(words.len() + 1, (code >> 32) as usize);
+    Some(words)
+}
