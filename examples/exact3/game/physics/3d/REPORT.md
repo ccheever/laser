@@ -246,3 +246,10 @@ The ignored the_pinned_swept_trace_shows_every_event at sweep.rs:296
 got 16307371035968687395 and expected 9729907823132185094 in each.
 The harness retains this failure. The sweep-family tests keep rung 0
 until the remaining generated families run through K.
+
+The full 1,228 search cases matched the native projection with 11
+bypasses detected, including 366 changed grants and 330 changed
+reserves. The Cargo rerun passed all 57 unit tests with SWEEP_CASES
+set, then separately exercised the six full generated families. Both
+sweep runs reproduced the same one trace failure. The ten-group
+join approved 3,725 sites with 1,426 residual checks per target.
