@@ -11,6 +11,10 @@ import subprocess
 import sys
 import tempfile
 
+sys.dont_write_bytecode=True
+from trace import join, suite
+from mutations import EDITS
+
 ROOT = Path.cwd()
 RUST = Path(os.environ["RUST_TREE"]).resolve()
 TARGET = Path(os.environ["CARGO_TARGET_DIR"]).resolve()
@@ -70,8 +74,6 @@ def harness():
     run(2,'rustc','--edition=2024','-Adead_code','--extern',f'exact_core_plan={crate}',
         *sorted({f'-Ldependency={p.parent}' for p in paths}),ROOT/'oracle/index.rs','-o',WORK/'pinned',cwd=RUST)
     data = run(2,'./pinned')
-    if sys.argv[1:] == ['harvest']:
-        (ROOT/'oracle/vectors.tsv').write_text(data)
     if data != (ROOT/'oracle/vectors.tsv').read_text():
         raise ValueError('pinned Rust answers or inputs changed')
     return data
@@ -81,6 +83,7 @@ def replay(data):
     lines = []
     for row in data.splitlines():
         kind,*a = row.split()
+        if kind == 'trace': continue
         if kind == 'valid':
             n,h,p = a
             lines.append(f'cp_index_height_status(f64_from_bits({n}))=={h} and cp_index_port_status(f64_from_bits({n}))=={p}')
@@ -128,14 +131,38 @@ def mutations(base,suite,edits):
         run(2,LASER,'test',file,refusal=True,counts=dict(seed=name))
 
 
+def index(data):
+    base=join()
+    tests,n=suite(data)
+    tests+=Path('oracle/private.lsrk').read_text()
+    (WORK/'idx.lsrk').write_text(base+Path('index/owner.lsrk').read_text())
+    (WORK/'trace.lsrk').write_text(base+tests)
+    verified=run(1,LASER,'verify','trace.lsrk','--lean')
+    if 'LEAN CHECKED' not in verified:
+        raise ValueError('Lean verification failed')
+    run(1,LASER,'build','idx.lsrk','--release','--lean','--owner','CpSizeIndex','--emit-abi','abi','--static-lib','abi/libcpindex.a')
+    run(2,LASER,'test','trace.lsrk',counts=dict(operations=n))
+    mutations(base,tests,EDITS)
+
+
 def main():
     data=harness()
     units(data)
+    index(data)
     if errors:
         raise RuntimeError(errors)
+    if len(sys.argv)==1:
+        from integrate import integrated
+        integrated(WORK,RUST,TARGET,evidence["rungs"]["3"])
 
 
 if __name__ == '__main__':
+    if sys.argv[1:] == ['bench']:
+        from bench import bench
+        bench(WORK,RUST,LASER)
+        sys.exit()
+    if sys.argv[1:] not in ([], ["differential"]):
+        sys.exit("usage: ./check.sh [differential|bench]")
     try:
         main()
     except Exception as failure:

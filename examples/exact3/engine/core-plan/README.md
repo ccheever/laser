@@ -25,6 +25,49 @@ compiler and verifier, and CARGO_TARGET_DIR and LASER_CACHE_DIR to scratch.
 Run `./check.sh` for evidence or `./check.sh bench` for paired samples.
 Oracle scaffolding and adapter are excluded from coverage.
 
+The default check first verifies fresh Rust answers byte for byte,
+replays them with K and tests source mutations. It then runs stock and
+adapted tests in separate trees. The default returns nonzero on any
+failure, including the stock census discrepancy documented in research.
+Use `./check.sh differential` for rungs 1 and 2 only. The last run writes
+evidence.json. Failures retain logs under the printed build directory.
+
+## Running index interface
+
+`index/owner.lsrk` exports CpSizeIndex. One host session slot creates,
+owns and releases all nodes, key bytes, generations, journal preimages and
+segment storage. Send operation 0 once before use. The joined implementation
+has the same entry point, cp_index_message, for K callers with private
+storage. See oracle/trace.py for source order. The names in the public
+inventory are the logical operations. Use the entries below to invoke them.
+The owner dispatches `send(op, key, ends, edit msg)`. The first nine u64
+words of msg transport arguments and results, with raw f64 bits, 0xffffffff
+for missing indices and ranges packed as start << 32 | end. The tenth
+word counts logical work. Status 0 means success, 1–7 follow IndexError
+in declaration order, 8 means malformed input. Keys are UTF-8. Replacement
+takes concatenated keys and exclusive byte ends. Other operations borrow
+their inputs synchronously. An arm retains the first checkpoint until
+disarm or rollback. The caller rolls back an armed turn on refusal.
+
+| Operation | Rust meaning |
+|---|---|
+| 0–3 | new, arm, disarm, rollback |
+| 4–8 | replace_keys, push_back, push_front, pop_back, pop_front |
+| 10–12 | len, position, row with height, token, key bounds and is_measured_at |
+| read_key | copy key bytes for a row into an exact-sized destination |
+| 13–17 | prefix, totals with padding and gap, range_measured, row_at, max_offset |
+| 18–19 | noise_at with denoised, padded_extent_definitely_fits |
+| 20–22 | set_measured_height_at, invalidate_all, invalidate_row |
+| 23–26 | set_leading, set_trailing, spread_estimates, resize |
+| 30–32 | capture_anchor, retarget_anchor, restore_anchor |
+| 33–35 | window_led, indexed segment of last window, raw tree projection |
+
+The Rust adapter retains a presentation cache for borrowed key strings,
+converts statuses, invokes caller-supplied resolvers and aggregates
+test-only counters per thread. Fingerprints format K projections in Rust.
+It exposes the subset used by this workspace's tests. The stock crate
+continues to supply the remaining plan and session behavior.
+
 ## Public interface by defining file
 
 ### `src/admission_support.rs`
