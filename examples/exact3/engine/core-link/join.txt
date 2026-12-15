@@ -48,3 +48,10 @@ queries.lsrk
 collection.lsrk
 manifest.lsrk
 targets.lsrk
+vendor/kernel/schema/types.lsrk
+vendor/kernel/schema/common.lsrk
+vendor/kernel/schema/rom.lsrk
+vendor/kernel/schema/build/rows.lsrk
+vendor/kernel/schema/scroll_edge.lsrk
+vendor/engine/core-plan/native/presentation.lsrk
+surface.lsrk

@@ -132,3 +132,113 @@ pub fn cases() {
         case(&p);
     }
 }
+fn surface(p: &Plan) {
+    let q = columns::Tables::new(p);
+    let mask = link::plan_uses_material(p) as u32 + 2 * link::plan_uses_scroll_edge(p) as u32;
+    let angles = p
+        .bindings
+        .iter()
+        .filter_map(|b| exact_core_plan::presentation::planar_rotation(p, &b))
+        .map(f32::to_bits)
+        .collect::<Vec<_>>();
+    println!(
+        "{}",
+        serde_json::json!([
+            "surface",
+            q.p,
+            q.text,
+            &p.code[..],
+            mask,
+            link::plan_uses_standalone_translate(p),
+            angles,
+            link::plan_uses_android_transforms(p)
+        ])
+    );
+}
+pub fn surfaces() {
+    let mut p = contract::compile("component App:\n  view:\n    text \"Hello\"\n").unwrap();
+    let initial = p.code.len();
+    for (kind, id, words) in [
+        (
+            BindingKind::Prop,
+            54,
+            &["glass", "ultra-thin", "other", "dark", "selection", ""] as &[_],
+        ),
+        (
+            BindingKind::Prop,
+            217,
+            &["filled", "glass", "prominent-glass", "plain", "n/a"],
+        ),
+        (BindingKind::Prop, 303, &["true"]),
+        (BindingKind::Prop, 216, &["1"]),
+        (
+            BindingKind::Style,
+            234,
+            &["none", " iNiTial ", "\u{2003}unSET", "", "red"],
+        ),
+        (
+            BindingKind::Style,
+            168,
+            &[
+                "automatic",
+                "none",
+                "soft",
+                "hard",
+                "left hard, right soft",
+                "left soft, start automatic",
+                "top soft, top hard",
+            ],
+        ),
+        (
+            BindingKind::Style,
+            255,
+            &[
+                "none",
+                "bottom",
+                "top bottom",
+                "bottom bottom",
+                "no",
+                "left\tend",
+            ],
+        ),
+        (
+            BindingKind::Style,
+            62,
+            &["1deg", "0deg", "360deg", "-0.5turn", "none", "5"],
+        ),
+        (BindingKind::Style, 157, &["y 90deg", "z 45deg", "none"]),
+    ] {
+        for &word in words {
+            let sid = StrId(size(p.strings.len()));
+            p.strings.push(word);
+            let mut a = Asm::new();
+            a.str(sid);
+            p.code.to_mut().truncate(initial);
+            let expr = append(&mut p, &a.finish());
+            p.bindings.to_mut()[0] = BindingsRow {
+                kind,
+                id,
+                expr,
+                written: true,
+            };
+            surface(&p);
+        }
+        for bytes in [
+            &[3u8, 40][..],
+            &[1, 1, 40],
+            &[1, 0, 40],
+            &[0, 0, 0, 0, 0, 0, 0, 0, 0, 40],
+            &[0, 0, 0, 0, 0, 0, 0, 240, 127, 40],
+        ] {
+            p.code.to_mut().truncate(initial);
+            let expr = append(&mut p, bytes);
+            p.bindings.to_mut()[0] = BindingsRow {
+                kind,
+                id,
+                expr,
+                written: true,
+            };
+            surface(&p);
+        }
+    }
+}

@@ -31,6 +31,11 @@ def prepare(root,rust,work):
     with (src/'bridge.rs').open('a') as f:
         f.write('mod columns { extern crate alloc;\n'+(root/'vendor/engine/core-plan/bytecode/oracle/adapter/tables.rs').read_text()+'}\n')
     pred=(base/'predicates.rs').read_text()
+    pred=body(pred,'plan_uses_material','crate::bridge::surface(p)&1!=0')
+    pred=body(pred,'plan_uses_scroll_edge','crate::bridge::surface(p)&2!=0')
+    pred=body(pred,'plan_uses_android_transforms',"""
+    let angles=plan.bindings.iter().filter_map(|b|exact_core_plan::presentation::planar_rotation(plan,&b)).map(f32::to_bits).collect::<Vec<_>>();
+    crate::bridge::ffi::cl_android_transforms(plan_uses_standalone_translate(plan),&angles).unwrap()""")
     pred=body(pred,'plan_uses_dialogs','crate::bridge::command(p,256)')
     pred=body(pred,'plan_uses_hrefs','crate::bridge::command(p,512)')
     for suffix,fields in [('images','kinds'),('vectors','kinds'),('native_views','kinds'),

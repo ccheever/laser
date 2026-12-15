@@ -124,6 +124,8 @@ def main():
     for name in (root/'join.txt').read_text().splitlines():
         path=root/name
         contents=provider(path) if name.startswith('vendor/engine/core-eval/') or '/native/' in name or name.endswith('/motion.lsrk') else path.read_text()
+        if name.startswith('vendor/kernel/schema/'):
+            contents=re.sub(r'(?m)^@export_abi\nfn test_sc_[^\n]+\n(?:\t[^\n]*\n|\n)*','',contents)
         if name.endswith('/bytecode/vendor/selected.lsrk'):
             contents=contents[contents.index('const PLAN_NONE:'):] # base_compare is already in snapshot 006
         src+='\n'.join(line for line in contents.splitlines() if not line.startswith('from '))+'\n'

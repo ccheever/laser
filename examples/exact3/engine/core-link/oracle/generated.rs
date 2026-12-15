@@ -276,6 +276,51 @@ fn returns(mut r: Random) {
     }
     println!("returns={n} positive={positive}");
 }
+fn edges(mut r: Random) {
+    use exact_kernel_style::generated::{SafeAreaEdges, ScrollEdgeEffect};
+    let mut n = 0;
+    let mut active = 0;
+    for i in 0..N {
+        let mut text = String::new();
+        for j in 0..=r.num(3) {
+            if j > 0 {
+                text.push_str(r.word(&[",", ", ", ",\n", " ", ",\t"]));
+            }
+            for _ in 0..r.num(4) {
+                text.push_str(r.word(&[
+                    "left", "right", "top", "bottom", "start", "end", "none", "unknown", "",
+                ]));
+                text.push_str(r.word(&[" ", "\t", "\r\n", " \n ", "\u{2003}"]));
+            }
+            text.push_str(r.word(&[
+                "soft",
+                "hard",
+                "automatic",
+                "none",
+                "",
+                "start",
+                "bottom",
+                "x",
+            ]));
+        }
+        if i % 32 == 0 {
+            text.push(char::from((i / 32) as u8))
+        }
+        for (id, result) in [
+            (
+                168,
+                ScrollEdgeEffect::parse_style(&text).is_some_and(|n| n != 0),
+            ),
+            (255, SafeAreaEdges::bits(&text).is_some_and(|n| n != 0)),
+        ] {
+            let got = ffi::cl_surface_word(id, text.as_bytes()).unwrap();
+            assert_eq!(got, result, "{id} {text:?}");
+            active += usize::from(got);
+        }
+        n += 1;
+    }
+    println!("edge_styles={n} edge_sets={n} active={active}");
+}
 fn main() {
     let only = std::env::args().nth(1);
     for (name, f) in [
@@ -284,6 +329,7 @@ fn main() {
         ("tracks", tracks),
         ("commands", commands),
         ("returns", returns),
+        ("edges", edges),
     ] {
         if only.as_ref().is_none_or(|s| s == name) {
             f(Random(0x34d01bdacba52));

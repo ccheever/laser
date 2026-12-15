@@ -1,9 +1,18 @@
 pub(crate) fn queries(p: &Plan) -> u32 {
+    scan(p, ffi::cl_queries)
+}
+pub(crate) fn surface(p: &Plan) -> u32 {
+    scan(p, ffi::cl_surface)
+}
+fn scan(
+    p: &Plan,
+    op: fn(&[u32], &[u8], &[u8], &mut [u32], &mut [u64]) -> Result<u32, ffi::LaserError>,
+) -> u32 {
     let q = columns::Tables::new(p);
     let mut work = vec![0; q.p.len()];
     let mut output = vec![0; 2 * (q.p.len() + p.code.len()) + 8];
     loop {
-        match ffi::cl_queries(&q.p, &q.text, &p.code, &mut work, &mut output).unwrap() {
+        match op(&q.p, &q.text, &p.code, &mut work, &mut output).unwrap() {
             u32::MAX => panic!("bad plan projection"),
             n if n == u32::MAX - 1 => output.resize(output.len().checked_mul(2).unwrap(), 0),
             n => return n,

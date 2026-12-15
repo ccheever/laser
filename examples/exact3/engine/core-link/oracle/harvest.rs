@@ -42,6 +42,7 @@ fn main() {
     manifest::cases();
     targets::cases();
     queries::cases();
+    queries::surfaces();
     bodies::cases();
     nodes::cases(root);
     cli::cases();
