@@ -143,8 +143,8 @@ length inputs. Its machine-code timing has not been audited.
 Exact3 dependencies are caller-supplied backend implementations and
 the application-name predicate. The latter comes from secrets/lib.lsrk
 and the text helper in secrets/vendor/grants. The IPv6 helper under
-vendor/secrets/local.lsrk is grants/local.lsrk. Base files match
-snapshot 005. The other grants files provide host parsing, Unicode
+vendor/secrets/local.lsrk is grants/local.lsrk. Base files now match
+snapshot 006. The other grants files provide host parsing, Unicode
 mapping, Punycode and digits. No vendor file was edited. No replacement
 backend or temporary Exact3 implementation is shipped. The memory
 journal is an oracle double only.
@@ -169,7 +169,7 @@ A later edit can move the same expression.
 
 ## Timing and memory
 
-The final [paired sample](oracle/final-bench.csv) repeats the original
+The second [paired sample](oracle/final-bench.csv) repeats the original
 workload. Across eight rounds, Rust's median elapsed time per identity
 was 159 ns and K's was 289 ns. The median of the eight paired K/Rust
 ratios was 1.81. Both processes in the two benchmark runs reported
@@ -177,3 +177,19 @@ ratios was 1.81. Both processes in the two benchmark runs reported
 and verification work ran concurrently. These observations do not
 isolate the cost of the generated ABI, the extra UTF-8 check, or the
 hash loop. No end-to-end speed or memory improvement is established.
+
+## Shared snapshot refresh
+
+After merging port/exact3 at aa1a78cb3, all nine base dependencies
+were copied from snapshot 006 together. This keeps the JSON cursor and
+strict Unicode escape rules paired with their radix reader. The grants
+origin and Unicode files were refreshed as well. The new Unicode helper
+can stream long labels that map entirely to ASCII. All 17 vendor files
+matched their upstream sources byte for byte. The existing ASCII form
+codec keeps its application/x-www-form-urlencoded space and plus rules.
+
+The [006 benchmark](oracle/benchmark-006.csv) used the same workload.
+The median was 158 ns per Rust identity and 289 ns per K identity. The
+median paired ratio was 1.84 and combined peak RSS was 5,600 KiB. K
+was slower in each pair. The shared host and verification work still
+limit the interpretation of this measurement.

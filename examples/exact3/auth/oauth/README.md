@@ -81,7 +81,7 @@ runs offline and locked. The check needs clang, Node and Python 3.
 `./check.sh build` verifies and builds only K. `./check.sh replay` checks
 committed vectors without the Rust source. [order](order) gives the join
 order. The build imports selected complete declarations from the grants
-snapshot. Vendored sources remain unchanged. The bench alternates eight
+snapshot. Vendor files are unchanged copies from base snapshot 006, secrets and grants. The bench alternates eight
 pairs of 20,000 account_key calls and compares every result with Rust.
 Peak RSS includes both implementations. See [research.md](research.md)
 for the baseline and limitations.
