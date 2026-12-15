@@ -47,8 +47,14 @@ and skipped input. Eight CLI cases exercise the run alias, canonical words,
 write and usage errors. The combined overlay passed 68 scenario and 19
 playtest checks including input_click_owner_and_drive_parity. Generated
 bindings live in a separate rlib so forbid(unsafe_code) remains intact.
-The K continuation issues requests to a Rust Sim. The schema, load callback,
-actual ticks, decoding, raw storage and Rust error text remain outside K.
+The K continuation issues requests to a Rust Sim. The load callback, actual ticks, raw allocations and individual core
+event codec are external effects. K selects histories, reads counts and
+pin words, requests each typed event, verifies the returned offset and
+rejects a trailing suffix. The 58 decoder refusals include all proper
+prefixes of a 54-byte drive, three corrupt counts and a trailing byte.
+Twelve real CLI invocations compare files, stdout, stderr and exit code
+to a stock executable. They include a missing file, failed write, short
+drive and bad argument lists.
 
 ## Visibility and feedback
 
@@ -60,23 +66,24 @@ projects into enum fields. No Rust classification, geometry, equality
 or sorting remains in that operation. The 98 percent boundary first failed
 both native arms (7/9 batches passed, pilot=Ok(1) arm1=0 arm2=0 for both why
 batches). Explicit f32 thresholds fixed promotion in C. See lane BLOCKERS.md.
-The 64 classifications pass in all arms, including Wasm and integration.
+The 80 classifications pass in all arms, including Wasm and integration.
 The fixed join remains necessary for ScRect fields of type f32 and Wasm.
 
 Feedback uses an append-only row log with an explicit count. A scan
 per event builds a four-bit set, and ordered filtering preserves duplicates
 in policy requirements. Seven cases cover both Rust unit fixtures and
 saturation. This trades the original lookup for quadratic work on long
-histories. Rust still interns generic keys, owns strings, supplies growth
-and materializes results. Neither component was timed in isolation.
+histories. K selects the first equal cause slot or publishes a new one, and
+scans a frame of policy keys and ordered channel vectors. Exact empty
+requirements suppress the wildcard. The caller supplies comparisons of
+opaque Cause values, physical storage and typed materialization. Neither component was timed in isolation.
 
 ## Schedule minimization and sweeps
 
 The K shrinker owns stable ordering (base 003 order), deletion granularity,
 budget checks, candidate admission, earliest failure and hash retention.
-It explicitly requests a fresh fork, input or step plus predicate. The
-caller discards the continuation on a host failure and releases the child
-before asking for another. Nine schedules compare every predicate tick,
+It explicitly requests a fresh fork, input or step plus predicate. K requests child release before a new fork,
+publication or an input refusal. It requests a hash only on a hit. Nine schedules compare every predicate tick,
 hit count, returned hash, credit and surviving input order to Rust. Zero
 credit still permits the first evaluation. Hitting the limit between
 whole passes is distinct from exhaustion inside a pass. This is one game,
@@ -84,8 +91,9 @@ not an independent test of checkpoint isolation or allocation refusal.
 
 The original jump fixtures yield 29 traces and four sorted sequences.
 An original candidate index is the secondary order even when results
-arrive worker first. The adapter still collects the samples and drives
-the scoped Rust threads and game callbacks. No integrated timing claim.
+arrive worker first. K schedules candidate indices, edits,
+page-counter baselines and release on each strided worker. The adapter
+provides scoped threads, snapshots, raw samples and callbacks. No integrated timing claim.
 The current K snapshot does not supply those calls.
 
 ## Scenario execution
@@ -101,12 +109,13 @@ sequence and require a second drain to be empty before publication.
 The replay controller checks single consumption, divergence and the
 unequal journal tail tick. The host still performs save/load, operates
 the engines, returns equality for typed outbound values, retains saves
-and constructs error details.
+and supplies external error descriptions. K composes the scenario
+diagnostics, including replay and rollback divergence.
 
 The Rust oracle exercises 48 step plans including u64 wrap. It also
 compares bad schedules, wait deadlines, counted versus uncounted
 budgets, absent and invalid views, safe areas, rounded pixel sizes and
-the union of multiple placements. The 24 geometry cases use the actual
+the union of multiple placements. The 40 geometry cases use the actual
 Marks, TwoMarks and RoundedMarks producers from acceptance.rs. Their
 rectangles are fixture inputs, independent of the observed verdict.
 The point scale and inset conversions deliberately round intermediate
@@ -126,10 +135,11 @@ The standalone suite uses the actual wasm32 target. Cross-link tests
 also compile the generated C with freestanding clang and llvm-ar because
 the Wasm builder cannot emit a linkable object. Two runs share the same
 unmodified JS check body under Node. The first uses the unchanged Rust
-example, the second replaces its counter increment and encoded fixture
-with K. Each run checks 1,000 pairs, a refused 0xffffffff-byte allocation,
+example. The second uses K for initialization, counter increments,
+fixture encoding, length and every byte lookup. Each run checks 1,000 pairs, a refused 0xffffffff-byte allocation,
 and recovery. Both measured 1,245,184 bytes after the first and last pair.
-The input buffer and release macro are still Rust. sc_example now calls the same sc_encode as the library.
+K controls reservation results, history, input admission, retries and
+retirement. The Rust macro exposes addresses and drops the backing box. sc_example now calls the same sc_encode as the library.
 The local fixed-layout three-word writer was removed. The generic
 core Data codec for an individual event still runs in Rust. The counter oracle reads
 both the original exported bytes and the actual Count resource before
@@ -141,7 +151,9 @@ The observer and adapter each get a separate private workspace. Neither
 edits the reference. The adapter byte-compares every Rust integration test
 and example with the original and checks the embedded test modules before
 building. A separate wrapper around the unedited generated bindings records
-the first K return in each test thread. All 59 integration cases and eight
+the first K return in each test thread and every distinct binding per
+suite. The native scenario suite reached 80 distinct bindings and playtest
+reached four. CLI and Wasm calls have separate evidence. All 59 integration cases and eight
 unit cases reached K. The other scenario check is the compile-fail example.
 Two of 19 passing playtest cases called K directly, the abandoned-input-log
 case and input_click_owner_and_drive_parity. A hit can be a constructor,
@@ -179,8 +191,10 @@ u64::MAX-duration step. Five f32 pairs include a subnormal, signed zero,
 NaN and infinity. The stock Rust constructor is the oracle for the 12
 journal cases. K compares the complete name and both entity words. The
 caller hands K the rows of the right kind, uses its count and retains
-the diagnostic listing. Remaining presentation in Rust includes entity
-and target text, contextual errors and platform-specific information.
+the backing objects. K produces the listing, target and contextual
+text, and target triples from platform facts. Entity Display, external
+difference descriptions and Debug of typed delivery lists come from
+the corresponding host objects.
 
 Mutation checks compile each selected group with its transitive K
 definitions, first unedited and then with exactly one text substitution.
@@ -214,21 +228,66 @@ or host allocation failures.
   are required to remain unchanged. No authored file has that warning.
 
 
-## Final check
+## Steering pass
 
-The default check recorded 593 vectors, 39 differential batches and six
-private cases per target, 32 mutation controls and 73 rejected mutants.
-Lean approved 767 of 1,196 sites on each target, leaving 429 runtime
-checks. The count includes the exact vendor join. The stock scenario
-run and the partial integration each passed 68 checks. The harvesting
-workspace passed 74 tests including extra fixtures and excludes doctests.
-The test rows in coverage.csv list modules witnessed at first K return.
-The 25 Rust line counts follow the supplied inventory, which counts the
-empty field after each file's final newline. The private audit initially
-used splitlines and found one fewer line per file. Splitting at newlines
-reproduces all 25 supplied counts and their total of 6,415.
+The local integration branch was current at a4758abd. Compiler Update 2
+arrived during the pass. The final run uses 378c10b8 and Rust 1.100.1.
+SILENT-FINDINGS at 68e7867c lists zero real, zero test-void, zero unchecked
+and two false alarms for this crate. The old dynamic comparison in the
+unused vendor/data/about.lsrk is outside the modules list. The compiler
+now checks unknown calls and supports nonliteral needles, signed i64 slice
+loans and the system ar. The local audit retains its narrower source
+conventions for this join. The fixed-width record import restriction and
+the native f32 literal issue still apply.
 
-The final history-600k run on base 003 measured 7.04–8.04 ms in K and
-0.53–0.68 ms in Rust, with combined peak RSS of 2,129,920 bytes. See
-oracle/bench.txt. The first samples are also preserved in git. These
-measurements do not separate machine contention from code changes.
+The source audit checks
+the joined declarations, resolves call names against declarations and the
+reviewed builtin set, rejects eq_at and signed 64-bit slice loans and
+bounds the aggregate fixed arrays in each frame. The Wasm link specifies
+a 1 MiB stack. The source and full test join have separate audit records.
+Explicit typed locals now precede the depth, opacity and inset operations.
+The adjacent float cases exercise promotion differences on native code.
+
+ScLine carries a tag and a payload index. K publishes rows in authored
+order and validates the payload store at each read. A ScTarget borrows
+a byte window by offset and length. The K start machine opens games,
+saves, capsules and saved content through explicit requests. The view
+machine installs safe insets before anchors. Scenarios use the actual
+game registration and real typed engine resources in the private overlay.
+No vector answer is an implementation input to those tests.
+
+K now selects preflight error codes, the ordering of post-tick confirmation,
+reference comparison, recorder observation and sample publication. The
+transfer protocol checks view identities before transfer and retains the
+first reference across later loads. A failure during speculative work
+requests restoration before publishing a failure. The adapter retains
+the game instance, renderer, view loans and delivery cursors. The public
+report and start collections and caller-defined condition payloads remain
+Rust-owned. See the file-level totals and outstanding operations in REPORT.md.
+
+The first buffer implementation lost the allocation error when a new
+scratch buffer was passed to run. The unchanged JS check failed with
+`a length the instance cannot hold is refused with its reason` and a
+NUL-filled result. A new response code retains the earlier reason. A
+readback test gave `error: wasm32 Lean certify gate failed (1767/2837 sites Lean-certified)`.
+Moving the pin comparison into a helper and iterating by event bytes
+removed the three cutpoint failures without dropping any comparisons.
+The first transfer overlay emitted an extra closing delimiter, fixed in
+the generator. An exclusive write after a shared test view gave LSR1003.
+A helper now consumes the view and returns before the next write.
+
+## Verification
+
+The 25 inventory lengths count the final field after each trailing
+newline. They sum to 6,415. K replay uses 687 stock vectors in 44 batches
+and 29 private cases. The two Lean targets each approve 1,094 sites and
+retain 508 runtime checks. The 68 scenario checks include eight unit tests,
+59 integration cases and one compile-fail doctest. Both private workspaces
+retain the original embedded tests. Only the harvesting copy adds
+observations. The integrated copy compares test files with the reference.
+
+Ten alternating history-600k pairs have equal checksums. The final raw
+range is 8.71–10.52 ms for K and 0.60–0.90 ms for Rust. The process
+used 2,146,304 bytes peak RSS. The K timings include validation and
+the ABI. This host was shared with other builds. No integrated speedup
+is claimed. See oracle/bench.txt and evidence.json.
