@@ -692,8 +692,22 @@ pub(crate) mod mode {
     ) -> Result<(Declaration, bool), String> {
         let mut it = tuples.iter();
         let t = *it.next().expect("a style has a tuple");
-        let (first, reads) = read(p, b, v, t)?;
         let id = StyleId::from_bit(b.id.into()).expect("validated style");
+        let failure = |prior, name: &str, error: String| {
+            text(|dst| {
+                k::web_modes_leaf_error(
+                    prior,
+                    id.name().as_bytes(),
+                    name.as_bytes(),
+                    error.as_bytes(),
+                    dst,
+                )
+            })
+        };
+        let insets = |previous: bool| {
+            k::web_modes_leaf_insets(previous as u32, p.facts.local_insets.get() as u32).unwrap()
+        };
+        let (first, reads) = read(p, b, v, t).map_err(|e| failure(0, "", e))?;
         let mut arms = Vec::new();
         let shape = |s: &StyleProps| {
             let flags = styles::root_value(s) as u32
@@ -721,25 +735,25 @@ pub(crate) mod mode {
             blob(&mut arms, &styles::declaration(s, id, p)?);
             Ok(())
         };
-        push(t, &first, initial, shadows)?;
-        c.local_insets |= p.facts.local_insets.get();
         let name = reads.first().map_or("", |s| s.as_ref());
+        push(t, &first, initial, shadows).map_err(|e| failure(0, name, e))?;
+        c.local_insets = insets(c.local_insets);
         let refusal = || message(id.name(), name, "", true);
         let mut seen = 1;
         let mut request = step(seen, initial, shadows);
         while request == 2 {
             let t = *it.next().expect("requested tuple");
-            let (other, _) = read(p, b, v, t).map_err(|_| refusal())?;
+            let (other, _) = read(p, b, v, t).map_err(|e| failure(seen, name, e))?;
             let (flags, count) = shape(&other);
             seen += 1;
             request = step(seen, flags, count);
             if request == 3 {
                 return Err(refusal());
             }
-            push(t, &other, flags, count).map_err(|_| refusal())?;
+            push(t, &other, flags, count).map_err(|e| failure(seen - 1, name, e))?;
         }
         assert!(request <= 1);
-        c.local_insets |= p.facts.local_insets.get();
+        c.local_insets = insets(c.local_insets);
         let token = k::web_modes_token(&names(p), name.as_bytes()).unwrap();
         let mut values = Vec::new();
         if let Some(row) = p.theme.get(token as usize) {

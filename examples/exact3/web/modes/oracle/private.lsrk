@@ -601,3 +601,20 @@ pub fn test_web_modes_tuple_limits() -> bool:
 	plan[116]=33
 	if kh_window_with(p:plan.as_slice(),base:0,pins:b"a=y",pairs:false,edit digits:digits.as_mut_slice())!=8589934592: return false
 	return web_modes_folded(plan:plan.as_slice(),literals:pin,enabled:0,count:1,edit digits:digits.as_mut_slice())==KH_NO
+
+@export_abi
+pub fn test_web_modes_leaf_failure_order() -> bool:
+	facets fuel
+	if web_modes_leaf_insets(previous:0,local:0): return false
+	if not web_modes_leaf_insets(previous:0,local:1): return false
+	if not web_modes_leaf_insets(previous:1,local:0): return false
+	if not web_modes_leaf_insets(previous:1,local:1): return false
+	var dst: FixedArray[u8,128]=fixed_new()
+	if web_modes_leaf_error(prior:0,style:b"",name:b"",error:b"\xff",edit dst:dst.as_mut_slice())!=-2: return false
+	if web_modes_leaf_error(prior:0,style:b"gap",name:b"ink",error:b"first",edit dst:dst.as_mut_slice().take_mut(4))!=-1: return false
+	if web_modes_leaf_error(prior:0,style:b"gap",name:b"ink",error:b"first",edit dst:dst.as_mut_slice().take_mut(5))!=5: return false
+	if not dst.as_slice().eq_at(0,b"first"): return false
+	let shape=b"style gap reads token \"ink\" with different declaration shapes; give it one declaration shape in every tuple"
+	if web_modes_leaf_error(prior:1,style:b"gap",name:b"ink",error:b"second",edit dst:dst.as_mut_slice().take_mut(shape.len-1))!=-1: return false
+	if web_modes_leaf_error(prior:2,style:b"gap",name:b"ink",error:b"third",edit dst:dst.as_mut_slice().take_mut(shape.len))!=as_i64(shape.len): return false
+	return dst.as_slice().eq_at(0,shape)
