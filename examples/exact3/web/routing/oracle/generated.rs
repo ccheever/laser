@@ -77,6 +77,87 @@ fn main(){
         check!("routing_publication",bytes,actual,expected.as_ref().map(|p|p.as_bytes()).map_err(|e|*e));
         let n=k::web_routing_manifest(0,0,s.as_bytes(),b"x",&[],&mut dst).unwrap();
         check!("routing_manifest",s,&dst[..n as usize],json!({"pattern":s,"document":"x"}).to_string().as_bytes());
+        let fields=format!("{s},=value,foo=bar=,a,,a=");
+        for mode in 0..4 {
+            let input=if mode<2 && bit(1){fields.as_str()}else{s};
+            let n=k::web_routing_fields(mode,input.as_bytes(),&mut spans).unwrap();
+            let actual=spans[..3*usize::try_from(n).unwrap()].chunks_exact(3).map(|r|{
+                let [a,b,d]=[r[0] as usize,r[1] as usize,r[2] as usize];
+                if mode==1 {(&input[a..d],&input[d+1..b],false)}else{(&input[a..b],"",mode==2&&d!=0)}
+            }).collect::<Vec<_>>();
+            let expected=match mode {
+                0 if !input.is_empty()=>input.split(',').map(|p|(p,"",false)).collect(),
+                1=>input.split(',').filter_map(|p|p.split_once('=')).map(|(k,v)|(k,v,false)).collect(),
+                2 if input!="/"=>input.trim_start_matches('/').split('/').map(|p|(p,"",!p.starts_with(':'))).collect(),
+                _=>vec![],
+            };
+            check!("routing_fields",(mode,input),actual,expected);
+        }
+        let table=format!("x{s}");
+        let end=table.len() as u32;
+        let policy=f&3;
+        let lookup=if bit(8){39}else{7};
+        let text=&[0,1,end];
+        let matched=policy!=3&&(lookup==39||policy!=0);
+        check!("routing_entry",s,k::web_routing_entry(lookup,s.as_bytes(),table.as_bytes(),text,&[3,policy]).unwrap(),if matched{2}else{0});
+        let index=if s=="x" {0}else{1};
+        check!("routing_source",s,k::web_routing_source(s.as_bytes(),table.as_bytes(),text).unwrap(),index);
+        let page=(f>>6)%3;
+        let guarded=bit(32);
+        let gate=f%3;
+        let allowed=gate!=1 && index<i64::from(page) && (!guarded||index==1);
+        check!("routing_resource",s,k::web_routing_resource(gate,s.as_bytes(),table.as_bytes(),text,&[page],&[1],guarded as u8).unwrap(),if allowed{1+index}else{0});
+        let body=["","json","graphql",s][(f>>27&3) as usize];
+        let kind=(f>>4)%7;
+        check!("routing_supported",s,k::web_routing_supported(body.as_bytes(),s.as_bytes(),&[kind]).unwrap(),(matches!(body,""|"json"|"graphql")&&!s.contains('{')&&kind<5) as i64);
+        let mut root=[0];
+        let n=k::web_routing_table(s.as_bytes(),&[0,s.len() as u32],&[u32::MAX],&[f&7],bit(8) as u8,&mut root).unwrap();
+        let capture=s.split('/').any(|p|p.starts_with(':'));
+        let flags=capture as i64+2*(f&7) as i64+16*(capture&&!bit(1)) as i64+128*(capture||bit(1)||bit(8)) as i64;
+        check!("routing_table",s,(n,root[0]),(flags,if bit(1){u32::MAX}else{0}));
+        check!("routing_varies",bytes,k::web_routing_varies(f&7,bytes).unwrap(),valid.map(|v|(f&7!=0||v.contains("__exact_")) as i64).unwrap_or(-2));
+        let suffix="})();</script>";
+        let script=if bit(16){format!("{s}{suffix}")}else{s.to_owned()};
+        let n=k::web_routing_splice(script.as_bytes(),b"!",bit(8) as u8,&mut dst).unwrap();
+        let expected=match script.strip_suffix(suffix){Some(head)=>Ok(format!("{head}!{suffix}")),None if bit(8)=>Err(-3),None=>Ok(script.clone())};
+        check!("routing_splice",&script,if n<0{Err(n)}else{Ok(&dst[..n as usize])},expected.as_ref().map(|v|v.as_bytes()).map_err(|e|*e));
+        let helper=if bit(1){"function each("}else{"function patch("};
+        let runtime=format!("prefix{helper}{s}node.onclick=row.press||null;r.exact=more");
+        let n=k::web_routing_patch_runtime(runtime.as_bytes(),bit(1) as u8,&mut dst).unwrap();
+        let inner=runtime.split_once(helper).unwrap().1.split_once("r.exact=").unwrap().0;
+        check!("routing_patch_runtime",&runtime,&dst[..n as usize],format!("{helper}{inner}").replace("node.onclick=row.press||null;","").as_bytes());
+        let t=requests::Transport{startup:bit(1),development:bit(2),keyed:bit(4),mutations:bit(8),app_mutations:bit(16),modules:bit(32)};
+        check!("routing_decode",f,k::web_routing_decode(f&63).unwrap(),t.decode_from_row() as i64);
+        check!("routing_attach",f,adapter::attach_launch(bit(1)),requests::attach_launch(bit(1)));
+        let initial=bit(32);
+        let flags=f&31;
+        let top=(f>>6)&3;
+        let request=if initial && flags&3!=3 || !initial && flags!=7 {0}
+            else if top==0{1}else if top==3{2}else if initial{0}else if top==1{-4}else{-5};
+        check!("routing_top",f,k::web_routing_top(flags,top,initial as u8).unwrap(),request);
+        let early=bit(512)||bit(16);
+        let actions=(bit(8)&&!bit(256)) as i64 + 2*(early&&bit(2)) as i64 + 4*(early&&!bit(256)) as i64;
+        check!("routing_controls",f,k::web_routing_controls(f&1023).unwrap(),actions);
+        check!("routing_initial",f,k::web_routing_initial(f&7,&[gate]).unwrap(),(f&7==7&&gate!=1) as i64);
+        let rows=[0,f&3,f&7,1];
+        check!("routing_early",f,k::web_routing_early(&rows).unwrap(),bit(1) as i64);
+        check!("routing_fresh",f,k::web_routing_fresh(&rows,1).unwrap(),(f&3!=1) as i64);
+        let mut ids=[0;2];
+        let n=k::web_routing_guards(f&3,&[0,1,0],&[1,1,2],&[7,5],&mut ids).unwrap();
+        check!("routing_guards",f,(n,ids),match f&3 {0=>(3,[7,5]),1=>(0,[0,0]),_=>(1,[0,0])});
+        let session=format!("{s}/*embed{{*/outer/*}}else{{*/nested/*}}embed*//*back{{*/b/*}}else{{*/n/*}}back*/");
+        let flags=(1<<26)|(1<<24)|(f&1)|((f&2)<<14);
+        let n=k::web_routing_session(session.as_bytes(),flags,0,&mut dst).unwrap();
+        let expected=select_template(&select_template(&session,"embed",bit(1)),"back",bit(2));
+        check!("routing_session",&session,&dst[..n as usize],expected.as_bytes());
+        let mut kept=format!("{piece}{s}/*redo{{*/r/*}}else{{*/q/*}}redo*//*arrival.cover*//*arrival.pane*//*arrival.overlay*//*route.blur*/");
+        if bit(8){kept=kept.replace("/*arrival.cover*/",if bit(16){""}else{"/*arrival.cover*//*arrival.cover*/"});}
+        let n=k::web_routes_emit(kept.as_bytes(),f&1023,f>>1,&[],s.as_bytes(),&mut dst).unwrap();
+        let expected=finish(kept.clone(),f&1023,f>>1,s);
+        check!("routes_emit",&kept,if n<0{Err(n)}else{Ok(&dst[..n as usize])},expected.as_ref().map(|v|v.as_bytes()).map_err(|_|-3));
+        let n=k::web_routing_pane(bit(4) as u8,s.as_bytes(),&mut dst).unwrap();
+        let pane=if bit(4){format!("'data-route-pane':({s}?'':null)")}else{"'data-route-pane':''".into()};
+        check!("routing_pane",s,&dst[..n as usize],pane.as_bytes());
         let name=["","a","ab","💡"][(f>>30) as usize];
         let nested=if bit(1) {"/*child{*/x/*}else{*/y/*}child*/"}else{""};
         let text=format!("{s}/*{name}{{*/{nested}{piece}/*}}else{{*/{s}/*}}{name}*/");

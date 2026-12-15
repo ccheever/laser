@@ -12,6 +12,18 @@ def compare(w,src,run,stage):
     names=body[body.index('        for name in plan'):body.index('\n    }\n    names',body.index('        for name in plan'))]
     names=names.replace('plan\n            .str(r.pattern)','pattern').replace('first(name)','!names.contains(&name)')
     (w/'grammar.rs').write_text(href+'\nfn invalid(url:&str)->bool {false '+literal+'}\nfn params(pattern:&str)->Vec<&str>{let mut names=vec![];'+names+' names}\n')
+    tail=body[body.index('    let source = select_template(&source, "split-push"'):body.index('pub(crate) fn development(')]
+    tail=tail.replace('!plan.route_splits.is_empty()','push').replace('plan.facts.development','dev').replace('!slots.is_empty()','slots').replace('split::selected(plan)','split')
+    tail=re.sub(r'plan.facts\s*.embed_non_doc\s*.get\(\)','embed',tail)
+    part=body[body.index('fn checked_route_hooks('):body.index('// A declared visit frame')]
+    with (w/'grammar.rs').open('a') as stream:
+        stream.write('use active::events::replace_once;\n'+part+"""
+fn finish(source:String,flags:u32,root:u32,blur:&str)->Result<String,String>{
+    let [push,redo,saved_router,slots,authored_shorten,dev,expanded,split,overlay,embed]=
+        [1,2,4,8,16,32,64,128,256,512].map(|bit|flags&bit!=0);
+    let frames:Vec<usize>=vec![];
+    let pane=format!("r.querySelector('[data-k=n{root}]')");
+"""+tail)
     a=Path('oracle/adapter/requests.rs').read_text()
     part=a[:a.index('pub(crate) fn startup_activation')]+a[a.index('pub(crate) fn wire_transport'):a.index('fn own_params')]
     part=part.replace('fn launch_template','pub fn launch_template').replace('fn transport_with_headers','pub fn transport_with_headers')
