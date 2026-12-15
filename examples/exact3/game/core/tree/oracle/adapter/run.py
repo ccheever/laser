@@ -44,6 +44,5 @@ receipt["public_reads"]=probe.compare(game,reference_env)
 hits={p.name for p in Path("hits").iterdir()}
 print("unreached calls",sorted(used-hits),flush=True)
 receipt["abi_calls"]=sorted(hits)
-receipt["bypass"]=bypass.check(game,cases)
 assert hits==used, sorted(used-hits)
 Path("integration.json").write_text(json.dumps(receipt,indent=2))

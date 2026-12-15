@@ -333,3 +333,39 @@ All 61 original tests passed in all three arms. Both targets passed
 verification and release builds with 1,604 approved and 1,182 residual
 sites. The combined 140-source join had 4,893 approved and 4,107 residual
 sites per target.
+
+### Testing the adapter boundary
+
+The first instrumented run passed the three suites but then the call
+coverage assertion failed.
+
+```
+AssertionError: ['gc_read_poses_marked', 'gc_tree_presence']
+```
+
+The public-read program now compares the original and adapted game
+on a forest and on a parentless CopyParentless fault, including the
+derived bytes written. It uses the same pinned fixture declarations.
+The positive run needs a successful call to every name in
+[entries.txt](oracle/adapter/entries.txt). An early return cannot emit a
+success marker. The scratch wrapper records the marker only after the
+generated ABI status check. Negative runs have separate directories.
+
+The first choice of witnesses exposed 30 of 47 skipped entries in the
+observed behavior. Choosing more specific tests, including the internal
+read-routing case, exposed 45. The two remaining calls are reset and
+resume. Their correct results already have all fields zero. Returning
+a default record is observationally identical and only the missing
+successful invocation distinguishes it. The receipt gives the exact
+case and detector for each entry. Each positive test runs again before
+the bypass is attempted. A skipped case, a compilation error, a crash
+of the suite process or a timeout cannot substitute for a named test
+failure.
+
+The earlier root-only break, sparse merge, pose and load comparisons
+still run. Negative malformed loans and the upper index boundary are
+private K tests. A smoke invocation of the bypass runner from a scratch
+directory without its integrated workspace reported
+`FileNotFoundError: [Errno 2] No such file or directory`. The runner
+requires the scratch game directory and executables from the positive
+run. The default check supplies them.

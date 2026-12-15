@@ -119,9 +119,9 @@ oracle, checks and unchanged dependency snapshots earn no coverage.
 | Vendored game/data and game/math snapshots | 1,395 |
 | Rust harness and benchmark in oracle | 562 |
 | Private K probes and vector drivers in oracle | 721 |
-| Python, Node and shell harness including check.sh | 486 |
-| Rust transport and generic store drivers in oracle/adapter | 814 |
-| Python overlay and integration runner in oracle/adapter | 424 |
+| Python, Node and shell harness including check.sh | 498 |
+| Rust transport and generic store drivers in oracle/adapter | 822 |
+| Python overlay and integration runner in oracle/adapter | 453 |
 
 [Research](research.md) records the cases, mutation sample, failures
 and limits of the timing comparison. The raw sample in

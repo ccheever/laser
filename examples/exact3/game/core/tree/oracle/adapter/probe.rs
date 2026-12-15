@@ -35,4 +35,12 @@ fn main() {
         );
     }
     println!("{:?}", sim.hier_work());
+
+    // The parentless fault is otherwise only used by browser trials.
+    let mut alone = empty(Some(Seed::Hier(HierFault::CopyParentless))).unwrap();
+    alone.reset_counters();
+    alone.edit(|w| w.spawn((Transform(Pose::IDENTITY), Node(5))));
+    let bytes = alone.counters().derived_bytes_written();
+    assert!(bytes > 0);
+    println!("derived {bytes}");
 }
