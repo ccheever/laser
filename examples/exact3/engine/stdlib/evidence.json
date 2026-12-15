@@ -44,6 +44,29 @@
         "1112064 scalar space checks and both full case maps matched",
         "20000 seeded rows of 13 numeric, text and calendar comparisons matched"
       ]
+    },
+    "3": {
+      "commands": [
+        "bash $driver/integrate.sh stdlib"
+      ],
+      "passed": 87,
+      "ignored": 0,
+      "suites": [
+        "     Running unittests src/lib.rs (/Users/ccheever/k-port/lanes/engine-small/scratch/target/release/deps/contract_types-61225218abe59c7f)",
+        "test result: ok. 45 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s",
+        "     Running tests/origin_collections.rs (/Users/ccheever/k-port/lanes/engine-small/scratch/target/release/deps/origin_collections-6e645c0e8896f432)",
+        "test result: ok. 25 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s",
+        "     Running tests/origin_row_fields.rs (/Users/ccheever/k-port/lanes/engine-small/scratch/target/release/deps/origin_row_fields-11aa6fb5e7884ccc)",
+        "test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "     Running tests/pages.rs (/Users/ccheever/k-port/lanes/engine-small/scratch/target/release/deps/pages-dbb6c71fc03d2fca)",
+        "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "     Running unittests src/lib.rs (/Users/ccheever/k-port/lanes/engine-small/scratch/target/release/deps/exact_stdlib-1fde37774bb95975)",
+        "test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
+        "   Doc-tests contract_types",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "   Doc-tests exact_stdlib",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+      ]
     }
   }
 }
