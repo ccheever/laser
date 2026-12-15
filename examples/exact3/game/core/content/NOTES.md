@@ -1,10 +1,25 @@
 ## For the lead
 
-No change to the shared declarations. Include the six production sources
-in `join` order, after delivery, schema and world. The only required
-in-crate providers are the base data hash, FNV and UTF-8 helpers, schema's
-`gc_schema_compare`, `GcContentEdit`, `gc_world_new` and the world resource
-pool. Delivery is included for schema in the standalone content build.
+Use the eight production sources in `join` order. The Content records
+`GcContentWindow`, `GcContentQueued` and `GcContentLoan` have their sole
+definition in session.lsrk. No sibling needs them. Current dependencies
+are the base data hash, FNV and UTF-8 helpers, schema's `gc_schema_compare`,
+`GcContentEdit`, `gc_world_new` and the world resource pool. The isolated
+adapter check also uses History's apply and restore-input definitions.
+The aggregate already includes them. Do not duplicate those declarations.
+
+To remove the remaining typed loans, expose per-game operations over
+`GcHandle(slot, generation)` for retaining, releasing, decoding, cloning
+and publishing a registered resource. These need a game-specific codec
+and maker table with the same lifetime as the schema. Keep the local
+loan functions private until this exists. No frozen declaration change
+is needed for the current interfaces.
+
+Update 6 at b6a8643bd7 stops `../check.sh build` in oracle/imports.py.
+The probe emits GcProgress without its GcStatus sum, reporting LSR0101
+and LSR0203. Its expected rejection text is from an older compiler.
+Please emit the field dependencies and distinguish an unsupported
+sum from an invalid probe. The generated join is independently buildable.
 
 ## Lending the stores
 
@@ -15,7 +30,13 @@ source the row hash is the digest and the key and spelling are empty.
 Publish returned counts on success. Never retain byte slices over a write.
 
 A supplied-plan record is six words per initializer in registration order.
-The session handle table is five words per row in active / pending order.
+The closed Blob handle table is five words per row in active / pending order.
+For a live session, lend a generated row array and an exclusive window
+to `gc_content_offer`. Its returned root receives the opaque game value.
+The all-ones sentinel requests more capacity with no edit. Pass the
+same rows to `gc_content_latest` and `gc_content_take_due`. Commit the
+latter cursor with the requested transfer. Recycle the vacated slot
+only after relinquishing its typed value.
 Give `gc_content_initialise` a detached candidate and supply all starts
 as (id,digest) pairs, followed separately by restored (tick,id,digest)
 triples. On success a world may consume the candidate.

@@ -648,3 +648,13 @@ of both endpoints. It compared retained bits, status and complete text.
 6,272 cases matched unmodified Rust, including 1,036 acceptances. A first
 standalone link assumed debug/deps and got E0463. Using Cargo's actual
 artifact paths in the regular check resolved it.
+
+[Observed] On 335a4d45 the final seed 19 samples cover 48 session edits
+and eight each for authoring, look_rows, look_read and refusals. Of
+80 attempts, 78 failed and none timed out. Both survivors change only
+the route to an existing refusal. At the end of the declared keys the
+remaining length is zero, below four. At the end of a digest output
+buffer it is zero, below eighteen. The per-file logs are in oracle/sample-*.tsv.
+The unchanged command_value, display and content implementations retain
+their 9d7587d8 final rows from oracle/sample-review.tsv, with 23 of 24
+detected. The added float matrix runs outside their mutation driver.
