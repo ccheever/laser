@@ -111,7 +111,7 @@ pub fn gc_authoring_description_check_command_value(nodes, members: Slice[u64], 
 			if tag==4: limit=as_u32(data[0])
 			if tag==6:
 				let wanted=as_u64(data.read_u32_le(0))
-				if a>members.len/2 or b>(members.len/2)-a: return r
+				if as_u64(a)+as_u64(b)>as_u64(members.len/2): return r
 				for i in 0..<b:
 					if members[(a+i)*2]==wanted:
 						next=i

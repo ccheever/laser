@@ -75,3 +75,53 @@ names and facts. It keeps enum tags in declaration order and normalizes
 NaNs while retaining negative zero. A zero return discards the entire
 scratch buffer. The development adapter has to project the generic Rust
 description into words. This is extra copying outside the benchmark.
+
+## Command diagnostics and decimal conversion
+
+[Observed] The prior adapter formatted the structured error. K now produces
+the complete UTF-8 diagnostic, including the numeric values and field path.
+The adapter supplies spans for the field names alongside the tag/child
+pairs. It returns the generated string or grows the scratch buffer and
+retries. The 229 byte cases check the complete message in all three builds.
+A first trial of a path punctuation mutation used a failure after leaving
+the array. It survived as seed 59 in a 66-seed run. The nested truncation
+case exercises both array indices and both record fields.
+
+[Design] Display uses the exact rational represented by the binary
+significand and exponent, with two margins to adjacent midpoints. The
+stopping rule includes an exact boundary only for an even significand.
+For equally close shortest decimals choose the greater absolute value.
+The widest subnormal denominator is 2^1076. Five arrays of 36 u32 limbs
+and 17 significant digits suffice. The Wasm linker rejected a checked
+u64 product with an undefined __multi3. The factor and carry bounds prove
+the product plus carry fits, so the limb code uses explicit wrapping
+operators. No Rust decimal implementation or tables are linked into K.
+The extra native harness checks both signs, all exponent fields and four
+significands against Rust Display, including all-ones and a seeded sample.
+This is sampling, with no claim of exhaustive IEEE coverage.
+
+## Runtime integration
+
+[Observed] The first complete adapter run passed 887 core and 127 scene
+cases. The final pin check refused to issue evidence because compiler-pin
+changed during the run, with "compiler-pin /dev/fd/63 differ: byte 1, line 1".
+The subsequent fresh build uses 378c10b8 and records rustc --version.
+Plain record sharing does not replace the required game core join. The
+group relies on the lead's existing data text, FNV and hash implementation,
+schema comparison and world resource and allocator code. Local functionality
+that could be shared is decimal output, sorted byte directories, the
+bounded command stack and the explicit little-endian description writer.
+The codecs for single-field resources and the Blob fixture specialize the
+game data contract. No additional external crate was required.
+
+[Design] Integrated tests use production K at the native ABI for the
+subsets listed in README.md. Only a disposable Cargo tree is patched.
+The unmodified reference produces the data, including the order of
+responses. Running its harvest again on the adapted library checks the
+same byte stream. Coverage tracing records one production binding per
+test thread, excluding calls to unrelated providers in the join.
+It can establish reachability, not full ownership. Empty-game cases,
+registration errors and tests that call a different group may have no
+observed call. Generic callbacks, the value lifecycle, reflected metadata,
+scope handling and actual histories remain Rust. Full details and minimal
+language probes are in BLOCKERS.md.
