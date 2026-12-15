@@ -38,6 +38,12 @@ pub fn test_web_publication_resolve() -> bool:
 	c.handle=7
 	if web_publication_accept(edit state: s, reply: c): return false
 	c.handle=8
+	c.payload=0
+	if web_publication_accept(edit state: s, reply: c): return false
+	c.payload=7
+	c.bytes=1
+	if web_publication_accept(edit state: s, reply: c): return false
+	c.bytes=0
 	c.count=2
 	if web_publication_accept(edit state: s, reply: c): return false
 	c.count=1
