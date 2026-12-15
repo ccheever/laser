@@ -16,6 +16,7 @@ unsafe extern "C" {
     fn laser_wb_answer(input: Bytes, result: &mut u64) -> u32;
 }
 fn allocate(layout: u64) -> u32 {
+    assert_ne!(layout, 0);
     let (size, align) = ((layout >> 32) as usize, layout as u32 as usize);
     if size == 0 {
         return align as u32;

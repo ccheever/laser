@@ -11,9 +11,10 @@ for file in "$@"; do
     count=8
     case "$file" in
         lib) group=work; count=40 ;;
+        wasm_abi) group=guest; count=40 ;;
         admission|errors) group=admission ;;
         refusal|bytes) group=refusal ;;
-        selection|rust|manifest|metadata|main|json_error|wasm_abi) group=cli; count=6 ;;
+        selection|rust|manifest|metadata|main|json_error) group=cli; count=6 ;;
     esac
     dest="$TMPDIR/sweep/$file.tsv"
     kmutate "$file.lsrk" --max "${MAX_FAULTS:-$count}" --root . --run "python3 oracle/mutate.py $group" --out "$dest"

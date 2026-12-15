@@ -128,6 +128,9 @@ fn main() {
                         == &adapted[..67]
             })
             .unwrap();
+        if !dev {
+            fs::write(work.join("guest-path"), guest.to_str().unwrap()).unwrap();
+        }
         let trace = Command::new("node")
             .args(["-e", include_str!("guest.js")])
             .arg(&wasm_path)

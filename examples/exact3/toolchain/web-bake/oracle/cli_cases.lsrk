@@ -53,16 +53,6 @@ pub fn test_wb_cache_steps() -> bool:
 	if wb_mode(mode: 0, error: b"web.rust-bake-type", source: false)!=3: return false
 	return wb_mode(mode: 1, error: b"", source: false)==2
 
-pub fn test_wb_guest_transfers() -> bool:
-	facets fuel
-	if wb_open(size: 16, align: 4)!=0x1000000004 or wb_open(size: 7, align: 3)!=0: return false
-	if wb_alloc(0)!=1 or wb_alloc(12)!=0xc00000001: return false
-	if wb_free(ptr: 1, len: 0)!=0 or wb_free(ptr: 8, len: 7)!=0x700000008: return false
-	if wb_give(ptr: 0xffffffff, len: 0xffffffff)!=0xffffffffffffffff: return false
-	if wb_answer(b"")!=0: return false
-	if wb_answer(b"\x07\x02\x00\x00\x00\x02\x01\x00\x00\x00x\x06\x00\x00\x00\x00")!=0x10000000a: return false
-	return wb_answer(b"\x07\x02\x00\x00\x00\x02\x01\x00\x00\x00x\x07\x00\x00\x00\x00")==0
-
 pub fn test_wb_token_boundaries() -> bool:
 	facets fuel
 	for i in 0..<8:
@@ -115,10 +105,6 @@ pub fn test_wb_trace_capacity() -> bool:
 	let trace=b"{\"elapsed_us\":4,\"work\":[0,0,0]}"
 	return w==trace.len and buf.as_slice().eq_at(0,trace)
 
-pub fn test_wb_guest_empty_name() -> bool:
-	if wb_answer(b"\x07\x02\x00\x00\x00\x02\x00\x00\x00\x00\x06\x00\x00\x00\x00")!=10: return false
-	return wb_answer(b"\x07\x02\x00\x00\x00\x02\x01\x00\x00\x00\xff\x06\x00\x00\x00\x00")==0
-
 pub fn test_wb_marker_priority() -> bool:
 	var spans: FixedArray[u32,4]=fixed_new()
 	if wb_export_type(s: b"exact_logic_abi::export!(T,Other,invalid);", edit spans: spans.as_mut_slice())!=4: return false
@@ -133,14 +119,6 @@ pub fn test_wb_publication_failure() -> bool:
 		if step!=2 and wb_publish(step:, trace: false, failed: false)!=step+1: return false
 	if wb_publish(step: 2, trace: false, failed: false)!=4: return false
 	return wb_publish(step: 8, trace: true, failed: false)==8
-
-fn wb_guest_trace(input: Slice[u8], obj, source, size: u32, high: u64) -> bool:
-	facets fuel
-	if wb_open(size: 0, align: 1)!=as_u64(obj): return false
-	if (wb_alloc(input.len)>>32)!=as_u64(input.len): return false
-	if wb_answer(input)!=((as_u64(source)<<32)+10): return false
-	if wb_give(ptr: 0, len: size)!=high: return false
-	return wb_free(ptr: 7, len: size)==(high+7)
 
 fn wb_json_case(s, expected: Slice[u8]) -> bool:
 	facets fuel
