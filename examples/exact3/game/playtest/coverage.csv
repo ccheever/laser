@@ -1,15 +1,15 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 game/playtest/src/actionability.rs,127,src,complete,3,actionability.lsrk types.lsrk,All resolver and grouping bodies bypassed
 game/playtest/src/gestures.rs,350,src,partial,3,gestures.lsrk input.lsrk,Timed plans lease and owner decisions. Host supplies look and admission effects
-game/playtest/src/json.rs,552,src,partial,3,json.lsrk,Command dispatch and batch mutation. Host orchestrates calls and responses
+game/playtest/src/json.rs,552,src,partial,3,json.lsrk request.lsrk reply.lsrk,Input command arguments and all response formatting plus batch mutation. Host invokes session callbacks and iterates child commands
 game/playtest/src/json/encode.rs,296,src,complete,3,encode.lsrk render.lsrk vendor/base/codec.lsrk,All JSON encoders. Host supplies typed observations
-game/playtest/src/json/parse.rs,513,src,partial,3,parse.lsrk fields.lsrk types.lsrk,Grammar tape typed predicates masks owners and filters. Host maps errors and defaults
+game/playtest/src/json/parse.rs,513,src,complete,3,parse.lsrk fields.lsrk diagnostic.lsrk request.lsrk,Grammar tape and typed readers plus defaults and diagnostics. Host binds Rust StopOn
 game/playtest/src/lib.rs,33,src,untouched,0,,Interface only
 game/playtest/src/session.rs,469,src,partial,3,session.lsrk observe.lsrk directory.lsrk,Clock admission plus checkpoint directory and snapshots. Host retains game handles and Rc payloads
 game/playtest/src/session/input.rs,676,src,partial,3,gestures.lsrk input.lsrk,Lease and pointer tables plus drag and conversion. K schedules action and cancel batches. Host binds game events
-game/playtest/src/session/observe.rs,234,src,partial,3,observe.lsrk session.lsrk,Stop evaluation and delta plus event ring. Selection and held actions in K. Host stores fact and event payloads
+game/playtest/src/session/observe.rs,234,src,complete,3,observe.lsrk session.lsrk,Stop evaluation ring and baseline bytes plus ordered projections. Host supplies typed channels
 game/playtest/src/session_tests.rs,555,test,replayed,3,oracle/adapter,Unmodified cases run against the mixed session with runtime K calls
-game/playtest/src/stdio.rs,535,src,partial,3,stdio.lsrk interop.lsrk vendor/base/codec.lsrk vendor/id-pass,ID raster and pick plus framing replay and reload decisions. Rust invokes dependencies and formats details
-game/playtest/src/types.rs,498,src,partial,3,types.lsrk session.lsrk,Stop validation and errors. Rust types and Data
+game/playtest/src/stdio.rs,535,src,partial,3,stdio.lsrk interop.lsrk vendor/base/codec.lsrk vendor/id-pass vendor/replay/search.lsrk,Search ID raster and pick plus framing replay and reload decisions. Rust invokes dependencies and formats details
+game/playtest/src/types.rs,498,src,partial,3,types.lsrk session.lsrk request.lsrk,Validation errors names phases and masks. Host callback traits and Data
 game/playtest/tests/playtest.rs,598,test,replayed,3,oracle/adapter,Unmodified cases run against the mixed session with runtime K calls
 game/playtest/tests/stdio_and_interop.rs,447,test,replayed,3,oracle/adapter,Unmodified cases run against the mixed session with runtime K calls

@@ -1,0 +1,192 @@
+// Each case owns a fresh scratch arena. Compare semantic rows as well
+// as CSS, since serialization alone hides precision and omitted colors.
+fn motion_ap_text(s: Slice[u8], r: Slice[u8], at: u32) -> u32:
+	let n=r.read_u32_le(at)
+	if not motion_transition_eq(s:, t: r.tail(at+4).take(n)): return 0
+	return at+4+n
+
+fn motion_ap_numbers(xs: Slice[f64], r: Slice[u8], at: u32) -> u32:
+	for i in 0..<xs.len:
+		if f64_to_bits(xs[i])!=r.read_u64_le(at+8*i): return 0
+	return at+8*xs.len
+
+fn motion_ap_rule(row: Slice[f64], name,r: Slice[u8], at: u32) -> u32:
+	var pos=motion_ap_text(s: name, r:, at:)
+	if pos==0: return 0
+	pos=motion_ap_numbers(xs: row.tail(2).take(6), r:, at: pos)
+	if pos==0: return 0
+	let size=8+2*motion_anim_index(row[16])
+	if r.read_u32_le(pos)!=size: return 0
+	return motion_ap_numbers(xs: row.tail(9).take(size), r:, at: pos+4)
+
+fn motion_ap_error(code: u32, text,key: Slice[u8], meta: Slice[u32], r: Slice[u8], at: u32) -> u32:
+	var expected=code
+	if code>=20 and code<40: expected=5
+	if code>=40 and code<100: expected=7
+	if code>=100: expected=8
+	if code>=10 and code<=13: expected=6
+	if as_u32(r[at])!=expected: return 0
+	if code==0: return at+1
+	var msg: FixedArray[u8,2048]=fixed_new()
+	let w=motion_anim_parse_message(code:, s: text, key:, meta:, edit dst: msg.as_mut_slice())
+	if w.status!=0: return 0
+	return motion_ap_text(s: msg.as_slice().take(w.end), r:, at: at+1)
+
+fn motion_ap_list(r,text: Slice[u8], at: u32) -> u32:
+	facets no_gc, fuel
+	var rows: FixedArray[f64,1200]=fixed_new()
+	var buf: FixedArray[u8,4096]=fixed_new()
+	var meta: FixedArray[u32,9]=fixed_new()
+	let code=motion_animations_parse(s: text, linked: true, edit rows: rows.as_mut_slice(), edit meta: meta.as_mut_slice())
+	var pos=motion_ap_error(code:, text:, key: b"", meta: meta.as_slice(), r:, at:)
+	if code!=0 or pos==0: return pos
+	let data=rows.as_slice().take(meta[8])
+	let w=motion_animations_css(rows: data, names: text, edit dst: buf.as_mut_slice())
+	if w.status!=0: return 0
+	pos=motion_ap_text(s: buf.as_slice().take(w.end), r:, at: pos)
+	let n=meta[7]
+	if pos==0 or n!=r.read_u32_le(pos): return 0
+	pos+=4
+	var q=0
+	for i in 0..<n:
+		let row=data.tail(q)
+		let name=text.tail(motion_anim_index(row[0])).take(motion_anim_index(row[1]))
+		pos=motion_ap_rule(row:, name:, r:, at: pos)
+		if pos==0: return 0
+		q+=17+2*motion_anim_index(row[16])
+	if q!=data.len: return 0
+	return pos
+
+fn motion_ap_frames(r,text: Slice[u8], at: u32) -> u32:
+	facets no_gc, fuel
+	var frames: FixedArray[f64,160]=fixed_new()
+	var values: FixedArray[f64,13056]=fixed_new()
+	var curves: FixedArray[f64,1200]=fixed_new()
+	var buf: FixedArray[u8,4096]=fixed_new()
+	var meta: FixedArray[u32,9]=fixed_new()
+	let code=motion_keyframes_parse(s: text, linked: true, links: 3, edit frames: frames.as_mut_slice(), edit values: values.as_mut_slice(), edit curves: curves.as_mut_slice(), edit meta: meta.as_mut_slice())
+	var pos=motion_ap_error(code:, text:, key: b"", meta: meta.as_slice(), r:, at:)
+	if code!=0 or pos==0: return pos
+	let n=meta[7]
+	let w=motion_keyframes_css(frames: frames.as_slice().take(5*n), values: values.as_slice(), curves: curves.as_slice(), edit dst: buf.as_mut_slice())
+	if w.status!=0: return 0
+	pos=motion_ap_text(s: buf.as_slice().take(w.end), r:, at: pos)
+	if pos==0 or n!=r.read_u32_le(pos): return 0
+	pos+=4
+	for i in 0..<n:
+		let j=i*5
+		if f64_to_bits(frames[j])!=r.read_u64_le(pos): return 0
+		let c=motion_anim_index(frames[j+1])
+		let size=r.read_u32_le(pos+8)
+		pos+=12
+		if c==0 and size!=0: return 0
+		if c!=0:
+			if size!=8+2*motion_anim_index(curves[c+7]): return 0
+			pos=motion_ap_numbers(xs: curves.as_slice().tail(c).take(size), r:, at: pos)
+			if pos==0: return 0
+		let light=motion_anim_index(frames[j+3])
+		let dark=motion_anim_index(frames[j+4])
+		if light!=r.read_u32_le(pos) or dark!=r.read_u32_le(pos+4): return 0
+		let first=motion_anim_index(frames[j+2])
+		pos=motion_ap_numbers(xs: values.as_slice().tail(first).take(6*(light+dark)), r:, at: pos+8)
+		if pos==0: return 0
+	return pos
+
+fn motion_ap_field(r,text: Slice[u8], at: u32) -> u32:
+	facets no_gc, fuel
+	let key=r.tail(at+4).take(r.read_u32_le(at))
+	let start=at+4+key.len
+	let prior=r.tail(start+4).take(r.read_u32_le(start))
+	let data=start+4+prior.len
+	var row: FixedArray[f64,256]=fixed_new()
+	var meta: FixedArray[u32,9]=fixed_new()
+	for i in 0..<6:
+		row[2+i]=f64_from_bits(r.read_u64_le(data+8*i))
+	let size=r.read_u32_le(data+48)
+	for i in 0..<size:
+		row[9+i]=f64_from_bits(r.read_u64_le(data+52+8*i))
+	var patch: FixedArray[f64,256]=fixed_new()
+	var code=motion_animation_set_longhand(name: key, value: text, edit row: row.as_mut_slice(), edit patch: patch.as_mut_slice(), edit meta: meta.as_mut_slice())
+	let renamed=code==0 and meta[7]==0
+	if code==0:
+		let status=motion_anim_accept(edit row: row.as_mut_slice())
+		if status!=0: code=100+status
+	let pos=motion_ap_error(code:, text:, key:, meta: meta.as_slice(), r:, at: data+52+8*size)
+	if pos==0: return 0
+	if not renamed: return motion_ap_rule(row: row.as_slice(), name: prior, r:, at: pos)
+	if row[8]!=0.0: return motion_ap_rule(row: row.as_slice(), name: b"none", r:, at: pos)
+	let name=text.tail(motion_anim_index(row[0])).take(motion_anim_index(row[1]))
+	return motion_ap_rule(row: row.as_slice(), name:, r:, at: pos)
+
+fn motion_ap_resolve(r: Slice[u8]) -> u32:
+	var dropped: FixedArray[u8,4]=fixed_new()
+	var kept: FixedArray[u8,4]=fixed_new()
+	var count=0
+	let names=r.tail(6).take(4)
+	for i in 0..<4:
+		let j=motion_animations_request(index: i, count: 4)
+		if j!=i or as_u32(names[j])!=97+i: return 0
+		let answer=motion_animations_resolve(index: i, kept: count, found: (as_u32(r[1])&(1<<j))!=0)
+		if answer.count==1:
+			kept[answer.first]=names[j]
+			count+=1
+		else: dropped[answer.first]=names[j]
+	if motion_animations_request(index: 4, count: 4)!=MOTION_NONE: return 0
+	let next=motion_ap_text(s: dropped.as_slice().take(4-count), r:, at: 10)
+	if next==0: return 0
+	return motion_ap_text(s: kept.as_slice().take(count), r:, at: next)
+
+fn motion_ap_case(r: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if r[0]==6: return motion_ap_resolve(r)
+	if r[0]==5:
+		var buf: FixedArray[u8,128]=fixed_new()
+		let v=motion_value_four(x: 12.125, y: 2.0, z: -3.0, w: 1.0)
+		let w=motion_animation_parse_value_css(key: as_u32(r[1]), v:, edit dst: buf.as_mut_slice())
+		if w.status!=0: return 0
+		return motion_ap_text(s: buf.as_slice().take(w.end), r:, at: 2)
+	let n=r.read_u32_le(1)
+	if r[0]==3:
+		var state=0
+		var pos=5
+		for i in 0..<n:
+			let len=r.read_u32_le(pos)
+			state=motion_slots_take(state:, word: r.tail(pos+4).take(len))
+			pos+=4+len
+		if (state>>24)!=as_u32(r[pos]): return 0
+		return pos+1
+	let text=r.tail(5).take(n)
+	if r[0]==0: return motion_ap_list(r:, text:, at: 5+n)
+	if r[0]==1: return motion_ap_frames(r:, text:, at: 5+n)
+	if r[0]==2: return motion_ap_field(r:, text:, at: 5+n)
+	if r[0]!=4 or motion_animation_parse_is_easing(text)!=(r[5+n]!=0): return 0
+	return 6+n
+
+fn motion_ap_diff() -> u32:
+	facets no_gc, fuel
+	let data=MOTION_ANIMATION_PARSE_VECTORS
+	var p=0
+	var line=0
+	while p<data.len:
+		line+=1
+		let n=motion_ap_case(data.tail(p))
+		if n==0: return line
+		p+=n
+	return 0
+
+@export_abi
+pub fn test_motion_animation_parse() -> bool:
+	facets no_gc, fuel
+	return motion_ap_diff()==0
+
+@export_abi
+pub fn test_motion_animation_parse_refusal() -> bool:
+	facets no_gc, fuel
+	var meta: FixedArray[u32,9]=fixed_new()
+	var buf: FixedArray[f64,16]=fixed_new()
+	let bad=motion_animations_parse(s: b"\xff", linked: true, edit rows: buf.as_mut_slice(), edit meta: meta.as_mut_slice())
+	if bad!=MOTION_NONE: return false
+	let short=motion_animations_parse(s: b"x", linked: true, edit rows: buf.as_mut_slice(), edit meta: meta.as_mut_slice())
+	if short!=MOTION_PARSE_SHORT or meta[7]!=0: return false
+	let unlinked=motion_animations_parse(s: b"none", linked: false, edit rows: buf.as_mut_slice(), edit meta: meta.as_mut_slice())
+	return unlinked==20 and motion_animation_parse_link()

@@ -97,17 +97,21 @@ pub(crate) fn loan(b: &mut Vec<u8>, key: &str, j: &Json) {
             return;
         }
         Json::Object(v) => {
-            b.push(5);
-            put(b, v.len());
-            for (k, x) in v.iter() {
-                loan(b, k, x)
-            }
+            object_loan(b, v);
             return;
         }
     };
     b.push(tag);
     b.extend(bits.to_le_bytes());
 }
+pub(crate) fn object_loan(b: &mut Vec<u8>, v: &json::Object) {
+    b.push(5);
+    put(b, v.len());
+    for (k, x) in v.iter() {
+        loan(b, k, x)
+    }
+}
+
 pub fn native(j: &serde_json::Value, ty: &Shape, project: bool) -> Result<Value, String> {
     let buf = crate::declared::loan(j).0;
     read(&buf, ty, project)

@@ -75,7 +75,12 @@ fn wire_vectors() {
     let mut tight = ReplyWriter::new(65);
     tight.extend(&[0; 64]).unwrap();
     tight.push(0).unwrap();
-    writeln!(f, "\tif ibx_room(used: 64, cap: 64, limit: 65, extra: 1)!={}: return false",tight.out.capacity()).unwrap();
+    writeln!(
+        f,
+        "\tif ibx_room(used: 64, cap: 64, limit: 65, extra: 1)!={}: return false",
+        tight.out.capacity()
+    )
+    .unwrap();
     for n in [0, 1, 63, 64, 65, 66, 128, 129, MAX_COUNT, MAX_COUNT + 1] {
         let mut w = ReplyWriter::new(129);
         let target = if w.make_room(n).is_ok() {
@@ -138,5 +143,91 @@ pub fn test_ibx_meter_{deadline}() -> bool:
 	if state[1]!={pending}: return false
 	if not ibx_charge(edit state: state.as_mut_slice(), units: 19, deadline: {deadline}, flush: true): return false
 	return calls+1=={} and fuelled+state[2]=={} and state[1]==0 and state[0]=={}",w.vm_charges,vm.fuel_spent()-start,w.steps).unwrap();
+    }
+
+    writeln!(f, "@export_abi\npub fn test_ibx_minimums() -> bool:").unwrap();
+    for (tag, shape) in [
+        None,
+        Some(Shape::Number),
+        Some(Shape::Bool),
+        Some(Shape::String),
+        Some(Shape::List(Shape::Unit.into())),
+        Some(Shape::Record(exact_js_value::RecordFields::new(vec![]))),
+        Some(Shape::Unit),
+        Some(Shape::Option(Shape::Unit.into())),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        writeln!(
+            f,
+            "\tif ibx_element_width({tag})!={}: return false",
+            min_elem_bytes(shape.as_ref())
+        )
+        .unwrap();
+    }
+    for count in [0, 1, 1024, 1025, 67108864] {
+        writeln!(
+            f,
+            "\tif ibx_reserve({count})!={}: return false",
+            count.min(RESERVE)
+        )
+        .unwrap();
+    }
+    writeln!(f, "\treturn true").unwrap();
+    for (i, (bytes, arity)) in [
+        (vec![6, 0, 0, 0, 0], 0),
+        (vec![6, 2, 0, 0, 0, 3, 3], 2),
+        (vec![6, 1, 0, 0, 0, 3], 0),
+        (vec![6, 2, 0, 0, 0, 3, 255], 2),
+        (vec![6, 1, 0, 0, 0, 3, 3], 1),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let mut vm = Vm::new(ibex_vm::VmConfig::default()).unwrap();
+        let saved = vm.roots.handles.len();
+        let decoded =
+            decode_plan_bytes_args_to_vm(&mut vm, &bytes, Some(&vec![Shape::Unit; arity]));
+        assert_eq!(saved, vm.roots.handles.len());
+        let terminal = match decoded {
+            Ok(_) => 4,
+            Err(RuntimeFault::BadArguments { detail }) if detail.starts_with("expected ") => 6,
+            Err(_) => 5,
+        };
+        let n = bytes[1] as usize;
+        writeln!(f,"@export_abi\npub fn test_ibx_root_{i}() -> bool:\n\tfacets no_gc, fuel\n\tvar c: FixedArray[u64, 1]=fixed_new()").unwrap();
+        let mut done = 0;
+        let mut ok = true;
+        let mut j = 0;
+        loop {
+            let next = if !ok {
+                5
+            } else if done == 0 && arity != n {
+                6
+            } else if done == 3 {
+                4
+            } else if done == 1 {
+                2
+            } else if j < n {
+                1
+            } else {
+                3
+            };
+            writeln!(f,"\tif ibx_args(edit cursor: c.as_mut_slice(),count: {n},arity: {arity},shaped: true,done: {done},ok: {ok})!={next}: return false").unwrap();
+            if next >= 4 {
+                assert_eq!(terminal, next);
+                break;
+            }
+            done = next;
+            if done == 1 {
+                ok = bytes[5 + j] == 3;
+                j += 1;
+            }
+            if done == 3 {
+                ok = bytes.len() == 5 + n;
+            }
+        }
+        writeln!(f, "\treturn true").unwrap();
     }
 }

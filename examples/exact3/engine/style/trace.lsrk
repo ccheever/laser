@@ -87,6 +87,19 @@ fn es_theme(names: Slice[u8], ends: Slice[u32], name: Slice[u8]) -> u32:
 		start=ends[i]
 	return STYLE_BAD
 
+// Compare decoded file names. Two JSON spellings can identify one path.
+fn es_same_file(b: Slice[u8], t: Slice[u32], a,c: u32) -> bool:
+	facets fuel
+	var i=t[a]+1
+	var j=t[c]+1
+	while i<t[a+1]-1 and j<t[c+1]-1:
+		let left=base_unit(s: b, at: i)
+		let right=base_unit(s: b, at: j)
+		if left==0 or right==0 or as_u32(left)!=as_u32(right): return false
+		i=as_u32(left>>32)
+		j=as_u32(right>>32)
+	return i==t[a+1]-1 and j==t[c+1]-1
+
 // Request 4 unselected link, 5 selected link set. 0 finishes a link walk.
 @export_abi
 fn es_links(b: Slice[u8], t: Slice[u32], token: u32, tuple: u64, dark, modes: bool, edit fields: Slice[u32]) -> u32:
@@ -104,7 +117,7 @@ fn es_links(b: Slice[u8], t: Slice[u32], token: u32, tuple: u64, dark, modes: bo
 		var c: FixedArray[u32, 7]=fixed_new()
 		if not es_project(b:, t:, a: left, edit cells: a.as_mut_slice()): return 6
 		if not es_project(b:, t:, a: right, edit cells: c.as_mut_slice()): return 6
-		equal=style_eq(s: b, lo: t[a[0]], hi: t[a[0]+1], key: b.tail(t[c[0]]).take(t[c[0]+1]-t[c[0]]))
+		equal=es_same_file(b:, t:, a: a[0], c: c[0])
 		for i in 1..<7:
 			if a[i]!=c[i]: equal=false
 	var match_id: u64=0

@@ -48,3 +48,30 @@ The adapter owns Vec storage, K owns its initialized content and length.
 Check all pixels including transparent ones and every character at the
 edges. A raw payload travels as bits. Use typed local f32 values before
 arithmetic to avoid native double promotion. Keep K unchanged here.
+
+## Layout, geometry and retry
+
+[observed] Base snapshot 003 supplies base_scalar and base_validate.
+The math port supplies gm_abs and gm_sqrt. The build selects functions
+from the vendored K, retaining each file unchanged. The other provider
+snapshots are for interface comparison. The current core and render-core
+integer records cannot carry a leased Changes iterator or producer methods.
+No duplicate type definitions. The check joins sources for the single-file
+Wasm and test drivers. There are no shared record declarations of our own
+to import yet.
+
+[observed] A label uses 128 kerning words and at most 1,543 output words.
+K validates UTF-8 before publication and keeps the original character
+for kerning. The mixed caller flattens prepared glyph tables per label.
+This allocation is avoidable if preparation publishes the wire rows once.
+The architecture probe uses the supplied and built-in table positions.
+It checks a digest separately from all words of the layouts. It does not
+measure general custom atlas preparation.
+
+[observed] One adapter splice accidentally removed the CustomSets trait
+and helpers. Cargo reported E0432, E0405 and E0425. Select the original
+layout_each definition after the inserted adapter instead. A pending
+frame loop passed three-arm tests but failed Lean for Wasm. The bounded
+replay now tests each request and final stop. Initial stock tiles failed
+every_test_file_is_registered with "Bun 1.4.2 is older than the pinned
+Bun 1.4.5". Selecting the existing pinned binary restored that check.
