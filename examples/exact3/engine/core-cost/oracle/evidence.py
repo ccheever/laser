@@ -2,6 +2,18 @@
 import csv,json,os,platform,re,subprocess,sys
 from pathlib import Path
 w=Path(os.environ["CC_WORK"])
+root=Path(os.environ["RUST_TREE"])
+crate=root/"engine/core-cost"
+coverage=list(csv.DictReader(open("coverage.csv")))
+pinned={str(p.relative_to(root)):len(p.read_bytes().splitlines()) for p in crate.rglob("*.rs")}
+assert len(coverage)==len(pinned)
+assert {row["rust_path"]:int(row["rust_lines"]) for row in coverage}==pinned
+for row in coverage:
+    assert all(Path(path).is_file() for path in row["k_paths"].split())
+# Count candidate consumers including workspace aliases. At this pin the
+# only manifest mentioning the package is its own declaration.
+consumers=[str(p.relative_to(root)) for p in root.rglob("Cargo.toml")
+           if p.parent!=crate and "exact-core-cost" in p.read_text(errors="replace")]
 def lines(p):return (w/p).read_text().splitlines()
 def matches(p,pattern):return [s for s in lines(p) if re.search(pattern,s)]
 def suite(p):
@@ -18,7 +30,7 @@ log={}
 failed=False
 for mode in ('reference','adapter'):
     result=suite(mode+'.log')
-    supplemental=matches(mode+'.log','^     Running tests/cc_portable.rs')
+    supplemental=matches(mode+'.log',r'Running tests/cc_')
     if supplemental:
         result['supplemental']=suite(mode+'.portable')
         for key in ('passed','failed','ignored'):
@@ -37,7 +49,7 @@ assert table==matches('adapter.table.log','^(TABLE |LAW )')
 vectors=Path('oracle/vectors.txt').read_text().splitlines()
 assert len(vectors)==len(lines("adapter.cc_vectors"))
 assert len(table)>0 and len(lines("reference.cc_harvest"))>0
-data=dict(rust_pin=os.environ["EXACT3_PIN"],compiler=os.environ["K_PIN"],host=platform.platform(),
+data=dict(coverage_files=len(pinned),coverage_lines=sum(pinned.values()),rust_pin=os.environ["EXACT3_PIN"],compiler=os.environ["K_PIN"],host=platform.platform(),
           rustc=subprocess.check_output(["rustc","--version"],text=True).strip(),
           rung1=dict(commands=["laser build library.lsrk --release --lean --emit-abi abi","laser build library.lsrk --release --lean --target=wasm32 -o library.wasm"],
                      lean=matches('build','CheckIr sites')[0].strip(),wasm=lines('wasm')[0]),
@@ -48,7 +60,7 @@ data=dict(rust_pin=os.environ["EXACT3_PIN"],compiler=os.environ["K_PIN"],host=pl
                      kmutate=faults,grid_mutant=matches('fault','FAIL test_cc_grid')[0].strip(),
                      tests=matches('test','3-arm parity')[0].split(': ')[-1],wasm=lines('wasm-tests')[-1]),
           rung3=dict(commands=["cargo test --offline --locked --no-fail-fast -p exact-core-cost --tests -- --test-threads=1","bash oracle/observe.sh adapter","bash oracle/extra.sh {reference,adapter}","bash oracle/hold.sh {reference,adapter}","bash oracle/heap.sh","bash oracle/examples.sh {reference,adapter}","python3 oracle/bypass.py"],
-                     runs=log,cell_probes=lines('reference.cc_cells'),matched_counted_lines=len(counted),matched_table_lines=len(table),negative_control=lines('control'),dependents=0,
+                     runs=log,cell_probes=lines('reference.cc_cells'),matched_counted_lines=len(counted),matched_table_lines=len(table),negative_control=lines('control'),dependents=len(consumers),consumer_manifests=consumers,
                      status="blocked: no dependent, partial Rust bodies and macOS-only cases"))
 Path("evidence.json").write_text(json.dumps(data,indent=2)+"\n")
 if failed: sys.exit("Opt-in Rust tests failed. See evidence.json for both outcomes.")
