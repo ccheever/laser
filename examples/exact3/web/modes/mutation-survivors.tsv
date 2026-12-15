@@ -9,3 +9,4 @@ turn.lsrk	96	1	<	<=	The enabled first hook inserts bytes. Disabled splices on em
 window_mode.lsrk	78	1	<	<=	An empty decoded name cannot equal a declared axis name.
 window_mode.lsrk	82	1	<	<=	An empty decoded value cannot name a declared mode.
 window_mode.lsrk	116	1	p<0	false	The cursor is sticky on failure and the remaining tuple loop has no other side effects.
+leaf.lsrk	24	1	<	<=	The diagnostic cursor follows a literal prefix or equals sign and cannot be zero.

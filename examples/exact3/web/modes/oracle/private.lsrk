@@ -393,3 +393,25 @@ pub fn test_web_modes_ancestors() -> bool:
 	var buf: FixedArray[u8,32]=fixed_new()
 	if web_modes_color_error(edit dst:buf.as_mut_slice().take_mut(28))!=-1: return false
 	return web_modes_color_error(edit dst:buf.as_mut_slice())==29 and buf.as_slice().eq_at(0,b"expected a colour declaration")
+
+@export_abi
+pub fn test_web_modes_admission() -> bool:
+	facets fuel
+	if web_modes_any(b"") or web_modes_any(b"\x00\x00"): return false
+	if not web_modes_any(b"\x00\x01") or not web_modes_any(b"\x01\x00"): return false
+	if web_modes_writer(size:0,outside:0) or web_modes_writer(size:0,outside:1): return false
+	return web_modes_writer(size:1,outside:0) and not web_modes_writer(size:1,outside:1)
+
+const WEB_TEST_QUOTED: Slice[u8]=b"x\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x80\x00\x00\x00\x01\x00\x00\x00\x88\x00\x00\x00\x8d\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00a\x03\x00\x00\x00<|y"
+
+@export_abi
+pub fn test_web_modes_selector_bytes() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,128]=fixed_new()
+	var pos: i64=0
+	web_modes_selector(plan:WEB_TEST_QUOTED,values:b"\x01\x00\x00\x00\x02\x00\x00\x00",tuple:0,literal:0,scoped:false,edit dst:dst.as_mut_slice(),edit p:pos)
+	let want=b"[data-exact-mode~=\"a=\\u003c\"]"
+	if pos!=as_i64(want.len) or not dst.as_slice().eq_at(0,want): return false
+	if web_modes_leaf(plan:WEB_TEST_AXIS,property:b"p",namespace:b"",values:b"",arms:b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00",token:0,literal:0,fragment:0,enabled:0,edit dst:dst.as_mut_slice())!=1: return false
+	if web_modes_leaf(plan:WEB_TEST_AXIS,property:b"p",namespace:b"",values:b"",arms:b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x04\x00\x00\x00\x70\x3a\x31\x3b\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x08\x00\x00\x00\x70\x3a\x75\x6e\x73\x65\x74\x3b",token:1,literal:0,fragment:0,enabled:0,edit dst:dst.as_mut_slice())!=-4: return false
+	return true

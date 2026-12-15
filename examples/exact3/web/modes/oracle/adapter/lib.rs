@@ -132,7 +132,13 @@ pub(crate) mod window_mode {
             p.handlers.len() as u32,
             p.regions.len() as u32,
             crate::resource::ordinary_live(p) as u32,
-            p.bindings.iter().any(|b| mode::pin(&b)) as u32,
+            k::web_modes_any(
+                &p.bindings
+                    .iter()
+                    .map(|b| mode::pin(&b) as u8)
+                    .collect::<Vec<_>>(),
+            )
+            .unwrap() as u32,
         )
         .unwrap()
         {
@@ -153,7 +159,12 @@ pub(crate) mod window_mode {
             return None;
         }
         let arg = |i: usize| p.str(StrId(ids[i])).as_bytes();
-        let ink = mode::ink_reach(p).ok()?.iter().any(|i| i.reads);
+        let flags: Vec<_> = mode::ink_reach(p)
+            .ok()?
+            .iter()
+            .map(|i| i.reads as u8)
+            .collect();
+        let ink = k::web_modes_any(&flags).unwrap();
         existing(k::web_modes_bare(&axes(p), arg(2), arg(0), arg(1), ink as u32).unwrap())
     }
     pub(crate) fn bare_script(p: &Plan, tuple: u32, initial: &str) -> String {
@@ -162,7 +173,7 @@ pub(crate) mod window_mode {
         let js = text(|dst| {
             k::web_modes_bare_script(&data, tuple, initial.as_bytes(), outside as u32, dst)
         });
-        if !js.is_empty() && !outside {
+        if k::web_modes_writer(js.len() as u32, outside as u32).unwrap() {
             crate::control::admission::writer();
         }
         js

@@ -21,4 +21,4 @@ path=root/'mutant.lsrk'
 path.write_text('\n'.join(deps+[src]))
 module=root/'mutant.wasm'
 subprocess.run([os.environ['LASER'],'build',path,'--release','--lean','--target=wasm32','-o',module],check=True)
-subprocess.run(['node','oracle/wasm.mjs',module,'oracle/vectors.tsv','oracle/fixtures.tsv'],check=True,timeout=8)
+subprocess.run(['node','oracle/wasm.mjs',module,'oracle/vectors.tsv','oracle/fixtures.tsv','oracle/probes.tsv'],check=True,timeout=8)

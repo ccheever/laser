@@ -20,7 +20,7 @@ fn mode_probe() {
     let path = temp.path().join("app.contract");
     let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/mode-viewport");
     std::fs::copy(dir.join("app.json"), temp.path().join("app.json")).unwrap();
-    std::fs::write(&path,"component App:\n  action flip:\n    setMode(\"density\", \"roomy\")\n  view:\n    column gap=\"space\":\n      button \"Flip\" press=flip\n").unwrap();
+    std::fs::write(&path,"component App:\n  action flip:\n    setMode(\"density\", \"roomy\")\n  view:\n    column color=\"ink\" gap=\"space\":\n      button \"Flip\" press=flip\n").unwrap();
     std::fs::write(temp.path().join("app.forma"),"forma pins\n\naxes\n  density = compact | roomy\n\ntheme\n  space = 4px\n    when density=roomy: 8px\n  ink = #aabbcc\n    when density=roomy: #334455\n").unwrap();
     let (raw, _) = contract::compile_path_mapped(&path).unwrap();
     exact_plan_kernel_helpers::bridge::role_overrides(&raw);

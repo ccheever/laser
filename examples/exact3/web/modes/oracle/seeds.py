@@ -18,3 +18,6 @@ def seeds(work):
         assert result.returncode and 'AssertionError' in result.stderr and entry in result.stderr,result.stderr[-1000:]
         names.append([entry,before,after])
     return names
+
+if __name__=='__main__':
+    print(seeds(Path(os.environ['TMPDIR'])))

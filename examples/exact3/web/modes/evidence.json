@@ -8,12 +8,12 @@
       "$LASER build $TMPDIR/webmodes.lsrk --release --lean --target=wasm32 -o $TMPDIR/modes.wasm"
     ],
     "native64": {
-      "approved": 727,
-      "residual": 497
+      "approved": 1000,
+      "residual": 646
     },
     "wasm32": {
-      "approved": 727,
-      "residual": 497
+      "approved": 1000,
+      "residual": 646
     }
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
@@ -23,14 +23,125 @@
       "rustc --edition=2021 $TMPDIR/harvest.rs -o $TMPDIR/harvest",
       "$TMPDIR/harvest",
       "$LASER test $TMPDIR/cases.lsrk --json --pilot-fuel 100000000",
-      "$LASER test $TMPDIR/cases.lsrk --json --pilot-fuel 100000000"
+      "node oracle/wasm.mjs $TMPDIR/modes.wasm oracle/vectors.tsv oracle/fixtures.tsv oracle/probes.tsv",
+      "cargo build --offline --locked -p serde_json --message-format=json --manifest-path $RUST_TREE/Cargo.toml --target-dir $TMPDIR/json-target",
+      "rustc --edition=2021 -O $TMPDIR/driver.rs -L $TMPDIR -lstatic=webmodes --cfg compare --extern serde_json=$TMPDIR/json-target/debug/libserde_json.rlib -L $TMPDIR/json-target/debug -L $TMPDIR/json-target/debug/build/allocator-api2/a34da7d1d9f83cc4/out -L $TMPDIR/json-target/debug/build/equivalent/1b274b260f10e544/out -L $TMPDIR/json-target/debug/build/foldhash/5ee63cddeea525c5/out -L $TMPDIR/json-target/debug/build/hashbrown/8ce78e74fbf11d65/out -L $TMPDIR/json-target/debug/build/indexmap/fa2f6414b60207a9/out -L $TMPDIR/json-target/debug/build/itoa/9488ac72b5d12ead/out -L $TMPDIR/json-target/debug/build/memchr/2e178eef552e1935/out -L $TMPDIR/json-target/debug/build/serde_core/ffa13735e390431a/out -L $TMPDIR/json-target/debug/build/zmij/1215132328bc3bb6/out -o $TMPDIR/driver",
+      "$TMPDIR/driver generated",
+      "python3 -B oracle/seeds.py"
     ],
-    "passed": 208,
+    "passed": 714,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "mutations": 1
+    "vectors": {
+      "oracle/vectors.tsv": 267,
+      "oracle/fixtures.tsv": 189,
+      "oracle/probes.tsv": 242
+    },
+    "private_tests": 16,
+    "wasm": {
+      "calls": 1154
+    },
+    "script_faults": [
+      [
+        "web_modes_child_runtime",
+        "before=node._row",
+        "before=node.row"
+      ],
+      [
+        "web_window_mode_emit",
+        "modePins=new Map",
+        "modePins=new Set"
+      ]
+    ],
+    "generated": {
+      "per_entry": 1000000,
+      "invalid_utf8": 71424,
+      "turn_errors": 392268,
+      "literal_setters": 112314,
+      "seed": "354217ab"
+    },
+    "mutation": {
+      "command": "python3 -B oracle/audit.py",
+      "seed": 1212,
+      "limit_per_file": 40,
+      "files": 11,
+      "seeded": 372,
+      "results": {
+        "refused": 361,
+        "SURVIVED": 11
+      }
+    }
+  },
+  "rung3": {
+    "suites": {
+      "capture": {
+        "targets": 1,
+        "passed": 10,
+        "failed": 31,
+        "ignored": 0
+      },
+      "census": {
+        "targets": 1,
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0
+      },
+      "linked": {
+        "targets": 1,
+        "passed": 10,
+        "failed": 31,
+        "ignored": 0
+      },
+      "linked-census": {
+        "targets": 1,
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0
+      },
+      "exact-web-routes-check": {
+        "targets": 1,
+        "passed": 85,
+        "failed": 6,
+        "ignored": 21
+      },
+      "exact-static-web": {
+        "targets": 88,
+        "passed": 1033,
+        "failed": 51,
+        "ignored": 250
+      }
+    },
+    "pins": {
+      "stock": 231,
+      "linked": 231,
+      "different": [
+        "hover-true/provenance.json"
+      ],
+      "after_temp_normalization": [],
+      "different_cases": []
+    },
+    "census": {
+      "stock": 2,
+      "linked": 2,
+      "different": [],
+      "after_temp_normalization": [],
+      "different_cases": []
+    },
+    "commands": [
+      "cargo test --offline --locked --no-fail-fast -p exact-static-web --test mode_pins -- --include-ignored --test-threads=1",
+      "cargo test --offline --locked --no-fail-fast -p exact-static-web --lib mode_census_tests -- --nocapture",
+      "cargo test --offline --locked --no-fail-fast -p exact-static-web --lib observe::probes -- --nocapture",
+      "cargo test --offline --locked --no-fail-fast -p exact-web-routes-check",
+      "cargo test --offline --locked --no-fail-fast -p exact-static-web"
+    ],
+    "failures": "oracle/failures/",
+    "capture_equal": true,
+    "probes_equal": true,
+    "fresh_run": false,
+    "probe_cases": 1,
+    "scope": "Reused Cargo logs. Full package before lazy color and set merging, dependent before final admission fact aggregation. See research.md."
   }
 }

@@ -73,6 +73,8 @@ def audit():
                 remaining.append(tuple(row[k] for k in ('file','line','class','was','became')))
     reasons=[tuple(row[:5]) for row in list(csv.reader(open('mutation-survivors.tsv'),delimiter='\t'))[1:]]
     assert sorted(reasons)==sorted(remaining),(reasons,remaining)
-    return dict(command='python3 -B oracle/audit.py',seed=1212,limit_per_file=40,results=dict(totals))
+    assert set(totals) <= {'refused','SURVIVED'}
+    return dict(command='python3 -B oracle/audit.py',seed=1212,limit_per_file=40,
+                files=len(list(Path('.').glob('*.lsrk'))), seeded=sum(totals.values()), results=dict(totals))
 
 if __name__=='__main__': print(json.dumps(integration(),indent=2))

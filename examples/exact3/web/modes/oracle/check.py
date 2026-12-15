@@ -116,6 +116,10 @@ def main():
     report['capture_equal']=captured(work)==Path(files[1]).read_text()
     report['probes_equal']=(work/'probes.tsv').read_text()==Path(files[2]).read_text()
     report['fresh_run']=mode=='check'
+    report['probe_cases']=1
+    if mode=='report':
+        report['scope']='Reused Cargo logs. Full package before lazy color and set merging, dependent before final admission fact aggregation. See research.md.'
+    evidence['rung2']['commands'].append('python3 -B oracle/seeds.py')
     evidence['rung2']['mutation']=audit()
     evidence['rung3']=report
     Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

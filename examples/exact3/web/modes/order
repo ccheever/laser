@@ -1,6 +1,7 @@
 vendor/base/text.lsrk
 vendor/base/json.lsrk
 vendor/modes_join.lsrk
+admission.lsrk
 bytes.lsrk
 compose.lsrk
 ink.lsrk
