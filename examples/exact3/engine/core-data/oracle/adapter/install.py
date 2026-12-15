@@ -36,6 +36,7 @@ def install(src):
     replace("pages.rs","let more = state.continuation().is_some();","let flags=crate::k::cd_page_flags(state.continuation().is_some(),count.try_into().unwrap(),self.max.try_into().unwrap()).unwrap();")
     replace("pages.rs","has_more: more && count < self.max","has_more: flags==1")
     replace("pages.rs","capped: more && count == self.max","capped: flags==2")
+    shutil.copyfile("oracle/adapter/sweeps.rs",src/"members/sweeps.rs")
     shutil.copyfile("oracle/adapter/due.rs",src/"mutations/due.rs")
     body("polls.rs","beat_after",'''f64::from_bits(crate::k::cd_beat_after(nominal.to_bits(),period.to_bits(),cutoff.to_bits()).unwrap())''')
     replace("mutations.rs","!parallel || seq >= self.concluded","crate::k::cd_conclude(parallel,seq,self.concluded).unwrap()")
@@ -151,7 +152,7 @@ def integrated(run,work,crate,reference,scratch):
         expected=[l for l in Path("oracle/state.txt").read_text().splitlines() if l.split()[0] in ("due","order","reload")]
         assert sorted(probes)==sorted(expected) and expected,(probes,expected)
         calls["additional_probes"]=sorted(set(re.findall(r"CD_ENTER (\w+)",log)))
-        assert {"owner_open","owner_first_kind","owner_first_at","owner_set"}<=set(calls["additional_probes"]),calls
+        assert {"cd_order","owner_open","owner_first_kind","owner_first_at","owner_set"}<=set(calls["additional_probes"]),calls
     finally:
         (crate/"build.rs").unlink(missing_ok=True)
         shutil.copytree(reference/"src",src,dirs_exist_ok=True)

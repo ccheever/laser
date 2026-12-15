@@ -29,3 +29,53 @@ pub fn test_cd_due_ties() -> bool:
 	if cd_first(tree).id!=5 or tree.at(0).tag!=0: return false
 	if not cd_set_due(edit tree:, index: 0, key: CdDue(at: 10, tag: 1, id: 5)): return false
 	return cd_first(tree).at==10 and cd_rows_fit(2147483647) and not cd_rows_fit(2147483648)
+
+pub fn test_cd_producers() -> bool:
+	var roots: Arena[CdRoot]=arena_new(0)
+	for i in 0..<3:
+		if not roots.push(CdRoot(kind: 1, index: i, cell: 19, first: 0, count: 0, join_first: 0, join_count: 0, after_alias: false, family: false, appends: false)): return false
+	if not roots.push(CdRoot(kind: 0, index: 3, cell: 22, first: 0, count: 0, join_first: 0, join_count: 0, after_alias: false, family: false, appends: false)): return false
+	var bindings: FixedArray[u32, 3]=fixed_new()
+	bindings[0]=2
+	bindings[1]=0
+	bindings[2]=1
+	var pages: FixedArray[u32, 1]=fixed_new()
+	pages[0]=2
+	var failures: FixedArray[u32, 2]=fixed_new()
+	failures[0]=1
+	for i in 0..<25:
+		var expected=CD_NONE
+		if i>=1 and i<=4: expected=2
+		if i>=5 and i<=8: expected=0
+		if i>=9 and i<=17: expected=1
+		if i==18: expected=0
+		if i==19: expected=2
+		if i==22: expected=3
+		let found=cd_producer(roots:, bindings: bindings.as_slice(), pages: pages.as_slice(), failures: failures.as_slice(), slots: 1, mutations: 1, cell: i)
+		if found!=expected: return false
+	return true
+
+pub fn test_cd_sweep_frontier() -> bool:
+	var roots: Arena[CdRoot]=arena_new(0)
+	var sweeps: Arena[CdSweep]=arena_new(0)
+	var sources: Arena[u32]=arena_new(0)
+	if not roots.push(CdRoot(kind: 1, index: 3, cell: 0, first: 0, count: 0, join_first: 0, join_count: 0, after_alias: false, family: false, appends: false)): return false
+	if not sweeps.push(CdSweep(needed: true, join: 0, settled: 7)): return false
+	if not sources.push(CD_NONE) or not sources.push(0): return false
+	if cd_earliest(roots:, sweeps:, producers: sources, first: 0, count: 1, kind: 0, index: 5)!=0: return false
+	if cd_earliest(roots:, sweeps:, producers: sources, first: 1, count: 1, kind: 0, index: 5)!=8: return false
+	if cd_earliest(roots:, sweeps:, producers: sources, first: 1, count: 1, kind: 1, index: 3)!=8: return false
+	if cd_earliest(roots:, sweeps:, producers: sources, first: 0, count: 2, kind: 1, index: 4)!=7: return false
+	return cd_earliest(roots:, sweeps:, producers: sources, first: 1, count: 1, kind: 2, index: 2)==7
+
+pub fn test_cd_need_roots() -> bool:
+	var edits: FixedArray[u32, 6]=fixed_new()
+	edits[0]=2
+	edits[1]=2
+	edits[2]=1
+	edits[3]=1
+	if cd_need_roots(edits.as_slice()): return false
+	edits[0]=3
+	if not cd_need_roots(edits.as_slice()): return false
+	edits[2]=0
+	return not cd_need_roots(edits.as_slice())
