@@ -53,3 +53,5 @@ path = "lib.rs"
     bridges.refresh(door/'src')
     from . import door as driver
     driver.install(door/'src')
+    from . import tickets
+    tickets.install(door/'src')

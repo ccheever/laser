@@ -3,10 +3,7 @@ from pathlib import Path
 
 def install(d):
     f=d/'door.rs'
-    change(f,'        if opened.account_partition().is_none()', '        let slot = Rc','''
-        let mut reason=[0;128];
-        let n=ad_bindings::ad_open(opened.account_partition().is_some(),&mut reason).unwrap();
-        if n!=0 {return Err(String::from_utf8(reason[..n as usize].to_vec()).unwrap())}''')
+    change(f,'        let opened =\n            CollectionPlan::decode_with_account', '        let verified = controller.committed();', Path(__file__).with_name('startup.inc').read_text())
     change(f,'    pub fn phase(&self)', '    /// The account key whose','''
     fn stage_tag(&self)->u32 {
         match self.stage {

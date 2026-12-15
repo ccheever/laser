@@ -97,3 +97,65 @@ The differential workflow uses the original test World to collect cold,
 retry, inside and retired observations and the stale dispatch refusal.
 Generation, step and queue counts are checked again in the linked run.
 Only the state predicates and generation gate replay in the portable test.
+
+## Tickets, opening and audit boundaries
+
+The K attempt array separates the monotonically issued sequence from the
+active ticket. A refused concurrent begin still increments the sequence.
+It must leave the earlier nonce usable. The flight array similarly preserves
+the sequence across retirement and claims a completion before following
+the store, so a duplicate cannot replace an answer delayed by contention.
+The original weak worker handle is still necessary to distinguish an
+unrun dropped step from an outstanding completion. The opening protocol
+requests decode, partition admission, controller construction, entropy
+and initial load in order. Only the last failure becomes a snapshot.
+
+The implementation is portable across K targets. The driver selects whole
+unchanged declarations from eight vendored files. Plain integer imports
+cannot replace the join for plan values and slice constants. The snapshots
+are base 005 (ascii, radix, text), plan types and values (fields and scalar),
+store API (store) and origin-start (path). All eight matched the integration
+tree byte for byte at the audit. No shared type definition was forked.
+
+The local record encoder covers just three plan Value forms. The local
+lease, ticket and completion tags in shared, sign_in, refresh and work
+describe the door-facing part of the OAuth interface. They do not implement
+OAuth. The startup and pump actions describe the subset of Collecting,
+origin-start, writer and store operations needed here. Rust still performs
+those operations. `url::Url` crosses as a host loan. The host executes
+getrandom and Unix file requests including exclusive creation using libc
+flags. The original non-Unix path builder remains and was not tested here.
+There is no local replacement for the full engine or controller.
+
+The strongest differential evidence is for record projection and header
+expansion. For those functions the harness compares public return values,
+first errors and grant/read order. For other modules it compares selected
+private helpers and public traces. The test support runs unmodified in
+the linked suites. No independent vector transcript of every asynchronous
+event exists. Reaching a K function is evidence of integration for that
+function and says nothing about ownership of the Rust payload around it.
+The 5 manifest checks never enter a door. No independent review was run.
+
+## Failures and costs
+
+The first Darwin link failed with `ld64.lld: error: could not load TAPI
+file` and `error: unknown architecture`. The Darwin driver uses the system
+linker for Laser. A writable prefix failed with `[LSR0105] argument
+dst of ad_fill: expected MutSlice[u8], found Slice[u8]`. Two explicit
+loans made the growth case portable. An early adapter build reported
+`error[E0023]: this pattern has 1 field, but the corresponding tuple
+variant has 2 fields`. The start deadline now matches both stage fields.
+Adding the opening protocol duplicated one fixed mutation's spelling
+in two modules and the driver stopped with `AssertionError: if last==5:
+return 6`. It now checks uniqueness in the named module and mutates only
+that module. The original three-arm double-callback failure is described
+above. Negative capability probes and full diagnostics are in the lane
+blocker report.
+
+Unchanged headers currently incur a new byte buffer. Typed plan fields
+are packed once per projection and short outputs can force a second pass.
+Tracing adds a file write for each test thread's first successful call to
+each entry point. The mixed suites are unsuitable for timing. The label
+baseline above has a single combined RSS, no independent noise control
+and no integrated throughput measurement. It cannot establish parity for
+the crate or justify changing shipping Rust.

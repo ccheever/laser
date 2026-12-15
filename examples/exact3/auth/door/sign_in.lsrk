@@ -34,3 +34,28 @@ pub fn ad_answer(present, contended: bool) -> u32:
 	if not present: return 1
 	if contended: return 2
 	return 3
+
+// The sequence advances even for a refused concurrent begin. Keep the
+// issued attempt number separate until its callback finishes.
+// [sequence, authorize/exchange phase, generation, issued, nonce]
+@export_abi
+pub fn ad_attempt(edit state: Slice[u64], event: u32, generation, nonce: u64) -> bool:
+	if state.len!=5: return false
+	if event==0:
+		state[0]+=1
+		return state[1]==0
+	if event==1:
+		if state[1]!=0 or state[0]==0: return false
+		state[1]=1
+		state[2]=generation
+		state[3]=state[0]
+		state[4]=nonce
+		return true
+	if event==2:
+		if state[1]!=1: return false
+		state[1]=2
+		return true
+	if event!=3: return false
+	for i in 1..<5:
+		state[i]=0
+	return true

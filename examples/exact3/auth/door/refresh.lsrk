@@ -33,10 +33,6 @@ pub fn ad_intercept(retry: bool, was: u8, status: u32) -> u32:
 	return 0
 
 @export_abi
-pub fn ad_refreshed(same, outstanding, landed: bool) -> bool:
-	return same and outstanding and not landed
-
-@export_abi
 pub fn ad_waiting(parked, landed: bool) -> bool:
 	return parked or landed
 
@@ -77,3 +73,35 @@ pub fn ad_advance_refresh(parked, busy, alive, joined, available: bool, refresh_
 	if not parked or busy or alive or joined: return 0
 	if not available or refresh_turn!=turn: return 1
 	return 2
+
+// The outstanding ticket lives here. The host retains a Weak for the
+// worker and lends a completion. Claim before following the store because
+// following may retire the engine. Never reuse a sequence after detach.
+// [sequence, idle/issued/claimed, door high, door low, revision, turn]
+@export_abi
+pub fn ad_issue(edit flight: Slice[u64], hi, lo, revision, turn: u64) -> u64:
+	if flight.len!=6 or flight[1]!=0: return 0
+	flight[0]+=1
+	flight[1]=1
+	flight[2]=hi
+	flight[3]=lo
+	flight[4]=revision
+	flight[5]=turn
+	return flight[0]
+
+@export_abi
+pub fn ad_claim(edit flight: Slice[u64], ticket, done: Slice[u64]) -> bool:
+	if flight.len!=6 or ticket.len!=5 or done.len!=5: return false
+	if flight[1]!=1 or ticket[0]!=flight[0]: return false
+	for i in 0..<5:
+		if done[i]!=ticket[i]: return false
+		if i>0 and ticket[i]!=flight[i+1]: return false
+	flight[1]=2
+	return true
+
+@export_abi
+pub fn ad_finish(edit flight: Slice[u64]) -> bool:
+	if flight.len!=6: return false
+	for i in 1..<6:
+		flight[i]=0
+	return true

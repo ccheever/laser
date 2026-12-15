@@ -9,6 +9,10 @@ env.update(TMPDIR=str(work), RUST_TEST_THREADS='2')
 laser = env['LASER']
 mode = sys.argv[1:]
 assert mode in ([],['build'],['bench'],['record'],['integrate'],['generate'],['replay'],['mutate'])
+if mode==['mutate']:
+    from audit import audit
+    audit(work)
+    sys.exit()
 if not env.get('RUST_TREE') and env.get('LANE_ROOT'):
     env['RUST_TREE']=str(Path(env['LANE_ROOT'])/'rust')
 tree = work / 'tree'
@@ -82,7 +86,11 @@ if mode==['bench']:
 def integrate():
     import re
     from adapter.install import install
+    def test_sources():
+        return {p.relative_to(door):p.read_bytes() for p in (door/'tests').rglob('*.rs')}
+    originals=test_sources()
     install(door,abi)
+    assert originals==test_sources()
     results={}
     for pkg in ('exact-auth-door','exact-apple-account-origin'):
         trace=work/(pkg+'-calls')
@@ -102,23 +110,33 @@ def integrate():
             manifest=set(re.findall(r'#\[test\]\s+fn (\w+)',links))
             assert names-reached==manifest,(names-reached,manifest)
         else:
-            assert reached, 'no dependent test observed a K call'
+            assert len(reached)>=32, 'dependent test coverage regressed'
         invoked={f for _,f in calls}
-        required={'ad_product','ad_pump','ad_fill','ad_record','ad_next_header','ad_awaiting','ad_refreshed','ad_live','ad_hold','ad_fence','ad_kept_io','ad_dispatch'}
+        required={'ad_product','ad_pump','ad_fill','ad_record','ad_next_header','ad_awaiting','ad_attempt','ad_claim','ad_issue','ad_startup','ad_live','ad_hold','ad_fence','ad_kept_io','ad_dispatch'}
         assert required<=invoked, required-invoked
         if not mode:
             rows=['test\tcompleted_K_calls']
             for test in sorted(names):
-                rows.append(test+'\t'+' '.join(f for t,f in calls if t==test))
+                rows.append(test+'\t'+(' '.join(f for t,f in calls if t==test) or '-'))
             (root/'oracle'/(pkg+'.tsv')).write_text('\n'.join(rows)+'\n')
         (work/(pkg+'.tsv')).write_text(''.join(t+'\t'+f+'\n' for t,f in calls))
         results[pkg]=dict(named_tests_with_k_calls=len(reached),passed=sum(int(c[0]) for c in counts),ignored=sum(int(c[2]) for c in counts),functions=sorted({f for _,f in calls}),threads=len({t for t,_ in calls}))
         print(results[pkg])
         evidence['integration']=results
         save()
-    del env['AD_TRACE']
+    trace=work/'vector-calls'
+    if trace.exists(): shutil.rmtree(trace)
+    trace.mkdir()
+    env['AD_TRACE']=str(trace)
     linked=run('cargo','run','--offline','--locked','-p','exact-auth-door','--example','door_vectors',cwd=tree)
     assert linked==Path('oracle/vectors.tsv').read_text(), 'mixed results differ from stock'
+    del env['AD_TRACE']
+    reached={p.name.split('--')[-1] for p in trace.iterdir()}
+    covered=reached.union(*(r['functions'] for r in results.values()))
+    exports=set(re.findall(r'@export_abi\s+pub fn (ad_\w+)',source))
+    assert exports==covered, (exports-covered,covered-exports)
+    evidence['linked_exports']=len(covered)
+    evidence['linked_vector_functions']=sorted(reached)
     evidence['linked_vectors']=len(linked.splitlines())
     save()
 def generated():
@@ -147,9 +165,10 @@ assert t['passed']==suite.count('pub fn test_')
 faults=Path('oracle/faults.tsv').read_text().splitlines()
 for i,line in enumerate(faults):
     path,old,new=line.split('\t')
-    assert Path(path).read_text().count(old)==1 and source.count(old)==1,old
+    unit=Path(path).read_text()
+    assert unit.count(old)==1 and source.count(unit)==1,(path,old)
     mutant=f'fault_{i}.lsrk'
-    (work/mutant).write_text(source.replace(old,new,1)+suite[len(source):])
+    (work/mutant).write_text(source.replace(unit,unit.replace(old,new,1),1)+suite[len(source):])
     m=json.loads(run(laser,'test',mutant,'--json',reject=True))
     assert m['failed'] and m['arms']==t['arms'] and m['failed']+m['passed']==t['passed']
 evidence['rung2']=dict(tests=t['passed'],arms=t['arms'],vectors=len(vectors.splitlines()),refused=len(faults))

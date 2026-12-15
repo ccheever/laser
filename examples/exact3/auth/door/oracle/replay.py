@@ -50,4 +50,3 @@ def replay(vectors):
 ''')
     tests.append('pub fn test_ad_slots() -> bool:\n\tvar slot: FixedArray[u64, 5]=fixed_new()\n'+slots+'\treturn true\n')
     return '\n'.join(tests)
-

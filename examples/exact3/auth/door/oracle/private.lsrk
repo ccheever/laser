@@ -141,10 +141,6 @@ pub fn test_ad_flight() -> bool:
 	if ad_land(joined: false, busy: true, failed: true)!=1: return false
 	if ad_land(joined: false, busy: false, failed: true)!=2: return false
 	if ad_land(joined: false, busy: false, failed: false)!=0: return false
-	if not ad_refreshed(same: true, outstanding: true, landed: false): return false
-	if ad_refreshed(same: false, outstanding: true, landed: false): return false
-	if ad_refreshed(same: true, outstanding: false, landed: false): return false
-	if ad_refreshed(same: true, outstanding: true, landed: true): return false
 	for i in 0..<7:
 		var t: u64=1
 		if i==5: t=2
@@ -162,7 +158,9 @@ pub fn test_ad_no_short_publication() -> bool:
 pub fn test_ad_product() -> bool:
 	var dst: FixedArray[u8, 128]=fixed_new()
 	if ad_open(account: true, edit dst: dst.as_mut_slice())!=0: return false
-	if ad_open(account: false, edit dst: dst.as_mut_slice())==0: return false
+	let error=b"the account link opens only an envelope that declares `partition account keep-sealed`"
+	if ad_open(account: false, edit dst: dst.as_mut_slice())!=error.len: return false
+	if not dst.as_slice().eq_at(0, error): return false
 	if ad_product(last: 0, opened: false, pairs_supported: true)!=1: return false
 	if ad_product(last: 1, opened: false, pairs_supported: true)!=2: return false
 	if ad_product(last: 2, opened: false, pairs_supported: true)!=4: return false
@@ -345,3 +343,81 @@ pub fn test_ad_resume_bounds() -> bool:
 		if i==4: job[4]=4
 		if ad_fill(header: b"", value: b"\x01sa\x01", seal: b"s", reply: 1, answer: b"", edit job: job.as_mut_slice(), edit dst: dst.as_mut_slice())!=6: return false
 	return true
+
+pub fn test_ad_startup() -> bool:
+	var short: FixedArray[u8, 1]=fixed_new()
+	if ad_open(account: false, edit dst: short.as_mut_slice())!=4294967295: return false
+	if ad_startup(last: 0, failed: true)!=1: return false
+	for i in 1..<5:
+		if ad_startup(last: i, failed: true)!=0: return false
+		if ad_startup(last: i, failed: false)!=i+1: return false
+	if ad_startup(last: 5, failed: true)!=6 or ad_startup(last: 5, failed: false)!=6: return false
+	return ad_startup(last: 6, failed: false)==0
+
+pub fn test_ad_attempt_owner() -> bool:
+	var a: FixedArray[u64, 5]=fixed_new()
+	let s=a.as_mut_slice()
+	if ad_attempt(edit state: s, event: 1, generation: 0, nonce: 1): return false
+	if ad_attempt(edit state: s, event: 2, generation: 0, nonce: 1): return false
+	if not ad_attempt(edit state: s, event: 0, generation: 0, nonce: 0): return false
+	if not ad_attempt(edit state: s, event: 1, generation: 3, nonce: 4): return false
+	if ad_attempt(edit state: s, event: 0, generation: 0, nonce: 0): return false
+	if ad_attempt(edit state: s, event: 1, generation: 1, nonce: 1): return false
+	if s[0]!=2 or s[1]!=1 or s[2]!=3 or s[3]!=1 or s[4]!=4: return false
+	if not ad_attempt(edit state: s, event: 2, generation: 0, nonce: 0): return false
+	if s[1]!=2 or ad_attempt(edit state: s, event: 2, generation: 0, nonce: 0): return false
+	if ad_attempt(edit state: s, event: 4, generation: 0, nonce: 0): return false
+	if not ad_attempt(edit state: s, event: 3, generation: 0, nonce: 0): return false
+	return s[0]==2 and s[1]==0 and s[2]==0 and s[3]==0 and s[4]==0
+
+pub fn test_ad_ticket_claim() -> bool:
+	var flight: FixedArray[u64, 6]=fixed_new()
+	var a: FixedArray[u64, 5]=fixed_new()
+	var b: FixedArray[u64, 5]=fixed_new()
+	let f=flight.as_mut_slice()
+	if ad_claim(edit flight: f, ticket: a.as_slice(), done: b.as_slice()): return false
+	if ad_issue(edit flight: f, hi: 2, lo: 3, revision: 4, turn: 5)!=1: return false
+	if ad_issue(edit flight: f, hi: 0, lo: 0, revision: 0, turn: 0)!=0: return false
+	for i in 0..<5:
+		a[i]=as_u64(i)+1
+		b[i]=a[i]
+	for i in 0..<5:
+		b[i]=0
+		if ad_claim(edit flight: f, ticket: a.as_slice(), done: b.as_slice()): return false
+		if ad_claim(edit flight: f, ticket: b.as_slice(), done: b.as_slice()): return false
+		b[i]=a[i]
+	if not ad_claim(edit flight: f, ticket: a.as_slice(), done: b.as_slice()): return false
+	if f[1]!=2 or ad_claim(edit flight: f, ticket: a.as_slice(), done: b.as_slice()): return false
+	if not ad_finish(edit flight: f): return false
+	for i in 1..<6:
+		if f[i]!=0: return false
+	return ad_issue(edit flight: f, hi: 2, lo: 3, revision: 4, turn: 5)==2
+
+pub fn test_ad_ticket_sizes() -> bool:
+	var short: FixedArray[u64, 4]=fixed_new()
+	var ticket: FixedArray[u64, 5]=fixed_new()
+	var flight: FixedArray[u64, 6]=fixed_new()
+	if ad_issue(edit flight: short.as_mut_slice(), hi: 1, lo: 1, revision: 1, turn: 1)!=0: return false
+	if ad_finish(edit flight: short.as_mut_slice()): return false
+	if ad_attempt(edit state: short.as_mut_slice(), event: 0, generation: 0, nonce: 0): return false
+	if ad_claim(edit flight: short.as_mut_slice(), ticket: ticket.as_slice(), done: ticket.as_slice()): return false
+	if ad_issue(edit flight: flight.as_mut_slice(), hi: 0, lo: 0, revision: 0, turn: 0)!=1: return false
+	ticket[0]=1
+	short[0]=1
+	if ad_claim(edit flight: flight.as_mut_slice(), ticket: short.as_slice(), done: ticket.as_slice()): return false
+	return not ad_claim(edit flight: flight.as_mut_slice(), ticket: ticket.as_slice(), done: short.as_slice())
+
+pub fn test_ad_next_flight() -> bool:
+	var f: FixedArray[u64, 6]=fixed_new()
+	var a: FixedArray[u64, 5]=fixed_new()
+	var long: FixedArray[u64, 7]=fixed_new()
+	if ad_issue(edit flight: f.as_mut_slice(), hi: 0, lo: 0, revision: 0, turn: 0)!=1: return false
+	if not ad_finish(edit flight: f.as_mut_slice()): return false
+	if ad_issue(edit flight: f.as_mut_slice(), hi: 0, lo: 0, revision: 0, turn: 0)!=2: return false
+	a[0]=2
+	long[0]=2
+	if ad_claim(edit flight: f.as_mut_slice(), ticket: long.as_slice(), done: a.as_slice()): return false
+	if ad_claim(edit flight: f.as_mut_slice(), ticket: a.as_slice(), done: long.as_slice()): return false
+	long[1]=1
+	if ad_claim(edit flight: long.as_mut_slice(), ticket: a.as_slice(), done: a.as_slice()): return false
+	return ad_claim(edit flight: f.as_mut_slice(), ticket: a.as_slice(), done: a.as_slice())

@@ -14,4 +14,16 @@ pub fn ad_product(last: u32, opened, pairs_supported: bool) -> u32:
 @export_abi
 pub fn ad_open(account: bool, edit dst: Slice[u8]) -> u32:
 	if account: return 0
-	return ad_copy(text: b"the account link opens only an envelope that declares `partition account keep-sealed`", edit dst:)
+	let n=ad_copy(text: b"the account link opens only an envelope that declares `partition account keep-sealed`", edit dst:)
+	if n==0: return 4294967295
+	return n
+
+// Decode, require account partition, construct controller, draw identity,
+// load initial state and install. Initial load failure is a snapshot state.
+// Earlier failures return the dependency diagnostic without further calls.
+@export_abi
+pub fn ad_startup(last: u32, failed: bool) -> u32:
+	if last==0: return 1
+	if last==5: return 6
+	if failed or last>5: return 0
+	return last+1

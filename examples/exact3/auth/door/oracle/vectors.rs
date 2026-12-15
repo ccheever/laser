@@ -187,7 +187,7 @@ fn headers() {
             hex(seal.as_bytes()),
             hex(text.as_bytes()),
             calls.into_inner().join(","),
-            hex(bytes.as_bytes())
+            if bytes.is_empty() { "-".into() } else { hex(bytes.as_bytes()) }
         );
     }
 }

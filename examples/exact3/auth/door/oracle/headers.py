@@ -1,5 +1,6 @@
 def header(i,args,lit):
     field,value,seal,reply,answer,calls,status,expected=args
+    if expected=='-': expected=''
     s=f'''pub fn test_ad_{i}() -> bool:
 	var dst: FixedArray[u8, 512]=fixed_new()
 	var job: FixedArray[u32, 5]=fixed_new()

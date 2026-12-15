@@ -125,11 +125,6 @@ def sign_in(d):
         let action=ad_bindings::ad_begin(active,acquired,self.kept.is_some()).unwrap();
         if action==0 {''')
     replace(s,'if let Some(kept) = self.kept.take() {','if action==1 { let kept=self.kept.take().unwrap();')
-    change(s,'        let live = attempt.ticket','\n    }','''
-        let a=&attempt.ticket;
-        ad_bindings::ad_awaiting((a.door>>64) as u64,a.door as u64,a.generation,a.attempt,
-            (ticket.door>>64) as u64,ticket.door as u64,ticket.generation,ticket.attempt,
-            self.generation(),attempt.callback.is_some(),exchanging).unwrap().then_some(attempt.nonce)''')
     replace(s,'let unread = match after {','''let next=ad_bindings::ad_try_exchange(matches!(after,Slot::Record(Some(_))),matches!(result,Err(AuthError::TokenTransport)),matches!(result,Err(AuthError::NoPendingSignIn)),matches!(result,Err(AuthError::StaleSignIn))).unwrap();
         let unread = match after {''')
     replace(s,'if matches!(result, Err(AuthError::TokenTransport)) =>','if next==1 =>')
@@ -145,7 +140,6 @@ def refresh(d):
     replace(r,'!self.retry && parked.is_ok()','ad_bindings::ad_can_park(parked.unwrap_or_else(|x|x),self.retry).unwrap()')
     replace(r,'Some(was & CANCELLED | SPENT)','Some(ad_bindings::ad_spend(was).unwrap())')
     replace(r,'matches!(error, AuthError::TokenHttp(_)) || AuthOutcome::from(error).retryable','ad_bindings::ad_retryable(matches!(error,AuthError::TokenHttp(_)),AuthOutcome::from(error).retryable).unwrap()')
-    replace(r,'if done.ticket != *ticket || out != Some(ticket) || landed {','if !ad_bindings::ad_refreshed(done.ticket==*ticket,out==Some(ticket),landed).unwrap() {')
     change(r,'        match done.result {','\n    }','''
         match ad_bindings::ad_land(done.result==Ok(Refreshed::Joined),done.result==Err(AuthError::StorageBusy),done.result.is_err()).unwrap() {
             1=>self.refresh.joined=Some(Instant::now()+joined()),
@@ -167,10 +161,12 @@ def refresh(d):
         let alive=self.refresh.out.as_ref().is_some_and(|(_,a)|a.strong_count()>0);
         if !alive {self.refresh.out=None;}
         let waiting=self.refresh.joined.is_some_and(|deadline|Instant::now()<deadline);
+        let ready=|available,issued,current| ad_bindings::ad_advance_refresh(
+            !self.refresh.parked.is_empty(),self.contended,alive,waiting,available,issued,current).unwrap();
+        if ready(false,0,0)==0 {return}
         let turn=self.controller.turn();
         let refresh=self.controller.refresh();
-        match ad_bindings::ad_advance_refresh(!self.refresh.parked.is_empty(),self.contended,alive,waiting,
-            refresh.is_some(),refresh.as_ref().map_or(0,|r|r.turn()),turn).unwrap() {
+        match ready(refresh.is_some(),refresh.as_ref().map_or(0,|r|r.turn()),turn) {
             0=>return,
             1=>{self.refresh.joined=None; return self.fail_parked(None)},
             2=>self.refresh.joined=None,

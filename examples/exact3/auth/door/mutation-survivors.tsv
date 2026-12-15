@@ -1,6 +1,8 @@
-file	line	change	reason
-account.lsrk	34	first >= to >	At equal lengths the second test compares the name length to zero and always refuses.
-headers.lsrk	77	> to >=	A seal consuming the entire tail cannot have a name and closing delimiter. Both paths return the same unsealed error.
-headers.lsrk	106	< to <=	At exactly 16 the minimum and the constant both yield 16.
-kept.lsrk	14	upper false to true	Decimal process IDs use only 0 to 9. Upper changes only hex digits above 9.
-kept.lsrk	18	upper false to true	Decimal attempt numbers use only 0 to 9. Upper changes only hex digits above 9.
+file	line	was	became	reason
+account.lsrk	34	>=	>	At equal lengths the second test compares the name length to zero and always refuses.
+headers.lsrk	77	>	>=	A seal consuming the entire tail cannot have a name and closing delimiter. Both paths return the same unsealed error.
+headers.lsrk	106	<	<=	At exactly 16 the minimum and the constant both yield 16.
+kept.lsrk	14	false	true	Decimal process IDs use only 0 to 9. Upper changes only hex digits above 9.
+kept.lsrk	18	false	true	Decimal attempt numbers use only 0 to 9. Upper changes only hex digits above 9.
+product.lsrk	28	>	>=	Startup handles step 5 in the preceding unconditional return for that step.
+product.lsrk	28	5	4	Step 5 has already returned. Both comparisons reject every remaining step above 4.
