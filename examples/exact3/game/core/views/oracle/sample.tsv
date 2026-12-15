@@ -198,46 +198,46 @@ lens.lsrk	43	1	==	!=	refused
 lens.lsrk	43	1	reason==0	false	refused
 lens.lsrk	52	1	perspective	true	refused
 lens.lsrk	52	1	perspective	false	refused
-audit.lsrk	5	1	metrics.len<3	true	refused
-audit.lsrk	5	1	metrics.len<3	false	refused
-audit.lsrk	5	1	<	<=	refused
-audit.lsrk	15	1	>=	>	refused
-audit.lsrk	15	1	and	or	refused
-audit.lsrk	15	1	projected.present!=0 and f32_from_bits(amp)>=threshold and copied>=gs_saturating_bytes(a: projected.value, b: 2)	true	refused
-audit.lsrk	15	1	!=	==	refused
-audit.lsrk	15	1	projected.present!=0 and f32_from_bits(amp)>=threshold and copied>=gs_saturating_bytes(a: projected.value, b: 2)	false	refused
-audit.lsrk	15	1	and	or	refused
-audit.lsrk	15	1	>=	>	refused
-audit.lsrk	17	1	and	or	refused
-audit.lsrk	17	1	>=	>	refused
-audit.lsrk	17	1	and	or	refused
-audit.lsrk	17	1	<	<=	refused
-audit.lsrk	17	1	allocated>=4 and live>0 and f32_from_bits(occ)<sparse and width>=16	true	refused
-audit.lsrk	17	1	>=	>	refused
-audit.lsrk	17	1	>	>=	refused
-audit.lsrk	17	1	and	or	refused
-audit.lsrk	17	1	allocated>=4 and live>0 and f32_from_bits(occ)<sparse and width>=16	false	refused
-audit.lsrk	28	1	<	<=	refused
-audit.lsrk	28	1	columns.len%8!=0 or findings.len<columns.len	false	refused
-audit.lsrk	28	1	!=	==	refused
-audit.lsrk	28	1	columns.len%8!=0 or findings.len<columns.len	true	refused
-audit.lsrk	28	1	or	and	refused
-audit.lsrk	32	1	<	<=	refused
-audit.lsrk	34	2	+	-	refused
-audit.lsrk	34	2	+	-	refused
-audit.lsrk	34	2	+	-	refused
-audit.lsrk	34	2	+	-	refused
-audit.lsrk	35	1	(mask&1)!=0	false	refused
-audit.lsrk	35	1	!=	==	refused
-audit.lsrk	35	1	(mask&1)!=0	true	refused
-audit.lsrk	35	2	&	|	refused
-audit.lsrk	37	2	+	-	refused
-audit.lsrk	39	2	+	-	refused
-audit.lsrk	41	1	(mask&2)!=0	false	refused
-audit.lsrk	41	1	(mask&2)!=0	true	refused
-audit.lsrk	41	1	!=	==	refused
-audit.lsrk	44	2	+	-	refused
-audit.lsrk	45	2	+	-	refused
+audit.lsrk	6	1	!=	==	refused
+audit.lsrk	6	1	and	or	refused
+audit.lsrk	6	1	false	true	refused
+audit.lsrk	6	1	rh!=0 and ah!=0	true	refused
+audit.lsrk	16	1	<	<=	refused
+audit.lsrk	16	1	metrics.len<3	true	refused
+audit.lsrk	16	1	metrics.len<3	false	refused
+audit.lsrk	19	1	rows==512	true	refused
+audit.lsrk	19	1	rows==512	false	refused
+audit.lsrk	19	1	==	!=	refused
+audit.lsrk	22	1	gc_views_capacity_fits(rows:, allocated:)	false	refused
+audit.lsrk	24	1	>=	>	refused
+audit.lsrk	24	1	allocated>=4 and live>0	false	refused
+audit.lsrk	24	1	>	>=	refused
+audit.lsrk	24	1	allocated>=4 and live>0	true	refused
+audit.lsrk	26	1	!=	==	refused
+audit.lsrk	26	1	capacity!=0	false	refused
+audit.lsrk	33	1	and	or	refused
+audit.lsrk	33	1	>=	>	refused
+audit.lsrk	33	1	>=	>	refused
+audit.lsrk	33	1	and	or	refused
+audit.lsrk	33	1	projected.present!=0 and f32_from_bits(amp)>=threshold and copied>=gs_saturating_bytes(a: projected.value, b: 2)	true	refused
+audit.lsrk	35	1	>	>=	refused
+audit.lsrk	35	1	>=	>	refused
+audit.lsrk	35	1	and	or	refused
+audit.lsrk	35	1	allocated>=4 and live>0 and f32_from_bits(occ)<sparse and width>=16	true	refused
+audit.lsrk	35	1	and	or	refused
+audit.lsrk	46	1	!=	==	refused
+audit.lsrk	46	1	columns.len%8!=0 or findings.len<columns.len	false	refused
+audit.lsrk	46	1	or	and	refused
+audit.lsrk	46	1	<	<=	refused
+audit.lsrk	50	1	<	<=	refused
+audit.lsrk	53	1	>	>=	refused
+audit.lsrk	53	1	pages>=4 and columns[at+1]>0 and not gc_views_capacity_fits(rows: columns[at], allocated: pages)	true	refused
+audit.lsrk	53	1	not	(removed)	refused
+audit.lsrk	53	1	>=	>	refused
+audit.lsrk	56	1	<	<=	refused
+audit.lsrk	59	1	(mask&1)!=0	true	refused
+audit.lsrk	65	1	(mask&2)!=0	false	refused
+audit.lsrk	65	1	(mask&2)!=0	true	refused
 policy.lsrk	5	1	not same_history	true	refused
 policy.lsrk	6	1	not current_generation or not configured	true	refused
 policy.lsrk	13	1	or	and	refused

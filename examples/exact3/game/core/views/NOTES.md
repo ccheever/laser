@@ -18,7 +18,7 @@ zero u64 words and dispatch the returned effect until Done.
 History's gc_history_frame now decides the final tick, present and rig
 flags in around.lsrk. Standalone builds select that declaration and
 function from history/control.lsrk. The aggregate needs no extra source.
-The 141-source aggregate checked again with the current Views join.
+The 170-source aggregate checked again with the current Views join.
 The adapter borrows the unmodified Tree overlay and joins its dependencies
 once with Views in scratch. The separate render probe records native
 returns by case. Tree remains the only owner of propagation.
@@ -33,11 +33,12 @@ still needs to own the proof clone, pending breaks and scope resets
 together. The Views join issues requests for these effects. In particular it
 needs a Frames snapshot preserving Looks storage, clearing settings
 and proof faults and capturing pending breaks before incremental
-publication. The current join has no GcPresent (see repro/presentation.lsrk).
+publication. The new Frames join supplies GcPresent and the immutable
+scope banks. Its GcFramesScopes has no typed look_rows or bake loan
+for the original read and proof paths (see repro/presentation.lsrk).
 The game specialization also needs the producer's clone, comparison
 and release operations. See repro/view.lsrk for the open callback limit.
 
-The individual Views receipt on 2f0700f0 passes the lead's ledger
-when run on just this assignment. The full --groups
-check stops first at the Delivery pin 378c10b8. Its owner needs to
-refresh that receipt.
+The merged ledger now accepts the Views assignment with --groups.
+The integrated binding observes gc_tree_tick and gc_tree_report.
+The propagation planner is now an internal call by gc_tree_tick.

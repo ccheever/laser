@@ -91,7 +91,10 @@ PORTING.md. Provide LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR,
 CARGO_TARGET_DIR and RUST_TREE. The last points at the Exact3 root.
 The compiler identity comes from K_PIN or LASER_PIN. The fallback
 uses KPORT's pin files or COMPILER_PIN and EXACT3_PIN.
-Use Rust 1.100.1, the workspace's pinned Bun, Python 3 and Node.
+Use the pinned Rust toolchain, Python 3 and Node. Put the workspace's
+pinned bun on PATH or set BUN to its executable. Each command prints
+a fresh output directory under CARGO_TARGET_DIR. Receipts, benchmark
+data and recordings stay in that directory.
 
 | Command | Work |
 |---|---|
@@ -101,19 +104,21 @@ Use Rust 1.100.1, the workspace's pinned Bun, Python 3 and Node.
 | `./check.sh` | Run both replay and adapter, then write evidence.json. |
 | `./check.sh bench` | Record seven alternating pairs of two million pixel conversions with matching checksums and process peak RSS in bench.csv. |
 
-The default command prints its scratch directory first. Cargo uses
+Cargo uses
 offline locked builds. The recorder links release Rust. Integration
 uses the default test profile to include development proof and fault
 tests. The generated library is optimized in both. The adapter checks
-test sources byte for byte against the reference. Only explicit
-`./check.sh record` replaces oracle/vectors.
+test sources byte for byte against the reference. Use `./check.sh record` to produce
+a candidate vectors file in scratch. Review any changes before copying
+data into the checkout. The default check compares the recording with
+oracle/vectors and never rewrites it.
 
 The production order is [join](join) after the shared declarations and
 providers in [deps](deps) and the frame decision in History. The parent
 join already includes the providers. Do not concatenate the standalone
-prelude twice. There are 851 production K lines. Scaffolding comprises
-2,735 lines of recorder, replay, benchmark and scripts directly in
-oracle, 625 adapter lines and 30 check.sh lines, excluding data and
+prelude twice. There are 875 production K lines. Scaffolding comprises
+2,802 lines of recorder, replay, benchmark and scripts directly in
+oracle, 644 adapter lines and 31 check.sh lines, excluding data and
 generated source.
 
 ## Ownership in the two builds
@@ -142,7 +147,13 @@ view callback sequence. It checks lenses, computes pixels and safe
 extents, stores and finds anchors, compares saved bytes and decides
 capability, kept boundary, rig installation, attachment, projection,
 display, predecessor, ordinal advancement and overlay recovery.
-Status codes select the original Rust messages.
+Status codes select the original Rust messages. The save comparison
+takes 64 KiB loans, including the unequal tail. Each audit accepts
+the full 64-bit counts in ColumnStats. gc_views_findings returns
+0xffffffff for invalid input or output storage and 0xfffffffe for
+occupancy overflow. Storage validation comes first. The second refusal
+applies only when Rust would evaluate occupancy. Neither writes output.
+The scalar helper uses 4 and 8 for those two refusals.
 
 Rust lends buffers and stores the live generic views, game objects,
 geometry, revision identities and look values in the adapter. It
@@ -151,7 +162,9 @@ frame effects against World, Looks and Scopes. A single byte loan or
 anchor index table must fit a u32 length. Larger live objects remain
 outside the demonstrated equivalence. There is no adapter serialization.
 The portable owner runs in differential replay. A partial source row
-at rung 3 covers only the integrated operations above.
+at rung 3 covers only the integrated operations above. The debug
+accessor gc_sim_presented has only build evidence (rung 1). The Rust
+accessor still reads its revision from the live scope store.
 
 ## What the gates observe
 
