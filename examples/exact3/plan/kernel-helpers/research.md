@@ -473,3 +473,13 @@ paired trials the median times for 10,000 mixed grant calls were 21.948 ms
 for Rust and 83.232 ms for K. The shared machine was busy. The checksums
 matched and the Rust allocator observed 1,860,000 bytes for the Rust
 path and zero on the K path. These counts omit stack and native memory.
+
+The completed run checked 26 million generated cases across 26 entry
+points. All 64 injected adapter bypasses were rejected, 43 by a vector
+difference and 21 by a panic. The six supplemental vectors and two
+private checks passed on all three builds and in Wasm. Six further
+targeted faults were refused. Combined, 874 Rust vectors and eight
+private checks passed on each build. The integrated adapter matched
+all 874 vectors and passed nine crate tests and 21 apple-stamp tests.
+The final evidence was checked against the joined source hash, the
+compiler binary hash and the lane pin.
