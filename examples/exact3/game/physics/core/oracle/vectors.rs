@@ -1,3 +1,4 @@
+mod request;
 mod geometry;
 mod rows;
 mod wide;
@@ -19,7 +20,7 @@ fn charge(l: &Limits, used:u64, n:u64, width:u64) -> Result<u64,StepError> {
 include!(concat!(env!("S"),"/fixtures.rs"));
 fn main(){
     math_cases();
-    geometry::cases();
+    geometry::cases();request::cases();
     rows::cases();
     wide::cases();
     batches();

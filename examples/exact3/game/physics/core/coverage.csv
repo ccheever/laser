@@ -9,8 +9,8 @@ game/physics/core/src/math.rs,277,src,complete,3,math.lsrk types.lsrk,Word ABI a
 game/physics/core/src/owed.rs,224,src,untouched,0,,Pending
 game/physics/core/src/profile.rs,159,src,untouched,0,,Pending
 game/physics/core/src/query/geometry.rs,494,src,partial,3,query/geometry.lsrk,All hull construction and features. Adapter owns backing Vec
-game/physics/core/src/query/mod.rs,73,src,untouched,0,,Pending
-game/physics/core/src/query/request.rs,260,src,untouched,0,,Pending
+game/physics/core/src/query/mod.rs,73,src,partial,1,types.lsrk query/request.lsrk,Query tags and hit records. Shape handle still external
+game/physics/core/src/query/request.rs,260,src,partial,3,query/request.lsrk,K validation hull bounds witness and insertion decisions. Host arrays and shape callback
 game/physics/core/src/registration.rs,91,src,untouched,0,,Pending
 game/physics/core/src/state.rs,308,src,partial,3,state.lsrk,Impact list semantics and contacts. Rust owns backing maps and reader
 game/physics/core/src/tier_authoring.rs,451,src,untouched,0,,Pending

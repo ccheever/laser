@@ -106,3 +106,10 @@ The host supplies the vertex list and storage. Nine hull fixtures exercise
 rounded, planar, spatial, degenerate and solid features. Across 360
 nearest/sweep comparisons the hit flags, travel, witness coordinates,
 normals and debug feature counts matched. Five targeted changes were caught.
+
+### Query requests
+Ninety request comparisons cover all six variants, malformed coordinates
+and distances, planar flattening, boxes of dimension 0 through 3, bounds
+and final hits. Thirty-five list operations cover budgets including zero,
+signed zeros and tied hits. Mutating the slack initially touched an
+unrelated equal literal. The final mutation anchors the expression.

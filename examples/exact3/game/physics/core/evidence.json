@@ -294,6 +294,36 @@
       "cwd": "/Users/ccheever/k-port/lanes/game-physics-core/scratch"
     },
     {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test suite.lsrk --target=native64 --json",
+      "exit": 1,
+      "cwd": "/Users/ccheever/k-port/lanes/game-physics-core/scratch"
+    },
+    {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test suite.lsrk --target=native64 --json",
+      "exit": 1,
+      "cwd": "/Users/ccheever/k-port/lanes/game-physics-core/scratch"
+    },
+    {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test suite.lsrk --target=native64 --json",
+      "exit": 1,
+      "cwd": "/Users/ccheever/k-port/lanes/game-physics-core/scratch"
+    },
+    {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test suite.lsrk --target=native64 --json",
+      "exit": 1,
+      "cwd": "/Users/ccheever/k-port/lanes/game-physics-core/scratch"
+    },
+    {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test suite.lsrk --target=native64 --json",
+      "exit": 1,
+      "cwd": "/Users/ccheever/k-port/lanes/game-physics-core/scratch"
+    },
+    {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test suite.lsrk --target=native64 --json",
+      "exit": 1,
+      "cwd": "/Users/ccheever/k-port/lanes/game-physics-core/scratch"
+    },
+    {
       "command": "python3 /Users/ccheever/k-port/lanes/game-physics-core/laser/examples/exact3/game/physics/core/oracle/traces.py",
       "exit": 0,
       "cwd": "/Users/ccheever/k-port/lanes/game-physics-core/scratch"
@@ -304,20 +334,20 @@
       "cwd": "/Users/ccheever/k-port/lanes/game-physics-core/scratch"
     }
   ],
-  "source_sha256": "faa5501e086cd77bba813256350df7b64a003f70c5053fbe26ab7c1584f85ce8",
+  "source_sha256": "039264dc13d7055bd77b02e6b861af79db0ff5eab4ba0c488e9f3d590746366c",
   "native64": {
-    "lean_total_sites": 830,
-    "lean_approved_sites": 576,
-    "residual": 254
+    "lean_total_sites": 904,
+    "lean_approved_sites": 635,
+    "residual": 269
   },
   "wasm32": {
-    "lean_total_sites": 830,
-    "lean_approved_sites": 576,
-    "residual": 254
+    "lean_total_sites": 904,
+    "lean_approved_sites": 635,
+    "residual": 269
   },
-  "vectors": 1639,
-  "three_arm_passed": 1639,
-  "wasm_passed": 1639,
+  "vectors": 1764,
+  "three_arm_passed": 1764,
+  "wasm_passed": 1764,
   "mutations": [
     [
       "required>as_u64(limit)",
@@ -600,6 +630,42 @@
       "s.radius))",
       "geo_test",
       32
+    ],
+    [
+      ")+padding)*0.00000095367431640625",
+      ")+padding)*0.000000476837158203125",
+      "request_test",
+      57
+    ],
+    [
+      "if n==4 and i>=2",
+      "if n==4 and i>2",
+      "request_test",
+      10
+    ],
+    [
+      "and distance!=nil",
+      "and distance==nil",
+      "request_test",
+      9
+    ],
+    [
+      "if hit.travel<=r.distance",
+      "if hit.travel>r.distance",
+      "request_test",
+      12
+    ],
+    [
+      "r.length*hit.travel",
+      "r.length+hit.travel",
+      "request_test",
+      14
+    ],
+    [
+      "if lo>=budget:",
+      "if lo>budget:",
+      "retain_test",
+      13
     ]
   ],
   "integration": {

@@ -73,3 +73,35 @@ record PcSweep:
 	radius: f64
 	target: f64
 	best: PcWitness
+
+record PcRequest:
+	status: u32
+	near: bool
+	delta: PcPoint
+	length: f64
+	distance: f64
+	lo: GMV3
+	hi: GMV3
+	words: u32
+
+record PcQueryFilter:
+	layers: u32
+	include_sensors: bool
+	has_except: bool
+	except: u64
+
+record PcQueryHit:
+	collider: u64
+	body: u64
+	distance: f32
+	fraction: f32
+	point: GMV3
+	normal: GMV3
+
+record PcQuery:
+	kind: u32
+	a: GMV3
+	b: GMV3
+	max_distance: f32
+	shape: u32
+	pose: GMPose

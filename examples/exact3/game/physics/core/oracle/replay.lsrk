@@ -155,3 +155,31 @@ fn pc_geo_test(a, b: u32, d: PcPoint, found: bool, t: u64, pos, normal: PcPoint,
 	if hit.found!=found or work.feature_tests!=features: return false
 	if f64_to_bits(hit.travel)!=t: return false
 	return pc_wide_point(a: hit.point, b: pos) and pc_wide_point(a: hit.normal, b: normal)
+
+fn pc_request_test(k: u32, a, b: GMV3, d: f32, planar: bool, i, status: u32, lo, hi: GMV3, parts, features: u64, found: bool, dist, fraction: u32, pos, normal: GMV3) -> bool:
+	facets fuel, no_gc
+	var x: FixedArray[u64, 160]=fixed_new()
+	var y: FixedArray[u64, 160]=fixed_new()
+	var h: FixedArray[u64, 256]=fixed_new()
+	var work=PcQueryWork(refreshed: 0, movers: 0, candidates: 0, parts: 0, feature_tests: 0)
+	let n=pc_geo_make(i: 3, edit dst: x.as_mut_slice())
+	let shape=x.as_slice()
+	let r=pc_request_new(kind: k, a:, b:, distance: d, planar:, shape: shape.take(n), edit dst: h.as_mut_slice())
+	if status!=r.status: return false
+	if status!=0: return true
+	if not pc_wide_vec(a: r.lo, b: lo) or not pc_wide_vec(a: r.hi, b: hi): return false
+	if pc_geo_make(i:, edit dst: y.as_mut_slice())==0: return false
+	let w=pc_request_against(r:, hull: h.as_slice(), other: y.as_slice(), edit work:)
+	if parts!=work.parts or features!=work.feature_tests or found!=w.found: return false
+	if not found: return true
+	let hit=pc_request_hit(r:, collider: 1, body: 2, hit: w)
+	if f32_to_bits(hit.distance)!=dist or f32_to_bits(hit.fraction)!=fraction: return false
+	return pc_wide_vec(a: hit.point, b: pos) and pc_wide_vec(a: hit.normal, b: normal)
+
+fn pc_retain_test(keys: Slice[u8], d, id, budget: u32, expected: u64) -> bool:
+	facets fuel, no_gc
+	var x: FixedArray[u64, 12]=fixed_new()
+	let n=keys.len/4
+	for i in 0..<n: x[i]=as_u64(keys.read_u32_le(i*4))
+	let src=x.as_slice()
+	return pc_retain(keys: src.take(n), distance: d, collider: as_u64(id), budget:)==expected

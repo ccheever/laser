@@ -45,3 +45,9 @@ mid-reach	mid+reach	geo_test
 squared<best.squared	squared>best.squared	geo_test
 normal: n)	normal: pc_point_zero())	geo_test
 s.target))	s.radius))	geo_test
+)+padding)*0.00000095367431640625	)+padding)*0.000000476837158203125	request_test
+if n==4 and i>=2	if n==4 and i>2	request_test
+and distance!=nil	and distance==nil	request_test
+if hit.travel<=r.distance	if hit.travel>r.distance	request_test
+r.length*hit.travel	r.length+hit.travel	request_test
+if lo>=budget:	if lo>budget:	retain_test

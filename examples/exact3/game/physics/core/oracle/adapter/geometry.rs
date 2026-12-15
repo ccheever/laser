@@ -17,7 +17,7 @@ impl Work{
     }
     pub(super) fn add(&mut self,_w:PcQueryWork){
         #[cfg(debug_assertions)]
-        {self.counts.feature_tests+=_w.feature_tests;}
+        {self.counts.feature_tests+=_w.feature_tests;self.counts.parts+=_w.parts;}
     }
 }
 #[derive(Clone,Copy)]
