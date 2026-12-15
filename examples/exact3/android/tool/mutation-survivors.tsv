@@ -42,7 +42,6 @@ symbols.lsrk	9	c>=65 and c<=90	c>=64, c<90, c<=89 or c<=91	The folded range diff
 symbols.lsrk	23 54 79 205	pos<s.len	pos<=s.len	At pos==s.len the line is empty: no needle, no token, no export. The next stop==s.len test breaks.
 symbols.lsrk	31 66 99 214	stop==s.len	false	Without the break pos becomes s.len+1 and the loop condition ends the scan at the same point.
 symbols.lsrk	62	slot>=28	slot>28, slot>=29 or false	at_export returns at most 28. Bit 28 set in mask can equal neither 511 nor 0xfffffff, so the result is false either way.
-symbols.lsrk	90	ty!=95	ty!=94 or ty!=96	95 (_), 94 (^) and 96 (`) are not letters; at_letter already refuses all three.
 symbols.lsrk	183	s[a+i]<s[b+i]	s[a+i]<=s[b+i]	Reached only when the two bytes differ.
 symbols.lsrk	184	n<m	n<=m	Treating equal tokens as ordered swaps equal spans; the list compares by the bytes each span names, which are the same.
 symbols.lsrk	219 226	return -2	return -1 or return -3	at_sink always returns true; the refusal is unreachable.
@@ -105,3 +104,4 @@ sdk.lsrk	33	stop==s.len	false	Without the break pos becomes s.len+1 and the whil
 sdk.lsrk	39	name.len>=12	>=11	libstd- and .rlib cannot overlap ('-' is not '.'), so a match needs 12 bytes.
 symbols.lsrk	151	return 28	return 29	28 is the not-an-export answer; at_exports refuses any slot of 28 or more, so 29 is refused the same way.
 symbols.lsrk	216	i=n/2	i=n/1	The extra roots from n/2 to n-1 are leaves: at_sink's loop needs root<n/2, so they are no-ops.
+game.lsrk	88	central.len<46; flags&8	central.len<45; flags&9	A 45-byte record is refused by at_entry (central.len<46) with the same status 1. Bit 0 (encryption) is refused by at_entry too, so adding it to the mask changes no answer. The other mutants on this line are refused by the 46- and 47-byte last records and the flag-bit archives.

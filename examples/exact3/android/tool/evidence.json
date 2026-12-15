@@ -34,7 +34,7 @@
   "rung2": {
     "command": "laser test suite.lsrk --json",
     "oracle": "cargo build --offline --locked -p exact-android-tool --lib --message-format=json",
-    "private_vectors": 1654,
+    "private_vectors": 1676,
     "generated_iterations": {
       "world_stem": 1000000,
       "half": 1000000,
@@ -192,10 +192,10 @@
     "wasm_command": "node oracle/wasm.js suite.wasm",
     "world_vectors": 76,
     "world_generated": 1000000,
-    "wasm_tests": 1784,
+    "wasm_tests": 1807,
     "tests": {
       "ok": true,
-      "passed": 1784,
+      "passed": 1807,
       "failed": 0,
       "pilot_fuel": 5000000,
       "fuel_exhausted": 0,
@@ -376,6 +376,121 @@
   },
   "rung3": {
     "dependent": null,
-    "passed": false
+    "passed": false,
+    "reference": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-android-tool -- --test-threads=1",
+      "exit": 101,
+      "counts": {
+        "passed": 94,
+        "failed": 1,
+        "ignored": 10
+      },
+      "errors": [
+        "test probe_schedule::ignored_probes_are_scheduled ... FAILED",
+        "called `Result::unwrap()` on an `Err` value: \"expected the Android hybrid test with RUSTFLAGS\"",
+        "test result: FAILED. 13 passed; 1 failed; 6 ignored; 0 measured; 0 filtered out; finished in 3.19s",
+        "error: test failed, to rerun pass `-p exact-android-tool --test apk`",
+        "error: 1 target failed:"
+      ]
+    },
+    "mixed_adapter": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-android-tool -- --test-threads=1",
+      "exit": 101,
+      "counts": {
+        "passed": 94,
+        "failed": 1,
+        "ignored": 10
+      },
+      "errors": [
+        "test probe_schedule::ignored_probes_are_scheduled ... FAILED",
+        "called `Result::unwrap()` on an `Err` value: \"expected the Android hybrid test with RUSTFLAGS\"",
+        "test result: FAILED. 13 passed; 1 failed; 6 ignored; 0 measured; 0 filtered out; finished in 2.64s",
+        "error: test failed, to rerun pass `-p exact-android-tool --test apk`",
+        "error: 1 target failed:"
+      ]
+    },
+    "adapter_wiring": {
+      "named": 69,
+      "called": [
+        "at_activity",
+        "at_app_worlds",
+        "at_attribute",
+        "at_badging",
+        "at_bootstrap_json",
+        "at_build_step",
+        "at_command",
+        "at_defines",
+        "at_delivery",
+        "at_dex",
+        "at_dex_index",
+        "at_digest",
+        "at_directory",
+        "at_dynamic",
+        "at_elf",
+        "at_entry",
+        "at_export_list",
+        "at_export_names",
+        "at_exports",
+        "at_extract_ok",
+        "at_fixture_step",
+        "at_forbidden",
+        "at_game",
+        "at_gradle_relative",
+        "at_gradle_step",
+        "at_gradle_text",
+        "at_jdk",
+        "at_launch",
+        "at_link_args",
+        "at_literal",
+        "at_measure",
+        "at_media",
+        "at_merge_pin",
+        "at_output",
+        "at_package",
+        "at_parse_args",
+        "at_part_name",
+        "at_preflight",
+        "at_product",
+        "at_product_text",
+        "at_read_half",
+        "at_read_ledger",
+        "at_resource",
+        "at_rust_src",
+        "at_shader",
+        "at_signature",
+        "at_signed_root",
+        "at_signer",
+        "at_size_text",
+        "at_std",
+        "at_test_key",
+        "at_vectors",
+        "at_verify_next",
+        "at_wgsl",
+        "at_world_stem",
+        "cl_plan_uses_native_views",
+        "cl_plan_uses_vectors",
+        "ms_assemble_android_manifest"
+      ],
+      "refused_when_skipped": 58,
+      "refused_only_when_poisoned": [
+        "at_export_names",
+        "at_product",
+        "at_product_text",
+        "at_read_half"
+      ],
+      "unreached": {
+        "at_asset": "game APK build only (tests/game.rs hourly build, ignored without SDK, NDK and spirv-val); harness edge asset_bundle/at_asset in oracle/adapter-calls.tsv",
+        "at_bound": "native view staging with a byte bound; not reached by a default Rust test; see check.sh sdk trace in oracle/sdk.json",
+        "at_class_name": "Activity compilation (javac and d8), ignored without the SDK; see check.sh sdk trace in oracle/sdk.json",
+        "at_class_step": "Activity compilation (javac and d8), ignored without the SDK; see check.sh sdk trace in oracle/sdk.json",
+        "at_class_text": "Activity compilation (javac and d8), ignored without the SDK; see check.sh sdk trace in oracle/sdk.json",
+        "at_footer": "APKs of 4 GiB or more only; harness edge directory_in_range/at_footer and the 4 GiB cases in oracle/parts.rs",
+        "at_java_file": "Activity compilation (javac and d8), ignored without the SDK; see check.sh sdk trace in oracle/sdk.json",
+        "at_measure_parts": "APKs of 4 GiB or more only; harness edge measure/at_measure_parts and the 4 GiB cases in oracle/parts.rs",
+        "at_scheme": "apksigner inspection, ignored without the SDK; harness edge signed_scheme/at_scheme",
+        "at_strings_xml": "Activity compilation (aapt2), ignored without the SDK; see check.sh sdk trace in oracle/sdk.json",
+        "at_verify_text": "zipalign, apksigner and aapt2 inspection, ignored without the SDK; see check.sh sdk trace in oracle/sdk.json"
+      }
+    }
   }
 }
