@@ -30,4 +30,6 @@ fn check_sockets() {
     assert!(k::g3_socket_arrived(true,1,1).unwrap());
     assert_ne!(k::g3_socket_open(&[]).unwrap(),0);
     assert_eq!(k::g3_socket_project(&[],0,&[],&[],&mut result).unwrap(),2);
+    assert_eq!(k::g3_socket_shader(&[],&[],&mut [],&mut [],&mut []).unwrap(),u32::MAX);
+    assert_eq!(k::g3_socket_frames(&[],&[],&[],&mut [],&mut [],&mut []).unwrap().remaining,16);
 }

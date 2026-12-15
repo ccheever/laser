@@ -2,17 +2,32 @@
 
 The lead owns values, sun, clusters, effects, geometry, visibility, models, animation, sockets and maps. The 13 groups cover
 142 files and 37,373 physical Rust lines, with one writer per path.
-Values, sun, clusters, effects, geometry, visibility, models and animation have
+Values, sun, clusters, effects, geometry, visibility, models, animation and sockets have
 evidence on every row. Three groups are still open.
 Animation was reserved at 09:01, sockets at 09:59 and maps at 10:31.
 
 | Highest rung reached | Files | Rust lines | Scope |
 |---|---:|---:|---|
-| Awaiting evidence | 42 | 11,940 | 10 sources, 28 tests and four examples |
+| Awaiting evidence | 41 | 11,924 | 10 sources, 28 tests and three examples |
 | 1 only | 0 | 0 | No rows only at this rung |
-| 2 only | 13 | 3,184 | Cluster slack, the model setup example and 11 socket files |
+| 2 only | 14 | 3,200 | Cluster slack, the model setup example and 12 socket files |
 | 3, integrated | 87 | 22,249 | 28 sources (8,438), 56 test files (13,730) and three examples (81). Includes the partial animation_states test file. |
 | 4 | 0 | 0 | Reserved for the coordinator |
+
+## Carried-light frames and socket shader
+
+At 10:32 the standalone socket gate passed 16 batches and refused 109
+directed edits. Lean recorded 591 approvals and 447 residual checks
+on each target. In the first run a seeded missing-entry mutation
+attempted to slice at 0xffffffff. Checking the valid entry before
+missing inputs now detects that edit by return value, with the original
+failure cases retained.
+
+All 32 original socket cases passed in the scratch overlay. The extra
+client compared all three carried-light frames through the device wire
+provider. The full 21,840-byte shader matched Rust. All 333 native
+early returns were refused in that library. The receipt for the full
+join still trails the final socket implementation.
 
 ## Joined animation work and drawing
 

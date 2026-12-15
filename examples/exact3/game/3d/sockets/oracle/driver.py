@@ -2,10 +2,19 @@
 from pathlib import Path
 import shutil
 base=Path('sockets/oracle').resolve()
-vectors={'attach':(32,32),'packed':(65,116),'moves':(128,408),'wrist':(1,0),'arm':(1,0),'listing':(2,16),'queue':(96,32),'project':(18,152)}
+vectors={'attach':(32,32),'packed':(65,116),'moves':(128,408),'wrist':(1,0),'arm':(1,0),'listing':(2,16),'queue':(96,32),'project':(18,152),'shader':(1,0),'frames':(3,0)}
 
 def harvest(run,work,src,flags,update):
     draw=(src/'socket_draw.rs').read_text()
+    anim=(src/'animate_draw.rs').read_text()
+    model=(src/'model_draw.rs').read_text()
+    (work/'shader_body.rs').write_text(
+        model[model.index('fn material_text('):model.index('pub(super) fn report(')]+
+        anim[anim.index('pub(super) fn text('):anim.index('pub(super) fn frame(')]+
+        draw[draw.index('pub(super) fn text<'):draw.index('fn encoded(')].replace('fn text<','fn socket_text<'))
+    for name in ['text.rs','lit.wgsl','model.wgsl','model_sampling.wgsl','animate.wgsl','sockets.wgsl']:
+        shutil.copy(src/name,work)
+    shutil.copy(base/'shader.rs',work)
     scene=(src.parent/'tests/socket_scene/mod.rs').read_text()
     motion=(src/'socket_motion.rs').read_text()
     # Use the scene's attachment builder with its actual joint name.
@@ -144,4 +153,31 @@ mutations += [
  ('if part>=b.read_u32_le(16): return 2','if part>b.read_u32_le(16): return 2'),
  ('let pos=s[0]+(first+i)*36','let pos=s[0]+(first+i)*32'),
  ('local: xyz.as_slice(), view:, size: n, edit bounds:)!=0','local: xyz.as_slice(), view:, size: n, edit bounds:)==0'),
+]
+
+mutations += [
+ ('if first==GD_NONE: return g3_model_refuse(1)','if first!=GD_NONE: return g3_model_refuse(1)'),
+ ('if end==GD_NONE: return g3_model_refuse(1)','if end!=GD_NONE: return g3_model_refuse(1)'),
+ ('as_u64(end)+2, remaining: 0','as_u64(end)+1, remaining: 0'),
+ ('let first=gd_find(src:, pat: b"out.normal = ")','let first=gd_find(src:, pat: b"out.tangent = ")'),
+ ('if kind==3: pos=gd_copy','if kind!=3: pos=gd_copy'),
+ ('src: expr.take(end).tail(13)','src: expr.take(end).tail(12)'),
+ ('socket_row(record.payload, (record.word1 & 0x20000000u)','socket_row(record.payload, (record.word1 & 0x10000000u)'),
+ ('socket_point(socket, pose, at)','socket_point(socket, pose, ax)'),
+ ('socket_point(socket, pose, deformation.position)','socket_point(socket, pose, deformation.normal)'),
+ ('socket.flag.x < 0.0','socket.flag.x > 0.0'),
+ ('socket.flag.x > 0.0','socket.flag.x < 0.0'),
+ ('if kind==2: return gd_replace','if kind!=2: return gd_replace'),
+ ('b"socket_row(record.word0,"','b"socket_row(record.word1,"'),
+ ('replace: b"socket_vertex"','replace: b"broken_vertex"'),
+ ('replace: b"socket_missing_vertex"','replace: b"socket_missing_verteX"'),
+ ('replace: b"socket_stand_vertex"','replace: b"socket_stand_verteX"'),
+ ('src: library)','src: library.take(0))'),
+ ('as_u64(third.len)+16','as_u64(third.len)+17'),
+ ('if size>as_u64(dst.len): return G3Progress(status: 10','if size>=as_u64(dst.len): return G3Progress(status: 10'),
+ ('if pair.status!=0: return pair','if pair.status!=0: return g3_model_refuse(2)'),
+ ('let code=g3_model_recode(src: third','let code=g3_model_recode(src: second'),
+ ('if arena[2]!=third.len','if arena[2]==third.len'),
+ ('p: 0, v: end-4','p: 0, v: end-3'),
+ ('detail: end, completed: 3','detail: end, completed: 2'),
 ]

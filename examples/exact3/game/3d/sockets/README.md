@@ -14,3 +14,13 @@ retains sampled node rows.
 | Frame, light, report and refusals | g3_socket_frame drains visible work, preserves other views and schedules resets and writes. g3_socket_evaluate resolves the name and composes the host, node and offset. Hidden, unattached and visible are distinct results. G3SocketView owns reset and dirty sets until forget. |
 | Shader, draw flags and upload | g3_socket_shader expands the four vertex entries. g3_socket_words controls bit 29. g3_socket_encode writes a complete 64-byte row, with distinct live, hidden and reset flags. The renderer consumes writes to binding 14. |
 | socket_lamps_wasm | The browser example borrows the same attachment and lighting sessions. The GPU wire encoder owns the returned frame stream. |
+
+## Checking the boundary
+
+`check.sh` compiles the Rust attachment helper, scheduler, shader and
+report bodies in scratch. The comparison includes 96 schedules, 18
+projected boxes and 128 pose changes. The native adapter also runs all
+seven socket test modules, including their ignored cases, and a client
+of the three actual light frames. The shader is assembled into a
+private buffer before publication. Failed capacity checks publish no
+shader or partial stream.

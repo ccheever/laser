@@ -9,8 +9,11 @@ include!("socket.rs");
 
 mod motion;
 mod frame;
+mod text;
+mod shader;
 mod projection;
 fn main() {
+    shader::harvest();
     motion::harvest();
     frame::harvest();
     projection::harvest(&animation_scene::record());

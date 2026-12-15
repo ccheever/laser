@@ -246,6 +246,8 @@ def integrate(run,work,tree):
     animation_extra=animation_extras(run,work,game)
     from sockets.oracle.adapter.overlay import scenes as socket_scenes
     socket_entries=socket_scenes(run,work,game)
+    from sockets.oracle.adapter.overlay import extras as socket_extras
+    socket_extra=socket_extras(run,work,game)
     from models.oracle.adapter.overlay import extras as model_extras
     model_extra=model_extras(run,work,game)
     assert all(surface_entries.values())
@@ -300,7 +302,7 @@ def integrate(run,work,tree):
     cluster_tests["recordings"]=recordings(run,work,game)
     cluster_tests['example']=page(run,work,game)
     return dict(profile='release',packages=counts,receiver_dependents=dependents,shader_check=shader_check,
-                illuminance_tests=light_tests,clusters=cluster_tests,glow_entries=glow_entries,surface_entries=surface_entries,geometry_entries=geometry_entries,visibility_entries=visibility_entries,models_entries=models_entries,models_extra=model_extra,animation_entries=animation_entries,animation_extra=animation_extra,socket_entries=socket_entries,sun_tests=len(sun_tests),sun_entries=entries,
+                illuminance_tests=light_tests,clusters=cluster_tests,glow_entries=glow_entries,surface_entries=surface_entries,geometry_entries=geometry_entries,visibility_entries=visibility_entries,models_entries=models_entries,models_extra=model_extra,animation_entries=animation_entries,animation_extra=animation_extra,socket_entries=socket_entries,socket_extra=socket_extra,sun_tests=len(sun_tests),sun_entries=entries,
                 sun_development={key:debug_sun.count(key) for key in sorted(set(debug_sun))},
                 wire_cases=(game/'wire.bin').stat().st_size//192,
                 passed=sum(int(a) for a,b in results), ignored=sum(int(b) for a,b in results),

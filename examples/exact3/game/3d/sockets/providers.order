@@ -30,3 +30,7 @@
 ../animation/slots.lsrk
 ../animation/placement.lsrk
 ../animation/upload.lsrk
+../models/bundle.lsrk
+../vendor/gpu/device/schema.lsrk
+../vendor/gpu/device/wire.lsrk
+../vendor/base/006/checksum.lsrk
