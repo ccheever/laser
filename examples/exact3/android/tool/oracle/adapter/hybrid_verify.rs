@@ -70,3 +70,20 @@ pub fn parse_verify_hybrid_args(
         _ => unreachable!(),
     }
 }
+
+pub(crate) fn no_naga_symbols(symbols: &str) -> Result<()> {
+    match crate::ffi::at_forbidden(symbols.as_bytes(),true).unwrap(){
+        0=>Ok(()),
+        0x100000000=>Err("surface symbol table is empty; build libexact_surface.so with strip=false before stripping".into()),
+        span=>Err(format!("surface library linked forbidden shader translator symbol {}; build with --cfg exact_baked_shaders",&symbols[(span>>32)as usize..span as u32 as usize])),
+    }
+}
+fn check_dynamic_colour_symbols(expect_dynamic_colours: bool, symbols: &str) -> Result<()> {
+    match crate::ffi::at_dynamic(symbols.as_bytes(),expect_dynamic_colours).unwrap(){
+        0=>Ok(()),
+        1=>Err(format!("{HYBRID_LIB} dynamic symbol table contains zero parseable symbols; verify packaged JNI exports")),
+        2=>Err(format!("{HYBRID_LIB} is missing exported {DYNAMIC_PALETTE_SYMBOL}; build with --cfg exact_dynamic_colours and JNI version script")),
+        3=>Err(format!("{HYBRID_LIB} leaked {DYNAMIC_PALETTE_SYMBOL} into a non-dynamic-colour build (violates P9)")),
+        _=>unreachable!()
+    }
+}

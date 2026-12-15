@@ -83,3 +83,61 @@ fn measure(bytes: &[u8], product: Product, delivery: bool) -> Result<Sizes> {
         n => Err(elf_result(n - 8).unwrap_err()),
     }
 }
+
+pub(crate) fn attribute<'a>(tree: &'a str, element: &str, name: &str) -> Option<Vec<&'a str>> {
+    let mut spans = vec![0; tree.len() + 1];
+    let n = crate::ffi::at_attribute(
+        tree.as_bytes(),
+        element.as_bytes(),
+        name.as_bytes(),
+        &mut spans,
+    )
+    .unwrap();
+    if n < 0 {
+        return None;
+    }
+    Some(
+        spans[..n as usize]
+            .iter()
+            .map(|p| &tree[(p >> 32) as usize..*p as u32 as usize])
+            .collect(),
+    )
+}
+pub(crate) fn launchable(
+    output: &str,
+    package: &str,
+    min: u32,
+    target: u32,
+    activity: &str,
+) -> Result<()> {
+    let status = crate::ffi::at_launch(
+        output.as_bytes(),
+        package.as_bytes(),
+        activity.as_bytes(),
+        min,
+        target,
+    )
+    .unwrap();
+    let (name, value) = match status {
+        0 => return Ok(()),
+        1 => ("package", package.to_string()),
+        2 => ("minSdk", min.to_string()),
+        3 => ("targetSdk", target.to_string()),
+        4 => ("launchable Activity", activity.to_string()),
+        5 => return Err("release APK is debuggable; rebuild the release manifest".into()),
+        _ => unreachable!(),
+    };
+    Err(format!("{name} must be {value}; rebuild the manifest"))
+}
+pub(crate) fn no_driver(symbols: &str) -> Result<()> {
+    match crate::ffi::at_forbidden(symbols.as_bytes(), false).unwrap() {
+        0 => Ok(()),
+        0x100000000 => {
+            Err("native symbol table is empty; inspect the release library before stripping".into())
+        }
+        span => Err(format!(
+            "development or agent driver symbol {}; link only the release session",
+            &symbols[(span >> 32) as usize..span as u32 as usize]
+        )),
+    }
+}

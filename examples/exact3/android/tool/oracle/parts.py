@@ -19,11 +19,20 @@ const ASSET:&str="assets/delivery.json";
     ref=funcs('verify','measure directory directory_in_range signature entry elf half wide word')
     ref+=funcs('hybrid_verify','normalize_package dex_entry_index valid_bundled_asset_rel is_bundled_image_asset is_bundled_video_asset is_bundled_font_asset parse_verify_hybrid_args')
     ref+=funcs('game','shader_bundle asset_bundle signer collect_dex_classes')
-    fixtures=funcs('tests','elf archive archive_with_entries archive_with_descriptor zip')+funcs('game_tests','bundle dex')
+    ref+='use exact_android_tool::{world_stem,WorldSpec};\n'+funcs('world_table','parse_worlds_value')
+    ref+=funcs('verify','attribute launchable no_driver exports')
+    ref+=funcs('hybrid_verify','no_wgsl_payload check_dynamic_colour_symbols parse_nm_symbol_line no_naga_symbols')
+    ref+=v[v.index("const DELIVERY_EXPORTS"):v.index("/// `delivery` admits")]
+    for name in ['HYBRID_LIB','SURFACE_LIB','DYNAMIC_PALETTE_SYMBOL']:
+        ref+=re.search(r'(?m)^const '+name+r': .*?;$',h).group()+'\n'
+    ref+='fn signature_scheme(signature:&str)->bool{'+'signature.lines()'+v.split('if !signature.lines()')[1].split('}) {')[0]+'})}\n'
+    os.environ["AT_VERIFY"]=str(src/"verify.rs")
+    os.environ["AT_HYBRID"]=str(src/"hybrid_verify.rs")
+    fixtures=funcs('tests','elf archive archive_with_entries archive_with_descriptor zip badging manifest_tree')+funcs('game_tests','bundle dex')
     adapters=''.join((Path('oracle/adapter')/(name+'.rs')).read_text() for name in ['verify','game','hybrid_verify'])
     s=shared+'\nmod fixtures {use super::*;\n'+fixtures+'''\n}
 mod adapted {use super::*;
-'''+adapters+'\n}\n'+ref+Path('oracle/parts.rs').read_text()+Path('oracle/dex.rs').read_text()
+'''+adapters+'\n}\n'+ref+Path('oracle/parts.rs').read_text()+Path('oracle/dex.rs').read_text()+Path('oracle/inspect.rs').read_text()+Path('oracle/worlds.rs').read_text()
     # Expose private items only to their parent test driver.
     s=s.replace('\nfn ', '\npub(crate) fn ')
     (work/'parts.rs').write_text(s+host_refs(read,funcs))

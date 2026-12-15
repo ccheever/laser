@@ -144,3 +144,31 @@ def adapt(src):
 ''')
     patch('native_views/gradle','    if !scratch.join("graph.json").is_file() {','        return Err(','''    if step(req,scratch.join("graph.json").is_file())==17 {
 ''')
+
+    patch('verify','    if !signature.lines().any','        return Err(','''    if !crate::ffi::at_scheme(signature.as_bytes()).unwrap() {
+''')
+    patch('verify','    if actual != expected {','        return Err(','''    if !crate::ffi::at_exports(symbols.as_bytes(),delivery).unwrap() {
+''')
+    p=src/'hybrid_verify.rs'
+    markers=p.read_text().split('for needle in [',1)[1].split('] {',1)[0]
+    body('hybrid_verify','no_wgsl_payload','''    let code=crate::ffi::at_wgsl(bytes).unwrap();
+    if code==0 {return Ok(())}
+    let markers=['''+markers+'''];
+    let text=String::from_utf8_lossy(markers[(code-1)as usize]);
+    Err(format!("{SURFACE_LIB} contains raw WGSL marker `{text}`; build with --cfg exact_baked_shaders"))''')
+    with (src/'tool.rs').open('a') as f:
+        f.write(Path('oracle/adapter/module.rs').read_text())
+    for name in ['native_views','activity','hybrid_verify']:
+        p=src/(name+'.rs')
+        text=p.read_text()
+        for call in ['native_views','vectors']:
+            for plan in ['plan','&decoded_plan']:
+                text=text.replace('exact_core_link::plan_uses_'+call+'('+plan+')',
+                                  'crate::ffi::cl_plan_uses_'+call+'(&crate::at_node_kinds('+plan+')).unwrap()')
+        text=text.replace('exact_module_schema::android::assemble_android_manifest(', 'crate::at_manifest(')
+        text=text.replace('assemble_android_manifest(&base, modules)','crate::at_manifest(&base, modules)')
+        p.write_text(text)
+    body('world_table','parse_worlds_value','    at_read_worlds(&value.to_string(),Path::new("app.json"))')
+    patch('world_table','    let value: serde_json::Value =','\n}', '    at_read_worlds(&text,&app_json)')
+    with (src/'world_table.rs').open('a') as f:
+        f.write(Path('oracle/adapter/worlds.rs').read_text())

@@ -1,0 +1,113 @@
+fn at_prefix(s, value: Slice[u8]) -> bool:
+	return value.len<=s.len and s.eq_at(0,value)
+
+fn at_line_end(s: Slice[u8], pos, stop: u32) -> u32:
+	if stop<s.len and stop>pos and s[stop-1]==13: return stop-1
+	return stop
+
+// The indentation is part of the identity. After leaving the attributes,
+// continue scanning for duplicate elements at the same depth.
+@export_abi
+pub fn at_attribute(tree, element, name: Slice[u8], edit spans: Slice[u64]) -> i64:
+	facets fuel
+	if base_validate(tree)!=as_u64(tree.len) or base_validate(name)!=as_u64(name.len): return -3
+	let indent=at_trim(element)
+	let first=as_u32(indent>>32)
+	if first>as_u32(indent): return -3
+	let attr=b"A: "
+	let ns=b"http://schemas.android.com/apk/res/android:"
+	var found=false
+	var reading=false
+	var pos: u32=0
+	var n: u32=0
+	while pos<tree.len:
+		let stop=at_end(s: tree,i: pos)
+		let end=at_line_end(s: tree,pos:,stop:)
+		let line=tree.tail(pos).take(end-pos)
+		var field=false
+		if reading and first<=line.len and line.len-first>=5:
+			let depth=first+2
+			field=line.eq_at(depth,attr)
+			for j in 0..<depth:
+				if line[j]!=32:
+					field=false
+					break
+			if field:
+				let text=line.tail(depth+3)
+				if at_prefix(s: text,value: ns):
+					let pair=text.tail(ns.len)
+					if pair.len>name.len and pair.eq_at(0,name) and pair[name.len]==61:
+						if n==spans.len: return -2
+						let start=end-(pair.len-name.len-1)
+						spans[n]=at_span(start:,end:)
+						n+=1
+		if not field:
+			reading=false
+			if at_prefix(s: line,value: element):
+				if found: return -1
+				found=true
+				reading=true
+		if stop==tree.len: break
+		pos=stop+1
+	if not found: return -1
+	return as_i64(n)
+
+fn at_badge_field(line, prefix, value: Slice[u8]) -> u32:
+	if not at_prefix(s: line,value: prefix): return 0
+	let rest=line.tail(prefix.len)
+	if rest.len<2 or rest[0]!=39: return 2
+	let body=rest.tail(1)
+	let end=base_find(s: body,needle: b"'",start: 0)
+	if end<0 or not at_eq(a: body.take(as_u32(end)),b: value): return 2
+	return 1
+
+fn at_decimal(n: u32, edit text: Slice[u8]) -> u32:
+	facets fuel
+	var v=n
+	var start=text.len
+	while start>0:
+		start-=1
+		text[start]=as_u8(48+(v%10))
+		v=v/10
+		if v==0: break
+	return start
+
+@export_abi
+pub fn at_launch(badge, package, activity: Slice[u8], minimum, target: u32) -> u32:
+	facets fuel
+	if base_validate(badge)!=as_u64(badge.len) or base_validate(package)!=as_u64(package.len) or base_validate(activity)!=as_u64(activity.len): return 6
+	var minbuf: FixedArray[u8,10]=fixed_new()
+	var maxbuf: FixedArray[u8,10]=fixed_new()
+	let low=at_decimal(n: minimum,edit text: minbuf.as_mut_slice())
+	let high=at_decimal(n: target,edit text: maxbuf.as_mut_slice())
+	var pos: u32=0
+	var counts: FixedArray[u32,4]=fixed_new()
+	var debug=false
+	while pos<badge.len:
+		let stop=at_end(s: badge,i: pos)
+		let line=badge.tail(pos).take(at_line_end(s: badge,pos:,stop:)-pos)
+		counts[0]+=at_badge_field(line:,prefix: b"package: name=",value: package)
+		counts[1]+=at_badge_field(line:,prefix: b"minSdkVersion:",value: minbuf.as_slice().tail(low))
+		counts[2]+=at_badge_field(line:,prefix: b"targetSdkVersion:",value: maxbuf.as_slice().tail(high))
+		counts[3]+=at_badge_field(line:,prefix: b"launchable-activity: name=",value: activity)
+		if at_eq(a: line,b: b"application-debuggable"): debug=true
+		if stop==badge.len: break
+		pos=stop+1
+	for j in 0..<4:
+		if counts[j]!=1: return j+1
+	if debug: return 5
+	return 0
+
+@export_abi
+pub fn at_scheme(report: Slice[u8]) -> bool:
+	facets fuel
+	if base_validate(report)!=as_u64(report.len): return false
+	var pos: u32=0
+	while pos<report.len:
+		let stop=at_end(s: report,i: pos)
+		let line=report.tail(pos).take(at_line_end(s: report,pos:,stop:)-pos)
+		if line.len>=6 and line.eq_at(line.len-6,b": true"):
+			if at_prefix(s: line,value: b"Verified using v2 scheme") or at_prefix(s: line,value: b"Verified using v3 scheme") or at_prefix(s: line,value: b"Verified using v3.1 scheme"): return true
+		pos=stop
+		if pos<report.len: pos+=1
+	return false

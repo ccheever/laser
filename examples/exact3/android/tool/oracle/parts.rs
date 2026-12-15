@@ -171,6 +171,8 @@ fn args_case(args: &[&str], save: bool) {
     emit("args", args.concat().as_bytes(), body);
 }
 fn main() {
+    app_cases();
+    inspect_vectors();
     hosts::host_cases();
     dex_inputs();
     let mut zero = fixtures::bundle(b"ok");

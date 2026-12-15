@@ -10,6 +10,7 @@ env['TMPDIR'] = str(work)
 mode = sys.argv[1] if len(sys.argv) > 1 else 'check'
 sources = [Path('vendor/base')/(part+'.lsrk') for part in 'text fields number radix pull json digest'.split()]
 sources += sorted(Path('.').glob('*.lsrk'))+sorted(Path('native_views').glob('*.lsrk'))
+sources += [Path('vendor')/(p+'.lsrk') for p in ['plan/code/layout','engine/core-plan/types','modules/schema/wire','modules/schema/android','engine/core-plan/display/common','engine/core-plan/display/promotions','engine/core-link/predicates']]
 vectors = Path('oracle/world.vec')
 
 def run(*cmd, **kw):
@@ -33,6 +34,8 @@ def replay():
         yield 'pub fn test_world_%d() -> bool:\n\treturn at_world_stem(%s)==%s\n'%(i,literal(bytes.fromhex(data)),expected)
     yield 'pub fn test_utf8_refusal() -> bool:\n\treturn at_world_stem(b"\\xff")==0x300000000\n'
 
+class Disagreement(Exception): pass
+
 def test(source, path):
     path.write_text(source+'\n'+'\n'.join(replay()).expandtabs(2))
     r = subprocess.run([laser,'test',path,'--json'],text=True,stdout=subprocess.PIPE)
@@ -41,7 +44,7 @@ def test(source, path):
     report = json.loads(r.stdout)
     if not report['ok']:
         if path.stem!="fault": print(report)
-        raise ValueError('three-arm mismatch')
+        raise Disagreement('three-arm mismatch')
     return {k:v for k,v in report.items() if k!='elapsed_ms'}
 
 if mode=="local":
@@ -121,6 +124,10 @@ wasm_count=int(run('node','oracle/wasm.js',work/'suite.wasm'))
 assert wasm_count==replayed['passed']
 mutations=[]
 for f,old,new in [('world_table.lsrk','first+11','first+10'),
+    ('world_table.lsrk','if multiple: status=3','if multiple: status=4'),
+    ('verify.lsrk','if directory<32 or directory>data.len','if directory<32 and directory>data.len'),
+    ('manifest.lsrk','if counts[j]!=1','if counts[j]==1'),
+    ('symbols.lsrk','mask==511','mask==510'),
     ('verify.lsrk','align<16384','align<=16384'),
     ('verify.lsrk','parts[6]=parts[0]-used','parts[6]=0'),
     ("dex.lsrk","if units!=size:","if units==size:"),
@@ -145,7 +152,7 @@ for f,old,new in [('world_table.lsrk','first+11','first+10'),
     assert unit.count(old)==1 and source.count(unit.rstrip())==1,(f,old)
     changed=source.replace(unit.rstrip(),unit.rstrip().replace(old,new))
     try: test(changed,work/'fault.lsrk')
-    except ValueError: mutations.append([f,old,new])
+    except Disagreement: mutations.append([f,old,new])
     else: raise RuntimeError('survived '+old)
 def proof(result):
     return {k:result[k] for k in ('ok','lean_approved','lean_total','checks_emitted','checks_elided')} | {'residual':result['lean_total']-result['lean_approved']}
