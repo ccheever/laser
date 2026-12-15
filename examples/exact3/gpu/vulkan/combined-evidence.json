@@ -4,11 +4,11 @@
   "groups": {
     "core": {
       "exit": 0,
-      "evidence_sha256": "20edeb29faf7e162c9aeffb8b35ced8165d64220c3dea83cb349104a79dae38f"
+      "evidence_sha256": "f307e62d3a3a6b3277e07404a49a93d61daa11cd490071d939a5272d27281356"
     },
     "workers": {
       "exit": 0,
-      "evidence_sha256": "b40be3a01e6133d4c4e148cef745d6e9e6ae5937b00dc20e1c83be4a57791aa1"
+      "evidence_sha256": "67dc01081b078cd435fb3968cfbfd5052f64259e1dc17f31e98d75cf37b2db42"
     },
     "access": "not landed",
     "admission": "not landed",
@@ -76,7 +76,7 @@
       "workers/pipelines.lsrk"
     ],
     "providers": [
-      "base/005/radix",
+      "base/006/radix",
       "device/gd_has",
       "manifest/space",
       "manifest/hash"
@@ -91,9 +91,9 @@
         "pilot"
       ]
     },
-    "approved": 792,
-    "sites": 937,
-    "sha256": "becdfb4e811349f0103eb67736410e36fd5f526df04a10b388e989839735460f",
+    "approved": 795,
+    "sites": 940,
+    "sha256": "f72b24debbc49b9d6bd36592fa4bb3ad35bf3089124649bbb5975a235249885d",
     "archive_tests": {
       "threads": 12,
       "android": {

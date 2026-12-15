@@ -129,10 +129,10 @@
     }
   ],
   "rung1": {
-    "approved": 619,
-    "total": 698,
+    "approved": 622,
+    "total": 701,
     "residual": 79,
-    "sha256": "6fd6a1080af57c73f3d2a74bf5163a166bbadd09d8f1249aed89dc4a4ab46f90"
+    "sha256": "1351d43183660e0b79a7d816fcbcfd18796b07a17485e6140afd38b4db8bb2a2"
   },
   "rung2": {
     "warm": 196,
@@ -140,7 +140,7 @@
     "cache": 437,
     "batch_steps": 387,
     "joins": 16,
-    "tests": 118,
+    "tests": 119,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -163,7 +163,7 @@
       "kept::tests::threads_are_made_once_to_seven_at_most_and_joined_at_the_end"
     ],
     "passed_per_side": 12,
-    "cache_and_launch_tests": 11,
+    "cache_and_launch_tests": 12,
     "generated_pairs": 1000000,
     "pipeline_capture": 1,
     "early_returns_refused": [

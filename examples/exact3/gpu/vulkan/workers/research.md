@@ -95,3 +95,15 @@ cover interruptions and OS errors during body and probe reads, a short
 body and an explicit unexpected EOF. The 78 native comparisons supplement
 the 437 cache vectors. A separate K guard verifies the accepted count
 after repeated interruptions and rejects a stale probe completion.
+
+## Separate check of the uninstrumented archive
+
+After the 006 refresh I compiled the generated vulkan.rs bindings with
+the joined static library as worker_bridge. I used that library in the
+same cache and pipeline harnesses without the early-return injection.
+All 12 cache and launch tests and one pipeline test passed. The resulting
+437 cache, 196 launch and 159 pipeline rows matched the committed files
+byte for byte. This extra run used the same inputs as the regular suite
+and contributes no new vectors or test cases. The default combined check
+uses the joined archive in the thread suite and the instrumented worker
+archive in the other comparisons.
