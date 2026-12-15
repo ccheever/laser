@@ -1,0 +1,177 @@
+// Node slots: type, parent, first child, next sibling, key start and size,
+// value start and size, grant range (start/count), flags, auxiliary data.
+// Types 1 object, 2 array, 3 string, 4 number, 5 true, 6 false, 7 null.
+fn gr_doc() -> gr_Doc:
+	facets no_gc
+	return gr_Doc(next: 12,used: 0,used_rows: 0,used_text: 0)
+
+fn gr_json_ws(s: Slice[u8],at: u32) -> u32:
+	facets no_gc, fuel
+	var p=at
+	while p<s.len:
+		let c=s[p]
+		if c!=32 and c!=9 and c!=10 and c!=13: break
+		p+=1
+	return p
+
+fn gr_value_eq(j: Slice[u32],d: Slice[u8],i: u32,s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return j[i]==3 and gr_eq(a: d.tail(j[i+6]).take(j[i+7]),b: s)
+
+fn gr_field(j: Slice[u32],d: Slice[u8],i: u32,key: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var child=j[i+2]
+	while child!=0:
+		if gr_eq(a: d.tail(j[child+4]).take(j[child+5]),b: key): return child
+		child=j[child+3]
+	return 0
+
+fn gr_link(edit j: Slice[u32],d: Slice[u8],parent,node: u32,values: bool) -> bool:
+	facets no_gc, fuel
+	var link=parent+2
+	var offset: u32=4
+	if values: offset=6
+	let key=d.tail(j[node+offset]).take(j[node+offset+1])
+	while j[link]!=0:
+		let old=j[link]
+		if j[parent]==1 or values:
+			let cmp=gr_cmp(a: key,b: d.tail(j[old+offset]).take(j[old+offset+1]),sep: 0)
+			if cmp==0: break
+			if cmp==1:
+				j[link]=j[old+3]
+				break
+		link=old+3
+	j[node+3]=j[link]
+	j[link]=node
+	return true
+
+fn gr_sort_values(edit j: Slice[u32],d: Slice[u8],i: u32) -> bool:
+	facets no_gc, fuel
+	var v=j[i+2]
+	j[i+2]=0
+	while v!=0:
+		let next=j[v+3]
+		let linked=gr_link(edit j:,d:,parent: i,node: v,values: true)
+		v=next
+	return true
+
+fn gr_json_number(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var p: u32=0
+	if s.len>0 and s[0]==45: p+=1
+	if p>=s.len or not gr_digit(s[p]): return false
+	if s[p]==48:
+		p+=1
+	else:
+		while p<s.len and gr_digit(s[p]):
+			p+=1
+	if p<s.len and s[p]==46:
+		p+=1
+		if p>=s.len or not gr_digit(s[p]): return false
+		while p<s.len and gr_digit(s[p]):
+			p+=1
+	if p<s.len and gr_lower(s[p])==101:
+		p+=1
+		if p<s.len and (s[p]==43 or s[p]==45): p+=1
+		if p>=s.len or not gr_digit(s[p]): return false
+		while p<s.len and gr_digit(s[p]):
+			p+=1
+	return p==s.len
+
+fn gr_json(s: Slice[u8],edit j: Slice[u32],edit d: Slice[u8],edit doc: gr_Doc) -> u32:
+	facets no_gc, fuel
+	if j.len<12 or not gr_utf8(s): return 0
+	for i in 0..<12:
+		j[i]=0
+	let root=doc.next
+	var used=doc.used
+	var parent: u32=0
+	var depth: u32=0
+	var p=gr_json_ws(s:,at: 0)
+	var after=false
+	var comma=false
+	while p<s.len:
+		let c=s[p]
+		if parent!=0 and (c==125 or c==93):
+			if comma or (c==125)!=(j[parent]==1): return 0
+			parent=j[parent+1]
+			depth-=1
+			p=gr_json_ws(s:,at: p+1)
+			after=true
+			continue
+		if after:
+			if parent==0 or c!=44: return 0
+			comma=true
+			after=false
+			p=gr_json_ws(s:,at: p+1)
+			continue
+		comma=false
+		let node=doc.next
+		if node>j.len or j.len-node<12: return 0
+		doc.next=node+12
+		for k in 0..<12:
+			j[node+k]=0
+		j[node+1]=parent
+		if j[parent]==1:
+			j[node+4]=used
+			if gr_unquote(s:,edit cursor: p,edit dst: d,edit size: used)!=0: return 0
+			j[node+5]=used-j[node+4]
+			p=gr_json_ws(s:,at: p)
+			if p>=s.len or s[p]!=58: return 0
+			p=gr_json_ws(s:,at: p+1)
+			if p==s.len: return 0
+		if parent!=0:
+			let linked=gr_link(edit j:,d:,parent:,node:,values: false)
+		let ch=s[p]
+		if ch==123 or ch==91:
+			depth+=1
+			if depth>=128: return 0
+			j[node]=1
+			if ch==91: j[node]=2
+			parent=node
+			p=gr_json_ws(s:,at: p+1)
+			continue
+		j[node+6]=used
+		if ch==34:
+			j[node]=3
+			if gr_unquote(s:,edit cursor: p,edit dst: d,edit size: used)!=0: return 0
+		else:
+			let start=p
+			while p<s.len and s[p]>32 and s[p]!=44 and s[p]!=93 and s[p]!=125:
+				p+=1
+			let raw=s.tail(start).take(p-start)
+			if gr_eq(a: raw,b: b"true"): j[node]=5
+			if gr_eq(a: raw,b: b"false"): j[node]=6
+			if gr_eq(a: raw,b: b"null"): j[node]=7
+			if j[node]==0:
+				if not gr_json_number(raw): return 0
+				j[node]=4
+			used=gr_put(edit dst: d,p: used,s: raw)
+			if used==gr_NONE: return 0
+		j[node+7]=used-j[node+6]
+		after=true
+		p=gr_json_ws(s:,at: p)
+	if not after or parent!=0: return 0
+	doc.used=used
+	return root
+
+fn gr_unsigned(j: Slice[u32],d: Slice[u8],i: u32,edit v: u64) -> bool:
+	facets no_gc, fuel
+	if j[i]!=4: return false
+	let s=d.tail(j[i+6]).take(j[i+7])
+	v=0
+	for k in 0..<s.len:
+		if not gr_digit(s[k]): return false
+		let x=as_u64(s[k])-48
+		if v>1844674407370955161 or (v==1844674407370955161 and x>5): return false
+		v=(v<<3)+(v<<1)+x
+	return true
+
+fn gr_unknown(j: Slice[u32],d: Slice[u8],i: u32,allowed: Slice[u8],edit dst: Slice[u8],p: u32) -> u32:
+	facets no_gc, fuel
+	var child=j[i+2]
+	while child!=0:
+		let key=d.tail(j[child+4]).take(j[child+5])
+		if not gr_contains_op(ops: allowed,op: key): return gr_format(edit dst:,p:,fmt: b": unknown field `$`",a: key,b: b"")
+		child=j[child+3]
+	return 0

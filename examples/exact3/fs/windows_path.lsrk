@@ -1,0 +1,59 @@
+// Standalone leaf validation allows DEL and C1. Native drive parsing
+// additionally refuses all controls and uses gr_windows_component.
+pub fn efs_validate_name(s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if s.len==0 or not gr_utf8(s): return 1
+	let last=s[s.len-1]
+	if last==46 or last==32 or gr_device(s.take(gr_find(s:,c: 46))): return 1
+	var units: u64=0
+	for i in 0..<s.len:
+		let c=s[i]
+		if c<32 or c==47 or c==92 or c==58 or c==42 or c==63 or c==34 or c==60 or c==62 or c==124: return 1
+		if c<128 or c>=192: units+=1
+		if c>=240: units+=1
+	if units>255: return 2
+	return 0
+
+// 0 refuses the entry, 1 retains the original, 2 requests a reopen.
+// Reopening consumes the held handle. Forward the completion on that branch.
+pub fn efs_open_known(attributes,tag: u32) -> u32:
+	facets no_gc
+	if (attributes&1024)!=0 and (tag&536870912)!=0: return 0
+	if (attributes&1040)!=0: return 2
+	return 1
+
+pub fn efs_windows_path(s: Slice[u8],normalize: bool,edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let answer=gr_windows_path(s:,normalize:,edit dst:)
+	if (answer>>32)!=1: return answer
+	// gr_windows_component groups invalid names and controls. The
+	// filesystem diagnostic distinguishes the first bad component.
+	var pos=gr_drive(s)
+	while pos<s.len:
+		let start=pos
+		while pos<s.len and not gr_sep(c: s[pos],win: true): pos+=1
+		let part=s.tail(start).take(pos-start)
+		if pos<s.len: pos+=1
+		if part.len==0: continue
+		if normalize and (gr_eq(a: part,b: b".") or gr_eq(a: part,b: b"..")): continue
+		if gr_control(part): return as_u64(6)<<32
+		if efs_validate_name(part)!=0: return answer
+	return answer
+
+// Prefix length in the spelling or gr_NONE if there are too few parts.
+pub fn efs_windows_prefix(s: Slice[u8],count: u32) -> u32:
+	facets no_gc, fuel
+	return gr_windows_prefix(s:,count:)
+
+// Serialize grant components with NUL separators. Drive roots have one component.
+pub fn efs_grant_components(s: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if gr_drive(s)!=3 or not gr_utf8(s) or dst.len<5 or (s.len>3 and s.len>dst.len-3): return gr_NONE
+	let start=gr_put(edit dst:,p: 0,s: b"win:")
+	dst[start]=s[0]
+	if s.len==3: return 5
+	for i in 2..<s.len:
+		var c=s[i]
+		if c==47: c=0
+		dst[i+3]=c
+	return s.len+3

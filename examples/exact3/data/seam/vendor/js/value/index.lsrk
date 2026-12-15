@@ -1,0 +1,30 @@
+// A token addresses a machine-sized array. Keep the full result separate
+// from success because even the largest representable index is legal.
+const JV_SIZE: usize=~0
+
+@export_abi
+fn jv_array_index(token: Slice[u8]) -> JvIndex:
+	let bad=JvIndex(value: 0, ok: false)
+	if token.len==0: return bad
+	if token.len>1 and token[0]==48: return bad
+	var n: u64=0
+	for i in 0..<token.len:
+		let c=as_u64(token[i])
+		if c<48 or c>57: return bad
+		let digit=c-48
+		if n>(as_u64(JV_SIZE)-digit)/10: return bad
+		n=n*10+digit
+	return JvIndex(value: n, ok: true)
+
+@export_abi
+fn test_jv_array_index() -> bool:
+	let zero=jv_array_index(b"0")
+	let one=jv_array_index(b"1")
+	if not zero.ok or zero.value!=0 or not one.ok or one.value!=1: return false
+	let a=jv_array_index(b"+1")
+	let b=jv_array_index(b"-1")
+	let c=jv_array_index(b"01")
+	let d=jv_array_index(b"\xef\xbc\x91")
+	let e=jv_array_index(b"")
+	let f=jv_array_index(b" 1")
+	return not (a.ok or b.ok or c.ok or d.ok or e.ok or f.ok)

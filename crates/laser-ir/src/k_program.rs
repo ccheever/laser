@@ -53,6 +53,7 @@ struct Source {
     beam: String,
     map: compact::SourceMap,
     imports: Vec<(String, Vec<String>, Span)>,
+    types: Vec<(String, bool, Span)>,
 }
 
 fn read_source(
@@ -80,18 +81,24 @@ fn read_source(
     // Release each tree inside its worker. Retaining every AST until
     // elaboration would nearly double memory on the 1,024-module trial.
     let mut imports = Vec::new();
+    let mut types = Vec::new();
     for item in ast.items {
-        if let Item::Use(u) = item {
-            let [dep] = u.path.as_slice() else {
-                return Err(format!("{name}.lsrk: expected sibling K imports"));
-            };
-            if !compact::module_name(dep) {
-                return Err(format!("{name}.lsrk: invalid dependency {dep}"));
+        match item {
+            Item::Use(u) => {
+                let [dep] = u.path.as_slice() else {
+                    return Err(format!("{name}.lsrk: expected sibling K imports"));
+                };
+                if !compact::module_name(dep) {
+                    return Err(format!("{name}.lsrk: invalid dependency {dep}"));
+                }
+                imports.push((dep.clone(), u.symbols, u.span));
             }
-            imports.push((dep.clone(), u.symbols, u.span));
+            Item::Record(r) => types.push((r.name, r.is_pub, r.span)),
+            Item::Sum(s) => types.push((s.name, false, s.span)),
+            _ => {}
         }
     }
-    Ok(Source { beam, map, imports })
+    Ok(Source { beam, map, imports, types })
 }
 
 /// An entry selects only its dependency closure. An explicit directory
@@ -168,6 +175,7 @@ fn discover(
     let mut maps = BTreeMap::new();
     let mut imports = BTreeMap::new();
     let mut seen = BTreeSet::new();
+    let mut types = BTreeMap::<String, (String, bool)>::new();
     // A wide entry may import many siblings that in turn share providers.
     // Read each reachable source once. Defer reporting errors until the
     // DFS below picks the original importing file, line and error order.
@@ -208,36 +216,65 @@ fn discover(
             let line = file.map.origin(*span).map_or(0, |o| o.line);
             queue.push((dep.clone(), format!("{name}.lsrk: K line {line}: ")));
         }
+        // @ref LLP 0040.001.000#schema-only-revision — C type guards use
+        // bare names. Check actual declarations before allocating imported
+        // slots. Two private declarations can still coexist as before.
+        if linkage == Linkage::Flat {
+            for (ty, shared, span) in file.types {
+                if let Some((other, public)) = types.get(&ty) {
+                    if shared || *public {
+                        let line = file.map.origin(span).map_or(0, |o| o.line);
+                        return Err(format!(
+                            "{name}.lsrk: K line {line}: shared type `{ty}` conflicts with a declaration in {other}.lsrk"
+                        ));
+                    }
+                } else {
+                    types.insert(ty, (name.clone(), shared));
+                }
+            }
+        }
         imports.insert(name.clone(), file.imports);
         maps.insert(name.clone(), file.map);
         sources.insert(name, file.beam);
     }
-    let mut program = crate::module_graph::elaborate_sources(&sources, maps, imports, workers);
+    let mut program = crate::module_graph::elaborate_sources(
+        &sources, maps, imports, workers, linkage == Linkage::Flat,
+    );
     check_names(&mut program, linkage);
     Ok(program)
 }
 
-// No nominal type IDs can leak across modules or be accidentally rebound
-// by spelling. An @export_abi function need not be public to K.
-/// Provide the same public surface to an entry with script imports as to
-/// a native K caller. Never turn private ABI exports into imported names.
+/// The script bridge admits scalar and slice functions only, even for
+/// native dependencies. Visibility in the host ABI never implies K visibility.
 pub fn k_interface(module: &IrModule) -> ModuleInterface {
-    let mut iface = crate::extract_interface(module);
-    restrict_interface(&mut iface, module);
-    iface
+    interface(module, false)
 }
 
-fn restrict_interface(iface: &mut ModuleInterface, module: &IrModule) {
-    iface.records.clear();
+// @ref LLP 0040.001.000#schema-only-revision — every field combination is
+// constructible. Never admit ownership, nested nominal IDs or re-exports.
+fn plain_record(r: &crate::RecordDef) -> bool {
+    use crate::ScalarTy::{I32, I64, U8, U32, U64};
+    r.is_pub
+        && r.layout_kind == crate::LayoutKind::Default
+        && r.ownership == crate::OwnershipKind::Copy
+        && !r.fields.is_empty()
+        && r.fields.iter().all(|f| {
+            matches!(f.ty, Ty::Scalar(U8 | U32 | U64 | I32 | I64))
+        })
+}
+
+pub(crate) fn interface(module: &IrModule, native_records: bool) -> ModuleInterface {
+    let mut iface = crate::extract_interface(module);
+    iface.records.retain(|name, _| {
+        native_records && module.records.iter().any(|r| r.name == *name && plain_record(r))
+    });
     iface.sums.clear();
     iface.consts.clear();
     iface.functions.retain(|name, f| {
-        module
-            .functions
-            .iter()
-            .any(|def| def.is_pub && &def.name == name)
+        module.functions.iter().any(|def| def.is_pub && &def.name == name)
             && excluded(f.ret_ty, f.params.iter().map(|p| (p.2, p.3))).is_none()
     });
+    iface
 }
 
 // @ref LLP 0041.002#import-failures — never put a nominal name or
@@ -270,14 +307,32 @@ pub(crate) fn exclusion(module: &IrModule, name: &str) -> Option<String> {
         || module.records.iter().any(|r| r.is_pub && r.name == name)
         || module.consts.iter().any(|c| c.is_pub && c.name == name)
     {
-        return Some("only functions can be imported".into());
+        return Some("this declaration is outside the supported import surface".into());
     }
     None
 }
 
 fn check_names(program: &mut ProgramIr, linkage: Linkage) {
     let mut exports = BTreeMap::new();
+    let shared: BTreeSet<_> = program.modules.iter()
+        .flat_map(|m| m.records.iter().filter(|r| r.is_pub).map(|r| r.name.clone()))
+        .collect();
     for m in &mut program.modules {
+        for r in &m.records {
+            if shared.contains(&r.name)
+                && (m.functions.iter().any(|f| f.name == r.name)
+                    || m.consts.iter().any(|c| c.name == r.name)
+                    || m.imported_fns.iter().any(|f| f.name == r.name))
+            {
+                m.diagnostics.push(Diagnostic {
+                    code: "LSR0203",
+                    severity: Severity::Error,
+                    span: r.span,
+                    message: format!("shared record `{}` conflicts with a value name", r.name),
+                    hint: None,
+                });
+            }
+        }
         for f in &m.functions {
             let msg = if m.imported_fns.iter().any(|import| import.name == f.name) {
                 format!("local function `{}` shadows an imported function", f.name)

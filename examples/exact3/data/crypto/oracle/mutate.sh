@@ -6,7 +6,8 @@ mutate() {
   sed "$1" crypto.lsrk >mut.lsrk
   bash "$here/oracle/join.sh" "$s/mut"
   if "$LASER" test mut.lsr >mut.log 2>&1; then exit 1; fi
-  grep 'FAIL test_crypto_' mut.log
+  grep -q 'FAIL test_crypto_' mut.log
+  echo "mutation refused $1"
 }
 mutate 's/(x\&63)|128/(x\&63)|64/'
 mutate 's/(x\&15)|64/(x\&15)|32/'

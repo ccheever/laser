@@ -1,0 +1,39 @@
+left-=1	left=0
+right-=1	right=left
+column=1	column=2
+if left==right:	if left!=right:
+h^255	h^254
+if sha[i*2]!=	if sha[i*2]==
+not clear and present	clear and present
+as_u64(n)>HOST_REPLY_LIMIT	as_u64(n)>=HOST_REPLY_LIMIT
+cp>=8192	cp>=8512
+host_equal(a: asked, b: held)	not host_equal(a: asked, b: held)
+b"set-token"	b"set_token"
+ea_delivered(status: v)	not ea_delivered(status: v)
+a_forced!=b_forced	a_forced==b_forced
+has_node and has_keys	has_node or has_keys
+if not has_node: return 1	if has_node: return 1
+tag==1 and has_node	tag==1 or has_node
+query==2 and held	query==2 or held
+query==1 and held	query==1 or held
+b" changed"	b" changed!"
+resource, seed: 0xcbf29ce484222325)	resource, seed: 0xcbf29ce484222324)
+expires>now	expires>=now
+not host_equal(a: token, b: stored)	host_equal(a: token, b: stored)
+b"until released"	b"held"
+b".open-stage.json"	b".open.json"
+b",\"started_at_ms\":"	b",\"started\":"
+previous==3: return 4	previous==3: return 0
+if not enabled: return 0	if not enabled: return 1
+b",\"work\":"	b",\"task\":"
+if not removed: return 2	if not removed: return 0
+if exit==1: return 0	if exit==0: return 0
+return taken+ttl	return taken
+tag==2: return 10	tag==2: return 2
+at[1]=presented	at[1]=applied
+b"  step "	b" step "
+b"  live plan applied revision "	b"  plan applied revision "
+b" changed (source before this edit)"	b" changed (old)"
+b"    input absent\n"	b"    input omitted\n"
+if have_name: return -2	if not have_name: return -2
+if not have_name or not have_time:	if not have_name and not have_time:

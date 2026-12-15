@@ -4,10 +4,6 @@ const LU_NO_SPACE: u32=8
 // The largest value alone exceeds i64::MAX, so handle it first.
 const LU_ONE_FACTOR: u64=8796093022208
 
-record LuFactor:
-	value: u64
-	clamped: bool
-
 fn lu_factor(input: f32) -> LuFactor:
 	facets no_gc
 	let f=f32_to_f64(input)
@@ -15,10 +11,6 @@ fn lu_factor(input: f32) -> LuFactor:
 	if f<0.00000095367431640625: return LuFactor(value: 8388608, clamped: true)
 	if f>=1048576.0: return LuFactor(value: LU_SIGN, clamped: f>1048576.0)
 	return LuFactor(value: as_u64(f64_to_i64_sat(f*8796093022208.0)), clamped: false)
-
-record LuDivision:
-	quotient: LuWide
-	inexact: bool
 
 // Exact floor(n*w/s), with 0<=w<=s and s<2^126. Remove a common
 // binary scale for the single-word case. The full product can exceed
@@ -50,11 +42,6 @@ fn lu_fraction(n,w,s: LuWide) -> LuDivision:
 				r=lu_minus(a: r, b: s)
 				q=lu_plus(a: q, b: lu_wide(value: 1))
 	return LuDivision(quotient: q, inexact: r.hi!=0 or r.lo!=0)
-
-record LuSpace:
-	amount: LuWide
-	negative: bool
-	scaled: bool
 
 fn lu_space(initial, free: i64, factors: LuWide) -> LuSpace:
 	facets no_gc
@@ -110,13 +97,6 @@ fn lu_distribute(total: i32, factors: Slice[f32], cumulative: bool, edit dst: Sl
 	for i in 0..<n:
 		dst[i]=sizes[i]
 	return status
-
-record LuFlex:
-	base: i32
-	lower: i32
-	upper: i32
-	grow: f32
-	shrink: f32
 
 fn lu_item(base,lower,upper: i32, grow,shrink: f32) -> LuFlex:
 	return LuFlex(base:, lower:, upper:, grow:, shrink:)

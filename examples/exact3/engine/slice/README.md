@@ -1,0 +1,29 @@
+# Engine slice
+
+Interface plan at the Exact3 pin. See coverage.csv for the implemented subset.
+The caller lends UTF-8 and output storage for a call. The engine owns its
+capabilities, turns and publications. Only an ordinary return publishes a report.
+
+| Rust | K boundary | Owner |
+|---|---|---|
+| Construction::{Source, Delivered} | slice_admit modes 1, 2 | K selects steps |
+| Outcome (name, awaits, holds, fails, failed), wrong | slice_wrong, slice_message | K checks ordered failure pairs and writes diagnostics |
+| Report.0, failures | slice_message with nonzero index | K numbers the admitted steps |
+| run, run_for, run_presented, run_delivered | slice_next with construction, implementation and presentation options | K sequences requests, host supplies file and Engine completions |
+
+Run `./check.sh` and `./check.sh bench` from here. Cargo needs the pinned
+dependencies in scratch/cargo. The oracle contains 168 Rust
+lines and the benchmark 44. The adapter uses 320 Rust lines and 106
+Python lines. It assembles the unmodified Rust types, Engine calls and
+remaining comparisons around the K policies. It bypasses the original
+Outcome and Report implementations and TOML decoder completely.
+
+K owns field IDs, token encoding, refusal on malformed containers, step
+admission, conditional requests, verdict counts, observed versus pending
+revision decisions, site extent, relative turns, the label table and report text. K checks
+UTF-8 names, rebinds tickets and resolves the first label by byte order. The
+adapter maps tokens to Step fields and Rust enums. The Rust driver still
+retains the opaque capability bank and file map, the snapshot, event posting, observation
+collection and several comparisons. Caller-owned buffers grow on -1.
+A parse refusal returns -2 and discards uncommitted records. No Rust test
+is changed. See research.md for unsupported input forms.

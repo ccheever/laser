@@ -1,0 +1,108 @@
+# Module schema experiments
+
+## Naming
+
+At the interface checkpoint the reference passed 34 tests. The Pascal slug
+trial reads the media and pair constructors from tests.rs, checks exact bytes
+including empty output, then adds boundary and LCG inputs. The writer allocates
+a compact prefix within the caller loan. The adapter discards that prefix on
+failure. The first 29 vectors matched all three arms and Wasm. Omitting ASCII
+capitalization failed 22. Lean retained 32 of 79 checks including base text.
+The benchmark measures 500,000 owned return values, including boundary
+validation and materialization. It cannot predict generator throughput.
+
+The frozen plan and syntax types are copied unchanged. Base snapshot 002
+provides UTF-8 validation, hex and hashing. The standalone test and portable
+ABI builds join sources in oracle/order. No public record is copied across
+a function boundary. The directory and layout graph examples inform
+preflight and publication order. No code from either was copied.
+
+## Android manifest
+
+The K writer validates framed contributions before writing, scans for the
+next distinct sorted permission and checks prior path/XML pairs in input
+order. Quadratic scans trade time for bounded local state. Errors carry
+the exact Rust diagnostic. A reversed base closing tag is malformed
+(Rust panics on its invalid range). The first replay failed 4 of 39 due
+to nonliteral eq_at lowering. Inline literal comparison and base_compare
+restored all ten Android cases. The lane blocker file includes the reduced
+failure. The vector harness compares against literals only.
+
+Seven paired naming samples gave median Rust 33,997,750 ns and K
+18,016,667 ns with process RSS 2,162,688 and 2,179,072 bytes respectively.
+The process contains both implementations. See oracle/baseline.json.
+
+## Digests and partial linkage
+
+K streams four strictly ordered maps through the base SHA-256 compressor,
+including domain labels, little-endian u64 lengths and the compiler tuple.
+The Rust adapter lends an ordered map as framed key/value pairs. K rejects
+unsorted or duplicate keys. Target schema projection remains separate.
+The public hash entry accepts arbitrary bytes. Differential runs include
+the generated-binding change and the 55/56/63/64/65-byte padding boundaries.
+The integration experiment replaces function bodies in a scratch copy only.
+The first build failed with E0514 because rustc outside the workspace was
+1.94.0 and the workspace pinned 1.100.1. Using the workspace compiler fixed
+the crate. The receipts build then failed with E0463 until the generated
+library's directory was added to dependency search.
+
+## Schema lookups
+
+The row transport uses u32 byte extents, a type byte and child rows in
+declaration order. Numeric fields retain raw bits. A loan has a checked
+frame tree and UTF-8 leaves. Typed callers must supply the declared tuple
+and variant layout. K scans sibling rows directly, owns first-match selection,
+default fallback, intersection of slice predicates and optional reason
+publication. Absence and a present empty string use different statuses.
+The original Rust buffers outlive borrowed return values. Renaming the
+transport trait method from bytes to ms_bytes fixed E0599 in the scratch
+adapter, which had shadowed str::bytes. The first 77 vectors plus thirteen
+mutations cover individual queries, not construction of the whole document.
+
+## Local identifiers and type spelling
+
+The writer handles UTF-8 byte lengths, Kotlin keywords, segment checks and
+Rust-style escaped diagnostics. oracle/unicode.rs extracts the pinned
+toolchain's non-printable ranges for K binary search. Type spelling follows
+the unary chain in both directions using the fixed-width variant header.
+The export spelling looks up enums separately from named shapes. The
+159-vector run included nested types, local IDs from local/tests.rs and
+non-ASCII text. The host still owns full files and declarations.
+
+## Reachability
+
+K seeds enum and shape marks from operations, callbacks, values, streams
+and views. Expanding a mark once handles cycles and repeated references.
+The mask preserves declaration order. The adapter borrows the indicated
+Rust rows. Duplicate names expand the last shape just as the reference
+map does. The first combined loop failed Lean cutpoint replay. Factoring
+seeding and expansion into two functions passed. Nine additional vectors
+include the original pair projections and a cycle.
+
+## Target projection
+
+The typed loan now identifies product and enum types separately from
+their payloads. The K writer owns wire keys, enum spelling, member order,
+nulls, escaping and rendering. It walks nested rows iteratively and
+rediscovers parents through extents. This trades extra traversal for
+unbounded chain depth within a loan. The JSON byte comparisons include the
+media and two-slice constructors. The digest writer keeps a reachability
+prefix, scans stable name order within the chosen slice, hashes the completed
+projection then reuses scratch for the hex result. The Rust overlay removes
+all three original digest functions and their private helpers. Eight digest
+vectors include both changes from tests.rs, unrelated target and slice
+edits, nested types and three lookup errors. The K and Rust JSON projections
+agree on these inputs. All 178 vectors matched Wasm and three native test
+arms. Base number and JSON files are unchanged from snapshot 002. Joining
+removes sibling import statements because definitions are already present.
+
+## Relational predicates
+
+The evaluator resolves request and reply terms from typed rows. It compares
+integers without a float round trip, compares ordered terms in binary64 and
+treats missing data as failure even for inequality. Object equality uses
+the ordering supplied by the reference BTreeMap. The validation writer
+returns length-delimited errors in predicate and side order. A field mask
+preserves repeated predicates. The 51 added vectors exercise public calls
+with constructed values. There are no inline predicate tests at this pin.
+The TOML reader is still Rust.

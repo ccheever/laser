@@ -1,0 +1,7 @@
+// Tags follow Record declaration order. An accepted delivery only spends
+// one entry when it moves the checkpoint. Repeats never displace it.
+@export_abi
+pub fn se_journal(tag, verdict: u32, moved, admitted, keep: bool) -> bool:
+	if not keep or not admitted: return false
+	if tag==13: return moved and ea_delivered(verdict)
+	return (tag>=3 and tag<=8) or tag==20 or tag==21

@@ -1,0 +1,176 @@
+// A frame remembers the parent's next item. Keeping the declaration
+// index separate from the JSON order fixes error precedence.
+fn jv_describe(edit buf: Arena[u8], tag: u32) -> bool:
+	if tag==JV_NULL: return jv_append(edit buf:, s: b"null")
+	if tag==JV_BOOL: return jv_append(edit buf:, s: b"a bool")
+	if tag==JV_STR: return jv_append(edit buf:, s: b"a string")
+	if tag==JV_ARRAY: return jv_append(edit buf:, s: b"an array")
+	if tag==JV_OBJECT: return jv_append(edit buf:, s: b"an object")
+	return jv_append(edit buf:, s: b"a number")
+
+fn jv_path(edit why: Arena[u8], stack: Arena[JvFrame], fields: Arena[JvField], spec: Slice[u8]) -> bool:
+	for i in 0..<stack.len:
+		let f=stack[i]
+		if f.field==JV_END: continue
+		let field=fields[f.field]
+		if not jv_append(edit buf: why, s: b"field `"): return false
+		if not jv_part(edit buf: why, s: spec, at: field.name, n: field.size): return false
+		if not jv_append(edit buf: why, s: b"`: "): return false
+	return true
+
+fn jv_extra(t: Arena[JvNode], pool: Arena[u8], v: JvNode, spec: Slice[u8], fields: Arena[JvField], row: JvType, edit why: Arena[u8]) -> bool:
+	if not jv_append(edit buf: why, s: b"field `"): return false
+	var id=v.first
+	let n=v.count
+	let m=row.count
+	for i in 0..<n:
+		let child=t[id]
+		var found=false
+		for j in 0..<m:
+			if jv_match(pool:, at: child.key, size: child.size, s: spec, field: fields[row.first+j]):
+				found=true
+				break
+		if not found:
+			if not jv_copy(edit buf: why, pool:, at: child.key, n: child.size): return false
+			break
+		id=child.next
+	return jv_append(edit buf: why, s: b"` is not in the shape")
+
+fn jv_value(edit buf: Arena[u8], pool: Arena[u8], v: JvNode, tag, count: u32) -> bool:
+	if tag==JV_NULL: return buf.push(3)
+	if tag==JV_BOOL:
+		if not buf.push(1): return false
+		return buf.push(as_u8(v.bits))
+	if tag==JV_FLOAT:
+		if not buf.push(0): return false
+		return jv_le(edit buf:, x: jv_number_bits(v), width: 8)
+	if tag==JV_STR:
+		if not buf.push(2) or not jv_put(edit buf:, x: v.count): return false
+		return jv_copy(edit buf:, pool:, at: v.off, n: v.count)
+	if tag==JV_OBJECT:
+		if not buf.push(7): return false
+		return jv_put(edit buf:, x: count)
+	if not buf.push(6): return false
+	return jv_put(edit buf:, x: v.count)
+
+// Canonical plan bytes are the owned value. Only publish after exhausting
+// the stack. Failure discards this value but retains the diagnostic.
+fn jv_decode(spec: Slice[u8], types: Arena[JvType], fields: Arena[JvField], ty: u32, t: Arena[JvNode], pool: Arena[u8], root: u32, projection: bool, edit buf: Arena[u8], edit why: Arena[u8]) -> bool:
+	facets fuel, no_gc
+	var stack: Arena[JvFrame]=arena_new(0)
+	if not stack.push(jv_frame(ty:, id: root, field: JV_END)): return false
+	while stack.len>0:
+		invariant stack.len<=types.len
+		let top=stack.len-1
+		var f=stack[top]
+		let row=types[f.ty]
+		var v=jv_node(JV_NULL)
+		if f.id!=JV_END: v=t[f.id]
+		if v.tag==JV_REF:
+			if not jv_copy(edit buf:, pool:, at: v.off, n: v.count): return false
+			stack.pop()
+			continue
+		if row.tag==JV_OPTION:
+			if v.tag==JV_NULL:
+				if not buf.push(4): return false
+				stack.pop()
+			else:
+				if not buf.push(5): return false
+				f.ty=row.elem
+				stack[top]=f
+			continue
+		if f.index==0:
+			var actual=v.tag
+			if actual==JV_POS or actual==JV_NEG: actual=JV_FLOAT
+			if actual!=row.tag:
+				if not jv_path(edit why:, stack:, fields:, spec:): return false
+				if not jv_append(edit buf: why, s: b"expected "): return false
+				if not jv_describe(edit buf: why, tag: row.tag): return false
+				if not jv_append(edit buf: why, s: b", got "): return false
+				return jv_describe(edit buf: why, tag: actual)
+			if not jv_value(edit buf:, pool:, v:, tag: actual, count: row.count): return false
+			f.child=v.first
+		if row.tag==JV_ARRAY and f.index<v.count:
+			let item=t[f.child]
+			let id=f.child
+			f.index=f.index+1
+			f.child=item.next
+			stack[top]=f
+			if not stack.push(jv_frame(ty: row.elem, id:, field: JV_END)): return false
+			continue
+		if row.tag==JV_OBJECT:
+			if f.index<row.count:
+				let index=row.first+f.index
+				let field=fields[index]
+				let inner=types[field.ty]
+				let id=jv_find(t:, pool:, a: v, s: spec, field:)
+				if id==JV_END and not (projection and inner.tag==JV_OPTION):
+					if not jv_path(edit why:, stack:, fields:, spec:): return false
+					if not jv_append(edit buf: why, s: b"field `"): return false
+					if not jv_part(edit buf: why, s: spec, at: field.name, n: field.size): return false
+					return jv_append(edit buf: why, s: b"` is missing")
+				f.index=f.index+1
+				stack[top]=f
+				if not stack.push(jv_frame(ty: field.ty, id:, field: index)): return false
+				continue
+			if not projection and v.count!=row.count:
+				if not jv_path(edit why:, stack:, fields:, spec:): return false
+				return jv_extra(t:, pool:, v:, spec:, fields:, row:, edit why:)
+		stack.pop()
+	return true
+
+fn jv_remove(edit t: Arena[JvNode], pool: Arena[u8], root: u32, key: Slice[u8]) -> u32:
+	var a=t[root]
+	if a.tag!=JV_OBJECT: return JV_END
+	var prev=JV_END
+	var id=a.first
+	let n=a.count
+	for i in 0..<n:
+		let v=t[id]
+		if jv_bytes(pool:, at: v.key, n: v.size, s: key):
+			if prev==JV_END:
+				a.first=v.next
+			else:
+				t[prev].next=v.next
+			if id==a.last: a.last=prev
+			a.count=a.count-1
+			t[root]=a
+			t[id].next=JV_END
+			t[id].parent=JV_END
+			return id
+		prev=id
+		id=v.next
+	return JV_END
+
+fn jv_answer(spec: Slice[u8], types: Arena[JvType], fields: Arena[JvField], ty: u32, t: Arena[JvNode], pool: Arena[u8], root: u32, projection: bool, edit dst: Arena[u8]) -> bool:
+	var why: Arena[u8]=arena_new(0)
+	var value: Arena[u8]=arena_new(0)
+	if not jv_decode(spec:, types:, fields:, ty:, t:, pool:, root:, projection:, edit buf: value, edit why:): return false
+	if not jv_bit(edit buf: dst, flag: why.len!=0): return false
+	if why.len!=0: return jv_copy(edit buf: dst, pool: why, at: 0, n: why.len)
+	return jv_copy(edit buf: dst, pool: value, at: 0, n: value.len)
+
+fn jv_envelope(edit dst: Arena[u8], t: Arena[JvNode], pool: Arena[u8]) -> bool:
+	var meta: Arena[u8]=arena_new(0)
+	if not jv_write(edit buf: meta, t:, pool:, root: 0): return false
+	if not dst.push(0) or not jv_put(edit buf: dst, x: meta.len): return false
+	return jv_copy(edit buf: dst, pool: meta, at: 0, n: meta.len)
+
+fn jv_decode_text(spec, s: Slice[u8], envelope, lazy, projection: bool, edit dst: Arena[u8]) -> bool:
+	var types: Arena[JvType]=arena_new(0)
+	var fields: Arena[JvField]=arena_new(0)
+	var t: Arena[JvNode]=arena_new(0)
+	var pool: Arena[u8]=arena_new(0)
+	var c=JvCursor(native: false, at: 0, back: 0)
+	let e=jv_parse(s:, edit t:, edit pool:, edit c:)
+	if e==JV_END: return false
+	if e!=0:
+		if not dst.push(1): return false
+		return jv_error_text(edit buf: dst, s:, c:, code: e)
+	if not jv_types(ordered: true, s: spec, edit types:, edit fields:): return false
+	var root: u32=0
+	if envelope:
+		root=jv_remove(edit t:, pool:, root: 0, key: b"value")
+		if not jv_envelope(edit dst:, t:, pool:): return false
+		if lazy and root==JV_END: return dst.push(2)
+	return jv_answer(spec:, types:, fields:, ty: types.len-1, t:, pool:, root:, projection:, edit dst:)

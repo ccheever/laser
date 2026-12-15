@@ -1,0 +1,12 @@
+pub fn test_fx_div() -> bool:
+	let v=FX_DIV
+	let count=v.len/24
+	for i in 0..<count:
+		let row=v.tail(i*24)
+		let hi=row.read_u32_le(0)
+		let lo=row.read_u32_le(4)
+		let phase=row.read_u32_le(8)
+		let period=row.read_u32_le(12)
+		if fx_div(hi:, lo:, phase:, period:, quotient: false)!=row.read_u32_le(16): return false
+		if fx_div(hi:, lo:, phase:, period:, quotient: true)!=row.read_u32_le(20): return false
+	return count>0

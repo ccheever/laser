@@ -1,0 +1,22 @@
+
+fn gd_replay_work(v: Slice[u8]) -> bool:
+	let n=v.read_u32_le(0)
+	let scan=v.read_u32_le(4)
+	var tags: FixedArray[u32, 2048]=fixed_new()
+	var rows: FixedArray[u64, 10240]=fixed_new()
+	var nodes: FixedArray[u64, 12288]=fixed_new()
+	var report=gd_report()
+	if scan==0:
+		for i in 0..<n:
+			tags[i]=i
+		let all=tags.as_slice()
+		report=gd_removed_fields(initial: report, edit rows: rows.as_mut_slice(), edit nodes: nodes.as_mut_slice(), id: 1, tags: all.take(n))
+	else:
+		for i in 0..<n:
+			if not gd_report_field(edit report:, edit rows: rows.as_mut_slice(), id: 1, tag: i, changed: false, defaulted: false, removed: true): return false
+	if report.code!=0 or report.work!=v.read_u64_le(8) or report.fields!=v.read_u32_le(16): return false
+	for i in 0..<n:
+		let p=20+i*20
+		if rows.at(i*5)!=1 or rows.at(i*5+1)!=as_u64(v.read_u32_le(p)): return false
+		if rows.at(i*5+4)!=v.read_u64_le(p+4) or rows.at(i*5+2)!=v.read_u64_le(p+12): return false
+	return true

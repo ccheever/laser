@@ -1,0 +1,6 @@
+@export_abi
+pub fn core_window_trace(ops: Slice[u32], edit dst: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	var live: Arena[u64]=arena_new(0)
+	var stage: Arena[u64]=arena_new(0)
+	return core_trace(edit live:, edit stage:, ops:, edit dst:)

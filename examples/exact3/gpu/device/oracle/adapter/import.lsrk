@@ -1,0 +1,14 @@
+// A typed Rust table is an input to the standalone validator adapter.
+// Its K image uses exactly the same maps as the session.
+pub fn gd_import(edit w: Slice[u32], kind, key, value, aux: u32) -> bool:
+	facets no_gc, fuel
+	var extra=aux
+	if kind==5 and value!=0:
+		let entries=w[value+2]
+		let n=w[entries]
+		extra=gd_map(edit w: w, buckets: n+1)
+		if extra==0: return false
+		for i in 0..<n:
+			let e=w[entries+1+i]
+			if gd_insert(edit w: w, m: extra, kind: 0, key: w[e], value: e, aux: 0)!=0: return false
+	return gd_insert(edit w: w, m: w[12], kind: kind, key: key, value: value, aux: extra)==0

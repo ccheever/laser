@@ -1,0 +1,31 @@
+{
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "host": "Linux-6.8.0-100-generic-x86_64-with-glibc2.39",
+  "rung1": {
+    "commands": [
+      "$LASER verify columns.lsrk --lean --json"
+    ],
+    "approved": 485,
+    "residual": 139
+  },
+  "rung2": {
+    "commands": [
+      "cargo build --offline --locked --release -p exact-layout-columns --message-format=json",
+      "rustc --edition=2024 -Copt-level=3 -Cpanic=abort -Ldependency=$LANE_ROOT/scratch/target/release -Ldependency=$LANE_ROOT/scratch/target/release/build/exact-layout-block/11b2c400a2ed043a/out -Ldependency=$LANE_ROOT/scratch/target/release/build/exact-layout-unit/419641e45cdff904/out -Ldependency=$LANE_ROOT/scratch/target/release/build/exact-layout/731865124b67572a/out -Ldependency=$LANE_ROOT/scratch/target/release/build/exact-text-tables/863b5c29a6b61068/out -Ldependency=$LANE_ROOT/scratch/target/release/build/exact-text/0a106251ba262da9/out -Ldependency=$LANE_ROOT/scratch/target/release/build/foldhash/6dd3fdc9ca47efa6/out -Ldependency=$LANE_ROOT/scratch/target/release/build/hashbrown/ddc7cf17f48196e1/out --extern exact_layout=$LANE_ROOT/scratch/target/release/build/exact-layout/731865124b67572a/out/libexact_layout-731865124b67572a.rlib --extern exact_layout_columns=$LANE_ROOT/scratch/target/release/libexact_layout_columns.rlib --extern exact_layout_block=$LANE_ROOT/scratch/target/release/build/exact-layout-block/11b2c400a2ed043a/out/libexact_layout_block-11b2c400a2ed043a.rlib $LANE_ROOT/laser/examples/exact3/layout/columns/oracle/trace.rs -o $LANE_ROOT/scratch/trace",
+      "$LANE_ROOT/scratch/trace",
+      "$LASER test test.lsrk --json",
+      "$LASER test test.lsrk --json"
+    ],
+    "visits": 206,
+    "passed": 1,
+    "failed": 0,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "mutations": 1
+  },
+  "rung3": {}
+}

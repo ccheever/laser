@@ -1,6 +1,9 @@
 include!(env!("BINDINGS"));
 use exact_vector::record::*;
 fn main() {
+    if let Some(mode) = std::env::args().nth(1) {
+        return bench(&mode);
+    }
     let mut seed = 0x12345u32;
     let mut count = 0;
     for x in [0., 100., 250., 500., 1000., f32::MAX, f32::INFINITY] {
@@ -28,4 +31,70 @@ fn main() {
         }
     }
     println!("{count} dash checks");
+    wire_cases();
+}
+
+include!("fixture.rs");
+fn wire_cases() {
+    let swift = std::fs::read("apple/vectors/swift/VectorRecord.swift").unwrap();
+    assert!(ffi::vector_swift_guards(&swift).unwrap());
+    assert!(!ffi::vector_swift_guards(b"invalidParent").unwrap());
+    let errors = ERRORS;
+    let mut seed = 42u32;
+    let mut ok = 0;
+    let mut buf = vec![0u32; 131072];
+    let mut dst = vec![0u8; 65536];
+    for i in 0..20000 {
+        let mut bytes = encode(&fixture(i));
+        seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+        let j = seed as usize % bytes.len();
+        match i % 10 {
+            0 => bytes.truncate(j),
+            1 => bytes.push(7),
+            2 => {}
+            3 if i < 10 => bytes.resize(65537, 0),
+            _ => bytes[j] ^= (seed >> 16) as u8,
+        }
+        let reference = decode_runtime(&bytes);
+        let result = ffi::vector_decode_runtime(&bytes, &mut buf).unwrap();
+        let status = ffi::vector_validate_runtime_wire(&bytes).unwrap();
+        assert_eq!(status, result as u32);
+        assert_eq!(
+            errors[status as usize],
+            reference.as_ref().err().copied().unwrap_or(""),
+            "case {i} offset {j}"
+        );
+        if let Ok(record) = reference {
+            let tape = &buf[..(result >> 32) as usize];
+            let n = ffi::vector_try_encode(tape, &mut dst).unwrap();
+            assert_eq!(n as u32, 0);
+            assert_eq!(&dst[..(n >> 32) as usize], encode(&record), "case {i}");
+            ok += 1;
+        }
+    }
+    println!("20000 wire cases, {ok} canonical reencodings, Swift guards");
+}
+fn workload() -> Vec<u8> {
+    encode(&fixture(0))
+}
+fn reference(b: &[u8]) -> bool {
+    validate_runtime_wire(b).is_ok()
+}
+fn candidate(b: &[u8]) -> bool {
+    ffi::vector_validate_runtime_wire(b).unwrap() == 0
+}
+fn bench(mode: &str) {
+    use std::{hint::black_box, time::Instant};
+    let bytes = workload();
+    let start = Instant::now();
+    let mut ok = 0;
+    for _ in 0..100000 {
+        ok += if mode == "rust" {
+            reference(black_box(&bytes))
+        } else {
+            candidate(black_box(&bytes))
+        } as usize;
+    }
+    assert_eq!(ok, 100000);
+    println!("{mode} 100000 calls {} ns", start.elapsed().as_nanos());
 }

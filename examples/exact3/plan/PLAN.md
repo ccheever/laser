@@ -8,12 +8,27 @@ and coverage rows. Merge those rows by Rust path at integration. Never
 mark a build source complete on the strength of frozen output. Keep
 the schema inputs in the pinned Exact3 tree read-only.
 
+## Frozen shared file
+
+Use types.lsrk at SHA-256
+`56c6fa004b608f50f6f913f11d860621bbcc18fe888dd2f83e8439497d016ce6`.
+It holds all 131 shared records and four sums, including the 60 typed
+row projections. Other writers supply functions. Do not fork the file.
+The lead coordinates any future shared layout change. Keep scratch
+state local to each group. The row declarations record the pin's schema
+contract and confer no generator coverage. Field order and names come
+from tables/format.json. Represent a generated enum by its checked
+wire byte, a table ID by an index into that table and a range by two
+u32s. K type privacy applies at the joined module boundary.
+
 ## Build and state
 
-Join sources into **one** scratch .lsrk in the order below. K sibling
-imports do not carry records. Begin with types.lsrk then the lead's
-entry.lsrk, reader.lsrk, writer.lsrk and pool.lsrk. Add only the group
-dependencies needed, with constructors before callers. Put tests last.
+Join sources into **one** scratch .lsrk in the order below. Native
+imports at dc92ac9b cover flat integer records. The shared types include
+nested records and booleans. Begin with types.lsrk then the lead's
+entry.lsrk, reader.lsrk, writer.lsrk, debug.lsrk and pool.lsrk.
+Add only the group dependencies needed, with constructors before
+callers. Put tests last.
 Every declaration starts with Plan, PLAN_ or plan_ (test_plan_ for the
 test runner). Private helpers include the group name. Use explicit
 arguments for every store. No module-level mutable state.
@@ -41,8 +56,8 @@ with scalar/slice entry points for standalone testing.
 PlanRange is start/len. Cells hold zero-extended wire bits (including i32)
 or a pair with offset/start low and length high. Optional row IDs use
 PLAN_NONE (0xffffffff). Use PlanStrId for interned text and PlanIconPathId
-only for icons.path. Use a typed row at the accessor boundary. Generated
-row projections live with the schema group, common descriptors in types.
+only for icons.path. Use a typed row at the accessor boundary. The schema
+group owns accessors and validates the frozen types against its input.
 A PlanMask has low and high u64 halves. All wire float payloads travel
 as raw u64. Counts indexing a slice or arena are u32, byte totals and
 credits u64. Prove a range with subtraction before adding. Traversals use
@@ -79,10 +94,10 @@ integrated source.
 | semantics | src/lib.rs, src/components.rs | schema, code, values, texts | plan_validate_semantics and plan_validate_components over staged Plan, plan_list_maximum, plan_pagination, source predicates, design edits and lookups. Implement redecode after codec. Lead supplies the shared error/ID layouts. |
 | codec | build/codec.rs | schema, code, semantics | plan_decode_admitted, plan_encode, plan_structure and plan_validate. Expose header/directory scan separately for collection body readers. Invoke semantics last. Preserve static lending, error order and remapping inside overlapping bodies. |
 | builder | src/builder.rs | schema, code, values, codec | plan_builder_new, plan_builder_from_plan, typed append and edit operations, plan_builder_finish. Publish only validated Plan. |
-| format | tests/format.rs, tests/query.rs, tests/list_maxima.rs, tests/support/collection_symbols.rs | builder, codec | K fixture builders, all format pins, malformed cases and selected/unselected link inspection. Share the symbol probe with collection tests. Lead supplies the Reader count differential fixture. |
+| format | tests/format.rs, tests/query.rs, tests/list_maxima.rs, tests/support/collection_symbols.rs | builder, codec | Rust fixture harvesting and K replay, all format pins, malformed cases and selected/unselected link inspection. Share the symbol probe with collection tests. Lead supplies the Reader count differential fixture. |
 | collection | src/collection.rs, src/collection/body.rs, src/collection/write_sites.rs | envelopes, codec | plan_collection_plan_decode and encode, declaration checks, plan_collection_plan_set_fields, body guard and normalized plan transfer. Keep feature-dependent site counters. |
 | account | src/collection/account.rs, src/collection/paging.rs, src/units.rs | collection | plan_collection_plan_decode_with_account, plan_collection_plan_decode_with_paging, plan_resource_sources, plan_units_each_unit. Own form-url decoding in K, cache classification and expose counters. |
-| collection_tests | tests/collection.rs, tests/collection/projected_order.rs, tests/collection_add_id.rs, tests/collection_allocation.rs, tests/served_extended.rs | format, account | collection fixture builders, allocation and work probes, wire mutations, error precedence and symbol assertions |
+| collection_tests | tests/collection.rs, tests/collection/projected_order.rs, tests/collection_add_id.rs, tests/collection_allocation.rs, tests/served_extended.rs | format, account | Rust collection vector harvesting and K replay, allocation and work probes, wire mutations, error precedence and symbol assertions |
 | launch | src/launch_set.rs, tests/launch_set.rs | schema, code, values, builder for integration tests | plan_launch_set_derive_by, plan_launch_set_derive, plan_is_readonly_graphql_document, visit counters, kept gates and exact refusal order |
 
 Avoid a cycle by placing table-only helpers (pagination, maxima, source
@@ -94,11 +109,42 @@ oracle. Those bytes cannot stand in for a K generator in a complete row.
 
 ## Integration checks
 
-Each writer runs the matching pinned Rust tests offline and locked,
-three-arm K tests, seeded negative controls, Rust differential checks,
-Lean and both targets. Include owned and static paths, output sentinels,
-work counters, malformed tails and retry after capacity refusal. Capture
-paired baseline samples before tuning. Report unsupported paths with
-a standalone compiler probe. The lead observed the pinned freestanding
-Wasm backend lacks Arena support. Keep the slice-only portion independently
-buildable. No Rust fallback. Fold evidence by file once at integration.
+Harvest the inputs of every relevant Rust case and fixture first.
+Keep the tests unchanged in Rust. Link the unmodified crate for expected
+values and add seeded and boundary cases. Replay the vectors under
+laser test before assigning a differential rung. Keep separate K tests
+only for private state and misuse. Require seeded mutations to fail in
+the intended checks. A test file gets replayed only after every case
+runs against K. Hand the lead per-file evidence and command counts for
+check.sh and evidence.json. Rung 1 requires Lean and a build, rung 2
+adds differential replay and mutations. For rung 3 the adapter must
+bypass the claimed Rust bodies in the unchanged crate suite and a real
+dependent suite. Only the coordinator sets rung 4. Reserve timing for
+one named workload in check.sh bench.
+
+Run Cargo offline and locked. Include owned and static paths, output
+sentinels, work counters, malformed tails and retry after capacity
+refusal. Report unsupported paths with a standalone compiler probe.
+The pinned freestanding Wasm backend lacks Arena support. Keep the
+slice-only portion independently buildable. No Rust fallback.
+
+## Native imports at dc92ac9b
+
+Keep the original single-file layouts as the only editable definitions.
+For native builds run oracle/records.py on the assembled scratch source.
+It checks each record independently, then builds a provider with all
+48 accepted flat integer declarations and a consumer that constructs
+every one. It writes fields.lsrk with public visibility and imported.lsrk
+with the same declarations removed and a direct import of the names in
+use. No reordering, widening or renaming of fields. Build the latter
+with `laser build imported.lsrk --release --lean --static-lib libimported.a`.
+The argument of records.py is the path to the joined .lsrk file.
+The aggregate check also builds the standalone join for comparison.
+
+A group using only the eligible records locally can import just those
+names from fields.lsrk, as demonstrated with values/page.lsrk. Keep
+functions that pass or return records in the same consumer. Keep private
+and nested records, boolean fields and sums together. Wasm and three-arm
+tests use the standalone join. Place vendor/base/text.lsrk from snapshot
+002 before reader.lsrk and include each other base module only once.
+Nested Exact3 crates such as plan/observe have their own owners and gates.

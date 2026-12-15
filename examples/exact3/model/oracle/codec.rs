@@ -49,6 +49,24 @@ fn main() {
                 let d = s.split_whitespace().nth(5).unwrap();
                 check(4, d, 0);
                 samples.push((4, d.to_string()));
+                let bytes = (0..d.len())
+                    .step_by(2)
+                    .map(|i| u8::from_str_radix(&d[i..i + 2], 16).unwrap())
+                    .collect::<Vec<_>>();
+                let raw = String::from_utf8(bytes).unwrap();
+                let mut rows = raw.split('\n').map(String::from).collect::<Vec<_>>();
+                rows[3] = hex(request_text(&[]).as_bytes());
+                check(4, &hex(rows.join("\n").as_bytes()), 0);
+                check(
+                    4,
+                    &hex(raw
+                        .replacen("100 2 2", "18446744073709551615 2 2", 1)
+                        .as_bytes()),
+                    0,
+                );
+                check(4, &hex(raw.replace("0 0 2 0", "0 0 0 0").as_bytes()), 0);
+                check(4, "ff", 0);
+                check(4, &d.to_uppercase(), 0);
             }
             samples.push((i as u32 + 1, s));
         }
@@ -112,4 +130,8 @@ fn main() {
     }
     println!("matched {count} codec cases");
     std::fs::write(std::env::var("S").unwrap() + "/codec.cases", cases).unwrap();
+}
+
+fn hex(bytes: &[u8]) -> String {
+    bytes.iter().map(|v| format!("{v:02x}")).collect()
 }

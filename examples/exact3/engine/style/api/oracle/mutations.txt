@@ -1,0 +1,18 @@
+key: b"\"authored\"" => key: b"\"authorex\""
+key: b"\"component_default\"" => key: b"\"component_defaulx\""
+key: b"\"shared\"" => key: b"\"sharex\""
+key: b"\"token\"" => key: b"\"tokex\""
+key: b"\"omitted\"" => key: b"\"omittdx\""
+key: b"\"inherited\"" => key: b"\"inheritex\""
+key: b"\"default\"" => key: b"\"defaulx\""
+key: b"\"platform\"" => key: b"\"platforx\""
+key: b"\"condition\"" => key: b"\"conditiox\""
+key: b"\"state\"" => key: b"\"statx\""
+key: b"\"mode\"" => key: b"\"modx\""
+if k==7 or c==91 => if k==77 or c==91
+if ty==5 and => if ty==15 and
+if child==0 and ty!=14 => if child==0 and ty!=15
+4294967295 => 4294967294
+x=65536+ => x=65537+
+if found!=0: return STYLE_BAD => if found!=0: return found
+if k==10: ty=11 => if k==10: ty=12

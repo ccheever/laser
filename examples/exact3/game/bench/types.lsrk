@@ -1,0 +1,9 @@
+record GbJoinLaw:
+	matched: u64
+	words: u64
+	pages: u64
+
+record GbCopyLaw:
+	pages: u64
+	copied: u64
+	hashed: u64

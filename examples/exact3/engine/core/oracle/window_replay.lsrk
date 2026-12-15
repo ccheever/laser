@@ -1,0 +1,43 @@
+fn core_replay_bounds(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let n=data.len/36
+	for i in 0..<n:
+		let at=i*36
+		let status=core_window_bounds(total_rows: data.read_u32_le(at), total_cols: data.read_u32_le(at+4), sticky_rows: data.read_u32_le(at+8), sticky_cols: data.read_u32_le(at+12), r0: data.read_u32_le(at+16), r1: data.read_u32_le(at+20), c0: data.read_u32_le(at+24), c1: data.read_u32_le(at+28))
+		if status!=data.read_u32_le(at+32): return false
+	return n==4104
+
+fn test_core_bounds_vectors() -> bool:
+	facets no_gc, fuel
+	return core_replay_bounds(CORE_VEC_BOUNDS)
+
+fn core_replay_traces(data: Slice[u8], expected: u32) -> bool:
+	facets no_gc, fuel
+	var ops: FixedArray[u32,388]=fixed_new()
+	var dst: FixedArray[u64,32769]=fixed_new()
+	var p: u32=0
+	var steps: u32=0
+	while p<data.len:
+		let n=data.read_u32_le(p)
+		let m=data.read_u32_le(p+4)
+		p+=8
+		for i in 0..<n:
+			ops[i]=data.read_u32_le(p)
+			p+=4
+		dst[m]=18446744073709551615
+		let commands=ops.as_slice()
+		let used=core_window_trace(ops: commands.take(n), edit dst: dst.as_mut_slice())
+		if used!=m or dst[m]!=18446744073709551615: return false
+		for j in 0..<m:
+			let code=as_u32(data[p])+256*as_u32(data[p+1])
+			p+=2
+			var x=as_u64(code)
+			if code==65535:
+				x=data.read_u64_le(p)
+				p+=8
+			else:
+				if code>=32768: x=(as_u64((code-32768)/64)<<32)|as_u64(code%64)
+			if dst[j]!=x: return false
+		steps+=(n-4)/6
+	return steps==expected and p==data.len
+

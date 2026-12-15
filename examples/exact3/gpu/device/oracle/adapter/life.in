@@ -1,0 +1,25 @@
+use Event::*;
+let (tag,width,height,scale)=match event{
+    Attach(z,s)=>(0,z.width,z.height,s.0),
+    Resize(z,s)=>(1,z.width,z.height,s.0),
+    e=>([Rest,Wake,Hide,Show,Interrupt,Restore,Lose,Recover,Capture,Detach]
+        .iter().position(|v|*v==e).unwrap() as u32+2,0,0,0)
+};
+let a=self.state;
+let (z,q)=a.attached.unwrap_or((Size{width:0,height:0},Scalar(0)));
+let bits=a.attached.is_some() as u32+2*a.resting as u32+4*a.hidden as u32+8*a.interrupted as u32+16*a.lost as u32;
+let mut state=[bits,z.width,z.height,q.0,self.generation,0];
+let mut msg=[0;512];
+let code=gd_api::ffi::gd_event(&mut state,tag,width,height,scale,&mut msg).unwrap();
+if code>4 {return Err(String::from_utf8(msg[..state[5] as usize].to_vec()).unwrap());}
+let size=Size{width:state[1],height:state[2]};
+let scale=Scalar(state[3]);
+let b=state[0];
+self.state=SurfaceState{attached:(b&1!=0).then_some((size,scale)),resting:b&2!=0,hidden:b&4!=0,interrupted:b&8!=0,lost:b&16!=0};
+self.generation=state[4];
+#[cfg(test)]
+{
+    if self.fault==1 && event==Restore {self.state.hidden=false;}
+    if self.fault==2 && event==Recover {self.generation-=1;}
+}
+Ok([Action::Configure{size,scale},Action::None,Action::Capture,Action::DropResources,Action::Rebuild{generation:self.generation}][code as usize])

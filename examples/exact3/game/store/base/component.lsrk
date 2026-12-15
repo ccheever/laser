@@ -1,0 +1,43 @@
+@export_abi
+pub fn gs_entity_encode(edit dst: Slice[u8], index, generation: u32) -> u32:
+	if dst.len<8: return GS_NONE
+	let next=gd_put(edit dst:, at: 0, kind: 3, bits: as_u64(index))
+	return gd_put(edit dst:, at: next, kind: 3, bits: as_u64(generation))
+
+@export_abi
+pub fn gs_entity_decode(src: Slice[u8]) -> GsDecoded:
+	var reader=gd_reader()
+	let index=as_u32(gd_read(edit r: reader, src:, kind: 3))
+	var generation: u32=0
+	if reader.code==0:
+		generation=as_u32(gd_read(edit r: reader, src:, kind: 3))
+	return GsDecoded(index:, generation:, pos: reader.pos, code: reader.code, at: reader.at)
+
+@export_abi
+pub fn gs_entity_display(edit dst: Slice[u8], index, generation: u32) -> u32:
+	var a: FixedArray[u8, 10]=fixed_new()
+	var b: FixedArray[u8, 10]=fixed_new()
+	let left=gd_decimal(edit dst: a.as_mut_slice(), n: as_u64(index))
+	let right=gd_decimal(edit dst: b.as_mut_slice(), n: as_u64(generation))
+	if dst.len<left+1+right: return GS_NONE
+	let sep=gd_copy(edit dst:, at: 0, src: a.as_slice().take(left))
+	dst[sep]=118
+	return gd_copy(edit dst:, at: sep+1, src: b.as_slice().take(right))
+
+@export_abi
+pub fn gs_entity_shape() -> u64:
+	return gd_fnv1a(b"Entity")
+
+// Bases cross the ABI as alternating list and widened base. A missing
+// list and a checked-add overflow have distinct diagnostic results.
+@export_abi
+pub fn gs_listed_slot(bases: Slice[u64], list: u64, index: u32) -> u64:
+	if (bases.len&1)!=0: return 4294967297
+	let n=bases.len/2
+	for i in 0..<n:
+		let at=i*2
+		if bases[at]==list:
+			let base=bases[at+1]
+			if base>4294967295-as_u64(index): return 4294967297
+			return base+as_u64(index)
+	return 4294967296
