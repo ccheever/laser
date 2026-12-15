@@ -84,3 +84,4 @@ faults=[('not flat or dt_compare_project','flat or dt_compare_project'),
         ('if s[i]==96','if s[i]==95'),('let comma=base_find(s:, needle: b", "','let comma=base_find(s:, needle: b"; "'),
         ('word: b"BOTH"','word: b"BOTH!"'),('word: b"STRUCT"','word: b"STRUC"'),
         ('as_u32(bytes[i])&15','as_u32(bytes[i])&14')]
+faults.append(('requires bytes.len<=dst.len/2','requires bytes.len<dst.len/2'))

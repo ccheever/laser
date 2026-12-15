@@ -38,6 +38,8 @@
     "$LASER build $BUILD/test.lsrk --target=wasm32 --release --lean -o $BUILD/test.wasm --json",
     "node oracle/wasm.js $BUILD/test.wasm",
     "$LASER build $BUILD/test.lsrk --target=wasm32 --release --lean -o $BUILD/test.wasm --json",
+    "node oracle/wasm.js $BUILD/test.wasm",
+    "$LASER build $BUILD/test.lsrk --target=wasm32 --release --lean -o $BUILD/test.wasm --json",
     "node oracle/wasm.js $BUILD/test.wasm"
   ],
   "approved": 336,
@@ -115,6 +117,10 @@
     [
       "as_u32(bytes[i])&15",
       "as_u32(bytes[i])&14"
+    ],
+    [
+      "requires bytes.len<=dst.len/2",
+      "requires bytes.len<dst.len/2"
     ]
   ]
 }

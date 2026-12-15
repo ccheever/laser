@@ -2,7 +2,7 @@ fn dt_low_test(s, want, raw, hex: Slice[u8]) -> bool:
 	var buf: FixedArray[u8,1024]=fixed_new()
 	if dt_lower_category(line: s, edit dst: buf.as_mut_slice())!=want.len: return false
 	if not buf.as_slice().eq_at(0,want): return false
-	if dt_lower_hex(bytes: raw, edit dst: buf.as_mut_slice())!=hex.len: return false
+	if dt_lower_hex(bytes: raw, edit dst: buf.as_mut_slice().take_mut(hex.len))!=hex.len: return false
 	return buf.as_slice().eq_at(0,hex)
 
 fn dt_exp_span(text: Slice[u8], v: u64, want: Slice[u8]) -> bool:
