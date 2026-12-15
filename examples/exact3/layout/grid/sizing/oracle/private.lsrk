@@ -11,7 +11,7 @@ pub fn test_gd_sz_provider() -> bool:
 	a.fit_start=-2
 	a.fit_end=-1
 	s.axis=a
-	let err=GdSzInput(track: gd_sz_collapsed(), cyclic: false, delta: 0, refused: true, refusal: 91)
+	let err=GdSzInput(track: gd_track_collapsed(), cyclic: false, delta: 0, refused: true, refusal: 91)
 	let p=gd_sz_initialize(edit s:, edit tracks:, edit slots:, input: err)
 	return p.tag==0 and p.payload==91 and tracks.len==0 and s.index==0 and slots.len==1
 

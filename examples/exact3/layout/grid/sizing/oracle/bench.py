@@ -1,12 +1,16 @@
-from pathlib import Path
-import json
+import json, os, subprocess, sys, tempfile
 
 def benchmark(run, harness, rust, dst, work):
     executables=[harness(tree,name,bench=True) for tree,name in [(rust,"stock"),(dst,"integrated")]]
-    rss=work/"rss"
     def sample(index):
-        time=run("time","-f","%M","-o",rss,executables[index])
-        return int(time),int(rss.read_text())*1024
+        with tempfile.TemporaryFile(dir=work) as out:
+            p=subprocess.Popen([executables[index]], stdout=out)
+            _,status,usage=os.wait4(p.pid,0)
+            p.returncode=os.waitstatus_to_exitcode(status)
+            if p.returncode:
+                raise subprocess.CalledProcessError(p.returncode,p.args)
+            out.seek(0)
+            return int(out.read()),usage.ru_maxrss*(1 if sys.platform=="darwin" else 1024)
     for i in [0,1]:
         sample(i)
     rows=[]
@@ -24,5 +28,6 @@ def benchmark(run, harness, rust, dst, work):
         changes=sorted(100*(r[i]/r[1]-1) for r in rows)
         report[name+"_change_pct_p25_median_p75"]=[round(changes[j],2) for j in (2,5,8)]
     print(report)
-    Path("oracle/bench.csv").write_text(data)
-    Path("oracle/bench.json").write_text(json.dumps(report,indent=2)+"\n")
+    (work/"bench.csv").write_text(data)
+    (work/"bench.json").write_text(json.dumps(report,indent=2)+"\n")
+    print(work)

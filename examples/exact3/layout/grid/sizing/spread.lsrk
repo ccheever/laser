@@ -1,4 +1,5 @@
-// Local tracks dependency. Dirty indices commit in reverse insertion order.
+// Keep the plan and the current spread entry in one row. The generic
+// tracks plan caps at 4096. Sizing can also receive larger implicit axes.
 record GdSzSpread:
 	span: GdRange
 	stage: u32
@@ -21,42 +22,11 @@ fn gd_sz_spread_new(span: GdRange, stage: u32, target, gap: i32, flexible: bool,
 	let space=as_i64(target)-gd_sz_gaps(gap:, n: span.end-span.start)
 	return GdSzSpread(span:, stage:, flexible:, group:, space:, cursor: span.start, affected: 0, factors: zero, weight: zero, next_weight: zero, prefix: zero, distributed: 0, applied: 0, targets: 0, phase: 0)
 
-fn gd_sz_affected(stage: u32, t: GdTrack, flexible, spanning: bool) -> bool:
-	if flexible and t.max_tag!=5: return false
-	let min=t.min_tag
-	let max=t.max_tag
-	let content=min==2 or min==3
-	let grow=max==1 or max==3 or max==4
-	if stage==0: return min==1 or (spanning and content)
-	if stage==1: return content
-	if stage==2: return min==1 or min==3
-	if stage==3: return min==3
-	if stage==4: return not flexible and (max==2 or (spanning and grow))
-	return not flexible and grow
-
-fn gd_sz_value(stage: u32, c: GdContribution, constrained, spanning, flexible: bool) -> i32:
-	if stage==0:
-		if spanning and flexible: return c.explicit_minimum
-		if constrained and not flexible: return gd_sz_capped(c:, value: c.min_content)
-		return c.minimum
-	if stage==1 or stage==4: return c.min_content
-	// Only the max-content spanning group ever activates MaxAuto.
-	if stage==2: return gd_sz_capped(c:, value: c.max_content)
-	return c.max_content
-
 fn gd_sz_apply(edit tracks: Arena[GdTrack], at, stage, group: u32, value: i32) -> bool:
 	var t=tracks[at]
-	if stage<4: t.base=value
-	else:
-		if stage==4 and t.has_limit==0: t.growing_limit_group=group
-		t.has_limit=1
-		t.limit=value
+	let _=gd_intrinsic_stage_apply(stage:, edit track: t, proposed: as_i64(value), group:)
 	tracks[at]=t
 	return true
-
-fn gd_sz_cap(t: GdTrack) -> i32:
-	if t.max_tag==4: return t.max_raw
-	return LU_MAX
 
 record GdSzPlan:
 	size: i32
@@ -87,18 +57,18 @@ fn gd_sz_scan(edit p: GdSzSpread, edit entry: GdSzPlan, t: GdTrack, edit dirty: 
 	facets no_gc, fuel
 	let span=p.span
 	let spanning=span.end-span.start>1
-	let fit=gd_sz_cap(t)
+	let fit=gd_track_fit(t)
 	entry.size=t.base
-	if p.stage>=4: entry.size=gd_sz_limit(t)
+	if p.stage>=4: entry.size=gd_track_limit(t)
 	p.space=p.space-as_i64(entry.size)
-	entry.affected=gd_sz_affected(stage: p.stage, t:, flexible: p.flexible, spanning:)
+	entry.affected=gd_intrinsic_stage_affected(stage: p.stage, t:, flexible: p.flexible, spanning:)
 	entry.cap=fit
 	if (p.stage<4 or (spanning and t.growing_limit_group!=p.group)) and t.has_limit!=0:
-		entry.cap=gd_sz_min(a: fit, b: t.limit)
+		entry.cap=gd_track_min(a: fit, b: t.limit)
 	entry.beyond=LU_MAX
 	if p.stage==2 or p.stage>=4: entry.beyond=fit
 	entry.weight=lu_wide(1)
-	if p.flexible: entry.weight=gd_sz_weight(t)
+	if p.flexible: entry.weight=gd_track_bits(gd_track_weight(t))
 	entry.increase=0
 	entry.room=0
 	entry.preferred=t.max_tag!=0
@@ -128,7 +98,7 @@ fn gd_sz_distribute(edit p: GdSzSpread, edit entry: GdSzPlan, edit dirty: Arena[
 	let w=entry.weight
 	if entry.room==0 or (w.lo==0 and w.hi==0): return true
 	p.prefix=lu_plus(a: p.prefix, b: w)
-	let end=gd_sz_share(total: p.space, prefix: p.prefix, weight: p.weight)
+	let end=gd_share(total: p.space, weight: gd_track_limbs(p.prefix), denominator: gd_track_limbs(p.weight))
 	var inc=end-p.distributed
 	if inc>entry.room: inc=entry.room
 	p.distributed=end
@@ -177,8 +147,8 @@ fn gd_sz_spread_step(edit s: GdSzState, tracks: Arena[GdTrack], edit plans: Aren
 			if not gd_sz_scan(edit p:, edit entry:, t: tracks[at], edit dirty:): return false
 		if p.phase==1:
 			// Adjust once, after all factors are known. Later targets reuse it.
-			if p.targets==0 and p.flexible and lu_less(a: p.factors, b: lu_wide(GD_SZ_ONE)):
-				let extra=lu_minus(a: lu_wide(GD_SZ_ONE), b: p.factors)
+			if p.targets==0 and p.flexible and lu_less(a: p.factors, b: lu_wide(GD_ONE_FR)):
+				let extra=lu_minus(a: lu_wide(GD_ONE_FR), b: p.factors)
 				entry.weight=lu_plus(a: gd_sz_product(x: as_u64(p.affected), y: entry.weight), b: extra)
 			let _=gd_sz_prepare(edit p:, edit entry:)
 		if p.phase==2:

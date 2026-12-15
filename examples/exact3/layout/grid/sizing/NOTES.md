@@ -1,8 +1,7 @@
 ## For the lead
 
-No shared declaration change requested. Join flex.lsrk, track_math.lsrk,
-spread.lsrk, axis.lsrk, groups.lsrk and step.lsrk after the unit helpers
-and shared grid declarations. Exclude owner.lsrk from ordinary joins.
+No shared declaration change requested. Join SOURCES after unit types, unit lib,
+shared grid declarations and tracks math and stages. Exclude owner.lsrk from ordinary joins.
 The native session adapter is oracle/adapter/sizing.rs. It expects
 generated bindings from the GdSizing owner under gd_sizing::host.
 
@@ -18,8 +17,7 @@ The frame must retain the owner across yields and discard it on reset.
 Track range queries require initialized endpoints. A missing positioned
 edge or simple allocation failure returns GD_SZ_MISSING outside i32.
 
-The track group has no published producer in this checkout. Local helpers
-are isolated under gd_sz_ and use the shared GdTrack and GdContribution.
-Switch the helper calls to the track group's implementation when its
-signatures are available. The placement provider supplies resolved indices.
-The geometry provider supplies the ContentAlign tag in declaration order.
+The track group's weight, stage and commit functions are now joined.
+Sizing keeps its indexed plan for axes beyond the track draft limit of 4096.
+The placement provider supplies resolved indices and geometry supplies
+the ContentAlign tag. SILENT-FINDINGS lists geometry outside this group.

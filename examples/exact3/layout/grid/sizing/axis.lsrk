@@ -59,19 +59,8 @@ fn gd_axis_sizing_new(first: i64, count: u32, gap: i32, definite: bool, basis, l
 	let empty=GdRange(start: 0, end: 0)
 	let search=gd_sz_find_new(span: empty, target: 0, gaps: 0)
 	let spread=gd_sz_spread_new(span: empty, stage: 0, target: 0, gap: 0, flexible: false, group: 0)
-	return GdSzState(axis:, first:, definite:, basis:, lower:, upper:, min_content:, align:, phase: GD_SZ_INITIALIZE, index: 0, covered: 0, active: 0, active_index: 0, flags: 0, flexible: false, has_span: false, key: 1, serial: 0, node: GD_SZ_NIL, stage: 0, limit_steps: 0, spreading: false, spread:, sum: 0, growth: 0, next_growth: 0, autos: 0, free: 0, prefix: 0, distributed: 0, grown: 0, offset: 0, searching: false, search:, fraction: search.fraction, carry: 0.0)
-
-fn gd_sz_max(a,b: i32) -> i32:
-	if a>b: return a
-	return b
-
-fn gd_sz_min(a,b: i32) -> i32:
-	if a<b: return a
-	return b
-
-fn gd_sz_limit(t: GdTrack) -> i32:
-	if t.has_limit==1: return gd_sz_max(a: t.base, b: t.limit)
-	return t.base
+	let zero: f32=0.0
+	return GdSzState(axis:, first:, definite:, basis:, lower:, upper:, min_content:, align:, phase: GD_SZ_INITIALIZE, index: 0, covered: 0, active: 0, active_index: 0, flags: 0, flexible: false, has_span: false, key: 1, serial: 0, node: GD_SZ_NIL, stage: 0, limit_steps: 0, spreading: false, spread:, sum: 0, growth: 0, next_growth: 0, autos: 0, free: 0, prefix: 0, distributed: 0, grown: 0, offset: 0, searching: false, search:, fraction: search.fraction, carry: zero)
 
 fn gd_sz_gaps(gap: i32, n: u32) -> i64:
 	if n<2: return 0
@@ -129,12 +118,12 @@ fn gd_sz_summarize(edit s: GdSzState, edit tracks: Arena[GdTrack]) -> bool:
 	let i=s.index
 	var t=tracks[i]
 	if not s.definite and not s.min_content:
-		t.base=gd_sz_limit(t)
+		t.base=gd_track_limit(t)
 		tracks[i]=t
 	s.sum=lu_sum(a: s.sum, b: t.base, subtract: false)
-	if gd_sz_limit(t)>t.base: s.growth=s.growth+1
+	if gd_track_limit(t)>t.base: s.growth=s.growth+1
 	if t.max_tag==1: s.autos=s.autos+1
-	let w=gd_sz_weight(t)
+	let w=gd_track_bits(gd_track_weight(t))
 	if w.lo!=0 or w.hi!=0:
 		s.fraction=gd_sz_include(a: s.fraction, b: gd_sz_fraction(n: as_i64(t.base), d: w))
 	s.index=i+1
@@ -167,17 +156,17 @@ fn gd_sz_maximize(edit s: GdSzState, edit tracks: Arena[GdTrack]) -> bool:
 	let i=s.index
 	s.index=i+1
 	var t=tracks[i]
-	let room=lu_sub(a: gd_sz_limit(t), b: t.base)
+	let room=lu_sub(a: gd_track_limit(t), b: t.base)
 	if room>0:
 		s.prefix=s.prefix+1
-		let end=gd_sz_share(total: s.free, prefix: lu_wide(as_u64(s.prefix)), weight: lu_wide(as_u64(s.growth)))
-		let inc=gd_sz_min(a: lu_narrow(end-s.distributed), b: room)
+		let end=gd_share(total: s.free, weight: gd_track_wide(as_u64(s.prefix)), denominator: gd_track_wide(as_u64(s.growth)))
+		let inc=gd_track_min(a: lu_narrow(end-s.distributed), b: room)
 		s.distributed=end
 		t.base=lu_add(a: t.base, b: inc)
 		tracks[i]=t
 		s.sum=lu_sum(a: s.sum, b: inc, subtract: false)
 		s.grown=s.grown+as_i64(inc)
-		if gd_sz_limit(t)>t.base: s.next_growth=s.next_growth+1
+		if gd_track_limit(t)>t.base: s.next_growth=s.next_growth+1
 	return true
 
 record GdSzFlexItem:
@@ -214,7 +203,7 @@ fn gd_sz_expand(edit s: GdSzState, edit tracks: Arena[GdTrack]) -> bool:
 	if s.index<a.count:
 		let index=s.index
 		var t=tracks[index]
-		let w=gd_sz_weight(t)
+		let w=gd_track_bits(gd_track_weight(t))
 		if w.lo!=0 or w.hi!=0:
 			var carry=s.carry
 			let base=gd_sz_expand_weight(edit carry:, q: s.fraction, w:, base: t.base)
@@ -228,8 +217,8 @@ fn gd_sz_expand(edit s: GdSzState, edit tracks: Arena[GdTrack]) -> bool:
 	let used=lu_narrow(total)
 	var size=used
 	if s.definite: size=s.basis
-	if a.ratio_minimum!=0: size=gd_sz_max(a: size, b: used)
-	a.inner=gd_sz_min(a: gd_sz_max(a: size, b: s.lower), b: s.upper)
+	if a.ratio_minimum!=0: size=gd_track_max(a: size, b: used)
+	a.inner=gd_track_min(a: gd_track_max(a: size, b: s.lower), b: s.upper)
 	s.axis=a
 	s.free=as_i64(a.inner)-total
 	s.index=0
@@ -286,7 +275,7 @@ fn gd_finalize_simple_tracks(edit tracks: Arena[GdTrack], gap: i32, definite: bo
 	if definite:
 		for i in 0..<tracks.len:
 			let t=tracks[i]
-			let w=gd_sz_weight(t)
+			let w=gd_track_bits(gd_track_weight(t))
 			if w.lo!=0 or w.hi!=0: s.flexible=true
 	while s.phase!=GD_SZ_DONE:
 		if not gd_sz_finish(edit s:, edit tracks:, edit candidates:, edit flexes:): return GD_SZ_MISSING

@@ -1,6 +1,6 @@
 // Positive flex weights use a 2^43 scale. Cross products fit 128 bits
 // for grid limits even when a sum no longer fits a single limb.
-const GD_SZ_ONE: u64=8796093022208
+
 
 record GdSzFraction:
 	n: i64
@@ -11,8 +11,8 @@ fn gd_sz_product(x: u64, y: LuWide) -> LuWide:
 	return LuWide(hi: low.hi+%(x*%y.hi), lo: low.lo)
 
 fn gd_sz_fraction(n: i64, d: LuWide) -> GdSzFraction:
-	if as_i64(d.hi)<0 or (d.hi==0 and d.lo<GD_SZ_ONE):
-		return GdSzFraction(n:, d: lu_wide(GD_SZ_ONE))
+	if as_i64(d.hi)<0 or (d.hi==0 and d.lo<GD_ONE_FR):
+		return GdSzFraction(n:, d: lu_wide(GD_ONE_FR))
 	return GdSzFraction(n:, d:)
 
 fn gd_sz_include(a, b: GdSzFraction) -> GdSzFraction:
@@ -32,10 +32,6 @@ record GdSzSearch:
 fn gd_sz_find_new(span: GdRange, target, gaps: i64) -> GdSzSearch:
 	return GdSzSearch(end: span.end, index: span.start, remaining: target-gaps, weights: lu_wide(0), freezing: false, fraction: gd_sz_fraction(n: 0, d: lu_wide(0)), changed: false, count: 0)
 
-fn gd_sz_weight(t: GdTrack) -> LuWide:
-	if t.max_tag!=5: return lu_wide(0)
-	return LuWide(hi: as_u64(t.max_weight_hi), lo: t.max_weight_lo)
-
 // Return 0 for more, 1 for ready and 2 for an allocation refusal.
 fn gd_sz_find_step(edit f: GdSzSearch, edit tracks: Arena[GdTrack], edit candidates: Arena[u32], definite: bool) -> u32:
 	facets no_gc, fuel
@@ -43,7 +39,7 @@ fn gd_sz_find_step(edit f: GdSzSearch, edit tracks: Arena[GdTrack], edit candida
 		let at=candidates[f.index]
 		f.index=f.index+1
 		var t=tracks[at]
-		let weight=gd_sz_weight(t)
+		let weight=gd_track_bits(gd_track_weight(t))
 		let q=f.fraction
 		if t.fr_frozen==0 and lu_less(a: gd_sz_product(x: as_u64(q.n), y: weight), b: gd_sz_product(x: as_u64(t.base), y: q.d)):
 			t.fr_frozen=1
@@ -55,7 +51,7 @@ fn gd_sz_find_step(edit f: GdSzSearch, edit tracks: Arena[GdTrack], edit candida
 	if not f.freezing and f.index<f.end:
 		let at=f.index
 		var t=tracks[at]
-		let w=gd_sz_weight(t)
+		let w=gd_track_bits(gd_track_weight(t))
 		if w.lo!=0 or w.hi!=0:
 			if t.base>0:
 				if f.count<candidates.len: candidates[f.count]=at
@@ -80,3 +76,16 @@ fn gd_sz_find_step(edit f: GdSzSearch, edit tracks: Arena[GdTrack], edit candida
 	f.changed=false
 	f.freezing=true
 	return 0
+
+fn gd_sz_add_weight(a, b: LuWide, subtract, definite: bool) -> LuWide:
+	facets fuel
+	let delta=lu_signed(a: b, negative: subtract)
+	if not definite: return lu_plus(a:, b: delta)
+	return gd_track_bits(gd_add_fr_weight(acc: gd_track_limbs(a), weight: gd_track_limbs(delta)))
+
+fn gd_sz_expand_weight(edit carry: f32, q: GdSzFraction, w: LuWide, base: i32) -> i32:
+	facets fuel
+	var rem=GdFrRemainder(carry: f32_to_bits(carry))
+	let value=gd_fr_remainder_expand(edit rem:, space: q.n, factors: gd_track_limbs(q.d), weight: gd_track_limbs(w), base:)
+	carry=f32_from_bits(rem.carry)
+	return value

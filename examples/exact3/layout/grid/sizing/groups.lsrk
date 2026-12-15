@@ -28,9 +28,6 @@ fn gd_axis_sizing_contribution_need(slots: Arena[GdSzSlot], span: GdRange) -> u3
 	if a.full==b.full: return GD_SZ_MIN_ONLY
 	return GD_SZ_FULL
 
-fn gd_sz_collapsed() -> GdTrack:
-	return GdTrack(min_tag: 0, min_raw: 0, min_weight_lo: 0, min_weight_hi: 0, max_tag: 0, max_raw: 0, max_weight_lo: 0, max_weight_hi: 0, base: 0, has_limit: 1, limit: 0, start: 0, collapsed: 1, fr_frozen: 0, growing_limit_group: 0)
-
 record GdSzInput:
 	track: GdTrack
 	cyclic: bool
@@ -58,7 +55,7 @@ fn gd_sz_initialize(edit s: GdSzState, edit tracks: Arena[GdTrack], edit slots: 
 	if input.refused: return gd_sz_progress(tag: 0, payload: input.refusal)
 	var t=input.track
 	if s.covered==0 and a.has_fit!=0 and line>=a.fit_start and line<a.fit_end:
-		t=gd_sz_collapsed()
+		t=gd_track_collapsed()
 	else:
 		s.active=s.active+1
 		if input.cyclic: a.cyclic_percentages=1
@@ -73,7 +70,7 @@ fn gd_sz_initialize(edit s: GdSzState, edit tracks: Arena[GdTrack], edit slots: 
 	if max==5:
 		next.flex=p.flex+1
 		s.flexible=true
-	if max==0: next.fixed=p.fixed+as_i64(gd_sz_limit(t))
+	if max==0: next.fixed=p.fixed+as_i64(gd_track_limit(t))
 	else: next.unfixed=p.unfixed+1
 	if min==1: s.flags=s.flags|1
 	if min==2: s.flags=s.flags|2
@@ -94,19 +91,19 @@ record GdSzNode:
 fn gd_sz_merge(edit items: Arena[GdSzNode], at: u32, c: GdContribution) -> bool:
 	var item=items[at]
 	var d=item.value
-	d.minimum=gd_sz_max(a: d.minimum, b: c.minimum)
-	d.authored_minimum=gd_sz_max(a: d.authored_minimum, b: c.authored_minimum)
-	d.explicit_minimum=gd_sz_max(a: d.explicit_minimum, b: c.explicit_minimum)
-	d.min_content=gd_sz_max(a: d.min_content, b: c.min_content)
-	d.max_content=gd_sz_max(a: d.max_content, b: c.max_content)
+	d.minimum=gd_track_max(a: d.minimum, b: c.minimum)
+	d.authored_minimum=gd_track_max(a: d.authored_minimum, b: c.authored_minimum)
+	d.explicit_minimum=gd_track_max(a: d.explicit_minimum, b: c.explicit_minimum)
+	d.min_content=gd_track_max(a: d.min_content, b: c.min_content)
+	d.max_content=gd_track_max(a: d.max_content, b: c.max_content)
 	item.value=d
 	items[at]=item
 	return true
 
 fn gd_sz_capped(c: GdContribution, value: i32) -> i32:
 	var v=value
-	if c.has_fixed_max!=0: v=gd_sz_min(a: v, b: c.fixed_max)
-	return gd_sz_max(a: v, b: c.minimum)
+	if c.has_fixed_max!=0: v=gd_track_min(a: v, b: c.fixed_max)
+	return gd_track_max(a: v, b: c.minimum)
 
 fn gd_axis_sizing_contribution(edit s: GdSzState, edit slots: Arena[GdSzSlot], edit items: Arena[GdSzNode], edit baselines: Arena[GdSzNode], edit flexes: Arena[GdSzFlexItem], span: GdRange, contribution: GdContribution) -> bool:
 	facets no_gc, fuel
@@ -114,8 +111,8 @@ fn gd_axis_sizing_contribution(edit s: GdSzState, edit slots: Arena[GdSzSlot], e
 	var c=contribution
 	var start=slots[span.start]
 	if c.has_baseline!=0:
-		if c.last==0: start.ascent=gd_sz_max(a: start.ascent, b: c.baseline_min)
-		else: start.descent=gd_sz_max(a: start.descent, b: c.baseline_min)
+		if c.last==0: start.ascent=gd_track_max(a: start.ascent, b: c.baseline_min)
+		else: start.descent=gd_track_max(a: start.descent, b: c.baseline_min)
 		slots[span.start]=start
 		return baselines.push(GdSzNode(span:, value: c, prev: GD_SZ_NIL, next: GD_SZ_NIL))
 	let a=s.axis
@@ -125,11 +122,11 @@ fn gd_axis_sizing_contribution(edit s: GdSzState, edit slots: Arena[GdSzSlot], e
 	if c.cap_automatic_minimum!=0 and start.unfixed==end.unfixed:
 		c.has_fixed_max=1
 		c.fixed_max=lu_narrow(end.fixed-start.fixed+gd_sz_gaps(gap: a.gap, n: len))
-		c.minimum=gd_sz_max(a: gd_sz_min(a: c.minimum, b: c.fixed_max), b: c.authored_minimum)
+		c.minimum=gd_track_max(a: gd_track_min(a: c.minimum, b: c.fixed_max), b: c.authored_minimum)
 	if flexible and not s.min_content and not s.definite:
 		if len==1 and start.item!=GD_SZ_NIL:
 			var old=flexes[start.item]
-			old.target=gd_sz_max(a: old.target, b: c.max_content)
+			old.target=gd_track_max(a: old.target, b: c.max_content)
 			flexes[start.item]=old
 		else:
 			if len==1: start.item=flexes.len

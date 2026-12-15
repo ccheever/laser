@@ -14,15 +14,15 @@ axis_13	spanning flexible	if flexible: s.has_span=true	if flexible: s.has_span=f
 recent	group sequence	s.serial=s.serial+1	s.serial=s.serial+2
 axis_11	stage minimum	(f&1)!=0 or (key!=1	false or (key!=1
 axis_11	min limit step	if p.stage>=4: s.limit_steps=s.limit_steps+1	if p.stage>=4: s.limit_steps=s.limit_steps+2
-axis_11	single limit	\n\t\t\ts.limit_steps=s.limit_steps+1	\n\t\t\ts.limit_steps=s.limit_steps+2
+axis_11	single limit	\t\ts.limit_steps=s.limit_steps+1	\t\ts.limit_steps=s.limit_steps+2
 axis_56	spread stage	let spanning=span.end-span.start>1\n\tlet fit	let spanning=false\n\tlet fit
 axis_12	commit	value: planned.proposal	value: 0
-axis_11	summarize limits	t.base=gd_sz_limit(t)	t.base=t.base
-axis_18	maximize share	s.free, prefix: lu_wide(as_u64(s.prefix))	s.free, prefix: lu_wide(as_u64(s.growth))
+axis_11	summarize limits	t.base=gd_track_limit(t)	t.base=t.base
+axis_18	maximize share	s.free, weight: gd_track_wide(as_u64(s.prefix))	s.free, weight: gd_track_wide(as_u64(s.growth))
 axis_22	freeze	t.fr_frozen=1	t.fr_frozen=2
-axis_13	fraction floor	d.lo<GD_SZ_ONE	d.lo<1
+axis_13	fraction floor	d.lo<GD_ONE_FR	d.lo<1
 axis_13	intrinsic fraction	s.fraction, b: f.fraction	s.fraction, b: s.fraction
-fraction_0	carry	carry=pending-f64_to_f32(i64_to_f64(raw))	carry=0.0
+fraction_0	carry	rem.carry=f32_to_bits(pending-gd_track_float(gd_track_from_i64(raw)))	rem.carry=0
 fraction_4	minimum equality	if raw<as_i64(base)	if raw<=as_i64(base)
 axis_18	growth repeat	s.growth=s.next_growth	s.growth=0
 axis_15	ratio minimum	if a.ratio_minimum!=0	if false
@@ -42,7 +42,7 @@ fraction_0	simple definite	if w.lo!=0 or w.hi!=0: s.flexible=true	if false: s.fl
 recent	recent span window	for i in 0..<4:	for i in 0..<3:
 provider	refusal slot	payload: input.refusal	payload: 0
 overlap	clear frozen	t.fr_frozen=0	t.fr_frozen=1
-axis_14	wide denominator	return LuWide(hi: mantissa>>as_u64(as_u32(64)-shift), lo: mantissa<<as_u64(shift))	return LuWide(hi: 0, lo: mantissa<<as_u64(shift))
+axis_14	wide denominator	mag.hi=significand>>(64-shift)	mag.hi=0
 capacity	candidate refusal	if not candidates.push(at): return 2	if not candidates.push(at): return 1
 capacity	dirty refusal	if not dirty.push(index): return false	if not dirty.push(index): return true
 capacity	prefix refusal	if not slots.push(next): return gd_sz_progress(tag: 0	if not slots.push(next): return gd_sz_progress(tag: 1

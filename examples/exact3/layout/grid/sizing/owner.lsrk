@@ -47,7 +47,7 @@ owner GdSizing:
 		if states.len==0 or failed or result.len<5: return false
 		var s=states[0]
 		let a=s.axis
-		var t=gd_sz_collapsed()
+		var t=gd_track_collapsed()
 		if s.phase==0 and s.index<a.count and not refused:
 			if data.len<14: return false
 			t=gd_sz_decode(data)
