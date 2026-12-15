@@ -16,3 +16,4 @@ timeline.lsrk
 trim_policy.lsrk
 columns.lsrk
 font.lsrk
+decoration.lsrk

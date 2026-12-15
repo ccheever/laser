@@ -32,7 +32,7 @@ seeds += [
     ('row_name','if id==56:', 'if id==55:'),
     ('row_name','if id==144:', 'if id==145:'),
     ('lint','b"box-shadow"):', 'b"shadow"):'),
-    ('lint','b"currentcolor"', 'b"currentColor"'),
+    ('lint','key: b"currentcolor"', 'key: b"currentColor"'),
     ('lint','key: b"inherit"', 'key: b"inherit!"'),
     ('lint','if not values or','if values or'),
     ('value','k>=1 and k<=4','k>=1 and k<4'),
@@ -196,4 +196,16 @@ seeds += [
     ('font','if i!=0: n=cl_put(edit dst:, pos: n, part: b", ")','if i>1: n=cl_put(edit dst:, pos: n, part: b", ")'),
     ('font','part: b"normal\\x00-exact-"','part: b"normal\\x00-apple-system-"'),
     ('timeline','if ordinal==SC_NONE: return 0','if ordinal==SC_NONE: return 1'),
+]
+seeds += [
+    ('decoration','and flags==0:\n      flags=4','and flags!=0:\n      flags=4'),
+    ('decoration','and (flags&5)==0:', 'and (flags&4)==0:'),
+    ('decoration','and (flags&6)==0:', 'and (flags&2)==0:'),
+    ('decoration','part: b"underline line-through"', 'part: b"line-through underline"'),
+    ('decoration','text-decoration needs a CSS component','text-decoration needs a component'),
+    ('decoration','b"underline-line-through"):', 'b"underline-through"):'),
+    ('decoration','and c!=40:\n        let token=', 'and c==40:\n        let token='),
+    ('decoration','if name.len==0 or (name[0]>=65 and name[0]<=90): continue', 'if name.len==0: continue'),
+    ('decoration','if base_whitespace(c) or c==44 or c==40 or c==41:', 'if base_whitespace(c) or c==40 or c==41:'),
+    ('decoration','if sc_ci(a: name, b: word): return field','if sc_ci(a: name, b: word): return 0'),
 ]

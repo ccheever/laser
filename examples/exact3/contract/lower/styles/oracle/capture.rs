@@ -2,6 +2,7 @@
 use contract_lower::tags::Tag;
 use contract_syntax::{Attr, Expr, Span};
 use exact_kernel_style::StyleId;
+mod edits;
 mod error;
 use error::{LowerError, err};
 mod attrs;

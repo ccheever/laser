@@ -10,6 +10,8 @@ include!("check_text_box.rs");
 mod trim_cases { include!("trim_cases.rs"); }
 include!("columns.rs");
 mod column_cases { include!("column_cases.rs"); }
+include!("decoration.rs");
+mod decoration_cases { include!("decoration_cases.rs"); }
 include!("font.rs");
 mod font_cases { include!("font_cases.rs"); }
 mod box_cases { include!("box_cases.rs"); }
@@ -25,6 +27,7 @@ pub fn run() {
     trim_cases::run();
     column_cases::run();
     font_cases::run();
+    decoration_cases::run();
     box_cases::run();
     choices::run();
     computed_cases::run();

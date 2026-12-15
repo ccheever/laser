@@ -425,3 +425,7 @@ evidence. Term reaches its pass through the CLI. Assets uses the core
 evaluator. The params adapter reaches only three operations in that
 evaluator and records broader CLI failures in its study. The combined
 library alone does not establish that the group overlays run together.
+
+The [text-decoration replay](styles/research.md#text-decoration) uses
+a small local implementation of the non-colour role hint. Replace it
+when values exposes edits::role_hint. No edits.rs coverage is claimed.

@@ -638,3 +638,23 @@ pub(crate) fn font_clear(text: &str) -> Option<&'static str> {
     record("font_clear");
     [None, Some("inherit"), Some("unset")][index as usize]
 }
+
+pub(crate) fn decoration(text: &str, span: Span) -> Result<String, crate::LowerError> {
+    let mut dst = vec![0; text.len() * 3 + 256];
+    let mut offsets = vec![0; text.len() + 2];
+    let code = cl_ffi::cl_styles_decoration(text.as_bytes(), &mut offsets, &mut dst).unwrap();
+    assert_ne!(code, u64::MAX);
+    record("decoration");
+    dst.truncate(code as u32 as usize);
+    let value = String::from_utf8(dst).unwrap();
+    if code >> 32 == 0 {
+        return Ok(value);
+    }
+    let (id, message) = value.split_once('\0').unwrap();
+    assert_eq!(id, "lower-css-shorthand");
+    Err(crate::LowerError {
+        id: "lower-css-shorthand",
+        message: message.into(),
+        span,
+    })
+}

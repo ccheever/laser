@@ -17,6 +17,7 @@ families = {
     'computed': ['computed','possibilities'],
     'timeline': ['timeline'],
     'font': ['font','font_clear'],
+    'decoration': ['decoration'],
     'columns': ['columns','column_long'],
     'trim_policy': ['trim_policy'],
     'text_box': ['text_box'],

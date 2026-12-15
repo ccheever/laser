@@ -263,3 +263,18 @@ all test exports and checks their count against the three-arm result.
 The rerun passed 464 on both sides. The portable suite retained 1,147
 checks with 8,983 Lean approvals. The Rust capture produced 6,967
 answers. The 60 focused tests above include the two schema tests.
+
+## Text decoration
+
+The parser uses CSS component boundaries from cl_styles_words.
+Underline and strike may appear in either order. The first bad word
+controls the message. A bare role inside a function can add an edit.
+The function name itself cannot. cl_styles_decor_hint temporarily
+implements only the non-colour branch of edits::role_hint until the
+values group publishes it. cl_styles_bare_color reads the shared schema
+and uses the initial uppercase byte rule for CSS system colours.
+
+The Rust capture kept the original decoration and role edit functions.
+It generated 640 inputs, including every three-word combination of
+seven keywords or invalid components and every role. The 56 focused
+tests passed across the three engines. Lean approved 1,881/2,992 sites.

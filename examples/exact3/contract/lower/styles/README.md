@@ -219,3 +219,11 @@ for the pinned schema. A zero high word publishes style, NUL and size.
 High word one publishes diagnostic ID, NUL and message at the literal
 span. The low word counts bytes. Discard output on CL_TAGS_BAD.
 Both font and timeline use the unchanged schema ROM from kernel/style.
+
+## Text decoration
+
+cl_styles_decoration takes the literal, a u32 offset buffer of text
+length plus two and a byte buffer of three times the length plus 256.
+Zero in the high word publishes the canonical string. One publishes
+the diagnostic ID, NUL and message at the literal span. The low word
+counts bytes. CL_TAGS_BAD discards the private buffers.
