@@ -1,6 +1,7 @@
 {
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "crate_rung3": false,
   "failures": [],
@@ -59,127 +60,127 @@
     "samples": [
       {
         "stock": {
-          "ns": 21138750,
+          "ns": 18897917,
           "rss_bytes": 2162688
         },
         "k": {
-          "ns": 10414958,
+          "ns": 11288250,
           "rss_bytes": 2162688
         },
         "control": {
-          "ns": 17290041,
+          "ns": 21503292,
           "rss_bytes": 2162688
         }
       },
       {
         "stock": {
-          "ns": 21018000,
+          "ns": 19242042,
           "rss_bytes": 2162688
         },
         "control": {
-          "ns": 17864417,
+          "ns": 19747500,
           "rss_bytes": 2162688
         },
         "k": {
-          "ns": 10173250,
+          "ns": 12878959,
           "rss_bytes": 2162688
         }
       },
       {
         "control": {
-          "ns": 22306208,
+          "ns": 24325709,
           "rss_bytes": 2162688
         },
         "stock": {
-          "ns": 19267083,
+          "ns": 19607667,
           "rss_bytes": 2162688
         },
         "k": {
-          "ns": 11457417,
+          "ns": 13294625,
           "rss_bytes": 2162688
         }
       },
       {
         "control": {
-          "ns": 19752167,
+          "ns": 21771375,
           "rss_bytes": 2162688
         },
         "k": {
-          "ns": 10153042,
+          "ns": 13383750,
           "rss_bytes": 2162688
         },
         "stock": {
-          "ns": 20977333,
+          "ns": 24049792,
           "rss_bytes": 2162688
         }
       },
       {
         "k": {
-          "ns": 13229375,
+          "ns": 13466583,
           "rss_bytes": 2162688
         },
         "control": {
-          "ns": 24440000,
+          "ns": 21022250,
           "rss_bytes": 2162688
         },
         "stock": {
-          "ns": 23687958,
+          "ns": 20908667,
           "rss_bytes": 2162688
         }
       },
       {
         "k": {
-          "ns": 12368291,
+          "ns": 10780750,
           "rss_bytes": 2162688
         },
         "stock": {
-          "ns": 21144291,
+          "ns": 19484500,
           "rss_bytes": 2162688
         },
         "control": {
-          "ns": 21515750,
-          "rss_bytes": 2179072
-        }
-      },
-      {
-        "stock": {
-          "ns": 22938083,
-          "rss_bytes": 2162688
-        },
-        "k": {
-          "ns": 12955583,
-          "rss_bytes": 2162688
-        },
-        "control": {
-          "ns": 20683083,
+          "ns": 24048125,
           "rss_bytes": 2162688
         }
       },
       {
         "stock": {
-          "ns": 23774375,
-          "rss_bytes": 2162688
-        },
-        "control": {
-          "ns": 22504000,
+          "ns": 24012166,
           "rss_bytes": 2162688
         },
         "k": {
-          "ns": 10679208,
+          "ns": 11381417,
+          "rss_bytes": 2162688
+        },
+        "control": {
+          "ns": 20394542,
+          "rss_bytes": 2162688
+        }
+      },
+      {
+        "stock": {
+          "ns": 21767209,
+          "rss_bytes": 2162688
+        },
+        "control": {
+          "ns": 21320500,
+          "rss_bytes": 2162688
+        },
+        "k": {
+          "ns": 11302667,
           "rss_bytes": 2162688
         }
       },
       {
         "control": {
-          "ns": 19302458,
+          "ns": 19432334,
           "rss_bytes": 2162688
         },
         "stock": {
-          "ns": 19835708,
+          "ns": 19621000,
           "rss_bytes": 2162688
         },
         "k": {
-          "ns": 10802375,
+          "ns": 13284750,
           "rss_bytes": 2162688
         }
       }

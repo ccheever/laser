@@ -214,7 +214,7 @@ mutations failed their respective suites. The formatter's first
 standalone Rust harvest encountered E0277 from distinct Diagnostic
 types. The private reader now includes its original syntax provider.
 
-The [grammar build baseline](baseline.json) retains the original public
+The [grammar build baseline](oracle/grammar-baseline.json) retains the original public
 predicate workload to isolate the effect of linking the larger library.
 Nine paired rounds of 1,466,368 calls each gave median times of
 10.802 ms in K, 21.139 ms in Rust and 20.683 ms in the repeat Rust
@@ -239,3 +239,20 @@ after building the core archive and Wasm on dc92ac9b. The separate
 sibling probe and joined archive ran on 378c10b8. The runner now checks
 the pin at completion, records rustc, uses the system archiver and runs
 the three full-width operand cases explicitly after each regular suite.
+
+## Compiler update 2
+
+The coordinator's SILENT-FINDINGS.md records two false alarms and no
+real or unchecked findings in Forma as of its scan. On 378c10b8, both
+sibling consumers still import all 104 records and read all 377 fields.
+The system archiver works. The native record and Arena parameter
+probes still fail with LSR0203, now also producing LSR0102 at the
+rejected call site. Explicit targets still require standalone source.
+
+The [current benchmark](baseline.json) keeps the same inputs and
+checksum on rustc 1.100.1. Nine rounds gave median K 12.879 ms,
+stock 19.621 ms and repeat stock 21.321 ms. K/stock had paired median
+0.597 and range 0.474–0.678. Control/stock had median 1.005 and range
+0.849–1.241. All three process peak RSS medians were 2,162,688 bytes.
+The controls varied enough that the measurements cannot isolate the
+compiler change from host load.

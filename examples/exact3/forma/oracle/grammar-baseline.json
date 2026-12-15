@@ -1,0 +1,190 @@
+{
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "crate_rung3": false,
+  "failures": [],
+  "rung1": {
+    "commands": [
+      "$LASER check $LANE_ROOT/scratch/forma/native/smoke.lsrk --json",
+      "$LASER run $LANE_ROOT/scratch/forma/native/smoke.lsrk --entry main --release",
+      "$LASER verify $LANE_ROOT/scratch/forma/forma.lsrk --target=native64 --lean --json",
+      "$LASER build $LANE_ROOT/scratch/forma/forma.lsrk --release --lean --emit-abi $LANE_ROOT/scratch/forma/abi --static-lib $LANE_ROOT/scratch/forma/abi/libforma.a --json"
+    ],
+    "native_modules": 7,
+    "sha256": "8f8ce766067980268afb792d59a86de0ae84ec2c8120a6ee35bc7e22b5a8616f",
+    "native64": {
+      "approved": 520,
+      "residual": 417,
+      "functions": 82
+    }
+  },
+  "rung2": {},
+  "wasm32": {},
+  "rung3": {
+    "suites": {}
+  },
+  "bench": {
+    "commands": [
+      "cd $LANE_ROOT/scratch/forma/stock && CARGO_PROFILE_RELEASE_LTO=off cargo rustc --offline --locked --release --target-dir $LANE_ROOT/scratch/target -p exact-forma --example bench -- -Lnative=$LANE_ROOT/scratch/forma/abi -lstatic=forma",
+      "/usr/bin/time -l $LANE_ROOT/scratch/target/release/examples/bench stock",
+      "/usr/bin/time -l $LANE_ROOT/scratch/target/release/examples/bench k",
+      "/usr/bin/time -l $LANE_ROOT/scratch/target/release/examples/bench control",
+      "/usr/bin/time -l $LANE_ROOT/scratch/target/release/examples/bench stock",
+      "/usr/bin/time -l $LANE_ROOT/scratch/target/release/examples/bench control",
+      "/usr/bin/time -l $LANE_ROOT/scratch/target/release/examples/bench k",
+      "/usr/bin/time -l $LANE_ROOT/scratch/target/release/examples/bench control",
+      "/usr/bin/time -l $LANE_ROOT/scratch/target/release/examples/bench stock",
+      "/usr/bin/time -l $LANE_ROOT/scratch/target/release/examples/bench k",
+      "/usr/bin/time -l $LANE_ROOT/scratch/target/release/examples/bench control",
+      "/usr/bin/time -l $LANE_ROOT/scratch/target/release/examples/bench k",
+      "/usr/bin/time -l $LANE_ROOT/scratch/target/release/examples/bench stock",
+      "/usr/bin/time -l $LANE_ROOT/scratch/target/release/examples/bench k",
+      "/usr/bin/time -l $LANE_ROOT/scratch/target/release/examples/bench control",
+      "/usr/bin/time -l $LANE_ROOT/scratch/target/release/examples/bench stock",
+      "/usr/bin/time -l $LANE_ROOT/scratch/target/release/examples/bench k",
+      "/usr/bin/time -l $LANE_ROOT/scratch/target/release/examples/bench stock",
+      "/usr/bin/time -l $LANE_ROOT/scratch/target/release/examples/bench control",
+      "/usr/bin/time -l $LANE_ROOT/scratch/target/release/examples/bench stock",
+      "/usr/bin/time -l $LANE_ROOT/scratch/target/release/examples/bench k",
+      "/usr/bin/time -l $LANE_ROOT/scratch/target/release/examples/bench control",
+      "/usr/bin/time -l $LANE_ROOT/scratch/target/release/examples/bench stock",
+      "/usr/bin/time -l $LANE_ROOT/scratch/target/release/examples/bench control",
+      "/usr/bin/time -l $LANE_ROOT/scratch/target/release/examples/bench k",
+      "/usr/bin/time -l $LANE_ROOT/scratch/target/release/examples/bench control",
+      "/usr/bin/time -l $LANE_ROOT/scratch/target/release/examples/bench stock",
+      "/usr/bin/time -l $LANE_ROOT/scratch/target/release/examples/bench k"
+    ],
+    "workload": "corpus_names",
+    "samples": [
+      {
+        "stock": {
+          "ns": 21138750,
+          "rss_bytes": 2162688
+        },
+        "k": {
+          "ns": 10414958,
+          "rss_bytes": 2162688
+        },
+        "control": {
+          "ns": 17290041,
+          "rss_bytes": 2162688
+        }
+      },
+      {
+        "stock": {
+          "ns": 21018000,
+          "rss_bytes": 2162688
+        },
+        "control": {
+          "ns": 17864417,
+          "rss_bytes": 2162688
+        },
+        "k": {
+          "ns": 10173250,
+          "rss_bytes": 2162688
+        }
+      },
+      {
+        "control": {
+          "ns": 22306208,
+          "rss_bytes": 2162688
+        },
+        "stock": {
+          "ns": 19267083,
+          "rss_bytes": 2162688
+        },
+        "k": {
+          "ns": 11457417,
+          "rss_bytes": 2162688
+        }
+      },
+      {
+        "control": {
+          "ns": 19752167,
+          "rss_bytes": 2162688
+        },
+        "k": {
+          "ns": 10153042,
+          "rss_bytes": 2162688
+        },
+        "stock": {
+          "ns": 20977333,
+          "rss_bytes": 2162688
+        }
+      },
+      {
+        "k": {
+          "ns": 13229375,
+          "rss_bytes": 2162688
+        },
+        "control": {
+          "ns": 24440000,
+          "rss_bytes": 2162688
+        },
+        "stock": {
+          "ns": 23687958,
+          "rss_bytes": 2162688
+        }
+      },
+      {
+        "k": {
+          "ns": 12368291,
+          "rss_bytes": 2162688
+        },
+        "stock": {
+          "ns": 21144291,
+          "rss_bytes": 2162688
+        },
+        "control": {
+          "ns": 21515750,
+          "rss_bytes": 2179072
+        }
+      },
+      {
+        "stock": {
+          "ns": 22938083,
+          "rss_bytes": 2162688
+        },
+        "k": {
+          "ns": 12955583,
+          "rss_bytes": 2162688
+        },
+        "control": {
+          "ns": 20683083,
+          "rss_bytes": 2162688
+        }
+      },
+      {
+        "stock": {
+          "ns": 23774375,
+          "rss_bytes": 2162688
+        },
+        "control": {
+          "ns": 22504000,
+          "rss_bytes": 2162688
+        },
+        "k": {
+          "ns": 10679208,
+          "rss_bytes": 2162688
+        }
+      },
+      {
+        "control": {
+          "ns": 19302458,
+          "rss_bytes": 2162688
+        },
+        "stock": {
+          "ns": 19835708,
+          "rss_bytes": 2162688
+        },
+        "k": {
+          "ns": 10802375,
+          "rss_bytes": 2162688
+        }
+      }
+    ],
+    "operations": 1466368,
+    "checksum": 3011914679949512704
+  }
+}

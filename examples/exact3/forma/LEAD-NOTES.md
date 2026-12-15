@@ -37,3 +37,11 @@ core/fmt.lsrk
 The function `library()` in oracle/check.py returns that exact source
 from the crate root. Keep conditional key comparisons pair-based.
 Missing and empty exports and kinds are distinct.
+
+## Compiler 378c10b8
+
+Both sibling consumers still import every shared declaration. Retain
+the explicit length guard before any eq_at comparison. The updated
+compiler checks undefined calls. Test the full joined closure when a
+file uses private helpers from another provider. System ar now works.
+The lead's six production substitutions passed the original suites.
