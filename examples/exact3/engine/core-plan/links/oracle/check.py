@@ -34,7 +34,9 @@ def run(n, *args, cwd=work, refusal=False, **meta):
     # Dependency paths are Cargo artifacts. Keep enough detail to rerun
     # without filling the evidence with machine-specific build hashes.
     if cmd[0]=="rustc" and "--extern" in cmd:
-        label="rustc --edition=2024 $CARGO_EXTERNS $CARGO_DEPENDENCIES $GROUP/oracle/public.rs -o public"
+        label="rustc --edition=2024 $CARGO_EXTERNS $CARGO_DEPENDENCIES "+shlex.join(cmd[cmd.index("-o")-1:])
+        if cmd[-1]=="generated":
+            label="rustc --edition=2024 $CARGO_EXTERNS $CARGO_DEPENDENCIES -O -Lnative=abi -lstatic=links generated.rs -o generated"
     else:
         label = shlex.join(cmd)
     for path, name in [(laser,"LASER"),(work,"BUILD"),(target,"CARGO_TARGET_DIR"),(root,"GROUP"),(rust,"RUST_TREE")]:
@@ -73,8 +75,19 @@ def public():
     for name in ("exact_core_plan","exact_core","exact_plan","libm"):
         lib, = [p for p in libs if p.name.startswith(f"lib{name}-") or p.name==f"lib{name}.rlib"]
         extern.extend(["--extern",f"{name}={lib}"])
-    run(2,"rustc","--edition=2024",*extern,
-        *sorted({f"-Ldependency={p.parent}" for p in libs}),root/"oracle/public.rs","-o","public",libraries=[s.split("=")[0] for s in extern[1::2]])
+    args=["rustc","--edition=2024",*extern,*sorted({f"-Ldependency={p.parent}" for p in libs})]
+    libraries=[s.split("=")[0] for s in extern[1::2]]
+    run(2,*args,root/"oracle/public.rs","-o","public",libraries=libraries)
+    src=(rust/"engine/core-plan/src/columns.rs").read_text()
+    parser=src[src.index("fn parse_view_box("):src.index("/// The journal line")]
+    (work/"generated.rs").write_text((root/"oracle/generated.rs").read_text()+"\n"+parser)
+    run(2,*args,"-O","-Lnative=abi","-lstatic=links","generated.rs","-o","generated",libraries=libraries)
+    counts=run(2,"./generated",seed="0x16c0de").split()
+    total,parsed,removed,refused,bad=map(int,counts)
+    assert total>=1000000 and 0<parsed<total and 0<removed<total and refused==total and bad>=1000000
+    rungs["2"][-1].update(view_boxes=total,published=total,valid_boxes=parsed,keys=total,
+                           removed=removed,states=total,truncated=refused,bad_tags=bad)
+    print("generated",counts,flush=True)
     return run(2,"./public")
 
 
