@@ -7,16 +7,16 @@ and coverage under your group. The root check reads groups in GROUPS.tsv
 order. List the production .lsrk files in `sources.txt` in the group
 directory, one relative path per line, in build order. When that file is
 absent the lead tries top-level .lsrk files in filename order, excluding
-test drivers. List any extra base 005 modules in `base.txt` before the
+test drivers. List any extra base 006 modules in `base.txt` before the
 first consumer. The common prefix already includes fields, text, checksum,
 radix, cursor and the frozen types. Do not copy shared declarations into
 a group. Prefix private functions and constants by group.
 
-All 143 shared records and 647 fields passed native constructor and field
-access tests on compiler 378c10b8. Stage types.lsrk as a sibling and
-import each used record by its unqualified name. Calls across files
-can carry scalars and slices. Record arguments and results still need
-a join. The Wasm target needs a single source. See PLAN.md for the recipe.
+On 2f0700f0 all 143 shared records and 647 fields passed native and
+Wasm tests for construction, calls between modules and field access.
+Stage types.lsrk as a sibling and import each used record by its
+unqualified name. The root still joins private helpers and constants.
+See PLAN.md for the recipe.
 
 At e1c90be60 no group requests were present. Put shared layout requests
 in the `## For the lead` section of your NOTES.md. Include your current
