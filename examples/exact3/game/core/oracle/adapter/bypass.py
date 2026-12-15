@@ -50,6 +50,7 @@ bindings = {}
 for kind, label, test, expected in [
         ('break','owner','paged_breaks',{'append','take','read'}),
         ('stage','stage_owner','staging_keys',{'admit','finish'}),
+        ('cell','cell_owner','resource_cells',{'register','read','swap','cache','set'}),
         ('guard','guard_owner','resource_refusals',{'register','open','close'}),
         ('list','list_owner','resource_refusals',{'register','slot'}),
         ('column','column_owner','staging_keys',{'add','find'}),
@@ -197,6 +198,7 @@ assert 'gc_staging_column' in sites
 packed.add('gc_staging_column')
 packed.add('gs_listed_slot')
 packed.add('gc_resource_close')
+packed.update(('gc_cell_set','gc_cell_swap','gc_cell_cache'))
 scratch = {'gc_scratch_init','gc_scratch_epoch','gc_world_with_scratch','gc_scratch_return'}
 assert scratch <= sites
 packed.update(scratch)
@@ -233,7 +235,7 @@ finally:
     scratch_file.write_text(scratch_body+'\n'+active_probe)
     for instrumented, binding in bindings.items():
         lib.write_text(lib.read_text().replace(str(instrumented), str(binding)))
-for test in ('break_publication','paged_breaks','staging_keys','scratch_epochs','nested_scratch','resource_refusals',
+for test in ('break_publication','paged_breaks','staging_keys','scratch_epochs','nested_scratch','resource_refusals','resource_cells',
              'staged::a_commit_spawns_the_whole_batch_and_a_dropped_staging_nothing'):
     assert not invoke('packed_'+test, '--exact', test, target='packed')
 sites.update(owner_sites)

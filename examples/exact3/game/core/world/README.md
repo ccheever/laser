@@ -50,7 +50,7 @@ postorder for a whole subtree. K scans free slots in index order and permanently
 retires the terminal generation.
 
 Run ./check.sh with the same environment as the [crate check](../README.md#reproduction).
-Its 18,695 lines of oracle code include the Rust observers, K replay driver,
+Its 18,877 lines of oracle code include the Rust observers, K replay driver,
 mutation runner and evidence writer. The two unchanged game/data files
 under oracle/vendor are test dependencies from c1d03708. The retained
 vectors and test dependencies are excluded from that count. The current runtime
@@ -1116,6 +1116,12 @@ typed encoding. The adapter borrows the underlying cell on each
 read to preserve borrow errors, even when it needs only the tag.
 A restore installs the tag and any seal together. The host still
 keeps the typed reference and calls the resource's encoder.
+
+[GcResourceCells](cell_owner.lsrk) keeps those records in a K arena.
+The host holds a shared session handle plus a physical ordinal per
+slot. A read projects the revision, known bit, digest and tag in
+that order. The projection is temporary. The packed comparison uses
+the same transitions on an explicitly lent record.
 
 Call gc_cell_swap after swapping the payload. On a normal write
 it publishes the new revision and clears the cache. For the seeded

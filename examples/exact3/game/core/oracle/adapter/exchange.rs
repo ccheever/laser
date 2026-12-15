@@ -1,12 +1,8 @@
         let present = value.is_some();
         let mut held = self.value.replace(value);
-        let mut cell = self.stamp.get();
-        let pending = crate::gc::gc_cell_swap(&mut cell, revision.0, present, first).unwrap();
-        self.stamp.set(cell);
-        if pending {
+        if self.stamp.swap(revision.0, present, first) {
             drop(held.take());
-            assert!(!crate::gc::gc_cell_swap(&mut cell, revision.0, present, false).unwrap());
-            self.stamp.set(cell);
+            assert!(!self.stamp.swap(revision.0, present, false));
         }
         held
     }
@@ -17,4 +13,4 @@
     }
 
     fn cache(&self, digest: u64) {
-        self.stamp.set(crate::gc::gc_cell_cache(&self.stamp.get(), digest).unwrap());
+        self.stamp.cache(digest);

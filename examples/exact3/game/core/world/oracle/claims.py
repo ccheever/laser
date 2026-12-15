@@ -222,6 +222,12 @@ if proof['2'].get('guard_owner', {}).get('rows') == 972 and all(
     paths, notes = changes['src/resources.rs']
     changes['src/resources.rs'] = (paths + ' guard_owner.lsrk',
         notes + ' K retains reader counts, writer holds and content flags through guard release.')
+if proof['2'].get('cell_owner', {}).get('rows') == 96 and all(
+        'cell_owner_'+method in proof['3']['adapter_bypasses_refused']
+        for method in ('new','create','register','read','set','swap','cache')):
+    paths, notes = changes['src/resources.rs']
+    changes['src/resources.rs'] = (paths + ' cell_owner.lsrk',
+        notes + ' A K arena retains each revision, tag and cached digest.')
 if proof['2'].get('epochs', {}).get('failures') == 6 and 'gc_scratch_epoch' in proof['3']['adapter_bypasses_refused']:
     paths, notes = changes['src/scratch.rs']
     changes['src/scratch.rs'] = (paths + ' epochs.lsrk', notes + ' K refuses epoch exhaustion and emits the panic text.')

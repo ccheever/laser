@@ -400,6 +400,12 @@ assert '2/2 passed' in Path('cells/tests.log').read_text()
 cell_edits = [line.split()[1] for line in Path('cells/mutations.log').read_text().splitlines()
               if line.startswith('rejected ')]
 assert len(set(cell_edits)) == len(cell_edits) == 15
+assert '2/2 passed' in Path('cells/owner/tests.log').read_text()
+assert 'Wasm matched 1824 resource cell bytes' in Path('cells/owner/wasm.log').read_text()
+assert digest('cells/owner/requests.bin') == digest('cells/requests.bin')
+cell_owner_edits = [line.split()[1] for line in Path('cells/owner/mutations.log').read_text().splitlines()
+                    if line.startswith('rejected ')]
+assert len(set(cell_owner_edits)) == len(cell_owner_edits) == 17
 clone_rows = Path('clone_failure/observed.txt').read_text().splitlines()
 assert clone_rows == (root/'oracle/clone_failure/observed.txt').read_text().splitlines()
 clone_retries = sum(line.endswith(" smade this world's own above") for line in clone_rows)
@@ -678,6 +684,7 @@ mutations += [f'cow_{name}' for name in cow_edits]
 mutations += [f'attribution_{name}' for name in attribution_edits]
 mutations += [f'seal_{name}' for name in seal_edits]
 mutations += [f'cell_{name}' for name in cell_edits]
+mutations += [f'cell_owner_{name}' for name in cell_owner_edits]
 mutations += [f'clone_retry_{name}' for name in clone_edits]
 mutations += [f'epoch_{name}' for name in epoch_edits]
 mutations += [f'scratch_owner_{name}' for name in loan_owner_edits]
@@ -706,7 +713,7 @@ assert tests and tests[1] == tests[2]
 # Include the separate order controls. Keep the per-log counts in the
 # receipt so adding a suite cannot silently change the meaning of the sum.
 native_tests = {}
-for path in ('tests', 'res-tests', 'lend-tests', 'dense/dense-tests', 'ordinary/tests', 'permuted/tests', 'interrupt/tests', 'readers/tests', 'checkpoints/tests', 'checkpoints/wire-tests', 'checkpoints/load-tests', 'diagnostics/tests', 'attribution/tests', 'emission/tests', 'resource_text/tests', 'missing/tests', 'pending_breaks/tests', 'break_pages/tests', 'break_pages/owner/tests', 'ordinals/tests', 'propagation/tests', 'staging_keys/tests', 'staging_keys/owner/tests', 'epochs/tests', 'scratch_owner/tests', 'clone_failure/tests', 'cells/tests', 'seals/tests', 'order/tests',
+for path in ('tests', 'res-tests', 'lend-tests', 'dense/dense-tests', 'ordinary/tests', 'permuted/tests', 'interrupt/tests', 'readers/tests', 'checkpoints/tests', 'checkpoints/wire-tests', 'checkpoints/load-tests', 'diagnostics/tests', 'attribution/tests', 'emission/tests', 'resource_text/tests', 'missing/tests', 'pending_breaks/tests', 'break_pages/tests', 'break_pages/owner/tests', 'ordinals/tests', 'propagation/tests', 'staging_keys/tests', 'staging_keys/owner/tests', 'epochs/tests', 'scratch_owner/tests', 'clone_failure/tests', 'cells/tests', 'cells/owner/tests', 'seals/tests', 'order/tests',
              'order/control', 'fallback/fallback-tests', 'fallback/cost-tests', 'cow/tests', 'cow/large', 'entities/tests', 'entities/wide', 'notes/tests', 'transform/tests', 'transform_guard/tests', 'drift/tests', 'drift/frame-tests', 'drift/published-tests', 'anchors/tests', 'guards/tests', 'page_reason/tests', 'maps/map-tests', 'owned/tests',
              'callbacks/tests', 'construct/tests', 'capabilities/tests', 'difference/tests', 'games-tests', 'scratch_restore/tests', 'scratch_edges/tests', 'stage_frames_check/tests', 'proof-tests', 'hash-tests', 'restore-tests', 'columns-tests', 'column_owner/tests', 'fixed_rows/tests', 'text_rows/tests', 'string_resources/tests',
              'writes-tests', 'directory-tests', 'list_owner/tests', 'guard_owner/tests'):
@@ -726,6 +733,9 @@ assert digest('bypass/factories.txt') == digest('construct/factories.txt')
 assert bypasses['gc_staging_bounds']
 for operation in ('set','swap','cache'):
     assert bypasses[f'gc_cell_{operation}'] == 'resource_cells'
+for method in ('new','create','register','read','set','swap','cache'):
+    assert bypasses['cell_owner_'+method] == 'resource_cells'
+assert Path('cells/owner/driver.lsrk').read_bytes().startswith(Path('cell-owner/cell_owner.lsrk').read_bytes())
 for method in ('new','create','append','take','read'):
     assert bypasses['owner_'+method] == 'paged_breaks'
 assert bypasses['gc_pending_break_span'] == 'paged_breaks'
@@ -877,6 +887,9 @@ evidence = {
                         'sha256': digest('seals/requests.bin')},
               'cells': {'rows': len(cell_rows), 'mutations': len(cell_edits), 'operations': cell_events,
                         'absent': absences, 'sha256': digest('cells/requests.bin')},
+              'cell_owner': {'rows': len(cell_rows), 'mutations': len(cell_owner_edits),
+                             'wasm_bytes': Path('cells/owner/driver.wasm').stat().st_size,
+                             'sha256': digest('cells/owner/requests.bin')},
               'clone_failure': {'rows': len(clone_rows), 'mutations': len(clone_edits),
                                 'retries': clone_retries, 'sha256': digest('clone_failure/requests.bin')},
               'epochs': {'rows': len(epoch_rows), 'mutations': len(epoch_edits),

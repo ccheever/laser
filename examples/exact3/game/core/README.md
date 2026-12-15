@@ -70,7 +70,7 @@ The integration adapter links the joined production library. The
 root check starts from the [Schema overlay](schema/oracle/adapter)
 and installs World and [Delivery](delivery/oracle/adapter) in the same
 scratch tree. All three use the joined ABI and archive.
-World also links generated bindings for six native K owners. The
+World also links generated bindings for seven native K owners. The
 [owner build](oracle/adapter/owner.py) uses the same implementation
 sources as the portable replays.
 
@@ -82,6 +82,7 @@ sources as the portable replays.
 | [Scratch loans](world/scratch_owner.lsrk) | Epochs, tickets and clear charges | Return the ticket on drop. Retain the slot across ticks. |
 | [Resource lists](world/list_owner.lsrk) | List ids and bases in registration order | Release the World. |
 | [Resource guards](world/guard_owner.lsrk) | Readers, writer and content flags | Return a hold on drop. Retain the slot for the World. |
+| [Resource cells](world/cell_owner.lsrk) | Revision, presence and cached digest | Release with the last slot of the World. |
 
 Rust keeps the session handles, the break page directory, typed
 payloads and the callbacks that operate on them.
@@ -1018,9 +1019,9 @@ The full Cargo suites use uninstrumented bindings. The
 joined archive in a separate target with Delivery's probes and
 skip controls. It restores the private exposures after the run.
 
-The 1,565 lines of oracle/base code and 1,988 lines of oracle/adapter
-code are scaffolding, excluded from Rust coverage. Of the latter, 1,172
-lines bridge Rust calls, 108 exercise the adapter and 708 prepare
+The 1,573 lines of oracle/base code and 2,066 lines of oracle/adapter
+code are scaffolding, excluded from Rust coverage. Of the latter, 1,219
+lines bridge Rust calls, 108 exercise the adapter and 739 prepare
 and run the overlay and bypass checks.
 Another 394 lines in oracle/ build and diagnose the join, probe imports,
 verify the tools and count scaffolding. The 175 lines in oracle/ledger.py

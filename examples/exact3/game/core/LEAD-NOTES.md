@@ -1656,3 +1656,12 @@ events/oracle/adapter/contacts.rs or supply an import for the
 default configuration. Rerun both configurations including the
 bad-tag branch. Keep the public diagnostic and the skip checks.
 The older 14:18 snapshot passed Events but predates this overlay.
+
+### Events follow-up at 21:22 UTC
+
+I reproduced E0425 with rustc --emit=metadata on a scratch copy
+of the generated adapter, using the five exact Cargo artifacts
+from the failing invocation. Qualifying only the line 87 type
+as crate::PointerPhase made the default and exact_game_two_contacts
+configurations compile. Please land the fix at the overlay source
+and rerun the adapter suites. This probe checked compilation only.

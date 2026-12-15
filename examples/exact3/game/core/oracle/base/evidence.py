@@ -104,6 +104,9 @@ assert digest('column-owner/column_owner.lsrk') == digest(g/'world/column_owner.
 for method in ('new','create','register','slot'):
     assert bypasses['list_owner_'+method] == 'resource_refusals'
 assert bypasses['gs_listed_slot'] == 'resource_refusals'
+for method in ('new','create','register','read','set','swap','cache'):
+    assert bypasses['cell_owner_'+method] == 'resource_cells'
+assert Path('cell-owner/cell_owner.lsrk').read_bytes().endswith((g/'world/cell_owner.lsrk').read_bytes())
 for method in ('new','create','register','open','close'):
     assert bypasses['guard_owner_'+method] == 'resource_refusals'
 assert bypasses['gc_resource_open'] and bypasses['gc_resource_close'] == 'resource_refusals'
@@ -137,6 +140,11 @@ receipt = {
     'compiler_sha256': laser_hash, 'lean_checker_sha256': checker_hash,
     'crate': 'exact-game-core',
     'group': 'base',
+    'resource_cells': {
+        'owner_sha256': digest('cell-owner/cell_owner.lsrk'),
+        'binding_sha256': digest('cell-owner/abi/cell_owner.rs'),
+        'archive_sha256': digest('libcells.a'),
+    },
     'resource_guards': {
         'owner_sha256': digest('guard-owner/guard_owner.lsrk'),
         'binding_sha256': digest('guard-owner/abi/guard_owner.rs'),

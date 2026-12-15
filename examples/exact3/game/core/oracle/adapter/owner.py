@@ -30,6 +30,8 @@ def build(out):
         ('scratch', 'GcScratchLoans', 'scratch', private_source(
             ['vendor/game/data/text.lsrk', 'world/scratch.lsrk', 'world/epochs.lsrk'], 'world/scratch_owner.lsrk')),
         ('column', 'GcStageDirectory', 'columns', (core/'world/column_owner.lsrk').read_text()),
+        ('cell', 'GcResourceCells', 'cells', private_source(
+            ['world/writes.lsrk','world/cells.lsrk'], 'world/cell_owner.lsrk')),
         ('guard', 'GcResourceGuards', 'guards', private_source(
             ['world/access.lsrk'], 'world/guard_owner.lsrk')),
         ('list', 'GcResourceLists', 'lists', private_source(

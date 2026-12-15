@@ -15,7 +15,7 @@ def write_bridge(source, packed=False):
     source = source[:start] + (here / f'index{mode}.rs').read_text() + (here / 'lookup.rs').read_text().rstrip() + source[end:]
     start = source.index('        let held = self.value.replace(value)')
     end = source.index('\n    }', start)
-    source = source[:start] + (here / 'exchange.rs').read_text().rstrip() + source[end:]
+    source = source[:start] + (here / f'exchange{mode}.rs').read_text().rstrip() + source[end:]
     start = source.index('        if !self.written {')
     end = source.index('        let value = Rc::get_mut(value).expect(', start)
     source = source[:start] + (here / 'touch.rs').read_text() + source[end:]
@@ -63,6 +63,33 @@ def write_bridge(source, packed=False):
     ]:
         assert source.count(old) == 1, old
         source = source.replace(old, new)
+    if not packed:
+        source = retained_cells(source)
     start = source.index('    /// The digest computed when content was set.')
     end = source.index('    #[cfg(debug_assertions)]', start)
     return source[:start] + (here/'seals.rs').read_text() + '\n' + source[end:]
+
+
+def retained_cells(source):
+    for old, new in [
+        ('#[derive(Default)]\nstruct Slot {', (here/'stamp.rs').read_text() + '\nstruct Slot {'),
+        ('stamp: Cell<crate::gc::GcResourceCell>,', 'stamp: Stamp,'),
+        ('        let slots: Vec<Slot> = schema.resources', '''        let mut table = crate::cell_owner::host::Session::new(1).unwrap();
+        table.create(0).unwrap();
+        let stamps = Rc::new(RefCell::new(table));
+        let slots: Vec<Slot> = schema.resources'''),
+        ('                ..Slot::default()', '''                value: RefCell::new(None),
+                #[cfg(debug_assertions)]
+                at: Cell::new(None),
+                stamp: {
+                    assert!(stamps.borrow_mut().register(0).unwrap());
+                    Stamp { table: stamps.clone(), slot: u32::try_from(i).unwrap() }
+                },'''),
+        ('self.slot.stamp.set(crate::gc::gc_cell_set(revision.0, true, false, 0).unwrap());',
+         'self.slot.stamp.set(revision.0, true, false, 0);'),
+        ('slot.stamp.set(crate::gc::gc_cell_set(write[1], capture.values[i].is_some(), write[2] != 0, write[3]).unwrap());',
+         'slot.stamp.set(write[1], capture.values[i].is_some(), write[2] != 0, write[3]);'),
+    ]:
+        assert source.count(old) == 1, old
+        source = source.replace(old, new)
+    return source

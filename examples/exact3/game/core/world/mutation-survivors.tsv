@@ -23,3 +23,4 @@ column_owner.lsrk	28	1	0	Keeping the smaller pivot still shrinks any interval of
 scratch_owner.lsrk	10	0	1	The epoch initializer cannot be observed. All accepted operations require start, which always overwrites it before setting initialized. The give path before start finds no slots.
 scratch_owner.lsrk	26	4	5	The temporary header always has zero slots and accesses only its first four words. Both lengths leave zero complete six-word entries. No extra word crosses the call.
 guard_owner.lsrk	19	result.status==0	true	Every refusal from gc_resource_open returns its input holds unchanged. Writing those holds and the unchanged content flag to the same arena entry preserves the slot on all refusals.
+cell_owner.lsrk	8	0	1	The changed final digest argument goes to gc_cell_set with known=false. gc_resource_stamp always returns zero digest for a cache miss. The separate edit to the initial revision failed the release test.

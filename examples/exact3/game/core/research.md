@@ -1839,3 +1839,22 @@ wrote the unchanged entry back on refusal. The live adapter passed
 38 controls with one ignored and refused 91 omissions. Six additional
 public tests including the unwind probe passed on that library.
 Their 1,014 operations compared byte for byte with the Rust oracle.
+
+[observed] On 335a4d45 [GcResourceCells](world/cell_owner.lsrk)
+holds revision, presence and optional digest together in one K arena.
+Typed slots reference the session and their ordinal. On the early
+destructor path K first publishes the presence change. A successful
+release resumes invalidation. An unwind preserves the previous
+revision and memo, as in the original fault case.
+
+The 96 observations including 29 absences matched on both targets.
+Two tests passed on three arms, 174/231 approved on each target,
+57 residual and 15,750 bytes for Wasm. All 17 directed edits failed.
+The sweep rejected 47/48 with no timeouts. Both zero literals on
+line 8 were changed independently to distinguish the results.
+The revision edit failed. The [digest edit](world/mutation-survivors.tsv)
+reaches a cache miss which always clears the digest. The adapter
+refused 98 omissions including seven cell session bindings and the
+three packed operations. The 38 active controls and six public
+resource tests passed with one control ignored. All 1,014 observed
+operations matched the Rust reference.
