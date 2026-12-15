@@ -57,10 +57,10 @@ def install():
             b=text.index("        let mut roots =",a)
             text=text[:a]+"        let graph = CatalogueGraph::new(&metadata.resolve.nodes);\n"+text[b:]
             text=text.replace("let mut pending = vec![id];", "let walk=graph.walk(id)?;")
-            text=text.replace("while let Some(id) = pending.pop() {", "for id in walk {")
+            text=text.replace("while let Some(id) = pending.pop() {", "for (id,found) in walk {")
             a=text.index('                let deps = nodes.get(id)')
             b=text.index('            }\n            roots.extend',a)
-            text=text[:a]+text[b:]
+            text=text[:a]+'                if !found { return Err("missing archive dependency node".into()); }\n'+text[b:]
         p.write_text(text)
     for name in ['catalogue_recipe_runner_tests','catalogue_metadata_tests','device_inputs_tests']:
         p=src/(name+'.rs')

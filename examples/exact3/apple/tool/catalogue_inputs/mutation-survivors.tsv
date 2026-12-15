@@ -1,6 +1,3 @@
 file	line	change	reason
 jobs.lsrk	22	> to >=	At equality n and cores have the same value.
-schedule.lsrk	47	< to <=	At equality the returned jobs and count are the same u32.
-archive.lsrk	90	< to <=	Index 38 is set to level 1 unconditionally on the following line.
 archive.lsrk	89	< to <=	Index 31 is set to level 3 unconditionally on the following line.
-graph.lsrk	68	slot>=capacity to false	An index of 2n+1 slots with at most n nonempty buckets always has an empty slot during a full linear probe.

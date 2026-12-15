@@ -34,8 +34,11 @@ fn at_ci_probe_walk(){
     let rows=[node("pkg", vec![edge("missing","dev"), edge("b","normal"), edge("a","build")]),
               node("a",vec![edge("pkg","normal")]), node("b",vec![])];
     let graph=CatalogueGraph::new(&rows);
-    assert_eq!(graph.walk("pkg").unwrap(),vec!["pkg","a","b"]);
-    assert!(graph.walk("absent").is_err());
+    assert_eq!(graph.walk("pkg").unwrap(),vec![("pkg",true),("a",true),("b",true)]);
+    assert_eq!(graph.walk("absent").unwrap(),vec![("absent",false)]);
+    let rows=[node("pkg",vec![edge("missing","normal"),edge("a","normal")]),node("a",vec![])];
+    assert_eq!(CatalogueGraph::new(&rows).walk("pkg").unwrap(),
+        vec![("pkg",true),("a",true),("missing",false)]);
 }
 
 #[test]

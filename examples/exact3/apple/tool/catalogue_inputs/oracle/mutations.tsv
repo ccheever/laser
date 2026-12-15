@@ -47,10 +47,10 @@ watch.lsrk	11	1	and	or	refused	3	if s.len==1 and s[0]==46: return 2
 watch.lsrk	54	1	<	<=	refused	2	while lo<hi:
 watch.lsrk	59	1	==	!=	refused	2	if direction==1: return as_i64(mid)+1
 watch.lsrk	84	1	index<count and not at_ci_ordered(path:,names: names.take(start),row: rows[index],expected: 0)	false	refused	8	if index<count and not at_ci_ordered(path:,names: names.take(start),row: rows[index],expected: 0): return 0
-graph.lsrk	33	1	slot==table.len or table[slot]==0	false	refused	2	if slot==table.len or table[slot]==0: return 0xffffffff
-graph.lsrk	68	1	slot>=capacity	false	SURVIVED	1	if slot>=capacity: return 0
-graph.lsrk	93	1	j>0	false	refused	1	if j>0: begin=deps[j-1].end
-graph.lsrk	97	1	==	!=	refused	2	if use_edge==0: continue
+graph.lsrk	44	1	begin>0	true	refused	58	if begin>0: pos=ends[begin-1]
+graph.lsrk	71	1	prev!=deps.len	true	refused	199	if prev!=deps.len: return 0
+graph.lsrk	104	1	j>0	true	refused	175	if j>0: begin=deps[j-1].end
+graph.lsrk	108	1	==	!=	refused	4	if use_edge==0: continue
 publish.lsrk	11	1	and	or	refused	1	return jobs!=1 and count>1
 publish.lsrk	29	1	or	and	refused	2	if worker>=rows.len or ticket==0 or ticket>rows.len: return 0
 publish.lsrk	29	1	worker>=rows.len or ticket==0 or ticket>rows.len	false	refused	2	if worker>=rows.len or ticket==0 or ticket>rows.len: return 0

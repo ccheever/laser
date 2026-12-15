@@ -52,11 +52,22 @@ impl<'a> CatalogueGraph<'a> {
         Self { source, text, nodes, deps, kinds, ends }
     }
 
-    fn walk(&self, id: &str) -> Result<Vec<&'a str>> {
-        let mut order = vec![0; self.nodes.len()];
+    fn walk(&self, id: &'a str) -> Result<Vec<(&'a str,bool)>> {
+        let mut order = vec![0; self.nodes.len()+1];
         let n = ci::at_catalogue_walk(id.as_bytes(), &self.text, &self.nodes, &self.deps,
             &self.kinds, &self.ends, &mut order, &mut vec![0; self.nodes.len()]).unwrap();
         if n <= 0 { return Err("missing archive dependency node".into()); }
-        Ok(order[..n as usize].iter().map(|i| self.source[*i as usize].id.as_str()).collect())
+        let count=n as u32 as usize;
+        let mut visits:Vec<_>=order[..count].iter()
+            .map(|i| (self.source[*i as usize].id.as_str(),true)).collect();
+        if n>>32==1 {
+            let incoming=order[count];
+            let unresolved=if incoming==u32::MAX { id } else {
+                self.source.iter().flat_map(|node| &node.deps)
+                    .nth(incoming as usize).unwrap().pkg.as_str()
+            };
+            visits.push((unresolved,false));
+        }
+        Ok(visits)
     }
 }

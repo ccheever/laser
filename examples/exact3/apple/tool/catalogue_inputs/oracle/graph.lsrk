@@ -3,7 +3,7 @@ pub fn test_ci_graph_table() -> bool:
 	var nodes: FixedArray[AtCiGraphRow,3]=fixed_new()
 	var deps: FixedArray[AtCiGraphRow,4]=fixed_new()
 	var ends: FixedArray[u32,5]=fixed_new()
-	var order: FixedArray[u32,3]=fixed_new()
+	var order: FixedArray[u32,4]=fixed_new()
 	var seen: FixedArray[u32,3]=fixed_new()
 	let text=b"bacd"
 	nodes[0]=AtCiGraphRow(start: 0,stop: 1,end: 3)
@@ -21,9 +21,17 @@ pub fn test_ci_graph_table() -> bool:
 	ends[4]=11
 	let n=at_catalogue_walk(root: b"b",text:,nodes: nodes.as_slice(),deps: deps.as_slice(),kinds:,kind_ends: ends.as_slice(),edit order: order.as_mut_slice(),edit visited: seen.as_mut_slice())
 	if n!=3 or order[0]!=0 or order[1]!=1 or order[2]!=2: return false
-	if at_catalogue_walk(root: b"d",text:,nodes: nodes.as_slice(),deps: deps.as_slice(),kinds:,kind_ends: ends.as_slice(),edit order: order.as_mut_slice(),edit visited: seen.as_mut_slice())!=0: return false
-	if at_catalogue_walk(root: b"b",text:,nodes: nodes.as_slice(),deps: deps.as_slice(),kinds:,kind_ends: ends.as_slice(),edit order: order.as_mut_slice().take_mut(2),edit visited: seen.as_mut_slice())!=-3: return false
+	if at_catalogue_walk(root: b"d",text:,nodes: nodes.as_slice(),deps: deps.as_slice(),kinds:,kind_ends: ends.as_slice(),edit order: order.as_mut_slice(),edit visited: seen.as_mut_slice())!=4294967296 or order[0]!=0xffffffff: return false
+	// Replacing the development-only edge with a normal edge must
+	// report the unresolved ID only after the earlier visit to a.
+	ends[1]=5
+	if at_catalogue_walk(root: b"b",text:,nodes: nodes.as_slice(),deps: deps.as_slice(),kinds:,kind_ends: ends.as_slice(),edit order: order.as_mut_slice(),edit visited: seen.as_mut_slice())!=4294967298: return false
+	if order[0]!=0 or order[1]!=1 or order[2]!=1: return false
+	ends[1]=8
+	if at_catalogue_walk(root: b"b",text:,nodes: nodes.as_slice(),deps: deps.as_slice(),kinds:,kind_ends: ends.as_slice(),edit order: order.as_mut_slice().take_mut(3),edit visited: seen.as_mut_slice())!=-4: return false
 	ends[1]=7
+	if at_catalogue_walk(root: b"b",text:,nodes: nodes.as_slice(),deps: deps.as_slice(),kinds:,kind_ends: ends.as_slice(),edit order: order.as_mut_slice(),edit visited: seen.as_mut_slice())!=4294967298 or order[2]!=1: return false
+	ends[1]=4
 	if at_catalogue_walk(root: b"b",text:,nodes: nodes.as_slice(),deps: deps.as_slice(),kinds:,kind_ends: ends.as_slice(),edit order: order.as_mut_slice(),edit visited: seen.as_mut_slice())!=0: return false
 	ends[1]=8
 	nodes[2].stop=5
@@ -34,7 +42,7 @@ pub fn test_ci_graph_collisions() -> bool:
 	var nodes: FixedArray[AtCiGraphRow,2]=fixed_new()
 	var edges: FixedArray[AtCiGraphRow,1]=fixed_new()
 	var ends: FixedArray[u32,1]=fixed_new()
-	var order: FixedArray[u32,2]=fixed_new()
+	var order: FixedArray[u32,3]=fixed_new()
 	var seen: FixedArray[u32,2]=fixed_new()
 	nodes[0]=AtCiGraphRow(start: 0,stop: 1,end: 1)
 	nodes[1]=AtCiGraphRow(start: 1,stop: 2,end: 1)

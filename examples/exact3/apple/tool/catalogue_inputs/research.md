@@ -258,3 +258,25 @@ reduce those crossings if cancellation, first failure and callback
 order are preserved. No end-to-end Cargo run has established parity.
 Keep Rust in production. No language change is proposed. The lane's
 review restriction leaves Astra, Fable and Neon unfilled.
+
+## Failure ordering and combined build
+
+[observed] The first Cargo walk returned an error before the source loop
+could observe earlier visits. In catalogue_inputs.rs the missing-node
+lookup follows the source lookup, including for the unresolved node.
+K now stops at the first unresolved incoming edge and returns the prior
+visits and that edge. A missing root uses the same protocol. The adapter
+runs the source checks in that order. A private test initially treated
+a shortened kind as malformed. The substring was a valid non-dev kind,
+so the missing edge had to be reported. The test now checks its position
+as well as a genuinely decreasing offset. All four sampled graph faults
+were rejected after that correction.
+
+[observed] The 325-source combined graph on 549c1a092f failed on five
+duplicated plan declarations. A diagnostic build without haptics linked
+316 sources including this group and catalogue, with 12,330 approvals
+and 6,900 residual checks. It does not clear the full join gate.
+The two-group build alone needs a fuller number projection as described
+in NOTES.md. The group's standalone replay uses the full published
+sources. The local closure, watch and worker types use integer fields
+only. They do not change a frozen record or depend on its layout.

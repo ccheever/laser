@@ -53,8 +53,8 @@ fn at_ci_edge_selected(kinds: Slice[u8], ends: Slice[u32], begin, stop: u32, acc
 @export_abi
 pub fn at_catalogue_walk(root, text: Slice[u8], nodes, deps: Slice[AtCiGraphRow], kinds: Slice[u8], kind_ends: Slice[u32], edit order, edit visited: Slice[u32]) -> i64:
 	facets no_gc, fuel
-	if nodes.len==0 or nodes.len>0x7fffffff: return 0
-	if order.len<nodes.len or visited.len<nodes.len: return -as_i64(nodes.len)
+	if nodes.len>0x7fffffff: return 0
+	if order.len<=nodes.len or visited.len<nodes.len: return -as_i64(nodes.len+1)
 	let capacity=nodes.len*2+1
 	var table: Arena[u32]=arena_new(0)
 	for i in 0..<capacity:
@@ -70,16 +70,27 @@ pub fn at_catalogue_walk(root, text: Slice[u8], nodes, deps: Slice[AtCiGraphRow]
 		prev=r.end
 	if prev!=deps.len: return 0
 	let id=at_ci_node_slot(name: root,text:,nodes:,edit table:)
-	if id==0xffffffff: return 0
+	if id==0xffffffff:
+		order[0]=0xffffffff
+		return 4294967296
 	var pending: Arena[u32]=arena_new(0)
-	if not pending.push(id): return 0
+	if not pending.push(0xffffffff): return 0
 	for i in 0..<nodes.len: visited[i]=0
 	var top: u32=1
 	var count: u32=0
 	while top>0:
 		top=top-1
-		let node=pending.at(top)
-		if node>=nodes.len: return 0
+		let incoming=pending.at(top)
+		var node=id
+		if incoming!=0xffffffff:
+			let edge=deps[incoming]
+			let label=text.tail(edge.start).take(edge.stop-edge.start)
+			node=at_ci_node_slot(name: label,text:,nodes:,edit table:)
+			if node==0xffffffff:
+				// The caller must check sources for this ID before
+				// reporting a missing node. Earlier visits may fail too.
+				order[count]=incoming
+				return 4294967296+as_i64(count)
 		if visited[node]!=0: continue
 		visited[node]=1
 		order[count]=node
@@ -95,11 +106,9 @@ pub fn at_catalogue_walk(root, text: Slice[u8], nodes, deps: Slice[AtCiGraphRow]
 			let use_edge=at_ci_edge_selected(kinds:,ends: kind_ends,begin:,stop: edge.end,accept: at_ci_release_kind)
 			if use_edge==2: return 0
 			if use_edge==0: continue
-			let label=text.tail(edge.start).take(edge.stop-edge.start)
-			let to=at_ci_node_slot(name: label,text:,nodes:,edit table:)
 			if top<pending.len:
-				pending[top]=to
+				pending[top]=j
 			else:
-				if not pending.push(to): return 0
+				if not pending.push(j): return 0
 			top+=1
 	return as_i64(count)
