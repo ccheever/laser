@@ -3,11 +3,10 @@ import os
 from pathlib import Path
 import shutil
 
-root = Path(os.environ["LANE_ROOT"])
-src = root / "rust"
+src = Path(os.environ["RUST_TREE"])
 here = Path(__file__).resolve().parent
-scratch = root / "scratch"
-members = ["layout/api", "layout/unit", "text/engine", "text/tables", "text/balance"]
+scratch = Path(os.environ["TMPDIR"])
+members = ["layout/api", "layout/unit", "text/engine", "text/tables", "text/balance", "text/typeset"]
 
 
 def prepare(name):
