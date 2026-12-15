@@ -1,0 +1,22 @@
+
+pub fn test_web_publication_order_bounds() -> bool:
+	var r: FixedArray[u32, 4]=fixed_new()
+	var a: FixedArray[u32, 1]=fixed_new()
+	var b: FixedArray[u32, 1]=fixed_new()
+	a[0]=9
+	if web_publication_order(data: b"", rows: r.as_slice().take(3), edit order: a.as_mut_slice(), edit scratch: b.as_mut_slice())!= -3: return false
+	if web_publication_order(data: b"", rows: r.as_slice(), edit order: a.as_mut_slice().take_mut(0), edit scratch: b.as_mut_slice())!= -1: return false
+	if web_publication_order(data: b"", rows: r.as_slice(), edit order: a.as_mut_slice(), edit scratch: b.as_mut_slice().take_mut(0))!= -1: return false
+	if web_publication_order(data: b"x", rows: r.as_slice(), edit order: a.as_mut_slice(), edit scratch: b.as_mut_slice())!= -3: return false
+	r[2]=1
+	if web_publication_order(data: b"x", rows: r.as_slice(), edit order: a.as_mut_slice(), edit scratch: b.as_mut_slice())!= -3: return false
+	r[3]=2
+	if web_publication_order(data: b"x", rows: r.as_slice(), edit order: a.as_mut_slice(), edit scratch: b.as_mut_slice())!= -3: return false
+	r[3]=1
+	if web_publication_order(data: b"", rows: r.as_slice(), edit order: a.as_mut_slice(), edit scratch: b.as_mut_slice())!= -3: return false
+	if web_publication_order(data: b"\xff", rows: r.as_slice(), edit order: a.as_mut_slice(), edit scratch: b.as_mut_slice())!= -2: return false
+	r[0]=1
+	if web_publication_order(data: b"x", rows: r.as_slice(), edit order: a.as_mut_slice(), edit scratch: b.as_mut_slice())!= -3: return false
+	if a[0]!=9: return false
+	r[1]=1
+	return web_publication_order(data: b"x", rows: r.as_slice(), edit order: a.as_mut_slice(), edit scratch: b.as_mut_slice())==1 and a[0]==0

@@ -14,8 +14,9 @@ install('embed_build.rs',(here/'embed.rs').read_text())
 s=(src/'web/src/lib.rs').read_text()
 a=s.index('    if census.literal_regions')
 b=s.index('        // The deferred draft',a)
-s=s[:a]+"""    if publication::web_publication_fallback(census.literal_regions, result.is_err(),
-        census.regions.is_some(), !census.refusals.is_empty()).unwrap()!=0 {
+s=s[:a]+"""    let cause=publication::web_publication_fallback(census.literal_regions, result.is_err(),
+        census.regions.is_some(), !census.refusals.is_empty()).unwrap();
+    if cause!=0 {
 """+s[b:]
 a=s.index('        let pattern_shell =')
 b=s.index('        census.ink_order =',a)
@@ -26,6 +27,34 @@ s=s[:a]+"""        let cover=publication::web_publication_cover(shells.contains(
         census.defer_route_links=cover&1!=0;
         census.pattern_cover=cover&2!=0;
         census.defer_cover=cover&4!=0;
+"""+s[b:]
+a=s.index('        let reason = if let Some(((site')
+b=s.index('        census.asset_cache = previous',a)
+s=s[:a]+"""        let reason=match cause {
+            1 => {
+                let ((site,_,_),refusal)=previous.refusals.first_key_value().unwrap();
+                (refusal.message.clone(),site.to_string())
+            },
+            2 => (result.as_ref().err().unwrap().message.clone(),String::new()),
+            3 => (String::new(),String::new()),
+            _ => unreachable!()
+        };
+"""+s[b:]
+s=s.replace('format!("The full route session is published because the cold emission was refused. {reason}")',
+            'embed_build::render(|dst|publication::web_publication_warning(cause,reason.0.as_bytes(),reason.1.as_bytes(),dst).unwrap())')
+a=s.index('            errors.sort_by(')
+b=s.index('            Err(errors)',a)
+s=s[:a]+(here/'order.rs').read_text()+s[b:]
+s=s.replace('options.app.canonicalize()', 'build_entry::publication_resolve(&options.app)')
+s=s.replace('&mut Path::canonicalize','&mut build_entry::publication_resolve')
+s=s.replace('if !static_pages::valid_root(root) {','if publication::web_publication_admit(true,true,root.as_bytes()).unwrap()!=0 {')
+a=s.index('    let full_documents =')
+b=s.index('    #[cfg(test)]',a)
+s=s[:a]+(here/'regions.rs').read_text()+s[b:]
+a=s.index('    let baked_stack =')
+b=s.index('    let mut control_needs',a)
+s=s[:a]+"""    let baked_stack=flags&128!=0;
+    census.route_launch=flags&256!=0;
 """+s[b:]
 install('lib.rs',s)
 s=(src/'web/src/build_entry.rs').read_text()

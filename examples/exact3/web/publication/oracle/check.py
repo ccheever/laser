@@ -1,7 +1,7 @@
 import json, os, platform, shlex, shutil, subprocess, sys
 from pathlib import Path
 from stage import prepare
-import vectors, link, policy, identity, results
+import vectors, link, policy, identity, results, refusal
 
 env = os.environ
 work = Path(env['TMPDIR'])
@@ -38,6 +38,7 @@ def harvest():
     private.write_text(source[source.index('pub fn valid_custom'):source.index('/// Build a self')])
     env['PRIVATE_TAG']=str(private)
     vectors.extract(work)
+    assert refusal.harvest(work,run)==Path('oracle/refusal.jsonl').read_text()
     assert policy.extract(work,run)==Path('oracle/policy.tsv').read_text()
     run('rustc','oracle/debug_table.rs','-O','-o',work/'debug_table')
     assert run(work/'debug_table')==Path('vendor/plan/debug.lsrk').read_text()
@@ -93,7 +94,7 @@ def main():
     body=prepare(work)
     src.write_text(body)
     if mode=='mutation':
-        replay(body+tests()+vectors.tests(stage)+vectors.bundle_tests(stage)+Path('oracle/policy.lsrk').read_text()+vectors.entries(stage)+policy.tests(stage)+identity.tests(stage)+Path('oracle/identity_bad.lsrk').read_text()+Path('oracle/needle.lsrk').read_text()+Path('oracle/effects.lsrk').read_text())
+        replay(body+tests()+vectors.tests(stage)+vectors.bundle_tests(stage)+Path('oracle/policy.lsrk').read_text()+vectors.entries(stage)+policy.tests(stage)+identity.tests(stage)+Path('oracle/identity_bad.lsrk').read_text()+Path('oracle/needle.lsrk').read_text()+Path('oracle/effects.lsrk').read_text()+refusal.tests(stage))
         return
     report['rustc']=run('rustc','--version').strip()
     for target in ['native64','wasm32']:
@@ -131,6 +132,9 @@ def main():
             Path('baseline.json').write_text(json.dumps(bench,indent=2)+'\n')
             return
         run('rustc','oracle/effect_compare.rs','--edition=2021','-O','-Awarnings','-L',work,'-lstatic=publication','-o',work/'effect_compare')
+        run('rustc','--edition=2021','oracle/refusal.rs','--cfg','compare','-O','-Awarnings','-L',work,'-lstatic=publication','-o',work/'order_compare')
+        stage['order_comparisons']=int(run(work/'order_compare'))
+        assert stage['order_comparisons']==1000000
         stage['duration_comparisons']=int(run(work/'effect_compare'))
         assert stage['duration_comparisons']>=1000000
         stage['generated_script_fragment_pairs']=int(run(work/'strings'))
@@ -145,7 +149,7 @@ def main():
         run('rustc',skip/'compare.rs','--edition=2021','-O','-o',skip/'compare')
         run(skip/'compare',reject=True)
         stage['tag_bypass_refused']=True
-    cases=tests()+vectors.tests(stage)+vectors.bundle_tests(stage)+Path('oracle/policy.lsrk').read_text()+vectors.entries(stage)+policy.tests(stage)+identity.tests(stage)+Path('oracle/identity_bad.lsrk').read_text()+Path('oracle/needle.lsrk').read_text()+Path('oracle/effects.lsrk').read_text()
+    cases=tests()+vectors.tests(stage)+vectors.bundle_tests(stage)+Path('oracle/policy.lsrk').read_text()+vectors.entries(stage)+policy.tests(stage)+identity.tests(stage)+Path('oracle/identity_bad.lsrk').read_text()+Path('oracle/needle.lsrk').read_text()+Path('oracle/effects.lsrk').read_text()+refusal.tests(stage)
     replay(body+cases)
     if mode=='k': return
     faults=[
@@ -156,6 +160,7 @@ def main():
         ('entry','job.wasm=0','job.wasm=1'),
         ('diagnostics','b"; "','b", "'),
         ('preparation','if launch: flags=flags|256','if launch: flags=flags|512'),
+        ('refusal','if order!=0: return order<0','if order!=0: return order>0'),
         ('effects','reply.count>=1000000000','reply.count>1000000000'),
         ('identity','exact-static-web-v1','exact-static-web-v2')]
     for unit,good,bad in faults:
