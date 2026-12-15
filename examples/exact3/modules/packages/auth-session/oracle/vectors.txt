@@ -1,4 +1,100 @@
 {"package_id":"@exact/auth-session","kind":"first-party","version":"0.1.0","doc":"System-browser authentication sessions with custom-scheme, popup, and loopback callbacks.","allowed_profiles":[],"coordinators":[],"shapes":[{"name":"AuthResult","fields":[{"name":"callbackUrl","type":{"kind":"string","max_bytes":4096},"optional":false,"doc":"Returned callback URL carrying authorization parameters."},{"name":"ephemeral","type":{"kind":"bool"},"optional":false,"doc":"Whether ephemeral browser session storage was requested."}],"doc":"Completed auth session redirect."}],"enums":[],"slices":[{"name":"core","link_unit":"exact_pkg_auth_session_core","shared_rust_core":"exact-pkg-auth-session","host_services":[],"grants":[{"kind":"capability","name":"auth.callback"}],"contributions":[],"required_config_keys":[],"doc":"System-browser authentication sessions."}],"providers":[{"name":"default","default_for_targets":["ios","macos","android","web","linux","windows"],"targets":[{"target":"ios","supported":true,"min_os":null,"refusal_reason":null,"binding":"ASWebAuthenticationSession","predicates":[],"receipt_class":"attended"},{"target":"macos","supported":true,"min_os":null,"refusal_reason":null,"binding":"ASWebAuthenticationSession","predicates":[],"receipt_class":"attended"},{"target":"tvos","supported":false,"min_os":null,"refusal_reason":"tvOS has no interactive system authentication browser.","binding":null,"predicates":[],"receipt_class":"attended"},{"target":"android","supported":true,"min_os":null,"refusal_reason":null,"binding":"AuthTabCustomTabs","predicates":[],"receipt_class":"attended"},{"target":"web","supported":true,"min_os":null,"refusal_reason":null,"binding":"BrowserAuthPopup","predicates":[],"receipt_class":"attended"},{"target":"linux","supported":true,"min_os":null,"refusal_reason":null,"binding":"SystemBrowserLoopback","predicates":[],"receipt_class":"attended"},{"target":"windows","supported":true,"min_os":null,"refusal_reason":null,"binding":"SystemBrowserLoopback","predicates":[],"receipt_class":"attended"}],"contributions":[],"required_config_keys":[]}],"operations":[{"name":"openAuthSession","slice":"core","affinity":"main","sync_from_owner":false,"args":[{"name":"url","type":{"kind":"string","max_bytes":4096},"optional":false,"doc":"Authorization endpoint URL."},{"name":"callback","type":{"kind":"string","max_bytes":1024},"optional":false,"doc":"Expected callback URL or loopback path."},{"name":"state","type":{"kind":"string","max_bytes":512},"optional":false,"doc":"CSRF state token."},{"name":"ephemeral","type":{"kind":"bool"},"optional":true,"doc":"Prefer ephemeral cookies on Apple and Android Auth Tab."}],"result":{"kind":"named","name":"AuthResult"},"errors":["Busy","Cancelled","GrantDenied","StateMismatch"],"resources":[{"package_id":"@exact/auth-session","resource_name":"auth-sheet"}],"coordinators":[],"contention":"busy","retain_lease_across_callbacks":false,"callbacks":[],"durable":null,"grants":[{"kind":"capability","name":"auth.callback"}],"requires_user_activation":true,"requires_foreground":true,"doc":"Open system browser authentication session and return verified callback URL."}],"published_values":[],"streams":[],"views":[],"activation_roots":[]}
+au_url(b"")==11
+au_url(b"x")==11
+au_url(b"http:///bad")==12
+au_url(b"ftp://any")==14
+au_url(b"HTTPS://idp.example/authorize")==0
+au_url(b"http://localhost@evil.com/auth")==12
+au_url(b"http://localhost:80@evil.com/auth")==12
+au_url(b"http://127.0.0.1@evil.com/auth")==12
+au_url(b"http://[::1]@evil.com/auth")==12
+au_url(b"http://localhost.evil.com:8080/auth")==13
+au_url(b"http://evil.example/auth")==13
+au_url(b"https://user:pw@idp.exact.example/auth")==12
+au_url(b"https://user@idp.exact.example/auth")==12
+au_url(b"https://idp.exact.example/auth")==0
+au_url(b"https://auth.exact.example/authorize")==0
+au_url(b"https://idp.exact.example/a")==0
+au_url(b"https://idp.exact.example/b")==0
+au_url(b"http://127.0.0.1:8080/auth")==0
+au_url(b"http://localhost/auth")==0
+au_url(b"http://[::1]:65535")==0
+au_url(b"http://[::2]")==13
+au_url(b"http://[::1]extra")==13
+au_url(b"http://[::1]:65536")==13
+au_url(b"http://[::1")==13
+au_url(b"http://[::1]")==0
+au_url(b"Http://LoCaLhOsT:+9?q")==0
+au_url(b"http://localhost:")==13
+au_url(b"http://localhost:99:1")==13
+au_url(b"https://foo\xc2\xa0bar")==12
+au_url(b"https://\xc2\x80")==12
+au_url(b"https://x#@")==0
+au_url(b"https://x?@")==0
+au_url(b"https://x\x09")==12
+au_url(b"https://x/path@x")==0
+au_grant(callback: b"",grant: b"")==true
+au_grant(callback: b"exactapp://cb",grant: b"exactapp://cb")==true
+au_grant(callback: b"evil://cb",grant: b"exactapp://cb")==false
+au_grant(callback: b"http://localhost:0/",grant: b"http://localhost")==true
+au_grant(callback: b"http://localhost:0",grant: b"http://localhost")==false
+au_grant(callback: b"http://localhost:88/xx",grant: b"http://localhost/cb")==false
+au_grant(callback: b"http://127.0.0.1:42/cb",grant: b"http://localhost/cb")==false
+au_grant(callback: b"http://localhost:8/x",grant: b"http://localhostx")==false
+au_grant(callback: b"http://[::1]:2/ok",grant: b"http://[::1]/ok")==true
+au_check(cb: b"myapp://auth/callback",state: b"state-1",url: b"myapp://auth/callback?code=c&state=wrong-state",tag: 6,actual: b"wrong-state",has_code: false,code: b"",has_error: false,error: b"")
+au_check(cb: b"http://127.0.0.1/auth/cb",state: b"state-dyn",url: b"http://127.0.0.1:54321/auth/cb?code=c-dyn&state=state-dyn",tag: 0,actual: b"state-dyn",has_code: true,code: b"c-dyn",has_error: false,error: b"")
+au_check(cb: b"http://127.0.0.1/cb",state: b"s1",url: b"http://127.0.0.1:5000/cb?state=evil&state=s1&code=c1",tag: 17,actual: b"",has_code: false,code: b"",has_error: false,error: b"")
+au_check(cb: b"http://127.0.0.1/cb",state: b"s1",url: b"http://127.0.0.1:5000/cb?state=s1&code=c1&code=c2",tag: 18,actual: b"",has_code: false,code: b"",has_error: false,error: b"")
+au_check(cb: b"http://127.0.0.1/cb",state: b"   ",url: b"http://127.0.0.1:5000/cb?state=%20%20%20&code=c1",tag: 6,actual: b"   ",has_code: false,code: b"",has_error: false,error: b"")
+au_check(cb: b"cb",state: b"a b",url: b"cb?x&%73tate=a+b&&code=%c3%A9&error=a%2Bb#state=x",tag: 0,actual: b"a b",has_code: true,code: b"\xc3\xa9",has_error: true,error: b"a+b")
+au_check(cb: b"cb",state: b"\xc3\xbc",url: b"cb?state=\xc3\xbc&error&code=",tag: 0,actual: b"\xc3\xbc",has_code: true,code: b"",has_error: true,error: b"")
+au_check(cb: b"cb",state: b"\xe3\x80\x80",url: b"cb?state=\xe3\x80\x80",tag: 6,actual: b"\xe3\x80\x80",has_code: false,code: b"",has_error: false,error: b"")
+au_check(cb: b"cb",state: b"s",url: b"cb#f?state=s#x",tag: 0,actual: b"s",has_code: false,code: b"",has_error: false,error: b"")
+au_check(cb: b"cb",state: b"s",url: b"other?state=s",tag: 7,actual: b"other",has_code: false,code: b"",has_error: false,error: b"")
+au_check(cb: b"cb",state: b"s",url: b"cb",tag: 6,actual: b"",has_code: false,code: b"",has_error: false,error: b"")
+au_check(cb: b"cb",state: b"s",url: b"cb?state=s&error=0&error=1",tag: 19,actual: b"",has_code: false,code: b"",has_error: false,error: b"")
+au_check(cb: b"cb",state: b"s",url: b"cb?state=s&code=%ff%f0%9f&error=%+a%3G%",tag: 0,actual: b"s",has_code: true,code: b"\xef\xbf\xbd\xef\xbf\xbd",has_error: true,error: b"\x0a%3G%")
+au_check(cb: b"cb",state: b"s",url: b"cb?state= &code=hi",tag: 6,actual: b" ",has_code: false,code: b"",has_error: false,error: b"")
+au_check(cb: b"cb",state: b"s",url: b"cb?state=x",tag: 6,actual: b"x",has_code: false,code: b"",has_error: false,error: b"")
+au_check(cb: b"cb",state: b"s",url: b"cb?x=1&x=2&state=s&",tag: 0,actual: b"s",has_code: false,code: b"",has_error: false,error: b"")
+au_check(cb: b"cb",state: b"s",url: b"cb?state=s&code=%00",tag: 0,actual: b"s",has_code: true,code: b"\x00",has_error: false,error: b"")
+au_check(cb: b"http://127.0.0.1:8080/auth/cb",state: b"csrf-token-42",url: b"http://127.0.0.1:8080/auth/cb?code=auth-code-9&state=csrf-token-42",tag: 0,actual: b"csrf-token-42",has_code: true,code: b"auth-code-9",has_error: false,error: b"")
+au_check(cb: b"http://127.0.0.1:8080/auth/cb",state: b"expected-state-88",url: b"http://127.0.0.1:8080/auth/cb?code=after-preconnect&state=expected-state-88",tag: 0,actual: b"expected-state-88",has_code: true,code: b"after-preconnect",has_error: false,error: b"")
+au_check(cb: b"http://127.0.0.1:8080/auth/cb",state: b"expected-state-77",url: b"http://127.0.0.1:8080/favicon.ico",tag: 7,actual: b"http://127.0.0.1:8080/favicon.ico",has_code: false,code: b"",has_error: false,error: b"")
+au_check(cb: b"http://127.0.0.1:8080/auth/cb",state: b"expected-state-77",url: b"http://127.0.0.1:8080/auth/cb?code=fake&state=wrong",tag: 6,actual: b"wrong",has_code: false,code: b"",has_error: false,error: b"")
+au_check(cb: b"http://127.0.0.1:8080/auth/cb",state: b"expected-state-77",url: b"http://127.0.0.1:8080/auth/cb?code=real-77&state=expected-state-77",tag: 0,actual: b"expected-state-77",has_code: true,code: b"real-77",has_error: false,error: b"")
+au_check(cb: b"cb",state: b"s",url: b"cb?state=s&code=%29%42",tag: 0,actual: b"s",has_code: true,code: b")B",has_error: false,error: b"")
+au_check(cb: b"cb",state: b"s",url: b"cb?state=s&code=%74%a5",tag: 0,actual: b"s",has_code: true,code: b"t\xef\xbf\xbd",has_error: false,error: b"")
+au_check(cb: b"cb",state: b"s",url: b"cb?state=s&code=%43%92",tag: 0,actual: b"s",has_code: true,code: b"C\xef\xbf\xbd",has_error: false,error: b"")
+au_check(cb: b"cb",state: b"s",url: b"cb?state=s&code=%c6%12",tag: 0,actual: b"s",has_code: true,code: b"\xef\xbf\xbd\x12",has_error: false,error: b"")
+au_check(cb: b"cb",state: b"s",url: b"cb?state=s&code=%6d%cb",tag: 0,actual: b"s",has_code: true,code: b"m\xef\xbf\xbd",has_error: false,error: b"")
+au_check(cb: b"cb",state: b"s",url: b"cb?state=s&code=%e8%b5",tag: 0,actual: b"s",has_code: true,code: b"\xef\xbf\xbd",has_error: false,error: b"")
+au_check(cb: b"cb",state: b"s",url: b"cb?state=s&code=%27%a0",tag: 0,actual: b"s",has_code: true,code: b"'\xef\xbf\xbd",has_error: false,error: b"")
+au_check(cb: b"cb",state: b"s",url: b"cb?state=s&code=%5a%9f",tag: 0,actual: b"s",has_code: true,code: b"Z\xef\xbf\xbd",has_error: false,error: b"")
+au_check(cb: b"cb",state: b"s",url: b"cb?state=s&code=%f1%e6",tag: 0,actual: b"s",has_code: true,code: b"\xef\xbf\xbd\xef\xbf\xbd",has_error: false,error: b"")
+au_check(cb: b"cb",state: b"s",url: b"cb?state=s&code=%9c%b3",tag: 0,actual: b"s",has_code: true,code: b"\xef\xbf\xbd\xef\xbf\xbd",has_error: false,error: b"")
+au_check(cb: b"cb",state: b"s",url: b"cb?state=s&code=%4b%3a",tag: 0,actual: b"s",has_code: true,code: b"K:",has_error: false,error: b"")
+au_check(cb: b"cb",state: b"s",url: b"cb?state=s&code=%2e%cb",tag: 0,actual: b"s",has_code: true,code: b".\xef\xbf\xbd",has_error: false,error: b"")
+au_check(cb: b"cb",state: b"s",url: b"cb?state=s&code=%b5%98",tag: 0,actual: b"s",has_code: true,code: b"\xef\xbf\xbd\xef\xbf\xbd",has_error: false,error: b"")
+au_check(cb: b"cb",state: b"s",url: b"cb?state=s&code=%90%d2",tag: 0,actual: b"s",has_code: true,code: b"\xef\xbf\xbd\xef\xbf\xbd",has_error: false,error: b"")
+au_check(cb: b"cb",state: b"s",url: b"cb?state=s&code=%af%04",tag: 0,actual: b"s",has_code: true,code: b"\xef\xbf\xbd\x04",has_error: false,error: b"")
+au_check(cb: b"cb",state: b"s",url: b"cb?state=s&code=%42%ea",tag: 0,actual: b"s",has_code: true,code: b"B\xef\xbf\xbd",has_error: false,error: b"")
+au_validate(st: b"",active: true,gesture: true,cb: b"cb")==15
+au_validate(st: b" ",active: true,gesture: true,cb: b"cb")==15
+au_validate(st: b"ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss",active: true,gesture: true,cb: b"cb")==0
+au_validate(st: b"sssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss",active: true,gesture: true,cb: b"cb")==15
+au_validate(st: b"\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc",active: true,gesture: true,cb: b"cb")==0
+au_validate(st: b"\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc\xc3\xbc",active: true,gesture: true,cb: b"cb")==15
+au_validate(st: b"s",active: false,gesture: false,cb: b"cb")==5
+au_validate(st: b"s",active: false,gesture: true,cb: b"cb")==0
+au_validate(st: b"s",active: true,gesture: false,cb: b"cb")==0
+au_validate(st: b"s",active: true,gesture: true,cb: b"evil://steal")==16
+au_life(ephemeral: true,active: true,busy: true,wrong: true,other: false,cancel: true,twice: false,missing: true,dead: true)
+au_life(ephemeral: false,active: false,busy: true,wrong: true,other: false,cancel: true,twice: false,missing: true,dead: true)
+au_reduce(kind: 1,name: b"openAuthSession",busy: false)==1
+au_expected_reply(expected: b"exactapp://auth/callback?code=double-auth-code&state=csrf-state-canonical-01")
+au_reduce(kind: 1,name: b"openAuthSession",busy: true)==2
 au_grant(callback: b"http://127.0.0.1:0/auth/cb",grant: b"http://127.0.0.1/auth/cb")==true
 au_grant(callback: b"http://127.0.0.1:54321/auth/cb",grant: b"http://127.0.0.1/auth/cb")==true
 au_grant(callback: b"http://127.0.0.1:65535/auth/cb",grant: b"http://127.0.0.1/auth/cb")==true

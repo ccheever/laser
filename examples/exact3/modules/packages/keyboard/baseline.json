@@ -1,0 +1,89 @@
+{
+  "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+  "samples": [
+    {
+      "rust": {
+        "ns": 800465,
+        "checksum": 815136,
+        "peak_kib": 2428
+      },
+      "native": {
+        "ns": 818108,
+        "checksum": 815136,
+        "peak_kib": 2432
+      }
+    },
+    {
+      "native": {
+        "ns": 828307,
+        "checksum": 815136,
+        "peak_kib": 2412
+      },
+      "rust": {
+        "ns": 784444,
+        "checksum": 815136,
+        "peak_kib": 2428
+      }
+    },
+    {
+      "rust": {
+        "ns": 782621,
+        "checksum": 815136,
+        "peak_kib": 2428
+      },
+      "native": {
+        "ns": 827435,
+        "checksum": 815136,
+        "peak_kib": 2432
+      }
+    },
+    {
+      "native": {
+        "ns": 831373,
+        "checksum": 815136,
+        "peak_kib": 2428
+      },
+      "rust": {
+        "ns": 786077,
+        "checksum": 815136,
+        "peak_kib": 2432
+      }
+    },
+    {
+      "rust": {
+        "ns": 810404,
+        "checksum": 815136,
+        "peak_kib": 2428
+      },
+      "native": {
+        "ns": 835361,
+        "checksum": 815136,
+        "peak_kib": 2432
+      }
+    },
+    {
+      "native": {
+        "ns": 824219,
+        "checksum": 815136,
+        "peak_kib": 2428
+      },
+      "rust": {
+        "ns": 836603,
+        "checksum": 815136,
+        "peak_kib": 2432
+      }
+    },
+    {
+      "rust": {
+        "ns": 822526,
+        "checksum": 815136,
+        "peak_kib": 2428
+      },
+      "native": {
+        "ns": 823859,
+        "checksum": 815136,
+        "peak_kib": 2432
+      }
+    }
+  ]
+}

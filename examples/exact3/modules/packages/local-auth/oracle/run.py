@@ -17,14 +17,13 @@ def run(*args, cwd=work, reject=False):
     res = subprocess.run(args,cwd=cwd,text=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
     log = res.stdout
     pretty = ' '.join(args).replace(laser,'laser').replace(str(root),'.').replace(str(work),'$WORK').replace(str(tree),'$RUST_TREE')
-    if args[0]=='rustc': pretty = 'rustc oracle/main.rs with Cargo artifacts'
     commands.append(pretty)
     if (res.returncode != 0) != reject:
         print(pretty,log[-1800:],res.stderr[-3500:])
         sys.exit('unexpected command status')
     return log + res.stderr if reject or args[0]==laser else log
 
-if not shutil.which("wasm-ld"):
+if not shutil.which('wasm-ld') and not shutil.which('wasm-ld-'+run('clang','-dumpversion').split('.')[0]):
     ld = next(Path(run("rustc","--print","sysroot").strip()).glob("lib/rustlib/*/bin/gcc-ld/wasm-ld"))
     link = work / ('wasm-ld-' + run('clang','-dumpversion').split('.')[0])
     link.unlink(missing_ok=True)
@@ -37,6 +36,11 @@ lib = (work/'package.lsrk')
 pre={'keyboard':'kb','auth-session':'au','local-auth':'la'}[name]
 base=list(root.glob('vendor/base/*/text.lsrk'))
 source = '\n'.join(p.read_text() for p in base + sorted(root.glob('*.lsrk')))
+if base:
+    # Only the string writer is needed. Keep the upstream file byte-identical.
+    codec=base[0].with_name('json.lsrk').read_text()
+    source+='\n'+re.search(r'^const BASE_JSON_HEX:.*$',codec,re.M).group()+'\n'
+    source+=codec[codec.index('fn base_escape('):codec.index('fn base_bad(')]
 lib.write_text(source)
 native = run(laser,'build',lib,'--release','--lean','--emit-abi','abi','--static-lib','libpkg.a')
 a,n=(0,0) if "no sites" in native else map(int,re.search(r'(\d+)/(\d+) CheckIr',native).groups())
@@ -58,10 +62,47 @@ for f in ('lib.rs','native.rs'):
 (pkg/'build.rs').unlink(missing_ok=True)
 (pkg/'examples').mkdir(exist_ok=True)
 shutil.copyfile(root/'oracle/main.rs',pkg/'examples/harvest.rs')
+def install():
+    for file in ('lib.rs','native.rs'):
+        shutil.copyfile(root/'oracle/adapter'/file,pkg/'src'/file)
+    (pkg/'build.rs').write_text(f'''fn main() {{
+        println!("cargo:rustc-link-search=native={work}");
+        println!("cargo:rustc-link-lib=static=pkg");
+        println!("cargo:rustc-env=K_BINDINGS={work}/abi/package.rs");
+        println!("cargo:rerun-if-changed={work}/libpkg.a");
+    }}''')
+def restore():
+    for file in ('lib.rs','native.rs'):
+        shutil.copyfile(original/'src'/file,pkg/'src'/file)
+    (pkg/'build.rs').unlink(missing_ok=True)
+if sys.argv[1:]==['bench']:
+    def build(side):
+        shutil.copyfile(root/'oracle/bench.rs',pkg/'examples/paired.rs')
+        log=run('cargo','build','--profile','host-dev','--offline','--locked','-p',package,'--example','paired','--message-format=json',cwd=mirror)
+        artifacts=[json.loads(line) for line in log.splitlines() if line.startswith('{')]
+        exe=next(o['executable'] for o in artifacts if o.get('executable') and o['target']['name']=='paired')
+        shutil.copy2(exe,work/side)
+    build('rust')
+    try:
+        install()
+        build('native')
+    finally:
+        restore()
+    def measure(side):
+        elapsed,checksum,peak=map(int,run(work/side).split())
+        return dict(ns=elapsed,checksum=checksum,peak_kib=peak or None)
+    samples=[]
+    for i in range(8):
+        row={s:measure(s) for s in (['rust','native'] if i%2 else ['native','rust'])}
+        assert row['native']['checksum']==row['rust']['checksum']
+        if i:
+            samples.append(row)
+            print(name,row,flush=True)
+    (root/'baseline.json').write_text(json.dumps(dict(host=platform.platform(),samples=samples),indent=2)+'\n')
+    sys.exit()
 vectors=run('cargo','run','--quiet','--offline','--locked','-p',package,'--example','harvest',cwd=mirror)
 path=root/'oracle/vectors.txt'
-if path.exists() and path.read_text()!=vectors: sys.exit('reference vectors changed')
-if not path.exists(): path.write_text(vectors)
+if path.read_text()!=vectors: sys.exit('reference vectors changed')
 schema,*checks=vectors.splitlines()
 checks.append(f'{pre}_descriptor.len=={len(schema.encode())} and {pre}_descriptor.eq_at(0,b{json.dumps(schema)})')
 tests=''
@@ -86,24 +127,12 @@ for row in (root/'oracle/mutations.txt').read_text().splitlines():
     assert old in source,old
     (work/'seed.lsrk').write_text(source.replace(old,new,1)+tests)
     run(laser,'build','seed.lsrk','--target=wasm32','--release','--lean','-o','seed.wasm')
+    print('rejecting',old,flush=True)
     verdict=run('node',root/'oracle/wasm.cjs','seed.wasm',reject=True)
     if 'Error: laser_test_' not in verdict: sys.exit('invalid refusal '+verdict[-500:])
     killed.append(row)
 evidence['rung2']['refused']=killed
 print("mutations refused",len(killed),flush=True)
-def install():
-    for file in ('lib.rs','native.rs'):
-        shutil.copyfile(root/'oracle/adapter'/file,pkg/'src'/file)
-    (pkg/'build.rs').write_text(f'''fn main() {{
-        println!("cargo:rustc-link-search=native={work}");
-        println!("cargo:rustc-link-lib=static=pkg");
-        println!("cargo:rustc-env=K_BINDINGS={work}/abi/package.rs");
-        println!("cargo:rerun-if-changed={work}/libpkg.a");
-    }}''')
-def restore():
-    for file in ('lib.rs','native.rs'):
-        shutil.copyfile(original/'src'/file,pkg/'src'/file)
-    (pkg/'build.rs').unlink(missing_ok=True)
 if (root/'oracle/adapter/native.rs').exists():
     try:
         install()

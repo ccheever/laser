@@ -1,4 +1,30 @@
 {"package_id":"@exact/keyboard","kind":"first-party","version":"0.1.0","doc":"Software keyboard height, visibility, animation curve/duration, and accessory toolbar.","allowed_profiles":[],"coordinators":[],"shapes":[{"name":"KeyboardMetrics","fields":[{"name":"visible","type":{"kind":"bool"},"optional":false,"doc":"Whether software keyboard is visible."},{"name":"heightPx","type":{"kind":"int","min":0,"max":4096},"optional":false,"doc":"Logical keyboard height overlapping the viewport."},{"name":"durationMs","type":{"kind":"int","min":0,"max":2000},"optional":false,"doc":"OS keyboard transition duration in milliseconds."}],"doc":"Observed keyboard geometry and animation timing."}],"enums":[],"slices":[{"name":"core","link_unit":"exact_pkg_keyboard_core","shared_rust_core":"exact-pkg-keyboard","host_services":[],"grants":[],"contributions":[],"required_config_keys":[],"doc":"Keyboard metrics stream, dismiss operation, and input accessory bar."}],"providers":[{"name":"default","default_for_targets":["ios","android","web"],"targets":[{"target":"ios","supported":true,"min_os":null,"refusal_reason":null,"binding":"UIKeyboardLayoutGuide","predicates":[],"receipt_class":"unattended"},{"target":"android","supported":true,"min_os":null,"refusal_reason":null,"binding":"WindowInsetsCompatIme","predicates":[],"receipt_class":"unattended"},{"target":"web","supported":true,"min_os":null,"refusal_reason":null,"binding":"VirtualKeyboardVisualViewport","predicates":[],"receipt_class":"unattended"},{"target":"macos","supported":false,"min_os":null,"refusal_reason":"macOS uses hardware keyboard rather than IME overlay.","binding":null,"predicates":[],"receipt_class":"unattended"},{"target":"tvos","supported":false,"min_os":null,"refusal_reason":"tvOS uses full-screen text entry modal.","binding":null,"predicates":[],"receipt_class":"unattended"},{"target":"linux","supported":false,"min_os":null,"refusal_reason":"Desktop Linux uses hardware keyboard.","binding":null,"predicates":[],"receipt_class":"unattended"},{"target":"windows","supported":false,"min_os":null,"refusal_reason":"Desktop Windows uses hardware keyboard.","binding":null,"predicates":[],"receipt_class":"unattended"}],"contributions":[],"required_config_keys":[]}],"operations":[{"name":"dismiss","slice":"core","affinity":"main","sync_from_owner":false,"args":[],"result":{"kind":"unit"},"errors":[],"resources":[],"coordinators":[],"contention":"queue","retain_lease_across_callbacks":false,"callbacks":[],"durable":null,"grants":[],"requires_user_activation":false,"requires_foreground":true,"doc":"Dismiss active software keyboard."}],"published_values":[],"streams":[{"name":"metrics","slice":"core","item":{"kind":"named","name":"KeyboardMetrics"},"contract":{"kind":"latest-value","window_ms":16},"grants":[],"doc":"Display-frame coalesced keyboard height, visibility, and curve updates."}],"views":[],"activation_roots":[]}
+kb_wire(height: 0,duration: 250,expected: b"{\"durationMs\":250,\"heightPx\":0,\"visible\":false}")
+kb_wire(height: 120,duration: 250,expected: b"{\"durationMs\":250,\"heightPx\":120,\"visible\":true}")
+kb_wire(height: 312,duration: 250,expected: b"{\"durationMs\":250,\"heightPx\":312,\"visible\":true}")
+kb_wire(height: 280,duration: 200,expected: b"{\"durationMs\":200,\"heightPx\":280,\"visible\":true}")
+kb_wire(height: 340,duration: 150,expected: b"{\"durationMs\":150,\"heightPx\":340,\"visible\":true}")
+kb_wire(height: 300,duration: 200,expected: b"{\"durationMs\":200,\"heightPx\":300,\"visible\":true}")
+kb_wire(height: 4096,duration: 250,expected: b"{\"durationMs\":250,\"heightPx\":4096,\"visible\":true}")
+kb_wire(height: 4294967295,duration: 250,expected: b"{\"durationMs\":250,\"heightPx\":4294967295,\"visible\":true}")
+kb_wire(height: 2964727523,duration: 250,expected: b"{\"durationMs\":250,\"heightPx\":2964727523,\"visible\":true}")
+kb_wire(height: 2505596646,duration: 250,expected: b"{\"durationMs\":250,\"heightPx\":2505596646,\"visible\":true}")
+kb_wire(height: 1278306573,duration: 250,expected: b"{\"durationMs\":250,\"heightPx\":1278306573,\"visible\":true}")
+kb_wire(height: 219248392,duration: 250,expected: b"{\"durationMs\":250,\"heightPx\":219248392,\"visible\":true}")
+kb_wire(height: 2072456903,duration: 250,expected: b"{\"durationMs\":250,\"heightPx\":2072456903,\"visible\":true}")
+kb_wire(height: 4032732538,duration: 250,expected: b"{\"durationMs\":250,\"heightPx\":4032732538,\"visible\":true}")
+kb_wire(height: 2229636753,duration: 250,expected: b"{\"durationMs\":250,\"heightPx\":2229636753,\"visible\":true}")
+kb_wire(height: 1594750652,duration: 250,expected: b"{\"durationMs\":250,\"heightPx\":1594750652,\"visible\":true}")
+kb_wire(height: 3100599019,duration: 250,expected: b"{\"durationMs\":250,\"heightPx\":3100599019,\"visible\":true}")
+kb_wire(height: 3914570574,duration: 250,expected: b"{\"durationMs\":250,\"heightPx\":3914570574,\"visible\":true}")
+kb_wire(height: 2418862677,duration: 250,expected: b"{\"durationMs\":250,\"heightPx\":2418862677,\"visible\":true}")
+kb_wire(height: 1449244592,duration: 250,expected: b"{\"durationMs\":250,\"heightPx\":1449244592,\"visible\":true}")
+kb_law(pushes: 4,frames: 8,emitted: 8)==852
+kb_law(pushes: 32,frames: 64,emitted: 64)==10400
+kb_law(pushes: 1,frames: 1,emitted: 1)==100
+kb_law(pushes: 0,frames: 10,emitted: 0)==0
+kb_real(mode: 0,items: 2,first: 312,last: 0,dismissals: 1,accepted: false)
+kb_real(mode: 1,items: 2,first: 312,last: 0,dismissals: 1,accepted: false)
 kb_reduce(kind: 1,name: b"dismiss")==1
 kb_reduce(kind: 2,name: b"dismiss")==0
 kb_reduce(kind: 1,name: b"keyboard-metrics")==0
