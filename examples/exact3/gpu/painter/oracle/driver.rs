@@ -340,9 +340,17 @@ pub fn capacity_cases() {
                     continue;
                 }
                 let mut src = vec![0, 2048, 8, 8, 0, 36, 0, format as u32, 0, 0, width + 1, 3];
+                let mut pipe = 0;
+                let mut origin = 0;
                 let mut dst = vec![];
                 for c in f.commands {
                     match c {
+                        Command::SetPipeline(p) => pipe = p.index - 16,
+                        Command::WriteBuffer { buffer, bytes, .. } if buffer.index == 16 => {
+                            let at = bytes.offset as usize + 16;
+                            origin = u32::from_le_bytes(f.bytes[at..at + 4].try_into().unwrap());
+                            dst.extend([2, 0, bytes.length, 0, 0, 0, 0, 0, 0]);
+                        }
                         Command::WriteTexture(t, r, b, pitch, _) => {
                             src[8] = r.x;
                             src[9] = r.y;
@@ -380,6 +388,7 @@ pub fn capacity_cases() {
                         _ => {}
                     }
                 }
+                println!("placed {} {} {} {pipe} {origin}", src[7], src[8], src[9]);
                 println!("upload {} {}", words(&src), words(&dst));
             }
         }

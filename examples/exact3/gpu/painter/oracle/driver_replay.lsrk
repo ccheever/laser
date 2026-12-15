@@ -74,3 +74,66 @@ fn gp_byte_case(start,offset,length: u32,expected: Slice[u8]) -> bool:
 	for i in 0..<expected.len:
 		if dst[i]!=expected[i]: return false
 	return true
+
+fn gp_pair_case(input,expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var src: FixedArray[u32,54]=fixed_new()
+	var dst: FixedArray[u32,128]=fixed_new()
+	for i in 0..<54:
+		src[i]=input.read_u32_le(i*4)
+	if not gp_pair(src: src.as_slice(),edit dst: dst.as_mut_slice()): return false
+	if expected.len!=512: return false
+	for i in 0..<128:
+		if dst[i]!=expected.read_u32_le(i*4): return false
+	return true
+
+fn gp_work_case(prefix,masked: u32,expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var src: FixedArray[u32,18]=fixed_new()
+	var dst: FixedArray[u32,5]=fixed_new()
+	src[4]=2097152
+	src[6]=11
+	src[7]=prefix
+	src[8]=3
+	src[9]=masked
+	if gp_work(src: src.as_slice(),edit dst: dst.as_mut_slice())!=1: return false
+	for i in 0..<5:
+		if dst[i]!=expected.read_u32_le(i*4): return false
+	return true
+
+fn gp_placed_case(format,x,y,pipe,origin: u32) -> bool:
+	facets no_gc, fuel
+	var src: FixedArray[u32,18]=fixed_new()
+	var dst: FixedArray[u32,5]=fixed_new()
+	src[14]=1
+	if gp_work(src: src.as_slice(),edit dst: dst.as_mut_slice())!=2: return false
+	var values: FixedArray[u32,2]=fixed_new()
+	var staging: u32=0
+	if gp_placed(status: 0,format:,x:,y:,charge: 0,edit staging:,edit dst: values.as_mut_slice())!=0: return false
+	return values[0]==pipe and values[1]==origin
+
+fn gp_pending_case(clear: bool,n: u32,hits,rows,data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var q: FixedArray[u32,45]=fixed_new()
+	var slab: FixedArray[u8,180]=fixed_new()
+	var row: FixedArray[u32,7]=fixed_new()
+	let calls=hits.len/3
+	for i in 0..<calls:
+		if gp_cached(alpha: hits[3*i]!=0,color: hits[3*i+1]!=0)!=as_u32(hits[3*i+2]): return false
+	let count=rows.len/7
+	for i in 0..<count:
+		let at=7*i
+		let start=as_u32(rows[at+5])
+		let len=as_u32(rows[at+6])
+		if not gp_pending_push(edit queue: q.as_mut_slice(),edit slab: slab.as_mut_slice(),format: as_u32(rows[at]),x: as_u32(rows[at+1]),y: as_u32(rows[at+2]),w: as_u32(rows[at+3]),h: as_u32(rows[at+4]),data: data.tail(start).take(len)): return false
+	if clear and not gp_pending_clear(edit queue: q.as_mut_slice()): return false
+	for i in 0..<n:
+		if not gp_pending_next(edit queue: q.as_mut_slice(),edit dst: row.as_mut_slice()): return false
+		for j in 0..<7:
+			if row[j]!=as_u32(rows[7*i+j]): return false
+		let size=row[6]
+		for j in 0..<size:
+			let k=row[5]+j
+			if slab[k]!=data[k]: return false
+	if gp_pending_next(edit queue: q.as_mut_slice(),edit dst: row.as_mut_slice()): return false
+	return q[0]==0 and q[1]==0 and q[2]==0

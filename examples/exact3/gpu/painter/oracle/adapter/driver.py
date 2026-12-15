@@ -58,23 +58,10 @@ impl<T> BatchQueue<T>{
     pub(crate) fn consumed_moves(&self)->u64 {self.head.into()}
 }
 ''')
-    splice(file,'            if blur_tiles.len() >= BLUR_MAX_TILES_PER_SUBMISSION','                let origin = atlas_base', '''            let mask=next_tile.clip_mask.as_deref();
-            if !gp_driver::gp_mask_room(blur_tiles.len() as u32,instances.len() as u32,glyph_upload_bytes,
-                atlas.len() as u32,mask.map_or(0,|m|m.len() as u32)).unwrap(){break;}
-            let mask_origin=if let Some(mask_bytes)=mask {''')
-    splice(file,'    let f = &mut *state.frame;', '        for (tile, mask_origin) in &blur_tiles {',
-            '    let mut uniform_blob=Vec::with_capacity(blur_tiles.len()*512);')
-    splice(file,'        let bytes = append(f, &uniform_blob);', '    issue(state,replay,',
-            '    uploads(state,replay,&atlas,&instances,&uniform_blob);')
+    replace(file,'pub(crate) fn encode(', 'encode_loans(state,replay)')
     with file.open('a') as f:
-        f.write((here/'uploads.rs').read_text())
-    splice(file,'            if let Some(Step::Draw(pipe,','            continue;', '''            emit_draw(&mut steps,batch.pipeline,batch.scissor.clone(),batch.constant,false);
-            batch.leading=gp_driver::gp_advance(s.width,batch.leading,width).unwrap();
-            if batch.leading==0 { batch.spans.next(); }''')
-    splice(file,'                    if let Some(Step::Draw(p,','                    glyph_upload_bytes =',
-        '                    emit_draw(&mut steps,pipe,batch.scissor.clone(),None,true);')
-    with file.open('a') as f:
-        f.write((here/'draw.rs').read_text())
+        for unit in ['uploads','draw','producer','pair']:
+            f.write((here/(unit+'.rs')).read_text())
     replace(src/'glyph.rs','fn sample(&self, x: u32, y: u32)', '''let mut color=[0;4];
         assert!(gp_driver::gp_sample(x,y,self.origin_x,self.origin_y,self.width,
             self.alpha,&self.bitmap.pixels,&mut color).unwrap());
@@ -129,3 +116,15 @@ impl<T> BatchQueue<T>{
     code=file.read_text().replace('std::collections::HashMap::<GlyphKey, Option<Arc<GlyphBitmap>>>::new()',
         'crate::glyph::RasterLoans::default()')
     file.write_text(code.replace('prepare_doc(*origin, doc,','crate::glyph::positioned(*origin, doc,'))
+    file=src/'glyph.rs'
+    code=file.read_text().replace('pending_uploads: Vec<GlyphUpload>', 'pending_uploads: UploadLoans')
+    code=code.replace('pending_uploads: Vec::new()', 'pending_uploads: UploadLoans::new()')
+    code=code.replace('uploads: &mut Vec<GlyphUpload>', 'uploads: &mut UploadLoans')
+    file.write_text(code+'\n'+(here/'pending.rs').read_text())
+    replace(file,'pub fn take_uploads(', 'self.pending_uploads.drain()')
+    splice(file,'        if let Some(hit) = self.alpha.get(key, submission)', '        let bmp = rasterizer.rasterize(', '''        match gp_driver::gp_cached(self.alpha.contains(key),self.color.contains(key)).unwrap(){
+            0=>return self.alpha.get(key,submission),
+            1=>return self.color.get(key,submission),
+            2=>{},
+            _=>unreachable!()
+        }''')
