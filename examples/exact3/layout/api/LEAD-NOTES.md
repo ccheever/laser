@@ -752,3 +752,11 @@ rollback claim until the real job routes its tree through the loan.
 
 Both groups passed on the 70f5a41fb archive. The scene adapter passed
 112 layout and 67 flex tests. Views passed 115 layout and 68 flex tests.
+
+## 17:51 UTC merge at 513a16a27
+
+The compiler crates now include 91ed8193. The root pin matches. No
+group requests changed. The 78-test join passed after merging.
+The leaf adapter in the full check passed 112 layout, 67 flex and
+seven boundary tests. Lists and tree still need the group pin
+refreshes above. Graph still needs the lists formatting helper.
