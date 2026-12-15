@@ -37,6 +37,14 @@ the apply step and distinguishes staged from direct edits. The final
 samples refused all 18 changes. See oracle/initial491.tsv and
 oracle/review491.tsv. The directed suite requires actual test failures.
 
+### Current verification
+
+Run ./check.sh build without RUST_TREE and ./check.sh with it set.
+The fresh engine check passed 185 cases per arm and on Wasm, one
+million generated inputs, 51 directed mutations and 34 binding
+suppressions. The unmodified host and conformance suites passed
+14 and 36 tests. The evidence records compiler 9d7587d8.
+
 ## Round 1 history
 
 The following counts and commands describe the earlier audit response.
