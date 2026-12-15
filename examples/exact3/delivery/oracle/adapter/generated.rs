@@ -1,7 +1,11 @@
 // Differential exercise of public string operations against the stock rlib.
 // These functions accept str. Invalid UTF-8 cannot be passed to the reference.
-use delivery_k::{faults, transfer, trust};
+use delivery_k::{assets, boot, collection, faults, transfer, trust};
 use exact_delivery as stock;
+use stock::{Error, Result};
+include!(env!("PRIVATE_ORACLE"));
+
+struct BootId(u64);
 
 struct Seed(u64);
 
@@ -19,8 +23,8 @@ impl Seed {
 
 fn main() {
     let mut random = Seed(0xbf15_0ebe_dcda_7131);
-    let mut counts = [0usize; 4];
-    let mut accepted = [0usize; 3];
+    let mut counts = [0usize; 8];
+    let mut accepted = [0usize; 6];
     for i in 0..1_000_000 {
         let mut digest = [0; 32];
         for byte in &mut digest {
@@ -106,6 +110,63 @@ fn main() {
         );
         counts[3] += 1;
         accepted[2] += result.is_ok() as usize;
+    }
+    let mut random = Seed(0xbf15_0ebe_dcda_7132);
+    for i in 0..1_000_000 {
+        let mut path = String::new();
+        for j in 0..random.next() % 8 {
+            if j > 0 {
+                path.push('/');
+            }
+            path.push_str(random.pick(&[
+                "", ".", "..", "...", "a", "here", ".a", ":", "\\", "\r\n", "a.b", "é", "🙂",
+                "\u{80}", "\u{9f}", "\u{a0}",
+            ]));
+        }
+        if i % 2 == 0 {
+            path.push((i % 256) as u8 as char);
+        }
+        let valid = assets::del_path(path.as_bytes()).unwrap();
+        assert_eq!(valid, check_asset_path(&path).is_ok(), "{i} {path:?}");
+        counts[4] += 1;
+        accepted[3] += valid as usize;
+
+        let mut bytes = [0; 17];
+        for b in &mut bytes {
+            *b = random.next() as u8;
+        }
+        bytes[8] = if i % 3 == 0 { 1 } else { i as u8 };
+        let id = u64::from_le_bytes(bytes[..8].try_into().unwrap()) ^ (i % 4 == 0) as u64;
+        let mut time = [0];
+        let value = match boot::del_marker(&bytes, id, &mut time).unwrap() {
+            0 => None,
+            1 => Some(None),
+            2 => Some(Some(time[0])),
+            _ => panic!("{i} {bytes:?}"),
+        };
+        assert_eq!(
+            value,
+            marker(bytes, BootId(id)).unwrap(),
+            "{i} {bytes:?} {id}"
+        );
+        counts[5] += 1;
+        accepted[4] += value.is_some() as usize;
+
+        let raw = match i % 5 {
+            0 => b".".as_slice(),
+            1 => b"..".as_slice(),
+            _ => &bytes[..random.next() % 18],
+        };
+        let listed = collection::del_entry(raw).unwrap();
+        assert_eq!(listed, raw != b"." && raw != b"..", "{i} {raw:?}");
+        counts[6] += 1;
+        accepted[5] += listed as usize;
+        assert_eq!(
+            assets::del_length(&bytes[..8]).unwrap(),
+            u64::from_le_bytes(bytes[..8].try_into().unwrap()),
+            "{i} {bytes:?}"
+        );
+        counts[7] += 1;
     }
     println!("{counts:?}");
     println!("{accepted:?}");

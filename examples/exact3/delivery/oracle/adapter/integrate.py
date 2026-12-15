@@ -28,15 +28,26 @@ def tests(run,work,rust,modules):
     run("rustc","--edition=2021","--crate-type=rlib","-Lnative="+str(work),src,
         "-o",work/"libdelivery_k.rlib",cwd=rust)
     import json
+    # Harvest the two private reference bodies verbatim, omitting file setup.
+    lib=(rust/"delivery/src/lib.rs").read_text()
+    boot=(rust/"delivery/src/boot.rs").read_text()
+    start=lib.index("fn check_asset_path(")
+    flag=boot.index("Ok((bytes[..8] == id.0.to_le_bytes())")
+    path=work/"private_oracle.rs"
+    path.write_text(lib[start:lib.index("\n}",start)+2]+
+        "\nfn marker(bytes:[u8;17], id:BootId)->Result<Option<Option<u64>>> {\n"+
+        boot[flag:boot.index("\n    }",flag)]+"\n}\n")
     probe=work/"generated"
     run("rustc","--edition=2021","-Cpanic=abort","-Copt-level=3",
         "-Ldependency="+str(work/"deps"),"-Lnative="+str(work),
         "--extern","exact_delivery="+str(work.parent/"release/libexact_delivery.rlib"),
         "--extern","delivery_k="+str(work/"libdelivery_k.rlib"),
-        Path(__file__).with_name("generated.rs"),"-o",probe,cwd=rust)
+        Path(__file__).with_name("generated.rs"),"-o",probe,cwd=rust,env=dict(os.environ,PRIVATE_ORACLE=str(path)))
     counts,accepted=map(json.loads,run(probe).splitlines())
     assert min(counts)>=1_000_000 and all(0<a<n for a,n in zip(accepted,counts[1:]))
-    generated=dict(zip(("encode_hex","decode_hex","validate_origin_url","validate_telemetry_tag_key"),counts))
+    generated=dict(zip(("encode_hex","decode_hex","validate_origin_url","validate_telemetry_tag_key",
+                        "check_asset_path","marker","directory_entry","receipt_length"),counts,strict=True))
+    accepted=dict(zip(list(generated)[1:-1],accepted,strict=True))
     print("generated",generated,accepted,flush=True)
     env=dict(os.environ, DELIVERY_HITS=str(hits), RUSTC_WORKSPACE_WRAPPER=str(Path(__file__).parent/"wrapper.py"),
              RUSTDOCFLAGS=f"-Ldependency={work} --extern delivery_k={work}/libdelivery_k.rlib", DELIVERY_LIB=str(work),RUST_TEST_THREADS="3")
