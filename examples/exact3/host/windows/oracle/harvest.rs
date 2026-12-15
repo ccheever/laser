@@ -71,3 +71,12 @@ fn plan_fixture() {
         plan.encode(),
     ).unwrap();
 }
+
+#[test]
+fn signed_pointer() {
+    let mut host = boot();
+    for (x, y) in [(-1, 5), (0, 5), (1, -5), (i32::MIN, i32::MAX)] {
+        dispatch(&mut host, Down(x, y), Ok).unwrap();
+        dispatch(&mut host, Cancel, Ok).unwrap();
+    }
+}

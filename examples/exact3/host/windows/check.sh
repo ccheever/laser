@@ -5,5 +5,6 @@ cd "$(dirname "$0")"
 export TMPDIR="$CARGO_TARGET_DIR/windows-check"
 mkdir -p "$TMPDIR"
 export PYTHONDONTWRITEBYTECODE=1
+export CARGO_PROFILE_RELEASE_LTO=false
 if [[ ${1:-} != k-only ]]; then : "${RUST_TREE:?}"; fi
 exec python3 oracle/check.py "$@"

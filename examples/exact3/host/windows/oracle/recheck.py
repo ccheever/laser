@@ -13,7 +13,9 @@ def suite(vectors, samples):
     tests = [Path("oracle/replay.lsrk").read_text(), *startup_cases(samples)]
     fields = "event a b w h stale visible shows result_code x y".split()
     for i, vector in enumerate(vectors):
-        args = ", ".join(k+": "+v for k,v in zip(fields,vector.split(),strict=True))
+        values = vector.split()
+        assert len(values)==len(fields)
+        args = ", ".join(k+": "+v for k,v in zip(fields,values))
         tests.append(f"@export_abi\npub fn test_win_{i}() -> bool:\n\treturn win_case({args})\n")
     return "\n".join(tests)
 

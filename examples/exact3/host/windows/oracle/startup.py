@@ -1,10 +1,11 @@
 """Activate the pinned startup body with an explicit replacement for win32::run."""
 import json
+import re
 import os
 from pathlib import Path
 
 
-def startup(window, tree, d, run):
+def startup(window, tree, d, run, traces=None):
     src = (window/"src/main.rs").read_text()
     active = src.split("#[cfg(not(windows))]")[0].replace("#[cfg(windows)]", "")
     active = active.replace("mod win32;", Path("oracle/startup.rs").read_text())
@@ -31,6 +32,10 @@ def startup(window, tree, d, run):
         if fails:
             os.environ["WINDOW_FAIL"] = "1"
         answer = run(path, *args, cwd=d, reject=error)
+        if traces is not None:
+            pattern = r"^K_RETURN main win_(\w+)\n"
+            traces.append(re.findall(pattern,answer,re.M))
+            answer = re.sub(pattern,"",answer,flags=re.M)
         assert not error or answer.startswith("Error: "),answer
         message = json.loads(answer[7:]) if error else ""
         samples.append([windows, args, fails, message])

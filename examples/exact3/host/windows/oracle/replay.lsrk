@@ -85,3 +85,13 @@ pub fn test_win_precedence() -> bool:
 	// A pending error wins over the leave request and the editable flag.
 	if win_dispatch(prev: 6,event: 6,a: 0,b: 0,w: 1,h: 1,flags: 2,stale: true,visible: true,failed: true,leave: true,more: false)!=18: return false
 	return win_dispatch(prev: 14,event: 8,a: 0,b: 0,w: 1,h: 1,flags: 2,stale: true,visible: true,failed: true,leave: false,more: true)==18
+
+@export_abi
+pub fn test_win_expose() -> bool:
+	// No stored frame means there is nothing to replay. A stale host
+	// stages a fresh frame regardless of whether a prior frame exists.
+	if win_dispatch(prev: 0,event: 7,a: 0,b: 0,w: 100,h: 100,flags: 0,stale: false,visible: false,failed: false,leave: false,more: false)!=10: return false
+	if win_dispatch(prev: 0,event: 7,a: 0,b: 0,w: 100,h: 100,flags: 0,stale: false,visible: true,failed: false,leave: false,more: false)!=12: return false
+	for i in 0..<2:
+		if win_dispatch(prev: 0,event: 7,a: 0,b: 0,w: 100,h: 100,flags: 0,stale: true,visible: i==1,failed: false,leave: false,more: false)!=13: return false
+	return true
