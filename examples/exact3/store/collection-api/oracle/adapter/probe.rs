@@ -53,6 +53,8 @@ mod ports_client {
 }
 
 fn main() {
+    fn shared<T: Send + Sync>() {}
+    shared::<origin::OriginInterim<'static>>();
     if std::env::args().nth(1).is_some() {
         return source_client::generated();
     }

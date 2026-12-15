@@ -16,7 +16,7 @@
     let n=k::sh_commit(&cur,&previous,&old,&data,&mut map,&mut ops,&mut values).unwrap();
     let get=|s|std::str::from_utf8(span(&data,s)).unwrap();
     let turn_res=arenas.run_turn(session,arena_id,profile,|turn|{
-        let mut next=BTreeMap::new();
+        let mut next=vec![0;nodes.len()];
         let mut slot=SlotId{slot:0,generation:0};
         for &request in &ops[..n as usize]{
             let i=(request>>32) as usize;
@@ -26,12 +26,14 @@
                 2=>turn.set_quota(quota)?,
                 3|4=>{
                     slot=if op==3 {turn.create_text(get(values[i*3+1]))?}else{slots[values[i*3] as usize-1]};
-                    next.insert(nodes[i].node_idx,slot);
+                    next[i]=slot.slot as u64 | ((slot.generation as u64)<<32);
                 },
                 5=>turn.set_text(slot,get(values[3*i+1]))?,
                 6=>{
                     turn.set_string_property(slot,StringProperty::SemanticTag,nodes[i].semantic_tag)?;
-                    turn.set_string_property(slot,StringProperty::Id,&format!("x3n-{}",nodes[i].node_idx))?;
+                    let mut id=[0;9];
+                    let len=k::sh_id(nodes[i].node_idx as _,&mut id).unwrap();
+                    turn.set_string_property(slot,StringProperty::Id,std::str::from_utf8(&id[..(len>>32) as usize]).unwrap())?;
                 }
                 7=>turn.set_role(slot,role_for_kind(nodes[i].kind))?,
                 8..=10=>{
@@ -52,7 +54,11 @@
         18=>{let _=arenas.unregister(arena_id);return Err(WireError::BudgetExceeded);}
         rc=>error(rc)?
     }
-    let slots=turn_res.unwrap();
-    for node in &mut nodes {node.slot_id=slots[&node.node_idx];}
+    let mut ids=turn_res.unwrap();
+    k::sh_assign(&cur,&mut map,&mut ids).unwrap();
+    let slots=nodes.iter_mut().zip(ids).map(|(node,id)|{
+        node.slot_id=SlotId{slot:id as _,generation:(id>>32) as _};
+        (node.node_idx,node.slot_id)
+    }).collect();
     let profile=["first_party","sandboxed"][profile as usize];
     Ok((slots,ProjectedScene{arena_id,profile,skeleton_id,revision,nodes}))

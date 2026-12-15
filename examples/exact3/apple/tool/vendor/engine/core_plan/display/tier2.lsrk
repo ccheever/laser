@@ -1,0 +1,4 @@
+// StyleId bit numbers at the pinned schema, including the three shape rows.
+@export_abi
+pub fn cp_tier2_carried_style(id: u32) -> bool:
+	return id==204 or id==67 or id==87 or id==92 or id==93 or id==94

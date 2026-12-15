@@ -14,6 +14,56 @@ fn cl_params_reads(text, token: Slice[u8]) -> bool:
     if at-start==token.len and text.eq_at(start, token): return true
   return false
 
+// Probe all matching declarations, including repeated names. Each one
+// enters the queue at most once, even if a cycle reaches it again.
+fn cl_params_enqueue(data, text: Slice[u8], count, queued: u32, edit marks: Slice[u32], edit queue: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  var n=queued
+  var pos: u32=0
+  while pos<text.len:
+    if not cl_params_word(text[pos]):
+      pos=pos+1
+      continue
+    let start=pos
+    while pos<text.len and cl_params_word(text[pos]): pos=pos+1
+    let word=text.tail(start).take(pos-start)
+    if word.len<6 or not word.eq_at(0, CL_PARAMS_PREFIX): continue
+    var h=cl_params_file_hash(word)%(2*count)
+    while marks[count+h]!=CL_NONE:
+      let i=marks[count+h]
+      let t=cl_params_pair(data:, pos: marks[3*count+i])
+      if marks[i]==0 and cl_same(a: word, b: data.tail(t.key).take(t.value-t.key)):
+        marks[i]=1
+        queue[n]=i
+        n=n+1
+      h=h+1
+      if h==2*count: h=0
+  return n
+
+fn cl_params_reach(data, reads: Slice[u8], count: u32, edit marks: Slice[u32], edit queue: Slice[u32]) -> unit:
+  facets no_gc, fuel
+  let size=count*2
+  for i in 0..<size: marks[count+i]=CL_NONE
+  var pos: u32=0
+  for i in 0..<count:
+    let t=cl_params_pair(data:, pos:)
+    let token=data.tail(t.key).take(t.value-t.key)
+    var h=cl_params_file_hash(token)%size
+    while marks[count+h]!=CL_NONE:
+      h=h+1
+      if h==size: h=0
+    marks[count+h]=i
+    marks[3*count+i]=pos
+    pos=t.end
+  var n=cl_params_enqueue(data:, text: reads, count:, queued: 0, edit marks:, edit queue:)
+  var head: u32=0
+  while head<n:
+    let i=queue[head]
+    head=head+1
+    marks[i]=2
+    let t=cl_params_pair(data:, pos: marks[3*count+i])
+    n=cl_params_enqueue(data:, text: data.tail(t.value).take(t.end-t.value), count:, queued: n, edit marks:, edit queue:)
+
 @export_abi
 pub fn cl_params_unused(defaults, reads: Slice[u8], edit marks: Slice[u32], edit unused: Slice[u32]) -> u32:
   facets no_gc, fuel
@@ -26,12 +76,21 @@ pub fn cl_params_unused(defaults, reads: Slice[u8], edit marks: Slice[u32], edit
     let token=defaults.tail(t.key).take(t.value-t.key)
     if token.len<6 or not token.eq_at(0, CL_PARAMS_PREFIX): return CL_NONE
     marks[count]=0
-    if cl_params_reads(text: reads, token:): marks[count]=1
     pos=t.end
     count=count+1
+  if count==0: return 0
+  let indexed=count<=marks.len/4 and count<=unused.len
+  if indexed:
+    cl_params_reach(data: defaults, reads:, count:, edit marks:, edit queue: unused)
+  else:
+    pos=0
+    for i in 0..<count:
+      let t=cl_params_pair(data: defaults, pos:)
+      if cl_params_reads(text: reads, token: defaults.tail(t.key).take(t.value-t.key)): marks[i]=1
+      pos=t.end
   // Process each live default once. A mark of two means its outgoing
   // references have already been followed, including around a cycle.
-  var changed=true
+  var changed=not indexed
   while changed:
     changed=false
     pos=0

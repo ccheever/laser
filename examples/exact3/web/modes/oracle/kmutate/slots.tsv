@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+slots.lsrk	6	1	(pin==0 and scheme==0) or included==0	false	refused	3	if (pin==0 and scheme==0) or included==0: return KH_NO
+slots.lsrk	6	1	(pin==0 and scheme==0) or included==0	true	refused	3	if (pin==0 and scheme==0) or included==0: return KH_NO
+slots.lsrk	6	1	==	!=	refused	3	if (pin==0 and scheme==0) or included==0: return KH_NO
+slots.lsrk	6	1	==	!=	refused	4	if (pin==0 and scheme==0) or included==0: return KH_NO
+slots.lsrk	6	1	==	!=	refused	4	if (pin==0 and scheme==0) or included==0: return KH_NO
+slots.lsrk	6	1	and	or	refused	4	if (pin==0 and scheme==0) or included==0: return KH_NO
+slots.lsrk	6	1	or	and	refused	3	if (pin==0 and scheme==0) or included==0: return KH_NO
+slots.lsrk	6	3	0	1	refused	3	if (pin==0 and scheme==0) or included==0: return KH_NO
+slots.lsrk	8	1	!=	==	refused	3	while at!=KH_NO:
+slots.lsrk	8	1	at!=KH_NO	false	refused	3	while at!=KH_NO:
+slots.lsrk	9	1	==	!=	refused	3	if colors[at]==255: return at
+slots.lsrk	9	1	colors[at]==255	true	refused	3	if colors[at]==255: return at
+slots.lsrk	9	1	colors[at]==255	false	refused	3	if colors[at]==255: return at
+slots.lsrk	9	3	255	254	refused	3	if colors[at]==255: return at
+slots.lsrk	17	3	0	1	refused	3	var a: u32=0
+slots.lsrk	20	1	<	<=	refused	3	while a<old.len or b<fresh.len:
+slots.lsrk	20	1	or	and	refused	3	while a<old.len or b<fresh.len:
+slots.lsrk	20	1	<	<=	refused	4	while a<old.len or b<fresh.len:
+slots.lsrk	20	1	a<old.len or b<fresh.len	false	refused	3	while a<old.len or b<fresh.len:
+slots.lsrk	21	1	n==dst.len	false	refused	4	if n==dst.len: return -1
+slots.lsrk	21	1	==	!=	refused	4	if n==dst.len: return -1
+slots.lsrk	21	1	n==dst.len	true	refused	3	if n==dst.len: return -1
+slots.lsrk	21	2	-	+	refused	0	if n==dst.len: return -1
+slots.lsrk	22	1	<	<=	refused	3	if b==fresh.len or (a<old.len and old[a]<fresh[b]):
+slots.lsrk	22	1	and	or	refused	4	if b==fresh.len or (a<old.len and old[a]<fresh[b]):
+slots.lsrk	22	1	==	!=	refused	3	if b==fresh.len or (a<old.len and old[a]<fresh[b]):
+slots.lsrk	22	1	<	<=	refused	4	if b==fresh.len or (a<old.len and old[a]<fresh[b]):
+slots.lsrk	22	1	or	and	refused	3	if b==fresh.len or (a<old.len and old[a]<fresh[b]):
+slots.lsrk	22	1	b==fresh.len or (a<old.len and old[a]<fresh[b])	false	refused	4	if b==fresh.len or (a<old.len and old[a]<fresh[b]):
+slots.lsrk	22	1	b==fresh.len or (a<old.len and old[a]<fresh[b])	true	refused	4	if b==fresh.len or (a<old.len and old[a]<fresh[b]):
+slots.lsrk	24	3	1	0	refused	3	a+=1
+slots.lsrk	26	1	a<old.len and old[a]==fresh[b]	true	refused	3	if a<old.len and old[a]==fresh[b]: a+=1
+slots.lsrk	26	1	and	or	refused	3	if a<old.len and old[a]==fresh[b]: a+=1
+slots.lsrk	26	1	a<old.len and old[a]==fresh[b]	false	refused	3	if a<old.len and old[a]==fresh[b]: a+=1
+slots.lsrk	26	1	==	!=	refused	4	if a<old.len and old[a]==fresh[b]: a+=1
+slots.lsrk	26	1	<	<=	refused	3	if a<old.len and old[a]==fresh[b]: a+=1
+slots.lsrk	26	3	1	0	refused	3	if a<old.len and old[a]==fresh[b]: a+=1
+slots.lsrk	26	3	1	2	refused	3	if a<old.len and old[a]==fresh[b]: a+=1
+slots.lsrk	29	3	1	0	refused	3	n+=1
+slots.lsrk	29	3	1	2	refused	3	n+=1

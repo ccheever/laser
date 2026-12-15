@@ -68,3 +68,192 @@ a separate comparison against Rust libm 0.2.16 for trigonometry and pie
 wire. On arm64 Darwin the initial sample had 2697 sine differences
 (maximum 1 ULP), 2733 cosine differences (1 ULP), and 26146 tangent
 differences (3 ULP). The K values matched libm on all 196608 inputs.
+
+## Runtime ownership and dependencies
+
+The delivery and filesystem protocols motivated short request loops. A
+mount first checks profile, queries quarantine, begins an attempt and
+decodes. It checks the skeleton and style before graph construction. A
+remount can migrate matching cells. Only request 11 publishes. On an
+initial refusal the command sequence can quarantine and evict. A remount
+leaves the live graph and slots in place. The edit controller snapshots,
+orders assignments before event evaluation, elides a no-op turn and
+requests graph restoration on failed projection or commit.
+
+The three remote modes share the cursor and frame controller. A finite
+stream stages dirty state until its final completion. A push skeleton
+waits for matching Done. A sequence-only advance consumes no revision.
+The decoder and cell graph now use the vendored wire K code in the
+integrated tests, including display, event framing and formula evaluation.
+The adapter supplies typed arguments and completion storage. It also
+materializes public collection views, translates graph attributes, stores
+history, clones snapshots and dispatches foreign calls. K controls the
+registration loop, island lookup and history transitions. Slot deltas use
+a tape of key, scalar tag and value. Old and new rows share one byte
+pool. The index retains the last occurrence for publication, and K
+compares each intermediate value with its predecessor using sw_value_equal.
+A duplicate patch that reverts a slot can still make the frame dirty. The strip of code around ABI calls is
+substantial. A passing integration run cannot establish full K ownership.
+
+No substitute for CoreSession or SubArenaTable is linked. The core port
+exports identity but no replacement for the transactions used here. The
+local sh_arena and sh_commit plan registration and ordered slot requests.
+They do not simulate core verdicts. The real Rust dependency supplies
+them. The quota test calls core directly after constructing WidgetHost.
+The other host tests exercise projection, remote or rendering operations.
+
+The durable ledger driver retains PathBuf, OS path conversion, the file
+descriptor, pointer value and process ID. K generates the temporary name,
+formats the pointer, requests the read and checks the host size before
+narrowing. It encodes the image, increments the sequence, orders the operations, chooses
+cleanup on write/sync/rename failure and makes directory sync best effort.
+The registered JVM and native pointer surfaces remain platform code.
+Files touching the Android/JNI platform exclusively are left untouched.
+
+At the storage boundary K receives spans into one UTF-8 buffer or numeric
+columns. The transparent public Rust interfaces still require Rust-owned
+String, Vec, BTreeMap, graph and session values across invocations.
+Indices avoid retained loans. An exported Arena return and an edit
+Arena parameter still yield C-only bindings. A native owner builds but
+does not accept the portable target options. The lane blocker log has
+tested reproducers. These constraints prevent an ownership claim for the persistent
+session through the generated Rust binding. Private FFI lookup uses
+K lower-bound and shift logic with caller-supplied physical value storage.
+The native import improvements allow a flat ShDomain. The wire graph
+still needs the shared private declarations, so the declaration join stays.
+
+## Cost and correctness limits
+
+* The scratch tape for a projection index occupies 524288 bytes. The
+  leaf path reserves several hundred KiB per lowering and the chart
+  record alone reserves 294912 bytes. These are material costs on small
+  mobile stacks. The wasm suite uses an 8 MiB stack.
+* Chart scrub is logarithmic on the K slice. The Rust adapter first
+  gathers the abscissas in a linear allocation. Frame staging clones
+  the current region on the first patch. History, event storage and
+  duplicate-key comparisons incur additional copies. No end-to-end
+  speedup or mobile memory qualification is claimed.
+* Seven new role lookup pairs at one million calls had medians 635833 ns
+  for Rust and 1534708 ns for K. Both checksums were 4200000. See
+  bench.json for the individual samples. Neither function
+  allocates, and process RSS was not isolated.
+* The fixture observer copies the two Rust test modules into an example,
+  leaves the library unchanged and records frame construction in test
+  order. It captures 152 frame constructions, plus checksums and errors
+  for three large projection inputs. It does not transcribe all pointer
+  calls, core transactions or 10000 slider edits as independent vectors.
+  Integration runs the original files unchanged with a per-thread trace
+  after successful generated calls. Each direct binding has a skip
+  control before K entry. A failed caller is required for each. No Android device was exercised.
+* One generator mutates four seeds with replacements, truncations,
+  appended words and fills. A second composes PRJ1 flags and payloads,
+  bounded and over-limit run lists, nested math and text with arbitrary
+  bytes, UTF-8 and control characters. The durable reader comparison
+  reuses a scratch path and exercises lengths through 1025 entries. The other generated workloads
+  compare stream operations, sorted handle updates against BTreeSet and
+  scrub indices. They are deterministic samples. The libm sweep covers
+  65536 inputs for each of three functions, with a second check of 120
+  complete pie records and their hit strings. No claim about other
+  platforms follows from the macOS measurements.
+
+## Failures found during construction
+
+An early Cargo run attempted to build the scratch comparison example
+again during integration. It reported E0433, unresolved libm. The example
+receives its explicit --extern only during comparison. Keeping the
+recorder and comparison in a separate stock workspace fixes this. A
+second scratch location with the same target reused engine wire without
+its accessors (E0599, missing sw_credits and sw_commit). The final script
+uses a single integration workspace. A first trace regex matched zero
+functions, failing its count assertion. The corrected trace hooks the
+successful status check after the unsafe call. An attempted mutable lookup
+from const FFI handles failed E0596. Read-only sh_lookup now takes an
+immutable slice. The first fixture replay reported LSR0102 for sw_encode
+and sw_decode because the join included only host-reachable helpers.
+The integrated library and the tests now include all wire declarations.
+
+The paired benchmark executable, run separately under `/usr/bin/time -l`,
+reported maximum resident set size 2080768 bytes and peak memory footprint
+1442152 bytes. These are whole-process figures for the shared driver and
+both implementations. They cannot isolate per-side memory consumption.
+
+The generated stream test accepted 86829 begin requests in one million
+operations. It checks the public stream generation and active ID after
+every operation. One million sorted index operations and lookups matched
+a BTreeSet model. One million scrub queries included ties, duplicate
+coordinates, empty ranges, arbitrary float bits and nonfinite pointers.
+
+## Fault audit
+
+The main [run](evidence.json) requires all 22 substitutions listed in
+[mutations.tsv](oracle/mutations.tsv) to fail by test name. A separate
+[kmutate inventory](oracle/mutation-audit.tsv) retains 216 historical samples
+across all ten implementation files, in addition to those substitutions.
+Samples used seed 1, one job and isolated copies. The initial leaf,
+shape, role and type batches used 40, 40, 40 and 16 faults with the
+three-arm replay. The chart, PRJ1, runtime, remote and FFI batches used
+12 each with replay. JSON used 20 with the Wasm sample command. These
+runs span several checkpoints, so line numbers refer to the sampled
+revision and the source column records the matching statement.
+
+The initial samples rejected 171 faults. Of 45 survivors, 33 were
+subsequently rejected on Wasm with additional fixtures or private checks.
+The JSON optional-fields test is now called by test_sh_private_boundaries.
+Two more survived a second time. One disabled the final SDV1 size check
+when no labels follow. An oversized backing buffer now distinguishes
+the format ceiling from output capacity. The other delayed vector
+validation until after label decoding. A truncated label and invalid
+vector together now check error precedence. Both faults were refused on
+all three builds. [Equivalent changes](mutation-survivors.tsv) account
+for the other ten, including four redundant header stores. No exhaustive
+mutation or independent audit claim follows from the sample.
+
+The stock constructors are tapped at frame creation including repeated
+values. The integration trace records each distinct K call once per test
+thread. For each binding a fresh process skips the call and must fail.
+The control uses Cargo's compiler-artifact executable paths. The
+supplemental example separately compares stock output with integrated
+output. It accounts for any remaining public calls. Internal K calls do
+not cross this trace. No symbol is required for the invalid-JNI-handle
+refusal test or for server tests that never invoke the host.
+
+## Direct scope and quota case
+
+The seeded cross-arena test calls core directly after WidgetHost::new.
+The stock recorder captures both verdicts, the text and property bytes,
+the two local limits and the observed final charges. sh_scope_turn in
+oracle/replay.lsrk stands in only for a text create followed by a label
+write in that case. It publishes neither counter on refusal. Replace
+it with the core lane implementation when SubArenaTurn lands. Rung 3
+keeps core untouched and runs the original assertions against it. No
+coverage is claimed here for the core source.
+
+
+## Updated compiler and mutation sample
+
+The merged compiler is 9d7587d8. The joined declaration scan found no
+duplicate or unresolved names and no signed 64-bit slice. The tests now
+distinguish a matching dynamic URL from a same-size mismatch and a prefix,
+test both format signatures, check bar and pie multipliers at binary32
+precision and execute the large chart and leaf locals on an 8 MiB Wasm
+stack. The first new SDV1 success input failed because it omitted the
+six-byte empty vector. The corrected fixture carries that header. The
+first storage test required explicit parentheses around a shift. The
+reserved word out was replaced by cursor in the remote controller.
+
+The widget chart loop must lower a chart before evaluating the next
+node. Building a list first could let a later expression error mask a
+lowering refusal. sh_walk pauses on each evaluation and on each chart
+in node order. The boundary test checks the error path, hidden children,
+a malformed chart mark and a missing graph.
+
+The [updated inventory](oracle/mutation-steer.tsv) uses the default
+seed and bound with a fresh copy per change, and the development Wasm
+sample command documented in the README. Each of the seven files used
+by the complete source rows was sampled. The underlying statements
+match the final sources. Sampling spans test-suite revisions. Of 264
+faults, 219 were refused immediately. The remaining 45 break down into
+32 refused after new tests and 13 equivalent changes documented in
+[mutation-survivors.tsv](mutation-survivors.tsv). Rechecks repeated
+every occurrence when the operator appeared twice on a line. No timeout
+was counted as a refusal. The historical sample above is separate.

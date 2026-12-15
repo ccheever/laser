@@ -16,7 +16,7 @@ if mode in [['mutate'],['seeds']]:
 source=assemble(root,work)
 sha=lambda data: hashlib.sha256(data).hexdigest()
 rungs={str(i):{'commands':[]} for i in range(1,4)}
-report={'scope':'joined Unix payload, storage and transport overlays, payload differential','host':platform.platform(),
+report={'scope':'joined Unix payload, storage, transport and signing overlays, payload differential','host':platform.platform(),
         'compiler':os.getenv('K_PIN') or os.environ['LASER_PIN'],
         'compiler_sha256':sha(Path(shutil.which(laser)).read_bytes()),
         'source_sha256':sha(source.encode()),'rungs':rungs,
@@ -107,7 +107,7 @@ def integration(which):
     if r.returncode or not entries:
         rungs['3']['status']='failed'
         raise RuntimeError('integration failed, see '+str(work))
-    rungs['3']['status']='partial payload, storage and transport overlays'
+    rungs['3']['status']='partial payload, storage, transport and signing overlays'
 
 def check():
     global checks,count
@@ -140,7 +140,7 @@ def check():
     from scope import scope
     report['inventory']=scope(root,tree)
     if mode==['full']:
-        for name in ('storage','transport'):
+        for name in ('storage','transport','signing'):
             path=name+'/evidence.json'
             group=(root/path).read_bytes()
             report[name]={'file':path,'sha256':sha(group),'passed':json.loads(group)['passed']}

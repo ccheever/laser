@@ -81,3 +81,33 @@ pub fn web_paint_shift(before, after: Slice[u8], token: bool, edit dst: Slice[i6
   dst[3]=as_i64(shift.column)
   dst[4]=shift.delta
   return file
+
+// Serialize into map entries for the surrounding design object. Each
+// four-word event carries a key span, scalar tag and payload. String
+// payloads address the remaining bytes. Integers carry the value itself.
+@export_abi
+pub fn web_edits_shift_fields(file: i32, shift: Slice[i64], edit text: Slice[u8], edit events: Slice[i64]) -> i32:
+  facets no_gc, fuel
+  if (file!=1 and file!=2) or shift.len!=5: return -3
+  if events.len<24: return -1
+  let keys=b"filestartendlinecolumndelta"
+  var n=web_edits_put(edit dst: text, at: 0, s: keys)
+  if file==1: n=web_edits_put(edit dst: text, at: n, s: b"app.contract")
+  else: n=web_edits_put(edit dst: text, at: n, s: b"app.forma")
+  if n<0: return -1
+  events[0]=0
+  events[1]=4
+  events[2]=0
+  events[3]=as_i64(keys.len)
+  let widths=b"\x05\x03\x04\x06\x05"
+  var start: i64=4
+  for i in 0..<5:
+    let k=4+i*4
+    let width=as_i64(widths[i])
+    events[k]=start
+    events[k+1]=width
+    events[k+2]=1
+    if i==4: events[k+2]=2
+    events[k+3]=shift[i]
+    start+=width
+  return as_i32(n)

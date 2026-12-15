@@ -17,6 +17,12 @@ pub fn test_labi_session_edges() -> bool:
 	if output.len!=3 or output.at(2)!=51: return false
 	if labi_slots_full(1073741822) or not labi_slots_full(1073741823): return false
 	if not labi_slots_full(1073741824): return false
+	var slots2: Arena[LabiSlot]=arena_new(0)
+	if labi_select(edit slots: slots2,canvas: 9,generation: 0,retire: false)!=1: return false
+	if labi_select(edit slots: slots2,canvas: 10,generation: 0,retire: false)!=5: return false
+	if labi_select(edit slots: slots2,canvas: 10,generation: 0,retire: false)!=4: return false
+	if labi_select(edit slots: slots2,canvas: 10,generation: 1,retire: false)!=6: return false
+	if labi_select(edit slots: slots2,canvas: 10,generation: 1,retire: true)!=7: return false
 	var slots: Arena[LabiSlot]=arena_new(1)
 	if labi_select(edit slots:,canvas: 1,generation: 0,retire: false)!=4294967294: return false
 	return slots.len==0
@@ -43,9 +49,14 @@ pub fn test_labi_snapshot_edges() -> bool:
 	f[2]=1
 	f[3]=name
 	f[4]=labi_span(start: 1,size: 1)
+	for i in 0..<dst.len:
+		dst[i]=255
 	var w=LabiWriter(pos: 0,index: 0,error: 0)
-	if not labi_snapshot(edit w:,edit dst: dst.as_mut_slice(),f: f.as_slice(),b: b"ab"): return false
-	if w.pos!=23 or w.index!=5 or dst[9]!=1 or dst[17]!=97 or dst[22]!=98: return false
+	if not labi_snapshot(edit w:,edit dst: dst.as_mut_slice(),f: f.as_slice(),b: b"a\xff"): return false
+	if w.pos!=23 or w.index!=5 or dst[9]!=1 or dst[12]!=0 or dst[17]!=97 or dst[22]!=255: return false
+	w=LabiWriter(pos: 0,index: 0,error: 0)
+	if labi_snapshot(edit w:,edit dst: dst.as_mut_slice(),f: f.as_slice(),b: b"\xffb"): return false
+	if w.error!=57: return false
 	w.index=0
 	w.pos=0
 	f[3]=labi_span(start: 2,size: 1)
@@ -73,6 +84,7 @@ pub fn test_labi_keys() -> bool:
 	keys[4]=5
 	keys[5]=12
 	if not labi_allowed(b: b"x",name:,keys: keys.as_slice(),names: b"ax"): return false
+	if labi_allowed(b: b"y",name:,keys: keys.as_slice(),names: b"ax"): return false
 	if labi_allowed(b: b"x",name:,keys: keys.as_slice(),names: b"a"): return false
 	if labi_ticket(keys: keys.as_slice(),resource: 4)!=11: return false
 	if labi_ticket(keys: keys.as_slice(),resource: 5)!=12: return false
@@ -201,6 +213,19 @@ pub fn test_labi_socket_loans() -> bool:
 	f[4]=0
 	f[7]=3
 	if labi_construct(edit w:,edit dst: dst.as_mut_slice(),f: f.as_slice(),b: b"",mode: 0): return false
+	if w.error!=57 or w.index!=8: return false
+	w=LabiWriter(pos: 0,index: 0,error: 0)
+	f[7]=2147483648
+	if labi_construct(edit w:,edit dst: dst.as_mut_slice(),f: f.as_slice(),b: b"",mode: 0): return false
+	if w.error!=57 or w.index!=8: return false
+	w=LabiWriter(pos: 0,index: 0,error: 0)
+	f[7]=4294967296
+	if labi_construct(edit w:,edit dst: dst.as_mut_slice(),f: f.as_slice(),b: b"",mode: 0): return false
+	if w.error!=20: return false
+	w=LabiWriter(pos: 0,index: 0,error: 0)
+	f[7]=0
+	f[8]=2
+	if labi_construct(edit w:,edit dst: dst.as_mut_slice(),f: f.as_slice().take(9),b: b"",mode: 0): return false
 	return w.error==57
 
 pub fn test_labi_version_loan() -> bool:
@@ -229,3 +254,84 @@ pub fn test_labi_exact_write() -> bool:
 	w.pos=0
 	if labi_later(edit w:,edit dst: dst.as_mut_slice(),f: short.as_slice(),b: b""): return false
 	return w.error==57
+
+// Direct checks for write/encode/dispatch edge guards not surfaced by wire suffix replay.
+pub fn test_labi_writer_and_field_edges() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 64]=fixed_new()
+	var w=LabiWriter(pos: 0,index: 0,error: 0)
+	// write.lsrk:166 — labi_sequence returns false on loop error.
+	var seq: FixedArray[u64, 1]=fixed_new()
+	seq[0]=2
+	if labi_sequence(edit w:,edit dst: dst.as_mut_slice(),f: seq.as_slice(),b: b"",kind: 0): return false
+	if w.error!=57: return false
+	// write.lsrk:227,229 — labi_later validates cursor and origin spans for long poll.
+	var lf: FixedArray[u64, 31]=fixed_new()
+	lf[0]=1
+	lf[2]=LABI_ABSENT
+	lf[17]=labi_span(start: 1,size: 1)
+	lf[18]=0
+	lf[26]=LABI_ABSENT
+	w=LabiWriter(pos: 0,index: 0,error: 0)
+	if labi_later(edit w:,edit dst: dst.as_mut_slice(),f: lf.as_slice(),b: b""): return false
+	if w.error!=57: return false
+	lf[17]=0
+	lf[18]=labi_span(start: 1,size: 1)
+	w=LabiWriter(pos: 0,index: 0,error: 0)
+	if labi_later(edit w:,edit dst: dst.as_mut_slice(),f: lf.as_slice(),b: b""): return false
+	if w.error!=57: return false
+	// encode.lsrk:139 — socket op 0 (text) checks UTF-8 while op 1 (binary) accepts raw bytes.
+	var ef: FixedArray[u64, 13]=fixed_new()
+	ef[4]=1
+	ef[5]=7
+	ef[6]=0
+	ef[7]=0
+	ef[8]=labi_span(start: 0,size: 1)
+	ef[9]=LABI_ABSENT
+	ef[10]=LABI_ABSENT
+	ef[11]=0
+	ef[12]=0
+	if (labi_encode(mode: 4,f: ef.as_slice(),b: b"\xff",edit dst: dst.as_mut_slice())>>32)!=57: return false
+	ef[6]=1
+	if (labi_encode(mode: 4,f: ef.as_slice(),b: b"\xff",edit dst: dst.as_mut_slice())>>32)!=0: return false
+	// encode.lsrk:228 — mode 12 writes raw value bytes.
+	var vf: FixedArray[u64, 1]=fixed_new()
+	vf[0]=labi_span(start: 0,size: 2)
+	let raw=labi_encode(mode: 12,f: vf.as_slice(),b: b"ab",edit dst: dst.as_mut_slice())
+	if raw!=6 or dst[0]!=2 or dst[4]!=97 or dst[5]!=98: return false
+	// dispatch.lsrk:86 — overlay answered flag is preserved in decoded fields.
+	var keys: FixedArray[u64, 1]=fixed_new()
+	var fields: FixedArray[u64, 32]=fixed_new()
+	let ov1=b"\x0c\x00\x00\x00\x05\x00\x00\x00\x00\x06\x00\x00\x00\x00\x03\x01\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x06\x00\x00\x00\x00\x00\x01"
+	let d1=labi_decode(mode: 0,b: ov1,keys: keys.as_slice(),names: b"",edit fields: fields.as_mut_slice())
+	if (d1>>32)!=0 or fields[as_u32(d1)-1]!=1: return false
+	let ov0=b"\x0c\x00\x00\x00\x05\x00\x00\x00\x00\x06\x00\x00\x00\x00\x03\x01\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x06\x00\x00\x00\x00\x00\x00"
+	let d0=labi_decode(mode: 0,b: ov0,keys: keys.as_slice(),names: b"",edit fields: fields.as_mut_slice())
+	if (d0>>32)!=0 or fields[as_u32(d0)-1]!=0: return false
+	// dispatch.lsrk:189 — call_reply overload flag 0 clears span to LABI_ABSENT, flag 1 keeps it.
+	let cr0=b"\x0c\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00x\x00\x03"
+	let r0=labi_decode(mode: 4,b: cr0,keys: keys.as_slice(),names: b"",edit fields: fields.as_mut_slice())
+	if (r0>>32)!=0 or fields[as_u32(r0)-3]!=LABI_ABSENT: return false
+	let cr1=b"\x0c\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x01\x00\x00\x00x\x00\x03"
+	let r1=labi_decode(mode: 4,b: cr1,keys: keys.as_slice(),names: b"",edit fields: fields.as_mut_slice())
+	if (r1>>32)!=0 or fields[as_u32(r1)-3]==LABI_ABSENT: return false
+	if fields[1]!=0 or fields[2]!=0: return false
+	// draw.lsrk:7 — retire draw emits kind flag 1.
+	let dr=b"\x0c\x00\x00\x00\x05\x01\x09\x00\x00\x00\x00\x00\x00\x00"
+	let rr=labi_decode(mode: 1,b: dr,keys: keys.as_slice(),names: b"",edit fields: fields.as_mut_slice())
+	if rr!=5 or fields[3]!=9 or fields[4]!=1: return false
+	// draw.lsrk:45 — draw flags bit 0 (rtl) and bit 1 (p3) decode independently.
+	let dp=b"\x0c\x00\x00\x00\x05\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x06\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02"
+	let rp=labi_decode(mode: 1,b: dp,keys: keys.as_slice(),names: b"",edit fields: fields.as_mut_slice())
+	if (rp>>32)!=0 or fields[as_u32(rp)-2]!=0 or fields[as_u32(rp)-1]!=1: return false
+	// decode.lsrk:43,48 — grants high bit absent before grants, set on post-grant error without corrupting low bit, absent on error 99.
+	let bad_ver=b"\x00\x00\x00\x00"
+	let bv=labi_decode(mode: 0,b: bad_ver,keys: keys.as_slice(),names: b"",edit fields: fields.as_mut_slice())
+	if (bv>>32)!=21 or (as_u32(bv)&2147483648)!=0: return false
+	let after_g=b"\x0c\x00\x00\x00\x03\x00\x00\x00\x00\x06\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+	let ag=labi_decode(mode: 0,b: after_g,keys: keys.as_slice(),names: b"",edit fields: fields.as_mut_slice())
+	if (ag>>32)!=as_u64(PLAN_TRUNCATED) or as_u32(ag)!=2147483656: return false
+	var small: FixedArray[u64, 8]=fixed_new()
+	let after_g_ok=b"\x0c\x00\x00\x00\x03\x00\x00\x00\x00\x06\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+	let ag99=labi_decode(mode: 0,b: after_g_ok,keys: keys.as_slice(),names: b"",edit fields: small.as_mut_slice())
+	return (ag99>>32)==99 and (as_u32(ag99)&2147483648)==0

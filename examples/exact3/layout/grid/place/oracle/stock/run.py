@@ -16,9 +16,11 @@ def main():
     shutil.copytree(root, stage)
     shutil.copyfile(root.parent / "shared.lsrk", work / "shared.lsrk")
     args = sys.argv[1:]
-    if args in (["bench"], ["stress"]):
-        (work / "oracle").mkdir()
-        shutil.copyfile(root.parent / "oracle/bench.py", work / "oracle/bench.py")
+    # The parent supplies the timing module and the arena Wasm runner.
+    # Stage the latter for the default suite as well as the JS driver it invokes.
+    (work / "oracle").mkdir()
+    for name in ("bench.py", "arena_replay.py", "table.js"):
+        shutil.copyfile(root.parent / "oracle" / name, work / "oracle" / name)
     abi = work / "bindings"
     abi.mkdir()
     external = os.environ.get("GRID_STAGE")
@@ -47,6 +49,12 @@ def main():
     data["fixtures"] = json.loads(Path("oracle/stock/evidence.json").read_text())
     invoke("stock/calls.py", str(abi))
     data["adapter"] = json.loads(Path("oracle/stock/calls.json").read_text())
+    invoke("stock/retire.py")
+    data["retirement"] = json.loads(Path("oracle/stock/retirement.json").read_text())
+    invoke("stock/mutations.py")
+    rows = Path("oracle/stock/mutations.tsv").read_text().splitlines()
+    assert len(rows) == 5 and all(row.endswith("\trefused") for row in rows)
+    data["retirement"]["rejected"] = rows
     assert data["fixtures"]["compiler"] == os.environ["K_PIN"]
     if not args:
         assert data["compiler"] == data["fixtures"]["compiler"]

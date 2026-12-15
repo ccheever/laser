@@ -23,9 +23,9 @@ scenes=sum(load(f'scenes{i}')['passed'] for i in range(2))
 all_arms=wire['passed']+ordinary['passed']+len(large['whole'])+scenes
 total=sum(1 for _ in split())
 expected={i for i,(k,pkt) in enumerate(split()) if k in (3,7) and len(pkt)>10000}
-assert len(expected)==16 and expected=={r['vector'] for r in large['reduced']}
-assert all(r['reduced_bytes']<r['original_bytes'] for r in large['reduced'])
-assert large['passed']==len(expected) and all_arms+len(expected)==total
+assert len(expected)==16 and expected=={r['vector'] for r in large['whole']}
+assert not large['reduced']
+assert large['passed']==len(expected) and all_arms==total
 assert scenes==19914
 files=Path('oracle/committed')
 for file in files.rglob('*.xz'):
@@ -68,6 +68,6 @@ result=dict(compiler=read('run-pin').strip(),compiler_sha256=read('tools.sha256'
         extra_native_callback_traces=len(read('native-stock.txt').splitlines()),
         exclusions='Private Rust tests, injected faults, Rust table projections and host operations remain. See coverage.csv.'))
 (s/'evidence.json').write_text(json.dumps(result,indent=2)+'\n')
-print(f"{all_arms}/{total} three-arm vectors, {len(mutations)} mutations refused")
-print(f"{large['passed']} reduced Pilot jobs, 16 full-size cases verified via native, forced ASan/UBSan and Wasm")
+print(f"{all_arms}/{total} whole three-arm vectors, {len(mutations)} mutations refused")
+print(f"{len(large['whole'])} full-size large Pilot jobs passed")
 print(s/'evidence.json')

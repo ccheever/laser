@@ -133,6 +133,18 @@ pub fn test_st_near_boundary() -> bool:
 	var state: FixedArray[u64,6]=fixed_new()
 	if st_near_init(bytes: 0, flags: 0, edit state: state.as_mut_slice().take_mut(5)): return false
 	if not st_near_init(bytes: 0, flags: 0, edit state: state.as_mut_slice()): return false
+	if st_has_seed(state: state.as_slice(), id: 0): return false
+	state[5]=512
+	if not st_has_seed(state: state.as_slice(), id: 1): return false
+	if st_has_seed(state: state.as_slice(), id: 2): return false
+	var winner: FixedArray[u8,2]=fixed_new()
+	if st_search(edit state: state.as_mut_slice(), word: b"a", candidate: b"ab", done: false, edit winner: winner.as_mut_slice().take_mut(1))!= -4: return false
+	if state[2]!=65536 or state[3]!=0 or state[4]!=0xffffffff: return false
+	if st_search(edit state: state.as_mut_slice(), word: b"a", candidate: b"ab", done: false, edit winner: winner.as_mut_slice())!= -3: return false
+	if st_search(edit state: state.as_mut_slice(), word: b"a", candidate: b"", done: true, edit winner: winner.as_mut_slice().take_mut(1))!= -2: return false
+	if st_search(edit state: state.as_mut_slice(), word: b"a", candidate: b"", done: true, edit winner: winner.as_mut_slice())!=2: return false
+	if not winner.as_slice().eq_at(0,b"ab"): return false
+	if not st_near_init(bytes: 0, flags: 0, edit state: state.as_mut_slice()): return false
 	if st_candidate(edit state: state.as_mut_slice(), word: b"\xff", c: b"a", best: b"")!=3: return false
 	if st_candidate(edit state: state.as_mut_slice(), word: b"a", c: b"\xff", best: b"")!=3: return false
 	if st_attempt(edit state: state.as_mut_slice(), word: b"a", c: b"a", best: b"", budget: 4)!=3: return false
@@ -153,7 +165,16 @@ pub fn test_st_invalid_digits() -> bool:
 pub fn test_st_bad_diagnostic() -> bool:
 	facets no_gc, fuel
 	var dst: FixedArray[u8,1024]=fixed_new()
-	return st_diagnostic(file: b"\xff", id: b"a", message: b"b", path: b"", expected: b"", nearest: b"", fix: b"c", line: 0, col: 0, suggested: false, edit dst: dst.as_mut_slice()) == -2
+	let bad=b"\xff"
+	let ok=b"a"
+	if st_diagnostic(file: bad, id: ok, message: ok, path: ok, expected: ok, nearest: ok, fix: ok, line: 0, col: 0, suggested: false, edit dst: dst.as_mut_slice()) != -2: return false
+	if st_diagnostic(file: ok, id: bad, message: ok, path: ok, expected: ok, nearest: ok, fix: ok, line: 0, col: 0, suggested: false, edit dst: dst.as_mut_slice()) != -2: return false
+	if st_diagnostic(file: ok, id: ok, message: bad, path: ok, expected: ok, nearest: ok, fix: ok, line: 0, col: 0, suggested: false, edit dst: dst.as_mut_slice()) != -2: return false
+	if st_diagnostic(file: ok, id: ok, message: ok, path: bad, expected: ok, nearest: ok, fix: ok, line: 0, col: 0, suggested: false, edit dst: dst.as_mut_slice()) != -2: return false
+	if st_diagnostic(file: ok, id: ok, message: ok, path: ok, expected: bad, nearest: ok, fix: ok, line: 0, col: 0, suggested: false, edit dst: dst.as_mut_slice()) != -2: return false
+	if st_diagnostic(file: ok, id: ok, message: ok, path: ok, expected: ok, nearest: bad, fix: ok, line: 0, col: 0, suggested: false, edit dst: dst.as_mut_slice()) != -2: return false
+	if st_diagnostic(file: ok, id: ok, message: ok, path: ok, expected: ok, nearest: ok, fix: bad, line: 0, col: 0, suggested: false, edit dst: dst.as_mut_slice()) != -2: return false
+	return true
 
 fn st_shapes(data: Slice[u8]) -> u32:
 	facets no_gc, fuel
@@ -182,6 +203,16 @@ fn st_shapes(data: Slice[u8]) -> u32:
 			let empty=arity.as_slice().take(0)
 			let r=st_structure(nodes: nodes.as_slice().take(count*6), members: members.as_slice().take(n), arity: arity.as_slice().take(count), columns: empty, tools: empty, lists: 0)
 			if as_u8(r)!=want: return at
+			if r>=0:
+				let scan=data[at]!=0
+				at+=1
+				var memo: FixedArray[u64,32]=fixed_new()
+				var work: FixedArray[u64,1]=fixed_new()
+				for j in 0..<count:
+					let index=count-1-j
+					if st_shape_size(nodes: nodes.as_slice().take(count*6), members: members.as_slice().take(n), root: index, scanned: scan, edit memo: memo.as_mut_slice().take_mut(count), edit work: work.as_mut_slice())!=0: return at
+					if data.read_u64_le(at)!=memo[index] or data.read_u64_le(at+8)!=work[0]: return at
+					at+=16
 			continue
 		if tag==1:
 			arity[0]=data.read_u32_le(at)
@@ -249,3 +280,65 @@ pub fn test_st_session() -> bool:
 		if st_session(edit job: job.as_mut_slice(), completion: 2)!=6: return false
 	job[0]=1
 	return st_session(edit job: job.as_mut_slice(), completion: 1)==5
+
+fn st_file_trace(publish, direct, staging: bool, fault_at: u32, trace: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var job: FixedArray[u32,4]=fixed_new()
+	var status: u32=0
+	for i in 0..<trace.len:
+		let op=st_files(edit job: job.as_mut_slice(), publish:, direct:, staging:, status:)
+		if op!=as_u32(trace[i]): return false
+		status=as_u32(i==fault_at)
+	return true
+
+pub fn test_st_file_jobs() -> bool:
+	facets no_gc, fuel
+	if not st_file_trace(publish: false, direct: false, staging: true, fault_at: 99, trace: b"\x01\x02\x03\x04\x05\x01\x02\x03\x04\x05\x0e"): return false
+	if not st_file_trace(publish: false, direct: false, staging: true, fault_at: 0, trace: b"\x01\x08\x09"): return false
+	if not st_file_trace(publish: false, direct: false, staging: false, fault_at: 1, trace: b"\x01\x02\x03\x06\x09"): return false
+	if not st_file_trace(publish: false, direct: false, staging: true, fault_at: 6, trace: b"\x01\x02\x03\x04\x05\x01\x02\x03\x06\x07\x08\x09"): return false
+	if not st_file_trace(publish: false, direct: false, staging: true, fault_at: 4, trace: b"\x01\x02\x03\x04\x05\x06\x08\x09"): return false
+	if not st_file_trace(publish: true, direct: false, staging: true, fault_at: 99, trace: b"\x0b\x0c\x0b\x0c\x0d\x0e"): return false
+	if not st_file_trace(publish: true, direct: false, staging: true, fault_at: 2, trace: b"\x0b\x0c\x0b\x12"): return false
+	if not st_file_trace(publish: true, direct: false, staging: true, fault_at: 4, trace: b"\x0b\x0c\x0b\x0c\x0d\x12"): return false
+	if not st_file_trace(publish: true, direct: true, staging: false, fault_at: 99, trace: b"\x0f\x10\x11\x0f\x10\x11\x0e"): return false
+	if not st_file_trace(publish: true, direct: true, staging: false, fault_at: 2, trace: b"\x0f\x10\x11\x12"): return false
+	var job: FixedArray[u32,4]=fixed_new()
+	if st_files(edit job: job.as_mut_slice(), publish: false, direct: false, staging: false, status: 0)!=1: return false
+	for i in 0..<1023:
+		if st_files(edit job: job.as_mut_slice(), publish: false, direct: false, staging: false, status: 2)!=1: return false
+	if job[2]!=1023 or st_files(edit job: job.as_mut_slice(), publish: false, direct: false, staging: false, status: 2)!=9: return false
+	if st_lease(last: 0, flags: 1, status: 0)!=11: return false
+	if st_lease(last: 2, flags: 0, status: 2)!=9: return false
+	if st_lease(last: 2, flags: 8, status: 0)!=7: return false
+	if st_lease(last: 5, flags: 0, status: 3)!=6: return false
+	for i in 1..<7:
+		if st_lease(last: i, flags: 0, status: 1)!=10: return false
+		if i<6 and st_lease(last: i, flags: 6, status: 0)!=i+1: return false
+	return st_lease(last: 6, flags: 0, status: 0)==8
+
+pub fn test_st_bake_credit() -> u32:
+	facets no_gc, fuel
+	var total: FixedArray[u64,1]=fixed_new()
+	if st_bake_charge(amount: 9, ceiling: 9, unchecked: false, edit total: total.as_mut_slice())!=0 or total[0]!=9: return 1
+	if st_bake_charge(amount: 1, ceiling: 9, unchecked: false, edit total: total.as_mut_slice())!=2 or total[0]!=9: return 2
+	if st_bake_charge(amount: 0xfffffffffffffff6, ceiling: 9, unchecked: true, edit total: total.as_mut_slice())!=0 or total[0]!=0xffffffffffffffff: return 3
+	if st_bake_charge(amount: 1, ceiling: 9, unchecked: true, edit total: total.as_mut_slice())!=1 or total[0]!=0xffffffffffffffff: return 4
+	return 0
+
+pub fn test_st_responses() -> u32:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,128]=fixed_new()
+	if st_verb(b"check")!=0 or st_verb(b"inspect")!=1 or st_verb(b"bake")!=2 or st_verb(b"describe")!=3: return 1
+	if st_verb(b"command")!=4 or st_verb(b"edit")!=5 or st_verb(b"rewrite")!=6 or st_verb(b"splice")!=7: return 2
+	if st_verb(b"checked")!=8 or st_verb(b"")!=8 or st_verb(b"EDIT")!=8: return 3
+	let check=b"{\"ok\":true,\"description\":\"0x00000000000000af\",\"diagnostics\":[]}"
+	let n=st_response(kind: 0, ok: true, digest: 175, a: b"", b: b"", diagnostics: b"[]", edit dst: dst.as_mut_slice().take_mut(check.len))
+	if n!=as_i64(check.len) or not dst.as_slice().eq_at(0,check): return 4
+	let refusal=b"{\"ok\":false,\"refused\":\"a\",\"message\":\"\\\"\",\"diagnostics\":[1]}"
+	let m=st_response(kind: 9, ok: false, digest: 0, a: b"a", b: b"\"", diagnostics: b"[1]", edit dst: dst.as_mut_slice())
+	if m!=as_i64(refusal.len) or not dst.as_slice().eq_at(0,refusal): return 5
+	if st_response(kind: 9, ok: false, digest: 0, a: b"a", b: b"\"", diagnostics: b"[1]", edit dst: dst.as_mut_slice().take_mut(refusal.len-1))!=-1: return 6
+	if st_response(kind: 2, ok: false, digest: 0, a: b"", b: b"", diagnostics: b"", edit dst: dst.as_mut_slice())!=-3: return 7
+	if st_response(kind: 8, ok: true, digest: 0, a: b"", b: b"", diagnostics: b"", edit dst: dst.as_mut_slice())!=-2: return 8
+	return 0
