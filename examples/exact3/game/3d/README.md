@@ -1,20 +1,9 @@
 # exact-game-3d in Laser K
 
-This is an experimental, split port. The table below maps the Rust interface to K. [PLAN.md](PLAN.md) defines publication and release, and
-[GROUPS.tsv](GROUPS.tsv) assigns the whole crate. Root [coverage.csv](coverage.csv)
-lists six values files. The lead also owns [sun](sun/README.md), with its
-own [seven rows](sun/coverage.csv), and the [clusters group](clusters/README.md)
-with [22 rows](clusters/coverage.csv). The lead also owns [effects](effects/README.md)
-with [six rows](effects/coverage.csv), and [geometry](geometry/README.md)
-with [seven rows](geometry/coverage.csv). [Visibility](visibility/README.md)
-adds [nine rows](visibility/coverage.csv) and [models](models/README.md) adds
-[sixteen rows](models/coverage.csv). The [animation group](animation/README.md) owns another
-[sixteen rows](animation/coverage.csv). [Sockets](sockets/README.md) covers
-[twelve paths](sockets/coverage.csv). [Maps](maps/README.md) covers
-[twelve more](maps/coverage.csv). [Sky](sky/README.md) owns [seven files](sky/coverage.csv).
-[Atlas](atlas/README.md) covers [two paths](atlas/coverage.csv).
-[Producer](producer/README.md) has [20 paths](producer/coverage.csv). Every path has one writer.
-The original Rust crate is the reference and remains shipping code.
+This experimental port covers the 3D renderer, models, animation and
+lighting. The original Rust crate remains the shipping reference.
+[PLAN.md](PLAN.md) defines ownership and release. [GROUPS.tsv](GROUPS.tsv)
+fixes the build order and assigns each Rust path to one group.
 
 ## Results and limits
 
@@ -31,7 +20,30 @@ registration files are blocked by the installed Bun version. See
 [the diagnostics](BLOCKERS.md) and [the unfiltered development run](oracle/development.json).
 No compiler or shipping Rust changes are required to inspect the port.
 
-## Current scope
+## Where to find each implementation
+
+The values group uses the root ledger and check. Every other group
+has its own directory, interface notes, ledger and check. Counts use
+physical lines. The shared [schema](types.lsrk) adds 705 K lines once.
+
+| Group | Rust files | Rust lines | K files | K lines | Evidence |
+|---|---:|---:|---:|---:|---|
+| [Values](values/) | 6 | 820 | 5 | 586 | [Ledger](coverage.csv) · [Receipt](evidence.json) |
+| [Geometry](geometry/README.md) | 7 | 2,680 | 8 | 1,423 | [Ledger](geometry/coverage.csv) · [Receipt](geometry/evidence.json) |
+| [Clusters](clusters/README.md) | 22 | 3,386 | 9 | 1,148 | [Ledger](clusters/coverage.csv) · [Receipt](clusters/evidence.json) |
+| [Sky](sky/README.md) | 7 | 1,937 | 4 | 525 | [Ledger](sky/coverage.csv) · [Receipt](sky/evidence.json) |
+| [Effects](effects/README.md) | 6 | 3,017 | 9 | 922 | [Ledger](effects/coverage.csv) · [Receipt](effects/evidence.json) |
+| [Sun](sun/README.md) | 7 | 2,143 | 5 | 348 | [Ledger](sun/coverage.csv) · [Receipt](sun/evidence.json) |
+| [Visibility](visibility/README.md) | 9 | 1,631 | 2 | 101 | [Ledger](visibility/coverage.csv) · [Receipt](visibility/evidence.json) |
+| [Atlas](atlas/README.md) | 2 | 1,826 | 3 | 389 | [Ledger](atlas/coverage.csv) · [Receipt](atlas/evidence.json) |
+| [Models](models/README.md) | 16 | 4,822 | 8 | 884 | [Ledger](models/coverage.csv) · [Receipt](models/evidence.json) |
+| [Maps](maps/README.md) | 12 | 3,041 | 5 | 385 | [Ledger](maps/coverage.csv) · [Receipt](maps/evidence.json) |
+| [Animation](animation/README.md) | 16 | 3,976 | 10 | 846 | [Ledger](animation/coverage.csv) · [Receipt](animation/evidence.json) |
+| [Sockets](sockets/README.md) | 12 | 2,974 | 4 | 398 | [Ledger](sockets/coverage.csv) · [Receipt](sockets/evidence.json) |
+| [Producer](producer/README.md) | 20 | 5,120 | 5 | 943 | [Ledger](producer/coverage.csv) · [Receipt](producer/evidence.json) |
+| **Total before shared schema** | **142** | **37,373** | **77** | **8,898** | |
+
+## What K owns
 
 Values and sun cover six Rust sources (1,355 lines) and seven unchanged
 Rust tests (1,608 lines). Local lights add the point and spot illuminance
@@ -94,13 +106,12 @@ including short buffers, baked selection and untouched tails.
 
 ## Public interface
 
-Each Rust type T maps to G3T in [types.lsrk](types.lsrk). The table gives
-the K function prefix followed by the Rust method suffixes, unchanged,
-including methods on specialized Solids and ModelAssets. Free functions
-take g3_ and constants take G3_. Reexports use the exported name. Fields
-follow Rust declaration order, with array components flattened, optional
-fields selected by mask or presence, nested rows addressed by typed index
-and sums represented by tag and payload. Copy and Clone of values copy
+The records in [types.lsrk](types.lsrk) use the G3 prefix. A trailing
+asterisk in the table groups functions by name. Some Rust builders
+share one K operation with a field selector. The group notes give
+the argument and storage conventions. Array components are flattened,
+optional fields use a mask or presence flag, nested rows use typed
+indices and sums use tags with payloads. Copy and Clone of values copy
 words. Session clones retain the owner's generation until final release.
 Default uses new where Rust does and otherwise the declared default variant
 or field values. Debug and equality inspect logical fields. No Rust layout,
@@ -118,33 +129,48 @@ padding, pointers or TypeId values cross the boundary.
 | Shadows (new, default, cascades, size, distance, quality, filter_radius) | g3_shadows_*, g3_shadow_quality_default | Producer configuration |
 | list | g3_list | Core registration of Solid, Sun, Fill, Environment, ModelLook |
 | Vertex (new, colour), Shape (cuboid, plane, sphere, cylinder, capsule, cone, ring, torus) | g3_vertex_*, g3_shape_* | Geometry builder owns vertex and index storage until transfer |
-| Shape (beveled_cuboid, wedge, gable_roof, arch, extrude_polygon, lathe, heightfield, try_heightfield_bounds, grass_tuft, boulder, canopy, ribbon), MAX_HEIGHTFIELD_VERTICES | g3_shape_*, G3_MAX_HEIGHTFIELD_VERTICES | Geometry builder owns checked procedural meshes |
-| Lighting (day, golden_hour, overcast, twilight, night, shadows, present, present_with_atmosphere) | g3_lighting_* | Preset value, publishes global looks in order |
-| Atmosphere, effects_list, SurfacePattern, SurfaceEffect, GrowTrack (new, end_tick) | G3Atmosphere, g3_effects_list, G3SurfacePattern, G3SurfaceEffect, g3_grow_track_* | Effects own atmosphere slot, animation flags and deadlines |
+| Shape (beveled_cuboid, wedge, gable_roof, arch, extrude_polygon, lathe, heightfield, try_heightfield_bounds, grass_tuft, boulder, canopy, ribbon), MAX_HEIGHTFIELD_VERTICES | g3_shape_*, g3_shape_height_limit | Geometry builder owns checked procedural meshes |
+| Lighting (day, golden_hour, overcast, twilight, night, shadows, present, present_with_atmosphere) | g3_lighting_preset, g3_lighting_shadows, g3_lighting_present | Preset value, publishes global looks in order |
+| Atmosphere, effects_list, SurfacePattern, SurfaceEffect, GrowTrack (new, end_tick) | G3Atmosphere, g3_effects_list, G3SurfacePattern, G3SurfaceEffect, g3_grow_new, g3_grow_end | Effects own atmosphere slot, animation flags and deadlines |
 | CloudShadow (packed), SceneLighting, cloud_shadow_list, CLOUD_SHADOW_WGSL | g3_cloud_shadow_packed, G3SceneLighting, g3_cloud_list, G3_CLOUD_SHADOW_WGSL | Cloud hook owns world row and shader |
 | BouncePatch, DiffuseBounce, bounce_list | G3BouncePatch, G3DiffuseBounce, g3_bounce_list | Bounce hook owns four patches and one payload |
 | EnvironmentMap (from_bytes) | g3_environment_map_from_bytes | IBL owns admitted pixels and coefficients |
 | Glow (new), glow_list, glow_words, glow_drawn | g3_glow_new, g3_glow_list, g3_glow_words, g3_glow_drawn | Glow owner retains per-scope tracks and encodes their endpoints |
-| Emitter3D (burst, stream, life, spawn, velocity, accel, drag, turbulence, colour, size, stretch, shape, blend, world_space, tick_hz), SpawnShape, ParticleShape, ParticleBlend | g3_emitter_3d_*, G3SpawnShape, G3ParticleShape, G3ParticleBlend | Scope owns emitter values |
-| Particles3D (new, Producer register, until, forget_view, sync, draw, report), particles_list | g3_particles_3d_*, g3_particles_list | Particle owner retains live emitters, counts, geometry and pipelines |
+| Emitter3D (burst, stream, life, spawn, velocity, accel, drag, turbulence, colour, size, stretch, shape, blend, world_space, tick_hz), SpawnShape, ParticleShape, ParticleBlend | g3_emitter_burst, g3_emitter_stream, g3_emitter_edit, G3SpawnShape, G3ParticleShape, G3ParticleBlend | Scope owns emitter values |
+| Particles3D (new, Producer register, until, forget_view, sync, draw, report), particles_list | g3_particles_3d_* (forget_view uses g3_particles_3d_forget), g3_particles_list | Particle owner retains live emitters, counts, geometry and pipelines |
 | Lamp, Spot (both new and illuminance), lamp_list | g3_lamp_*, g3_spot_*, g3_lamp_list | Scope owns input, lamps own posed rows and view grids |
-| clusters_wasm::lit3d_frames, cluster_cpu | g3_room_stream, g3_room_frame, g3_room_begin, g3_room_complete | K orders the requests, writes the frame stream and owns the CPU loop. The room lends typed frames |
 | ClusterWork, ClusterFault | G3ClusterWork, G3ClusterFault | Grid counters and development seed |
 | LampShadow, LocalShadows (new, default, atlas_size, tile_size, max_tiles, bias, normal_bias), local_shadow_list, MAX_SPOT_OUTER | G3LampShadow, g3_atlas_config, g3_atlas_set, g3_local_shadows_fit, g3_local_shadow_list, G3_MAX_SPOT_OUTER | Atlas owner allocates view tiles and dirty bytes |
 | LocalShadowWork, LocalShadowFault | G3LocalShadowWork, G3LocalShadowFault | Atlas accounting and seed |
 | shadow_receiver_wgsl, SHADOW_PASSES | g3_shadow_receiver_wgsl, g3_sun_pass | Cascade owner produces shader and pass names |
 | shadow_quality module and reexports (cascade_room, check_cascade_room_invariant, ShadowQualityFault) | g3_cascade_room, g3_cascade_slack, G3ShadowQualityFault | Cascade fit and development seed |
 | DEFAULT_HIGH_FILTER_RADIUS, HIGH_CASCADE_BLEND_FRAC, MAX_FILTER_RADIUS, MIN_FILTER_RADIUS, SHADOW_HIGH_CORE_WGSL | g3_sun_constant (indices 0, 3, 2, 1), g3_sun_core | Directional filtering constants and shader |
-| ModelLook (of, material, base, emissive, metallic, roughness, stand_in, grow, sway, surface_fx, opacity, clearcoat, rim, distance_range, translucency, all_materials, cast_shadows) | g3_model_look_* | Scope owns instance factors, fallback and compact effects |
-| ModelAssets (new, with_capabilities, work, ready, group, socket), Animated | g3_model_assets_*, G3Animated | Asset session owns catalogue, geometry, pools and residency |
-| ModelArrival (bound, inject, wanted, written, record, step), ArrivalFault | g3_model_arrival_*, G3ArrivalFault | Arrival retains assets and pending bytes until completion or cancellation |
-| Animate (From<&FrameClips>), animation_list, AnimationState (assets, node, work, socket_retained, clear_work), AnimationWork | G3Animate, g3_animation_list, g3_animation_state_*, G3AnimationWork | Palette owner retains clips, instance slots, sampled matrices and counters |
+| ModelLook (of, material, base, emissive, metallic, roughness, stand_in, grow, sway, surface_fx, opacity, clearcoat, rim, distance_range, translucency, all_materials, cast_shadows) | g3_model_look_of, g3_model_look_material, g3_model_look_stand_in, g3_model_look_factor, g3_model_look_grow, g3_model_look_effect | Scope owns instance factors, fallback and compact effects |
+| ModelAssets (new, with_capabilities, work, ready, group, socket), Animated | g3_model_assets_new (both constructors), g3_model_assets_work, g3_model_assets_ready, g3_model_assets_group, g3_model_assets_socket, G3Animated | Asset session owns catalogue, geometry, pools and residency |
+| ModelArrival (bound, inject, wanted, written, record, step), ArrivalFault | g3_model_arrival_state, g3_model_arrival_wanted, g3_model_arrival_record, g3_model_arrival_step, G3ArrivalFault | Arrival retains assets and pending bytes until completion or cancellation |
+| Animate (From<&FrameClips>), animation_list, AnimationState (assets, node, work, socket_retained, clear_work), AnimationWork | G3Animate, g3_animation_list, G3AnimationState, g3_animation_node, g3_animation_work, G3AnimationWork | Palette owner retains clips, instance slots, sampled matrices and counters |
 | AtJoint (new, offset, in_view), socket_list | g3_at_joint_*, g3_socket_list | Socket owner retains host edges, names, revisions and view rows |
-| Solids (new, default, shape, material, inject, fitted, kept, visits), SolidsFault, MODEL_PARTS, RESERVED_PARTS | g3_solids_*, G3SolidsFault, G3_MODEL_PARTS, g3_solids_part | Producer owns registrations, payloads, counters and part allocation |
-| Solids (shadows, inject_shadow_quality, panes, glows, effects, no_sky, diffuse_bounce, cloud_shadow, translucency, dither_discard, ibl, mip_lod_bias, anisotropy, cull, cull_cell) | g3_solids_* | Unregistered producer installs feature state |
-| Solids (models, animated_models, socket_models, lamps, socket_lamps, cluster_work, clear_cluster_work, cluster_seed, local_shadows, local_shadow_work, local_shadow_seed) | g3_solids_* | Producer owns feature handles and lends access to their counters |
-| lit3d_wasm::lit3d_frames | g3_solids_page, g3_map_frame | K writes each encoded frame and its enclosing length prefix before the caller publishes the page |
-| Solids Producer (register, until, fit, frame, forget_view, sync, draw, report, layer) | g3_solids_register, g3_solids_until, g3_solids_frame, g3_solids_sync, g3_solids_draw, g3_solids_report, g3_solids_layer | Producer publishes render-core edits and batches and retires view loans |
+| Solids (new, default, shape, material, inject, fitted, kept, visits), SolidsFault, MODEL_PARTS, RESERVED_PARTS | g3_solids_new, g3_solids_shape, g3_solids_material, g3_solids_inject, g3_solids_work, G3SolidsFault, G3_MODEL_PARTS, g3_solids_part | Producer owns registrations, payloads, counters and part allocation |
+| Solids (shadows, inject_shadow_quality, panes, glows, effects, no_sky, diffuse_bounce, cloud_shadow, translucency, dither_discard, ibl, mip_lod_bias, anisotropy, cull, cull_cell) | g3_solids_config, g3_solids_shadows, g3_solids_anisotropy, g3_cull, g3_cull_cell, g3_sun_fault | Unregistered producer installs feature state |
+| Solids (models, animated_models, socket_models, lamps, socket_lamps, cluster_work, clear_cluster_work, cluster_seed, local_shadows, local_shadow_work, local_shadow_seed) | g3_solids_models, g3_animation_setup, g3_solids_config, g3_lamp_work, g3_lamp_seed, g3_atlas_config, g3_atlas_work, g3_atlas_seed | Producer owns feature handles and lends access to their counters |
+| Solids Producer (register, until, fit, frame, forget_view, sync, draw, report, layer) | g3_solids_register, g3_solids_until, g3_solids_fit, g3_solids_frame, g3_solids_forget_view, g3_solids_sync, g3_solids_draw, g3_solids_report, g3_solids_layer | Producer publishes render-core edits and batches and retires view loans |
+
+### Example entry points
+
+The native integration uses the original scene clients and device
+frames. Wasm checks run the exported K logic under Node. The host
+retains the returned bytes for the caller. No browser run is claimed.
+
+| Rust example and export | K counterpart | Result |
+|---|---|---|
+| animated_wasm · lit3d_frames, animation_cpu, palette_stage | g3_model_frames, g3_animation_cpu, g3_palette_stage_size, g3_palette_work | Two frames, CPU requests and palette writes |
+| clusters_wasm · lit3d_frames, cluster_cpu | g3_room_stream, g3_room_frame, g3_room_begin, g3_room_complete | Frame stream and CPU loop over borrowed room frames |
+| lit3d_wasm · lit3d_frames | g3_solids_page, g3_map_frame | Encoded frames and enclosing length prefix |
+| material_maps_wasm · material_maps_frame | g3_map_scene, g3_map_record, g3_map_frame | Selected catalogue entries and framed output |
+| model_setup_wasm · model_setup_verdicts | g3_model_setup_verdicts | Digest of model admission decisions |
+| models_wasm · lit3d_frames | g3_model_frames | Two recoded model frames |
+| sampling_wasm · sampling_frame | g3_map_scene, g3_map_frame | Seed-selected scene and device frame |
+| socket_lamps_wasm · lit3d_frames | g3_socket_frames | Three recoded lamp frames |
 
 ## Running
 
@@ -210,21 +236,11 @@ Use `G3_BATCHED_FAULTS=0 ./check.sh` for a separate compiler invocation per muta
 
 ## Scaffolding
 
-The shared schema has 705 lines. The values implementation has 586
-and the sun implementation has 348. Local lights currently add 1,148.
-Effects currently add 922.
-Geometry currently adds 1,423.
-Visibility currently adds 101.
-Models currently adds 884.
-Animation currently adds 846.
-Sockets currently adds 398.
-Maps currently adds 385.
-Sky currently adds 525.
-Atlas currently adds 389.
-Producer currently adds 943.
-The root, sun, cluster, effects, geometry, visibility, models, animation, sockets, maps, sky, atlas and producer oracles outside the adapters contain 8,284
-Rust, 3,320 Python, 5,900 K and 126 JavaScript lines. The adapters contain
-7,062 Rust and 1,573 Python lines including templates and observers.
-The thirteen shell drivers have 101 lines. Scaffolding,
-generated bindings, data and unchanged provider copies are excluded
-from ported totals.
+The following line counts exclude generated bindings, vector data
+and unchanged provider copies. None contributes to the ported totals.
+
+| Component | Rust | Python | K | JavaScript | Shell |
+|---|---:|---:|---:|---:|---:|
+| Oracles and replay clients | 8,284 | 3,320 | 5,900 | 126 | 0 |
+| Adapters, templates and observers | 7,062 | 1,573 | 0 | 0 | 0 |
+| Thirteen check scripts | 0 | 0 | 0 | 0 | 101 |
