@@ -46,7 +46,9 @@ pub fn tui_metric_index(names: Slice[u8], ends: Slice[u32], key: Slice[u8]) -> u
 	if base_validate(key)!=as_u64(key.len): return 0xffffffffffffffff
 	var lo: u32=0
 	var hi=ends.len
-	while lo<hi:
+	// Each comparison removes at least half the remaining u32 search space.
+	for turn in 0..<32:
+		if lo>=hi: return as_u64(lo)
 		let mid=lo+(hi-lo)/2
 		var start: u32=0
 		if mid>0: start=ends[mid-1]

@@ -25,7 +25,8 @@ fn main() {
     code=code.replace('#[cfg(feature = "dev-reload")]\nuse std::collections::VecDeque;', "use crate::tui_abi::ffi;")
     code=replace_between(code,'#[cfg(feature = "dev-reload")]\npub struct GenerationRing',
                          '/// Portable non-blocking',Path("oracle/adapter/ring.rs").read_text())
-    reload.write_text(metrics(labels(code)))
+    from adapter.hot import hot
+    reload.write_text(hot(metrics(labels(code))))
     shutil.copyfile("oracle/adapter/wake.rs",src/"wake.rs")
 
 def count(output):

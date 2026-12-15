@@ -51,6 +51,7 @@ fn main() {
     rings();
     text();
     metrics();
+    hot();
 }
 use exact_tui_stub::reload::{OverlayMode, ReloadDiagnostic, ReloadPhase, current_stub_profile};
 
@@ -213,4 +214,160 @@ fn metrics() {
         }
     }
     println!("\treturn true");
+}
+use exact_tui_stub::reload::{self, WorkerReloadEvent};
+use ibex_compile::{CompileOptions, compile_source};
+use ibex_vm::{Vm, VmConfig};
+use std::sync::{Mutex, mpsc};
+
+fn script(vm: &mut Vm, body: &str) {
+    let source = format!("const hot = globalThis.tui.hot; {body}");
+    let ibc = compile_source(
+        &source,
+        &CompileOptions {
+            filename: "trace.ts".into(),
+            return_module_namespace: true,
+            ..CompileOptions::default()
+        },
+    )
+    .unwrap();
+    if let Err(e) = vm.run_module(ibc) {
+        panic!(
+            "{body}: {e:?} {}",
+            vm.inspect_pending_exception().format_with_stack()
+        );
+    }
+}
+
+fn hot() {
+    for enabled in [false, true] {
+        let mut vm = Vm::new(VmConfig {
+            lockdown: false,
+            ..VmConfig::default()
+        })
+        .unwrap();
+        let (tx, rx) = mpsc::channel();
+        let logs = Mutex::new(Vec::new());
+        reload::install_hot_reload_api(&mut vm, enabled, tx, Arc::new(|| {}), Arc::default())
+            .unwrap();
+        script(
+            &mut vm,
+            "globalThis.seen=0; globalThis.setTimeout=()=>5; globalThis.setInterval=()=>6;
+              globalThis.clearTimeout=(n)=>{globalThis.seen=globalThis.seen*10+n};
+              globalThis.clearInterval=(n)=>{globalThis.seen=globalThis.seen*10+n};",
+        );
+        reload::install_staging_timer_guard(&mut vm);
+        println!("pub fn test_tui_hot_{enabled}() -> bool:");
+        println!("\tvar session: FixedArray[u64, 5]=fixed_new()");
+        println!("\tvar items: FixedArray[u64, 48]=fixed_new()");
+        println!("\tvar n: u32=0");
+        println!("\tvar seen: u64=0");
+        // Install, stage, commit, visible-only update, register, drain, cancel.
+        let steps = [
+            (0, u64::from(enabled)),
+            (5, 1),
+            (6, 2),
+            (1, 1),
+            (5, 3),
+            (5, 4),
+            (6, 5),
+            (6, 6),
+            (7, 0),
+            (8, 0),
+            (9, 0),
+            (10, 0),
+            (2, 1),
+            (11, 1),
+            (11, 1),
+            (12, 0),
+            (3, 7),
+            (1, 9),
+            (5, 7),
+            (6, 8),
+            (13, 5),
+            (13, 6),
+            (14, 0),
+            (12, 9),
+            (11, 9),
+            (2, 1),
+            (12, 1),
+            (12, 1),
+            (1, 10),
+            (13, 5),
+            (15, 0),
+            (2, 10),
+            (7, 0),
+            (4, 42),
+            (16, 0),
+        ];
+        for (stage, (op, x)) in steps.into_iter().enumerate() {
+            match op {
+                0 => (),
+                1 | 2 => reload::set_hot_reload_staging(&mut vm, x, op == 1),
+                3 => reload::set_hot_reload_visible_generation(&mut vm, x),
+                4 => reload::dispatch_reload_status(
+                    &mut vm,
+                    reload::ReloadStatus {
+                        enabled,
+                        generation: x,
+                        ..Default::default()
+                    },
+                    &logs,
+                ),
+                5 | 6 => {
+                    let method = if op == 5 { "onCommit" } else { "dispose" };
+                    script(
+                        &mut vm,
+                        &format!("hot.{method}(()=>{{globalThis.seen=globalThis.seen*10+{x};}});"),
+                    );
+                }
+                7 => script(&mut vm, "hot.apply();"),
+                8 => script(&mut vm, "hot.rollback();"),
+                9 => script(&mut vm, "hot.resetKernel('raster');"),
+                10 => script(&mut vm, "hot.setAutoReload(false);"),
+                11 => reload::run_on_commit_for_gen(&mut vm, x, &logs),
+                12 => reload::dispose_hot_gen(&mut vm, x, &logs),
+                13 => script(
+                    &mut vm,
+                    if x == 5 {
+                        "setTimeout(()=>{},1);"
+                    } else {
+                        "setInterval(()=>{},1);"
+                    },
+                ),
+                14 => reload::cancel_staging_timers(&mut vm),
+                15 => reload::commit_staging_timers(&mut vm),
+                16 => script(&mut vm, "hot.setOverlay('off');"),
+                _ => unreachable!(),
+            }
+            script(
+                &mut vm,
+                "globalThis.visible=hot.generation;globalThis.reported=hot.status().generation;",
+            );
+            let number = |vm: &mut Vm, k: &str| vm.get_global(k).as_f64().unwrap() as u64;
+            let visible = number(&mut vm, "visible");
+            assert_eq!(visible, number(&mut vm, "reported"));
+            let observed = number(&mut vm, "seen");
+            let (kind, id) = match rx.try_recv().ok() {
+                None => (0, 0),
+                Some(WorkerReloadEvent::RequestReload { req_id }) => (2, req_id),
+                Some(WorkerReloadEvent::RequestRollback { req_id }) => (3, req_id),
+                Some(WorkerReloadEvent::ResetKernel { req_id, name }) if name == "raster" => {
+                    (6, req_id)
+                }
+                Some(WorkerReloadEvent::SetAutoReload { enabled: false }) => (4, 0),
+                Some(WorkerReloadEvent::SetOverlay {
+                    mode: OverlayMode::Off,
+                }) => (5, 0),
+                v => panic!("event {v:?} at {stage}"),
+            };
+            assert!(rx.try_recv().is_err());
+            println!(
+                "\tif not tui_hot_case(edit session: session.as_mut_slice(), edit items: items.as_mut_slice(), edit n:, edit seen:, op: {op}, x: {x}, visible: {visible}, observed: {observed}, kind: {kind}, req_id: {id}): return false"
+            );
+        }
+        assert!(logs.into_inner().unwrap().is_empty());
+        reload::clear_hot_reload_api();
+        println!("\treturn true");
+    }
 }

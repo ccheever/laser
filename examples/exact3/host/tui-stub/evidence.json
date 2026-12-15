@@ -16,6 +16,10 @@
       "exit": 0
     },
     {
+      "command": "laser check $TMPDIR/hot.lsrk",
+      "exit": 0
+    },
+    {
       "command": "laser build $TMPDIR/tui.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libtui.a --json",
       "exit": 0
     },
@@ -104,6 +108,26 @@
       "exit": 1
     },
     {
+      "command": "laser test $TMPDIR/mutant.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "laser test $TMPDIR/mutant.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "laser test $TMPDIR/mutant.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "laser test $TMPDIR/mutant.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "laser test $TMPDIR/mutant.lsrk",
+      "exit": 1
+    },
+    {
       "command": "cargo rustc --locked --offline -p exact-tui-stub --example generated -- -Copt-level=3 -L $TMPDIR -lstatic=tui",
       "exit": 0
     },
@@ -118,11 +142,16 @@
     {
       "command": "cargo test --locked --offline -p exact-tui-stub --tests -- --test-threads=1",
       "exit": 0
+    },
+    {
+      "command": "cargo run --locked --offline -p exact-tui-stub --quiet --example harvest",
+      "exit": 0
     }
   ],
   "rung3": {
     "dependent": "none at pin",
     "claimed": false,
+    "adapter_vectors": 381,
     "stock": 15,
     "adapter": 15
   },
@@ -139,20 +168,20 @@
     "debug_toggles": 1825
   },
   "rung1": {
-    "approved": 375,
-    "residual": 186
+    "approved": 406,
+    "residual": 195
   },
   "wake_traces": 26,
   "rung2": {
-    "tests_per_arm": 40,
+    "tests_per_arm": 43,
     "arms": [
       "native O3",
       "ASan/UBSan",
       "Pilot"
     ],
-    "wasm": 40,
-    "vectors": 521,
-    "mutations_refused": 15,
+    "wasm": 43,
+    "vectors": 591,
+    "mutations_refused": 20,
     "generated_per_parser": 1000000,
     "invalid_utf8": 365089,
     "overlay_errors": 604948

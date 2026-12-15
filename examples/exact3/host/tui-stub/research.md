@@ -96,3 +96,27 @@ including u64::MAX. No concurrent interleaving equivalence claim.
 All 40 tests passed each arm and Wasm, with 15 explicit refusals, 375
 Lean approvals and 186 residual sites in the combined library. Both
 default suites passed 15 cases. Labels refused all 40 kmutate seeds.
+
+## Reload session
+
+The stock VM traces execute 35 steps with hot reload enabled and the
+same 35 disabled. They record visible and status generations, accumulated
+callback digits, event identity and request IDs. Both invocations of
+the linked harvest agree. Repeated disposal, abort, timer cancellation
+and a later commit exercise the detached root order. TuiEvent imports
+from types.lsrk in a native sibling check. A scratch join combines the
+private Plan and grants helpers and emitted archive. No record fork.
+
+K owns the generation projections, callback admission, ticket counter,
+state-bag decision, timer disposition and ordering of detached roots.
+The VM binding still owns the GC, object construction, native calls,
+promise settlement and errors. The host lends the per-class backing
+vectors and applies the permutation before calling any callback.
+The trace has no allocation failure injection inside the VM.
+All 43 tests passed on three arms and Wasm, 20 explicit mutations
+failed and both 15-case default integration suites passed.
+
+In the first metrics mutation run the changed loop condition failed to
+terminate. Stopping it left no report. A counted search with the natural
+32-comparison u32 bound refused 39 of 40. The equality change has no
+effect after an equality return. Hot session mutations refused 40 of 40.

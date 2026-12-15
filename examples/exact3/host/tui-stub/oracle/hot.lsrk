@@ -1,0 +1,81 @@
+fn tui_hot_trace_take(edit items: Slice[u64], edit n: u32, edit seen: u64, role: u32, target: u64, invoke: bool) -> bool:
+	facets fuel
+	var keys: FixedArray[u64, 16]=fixed_new()
+	var order: FixedArray[u32, 16]=fixed_new()
+	var ids: FixedArray[u64, 16]=fixed_new()
+	var count: u32=0
+	var kept: u32=0
+	for i in 0..<n:
+		if items[i*3]==as_u64(role):
+			keys[count]=items[i*3+1]
+			ids[count]=items[i*3+2]
+			count+=1
+		else:
+			for j in 0..<3: items[kept*3+j]=items[i*3+j]
+			kept+=1
+	let removed=tui_hot_take(edit keys: keys.as_mut_slice().take_mut(count), role:, target:, edit order: order.as_mut_slice().take_mut(count))
+	if removed>count: return false
+	for i in 0..<removed:
+		let id=ids[order[i]]
+		if role==13:
+			let op=tui_hot_timer(cancel: invoke, interval: id==6)
+			if op!=0: seen=seen*10+as_u64(op+4)
+		else if invoke: seen=seen*10+id
+	for i in removed..<count:
+		items[kept*3]=as_u64(role)
+		items[kept*3+1]=keys[i-removed]
+		items[kept*3+2]=ids[order[i]]
+		kept+=1
+	n=kept
+	return true
+
+fn tui_hot_case(edit session: Slice[u64], edit items: Slice[u64], edit n: u32, edit seen: u64, op: u32, x, visible, observed: u64, kind: u32, req_id: u64) -> bool:
+	facets fuel
+	if op==11:
+		if not tui_hot_trace_take(edit items:, edit n:, edit seen:, role: 5, target: x, invoke: true): return false
+	else if op==12:
+		if not tui_hot_trace_take(edit items:, edit n:, edit seen:, role: 5, target: x, invoke: false): return false
+		if not tui_hot_trace_take(edit items:, edit n:, edit seen:, role: 6, target: x, invoke: true): return false
+	else if op==14 or op==15:
+		if not tui_hot_trace_take(edit items:, edit n:, edit seen:, role: 13, target: 0, invoke: op==14): return false
+	else:
+		let action=tui_hot_step(edit s: session, op:, x:)
+		if action==0xffffffff: return false
+		if kind!=0 and action!=10+kind: return false
+		if kind==0 and action>=10: return false
+		if req_id!=0 and session[4]!=req_id: return false
+		if action==3: seen=seen*10+x
+		if action==2:
+			items[n*3]=as_u64(op)
+			items[n*3+1]=session[1]
+			items[n*3+2]=x
+			n+=1
+	return session[3]==visible and seen==observed
+
+pub fn test_tui_hot_boundaries() -> bool:
+	facets fuel
+	var s: FixedArray[u64, 5]=fixed_new()
+	for i in 0..<5: s[i]=0xffffffffffffffff
+	if tui_hot_step(edit s: s.as_mut_slice().take_mut(4), op: 0, x: 1)!=0xffffffff: return false
+	if tui_hot_step(edit s: s.as_mut_slice(), op: 7, x: 0)!=0xffffffff or s[4]!=0xffffffffffffffff: return false
+	if tui_hot_step(edit s: s.as_mut_slice(), op: 0, x: 1)!=0: return false
+	for i in 1..<5:
+		if s[i]!=0: return false
+	if tui_hot_step(edit s: s.as_mut_slice(), op: 17, x: 0)!=2: return false
+	if tui_hot_step(edit s: s.as_mut_slice(), op: 13, x: 0)!=0: return false
+	if tui_hot_step(edit s: s.as_mut_slice(), op: 6, x: 0)!=2: return false
+	if tui_hot_step(edit s: s.as_mut_slice(), op: 1, x: 13)!=0 or s[1]!=13 or s[2]!=1: return false
+	if tui_hot_step(edit s: s.as_mut_slice(), op: 2, x: 12)!=1 or s[1]!=12 or s[2]!=0: return false
+	if tui_hot_step(edit s: s.as_mut_slice(), op: 3, x: 33)!=1 or s[1]!=12: return false
+	if tui_hot_step(edit s: s.as_mut_slice(), op: 4, x: 34)!=1 or s[1]!=12: return false
+	if tui_hot_step(edit s: s.as_mut_slice(), op: 0, x: 0)!=0: return false
+	if tui_hot_step(edit s: s.as_mut_slice(), op: 17, x: 0)!=0: return false
+	if tui_hot_step(edit s: s.as_mut_slice(), op: 6, x: 0)!=0: return false
+	if tui_hot_step(edit s: s.as_mut_slice(), op: 8, x: 0)!=4: return false
+	if tui_hot_step(edit s: s.as_mut_slice(), op: 18, x: 0)!=0xffffffff: return false
+	var order: FixedArray[u32, 4]=fixed_new()
+	if tui_hot_take(edit keys: s.as_mut_slice(), role: 13, target: 0, edit order: order.as_mut_slice())!=0xffffffff: return false
+	if tui_hot_state(existing: false, init_object: true, migrate_object: true)!=1: return false
+	if tui_hot_state(existing: false, init_object: false, migrate_object: true)!=0: return false
+	if tui_hot_state(existing: true, init_object: false, migrate_object: true)!=3: return false
+	return tui_hot_state(existing: true, init_object: true, migrate_object: false)==2

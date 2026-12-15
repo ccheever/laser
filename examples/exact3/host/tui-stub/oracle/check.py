@@ -57,7 +57,9 @@ vendor = read("vendor/base/text.lsrk","vendor/grants/text.lsrk","vendor/grants/c
               "vendor/grants/sha256.lsrk","vendor/plan/kernel-helpers/types.lsrk",
               "vendor/plan/kernel-helpers/debug.lsrk")
 prod = vendor + read("types.lsrk","reload/metrics.lsrk","reload/labels.lsrk", "reload/ring.lsrk", "reload/wake.lsrk")
-suite = read("oracle/metrics.lsrk","oracle/labels.lsrk","oracle/ring.lsrk","oracle/wake.lsrk")
+hot=read("reload/hot.lsrk")
+prod+=hot.split("\n",1)[1]
+suite = read("oracle/hot.lsrk","oracle/metrics.lsrk","oracle/labels.lsrk","oracle/ring.lsrk","oracle/wake.lsrk")
 vectors = Path("oracle/vectors.txt")
 if mode=="replay":
     print(test(prod+suite+vectors.read_text()))
@@ -65,6 +67,9 @@ if mode=="replay":
 data['rustc'] = run("rustc","--version").strip()
 assert data['rustc'].startswith('rustc 1.100.1 ')
 data["vendor"]=vendors()
+shutil.copyfile("types.lsrk",tmp/"types.lsrk")
+(tmp/"hot.lsrk").write_text(hot)
+run(laser,"check",tmp/"hot.lsrk")
 src = tmp/"tui.lsrk"
 src.write_text(prod)
 archive = tmp/"libtui.a"
@@ -109,16 +114,20 @@ faults += [("return (upper+u32_to_f64(as_u32(us)))/1000.0","return (upper+u32_to
            ("if cmp<0: lo=mid+1","if cmp>0: lo=mid+1"),
            ("ends[at]=start+key.len","ends[at]=start"),
            ("if step==2:", "if step==3:")]
+faults += [("if s[0]==0 or s[2]==0:", "if s[0]!=0 or s[2]==0:"),
+           ("if role==6:", "if role==5:"),("ticket: s[4]+1","ticket: s[4]+2"),
+           ("if interval: return 2","if interval: return 1"),
+           ("if migrate_object: return 3","if migrate_object: return 2")]
 for a,b in faults:
     assert prod[len(vendor):].count(a)==1,a
     mutant=tmp/"mutant.lsrk"
     target=next(p.stem for p in Path("reload").glob("*.lsrk") if a in p.read_text())
     prefix=vendor if target=="labels" else ""
     if target=="metrics": prefix=read("vendor/base/text.lsrk")
-    selectors={"ring":"ring","wake":"wake","labels":"labels|diagnostics","metrics":"metric"}
+    selectors={"hot":"hot","ring":"ring","wake":"wake","labels":"labels|diagnostics","metrics":"metric"}
     matches="".join(block for block in re.split("(?=pub fn test_)",answers)
                     if re.match("pub fn test_tui_("+selectors[target]+")",block))
-    mutant.write_text(prefix+read("types.lsrk")+read("reload/"+target+".lsrk").replace(a,b)+read("oracle/"+target+".lsrk")+matches)
+    mutant.write_text(prefix+("" if target=="hot" else read("types.lsrk"))+read("reload/"+target+".lsrk").replace(a,b)+read("oracle/"+target+".lsrk")+matches)
     run(laser,"test",mutant,reject=True)
 data["rung2"] = dict(tests_per_arm=n,arms=["native O3","ASan/UBSan","Pilot"],
                      wasm=n,vectors=answers.count("if not tui_"),mutations_refused=len(faults))
@@ -134,6 +143,9 @@ stock=count(cargo("test","--tests","--","--test-threads=1"))
 install(crate,tmp)
 adapted=count(cargo("test","--tests","--","--test-threads=1"))
 assert adapted==stock
+adapted_answers=cargo("run","--quiet","--example","harvest")
+assert adapted_answers+trace==answers,"runtime differential failed"
+data["rung3"]["adapter_vectors"]=adapted_answers.count("if not tui_")
 data["rung3"].update(stock=stock,adapter=adapted)
 Path("evidence.json").write_text(json.dumps(data,indent=2)+"\n")
 print(data["rung1"],data["rung2"])
