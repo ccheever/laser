@@ -12,6 +12,7 @@ export TMPDIR="$(mktemp -d "$CARGO_TARGET_DIR/events.XXXXXXXX")"
 echo "events scratch $TMPDIR"
 cd "$TMPDIR"
 ( cd "$E/.."; xargs cat < base/join; cd events; xargs cat < join ) > events.lsrk
+cat "$E/commands.lsrk" >> events.lsrk
 for target in native64 wasm32; do
     "$LASER" verify events.lsrk --lean --target="$target" --json > "$target.json"
 done
@@ -29,9 +30,15 @@ compile_oracle() {
         --extern exact_game_core="$CARGO_TARGET_DIR/release/libexact_game_core.rlib" \
         "${libs[@]}" "$@"
 }
+if [[ ${1:-check} == bench ]]; then
+    compile_oracle -Lnative="$TMPDIR" -lstatic=events "$E/oracle/bench.rs" -o "$TMPDIR/bench"
+    exec "$TMPDIR/bench"
+fi
 cp "$E/oracle/topics.rs" "$TMPDIR"
 sed 's@^//!@//@' core/tests/development_delivery.rs >"$TMPDIR/delivery.rs"
-compile_oracle --test "$TMPDIR/topics.rs" -o "$TMPDIR/topics"
+cp core/tests/input_tags.rs "$TMPDIR/tags.rs"
+cp core/src/input/contacts.rs "$TMPDIR/contacts.rs"
+compile_oracle --test --cfg exact_game_two_contacts "$TMPDIR/topics.rs" -o "$TMPDIR/topics"
 cd "$TMPDIR"
-./topics --nocapture --test-threads=1 >topics.log
+./topics --include-ignored --nocapture --test-threads=1 >topics.log
 python3 "$E/oracle/check.py"

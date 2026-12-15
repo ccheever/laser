@@ -21,7 +21,25 @@ tests = ['pub fn test_gc_events_topics() -> bool:']
 for expected, data in topics:
     tests.append(f'\tif gc_development_topic_reserved({literal(bytes.fromhex(data))})!={["false","true"][int(expected)]}: return false')
 tests.append('\treturn true')
-program = source + '\n'.join(tests) + '\n'
+def lit(x):
+    return literal(bytes.fromhex(x))
+
+
+rows = re.findall(r'(SLOT|KIND|ANCHOR) (.*)', Path('topics.log').read_text())
+assert len(rows) == 27
+for i, (kind, args) in enumerate(rows):
+    if kind == 'KIND':
+        a,b = args.split(' ')
+        call = f'kind(src: {lit(a)}, cancel: {lit(b)})'
+    elif kind == 'SLOT':
+        a,b,c,d,e,f,g,h,j,k = args.split(' ')
+        call = f'slot(src: {lit(a)}, sample: {lit(b)}, player: {c}, slot: {d}, owned: {e}, seen: {f}, want: {lit(g)}, view: {h}, present: {j}, x: {k})'
+    else:
+        a,b = args.split()
+        call = f'anchor(src: {lit(a)}, ok: {b})'
+    tests.extend([f'pub fn test_gc_events_{kind.lower()}{i}() -> bool:', f'\treturn gc_events_test_{call}'])
+source_tests = (root/'oracle/replay.lsrk').read_text()
+program = source + source_tests + '\n'.join(tests) + '\n'
 Path('replay.lsrk').write_text(program)
 cmd = [laser, 'test', 'replay.lsrk', '--target=native64']
 log = subprocess.check_output(cmd, text=True)
@@ -29,6 +47,12 @@ print(log)
 count, total = re.search(r'(\d+)/(\d+) passed', log).groups()
 assert int(count) == int(total) > 0
 edits = [('prefix', 'topic[9]==47', 'topic[9]==48')]
+edits += [('phase', 'if phase==1: return 2', 'if phase==1: return 0'),
+          ('owner', 'if owned: visible=1', 'if owned: visible=0'),
+          ('order', 'k<=prev', 'k<prev'),
+          ('phase_check', 'src[p+25]>1', 'src[p+25]>2'),
+          ('cancel', 'dst[p+20]=3', 'dst[p+20]=2'),
+          ('kind', 'if tag==4: return gc_events_blob', 'if tag==8: return gc_events_blob')]
 for name, original, changed in edits:
     assert program.count(original) == 1
     Path('mutant.lsrk').write_text(program.replace(original, changed))
@@ -60,5 +84,5 @@ receipt = dict(group='events', host=platform.platform(),
                       '2': dict(commands=['cargo build --offline --locked --release -p exact-game-core',
                                           'topics --nocapture --test-threads=1',
                                           'laser test replay.lsrk --target=native64', 'laser test mutant.lsrk per edit'],
-                                topics=len(topics), tests=int(count), refused=[e[0] for e in edits])})
+                                topics=len(topics), kinds_and_anchors=len(rows), tests=int(count), refused=[e[0] for e in edits])})
 (root/'evidence.json').write_text(json.dumps(receipt, indent=2)+'\n')
