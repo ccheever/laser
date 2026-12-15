@@ -14,12 +14,13 @@ def verify():
     examples = overlay.tool / "examples"
     import sys
     sys.path.insert(0, str(parent))
-    from fixtures import scene_inputs, draw_inputs, worker_inputs, worker_calls
+    from fixtures import scene_inputs, draw_inputs, worker_inputs, worker_calls, conflict_inputs
     with tempfile.TemporaryDirectory(dir=overlay.work) as tmp:
         scratch = Path(tmp)
         scene_inputs(overlay.tool, scratch)
         draw_inputs(overlay.tool, scratch, probe=True)
         worker_inputs(overlay.tool, scratch, probe=True)
+        conflict_inputs(overlay.tool,scratch)
         (scratch / "at_draw.in").write_bytes((parent / "draw.rs").read_bytes())
         (scratch / "at_links.in").write_bytes((parent / "links.rs").read_bytes())
         (scratch / "at_registry.in").write_bytes((parent / "registry.rs").read_bytes())
@@ -45,6 +46,9 @@ def verify():
         for unit in ["fields", "queries", "canvas"]:
             src = (parent / f"adapter/{unit}.rs").read_text()
             if unit == "queries":
+                src += "\n" + (parent / "adapter/conflicts.rs").read_text()
+                src = src.replace("fn gesture_carried_style(", "pub(super) fn gesture_carried_style(")
+                src = src.replace("fn pan_conflict(", "pub(super) fn pan_conflict(")
                 src = "use super::{at_views, KindRefusal, RequestFlag, ListFlag, RequiredLinks, NAMES, ClockEntries, Registry};\n" + src
                 src = src.replace("fn authored_native_hints(", "pub(super) fn authored_native_hints(")
                 src = src.replace("fn registry(", "pub(super) fn registry(")
@@ -58,7 +62,7 @@ def verify():
             for name in re.findall(r"\bfn (\w+)\(",src):
                 key = "selection_" + name
                 names.append(key)
-                result = {"drawing_worker":'Err("bypassed".into())', "vector_sites":"std::collections::BTreeSet::new()", "tier2_text_promotions":"Vec::new()", "kind_refusals":"Vec::new()", "app_sources":"Ok(Vec::new())", "registry":"Ok(((String::new(),String::new()),false))", "link_border_grid":"()", "emit_registry":"Ok((String::new(),String::new()))", "opener":'""', "required_rows":"Vec::new()", "scan_required_links":"RequiredLinks::default()", "check_canvas_colour":"Ok(())", "image_roots":"Vec::new()", "literal_string":"None", "control_kind":"Some(exact_schema::ControlKind::Button)"}.get(name, "false")
+                result = {"pan_conflict":"0", "drawing_worker":'Err("bypassed".into())', "vector_sites":"std::collections::BTreeSet::new()", "tier2_text_promotions":"Vec::new()", "kind_refusals":"Vec::new()", "app_sources":"Ok(Vec::new())", "registry":"Ok(((String::new(),String::new()),false))", "link_border_grid":"()", "emit_registry":"Ok((String::new(),String::new()))", "opener":'""', "required_rows":"Vec::new()", "scan_required_links":"RequiredLinks::default()", "check_canvas_colour":"Ok(())", "image_roots":"Vec::new()", "literal_string":"None", "control_kind":"Some(exact_schema::ControlKind::Button)"}.get(name, "false")
                 pos = src.index("{", src.index("fn " + name + "(")) + 1
                 change = f'\n    if std::env::var("AT_BYPASS").as_deref() == Ok("{key}") {{ return {result}; }}'
                 src = src[:pos] + change + src[pos:]
@@ -77,7 +81,7 @@ use at_views as views;
 #[path="{scratch}/at_bridge.rs"] mod at_bridge;
 #[path="{scratch}/queries.rs"] mod selection;
 use selection::{{literal_string, native_property, image_control_hit, native, control_kind,
-                 select_control, slider, switch_control, date_picker, scan_required_links, required_rows, opener, emit_registry, separator_keys, status_announcements, authored_native_hints, emits_paint, registry, link_border_grid, accessibility_hidden, prompt_fields, header_search, sdui, style_reads, app_sources, press_haptics, kind_refusals, uses_box_transforms}};
+                 select_control, slider, switch_control, date_picker, scan_required_links, required_rows, opener, emit_registry, separator_keys, status_announcements, authored_native_hints, emits_paint, registry, link_border_grid, accessibility_hidden, prompt_fields, header_search, sdui, style_reads, app_sources, press_haptics, kind_refusals, uses_box_transforms, gesture_carried_style, pan_conflict}};
 #[path="{scratch}/fields.rs"] mod fields;
 #[path="{scratch}/canvas.rs"] mod canvas;
 use canvas::{{app_drawers_requested, check_canvas_colour}};

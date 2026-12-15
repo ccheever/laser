@@ -33,7 +33,7 @@ def declarations(path, source):
     if name.endswith("vendor/engine/core_link/paint_values.lsrk"):
         return selected(source, "cl_trim cl_active cl_layers")
     if name.endswith("vendor/apple/stamp/vendor/plan/kernel-helpers/schema.lsrk"):
-        return selected(source, "KH_PropId_Dataset KH_StyleId_Rotate KH_StyleId_LayoutTransition")
+        return selected(source, "KH_PropId_Dataset KH_PropId_ReorderFor KH_PropId_HeightDragFor KH_PropId_TransformDragFor KH_StyleId_Rotate KH_StyleId_LayoutTransition")
     if name.endswith("vendor/apple/stamp/gesture.lsrk"):
         return selected(source, "ast_dataset")
     if name.endswith("vendor/kernel/schema/common.lsrk"):

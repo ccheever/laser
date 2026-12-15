@@ -10,6 +10,7 @@ import wake_tests
 import kind_tests
 import tier_tests
 import transform_tests
+import conflict_tests
 import roster_tests
 import draw_tests
 import worker_tests
@@ -70,6 +71,9 @@ def checker():
             continue
         if "roster" in r:
             lines.extend(roster_tests.comparison(r))
+            continue
+        if "pan_masks" in r or "gesture_styles" in r:
+            lines.extend(conflict_tests.comparison(r))
             continue
         if "transforms" in r:
             lines.extend(transform_tests.comparison(r))

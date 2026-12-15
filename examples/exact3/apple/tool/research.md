@@ -145,9 +145,10 @@ include and reported "couldn't read .../pan_tests.rs". Restricting the
 rewrite to the two module paths restored the original fixture.
 
 Both pan contracts reach the K handler scanner. The moving-box case
-also asks for product-specific style refusals, still implemented by
-selection in Rust. The second date case invokes only a Swift executable.
-Neither file has a complete K replay of all inputs. The ignored
+also asks for product-specific style refusals. The selection adapter
+now calls K for the product, drag, reorder, gesture and listener checks.
+Both cases passed through that adapter. The second date case invokes
+only a Swift executable, leaving its file without a full K replay. The ignored
 gestures XCTest needs a simulator and launches external build jobs.
 The S2 textarea test manages a simulator and runs production Swift
 without invoking the Apple tool. The platform rule leaves those rows

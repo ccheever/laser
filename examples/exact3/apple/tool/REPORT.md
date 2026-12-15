@@ -8,9 +8,9 @@ exactly once across 34 groups in prerequisite order.
 
 | Highest rung | Lead files | Lead Rust lines |
 | --- | ---: | ---: |
-| 0 | 7 | 3,587 |
+| 0 | 6 | 3,530 |
 | 1 | 0 | 0 |
-| 2 | 10 | 2,188 |
+| 2 | 11 | 2,245 |
 | 3 | 0 | 0 |
 | 4 | 0 | 0 |
 
@@ -19,7 +19,7 @@ gesture_hooks.rs and selection/fields.rs. Selection.rs and selection/canvas.rs
 are partial at rung 2. Counting the full file length does not imply all its code has
 moved. The lead has 17 paths and 5,775 lines across two tables. The
 other 257 paths and 111,891 lines are assigned to 32 open groups, 12
-ready to start. The crate-wide totals are 264 paths at rung 0 and ten
+ready to start. The crate-wide totals are 263 paths at rung 0 and 11
 at rung 2. All six cases of image_hit_selection_tests.rs and both
 cases of registry_selection_tests.rs are replayed. Both account tests
 and the six border inputs ran through K in the joined archive. All six
@@ -27,7 +27,7 @@ suspension inputs were replayed with the baseline failure below.
 
 ## Checks
 
-Compiler 9d7587d8 passed the 84-source build, controls, shared imports,
+Compiler 9d7587d8 passed the 85-source build, controls, shared imports,
 targeted selection replays and joined library checks below. The latest complete
 sweep on this compiler covered the 61-source archive. It passed 1,628
 selection replays per arm, rejected all nine directed mutations and
@@ -46,16 +46,18 @@ Canvas inputs exercised the roster request and the typed result. Of these,
 checked the drawing worker's request order and target. Twelve included
 build failures. The tests replayed host effects. Eighteen fetch cases and
 15 final-result cases covered command status, stderr and error composition.
-The linked original Canvas colour case also passed.
+The linked original Canvas colour case also passed. Both pan tests passed.
+The comparison covered 48 plans with 142 sites for each product, one
+style table with 257 entries and two more box transform plans.
 
 * All 97 shared declarations and their 646 fields passed across modules
-  on three native arms and Wasm. The 84-file joined archive had 2,458
-  approved and 1,295 residual Lean sites. In that overlay, 125
+  on three native arms and Wasm. The 85-file joined archive had 2,462
+  approved and 1,314 residual Lean sites. In that overlay, 125
   Apple tool tests passed with 6 ignored and 13 macOS library tests
   passed with 1 ignored. The filters cover selection and Swift hooks.
-* Selection passed 2,196 differential vectors and five private checks
-  on each native arm and Wasm. Lean approved 1,294 with 1,174 residual in the
-  library and 46,996 with 4,870 residual in the Wasm tests. All 78 adapter
+* Selection passed 2,247 differential vectors and five private checks
+  on each native arm and Wasm. Lean approved 1298 with 1193 residual in the
+  library and 47,690 with 4,889 residual in the Wasm tests. All 80 adapter
   bypasses were rejected. Four role queries agreed on a million generated
   expressions. The 378 style cases each exercise eleven queries. The standalone
   style sweep rejected all 271 changes. The grid sweep rejected 45 of 48
@@ -131,7 +133,8 @@ the complete sweep in selection/evidence.json.
   carrier dependency fixed the duplicate exact-canvas paths. A shorter
   temporary directory fixed the iOS socket bind. Both reruns retained
   all original assertions.
-* Both pan inputs reach K. Product style refusal belongs to selection.
+* Both pan inputs reach K, including the product-specific conflict check.
+  Rust still composes the final style list.
   The date-picker timezone case runs Swift alone. The other two test
   files depend on simulator XCTest or Swift with a live device.
 * A rejected roster still gets its detailed diagnostic suffix from serde_json.

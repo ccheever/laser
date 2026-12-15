@@ -74,3 +74,4 @@ worker.lsrk
 ../vendor/modules/packages/local-server/address.lsrk
 ../vendor/modules/packages/local-server/query.lsrk
 drawing.lsrk
+conflicts.lsrk

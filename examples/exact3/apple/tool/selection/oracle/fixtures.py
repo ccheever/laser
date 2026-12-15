@@ -218,3 +218,13 @@ def worker_inputs(app, examples, probe=False):
         start=source.index("pub(crate) fn drawing_worker(")
         contents=worker_calls(source[start:source.index("\n}",start)+2])+"\n"+contents
     (examples/"at_worker.in").write_text(contents)
+
+def conflict_inputs(app, examples):
+    tests=(app/"src/build/pan_tests.rs").read_text()
+    plans=[]
+    for chunk in tests.split("    let plan = contract::compile(")[1:]:
+        plans.append("contract::compile("+chunk[:chunk.index(".unwrap();")]+".unwrap()")
+    assert len(plans)==2
+    (examples/"at_pan_inputs.in").write_text("{\n" + "".join(
+        f"    let p={expr};pan_record(&p);transform_record(&p);\n" for expr in plans)+"}\n")
+    (examples/"at_conflicts.in").write_bytes((Path(__file__).parent/"conflicts.rs").read_bytes())

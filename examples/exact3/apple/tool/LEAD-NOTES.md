@@ -79,5 +79,6 @@ at_selection_secure_field_text. The controls emitters are available.
 The four control flags at_selection_select_control, at_selection_slider,
 at_selection_switch_control and at_selection_date_picker accept the
 canvas and all-controls bits. See selection/README.md for their inputs.
-The second case of pan_tests.rs still needs the selection group's
-style refusal implementation.
+Both pan cases pass with at_selection_pan_conflict and
+at_selection_gesture_carried_style. Selection still owns the remaining
+work to compose the final style refusals.

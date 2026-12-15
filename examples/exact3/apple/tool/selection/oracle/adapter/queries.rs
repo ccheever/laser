@@ -552,3 +552,7 @@ pub(crate) fn uses_box_transforms(plan: &exact_plan::Plan) -> bool {
         _ => panic!("insufficient transform scratch"),
     }
 }
+
+fn gesture_carried_style(id: u32) -> bool {
+    crate::at_bridge::at_selection_gesture_carried_style(id).expect("K carried style")
+}

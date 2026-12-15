@@ -4,7 +4,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
-from fixtures import scene_inputs, draw_inputs, worker_inputs
+from fixtures import scene_inputs, draw_inputs, worker_inputs, conflict_inputs
 
 def harvest(work, root):
     tree = work / "exact3"
@@ -33,7 +33,7 @@ def harvest(work, root):
     for name in ["fn required_rows(", "pub(crate) fn opener(", "fn scan_required_links(", "pub(crate) fn native_property(", "fn ancestor_nodes(", "pub(crate) fn accessibility_hidden(",
                  "pub(crate) fn prompt_fields(", "pub(crate) fn header_search(",
                  "pub(crate) fn sdui(", "pub(crate) fn style_reads(", "pub(crate) fn app_sources(", "pub(crate) fn press_haptics(",
-                 "pub(crate) fn uses_box_transforms(", "fn scene_table(", "fn native_kind(", "pub(crate) fn kind_refusals(",
+                 "fn has_reorder_handle(", "fn gesture_carried_style(", "pub(crate) fn uses_box_transforms(", "fn scene_table(", "fn native_kind(", "pub(crate) fn kind_refusals(",
                  "pub(crate) fn image_control_hit(", "fn control_kind(",
                  "pub(crate) fn select_control(", "pub(crate) fn slider(",
                  "pub(crate) fn switch_control(", "pub(crate) fn date_picker("]:
@@ -56,6 +56,15 @@ def harvest(work, root):
         end = selection.index("\n}", start) + 2
         excerpts.append(selection[start:end])
     shutil.copyfile("oracle/styles.rs", examples / "at_styles.in")
+    a=selection.index("            let gesture =",selection.index("pub(crate) fn style_refusals_for_product("))
+    b=selection.index("            let is_input =",a)
+    decisions=selection[a:b].replace("            let (parents, promoted) = (&parents, &promoted);","")
+    excerpts.append("""fn pan_conflict(plan:&Plan,_v:&views::Views,_fields:&[u32],i:usize,canvas:bool,
+        _code:&mut [u32],_stack:&mut [u8])->u32 {
+        let n=plan.nodes.get(i).unwrap();
+""" + decisions + """
+        u32::from(gesture)+2*u32::from(reorder_handle)+4*u32::from(competing_pan)
+}""")
     canvas = (app / "src/selection/canvas.rs").read_text()
     for name in ["pub(crate) fn app_drawers_requested(", "fn check_canvas_colour("]:
         start = canvas.index(name)
@@ -65,6 +74,7 @@ def harvest(work, root):
     scene_inputs(app, examples)
     draw_inputs(app, examples)
     worker_inputs(app, examples)
+    conflict_inputs(app,examples)
     shutil.copyfile("oracle/draw.rs", examples / "at_draw.in")
     shutil.copyfile("oracle/adapter/views.rs", examples / "at_views.in")
     shutil.copyfile("oracle/links.rs", examples / "at_links.in")

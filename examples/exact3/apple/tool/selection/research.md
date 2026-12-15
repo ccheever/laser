@@ -563,3 +563,19 @@ call and image. Each run failed one test with 467 filtered out. See
 targeted_suspended in evidence.json for the commands, both outputs and
 the twelve native mutations. Replay records identical behavior, without
 claiming an integration pass for the ignored test.
+
+## Competing pans
+
+The two original pan contracts supply the initial transform and conflict
+fixtures. The first has no competing pan in an ordinary product. Canvas
+adds the pan. In the second, the last site competes for both products
+and the middle one competes only for Canvas. Synthetic inputs vary the
+offsets, event order, binding kind, neighbouring property IDs, dataset
+expressions and stack arities. Across 48 plans the 142 site masks had
+50 competing pans in ordinary mode and 69 in Canvas mode. Six of 257
+style IDs passed the carried-style predicate.
+
+The 85-source archive passed 2,252 replays on each native arm and Wasm.
+Both original pan tests ran through the adapter in the 125 passing
+library cases. All 13 active macOS cases passed and all 80 result
+substitutions failed. The remaining style filter still runs in Rust.

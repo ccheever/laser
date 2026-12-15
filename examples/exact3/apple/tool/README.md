@@ -28,7 +28,9 @@ The clock, app source and press queries consume the core-plan bytecode
 projection. K also groups unpresented UIKit kinds and writes the full
 refusal text and site lists. K excludes accepted SVG subtrees before
 it returns ordered Tier 2 promotion records. It checks translations,
-scale, pan listeners and gesture datasets for the box transform gate. The upstream Rust vector
+scale, pan listeners and gesture datasets for the box transform gate.
+K also distinguishes competing pans by product, checks reorder and drag
+bindings and recognizes the six gesture styles. The upstream Rust vector
 provider still lowers SVG roots. Plan decoding remains upstream. K also decides control gates,
 drawer manifest requests and Canvas colour refusals. It decodes the worker's
 JSON roster, preserving name bytes, order and counts. Given a roster or
@@ -69,9 +71,9 @@ individual queries listed in the selection adapter, preserving the
 surrounding original code and every Rust test body.
 
 The controls and shared harness has 216 Rust lines, 69 Rust adapter
-lines and 1,142 Python, shell and JavaScript lines including adapter
-tools. The selection harness has 2,263 Rust lines, 1,029 Rust adapter
-lines and 1,919 Python lines including adapter tools. Counts cover both
+lines and 1,157 Python, shell and JavaScript lines including adapter
+tools. The selection harness has 2,344 Rust lines, 1,040 Rust adapter
+lines and 2,001 Python lines including adapter tools. Counts cover both
 oracle directories and exclude generated bindings, evidence and vectors.
 The vendored core-plan table adapter adds 216 upstream Rust lines.
 Generated ABI bindings and compiled products stay in scratch. See

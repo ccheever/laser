@@ -10,6 +10,7 @@ import wake_tests
 import kind_tests
 import tier_tests
 import transform_tests
+import conflict_tests
 import roster_tests
 import draw_tests
 import worker_tests
@@ -143,6 +144,9 @@ fn at_test_words(raw: Slice[u8], edit words: Slice[u32]) -> bool:
             continue
         if "roster" in row:
             parts.append(roster_tests.test_lines(i, row, byte_literal))
+            continue
+        if "pan_masks" in row or "gesture_styles" in row:
+            parts.append(conflict_tests.test_lines(i, row, byte_literal))
             continue
         if "transforms" in row:
             parts.append(transform_tests.test_lines(i, row, byte_literal))

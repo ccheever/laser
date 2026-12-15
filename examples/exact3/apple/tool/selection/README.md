@@ -346,3 +346,13 @@ u32 ends, the optional single refusal bytes and a separate presence bit.
 Zero selects the drawer list, -1 rejects an invalid range and a positive
 result is one plus the required error length. Discard a short output
 and retry the same selection. No fetch is repeated during publication.
+
+## Gesture conflicts
+
+at_selection_pan_conflict takes the node index, product flag and borrowed
+transform columns. It returns bit 0 for a native gesture, bit 1 for a
+reorder handle and bit 2 for a competing pan. Value 8 means that the
+index is invalid or the expression scratch is short. Canvas competes
+with every local pan. Other products require a gesture, a reorder handle
+or a height or transform drag binding. at_selection_gesture_carried_style
+recognizes styles that may follow the moving layer.
