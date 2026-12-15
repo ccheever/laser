@@ -332,6 +332,7 @@ assert sum(generated_rows['counts']) >= 1_000_000
 assert generated_rows['committed'] >= generated_rows['transforms'] == generated_rows['counts'][0]
 bypasses = json.loads(Path('bypass/refused.json').read_text())
 assert bypasses and all(v for v in bypasses.values())
+assert 'gc_scratch_probe' in bypasses and 'gc_delivery_loan' in bypasses
 evidence = {
     'crate': 'exact-game-core', 'group': 'world', 'entry': './check.sh',
     'compiler_pin': Path('compiler-pin').read_text().strip(),
@@ -393,6 +394,7 @@ evidence = {
                                   'panic_sha256': digest('interrupt/panic.txt'), 'mutations_wasm': len(interrupt_edits)},
               'scratch_events': loan_events, 'scratch_vectors_sha256': digest('loans.bin'),
               'scratch_rust': {'passed': 10, 'ignored': 1},
+              'scratch_type_requests': sum(t['events'].get('take', 0) for t in loans.values()),
               'scratch_traces': loans, 'staging_events': sum(sum(row.values()) for row in traces.values()),
               'resource_events': resources, 'resource_vectors_sha256': digest('resources.bin'),
               'lending_traversals': lending, 'lending_vectors_sha256': digest('lending.bin'),

@@ -6,6 +6,7 @@ liveness.lsrk
 staged.lsrk
 transform.lsrk
 scratch.lsrk
+scratch_search.lsrk
 proof.lsrk
 resources.lsrk
 access.lsrk

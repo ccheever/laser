@@ -649,3 +649,10 @@ tests passed. The native generator matched 262,400 accepted hashes
 and 786,176 refusals of the single-row fixture. The comparison
 observes admission and hash. Generic game reconstruction, public
 load errors and component migration remain outside this fixture.
+
+[observed] The lead bridge no longer interns scratch keys in a
+host hash map. K selects the type comparison, admission or default
+construction. The 10 original ownership traces include 405 loan
+requests. The nine three-arm checks and Wasm replay matched them.
+The standalone overlay refused 38 omissions, including the new
+search and the bounded decode loan. Six targeted edits failed.

@@ -827,3 +827,17 @@ maximum resident memory for the paired process. It compares
 admission and hash, without claiming public diagnostics. The
 closed fixture assumes the six original columns and the original
 layout constraints. General loading and migration belong to Saves.
+
+[observed] The integrated [scratch search](world/scratch_search.lsrk)
+now requests each TypeId equality in order. It selects an existing
+slot or requests construction at the end of the table. The Rust
+bridge dropped its separate HashMap. Rust continues to supply
+opaque identity, storage, defaults, clear and unwind. Replaying
+the 405 requests across ten traces passed on both targets. The
+standalone World join approved 762 of 1,416 sites. The adapter
+refused 38 single omissions and all six new seeded edits failed.
+
+[observed] After the Delivery codec refresh from f871cbfb9 the
+writer comparison again matched all 16 saves on both targets.
+The encoder approved 453 of 701 sites and produced 66,665 bytes
+of Wasm. All 12 seeded edits failed.

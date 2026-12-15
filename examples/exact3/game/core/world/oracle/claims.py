@@ -28,6 +28,10 @@ changes = {
     'tests/cow_paging_020.rs': ('liveness.lsrk oracle/entities/replay.lsrk oracle/ergonomics/wide.lsrk oracle/ergonomics/callbacks.lsrk',
         'Hot copy attribution, reset and restoration. Map forks, updates, retain, poison, set membership and EntityMap generation pruning. The full copy audit and Sim hash remain in Rust.'),
 }
+if 'gc_scratch_probe' in proof['3'].get('adapter_bypasses_refused', {}):
+    paths, notes = changes['src/scratch.rs']
+    changes['src/scratch.rs'] = (paths + ' scratch_search.lsrk',
+        notes.replace('Runtime slot metadata', 'Ordered type search, runtime slot metadata'))
 if proof['2'].get('transform_operations') == 360:
     paths, notes = changes['src/world.rs']
     changes['src/world.rs'] = (paths + ' transform.lsrk',

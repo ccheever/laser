@@ -5,6 +5,12 @@ import subprocess
 import sys
 
 edits = {
+    'probe_order': ('action: 1, slot: checked)', 'action: 1, slot: 1)'),
+    'probe_match': ('action: 2, slot: checked-1)', 'action: 2, slot: checked)'),
+    'probe_new': ('action: 3, slot: count)', 'action: 2, slot: count)'),
+    'probe_end': ('if checked==count: return GcScratchProbe', 'if checked!=count: return GcScratchProbe'),
+    'probe_past': ('if checked>count or (matched', 'if checked<count or (matched'),
+    'probe_first': ('(matched and checked==0)', '(matched and checked<=1)'),
     'table_size': ('return gc_scratch_at(types)', 'return types'),
     'table_limit': ('if types>(4294967295-4)/6:', 'if types>=(4294967295-4)/6:'),
     'table_overflow': ('if types>(4294967295-4)/6: return 0', 'if types>(4294967295-4)/6: return 4'),
