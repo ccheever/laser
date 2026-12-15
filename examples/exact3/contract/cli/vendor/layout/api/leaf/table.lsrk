@@ -1,0 +1,106 @@
+// A source slot is absent (0), awaiting (1), posted (2), or final (3).
+// Identity is an opaque token. The tree borrows it only for comparison.
+record LaLeafSuperseded:
+	refused: bool
+	changed: bool
+	local: bool
+	stable: bool
+	bump: bool
+	adjust: bool
+	was: bool
+	present: bool
+	old_hint: bool
+	new_hint: bool
+
+fn la_simple_tree_has_source(previous, next: u32, same: bool) -> bool:
+	return (previous==0 and next==0) or (previous>=2 and next>=2 and same)
+
+fn la_leaf_post(previous, next: u32, same, stale, local: bool) -> LaLeafSuperseded:
+	let was=previous!=0
+	let present=next!=0
+	let old_hint=was and previous!=3
+	let new_hint=present and next!=3
+	let different=not la_simple_tree_has_source(previous:, next:, same:)
+	let changed=different and not stale
+	let adjust=changed and (not local or was!=present or old_hint!=new_hint)
+	return LaLeafSuperseded(refused: different and stale, changed:, local:, stable: was==present, bump: changed and previous!=next, adjust:, was:, present:, old_hint:, new_hint:)
+
+fn la_simple_tree_set_measured_leaf(previous, next: u32, same: bool, at, epoch: u64) -> LaLeafSuperseded:
+	return la_leaf_post(previous:, next:, same:, stale: at!=epoch, local: false)
+
+fn la_simple_tree_replace_measured_leaf_local(previous, next: u32, same: bool) -> LaLeafSuperseded:
+	return la_leaf_post(previous:, next:, same:, stale: false, local: true)
+
+// Each page payload names a live source slot. The free list and the undo
+// stack each own their active prefix. The host only holds opaque objects.
+// A save transfers a clone to the returned undo index. Restore consumes
+// that index after reserving the destination. A growth reply changes nothing.
+const LA_LEAF_MORE_LINKS: u64=0x600000000
+const LA_LEAF_MORE_UNDO: u64=0x700000000
+const LA_LEAF_BAD_RESTORE: u64=0x800000000
+const LA_LEAF_SET: u32=1
+const LA_LEAF_REMOVE: u32=2
+const LA_LEAF_SAVE: u32=3
+const LA_LEAF_RESTORE: u32=4
+const LA_LEAF_RETIRE: u32=5
+const LA_LEAF_CLEAR: u32=6
+
+@export_abi
+pub fn la_simple_tree_measured_leaf(meta, pool: Slice[u64], index, generation: u32) -> u64:
+	facets fuel
+	let key=la_node_key_page_key_slot(LaNodeKey(index:, generation:))
+	return la_pages_get(meta:, pool:, key:)
+
+@export_abi
+pub fn la_leaf_table_edit(edit meta: Slice[u64], edit pool: Slice[u64], edit links: Slice[u64], edit result: Slice[u64], op, index, generation, capacity, keep: u32) -> u64:
+	facets fuel
+	// links[0:3] are high water, free head (one based), undo depth.
+	if result.len<3: return LA_PAGE_LIMIT
+	if links.len<3: return LA_LEAF_MORE_LINKS|4
+	let depth=as_u32(links[2])
+	if op==LA_LEAF_CLEAR:
+		result[0]=links[2]
+		result[1]=0
+		if capacity>keep: result[1]=1
+		links[2]=0
+		return 0
+	if op==LA_LEAF_RETIRE:
+		if depth==0: return 0
+		links[2]=as_u64(depth-1)
+		result[0]=LA_PAGE_SOME|links[2]
+		return 0
+	let key=la_node_key_page_key_slot(LaNodeKey(index:, generation:))
+	let old=la_pages_get(meta:, pool:, key:)
+	if op==LA_LEAF_SAVE:
+		if old==0: return 0
+		if depth==0xffffffff: return LA_PAGE_LIMIT
+		if depth>=capacity: return LA_LEAF_MORE_UNDO|as_u64(depth+1)
+		result[0]=old
+		result[1]=links[2]
+		links[2]=links[2]+1
+		return 0
+	if op==LA_LEAF_REMOVE:
+		if old!=0:
+			let _=la_pages_remove(edit meta:, edit pool:, key:)
+			let slot=as_u32(old)
+			links[slot+3]=links[1]
+			links[1]=as_u64(slot+1)
+		result[0]=old
+		return 0
+	if op!=LA_LEAF_SET and op!=LA_LEAF_RESTORE: return LA_PAGE_LIMIT
+	if op==LA_LEAF_RESTORE and depth==0: return LA_LEAF_BAD_RESTORE
+	var slot=as_u32(old)
+	if old==0:
+		slot=as_u32(links[0])
+		if links[1]!=0: slot=as_u32(links[1])-1
+		if slot>0xfffffffb: return LA_PAGE_LIMIT
+		if slot+3>=links.len: return LA_LEAF_MORE_LINKS|as_u64(slot+4)
+		let status=la_pages_insert(edit meta:, edit pool:, key:, value: slot)
+		if status!=0: return status
+		if links[1]==0: links[0]=links[0]+1
+		else: links[1]=links[slot+3]
+	result[0]=LA_PAGE_SOME|as_u64(slot)
+	if op==LA_LEAF_RESTORE:
+		links[2]=as_u64(depth-1)
+		result[1]=links[2]
+	return 0

@@ -1,0 +1,53 @@
+
+fn fl_matches(got, want: Slice[u8]) -> bool:
+	facets fuel
+	if got.len!=want.len: return false
+	for i in 0..<got.len:
+		if got[i]!=want[i]: return false
+	return true
+
+pub fn test_fl_shader_parts() -> bool:
+	var buf: FixedArray[u8, 7]=fixed_new()
+	if not fl_shader(cloud: b"a", road: b"b", shadow: b"c", field: b"d", edit dst: buf.as_mut_slice()): return false
+	if not fl_matches(got: buf.as_slice(), want: b"a\x0ab\x0ac\x0ad"): return false
+	if fl_shader(cloud: b"aa", road: b"b", shadow: b"c", field: b"d", edit dst: buf.as_mut_slice()): return false
+	return not fl_shader(cloud: b"a", road: b"\xff", shadow: b"c", field: b"d", edit dst: buf.as_mut_slice())
+
+pub fn test_fl_limits() -> bool:
+	if fl_new(4) or fl_size()!=320 or fl_version()!=0x7faa5427 or fl_report()!=0: return false
+	if fl_vertices()!=21 or not fl_sample(cascades: 2, index: 1): return false
+	if fl_extra(seed: false, count: 100000)!=0: return false
+	if fl_extra(seed: true, count: 10000)!=10 or fl_extra(seed: true, count: 100000)!=100: return false
+	return fl_extra(seed: true, count: 1)==1
+
+pub fn test_fl_state() -> bool:
+	var state: FixedArray[u32, 5]=fixed_new()
+	var row: FixedArray[u32, 80]=fixed_new()
+	row[30]=1
+	row[38]=2
+	if not fl_seed(edit state: state.as_mut_slice()): return false
+	if not fl_commit(action: 2, row: row.as_slice(), edit state: state.as_mut_slice()): return false
+	if state[0]!=1 or state[1]!=1 or state[2]!=1 or state[3]!=2 or state[4]!=1: return false
+	if not fl_commit(action: 1, row: row.as_slice(), edit state: state.as_mut_slice()): return false
+	return state[0]==0 and state[1]==1
+
+pub fn test_fl_order() -> bool:
+	if fl_phase(view: true, step: 0)!=0 or fl_phase(view: false, step: 2)!=0: return false
+	if fl_phase(view: false, step: 0)!=1 or fl_phase(view: false, step: 1)!=2: return false
+	if fl_sync(phase: 1, present: false, held: true, same: true, valid: false, payload: true)!=1: return false
+	if fl_sync(phase: 1, present: false, held: true, same: false, valid: false, payload: true)!=0: return false
+	if fl_sync(phase: 2, present: true, held: false, same: false, valid: true, payload: false)!=2: return false
+	if fl_sync(phase: 2, present: true, held: false, same: false, valid: true, payload: true)!=3: return false
+	if fl_sync(phase: 2, present: true, held: true, same: true, valid: true, payload: true)!=3: return false
+	if fl_sync(phase: 2, present: true, held: true, same: false, valid: true, payload: true)!=5: return false
+	return fl_sync(phase: 2, present: true, held: true, same: false, valid: false, payload: true)==4
+
+pub fn test_fl_passes() -> bool:
+	if fl_draw(held: true, dummy: true, role: 1, post_depth: false, linear: true, cascades: 3, sampled: true)!=0: return false
+	if fl_draw(held: true, dummy: true, role: 1, post_depth: true, linear: false, cascades: 3, sampled: false)!=1: return false
+	if fl_draw(held: true, dummy: true, role: 2, post_depth: false, linear: false, cascades: 3, sampled: true)!=0: return false
+	if fl_draw(held: true, dummy: true, role: 2, post_depth: false, linear: true, cascades: 3, sampled: false)!=2: return false
+	if fl_draw(held: true, dummy: true, role: 2, post_depth: false, linear: true, cascades: 0, sampled: true)!=2: return false
+	if fl_draw(held: false, dummy: true, role: 2, post_depth: false, linear: true, cascades: 3, sampled: true)!=0: return false
+	if fl_draw(held: true, dummy: false, role: 2, post_depth: false, linear: true, cascades: 3, sampled: true)!=0: return false
+	return fl_draw(held: true, dummy: true, role: 2, post_depth: false, linear: true, cascades: 3, sampled: true)==3

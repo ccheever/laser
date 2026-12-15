@@ -30,3 +30,6 @@ CRATE is this directory and K_OUT is CARGO_TARGET_DIR/exact3-k followed
 by the package name. The scratch workspace replaces the original body
 and retains the original tests. The gate exits with failure if any
 required Rust test fails, after writing the results.
+
+The Python driver, integration and replay scripts total 224 lines.
+The wasm harness adds 16 JavaScript lines.

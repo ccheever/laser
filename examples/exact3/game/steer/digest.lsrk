@@ -22,8 +22,9 @@ pub fn st_print_digest(value: u64,edit dst: MutSlice[u8]) -> u32:
 	dst[0]=48
 	dst[1]=120
 	for i in 0..<16:
-		let d=as_u8((value>>((15-i)*4))&15)
+		let shift: u32=(15-i)*4
+		let d=as_u8((value>>shift)&15)
 		if d<10: dst[i+2]=48+d
-		else: dst[i+2]=87+d
+		else: dst[i+2]=87+%d
 	dst[18]=10
 	return 19
