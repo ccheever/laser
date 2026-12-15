@@ -451,3 +451,12 @@ pub fn test_web_regions_name_projection() -> bool:
 	if not web_regions_only_names(router: 0, offsets: offsets.as_slice(), ops: ops.as_slice()): return false
 	ops[1]=1
 	return not web_regions_only_names(router: 0, offsets: offsets.as_slice(), ops: ops.as_slice())
+
+pub fn test_web_regions_decimal_capacity() -> bool:
+	var short: FixedArray[u8,9]=fixed_new()
+	var exact: FixedArray[u8,10]=fixed_new()
+	var pos: u32=0
+	if web_regions_num(edit dst: short.as_mut_slice(), edit pos:, x: 4294967295): return false
+	if pos!=0: return false
+	if not web_regions_num(edit dst: exact.as_mut_slice(), edit pos:, x: 4294967295): return false
+	return pos==10 and exact.as_slice().eq_at(0,b"4294967295")

@@ -5,6 +5,7 @@ from pathlib import Path
 # Use small witnesses for turnaround. The normal replay checks every
 # witness before any mutant runs, including on wasm32.
 faults=[
+    ("if n<0: return false\n\tpos+=as_u32(n)", "if n<0: return true\n\tpos+=as_u32(n)", "decimal_capacity"),
     ("if c!=32 and c!=9 and c!=13: last=pos","if c!=32 or c!=9 and c!=13: last=pos","trim_compact"),
     ("if values.len%3!=0: return -3","if false: return -3","incomplete_cell"),
     ("if i==available or not buf.push(0): return false","if i==available or not buf.push(0): return true","quote_short"),
