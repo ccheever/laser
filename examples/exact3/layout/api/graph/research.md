@@ -325,3 +325,33 @@ Wasm build failed at K line 13613 with `Lean cutpoint check failed`.
 Two explicit insertions checking IDs zero and one passed. No verification
 flags changed. The compiler changed during a later check. Only a
 single-pin rerun can supply the committed report.
+
+## Compiler 9d7587d8
+
+The clean rerun uses archive 5bbaf27e5, separate build output and a
+separate compiler cache. Both targets approved 4,145 of 7,354 sites
+with 3,209 residual, three more approvals than the same production
+join under 2f0700f0. The verification repair queues showed no new
+checks by function and kind among graph, fragment arena or node cache
+functions. Residual runtime guards remain enabled. The native replay
+passed 85 batches on all three arms without Pilot fuel exhaustion.
+The Wasm replay passed the same 85 batches. All 54 selected faults
+and all 28 follow-up substitutions failed as expected.
+
+| Release workload | Size | Stock median ms | Adapter median ms |
+|---|---:|---:|---:|
+| Flag insert and lookup | 10,000 | 1.346 | 0.774 |
+| Flag insert and lookup | 20,000 | 2.880 | 1.645 |
+| Column install and lookup | 2,000 | 0.232 | 0.779 |
+| Column install and lookup | 4,000 | 0.660 | 1.519 |
+
+The larger input took 2.12 times as long for flags and 1.95 times
+as long for columns through the adapter. The larger column run still
+took about 2.3 times the Rust time. These observations describe the
+tested keys and machine only.
+
+For the alternating batch workload, stock wall times ranged from
+13.45 to 19.27 ms with median 15.86 ms. The adapter ranged from 94.95
+to 123.14 ms with median 115.44 ms. Median peak memory was 4,448 KiB
+for Rust and 9,292 KiB for the adapter. The port retains substantial
+time and memory overhead for publishing and retiring default fragments.
