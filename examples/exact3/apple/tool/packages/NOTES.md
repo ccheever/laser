@@ -32,3 +32,10 @@ and world/vendor/toml/reader.lsrk. They redeclare bt_Cursor and the
 base_toml writers. The diagnostics include a bt_first_error arity
 mismatch. Neither reader is a packages dependency. No shared edits
 in this lane.
+
+The package adapter uses the symbols group's at_ledger_live_symbols
+for native_input_links. Both archives are built as one graph to
+avoid duplicate base functions. No package file redeclares the reader.
+Keep the reference ledger for the input recorder. Commit 5729b0fa69
+removed the coverage hold on calls.rs after the old Operation struct
+and field reconstruction were removed from the linked overlay.

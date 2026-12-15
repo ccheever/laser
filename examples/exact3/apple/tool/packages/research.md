@@ -298,3 +298,21 @@ has 1,301 approvals and 798 residual sites. In the full join the
 compiler rejected duplicate plan and TOML declarations. See the
 328-source build transcript in joined-failure.json. The subset build
 does not qualify the full graph.
+
+## Expanded check
+
+[observed] The default run regenerated 357 Rust answers and passed
+those plus seven private cases on optimized native, ASan with UBSan,
+Pilot and Wasm. The Wasm test module had 5,878 approved checks and
+865 residual checks. Each of 38 deliberate faults failed a named
+test. The source audit found all eight original test modules or files
+unchanged and checked 27 forwarding names. The unmodified tool cases
+passed in groups of eight, five, two and one, alongside the two extra
+fixture probes. The active dependent ran 128 tests, with 77 ignored.
+The live symbol test now uses the K ledger. See evidence.json.
+
+[observed] npm run check exceeded its total minute on three attempts.
+The last run passed all seven budget categories, then the caps tests
+timed out. Running its remaining commands separately passed all 22
+caps tests, issue format and ref-check (328 LLP documents, 2,233
+references in 54,229 files). The combined gate remains a failure.
