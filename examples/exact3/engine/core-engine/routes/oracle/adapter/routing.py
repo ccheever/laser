@@ -1,7 +1,7 @@
 from .install import replace,section,part,dependency
 
 def patch(s):
-    s='use routes_k as k;\n'+dependency()+s
+    s='use routes_k as k;\n'+part('names')+dependency()+s
     s=replace(s,'attach','''
         let row=&mut self.rows.get_mut(&inspector.visit).unwrap().0;
         let pair=k::ce_routes_place_inspector(inspector.visit,true).unwrap();
@@ -18,8 +18,8 @@ def patch(s):
     let inspectors:Vec<_>=plan.route_inspectors.iter().map(|r|r.route.0).collect();
     k::ce_routes_pair(base.modal_group,base.column,panel.route,&inspectors).unwrap().then_some((detail.id,info.id))''')
     s=section(s,'        let has_tabs','    let top = exact_route::top(router)?;', '''
-        let mut pool=std::collections::BTreeMap::new();
-        let mut intern=|name:&str|{let next=pool.len() as u32;*pool.entry(name.to_owned()).or_insert(next)};
+        let mut pool=Names::default();
+        let mut intern=|name:&str|pool.name(name);
         let names:Vec<_>=plan.routes.iter().map(|r|intern(plan.str(r.name))).collect();
         let tabs:Vec<_>=plan.routes.iter().map(|r|r.tab as u32).collect();
         let active:Vec<_>=router.tabs.iter().map(|t|intern(&t.name)).collect();

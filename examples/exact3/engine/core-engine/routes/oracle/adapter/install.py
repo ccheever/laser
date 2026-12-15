@@ -17,6 +17,7 @@ def part(name):
 
 def covered(src):
     src=src.replace('use super::*;', 'use super::*;\nuse routes_k as k;')
+    src=section(src,'const KEYED:', 'fn number(', '')
     src=replace(src,'number','k::ce_routes_number(id.slot,id.generation).unwrap()')
     src=replace(src,'clear','self.0.set(Vec::with_capacity(k::ce_routes_clear().unwrap() as usize));')
     src=src.replace('held.truncate(2);','held.truncate(k::ce_routes_forget(held.len() as _).unwrap() as usize);')
@@ -60,7 +61,6 @@ def covered(src):
     src=src.replace('let moved = match self.view.status.dirty() {','let moved = match k::ce_routes_judge(true,self.view.status.dirty(),false,false,0).unwrap()==3 {')
     src=src.replace('if !self.view.status.routed() && moved.is_empty() {','if k::ce_routes_judge(true,false,self.view.status.routed(),true,moved.len() as _).unwrap()==1 {')
     src=src.replace('nodes.binary_search(&number(at)).is_ok()','k::ce_routes_contains(nodes,number(at)).unwrap()')
-    src=src.replace('if let Some(last) = &self.view.last {','if let Some(last) = &self.view.last {')
     src=src.replace('let target = if scene.parent(node).is_some() {','let mounted=scene.parent(node).is_some(); let target = if mounted {')
     src=src.replace('        #[cfg(not(exact_native))]\n        if let Some(last)', '        let target=k::ce_routes_published(mounted,self.session.is_some(),node,target).unwrap();\n        #[cfg(not(exact_native))]\n        if let Some(last)')
     src=section(src,'            let Some(held) = held.filter','        };\n        core::iter::successors','''
@@ -118,7 +118,7 @@ def routing(src):
     return canonical_module()+patch(src).replace('exact_core_route::canonical_url','canonical::canonical_url')
 
 def dialogs(src):
-    return part('dialog')
+    return part('names')+part('dialog')
 
 def canonical_module():
     import json,providers

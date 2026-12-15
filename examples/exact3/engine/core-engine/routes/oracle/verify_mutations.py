@@ -5,6 +5,7 @@ def verify(src):
     # Rebuild deterministic changes in one test graph. Each private
     # clone has the same inputs as its unchanged control.
     changes=[
+        ('names.lsrk','ends[count]=start+name.len','ends[count]=start'),
         ('covered.lsrk','if node==0: continue','if node!=0: continue'),
         ('cache.lsrk','return 3+moved.len','return 2+moved.len'),
         ('routing.lsrk','row[0]=ordinal','row[0]=0'),

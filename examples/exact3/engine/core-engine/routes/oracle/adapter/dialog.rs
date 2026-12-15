@@ -7,7 +7,8 @@ use std::collections::BTreeMap;
 #[derive(Default)]
 pub(super) struct DialogState {
     pub(super) selected: bool,
-    ids: Vec<(u32, String)>,
+    ids: Vec<u64>,
+    names: Names,
     pending: Vec<u64>,
     flight: Option<(Acknowledgement, Vec<u64>)>,
     pub(super) presented: Vec<Node>,
@@ -30,7 +31,8 @@ fn unpack(words: Vec<u64>) -> Vec<DialogCommand> {
 impl DialogState {
     fn release(&mut self, mask: u32) {
         if mask & 1 != 0 {
-            self.ids.clear()
+            self.ids.clear();
+            self.names = Names::default()
         }
         if mask & 2 != 0 {
             self.pending.clear()
@@ -78,17 +80,13 @@ impl DialogState {
 // Intern handles only for this reader epoch. Position zero denotes a missing loan.
 #[derive(Default)]
 struct Loan {
-    names: BTreeMap<String, u32>,
+    names: Names,
     offsets: BTreeMap<SlotId, u32>,
     slots: Vec<SlotId>,
     children: Vec<u32>,
     rows: Vec<u32>,
 }
 impl Loan {
-    fn name(&mut self, s: &str) -> u32 {
-        let n = self.names.len() as u32 + 1;
-        *self.names.entry(s.to_owned()).or_insert(n)
-    }
     fn pos(&self, slot: SlotId) -> u32 {
         self.offsets.get(&slot).copied().unwrap_or_default()
     }
@@ -106,10 +104,14 @@ where
         &self,
         staged: Option<&exact_core::scene_names::NodeNumbers>,
         top: Option<u64>,
+        names: Names,
     ) -> Loan {
         let session = self.session.as_ref().unwrap();
         let reader = session.reader();
-        let mut loan = Loan::default();
+        let mut loan = Loan {
+            names,
+            ..Loan::default()
+        };
         for i in 0..reader.len() {
             if let Some(row) = reader.node_at(i) {
                 loan.slots.push(row.id);
@@ -136,13 +138,13 @@ where
             let id = if key.is_some() {
                 row.properties
                     .string(StringProperty::Id)
-                    .map_or(0, |s| s.with_str(|s| loan.name(s)))
+                    .map_or(0, |s| s.with_str(|s| loan.names.name(s)))
             } else {
                 row.properties
                     .owned(StringProperty::Id)
                     .ok()
                     .flatten()
-                    .map_or(0, |s| loan.name(&s))
+                    .map_or(0, |s| loan.names.name(&s))
             };
             let mut matching = 0;
             let mut back = 0;
@@ -158,7 +160,7 @@ where
                     .ok()
                     .flatten()
                     .filter(|s| !s.is_empty())
-                    .map_or(0, |s| loan.name(&s));
+                    .map_or(0, |s| loan.names.name(&s));
                 flags |= nav.is_some() as u32;
                 flags |= ((row.properties.flag(PropId::Inert as u16) == Some(true)) as u32) << 1;
                 flags |= (session
@@ -232,10 +234,11 @@ where
             .drain_matching_commands(|name| k::ce_routes_command(name.as_bytes()).unwrap() != 0);
         for (name, args) in commands {
             if let Some(s) = args.first().and_then(exact_plan::Value::as_str) {
-                self.view
-                    .dialogs
-                    .ids
-                    .push((k::ce_routes_command(name.as_bytes()).unwrap(), s.to_owned()));
+                let d = &mut self.view.dialogs;
+                let id = d.names.name(s);
+                d.ids.push(
+                    ((k::ce_routes_command(name.as_bytes()).unwrap() as u64) << 32) | id as u64,
+                );
             }
         }
     }
@@ -247,16 +250,13 @@ where
             return;
         }
         self.collect_dialog_commands();
-        let ids = core::mem::take(&mut self.view.dialogs.ids);
-        if ids.is_empty() || self.session.is_none() {
+        let mut cmds = core::mem::take(&mut self.view.dialogs.ids);
+        let names = core::mem::take(&mut self.view.dialogs.names);
+        if cmds.is_empty() || self.session.is_none() {
             return;
         }
-        let mut loan = self.dialog_reader(staged, None);
+        let loan = self.dialog_reader(staged, None, names);
         let roots: Vec<_> = self.view.sites.roots.iter().map(|&s| loan.pos(s)).collect();
-        let mut cmds: Vec<_> = ids
-            .into_iter()
-            .map(|(a, s)| ((a as u64) << 32) | loan.name(&s) as u64)
-            .collect();
         let mut found = vec![0; cmds.len()];
         assert!(k::ce_routes_lookup(
             &loan.rows,
@@ -293,8 +293,7 @@ where
     }
     pub fn has_pending_dialog_show(&self) -> bool {
         let d = &self.view.dialogs;
-        let ids: Vec<_> = d.ids.iter().map(|p| (p.0 as u64) << 32).collect();
-        k::ce_has_pending_dialog_show(&ids).unwrap()
+        k::ce_has_pending_dialog_show(&d.ids).unwrap()
             || k::ce_has_pending_dialog_show(&d.pending).unwrap()
             || d.flight
                 .as_ref()
@@ -319,7 +318,7 @@ where
         let session = self.session.as_ref()?;
         let (routes, value) = session.route()?;
         let top = exact_route::top(&routes.router(value)?)?.id;
-        let loan = self.dialog_reader(None, Some(top));
+        let loan = self.dialog_reader(None, Some(top), Names::default());
         let entry = |id| {
             self.view
                 .last
