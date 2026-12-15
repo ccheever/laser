@@ -63,3 +63,21 @@ the local byte buffer and non-native product branches still need the
 remaining platform and session work. The original host takes an
 owned copy for take_and_acknowledge_delta and exposes the stored
 flight enum directly for flight_state.
+
+## Reproduction
+
+Run `./flight/check.sh` from the crate root. Capture observes the
+actual test suite, including a private setter and release check.
+The generated suite creates one session, then supplies a million
+settlement attempts with high-word differences, wrong generations,
+idle storage and theme-only publications. It compares all persistent
+words, each requested reset and the final verdict. The counts in
+`native.settle` give the total, then false and true for acknowledge,
+then false and true for refuse. Run `bench` to time a million
+sequence queries per batch. Run `audit` for fresh mechanical edits.
+
+The two K implementation files have 145 lines. The adapter has 162
+Rust lines plus the original platform cache clearing routine and
+56 lines for the shared loan. Tracing, generated cases and boundaries
+add 231 Rust lines. The group setup has 94 Python lines and its
+launcher ten shell lines. The K replay uses 157 lines.
