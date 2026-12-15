@@ -1,16 +1,16 @@
 # Contract types integration
 
-**Lead, algebra, events, routes, collections, data, checks, calls, patterns, components and facts passed rung 3.**
-The eight-group integrated retry passed the type, analyzer and lower suites. Keep shipping
+**Lead, algebra, events, routes, collections, data, checks, calls, patterns, components, facts and holes passed rung 3.**
+The eleven-group application passed the type, analyzer and lower suites. Keep shipping
 Rust until the full port has correctness, ownership and performance
 evidence.
 
 | Highest rung | Files | Rust lines |
 |---|---:|---:|
 | 0 | 3 | 2,343 |
-| 1 | 2 | 2,466 |
+| 1 | 0 | 0 |
 | 2 | 0 | 0 |
-| 3 | 62 | 21,914 |
+| 3 | 64 | 24,380 |
 | 4 | 0 | 0 |
 | Total | 67 | 26,723 |
 
@@ -1401,4 +1401,24 @@ subsets exited with `AssertionError` on their survivor sets. The
 [the ledger](holes/mutation-survivors.tsv) gives each equivalence
 argument. With the final phase ordering the scratch harness matched
 2,825 observations and a million generated comparisons, including
-every inserted byte and deeply nested fields. Full replay pending.
+every inserted byte and deeply nested fields. The final replay follows.
+
+## Holes at rung 3
+
+Compiler 335a4d45 passed 2,825 observations and
+487 tests on each native, sanitizer, Pilot and Wasm run. All
+160 directed faults failed a comparison. Native proof approved
+337 sites and kept 332 checks. One million generated
+iterations compared 16 exports. The application detected all 16
+suppressions over 2,825 observations. The original and adapted
+builds agreed on 78 type tests and two analyzer tests. Of 626
+sampled mutations, 612 failed checks, 2 timed out in Wasm and
+12 were equivalent. See [evidence](holes/evidence.json),
+[audit](holes/oracle/mutation-audit.tsv) and [measurements](holes/research.md).
+
+The twelve-group native and Wasm links each approved 7,819 sites
+and retained 7,069 checks. Direct Wasm matched 49,604 observations.
+The public refinement exercise accepted two and refused sixteen.
+The shadowed scope pass improved by 17.61% in isolation. Parsing
+regressed by 153.22%, the isolated checker by 25.09% and the joined
+checker by 188.80%. Retain shipping Rust.

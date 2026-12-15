@@ -1098,3 +1098,29 @@ high ends of both intervals are correspondingly uncertain. Both low
 ends remain positive. The increase from 909 to 2,548 allocations
 on the refinements input gives a concrete starting point for a
 separate integrated profile. Keep shipping Rust.
+
+## Typed holes and verification
+
+The [group study](holes/research.md) reports the four preselected
+workloads, memory counts, uncertainty and proposed changes for
+exclusive prefixes and loop proof diagnostics. Scope selection
+improved by 17.61%. Formatting regressed by 8.62% and parsing by
+153.22%. The isolated public checker took 25.09% longer.
+
+The [joined comparison](oracle/bench-joined-holes.txt) uses the
+same rotating triples against the Cargo release with twelve groups
+in the adapter. The checker control has 32 states and 16 actions.
+The holes case has three distinct reported spans. The direct Wasm
+library matched 49,604 observations and the public refinement
+comparison accepted two programs and rejected sixteen.
+
+| Workload | Rust ns | K adapter ns | Change | 95% paired interval | Rust bytes / allocations | K bytes / allocations |
+|---|---:|---:|---:|---:|---:|---:|
+| checker | 61,556.0 | 163,401.7 | +173.25% | +139.02 to +220.64% | 166,300 / 1,732 | 631,049 / 5,194 |
+| checker-holes | 22,228.5 | 64,196.6 | +188.80% | +173.90 to +234.89% | 47,466 / 777 | 200,909 / 2,194 |
+
+The duplicate Rust arms moved −12.11% and −0.57%. This shared-host
+run has substantial variation, particularly for actions. Both paired
+intervals still exclude parity. The integrated holes path requested
+over four times as many bytes as Rust. Profile after the driver lands,
+then repeat affected comparisons. Retain shipping Rust.

@@ -88,3 +88,54 @@ Compare the unmodified Rust oracle, the equivalent isolated Rust
 hook and the shipping checker with the same parsed input. Report the
 allocation cost of all projections and error objects. A faster parser
 alone would not establish a faster checker.
+
+## Paired baseline on 335a4d45
+
+[observed] The [raw samples](oracle/bench.txt) rotate Rust, a second
+Rust control and the adapter compiled with the same release settings.
+After three warmups each workload has 21 triples of 256 calls for
+isolated cases and 64 for the checker. The reported times are marginal
+medians per call. Changes use the median within-triple ratio and a
+10,000-draw paired bootstrap. A separate optimized executable counted
+requested bytes and allocation events over four calls. The table
+uses per-call costs. Peak resident memory was not measured.
+
+The codec compares a complete message with a Unicode label, three
+candidates, a nested generic type and typed actions. Both arms check
+the decoded structure before timing. The candidate run compares all
+names, types and candidates for five sixteen-entry frames sharing six
+keys. Setup stays outside the measured interval. The public call checks
+the same parsed app with holes in a state, assignment and text node.
+It compares all three published entries and the ordered refusals.
+The private hook only exposes the original scope operation. The public
+comparison links the shipping Cargo release as its reference.
+
+| Workload | Rust ns | K adapter ns | Change | 95% paired interval | Rust bytes / allocations | K bytes / allocations |
+|---|---:|---:|---:|---:|---:|---:|
+| format | 375.3 | 369.8 | +8.62% | +2.45 to +9.87% | 699 / 14 | 872 / 10 |
+| parse | 596.7 | 1,520.7 | +153.22% | +151.05 to +158.14% | 476 / 16 | 924 / 17 |
+| scope | 5,531.1 | 4,723.1 | -17.61% | -20.76 to -16.05% | 15,504 / 282 | 20,820 / 162 |
+| checker-holes | 21,360.0 | 27,182.3 | +25.09% | +23.28 to +27.51% | 47,466 / 777 | 75,386 / 984 |
+
+The duplicate Rust arm moved −0.52%, −0.06%, −0.23% and −0.04% in
+table order. The machine was shared. In formatting the two marginal
+medians favor K slightly, while the paired ratios favor Rust. These
+can disagree when both arms move together across triples. Keep the
+preselected paired estimate. It gives no basis to claim parity.
+
+The scope pass removed 120 allocation events while requesting 5,316
+additional bytes. Its entire paired interval favors K. The public
+checker requested 27,920 more bytes and made 207 extra allocations.
+The codec and checker intervals favor Rust. Profile the integrated
+application before changing the lifetime of any borrowed scratch.
+
+## Joined checker
+
+[observed] The [twelve-group build](../oracle/bench-joined-holes.txt)
+compared the same public input with shipping Rust. The checker took
+188.80% longer per paired call, with a 95% interval from +173.90%
+to +234.89%. The repeated Rust arm moved −0.57%. Requested storage
+grew from 47,466 bytes over 777 allocations to 200,909 bytes over
+2,194. This includes other groups. Measure allocation and call
+counts across that boundary before attributing the gap to the
+diagnostic grammar. Keep the stock implementation.
