@@ -73,46 +73,46 @@ denotes a function prefix. See each group’s coverage.csv for implementation st
 | `Kind::name` | `forma_kind_name` | Check | `src/measure.rs:42` |
 | `Kind::parse` | `forma_kind_parse` | Check | `src/measure.rs:57` |
 | `Length { Px, Rem, Em, Named, Base }` | `FormaLength` | Check | `src/measure.rs:75` |
-| `Length::css` | `forma_length_css` | Check | `src/measure.rs:93` |
+| `Length::css` | `forma_value(op: 40, tag: 9)` | Check | `src/measure.rs:93` |
 | `MAX_AXES` | `FORMA_MAX_AXES` | Check | `src/bound.rs:46` |
 | `MAX_REFERENCE_DEPTH` | `FORMA_MAX_REFERENCE_DEPTH` | Check | `src/bound.rs:41` |
-| `MAX_RESIDUAL_ATOMS` | `FORMA_MAX_RESIDUAL_ATOMS` | Check | `src/residual.rs:18` |
+| `MAX_RESIDUAL_ATOMS` | `FORMA_ATOMS` | Check | `src/residual.rs:18` |
 | `MAX_TUPLES` | `FORMA_MAX_TUPLES` | Check | `src/check.rs:22` |
-| `MAX_VALUE_BYTES` | `FORMA_MAX_VALUE_BYTES` | Source | `src/css.rs:31` |
-| `MAX_VALUE_DEPTH` | `FORMA_MAX_VALUE_DEPTH` | Source | `src/css.rs:35` |
+| `MAX_VALUE_BYTES` | `FORMA_VALUE_BYTES` | Source | `src/css.rs:31` |
+| `MAX_VALUE_DEPTH` | `FORMA_VALUE_DEPTH` | Source | `src/css.rs:35` |
 | `MAX_WHENS` | `FORMA_MAX_WHENS` | Check | `src/bound.rs:50` |
 | `Op { SetDial, SetToken, UnsetTokenWhen, AddToken, RenameToken, RemoveToken, SetParam, UnsetParam, AddAxisValue, RemoveAxisValue, AddAxis, Restore }` | `FormaOp` | Edit | `src/edit.rs:25` |
 | `Param { name, kind, value, range, meta }` | `FormaParam` | Source | `src/component.rs:23` |
 | `Planned { files, changed, class, diff, synthetic, values }` | `FormaPlanned` | Transaction | `src/session.rs:46` |
 | `Refused` | `FormaRefused` | Transaction | `src/session.rs:199` |
 | `Residual { terms, px }` | `FormaResidual` | Check | `src/residual.rs:22` |
-| `Residual::bare` | `forma_residual_bare` | Check | `src/residual.rs:70` |
-| `Residual::bases` | `forma_residual_bases` | Check | `src/residual.rs:173` |
-| `Residual::css` | `forma_residual_css` | Check | `src/residual.rs:237` |
-| `Residual::fold` | `forma_residual_fold` | Check | `src/residual.rs:199` |
+| `Residual::bare` | `forma_residual(op: 3)` | Check | `src/residual.rs:70` |
+| `Residual::bases` | `forma_residual(op: 12)` | Check | `src/residual.rs:173` |
+| `Residual::css` | `forma_residual(op: 13)` | Check | `src/residual.rs:237` |
+| `Residual::fold` | `forma_residual(op: 14)` | Check | `src/residual.rs:199` |
 | `Retention { bindable, computed, computed_measure, words, native_params, folded }` | `FormaRetention` | Transaction | `src/session.rs:101` |
 | `Retention::keeps` | `forma_retention_keeps` | Transaction | `src/session.rs:175` |
 | `Retention::retain_native_params` | `forma_retention_retain_native_params` | Transaction | `src/session.rs:127` |
 | `Role { name, system, fallback, accent }` | `FormaRole` | Caller | `src/lib.rs:126` |
 | `Shadow { inset, lengths, color }` | `FormaShadow` | Check | `src/shadow.rs:20` |
 | `ShadowLength { Px, Base }` | `FormaShadowLength` | Check | `src/shadow.rs:33` |
-| `ShadowLength::css` | `forma_shadow_length_css` | Check | `src/shadow.rs:42` |
-| `ShadowLength::px` | `forma_shadow_length_px` | Check | `src/shadow.rs:51` |
+| `ShadowLength::css` | `forma_shadow_view(op: 48)` | Check | `src/shadow.rs:42` |
+| `ShadowLength::px` | `forma_shadow_view(op: 47)` | Check | `src/shadow.rs:51` |
 | `Shadows { text, list }` | `FormaShadows` | Check | `src/shadow.rs:61` |
-| `Shadows::bases` | `forma_shadows_bases` | Check | `src/shadow.rs:93` |
-| `Shadows::css` | `forma_shadows_css` | Check | `src/shadow.rs:70` |
-| `Shadows::folded` | `forma_shadows_folded` | Check | `src/shadow.rs:113` |
+| `Shadows::bases` | `forma_shadow_view(op: 45)` | Check | `src/shadow.rs:93` |
+| `Shadows::css` | `forma_shadow_view(op: 44)` | Check | `src/shadow.rs:70` |
+| `Shadows::folded` | `forma_shadow_view(op: 46)` | Check | `src/shadow.rs:113` |
 | `Synthetic { file, exprs, retention, params }` | `FormaSynthetic` | Caller | `src/session.rs:69` |
 | `Synthetic::default` | `forma_synthetic_default` | Caller | `src/session.rs` |
 | `TEXT_CONTRAST` | `FORMA_TEXT_CONTRAST` | Folding | `src/lib.rs:362` |
 | `Token { name, kind, value, whens, meta }` | `FormaToken` | Source | `src/syntax.rs:92` |
 | `Type { style, weight, size, leading, family }` | `FormaType` | Check | `src/typeface.rs:12` |
-| `Type::css` | `forma_type_css` | Check | `src/typeface.rs:29` |
-| `Type::longhands` | `forma_type_longhands` | Check | `src/typeface.rs:43` |
+| `Type::css` | `forma_typeface(op: 33)` | Check | `src/typeface.rs:29` |
+| `Type::longhands` | `forma_typeface(op: 34)` | Check | `src/typeface.rs:43` |
 | `Value { Inherited, Color, Length, Number, Shadow, Duration, Easing, Type, Family }` | `FormaValue` | Check | `src/measure.rs:106` |
-| `Value::color` | `forma_value_color` | Check | `src/measure.rs:160` |
-| `Value::css` | `forma_value_css` | Check | `src/measure.rs:145` |
-| `Value::kind` | `forma_value_kind` | Check | `src/measure.rs:129` |
+| `Value::color` | `forma_value(op: 39)` | Check | `src/measure.rs:160` |
+| `Value::css` | `forma_value(op: 40)` | Check | `src/measure.rs:145` |
+| `Value::kind` | `forma_value(op: 38)` | Check | `src/measure.rs:129` |
 | `Vocab { roles, named_lengths, sizes, bases }` | `FormaVocab` | Caller | `src/lib.rs:141` |
 | `Vocab::named_lengths` | `forma_vocab_named_lengths` | Caller | `src/lib.rs:168` |
 | `When { conds, value, line, col }` | `FormaWhen` | Source | `src/syntax.rs:107` |
