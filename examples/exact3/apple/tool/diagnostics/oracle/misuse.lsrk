@@ -86,6 +86,17 @@ pub fn test_at_diagnostics_failed_limit() -> bool:
 	if at_command_step(edit job: job.as_mut_slice(), done: done.as_slice(), mac: true)!=0: return false
 	return job[2]==3 and job[3]==21
 
+pub fn test_at_diagnostics_sufficient_limit() -> bool:
+	var job: FixedArray[u64,17]=fixed_new()
+	var done: FixedArray[u64,8]=fixed_new()
+	if at_command_step(edit job: job.as_mut_slice(), done: done.as_slice().take(0), mac: true)!=0: return false
+	for i in 0..<4:
+		done[i]=job[9+i]
+	done[4]=10240
+	done[7]=20000
+	if at_command_step(edit job: job.as_mut_slice(), done: done.as_slice(), mac: true)!=0: return false
+	return job[2]==3 and job[3]==21 and job[15]==0
+
 pub fn test_at_diagnostics_artifact_boundary() -> bool:
 	facets fuel
 	var d: FixedArray[u8,64]=fixed_new()
@@ -97,6 +108,9 @@ pub fn test_at_diagnostics_artifact_boundary() -> bool:
 	if at_artifact(root: b"/x", path: b"/x", data: b"", edit display: d.as_mut_slice(), edit revision: r.as_mut_slice(), edit size: size.as_mut_slice())!=0: return false
 	if at_artifact(root: b"/x", path: b"/x//./abc", data: b"", edit display: d.as_mut_slice(), edit revision: r.as_mut_slice(), edit size: size.as_mut_slice())!=3: return false
 	if not d.as_slice().eq_at(0,b"abc"): return false
+	if at_artifact(root: b"/x", path: b"/x/.", data: b"", edit display: d.as_mut_slice(), edit revision: r.as_mut_slice(), edit size: size.as_mut_slice())!=0: return false
+	if at_artifact(root: b"/x", path: b"/x/.log", data: b"", edit display: d.as_mut_slice(), edit revision: r.as_mut_slice(), edit size: size.as_mut_slice())!=4: return false
+	if not d.as_slice().eq_at(0,b".log"): return false
 	if at_artifact(root: b"/x", path: b"/xy", data: b"", edit display: d.as_mut_slice(), edit revision: r.as_mut_slice(), edit size: size.as_mut_slice())!=3: return false
 	return d.as_slice().eq_at(0,b"/xy")
 
