@@ -167,3 +167,12 @@ fn rejected_prefix_stays_closed() {
         assert_eq!(&v[2..5], &[1, 1, 0]);
     }
 }
+
+#[test]
+fn absent_width_ignores_payload() {
+    for (width, preferred, expected) in [(5000, false, [1280, 2560]), (0, false, [1280, 2560]), (5000, true, [640, 10000])] {
+        let mut result = [0; 2];
+        assert!(k::lc_intrinsic_finish(640, 1280, 0, 0, i32::MAX, 0, false, true, width, preferred, 2, 0, &mut result).unwrap());
+        assert_eq!(result, expected);
+    }
+}
