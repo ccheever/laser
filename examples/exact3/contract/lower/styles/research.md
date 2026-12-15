@@ -1156,3 +1156,10 @@ all 35,593 answers produced the same bytes. The 1,330 fold answers
 and private checks passed 142 tests. The index build approved 5,250
 of 8,260 sites. The initial parser refusal on mixed shifts and
 comparisons was resolved by grouping the shifts.
+
+The full suite including the new growth and bounds tests passed
+2,317 cases on each target. The portable suite approved 41,856 of
+45,558 sites. All 13 independent changes to the name index failed
+a named control test. The tests exercise a repeated name at a
+different arena offset, a failed lookup, rehashing into nonempty
+workspace, malformed input, slot counts and capacity.

@@ -5455,7 +5455,10 @@
     "commands": [
       "laser verify styles.lsrk --lean",
       "laser build styles.lsrk --release --lean --static-lib libstyles.a --emit-abi abi",
-      "laser test new.lsrk (oracle/check.py replay with the listed vector families and all private probes)"
+      "laser test new.lsrk (oracle/check.py replay with the listed vector families and all private probes)",
+      "laser test suite.lsrk",
+      "laser build portable.lsrk --target=wasm32 --release --lean -o suite.wasm --wasm-export laser_test_* (each test)",
+      "node oracle/wasm.js 2317"
     ],
     "source_sha256": "08ab6b8563321c7dfafe8cffc532d2d9005747a33bf42feda40f42f728739171",
     "vectors_sha256": "dfdb84fc6f343677207528481bf26b706c4bc322fc2adb5c1d494173375e2ad7",
@@ -5465,6 +5468,84 @@
     "vectors": {
       "fold": 1330
     },
-    "checker_sha256": "c52a0e6653b9522effddb5976a53fd4ef0169dc253524d4fca76f24b6ba811ea"
+    "checker_sha256": "c52a0e6653b9522effddb5976a53fd4ef0169dc253524d4fca76f24b6ba811ea",
+    "full_tests": 2317,
+    "full_vectors": 35593,
+    "wasm_tests": 2317,
+    "wasm_approved": 41856,
+    "wasm_residual": 3702,
+    "mutation_replay": {
+      "command": "oracle/faults.py exercise with mutations.py seeds selected by seed_indices, numbered locally from 0, laser test mutant.lsrk",
+      "mutations_refused": 13,
+      "seed_indices": [
+        774,
+        775,
+        776,
+        777,
+        778,
+        779,
+        780,
+        781,
+        782,
+        783,
+        784,
+        785,
+        786
+      ],
+      "mutation_witnesses": [
+        {
+          "test": "test_cl_styles_seed0_fold_name_bounds",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed1_fold_names",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed2_fold_names",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed3_fold_names",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed4_fold_names",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed5_fold_name_bounds",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed6_fold_names",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed7_fold_names",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed8_fold_names",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed9_fold_names",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed10_fold_names",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed11_fold_names",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed12_fold_names",
+          "first_input": 0
+        }
+      ]
+    }
   }
 }
