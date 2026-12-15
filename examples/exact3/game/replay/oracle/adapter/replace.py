@@ -404,3 +404,4 @@ def apply(src):
             pages_copied:report.pages,
             bytes_copied:report.bytes,
         })''')
+    region('rollback','    fn catch_up(', '    fn paused_behind(',shim('attempt'))

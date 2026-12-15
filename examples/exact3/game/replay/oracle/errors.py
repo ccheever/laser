@@ -25,3 +25,5 @@ def prepare(r,s):
     args=args[start:args.index('\n}',start)+2]
     pause=rule[rule.index('fn pause_only('):].split('\n}')[0]+'\n}\n'
     (s/'original_pause.rs').write_text(args+'\n'+pause)
+    driver=(r/'tests/rollback_refusal.rs').read_text()
+    (s/'original_driver.rs').write_text(driver[driver.index('#[derive'):driver.index('fn atomic(')])

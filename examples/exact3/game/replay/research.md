@@ -7,9 +7,10 @@ the 1,891-byte legacy fixture per arm. Compare elapsed ns within each of
 11 alternating pairs and retain every sample. Both arms borrow identical
 storage and allocate no heap per hash. Each streaming state comprises six
 64-bit words. This is a logical memory baseline, excluding stack spills,
-allocator and process RSS. K includes the checked native call. The first
-[run](oracle/bench.csv) took about 6.7 ms per K sample versus 5.7 ms
-in optimized Rust. No parity claim on this shared machine.
+allocator and process RSS. K includes the checked native call. The first run took about 6.7 ms per K sample versus 5.7 ms
+in optimized Rust. In the [repeat](oracle/bench.csv) median elapsed time
+was 4,566,944 ns for K and 3,925,228 ns for Rust. Both showed substantial
+variation under concurrent load. The benchmark covers this digest only.
 
 The input is built with the pinned crate's malformed/cases.rs and legacy
 fixture. Rust links the unmodified crate. Stock vectors are regenerated
@@ -112,3 +113,53 @@ import. Restored that import in the debug adapter. The stock test is
 unchanged. An earlier scratch adapter check also failed with 'mismatched
 closing delimiter' because a macro edit hit a helper's cfg branch. The
 adapter edits the original macro before inserting its helpers.
+
+## Rollback
+
+The catch-up path offers one effect at a time. K holds the starting tick,
+old and proposed frontiers, simulated progress, requested restoration,
+slot budget and the decision to undo or publish. The host retains the
+previous frame and staged checkpoints until K commits or cancels. The
+driver uses the original rollback_refusal test's Idle game, driver,
+presses and pause helpers. It repeats the 257th press refusal at two
+target ticks, retries with a valid replacement, stalls, exhausts the
+eight-slot window and resumes. The 48 added rows include the returned
+error, tick, frontier, retained frame and resimulation count. The first
+regeneration stopped at 'stock replay vectors changed'. Removing just
+the new attempt rows reproduced the preceding 969 answers byte for byte.
+
+## Providers and limitations
+
+The joined provider files are unchanged game/core types, game/data
+types, codec, digest, index, shape, text and refusal, plus text and number
+from base snapshot 002. A fixed join is still needed across record-valued
+functions and for the dual target build. The compiler's new plain integer
+record import cannot remove that join. Files are ordered in modules.
+The local stand-ins are the canonical InputEvent byte walker in events,
+the save magic gate in codec, the checkpoint contract in replay and the
+nested cause tag maps in cause. The local name escape and refusal template
+interpreters implement replay-specific rules. Game/data handles UTF-8,
+number display, shape traversal and hashing. The committed declaration
+and template tables require no Rust source when building K.
+
+At shared revision 4c2a6677, game/core supplies the base group. The
+simulation, history, save inspector, input queue, game registration,
+game-specific dispatch, first difference and full typed event walk
+are still missing. A handle contains a slot and generation, with no
+implementation of checkpoint, load, restore or step behind it. The
+compiler does not support function-typed parameters or host callbacks.
+The request loops handle the narrow Probe and rewind boundaries. They
+cannot execute arbitrary Rust games. The full Rust API and fault injection
+in lib.rs still bind to those games. The lane's BLOCKERS.md has reductions
+and diagnostics for these limits and the missing Wasm arena runtime.
+
+The stock harness covers selected case inputs, all refusal declarations
+and the example outcomes. The 16 MiB oversized case passes only its size
+to the Wasm validation gate. Typed text and saved game cases get a
+request for more validation. The structural pass cannot stand in for
+those effects. The crate-wide integration still needs the Rust owners
+described in README.md. No test file has an exhaustive, independent K
+replay claim. The examples' delivery
+configuration and arbitrary metadata and allocation failures remain
+weak spots. The negative controls sample branches and do not prove
+exhaustiveness.

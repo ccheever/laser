@@ -43,3 +43,7 @@ slots	return 4294967296+as_u64(at)	return as_u64(at)
 slots	if not thins: return vacant.slot	if thins: return vacant.slot
 pause	if i!=pause:	if i==pause:
 pause	return a.pos==was.len and b.pos==now.len	return a.pos==was.len
+attempt	a.clock=a.original	a.clock=a.begin
+attempt	a.frontier=a.old_frontier	a.frontier=a.original
+attempt	a.undo_frame=1	a.undo_frame=0
+attempt	a.steps=a.clock-a.begin	a.steps=0

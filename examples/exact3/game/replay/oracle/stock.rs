@@ -1,3 +1,4 @@
+include!("attempt.rs");
 include!("pause.rs");
 include!("example.rs");
 include!("text.rs");
@@ -85,6 +86,7 @@ fn main() {
     pins();
     slots();
     claim::sample();
+    attempt::sample();
     records(&cases::valid());
     records(&Capsule::decode(&old).unwrap());
     searches();
