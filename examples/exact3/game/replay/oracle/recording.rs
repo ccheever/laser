@@ -38,3 +38,21 @@ fn queue_vectors() {
         }
     }
 }
+
+fn confirm_vectors() {
+    for n in [0, 1, 4] {
+        let mut r = Rollback::recording(still(), 8, 1).unwrap();
+        for _ in 0..n {
+            r.advance([]).unwrap();
+        }
+        let mut end = 0;
+        for tick in [0, 0, 2, 3, 4] {
+            let result = r.confirm(Tick(tick));
+            let least = (0..=n).find(|i| r.checkpoint(Tick(*i)).is_some()).unwrap();
+            words("confirm", &[n, end, tick, status(&result), least]);
+            if result.is_ok() {
+                end = least;
+            }
+        }
+    }
+}

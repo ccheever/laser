@@ -91,6 +91,7 @@ fn main() {
     codec_rows();
     archive::sample();
     queue_vectors();
+    confirm_vectors();
     pins();
     slots();
     claim::sample();

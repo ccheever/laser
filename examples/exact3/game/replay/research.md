@@ -367,3 +367,14 @@ records choose the lengths, destinations and state published on success.
 Four queue runs and four attachment runs supplement the 330 growth rows.
 The Rust recording and lifetime token still span calls, including the
 RAII release of its shared simulator trace.
+
+### Staged rollback
+
+K now selects a duplicate ordinal, orders the merged handles, chooses the
+stalled restore source, and drives content validation, growth measurement,
+confirmation, publication and release. Fifteen stock traces cover empty,
+repeated and advancing confirmations. Failed measurement cannot advance
+to the confirm request. The initial test binding named fail was reserved.
+Renaming it and disambiguating the tick mutation from gr_folded got both
+negative controls to the intended assertion. The host still holds the two
+live KeyMap instances of owned frames and simulator checkpoints.

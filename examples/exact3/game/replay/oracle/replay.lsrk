@@ -573,3 +573,26 @@ fn gr_check_log(row: Slice[u8]) -> bool:
 	if resume==1 or resume==2: code=0
 	let after=gr_recording_status(full: false, attached: code==0)
 	return before==row.read_u32_le(16) and code==row.read_u32_le(24) and after==row.read_u32_le(32)
+
+fn gr_check_confirm(row: Slice[u8]) -> bool:
+	let now=row.read_u64_le(0)
+	let end=row.read_u64_le(8)
+	let through=row.read_u64_le(16)
+	let code=gr_confirm(through:, now:, end:, recording: true, retained: true)
+	if code!=row.read_u32_le(24): return false
+	if code!=0: return row.read_u64_le(32)==end
+	var q=gr_confirmation(through:, end:, recording: true, flags: 0)
+	var confirmed=false
+	var published=end
+	for i in 0..<32:
+		if q.request==0: return confirmed and published==row.read_u64_le(32)
+		if q.request==2:
+			if confirmed: return false
+			let refusal=gr_confirmed(state: q, refused: 957)
+			if refusal.request!=957: return false
+		if q.request==3: confirmed=true
+		if q.request==4:
+			if not confirmed: return false
+			published+=1
+		q=gr_confirmed(state: q, refused: 0)
+	return false

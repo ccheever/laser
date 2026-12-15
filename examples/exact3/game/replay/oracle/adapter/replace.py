@@ -488,3 +488,27 @@ def apply(src):
         self.capsule.header.end_tick=Tick(q.end);
         self.chain=q.chain;
         self.len=q.length as usize;''')
+    region('rollback','    fn confirm_content(', '    pub fn deliver(',shim('confirm'))
+    region('rollback','            if frame.tick() != tick {','                if grbindings::ffi::gr_duplicate', '''            let ordinals:Vec<_>=frames.iter().map(Frame::ordinal).collect();
+            let found=grbindings::ffi::gr_prior(&ordinals,frame.tick().0,tick.0,frame.ordinal()).unwrap();
+            if found>u32::MAX as u64{return Err(refusal::frontier_tick(tick.0));}
+            if let Some(old)=frames.get(found as usize){
+''')
+    swap('rollback','frames.sort_by_key(Frame::ordinal);','''let keys:Vec<_>=frames.iter().map(Frame::ordinal).collect();
+        let mut order=vec![0;keys.len()*2];
+        let mut work=vec![0;order.len()];
+        assert_eq!(grbindings::ffi::gr_frames_begin(&keys,&mut order,&mut work).unwrap().request,0);
+        let mut objects:Vec<_>=frames.into_iter().map(Some).collect();
+        let frames=order.chunks_exact(2).map(|p|objects[p[1] as usize].take().unwrap()).collect();''')
+    region('rollback','        if self.sim.is_paused() {','        let mut frames = self.frames.get', '''        let last=staged.last().map(|c|c.tick().0);
+        let source=grbindings::ffi::gr_staged(self.sim.is_paused(),last.is_some(),tick.0,last.unwrap_or_default()).unwrap();
+        if source!=0 {
+            let checkpoint=match source{
+                1=>staged.last(),
+                _=>self.checkpoints.get(tick.0),
+            }.expect("stalled checkpoint");
+            self.sim.restore(checkpoint).map_err(cause::call)?;
+        }
+''')
+    swap('rollback','tick.0 - r.capsule.end_tick().0 >= self.window','grbindings::ffi::gr_rollback_advance(tick.0,r.capsule.end_tick().0,self.window,true).unwrap()!=0')
+    swap('rollback','self.sim.tick().0.saturating_sub(self.window)','grbindings::ffi::gr_oldest(self.sim.tick().0,self.window).unwrap()')

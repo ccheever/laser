@@ -294,3 +294,11 @@ record GrCommit:
 	save_index: u32
 	publish: u32
 	checkpoint: u32
+
+record GrConfirmation:
+	request: u32
+	tick: u64
+	through: u64
+	staged: u32
+	index: u32
+	flags: u32
