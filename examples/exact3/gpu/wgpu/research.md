@@ -153,3 +153,52 @@ The other five threads without an observed call are private window tests
 that deliberately inject a Rust function in place of the executor.
 The normal format, mode, release, read and readback choices have separate
 answer vectors. No GPU test assertion has been removed.
+
+## Final measurements and exclusions
+
+At the recorded pins, 2,627 harvested answers, 21 distinct product
+checks from 1,153 observations, and 172 dispatch spans give 2,820 replay
+expressions. The three arms and freestanding Wasm each passed 134 tests
+including 16 private checks. A separate ten-test three-arm suite exercises
+the device validator with the direct render-mode inputs. The native library
+and Wasm each had 404 of 775 check sites approved by Lean, leaving 371
+runtime checks. This includes imported base code. The release probe matched
+one million duration results, one million positions (162,071 accepted)
+and 2,224,128 scalar escaping comparisons. The sample of 412 faults on
+eleven modules rejected 406, with all six other changes accounted for in
+[the equivalence ledger](mutation-survivors.tsv). Rejection can include
+compiler refusal. All eleven explicit negative controls failed K assertions.
+Bypassing the capability result failed the original named Rust test.
+
+[Evidence](evidence.json) records the pin, machine, commands and failure.
+The ordinary stock run had 103 pass, one fail and two ignored. The trace
+and mixed adapter each ran both ignored benchmarks too, with 105 pass
+and one fail. Pass 7 returned no hardware duration. The test aborts before
+the separate encoder and empty-frame parts of that case. Nothing in the
+test was relaxed. The matched example read back the three expected pixel
+counts from the original quad recording. The real dependent exact-gpu-bake
+passed 24 tests with its four existing ignores. The thread log shows K
+calls in 95 executor tests and three dependent tests. Reaching a K function
+does not establish that the entire case runs in K. No rung 3 is claimed.
+
+[Final raw pairs](oracle/bench.csv) use identical input words and alternated
+order. Compare medians over 11 pairs. Rust took 924,958 ns and K 1,626,959 ns
+per million masks. K took longer on all pairs. The median paired difference
+was 702,334 ns, with a range from 254,416 to 1,445,750 ns. The substantial
+spread and the drop in both timings in the last two rounds limit inference.
+The [memory runs](oracle/memory.json) measured 6,930,432 bytes peak RSS
+for each arm in separate processes of the same release test binary. This
+includes the test runtime. Neither kernel allocates. The measurements
+cover one scalar API. No conclusion about GPU throughput follows.
+
+The production K uses the device lane's format arithmetic unchanged.
+The validator replay uses its schema, decoder, validation and table
+implementation unchanged, including that lane's own base helpers. No
+local dependency stand-ins remain. WGSL compilation, CPU-visible GPU
+mapping, native surface ownership, queue submission, polling, error
+futures and their typed data still require the platform driver. The
+integrated run also retains Rust device validation, session payloads,
+some execution and setup decisions, and vector growth. It cannot serve
+as a full replacement. The browser target has freestanding Wasm
+evidence only. The filesystem CLI and its external measurement helper
+were exercised as host code. No independent review was performed.
