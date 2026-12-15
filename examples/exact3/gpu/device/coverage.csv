@@ -1,0 +1,30 @@
+rust_path,rust_lines,status,k_paths,evidence,notes
+gpu/device/src/bin/frames.rs,27,untouched,,,
+gpu/device/src/coverage.rs,140,untouched,,,
+gpu/device/src/javascript.rs,58,untouched,,,
+gpu/device/src/kept_tests.rs,308,untouched,,,
+gpu/device/src/lib.rs,207,partial,pacing.lsrk,laser test,Outcome only
+gpu/device/src/lifecycle.rs,155,complete,lifecycle.lsrk,oracle/life.rs,Action and exact error text
+gpu/device/src/lifecycle_tests.rs,33,complete,tests/test_lifecycle.lsrk,oracle/mutate.py,Two source seeds
+gpu/device/src/pacing.rs,250,partial,pacing.lsrk,laser test,Serial wake only. Host threading and executor dispatch remain
+gpu/device/src/refusal_tests.rs,63,untouched,,,
+gpu/device/src/replies.rs,142,untouched,,,
+gpu/device/src/run_tests.rs,393,untouched,,,
+gpu/device/src/shader.rs,50,untouched,,,
+gpu/device/src/types.rs,446,partial,types.lsrk,oracle/metrics.rs,Format only
+gpu/device/src/validate.rs,745,untouched,,,
+gpu/device/src/validate/commands.rs,461,untouched,,,
+gpu/device/src/validate/table.rs,253,untouched,,,
+gpu/device/src/validate_compute.rs,348,untouched,,,
+gpu/device/src/validation_tests.rs,1215,untouched,,,
+gpu/device/src/wire.rs,580,untouched,,,
+gpu/device/tests/acceptance.rs,296,partial,tests/test_lifecycle.lsrk,laser test,Rest test only
+gpu/device/tests/compressed.rs,442,partial,tests/compressed.lsrk,laser test,Metrics only
+gpu/device/tests/compute.rs,645,untouched,,,
+gpu/device/tests/lifecycle.rs,118,complete,tests/test_lifecycle.lsrk,laser test,All 384 pairs and overlap sequence
+gpu/device/tests/order.rs,567,untouched,,,
+gpu/device/tests/pacing.rs,278,partial,tests/test_pacing.lsrk,laser test,No thread or callback runtime
+gpu/device/tests/replies.rs,85,untouched,,,
+gpu/device/tests/support/mod.rs,23,untouched,,,
+gpu/device/tests/surfaces.rs,50,untouched,,,
+gpu/device/tests/wire_bounds.rs,99,untouched,,,
