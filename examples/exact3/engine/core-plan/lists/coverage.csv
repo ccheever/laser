@@ -1,0 +1,4 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+engine/core-plan/src/lists.rs,1018,src,untouched,0,,interface
+engine/core-plan/src/lists/cells.rs,186,src,untouched,0,,interface
+engine/core-plan/src/lists/margin.rs,51,src,untouched,0,,interface
