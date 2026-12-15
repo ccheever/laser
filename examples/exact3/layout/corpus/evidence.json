@@ -313,9 +313,9 @@
     "inline": {
       "producers": 15,
       "lean": {
-        "approved": 1244,
-        "total": 1729,
-        "residual": 485
+        "approved": 1242,
+        "total": 1730,
+        "residual": 488
       }
     },
     "parity": {

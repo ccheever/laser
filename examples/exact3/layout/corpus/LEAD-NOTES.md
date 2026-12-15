@@ -40,3 +40,7 @@ Frame and inline code now link in one 29-source portable library.
 See inline/README.md for IDs and bounds. The record layouts are unchanged.
 The current lane environment still supplies compiler 2f0700f0. Vendored
 base 006 and layout/api inputs match this merge.
+
+The clean combined run completed at 04:36. Both targets and the inline
+suite passed. The root returned 3 for the matched upstream failures.
+No group needs a change to the shared declarations.

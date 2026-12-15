@@ -106,5 +106,46 @@
     "laser build $TMPDIR/combined/joined.lsrk --release --lean --static-lib $TMPDIR/combined/libjoined.a --emit-abi $TMPDIR/combined --json",
     "laser build $TMPDIR/combined/joined.lsrk --release --lean --target=wasm32 -o $TMPDIR/combined/joined.wasm --json"
   ],
-  "failures": []
+  "failures": [],
+  "coverage": {
+    "scope": 102,
+    "claimed": 17,
+    "rungs": {
+      "0": {
+        "files": 85,
+        "lines": 26681
+      },
+      "1": {
+        "files": 0,
+        "lines": 0
+      },
+      "2": {
+        "files": 17,
+        "lines": 3261
+      },
+      "3": {
+        "files": 0,
+        "lines": 0
+      },
+      "4": {
+        "files": 0,
+        "lines": 0
+      }
+    },
+    "status": {
+      "complete": {
+        "files": 12,
+        "lines": 1971
+      },
+      "untouched": {
+        "files": 85,
+        "lines": 26681
+      },
+      "partial": {
+        "files": 5,
+        "lines": 1290
+      }
+    }
+  },
+  "lead_suite_exit": 3
 }

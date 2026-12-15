@@ -51,8 +51,9 @@ separate sibling-import probe.
   writer. Both failures named the same test and all eight rows matched.
   The original assertions and data are unchanged.
 * Debug inline controls had 30 passes, two failures and 13 ignored
-  tests in both the reference and the adapter. Four bypass trials failed as expected when the
-  adapter skipped generation, digest, comparison or job execution. These negative checks ran only on temporary copies.
+  tests in both the reference and the adapter. The four bypass trials failed as expected when the
+  adapter skipped generation, digest, comparison or job execution.
+  These negative checks ran only on temporary copies.
 * K generated all 1,783 recorded trees in order and published the
   shared columns for each. Eight more direct calls exercised mixed
   LTR. The job traces included 62 jobs, 128 polls and 191 tickets.
@@ -76,7 +77,12 @@ run is the one in evidence.json.
 The repository check passed all four stages, including the 22 caps tests.
 The previous combined run finished the builds but returned 1 when an
 edit to the active launcher broke the shell read position. The full
-gate was started again from d79cc5ffb with the scripts fixed in place.
+gate ran again from d79cc5ffb with the scripts fixed in place. It returned
+3 for the original corpus failures. The inline check returned 0, both
+joined targets passed and combined.json recorded no integration errors.
+The coordinator branch was unchanged at the 04:31 merge. No other
+corpus group directory, active group lane or outstanding note was visible
+at handoff.
 
 ## Blockers
 
