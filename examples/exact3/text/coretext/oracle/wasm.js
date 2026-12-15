@@ -8,6 +8,9 @@ if (!names.length) throw Error("no exported tests")
 for (const name of names) {
   const result = new Uint8Array(api.memory.buffer, ptr, 1)
   result[0] = 0
-  if (api[name](ptr) !== 0 || result[0] !== 1) throw Error(name)
+  // A K arena can grow linear memory and detach every pre-call view.
+  const status = api[name](ptr)
+  const value = new Uint8Array(api.memory.buffer, ptr, 1)[0]
+  if (status !== 0 || value !== 1) throw Error(name)
 }
 console.log(names.length)
