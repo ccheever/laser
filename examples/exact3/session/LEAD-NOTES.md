@@ -394,3 +394,12 @@ and ses_refusal_rule from shared/refusal.lsrk. Replace the enum message
 payload, its range presence check and diagnostic rule selection.
 Pass a range handle only for TargetAt or Expectation. Delegate the
 actual diagnostic and fix to exact-diag.
+
+## editing
+
+For Edit in edit.rs and edit_stage.rs import SesEdit from types.lsrk
+and SesCandidate, ses_candidate_store, ses_candidate_entry and
+ses_candidate_was from shared/candidate.lsrk. Keep the candidate loan
+until the diff and source snapshot have been released. Feed the two
+stored byte ranges to ses_staged_store for an independent writer image.
+Keep the diagnostic span and argument replacement separate from the cut.

@@ -125,3 +125,11 @@ validates the location against the tag. Type, Target, TargetAt, Compile
 and Expectation use 1 through 5 respectively. ses_refusal_matches
 compares message bytes. ses_refusal_rule returns 1 for refused, 2 for
 no target or 3 for expectation. The diagnostic provider owns range data.
+
+## Candidate edits
+
+Import SesEdit from `types.lsrk` and SesCandidate(edit_row, end)
+from `shared/candidate.lsrk`. ses_candidate_store appends the checked
+cut and both source images, setting before and after to byte offsets.
+end is exclusive. ses_candidate_entry checks the entry-only host rule
+by canonical path rank. ses_candidate_was matches the exact cut bytes.
