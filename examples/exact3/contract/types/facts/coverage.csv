@@ -1,0 +1,4 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+contract/types/src/refinements/domain.rs,390,src,untouched,0,,Original Rust body remains.
+contract/types/src/refinements/eval.rs,607,src,untouched,0,,Original Rust body remains.
+contract/types/src/refinements/mod.rs,1080,src,untouched,0,,Original Rust body remains.
