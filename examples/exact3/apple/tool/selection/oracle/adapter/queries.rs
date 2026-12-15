@@ -157,20 +157,7 @@ fn scan_required_links(
     } else {
         assert_eq!(status, 0);
     }
-    let unit = |code| [None, Some(())][code as usize];
-    RequiredLinks {
-        requests: [None, Some(RequestFlag(false)), Some(RequestFlag(true))][answer[0] as usize],
-        transport: unit(answer[1]),
-        router: unit(answer[2]),
-        settings: unit(answer[3]),
-        lists: [None, Some(ListFlag(false)), Some(ListFlag(true))][answer[4] as usize],
-        canvas: unit(answer[5]),
-        format: unit(answer[6]),
-        geometry: unit(answer[7]),
-        surface_answer: unit(answer[8]),
-        keyframes: unit(answer[9]),
-        components: unit(answer[10]),
-    }
+    RequiredLinks::from(answer)
 }
 
 fn required_rows(required: &RequiredLinks) -> Vec<&'static str> {

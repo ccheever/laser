@@ -1136,3 +1136,12 @@ native_style_group. Each was subsumed by the K code called above it.
 The first compile reported E0432 because the original Canvas file
 still imported scene_table. The overlay now also drops that unused
 import line. The 158 joined tests pass without these definitions.
+
+The direct typed link entry was compared on 36 ordinary plans and 16
+collections. It reuses the link record builder. Only ordinary units
+participate in account classification. Collection arguments also
+participate in the format, geometry and seek scan. Neither path
+publishes a partial record. The probe builds the same Rust RequiredLinks
+from the eleven ABI words for the typed and explicit callback cases.
+The first build omitted svg.rs from the adapter list and received
+E0425 for svg_roots. Restoring the module fixed the five Rust filters.

@@ -93,3 +93,17 @@ pub fn at_selection_origin_facts(p: Slice[u32], text, application, name, order, 
 		if not parts.push(part): return PLAN_NONE
 	let notebook=at_typed_notebook(p:, text:, application:, name:, order:, operations:, d:)
 	return at_origin_bits(source: order, d:, parts:, notebook:, paged: columns[6]!=0)
+
+// Keep the ordinary units and write arguments separate. Only a
+// collection consults its write sites. Account classification is lazy
+// and reads ordinary units, even when a write made the product clocked.
+@export_abi
+pub fn at_selection_typed_links(nodes, bindings: Slice[u8], meta, sources, resources, slots, derives: Slice[u32], pool, spans, text: Slice[u8], p: Slice[u32], names: Slice[u8], headers, parts, sites: Slice[u32], origin: bool, edit result: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if result.len<11: return 2
+	let units=p.tail(p[26]).take(p[27]-p[26])
+	var r=at_selection_link_record(nodes:, bindings:, meta:, sources:, resources:, slots:, units:, arguments: sites, derives:, pool:, spans:, text:, origin:, account: 0)
+	if r.requests==PLAN_NONE:
+		let needs=at_selection_classify_account(p:, text: names, pool:, headers:, parts:)
+		r.requests=1+at_selection_bit(flag: needs)
+	return at_required_result(r:, edit result:)

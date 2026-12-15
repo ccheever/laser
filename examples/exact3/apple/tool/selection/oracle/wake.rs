@@ -232,7 +232,12 @@ fn typed_case(p:&Plan,opened:Option<&exact_plan::collection::CollectionPlan>) {
     json!({"columns":columns,"application":hex(plan.app_id.as_bytes()),"name":hex(d.name.as_bytes()),
            "order":hex(&d.order),"operations":hex(&operations),"facts":facts})
     });
-    println!("{}",json!({"collection":collection,"typed_rows":t.p,"names":hex(&t.text),"code":hex(&p.code),
+    let l=views::links(p,|_|{});
+    let v=views::project(p);
+    println!("{}",json!({"typed_answer":link_words(typed_links(p,opened)),
+        "nodes":hex(&v.nodes),"bindings":hex(&v.bindings),"spans":hex(&v.spans),"text":hex(&v.text),
+        "meta":l.meta,"sources":l.sources,"resources":l.resources,"slots":l.slots,"derives":v.derives,
+        "collection":collection,"typed_rows":t.p,"names":hex(&t.text),"code":hex(&p.code),
         "headers":headers,"parts":parts,"sites":sites,"account":classify_account(p),
         "clocks":opened.map(clock_entries)}));
 }

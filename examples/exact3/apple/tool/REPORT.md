@@ -256,13 +256,13 @@ The enlarged native C comparison exceeded the Mac stack and exited
 default stack size. The full replays then passed on native and Wasm.
 
 * All 97 shared declarations and their 646 fields passed across modules
-  on three native arms and Wasm. The 235-file joined archive had 8,212
-  approved and 4,930 residual Lean sites. In that overlay, 125
+  on three native arms and Wasm. The 235-file joined archive had 8,208
+  approved and 4,948 residual Lean sites. In that overlay, 125
   Apple tool tests passed with 6 ignored and 13 macOS library tests
   passed with 1 ignored. The filters cover selection and Swift hooks.
 * Selection passed 4,409 differential vectors and five private checks
-  on each native arm and Wasm. Lean approved 6123 with 3933 residual in the
-  library and 79,522 with 19,896 residual in the Wasm tests. All 105 adapter
+  on each native arm and Wasm. Lean approved 6119 with 3951 residual in the
+  library and 79,874 with 21,066 residual in the Wasm tests. All 106 adapter
   bypasses were rejected. Four role queries agreed on a million generated
   expressions. The 378 style cases each exercise eleven queries. The standalone
   style sweep rejected all 271 changes. The grid sweep rejected 45 of 48
@@ -348,8 +348,8 @@ the complete sweep in selection/evidence.json.
   catalogue uses a documented local K mapping pending its upstream port.
   K selects accepted SVG roots, marks their descendants and excludes
   them from text promotion. K also computes the typed collection
-  facts. Rust enumerates the plan and write-site code ranges passed
-  to the typed link scanner.
+  facts. The typed link scanner receives separate columns for ordinary
+  code and write arguments. K selects the columns and computes the flags.
   The coordinator can staff the remaining writers from GROUPS.tsv.
   No crate-wide rung 3 or independent review is claimed.
 
@@ -490,3 +490,11 @@ and all five Rust filters. Removing eight unused Rust helpers first
 produced E0432 in selection/canvas.rs, “unresolved import
 super::scene_table”. Removing that unused import from the generated
 overlay restored the build. No Rust test changed.
+
+The typed link comparison used 52 admitted plans, including 16
+collections. All 4,414 checks passed on three native builds and Wasm.
+The first adapter build failed with E0425 for svg_roots. Restoring
+svg.rs alongside the new converter fixed the omission. The pre-merge
+archive approved 8,208 of 13,156 Lean sites, rejected all 106 adapter
+bypasses and passed the five Rust filters. The diagnostics merge at
+7ed7c602a is a separate combined run.

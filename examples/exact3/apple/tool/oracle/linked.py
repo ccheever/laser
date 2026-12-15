@@ -46,13 +46,16 @@ def install_selection(tool):
             source+="\n"+(adapter/"origin.rs").read_text()
             source += "\nmod at_views;\n"
             for before, after in [
-                ("|| plan.needs_account_classification(),","|| classify_account(plan),"),
-                ("|| opened.needs_account_classification(),","|| classify_account(plan),"),
                 ("opener(ClockEntries::for_plan(opened))","opener(ClockEntries::from_bits(clock_entries(opened) as u8))"),
             ]:
                 assert source.count(before)==1
                 source=source.replace(before,after)
-            for unit in ("conflicts", "glyph", "handles", "blur", "typed", "svg"):
+            for name, arguments in [("required_plan_links", "plan, None"),
+                                    ("required_collection_links", "opened.plan(), Some(opened)")]:
+                start = source.index("{", source.index("pub(crate) fn "+name+"("))
+                end = source.index("\n}",start)
+                source = source[:start+1] + "\n    typed_links("+arguments+")" + source[end:]
+            for unit in ("conflicts", "glyph", "handles", "blur", "typed", "svg", "link_value"):
                 source += "\n" + (adapter / (unit + ".rs")).read_text()
             a = source.index("pub(crate) fn style_refusals_for_product(")
             b = source.index("\n}",a)+2

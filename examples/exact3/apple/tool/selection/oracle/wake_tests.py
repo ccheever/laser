@@ -2,7 +2,7 @@
 def typed_lines(i,r,literal):
     lines=[f"pub fn test_at_selection_{i}() -> bool:", "\tfacets fuel",
            f"\tlet text={literal(r['names'])}",f"\tlet pool={literal(r['code'])}"]
-    for k in ("typed_rows","headers","parts","sites"):
+    for k in ("typed_rows","headers","parts","sites","meta","sources","resources","slots","derives"):
         blob=b"".join(n.to_bytes(4,"little") for n in r[k])
         lines.extend([f"\tvar {k}_buf: FixedArray[u32, {max(1,len(r[k]))}]=fixed_new()",
             f"\tif not at_test_words(raw: {literal(blob.hex())}, edit words: {k}_buf.as_mut_slice()): return false",
@@ -18,16 +18,26 @@ def typed_lines(i,r,literal):
         for j,n in enumerate(c["columns"]):
             lines.append(f"\tcolumns[{j}]={n}")
         lines.append(f"\tif at_selection_origin_facts(p: typed_rows, text:, application:, name:, order:, operations:, columns: columns.as_slice())!={c['facts']}: return false")
+    for k in ("nodes","bindings","spans","text"):
+        lines.append(f"\tlet raw_{k}={literal(r[k])}")
+    lines.append("\tvar result: FixedArray[u32, 12]=fixed_new()")
+    call=("at_selection_typed_links(nodes: raw_nodes, bindings: raw_bindings, meta:, sources:, resources:, slots:, "
+          "derives:, pool:, spans: raw_spans, text: raw_text, p: typed_rows, names: text, headers:, parts:, sites:, "
+          f"origin: {str(bool(r['collection'])).lower()}, edit result: result.as_mut_slice().take_mut(")
+    lines.extend(["\tresult[0]=99","\tresult[11]=79",f"\tif {call}10))!=2 or result[0]!=99: return false",
+                  f"\tif {call}11))!=0 or result[11]!=79: return false"])
+    for j,val in enumerate(r["typed_answer"]):
+        lines.append(f"\tif result[{j}]!={val}: return false")
     return "\n".join(lines+["\treturn true\n"])
 
 
 def typed_comparison(r):
     from roster_tests import c_bytes
     lines=["{"]
-    for k in ("names","code"):
+    for k in ("names","code","nodes","bindings","spans","text"):
         b=bytes.fromhex(r[k])
         lines.append(f'LaserSliceU8 {k}={{(const uint8_t*){c_bytes(b)},{len(b)}}};')
-    for k in ("typed_rows","headers","parts","sites"):
+    for k in ("typed_rows","headers","parts","sites","meta","sources","resources","slots","derives"):
         words=",".join(f"{n}u" for n in r[k]) or "0"
         lines.extend([f"static const uint32_t {k}_buf[]={{{words}}};",
                       f"LaserSliceU32 {k}={{{k}_buf,{len(r[k])}}};"])
@@ -41,6 +51,12 @@ def typed_comparison(r):
         words=",".join(f"{n}u" for n in c["columns"])
         lines.append(f"static const uint32_t columns[]={{{words}}};")
         lines.append(f"if(laser_at_selection_origin_facts(typed_rows,names,application,name,order,operations,(LaserSliceU32){{columns,7}},&id)||id!={c['facts']})return 1;")
+    want=",".join(str(n) for n in r["typed_answer"])
+    lines.extend([f"const uint32_t answer[]={{ {want} }};", "uint32_t result[12]={99}; result[11]=79;"])
+    call=("laser_at_selection_typed_links(nodes,bindings,meta,sources,resources,slots,derives,code,spans,text,"
+          f"typed_rows,names,headers,parts,sites,{int(bool(r['collection']))},(LaserMutSliceU32){{result,")
+    lines.append("if("+call+"10},&id)||id!=2||result[0]!=99)return 1;")
+    lines.append("if("+call+"11},&id)||id||result[11]!=79||memcmp(result,answer,sizeof(answer)))return 1;")
     return lines+["}"]
 
 

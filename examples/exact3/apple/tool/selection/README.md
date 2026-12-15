@@ -602,3 +602,12 @@ from one admitted collection. The low seven bits report mapped fields,
 a composite key, served order, projected order, paging, notebook write
 stamps and served presence. PLAN_NONE is an invalid loan or allocation
 failure. The adapter supplies no decoded order, account or stamp decision.
+
+at_selection_typed_links takes the original link columns and both
+string views. The core-plan projection supplies ordinary units. Lend
+write arguments as separate offset/length pairs. K includes them only
+for a collection. It looks up account sources and credentialed headers
+only if a request link is required. On success the eleven result words
+match at_selection_scan_required_links. A loan shorter than eleven
+returns 2 without writing. This entry never asks the caller for an
+account decision.
