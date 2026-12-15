@@ -133,7 +133,11 @@ manifest or coverage ledger.
 The default Cargo suites passed 205 lowering tests and 25 evaluator
 tests. The generated entry traces in [evidence.json](evidence.json)
 separate these tests from the extra public API driver. The driver compares
-the same Rust caller against both libraries. It includes package confinement,
+the same Rust caller against both libraries. Its 23 observations matched.
+The lowering suite entered 29 wrappers, the evaluator eight, and the
+supplemental driver 43. Together they entered 50 of 77 wrappers.
+The other 27 have standalone replay paths or K callers. Direct entry from
+the integrated Rust runs remains unobserved for these wrappers. It includes package confinement,
 missing files, native SVG errors, the 64 KiB icon threshold, profile
 precedence, encoded font plans and WAV files of exactly ten seconds,
 one frame more and eleven seconds. Dynamic application observations
