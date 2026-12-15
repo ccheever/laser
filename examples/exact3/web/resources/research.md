@@ -148,3 +148,19 @@ and outcomes, including the two missing-browser failures. Only 57 test
 threads reached the instrumented sites. Every bar test was observed and
 passed. Record this as replay only, since the recursive visitor and
 host publication still use Rust.
+
+## Mutation sample
+
+Each top-level file has an independent kmutate seed in oracle/mutations,
+with the compiler IDs in pins.json. These are eight sampled mutations.
+They do not constitute an exhaustive sweep. For the regular check we
+also inject twelve edits into one scratch unit and require all twelve
+selected cases to fail. A combined failure alone does not isolate the
+effect of each edit. The independent runs do.
+
+The empty heading answer has an explicit dash in the last TSV field.
+An in-flight run using the earlier empty-field reader reported
+"ValueError: non-hexadecimal number found in fromhex() arg at position 0".
+A fresh run read all 80 cases and passed them. Escaping only that last
+empty field is reversible. The recorded bytes matched the Rust output
+after reversing the escape.
