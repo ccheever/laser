@@ -22,6 +22,8 @@ families = {
     'forbidden': 'isolation kernel',
     'retirement': 'presence',
     'swift': 'swift',
+    'constant': 'constant-return',
+    'plan': 'child-order root-type row-reuse',
     'template': 'template template-error',
     'shape': 'shape-radius circle line points short-points',
     'transform': 'transform matrix short-transform',
@@ -44,6 +46,11 @@ def subset(k, kind, extras=()):
         end = starts[i + 1].start() if i + 1 < len(starts) else len(prefix)
         assert m[1] not in definitions, m[1]
         definitions[m[1]] = prefix[m.start():end]
+    if kind in ('shape', 'transform'):
+        extras = list(extras) + ['test_vector_shape_capacity']
+    private = 'test_vector_private_' + kind
+    if private in definitions:
+        extras = list(extras) + [private]
     needed = set()
     stack = roots + list(extras)
     while stack:

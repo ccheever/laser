@@ -25,7 +25,7 @@ evidence={'crate':crate,'exact3_pin':'fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',
  '3':{'commands':[],'tests':0,'status':'not claimed'}}}
 assert evidence['rungs']['2']['wasm_tests']==n
 if os.environ.get('KPORT'): assert (Path(os.environ['KPORT'])/'compiler-pin').read_text().strip()==evidence['compiler_pin'], "compiler changed during check"
-integration={'commands':[],'passed':{},'ignored':{},'bypassed':['record.rs (wire, geometry, dash budget)', 'lib.rs (catalogue after lowering)','lower.rs (view box, aspect, length, dashes, path data, templates, shapes, transforms)']}
+integration={'commands':[],'passed':{},'ignored':{},'bypassed':['record.rs (wire, geometry, dash budget)', 'lib.rs (catalogue after lowering)','lower.rs (plan index, constants, dynamic paint rows, view box, aspect, length, dashes, path data, templates, shapes, transforms)']}
 for package in ['exact-'+crate,os.environ['DEPENDENT']]:
  log=(work/(package+'.integration')).read_text()
  integration['commands'].append('cargo test --offline --locked -p '+package+' (oracle/adapter/run.sh)')

@@ -36,3 +36,7 @@ transform	m.f==0.0: return 1	m.f==1.0: return 1
 matrix	dest[4]=f32_to_bits(m.e)	dest[4]=f32_to_bits(m.f)
 short-points	if n==SVG_FULL or n==SVG_BAD: return n	if n==SVG_FULL or n==SVG_BAD: return 0
 short-transform	if n==SVG_FULL or dest.len<6: return SVG_FULL	if n==SVG_FULL or dest.len<6: return 0
+constant-return	code[code.len-1]!=40	code[code.len-1]!=39
+child-order	nodes[3*children[a]+1]<=nodes[3*children[b]+1]	nodes[3*children[a]+1]<nodes[3*children[b]+1]
+root-type	nodes[3*i+2]==7	nodes[3*i+2]==6
+row-reuse	if slots[key]!=0: return slots[key]-1	if slots[key]!=0: return slots[key]
