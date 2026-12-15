@@ -3,26 +3,172 @@
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "rustflags": "--cfg exact_android_canvas --cfg exact_native --cfg exact_scene_admission --cfg exact_typography --cfg exact_canvas_images --cfg exact_vectors --cfg exact_vector_images --cfg exact_video --cfg exact_transforms --cfg exact_hrefs --cfg exact_dynamic_colours --cfg exact_dialogs",
+  "package_cfg": "exact_native_views exact_local_calls",
+  "workspace_dependents": 0,
+  "reference": {
+    "passed": 47,
+    "failed": 0,
+    "ignored": 0
+  },
   "rung1": {
     "native": {
-      "approved": 10,
-      "residual": 0
+      "approved": 172,
+      "residual": 80
     },
     "wasm32": {
-      "approved": 10,
-      "residual": 0
+      "approved": 172,
+      "residual": 80
     }
   },
   "differential": {
-    "vectors": 87,
-    "tests": 2,
+    "vectors": 658,
+    "tests": 9,
     "arms": 3
   },
+  "wasm_vectors": 658,
+  "native_comparisons": {
+    "utf16": [
+      1000000,
+      503163
+    ],
+    "reconcile": [
+      1000000,
+      293533
+    ],
+    "traits": [
+      1000000,
+      0
+    ]
+  },
+  "adapter": {
+    "passed": 178,
+    "failed": 0,
+    "ignored": 12,
+    "bypass_refused": [
+      "pack_traits",
+      "unpack_traits",
+      "encode_field_hints",
+      "decode_utf16_strict",
+      "on_user_type",
+      "on_engine_text",
+      "on_post_complete",
+      "on_composition_ended"
+    ]
+  },
+  "rung2": {
+    "refused": [
+      [
+        "traits",
+        "AH_CONTENT_MASK: u32=63",
+        "AH_CONTENT_MASK: u32=31"
+      ],
+      [
+        "traits",
+        "if secure:",
+        "if not secure:"
+      ],
+      [
+        "traits",
+        "dst[8]=h.placeholder_color",
+        "dst[8]=0"
+      ],
+      [
+        "utf16",
+        "x>0xdbff",
+        "x>=0xdbff"
+      ],
+      [
+        "utf16",
+        "if low<0xdc00",
+        "if low<=0xdc00"
+      ],
+      [
+        "utf16",
+        "0x10000+",
+        "0x10001+"
+      ],
+      [
+        "utf16",
+        "if x>=2048",
+        "if x>2048"
+      ],
+      [
+        "hints",
+        "if native and not seed_drop",
+        "if native"
+      ],
+      [
+        "hints",
+        "if dark: rgba=rows[at+10]",
+        "if dark: rgba=rows[at+9]"
+      ],
+      [
+        "hints",
+        "if dynamic: color=argb",
+        "if dynamic and argb!=0: color=argb"
+      ],
+      [
+        "hints",
+        "if dst.len<9",
+        "if dst.len<=9"
+      ],
+      [
+        "reconcile",
+        "if not changed: return 0",
+        "if not changed: return 1"
+      ],
+      [
+        "reconcile",
+        "st.composing!=0",
+        "st.composing==0"
+      ],
+      [
+        "reconcile",
+        "st.engine_edit_queued!=0",
+        "st.engine_edit_queued==0"
+      ],
+      [
+        "reconcile",
+        "st.pending_text_posts>0",
+        "st.pending_text_posts>1"
+      ],
+      [
+        "reconcile",
+        "st.has_pending=0",
+        "st.has_pending=1"
+      ],
+      [
+        "reconcile",
+        "if op!=4",
+        "if op==4"
+      ]
+    ]
+  },
+  "rung3": {
+    "established": false,
+    "reason": "no downstream package in the Cargo workspace"
+  },
   "commands": [
-    "cargo run --profile test --offline --locked -p exact-android --example harvest",
+    "cargo run --profile test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --example harvest",
     "rustc --version",
-    "$LASER build traits.lsrk --release --lean --static-lib libfields.a --emit-abi abi",
-    "$LASER build traits.lsrk --release --lean --target=wasm32 -o fields.wasm",
-    "$LASER test replay.lsrk"
+    "cargo tree --offline --locked --workspace -i exact-android --depth 1",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib --test fields_1246",
+    "$LASER build hybrid.lsrk --release --lean --static-lib libfields.a --emit-abi abi",
+    "$LASER build hybrid.lsrk --release --lean --target=wasm32 -o fields.wasm",
+    "$LASER test replay.lsrk",
+    "node $ROOT/oracle/wasm.js $ROOT/oracle/vectors.txt",
+    "cargo rustc --offline --locked --message-format=json --config profile.dev.package.exact-android.opt-level=3 -p exact-android --example compare -- -L $WORK -l static=fields",
+    "$CARGO_TARGET_DIR/debug/examples/compare compare",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --no-fail-fast",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib packed_traits_round_trip (bypass pack_traits)",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib packed_traits_round_trip (bypass unpack_traits)",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --test fields_1246 field_hints_wire_projects (bypass encode_field_hints)",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib utf16_decoder_preserves (bypass decode_utf16_strict)",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib e9_reconcile (bypass on_user_type)",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib e9_reconcile (bypass on_engine_text)",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib e9_reconcile (bypass on_post_complete)",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib e9_reconcile (bypass on_composition_ended)",
+    "$LASER test replay.lsrk for each fault in oracle/mutations.py"
   ]
 }

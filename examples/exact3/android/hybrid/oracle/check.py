@@ -7,6 +7,8 @@ import re
 import shutil
 import subprocess
 import sys
+import integration
+import mutations
 
 ROOT = Path.cwd()
 WORK = Path(os.environ["TMPDIR"])
@@ -15,7 +17,7 @@ LOG = []
 
 
 def run(cmd, cwd=WORK, **kw):
-    show = " ".join(map(str, cmd)).replace(str(WORK), "$WORK").replace(LASER, "$LASER").replace(str(ROOT), "$ROOT")
+    show = " ".join(map(str, cmd)).replace(str(WORK), "$WORK").replace(LASER, "$LASER").replace(str(ROOT), "$ROOT").replace(str(WORK.parent), "$CARGO_TARGET_DIR")
     print("+", show, flush=True)
     LOG.append(show)
     p = subprocess.run(cmd, cwd=cwd, text=True, stdout=subprocess.PIPE, **kw)
@@ -41,13 +43,15 @@ def workspace():
             (tree / "android").mkdir()
     pkg = tree / "android/hybrid"
     shutil.copytree(source / "android/hybrid", pkg)
+    assert not (pkg / "build.rs").exists()
+    shutil.copyfile(ROOT / "oracle/adapter/build.rs", pkg / "build.rs")
     (pkg / "examples").mkdir(exist_ok=True)
     shutil.copyfile(ROOT / "oracle/harvest.rs", pkg / "examples/harvest.rs")
     return tree
 
 
 FLAGS = "--cfg exact_android_canvas --cfg exact_native --cfg exact_scene_admission --cfg exact_typography --cfg exact_canvas_images --cfg exact_vectors --cfg exact_vector_images --cfg exact_video --cfg exact_transforms --cfg exact_hrefs --cfg exact_dynamic_colours --cfg exact_dialogs"
-FEATURES = ["--features", "ibex-carrier,inline-text"]
+FEATURES = ["--features", "ibex-carrier,inline-text,app-modules"]
 
 
 def harvest():
@@ -188,10 +192,31 @@ def main():
         raise SystemExit("Rust vectors changed. Inspect $WORK/actual.txt")
     evidence = dict(compiler=os.environ["K_PIN"], exact3=os.environ["EXACT3_PIN"],
                     rustc=run(["rustc", "--version"]).strip(), host=platform.platform())
+    evidence["rustflags"] = FLAGS
+    evidence["package_cfg"] = "exact_native_views exact_local_calls"
+    tree = WORK / "stock"
+    users = run(["cargo","tree","--offline","--locked","--workspace",
+                 "-i","exact-android","--depth","1"], tree)
+    evidence["workspace_dependents"] = len(users.strip().splitlines()) - 1
+    stock = ["cargo","test","--offline","--locked","-p","exact-android",*FEATURES,
+             "--lib","--test","fields_1246"]
+    LOG.append(" ".join(stock))
+    evidence["reference"] = integration.suite(tree, stock, dict(os.environ, RUSTFLAGS=FLAGS,
+        RUST_TEST_THREADS="2"), WORK / "reference.log")
     evidence["rung1"] = build()
     evidence["differential"] = replay(path.read_text())
     evidence["wasm_vectors"] = int(run(["node", str(ROOT / "oracle/wasm.js"), str(path)]))
     assert evidence["wasm_vectors"] == evidence["differential"]["vectors"]
+    comparisons = compare(tree, "compare")
+    print(comparisons,flush=True)
+    evidence["native_comparisons"] = {name:[int(n),int(count)]
+        for name,n,count in map(str.split, comparisons.splitlines())}
+    assert set(evidence["native_comparisons"]) == {"utf16","traits","reconcile"}
+    assert all(n>=1_000_000 for n,count in evidence["native_comparisons"].values())
+    evidence["adapter"] = integration.integration(ROOT,WORK,FLAGS,FEATURES,LOG)
+    LOG.append("$LASER test replay.lsrk for each fault in oracle/mutations.py")
+    evidence["rung2"] = dict(refused=mutations.directed(WORK,LASER))
+    evidence["rung3"] = dict(established=False, reason="no downstream package in the Cargo workspace")
     evidence["commands"] = LOG
     (ROOT / "evidence.json").write_text(json.dumps(evidence, indent=2) + "\n")
 

@@ -8,7 +8,7 @@ on each. The 87 vectors combine the unit case, walking bits, field
 boundaries and a deterministic generator. All three K execution modes
 agreed on the packed word and every unpacked field. A short destination
 retains a sentinel. No host work occurs during packing. The unpacker
-writes nine caller-owned words. Rust still owns the other field behavior.
+writes nine caller-owned words. Rust still owns the other field behavior at this first checkpoint.
 
 For the baseline use the same million argument tuples in both optimized
 packers, sum the output words and alternate execution order. Report raw
@@ -77,5 +77,38 @@ is a K ABI refusal outside the nonoverflowing Rust counter domain.
 The first UTF-16 sweep had 12 survivors among 100 edits. Some mistakes
 were masked by errors from the scalar emitter. Prefixing boundary scalars
 with ASCII exposes a partial write on a one-byte-short destination.
-A zero-sized output on malformed input checks error precedence. Repeat
-with these vectors before counting the row at rung 2.
+A zero-sized output on malformed input checks error precedence. Repeated
+with these vectors, 102 of 108 edits failed. The remaining six are equivalent on valid loans and listed in mutation-survivors.tsv.
+
+## Selection and integration
+
+The stock image unit in loop/tables/units/android-hybrid-images.toml ran
+39 library tests and failed one of six fields_1246 cases at line 468.
+The Shop fixture returned the following boot errors in succession.
+
+```
+plan uses node.NativeView, which requires --cfg exact_native --cfg exact_native_views on android/hybrid
+Android app-owned operations require exact_local_calls
+```
+
+The second failure was in the harvest after enabling native views alone.
+Shop imports local/item-code and local/item-entry. The package now gets
+the two additional cfgs and app-modules selected by android/hybrid/build.sh
+lines 329–340. The scratch build script announces them for both the
+unmodified library and the adapter. The Rust source, plans and all tests
+remain identical between those selections except for replacing the field
+implementation in the adapter run. The reference then passed 41 library
+and six fields_1246 cases. The final corpus had 95 frame encodings, 99
+UTF-16 streams, 87 trait pairs and 377 transitions. The native stress
+runner compares a million inputs in each of the latter three categories.
+Its memory counter measures Rust allocator traffic only.
+
+## Adapter check
+
+The full hostless Cargo run passed 178 tests with 12 Android and JVM
+cases ignored by the reference. Eight separate missing-call mutations
+in the scratch adapter each failed a real Rust assertion. All 17 directed
+K faults failed a named replay test. The first 60-edit hints sweep left
+three changes alive. The fixture plans had too few rows to force a
+successful search on the right of the midpoint. Extend the Rust inputs
+before accepting this evidence.
