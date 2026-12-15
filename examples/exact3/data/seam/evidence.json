@@ -16,11 +16,11 @@
   ],
   "commands": [
     "bash oracle/stock.sh",
-    "cargo build --offline --locked --manifest-path $TMPDIR/stock/Cargo.toml --release -p exact-data-seam",
+    "cargo build --message-format=json --offline --locked --manifest-path $TMPDIR/stock/Cargo.toml --release -p exact-data-seam",
     "$LASER build $TMPDIR/seam.lsrk --release --lean --emit-abi $TMPDIR/abi --static-lib $TMPDIR/libseam.a",
     "$LASER verify $TMPDIR/seam.lsrk --lean --target=native64 --json",
     "$LASER verify $TMPDIR/seam.lsrk --lean --target=wasm32 --json",
-    "rustc --edition=2021 -O -Clto=thin -Ccodegen-units=1 -Cpanic=abort -L dependency=$TMPDIR/target/release/deps --extern exact_data_seam=$TMPDIR/target/release/libexact_data_seam.rlib oracle/vectors.rs -o $TMPDIR/vectors",
+    "rustc --edition=2021 -O -Clto=thin -Ccodegen-units=1 -Cpanic=abort -L dependency=$TMPDIR/target/release/deps --extern exact_data_seam=$TMPDIR/target/release/libexact_data_seam.rlib --extern serde_json=$TMPDIR/target/release/deps/libserde_json-766f901ca77f502c.rlib oracle/vectors.rs -o $TMPDIR/vectors",
     "$TMPDIR/vectors",
     "$LASER test $TMPDIR/replay.lsrk --json",
     "$LASER build $TMPDIR/replay.lsrk --release --lean --target=wasm32 -o $TMPDIR/replay.wasm",
@@ -51,7 +51,7 @@
     "$LASER test $TMPDIR/mutant21.lsrk --json",
     "$LASER test $TMPDIR/mutant22.lsrk --json"
   ],
-  "k_sha256": "4b35ec3ae7ee0ab38b8b549d849fcc0bd94be8436db401e0494a459240db805f",
+  "k_sha256": "7d8c310c7c5e8e4c501e3068cc80c731eb20f8075965ce912c48ec92d90eb1ab",
   "rung3": {
     "scope": "Selected bodies only",
     "replacements": [
@@ -100,25 +100,25 @@
   },
   "rung1": {
     "native64": {
-      "approved": 715,
-      "residual": 267,
-      "functions": 129
+      "approved": 1745,
+      "residual": 897,
+      "functions": 276
     },
     "wasm32": {
-      "approved": 715,
-      "residual": 267,
-      "functions": 129
+      "approved": 1745,
+      "residual": 897,
+      "functions": 276
     }
   },
   "rung2": {
-    "vectors": 400,
-    "tests": 34,
+    "vectors": 662,
+    "tests": 56,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "wasm": 34,
+    "wasm": 56,
     "refused": [
       [
         "request_http",
