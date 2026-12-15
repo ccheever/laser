@@ -79,6 +79,23 @@ checks of small loans, generations, relative output and failed action
 dispatch. The added probes inspect the unpublished state as well as the
 visible output. See mutation-survivors.tsv for equivalence arguments.
 
+## Integration results
+
+On 2f0700f0 the five Rust tests reproduced all 380 vectors, and all 40
+tests in the main replay passed on the three native test arms and Wasm.
+The 12 targeted mutations failed replay. Of 120 sampled source changes,
+115 failed and the five documented equivalents survived. The sample
+covers 40 of 497, 40 of 446 and 40 of 740 possible changes in timers,
+format and live_time respectively.
+
+The Rust adapter supplied the surrounding session. All 195 unit tests
+and 262 other tests passed. The sole failure was the app census. Both
+stock and adapter found 83 apps against a stored 81, with identical
+candidate ledgers. The direct dependent passed 25 with six ignored.
+See REPORT.md for the exact failure. This leaves both files at rung 2.
+Replacing just the clock bodies in a scratch build cannot demonstrate
+ownership of the entire session, application admission or the evaluator.
+
 ## Baseline
 
 [Raw samples](baseline.txt) use one warm-up and nine alternating pairs
