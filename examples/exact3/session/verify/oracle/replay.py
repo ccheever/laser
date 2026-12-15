@@ -41,6 +41,8 @@ groups['failure_replay']=groups['child']+['failure_replay.lsrk']
 
 groups['call_ordering']=groups['scene']+['call_ordering.lsrk']
 
+groups['results']=groups['replay']+['call_ordering.lsrk','results.lsrk']
+
 def literal(data):
     if isinstance(data,str):
         data=data.encode()
@@ -91,6 +93,9 @@ def cases(group):
     elif group=='call_ordering':
         for count,detail in records(group):
             yield f'vfy_order_case(count: {count},detail: {literal(detail)})'
+    elif group=='results':
+        for count,detail in records(group):
+            yield f'vfy_result_case(count: {count},detail: {literal(detail)})'
     elif group=='replay':
         for x,quoted,ok,y in records('replay'):
             yield f'vfy_step_case(input: {literal(x)},quote: {str(quoted).lower()},ok: {str(ok).lower()},expected: {literal(y)})'

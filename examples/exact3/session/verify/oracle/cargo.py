@@ -52,6 +52,8 @@ package=tree/'session/verify'
 shutil.copytree(package/'src',private,dirs_exist_ok=True)
 with (private/'requests.rs').open('a') as f:
     print('\nimpl Checks {pub fn oracle_candidates(&self)->&[Candidate]{&self.candidates}}',file=f)
+with (private/'results.rs').open('a') as f:
+    print('\npub fn oracle_packet<C>(plan:&Plan,w:&Work<C>,earlier:bool)->Reply{packet(plan,w,earlier)}',file=f)
 with (private/'lib.rs').open('a') as f:
     probes=json.dumps(str(Path('oracle/private.rs').resolve()))
     print(f'\n#[path={probes}] mod probes; fn main() {{ probes::run() }}',file=f)

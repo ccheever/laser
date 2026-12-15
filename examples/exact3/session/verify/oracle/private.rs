@@ -3,6 +3,7 @@ mod author;
 mod calls;
 mod http;
 mod ordering;
+mod outcomes;
 use crate::{child::Journal, replay as original, walk::Input};
 use serde_json::json;
 #[allow(dead_code, unused_imports)]
@@ -122,6 +123,7 @@ pub fn run() {
     match std::env::args().nth(1).unwrap().as_str() {
         "replay" => replay(),
         "call_ordering" => ordering::run(),
+        "results" => outcomes::run(),
         "authored" => author::run(),
         "failure_replay" => admit::run(),
         "requests" => http::run(),
@@ -133,6 +135,7 @@ pub fn run() {
 
 fn bench() {
     calls::bench();
+    outcomes::bench();
     ordering::bench();
     author::bench();
     admit::bench();

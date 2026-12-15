@@ -15,7 +15,7 @@ session/verify/src/properties.rs,458,src,untouched,0,,Rust owns module
 session/verify/src/replay.rs,225,src,complete,2,replay.lsrk,"K drives session operations and cleanup policy, claim directory retries, recording, observation and JSON test steps. Rust owns handles and issues selected operations."
 session/verify/src/requests.rs,268,src,complete,2,requests.lsrk,"K owns HTTP failure policy, gaps, counters, work comparisons and claim decisions. Rust dispatches engine operations and materializes claim fields."
 session/verify/src/requests_tests.rs,557,test,untouched,0,,Rust oracle only
-session/verify/src/results.rs,419,src,untouched,0,,Rust owns module
+session/verify/src/results.rs,419,src,complete,1,results.lsrk call_ordering.lsrk,"K controls schedules, witnesses, response shape and packet encoding, claim priority and restore decisions. Rust marshals plan fields and session calls."
 session/verify/src/results_tests.rs,157,test,untouched,0,,Rust oracle only
 session/verify/src/scene_checks.rs,241,src,complete,2,scene_checks.lsrk,"K owns check decisions, samples, ancestry, class flags and messages. Snapshot and syntax iterators supply dependency data. Rust materializes reports. Reference failures block integration."
 session/verify/src/seed.rs,201,src,complete,2,seed.lsrk,"K selects the last refusal and terminal answers and builds the panic payload. The Rust traits forward other engine operations and raise the requested panic."

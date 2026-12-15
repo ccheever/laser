@@ -68,8 +68,8 @@ The ABI uses u32 lengths for individual payloads and the packed path list.
 Aggregate state bytes are separate loans. Greater-than-u32 objects are
 outside the tested range. The host retains physical allocations and
 translates typed Rust results. The adapter has no serde derives. The
-oracle contains 2905 Rust lines and 663 Python and JavaScript lines. The
-adapter contains 4047 Rust lines before generated bindings and constants.
+oracle contains 3189 Rust lines and 677 Python and JavaScript lines. The
+adapter contains 5090 Rust lines before generated bindings and constants.
 None counts toward coverage.
 
 `./check.sh differential` runs through rung 2. The default command also
@@ -267,3 +267,13 @@ and the first URL and arguments for a ticket, target and source. K
 selects the first pair of distinct arguments and URLs for a restore.
 The oracle uses one and eight independent and dependent releases and
 the call-stale app, including a repeat of the first root.
+
+## One-shot HTTP results
+
+The results group compares one and eight releases, including late,
+duplicate and newer-first arrival counts. The packet builder consumes
+plan tags down to the 128-node limit. K selects fields, orders object
+keys and emits quoted JSON scalars or the fallback refusal. The adapter
+lends the plan's type tree, holds sessions and sends the selected reply.
+K chooses the first violation or gap, whether to run a restore and the
+precedence of all reasons in the final claim.

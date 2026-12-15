@@ -1,0 +1,338 @@
+// Arrival job fields: late, duplicate, pairs, retired, forks, arrivals.
+// Return 1 to continue, 2 to skip or finish. Events 0-5 select a fork
+// and its schedule. The remaining events check and retire each ticket.
+@export_abi
+pub fn vfy_results(edit job: Slice[u64],op: u32,a,b,c: bool,n,m: u64) -> u32:
+  if job.len<6: return 0
+  if op==0:
+    if not a: return 2
+    if n==1 and not b and c: return 3
+    return 1
+  if op==1:
+    if a: return 4
+    return 1
+  if op==2:
+    job[4]+=1
+    if n<=m: return 5
+    return 1
+  if op==3:
+    if a: job[0]+=1
+    return 1
+  if op==4:
+    if n==0: return 6
+    if n==1:
+      job[1]+=1
+      if a: return 7
+      return 6
+    if n==2 and b: return 6
+    if n==3 and c:
+      job[2]+=1
+      return 8
+    return 2
+  if op==5:
+    if n==1 and not a: return 9
+    if n==2 and not b: return 10
+    return 1
+  if op==6:
+    if not a: return 11
+    if not b: return 12
+    return 1
+  if op==7:
+    job[5]+=1
+    if a and b: return 13
+    return 1
+  if op==8:
+    if not a: return 14
+    return 1
+  if op==9:
+    if a:
+      job[3]+=1
+      return 15
+    if not b: return 16
+    return 1
+  if op==10:
+    if a or b or n!=m:
+      if c: return 17
+      return 18
+    return 1
+  if op==11:
+    if not a or not b: return 19
+    return 1
+  if op==12:
+    if n>=1 and n<=5: return 20
+    return 2
+  if op==13:
+    if a or b or c: return 21
+    return 1
+  return 0
+
+// Claim options and precedence. Flags name HTTP violations, a restart,
+// HTTP gaps, app-call violations, restore findings and app-call gaps.
+@export_abi
+pub fn vfy_result_claim(op,flags: u32,a,b,c: bool) -> u32:
+  if op==0:
+    if (flags&1)!=0: return 1
+    if (flags&2)!=0: return 2
+    if (flags&4)!=0: return 3
+    if (flags&8)!=0: return 4
+    if (flags&16)!=0: return 5
+    if (flags&32)!=0: return 6
+    return 7
+  if op==1:
+    if not a: return 8
+    if b: return 9
+    return 10
+  if op==2:
+    if not a: return 11
+    if not b: return 12
+    if not c: return 13
+    return 14
+  if op==3:
+    if a and b: return 15
+    if a: return 16
+    if c and not b: return 17
+    return 18
+  if op==4:
+    if a: return 19
+    return 20
+  return 0
+
+// The plan reader supplies type tags 1..7. Limit each packet to 128
+// nodes. The tree is rendered directly into a loan. -1 requests more
+// storage, -2 selects a refused reply. Positive codes denote children.
+@export_abi
+pub fn vfy_sample(edit job: Slice[u64],tag: u32,earlier,field: bool,name: Slice[u8],edit dst: Slice[u8]) -> i64:
+  if job.len<2: return -2
+  if tag==0:
+    job[0]=0
+    job[1]=0
+    return 1
+  var p=job[0]
+  if p>as_u64(dst.len): return -1
+  if tag<=7:
+    if job[1]>=128: return -2
+    job[1]+=1
+  var result: i64=1
+  if tag==1:
+    if earlier: p=vfy_append(edit dst:,at: p,data: b"1")
+    else: p=vfy_append(edit dst:,at: p,data: b"2")
+  else if tag==2:
+    if earlier: p=vfy_append(edit dst:,at: p,data: b"true")
+    else: p=vfy_append(edit dst:,at: p,data: b"false")
+  else if tag==3 or tag==8:
+    if field or tag==8:
+      let len=base_quote(s: name,edit dst: dst.tail_mut(as_u32(p)))
+      if len<0: return len
+      p+=as_u64(len)
+      if tag==8: p=vfy_append(edit dst:,at: p,data: b":")
+    else if earlier: p=vfy_append(edit dst:,at: p,data: b"\"Earlier reply\"")
+    else: p=vfy_append(edit dst:,at: p,data: b"\"Later reply\"")
+  else if tag==4 or tag==5: p=vfy_append(edit dst:,at: p,data: b"null")
+  else if tag==6:
+    p=vfy_append(edit dst:,at: p,data: b"[")
+    result=2
+  else if tag==7:
+    p=vfy_append(edit dst:,at: p,data: b"{")
+    result=3
+  else if tag==9: p=vfy_append(edit dst:,at: p,data: b",")
+  else if tag==10: p=vfy_append(edit dst:,at: p,data: b"]")
+  else if tag==11: p=vfy_append(edit dst:,at: p,data: b"}")
+  else: return -2
+  if p>as_u64(dst.len): return -1
+  job[0]=p
+  return result
+
+// Select the resource, source, JSON form and ordered keys explicitly.
+@export_abi
+pub fn vfy_packet(op: u32,x,y: Slice[u8],n,m: u64) -> u32:
+  if op==0:
+    if vfy_same(a: x,b: y): return 1
+    return 2
+  if op==1:
+    if x.len!=0 or vfy_same(a: y,b: b"graphql"): return 2
+    return 1
+  if op==2:
+    let cmp=base_compare(a: x,b: y)
+    if cmp<0: return 3
+    if cmp==0: return 4
+    return 5
+  if op==3:
+    if n==m and vfy_same(a: x,b: y): return 1
+    return 2
+  if op==4:
+    if not vfy_same(a: x,b: y): return 1
+    return 2
+  if op==5:
+    if vfy_prefix(s: x,needle: b"HTTP answers"): return 2
+    return 1
+  if op==6: return 200
+  return 0
+
+@export_abi
+pub fn vfy_result_text(op: u32,job: Slice[u64],x,y,z,u: Slice[u8],n: u64,edit dst: Slice[u8]) -> u64:
+  var p: u64=0
+  if job.len<4: return 0
+  if op==1:
+    p=vfy_append(edit dst:,at: p,data: b"single result for ticket ")
+    p=vfy_decimal(edit dst:,at: p,value: n)
+    p=vfy_append(edit dst:,at: p,data: b" after ")
+    p=vfy_append(edit dst:,at: p,data: x)
+    return p
+  if op==2:
+    p=vfy_append(edit dst:,at: p,data: b"the engine panicked (")
+    p=vfy_append(edit dst:,at: p,data: x)
+    p=vfy_append(edit dst:,at: p,data: b")")
+    return p
+  if op==3:
+    p=vfy_append(edit dst:,at: p,data: b"the engine panicked")
+    return p
+  if op==4:
+    p=vfy_append(edit dst:,at: p,data: x)
+    p=vfy_append(edit dst:,at: p,data: b": ")
+    p=vfy_append(edit dst:,at: p,data: y)
+    return p
+  if op==5:
+    p=vfy_append(edit dst:,at: p,data: b"ticket ")
+    p=vfy_decimal(edit dst:,at: p,value: n)
+    p=vfy_append(edit dst:,at: p,data: b" was not replayed")
+    return p
+  if op==6:
+    p=vfy_append(edit dst:,at: p,data: b"ticket ")
+    p=vfy_decimal(edit dst:,at: p,value: n)
+    p=vfy_append(edit dst:,at: p,data: b" disappeared")
+    return p
+  if op==7:
+    p=vfy_append(edit dst:,at: p,data: b"the first delivery of ticket ")
+    p=vfy_decimal(edit dst:,at: p,value: n)
+    p=vfy_append(edit dst:,at: p,data: b" was ")
+    p=vfy_append(edit dst:,at: p,data: x)
+    return p
+  if op==8:
+    p=vfy_append(edit dst:,at: p,data: b"duplicate reply changed the state for ticket ")
+    p=vfy_decimal(edit dst:,at: p,value: n)
+    p=vfy_append(edit dst:,at: p,data: b" (")
+    p=vfy_append(edit dst:,at: p,data: x)
+    p=vfy_append(edit dst:,at: p,data: b")")
+    return p
+  if op==9:
+    p=vfy_append(edit dst:,at: p,data: b"retired reply changed the state for ticket ")
+    p=vfy_decimal(edit dst:,at: p,value: n)
+    p=vfy_append(edit dst:,at: p,data: b" (")
+    p=vfy_append(edit dst:,at: p,data: x)
+    p=vfy_append(edit dst:,at: p,data: b")")
+    return p
+  if op==10:
+    p=vfy_append(edit dst:,at: p,data: b"ticket ")
+    p=vfy_decimal(edit dst:,at: p,value: n)
+    p=vfy_append(edit dst:,at: p,data: b" settled with ")
+    p=vfy_append(edit dst:,at: p,data: x)
+    return p
+  if op==11:
+    p=vfy_append(edit dst:,at: p,data: b"one preceding same-target request (otherwise the preceding release), one zero-time later turn if depth permits, and one pair of distinct root requests across a restore; synthetic shape samples, or a refusal for other source forms; all other replies withheld")
+    return p
+  if op==12:
+    p=vfy_append(edit dst:,at: p,data: b"late, duplicate, and newer-first delivery through the one-shot door")
+    return p
+  if op==13:
+    p=vfy_decimal(edit dst:,at: p,value: job[0])
+    p=vfy_append(edit dst:,at: p,data: b" late schedules, ")
+    p=vfy_decimal(edit dst:,at: p,value: job[1])
+    p=vfy_append(edit dst:,at: p,data: b" duplicate deliveries, ")
+    p=vfy_decimal(edit dst:,at: p,value: job[2])
+    p=vfy_append(edit dst:,at: p,data: b" newer-first pairs and ")
+    p=vfy_decimal(edit dst:,at: p,value: job[3])
+    p=vfy_append(edit dst:,at: p,data: b" retired-capability deliveries")
+    return p
+  if op==14:
+    p=vfy_append(edit dst:,at: p,data: b"app-call replies late, twice, and newer-first through the one-shot door; one retired capability across an engine restore")
+    return p
+  if op==15:
+    p=vfy_append(edit dst:,at: p,data: b"app calls use the kept carrier reply; pair each release with its preceding same-target call or a preceding call in its release batch; withhold other calls from the selected batch onward; the restore pair shares a session identity and uses two different root arguments")
+    return p
+  if op==16:
+    p=vfy_append(edit dst:,at: p,data: x)
+    p=vfy_append(edit dst:,at: p,data: b"; ")
+    p=vfy_append(edit dst:,at: p,data: y)
+    return p
+  if op==17:
+    p=vfy_append(edit dst:,at: p,data: b"a Contract completion step that selects a held capability and can deliver it twice or after supersession")
+    return p
+  if op==18:
+    p=vfy_append(edit dst:,at: p,data: b"a Contract completion step that can carry an old capability across a session restore and deliver its captured answer")
+    return p
+  if op==19:
+    p=vfy_append(edit dst:,at: p,data: b"a replayable restore delivery (")
+    p=vfy_append(edit dst:,at: p,data: x)
+    p=vfy_append(edit dst:,at: p,data: b")")
+    return p
+  if op==20:
+    p=vfy_append(edit dst:,at: p,data: b"; one restore replay refused the old release as StaleGeneration")
+    return p
+  if op==21:
+    p=vfy_append(edit dst:,at: p,data: b"The restore delivery uses the session's Answer operation. A Contract completion step for a held capability is still missing.")
+    return p
+  if op==22:
+    p=vfy_append(edit dst:,at: p,data: b"an admitted completion fixture (")
+    p=vfy_append(edit dst:,at: p,data: x)
+    p=vfy_append(edit dst:,at: p,data: b")")
+    return p
+  if op==23:
+    p=vfy_append(edit dst:,at: p,data: b"a Contract completion step that can hold and redeliver an app call by its captured capability")
+    return p
+  if op==24:
+    p=vfy_append(edit dst:,at: p,data: b"a Contract completion step that carries a captured app-call capability and reply across engine restore")
+    return p
+  if op==25:
+    p=vfy_append(edit dst:,at: p,data: b"an admitted app-call completion schedule (")
+    p=vfy_append(edit dst:,at: p,data: x)
+    p=vfy_append(edit dst:,at: p,data: b")")
+    return p
+  if op==26:
+    p=vfy_append(edit dst:,at: p,data: b"Earlier reply")
+    return p
+  if op==27:
+    p=vfy_append(edit dst:,at: p,data: b"Later reply")
+    return p
+  if op==28:
+    p=vfy_append(edit dst:,at: p,data: b"opening ")
+    p=vfy_append(edit dst:,at: p,data: x)
+    p=vfy_append(edit dst:,at: p,data: b" was refused")
+    return p
+  if op==29:
+    p=vfy_append(edit dst:,at: p,data: b"the session did not return its work")
+    return p
+  if op==30:
+    p=vfy_append(edit dst:,at: p,data: b"opening ")
+    p=vfy_append(edit dst:,at: p,data: x)
+    p=vfy_append(edit dst:,at: p,data: b" did not release the same ticket for ")
+    p=vfy_append(edit dst:,at: p,data: y)
+    return p
+  if op==31:
+    p=vfy_append(edit dst:,at: p,data: b"the restore did not release distinct requests")
+    return p
+  if op==32:
+    p=vfy_append(edit dst:,at: p,data: b"the session returned ")
+    p=vfy_append(edit dst:,at: p,data: x)
+    p=vfy_append(edit dst:,at: p,data: b" for its screen")
+    return p
+  if op==33:
+    p=vfy_append(edit dst:,at: p,data: b"a retired reply changed the visible state after restore from ")
+    p=vfy_append(edit dst:,at: p,data: x)
+    p=vfy_append(edit dst:,at: p,data: b" to ")
+    p=vfy_append(edit dst:,at: p,data: y)
+    p=vfy_append(edit dst:,at: p,data: b": ")
+    p=vfy_append(edit dst:,at: p,data: z)
+    p=vfy_append(edit dst:,at: p,data: b" became ")
+    p=vfy_append(edit dst:,at: p,data: u)
+    return p
+  if op==34:
+    p=vfy_append(edit dst:,at: p,data: b"the session accepted a retired reply for ")
+    p=vfy_append(edit dst:,at: p,data: x)
+    p=vfy_append(edit dst:,at: p,data: b" after it restored and opened ")
+    p=vfy_append(edit dst:,at: p,data: y)
+    return p
+  if op==35:
+    p=vfy_append(edit dst:,at: p,data: b"the restore replay did not settle as an unchanged refusal: ")
+    p=vfy_append(edit dst:,at: p,data: x)
+    return p
+  return 0
