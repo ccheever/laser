@@ -7,6 +7,7 @@ import shutil
 import subprocess as sp
 import sys
 import tempfile
+from interface import verify
 
 def stage_shared(dest):
     paths = {}
@@ -23,6 +24,7 @@ def probe_shared(dest, only=None, mutate=False):
     paths = sorted(Path('shared').glob((only or '*')+'_tests.lsrk'))
     assert paths
     if not only:
+        verify()
         paths.append(Path('oracle/provider_tests.lsrk'))
         providers={'cc_shared':'contract/cli/shared','ct_shared':'contract/types/shared',
                    'cp_types':'engine/core-plan/types','text':'base/text'}

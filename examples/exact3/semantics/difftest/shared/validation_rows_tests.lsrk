@@ -5,6 +5,8 @@ pub fn test_dt_lower_entry_rows() -> u32:
 	facets no_gc, fuel
 	var rows: Arena[DtLowerEntry]=arena_new(0)
 	let item=DtLowerEntry(case_id: 5, ready: 6, failure: 7)
+	var tiny: Arena[DtLowerEntry]=arena_new(1)
+	if dt_lower_entry_add(edit rows: tiny, value: item, limit: 1)!=0xffffffff or tiny.len!=0: return 90
 	if dt_lower_entry_find(rows:, case_id: item.case_id, start: 0)!=0xffffffff: return 1
 	if dt_lower_entry_add(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
 	if dt_lower_entry_add(edit rows:, value: item, limit: 2)!=0: return 3
@@ -25,6 +27,8 @@ pub fn test_dt_prep_failure_rows() -> u32:
 	facets no_gc, fuel
 	var rows: Arena[DtPrepFailure]=arena_new(0)
 	let item=DtPrepFailure(tag: 0, message: 6)
+	var tiny: Arena[DtPrepFailure]=arena_new(1)
+	if dt_prep_failure_add(edit rows: tiny, value: item, limit: 1)!=0xffffffff or tiny.len!=0: return 90
 	if dt_prep_failure_find(rows:, tag: item.tag, start: 0)!=0xffffffff: return 1
 	if dt_prep_failure_add(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
 	if dt_prep_failure_add(edit rows:, value: item, limit: 2)!=0: return 3
@@ -49,6 +53,8 @@ pub fn test_dt_lower_ready_rows() -> u32:
 	facets no_gc, fuel
 	var rows: Arena[DtLowerReady]=arena_new(0)
 	let item=DtLowerReady(lean: 5, plan: 6)
+	var tiny: Arena[DtLowerReady]=arena_new(1)
+	if dt_lower_ready_add(edit rows: tiny, value: item, limit: 1)!=0xffffffff or tiny.len!=0: return 90
 	if dt_lower_ready_find(rows:, lean: item.lean, start: 0)!=0xffffffff: return 1
 	if dt_lower_ready_add(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
 	if dt_lower_ready_add(edit rows:, value: item, limit: 2)!=0: return 3
@@ -69,6 +75,8 @@ pub fn test_dt_lower_report_rows() -> u32:
 	facets no_gc, fuel
 	var rows: Arena[DtLowerReport]=arena_new(0)
 	let item=DtLowerReport(lines: 5, sums: 6, boot_refused: 1)
+	var tiny: Arena[DtLowerReport]=arena_new(1)
+	if dt_lower_report_add(edit rows: tiny, value: item, limit: 1)!=0xffffffff or tiny.len!=0: return 90
 	if dt_lower_report_find(rows:, lines: item.lines, start: 0)!=0xffffffff: return 1
 	if dt_lower_report_add(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
 	if dt_lower_report_add(edit rows:, value: item, limit: 2)!=0: return 3
@@ -93,6 +101,8 @@ pub fn test_dt_lower_category_rows() -> u32:
 	facets no_gc, fuel
 	var rows: Arena[DtLowerCategory]=arena_new(0)
 	var item=DtLowerCategory(name: 5, count: 6, examples: 7)
+	var tiny: Arena[DtLowerCategory]=arena_new(1)
+	if dt_lower_category_put(edit rows: tiny, value: item, limit: 1)!=0xffffffff or tiny.len!=0: return 90
 	if dt_lower_category_find(rows:, name: item.name, start: 0)!=0xffffffff: return 1
 	if dt_lower_category_put(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
 	if dt_lower_category_put(edit rows:, value: item, limit: 2)!=0: return 3
@@ -111,6 +121,8 @@ pub fn test_dt_expansion_outcome_rows() -> u32:
 	facets no_gc, fuel
 	var rows: Arena[DtExpansionOutcome]=arena_new(0)
 	let item=DtExpansionOutcome(case_id: 5, verdict: 6, types: 7)
+	var tiny: Arena[DtExpansionOutcome]=arena_new(1)
+	if dt_expansion_outcome_add(edit rows: tiny, value: item, limit: 1)!=0xffffffff or tiny.len!=0: return 90
 	if dt_expansion_outcome_find(rows:, case_id: item.case_id, start: 0)!=0xffffffff: return 1
 	if dt_expansion_outcome_add(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
 	if dt_expansion_outcome_add(edit rows:, value: item, limit: 2)!=0: return 3
@@ -131,6 +143,8 @@ pub fn test_dt_expanded_program_rows() -> u32:
 	facets no_gc, fuel
 	var rows: Arena[DtExpandedProgram]=arena_new(0)
 	let item=DtExpandedProgram(flat: 5, comp: 6, oracle: 7, runner: 8, has_component_defs: 1, events: 10)
+	var tiny: Arena[DtExpandedProgram]=arena_new(1)
+	if dt_expanded_program_add(edit rows: tiny, value: item, limit: 1)!=0xffffffff or tiny.len!=0: return 90
 	if dt_expanded_program_find(rows:, flat: item.flat, start: 0)!=0xffffffff: return 1
 	if dt_expanded_program_add(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
 	if dt_expanded_program_add(edit rows:, value: item, limit: 2)!=0: return 3
@@ -155,6 +169,8 @@ pub fn test_dt_expansion_verdict_rows() -> u32:
 	facets no_gc, fuel
 	var rows: Arena[DtExpansionVerdict]=arena_new(0)
 	let item=DtExpansionVerdict(tag: 0, message: 6, at: 7, flat: 8, comp: 9)
+	var tiny: Arena[DtExpansionVerdict]=arena_new(1)
+	if dt_expansion_verdict_add(edit rows: tiny, value: item, limit: 1)!=0xffffffff or tiny.len!=0: return 90
 	if dt_expansion_verdict_find(rows:, tag: item.tag, start: 0)!=0xffffffff: return 1
 	if dt_expansion_verdict_add(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
 	if dt_expansion_verdict_add(edit rows:, value: item, limit: 2)!=0: return 3

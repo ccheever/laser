@@ -5,6 +5,8 @@ pub fn test_dt_type_item_rows() -> u32:
 	facets no_gc, fuel
 	var rows: Arena[DtTypeItem]=arena_new(0)
 	let item=DtTypeItem(label: 5, source: 6, description: 7, rust_error: 8, program: 9)
+	var tiny: Arena[DtTypeItem]=arena_new(1)
+	if dt_type_item_add(edit rows: tiny, value: item, limit: 1)!=0xffffffff or tiny.len!=0: return 90
 	if dt_type_item_find(rows:, label: item.label, start: 0)!=0xffffffff: return 1
 	if dt_type_item_add(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
 	if dt_type_item_add(edit rows:, value: item, limit: 2)!=0: return 3
@@ -25,6 +27,8 @@ pub fn test_dt_type_kind_rows() -> u32:
 	facets no_gc, fuel
 	var rows: Arena[DtKind]=arena_new(0)
 	let item=DtKind(tag: 0)
+	var tiny: Arena[DtKind]=arena_new(1)
+	if dt_type_kind_add(edit rows: tiny, value: item, limit: 1)!=0xffffffff or tiny.len!=0: return 90
 	if dt_type_kind_find(rows:, tag: item.tag, start: 0)!=0xffffffff: return 1
 	if dt_type_kind_add(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
 	if dt_type_kind_add(edit rows:, value: item, limit: 2)!=0: return 3
@@ -49,6 +53,8 @@ pub fn test_dt_type_role_rows() -> u32:
 	facets no_gc, fuel
 	var rows: Arena[DtTypeRole]=arena_new(0)
 	let item=DtTypeRole(tag: 0)
+	var tiny: Arena[DtTypeRole]=arena_new(1)
+	if dt_type_role_add(edit rows: tiny, value: item, limit: 1)!=0xffffffff or tiny.len!=0: return 90
 	if dt_type_role_find(rows:, tag: item.tag, start: 0)!=0xffffffff: return 1
 	if dt_type_role_add(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
 	if dt_type_role_add(edit rows:, value: item, limit: 2)!=0: return 3
@@ -73,6 +79,8 @@ pub fn test_dt_arithmetic_case_rows() -> u32:
 	facets no_gc, fuel
 	var rows: Arena[DtArithmeticCase]=arena_new(0)
 	let item=DtArithmeticCase(a_bits: 5, b_bits: 6, n: 7, numeral: 8, from_text: 9, to_text: 10, d: 11, g: 12)
+	var tiny: Arena[DtArithmeticCase]=arena_new(1)
+	if dt_arithmetic_case_add(edit rows: tiny, value: item, limit: 1)!=0xffffffff or tiny.len!=0: return 90
 	if dt_arithmetic_case_find(rows:, numeral: item.numeral, start: 0)!=0xffffffff: return 1
 	if dt_arithmetic_case_add(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
 	if dt_arithmetic_case_add(edit rows:, value: item, limit: 2)!=0: return 3
@@ -93,6 +101,8 @@ pub fn test_dt_digest_row_rows() -> u32:
 	facets no_gc, fuel
 	var rows: Arena[DtDigest]=arena_new(0)
 	let item=DtDigest(left: 5, right: 6)
+	var tiny: Arena[DtDigest]=arena_new(1)
+	if dt_digest_row_add(edit rows: tiny, value: item, limit: 1)!=0xffffffff or tiny.len!=0: return 90
 	if dt_digest_row_find(rows:, left: item.left, start: 0)!=0xffffffff: return 1
 	if dt_digest_row_add(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
 	if dt_digest_row_add(edit rows:, value: item, limit: 2)!=0: return 3

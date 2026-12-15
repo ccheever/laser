@@ -5,6 +5,8 @@ pub fn test_dt_outcome_row_rows() -> u32:
 	facets no_gc, fuel
 	var rows: Arena[DtOutcome]=arena_new(0)
 	let item=DtOutcome(case_id: 5, verdict: 6, observations: 7)
+	var tiny: Arena[DtOutcome]=arena_new(1)
+	if dt_outcome_row_add(edit rows: tiny, value: item, limit: 1)!=0xffffffff or tiny.len!=0: return 90
 	if dt_outcome_row_find(rows:, case_id: item.case_id, start: 0)!=0xffffffff: return 1
 	if dt_outcome_row_add(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
 	if dt_outcome_row_add(edit rows:, value: item, limit: 2)!=0: return 3
@@ -25,6 +27,8 @@ pub fn test_dt_verdict_row_rows() -> u32:
 	facets no_gc, fuel
 	var rows: Arena[DtVerdict]=arena_new(0)
 	let item=DtVerdict(tag: 0, message: 6, at: 7, runner: 8, lean: 9, lean_raw: 10)
+	var tiny: Arena[DtVerdict]=arena_new(1)
+	if dt_verdict_row_add(edit rows: tiny, value: item, limit: 1)!=0xffffffff or tiny.len!=0: return 90
 	if dt_verdict_row_find(rows:, tag: item.tag, start: 0)!=0xffffffff: return 1
 	if dt_verdict_row_add(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
 	if dt_verdict_row_add(edit rows:, value: item, limit: 2)!=0: return 3
@@ -49,6 +53,8 @@ pub fn test_dt_lean_case_row_rows() -> u32:
 	facets no_gc, fuel
 	var rows: Arena[DtLeanCase]=arena_new(0)
 	let item=DtLeanCase(name: 5, program: 6, oracle: 7, events: 8)
+	var tiny: Arena[DtLeanCase]=arena_new(1)
+	if dt_lean_case_row_add(edit rows: tiny, value: item, limit: 1)!=0xffffffff or tiny.len!=0: return 90
 	if dt_lean_case_row_find(rows:, name: item.name, start: 0)!=0xffffffff: return 1
 	if dt_lean_case_row_add(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
 	if dt_lean_case_row_add(edit rows:, value: item, limit: 2)!=0: return 3
@@ -69,6 +75,8 @@ pub fn test_dt_compare_batch_rows() -> u32:
 	facets no_gc, fuel
 	var rows: Arena[DtCompareBatch]=arena_new(0)
 	let item=DtCompareBatch(done: 5, ready: 6)
+	var tiny: Arena[DtCompareBatch]=arena_new(1)
+	if dt_compare_batch_add(edit rows: tiny, value: item, limit: 1)!=0xffffffff or tiny.len!=0: return 90
 	if dt_compare_batch_find(rows:, done: item.done, start: 0)!=0xffffffff: return 1
 	if dt_compare_batch_add(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
 	if dt_compare_batch_add(edit rows:, value: item, limit: 2)!=0: return 3
@@ -89,6 +97,8 @@ pub fn test_dt_prepared_row_rows() -> u32:
 	facets no_gc, fuel
 	var rows: Arena[DtPrepared]=arena_new(0)
 	let item=DtPrepared(runner: 5, has_component_defs: 1, lean: 7)
+	var tiny: Arena[DtPrepared]=arena_new(1)
+	if dt_prepared_row_add(edit rows: tiny, value: item, limit: 1)!=0xffffffff or tiny.len!=0: return 90
 	if dt_prepared_row_find(rows:, lean: item.lean, start: 0)!=0xffffffff: return 1
 	if dt_prepared_row_add(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
 	if dt_prepared_row_add(edit rows:, value: item, limit: 2)!=0: return 3

@@ -4,6 +4,8 @@ pub fn test_dt_gate_record_rows() -> u32:
 	facets no_gc, fuel
 	var rows: Arena[DtGateRecord]=arena_new(0)
 	let item=DtGateRecord(version: 5, inputs: 6, programs: 7, cases: 8)
+	var tiny: Arena[DtGateRecord]=arena_new(1)
+	if dt_gate_record_add(edit rows: tiny, value: item, limit: 1)!=0xffffffff or tiny.len!=0: return 90
 	if dt_gate_record_find(rows:, inputs: item.inputs, start: 0)!=0xffffffff: return 1
 	if dt_gate_record_add(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
 	if dt_gate_record_add(edit rows:, value: item, limit: 2)!=0: return 3

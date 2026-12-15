@@ -5,6 +5,8 @@ pub fn test_dt_oracle_row_rows() -> u32:
 	facets no_gc, fuel
 	var rows: Arena[DtOracle]=arena_new(0)
 	let item=DtOracle(seed: 5, plan_id: 6, signatures: 7, transcript: 8, facts: 9, stored: 10, prerendered: 1, launch: 12, grants: 13)
+	var tiny: Arena[DtOracle]=arena_new(1)
+	if dt_oracle_row_add(edit rows: tiny, value: item, limit: 1)!=0xffffffff or tiny.len!=0: return 90
 	if dt_oracle_row_find(rows:, plan_id: item.plan_id, start: 0)!=0xffffffff: return 1
 	if dt_oracle_row_add(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
 	if dt_oracle_row_add(edit rows:, value: item, limit: 2)!=0: return 3
@@ -42,6 +44,8 @@ pub fn test_dt_stored_fact_rows() -> u32:
 	facets no_gc, fuel
 	var rows: Arena[DtStoredFact]=arena_new(0)
 	let item=DtStoredFact(name: 5, ty: 6, value: 7)
+	var tiny: Arena[DtStoredFact]=arena_new(1)
+	if dt_stored_fact_add(edit rows: tiny, value: item, limit: 1)!=0xffffffff or tiny.len!=0: return 90
 	if dt_stored_fact_find(rows:, name: item.name, start: 0)!=0xffffffff: return 1
 	if dt_stored_fact_add(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
 	if dt_stored_fact_add(edit rows:, value: item, limit: 2)!=0: return 3
@@ -62,6 +66,8 @@ pub fn test_dt_transcript_rows() -> u32:
 	facets no_gc, fuel
 	var rows: Arena[DtTranscriptEntry]=arena_new(0)
 	let item=DtTranscriptEntry(source: 5, call_id: 6)
+	var tiny: Arena[DtTranscriptEntry]=arena_new(1)
+	if dt_transcript_add(edit rows: tiny, value: item, limit: 1)!=0xffffffff or tiny.len!=0: return 90
 	if dt_transcript_find(rows:, source: item.source, start: 0)!=0xffffffff: return 1
 	if dt_transcript_add(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
 	if dt_transcript_add(edit rows:, value: item, limit: 2)!=0: return 3
@@ -82,6 +88,8 @@ pub fn test_dt_oracle_call_rows() -> u32:
 	facets no_gc, fuel
 	var rows: Arena[DtCall]=arena_new(0)
 	let item=DtCall(source: 5, args: 6, answer: 7)
+	var tiny: Arena[DtCall]=arena_new(1)
+	if dt_oracle_call_add(edit rows: tiny, value: item, limit: 1)!=0xffffffff or tiny.len!=0: return 90
 	if dt_oracle_call_find(rows:, source: item.source, start: 0)!=0xffffffff: return 1
 	if dt_oracle_call_add(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
 	if dt_oracle_call_add(edit rows:, value: item, limit: 2)!=0: return 3
@@ -102,6 +110,8 @@ pub fn test_dt_host_fact_rows() -> u32:
 	facets no_gc, fuel
 	var rows: Arena[DtHostFact]=arena_new(0)
 	let item=DtHostFact(name: 5, ty: 6, value: 7)
+	var tiny: Arena[DtHostFact]=arena_new(1)
+	if dt_host_fact_add(edit rows: tiny, value: item, limit: 1)!=0xffffffff or tiny.len!=0: return 90
 	if dt_host_fact_find(rows:, name: item.name, start: 0)!=0xffffffff: return 1
 	if dt_host_fact_add(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
 	if dt_host_fact_add(edit rows:, value: item, limit: 2)!=0: return 3
@@ -122,6 +132,8 @@ pub fn test_dt_oracle_signature_rows() -> u32:
 	facets no_gc, fuel
 	var rows: Arena[DtSignature]=arena_new(0)
 	let item=DtSignature(name: 5, params: 6, result_ty: 7)
+	var tiny: Arena[DtSignature]=arena_new(1)
+	if dt_oracle_signature_add(edit rows: tiny, value: item, limit: 1)!=0xffffffff or tiny.len!=0: return 90
 	if dt_oracle_signature_find(rows:, name: item.name, start: 0)!=0xffffffff: return 1
 	if dt_oracle_signature_add(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
 	if dt_oracle_signature_add(edit rows:, value: item, limit: 2)!=0: return 3
@@ -142,6 +154,8 @@ pub fn test_dt_launch_entry_rows() -> u32:
 	facets no_gc, fuel
 	var rows: Arena[DtLaunchEntry]=arena_new(0)
 	var item=DtLaunchEntry(epoch: 5, zone: 6, failed: 1, result: 8)
+	var tiny: Arena[DtLaunchEntry]=arena_new(1)
+	if dt_launch_entry_put(edit rows: tiny, value: item, limit: 1)!=0xffffffff or tiny.len!=0: return 90
 	if dt_launch_entry_find(rows:, epoch: item.epoch, zone: item.zone, start: 0)!=0xffffffff: return 1
 	if dt_launch_entry_put(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
 	if dt_launch_entry_put(edit rows:, value: item, limit: 2)!=0: return 3
@@ -158,4 +172,7 @@ pub fn test_dt_launch_entry_rows() -> u32:
 	other.zone=0
 	if dt_launch_entry_put(edit rows:, value: other, limit: 9)!=1: return 20
 	if dt_launch_entry_find(rows:, epoch: other.epoch, zone: other.zone, start: 0)!=1: return 25
+	other.zone=99
+	if dt_launch_entry_put(edit rows:, value: other, limit: 9)!=3: return 26
+	if dt_launch_entry_find(rows:, epoch: other.epoch, zone: other.zone, start: 0)!=3: return 27
 	return 0

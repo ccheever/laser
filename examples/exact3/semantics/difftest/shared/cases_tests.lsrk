@@ -5,6 +5,8 @@ pub fn test_dt_cases() -> u32:
 	facets no_gc, fuel
 	var rows: Arena[DtCase]=arena_new(0)
 	var row=DtCase(name: 3, seed: 0, has_seed: 0, source: 11, events: 9, path: 0xffffffff, stored: 0, prerendered: 0, launch: 7)
+	var tiny: Arena[DtCase]=arena_new(1)
+	if dt_case_add(edit rows: tiny, value: row, limit: 1)!=0xffffffff or tiny.len!=0: return 90
 	if dt_case_find(rows:, name: 3, start: 0)!=0xffffffff: return 1
 	if dt_case_add(edit rows:, value: row, limit: 0)!=0xffffffff: return 2
 	if dt_case_add(edit rows:, value: row, limit: 4)!=0: return 3
@@ -36,6 +38,8 @@ pub fn test_dt_event_row_rows() -> u32:
 	facets no_gc, fuel
 	var rows: Arena[DtEvent]=arena_new(0)
 	let item=DtEvent(tag: 0, target: 6, text: 7, ms_bits: 8)
+	var tiny: Arena[DtEvent]=arena_new(1)
+	if dt_event_row_add(edit rows: tiny, value: item, limit: 1)!=0xffffffff or tiny.len!=0: return 90
 	if dt_event_row_find(rows:, tag: item.tag, start: 0)!=0xffffffff: return 1
 	if dt_event_row_add(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
 	if dt_event_row_add(edit rows:, value: item, limit: 2)!=0: return 3
@@ -60,6 +64,8 @@ pub fn test_dt_scripted_row_rows() -> u32:
 	facets no_gc, fuel
 	var rows: Arena[DtScripted]=arena_new(0)
 	let item=DtScripted(case_id: 5, items: 6, delivery: 7)
+	var tiny: Arena[DtScripted]=arena_new(1)
+	if dt_scripted_row_add(edit rows: tiny, value: item, limit: 1)!=0xffffffff or tiny.len!=0: return 90
 	if dt_scripted_row_find(rows:, case_id: item.case_id, start: 0)!=0xffffffff: return 1
 	if dt_scripted_row_add(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
 	if dt_scripted_row_add(edit rows:, value: item, limit: 2)!=0: return 3
@@ -80,6 +86,8 @@ pub fn test_dt_delivery_row_rows() -> u32:
 	facets no_gc, fuel
 	var rows: Arena[DtDelivery]=arena_new(0)
 	let item=DtDelivery(stopped_span: 5, stopped_kind: 6, reason: 7, taken: 8, events: 9, settle_events: 10, settle_bounds: 11, until_met: 12, mutation_events: 13, mutation_bounds: 14, expansion: 15)
+	var tiny: Arena[DtDelivery]=arena_new(1)
+	if dt_delivery_row_add(edit rows: tiny, value: item, limit: 1)!=0xffffffff or tiny.len!=0: return 90
 	if dt_delivery_row_find(rows:, events: item.events, start: 0)!=0xffffffff: return 1
 	if dt_delivery_row_add(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
 	if dt_delivery_row_add(edit rows:, value: item, limit: 2)!=0: return 3
@@ -100,6 +108,8 @@ pub fn test_dt_script_item_rows() -> u32:
 	facets no_gc, fuel
 	var rows: Arena[DtItem]=arena_new(0)
 	let item=DtItem(tag: 0, row: 6, span: 7, literal: 8, within: 9)
+	var tiny: Arena[DtItem]=arena_new(1)
+	if dt_script_item_add(edit rows: tiny, value: item, limit: 1)!=0xffffffff or tiny.len!=0: return 90
 	if dt_script_item_find(rows:, tag: item.tag, start: 0)!=0xffffffff: return 1
 	if dt_script_item_add(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
 	if dt_script_item_add(edit rows:, value: item, limit: 2)!=0: return 3
@@ -124,6 +134,8 @@ pub fn test_dt_expect_row_rows() -> u32:
 	facets no_gc, fuel
 	var rows: Arena[DtExpect]=arena_new(0)
 	let item=DtExpect(tag: 0, target: 6, comparison: 7, values: 8)
+	var tiny: Arena[DtExpect]=arena_new(1)
+	if dt_expect_row_add(edit rows: tiny, value: item, limit: 1)!=0xffffffff or tiny.len!=0: return 90
 	if dt_expect_row_find(rows:, tag: item.tag, start: 0)!=0xffffffff: return 1
 	if dt_expect_row_add(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
 	if dt_expect_row_add(edit rows:, value: item, limit: 2)!=0: return 3

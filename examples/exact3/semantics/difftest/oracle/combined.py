@@ -190,6 +190,8 @@ def main(mode):
                 cmd = ['bash','./check.sh']
             print('Checking', name, flush=True)
             result['checks'][name] = sp.run(cmd,cwd=None if name=='lead' else name).returncode
+    if mode=='k':
+        (Path(os.environ['TMPDIR'])/'dt-portable.json').write_text(json.dumps(result,indent=2)+'\n')
     if not mode:
         try:
             aggregate(rows)

@@ -5,6 +5,8 @@ pub fn test_dt_walk_inputs_rows() -> u32:
 	facets no_gc, fuel
 	var rows: Arena[DtWalkInputs]=arena_new(0)
 	let item=DtWalkInputs(authored: 5, literals: 6)
+	var tiny: Arena[DtWalkInputs]=arena_new(1)
+	if dt_walk_inputs_add(edit rows: tiny, value: item, limit: 1)!=0xffffffff or tiny.len!=0: return 90
 	if dt_walk_inputs_find(rows:, authored: item.authored, start: 0)!=0xffffffff: return 1
 	if dt_walk_inputs_add(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
 	if dt_walk_inputs_add(edit rows:, value: item, limit: 2)!=0: return 3
@@ -25,6 +27,8 @@ pub fn test_dt_authored_input_rows() -> u32:
 	facets no_gc, fuel
 	var rows: Arena[DtAuthoredInput]=arena_new(0)
 	var item=DtAuthoredInput(name: 5, values: 6)
+	var tiny: Arena[DtAuthoredInput]=arena_new(1)
+	if dt_authored_input_put(edit rows: tiny, value: item, limit: 1)!=0xffffffff or tiny.len!=0: return 90
 	if dt_authored_input_find(rows:, name: item.name, start: 0)!=0xffffffff: return 1
 	if dt_authored_input_put(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
 	if dt_authored_input_put(edit rows:, value: item, limit: 2)!=0: return 3
@@ -43,6 +47,8 @@ pub fn test_dt_walk_row_rows() -> u32:
 	facets no_gc, fuel
 	var rows: Arena[DtWalk]=arena_new(0)
 	let item=DtWalk(scripted: 5, observation: 6, rendered: 7)
+	var tiny: Arena[DtWalk]=arena_new(1)
+	if dt_walk_row_add(edit rows: tiny, value: item, limit: 1)!=0xffffffff or tiny.len!=0: return 90
 	if dt_walk_row_find(rows:, scripted: item.scripted, start: 0)!=0xffffffff: return 1
 	if dt_walk_row_add(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
 	if dt_walk_row_add(edit rows:, value: item, limit: 2)!=0: return 3
@@ -63,6 +69,8 @@ pub fn test_dt_clock_row_rows() -> u32:
 	facets no_gc, fuel
 	var rows: Arena[DtMutationClock]=arena_new(0)
 	let item=DtMutationClock(cursor: 5)
+	var tiny: Arena[DtMutationClock]=arena_new(1)
+	if dt_clock_row_add(edit rows: tiny, value: item, limit: 1)!=0xffffffff or tiny.len!=0: return 90
 	if dt_clock_row_find(rows:, cursor: item.cursor, start: 0)!=0xffffffff: return 1
 	if dt_clock_row_add(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
 	if dt_clock_row_add(edit rows:, value: item, limit: 2)!=0: return 3
@@ -83,6 +91,8 @@ pub fn test_dt_walk_visits_rows() -> u32:
 	facets no_gc, fuel
 	var rows: Arena[DtVisitCount]=arena_new(0)
 	var item=DtVisitCount(id: 5, count: 6)
+	var tiny: Arena[DtVisitCount]=arena_new(1)
+	if dt_walk_visits_put(edit rows: tiny, value: item, limit: 1)!=0xffffffff or tiny.len!=0: return 90
 	if dt_walk_visits_find(rows:, id: item.id, start: 0)!=0xffffffff: return 1
 	if dt_walk_visits_put(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
 	if dt_walk_visits_put(edit rows:, value: item, limit: 2)!=0: return 3

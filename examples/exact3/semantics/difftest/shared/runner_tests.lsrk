@@ -5,6 +5,8 @@ pub fn test_dt_driver_row_rows() -> u32:
 	facets no_gc, fuel
 	var rows: Arena[DtDriver]=arena_new(0)
 	let item=DtDriver(runner: 5, plan_id: 6, oracle: 7, step: 8)
+	var tiny: Arena[DtDriver]=arena_new(1)
+	if dt_driver_row_add(edit rows: tiny, value: item, limit: 1)!=0xffffffff or tiny.len!=0: return 90
 	if dt_driver_row_find(rows:, plan_id: item.plan_id, start: 0)!=0xffffffff: return 1
 	if dt_driver_row_add(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
 	if dt_driver_row_add(edit rows:, value: item, limit: 2)!=0: return 3
@@ -25,6 +27,8 @@ pub fn test_dt_live_control_rows() -> u32:
 	facets no_gc, fuel
 	var rows: Arena[DtControl]=arena_new(0)
 	let item=DtControl(id: 5, press: 6, input: 7)
+	var tiny: Arena[DtControl]=arena_new(1)
+	if dt_live_control_add(edit rows: tiny, value: item, limit: 1)!=0xffffffff or tiny.len!=0: return 90
 	if dt_live_control_find(rows:, id: item.id, start: 0)!=0xffffffff: return 1
 	if dt_live_control_add(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
 	if dt_live_control_add(edit rows:, value: item, limit: 2)!=0: return 3
@@ -45,6 +49,8 @@ pub fn test_dt_persisted_slot_rows() -> u32:
 	facets no_gc, fuel
 	var rows: Arena[DtPersistedSlot]=arena_new(0)
 	var item=DtPersistedSlot(name: 5, bytes: 6)
+	var tiny: Arena[DtPersistedSlot]=arena_new(1)
+	if dt_persisted_slot_put(edit rows: tiny, value: item, limit: 1)!=0xffffffff or tiny.len!=0: return 90
 	if dt_persisted_slot_find(rows:, name: item.name, start: 0)!=0xffffffff: return 1
 	if dt_persisted_slot_put(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
 	if dt_persisted_slot_put(edit rows:, value: item, limit: 2)!=0: return 3
@@ -63,6 +69,8 @@ pub fn test_dt_core_runner_rows() -> u32:
 	facets no_gc, fuel
 	var rows: Arena[DtCoreRunner]=arena_new(0)
 	let item=DtCoreRunner(plan_id: 5, session: 6, mirror: 7, oracle: 8, persisted: 9, mutation_requests: 10, pending_http: 11, pending_modules: 12, failed_resources: 13, held: 14, trace: 15)
+	var tiny: Arena[DtCoreRunner]=arena_new(1)
+	if dt_core_runner_add(edit rows: tiny, value: item, limit: 1)!=0xffffffff or tiny.len!=0: return 90
 	if dt_core_runner_find(rows:, session: item.session, start: 0)!=0xffffffff: return 1
 	if dt_core_runner_add(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
 	if dt_core_runner_add(edit rows:, value: item, limit: 2)!=0: return 3
@@ -83,6 +91,8 @@ pub fn test_dt_delivery_error_rows() -> u32:
 	facets no_gc, fuel
 	var rows: Arena[DtDeliveryError]=arena_new(0)
 	let item=DtDeliveryError(tag: 0, runner_error: 6)
+	var tiny: Arena[DtDeliveryError]=arena_new(1)
+	if dt_delivery_error_add(edit rows: tiny, value: item, limit: 1)!=0xffffffff or tiny.len!=0: return 90
 	if dt_delivery_error_find(rows:, tag: item.tag, start: 0)!=0xffffffff: return 1
 	if dt_delivery_error_add(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
 	if dt_delivery_error_add(edit rows:, value: item, limit: 2)!=0: return 3
@@ -107,6 +117,8 @@ pub fn test_dt_held_input_rows() -> u32:
 	facets no_gc, fuel
 	var rows: Arena[DtHeldInput]=arena_new(0)
 	let item=DtHeldInput(slot: 5, generation: 6, event_kind: 7, payload: 8, target_bits: 9, action_name: 10, remaining_fires: 11)
+	var tiny: Arena[DtHeldInput]=arena_new(1)
+	if dt_held_input_add(edit rows: tiny, value: item, limit: 1)!=0xffffffff or tiny.len!=0: return 90
 	if dt_held_input_find(rows:, slot: item.slot, start: 0)!=0xffffffff: return 1
 	if dt_held_input_add(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
 	if dt_held_input_add(edit rows:, value: item, limit: 2)!=0: return 3
@@ -127,6 +139,8 @@ pub fn test_dt_observe_error_rows() -> u32:
 	facets no_gc, fuel
 	var rows: Arena[DtObserveError]=arena_new(0)
 	let item=DtObserveError(tag: 0, first: 6, second: 7, third: 8)
+	var tiny: Arena[DtObserveError]=arena_new(1)
+	if dt_observe_error_add(edit rows: tiny, value: item, limit: 1)!=0xffffffff or tiny.len!=0: return 90
 	if dt_observe_error_find(rows:, tag: item.tag, start: 0)!=0xffffffff: return 1
 	if dt_observe_error_add(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
 	if dt_observe_error_add(edit rows:, value: item, limit: 2)!=0: return 3
@@ -151,6 +165,8 @@ pub fn test_dt_stepped_row_rows() -> u32:
 	facets no_gc, fuel
 	var rows: Arena[DtStepped]=arena_new(0)
 	let item=DtStepped(receipts: 5, error: 6, needs_apply: 1)
+	var tiny: Arena[DtStepped]=arena_new(1)
+	if dt_stepped_row_add(edit rows: tiny, value: item, limit: 1)!=0xffffffff or tiny.len!=0: return 90
 	if dt_stepped_row_find(rows:, receipts: item.receipts, start: 0)!=0xffffffff: return 1
 	if dt_stepped_row_add(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
 	if dt_stepped_row_add(edit rows:, value: item, limit: 2)!=0: return 3

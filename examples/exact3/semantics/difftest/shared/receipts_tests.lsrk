@@ -5,6 +5,8 @@ pub fn test_dt_verify_options_rows() -> u32:
 	facets no_gc, fuel
 	var rows: Arena[DtOptions]=arena_new(0)
 	let item=DtOptions(types: 1, runner_only: 1, prove: 7, walks: 8, steps: 9, walk_seed: 10, has_seed: 1, confirm: 12)
+	var tiny: Arena[DtOptions]=arena_new(1)
+	if dt_verify_options_add(edit rows: tiny, value: item, limit: 1)!=0xffffffff or tiny.len!=0: return 90
 	if dt_verify_options_find(rows:, walks: item.walks, start: 0)!=0xffffffff: return 1
 	if dt_verify_options_add(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
 	if dt_verify_options_add(edit rows:, value: item, limit: 2)!=0: return 3
@@ -39,6 +41,8 @@ pub fn test_dt_receipt_delivery_rows() -> u32:
 	facets no_gc, fuel
 	var rows: Arena[DtReceiptDelivery]=arena_new(0)
 	let item=DtReceiptDelivery(settle_bounds: 5, until_met: 6, until_not_met: 7, mutation_events: 8, mutation_bounds: 9, whole: 10, partial: 11, skipped: 12, walks: 13, stores: 14)
+	var tiny: Arena[DtReceiptDelivery]=arena_new(1)
+	if dt_receipt_delivery_add(edit rows: tiny, value: item, limit: 1)!=0xffffffff or tiny.len!=0: return 90
 	if dt_receipt_delivery_find(rows:, whole: item.whole, start: 0)!=0xffffffff: return 1
 	if dt_receipt_delivery_add(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
 	if dt_receipt_delivery_add(edit rows:, value: item, limit: 2)!=0: return 3
@@ -59,6 +63,8 @@ pub fn test_dt_receipt_identity_rows() -> u32:
 	facets no_gc, fuel
 	var rows: Arena[DtIdentity]=arena_new(0)
 	let item=DtIdentity(app: 5, tests: 6, embedding: 7, commit: 8)
+	var tiny: Arena[DtIdentity]=arena_new(1)
+	if dt_receipt_identity_add(edit rows: tiny, value: item, limit: 1)!=0xffffffff or tiny.len!=0: return 90
 	if dt_receipt_identity_find(rows:, app: item.app, start: 0)!=0xffffffff: return 1
 	if dt_receipt_identity_add(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
 	if dt_receipt_identity_add(edit rows:, value: item, limit: 2)!=0: return 3
@@ -79,6 +85,8 @@ pub fn test_dt_receipt_row_rows() -> u32:
 	facets no_gc, fuel
 	var rows: Arena[DtReceipt]=arena_new(0)
 	let item=DtReceipt(file: 5, options: 6, seed: 7, identity: 8, delivery: 9, census: 10, plan: 11, never: 12, properties: 13, property_files: 14, report: 15, semantics: 16, runner_time_bits: 17, candidates: 18, precision: 19)
+	var tiny: Arena[DtReceipt]=arena_new(1)
+	if dt_receipt_row_add(edit rows: tiny, value: item, limit: 1)!=0xffffffff or tiny.len!=0: return 90
 	if dt_receipt_row_find(rows:, file: item.file, start: 0)!=0xffffffff: return 1
 	if dt_receipt_row_add(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
 	if dt_receipt_row_add(edit rows:, value: item, limit: 2)!=0: return 3
@@ -99,6 +107,8 @@ pub fn test_dt_receipt_semantics_rows() -> u32:
 	facets no_gc, fuel
 	var rows: Arena[DtReceiptSemantics]=arena_new(0)
 	let item=DtReceiptSemantics(reason: 5, run: 6, agreed: 7, outside: 8, trace_disagreed: 1, seconds_bits: 10, candidates: 11)
+	var tiny: Arena[DtReceiptSemantics]=arena_new(1)
+	if dt_receipt_semantics_add(edit rows: tiny, value: item, limit: 1)!=0xffffffff or tiny.len!=0: return 90
 	if dt_receipt_semantics_find(rows:, reason: item.reason, start: 0)!=0xffffffff: return 1
 	if dt_receipt_semantics_add(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
 	if dt_receipt_semantics_add(edit rows:, value: item, limit: 2)!=0: return 3
@@ -123,6 +133,8 @@ pub fn test_dt_found_row_rows() -> u32:
 	facets no_gc, fuel
 	var rows: Arena[DtFound]=arena_new(0)
 	let item=DtFound(located: 5, observation: 6, predicate: 7, store_only: 1)
+	var tiny: Arena[DtFound]=arena_new(1)
+	if dt_found_row_add(edit rows: tiny, value: item, limit: 1)!=0xffffffff or tiny.len!=0: return 90
 	if dt_found_row_find(rows:, located: item.located, start: 0)!=0xffffffff: return 1
 	if dt_found_row_add(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
 	if dt_found_row_add(edit rows:, value: item, limit: 2)!=0: return 3
@@ -147,6 +159,8 @@ pub fn test_dt_located_row_rows() -> u32:
 	facets no_gc, fuel
 	var rows: Arena[DtLocated]=arena_new(0)
 	let item=DtLocated(scripted: 5, steps: 6)
+	var tiny: Arena[DtLocated]=arena_new(1)
+	if dt_located_row_add(edit rows: tiny, value: item, limit: 1)!=0xffffffff or tiny.len!=0: return 90
 	if dt_located_row_find(rows:, scripted: item.scripted, start: 0)!=0xffffffff: return 1
 	if dt_located_row_add(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
 	if dt_located_row_add(edit rows:, value: item, limit: 2)!=0: return 3
