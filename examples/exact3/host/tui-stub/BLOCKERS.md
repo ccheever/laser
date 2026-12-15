@@ -27,7 +27,7 @@ printed `lib.lsrk: K line 1: expected fn or pub fn`. With just
 `lib.lsrk: K: expected a declaration or function`. A public import
 in a declarations-only module would express the reexport. Use direct
 sibling imports today. The Rust feature facade stays in place. The
-worker and driver exports also need the other owners.
+worker and driver exports still require Rust host types.
 
 ### VM and lifetime boundary
 
@@ -182,16 +182,6 @@ Running `laser build cut7.lsrk --release --lean --target=wasm32 -o cut7.wasm` pr
 The test now passes the count to a separate column comparison function.
 No change to the decoder or its depth limit was needed for Lean.
 
-## Work assigned to other writers
-
-GROUPS.tsv leaves 14 files, 11,678 Rust lines, with the five ready
-groups serve, kernel, build, worker and driver. Each includes
-the test file it owns, where applicable. These groups are outside the
-lead writer's allocation. None of their bodies or test files is counted
-in the lead coverage. In particular the two net tests in
-serve_integration.rs bind TCP sockets and require the serve owner and a
-network-permitted run. The default suite excludes them.
-
 ## Remaining integration
 
 The adapted package still depends on Rust implementations of Ibex VM,
@@ -201,8 +191,8 @@ A request controller can order detachment, admission, timer disposition
 and publication but cannot implement the GC, native binding, promise
 machinery, exception handling and host channels. The adapter still owns
 some dispatch decisions, allocation and resource tables. Source-level
-replacement of the whole module needs that VM boundary and a worker
-owner. No K stand-in for those effects is credited.
+replacement of the whole module needs that VM boundary and the live
+worker thread. No K stand-in for those effects is credited.
 
 
 The same boundary applies to surface_js.rs and wire.rs. The scratch
@@ -285,3 +275,26 @@ The two tests in tui_integration.rs instantiate the JS worker. For
 example the post-burst settle path needs the live Promise bridge. The
 host still supplies its root registry and thread transport. Replacing
 the refresh decisions does not replace that worker.
+
+## Driver and executable group
+
+Run laser check stage.lsrk with the following declaration.
+
+```
+extern fn tui_stage_swap(plan: u32, generation: u64) -> u32
+```
+
+The compiler prints `stage.lsrk: K line 1: expected fn or pub fn`.
+dev_driver.rs commit_swap consumes a staged plan and transfers live
+host and VM state. A scalar command cannot supply that ownership
+transfer without the terminal and worker providers. The executable's
+run_tui also needs the Ibex standalone payload and terminal host.
+The default reload integration tests still execute those Rust paths.
+The adapter can select rollback without replacing those paths.
+
+## Reproducing the dependent gate
+
+Run cargo metadata --locked --offline --no-deps --format-version 1 at
+the Rust pin. Select every package whose dependencies contain a name
+equal to exact-tui-stub. The result is empty. The root check stores
+that list in evidence.json under rung3.dependents.

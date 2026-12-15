@@ -70,10 +70,43 @@ def members(group):
     return files
 
 
+def coverage(groups, expected, root):
+    """Match the published partition, source lengths and on-disk owners."""
+    tables = set(Path(".").rglob("coverage.csv"))
+    found = set()
+    totals = {}
+    for group, row in groups.items():
+        table = Path("." if group == "reload" else group) / "coverage.csv"
+        tables.remove(table)
+        with table.open() as f:
+            entries = list(csv.DictReader(f))
+        assert [e["rust_path"] for e in entries] == row["paths"].split(","), table
+        for e in entries:
+            path = e["rust_path"]
+            assert path not in found, path
+            found.add(path)
+            assert e["kind"] == ("test" if "/tests/" in path else "src")
+            lines = len((root / path).read_bytes().splitlines())
+            assert int(e["rust_lines"]) == lines, path
+            status, rung = e["status"], int(e["rung"])
+            assert 0 <= rung <= 4 and (status == "untouched") == (rung == 0)
+            assert bool(e["k_paths"]) == bool(rung), path
+            for source in e["k_paths"].split():
+                assert (table.parent / source).is_file(), source
+            counts = totals.setdefault(str(rung), {}).setdefault(status, dict(files=0, lines=0))
+            counts["files"] += 1
+            counts["lines"] += lines
+    assert not tables and found == expected, (tables, found ^ expected)
+    return totals
+
+
 def joined(run, tmp, laser, lead, root):
     groups, expected = inventory()
-    actual = {str(f.relative_to(root)) for f in (root / "host/tui-stub").rglob("*.rs")}
-    assert actual == expected, actual ^ expected
+    totals = {}
+    if root is not None:
+        actual = {str(f.relative_to(root)) for f in (root / "host/tui-stub").rglob("*.rs")}
+        assert actual == expected, actual ^ expected
+        totals = coverage(groups, expected, root)
     checks, files, missing = [], [], []
     for name, row in groups.items():
         folder = Path(name)
@@ -81,7 +114,8 @@ def joined(run, tmp, laser, lead, root):
             assert row["state"] == "open", name
             missing.append(name)
             continue
-        if (folder / "check.sh").is_file():
+        if root is not None:
+            assert (folder / "check.sh").is_file(), name
             run("bash", "-c", 'if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; . "$0"', "./check.sh", cwd=folder)
             checks.append(name)
         group_files = members(name)
@@ -116,5 +150,5 @@ def joined(run, tmp, laser, lead, root):
                            "--emit-abi", tmp, "--static-lib", tmp / "libjoined.a", "--json"))
     assert build["ok"] and build["verification_mode"] == "lean4"
     return dict(order=[name for name in groups if name not in missing], checked=checks,
-                absent=missing, additional_sources=list(map(str, files)), inventory=len(actual),
+                absent=missing, additional_sources=list(map(str, files)), inventory=len(expected), coverage=totals,
                 approved=build["lean_approved"], residual=build["lean_total"]-build["lean_approved"])

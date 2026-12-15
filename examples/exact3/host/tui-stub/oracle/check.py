@@ -166,7 +166,7 @@ data["vendor"] = vendors()
 data["shared_records"] = groups.imports(run, tmp, laser)
 data["rung1"] = build_archive()
 if mode == "k":
-    print(data["rung1"])
+    print(data["rung1"], groups.joined(run, tmp, laser, production(), None))
     sys.exit()
 
 from sandbox import work, crate, prepare, root
