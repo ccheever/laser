@@ -158,6 +158,14 @@ stage['wasm_replay']=json.loads(run('node','oracle/wasm.mjs',work/'windows.wasm'
 from replay import messages,neutral_column
 snapshot("metrics.json",neutral_column(Path(env["RUST_TREE"])))
 snapshot('messages.json',messages((Path(env['RUST_TREE'])/'web/tests/height_drag.rs').read_text()))
+tests_dir=Path(env["RUST_TREE"])/'web/tests'
+press=re.search(r'const PRESS: &str = r#"(.*?)"#;',(tests_dir/'keyed-stack.rs').read_text(),re.S)[1]
+fixture=(tests_dir/'fixtures/covered-request.contract').read_text()
+keyed=Path('repro/keyed-stack.lsrk').read_text()
+for name,source in [('press',press),('fixture',fixture)]:
+    assert 'let '+name+'=b'+json.dumps(source)+'\n' in keyed
+stage['keyed_press_matches']=fixture.count(press)
+assert stage['keyed_press_matches']==0
 snapshot('height.json',(Path(env['RUST_TREE'])/'web/tests/fixtures/height-drag-overdamped.json').read_text())
 cold()
 if mode=='bench': sys.exit()

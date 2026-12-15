@@ -384,3 +384,13 @@ and fixed examples plus a finite pair and a repeated handle derived
 from the same App source in both modes. All 20 file hashes matched.
 The linked caller observed 16 target writes and 12 choice declarations.
 Its rustc command needs Cargo's dynamic dependency paths too (E0463).
+
+## Keyed stack on the pinned test inputs
+
+[observed] The first substitute in cases requires one PRESS match.
+The fixture adds colons at the if and button headers. The reproducer
+checks the original complete byte strings in K, as well as unique
+and duplicate positive controls. The harness checks the strings for
+drift against the original test and fixture. Both stock and linked
+Rust stop at the same assertion before a publication can start.
+This is evidence of the block only. No keyed case counts as replayed.
