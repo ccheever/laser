@@ -72,6 +72,8 @@ cmp cuts.tsv "$here/oracle/cuts.tsv"
 export SAVES_ABI="$work/abi/saves.rs"
 rustc --edition 2021 -O -C overflow-checks=yes -C codegen-units=1 -Lnative="$work" -lstatic=saves \
     "${libs[@]}" "$here/oracle/generated.rs" -o generated
+cp "$here/oracle/generated.rs" generated.rs
+cp "$here/oracle/adapter/display.rs" display.rs
 ./generated | tee generated.log
 python3 "$here/oracle/replay.py" > vectors.lsrk
 cat saves.lsrk vectors.lsrk > replay.lsrk

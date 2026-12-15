@@ -392,6 +392,9 @@ fn rewrite(b: &[u8], p: &Parsed, rows: &[u32], expected: &[u8]) {
     assert_eq!(r.status, 0);
     assert_eq!(&dst[..r.length as usize], expected);
 }
+use k as ks;
+include!("adapter/display.rs");
+
 fn refusal(b: &[u8], p: &Parsed, error: LoadError) {
     let at = p.at as usize;
     let id = p.detail;
@@ -429,9 +432,43 @@ fn refusal(b: &[u8], p: &Parsed, error: LoadError) {
         code=>panic!("code {code}, expected {error:?}"),
     };
     assert_eq!(actual, error);
-    assert_eq!(actual.to_string(), error.to_string());
+    let rendered = match actual {
+        LoadError::Content(ref e) => e.to_string(),
+        _ => save_message(&actual).unwrap(),
+    };
+    assert_eq!(rendered, error.to_string());
 }
 fn main() {
+    for e in [
+        LoadError::UnknownComponent { id: 0 },
+        LoadError::UnknownResource { id: u64::MAX },
+        LoadError::UnknownCapability {
+            name: "é".repeat(4096),
+        },
+        LoadError::ResourceClass {
+            id: 42,
+            name: "score",
+            saved_content: true,
+        },
+        LoadError::ResourceClass {
+            id: 42,
+            name: "score",
+            saved_content: false,
+        },
+        LoadError::Mismatch {
+            what: "tick rate",
+            saved: 15,
+            current: 60,
+        },
+        LoadError::ContentMismatch {
+            id: 42,
+            name: "map",
+            saved: 0,
+            current: u64::MAX,
+        },
+    ] {
+        assert_eq!(save_message(&e).unwrap(), e.to_string());
+    }
     let mut rng = Rng(SEED);
     let mut done = 0;
     let mut good = [0u32; 5];

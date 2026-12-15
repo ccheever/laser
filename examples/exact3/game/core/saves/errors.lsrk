@@ -1,0 +1,108 @@
+// Display takes borrowed payloads. Types owned by other groups supply
+// their own text. Data's decoder uses the shared error formatter.
+fn gc_saves_hex(edit dst: Slice[u8], pos: u32, x: u64) -> u32:
+	let at=gd_copy(edit dst:, at: pos, src: b"0x")
+	if at>dst.len: return GD_NONE
+	if gd_hex16(edit dst: dst.tail_mut(at), n: x)!=16: return GD_NONE
+	return at+16
+
+@export_abi
+pub fn gc_saves_message(code: u32, x, y: u64, name: Slice[u8], edit dst: Slice[u8]) -> u32:
+	if not gd_utf8(name): return GD_NONE
+	if code==1: return gd_copy(edit dst:, at: 0, src: b"the bytes are not a save of this engine")
+	if code==2:
+		let at=gd_copy(edit dst:, at: 0, src: b"the save's format is version ")
+		let n=gd_number(edit dst:, at:, x: as_u32(x))
+		return gd_copy(edit dst:, at: n, src: b"; this build reads 5")
+	if code==3 or code==4 or code==17:
+		var r=gd_reader()
+		r.code=code-2
+		if code==17: r.code=5
+		r.ty=x
+		r.at=as_u32(x)
+		r.tag=as_u32(y)
+		return gd_error_text(r:, what: name, edit dst:)
+	var n: u32=0
+	if code==5:
+		n=gd_copy(edit dst:, at: 0, src: b"the save was made under chance mix ")
+		n=gc_saves_hex(edit dst:, pos: n, x:)
+		n=gd_copy(edit dst:, at: n, src: b"; this build's is ")
+		return gc_saves_hex(edit dst:, pos: n, x: y)
+	if code==6:
+		n=gc_saves_hex(edit dst:, pos: 0, x:)
+		n=gd_copy(edit dst:, at: n, src: b" is stored in form ")
+		n=gd_number(edit dst:, at: n, x: as_u32(y))
+		return gd_copy(edit dst:, at: n, src: b", which this build does not read")
+	if code==7:
+		n=gd_copy(edit dst:, at: 0, src: b"the save's header names resource ")
+		n=gc_saves_hex(edit dst:, pos: n, x:)
+		return gd_copy(edit dst:, at: n, src: b" twice; write each resource once")
+	if code==8:
+		n=gd_copy(edit dst:, at: 0, src: b"the content resource ")
+		n=gc_saves_hex(edit dst:, pos: n, x:)
+		return gd_copy(edit dst:, at: n, src: b" has a non-empty value section; write its digest in the header and leave its section empty")
+	if code==9:
+		n=gd_copy(edit dst:, at: 0, src: b"the save names capability `")
+		n=gd_copy(edit dst:, at: n, src: name)
+		return gd_copy(edit dst:, at: n, src: b"` twice; write each capability once")
+	if code==10:
+		n=gd_copy(edit dst:, at: 0, src: b"the save holds component ")
+		n=gc_saves_hex(edit dst:, pos: n, x:)
+		return gd_copy(edit dst:, at: n, src: b", which this game does not register; register its list, or migrate the save")
+	if code==11:
+		n=gd_copy(edit dst:, at: 0, src: b"the save holds resource ")
+		n=gc_saves_hex(edit dst:, pos: n, x:)
+		return gd_copy(edit dst:, at: n, src: b", which this game does not register")
+	if code==12:
+		n=gd_copy(edit dst:, at: 0, src: b"the save holds state of the capability `")
+		n=gd_copy(edit dst:, at: n, src: name)
+		return gd_copy(edit dst:, at: n, src: b"`, which this game does not register")
+	if code==13:
+		n=gd_copy(edit dst:, at: 0, src: b"the resource `")
+		n=gd_copy(edit dst:, at: n, src: name)
+		if x!=0: n=gd_copy(edit dst:, at: n, src: b"` is content in the save and an ordinary resource")
+		else: n=gd_copy(edit dst:, at: n, src: b"` is an ordinary resource in the save and content")
+		return gd_copy(edit dst:, at: n, src: b" in this build; register it as content in both builds, or migrate the save")
+	if code==14:
+		n=gd_copy(edit dst:, at: 0, src: b"the save's ")
+		n=gd_copy(edit dst:, at: n, src: name)
+		n=gd_copy(edit dst:, at: n, src: b" is ")
+		n=gd_number(edit dst:, at: n, x: as_u32(x))
+		n=gd_copy(edit dst:, at: n, src: b"; the game registers ")
+		return gd_number(edit dst:, at: n, x: as_u32(y))
+	if code==15:
+		n=gd_copy(edit dst:, at: 0, src: b"the content `")
+		n=gd_copy(edit dst:, at: n, src: name)
+		n=gd_copy(edit dst:, at: n, src: b"` has digest ")
+		n=gc_saves_hex(edit dst:, pos: n, x: y)
+		n=gd_copy(edit dst:, at: n, src: b", but the save names ")
+		n=gc_saves_hex(edit dst:, pos: n, x:)
+		return gd_copy(edit dst:, at: n, src: b"; use the content that wrote the save, or start a new game")
+	if code==16:
+		n=gd_copy(edit dst:, at: 0, src: b"the save's parent relation is broken at ")
+		n=gd_copy(edit dst:, at: n, src: name)
+		return gd_copy(edit dst:, at: n, src: b"; a save this engine wrote holds no such row")
+	return GD_NONE
+
+fn gc_saves_pair(edit dst: Slice[u8], pos: u32, a, b: u64) -> u32:
+	var n=gd_copy(edit dst:, at: pos, src: b"(")
+	n=gc_saves_hex(edit dst:, pos: n, x: a)
+	n=gd_copy(edit dst:, at: n, src: b", ")
+	n=gc_saves_hex(edit dst:, pos: n, x: b)
+	return gd_copy(edit dst:, at: n, src: b")")
+
+@export_abi
+pub fn gc_saves_diagnostic(ids: Slice[u64], edit dst: Slice[u8]) -> u32:
+	if ids.len!=4 and ids.len!=6: return GD_NONE
+	var n: u32=0
+	if ids.len==4: n=gd_copy(edit dst:, at: 0, src: b"chained migration from ")
+	else: n=gd_copy(edit dst:, at: 0, src: b"identity ")
+	n=gc_saves_pair(edit dst:, pos: n, a: ids[0], b: ids[1])
+	if ids.len==4: n=gd_copy(edit dst:, at: n, src: b" toward ")
+	else: n=gd_copy(edit dst:, at: n, src: b" continues into ")
+	n=gc_saves_pair(edit dst:, pos: n, a: ids[2], b: ids[3])
+	if ids.len==4:
+		return gd_copy(edit dst:, at: n, src: b" is invalid (cycle, fork, unreachable target, duplicate source, or incompatible typed hop); provide a single acyclic chain converging to the build identity")
+	n=gd_copy(edit dst:, at: n, src: b", conflicting with ")
+	n=gc_saves_pair(edit dst:, pos: n, a: ids[4], b: ids[5])
+	return gd_copy(edit dst:, at: n, src: b"; list each earlier identity once, directly under the build identity, with every step needed to reach it")

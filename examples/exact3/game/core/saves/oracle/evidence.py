@@ -71,7 +71,7 @@ evidence = dict(
                          'rustc generated.rs as in check.sh and ./generated',
                          'laser test replay.lsrk','node oracle/wasm.mjs','python3 oracle/seeds.py $LASER'],
                fixtures=results(Path('fixtures.log').read_text()), generated=generated,
-               generator_sha256=digest(here/'oracle/generated.rs'),
+               generator_sha256=digest('generated.rs'),display_sha256=digest('display.rs'),
                tables={n:len(lines(n)) for n in ['heads','cases','cuts','routes','write','digest','work']},
                distinct_inspections=len(set(lines('cases'))),
                passed=tests('tests.log'), wasm=wasm, mutations_refused=seeded))
