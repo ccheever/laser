@@ -66,3 +66,71 @@ The random directory name uses two OS random words directly in place of
 two randomly keyed hashes of process and clock data. The spelling,
 exclusive creation, collision retry bound and descriptor policy remain.
 The Rust test constants mirror the K defaults for the unchanged tests.
+
+## What the comparison covers
+
+The Rust harvest appends probes inside an unchanged copy of the archive
+module and links the session API from the Cargo workspace. Private Rust
+state supplies the ordering, serialized sizes and actual outcomes. The
+test inputs are transcribed in the harvest, so a change to the original
+fixtures needs review at the next pin. The native integration preserves
+and runs the original Rust test module directly.
+
+There are 88 harvested cases. The breakdown is 41 holder keys, 12
+retirement hashes, 14 small store traces, 18 full and compact codec
+pairs and three longer store traces. The long traces insert 5,500,
+1,000 and 8,000 entries. The first ends with 1,024 RAM entries,
+11,542,905 disk bytes and 1,885 expired records. A further 15 K tests
+exercise private state and refusals, including short loans, slot reuse,
+duplicate and stale requests, retry exhaustion, cancellation, short
+writes, failed removal and failed reads. The file double consumes
+observed sizes and sequence numbers. It cannot verify system calls or
+predict the spelling of a random directory.
+
+The generated comparison uses a fixed xorshift stream. For each of
+1,000,000 inputs, the native harness compares full line, compact line
+or failure under a varying cap. It also checks a perturbed line against
+serde_json and checks a whole single-record segment against the Rust
+UTF-8 and lines behavior. The decoder accepted 502,818 records and
+refused 497,182. The generator explores damage and unknown fields more
+deeply than the Studio variant space. The 18 committed codec pairs
+exercise the wider set of input variants. Full generated comparisons
+run on native code only. The three Laser arms and Wasm replay the
+committed corpus.
+
+## Integration limits
+
+Each adapter call goes through compiler bindings behind a separate
+private Cargo package. A marker after successful return confirms the
+entry ran. A second run of a relevant original test makes that entry
+return an error before calling K. The close control checks for leaked
+directories too, since Drop cannot propagate an error. Both the
+unfiltered control and the integrated run report the same 16 failed
+session cases. The lead also reports the web host, Notes, selection,
+record, diagnostic and launcher failures. See evidence.json for output.
+All six tests in this file and the 14 dependent tests pass. The
+dependent exercises a subset of the archive bindings.
+
+The adapter holds foreign destructible values to return stable
+Option<&Abandoned> references. Payloads remain Rust-owned until the
+session resident can lend a typed pool. The adapter also borrows a
+selected line and projects the tape back into the API's owned strings
+and vectors. K owns the choice and validation of that line. The adapter
+uses growing temporary vectors for the positional tape, text and scratch.
+The K ABI needs each contiguous loan to fit u32 elements. Very large
+custom RAM sizes can exceed this or require more memory up front than
+the reference's lazy allocation. The shipping defaults fit. There is
+no claim about pathological memory pressure, scheduling or equivalence
+of OS randomness. On OS entropy failure the adapter reports a directory
+failure to K.
+
+## Authoring
+
+Named record construction requires declaration order. The holder key
+uses a different order, so the translation constructs a SesCapability
+before laying out its bytes. Portable public records contain numeric
+fields only. A record with a Slice[u8] field failed the checker. The
+slot and span approach lets a host end every loan before the next
+operation. The Wasm linker exposes laser_ prefixed entry points. The
+runner checks both call status and result byte. A one MiB test stack
+allows the largest file double and store to coexist in Wasm.

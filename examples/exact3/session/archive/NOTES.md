@@ -30,3 +30,16 @@ An expired result uses 1 for uncertain and 0 for exact. Query
 ses_archive_has_reference only after a successful qualified find cycle.
 Close drains one outstanding operation, removes the two files, removes
 the directory and releases its descriptor. Release all storage on end.
+
+The scalar entry point uses one exchange cell, whose nonzero ID is 1.
+The typed entry point checks both pool references. It copies the
+capability fields and retains the requested reference for eviction.
+The sequence in the input descriptor does not set the local spill clock.
+After lookup, the RAM result is a slot number. The adapter uses it to
+borrow the corresponding Rust payload. Replacing a row invalidates the
+published lookup. The file adapter only uses projected values on disk.
+
+The runtime binding list and captured stock and integrated failure output
+are in evidence.json. The closest dependent used here is
+exact-session-host-engine. The integration harness stages a private
+archive-ffi crate in scratch to keep unsafe code outside exact-session.
