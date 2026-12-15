@@ -2,13 +2,13 @@
 
 The lead owns values, sun, clusters, effects, geometry, visibility, models, animation, sockets, maps and sky. The 13 groups cover
 142 files and 37,373 physical Rust lines, with one writer per path.
-Values, sun, clusters, effects, geometry, visibility, models, animation and sockets have
+Values, sun, clusters, effects, geometry, visibility, models, animation, sockets and maps have
 evidence on every row. Atlas and producer are still open.
 Animation was reserved at 09:01, sockets at 09:59, maps at 10:31 and sky at 11:02.
 
 | Highest rung reached | Files | Rust lines | Scope |
 |---|---:|---:|---|
-| Awaiting evidence | 27 | 8,721 | 8 sources (3,201), 18 test files (5,485), 1 examples (35) |
+| Awaiting evidence | 27 | 8,721 | 8 sources (3,201), 18 test files (5,485), 1 example (35) |
 | 1 only | 0 | 0 | No rows only at this rung |
 | 2 only | 16 | 3,429 | 2 sources (868), 11 test files (2,508), 3 examples (53) |
 | 3, integrated | 99 | 25,223 | 31 sources (9,331), 64 test files (15,795), 4 examples (97). Includes the partial animation_states test file. |
@@ -1169,3 +1169,23 @@ value. After correcting that, an all-zero patch and zero destination
 made a skipped writer indistinguishable from success. The test now
 poisons all 128 destination bytes and also asserts rejection of a
 short patch range. All 354 native early returns failed at 11:12.
+
+## Provider refresh and repository check
+
+The 11:14 merge brought four new world providers and five changes
+to asset, core and data. The manifest now has 336 unchanged copies.
+No new group directory or request appeared. The compiler remained
+91ed8193. The joined run at 11:14 includes the new manifest.
+
+At 11:14 npm run check timed out after 60.01 seconds during reference
+validation with “LLP references and metadata: spawnSync python3
+ETIMEDOUT” and “2 check(s) failed”. The four component commands
+finished at 11:15 with exit status zero for each. All seven budget
+categories passed, all 22 caps tests passed, issue format passed and
+ref-check reported 310 documents, 2,120 references in 49,120 files,
+zero errors and zero unchecked.
+
+The third vertex sweep refused 39 of 40 edits. The extra long normal
+and two individually short replacement destinations detected the
+three newly sampled guard changes. The surviving invalid append
+offset is rejected again by gd_copy.
