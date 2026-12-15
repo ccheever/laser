@@ -53,6 +53,14 @@ def query_cases():
             routes=array('routes',b)
             lines.append(f'if web_bindings_name_guard(data: {data(a)}, frames: {frames}, visit: {arg})!= {value}: return false')
             lines.append(f'if web_bindings_visit_name(data: {data(a)}, frames: {frames}, routes: {routes}, visit: {arg})!={rest[0]}: return false')
+        if op==27:
+            args=', '.join(k+': '+data(s.encode()) for k,s in zip(['value','name','other'],a))
+            raw=value.encode()
+            lines.append(f'var dst: FixedArray[u8,{max(1,len(raw))}]=fixed_new()')
+            call=f'web_bindings_style_text(op: {arg}, {args}, edit dst: dst.as_mut_slice().take_mut('
+            if raw: lines.append(f'if {call}{len(raw)-1}))!= -1: return false')
+            lines.append(f'if {call}{len(raw)}))!={len(raw)} or not dst.as_slice().eq_at(0,{data(raw)}): return false')
+            lines.append(f'if web_bindings_style_parts(flags: {b}, css: {data(a[0].encode())})!={rest[0]}: return false')
         if op==26:
             spans=array('spans',b)
             codes=array('codes',rest[0])
@@ -193,7 +201,7 @@ def query_cases():
             if value>0: lines.append(f'if web_bindings_stop_message(reason: {arg}, continuous: {flag}, edit dst: dst.as_mut_slice().take_mut({value-1}))!= -1: return false')
         assert lines
         tests.extend(lines)
-        if 4<=op<=15 or op in (18,20,21,22,23,24,25,26) or len(tests)>=20 or i==len(unique)-1:
+        if 4<=op<=15 or op in (18,20,21,22,23,24,25,26,27) or len(tests)>=20 or i==len(unique)-1:
             cases.append(f'pub fn test_web_bindings_query_{i}() -> bool:\n\tfacets fuel\n\t'+'\n\t'.join(tests)+'\n\treturn true\n')
             tests=[]
     return '\n'.join(cases)

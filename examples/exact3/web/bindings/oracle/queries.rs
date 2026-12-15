@@ -196,6 +196,7 @@ fn queries() -> Vec<serde_json::Value> {
     ] {
         probe_selection(&mut results, &contract::compile(source).unwrap());
     }
+    probe_parts(&mut results);
     probe_styles(&mut results);
     probe_plan_rows(&mut results);
     probe_rows(&mut results);

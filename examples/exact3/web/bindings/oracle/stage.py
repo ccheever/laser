@@ -45,6 +45,40 @@ def member_reference():
 '''+source[a:b]+source[c:d].replace('membership.omit_empty','omit').replace('region.kind','kind')+source[e:f]+'''    format!("...{value}")
 }
 '''+Path('oracle/membership.rs').read_text()
+def style_reference():
+    body=(rust/'web/src/binding-styles.rs').read_text()
+    a=body.index('            let ink = format!(')
+    b=body.index('            *link_ink',a)
+    attr=body.split('attrs.push(')[1].split(');')[0]
+    mismatch=body.split('return Err(format!("SVG pattern ')[1].split('"));')[0]
+    literal=body.split('        let literal = ')[1].split(';')[0]
+    tail=body[body.index('        if declares_defaults {'):]
+    paint=tail.split('            if census.paint.is_some() && ')[1].split(' {')[0]
+    return '''fn style_reference(op:u32,value:&str,name:&str,color:&str)->String {
+    use crate::resource::quote;
+    let length=value;
+    let inherit=name;
+    match op {
+        0=>quote(value),
+        1=>{
+'''+body[a:b]+'''            ink
+        },
+        2=>'''+attr+''',
+        _=>if color==value { String::new() }else{format!("SVG pattern '''+mismatch+'''")},
+    }
+}
+// Observe the deltas using the pinned string and paint predicates.
+fn parts_reference(flags:u32,css:&str)->u32{
+    let literal='''+literal+''';
+    let omitted_color=flags&16!=0;
+    let eligible=flags&32!=0;
+    let mut writes=if literal{1}else{2};
+    if flags&1!=0 {writes|=4;}
+    if flags&2!=0 && flags&4!=0 {writes|=8;if !literal{writes|=16;}}
+    if literal && flags&8!=0 && '''+paint.replace('crate::paint_edit::eligible(b)','eligible')+''' {writes|=32;}
+    writes
+}
+'''+Path('oracle/parts.rs').read_text()
 def prepare():
     if not tree.exists():
         shutil.copytree(rust,tree,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
@@ -53,7 +87,7 @@ def prepare():
     update(tree/'web/src/bindings_probe.rs',Path('oracle/harvest.rs').read_text())
     src=tree/'web/src'
     adapter=Path('oracle/adapter/constants.rs').read_text()+'\n'+Path('oracle/adapter/plan.rs').read_text()
-    oracle=version_reference()+"\n"+member_reference()
+    oracle=version_reference()+"\n"+member_reference()+style_reference()
     oracle+='\n'+exclusion_reference()+Path('oracle/adapter/exclusions.rs').read_text()+Path('oracle/exclusions.rs').read_text()
     update(src/'bindings_versions.rs',oracle+'\n'+Path('oracle/versions.rs').read_text())
     update(src/'bindings_queries.rs','include!("bindings_versions.rs");\n'+'mod adapter_constants {\n'+adapter+'\n}\n'+Path('oracle/queries.rs').read_text()+'\n'+Path('oracle/adapter/plan.rs').read_text()+'\n'+Path('oracle/constants.rs').read_text()+'\n'+Path('oracle/generated.rs').read_text()+'\n'+Path('oracle/adapter/rows.rs').read_text()+'\n'+Path('oracle/rows.rs').read_text()+'\n'+Path('oracle/style.rs').read_text()+'\n'+Path('oracle/adapter/selection.rs').read_text()+'\n'+Path('oracle/selection.rs').read_text())

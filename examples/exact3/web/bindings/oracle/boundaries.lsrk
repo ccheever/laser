@@ -308,3 +308,21 @@ pub fn web_bindings_member_limits() -> bool:
 pub fn test_web_bindings_member_limits() -> bool:
 	facets fuel
 	return web_bindings_member_limits()
+
+@export_abi
+pub fn web_bindings_parts_limits() -> bool:
+	facets fuel
+	var d: FixedArray[u8,128]=fixed_new()
+	if web_bindings_style_text(op: 4, value: b"", name: b"", other: b"", edit dst: d.as_mut_slice())!= -2: return false
+	if web_bindings_style_text(op: 0, value: b"\xff", name: b"", other: b"", edit dst: d.as_mut_slice())!= -2: return false
+	if web_bindings_style_text(op: 1, value: b"", name: b"", other: b"\xff", edit dst: d.as_mut_slice())!= -2: return false
+	for i in 0..<61:
+		if web_bindings_style_text(op: 1, value: b"x", name: b"foo", other: b"red", edit dst: d.as_mut_slice().take_mut(i))!= -1: return false
+		if web_bindings_style_text(op: 3, value: b"x", name: b"foo", other: b"red", edit dst: d.as_mut_slice().take_mut(i))!= -1: return false
+	for i in 0..<5:
+		if web_bindings_style_text(op: 2, value: b"x", name: b"foo", other: b"", edit dst: d.as_mut_slice().take_mut(i))!= -1: return false
+	return true
+
+pub fn test_web_bindings_parts_limits() -> bool:
+	facets fuel
+	return web_bindings_parts_limits()

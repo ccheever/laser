@@ -319,6 +319,7 @@ fn harvest_web_bindings_generated() {
                 css_flags(&css),
                 "{i} {css:?}"
             );
+            compare_parts(i,(x as u32)&63,&css,part,if x&512!=0 {&css}else{&noise},None);
             let cold = x & 1 != 0;
             let anchor = if cold {
                 "restore(saved);turn.error=error;"
@@ -391,5 +392,5 @@ fn harvest_web_bindings_generated() {
             eprintln!("generated through {}", start + 1000);
         }
     }
-    std::fs::write(path,serde_json::to_vec(&serde_json::json!({"seed":"599c1749428127df","inputs_per_entry":n,"entries":["constant","direct_read","scalar_leaf","members_read","name_guard","visit_name","visit_answer","passive","row_action","row","css","emit","dom","scope_runtime","print","versions","exclusions","plan_row","writers","stop_lookup","member_region","arms"]})).unwrap()).unwrap();
+    std::fs::write(path,serde_json::to_vec(&serde_json::json!({"seed":"599c1749428127df","inputs_per_entry":n,"entries":["constant","direct_read","scalar_leaf","members_read","name_guard","visit_name","visit_answer","passive","row_action","row","css","emit","dom","scope_runtime","print","versions","exclusions","plan_row","writers","stop_lookup","member_region","arms","style_text","style_parts"]})).unwrap()).unwrap();
 }

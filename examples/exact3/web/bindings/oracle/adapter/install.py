@@ -99,7 +99,7 @@ def install(tree,rust):
     let routes=plan.routes.iter().map(|r|r.name.0).collect::<Vec<_>>();
     let word=crate::web_k::web_bindings_visit_name(plan.code(code),&frames,&routes,visit.0).unwrap();
     if word==0 { return None }
-    Some(((word>>32)-1,crate::resource::quote(plan.str(exact_plan::StrId(word as u32)))))''',
+    Some(((word>>32)-1,style_text(0,plan.str(exact_plan::StrId(word as u32)),"","")))''',
         'simple_guard':'''let owned=plan.slots.iter().map(|s|s.owner.is_some() as u8).collect::<Vec<_>>();
     crate::web_k::web_binding_members_read(plan.code(code),&owned).unwrap()'''})
     member=src/'binding-members.rs'
@@ -115,7 +115,7 @@ def install(tree,rust):
     member.write_text(s[:a]+'''                let loan=&mut membership.arms;
                 loan.names.push_str(guard);
                 for c in membership.codes.drain(start..) {loan.codes.extend([c.offset,c.len]);}
-                loan.ends.extend([loan.names.len().try_into().unwrap(),loan.codes.len().try_into().unwrap()]);'''+s[b:]+Path('oracle/adapter/arms.rs').read_text())
+                loan.ends.extend([u32::try_from(loan.names.len()).unwrap(),loan.codes.len().try_into().unwrap()]);'''+s[b:]+Path('oracle/adapter/arms.rs').read_text()+Path('oracle/adapter/style_text.rs').read_text())
     s=caller.read_text().replace('    let mut all = membership.codes.clone();','    let mut arms=membership.take_arms();\n    let mut all = membership.codes.clone();')
     s=s.replace('membership.arms.values().flatten()', 'arms.iter().flat_map(|(_,codes)|codes)')
     s=s.replace('std::mem::take(&mut membership.arms)', 'std::mem::take(&mut arms)').replace('membership.arms.', 'arms.')
