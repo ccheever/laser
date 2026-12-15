@@ -51,7 +51,11 @@ def suites(root,work,tree,rust,run,results,clean):
             if 'test result:' not in text: raise RuntimeError(entry['output'])
         text,retries=resume(tree,work,name,text)
         if name!='stock_suite':
-            required=all_entries if name=='adapter_suite' else {'newer_rust_than','publish_plan_output','from_manifest'}
+            # game_shortcut_warnings returns before keys() without a keys
+            # file. The independent adapter observations require all eight
+            # and exercise both readers against their pinned replacements.
+            required=all_entries-{'keys'}
+            if name!='adapter_suite': required=required-{'shape'}
             if not finish(trace,entry,required):
                 results['failed_steps'].append(name+' K entry proof')
         observations[name]=outcomes(text)

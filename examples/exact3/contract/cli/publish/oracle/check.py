@@ -129,6 +129,11 @@ def replay():
             raw='b"'+''.join('\\x%02x'%b for b in loan)+'"'
             msg=v[-2]
             body=shape(v[:-1],lit)+'var detail: FixedArray[u8, 256]=fixed_new()\n\t'
+            if want==3:
+                limit=len(v[-3].encode())-1
+                body+=f'if cli_surface_plan(s: {raw},edit detail: detail.as_mut_slice().take_mut({limit}),edit dst: msg.as_mut_slice())!=-1: return false\n\t'
+            if msg:
+                body+=f'if cli_surface_plan(s: {raw},edit detail: detail.as_mut_slice(),edit dst: msg.as_mut_slice().take_mut({len(msg.encode())-1}))!=-1: return false\n\t'
             body+=f'if cli_surface_plan(s: {raw},edit detail: detail.as_mut_slice(),edit dst: msg.as_mut_slice())!={len(msg.encode())} or not msg.as_slice().eq_at(0,{lit(msg)}): return false\n\t'
             body+=f'return cli_surface_shape(source: {lit(src)},literal: {str(literal).lower()},shaped: {str(shaped).lower()},valid: {str(valid).lower()},used: {str(used).lower()})=={want}'
         elif kind=='catalog':

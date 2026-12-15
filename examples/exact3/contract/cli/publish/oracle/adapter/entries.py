@@ -22,10 +22,13 @@ def entries(root,work,tree,run,results,adapted):
             # observation must still pass, and the runtime proof must fail.
             from pathlib import Path
             ref=(Path(os.environ['RUST_TREE'])/'contract/cli/src/surface.rs').read_text()
-            body=ref[ref.index('pub(super) fn arguments('):ref.index('/// The keys')].replace('fn arguments(', 'fn reference_arguments(')
+            body=ref[ref.index('pub(super) fn arguments('):ref.index('/// The game Rust newer')]
             code=files['surface'].read_text()
-            point=code.index(';',code.index('let _proof=cli_k::observe(0,'))+1
-            code=code[:point]+'\nif std::env::var_os("RUST_ANSWER").is_some(){return reference_arguments(app_root);}' + code[point:]
+            for i,reader in enumerate(('arguments','keys')):
+                body=body.replace('fn '+reader+'(', 'fn reference_'+reader+'(')
+                point=code.index(';',code.index(f'let _proof=cli_k::observe({i},'))+1
+                guard=f'\nif std::env::var("RUST_ANSWER").as_deref()==Ok("{reader}"){{return reference_{reader}(app_root);}}'
+                code=code[:point]+guard+code[point:]
             files['surface'].write_text(code+'\nuse contract_syntax::Span;\n'+body+(root/'oracle/adapter/boundaries.rs').read_text())
             trace=begin_trace(work)
         label='adapter' if adapted else 'reference'
@@ -52,16 +55,17 @@ def entries(root,work,tree,run,results,adapted):
                 results['rungs']['2'][-1]['output']=result.strip()
             finally:
                 example.unlink(missing_ok=True)
-        trace=begin_trace(work)
-        os.environ['RUST_ANSWER']='1'
-        try:
-            output=run(2,'rust_answer',[binary,'--exact','publish_entry_observations'],tree/'contract/cli')
-        finally:
-            del os.environ['RUST_ANSWER']
-        assert 'test publish_entry_observations ... ok' in output
-        proof=results['rungs']['2'][-1]
-        proof['refused']=not finish(trace,proof,all_entries)
-        assert proof['refused'] and proof['missed_entries']==['miss-arguments'] and proof['absent_entries']==['arguments']
+        for reader in ('arguments','keys'):
+            trace=begin_trace(work)
+            os.environ['RUST_ANSWER']=reader
+            try:
+                output=run(2,'rust_answer_'+reader,[binary,'--exact','publish_entry_observations'],tree/'contract/cli')
+            finally:
+                del os.environ['RUST_ANSWER']
+            assert 'test publish_entry_observations ... ok' in output
+            proof=results['rungs']['2'][-1]
+            proof['refused']=not finish(trace,proof,all_entries)
+            assert proof['refused'] and proof['missed_entries']==['miss-'+reader] and proof['absent_entries']==[reader]
         entry=dict(name='skip_each_adapter',cwd='$WORK/tree/contract/cli',command='SKIP_ENTRY=$entry <lib test> --exact publish_entry_observations',refused=[])
         results['rungs']['2'].append(entry)
         for guards in faults.values():
