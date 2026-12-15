@@ -6,6 +6,30 @@ from statistics import median
 
 def overlay(dest, trace):
     source = dest/"kernel/style/src"
+    build = source.parent/"build.rs"
+    # exact-schema hashes the production build and codec files. Leave
+    # those inputs untouched. Cargo runs a separate entry in the overlay.
+    # copytree preserves source mtimes even when replacing a previous
+    # overlay. Force exact-schema to recompute its digest from this tree.
+    (dest/"kernel/schema/build.rs").touch()
+    crate = source.parent
+    manifest = crate/"Cargo.toml"
+    manifest.write_text(manifest.read_text().replace('build = "build.rs"', 'build = "k_build.rs"'))
+    shutil.copytree(crate/"build",crate/"k_build")
+    spec = build.read_text().replace('include!("build/','include!("k_build/')
+    (crate/"k_build.rs").write_text(spec.replace('include!("k_build/validate.rs");',
+        'include!("k_build/schema_input.rs");\ninclude!("k_build/validate.rs");'))
+    for name in ("validate.rs","schema_input.rs"):
+        shutil.copy(Path("oracle/adapter")/name,crate/"k_build")
+    apply_codec(dest, Path("oracle/adapter/codec.rs"))
+    for name in ("codec_tag.rs","default_input.rs","defaults.rs"):
+        shutil.copy(Path("oracle/adapter")/name,crate/"k_build")
+    kbuild = crate/"k_build.rs"
+    kbuild.write_text(''.join(line if line!='include!("k_build/codec.rs");\n'
+                              else 'include!("k_build/codec_tag.rs");\ninclude!("k_build/default_input.rs");\n'+line
+                              for line in kbuild.read_text().splitlines(keepends=True)))
+    example = crate/"examples/generator.rs"
+    example.write_text(example.read_text().replace('include!("../build/', 'include!("../k_build/'))
     lib = source/"lib.rs"
     prefix = lib.read_text().split("// A terminal host")[0]
     lib.write_text(prefix+Path("oracle/adapter/diagnostic.rs").read_text())
@@ -83,3 +107,20 @@ def benchmark(work, cargo, env, report):
     report.update(workload="position-try parse, canonical CSS and drop", calls=140000,
                   warmup=7000, samples=samples, outputs=expected,
                   paired_change_pct=median(100*(r["integrated"]["ns"]/r["stock"]["ns"]-1) for r in samples))
+
+
+
+def apply_codec(dest,adapter):
+    build = dest/"kernel/style/k_build"
+    source = build/"codec.rs"
+    text=source.read_text()
+    # Keep the Rust declaration of GridSeam and the schema path constant.
+    source.write_text(text[:text.index("fn emit_grid_seam")]+adapter.read_text()+
+                      '\ninclude!("defaults.rs");\n')
+    for file, names in (("rare",("at","emit_rare_copy")),("cold",("emit_inherited_colors","emit_cold_copy"))):
+        path=build/(file+".rs")
+        text=path.read_text()
+        for name in names:
+            text,n=re.subn(r"(?ms)(?:^///[^\n]*\n)*^fn "+name+r"\(.*?^\}\n","",text)
+            assert n==1,name
+        path.write_text(text)

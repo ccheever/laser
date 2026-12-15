@@ -540,7 +540,39 @@ fn main() {
     }
     use icu_casemap::provider::CaseMapV1;
     use icu_time::provider::iana::TimezoneIdentifiersIanaCoreV1;
+    // Supply a valid Roman year override on the English medium pattern.
+    // This field encoding is absent from the default ten-locale sample.
+    let mut roman = blob.clone();
+    let field = b"\x80\x20\x03\0\0 \x80\x40\x01\0\0,\0\0 \x80\x10\x01";
+    let pos = roman.windows(field.len()).position(|v| v == field).unwrap();
+    roman[pos + field.len() - 1] = 20;
+    let mut styled = IntlCatalogue::from_postcard(&roman).unwrap();
+    start("calendar_roman");
+    writer();
+    for (year, epoch) in [
+        (1970, 0),
+        (2024, 1704067200000),
+        (4000, 64060588800000),
+        (5000, 95617584000000),
+    ] {
+        let output = styled
+            .format_datetime("en", &DateTimeOptions::default(), epoch)
+            .unwrap();
+        let text = output.strip_prefix("Jan 1, ").unwrap();
+        if year == 1970 {
+            assert_eq!(text, "mcmlxx");
+        }
+        println!("\tif true:\n\t\tvar w=IntlCursor(at: 0, err: 0)");
+        println!("\t\tif not intl_numeric_override(value: {year}, code: 20, edit dst: dst.as_mut_slice(), edit w:): return false");
+        println!(
+            "\t\tif w.at!={} or not dst.as_slice().eq_at(0, {}): return false",
+            text.len(),
+            lit(text.as_bytes())
+        );
+    }
+    println!("\treturn true");
     let mut opening = BlobBuilder::new();
+    let mut broken = BlobBuilder::new();
     for m in [CaseMapV1::INFO, TimezoneIdentifiersIanaCoreV1::INFO] {
         let r = DynamicDataProvider::<BufferMarker>::load_data(
             cat.provider(),
@@ -548,8 +580,46 @@ fn main() {
             DataRequest::default(),
         )
         .unwrap();
+        broken.insert_entry(m, r.metadata.checksum, "", "", r.payload.get().to_vec());
         opening.insert_entry(m, r.metadata.checksum, "", "", r.payload.get().to_vec());
     }
+    // Rust needs the singleton data to open the catalogue. The K replay
+    // exercises the plan builder directly with just the damaged markers.
+    let mut damaged = BlobBuilder::new();
+    for (m, attr) in [(PluralsCardinalV1::INFO, ""), (ListAndV1::INFO, "W")] {
+        for b in [&mut broken, &mut damaged] {
+            b.insert_entry(m, None, "en", attr, vec![255]);
+        }
+    }
+    let mut bad = IntlCatalogue::from_postcard(&broken.finish().unwrap()).unwrap();
+    let empty = BlobBuilder::new().finish().unwrap();
+    let missing = IntlCatalogue::from_postcard(&empty).err().unwrap();
+    assert!(missing.contains("IanaParser") && missing.contains("Missing data for marker"));
+    start("cache_corrupt");
+    println!("\tvar state: FixedArray[u64, 5128]=fixed_new()\n\tvar keys: FixedArray[u8, 16]=fixed_new()\n\tvar scratch: FixedArray[u8, 16]=fixed_new()\n\tvar index: FixedArray[u32, 16]=fixed_new()");
+    println!("\tlet empty: Slice[u8]={}", lit(&empty));
+    println!("\tif intl_decode(src: empty, edit index: index.as_mut_slice())<0: return false");
+    println!("\tif intl_open(src: empty, index: index.as_slice(), edit state: state.as_mut_slice())!=4: return false");
+    println!("\tlet wire: Slice[u8]={}", lit(&damaged.finish().unwrap()));
+    println!("\tif intl_decode(src: wire, edit index: index.as_mut_slice())<0: return false");
+    for (category, marker) in [(2, PluralsCardinalV1::INFO), (3, ListAndV1::INFO)] {
+        let err = if category == 2 {
+            bad.validate_plural_options("en", PluralKind::Cardinal)
+        } else {
+            bad.validate_list_options("en", ListKind::Conjunction, ListWidth::Long)
+        }
+        .unwrap_err();
+        assert!(err.contains("Deserialize"));
+        let result = -4294967296_i64 - i64::from(u32::from_be_bytes(marker.id.hashed().to_bytes()));
+        println!("\tif intl_ensure(src: wire, index: index.as_slice(), tag: b\"en\", category: {category}, options: 0, code: b\"\", edit scratch: scratch.as_mut_slice(), edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice())!={result}: return false");
+        println!(
+            "\tif state[0]!={} or state[3]!={} or state[4]!={}: return false",
+            bad.formatter_builds(),
+            bad.cache_len().2,
+            bad.cache_len().3
+        );
+    }
+    println!("\treturn true");
     let raw_case = opening.finish().unwrap();
     let mapped = IntlCatalogue::from_postcard(&raw_case).unwrap();
     start("case");

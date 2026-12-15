@@ -1,0 +1,35 @@
+// Status 0 is success. Scalar errors 1..6 and settings errors 10..24
+// have fixed names at the adapter. Never hash a foreign enum layout.
+record PcSoftCoeffs:
+	mass_scale: f32
+	impulse_scale: f32
+	bias_rate: f32
+
+record PcWork:
+	active_gathers: u64
+	stamped_slots: u64
+	joint_visits: u64
+	constraint_rows: u64
+	written_rows: u64
+	published_events: u64
+
+record PcPoint:
+	x: f64
+	y: f64
+	z: f64
+
+record PcSupportAxis:
+	direction: PcPoint
+	offset: f64
+	length: f64
+
+record PcAnchor:
+	offset: PcPoint
+	translating: bool
+	rotation: GMQuat
+	owner_rotation: GMQuat
+	at: f32
+	round: bool
+	normal: PcPoint
+	gap: f64
+	depth: f32

@@ -339,6 +339,10 @@ mod holds;
 mod life;
 #[path = "../page/observations.rs"]
 mod page;
+#[path = "../page/table.rs"]
+mod table;
+#[path = "../ties/observations.rs"]
+mod ties;
 #[path = "../paged/observations.rs"]
 mod paged;
 #[path = "../query/observations.rs"]
@@ -358,4 +362,7 @@ pub fn all() {
     advice::trace();
     save::trace();
     paged::trace();
+    table::trace();
+    table::layouts();
+    ties::trace();
 }

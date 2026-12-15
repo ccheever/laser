@@ -55,4 +55,17 @@ fn vectors() {
     let backing =
         unsafe { (*(vm.heap.ptr_to_raw(cell.storage) as *const SmallValueArrayCell)).len };
     writeln!(f,"@export_abi\npub fn test_ibx_storage() -> bool:\n\treturn ibx_stored(length: {}, backing: {backing})=={}",array_len(&vm,a),stored_array_len(&vm,a)).unwrap();
+
+    let mut vm = Vm::new(ibex_vm::VmConfig::default()).unwrap();
+    install_web_events(&mut vm).unwrap();
+    let value = new_abort_signal(&mut vm, false, Value::UNDEFINED).unwrap();
+    let signal = vm.push_root(value);
+    for (i, reason) in [Value::TRUE, Value::FALSE].into_iter().enumerate() {
+        let before = is_aborted(&mut vm, signal).unwrap();
+        let arg = vm.push_root(reason);
+        abort_signal(&mut vm, signal, arg).unwrap();
+        let record = signal_record(&mut vm, signal).unwrap();
+        let written = array_get(&vm, record, REASON_SLOT) == reason;
+        writeln!(f,"@export_abi\npub fn test_ibx_signal_{i}() -> bool:\n\treturn (ibx_abort(done: 1, aborted: {before}, supplied: true)==2)=={written}").unwrap();
+    }
 }

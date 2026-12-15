@@ -14,7 +14,7 @@ def run(*args,cwd=s,negative=False):
     cmd=shlex.join(args)
     for key,value in [('LASER',laser),('DIR',here),('S',s),('GAME',game),('TARGET',target)]:
         cmd=cmd.replace(str(value),'$'+key)
-    print(cmd,flush=True)
+    print(cmd[:144],flush=True)
     result=subprocess.run(args,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
     e['commands'].append(dict(command=cmd,exit=result.returncode))
     if result.returncode and not negative:
@@ -56,6 +56,14 @@ if sys.argv[1:]==['bench']:
     print(samples)
     Path('oracle/bench.txt').write_text(samples)
     sys.exit()
+from integrate import integrate
+from capture import capture
+if sys.argv[1:]==['trace']:
+    capture(run,s,here,game,target,e)
+    sys.exit()
+if sys.argv[1:]==['integration']:
+    integrate(run,s,here,game,e)
+    sys.exit()
 rust('vectors')
 vectors=run(s/'vectors').splitlines()
 assert vectors
@@ -90,4 +98,6 @@ for line in Path('oracle/mutations.tsv').read_text().splitlines():
     assert r.get('failed',0)>0,(line,str(r)[:500])
     e['mutations'].append([before,after,r['failed']])
 tests.write_text(body+'\n'+suite)
+integrate(run,s,here,game,e)
+capture(run,s,here,game,target,e)
 Path('evidence.json').write_text(json.dumps(e,indent=2)+'\n')

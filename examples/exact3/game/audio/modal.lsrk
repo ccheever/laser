@@ -20,6 +20,16 @@ fn ga_mode(material, index: u32) -> GaMode:
 	if material==4 and index==3: return GaMode(hz: 4710.0, decay: 0.090, gain: 0.16)
 	return GaMode(hz: 0.0, decay: 0.0, gain: 0.0)
 
+// The low byte is the live prefix in this material's immutable bank.
+@export_abi
+pub fn ga_mode_bank(material: u32) -> u32:
+	if material>4: return GD_NONE
+	let zero: f32=0.0
+	for i in 0..<4:
+		let mode=ga_mode(material:, index: i)
+		if mode.hz==zero: return (material<<8)|i
+	return (material<<8)|4
+
 @export_abi
 pub fn ga_impact(rate: u32, duration: f32) -> u64:
 	let r=as_u32(ga_min(a: ga_max(a: as_u64(rate), b: 8000), b: 96000))
@@ -41,9 +51,9 @@ pub fn ga_synthesize(material, rate: u32, size_scale, force: f32, edit mix: Slic
 	let nyquist=ga_real(rate)*limit
 	for i in 0..<frames:
 		mix[i]=ga_nil
-	for j in 0..<4:
+	let count=ga_mode_bank(material)&255
+	for j in 0..<count:
 		let mode=ga_mode(material:, index: j)
-		if mode.hz==ga_nil: continue
 		var freq=mode.hz/size
 		if not (freq<nyquist): freq=nyquist
 		let floor: f32=20.0
