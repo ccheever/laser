@@ -256,14 +256,9 @@ pub fn au_http(status: u32) -> u32:
 pub fn au_loopback(port: u32, path: Slice[u8], normalize: bool, edit dst: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	if port>65535 or dst.len<24 or path.len>dst.len-24 or base_validate(path)!=as_u64(path.len): return 0
-	var i=au_copy(src: b"http://127.0.0.1:",edit dst:)
-	var power: u32=10000
-	while power>port and power>1:
-		power=power/10
-	while power>0:
-		dst[i]=as_u8(48+((port/power)%10))
-		i+=1
-		power=power/10
+	var address: FixedArray[u8,64]=fixed_new()
+	let length=ls_origin(ip: b"\x7f\x00\x00\x01",port:,edit dst: address.as_mut_slice())
+	var i=au_copy(src: address.as_slice().take(length),edit dst:)
 	if normalize and (path.len==0 or path[0]!=47):
 		dst[i]=47
 		i+=1
