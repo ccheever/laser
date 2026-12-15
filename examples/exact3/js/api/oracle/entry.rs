@@ -30,12 +30,16 @@ fn main() {
         ExecutionMode::DrivenVerify,
     ][sample];
     let rule = EXECUTION_MODE_GLOBALS[i];
+    println!("{}", rule.name);
     println!(
         "{:?} {:?}",
         rule.access(mode, false),
         global_access(rule.name, mode, false)
     );
-    let args = Value::list(vec![Value::Number([42.0, -0.5, 2048.0][sample])]).to_bytes();
+    let args = Value::list(vec![Value::Number(
+        [42.0, -0.5, 2048.0, 1.0, -8.0, 0.125][i],
+    )])
+    .to_bytes();
     println!("{:?}", decode_arg_list(&args));
     println!("{:?}", decode_arg_list(&[6, 1, 8]));
     let module = CompiledModule {
