@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 engine/core-engine/src/draw_records.rs,518,src,untouched,0,,Registry
 engine/core-engine/src/draw_resources.rs,110,src,untouched,0,,App calls
-engine/core-engine/src/drawing.rs,1148,src,untouched,0,,Canvas wrapper
+engine/core-engine/src/drawing.rs,1148,src,partial,2,drawing.lsrk,Roster intersection and constructor checks only
 engine/core-engine/tests/motion_press_keyframes.rs,431,test,untouched,0,,Motion and admission

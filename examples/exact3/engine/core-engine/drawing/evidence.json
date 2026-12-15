@@ -1,0 +1,45 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "rustflags": "--cfg exact_native --cfg exact_typography --cfg exact_canvas_draw --cfg exact_app_calls --cfg exact_canvas_images",
+  "rungs": {
+    "2": {
+      "harvest": "cargo test --no-run --offline --locked -p exact-core-engine --features canvas-draw,development --lib --test motion_press_keyframes --message-format=json",
+      "vectors": 52,
+      "command": "laser test replay.lsrk",
+      "passed": 52,
+      "refused": [
+        [
+          "surfaces[i]==drawers[j]",
+          "surfaces[i]!=drawers[j]"
+        ],
+        [
+          "scale==0",
+          "scale==1"
+        ]
+      ]
+    },
+    "1": {
+      "native64": {
+        "commands": [
+          "laser verify drawing.lsrk --json --lean --target=native64",
+          "laser build drawing.lsrk --release --lean --target=native64 --emit-abi abi --static-lib abi/libdrawing.a"
+        ],
+        "approved": 2,
+        "residual": 0
+      },
+      "wasm32": {
+        "commands": [
+          "laser verify drawing.lsrk --json --lean --target=wasm32",
+          "laser build drawing.lsrk --release --lean --target=wasm32 -o drawing.wasm"
+        ],
+        "approved": 2,
+        "residual": 0
+      }
+    }
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "sha256": "3e9bb2f90da658b4b05873084183f03fc5a8df51c62a91e55829ec83c96195a9",
+  "source": "e3b712385b3f7aeab77cb7073442c57007d290ff9422bfcfdc3836ec07d367c7"
+}

@@ -1,0 +1,17 @@
+## Roster selection and constructor
+
+The pinned Canvas fixture supplies the chart resource. The harness compiles
+it through Contract and uses the public Rust constructor. Empty surfaces,
+case changes, duplicate slots, zero, signed zero, nonfinite scales and
+conflicting error priorities exercise the two decisions. The port assumes
+a common string pool. Pool construction belongs to the caller. One proof
+per lookup was approved. Changing the comparison or the zero bound caused
+a differential failure. The harness needed all compiler artifact directories,
+including proc macros, to resolve the pinned Cargo graph (first E0463).
+
+The first 20,000-lookup experiment on 32 by 16 pre-interned handles took
+842676 to 3092984 ns in Rust and 4211142 to 12730663 ns via K. Both sides
+borrowed 192 bytes of input and allocated nothing in the hot loop. The
+combined process peak was 21504 ru_maxrss on Linux. K lost this experiment.
+This measures neither end-to-end plan compilation nor live string lookup.
+The paired order alternates and load varies. No shipping conclusion follows.

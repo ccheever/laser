@@ -1,0 +1,17 @@
+// Plan and roster use the same pool of exact UTF-8 strings. Zero is a
+// valid index. No case folding, prefix matching or normalization.
+@export_abi
+fn ce_requires_draws(surfaces, drawers: Slice[u32]) -> bool:
+	facets fuel
+	for i in 0..<surfaces.len:
+		for j in 0..<drawers.len:
+			if surfaces[i]==drawers[j]: return true
+	return false
+
+// Failure codes identify the three public constructor errors in order.
+@export_abi
+fn ce_core_drawing_new(session, incarnation: u64, open, selected: bool, scale: u64) -> u32:
+	if session!=incarnation: return 1
+	if open or not selected: return 2
+	if scale==0 or scale>=0x7ff0000000000000: return 3
+	return 0
