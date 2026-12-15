@@ -1574,3 +1574,16 @@ residual. All 18 joint tests and the 14 new targeted mutations passed.
 The preflight selected all 59 mutation families. The K partition
 is exercised by the joint parser tests. The installed Rust adapter
 still supplies separate call lists to the K resolver.
+
+## Twenty-fourth merge at 74a884c05
+
+The updated view and walk groups landed as bb7b2a89f. Checked
+the new staged view base comparison independently. All four files
+matched snapshot 006. The 59 mutation selectors still resolve to
+the intended joint tests. Walk supplies 1,198 rejected changes and
+ten surviving changes with explanations. My initial set comparison
+lost two rows because back and offset have the same literal change
+on the same line. Matched each explanation to one row using the
+source fragment and substitution, preserving multiplicity. These
+sweeps are group evidence. The two rows keep their existing rung.
+There are still 49 complete, four partial and 40 untouched files.
