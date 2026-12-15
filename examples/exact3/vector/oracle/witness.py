@@ -25,7 +25,7 @@ families = {
     'retirement': 'presence',
     'swift': 'swift',
     'constant': 'constant-return',
-    'plan': 'child-order root-type row-reuse v_wrap',
+    'plan': 'binding-last binding-range node-sentinel child-order root-type row-reuse v_wrap',
     'template': 'template template-error',
     'shape': 'shape-radius circle line points short-points',
     'transform': 'transform matrix short-transform',

@@ -39,7 +39,7 @@ for line in (work/'math.log').read_text().splitlines():
 assert math
 evidence['platform_comparison']={'reference':'libm 0.2.16','platform':platform.platform(),'operations':math}
 evidence['rungs']['2']['commands'].insert(0,'python3 oracle/workspace.py reference '+crate)
-integration={'commands':[],'passed':{},'ignored':{},'bypassed':['record.rs (wire, geometry, dash budget)', 'lib.rs (catalogue after lowering)','lower.rs (plan index, constants, dynamic paint rows, view box, aspect, length, dashes, path data, templates, shapes, transforms)']}
+integration={'commands':[],'passed':{},'ignored':{},'bypassed':['record.rs (wire, geometry, dash budget)', 'lib.rs (catalogue after lowering)','lower.rs (ordered binding and region maps, geometry tables, limits, plan index, constants, dynamic paint rows, view box, aspect, length, dashes, path data, templates, shapes, transforms)']}
 for package in ['exact-'+crate,os.environ['DEPENDENT']]:
  log=(work/(package+'.integration')).read_text()
  integration['commands'].append('cargo test --offline --locked --config profile.test.package.\"*\".opt-level=0 -p '+package+' (oracle/adapter/run.sh)')

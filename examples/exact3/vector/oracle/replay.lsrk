@@ -511,3 +511,38 @@ fn vector_replay_region(s,want: Slice[u8]) -> bool:
 		if vector_region_reason(kind:,has_key:,key:,ready: true,detail: arg,edit dst: dst.as_mut_slice().take_mut(want.len-1))!=0: return false
 	let result=vector_region_reason(kind:,has_key:,key:,ready: true,detail: arg,edit dst: dst.as_mut_slice().take_mut(want.len))
 	return result==want.len+1 and base_compare(a: dst.as_slice().take(want.len),b: want)==0
+
+@export_abi
+fn test_vector_private_plan_entries() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[vector_Entry,5]=fixed_new()
+	var order: FixedArray[u32,5]=fixed_new()
+	var tmp: FixedArray[u32,5]=fixed_new()
+	for i in 0..<5:
+		rows[i]=vector_binding(key: (5-i)%3,source: i,code: b"\x01\x01\x28")
+	if rows[2].key!=0 or rows[2].source!=2 or rows[2].tag!=2 or rows[2].payload!=1: return false
+	if vector_order(rows: rows.as_slice(),unique: false,edit order: order.as_mut_slice(),edit tmp: tmp.as_mut_slice())!=5: return false
+	if order[0]!=2 or order[1]!=1 or order[2]!=4 or order[3]!=0 or order[4]!=3: return false
+	if vector_entry_range(rows: rows.as_slice(),order: order.as_slice(),key: 1)!=0x300000001: return false
+	if vector_entry_range(rows: rows.as_slice(),order: order.as_slice(),key: 3)!=0x500000005: return false
+	if vector_order(rows: rows.as_slice(),unique: true,edit order: order.as_mut_slice(),edit tmp: tmp.as_mut_slice())!=3: return false
+	if order[0]!=2 or order[1]!=4 or order[2]!=3: return false
+	if vector_entry_range(rows: rows.as_slice(),order: order.as_slice().take(3),key: 0)!=0x100000000: return false
+	if vector_entry_range(rows: rows.as_slice(),order: order.as_slice().take(3),key: 2)!=0x300000002: return false
+	var dst: FixedArray[u8,8]=fixed_new()
+	if vector_geometry_text(n: -0.0,edit dst: dst.as_mut_slice())!=2 or dst[0]!=45 or dst[1]!=48: return false
+	return vector_entry_range(rows: rows.as_slice(),order: order.as_slice().take(0),key: 0)==0
+
+@export_abi
+fn test_vector_private_plan_limits() -> bool:
+	facets no_gc, fuel
+	var text: FixedArray[u8,96]=fixed_new()
+	if vector_lower_limit(kind: 0,count: 65534,tag: b"",edit dst: text.as_mut_slice())!=0: return false
+	let n=vector_lower_limit(kind: 0,count: 65535,tag: b"",edit dst: text.as_mut_slice())
+	if base_compare(a: text.as_slice().take(n),b: b"svg has more than 65535 nodes")!=0: return false
+	if vector_lower_limit(kind: 1,count: 65535,tag: b"",edit dst: text.as_mut_slice())!=0: return false
+	let m=vector_lower_limit(kind: 1,count: 65536,tag: b"",edit dst: text.as_mut_slice())
+	if base_compare(a: text.as_slice().take(m),b: b"accessible label is 65536 bytes (limit 65535)")!=0: return false
+	if vector_lower_limit(kind: 2,count: 65535,tag: b"path",edit dst: text.as_mut_slice())!=0: return false
+	let k=vector_lower_limit(kind: 2,count: 65536,tag: b"polygon",edit dst: text.as_mut_slice())
+	return base_compare(a: text.as_slice().take(k),b: b"polygon has 65536 segments (limit 65535)")==0
