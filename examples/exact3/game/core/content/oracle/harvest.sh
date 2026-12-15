@@ -5,6 +5,7 @@ cp "$GROUP/oracle/adapter/"{pack,description}.rs "$TMPDIR/adapter/"
 for name in look_rows look_bake content_initialisers content; do
     cat "core/tests/$name.rs" "$GROUP/oracle/$name.rs" > "$TMPDIR/$name.rs"
 done
+cat "$GROUP/../history/oracle/loaded.rs" >> "$TMPDIR/content.rs"
 python3 - "$TMPDIR/content.rs" <<'PYTHON'
 import sys
 from pathlib import Path

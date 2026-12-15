@@ -5,7 +5,7 @@ import subprocess
 
 expected=Path("vectors").read_bytes()
 skipped=[]
-for entry in ["*", "gc_authoring_description_check_command_value",
+for entry in ["*", "gc_history_apply_next", "gc_authoring_description_check_command_value",
               "gc_content_command_text", "gc_authoring_description_unchecked",
               "gc_content_setup_request", "gc_content_part_unpack",
               "gc_content_read_request", "gc_content_hash",

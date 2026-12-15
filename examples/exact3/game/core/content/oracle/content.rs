@@ -1,4 +1,5 @@
 pub fn harvest() {
+    record_loaded();
     let content = exact_game_core::authoring::describe::<Content<0x35>, ()>().unwrap();
     let normal = exact_game_core::authoring::describe::<Ordinary, ()>().unwrap();
     let supplied = content

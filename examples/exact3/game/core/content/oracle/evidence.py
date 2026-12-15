@@ -42,7 +42,10 @@ skips=Path('skipped').read_text().splitlines()
 bake_entries=["gc_content_describe_request","gc_authoring_look_bake"]
 queue_entries=["gc_content_offer","gc_content_latest","gc_content_take_due"]
 listing_entries=["gc_content_resource_sort","gc_content_list_entry","gc_content_eligible"]
-assert {"*",*bake_entries,*queue_entries,*listing_entries}<=set(skips) and len(skips)>=18
+assert {"*","gc_history_apply_next",*bake_entries,*queue_entries,*listing_entries}<=set(skips) and len(skips)>=19
+receipt['rung2']['checkpoint_cases']=int(Path("open.count").read_text())
+assert receipt['rung2']['checkpoint_cases']>=3
+receipt['rung2']['additional_commands'].append('python3 oracle/history.py replay')
 receipt['rung2']['session_steps']=int(Path("session.count").read_text())
 assert receipt['rung2']['session_steps']>=100000
 receipt['rung2']['additional_commands'].append('rustc oracle/session.rs with generated bindings')
@@ -71,6 +74,9 @@ for line in Path("content.calls").read_text().splitlines():
     calls.setdefault(case,[]).append(entry)
 tests={}
 trace={}
+checkpoint="a_game_without_content_runs_no_setup_when_a_checkpoint_opens"
+assert "gc_history_apply_next" in calls.get(checkpoint,[])
+assert 'restore stopped before publication' in Path('open-skip.log').read_text()
 for row in csv.DictReader((group/'coverage.csv').open()):
     path=row['rust_path']
     source=Path(os.environ['RUST_TREE'])/path
@@ -87,9 +93,11 @@ for row in csv.DictReader((group/'coverage.csv').open()):
         assert len(found)==1, (name,found)
         qualified+=found
     tests[path]=len(cases)
-    missed=[name for name in qualified if name not in calls]
+    observed={name:[entry for entry in calls.get(name,[]) if
+                    name==checkpoint or not entry.startswith("gc_history_")] for name in qualified}
+    missed=[name for name in qualified if not observed[name]]
     trace[path]={"reached_k":len(cases)-len(missed),"no_observed_call":missed,
-                 "first_call":{name:calls[name][0] for name in qualified if name in calls}}
+                 "first_call":{name:observed[name][0] for name in qualified if observed[name]}}
     if row["status"]=="replayed":
         assert not missed, missed
 # Require both requests in the actual success and refusal tests. A
@@ -113,6 +121,8 @@ for entry in queue_entries:
     assert any(case.startswith("content_initialisers::") and entry in entries for case,entries in calls.items()),entry
 receipt["rung3"]={
     "bake_calls":bakes,
+    "checkpoint":{"case":checkpoint, "provider":"gc_history_apply_next",
+                  "negative_control":"oracle/adapter/checkpoint.sh"},
     "targeted_dependent":{"command":"cargo test --offline --locked -p exact-game-scene-text --lib --test development --test look_part -- --test-threads=2",
                           "results":targeted, "runtime_calls":witnesses},
     "command":"cargo test --offline --locked -p <package> -- --test-threads=2",

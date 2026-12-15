@@ -30,7 +30,14 @@ def replace(file,start,end,body):
     j=s.index(end,i+len(start))
     p.write_text(s[:i]+body+s[j:])
 
-replace('authoring.rs','        /// The numeric leaf','        /// Lists a game','')
+# Reuse History's unchanged checkpoint adapter in the detached workspace.
+# The sim module imports its locals into checkpoints.rs via use super::*.
+apply=(group.parent/'history/oracle/adapter/apply.rs').read_text()
+replace('checkpoints.rs','    fn apply(&mut self, state: &State, pages: bool)',
+        '    #[cfg(debug_assertions)]\n    pub(crate) fn order_copy',apply)
+with (src/'checkpoints.rs').open('a') as f:
+    f.write('\nuse crate::content_k as k;\n')
+replace('authoring.rs','        /// The numeric leaf' ,'        /// Lists a game','')
 replace('content.rs','    let mut h = Hasher::new();','\n}', '    crate::content_k::gc_content_hash(bytes).unwrap()')
 for file in (root/'game').rglob('*.rs'):
     if 'tests' in file.parts or file.name.endswith('_tests.rs'):
@@ -215,7 +222,7 @@ sub('content.rs','if actual != digest {','if k::gc_content_digest_matches(actual
 # trace is separate from the byte comparison against the native oracle.
 import re
 abi=Path(os.environ['CONTENT_ABI'])
-functions=set()
+functions={'gc_history_apply_next','gc_history_restore_input'}
 for name in (group/'join').read_text().splitlines():
     functions.update(re.findall(r'^pub fn (gc_\w+)\(', (group/name).read_text(), re.M))
 assert len(functions)<=128

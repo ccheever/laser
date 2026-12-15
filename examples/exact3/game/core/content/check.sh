@@ -29,6 +29,7 @@ echo "$TMPDIR"
         done < "$owner/join"
     done
 ) > "$w/content.lsrk"
+python3 oracle/history.py >> "$w/content.lsrk"
 while IFS= read -r path; do cat "$path"; done < join >> "$w/content.lsrk"
 cd "$TMPDIR"
 pin() {
@@ -71,6 +72,7 @@ node "$GROUP/oracle/wasm.mjs" | tee wasm.count
 python3 "$GROUP/oracle/adapter/bake_probe.py"
 python3 "$GROUP/oracle/replay.py"
 python3 "$GROUP/oracle/guards.py"
+python3 "$GROUP/oracle/history.py" replay
 . "$GROUP/oracle/adapter/check.sh"
 cd "$TMPDIR"
 cmp compiler-pin <(pin)

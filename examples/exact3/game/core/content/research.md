@@ -589,3 +589,13 @@ resource sorts of the same Blob id registered in two ways. The first
 resource probe accidentally compared the first built-in column in
 each list (0, 0). Selecting the named Blob yields 6 and 5. All three
 new bindings failed the skip control as expected.
+
+[Observed] The current History provider offers gc_history_apply_next
+and the actual typed scratch adapter for Sim::apply. Content now joins
+these operations from their defining sources in the isolated check.
+NoContentSetup passes through the provider. Bypassing the call failed
+the exact unchanged test with `restore stopped before publication`.
+History's open and load specialization passed all three vectors on
+the three replay engines, including the original (bytes 2, ticks 1).
+Only the test row moves to replayed. The live Rust host continues
+to own the typed roots and the general Checkpoint::open entry.
