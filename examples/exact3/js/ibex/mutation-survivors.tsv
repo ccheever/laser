@@ -1,0 +1,2 @@
+file	line	column	was	became	reason
+strings.lsrk	114	6	ibx_block(raw:, wide:, end:, i:)	false	The fast path requires eight ASCII UTF-16LE units. On each such unit ibx_scalar returns its low byte, ibx_emit writes that byte and ibx_stride consumes two bytes. Eight scalar iterations advance i by 16 and pos by 8 with identical output. All refusal checks precede the loop. Only execution cost changes.

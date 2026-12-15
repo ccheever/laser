@@ -1,0 +1,86 @@
+file	line	class	was	became	result	seconds	source
+strings.lsrk	8	1	<=	<	refused	6	return end<=IBX_MAX*2
+strings.lsrk	11	1	<=	<	refused	5	return n<=IBX_MAX
+strings.lsrk	18	1	not	(removed)	refused	3	if not wide: return as_u32(raw[i])
+strings.lsrk	18	1	not wide	false	refused	6	if not wide: return as_u32(raw[i])
+strings.lsrk	20	1	a<0xd800 or a>0xdfff	false	refused	4	if a<0xd800 or a>0xdfff: return a
+strings.lsrk	20	1	>	>=	refused	5	if a<0xd800 or a>0xdfff: return a
+strings.lsrk	21	1	and	or	refused	4	if a<0xdc00 and raw.len-i>=4:
+strings.lsrk	21	1	>=	>	refused	5	if a<0xdc00 and raw.len-i>=4:
+strings.lsrk	21	1	a<0xdc00 and raw.len-i>=4	false	refused	5	if a<0xdc00 and raw.len-i>=4:
+strings.lsrk	21	1	a<0xdc00 and raw.len-i>=4	true	refused	5	if a<0xdc00 and raw.len-i>=4:
+strings.lsrk	23	1	>=	>	refused	4	if b>=0xdc00 and b<=0xdfff: return 65536+(a-0xd800)*1024+(b-0xdc00)
+strings.lsrk	23	1	b>=0xdc00 and b<=0xdfff	true	refused	4	if b>=0xdc00 and b<=0xdfff: return 65536+(a-0xd800)*1024+(b-0xdc00)
+strings.lsrk	28	1	c<128	false	refused	4	if c<128: return 1
+strings.lsrk	29	1	<	<=	refused	4	if c<2048: return 2
+strings.lsrk	29	1	c<2048	false	refused	4	if c<2048: return 2
+strings.lsrk	29	1	c<2048	true	refused	7	if c<2048: return 2
+strings.lsrk	30	1	c<65536	true	refused	4	if c<65536: return 3
+strings.lsrk	35	1	not	(removed)	refused	6	if not wide: return 1
+strings.lsrk	36	1	c>=65536	false	refused	6	if c>=65536: return 4
+strings.lsrk	44	1	wide	true	refused	8	if wide: end=end&0xfffffffe
+strings.lsrk	45	1	not	(removed)	refused	4	if not ibx_input_size(end): return 0
+strings.lsrk	51	1	not	(removed)	refused	3	if not ibx_text_size(n): return 0
+strings.lsrk	51	1	not ibx_text_size(n)	false	refused	9	if not ibx_text_size(n): return 0
+strings.lsrk	57	1	<	<=	refused	6	if c<128:
+strings.lsrk	61	1	width==2	false	refused	4	if width==2:
+strings.lsrk	87	1	not ibx_text_size(units)	true	refused	4	if not ibx_text_size(units): return 0
+strings.lsrk	90	1	<	<=	refused	0	for j in 0..<count:
+strings.lsrk	91	1	ibx_ascii(raw:, at: j*16)	true	refused	3	if ibx_ascii(raw:, at: j*16): bound-=16
+strings.lsrk	91	1	ibx_ascii(raw:, at: j*16)	false	refused	8	if ibx_ascii(raw:, at: j*16): bound-=16
+strings.lsrk	94	1	as_u64(size)>left	true	refused	4	if as_u64(size)>left: return 0
+strings.lsrk	94	1	>	>=	refused	7	if as_u64(size)>left: return 0
+strings.lsrk	94	1	as_u64(size)>left	false	refused	6	if as_u64(size)>left: return 0
+strings.lsrk	108	1	ibx_reservation(raw:, wide:, left:)==0	false	refused	4	if ibx_reservation(raw:, wide:, left:)==0: return 0
+strings.lsrk	110	1	wide	true	refused	8	if wide: end=end&0xfffffffe
+strings.lsrk	110	1	wide	false	refused	11	if wide: end=end&0xfffffffe
+strings.lsrk	113	1	i<end	false	refused	5	while i<end:
+strings.lsrk	113	1	<	<=	refused	6	while i<end:
+strings.lsrk	114	1	ibx_block(raw:, wide:, end:, i:)	false	SURVIVED	10	if ibx_block(raw:, wide:, end:, i:):
+strings.lsrk	114	1	ibx_block(raw:, wide:, end:, i:)	true	refused	5	if ibx_block(raw:, wide:, end:, i:):
+strings.lsrk	124	1	<	<=	refused	0	for j in 0..<4:
+actor.lsrk	72	1	>	>=	refused	4	if at>now: continue
+actor.lsrk	86	1	==	!=	refused	3	if period==0:
+actor.lsrk	124	1	!=	==	refused	3	if state.len!=6 or state[4]!=1: return false
+capsec.lsrk	7	1	usage.len!=5 or limits.len!=5 or debit.len!=5	true	refused	2	if usage.len!=5 or limits.len!=5 or debit.len!=5: return false
+capsec.lsrk	20	1	<	<=	refused	3	if debit[4]!=0 and usage[4]<4294967295:
+capsec.lsrk	27	1	!=	==	refused	2	if usage.len!=5: return false
+capsec_carriers.lsrk	29	1	a==172 and b>=16 and b<=31	true	refused	1	if a==172 and b>=16 and b<=31: return false
+capsec_carriers.lsrk	30	1	a==192 and b==168	true	refused	1	if a==192 and b==168: return false
+capsec_carriers.lsrk	32	1	or	and	refused	1	if prefix==0xc00000 or prefix==0xc00002 or prefix==0xc05863: return false
+carrier.lsrk	16	1	base_compare(a: s,b: b"exactActivities")==0	false	refused	2	if base_compare(a: s,b: b"exactActivities")==0: return true
+carrier.lsrk	53	1	and	or	refused	2	if done==5 and success: return 6
+carrier.lsrk	55	1	done==7 or done==9	false	refused	6	if done==7 or done==9: return 10
+host.lsrk	53	1	==	!=	refused	4	if offset==4096: return 3
+host.lsrk	65	1	<=	<	refused	3	return length<=buffer-offset and length<=external-offset
+host.lsrk	69	1	name.len!=7	true	refused	2	if name.len!=7: return 0
+intl.lsrk	16	1	lower<97 or lower>122	true	refused	2	if lower<97 or lower>122: return false
+intl.lsrk	30	1	not	(removed)	refused	2	if not present: return 1
+intl.lsrk	41	1	group==4	true	refused	3	if group==4:
+lib.lsrk	17	1	>	>=	refused	2	if end+8>size: return 0
+lib.lsrk	47	1	n>4096	false	refused	5	if n>4096: return 4096
+lib.lsrk	122	1	state==rejected	false	refused	3	if state==rejected: return 2
+local.lsrk	29	1	==	!=	refused	2	if ids.len<2 or (complete and id==0): return 4294967295
+local.lsrk	30	1	<	<=	refused	0	for slot in 2..<ids.len:
+local.lsrk	38	1	ids[0]==18446744073709551615	true	refused	2	if ids[0]==18446744073709551615: return 4294967294
+origins.lsrk	10	1	>	>=	refused	7	if n>host.len or key.len<14 or n>key.len-14: return 0
+origins.lsrk	31	1	n>keys.len-pos	false	refused	9	if n>keys.len-pos: return 3
+origins.lsrk	41	1	==	!=	refused	8	if decision==0: return used
+response.lsrk	23	1	==	!=	refused	2	if state[3]==2:
+response.lsrk	31	1	!=	==	refused	1	if answer!=0:
+response.lsrk	31	1	answer!=0	false	refused	1	if answer!=0:
+runtime.lsrk	20	1	done==2	false	refused	1	if done==2: cursor[1]+=1
+runtime.lsrk	35	1	kind==1	false	refused	1	if kind==1: return 2
+runtime.lsrk	35	1	==	!=	refused	1	if kind==1: return 2
+turn_host.lsrk	62	1	event.ok	true	refused	1	if event.ok: return 3
+turn_host.lsrk	90	1	==	!=	refused	1	if key==0: return ibx_turn_copy(s: b"__exact_turn_host",edit dst:)
+turn_host.lsrk	105	1	stage==4 and not fault	false	refused	1	if stage==4 and not fault: return 5
+typed.lsrk	29	1	base_compare(a: text,b: name)!=0	true	refused	2	if base_compare(a: text,b: name)!=0:
+typed.lsrk	76	1	>	>=	refused	2	if tag==6 and row[4]!=0 and count>row[4]: return 2
+typed.lsrk	82	1	==	!=	refused	2	while cursor[10+3*d]==0:
+web_events.lsrk	21	1	or	and	refused	1	return budget or memory
+web_events.lsrk	28	1	==	!=	refused	1	if done==1 or done==5:
+web_events.lsrk	31	1	supplied	false	refused	1	if supplied: return 2
+wire.lsrk	20	1	d==0	true	refused	2	if d==0: break
+wire.lsrk	68	1	target>limit	false	refused	2	if target>limit: return limit
+wire.lsrk	86	1	not deadline	true	refused	3	if not deadline:
