@@ -5,8 +5,8 @@ S="$LANE_ROOT/scratch"
 export TMPDIR="$S"
 cd "$LANE_ROOT/laser/examples/exact3/grants"
 export SDKROOT=/Library/Developer/CommandLineTools/SDKs/MacOSX26.5.sdk
-cat text.lsrk local.lsrk > "$S/grants.lsrk"
-cat "$S/grants.lsrk" local_tests.lsrk > "$S/test.lsrk"
+cat sha256.lsrk text.lsrk local.lsrk paths.lsrk process.lsrk presence.lsrk vocabulary.lsrk > "$S/grants.lsrk"
+cat "$S/grants.lsrk" *_tests.lsrk > "$S/test.lsrk"
 case ${1:-all} in
  check) exec "$LASER" check "$S/test.lsrk" ;;
  test) exec "$LASER" test "$S/test.lsrk" --target=native64 ;;

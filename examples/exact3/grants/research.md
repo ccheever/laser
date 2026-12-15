@@ -16,3 +16,17 @@ Local classifiers matched 4,096 generated hosts in both modes and the
 metadata predicate. The strict address parser uses eight stack words.
 The common byte routines in text.lsrk handle UTF-8 and Rust whitespace
 locally. No persistent arena is needed to classify a host.
+
+SHA-256 matches for lengths 0 through 1024. The K stream uses 104 bytes
+and copies by value. Direct tests include the 17-byte update sequence.
+Lean approved 258/332 cumulative sites at this step.
+
+2,048 seeded spellings matched Rust including normalization, refusal class, prefix lengths and display. The output doubles as the Windows component stack. Short buffers discard the entire private job. Arena.as_slice is unavailable (lane BLOCKERS.md).
+
+Process queries keep original byte offsets. Repeated indexed access rescans
+the input. All 512 ten-line specs agreed on order, adjacent deduplication,
+first matching program, conflicts and diagnostic strings.
+
+Presence uses ordered nibbles and one policy byte. 2,048 sequences matched
+the reference including exact diagnostic text. The K line parser shares
+the single-word transition with policy JSON to preserve token boundaries.
