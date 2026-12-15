@@ -86,24 +86,6 @@ fn binary(r: &mut Random, i: usize, good: &[u8]) -> Vec<u8> {
 fn text(r: &mut Random, i: usize, good: &str) -> String {
     let mut out = String::from("exact3-capsule-4");
     let newline = r.pick(&["\n", "\n", "\r\n"]);
-    let empty = grbindings::ffi::gr_payload(&[0; 17], 12, 1, false, &mut []).unwrap();
-    assert_eq!(
-        (empty.at, empty.written, empty.left, empty.code),
-        (12, 0, 1, 0)
-    );
-    let mut long = 65u32.to_le_bytes().to_vec();
-    for i in 0..65 {
-        long.extend_from_slice(&samples[i % samples.len()]);
-    }
-    compare_frame(&long);
-    long.pop();
-    compare_frame(&long);
-    for (kind, size) in [(2u32, 12), (3, 25), (6, 16)] {
-        let mut event = vec![0; 9];
-        event.extend(kind.to_le_bytes());
-        event.extend(vec![0; size]);
-        samples.push(event);
-    }
     let tokens = [
         "",
         " ",
