@@ -165,3 +165,14 @@ rectangle cache size lazily. The text reader counts interior line feeds
 and runs one bounded iteration per line, so the former EOF non-progress
 loop no longer exists. Loading, saving and returning a borrowed engine map
 remain the unresolved part of lib.rs.
+
+## Picture selection
+
+The stock and adapter suites both reached 57/58 via the existing Chromium
+SwiftShader ICD, including every formerly blocked pixel test. The cached
+Mesa ICD lacked libxcb and Wayland dependencies. The initial rerun with
+that ICD gave the same 18 no-adapter failures. The new gt_sync controller
+selects cells, frames or pending resolution from the kept mode and
+completed work. It stops on a failed completion. A borrowed texture layer,
+the generic projection of L to TileLayer and the sprite calls are host
+operations. The private controller replay passed 21/21 checks.

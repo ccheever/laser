@@ -60,3 +60,4 @@ listed growth	return as_i32(used+11)	return as_i32(used+10)
 pose refusal	state[11]=2	state[11]=1
 detach	need+=GT_ROW	need+=1
 column charge	gt_chunk(state[6])-gt_chunk(state[0]))+1	gt_chunk(state[6])-gt_chunk(state[0]))+2
+picture order	if completed==2: return 3	if completed==2: return 0

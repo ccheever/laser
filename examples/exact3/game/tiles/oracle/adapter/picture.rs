@@ -123,7 +123,24 @@ impl Tiles {
         out: &mut Records<'_>,
         kept: [u64; 2],
     ) {
-        let picture = k::gt_picture(kept[1], self.flags).unwrap();
+        let mut completed = 0;
+        loop {
+            completed = k::gt_sync(kept[1], self.flags, completed, true).unwrap();
+            match completed {
+                0 => return,
+                1 => self.chunks::<L>(c, out, None),
+                2 => self.chunks::<L>(c, out, Some(kept[0])),
+                3 => self.sprites.sync_pictures(out),
+                _ => unreachable!(),
+            }
+        }
+    }
+    fn chunks<L: TileLook>(
+        &mut self,
+        c: &Changes<'_>,
+        out: &mut Records<'_>,
+        picture: Option<u64>,
+    ) {
         for (owner, look) in c.of::<L>() {
             let look = look.map(L::tiles);
             let scope = if k::gt_policy(self.flags).unwrap() & 1 == 0 {
@@ -170,8 +187,8 @@ impl Tiles {
                     let part = cmd[0] as u32;
                     let sprite = (cmd[1] >= 0).then(|| {
                         let size = Vec2::splat(1.);
-                        let s = if picture {
-                            Sprite::of(exact_game_asset::Picture(kept[0]))
+                        let s = if let Some(texture) = picture {
+                            Sprite::of(exact_game_asset::Picture(texture))
                                 .frame(cmd[1] as u32)
                                 .size(size)
                         } else {
@@ -211,9 +228,6 @@ impl Tiles {
             } else {
                 self.layers.remove(&key);
             }
-        }
-        if picture {
-            self.sprites.sync_pictures(out);
         }
     }
 }

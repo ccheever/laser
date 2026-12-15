@@ -344,3 +344,13 @@ pub fn test_detach() -> bool:
 	a[0]= -9
 	a[6]=0
 	return gt_band(a.as_slice())==3
+
+pub fn test_sync_order() -> bool:
+	if gt_sync(mode: 0,flags: 0,completed: 0,ok: true)!=1: return false
+	if gt_sync(mode: 2,flags: gt_unchecked(1),completed: 0,ok: true)!=1: return false
+	if gt_unchecked(3)!=67 or gt_unchecked(64)!=64: return false
+	if gt_sync(mode: 1,flags: 0,completed: 0,ok: true)!=2: return false
+	if gt_sync(mode: 2,flags: 1,completed: 0,ok: true)!=2: return false
+	if gt_sync(mode: 2,flags: 1,completed: 2,ok: true)!=3: return false
+	if gt_sync(mode: 2,flags: 1,completed: 2,ok: false)!=0: return false
+	return gt_sync(mode: 2,flags: 1,completed: 3,ok: true)==0 and gt_sync(mode: 0,flags: 0,completed: 1,ok: true)==0
