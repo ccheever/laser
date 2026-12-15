@@ -17,6 +17,12 @@ fn aw_capture_generated() {
         let mut dst = [0u8; 64];
         let n = aw_write(a,b,mark,seed,rank,&mut dst).unwrap();
         assert_eq!(&dst[..n as usize],encoded,"iteration {i}");
+        let mut meta=[0;30];
+        assert_eq!(aw_metadata(a.len() as u64,b.len() as u64,mark,seed,rank,&mut meta).unwrap(),30);
+        assert_eq!([&meta[..9],a,&meta[9..13],b,&meta[13..]].concat(),encoded,"split write {i}");
+        let original=aw_tail(encoded.len() as u64,a.len() as u32,&meta[9..13],&meta[13..]).unwrap();
+        assert_eq!((original.error,original.queue,original.mark,original.away,original.origin),
+                   (0,b.len() as u32,mark,seed,rank),"split fields {i} {encoded:?}");
         let pos = (seed as usize>>16)%encoded.len();
         match i%8 {
             0=>encoded.truncate(pos),
@@ -29,6 +35,14 @@ fn aw_capture_generated() {
             _=>(),
         }
         let wire=aw_read(&encoded).unwrap();
+        let total=encoded.len() as u64;
+        let mut split=aw_head(&encoded[..encoded.len().min(9)],total).unwrap();
+        if split.error==0 {
+            let q=9+split.sim as usize;
+            split=aw_tail(total,split.sim,&encoded[q..q+4],&encoded[encoded.len()-17..]).unwrap();
+        }
+        assert_eq!((split.error,split.sim,split.queue,split.mark,split.away,split.origin),
+                   (wire.error,wire.sim,wire.queue,wire.mark,wire.away,wire.origin),"split read {i} {encoded:?}");
         // A short random sim cannot be a complete save. The original read
         // must classify it only after both sections and the tail validate.
         let Err(why)=Envelope::read::<Tallies>(&encoded, ID, false) else {panic!("unexpected save {encoded:?}")};

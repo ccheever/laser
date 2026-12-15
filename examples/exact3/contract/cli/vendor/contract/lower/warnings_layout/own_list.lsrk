@@ -1,0 +1,162 @@
+// An expression path in preorder runs from the outer member down
+// to one identifier. Reverse it for the diagnostic.
+fn cl_wl_root(d: Slice[u8], i: u32) -> u32:
+  facets no_gc, fuel
+  var j=i
+  while cl_wl_kind(d:, i: j)==37:
+    j=cl_wl_val(d:, i: j)
+  if cl_wl_kind(d:, i: j)!=32: return 0
+  return j
+
+fn cl_wl_path_eq(d: Slice[u8], a,b: u32) -> bool:
+  facets no_gc, fuel
+  var i=a
+  var j=b
+  while i!=0 and j!=0:
+    if cl_wl_kind(d:, i: i)!=cl_wl_kind(d:, i: j) or not cl_wl_same(d:, i:, j:): return false
+    if cl_wl_kind(d:, i: i)==32: return true
+    if cl_wl_kind(d:, i: i)!=37: return false
+    i=cl_wl_val(d:, i: i)
+    j=cl_wl_val(d:, i: j)
+  return false
+
+fn cl_wl_path(d: Slice[u8], i: u32, edit o: Slice[u8], start: u32) -> u32:
+  facets no_gc, fuel
+  var j=cl_wl_root(d:, i: i)
+  var p=start
+  while j!=0:
+    p=cl_wl_name(d:, i: j, edit o:, p:)
+    if i==j: break
+    p=cl_wl_put(edit o:, p:, s: b".")
+    j=cl_wl_up(d:, i: j)
+  return p
+
+fn cl_wl_walk(d: Slice[u8], i: u32) -> bool:
+  facets no_gc, fuel
+  return cl_wl_in(d:, i: i, s: b"filter|map|includes|indexOf|join|concat|slice|sortBy")
+
+fn cl_wl_how(d: Slice[u8], i: u32, edit o: Slice[u8], start: u32) -> u32:
+  facets no_gc, fuel
+  var p=start
+  if cl_wl_kind(d:, i: i)==4:
+    p=cl_wl_put(edit o:, p:, s: b"a nested `for`")
+  else if cl_wl_walk(d:, i: i) and not cl_wl_is(d:, i: i, s: b"sortBy"):
+    p=cl_wl_put(edit o:, p:, s: b"`.")
+    p=cl_wl_name(d:, i: i, edit o:, p:)
+    p=cl_wl_put(edit o:, p:, s: b"`")
+  else:
+    p=cl_wl_put(edit o:, p:, s: b"`")
+    p=cl_wl_name(d:, i: i, edit o:, p:)
+    p=cl_wl_put(edit o:, p:, s: b"(\xe2\x80\xa6)`")
+  return p
+
+fn cl_wl_declared(d: Slice[u8], i: u32) -> bool:
+  facets no_gc, fuel
+  let reply=cl_wl_sub(d:, i:, kind: 58)
+  if reply==0 or cl_wl_y(d:, i: reply)==0: return false
+  var j: u32=1
+  while j<cl_wl_end(d:, i: 0):
+    if cl_wl_kind(d:, i: j)==61 and cl_wl_same(d:, i: reply, j:): return true
+    j=cl_wl_end(d:, i: j)
+  return false
+
+fn cl_wl_shadow(d: Slice[u8], i, stop, name: u32) -> bool:
+  facets no_gc, fuel
+  var node=i
+  while node!=stop and node!=0:
+    let kind=cl_wl_kind(d:, i: node)
+    if kind==14 or (kind>=30 and kind<=46):
+      var j=node+1
+      while j<cl_wl_end(d:, i: node):
+        if (cl_wl_kind(d:, i: j)==15 or cl_wl_kind(d:, i: j)==59) and cl_wl_same(d:, i: name, j:):
+          let owner=cl_wl_up(d:, i: node)
+          if cl_wl_kind(d:, i: owner)!=6 or not cl_wl_is(d:, i: j, s: b"_"): return true
+        j=cl_wl_end(d:, i: j)
+    node=cl_wl_up(d:, i: node)
+  return false
+
+fn cl_wl_receiver(d: Slice[u8], i, arg, depth: u32, memo: Arena[u32]) -> bool:
+  facets no_gc, fuel
+  if cl_wl_walk(d:, i: i): return arg==0
+  if depth==0: return false
+  var j: u32=1
+  while j<cl_wl_end(d:, i: 0):
+    if cl_wl_kind(d:, i: j)==27 and cl_wl_same(d:, i:, j:):
+      let param=cl_wl_child(d:, i: j, k: arg)
+      return cl_wl_kind(d:, i: param)==28 and (memo.at(param)&(1<<depth))!=0
+    j=cl_wl_end(d:, i: j)
+  return false
+
+fn cl_wl_walks(d: Slice[u8], param, depth: u32, memo: Arena[u32]) -> bool:
+  facets no_gc, fuel
+  let f=cl_wl_up(d:, i: param)
+  let end=cl_wl_end(d:, i: f)
+  for i in param+1..<end:
+    if cl_wl_kind(d:, i: i)!=36 or cl_wl_shadow(d:, i:, stop: f, name: param): continue
+    var arg: u32=0
+    var j=i+1
+    while j<cl_wl_end(d:, i: i):
+      if cl_wl_kind(d:, i: j)==32 and cl_wl_same(d:, i: j, j: param) and cl_wl_receiver(d:, i:, arg:, depth:, memo:): return true
+      arg+=1
+      j=cl_wl_end(d:, i: j)
+  return false
+
+fn cl_wl_in_rows(d: Slice[u8], i, path: u32) -> bool:
+  facets no_gc, fuel
+  let name=cl_wl_root(d:, i: path)
+  if name==0: return false
+  var j=cl_wl_up(d:, i: i)
+  while j!=0:
+    if cl_wl_kind(d:, i: j)==14:
+      let node=cl_wl_up(d:, i: j)
+      if cl_wl_kind(d:, i: node)==4:
+        let list=cl_wl_val(d:, i: node)
+        if cl_wl_path_eq(d:, a: list, b: path) and cl_wl_declared(d:, i: list) and not cl_wl_shadow(d:, i:, stop: node, name:): return true
+    j=cl_wl_up(d:, i: j)
+  return false
+
+fn cl_wl_site(d: Slice[u8], i: u32, own: bool) -> bool:
+  facets no_gc, fuel
+  var j=i
+  while j!=0:
+    let parent=cl_wl_up(d:, i: j)
+    if cl_wl_kind(d:, i: parent)==4: return own and j==cl_wl_val(d:, i: parent)
+    if cl_wl_kind(d:, i: parent)==20: return j==cl_wl_val(d:, i: parent)
+    if cl_wl_kind(d:, i: parent)>=1 and cl_wl_kind(d:, i: parent)<=9: return true
+    if cl_wl_kind(d:, i: parent)<30 or cl_wl_kind(d:, i: parent)>46: return false
+    j=parent
+  return false
+
+fn cl_warnings_own_list(d: Slice[u8], edit o: Slice[u8], start: u32) -> u32:
+  facets no_gc, fuel
+  var p=start
+  var memo: Arena[u32]=arena_new(0)
+  let n=cl_wl_end(d:, i: 0)
+  for i in 0..<n:
+    if not memo.push(0): return CL_NONE
+  for depth in 1..<5:
+    for j in 1..<n:
+      if cl_wl_kind(d:, i: j)==28 and cl_wl_walks(d:, param: j, depth: depth-1, memo:):
+        memo[j]=memo.at(j)|(1<<depth)
+  for i in 1..<n:
+    if cl_wl_kind(d:, i: i)!=36 or not cl_wl_site(d:, i:, own: true): continue
+    var arg: u32=0
+    var j=i+1
+    while j<cl_wl_end(d:, i: i):
+      if cl_wl_receiver(d:, i:, arg:, depth: 4, memo:) and cl_wl_in_rows(d:, i:, path: j):
+        if cl_wl_seen(d:, i:, code: 9, o:, p:): break
+        let at=p
+        p=cl_wl_begin(d:, i:, code: 9, edit o:, p:)
+        p=cl_wl_put(edit o:, p:, s: b"each row of `")
+        p=cl_wl_path(d:, i: j, edit o:, start: p)
+        p=cl_wl_put(edit o:, p:, s: b"` walks `")
+        p=cl_wl_path(d:, i: j, edit o:, start: p)
+        p=cl_wl_put(edit o:, p:, s: b"` (")
+        p=cl_wl_how(d:, i:, edit o:, start: p)
+        p=cl_wl_put(edit o:, p:, s: b"), so a row's work grows with the list: an update walks every row times every item, and past 65,536 list steps the row's binding is unset; count what a row needs once, in the data module, giving each row the field it reads (an offset, a position)")
+        p=cl_wl_finish(edit o:, at:, p:)
+        if p==CL_NONE: return p
+        break
+      arg+=1
+      j=cl_wl_end(d:, i: j)
+  return p

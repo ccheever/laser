@@ -1,2 +1,3 @@
 file	line	was	became	reason
 schema.lsrk	72	true	true	The replacement is the identical true token.
+codec.lsrk	22	v>4095	v>4096	The leading digit is forced to zero. Three hex digits yield at most 4095 and the invalid sentinel is 65536.

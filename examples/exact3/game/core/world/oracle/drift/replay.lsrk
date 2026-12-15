@@ -1,6 +1,6 @@
 // All twelve snapshots are expectations, including the first.
 // Return the first mismatched byte offset plus one.
-fn gc_drift_compare(roots, data, phases: Slice[u32], input: Slice[u8], root, tag, tick: u32) -> u32:
+fn gc_drift_compare(roots, data, phases, reach: Slice[u32], input: Slice[u8], root, tag, tick: u32) -> u32:
 	facets no_gc, fuel
 	let offset=GC_DRIFT_FRAME*tag
 	if input.read_u32_le(offset)!=tag: return offset+1
@@ -10,6 +10,8 @@ fn gc_drift_compare(roots, data, phases: Slice[u32], input: Slice[u8], root, tag
 	for i in 0..<150:
 		let at=gc_body_at(roots:, root:, row: i)
 		let src=offset+16+32*i
+		let where_at=GC_DRIFT_FRAME*12+192+(tag*150+i)*4
+		if input.read_u32_le(where_at)!=reach[150*root+i]: return where_at+1
 		if input.read_u32_le(src)!=i: return src+1
 		if input.read_u32_le(src+4)!=0: return src+5
 		var drifts: u32=0
@@ -31,52 +33,60 @@ fn gc_drift_schedule(edit roots, edit data: Slice[u32], input: Slice[u8]) -> u32
 	var phase_words: FixedArray[u32, 150]=fixed_new()
 	let phases=phase_words.as_mut_slice()
 	if not gc_drift_setup(edit data:, edit phases:): return 60019
-	var err=gc_drift_compare(roots:, data:, phases:, input:, root: 0, tag: 0, tick: 0)
+	var cache: FixedArray[u32, 750]=fixed_new()
+	let reach=cache.as_mut_slice()
+	if not gc_reach_update(roots:, data:, root: 0, all_rows: true, edit reach:): return 60020
+	var err=gc_drift_compare(roots:, data:, phases:, reach:, input:, root: 0, tag: 0, tick: 0)
 	if err!=0: return err
 	for i in 0..<2:
-		if not gc_drift_step(edit roots:, edit data:, phases:, root: 0, tick: i): return 60001
+		if not gc_reach_step(edit roots:, edit data:, phases:, edit reach:, root: 0, tick: i): return 60001
 	if not gc_body_share(edit roots:, src: 0, dst: 1): return 60002
-	err=gc_drift_compare(roots:, data:, phases:, input:, root: 1, tag: 1, tick: 2)
+	if not gc_reach_copy(edit reach:, origin: 0, target: 1): return 60002
+	err=gc_drift_compare(roots:, data:, phases:, reach:, input:, root: 1, tag: 1, tick: 2)
 	if err!=0: return err
 	if not gc_drift_edit(edit roots:, edit data:): return 60003
-	err=gc_drift_compare(roots:, data:, phases:, input:, root: 0, tag: 2, tick: 2)
+	err=gc_drift_compare(roots:, data:, phases:, reach:, input:, root: 0, tag: 2, tick: 2)
 	if err!=0: return err
-	if not gc_drift_step(edit roots:, edit data:, phases:, root: 0, tick: 2): return 60004
-	err=gc_drift_compare(roots:, data:, phases:, input:, root: 0, tag: 3, tick: 3)
+	if not gc_reach_step(edit roots:, edit data:, phases:, edit reach:, root: 0, tick: 2): return 60004
+	err=gc_drift_compare(roots:, data:, phases:, reach:, input:, root: 0, tag: 3, tick: 3)
 	if err!=0: return err
 	if not gc_body_share(edit roots:, src: 0, dst: 2): return 60005
+	if not gc_reach_copy(edit reach:, origin: 0, target: 2): return 60005
 	if not gc_body_share(edit roots:, src: 0, dst: 3): return 60006
+	if not gc_reach_copy(edit reach:, origin: 0, target: 3): return 60006
 	for i in 3..<5:
-		if not gc_drift_step(edit roots:, edit data:, phases:, root: 2, tick: i): return 60007
-	err=gc_drift_compare(roots:, data:, phases:, input:, root: 2, tag: 4, tick: 5)
+		if not gc_reach_step(edit roots:, edit data:, phases:, edit reach:, root: 2, tick: i): return 60007
+	err=gc_drift_compare(roots:, data:, phases:, reach:, input:, root: 2, tag: 4, tick: 5)
 	if err!=0: return err
-	if not gc_drift_step(edit roots:, edit data:, phases:, root: 3, tick: 3): return 60008
-	err=gc_drift_compare(roots:, data:, phases:, input:, root: 3, tag: 5, tick: 4)
+	if not gc_reach_step(edit roots:, edit data:, phases:, edit reach:, root: 3, tick: 3): return 60008
+	err=gc_drift_compare(roots:, data:, phases:, reach:, input:, root: 3, tag: 5, tick: 4)
 	if err!=0: return err
 	if not gc_body_drop(edit roots:, root: 2): return 60009
-	if not gc_drift_step(edit roots:, edit data:, phases:, root: 0, tick: 3): return 60010
-	err=gc_drift_compare(roots:, data:, phases:, input:, root: 0, tag: 6, tick: 4)
+	if not gc_reach_step(edit roots:, edit data:, phases:, edit reach:, root: 0, tick: 3): return 60010
+	err=gc_drift_compare(roots:, data:, phases:, reach:, input:, root: 0, tag: 6, tick: 4)
 	if err!=0: return err
 	if not gc_body_share(edit roots:, src: 1, dst: 0): return 60011
-	err=gc_drift_compare(roots:, data:, phases:, input:, root: 0, tag: 7, tick: 2)
+	if not gc_reach_copy(edit reach:, origin: 1, target: 0): return 60011
+	err=gc_drift_compare(roots:, data:, phases:, reach:, input:, root: 0, tag: 7, tick: 2)
 	if err!=0: return err
 	for i in 0..<150:
 		let src=gc_body_at(roots:, root: 0, row: i)
 		let dst=gc_body_at(roots:, root: 4, row: i)
 		for j in 0..<4:
 			data[dst+j]=data[src+j]
-	err=gc_drift_compare(roots:, data:, phases:, input:, root: 4, tag: 8, tick: 2)
+	if not gc_reach_update(roots:, data:, root: 4, all_rows: true, edit reach:): return 60021
+	err=gc_drift_compare(roots:, data:, phases:, reach:, input:, root: 4, tag: 8, tick: 2)
 	if err!=0: return err
-	if not gc_drift_step(edit roots:, edit data:, phases:, root: 4, tick: 2): return 60012
-	err=gc_drift_compare(roots:, data:, phases:, input:, root: 4, tag: 9, tick: 3)
+	if not gc_reach_step(edit roots:, edit data:, phases:, edit reach:, root: 4, tick: 2): return 60012
+	err=gc_drift_compare(roots:, data:, phases:, reach:, input:, root: 4, tag: 9, tick: 3)
 	if err!=0: return err
-	if not gc_drift_step(edit roots:, edit data:, phases:, root: 0, tick: 2): return 60013
-	err=gc_drift_compare(roots:, data:, phases:, input:, root: 0, tag: 10, tick: 3)
+	if not gc_reach_step(edit roots:, edit data:, phases:, edit reach:, root: 0, tick: 2): return 60013
+	err=gc_drift_compare(roots:, data:, phases:, reach:, input:, root: 0, tag: 10, tick: 3)
 	if err!=0: return err
 	if not gc_body_drop(edit roots:, root: 0): return 60014
 	if not gc_body_drop(edit roots:, root: 1): return 60015
-	if not gc_drift_step(edit roots:, edit data:, phases:, root: 3, tick: 4): return 60016
-	err=gc_drift_compare(roots:, data:, phases:, input:, root: 3, tag: 11, tick: 5)
+	if not gc_reach_step(edit roots:, edit data:, phases:, edit reach:, root: 3, tick: 4): return 60016
+	err=gc_drift_compare(roots:, data:, phases:, reach:, input:, root: 3, tag: 11, tick: 5)
 	if err!=0: return err
 	if not gc_body_drop(edit roots:, root: 3): return 60017
 	for i in 0..<12:
@@ -86,7 +96,7 @@ fn gc_drift_schedule(edit roots, edit data: Slice[u32], input: Slice[u8]) -> u32
 @export_abi
 pub fn gc_drift_replay(input: Slice[u8]) -> u32:
 	facets no_gc, fuel
-	if input.len!=GC_DRIFT_FRAME*12+192: return 60000
+	if input.len!=GC_DRIFT_FRAME*12+192+7200: return 60000
 	var roots: FixedArray[u32, 12]=fixed_new()
 	var data: FixedArray[u32, 3672]=fixed_new()
 	return gc_drift_schedule(edit roots: roots.as_mut_slice(), edit data: data.as_mut_slice(), input:)

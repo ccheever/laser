@@ -250,3 +250,56 @@ dispatch, rendering, process startup and teardown are charged. Use
 and the original paired interval rule. This is a whole-program cost
 comparison for the two sections. Other operations still require
 separate coverage and measurement.
+
+## Manual and parser in the shipping process
+
+[observed] The [raw release comparison](oracle/process-baseline.json)
+was built from the manual and parser at b4d2fe947. It predates the
+later support for editing public command-line fields. No catalog
+handlers were redirected in this pair. Each call ran the complete
+binary. All 188 outcomes including the two preflight calls per workload
+agreed after normalizing elapsed_ms. The misspelling exited 2 and
+the other requests exited 0. The binaries used 58,092,624 bytes
+for stock and 58,323,456 bytes with K linked.
+
+| Arguments before --json | Rust / adapter median ms | Rust / adapter peak RSS in bytes | Paired time change with 95% interval | Repeated Rust control |
+|---|---:|---:|---:|---:|
+| help | 43.97 / 27.25 | 8,880,128 / 8,978,432 | −17.11% [−46.71, +1.90] | −39.68% [−45.86, +21.79] |
+| help build | 30.03 / 25.52 | 8,781,824 / 8,863,744 | −16.63% [−27.32, +89.13] | −5.04% [−33.53, +28.02] |
+| --version | 31.11 / 30.39 | 8,634,368 / 8,978,432 | −14.17% [−48.02, +10.59] | −17.26% [−52.75, +2.26] |
+| hepl | 20.81 / 18.60 | 8,732,672 / 8,945,664 | +4.03% [−46.11, +63.28] | +12.53% [−39.27, +74.65] |
+
+[inferred] Every interval includes slowdowns. The second Rust control
+often varies as much as the adapter. Startup and host scheduling can
+obscure a change to a short handler. These 15 pairs do not establish
+parity or a speedup. Keep shipping Rust. Additional handlers and
+the revised parser require a new pair of release builds.
+
+## Release comparison through the catalog
+
+[observed] The [second ThinLTO run](oracle/process-catalog.json)
+includes the revised parser, manual, catalog and build driver. It
+predates the fix adapter and the precomputed diagnostic frames. The
+shipping binary was 58,092,624 bytes and the linked binary was
+58,455,552 bytes. All 376 invocations matched after replacing only
+the receipt clock. Each request below ends in --json. Each row has
+15 alternating triples. The times are process medians. The intervals
+use 10,000 bootstrap resamples of paired percentage changes. The
+control is a second invocation of the same shipping binary.
+
+| Request | Rust ms | K ms | Paired change, % [95% interval] | Control, % [95% interval] | Peak bytes, Rust / K / control |
+|---|---:|---:|---:|---:|---:|
+| help | 9.50 | 9.75 | +0.5 [-19.8, +30.1] | -3.9 [-10.3, +7.9] | 8,880,128 / 9,207,808 / 8,880,128 |
+| help build | 9.30 | 9.59 | +2.7 [-14.4, +17.2] | +1.9 [-16.5, +15.3] | 8,732,672 / 9,207,808 / 8,732,672 |
+| --version | 11.45 | 13.69 | +28.8 [-28.2, +45.5] | +5.1 [-10.1, +27.7] | 8,667,136 / 9,011,200 / 8,667,136 |
+| hepl | 10.62 | 10.51 | +8.3 [-5.9, +20.3] | +10.6 [-5.1, +21.7] | 8,716,288 / 8,994,816 / 8,699,904 |
+| ops help | 9.88 | 10.37 | -0.8 [-11.2, +31.6] | +7.0 [-5.3, +22.6] | 9,240,576 / 9,437,184 / 9,240,576 |
+| ops | 25.59 | 26.72 | +5.0 [-25.9, +47.1] | -7.4 [-21.0, +45.9] | 22,216,704 / 17,088,512 / 22,134,784 |
+| explain | 13.14 | 13.11 | -5.3 [-19.0, +19.6] | -16.5 [-19.4, +18.4] | 9,109,504 / 9,453,568 / 9,142,272 |
+| explain cli.unknown-verb | 14.70 | 13.63 | -3.2 [-20.3, +28.3] | -4.6 [-47.4, +27.6] | 8,962,048 / 9,437,184 / 8,962,048 |
+
+[inferred] All eight intervals include a slowdown. Listing all
+operations reduced measured peak RSS by 5,128,192 bytes but took
+5.0% longer on the paired median. The reference control also moved
+substantially. Retain shipping Rust. Isolate the work within each
+handler and repeat the process comparison after the integration changes.

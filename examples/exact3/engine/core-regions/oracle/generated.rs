@@ -93,13 +93,14 @@ fn compare_repeat(name: &str, key: &str) {
     let mut dst = [0; 128];
     let pool = format!("{name}{key}");
     assert_eq!(
-        ffi::cr_numbered(name.as_bytes(), 0, true, &mut table, &mut dst).unwrap(),
+        ffi::cr_numbered(name.as_bytes(), 0, true, false, &mut table, &mut dst).unwrap(),
         0,
         "kept {name:?}"
     );
     let n = ffi::cr_numbered(
         pool.as_bytes(),
         u32::try_from(name.len()).unwrap(),
+        false,
         false,
         &mut table,
         &mut dst,
@@ -243,7 +244,10 @@ fn compare_event(raw: &[u8]) {
     }
 }
 
+mod scaling { include!("harvest/scaling.rs"); }
 fn main() {
+    println!("chains={}",scaling::run(false));
+    println!("release_counts={}",release_counts::check());
     let shapes = [
         Shape::Number,
         Shape::Bool,
@@ -383,4 +387,33 @@ fn main() {
         total += 1;
     }
     println!("seed={SEED} cases={total} arguments={args}");
+}
+
+// Exercise the actual release adapter, including its profile switch.
+mod release_counts {
+    use super::{counted, numbered as reference};
+    use crate as regions_k;
+    use exact_core_eval::Trap;
+    include!("harvest/adapter_counts.rs");
+
+    pub fn check() -> usize {
+        let cases: &[(&[&str], &[&str])] = &[
+            (&["d99999999999999999999999:", "d1 s:a", "d0", "d18446744073709551616x",
+               "d18446744073709551615:"], &["d","x"]),
+            (&["d18446744073709551615:x"], &["x","x"]),
+            (&["d2:x","d18446744073709551615:x"], &["x","x"]),
+            (&["d18446744073709551614:x"], &["x","x","x"]),
+            (&["d18446744073709551614:"], &["","",""]),
+        ];
+        for &(kept, fresh) in cases {
+            let mut map=counted(kept.iter().copied());
+            let mut k=Counts::new(kept.len()+fresh.len());
+            for name in kept {k.add(name,true,&mut []);}
+            for key in fresh {
+                assert_eq!(numbered(key.to_string(),&mut k),reference(key.to_string(),&mut map),
+                    "release {kept:?} {fresh:?}");
+            }
+        }
+        cases.len()
+    }
 }

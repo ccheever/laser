@@ -489,3 +489,80 @@ for(const f of [e.laser_test_stop,e.laser_test_nested]){
     t.write("integer.lsr", beam);
     t.run(LASER, &["test", "integer.lsr"], true);
 }
+
+// @ref LLP 0043.002#store-priority — the index must be evaluated before
+// the RHS load, even when all the earlier arithmetic results fill the pack.
+#[test]
+fn saved_store_indices_compete_only_with_spare_bindings() {
+    let t = Trial::new("saved-store");
+    let src = r#"pub fn write(edit rows:Slice[u64],start,prefix,k:u32,src:Slice[u64]) -> u32:
+  facets no_gc
+  certify no_trap, bounds_eliminated
+  if start>=100: return 0
+  if prefix>=100: return 0
+  if k>=100: return 0
+  let dest=start+prefix+k
+  if dest>=rows.len or rows.len-dest<3: return 0
+  if src.len<3: return 0
+CHECKS  rows[dest]=src[0]
+  rows[dest+1]=src[1]
+  rows[dest+2]=src[2]
+  return rows.tail_mut(dest+3).len
+"#;
+    let verify = |text: &str, ok| {
+        t.write("saved.lsrk", text);
+        t.run(LASER, &["verify", "saved.lsrk", "--lean", "--json"], ok)
+    };
+    let mut checks = String::new();
+    for i in 1..=26 {
+        checks.push_str(&format!("  if start+{i}==as_u32(src[0]): return 0\n"));
+        if i >= 23 {
+            let log = verify(&src.replace("CHECKS", &checks), true);
+            let n = 13 + i * 2;
+            assert!(log.contains(&format!("\"lean_approved_sites\":{n}")), "{log}");
+        }
+    }
+    let good = src.replace("CHECKS", &checks);
+    for (from, to) in [
+        ("dest<3", "dest<2"),
+        ("src.len<3", "src.len<2"),
+        ("if start>=100: return 0", ""),
+        ("dest+2]", "dest+3]"),
+    ] {
+        let log = verify(&good.replace(from, to), false);
+        assert!(log.contains("failed certify"), "{log}");
+    }
+    let beam = laser_syntax::compact::lower(&good).unwrap();
+    let m = laser_ir::elaborate_k("saved", &beam, &[], None).0;
+    assert!(!m.has_errors(), "{:?}", m.diagnostics);
+    let f = &m.functions[0];
+    let schedule = laser_verify::build_module_trace_schedules(&m);
+    let tracked = &schedule[&f.id].tracked_locals;
+    let mut saved = 0;
+    for stmt in &f.body {
+        if let laser_ir::IrStmt::SliceStore {
+            index: laser_ir::PureExpr::Local(id, ..),
+            ..
+        } = stmt
+        {
+            assert!(tracked.contains(id));
+            saved += usize::from(f.locals[id.0 as usize].is_temp);
+        }
+    }
+    assert_eq!(saved, 2);
+    let witness = || laser_verify::build_module_lsrw(&m, "", "").0;
+    assert_eq!(witness(), witness());
+
+    // A competing saved arithmetic value still needs its own proof.
+    let competing = good
+        .replace("Slice[u64]", "Slice[u8]")
+        .replace("start+25==as_u32(src[0])", "start+25+as_u32(src[0])==0");
+    let log = verify(&competing, false);
+    assert!(log.contains("arith_overflow"), "{log}");
+    assert!(log.contains("\"lean_approved_sites\":65"), "{log}");
+    let params = (0..25).map(|i| format!(",a{i}")).collect::<String>();
+    let full = src.replace("CHECKS", "").replace("k:u32", &format!("k{params}:u32"));
+    let log = verify(&full, false);
+    assert!(log.contains("saved store index at the 32-variable limit"), "{log}");
+    assert!(log.contains("\"lean_approved_sites\":11"), "{log}");
+}

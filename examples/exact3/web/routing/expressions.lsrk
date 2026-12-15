@@ -75,7 +75,7 @@ pub fn web_routing_js(words: Slice[u32], text: Slice[u8], kind: u32, edit dst: S
 			p=web_routing_put(edit dst:, p:, s: b"false")
 		else if t==2:
 			p=web_routing_put(edit dst:, p:, s: b"true")
-		else if t==3 or t==14:
+		else if t==3 or t>=14:
 			if t==3:
 				p=web_routing_quote(s: text.tail(row.a).take(row.b), start: p, edit dst:)
 			else:

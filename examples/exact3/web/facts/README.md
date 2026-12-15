@@ -97,3 +97,16 @@ needs any check, including checks inside nested fields or elements.
 Run `./check.sh bench` to time mixed public-guard and ordinary derive
 reads on the same deterministic plan. The checked-in harness supplies
 the same input table to each implementation before timing starts.
+
+## Long-list hints
+
+web_list_hints takes the plan tables documented at the top of
+list_hint.lsrk, one route entry per published document (file span,
+pair count, then region and arm pairs in ascending region order) and
+writes the `long_list_hints` object as the release build prints it, or
+nothing when no row is hinted. A route whose selection equals an
+earlier route's reuses its regions, as list_hint::Cache does. The
+expression owner supplies the constant of each region subject, the
+styles owner the printed pixel length of each written Height and
+MinHeight binding, and the contract owner the source locations. The
+regions owner supplies whether a region is an indexed route-name guard.

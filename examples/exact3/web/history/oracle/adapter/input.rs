@@ -84,13 +84,11 @@ impl Input {
     }
 }
 impl Input {
-    pub fn split(plan:&crate::plan::Plan,development:bool,controls:bool,embed:bool,app:Option<&str>)->Self {
+    pub fn split(plan:&crate::plan::Plan,development:bool,controls:bool,embed:bool,app:Option<&str>,policy:&[u8])->Self {
         use crate::routes::split;
         let mut a=Self::routes(plan,app);
-        let modal=(0..plan.nodes.len()).any(|i|split::modal(plan,i)) || plan.routes.iter().any(|r|r.presentation!=exact_plan::RoutePresentation::Push);
-        let inert=plan.bindings.iter().any(|b|b.kind==exact_plan::BindingKind::Prop && b.id==exact_kernel_style::PropId::Inert as u16);
-        a.m.extend([split::selected(plan) as u32,development as u32,controls as u32,embed as u32,modal as u32,
-                    crate::bindings::scoped(plan) as u32,inert as u32,(!crate::route_scroll::scroll_kinds(plan).is_empty()) as u32]);
+        a.m.extend([policy[2] as u32,development as u32,controls as u32,embed as u32,policy[5] as u32,
+                    crate::bindings::scoped(plan) as u32,policy[6] as u32,(!crate::route_scroll::scroll_kinds(plan).is_empty()) as u32]);
         for row in &plan.route_splits {a.m.extend([row.route.0,row.width,row.min_width,row.min_pane,row.max_pane]);}
         a
     }
@@ -152,11 +150,16 @@ impl Input {
         let derives=4+plan.slots.len()*2;
         let actions=derives+plan.derives.len();
         input.m.resize(actions+plan.actions.len(),0);
+        input.m.extend([plan.router.map_or(u32::MAX,|id|id.0),plan.mutations.len() as u32]);
+        input.m.extend(plan.mutations.iter().map(|r|r.slot.0));
+        for action in &plan.actions {
+            let ids=crate::active::access(plan,action.body,exact_plan::Opcode::StoreSlot);
+            input.m.push(ids.len() as u32);
+            input.m.extend(ids);
+        }
         input.body(plan,code,0);
         for (i,slot) in plan.slots.iter().enumerate(){
-            let id=exact_plan::SlotsId(i as u32);
-            input.m[5+i*2]=(plan.router==Some(id)) as u32 | ((slot.persist as u32)<<1)
-                | ((plan.mutations.iter().any(|m|m.slot==id) as u32)<<2);
+            input.m[5+i*2]=slot.persist as u32;
             input.body(plan,slot.init,4+i*2);
         }
         for (i,row) in plan.derives.iter().enumerate(){input.body(plan,row.body,derives+i);}
@@ -167,41 +170,43 @@ impl Input {
 // Borrow finite role values and admitted DOM events from projection.
 // The parent graph preserves arm hops when the node has no direct parent.
 impl Input {
-    pub fn tab(plan:&crate::plan::Plan)->Self {
-        use crate::{expr,plan::Plan,projection::props};
-        use exact_kernel_style::PropId;
-        use exact_plan::{RegionKind,Value};
-        let mut guarded=Plan::new(plan);
-        let mut arms=plan.facts.route_arms.clone().unwrap_or_default();
-        for (id,region) in plan.regions.iter().enumerate() {
-            if region.kind==RegionKind::When && !arms.contains_key(&(id as u32)) {
-                let scope=props::site_scope(&guarded,region.parent,region.arm);
-                if let Some(Value::Bool(yes))=expr::constant(&guarded,region.subject,&scope) {
-                    arms.insert(id as u32,usize::from(!yes));
-                }
-            }
+    pub fn guards(plan:&crate::plan::Plan)->Self {
+        let mut a=Self::new(&[exact_kernel_style::PropId::AccessibilityRole as u32,plan.bindings.len() as u32]);
+        for b in plan.bindings.iter() {
+            a.m.extend([(b.kind==exact_plan::BindingKind::Prop) as u32,b.id as u32]);
         }
-        guarded.facts.route_arms=(!arms.is_empty()).then_some(arms);
+        for (id,r) in plan.regions.iter().enumerate() {
+            a.m.extend([(r.kind==exact_plan::RegionKind::When) as u32,
+                plan.facts.route_arms.as_ref().is_some_and(|arms|arms.contains_key(&(id as u32))) as u32,0]);
+        }
+        a
+    }
+    pub fn tab(plan:&crate::plan::Plan,guarded:&crate::plan::Plan)->Self {
+        use crate::{expr,projection::props};
+        use exact_kernel_style::PropId;
         let parent=|n:Option<exact_plan::NodesId>,a:Option<exact_plan::ArmsId>| {
             n.map(|n|n.0+1).or_else(||a.map(|a|plan.nodes.len() as u32+a.0+1)).unwrap_or(0)
         };
         let mut input=Self::default();
         for (id,node) in plan.nodes.iter().enumerate() {
-            let mut mask=0;
-            let mut keys=false;
+            let at=input.m.len();
+            input.m.extend([parent(node.parent,node.arm),0,0]);
             if let Some(binding)=props::binding(plan,id,PropId::AccessibilityRole) {
                 if crate::regions::included(&guarded,node.parent,node.arm) {
                     let mut scope=props::site_scope(&guarded,node.parent,node.arm);
                     scope.finite_items=true;
                     let _=expr::finite(&guarded,binding.expr,&scope,&mut |v|{
-                        mask|=match v.as_str(){Some("tablist")=>1,Some("tab")=>2,Some(_)=>4,None=>0};
+                        if let Some(label)=v.as_str(){input.m[at+1]+=1; input.text(label);}
                         Ok(String::new())
                     });
-                    keys=node.handlers.iter().any(|h|crate::active::events::admit(plan.handler(h).event)
-                         .is_ok_and(|r|matches!(r.dom,"keydown"|"keyup"|"keypress")));
+                    for h in node.handlers.iter(){
+                        if let Ok(row)=crate::active::events::admit(plan.handler(h).event) {
+                            input.m[at+2]+=1;
+                            input.text(row.dom);
+                        }
+                    }
                 }
             }
-            input.m.extend([parent(node.parent,node.arm),mask,keys as u32]);
         }
         for arm in &plan.arms {
             let r=plan.region(arm.region);

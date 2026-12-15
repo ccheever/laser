@@ -1,34 +1,31 @@
 ## For the lead
 
-No shared declaration changes requested. The range descriptor stays private.
+The lead's current assembler takes the original Contract lexer files
+and normalizes indentation in the joined unit. The order file names
+the originals. No shared type or join changes are requested for edits.
+The older mixed indentation diagnostic and the obsolete duplicate
+declaration failure are in oracle/failures/intermediate.txt.
 
-The Contract syntax port uses two spaces and the base modules use tabs.
-All vendored files are byte-identical. In web/oracle/join.py assemble,
-replace the line appending to body with this indentation normalization
-for the scratch source, matching contract/syntax/oracle/join.py.
+With all 40 landed directories, the lead assembler reports duplicate
+dg_boundary in records/linked/private.lsrk and records/vendor/diag/record.lsrk.
+Both definitions are outside edits. Import landed from oracle/combined.py
+and pass it to assemble in the lead's oracle/join.py to reproduce.
 
-    body.append(re.sub(r'^\t+', lambda m: '  '*len(m.group()), line))
+Design pins the accepted publication. K indexes its one-based handles,
+writes the retained CSS and binding ranges and chooses the update tag.
+The host lends immutable input tables, output buffers and the backing
+allocation for each handle. No borrowed addresses persist.
 
-Without this, joining embed and edits stops with “K line 1751: mixed
-indentation. Use one tab or two spaces per level throughout the file”
-at CsRange in vendor/syntax/shared.lsrk. The edits group has an order
-file. No shared web record needs to change.
-
-Consumer follow-up for the partial rows
-
-* The candidate proof currently receives a Plan projection, including
-  mode::read token names and kernel theme admission. It returns changed
-  binding and theme bitmaps. A future Plan owner must provide structure
-  and encoded views after applying the theme and binding masks.
-* web_edits_render needs mode::leaf output for each changed binding
-  under the old and new plan. The adapter passes text spans and the
-  presence, themed, root-height and paired bits. web_surface_paint needs
-  the same callback at the control tuples.
-* The design owner supplies immutable site handles and commits the
-  selected generation. K uses a private ordered index over those handles.
-  No layout change to WebPaintPublication is needed for these steps.
-
-The final embed plus edits check reproduced the indentation error at
-line 1751. Normalizing leading tabs only in scratch made the two-module
-check pass. Lean then approved 2,038 of 3,354 sites in that combined
-module. Group-only verification counts are in evidence.json.
+* The plan owner applies the operations returned by web_edits_normalize
+  to fresh drafts. It supplies encode or structure views as selected.
+* The mode owner supplies token reads and control tuples. Leaf responses
+  carry text plus present, themed, root-height and paired flags. Edits
+  validates the old declaration before requesting the candidate one.
+* The census owner commits the paired flag and control-rule bytes.
+  The plan fact set receives one validated rule per ordinal. Dynamic
+  shadow colors can require the kernel's theme and role registry.
+* The CSS formatter currently prints both zeros as 0. Its own test at
+  css_sheet.rs line 954 requires this. The full-preparation test at
+  paint_edits/accepted.rs line 207 expects opacity:-0; for the same
+  signed zero. Both tests remain unchanged. Run ./check.sh repro here
+  to verify the range decision on the complete source of this case.

@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+finite_visit.lsrk	12	1	>	>=	refused	14	if start>text.len or size>text.len-start: return -3
+finite_visit.lsrk	22	1	not	(removed)	refused	19	if not stack.push(WebLowerFinite(id: root, phase: 0)): return -1
+finite_visit.lsrk	52	1	not	(removed)	refused	24	if not stack.push(WebLowerFinite(id: rows[at+4-selected], phase: 0)): return -1
+finite_visit.lsrk	83	1	slots.len!=2	true	refused	9	if slots.len!=2: return -3
+finite_visit.lsrk	90	1	p<0	false	refused	18	if p<0: return p
+finite_visit.lsrk	108	1	<	<=	SURVIVED	22	if p<0: return p
+finite_visit.lsrk	110	1	<	<=	SURVIVED	14	if n<0: return n
+finite_visit.lsrk	112	1	pct	false	refused	19	if pct: return web_lower_put(edit dst:, pos: p, s: b"+'%;')")

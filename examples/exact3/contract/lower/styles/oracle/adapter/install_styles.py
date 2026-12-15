@@ -29,7 +29,7 @@ def install_styles(lower, tag_data):
     shutil.copyfile(here/'absolute.rs',lower/'lower_absolute_k.rs')
     shutil.copyfile(here/'class_projection.rs',lower/'lower_projection_k.rs')
     shutil.copyfile(here/'class_defaults.rs',lower/'lower_class_k.rs')
-    shutil.copyfile(here/'helpers.rs',lower/'lower_style_k.rs')
+    (lower/'lower_style_k.rs').write_text((here/'helpers.rs').read_text()+'\n'+(here/'border.rs').read_text())
     shutil.copyfile(here/'computed.rs',lower/'lower_computed_k.rs')
     shutil.copyfile(here/'fold_graph.rs',lower/'lower_fold_graph.rs')
     shutil.copyfile(here/'choices.rs',lower/'lower_choice_k.rs')
@@ -126,10 +126,12 @@ def install_styles(lower, tag_data):
             text=text[:start]+'''    let keys=crate::lower_select_k::names(attrs);
     let Some(index)=crate::lower_select_k::find(&keys,"class") else { return Ok(None) };
     let c=&attrs[index];
-    let own=|name:&str|crate::lower_select_k::find(&keys,name).is_some();
     let (label,sa,sb)=crate::lower_select_k::select(c,style)?;
     let Some(sb)=sb else {
-        return Ok(Some((label,sa.iter().filter(|s| !own(&s.name)).cloned().collect())));
+        let mut picks=vec![0;sa.len()];
+        let n=cl_ffi::cl_styles_class_single(&keys,&crate::lower_select_k::names(sa),&mut picks).unwrap();
+        crate::tags::record("class_single");
+        return Ok(Some((label,picks[..n as usize].iter().map(|&i|sa[i as usize].clone()).collect())));
     };
     let Expr::Ternary(cond,yes,no,span)=&c.value else { unreachable!() };
     let (Expr::Ident(a,_),Expr::Ident(b,_))=(&**yes,&**no) else { unreachable!() };
@@ -211,6 +213,18 @@ def install_styles(lower, tag_data):
 def shorthand_bridge(text, tag_data):
     # Static Rust storage for the slices returned by rows. K chooses the
     # ordered wire IDs on each call. No lookup by input key is done here.
+    start=text.index('pub(crate) fn component(')
+    end=text.index('/// `scroll-timeline:',start)
+    text=text[:start]+(here/'component.rs').read_text()+'\n'+text[end:]
+    start=text.index('const FONT_LONGHANDS:')
+    end=text.index('/// `text-box` (',start)
+    text=text[:start]+text[end:]
+    start=text.index("impl Lowerer<'_> {")
+    end=text.index('/// Native interaction limits',start)
+    text=text[:start]+(here/'shorthand_bind.rs').read_text()+'\n'+text[end:]
+    start=text.index('pub fn style_values(')
+    end=text.index('/// A computed value that builds',start)
+    text=text[:start]+(here/'style_values.rs').read_text()+'\n'+text[end:]
     text=replace(text,'fn template_words(', '    crate::lower_style_k::template_words(parts, span)')
     text=replace(text,'fn sides(', '    crate::lower_style_k::sides(name, value)')
     text=replace(text,"fn computed_list<'e>(", "    crate::lower_style_k::computed_list(name, value, body)")
@@ -223,6 +237,7 @@ def shorthand_bridge(text, tag_data):
     text=replace(text,'fn check_text_box(', '    crate::lower_style_k::check_text_box(tag, parent_tag, attrs)')
     text=replace(text,'fn columns(', '    crate::lower_style_k::columns(text, span)')
     text=replace(text,'fn columns_longhand(', '    crate::lower_style_k::columns_longhand(name, text, span)')
+    text=replace(text,'fn border(','    crate::lower_style_k::border(name, text, span)')
     text=replace(text,'fn decoration(', '    crate::lower_style_k::decoration(text, span)')
     text=replace(text,'fn font(', '    crate::lower_style_k::font(text, span)')
     text=replace(text,'fn font_clear(', '    crate::lower_style_k::font_clear(text)')
@@ -257,9 +272,19 @@ def shorthand_bridge(text, tag_data):
 
 
 def state_bridge(text):
+    start=text.index('        let disabled_look = parts.iter()')
+    end=text.index('\n    }\n}',start)
+    text=text[:start]+(here/'state_place.rs').read_text()+text[end:]
+    text=text.replace('use contract_syntax::state::state_of;', '')
     start=text.index("        // Each part's row,")
     end=text.index("        // The conditions,",start)
     text=text[:start]+(here/'state_route.rs').read_text()+text[end:]
+    start=text.index('        // The conditions,')
+    end=text.index('        // Each folded longhand',start)
+    text=text[:start]+(here/'state_conditions.rs').read_text()+text[end:]
+    start=text.index('        // Each folded longhand')
+    tail=text.index('        let mut placement=',start)
+    text=text[:start]+(here/'state_order.rs').read_text()+(here/'state_fold.rs').read_text()+text[tail:]
     start=text.index('fn over(')
     end=text.index('/// Whether `e` names a metric',start)
     text=text[:start]+text[end:]

@@ -1,0 +1,60 @@
+// A notebook declaration takes precedence over projected ordering.
+@export_abi
+pub fn at_selection_origin_kind(facts: u32) -> u32:
+	if (facts&32)!=0: return 2
+	if (facts&8)!=0: return 1
+	return 0
+
+fn at_origin_links(kind: u32) -> u32:
+	if kind==0: return EO_FLAT
+	if kind==1: return eo_with(links: EO_FLAT, operation: 5)
+	if kind==2: return EO_NOTEBOOK
+	return PLAN_NONE
+
+// A Rust caller retains static names for these constructor and Cargo
+// feature identifiers. Low byte is the constructor, next byte is the
+// feature set, and bits 16..23 are the selected collection entry mask.
+@export_abi
+pub fn at_selection_origin_recipe(kind: u32) -> u32:
+	let links=at_origin_links(kind:)
+	if links==PLAN_NONE: return PLAN_NONE
+	if (links&32)!=0: return (links<<16)|0x302
+	if (links&8)!=0: return (links<<16)|0x201
+	return 0x100
+
+@export_abi
+pub fn at_selection_origin_check(facts, kind: u32, name: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	let links=at_origin_links(kind:)
+	if links==PLAN_NONE: return -2
+	if eo_select(facts:, links:): return 0
+	var n=ks_append(edit dst:, pos: 0, word: b"collection ")
+	n=ks_debug_str(edit dst:, pos: n, value: name)
+	n=ks_append(edit dst:, pos: n, word: b": regenerate its product links from the admitted plan; an Apple origin product carries the flat or the projected entries")
+	if n>as_u64(dst.len): return -1
+	return as_i64(n)
+
+fn at_origin_emit(code: u32, name: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var pos: i64=4
+	if code!=3:
+		pos=at_registry_add(at: pos, part: b"bool ", edit dst:)
+		pos=at_registry_add(at: pos, part: name, edit dst:)
+		pos=at_registry_add(at: pos, part: b"(void *, const uint8_t *, size_t);\n", edit dst:)
+	let split=as_u32(pos)-4
+	pos=at_registry_add(at: pos, part: b"let exact_session_open = ", edit dst:)
+	pos=at_registry_add(at: pos, part: name, edit dst:)
+	pos=at_registry_add(at: pos, part: b"\n", edit dst:)
+	if pos>as_i64(dst.len): return -pos
+	for i in 0..<4: dst[i]=as_u8(split>>(i*8))
+	return pos
+
+// Return the header declaration and Swift binding as a split byte pair.
+@export_abi
+pub fn at_selection_origin_suffix(wall, elapsed: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let code=at_selection_opener(wall:, elapsed:)
+	if code==0: return at_origin_emit(code:, name: b"exact_origin_view_open_clocked", edit dst:)
+	if code==1: return at_origin_emit(code:, name: b"exact_origin_view_open_wall", edit dst:)
+	if code==2: return at_origin_emit(code:, name: b"exact_origin_view_open_monotonic", edit dst:)
+	return at_origin_emit(code:, name: b"exact_origin_view_open", edit dst:)

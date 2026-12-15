@@ -14,6 +14,7 @@ def check(game, work, rlib, deps):
         path.mkdir()
         (path/'refusals.rs').write_bytes((here/'refusals.rs').read_bytes())
         if adapter:
+            (path/'log.rs').write_bytes((here/'adapter/log.rs').read_bytes())
             names=(here/'adapter/names.rs').read_text()
             restarts=restarts[:restarts.index('trait Observed')]+(here/'adapter/restarts.rs').read_text()
         else:

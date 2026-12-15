@@ -1,0 +1,45 @@
+{
+  "command": "./oracle/audit.sh *.lsrk",
+  "seed": 41,
+  "by_source": {
+    "arms.lsrk": {
+      "refused": 40
+    },
+    "bindings.lsrk": {
+      "refused": 40
+    },
+    "environment.lsrk": {
+      "refused": 39,
+      "SURVIVED": 1
+    },
+    "factories.lsrk": {
+      "refused": 39,
+      "SURVIVED": 1
+    },
+    "markup.lsrk": {
+      "refused": 40
+    },
+    "metrics.lsrk": {
+      "refused": 34,
+      "SURVIVED": 6
+    },
+    "rows.lsrk": {
+      "refused": 40
+    },
+    "shapes.lsrk": {
+      "refused": 36,
+      "SURVIVED": 4
+    },
+    "views.lsrk": {
+      "refused": 18
+    },
+    "writer.lsrk": {
+      "refused": 40
+    }
+  },
+  "sampled": 378,
+  "refused": 366,
+  "equivalent": 12,
+  "unexpected": [],
+  "errors": []
+}
