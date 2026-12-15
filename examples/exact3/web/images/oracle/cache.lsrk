@@ -17,13 +17,13 @@ fn web_images_stock_case(row, name, data, digest, path, frame: Slice[u8]) -> u32
 	if web_assets_commit(emit: (flags&4)!=0, edit totals: totals.as_mut_slice(), job: job.as_slice())!=row.read_u32_le(12): return 3
 	if totals[0]!=as_u64(row.read_u32_le(4)) or totals[1]!=as_u64(row.read_u32_le(8)): return 4
 	let n=web_assets_inspect(name:, data:, old: digest, edit dst: buf.as_mut_slice(), edit facts: facts.as_mut_slice())
-	if n!=as_i64(digest.len+path.len) or not buf.as_slice().eq_at(0,digest) or not buf.as_slice().eq_at(64,path): return 5
+	if n!=as_i64(digest.len+path.len) or base_compare(a: buf.as_slice().take(64), b: digest)!=0 or base_compare(a: buf.as_slice().tail(64).take(path.len), b: path)!=0: return 5
 	if as_u32(facts[1]!=0 and (flags&2)!=0)!=row.read_u32_le(16): return 6
 	if as_u32(facts[0]>>32)!=row.read_u32_le(20) or as_u32(facts[0])!=row.read_u32_le(24): return 7
 	let len=web_assets_fingerprint(name:, len: as_u64(data.len), digest:, input: false, edit dst: buf.as_mut_slice())
 	var result: FixedArray[u8,64]=fixed_new()
 	if len<0 or web_assets_digest(data: buf.as_slice().take(as_u32(len)), edit dst: result.as_mut_slice())!=64: return 8
-	if not result.as_slice().eq_at(0,frame): return 9
+	if base_compare(a: result.as_slice(), b: frame)!=0: return 9
 	return 0
 
 fn web_images_stock(data: Slice[u8]) -> u32:

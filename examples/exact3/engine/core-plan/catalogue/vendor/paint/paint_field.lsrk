@@ -1,0 +1,72 @@
+// A packed CpPaintField carries the tag in the low byte, then the side.
+// No UTF-8 input outside these ASCII spellings can pass the exact match.
+const CP_PAINT_MISSING: u32=4294967295
+
+@export_abi
+pub fn cp_field(name: Slice[u8]) -> u32:
+	facets no_gc
+	certify no_alloc
+	if name.len==4:
+		if name.eq_at(0,b"fill"): return 11
+	if name.len==5:
+		if name.eq_at(0,b"scale"): return 16
+	if name.len==6:
+		if name.eq_at(0,b"filter"): return 10
+		if name.eq_at(0,b"stroke"): return 12
+	if name.len==7:
+		if name.eq_at(0,b"z_index"): return 7
+		if name.eq_at(0,b"opacity"): return 8
+	if name.len==9:
+		if name.eq_at(0,b"translate"): return 13
+		if name.eq_at(0,b"animation"): return 28
+	if name.len==10:
+		if name.eq_at(0,b"object_fit"): return 1
+		if name.eq_at(0,b"tint_color"): return 4
+		if name.eq_at(0,b"box_shadow"): return 5
+		if name.eq_at(0,b"transition"): return 17
+		if name.eq_at(0,b"glass_tint"): return 22
+	if name.len==11:
+		if name.eq_at(0,b"translate_z"): return 15
+		if name.eq_at(0,b"caret_color"): return 21
+		if name.eq_at(0,b"press_scale"): return 26
+	if name.len==12:
+		if name.eq_at(0,b"press_haptic"): return 9
+		if name.eq_at(0,b"color_scheme"): return 19
+		if name.eq_at(0,b"accent_color"): return 20
+	if name.len==13:
+		if name.eq_at(0,b"press_opacity"): return 24
+	if name.len==14:
+		if name.eq_at(0,b"symbol_palette"): return 3
+		if name.eq_at(0,b"exit_animation"): return 29
+	if name.len==16:
+		if name.eq_at(0,b"background_color"): return 0
+		if name.eq_at(0,b"symbol_rendering"): return 2
+		if name.eq_at(0,b"background_image"): return 6
+		if name.eq_at(0,b"transform_origin"): return 18
+		if name.eq_at(0,b"press_opacity_to"): return 25
+		if name.eq_at(0,b"border_color_top"): return 31
+	if name.len==17:
+		if name.eq_at(0,b"translate_percent"): return 14
+		if name.eq_at(0,b"layout_transition"): return 17
+		if name.eq_at(0,b"border_color_left"): return 31|(3<<8)
+	if name.len==18:
+		if name.eq_at(0,b"scroll_edge_effect"): return 23
+		if name.eq_at(0,b"border_color_right"): return 31|(1<<8)
+	if name.len==19:
+		if name.eq_at(0,b"border_color_bottom"): return 31|(2<<8)
+	if name.len==22:
+		if name.eq_at(0,b"press_background_color"): return 27
+		if name.eq_at(0,b"border_radius_top_left"): return 32
+	if name.len==23:
+		if name.eq_at(0,b"border_radius_top_right"): return 32|(1<<8)
+	if name.len==25:
+		if name.eq_at(0,b"scroll_edge_effect_hidden"): return 30
+		if name.eq_at(0,b"border_radius_bottom_left"): return 32|(3<<8)
+	if name.len==26:
+		if name.eq_at(0,b"border_radius_bottom_right"): return 32|(2<<8)
+	return CP_PAINT_MISSING
+
+@export_abi
+pub fn cp_paint_field_supports_open_scalar(tag: u32) -> bool:
+	facets no_gc
+	return tag==0 or tag==8 or (tag>=13 and tag<=16) or (tag>=23 and tag<=27) or (tag>=30 and tag<=32)

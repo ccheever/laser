@@ -9,6 +9,9 @@ def probe(m):
     static BYPASS: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     if *BYPASS.get_or_init(|| std::env::var_os("PORT_SKIP_K").is_some()) {
         eprintln!("skipped '''+name+'''");
+        if std::env::var_os("PORT_STOP_AT_ENTRY").is_some() {
+            panic!("K entry disabled by port test");
+        }
         return Ok(Default::default());
     }'''
 checked,n=entries.subn(probe,bindings)

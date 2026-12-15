@@ -1,0 +1,16 @@
+fn describe(t:&Tree,w:&mut Vec<u32>){
+    w.extend([t.root as u32,t.nodes.len() as u32,t.free.len() as u32,t.leaves.len() as u32,
+        t.moved.len() as u32,t.overlaps.len() as u32,t.listed as u32,t.partial_listings,t.visits.get() as u32]);
+    let mut hash=2166136261_u32;
+    let mut take=|x:u32|hash=(hash^x).wrapping_mul(16777619);
+    for node in &t.nodes{
+        for p in [node.aabb.min,node.aabb.max]{for x in [p.x,p.y,p.z]{take(x.to_bits());}}
+        for x in [node.parent,node.children[0],node.children[1]]{take(x as u32);}
+        take(node.height);take(node.first);
+    }
+    for &x in &t.free{take(x as u32);}
+    for &x in &t.leaves{take(x as u32);}
+    for &x in &t.moved{take(x);}
+    for &(i,j) in &t.overlaps{take(i);take(j);}
+    w.push(hash);
+}

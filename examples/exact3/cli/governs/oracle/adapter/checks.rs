@@ -2,7 +2,7 @@ use crate::{
     discover::Test,
     host::{self, Session},
 };
-use serde_json::{from_value, json};
+use serde_json::json;
 use std::{
     cell::RefCell,
     collections::BTreeMap,
@@ -16,7 +16,7 @@ pub struct Workspace {
 impl Workspace {
     pub fn read(root: &Path) -> Result<Self, String> {
         let mut session = Session::default();
-        let data = session.call(Path::new(""), 15, json!(root));
+        let data = session.call(Path::new(""), 15, root.to_k());
         if let Some(e) = data.as_str() {
             return Err(e.into());
         }
@@ -24,7 +24,7 @@ impl Workspace {
         hosts.insert(root.to_owned(), session);
         Ok(Self {
             root: root.to_owned(),
-            packages: from_value(data).unwrap(),
+            packages: FromK::from_k(data),
             targets: RefCell::new(hosts),
         })
     }
@@ -61,14 +61,14 @@ impl Workspace {
     }
     #[cfg(test)]
     fn read_cargo<'a>(&self, words: &[&'a str]) -> Result<Cargo<'a>, String> {
-        let v = host::call(&self.root, 17, json!(words));
+        let mut v = host::call(&self.root, 17, json!(words));
         if let Some(e) = v.as_str() {
             return Err(e.into());
         }
         Ok(Cargo {
-            tests: from_value(v["tests"].clone()).unwrap(),
-            filters: from_value(v["filters"].clone()).unwrap(),
-            skips: from_value(v["skips"].clone()).unwrap(),
+            tests: FromK::from_k(v["tests"].clone()),
+            filters: FromK::from_k(v["filters"].clone()),
+            skips: FromK::from_k(v["skips"].clone()),
             data: v,
             life: std::marker::PhantomData,
         })
@@ -84,7 +84,7 @@ struct Cargo<'a> {
 }
 #[cfg(test)]
 fn runs(c: &Cargo<'_>, test: &Test) -> bool {
-    host::call(Path::new(""), 18, json!([c.data, test]))
+    host::call(Path::new(""), 18, json!([c.data, test.to_k()]))
         .as_bool()
         .unwrap()
 }

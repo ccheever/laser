@@ -2,6 +2,8 @@
 from pathlib import Path
 
 def save(paths):
+    from guide import exercise
+    paths.append(exercise(paths[0].parent))
     rows=[]
     for directory in paths:
         entries={}

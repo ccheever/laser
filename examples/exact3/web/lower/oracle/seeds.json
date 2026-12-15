@@ -1,0 +1,175 @@
+{
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
+  "failures": [],
+  "rung1": {
+    "commands": [
+      "$LASER build $TMPDIR/weblower.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libweblower.a",
+      "$LASER build $TMPDIR/weblower.lsrk --release --lean --target=wasm32 -o $TMPDIR/weblower.wasm"
+    ],
+    "native64": {
+      "approved": 1503,
+      "residual": 872
+    },
+    "wasm32": {
+      "approved": 1503,
+      "residual": 872
+    }
+  },
+  "rung2": {
+    "commands": [
+      "$LASER test $TMPDIR/replay.lsrk --json",
+      "$LASER test $TMPDIR/seeded/weblower.lsrk --json",
+      "$LASER test $TMPDIR/seeded/weblower.lsrk --json",
+      "$LASER test $TMPDIR/seeded/weblower.lsrk --json",
+      "$LASER test $TMPDIR/seeded/weblower.lsrk --json",
+      "$LASER test $TMPDIR/seeded/weblower.lsrk --json",
+      "$LASER test $TMPDIR/seeded/weblower.lsrk --json",
+      "$LASER test $TMPDIR/seeded/weblower.lsrk --json",
+      "$LASER test $TMPDIR/seeded/weblower.lsrk --json",
+      "$LASER test $TMPDIR/seeded/weblower.lsrk --json",
+      "$LASER test $TMPDIR/seeded/weblower.lsrk --json",
+      "$LASER test $TMPDIR/seeded/weblower.lsrk --json",
+      "$LASER test $TMPDIR/seeded/weblower.lsrk --json",
+      "$LASER test $TMPDIR/seeded/weblower.lsrk --json",
+      "$LASER test $TMPDIR/seeded/weblower.lsrk --json",
+      "$LASER test $TMPDIR/seeded/weblower.lsrk --json",
+      "$LASER test $TMPDIR/seeded/weblower.lsrk --json",
+      "$LASER test $TMPDIR/seeded/weblower.lsrk --json",
+      "$LASER test $TMPDIR/seeded/weblower.lsrk --json",
+      "$LASER test $TMPDIR/seeded/weblower.lsrk --json",
+      "$LASER test $TMPDIR/seeded/weblower.lsrk --json",
+      "node oracle/wasm.mjs $TMPDIR/weblower.wasm"
+    ],
+    "passed": 566,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "refused": [
+      {
+        "file": "expr_calls",
+        "original": "extent(f): return 3",
+        "fault": "extent(f): return 2",
+        "failed": 7
+      },
+      {
+        "file": "expr_calls",
+        "original": "return web_call_check(f)!=0",
+        "fault": "return false",
+        "failed": 28
+      },
+      {
+        "file": "expr_helpers",
+        "original": "selected&6144",
+        "fault": "selected&0",
+        "failed": 7
+      },
+      {
+        "file": "expr_helpers",
+        "original": "return web_lower_concat_js(a:, b:, checked: true",
+        "fault": "return web_lower_concat_js(a:, b:, checked: false",
+        "failed": 4
+      },
+      {
+        "file": "expr_helpers",
+        "original": "if helper==14:",
+        "fault": "if helper==99:",
+        "failed": 1
+      },
+      {
+        "file": "expr_analysis",
+        "original": "if read or end!=0",
+        "fault": "if read and end!=0",
+        "failed": 13
+      },
+      {
+        "file": "expr_alternatives",
+        "original": "if leaves==WEB_LOWER_LIMIT",
+        "fault": "if leaves==63",
+        "failed": 1
+      },
+      {
+        "file": "expr_alternatives",
+        "original": "count=65",
+        "fault": "count=64",
+        "failed": 1
+      },
+      {
+        "file": "witness",
+        "original": "if pos>=56",
+        "fault": "if pos>56",
+        "failed": 1
+      },
+      {
+        "file": "witness",
+        "original": "return as_i64(pos)",
+        "fault": "return as_i64(pos)+1",
+        "failed": 12
+      },
+      {
+        "file": "expr_finite",
+        "original": "if op==6 or",
+        "fault": "if op==61 or",
+        "failed": 1
+      },
+      {
+        "file": "lowering",
+        "original": "if frame.stack==0: return -6",
+        "fault": "if frame.stack==0: return -7",
+        "failed": 2
+      },
+      {
+        "file": "lowering",
+        "original": "or op==19 or (op==33",
+        "fault": "or op==17 or (op==33",
+        "failed": 14
+      },
+      {
+        "file": "lower_print",
+        "original": "b\"e.target.value\"",
+        "fault": "b\"e.value\"",
+        "failed": 1
+      },
+      {
+        "file": "witness_build",
+        "original": "if i<derives:",
+        "fault": "if i<=derives:",
+        "failed": 1
+      },
+      {
+        "file": "lower_stage",
+        "original": "b\"}else{\"",
+        "fault": "b\"}{\"",
+        "failed": 1
+      },
+      {
+        "file": "finite_visit",
+        "original": "if dimension and direction==0:",
+        "fault": "if false:",
+        "failed": 1
+      },
+      {
+        "file": "web_decode",
+        "original": "raw=as_u64(lengths[as_u32(arg)])",
+        "fault": "raw=arg",
+        "failed": 1
+      },
+      {
+        "file": "alternative_values",
+        "original": "b\"===\"",
+        "fault": "b\"==\"",
+        "failed": 2
+      },
+      {
+        "file": "witness_plan",
+        "original": "let action=i>=derives",
+        "fault": "let action=i>derives",
+        "failed": 1
+      }
+    ],
+    "wasm": 63
+  }
+}

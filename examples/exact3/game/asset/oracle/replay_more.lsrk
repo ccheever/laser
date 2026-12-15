@@ -141,11 +141,10 @@ fn ga_fact_edges() -> bool:
 	index[0]=1
 	if ga_sorted(rows: data.as_slice(), order: index.as_slice(), edit dst: dst.as_mut_slice()): return false
 	bounds[1]=1
-	if ga_probe(id: 7, bit: 1, row: data.as_slice(), edit range: bounds.as_mut_slice(), edit answer: answer.as_mut_slice())!=1 or bounds[3]!=1: return false
+	if ga_probe(id: 7, bit: 1, row: data.as_slice(), edit range: bounds.as_mut_slice(), edit answer: answer.as_mut_slice())!=1 or bounds[3]!=2 or bounds[2]!=0: return false
 	data[0]=7
 	data[1]=1
 	data[2]=9
-	if ga_probe(id: 7, bit: 1, row: data.as_slice(), edit range: bounds.as_mut_slice(), edit answer: answer.as_mut_slice())!=1 or bounds[3]!=2: return false
 	if ga_probe(id: 7, bit: 1, row: data.as_slice(), edit range: bounds.as_mut_slice(), edit answer: answer.as_mut_slice())!=0 or answer[0]!=9: return false
 	if ga_fact_error(code: 800, bit: 0, id: 7, debug: true, edit dst: name.as_mut_slice())==0 or not name.as_slice().eq_at(0,b"the asset facts hold 0x0000000000000007"): return false
 	if ga_fact_error(code: 801, bit: 0, id: 7, debug: true, edit dst: name.as_mut_slice())==0 or not name.as_slice().eq_at(0,b"the asset facts of 0x0000000000000007"): return false
@@ -413,7 +412,9 @@ fn ga_record_edges() -> bool:
 	var data: FixedArray[u8,1028]=fixed_new()
 	for i in 0..<257:
 		let _=ga_put(edit b: data.as_mut_slice(), p: i*4, v: i+1)
-	return ga_palette(src: data.as_slice(), edit colours: colours.as_mut_slice())==257 and colours[256]==0
+	if ga_palette(src: data.as_slice(), edit colours: colours.as_mut_slice())!=257 or colours[256]!=0: return false
+	var partial: FixedArray[u8,1056]=fixed_new()
+	return ga_write_picture(w: 258, h: 1, sampling: 0, border: 0, form: 0, a: 1, rows: 1, rects: info.as_slice().take(0), src: data.as_slice(), edit dst: partial.as_mut_slice())==1056
 
 fn ga_lib_edges() -> bool:
 	var rows: FixedArray[u64,4]=fixed_new()

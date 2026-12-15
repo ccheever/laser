@@ -24,13 +24,20 @@ rect=len((w/'rect.tsv').read_text().splitlines())
 rig=sum(bool(l) for l in (w/'rigs.tsv').read_text().splitlines())
 wasm=int((w/"wasm.rows").read_text().split()[1])
 assert wasm==rect+rig
-assert int((w/'wasm.rows').read_text().splitlines()[1].split()[0])==len((w/'results').read_text().splitlines())
+wasm_lines=(w/'wasm.rows').read_text().splitlines()
+wasm_texts=int(wasm_lines[1].split()[0])
+texts=sum(len((w/name).read_text().splitlines()) for name in ['rect.errors','rigs.errors','text.tsv'])
+assert wasm_texts==texts
+assert int(wasm_lines[2].split()[0])==len((w/'results').read_text().splitlines())
 pin=os.environ['LASER_PIN']
 from bypass import PROBES
 bypass=json.loads((w/'bypass.json').read_text())
 assert bypass==list(PROBES)
 generated,rect_errors,look_errors=map(int,(w/'generated.log').read_text().split())
 assert generated>=1_000_000 and 0<rect_errors<generated and 0<look_errors<generated
+text_inputs,text_differ=map(int,(w/'text.log').read_text().split())
+assert text_inputs>=1_000_000 and text_differ==0
+typed_refusals=int((w/'typed-refusals.log').read_text())
 errors=sum(len((w/(name+'.errors')).read_text().splitlines()) for name in ['rect','rigs'])
 data=dict(compiler=pin,rust=os.environ['EXACT3_PIN'],host=platform.platform(),
     compiler_sha256=hashlib.sha256(Path(os.environ['LASER']).read_bytes()).hexdigest(),
@@ -40,7 +47,7 @@ data=dict(compiler=pin,rust=os.environ['EXACT3_PIN'],host=platform.platform(),
         native64=verify('native64'),wasm32=verify('wasm32')),
     rung2=dict(command='cargo build --offline --locked -p exact-game-camera -p exact-game-render-core; python3 oracle/record.py; cmp; laser test; node oracle/wasm.mjs; python3 oracle/faults.py',
         safe_rect=rect,rig_calls=rig,tests=tests,builds=['Native -O3','ASan/UBSan','Pilot'],
-        wasm_rows=wasm,mutants_refused=len(faults),faults=faults,
+        wasm_rows=wasm,wasm_texts=wasm_texts,mutants_refused=len(faults),faults=faults,
         examples='cargo run --offline --locked -p exact-game-camera --example camera_digest; native printer cmp; wasm camera_digest()',
         digest=digest,native_and_wasm_prefixes=len((w/'results').read_text().splitlines()),three_arm_prefixes=(w/'tests.lsrk').read_text().count('pub fn test_cam_digest_'),
         observer='python3 oracle/observe.py; cmp traces.json',
@@ -52,5 +59,7 @@ data=dict(compiler=pin,rust=os.environ['EXACT3_PIN'],host=platform.platform(),
         generated_command='rustc -O oracle/generated.rs with the pinned camera and adapter rlibs',
         safe_rect_inputs=generated,safe_rect_refusals=rect_errors,
         look_rotation_inputs=generated,look_rotation_refusals=look_errors,
-        exact_panic_messages=errors,typed=counts('typed'),skip_entrypoints=bypass,skips_refused=len(bypass)))
+        exact_panic_messages=errors,typed_refusals_compared=typed_refusals,
+        text_command='rustc -O oracle/text.rs; K refusal text against format! for five templates',
+        text_inputs=text_inputs,text_templates_per_input=5,typed=counts('typed'),skip_entrypoints=bypass,skips_refused=len(bypass)))
 (w/'evidence.json').write_text(json.dumps(data,indent=2)+'\n')

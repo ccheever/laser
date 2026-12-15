@@ -10,6 +10,22 @@ def fields(cp):
 
 def check_case(row):
     kind,header,src,answer=row
+    if kind=='role':
+        keys,threshold,msg=header
+        return (f'return xtc_trust_publish_threshold(keys: {lit(bytes.fromhex(keys))},rows: {lit(bytes.fromhex(src))},'
+                f'msg: {lit(bytes.fromhex(msg))},threshold: {threshold})=={str(answer).lower()}')
+    if kind=='origin':
+        domain,channel,version,digest,auto,keys,threshold=header
+        if isinstance(answer,str):
+            reason,hashes,seq,floor,time=answer,[],0,0,0
+        else:
+            d,c,v,root,seq,targets,floor,stamp,time=answer
+            assert (d,c,v,bytes(root).hex(),stamp is not None)==(domain,channel,version,digest,auto)
+            reason,hashes='',root+targets+(stamp or [])
+        return (f'return xtc_test_origin(s: {lit(bytes.fromhex(src))},domain: {lit(domain)},channel: {lit(channel)},'
+                f'root: {lit(bytes.fromhex(digest))},keys: {lit(bytes.fromhex(keys))},version: {version},'
+                f'automated: {str(auto).lower()},threshold: {threshold},reason: {lit(reason)},'
+                f'hashes: {lit(hashes)},seq: {seq},floor: {floor},time: {time})')
     if kind=='format':
         assert len(answer.encode())<640
         return f'return xtc_cp_test_format(header: {lit(header)},{fields(src)},expected: {lit(answer)})'
