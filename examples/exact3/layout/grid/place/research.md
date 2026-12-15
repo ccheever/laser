@@ -64,3 +64,37 @@ representations are absent in the adapter. The enclosing phase machine
 and budget remain Rust. Frame allocation failure cannot yet be propagated
 through every private Rust signature, so the experimental adapter aborts
 the unpublished call on that failure.
+
+## Complete placement session
+
+At c8feb31a0 the adapter replaces the whole production body and
+preserves the original private test module. Two walks over the same API
+tree supply the Rust reference and record the replies consumed by K.
+The 69 traces cover 5,492 step calls. Each step compares the next phase,
+first and end of each axis, counts and refusal. Completion also compares
+node generations, ranges, order, coverage and positioned keys. The
+native ABI test cancels and destroys each valid session halfway through
+a trace, then recreates the owner and replays to completion. It also
+checks refusal of premature reads, short outputs and stale handles.
+
+The first mutation pass accepted changes at the exact track limit, at
+the dense cursor increment and at the end of a clear charge. Added
+scenarios with exactly seven tracks, three dense 64-cell spans and 64
+distinct sparse locks. A short hash-slot budget and a one-byte record
+budget now exercise the first failed coverage insertion. These tests
+use the same K implementations as the joined owner. The Lean checker
+rejected a heap loop using heap.len/2 directly. Binding the end and
+child indices before the read resolved the cutpoint diagnostic.
+
+The [paired placement run](oracle/placement.csv) alternates the same
+48-child tree with row and column flow, dense and sparse packing,
+mixed order, positioned children and coverage on both axes. Each arm
+includes the child walk, step loop, range and coverage reads and retirement.
+The checksum combines work counts and every result. Across 15 pairs
+of 512 placements the median K change was +71.08%, with ranks 4 and 12
+at +7.06% and +84.55%. The Rust repeat control changed by -0.78% at the
+median. Median process peak RSS over three launches per arm was 3,096,576
+bytes for Rust and 3,031,040 for K. The line-only microbenchmark changed
+by +142.25% over ten pairs. The shared machine and the cost of crossing
+the adapter at every step limit the interpretation. See the [raw memory
+measurements](oracle/placement.json). Keep the shipping Rust solver.

@@ -86,6 +86,19 @@ def owner_checks(abi):
     print('Placement owner sequences',count,flush=True)
     return count
 
+def phase_bench(abi, flags):
+    # Compile the very same transfer code used by the test overlay.
+    sys.path.insert(0,str(root.parent/'oracle'))
+    from bench import measure
+    lib=abi/'libgd_place.rlib'
+    src=abi/'lib.rs'
+    src.write_text((abi/'place.rs').read_text()+'\npub mod cells;\n')
+    run('rustc','--edition=2021','-O','-Cpanic=abort','--crate-name=gd_place','--crate-type=rlib',
+        src,'-Lnative='+str(abi),'-lstatic=place','-lstatic=cells','-o',lib,cwd=rust)
+    exe=work/'phase-bench'
+    run('rustc',root/'oracle/phase_bench.rs',*flags,'--extern=gd_place='+str(lib),'-o',exe,cwd=rust)
+    measure(run,exe,'placement')
+
 def main():
     src=work/'place.lsrk'
     if shutil.which("llvm-ar"):
@@ -122,6 +135,7 @@ def main():
         raw=run(work/"bench")
         Path("oracle/bench.csv").write_text(raw)
         print(raw)
+        phase_bench(abi,flags)
         return
     run("rustc",root/"oracle/harvest.rs",*flags,"-o",work/"harvest",cwd=rust)
     vectors=run(work/"harvest")

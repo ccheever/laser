@@ -389,9 +389,9 @@ separate process launches in bytes. Lower is better.
 | [Block edit](oracle/block.csv) | +10.07% | -5.73 to +30.30% | 5095424 | 5144576 |
 | [Alignment](geometry/oracle/alignment.csv) | +204.07% | +110.03 to +208.84% | 2605056 | 2605056 |
 | [Geometry substitutions only](geometry/oracle/solve.csv) | +5.68% | +4.15 to +6.24% | 3817472 | 3866624 |
-| [Joined grid solve](oracle/joined-solve.csv) | +26.29% | +15.75 to +33.77% | 3817472 | 3833856 |
+| [Joined grid solve](oracle/baselines/occupancy/joined-solve.csv) | +26.29% | +15.75 to +33.77% | 3817472 | 3833856 |
 
-The [line call](place/oracle/bench.csv) took 144.32% longer at the median
+The [line call](oracle/baselines/occupancy/line-placement.csv) took 144.32% longer at the median
 of ten pairs. It includes the ABI transition. The integrated solver
 compares the same 16 children, work credit and final geometry. The joined
 run still includes the Rust phase machine. Profiles and a parity result
@@ -399,9 +399,9 @@ are outstanding. Keep Rust in production.
 
 ### Supplemental fault sample
 
-[kmutate output](oracle/mutation-sample.tsv) covers all 19 production
+[kmutate output](oracle/mutation-sample.tsv) covers all 22 production
 files under names, geometry and place. Four faults per file, seed 1,
-produced 75 refusals and one equivalent change. The [reason](mutation-survivors.tsv)
+produced 87 refusals and one equivalent change. The [reason](mutation-survivors.tsv)
 is that conversion of the exact clamp value is the same as returning
 the clamp. The sample supplements the deterministic faults checked on
 every run. It is not exhaustive. Two staffed groups maintain separate
@@ -427,7 +427,14 @@ Rust probes, stress checks and lifecycle cases.
 | Other sizing sources | python3 oracle/provider_check.py sizing replay |
 
 The [staffed file sample](oracle/provider-mutation-sample.tsv) rejected
-60 out of 60 changes on 15 files after adding tests. The initial survivors
+54 out of 56 changes on the 14 current files after adding tests.
+Earlier versions of the providers rejected a sample of 60 on 15 files.
+The new join removed sizing/track_math.lsrk. Two surviving changes at
+the flex fraction floor and distribution cap return exactly the same
+values at equality. The first changed the low limb comparison. I recorded
+the actual comparison from the mutated copy to distinguish it from the
+other less-than sign on the same line. Both explanations are in
+[the survivor list](mutation-survivors.tsv). The initial survivors
 exposed missing cases in implicit lookup, indefinite lengths, NaN
 comparison, division preconditions, freeze and contribution progress,
 sticky bits and session contracts. The 12 halfway and adjacent values
@@ -435,4 +442,50 @@ compare K conversion with a direct Rust u128 cast. The tracks owner test
 uses separate plan and span handles for each of 124 recorded transactions,
 compares actions and drains the results. The sizing owner test adds
 malformed lengths and simple-track queries to 96 lifecycle sequences.
-The independent samples cover 34 production files across the five groups.
+The independent samples cover 36 production files across the five groups.
+
+## Placement through the joined solver
+
+The [placement study](place/research.md) describes ordering, cursor
+state, failure, cancellation, publication and the standalone comparison.
+The six-module native overlay at c8feb31a0 bypassed named_lines, style,
+repeat, placement, tracks and sizing. The Rust frame supplies API events
+and consumes the published output. The private occupancy probe test
+runs intact against the owner. In the standalone differential, 69 traces
+add 5,492 transitions to the earlier line, repeat, extent and occupancy
+cases. Two allocation cases exhaust different arenas. All 472 tests
+passed on all three arms. The generated owner replay passed 243 sequences.
+
+The original brief lists 15,726 lines. Counting newline characters in the
+22 pinned files gives 15,704. Each path has one fewer line than in the
+brief. Coverage now uses the file counts, consistent with the two staffed
+handoffs. The original group and path columns from fadf26ac5 are hashed
+independently of readiness and staffing. A deliberately reassigned path
+failed the inventory check.
+
+The native owner verification initially failed after merge 95645d51d
+because sizing had replaced its local track math with calls to
+gd_add_fr_weight and the stage helpers. The owner build now includes
+both tracks/math.lsrk and tracks/stages.lsrk. The new common percentage
+implementation needs core_power.lsrk as well. Without it the standalone
+replay reported LSR0102 on LA_LENGTHS_NO_STD and la_lengths_core_fraction.
+Both groups now put new evidence under CARGO_TARGET_DIR. Each run gets a
+fresh target, and the root takes the resulting counts only from that run.
+The supplemental check also tests the stage 2 fit-content ceiling once
+the first cap is exhausted. All 222 tracks and 91 sizing tests passed.
+
+### Paired measurements at c8feb31a0
+
+| Workload | Median change | Ranks 4 to 12 | Rust RSS | K RSS |
+|---|---:|---:|---:|---:|
+| [48-child placement](place/oracle/placement.csv) | +71.08% | +7.06 to +84.55% | 3096576 | 3031040 |
+| [16-child grid solve](oracle/joined-solve.csv) | +32.89% | +30.61 to +34.16% | 3817472 | 3915776 |
+
+Peak process RSS is in bytes, median of three launches. For the joined
+solve, the [Rust repeat control](oracle/joined-solve.json) changed by
+-0.74% at the median. The machine was shared. The checksums include
+geometry and charged work for all 128 solves per arm per pair. The
+placement sample includes both order restoration and the copy into
+the Rust frame. It uses 512 placements per arm per pair. These results
+leave a regression on both workloads. Keep shipping Rust. Recheck the
+transfer costs when the frame can borrow the published K entries.
