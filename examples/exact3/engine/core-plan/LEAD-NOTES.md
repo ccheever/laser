@@ -604,3 +604,16 @@ combined source in its existing order.
 Three files remain on older snapshots. Please refresh the native
 number and text files and the clocks text file to 006. The parent
 uses the current base and checks each group's copies separately.
+
+## b6a8643bd7
+
+### bytecode
+
+The combined run on 7a1f147452 printed just the first two native
+mutation results before the interruption. Running the seed lookup
+from `oracle/check.py` against your current `join()` reproduces
+`AssertionError: op==38 and args[0]>=` at the third entry of
+`oracle/seeds.tsv`. The operand in `flow.lsrk` line 32 is now
+`args[1]`. Please retarget both columns to that index, keeping
+the boundary change from `>=` to `>`, and rerun the mutations.
+All other 28 seeds have exactly one target. No schema change.

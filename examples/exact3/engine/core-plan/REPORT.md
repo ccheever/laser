@@ -11,7 +11,7 @@ join. A mutable arena loan across ordinary modules now works. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead owns index
-and session, 1,770 and 3,250 production K lines respectively. All twenty
+and session, 1,770 and 3,254 production K lines respectively. All twenty
 other groups can start from the published interfaces and linked slices.
 Nine collaborator directories have landed through b6a8643bd7. The
 lead answered their notes without changing the shared layout. All
@@ -52,9 +52,9 @@ and clock faults ran before both compiler changes.
 | Index scalars | 1/1 and Node | 54 Rust vectors |
 | Index owner | 40/40 native and wasm32 | 2,490 operations in 35 traces plus five private tests |
 | Native index surface | seven fingerprints, 18 thread samples, 187 membership operations, 505 measurement and geometry calls, 12 preview edits, two refused replacements and nine error displays matched | Original indexed, splice, resize and anchor observations |
-| Session owner | 358/358 native and wasm32 | 8,409 operations in 286 traces, 71 private tests and one provider test |
+| Session owner | 358/358 native and wasm32 | 8,423 operations in 286 traces, 71 private tests and one provider test |
 | Session portable subset | Node passed | 262 launch and modal cases at bb54ed476d |
-| Native session adapter | 8,409/8,409 stock operations matched | Mounted plan, batch commands, timers, geometry, names, write sites and scalar actions |
+| Native session adapter | 8,423/8,423 stock operations matched | Mounted plan, batch commands, timers, geometry, names, write sites and scalar actions |
 | Joined graph | 13/13 | Eleven groups through op 122 on base 006 with the upstream static site archive |
 | Repository gate | Passed | 22/22 budget tests, issue checks and 2,169 references in 328 LLP documents |
 
@@ -931,4 +931,14 @@ copies both it and `command_generate.rs` before invoking rustc.
 Expanding the two new includes reproduced both previous Rust sources
 byte for byte. Across the six requested extensions, the largest
 file is now `session/oracle/adapter/overlay.py` at 1,218 lines.
-The split adapter and generator are being rebuilt in scratch.
+All 282 tracked files in scope are within 1,300 lines. The repository
+gate passed in 15.26 seconds. This includes all 22 budget tests,
+issue formatting and 2,169 references in 328 documents across 49,142
+files. The mounted adapter matched 8,423/8,423, including six journal
+batches and 21 journal views. Components passed 2/2, the kept-order
+and allocation checks 1/1 each.
+
+The interruption ended the full 7a1f147452 run during bytecode.
+A direct check of all 29 native seed locations found one missing
+target, reproducing `AssertionError: op==38 and args[0]>=` for the
+third row. The correction belongs to bytecode. See LEAD-NOTES.md.
