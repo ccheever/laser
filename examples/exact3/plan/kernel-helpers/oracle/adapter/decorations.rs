@@ -152,12 +152,40 @@ pub fn from_value(v: &Value) -> Result<String, String> {
     convert(v, false)
 }
 pub fn face_color(text: &str) -> Option<ColorValue> {
-    let mut c = [0; 2];
-    match k::kh_face_color(text.as_bytes(), &mut c).unwrap() {
-        0 => None,
-        1 => Some(ColorValue::Fixed(Color(c[0]))),
-        2 => Some(ColorValue::LightDark(Color(c[0]), Color(c[1]))),
-        3 => Some(ColorValue::Role(c[0] as u8)),
+    contextual(text, false)
+}
+pub(crate) fn contextual(text: &str, role: bool) -> Option<ColorValue> {
+    use exact_kernel_style::style::theme;
+    let parse = |value: &str| {
+        let mut c = [0; 2];
+        let tag = if role {
+            k::kh_role_colour(value.as_bytes(), &mut c)
+        } else {
+            k::kh_face_color(value.as_bytes(), &mut c)
+        }
+        .unwrap();
+        match tag {
+            0 => None,
+            1 => Some(ColorValue::Fixed(Color(c[0]))),
+            2 => Some(ColorValue::LightDark(Color(c[0]), Color(c[1]))),
+            3 => Some(ColorValue::Role(c[0] as u8)),
+            _ => intern_color(tag, value),
+        }
+    };
+    if theme::bound() && !text.trim_start().starts_with('#') {
+        if let Some(result) = theme::resolved(text, parse) {
+            return result;
+        }
+    }
+    parse(text)
+}
+pub(crate) fn intern_color(tag: u32, text: &str) -> Option<ColorValue> {
+    use exact_kernel_style::style::{profiled, roles, wide};
+    match tag {
+        4 => wide::parse_wide(text),
+        5 => roles::parse_platform(text),
+        6 => profiled::parse_profiled(text),
+        7 => face_color(text),
         _ => unreachable!(),
     }
 }
