@@ -2,6 +2,7 @@
 from .page import page
 from .holds import holds
 from .life import life
+from .query import queries
 import re
 import shutil
 
@@ -211,6 +212,7 @@ fn main() {
     println!("cargo:rerun-if-changed={}/libgs.a", env!("STORE_BUILD"));
 }
 ''')
+    queries(src, stock, replace, body)
     for crate in ('store', 'core'):
         for p in (original/'game'/crate/'tests').rglob('*'):
             if p.is_file():

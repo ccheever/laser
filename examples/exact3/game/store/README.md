@@ -2,7 +2,7 @@
 
 Experimental port of Exact3 game/store. The [plan](PLAN.md) fixes group ownership and the [ledger](coverage.csv) gives the evidence for each file. The interface below includes planned operations. A declaration alone earns no coverage. Until replaced in the ledger, Rust still owns the behavior and integration, including generic values, lifetimes, panic unwinding and destruction.
 
-From the lane root source `lane-env.sh`, then run `./check.sh` in this directory. Use `./check.sh bench` for paired samples. The first workload compares a stream of rounded numeric keys with optimized Rust, counting the call boundary, alternating order and checking equal outputs. Record raw elapsed nanoseconds, median paired change, a Rust repeat and process peak memory. It is a baseline only. Harness source has 1691 lines under oracle (Rust, Python, JS and K). The adapter has 536 Python lines including scratch staging and test accounting. Generated bindings and vectors are excluded.
+From the lane root source `lane-env.sh`, then run `./check.sh` in this directory. Use `./check.sh bench` for paired samples. The first workload compares a stream of rounded numeric keys with optimized Rust, counting the call boundary, alternating order and checking equal outputs. Record raw elapsed nanoseconds, median paired change, a Rust repeat and process peak memory. It is a baseline only. Harness source has 2009 lines under oracle (Rust, Python, JS and K). The adapter has 611 Python lines including scratch staging and test accounting. Generated bindings and vectors are excluded.
 
 ## Public interface
 
@@ -218,8 +218,12 @@ The wrapper runs the original Rust harness with the lockfile in oracle and compa
 
 For each kind, GsSlab owns a growing array of counts and free links. Rust holds the actual aligned blocks, including initialized masks and the addresses for cached blocks. K quarantines the final release until destruction finishes. A Rust panic can leave a quarantined slot. K selects the next cached block or a fresh slot and drains cached blocks on kind teardown. The reference count is authoritative in K.
 
-GsHolds owns the nested borrow records and term spans in a second native owner. It asks for presence by recorded slot and row and resumes the conflict test on each answer. The adapter retains Rust locations and column addresses, evaluates those probes and unwinds the hold when a guard drops. Neither arena is available to the freestanding Wasm build. See [research](research.md).
+GsHolds owns the nested borrow records and term spans in a second native owner. It asks for presence by recorded slot and row and resumes the conflict test on each answer. The adapter retains Rust locations and column addresses, evaluates those probes and unwinds the hold when a guard drops. Freestanding Wasm replays use caller buffers for the same transitions. Dynamic arenas are native only. See [research](research.md).
 
 ## Allocator and mark loans
 
 GsAllocator holds the allocator counters during a transition. The caller publishes the next state and lends a word of alive bits for each search. K checks handle generations, advances or retires them, and partitions upcoming requests before any reservation. The snapshot, live bit storage, typed row initialization and destination Vec stay with Rust. Each gs_marked_word call borrows exactly 64 initialized stamps for reading and returns the probe count separately. K owns the word, span and row decisions. Rust closes writes, supplies recent windows, maintains the page cursor and combines fallback columns.
+
+## Query and dense traversal
+
+K intersects required terms and filters, unions fallback masks, checks whether an alternate page is needed, counts inspected words and rows and compares permuted keys. K identifies runs across word boundaries and splits them at changes of backing page. Rust supplies the page addresses and callbacks, builds the plan, schedules page reads, runs the comparison sort and maintains the lifetimes of the returned typed slices. The [query oracle](oracle/query) compares full masks, run fingerprints and work on data from the pinned tests.

@@ -46,3 +46,16 @@ marks	mark_old	if every or since<prior or rest!=0:	if every or rest!=0:
 marks	mark_order	words[i]=word&(word-1)	words[i]=0
 marks	mark_span	let end=512-j*64-clz64(hi)	let end=511-j*64-clz64(hi)
 visible	mark_deaths	return present or not skip_death	return present
+query	query_exclude	if ((excluded>>i)&1)!=0: has=~has	if ((excluded>>i)&1)==0: has=~has
+query	query_fallback	has=has|pairs[p+1]	has=has&pairs[p+1]
+query	query_charge	work[0]=words	work[0]=words+1
+query	query_high	if drop_high: bits=	if not drop_high: bits=
+query	query_every	if inspect:	if not inspect:
+query	query_covers	return missing==0	return missing!=0
+query	dense_mixed	if first==1: change=~change	if first==0: change=~change
+query	dense_primary	return GsSpan(first:, count: next-start)	return GsSpan(first: 0, count: next-start)
+dense	dense_merge	row=(row/64+1)*64	row=end
+dense	dense_skip	row+=ctz64(rest)	row+=ctz64(rest)+1
+permute	query_seed	let salt=gs_query_mix(seed+%1)	let salt=gs_query_mix(seed)
+permute	query_page	let left=gs_query_mix(salt^as_u64(a>>shift))	let left=gs_query_mix(salt^as_u64(a))
+permute	query_complement	let x=gs_query_mix(salt^as_u64(~a))	let x=gs_query_mix(salt^as_u64(a))
