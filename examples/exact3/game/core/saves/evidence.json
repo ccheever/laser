@@ -10,12 +10,12 @@
   "laser_sha256": "3e9bb2f90da658b4b05873084183f03fc5a8df51c62a91e55829ec83c96195a9",
   "lean_sha256": "c52a0e6653b9522effddb5976a53fd4ef0169dc253524d4fca76f24b6ba811ea",
   "sha256": {
-    "saves.lsrk": "27b0abc2758f0e600380c6cd2051f89a8bbcdbad45df42b901bf0a84e310dedc",
-    "libsaves.a": "0cc717c5a1e9890769df2fca18ba16f49ea18cf55e4d2a857cdf2647e6dbe1dd",
-    "abi/saves.rs": "26e6f44290f45983bc4dbe285541dba68508e16050dda15a2f800ee7816fa57c",
+    "saves.lsrk": "735374df8f61a218b4186801af1ab3b11d84b564de662b7a881849c076fa9605",
+    "libsaves.a": "db1ce59f4e26ec44d367c2756394428edc3b08d1e997a4190b6cd3ddb247c493",
+    "abi/saves.rs": "0d75a265f84f7d6f23492b05f84b03dfea0221f4f9435ff902931d7f283062a0",
     "routes.tsv": "8681a5442c9c8dbb17be7cb7bcc7bf556f8d50d279f546475c42e77b2b0aeb72",
-    "saves.wasm": "ef37377eb9d28d407c69cbd701a222c7afb82ee82554df9b5c16ba386615d16b",
-    "vectors.lsrk": "13dcc4ae8e91c515250c97da8906a09d026f7d889a5d13e1644c1432b8b15c53"
+    "saves.wasm": "cdf18cd4683e2d6aa7cfdb54fc722a6b76ed321e60749f6579f06530774fa311",
+    "vectors.lsrk": "b3976cbcb4cf4849fe824eea2374530a15355edb42ac9770458334e471388819"
   },
   "rung1": {
     "commands": [
@@ -24,12 +24,12 @@
       "laser build saves.lsrk --release --lean --target=wasm32 -o saves.wasm"
     ],
     "native64": {
-      "approved": 1419,
-      "residual": 996
+      "approved": 1466,
+      "residual": 1037
     },
     "wasm32": {
-      "approved": 1419,
-      "residual": 996
+      "approved": 1466,
+      "residual": 1037
     }
   },
   "rung2": {
@@ -49,6 +49,26 @@
       "ignored": 0
     },
     "generated": {
+      "description": {
+        "inputs": 1000000,
+        "accepted": 1000000,
+        "refused": 0
+      },
+      "arrange": {
+        "inputs": 1000000,
+        "accepted": 1000000,
+        "refused": 0
+      },
+      "bindings": {
+        "inputs": 1000000,
+        "accepted": 212870,
+        "refused": 787130
+      },
+      "content_digest": {
+        "inputs": 1000000,
+        "accepted": 792884,
+        "refused": 207116
+      },
       "head": {
         "inputs": 2655998,
         "accepted": 2368371,
@@ -85,7 +105,9 @@
         "refused": 0
       }
     },
-    "generator_sha256": "b240d1a9c1113f376695cd8ad4927ed74f90838c811e9dcf7f216d216ab90625",
+    "generator_sha256": "817f4ebec94f9c70f725a4fb1e679571574903618376f4021262beb921e09051",
+    "loans_sha256": "646cb994a3df2b27208b05de17f39e1614760c532bbaee3a254a3145160de873",
+    "declaration_sha256": "16ce7d22330bc5e60532098ee6f0da7687557a367c1f5cae333343e5811aa6f1",
     "display_sha256": "9f838d384d250c7f975daaeab6f8dab27d9afaeb5214f9ee8b5f933988d80aec",
     "tables": {
       "heads": 70,
@@ -97,15 +119,19 @@
       "work": 10
     },
     "distinct_inspections": 56,
-    "passed": 218,
+    "passed": 226,
     "wasm": {
       "heads": 70,
       "cases": 92,
       "cuts": 1918,
       "work": 10
     },
-    "mutations_refused": 31,
+    "mutations_refused": 35,
     "mutation_names": [
+      "description",
+      "orderpart",
+      "binding",
+      "computed",
       "omitbyte",
       "overflow",
       "wrapping",
@@ -141,6 +167,13 @@
     "message_tests": 26
   },
   "rung3": {
+    "result_faults": [
+      "gc_saves_description",
+      "gc_saves_label",
+      "gc_saves_arrange",
+      "gc_saves_bind",
+      "gc_saves_content_digest"
+    ],
     "release_checked": true,
     "head_results": {
       "rows": 70,
@@ -172,7 +205,7 @@
     },
     "message_rows": 25,
     "extra_save_check_files": 11,
-    "bypasses_refused": 41,
+    "bypasses_refused": 42,
     "bypass_cases": {
       "gc_events_hash_moves": [
         "probe_integrated",
@@ -190,20 +223,32 @@
         "probe_integrated",
         "main"
       ],
-      "gc_saves_change": [
+      "gc_saves_arrange": [
         "probe_integrated",
         "main"
       ],
-      "gc_saves_check_digest": [
+      "gc_saves_bind": [
         "suite",
         "save_loading::an_earlier_capability_registration_order_still_loads"
+      ],
+      "gc_saves_change": [
+        "probe_integrated",
+        "main"
       ],
       "gc_saves_classes": [
         "probe_integrated",
         "main"
       ],
+      "gc_saves_content_digest": [
+        "suite",
+        "save_loading::an_earlier_capability_registration_order_still_loads"
+      ],
       "gc_saves_defaulted": [
         "saves_adoption",
+        "main"
+      ],
+      "gc_saves_description": [
+        "probe_integrated",
         "main"
       ],
       "gc_saves_diagnostic": [
@@ -253,10 +298,6 @@
       "gc_saves_message": [
         "messages_integrated",
         "main"
-      ],
-      "gc_saves_name": [
-        "suite",
-        "save_loading::an_earlier_capability_registration_order_still_loads"
       ],
       "gc_saves_nested": [
         "suite",
@@ -332,10 +373,6 @@
       ],
       "gd_field_change": [
         "saves_adoption",
-        "main"
-      ],
-      "gd_sort": [
-        "probe_integrated",
         "main"
       ]
     },
