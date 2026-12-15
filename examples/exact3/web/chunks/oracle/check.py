@@ -48,6 +48,7 @@ def replay(d, src):
         if mode!="js-replay": vectors()
         closures()
     f.write_text(f.read_text().expandtabs(2))
+    if mode=="mutant": return mutations.probe(d,laser,f)
     return test(f)
 
 def oracle(d):
@@ -96,7 +97,7 @@ def main(d):
         return
     if mode=="joined":
         return joined(d)
-    if mode in ("replay","js-replay"):
+    if mode in ("replay","js-replay","mutant"):
         print(replay(d,src))
         return
     evidence = dict(compiler=env["K_PIN"], exact3=env["EXACT3_PIN"], host=platform.platform(),
@@ -123,7 +124,8 @@ def main(d):
     assert result["wasm32_passed"]==result["passed"]
     result["mutations"]=mutations.refuse(d,laser)
     integrate.link(d)
-    result["adapter_bypasses_refused"]=integrate.adapter_probe(d,rust,libs)
+    result["adapter_bypasses_refused"],result["generated_ratchets"]=integrate.adapter_probe(d,rust,libs)
+    assert result["generated_ratchets"]>=1000000
     result["generated_per_policy_entry"]=integrate.generate(d,rust,libs)
     assert result["generated_per_policy_entry"]>=1000000
     result["generated_per_closure_entry"]=integrate.generate_js(d,rust,libs)
@@ -131,8 +133,11 @@ def main(d):
     evidence["rung2"] = result
     if mode=="check":
         evidence["joined"]=joined(d)
-        result["kmutate"]=mutations.campaign(work)
-        evidence["rung3"]=integrate.integrated(d,rust,work)
+        from concurrent.futures import ThreadPoolExecutor
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            campaign=pool.submit(mutations.campaign,work)
+            evidence["rung3"]=integrate.integrated(d,rust,work)
+            result["kmutate"]=campaign.result()
     print(json.dumps(evidence,indent=2))
     Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
 

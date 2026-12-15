@@ -85,7 +85,7 @@ def adapter_probe(d,tree,libs):
         text+='use super::reference::{FunctionSpan,ChunkRatchetError};\n'+body+"}\n"
     text+=Path("oracle/adapter_probe.rs").read_text()
     binary=rust.compile_rs(d,tree,libs,"adapter_probe",text,["--extern",f"chunks={d}/libchunks.rlib"])
-    return int(sp.check_output([binary]))
+    return map(int,sp.check_output([binary]).split())
 
 def diagnose(tree,work,web_log):
     """Repeat the failing tests alone in a second tree without any adapter."""

@@ -35,5 +35,35 @@ fn main() {
     let bypass = compare!(skipped);
     assert!(compared.iter().all(|n| *n), "{compared:?}");
     assert!(bypass.iter().all(|n| !*n), "{bypass:?}");
-    println!("{}", compared.len());
+    let mut seed = 0x4ab79a0b_u32;
+    let mut next = || {
+        seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+        seed as usize
+    };
+    let mut done = 0;
+    for i in 0..1_000_000 {
+        let spans = (0..next() % 13).map(|_| {
+            let v = next();
+            let bytes = match v % 16 {
+                0 => usize::MAX,
+                1 => 4096,
+                2 => 4095,
+                3 => 0,
+                _ => v % 4200,
+            };
+            reference::FunctionSpan { nested: v & 256 != 0, bytes }
+        }).collect::<Vec<_>>();
+        let chunk = match i % 16 {
+            0 => usize::MAX,
+            1 => 0,
+            _ => next() % 10000,
+        };
+        assert_eq!(
+            adapted::check_chunk_ratchets(chunk, &spans),
+            reference::check_chunk_ratchets(chunk, &spans),
+            "case {i} chunk {chunk} spans {spans:?}"
+        );
+        done += 1;
+    }
+    println!("{} {done}", compared.len());
 }

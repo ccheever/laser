@@ -40,12 +40,12 @@ def campaign(work):
     env=dict(os.environ,WEB_TYPES=str(Path("../types.lsrk").resolve()))
     counts={}
     for file in sorted(Path(".").glob("chunk_*.lsrk")):
-        command="./check.sh js-replay" if file.stem in ("chunk_closure","chunk_js") else "./check.sh replay"
+        command="./check.sh mutant"
         if env.get("LANE_ROOT"):
             command='. "$LANE_ROOT/lane-env.sh" && '+command
         path=work/(file.stem+".tsv")
         limit=80 if file.stem=="chunk_api" else 40
-        sp.run(["kmutate",file,"--root",".","--max",str(limit),"--run",command,"--out",path],env=env,check=True)
+        sp.run(["kmutate",file,"--root",".","--jobs","2","--max",str(limit),"--run",command,"--out",path],env=env,check=True)
         rows=list(csv.DictReader(path.open(),delimiter="\t"))
         assert rows
         counts[file.name]=dict(seeded=len(rows),refused=sum(row["result"]=="refused" for row in rows))
@@ -55,3 +55,22 @@ def campaign(work):
             if row["result"]!="SURVIVED" or key not in Path("mutation-survivors.tsv").read_text():
                 raise SystemExit(str(row))
     return dict(command="./check.sh mutate",files=counts)
+
+def probe(d, laser, fixture):
+    """Run the same Rust-derived replay cases in every individual mutant."""
+    import re
+    src = fixture.read_text()
+    tests = re.findall(r"^pub fn (test_web_\w+)\(\) -> bool:",src,re.M)
+    assert tests and len(tests)==src.count("pub fn test_web_")
+    fixture.write_text(src.replace("pub fn test_web_", "@export_abi\npub fn test_web_"))
+    lib=d/"libreplay.a"
+    sp.run([laser,"build",fixture,"--dev","--lean","--force-all-checks",
+            "--static-lib",lib,"--emit-abi",d/"abi"],check=True,stdout=sp.DEVNULL)
+    calls=['#include "abi/replay.h"', 'int main(void) { bool ok;']
+    for name in tests:
+        calls.append(f'  ok=false; if (laser_{name}(&ok)!=0 || !ok) return 1;')
+    calls.append('  return 0; }')
+    (d/"run.c").write_text("\n".join(calls)+"\n")
+    sp.run(["cc","-std=c11",d/"run.c",lib,"-lm","-o",d/"run"],check=True)
+    sp.run([d/"run"],timeout=10,check=True)
+    return dict(passed=len(tests))
