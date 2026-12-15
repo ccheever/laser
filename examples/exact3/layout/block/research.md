@@ -11,6 +11,11 @@ are separate. See [products](products/README.md),
 [corpus output](oracle/corpus-failure.txt). The section history below
 includes failures and workarounds from earlier compiler pins.
 
+The assignment labels src/overflow_seed.rs and src/place_seed.rs as
+source. Both module declarations in src/lib.rs require
+`cfg(all(test, debug_assertions))`. I counted these two files as
+replayed tests. All 66 paths and line counts match the assignment.
+
 The [whole check](evidence.json) passed 436 enabled tests, with 67
 ignored. All 8,201 checks passed on each of native O3, native ASan
 and UBSan, and Pilot. The check caught 578 named mutations, 62
