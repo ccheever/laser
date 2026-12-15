@@ -10,15 +10,15 @@
   "crate_rung3": false,
   "failures": [],
   "rung1": {
-    "sha256": "90e646af1869706f88262ae150706c6c3bb074989ee25a25f2ccb5efceaf262c",
+    "sha256": "7c9bf2068e272bb1c4687323e0f873c93e0ffa0aa54e5a45710800bf66fa61ab",
     "commands": [
       "$LASER verify $CARGO_TARGET_DIR/forma-group-values/forma.lsrk --target=native64 --lean --json",
       "$LASER build $CARGO_TARGET_DIR/forma-group-values/forma.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/forma-group-values/abi --static-lib $CARGO_TARGET_DIR/forma-group-values/abi/libforma.a --json"
     ],
     "native64": {
-      "approved": 690,
-      "residual": 602,
-      "functions": 111
+      "approved": 1280,
+      "residual": 1126,
+      "functions": 224
     }
   },
   "rung2": {
@@ -30,24 +30,66 @@
       "$LASER test $CARGO_TARGET_DIR/forma-group-values/numeric.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/forma-group-values/keyword.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/forma-group-values/empty.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/forma-group-values/platform.lsrk --json"
+      "$LASER test $CARGO_TARGET_DIR/forma-group-values/platform.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/forma-group-values/seconds.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/forma-group-values/request.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/forma-group-values/infer.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/forma-group-values/spring.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/forma-group-values/balanced.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/forma-group-values/generic.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/forma-group-values/invalid.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/forma-group-values/nest.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/forma-group-values/shortest.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/forma-group-values/order.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/forma-group-values/subtract.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/forma-group-values/cancel.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/forma-group-values/divide.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/forma-group-values/compare.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/forma-group-values/term.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/forma-group-values/not_finite.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/forma-group-values/base_order.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/forma-group-values/censor.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/forma-group-values/parentheses.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/forma-group-values/marker.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/forma-group-values/font_weight.lsrk --json"
     ],
     "vectors": {
-      "values": 600
+      "values": 2301
     },
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 10,
+    "passed": 22,
     "refused": [
       "size",
       "depth",
       "numeric",
       "keyword",
       "empty",
-      "platform"
+      "platform",
+      "seconds",
+      "request",
+      "infer",
+      "spring",
+      "balanced",
+      "generic",
+      "invalid",
+      "nest",
+      "shortest",
+      "order",
+      "subtract",
+      "cancel",
+      "divide",
+      "compare",
+      "term",
+      "not_finite",
+      "base_order",
+      "censor",
+      "parentheses",
+      "marker",
+      "font_weight"
     ]
   },
   "wasm32": {
@@ -58,14 +100,17 @@
       "node $FORMA_ROOT/oracle/wasm.mjs $CARGO_TARGET_DIR/forma-group-values/replay.wasm"
     ],
     "wasm32": {
-      "approved": 690,
-      "residual": 602,
-      "functions": 111
+      "approved": 1280,
+      "residual": 1126,
+      "functions": 224
     },
-    "forma_bytes": 80493,
-    "replay_bytes": 207240,
+    "forma_bytes": 158482,
+    "replay_bytes": 418840,
     "tests": [
       "laser_test_forma_css_loans",
+      "laser_test_forma_font_limits",
+      "laser_test_forma_rpacket",
+      "laser_test_forma_value_edges",
       "laser_test_forma_values_0",
       "laser_test_forma_values_1",
       "laser_test_forma_values_2",
@@ -74,7 +119,16 @@
       "laser_test_forma_values_5",
       "laser_test_forma_values_6",
       "laser_test_forma_values_7",
-      "laser_test_forma_values_8"
+      "laser_test_forma_values_8",
+      "laser_test_forma_values_9",
+      "laser_test_forma_values_10",
+      "laser_test_forma_values_11",
+      "laser_test_forma_values_12",
+      "laser_test_forma_values_13",
+      "laser_test_forma_values_14",
+      "laser_test_forma_values_15",
+      "laser_test_forma_values_16",
+      "laser_test_forma_values_17"
     ]
   },
   "rung3": {
@@ -107,7 +161,12 @@
       "syntax.rs",
       "component.rs",
       "fmt.rs",
-      "css.rs"
+      "css.rs",
+      "motion.rs",
+      "residual.rs",
+      "typeface.rs::family_names",
+      "shadow.rs::split",
+      "measure.rs::{num,Kind}"
     ],
     "commands": [
       "cd $CARGO_TARGET_DIR/forma-group-values/stock && CARGO_PROFILE_RELEASE_LTO=off cargo test --offline --locked --release --target-dir $CARGO_TARGET_DIR --no-fail-fast -p exact-forma -- --test-threads=4",
