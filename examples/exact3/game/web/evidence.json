@@ -37,16 +37,24 @@
           "status": 0
         }
       ],
-      "source_sha256": "0b6947738fc87ba3d51cdc74afd0e91e9da4e32affbb7ad7404676c48d0dde81",
+      "scan": {
+        "declarations": 178,
+        "max_local_array_bytes": 20,
+        "duplicate_names": 0,
+        "dynamic_needles": 0,
+        "signed_slices": 0,
+        "f32_expressions": 0
+      },
+      "source_sha256": "ae7a12fef7bfd524dce32134408f6e0361a482561a40b8dce3f6378d782db4c4",
       "native": {
-        "approved": 334,
-        "residual": 107,
-        "functions": 82
+        "approved": 405,
+        "residual": 142,
+        "functions": 128
       },
       "wasm32": {
-        "approved": 334,
-        "residual": 107,
-        "functions": 82
+        "approved": 405,
+        "residual": 142,
+        "functions": 128
       }
     },
     "2": {
@@ -92,7 +100,7 @@
           "status": 0
         },
         {
-          "cmd": "node oracle/wasm.mjs 381",
+          "cmd": "node oracle/wasm.mjs 397",
           "cwd": ".",
           "status": 0
         },
@@ -130,15 +138,41 @@
       "stock_tests": 52,
       "trace_rows": 865,
       "differential": 350,
-      "three_arm": 381,
-      "mutations_refused": 96,
-      "wasm32": 381,
+      "scan_suite": {
+        "declarations": 575,
+        "max_local_array_bytes": 1326,
+        "duplicate_names": 0,
+        "dynamic_needles": 0,
+        "signed_slices": 0,
+        "f32_expressions": 0
+      },
+      "three_arm": 397,
+      "mutations_refused": 145,
+      "wasm32": 397,
+      "scan_float": {
+        "declarations": 131,
+        "max_local_array_bytes": 1920,
+        "duplicate_names": 0,
+        "dynamic_needles": 0,
+        "signed_slices": 0,
+        "f32_expressions": 0
+      },
       "float_three_arm": 87,
       "float_mutations_refused": 1,
       "native_float_pairs": 214336
     },
     "3": {
       "commands": [
+        {
+          "cmd": "rustc --edition 2021 -L native=. -l static=web oracle/canvas/constants.rs -o constants",
+          "cwd": ".",
+          "status": 0
+        },
+        {
+          "cmd": "./constants",
+          "cwd": ".",
+          "status": 0
+        },
         {
           "cmd": "cargo test --offline --locked -p exact-game-web -p exact-game-bridge -p exact-game-web-fixture",
           "cwd": "adapt/game",
@@ -230,16 +264,21 @@
       "canvas_schema": 1,
       "browser_calls": 16,
       "adapter_sha256": {
-        "bridge.rs": "23d8f30f6add933cfa0bf530716ee21bf9dad9fca80b8be0ec0fa59a3ee3e8ee",
+        "bridge.rs": "4bd52cbfb19ae607498de790b80fe190b6762e9569219033c92de9f958de6449",
         "build.rs": "3f545dd3c601eaebd6b1a63c6f4337072a0d35e1ccfd4efab3399acaab6fa81c",
-        "devices.rs": "b45b8b4e51ddb1c574200b19a626d8eeb7943e2e46d8c2b3edb906071f9cdf77",
-        "exports.rs": "519fa3a508c465433be8558dbe5e98d9a25901b700ca5e86734d163f3f1851da",
-        "lib.rs": "38d03f00586bf5f6518e9b329fa386858a13b9961d42b1ac31715c71dc1c9a83",
-        "names.rs": "fed2e59d3c01e6ecad4335b4196a8a5ac49ee12192a706893deed430a04dbd07",
-        "page.rs": "33215d992a26d7242f2b3e6a164ba79689f050cbbaa0087c36eac487198b3a0d",
-        "panic.rs": "1a021abf7af12941ddaf4fcbad723a711038fb80556d1a1a8866db3c5a555e69",
-        "reload.rs": "7a2d99034d403a6d8303438c7a9f5cbbea53156dcca78a061dcafc2166a929ab",
-        "schema.rs": "cb58c1246c18baef61bf2f6d0c51805c7af7f3ef34c47ac515bbc52f3ff1061c"
+        "devices.rs": "433ef5f8e43e8532375d48b0a4f1c5302ae389fd7fdc0bc60cd5f08cf3441f9c",
+        "exports.rs": "e0398d7eafedbcea3280c02fbbdd499cfb98cac0c58b05a10233f75a21f05449",
+        "lib.rs": "e33d26fc8bb854765c55ce6107ca620d04dc526bc469d3b8c03ec1147b9c60fa",
+        "names.rs": "d2f964bde70e295474db5595c4ddfb85a0a8793e124969da737bcb04b16973ea",
+        "page.rs": "7f162b97c52af0790ec4fb64b8b3f60a5e4e1519561b2abaac421ad302cade4b",
+        "panic.rs": "58a2f6461bfcf034538077ae6954d8d1ea2dd4e9a21d23d8233c004313891067",
+        "reload.rs": "6449a0cb97183bf553e9db5d3804d1b366589b43e6aa054f7245df041d645799",
+        "schema.rs": "807b6f4f0c09cee71566d3c05807a8bc73c17d5a044fa0d2b64a8706153e548a"
+      },
+      "canvas_sha256": {
+        "constants.rs": "f0e6839966d54583da43774d81b0f20c854035355c4e694be50e86c48cc17be6",
+        "demo.rs": "9359290a789de078de867d85bdf6391513ad2a834247b81254583db1b3c4ba1a",
+        "game.rs": "a8e39df8daad676992dc6e9a0b180c8e7d5dac00aef0a2ffd9b1884e5e309f5d"
       }
     }
   },
