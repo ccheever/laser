@@ -26,7 +26,9 @@ contract, core engine, plan and style interfaces from the same snapshot
 helper on a fabricated engine or copying the plan into a second owner would
 change those contracts.
 
-The absent origin port needs one local selection rule in [origin.lsrk](origin.lsrk).
+The origin snapshot at 9a723f226 supplies clocks and field numbering.
+Its planned eo_for_admitted_plan and open session guard have no K bodies
+yet. This leaves one local selection rule in [origin.lsrk](origin.lsrk).
 `eod_admitted_links` gives Notebook precedence, then adds paging when present.
 The admission reader, link constructors and checked selection are dependency
 calls. The fourth integration test calls origin directly. Its matching and

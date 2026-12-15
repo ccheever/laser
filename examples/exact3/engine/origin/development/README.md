@@ -45,7 +45,7 @@ before accepting the replay and writing `evidence.json`.
 [Development](development.lsrk) has 117 K lines. The 12 lines in
 [origin](origin.lsrk) supply the temporary origin link selection and
 a session check for the one direct dependency test. Unchanged snapshots
-under vendor total 3,620 lines, of which 883 join the executable. The
+under vendor total 3,638 lines, of which 883 join the executable. The
 [research notes](research.md) identify the remaining dependency calls.
 
 The following scaffolding earns no port coverage.
