@@ -2,10 +2,10 @@
 from pathlib import Path
 import os,re,subprocess,sys,tempfile
 suites={
-    "sdk":"url","diagram":"diagram kind scale angle","diagnostics":"edit closest fields field schema fix","math":"tex rule",
+    "sdk":"url","diagram":"diagram kind scale angle diagramguard","diagnostics":"edit closest fields field schema fix","math":"tex rule",
     "template":"session stream init preset","push":"ring resume snapshot override publish",
-    "demo":"demo artifact","expr_parser":"formula","jsonl":"cell line","example":"query host",
-    "manifest":"manifest","lower":"tree","contract_screen":"plan","demo_screen":"showcase frames",
+    "demo":"demo artifact demoguard","expr_parser":"formula","jsonl":"cell line","example":"query host",
+    "manifest":"manifest","lower":"tree","contract_screen":"plan","demo_screen":"showcase frames frameguard",
     "capabilities":"caps","widget":"doc","node":"doc","stream":"doc","patch":"doc",
     "hints":"doc","builder":"builder","preview":"doc","demo_widgets":"payload",
     "demo_payload":"payload","lib":"batch",
@@ -15,7 +15,7 @@ def program(module):
         from http_checks import support
         return support()+"\n"+Path("oracle/http_replay.lsrk").read_text()+"\n"+Path("oracle/http.txt").read_text()
     sources=[Path(m+".lsrk") for m in Path("order").read_text().split()]
-    sources += [Path("oracle/replay.lsrk"),Path("oracle/vectors.txt"),Path("oracle/angles.txt")]
+    sources += [Path("oracle/replay.lsrk"),Path("oracle/vectors.txt"),Path("oracle/angles.txt"),Path("oracle/guards.txt")]
     raw="\n".join(re.sub(r"^from .* import .*\n|^@export_abi\n","",p.read_text(),flags=re.M) for p in sources)
     return prune(raw,module)
 
