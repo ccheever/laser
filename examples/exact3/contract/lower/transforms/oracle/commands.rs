@@ -15,6 +15,15 @@ fn commands(v:&mut String) {
         r#"{"viewCommand":{"tag":"x\uD83C\uDF1F"}}"#,
         r#"{"viewCommand":{"tag":"a-b","unused":[true,false,{"tag":"other"}]}}"#,
     ]);
+    // serde_json::Value counts the outer object toward its nesting budget.
+    let nested = [126, 127].map(|n| format!(
+        r#"{{"viewCommand":{{"tag":"a-b"}},"other":{}0{}}}"#, "[".repeat(n), "]".repeat(n)));
+    cases.extend(nested.iter().map(String::as_str));
+    cases.extend([
+        r#"{"viewCommand":{"tag":"a-b"},"other":1e308}"#,
+        r#"{"viewCommand":{"tag":"a-b"},"other":1e309}"#,
+        r#"{"viewCommand":{"tag":"a-b"},"other":"\udc00"}"#,
+    ]);
     for (i,json) in cases.into_iter().enumerate(){
         let mut b=PlanBuilder::new(exact_kernel_style::SCHEMA_DIGEST,0);
         let source=b.source("send",&[],TypesId(0));
@@ -30,6 +39,6 @@ fn commands(v:&mut String) {
         let mut data=vec![];
         let (call,fields,nodes,attrs)=projection::command(&mut data,&view,&args);
         let msg=crate::native::check_command(b.plan(),&view,"send",&args,span).err().map(|e|e.message).unwrap_or_default();
-        writeln!(v,"command\t{}\t{}\t{}\t{}\t{}\t{}\t{call}\t{}",hex(&data),hex(json.as_bytes()),words(&fields),words(&nodes),words(&attrs),i!=0,hex(msg.as_bytes())).unwrap();
+        writeln!(v,"command\t{}\t{}\t{}\t{}\t{}\t{}\t{call}\t{}",hex(&data),hex(json.as_bytes()),words(&fields),words(&nodes),words(&attrs),i!=0,if msg.is_empty() { "-".to_owned() } else { hex(msg.as_bytes()) }).unwrap();
     }
 }

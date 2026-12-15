@@ -1,6 +1,6 @@
 """Run the same supplementary fixtures with the linked K, after the stock suites."""
 from pathlib import Path
-import os,json,shutil,subprocess
+import os,json,shutil,subprocess,re
 work=Path.cwd()
 dst=work/'integrated'
 src=dst/'contract/lower/src'
@@ -35,8 +35,15 @@ trace.unlink(missing_ok=True)
 env=dict(os.environ,TRANSFORMS_LIB=str(work),TRANSFORMS_TRACE=str(trace),
          TRANSFORM_STRESS=str(work/'samples'),TRANSFORM_VECTORS=str(work/'integrated.tsv'),TRANSFORM_DETAILS=str(work/'integrated-trees.txt'))
 cmd=['cargo','test','--offline','--locked','-p','contract-lower','--lib','--','vectors::harvest_transforms','stress::generated_transforms','stress::direct_transforms','stress::adapter_boundaries']
-subprocess.run(cmd,cwd=dst,env=env,check=True)
-results={'generated_per_entry':int((work/'samples').read_text()),'command':' '.join(cmd),'reached':sorted(set(trace.read_text().splitlines()))}
+for path in ('samples','integrated.tsv','integrated-trees.txt'):
+    (work/path).unlink(missing_ok=True)
+run=subprocess.run(cmd,cwd=dst,env=env,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+print(run.stdout,flush=True)
+run.check_returncode()
+summary=re.search(r'test result: ok\. (\d+) passed; (\d+) failed; (\d+) ignored',run.stdout)
+passed,failed,ignored=map(int,summary.groups())
+assert passed==len(cmd[cmd.index('--')+1:]) and not failed and not ignored
+results={'passed':passed,'failed':failed,'ignored':ignored,'generated_per_entry':int((work/'samples').read_text()),'command':' '.join(cmd),'reached':sorted(set(trace.read_text().splitlines()))}
 assert {'cl_native_tag','cl_native_declared','cl_a11y_merge_mark_merged_view','cl_swipe_rows_erase'} <= set(results['reached'])
 for orig,actual in [('vectors.tsv','integrated.tsv'),('reference-trees.txt','integrated-trees.txt')]:
     a=(work/orig).read_text().splitlines()

@@ -44,7 +44,10 @@ def harvest():
     tests = (src/'native.rs').read_text().split('fn the_admission_is_lowercase_pcen')[1]
     (src/'inputs.rs').write_text('['+','.join(re.findall(r'"[^"]*"',tests))+']')
     env['TRANSFORM_VECTORS'] = str(work/'vectors.tsv')
-    run(cargo+['--lib','vectors::harvest_transforms'],'reference',ref)
+    for path in ('vectors.tsv','reference-trees.txt'):
+        (work/path).unlink(missing_ok=True)
+    ref_log=run(cargo+['--lib','vectors::harvest_transforms'],'reference',ref)
+    assert 'test vectors::harvest_transforms ... ok' in ref_log
     return (work/'vectors.tsv').read_text()
 
 def lit(x):
@@ -54,6 +57,7 @@ def replay(raw):
     cases=collections.defaultdict(list)
     for line in raw.splitlines():
         tag,*a=line.split('\t')
+        if tag=='command' and a[-1]=='-': a[-1]=''
         if tag=='tag':
             test=f'cl_is_module_tag({lit(a[0])})=={a[1]}'
         elif tag in ('chrome','a11y','swipe'):
