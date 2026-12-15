@@ -887,3 +887,13 @@ before the full campaign. The K sources from base are still snapshot
 transitive implementations for all 75 schema exports. The frozen
 Plan lookup is unchanged in the portion used by the port. The three
 host files remain partial because filesystem operations run in Rust.
+
+The first clean archive of the new decoder passed all three replay
+arms. All 52 kmutate samples failed tests. The named mutation runner
+then stopped at entry 178 with “AssertionError: if s[start]>=128:”.
+That expression had changed in the Contract fix. I retained the old
+non-ASCII fault by changing the new comparison to equality with DEL,
+preserving the separate control-character branch. Three comparisons
+failed on that fault. The runner now checks every named substitution
+for a matching source and a different replacement before starting
+the expensive stages.
