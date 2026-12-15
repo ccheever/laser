@@ -363,3 +363,23 @@ pub fn test_cl_dimensions_invalid_loans() -> bool:
 	state[0]=2
 	if cl_table(put: true,id: 0,count: 1,key: k,item: k.take(4),same: true,edit state: state.as_mut_slice())!=CP_DISPLAY_NONE: return false
 	return cl_table(put: true,id: 0,count: 0,key: k,item: k,same: true,edit state: state.as_mut_slice())==CP_DISPLAY_NONE
+
+@export_abi
+pub fn test_cl_surface_short_scratch() -> bool:
+	facets fuel
+	var p: FixedArray[u32, 64]=fixed_new()
+	var w: FixedArray[u32, 64]=fixed_new()
+	var dst: FixedArray[u64, 64]=fixed_new()
+	for i in 0..<28:
+		p[i]=64
+	if cl_surface(p: p.as_slice(),text: b"",pool: b"",edit w: w.as_mut_slice().take_mut(63),edit dst: dst.as_mut_slice())!=CP_BC_NONE-1: return false
+	if cl_surface(p: p.as_slice(),text: b"",pool: b"",edit w: w.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(63))!=CP_BC_NONE-1: return false
+	return cl_surface(p: p.as_slice(),text: b"",pool: b"",edit w: w.as_mut_slice(),edit dst: dst.as_mut_slice())==0
+
+@export_abi
+pub fn test_cl_terminal_data_flag() -> bool:
+	facets fuel
+	var buf: FixedArray[u8, 2048]=fixed_new()
+	let n=cl_terminal_module(links: b"LINKS_EXAMPLE",data: true,edit dst: buf.as_mut_slice())
+	if n>2048: return false
+	return base_find(s: buf.as_slice().take(n),needle: b"pub const DATA: bool = true;",start: 0)>=0
