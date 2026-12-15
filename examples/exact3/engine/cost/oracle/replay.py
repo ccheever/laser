@@ -1,7 +1,7 @@
 from pathlib import Path
 import os,json
 s=Path(os.environ['EC_DIR'])
-code=(s/'cost.lsrk').read_text()
+code=(s/'cost.lsrk').read_text()+Path('oracle/private.lsrk').read_text()
 for i,row in enumerate(Path('oracle/vectors.jsonl').read_text().splitlines()):
     kind,x,y=json.loads(row)
     assert kind=='median'

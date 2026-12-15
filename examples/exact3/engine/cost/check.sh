@@ -6,7 +6,7 @@ export RUST_TREE=${RUST_TREE:-${LANE_ROOT:?}/rust}
 export EC_DIR="$CARGO_TARGET_DIR/cost-check"
 export EC_WORK="$EC_DIR/workspace" TMPDIR="$EC_DIR"
 mkdir -p "$EC_DIR/abi"
-cat stats.lsrk > "$EC_DIR/cost.lsrk"
+cat $(cat modules) > "$EC_DIR/cost.lsrk"
 "$LASER" build "$EC_DIR/cost.lsrk" --lean --release --emit-abi "$EC_DIR/abi" | tee "$EC_DIR/build.log"
 python3 oracle/workspace.py
 if [[ ${1:-} == bench ]]; then source oracle/bench.sh; exit; fi

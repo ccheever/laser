@@ -26,3 +26,15 @@ Stopping the heap removal one step early fails eight. Lean approved
 13 of 25 sites. The first vector executable linked the debug rlib
 directly while the example build was pending. A dependent test build
 needed two additional fixture links for core-link and tools.
+
+## Host effects
+
+The resident protocol keeps 47 u64 words in a loan behind the host lock.
+K decides class, alignment, refill, link changes, reuse, copy length, wiring
+and witness reset. The host operates on raw addresses only in response.
+A null slab result leaves both cursors alone. The original allocation test
+passes against the K adapter in isolation. Real page aging and failed
+mlock cannot be controlled here. The process counter still requires the
+macOS call, clock and a Rust closure. Two synthetic tests cover refusal
+and the state that cannot be inspected through those APIs. The joined
+median, counter and allocator library has 53 approved and 20 residual sites.
