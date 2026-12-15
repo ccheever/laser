@@ -35,7 +35,8 @@ fn generate<'a>(
             _ => json!({}),
         }
     }
-    let saved = state.session.clone();\n    if i % 1024 == 0 {
+    let saved = state.session.clone();
+    if i % 1024 == 0 {
         state.session["nextDeliverySeq"] = json!(u64::MAX);
         state.session["pendingGap"] = match (i / 1024) % 3 {
             0 => json!({"first":2,"last":1}),
@@ -67,7 +68,8 @@ fn generate<'a>(
         target.as_str().as_bytes(),
         session.as_bytes(),
         state.durable.to_string().as_bytes(),
-        b"null",\n        false,
+        b"null",
+        false,
         &mut dst,
     )
     .unwrap_or_else(|e| panic!("PCM case {i} {session}: {e:?}")) as usize;
@@ -76,7 +78,8 @@ fn generate<'a>(
         Some(expected.as_slice()),
         "PCM case {i} {session}"
     );
-    state.session = saved;\n    match i % 9 {
+    state.session = saved;
+    match i % 9 {
         0 => (1, "startAudioRecording", v),
         1 => (1, "stopAudioRecording", v),
         2 => (1, "takePhoto", v),
