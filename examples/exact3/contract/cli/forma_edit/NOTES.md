@@ -119,3 +119,13 @@ disk file and includes a refusal. A typed compiler callback must accept
 that byte loan instead of reopening the path, and publish real lowered
 style rows and source spans. The session records alone cannot provide
 those results.
+
+### forma_rows_shorthand.rs
+
+The shorthand fixture now uses the same shared compile entry, graph
+selection, frozen target and diagnostic path as style edits. K selects
+the written shorthand by borrowed longhand IDs. The published graph
+does not provide tags::rows, source attributes, lowered styles or the
+formatter. Please supply a stable attribute-to-longhand range for the
+same parsed file and the compile callback that checks the rewritten
+source.
