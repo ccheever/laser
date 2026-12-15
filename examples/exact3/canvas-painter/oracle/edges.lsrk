@@ -376,3 +376,52 @@ pub fn test_cp_dead_references() -> bool:
 	h[parent]=as_u64(child)
 	if cp_collect(edit h: h.as_mut_slice())!=0: return false
 	return h[0]==300 and h[parent]==as_u64(child)
+
+pub fn test_cp_axes() -> bool:
+	return cp_angle(x: gp_one,y: gp_zero)==gp_zero and cp_angle(x: -gp_one,y: gp_zero)==gp_half
+
+pub fn test_cp_blur_boundary() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u64,32]=fixed_new()
+	if cp_blur(h: h.as_slice(),path: 10,sigma: f32_from_bits(2139095040))!=18446744073709551615: return false
+	// A three-pixel reach on all sides makes width exactly 2^32.
+	h[1]=4294967290
+	h[2]=4294967289
+	h[10]=2
+	let far: f32=4294967296.0
+	h[14]=cp_pair(cp_p(x: far,y: far))
+	if cp_blur(h: h.as_slice(),path: 10,sigma: gp_zero)!=18446744069414584320: return false
+	h[2]=4294967290
+	return cp_blur(h: h.as_slice(),path: 10,sigma: gp_zero)==18446744073709551615
+
+pub fn test_cp_clip_limits() -> bool:
+	facets no_gc, fuel
+	if f64_to_bits(cp_min(a: -0.0,b: 0.0))!=0: return false
+	var q: FixedArray[u64,15]=fixed_new()
+	var data: FixedArray[u32,1]=fixed_new()
+	var dst: FixedArray[u32,4]=fixed_new()
+	q[0]=1
+	q[1]=1
+	q[2]=4
+	q[4]=1065353216
+	q[5]=f64_to_bits(1.0)
+	q[8]=q[5]
+	q[13]=f64_to_bits(0.5)
+	q[14]=q[5]
+	data[0]=4294967295
+	let _=cp_sample_image(q: q.as_slice(),data: data.as_slice(),x: 0,y: 0,edit dst: dst.as_mut_slice())
+	if dst[3]!=0: return false
+	q[13]=q[5]
+	let _=cp_sample_image(q: q.as_slice(),data: data.as_slice(),x: 0,y: 0,edit dst: dst.as_mut_slice())
+	return dst[3]==1065353216
+
+pub fn test_cp_dimensions_first() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u64,400]=fixed_new()
+	if cp_new(edit h: h.as_mut_slice(),w: 2,y: 2,unit_present: false)!=0: return false
+	if cp_add_image(edit h: h.as_mut_slice(),source: b"a",width: 1,height: 1,count: 1,handle: 0)!=0: return false
+	let mark=h[0]
+	if cp_add_image(edit h: h.as_mut_slice(),source: b"a",width: 0,height: 1,count: 0,handle: 1)!=31: return false
+	if cp_add_image(edit h: h.as_mut_slice(),source: b"\xff",width: 2,height: 1,count: 1,handle: 1)!=31: return false
+	if cp_add_image(edit h: h.as_mut_slice(),source: b"a",width: 1,height: 1,count: 1,handle: 1)!=32: return false
+	return h[0]==mark and h[9]==4

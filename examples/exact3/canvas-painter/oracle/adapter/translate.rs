@@ -58,7 +58,19 @@ pub struct Context {
     pub(crate) work: Work,
 }
 
+pub(crate) fn grow(h: &mut Vec<u64>) -> Result<(), Exhausted> {
+    let n = cp_capacity(h).unwrap() as usize;
+    if n <= h.len() || h.try_reserve_exact(n - h.len()).is_err() {
+        return Err(Exhausted);
+    }
+    h.resize(n, 0);
+    Ok(())
+}
+
 impl Context {
+    fn grow(&mut self) -> Result<(), CanvasError> {
+        grow(&mut self.h).map_err(|_| error(90, &self.h, ""))
+    }
     pub fn new(size: [u32; 2]) -> Result<Self, CanvasError> {
         let mut h = vec![0; 512];
         let status = cp_new(&mut h, size[0], size[1], false).unwrap();
@@ -91,14 +103,6 @@ impl Context {
     pub fn size(&self) -> [u32; 2] {
         let pair = cp_size(&self.h).unwrap();
         [pair as u32, (pair >> 32) as u32]
-    }
-    fn grow(&mut self) -> Result<(), CanvasError> {
-        let n = cp_capacity(&self.h).unwrap() as usize;
-        if n == 0 || self.h.try_reserve_exact(n - self.h.len()).is_err() {
-            return Err(error(90, &self.h, ""));
-        }
-        self.h.resize(n, 0);
-        Ok(())
     }
     pub fn add_image(&mut self, source: &str, image: Image) -> Result<(), CanvasError> {
         if !cp_fits(source.len() as u64).unwrap() {

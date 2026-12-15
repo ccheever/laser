@@ -34,7 +34,9 @@ mod limits {
             crate::dashes::Refusal::Exhausted
         );
         let mut left = exact_gpu_painter::Allowance(usize::MAX);
-        crate::dashes::Centreline::default().again(&mut left).unwrap();
+        crate::dashes::Centreline::default()
+            .again(&mut left)
+            .unwrap();
         assert_eq!(left.0, usize::MAX);
         for size in [[0, 1], [1, 0], [1, 1], [u32::MAX, 1]] {
             println!("CP {size:?} {:?}", Context::new(size).map(|c| c.size()));
