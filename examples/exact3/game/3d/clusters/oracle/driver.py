@@ -77,6 +77,9 @@ pub fn test_g3_projection_{i}() -> bool:
     batches=bytes.fromhex((base/'batch.hex').read_text())
     info['vectors']['lamp_admission']=int.from_bytes(batches[24:28],'little')
     code+='\n'+literal('G3_LAMP_BATCH',batches)+(base/'batch.lsrk').read_text()
+    index=bytes.fromhex((base/'index.hex').read_text())
+    info['vectors']['lamp_updates']=int.from_bytes(index[:4],'little')
+    code+='\n'+literal('G3_LAMP_INDEX',index)+(base/'index.lsrk').read_text()
     return code
 
 mutations=[
@@ -129,12 +132,18 @@ def batch_reference(run,work,src,flags,update):
     sync=stock[stock.index('    fn sync(&mut self, c:'):stock.index('    lamp_frame!(frame);')]
     (work/'original_sync.rs').write_text('mod producer {\n'+constants+'\n}\n'+key+'impl Lamps {\n'+sync+'\n}\n')
     shutil.copy(base/'batch.rs',work)
+    shutil.copy(base/'index.rs',work)
     run('rustc','--edition=2021','-O','-C','overflow-checks=yes',*flags,'batch.rs','-o','batch')
     run('./batch')
     rows=(work/'batch.bin').read_bytes()
     path=base/'batch.hex'
     if update: path.write_text(''.join(rows[i:i+80].hex()+'\n' for i in range(0,len(rows),80)))
     assert rows==bytes.fromhex(path.read_text()),'stock lamp batch drift'
+    rows=(work/'index.bin').read_bytes()
+    path=base/'index.hex'
+    if update: path.write_text(''.join(rows[i:i+80].hex()+'\n' for i in range(0,len(rows),80)))
+    assert rows==bytes.fromhex(path.read_text()),'stock lamp index drift'
+
 
 mutations.extend([
     ('gd_fnv1a(b"Lamp")','gd_fnv1a(b"lamp")'),
@@ -145,4 +154,19 @@ mutations.extend([
     ('f32_from_bits(inner)<outer and outer<=right', 'f32_from_bits(inner)<=outer and outer<=right'),
     ('outer<=right): return 2', 'outer<right): return 2'),
     ('gm_cos(f32_from_bits(requests[at+6]))','gm_cos(f32_from_bits(requests[at+7]))'),
+])
+
+mutations.extend([
+    ('if n<m: return 0','if n<m: return 2'),
+    ('if bank[at+7]<key[7]','if bank[at+7]>key[7]'),
+    ('bank[0]>64 and bank[1]*4<=bank[0]','bank[0]>=64 and bank[1]*4<=bank[0]'),
+    ('bank[1]*4<=bank[0]', 'bank[1]*4<bank[0]'),
+    ('bank[at]=old+i+1','bank[at]=old+i'),
+    ('bank[old+17]=dst','bank[old+17]=0'),
+    ('actions[i]=1','actions[i]=0'),
+])
+
+mutations.extend([
+    ('bank[at+2]!=view','bank[at+2]==view'),
+    ('(bank[at+13]&0x7fffffff)==0','bank[at+13]==0'),
 ])

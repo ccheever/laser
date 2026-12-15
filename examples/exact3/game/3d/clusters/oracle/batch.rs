@@ -122,7 +122,9 @@ fn batch(out: &mut Vec<u32>, input: &[[u32; 8]]) {
         }
     }
 }
+include!("index.rs");
 fn main() {
+    index_cases();
     std::panic::set_hook(Box::new(|_| {}));
     let list = exact_game_3d::lamp_list();
     assert_eq!(list.looks.len(), 2);

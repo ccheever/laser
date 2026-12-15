@@ -54,13 +54,25 @@ def admission(src,registry):
     stock=stock.replace('            self.sockets(),','            g3_native::g3_lamp_hooks(self.sockets(),true).unwrap()==2,')
     stock=stock.replace('assert!(!self.sockets(),','assert!(g3_native::g3_lamp_hooks(self.sockets(),false).unwrap()==1,')
     assert stock.count('g3_native::g3_lamp_hooks(')==2
-    start=stock.index('        let lamps = c',stock.index('    fn sync(&mut self, c:'))
-    stock=stock[:start]+'        let rows=admitted(c);\n'+stock[stock.index('        for (owner, part, value) in rows {',start):]
-    stock=stock.replace('Some((lamp, cone)) => {','Some((lamp, cone, tint)) => {')
-    start=stock.index('                    let colour = lamp.colour.map(')
-    stock=stock[:start]+stock[stock.index('                    out.set(',start):]
-    stock=stock.replace('u32::from_le_bytes([colour[0], colour[1], colour[2], 255])','tint')
-    assert 'Some((lamp, cone, tint))' in stock and 'cos(outer)' not in stock
+    start=stock.index('    fn sync(&mut self, c:')
+    stock=stock[:start]+stock[stock.index('    lamp_frame!(frame);',start):]
+    stock=stock[:stock.index('type RowVal =')]+stock[stock.index('#[derive(Default)]'):]
+    stock=stock[:stock.index('    rows: Vec<Option<')]+"""    bank: Vec<u32>,
+    pool: Vec<u8>,
+    loans: Vec<Option<(RowKey,FramePosePair)>>,
+"""+stock[stock.index('    views: Vec<'):]
+    i=stock.index('            let mut lights = Vec::with_capacity(self.live);')
+    j=stock.index('                #[cfg(debug_assertions)]',i)
+    stock=stock[:i]+"""            let mut lights = Vec::with_capacity(self.bank.get(1).copied().unwrap_or(0) as usize);
+            for (i,loan) in self.loans.iter_mut().enumerate() {
+                let slot=g3_native::g3_lamp_visit(&self.bank,i as u32,at.view.0).unwrap();
+                if slot.key==0 {continue;}
+                let ((scope,owner,part),cache)=loan.as_mut().unwrap();
+                let row=&self.bank[slot.lamp as usize..];
+                let lamp=&Lamp{colour:[row[0],row[1],row[2]].map(f32::from_bits),intensity:f32::from_bits(row[3]),range:f32::from_bits(row[4])};
+                let cone=&[slot.outer,slot.inner].map(f32::from_bits);
+"""+stock[j:]
+    stock+=(here/'retain.rs').read_text()
     file.write_text(stock)
 
 def extras(run,work,game):

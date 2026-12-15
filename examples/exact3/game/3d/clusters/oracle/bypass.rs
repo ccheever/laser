@@ -114,6 +114,23 @@ fn check_grid() {
 }
 
 fn check_admission() {
+    let len = k::g3_lamp_words(0, 1).unwrap();
+    assert_eq!(len, 21);
+    let mut bank = vec![0; len as usize];
+    let mut actions = [0];
+    assert!(k::g3_lamp_sync(
+        &[0; 8],
+        &[],
+        &[0, 0, 0, 0, 0, 0, 0, 0xff000000],
+        &mut bank,
+        &mut [],
+        &mut actions
+    )
+    .unwrap());
+    assert_eq!(&bank[..4], &[1, 1, 0, 1]);
+    assert_eq!(actions, [2]);
+    bank[16] = 1;
+    assert_eq!(k::g3_lamp_visit(&bank, 0, 5).unwrap().key, 1);
     let record = k::g3_lamp_new(1, 2, 3, 4, 5).unwrap();
     assert_eq!(
         [

@@ -55,3 +55,25 @@ five words, the outer and inner cosines and the packed draw tint.
 The status is zero for success, one for a malformed request, two for
 an invalid cone and three for an invalid lamp. The caller waits for
 success before publishing even the first draw or removal.
+
+## Retained index
+
+Reserve g3_lamp_words(old_slots, change_count) u32 words. A zero result
+refuses the size. Reserve the previous byte count plus incoming key
+bytes in the separate pool. The first three bank words count slots,
+live rows and retained bytes. A zeroed bank starts empty. The caller
+passes the validated batch plus one eight-word key per change. A key
+stores scope presence, view, owner kind, two identity words, byte offset,
+length and part. Entity generations and every byte of an instance key
+participate in the comparison.
+
+K keeps the sorted permutation and the insertion-ordered slots. Each
+slot contains a one-based cache token, eight key words, seven lamp and
+cone words, a permutation cell and a relocation cell. A token through
+old_slots selects an existing opaque render-core pose pair. Larger
+tokens index incoming changes. Zero means a hole. After a successful
+call, rebind the selected cache loans in slot order and drop the rest.
+The action for each input is zero for a miss, one for removal or two
+for a new or updated draw. On a short loan, discard no previous state
+and apply no action. g3_lamp_visit excludes holes, zero radii and
+other views before requesting a pose.

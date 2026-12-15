@@ -1,0 +1,14 @@
+from "types.lsrk" import G3LampRow, G3Lamp
+
+fn g3_lamp_skip() -> G3LampRow:
+	return G3LampRow(key: 0, lamp: 0, inner: 0, outer: 0, pose_pair: 0)
+
+// Keys are one-based for optional selection. The pose loan is zero-based
+// in the post-publication array. Lamp refers to its first retained word.
+@export_abi
+pub fn g3_lamp_visit(bank: Slice[u32], slot, view: u32) -> G3LampRow:
+	if bank.len<3 or slot>=bank[0] or slot>=(bank.len-3)/18: return g3_lamp_skip()
+	let at=g3_lamp_at(slot)
+	if bank[at]==0 or (bank[at+13]&0x7fffffff)==0: return g3_lamp_skip()
+	if bank[at+1]!=0 and bank[at+2]!=view: return g3_lamp_skip()
+	return G3LampRow(key: slot+1, lamp: at+9, inner: bank[at+15], outer: bank[at+14], pose_pair: slot)

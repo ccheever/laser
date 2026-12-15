@@ -157,3 +157,16 @@ advance. Its first Wasm replay had to be stopped. The check now tests
 both cursor boundaries before traversing the text, with a timeout on the
 Node process. A standard checked line iterator over a byte loan would
 make the terminal index unambiguous.
+
+### Retained rows and nested replay lengths
+
+The first retained-index build reported `g3.function 156 failed Lean
+cutpoint check` for g3_lamp_sync. The smallest form is a slice-indexed
+range end such as `for i in 0..<key[6]:`. Binding the end to
+`let length=key[6]` and iterating to length passes, as described by
+workaround 11. The test-side cursor also needed a separate function
+to skip each variable-sized row list. The compiler reported
+`suite.test_g3_lamp_index ... Lean cutpoint check failed` even with
+local loop bounds. g3_lamp_trace_end keeps the same checked progression.
+A direct loop over the borrowed length would keep that logic together.
+This is resolved in K and does not require a Rust fallback.

@@ -185,3 +185,14 @@ actually invoked the grid. One rejection exercised only K values
 and two shader-error-bound cases used their own arithmetic. Those
 three do not establish any additional grid coverage. The camera and
 ordered-write experiment makes no claim on the remaining lamp owner.
+
+The lamp oracle compiles the original private sync method with typed
+change and record collectors, retaining the actual Lamp, Spot, Owner,
+Draw and FramePosePair definitions. The 126 validation batches include
+signed zero, NaNs, the adjacent floats at a right angle and invalid
+values alongside a reversed cone. The ordered owner trace adds 13
+batches with shared key prefixes, generation changes, global and scoped
+rows, stable replacements and the 64-slot and quarter-live thresholds.
+The Rust overlay keeps opaque pose loans and the callback signatures.
+K stores the key bytes, manages the sorted row permutation and chooses
+which cache survives each publication.
