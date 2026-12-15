@@ -9,20 +9,20 @@
       {
         "command": "$LASER build lists.lsrk --release --lean --emit-abi abi --static-lib abi/libcplists.a",
         "exit": 0,
-        "approved": 105,
-        "residual": 90
+        "approved": 632,
+        "residual": 575
       },
       {
         "command": "$LASER verify suite.lsrk --lean",
         "exit": 0,
-        "approved": 234,
-        "residual": 90
+        "approved": 1870,
+        "residual": 639
       },
       {
-        "command": "$LASER build suite.lsrk --release --lean --target=wasm32 -o suite.wasm",
+        "command": "$LASER build suite.lsrk --release --lean --target=wasm32 --wasm-ld-arg -zstack-size=2097152 -o suite.wasm",
         "exit": 0,
-        "approved": 234,
-        "residual": 90
+        "approved": 1870,
+        "residual": 639
       }
     ],
     "2": [
@@ -42,29 +42,137 @@
         "command": "./margin generated",
         "exit": 0,
         "compared": 1000000,
-        "rejected": 851256
+        "rejected": 851257
       },
       {
-        "command": "$LASER test suite.lsrk",
+        "command": "rustc --edition=2021 -O audit.rs -L abi -lstatic=cplists",
+        "exit": 0
+      },
+      {
+        "command": "./audit",
         "exit": 0,
+        "entries": 12
+      },
+      {
+        "command": "CP_LIST_SKIP=1 ./audit",
+        "exit": 101,
+        "refused_entries": 12
+      },
+      {
+        "command": "cargo test --locked --offline --no-run --message-format=json -p exact-core-plan -p exact-core-cost",
+        "purpose": "resolve original Cargo artifacts"
+      },
+      {
+        "command": "rustc --edition=2021 -O public.rs -L abi -lstatic=cplists --extern exact_core_plan=$RLIB $CARGO_DEPENDENCY_PATHS",
+        "exit": 0
+      },
+      {
+        "command": "./public",
+        "exit": 0,
+        "iterations_per_key_reader": 1000000
+      },
+      {
+        "command": "$LASER test suite.lsrk --pilot-fuel 200000000",
+        "exit": 0,
+        "plans": 815,
+        "replies": 16190,
         "margin_vectors": 96,
-        "passed": 2,
-        "total": 2
+        "advice_rows": 41,
+        "passed": 823,
+        "total": 823
       },
       {
         "command": "node $PORT/oracle/wasm.js suite.wasm",
         "exit": 0,
-        "passed": 2
+        "passed": 823
       },
       {
-        "command": "$LASER test fault.lsrk",
-        "exit": 1,
-        "mutation": "accept third length",
-        "passed": 1,
-        "total": 2,
-        "refused": true
+        "command": "rustc --edition=2021 -O replay.rs -L abi -lstatic=cplists",
+        "exit": 0
+      },
+      {
+        "command": "./replay",
+        "exit": 0,
+        "plans": 815,
+        "replies": 16190,
+        "mismatches": 0
+      },
+      {
+        "mode": "probe",
+        "command": "cargo test --locked --offline --no-fail-fast -p exact-core-plan -p exact-core-cost -- --test-threads=2",
+        "exit": 101,
+        "packages": {
+          "cost": {
+            "passed": 25,
+            "failed": 0,
+            "ignored": 6
+          },
+          "plan": {
+            "passed": 458,
+            "failed": 1,
+            "ignored": 0
+          }
+        },
+        "failures": [
+          "test app_and_declared_fixture_plans ... FAILED",
+          "thread '<unnamed>' panicked at engine/core-plan/tests/census.rs:344:9:",
+          "census differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger",
+          "thread 'app_and_declared_fixture_plans' panicked at engine/core-plan/tests/census.rs:355:10:",
+          "error: test failed, to rerun pass `-p exact-core-plan --test census`",
+          "error: 1 target failed:",
+          "    `-p exact-core-plan --test census`"
+        ],
+        "census_sha256": "7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904",
+        "first_line": "apps\t83",
+        "original_outcomes": true,
+        "same_census": true
+      },
+      {
+        "command": "kmutate advice.lsrk --root . --run 'python3 -B oracle/mutant.py' --max 40 --jobs 2",
+        "exit": 0,
+        "file": "advice.lsrk",
+        "tried": 40,
+        "refused": 40,
+        "equivalent": 0
+      },
+      {
+        "command": "kmutate margin.lsrk --root . --run 'python3 -B oracle/mutant.py' --max 40 --jobs 2",
+        "exit": 0,
+        "file": "margin.lsrk",
+        "tried": 40,
+        "refused": 40,
+        "equivalent": 0
       }
     ],
-    "3": []
+    "3": [
+      {
+        "mode": "stock",
+        "command": "cargo test --locked --offline --no-fail-fast -p exact-core-plan -p exact-core-cost -- --test-threads=2",
+        "exit": 101,
+        "packages": {
+          "cost": {
+            "passed": 25,
+            "failed": 0,
+            "ignored": 6
+          },
+          "plan": {
+            "passed": 457,
+            "failed": 1,
+            "ignored": 0
+          }
+        },
+        "failures": [
+          "test app_and_declared_fixture_plans ... FAILED",
+          "thread '<unnamed>' panicked at engine/core-plan/tests/census.rs:344:9:",
+          "census differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger",
+          "thread 'app_and_declared_fixture_plans' panicked at engine/core-plan/tests/census.rs:355:10:",
+          "error: test failed, to rerun pass `-p exact-core-plan --test census`",
+          "error: 1 target failed:",
+          "    `-p exact-core-plan --test census`"
+        ],
+        "census_sha256": "7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904",
+        "first_line": "apps\t83"
+      }
+    ]
   }
 }

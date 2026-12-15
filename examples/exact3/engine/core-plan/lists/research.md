@@ -82,3 +82,32 @@ made the intended lifetime explicit. The first combined build had two
 definitions of num_is_css_number. The parent now gets the native
 definition once. The standalone build still selects the same grammar
 from the vendored num source.
+
+## Differential scope
+
+The expanded corpus has 815 distinct snapshots and 16,190 ordered
+replies. Each includes operations 1 and 10, both contextual choices
+for 7 and 8, and operations 6 and 9 for each declaration. Operations
+2 to 5 each appear 862 times. The probe adds a synthetic boundary
+test derived from row-estimate.contract. It includes direct table
+edits to exercise states beyond the source language. Cases include
+initial counts around 1 and 64, fixed point precision, large and
+nonfinite estimates, competing box constraints, row height, control
+and image types, nested windows, columns and individual written fields.
+The observer records only plans with a list. A separate K test checks
+the order of findings for reach handlers without a window. The
+intrinsic-row-height and grouped-cells messages are table entries
+in this group. Their producers are outside these three files.
+
+Plan snapshots are deduplicated and sorted by length and bytes.
+oracle/plans.z holds length-prefixed snapshots compressed with zlib.
+The first two little-endian u32 words give the fact word count and
+the trailing UTF-8 pool length in bytes. Between the facts and the
+pool are records of operation, id, reply length and reply words.
+The check compares the unpacked corpus against fresh observations.
+The Rust linked reader checks the public repair strings directly.
+The support lookup oracle uses the admission input table because
+lookup is private. The margin oracle includes the pinned source with
+a private tag reader. The native generated comparisons and the
+committed K fixtures have different sizes. The three K builds replay
+the saved examples. Only native runs the million-case generators.
