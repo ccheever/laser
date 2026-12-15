@@ -38,7 +38,11 @@ def capture(run,s,here,game,target,e):
         if name=='rust': expected_cases=cases
         else: assert cases==expected_cases,(cases,expected_cases)
         e.setdefault('refusals',{})[name]=passed
-        e.setdefault('disjoint_list_ns',{})[name]=int(re.search(r'^list_ns (\d+)$',log,re.M)[1])
+        times={}
+        for size,ns in re.findall(r'^list_ns (\d+) (\d+)$',log,re.M):
+            times.setdefault(size,[]).append(int(ns))
+        assert times
+        e.setdefault('disjoint_list_ns',{})[name]=times
         for suite in sorted(suites):
             binary=folder/f'{name}_{suite}'
             run('rustc','--test','--edition=2021','-Copt-level=2','-Cdebug-assertions=yes','-Coverflow-checks=yes',*flags,folder/f'{suite}.rs','-o',binary,cwd=game)

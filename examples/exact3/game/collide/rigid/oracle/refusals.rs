@@ -277,11 +277,16 @@ fn nan_vertex_bounds() {
             .revise(&mut seen, &mut b, &mut |_| unreachable!())
             .unwrap());
         let r = seen.unwrap();
-        let bounds = r
-            .part(Part::cell([0; 2]), &mut b)
-            .unwrap()
-            .unwrap()
-            .bounds();
+        let part = Part::cell([0; 2]);
+        let g = r.part(part, &mut b).unwrap().unwrap();
+        let bounds = g.bounds();
+        let change = Change {
+            part,
+            old: Some(g.clone()),
+            new: Some(g.clone()),
+        };
+        assert_eq!(change.moved(), Moved::Shape);
+        assert_ne!(g, g.clone());
         assert_eq!(
             (bounds.min.y, bounds.max.y),
             [(2., 4.), (1., 4.), (1., 3.), (1., 4.)][i]
@@ -342,16 +347,19 @@ fn disjoint_ranges() {
         .revise(&mut seen, &mut ample(), &mut |_| unreachable!())
         .unwrap();
     let r = seen.unwrap();
-    let mut parts = Vec::new();
-    let start = std::time::Instant::now();
-    r.list(&ranges, &mut ample(), &mut |p, _| parts.push(p.bits()))
-        .unwrap();
-    println!("list_ns {}", start.elapsed().as_nanos());
-    assert_eq!(
-        parts,
-        ranges
-            .iter()
-            .map(|r| Part::cell(r.first).bits())
-            .collect::<Vec<_>>()
-    );
+    let mut parts = Vec::with_capacity(ranges.len());
+    for size in [ranges.len() / 4, ranges.len() / 2, ranges.len()] {
+        let input = &ranges[..size];
+        let expected: Vec<_> = input.iter().map(|r| Part::cell(r.first).bits()).collect();
+        for _ in 0..5 {
+            parts.clear();
+            let mut budget = ample();
+            let start = std::time::Instant::now();
+            r.list(input, &mut budget, &mut |p, _| parts.push(p.bits()))
+                .unwrap();
+            println!("list_ns {size} {}", start.elapsed().as_nanos());
+            assert_eq!(parts, expected);
+            assert_eq!(budget.used(Charge::Visits), u64::try_from(size).unwrap());
+        }
+    }
 }

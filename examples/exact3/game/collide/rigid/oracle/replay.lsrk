@@ -144,6 +144,12 @@ fn rg_replay(data: Slice[u8]) -> bool:
 		let got=rg_answer(op:,a: a.as_slice().take(n),edit b: b.as_mut_slice())
 		if got!=as_u64(m): return false
 		for i in 0..<m:
-			if b[i]!=data.read_u64_le(pos): return false
+			let expected=data.read_u64_le(pos)
+			// Op 14 stores a nullable binary32 level in slot 3. Preserve
+			// the missing-sample sentinel and the independent tally bits.
+			if op==14 and i==3 and expected<=0xffffffff and b[i]<=0xffffffff:
+				if rg_level_word(b[i])!=rg_level_word(expected): return false
+			else:
+				if b[i]!=expected: return false
 			pos=pos+8
 	return true

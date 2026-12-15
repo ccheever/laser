@@ -115,6 +115,7 @@ fn rg_guard_tile() -> bool:
 
 pub fn test_rg_guards() -> bool:
 	facets fuel
+	if not rg_guard_audit() or not rg_guard_revisions(): return false
 	if not rg_guard_sweep(): return false
 	if not rg_guard_script() or not rg_guard_rounding() or not rg_guard_errors(): return false
 	if not rg_guard_features() or not rg_guard_list() or not rg_guard_publish(): return false
@@ -130,7 +131,11 @@ pub fn test_rg_guards() -> bool:
 	if rg_moved(a: old.as_slice(),b: new.as_slice())!=0: return false
 	var dst: FixedArray[u8,19]=fixed_new()
 	if rg_digest_line(edit dst: dst.as_mut_slice().take_mut(18))!=0: return false
-	return rg_digest_line(edit dst: dst.as_mut_slice())==19
+	if rg_digest_line(edit dst: dst.as_mut_slice())!=19: return false
+	let expected=b"0x40daebf9e7dd8a75\n"
+	for i in 0..<19:
+		if dst[i]!=expected[i]: return false
+	return true
 
 fn rg_test_wide(a: Slice[u64],edit b: Slice[u64]) -> u64:
 	facets fuel
@@ -443,3 +448,81 @@ fn rg_guard_sweep() -> bool:
 	if rg_merged(r: r.as_slice(),flags:,edit cursor: w.as_mut_slice(),edit s: s.as_mut_slice(),edit dst: chunk.as_mut_slice())!=4: return false
 	if chunk[0]!=a or chunk[1]!=0 or chunk[2]!=RG_MAX or chunk[3]!=r[12]: return false
 	return true
+
+fn rg_guard_audit() -> bool:
+	facets fuel
+	var g: FixedArray[u64,44]=fixed_new()
+	var d: FixedArray[u64,64]=fixed_new()
+	let minus=f64_from_bits(0x8000000000000000)
+	if f64_to_bits(rg_min(a: 0.0,b: minus))!=0: return false
+	if rg_low(a: 0x80000000,b: 0)!=0x80000000 or rg_high(a: 0,b: 0x80000000)!=0: return false
+	let tiny=RgDy(hi: 0,lo: 1,e: 2147483647,sign: 1)
+	if rg_narrow(tiny)!=RG_MAX: return false
+	g[0]=1
+	g[4]=127
+	if rg_feature(g: g.as_slice(),piece: 0,kind: 2,n: 6,edit dst: d.as_mut_slice())!=0: return false
+	if rg_feature(g: g.as_slice(),piece: 0,kind: 2,n: 5,edit dst: d.as_mut_slice())!=2: return false
+	if rg_supports(g: g.as_slice(),face: 6,bottom: 0.0,descent: 0.0,held: false,slop: 0.0,flags: 0): return false
+	if rg_across(g: g.as_slice(),piece: 0,n: 0,edit dst: d.as_mut_slice())!=0: return false
+	if not rg_changed(old: g.as_slice(),now: g.as_slice(),flags: 4,field: false): return false
+	g[0]=2
+	g[1]=rg_pair(x: 0,y: 0)
+	if rg_across(g: g.as_slice(),piece: 2,n: 0,edit dst: d.as_mut_slice())!=0: return false
+	if rg_across(g: g.as_slice(),piece: 0,n: 3,edit dst: d.as_mut_slice())!=0: return false
+	if rg_across(g: g.as_slice(),piece: 1,n: 2,edit dst: d.as_mut_slice())!=8: return false
+	g[2]=rg_seed(bits: 0,index: 36)
+	if rg_across(g: g.as_slice(),piece: 0,n: 0,edit dst: d.as_mut_slice())!=8 or d[2]!=0: return false
+	g[9]=0x7fc00000
+	if rg_moved(a: g.as_slice(),b: g.as_slice())!=0: return false
+	if not rg_changed(old: g.as_slice(),now: g.as_slice(),flags: 0,field: true): return false
+	g[9]=0
+	g[33]=0x7fc00000
+	if not rg_changed(old: g.as_slice(),now: g.as_slice(),flags: 0,field: true): return false
+	d[0]=rg_pair(x: -1,y: 1)
+	d[1]=rg_pair(x: 2,y: 2)
+	if rg_spans(edit spans: d.as_mut_slice().take_mut(2))!=1 or d[0]!=rg_pair(x: -1,y: 2): return false
+	if not rg_sift(edit a: d.as_mut_slice(),root: 0,n: 1): return false
+	let left=rg_pair(x: as_i32(0x80000000),y: 0)
+	return rg_dirty(p: left,flags: 0,field: false,edit dst: d.as_mut_slice())==6
+
+fn rg_guard_revisions() -> bool:
+	facets fuel
+	var a: FixedArray[u64,17]=fixed_new()
+	var b: FixedArray[u64,14]=fixed_new()
+	var grid: FixedArray[u64,6]=fixed_new()
+	var unused: FixedArray[u64,1]=fixed_new()
+	let empty=unused.as_slice().take(0)
+	a[10]=RG_MAX
+	a[12]=RG_MAX
+	a[14]=1
+	a[9]=(RG_MAX-44)/200+1
+	if rg_revise(a: a.as_slice(),grid: empty,prior: empty,edit b: b.as_mut_slice())!=3 or b[2]!=RG_MAX: return false
+	a[9]=a[9]-1
+	if rg_revise(a: a.as_slice(),grid: empty,prior: empty,edit b: b.as_mut_slice())!=0: return false
+	a[9]=0
+	a[2]=1
+	a[3]=9
+	if rg_revise(a: a.as_slice(),grid: empty,prior: empty,edit b: b.as_mut_slice())!=0 or b[5]!=0: return false
+	a[0]=rg_seed(bits: 0,index: 25)
+	if rg_revise(a: a.as_slice(),grid: empty,prior: empty,edit b: b.as_mut_slice())!=0 or b[5]!=1: return false
+	let origin=rg_pair(x: 0,y: 0)
+	let p=rg_pair(x: 1,y: 1)
+	b[8]=origin
+	b[9]=origin
+	if rg_accept(grid: empty,flags: 0,p:,old: 1,now: 0,edit b: b.as_mut_slice())!=0 or b[9]!=origin: return false
+	grid[4]=origin
+	grid[5]=p
+	if rg_accept(grid: grid.as_slice(),flags: 0,p:,old: 0,now: RG_MAX,edit b: b.as_mut_slice())!=4: return false
+	if b[10]!=origin: return false
+	let below=rg_pair(x: -1,y: -1)
+	if rg_accept(grid: grid.as_slice(),flags: 0,p: below,old: 0,now: RG_MAX,edit b: b.as_mut_slice())!=4 or b[10]!=origin: return false
+	a[0]=0
+	a[8]=b[7]+%1
+	if rg_prove(a: a.as_slice(),edit b: b.as_mut_slice())!=5: return false
+	a[8]=b[7]
+	if rg_prove(a: a.as_slice(),edit b: b.as_mut_slice())!=0: return false
+	a[2]=0
+	grid[3]=rg_bits(1.0)
+	grid[4]=0
+	grid[5]=RG_MAX
+	return rg_revise(a: a.as_slice(),grid: grid.as_slice(),prior: empty,edit b: b.as_mut_slice())==3 and b[2]==RG_MAX

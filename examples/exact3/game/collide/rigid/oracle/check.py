@@ -15,7 +15,7 @@ def run(*args,cwd=s,negative=False):
     args=list(map(str,args))
     cmd=shlex.join(args)
     directory=str(cwd)
-    for key,value in [('LASER',laser),('DIR',here),('S',s),('GAME',game),('TARGET',target),('KPORT',os.environ.get('KPORT','__unset__'))]:
+    for key,value in [('LASER',laser),('DIR',here),('S',s),('GAME',game),('TARGET',target)]:
         if value is None: continue
         cmd=cmd.replace(str(value),'$'+key)
         directory=directory.replace(str(value),'$'+key)

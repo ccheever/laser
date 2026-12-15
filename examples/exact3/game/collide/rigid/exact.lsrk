@@ -145,7 +145,7 @@ fn rg_order(a,b: RgDy) -> i32:
 fn rg_narrow(a: RgDy) -> u64:
 	facets fuel
 	if a.sign==0: return 0
-	if a.sign==2 or a.hi!=0 or a.lo>=16777216 or a.e< -149 or a.e+rg_width(a)>128: return RG_MAX
+	if a.sign==2 or a.hi!=0 or a.lo>=16777216 or a.e< -149 or as_i64(a.e)+as_i64(rg_width(a))>128: return RG_MAX
 	let scale=f64_from_bits(as_u64(a.e+1023)<<52)
 	return rg_bits(i64_to_f64(as_i64(a.lo)*%as_i64(a.sign))*scale)
 

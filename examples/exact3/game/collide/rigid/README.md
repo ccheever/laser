@@ -11,10 +11,10 @@ Run from this directory with the pinned game toolchain selected. Set
 `RUST_TREE` to the Exact3 checkout, `CARGO_TARGET_DIR` and `LASER_CACHE_DIR`
 to private build directories, and `LASER` and `LASER_LEAN_CHECK` to the
 compiler and checker. The lane environment supplies these settings
-and the Rust root defaults to `$LANE_ROOT/rust`. The compiler revision
-comes from the rollout file `$KPORT/compiler-pin` or the compiler
-checkout. For a detached binary set `LASER_COMMIT` to its build revision.
-The full audit needs kmutate on PATH, clang, ar, Python 3.9+, Node,
+and the Rust root defaults to `$LANE_ROOT/rust`. The runner reads the compiler revision from
+`K_PIN` (or `LASER_PIN` if unset), records the executable SHA-256 and runs
+`rustc --version`. Use `EXACT3_PIN` to identify the reference checkout.
+The full audit needs kmutate on PATH, clang, ar, Python 3.9+, wasm-ld, Node,
 rustc, and the locked Cargo dependencies available offline.
 
 ```sh
@@ -95,7 +95,7 @@ in development.
   and Shared and the Rust Data derives. Those dependencies provide
   page allocation, snapshots, change enumeration and the save codec.
 * K sets workspace sizes and active lengths through the protocol and
-  owns fixed scratch, in-place heapsort, deduplication, merge cursors and
+  owns fixed scratch, in-place heapsort, deduplication, the range sweep and
   the 9, 14 or debug 64 candidate keys per write. Rust supplies the
   backing Vec allocations for variable-length ABI rows and callback
   buffers and releases them on return. The adapter loops over the
@@ -107,6 +107,22 @@ in development.
   writes the native example text. Wasm returns the digest through the
   generated result slot. The ports use no Rust data extraction to build
   the K library. The fixed example fixtures are K code.
+
+### Listing a union
+
+`rg_merged` receives two scratch words per input range and eight state
+words initialized to zero. It sorts nonempty start events by X. The
+consumed prefix stores active range indices. K sorts and combines the
+active Y spans at each change of membership, then streams every column
+until the next event. Batches can end inside a span. Reading another
+batch resumes at the next point. The debug Unmerged flag preserves input
+order and duplicates.
+
+For n ranges, a active ranges at a given event and u cells emitted, work
+is O(n log n + sum of a log(a+1) over event positions + u). The sum of
+active counts is bounded by the number of cells requested including
+repeats. Disjoint singletons take O(n log n) work. Memory is O(n) plus
+the caller's output batch.
 
 ## Harness scope
 
@@ -122,7 +138,7 @@ operation and two lengths in words, followed by input and expected output.
 [replay.lsrk](oracle/replay.lsrk) consumes those words little endian.
 [guards.lsrk](oracle/guards.lsrk) checks private protocol boundaries.
 
-[refusals.rs](oracle/refusals.rs) runs six more tests against both libraries.
+[refusals.rs](oracle/refusals.rs) runs additional tests against both libraries.
 The cases combine malformed saves, overflow and competing errors.
 The K boundary uses status values, including a separate code for
 unrepresentable packed lengths. The adapter translates invalid states
@@ -135,8 +151,19 @@ native replay and marks each local K function as it runs. It fails if any
 function is missed. These entry marks are confined to a scratch copy of
 the emitted C. The three-arm suite and Cargo use unmodified builds.
 
-The implementation is 1,857 lines of K plus 1,766 vendored lines.
-Scaffolding excluded from the port totals comprises 1,098 Rust adapter
-lines and 48 staging lines, plus 2,449 lines of oracle drivers, checks,
+Cargo supplies the library paths through compiler-artifact JSON. The
+runner compares named passing tests between the two Cargo workspaces on
+the current host. [skip.py](oracle/skip.py) builds a separate instrumented
+adapter and makes each generated binding return early with a default
+success value, one per run. Each bypass must cause a test failure.
+[levels.rs](oracle/levels.rs) builds against development Rust so the
+nonfinite-level fault is active. Floating results compare NaNs by class,
+ignoring sign and payload. All other floating results, including signed
+zeros, compare bit for bit. Raw inputs, saved bytes and tallies keep
+their exact bits.
+
+The implementation is 1,958 lines of K plus 1,766 vendored lines.
+Scaffolding excluded from the port totals comprises 1,104 Rust adapter
+lines and 48 staging lines, plus 2,981 lines of oracle drivers, checks,
 replay and benchmark code directly under oracle/. Generated bindings,
 captured data, shell entry point and documentation are separate.

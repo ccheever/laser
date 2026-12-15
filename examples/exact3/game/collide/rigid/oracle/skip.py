@@ -5,7 +5,6 @@ from pathlib import Path
 import re
 import subprocess
 
-here=Path(__file__).resolve().parent
 s=Path(os.environ['S'])
 game=s/'overlay/game'
 lib=game/'collide/rigid/src/lib.rs'
@@ -17,10 +16,10 @@ for entry in entries:
     # Report success without invoking K or writing any output parameter.
     pattern=r'(^pub fn '+entry+r'\(.*?\) -> Result<.*?> \{)'
     code='''
-    if bypass("NAME") { return Ok(Default::default()); }'''.replace('NAME',entry)
+    if crate::bypass("NAME") { return Ok(Default::default()); }'''.replace('NAME',entry)
     bindings,n=re.subn(pattern,lambda m:m.group(0)+code,bindings,flags=re.M)
     assert n==1,entry
-bindings+='''
+helper='''
 fn bypass(name: &str) -> bool {
     static SELECTED: std::sync::OnceLock<String> = std::sync::OnceLock::new();
     if SELECTED.get_or_init(|| std::env::var("RIGID_SKIP").unwrap_or_default()) != name {
@@ -31,14 +30,11 @@ fn bypass(name: &str) -> bool {
     true
 }
 '''
-# The wrappers are in the ffi module.
-bindings=bindings.replace('if bypass("','if crate::bypass("')
-pos=bindings.rindex('fn bypass(')
-(s/'abi/skip.rs').write_text(bindings[:pos])
+(s/'abi/skip.rs').write_text(bindings)
 changed=source.replace('/abi/rigid.rs','/abi/skip.rs')
 assert changed!=source
 try:
-    lib.write_text(changed+'\n'+bindings[pos:])
+    lib.write_text(changed+helper)
     args=['cargo','test','--offline','--locked','--no-run','--message-format=json',
           '--target-dir',str(s/'target'),'-p','exact-game-rigid-source']
     built=subprocess.run(args,cwd=game,capture_output=True,text=True)

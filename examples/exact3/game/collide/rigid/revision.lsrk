@@ -251,5 +251,8 @@ pub fn rg_changed(old,now: Slice[u64],flags: u64,field: bool) -> bool:
 	if old.len!=now.len: return true
 	if not field and now.len!=0 and rg_fault(bits: flags,n: 2): return true
 	for i in 0..<old.len:
-		if old[i]!=now[i]: return true
+		if field and ((i>=8 and i<20) or i>=32):
+			if rg_f(old[i])!=rg_f(now[i]): return true
+		else:
+			if old[i]!=now[i]: return true
 	return false
