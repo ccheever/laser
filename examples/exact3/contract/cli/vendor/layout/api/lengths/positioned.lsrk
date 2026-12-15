@@ -1,0 +1,33 @@
+record LaRelativeOffset:
+	diagnostic: u32
+	point: LaLayoutPoint
+
+fn la_relative_shift(reversed: bool, near,far: LaOptionalUnit) -> i32:
+	if far.present and (reversed or not near.present): return lu_sub(a: 0, b: far.raw)
+	if near.present: return near.raw
+	return 0
+
+fn la_relative_offset(inset: LaLengthSides, basis: LaBasis, writing: LaWriting, table: LaCalcTable, rows: Slice[u32]) -> LaRelativeOffset:
+	var width=basis.first
+	var height=basis.second
+	if la_writing_mode_is_vertical(writing.mode):
+		width=basis.second
+		height=basis.first
+	let zero=LaLayoutPoint(x: 0, y: 0)
+	let t=la_resolve_length(value: inset.top, basis: height, table:, rows:)
+	if not t.ok: return LaRelativeOffset(diagnostic: t.diagnostic, point: zero)
+	let r=la_resolve_length(value: inset.right, basis: width, table:, rows:)
+	if not r.ok: return LaRelativeOffset(diagnostic: r.diagnostic, point: zero)
+	let b=la_resolve_length(value: inset.bottom, basis: height, table:, rows:)
+	if not b.ok: return LaRelativeOffset(diagnostic: b.diagnostic, point: zero)
+	let l=la_resolve_length(value: inset.left, basis: width, table:, rows:)
+	if not l.ok: return LaRelativeOffset(diagnostic: l.diagnostic, point: zero)
+	let reverse=la_writing_reversed_physical_axes(writing)
+	let x=la_relative_shift(reversed: reverse.x, near: l.value, far: r.value)
+	let y=la_relative_shift(reversed: reverse.y, near: t.value, far: b.value)
+	return LaRelativeOffset(diagnostic: 0, point: LaLayoutPoint(x:, y:))
+
+fn la_abspos_self_alignment(justify,align: LaGridAlignment, fallback,axis: u32) -> LaGridAlignment:
+	if axis==0: return justify
+	if align.tag!=LA_GRID_ALIGNMENT_STANDARD or align.align_self!=LA_ALIGN_SELF_AUTO: return align
+	return LaGridAlignment(tag: LA_GRID_ALIGNMENT_STANDARD, align_self: fallback, safe: false)

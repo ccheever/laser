@@ -1,0 +1,2 @@
+file	line	mutation	equivalence at the pin
+ucd.lsrk	318	Audit n6 substitutes 0x110000 for tt_finish_reader	Reaching this call requires a full 0x110000 column and a successful comparison on every scalar. That fixes the count at 1112064. Each pinned seed differs from the checked U+0041 value, so the helper returns 0x110000. Its other results are tested directly.

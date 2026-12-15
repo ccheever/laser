@@ -1,0 +1,82 @@
+"""Compile each fault in its own copy of the path from an existing test."""
+import re
+import subprocess
+
+# Name of positive test, K function, unique replacement.
+SEEDS=[
+    ("root_0","constraint_space_root","a.tag==LA_AVAILABLE_DEFINITE","a.tag!=LA_AVAILABLE_DEFINITE"),
+    (198,"interim_job_new","live!=node","live==node"),
+    (198,"interim_job_new","expected[i]!=space[i]","false"),
+    (198,"interim_job_step","units: 1","units: 0"),
+    (198,"interim_plan","plan[at+3]=la_graph_xy(x:, y:)","plan[at+3]=la_graph_xy(x: y, y: x)"),
+    (198,"interim_job_drop","releases[1]=state[3]","releases[1]=0"),
+    ("cancel","interim_job_cancel","state[2]=0","state[2]=1"),
+    ("cancel","interim_reuse","if (candidate[24]&1)!=0","if false"),
+    ("cancel","scene_delta","return LU_MIN","return LU_MAX"),
+    ("cancel","interim_job_job_deliver_shaping","return false","return true"),
+    (227,"scene_intern","if la_scene_content_equal","if false and la_scene_content_equal"),
+    (108,"scene_finish_fragment","mapped[child]-1","mapped[child]"),
+    (108,"scene_finish_fragment","data[space+35]=as_u64(token)","data[space+35]=as_u64(token)+1"),
+    (108,"scene_finish_fragment","data[f+21]=as_u64(ex)|4294967296","data[f+21]=as_u64(ex)"),
+    (108,"scene_finish_fragment","data[f+5]=as_u64(lines)|4294967296","data[f+5]=as_u64(lines)"),
+    (46,"scene_space_bytes","if i==14 or i==16","if i==14"),
+    (108,"canonical_tree_to_bytes","w.pos-length-8","w.pos-length"),
+    (108,"scene_fragment_bytes","flags>>32","flags>>31"),
+    (201,"scene_line","selection<<2","selection<<1"),
+    (202,"scene_line","flags=flags|2","flags=flags|1"),
+    (226,"scene_line","v: data[p+k], n: 4","v: data[p+k]^1, n: 4"),
+    (109,"layout_receipt_to_bytes","v: as_u64(root)","v: as_u64(root)+1"),
+    (110,"scene_compare","tag: LA_SCENE_REORDER","tag: LA_SCENE_REMOVE"),
+    (110,"scene_compare","tag: LA_SCENE_UPDATE","tag: LA_SCENE_REMOVE"),
+    (110,"scene_compare","tag: LA_SCENE_REMOVE","tag: LA_SCENE_INSERT"),
+    (113,"scene_compare","tag: LA_SCENE_REPLACE","tag: LA_SCENE_REMOVE"),
+    (229,"scene_emit","j.tail==128","j.tail==129"),
+    (115,"receipt_diff_job_step","0..<256","0..<257"),
+    ("apply","apply_receipt","state[0]!=state[1]","false"),
+    ("apply","scene_edit","(pass==0)","(pass==1)"),
+    ("apply","scene_edit","records[at+6]=ops[src+6]","records[at+6]=0"),
+    ("walk","fresh_walk","a: px, b: la_graph_x(xy), subtract: false","a: px, b: la_graph_x(xy), subtract: true"),
+    ("patches","layout_job_published_child","if index!=0","if index==0"),
+    ("patches","scene_advance","j.consumed=j.consumed+1","j.consumed=j.consumed"),
+    ("patches","receipt_diff_job_kept","j.finished=true","j.finished=false"),
+    ("capacity","scene_retire","s[20]=reply[3]","s[20]=0"),
+    ("capacity","receipt_diff_job_drop","s[17]=as_u64(j.depth)","s[17]=0"),
+    ("capacity","scene_put","if w.pos>as_u64(dst.len)","if w.pos>0"),
+]
+
+
+def mutants(source):
+    functions={m[1]:m[0] for m in re.finditer(r"^(?:pub )?fn (\w+)\(.*\n(?:\t.*\n|\n)*",source,re.M)}
+    calls={name:set(re.findall(r"\b(la_\w+)\(",body))-{name} for name,body in functions.items()}
+    for i,(test,fn,before,after) in enumerate(SEEDS):
+        target="la_"+fn
+        entry="test_la_scene_"+(f"trace_{test}" if isinstance(test,int) else test)
+        assert functions[target].count(before)==1,(target,before)
+        names={target}
+        for name in functions:
+            if calls[name]&names:names.add(name)
+        assert entry in names, entry
+        path={entry}
+        for name in reversed(functions):
+            if name in path:path.update(calls[name]&names)
+        assert target in path
+        rename={n:f"la_scene_seed_{i}_{n}" for n in path}
+        rename[entry]=f"test_la_seed_{i}"
+        for n in functions:
+            if n not in path:continue
+            body=functions[n]
+            if n==target:body=body.replace(before,after)
+            yield re.sub(r"\b(\w+)(?=\()",lambda m:rename.get(m[0],m[0]),body)
+
+
+def check(laser,out,prod,source):
+    test=out/"mutated.lsrk"
+    test.write_text(prod+"\n"+source[source.index("fn la_scene_load("):source.index("pub fn test_la_scene_cancel(")]+"\n"+"\n".join(mutants(source)))
+    proc=subprocess.run([laser,"test",test],text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+    (out/"mutations.log").write_text(proc.stdout)
+    killed={int(i) for i in re.findall(r'FAIL test_la_seed_(\d+): pilot=Ok\(0\) arm1=`test_la_seed_\d+ 0 0` arm2=`test_la_seed_\d+ 0 0`',proc.stdout)}
+    if len(killed)!=len(SEEDS):
+        print(proc.stdout[-2500:])
+        raise RuntimeError(f"unconfirmed mutations {set(range(len(SEEDS)))-killed}")
+    print("mutations refused",len(killed))
+    return dict(rejected=len(killed),seeds=SEEDS)

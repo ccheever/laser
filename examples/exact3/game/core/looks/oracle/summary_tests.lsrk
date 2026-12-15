@@ -1,0 +1,14 @@
+fn gc_looks_test_summary(n, count, capacity: u32) -> bool:
+	facets fuel
+	var s: FixedArray[u64, 16]=fixed_new()
+	let first=gc_looks_restart(edit s: s.as_mut_slice(), since: 0, serial: 0, present: false)
+	if first.tag!=2: return false
+	if gc_looks_restart_step(edit s: s.as_mut_slice(), op: 0, arg: 1, serial: 0, present: false, separate: false)!=0: return false
+	for i in 0..<n:
+		if gc_looks_restart_step(edit s: s.as_mut_slice(), op: 1, arg: as_u64(i)+2, serial: 0, present: false, separate: false)!=0: return false
+		if gc_looks_restart_step(edit s: s.as_mut_slice(), op: 2, arg: as_u64(n-i), serial: 0, present: false, separate: false)!=0: return false
+	var live: u32=0
+	for j in 0..<3:
+		if s[7+3*j]!=0: live=live+1
+	let read=gc_looks_restart(edit s: s.as_mut_slice(), since: 1, serial: 0, present: true)
+	return read.tag==1 and read.tick==1 and live==count and capacity==3

@@ -1,3 +1,4 @@
+mod held;
 mod cold;
 mod profile;mod registration;
 mod predicates;
@@ -27,7 +28,7 @@ include!(concat!(env!("S"),"/fixtures.rs"));
 fn main(){
     math_cases();
     geometry::cases();request::cases();
-    rows::cases();owed::cases();sweep::cases();schema::schemas();authoring::cases();predicates::cases();profile::cases();registration::cases();cold::cases();
+    rows::cases();owed::cases();sweep::cases();schema::schemas();authoring::cases();predicates::cases();profile::cases();registration::cases();cold::cases();held::cases();
     wide::cases();
     batches();
     lanes_cases();

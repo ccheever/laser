@@ -231,3 +231,52 @@ users. Geometry uses only types and lib, so its standalone builds now
 select those files on both targets. The native crate join includes all
 three. The percentage source and the appended API storage records are
 unchanged upstream files. The 8,437 Wasm comparisons passed again.
+
+### Container sizing
+
+The box constructor now computes logical insets, fixed and intrinsic
+limits, ratio transfers, definite state, and per-axis basis and alignment.
+It publishes only after both axes and the ratio check pass. The harness
+compares 341 additional outputs from BoxGeometry::new. An infinite
+aspect ratio first produced `1099511627777` in the probe where Rust
+expected `1099511627778`. I had subtracted one from a unit diagnostic.
+The two tables order saturation and division differently. gd_unit_error
+now maps symbolic names. A mutation reproducing the off-by-one failed.
+All 8,778 comparisons passed and 31 changes were detected. Another
+ambiguous mutation anchor (`b: p.second)`) interrupted a combined
+check. The harness now requires a unique match before harvesting.
+
+gd_resolve_value and gd_resolve_box_value temporarily supply API
+lengths for Auto, Px, Percent, authored percentages, keywords and
+stretch. Authored arithmetic uses the vendored layout implementation.
+Only Calc needs the caller's table result. The focused container checks
+do not cover expression trees. Margin and padding values and the frame's
+borrowed storage slots remain inputs at this boundary.
+
+### Grid item construction
+
+Measured and synthetic replacements, both writing orientations, measuring
+with the second axis absent, explicit stretch, block-to-inline ratio
+transfer, max/min constraints and auto margins added 1,079 comparisons.
+Both the isolated and combined runs rejected all 38 seeded changes and
+passed 9,857 geometry comparisons on three laser test arms and Wasm.
+The item constructor computes child offers, bases, flags, fixed sizes and
+ratio-block size. The frame supplies resolved margins, edge status and
+Calc results. None of the box or item constructors yet substitutes for
+the Rust constructor in the integrated run.
+
+### Natural-height checks
+
+The 44 additional tree cases compare both the hinted item decision and
+the private box decision with the exact remaining child budget. They
+include widths 64 and 65, depth exhaustion, fixed heights, out-of-flow and
+measured children, wrapped column flex and nested row track sizing. K
+visits siblings in order with a 65-slot stack and reserves the sibling
+count before descending. Both row lists use pre-order tags with the API
+basis flags. Rust supplies the borrowed tree view, length replies and
+source flags. The scratch Rust module adds a visibility wrapper to call
+natural_box without altering the original implementation. The prototype
+uses a breadth-first capture of the fixture. Its cost may exceed a
+bounded request on a live tree. No end-to-end performance claim covers
+this prototype. All 9,901 comparisons passed the three K test arms and
+Wasm, and the checks detected 44 mutations.

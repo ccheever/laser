@@ -79,3 +79,22 @@ def cases(tests,s):
     profile=profile[profile.index('    use std'):profile.index('\n}',profile.index('    use std'))]
     profile=profile.replace('use std::{collections::BTreeMap, time::Instant};','use std::collections::BTreeMap; struct Instant(u128); impl Instant{fn elapsed(&self)->Self{Self(self.0)}fn as_nanos(&self)->u128{self.0}}')
     (s/'profile.rs').write_text(profile)
+    with (s/'held.rs').open('w') as f:
+        f.write(paths[paths.index('pub(super) fn release_cluster'):paths.index('/// Measure the attachment')])
+        f.write(clamp[clamp.index('#[derive',clamp.index('pub(in super::super) struct Loads')-90):clamp.index('impl Loads')].split('#[cfg')[0].replace('pub(in super::super)','pub(super)'))
+        f.write(clamp[clamp.index('impl Drift {'):clamp.index('            if !planes.is_empty()')])
+        f.write('self.result.push((roots.clone(),planes.clone()));}}}\n')
+        f.write('fn fast(n:V,v:[V;2],inv:[f32;2])->(u32,[V;2]){')
+        f.write(clamp[clamp.index('    let mass = (n * inv'):clamp.index('        && ids.into_iter()')].replace('return None;', 'return (2,[V::ZERO;2]);'))
+        f.write('{(0,first)}else{(1,[V::ZERO;2])}}')
+        f.write('fn domain(coordinate:f32,support:f32,rate:f32,h:f32,radius:f32)->(u32,u64){use exact_game_physics_core::*;')
+        cut=paths[paths.index('let rate = f64::from(rate)'):paths.index('Err(StepError::SweepDomain')]
+        f.write(cut.replace('return Ok(());','return (0,0);'))
+        f.write('(match bound{SweepBound::Coordinate=>1,SweepBound::SupportCoordinate=>2,SweepBound::Rate=>3,SweepBound::SolidRadius=>4},value.to_bits())}')
+    with (s/'turning.rs').open('w') as f:
+        f.write('fn cells(clock:f32,elapsed:f32,end:f32,depth:f32,limit:f32,terminal:f64)->Result<f32,()>{let from=clock+elapsed;let initial=from;let at=|x:f32|Ok::<_,()>(x);let certify=|_:f32,z:f32,_:f32|(z<=limit,terminal,0.5f64);')
+        start=paths.index('    let mut lo = from;',paths.index('fn turning_cells'))
+        f.write(paths[start:paths.index('\n}',start)+2])
+        f.write('fn terminal(from:f32,end:f32,error:f32,limit:f32,work:&mut u64)->Result<bool,()>{let at=|x:f32|Ok::<_,()>(x);let gap=|x:f32|if x<=limit{2f64}else{0.5};let terminal=end;')
+        start=paths.index('    let mut room = gap(terminal)')
+        f.write(paths[start:paths.index('\n}',start)+2].replace('#[cfg(test)]',''))

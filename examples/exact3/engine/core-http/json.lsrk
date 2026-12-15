@@ -14,10 +14,10 @@ fn http_space(c: u32) -> bool:
 pub fn http_token(op, c, wanted: u32) -> u32:
 	if op==0: return c
 	if op==1:
-		if c==HTTP_EOF: return HTTP_BAD
+		if c==HTTP_EOF: return 10
 		return 9
 	if op==5:
-		if c==HTTP_EOF: return HTTP_BAD
+		if c==HTTP_EOF: return 10
 		if c!=wanted: return 10
 		return 9
 	if http_space(c): return 8

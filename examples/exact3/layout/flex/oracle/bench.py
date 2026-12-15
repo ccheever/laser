@@ -28,3 +28,6 @@ for name in sorted({r["workload"] for r in rows}):
 
 from edge_bench import compare
 compare()
+
+from geo_bench import measure
+measure()

@@ -1,0 +1,91 @@
+fn au_match(dst: Slice[u8], r: Slice[u32], slot: u32, present: bool, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if r[slot+1]==0: return not present
+	let values=dst.tail(r[slot])
+	return present and au_equal(a: values.take(r[slot+1]-1-r[slot]),b: expected)
+
+fn au_check(cb, state, url: Slice[u8], tag: u32, actual: Slice[u8], has_code: bool, code: Slice[u8], has_error: bool, error: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var raw: FixedArray[u8,128]=fixed_new()
+	var dst: FixedArray[u8,384]=fixed_new()
+	var r: FixedArray[u32,7]=fixed_new()
+	let result=au_redirect(callback: cb,state:,url:,edit raw: raw.as_mut_slice(),edit dst: dst.as_mut_slice(),edit r: r.as_mut_slice())
+	if result!=tag: return false
+	if result==7: return au_equal(a: url.take(r[6]),b: actual)
+	if result>=17: return true
+	if result==6 and r[1]==0: return actual.len==0
+	if not au_match(dst: dst.as_slice(),r: r.as_slice(),slot: 0,present: true,expected: actual): return false
+	if result==6: return true
+	if not au_match(dst: dst.as_slice(),r: r.as_slice(),slot: 2,present: has_code,expected: code): return false
+	return au_match(dst: dst.as_slice(),r: r.as_slice(),slot: 4,present: has_error,expected: error)
+
+fn au_validate(st: Slice[u8], active, gesture: bool, cb: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var ends: FixedArray[u32,1]=fixed_new()
+	ends[0]=2
+	return au_request(url: b"https://x",callback: cb,state: st,grants: b"cb",ends: ends.as_slice(),activated: active,gesture:)
+
+fn au_life(ephemeral, active, busy, wrong, other, cancel, twice, missing, dead: bool) -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u64,6]=fixed_new()
+	if au_core(edit s: s.as_mut_slice(),op: 0,id: 1,loopback: false,ephemeral:,outcome: 0)!=34: return false
+	if au_core(edit s: s.as_mut_slice(),op: 1,id: 1,loopback: false,ephemeral:,outcome: 0)!=35: return false
+	if (au_core(edit s: s.as_mut_slice(),op: 2,id: 0,loopback: false,ephemeral:,outcome: 0)==2)!=active: return false
+	if (au_core(edit s: s.as_mut_slice(),op: 0,id: 2,loopback: false,ephemeral:,outcome: 0)==2)!=busy: return false
+	if (au_core(edit s: s.as_mut_slice(),op: 4,id: 2,loopback: false,ephemeral:,outcome: 0)==8)!=wrong: return false
+	if (au_core(edit s: s.as_mut_slice(),op: 5,id: 2,loopback: false,ephemeral:,outcome: 0)!=8)!=other: return false
+	if (au_core(edit s: s.as_mut_slice(),op: 5,id: 1,loopback: false,ephemeral:,outcome: 0)!=8)!=cancel: return false
+	if (au_core(edit s: s.as_mut_slice(),op: 5,id: 1,loopback: false,ephemeral:,outcome: 0)!=8)!=twice: return false
+	let again=au_core(edit s: s.as_mut_slice(),op: 1,id: 1,loopback: false,ephemeral:,outcome: 0)
+	if (au_core(edit s: s.as_mut_slice(),op: 3,id: 1,loopback: false,ephemeral:,outcome: 0)==20)!=missing: return false
+	let close=au_core(edit s: s.as_mut_slice(),op: 6,id: 1,loopback: false,ephemeral:,outcome: 0)
+	return (au_core(edit s: s.as_mut_slice(),op: 0,id: 1,loopback: false,ephemeral:,outcome: 0)==1)==dead
+
+fn au_expected_reply(expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,100]=fixed_new()
+	let n=au_double(callback: b"exactapp://auth/callback",state: b"csrf-state-canonical-01",edit dst: dst.as_mut_slice())
+	let data=dst.as_slice()
+	return au_equal(a: data.take(n),b: expected)
+
+pub fn test_au_retry() -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u64,6]=fixed_new()
+	if au_core(edit s: s.as_mut_slice(),op: 0,id: 1,loopback: true,ephemeral: true,outcome: 0)!=31: return false
+	if au_core(edit s: s.as_mut_slice(),op: 1,id: 1,loopback: true,ephemeral: true,outcome: 3)!=32: return false
+	if s[1]!=0: return false
+	let started=au_core(edit s: s.as_mut_slice(),op: 1,id: 1,loopback: true,ephemeral: true,outcome: 0)
+	if au_core(edit s: s.as_mut_slice(),op: 3,id: 1,loopback: true,ephemeral: true,outcome: 0)!=33: return false
+	if au_http(7)!=404 or au_http(6)!=400 or au_http(0)!=200: return false
+	for i in 0..<15:
+		if au_retry(edit s: s.as_mut_slice(),io: i==0,fatal: false,success: i==0)!=33: return false
+	if au_retry(edit s: s.as_mut_slice(),io: false,fatal: false,success: false)!=32: return false
+	s[5]=0
+	if au_retry(edit s: s.as_mut_slice(),io: false,fatal: true,success: false)!=32: return false
+	if au_retry(edit s: s.as_mut_slice(),io: false,fatal: false,success: true)!=32: return false
+	var dst: FixedArray[u8,64]=fixed_new()
+	let n=au_loopback(port: 54321,path: b"auth/cb",normalize: true,edit dst: dst.as_mut_slice())
+	let data=dst.as_slice()
+	return au_equal(a: data.take(n),b: b"http://127.0.0.1:54321/auth/cb")
+
+pub fn test_au_sheet() -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u64,3]=fixed_new()
+	if au_native(edit s: s.as_mut_slice(),phase: 0,id: 1,queued: true,error: 0)!=40: return false
+	if au_native(edit s: s.as_mut_slice(),phase: 1,id: 1,queued: false,error: 3)!=3 or s[0]!=0: return false
+	if au_native(edit s: s.as_mut_slice(),phase: 1,id: 1,queued: false,error: 0)!=42 or s[1]!=1: return false
+	if au_native(edit s: s.as_mut_slice(),phase: 4,id: 0,queued: false,error: 0)!=45: return false
+	if au_native(edit s: s.as_mut_slice(),phase: 2,id: 1,queued: false,error: 0)!=43: return false
+	if au_native(edit s: s.as_mut_slice(),phase: 3,id: 1,queued: false,error: 6)!=6 or s[2]!=0: return false
+	if au_native(edit s: s.as_mut_slice(),phase: 3,id: 1,queued: false,error: 0)!=44 or s[2]!=1: return false
+	if au_reduce(kind: 2,name: b"",busy: true)!=3: return false
+	return au_edge(dead: false,op: 2)==9 and au_edge(dead: true,op: 2)==1
+
+pub fn test_au_capacity() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,80]=fixed_new()
+	let n=au_reply(input: b"\x22\x0a",flag: false,edit dst: dst.as_mut_slice())
+	if n==0: return false
+	let clipped=au_reply(input: b"abcdefghijklmnopqrstuvwxyz",flag: true,edit dst: dst.as_mut_slice().take_mut(48))
+	if clipped!=0: return false
+	return au_reply(input: b"\xff",flag: true,edit dst: dst.as_mut_slice())==0

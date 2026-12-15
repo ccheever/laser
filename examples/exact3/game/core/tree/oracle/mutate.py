@@ -1,0 +1,42 @@
+"""One variant per edit. Share identical callees, clone each variant's callers."""
+import re
+import subprocess
+from pathlib import Path
+
+
+def check(laser, production, tests, edits):
+    program=production+tests
+    functions={m[1]:m[0] for m in re.finditer(
+        r"^(?:pub )?fn (\w+)\([^\n]*\n(?:\t[^\n]*\n|\n)*",program,re.M)}
+    calls={name:set(re.findall(r"\b(\w+)\(",body)) for name,body in functions.items()}
+    parts=[program]
+    expected=set()
+    for label,old,new in edits:
+        targets=[name for name,f in functions.items() if old in f]
+        assert len(targets)==1 and functions[targets[0]].count(old)==1,(label,targets)
+        changed=set(targets)
+        while True:
+            update={n for n,deps in calls.items() if deps & changed}
+            if update<=changed:
+                break
+            changed.update(update)
+        def rename(name):
+            if name.startswith("test_gc_tree_"):
+                return "test_gc_tree_mut_"+label+"__"+name[13:]
+            return "gc_tree_mut_"+label+"__"+name
+        assert any(n.startswith("test_gc_tree_") for n in changed),label
+        expected.add(label)
+        pattern=re.compile(r"\b("+"|".join(sorted(changed))+r")\(")
+        for name,body in functions.items():
+            if name in changed:
+                parts.append(pattern.sub(lambda m:rename(m[1])+"(",body.replace(old,new)))
+    Path("mutants.lsrk").write_text("\n".join(parts))
+    trial=subprocess.run([laser,"test","mutants.lsrk","--target=native64"],
+        text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+    Path("mutations.log").write_text(trial.stdout)
+    killed=set(re.findall(r"FAIL test_gc_tree_mut_(\w+?)__",trial.stdout))
+    if not trial.returncode or expected!=killed or "3-arm parity" not in trial.stdout:
+        print(trial.stdout[-1200:])
+        raise RuntimeError(f"unconfirmed mutations {sorted(expected-killed)}")
+    assert not re.search(r"FAIL test_gc_tree_(?!mut_)",trial.stdout)
+    print(f"{len(killed)} independent edits refused",flush=True)

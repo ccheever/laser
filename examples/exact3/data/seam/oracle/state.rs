@@ -268,3 +268,138 @@ pub fn harvest() {
     replies(true, &[""], false);
     replies(false, &["", ""], false);
 }
+
+pub fn access() {
+    let spec = "secret.keep allowed";
+    let mut store = Store::new(spec, []);
+    for (name, value) in [
+        ("allowed", "ok"),
+        ("ungranted", "secret"),
+        ("exact.kept.x", "forbidden"),
+    ] {
+        let status = store.set(name, value);
+        println!(
+            "seam_test_write_access(name: {},ok: {})",
+            lit(name),
+            status.is_ok()
+        );
+        let n = store.reads();
+        let got = store.read(name);
+        let code = if n == store.reads() {
+            0
+        } else if got.is_err() {
+            2
+        } else if got.unwrap().is_none() {
+            1
+        } else {
+            3
+        };
+        println!(
+            "seam_test_read_access(name: {},value: {},occ: 0,present: {},code: {code})",
+            lit(name),
+            lit(value),
+            status.is_ok()
+        );
+    }
+    for (v, spec) in [
+        (b"\xff".as_slice(), spec),
+        (
+            b"plaintext-leak".as_slice(),
+            "secret.keep allowed user-presence",
+        ),
+    ] {
+        let store = Store::new(spec, [("allowed".into(), v.to_vec())]);
+        let code = match store.read("allowed") {
+            Ok(None) => 1,
+            Err(StoreError::Locked(_)) => 2,
+            _ => panic!(),
+        };
+        let occ = store.occupancy("allowed").map_or(0, |o| o as u32 + 1);
+        println!("seam_test_read_access(name: b\"allowed\",value: {},occ: {occ},present: true,code: {code})",lit(v));
+    }
+    let q = Request::get("https://example.test");
+    let mut cases = vec![q.clone(), q.clone().prefetch()];
+    for mode in [
+        "default",
+        "no-store",
+        "reload",
+        "no-cache",
+        "force-cache",
+        "only-if-cached",
+    ] {
+        cases.push(q.clone().cache(CacheMode::parse(Some(mode)).unwrap()));
+    }
+    for name in ["feed", "a", "feed-2", "a-"] {
+        cases.push(q.clone().preload(name).unwrap())
+    }
+    for (i, a) in cases.iter().enumerate() {
+        for b in [&q, &cases[(i + 1) % cases.len()], a] {
+            println!("seam_request_http_equal(cache: {},other: {},prefetch: {},prefetched: {},name: {},preload: {})=={}",a.cache as u32,b.cache as u32,a.prefetch,b.prefetch,lit(a.preload.as_deref().unwrap_or("")),lit(b.preload.as_deref().unwrap_or("")),a==b);
+        }
+    }
+}
+
+pub fn dispatch() {
+    let native = Native::default();
+    native.host_call(Some(Arc::new(|_| Ok(b"host".to_vec()))));
+    let f = native.hosted_call().unwrap();
+    let named = r#"{"extension":"mod","sync":"get","owner":"abc"}"#;
+    for installed in [false, true] {
+        if installed {
+            native.sync(
+                [
+                    ("mod.get#abc".into(), Some(b"cache".to_vec())),
+                    ("mod.set".into(), None),
+                ]
+                .into_iter()
+                .collect(),
+            )
+        }
+        for raw in [
+            named,
+            r#"{"extension":"mod","sync":"set"}"#,
+            r#"{"extension":"mod","sync":"get"}"#,
+            "{}",
+            "bad",
+            r#"{"extension":"mod","sync":"get","\u006fwner":"abc"}"#,
+        ] {
+            let result = f(raw.as_bytes()).unwrap();
+            let action = match result.as_slice() {
+                b"host" => 1,
+                b"cache" => 3,
+                br#"{"error":"NotSupportedError"}"# => 2,
+                _ => panic!(),
+            };
+            println!(
+                "seam_test_native(raw: {},installed: {installed},action: {action})",
+                lit(raw)
+            )
+        }
+    }
+    let own: NativeHandler = Arc::new(|_, _| {});
+    let host: NativeHandler = Arc::new(|_, _| {});
+    for a in [false, true] {
+        for b in [false, true] {
+            native.set(a.then(|| own.clone()));
+            native.host(b.then(|| host.clone()));
+            let id = native
+                .handler()
+                .map_or(0, |f| if Arc::ptr_eq(&f, &own) { 1 } else { 2 });
+            println!(
+                "seam_source_native_handler(own: {},hosted: {})=={id}",
+                a as u32,
+                b as u32 * 2
+            )
+        }
+    }
+    for msg in ["", "hi", "é\n"] {
+        let v = failure::Failure::error(msg.into());
+        println!(
+            "seam_test_failure(message: {},code: {},n: {},reason: {})",
+            lit(msg),
+            v.code as u32 + 1,
+            v.message.len(),
+            v.reason.len()
+        )
+    }
+}
