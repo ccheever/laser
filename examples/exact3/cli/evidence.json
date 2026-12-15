@@ -52,6 +52,10 @@
       "exit": 0
     },
     {
+      "cmd": "$LASER build joined.lsrk --release --lean --emit-abi abi --static-lib libmanual.a --json",
+      "exit": 0
+    },
+    {
       "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
       "exit": 1
     },
@@ -179,7 +183,7 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 5050.983
+    "elapsed_ms": 6377.252
   },
   "wasm32": {
     "approved": 619,
@@ -196,6 +200,29 @@
     ],
     "rows": 1000000,
     "seed": "4938004218644201785"
+  },
+  "integrated_lean": {
+    "approved": 1296,
+    "residual": 864,
+    "sources": [
+      "manual/grammar.lsrk",
+      "manual/words.lsrk",
+      "manual/spec.lsrk",
+      "manual/help.lsrk",
+      "manual/reference.lsrk",
+      "parse/vendor/diag/types.lsrk",
+      "parse/vendor/diag/text.lsrk",
+      "parse/vendor/diag/pool.lsrk",
+      "parse/vendor/diag/parse.lsrk",
+      "parse/vendor/diag/json.lsrk",
+      "parse/vendor/diag/record.lsrk",
+      "parse/line.lsrk",
+      "parse/tokens.lsrk",
+      "parse/output.lsrk",
+      "parse/refusals.lsrk",
+      "parse/parse.lsrk"
+    ],
+    "pending": []
   },
   "integration": {
     "stock": {
