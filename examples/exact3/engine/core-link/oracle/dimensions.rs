@@ -4,7 +4,56 @@ use exact_kernel_style::style::{
     Dimension as D, Edge, IntrinsicSize, Region, SegmentVar, ViewportUnit,
 };
 include!("../vendor/engine/core-layout/oracle/adapter/font.rs");
+fn font_edges() {
+    use exact_core_layout::math::{
+        eval_font_ops,
+        ViewportAxis::{Max, Min},
+    };
+    use MathOp::{Invert, Px, Viewport, ViewportF64};
+    let case = |ops: &[MathOp], v: [f32; 2]| {
+        let i = ops.len() as u16 - 1;
+        let src = font_words(ops, i, v, 16., 16.);
+        let f = eval_font_ops(ops, i, v, 16., 16.).unwrap();
+        let dst = [
+            1,
+            f.points.to_bits(),
+            f.reads_root as u32 | ((f.reads_parent as u32) << 1) | ((f.reads_viewport as u32) << 2),
+        ];
+        println!("{}", serde_json::json!(["font_eval", src, dst]));
+    };
+    for (axis, v) in [(Min, [0., -0.]), (Max, [-0., 0.])] {
+        for op in [Viewport(axis, 100.), ViewportF64(axis, 100.)] {
+            case(&[op, Invert(0)], v);
+            for env in [
+                [f32::NAN, 500.],
+                [500., f32::NAN],
+                [f32::NAN, f32::NAN],
+                [500., 600.],
+                [600., 500.],
+            ] {
+                case(&[op], env)
+            }
+        }
+    }
+    for px in [
+        -0.,
+        0.,
+        -1.,
+        33554430.,
+        33554432.,
+        33554433.,
+        33554434.,
+        33554435.,
+        33554436.,
+        f64::MAX,
+        f64::INFINITY,
+        f64::NAN,
+    ] {
+        case(&[Px(px)], [0., 0.])
+    }
+}
 pub fn cases() {
+    font_edges();
     let mut dims = vec![
         D::Auto,
         D::Auto,
