@@ -168,7 +168,7 @@ pub fn gt_prepare(rows: Slice[i32],x,y,value: i32) -> u64:
 		if rows[pos+gt_at(x:,y:)]==value: return 0
 	else:
 		if value==0: return 0
-		if need>GT_NONE-GT_ROW: return 400
+		if not gt_room(used: need,more: GT_ROW): return 400
 		need+=GT_ROW
 	return (as_u64(need)<<32)|as_u64(pos)
 
@@ -177,3 +177,6 @@ pub fn gt_prepare(rows: Slice[i32],x,y,value: i32) -> u64:
 @export_abi
 pub fn gt_band(state: Slice[i32]) -> u32:
 	return as_u32(gt_chunk(state[6])-gt_chunk(state[0]))+1
+
+fn gt_room(used,more: u32) -> bool:
+	return more<=GT_NONE-used

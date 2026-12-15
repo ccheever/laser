@@ -198,3 +198,19 @@ two simulation callbacks. gt_arrival orders recording, transfer and
 synchronization. The Rust driver reports failed setup or transfer back
 to K. The private checks cover each success and failure transition and
 short output buffers. The kernel suite passed 23/23 before integration.
+
+## Canonical pages
+
+A stock Rust probe encoded the borrowed map and verified that one
+entry after the count uses 200 bytes. Its independently hashed bytes
+equaled the map digest. The K specialization now writes the two signed
+coordinates and each three-byte cell. On load it checks the next key
+before requesting the cells, preserving the duplicate-key error even
+for a truncated payload. The sum of keyed SipHash-1-3 entries is cached
+per snapshot. First-difference selection uses the ordered K rows. A
+Rust adapter still supplies the public typed borrow, the core page-probe
+walk, data reflection and the diagnostic formatter. K controls storage
+requests, admission and comparison. A cold digest rescans all entries,
+where Rust can reuse unchanged subtrees. An additional Rust vector checks
+the bytes of two chunks including negative keys and high tile bits.
+The resulting 114 checks passed on all four execution paths.

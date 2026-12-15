@@ -20,3 +20,4 @@ vendor/game/asset/catalogue.lsrk ga_write_catalogue
 examples.lsrk
 payload.lsrk
 scopes.lsrk
+save.lsrk

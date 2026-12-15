@@ -36,7 +36,7 @@ pub fn gt_scope(op,flags: u32,view: u64,kind,a,b: u32,key: Slice[u8],edit rows: 
 			return as_i64(i)
 		off+=len
 	if op!=1: return -1
-	if key.len>GT_NONE-end or used>GT_NONE-4: return -3
+	if not gt_room(used: end,more: key.len) or not gt_room(used:,more: 4): return -3
 	let need=end+key.len
 	progress[2]=used+4
 	progress[3]=need
