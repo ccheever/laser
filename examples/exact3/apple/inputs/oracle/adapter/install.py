@@ -43,6 +43,8 @@ def install(tree,root):
             name,body=fragment.split('\n',1)
             target=dst/('entries.rs' if name=='arm' else path.stem+'.rs')
             target.write_text(replace(target.read_text(),name,body))
+    with (dst/'worker_commands.rs').open('a') as commands:
+        commands.write(Path('oracle/adapter/lock.rs').read_text())
     mac=dst/'worker_mac.rs'
     fields='    ready: Option<u64>,\n    waiting: Option<u64>,'
     assert mac.read_text().count(fields)==1

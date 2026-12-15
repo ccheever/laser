@@ -192,7 +192,7 @@ def integrated(run,tree,root):
              for p in sorted(Path('.').glob('*.lsrk'))}
     observed={name:sorted(seen.intersection(names)) for name,names in entries.items()}
     outside={name:sorted(set(names)-seen) for name,names in entries.items()}
-    for file in ['worker_commands.lsrk','worker_haptics.lsrk']:
+    for file in ['worker_commands.lsrk','worker_haptics.lsrk','worker_lock.lsrk']:
         assert observed[file] and not outside[file],outside
     cost='ignored by Rust' if mac else 'not run (requires macOS)'
     return dict(runtime_exports=observed,outside_integration=outside,scroll_window_cost=cost,
@@ -216,6 +216,11 @@ def producer_traces(run,tree,root):
                     default='false' if fn.startswith('publish_') else '()'
                     skip='if std::env::var("INPUTS_SKIP").as_deref()==Ok("'+fn+'") {return '+default+';}'
                     text=replace(text,fn,skip+'\n'+body)
+                if name=='commands':
+                    access=Path('oracle/adapter/lock.rs').read_text()
+                    bypass='if std::env::var("INPUTS_SKIP").as_deref()==Ok("access") { return (result.unwrap_or_else(std::sync::PoisonError::into_inner),0) }'
+                    assert access.count('let (closed,count)')==1
+                    text+=access.replace('let (closed,count)',bypass+'\n    let (closed,count)')
             (root/(name+'.inc')).write_text(text)
         if mixed: args=['--cfg','mixed','-L',root,'-lstatic=inputs']
         exe=root/('commands_k' if mixed else 'commands_stock')
@@ -223,9 +228,14 @@ def producer_traces(run,tree,root):
             '--cfg','exact_host_appkit','--cfg','feature="worker-haptics"','--cfg','feature="clipboard-writer"',
             *args,path,'-o',exe)
         trace=run(exe).splitlines()
+        poison=run(exe,'poison').splitlines()
         if not mixed:
             reference=trace
+            failures=sum('PoisonError' in row for row in poison)
+            assert 0<failures<len(poison),poison
+            stock_poison=poison
         else:
+            assert stock_poison==poison,(stock_poison,poison)
             assert len(reference)==len(trace)>0
             for before,after in zip(reference,trace): assert before==after,(before,after)
     for fn in functions:
@@ -234,4 +244,10 @@ def producer_traces(run,tree,root):
             assert run(exe).splitlines()!=reference,fn
         finally:
             del os.environ['INPUTS_SKIP']
-    return dict(traces=len(reference),bypass_detected=functions)
+    os.environ['INPUTS_SKIP']='access'
+    try:
+        assert run(exe,'poison').splitlines()!=stock_poison
+    finally:
+        del os.environ['INPUTS_SKIP']
+    return dict(traces=len(reference),bypass_detected=functions,
+                poison_traces=len(poison),poison_panics=failures,poison_bypass_detected=True)

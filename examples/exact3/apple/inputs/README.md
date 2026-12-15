@@ -172,11 +172,19 @@ product, Apple canvas, module provider and host AppKit configurations.
 A Rust test thread calling K does not show that all its assertions depend
 on K. Anonymous worker calls are listed separately.
 
+A lock completion goes through `ai_access`. Poison returns -1 before
+the producer checks the closed flag. An empty batch issues no lock.
+Consumers detach even when the session is closed. The host maps -1 to
+the original Rust unwrap panic. Eight separate poisoned-lock traces
+compare the panic text, order of producers and final queue contents,
+including empty batches. A forced early return in the lock adapter must
+change this trace.
+
 ## Size
 
 Physical lines exclude generated bindings and original Rust sources.
-The local K modules contain 830 lines and vendored K contains 4,570.
-The scratch adapter has 1,164 lines and the unchanged worker driver and its tracer
-contain 747 lines. Other oracle files contain 938 Python, 551 Rust, 529 K and 14
+The local K modules contain 837 lines and vendored K contains 4,570.
+The scratch adapter has 1,186 lines and the unchanged worker driver and its tracer
+contain 747 lines. Other oracle files contain 954 Python, 575 Rust, 536 K and 14
 JavaScript lines. The shell entry has seven lines. The four vector
 files contain 382 rows. Scaffolding and shared code earn no port credit.

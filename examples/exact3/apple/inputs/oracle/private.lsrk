@@ -479,3 +479,10 @@ pub fn test_ai_missing_notice_count() -> bool:
 	notices[0]=66
 	if ai_modules(edit state: state.as_mut_slice(), edit live: live.as_mut_slice(), edit notices: notices.as_mut_slice(), id: 3, stamp: 8, payload: 9, start: true, stream: false)!=-1: return false
 	return state[0]==0 and live[0]==77 and notices[0]==66
+pub fn test_ai_lock_completions() -> bool:
+	if ai_access(acquired: false, drain: true, closed: true, count: 1, extra: 0)!=-1: return false
+	if ai_access(acquired: false, drain: false, closed: false, count: 0, extra: 1)!=-1: return false
+	if ai_access(acquired: true, drain: true, closed: true, count: 2, extra: 0)!=4: return false
+	if ai_access(acquired: true, drain: false, closed: true, count: 2, extra: 1)!=0: return false
+	if ai_access(acquired: true, drain: false, closed: false, count: 0, extra: 1)!=2: return false
+	return ai_access(acquired: true, drain: false, closed: false, count: 1, extra: 1)==3
