@@ -63,6 +63,19 @@ def native(src, name):
     (work/(name+".rs")).write_bytes((abi/(name+".rs")).read_bytes())
 
 
+def check_calls(name,text):
+    # Both raw K and lowered Beam can otherwise compile an undefined
+    # initializer as an operation with no effect. Scan the actual join,
+    # including std definitions after lowering and all test helpers.
+    code=re.sub(r'//[^\n]*|b?"(?:[^"\\]|\\.)*"',"",text)
+    calls=set(re.findall(r"(?<!\.)\b(\w+)\s*\(",code))
+    definitions=set(re.findall(r"\b(?:fn|record) (\w+)",code))
+    builtins={"if","and","or","return","while","not","fixed_new","arena_new",
+              "as_u8","as_u32","as_u64","as_i64","v128_all_ascii","v128_load_u","v128_or"}
+    missing=calls-definitions-builtins
+    assert not missing,(name,"undefined calls",sorted(missing))
+
+
 def materialize(name,stem,text):
     if name=="faults": text=text.expandtabs(2)
     names=re.findall(r"^(?:pub )?(?:fn|const|record|sum|owner) +(\w+)",text,re.M)
@@ -74,6 +87,7 @@ def materialize(name,stem,text):
         src=src.with_suffix(".lsr")
         std=Path(os.environ["LASER_STD"]) if "LASER_STD" in os.environ else root.parents[2]/"std"
         src.write_text((std/"sha256.lsr").read_text()+"\n"+((std/"utf8.lsr").read_text() if name=="trust" else "")+"\n"+beam)
+    check_calls(name,src.read_text())
     return src
 
 

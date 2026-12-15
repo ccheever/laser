@@ -13,7 +13,19 @@ def bindings(work,modules):
         for name,params,result in re.findall(r"^pub fn ((?:del_|trust_|base_)\w+)\(([^)]*)\) -> (Result<[^\n]*?>) \{",source.read_text(),re.M):
             args=",".join(arg.split(":")[0] for arg in params.split(","))
             reply=f'r.map(|v|super::flip("{name}",v))' if name in NAMES else "r"
-            code+=f'pub fn {name}({params}) -> {result} {{ let r=abi::{name}({args}); super::observed("{name}"); {reply} }}\n'
+            outputs=[arg.split(":")[0] for arg in params.split(",") if "&mut [" in arg]
+            change="!v" if result.startswith("Result<bool,") else "if mode==2 {if v==0 {1} else {0}} else if v==99 {0} else {99}"
+            damage="".join(f"{arg}.fill(0);" for arg in outputs)
+            code+=f"""#[track_caller]
+pub fn {name}({params}) -> {result} {{
+    let r=abi::{name}({args});
+    super::observed("{name}");
+    let mode=super::site("{name}");
+    if mode==3 {{ {damage} }}
+    if mode==1 || mode==2 {{ return r.map(|v|{change}); }}
+    {reply}
+}}
+"""
         code+='}\n'
     return code
 
