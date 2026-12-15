@@ -5,11 +5,16 @@ def literal(x):
 
 def tests(report):
     rows=P('oracle/vectors').read_text().splitlines()
+    rows.extend(P('oracle/schedules').read_text().splitlines())
     report['vectors']=len(rows)
     for i,line in enumerate(rows):
         kind,*args=line.split(' ')
         expected=args.pop()
         prefix=''
+        if kind=='schedule':
+            import schedule
+            yield schedule.replay(i,args,expected)
+            continue
         if kind=='paths':
             yield collisions(i,args,expected)
             continue

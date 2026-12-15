@@ -23,7 +23,7 @@ def collect(dest,files):
     accepted=set()
     for line in Path('mutation-survivors.tsv').read_text().splitlines()[1:]:
         file,line,_,_=line.split('\t')
-        accepted.add((file,line))
+        accepted.add((file,line,"<","<="))
     result={}
     unknown=[]
     with Path('oracle/mutations.tsv').open('w') as out:
@@ -36,7 +36,7 @@ def collect(dest,files):
                 source=Path(row['file']).read_text().splitlines()[int(row['line'])-1].strip()
                 assert row['source']==source,(row,source)
                 counts[row['result']]+=1
-                if row['result']!='refused' and (row['file'],row['line']) not in accepted:
+                if row['result']!='refused' and (row['file'],row['line'],row['was'],row['became']) not in accepted:
                     unknown.append(row)
             assert sum(counts.values())==3
             result[name]=dict(counts)

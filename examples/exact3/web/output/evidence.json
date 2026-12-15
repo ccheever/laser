@@ -20,10 +20,10 @@
     "cargo test --offline --locked -p exact-static-web --lib -- --test-threads=2 output:: agent_manifest_tests::"
   ],
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "vectors": 236,
+  "vectors": 248,
   "test": {
     "ok": true,
-    "passed": 246,
+    "passed": 258,
     "failed": 0,
     "pilot_fuel": 5000000,
     "fuel_exhausted": 0,
@@ -33,7 +33,7 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 28661.81
+    "elapsed_ms": 14156.35
   },
   "native64": {
     "approved": 1029,
@@ -43,9 +43,9 @@
     "approved": 1029,
     "residual": 676
   },
-  "wasm_passed": 246,
+  "wasm_passed": 258,
   "provenance": "Stages run individually. check.sh repeats the pipeline in one invocation.",
-  "harvest": "207 Cargo vectors plus four pinned DeliveryBootstrap serde cases and 25 private Rust collision cases compiled separately using rustc and pinned dependencies",
+  "harvest": "207 Cargo vectors plus four pinned DeliveryBootstrap serde cases and 25 private Rust collision cases and 12 Rust scheduling cases compiled separately using rustc and pinned dependencies",
   "unicode": "all scalar mappings compared",
   "vector_types": {
     "local": 64,
@@ -58,7 +58,8 @@
     "document": 16,
     "config": 4,
     "html": 73,
-    "paths": 25
+    "paths": 25,
+    "schedule": 12
   },
   "joined": {
     "groups": [

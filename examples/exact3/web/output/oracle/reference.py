@@ -34,5 +34,10 @@ def harvest(run,work,rust,record):
     data+=run(*cmd,'output_harvest',cwd=tree)
     if record:P('oracle/vectors').write_text(data)
     assert data==P('oracle/vectors').read_text(), 'Rust vectors differ'
+    import schedule
+    schedule.prepare(work,rust)
+    order=run(*cmd,'output_harvest',cwd=tree)
+    if record:P('oracle/schedules').write_text(order)
+    assert order==P('oracle/schedules').read_text(), 'Rust job order differs'
     shutil.rmtree(work)
     (work.parent/'output_unicode.rs').unlink()
