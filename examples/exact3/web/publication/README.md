@@ -62,7 +62,7 @@ This is the interface plan. A name in the table does not imply integrated covera
   private copy under the supplied target directory. Start with an empty
   target directory when changing Rust revisions.
 * `./check.sh k` verifies and replays the committed vectors without Rust
-  source. Both replay modes check 169 tag and byte results and another
+  source. Both replay modes check 174 tag and byte results and another
   693 wasm32 calls in wasm-policy.json. The latter include actual
   record arguments for the two overlay state transitions.
   `./check.sh bench` measures the optimized tag and script helpers.
@@ -72,8 +72,9 @@ This is the interface plan. A name in the table does not imply integrated covera
   compares the full script output. Run bench on macOS or Linux.
 * Run `LIMIT=40 oracle/mutations.sh tag`, then
   `oracle/mutations.sh fragment script bundle` and
-  `LIMIT=4 oracle/mutations.sh entry admission diagnostics preparation identity`.
-  kmutate reports the two equivalent changes in mutation-survivors.tsv
+  `oracle/mutations.sh entry effects refusal` and
+  `LIMIT=4 oracle/mutations.sh admission diagnostics preparation identity`.
+  kmutate reports the three equivalent changes in mutation-survivors.tsv
   as survivors. Compare the actual survivors to that list.
 * The web join uses the paths in order, the original types.lsrk, the
   lead's embed module and the history, pages and sanitize groups. History brings routing_bytes. The
@@ -99,7 +100,7 @@ The byte writers return a signed byte count. A negative result publishes
 nothing. The JS module builder gets name and pattern spans from the
 history layout and delegates the deployment key to web_window_hash.
 The three small module vectors additionally isolate assembly using a
-supplied key. The deployment key is exercised by the integration adapter.
+supplied key. The scale comparison and integration adapter exercise the actual deployment key.
 The haptic payload is the pinned install text for this call.
 
 The identity writer consumes ordered alternating name and blob ends,
@@ -110,7 +111,13 @@ before consulting any of those bytes. This API requires one u32-sized
 contiguous loan. Integrated Rust retains its streaming digest.
 
 The adapter forwards embed validation, policy and byte assembly, fragment
-rendering, fallback selection, document cover decisions and error summaries.
+rendering, region and cover policy, fallback and warning selection, refusal
+ordering and error summaries. K issues generation-checked requests for
+canonical paths and elapsed time. The host keeps the actual path, I/O
+error and Instant in a private synchronous frame. A request is consumed
+once. Diagnostic ordering uses a stable merge over three borrowed UTF-8
+fields, preserving None before Some("") and retaining the input order
+of equal keys. Rust moves the typed diagnostics by the returned indices.
 It still uses Rust for compilation, boot, projection, page and asset maps,
 recording, output, envelope construction, warning attachment and actual
 session storage. The integration fixtures exercise that mixed path.
@@ -120,8 +127,8 @@ in evidence.json describe which suites ran, independently of coverage.csv.
 
 ## Scaffolding
 
-The oracle and check script contain 1505 lines of source. The adapter
-directory contains 171 lines, including the Rust forwarding code,
+The oracle and check script contain 2073 lines of source. The adapter
+directory contains 325 lines, including the Rust forwarding code,
 compiler wrapper, private module comparison and installation script.
 These totals exclude data vectors, generated bindings and vendored code.
 Neither total counts as K coverage. The linked suites run the library,
@@ -132,8 +139,8 @@ LLP 1184 temporary directory into the requested scratch directory.
 At the recorded pin the default check exits nonzero on the routes
 dependent. See evidence.json for all five suite results and
 oracle/routes-failures.txt for failure output. Fresh runs preserve Cargo
-logs under the publication scratch directory. The committed integration
-counts were recovered by running the same binaries directly and invoking
-oracle/results.py, after an earlier failure handler truncated stdout.
-The original Cargo failure remains in evidence.json. Keep the two final
-empty fields where present in TSV vectors. They are part of Rust's output.
+logs under the publication scratch directory. The full check extracts Cargo results from both passing and failing suites.
+The scale check skips each native forwarding call in turn and requires
+a failed comparison after the corresponding control passed. See scale.json
+and the separate tag control in evidence.json. Keep the empty trailing
+fields in TSV vectors. They are part of Rust's output.

@@ -1,0 +1,5 @@
+from "types.lsrk" import WebPlan, WebCensus
+
+// Needs the ordered file handle from the admitted document.
+pub fn web_publication_need_document(plan: WebPlan, page: u32, edit census: WebCensus) -> u32:
+	return web_projection_document(plan:, page:, edit census:)

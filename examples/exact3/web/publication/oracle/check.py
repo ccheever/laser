@@ -88,13 +88,23 @@ def replay(code, reject=False):
         print(r['passed'],'passed',flush=True)
 
 
+def replay_cases():
+    return ''.join([
+        tests(),vectors.tests(stage),vectors.bundle_tests(stage),
+        Path('oracle/policy.lsrk').read_text(),vectors.entries(stage),policy.tests(stage),
+        identity.tests(stage),Path('oracle/identity_bad.lsrk').read_text(),
+        Path('oracle/needle.lsrk').read_text(),Path('oracle/effects.lsrk').read_text(),
+        refusal.tests(stage),Path('oracle/no_copy.lsrk').read_text(),
+    ])
+
+
 def main():
     global stage
     src=work/'publication.lsrk'
     body=prepare(work)
     src.write_text(body)
     if mode=='mutation':
-        replay(body+tests()+vectors.tests(stage)+vectors.bundle_tests(stage)+Path('oracle/policy.lsrk').read_text()+vectors.entries(stage)+policy.tests(stage)+identity.tests(stage)+Path('oracle/identity_bad.lsrk').read_text()+Path('oracle/needle.lsrk').read_text()+Path('oracle/effects.lsrk').read_text()+refusal.tests(stage)+Path('oracle/no_copy.lsrk').read_text())
+        replay(body+replay_cases())
         return
     report['rustc']=run('rustc','--version').strip()
     for target in ['native64','wasm32']:
@@ -152,7 +162,7 @@ def main():
         run('rustc',skip/'compare.rs','--edition=2021','-O','-o',skip/'compare')
         run(skip/'compare',reject=True)
         stage['tag_bypass_refused']=True
-    cases=tests()+vectors.tests(stage)+vectors.bundle_tests(stage)+Path('oracle/policy.lsrk').read_text()+vectors.entries(stage)+policy.tests(stage)+identity.tests(stage)+Path('oracle/identity_bad.lsrk').read_text()+Path('oracle/needle.lsrk').read_text()+Path('oracle/effects.lsrk').read_text()+refusal.tests(stage)+Path('oracle/no_copy.lsrk').read_text()
+    cases=replay_cases()
     replay(body+cases)
     if mode=='k': return
     faults=[
