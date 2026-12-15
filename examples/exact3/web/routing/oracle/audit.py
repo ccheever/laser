@@ -1,0 +1,25 @@
+import csv,os,pathlib,subprocess,json,shlex
+from collections import Counter
+from pathlib import Path
+
+work=Path(os.environ['TMPDIR'])/'audit'
+work.mkdir(exist_ok=True)
+os.environ['TMPDIR']=str(work)
+os.environ['WEB_ROUTING_HOME']=str(Path.cwd())
+script='if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; python3 -B "$WEB_ROUTING_HOME/oracle/mutate.py"'
+outcomes=[]
+for f in sorted(Path('.').glob('*.lsrk')):
+    dest=work/(f.stem+'.tsv')
+    cmd=['kmutate',str(f),'--root','.','--jobs','1','--max','2','--seed','1212','--out',str(dest),'--run',script]
+    p=subprocess.run(cmd,capture_output=True,text=True)
+    print(f,(p.stdout+p.stderr)[-900:],flush=True)
+    if p.returncode not in (0,1) or 'unchanged copy passed' not in p.stdout+p.stderr:raise RuntimeError(p.stdout+p.stderr)
+    with dest.open() as stream:
+        rows=list(csv.DictReader(stream,delimiter='\t'))
+        assert len(rows)==2
+        outcomes.extend(rows)
+    with open('mutation-sample.tsv','w') as stream:
+        writer=csv.DictWriter(stream,fieldnames=list(rows[0]),delimiter='\t',lineterminator='\n')
+        writer.writeheader()
+        writer.writerows(outcomes)
+print(Counter(r['result'] for r in outcomes))

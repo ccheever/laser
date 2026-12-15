@@ -7,3 +7,130 @@ pub fn test_web_routing_failure() -> bool:
 	if web_routing_select(s: b"", name: b"x", selected: 2, edit dst: buf.as_mut_slice())!=-3: return false
 	if web_routing_select(s: b"/*x{*/", name: b"x", selected: 1, edit dst: buf.as_mut_slice())!=-3: return false
 	return web_routing_select(s: b"/*x{*//*}else{*/", name: b"x", selected: 0, edit dst: buf.as_mut_slice())==-3
+
+pub fn test_web_routing_invalid_packets() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,64]=fixed_new()
+	var words: FixedArray[u32,4]=fixed_new()
+	words[0]=9
+	if web_routing_js(words: words.as_slice(), text: b"", kind: 0, edit dst: dst.as_mut_slice())!=-3: return false
+	words[0]=3
+	words[2]=2
+	if web_routing_js(words: words.as_slice(), text: b"x", kind: 0, edit dst: dst.as_mut_slice())!=-3: return false
+	if web_routing_js(words: words.as_slice(), text: b"ab", kind: 3, edit dst: dst.as_mut_slice())!=-3: return false
+	if web_routing_js(words: words.as_slice(), text: b"\xffa", kind: 0, edit dst: dst.as_mut_slice())!=-2: return false
+	if web_routing_path(b"\xff")!=-2: return false
+	if web_routing_hook(s: b"xx", key: b"x", value: b"", edit dst: dst.as_mut_slice())!=-3: return false
+	if web_routing_hook(s: b"y", key: b"x", value: b"", edit dst: dst.as_mut_slice())!=-3: return false
+	if web_routing_hook(s: b"x", key: b"x", value: b"", edit dst: dst.as_mut_slice())!=0: return false
+	if web_routing_hook(s: b"x", key: b"x", value: b"xx", edit dst: dst.as_mut_slice().take_mut(1))!=-1: return false
+	return web_routing_hook(s: b"x", key: b"x", value: b"xx", edit dst: dst.as_mut_slice())==2 and dst[1]==120
+
+pub fn test_web_routing_bad_session() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,32]=fixed_new()
+	var detail: FixedArray[u32,1]=fixed_new()
+	if web_routing_template(edit dst: dst.as_mut_slice())!=-1: return false
+	if web_routing_session(s: b"", flags: 0, root: 0, edit dst: dst.as_mut_slice())!=-3: return false
+	if web_routes_emit(s: b"", flags: 0, root: 4294967295, frames: detail.as_slice(), blur: b"", edit dst: dst.as_mut_slice())!=-3: return false
+	if web_route_requests_emit(s: b"", flags: 512, edit detail: detail.as_mut_slice(), edit dst: dst.as_mut_slice())!=-3: return false
+	if web_route_requests_emit(s: b"", flags: 0, edit detail: detail.as_mut_slice().take_mut(0), edit dst: dst.as_mut_slice())!=-1: return false
+	if web_routing_dev(expanded: 2, edit dst: dst.as_mut_slice())!=-3: return false
+	if web_routing_sender(s: b"", flags: 16, edit dst: dst.as_mut_slice())!=-3: return false
+	if web_routing_boot(s: b"", flags: 4, edit dst: dst.as_mut_slice())!=-3: return false
+	if web_routing_decode(64)!=-3: return false
+	if web_routing_attach(startup: 2, edit dst: dst.as_mut_slice())!=-3: return false
+	if web_routing_startup(flags: 1024, cold: b"", refused: b"", edit dst: dst.as_mut_slice())!=-3: return false
+	if web_routing_navigation(flags: 2048, href: b"", tx: b"", edit dst: dst.as_mut_slice())!=-3: return false
+	if web_routing_startup(flags: 0, cold: b"", refused: b"", edit dst: dst.as_mut_slice())!=-1: return false
+	return web_routing_navigation(flags: 0, href: b"", tx: b"", edit dst: dst.as_mut_slice())==-1
+
+pub fn test_web_routing_names_capacity() -> bool:
+	facets no_gc, fuel
+	var ends: FixedArray[u32,2]=fixed_new()
+	var rows: FixedArray[u32,6]=fixed_new()
+	var cost: FixedArray[u64,1]=fixed_new()
+	ends[0]=3
+	ends[1]=9
+	let text=b"/:a/:b/:a"
+	if web_routing_names(text:, ends: ends.as_slice(), route: 1, edit spans: rows.as_mut_slice().take_mut(5), edit comparisons: cost.as_mut_slice())!=-1: return false
+	if web_routing_names(text:, ends: ends.as_slice(), route: 2, edit spans: rows.as_mut_slice(), edit comparisons: cost.as_mut_slice())!=-3: return false
+	if web_routing_names(text:, ends: ends.as_slice(), route: 1, edit spans: rows.as_mut_slice(), edit comparisons: cost.as_mut_slice())!=2: return false
+	if rows[2]!=1 or rows[5]!=0 or cost[0]!=1: return false
+	ends[1]=2
+	return web_routing_names(text:, ends: ends.as_slice(), route: 1, edit spans: rows.as_mut_slice(), edit comparisons: cost.as_mut_slice())==-3
+
+pub fn test_web_routing_launch_refusal() -> bool:
+	facets no_gc, fuel
+	var ends: FixedArray[u32,8]=fixed_new()
+	var rows: FixedArray[u32,4]=fixed_new()
+	var meta: FixedArray[u32,4]=fixed_new()
+	var dst: FixedArray[u8,32]=fixed_new()
+	if web_routing_document(flags: 0, text: b"", ends: ends.as_slice(), rows: rows.as_slice(), edit meta: meta.as_mut_slice(), edit dst: dst.as_mut_slice())!=-3: return false
+	ends[7]=1
+	if web_routing_document(flags: 0, text: b"x", ends: ends.as_slice(), rows: rows.as_slice(), edit meta: meta.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	rows[2]=1
+	if web_routing_document(flags: 0, text: b"x", ends: ends.as_slice(), rows: rows.as_slice(), edit meta: meta.as_mut_slice(), edit dst: dst.as_mut_slice())!=-1: return false
+	if web_routing_document(flags: 0, text: b"x", ends: ends.as_slice(), rows: rows.as_slice(), edit meta: meta.as_mut_slice().take_mut(3), edit dst: dst.as_mut_slice())!=-1: return false
+	if web_routing_supported(body: b"json", headers: b"{secret}", kinds: rows.as_slice())!=0: return false
+	if web_routing_supported(body: b"graphql", headers: b"", kinds: rows.as_slice())!=1: return false
+	if web_routing_supported(body: b"xml", headers: b"", kinds: rows.as_slice())!=0: return false
+	rows[0]=5
+	if web_routing_supported(body: b"", headers: b"", kinds: rows.as_slice())!=0: return false
+	return web_routing_facts(op: 0, flags: 8)==-3 and web_routing_admit(512)==-3
+
+pub fn test_web_routing_delimiters() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,32]=fixed_new()
+	if web_routing_select(s: b"/*{*/", name: b"", selected: 0, edit dst: buf.as_mut_slice())!=-3: return false
+	if web_routing_patch(edit dst: buf.as_mut_slice(), n: 33, key: b"z", value: b"a", count: 0)!=-3: return false
+	let n=web_routing_put(edit dst: buf.as_mut_slice(), p: 0, s: b"/*x{*/a/*}else{*/b/*}x*/")
+	if web_routing_pass(edit dst: buf.as_mut_slice(), n:, name: b"x", yes: false)!=1 or buf[0]!=98: return false
+	var detail: FixedArray[u32,1]=fixed_new()
+	if web_route_requests_emit(s: b"", flags: 0, edit detail: detail.as_mut_slice(), edit dst: buf.as_mut_slice())!=-3 or detail[0]!=1: return false
+	if web_routes_emit(s: b"\xff", flags: 0, root: 0, frames: detail.as_slice(), blur: b"", edit dst: buf.as_mut_slice())!=-2: return false
+	return web_routing_startup(flags: 0, cold: b"\xff", refused: b"", edit dst: buf.as_mut_slice())==-2
+
+pub fn test_web_routing_input_masks() -> bool:
+	facets no_gc, fuel
+	if web_routing_facts(op: 4, flags: 43008)!=1 or web_routing_facts(op: 4, flags: 47104)!=0: return false
+	if web_routing_address(params: 0, redirects: 1, tabs: 1)!=1: return false
+	var row: FixedArray[u32,4]=fixed_new()
+	var ids: FixedArray[u32,1]=fixed_new()
+	row[1]=1
+	if web_routing_inputs(flags: 2, events: b"\x01", nodes: row.as_slice(), edit ids: ids.as_mut_slice())!=1: return false
+	row[2]=1
+	if web_routing_inputs(flags: 2, events: b"\x01", nodes: row.as_slice(), edit ids: ids.as_mut_slice())!=0: return false
+	if web_routing_early(row.as_slice())!=1: return false
+	var nodes: Arena[WebRoutingTerm]=arena_new(0)
+	return web_routing_terms(words: ids.as_slice(), text: b"", name: b"", fold: false, own: ids.as_slice(), edit nodes:) == -3
+
+pub fn test_web_routing_literal_name() -> bool:
+	facets no_gc, fuel
+	var ends: FixedArray[u32,1]=fixed_new()
+	var rows: FixedArray[u32,6]=fixed_new()
+	var cost: FixedArray[u64,1]=fixed_new()
+	ends[0]=8
+	return web_routing_names(text: b"/home/:a", ends: ends.as_slice(), route: 4294967295, edit spans: rows.as_mut_slice(), edit comparisons: cost.as_mut_slice())==1 and rows[0]==7
+
+pub fn test_web_routing_late_adoption() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,16384]=fixed_new()
+	let p=web_routing_startup(flags: 2, cold: b"PRIVATE", refused: b"", edit dst: buf.as_mut_slice())
+	if p<=0 or web_routing_find(s: buf.as_slice().take(as_u32(p)), key: b"PRIVATE", start: 0)!=as_u32(p): return false
+	if web_routing_navigation(flags: 512, href: b"ab", tx: b"", edit dst: buf.as_mut_slice().take_mut(1))!=-1: return false
+	let n=web_routing_navigation(flags: 2, href: b"", tx: b"", edit dst: buf.as_mut_slice())
+	if n<=0: return false
+	return web_routing_find(s: buf.as_slice().take(as_u32(n)), key: b"await regionLoad(routeURL(destination).row.name)", start: 0)<as_u32(n)
+
+pub fn test_web_routing_no_reads() -> bool:
+	facets no_gc, fuel
+	var ends: FixedArray[u32,8]=fixed_new()
+	var rows: FixedArray[u32,4]=fixed_new()
+	var meta: FixedArray[u32,4]=fixed_new()
+	var dst: FixedArray[u8,16384]=fixed_new()
+	ends[7]=1
+	rows[2]=1
+	let n=web_routing_document(flags: 0, text: b"x", ends: ends.as_slice(), rows: rows.as_slice(), edit meta: meta.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if n<=0: return false
+	return web_routing_find(s: dst.as_slice().take(as_u32(n)), key: b"const top=[,", start: 0)==as_u32(n)

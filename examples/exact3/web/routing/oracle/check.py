@@ -38,7 +38,7 @@ def stage_k():
         module,names=line.split(' import ')
         groups.setdefault(module,[]).extend(names.split(', '))
     imports=[module+' import '+', '.join(names) for module,names in groups.items()]
-    k = w/'webrouting.lsrk' 
+    k = w/'webrouting.lsrk'
     k.write_text('\n'.join(imports+lines)+'\n')
     return k
 
@@ -103,6 +103,8 @@ def replay(k,seed=False):
 \tvar detail: FixedArray[u32,1]=fixed_new()
 \tlet n={call}
 \treturn {check}''')
+    from fixtures import tests as term_tests
+    tests+=term_tests(literal)
     t = w/'replay.lsrk'
     body=k.read_text()
     if seed:
@@ -117,7 +119,7 @@ def replay(k,seed=False):
     else:
         assert r['ok'] and r['passed']==t.read_text().count('pub fn test_web_')
         assert r['arms']==['native-o3','native-asan-ubsan','pilot']
-        stage.update(vectors=len(cases),passed=r['passed'],arms=r['arms'])
+        stage.update(vectors=len(tests),templates=len(cases),terms_and_paths=len(tests)-len(cases),passed=r['passed'],arms=r['arms'])
         print(r['passed'],'passed')
 
 def main():
@@ -139,6 +141,8 @@ def main():
         print(data['session_tabs_ns'])
         return
     if mode!='integration':
+        from fixtures import collect
+        collect(w,rust,run,mode)
         replay(k)
         replay(k,True)
         stage['wasm']=int(run('node','oracle/wasm.mjs',w/'webrouting.wasm'))
