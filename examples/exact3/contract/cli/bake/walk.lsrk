@@ -1,0 +1,56 @@
+// Row zero is a synthetic parent whose children are the roots.
+// The other rows are indexed directly by the view ID allocated by bake.
+@export_abi
+pub fn cli_bake_preorder_ids(s: Slice[u8], edit d: Slice[u8]) -> i64:
+	facets fuel
+	if s.len<12 or s.len%4!=0: return -2
+	let n=s.read_u32_le(0)
+	if n>(s.len-12)/8: return -2
+	let base=12+8*n
+	let edges=(s.len-base)/4
+	var stack: Arena[u32]=arena_new(4+edges*4)
+	if not stack.push(0): return -1
+	var p: u32=0
+	var left=edges+1
+	while stack.len!=0:
+		if left==0: return -2
+		left-=1
+		let id=stack.at(stack.len-1)
+		stack.pop()
+		if id>n: continue
+		let start=s.read_u32_le(4+8*id)
+		if start==PA_FULL: continue
+		let count=s.read_u32_le(8+8*id)
+		if start>edges or count>edges-start: return -2
+		if id!=0:
+			p=pa_word(edit d:, p:, v: id)
+			if p==PA_FULL: return -1
+		for i in 0..<count:
+			let child=s.read_u32_le(base+4*(start+count-1-i))
+			if child==0 or not stack.push(child): return -2
+	return as_i64(p)
+
+// Resume after a prefix of completed layouts. Each request carries
+// its exact viewport. An error stops the sequence at the failing root.
+@export_abi
+pub fn cli_lint_request(s: Slice[u8], edit d: Slice[u8]) -> i64:
+	if s.len<20: return -2
+	let n=s.read_u32_le(0)
+	let done=s.read_u32_le(4)
+	let failed=s.read_u32_le(8)
+	if n>(s.len-20)/8 or done>n or failed>1: return -2
+	if done==n:
+		if failed!=0: return -2
+		return 0
+	if d.len<16: return -1
+	let at=20+done*8
+	let tag=pa_word(edit d:, p: 0, v: failed)
+	if failed!=0:
+		let site=pa_word(edit d:, p: 4, v: s.read_u32_le(at+4))
+		let reset=pa_word(edit d:, p: 8, v: 0)
+		let blank=pa_word(edit d:, p: 12, v: 0)
+		return 16
+	let root=pa_word(edit d:, p: 4, v: s.read_u32_le(at))
+	let width=pa_word(edit d:, p: 8, v: s.read_u32_le(12))
+	let height=pa_word(edit d:, p: 12, v: s.read_u32_le(16))
+	return 16

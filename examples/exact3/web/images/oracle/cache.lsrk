@@ -1,0 +1,46 @@
+fn web_images_stock_case(row, name, data, digest, path, frame: Slice[u8]) -> u32:
+	var job: FixedArray[u64,12]=fixed_new()
+	var totals: FixedArray[u64,2]=fixed_new()
+	var old: FixedArray[u64,6]=fixed_new()
+	var stamp: FixedArray[u64,6]=fixed_new()
+	var buf: FixedArray[u8,256]=fixed_new()
+	var facts: FixedArray[u64,2]=fixed_new()
+	let flags=row.read_u32_le(0)
+	stamp[4]=as_u64(data.len)
+	old[4]=stamp[4]+as_u64((flags&8)!=0)
+	if web_assets_begin(epoch: 1, handle: 2, name:, edit job: job.as_mut_slice())!=3: return 1
+	for i in 0..<4:
+		if job[2]>=5: break
+		let serial=job[0]
+		let status=web_assets_advance(serial:, epoch: 1, handle: 2, status: 0, bytes: as_u64(data.len), app: b"/app", path: b"/app/assets/picture.svg", stamp: stamp.as_slice(), prior: old.as_slice(), known: (flags&1)!=0, emitted: (flags&2)!=0, emit: (flags&4)!=0, edit job: job.as_mut_slice())
+		if status!=0 and status!=3: return 2
+	if web_assets_commit(emit: (flags&4)!=0, edit totals: totals.as_mut_slice(), job: job.as_slice())!=row.read_u32_le(12): return 3
+	if totals[0]!=as_u64(row.read_u32_le(4)) or totals[1]!=as_u64(row.read_u32_le(8)): return 4
+	let n=web_assets_inspect(name:, data:, old: digest, edit dst: buf.as_mut_slice(), edit facts: facts.as_mut_slice())
+	if n!=as_i64(digest.len+path.len) or not buf.as_slice().eq_at(0,digest) or not buf.as_slice().eq_at(64,path): return 5
+	if as_u32(facts[1]!=0 and (flags&2)!=0)!=row.read_u32_le(16): return 6
+	if as_u32(facts[0]>>32)!=row.read_u32_le(20) or as_u32(facts[0])!=row.read_u32_le(24): return 7
+	let len=web_assets_fingerprint(name:, len: as_u64(data.len), digest:, input: false, edit dst: buf.as_mut_slice())
+	var result: FixedArray[u8,64]=fixed_new()
+	if len<0 or web_assets_digest(data: buf.as_slice().take(as_u32(len)), edit dst: result.as_mut_slice())!=64: return 8
+	if not result.as_slice().eq_at(0,frame): return 9
+	return 0
+
+fn web_images_stock(data: Slice[u8]) -> u32:
+	facets fuel
+	var i: u32=0
+	while i<data.len:
+		let row=data.tail(i)
+		i+=44
+		let raw=data.tail(i).take(row.read_u32_le(28))
+		i+=raw.len
+		let name=data.tail(i).take(row.read_u32_le(32))
+		i+=name.len
+		let digest=data.tail(i).take(row.read_u32_le(36))
+		i+=digest.len
+		let path=data.tail(i).take(row.read_u32_le(40))
+		i+=path.len
+		let check=web_images_stock_case(row:, name:, data: raw, digest:, path:, frame: data.tail(i).take(64))
+		if check!=0: return check
+		i+=64
+	return 0

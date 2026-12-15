@@ -1,0 +1,65 @@
+{
+  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "commands": [
+    {
+      "command": "$LASER build shot.lsrk --release --lean --static-lib ./libshot.a --emit-abi ./abi --symbol-prefix appleshot_ --json",
+      "seconds": 0.975,
+      "exit": 0
+    },
+    {
+      "command": "rustc --version",
+      "seconds": 0.159,
+      "exit": 0
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-apple-session --features gestures --lib snapshot",
+      "seconds": 1.743,
+      "exit": 0
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-apple-session --features gestures --lib snapshot",
+      "seconds": 14.728,
+      "exit": 0
+    }
+  ],
+  "base": "006",
+  "build": {
+    "opt": "-O3",
+    "verification_mode": "lean4",
+    "lean_approved": 315
+  },
+  "lean": {
+    "approved": 315,
+    "residual": 463
+  },
+  "rustflags": "--cfg exact_native --cfg exact_typography --cfg exact_scene_admission",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "stock": [
+    "snapshot::only_tied_active_titles_need_reading_order",
+    "snapshot_tests::a_kind_or_role_uikit_does_not_present_is_refused_by_name",
+    "snapshot_tests::a_nodes_place_follows_the_applied_scenes_order",
+    "snapshot_tests::gesture_reorder_sync_reads_only_through_visitor_never_casting_held",
+    "snapshot_tests::no_parent_is_outside_the_entire_wire_node_space",
+    "snapshot_tests::node_zero_parent_is_distinct_from_no_parent",
+    "snapshot_tests::parent_only_removal_needs_the_scene_consumer_to_cascade",
+    "snapshot_tests::scroll_extent_accounts_for_negative_and_rtl_origins",
+    "snapshot_tests::session_snapshot_visit_reorders_syncs_empty_and_populated_scenes",
+    "tests::snapshot_tracks_modals_scroll_extent_and_lazy_order",
+    "tests::two_sessions_have_independent_owned_snapshots"
+  ],
+  "adapted": [
+    "snapshot::only_tied_active_titles_need_reading_order",
+    "snapshot_tests::a_kind_or_role_uikit_does_not_present_is_refused_by_name",
+    "snapshot_tests::a_nodes_place_follows_the_applied_scenes_order",
+    "snapshot_tests::gesture_reorder_sync_reads_only_through_visitor_never_casting_held",
+    "snapshot_tests::no_parent_is_outside_the_entire_wire_node_space",
+    "snapshot_tests::node_zero_parent_is_distinct_from_no_parent",
+    "snapshot_tests::parent_only_removal_needs_the_scene_consumer_to_cascade",
+    "snapshot_tests::scroll_extent_accounts_for_negative_and_rtl_origins",
+    "snapshot_tests::session_snapshot_visit_reorders_syncs_empty_and_populated_scenes",
+    "tests::snapshot_tracks_modals_scroll_extent_and_lazy_order",
+    "tests::two_sessions_have_independent_owned_snapshots"
+  ]
+}

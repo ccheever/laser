@@ -1,0 +1,155 @@
+// Traces contain the words actually handed to the stock color parser
+// and its canonical replies. Empty reply denotes a refusal.
+fn ks_fx_check_paint(kind: u32,s,t,r,w: Slice[u8]) -> bool:
+	facets fuel
+	var state: FixedArray[u32,14]=fixed_new()
+	var dst: FixedArray[u8,512]=fixed_new()
+	var event: u32=0
+	var p: u32=0
+	var row: u32=0
+	var a: u32=0
+	var b: u32=0
+	var used: u32=0
+	let error=w.read_u32_le(0)
+	while true:
+		let op=ks_fx_paint(kind:,s:,event:,edit v: state.as_mut_slice())
+		if op==1:
+			if p+8>r.len: return false
+			let count=r.read_u32_le(p)
+			let reply=r.read_u32_le(p+4)
+			if count!=state[12]-state[11]: return false
+			if not r.eq_at(p+8,s.take(state[12]).tail(state[11])): return false
+			a=p+8+count
+			b=a+reply
+			p=b
+			event=1
+			if reply==0: event=2
+			if kind!=4 or reply==0: continue
+		else if op==2:
+			event=3
+			if error==0:
+				if 24+row*20>w.len: return false
+				for i in 0..<5:
+					if w.read_u32_le(4+row*20+4*i)!=state[6+i]: return false
+		else:
+			if p!=r.len or op!=error: return false
+			if op!=0: return true
+			if w.len!=4+20*row: return false
+			if row==0:
+				let empty=r.take(0)
+				let n=ks_fx_paint_css(kind: 0,more: false,data: state.as_slice(),color: empty,edit dst: dst.as_mut_slice())
+				return n==as_u64(t.len) and dst.as_slice().eq_at(0,t)
+			return used==t.len
+		if error==0:
+			let n=ks_fx_paint_css(kind:,more: row!=0,data: state.as_slice().tail(6),color: r.take(b).tail(a),edit dst: dst.as_mut_slice())
+			if n>512 or not t.eq_at(used,dst.as_slice().take(as_u32(n))): return false
+			used+=as_u32(n)
+		row+=1
+		a=0
+		b=0
+	return false
+
+fn ks_fx_check_style(m: u32,s,t,w: Slice[u8]) -> bool:
+	var v: FixedArray[u32,5]=fixed_new()
+	var dst: FixedArray[u8,512]=fixed_new()
+	if m<=6:
+		if not ks_fx_space(kind: m,s:,edit dst: v.as_mut_slice()): return w.len==0
+		if w.len!=20: return false
+		for i in 0..<5:
+			if w.read_u32_le(i*4)!=v[i]: return false
+		if m!=3: return true
+		let n=ks_fx_axis_css(x: f32_from_bits(v[0]),y: f32_from_bits(v[1]),z: f32_from_bits(v[2]),edit dst: dst.as_mut_slice())
+		return n==as_u64(t.len) and dst.as_slice().eq_at(0,t)
+	if m==7:
+		let n=ks_fx_backdrop(s:,edit dst: v.as_mut_slice())
+		if n!=w.read_u32_le(0): return false
+		if n>2: return true
+		for i in 0..<2*n:
+			if w.read_u32_le(4+i*4)!=v[i]: return false
+		let size=ks_fx_backdrop_css(data: v.as_slice().take(2*n),edit dst: dst.as_mut_slice())
+		return size==as_u64(t.len) and dst.as_slice().eq_at(0,t)
+	if m==8:
+		let result=ks_fx_value(row: w.read_u32_le(0),tag: w.read_u32_le(4),x: f64_from_bits(w.read_u64_le(8)),s:,rotateReady: true)
+		let what=w.read_u32_le(16)
+		if w.read_u32_le(0)==5 and w.read_u32_le(4)==3:
+			if result!=0x300000000: return false
+			if what!=1 and what!=3: return false
+			// The stroke reader is exercised separately with its color trace.
+			return true
+		return as_u32(result>>32)==what and as_u32(result)==w.read_u32_le(20)
+	v[0]=2
+	v[1]=w.read_u32_le(0)
+	v[2]=10
+	v[3]=0x3f800000
+	return ks_fx_finite(v.as_slice().take(4))==(w.read_u32_le(4)!=0)
+
+fn ks_fx_check_border(m: u32,w: Slice[u8]) -> bool:
+	let first=w.read_u32_le(0)
+	if m==15: return ks_fx_shade(rgba: first,present: w.read_u32_le(4)!=0,shadowed: w.read_u32_le(8)!=0)==w.read_u32_le(12)
+	if m==16:
+		var c: FixedArray[f64,3]=fixed_new()
+		for i in 0..<3: c[i]=f64_from_bits(w.read_u64_le(4+i*8))
+		if not ks_fx_wide(shadowed: first!=0,edit rgb: c.as_mut_slice()): return false
+		for i in 0..<3:
+			if w.read_u64_le(28+8*i)!=f64_to_bits(c[i]): return false
+		return true
+	if m==17:
+		for i in 0..<4:
+			let bits=ks_fx_width(style: first,side: i,x: f32_from_bits(w.read_u32_le(4)),cells: w.read_u32_le(8)!=0,scaled: w.read_u32_le(12)!=0,scale: f32_from_bits(w.read_u32_le(16)))
+			if bits!=w.read_u32_le(20+4*i): return false
+		return true
+	return ks_fx_route(web: false,linked: false)==first and ks_fx_route(web: true,linked: false)==w.read_u32_le(4) and ks_fx_route(web: true,linked: true)==w.read_u32_le(8)
+
+fn ks_replay_effects(data: Slice[u8]) -> bool:
+	facets fuel
+	var i: u32=0
+	while i<data.len:
+		let m=data.read_u32_le(i)
+		let a=data.read_u32_le(i+4)
+		let b=data.read_u32_le(i+8)
+		let c=data.read_u32_le(i+12)
+		let d=data.read_u32_le(i+16)*4
+		let body=data.tail(i+20)
+		let s=body.take(a)
+		let t=body.tail(a).take(b)
+		let w=body.tail(a+b+c).take(d)
+		if m<=9:
+			if not ks_fx_check_style(m:,s:,t:,w:): return false
+		else if m<15:
+			if not ks_fx_check_paint(kind: m-10,s:,t:,r: body.tail(a+b).take(c),w:): return false
+		else if not ks_fx_check_border(m:,w:): return false
+		i+=20+a+b+c+d
+	return true
+
+@export_abi
+fn test_ks_fx_slices() -> bool:
+	var v: FixedArray[u32,14]=fixed_new()
+	var rgb: FixedArray[f64,4]=fixed_new()
+	var dst: FixedArray[u8,3]=fixed_new()
+	if ks_fx_wide(shadowed: true,edit rgb: rgb.as_mut_slice()): return false
+	if ks_fx_wide(shadowed: false,edit rgb: rgb.as_mut_slice().take_mut(2)): return false
+	if ks_fx_space(kind: 1,s: b"0 0",edit dst: v.as_mut_slice().take_mut(4)): return false
+	if ks_fx_space(kind: 0,s: b"normal",edit dst: v.as_mut_slice()): return false
+	if ks_fx_backdrop(s: b"blur()",edit dst: v.as_mut_slice().take_mut(3))!=3: return false
+	if ks_fx_paint(kind: 1,s: b"none",event: 0,edit v: v.as_mut_slice().take_mut(13))!=19: return false
+	if ks_fx_paint(kind: 0,s: b"none",event: 0,edit v: v.as_mut_slice())!=19: return false
+	if ks_fx_paint(kind: 5,s: b"none",event: 0,edit v: v.as_mut_slice())!=19: return false
+	if ks_fx_paint(kind: 1,s: b"",event: 4,edit v: v.as_mut_slice())!=19: return false
+	if ks_fx_value(row: 1,tag: 3,x: 0.0,s: b"45deg",rotateReady: false)!=0x200000000: return false
+	if ks_fx_paint_css(kind: 1,more: false,data: v.as_slice().take(4),color: b"",edit dst: dst.as_mut_slice())!=0: return false
+	if ks_fx_paint_css(kind: 2,more: false,data: v.as_slice().take(3),color: b"",edit dst: dst.as_mut_slice())!=0: return false
+	v[0]=1
+	v[1]=2
+	if ks_fx_paint(kind: 1,s: b"",event: 3,edit v: v.as_mut_slice())!=19: return false
+	v[2]=1
+	return ks_fx_paint(kind: 4,s: b"",event: 1,edit v: v.as_mut_slice())==19
+
+@export_abi
+fn test_ks_fx_invalid_utf8() -> bool:
+	var v: FixedArray[u32,14]=fixed_new()
+	let bad=b"none\xff"
+	for i in 1..<7:
+		if ks_fx_space(kind: i,s: bad,edit dst: v.as_mut_slice()): return false
+	for i in 1..<5:
+		if ks_fx_paint(kind: i,s: bad,event: 0,edit v: v.as_mut_slice())!=19: return false
+	return ks_fx_backdrop(s: bad,edit dst: v.as_mut_slice())==3

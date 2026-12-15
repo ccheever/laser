@@ -27,7 +27,7 @@ level	level>1000: return GS_VOLUME_ERROR	level>=1000: return GS_VOLUME_ERROR
 order	rows[2*mid]<bus	rows[2*mid]<=bus
 volume-replace	rows[at]==bus	rows[at]!=bus
 volume-full	if n==rows.len/2: return GS_VOLUME_FULL	if n==rows.len/2: return 0
-magic	not src.eq_at(0, b"EXACT3PS\x01")	not src.eq_at(0, b"EXACT3PS\x02")
+magic	not head.eq_at(0, b"EXACT3PS\x01")	not head.eq_at(0, b"EXACT3PS\x02")
 flag	h.error=3	h.error=2
 utf8	h.error=4	h.error=1
 absent	h.error=5	h.error=1
@@ -79,8 +79,8 @@ dirty-drop	drop_at: pos	drop_at: 0
 dirty-fill	plan.fill=pos	plan.fill=n
 dirty-rename	if tail==last: moved=pos	if tail!=last: moved=pos
 dirty-visits	plan.visits=2	plan.visits=1
-split-length	n>end: return 4294967296	n>end: return 0
-prefix	as_u64(end-n)	as_u64(end)
+split-length	if n>end: return 18446744073709551615	if n>end: return 0
+prefix	return end-n	return end
 rgba	var set: u32=1	var set: u32=0
 astc	set=set|6	set=set|2
 bc	set=set|8	set=set|4
@@ -162,3 +162,6 @@ level-overflow	delta>18446744073709551615-level.elapsed	delta>=18446744073709551
 level-clamp	else: level.position=9	else: level.position=10
 invalid-elapsed	messages[2*i]==7	messages[2*i]==8
 parse-before-count	header.present!=0 and refused	header.present!=0 and not refused
+report-edge-f32	let bound=f32_to_f64(f64_to_f32(u32_to_f64(limit)))	let bound=i64_to_f64(as_i64(limit))
+clock-carry-wrap	var added=(upper<<32)+%lower	var added=(upper<<32)+lower
+clock-carry-check	if upper>4294967295 or added<lower:	if upper>4294967295:

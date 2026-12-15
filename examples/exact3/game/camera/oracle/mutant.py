@@ -48,3 +48,6 @@ for group,expected in json.loads((w/'traces.json').read_text()).items():
         for name,(length,digest) in expected.items():
             file=Path(folder)/name
             assert file.stat().st_size==length and hashlib.sha256(file.read_bytes()).hexdigest()==digest,name
+
+# Survivors must also pass the generated geometry comparisons.
+subprocess.run([w/'generated'],check=True,timeout=180)

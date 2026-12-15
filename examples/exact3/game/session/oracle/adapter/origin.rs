@@ -133,14 +133,20 @@ pub(crate) fn supplied(bytes: &[u8]) -> Result<Supplied<'_>, Refusal> {
     }
 }
 fn split_supplied_blob(bytes: &[u8]) -> Result<(&[u8], crate::core::Content), Refusal> {
-    let save = ffi::gs_split_blob(bytes).unwrap();
-    if save > u32::MAX as u64 {
+    let at = bytes.len().saturating_sub(4);
+    let save = if u32::try_from(bytes.len()).is_ok() {
+        let s = ffi::gs_split_blob(bytes).unwrap();
+        if s > u32::MAX as u64 { u64::MAX } else { s }
+    } else {
+        ffi::gs_split_blob_tail(&bytes[at..], bytes.len() as u64).unwrap()
+    };
+    if save == u64::MAX {
         return Err(refusal::load_failed(refusal::load_error(
             exact_game_core::LoadError::NotASave,
         )));
     }
     let save = usize::try_from(save).unwrap();
-    let (source, _, _) = supplied(&bytes[save..bytes.len().saturating_sub(4)])?;
+    let (source, _, _) = supplied(&bytes[save..at])?;
     Ok((&bytes[..save], source))
 }
 #[cfg(not(all(target_arch = "wasm32", not(debug_assertions))))]

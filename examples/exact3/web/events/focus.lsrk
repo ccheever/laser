@@ -1,0 +1,126 @@
+// Bits select development diagnostics, selectText, reveal and geometry.
+@export_abi
+pub fn web_focus_emit(flags: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if flags>15: return -3
+	var pos: i64=0
+	let custom=(flags&14)!=0
+	let _=web_events_put(edit dst:, edit pos:, s: b"const focusRows=new WeakMap(), focusEntries=new WeakMap(), focusTargets=new Map();\x0a\x0afunction refreshFocusTarget(node){\x0a  const row=focusRows.get(node);\x0a  const domId=node.id;\x0a  const id=domId&&r.contains(node)?row?.[0]??domId:null;\x0a  const old=focusEntries.get(node);\x0a  if(old&&old.id===id&&old.key===row?.[1])return;\x0a  if(old){\x0a    const {id,key,group,rowNodes}=old;\x0a    group.nodes.delete(node);\x0a    if(rowNodes){\x0a      rowNodes.delete(node);\x0a      if(!rowNodes.size)group.rows.delete(key);\x0a    }\x0a    if(!group.nodes.size)focusTargets.delete(id);\x0a    focusEntries.delete(node);\x0a  }\x0a  if(!id)return;\x0a  let group=focusTargets.get(id);\x0a  if(!group)focusTargets.set(id,group={nodes:new Set(),rows:new Map()});\x0a  const key=row?.[1];\x0a  let rowNodes;\x0a  if(key){\x0a    rowNodes=group.rows.get(key);\x0a    if(!rowNodes)group.rows.set(key,rowNodes=new Set());\x0a    rowNodes.add(node);\x0a  }\x0a  group.nodes.add(node);\x0a  focusEntries.set(node,{id,key,group,rowNodes});\x0a}\x0a\x0afunction rememberFocusRow(node,row){\x0a  const next=row.focus;\x0a  if(!next)return;\x0a  const previous=focusRows.get(node);\x0a  if(previous&&previous[0]===next[0]&&previous[1]===next[1])return;\x0a  focusRows.set(node,next);\x0a  refreshFocusTarget(node);\x0a}\x0a\x0afunction refreshFocusTree(root){\x0a  if(root.id)refreshFocusTarget(root);\x0a  if(!root.firstElementChild)return;\x0a  for(const node of root.querySelectorAll('[id]'))refreshFocusTarget(node);\x0a}\x0a\x0afunction refreshFocusRecords(records){\x0a  for(const record of records){\x0a    if(record.type==='attributes'){\x0a      refreshFocusTarget(record.target);\x0a    }else{\x0a      for(const node of record.removedNodes)if(node.nodeType===1)refreshFocusTree(node);\x0a      for(const node of record.addedNodes)if(node.nodeType===1)refreshFocusTree(node);\x0a    }\x0a  }\x0a}\x0a\x0aconst focusObserver=new MutationObserver(refreshFocusRecords);\x0afocusObserver.observe(r,{childList:true,subtree:true,attributes:true,attributeFilter:['id']});\x0arefreshFocusTree(r);\x0a\x0afunction focusRowTargets(rows,key){\x0a  if(!key)return;\x0a  const row=rows.get(key);\x0a  if(row||key[0]!=='[')return row;\x0a  const path=JSON.parse(key);\x0a  while(path.length>1){\x0a    path.pop();\x0a    const parent=rows.get(JSON.stringify(path));\x0a    if(parent)return parent;\x0a  }\x0a}\x0a\x0afunction focusById(id,key")
+	if custom:
+		let _=web_events_put(edit dst:, edit pos:, s: b",apply")
+	let _=web_events_put(edit dst:, edit pos:, s: b"){\x0a  refreshFocusRecords(focusObserver.takeRecords());\x0a  const group=focusTargets.get(id);\x0a  if(!group||!r.isConnected){")
+	if (flags&1)!=0:
+		let _=web_events_put(edit dst:, edit pos:, s: b"const outside=r.ownerDocument.getElementById(id);return warnFocus(id,outside&&!r.contains(outside)?'outside the mount':'missing');")
+	else:
+		let _=web_events_put(edit dst:, edit pos:, s: b"return;")
+	let _=web_events_put(edit dst:, edit pos:, s: b"}\x0a  const nodes=focusRowTargets(group.rows,key)||group.nodes;\x0a  if(nodes.size!==1){")
+	if (flags&1)!=0:
+		let _=web_events_put(edit dst:, edit pos:, s: b"return warnFocus(id,'ambiguous');")
+	else:
+		let _=web_events_put(edit dst:, edit pos:, s: b"return;")
+	let _=web_events_put(edit dst:, edit pos:, s: b"}\x0a  const node=nodes.values().next().value;\x0a  for(let parent=node;;parent=parent.parentElement){\x0a    if(parent.hasAttribute('inert')){")
+	if (flags&1)!=0:
+		let _=web_events_put(edit dst:, edit pos:, s: b"return warnFocus(id,'inert');")
+	else:
+		let _=web_events_put(edit dst:, edit pos:, s: b"return;")
+	let _=web_events_put(edit dst:, edit pos:, s: b"}\x0a    if(parent.getAttribute('aria-hidden')==='true'){")
+	if (flags&1)!=0:
+		let _=web_events_put(edit dst:, edit pos:, s: b"return warnFocus(id,'aria-hidden');")
+	else:
+		let _=web_events_put(edit dst:, edit pos:, s: b"return;")
+	let _=web_events_put(edit dst:, edit pos:, s: b"}\x0a    if(parent===r)break;\x0a  }\x0a  ")
+	if custom:
+		let _=web_events_put(edit dst:, edit pos:, s: b"if(apply)return apply(node);")
+	let _=web_events_put(edit dst:, edit pos:, s: b"node.focus?.();\x0a}\x0a")
+	if (flags&8)!=0:
+		let _=web_events_put(edit dst:, edit pos:, s: b"function elementGeometry(id,key,measure){\x0a  return focusById(id,key,node=>{\x0a    if(!node.getClientRects().length)return;\x0a    const rect=node.getBoundingClientRect();\x0a    if(!measure)return [rect.x,rect.y,rect.width,rect.height,false,false];\x0a    const style=node.style,height=style.height,priority=style.getPropertyPriority('height');\x0a    try{\x0a      style.setProperty('height','auto','important');\x0a      return [rect.x,rect.y,node.offsetWidth,node.offsetHeight,false,false];\x0a    }finally{\x0a      if(height)style.setProperty('height',height,priority);\x0a      else style.removeProperty('height');\x0a    }\x0a  })??[0,0,0,0,false,true];\x0a}\x0a")
+	if (flags&4)!=0:
+		let _=web_events_put(edit dst:, edit pos:, s: b"function revealById([id,block,inline,behavior],key){focusById(id,key,node=>node.scrollIntoView({block:block??undefined,inline:inline??undefined,behavior:behavior??undefined}));}\x0a")
+	if (flags&2)!=0:
+		let _=web_events_put(edit dst:, edit pos:, s: b"function selectTextById(id,key){focusById(id,key,node=>{node.select?.();});}\x0a")
+	if (flags&1)!=0:
+		let _=web_events_put(edit dst:, edit pos:, s: b"function warnFocus(id,reason){console.warn('Focus target '+id+' is '+reason+'. Use a visible, unique id inside the mount.');}\x0a")
+	return pos
+
+// Counts only distinguish zero, one and many. Two is absorbing except
+// when a later arm proves the whole product zero. Unknown is 0xffffffff.
+@export_abi
+pub fn web_focus_range(number, call_range, terminal: u32, bits: u64) -> u32:
+	if number==0 or call_range==0 or terminal==0: return 0xffffffff
+	let n=f64_from_bits(bits)
+	if not (n>=0.0 and n<=65536.0): return 0xffffffff
+	if n==0.0: return 0
+	if n<1.0: return 0xffffffff
+	let shift: u32=1075-as_u32(bits>>52)
+	let mantissa=(bits&0xfffffffffffff)|0x10000000000000
+	let rows=mantissa>>shift
+	if (rows<<shift)!=mantissa: return 0xffffffff
+	return as_u32(rows)
+
+// Triples carry region ID, kind and selected (when) or count (each).
+// When values are 0 unselected, 1 selected, 2 unknown.
+@export_abi
+pub fn web_focus_reachable(included: u32, arms: Slice[u32]) -> bool:
+	facets fuel
+	if included==0 or arms.len%3!=0: return false
+	for i in 0..<arms.len/3:
+		let kind=arms[i*3+1]
+		if (kind==0 or kind==2) and arms[i*3+2]==0: return false
+	return true
+
+@export_abi
+pub fn web_focus_validate(origin, targets: Slice[u32]) -> u32:
+	facets fuel
+	if origin.len%3!=0: return 2
+	var at: u32=0
+	var nearest: u32=0
+	var local: u32=0
+	var mounted: u32=0
+	while at<targets.len:
+		let length=targets[at]
+		at+=1
+		if length>targets.len-at or length%3!=0: return 2
+		let arms=targets.tail(at).take(length)
+		at+=length
+		if not web_focus_reachable(included: 1, arms:): continue
+		var depth: u32=0
+		var matched=true
+		var offset: u32=0
+		var total: u32=1
+		var within: u32=1
+		for i in 0..<length/3:
+			let kind=arms[i*3+1]
+			let value=arms[i*3+2]
+			if kind==2:
+				while offset<origin.len and origin[offset+1]!=2: offset+=3
+				if offset==origin.len or origin[offset]!=arms[i*3]: matched=false
+				if offset<origin.len: offset+=3
+				depth+=1
+				if value==0xffffffff: total=0
+				else if value>1 and total>0: total=2
+			else if kind!=0 or value!=1:
+				within=0
+				total=0
+		if matched and depth>0:
+			if depth>nearest:
+				nearest=depth
+				local=0
+			if depth==nearest and local<2: local+=within
+		if mounted<2: mounted+=total
+	if nearest>0:
+		if local>1: return 1
+	else if mounted>1: return 1
+	return 0
+
+@export_abi
+pub fn web_focus_row(enabled, has_id, repeated, named: u32, alias: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if enabled==0 or has_id==0 or repeated==0: return 0
+	var pos: i64=0
+	let _=web_events_put(edit dst:, edit pos:, s: b",focus:[")
+	if named==0:
+		let _=web_events_put(edit dst:, edit pos:, s: b"null")
+	else:
+		let _=web_events_quote(s: alias, edit dst:, edit pos:)
+	let _=web_events_put(edit dst:, edit pos:, s: b",k]")
+	return pos

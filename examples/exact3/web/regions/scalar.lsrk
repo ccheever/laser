@@ -1,0 +1,98 @@
+// Format only compiler-owned literals. The lowered expression is a
+// single opaque insertion and cannot introduce a second format slot.
+fn web_regions_format(edit dst: Slice[u8], edit pos: u32, fmt: Slice[u8], id, index: u32, text: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var at: u32=0
+	while at<fmt.len:
+		let c=fmt[at]
+		at+=1
+		if c!=36:
+			if pos>=dst.len: return false
+			dst[pos]=c
+			pos+=1
+			continue
+		if at==fmt.len: return false
+		let key=fmt[at]
+		at+=1
+		if key==120:
+			if not web_regions_put(edit dst:, edit pos:, s: text): return false
+		else:
+			var value=id
+			if key==105: value=index
+			if not web_regions_num(edit dst:, edit pos:, x: value): return false
+	return true
+
+fn web_regions_locals(rows: Slice[u32], edit dst: Slice[u8], edit pos: u32) -> bool:
+	facets no_gc, fuel
+	for i in 0..<rows.len/3:
+		if i>0 and not web_regions_put(edit dst:, edit pos:, s: b","): return false
+		if not web_regions_format(edit dst:, edit pos:, fmt: b"s$n", id: rows[i*3], index: i, text: b""): return false
+	return true
+
+fn web_regions_turn(rows: Slice[u32], staged: bool, edit dst: Slice[u8], edit pos: u32) -> i64:
+	facets no_gc, fuel
+	if rows.len==3:
+		if staged:
+			if not web_regions_format(edit dst:, edit pos:, fmt: b"let next;const write=(_,v)=>{next=v;};function turn(body){const saved=s$n;next=saved;try{body();if(next!==saved){s$n=next;render();}return 'Accepted';}catch(error){s$n=saved;turn.error=error;return 'CommitRefused';}}", id: rows[0], index: 0, text: b""): return -1
+		else:
+			if not web_regions_format(edit dst:, edit pos:, fmt: b"function turn(body){const saved=s$n;try{body();if(s$n!==saved)render();return 'Accepted';}catch(error){s$n=saved;turn.error=error;return 'CommitRefused';}}", id: rows[0], index: 0, text: b""): return -1
+		return 0
+	if not web_regions_put(edit dst:, edit pos:, s: b"const read=()=>["): return -1
+	if not web_regions_locals(rows:, edit dst:, edit pos:): return -1
+	if not web_regions_put(edit dst:, edit pos:, s: b"],restore=v=>{["): return -1
+	if not web_regions_locals(rows:, edit dst:, edit pos:): return -1
+	if not web_regions_put(edit dst:, edit pos:, s: b"]=v};let edits=[];const write=(i,v)=>edits.push([i,v]);function turn(body){const saved=read();edits=[];try{body();for(const [i,v]of edits){switch(i){"): return -1
+	for i in 0..<rows.len/3:
+		if not web_regions_format(edit dst:, edit pos:, fmt: b"case $n:s$n=v;break;", id: rows[i*3], index: i, text: b""): return -1
+	if not web_regions_put(edit dst:, edit pos:, s: b"}}if(read().some((v,i)=>v!==saved[i]))render();return 'Accepted';}catch(error){restore(saved);turn.error=error;return 'CommitRefused';}}"): return -1
+	return 0
+
+// Each row is (site or slot index, UTF-8 start, length).
+fn web_regions_print(store: Slice[u8], rows: Slice[u32], fmt: Slice[u8], edit dst: Slice[u8], edit pos: u32) -> i64:
+	facets no_gc, fuel
+	if rows.len%3!=0: return -3
+	for i in 0..<rows.len/3:
+		let p=i*3
+		let span=WebSpan(start: rows[p+1], count: rows[p+2])
+		if not web_regions_range(store:, span:): return -3
+		let text=store.tail(span.start).take(span.count)
+		if not web_regions_valid(text): return -2
+		if not web_regions_format(edit dst:, edit pos:, fmt:, id: rows[p], index: i, text:): return -1
+	return 0
+
+@export_abi
+pub fn web_regions_scalar(store: Slice[u8], urls, slots, bindings, actions: Slice[u32], prelude, href: Slice[u8], literal, staged, presses: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not web_regions_valid(prelude) or not web_regions_valid(href): return -2
+	var pos: u32=0
+	if literal or urls.len!=0:
+		if not web_regions_put(edit dst:, edit pos:, s: prelude): return -1
+	if literal:
+		if not web_regions_put(edit dst:, edit pos:, s: WEB_REGIONS_OPENING): return -1
+	if urls.len!=0:
+		if literal:
+			if not web_regions_put(edit dst:, edit pos:, s: b"const d=coldAddress,routeTop=()=>[0,d.row.name,d.url,'',paramNames.map(n=>d.params[n]||''),''];"): return -1
+		else:
+			if not web_regions_put(edit dst:, edit pos:, s: WEB_REGIONS_OPEN_URL): return -1
+			if not web_regions_put(edit dst:, edit pos:, s: WEB_REGIONS_TOP): return -1
+		if not web_regions_put(edit dst:, edit pos:, s: href): return -1
+		let rc=web_regions_print(store:, rows: urls, fmt: b"r.querySelector('[data-k=\"n$n\"]').setAttribute('href',routeHref($x));", edit dst:, edit pos:)
+		if rc<0: return rc
+	var rc=web_regions_print(store:, rows: slots, fmt: b"let s$n=$x;Object.defineProperty(regionState.slots,$n,{get:()=>s$n});", edit dst:, edit pos:)
+	if rc<0: return rc
+	rc=web_regions_print(store:, rows: bindings, fmt: b"const n$n=r.querySelector('[data-k=\"n$n\"]');", edit dst:, edit pos:)
+	if rc<0: return rc
+	rc=web_regions_turn(rows: slots, staged: literal or staged, edit dst:, edit pos:)
+	if rc<0: return rc
+	if not web_regions_put(edit dst:, edit pos:, s: b"function render(){"): return -1
+	rc=web_regions_print(store:, rows: bindings, fmt: b"const v$i=String($x);", edit dst:, edit pos:)
+	if rc<0: return rc
+	rc=web_regions_print(store:, rows: bindings, fmt: b"if(!n$n.firstChild)n$n.append(document.createTextNode(''));if(n$n.firstChild.data!==v$i)n$n.firstChild.data=v$i;", edit dst:, edit pos:)
+	if rc<0: return rc
+	if not web_regions_put(edit dst:, edit pos:, s: b"}"): return -1
+	if presses:
+		rc=web_regions_print(store:, rows: actions, fmt: b"{const n=r.querySelector('[data-k=\"n$n\"]');acts.set(n,n.onclick=e=>{e.stopPropagation();turn(()=>{$x});});}", edit dst:, edit pos:)
+	else:
+		rc=web_regions_print(store:, rows: actions, fmt: b"r.querySelector('[data-k=\"n$n\"]').onclick=e=>{e.stopPropagation();turn(()=>{$x});};", edit dst:, edit pos:)
+	if rc<0: return rc
+	return as_i64(pos)

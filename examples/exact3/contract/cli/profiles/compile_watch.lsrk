@@ -1,0 +1,54 @@
+// One operation owns an immutable completion prefix. The adapter never
+// retains a borrowed slice between callbacks. IDs 21..25 request read,
+// app root, load, admission and Web compile. A loaded entry starts at 24.
+@export_abi
+pub fn cli_compile_watch_with_sites(session, generation, capture, loaded: u32, history: Slice[u32], edit request: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if request.len<10: return 2
+	if loaded>1 or history.len%5!=0: return 3
+	let steps=b"\x15\x16\x17\x18\x16\x19"
+	let base=loaded*3
+	let n=history.len/5
+	if n>steps.len-base: return 6
+	for i in 0..<n:
+		let p=i*5
+		if history[p]!=session or history[p+1]!=generation or history[p+2]!=i or history[p+3]!=as_u32(steps[base+i]): return 6
+		if history[p+4]!=0:
+			if i+1!=n: return 6
+			if history[p+4]==5: return 5
+			return 1
+	for j in 0..<10: request[j]=0
+	request[0]=session
+	request[1]=generation
+	request[2]=n
+	if base+n==steps.len: return 0
+	let op=as_u32(steps[base+n])
+	request[3]=op
+	if op==25:
+		request[4]=capture
+		request[5]=1
+	return 4
+
+@export_abi
+pub fn cli_compile_watch(session, generation: u32, history: Slice[u32], edit request: Slice[u32]) -> u32:
+	return cli_compile_watch_with_sites(session:, generation:, capture: 0, loaded: 0, history:, edit request:)
+
+@export_abi
+pub fn cli_compile_loaded_watch(s, component, source: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if base_validate(component)!=as_u64(component.len) or base_validate(source)!=as_u64(source.len): return -2
+	let status=cli_watch_check(s:, edit dst:)
+	if status!=0: return status
+	var i: u32=0
+	while i<s.len:
+		if cli_pr_kind(s:, i:)==CLI_PR_COMPONENT:
+			if cli_pr_is(s:, i:, key: component): return 0
+			break
+		i=cli_pr_end(s:, i:)
+	var q=cli_pr_start(edit dst:, p: 0, span: 0, id: b"watch-component")
+	q=cli_pr_put(edit dst:, p: q, text: b"app.json's watch.component is `")
+	q=cli_pr_put(edit dst:, p: q, text: component)
+	q=cli_pr_put(edit dst:, p: q, text: b"`, which is not the first component of ")
+	q=cli_pr_put(edit dst:, p: q, text: source)
+	q=cli_pr_put(edit dst:, p: q, text: b"; make it the first, or name the first")
+	return cli_pr_result(cli_pr_finish(edit dst:, p: 0, end: q, unique: false))

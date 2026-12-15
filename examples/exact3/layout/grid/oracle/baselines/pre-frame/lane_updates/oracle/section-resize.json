@@ -1,0 +1,24 @@
+{
+  "workload": "section-resize",
+  "pairs": 15,
+  "k_change_percent": [
+    13.63,
+    17.73,
+    20.4
+  ],
+  "rust_control_change_percent": [
+    -7.16,
+    -1.47,
+    3.23
+  ],
+  "rust_rss_bytes": [
+    5849088,
+    5685248,
+    5783552
+  ],
+  "k_rss_bytes": [
+    5914624,
+    5914624,
+    5570560
+  ]
+}

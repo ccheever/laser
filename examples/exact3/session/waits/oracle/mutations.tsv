@@ -1,0 +1,201 @@
+file	line	class	was	became	result	source
+compile.lsrk	19	1	==	!=	refused	if first==hi: first=i
+compile.lsrk	26	1	op.len==1	false	refused	if op.len==1: return c==60 or c==62
+compile.lsrk	27	1	or	and	refused	return op.len==2 and op[1]==61 and (c==61 or c==33 or c==60 or c==62)
+compile.lsrk	27	1	or	and	refused	return op.len==2 and op[1]==61 and (c==61 or c==33 or c==60 or c==62)
+compile.lsrk	27	1	==	!=	refused	return op.len==2 and op[1]==61 and (c==61 or c==33 or c==60 or c==62)
+compile.lsrk	37	1	"base_find(s:, needle: b""\n"", start: 0)>=0"	true	refused	"if base_find(s:, needle: b""\n"", start: 0)>=0:"
+compile.lsrk	46	1	pos<s.len	false	refused	while pos<s.len:
+compile.lsrk	56	1	c==40 or c==91 or c==123	true	refused	if c==40 or c==91 or c==123:
+compile.lsrk	58	1	==	!=	refused	else if c==41 or c==93 or c==125:
+compile.lsrk	59	1	depth==0	true	refused	if depth==0: return SES_WAIT_BAD
+compile.lsrk	61	1	depth==0 and close==SES_WAIT_MISSING	false	refused	if depth==0 and close==SES_WAIT_MISSING: close=at
+compile.lsrk	62	1	depth<=best and ses_wait_operator(s.tail(at).take(pos-at))	false	refused	else if depth<=best and ses_wait_operator(s.tail(at).take(pos-at)):
+compile.lsrk	69	1	==	!=	refused	if best==SES_WAIT_MISSING: break
+compile.lsrk	83	1	!=	==	refused	if derives!=1 or states!=0 or views!=1:
+compile.lsrk	85	1	not	(removed)	refused	if not ses_wait_valid(expression): return SES_WAIT_BAD
+compile.lsrk	86	1	>	>=	refused	if binary>12 and binary!=SES_WAIT_MISSING: return SES_WAIT_BAD
+compile.lsrk	86	1	and	or	refused	if binary>12 and binary!=SES_WAIT_MISSING: return SES_WAIT_BAD
+compile.lsrk	101	1	or	and	refused	if not ses_wait_valid(app) or not ses_wait_valid(expression): return SES_WAIT_BAD
+compile.lsrk	102	1	!=	==	refused	if count!=1 and count!=3: return SES_WAIT_BAD
+compile.lsrk	102	1	count!=1 and count!=3	true	refused	if count!=1 and count!=3: return SES_WAIT_BAD
+compile.lsrk	103	1	and	or	refused	if count==3 and spans.len<4: return SES_WAIT_BAD
+compile.lsrk	103	1	count==3 and spans.len<4	false	refused	if count==3 and spans.len<4: return SES_WAIT_BAD
+compile.lsrk	107	1	offset<app.len and current!=line	false	refused	while offset<app.len and current!=line:
+compile.lsrk	107	1	<	<=	refused	while offset<app.len and current!=line:
+compile.lsrk	116	1	>=	>	refused	if base_find(s: app, needle: name, start: 0)>=0:
+compile.lsrk	116	1	base_find(s: app, needle: name, start: 0)>=0	true	refused	if base_find(s: app, needle: name, start: 0)>=0:
+compile.lsrk	125	1	!=	==	refused	if i!=0:
+compile.lsrk	125	1	i!=0	true	refused	if i!=0:
+compile.lsrk	128	1	not plan_utf8(data: expression, offset: first, len:)	false	refused	if not plan_utf8(data: expression, offset: first, len:): return SES_WAIT_BAD
+compile.lsrk	136	1	==	!=	refused	"if kind==0: return ses_wait_write(edit dst:, pos:, text: b""number"")"
+compile.lsrk	138	1	kind==2	true	refused	"if kind==2: return ses_wait_write(edit dst:, pos:, text: b""string"")"
+compile.lsrk	140	1	kind==4	false	refused	"if kind==4: return ses_wait_write(edit dst:, pos:, text: b""option"")"
+compile.lsrk	140	1	==	!=	refused	"if kind==4: return ses_wait_write(edit dst:, pos:, text: b""option"")"
+compile.lsrk	143	1	kind==0	true	refused	"if kind==0: return ses_wait_write(edit dst:, pos:, text: b""Number"")"
+compile.lsrk	145	1	kind==2	true	refused	"if kind==2: return ses_wait_write(edit dst:, pos:, text: b""String"")"
+compile.lsrk	145	1	kind==2	false	refused	"if kind==2: return ses_wait_write(edit dst:, pos:, text: b""String"")"
+compile.lsrk	146	1	kind==3	false	refused	"if kind==3: return ses_wait_write(edit dst:, pos:, text: b""Unit"")"
+compile.lsrk	148	1	==	!=	refused	"if kind==5: return ses_wait_write(edit dst:, pos:, text: b""List"")"
+compile.lsrk	148	1	kind==5	false	refused	"if kind==5: return ses_wait_write(edit dst:, pos:, text: b""List"")"
+compile.lsrk	156	1	not	(removed)	refused	if not boolean or kind==1: return 0
+condition.lsrk	7	1	<=	<	refused	if end<=as_u64(dst.len):
+condition.lsrk	7	1	end<=as_u64(dst.len)	false	refused	if end<=as_u64(dst.len):
+condition.lsrk	7	1	end<=as_u64(dst.len)	true	refused	if end<=as_u64(dst.len):
+condition.lsrk	8	1	<	<=	refused	for i in 0..<text.len:
+condition.lsrk	14	1	false	true	refused	let n=base_digits(bits: x, is_signed: false, edit dst: tmp.as_mut_slice())
+condition.lsrk	19	1	>	>=	refused	if n>4294967295: return 0x200000000
+condition.lsrk	19	1	n>4294967295	true	refused	if n>4294967295: return 0x200000000
+condition.lsrk	19	1	n>4294967295	false	refused	if n>4294967295: return 0x200000000
+condition.lsrk	20	1	n>as_u64(cap)	true	refused	if n>as_u64(cap): return 0x100000000+n
+condition.lsrk	20	1	n>as_u64(cap)	false	refused	if n>as_u64(cap): return 0x100000000+n
+condition.lsrk	20	1	>	>=	refused	if n>as_u64(cap): return 0x100000000+n
+condition.lsrk	21	1	not met	false	refused	if not met: return 0x500000000+n
+condition.lsrk	21	1	not	(removed)	refused	if not met: return 0x500000000+n
+condition.lsrk	21	1	not met	true	refused	if not met: return 0x500000000+n
+condition.lsrk	33	1	hostless	true	refused	if hostless:
+condition.lsrk	33	1	hostless	false	refused	if hostless:
+condition.lsrk	35	1	>=	>	refused	return ses_wait_finish(cap: dst.len, n:, met: revisions.presented>=wanted)
+condition.lsrk	53	1	false	true	refused	return ses_wait_finish(cap: dst.len, n:, met: false)
+condition.lsrk	59	1	or	and	refused	if not ses_wait_valid(expression) or not ses_wait_valid(value): return SES_WAIT_BAD
+condition.lsrk	59	1	not	(removed)	refused	if not ses_wait_valid(expression) or not ses_wait_valid(value): return SES_WAIT_BAD
+condition.lsrk	60	1	count==0	true	refused	if count==0:
+condition.lsrk	60	1	count==0	false	refused	if count==0:
+condition.lsrk	60	1	==	!=	refused	if count==0:
+condition.lsrk	66	1	count==3	false	refused	if count==3:
+condition.lsrk	66	1	count==3	true	refused	if count==3:
+condition.lsrk	66	1	==	!=	refused	if count==3:
+condition.lsrk	67	1	or	and	refused	if not ses_wait_valid(left) or not ses_wait_valid(right): return SES_WAIT_BAD
+condition.lsrk	67	1	not ses_wait_valid(left) or not ses_wait_valid(right)	false	refused	if not ses_wait_valid(left) or not ses_wait_valid(right): return SES_WAIT_BAD
+condition.lsrk	67	1	not	(removed)	refused	if not ses_wait_valid(left) or not ses_wait_valid(right): return SES_WAIT_BAD
+condition.lsrk	67	1	not ses_wait_valid(left) or not ses_wait_valid(right)	true	refused	if not ses_wait_valid(left) or not ses_wait_valid(right): return SES_WAIT_BAD
+condition.lsrk	72	1	==	!=	refused	"return ses_wait_finish(cap: dst.len, n:, met: value.len==4 and value.eq_at(0,b""true""))"
+condition.lsrk	76	1	not state	true	refused	if not state:
+condition.lsrk	78	1	not	(removed)	refused	if not ses_wait_valid(expression): return SES_WAIT_BAD
+condition.lsrk	78	1	not ses_wait_valid(expression)	false	refused	if not ses_wait_valid(expression): return SES_WAIT_BAD
+condition.lsrk	78	1	not ses_wait_valid(expression)	true	refused	if not ses_wait_valid(expression): return SES_WAIT_BAD
+condition.lsrk	79	1	not	(removed)	refused	if not failed: return 0
+condition.lsrk	80	1	not ses_wait_valid(answer)	false	refused	if not ses_wait_valid(answer): return SES_WAIT_BAD
+condition.lsrk	80	1	not ses_wait_valid(answer)	true	refused	if not ses_wait_valid(answer): return SES_WAIT_BAD
+condition.lsrk	90	1	refusal!=0	true	refused	if refusal!=0: return refusal
+condition.lsrk	90	1	!=	==	refused	if refusal!=0: return refusal
+observed.lsrk	7	1	head<4 or head>data.len or head%4!=0	false	refused	if head<4 or head>data.len or head%4!=0: return SES_WAIT_MISSING
+observed.lsrk	7	1	!=	==	refused	if head<4 or head>data.len or head%4!=0: return SES_WAIT_MISSING
+observed.lsrk	24	1	==	!=	refused	if span.count==name.len and data.eq_at(span.first,name): return i
+observed.lsrk	42	1	<	<=	refused	while lo<hi:
+observed.lsrk	46	1	order==0	true	refused	if order==0: return true
+observed.lsrk	46	1	true	false	refused	if order==0: return true
+observed.lsrk	47	1	<	<=	SURVIVED	if order<0:
+observed.lsrk	53	1	>	>=	refused	while pos>lo:
+observed.lsrk	64	1	resource	false	refused	if resource:
+observed.lsrk	75	1	alias!=PLAN_NONE	false	refused	if alias!=PLAN_NONE: body=plan_code_derive(rows:, index: alias)
+observed.lsrk	83	1	op==6	true	refused	if op==6:
+observed.lsrk	84	1	ix>=ns	false	refused	if ix>=ns: return SES_WAIT_BAD
+observed.lsrk	85	1	not ses_wait_insert(slots:, ix:, edit paths:)	false	refused	if not ses_wait_insert(slots:, ix:, edit paths:): return SES_WAIT_SPACE
+observed.lsrk	88	1	seen[ix]==0	true	refused	if seen[ix]==0:
+observed.lsrk	90	1	not todo.push(ix)	true	refused	if not todo.push(ix): return SES_WAIT_SPACE
+observed.lsrk	91	1	or	and	refused	else if op==8 or op==43 or op==45 or op==50 or op==53 or (op>=56 and op<=60):
+observed.lsrk	91	1	and	or	refused	else if op==8 or op==43 or op==45 or op==50 or op==53 or (op>=56 and op<=60):
+observed.lsrk	91	1	or	and	refused	else if op==8 or op==43 or op==45 or op==50 or op==53 or (op>=56 and op<=60):
+observed.lsrk	91	1	or	and	refused	else if op==8 or op==43 or op==45 or op==50 or op==53 or (op>=56 and op<=60):
+observed.lsrk	101	1	not seen.push(0)	true	refused	if not seen.push(0): return SES_WAIT_SPACE
+observed.lsrk	106	1	id==SES_WAIT_MISSING	true	refused	if id==SES_WAIT_MISSING: return ses_wait_missing(name:, edit dst:)
+observed.lsrk	112	1	indices.len<size	true	refused	if indices.len<size: return SES_WAIT_SPACE+as_u64(size)
+observed.lsrk	126	1	or	and	refused	if roots==SES_WAIT_MISSING or n!=rows.len/5 or rows.len%5!=0: return SES_WAIT_BAD
+observed.lsrk	126	1	!=	==	refused	if roots==SES_WAIT_MISSING or n!=rows.len/5 or rows.len%5!=0: return SES_WAIT_BAD
+observed.lsrk	126	1	roots==SES_WAIT_MISSING or n!=rows.len/5 or rows.len%5!=0	false	refused	if roots==SES_WAIT_MISSING or n!=rows.len/5 or rows.len%5!=0: return SES_WAIT_BAD
+observed.lsrk	127	1	ns==SES_WAIT_MISSING or nr==SES_WAIT_MISSING or nm==SES_WAIT_MISSING	false	refused	if ns==SES_WAIT_MISSING or nr==SES_WAIT_MISSING or nm==SES_WAIT_MISSING: return SES_WAIT_BAD
+observed.lsrk	137	1	!=	==	refused	if status!=0: return status
+observed.lsrk	145	1	==	!=	refused	if count==SES_WAIT_MISSING: return SES_WAIT_BAD
+observed.lsrk	152	1	false	true	refused	return ses_wait_finish(cap: dst.len, n:, met: false)
+observed.lsrk	155	1	bindings.len<total	true	refused	if bindings.len<total: return SES_WAIT_SPACE
+observed.lsrk	157	1	>	>=	refused	if owned[i]>1: return SES_WAIT_BAD
+observed.lsrk	157	1	owned[i]>1	false	refused	if owned[i]>1: return SES_WAIT_BAD
+observed.lsrk	157	1	owned[i]>1	true	refused	if owned[i]>1: return SES_WAIT_BAD
+observed.lsrk	170	1	cut	false	refused	if cut:
+observed.lsrk	171	1	region	true	refused	if region: return SES_WAIT_MISSING
+observed.lsrk	173	1	index>=count	true	refused	if index>=count: return SES_WAIT_MISSING
+observed.lsrk	178	1	not ses_wait_valid(path)	true	refused	if not ses_wait_valid(path): return SES_WAIT_BAD
+observed.lsrk	186	1	>=	>	refused	if id>=lowered.len or lowered[id]>1: return SES_WAIT_BAD
+observed.lsrk	193	1	>	>=	refused	if kind>6: return SES_WAIT_BAD
+observed.lsrk	193	1	kind>6	false	refused	if kind>6: return SES_WAIT_BAD
+schedule.lsrk	6	1	<	<=	refused	if step<as_u64(bindings.len):
+schedule.lsrk	6	1	step<as_u64(bindings.len)	true	refused	if step<as_u64(bindings.len):
+schedule.lsrk	6	1	step<as_u64(bindings.len)	false	refused	if step<as_u64(bindings.len):
+schedule.lsrk	8	1	ix==SES_WAIT_MISSING	true	refused	if ix==SES_WAIT_MISSING: return 0x100000000
+schedule.lsrk	8	1	ix==SES_WAIT_MISSING	false	refused	if ix==SES_WAIT_MISSING: return 0x100000000
+schedule.lsrk	8	1	==	!=	refused	if ix==SES_WAIT_MISSING: return 0x100000000
+schedule.lsrk	11	1	<	<=	refused	if i<as_u64(derives): return 0x300000000+i
+schedule.lsrk	11	1	i<as_u64(derives)	false	refused	if i<as_u64(derives): return 0x300000000+i
+schedule.lsrk	13	1	router	true	refused	if router:
+schedule.lsrk	14	1	i==0	true	refused	if i==0: return 0x400000000
+schedule.lsrk	14	1	==	!=	refused	if i==0: return 0x400000000
+schedule.lsrk	14	1	i==0	false	refused	if i==0: return 0x400000000
+schedule.lsrk	16	1	i<as_u64(names)	true	refused	if i<as_u64(names): return 0x500000000+i
+schedule.lsrk	16	1	i<as_u64(names)	false	refused	if i<as_u64(names): return 0x500000000+i
+schedule.lsrk	16	1	<	<=	refused	if i<as_u64(names): return 0x500000000+i
+schedule.lsrk	17	1	==	!=	refused	if i==as_u64(names): return 0
+schedule.lsrk	17	1	i==as_u64(names)	false	refused	if i==as_u64(names): return 0
+schedule.lsrk	17	1	i==as_u64(names)	true	refused	if i==as_u64(names): return 0
+schedule.lsrk	25	1	!=	==	refused	if slots.len!=bindings.len or bodies.len!=lowered.len: return SES_WAIT_MISSING
+schedule.lsrk	25	1	slots.len!=bindings.len or bodies.len!=lowered.len	true	refused	if slots.len!=bindings.len or bodies.len!=lowered.len: return SES_WAIT_MISSING
+schedule.lsrk	25	1	!=	==	refused	if slots.len!=bindings.len or bodies.len!=lowered.len: return SES_WAIT_MISSING
+schedule.lsrk	25	1	slots.len!=bindings.len or bodies.len!=lowered.len	false	refused	if slots.len!=bindings.len or bodies.len!=lowered.len: return SES_WAIT_MISSING
+schedule.lsrk	27	1	<	<=	refused	for i in 0..<bindings.len:
+schedule.lsrk	28	1	bindings[i]==SES_WAIT_MISSING	true	refused	if bindings[i]==SES_WAIT_MISSING:
+schedule.lsrk	28	1	bindings[i]==SES_WAIT_MISSING	false	refused	if bindings[i]==SES_WAIT_MISSING:
+schedule.lsrk	28	1	==	!=	refused	if bindings[i]==SES_WAIT_MISSING:
+schedule.lsrk	34	1	<	<=	refused	for i in 0..<lowered.len:
+schedule.lsrk	35	1	>	>=	refused	if lowered[i]>1: return SES_WAIT_MISSING
+schedule.lsrk	35	1	lowered[i]>1	true	refused	if lowered[i]>1: return SES_WAIT_MISSING
+schedule.lsrk	35	1	lowered[i]>1	false	refused	if lowered[i]>1: return SES_WAIT_MISSING
+schedule.lsrk	36	1	lowered[i]==0	true	refused	if lowered[i]==0:
+schedule.lsrk	36	1	==	!=	refused	if lowered[i]==0:
+schedule.lsrk	36	1	lowered[i]==0	false	refused	if lowered[i]==0:
+schedule.lsrk	41	1	router	true	refused	if router: return 1
+schedule.lsrk	41	1	router	false	refused	if router: return 1
+schedule.lsrk	46	1	false	true	SURVIVED	let at=ses_wait_scope(index:, count: table.len, cut: false, region: false)
+schedule.lsrk	46	1	false	true	refused	let at=ses_wait_scope(index:, count: table.len, cut: false, region: false)
+schedule.lsrk	47	1	==	!=	refused	if at==SES_WAIT_MISSING: return SES_WAIT_MISSING
+schedule.lsrk	47	1	at==SES_WAIT_MISSING	true	refused	if at==SES_WAIT_MISSING: return SES_WAIT_MISSING
+schedule.lsrk	47	1	at==SES_WAIT_MISSING	false	refused	if at==SES_WAIT_MISSING: return SES_WAIT_MISSING
+snapshot.lsrk	8	1	<	<=	refused	if ticket.len!=3 or path.len<12 or session==0 or ticket[0]!=0:
+snapshot.lsrk	8	1	or	and	refused	if ticket.len!=3 or path.len<12 or session==0 or ticket[0]!=0:
+snapshot.lsrk	8	1	!=	==	refused	if ticket.len!=3 or path.len<12 or session==0 or ticket[0]!=0:
+snapshot.lsrk	8	1	ticket.len!=3 or path.len<12 or session==0 or ticket[0]!=0	false	refused	if ticket.len!=3 or path.len<12 or session==0 or ticket[0]!=0:
+snapshot.lsrk	8	1	ticket.len!=3 or path.len<12 or session==0 or ticket[0]!=0	true	refused	if ticket.len!=3 or path.len<12 or session==0 or ticket[0]!=0:
+snapshot.lsrk	8	1	or	and	refused	if ticket.len!=3 or path.len<12 or session==0 or ticket[0]!=0:
+snapshot.lsrk	8	1	!=	==	refused	if ticket.len!=3 or path.len<12 or session==0 or ticket[0]!=0:
+snapshot.lsrk	21	1	ticket.len!=3 or ticket[0]==0 or ticket[2]==0	true	refused	if ticket.len!=3 or ticket[0]==0 or ticket[2]==0: return 2
+snapshot.lsrk	21	1	!=	==	refused	if ticket.len!=3 or ticket[0]==0 or ticket[2]==0: return 2
+snapshot.lsrk	21	1	or	and	refused	if ticket.len!=3 or ticket[0]==0 or ticket[2]==0: return 2
+snapshot.lsrk	21	1	==	!=	refused	if ticket.len!=3 or ticket[0]==0 or ticket[2]==0: return 2
+snapshot.lsrk	22	1	or	and	refused	if done.session!=ticket[0] or done.epoch!=ticket[1] or done.serial!=ticket[2]: return 2
+snapshot.lsrk	22	1	done.session!=ticket[0] or done.epoch!=ticket[1] or done.serial!=ticket[2]	false	refused	if done.session!=ticket[0] or done.epoch!=ticket[1] or done.serial!=ticket[2]: return 2
+snapshot.lsrk	22	1	or	and	refused	if done.session!=ticket[0] or done.epoch!=ticket[1] or done.serial!=ticket[2]: return 2
+snapshot.lsrk	22	1	!=	==	refused	if done.session!=ticket[0] or done.epoch!=ticket[1] or done.serial!=ticket[2]: return 2
+snapshot.lsrk	23	1	!=	==	refused	if done.resource!=1 or done.payload!=0: return 2
+snapshot.lsrk	23	1	or	and	refused	if done.resource!=1 or done.payload!=0: return 2
+snapshot.lsrk	23	1	done.resource!=1 or done.payload!=0	false	refused	if done.resource!=1 or done.payload!=0: return 2
+snapshot.lsrk	23	1	!=	==	refused	if done.resource!=1 or done.payload!=0: return 2
+snapshot.lsrk	25	1	done.count!=as_u64(data.len)	false	refused	if done.count!=as_u64(data.len): return 2
+snapshot.lsrk	26	1	done.status==4	false	refused	if done.status==4: return 4
+snapshot.lsrk	26	1	==	!=	refused	if done.status==4: return 4
+snapshot.lsrk	27	1	done.status!=0 and done.status!=5	true	refused	if done.status!=0 and done.status!=5: return 2
+snapshot.lsrk	27	1	done.status!=0 and done.status!=5	false	refused	if done.status!=0 and done.status!=5: return 2
+snapshot.lsrk	27	1	!=	==	refused	if done.status!=0 and done.status!=5: return 2
+snapshot.lsrk	28	1	not ses_wait_valid(data)	true	refused	if not ses_wait_valid(data): return 2
+snapshot.lsrk	28	1	not	(removed)	refused	if not ses_wait_valid(data): return 2
+snapshot.lsrk	28	1	not ses_wait_valid(data)	false	refused	if not ses_wait_valid(data): return 2
+snapshot.lsrk	35	1	and	or	refused	return state and not failed
+snapshot.lsrk	43	1	or	and	refused	if plan.len==0 or not ses_wait_valid(schema) or not ses_wait_valid(expression): return absent
+snapshot.lsrk	43	1	not	(removed)	refused	if plan.len==0 or not ses_wait_valid(schema) or not ses_wait_valid(expression): return absent
+snapshot.lsrk	43	1	plan.len==0 or not ses_wait_valid(schema) or not ses_wait_valid(expression)	true	refused	if plan.len==0 or not ses_wait_valid(schema) or not ses_wait_valid(expression): return absent
+snapshot.lsrk	43	1	or	and	refused	if plan.len==0 or not ses_wait_valid(schema) or not ses_wait_valid(expression): return absent
+snapshot.lsrk	43	1	==	!=	refused	if plan.len==0 or not ses_wait_valid(schema) or not ses_wait_valid(expression): return absent
+snapshot.lsrk	44	1	==	!=	refused	if ses_wait_table(paths)==SES_WAIT_MISSING: return absent
+snapshot.lsrk	46	1	count!=1 and count!=3	false	refused	if count!=1 and count!=3: return absent
+snapshot.lsrk	46	1	and	or	refused	if count!=1 and count!=3: return absent
+snapshot.lsrk	46	1	count!=1 and count!=3	true	refused	if count!=1 and count!=3: return absent
+snapshot.lsrk	51	1	e+as_u64(expression.len)>as_u64(dst.len)	true	refused	if e+as_u64(expression.len)>as_u64(dst.len): return absent
+snapshot.lsrk	51	1	>	>=	refused	if e+as_u64(expression.len)>as_u64(dst.len): return absent

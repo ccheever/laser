@@ -68,3 +68,65 @@ pub fn g2_geometry(kind, a, b, c, d: u32, edit words: Slice[u32]) -> u32:
 	words[6]=r
 	words[7]=s
 	return 0
+
+// Repeated shape and number edits use the same checked field windows.
+// The last byte in the offset table is the total word count.
+fn g2_set_look(field: u32, offsets: Slice[u8], value: Slice[u32], edit row: Slice[u32]) -> bool:
+	facets fuel
+	if offsets.len<2 or field>=offsets.len-1: return false
+	if row.len!=as_u32(offsets[offsets.len-1]): return false
+	let at=as_u32(offsets[field])
+	let end=as_u32(offsets[field+1])
+	if end<at or end>row.len or value.len!=end-at: return false
+	for i in 0..<value.len: row[at+i]=value[i]
+	return true
+
+// ShapeKind tag and parameters, fill, optional outline, layer, order,
+// blend. A constructor takes six words of kind and fill.
+@export_abi
+pub fn g2_shape_edit(op: u32, value: Slice[u32], edit row: Slice[u32]) -> bool:
+	facets fuel
+	if op==0:
+		if row.len!=13 or value.len!=6: return false
+		for i in 0..<6: row[i]=value[i]
+		for i in 6..<13: row[i]=0
+		row[10]=1
+		return true
+	return g2_set_look(field: op-1, offsets: b"\x00\x05\x06\x09\x0a\x0c\x0d", value:, edit row:)
+
+fn g2_smaller(a, b: u32) -> u32:
+	if (a&0x7fffffff)>0x7f800000 or f32_from_bits(b)<f32_from_bits(a): return b
+	return a
+
+// Return 0 to remove both parts, 1 to drop the rim and upsert the
+// shape, 2 to share the payload with an alpha rim. Refusals precede
+// record changes, in fill, outline colour, geometry then width order.
+@export_abi
+pub fn g2_shape_plan(row: Slice[u32], skip, box_seed, depth: bool, edit info: Slice[u32]) -> u32:
+	if row.len==0: return 0
+	if row.len!=13 or info.len!=12: return 255
+	if row[0]<2 or row[0]>7 or row[10]>1 or row[12]>2: return 255
+	let blend=row[12]
+	if not skip:
+		if g2_alpha(blend:, alpha: row[5]>>24)!=0: return 204
+		if row[6]!=0 and g2_alpha(blend:, alpha: row[8]>>24)!=0: return 304
+	var tag=row[0]
+	var c=row[3]
+	if skip and tag==5: c=g2_smaller(a: g2_smaller(a: c, b: row[1]), b: row[2])
+	let status=g2_geometry(kind: tag, a: row[1], b: row[2], c:, d: row[4], edit words: info)
+	if status!=0: return status
+	if box_seed:
+		if tag==2: tag=8
+		if tag==6 and (info[4]&0x7fffffff)==0 and (info[5]&0x7fffffff)==0:
+			tag=8
+			info[4]=info[6]
+	info[8]=0
+	info[9]=0
+	if row[6]!=0:
+		if not g2_finite(row[7]) or row[7]>0x80000000: return 211
+		info[8]=row[7]
+		info[9]=row[8]
+	info[10]=row[5]
+	info[11]=g2_word(kind: tag, blend:, by_y: 1-row[10], glyph: 0, layer: row[9])
+	if blend!=0 or depth: return 1
+	return 2

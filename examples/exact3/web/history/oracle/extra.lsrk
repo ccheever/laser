@@ -1,0 +1,28 @@
+pub fn test_web_history_bad_text() -> bool:
+	var a: FixedArray[u32,1]=fixed_new()
+	var d: FixedArray[u8,8]=fixed_new()
+	if web_persist_init(m: a.as_slice(), data: b"\xff", edit dst: d.as_mut_slice())!=-2: return false
+	if web_persist_commit(m: a.as_slice(), data: b"\xc2", edit dst: d.as_mut_slice())!=-2: return false
+	a[0]=2
+	if web_persist_commit(m: a.as_slice(), data: b"", edit dst: d.as_mut_slice())!=-3: return false
+	let v=a.as_slice()
+	return web_persist_init(m: v.take(0), data: b"", edit dst: d.as_mut_slice())==-3
+
+pub fn test_web_tab_emit_9000() -> bool:
+	var a: FixedArray[u32,2]=fixed_new()
+	var dst: FixedArray[u8,2]=fixed_new()
+	return web_tab_emit(m: a.as_slice(), data: b"\x80", edit dst: dst.as_mut_slice())==-2
+
+pub fn test_web_tab_select_9000() -> bool:
+	var a: FixedArray[u32,3]=fixed_new()
+	a[0]=2
+	var dst: FixedArray[u8,2]=fixed_new()
+	return web_tab_select(m: a.as_slice(), data: b"", edit dst: dst.as_mut_slice())==-3
+
+pub fn test_web_settings_read_9000() -> bool:
+	var a: FixedArray[u32,6]=fixed_new()
+	a[1]=1
+	a[3]=1
+	a[4]=1
+	var dst: FixedArray[u8,2]=fixed_new()
+	return web_settings_read(m: a.as_slice(), data: b"x\xff", edit dst: dst.as_mut_slice())==-2

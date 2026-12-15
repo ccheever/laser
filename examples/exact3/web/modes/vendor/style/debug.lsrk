@@ -1,0 +1,50 @@
+// The caller has already validated the UTF-8. Escape Rust Debug string
+// values, including controls, non-printing scalars and combining marks.
+fn ks_debug_hidden(scalar: u32) -> bool:
+	facets no_gc, fuel
+	if scalar<128: return scalar<32 or scalar==127
+	let ranges=KS_DEBUG_ESCAPES
+	var lo: u32=0
+	var hi=ranges.len/8
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let at=mid*8
+		if scalar<ranges.read_u32_le(at): hi=mid
+		else if scalar>=ranges.read_u32_le(at+4): lo=mid+1
+		else: return true
+	return false
+
+fn ks_debug_escape(edit dst: Slice[u8], pos: u64, c: u32) -> u64:
+	facets no_gc, fuel
+	var n=num_byte(edit dst:, pos:, c: 92)
+	if c==34 or c==92: return num_byte(edit dst:, pos: n, c:)
+	if c==0: return num_byte(edit dst:, pos: n, c: 48)
+	if c==9: return num_byte(edit dst:, pos: n, c: 116)
+	if c==10: return num_byte(edit dst:, pos: n, c: 110)
+	if c==13: return num_byte(edit dst:, pos: n, c: 114)
+	n=ks_append(edit dst:, pos: n, word: b"u{")
+	var shift: u32=20
+	while shift>0 and (c>>shift)==0:
+		shift=shift-4
+	while true:
+		let digit=(c>>shift)&15
+		if digit<10: n=num_byte(edit dst:, pos: n, c: 48+digit)
+		else: n=num_byte(edit dst:, pos: n, c: 87+digit)
+		if shift==0: break
+		shift=shift-4
+	return num_byte(edit dst:, pos: n, c: 125)
+
+fn ks_debug_str(edit dst: Slice[u8], pos: u64, value: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var n=num_byte(edit dst:, pos:, c: 34)
+	var p: u32=0
+	while p<value.len:
+		let step=base_scalar(s: value, at: p)
+		let c=as_u32(step)
+		if c==0xffffffff: return n
+		if c==34 or c==92 or ks_debug_hidden(c):
+			n=ks_debug_escape(edit dst:, pos: n, c:)
+		else:
+			n=num_char(edit dst:, pos: n, c:)
+		p=as_u32(step>>32)
+	return num_byte(edit dst:, pos: n, c: 34)

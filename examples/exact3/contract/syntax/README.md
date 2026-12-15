@@ -770,9 +770,9 @@ cases reached K for lexical work independently of their owner’s test status. R
 of the mixed pipeline. The final Wasm run checks the lexer vectors
 again in Node. Only a successful run writes [evidence.json](evidence.json).
 
-Scaffolding measured with wc -l comprises 2,709 lines in check.sh and
+Scaffolding measured with wc -l comprises 2,875 lines in check.sh and
 the top level of oracle/, plus 555 lines in oracle/adapter/. The cursor
-check and oracle add 8,230 lines, including its adapter. The compiler
+check and oracle add 8,381 lines, including its adapter. The compiler
 emits bindings in scratch. None of these lines count as ported.
 
 Leave CS_SHARD_CACHE unset for a clean audit. During overlapping merge
@@ -887,3 +887,17 @@ come from a full run of that group at 39a698bc3. The four focused
 changes through 0fc117ad6 are separate entries in lead-evidence.json.
 The lexer regenerated matching input bytes and reused 52 passing
 parity shards from the independent base 006 run.
+
+At 5ac49c619 the expression group's audit response restored its
+three parser files to complete at rung 3. The combined ledger has
+46 complete files at rung 3 (13,149 lines), three complete at rung 2
+(2,189), three partial at rung 3 (1,096), one partial at rung 1
+(1,430) and 40 untouched (23,317). The group ledger and evidence for
+that change are in expr/. The lead's four partial files remain lib.rs,
+parser.rs, parser/blocks.rs and parser/migration.rs.
+
+The focused run at d36774249 adds expression side records, default
+arm repairs and malformed token windows. The cursor passed 88 tests
+and rejected 13 new mutations. The 16 joint tests at 746a1a017
+exercise the lexer, typed bounds and retired arm text together.
+These two entries in lead-evidence.json give the scope of each run.

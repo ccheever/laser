@@ -1,0 +1,216 @@
+from "json.lsrk" import base_quote
+from "number.lsrk" import base_display
+
+const WEB_ROUTING_SEARCH: Slice[u8]=b"((u,k)=>{const q=u.indexOf('?');if(q<0)return'';for(const p of u.slice(q+1).split('&')){const i=p.indexOf('=');try{if(decodeURIComponent(i<0?p:p.slice(0,i))===k)return i<0?'':decodeURIComponent(p.slice(i+1));}catch{}}return'';})("
+
+// JSON quoting precedes the inline script escapes. Expand from the end
+// so even a run of less-than signs cannot overwrite the next input byte.
+fn web_routing_quote(s: Slice[u8], start: i64, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if start<0: return start
+	let lo=as_u32(start)
+	let n=base_quote(s:, edit dst: dst.tail_mut(lo))
+	if n<0: return n
+	let end=lo+as_u32(n)
+	var size=end
+	for i in lo..<end:
+		let c=dst[i]
+		if c==60 or (c==62 and i>=lo+2 and dst[i-1]==45 and dst[i-2]==45):
+			if dst.len-size<5: return -1
+			size+=5
+		if c==226 and end-i>=3 and dst[i+1]==128 and (dst[i+2]==168 or dst[i+2]==169):
+			if dst.len-size<3: return -1
+			size+=3
+	var read=end
+	var write=size
+	while read>lo and write>read:
+		read-=1
+		let c=dst[read]
+		if c==60 or (c==62 and read-lo>=2 and dst[read-1]==45 and dst[read-2]==45):
+			write-=6
+			let wrote=web_routing_put(edit dst:, p: as_i64(write), s: b"\\u003c")
+			if c==62: dst[write+5]=101
+		else if (c==168 or c==169) and read-lo>=2 and dst[read-1]==128 and dst[read-2]==226:
+			read-=2
+			write-=6
+			let wrote=web_routing_put(edit dst:, p: as_i64(write), s: b"\\u2028")
+			if c==169: dst[write+5]=57
+		else:
+			write-=1
+			dst[write]=c
+	return as_i64(size)
+
+// A cons node holds one field and the remaining fields. The expression
+// printer uses explicit continuations, including the Not(Eq) contraction.
+@export_abi
+pub fn web_routing_js(words: Slice[u32], text: Slice[u8], kind: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if kind>2: return -3
+	var nodes: Arena[WebRoutingTerm]=arena_new(0)
+	var empty: FixedArray[u32,1]=fixed_new()
+	let status=web_routing_terms(words:, text:, name: b"", fold: false, own: empty.as_slice().take(0), edit nodes:)
+	if status<0: return status
+	let root=nodes.len-1
+	let tag=nodes.at(root).tag
+	let number=kind==1 and tag!=4
+	let boolean=kind==2 and tag!=1 and tag!=2 and tag!=8 and tag!=9
+	var p: i64=0
+	if number:
+		p=web_routing_put(edit dst:, p:, s: b"Number(")
+	if boolean:
+		p=web_routing_put(edit dst:, p:, s: b"(")
+	var stack: Arena[WebRoutingFrame]=arena_new(0)
+	if not stack.push(web_routing_frame_new(root)): return -1
+	while stack.len!=0:
+		if p<0: return p
+		let last=stack.len-1
+		var f=stack.at(last)
+		var row=nodes.at(f.node)
+		var t=row.tag
+		if t==9 and nodes.at(row.a).tag==8:
+			row=nodes.at(row.a)
+			t=8
+			f.way=1
+		if t==1:
+			p=web_routing_put(edit dst:, p:, s: b"false")
+		else if t==2:
+			p=web_routing_put(edit dst:, p:, s: b"true")
+		else if t==3 or t==14:
+			if t==3:
+				p=web_routing_quote(s: text.tail(row.a).take(row.b), start: p, edit dst:)
+			else:
+				p=web_routing_put(edit dst:, p:, s: b"\"\"")
+		else if t==4:
+			let bits=as_u64(row.a)|(as_u64(row.b)<<32)
+			let negative=(row.b>>31)!=0
+			if negative:
+				p=web_routing_put(edit dst:, p:, s: b"(")
+			if p<0: return p
+			let n=base_display(bits:, single: false, json: false, edit dst: dst.tail_mut(as_u32(p)))
+			if n<0: return n
+			p+=n
+			if negative:
+				p=web_routing_put(edit dst:, p:, s: b")")
+		else if t==5:
+			p=web_routing_put(edit dst:, p:, s: b"routeTop()[1]")
+		else if t==6:
+			p=web_routing_put(edit dst:, p:, s: b"routeTop()[4][")
+			p=web_routing_num(edit dst:, p:, x: row.a)
+			p=web_routing_put(edit dst:, p:, s: b"]")
+		else if t==7:
+			p=web_routing_put(edit dst:, p:, s: WEB_ROUTING_SEARCH)
+			p=web_routing_put(edit dst:, p:, s: b"routeTop()[2],")
+			p=web_routing_quote(s: text.tail(row.a).take(row.b), start: p, edit dst:)
+			p=web_routing_put(edit dst:, p:, s: b")")
+		else if t==11:
+			p=web_routing_put(edit dst:, p:, s: b"[]")
+		else if t==13:
+			stack[last]=web_routing_frame_new(row.a)
+			continue
+		else if f.step==0:
+			if t==12:
+				if f.saved==0:
+					p=web_routing_put(edit dst:, p:, s: b"[")
+			else if t==9:
+				p=web_routing_put(edit dst:, p:, s: b"(!")
+			else:
+				p=web_routing_put(edit dst:, p:, s: b"(")
+			f.step=1
+			stack[last]=f
+			if not stack.push(web_routing_frame_new(row.a)): return -1
+			continue
+		else if t==12:
+			let tail=nodes.at(row.b)
+			if tail.tag==12:
+				p=web_routing_put(edit dst:, p:, s: b",")
+				var next=web_routing_frame_new(row.b)
+				next.saved=1
+				stack[last]=next
+				continue
+			if tail.tag!=11: return -3
+			p=web_routing_put(edit dst:, p:, s: b"]")
+		else if f.step==1 and t!=9:
+			if t==10:
+				p=web_routing_put(edit dst:, p:, s: b"?")
+			else if f.way!=0:
+				p=web_routing_put(edit dst:, p:, s: b"!==")
+			else:
+				p=web_routing_put(edit dst:, p:, s: b"===")
+			f.step=2
+			stack[last]=f
+			if not stack.push(web_routing_frame_new(row.b)): return -1
+			continue
+		else if f.step==2 and t==10:
+			p=web_routing_put(edit dst:, p:, s: b":")
+			f.step=3
+			stack[last]=f
+			if not stack.push(web_routing_frame_new(row.c)): return -1
+			continue
+		else:
+			p=web_routing_put(edit dst:, p:, s: b")")
+		stack.pop()
+	if number:
+		p=web_routing_put(edit dst:, p:, s: b")")
+	if boolean:
+		p=web_routing_put(edit dst:, p:, s: b")==='true'")
+	return p
+
+// Operations in the order of the route stdlib match, followed by
+// Push, Replace, Go, Open, Reset and Fragment. The caller transfers
+// operands in stack order and commits the consumed count on return.
+@export_abi
+pub fn web_routing_call(op: u32, a, b: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if op>11: return -3
+	if not web_routing_valid(a) or not web_routing_valid(b): return -2
+	var p: i64=0
+	if op==0:
+		p=web_routing_put(edit dst:, p:, s: b"((v)=>{if(!v||v==='.'||v==='..'||/[\\/\\\\]/.test(v))throw Error('PathParameter: Use a non-empty path segment without separators');return urlEncode(v)})(")
+		p=web_routing_put(edit dst:, p:, s: a)
+		p=web_routing_put(edit dst:, p:, s: b")")
+	else if op==1:
+		p=web_routing_put(edit dst:, p:, s: b"routeMove('select',")
+		p=web_routing_put(edit dst:, p:, s: a)
+		p=web_routing_put(edit dst:, p:, s: b",")
+		p=web_routing_put(edit dst:, p:, s: b)
+		p=web_routing_put(edit dst:, p:, s: b")")
+	else if op==2:
+		p=web_routing_put(edit dst:, p:, s: b"routeMove('back',")
+		p=web_routing_put(edit dst:, p:, s: a)
+		p=web_routing_put(edit dst:, p:, s: b",'')")
+	else if op==3:
+		p=web_routing_put(edit dst:, p:, s: a)
+		p=web_routing_put(edit dst:, p:, s: b".stack")
+	else if op==4:
+		if a.len==3 and a.eq_at(0,b"nav"):
+			p=web_routing_put(edit dst:, p:, s: b"routeTop()")
+		else:
+			p=web_routing_put(edit dst:, p:, s: a)
+			p=web_routing_put(edit dst:, p:, s: b".stack.at(-1)")
+	else if op==5:
+		p=web_routing_put(edit dst:, p:, s: WEB_ROUTING_SEARCH)
+		p=web_routing_put(edit dst:, p:, s: a)
+		p=web_routing_put(edit dst:, p:, s: b"[2],")
+		p=web_routing_put(edit dst:, p:, s: b)
+		p=web_routing_put(edit dst:, p:, s: b")")
+	else if op==11:
+		p=web_routing_put(edit dst:, p:, s: a)
+		p=web_routing_put(edit dst:, p:, s: b"[5]")
+	else:
+		p=web_routing_put(edit dst:, p:, s: b"routeMove(\"")
+		if op==6:
+			p=web_routing_put(edit dst:, p:, s: b"push")
+		else if op==7:
+			p=web_routing_put(edit dst:, p:, s: b"replace")
+		else if op==8:
+			p=web_routing_put(edit dst:, p:, s: b"go")
+		else if op==9:
+			p=web_routing_put(edit dst:, p:, s: b"open")
+		else:
+			p=web_routing_put(edit dst:, p:, s: b"reset")
+		p=web_routing_put(edit dst:, p:, s: b"\", ")
+		p=web_routing_put(edit dst:, p:, s: a)
+		p=web_routing_put(edit dst:, p:, s: b", ")
+		p=web_routing_put(edit dst:, p:, s: b)
+		p=web_routing_put(edit dst:, p:, s: b")")
+	return p

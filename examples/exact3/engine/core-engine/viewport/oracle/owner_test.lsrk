@@ -1,0 +1,96 @@
+fn ce_viewport_short_owner(i:u32,s:Slice[u32]) -> bool:
+	var d:FixedArray[u32,36]=fixed_new()
+	if ce_update_controller_regions(s:s.take(i),edit dst:d.as_mut_slice())!=34: return false
+	if ce_update_controller_regions(s:s,edit dst:d.as_mut_slice().take_mut(i))!=34: return false
+	return true
+
+@export_abi
+pub fn test_ce_viewport_owner_flags() -> bool:
+	var a:FixedArray[u32,6]=fixed_new()
+	a[0]=4
+	a[2]=4
+	a[3]=3
+	a[4]=4
+	a[5]=7
+	if ce_viewport_modal(node:4,entries:a.as_slice())!=2 or ce_viewport_modal(node:5,entries:a.as_slice())!=0: return false
+	for i in 0..<32:
+		let r=(i&1)!=0
+		let parent=(i&2)!=0
+		let nav=(i&4)!=0
+		let native=(i&8)!=0
+		let held=(i&16)!=0
+		for j in 0..<3:
+			let node=j*4
+			let ok=ce_viewport_mounted(node:,report:r,parent:,navigation:nav,native:,held:,results:a.as_slice())
+			if ok!=(parent and (nav or (native and ((held and not r) or j==1)))): return false
+	for i in 0..<4:
+		if ce_viewport_resize_content(keyboard:false,policy:i): return false
+		if ce_viewport_resize_content(keyboard:true,policy:i)!=(i==0 or i==3): return false
+	if ce_viewport_owner_finish(success:false,changed:true,before:0,after:1)!=15: return false
+	return ce_viewport_owner_finish(success:true,changed:false,before:0,after:1)==2
+
+@export_abi
+pub fn test_ce_viewport_owner_quantization() -> bool:
+	var s:FixedArray[u32,36]=fixed_new()
+	var d:FixedArray[u32,36]=fixed_new()
+	for i in 0..<36: d[i]=99
+	s[0]=17
+	s[1]=5
+	s[2]=1
+	s[3]=0x40800000
+	s[4]=0x40000000
+	s[5]=0x3f800000
+	s[9]=1
+	s[10]=1
+	s[11]=s[4]
+	s[12]=1
+	s[13]=s[3]
+	s[14]=0x3c000000
+	s[15]=1
+	for i in 16..<36: s[i]=0x3d000000
+	if ce_update_controller_regions(s:s.as_slice(),edit dst:d.as_mut_slice())!=32: return false
+	if d[0]!=17 or d[1]!=5 or d[2]!=1 or d[3]!=256 or d[4]!=128 or d[5]!=64 or d[9]!=1: return false
+	if d[10]!=1 or d[11]!=128 or d[12]!=1 or d[13]!=256 or d[14]!=1 or d[15]!=1: return false
+	for i in 16..<36:
+		if d[i]!=2: return false
+	for i in 0..<36:
+		if not ce_viewport_short_owner(i:,s:s.as_slice()): return false
+	for i in 0..<36:
+		if i<3 or i==10 or i==12 or i==15: continue
+		let saved=s[i]
+		s[i]=0x7f800000
+		if ce_update_controller_regions(s:s.as_slice(),edit dst:d.as_mut_slice())!=16: return false
+		s[i]=saved
+	s[9]=2
+	if ce_update_owner(s:s.as_slice(),edit dst:d.as_mut_slice())!=16: return false
+	s[9]=0
+	s[7]=s[5]
+	if ce_update_owner(s:s.as_slice(),edit dst:d.as_mut_slice())!=16: return false
+	s[7]=0
+	s[11]+=1
+	if ce_update_controller_regions(s:s.as_slice(),edit dst:d.as_mut_slice())!=16: return false
+	s[11]=0
+	s[13]+=1
+	if ce_update_controller_regions(s:s.as_slice(),edit dst:d.as_mut_slice())!=16: return false
+	s[13]=0
+	s[14]=0x40800001
+	if ce_update_controller_regions(s:s.as_slice(),edit dst:d.as_mut_slice())!=16: return false
+	s[2]=0
+	s[9]=5
+	if ce_update_owner(s:s.as_slice().take(35),edit dst:d.as_mut_slice())!=34: return false
+	if ce_update_owner(s:s.as_slice(),edit dst:d.as_mut_slice().take_mut(35))!=34: return false
+	if ce_viewport_owner_finish(success:true,changed:true,before:0,after:1)!=0: return false
+	s[11]=0xffffffff
+	if ce_update_owner_with_keyboard(s:s.as_slice(),edit dst:d.as_mut_slice())!=32 or d[2]!=0: return false
+	return d[10]==0 and d[12]==0 and d[15]==0
+
+@export_abi
+pub fn test_ce_viewport_target() -> bool:
+	for i in 0..<8:
+		let v=ce_viewport_target(opened:(i&1)!=0,shown:(i&2)!=0,row:(i&4)!=0)
+		if (i&1)==0:
+			if v!=2: return false
+		else if i==7:
+			if v!=32: return false
+		else if v!=16: return false
+	return ce_viewport_mount_request(node:1,report:true,parent:true,navigation:false,native:true,held:true)==33
