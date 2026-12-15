@@ -49,6 +49,7 @@ d=(src/"diagnostics.rs").read_text()
 (src/"jsonl.rs").write_text("use crate::diagnostics::{JsonlDiagnostic,diag_to_wire_error};\nuse exact_sdui_wire::WireError;\n"+ref("jsonl").split("#[derive(Clone)]")[0].split("const MAX_TABLE_COLS: usize = 8;")[1]+(base/"jsonl.rs").read_text())
 (src/"push.rs").write_text((base/"push.rs").read_text()+(base/"channel.rs").read_text()+(base/"hub.rs").read_text())
 raw=ref("template")
+raw=raw[:raw.index("impl From<StylePreset>")] + (base/"style.rs").read_text() + raw[raw.rindex("#[derive",0,raw.index("pub enum ScreenNode")):]
 raw=raw[:raw.index("pub struct NodeScope")]+(base/"scope.rs").read_text()+raw[raw.index("/// Top-level declarative"):]
 raw=raw.replace("roots: Vec<ScreenNode>","roots: Forest").replace("roots: Vec::new()","roots: Forest::default()").replace("roots: vec![root]","roots: {let mut f=Forest::default(); f.push(root); f}")
 definition=raw[raw.index("/// Sealed, fingerprinted"):raw.index("impl CompiledScreen")]

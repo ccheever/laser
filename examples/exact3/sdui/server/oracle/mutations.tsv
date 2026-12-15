@@ -77,8 +77,8 @@ manifest	if k!=0:	if k>1:	manifest_1
 manifest	b"; align?: "	b"; alig?: "	manifest_3
 lower	sink: 0,text: row[4]	sink: 1,text: row[4]	tree_0
 lower	if d>32: return 1	if d>33: return 1	tree_7
-lower	d: row[3]): return 4	d: row[3]): return 2	tree_3
-lower	if rule==0x104: return 2	if rule==0x104: return 4	tree_4
+lower	t[1]=row[3]	t[1]=row[4]	tree_3
+lower	if rule>=512:	if rule>520:	tree_4
 lower	t[at+3]=fallback	t[at+3]=65535	tree_2
 lower	t[at+2]=digest	t[at+2]=0	tree_1
 lower	t[1]=hash	t[1]=0	tree_0

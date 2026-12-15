@@ -10,7 +10,7 @@ sdui/server/src/lib.rs,39,src,partial,2,lib.lsrk,Joined module surface and whole
 sdui/server/src/math.rs,471,src,complete,2,math.lsrk parser_messages.lsrk types.lsrk,K parser and validated AST and encoding and rule limits. Direct tape materialization includes matrices beyond decoder limit
 sdui/server/src/push.rs,460,src,complete,2,push.lsrk hub.lsrk,K lock requests and channel transitions and delivery and replay and checkpoints. Host supplies lock and entropy and handle storage
 sdui/server/src/sdk.rs,641,src,complete,2,sdk.lsrk template.lsrk manifest.lsrk capabilities.lsrk builder.lsrk,K owns URL checks and manifest and TS and append cursors and checked encoding. Public edits are repacked before sealing
-sdui/server/src/template.rs,1095,src,partial,2,template.lsrk lower.lsrk manifest.lsrk scope.lsrk,K owns scope publication and tree lowering and slots and session streams. Rust calls closures and deserializes and maps errors
+sdui/server/src/template.rs,1095,src,partial,2,template.lsrk lower.lsrk manifest.lsrk scope.lsrk,K owns scopes and lowering and slots and preset conversion and errors and streams. Open serde trait implementations stay Rust
 sdui/server/tests/agent_eval.rs,794,test,replayed,2,oracle/replay.lsrk,8 cases call K via partial adapter. See calls in evidence
 sdui/server/tests/charts.rs,151,test,untouched,0,,1 of 3 enters K. Two call host chart lowering only
 sdui/server/tests/first_party.rs,699,test,replayed,2,oracle/replay.lsrk,6 cases call K via partial adapter

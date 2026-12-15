@@ -237,7 +237,13 @@ fn ss_check_tree(s,input: Slice[u8],code: u64,skeleton,done,slots: Slice[u8]) ->
 	for j in 0..<n:
 		rows[j]=sw_read(b: input,edit c:,n: 8)
 	let result=ss_screen_template_compile(edit pool: pool.as_mut_slice(),used: s.len,rows: rows.as_slice().take(n),roots: 1,version: 17,digest: 123,edit t: tape.as_mut_slice(),edit slots: names.as_mut_slice(),edit dst: dst.as_mut_slice())
-	if code!=0: return result==code
+	if code!=0:
+		if result!=code: return false
+		var name: u64=0
+		if code==2 or code==4: name=tape[1]
+		let e=ss_template_error(kind: as_u32(code),detail: as_u32(tape[0]),name: s.tail(as_u32(name)).take(sw_len(name)),screen: b"s",hint: b"",edit dst: dst.as_mut_slice())
+		if as_u32(e)!=skeleton.len or sw_len(e)!=skeleton.len+done.len: return false
+		return sw_eq(b: dst.as_slice(),p: 0,text: skeleton) and sw_eq(b: dst.as_slice(),p: skeleton.len,text: done)
 	if result!=(as_u64(skeleton.len)<<32) or not sw_eq(b: dst.as_slice(),p: 0,text: skeleton): return false
 	let end=ss_screen_done(id: tape[1],sandbox: false,edit dst: dst.as_mut_slice())
 	if end!=(as_u64(done.len)<<32) or not sw_eq(b: dst.as_slice(),p: 0,text: done): return false
