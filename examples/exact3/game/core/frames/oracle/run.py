@@ -32,6 +32,7 @@ def run(rung, *cmd, cwd=None):
 
 
 def pin():
+    if env.get("K_PIN"): return env["K_PIN"]
     repo = Path(laser).resolve().parent
     head = sp.run(['git','-C',repo,'rev-parse','HEAD'],text=True,capture_output=True)
     if head.returncode==0:
@@ -41,6 +42,8 @@ def pin():
 
 def library():
     files = [home / f for f in (home/'join').read_text().splitlines()]
+    core = Path(env.get("FRAMES_CORE",home.parent))
+    files[:0] = [core/f for f in ["types.lsrk","vendor/game/data/text.lsrk","reads/recorder.lsrk","looks/decisions.lsrk","looks/rows.lsrk","looks/transaction.lsrk"]]
     return '\n'.join(f.read_text() for f in files)
 
 
@@ -65,6 +68,9 @@ def harvest():
     paths=sorted({f'-Ldependency={Path(f).parent}' for row in built.splitlines() for f in json.loads(row).get('filenames',[])})
     release = target/'release'
     Path('order.rs').write_text((game/'core/tests/gather.rs').read_text()+'\n'+(oracle/'order.rs').read_text())
+    with Path('order.rs').open('a') as source:
+        source.write('\nmod world {\n'+(game/'core/tests/scopes_at_one_place.rs').read_text()+
+                     '\n'+(oracle/'world.rs').read_text()+'\n}\n')
     env.update(FRAME_ABI=str(output/'abi/frames.rs'),CARGO_PKG_NAME='exact-game-core')
     run(2,'rustc','--edition=2021','-O','-Coverflow-checks=yes','-Adead_code','--extern',
         f'exact_game_core={release}/libexact_game_core.rlib',*paths,
@@ -75,6 +81,11 @@ def harvest():
         print(run(2,'/usr/bin/time','-f','peak_rss_kib=%M','./order','bench'))
         sys.exit()
     rows = run(2,'./order')
+    trace = ''.join(x[6:] for x in rows.splitlines(True) if x.startswith('world '))
+    rows = ''.join(x for x in rows.splitlines(True) if not x.startswith('world '))
+    if mode=='harvest':
+        (oracle/'world.txt').write_text(trace)
+    assert trace==(oracle/'world.txt').read_text()
     Path('order.txt').write_text(rows)
     if mode=='harvest':
         (oracle/'order.txt').write_text(rows)
@@ -100,12 +111,20 @@ def replay():
             body.extend(f'\tif ids[{j}]!={x}: return false' for j,x in enumerate(dst))
         body.append('\treturn '+('result.comparisons==0' if src==sorted(src) else 'result.comparisons>0'))
         tests.extend(body)
+    trace = (oracle/'world.txt').read_text().splitlines()
+    payload = ''.join('\\x%02x'%int(x) for line in trace for x in line.split())
+    tests.append((oracle/'replay.lsrk').read_text().replace('WORLD_DATA',payload))
     Path('tests.lsrk').write_text(library()+'\n'+'\n'.join(tests)+'\n')
     log=run(2,laser,'test','tests.lsrk')
     Path('tests.log').write_text(log)
     n,m=map(int,re.search(r'(\d+)/(\d+) passed',log).groups())
-    assert n==m and n>=30
+    assert n==m==Path('tests.lsrk').read_text().count('pub fn test_gc_frames_') and n>=39
     print(n,'three-arm tests passed',flush=True)
+    if mode!='replay':
+        src=Path('tests.lsrk').read_text()
+        Path('wasm.lsrk').write_text(src.replace('pub fn test_gc_', '@export_abi\npub fn test_gc_'))
+        run(2,laser,'build','wasm.lsrk','--target=wasm32','--release','--lean','-o','tests.wasm')
+        print(run(2,'node',oracle/'wasm.mjs',str(n)))
     return n
 
 

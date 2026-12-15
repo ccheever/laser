@@ -1,0 +1,176 @@
+fn gc_frames_step(edit s: GcFramesScopes, edit looks: GcLooks, trace: Slice[u8], frame, fault: u32, retry, interrupt: bool, edit groups: Slice[u64], edit turns: Slice[u64], edit old: Slice[u64], edit next: Slice[u64], edit active: Slice[u64], edit pool: Slice[u64], edit runs: Slice[u64], edit rows: Slice[u64], edit order: Slice[u32], edit spare: Slice[u32], edit log: Slice[u64], edit edits: Slice[u64], edit retired: Slice[u64], edit mark: Slice[u64]) -> u32:
+	facets fuel
+	let keys=b"\x01\x00\x00\x00a\x01\x00\x00\x00b"
+	let at=frame*10
+	let step=as_u64(trace[at])
+	var length: u32=3
+	if step==0: length=0
+	let marks=mark.take(length)
+	let prior=looks.serial
+	let since=s.since
+	let bank=s.bank
+	var p=gc_frames_begin(edit s:, old: old, marks:, now: s.clock+step, revision: as_u64(frame+1), reset: 0, settings: 0)
+	if retry and not p.all: return 1
+	for i in 0..<2:
+		if interrupt and fault==1 and i==1: break
+		let admitted=gc_frames_group(edit p:, s:, old: groups, edit next: turns, component: 0, site: 42, debug: true)
+		if not admitted: return 2
+		var ids: FixedArray[u32, 2]=fixed_new()
+		var empty: FixedArray[u32, 1]=fixed_new()
+		if not p.all:
+			let targets=gc_frames_targets(edit p:, s:, old: old, marks:, members: empty.as_slice().take(0), column: GC_FRAMES_WORLD, always: false, edit ids: ids.as_mut_slice())
+			if targets==0: continue
+			if targets!=1 or ids[0]!=GC_FRAMES_WORLD: return 3
+		let writer=gc_present_global(edit p:, edit active: active, edit next: next)
+		if not gc_global_out_resource(edit p:, edit next: next, writer:, slot: 0): return 4
+		var offset=i*5
+		if interrupt and fault==2: offset=0
+		let instance=gc_global_out_instance(writer:, key: GcSpan(first: offset, count: 5))
+		let ok=gc_instance_look(edit p:, edit runs: runs, keys:, instance:, look: 17, value: as_u64(trace[at+i+1]), deadline: 0)
+		if not ok and not interrupt: return 5
+	if interrupt and fault==3:
+		let _=gc_frames_cancel(edit p:)
+	var space: u32=64
+	if interrupt and fault==4: space=0
+	let published=gc_frames_publish(edit p:, edit s:, old: old, active: active, runs: runs, edit next: next, keys:, edit looks:, edit pool: pool, edit rows: rows, edit order: order, edit free_slots: spare, edit edits: edits, edit log: log.take_mut(space), edit retired: retired, breaks: GcSpan(first: 0, count: 0))
+	if interrupt:
+		if published or prior!=looks.serial or since!=s.since or bank!=s.bank or not s.unfinished: return 6
+		if fault==1 and p.status!=750: return 7
+		if fault==2 and p.status!=4: return 8
+		if fault==3 and p.status!=5: return 9
+		if fault==4 and p.status!=2: return 10
+		return 0
+	if not published or looks.live!=2 or bank==s.bank: return 11
+	let report=p.report
+	if report.added!=as_u64(trace[at+5]) or report.changed!=as_u64(trace[at+6]): return 12
+	if report.kept!=as_u64(trace[at+7]) or report.removed!=as_u64(trace[at+8]): return 13
+	if report.scopes_rerun!=as_u64(trace[at+9]) or report.outside_changed: return 14
+	if not gc_frames_retire(edit looks:, retired: retired, edit pool: pool): return 15
+	var claims: u64=0
+	for i in 0..<8: claims+=pool[i*3+1]
+	var held: u64=2
+	for i in 0..<2:
+		let base=order[i]*10
+		held+=rows[base+9]
+		let token=rows[base+7]
+		if pool[as_u32(token)*3]!=as_u64(trace[at+3+i]): return 16
+	if claims!=held: return 17
+	for i in 0..<32: old[i]=next[i]
+	for i in 0..<6: groups[i]=turns[i]
+	return 0
+
+fn gc_frames_world(trace: Slice[u8], fault: u32) -> u32:
+	facets fuel
+	var s=gc_frames_new()
+	var looks=gc_looks_default()
+	var groups: FixedArray[u64, 6]=fixed_new()
+	var turns: FixedArray[u64, 6]=fixed_new()
+	var old: FixedArray[u64, 32]=fixed_new()
+	var next: FixedArray[u64, 32]=fixed_new()
+	var active: FixedArray[u64, 3]=fixed_new()
+	var pool: FixedArray[u64, 24]=fixed_new()
+	var runs: FixedArray[u64, 21]=fixed_new()
+	var rows: FixedArray[u64, 40]=fixed_new()
+	var order: FixedArray[u32, 4]=fixed_new()
+	var spare: FixedArray[u32, 4]=fixed_new()
+	var log: FixedArray[u64, 64]=fixed_new()
+	var edits: FixedArray[u64, 60]=fixed_new()
+	var retired: FixedArray[u64, 12]=fixed_new()
+	var mark: FixedArray[u64, 3]=fixed_new()
+	mark[0]=as_u64(GC_READ_RESOURCE)
+	let n=trace.len/10
+	var total=n
+	if fault!=0: total+=1
+	for tick in 0..<total:
+		var frame=tick
+		if fault!=0 and tick>=2: frame=tick-1
+		let retry=fault!=0 and tick==2
+		let interrupt=fault!=0 and tick==1
+		let status=gc_frames_step(edit s:, edit looks:, trace:, frame:, fault:, retry:, interrupt:, edit groups: groups.as_mut_slice(), edit turns: turns.as_mut_slice(), edit old: old.as_mut_slice(), edit next: next.as_mut_slice(), edit active: active.as_mut_slice(), edit pool: pool.as_mut_slice(), edit runs: runs.as_mut_slice(), edit rows: rows.as_mut_slice(), edit order: order.as_mut_slice(), edit spare: spare.as_mut_slice(), edit log: log.as_mut_slice(), edit edits: edits.as_mut_slice(), edit retired: retired.as_mut_slice(), edit mark: mark.as_mut_slice())
+		if status!=0: return status
+	return 0
+
+pub fn test_gc_frames_world() -> u32:
+	return gc_frames_world(trace: b"WORLD_DATA", fault: 0)
+pub fn test_gc_frames_short_sequence() -> u32:
+	return gc_frames_world(trace: b"WORLD_DATA", fault: 1)
+pub fn test_gc_frames_conflict() -> u32:
+	return gc_frames_world(trace: b"WORLD_DATA", fault: 2)
+pub fn test_gc_frames_cancel() -> u32:
+	return gc_frames_world(trace: b"WORLD_DATA", fault: 3)
+pub fn test_gc_frames_capacity() -> u32:
+	return gc_frames_world(trace: b"WORLD_DATA", fault: 4)
+
+pub fn test_gc_frames_shared() -> bool:
+	var summary=GcFramesFold(ready: false, value: 0, holds: 0)
+	var deps: FixedArray[u64, 3]=fixed_new()
+	var values: FixedArray[u32, 2]=fixed_new()
+	values[0]=3
+	values[1]=4
+	if gc_read_shared_fold(edit summary:, initial: 1, values: values.as_slice(), edit deps: deps.as_mut_slice().take_mut(2), count: 0, column: 8)!=GC_READ_FULL: return false
+	if summary.ready or summary.holds!=0: return false
+	if gc_read_shared_fold(edit summary:, initial: 4294967290, values: values.as_slice(), edit deps: deps.as_mut_slice(), count: 0, column: 8)!=GC_READ_FULL: return false
+	if summary.ready or summary.holds!=1: return false
+	if gc_read_shared_fold(edit summary:, initial: 0, values: values.as_slice(), edit deps: deps.as_mut_slice(), count: 0, column: 8)!=1: return false
+	if not summary.ready or summary.value!=7 or summary.holds!=2: return false
+	values[0]=42
+	deps[0]=0
+	if gc_read_shared_fold(edit summary:, initial: 0, values: values.as_slice(), edit deps: deps.as_mut_slice(), count: 0, column: 8)!=1: return false
+	return deps[0]==1 and deps[1]==8 and summary.value==7 and summary.holds==2
+
+pub fn test_gc_frames_boundaries() -> bool:
+	if not gc_frames_due(prior: 4294967296, now: 4294967297, limit: 4294967297): return false
+	if gc_frames_due(prior: 4294967297, now: 4294967298, limit: 4294967297): return false
+	if gc_frames_due(prior: 0, now: 4294967296, limit: 4294967297): return false
+	if gc_frames_since(stale: true, revision: 1)!=0 or gc_frames_since(stale: false, revision: 42)!=42: return false
+	if gc_frames_turn(exists: true, fixed: true, expected: 0, actual: 1, other_site: false)!=750: return false
+	if gc_frames_turn(exists: true, fixed: true, expected: 1, actual: 1, other_site: true)!=750: return false
+	if gc_frames_turn(exists: false, fixed: true, expected: 0, actual: 0, other_site: false)!=750: return false
+	if gc_frames_turn(exists: false, fixed: false, expected: 1, actual: 0, other_site: true)!=1: return false
+	if gc_frames_turn(exists: true, fixed: true, expected: 1, actual: 1, other_site: false)!=0: return false
+	if not gc_frames_sparse(cross: false, whole: false, member: false, force: false, pages: 1, world: 2049): return false
+	if gc_frames_sparse(cross: false, whole: false, member: false, force: false, pages: 1, world: 2048): return false
+	if gc_frames_sparse(cross: false, whole: false, member: false, force: false, pages: 0, world: 0): return false
+	if gc_frames_charge(current: 18446744073709551614, delta: 3)!=18446744073709551615: return false
+	if gc_frames_charge(current: 5, delta: 0)!=5 or gc_frames_charge(current: 5, delta: 8)!=13: return false
+	if not gc_frames_release_writer(peak: 5, used: 0) or gc_frames_release_writer(peak: 4, used: 0): return false
+	if not gc_frames_release_writer(peak: 9, used: 2) or gc_frames_release_writer(peak: 8, used: 2): return false
+	if not gc_frames_conflict(different_scope: true, same_owner: true, instance: true, same_look: false): return false
+	if gc_frames_conflict(different_scope: true, same_owner: true, instance: false, same_look: false): return false
+	if gc_frames_conflict(different_scope: false, same_owner: true, instance: true, same_look: true): return false
+	if not gc_frames_conflict(different_scope: true, same_owner: true, instance: false, same_look: true): return false
+	if gc_frames_conflict(different_scope: true, same_owner: false, instance: true, same_look: true): return false
+	return true
+
+pub fn test_gc_frames_breaks() -> bool:
+	var breaks: FixedArray[u64, 1]=fixed_new()
+	for i in 0..<64:
+		var n: u32=1
+		if i==0: n=0
+		if gc_frames_push(edit breaks: breaks.as_mut_slice(), count: n, e: GcEntity(index: 1, generation: i))!=1: return false
+	if gc_frames_push(edit breaks: breaks.as_mut_slice(), count: 1, e: GcEntity(index: 2, generation: 1))!=GC_FRAMES_WORLD: return false
+	if breaks[0]!=4294967359: return false
+	if gc_frames_break_slot(slot: 0, count: 1, previous: 2, index: 1)!=1: return false
+	if gc_frames_break_slot(slot: 0, count: 1, previous: 1, index: 1)!=0: return false
+	if gc_frames_break_slot(slot: 2, count: 1, previous: 1, index: 1)!=1: return false
+	let bits=gc_sim_seed_present(bits: 1, bit: 63)
+	if not gc_frames_fault(bits:, bit: 63) or gc_frames_fault(bits:, bit: 62): return false
+	if gc_frames_fault(bits:, bit: 64) or gc_sim_seed_present(bits:, bit: 64)!=bits: return false
+	if gc_frames_retains(same: false, used: 1, declared: 1) or gc_frames_retains(same: true, used: 0, declared: 1): return false
+	return gc_frames_retains(same: true, used: 1, declared: 1)
+
+pub fn test_gc_frames_claims() -> bool:
+	var pool: FixedArray[u64, 3]=fixed_new()
+	let first=gc_frames_intern(edit pool: pool.as_mut_slice(), value: 4)
+	if first!=4294967296 or gc_frames_intern(edit pool: pool.as_mut_slice(), value: 5)!=0: return false
+	if gc_frames_intern(edit pool: pool.as_mut_slice(), value: 4)!=first: return false
+	if not gc_frames_release(edit pool: pool.as_mut_slice(), token: first) or pool[1]!=1: return false
+	if not gc_frames_release(edit pool: pool.as_mut_slice(), token: first) or pool[1]!=0: return false
+	if gc_frames_release(edit pool: pool.as_mut_slice(), token: first): return false
+	let second=gc_frames_intern(edit pool: pool.as_mut_slice(), value: 4)
+	if second!=8589934592 or gc_frames_release(edit pool: pool.as_mut_slice(), token: first): return false
+	pool[1]=18446744073709551615
+	if gc_frames_intern(edit pool: pool.as_mut_slice(), value: 4)!=0: return false
+	pool[1]=0
+	pool[2]=4294967295
+	return gc_frames_intern(edit pool: pool.as_mut_slice(), value: 4)==0

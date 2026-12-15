@@ -49,3 +49,55 @@ pub fn gc_frames_order(edit ids: Slice[u32], force: bool) -> GcFramesOrder:
 			ids[count]=ids[i]
 			count+=1
 	return GcFramesOrder(count:, comparisons:)
+
+@export_abi
+pub fn gc_frames_sparse(cross, whole, member, force: bool, pages, world: u64) -> bool:
+	if cross or whole or member or force: return false
+	if world==0: return false
+	return pages<=(world-1)/2048
+
+// Append one new index at most once even when many reads select it.
+fn gc_frames_target(edit ids: Slice[u32], count, index: u32) -> u32:
+	facets fuel
+	for i in 0..<count:
+		if ids[i]==index: return count
+	if count==ids.len: return GC_FRAMES_WORLD
+	ids[count]=index
+	return count+1
+
+// Membership uses its own column marks. A full pass includes old
+// members too, so departures still receive an empty run.
+fn gc_frames_targets(edit p: GcPresent, s: GcFramesScopes, old, marks: Slice[u64], members: Slice[u32], column: u32, always: bool, edit ids: Slice[u32]) -> u32:
+	facets fuel
+	if p.status!=0: return 0
+	if p.turn==0 or s.entries>old.len/4 or marks.len%3!=0:
+		let _=gc_frames_refuse(edit p:, code: 3)
+		return 0
+	let group=p.turn-1
+	let full=gc_frames_full(always:, all: p.all, initialized: p.fixed)
+	var count: u32=0
+	if full:
+		for i in 0..<members.len:
+			count=gc_frames_target(edit ids:, count:, index: members[i])
+			if count==GC_FRAMES_WORLD: break
+	else:
+		let changes=marks.len/3
+		for i in 0..<changes:
+			let at=i*3
+			if marks[at]==as_u64(GC_READ_ROW) and marks[at+1]==as_u64(column):
+				count=gc_frames_target(edit ids:, count:, index: as_u32(marks[at+2]))
+				if count==GC_FRAMES_WORLD: break
+	let n=s.entries
+	for i in 0..<n:
+		if count==GC_FRAMES_WORLD: break
+		let at=i*4
+		if (old[at]>>32)!=as_u64(group): continue
+		let tag=as_u32(old[at+1])
+		if full and tag!=GC_FRAMES_MEMBER: continue
+		if not full and not gc_frames_woken(s:, now: p.clock, revision: p.revision, reset: p.reset, tag:, a: old[at+2], b: old[at+3], marks:): continue
+		count=gc_frames_target(edit ids:, count:, index: as_u32(old[at]))
+	if count==GC_FRAMES_WORLD:
+		let _=gc_frames_refuse(edit p:, code: 2)
+		return 0
+	let result=gc_frames_order(edit ids: ids.take_mut(count), force: false)
+	return result.count

@@ -1,0 +1,105 @@
+"""Forward implemented decisions in a scratch copy. Never edit the test modules."""
+import os
+from pathlib import Path
+import shutil
+
+tree = Path(os.environ["RUST_TREE"])
+root = Path("integrated")
+shutil.copytree(tree, root, symlinks=True)
+src = root / "game/core/src"
+
+
+def change(file, before, after):
+    path = src / (file + ".rs")
+    code = path.read_text()
+    assert code.count(before) == 1, (file,before)
+    path.write_text(code.replace(before,after))
+
+
+def section(file, first, last, replacement):
+    text = (src / (file + ".rs")).read_text()
+    start = text.index(first)
+    change(file, text[start:text.index(last,start)], replacement)
+
+
+change("present", "mod driver;", """
+#[allow(unsafe_code, unused_imports, dead_code)]
+mod k {
+    #[link(name="frames",kind="static")]
+    extern "C" {}
+    include!(env!("FRAME_ABI"));
+}
+mod driver;""")
+change("present","self.same && self.used == self.declared",
+       "k::gc_frames_retains(self.same,self.used as u64,self.declared as u64).unwrap()")
+change("present","always || self.all || !self.scopes.groups[group].initialized",
+       "k::gc_frames_full(always,self.all,self.scopes.groups[group].initialized).unwrap()")
+change("present","if let Some(old) = breaks.get_mut(slot).filter(|e| e.index == entity.index) {",
+       """let next = k::gc_frames_break_slot(slot as u32, breaks.len().try_into().unwrap(),
+            breaks.get(slot).map_or(0, |e| e.index), entity.index).unwrap();
+        if let Some(old) = breaks.get_mut(next as usize) {""")
+for name,expr in [('seed','>> _seed as u32 & 1'),('fault','& (1 << _fault as u32)')]:
+    change('present',f'self.faults.get() {expr} != 0',
+           f'k::gc_frames_fault(self.faults.get(),_{name} as u32).unwrap()')
+    change('present',f'self.faults.get() | (1 << {name} as u32)',
+           f'k::gc_sim_seed_present(self.faults.get(),{name} as u32).unwrap()')
+
+d = 'present/driver'
+change(d,'scopes.stale || !scopes.sequence_published',
+       'k::gc_frames_reset_sequence(scopes.stale,scopes.sequence_published).unwrap()')
+section(d,'let all =','scopes.unfinished = true;',"""let all = k::gc_frames_all(
+        scopes.unfinished, work.fault(Fault::PresentKeepsLooks), outside.is_some(),
+        scopes.stale, w.tick().0, scopes.tick.0, scopes.settings != Some(*settings),
+        scopes.fault(PresentFault::MissSettings), work.fault(Fault::RerunEveryScope)).unwrap();
+    """)
+change(d,'value.saturating_add(delta)','k::gc_frames_charge(value,delta).unwrap()')
+
+s = 'present/scopes'
+section(s,'if let Some(g) = self.scopes.group_at(turn)', 'self.scopes.groups.push(Group {',"""let existing = self.scopes.group_at(turn);
+        let turn_action = k::gc_frames_turn(existing.is_some(), self.fixed,
+            existing.map_or(0, |g| g.component), component,
+            cfg!(debug_assertions) && existing.is_some_and(|g| g.at != at)).unwrap();
+        if turn_action==750 { self.sequence_mismatch(at); }
+        if existing.is_none() {
+            """)
+change(s,"match self.stale {\n            true => Revision(0),\n            false => self.since,\n        }",
+       "Revision(k::gc_frames_since(self.stale,self.since.0).unwrap())")
+change(s,'let now = crate::read::tick_key',"""let due = |t: (u32,u32)| k::gc_frames_due(scopes.tick.0,read.world.tick().0,
+        (u64::from(t.0)<<32)|u64::from(t.1)).unwrap();
+    let now = crate::read::tick_key""")
+change(s,'let prior = crate::read::tick_key(scopes.tick);','')
+path=src/'present/scopes.rs'
+assert path.read_text().count('prior < *tick && *tick <= now')==2
+path.write_text(path.read_text().replace('prior < *tick && *tick <= now','due(*tick)'))
+for file in [s,'present/publish']:
+    change(file,'run.key_peak > 4 * run.key_used.max(1)',
+           'k::gc_frames_release_writer(run.key_peak as u64,run.key_used as u64).unwrap()')
+change('present/publish','''prior.scope != run.scope
+                        && (equal(previous_key == key)
+                            || (instance && equal(previous_key.0 == key.0)))''',
+       '''prior.scope != run.scope && {
+                        let same = equal(previous_key == key);
+                        let owner = same || (instance && equal(previous_key.0 == key.0));
+                        k::gc_frames_conflict(true, owner, instance, same).unwrap()
+                    }''')
+
+t='present/targets'
+section(t,'if cross + whole == 0','&& w.world',"""if k::gc_frames_sparse(cross!=0,whole!=0,member==Some(slot),
+                old_rule || unrelated || self.scopes.seeded(PresentSeed::WalkEveryMark),
+                pages as u64,w.world.len() as u64).unwrap()
+                """)
+section(t,'if force || !targets.windows', 'targets.dedup();',"""let result = k::gc_frames_order(targets,force).unwrap();
+        self.scopes.count(|c| {
+            c.comparisons += result.comparisons;
+            c.visited += 2 * targets.len() as u64;
+        });
+        targets.truncate(result.count as usize);
+        """)
+change(t,'targets.dedup();','')
+change('present/shared','self.column::<C>();',"""let action = super::k::gc_frames_fold_action(summary.get().is_some()).unwrap();
+            if action & 1 != 0 { self.column::<C>(); }
+            if action & 2 == 0 { return *summary.get().unwrap(); }""")
+for p in (root/'game/core').rglob("*.rs"):
+    if p.parent == src/'present' or p == src/'present.rs':
+        continue
+    assert p.read_bytes()==(tree/p.relative_to(root)).read_bytes()

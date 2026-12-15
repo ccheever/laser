@@ -1,0 +1,25 @@
+// A read acquires the column even on a hit. Unpublished partial folds
+// must stay invisible when the producer rejects a row.
+@export_abi
+pub fn gc_frames_fold_action(ready: bool) -> u32:
+	if ready: return 1
+	return 3
+
+record GcFramesFold:
+	ready: bool
+	value: u32
+	holds: u64
+
+fn gc_read_shared_fold(edit summary: GcFramesFold, initial: u32, values: Slice[u32], edit deps: Slice[u64], count, column: u32) -> u32:
+	facets fuel
+	let next=gc_read_record(edit entries: deps, count:, tag: GC_READ_COLUMN, a: as_u64(column), b: 0, earliest: false)
+	if next==GC_READ_FULL: return next
+	if gc_frames_fold_action(summary.ready)==1: return next
+	summary.holds+=1
+	var total=initial
+	for i in 0..<values.len:
+		if values[i]>4294967295-total: return GC_READ_FULL
+		total+=values[i]
+	summary.value=total
+	summary.ready=true
+	return next

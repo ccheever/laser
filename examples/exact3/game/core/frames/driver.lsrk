@@ -1,0 +1,114 @@
+@export_abi
+pub fn gc_frames_all(unfinished, keep, outside, stale: bool, now, prior: u64, different, miss, rerun: bool) -> bool:
+	return (unfinished and not keep) or outside or stale or now<prior or (different and not miss) or rerun
+
+@export_abi
+pub fn gc_frames_charge(current, delta: u64) -> u64:
+	if delta>18446744073709551615-current: return 18446744073709551615
+	return current+delta
+
+@export_abi
+pub fn gc_frames_reset_sequence(stale, published: bool) -> bool:
+	return stale or not published
+
+// A session lends two separate banks of scope records. The first
+// 'turns' entries hold component and call site, followed by the reverse
+// dependency relation. Successful publication switches the bank.
+const GC_FRAMES_WORLD: u32=4294967295
+const GC_FRAMES_OUTSIDE: u64=18446744073709551615
+const GC_FRAMES_MEMBER: u32=12
+const GC_FRAMES_DEADLINE: u32=13
+const GC_FRAMES_WIDTH: u32=4
+
+record GcFramesScopes:
+	bank: bool
+	turns: u32
+	entries: u32
+	clock: u64
+	since: u64
+	reset: u64
+	settings: u32
+	published: bool
+	stale: bool
+	unfinished: bool
+	until: u64
+
+record GcPresent:
+	turn: u32
+	entries: u32
+	clock: u64
+	revision: u64
+	reset: u64
+	settings: u32
+	all: bool
+	fixed: bool
+	status: u32
+	active: u32
+	used: u32
+	until: u64
+	report: GcPresentReport
+
+fn gc_frames_new() -> GcFramesScopes:
+	return GcFramesScopes(bank: false, turns: 0, entries: 0, clock: 0, since: 0, reset: 0, settings: 0, published: false, stale: false, unfinished: false, until: 0)
+
+fn gc_frames_settings(s: GcSettings) -> u32:
+	var bits: u32=0
+	if s.dark: bits+=1
+	if s.increased_contrast: bits+=2
+	if s.reduced_motion: bits+=4
+	if s.prove_present: bits+=8
+	if s.prove_scratch: bits+=16
+	return bits
+
+// Input marks are recorder triples. A row also wakes its column,
+// a life mark wakes Lives. Epoch marks carry the new generation.
+fn gc_frames_woken(s: GcFramesScopes, now, revision, reset: u64, tag: u32, a, b: u64, marks: Slice[u64]) -> bool:
+	facets fuel
+	if tag==GC_READ_TICK: return now!=s.clock
+	if tag==GC_READ_BEFORE: return gc_frames_due(prior: s.clock, now:, limit: a)
+	if tag==GC_READ_REVISION: return revision!=s.since
+	if tag==GC_READ_RESET: return reset!=s.reset
+	let n=marks.len/3
+	for i in 0..<n:
+		let at=i*3
+		let what=marks[at]
+		if tag==GC_READ_LIVES and what==as_u64(GC_READ_LIFE): return true
+		if marks[at+1]!=a: continue
+		if tag==GC_READ_COLUMN and what==as_u64(GC_READ_ROW): return true
+		if what!=as_u64(tag): continue
+		if tag==GC_READ_EPOCH:
+			if marks[at+2]!=b: return true
+		else:
+			if marks[at+2]==b: return true
+	return false
+
+fn gc_frames_begin(edit s: GcFramesScopes, old, marks: Slice[u64], now, revision, reset: u64, settings: u32) -> GcPresent:
+	facets fuel
+	var outside=GC_FRAMES_WORLD
+	let count=s.entries
+	var status: u32=0
+	if count>old.len/4 or marks.len%3!=0:
+		status=3
+	else:
+		for pass in 0..<2:
+			for i in 0..<count:
+				let at=i*4
+				if old[at]!=GC_FRAMES_OUTSIDE: continue
+				let tag=as_u32(old[at+1])
+				if (tag==GC_READ_BEFORE)!=(pass==1): continue
+				if gc_frames_woken(s:, now:, revision:, reset:, tag:, a: old[at+2], b: old[at+3], marks:):
+					outside=i
+					break
+			if outside!=GC_FRAMES_WORLD: break
+	let changed=outside!=GC_FRAMES_WORLD
+	let all=gc_frames_all(unfinished: s.unfinished, keep: false, outside: changed, stale: s.stale, now:, prior: s.clock, different: not s.published or settings!=s.settings, miss: false, rerun: false)
+	s.unfinished=true
+	let report=GcPresentReport(added: 0, changed: 0, removed: 0, kept: 0, scopes_rerun: 0, scopes_always: 0, outside_changed: changed, has_outside_read: changed, outside_read: GcHandle(slot: outside, generation: as_u32(s.since&4294967295)))
+	return GcPresent(turn: 0, entries: 0, clock: now, revision:, reset:, settings:, all:, fixed: not gc_frames_reset_sequence(stale: s.stale, published: s.published), status:, active: 0, used: 0, until: 0, report:)
+
+fn gc_frames_refuse(edit p: GcPresent, code: u32) -> bool:
+	if p.status==0: p.status=code
+	return false
+
+fn gc_frames_cancel(edit p: GcPresent) -> bool:
+	return gc_frames_refuse(edit p:, code: 5)
