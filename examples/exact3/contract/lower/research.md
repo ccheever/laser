@@ -865,3 +865,10 @@ Collections failed a selector mutation and a doctest dependency.
 See the recorded isolated reruns and subsequent group changes above.
 The seven other group drivers passed. The root check retained
 partial.json. It did not replace any published full-run evidence.
+
+The 49a000de2 combined run accepted term's fresh evidence after
+enabling thin LTO for its group. The adapter passed 205 lower, three
+width, 177 origin, 110 CLI library, 12 CLI termination and one extra
+surface test. The invoked_pass flag was true for lower, CLI and the
+extra surface case. It was false for origin and width. Group driver
+success here does not imply a termination call in the dependent.
