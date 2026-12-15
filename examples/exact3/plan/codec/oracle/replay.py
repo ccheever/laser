@@ -219,10 +219,12 @@ pub fn test_plan_validate_{i}() -> bool:
 """
     return body
 
-def structures(inputs):
+def structures(inputs,extra):
     body=source(Path(__file__).with_name('structure.lsrk').read_text())
     rows=list(observations(inputs,13))
     assert len(rows)==16
+    rows.extend(observations(extra,13))
+    assert len(rows)==26
     for count,(raw,expected,error) in enumerate(rows):
         assert not error
         body+=f"""

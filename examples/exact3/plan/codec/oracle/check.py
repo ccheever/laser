@@ -212,12 +212,21 @@ def runtime(flags):
         ('code_empty','if error.tag!=0: return plan_code_error_at(code: error, table: id','if error.tag>1: return plan_code_error_at(code: error, table: id'),
         ('encoded_count','v: (id<<24)|t.rows','v: (id<<24)|(t.rows+1)')])
 
-    structure=structures(inputs)
+    from source import source
+    build('order',source((oracle/'order.lsrk').read_text()),'native64')
+    env['ORDER_BINDINGS']=str(work/'orderabi/order.rs')
+    run(2,env['PLAN_RUSTC'],'--edition=2021','-O','-Cpanic=abort',oracle/'order.rs',
+        *flags,'-L.','-lstatic=order','-o','orders')
+    result=run(2,'./orders')
+    evidence['permutations']=int(result.split()[-1])
+    assert evidence['permutations']>=5000
+    structure=structures(inputs,work/'extra')
     replay('structure',structure,[
+        ('stable_tie','return cmp<0\n\n// Max-heap','return cmp<0 or (cmp==0 and a<b)\n\n// Max-heap'),
         ('rank','ranks[order.at(i)]=i','ranks[order.at(i)]=0'),
         ('design','marks[index]=1','marks[index]=0'),
         ('patch','dst[start+pos+j]=as_u8(rank','dst[start+pos+j]=as_u8((rank+1)')])
-    evidence['structure_calls']=16
+    evidence['structure_calls']=26
     replay('validation',validations(inputs,json.loads((work/'format.json').read_text()),work/'extra'),[
         ('ignore_header','header.router>=slots','header.router>PLAN_NONE'),
         ('unchecked_code','if error.tag!=0: return plan_code_error_at(code: error, table: id','if error.tag==0: return plan_code_error_at(code: error, table: id')])

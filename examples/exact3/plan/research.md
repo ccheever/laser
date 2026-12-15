@@ -590,10 +590,19 @@ sites. These are differential checks, without a Rust adapter for codec.
 
 K marks design-only values, cancels marks on table and instruction
 references, checks body starts, sorts retained IDs and patches the
-new code copy. Sixteen captured structure comparisons passed all three
-arms. Equal text uses original ID as tie-breaker. Rust's unstable
-sort can disagree for long runs of equal strings. The source does
-not promise a stable order. More duplicate-heavy probes are needed.
+new code copy. The original tie-breaker failed at 33 IDs in three
+repeating classes. The first ID was 0 in K and 30 in Rust. Each
+instruction stores the rank, so stable ordering changes the result.
+The revised ID permutation mirrors ipnsort for three-word items.
+The local Rust 1.99.1 standard library documentation provided the
+partition and pivot algorithms. All comparisons use 1.100.1.
+K uses iterative ternary sampling, a bounded stack of partitions,
+stable insertion on short runs and heap fallback. A u32 input takes
+at most 62 partition levels and ten levels of octant sampling.
+All 5,190 native permutations matched through length 65,536. All 16
+captured images and ten generated images passed on three arms.
+Restoring the original tie-breaker failed five of the ten new cases.
+The Rust sort is unspecified, so retest this when changing toolchains.
 
 ## Generated entry and primitive reads
 
