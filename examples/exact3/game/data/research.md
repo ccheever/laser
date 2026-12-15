@@ -212,3 +212,14 @@ a 1 MiB Wasm stack and enforce a 512 KiB aggregate array budget.
 The large arrays are replay workspaces. K builds independently from
 the reference with ./check.sh build. The check runner uses the
 environment and generates the overlay under the supplied Cargo target.
+
+[observed] Migration now requests decode, transform and encode in
+order, short-circuiting on a refusal or a removed row. The callback
+itself is application code. The Rust bridge exposes the requested
+types and invokes that supplied function. It marshals LoadReport
+vectors on every call, so repeated single-field edits pay for a full
+copy in the adapter. The K representation reuses its storage. Eight
+new typed, defaults and record trace vectors passed on all three arms
+and Wasm. The scratch overlay removed the old migration bodies and
+passed 55 data and 88 input tests. The original work tests remain
+included verbatim. Rung promotion waits for the final rerun.

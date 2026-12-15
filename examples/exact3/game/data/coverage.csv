@@ -4,7 +4,7 @@ game/data/src/codec.rs,612,src,partial,2,codec.lsrk digest.lsrk wire.lsrk,Bounde
 game/data/src/fixed.rs,221,src,partial,2,fixed.lsrk,Str vectors plus private scalar Seq and shared slot checks. Rust retains generic derives and automatic Rc drop.
 game/data/src/index.rs,662,src,partial,2,index.lsrk,Scalar AVL walks stable sort and merge. Vectors cover exhaustion and merge. Rust retains generic comparators drops unwind Vec capacity and debug faults.
 game/data/src/lib.rs,428,src,partial,2,text.lsrk codec.lsrk vendor/base/001/text.lsrk,Text content limit and lists. Rust owns generic traits.
-game/data/src/migration.rs,268,src,partial,2,migration.lsrk wire.lsrk,Report field spans and header rewrite. Generic transform closure remains Rust.
+game/data/src/migration.rs,268,src,complete,2,migration.lsrk wire.lsrk,K owns typed callback requests header transforms report accumulation and field boundaries. Rust marshals user-provided callbacks and public vectors.
 game/data/src/refusal.rs,286,src,partial,2,refusal.lsrk,Delivery bytes fallback and clamps. Rust retains Fragment display formatted panics unwinding and global abort slot.
 game/data/src/shape.rs,1134,src,partial,2,digest.lsrk shape.lsrk slots.lsrk convert.lsrk view.lsrk,Shape codec skip mapping conversion holes and scoped diagnostics. Rust retains full Debug output declarations and plan flags.
 game/data/src/slots.rs,227,src,partial,2,slots.lsrk,Seek plans default bytes and saved positions. Rust retains generic shells skip callbacks Rc plans and complete retired handling.

@@ -421,3 +421,55 @@ pub fn views() {
     }
     view(&Shape::Array(Box::new(rec(&[])), 100), &[], &[]);
 }
+
+pub fn migrations() {
+    let step = migrate::<u8, u16>(|x| (x != 0).then_some(x as u16 + 256));
+    for bytes in [&[][..], &[0], &[1, 2], &[255]] {
+        let mut r = Reader::new(bytes);
+        let mut dst = Writer::new();
+        let result = step.rewrite(&mut r, &mut dst);
+        let mut w = Writer::new();
+        w.bytes(bytes);
+        w.bool(step.is_typed());
+        w.u64(step.source());
+        w.u64(step.destination().unwrap());
+        outcome(&mut w, result.clone().err(), r.position());
+        w.bool(result.unwrap_or(false));
+        w.bytes(dst.as_bytes());
+        emit("typed", w);
+    }
+    let mut report = LoadReport::default();
+    let mut w = Writer::new();
+    for (id, flags) in [(7, 0), (5, 7), (7, 3), (5, 4)] {
+        w.u64(id);
+        w.u32(flags);
+        w.len(report.record(id, flags & 1 != 0, flags & 2 != 0, flags & 4 != 0));
+        w.len(report.records.len());
+        for r in &report.records {
+            for n in [r.id, r.visited, r.migrated, r.changed, r.defaulted, r.removed] {
+                w.u64(n);
+            }
+        }
+    }
+    emit("records", w);
+    for (old, supplied, now) in [
+        (vec![9], vec![3], vec![9, 2, 3]),
+        (vec![], vec![2, 3], vec![2, 3]),
+        (vec![3], vec![], vec![3]),
+    ] {
+        let mut w = Writer::new();
+        let mut shape = |tags: Vec<u32>| {
+            w.len(tags.len());
+            let mut fields = vec![];
+            for t in tags { w.u32(t); fields.push((t, Shape::U8)); }
+            let Shape::Record(r) = rec(&fields) else { unreachable!() };
+            r
+        };
+        let (a,b,c) = (shape(old),shape(supplied),shape(now));
+        let mut report = LoadReport::default();
+        w.bool(report.defaults(99, &a, &b, &c));
+        w.len(report.fields.len());
+        for x in report.fields { w.u32(x.tag); w.u64(x.changed); w.u64(x.defaulted); }
+        emit("defaults",w);
+    }
+}

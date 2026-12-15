@@ -29,11 +29,10 @@ fn gd_replay_rewrite(v: Slice[u8]) -> bool:
 	let data=v.tail(20)
 	var step=gd_dropped(id)
 	if to!=0: step=gd_renamed(source: id, destination: to)
-	var reader=gd_reader()
 	var dst: FixedArray[u8, 32]=fixed_new()
-	let end=gd_rewrite(step:, edit r: reader, src: data.take(n), replacement: b"", keep: false, edit dst: dst.as_mut_slice(), pos: 0)
-	if step.keep!=(data[n]==1) or reader.pos!=data.read_u32_le(n+1): return false
-	return end==data.read_u32_le(n+5) and gd_match(src: dst.as_slice(), pat: data.tail(n+9), at: 0)
+	let reader=gd_header(step:, src: data.take(n), edit dst: dst.as_mut_slice())
+	if reader.code!=0 or (reader.tag==5)!=(data[n]==1) or reader.pos!=data.read_u32_le(n+1): return false
+	return reader.written==data.read_u32_le(n+5) and gd_match(src: dst.as_slice(), pat: data.tail(n+9), at: 0)
 
 fn gd_bound_key(nodes: Slice[u64], at: u32) -> u32:
 	if at==GD_NONE: return GD_NONE

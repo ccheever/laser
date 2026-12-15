@@ -20,6 +20,11 @@ edits = [
     ("digit+%87","digit+%86"),
 ]
 controls = [
+    ('if present: return 3','if present: return 4'),
+    ('if not ok: return 6','if not ok: return 1'),
+    ('if migrated: rows[6*i+2]+=1','if migrated: rows[6*i+2]+=2'),
+    ('if not changed: any=true','if not changed: any=false'),
+
     ('marked=gd_match(src: marker, pat: GD_DESCRIBED, at: 0)','marked=true'),
 
     ('if i!=0: at=gd_copy(edit dst:, at:, src: b".")','if i!=0: at=gd_copy(edit dst:, at:, src: b"/")'),

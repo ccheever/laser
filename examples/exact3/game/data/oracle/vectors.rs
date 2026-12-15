@@ -227,6 +227,7 @@ fn main() {
     }
 
     extras::cases();
+    extras::migrations();
     extras::views();
     extras::diagnostics();
     extras::conversions();

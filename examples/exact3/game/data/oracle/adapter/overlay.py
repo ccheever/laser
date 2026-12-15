@@ -68,3 +68,10 @@ for n in [32,64]:
 if r.code!=0 {{clamp_f{n}_bounds(lo,hi);}}
 f{n}::from_bits(r.bits as u{n})''')
 p.write_text(s)
+p=source/'codec.rs'
+p.write_text(p.read_text()+Path('oracle/adapter/status.rs').read_text())
+p=source/'migration.rs'
+s=p.read_text()
+p.write_text(s[:s.index('#[derive(Clone)]')]+Path('oracle/adapter/migration.rs').read_text()
+             +s[s.index('/// Counts for a saved record'):s.index('impl LoadReport')]
+             +s[s.index('#[cfg(all(test,'):])
