@@ -1,6 +1,6 @@
 rust_path,rust_lines,status,k_paths,evidence,notes
-engine/stdlib/src/lib.rs,14,untouched,,,Interface specified
-engine/stdlib/src/number.rs,195,untouched,,,Interface specified
-engine/stdlib/src/tests.rs,155,untouched,,,Interface specified
-engine/stdlib/src/text.rs,71,untouched,,,Interface specified
-engine/stdlib/src/time.rs,139,untouched,,,Interface specified
+engine/stdlib/src/lib.rs,14,complete,number.lsrk text.lsrk time.lsrk,joined builds,All three modules
+engine/stdlib/src/number.rs,195,complete,number.lsrk decimal.lsrk,20000 differential rows,Local decimal parser
+engine/stdlib/src/tests.rs,155,complete,tests.lsrk,11 tests,Includes the original nine tests
+engine/stdlib/src/text.rs,71,complete,text.lsrk utf8.lsrk,1112064 scalars,Build time Unicode 17 tables
+engine/stdlib/src/time.rs,139,complete,time.lsrk,20000 differential rows,Calendar and wall time

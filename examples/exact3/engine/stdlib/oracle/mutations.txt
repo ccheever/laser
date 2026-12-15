@@ -1,0 +1,18 @@
+x-t>=0.5 => x-t>0.5
+a<STDLIB_SIGN => a>STDLIB_SIGN
+a>=STDLIB_SIGN => a<STDLIB_SIGN
+if exp<1125899906842624 => if exp<65536
+if bits==0: return stdlib_bad_decimal() => if bits==1: return stdlib_bad_decimal()
+if i<0.0: i=size+i => if i<0.0: i=size-i
+if (bits&~STDLIB_SIGN)>=STDLIB_INF: return StdlibCount(value: 0, status: 2) => if (bits&~STDLIB_SIGN)>=STDLIB_INF: return StdlibCount(value: 0, status: 1)
+cp==65279 => cp==65278
+b>=240: units+=1 => b>=241: units+=1
+if start==s.len: start=i => if start==s.len: start=0
+dst[pos+1]=130 => dst[pos+1]=131
+n+as_u64(size)>max_bytes => n+as_u64(size)>=max_bytes
+as_u32(upper) => as_u32(not upper)
+year%400==0 => year%400!=0
+d.day-719469 => d.day-719468
+rest<0 => rest<1
+minutes>1080.0 => minutes>1081.0
+hour>=12 => hour>12
