@@ -1,0 +1,85 @@
+from "text.lsrk" import base_validate, base_scalar, base_encode_scalar
+from "radix.lsrk" import base_nibble
+
+fn cli_ascii_digit(c: u32) -> bool:
+	return c>=48 and c<=57
+
+fn cli_continuation(c: u8) -> bool:
+	return c==32 or c==9 or c==10 or c==12 or c==13
+
+// No escape expands beyond the bytes that spelled it. Return -1 for
+// insufficient space and -2 for an unknown or invalid spelling.
+@export_abi
+pub fn cli_decode_grant(text: Slice[u8], ts: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if dst.len<text.len: return -1
+	if base_validate(text)!=as_u64(text.len): return -2
+	var i: u32=0
+	var n: u32=0
+	while i<text.len:
+		if text[i]!=92:
+			dst[n]=text[i]
+			i+=1
+			n+=1
+			continue
+		i+=1
+		if i==text.len: return -2
+		let scalar=base_scalar(s: text, at: i)
+		let c=as_u32(scalar)
+		i=as_u32(scalar>>32)
+		if c==13 or c==10:
+			if c==13 and i<text.len and text[i]==10: i+=1
+			if not ts:
+				while i<text.len and cli_continuation(text[i]):
+					i+=1
+			continue
+		if ts and (c==8232 or c==8233): continue
+		var value=c
+		if c==120 or c==117:
+			value=0
+			if c==117 and i<text.len and text[i]==123:
+				i+=1
+				var digits: u32=0
+				while i<text.len and text[i]!=125:
+					let b=text[i]
+					i+=1
+					if not ts and b==95: continue
+					let digit=base_nibble(as_u32(b))
+					if digit>=16 or value>0xfffffff: return -2
+					value=value*16+digit
+					digits+=1
+				if i==text.len or digits==0 or (not ts and digits>6): return -2
+				i+=1
+			else:
+				var count: u32=2
+				if c==117:
+					if not ts: return -2
+					count=4
+				if count>text.len-i: return -2
+				for j in 0..<count:
+					let digit=base_nibble(as_u32(text[i+j]))
+					if digit==16: return -2
+					value=value*16+digit
+				i+=count
+				if not ts and value>127: return -2
+		else if c==110:
+			value=10
+		else if c==114:
+			value=13
+		else if c==116:
+			value=9
+		else if c==48:
+			if ts and i<text.len and cli_ascii_digit(as_u32(text[i])): return -2
+			value=0
+		else if ts and c==98:
+			value=8
+		else if ts and c==102:
+			value=12
+		else if ts and c==118:
+			value=11
+		else if c!=92 and c!=39 and c!=34 and (not ts or cli_ascii_digit(c)):
+			return -2
+		let end=base_encode_scalar(x: value, at: n, edit dst:)
+		if end<0: return end
+		n=as_u32(end)
+	return as_i64(n)

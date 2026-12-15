@@ -63,6 +63,27 @@ fn main() {
     examples();
     sprite_cases();
     projection_cases();
+    for bits in [0x4c6ff4e0,0x4c6ff4df,0x4c6ff4e1,0xcc6ff4e0] {
+        let mut bytes=f32::from_bits(bits).to_string().into_bytes();
+        let mut w=vec![bits,u32::try_from(bytes.len()).unwrap()];
+        bytes.extend([0;3]);
+        w.extend(bytes.chunks_exact(4).map(|b|u32::from_le_bytes(b.try_into().unwrap())));
+        row("roundtie",&w);
+    }
+    for [dx,ex,advance] in std::hint::black_box([[0.0f32,-0.0,0.0],[-0.0,0.0,0.0],[0.0,-0.0,-0.0],[-0.0,0.0,-0.0]]) {
+        let glyphs=vec![Glyph::new('A',[0,0,1,1],advance,Vec2::new(dx,0.)),
+                        Glyph::new('B',[0,0,1,1],advance,Vec2::new(ex,0.))];
+        let mut w=Vec::new();
+        for g in &glyphs {glyph_words(&mut w,g);}
+        let id=GlyphSetId::new(7);
+        let kerning=if advance.is_sign_negative(){vec![(('A','B'),advance)]}else{vec![]};
+        let set=text::PreparedSet{id,line_height:1.,baseline:1.,replacement:0,glyphs,kerning};
+        let l=text::layout(&Text::new("AB",1.,[255;4]).alignment(Alignment::Center).set(id),&[set]);
+        w.extend(l.rect.map(f32::to_bits));
+        w.extend(l.glyphs.iter().map(|g|g.at.x.to_bits()));
+        w.push(u32::from(last_zero()));
+        row("zerotext",&w);
+    }
     quad_cases();
     report::checks();
     generations();

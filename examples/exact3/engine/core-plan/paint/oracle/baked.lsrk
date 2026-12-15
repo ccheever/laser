@@ -1,13 +1,14 @@
 @export_abi
 pub fn test_cp_paint_baked() -> bool:
 	facets no_gc, fuel
+	var index: FixedArray[u32,10]=fixed_new()
 	var pool: FixedArray[u8,16]=fixed_new()
-	if cp_paint_text(edit pool: pool.as_mut_slice(), word: b"word", insert: false)!=CP_PAINT_MISSING: return false
-	if cp_paint_text(edit pool: pool.as_mut_slice(), word: b"word", insert: true)!=4: return false
-	if cp_paint_text(edit pool: pool.as_mut_slice(), word: b"word", insert: true)!=4: return false
-	if cp_paint_text(edit pool: pool.as_mut_slice(), word: b"WORD", insert: true)!=CP_PAINT_MISSING: return false
-	if cp_paint_text(edit pool: pool.as_mut_slice(), word: b"", insert: true)!=12: return false
-	if cp_paint_text(edit pool: pool.as_mut_slice(), word: b"\xff", insert: true)!=CP_PAINT_MISSING: return false
+	if cp_paint_text(edit pool: pool.as_mut_slice(), edit index: index.as_mut_slice(), word: b"word", insert: false)!=CP_PAINT_MISSING: return false
+	if cp_paint_text(edit pool: pool.as_mut_slice(), edit index: index.as_mut_slice(), word: b"word", insert: true)!=4: return false
+	if cp_paint_text(edit pool: pool.as_mut_slice(), edit index: index.as_mut_slice(), word: b"word", insert: true)!=4: return false
+	if cp_paint_text(edit pool: pool.as_mut_slice(), edit index: index.as_mut_slice(), word: b"WORD", insert: true)!=CP_PAINT_MISSING: return false
+	if cp_paint_text(edit pool: pool.as_mut_slice(), edit index: index.as_mut_slice(), word: b"", insert: true)!=12: return false
+	if cp_paint_text(edit pool: pool.as_mut_slice(), edit index: index.as_mut_slice(), word: b"\xff", insert: true)!=CP_PAINT_MISSING: return false
 	var rows: FixedArray[u32,56]=fixed_new()
 	for i in 0..<4:
 		rows[i*14]=52
@@ -118,10 +119,11 @@ pub fn test_cp_paint_baked_fallback() -> bool:
 @export_abi
 pub fn test_cp_paint_distinct_strings() -> bool:
 	facets no_gc, fuel
+	var index: FixedArray[u32,10]=fixed_new()
 	var pool: FixedArray[u8,20]=fixed_new()
-	if cp_paint_text(edit pool: pool.as_mut_slice(), word: b"word", insert: true)!=4: return false
-	if cp_paint_text(edit pool: pool.as_mut_slice(), word: b"WORD", insert: true)!=12: return false
-	return cp_paint_text(edit pool: pool.as_mut_slice(), word: b"wOrd", insert: false)==CP_PAINT_MISSING
+	if cp_paint_text(edit pool: pool.as_mut_slice(), edit index: index.as_mut_slice(), word: b"word", insert: true)!=4: return false
+	if cp_paint_text(edit pool: pool.as_mut_slice(), edit index: index.as_mut_slice(), word: b"WORD", insert: true)!=12: return false
+	return cp_paint_text(edit pool: pool.as_mut_slice(), edit index: index.as_mut_slice(), word: b"wOrd", insert: false)==CP_PAINT_MISSING
 
 @export_abi
 pub fn test_cp_paint_baked_links() -> bool:
@@ -150,10 +152,11 @@ pub fn test_cp_paint_baked_links() -> bool:
 	if cp_baked_mount_request(styles: true, stateful: true, has_paint: true, has_baked: true)!=7: return false
 	if cp_baked_mount_request(styles: false, stateful: true, has_paint: true, has_baked: true)!=0: return false
 	if cp_baked_scalar_kind(0) or not cp_baked_scalar_kind(1) or not cp_baked_scalar_kind(2) or cp_baked_scalar_kind(3): return false
+	var index: FixedArray[u32,10]=fixed_new()
 	var pool: FixedArray[u8,12]=fixed_new()
-	if cp_paint_text(edit pool: pool.as_mut_slice(), word: b"word", insert: true)!=4: return false
-	if cp_paint_text_find(pool: pool.as_slice(), word: b"WORD")!=CP_PAINT_MISSING: return false
-	if cp_paint_text_find(pool: pool.as_slice(), word: b"word")!=4: return false
+	if cp_paint_text(edit pool: pool.as_mut_slice(), edit index: index.as_mut_slice(), word: b"word", insert: true)!=4: return false
+	if cp_paint_text_find(pool: pool.as_slice(), index: index.as_slice(), word: b"WORD")!=CP_PAINT_MISSING: return false
+	if cp_paint_text_find(pool: pool.as_slice(), index: index.as_slice(), word: b"word")!=4: return false
 	var table: FixedArray[u32,8]=fixed_new()
 	if cp_baked_put(edit table: table.as_mut_slice(), prop: 5, written: 1, kind: 4, lo: 0, hi: 0, value: 7)!=0: return false
 	if cp_baked_resolve(hit: true, dynamic: table.as_slice(), prop: 5, written: 1)!=0: return false
@@ -197,3 +200,57 @@ fn cp_paint_check_forest(forest,key: u32, expected: bool) -> bool:
 	var ids: FixedArray[u32,1]=fixed_new()
 	ids[0]=key
 	return cp_baked_mounts_any(nodes: nodes.as_slice(), bindings: ids.as_slice())==expected
+
+@export_abi
+pub fn test_cp_paint_baked_duplicate() -> bool:
+	facets no_gc, fuel
+	var table: FixedArray[u32,26]=fixed_new()
+	for i in 0..<4:
+		let kind=i+1
+		if cp_baked_put(edit table: table.as_mut_slice(), prop: 52, written: 1, kind:, lo: 0, hi: 0, value: 10)!=0: return false
+		if cp_baked_put(edit table: table.as_mut_slice(), prop: 52, written: 1, kind:, lo: 0, hi: 0, value: 20)!=0: return false
+		let at=cp_baked_find(table: table.as_slice(), prop: 52, written: 1, kind:, lo: 0, hi: 0)
+		if at==CP_PAINT_MISSING: return false
+		if kind==4:
+			if table[at+5]!=10: return false
+		else:
+			if table[at+5]!=20: return false
+	return table[0]==4 and table[1]==3
+
+@export_abi
+pub fn test_cp_paint_baked_indices() -> bool:
+	facets no_gc, fuel
+	var pool: FixedArray[u8,22]=fixed_new()
+	var index: FixedArray[u32,14]=fixed_new()
+	var small: FixedArray[u32,5]=fixed_new()
+	var single: FixedArray[u32,6]=fixed_new()
+	var tiny: FixedArray[u32,1]=fixed_new()
+	var empty: FixedArray[u32,2]=fixed_new()
+	if cp_paint_text(edit pool: pool.as_mut_slice(), edit index: small.as_mut_slice(), word: b"a", insert: true)!=CP_PAINT_MISSING: return false
+	if cp_paint_text(edit pool: pool.as_mut_slice(), edit index: single.as_mut_slice(), word: b"a", insert: true)!=4: return false
+	if cp_paint_text_find(pool: pool.as_slice(), index: single.as_slice(), word: b"a")!=4: return false
+	if cp_paint_text(edit pool: pool.as_mut_slice(), edit index: single.as_mut_slice(), word: b"b", insert: true)!=CP_PAINT_MISSING: return false
+	for i in 0..<6: index[i]=single[i]
+	if cp_paint_text(edit pool: pool.as_mut_slice(), edit index: index.as_mut_slice(), word: b"b", insert: true)!=9: return false
+	if cp_paint_text_find(pool: pool.as_slice(), index: index.as_slice(), word: b"a")!=4: return false
+	if cp_paint_text_find(pool: pool.as_slice(), index: index.as_slice(), word: b"b")!=9: return false
+	var rows: FixedArray[u32,28]=fixed_new()
+	var table: FixedArray[u32,14]=fixed_new()
+	if cp_baked_prepare(rows: rows.as_slice(), edit table: tiny.as_mut_slice())!=2: return false
+	if cp_baked_prepare(rows: rows.as_slice(), edit table: empty.as_mut_slice())!=0: return false
+	for i in 0..<2:
+		let at=14*i
+		rows[at]=52
+		rows[at+2]=4097+128+2048
+		rows[at+4]=1
+		rows[at+10]=10+10*i
+		rows[at+11]=100+i
+	if cp_baked_prepare(rows: rows.as_slice(), edit table: table.as_mut_slice())!=0: return false
+	if table[0]!=1 or table[1]!=1: return false
+	if cp_baked_get(table: table.as_slice(), prop: 52, written: 0, kind: 1, lo: 0, hi: 0, clears: false)!=20: return false
+	rows[2]+=6
+	rows[16]+=6
+	if cp_baked_prepare(rows: rows.as_slice(), edit table: table.as_mut_slice())!=0: return false
+	if table[0]!=2 or table[1]!=1: return false
+	if cp_baked_get(table: table.as_slice(), prop: 52, written: 0, kind: 1, lo: 0, hi: 0, clears: false)!=20: return false
+	return cp_baked_get(table: table.as_slice(), prop: 52, written: 0, kind: 1, lo: 1, hi: 0, clears: false)==0x100000064

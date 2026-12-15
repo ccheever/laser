@@ -1,6 +1,8 @@
 #!/bin/bash
 set -euo pipefail
 export PYTHONDONTWRITEBYTECODE=1
+# The release benchmark links the Cargo rlib with a separate rustc call.
+export CARGO_PROFILE_RELEASE_LTO=false
 cd "$(dirname "$0")"
 export GROUP="$(pwd -P)"
 : "${LASER:?}" "${LASER_LEAN_CHECK:?}" "${LASER_CACHE_DIR:?}" "${CARGO_TARGET_DIR:?}"
@@ -64,6 +66,7 @@ cd "$TMPDIR"
 ./reference > vectors
 sed 's/$/|/' vectors | cmp - "$GROUP/oracle/vectors"
 node "$GROUP/oracle/wasm.mjs" | tee wasm.count
+python3 "$GROUP/oracle/adapter/bake_probe.py"
 python3 "$GROUP/oracle/replay.py"
 python3 "$GROUP/oracle/guards.py"
 . "$GROUP/oracle/adapter/check.sh"

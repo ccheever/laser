@@ -267,3 +267,53 @@ pub fn test_cl_styles_index_bounds() -> bool:
   if cl_styles_class_index(keys: b"", decls:, edit plan: plan.as_mut_slice().take_mut(2))!=CL_NONE: return false
   if cl_styles_class_index(keys: b"", decls:, edit plan: plan.as_mut_slice())!=3: return false
   return plan[0]==0 and plan[1]==0 and plan[2]==4
+
+fn cl_styles_test_cover(tag, input: Slice[u8], want, reply: u32) -> bool:
+  facets no_gc, fuel
+  let attrs=input.tail(1).take(as_u32(input[0]))
+  let first=input.tail(2+attrs.len).take(as_u32(input[1+attrs.len]))
+  let second=input.tail(3+attrs.len+first.len)
+  let code=cl_styles_class_cover(tag:, attrs:, first:, second:, reply: 0)
+  if reply==0: return code==want
+  if code!=2: return false
+  return cl_styles_class_cover(tag:, attrs:, first:, second:, reply:)==want
+
+pub fn test_cl_styles_cover_bounds() -> bool:
+  facets no_gc, fuel
+  if cl_styles_class_cover(tag: b"list", attrs: b"", first: b"", second: b"", reply: 3)!=CL_NONE: return false
+  if cl_styles_class_cover(tag: b"scroll", attrs: b"", first: b"", second: b"", reply: 1)!=CL_NONE: return false
+  return cl_styles_class_cover(tag: b"scroll", attrs: b"", first: b"", second: b"x", reply: 0)==CL_NONE
+
+fn cl_styles_test_paint(style, name: Slice[u8], kind: u32, want: u64, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,512]=fixed_new()
+  let got=cl_styles_paint(style:, name:, kind:, edit dst: dst.as_mut_slice())
+  if got!=want: return false
+  if (got>>32)!=5: return expected.len==0
+  return as_u32(got)==expected.len and dst.as_slice().eq_at(0,expected)
+
+fn cl_styles_test_decor_key(data, expected: Slice[u8], at, want: u32) -> bool:
+  facets no_gc, fuel
+  let size=expected.read_u32_le(want)
+  if data.read_u32_le(at)!=size: return false
+  return data.eq_at(at+4,expected.tail(want+4).take(size))
+
+fn cl_styles_test_decor_table(names, input: Slice[u8], count: u32, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var plan: FixedArray[u32,32]=fixed_new()
+  let scoped=input[0]!=0
+  let aliases=input.tail(5)
+  let used=cl_styles_decor_table(names:, aliases:, scoped:, source: input.read_u32_le(1), edit plan: plan.as_mut_slice())
+  if used!=count: return false
+  var i: u32=0
+  var pos: u32=0
+  while i<used:
+    if scoped:
+      if not cl_styles_test_decor_key(data: aliases, expected:, at: plan[i], want: pos): return false
+    else:
+      if not cl_styles_test_decor_key(data: names, expected:, at: plan[i], want: pos): return false
+    pos+=4+expected.read_u32_le(pos)
+    if plan[i+1]!=expected.read_u32_le(pos): return false
+    pos+=4
+    i+=2
+  return pos==expected.len

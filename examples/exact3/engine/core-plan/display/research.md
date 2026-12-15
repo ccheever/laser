@@ -130,8 +130,9 @@ The ledger checks output equivalence, with no timing claim.
 [Limit] The direct dependent is exact-engine-origin. Other candidates
 failed on the stock tree as detailed in [BLOCKERS.md](BLOCKERS.md).
 The failure of the pinned census prevents a passing integrated result.
-The lead resolved the earlier shared provider conflicts and now
-reads sizes from inventory.tsv. Runtime integration of the entire
+The lead uses inventory.tsv for sizes. The links providers now
+supply base_read_decimal. The join at 2cd2451f3 checks the schema
+projections against the common source before omitting repeats. Runtime integration of the entire
 K session remains outside this evidence.
 
 [Limit] The predicate benchmark includes FFI, measures combined process
@@ -160,3 +161,40 @@ paired difference of 31,958 ns. Both predicates found six hits per scan.
 Combined RSS peaked at 2,048,000 bytes. The earlier standalone packet runners
 from a fresh archive checked 1,289 of 1,289 packets each, native and
 wasm32, without a Rust source directory.
+
+## Independent audit follow-up
+
+[Observed] The shared-range plan and absent-parent case both failed
+before their fixes. Plan validation permits repeated binding ranges.
+The projection already represents each visit separately. Its word count
+is a safe upper bound for output capacity. Parent presence must be
+preserved through both caption passes because the callback is observable.
+The new fourth header word is required on both calls.
+
+[Observed] The additional text differential tests one million inputs per
+path against Rust. An early offset experiment agreed everywhere while
+denying every parent. A closed slot made the positive path observable.
+The final sample accepted 638,814 offsets and exempted 6,919 positioned
+boxes. It also checks 62,500 malformed byte inputs per operation. A
+new probe counts ABI calls in scratch to catch an adapter substituting
+a Rust result. The scope comparison covers both component modes, both
+initial decisions and cached reads.
+
+[Observed] All eight independently chosen changes now fail. The original
+append guard could only be exercised through a real slice. Factoring its
+length check allows the same arithmetic to be tested at u32::MAX without
+allocating the backing memory. The production library has 719 approved
+sites. Replacing safe subtraction with addition traps on the large
+span. The dedicated native probe reports status 2.
+
+[Observed] Repeating the per-file sample rejected 499 of 503 faults.
+Both decimal and both scope survivors have explanations in the ledger.
+Changing source length changes the sampled sites, so the difference
+from the pre-audit count is not a measure of increased coverage.
+
+[Observed] The [post-audit scan](baseline.audit.txt) found six matches
+in 65,536 IDs in each of 11 pairs. Median times were 33,333 ns for Rust
+and 65,709 ns for K including FFI. The median paired difference was
+32,208 ns. The largest K time was 1,213,333 ns. The shared process
+peaked at 2,031,616 bytes RSS. This scan measures carried-style lookup
+only. It does not measure the increased capacity of the promotion buffer.

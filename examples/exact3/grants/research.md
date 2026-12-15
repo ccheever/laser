@@ -2,12 +2,12 @@
 
 ## What the results establish
 
-The K library has 4,321 local source lines in 23 modules plus 162
+The K library has 4,321 local source lines in 23 modules plus 229
 lines of vendored base text helpers. It handles all the
 recorded inputs from 56 original unit tests, 155 fixture specifications
 and 158 fixture requests. The sweep also includes boundary values,
 missing graph references, simultaneous policy changes,
-JSON scalar boundaries and deterministic inputs from seed 3650401. The 4,383
+JSON scalar boundaries and deterministic inputs from seed 3650401. The 4,404
 observations include nested calls within individual tests.
 The collector builds a scratch copy with hooks at function entry and at
 the filesystem callback. It links the original crate separately for
@@ -16,12 +16,12 @@ byte. There are 24 root tests, 10 policy tests, seven quoted tests, five
 subsumption tests, three each for local, presence and process, and one
 for SHA-256.
 
-The generated 161 batches return the first mismatching one-based vector
-index. The 36 private K tests cover loan bounds, internal cursors, retry,
-stream splits, graph operations, browser sequencing and refusal. The native production module
-verified with Lean. Of 3,704 sites, 2,118 were approved and 1,586 retain
-checks. No functional
-postconditions are claimed. [Evidence](evidence.json) records each
+The generated 164 batches return the first mismatching one-based vector
+index. The 37 private K tests cover loan bounds, internal cursors, retry,
+stream splits, graph operations, browser sequencing and refusal.
+Lean approved 2,136 of the 3,736 sites in the native production module.
+The remaining 1,600 retain runtime checks. The verification
+does not cover functional postconditions. [Evidence](evidence.json) records each
 rung, both pins, source and vector hashes, tag counts, Wasm results and
 the first failing event for each line of [mutations](oracle/mutations.tsv).
 A compile failure, trap without a vector mismatch or surviving change
@@ -37,8 +37,8 @@ additional labels and 7,524 generated JSON documents. See the
 [audit response](AUDIT-RESPONSE.md) for the input construction. These
 sweeps are separate from the three-arm replay.
 
-The integration workspace runs all 56 original unit tests, a private
-adapter test, two public boundary tests and, on this Mac, 80 unit tests
+The integration workspace runs all 56 original unit tests, two private
+adapter tests, two public boundary tests and, on this Mac, 80 unit tests
 and three seeded tests of exact-secrets. It bypasses the Rust policy
 engine, parser and URL implementation. It also compares every field of 445
 policy parse results, 127 public API outputs and the results of passing
@@ -78,7 +78,7 @@ Local helpers cover UTF-8, Rust whitespace, strict IP addresses,
 Windows names and UTF-16 length, URL authority parsing, RFC 3492
 encoding and delta checks, JSON strings, integer budgets, ordered maps,
 sets and SHA-256. No other workspace dependency was ported. The unchanged
-base 002 text snapshot supplies byte comparison, ASCII conversion,
+base 006 text snapshot supplies byte comparison, ASCII conversion,
 UTF-8 validation and scalar decoding. Local digest and JSON implementations
 provide streaming SHA-256 and the parser-specific diagnostic positions.
 Compiler update 1 allows shared integer record declarations, but functions exchanging gr_Grant, gr_Doc,
@@ -200,7 +200,7 @@ The original trap remains in the lane log. The unmutated code passed.
 
 ## Host normalization follow-up
 
-The joined module now uses the unchanged base 002 text snapshot for
+At the time of the first audit the joined module used snapshot 002 for
 validation, byte comparison, scalar decoding and ASCII case conversion.
 The base JSON reader lacks serde_json error positions and the digest
 module lacks incremental SHA-256. Both needs remain local.
@@ -308,7 +308,9 @@ file in the archived grants directory matched before and after the gate.
 With RUST_TREE, LANE_ROOT and KPORT unset and another target directory,
 `./check.sh build` produced the identical joined K source. The host-specific
 SDK query is conditional on Darwin. The build uses a C object and offline
-Cargo on both hosts. A Linux host was unavailable for this audit.
+Cargo on both hosts. The independent second audit reproduced the first repair on Linux
+x86-64 except for the unavailable Wasm linker. It observed 77 unit
+and three seeded exact-secrets tests on both implementations.
 
 The generated bindings check slice lengths. The adapter checks the
 remaining count conversions and table offsets. A public WindowsPath may
@@ -484,3 +486,77 @@ final replay and Wasm logs changed only the Wasm site counts. The
 standalone build also compiled from a fresh cache with the Rust tree
 unset and produced the identical joined source. No live browser
 executor or Linux host was used.
+
+## Second audit and evidence checks
+
+The second reviewer found no additional behavioral discrepancies. The
+[response](AUDIT-RESPONSE.md#second-audit) identifies three missing
+checks and their replay inputs. The 21 observations added at `8fd1cf9db`
+follow the first audit cases so that seeds 97–100 retain their event
+numbers. Seeds 106–108 remove DNS dot normalization, ignore the absence
+of a package and change the first allowed biometry policy. They fail
+on the same Rust vector on all three native execution paths.
+
+The first run of the test-only binding probe reported `Missing skip
+failure` on five entries. No unit test called `gr_method_word`,
+`gr_namespace_error`, `gr_presence_push`, `gr_row_text` or
+`gr_valid_name` directly through the bridge. A second internal adapter
+test exercises those paths, all four presence policies and the budget
+lookup paths. All 61 distinct K entry points referenced by the staged
+modules are now checked one at a time. The negative run must report
+the name of the skipped entry and `Fail(911)`. The unchanged executable
+must succeed. The separate nine-source comparison rejects an unmodified
+Rust fallback even if the resulting answers would be identical.
+
+The vendored file was absent from the coordinator's stale-copy list.
+Comparison with the published files showed it matched 001 and 002.
+The replacement matches 005 and 006 byte for byte. The first fault sweep
+on 006 refused 39 of 40 changes. Three separators with three output
+slots reached the final guard only. Four separators force exhaustion
+in the loop. With this extra assertion `kmutate` refused all 40 changes.
+The historical 002 rows in the mutation tables describe earlier commits.
+
+The final file sweep used the Update 3 Pilot interpreter, seed 1 and
+a limit of 40 edits per file. The vendored file at `1ea508214` and
+the 23 local modules at `677fd3e50` accounted for 880 edits. There
+were no eligible edits in `types.lsrk` or `ucd.lsrk`. Tests refused
+866 edits, including the stalled Unicode cursor that exhausted Pilot
+fuel. None timed out. Each of the 14 survivors has an individual
+[equivalence argument](mutation-survivors.tsv). I rebuilt the interpreter
+from Update 4 and replayed the unchanged suite and those 14 edits
+separately. Each run passed all 201 tests. The emitted-C entry trace
+on Update 4 reached all 261 functions. These checks supplement the
+108 curated three-arm comparisons.
+
+The grammar comparison uses seed 981474742 and runs both builds of a
+single Rust example. For each generated input it compares the full
+debug rendering of the two results, including errors. It checks origins,
+network predicates, names and methods, path components and Windows
+errors, presence and process words, grant lines and typed JSON policies.
+The generator combines labels and prefixes, separators and embedded
+controls, escaped strings, invalid syntax and numbers near the budget
+limits. It includes JSON nesting around the serde_json Value limit.
+Inputs can repeat. A separate byte sweep compares the valid prefix
+length and invalid-sequence length with `str::from_utf8`, plus the
+SHA-256 of the same bytes. Byte strings outside Rust's UTF-8 string
+domain are kept out of the text-only APIs.
+
+### Compiler identity and residual checks
+
+The first full run after the second audit began under `2f0700f0c`. The machine replaced
+the binary while the checks were running. Its final hash comparison
+returned 1 after the six generated streams had matched. It wrote no
+evidence. The replacement compiler, `9d7587d8f`, is included in the
+merge at `3b5476346`. I restarted the full check from a fresh archive
+with the same K and harness sources.
+
+On byte-identical production K, Lean approved 2,136 of 3,736 sites,
+down from 2,138. Counting residuals by function and source line locates
+both additional checks at `resolve.lsrk:192`. The importer lookup returns
+the reserved zero node or an index into a twelve-word record. The update
+to `j[importer+10]` now retains overflow and bounds checks on both uses
+of the index. Twelve other site numbers changed within their respective
+lines without changing those lines' residual counts. The Wasm replay
+retains the same two additional checks in aggregate, with 3,040 of
+4,833 sites approved. Functional postconditions remain outside this
+verification.

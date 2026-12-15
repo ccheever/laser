@@ -21,5 +21,8 @@ fn main() {
     assert!(gc_frames_conflict(true,true,true,false).unwrap());
     assert!(gc_frames_release_writer(5,1).unwrap());
     assert_eq!(gc_frames_delta(0,0,1,0,0,0,false,true).unwrap().action,5);
+    for (action, expected) in [(7, 7), (8, 8), (9, 8), (u32::MAX, 8)] {
+        assert_eq!(gc_frames_delta(action,0,0,0,0,0,false,true).unwrap().action,expected);
+    }
     assert_eq!(gc_frames_fold_step(1,0,5).unwrap(),4);
 }

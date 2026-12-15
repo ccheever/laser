@@ -3,6 +3,8 @@
 use super::k;
 #[test]
 fn theme_and_flow() {
+    assert_eq!(k::cl_col_inset_order(10, true).unwrap(), 0x0204);
+    assert_eq!(k::cl_col_point_flags(&[5, 3], &[0, 0]).unwrap(), 4);
     assert_eq!(
         k::cl_col_measure(b"xs", b"xssm", &[2, 1, 4, 0], 7, true, true).unwrap(),
         3
@@ -28,6 +30,13 @@ fn theme_and_flow() {
 }
 #[test]
 fn served_fields() {
+    let entities = vec![0; 65_537];
+    let mut work = [0; 9];
+    for (n, expected) in [(0, 5), (1, 2), (65_536, 2), (65_537, 5)] {
+        let fields = &entities[..n];
+        assert_eq!(k::cl_col_schema(fields, fields, 0, true, &mut [], &mut work).unwrap(), expected);
+    }
+    assert_eq!(work, [0; 9]);
     assert!(k::cl_origin_serves(b"items", b"items").unwrap());
     assert_eq!(k::cl_col_served(0, 0, 1, &[], &[]).unwrap(), 1);
     assert_eq!(k::cl_col_mapping(&[3], &[7, 1], 3, &mut [0; 3]).unwrap(), 1);

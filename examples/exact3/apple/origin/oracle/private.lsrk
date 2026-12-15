@@ -1,0 +1,92 @@
+pub fn test_ao_open() -> bool:
+	for mode in 0..<4:
+		if ao_open(mode:, opened: true, supplied: false)!=0: return false
+	if ao_open(mode: 0, opened: false, supplied: false)!=0: return false
+	if ao_open(mode: 1, opened: false, supplied: false)!=5: return false
+	if ao_open(mode: 1, opened: false, supplied: true)!=4: return false
+	if ao_open(mode: 2, opened: false, supplied: false)!=7: return false
+	if ao_open(mode: 2, opened: false, supplied: true)!=6: return false
+	return ao_open(mode: 3, opened: false, supplied: false)==6
+
+pub fn test_ao_local() -> bool:
+	if not ao_local(9223372036854775807) or ao_local(9223372036854775808): return false
+	return ao_live(offset: 1000.0, elapsed: 4.0)==1004.0 and ao_zone(-90)==-1.5
+
+pub fn test_ao_product() -> bool:
+	if ao_registry(flags: 1, action: 4)!=1: return false
+	if ao_product(projected: false, stamps: false)!=0: return false
+	if ao_product(projected: true, stamps: false)!=67585: return false
+	if ao_product(projected: true, stamps: true)!=75777: return false
+	if ao_account(false)!=2 or ao_account(true)!=3: return false
+	if not ao_draw(0) or ao_draw(1) or ao_draw(-1): return false
+	return ao_start(selected: true, bound: 248, expected: 0, archive: false)
+
+pub fn test_ao_order() -> bool:
+	if AO_PROJECTED!=8: return false
+	if ao_entry(projected: false, measured: false)!=0: return false
+	if ao_entry(projected: false, measured: true)!=1: return false
+	if ao_entry(projected: true, measured: false)!=6: return false
+	if ao_entry(projected: true, measured: true)!=7: return false
+	if ao_collection(projected: false, stage: 0, ok: true)!=1: return false
+	if ao_collection(projected: false, stage: 1, ok: true)!=2: return false
+	if ao_collection(projected: false, stage: 2, ok: true)!=4: return false
+	if ao_collection(projected: true, stage: 0, ok: true)!=2: return false
+	if ao_collection(projected: true, stage: 2, ok: true)!=1: return false
+	if ao_collection(projected: true, stage: 1, ok: true)!=3: return false
+	if ao_collection(projected: true, stage: 3, ok: true)!=4: return false
+	if ao_collection(projected: true, stage: 4, ok: true)!=5: return false
+	if ao_collection(projected: true, stage: 5, ok: true)!=6: return false
+	if ao_collection(projected: true, stage: 6, ok: true)!=8: return false
+	if ao_collection(projected: false, stage: 6, ok: true)!=7: return false
+	if ao_collection(projected: false, stage: 2, ok: false)!=10: return false
+	if ao_collection(projected: true, stage: 3, ok: false)!=11: return false
+	if ao_collection(projected: true, stage: 4, ok: false)!=11: return false
+	if ao_collection(projected: false, stage: 5, ok: false)!=12: return false
+	return ao_collection(projected: true, stage: 7, ok: true)==99
+
+pub fn test_ao_attempt_misuse() -> bool:
+	var s: FixedArray[u32,1]=fixed_new()
+	if ao_attempt(edit state: s.as_mut_slice(), event: 1)!=99: return false
+	if ao_attempt(edit state: s.as_mut_slice(), event: 3)!=3: return false
+	if ao_attempt(edit state: s.as_mut_slice(), event: 3)!=99: return false
+	if ao_attempt(edit state: s.as_mut_slice(), event: 5)!=99: return false
+	if ao_attempt(edit state: s.as_mut_slice(), event: 0)!=0: return false
+	if ao_attempt(edit state: s.as_mut_slice(), event: 3)!=3: return false
+	if ao_attempt(edit state: s.as_mut_slice(), event: 1)!=1: return false
+	if ao_attempt(edit state: s.as_mut_slice(), event: 3)!=99: return false
+	if ao_attempt(edit state: s.as_mut_slice(), event: 4)!=4: return false
+	if ao_attempt(edit state: s.as_mut_slice(), event: 4)!=99: return false
+	if ao_remaining(future: false, seconds: 1, nanos: 2)!=0: return false
+	if ao_remaining(future: true, seconds: 2, nanos: 3)!=2000000003: return false
+	return ao_retry(later: false, busy: true)==0
+
+pub fn test_ao_directory() -> bool:
+	if ao_directory(operation: 0, explicit_epoch: false, admission: false)!=1: return false
+	if ao_directory(operation: 0, explicit_epoch: false, admission: true)!=2: return false
+	if ao_directory(operation: 0, explicit_epoch: true, admission: false)!=3: return false
+	if ao_directory(operation: 0, explicit_epoch: true, admission: true)!=99: return false
+	if ao_directory(operation: 1, explicit_epoch: false, admission: false)!=4: return false
+	if ao_directory(operation: 2, explicit_epoch: false, admission: false)!=5: return false
+	return ao_directory(operation: 3, explicit_epoch: false, admission: false)==99
+
+pub fn test_ao_message_atomic() -> bool:
+	var buf: FixedArray[u8,3]=fixed_new()
+	buf[0]=55
+	if ao_message(text: b"\x00", edit dst: buf.as_mut_slice())!=4 or buf[0]!=55: return false
+	if ao_message(text: b"\xff", edit dst: buf.as_mut_slice())!=0 or buf[0]!=55: return false
+	if ao_message(text: b"ab", edit dst: buf.as_mut_slice())!=3: return false
+	return buf[0]==97 and buf[1]==98 and buf[2]==0
+
+pub fn test_ao_zero_span() -> bool:
+	var s: FixedArray[u64,4]=fixed_new()
+	if ao_bracket(edit state: s.as_mut_slice(), before: 0.0, after: -0.0): return false
+	return s[2]==0
+
+pub fn test_ao_directory_completion() -> bool:
+	if ao_directory_result(request: 0, completion: 0)!=99: return false
+	if ao_directory_result(request: 6, completion: 0)!=99: return false
+	for op in 1..<6:
+		if ao_directory_result(request: op, completion: 2)!=5: return false
+		if ao_directory_result(request: op, completion: 3)!=99: return false
+		if op!=2 and ao_directory_result(request: op, completion: 1)!=99: return false
+	return true

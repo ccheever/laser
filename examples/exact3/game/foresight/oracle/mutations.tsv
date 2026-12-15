@@ -28,3 +28,8 @@ count>FS_MAX-header	count>=FS_MAX-header
 count>FS_MAX-header	false
 if code==9: head	if code==7: head
 if buf[i]==48 and i==start	if buf[i]!=48 and i==start
+f32_from_bits(shake)>zero	f32_from_bits(shake)>=zero
+count>keys.len or count>ticks.len	count>keys.len and count>ticks.len
+state[2]>as_u64(order.len)	false
+if not ok:	if true:
+slot>=offsets.len	false

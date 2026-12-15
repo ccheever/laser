@@ -35,7 +35,7 @@ def clock_helpers(root):
     """Use the same clock declarations as the whole-plan join."""
     import re
     source = (root / "../clocks/timers.lsrk").read_text()
-    integral = (root / "../vendor/base/005/libm/integral.lsrk").read_text()
+    integral = (root / "../vendor/base/libm/integral.lsrk").read_text()
     blocks = re.split(r"(?=^(?:pub )?fn )", integral, flags=re.M)
     selected = []
     for name in ("base_m_integral", "base_floor"):
@@ -45,13 +45,45 @@ def clock_helpers(root):
     return "\n".join(selected)
 
 
+def mounted_regions():
+    """Publish the complete vendored sites implementation and its prerequisites."""
+    import re
+    vendor = Path(__file__).resolve().parents[2] / "vendor"
+    chunks = []
+    for path, names in [
+        ("engine/core/types", ("CoreSlotId", "core_slot_id_bits")),
+        ("plan/reader", ("plan_utf8",)),
+        ("engine/core-regions/components", ("CR_NONE",)),
+    ]:
+        source = (vendor / (path + ".lsrk")).read_text()
+        for name in names:
+            block, = re.findall(r"^(?:pub )?(?:fn|record|const) " + name + r"\b[^\n]*(?:\n[\t ]+[^\n]*)*", source, re.M)
+            chunks.append(block)
+    chunks.append((vendor / "engine/core-regions/mounted.lsrk").read_text())
+    return "\n".join(chunks)
+
+
+def region_declarations():
+    import re
+    vendor = Path(__file__).resolve().parents[2] / "vendor"
+    for path, name in [
+        ("engine/core-regions/mounted.lsrk", "cr_handler"),
+        ("engine/core-regions/template.lsrk", "cr_next"),
+        ("plan/reader.lsrk", "plan_utf8"),
+    ]:
+        source = (vendor / path).read_text()
+        block, = re.findall(r"^pub fn " + name + r"\b[^\n]*(?:\n[\t ]+[^\n]*)*", source, re.M)
+        yield str(Path("vendor") / path), block
+
+
 def implementation():
     root = Path(__file__).resolve().parents[1]
     fragments = (root / "join.txt").read_text().splitlines()
-    base = (root / "../vendor/base/004/text.lsrk").read_text()
+    base = (root / "../vendor/base/text.lsrk").read_text()
     chunks = [(root / "../types.lsrk").read_text(), base[base.index("pub fn base_scalar("):base.index("// Case data")]]
     chunks.append(base.split("@export_abi")[1])
     chunks.append(evaluator())
+    chunks.extend(code for _, code in region_declarations())
     chunks.append(clock_helpers(root))
     for path in fragments:
         if path != "owner.lsrk":

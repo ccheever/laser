@@ -44,3 +44,11 @@ pub fn test_ses_parser_loans() -> bool:
 
 pub fn test_ses_float_key() -> bool:
 	return ses_float_key(bits: 0)==0 and ses_float_key(bits: 9223372036854775808)==0 and ses_float_key(bits: 9223372036854775809)==9223372036854775809
+
+pub fn test_ses_debug_storage() -> bool:
+	var dst: FixedArray[u8, 2]=fixed_new()
+	if ses_debug_byte(byte: 34, edit dst: dst.as_mut_slice().take_mut(0))!=SES_NONE: return false
+	if ses_debug_byte(byte: 34, edit dst: dst.as_mut_slice().take_mut(1))!=1 or dst[0]!=34: return false
+	if ses_debug_byte(byte: 39, edit dst: dst.as_mut_slice().take_mut(1))!=SES_NONE: return false
+	if ses_debug_byte(byte: 39, edit dst: dst.as_mut_slice())!=2 or dst[0]!=92 or dst[1]!=39: return false
+	return ses_debug_word(text: b"", edit dst: dst.as_mut_slice())==2 and dst[0]==34 and dst[1]==34

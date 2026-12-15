@@ -3,8 +3,9 @@
 This is an experimental port of the repository gate, revision checks, merge
 queue and hourly runner. [PLAN.md](PLAN.md) defines the common projections,
 effect protocol, publication and release. [GROUPS.tsv](GROUPS.tsv) lists all
-107 files. [coverage.csv](coverage.csv) tracks only the lead's three files.
-The remaining 104 belong to other writers. The following table is the
+107 files. [coverage.csv](coverage.csv) tracks the scheduler's three files.
+The lead also owns [units](units/README.md) with its own ten rows. The
+remaining 94 belong to the fourteen other writers. The following table is the
 interface design. A mapping by itself claims no implementation.
 
 ## Public API and intended owner
@@ -89,11 +90,17 @@ The production host contains no scheduler call into Rust from K.
 
 Set LASER, LASER_LEAN_CHECK, K_PIN or LASER_PIN, RUST_TREE, EXACT3_PIN,
 CARGO_TARGET_DIR and LASER_CACHE_DIR. Use Rust from rust-toolchain.toml,
-an offline Cargo cache, Bash, Node 24, Python 3.10+ and a native linker.
+an offline Cargo cache, Bash, Node 24, Python 3.9+ and a native linker.
 The lane environment defaults to its own rust directory. For a separate
 audit, RUST_TREE takes priority over EXACT3_BASE and missing output and cache
 directories default to temporary storage. The benchmark and checks share
 scratch directories. Run them sequentially.
+
+The unmodified hourly test requires 32 GiB free on the filesystem of
+its temporary repository. Set LOOP_FIXTURE_DIR to an existing writable
+directory on a volume with enough room if the default temporary path
+has less. The three scheduler test stages use it for temporary files.
+Cargo artifacts and Laser caches keep their configured locations.
 
 ```bash
 bash check.sh
@@ -102,7 +109,15 @@ bash check.sh fault
 kmutate schedule/admission.lsrk --root . --run 'bash check.sh fault' --max 500 --jobs 2 --timeout 40
 ```
 
-The check writes [evidence.json](evidence.json). Stock runs the thirteen
+The check writes [evidence.json](evidence.json). Its inventory counts
+the physical lines for each highest reported rung. Unreported groups
+remain separate from rung zero until their coverage tables land.
+The combined entry
+records which group sources landed, their checks in dependency order,
+the native and Wasm builds and the cross-module record round trips.
+See [the recipe](PLAN.md#combined-check) and [lead notes](LEAD-NOTES.md).
+
+For schedule, the check works as follows. Stock runs the thirteen
 assigned cases in the original workspace. A scratch copy adds call capture
 around the private Rust functions and checks all frozen answers against
 their original bodies. Every fresh and frozen input runs in three K modes
@@ -122,7 +137,7 @@ and [raw paired times](oracle/bench.csv). Keep shipping Rust.
 
 Physical lines exclude generated build products and reference tests.
 The oracle outside adapter/ uses 753 Rust lines (capture, frozen, bench),
-494 Python lines, 119 JavaScript lines and a 54-line K test template.
+696 Python lines, 127 JavaScript lines and a 54-line K test template.
 The adapter directory contains 270 lines of Rust marshalling, constants
 and forwarding, 34 lines of test code and a 37-line Python installer.
 The 21-line Bash launcher is separate. None counts as ported Rust.

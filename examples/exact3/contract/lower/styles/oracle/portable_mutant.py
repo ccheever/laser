@@ -9,6 +9,15 @@ import tempfile
 from check import body_code, oracle, prefix_code, replay, tests
 
 families = {
+    'atom_form': ['atom_form'],
+    'atom_faces': ['atom_faces'],
+    'atom_names': ['atom_names'],
+    'atom_finish': ['atom_finish'],
+    'atom_style': ['atom_style'],
+    'decor_json': ['decor_json'],
+    'decor_bind': ['decor_bind'],
+    'decor_table': ['decor_table'],
+    'paint': ['paint'],
     'fields': ['atoms', 'decorations', 'scheme'],
     'words': ['atom', 'short'],
     'class': ['axes'],
@@ -16,6 +25,7 @@ families = {
     'class_select': ['class_select'],
     'class_pairs': ['class_pairs'],
     'class_merge': ['class_merge'],
+    'class_cover': ['class_cover'],
     'class_check': ['class_check'],
     'class_index': ['class_index'],
     'class_project': ['class_project'],

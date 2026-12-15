@@ -47,7 +47,7 @@ groups = list(csv.DictReader((core / 'GROUPS.tsv').open(), delimiter='\t'))
 for row in rows:
     path = row['rust_path']
     assert [g['group'] for g in groups if path in g['paths'].split(',')] == ['delivery']
-    for other in core.glob('*/coverage.csv'):
+    for other in [core / 'coverage.csv', *core.glob('*/coverage.csv')]:
         if other.parent != directory:
             assert path not in {r['rust_path'] for r in csv.DictReader(other.open())}, other
     for source in row['k_paths'].split():
@@ -60,16 +60,20 @@ assert probe[0] == 'matched runtime name'
 assert all(line == 'matched message and cue' for line in probe[1:]) and len(probe)>1
 skips = json.loads(read('skip.json'))
 assert skips and len(skips)==len(set(skips))
+controls = json.loads(read('directions.json'))
+assert set(controls) <= set(skips)
+assert sorted(controls.values()) == ['compress'] * 2 + ['decompress'] * 3
 seed, *samples = read('grammar.log').splitlines()
 grammar = {}
 for line in samples:
     name, good, bad = line.split()
     assert min(int(good), int(bad)) > 0 and int(good)+int(bad) >= 1_000_000
     grammar[name] = dict(accepted=int(good), refused=int(bad))
-assert set(grammar) == {'lz','open_message','open_cue','message_value','cue_value','name','name_words'}
+assert set(grammar) == {'lz','open_message','open_cue','message_value','cue_value','name','name_words','message_read','cue_read'}
 assert seed.startswith('seed ')
 base_wasm = int(re.fullmatch(r'(\d+) passed', read('blocks.log').splitlines()[-1])[1])
-assert base_wasm > 0 and base_wasm < parity('garden.log')
+garden_wasm = int(re.fullmatch(r'(\d+) passed', read('garden-wasm.log').splitlines()[-1])[1])
+assert 0 < base_wasm < garden_wasm == parity('garden.log')
 assert sha('vectors.lsrk') == sha(directory / 'oracle/vectors.lsrk')
 assert sha('edges.lsrk') == sha(directory / 'oracle/edges.lsrk')
 assert base['exact3_pin'] == read('exact3-pin')
@@ -116,17 +120,17 @@ receipt = {
             'bash oracle/grammar.sh $out',
             'bash delivery/oracle/fault.sh garden (laser test)', 'bash delivery/oracle/fault.sh base (Lean Wasm and Node)', 'laser test replay.lsrk --target=native64',
             'bash oracle/fixtures.sh $out stock', 'python3 oracle/folds.py',
-            'bash oracle/wasm.sh', 'python3 oracle/mutate.py'],
+            'bash oracle/wasm.sh', 'bash delivery/oracle/fault.sh garden-wasm', 'python3 oracle/mutate.py'],
             generated_native=dict(seed=int(seed.split()[1]), inputs=grammar),
             files=[r['rust_path'] for r in rows if int(r['rung']) >= 2],
             arms=['native-O3', 'forced checks with ASan/UBSan', 'Pilot'],
-            base_tests=parity('garden.log'), base_wasm=base_wasm,
+            base_tests=parity('garden.log'), base_wasm=base_wasm, with_garden_wasm=garden_wasm,
             edges_sha256=sha('edges.lsrk'), replay_tests=parity('replay.log'), vectors_sha256=sha('vectors.lsrk'),
             mixed_samples_sha256=sha(directory / "oracle/mixed.csv"),
             fixture_tests=rust('stock.log'), folds=fixtures, fold_sha256=sha('folds.bin'),
             wasm=wasm, mutations_rejected=mutations, mutations_survived=0),
         '3': dict(commands=[
-            'bash oracle/adapter/test.sh $out',
+            'bash oracle/adapter/test.sh $out', 'bash oracle/adapter/directions.sh $out',
             'cargo build --offline --locked -p exact-game-data',
             'RUSTC_BOOTSTRAP=gc_names rustc --edition 2021 --crate-name gc_names --crate-type rlib oracle/adapter/names.rs (adapter only)',
             'cargo test --offline --locked -p exact-game-core',
@@ -136,6 +140,7 @@ receipt = {
             'python3 oracle/adapter/skip.py $out $probe',
             'diff -qr stock-trace integrated-trace'],
             public_comparisons=1+2*(len(probe)-1), skipped_calls_rejected=skips,
+            one_sided_rust_controls=controls,
             files=[r['rust_path'] for r in rows if int(r['rung']) >= 3],
             core=rust('exact-game-core.log'), dependent='exact-game-drift',
             dependent_tests=rust('exact-game-drift.log'), assigned=rust('integrated.log'),

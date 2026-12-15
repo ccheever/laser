@@ -127,6 +127,23 @@ def projection_fragments(crate):
     assert 'view.project' not in loop
     return '''
 fn projection_cases(){
+    for points in std::hint::black_box([
+        [[0.0f32,0.0],[-0.0,-0.0],[1.0,1.0],[0.0,1.0],[0.5,0.5]],
+        [[-0.0,-0.0],[0.0,0.0],[-1.0,-1.0],[-1.0,-0.0],[-0.5,-0.5]],
+        [[0.0,-0.0],[-0.0,0.0],[0.0,-0.0],[0.0,-0.0],[0.0,0.0]],
+        [[-0.0,-0.0];5],[[0.0,0.0];5],
+        [[f32::NAN,1.0],[1.0,f32::NAN],[0.0,0.0],[2.0,2.0],[1.0,1.0]],
+    ]){
+        let [x0,y0,x1,y1]=[0.0f32,0.0,1.0,1.0];
+        let mut it=points.iter();
+        let mut project=|_:f32,_:f32|{let &[x,y]=it.next().unwrap();[x,y,0.5f32]};
+''' + loop + '''
+        let mut w=points.into_iter().flatten().map(f32::to_bits).collect::<Vec<_>>();
+        w.extend(rect.map(f32::to_bits));
+        w.push(depth.to_bits());
+        w.push(u32::from(last_zero()));
+        row("zeroproj",&w);
+    }
     for bounds in [[-4.0f32, -2.0, 7.0, 13.5],[9.5,10.25,-1.125,-11.0],[1.0;4]]{
         let [x0,y0,x1,y1]=bounds;
         let mut w=bounds.map(f32::to_bits).to_vec();

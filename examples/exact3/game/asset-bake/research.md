@@ -157,3 +157,54 @@ Binding loop lengths locally cleared the accessor failure in isolation.
 I split comparison of the successful config, row and fault results.
 The risk of oracle drift and these certification failures prevent
 raising the recorded evidence until a fresh end-to-end check.
+
+## Publication
+
+K tracks the current record, temporary sequence number, lock release,
+stale part removal, callback, close and rename. The host keeps descriptors,
+enumeration cursors and native paths. The runtime file list is sorted
+even if a caller changed the prepared record order. The oracle observes
+the public write_dir_between callback with the temporary file already
+open, stale files, committed memo, runtime list and counts. Nine cases
+passed the three arms including lock contention, failed cleanup, failed
+rename after earlier commits and each disk writer seed. Private control
+inputs in replay simulate just these filesystem results. Real directory
+traversal, live cancellation, model clip serialization and mixed suite
+verification remain outstanding.
+
+The configuration comparison helpers now pass the focused wasm32 Lean
+check. The first texture build reported a cutpoint failure in ab_block8.
+Moving the weight loop and the copy loops to small helpers cleared it.
+Ten resampling fixtures matched across the three arms. Native comparison
+of 20 complete records from 3 by 7 and 256 by 256 images passed. The
+larger case across formats is compared outside Pilot.
+
+## Sheets and facts
+
+Layout uses a ten-word cell with a name digest, rectangle, signed pivot
+and origin. The grid path derives cells on demand. K plans the extent,
+requests the output bytes, then bleeds and writes the replicated edge.
+The color membership check uses game/asset ga_palette. Fifty cases
+passed including both grid and named paths, invalid cuts, overflows
+and diagnostic seeds. The scratch overlay through this stage passed
+all 113 active asset-bake tests, with three ignored.
+
+The asset model and animation readers are the unchanged K implementations
+through their validation routines. They use ga_hash from asset/lib and
+game/data for the name digest. The fit check emits ordered failure bits,
+the pivot distance and the greatest axis. The Rust adapter formats
+these values. The normalization pass validates both records. 54 cases
+matched, including an indexed animated fixture and rigid transformations.
+
+Traversal holds a K frame per directory. The adapter retains native paths,
+file contents and the iterator and carries recursion on its call stack.
+An early oracle fixture named two files a and A. On this volume the
+second overwrote the first, giving “left: [97] right: [65]”. Distinct
+names retain uppercase, lowercase, hidden and non-ASCII inputs. The
+six focused vectors now pass. The replay covers ordering and injected
+entry failure in one directory. Full cancellation traces are pending.
+
+A stock comparison reproduced the scene-text timeout. The stock
+limits target passed 16 tests and failed one. The latest coordination
+merge includes compiler 9d7587d8. Counts in evidence.json from earlier
+pins describe historical stages only. Verification is in progress.

@@ -7,6 +7,7 @@ sys.path.insert(0,str(src.parent/'oracle'))
 from join import library,joined
 from groups import entries,sources,vendor_deps
 from replay import lit
+from bypass import instrument,refusals
 from capture import compile_driver,prepare,tree,target
 
 
@@ -96,6 +97,28 @@ def tests(raw):
         elif tag=='class_check':
             assert int(code)==len(bytes.fromhex(expected))
             test=f'cl_styles_test_declaration(name: {lit(key)}, input: {lit(data)}, expected: {lit(expected)})'
+        elif tag=='atom_form':
+            test=f'cl_styles_test_atom_form(name: {lit(key)}, input: {lit(data)}, status: {code}, expected: {lit(expected)})'
+        elif tag=='atom_faces':
+            test=f'cl_styles_test_atom_faces(name: {lit(key)}, input: {lit(data)}, status: {code}, expected: {lit(expected)})'
+        elif tag=='atom_names':
+            test=f'cl_styles_test_atom_names(names: {lit(key)}, input: {lit(data)}, status: {code}, expected: {lit(expected)})'
+        elif tag=='atom_finish':
+            test=f'cl_styles_test_atom_finish(name: {lit(key)}, input: {lit(data)}, status: {code}, expected: {lit(expected)})'
+        elif tag=='atom_style':
+            test=f'cl_styles_test_atom_style(key: {lit(key)}, input: {lit(data)}, status: {code}, expected: {lit(expected)})'
+        elif tag=='decor_json':
+            test=f'cl_styles_test_decor_json(selected: {lit(data)}, expected: {lit(expected)})'
+        elif tag=='decor_bind':
+            test=f'cl_styles_test_decor_bind(tag: {lit(key)}, input: {lit(data)}, status: {code}, expected: {lit(expected)})'
+        elif tag=='decor_table':
+            test=f'cl_styles_test_decor_table(names: {lit(key)}, input: {lit(data)}, count: {code}, expected: {lit(expected)})'
+        elif tag=='paint':
+            test=f'cl_styles_test_paint(style: {lit(key)}, name: {lit(data)}, kind: {int(expected[:2],16)}, want: {code}, expected: {lit(expected[2:])})'
+        elif tag=='class_cover':
+            if bytes.fromhex(key)==b'sheet':
+                key=b'scroll'.hex()
+            test=f'cl_styles_test_cover(tag: {lit(key)}, input: {lit(data)}, want: {code}, reply: {int(expected,16)})'
         elif tag=='class_merge':
             test=f'cl_styles_test_merge(name: {lit(key)}, input: {lit(data)}, want: {code}, expected: {lit(expected)})'
         elif tag=='class_pairs':
@@ -161,7 +184,7 @@ if __name__=='__main__':
     bench=sys.argv[1:]==['bench']
     if sys.argv[1:] and not bench:
         sys.exit('usage: ./check.sh [bench]')
-    cmd=['cargo','build','--offline','--locked','--release','-p','contract-lower','-p','contract-syntax','-p','exact-kernel-style','-p','exact-forma','-p','exact-num','-p','exact-plan']
+    cmd=['cargo','build','--offline','--locked','--release','-p','contract-lower','-p','contract-syntax','-p','exact-kernel-style','-p','exact-forma','-p','exact-num','-p','exact-plan','-p','serde_json']
     subprocess.run(cmd,cwd=tree,check=True)
     raw=prepare(work)
     assert raw==committed,'Rust vectors changed'
@@ -184,12 +207,13 @@ if __name__=='__main__':
             '-L',work,'-l','static=catalog',log='bench_build')
         print(run('/usr/bin/time','-f','peak_rss_kib=%M','./bench',log='bench').stdout)
         sys.exit(0)
-    (work/'generate.rs').write_bytes((oracle/'generate.rs').read_bytes())
+    names=instrument(work,oracle)
     compile_driver(work,'generate','-L',work,'-l','static=catalog')
     generated=run('./generate',log='generated').stdout
     print(generated,flush=True)
     samples,invalid=map(int,re.search(r'(\d+) generated cases per entry, (\d+) invalid byte cases',generated).groups())
     assert samples>=1_000_000 and invalid
+    skipped=refusals(work,names)
     result=run(laser,'test','test.lsrk',log='tests')
     print(result.stdout,flush=True)
     passed,count=map(int,re.search(r'(\d+)/(\d+) passed',result.stdout).groups())
@@ -221,7 +245,7 @@ if __name__=='__main__':
                     approved=approved,residual=total-approved),
                   rung2=dict(commands=[' '.join(cmd),'rustc -O capture.rs (see capture.py)','./capture','./generate',
                     'laser test test.lsrk','node oracle/wasm.js '+str(count),'laser test mutant.lsrk'],
-                    tests=passed,wasm_tests=count,generated=samples,invalid_utf8=invalid,mutations_refused=len(witnesses),
+                    tests=passed,wasm_tests=count,generated=samples,invalid_utf8=invalid,skipped_entries_refused=skipped,mutations_refused=len(witnesses),
                     mutation_witnesses=witnesses,
                     vectors={tag:len(v) for tag,v in cases.items()}))
     (src/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

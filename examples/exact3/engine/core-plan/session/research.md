@@ -572,3 +572,140 @@ All 1,824 mounted operations matched, including 45 logged decisions,
 unchanged. The full clock source raised the trace count to 1,154
 approved and 668 residual sites. All 69 traces and private tests passed,
 as did all 87 portable vectors.
+
+## Mounted node selection
+
+The stock display-first fixture publishes a static button, a hidden
+text role and one press handler. The each and when fixtures expose
+four named compact rows. They have authored node ids and visible text
+roles but neither an occurrence nor a static site. Asking for a new
+generation of each slot gives five additional misses. The first
+harvester attempted to index Rows directly and rustc returned E0608.
+The pinned API uses get. All fixtures now use that method.
+
+Three new traces and three private checks cover selection, inherited
+live text, repeated events, u32 limits and invalid spans. Replay
+matched 1,907 operations in 52 traces plus 23 private cases. Lean
+approved 1,210 of 1,897 sites. The native harness compared all 50
+site queries, 10 role queries and 20 handler queries in order. All
+nine new seeds and eight preceding write-site seeds were detected.
+The original regions tests passed 34/34 and events passed 3/3.
+
+## Event payload boundaries
+
+The compiler rejected a bare press binding to an action expecting
+arguments (analyze-handler-arity). The fixture now binds every argument
+to the existing root and varies the plan handler's argument span from
+zero to the full length. The handler table is a Vec, so the first
+to_mut attempt gave E0599 and direct indexing works. For each of five
+parameter counts and each bound prefix, the real Rust session reports
+the accepted count through success or ActionError::Arity. The fixture
+checks the final string, changed root count and sampled clock, including
+restoration to zero after rejection.
+
+Portable admission correctly refused handlers.event.pointerdown.
+Selecting AppKit only in exact-core-plan produced E0599 in turns.rs
+because CoreSession::remeasure_text is host-specific. The harness
+now builds the workspace with exact_host_appkit for that pass. It
+keeps 60 portable and 45 pointer deliveries separate. The 105 launches
+and deliveries bring the total to 2,117 operations. The 157 traces
+and 24 private tests passed all three arms on 9d7587d8. All eight
+targeted payload mutations were caught. No admission rule was changed.
+
+## Canonical slots, modal frames and timers
+
+At 9d7587d8 the replay compared 2,217 operations in 161 traces against
+the unmodified session. All 187 tests passed on native and wasm32,
+including 26 private cases. The native adapter reproduced the complete
+harvest, SHA-256 84a5ae5e7f86ea0b499a19f4d412571096baa8b38c26c5254f6cc7733c0a8c5c.
+Its 34 header calls and 26 mounted tail calls agree on byte lengths,
+work increments and opaque markers. The eight option combinations
+cover an empty application, a mounted root, mixed values and routing.
+The two additional timer fixtures include an empty modal name, a long
+name with embedded NULs, reordered names and five or six armed timers.
+Private cases cover short spans and raw NaN payloads. All 12 header
+and eight tail mutations were rejected by three-arm replay.
+
+The adapter converts plan values to loaned bytes, then K emits each
+slot in order and omits the router. No fixed output size is required.
+The replay deliberately takes 56 bytes per page. The native bridge
+grows a caller buffer on demand using the returned total. The test
+count for the portable projection comes from launch and bounds
+operations in vectors.tsv, now 199. The earlier 87 was stale.
+
+## Router and visit map
+
+The router case adds a second tab, a nested launch with a fragment
+and optional raw epochs. The adapter passes the validated router and
+its text to K and reconstructs the public map by enumerating the
+returned ids. K assigns ranks by first appearance. A private case
+forces three visits into the same hash bucket, including a repeated
+u64::MAX and a page offset of one. All 12 router mutations failed
+three-arm replay. Native and wasm32 passed 189/189. The mounted
+adapter matched 2,356 operations including 42 route sections with
+SHA-256 5fc0c1e1c2ef30af45623523f464bfbf9503c434431b048e4f4876b76831f470.
+The unmodified routes and state test binaries passed 5/5 and 2/2.
+
+## Scene preorder
+
+A dedicated owner arena holds the traversal stack. Each reply selects
+the next slot and its generation. On a peek, the cursor and stack stay
+put. Otherwise K emits the record, charges the visit and replaces the
+top with the children in reverse order. A reserve failure leaves the
+stack intact. An empty root list resets the stack. The host provides
+the requested reader row and site, a text loan and the stored order.
+The Rust output provided all depths, site ids and byte records. Three
+traces visit 25 rows across nested columns, repeated rows, a flat plan
+and a stale generation between two visits to the same root. The
+adapter matched 2,395 operations, SHA-256
+a2509788c55cbf4cb82ffbd381f37a49b91790b27b4f171c82975671bb39a98d.
+All eleven targeted mutations failed. The complete session replay
+passed 193/193 on each target.
+
+## Data graph cells
+
+The adapter lends the existing plan Value encoding for resource
+and mutation cells. K reads the Bool and Option tags directly and
+charges one unit per declaration. Resource tests vary the cached
+flag at launch, after success or failure and through refresh.
+The cases include page failures, a pending write and an eight-reader
+batch spanning several byte pages. The private checks distinguish
+absent and empty books and cover a present failure value.
+The reference harness records only the graph prefix of a present
+book. It leaves the dependency's own storage and ticket encoding
+to exact-core-data. All 10 data mutations failed three-arm replay.
+The older raw-epoch seed now selects the router expression explicitly
+and was also detected again. The overlay matched 2,748 operations,
+SHA-256 f94f8a1fb5dd1bd8cdf0acd903a56d8594eb3a8b81547110116c02a74da4f347.
+
+## Component contexts
+
+The reference harness compiles the original private method from
+state/hooks.rs over the pinned plan and core. The first attempt
+also copied the overlay body and failed with E0609 for the absent
+port field. The adapter now exposes the method in the disposable
+tree so the test actually calls the K implementation. Eight addresses
+come from display-length-nested.contract. Three more addresses are
+read both directly and by failure_read_target after a failed resource
+request. The latter calls test the actual private dispatch path.
+All 14 adapter queries agreed with Rust. Across all 2,764 calls the
+harvest hash is 815c423728b607de28d7c01d39dc7e85206c319a64859b26fd2b930250d29cb7.
+The K private test adds nested pops, invalid identities, integer
+limits and pagination. All nine targeted seeds failed. The first
+build needed parentheses around the shifted tag before comparison.
+
+## Failure observer
+
+The harness takes the four page expressions directly from
+a_visible_failure_read_must_match_the_failed_end_of_the_feed.
+It adds a mutation pending flag, failed flag and optional failure
+message. A failed next page, a failed head refresh and a failed
+mutation exercise each expression. Only the matching two expressions
+observe each failure. The observer retains an earlier hit across
+subsequent reads and compares the entire index, including high bits.
+The 21 K events matched in order including inputs and outputs. All
+nine targeted faults failed replay. The mounted vector stream matched
+2,800 stock operations with SHA-256
+d637e9c973d6c6d77cb59efb54f6db743d723c669fce74013d3d942db7fbf40f.
+The evaluator still supplies the values and the actual sequence
+of calls. K decides whether the sequence observes a given target.

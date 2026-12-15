@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 game/2d/examples/lantern_sparks_wasm.rs,24,example,complete,3,examples.lsrk,"K selects frame, preparation, measurement and digest requests. Host runs lantern fixture and holds page memory"
 game/2d/examples/layered_wasm.rs,26,example,complete,3,examples.lsrk,K chooses hostile or bounded fixture and writes packet. Host runs scene and retains page allocation
-game/2d/examples/particles_wasm.rs,26,example,complete,3,examples.lsrk,"K requests frames or count at fixed phase, sizes and writes packet. Fixture and page memory are external"
+game/2d/examples/particles_wasm.rs,26,example,partial,3,examples.lsrk,"K requests frames or count at fixed phase, sizes and writes packet. Fixture and page memory are external. Rust retains the exact_particles_arrival module in tests/particle_arrival/wasm.rs"
 game/2d/examples/picture_wait_wasm.rs,86,example,partial,3,examples.lsrk,"K stage values, RGBA bytes, request sequence, completion, tint and count. Host builds game, shelf and renderer"
 game/2d/examples/text_layout_hash.rs,3,example,complete,3,examples.lsrk,K computes digest and console line. Host prints
 game/2d/examples/text_layout_hash_wasm.rs,4,example,complete,3,examples.lsrk,"K computes exported digest, checked alongside original export in both page configurations"

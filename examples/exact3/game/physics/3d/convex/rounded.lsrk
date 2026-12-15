@@ -13,10 +13,10 @@ pub fn p3_convex_clip_interval(lo, hi, a, b: f32) -> P3ConvexInterval:
 	var span=P3ConvexInterval(lo:, hi:)
 	if a<0.0:
 		let t=a/(a-b)
-		if t>lo or lo!=lo: span.lo=t
+		if t>=lo or lo!=lo: span.lo=t
 	else if b<0.0:
 		let t=a/(a-b)
-		if t<hi or hi!=hi: span.hi=t
+		if t<=hi or hi!=hi: span.hi=t
 	return span
 
 @export_abi

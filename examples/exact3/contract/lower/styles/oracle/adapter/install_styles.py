@@ -18,6 +18,9 @@ def replace(text, signature, body):
 
 
 def install_styles(lower, tag_data):
+    shutil.copyfile(here/'decor_table.rs',lower/'lower_decor_k.rs')
+    shutil.copyfile(here/'paint.rs',lower/'lower_paint_k.rs')
+    shutil.copyfile(here/'class_cover.rs',lower/'lower_cover_k.rs')
     shutil.copyfile(here/'class_index.rs',lower/'lower_index_k.rs')
     shutil.copyfile(here/'class_check.rs',lower/'lower_check_k.rs')
     shutil.copyfile(here/'class_merge.rs',lower/'lower_merge_k.rs')
@@ -30,10 +33,17 @@ def install_styles(lower, tag_data):
     shutil.copyfile(here/'computed.rs',lower/'lower_computed_k.rs')
     shutil.copyfile(here/'fold_graph.rs',lower/'lower_fold_graph.rs')
     shutil.copyfile(here/'choices.rs',lower/'lower_choice_k.rs')
+    lib=lower/'lib.rs'
+    old="pub decorations: BTreeMap<String, serde_json::Value>,"
+    assert lib.read_text().count(old)==1
+    lib.write_text(lib.read_text().replace(old,"pub decorations: BTreeMap<String, Vec<u8>>,"))
     with (lower/'lib.rs').open('a') as file:
         file.write('\nmod lower_choice_k;\n')
         file.write('\nmod lower_computed_k;\n')
         file.write('\nmod lower_fold_graph;\n')
+        file.write('\nmod lower_decor_k;\n')
+        file.write('\nmod lower_paint_k;\n')
+        file.write('\nmod lower_cover_k;\n')
         file.write('\nmod lower_index_k;\n')
         file.write('\nmod lower_check_k;\n')
         file.write('\nmod lower_merge_k;\n')
@@ -49,9 +59,31 @@ def install_styles(lower, tag_data):
         if module in ('atoms','decorations'):
             flag = 'true' if module=='atoms' else 'false'
             text = replace(text,'fn check_field(',f'    crate::lower_style_k::field(tag, attrs, {flag})')
+        if module=='decorations':
+            start=text.index('                if !PAINT.contains')
+            end=text.index('                    let component = Attr',start)
+            text=text[:start]+"""                {
+                    let (id,value,ty)=crate::lower_paint_k::expand(&declaration.name,attr)?;
+"""+text[end:]
+            text=text.replace('use serde_json::{json, Map, Value};','').replace('use exact_kernel_style::PropId;','')
+            start=text.index('                    let literal = match value')
+            end=text.index('\n                }',start)
+            text=text[:start]+"""                    crate::lower_decor_k::pack(&mut rows,id,&value);""" +text[end:]
+            start=text.index('            if self\n                .decorations')
+            end=text.index('\n        }\n        Ok(())',start)
+            text=text[:start]+"""            let replaced=self.decorations.insert(declaration.name.clone(), rows).is_some();
+            crate::lower_paint_k::publish(&declaration.name,replaced,declaration.span)?;"""+text[end:]
+            start=text.index('    pub(super) fn bind_decorations(')
+            text=text[:start]+(here/'decor_bind.rs').read_text()+"}\n"
         if module=='atoms':
-            text = replace(text,'fn scheme(','''    crate::tags::record("atom_scheme");
-    cl_ffi::cl_styles_scheme(text.as_bytes()).unwrap()''')
+            start=text.index('/// A URL scheme with its colon')
+            end=text.index('    /// `atoms=',start)
+            text=text[:start]+"impl Lowerer<'_> {\n"+(here/'atom_form.rs').read_text()+"\n"+text[end:]
+            start=text.index('    pub(super) fn bind_atom_faces(')
+            text=text[:start]+(here/'atom_faces.rs').read_text()+"}\n"
+            start=text.index('        let (values::PropSyntax::Atoms,')
+            end=text.index('            for (state, rows) in &declared.paint',start)
+            text=text[:start]+(here/'atom_names.rs').read_text()+text[end:]+(here/'atom_inputs.rs').read_text()
         if module=='class':
             start=text.index('            for a in &s.attrs {',text.index('fn declare_styles('))
             end=text.index('            let capture = self',start)
@@ -124,6 +156,13 @@ def install_styles(lower, tag_data):
                     Expr::Ternary(cond.clone(), Box::new(va), Box::new(vb), *span)
                 };
 ''' + text[end:]
+            text=text.replace('if !attrs.iter().any(|a| a.name == "class") {',
+                'if crate::lower_select_k::find(&crate::lower_select_k::names(attrs),"class").is_none() {')
+            text=text.replace('if !default_axes(attrs) || !default_axes(class) {',
+                'if !crate::lower_cover_k::cover("scroll",attrs,class,&[]).unwrap() {')
+            start=text.index('                Some((cx, tag)) if match tag {')
+            end=text.index(' => Some((',start)
+            text=text[:start]+'''                Some((cx,tag)) if crate::lower_cover_k::cover(tag,attrs,sa,sb)?''' + text[end:]
             start=text.index('fn may_hold_absolute(')
             opening=text.index('{',start)+1
             end=text.index('\n    }',opening)
@@ -153,7 +192,12 @@ def install_styles(lower, tag_data):
         if module=='states':
             text = state_bridge(text)
         if module=='atoms/style':
+            start=text.index('    pub(crate) fn finish(')
+            end=text.index("impl Lowerer",start)
+            text=text[:start]+(here/'atom_finish.rs').read_text()+"}\n"+text[end:]
             text = length_bridge(text)
+            start=text.index('    pub(crate) fn atom_style_row(')
+            text=text[:start]+(here/'atom_style.rs').read_text()+"}\n"
         if module=='type_tokens':
             text = type_bridge(text)
         if module=='keyframes':

@@ -20,6 +20,9 @@ def generate():
     case = ''
     raw = b''
     traces = collections.defaultdict(bytes)
+    long_trace = bytearray()
+    long_count = 0
+    wide_count = 0
     key = 0
     widest = (b'',b'',b'')
     elements = 0
@@ -46,13 +49,20 @@ def generate():
                         w = w[:-4] + struct.pack('<I',8)
                     traces[case,key,collision] += pack((int(previous == b), a, b, w))
                     previous = b
-                    selected[op] += 1
+                else:
+                    long_trace.extend(pack((int(previous == b), a, b, w)))
+                    previous = b
+                    long_count += 1
+                selected[op] += 1
                 continue
             data = pack(row)
-            # Very large arenas are copied on Pilot calls. Keep entire
-            # indivisible operations together on the two native runs.
+            # Keep large vectors in separate tests. The wide-object chunks
+            # are additional sort checks alongside both entire documents.
             if len(data) > 16000:
                 if op == 2:
+                    groups['shapes'].append(data)
+                    selected[op] += 1
+                    wide_count += 1
                     # These are flat, sorted or reverse-sorted 50k objects.
                     # Preserve every member and compare with the corresponding
                     # slice of the full Rust answer, in the original key order.
@@ -93,14 +103,23 @@ fn test_jv_widest() -> bool:
         # Keep the small retry trace last for the independent cache mutant.
         entries=sorted(traces.items(),key=lambda item:item[0][0]=='cache-boundaries')
         for (case,num,collision),cache in entries:
-            name='trace' if case=='cache-boundaries' else str(num)
+            name={'cache-boundaries':'trace','bucket-8':'bucket'}.get(case,str(num))
             flag=str(collision).lower()
             print(f'\n@export_abi\nfn test_jv_cache_{name}() -> bool:\n\treturn jv_sequence(s: b"{literal(cache)}", collide: {flag})==0',file=f)
+    # A single call carries every generation and the required hit markers.
+    # Stream its literal so the generator only formats a small block at once.
+    assert long_count == 800 and wide_count == 2
+    with (d/'trace.lsrk').open('w') as f:
+        f.write((d/'value.lsrk').read_text())
+        f.write('\n@export_abi\nfn test_jv_ordered() -> bool:\n\treturn jv_sequence(s: b"')
+        for at in range(0,len(long_trace),65536):
+            f.write(literal(long_trace[at:at+65536]))
+        f.write('", collide: false)==0\n')
     for group, rows in groups.items():
         with (d/(group+'.lsrk')).open('w') as f:
             f.write((d/'value.lsrk').read_text())
             for j, data in enumerate(rows):
                 emit(f, j, data)
     print('available', counts, 'three arms', selected)
-    (d/'counts.json').write_text(json.dumps(dict(total=counts, pilot=selected, elements=elements, widest_bytes=len(widest[1]))))
+    (d/'counts.json').write_text(json.dumps(dict(total=counts, pilot=selected, elements=elements, long_count=long_count, wide_count=wide_count, widest_bytes=len(widest[1]))))
 if __name__ == '__main__': generate()

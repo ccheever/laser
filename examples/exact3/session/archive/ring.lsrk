@@ -1,0 +1,179 @@
+from "types.lsrk" import SesCapability, SesAbandoned
+
+const SES_ARCHIVE_RAM: u32=1024
+const SES_ARCHIVE_DISK: u64=16777216
+
+// First 16896 words are filters. The header and every live link are
+// private to the archive. Slot zero is the end of either linked list.
+const SES_AR_CAP: u32=16896
+const SES_AR_DISK: u32=16897
+const SES_AR_LEN: u32=16898
+const SES_AR_HEAD: u32=16899
+const SES_AR_TAIL: u32=16900
+const SES_AR_EVICTED: u32=16901
+const SES_AR_SEQ: u32=16902
+const SES_AR_LAST_LOST: u32=16903
+const SES_AR_LOST: u32=16904
+const SES_AR_EXPIRED: u32=16905
+const SES_AR_ACTIVE: u32=16906
+const SES_AR_BYTES: u32=16907
+const SES_AR_COUNT: u32=16909
+const SES_AR_DISABLED: u32=16911
+const SES_AR_DIR: u32=16912
+const SES_AR_SESSION: u32=16913
+const SES_AR_EPOCH: u32=16914
+const SES_AR_SERIAL: u32=16915
+const SES_AR_OP: u32=16916
+const SES_AR_PENDING: u32=16917
+const SES_AR_TICKET: u32=16918
+const SES_AR_GEN: u32=16919
+const SES_AR_EXACT: u32=16920
+const SES_AR_DATA: u32=16960
+const SES_AR_STRIDE: u32=10
+
+fn ses_archive_inc(n: u64) -> u64:
+	if n==0xffffffffffffffff: return n
+	return n+1
+
+@export_abi
+pub fn ses_archive_size(ram: u32) -> u64:
+	if ram==0: return as_u64(SES_AR_DATA+SES_AR_STRIDE)
+	return as_u64(SES_AR_DATA)+as_u64(ram)*as_u64(SES_AR_STRIDE)
+
+@export_abi
+pub fn ses_archive_new(edit s: Slice[u64], ram: u32, disk, session, epoch: u64) -> bool:
+	facets fuel
+	if as_u64(s.len)<ses_archive_size(ram): return false
+	for i in 0..<s.len:
+		s[i]=0
+	s[SES_AR_CAP]=as_u64(ram)
+	if ram==0: s[SES_AR_CAP]=1
+	s[SES_AR_DISK]=disk
+	if disk<2: s[SES_AR_DISK]=2
+	s[SES_AR_SESSION]=session
+	s[SES_AR_EPOCH]=epoch
+	return true
+
+fn ses_archive_live(s: Slice[u64]) -> bool:
+	if s.len<SES_AR_DATA or s[SES_AR_CAP]==0: return false
+	return s[SES_AR_CAP]<=as_u64((s.len-SES_AR_DATA)/SES_AR_STRIDE)
+
+@export_abi
+pub fn ses_archive_ram_len(s: Slice[u64]) -> u32:
+	return as_u32(s[SES_AR_LEN])
+
+@export_abi
+pub fn ses_archive_disk_bytes(s: Slice[u64]) -> u64:
+	return s[SES_AR_BYTES]+s[SES_AR_BYTES+1]
+
+@export_abi
+pub fn ses_archive_expired_count(s: Slice[u64]) -> u64:
+	return s[SES_AR_EXPIRED]
+
+// Row layout: ticket, generation, session, owner, kind, FIFO prev/next,
+// hash chain next, payload, independent head of this bucket.
+fn ses_archive_row(id: u32) -> u32:
+	return SES_AR_DATA+(id-1)*SES_AR_STRIDE
+
+fn ses_archive_bucket(s: Slice[u64], ticket: u64) -> u32:
+	let mixed=(ticket^(ticket>>33))*%0xff51afd7ed558ccd
+	return SES_AR_DATA+as_u32((mixed^(mixed>>33))%s[SES_AR_CAP])*SES_AR_STRIDE+9
+
+fn ses_archive_ram(s: Slice[u64], ticket, generation: u64, exact: bool) -> u32:
+	facets fuel
+	if not ses_archive_live(s): return 0
+	var id=as_u32(s[ses_archive_bucket(s:, ticket:)])
+	while id!=0:
+		let p=ses_archive_row(id)
+		if s[p]==ticket and (not exact or s[p+1]==generation): return id
+		id=as_u32(s[p+7])
+	return 0
+
+@export_abi
+pub fn ses_archive_has_ram_ticket(s: Slice[u64], ticket: u64) -> bool:
+	return ses_archive_ram(s:, ticket:, generation: 0, exact: false)!=0
+
+@export_abi
+pub fn ses_archive_get_ram(s: Slice[u64], ticket, generation: u64) -> u32:
+	return ses_archive_ram(s:, ticket:, generation:, exact: true)
+
+fn ses_archive_at(s: Slice[u64], id: u32) -> SesCapability:
+	let p=ses_archive_row(id)
+	return SesCapability(session: s[p+2], generation: s[p+1], owner: s[p+3], kind: as_u32(s[p+4]), ticket: s[p])
+
+fn ses_archive_is_evicted_holder(s: Slice[u64], c: SesCapability) -> bool:
+	if c.kind>=4 or not ses_archive_live(s) or s[SES_AR_EVICTED]==0: return false
+	return ses_archive_contains(bits: s, base: SES_ARCHIVE_HOLDER, words: 8192, h: ses_archive_holder(c))
+
+fn ses_archive_is_abandoned_holder(s: Slice[u64], c: SesCapability) -> bool:
+	let id=ses_archive_get_ram(s:, ticket: c.ticket, generation: c.generation)
+	if id!=0:
+		let held=ses_archive_at(s:, id:)
+		if held.session==c.session and held.owner==c.owner and held.kind==c.kind: return true
+	return ses_archive_is_evicted_holder(s:, c:)
+
+@export_abi
+pub fn ses_archive_check(s: Slice[u64], session, generation, owner: u64, kind: u32, ticket: u64, include_ram: bool) -> bool:
+	let c=SesCapability(session:, generation:, owner:, kind:, ticket:)
+	if include_ram: return ses_archive_is_abandoned_holder(s:, c:)
+	return ses_archive_is_evicted_holder(s:, c:)
+
+// The bucket is newest first even when generation stamps decrease.
+fn ses_archive_detach(edit s: Slice[u64], id: u32) -> unit:
+	facets fuel
+	let p=ses_archive_row(id)
+	let prev=as_u32(s[p+5])
+	let next=as_u32(s[p+6])
+	if prev==0: s[SES_AR_HEAD]=as_u64(next)
+	else: s[ses_archive_row(prev)+6]=as_u64(next)
+	if next==0: s[SES_AR_TAIL]=as_u64(prev)
+	else: s[ses_archive_row(next)+5]=as_u64(prev)
+	var link=ses_archive_bucket(s:, ticket: s[p])
+	while s[link]!=as_u64(id):
+		link=ses_archive_row(as_u32(s[link]))+7
+	s[link]=s[p+7]
+
+// The incoming projection lives until the returned slot is bound. On
+// eviction its previous payload stays lent through the spill completion.
+pub fn ses_archive_put(edit s: Slice[u64], entry: SesAbandoned, c: SesCapability) -> u32:
+	if not ses_archive_live(s) or c.kind>=4 or entry.capability==0 or entry.requested==0: return 0
+	if s[SES_AR_OP]!=0 or s[SES_AR_PENDING]!=0: return 0
+	var id=ses_archive_get_ram(s:, ticket: c.ticket, generation: c.generation)
+	if id!=0:
+		ses_archive_detach(edit s:, id:)
+	else if s[SES_AR_LEN]==s[SES_AR_CAP]:
+		id=as_u32(s[SES_AR_HEAD])
+		let old=ses_archive_at(s:, id:)
+		ses_archive_detach(edit s:, id:)
+		ses_archive_mark(edit bits: s, base: SES_ARCHIVE_HOLDER, words: 8192, h: ses_archive_holder(old))
+		s[SES_AR_EVICTED]=ses_archive_inc(s[SES_AR_EVICTED])
+		s[SES_AR_SEQ]=ses_archive_inc(s[SES_AR_SEQ])
+		s[SES_AR_TICKET]=old.ticket
+		s[SES_AR_GEN]=old.generation
+		s[SES_AR_PENDING]=s[ses_archive_row(id)+8]
+	else:
+		s[SES_AR_LEN]+=1
+		id=as_u32(s[SES_AR_LEN])
+	let p=ses_archive_row(id)
+	let bucket=ses_archive_bucket(s:, ticket: c.ticket)
+	let tail=as_u32(s[SES_AR_TAIL])
+	s[p]=c.ticket
+	s[p+1]=c.generation
+	s[p+2]=c.session
+	s[p+3]=c.owner
+	s[p+4]=as_u64(c.kind)
+	s[p+5]=as_u64(tail)
+	s[p+6]=0
+	s[p+7]=s[bucket]
+	s[p+8]=as_u64(entry.requested)
+	s[bucket]=as_u64(id)
+	if tail==0: s[SES_AR_HEAD]=as_u64(id)
+	else: s[ses_archive_row(tail)+6]=as_u64(id)
+	s[SES_AR_TAIL]=as_u64(id)
+	return id
+
+@export_abi
+pub fn ses_archive_insert(edit s: Slice[u64], session, generation, owner: u64, kind: u32, ticket: u64, payload: u32) -> u32:
+	let c=SesCapability(session:, generation:, owner:, kind:, ticket:)
+	let entry=SesAbandoned(capability: payload, requested: payload, sequence: 0)
+	return ses_archive_put(edit s:, entry:, c:)

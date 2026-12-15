@@ -54,6 +54,39 @@ fn observed(entry: &str, key: &str, input: &str) {
     return tree
 
 
+def totals(output):
+    # Some fixtures spawn another copy of their own binary. Count each
+    # Cargo target's last libtest summary, including nonstandard check.rs.
+    result = Counter()
+    for part in sections(output):
+        summaries = re.findall(r'(?m)^test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored', part)
+        if summaries:
+            passed, failed, ignored = map(int, summaries[-1])
+            result.update(passed=passed, failed=failed, ignored=ignored)
+    return dict(result)
+
+
+def sections(output):
+    return re.split(r'(?m)(?=^ +(?:Running [^\n]+\.rs \(|Doc-tests ))', output)[1:]
+
+
+def diagnostics(package, output, clean):
+    # Keep nested failures together with their complete enclosing target.
+    parts = [s for s in sections(output) if 'test result: FAILED' in s or 'error: doctest failed' in s]
+    detail = clean(''.join(parts) if parts else output)
+    detail = re.sub(r'(?m)^test [^\n]+ \.\.\. (?:ok|ignored[^\n]*)\n', '', detail)
+    path = Path('oracle/failures')/(package+'.txt')
+    path.parent.mkdir(exist_ok=True)
+    path.write_text('\n'.join(line.rstrip() for line in detail.splitlines()).rstrip()+'\n')
+    return str(path)
+
+
+def retry_report(command, output, code, clean):
+    path = Path('oracle/failures/doc-retry.txt')
+    path.write_text(clean(output).rstrip()+'\n')
+    return dict(totals(output), command=clean(command), exit=code, output=str(path))
+
+
 def integrate(stage, work, rust, clean, capture=False):
     def run(*cmd, **kwargs):
         stage['commands'].append(clean(' '.join(map(str, cmd))))
@@ -66,7 +99,7 @@ def integrate(stage, work, rust, clean, capture=False):
         packages.append('exact-web-routes-check')
     env = dict(os.environ, WEB_LIB_DIR=str(work), CARGO_PROFILE_TEST_DEBUG='0',
                TMPDIR=str(work), RUST_TEST_THREADS='2',
-               CARGO_TARGET_DIR=str(Path(os.environ['CARGO_TARGET_DIR']).resolve()))
+               CARGO_TARGET_DIR=str(work/'linked-target'))
     env['NODE_OPTIONS'] = '--require="'+str(Path('oracle/tempdir.cjs').resolve())+'"'
     env['CARGO_NET_OFFLINE'] = 'true'
     runner = []
@@ -85,34 +118,27 @@ def integrate(stage, work, rust, clean, capture=False):
                     'embedded_memory_and_hash_history_adapters_and_shadow_css_isolate_host_page',
                     'first_class_embed_build_emits_isolated_es_module_without_host_leaks_1212_002',
                     'web_emitted_routing_matches_rust_oracles_and_refuses_seeded_drifts']
-        stage['commands'].append(clean('CARGO_NET_OFFLINE=true NODE_OPTIONS=--require=$WEB/oracle/tempdir.cjs WEB_LIB_DIR=$TMPDIR CARGO_PROFILE_TEST_DEBUG=0 RUST_TEST_THREADS=2 '+' '.join(cmd)))
+        stage['commands'].append(clean('CARGO_TARGET_DIR=$TMPDIR/linked-target CARGO_NET_OFFLINE=true NODE_OPTIONS=--require=$WEB/oracle/tempdir.cjs WEB_LIB_DIR=$TMPDIR CARGO_PROFILE_TEST_DEBUG=0 RUST_TEST_THREADS=2 '+' '.join(cmd)))
         print('Running', package, flush=True)
         log = work/(('capture-' if capture else 'linked-')+package+'.log')
         with log.open('w') as stream:
             result = subprocess.run(cmd, env=env, stdout=stream, stderr=subprocess.STDOUT)
         output = log.read_text()
-        totals = Counter()
-        # A browser fixture can start another copy of its own test binary.
-        # Count each top-level binary once, using its final libtest summary.
-        for section in re.split(r'(?m)^\s*(?:Running (?:tests/|unittests )|Doc-tests )', output)[1:]:
-            summaries = re.findall(r'(?m)^test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored', section)
-            if summaries:
-                passed, failed, ignored = map(int, summaries[-1])
-                totals.update(passed=passed, failed=failed, ignored=ignored)
-        stage[package] = dict(totals, exit=result.returncode)
+        stage[package] = dict(totals(output), exit=result.returncode)
         print(package, stage[package], flush=True)
         if package == 'exact-static-web':
             group = re.search(r'(?ms)Running tests/multi_window_1212.rs .*?^test result: [^\n]+', output)
             if group:
                 stage['lead_suite'] = group[0].splitlines()[-1]
-        if result.returncode or not totals['passed']:
-            errors = re.findall(r'(?ms)^failures:\n.*?^test result: FAILED[^\n]*', output)
-            detail = clean('\n'.join(errors) if errors else output[-4000:])
-            path = Path('oracle/failures')/(package+'.txt')
-            path.parent.mkdir(exist_ok=True)
-            path.write_text('\n'.join(line.rstrip() for line in detail.splitlines()).rstrip()+'\n')
-            stage[package]['failure_output'] = str(path)
+        if result.returncode or not stage[package].get('passed'):
+            stage[package]['failure_output'] = diagnostics(package, output, clean)
             failures.append(package)
+    if not capture and 'error: doctest failed' in (work/'linked-exact-static-web.log').read_text():
+        cmd = runner + ['cargo', 'test', '--offline', '--locked', '--no-fail-fast',
+                        '--manifest-path', str(tree/'Cargo.toml'), '-p', packages[0], '--doc']
+        p = subprocess.run(cmd, env=env, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        (work/'linked-doc.log').write_text(p.stdout)
+        stage['doc_retry'] = retry_report(' '.join(cmd), p.stdout, p.returncode, clean)
     calls = Counter()
     styles = set()
     vectors = {tuple(row.split('\t')[:3]) for row in Path('oracle/vectors.tsv').read_text().splitlines()}
@@ -136,6 +162,13 @@ def integrate(stage, work, rust, clean, capture=False):
     if not rows or rows != file.read_text():
         failures.append('indirect CSS inputs differ from recorded inputs')
     stage['complete'] = not (failures or capture) and bool(calls)
+    if not capture and any(name in failures for name in packages):
+        # The control comparison never changes the original verdict.
+        from controls import compare
+        try:
+            compare(work, dict(env, CARGO_TARGET_DIR=str(work.parent)), runner, clean)
+        except Exception as error:
+            failures.append('stock control: '+str(error))
     if failures or not calls:
         raise RuntimeError(f'Integration failed {failures}, observed {sum(calls.values())} K calls')
 

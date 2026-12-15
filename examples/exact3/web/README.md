@@ -6,6 +6,12 @@ partition. [coverage.csv](coverage.csv) tracks the lead group only, in
 accordance with the split-crate coverage rule. The other group directories
 supply their own evidence. The motion subcrate has its own manifest.
 
+The lead source web/src/route_embed.rs is complete at rung 2. All seven
+original tests in web/tests/multi_window_1212.rs passed. Only two
+exercise embed, so the file is still at rung 0. [Integration results](research.md#whole-package-integration)
+include failures in both packages. The remaining 340 paths are assigned
+to other groups. There is no crate-wide replacement claim.
+
 ## Public interface at the Rust pin
 
 These are target names. Only rows with evidence in a coverage file describe
@@ -206,11 +212,20 @@ in full. There is no filesystem, network or browser request in this owner.
 
 Set LASER, LASER_LEAN_CHECK, K_PIN or LASER_PIN, EXACT3_PIN, RUST_TREE,
 CARGO_TARGET_DIR and LASER_CACHE_DIR. Use the Rust tree's pinned toolchain.
-Build outputs go under CARGO_TARGET_DIR/webcheck. The commands require
+The standalone oracle links release rlibs with CARGO_PROFILE_RELEASE_LTO
+disabled, as required for linking with rustc on macOS. K and the Rust
+code retain release optimization. Build outputs go under CARGO_TARGET_DIR/webcheck. The commands require
 Python 3, Node, kmutate, the K toolchain and the local Cargo cache. The
 original integration tests have further tool and platform requirements.
 
-* `./check.sh` verifies native64 and wasm32 with Lean, links stock Rust,
+* `./check.sh` checks the inventory and interfaces, runs all landed
+  groups in dependency order and builds one native library and one Wasm
+  module. Group failures survive in combined.json and the exit code.
+  Other writers' checks run in scratch mirrors. The combined build
+  replays the embed ABI from the same Wasm module as the other groups.
+  `./check.sh joined` runs the inventory, interface and combined build
+  steps alone. Its log is under CARGO_TARGET_DIR/webcheck/joined.json.
+* The embed check verifies native64 and wasm32 with Lean, links stock Rust,
   regenerates and checks vectors, runs native comparisons and bypass
   controls, replays all three K arms, runs Wasm and sweeps mutations. It
   also links the adapter into a scratch copy of exact-static-web and runs
@@ -219,6 +234,10 @@ original integration tests have further tool and platform requirements.
   `WEB_NO_NETWORK=1 ./check.sh` to deny Internet sockets with libseccomp.
   There are no test filters in this full run. The Node fixture's fixed
   temporary path is redirected into the assigned temporary directory.
+  On failures the command retains each package's original result and
+  separately reruns the failed cases against stock Rust in another copy.
+  See stock.json and oracle/failures. An unsuccessful doc target also gets
+  an isolated retry. Neither comparison can turn a failure into a pass.
 * `./check.sh vectors` checks through the fixed mutation suite and Wasm,
   writing differential evidence only. `./check.sh k` builds and replays
   with no Rust source tree. `./check.sh mutations` runs the exhaustive K
@@ -230,6 +249,8 @@ original integration tests have further tool and platform requirements.
   five original tests calling the writers. `./check.sh harvest` then
   records the answers from the original release library. The normal check
   compares the observed calls and the regenerated answers with both files.
+  The TSVs carry byte strings in hex. A terminal tab encodes a final
+  empty field for a blank stylesheet or a zero-byte Document result.
 * `./check.sh bench` prints one warm pair and nine alternating pairs over
   the history and stylesheet batch. Each arm returns owned strings and
   consumes the same bytes. A separate set of nine Rust against Rust pairs
@@ -237,6 +258,6 @@ original integration tests have further tool and platform requirements.
 
 The Rust adapter is 126 lines. The three Rust oracle drivers are 448 lines
 including the bypass probe. The private K replay is 156 lines, Python
-orchestration is 678, the Wasm and Node probes are 84 and the shell entry
-is 11. Generated bindings and temporary test sources stay in scratch.
+orchestration is 779, the Wasm and Node probes are 84 and the shell entry
+is 12. Generated bindings and temporary test sources stay in scratch.
 All of this scaffolding is excluded from coverage.

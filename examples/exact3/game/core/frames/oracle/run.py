@@ -1,6 +1,7 @@
 """Rebuild, compare with stock, replay committed inputs and check the adapter."""
 import hashlib
 import extra
+import warm
 import delta
 from receipt import finish
 from adapter.receipt import bridge
@@ -28,8 +29,8 @@ def run(rung, *cmd, cwd=None):
     for value, name in [(laser,'laser'), (str(oracle),'oracle'), (str(output),'$work'),
                         (str(target),'$CARGO_TARGET_DIR')]:
         line = line.replace(value,name)
-    if Path.cwd()==output/'extra':
-        line='(cd extra && '+line+')'
+    if Path.cwd() in (output/'extra',output/'warm'):
+        line='(cd '+Path.cwd().name+' && '+line+')'
     commands[str(rung)].append(line)
     if cmd[0]=='rustc' and '-O' in cmd:
         line=re.sub(r'(\[Cargo path\] )+', '[Cargo dependency paths] ',line)
@@ -158,7 +159,7 @@ def fold_replay():
     return check_cases('\n'.join(parts+fold_tests())+'\n')
 
 
-def replay():
+def replay_body():
     tests = []
     for i,line in enumerate((oracle/'order.txt').read_text().splitlines()):
         src, dst = map(json.loads,line.split('|'))
@@ -190,8 +191,12 @@ def replay():
         tests += [f'pub fn test_gc_frames_outside_{i}() -> bool:',
                   f'\treturn gc_frames_test_outside(b"{payload}")']
     if mode=='mutation' and env.get('FRAMES_SUBJECT') not in ('scopes','present','driver','targets'):
-        return check_cases(library()+'\n'+'\n'.join(tests)+'\n'+extra.cases()+'\n'+delta.cases()+'\n')
-    return check_cases(library(False)+'\n'+'\n'.join(tests)+'\n')
+        return library()+'\n'+'\n'.join(tests)+'\n'+extra.cases()+'\n'+delta.cases()+'\n'
+    return library(False)+'\n'+'\n'.join(tests)+'\n'
+
+
+def extra_body():
+    return library()+'\n'+extra.cases()+'\n'+delta.cases()+'\n'
 
 
 def check_cases(body):
@@ -217,11 +222,33 @@ def check_cases(body):
     return n
 
 
+if mode=='inputs':
+    saved=json.loads((home/'evidence.json').read_text())
+    r=saved['rungs']
+    mismatches=[]
+    for name,src,digest in [
+        ('library',library(),saved['library_sha256']),
+        ('main',replay_body(),r['2']['replay_sha256']),
+        ('extra',extra_body(),r['2']['extra_sha256']),
+        ('warm',warm.body(home,home.parent),r['2'].get('warm_sha256')),
+        ('adapter',bridge(),r['3']['source_sha256'])]:
+        actual=hashlib.sha256(src.encode()).hexdigest()
+        if actual!=digest:
+            mismatches.append(f'{name} changed: {digest} -> {actual}')
+    if saved['compiler_pin']!=pin():
+        mismatches.append('compiler pin changed')
+    if mismatches:
+        sys.exit('Stale evidence. Rerun ./check.sh and review the new receipt.\n'+'\n'.join(mismatches))
+    print('Recorded compiler, library, main, extra and adapter inputs match.')
+    sys.exit()
+if mode=='warm' or (mode=='mutation' and env.get('FRAMES_SUBJECT')=='warm'):
+    check_cases(warm.body(home,Path(env.get('FRAMES_CORE',home.parent))))
+    sys.exit()
 if mode=='folds':
     fold_replay()
     sys.exit()
 if mode=='extra':
-    check_cases(library()+'\n'+extra.cases()+'\n'+delta.cases()+'\n')
+    check_cases(extra_body())
     sys.exit()
 if mode=='mutation' and env.get('FRAMES_SUBJECT')=='keys':
     core=Path(env.get('FRAMES_CORE',home.parent))
@@ -230,24 +257,31 @@ if mode=='mutation' and env.get('FRAMES_SUBJECT')=='keys':
     check_cases('\n'.join(parts+[(home/'keys.lsrk').read_text(),body]))
     sys.exit()
 if mode in ('replay','mutation'):
-    replay()
+    check_cases(replay_body())
     sys.exit()
 compiler=pin()
 stats=build()
 if mode=='build':
     sys.exit()
 harvest()
-n=replay()
+n=check_cases(replay_body())
 (output/'extra').mkdir()
 os.chdir(output/'extra')
-more=check_cases(library()+'\n'+extra.cases()+'\n'+delta.cases()+'\n')
+more=check_cases(extra_body())
+(output/'warm').mkdir()
+os.chdir(output/'warm')
+warm.harvest(Path(env['RUST_TREE'])/'game',commands['2'])
+run(2,'rustc','--edition=2021','-O','-Coverflow-checks=yes',f'-Lnative={output}',
+    '-lstatic=frames',oracle/'warm.rs','-o','native')
+assert run(2,'./native')==(oracle/'warm.txt').read_text()
+retained=check_cases(warm.body(home,home.parent))
 os.chdir(output)
 result = dict(compiler_pin=compiler,exact3_pin=env.get('EXACT3_PIN') or
               (Path(env['KPORT'])/'exact3-pin').read_text().strip(), host=platform.platform(),
               rustc=run(1,'rustc','--version').strip(),
               library_sha256=hashlib.sha256(library().encode()).hexdigest(),
               rungs={'1':dict(**stats, commands=commands['1']),
-                     '2':dict(tests=n+more,main=n,additional=more,commands=commands['2'])})
+                     '2':dict(tests=n+more+retained,main=n,additional=more,warm=retained,commands=commands['2'])})
 integrated=output/'bridge'
 integrated.mkdir()
 (integrated/'frames.lsrk').write_text(bridge())
@@ -255,6 +289,7 @@ run(3,laser,'build','frames.lsrk','--release','--lean','--target=native64',
     '--emit-abi','abi','--static-lib','libframes.a',cwd=integrated)
 # Two Cargo jobs and one mutation replay at a time.
 sp.run(['python3','-B',oracle/'mutate.py','extra'],cwd=output/'extra',check=True)
+sp.run(['python3','-B',oracle/'mutate.py','warm'],cwd=output/'warm',check=True)
 with sp.Popen(['python3','-B',oracle/'mutate.py']) as faults:
     print(run(3,'bash',oracle/'adapter/check.sh',cwd=integrated),flush=True)
     print(run(3,'python3','-B',oracle/'adapter/timings.py',cwd=integrated),flush=True)

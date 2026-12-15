@@ -1,0 +1,246 @@
+fn surface_generated() -> usize {
+    use exact_terminal::{PixelFormat, RasterMode, ScaleFit};
+    let names = include_str!("../tests/tui_integration.rs");
+    let contract = names
+        .split_once("let contract_src = r#\"")
+        .unwrap()
+        .1
+        .split_once("\"#;")
+        .unwrap()
+        .0;
+    let path = std::env::temp_dir().join("lookup.contract");
+    std::fs::write(&path, contract).unwrap();
+    let plan = contract::compile_path_terminal(&path).unwrap();
+    std::fs::remove_file(path).unwrap();
+    let mut keys = String::new();
+    let mut rows = Vec::new();
+    for row in &plan.sources {
+        keys.push_str(plan.str(row.name));
+        rows.extend([
+            keys.len() as u32,
+            row.params.start,
+            row.params.len,
+            row.ty.0,
+        ]);
+    }
+    let params: Vec<_> = plan.source_params.iter().map(|p| p.ty.0).collect();
+    let mut result = vec![0; params.len() + 1];
+    let atoms = [
+        "rgb",
+        "rgb24",
+        "rgba",
+        "rgba32",
+        "sextant",
+        "sextants",
+        "halfblock",
+        "half-block",
+        "blocks",
+        "quadrant",
+        "quadrants",
+        "braille",
+        "ascii",
+        "shape",
+        "shapes",
+        "ansi",
+        "mosaic",
+        "art",
+        "artistic",
+        "contain",
+        "cover",
+        "stretch",
+        "getFeed",
+        "getMeta",
+        "runBurst",
+        "requestQuit",
+        "雪",
+        "\0",
+        "",
+        " ",
+        "rgb24 ",
+        "\n",
+        "🎨",
+    ];
+    let mut seed = 0x4552_1133u32;
+    let mut next = || {
+        seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+        seed.rotate_left(11) as usize
+    };
+    let mut raw = Vec::new();
+    let mut dst = [0u8; 256];
+    let mut total = 0;
+    for i in 0..1_000_000 {
+        raw.clear();
+        raw.extend(atoms[next() % atoms.len()].as_bytes());
+        match i % 7 {
+            0 => raw.push((i >> 3) as u8),
+            1 => raw.extend(atoms[next() % atoms.len()].as_bytes()),
+            2 if !raw.is_empty() => {
+                let p = next() % raw.len();
+                raw[p] = next() as u8;
+            }
+            3 => raw.truncate(next() % (raw.len() + 1)),
+            _ => (),
+        }
+        let text = std::str::from_utf8(&raw);
+        let n = ffi::tui_wire_emit(2, 0, &raw, &mut dst).unwrap();
+        if let Ok(s) = text {
+            let want = exact_plan::Value::str(s).to_bytes();
+            assert_eq!(n as usize, want.len(), "{i} {raw:?}");
+            assert_eq!(&dst[..n as usize], want, "{i} {raw:?}");
+        } else {
+            assert_eq!(n, u32::MAX, "{i} {raw:?}");
+        }
+        let n = ffi::tui_signature(keys.as_bytes(), &rows, &params, &raw, &mut result).unwrap();
+        if let Ok(s) = text {
+            match exact_tui_stub::wire::source_signature(&plan, s) {
+                Some((args, ret)) => {
+                    assert_eq!(n as usize, args.len() + 1, "{i} {raw:?}");
+                    assert_eq!(result[0], ret.0, "{i} {raw:?}");
+                    for (j, a) in args.iter().enumerate() {
+                        assert_eq!(result[j + 1], a.0, "{i} {raw:?}");
+                    }
+                }
+                None => assert_eq!(n, 0, "{i} {raw:?}"),
+            }
+        } else {
+            assert_eq!(n, u32::MAX, "{i} {raw:?}");
+        }
+        for (slot, title) in ["pixel format", "raster mode", "fit"].iter().enumerate() {
+            let mut fields = [0; 5];
+            let n = ffi::tui_frame(
+                5,
+                1.0,
+                1.0,
+                4,
+                1 << slot,
+                &raw,
+                &raw,
+                &raw,
+                &mut fields,
+                &mut dst,
+            )
+            .unwrap();
+            let Ok(s) = text else {
+                assert_eq!(n, u32::MAX, "{i} {raw:?}");
+                continue;
+            };
+            let code = match slot {
+                0 => PixelFormat::parse(s).map(|v| v as u64 + 1),
+                1 => RasterMode::parse(s).map(|v| v as u64 + 1),
+                _ => ScaleFit::parse(s).map(|v| v as u64 + 1),
+            };
+            if let Some(tag) = code {
+                assert_eq!((n, fields[2 + slot]), (0, tag), "{i} {raw:?}");
+            } else {
+                let err = format!("invalid {title} `{s}`");
+                assert_eq!(n as usize, err.len(), "{i} {raw:?}");
+                assert_eq!(&dst[..n as usize], err.as_bytes(), "{i} {raw:?}");
+            }
+        }
+        total += 1;
+    }
+    total
+}
+
+fn args_generated() -> usize {
+    use exact_plan::Value as V;
+    let mut seed = 0x65efb90bu32;
+    let mut next = || {
+        seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+        seed.rotate_left(9) as usize
+    };
+    let mut raw = Vec::new();
+    let mut heads = [0; 160];
+    let mut data = [0; 160];
+    let mut text = [0; 256];
+    let mut progress = [0; 4];
+    let mut total = 0;
+    for i in 0..1_000_000 {
+        raw.clear();
+        let mut arity = 1;
+        match i % 12 {
+            0 => raw.push((i / 12) as u8),
+            1 => {
+                raw.push(0);
+                raw.extend((((next() as u64) << 32) | next() as u64).to_le_bytes())
+            }
+            2 => {
+                raw.push(1);
+                raw.push(next() as u8)
+            }
+            3 => {
+                let len = next() % 33;
+                raw.push(2);
+                raw.extend((len as u32).to_le_bytes());
+                for _ in 0..len {
+                    raw.push(next() as u8)
+                }
+            }
+            4 => raw.extend(
+                V::str(
+                    [
+                        "",
+                        "\0",
+                        "🚆",
+                        "0123456789abcd",
+                        "0123456789abcde",
+                        "é\nBeta long string with text",
+                    ][next() % 6],
+                )
+                .to_bytes(),
+            ),
+            5 => {
+                raw.resize(next() % 68, 5);
+                raw.push(3)
+            }
+            6 => {
+                raw.push([2, 6, 7][next() % 3]);
+                let count = [0, 1, 2, 67_108_863, 67_108_864, 67_108_865, u32::MAX][next() % 7];
+                raw.extend(count.to_le_bytes());
+            }
+            _ => {
+                arity = (next() % 6) as u32;
+                let values = (0..arity)
+                    .map(|_| match next() % 6 {
+                        0 => V::Option(None),
+                        1 => V::Option(Some(std::rc::Rc::new(V::str("a🚆\n")))),
+                        2 => V::Number(next() as f64),
+                        3 => V::record(vec![V::Unit, V::Bool(next() % 2 == 1), V::str("repeat")]),
+                        4 => V::list(vec![V::str("repeat"), V::str("repeat")]),
+                        _ => V::list(vec![]),
+                    })
+                    .collect();
+                raw.extend(V::list(values).to_bytes());
+                match i % 12 {
+                    7 => raw.truncate(next() % (raw.len() + 1)),
+                    8 => {
+                        let at = next() % raw.len();
+                        raw[at] = next() as u8
+                    }
+                    9 => arity = next() as u32 % 6,
+                    10 => raw.push(255),
+                    _ => (),
+                }
+            }
+        }
+        let stock = arg_answer(&raw, arity);
+        let rc =
+            ffi::tui_args(&raw, arity, &mut progress, &mut heads, &mut data, &mut text).unwrap();
+        assert_eq!(
+            (rc, progress),
+            (stock.code, stock.progress),
+            "{i} {raw:?} arity {arity}"
+        );
+        if rc == 0 {
+            assert_eq!(
+                &heads[..stock.heads.len()],
+                stock.heads,
+                "heads {i} {raw:?}"
+            );
+            assert_eq!(&data[..stock.data.len()], stock.data, "data {i} {raw:?}");
+            assert_eq!(&text[..stock.text.len()], stock.text, "text {i} {raw:?}");
+        }
+        total += 1;
+    }
+    total
+}

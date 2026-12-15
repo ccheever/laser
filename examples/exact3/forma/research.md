@@ -498,3 +498,59 @@ and replay 998,794. Stock and integrated each passed 279 Forma,
 205 contract-lower and three explicitly enabled operand-limit tests.
 The same native K archive matched one million icon inputs at seed
 87917 and one million fold inputs at seed 5729.
+## Semantic checker
+
+A raw token name, an accepted binding and a role alias have different
+lifetimes. The checker records written names first for the unset-length
+test. It then builds the accepted bindings, distinguishing token, dial,
+icon and refusal on each spelling. This avoids an accidental fallback
+to a base when a written token's declaration was refused.
+
+The graph uses indices into a u32 arena. Every cell belongs to a token
+and tuple. The active stack is independent of the memo so a reference
+can see a cycle even when reached from a hidden value. Repeated requests
+for a completed value share an opaque typed handle. Ordered per-tuple
+reads are stored separately from declaration-order dependency lists.
+Trace projection compares the actual two lists in each tuple before
+assigning a compact index. Hash matches alone would be insufficient.
+
+The influence sweep is a second consumer of the same graph. It freezes
+reverse edges only after the baseline, assigns the current dial as a
+visit mark on enqueue, and sorts the affected subset with an in-place
+heap. The capacity of the work queue is the token count. Only reached
+cells are cleared and restored. Probe values are generated in K. The
+host presents integer and string fields separately from f64 fields
+so structural comparison handles signed zeros and NaN with ordinary
+floating equality. The stock example records typed replies inside the
+sweep before the reference compares them.
+
+The final error pass uses a stable bottom-up merge of offsets into the
+diagnostic bytes. Sorting deliberately omits the message. Deduplication
+checks the complete record only against its immediate predecessor,
+including when two different messages tie on the entire sort key.
+
+The optimizer can turn the guard on a saturating tuple product back
+into a wide multiply. The joined wasm32 link required splitting the
+64-bit accumulator into 32-bit limbs. The checked source and Node
+replay use the same implementation as native. The compound assignment
+for doubling a merge run is written as an explicit multiplication.
+## Compiler update 4
+
+The new name benchmark used the same 1,466,368 operations in nine
+rounds. The medians were 12.327 ms in K, 20.557 ms in Rust and
+20.400 ms in the Rust control. Peak memory had a median of 2,162,688
+bytes in all three arms. The paired median ratios against Rust were
+0.585 and 1.005 for K and the control. These are single-machine
+measurements for the identifier predicate.
+
+The core native join changed from 518 to 517 approved sites, with
+the same total of 939. Comparing runtime checks by function in the
+two generated C archives shows one extra checked u32 addition in
+forma_work_message. Its indices include two literal lengths and
+the length of the decimal representation of a u64, at most 20
+digits. Lean lacks that fact across the base_digits call. The
+runtime check remains enabled. I also compared the prior checker
+preflight to the new combined checker. New runtime checks cover
+offsets and slice widths in token diagnostics, color arithmetic
+and numeric conversion. The two deliberate source changes in the
+axis product and error merge also change their checked operations.

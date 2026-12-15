@@ -1,0 +1,329 @@
+{
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "rungs": {
+    "1": [
+      {
+        "name": "verify_tokens",
+        "cwd": "$WORK",
+        "command": "$LASER verify tokens.lsrk --lean",
+        "exit": 0,
+        "approved": 68,
+        "residual": 33
+      },
+      {
+        "name": "build_tokens",
+        "cwd": "$WORK",
+        "command": "$LASER build tokens.lsrk --symbol-prefix cli_grants_ --release --lean --emit-abi abi --static-lib libtokens.a",
+        "exit": 0,
+        "approved": 130,
+        "residual": 75
+      },
+      {
+        "name": "verify_keywords",
+        "cwd": "$WORK",
+        "command": "$LASER verify keywords.lsrk --lean",
+        "exit": 0,
+        "approved": 18,
+        "residual": 7
+      },
+      {
+        "name": "build_keywords",
+        "cwd": "$WORK",
+        "command": "$LASER build keywords.lsrk --symbol-prefix cli_grants_ --release --lean --emit-abi abi --static-lib libkeywords.a",
+        "exit": 0,
+        "approved": 148,
+        "residual": 82
+      },
+      {
+        "name": "verify_literals",
+        "cwd": "$WORK",
+        "command": "$LASER verify literals.lsrk --lean",
+        "exit": 0,
+        "approved": 71,
+        "residual": 53
+      },
+      {
+        "name": "build_literals",
+        "cwd": "$WORK",
+        "command": "$LASER build literals.lsrk --symbol-prefix cli_grants_ --release --lean --emit-abi abi --static-lib libliterals.a",
+        "exit": 0,
+        "approved": 219,
+        "residual": 135
+      },
+      {
+        "name": "verify_keys",
+        "cwd": "$WORK",
+        "command": "$LASER verify keys.lsrk --lean",
+        "exit": 0,
+        "approved": 22,
+        "residual": 31
+      },
+      {
+        "name": "build_keys",
+        "cwd": "$WORK",
+        "command": "$LASER build keys.lsrk --symbol-prefix cli_grants_ --release --lean --emit-abi abi --static-lib libkeys.a",
+        "exit": 0,
+        "approved": 84,
+        "residual": 73
+      },
+      {
+        "name": "verify_escape",
+        "cwd": "$WORK",
+        "command": "$LASER verify escape.lsrk --lean",
+        "exit": 0,
+        "approved": 22,
+        "residual": 18
+      },
+      {
+        "name": "build_escape",
+        "cwd": "$WORK",
+        "command": "$LASER build escape.lsrk --symbol-prefix cli_grants_ --release --lean --emit-abi abi --static-lib libescape.a",
+        "exit": 0,
+        "approved": 107,
+        "residual": 71
+      }
+    ],
+    "2": [
+      {
+        "name": "rustc",
+        "cwd": "$RUST_TREE",
+        "command": "rustc --version",
+        "exit": 0
+      },
+      {
+        "name": "prepare_readers",
+        "cwd": "$WORK",
+        "command": "python3 $GRANTS/oracle/prepare.py",
+        "exit": 0
+      },
+      {
+        "name": "compile_reader_vectors",
+        "cwd": "$WORK",
+        "command": "rustc --edition=2024 -O reader_cases.rs -o reader_vectors",
+        "exit": 0
+      },
+      {
+        "name": "reader_answers",
+        "cwd": "$WORK",
+        "command": "./reader_vectors",
+        "exit": 0,
+        "cases": 914
+      },
+      {
+        "name": "generate_readers",
+        "cwd": "$WORK",
+        "command": "python3 replay.py",
+        "exit": 0
+      },
+      {
+        "name": "replay_literals",
+        "cwd": "$WORK",
+        "command": "$LASER test literals_test.lsrk",
+        "exit": 0,
+        "passed": 252,
+        "tests": 252
+      },
+      {
+        "name": "replay_keys",
+        "cwd": "$WORK",
+        "command": "$LASER test keys_test.lsrk",
+        "exit": 0,
+        "passed": 371,
+        "tests": 371
+      },
+      {
+        "name": "replay_escape",
+        "cwd": "$WORK",
+        "command": "$LASER test escape_test.lsrk",
+        "exit": 0,
+        "passed": 294,
+        "tests": 294
+      },
+      {
+        "name": "compile_reader_sweep",
+        "cwd": "$WORK",
+        "command": "rustc --edition=2024 -O reader_cases.rs -o reader_sweep --cfg sweep -Lnative=. -lstatic=literals -lstatic=keys -lstatic=escape",
+        "exit": 0
+      },
+      {
+        "name": "control_readers",
+        "cwd": "$WORK",
+        "command": "./reader_sweep control",
+        "exit": 0
+      },
+      {
+        "name": "bypass_literals",
+        "cwd": "$WORK",
+        "command": "./reader_sweep literals",
+        "exit": 7,
+        "refused": true
+      },
+      {
+        "name": "bypass_keys",
+        "cwd": "$WORK",
+        "command": "./reader_sweep keys",
+        "exit": 7,
+        "refused": true
+      },
+      {
+        "name": "bypass_decode_grant",
+        "cwd": "$WORK",
+        "command": "./reader_sweep decode_grant",
+        "exit": 7,
+        "refused": true
+      },
+      {
+        "name": "generated_readers",
+        "cwd": "$WORK",
+        "command": "./reader_sweep",
+        "exit": 0,
+        "seed": "9aa8ede7",
+        "per_reader": 1000000,
+        "unknown_literals": 528620,
+        "unknown_escapes": 748725,
+        "unknown_keys": 399457,
+        "invalid_utf8": 100000
+      },
+      {
+        "name": "audit_tokens",
+        "cwd": "$WORK/audit",
+        "command": "kmutate tokens.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/tokens-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test tokens_test.lsrk'",
+        "exit": 1,
+        "possible": 451,
+        "seeded": 40,
+        "refused": 39,
+        "survivors": [
+          {
+            "file": "tokens.lsrk",
+            "line": "95",
+            "class": "1",
+            "was": "<",
+            "became": "<=",
+            "result": "SURVIVED",
+            "seconds": "4",
+            "source": "if c<128: return as_u8(c)"
+          }
+        ],
+        "timeouts": []
+      },
+      {
+        "name": "audit_keywords",
+        "cwd": "$WORK/audit",
+        "command": "kmutate keywords.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/keywords-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test keywords_test.lsrk'",
+        "exit": 1,
+        "possible": 214,
+        "seeded": 40,
+        "refused": 39,
+        "survivors": [
+          {
+            "file": "keywords.lsrk",
+            "line": "6",
+            "class": "1",
+            "was": "<",
+            "became": "<=",
+            "result": "SURVIVED",
+            "seconds": "3",
+            "source": "if start>s.len or s.len-start<word.len: return CLI_NO_WORD"
+          }
+        ],
+        "timeouts": []
+      },
+      {
+        "name": "audit_literals",
+        "cwd": "$WORK/audit",
+        "command": "kmutate literals.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/literals-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test literals_test.lsrk'",
+        "exit": 1,
+        "possible": 654,
+        "seeded": 40,
+        "refused": 39,
+        "survivors": [
+          {
+            "file": "literals.lsrk",
+            "line": "14",
+            "class": "1",
+            "was": "i==s.len",
+            "became": "false",
+            "result": "SURVIVED",
+            "seconds": "4",
+            "source": "if i==s.len: break"
+          }
+        ],
+        "timeouts": []
+      },
+      {
+        "name": "audit_keys",
+        "cwd": "$WORK/audit",
+        "command": "kmutate keys.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/keys-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test keys_test.lsrk'",
+        "exit": 1,
+        "possible": 226,
+        "seeded": 40,
+        "refused": 36,
+        "survivors": [
+          {
+            "file": "keys.lsrk",
+            "line": "18",
+            "class": "1",
+            "was": ">",
+            "became": ">=",
+            "result": "SURVIVED",
+            "seconds": "7",
+            "source": "while i>0 and s[i]>=128 and s[i]<192:"
+          },
+          {
+            "file": "keys.lsrk",
+            "line": "49",
+            "class": "1",
+            "was": "not more",
+            "became": "false",
+            "result": "SURVIVED",
+            "seconds": "6",
+            "source": "if not more: break"
+          },
+          {
+            "file": "keys.lsrk",
+            "line": "55",
+            "class": "1",
+            "was": "prefix==0",
+            "became": "true",
+            "result": "SURVIVED",
+            "seconds": "8",
+            "source": "if prefix==0:"
+          },
+          {
+            "file": "keys.lsrk",
+            "line": "57",
+            "class": "1",
+            "was": "false",
+            "became": "true",
+            "result": "SURVIVED",
+            "seconds": "7",
+            "source": "more=false"
+          }
+        ],
+        "timeouts": []
+      },
+      {
+        "name": "audit_escape",
+        "cwd": "$WORK/audit",
+        "command": "kmutate escape.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/escape-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test escape_test.lsrk'",
+        "exit": 0,
+        "possible": 302,
+        "seeded": 40,
+        "refused": 40,
+        "survivors": [],
+        "timeouts": []
+      }
+    ],
+    "3": []
+  },
+  "env": {
+    "CARGO_MANIFEST_DIR": "$RUST_TREE/contract/cli",
+    "TMPDIR": "$WORK"
+  },
+  "rustc_version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "failed_steps": [
+    "audit_keys"
+  ]
+}

@@ -1,0 +1,38 @@
+// button_box.rs, units. Fastest axis last.
+@export_abi
+pub fn lc_blocks_units(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=2 or row.len<2: return false
+	row[0]=as_i32(index)*38+23
+	row[1]=as_i32(index)*8+9
+	return true
+
+// button_box.rs, offer. Fastest axis last.
+@export_abi
+pub fn lc_blocks_offer(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=2 or row.len<2: return false
+	row[0]=as_i32(index)*226+37
+	row[1]=211
+	return true
+
+// button_box.rs, fit. Fastest axis last.
+@export_abi
+pub fn lc_blocks_fit(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=4 or row.len<3: return false
+	row[0]=as_i32((index/2))
+	row[1]=as_i32(index%2)*226+37
+	row[2]=211
+	return true
+
+// button_box.rs, wrap. Fastest axis last.
+@export_abi
+pub fn lc_blocks_wrap(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=2 or row.len<1: return false
+	row[0]=as_i32(index)
+	return true
+
+// button_box.rs, baseline. Fastest axis last.
+@export_abi
+pub fn lc_blocks_baseline(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=3 or row.len<1: return false
+	row[0]=as_i32(index)
+	return true

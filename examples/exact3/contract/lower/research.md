@@ -588,3 +588,100 @@ the fixture. Removing either side's metric flag passed every case.
 All 1,694 comparisons used false for both flags because the apparent
 metric name was unknown to this kernel. Keep these cases and add
 confirmed names and nested metric values to each arm independently.
+
+All five adapter workloads on the class_merge library finished. The
+205 lower tests, three ignored lower tests, 177 origin tests, two
+ignored origin tests and spelling probe passed. The declaration
+checkpoint passed 1,421 native three-arm and 1,421 portable cases
+over 21,872 Rust answers. On f871cbfb9 the aggregate also passed
+the tags and locales drivers. The latter exercised 145 native and
+145 portable cases, 30,168 ICU comparisons and 19 adapter omissions.
+
+The class covering build joined 200 inputs. Lean approved 10,761
+of 18,089 sites. The default lower and origin suites exercised
+class_index. The lower suite also reached class_check and class_publish.
+Require these markers on subsequent builds. The covering rule has
+isolated evidence in styles, including seven rejected mutations.
+The new metric cases caught both original omissions of the metric guard.
+
+The 200-input adapter passed all three operand limit cases, both
+ignored origin model tests with seed 1245 and the spelling probe.
+The f871cbfb9 aggregate then passed termination with 101 three-arm
+tests and 1,858 Wasm sites. Its Rust overlay passed 205 lower tests,
+three ignored lower cases, 177 origin tests, 110 CLI library tests,
+12 termination tests and one extra service test. The next 201-input
+build, with decoration paint, approved 10,794 of 18,122 sites.
+
+## Compiler change during the 2cd2451f3 merge
+
+The 201-file source and types have identical bytes on 2f0700f0 and
+9d7587d8. Lean approvals rose from 10,794 to 10,801 out of 18,122.
+Comparing the residual checks by function, source position and check
+kind shows 16 removed and nine added. Four new arithmetic checks
+belong to vendored base_exact and num_exact, one to svg_start. The
+style changes are one addition in template display, two additions
+in trim diagnostics and one stack index in computed expressions.
+The template scanner and trim attribute decoder check lengths before
+these readers run. The stack writer checks two free slots. Leave
+the runtime checks enabled. The linked three-module test again
+passed 143 native and 143 Wasm cases over 647 fields. Stop between
+groups if the compiler binary changes during a run, before starting
+another group under the new pin.
+
+The 201-file adapter passed both default and ignored stock suites
+and the spelling probe. No default test reached the new paint call.
+Keep the labelled textarea probe separate from the stock test counts.
+Compiler 9d7587d8 approved 10,835 of 18,185 sites on the 202-file
+scope build and 10,849 of 18,199 after adding decoration bindings.
+The latter passed 1,484 native three-arm style tests on 22,813 answers.
+
+At 9d7587d8 the isolated foundation replay passed 111 three-arm and
+111 Wasm tests plus three ABI calls, 58 mutations, 19 bypasses, and
+one million generated inputs per text entry. The 1,109 Rust answers
+matched. The integrated 203-file library passed 205 lower and 177
+origin cases, the three and two ignored cases respectively, and the
+spelling and decoration probes. The latter reached all four requested
+decoration calls and reproduced the stock JSON byte for byte.
+The later collections revision approved 10,875 of 18,248 sites.
+The params ledger at 3b5476346 supersedes earlier rung totals.
+The new combined run stages the latest group files.
+
+Earlier checkpoint descriptions inherited the first 116-input
+adapter command label. The individual records now state the number
+of inputs for their own build. Test results and hashes are unchanged.
+
+The 204-file library approved 10,918 of 18,301 sites. The adapter
+passed 205 lower and 177 origin tests, all five normally ignored
+tests and the two separate spelling and decoration probes. The latter
+reached K JSON rendering. All 1,498 native three-arm and Wasm style
+tests passed on 23,011 comparisons, including 198 rendering cases.
+
+The 205-file library approved 10,963 of 18,346 sites. Unmodified
+suites yielded 205 lower and 177 origin passes plus five ignored cases
+run individually. The independent Markdown probe matched both property
+flags and both JSON strings produced by stock Rust. Its trace reached
+K form normalization and default state handling. The 206-file build
+with atom face handling approved 10,969 of 18,352 sites.
+
+The aggregate runner exports the non-LTO release profile for ordinary
+Rust probes. The term driver in the 3b5476346 run failed at link time
+because it explicitly requests ThinLTO. Both that driver and params
+now receive the matching Cargo release setting in their own processes.
+Retain the failing aggregate in the run log.
+
+The 207-file build approved 11,040 of 18,494 sites. Native and Wasm
+styles replay passed 1,534 tests over 23,563 answers. The first 48
+resolver cases rejected all 16 independent edits to the list rules.
+
+At compiler 9d7587d8 the 208-file build approved 11,051 of 18,508
+sites. With the new style row functions the 209-file build approved
+11,161 of 18,663. The 24,684 answers passed in 1,605 native three-arm
+and 1,605 Wasm tests. The original Rust plan probe reports width 1,
+padding 2px, text color ID 75 followed by border IDs 53 through 56.
+The projected values use string "red". For the probe, build lower,
+analyze and types in one Cargo invocation to avoid mixing ThinLTO
+and non-LTO crate identities after the params check.
+
+The corrected params rerun linked and rejected 46 adapter bypasses,
+then failed three cases on all arms, resolve_0, shown_0 and shown_8.
+See [the exact failure](LEAD-NOTES.md#params) in the integration log.

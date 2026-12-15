@@ -4,6 +4,11 @@ mod gltf_accessor;
 mod gltf_document;
 mod document;
 mod ktx;
+mod disk;
+mod walk;
+mod sheet;
+mod model_facts;
+mod models;
 mod resample;
 mod budget;
 include!("model.rs");
@@ -34,6 +39,10 @@ fn adler(s: &[u8]) {
 fn main() {
     ktx::harvest();
     ktx::blocks();
+    disk::harvest();
+    walk::harvest();
+    sheet::harvest();
+    model_facts::harvest();
     resample::harvest();
     document::harvest();
     document::accessors();

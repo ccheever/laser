@@ -53,6 +53,21 @@ def project(m,args,result,params,returns):
     inputs=['words: Slice[u64]','blob: Slice[u8]']
     send=['&f.words','&f.blob']
     bound={}
+    # A tag in the high word distinguishes an explicitly invalid ID
+    # during projection. Normal option values still use the wire ID.
+    optional={}
+    positions={
+        'route':('ROUTES',{'parent':2}),
+        'route_guard_full':('ROUTE_GUARDS',{'hold_slot':6}),
+        'set_derive_unsettled':('DERIVES',{'owner':3}),
+        'tool':('TOOLS',{'returns':7,'fails':8,'available':9}),
+        'sequence':('SEQUENCES',{'row.ended':11}),
+        'region':('REGIONS',{'parent':1,'arm':2}),
+        'node':('NODES',{'parent':1,'arm':2,'surface':6}),
+        'component_use':('COMPONENT_USES',{'row.parent':1,'row.arm':2}),
+        'component_use_frame':('COMPONENT_USE_FRAMES',{'slot_arm':2}),
+        'component_slot':('COMPONENT_SLOTS',{'row.parent':1,'row.arm':2}),
+    }
     helpers=[]
     arenas={}
     def item(expr,cast):
@@ -80,7 +95,9 @@ def project(m,args,result,params,returns):
         if ty in ('u16','u32'): return item(expr,'as_u32($)')
         if ty=='id' or ty.endswith('Id'): return item(expr+'.0','as_u32($)')
         if ty=='opt' or ty.startswith('Option<') and ty.endswith('Id>'):
-            return item(expr+'.map_or(u32::MAX, |v| v.0)','as_u32($)')
+            raw=item(expr+'.map_or(u64::from(u32::MAX), |v| (1u64<<32)|u64::from(v.0))','$')
+            optional[expr]=raw
+            return 'as_u32('+raw+')'
         if ty in record_fields:
             fields=[]
             for pair in record_fields[ty].split():
@@ -178,7 +195,7 @@ fn {helper}(words: Slice[u64], blob: Slice[u8], at, count: u32{signature}) -> u3
         elif ty in ('&[ResourcesId]','&[TypesId]','&[SlotsId]'):
             scalar_slice(name,'&'+name+'.iter().map(|v|v.0).collect::<Vec<_>>()')
         elif name=='members':
-            scalar_slice(name,'&members.iter().map(|(k,f)|pair(*k as u32,f.map_or(u32::MAX,|id|id.0))).collect::<Vec<_>>()','u64')
+            scalar_slice(name,'&members.iter().map(|(k,f)|pair(*k as u32 | ((f.is_some() as u32)<<8),f.map_or(u32::MAX,|id|id.0))).collect::<Vec<_>>()','u64')
         elif name=='faces':
             dst=arena('faces','PlanFace')
             bound['data']='blob'
@@ -241,7 +258,16 @@ fn {helper}(words: Slice[u64], blob: Slice[u8], at, count: u32{signature}) -> u3
     ks.append('if pos!=words.len: return 4294967295')
     if m in ('set_router','set_locale','set_format'): ks.append('var header=headers.at(0)')
     ks.append('let answer=plan_builder_'+m+'('+', '.join(actual)+')')
-    if m in ('set_router','set_locale','set_format'): ks.append('headers[0]=header')
+    if m in ('set_router','set_locale','set_format'):
+        bit={'set_router':1,'set_locale':2,'set_format':4}[m]
+        ks.extend(['headers[0]=header',f'header_mask=header_mask|{bit}'])
+    if optional or m in positions:
+        table,number=positions[m]
+        assert set(optional)==set(number),(m,optional,number)
+        row=bound['id'] if m=='set_derive_unsettled' else 'answer'
+        for key,word in optional.items():
+            ks.append(f'if {word}==PLAN_BUILDER_INVALID_ID:')
+            ks.append(f'\tif not plan_builder_present(tables:, edit cells:, id: PLAN_TABLE_{table}, row: {row}, field: {number[key]}): return 4294967295')
     if m=='region': ks.append('return plan_builder_pair(first: answer, second: range.start)')
     elif returns=='bool': ks.extend(['if not answer: return 4294967295','return 0'])
     elif returns=='PlanRange': ks.append('return plan_builder_range(answer)')

@@ -1,0 +1,52 @@
+const LO_PROCESS_ROW: Slice[u8]=b"EXACT_HOURLY_GUARD_ROOT"
+const LO_PROCESS_GROUPS: Slice[u8]=b"EXACT_HOURLY_CHILD_GROUPS"
+const LO_PROCESS_MACHINE: Slice[u8]=b"machine-limit:"
+
+fn lo_process_exact(s, key: Slice[u8]) -> bool:
+	return s.len==key.len and s.eq_at(0,key)
+
+fn lo_process_prefix(s, key: Slice[u8]) -> bool:
+	return s.len>=key.len and s.eq_at(0,key)
+
+fn lo_process_suffix(s, key: Slice[u8]) -> bool:
+	return s.len>=key.len and s.eq_at(s.len-key.len,key)
+
+@export_abi
+pub fn lo_process_scrubbed(s: Slice[u8]) -> bool:
+	if lo_process_exact(s:, key: b"RUSTFLAGS"): return true
+	if lo_process_exact(s:, key: b"CARGO_ENCODED_RUSTFLAGS"): return true
+	if lo_process_exact(s:, key: b"CARGO_BUILD_RUSTFLAGS"): return true
+	if lo_process_exact(s:, key: b"RUSTDOCFLAGS"): return true
+	if lo_process_exact(s:, key: b"CARGO_ENCODED_RUSTDOCFLAGS"): return true
+	if lo_process_exact(s:, key: b"RUSTC"): return true
+	if lo_process_exact(s:, key: b"RUSTDOC"): return true
+	if lo_process_exact(s:, key: b"CARGO_BUILD_TARGET"): return true
+	if lo_process_exact(s:, key: b"RUST_TEST_NOCAPTURE"): return true
+	if lo_process_prefix(s:, key: b"RUSTC_"): return true
+	if lo_process_prefix(s:, key: b"RUSTDOC_"): return true
+	if lo_process_prefix(s:, key: b"CARGO_BUILD_RUSTC"): return true
+	if lo_process_prefix(s:, key: b"CARGO_BUILD_RUSTDOC"): return true
+	if lo_process_prefix(s:, key: b"CARGO_PROFILE_"): return true
+	if lo_process_prefix(s:, key: b"CARGO_TERM_"): return true
+	if lo_process_prefix(s:, key: b"CARGO_TARGET_"):
+		return lo_process_suffix(s:, key: b"_RUSTFLAGS") or lo_process_suffix(s:, key: b"_RUSTDOCFLAGS") or lo_process_suffix(s:, key: b"_RUNNER")
+	return false
+
+// 2 promotes an error to a timed-out LoOutput with the original log.
+// 1 stops the run without promoting it. 0 leaves the result unchanged.
+@export_abi
+pub fn lo_process_reason(s: Slice[u8]) -> u32:
+	if lo_process_prefix(s:, key: b"budget-exceeded"): return 2
+	if lo_process_prefix(s:, key: b"interrupted") or lo_process_prefix(s:, key: LO_PROCESS_MACHINE): return 1
+	return 0
+
+// Return a borrowed UTF-8 suffix by offset. Input is the validated log.
+@export_abi
+pub fn lo_process_tail(s: Slice[u8], limit: u64) -> u32:
+	facets no_gc, fuel
+	var left=limit
+	var i=s.len
+	while i>0 and left>0:
+		i-=1
+		if (s[i]&192)!=128: left-=1
+	return i

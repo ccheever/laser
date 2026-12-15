@@ -21,17 +21,35 @@ an owner's storage is meaningful only with that owner. Validate a range
 by subtraction. Use u64 for byte charges and resource handles. A zero
 handle means absent, while node, slot and offset zero are valid.
 
-For multi-file builds stage the canonical file unchanged beside consumers
-in scratch and use e.g. `from "types.lsrk" import AppleRegistry`. At compiler
-2f0700f0 plain integer records can cross native modules. Use scalar and
-slice signatures at the external ABI. Join private owner methods, arenas,
-private helpers and any nested, float or sum signatures that cannot cross
-modules in one scratch source, in the dependency order below, with types
-once at the front and tests last. Do not join another copy of imported
-records. Prefix functions apple_, types Apple and constants APPLE_. Private
-names include the group. Keep vendor declarations in their own namespace
-and take the supplying crate's frozen file unchanged. An ABI projection
-holds a handle into the real dependency, never an independent shadow plan.
+## Build and shared records
+
+Stage types.lsrk unchanged beside each consumer in scratch. Import the
+needed names in **both** the calling module and the defining module, for
+example `from "types.lsrk" import AppleRegistry`. Compiler 2f0700f0 supports
+read-only records as values across contract-free module calls, including
+record returns. Use imports for those calls instead of concatenating
+sources. The aggregate check generates a relay and a caller with reversed
+declaration imports, constructs and checks every field, and runs every
+record through native O3, checked ASan/UBSan, Pilot and wasm32. The
+experiment passed all 33 shared records and 165 fields without changing
+any public layout or name.
+
+The native owner driver still requires a standalone module. Join private
+owner methods, helpers with arena parameters or edited records, and
+private float, nested or sum declarations that cannot be imported. Put
+the unmodified shared declarations at the front once, followed by the
+private definitions in dependency order and tests last. Do not join
+another copy of imported records. Prefix functions apple_, types Apple
+and constants APPLE_. Private names include the group. Keep vendor
+declarations in their own namespace. An ABI projection carries a handle
+into the real dependency.
+
+The root check builds the lead libraries first, then visits landed groups
+in dependency order, breaking ties by the published TSV order. A group
+can start against this contract while a provider has no landed files.
+The final native link force-loads the release archives together so even
+unused duplicate symbols and unresolved cross-group references fail.
+LEAD-NOTES.md describes archive discovery and pending group questions.
 
 ## Ownership and interfaces in build order
 

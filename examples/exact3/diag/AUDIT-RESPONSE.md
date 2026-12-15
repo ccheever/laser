@@ -76,3 +76,40 @@ offsets up to usize::MAX, overlapping replacements and read errors.
 It compares the actual wire bytes and refusal statuses. Static fixture
 views borrow a bounded backing allocation. See `evidence.json` for
 the generated comparison counts and the replay and integration suites.
+
+## Mutation search
+
+The per-file search in `oracle/review-faults.tsv` sampled up to 40
+faults per authored implementation file. It ran against committed
+vectors with the Rust tree unset. It excludes immutable data, vendored
+snapshots and the harness. Of 701 seeds across 19 files, 675 were
+refused, seven timed out and 19 survived. The declaration file offered
+zero candidates. The search used the final catalogue implementation
+after extracting the indentation routine.
+
+Eight survivors now fail the expanded tests. The tests exercise the
+complete catalogue source request, negative integer limit, octal radix,
+numeric separators, truncated escapes, form feed, TOML hex and CRLF.
+When an operator occurred more than once on a line, I changed every
+matching position separately. Two extra positions on the multiline
+condition needed explicit lone CR and lone LF examples. The final
+recheck caught all of them. The other eleven survivors are equivalent
+as explained in `mutation-survivors.tsv`. The seven nonterminating
+traversals receive no refusal credit. I separately omitted build
+operation 28 in a scratch copy and observed the build guard fail.
+
+## Observed rerun at compiler 9d7587d8
+
+The clean macOS arm64 run regenerated 267 vectors. All 303 tests passed
+on optimized native, ASan/UBSan, Pilot and Wasm. Pilot reported zero
+fuel exhaustions. The 34 named faults were refused and the native
+comparisons matched one million cases for each of 24 operations.
+All 21 integrated tests passed, including the adapter probe and four
+exact-op tests. The archive remained unchanged and the check exited 0.
+
+Lean verified both targets with 1,220 of 2,460 sites approved on each.
+Compared to Update 3, two new runtime overflow checks guard the limb
+counts multiplied by 32 in the vendored number parser at lines 94
+and 95. Two additions in the diagnostic row shape check now have
+proofs. The net approval count is unchanged. The per-file mutation
+campaign used 2f0700f0. I reran the follow-up faults on 9d7587d8.

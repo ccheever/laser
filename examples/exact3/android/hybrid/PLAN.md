@@ -3,7 +3,8 @@
 [GROUPS.tsv](GROUPS.tsv) assigns each of the 74 files at the Exact3 pin
 once, including inline tests with their source. It is in dependency order.
 The lead owns this directory, the public map, [types.lsrk](types.lsrk),
-and the field work in lead/. Each open group has one writer, confined to
+the fields in lead/ and the entries in navigation/. Each open group
+has one writer, confined to
 its named subdirectory, including its own oracle, check, evidence and
 coverage rows. No duplicate rows in the parent. Read "needs" as integration
 dependencies. Groups marked ready can start against settled input rows,
@@ -22,14 +23,21 @@ and check tags and ranges on admission. Keep representations with private
 invariants inside the writer. Use `Ah`, `ah_<module>_`, `AH_` prefixes
 and `test_ah_` in tests. See README for the public mapping.
 
-Build scalar/slice interfaces as sibling modules on native and wasm32.
-The current compiler also accepts flat imported records as arguments.
-Use the scalar and slice boundary for the generated Rust ABI. For
-private helpers sharing
-sum values, nested state, edit loans to arenas or an owner body, join
-in scratch. Emit the shared declarations once, each unchanged vendor
-dependency once, then groups in manifest order, then tests. Remove
-imports satisfied by the join. Keep local helpers uniquely prefixed.
+The cross-module probe passes all 31 records as typed arguments
+between two siblings. Each consumer imports the names it uses directly
+from the unchanged types.lsrk. Keep scalar and slice exports for the Rust
+ABI. All four sums fail as imports with LSR0203. For a graph using a
+sum, join its consumers with the original declarations once in scratch.
+Other graphs import only their records. Public record layouts and names
+remain frozen. The private scene helpers require a join with their users.
+The compiler also rejects unused imports as a library re-export, so a
+single archive joins group bodies in GROUPS.tsv order. Use join.txt in
+a group for explicit release inputs, one relative path per line. The
+fallback is sorted top-level K files excluding tests. Coalesce imports
+satisfied by the join, include each provider once and keep tests separate.
+The root check runs landed group checks in that same order. See
+[LEAD-NOTES.md](LEAD-NOTES.md) for integration decisions.
+
 Supply host operations as values so a callback never needs a loan into
 a paused owner. See LLP 0041, Parallel handoff and Module graph targets.
 
@@ -62,7 +70,7 @@ job with unknown charge. Preserve the first failure through cleanup.
 | 1 colours | ah_dynamic_colours_set_dynamic_palette, apply_paint_roles, apply_text_roles, ah_material_collect_scope_invalidations | Palette owner copies both role arrays and tracks accent descendants and inverse edges. Scope cache belongs to encoder. Remove stale links on replacement and reset on refused frames. |
 | 1 media | ah_symbols_encode_symbol, ah_video_encode_video_tail, ah_vectors_encode_vector_tail, ah_transforms_encode_transform_tail, press_or_external_href | Per-session live IDs drive upserts and removals. Each AhTail indexes its own rows. Freeze bytes with the frame. Resolve links against live engine and auth epoch. |
 | 1 views | ah_native_views_encode_native_views_tail, decode_native_views_tail, live_native_view_payload | Own path flags and mounted IDs, retire removed and replaced nodes. Stage payload and flag changes together. The platform supplies capability results. |
-| 1 navigation | ah_entries_delta_extract_entries_with, mark_back_incoming, encode_entries_tail, predictive_back_enabled | Own ordered AhEntryDeltaRow output and temporary coverage walks. Borrow columns, popped visits and selected orders from the captured revision, discard temporary rows after encoding. |
+| 1 navigation | ah_entries_delta_extract_entries_with, mark_back_incoming, encode_entries_tail, decode_entries_tail, predictive_back_enabled, columns_disjoint_for_occlusion, is_placeholder | Own ordered AhEntryDeltaRow output and temporary coverage walks. Borrow columns, popped visits and selected orders from the captured revision, discard temporary rows after encoding. |
 | 1 dialogs | ah_dialogs_classify_press, reconcile, encode_dialog_tail, request_close_dialog | Session dialog store owns ordered stack, hidden roots, deferred invokers, closed set, request counter and last tail. Queue commands until acknowledged. Retire stale generations and clear cache on refusal. |
 | 2 delta | ah_delta_encode_delta, encode_whole_from_snapshot, wire_role, rgba_to_argb | Encoder applies validated scene rows to the working snapshot, tracks roots, sent generations, children, inert, entries, quiet intervals, gestures, test IDs, scrolling and feature caches. Assemble in Rust wire order, return a length to flight. Invalidate all affected caches on refusal. |
 | 3 flight | ah_flight_take_delta, acknowledge_delta, refuse_delta, has_pending_revision | Own one AhFlightState and byte loan. Coalesce pending turns behind a fresh sequence. Match sequence, revision and generation before settlement. Accepted engine ack releases loan, then flushes dialogs. Refusal invalidates caches and requests whole recovery. Theme-only publication settles locally. |

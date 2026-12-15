@@ -5,8 +5,8 @@ for key,args in [('school_measurements',['test','--test','steer','--','--ignored
     (s/(key+'.log')).write_text(result.stdout+result.stderr)
     assert result.returncode==0,result.stderr[-1000:]
     if key=='native_digest': assert result.stdout.strip()=='0x266073a91a09ee08',result.stdout
-    else: assert '2 passed; 0 failed' in result.stdout,result.stdout
-    stats[key]=dict(command=' '.join(cmd),passed=1 if key=='native_digest' else 2,ignored=0)
+    else: assert totals(result.stdout)['passed']==stats['exact-game-'+name]['ignored']
+    stats[key]=dict(command=' '.join(cmd),passed=1 if key=='native_digest' else totals(result.stdout)['passed'],ignored=0)
 # Cross-compile the same verified C11 ABI for the Rust wasm32 host. The
 # separate laser wasm32 build has already run the entire vector suite.
 target='wasm32-unknown-unknown'

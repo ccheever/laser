@@ -1,0 +1,79 @@
+from "pull.lsrk" import base_pull
+from "json.lsrk" import base_unquote
+from "policy.lsrk" import xtc_target
+from "trust_verify.lsrk" import trust_ed25519
+
+fn xtc_head_field(s: Slice[u8], st: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	var name: FixedArray[u8, 13]=fixed_new()
+	var next: FixedArray[u32, 1]=fixed_new()
+	let n=base_unquote(s:,start: st[3],edit next: next.as_mut_slice(),edit dst: name.as_mut_slice())
+	if n<0 or next[0]!=st[4]: return 7
+	let key=name.as_slice()
+	if n==8 and key.eq_at(0,b"sequence"): return 0
+	if n==9 and key.eq_at(0,b"signed_at"): return 1
+	if n==6 and key.eq_at(0,b"target"): return 2
+	if n==6 and key.eq_at(0,b"commit"): return 3
+	if n==13 and key.eq_at(0,b"record_sha256"): return 4
+	if n==11 and key.eq_at(0,b"core_sha256"): return 5
+	if n==9 and key.eq_at(0,b"signature"): return 6
+	return 7
+
+// Accept both struct representations used by serde. Loan contents are
+// unpublished until all seven fields and the signature have been checked.
+fn xtc_head_parse(s: Slice[u8], edit buf: Slice[u8], edit meta: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	var st: FixedArray[u32, 135]=fixed_new()
+	let start=base_pull(s:,edit state: st.as_mut_slice())
+	if start!=1 and start!=3: return false
+	var next: FixedArray[u32, 1]=fixed_new()
+	var mask: u32=0
+	var pos: u32=0
+	for i in 0..<7:
+		var field=i
+		if start==3:
+			if base_pull(s:,edit state: st.as_mut_slice())!=5: return false
+			field=xtc_head_field(s:,st: st.as_slice())
+			if field==7: return false
+		let bit=as_u32(1)<<field
+		if (mask&bit)!=0: return false
+		mask=mask|bit
+		let event=base_pull(s:,edit state: st.as_mut_slice())
+		if field<2:
+			if event!=9: return false
+			meta[field]=as_u64(st[5])|(as_u64(st[6])<<32)
+		else:
+			if event!=6: return false
+			let n=base_unquote(s:,start: st[3],edit next: next.as_mut_slice(),edit dst: buf.tail_mut(pos))
+			if n<0 or next[0]!=st[4]: return false
+			meta[field*2-2]=as_u64(pos)
+			meta[field*2-1]=as_u64(n)
+			pos+=as_u32(n)
+	if base_pull(s:,edit state: st.as_mut_slice())!=start+1: return false
+	return base_pull(s:,edit state: st.as_mut_slice())==0
+
+// Tags 1, 2 and 3 denote invalid head, bad signature and unsupported
+// signed target. Check target support only after signature verification.
+@export_abi
+pub fn xtc_release_verify_head(s, key: Slice[u8], edit buf: Slice[u8], edit msg: Slice[u8], edit meta: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if meta.len<12 or buf.len<s.len or as_u64(msg.len)<as_u64(s.len)+80: return 255
+	if not xtc_head_parse(s:,edit buf:,edit meta:): return 1
+	if meta[0]==0: return 1
+	let target=buf.tail(as_u32(meta[2])).take(as_u32(meta[3]))
+	let commit=buf.tail(as_u32(meta[4])).take(as_u32(meta[5]))
+	let record=buf.tail(as_u32(meta[6])).take(as_u32(meta[7]))
+	let core=buf.tail(as_u32(meta[8])).take(as_u32(meta[9]))
+	let signature=buf.tail(as_u32(meta[10])).take(as_u32(meta[11]))
+	if not xtc_wire_lower(s: commit,n: 40): return 1
+	if not xtc_wire_lower(s: record,n: 64) or not xtc_wire_lower(s: core,n: 64): return 1
+	if target.len==0: return 1
+	for i in 0..<target.len:
+		let c=target[i]
+		if not xtc_wire_digit(c) and not xtc_wire_alpha(c) and c!=45 and c!=95: return 1
+	var sig: FixedArray[u8, 64]=fixed_new()
+	if not xtc_release_decode(s: signature,edit dst: sig.as_mut_slice()): return 2
+	let length=xtc_release_signed_message(sequence: meta[0],signed_at: meta[1],target:,commit:,record:,core:,edit dst: msg)
+	if not trust_ed25519(key:,msg: msg.take(as_u32(length)),sig: sig.as_slice()): return 2
+	if xtc_target(target)>=4: return 3
+	return 0

@@ -44,12 +44,14 @@ pub(super) struct OriginState {
     writes: Vec<(Span, CollectionWrite)>,
     table: Vec<u32>,
     reads: Vec<u32>,
+    read_index: Vec<u32>,
     slots: Vec<u32>,
     statuses: Vec<u32>,
     types: Option<(TypesId, FieldsId, Option<TypesId>)>,
     entities: Vec<String>,
     window: [u32; 6],
     drafts: Vec<u32>,
+    draft_index: Vec<u32>,
     sites: Vec<WriteSite>,
     counts: [u64; 9],
     #[cfg(test)]
@@ -68,6 +70,9 @@ impl Origin<'_> {
                 .collection_writes()
                 .map(|(s, w)| (*s, w.clone()))
                 .collect();
+            let reads = spans(file.names.collection_reads());
+            let mut read_index = vec![0; reads.len() / 2 + 1];
+            assert!(k::cl_col_read_index(&reads, &mut read_index).unwrap());
             Self {
                 finalize_account: None,
                 state: OriginState {
@@ -75,13 +80,15 @@ impl Origin<'_> {
                     paging: None,
                     table: actions::writes(&writes),
                     writes,
-                    reads: spans(file.names.collection_reads()),
+                    reads,
+                    read_index,
                     slots: vec![],
                     statuses: vec![],
                     types: None,
                     entities: vec![],
                     window: [NONE, 0, 0, 0, 0, NONE],
                     drafts: vec![0],
+                    draft_index: vec![0; 10],
                     sites: vec![],
                     counts: [0; 9],
                     #[cfg(test)]
@@ -154,7 +161,7 @@ impl OriginState {
         self.lookup(at) != NONE
     }
     fn subject(&self, list: &Expr, code: &mut [u8]) -> bool {
-        k::cl_origin_subject(&self.reads, &spans(&[list.span()]), code).unwrap() == 1
+        k::cl_origin_subject(&self.reads, &self.read_index, &spans(&[list.span()]), code).unwrap() == 1
     }
     pub(super) fn list_pitch(&mut self, attrs: &[Attr], children: &[Node]) {
         let [Node::Each { list, .. }] = children else {
@@ -790,15 +797,20 @@ impl Lowerer<'_> {
                 shape
             } else {
                 let numbers = &dst[3 + 3 * n..3 + 3 * n + count];
-                let cache = &mut self.origin.as_mut().unwrap().drafts;
+                let state = self.origin.as_mut().unwrap();
+                let cache = &mut state.drafts;
                 cache.resize(cache[0] as usize + 3 + count, 0);
                 let p = self.b.plan();
-                let result = k::cl_col_draft(
-                    numbers,
-                    u32::try_from(p.types.len()).expect("projection exceeds u32"),
-                    cache,
-                )
-                .unwrap();
+                let next = u32::try_from(p.types.len()).expect("projection exceeds u32");
+                let result = loop {
+                    let result = k::cl_col_draft(numbers, next, cache, &mut state.draft_index).unwrap();
+                    if result != u64::MAX - 1 {
+                        assert_ne!(result, u64::MAX, "invalid draft storage");
+                        break result;
+                    }
+                    let size = (state.draft_index.len() - 2).checked_mul(2).unwrap();
+                    state.draft_index = vec![0; 2 + size];
+                };
                 let id = TypesId(result as u32);
                 if result >> 32 == 1 {
                     let rows: Vec<_> = numbers

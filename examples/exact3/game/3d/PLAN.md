@@ -2,12 +2,12 @@
 
 [GROUPS.tsv](GROUPS.tsv) assigns all 142 Rust paths, 37,373 physical
 lines. [inventory.csv](inventory.csv) gives counts and kinds. One writer
-per directory. The lead owns the root, vendor, values, sun, clusters and integration.
+per directory. The lead owns the root, vendor, values, sun, clusters, effects and integration.
 Each other writer puts sources, sources.order, oracle, check.sh,
 coverage.csv, evidence.json, README.md and research.md under its group.
 Use a group NOTES.md for requests to the lead. Only the owning group
 claims a path, including tests and macro-generated methods. Root coverage
-is the lead's values group. The sun and clusters groups keep their own ledgers. Readers may borrow all Rust test fixtures.
+is the lead's values group. Sun, clusters and effects keep separate ledgers. Readers may borrow all Rust test fixtures.
 Keep test sources unmodified. The table below is also the join order.
 All groups can start now by harvesting their own reference inputs and
 replaying typed rows. The needs column gives prerequisites for joining
@@ -46,9 +46,11 @@ The current compiler accepts shared fixed-integer records in read-only,
 contract-free calls on both native and Wasm. See oracle/modules.py for a
 working graph. Import each type explicitly in the consumer. Calls that
 take both a record and an edited slice still give LSR0203. Keep those
-with their callers or join for the ABI build. The same applies to the
-game math provider's float records, private state, arenas and nested
-types. Join only the required vendor units in provider order, types.lsrk
+with their callers or join for the ABI build. Update 4 also accepts
+flat public float records in native modules. The math provider declares
+its float records privately. Stage those definitions with their callers
+and leave the frozen integer transport unchanged. Join only the required
+vendor units in provider order, types.lsrk
 once, groups in table order, then test suffix. Strip resolved imports only
 in scratch. Reuse existing dependency schemas unchanged. Use indices
 into provider rows for a model, pose, clip, renderer, device or asset.

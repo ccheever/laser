@@ -165,3 +165,31 @@ fn test_ce_publish_preconditions() -> bool:
 	nodes[1]=0
 	kids[0]=1
 	return ce_stack_publish(edit rows:rows.as_mut_slice(),nodes:nodes.as_slice(),children:kids.as_slice(),edit flags:flags.as_mut_slice(),edit mask:mask.as_mut_slice(),edit dst:dst.as_mut_slice())==SC_NONE
+
+@export_abi
+fn test_ce_live_binding_walk() -> bool:
+	facets fuel
+	let code=b"\xff\x01\x00\x28\x01\x00\x10"
+	if ce_stack_query(declaration:SC_NONE,prior:0,first:0,count:0,field:0,start:0,size:0,code:)!=0: return false
+	if ce_stack_query(declaration:0,prior:0,first:0,count:0,field:0,start:0,size:0,code:)!=2: return false
+	if ce_stack_query(declaration:0,prior:2,first:9,count:0,field:0,start:0,size:0,code:)!=0: return false
+	if ce_stack_query(declaration:0,prior:2,first:9,count:4,field:0,start:0,size:0,code:)!=13: return false
+	if ce_stack_query(declaration:0,prior:13,first:9,count:4,field:65584,start:1,size:3,code:)!=14: return false
+	if ce_stack_query(declaration:0,prior:14,first:9,count:4,field:12,start:SC_NONE,size:SC_NONE,code:)!=15: return false
+	if ce_stack_query(declaration:0,prior:15,first:9,count:4,field:45,start:4,size:3,code:)!=1: return false
+	if ce_stack_query(declaration:0,prior:16,first:9,count:4,field:45,start:1,size:3,code:)!=0: return false
+	if ce_stack_query(declaration:0,prior:17,first:9,count:4,field:45,start:1,size:3,code:)!=3: return false
+	if ce_stack_query(declaration:0,prior:12,first:9,count:4,field:45,start:4,size:3,code:)!=3: return false
+	if ce_stack_query(declaration:0,prior:13,first:9,count:4,field:45,start:4,size:4,code:)!=3: return false
+	if ce_stack_query(declaration:0,prior:2,first:4294967294,count:1,field:0,start:0,size:0,code:)!=4294967298: return false
+	return ce_stack_query(declaration:0,prior:2,first:4294967294,count:2,field:0,start:0,size:0,code:)==3
+
+@export_abi
+fn test_ce_stack_extra() -> bool:
+	facets fuel
+	if ce_stack_extra(kind:0,read:false,semantic:b"")!=1: return false
+	if ce_stack_extra(kind:0,read:true,semantic:b"dialog")!=0: return false
+	if ce_stack_extra(kind:0,read:true,semantic:b"dialog\x00")!=2: return false
+	if ce_stack_extra(kind:0,read:true,semantic:b"\xff")!=SC_NONE: return false
+	if ce_stack_extra(kind:255,read:true,semantic:b"")!=2: return false
+	return ce_stack_extra(kind:15,read:false,semantic:b"")==0

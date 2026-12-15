@@ -22,7 +22,7 @@ save('judge','use crate::drive::Op;\n'+j[j.index("pub const DECODE"):j.index("im
 c=read('calibrate')
 c=c.replace("if reads[i].input > bound_gross {","if crate::k::cc_calibrate(reads[0].input,envelopes[0],reads[i].input,envelopes[i]).unwrap()!=0 {")
 c=c.replace("let why = law(growth, bound, None).err()?;","if crate::k::cc_layout(insns[0],insns[SIZES.iter().position(|&n|n==b).unwrap()]).unwrap()==0{return None;} let why = law(growth,bound,None).unwrap_err();")
-c=c.replace("c.set(0)","c.set(crate::k::cc_capture(0,false,0,0).unwrap())").replace("c.get() + cost.instructions","crate::k::cc_capture(1,true,c.get(),cost.instructions).unwrap()").replace("space.width + 64","crate::k::cc_dirty(DIRTY_ALL,active,true,space.width).unwrap()")
+c=c.replace("c.set(0)","c.set(crate::k::cc_capture(0,false,0,0).unwrap())").replace("c.get() + cost.instructions","crate::k::cc_capture_mode(cfg!(debug_assertions),1,true,c.get(),cost.instructions).unwrap()").replace("space.width + 64","crate::k::cc_dirty_mode(cfg!(debug_assertions),DIRTY_ALL,active,true,space.width).unwrap()")
 save('calibrate',c)
 save("classes",read("classes").replace("grid::coordinate(core.into(), reference.into())","[Class::Equal,Class::Unit,Class::Differs][crate::k::cc_grid(core.into(),reference.into()).unwrap() as usize]"))
 save("notes",block(read('notes'),'pub fn list','const ONE:', '''pub fn list(n:usize,changed:bool)->Vec<u8>{
@@ -70,17 +70,42 @@ d=block(d,'pub fn consecutive','#[derive(Clone, Copy, Debug, PartialEq, Eq)]')
 save('drive',d[:d.index('/// A shown text')] + frag('drive'))
 # Distinct Cargo units prevent reuse across identical package names and timestamps.
 with (base/'Cargo.toml').open('a') as f:
-    f.write('\n[features]\ndefault = ["k-adapter"]\nk-adapter = []\nbypass = []\n')
+    f.write('\n[features]\ndefault = ["k-adapter"]\nk-adapter = []\nbypass = []\nbypass-build = []\nbypass-source = []\n')
 c=block(read('classes'),'impl Identities','/// A scene',frag('classes'))
-c=c.replace('pub struct Identities(BTreeMap<u32, u32>);','pub struct Identities(BTreeMap<u32, u32>, Vec<u64>);')
-c=c.replace('fn normal(t:', 'fn normal(map: &mut [u64], t:').replace('normal(reference,','normal(&mut self.reference.1, reference,').replace('normal(core,','normal(&mut self.core.1, core,')
-c=c.replace("mut Vec<String>);","mut Vec<String>, &'a mut [u64]);").replace("Rows(t, ids, &mut sides)","Rows(t, ids, &mut sides,map)").replace('format!("{row:?}"), self.1','format!("{row:?}"), self.3')
-c=block(c,'fn renumber','/// The comparison', '''fn renumber(debug:&str,map:&mut[u64])->String{
+# Retain a single K table across frames. The K table API borrows its
+# backing slice mutably even on lookup. Lend each subject once per pass.
+c=c.replace('use std::collections::BTreeMap;', '')
+c=c.replace('pub struct Identities(BTreeMap<u32, u32>);',
+            'pub struct Identities { map: Vec<u64>, history: Vec<u32> }')
+c=block(c,'fn normal(', 'let mut n = Normal', """fn normal(t:&Tables, order:&[u32], ids:&mut [u64])->Normal {
+    let mut items=vec![0;t.items.len()*4];
+    for (i,item) in t.items.iter().enumerate() {
+        let added=crate::k::base_map64(&mut items,item.node.node.into(),1,i.try_into().unwrap()).unwrap();
+        assert_eq!(added,0x200000000);
+    }
+    let mut id=|raw:u32|lookup(ids,raw).unwrap_or(0);
+    """)
+c=c.replace('let item = items[&raw];','let item = &t.items[lookup(&mut items,raw).unwrap() as usize];')
+c=c.replace("&'a BTreeMap<u32, u32>", "&'a mut [u64]").replace("self.1.get(&(*key as u32)).copied()", "lookup(self.1,*key as u32)")
+c=c.replace('&self.reference.0','&mut self.reference.map').replace('&self.core.0','&mut self.core.map')
+c=block(c,'fn renumber','/// The comparison', """fn renumber(debug:&str,map:&mut[u64])->String{
     let mut dst=vec![0;debug.len()*3+1];
     let len=crate::k::cc_renumber(debug.as_bytes(),map,&mut dst).unwrap();
     assert_ne!(len,u32::MAX);
     dst.truncate(len as usize); String::from_utf8(dst).unwrap()
-}''')
+}""")
+c=block(c,'fn hits(&self,','for (control, points)', """fn hits(&mut self, reference:&Tables,core:&Tables)->Option<String>{
+    let a=applied(reference);
+    let b=applied(core);
+    for first in [true,false] {
+        let (name,snapshot,ids,other,other_ids)=if first {
+            ("reference",&a,&mut self.reference.map,&b,&mut self.core.map)
+        } else {
+            ("core",&b,&mut self.core.map,&a,&mut self.reference.map)
+        };
+        """)
+c=c.replace('ids: &BTreeMap<u32, u32>','ids: &mut [u64]').replace('ids[&node]', 'lookup(ids,node).unwrap()')
+c=c.replace('ids.get(&n).copied()', 'lookup(ids,n)')
 c=block(c,'let mut worst =','if worst.0', '''let coords=|n:&Normal|n.geometry.iter().map(|t|t.1).collect::<Vec<_>>();
         let answer=crate::k::cc_compare(&coords(&x),&coords(&y)).unwrap();
         let class=[Class::Equal,Class::Unit,Class::Differs][answer as u32 as usize];
@@ -182,7 +207,8 @@ lib=lib[:lib.index('    after\n',lib.index('pub fn delta'))]+'''    let mut name
     }).collect();
     let values=|v:&[(String,u64)]|v.iter().map(|x|x.1).collect::<Vec<_>>();
     let mut dst=vec![0;after.len()*2];
-    let used=k::cc_deltas(&names,&ends,&values(before),&values(after),&mut dst).unwrap();
+    let used=k::cc_deltas_mode(cfg!(debug_assertions),&names,&ends,&values(before),&values(after),&mut dst).unwrap();
+    assert!(used!=u32::MAX-1,"attempt to subtract with overflow");
     assert_ne!(used,u32::MAX);
     dst[..used as usize].chunks_exact(2).map(|p|(after[p[0] as usize].0.clone(),p[1] as i64)).collect()
 }
@@ -227,3 +253,15 @@ n=read('notes')
 save('notes',n[:n.index('    if reference.frames.len()')]+'''    crate::classes::frames(&reference.frames,&core.frames)
 }
 ''')
+
+# The build script has a separate Rust module graph. Runtime rewrites use
+# the same binding module as every other public call.
+sources=read("sources")
+save("build_sources",sources.replace('    include!(concat!(env!("CC_WORK"), "/abi/library.rs"));', """
+    #[cfg(feature="bypass-build")]
+    include!(concat!(env!("CC_WORK"), "/no_build.rs"));
+    #[cfg(feature="bypass-source")]
+    include!(concat!(env!("CC_WORK"), "/no_source.rs"));
+    #[cfg(not(any(feature="bypass-build",feature="bypass-source")))]
+    include!(concat!(env!("CC_WORK"), "/abi/library.rs"));"""))
+save("sources",block(sources,"pub(crate) mod k", "pub(crate) fn edit", "pub(crate) use crate::k;"))

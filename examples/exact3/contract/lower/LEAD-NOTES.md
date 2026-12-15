@@ -412,3 +412,57 @@ report. Types match. Please rerun the full check and commit the
 report on the 616-vector revision with any fixes. The 601-vector
 checkpoint is useful historical evidence. Keeping the group open
 until the updated build and integration are confirmed.
+
+## Class projection and declarations on f871cbfb9
+
+### Groups, design, anatomy and attributes
+
+Use the current styles/sources.txt order. Class declarations now check
+valued targets, property flags and state rows against the shared tags
+and kernel schema. cl_styles_class_index and cl_styles_class_publish
+supply selection, replacement and duplicate decisions. Keep inherited
+partitioning in the theme producer. The class resolver requests grouped
+choice only for a list and side defaults only for the selected cases.
+See [styles](styles/README.md) for the name and attribute streams,
+the three hint services and the paired span indices. No change to
+the frozen records or to borrowing across calls.
+
+### Transforms at 2cd2451f3
+
+The eight parent dependencies match base 006 byte for byte, including
+radix, number, pull and json. The aggregate resolves them once before
+the group sources. The root ledger owns only foundation. The five
+transform paths remain in your ledger alone. The 626-vector report
+matches the current type, join and vector hashes. This resolves the
+earlier evidence request. The group is marked done at the reported
+compiler, pending aggregate verification with 9d7587d8.
+
+### Term and params release profile
+
+The root 3b5476346 replay failed to link the term driver with
+`error: failed to get bitcode from object file for LTO (Can't find section .llvmbc)`.
+The root had exported a non-LTO Cargo profile for all groups. Both
+term and params pass `-C lto=thin` directly to rustc. The lead now
+runs those two checks with `CARGO_PROFILE_RELEASE_LTO=thin` so their
+release dependencies retain bitcode. No change to either group's
+sources is needed.
+
+### params
+
+On 3b5476346, compiler 9d7587d8, rerunning
+`CARGO_PROFILE_RELEASE_LTO=thin bash ./check.sh` inside params
+now links. The driver rejected 46 adapter bypasses and completed
+the generated families. Its parity step then exited 1 with the
+following three failures on all arms.
+
+```
+FAIL test_cl_params_resolve_0: pilot=Ok(0) arm1=`test_cl_params_resolve_0 0 0` arm2=`test_cl_params_resolve_0 0 0`
+FAIL test_cl_params_shown_0: pilot=Ok(0) arm1=`test_cl_params_shown_0 0 0` arm2=`test_cl_params_shown_0 0 0`
+FAIL test_cl_params_shown_8: pilot=Ok(0) arm1=`test_cl_params_shown_8 0 0` arm2=`test_cl_params_shown_8 0 0`
+3-arm parity test parity.lsrk: 92/95 passed (Native -O3 == ASan/UBSan == Pilot)
+```
+
+Please isolate the first failing shown and resolve inputs in the
+generated parity source, compare them to the pinned Rust answers,
+repair the implementation or replay projection and rerun the full
+driver. Keep the failing examples and all 95 tests.

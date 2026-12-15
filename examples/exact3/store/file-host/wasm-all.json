@@ -1,0 +1,51 @@
+{
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler_sha256": "9e21113d8a883303b0af5120ce55ecf7e53561ade28538378c91621f38dc7ff4",
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "rung1": {
+    "commands": []
+  },
+  "rung2": {
+    "commands": []
+  },
+  "rung3": {
+    "commands": [],
+    "passed": 0
+  },
+  "portable": {
+    "commands": [
+      "cd $CARGO_TARGET_DIR/fh && $LASER build portable.lsrk --lean --target=wasm32",
+      "cd $CARGO_TARGET_DIR/fh && node $CRATE/oracle/portable.cjs"
+    ],
+    "vectors": 39178,
+    "models": 107,
+    "sha256": "b98f8d7cee3468b4f753efcfdc474ed192ec2baf1b11de00c164af1b81bed268",
+    "passed": 652,
+    "node": "v24.20.0"
+  },
+  "sources": [
+    "types.lsrk",
+    "vendor/web/types.lsrk",
+    "vendor/api/store.lsrk",
+    "vendor/faults/types.lsrk",
+    "vendor/faults/disk.lsrk",
+    "core/pool.lsrk",
+    "core/request.lsrk",
+    "core/service.lsrk",
+    "core/fault.lsrk",
+    "core/names.lsrk",
+    "core/publication.lsrk",
+    "core/stage.lsrk",
+    "core/transfer.lsrk",
+    "core/made.lsrk",
+    "core/account.lsrk",
+    "core/model.lsrk",
+    "core/parent.lsrk",
+    "core/read.lsrk",
+    "core/metadata.lsrk",
+    "core/control.lsrk",
+    "core/stream.lsrk"
+  ],
+  "sha256": "2f0a186501f0d9c3a982541669ae5e0b018b7c62deea9a984b051f1907136bbb"
+}

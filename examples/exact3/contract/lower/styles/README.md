@@ -14,10 +14,10 @@ selection arms, omitted spans, calls and budgets.
 | shorthands::rows, component, longhands, literals, sides, computed_list | cl_styles_rows, cl_styles_component, cl_styles_longhands, cl_styles_literals, cl_styles_sides and cl_styles_computed_list. Share the tag descriptor payloads. The job lends source expressions and side buffers. |
 | class::rows, rows_mapped, scroll_sheet, declare_styles | cl_styles_class_rows, cl_styles_rows_mapped, cl_styles_scroll_sheet and cl_declare_styles. K owns class lookup, overlap, defaults and survival. |
 | states::admitted, literal_rows, refusal, checked_as, row_name, choose, press_row, Fold | cl_styles_admitted, cl_styles_literal_rows, cl_styles_refusal, cl_styles_checked_as, cl_styles_row_name, cl_styles_choose, cl_styles_press_row and ClFold. The pass publishes runner and host rows separately. |
-| decorations::check_field, declare_decorations | cl_styles_decorations_check_field and cl_declare_decorations. K selects the diagnostic and ordered paint descriptors. |
+| decorations::check_field, declare_decorations | cl_styles_decorations_check_field and cl_styles_paint. K selects the diagnostic and ordered paint descriptors. |
 | type_tokens::tokens_named, theme_stacks | cl_styles_tokens_named and cl_styles_theme_stacks. The job owns family stacks and tuple bindings. |
 | keyframes::constant, constant_template, computed_string, condition, tokens, Limit | cl_styles_constant, cl_styles_constant_template, cl_styles_computed_string, cl_styles_condition, cl_styles_tokens and ClLimit. K owns visits, depth, text storage and first exhausted budget. |
-| atoms::check_field, scheme, declare_atoms, AtomStyle | cl_styles_atoms_check_field, cl_styles_scheme, cl_declare_atoms and ClAtomStyle. The pass owns authoring checks, geometry and paint rows. |
+| atoms::check_field, scheme, declare_atoms, AtomStyle | cl_styles_atoms_check_field, cl_styles_scheme, cl_styles_atom_form and planned ClAtomStyle. K checks forms. Rust stores declarations and runs the style service. |
 
 These are target interfaces. See coverage.csv for current scope.
 
@@ -299,9 +299,8 @@ accepts the face. A positive size identifies a diagnostic ID, NUL and
 message at the token span. CL_NONE rejects the projection or capacity.
 Release all buffers on return. No family ID allocation happens here.
 
-The style driver and oracle have 2,440 Rust, 642 Python, 509 test K,
-13 JavaScript and 23 shell lines excluding generated data and bindings.
-The adapter adds 1,121 Rust and 198 Python lines.
+The parent README counts the driver, oracle and adapter separately.
+Those counts exclude generated data and bindings.
 
 ## Type and family token selection
 
@@ -544,3 +543,159 @@ The high word is 1 to remove the omitted entry or 2 to install those
 attributes. Install the kept rows either way. When the low word is
 nonzero, report that many bytes of diagnostic ID, NUL and message at
 the declaration span. All ones refuses an invalid argument or buffer.
+
+### Scroll and list defaults
+
+cl_styles_class_cover receives a covering tag and three projected
+attribute streams in the tags format. Pass the node, first arm and
+second arm, leaving the last empty for a scroll sheet. Begin with
+reply 0. Result 2 requests grouped_choice for a list. Propagate its
+error, or reply 1 for false and 2 for true. Result 1 requests the
+side defaults. Result 0 preserves both existing arms. CL_NONE rejects
+a malformed input or reply.
+
+### Literal decoration declarations
+
+Call cl_styles_paint with the declaration name, attribute name and
+expression kind (0 other, 1 string, 2 number). The upper result word
+holds the operation. For 1 and 2, check a string or number at the
+style ID in the low word. For 3, expand the shorthand at the component
+index in the low word and resubmit the resulting kind plus three.
+Propagate component and style failures before publishing any rows.
+
+After inserting a declaration, supply kind 6 for a fresh key or 7
+for replacement. Operation 4 accepts the new binding. Operation 5
+gives the byte length of a diagnostic ID, NUL and message at the
+current attribute or declaration span. Lend space for both names and
+256 bytes, released on return. The all-ones result indicates a bad
+projection or insufficient storage. The five admitted names each
+have one style ID at the pin. A changed schema invalidates this shape.
+
+### Scoped decoration names
+
+Lend cl_styles_decor_table the sorted declaration names (u32 byte
+length and UTF-8 bytes), scope presence, source ID and a sequence of
+aliases. Each alias carries a u32 source ID and two counted strings
+for its local name and target. Scope presence means there is at least
+one source in the map, even if its list of aliases is empty.
+
+Supply two u32 words per input name and alias. The result counts
+output words. Each pair selects a name by byte offset and a declaration
+by zero-based index. Read offsets in the alias buffer when scoped,
+otherwise in the declaration buffer. Consume both before releasing
+the borrowed generation. CL_NONE rejects malformed input or capacity.
+
+### TextDecorations bindings
+
+cl_styles_decor_bind takes a tag, a record name (empty for nonrecord
+types), the authored flag, a reply and a borrowed Plan code range.
+Start with reply 0. Operation 1 requests compilation of the field
+expression. Supply reply 1 and its type and code. Operation 2 emits
+the authored prop row and requests compilation of the visible table.
+Reply 2 gives the second code range. Operation 3 emits the implied
+table prop and finishes. If compilation fails, reply 3 produces
+operation 4 to propagate the original refusal. Retain any earlier row.
+
+Use a five-word row as for type bindings. The operation occupies the
+high word of the result. The low word counts new bindings, except on
+operation 5 when it counts diagnostic bytes (ID, NUL, message at the
+field span). Supply 160 message bytes and release both buffers on
+return. The all-ones result indicates unavailable space or bad input.
+
+### Decoration JSON
+
+Use cl_styles_decor_json on the result of the scope plan. Each selected
+entry contains a counted UTF-8 name and counted row bytes. Lengths are
+u32 little endian. Each row begins with a style ID byte and a kind
+byte. A string (1) is a counted UTF-8 field. A number (2) is the
+little-endian binary64 bit pattern. Preserve declaration order within
+each entry. Global and alias order both come from cl_styles_decor_table.
+
+K writes the JSON object and nested arrays. Nonfinite numbers become
+null. All other numbers use base_display in JSON mode. Keys and values
+use base_quote. Lend separate formatting and result buffers. The u64
+result is the number of bytes, or the u32 maximum to request more space
+in both buffers. The u64 maximum rejects malformed input. Discard any
+partial bytes on either refusal. Release temporary storage after copying
+the completed payload into the expression generation.
+
+### Atom declaration forms
+
+cl_styles_atom_form takes the kind name, attribute name, projected value
+and a string literal flag. Prior 0 means no form, 1 means link and 2
+means prefix. The high word is the action and the low word counts
+bytes written to the caller's buffer. Discard output on u64 maximum.
+
+| Phase | Result |
+|---|---|
+| 0, one attribute | Store link (1), prefix (2) or role (3) from output. Carry 1 or 2 as the prior form. Pass style attributes (4) to the paint service. |
+| 1, end of attributes | Finish style (5). |
+| 2, paint states | Feed the state keys as repeated little-endian u32 lengths and UTF-8 bytes. Prepend the empty state (6) or leave paint intact (7). |
+| 3 or 4, new or replaced map entry | Finish (7) or reject the duplicate after insertion. |
+
+Action 8 carries a diagnostic ID, NUL and detail. Use the attribute span
+during phase 0 and the declaration span afterward. The adapter retains
+the maps, style service and final rows and releases scratch bytes after
+each call.
+
+### Atom face bindings
+
+cl_styles_atom_faces first requests typed code with action 1. Reply 2
+propagates a type-service failure (action 4). Reply 1 provides the code
+range, record name and container tag 0 (other), 1 (list) or 2 (bounded
+list). A non-record uses an empty name. The high word selects action 3
+for a completed five-word property row or 5 for an ID, NUL and detail
+using the attribute span. The low word counts rows or diagnostic bytes.
+Use separate row and message storage. Discard both on u64 maximum.
+
+### Resolving Markdown atom lists
+
+cl_styles_atom_names receives the raw names, declaration keys and
+forms, and the aliases of this source. Strings use u32 little-endian
+lengths. A declaration has its name, one byte for link (1) or prefix
+(2), then the normalized form value. A scope entry contains the alias
+and target. Mode 0 has no scopes, 1 has a visible scope and 2 has a
+scope map without an entry for this source. Preserve alias order,
+including repeated aliases. Pass the property syntax and literal flags
+separately.
+
+Action 1 publishes one four-word record per selected name in input
+order. It contains byte offset, byte length, zero-based declaration
+index and private form offset. Action 2 publishes the diagnostic ID,
+NUL and detail. The low word counts records or bytes respectively.
+The plan doubles as sorting scratch for quoted names in errors.
+Reserve at least four words per token and one word per visible key
+and discard the plan on any error. The maximum u64 rejects malformed
+descriptors or insufficient space.
+
+### Measured atom styles
+
+cl_styles_atom_finish accepts the three low presence bits for padding,
+icon size and gap. Style 0 means missing, 1 means none and 2 means
+solid. Width uses binary64 bits and a presence flag. Action 1 returns
+the field mask in the low word. Bit 3 publishes a width in the separate
+border slot. Action 2 reports a diagnostic byte count. Attribute the
+error to the width span. Discard output on u64 maximum.
+
+### Atom style row plan
+
+cl_styles_atom_style takes kind name, full attribute key, literal bytes
+and a string literal flag. Action 1 is ready. Action 2 requests color
+validation on the indicated property with the returned text and
+consecutive style IDs. Action 3 reports lower-atom-style, NUL and the
+detail using the attribute span. The low word counts returned bytes.
+Discard output on u64 maximum.
+
+| u64 slot | Meaning |
+|---|---|
+| 0, 1 | State (base, hover, checked), byte offset of the bare property |
+| 2, 3 | First text paint ID and consecutive count |
+| 4, 5 | Numeric paint ID or zero, binary64 bits for paint or width |
+| 6 | Measurement operation (none, padding, icon size, gap, width, border style, whole border) |
+| 7, 8 | Solid bit and width presence |
+| 9 | Open state before reporting the result of outline parsing |
+
+Apply measurements before color validation. A whole border clears the
+old width if none is present. Publish text paint followed by numeric
+paint after validation succeeds. K uses cs_state_of from the vendored
+syntax module and the atom variant of cl_styles_words.

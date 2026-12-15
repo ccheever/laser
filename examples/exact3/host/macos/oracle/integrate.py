@@ -4,6 +4,8 @@ import os
 import re
 import shutil
 from metadata import metadata
+from audit import audit
+from faults import instrument, exercised
 import subprocess
 
 
@@ -30,10 +32,12 @@ def overlay(rust, work):
         print('\nmod adapter;', file=f)
     shutil.copyfile('oracle/adapter/flags.rs', src / 'flags.rs')
     replace(src / 'lib.rs', 'mod links_desktop;', 'pub mod package;', '')
-    (src / 'links.rs').write_text(
+    p=src/'lib.rs'
+    p.write_text(p.read_text().replace('pub mod links;', '#[path="k_links.rs"] pub mod links;'))
+    (src / 'k_links.rs').write_text(
         'pub use crate::adapter::emit_links;\n'
         'pub(crate) use crate::adapter::emit_with_updates;\n'
-        'pub(crate) const IMAGE_PIXELS: &str = include_str!("../../../apple/image-pipeline/ImagePixels.swift");\n')
+    )
     for name in ('reader', 'calls', 'launch'):
         path = src / (name+'.rs')
         path.write_text(path.read_text().split('pub(crate) fn emit(')[0])
@@ -46,6 +50,17 @@ def overlay(rust, work):
             '    let worker_engine = crate::adapter::k::mac_worker(config.worker_engine, release, scroll, '
             'no_std, virtual_lists, config.workspace.is_some()).unwrap();\n')
     metadata(src,replace)
+    instrument(src)
+    # Keep all test files and inline test modules byte-for-byte.
+    for subdir in ('host/macos','cli'):
+        for original in (rust/subdir).rglob('*.rs'):
+            relative=original.relative_to(rust)
+            if 'tests' in relative.parts or original.name.endswith('_tests.rs'):
+                assert original.read_bytes()==(root/relative).read_bytes(),relative
+    for name in ('package','prebuilt','publish'):
+        def test_module(path):
+            return path.read_bytes().split(b'#[cfg(test)]\nmod tests {',1)[1]
+        assert test_module(rust/'host/macos/src'/(name+'.rs'))==test_module(src/(name+'.rs')),name
     return root
 
 
@@ -68,7 +83,36 @@ def integration(rust, work, scratch):
             record['failures'] = re.findall(r'^test (.+) \.\.\. FAILED$', text, re.M)
             record['diagnostics'] = [line.replace(str(tree), '$OVERLAY').replace(str(scratch), '$SCRATCH')
                                      for line in text.splitlines() if 'Precondition failed:' in line
-                                     or line.startswith(('error:', 'error[', 'assertion failed:'))][:40]
+                                     or line.startswith(('error:', 'error[', 'assertion failed:', 'push.evolution-refused:'))
+                                     or 'The candidate failed the ' in line][:40]
+            record['diagnostics']=[line[:400] for line in record['diagnostics']]
+        if package=="exact-macos":
+            record["trace"]=audit(rust, work, log)
+            record["bypass"]=exercised(work,tree,env,log)
+            if record["bypass"]["missing"]:record["status"]=1
         print(record, flush=True)
         results[package] = record
     return results
+
+
+def baseline(rust, scratch):
+    """Run the two observed failures against an unmodified checkout."""
+    records = {}
+    for package, target, name in [
+        ('exact-macos','navigation_insets','appkit_navigation_scroll_keeps_native_range_and_indicator_clearance'),
+        ('exact-cli','fixtures','every_cli_id_is_produced_by_its_fixture')
+    ]:
+        args=['cargo','test','--offline','--locked','-p',package,'--test',target,'--', '--exact',name]
+        print('stock', ' '.join(args),flush=True)
+        log=scratch/('stock-'+target+'.log')
+        env=dict(os.environ,TMPDIR=str(Path(os.environ['CARGO_TARGET_DIR']).parent),CARGO_NET_OFFLINE='true')
+        with log.open('w') as f:
+            proc=subprocess.run(args,cwd=rust,env=env,stdout=f,stderr=subprocess.STDOUT)
+        output=log.read_text(errors='replace')
+        lines=[line[:350] for line in output.splitlines() if
+               'The candidate failed the ' in line or 'Precondition failed:' in line or
+               line.startswith(('test result:', 'push.evolution-refused:', 'error['))]
+        records[package]=dict(command=' '.join(args),status=proc.returncode,
+            failed=('test '+name+' ... FAILED') in output,diagnostics=lines)
+        print(records[package],flush=True)
+    return records

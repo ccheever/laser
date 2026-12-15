@@ -3,7 +3,7 @@
 fn jv_view() -> JvView:
 	return JvView(count: 0, flags: 0, dir: 0, rows: 0, pool: 0, bytes: 0, units: 0, id: 0)
 
-fn jv_open(s: Slice[u8], layout: JvLayout, edit view: JvView, edit index: Arena[u32], edit why: Arena[u8]) -> bool:
+fn jv_header(s: Slice[u8], layout: JvLayout, edit view: JvView, edit why: Arena[u8]) -> bool:
 	if s.len<JV_SLAB_HEADER_BYTES: return jv_append(edit buf: why, s: b"truncated TypedSlab header")
 	if jv_word(s:, at: 0)!=JV_SLAB_MAGIC or jv_word(s:, at: 4)!=JV_SLAB_VERSION: return jv_append(edit buf: why, s: b"invalid TypedSlab magic or version")
 	if jv_read(s:, at: 8, width: 8)!=layout.schema: return jv_append(edit buf: why, s: b"TypedSlab schema hash mismatch")
@@ -27,6 +27,16 @@ fn jv_open(s: Slice[u8], layout: JvLayout, edit view: JvView, edit index: Arena[
 	let bad=total!=as_u64(s.len) or ((rows|pool)&7)!=0 or d>as_u64(rows)
 	if not bad and r>as_u64(JV_SIZE): return jv_append(edit buf: why, s: b"TypedSlab section size overflow")
 	if bad or r>as_u64(pool) or p>total: return jv_append(edit buf: why, s: b"TypedSlab section bounds or alignment are invalid")
+	view=JvView(count: n, flags:, dir:, rows:, pool:, bytes:, units:, id: jv_read(s:, at: 16, width: 8))
+	return true
+
+fn jv_open(s: Slice[u8], layout: JvLayout, edit view: JvView, edit index: Arena[u32], edit why: Arena[u8]) -> bool:
+	if not jv_header(s:, layout:, edit view:, edit why:): return false
+	if why.len!=0: return true
+	let pool=view.pool
+	let bytes=view.bytes
+	let flags=view.flags
+	let units=view.units
 	if not jv_valid(s:, start: pool, n: bytes): return jv_append(edit buf: why, s: b"invalid UTF-8 in TypedSlab string pool")
 	var ascii=true
 	for i in 0..<bytes:
@@ -46,7 +56,7 @@ fn jv_open(s: Slice[u8], layout: JvLayout, edit view: JvView, edit index: Arena[
 			expected=index.len
 			if not index.push(bytes): return false
 	if units!=expected: return jv_append(edit buf: why, s: b"TypedSlab UTF-16 pool length mismatch")
-	view=JvView(count: n, flags:, dir:, rows:, pool:, bytes:, units:, id: jv_read(s:, at: 16, width: 8))
+
 	return true
 
 fn jv_meta(s: Slice[u8], view: JvView, row: u32, edit info: JvMeta) -> bool:
@@ -60,7 +70,7 @@ fn jv_empty_cell() -> JvCell:
 
 // Request 0 decodes any cell. 1 reads the null bit only. 2, 3 and 4
 // request a numeric, boolean or string value, even if the cell is null.
-fn jv_cell(s: Slice[u8], layout: JvLayout, cols: Arena[JvColumn], index: Arena[u32], view: JvView, row, col, request: u32, edit cell: JvCell) -> u32:
+fn jv_cell(s: Slice[u8], layout: JvLayout, cols: Arena[JvColumn], index: Arena[u32], table: Slice[u32], view: JvView, row, col, request: u32, edit cell: JvCell) -> u32:
 	if col>=cols.len: return 1
 	let c=cols[col]
 	let kind=c.kind
@@ -92,12 +102,16 @@ fn jv_cell(s: Slice[u8], layout: JvLayout, cols: Arena[JvColumn], index: Arena[u
 		var a=jv_word(s:, at:)
 		let stop=as_u64(a)+as_u64(jv_word(s:, at: at+4))
 		if stop>as_u64(JV_SIZE): return 10
-		if index.len!=0 and stop>=as_u64(index.len): return 11
+		let length=index.len+table.len
+		if length!=0 and stop>=as_u64(length): return 11
 		if stop>as_u64(view.bytes): return 12
 		var b=as_u32(stop)
 		if index.len!=0:
 			a=index[a]
 			b=index[b]
+		if table.len!=0:
+			a=table[a]
+			b=table[b]
 		if a>b or b>view.bytes: return 12
 		if a<view.bytes and (as_u32(s[view.pool+a])&192)==128: return 12
 		if b<view.bytes and (as_u32(s[view.pool+b])&192)==128: return 12
@@ -119,12 +133,12 @@ fn jv_cell_error(edit buf: Arena[u8], code: u32) -> bool:
 	if code==11: return jv_append(edit buf:, s: b"TypedSlab UTF-16 span outside string pool")
 	return jv_append(edit buf:, s: b"TypedSlab string span is out of bounds or splits a character")
 
-fn jv_decode_row(s: Slice[u8], layout: JvLayout, cols: Arena[JvColumn], index: Arena[u32], view: JvView, row: u32, edit buf: Arena[u8], edit why: Arena[u8]) -> bool:
+fn jv_decode_row(s: Slice[u8], layout: JvLayout, cols: Arena[JvColumn], index: Arena[u32], table: Slice[u32], view: JvView, row: u32, edit buf: Arena[u8], edit why: Arena[u8]) -> bool:
 	if row>=view.count: return jv_cell_error(edit buf: why, code: 5)
 	if not buf.push(7) or not jv_put(edit buf:, x: cols.len): return false
 	for j in 0..<cols.len:
 		var cell=jv_empty_cell()
-		let e=jv_cell(s:, layout:, cols:, index:, view:, row:, col: j, request: 0, edit cell:)
+		let e=jv_cell(s:, layout:, cols:, index:, table:, view:, row:, col: j, request: 0, edit cell:)
 		if e!=0: return jv_cell_error(edit buf: why, code: e)
 		if cell.null:
 			if not buf.push(4): return false
