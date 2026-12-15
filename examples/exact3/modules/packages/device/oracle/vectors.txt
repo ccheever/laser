@@ -419,6 +419,7 @@ pub fn test_single_slot() -> bool:
 
 pub fn test_empty_field() -> bool:
 	return dev_field(s: b"{\"\":7}", start: 0, key: b"")==4
+
 pub fn test_wait_capacity() -> bool:
 	if dev_scenario(2)!=26 or dev_scenario(3)!=18: return false
 	var f: FixedArray[u64,3]=fixed_new()
