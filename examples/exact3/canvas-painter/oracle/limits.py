@@ -34,7 +34,7 @@ def probe(s,r,run,e):
         constructors=4,successes=sum(line.startswith('CP left ') for line in a),
         sha256=hashlib.sha256(content).hexdigest())
     print(e['boundaries'])
-    Path('oracle/limits.gz').write_bytes(gzip.compress(content,mtime=0))
+    (s/'limits.gz').write_bytes(gzip.compress(content,mtime=0))
 
 def replay():
     import re
@@ -55,7 +55,7 @@ def replay():
             code=codes[reason]
         return bytes([code,left,count,4194304-retained if retained else 0,dash])
 
-    codes={v:int(k) for k,v in re.findall(r'if code==(\d+): return cp_append\(edit dst:,at:,s: b"([^"]+)"',Path('errors.lsrk').read_text())}
+    codes={v:int(k) for k,v in (row.split("\t") for row in Path("oracle/reasons.tsv").read_text().splitlines())}
     codes.update({'version 2, this host reads 1':5,'unknown opcode 254 at byte 8':7})
     init='\tvar h: FixedArray[u64,512]=fixed_new()\n'
     body=init

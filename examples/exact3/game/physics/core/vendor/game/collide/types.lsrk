@@ -42,3 +42,11 @@ record CoHit:
 record CoPlaced:
 	core: CoCore
 	radius: f64
+
+record CoWindow:
+	code: u32
+	start: u64
+	last: u64
+	width: u64
+	slot: u64
+	next: u64

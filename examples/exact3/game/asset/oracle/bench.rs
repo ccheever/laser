@@ -28,12 +28,9 @@ fn main() {
             println!("{pair},{},{},{}", a.0, b.0, a.1);
         }
     }
-    eprintln!(
-        "{}",
-        std::fs::read_to_string("/proc/self/status")
-            .unwrap()
-            .lines()
-            .find(|s| s.starts_with("VmHWM:"))
-            .unwrap()
-    );
+    extern "C" { fn process_peak_kib() -> u64; }
+    // The C helper has no parameters or borrowed data.
+    let kib = unsafe { process_peak_kib() };
+    assert_ne!(kib, 0);
+    eprintln!("VmHWM: {kib} KiB");
 }

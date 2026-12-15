@@ -8,31 +8,34 @@ use exact_plan_analysis::{viewport::FIELDS, viewport_reads::Constant as C};
 fn record(b: &PlanBuilder) {
     let p = b.plan();
     let mut expected = Wire::default();
-    let n = match wake(p) {
-        None => u32::MAX,
+    match wake(p) {
+        None => expected.0.push(0),
         Some(rows) => {
+            expected.0.push(1);
             for r in &rows {
-                expected.words(&[
-                    1 + FIELDS.iter().position(|&s| s == r.fact).unwrap() as u32,
-                    r.op as u32,
-                ]);
+                expected
+                    .0
+                    .push(FIELDS.iter().position(|&s| s == r.fact).unwrap() as u8);
+                expected.0.push(r.op as u8);
                 match &r.constant {
                     C::Number(x) => {
-                        expected.words(&[0]);
-                        expected.0.extend(x.to_le_bytes());
+                        expected.0.push(0);
+                        expected.blob(&x.to_le_bytes());
                     }
-                    C::Bool(v) => expected.words(&[1, *v as u32]),
+                    C::Bool(v) => {
+                        expected.0.push(1);
+                        expected.blob(&[*v as u8]);
+                    }
                     C::Str(s) => {
-                        expected.words(&[2]);
+                        expected.0.push(2);
                         expected.blob(s.as_bytes());
                     }
                 }
                 expected.blob(r.query.as_bytes());
             }
-            rows.len() as u32
         }
     };
-    emit("wake", &pack::wake(p), n.into(), &expected.0)
+    emit("wake", &pack::wake(p), 0, &expected.0)
 }
 pub fn all() {
     let new = || PlanBuilder::new(exact_kernel_style::SCHEMA_DIGEST, 1);

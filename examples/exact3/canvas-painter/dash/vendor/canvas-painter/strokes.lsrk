@@ -1,62 +1,12 @@
-// Local GPU painter dependency until stroke_within lands there.
-fn cp_cross(a,b: gp_P) -> f32:
-	return a.x*b.y-a.y*b.x
-
-fn cp_normal(a: gp_P,h: f32) -> gp_P:
-	return cp_p(x: -a.y*h,y: a.x*h)
-
-fn cp_patch(edit patch: Arena[gp_P],t: gp_T,edit pts: Arena[gp_P],edit cs: Arena[gp_Contour],edit left: u64) -> bool:
-	facets no_gc, fuel
-	let origin=patch.at(0)
-	var area=gp_zero
-	for j in 1..<patch.len:
-		let a=gp_sub(a: patch.at(j-1),b: origin)
-		let b=gp_sub(a: patch.at(j),b: origin)
-		area=area+cp_cross(a:,b:)
-	let start=pts.len
-	if not gp_clip_to_device(src: patch,start: 0,end: patch.len,t:,edit dst: pts,edit left:,reverse: area<gp_zero): return false
-	while patch.len>0:
-		patch.pop()
-	return cs.push(gp_Contour(start:,end: pts.len,closed: true))
-
-fn cp_join(o,before,after: gp_P,style: cp_Style,t: gp_T,edit patch: Arena[gp_P],edit left: u64) -> bool:
-	facets no_gc, fuel
-	let turn=cp_cross(a: before,b: after)
-	if turn==gp_zero and gp_dot(a: before,b: after)>gp_zero: return true
-	let half=style.width*gp_half
-	var side=half
-	if turn>gp_zero: side=-side
-	let a=cp_normal(a: before,h: side)
-	let b=cp_normal(a: after,h: side)
-	if not gp_take(edit left:,n: 4): return false
-	if not patch.push(o) or not patch.push(gp_add(a: o,b: a)): return false
-	let total=gp_add(a:,b:)
-	let denom=gp_norm(total)
-	if style.join==1:
-		if denom>gp_zero: return gp_arc(edit pts: patch,o:,a:,b:,t:,edit left:)
-		let tip=gp_times(p: before,k: half)
-		if not gp_arc(edit pts: patch,o:,a:,b: tip,t:,edit left:): return false
-		return gp_arc(edit pts: patch,o:,a: tip,b:,t:,edit left:)
-	if style.join==0 and denom>gp_zero:
-		let m=gp_times(p: total,k: gp_two*half*half/denom)
-		let limit=half*style.miter
-		if gp_norm(m)<=limit*limit:
-			if not patch.push(gp_add(a: o,b: m)): return false
-	return patch.push(gp_add(a: o,b: b))
-
+// Adapt pooled point ranges to the GPU painter's one-line expansion.
 fn cp_stroke_within(raw: Arena[gp_P],runs: Arena[gp_Contour],style: cp_Style,t: gp_T,edit pts: Arena[gp_P],edit cs: Arena[gp_Contour],edit left: u64) -> bool:
 	facets no_gc, fuel
 	let half=style.width*gp_half
 	if not gp_finite(half) or half<=gp_zero: return true
-	var patch: Arena[gp_P]=arena_new(0)
 	var path: Arena[gp_P]=arena_new(0)
-	var dirs: Arena[gp_P]=arena_new(0)
 	for index in 0..<runs.len:
 		let run=runs.at(index)
-		while path.len>0:
-			path.pop()
-		while dirs.len>0:
-			dirs.pop()
+		path.clear()
 		let first=run.start
 		let end=run.end
 		for j in first..<end:
@@ -67,46 +17,7 @@ fn cp_stroke_within(raw: Arena[gp_P],runs: Arena[gp_Contour],style: cp_Style,t: 
 		let size=path.len
 		if size<2: continue
 		if run.closed and gp_eq(a: path.at(0),b: path.at(size-1)): path.pop()
-		let n=path.len
-		if n<2: continue
-		var segments=n-1
-		var begin=1
-		if run.closed:
-			segments=n
-			begin=0
-		for i in 0..<segments:
-			var a=path.at(i)
-			var b=path.at((i+1)%n)
-			let delta=gp_sub(a: b,b: a)
-			let dir=gp_times(p: delta,k: gp_one/f32_sqrt(gp_norm(delta)))
-			if not dirs.push(dir): return false
-			let v=cp_normal(a: dir,h: half)
-			if not run.closed and style.cap==2:
-				if i==0: a=gp_sub(a:,b: gp_times(p: dir,k: half))
-				if i+1==segments: b=gp_add(a: b,b: gp_times(p: dir,k: half))
-			if not gp_take(edit left:,n: 4): return false
-			if not patch.push(gp_add(a:,b: v)) or not patch.push(gp_add(a: b,b: v)): return false
-			if not patch.push(gp_sub(a: b,b: v)) or not patch.push(gp_sub(a:,b: v)): return false
-			if not cp_patch(edit patch:,t:,edit pts:,edit cs:,edit left:): return false
-			if not run.closed and style.cap==1:
-				for j in 0..<2:
-					if j==0 and i!=0: continue
-					if j==1 and i+1!=segments: continue
-					var o=a
-					var h=-half
-					if j==1:
-						o=b
-						h=half
-					let ahead=gp_times(p: dir,k: h)
-					if not gp_take(edit left:,n: 2): return false
-					if not patch.push(o) or not patch.push(gp_add(a: o,b: v)): return false
-					if not gp_arc(edit pts: patch,o:,a: v,b: ahead,t:,edit left:): return false
-					if not gp_arc(edit pts: patch,o:,a: ahead,b: gp_times(p: v,k: -gp_one),t:,edit left:): return false
-					if not cp_patch(edit patch:,t:,edit pts:,edit cs:,edit left:): return false
-		for i in begin..<segments:
-			let before=dirs.at((i+segments-1)%segments)
-			if not cp_join(o: path.at(i),before:,after: dirs.at(i),style:,t:,edit patch:,edit left:): return false
-			if patch.len!=0 and not cp_patch(edit patch:,t:,edit pts:,edit cs:,edit left:): return false
+		if not gp_expand(line: path,closed: run.closed,t:,half:,cap: style.cap,join: style.join,miter: style.miter,edit left:,edit pts:,edit cs:): return false
 	return true
 
 fn cp_undashed(verbs: Arena[gp_Verb],t: gp_T,edit left: u64,edit raw: Arena[gp_P],edit runs: Arena[gp_Contour],edit dots: Arena[gp_P]) -> bool:

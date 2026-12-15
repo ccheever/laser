@@ -45,7 +45,7 @@ radix	x*16+d	x*15+d
 radix	size>dst.len-at	size>=dst.len-at
 radix	v%10	v%9
 text	x>=0xd800	x>0xd800
-text	x<=0x200a	x<0x200a
+text	(base_flags(x)&4)!=0	(base_flags(x)&4)==0
 json	next[0]=at	next[0]=at-1
 json	code-1, at: n	code, at: n
 cursor	n>limit-c.pos	n>=limit-c.pos
@@ -83,3 +83,41 @@ ignore	s[i+3]==108	s[i+3]==109
 ignore	if s[i]!=44:	if s[i]==44:
 pull	n>2147483647: return	n>=2147483647: return
 pull	n < -2147483648	n <= -2147483648
+text	(base_flags(x)&1)!=0	(base_flags(x)&1)==0
+text	(base_flags(x)&2)!=0	(base_flags(x)&2)==0
+text	(base_flags(x)&3)!=0	(base_flags(x)&3)==0
+text	(base_flags(x)&8)!=0	(base_flags(x)&8)==0
+text	(base_flags(x)&16)!=0	(base_flags(x)&16)==0
+text	(base_flags(x)&32)!=0	(base_flags(x)&32)==0
+text	dst[j]=base_word24	dst[j]=1+base_word24
+text	lead==244 and b>=144	lead==244 and b>144
+text	lead==240 and b<144	lead==240 and b<143
+text	lead==224 and b<160	lead==224 and b<159
+text	lead>244	lead>245
+text	lead<194	lead<193
+merge	order>=2	order>2
+merge	(order&1)!=0	(order&1)==0
+merge	(a^sign)<(b^sign)	(a^sign)<=(b^sign)
+merge	p.len<n or work.len<n	p.len<n and work.len<n
+merge	width<n-lo	width+1<n-lo
+merge	lo=mid+1	lo=hi
+merge	return -1-as_i64(lo)	return -2-as_i64(lo)
+ascii	c>=97	c>97
+ascii	c<=90	c<90
+ascii	a.len!=b.len	a.len==b.len
+ascii	if mask.len!=16	if mask.len==16
+ascii	b>=128	b>128
+ascii	dst.len-j<3	dst.len-j<=3
+ascii	set>=13	set>13
+ascii	a<16 and b<16	a<16 or b<16
+ascii	a*16+b	a*15+b
+narrow	n>0xffffffff	n>=0xffffffff
+narrow	n>65535	n>=65535
+narrow	n>255	n>=255
+narrow	n<0 or n>4294967295	n<=0 or n>4294967295
+narrow	n < -2147483648	n <= -2147483648
+narrow	n>2147483647	n>=2147483647
+narrow	count>0xffffffff	count>=0xffffffff
+narrow	+as_u64(prefix)	+as_u64(0)
+sizes	wide>0xffffffff	wide>=0xffffffff
+sizes	n<=as_u64(BASE_USIZE_MAX)	n<as_u64(BASE_USIZE_MAX)

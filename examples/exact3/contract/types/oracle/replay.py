@@ -1,12 +1,13 @@
 """Run a Rust trace through the three-arm and Wasm gates, then build each provider."""
 from collections import Counter
 from pathlib import Path
+import pieces
 import csv
 import json
 import re
 
 def codes(modules):
-    return {m:Path("lead",m+".lsrk").read_text() for m in modules}
+    return {m:pieces.source(Path("lead",m+".lsrk")) for m in modules}
 
 def test_code(modules,tests):
     return "".join(re.sub(r"(?m)^from .*\n","",code)+"\n" for code in modules.values())+tests

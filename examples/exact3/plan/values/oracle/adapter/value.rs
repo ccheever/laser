@@ -31,7 +31,13 @@ impl PartialEq for Value {
 }
 
 fn shape(op: u32, p: &Plan, ty: TypesId, v: &Value, other: &[u8]) -> u32 {
-    k::plan_values_call(op, ty.0, &tx::input(v), &tx::schema(p), other, &mut []).unwrap()
+    let n = k::plan_values_call(op, ty.0, &tx::input(v), &tx::schema(p), other, &mut []).unwrap();
+    assert_ne!(
+        n,
+        if op == 4 { u32::MAX - 1 } else { u32::MAX },
+        "invalid plan type"
+    );
+    n
 }
 pub(crate) fn mismatch(p: &Plan, v: &Value, ty: TypesId) -> String {
     let input = tx::input(v);
@@ -116,17 +122,17 @@ fn read(
         k::plan_values_decode_abi(data, nodes, text, exact, &mut status, dst).unwrap()
     });
     let [pos, code, x, y, _, _] = status;
-    r.bytes(pos as usize)?;
+    r.bytes(pos.try_into().unwrap())?;
     match code {
         0 => Ok(Some(materialize(&events))),
         1 => Err(PlanError::Truncated {
-            needed: x as usize,
-            available: y as usize,
+            needed: x.try_into().unwrap(),
+            available: y.try_into().unwrap(),
         }),
-        10 => Err(PlanError::BadCount(x as u32)),
+        10 => Err(PlanError::BadCount(x.try_into().unwrap())),
         11 => Err(PlanError::BadUtf8),
-        12 => Err(PlanError::TrailingBytes(x as usize)),
-        16 => Err(PlanError::UnknownValueTag(x as u8)),
+        12 => Err(PlanError::TrailingBytes(x.try_into().unwrap())),
+        16 => Err(PlanError::UnknownValueTag(x.try_into().unwrap())),
         17 => Err(PlanError::NonFiniteValue),
         18 => Err(PlanError::ValueTooDeep),
         99 => Ok(None),

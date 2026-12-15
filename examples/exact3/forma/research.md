@@ -249,10 +249,52 @@ The system archiver works. The native record and Arena parameter
 probes still fail with LSR0203, now also producing LSR0102 at the
 rejected call site. Explicit targets still require standalone source.
 
-The [current benchmark](baseline.json) keeps the same inputs and
+The [pre-audit benchmark](oracle/pre-audit-baseline.json) keeps the same inputs and
 checksum on rustc 1.100.1. Nine rounds gave median K 12.879 ms,
 stock 19.621 ms and repeat stock 21.321 ms. K/stock had paired median
 0.597 and range 0.474–0.678. Control/stock had median 1.005 and range
 0.849–1.241. All three process peak RSS medians were 2,162,688 bytes.
 The controls varied enough that the measurements cannot isolate the
 compiler change from host load.
+
+## Mutation audit after the third integration pull
+
+The new port instructions require a native kmutate campaign alongside
+the three-arm checks. The [driver](oracle/mutate.py) joins the relevant
+production closure and the committed vector readers, adds a scalar entry
+and runs optimized K. The [audit runner](oracle/audit.py) compares its
+results with the explicit [equivalences](mutation-survivors.tsv).
+
+The first campaign exposed untested cursor continuations, malformed
+budget loans and JSON triples, missing equalities at buffer boundaries,
+and invalid row fallbacks. It also found a missing case in the Rust
+condition corpus where one list repeats a pair and drops another.
+The additional parser cases cover a bad header on its own, Unicode
+trimming, malformed when clauses and a component param called when.
+The formatter now uses the lexer's tested end cursor helper. It trims
+trailing CR as part of the final Unicode whitespace trim of either
+code or comments. The guard round the formatter's short diagnostic loan
+now has a test for whether an unpublished tag was written.
+
+The [280 sampled faults](oracle/mutation-audit.tsv) include 275 direct
+refusals. Four changes preserve behavior. One mutation changes the
+layout loop from less-than to less-than-or-equal. At end of input the
+empty line leaves the cursor at the same offset forever. The mutated
+program hit the 25-second timeout, recorded separately. The unchanged
+control passed for all seven files. These default samples are a subset
+of all possible faults. They do not imply exhaustive mutation coverage.
+
+One development run stopped at `AssertionError: replace_value` because
+I edited the formatter between building the library and applying its
+mutations. The root runner now takes a snapshot before it builds. The
+new refusal test first hit LSR1003 when it held the borrowed rows over
+a second edit of the tape. Limiting the lifetime to the comparison
+block fixed it. The production join now runs independently of Rust.
+The regular runner also verifies reference file hashes before harvesting.
+
+The [post-audit name workload](baseline.json) had median K time
+15.314 ms, Rust 25.062 ms and Rust control 23.743 ms. Nine paired
+rounds gave K/stock median 0.596 (0.326–1.118) and control/stock
+0.947 (0.729–1.141). One K sample was slower than stock. Each median
+peak RSS was 2,162,688 bytes. The control variation and narrow workload
+preclude an adoption decision.

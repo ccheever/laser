@@ -72,14 +72,8 @@ impl<'a> Bridge<'a> {
             check(table, rows.iter().map(|row| row.0))?;
             let mut entries = Vec::with_capacity(rows.len());
             for (name, payload) in rows {
-                let value = reflect(payload, true).map_err(|status| {
-                    let fix = if status == 1 {
-                        "use an enum for nested options because both absent cases decode as null"
-                    } else {
-                        "rename the variant field `name` because it holds the variant discriminator"
-                    };
-                    format!("{table}: {name:?}; fix: {fix}")
-                })?;
+                let value =
+                    reflect(payload, true).map_err(|status| reason(status + 5, table, name))?;
                 entries.push(format!("{name:?}:{value}"));
             }
             let entries = entries.join(",");
@@ -118,14 +112,24 @@ fn check<'a>(table: &str, names: impl Iterator<Item = &'a str>) -> Result<(), St
         sorted.push(0);
         let duplicate = k::gw_index(&keys, &ends, &mut sorted, n, n + 1).unwrap() != u32::MAX;
         let code = k::gw_name(slot, name.as_bytes(), duplicate).unwrap();
-        return Err(match code {
-            0=>continue,
-            1=>format!("{table}: {name:?}; fix: remove the leading byte order mark"),
-            2=>format!("{table}: name is {} bytes; fix: shorten it to 65506 UTF-8 bytes",name.len()),
-            3=>format!("{table}: invalid {name:?}; fix: use a nonempty, printable name other than __proto__"),
-            4=>format!("{table}: reserved {name:?}; fix: use a game topic outside the development prefix"),
-            _=>format!("{table}: duplicate {name:?}; fix: declare the name once in this table")
-        });
+        if code != 0 {
+            return Err(reason(code, table, name));
+        }
     }
     Ok(())
+}
+
+fn reason(code: u32, table: &str, name: &str) -> String {
+    let label = format!("{name:?}");
+    let mut dst = vec![0; 128 + table.len() + label.len()];
+    let n = k::gw_reason(
+        &mut dst,
+        code,
+        table.as_bytes(),
+        label.as_bytes(),
+        name.len() as u32,
+    )
+    .unwrap();
+    dst.truncate(n as usize);
+    String::from_utf8(dst).unwrap()
 }

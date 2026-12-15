@@ -133,3 +133,11 @@ pub fn gr_process_message(s: Slice[u8],code: u32,edit dst: Slice[u8]) -> u32:
 		n=gr_put(edit dst:,p: n,s:)
 		return gr_put(edit dst:,p: n,s: b"` is both `secret.keep` and `secret.hold`; a name is kept or held")
 	return gr_NONE
+
+// Direct enum construction bypasses the line grammar, as in Rust.
+pub fn gr_target_admits(is_name: bool,target,program: Slice[u8],edit request: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if not gr_utf8(target) or not gr_utf8(program): return false
+	if is_name: return gr_starts(s: program,p: b"path:") and gr_eq(a: target,b: program.tail(5))
+	let n=gr_path(s: program,edit dst: request)
+	return n!=gr_NONE and gr_covers(a: target,b: request.take(n))

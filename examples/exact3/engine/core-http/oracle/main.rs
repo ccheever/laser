@@ -12,6 +12,8 @@ fn main() {
     let mut cases = vec![
         br#""\uD83D\uDE80\n\"\\""#.to_vec(),
         b" \"hello\"".to_vec(),
+        br#""abc\uZ123""#.to_vec(),
+        b"\t\r\n \"a\"".to_vec(),
         br#""\uDC00""#.to_vec(),
         b"\"\xff\"".to_vec(),
         br#""\uD83D\u0041""#.to_vec(),
@@ -55,6 +57,8 @@ fn numbers() {
     let mut cases = [
         "0",
         "-0",
+        "-42",
+        "9223372036854775800",
         "0128",
         "123.000",
         "-92233720368547758080e-1",

@@ -58,7 +58,8 @@ fn la_graph_clamp(value: LaOptionalUnit, height: i32) -> LaOptionalUnit:
 	return value
 
 fn la_graph_node(node: LaNodeKey) -> u64:
-	return la_graph_pair(hi: node.generation, lo: node.index)
+	let key=la_node_key_page_key_slot(node)
+	return key.lo
 
 fn la_graph_bit(flag: bool) -> u64:
 	if flag: return 1

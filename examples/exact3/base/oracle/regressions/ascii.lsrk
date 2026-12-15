@@ -1,0 +1,9 @@
+@export_abi
+pub fn test_base_ascii_limits() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 1]=fixed_new()
+	if base_percent(s: b"x", set: 13, edit dst: dst.as_mut_slice())!=-2: return false
+	if base_percent_custom(s: b"", mask: b"x", edit dst: dst.as_mut_slice())!=-2: return false
+	if base_percent(s: b"ab", set: 0, edit dst: dst.as_mut_slice())!=-1: return false
+	if base_percent_decode(s: b"ab", edit dst: dst.as_mut_slice())!=-1: return false
+	return not base_ascii_eq(a: b"a", b: b"ab") and not base_ascii_eq(a: b"Ab", b: b"Ac")

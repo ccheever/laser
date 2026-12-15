@@ -40,7 +40,7 @@ contract/types/src/owned.rs,40,src,untouched,0,,patterns group
 contract/types/src/pages.rs,126,src,untouched,0,,events group
 contract/types/src/payload.rs,445,src,untouched,0,,events group
 contract/types/src/persist.rs,131,src,untouched,0,,patterns group
-contract/types/src/placeholder.rs,244,src,untouched,0,,lead group
+contract/types/src/placeholder.rs,244,src,complete,3,lead/placeholder.lsrk,Explicit stacks build zeros and nested overrides. Tag declarations and Ty display remain external.
 contract/types/src/posts.rs,132,src,untouched,0,,calls group
 contract/types/src/properties.rs,264,src,untouched,0,,patterns group
 contract/types/src/records.rs,571,src,untouched,0,,lead group
@@ -52,10 +52,10 @@ contract/types/src/routes_guards.rs,208,src,untouched,0,,routes group
 contract/types/src/routes_pages.rs,136,src,untouched,0,,routes group
 contract/types/src/scope_tests.rs,732,test,untouched,0,,driver group. Four frame fixtures harvested. Full file replay outstanding.
 contract/types/src/selection.rs,550,src,untouched,0,,events group
-contract/types/src/shadows.rs,59,src,untouched,0,,lead group
+contract/types/src/shadows.rs,59,src,complete,3,lead/shadows.lsrk,Ordered first declarations and shadow notes over public Shapes transport.
 contract/types/src/sink.rs,59,src,complete,3,lead/sink.lsrk,Ordered publication and suppression over caller loans. Enclosing passes still edit errors directly.
 contract/types/src/static_data.rs,1446,src,untouched,0,,data group
-contract/types/src/strings.rs,146,src,untouched,0,,lead group
+contract/types/src/strings.rs,146,src,complete,3,lead/strings.lsrk,Locale and translation checking with ordered type requests and the shared Plan scanner.
 contract/types/src/surface_arguments.rs,30,src,complete,3,lead/surface_arguments.lsrk,Sorted instance and span keys with sticky conflicts and borrowed results.
 contract/types/src/tagged_enums.rs,232,src,untouched,0,,algebra group
 contract/types/src/tasks.rs,160,src,untouched,0,,calls group

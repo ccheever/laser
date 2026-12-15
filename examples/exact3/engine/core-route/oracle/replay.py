@@ -1,3 +1,4 @@
+from pathlib import Path
 def lit(h):
     return 'b"'+''.join('\\x%02x'%b for b in bytes.fromhex(h))+'"'
 def replay(lines):
@@ -34,3 +35,5 @@ def replay(lines):
       if cr_cache(tag: 1, same: 1, action: 3, router: 0, edit slot: slot.as_mut_slice())!=1: return false
   return calls=={args[0]}
 """
+    for path in sorted(Path('oracle').glob('*_test.lsrk')):
+        yield path.read_text()

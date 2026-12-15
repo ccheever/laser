@@ -85,7 +85,12 @@ pub(crate) fn encode<'a>(
                     mask = 256;
                     for op in set {
                         use std::fmt::Write;
-                        write!(ops, "{:08x}{op}", op.len()).unwrap();
+                        write!(
+                            ops,
+                            "{:08x}{op}",
+                            u32::try_from(op.len()).expect("operation too long")
+                        )
+                        .unwrap();
                     }
                 }
                 (9, module.clone())
@@ -117,11 +122,11 @@ pub(crate) fn encode<'a>(
         rows.extend([
             f,
             kind,
-            id as u32,
+            u32::try_from(id).expect("grant table exceeds u32"),
             port.into(),
-            a as u32,
-            b as u32,
-            bytes.len() as u32,
+            u32::try_from(a).expect("grant table exceeds u32"),
+            u32::try_from(b).expect("grant table exceeds u32"),
+            u32::try_from(bytes.len()).expect("grant table exceeds u32"),
             mask,
         ]);
     }

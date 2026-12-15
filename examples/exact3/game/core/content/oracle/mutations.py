@@ -117,3 +117,16 @@ faults.extend([
     ([decimal],'point=point-1','point=point-2',416),
     ([decimal],'point=point+1\n\tvar digits','point=point+2\n\tvar digits',415),
 ])
+faults.extend([
+    (['gc_content_start'],'if starts[i*2]==id:', 'if starts[i*2]!=id:',423),
+    (['gc_content_check_source'],'if not supplied: continue','if supplied: continue',423),
+    (['gc_content_check_source'],'size>GC_CONTENT_LIMIT-used','size>=GC_CONTENT_LIMIT-used',423),
+    (['gc_content_publish'],'content: true','content: false',424),
+    (['gc_registration_content_seeded'],'or fault==8','or fault==7',425),
+])
+faults.append(([command],'as_u64(b)>as_u64(members.len/2)','as_u64(b)>=as_u64(members.len/2)',426))
+faults.extend([
+    (['gc_content_digest_matches','gc_content_resolve'],'actual==digest','actual!=digest',421),
+    (['gc_content_string'],'not raw and not gd_utf8(bytes)','false',427),
+    (['gc_content_node_equal'],'a.len<10','a.len<=10',427),
+])

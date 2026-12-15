@@ -1,0 +1,38 @@
+// Return the valid prefix width of one scalar, or zero on invalid input.
+fn dg_width(s: Slice[u8], i: u32) -> u32:
+	facets no_gc, fuel
+	if i>=s.len: return 0
+	let a=s[i]
+	if a<128: return 1
+	if a<194 or a>244: return 0
+	var n: u32=2
+	if a>=224: n=3
+	if a>=240: n=4
+	if s.len-i<n: return 0
+	let b=s[i+1]
+	if a==224 and b<160 or a==237 and b>=160: return 0
+	if a==240 and b<144 or a==244 and b>=144: return 0
+	for j in 1..<n:
+		if (s[i+j]&192)!=128: return 0
+	return n
+
+fn dg_utf(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var i: u32=0
+	while i<s.len:
+		let n=dg_width(s:, i:)
+		if n==0: return false
+		i+=n
+	return true
+
+fn dg_at(s: Slice[u8], i: u32, v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if i>s.len or v.len>s.len-i: return false
+	for j in 0..<v.len:
+		if s[i+j]!=v[j]: return false
+	return true
+
+fn dg_ends(s, v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if s.len<v.len: return false
+	return dg_at(s:, i: s.len-v.len, v:)

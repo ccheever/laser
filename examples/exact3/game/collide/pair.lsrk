@@ -22,7 +22,7 @@ fn co_search(a,b: CoPlaced,m: CoW,steps,seeds: u32) -> CoHit:
 	let length=co_len(m)
 	let dir=co_unit(m)
 	var n=co_near(a: a.core,b: b.core,seeds:)
-	if n.d-radius<=tol:
+	if co_within_contact(d: n.d,radius:,tol:):
 		var deep=radius-n.d
 		var normal=co_zero()
 		if n.d>tol: normal=co_normal(n)
@@ -50,12 +50,8 @@ fn co_search(a,b: CoPlaced,m: CoW,steps,seeds: u32) -> CoHit:
 		if t>length: return miss
 		let shifted=co_shift(c: a.core,v: co_mul(v: dir,k: t))
 		n=co_near(a: shifted,b: b.core,seeds:)
-		if n.d-radius<=tol:
-			var normal=co_zero()
-			if n.d>tol*(1.0/256.0): normal=co_normal(n)
-			else:
-				let k=co_depth(a: shifted,b: b.core,seeds:)
-				normal=k.n
+		if co_within_contact(d: n.d,radius:,tol:):
+			let normal=co_step_normal(n:,shifted:,other: b.core,tol:,seeds:)
 			if (seeds&256)!=0 and -co_dot(a: dir,b: normal)<1.0/64.0: return miss
 			return CoHit(state: 1,t:,point: co_step(a: n.b,b: normal,k: b.radius),normal:,deep: 0.0)
 	if (seeds&64)!=0: return miss
@@ -133,3 +129,11 @@ pub fn co_motion(x,y,z: u32) -> u32:
 @export_abi
 pub fn co_pair_seeds(left,right: u32) -> u32:
 	return left|right
+
+// Both initial and stepped contacts include the tolerance boundary.
+fn co_within_contact(d,radius,tol: f64) -> bool:
+	return d-radius<=tol
+
+fn co_step_normal(n: CoNear,shifted,other: CoCore,tol: f64,seeds: u32) -> CoW:
+	if n.d>tol*(1.0/256.0): return co_normal(n)
+	return co_depth(a: shifted,b: other,seeds:).n

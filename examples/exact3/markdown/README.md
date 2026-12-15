@@ -50,13 +50,15 @@ No network access is needed.
 ./check.sh
 ```
 
-The gate regenerates [evidence.json](evidence.json) as checks finish.
+The gate writes a fresh evidence.json under CARGO_TARGET_DIR/markdown-check.
+The [checked-in copy](evidence.json) is a snapshot of a successful run.
 Require exit code zero and the final complete flag. Build products, logs,
 the integration overlay and generated fixtures live under
-CARGO_TARGET_DIR/markdown-check. The overlay uses copy on write on macOS.
+CARGO_TARGET_DIR/markdown-check.
 The gate reads compiler-pin and exact3-pin when supplied via KPORT.
-Outside that environment COMPILER_PIN and EXACT3_PIN can override the
-recorded defaults. The pins must identify the supplied tool and tree.
+Otherwise set COMPILER_PIN and EXACT3_PIN to the full commit IDs if the
+compiler and reference are outside their Git checkouts. Select Rust 1.100.1
+with RUSTUP_TOOLCHAIN. The gate records rustc --version and hashes LASER.
 
 Use `./check.sh build` for standalone K verification and native bindings.
 It needs no RUST_TREE and writes a separate build.json. The optional
@@ -78,7 +80,10 @@ The four input slices hold UTF-8 bytes. Other inputs are u32, except for
 w, an exclusive byte slice holding little-endian u32 words. Pass empty slices for unused fields.
 Selections use a and b in UTF-16 units. For whole plain text use 0 and
 4294967295. Optional atom configuration uses the same two JSON arrays as
-Atoms::parse and a nonzero spoken flag for accessible labels.
+Atoms::parse. Bit 0 of spoken selects accessible labels. Bit 1 transports
+already materialized fields. In that mode use scheme for a Scheme payload,
+link for Relative, and prefix for Prefix. Caller-edited directions, empty
+names and scheme case are preserved.
 
 | op | Input and result |
 |---|---|
@@ -106,7 +111,10 @@ and ending before the index stored at byte offset 0. On 1, discard all work and 
 2 signals invalid UTF-8 and 3 signals an unsupported tag or invalid fields.
 Discard all work on an ABI trap, with unknown progress. The adapter starts
 with 8192 + 128 times source bytes + 64 times the combined other input bytes
-in **words** and doubles on capacity refusal. This is a starting estimate.
+in **words** and doubles on capacity refusal. The overlong reply path needs only 12 bytes.
+The adapter checks every incoming slice and segment limit against u32
+and rejects an unrepresentable workspace before allocating. Out-of-order
+replacements return status 3, which the Edit adapter maps to a panic.
 The allocation must fit the 32-bit slice ABI. Supplied storage can be reused
 immediately after consuming the result. The K region owns no heap resources.
 

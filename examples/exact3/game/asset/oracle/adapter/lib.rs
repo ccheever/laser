@@ -101,3 +101,12 @@ pub fn register(mut registration: Registration) -> Registration {
         }
     }
 }
+
+fn capacity(n: usize, stride: u32, prefix: u32) -> Result<u32, Refused> {
+    let mut length = [0];
+    result(k::ga_capacity(n as u64, stride, prefix, &mut length).unwrap())?;
+    Ok(length[0])
+}
+fn count(n: usize) -> Result<u32, Refused> {
+    capacity(n, 1, 0)
+}

@@ -1,0 +1,147 @@
+fn motion_player_equal(a,b: f64) -> bool:
+	return f64_to_bits(a)==f64_to_bits(b)
+
+fn motion_player_names(r: Slice[f64]) -> bool:
+	let n=motion_anim_index(r[0])
+	var used: FixedArray[u8,64]=fixed_new()
+	var ends: FixedArray[u32,64]=fixed_new()
+	var text: FixedArray[u8,256]=fixed_new()
+	let count=motion_anim_index(r[2])
+	for i in 0..<count:
+		text[i]=as_u8(motion_anim_index(r[i+3]))
+	var at=count+3
+	var pos=count
+	var mask: u64=0
+	for i in 0..<n:
+		if r[at]!=0.0:
+			used[i]=1
+			mask=mask|(as_u64(1)<<as_u64(i))
+		let length=motion_anim_index(r[at+1])
+		for j in 0..<length:
+			text[pos+j]=as_u8(motion_anim_index(r[at+2+j]))
+		pos+=length
+		ends[i]=pos-count
+		at+=length+2
+	let bytes=text.as_slice()
+	let found=motion_play_match(name: bytes.take(count), text: bytes.tail(count).take(pos-count), ends: ends.as_slice().take(n), edit used: used.as_mut_slice())
+	if r[1]<0.0:
+		if found!=MOTION_NONE: return false
+	else:
+		if found!=motion_anim_index(r[1]): return false
+		mask=mask|(as_u64(1)<<as_u64(found))
+	for i in 0..<n:
+		if as_u64(used[i])!=((mask>>as_u64(i))&1): return false
+	return true
+
+fn motion_player_change(r: Slice[f64]) -> bool:
+	var row: FixedArray[f64,6]=fixed_new()
+	let join=motion_engine_set_animations(now: r[0], frame: r[1]!=0.0, bound: r[2]!=0.0, clock: r[3]!=0.0, dark: r[4]!=0.0, paused: r[5]!=0.0, old: r.tail(13), edit dst: row.as_mut_slice())
+	if join!=motion_anim_index(r[6]): return false
+	for j in 0..<6:
+		if not motion_player_equal(a: row[j], b: r[j+7]): return false
+	return true
+
+fn motion_player_resume(r: Slice[f64]) -> bool:
+	let old=motion_anim_index(r[3])*6
+	let fresh=motion_anim_index(r[4])*6
+	let flags=r.tail(5+old+fresh)
+	var same: FixedArray[u8,64]=fixed_new()
+	let n=flags.len
+	for j in 0..<n:
+		same[j]=as_u8(motion_anim_index(flags[j]))
+	let result=motion_play_resume(now: r[0], bound: r[1]!=0.0, prior: r.tail(5).take(old), next: r.tail(5+old).take(fresh), same: same.as_slice().take(n))
+	return result==(r[2]!=0.0)
+
+fn motion_player_tick(r: Slice[f64]) -> bool:
+	var flags=motion_anim_index(r[6])
+	let n=(r.len-8)/10
+	for i in 0..<n:
+		let a=r.tail(8+10*i)
+		let local=motion_animation_play_local(now: r[0], start: a[0], hold: a[1], held: a[2]!=0.0, pending: a[4])
+		if not motion_player_equal(a: local, b: a[8]): return false
+		let end=motion_animation_play_end_at(now: r[0], start: a[0], end: a[7], pending: a[4])
+		if not motion_player_equal(a: end, b: a[9]): return false
+		flags=flags|motion_play_tick(mode: 0, properties: motion_anim_index(a[6]), lowered: motion_anim_index(r[3]), forced: r[1]!=0.0, culled: r[2]!=0.0, held: a[2]!=0.0, pending: motion_finite(a[4]), local:, end: a[7])
+	if ((flags&0x20000000)!=0)!=(r[4]!=0.0): return false
+	return r[5]==0.0 or (flags&0x1fffffff)==motion_anim_index(r[7])
+
+fn motion_player_other(op: u8, r: Slice[f64]) -> bool:
+	if op==4:
+		let p=motion_timeline_progress(kind: motion_anim_index(r[0]), found: r[1]!=0.0, horizontal: r[2]!=0.0, x: r[3], y: r[4], a: r[5], b: r[6])
+		return p.present==(r[7]!=0.0) and motion_player_equal(a: p.value, b: r[8])
+	if op==5:
+		let p=motion_timeline_seek(present: r[0]!=0.0, progress: r[1], held: r[2]!=0.0, prior: r[3], delay: r[4], duration: r[5], iterations: r[6])
+		return p.present==(r[7]!=0.0) and motion_player_equal(a: p.value, b: r[8])
+	if op==6:
+		let p=motion_timeline_unbind(paused: r[0]!=0.0, held: r[1]!=0.0, prior: r[2], now: r[3])
+		return p.present==(r[4]==r[4]) and (not p.present or motion_player_equal(a: p.value, b: r[4]))
+	if op==7:
+		return motion_engine_set_scroll_offset(x: r[0], y: r[1], prior: r[2]!=0.0, old_x: r[3], old_y: r[4])==(r[5]!=0.0)
+	if op==8:
+		var row: FixedArray[f64,6]=fixed_new()
+		let end=motion_engine_play_exit(now: r[0], end: r[1], frame: r[2]!=0.0, dark: r[3]!=0.0, edit row: row.as_mut_slice())
+		for j in 0..<6:
+			if not motion_player_equal(a: row[j], b: r[j+5]): return false
+		return motion_player_equal(a: end, b: r[4])
+	return false
+
+@export_abi
+fn motion_players_diff() -> u32:
+	facets no_gc, fuel
+	let data=MOTION_ENGINE_ANIMATE_VECTORS
+	var fields: FixedArray[f64,255]=fixed_new()
+	var pos=0
+	var line=0
+	while pos<data.len:
+		line+=1
+		let op=data[pos]
+		let n=as_u32(data[pos+1])
+		pos+=2
+		for i in 0..<n:
+			fields[i]=f64_from_bits(data.read_u64_le(pos+8*i))
+		pos+=8*n
+		let r=fields.as_slice().take(n)
+		var ok=false
+		if op==0: ok=motion_player_names(r)
+		else if op==1: ok=motion_player_change(r)
+		else if op==2: ok=motion_player_resume(r)
+		else if op==3: ok=motion_player_tick(r)
+		else: ok=motion_player_other(op:, r:)
+		if not ok: return line
+	return 0
+
+@export_abi
+pub fn test_motion_engine_animate() -> bool:
+	facets no_gc, fuel
+	return motion_players_diff()==0
+
+@export_abi
+pub fn test_motion_play_storage() -> bool:
+	var keys: FixedArray[u64,2]=fixed_new()
+	let a=motion_engine_set_animation_timeline(node: 71, n: 0, present: true, edit keys: keys.as_mut_slice())
+	let b=motion_engine_set_animation_timeline(node: 1, n: 1, present: true, edit keys: keys.as_mut_slice())
+	if (a>>32)!=2 or as_u32(b)!=1: return false
+	let grow=motion_engine_set_animation_timeline(node: 2, n: 2, present: true, edit keys: keys.as_mut_slice())
+	if (grow>>32)!=4 or keys[0]!=71 or keys[1]!=1: return false
+	let changed=motion_engine_set_animation_timeline(node: 1, n: 2, present: true, edit keys: keys.as_mut_slice())
+	if (changed>>32)!=1 or as_u32(changed)!=1: return false
+	let drop=motion_engine_set_animation_timeline(node: 71, n: 2, present: false, edit keys: keys.as_mut_slice())
+	if (drop>>32)!=3 or keys[0]!=1 or keys[1]!=0: return false
+	if not motion_engine_set_drag_timeline(kind: 0, source: 71, node: 71): return false
+	if motion_scroll_consumer(kind: 1, scroller: 1, node: 71): return false
+	var slots: FixedArray[u32,2]=fixed_new()
+	slots[0]=28
+	slots[1]=3
+	let mask=motion_engine_set_lowered_properties(slots.as_slice())
+	if not motion_engine_is_lowered(mask:, p: 28): return false
+	if motion_engine_lowered_for(mask:, p: 3, forced: true): return false
+	if motion_engine_set_lowered(true)!=0x1fffffff: return false
+	if motion_engine_set_node_sampled(prior: true, next: true)!=0: return false
+	if motion_engine_set_node_sampled(prior: false, next: true)!=1: return false
+	if motion_play_visible(culled: true, visible: true)!=1: return false
+	if motion_engine_animated(count: 3, step: 0)!=2: return false
+	if motion_engine_set_dark(playing: true, overridden: true): return false
+	if motion_engine_set_node_dark(present: true, value: false, global: true): return false
+	if motion_play_appearance(prior: false, next: false, properties: 3)!=0: return false
+	if motion_play_settle(now: 3.0, start: 2.0, end: 1.0, pending: 4.0, held: false).present: return false
+	return true

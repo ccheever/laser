@@ -1,0 +1,133 @@
+@export_abi
+fn sc_digest() -> u64:
+	return SC_DIGEST
+
+@export_abi
+fn sc_version() -> u32:
+	return sc_nat(sc_group(b"schemaVersion"))
+
+@export_abi
+fn sc_prop(id: u32) -> u32:
+	let p=sc_by_id(rows:sc_group(b"props"),id:)
+	if p==0: return SC_NONE
+	let kind=sc_field(p:,key:b"kind")
+	var code: u32=0
+	if sc_is(p:kind,s:b"bool"): code=1
+	if sc_is(p:kind,s:b"int"): code=2
+	if sc_is(p:kind,s:b"float"): code=3
+	return code|sc_flag(on:sc_bool(p:,key:b"measure"),mask:4)|sc_flag(on:sc_bool(p:,key:b"styleable"),mask:8)
+
+@export_abi
+fn sc_hint(id,i: u32, edit dst: Slice[u8]) -> u32:
+	let p=sc_by_id(rows:sc_group(b"props"),id:)
+	let hint=sc_field(p:,key:b"image_hint")
+	if i==SC_NONE: return sc_output(p:sc_child(p:hint,i:1),edit dst:)
+	return sc_output(p:sc_child(p:sc_child(p:hint,i:0),i:),edit dst:)
+
+const SC_CODECS: Slice[u8]=b"dimension line-height f32 u8 u16 u32 i32 auto-i32 color auto-color vec2 tracks placement transitions animations clip-path shape-outside aspect-ratio paint dasharray transform transform-origin paint-order marker filter background-image backdrop-filter box-shadow text-shadow font-variations font-features mask-image corner-shape rotate-axis symbol-palette drag-timeline animation-timeline animation-range timeline-scope timeline-name view-timeline-inset position-try-fallbacks"
+
+fn sc_word_index(list,s: Slice[u8]) -> u32:
+	var start: u32=0
+	var n: u32=0
+	for i in 0..<list.len:
+		if list[i]==32:
+			if sc_eq(a:list.tail(start).take(i-start),b:s): return n
+			start=i+1
+			n+=1
+	if sc_eq(a:list.tail(start),b:s): return n
+	return SC_NONE
+
+fn sc_codec(p: u32) -> u32:
+	let code=sc_field(p:,key:b"codec")
+	if code==0: return SC_NONE
+	let s=SC_ROM.tail(code+5).take(sc_len(code))
+	if s.len>=5 and s.eq_at(0,b"enum:"): return 42
+	if sc_eq(a:s,b:b"current-color"): return 9
+	return sc_word_index(list:SC_CODECS,s:)
+
+fn sc_style_enum(p: u32, keywords: bool) -> u32:
+	let code=sc_field(p:,key:b"codec")
+	if sc_codec(p)==42: return sc_enum(SC_ROM.tail(code+10).take(sc_len(code)-5))
+	if not keywords: return 0
+	let k=sc_field(p:,key:b"keywords")
+	if k==0: return 0
+	return sc_enum(SC_ROM.tail(k+5).take(sc_len(k)))
+
+@export_abi
+fn sc_style(id: u32) -> u32:
+	let p=sc_row(key:b"styles",i:id)
+	if p==0: return SC_NONE
+	var flags=sc_codec(p)
+	if sc_bool(p:,key:b"admitsAuto"): flags=flags|256
+	if sc_bool(p:,key:b"refusesPercent"): flags=flags|512
+	if sc_bool(p:,key:b"layout"): flags=flags|1024
+	if sc_bool(p:,key:b"text"): flags=flags|2048
+	if sc_bool(p:,key:b"inherited"): flags=flags|4096
+	return flags
+
+@export_abi
+fn sc_style_name(id,mode,i: u32, edit dst: Slice[u8]) -> u32:
+	let p=sc_row(key:b"styles",i:id)
+	if mode==0: return sc_output(p:sc_field(p:,key:b"capability"),edit dst:)
+	let e=sc_style_enum(p:,keywords:mode==1)
+	if mode==1: return sc_output(p:sc_child(p:sc_field(p:e,key:b"values"),i:),edit dst:)
+	return sc_output(p:sc_child(p:sc_field(p:e,key:b"refused"),i:),edit dst:)
+
+@export_abi
+fn sc_enum_from_name(id: u32, s: Slice[u8]) -> u32:
+	if not sc_utf8(s): return SC_NONE
+	let e=sc_style_enum(p:sc_row(key:b"styles",i:id),keywords:false)
+	return sc_locate(rows:sc_field(p:e,key:b"values"),key:s,col:SC_NONE)
+
+fn sc_has(words: Slice[u64], id: u32) -> bool:
+	return id<256 and words.len==4 and (words[id/64]&(as_u64(1)<<as_u64(id%64)))!=0
+
+@export_abi
+fn sc_set(edit words: Slice[u64], id: u32, on: bool) -> bool:
+	if id>=256 or words.len!=4: return false
+	let bit=as_u64(1)<<as_u64(id%64)
+	if on: words[id/64]=words[id/64]|bit
+	else: words[id/64]=words[id/64]&(~bit)
+	return true
+
+// Empty, all, layout, text, inherited, reserved, rare, cold, ordinary, singleton.
+@export_abi
+fn sc_mask(mode,id: u32, edit words: Slice[u64]) -> bool:
+	if words.len!=4 or mode>9 or (mode==9 and id>=256): return false
+	for j in 0..<4:
+		words[j]=0
+	if mode==9: return sc_set(edit words:,id:,on:true)
+	let rows=sc_group(b"styles")
+	for i in 0..<256:
+		let p=sc_child(p:rows,i:)
+		var on=mode==1
+		if mode==2: on=sc_bool(p:,key:b"layout")
+		if mode==3: on=sc_bool(p:,key:b"text")
+		if mode==4: on=sc_bool(p:,key:b"inherited")
+		if mode==5: on=p==0
+		if mode==6: on=sc_bool(p:,key:b"rare")
+		if mode==7: on=sc_bool(p:,key:b"cold")
+		if mode==8: on=not sc_bool(p:,key:b"separate")
+		if on and not sc_set(edit words:,id:i,on:true): return false
+	return true
+
+// Intersection, union or difference. A zero count tests emptiness and,
+// for intersection, disjointness. Iteration is in increasing bit order.
+@export_abi
+fn sc_algebra(a,b: Slice[u64], op: u32, edit dst: Slice[u64]) -> u32:
+	if a.len!=4 or b.len!=4 or dst.len!=4 or op>2: return SC_NONE
+	var n: u32=0
+	for i in 0..<4:
+		var word=a[i]&b[i]
+		if op==1: word=a[i]|b[i]
+		if op==2: word=a[i]&(~b[i])
+		dst[i]=word
+		for j in 0..<64:
+			n+=as_u32((word>>as_u64(j))&1)
+	return n
+
+@export_abi
+fn sc_next(words: Slice[u64], start: u32) -> u32:
+	for i in start..<256:
+		if sc_has(words:,id:i): return i
+	return SC_NONE

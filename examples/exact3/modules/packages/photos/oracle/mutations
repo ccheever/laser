@@ -5,3 +5,11 @@ mime0_0	size>limit	size>=limit
 mime6_3	kind==2 and not videos	kind==2 and videos
 mime0_1	size==0	size==1
 pickMedia	b"pickMedia"	b"skipMedia"
+fifo	q[2+i+head*2]	q[2+i]
+checkpoint	event>=16: return false	event>=16: return true
+stage	s[3]>=s[2]	s[3]>s[2]
+stage	let next=s[4]+1	let next=s[4]+2
+stage	id.len>256	id.len>257
+failure_path	failed or completed==4	completed==4
+failure_path	not owned and holds	not owned or holds
+short_message	b"OutOfBeta"	b"OutOfBeto"
