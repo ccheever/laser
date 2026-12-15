@@ -75,3 +75,4 @@ The VM or platform supplies the actual completion.
 | serve_event.lsrk | TuiServeEventRow | tui_serve_event_create, tui_serve_event_find, tui_serve_event_edit | kind, server_id, request_id, socket_id, method, url, headers, body, guard, remote, ws_key, reply, outbound, permit, code, reason |
 | upgrade_config.lsrk | TuiUpgradeConfigRow | tui_upgrade_config_create, tui_upgrade_config_find, tui_upgrade_config_edit | ingress, max_pending, max_payload, max_outbound |
 | ws_outbound.lsrk | TuiWsOutboundRow | tui_ws_outbound_create, tui_ws_outbound_find, tui_ws_outbound_edit | kind, bytes, code, reason |
+| surface_js_context.lsrk | TuiSurfaceJsContextRow | tui_surface_js_context_create, tui_surface_js_context_find, tui_surface_js_context_edit | store, wake, listeners, methods, unsubscribe, generation, staging, registrations |

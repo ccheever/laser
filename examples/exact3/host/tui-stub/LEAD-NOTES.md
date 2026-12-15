@@ -122,6 +122,7 @@ not free the rest of a source file.
 | WakeCallback | wake_callback.lsrk | tui_wake_callback | surface_js.rs |
 | PropertyRequest | property_request.lsrk | tui_property_request | wire.rs, surface_js.rs |
 | CapturedLogs | captured_logs.lsrk | tui_captured_logs | surface_js.rs |
+| SurfaceJsContext | surface_js_context.lsrk | tui_surface_js_context | surface_js.rs |
 
 ### serve
 
@@ -173,6 +174,7 @@ not free the rest of a source file.
 | HotReloadCtx | hot_reload_ctx.lsrk | tui_hot_reload_ctx | worker.rs |
 | ReloadHook | reload_hook.lsrk | tui_reload_hook | worker.rs |
 | TimerHooks | timer_hooks.lsrk | tui_timer_hooks | worker.rs |
+| SurfaceJsContext | surface_js_context.lsrk | tui_surface_js_context | worker.rs |
 
 ### driver
 
