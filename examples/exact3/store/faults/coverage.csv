@@ -1,11 +1,11 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-store/faults/src/crash.rs,213,src,complete,1,types.lsrk paths.lsrk crash.lsrk snapshot.lsrk,Ordered states and history counts. Updated parity run pending
-store/faults/src/disk.rs,319,src,partial,1,types.lsrk disk.lsrk,Operations and refusals. Rust trace snapshots and message text remain
-store/faults/src/explorer.rs,477,src,partial,2,generated.lsrk,Generated scripts. Prefix and verdict functions in explorer.lsrk. Rust schedules generic visitors
-store/faults/src/lib.rs,139,src,partial,2,masks.lsrk,Random and report totals. Callback trait and some payloads remain Rust
-store/faults/src/native.rs,396,src,partial,2,masks.lsrk utf8.lsrk names.lsrk native.lsrk images.lsrk,Mask replay and native projection on canonical UTF8 paths
-store/faults/tests/disk.rs,319,test,replayed,1,disk.lsrk paths.lsrk crash.lsrk,11 debug cases including histories
-store/faults/tests/explorer.rs,696,test,untouched,0,,Awaiting vector replay
-store/faults/tests/log/format.rs,151,test,untouched,0,,Awaiting vector replay
-store/faults/tests/log/mod.rs,356,test,untouched,0,,Awaiting vector replay
-store/faults/tests/native.rs,58,test,replayed,1,native.lsrk images.lsrk,Native matches seven complete traces
+store/faults/src/crash.rs,213,src,complete,3,types.lsrk paths.lsrk crash.lsrk snapshot.lsrk,Ordered images and paths including debug history count. Rust test and reader adapters use K
+store/faults/src/disk.rs,319,src,complete,3,types.lsrk disk.lsrk driver.lsrk crash.lsrk,Files operations and trace generation in K. Rust retains command bytes and displays host errors
+store/faults/src/explorer.rs,477,src,partial,2,generated.lsrk explorer.lsrk,Generation and transition verdicts in K. Rust schedules nested Subject visits and corruption witnesses
+store/faults/src/lib.rs,139,src,partial,2,types.lsrk masks.lsrk explorer.lsrk,Random and totals and finding text. Subject trait and some step payloads remain Rust
+store/faults/src/native.rs,396,src,partial,2,masks.lsrk utf8.lsrk names.lsrk native.lsrk images.lsrk,Native cuts and ordered projections for canonical UTF8 paths. Host PathBuf outside that subset
+store/faults/tests/disk.rs,319,test,replayed,1,disk.lsrk driver.lsrk paths.lsrk crash.lsrk,11 debug cases including histories. One distinct trace exceeds Pilot destination limit
+store/faults/tests/explorer.rs,696,test,partial,2,explorer.lsrk generated.lsrk,All 30 observed. Visitor orchestration stays Rust and only active cases run through the adapter
+store/faults/tests/log/format.rs,151,test,partial,1,disk.lsrk driver.lsrk,Original oracle log format drives active disk calls. Longer search only contributes script observations
+store/faults/tests/log/mod.rs,356,test,partial,1,disk.lsrk driver.lsrk explorer.lsrk,Original Subject drives active integration. Longer search only contributes script observations
+store/faults/tests/native.rs,58,test,replayed,1,native.lsrk images.lsrk,Seven image streams matched natively. One too large for Pilot

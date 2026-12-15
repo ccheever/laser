@@ -137,6 +137,14 @@ fn chain(mask: u32, id: u32, ordinal: u32, target_id: u32) {
     if mask & 1024 != 0 {
         p = p.effect(17);
     }
+    if mask & 2048 != 0 {
+        p = schedule::ScheduledPass::depth_only().named("shadow").target(t);
+        if mask & 64 != 0 {
+            p = p.clear(None, mask & 4096 != 0).camera(JITTERED_MATRIX).tile(rect);
+        } else {
+            p = p.camera(JITTERED_MATRIX);
+        }
+    }
     let (cam, matrix) = match p.camera {
         PassCamera::View => (0, 0),
         PassCamera::Matrix(m) => {
@@ -172,6 +180,7 @@ fn chain(mask: u32, id: u32, ordinal: u32, target_id: u32) {
     let name = match p.name {
         "color" => 1,
         "linear" => 5,
+        "shadow" => 3,
         _ => unreachable!(),
     };
     values.extend([name, p.role as u32, cam, matrix]);
@@ -197,7 +206,10 @@ fn chain(mask: u32, id: u32, ordinal: u32, target_id: u32) {
 #[cfg(projection_bench)]
 include!("geometry_bench.rs");
 
-#[cfg(not(projection_bench))]
+#[cfg(fit_bench)]
+include!("fit_bench.rs");
+
+#[cfg(not(any(projection_bench,fit_bench)))]
 fn main() {
     std::panic::set_hook(Box::new(|_| {}));
     declarations();
@@ -246,5 +258,10 @@ fn main() {
     }
     for _ in 0..24 {
         chain(next() & 2047, next(), next(), next() % 4);
+    }
+    for mask in [2048, 2048 + 64, 2048 + 64 + 4096] {
+        for x in [0, 1, 25, max] {
+            chain(mask, x, 0, 1);
+        }
     }
 }

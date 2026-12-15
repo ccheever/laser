@@ -54,6 +54,6 @@ strings and Option debug spelling are Rust presentation data. Predicate maps
 come from typed strings, with little-endian u32 byte lengths. The packed buffers
 and continuation words are private adapter data, never a public wire protocol.
 
-Scaffolding in lines, excluding vectors and manifests, is 503 for local oracle
+Scaffolding in lines, excluding vectors and manifests, is 508 for local oracle
 and benchmark, 415 for the adapter and 19 for check.sh. Shared scripts are
 counted in explore/README.md. The three original K source files total 453 lines.

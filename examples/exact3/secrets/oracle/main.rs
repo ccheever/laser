@@ -3,6 +3,7 @@ mod desktop;
 mod errors;
 mod files;
 mod memory;
+mod publication;
 mod slot;
 use exact_secrets::*;
 use std::collections::BTreeSet;
@@ -86,6 +87,7 @@ fn main() {
         return files::emit();
     }
     if std::env::args().nth(2).as_deref() == Some("desktop") {
+        publication::publication();
         return desktop::emit();
     }
     if std::env::args().nth(2).as_deref() == Some("memory") {

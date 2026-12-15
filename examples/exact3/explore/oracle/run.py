@@ -9,6 +9,7 @@ actor = root.name == 'actor-api'
 crate = 'exact-data-actor-api' if actor else 'exact-explore'
 name = 'actor' if actor else 'explore'
 work = lane/'scratch'/name
+if sys.argv[1:]==['bench']: work=work.with_name(name+'-benchmark')
 work.mkdir(exist_ok=True)
 laser = os.environ['LASER']
 target = Path(os.environ['CARGO_TARGET_DIR'])/'release'
@@ -55,6 +56,8 @@ def main():
         compile_k(src)
         rustc('oracle/bench.rs',work/'bench',True)
         print(run('/usr/bin/time','-l',work/'bench'))
+        for side in ['Rust','K']:
+            print(run('/usr/bin/time','-l',work/'bench',side))
         return
     if actor:
         sys.path.insert(0,str(root/'oracle'))

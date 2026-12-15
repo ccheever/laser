@@ -30,3 +30,15 @@ No dependent was found in the workspace manifests. The check returns
 failure after writing the evidence, preserving the pixel assertion.
 The browser file has no painted calls and its ignored test starts an
 external browser server. It remains outside the replay count.
+
+[observed] The next 16 vectors compare the exact clip refusal or the
+empty success text. The two paint list checks now lend raw IDs instead
+of Debug strings. They include zero, multiple pairs and u32::MAX.
+The remaining Debug atoms are still Rust, as are Snapshot traversal
+and the materialization of public values. The available record import
+form cannot represent float rectangles or private mixed-type writers.
+
+[observed] The expanded suite passed all 118 cases on each build and
+refused 17 mutations. The original 53 passes, one failure and one
+ignored case remain in the integration log. Both newly matched hidden
+images still trigger the original test's AWAITED assertions.

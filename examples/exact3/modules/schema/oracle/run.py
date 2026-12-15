@@ -57,7 +57,10 @@ def fixtures():
         return code[start:code.index('\n}',start)+2]+'\n'
     android=(orig/'android.rs').read_text()
     a=android[android.index("    const BASE:"):android.index("    #[test]")]
-    return a+''.join(function(n) for n in ('all_targets','sample_media_schema','two_slice_schema'))
+    cases=[function(n) for n in re.findall(r'(?m)^fn ((?:closure_isolates|seeded_offline_preflight|seeded_closure)\w*)\(',code)]
+    assert len(cases)==3
+    a+='\n'.join(cases)+'\nfn harvested_closure_cases(){'+''.join(f.split(' {')[0][3:]+';' for f in cases)+'}\n'
+    return a+''.join(function(n) for n in ('all_targets','sample_media_schema','sample_maps_schema','two_slice_schema'))
 
 
 def literal(data):
@@ -71,7 +74,7 @@ def replay(i,v):
     return f'''@export_abi
 pub fn test_ms_{name}_{i}() -> bool:
   facets no_gc, fuel
-  var buf: FixedArray[u8, {max(1,len(b),len(src)*2 if name=="target_schema_digest" else 0)}]=fixed_new()
+  var buf: FixedArray[u8, {max(1,len(b),len(src)*2+len(b) if name in ("target_schema_digest","host_support_table_generate","release_check") else 0)}]=fixed_new()
   let result=ms_{name}(s: {literal(src)}, edit dst: buf.as_mut_slice())
   if result!={n}: return false
   return buf.as_slice().eq_at(0, {literal(b)})
