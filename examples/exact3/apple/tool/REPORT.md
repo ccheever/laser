@@ -83,8 +83,11 @@ with 37 selection bypasses rejected, 374 replays on each arm and the
 same 125 and 13 library passes. The base 006 registry check then passed
 on 41 sources and 493 replays per arm. It rejected 38 bypasses, nine
 directed changes and 1,328 of 1,337 automatic selection mutations.
-All nine equivalents are documented. Newer targeted results appear
-alongside the complete sweep in selection/evidence.json.
+All nine equivalents are documented. The subsequent full 46-source
+check passed all 1,072 replays per arm, rejected 55 adapter bypasses
+and refused 1,899 of 1,913 selection mutations across 16 units. The
+remaining 14 are equivalent. Newer targeted results appear alongside
+the complete sweep in selection/evidence.json.
 
 ## Blockers and remaining coverage
 
