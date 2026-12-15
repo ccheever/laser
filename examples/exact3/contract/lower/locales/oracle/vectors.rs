@@ -17,6 +17,7 @@ fn lit(b: impl AsRef<[u8]>) -> String {
     s + "\""
 }
 fn main() {
+    times();
     assert!(!contract_lower::formats::FIELDS.is_empty());
     let mut seed = 0x4598_23a1u32;
     let mut css: Vec<String> = ["", " ", "0", "09", "1a", "1A", "1E2", "+", "-", "-0", "+.0", "0.", ".", "..0", ".5", "1.25", "e1", "1e", "1e+", "1e-", "e+3", "+2e3", "1e-2", "1e+1", "1ee2", "1e2e3", "3e.0", "+-0", "0e+0", "1e9.", "1e9x", "/", ":", "1/2", "1:2", "0.0.0", "1e309", "１", "1\0"].map(str::to_string).to_vec();
@@ -41,4 +42,57 @@ fn main() {
         };
         println!("margin\tcl_locales_test_margin(literal: {literal}, s: {}, status: {status}, expected: {}, id: {}, msg: {})",lit(s),lit(data),lit(id),lit(msg));
     }
+}
+
+mod live_time;
+mod values;
+mod projection;
+use contract_syntax::Attr;
+fn attrs(items:&[(&str,&str)]) -> Vec<Attr> {
+    items.iter().enumerate().map(|(i,&(name,s))|{
+        let span=Span::point((i+1) as u32,1);
+        let at=Span::point((i+1) as u32,2);
+        let value=match s {
+            "?"=>Expr::None(at),
+            "true"|"false"=>Expr::Bool(s=="true",at),
+            _ if s.starts_with('#')=>Expr::Number(s[1..].parse().unwrap(),at),
+            _=>Expr::Str(s.into(),at)
+        };
+        Attr{name:name.into(),value,span,written:true}
+    }).collect()
+}
+fn diag(r:Result<(),LowerError>)->String{
+    let (mut data,mut site)=(vec![],0);
+    if let Err(e)=r{
+        data.extend(e.id.as_bytes());
+        data.push(0);
+        data.extend(e.message.as_bytes());
+        site=e.span.line;
+        if e.span.col==2 { site|=0x80000000; }
+    }
+    format!("site: {site}, expected: {}",lit(data))
+}
+fn times(){
+    let test=include_str!("attr_cuts.rs").split_once("fn time_names_a_link_from_datetime").unwrap().1;
+    let format=test.split_once("time datetime=0 format=\\\"").unwrap().1.split_once("\\\"").unwrap().0;
+    let check=|tag:&str,items:&[(&str,&str)]|{
+        let a=attrs(items);
+        println!("time\tcl_locales_test_time(tag: {}, attrs: {}, {})",lit(tag),lit(projection::pack(&a)),diag(live_time::check(tag,&a,Span::point(0,1))));
+    };
+    check("time",&[("datetime","#0"),("format",format)]);
+    for f in exact_kernel_style::time::FORMATS.iter().copied().chain(["?","","Date-full","clock","relative\0timer"]) {
+        check("time",&[("datetime","?"),("format",f)]);
+    }
+    for tag in ["div","progress","time"] {
+        check(tag,&[]);
+        for key in ["datetime","format","start","end","value","max","other"] {
+            check(tag,&[("id","tag"),(key,"x")]);
+        }
+    }
+    for (a,b) in [("#1","#2"),("#2","#2"),("#3","#2"),("#-3","#-2"),("#NaN","#0"),("#0","#NaN"),("?","#0"),("#1","?")] {
+        check("progress",&[("start",a),("end",b)]);
+    }
+    for key in ["value","max"] {check("progress",&[(key,"?"),("end","#2"),("start","#1")]);}
+    check("progress",&[("start","#1"),("end","#2"),("start","#4"),("end","#0")]);
+    check("time",&[("format","bad"),("datetime","bad")]);
 }

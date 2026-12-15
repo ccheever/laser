@@ -3,7 +3,7 @@ import sys
 from pathlib import Path
 src = Path(__file__).resolve().parents[1]
 lower = Path(__import__('os').environ.get('CL_LOWER',src.parent))
-parts = ['intersect']
+parts = ['intersect','projection','live_time']
 def read(p):
     return ''.join(line for line in p.read_text().expandtabs(2).splitlines(True)
                    if not line.startswith('from '))

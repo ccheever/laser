@@ -40,9 +40,13 @@ def driver(name):
 vectors=oracle/'vectors.tsv'
 if mode!=['replay']:
     run(*cargo,cwd=tree,log='reference')
-    for f in ['error','intersect']:
+    for f in ['error','intersect','live_time']:
         shutil.copy(reference/(f+'.rs'),work)
     if mode!=['bench']:
+        shutil.copy(reference.parent/'tests/attr_cuts.rs',work)
+        numeric=(reference/'values.rs').read_text().split('pub(crate) fn numeric_literal',1)[1].split('\n}',1)[0]
+        (work/'values.rs').write_text('use contract_syntax::{Expr,UnOp};\npub(crate) fn numeric_literal'+numeric+'\n}')
+        (work/'projection.rs').write_text((oracle/'adapter/projection.rs').read_text().split('pub fn result(')[0])
         driver('vectors')
         raw=run('./vectors',log='vectors')
         if mode==['harvest']:
@@ -95,7 +99,7 @@ assert len(names)==n
 run(laser,'build','suite.lsrk','--target=wasm32','--release','--lean',
     *[x for name in names for x in ('--wasm-export','laser_'+name)],log='wasm')
 print(run('node',oracle/'wasm.js',str(n),log='wasm_run'),flush=True)
-mutations=[('css','if s[i]!=101:', 'if s[i]!=69:'),
+mutations=[('time','hi<=lo','hi<lo'),('time','if time and not instant:', 'if time and instant:'),('css','if s[i]!=101:', 'if s[i]!=69:'),
            ('margin','if count==4: return 1','if count==5: return 1'),
            ('margin','!=0x7ff0000000000000','==0x7ff0000000000000')]
 for i,(group,old,new) in enumerate(mutations):

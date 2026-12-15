@@ -19,3 +19,15 @@ no heap and the combined driver peaked at 1,536 KiB RSS. Large
 within-run spread on this shared host makes speed inconclusive. The
 benchmark excludes decimal conversion, full lowering and application
 costs. Keep shipping Rust.
+
+## Time and progress
+
+The temporary projection borrows original spans by ordinal. K validates
+byte ranges and UTF-8 before interpreting each row, records only the
+first start and end literals, and publishes one diagnostic. The external
+values visitor owns numeric_literal, including nested negations. The
+presentation roster mirrors exact-kernel-style time::FORMATS locally and
+the oracle enumerates it. The fixture in attr_cuts.rs feeds date-full.
+All 20 batches matched on three arms and Wasm, including NaNs, duplicate
+endpoints, mixed modes, malformed rows and short output. No heap is
+needed in K. The adapter still pays for materializing the projection.

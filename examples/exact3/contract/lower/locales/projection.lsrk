@@ -1,0 +1,66 @@
+// One temporary row borrows name and payload from a single byte pool.
+// Kinds 0..4 are other, string, numeric literal, false and true.
+record ClLocalesRow:
+  name: u32
+  value: u32
+  end: u32
+  kind: u32
+
+const CL_LOCALES_BAD: u64=0xffffffffffffffff
+const CL_LOCALES_FULL: u64=0xfffffffffffffffe
+
+fn cl_locales_row(data: Slice[u8], pos: u32) -> ClLocalesRow:
+  let bad=ClLocalesRow(name: 0, value: 0, end: 0, kind: CL_NONE)
+  if pos>data.len or data.len-pos<9: return bad
+  let name=pos+9
+  let n=data.read_u32_le(pos)
+  if n>data.len-name: return bad
+  let value=name+n
+  let m=data.read_u32_le(pos+4)
+  if m>data.len-value: return bad
+  let kind=as_u32(data[pos+8])
+  if kind>4: return bad
+  if kind==2:
+    if m!=8: return bad
+  else:
+    if kind==1:
+      if not cl_text(data.tail(value).take(m)): return bad
+    else:
+      if m!=0: return bad
+  if not cl_text(data.tail(name).take(n)): return bad
+  return ClLocalesRow(name:, value:, end: value+m, kind:)
+
+fn cl_locales_number(data: Slice[u8], row: ClLocalesRow) -> f64:
+  let lo=as_u64(data.read_u32_le(row.value))
+  let hi=as_u64(data.read_u32_le(row.value+4))
+  return f64_from_bits(lo|(hi<<32))
+
+fn cl_locales_is(s, word: Slice[u8]) -> bool:
+  return s.len==word.len and s.eq_at(0, word)
+
+// High word selects a source span. The low word counts ID, NUL and message.
+fn cl_locales_error(edit dst: Slice[u8], site: u32, id, a, b, c, d, e: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  var p=cl_put(edit dst:, pos: 0, part: id)
+  p=cl_put(edit dst:, pos: p, part: b"\x00")
+  p=cl_put(edit dst:, pos: p, part: a)
+  p=cl_put(edit dst:, pos: p, part: b)
+  p=cl_put(edit dst:, pos: p, part: c)
+  p=cl_put(edit dst:, pos: p, part: d)
+  p=cl_put(edit dst:, pos: p, part: e)
+  if p==CL_NONE: return CL_LOCALES_FULL
+  return (as_u64(site)<<32)|as_u64(p)
+
+fn cl_locales_reason(edit dst: Slice[u8], site: u32, id, msg: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  return cl_locales_error(edit dst:, site:, id:, a: msg, b: b"", c: b"", d: b"", e: b"")
+
+// A NUL-delimited list with no trailing sentinel. Empty words are significant.
+fn cl_locales_word(s, words: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var start: u32=0
+  for i in 0..<words.len:
+    if words[i]==0:
+      if cl_locales_is(s:, word: words.tail(start).take(i-start)): return true
+      start=i+1
+  return cl_locales_is(s:, word: words.tail(start))

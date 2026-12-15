@@ -1,0 +1,60 @@
+const CL_LIVE_TIME_INSTANT_REFUSAL: Slice[u8]=b"`datetime` is an instant in epoch milliseconds; bind a source's numeric field, e.g. `datetime=event.at` (parse date strings in the data module). For the current instant, use `datetime=(wall.epochAtZero + performanceNow())`, where `wall` is an `exactTime()` resource (see `contract vocab date`)"
+const CL_LOCALES_TIME_FORMATS: Slice[u8]=b"relative\x00timer\x00countdown\x00date-short\x00date-medium\x00date-long\x00date-full\x00time-short\x00time-medium"
+const CL_LOCALES_FORMAT_MSG: Slice[u8]=b"`format` is a named presentation: relative, timer, countdown, date-short, date-medium, date-long, date-full, time-short, time-medium"
+
+@export_abi
+pub fn cl_live_time_check(tag, attrs: Slice[u8], edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  if not cl_text(tag): return CL_LOCALES_BAD
+  let time=cl_locales_is(s: tag, word: b"time")
+  let progress=cl_locales_is(s: tag, word: b"progress")
+  var instant=false
+  var start=false
+  var finish=false
+  var mixed=false
+  var both=true
+  var lo: f64=0.0
+  var hi: f64=0.0
+  var site: u32=0
+  var pos: u32=0
+  while pos<attrs.len:
+    let row=cl_locales_row(data: attrs, pos:)
+    if row.kind==CL_NONE: return CL_LOCALES_BAD
+    pos=row.end
+    site+=1
+    let name=attrs.tail(row.name).take(row.value-row.name)
+    let date=cl_locales_is(s: name, word: b"datetime")
+    let format=cl_locales_is(s: name, word: b"format")
+    let first=cl_locales_is(s: name, word: b"start")
+    let last=cl_locales_is(s: name, word: b"end")
+    if (date or format) and not time:
+      return cl_locales_error(edit dst:, site:, id: b"lower-attr-tag", a: b"`", b: name, c: b"` on `", d: tag, e: b"` belongs to `time`")
+    if (first or last) and not progress:
+      return cl_locales_error(edit dst:, site:, id: b"lower-attr-tag", a: b"`", b: name, c: b"` on `", d: tag, e: b"` belongs to an interval `progress`")
+    if date:
+      instant=true
+      if row.kind==1: return cl_locales_reason(edit dst:, site:, id: b"lower-time-instant", msg: CL_LIVE_TIME_INSTANT_REFUSAL)
+    if format:
+      if row.kind!=1 or not cl_locales_word(s: attrs.tail(row.value).take(pos-row.value), words: CL_LOCALES_TIME_FORMATS):
+        return cl_locales_reason(edit dst:, site:, id: b"lower-time-format", msg: CL_LOCALES_FORMAT_MSG)
+    if first and not start:
+      start=true
+      if row.kind==2:
+        lo=cl_locales_number(data: attrs, row:)
+      else:
+        both=false
+    if last and not finish:
+      finish=true
+      if row.kind==2:
+        hi=cl_locales_number(data: attrs, row:)
+      else:
+        both=false
+    if cl_locales_is(s: name, word: b"value") or cl_locales_is(s: name, word: b"max"): mixed=true
+  if time and not instant:
+    return cl_locales_reason(edit dst:, site: 0, id: b"lower-time-instant", msg: b"`time` needs `datetime`, an instant in epoch milliseconds")
+  if start or finish:
+    if not start or not finish or mixed:
+      return cl_locales_reason(edit dst:, site: 0, id: b"lower-progress-interval", msg: b"write `progress start=\xe2\x80\xa6 end=\xe2\x80\xa6` or `progress value=\xe2\x80\xa6 max=\xe2\x80\xa6`")
+    if both and hi<=lo:
+      return cl_locales_reason(edit dst:, site: 0, id: b"lower-progress-interval", msg: b"write `progress start=\xe2\x80\xa6 end=\xe2\x80\xa6` with `end` after `start`")
+  return 0
