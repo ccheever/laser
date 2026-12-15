@@ -299,3 +299,54 @@ now writes node strings first, preserving the original vectors. An
 adapter smoke build reported E0433 for projection::Projection inside
 the described module. The adapter now resolves its sibling through
 super. No Rust test body or committed vector was changed.
+
+## New differential and guard results
+
+[Observed] The native64 and wasm32 builds each passed the Lean gate
+with 1,947 approved and 1,562 residual sites. The combined 140-source
+game core production join passed both targets with 4,927 approved and
+4,123 residual sites. The K ABI returned stock results in 108 Wasm
+vector calls and 68 more Wasm calls for the delivery providers. The
+last group uses the two baked values and descriptions, a shared
+directory for each read, and a spelling that differs in case. The
+game supplies Data codecs on typed decode requests.
+
+[Observed] The new seed 81d0da7391fc309b generated the following
+one-million-input series using the unmodified Rust crate.
+
+| Comparison | Success or present | Refusal or absent |
+|---|---:|---:|
+| Command result and complete diagnostic | 467613 | 532387 |
+| Look part admission and decoded count | 566843 | 433157 |
+| Look transport, error offset and re-encoding | 265864 | 734136 |
+| Closed codec and canonical spelling | 626789 | 373211 |
+| Declaration table membership | 500269 | 499731 |
+
+The parser generator includes nested option, record, enum, sequence,
+array and extent combinations, all one-byte discriminants, malformed
+UTF-8, embedded control characters, empty inputs and maximal length
+words. Look parts vary the description, checksum, ordering, reader
+id, spelling hash and payload width. The admission comparison uses
+one registered u32 row type. It compares codes on refusal and decode
+counts on success. It does not infer a game's typed result from its
+bytes. NaNs are tested by their canonical Data representation and
+Display spelling. Other bytes, including signed zeros, compare exactly.
+
+[Observed] Four isolated mutations each failed the intended test. The
+three intact tests passed, including the two checks also run in the
+main replay. The full replay now passes 439 cases and refuses 95
+targeted changes. The first 436-case replay rejected 90 of 90 after
+the counter assertion. Five more changes came from the supplemental
+sample on the remaining partial sources. The three extra cases were
+replayed on the same joined source and freshly captured vectors by
+rerunning oracle/replay.py while the Rust tests ran.
+
+* Suppressing setup's source limit reached the decoder with oversized
+  data. The test uses directory lengths at 256 MiB and one byte over
+  with no payload allocation. It checks which refusal occurs first
+  and whether setup charged any resolution.
+* A short member table must be rejected before examining a malformed
+  default. An empty write at the exact end succeeds. An invalid name
+  span wins over a short destination. Opposite signed zeros in the
+  step field compare equal, and a truncated step cannot compare equal
+  to itself. These are the four escaped edits from authoring.

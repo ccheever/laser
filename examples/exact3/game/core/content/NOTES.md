@@ -82,3 +82,12 @@ Feed success to `gc_content_read_complete`. The transport ABI uses four
 words per entry, holding type and key hashes, then payload and spelling
 spans. Unpack returns offsets into the input and pack takes offsets into
 the supplied pool. A span packs length above offset.
+
+## Combined validation after the request protocol changes
+
+At 9a723f226 the 140-source build with these six Content files passes
+native64 and wasm32. Lean approved 4,927 of 9,050 sites per target.
+The group ledger command still stops on Delivery's prior compiler pin.
+History lists `gc_checkpoint_open` without an implementation. The
+test in tests/content.rs lines 245–252 cannot provide a Content trace
+because the game has no content registration. See repro/checkpoint.lsrk.
