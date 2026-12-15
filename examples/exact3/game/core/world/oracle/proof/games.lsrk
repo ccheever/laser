@@ -1,0 +1,139 @@
+// tests/scratch.rs, closed over Buffer, Leaking and Total. The last two
+// words are Total and the single derived row. Only Total survives load.
+fn gc_proof_step(edit slots: Slice[u64], edit game: Slice[u64], tick: u64, delay, arg: bool) -> bool:
+	if not gc_scratch_begin(edit slots:): return false
+	if not delay:
+		let first=gc_world_with_scratch(edit slots:, key: 1, repeated: false, fresh: false)
+		if first.status!=0: return false
+		if first.clear:
+			if not gc_scratch_clear(edit slots:, loan: first): return false
+		if slots[gc_scratch_at(first.slot)+3]!=0: return false
+		if not gc_scratch_push(edit slots:, edit data: game.take_mut(2), loan: first, value: tick): return false
+		game[2]+=game[first.slot]
+		if not gc_scratch_return(edit slots:, slot: first.slot, ticket: first.ticket, success: true): return false
+		let again=gc_world_with_scratch(edit slots:, key: 1, repeated: false, fresh: false)
+		if again.status!=0 or again.clear: return false
+		if slots[gc_scratch_at(again.slot)+3]!=1 or game[again.slot]!=tick: return false
+		if not gc_scratch_return(edit slots:, slot: again.slot, ticket: again.ticket, success: true): return false
+	if delay or arg:
+		let leak=gc_world_with_scratch(edit slots:, key: 2, repeated: false, fresh: false)
+		if leak.status!=0 or not leak.clear: return false
+		// Leaking::clear deliberately retains the old counter.
+		let s=game[leak.slot]
+		if delay:
+			let n=game[3]
+			if arg:
+				game[2]=n-s
+				game[3]=n+1
+			else:
+				game[2]=n
+				game[3]=s
+		else:
+			game[2]+=s
+		game[leak.slot]=s+1
+		if not gc_scratch_return(edit slots:, slot: leak.slot, ticket: leak.ticket, success: true): return false
+	return true
+
+fn gc_proof_hash(tick, total: u64, delay, arg: bool) -> u64:
+	var seed: u64=7
+	var high: u64=0
+	var generations: u64=0
+	var alive: u64=0
+	var transforms: u64=0
+	if delay:
+		seed=1
+		high=1
+		let index=gc_twin_word(v: gd_hasher(), word: 0)
+		generations=gc_twin_scalar(index:, value: 0)
+		alive=gc_twin_finish(index)
+		var pose=index
+		for i in 0..<3:
+			pose=gc_twin_word(v: pose, word: 0)
+		for i in 0..<2:
+			pose=gc_twin_pair(v: pose, lo: 0x3f800000, hi: 0x3f800000)
+		transforms=gc_twin_finish(pose)
+	var pool=gc_twin_word(v: gd_hasher(), word: high)
+	pool=gc_twin_word(v: pool, word: gc_twin_root(id: gd_fnv1a(b"exact.generations"), total: generations))
+	pool=gc_twin_word(v: pool, word: gc_twin_root(id: gd_fnv1a(b"exact.alive"), total: alive))
+	var s=gc_twin_word(v: gd_hasher(), word: tick)
+	s=gc_twin_word(v: s, word: 60)
+	s=gc_twin_word(v: s, word: seed)
+	s=gc_twin_word(v: s, word: gd_fnv1a(b"exact.chance.mix64.1"))
+	if arg: s=gd_hash_bytes(v: s, data: b"\x01", rounds: 1)
+	else: s=gd_hash_bytes(v: s, data: b"\x00", rounds: 1)
+	s=gc_twin_word(v: s, word: gc_twin_finish(pool))
+	s=gc_twin_word(v: s, word: gd_fnv1a(b"Total"))
+	let size=gc_twin_word(v: gd_hasher(), word: 9)
+	let present=gd_hash_raw(v: size, data: b"\x01", rounds: 1)
+	s=gc_twin_word(v: s, word: gc_twin_finish(gc_twin_word(v: present, word: total)))
+	let pending=gc_twin_word(v: gd_hasher(), word: 8)
+	s=gc_twin_word(v: s, word: gc_twin_finish(gc_twin_word(v: pending, word: 0)))
+	s=gc_twin_word(v: s, word: 0)
+	s=gc_twin_column(v: s, id: 13979161094353040123, total: transforms)
+	return gc_twin_finish(s)
+
+// Run the proof driver. Only the call budget is input. Compare its
+// requests, ticks and all three hashes to the trace after computing them.
+@export_abi
+pub fn gc_proof_games(data: Slice[u8]) -> u32:
+	var state: FixedArray[u64, 6]=fixed_new()
+	var keys: FixedArray[u64, 2]=fixed_new()
+	var slots: FixedArray[u64, 16]=fixed_new()
+	var fresh: FixedArray[u64, 16]=fixed_new()
+	var kept: FixedArray[u64, 4]=fixed_new()
+	var loaded: FixedArray[u64, 4]=fixed_new()
+	var opened: FixedArray[u64, 4]=fixed_new()
+	var tick: u64=0
+	var pos: u32=0
+	for run in 0..<14:
+		if pos+12>data.len or data.read_u32_le(pos)!=15: return pos+1
+		// Two Delay cases, two Examples, then two sets of five
+		// successive proof calls on the same live Example.
+		let delay=run<2
+		let arg=run==0 or (run>=3 and run<9)
+		if run<=4 or run==9:
+			if not gc_scratch_init(edit slots: slots.as_mut_slice()): return pos+1
+			tick=0
+			for i in 0..<4:
+				kept[i]=0
+		var action=gc_proof_begin(edit state: state.as_mut_slice(), ticks: data.read_u64_le(pos+4))
+		pos+=12
+		while action!=15:
+			if pos+12>data.len or data.read_u32_le(pos)!=action: return pos+1
+			var value: u64=0
+			if action==1: value=tick
+			else if action==2:
+				opened[2]=kept[2]
+				opened[3]=kept[3]
+			else if action==3:
+				opened[0]=0
+				opened[1]=0
+			else if action==4:
+				loaded[2]=kept[2]
+				loaded[3]=0
+			else if action==5:
+				loaded[0]=0
+				loaded[1]=0
+			else if action==6:
+				if not gc_scratch_init(edit slots: fresh.as_mut_slice()): return pos+1
+				if not gc_proof_step(edit slots: fresh.as_mut_slice(), edit game: loaded.as_mut_slice(), tick:, delay:, arg:): return pos+1
+			else if action==7:
+				if not gc_scratch_init(edit slots: fresh.as_mut_slice()): return pos+1
+				if not gc_proof_step(edit slots: fresh.as_mut_slice(), edit game: opened.as_mut_slice(), tick:, delay:, arg:): return pos+1
+			else if action==8:
+				if not gc_proof_step(edit slots: slots.as_mut_slice(), edit game: kept.as_mut_slice(), tick:, delay:, arg:): return pos+1
+				tick+=1
+			else if action==9: value=gc_proof_hash(tick:, total: kept[2], delay:, arg:)
+			else if action==10: value=gc_proof_hash(tick:, total: loaded[2], delay:, arg:)
+			else if action==11: value=gc_proof_hash(tick:, total: opened[2], delay:, arg:)
+			else if action==12:
+				if state[2]!=tick-1: return pos+1
+				if delay:
+					if state[5]!=2 or keys[0]!=2: return pos+1
+				else if state[5]!=3 or keys[0]!=1 or keys[1]!=2: return pos+1
+			if data.read_u64_le(pos+4)!=value: return pos+1
+			pos+=12
+			if action==0: break
+			action=gc_proof_finish(edit state: state.as_mut_slice(), action:, value:, slots: slots.as_slice(), edit keys: keys.as_mut_slice())
+	if pos!=data.len: return pos+1
+	return 0

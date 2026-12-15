@@ -48,6 +48,10 @@
       "exit": 1
     },
     {
+      "command": "$LASER test $TMPDIR/cases.lsrk --json",
+      "exit": 1
+    },
+    {
       "command": "rustc --version",
       "exit": 0
     }
@@ -67,7 +71,8 @@
       "source==0 -> source==1": 6,
       "misses[0]>4 -> misses[0]>=4": 2,
       "if not console -> if console": 3,
-      "host and main -> host or main": 2
+      "host and main -> host or main": 2,
+      "if host: state[1]=1 -> if host: state[1]=2": 1
     },
     "arms": [
       "native-o3",

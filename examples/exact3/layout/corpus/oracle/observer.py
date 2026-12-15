@@ -7,7 +7,7 @@ import re
 from check import COMMANDS, OUT, run
 
 name='scrollbar_measurement_observes_each_scroller_once_per_round'
-env={'LC_LIB':str(OUT),'RUSTFLAGS':f'-Lnative={OUT}'}
+env={'LC_LIB':str(OUT),'RUSTFLAGS':f'-Lnative={OUT}','CARGO_TARGET_DIR':str(OUT/'adapter-target')}
 log=run('cargo','test','--offline','--locked','-p','exact-layout-corpus','--bin',
         'exact-layout-corpus',name,'--','--nocapture','--test-threads=1',
         cwd=OUT/'integrated',env=env)

@@ -3,8 +3,8 @@ vendor/layout/api/shared.lsrk
 vendor/layout/unit/types.lsrk
 vendor/layout/unit/lib.lsrk
 vendor/layout/unit/distribution.lsrk
-vendor/base/002/table.lsrk
-vendor/base/002/text.lsrk
+vendor/base/006/table.lsrk
+vendor/base/006/text.lsrk
 vendor/layout/api/core/budget.lsrk
 vendor/layout/api/core/ratio.lsrk
 vendor/layout/api/core/types.lsrk

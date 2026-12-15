@@ -1,7 +1,7 @@
 # Layout corpus lead report
 
 The coordinator assigned the remaining open groups to the lead, one at
-a time in dependency order. Frames, inline, styles, generator, engine and captures have differential
+a time in dependency order. Frames, inline, styles, generator, engine, captures and computed have differential
 coverage. Remaining groups will be taken after the preceding merge and
 root check. The upstream corpus failure prevents rung 3.
 The record declarations were frozen in 5f1f9f83f before the plan in
@@ -9,20 +9,29 @@ The record declarations were frozen in 5f1f9f83f before the plan in
 
 | Highest rung | Files | Rust lines |
 |---|---:|---:|
-| 0 | 72 | 19,418 |
+| 0 | 70 | 18,160 |
 | 1 | 0 | 0 |
-| 2 | 30 | 10,524 |
+| 2 | 32 | 11,782 |
 | 3 | 0 | 0 |
 | 4 | 0 | 0 |
 | Total | 102 | 29,942 |
 
-Coverage by status includes 16 complete (3,780 lines), 13 partial (6,457 lines), 1 replayed (287 lines), 72 untouched (19,418 lines).
+Coverage by status includes 16 complete (3,780 lines), 15 partial (7,715 lines), 1 replayed (287 lines), 70 untouched (18,160 lines).
 
 Each source or test appears in one group only. The root coverage table
 contains frames. Every other table is under the named directory. Rung 2
 on a partial row applies to the described behavior only.
 
 ## Group results
+
+### Computed values
+
+All 644 replay checks passed on the three test arms. The native
+differential compares a million inputs each for agreement, browser rows,
+repetition, percentage and border formatting, plus a million suffix probes.
+Of the repeat inputs, 176,421 triggered matching panics. The supplementary
+sample refused 11 of 12 changes. The signed conversion survivor only sees
+widened u32 indices. Live observations and typed engine reads are partial.
 
 ### Captures
 

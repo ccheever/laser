@@ -1,0 +1,51 @@
+missing_coeff@pack	if not row.has_coeff:	if false:
+padding	if k<input.len: lane=	if true: lane=
+padding_equal	if k<input.len: lane=	if k<=input.len: lane=
+whole_force	lane.row.swept: p.whole=false	lane.row.swept: p.whole=true
+whole_smooth	lane.row.mu==0.0 or lane.row.swept	lane.row.mu!=0.0 or lane.row.swept
+never_full	if not p3_pack_full(input): return false	if true: return false
+smooth	row.swept or row.mu==0.0: return false	row.swept or row.mu!=0.0: return false
+order	lane.work.order!=input.l0.work.order: return false	lane.work.order==input.l0.work.order: return false
+slot	s<row.count: id=	s<=row.count: id=
+copy_index	row.count=0	row.count=1
+anchor	gm_v3_sub(a: p, b: centre)	gm_v3_add(a: p, b: centre)
+retain_rest	row.rest=0.0	row.rest=lane.row.rest
+pushes	mask=mask|(1<<k)	mask=mask|(2<<k)
+support	return p3_row_loaded(row: lane.row, w: lane.work)	return false
+stages	stage1: pc_mask(n>2)	stage1: pc_mask(n>=2)
+same	same1: pc_mask(n==3)	same1: pc_mask(n==4)
+count	has3: pc_mask(n>3)	has3: pc_mask(n>=3)
+rough	rough: pc_mask(lane.row.mu!=0.0)	rough: pc_mask(lane.row.mu==0.0)
+seed_left	if second: a=a+cross*q.j	if true: a=a+cross*q.j
+seed_right	if first: b=b+cross*p.j	if true: b=b+cross*p.j
+seed	if reassociate: return seed	if false: return seed
+rhs	if reassociate: return seed	if true: return seed
+cross@solve	start==2: cross=w.coupling.y	start==2: cross=w.coupling.x
+normal	stage*2>=lane.row.count	stage*2+1>=lane.row.count
+visited@solve	if first: visits=visits+1	if first: visits=visits+2
+tangent	visits=visits+p3_row_friction(row: lane.row	visits=visits+1+p3_row_friction(row: lane.row
+long_x	gm_abs(n.x)>1.0 or gm_abs(n.y)	gm_abs(n.x)>=1.0 or gm_abs(n.y)
+long_y	gm_abs(n.y)>1.0 or gm_abs(n.z)	gm_abs(n.y)>=1.0 or gm_abs(n.z)
+long_z	gm_abs(n.z)>1.0: return true	gm_abs(n.z)>=1.0: return true
+long_any	gm_abs(n.x)>1.0 or gm_abs(n.y)	gm_abs(n.x)>1.0 and gm_abs(n.y)
+long_none	gm_abs(n.x)>1.0 or gm_abs(n.y)>1.0 or gm_abs(n.z)>1.0	false
+closing	p.bounced or p.closing	p.bounced and p.closing
+bounce_disabled@apply	state.approach>= -threshold or p.kn<=0.0: continue	state.approach>= -threshold or p.kn<0.0: continue
+always_capture	if op==3:  // Reset	if true:  // Reset
+clear_bounce	if op==7: p.may_bounce=false	if true: p.may_bounce=false
+keep_bounce	flags=flags|2	flags=flags|1
+waiting	if not state.responded:	if state.responded:
+early	return not pc_below(bound:, threshold:)	return pc_below(bound:, threshold:)
+refresh@apply	if op==2:	if op==3:
+warm	let warmed=p3_row_warm(row: lane.row, edit w:)	let warmed=false
+relax	relax: op==6, reassociate:	relax: op==5, reassociate:
+writeback	p0: p3_pack_impulse(w.p0)	p0: p3_pack_impulse(w.p1)
+status	if x!=x: return 0x7fc00000	if x!=x: return 0
+zero	return f32_to_bits(pc_norm_zero(x))	return f32_to_bits(x)
+approach	if a< -threshold or a==f32_from_bits	if a<= -threshold or a==f32_from_bits
+reach	if i>=count: break	if i+1>=count: break
+shadow_size	dst.len<31+42*count	dst.len<=31+42*count
+short_support	support.len<count: return 0	support.len<=count: return 0
+shadow_max	if count>4: count=4	if count>4: count=3
+shadow_flags	dst[j+7]=p3_pack_flag(p.state.responded)	dst[j+7]=p3_pack_flag(p.state.closing)
+shadow_body	dst[24]=row.ends.i	dst[24]=row.ends.j

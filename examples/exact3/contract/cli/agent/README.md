@@ -38,3 +38,30 @@ and constructs web, Apple and Android entries. web.lsrk follows
 transitive references in the web subset. mcp.lsrk builds the five
 constant descriptors in typed fields and projects summary counts.
 Tests and integration for these entries are in progress.
+
+## Building the manifest
+
+cli_manifest_start filters routes, splits path parameters, builds
+templates and sorts and deduplicates query names and record names.
+cli_prepare_face decodes a tool face, checks the digest and returns
+the original refusal text on failure. cli_append_tool queries the
+vendored plan-analysis bytecode scan, constructs both schemas and
+annotations and publishes one tool. cli_manifest_finish seals the
+manifest. K then builds the digest body and hashes it. The adapter
+passes through only the declared tuples, Plan columns and borrowed
+byte pools, and retries with larger loans when K requests more room.
+
+For a K-only build stage agent/*.lsrk, ../paths/{exports,workspace_policy}.lsrk,
+../shared.lsrk and ../vendor/base/*.lsrk as siblings outside the checkout.
+Run python3 with the path to oracle/scans.py from that directory. This
+assembles the plan-analysis scans module with the same base text code
+the other modules import. Build agent_manifest.lsrk and routes.lsrk
+with the release and Lean switches. Include faces, web and mcp for the
+standalone public projections.
+
+The full group check uses the environment and toolchain described in
+the parent README. The manifest harness compares each field, including
+the final hash, against the linked stock crate. Its three-mode replay
+compares the tuple before the last hash and the complete refusal text.
+Separate projections replay the digest body and hash. Neither the Rust
+tests nor the reference checkout are modified.
