@@ -11,8 +11,8 @@ def select(folder,containment=None):
         files=['types','writer','core','json','names','release','android_sdk']
         todo={'tc_remedy','tc_host','tc_tag','tc_ReleasePlatform','tc_profile'}
     if folder.name=='evolution':
-        files=['wire','evolution']
-        todo={'del_evolution','del_surface'}
+        files=['wire','evolution','faults']
+        todo={'del_evolution','del_surface','del_fault_request','del_identity','del_sites','del_unknown','del_summary'}
     if folder.name=='keys':
         files=['common','rom','rows']
         todo={'sc_spelling','sc_row_id','sc_group','sc_ci'}

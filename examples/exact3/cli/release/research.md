@@ -260,3 +260,50 @@ the receipts already in memory to isolate the typed transfer and
 the cost of constructing refusals. Repeat the integrated command
 before deciding whether either change helps. A shared K tag and
 a bounded byte loan suffice for that experiment.
+
+## Offline symbolication
+
+[observed] The [335a4d45 comparison](symbols-comparison.json)
+matched 72 shipping handler calls including missing arguments,
+nonexistent files, decode problems, both mismatches, repeated and
+missing frame ordinals, empty bytecode stacks, absent and empty
+symbol names, maximum integers and all three rollback reasons.
+The resolver also matched 1,000,000 generated records including
+415,403 successes and 584,597 refusals. Its Rust reference calls
+Delivery and uses the shipping serialization and diagnostic code.
+This does not test the file decoder on a million files.
+
+[observed] The 213 request and result cases passed per arm. All
+36 directed changes were refused. The release suite reached 12,924
+Wasm calls, including short results, truncated tables, invalid
+presence words, damaged lengths and unexpected replies. Native
+and Wasm approved 5,311 sites with 3,185 residual checks. Site
+extraction uses the original Delivery adapter. The Rust host still
+decodes the input with serde. The CLI owns the read order and no
+archive rows are lent until K asks. No control flow in K reopens
+a file when scratch grows.
+
+[observed] The [18 rotating triples](oracle/symbols-timing.json)
+use identical records in the same executable, with preparation
+outside the timer. The file loop uses the unmodified operation
+table for Rust and direct calls for K. The resolver loop includes
+the typed loan, adapter copies, result and diagnostic construction.
+Times are median ms with 95% paired bootstrap intervals. RSS is
+the largest process high water mark in bytes.
+
+| Work per batch | Rust | K adapter | Paired change | Rust RSS | K RSS |
+|---|---:|---:|---:|---:|---:|
+| 2,880 typed records | 4.213 | 7.355 | +165.46% [+68.03, +418.19] | 9,093,120 | 9,109,504 |
+| 576 file requests | 89.689 | 105.976 | +0.92% [−34.79, +32.75] | 9,682,944 | 9,355,264 |
+
+[observed] Rust repeat changes were +61.65% [−35.00, +166.21] and
++16.11% [−60.69, +57.22]. The machine was busy and the file results
+cannot establish parity. The resolver regressed. Keep shipping Rust.
+
+[proposed] Measure large archives with repeated offsets. The current
+provider linearly scans the keys once per frame. Compare a sorted
+index in Delivery including construction, storage, invalidation and
+the cost of a single lookup. Before considering syntax changes, try
+loaning the already validated location spans to avoid the clones in
+the provider packet. The small archive runs give no evidence of a
+language limit.

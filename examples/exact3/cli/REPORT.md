@@ -2,7 +2,7 @@
 
 The CLI port remains experimental and incomplete. The lead group owns
 the manual, parser, version, help, schemas, operation listing,
-explanation, part of the table generator, fix and formatter controllers and parts of check, module, update, verification, setup, push and build explanation in K. Shipping Rust
+explanation, part of the table generator, fix and formatter controllers and parts of check, module, update, verification, setup, push, symbolication and build explanation in K. Shipping Rust
 remains in place. No other CLI group implementation was available to
 join at the last local integration check.
 
@@ -398,6 +398,13 @@ duplicate scratch and empty output space. All 162 cases passed on
 three arms, four new directed changes were refused, and 17,503
 Wasm calls passed. See admission/research.md for two equivalent
 changes.
+
+Symbolication on 335a4d45 matched all 72 file cases and 1,000,000
+generated typed records. The 213 three-arm replays and 36 directed
+changes passed. The expanded release suite passed 12,924 Wasm calls.
+The resolver took 165.46% longer by paired median. The full handler
+interval allowed a 32.75% regression. See release/research.md.
+Rust still decodes the input records.
 
 The lane brief excludes reviewers and remote calls. Astra 6.3, Fable
 and Neon seats remain open. The port is experimental. Keep Rust in place.

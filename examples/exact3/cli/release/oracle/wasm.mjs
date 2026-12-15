@@ -140,4 +140,46 @@ for(const [label,info,raw,l,r,a,b,packet,result] of JSON.parse(fs.readFileSync('
         }
     }
 }
+for(const [kind,label,...args] of JSON.parse(fs.readFileSync('symbols.json'))){
+    const answer=args.pop()
+    if(kind==='read'){
+        const [fault,symbols,error,target,archive,phase]=args
+        const read=(d,p=phase)=>k.laser_xcli_symbolicate(loan(0,fault),loan(1,symbols),loan(2,error),
+            Number(target),Number(archive),p,d,base+128)
+        verify(d=>read(d),answer)
+        assert.equal(call(read(slice(9,1024),4)),-2,label)
+        continue
+    }
+    const [info,ids,number,release,code,bundle,binary,wantBundle,wantBinary,keys,places]=args
+    function words(i,v){
+        v.forEach((x,j)=>mem.writeUInt32LE(x,at(i)+4*j))
+        return slice(i,v.length)
+    }
+    const lookup=(dst,{control=info,sites=ids,index=keys,frames=places,slots=16,tmp=256}={})=>
+        k.laser_xcli_symbols(words(0,control),words(1,sites),BigInt(number),loan(2,release),loan(3,code),
+            loan(4,bundle),loan(5,binary),loan(6,wantBundle),loan(7,wantBinary),loan(8,index),loan(10,frames),
+            slice(11,slots),slice(12,tmp),dst,base+128)
+    verify(dst=>lookup(dst),answer)
+    const run=options=>call(lookup(slice(9,2048),options))
+    assert.equal(run({control:info.slice(0,4)}),-2,label)
+    assert.equal(run({control:[5,...info.slice(1)]}),-2,label)
+    if(bundle!==wantBundle || binary!==wantBinary)continue
+    assert.equal(run({control:[...info.slice(0,4),9]}),-2,label)
+    if(info[0]!==1)assert.equal(run({sites:[1,2]}),-2,label)
+    if(info[0]===4)assert.equal(run({control:[4,0,3,0,0]}),-2,label)
+    if(answer[0]>=11)continue
+    assert.equal(run({tmp:0}),-1,label)
+    if(ids.length)assert.equal(run({slots:ids.length-1}),-1,label)
+    if(keys.length){
+        assert.equal(run({slots:ids.length}),-1,label)
+        assert.equal(run({index:keys.slice(0,-1)}),-2,label)
+        assert.equal(run({frames:places.slice(0,-1)}),-2,label)
+        assert.equal(run({frames:places.concat(0)}),-2,label)
+        const invalid=Buffer.from(places)
+        invalid.writeUInt32LE(2,12+invalid.readUInt32LE(0))
+        assert.equal(run({frames:invalid}),-2,label)
+        invalid.writeUInt32LE(0xffffffff,0)
+        assert.equal(run({frames:invalid}),-2,label)
+    }
+}
 console.log(calls)

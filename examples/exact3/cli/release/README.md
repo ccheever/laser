@@ -112,3 +112,23 @@ once. The delivery source uses two spaces per level. The temporary
 join expands those levels with tabs. All copies under vendor remain
 byte-identical to their providers. The CLI supplies one private
 Unicode predicate for the pinned formatter as described in the study.
+
+## Offline symbols
+
+xcli_symbolicate accepts the fault path as typed, the resolved archive
+path and a file completion. Phase 0 starts the command, 1 reports a
+fault read failure, 2 reports a decoded fault and 3 reports an archive
+failure. Output 1 requests the fault and 2 requests the archive.
+The Rust host reads and deserializes each requested type. A failed
+read passes only its message. K chooses the diagnostic and path.
+
+xcli_symbols borrows the same decoded records until it returns a
+refusal (0) or JSON and display text (3). Its five control words
+are kind, module, rollback reason, exits and outstanding table.
+Only matching digests can request a site table. Requests 11 to 14
+select plan, bytecode, Rust or game sites through the Delivery
+adapter. Rollback needs no table. Each location is a framed filename,
+line, column, presence word and framed symbol. K validates both
+columns, checks site order through Delivery, renders frames and
+publishes once. A short loan returns −1 for a pure retry. Malformed
+typed extents return −2. Only Rust strings supply unframed text.

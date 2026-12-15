@@ -568,3 +568,14 @@ refusal. Retain Rust. The smallest timing increase was 110.94% for
 revision selection. Even a comparison charging Rust for owned route
 outputs regressed by 493.96%. The typed receipt is a candidate for
 the planned integrated profile.
+
+## Release admission and symbolication
+
+[observed] The [release study](release/research.md) covers toolchain
+selection, receipt compatibility and fault resolution. All three
+share the same typed read boundary. The CLI owns ordering, error
+priority and presentation. The adapters still obtain platform facts
+and decode input rows. Reusing Delivery and the schema provider keeps
+their comparisons in K. The profile and symbol resolution batches
+regressed. Keep Rust and measure repeated parsing and archive lookup
+separately in the integrated profile.
