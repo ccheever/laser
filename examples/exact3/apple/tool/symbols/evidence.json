@@ -21,7 +21,7 @@
       "rustc -O oracle/debug.rs and compare escape.lsrk",
       "laser test replay.lsrk",
       "laser build replay.lsrk --release --lean --target=wasm32 -o suite.wasm",
-      "node oracle/wasm.js 565",
+      "node oracle/wasm.js 566",
       "rustc -O generated.rs + pinned Cargo artifacts + K archive",
       "./generated",
       "rustc --test probe.rs + K archive",
@@ -31,11 +31,27 @@
     "oracle_tests": 24,
     "original_tests": 19,
     "vectors": 560,
-    "native_per_arm": 565,
-    "wasm": 565,
-    "wasm_approved": 1189,
+    "native_per_arm": 566,
+    "wasm": 566,
+    "wasm_approved": 1191,
     "wasm_residual": 350,
     "generated_per_entry": 1000000,
+    "generated_entries": [
+      "rust_crate",
+      "v0",
+      "group",
+      "product path",
+      "of_link_map",
+      "live_symbols",
+      "forbidden",
+      "findings",
+      "copied_engine_findings",
+      "named_only",
+      "table",
+      "components",
+      "executable_bytes",
+      "check"
+    ],
     "adapter_probe": {
       "passed": 20,
       "rejected": [
@@ -84,5 +100,38 @@
       "refused": 134,
       "details": "mutations.json"
     }
-  }
+  },
+  "rung3": {
+    "command": "./check.sh integrate",
+    "claimed": false,
+    "details": "integration.json",
+    "ledger": {
+      "command": "cargo test --offline --locked -p exact-apple-tool --lib -- --test-threads=1 ledger::tests::",
+      "exit": 0,
+      "passed": 19,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 449
+    },
+    "library": {
+      "command": "cargo test --offline --locked -p exact-apple-tool --lib -- --test-threads=1 --skip terminating_an_exited_process_is_done_and_a_refused_signal_is_not",
+      "exit": 101,
+      "passed": 423,
+      "failed": 1,
+      "ignored": 43,
+      "measured": 0,
+      "filtered": 1
+    },
+    "dependent": {
+      "command": "cargo test --offline --locked -p exact-macos --no-fail-fast -- --test-threads=1",
+      "exit": 0,
+      "passed": 128,
+      "failed": 0,
+      "ignored": 77,
+      "measured": 0,
+      "filtered": 0
+    }
+  },
+  "joined_build": "joined.json"
 }
