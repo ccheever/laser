@@ -31,7 +31,8 @@ def substitute(text,start,end,body):
     j=text.index(end,i+len(start))
     return text[:i]+body+"\n"+text[j:]
 
-save("lib.rs",source("lib.rs")+f"\n// K implementation {digest}\n")
+from adapter.driver import install
+install(source, save, substitute, digest)
 t=source("templates.rs")
 t=substitute(t,"fn breadth(","impl super::CoreLayoutDriver",(adapter/"tracks.rs").read_text().replace("pub fn ","fn "))
 save("templates.rs",t.replace("resolve_tracks(tracks, rem)","k_tracks(tracks, rem)"))
@@ -73,7 +74,7 @@ text=substitute(text,"                let start = edit.compared;","            l
             }
 """)
 save("text_edit.rs",text)
-for name in ["engine/core-layout","engine/core-plan"]:
+for name in ["engine/core-layout","engine/core-plan","engine/core-http"]:
     for path in (rust/name/"tests").rglob("*"):
         if path.is_file():
             assert (tree/path.relative_to(rust)).read_bytes()==path.read_bytes()

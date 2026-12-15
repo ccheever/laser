@@ -1,0 +1,19 @@
+// 0 intrinsic, 1 block text, 2 replaced, 3 replaced with host ratio.
+@export_abi
+pub fn cl_leaf_sizing(kind, position: u32, content_sized, ratio_auto, has_ratio: bool) -> u32:
+	if kind==1 or kind==4 or kind==9: return 1
+	if kind==5 and content_sized: return 1
+	if kind==26 and position==2: return 0
+	if kind==12 or kind==14 or kind==23 or kind==25 or kind==26:
+		if ratio_auto or not has_ratio: return 3
+		return 2
+	return 0
+
+// Column gap precedes row gap in the solved box. Overflow of an
+// unstyled scroll view defaults to auto on the vertical axis.
+@export_abi
+pub fn cl_overflow(kind, x, y: u32, explicit_y: bool) -> u32:
+	var vertical=y
+	if kind==6 and not explicit_y: vertical=3
+	if x>4 or vertical>4: return 255
+	return x|(vertical<<4)

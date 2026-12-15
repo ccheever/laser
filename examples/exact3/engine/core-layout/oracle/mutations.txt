@@ -106,3 +106,53 @@ word gaps | if inside==0 and collapsed!=0 | if inside==0
 spaces | byte==13 or byte==32 | byte==13 or byte==33
 last line | if end==value.len: count | if end!=value.len: count
 compaction | state[5]=state[5]+128 | state[5]=state[5]+127
+# 11
+drain credit | if need>remaining: need=remaining | if need>remaining: need=0
+drain partial | if count%32!=0 | if count%32==0
+drain spent | result[2]=budget.spent | result[2]=spent
+drain count | remove=need*32 | remove=need*31
+drain output | if result.len<3: return false | if result.len<2: return false
+# 12
+wait for solver | if not removed: return 0 | if not removed: return 1
+promotion batch | if left>8: return 8 | if left>8: return 7
+# 13
+space | words[1]=height | words[1]=width
+viewport | words[3]=generation | words[3]=slot
+both options | mask=mask|2 | mask=2
+root output | if words.len<4: return 4 | if words.len<2: return 4
+# 14
+chunk growth | if k==64: | if k==63:
+chunk recovery | k=64 | k=63
+chunk length | result[2]=n*64+k | result[2]=n*63+k
+chunk underflow | 			if n==0: return 3 | 			if n==0: return 4
+chunk bounds | last>64 or full | last>65 or full
+cursor saturation | n==67108863 and k==64 | n==67108863 and k==63
+cursor operation | else if op!=0: return 4 | else if op==0: return 4
+# 15
+absolute native | kind==26 and position==2 | kind==26 and position==1
+block text | kind==4 or kind==9 | kind==4 or kind==10
+editor size | kind==5 and content_sized | kind==5 and not content_sized
+intrinsic ratio | if ratio_auto or not has_ratio | if ratio_auto or has_ratio
+auto scroll | if kind==6 and not explicit_y | if kind==6 and explicit_y
+overflow x | if x>4 or vertical>4 | if x>5 or vertical>4
+overflow y | if x>4 or vertical>4 | if x>4 or vertical>5
+# 16
+withdrawal | if not participates: | if participates:
+low clamp | if base<0: frame[4]=0 | if base<0: frame[4]=1
+high clamp | if base>h: frame[4]=frame[3] | if base>h: frame[4]=0
+invalid frame | if h<0: return false | if h>0: return false
+# 17
+shift | if (policy&32)!=0 | if (policy&16)!=0
+keyboard gap | as_i64(height)-y-as_i64(box_height) | as_i64(height)-y
+keyboard clamp | if gap<=0: return units | if gap<=0: return 0
+# 18
+unmeasured | kind!=1 and kind!=4 | kind!=1 and kind!=5
+unchanged | if equal: return 0 | if equal: return 1
+no key | if not caption and not has_key | if not has_key
+select dirt | if popup or (select_enabled and caption) | if select_enabled and caption
+editor reservation | let editor=content_sized and | let editor=not content_sized and
+refresh | if not caption and not tier2 | if not caption and tier2
+# 19
+select padding | let required=widest+2560 | let required=widest+2559
+select minimum | if required>minimum | if required<minimum
+select saturation | if widest>2147481087: return 2147483647 | if widest>2147481087: return 2147483646

@@ -1,0 +1,12 @@
+// First decide whether to ask the driver for a leaf key. A stale key
+// is a fault only if the candidate actually changes a live reservation.
+@export_abi
+pub fn cl_reserve_action(kind: u32, select_enabled, content_sized, equal, caption, has_key, tier2: bool) -> u32:
+	let popup=select_enabled and kind==29
+	let editor=content_sized and (kind==2 or kind==5)
+	if not popup and not editor and kind!=1 and kind!=4: return 0
+	if equal: return 0
+	if not caption and not has_key: return 4
+	if popup or (select_enabled and caption): return 2
+	if not caption and not tier2: return 3
+	return 1
