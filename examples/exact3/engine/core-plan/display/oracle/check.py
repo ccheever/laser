@@ -56,6 +56,8 @@ def run(rung, *cmd, cwd=WORK, refusal=False, **info):
         if packet:
             entry.update(rejected_packet=int(packet[1]),status=int(packet[2]))
     if (not entry['refused'] if refusal else p.returncode!=0):
+        if args[:2] == ["./audit","reply"] and p.returncode == 0:
+            raise RuntimeError(f"{desc}: adapter result unchanged after altering K reply")
         print(s[-3000:])
         raise RuntimeError(desc)
     if rung==1 and args[2]=="display.lsrk" and entry.get("lean_approved",-1)<719:
@@ -105,6 +107,7 @@ def rust():
         for name in entries:
             run(2,"./audit","entry",name)
             run(2,"./audit","skip",name,refusal=True,mutation="skip-"+name)
+            run(2,"./audit","reply",name,refusal=True,mutation="change-reply-"+name)
     return ['-Clto=thin','-Cpanic=abort','@deps',
             *[f'--extern={k}={paths[k]}' for k in ['exact_core_plan','exact_plan']]]
 

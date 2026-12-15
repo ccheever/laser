@@ -328,13 +328,14 @@ pub fn probe() {
         "caption" => caption(),
         "unread" => unread(),
         "scope" => scope::<true>() & scope::<false>(),
-        "entry" | "skip" => {
+        "entry" | "skip" | "reply" => {
+            CHANGE.store(mode == "reply", Relaxed);
             let name = std::env::args().nth(2).unwrap();
             if mode == "skip" {
                 SKIP.set(name.clone()).unwrap();
             }
             let passed = entry(&name);
-            assert_eq!(INJECTED.load(Relaxed), mode == "skip", "control {name}");
+            assert_eq!(INJECTED.load(Relaxed), mode != "entry", "control {name}");
             passed
         }
         _ => panic!("unknown probe"),

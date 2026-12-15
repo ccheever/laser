@@ -51,7 +51,14 @@ def build(run, rust, work, paths, out):
     ffi = (work/"abi/display.rs").read_text()
     for name, op in [("cp_display_query","op"),("cp_tier2_carried_style","0")]:
         start = ffi.index("{",ffi.index("pub fn "+name+"("))+1
-        ffi = ffi[:start]+f"\ncrate::audit::called({op});\n"+ffi[start:]
+        end = ffi.index("\n}",start)
+        body = ffi[start:end]
+        if body.count("Ok(out_ret)") != 1:
+            raise RuntimeError(f"unexpected generated binding for {name}")
+        result = ("crate::audit::reply(op, out_ret, work, dst)" if op=="op" else
+                  "crate::audit::reply(0, u32::from(out_ret), &mut [], &mut []) != 0")
+        body = body.replace("Ok(out_ret)",f"crate::audit::called({op});\n    Ok({result})")
+        ffi = ffi[:start]+body+ffi[end:]
     (src/"adapter/display.rs").write_text(ffi)
     bridge = src/"adapter/display_bridge.rs"
     bridge.write_text(bridge.read_text().replace('concat!(env!("DISPLAY_ABI"), "/display.rs")','"display.rs"'))
