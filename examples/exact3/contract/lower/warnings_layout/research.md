@@ -161,3 +161,9 @@ lowering. It provides no independent coverage of those three paths.
 Rust still produces service rows in the adapter and allocates its input
 projection and returned objects. This group does not replace the other
 lowering groups. See [the evidence](evidence.json) and [lead notes](NOTES.md).
+
+I separately ran the generated integration workspace's original
+`operand_limits` test binary with `--ignored` and one test thread. All
+three full-width tests passed in 162.86 s and the trace recorded four
+additional horizontal-flex calls. These cases are separate from the
+default Cargo and harvest counts.
