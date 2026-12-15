@@ -13,13 +13,15 @@ The K-only build works with no Rust tree or lane variables. The
 implementation retains the source join in oracle/vectors.py for the
 shared geometry graph. Update 4 supports flat public floating-point
 records across modules. Builds set -ffp-contract=off and disable Cargo
-release LTO for the direct Rust links. The engine has 1,579 Lean-certified
-sites and 1,007 residual checks, compared with 1,560 and 990 on the
-2f0700f0 pin. The totals were identical on 9d7587d8 and 91ed8193.
+release LTO for the direct Rust links. On compiler 335a4d45 the engine
+has 1,581 Lean-certified sites and 1,009 residual checks. The totals
+were 1,579 and 1,007 on 9d7587d8 and 91ed8193. The new operations
+include the four-word transparent output and a helper that preserves
+the sign of a rounded zero.
 The area helper retains checked products and additions
 on the 32-bit halves. The generated C checks those operations before using
 the results. Tests include a zero side, an exact maximum and area overflow.
-The smaller solid entry has six of each. Those counts include the joined
+The smaller solid entry has nine approvals and seven residual checks. Those counts include the joined
 dependencies. Residual checks remain enabled.
 
 ## Ownership, dependencies and costs
@@ -106,7 +108,7 @@ rounding. The compiler update now suffixes f32 literals in
 C. Four invalid texture maps exposed differences in quiet NaN signs.
 The two trace producers normalize NaNs for comparison only.
 
-The 452 engine and solid tests cover 317 compact sessions (394 callbacks),
+The 462 engine and solid tests cover 327 compact sessions (404 callbacks),
 34 solid vectors, 33 boundary groups and 68 private and edge checks.
 A separate compiler regression checks binary32 interpolation.
 Session selection excludes the large hostile
@@ -126,6 +128,33 @@ snapshot reuse and removal, dash charging and short diagnostic buffers.
 Mutations in oracle/check.py and oracle/mutations.tsv require actual
 failing K tests. A compile error alone fails the harness. A framing
 mutant triggers checked overflow. No exhaustive mutation claim is made.
+
+## Float comparison and storage observation
+
+The third review found that a missing gradient color had the wrong sign
+when the global alpha was negative zero. A direct comparison now checks
+each float independently in addition to the existing signature comparison.
+No rounding tolerance is used. NaNs are compared by class. The generator
+enumerates each operand position in the recording grammar and also mixes
+raw f32 and f64 patterns with ordinary colors, coordinates, extreme scales,
+clipping and repeated callbacks. Variable payloads use representative
+lengths. The private comparison checks offsets before interpolation, colors
+before dithering and samples after it. A missing offset corresponds to the
+binding's NaN sentinel. The Rust reference uses libm 0.2.16.
+
+The binding still lends its Vec to the K graph. The K allocation cursor,
+reachability walk, forwarding addresses and reuse policy govern every
+block. Update 6 loans are internal to one invocation. The host also keeps
+the arbitrary Unit trait object supplied by its caller. A statically named
+K operation cannot represent that stored host callback. No row is partial
+because of host storage or dispatch. Nested record sharing does not replace
+the source join for these private helpers and shared geometry functions.
+
+The compaction probe checks the allocation cursor and the command list
+after each successful and refused batch. The retained Vec capacity is a
+high-water mark. Reuse after warmup establishes a bound on this workload
+only. The other probes count binding completions only in a separate scratch
+build. The ordinary integrated suites use uninstrumented glue.
 
 ## Audit changes
 
@@ -180,7 +209,7 @@ so cp_row and test_cp_scan_limits now exercise the clamped bounds
 directly, including a canvas of height u32::MAX. The native mutation
 driver counts compiler refusals and checked traps as rejections. The
 fixed negative suite requires an actual failing test. See the audit
-response for both subsequent campaigns. The most recent one rejected
+response for subsequent campaigns. The second audit rejected
 553 of 560 after replaying the 13 initial survivors and one timeout.
 [The ledger](oracle/second-audit-faults.tsv) maps these 14 edits to the
 six new checks, one existing test and seven equivalence explanations.
