@@ -726,3 +726,6 @@ The paint checkpoint passed 1,649 tests on both backends and all
 seven faults were detected. K now stores atom declarations in the
 lowerer's arena and gathers rows for aliases. The new registry adds
 49 Rust answers with 42 focused tests. Integration is pending.
+The 213-file library now includes the registry. Lean approved 11,450
+of 19,240 sites. The standalone registry replay needed two test loop
+extractions before the Wasm proof passed. See styles/research.md.

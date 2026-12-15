@@ -877,3 +877,9 @@ The registry harness calls the original declaration, style-row and
 binding methods on 49 sequences. It checks ordered output including
 replacement before the duplicate error and insertion of default
 paint for state-only declarations. All 42 focused tests passed.
+
+The first registry run passed all 1,653 native tests. Its Wasm proof
+failed at the test helper's attribute loop, then at the outer declaration
+loop after the first extraction. Passing both counts as parameters to
+separate helpers retained every case and passed 1,653 Wasm tests with
+30,215 of 33,089 sites approved.
