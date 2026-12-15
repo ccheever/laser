@@ -43,3 +43,12 @@ for path in ('restore.txt', 'restore-seed.txt'):
 print(dict(counts))
 Path('restore-counts.json').write_text(json.dumps(counts, sort_keys=True)+'\n')
 Path('restore.bin').write_bytes(trace)
+here = Path(__file__).resolve().parent
+body = (here.parents[1]/'restore.lsrk').read_text() + (here/'replay.lsrk').read_text()
+Path('restore_driver.lsrk').write_text(body)
+encoded = ''.join('\\x%02x' % b for b in trace)
+Path('restore_test.lsrk').write_text(body + (here/'tests.lsrk').read_text() + f'''
+pub fn test_gc_restore_replay() -> bool:
+	facets no_gc, fuel
+	return gc_restore_replay(b"{encoded}")==0
+''')

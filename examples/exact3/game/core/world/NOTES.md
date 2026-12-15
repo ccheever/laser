@@ -292,3 +292,12 @@ content_initialisers all passed. Together with the seed they supplied
 33 captured digest options and 35 restores over 66 slots. The two
 SkipRestore calls preserve the debug fault. The Rust return lists
 retain 42 values, including absent values, in slot order.
+
+[observed] Four tests passed on optimized native, ASan/UBSan with
+forced checks and Pilot. Wasm matched the same trace and approved
+55/131 Lean sites for the replay driver. All 19 behavioral edits
+failed assertions. Replay checks every slot, including unchanged
+marks and memos, then checks the count and identity of each deferred
+release. The private tests distinguish a missing digest from a zero
+digest, identities above 32 bits and a short input loan. The host
+still owns resource payloads, pinning and the act of dropping a value.
