@@ -1,7 +1,8 @@
 # Grouped lists and cells
 
-This group follows [the lowering plan](../PLAN.md). All functions in the
-table have the cl_ prefix. The mappings below cover this group. See
+This group follows [the lowering plan](../PLAN.md). Function names in the table omit
+the cl_ prefix. Shared record names describe the logical values.
+The wire carries their fields as tags, indices or borrowed rows. The mappings below cover this group. See
 coverage.csv for the per-file rungs and evidence.json for the checks.
 
 | Rust path and item | K name | Ownership |
@@ -14,7 +15,7 @@ coverage.csv for the per-file rungs and evidence.json for the checks.
 | grouped::row_separator, button_context, unsheet, split | grouped_row_separator, grouped_button_context, grouped_unsheet, grouped_split | K partitions in input order, discards control marks and removes prefixes. |
 | grouped::covers_viewport, list_rows, grouped_choice, side_rows, Lowerer::class_with_sides | grouped_covers_viewport, grouped_list_rows, grouped_choice, grouped_side_rows, grouped_class_with_sides | K owns defaults, branch selection and shorthand expansion. Tags and styles own row and expression services. |
 | grouped::ClassRows { rows, without_inherited, cx }, expand, own | ClClassRows projections for grouped_section and grouped_column | The external class and inheritance callbacks supply ordered rows. The bridge maps their Rust Option and Cow results to borrowed lists. K selects section rows, padding and layout refusals. |
-| grouped::sections, accessory, row | grouped_sections, grouped_accessory, grouped_row | K validates section order and lays out cards and rows. |
+| grouped::sections, symbol, accessory, row | grouped_sections, grouped_symbol, grouped_accessory, grouped_row | K validates section order, resolves icons and lays out cards and rows. |
 | grouped::actions::ACTION_MARK, mark, said, action_cell, disclosure | CL_GROUPED_ACTION_MARK, grouped_mark, grouped_said, grouped_action_cell, grouped_disclosure | K chooses action, disclosure and link ink. |
 | grouped::cell::lines, text_stack, standard, text_lines, one_line, stacks, column, over, Stray, stray_label | grouped_cell, grouped_text_stack, grouped_standard, grouped_text_lines, grouped_one_line, grouped_stacks, grouped_column, grouped_over, ClStray, grouped_stray_label | K owns traversal frames, label selection and column decisions. |
 | grouped::inputs::Field, column_row, input_type, switch, field_kind, field_beside_label, text_field, hidden | ClField, grouped_column_row, grouped_input_type, grouped_switch, grouped_field_kind, grouped_field_beside_label, grouped_text_field, grouped_hidden | K chooses field and visibility, case folds ASCII. |
@@ -78,9 +79,15 @@ build replaces the production bodies and omits the extra fixture modules.
   runs the seeded kmutate sample. Specific implementation filenames can
   follow mutate. ./check.sh regressions retests both original survivors.
   ./check.sh bypass skips the generated bindings individually.
+  ./check.sh live replays the extra fixtures with the built library.
+  Run the Cargo phases serially. Both overlays share one target.
+* The default run checks the saved mutation ledger against source,
+  reruns both regression mutations and seeds 86 fresh result faults.
+  ./check.sh all also regenerates the per-file kmutate reports under
+  CARGO_TARGET_DIR. The checked-in sample remains the audit record.
 
 The 2,197 top-level K lines exclude vendor and scaffolding. The adapter
 directory holds 1,166 lines, including the installer and comparison cases.
-The remaining oracle sources total 1,186 lines, excluding stored vectors.
+The remaining oracle sources total 1,282 lines, excluding stored vectors.
 Generated bindings and the borrowed parent adapter fragments are build
 inputs outside these counts.

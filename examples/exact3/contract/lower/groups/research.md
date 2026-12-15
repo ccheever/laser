@@ -21,7 +21,8 @@ median paired ratios. Check sums must match. Both borrow input and allocate
 no payload. Measure process peak RSS separately where available. A positive
 result here alone cannot establish parity on integrated lowering.
 
-[observed] The accessory experiment in baseline.txt passed 34 vectors,
+[observed] The accessory experiment in baseline.txt used the earlier
+91ed8193 compiler. It passed 34 vectors,
 four parity tests and four Wasm tests. The spelling mutation failed.
 The safe ABI's median time was 3.68 times Rust (range 1.51 to 4.96).
 Rust control median was 1.06. Both use borrowed UTF-8 with zero dynamic
@@ -75,19 +76,22 @@ location-bearing None. Both regressions are in the replay corpus.
 ## Evidence and limits
 
 [observed] There are 18,130 direct Rust projections, 34 isolated
-accessory answers and 597 intermediate K edit programs. The programs
+accessory answers and 599 intermediate K edit programs. The programs
 are regression snapshots from independently compared whole responses.
 They are not independent expected byte strings. Four extra tests
-compared 649 ordered hashes of complete Rust syntax trees, diagnostics,
-symbols and class results. The 14 extra adapter fixtures ran 2,957
-distinct checked replies across 76 operations. Two additional symbol
-inputs had no identical raw snapshot. Those two are excluded from the
-reply count. Owner collection has its own direct vectors and runs
-during ordinary lowering.
+compared 651 ordered hashes of complete Rust syntax trees, diagnostics,
+symbols and class results. The initial live pass covered 2,957
+distinct replies across 76 operations. A link and an image bearing
+symbol:sf/info.circle lacked raw snapshots. Adding both to the symbol
+comparison preserved every earlier answer. The live checker now rejects
+each additional input that lacks a matching reply. All 14 live fixtures
+passed with 2,959 checked replies across 76 operations and zero
+unmatched inputs. Owner collection has its own direct vectors and
+runs during ordinary lowering.
 
 [observed] All 1,044 tests agreed on optimized native, sanitizer and
 Pilot builds and passed on Wasm. They include three schema tests.
-The native Rust ABI loop compared all 18,727 wire cases and observed
+The native Rust ABI loop compared all 18,729 wire cases and observed
 85 operation IDs. A result perturbation at every ID plus a changed
 accessory spelling caused at least one failing test for each of 86
 targets. A separate control skipped each of nine generated bindings

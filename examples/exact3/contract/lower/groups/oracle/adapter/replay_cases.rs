@@ -61,10 +61,10 @@ fn section_edits(){
 
 #[test]
 fn symbol_edits(){
-    for s in ["", "sf/", "sf/chevron.right", "sf/chevron.forward", "sf/star", "info.circle", "info", "forward-chevron","arrow_forward_ios", "checkmark", "unknown", "plus"]{
+    for s in ["", "sf/", "sf/chevron.right", "sf/chevron.forward", "sf/info.circle", "sf/star", "info.circle", "info", "forward-chevron","arrow_forward_ios", "checkmark", "unknown", "plus"]{
         observed("symbol",&symbol(None,&icon(s)));
     }
-    for elem in [leaf("image"),leaf("text"),branch(vec![],vec![])]{observed("symbol",&symbol(None,&elem));}
+    for elem in [leaf("image"),leaf("link"),leaf("text"),branch(vec![],vec![])]{observed("symbol",&symbol(None,&elem));}
     let mut n=leaf("image");
     if let Node::Element{positional,..}=&mut n{
         positional.push(Expr::Template(vec![TemplatePart::Text("symbol:".into()),TemplatePart::Expr(ident("icon"))],at()));
