@@ -60,15 +60,16 @@ arity, payload errors and progress are in K. Only failures request the
 type display pool. The adapter still gets the action map, expression
 compiler and diagnostic argument inference from the live Rust scope.
 
-## Latest measurements
+## Workload and measurements
 
-The current replay has 1,311 observations. The private observer visits a
+The current replay has 1,368 observations. The private observer visits a
 real checked scope established by the reorderdrop regression and also
 uses constructed inputs. The largest sets are 240 arity decisions,
-193 table content results, 96 tab trees, 88 scroll cases, 78 inherited style orders
+229 table content results, 96 tab trees, 88 scroll cases, 78 inherited style orders
 and 77 navigation cases. The bytecode comparisons cover 28 conditions
 and five binding loads. Thirteen transfer cases compare the publication
-prefix and error location together. Six subject cases cover string
+prefix and error location together. Eight more compare Plan rows
+for typed list transfers and failed compilation prefixes. Six subject cases cover string
 success, unsupported types and missing outcome references.
 
 The table and scroll implementations use the parent's tags projection,
@@ -82,9 +83,9 @@ failure abandons the current output. All calls are synchronous. There
 is no host cancellation protocol inside this group.
 
 The benchmark uses six alternating pairs with uninstrumented bindings.
-For 900,000 classifications the medians were 1,687,238 ns for Rust and
-4,241,597.5 ns for K. Each invocation selected exactly 300,000 names.
-Peak process RSS was 24,328 KiB in both arms. The launcher contributes
+For 900,000 classifications the medians were 1,857,964 ns for Rust and
+9,166,766 ns for K. Each invocation selected exactly 300,000 names.
+Peak process RSS was 24,024 KiB in both arms. The launcher contributes
 to RSS and scheduling noise is visible in the raw pairs. This measures
 one predicate including the ABI crossing. It gives no estimate of the
 integrated lowerer's cost.
@@ -231,7 +232,7 @@ promoted on the strength of a projected operation.
   against those inputs. The three unchanged modules retain their
   original sample rows.
 
-## Final check on 335a4d45
+## Earlier check on 335a4d45
 
 The 1,311 observations produced 205 tests including the private-state
 checks and four repros. All 205 passed on optimized native, forced
@@ -252,3 +253,83 @@ and the K control completed the million-case geometry comparison.
 All counts, pins, hashes, stored vectors, samples, runtime bypass logs
 and six source row sizes were cross-checked against the generated
 files. The parent color conflict remains outside this result.
+
+## Audit preparation
+
+I reran the original full comparison from a clean archive at 901e67708e.
+The run on 335a4d45 reproduced the 205-test result above. During this
+work the environment and integration branch moved to 3214567e49.
+Both the tool output and the environment pin must agree. Each run
+also checks the vendor/base files against the published snapshots
+and compares the six source lengths with the pinned Rust checkout.
+The six unchecked invariants in the parent findings belong to two
+vendored route copies. There are no f32 arithmetic literals here.
+
+The original table projection erased the distinction between an
+absent parent and a present empty name. A parent refusal then named
+the wrong element. K now takes a presence bit and checks the parent
+before inspecting a malformed span attribute. Four new parent vectors
+and 36 content vectors cover mixed failures, signed zero, subnormal,
+infinite and NaN inputs. Geometry results compare NaNs by class and
+other values by bits. The K-only tests try all 256 stream tag bytes,
+malformed UTF-8, a maximum declared extent and short output buffers.
+
+The controls group now supplies the placeholder reason. K calls it
+after the text box shorthand gate and before the remaining tag checks.
+Nine vectors cover missing, empty and named controls and the permitted
+and refused tag combinations. Transfer validation fills a queue of
+at most seven distinct schema positions. Rust compiles only the
+admitted fields in order. K emits the successful prefix into a local
+Plan arena via the shared binding batch. The caller copies those rows
+before returning a later compilation or field error. An earlier
+compiler error takes priority over a later unknown field. Eight
+observations compare both written states and the exact code ranges.
+
+The first replay during the transfer edit reported
+`FAIL test_cl_attributes_transfer_8` with the previous projection.
+The old sentinel for a positional argument was a named question mark.
+The fixture now uses the opaque kind, in agreement with the adapter.
+The first new attribute mutation sample reported
+`6 refused, 0 timed out, 2 SURVIVED`. A changed queue guard accepted
+a malformed extent and a schema bounds check accepted equality.
+The new batch tests include one- and two-word headers, odd code
+lengths, zero and short prefixes, seven and eight fields and equal
+and out-of-range schema indices. The rerun refused all eight.
+
+The shared typed service handles an already checked occurrence.
+It requires the active scope, type and builder identity. The missing
+element and entry visitors still prevent end-to-end K ownership.
+See NOTES.md and the four K repros for the values being requested.
+At e8e8008207 the combined check stops at
+`ValueError: unreviewed vendor difference` for the controls and root
+copies of vendor/color/common.lsrk. The group join needs neither.
+
+## Clean archive on Update 7
+
+The tests use one joined suite file per invocation. Both native runs,
+Pilot and Wasm passed all 217 tests with `RUST_TREE` unset on Linux
+x86-64. An additional `laser test suite.lsrk --json` reported version
+2, one complete entry, 217 passed and no entry errors. The full
+and Rust-free runs generated byte-identical K libraries, test sources
+and fault sources. Lean approved 1,801 of 2,565 sites. The remaining
+764 checks execute at runtime. The previous total covered a smaller
+join without the new provider calls.
+
+Both builds detected the 41 seeded changes by family in the combined
+fault run. The separate kmutate ledger holds eight edits per module.
+Tables and attributes account for 16 fresh refusals on 3214567e49.
+The other 40 rows retain their 335a4d45 pin and test fingerprints.
+None timed out or survived the final sample. The benchmark ran during
+other checks on a shared machine. Both timing and peak process RSS
+include measurement noise. No macOS host was available for this run.
+
+The complete group check ran from a read-only copy of the attributes
+directory in a git archive of 11ec93aa63. Its file hashes and file list
+were unchanged after the run. The Rust suite passed 205 default tests
+and three explicit operand-limit tests. The dependent exact-core-eval
+suite passed 25. These runs reached 31, 16 and 12 distinct exports
+respectively. The extra control matched all 1,368 observations and
+one million generated inputs. All 49 individual bypasses changed a
+result or failed a probe. No claim is made for live path compilation
+or the isolated guard helper from their local tests. The runtime
+guard schedule and row writer are separate functions.

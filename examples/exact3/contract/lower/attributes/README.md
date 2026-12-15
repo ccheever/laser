@@ -48,8 +48,9 @@ six Rust paths. Only tables and scroll bounds are complete.
   expansion and basis checks, including invalid shorthand fallback.
 * Attributes dispatch special names, rewrite link targets and tab
   accessories, parse literal and template inset geometry, select drag
-  instructions, check transfer fields in order, and run two tag checks
-  around the field and shorthand calls. K also checks owner clearance,
+  instructions, check transfer fields in order and publish the
+  successfully compiled prefix through a K Plan batch. The ordered tag
+  checks now call the K shorthand and field providers. K also checks owner clearance,
   pan admission and numeric text conversion. The surrounding Rust visitor
   supplies typed values and assembles the remaining style, font, property
   and surface bindings.
@@ -65,7 +66,9 @@ six Rust paths. Only tables and scroll bounds are complete.
   compilation. K selects the slot, pending name and sorted unique resource
   IDs. Rust supplies predicate compilation, resource references, synthetic
   syntax, registration, typed path expansion and navigation context,
-  including scroll placement. The path instruction flags have local tests.
+  including scroll placement. The path instruction flags and the isolated
+  cl_compile_route_guards helper have local tests. The integrated guard
+  path uses cl_routes_guard_chain and cl_routes_guard_row.
 * View matches classify subjects, resolve binding ordinals and sources,
   issue pattern and load instructions, select inherited defaults, plan
   regions and count unshadowed reads. Rust supplies checked shape and
@@ -93,6 +96,8 @@ the enclosing location where applicable. An all-ones status is a bad
 projection or insufficient scratch. Drop private output before retry.
 
 A table tree row has one kind byte, a u32 list ID and a u32 end.
+The parent presence bit distinguishes an absent parent (default view)
+from a present parent whose spelling is empty.
 The route directory has u32 stream lengths and one flag byte per row.
 The result starts with the back offset, then alternating route indices
 and scroll offsets. Render, activation and paint use the enum orders
@@ -108,7 +113,11 @@ at f32 precision before exact widening. The handler publication buffer
 holds completed count, pending or final action ID and pairs of code
 offsets and lengths. Release all scratch at synchronous return. The
 caller retains earlier committed bindings if a later transfer field
-fails.
+fails. A transfer queue starts with the accepted count and failing
+ordinal, then schema indices and list flags in source order. The
+binding batch holds kind, property ID, offset, length and written bit.
+The batch and its generation are private to a single call. The job
+owns the actual admitted code ranges and the destination Plan.
 
 ## Reproduction
 
@@ -118,22 +127,32 @@ copy, checks exact equality, runs all three test arms and Wasm, verifies
 and builds the static library, then runs the Rust suites and bypass
 probes. The geometry comparison regenerates a million cases in both
 the reference and control runs. The binary answers stay in scratch.
-Logs, generated sources and audit.tsv are under
-`$CARGO_TARGET_DIR/lower_attributes_check/group`. A successful run
-writes [evidence.json](evidence.json).
+NaN numeric results compare by class. Other numbers compare by bits,
+including signed zero. A splice compares by original ordinal.
+Logs and fresh evidence go to
+`$CARGO_TARGET_DIR/lower_attributes_check/group`. The driver leaves
+tracked inputs and reports untouched. For the parent check it creates
+a report in a private stage when the parent has removed the old one.
+After a successful check, publish `evidence.json` and `mutation-pins.json`
+from the output directory and save `audit.tsv` as `mutation-audit.tsv`.
+The committed [evidence](evidence.json) includes the observed compiler
+and rustc versions, hashes, Lean counts, vector families and runtime hits.
 
-`./check.sh replay` needs no Rust source. `./check.sh harvest` writes
-a candidate ledger in scratch. After harvest, `./check.sh probe`
-checks just the integrated observations and export bypasses.
-`./check.sh sweep` checks the recorded samples and sweeps changed
-modules. An explicit filename forces a new sample. The driver binds
-each eight-edit sample at seed 1153 to its compiler pin, source, test
-helpers and vector cases in [mutation-pins.json](mutation-pins.json).
-`./check.sh bench` records six alternating optimized pairs in
-[oracle/baseline.json](oracle/baseline.json), with uninstrumented bindings.
+* With `RUST_TREE` unset, `./check.sh k-only` builds and verifies the
+  K library, runs native, sanitizer, Pilot and Wasm replay and checks
+  the seeded faults. `./check.sh replay` runs just the three-arm suite.
+* `./check.sh harvest` writes candidate vectors in scratch. After harvest,
+  `./check.sh probe` runs just the integrated observations and bypasses.
+* `./check.sh sweep` checks recorded samples and sweeps changed modules.
+  An explicit filename forces a new sample. The driver binds each
+  eight-edit sample at seed 1153 to its compiler pin, source, test helpers
+  and vector cases in [mutation-pins.json](mutation-pins.json).
+* `./check.sh bench` records six alternating optimized pairs with
+  uninstrumented bindings under `$CARGO_TARGET_DIR/lower_attributes_check/bench`.
+  See [baseline.json](oracle/baseline.json) for the published run.
 
-The oracle has 2,996 lines of Rust, Python, K and JavaScript including
-the four repros. The adapter adds 1,533 lines including the installer
-and forwarding fragments. The ledger contains 1,311 vector rows.
+The oracle has 3,245 lines of Rust, Python, K and JavaScript including
+the four repros. The adapter adds 1,546 lines including the installer
+and forwarding fragments. The ledger contains 1,368 vector rows.
 Counts exclude generated bindings, data files, vendored code and the
 shell launcher. None contributes to ported Rust coverage.
