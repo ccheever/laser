@@ -108,3 +108,32 @@ The 13:22 merge had no shared-type requests. All three use
 the frozen declarations. No group path moved. The 13:24 joined run checked
 renderer callbacks, the part table and view retirement together.
 All paths outside the two reference failures have passing evidence.
+
+## Models
+
+Import G3ModelWork and g3_model_work_{new,note,publish} from
+[model_work.lsrk](shared/model_work.lsrk). For game/3d/src/models.rs
+the generated K row replaces the pair of Rust cells. Start a delta,
+note event 1 on each visit and publish it at the end of sync. New
+catalogues, including animated copies, start from the K constructor.
+
+## Maps
+
+Use [model_work.lsrk](shared/model_work.lsrk) in game/3d/src/model_draw.rs.
+Replace both draw loops' given counters with g3_model_work_new,
+g3_model_work_note for each draw and stand-in batch count, then
+g3_model_work_publish for the pass. The renderer keeps its handles.
+
+## Producer
+
+For game/3d/src/producer.rs, import g3_model_work_new and
+g3_model_work_note from [model_work.lsrk](shared/model_work.lsrk).
+An issued batch contributes one event 0. Return the delta's batch
+count to the model draw caller. A skipped batch contributes nothing.
+
+## Animation
+
+For game/3d/src/model_animated.rs, use the same
+[model_work.lsrk](shared/model_work.lsrk) visit and publication calls
+as the rigid sync. Both adapters now share the same template, and
+the animated path retains its own catalogue row.

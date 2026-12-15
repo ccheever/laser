@@ -36,7 +36,7 @@ if focus:
         from effects.oracle import driver
     else:
         from clusters.oracle import driver
-import groups
+import groups, seams
 tree = Path(os.environ.get('RUST_TREE') or os.environ.get('EXACT3_BASE','rust')).resolve()
 src = tree/'game/3d/src'
 info = dict(compiler=os.environ.get('K_PIN') or os.environ['LASER_PIN'],
@@ -148,7 +148,9 @@ def join():
     code=util+'\n'+Path('types.lsrk').read_text()
     for path in Path('values/sources.order').read_text().split():
         code+='\n'+re.sub('(?m)^from .*\n','',(Path('values')/path).read_text())
+    if not focus: code+='\n'+seams.joined()
     code=groups.compose(code,info,{focus} if focus else None)
+    if not focus: info['joined']['shared']=[str(p.relative_to(root)) for p in seams.modules()]
     names=re.findall(r'(?m)^(?:pub )?(?:fn|const|record|sum|owner) +(\w+)',code)
     assert len(names)==len(set(names)), 'duplicate joined declaration'
     (work/'g3.lsrk').write_text(code)
@@ -165,7 +167,7 @@ def join():
     info['vectors']={'text':n}
     tests=literal('G3_TEXT_CASES',data)+(oracle/'text.lsrk').read_text()
     from replay import generate
-    tests+='\n'+generate(oracle,info['vectors'],literal)
+    tests+='\n'+generate(oracle,info['vectors'],literal)+'\n'+seams.joined(tests=True)
     (work/'suite.lsrk').write_text(code+'\n'+tests)
     return code,tests
 
@@ -221,6 +223,7 @@ def replay(code,tests):
         ('if n>dst.len: return 0\n\tvar w','if n>=dst.len: return 0\n\tvar w'),
     ]
     if focus: edits=driver.mutations
+    else: edits+=seams.mutations
     if os.environ.get('G3_BATCHED_FAULTS','1')=='1':
         from faults import exercise as faults
         faults(run,info,work,laser,code,tests,edits,r)
@@ -233,6 +236,10 @@ def replay(code,tests):
             assert json.loads(bad)['failed']>0, bad
     info['rungs'][2]=dict(test=r,mutations_refused=len(edits))
 
+if mode in ('shared-replay','shared-check'):
+    print(seams.verify(work,run,laser,replay=mode=='shared-replay'))
+    shutil.rmtree(work)
+    sys.exit()
 if mode not in ('build','replay','check','harvest','integrate','bench'):
     sys.exit('usage: check.sh [build|replay|harvest|integrate|bench]')
 if mode=='check' and not focus:
@@ -248,7 +255,9 @@ if mode=='replay':
     sys.exit()
 verify()
 from modules import modules
-if not focus: info['module_graph']=modules(work,run,laser,code)
+if not focus:
+    info['module_graph']=modules(work,run,laser,code)
+    info['shared']=seams.verify(work,run,laser)
 if mode=='build': sys.exit()
 if mode=='bench':
     from bench import measure

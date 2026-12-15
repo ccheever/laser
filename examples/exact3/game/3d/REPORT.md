@@ -1694,3 +1694,22 @@ list. [SEAMS.tsv](SEAMS.tsv) lists the affected files by dependency.
 Eight distinct source rows covering 4,266 lines are reopened as partial.
 The active slot rows overlap the animation readout. The two reference
 failures are independent of these changes.
+
+## Publishing model work
+
+The first standalone native link used SDK 27 and failed with
+`error: unknown target arm64e.x1-macos`. The normal SDK 26 selection
+fixed it. The first scratch adapter compile reported
+`error[E0308]: expected G3ModelWork, found &G3ModelWork` in the
+two draw paths and the two sync paths. The generated Rust signature
+takes its 16-byte delta by value. Updating the four calls to match
+made the unmodified steady-frame test pass.
+
+Both sibling tests passed on native, checked native, Pilot and Wasm.
+The joined library verified on both targets with 4,834 approvals and
+3,764 residual checks per target. An independent sweep caught 16 of
+17 changes. The survivor was `requires event<=1` changed to allow 2.
+The new direct Wasm checks require status 4 and unchanged row and
+result bytes at tags 2 and 0xffffffff. The second sweep caught 17 of 17.
+The real stand-in test rejected three separate substitutions at the
+constructor, event update and publication calls. Combined checks follow.
