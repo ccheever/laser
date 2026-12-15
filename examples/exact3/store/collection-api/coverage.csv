@@ -7,17 +7,17 @@ store/collection-api/src/evolution_tests.rs,91,test,complete,2,evolution_tests.l
 store/collection-api/src/lib.rs,49,src,partial,1,lib.lsrk,joining remaining modules
 store/collection-api/src/ordered.rs,439,src,complete,1,ordered.lsrk types.lsrk,Handles with scalar or byte order and explicit keep decisions
 store/collection-api/src/ordered_tests.rs,167,test,partial,1,oracle/ordered.lsrk,Native traces and work bounds passed. Seeded work mutants pending
-store/collection-api/src/origin.rs,496,src,untouched,0,,
+store/collection-api/src/origin.rs,496,src,partial,1,origin.lsrk digest.lsrk ordered.lsrk,"K admission, edits, windows, fences and recovery. Diagnostic rendering pending"
 store/collection-api/src/origin/tests.rs,247,test,untouched,0,,
-store/collection-api/src/records.rs,335,src,partial,1,records.lsrk remedy.lsrk store.lsrk,RecordEdit and direct DeltaEdit pending
+store/collection-api/src/records.rs,335,src,complete,1,records.lsrk remedy.lsrk store.lsrk types.lsrk,Standalone edit and borrowed record operations over handles
 store/collection-api/src/schema.rs,160,src,partial,1,schema.lsrk,diagnostic formatting and fixture replay pending
 store/collection-api/src/source.rs,470,src,partial,1,source.lsrk,counted view replaces forward iterator. Exact visitation and metering pending
 store/collection-api/src/source/number.rs,226,src,complete,2,number.lsrk,
 store/collection-api/src/validate.rs,114,src,complete,1,validate.lsrk,new pin replay pending
 store/collection-api/src/wire.rs,215,src,complete,1,wire.lsrk records.lsrk validate.lsrk,new pin replay pending
-store/collection-api/tests/origin.rs,376,test,untouched,0,,
-store/collection-api/tests/origin/edges.rs,362,test,untouched,0,,
-store/collection-api/tests/origin/seeds.rs,196,test,untouched,0,,
+store/collection-api/tests/origin.rs,376,test,partial,1,oracle/origin.lsrk,Native replay passed. Three-build trace replay pending
+store/collection-api/tests/origin/edges.rs,362,test,partial,1,oracle/origin.lsrk,Native replay passed. Three-build trace replay pending
+store/collection-api/tests/origin/seeds.rs,196,test,partial,1,oracle/origin.lsrk,Native replay passed. Three-build trace replay pending
 store/collection-api/tests/ports.rs,775,test,partial,2,ports_tests.lsrk,validation and ordering pending
 store/collection-api/tests/source.rs,1345,test,partial,1,number_tests.lsrk,plan and reply tests pending
 store/collection-api/tests/support/apart_index.rs,92,test,untouched,0,,

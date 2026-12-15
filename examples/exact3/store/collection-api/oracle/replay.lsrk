@@ -74,6 +74,9 @@ fn ca_replay(s: Slice[u8], edit h: Slice[u64], edit dst: Slice[u8]) -> u32:
 	var at: u32=0
 	var count: u32=0
 	var map=ca_map(bytes: false)
+	var o=ca_origin()
+	var rows=ca_map(bytes: true)
+	var positions=ca_map(bytes: true)
 	while at<s.len:
 		let op=as_u32(s[at])
 		let n=s.read_u32_le(at+1)
@@ -82,6 +85,10 @@ fn ca_replay(s: Slice[u8], edit h: Slice[u64], edit dst: Slice[u8]) -> u32:
 		let inputs=s.tail(at+13)
 		let outputs=inputs.tail(n)
 		count+=1
+		if op>=40 and op<=45:
+			if not ca_origin_case(edit h:, edit o:, edit rows:, edit positions:, op:, x: inputs.take(n), y: outputs.take(m), e:, edit dst:): return count
+			at=at+13+n+m
+			continue
 		if op>=50 and op<=53:
 			if not ca_map_case(edit m: map, op:, x: inputs.take(n), y: outputs.take(m), edit h:): return count
 		else:
