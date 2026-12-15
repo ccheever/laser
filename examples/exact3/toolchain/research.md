@@ -407,3 +407,22 @@ an NT volume, ACL inheritance or junction traversal. Real NT operations
 and the Windows test suite still need a Windows host and exact-filesystem
 support. The six sampled write-job mutations were refused. Storage now
 has 96 sampled edits, including the two equivalents already documented.
+
+## Transport wire and response checks
+
+The first transport graph imports trust_origin.lsrk from the unmodified
+trust port. It uses base radix operations and retains its own lowercase
+check, since the shared hex decoder also accepts capitals. The status
+and body job distinguishes an optional absence from all other non-200
+responses. It scans each Content-Length once and checks a decimal
+overflow before multiplication. The header bound is checked before any
+read. A conflicting later length takes precedence over that later
+length's size. A single extra byte detects oversized bodies.
+
+The first independent run passed 155 fixed cases, one private suite
+and seven million generated comparisons. The generated work includes
+two hex widths. There were 167 Lean approvals and 106 residual checks.
+26 targeted edits failed the comparison. The first sample exposed
+missing tests for an undersized name buffer, a second build delimiter
+and TLS message selection. All twelve sampled edits were refused on
+the rerun. See transport/README.md for the oracle boundary.

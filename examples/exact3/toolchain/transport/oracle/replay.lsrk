@@ -1,0 +1,86 @@
+
+fn xtc_wire_check(actual, expected: Slice[u8], length: u64) -> bool:
+	facets no_gc, fuel
+	if length!=as_u64(expected.len) or expected.len>=actual.len or actual[expected.len]!=211: return false
+	return actual.eq_at(0,expected)
+
+fn xtc_http_trial(status: u32, headers: Slice[u8], body, limit, tag: u64, text: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var j: FixedArray[u64, 8]=fixed_new()
+	var r: FixedArray[u64, 3]=fixed_new()
+	var action: u32=0
+	var p: u32=0
+	var start: u32=0
+	var n: u32=0
+	var sent: u64=0
+	for tick in 0..<12:
+		let op=xtc_http_step(action:,status:,limit:,header: headers.tail(start).take(n),edit job: j.as_mut_slice(),reply: r.as_slice())
+		if op==0:
+			if j[2]!=tag: return false
+			if tag==0: return j[5]==body and body==sent
+			if tag==1: return sent==0
+			var dst: FixedArray[u8, 192]=fixed_new()
+			dst[text.len]=211
+			let written=xtc_http_reason(tag:,limit:,label: b"data",edit dst: dst.as_mut_slice().take_mut(text.len))
+			return xtc_wire_check(actual: dst.as_slice(),expected: text,length: written)
+		if j[1]!=as_u64(tick)+1: return false
+		r[0]=j[1]
+		r[1]=0
+		r[2]=0
+		if op==1:
+			if p==headers.len: r[1]=1
+			else:
+				n=as_u32(headers[p])
+				start=p+1
+				p=start+n
+		else if op==2:
+			if sent!=j[5] or j[6]==0 or j[6]>8192: return false
+			r[2]=body-sent
+			if r[2]>j[6]: r[2]=j[6]
+			sent+=r[2]
+		else: return false
+		action=1
+	return false
+
+fn xtc_http_fault(kind: u64) -> bool:
+	facets no_gc, fuel
+	var j: FixedArray[u64, 8]=fixed_new()
+	var r: FixedArray[u64, 3]=fixed_new()
+	if xtc_http_step(action: 0,status: 200,limit: 8,header: b"",edit job: j.as_mut_slice(),reply: r.as_slice())!=1: return false
+	if xtc_http_step(action: 1,status: 200,limit: 8,header: b"",edit job: j.as_mut_slice(),reply: r.as_slice())!=255: return false
+	r[0]=1
+	r[1]=1
+	if xtc_http_step(action: 1,status: 200,limit: 8,header: b"",edit job: j.as_mut_slice(),reply: r.as_slice())!=2 or j[6]!=9: return false
+	r[0]=2
+	r[1]=kind
+	var action: u32=1
+	if kind==6: action=2
+	if kind==0: r[2]=10
+	let op=xtc_http_step(action:,status: 200,limit: 8,header: b"",edit job: j.as_mut_slice(),reply: r.as_slice())
+	if kind==0: return op==255 and j[5]==0
+	if kind==1: return op==2 and j[1]==3 and j[5]==0
+	if op!=0: return false
+	if kind==6: return j[2]==99
+	if kind==5: return j[2]==10
+	if kind==4: return j[2]==7
+	return j[2]==kind+6
+
+pub fn test_xtc_transport_private() -> bool:
+	facets no_gc, fuel
+	var msg: FixedArray[u8, 120]=fixed_new()
+	let tls=b"data: use an origin with a TLS certificate trusted by this machine"
+	let n=xtc_http_reason(tag: 9,limit: 8,label: b"data",edit dst: msg.as_mut_slice())
+	if n!=as_u64(tls.len) or not msg.as_slice().eq_at(0,tls): return false
+	msg[0]=212
+	if xtc_transport_name(kind: 0,value: b"",edit dst: msg.as_mut_slice().take_mut(8))!=9 or msg[0]!=212: return false
+	if xtc_release_is_valid_semver_label(b"1.2.3-rc+m+z"): return false
+	for kind in 0..<7:
+		if not xtc_http_fault(kind: as_u64(kind)): return false
+	var dst: FixedArray[u8, 3]=fixed_new()
+	dst[0]=33
+	if xtc_release_decode(s: b"aaaaA0",edit dst: dst.as_mut_slice()): return false
+	if dst[0]!=33 or xtc_release_decode(s: b"abc",edit dst: dst.as_mut_slice()): return false
+	if xtc_release_signature_hex(bytes: b"aa",edit dst: dst.as_mut_slice()): return false
+	if xtc_transport_name(kind: 4,value: b"1",edit dst: dst.as_mut_slice())!=0: return false
+	if xtc_transport_name(kind: 6,value: b"F",edit dst: dst.as_mut_slice())!=0: return false
+	return xtc_transport_timeout(present: true,value: b"\xff")==0

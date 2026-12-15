@@ -52,3 +52,11 @@ a mutable record parameter across the module boundary. All seven
 earlier negative probes still fail. The grants order and transitive
 text dependency now use the published base/006 path at 2cd2451f3.
 No group requests were present at that merge.
+
+## transport
+
+The coordinated tree at 3b5476346 had no transport directory and no
+outstanding type requests. I took transport in commit 9513ec4cb before
+working on it. Its ledger is transport/coverage.csv. The first slice
+imports the existing URL policy from trust. The frozen records and
+the dependency order are unchanged.

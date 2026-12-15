@@ -1,0 +1,47 @@
+def lit(value):
+    if isinstance(value,str):value=value.encode()
+    return 'b"'+''.join(f'\\x{x:02x}' for x in value)+'"'
+def flag(x):return str(x).lower()
+def check_case(row):
+    kind,*args=row
+    if kind=='label':
+        s,ok=args
+        return f'return xtc_release_is_valid_semver_label({lit(s)})=={flag(ok)}'
+    if kind=='origin':
+        s,allow,ok=args
+        return f'return xtc_http_validate_origin_url(base: {lit(s)},allow: {flag(allow)})=={flag(ok)}'
+    if kind=='timeout':
+        s,ms=args
+        return f'return xtc_transport_timeout(present: {flag(s!=None)},value: {lit(s or "")})=={ms}'
+    if kind=='response':
+        status,headers,size,limit,tag,text=args
+        tape=b''.join(bytes([len(h)])+bytes(h) for h in headers)
+        return f'return xtc_http_trial(status: {status},headers: {lit(tape)},body: {size},limit: {limit},tag: {tag},text: {lit(text)})'
+    if kind=='signature':
+        data,text=args
+        return f'''var b: FixedArray[u8, {len(text)+1}]=fixed_new()
+	b[{len(text)}]=211
+	var raw: FixedArray[u8, {len(data)+1}]=fixed_new()
+	if not xtc_release_signature_hex(bytes: {lit(data)},edit dst: b.as_mut_slice().take_mut({len(text)})): return false
+	if not xtc_wire_check(actual: b.as_slice(),expected: {lit(text)},length: {len(text)}): return false
+	if not xtc_release_decode(s: {lit(text)},edit dst: raw.as_mut_slice().take_mut({len(data)})): return false
+	return raw.as_slice().eq_at(0,{lit(data)})'''
+    if kind=='message':
+        seq,at,target,c,r,core,answer=args
+        call=f'xtc_release_signed_message(sequence: {seq},signed_at: {at},target: {lit(target)},commit: {lit(c)},record: {lit(r)},core: {lit(core)},'
+    else:
+        k,value,answer,*tail=args
+        call=f'xtc_transport_name(kind: {k},value: {lit(value)},'
+    n=len((answer or '').encode())
+    test=f'''var buf: FixedArray[u8, {n+1}]=fixed_new()
+	buf[{n}]=211
+	let n={call}edit dst: buf.as_mut_slice().take_mut({n}))
+	if not xtc_wire_check(actual: buf.as_slice(),expected: {lit(answer or '')},length: n): return false
+	'''
+    if kind!='request':return test+'return true'
+    want=tail[0]
+    size=len(want.encode())
+    return test+f'''var dst: FixedArray[u8, {size+1}]=fixed_new()
+	dst[{size}]=211
+	let len=xtc_transport_url(base: b"/distribution///",object: buf.as_slice().take({n}),edit dst: dst.as_mut_slice().take_mut({size}))
+	return xtc_wire_check(actual: dst.as_slice(),expected: {lit(want)},length: len)'''

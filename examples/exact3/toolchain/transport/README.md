@@ -1,0 +1,40 @@
+# Toolchain transport
+
+This group owns fetch.rs, fetch_tests.rs, http.rs and release.rs.
+The frozen interface is in ../PLAN.md. Run ./check.sh with the root
+check's environment. No external service is used by the differential
+harness. The crate suite exercises its own local HTTP fixtures.
+
+## Wire and response contracts
+
+Object name selectors 0 through 6 produce the head, commit basename,
+blob basename, trust path, catalog path, commits path and checked archive
+basename. Zero means refusal. Other results are the required size in
+bytes. A short destination is private and must be discarded. The URL
+writer strips trailing slashes before adding one separator. URL
+validation imports vendor/trust/origin.lsrk unchanged as trust_origin.
+
+Start xtc_http_step with a zeroed eight-word job and action 0. Pass the
+same status and limit until completion. Action 1 supplies the pending
+ticket, classification and count. Action 2 cancels an unissued request.
+Op 1 advances the header iterator, with class 0 for a value and 1 for
+the end. Op 2 reads at the offset in word 5 into at most word 6 bytes.
+Return 0 for a successful read, 1 for interrupted, 2 for timed out or
+would block, 3 for invalid data, 4 for another read error and 5 for an
+embedded library error. At terminal op 0 word 2 is 0 for a complete
+body, 1 for a confirmed miss, 2 through 10 for a refusal and 99 for
+cancellation. Op 255 rejects malformed calls. Drop body storage on
+every terminal path except success. K examines all lengths and does
+not accept a partial body.
+
+## Evidence boundary
+
+155 fixed comparisons and a private protocol suite run in the native
+optimized, native sanitizer, Pilot and Wasm builds. The generated check
+runs a million cases each for labels, URLs, timeout settings, two
+release hex decoders, commit names and HTTP response headers. The
+Rust harness borrows the original private decoder, timeout expression
+and status, length and successful read branches. The header and byte
+source are modeled. The five request paths come from fetch_tests.rs.
+The live crate suite and its runtime call audit are separate checks.
+The group ledger names the decisions still implemented by Rust.

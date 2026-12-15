@@ -1,0 +1,13 @@
+file	line	class	was	became	result	seconds	source
+transport/wire.lsrk	7	1	end<=as_u64(dst.len)	true	refused	1	if end<=as_u64(dst.len):
+transport/wire.lsrk	8	1	<	<=	refused	0	for i in 0..<s.len:
+transport/wire.lsrk	79	1	or	and	refused	1	if p==begin or (p-begin>1 and v[begin]==48): return false
+transport/wire.lsrk	81	1	or	and	refused	1	if p==v.len or v[p]!=46: return false
+transport/wire.lsrk	92	1	c==43	false	refused	1	if c==43: build=true
+transport/wire.lsrk	106	1	or	and	refused	1	if (kind==4 or kind==6) and not xtc_wire_lower(s: value,n: 64): return 0
+transport/protocol.lsrk	37	1	not digits	true	refused	1	if not digits: return xtc_http_done(edit job:,tag: 4)
+transport/protocol.lsrk	50	1	job.len<8	true	refused	0	if job.len<8: return 255
+transport/protocol.lsrk	61	1	==	!=	refused	1	if job[0]==1:
+transport/protocol.lsrk	62	1	==	!=	refused	1	if reply[1]==0: return xtc_http_length(header:,limit:,edit job:)
+transport/protocol.lsrk	86	1	tag==11	true	refused	1	if tag==11: return xtc_wire_add(edit dst:,p: 0,s: b"configure an HTTPS origin URL without credentials, query or fragment")
+transport/protocol.lsrk	103	1	tag==9	false	refused	1	if tag==9: return xtc_wire_add(edit dst:,p:,s: b"use an origin with a TLS certificate trusted by this machine")
