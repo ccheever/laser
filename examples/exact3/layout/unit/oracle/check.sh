@@ -6,3 +6,6 @@ cat "$d/lib.lsrk" arithmetic.lsrk distribution_tests.lsrk seeded_float_sum.lsrk 
 cat "$d/tests.json"
 "$LASER" build "$d/lib.lsrk" --release --lean --target=native64 --emit-abi "$d" --json >"$d/build.json"
 "$CC" -O3 -fPIC -ffp-contract=off -c "$d/lib.c" -o "$d/lib.o"
+"$CC" -O2 -ffp-contract=off -I "$d" oracle/alloc.c -lm -o "$d/alloc"
+"$d/alloc" >"$d/alloc.log"
+cat "$d/alloc.log"

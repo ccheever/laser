@@ -6,7 +6,9 @@ mkdir -p "$CARGO_TARGET_DIR" "$LASER_CACHE_DIR"
 export CARGO_TARGET_DIR="$(cd "$CARGO_TARGET_DIR" && pwd)"
 export LASER_CACHE_DIR="$(cd "$LASER_CACHE_DIR" && pwd)"
 d=$(mktemp -d "$CARGO_TARGET_DIR/unit-check.XXXXXXXX")
-export OUT_DIR="$d" TMPDIR="$d"
+# CARGO_MANIFEST_DIR is compiled into the stock audit. Never share its
+# test executable between the reduced reference and solver workspaces.
+export OUT_DIR="$d" TMPDIR="$d" CARGO_TARGET_DIR="$d/reference-target"
 echo "Check output in $d" >&2
 if [[ ${1:-} != k ]]; then
     : "${RUST_TREE:?Set RUST_TREE to the pinned Exact3 checkout}"
