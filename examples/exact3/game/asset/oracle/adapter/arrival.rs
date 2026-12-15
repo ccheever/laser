@@ -244,11 +244,17 @@ impl Arrival {
         .unwrap();
         self.visits = self.s[7];
         result(code).map_err(|e| (e, self.s[15]))?;
-        if let Some((&first, rest)) = self.transfers[..self.s[14] as usize].split_first() {
-            for &i in rest {
-                self.buffers[i as usize] = Some(bytes.clone());
-            }
-            self.buffers[first as usize] = Some(bytes);
+        let mut input = Some(bytes);
+        for i in 0.. {
+            let mut ticket = [0];
+            let op = k::ga_transfer(&self.s, &self.transfers, animated, i, &mut ticket).unwrap();
+            let value = match op {
+                0 => break,
+                1 => input.clone(),
+                2 => input.take(),
+                _ => unreachable!(),
+            };
+            self.buffers[ticket[0] as usize] = value;
         }
         Ok(())
     }

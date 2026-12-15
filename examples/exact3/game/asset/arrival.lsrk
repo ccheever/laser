@@ -328,3 +328,21 @@ pub fn ga_cancel(edit s: Slice[u64], edit slots: Slice[u32], edit release: Slice
 	s[2]=0
 	s[3]=0
 	return n
+
+// Rigid models retain the original allocation in the first slot. Copy all
+// aliases before consuming it. Animated and picture readers copy every slot.
+fn ga_move(s: Slice[u64], transfers: Slice[u32], animated: bool, i: u32) -> GaTransfer:
+	let n=as_u32(s[14])
+	if i>=n or n>transfers.len: return GaTransfer(op: GaMove.Done, slot: 0)
+	if animated or s[0]==0: return GaTransfer(op: GaMove.Copy, slot: transfers[i])
+	if i+1==n: return GaTransfer(op: GaMove.Take, slot: transfers[0])
+	return GaTransfer(op: GaMove.Copy, slot: transfers[i+1])
+
+@export_abi
+pub fn ga_transfer(s: Slice[u64], transfers: Slice[u32], animated: bool, i: u32, edit ticket: Slice[u32]) -> u32:
+	let t=ga_move(s:, transfers:, animated:, i:)
+	ticket[0]=t.slot
+	match t.op:
+		GaMove.Done: return 0
+		GaMove.Copy: return 1
+		GaMove.Take: return 2

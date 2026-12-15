@@ -1,0 +1,8 @@
+// Allocation commands name slots, never borrowed buffers.
+sum GaMove:
+	Done
+	Copy
+	Take
+record GaTransfer:
+	op: GaMove
+	slot: u32

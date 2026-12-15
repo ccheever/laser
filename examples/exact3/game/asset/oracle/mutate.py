@@ -29,6 +29,7 @@ mutations=[
 ('credit','delivery_2','let cost=as_u64(pitch)*as_u64(owners)','let cost=as_u64(pitch)*(as_u64(owners)+1)'),
 ('admission','delivery_1','return 835','return 836'),
 ('publication','delivery_1','shelf[0]=1','shelf[0]=0'),
+('transfer_policy','transfer','if animated or s[0]==0','if s[0]==0'),
 ('cancel','transfer','release[n]=i','release[n]=i+1'),
 ('animated','transfer','if animated: code=ga_animation','if not animated: code=ga_animation'),
 ('writer','writer','v: names.len)','v: names.len+1)'),
