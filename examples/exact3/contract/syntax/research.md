@@ -275,3 +275,22 @@ leaf streams and line counts. Integration passed 167 syntax tests and
 one dependent test. The differential evidence for cst.rs covers
 consumer behavior with grammar events and a slip result as inputs.
 No replacement of the Rust expression grammar is implied.
+
+[observed] The twenty-source join now scans for calls with the shared
+cs_ prefix before verification. At 5652c1ea there were 414 declarations
+and 97 distinct called cs_ names. In a scratch copy a deliberately
+undefined call failed with 'cursor/parser.lsrk:161: unresolved call to
+cs_absent'. A duplicate failed with 'cursor/parser.lsrk:162: CS_NONE
+already declared at shared.lsrk:2'. The guard checks names only. It
+does not validate the layout of a group's private buffers.
+
+[observed] Differential development run at 5652c1ea passed 22 checks
+and rejected 12 additional mutations. Inputs included 78 block
+transactions, 65 pairs of error streams and 99 use declarations. One
+stream contained 32 diagnostics, 30 of them retired, which must keep
+all 32 rows. An ordinary 21-row stream was truncated to 20. The
+parser's filter removes parsed errors on a refused lexical line.
+Only the public original supplies the expected ID order. Diagnostic
+input streams come from projections of the original parser before
+the merge. The block capture uses unchanged private methods in the
+scratch copy. Grouped imports await the vNext declarations producer.
