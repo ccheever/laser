@@ -131,6 +131,8 @@ An earlier assertion or driver failure exits 1.
 * `./check.sh mutations` copies sources to scratch. The per-file driver
   `oracle/audit.sh` also accepts one or more source filenames. The
   ledger lists every accepted equivalent change from the last sweep.
+  The proof stage also seeds M1 through M10 from the independent audit.
+  Each must reach a named failing assertion in the wasm32 replay.
 * `./check.sh integration` uses the staged library. The linked web
   package replaces only the eight assigned production modules and
   adds library discovery in its private build script. The dependent is

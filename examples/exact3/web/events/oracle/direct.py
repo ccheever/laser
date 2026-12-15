@@ -68,3 +68,24 @@ def direct(root,work,run,measure=False):
     count=int(re.search('routes compared (\\d+)',result)[1])
     assert count>=1000000
     return dict(routes=count,rejected=rejected,observed=observed,original_rejected=missing)
+
+def verify_calls(result):
+    required = {
+        'press_rows.press_rows': {'press_map'},
+        'press_haptic.marker': {'attribute','effect','cues'},
+        'press_haptic.publish': {'haptic'},
+        'press_haptic.install': {'install'},
+        'shortcuts.read': {'policy','shortcuts_used'},
+        'shortcuts.publish': {'chords'},
+        'shortcuts.refusal': {'policy'},
+        'tooltip.from_manifest': {'policy'},
+        'tooltip.publish': {'tooltip_part'},
+        'tooltip.refusal': {'policy'},
+    }
+    for entry, functions in required.items():
+        expected = {'web_events_'+fn for fn in functions}
+        assert expected <= set(result['observed'][entry]), entry
+        if not entry.endswith('.refusal'):
+            assert entry in result['rejected'], entry
+    assert result['original_rejected']=='missing K call press_haptic.install web_events_install'
+    assert result['routes']>=1000000

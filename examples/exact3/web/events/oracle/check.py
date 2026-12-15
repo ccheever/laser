@@ -15,7 +15,8 @@ if mode not in ('prepare','test','proof','bench','page','rung2','rung2-report','
 
 def fingerprint():
     files=sorted([*P('.').glob('*.lsrk'),*P('vendor').rglob('*.lsrk'),P('../types.lsrk'),
-                  *P('oracle/adapter').glob('*.rs'),P('oracle/vectors.jsonl')])
+                  *P('oracle/adapter').glob('*.rs'),P('oracle/vectors.jsonl'),P('check.sh'),
+                  *[p for p in P('oracle').iterdir() if p.suffix in {'.py','.lsrk','.rs','.sh','.mjs'}]])
     return hashlib.sha256(b''.join(p.read_bytes() for p in files)).hexdigest()
 report['source_sha256']=fingerprint()
 
@@ -253,6 +254,9 @@ def check():
         checkpoint('harvest',['rust_reproduced'],first)
     from generated import generated
     report['rung2']['generated']=generated(root,work,run)
+    from reviewer import reviewed
+    report['commands'].append('oracle/reviewer.py via oracle/mutate.py')
+    report['rung2']['reviewer_mutations']=reviewed(work,tests)
     if mode in ('check','rung2'):
         checkpoint('proof',sorted(set(report['rung2'])-{'census','rust_reproduced'}),1,lean=True)
         from integrate import integration
@@ -288,7 +292,10 @@ def conclude():
     assert report['rung2']['rust_reproduced']
     if mode=='differential':return
     r=report['rung2']
-    assert r['direct']['original_rejected'] and r['direct']['observed']
+    from reviewer import FAULTS
+    assert len(r['reviewer_mutations'])==len(FAULTS)
+    from direct import verify_calls
+    verify_calls(r['direct'])
     assert r['ok'] and r['passed']==r['wasm'] and r['generated'] and r['binding_bypasses_refused']
     assert r['census']['passed']==r['census']['wasm'] and r['census']['ok']
     assert all(report['rung1'][t]['approved'] for t in ('native64','wasm32'))

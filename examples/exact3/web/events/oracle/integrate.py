@@ -115,27 +115,17 @@ def integration(work,root,run,report,clean,mode,checkpoint=None):
     if mode!='check' and failures:raise RuntimeError('Integration failed '+str(failures))
 
 def compare_runs(work,root,report,clean):
-    """Consolidate a complete web run and an isolated dependent retest."""
+    """Repeat stock controls for the latest complete linked run only."""
     from status import totals
     from controls import controls
-    old=json.loads(P('first-integration.json').read_text())
-    fresh=json.loads(P('linked.json').read_text())
-    for name in ('rust_pin','compiler_pin','rustc','host'):
-        assert fresh[name]==old[name]==report[name]
-    assert fresh['source_sha256']==report['source_sha256']
-    for path in adapter.glob('*.rs'):
-        if path.stem not in ('lib','value'):assert path.read_bytes() in (work/'linked/web/src'/path.name).read_bytes()
-    for part,labels in [(old,['web']),(fresh,['dependent','assigned','dialogs','hourly','press'])]:
-        for label in labels:
-            text=(work/(label+'.log')).read_text()
-            row=part['rung3'][label]
-            assert all(row[k]==v for k,v in totals(text).items())
-            report['rung3'][label]=row
-        report['commands']+=[s for s in part['commands'] if s not in report['commands']]
-    report['rung3']['web']['revision']=old['revision']
-    report['rung3']['web']['note']='Full run predates press map and cue changes. Other entries use the current library.'
-    report['calls']=fresh['calls']
-    controls(root,work,report,clean)
-    P('integration.json').write_text(json.dumps(report,indent=2)+chr(10))
-    if any(row['exit'] for row in report['rung3'].values()):
+    linked=json.loads(P('integration.json').read_text())
+    for name in ('rust_pin','compiler_pin','rustc','host','source_sha256'):
+        assert linked[name]==report[name],name
+    assert set(linked['rung3'])=={'web','dependent','assigned','dialogs','press','hourly'}
+    for label,row in linked['rung3'].items():
+        text=(work/(label+'.log')).read_text()
+        assert all(row[k]==v for k,v in totals(text).items())
+    controls(root,work,linked,clean)
+    P('integration.json').write_text(json.dumps(linked,indent=2)+'\n')
+    if any(row['exit'] for row in linked['rung3'].values()):
         raise RuntimeError('Integration remains red')
