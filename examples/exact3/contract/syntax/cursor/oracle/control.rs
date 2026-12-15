@@ -60,6 +60,7 @@ fn diagnostics(s: &str, dst: &mut Vec<u8>) {
     }
 }
 fn main() {
+    expectations();
     names();
     uses();
     let mut blocks = vec![];
@@ -313,4 +314,83 @@ fn names() {
     }
     std::fs::write("names.bin", dst).unwrap();
     println!("{count} name vectors");
+}
+
+fn expectations() {
+    let mut dst = vec![];
+    let mut count = 0;
+    for s in [
+        "",
+        ":",
+        "from",
+        "some",
+        "none",
+        "other",
+        "if",
+        "false",
+        "_",
+        "=",
+        "==",
+        "(",
+        "\"xy\"",
+        "\x60raw\x60",
+        "0",
+        "0.25",
+        "2.500",
+        "3px",
+        "10.25ms",
+        "100%",
+    ] {
+        for mode in 0..7 {
+            expected(s, mode, &mut dst);
+            count += 1;
+        }
+    }
+    for (s, m) in [
+        ("action(", 7),
+        ("x(", 7),
+        ("a\n  foo", 8),
+        ("a\nb", 8),
+        ("a\n", 7),
+    ] {
+        expected(s, m, &mut dst);
+        count += 1;
+    }
+    std::fs::write("expected.bin", &dst).unwrap();
+    println!("{count} expectation vectors");
+    dst.clear();
+    count = 0;
+    for names in [
+        "a",
+        "a b",
+        "a aa",
+        "a b c b",
+        "a b a b",
+        "a a b a",
+        "x.y x x.y",
+        "α β α",
+        "name Name",
+        "name NAME name",
+    ] {
+        let words = names.split(' ').collect::<Vec<_>>();
+        let (line, msg, dup) = parser::duplicates_capture(&words);
+        put(&mut dst, words.len());
+        for w in words {
+            text(&mut dst, w);
+        }
+        put(&mut dst, line as usize);
+        text(&mut dst, &msg);
+        text(&mut dst, &dup);
+        count += 1;
+    }
+    std::fs::write("dups.bin", dst).unwrap();
+    println!("{count} duplicate vectors");
+}
+fn expected(s: &str, mode: usize, dst: &mut Vec<u8>) {
+    let (pos, id, msg) = parser::expectation_capture(s, mode);
+    text(dst, s);
+    put(dst, mode);
+    put(dst, pos);
+    text(dst, &id);
+    text(dst, &msg);
 }

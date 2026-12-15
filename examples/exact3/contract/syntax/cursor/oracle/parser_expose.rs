@@ -139,3 +139,53 @@ pub fn name_capture(src: &str, mode: usize) -> (String, usize) {
     };
     (msg, p.pos)
 }
+
+/// Snapshot rejected tokens without changing the parser's diagnostic path.
+pub fn expectation_capture(src: &str, mode: usize) -> (usize, String, String) {
+    let mut p = Parser::for_file(Lexer::tokenize(src, 1).unwrap(), src);
+    if mode == 7 {
+        p.next();
+    }
+    if mode == 8 {
+        p.next();
+        p.skip_newlines();
+    }
+    let result = match mode {
+        0 | 8 => return (p.pos, String::new(), describe(p.peek_kind())),
+        1 => p.expect_punct(":").map(|_| ()),
+        2 => p.expect_word("from").map(|_| ()),
+        3 => p.case_word("some").map(|_| ()),
+        4 => p.case_word("none").map(|_| ()),
+        5 => p.ident().map(|_| ()),
+        6 | 7 => p.newline(),
+        _ => unreachable!(),
+    };
+    match result {
+        Ok(_) => (p.pos, String::new(), String::new()),
+        Err(e) => (p.pos, e.id.to_string(), e.message),
+    }
+}
+
+/// Render the original duplicate diagnostics for explicit names.
+pub fn duplicates_capture(words: &[&str]) -> (u32, String, String) {
+    let attrs: Vec<_> = words
+        .iter()
+        .enumerate()
+        .map(|(i, w)| {
+            let span = Span::point(i as u32 + 1, 3);
+            Attr {
+                name: w.to_string(),
+                value: Expr::None(span),
+                span,
+                written: true,
+            }
+        })
+        .collect();
+    let msg = duplicate::<()>("component", words[0], Span::point(2, 3), Span::point(1, 3))
+        .unwrap_err()
+        .message;
+    match names::unique_attrs(&attrs, "Node") {
+        Ok(()) => (0, String::new(), msg),
+        Err(e) => (e.span.line, e.message, msg),
+    }
+}
