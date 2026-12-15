@@ -4,6 +4,7 @@ import lzma
 from pathlib import Path
 from run import suite, tmp
 from vertical_collect import unpack
+from test_calls import exercised
 from vertical_overlay import vertical
 
 
@@ -14,4 +15,4 @@ def integrated_driver(link):
     assert counts["passed"]==1 and counts["failed"]==0
     assert counts["calls"]=={"vertical_flow":500,"vertical_overflow":504}
     assert answers==lzma.decompress(Path("geometry/oracle/vertical.bin.xz").read_bytes())
-    return dict(counts=counts,sha256=hashlib.sha256(answers).hexdigest())
+    return dict(counts=counts,sha256=hashlib.sha256(answers).hexdigest(),feature_suite_calls=exercised(link))

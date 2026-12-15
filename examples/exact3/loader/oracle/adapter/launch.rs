@@ -34,7 +34,12 @@ pub(crate) fn collect(bytes: &[u8], url: &str, manifest: bool) -> Option<(u16, V
             2 => {
                 let p = plan.as_ref().unwrap();
                 set = LaunchSet::derive(p);
-                (true, "", set.rows.len() as u32, p.route_guards.len() as u64)
+                (
+                    true,
+                    "",
+                    u32::try_from(set.rows.len()).expect("length exceeds K slice width"),
+                    p.route_guards.len() as u64,
+                )
             }
             3 => (
                 guard_safe_pre_url(plan.as_ref().unwrap(), &set.rows[i]),
@@ -48,7 +53,7 @@ pub(crate) fn collect(bytes: &[u8], url: &str, manifest: bool) -> Option<(u16, V
                     (
                         true,
                         r.method.as_str(),
-                        r.headers.len() as u32,
+                        u32::try_from(r.headers.len()).expect("length exceeds K slice width"),
                         r.body.len() as u64,
                     )
                 })
@@ -57,7 +62,7 @@ pub(crate) fn collect(bytes: &[u8], url: &str, manifest: bool) -> Option<(u16, V
                 output.push(request.take().unwrap());
                 (true, "", 0, 0)
             }
-            6 => return Some((c[0] as u16, output)),
+            6 => return Some((u16::try_from(c[0]).ok()?, output)),
             _ => return None,
         };
         op = loader_plan_step(&mut c, ok, method.as_bytes(), n, size).unwrap();
@@ -72,7 +77,7 @@ fn bytes(h: &[u32], at: u32) -> Vec<u8> {
     let p = at as usize;
     h[p + 1..p + 1 + h[p] as usize]
         .iter()
-        .map(|&v| v as u8)
+        .map(|&v| u8::try_from(v).expect("invalid K string byte"))
         .collect()
 }
 pub fn resolve(plan: &Plan, row: &LaunchRow, url: &str) -> Option<Request> {
@@ -83,13 +88,13 @@ pub fn resolve(plan: &Plan, row: &LaunchRow, url: &str) -> Option<Request> {
         LaunchBody::Json => (1, ""),
         LaunchBody::Graphql(d) => (2, d.as_str()),
     };
-    let mut size = 16384;
+    let mut size: usize = 16384;
     loop {
         let (mut h, mut a) = (vec![0; size], vec![0; size]);
         match loader_top(&p.s, url.as_bytes(), &p.v, &mut h, &mut a).unwrap() {
             0 => return None,
             2 => {
-                size *= 2;
+                size = size.checked_mul(2).filter(|n| u32::try_from(*n).is_ok())?;
                 continue;
             }
             _ => {}
@@ -115,7 +120,7 @@ pub fn resolve(plan: &Plan, row: &LaunchRow, url: &str) -> Option<Request> {
         match op {
             0 => return None,
             2 => {
-                size *= 2;
+                size = size.checked_mul(2).filter(|n| u32::try_from(*n).is_ok())?;
                 continue;
             }
             _ => {

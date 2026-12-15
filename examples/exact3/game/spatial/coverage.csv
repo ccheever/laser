@@ -2,8 +2,8 @@ rust_path,rust_lines,kind,status,rung,k_paths,notes
 game/spatial/examples/bench.rs,302,example,partial,2,examples.lsrk,Lattice and SplitMix64 values. Timing and benchmark driver in Rust
 game/spatial/examples/kept/readings.rs,33,example,complete,3,examples.lsrk readings.lsrk vendor/data/text.lsrk,Embedded fixture with exact binary64 rounding and UTF-8 padding. Header and formatted rows integrated.
 game/spatial/examples/spatial_digest.rs,9,example,complete,3,digest.lsrk swarm.lsrk,Native driver prints the K script result with K hexadecimal formatting and an exact stdout comparison.
-game/spatial/examples/spatial_digest_wasm.rs,12,example,partial,2,digest.lsrk,Wasm folds captured words. Simulation in Rust
-game/spatial/examples/spatial_entries.rs,252,example,partial,2,examples.lsrk,Regular and clustered placements. Host times and reports in Rust
+game/spatial/examples/spatial_digest_wasm.rs,12,example,partial,2,digest.lsrk,Wasm folds a supplied survey stream. Only the native K swarm can invoke the host ECS.
+game/spatial/examples/spatial_entries.rs,252,example,partial,2,examples.lsrk,Regular and clustered placements. K formats the rows. Host times and reports the campaign in Rust
 game/spatial/src/cells.rs,349,src,complete,3,table.lsrk cells.lsrk shape.lsrk,Live open addressing with gap closing and dense relaying. Separate batch has chained storage
 game/spatial/src/index.rs,685,src,partial,3,index.lsrk policy.lsrk world.lsrk components.lsrk,Live refresh dispatch and mark ordering and row edit plan. Rust retains the revision log and ECS reads and reverse spots.
 game/spatial/src/lib.rs,628,src,partial,2,world.lsrk types.lsrk components.lsrk batch.lsrk,Typed components and configuration. Engine capability and Reader remain Rust

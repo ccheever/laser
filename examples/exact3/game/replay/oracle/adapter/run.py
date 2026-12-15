@@ -24,6 +24,14 @@ def integrate(s,r,run,evidence):
     inputs=[f for f in (r/'tests').rglob('*') if f.is_file()]
     assert all(f.read_bytes()==(replay/f.relative_to(r)).read_bytes() for f in inputs)
     shutil.copy('oracle/adapter/bindings.rs',s)
+    bindings=s/'abi/gr.rs'
+    def observe(m):
+        return m[0]+"""
+    std::thread_local! { static OBSERVED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) }; }
+    if !OBSERVED.with(|v| v.replace(true)) { super::record_entry("ENTRY"); }""".replace("ENTRY",m[1])
+    code,n=re.subn(r'let st = unsafe \{ laser_(gr_\w+)\([^\n]+\n    LaserError::from_status\(st\)\?;',observe,bindings.read_text())
+    assert n>100,n
+    bindings.write_text(code)
     run('rustc','--edition=2021','-O','--crate-name','grbindings','--crate-type=rlib',s/'bindings.rs','-L',s,'-lstatic=gr','--out-dir',s,cwd=r)
     os.environ['RUSTFLAGS']=f'--extern grbindings={s}/libgrbindings.rlib -Ldependency={s}'
     os.environ["RUSTDOCFLAGS"]=os.environ["RUSTFLAGS"]
@@ -31,6 +39,8 @@ def integrate(s,r,run,evidence):
     print(evidence["example"],flush=True)
     counts={}
     for profile,args in [('release',['--release']),('debug',[])]:
+        trace=s/(profile+'.tsv')
+        os.environ['GR_REPLAY_TRACE']=str(trace)
         log=run('cargo','test','--offline','--locked',*args,'-p','exact-game-replay','-p','exact-game-scenario',cwd=game)
         (s/(profile+'.txt')).write_text(log)
         results=[int(n) for n in re.findall(r'test result: ok. (\d+) passed',log)]

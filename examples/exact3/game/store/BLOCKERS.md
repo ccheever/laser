@@ -6,6 +6,20 @@
 * One replay of Rust tests/tools.rs used `for i in 0..<data.len/8:` with two little-endian word reads in its body. All three test arms passed, then the Wasm build said `error: wasm32 Lean certify gate failed (0/7 sites Lean-certified)`. Verify reported `replay.function 1 failed Lean cutpoint check` and function 2. Naming `let count=data.len/8` before `for i in 0..<count:` passed. I wanted the original range and a diagnostic at that expression.
 * The stock macOS archiver rejected `ar rcsD` with `illegal option -- D`. The first driver used the installed llvm-ar through a scratch symlink. On 378c10b8 the joined native library builds with the system archiver.
 
+### Shift distance and a loop cutpoint in table decoding
+
+On 378c10b8, `laser check shift-kind.lsrk` reports `[LSR0105] Error line 3:2 (70..99): binary operands have different integer types: u64 and u32` for the following mask.
+
+```
+pub fn mask(finish: u32) -> u64:
+	let full: u64=18446744073709551615
+	return full>>(63-(finish&63))
+```
+
+I wanted the inner subtraction inferred from finish. The current decoder gives the shift distance its own `let drop: u32=63-(finish&63)` and uses `full>>drop`.
+
+The first inline maximum-index check in gs_replay_windows passed all three arms. The Wasm build reported `wasm32 Lean certify gate failed (59/165 sites Lean-certified)`. Verify named a cutpoint in gs_replay_windows and its generated caller. Calling the identical assertions in gs_window_limits before the loop let all the cases pass the gate and run under Node. A shorter test with just a literal header and a loop also passed, so I have no isolated trigger for that failure.
+
 ### Slice header in a precondition
 
 For work.rs diagnostics the bounded queue stores its occupied count in word zero. On dc92ac9b this program failed with a populated header.

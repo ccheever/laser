@@ -1,0 +1,14 @@
+// Internal reclamation and ABI boundaries do not appear in the public API.
+fn audit_handoff() -> bool:
+	if ply_music_trim(head: 4096, size: 4100)!=0: return false
+	if ply_music_trim(head: 4097, size: 4100)!=4097: return false
+	var l: FixedArray[f32, 1]=fixed_new()
+	var r: FixedArray[f32, 2]=fixed_new()
+	var dst: FixedArray[f32, 2]=fixed_new()
+	if ply_stereo(left: l.as_slice(), right: r.as_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	var counts: FixedArray[u64, 14]=fixed_new()
+	let c=ply_player_new(rate: 48000, hz: 60, delay: 2)
+	let first=ply_player_push(c:, edit counts: counts.as_mut_slice(), arrived: 7, history: 0, start: 5, begins: true, restart: false, keep: false)
+	if first.known!=1 or first.next!=5 or first.clear!=1: return false
+	let next=ply_player_push(c: first, edit counts: counts.as_mut_slice(), arrived: 10, history: 1, start: 9, begins: true, restart: false, keep: true)
+	return next.history==1 and next.next==9 and next.clear==0

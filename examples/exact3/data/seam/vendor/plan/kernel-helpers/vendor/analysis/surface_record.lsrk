@@ -1,0 +1,66 @@
+const PA_SURFACE_SOURCE: Slice[u8]=b"exactSurface"
+const PA_SURFACE_MAX_BYTES: u64=16777216
+const PA_SURFACE_HOST_FIELDS: Slice[u8]=b"presented"
+
+fn pa_oversize(bytes: u64, edit d: Slice[u8]) -> u32:
+	var p=pa_add(edit d:, p: 0, s: b"record is ")
+	p=pa_decimal(edit d:, p:, v: bytes)
+	p=pa_add(edit d:, p:, s: b" bytes, over the ")
+	p=pa_decimal(edit d:, p:, v: PA_SURFACE_MAX_BYTES)
+	p=pa_add(edit d:, p:, s: b"-byte (")
+	p=pa_decimal(edit d:, p:, v: PA_SURFACE_MAX_BYTES>>20)
+	return pa_add(edit d:, p:, s: b" MiB) limit")
+
+fn pa_surface_name(s: Slice[u8], r: u32) -> u32:
+	if s.read_u32_le(r+12)!=1: return PA_FULL
+	let c=pa_resolve(s:, row: pa_row(s:, t: 5, i: s.read_u32_le(r+8)))
+	if c.len!=6 or s[c.offset]!=2 or s[c.offset+5]!=40: return PA_FULL
+	return s.read_u32_le(c.offset+1)
+
+// Each frame enters the element first, then visits fields in order.
+// A single flat list avoids consuming the value decoder's depth budget.
+fn pa_signature(s: Slice[u8], id: u32, edit d: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var stack: FixedArray[u32, 66]=fixed_new()
+	stack[0]=id
+	stack[1]=PA_FULL
+	var top: u32=0
+	var n: u32=0
+	var p=pa_byte(edit d:, p: 0, v: 6)
+	p=pa_word(edit d:, p:, v: 0)
+	while true:
+		if p==PA_FULL: return p
+		if top>64: return 0
+		let r=pa_row(s:, t: 2, i: stack[top])
+		let len=s.read_u32_le(r+12)
+		let state=stack[top+1]
+		if state==PA_FULL:
+			let elem=s.read_u32_le(r+4)
+			p=pa_number(edit d:, p:, v: u32_to_f64(s.read_u32_le(r)))
+			p=pa_named(s:, id: s.read_u32_le(r+16), edit d:, p:)
+			p=pa_bool(edit d:, p:, v: elem!=PA_FULL)
+			n+=3
+			stack[top+1]=0
+			if elem!=PA_FULL:
+				if top==64: return 0
+				top+=2
+				stack[top]=elem
+				stack[top+1]=PA_FULL
+			continue
+		if state==0:
+			p=pa_number(edit d:, p:, v: u32_to_f64(len))
+			n+=1
+		if state==len:
+			if top==0: break
+			top-=2
+			continue
+		let f=pa_row(s:, t: 3, i: s.read_u32_le(r+8)+state)
+		p=pa_named(s:, id: s.read_u32_le(f), edit d:, p:)
+		n+=1
+		stack[top+1]=state+1
+		if top==64: return 0
+		top+=2
+		stack[top]=s.read_u32_le(f+4)
+		stack[top+1]=PA_FULL
+	let count=pa_word(edit d:, p: 1, v: n)
+	return p

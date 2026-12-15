@@ -1,9 +1,11 @@
 {
-  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "laser": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
   "compiler_sha256": "4bd3d621cac88c05863048f557ace12b06827a60294c50681a8778b4bc0e0075",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "commands": [
+    {
+      "command": "rustc --version",
+      "exit": 0
+    },
     {
       "command": "$LASER verify $S/port.lsrk --lean --target=native64 --json",
       "exit": 0
@@ -169,6 +171,9 @@
     "wasm_stack_bytes": 1048576
   },
   "source_sha256": "1c61f1022ddd276aa14fc36d033af558d0c8f4f8d008b0ea74db3c4be10bfae8",
+  "laser": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "native64": {
     "lean_approved_sites": 203,
     "lean_total_sites": 324,
@@ -192,8 +197,11 @@
   "audio_wasm_bytes": 229695,
   "reference_passed": 32,
   "vectors": 161,
+  "private_cases": [
+    "audit_handoff"
+  ],
   "replay_audit": {
-    "declarations": 305,
+    "declarations": 307,
     "unresolved": [],
     "duplicates": [],
     "largest_fixed_locals_bytes": 4220,
@@ -204,8 +212,8 @@
     "native-asan-ubsan",
     "pilot"
   ],
-  "three_arm_passed": 161,
-  "wasm_passed": 161,
+  "three_arm_passed": 162,
+  "wasm_passed": 162,
   "mutations": [
     [
       "rate/1000",

@@ -1,0 +1,127 @@
+@export_abi
+pub fn rg_meets(a,b,c,d: u32) -> bool:
+	return (a&d)!=0 and (b&c)!=0
+
+fn rg_window_valid(a: Slice[u64]) -> bool:
+	facets fuel
+	for i in 0..<3:
+		if not rg_finite(a[i]) or not rg_finite(a[i+3]) or rg_f(a[i])>rg_f(a[i+3]): return false
+	return true
+
+// Motion tags 0 fixed, 1 advance, 2 jump, 3 first appearance.
+// Each pose packs translation, rotation and scale in ten low words.
+fn rg_frame(a: Slice[u64],end: u32) -> RgFrame:
+	facets fuel
+	if a[0]==0: return RgFrame(t: co_zero(),u: co_zero(),w: 1.0,valid: true)
+	let i=1+10*end
+	let t=CoW(x: rg_f(a[i]),y: rg_f(a[i+1]),z: rg_f(a[i+2]))
+	let q=CoW(x: rg_f(a[i+3]),y: rg_f(a[i+4]),z: rg_f(a[i+5]))
+	let w=rg_f(a[i+6])
+	let len=f64_sqrt(co_dot(a: q,b: q)+w*w)
+	var valid=rg_abs(len-1.0)<=0.0001 and (a[0]!=3 or end==1)
+	for j in 0..<3:
+		if not rg_finite(a[i+j]) or a[i+j+7]!=0x3f800000: valid=false
+	if not valid: return RgFrame(t:,u: q,w:,valid: false)
+	let u=CoW(x: -q.x/len,y: -q.y/len,z: -q.z/len)
+	return RgFrame(t:,u:,w: w/len,valid:)
+
+fn rg_relative(turn,shift: RgFrame,point: CoW) -> CoW:
+	let v=co_sub(a: point,b: shift.t)
+	let uv=co_cross(a: turn.u,b: v)
+	let r=co_add(a: co_mul(v: uv,k: turn.w),b: co_cross(a: turn.u,b: uv))
+	return co_step(a: v,b: r,k: 2.0)
+
+fn rg_corner(a: Slice[u64],k: u32) -> CoW:
+	return CoW(x: rg_f(a[(k&1)*3]),y: rg_f(a[1+((k>>1)&1)*3]),z: rg_f(a[2+((k>>2)&1)*3]))
+
+// mode 0 one frame, 1 both endpoints, 2 the four combinations on a path.
+fn rg_box(body: Slice[u64],start,end: RgFrame,mode: u32,flags: u64,edit dst: Slice[u64]) -> bool:
+	facets fuel
+	var lo=CoW(x: 1.0e300,y: 1.0e300,z: 1.0e300)
+	var hi=co_neg(lo)
+	var far: f64=0.0
+	var count: u32=1
+	if mode==1: count=2
+	if mode==2: count=4
+	for i in 0..<count:
+		var turn=start
+		var shift=start
+		if i==1 or i==3: shift=end
+		if i>=2 or (mode==1 and i==1): turn=end
+		for j in 0..<8:
+			let p=rg_relative(turn:,shift:,point: rg_corner(a: body,k: j))
+			far=rg_max(a: far,b: co_len(p))
+			lo=CoW(x: rg_min(a: lo.x,b: p.x),y: rg_min(a: lo.y,b: p.y),z: rg_min(a: lo.z,b: p.z))
+			hi=CoW(x: rg_max(a: hi.x,b: p.x),y: rg_max(a: hi.y,b: p.y),z: rg_max(a: hi.z,b: p.z))
+	var pad=far/65536.0
+	if mode==2 and not rg_fault(bits: flags,n: 10):
+		let dot=rg_abs(co_dot(a: start.u,b: end.u)+start.w*end.w)
+		pad=far*(1.0-rg_min(a: 1.0,b: dot))+pad
+	for axis in 0..<3:
+		let l=co_at(v: lo,i: axis)
+		let h=co_at(v: hi,i: axis)
+		var x=rg_below(l-pad)
+		var y=rg_above(h+pad)
+		if rg_fault(bits: flags,n: 8):
+			x=rg_bits(l)
+			y=rg_bits(h)
+		if not rg_finite(x) or not rg_finite(y): return false
+		dst[axis]=x
+		dst[axis+3]=y
+	return true
+
+// Returns words published. 0 absent, 100 window refusal, 101 trajectory.
+@export_abi
+pub fn rg_motion(op: u32,flags: u64,a: Slice[u64],edit dst: Slice[u64]) -> u64:
+	facets fuel
+	let tag=a[0]
+	if op<=1:
+		if op==0 and tag==3: return 0
+		for i in 0..<10:
+			var v=a[1+op*10+i]
+			if tag==0:
+				v=0
+				if i>=6: v=0x3f800000
+			dst[i]=v
+		return 10
+	let start=rg_frame(a:,end: 0)
+	let end=rg_frame(a:,end: 1)
+	if op==2 or op==3:
+		var f=start
+		if op==3: f=end
+		if not f.valid: return 0
+		let _=co_write(edit dst:,at: 0,v: rg_relative(turn: f,shift: f,point: co_read(v: a,at: 21)))
+		return 3
+	if op==4:
+		if not end.valid or (tag<2 and not start.valid): return 0
+		let p=co_read(v: a,at: 21)
+		let q=co_read(v: a,at: 24)
+		var hi=rg_relative(turn: end,shift: end,point: q).y
+		var lo=hi
+		if tag<2: lo=rg_relative(turn: start,shift: start,point: p).y
+		if rg_fault(bits: flags,n: 22):
+			lo=p.y
+			hi=q.y
+		dst[0]=f64_to_bits(lo)
+		dst[1]=f64_to_bits(hi-lo)
+		return 2
+	if op==5 and not rg_window_valid(a.tail(21)): return 100
+	if op==6 and rg_fault(bits: flags,n: 29): return 0
+	if not end.valid or (tag!=3 and not start.valid): return 101
+	if op==6: return 0
+	if tag==0:
+		for i in 0..<6: dst[i]=a[21+i]
+		return 6
+	if tag==1 and not rg_fault(bits: flags,n: 9):
+		if rg_box(body: a.tail(21),start:,end:,mode: 2,flags:,edit dst:): return 6
+		return 101
+	if tag==2 and rg_fault(bits: flags,n: 28):
+		if rg_box(body: a.tail(21),start:,end:,mode: 1,flags:,edit dst:): return 6
+		return 101
+	var off: u32=0
+	if tag==2:
+		if not rg_box(body: a.tail(21),start:,end:,mode: 0,flags:,edit dst:): return 101
+		off=6
+	if not rg_box(body: a.tail(21),start: end,end:,mode: 0,flags:,edit dst: dst.tail_mut(off)): return 101
+	if tag==3: return 7
+	return as_u64(off+6)

@@ -100,6 +100,8 @@ fn main() {
     confirm_vectors();
     contracts::sample();
     atom_rows();
+    directories(&cases::valid());
+    directories(&Capsule::decode(&old).unwrap());
     variants(&cases::valid());
     variants(&Capsule::decode(&old).unwrap());
     pins();

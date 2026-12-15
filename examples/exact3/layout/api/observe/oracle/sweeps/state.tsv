@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+state.lsrk	5	1	pos<as_u64(dst.len)	true	refused	3	if pos<as_u64(dst.len):
+state.lsrk	5	1	<	<=	SURVIVED	2	if pos<as_u64(dst.len):
+state.lsrk	8	1	<	<=	refused	0	for i in 0..<n: dst[start+i]=s[i]
+state.lsrk	52	1	id==0	true	refused	2	if id==0:
+state.lsrk	67	1	<	<=	refused	0	for i in 0..<n:
+state.lsrk	73	1	rows[other]==rows[p] and la_obs_rank(rows[other+1])<=la_obs_rank(rows[p+1])	false	SURVIVED	3	if rows[other]==rows[p] and la_obs_rank(rows[other+1])<=la_obs_rank(rows[p+1]): break
+state.lsrk	73	1	<=	<	SURVIVED	3	if rows[other]==rows[p] and la_obs_rank(rows[other+1])<=la_obs_rank(rows[p+1]): break
+state.lsrk	83	1	>	>=	refused	2	while i>0:
+state.lsrk	84	1	owners[i-1]<=value	true	refused	3	if owners[i-1]<=value: break
+state.lsrk	98	1	false	true	refused	2	var comma=false
+state.lsrk	99	1	==	!=	refused	3	if pass==1:
+state.lsrk	99	1	pass==1	false	refused	2	if pass==1:
+state.lsrk	99	1	pass==1	true	refused	2	if pass==1:
+state.lsrk	101	1	p<counts.len or q<owners.len	false	refused	2	while p<counts.len or q<owners.len:
+state.lsrk	104	1	<	<=	refused	3	if q<owners.len and as_u64(owners[q])<id: id=as_u64(owners[q])
+state.lsrk	105	1	==	!=	refused	116	let present=p<counts.len and counts[p]==id
+state.lsrk	107	1	present	true	refused	2	if present:
+state.lsrk	111	1	==	!=	refused	194	while q<owners.len and as_u64(owners[q])==id:
+state.lsrk	111	1	<	<=	refused	2	while q<owners.len and as_u64(owners[q])==id:
+state.lsrk	114	1	(pass==0)!=present or expected==held	false	refused	3	if (pass==0)!=present or expected==held: continue
+state.lsrk	114	1	!=	==	refused	2	if (pass==0)!=present or expected==held: continue
+state.lsrk	114	1	(pass==0)!=present or expected==held	true	refused	2	if (pass==0)!=present or expected==held: continue
+state.lsrk	115	1	comma	false	SURVIVED	2	if comma:
+state.lsrk	121	1	present	true	refused	3	if present:
+state.lsrk	172	1	m[25]!=0	true	refused	2	if m[25]!=0:
+state.lsrk	222	1	or	and	SURVIVED	2	if m.len<29 or rows.len%14!=0 or questions.len%3!=0 or counts.len%2!=0: return 0
+state.lsrk	222	1	!=	==	refused	2	if m.len<29 or rows.len%14!=0 or questions.len%3!=0 or counts.len%2!=0: return 0
+state.lsrk	222	1	m.len<29 or rows.len%14!=0 or questions.len%3!=0 or counts.len%2!=0	true	refused	2	if m.len<29 or rows.len%14!=0 or questions.len%3!=0 or counts.len%2!=0: return 0
+state.lsrk	224	1	<	<=	SURVIVED	2	if order.len<n or as_u64(owners.len)<needed: return 0
+state.lsrk	224	1	<	<=	SURVIVED	2	if order.len<n or as_u64(owners.len)<needed: return 0
+state.lsrk	224	1	order.len<n or as_u64(owners.len)<needed	false	SURVIVED	3	if order.len<n or as_u64(owners.len)<needed: return 0
+state.lsrk	241	1	<	<=	refused	0	for i in 0..<n:
+state.lsrk	243	1	==	!=	refused	2	if r[0]==1:
+state.lsrk	249	1	<	<=	refused	0	for j in 0..<size:
+state.lsrk	257	1	==	!=	refused	2	else if r[0]==2:
+state.lsrk	276	1	r[0]==4	true	SURVIVED	2	else if r[0]==4:
+state.lsrk	277	1	not above	false	refused	2	if not above:
+state.lsrk	288	1	not above	false	refused	3	if not above:
+state.lsrk	288	1	not above	true	refused	2	if not above:
+state.lsrk	296	1	<	<=	refused	0	for i in 0..<checks.len:

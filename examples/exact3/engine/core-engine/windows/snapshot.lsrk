@@ -99,7 +99,7 @@ pub fn ce_nav_snapshot_decode(src: Slice[u8], edit words: Slice[u64]) -> u64:
 			let start=c.used
 			for k in 0..<params:
 				if not ce_windows_param(src:, edit words:, edit c:, start:): break
-			if c.error!=0: break
+			if c.error!=0: return as_u64(c.error)<<32
 			words[start-1]=as_u64((c.used-start)/2)
 		if c.error!=0: break
 	if c.error!=0: return as_u64(c.error)<<32

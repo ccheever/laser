@@ -1,0 +1,3 @@
+file	line	was	became	reason
+revalidate.lsrk	4	>	>=	The dominating comparison is heap[a]!=heap[b]. Unsigned unequal operands have identical > and >= results.
+products.lsrk	42	drain.refused or drain.request!=la_graph_pair(hi: LA_GRAPH_SPACE, lo: space)	false	The private queue has exactly one fragment with one space edge and three available entries. Its successful release always drains to this space with a limit of 64. The caller cannot supply another queue or fragment.

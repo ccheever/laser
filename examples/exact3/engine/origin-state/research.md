@@ -3,7 +3,7 @@
 ## Verdict and scope
 
 K owns the collection and launch state transitions. The six sources
-account for 3,693 Rust lines. The 779-line Rust fixture file is replayed.
+account for 3,687 Rust lines. The 778-line Rust fixture file is replayed.
 All seven rows have integrated evidence. The driver records the compiler
 and Exact3 pins, host and per-command outcomes in [evidence](evidence.json).
 The shipped Rust tree is unchanged.

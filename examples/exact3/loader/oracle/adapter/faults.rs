@@ -80,7 +80,10 @@ impl Faults {
         loader_pass(&mut self.rows, &self.blob, prefix.as_bytes()).unwrap()
     }
     pub fn hits(&self) -> Vec<u32> {
-        self.rows.chunks_exact(10).map(|a| a[8] as u32).collect()
+        self.rows
+            .chunks_exact(10)
+            .map(|a| u32::try_from(a[8]).expect("K index out of range"))
+            .collect()
     }
     fn enqueue(&mut self, kind: u64, key: u64, payload: Payload, pending: [u64; 3]) {
         let id = loader_fault_slot(&mut self.state).unwrap();

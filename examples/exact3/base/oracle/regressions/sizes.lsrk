@@ -1,0 +1,7 @@
+@export_abi
+pub fn test_base_size_edge() -> bool:
+	let maximum: usize=~0
+	if as_u64(maximum)>4294967295:
+		let edge: usize=4294967295
+		if base_usize_u32(edge+1)!=-1: return false
+	return true

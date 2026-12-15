@@ -1,6 +1,7 @@
 use exact_pkg_background::*;
 use serde_json::json;
 
+mod bg_refusals;
 mod doors;
 fn main() {
     doors::vectors();
@@ -75,6 +76,7 @@ fn main() {
             ])
         );
     }
+    bg_refusals::vectors();
 }
 
 fn redirects() {
@@ -160,6 +162,8 @@ fn redirects() {
     ] {
         record(&g, &[url]);
     }
+    record(&g, &["https://api.example", "https://bad.example", "broken"]);
+    record(&g, &["broken", "https://bad.example"]);
 }
 
 fn reducer() {
@@ -333,14 +337,15 @@ fn native_vectors() {
             (3, 5000, None),
             (1, 5000, None),
             (3, 1, Some(0)),
+            (usize::MAX, u64::MAX, Some(1)),
         ]
         .into_iter()
         .chain((0..3).map(|_| {
             seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
             (
-                (seed % 30) as usize,
+                usize::try_from(seed % 30).unwrap(),
                 (seed >> 32) % 4000,
-                Some((seed % 6) as usize),
+                Some(usize::try_from(seed % 6).unwrap()),
             )
         })) {
             let res = host
@@ -399,6 +404,7 @@ fn native_vectors() {
         log.push(json!([["destroy"], null]));
     }
     register(&mut log, &mut host, "a", "x", 20000, false);
+    register(&mut log, &mut host, "", "", 0, false);
     log.push(json!([
         ["cancelAccount", "a"],
         host.cancel_account_schedules("a").map_err(err)

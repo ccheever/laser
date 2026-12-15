@@ -90,3 +90,28 @@ pub fn pc_tier_boundary(op: u32, initialised, reopened, ready, accepted, fresh: 
 	r.reopen=reopened and not r.invalidate
 	r.clear=r.reopen
 	return r
+
+// A bit per required World resource in the order of the two common
+// lists, then tier gravity and its two retained manifold maps.
+@export_abi
+pub fn pc_resource_request(present: u32, missing: bool) -> u32:
+	if missing: return 12
+	if pc_initialised(present): return 11
+	for i in 0..<11:
+		if (present&(1<<i))==0: return i
+	return 12
+
+@export_abi
+pub fn pc_owed_space(fresh: bool, edited, targeted: u32) -> u64:
+	return pc_checkpoint_cost(header: 9, fresh:, edited:, targeted:)
+
+@export_abi
+pub fn pc_owed_accept_request(ready, reopened, fresh: bool) -> bool:
+	return ready and reopened and not fresh
+
+// 0 empty, 1 carry the typed slot, 2 reject a foreign checkpoint.
+@export_abi
+pub fn pc_owed_restore(empty, typed: bool) -> u32:
+	if typed: return 1
+	if empty: return 0
+	return 2

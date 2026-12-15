@@ -62,7 +62,7 @@
       "log": "log11"
     },
     {
-      "command": "node $CARGO_TARGET_DIR/render.7TLIehAO/examples/exact3/game/render-core/storage/oracle/wasm.js",
+      "command": "node $CARGO_TARGET_DIR/render.sKLcI7vb/examples/exact3/game/render-core/storage/oracle/wasm.js",
       "exit": 0,
       "log": "log12"
     },
@@ -440,20 +440,256 @@
       "command": "$LASER test mutation.lsrk",
       "exit": 1,
       "log": "reinsert"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "page_limit"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "page_clip"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "page_mask"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "page_remove"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "page_set"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "page_count"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "page_insert"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "page_erase"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "page_has"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "page_pop"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "page_continuation"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "runs_last"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "runs_skip"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "runs_seed"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "runs_grow"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "runs_suffix"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "runs_merge"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "runs_overlap"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "runs_high"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "runs_scan"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "runs_compact"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "pose_raw_tx"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "pose_raw_qw"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "pose_raw_sz"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "pose_admit"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "pose_phase"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "pose_endpoint"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "pose_word"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "pose_short"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "pose_break"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "pose_now"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "pose_second"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "pose_settled"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "pose_pages"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "pose_turn"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "pose_stale"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "pose_identity"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "pose_latest"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "pose_generation"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "pose_owner"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "pose_name"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "pose_drop"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "pose_side"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "dirty_two"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "dirty_nested"
+    },
+    {
+      "command": "rustc --version",
+      "exit": 0,
+      "log": "log133"
     }
   ],
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
   "rungs": {
     "1": {
-      "total_fns": 38,
-      "verified_fns": 35,
-      "lean_total_sites": 347,
-      "lean_approved_sites": 347,
+      "total_fns": 95,
+      "verified_fns": 91,
+      "lean_total_sites": 552,
+      "lean_approved_sites": 552,
       "lean_residuals": []
     },
     "2": {
       "inputs": {
+        "pages": 22,
+        "runs": 120,
+        "endpoints": 40,
+        "codec": 8,
+        "generation": 24,
         "query": 83,
         "edits": 71,
         "pool": 12,
@@ -463,10 +699,11 @@
         "threshold": 1,
         "capacity": 14
       },
-      "native_trace_operations": 4000,
-      "mutations": 75,
-      "wasm": 11,
-      "native": 11,
+      "native_trace_operations": 14240,
+      "generation_frames": 512,
+      "mutations": 120,
+      "wasm": 34,
+      "native": 34,
       "arms": 3
     }
   }

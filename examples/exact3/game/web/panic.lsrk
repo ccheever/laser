@@ -27,3 +27,39 @@ pub fn gw_receipt(edit dst: Slice[u8], state, mode: u32, chunk: Slice[u8]) -> u3
 		while n>0 and n<state and (dst[n]&192)==128:
 			n=n-1
 	return 65536|gd_copy(edit dst:, at: n, src: GW_CUT)
+
+// Requests 1 exchange the instance flag, 2 install the hook, 3 accept,
+// 4 lock the receipt, 5 visit a typed payload, 6 print text, 7 format
+// the panic, 8 write the delivery code, 9 read a raised refusal.
+// Step 10 starts the hook, 20 a diagnostic read. 0 refuses a claim.
+@export_abi
+pub fn gw_hook(step: u32, taken, seeded, immediate, typed, dropped, delivery, text: bool) -> u32:
+	if step==0: return 1
+	if step==1:
+		if not gw_claim(taken:, seeded:): return 0
+		if immediate: return 3
+		return 2
+	if step==2: return 3
+	if step==10: return 4
+	if step==11:
+		if typed and not dropped: return 5
+		if delivery: return 8
+		if text: return 6
+		return 7
+	if step==20:
+		if immediate: return 9
+		return 4
+	return GW_BAD
+
+// bit 17 stops the Refusal visitor on overflow. Operation zero clears
+// publication, one streams formatted text, two visits typed fields.
+@export_abi
+pub fn gw_sink(edit dst: Slice[u8], state, op: u32, chunk: Slice[u8]) -> u32:
+	facets fuel
+	if op==0: return 0
+	if op==1: return gw_receipt(edit dst:, state:, mode: 0, chunk:)
+	if op==8: return gw_receipt(edit dst:, state: 0, mode: 0, chunk: b"E0001")
+	if op!=2 or dst.len<1024: return GW_BAD
+	let n=gw_receipt(edit dst:, state:, mode: 1, chunk:)
+	if n!=GW_BAD: return n
+	return 131072|gw_receipt(edit dst:, state: 0, mode: 2, chunk: b"")
