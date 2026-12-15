@@ -195,3 +195,52 @@ pub fn la_jobs_drain(child, intrinsic, measure: bool, after: u32) -> u32:
 	if intrinsic: flags=flags|8
 	if measure: flags=flags|4
 	return la_cold_drain_action(flags:, after:)
+
+pub fn la_jobs_attempt(action: u32, reply: bool) -> u32:
+	return la_cold_attempt(action:, reply:)
+
+pub fn la_jobs_complete(answered, refused, transient, memo: bool) -> bool:
+	var c=la_cold_context_new(leaf_memos: 0, prev: la_job_none(), recording: true, serial: 0)
+	let saved=la_cold_context_try_answer(edit c:, prev: la_job_none())
+	c.transient=transient
+	return la_cold_complete(edit c:, saved:, answered:, refused:, can_memo: memo)
+
+pub fn la_jobs_builtin(states: Slice[u8], solver: u32, active: bool) -> u32:
+	var pool: FixedArray[u32, 6]=fixed_new()
+	pool[3]=as_u32(states[0])
+	pool[4]=as_u32(states[1])
+	pool[5]=as_u32(states[2])
+	return la_cold_context_has_builtin(pool: pool.as_slice(), solver:, active:)
+
+pub fn la_jobs_probe(solver: u32, allowed, prepared: bool, edit states: Slice[u8]) -> bool:
+	var pool: FixedArray[u32, 18]=fixed_new()
+	let ok=la_cold_probe(edit pool: pool.as_mut_slice(), solver:, allowed:, prepared:, handle: 0)
+	states[solver]=as_u8(pool[3+solver])
+	return ok
+
+pub fn la_jobs_builtin_leaf(active, leaf: bool) -> bool:
+	var r=la_solver_registry_new(0)
+	r.active=active
+	r.leaf=leaf
+	return la_cold_context_has_builtin_leaf(r)
+
+pub fn la_jobs_patched(any_patched, live, descendant: bool) -> bool:
+	return la_cold_context_has_patched(any_patched:, live:, descendant:)
+
+pub fn la_jobs_dirty(present, provisional, space, same_epoch, children, seed: bool, count: u32) -> u32:
+	return la_cold_dirty(present:, provisional:, space:, same_epoch:, children:, seed:, count:)
+
+pub fn la_jobs_root_ready(default_registry: bool, remaining: u32) -> bool:
+	return la_cold_root_ready(default_registry:, remaining:)
+
+pub fn la_jobs_root_mode(recording: bool, solver: u32, boxed, layout, patched, provisional: bool) -> u32:
+	return la_cold_root_mode(recording:, solver:, boxed:, layout:, patched:, provisional:)
+
+pub fn la_jobs_root_prev(mode: u32, txn, patched: bool) -> u32:
+	return la_cold_root_prev(mode:, txn:, patched:)
+
+pub fn la_jobs_warm(mode: u32, same_space, same_epoch: bool) -> bool:
+	return la_cold_warm(mode:, same_space:, same_epoch:)
+
+pub fn la_jobs_inline_allowed(recording, record_tx, declined: bool) -> bool:
+	return la_cold_inline_allowed(recording:, record_tx:, declined:)
