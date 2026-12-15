@@ -151,9 +151,15 @@ def main(e):
     files=[*core.SOURCES,*map(Path,Path('SOURCES').read_text().split())]
     snapshots=API.parents[1]/'base/snapshot'
     table=(API/'vendor/base/table.lsrk').read_bytes()
-    copies=sorted(p for p in snapshots.glob('[0-9]*/table.lsrk'))
-    matches=[p.parent.name for p in copies if p.read_bytes()==table]
-    assert matches and matches[-1]==copies[-1].parent.name, ('stale shared table',matches)
+    if snapshots.is_dir():
+        versions={p.parent.name:hashlib.sha256(p.read_bytes()).hexdigest()
+                  for p in snapshots.glob('[0-9]*/table.lsrk')}
+    else:
+        # The lead copies only layout/api for each group. Its parent gate
+        # checks the actual snapshots before it creates the isolated copy.
+        versions=json.loads(Path('oracle/table-snapshots.json').read_text())
+    matches=sorted(v for v,digest in versions.items() if digest==hashlib.sha256(table).hexdigest())
+    assert matches and matches[-1]==max(versions), ('stale shared table',matches)
     print('Shared vendor/base/table.lsrk matches base snapshots', ', '.join(matches))
     e['base_table']=dict(matches=matches,sha256=hashlib.sha256(table).hexdigest())
     e['production_symbols']=names(files)

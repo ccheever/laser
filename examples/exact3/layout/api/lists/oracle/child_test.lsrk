@@ -535,6 +535,8 @@ pub fn test_la_lists_child_limits_release() -> bool:
 	let pushed=la_child_append(edit a: a.as_mut_slice(), edit list:, arena: 2, item: v, held: true, retain: true, strict: false, edit events: events.as_mut_slice())
 	if pushed.status!=0 or pushed.events!=1 or list.count!=2 or a[list.directory]!=0: return false
 	let spare=la_child_replace_at(edit a: a.as_mut_slice(), list:, arena: 1, input: 3, item: v, strict: false, edit events: events.as_mut_slice())
+	if la_child_list_get(a: a.as_slice(), list:, index: list.count).ok: return false
+	if la_child_list_get(a: a.as_slice(), list:, index: 3).ok: return false
 	if spare.status!=0 or spare.events!=4 or events[3]!=8589934592 or list.count!=2: return false
 	let copy=la_child_list_clone(edit a: a.as_mut_slice(), list:)
 	let again=la_child_replace_at(edit a: a.as_mut_slice(), list: copy, arena: 1, input: 3, item: v, strict: false, edit events: events.as_mut_slice())
