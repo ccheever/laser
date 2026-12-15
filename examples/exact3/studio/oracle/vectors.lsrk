@@ -1,0 +1,24 @@
+pub fn test_select_0_0() -> bool:
+	return studio_select(selected: false, live: 0, limit: 0)==1
+pub fn test_select_0_1() -> bool:
+	return studio_select(selected: false, live: 0, limit: 0)==1
+pub fn test_select_0_2() -> bool:
+	return studio_select(selected: false, live: 0, limit: 0)==1
+pub fn test_select_1_0() -> bool:
+	return studio_select(selected: false, live: 0, limit: 1)==2
+pub fn test_select_1_1() -> bool:
+	return studio_select(selected: true, live: 1, limit: 1)==0
+pub fn test_select_1_2() -> bool:
+	return studio_select(selected: false, live: 1, limit: 1)==1
+pub fn test_select_2_0() -> bool:
+	return studio_select(selected: false, live: 0, limit: 2)==2
+pub fn test_select_2_1() -> bool:
+	return studio_select(selected: true, live: 1, limit: 2)==0
+pub fn test_select_2_2() -> bool:
+	return studio_select(selected: false, live: 1, limit: 2)==2
+pub fn test_select_18446744073709551615_0() -> bool:
+	return studio_select(selected: false, live: 0, limit: 18446744073709551615)==2
+pub fn test_select_18446744073709551615_1() -> bool:
+	return studio_select(selected: true, live: 1, limit: 18446744073709551615)==0
+pub fn test_select_18446744073709551615_2() -> bool:
+	return studio_select(selected: false, live: 1, limit: 18446744073709551615)==2

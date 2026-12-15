@@ -23,3 +23,6 @@ to the board and each worker. A trap invalidates the unpublished operation.
 The intended primary timing comparison is repeated selection past the
 live bound on a declared board. Alternate optimized builds, check the
 entire result and record paired times and peak resident memory.
+
+The first checkpoint replays twelve Rust launch observations with
+`./check.sh`. The caller supplies RUST_TREE and the port environment.
