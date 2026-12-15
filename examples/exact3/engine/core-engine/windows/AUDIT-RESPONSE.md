@@ -121,3 +121,11 @@ and Wasm checks and preserves failures. The stock contract target
 cannot build because core-link/tests/fixtures/body.expr omits
 Links.clipboard. This host also lacks Lake for four semantics tests.
 No local stand-in or excluded test qualifies the crate for rung 3.
+
+The [recorded run](evidence.json) passed 144 replay tests on each arm,
+including Wasm. The negative control had zero observed K returns in
+both processes and was rejected. Both adapter variants matched 372
+records and passed all eight tests. The worker passed 41. The library
+and other runnable targets reported 244 passes, six ignored tests
+and the four failures also observed on stock Rust. The full command
+exited 1 and retained the diagnostics.
