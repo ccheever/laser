@@ -1,0 +1,17 @@
+== run1
+run 1: receipts 1088.6/931.5  replace 2721.5/2306.2  schedule 97.7/202.5
+run 2: receipts 961.8/1115.0  replace 2437.2/2559.0  schedule 95.9/213.9
+run 3: receipts 932.2/989.5  replace 2362.5/2423.1  schedule 95.1/204.4
+run 4: receipts 868.1/951.4  replace 2307.4/2415.5  schedule 93.5/201.9
+receipts: stock median 954.6 ms min 790.7; K median 966.1 min 806.6; K/stock 1.012 95% [0.931, 1.080]
+replace: stock median 2422.0 ms min 2101.1; K median 2428.3 min 2136.5; K/stock 1.003 95% [0.942, 1.038]
+schedule: stock median 95.6 ms min 72.1; K median 203.5 min 172.2; K/stock 2.129 95% [2.078, 2.187]
+== run2
+run 1: receipts 835.5/913.7  replace 2236.8/2229.7  order 41.9/123.1  forest 40.0/72.6
+run 2: receipts 915.3/891.9  replace 2389.0/2228.2  order 41.9/123.3  forest 38.6/71.1
+run 3: receipts 975.1/867.7  replace 2529.3/2187.3  order 43.6/119.8  forest 39.9/71.2
+run 4: receipts 865.8/815.4  replace 2245.4/2054.8  order 42.2/120.6  forest 40.3/71.7
+receipts: stock median 873.6 ms min 675.3; K median 863.9 min 746.2; K/stock 0.989 95% [0.950, 1.028]
+replace: stock median 2331.9 ms min 1942.1; K median 2177.4 min 1881.2; K/stock 0.934 95% [0.901, 0.960]
+order: stock median 42.2 ms min 26.2; K median 121.4 min 83.7; K/stock 2.875 95% [2.812, 2.974]
+forest: stock median 39.8 ms min 24.6; K median 71.7 min 48.7; K/stock 1.801 95% [1.768, 1.846]

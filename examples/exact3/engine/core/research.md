@@ -1160,3 +1160,119 @@ Rust stays the shipping path.
 A first full run stopped because the compose probe allocated inside
 `order_allocation`'s refusing allocator. The probe now writes from stack
 buffers to a path the harvest patches in.
+
+## Keyed
+
+K now owns a keyed collection's receipt admission (`keyed/receipt.lsrk`,
+`KeyedCollection::validate`), a complete snapshot's order reconciliation
+(`replace_order`), a move-before's target, and all of `keyed/schedule.rs`
+(`keyed/schedule.lsrk`): the mount order, the intervals, the region
+forest's grouping and the walk. Rust keeps:
+
+- the rows, their fields and key strings;
+- the field and key comparisons, which it reports to K as facts;
+- `update_matching`'s loop over the caller's closures;
+- the glue over session state in `children.rs`, `instances.rs`, `text.rs`
+  and `tree.rs`.
+
+See `keyed/README.md`.
+
+[observed] Findings:
+
+- **Rust's validate allocates per receipt.** It reserves room for the
+  receipt's deletes and refuses the receipt with `AllocationRefused` if
+  the room is not there. `order_allocation.rs` relies on that refusal.
+  K's validation therefore runs in chunks of 16 edits over a stack
+  buffer, after the adapter reserves the same `2 × deletes` words Rust
+  did. Records where Rust's status is 11 (the allocator's refusal) never
+  reach K, so they are excluded from the vectors.
+- **A redundant check in the mount order's chain walk.** The visited check
+  can never fire: a revisited node makes the chain's length reach the
+  node count first. Its seeded mutation survived, so the check was
+  removed.
+- **Lean cutpoints.** Lean could not find a cutpoint for a loop inside
+  `core_keyed_topology_case`, which is a long test function with several
+  loops. Moving each loop into its own small helper fixed it. See
+  BLOCKERS.md.
+- **Uncovered paths.** The probes found that the crates' tests never reach
+  these paths, so `oracle/edge_tests.lsrk` covers them instead:
+  - a move's destination at the length;
+  - an anchor deleted earlier in the receipt;
+  - a delete that empties the collection;
+  - the walk's depth limit at 129 levels.
+
+### Timing baseline
+
+`keyed/oracle/bench/bench.rs` is built twice by `bench/build.sh`, as an
+example of exact-core in two scratch copies of the tree, with the
+workspace's release profile. `stock` builds the unmodified crate; `kbench`
+builds the K adapter with an uninstrumented bridge.
+
+The workloads were fixed before measuring:
+
+- receipts: 300 turns, each applying 8 edits to 1,000 rows, then publishing;
+- replace: 200 turns, each reconciling a 500-row snapshot that rotates by 7, drops 3 and adds 3, then publishing;
+- order: 200 mount orders of a 2,000-node tree with a repeated interval;
+- forest: 200 groupings and walks of a 2,000-node region forest.
+
+Timing rule: each process runs one warm-up and then 15 rounds, and each
+round times every workload once. The builds were alternated, four
+processes each. The digests of every revision and order are equal. Raw
+nanoseconds are in `keyed/oracle/bench/run1/` and `run2/`, and
+`bench/stats.py` gives the table below. The interval is a bootstrap 95%
+interval of the ratio of the medians, pooling all 60 rounds of each build.
+In run 1, order and forest were timed together as `schedule`. The load
+average was 100–140.
+
+| workload | stock median (ms) | K median (ms) | K/stock | 95% interval |
+|---|---|---|---|---|
+| receipts (run 1) | 954.6 | 966.1 | 1.012 | 0.931–1.080 |
+| replace (run 1) | 2422.0 | 2428.3 | 1.003 | 0.942–1.038 |
+| schedule (run 1) | 95.6 | 203.5 | 2.129 | 2.078–2.187 |
+| receipts (run 2) | 873.6 | 863.9 | 0.989 | 0.950–1.028 |
+| replace (run 2) | 2331.9 | 2177.4 | 0.934 | 0.901–0.960 |
+| order (run 2) | 42.2 | 121.4 | 2.875 | 2.812–2.974 |
+| forest (run 2) | 39.8 | 71.7 | 1.801 | 1.768–1.846 |
+
+Results:
+
+- **Receipts: inconclusive.** Both intervals cross 1.
+- **Replace: 6.6% faster in run 2, parity in run 1.** It is not claimed as
+  a win until a quiet machine repeats it.
+- **Order and forest: clear losses,** 2.9× and 1.8×.
+
+[inferred] The schedule's cost is mostly the adapter, not K's algorithm:
+
+- The adapter numbers the caller's generic ids with a sort.
+- For `common`, it gathers each site's ancestors through the caller's
+  parent function.
+- It evaluates every arm function up front.
+- It keeps a copy of the grouped sites so that `children` can return a
+  slice.
+- K's sort is a heap sort over three-word entries, where Rust used
+  `sort_unstable_by_key` on small tuples.
+
+Separating these costs needs a profile of the order workload with the
+numbering hoisted out. That belongs to the optimization pass. Rust stays
+the shipping path for the schedule. For receipts and replace, the
+evidence is parity at best, which is not enough to replace Rust either.
+
+### Checks
+
+`keyed/check.sh` (`keyed/evidence.json`, run 2026-12-15) passed:
+
+- 15 replay and edge tests on each of the three arms, plus 15 wasm tests;
+- Lean on native64 (603 approved, 829 residual), wasm32 (603 / 829) and the production build (187 / 439);
+- all 45 seeded mutations rejected;
+- adapter integration: exact-core 233, exact-sdui-host 17, exact-core-plan 223 (`hello`, `regions`, `row_slots`), exact-core-regions 3 and exact-core-http 6 tests, all passing.
+
+The first full run failed its integration audit. No test of exact-core
+applies a move-before edit, so `core_keyed_move_to` was never called
+there. Only the HTTP matcher emits one. The audit now requires the call
+from exact-core-http's library and `streaming` tests.
+
+Exact-core-http's `cost_controls` test also fails on the unmodified tree:
+`extra_linear_row_work` counts 4 children where it pins 10. It is
+therefore left out of the integration run. The reproducer is
+`cargo test -p exact-core-http --test cost_controls`, run on a plain copy
+of `rust/` (`scratch/stock-http/run.log`).

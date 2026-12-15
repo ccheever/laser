@@ -25,15 +25,24 @@ cd workspace
 status=0
 packages=(exact-core exact-sdui-host exact-core-plan)
 if [[ $1 == style || $1 == geometry || $1 == layout ]]; then packages+=(exact-core-layout); fi
-if [[ $1 == fields || $1 == scene ]]; then packages+=(exact-core-engine); fi
-if [[ $1 == keyed ]]; then packages+=(exact-core-regions); fi
+if [[ $1 == fields || $1 == scene || $1 == session ]]; then packages+=(exact-core-engine); fi
+# The HTTP matcher is the only caller that applies a move-before edit.
+if [[ $1 == keyed ]]; then packages+=(exact-core-regions exact-core-http); fi
+# The release sizes check (tests/release_observation) builds only in release.
+if [[ $1 == session ]]; then packages+=(exact-core-release); fi
 for package in "${packages[@]}"; do
     args=(test --offline --locked --no-fail-fast -p "$package")
+    if [[ $package == exact-core-release ]]; then
+        args=(test --offline --locked --no-fail-fast --release -p exact-core --lib release_observation)
+    fi
     if [[ $package == exact-core-plan ]]; then args+=(--test hello); fi
     # The region forest's grouping and walk run in the plan's region tests
     # and the region crate's own.
     if [[ $package == exact-core-plan && $1 == keyed ]]; then args+=(--test regions --test row_slots); fi
     if [[ $package == exact-core-regions ]]; then args+=(--lib); fi
+    # cost_controls' extra_linear_row_work fails on the unmodified tree too
+    # (children 4 where it pins 10); the matcher's moves run in streaming.
+    if [[ $package == exact-core-http ]]; then args+=(--lib --test streaming); fi
     if [[ $package == exact-core-layout ]]; then args+=(--test fresh); fi
     # The contract target does not compile on the unmodified tree either
     # (a fixture lacks the `clipboard` link); run the library and every other target.

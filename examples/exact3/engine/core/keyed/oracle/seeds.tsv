@@ -1,0 +1,45 @@
+receipt_edges	if w[a*2]!=w[b*2]: return w[a*2]<w[b*2]	if w[a*2]!=w[b*2]: return w[a*2]>w[b*2]
+receipts	return lo<n and w[lo*2]==row and w[lo*2+1]<at	return lo<n and w[lo*2]==row and w[lo*2+1]<=at
+receipt_edges	if size>=0xffffffff: return CORE_INTEGER_OVERFLOW	if size>0xffffffff: return CORE_INTEGER_OVERFLOW
+receipts	if arg>size: return CORE_STALE_BASE	if arg>=size: return CORE_STALE_BASE
+receipt_edges	if kind==CORE_KE_MOVE and arg>=size: return CORE_STALE_BASE	if kind==CORE_KE_MOVE and arg>size: return CORE_STALE_BASE
+receipts	if kind==CORE_KE_UPDATE and (facts&CORE_KR_KEY)==0: return CORE_STALE_BASE	if kind==CORE_KE_DELETE and (facts&CORE_KR_KEY)==0: return CORE_STALE_BASE
+receipt_edges	if arg==row: return CORE_STALE_BASE	if arg==0: return CORE_STALE_BASE
+receipt_edges	if (facts&CORE_KR_ANCHOR)==0: return CORE_STALE_BASE	if (facts&CORE_KR_ANCHOR)==1: return CORE_STALE_BASE
+receipts	if not same_base: return CORE_STALE_BASE	if same_base: return CORE_STALE_BASE
+receipt_edges	size-=1	size+=0
+receipt_edges	if kind==CORE_KE_INSERT or kind==CORE_KE_UPDATE:	if kind==CORE_KE_INSERT:
+receipt_edges	if core_kr_less(w:, a: root, b: big):	if core_kr_less(w:, a: big, b: root):
+receipts	if (facts&CORE_KR_HELD)==0: return CORE_STALE_BASE	if (facts&CORE_KR_FIELDS)==0: return CORE_STALE_BASE
+receipt_edges	if kind<CORE_KE_INSERT or kind>CORE_KE_BEFORE: return CORE_OUT_OF_BOUNDS	if kind<CORE_KE_INSERT or kind>7: return CORE_OUT_OF_BOUNDS
+receipt_edges	if core_kr_deleted(w: deleted, n: deletes, row: arg, at: as_u64(at)): return CORE_STALE_BASE	if false: return CORE_STALE_BASE
+receipt_edges	if not before: return dest	if before: return dest
+receipt_edges	if anchor>old: return anchor-1	if anchor>=old: return anchor-1
+replaces	if lowest!=i:	if lowest==i:
+replaces	keep-=1	keep+=0
+replace_edges	work[first+k]=work[link+i]	work[first+k]=0
+replaces	res[1]=as_u64(n)+as_u64(m)*2	res[1]=as_u64(n)+as_u64(m)
+replace_edges	res[1]=as_u64(m)*2	res[1]=as_u64(m)
+replaces	work[state+i]=2	work[state+i]=3
+replace_edges	if key>=as_u64(keys): return CORE_OUT_OF_BOUNDS	if key>as_u64(keys): return CORE_OUT_OF_BOUNDS
+replace_edges	return as_u64(keys)*3+as_u64(held)*2	return as_u64(keys)*3+as_u64(held)
+replaces	work[link+as_u32(work[last+k])-1]=as_u64(i)+1	work[link+as_u32(work[last+k])-1]=0
+schedules	if w[a*3+1]!=w[b*3+1]: return w[a*3+1]<w[b*3+1]	if w[a*3+1]!=w[b*3+1]: return w[a*3+1]>w[b*3+1]
+schedule_edges	return w[a*3+2]<w[b*3+2]	return w[a*3+2]>w[b*3+2]
+schedules	if not core_keyed_contains(span:, parent:, order: at):	if true:
+schedules	return parent==span[0] and order>=span[1] and order<=span[2]	return parent==span[0] and order>=span[1] and order<span[2]
+schedules	res[2]=as_u64(count)	res[2]=as_u64(count)+1
+schedule_edges	if from<e and work[from*3]==site and (work[from*3+2]&taken)==0:	if from<e and work[from*3]==site:
+schedules	if (work[2*nodes+k]&0xffffffff)==as_u64(count):	if (work[2*nodes+k]&0xffffffff)!=as_u64(count):
+forests	keep=index>=skip.len or skip[index]==0	keep=index>=skip.len or skip[index]!=0
+forest_edges	if nodes[(as_u32(parent)-1)*3]!=arm: return CORE_KS_CONTAINER	if nodes[(as_u32(parent)-1)*3]==arm: return CORE_KS_CONTAINER
+forest_edges	if part!=3: return CORE_KS_CONTAINER	if part==3: return CORE_KS_CONTAINER
+forest_edges	topology[e*3+1]=(at<<32)|as_u64(e)	topology[e*3+1]=(at<<32)|as_u64(1000-e)
+walk_edges	if level>128: return CORE_KS_DEPTH	if level>129: return CORE_KS_DEPTH
+walk_edges	if ((work[bit/64]>>as_u64(bit%64))&1)==0:	if true:
+forests	work[stack+depth*2]=CORE_KG_ARM|(from+as_u64(a))	work[stack+depth*2]=CORE_KG_ARM|from
+forests	if arm!=0: return CORE_KG_ARM|(arm-1)	if arm!=0: return arm-1
+walk_edges	return as_u64(sites)*2+2+(as_u64(arms)+63)/64	return as_u64(sites)*2+2
+schedules	work[length]=(order<<32)|order	work[length]=order
+forests	topology[k*3+1]=topology[k*3+1]>>32	topology[k*3+1]=topology[k*3+1]>>31
+forests	found[count]=index	found[count]=index+1

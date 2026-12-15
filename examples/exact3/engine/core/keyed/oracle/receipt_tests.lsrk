@@ -1,0 +1,151 @@
+// Replay of the receipts and reconciliations the crate's own tests produced
+// (oracle/keyed_probe.rs): K is told what Rust's validation and
+// reconciliation were, and must reach Rust's verdict, rows read, keys
+// compared and edits.
+
+// Copy n words at byte `at` into `into`.
+fn core_kt_copy(data: Slice[u8], at, n: u32, edit into: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if into.len<n or as_u64(at)+as_u64(n)*8>as_u64(data.len): return false
+	for k in 0..<n:
+		into[k]=data.read_u64_le(at+k*8)
+	return true
+
+// Admit a receipt as the adapter does: its deletes collected and sorted,
+// then its edits in runs of `run`.
+fn core_kt_admit(edits: Slice[u64], len: u32, same_base: bool, run: u32, edit res: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	var deleted: FixedArray[u64, 1000]=fixed_new()
+	let n=edits.len/CORE_KE_WORDS
+	var deletes: u32=0
+	for at in 0..<n:
+		if edits[at*CORE_KE_WORDS]==CORE_KE_DELETE:
+			if deletes*2+2>deleted.len: return CORE_OUT_OF_BOUNDS
+			deleted[deletes*2]=edits[at*CORE_KE_WORDS+1]
+			deleted[deletes*2+1]=as_u64(at)
+			deletes+=1
+	if core_keyed_deletes(edit deleted: deleted.as_mut_slice().take_mut(deletes*2))!=CORE_OK: return CORE_OUT_OF_BOUNDS
+	if res.len<3: return CORE_OUT_OF_BOUNDS
+	res[2]=as_u64(len)
+	var first: u32=0
+	var status=core_keyed_validate(edits: edits.take(0), first: 0, deleted: deleted.as_slice().take(deletes*2), same_base:, edit res:)
+	while status==CORE_OK and first<n:
+		var count=run
+		if n-first<count: count=n-first
+		status=core_keyed_validate(edits: edits.tail(first*CORE_KE_WORDS).take(count*CORE_KE_WORDS), first:, deleted: deleted.as_slice().take(deletes*2), same_base:, edit res:)
+		first+=count
+	return status
+
+// One validation record at byte `at`: 1, edits, length, same base, status,
+// rows read, then the edits. A record of Rust's refused room for the
+// deletes is not kept: K is not asked.
+fn core_keyed_receipt_case(data: Slice[u8], at: u32) -> bool:
+	facets no_gc, fuel
+	let n=as_u32(data.read_u64_le(at+8))
+	var edits: FixedArray[u64, 2000]=fixed_new()
+	var res: FixedArray[u64, 3]=fixed_new()
+	if not core_kt_copy(data:, at: at+48, n: n*4, edit into: edits.as_mut_slice()): return false
+	let status=core_kt_admit(edits: edits.as_slice().take(n*4), len: as_u32(data.read_u64_le(at+16)), same_base: data.read_u64_le(at+24)!=0, run: 3, edit res: res.as_mut_slice())
+	return as_u64(status)==data.read_u64_le(at+32) and res[0]==data.read_u64_le(at+40)
+
+// One reconciliation record at byte `at`: 2, held and wanted counts, keys,
+// status, keys compared, applied, Rust's edit count, the held key ids and
+// field hashes, the wanted key ids and field hashes, Rust's edits. K's kept
+// rows become updates where the field hashes differ.
+fn core_keyed_replace_case(data: Slice[u8], at: u32) -> bool:
+	facets no_gc, fuel
+	let n=as_u32(data.read_u64_le(at+8))
+	let m=as_u32(data.read_u64_le(at+16))
+	let keys=as_u32(data.read_u64_le(at+24))
+	let e=as_u32(data.read_u64_le(at+56))
+	var held: FixedArray[u64, 300]=fixed_new()
+	var wanted: FixedArray[u64, 300]=fixed_new()
+	var work: FixedArray[u64, 2400]=fixed_new()
+	var made: FixedArray[u64, 2700]=fixed_new()
+	var res: FixedArray[u64, 2]=fixed_new()
+	let ids=at+64
+	if not core_kt_copy(data:, at: ids, n:, edit into: held.as_mut_slice()): return false
+	if not core_kt_copy(data:, at: ids+(2*n)*8, n: m, edit into: wanted.as_mut_slice()): return false
+	if as_u64(work.len)<core_keyed_replace_words(held: n, wanted: m, keys:): return false
+	let status=core_keyed_replace(held: held.as_slice().take(n), wanted: wanted.as_slice().take(m), keys:, edit work: work.as_mut_slice(), edit made: made.as_mut_slice(), edit res: res.as_mut_slice())
+	if status!=CORE_OK or res[1]!=data.read_u64_le(at+40): return false
+	// Rust's edits follow the hashes; an unapplied record has none.
+	let rust=ids+(2*n+2*m)*8
+	var k: u32=0
+	for x in 0..<as_u32(res[0]):
+		let kind=made[x*3]
+		var same=false
+		if kind==CORE_KE_KEEP:
+			let i=as_u32(made[x*3+1])
+			let j=as_u32(made[x*3+2])
+			same=data.read_u64_le(ids+(n+i)*8)==data.read_u64_le(ids+(2*n+m+j)*8)
+		if not same:
+			if k>=e: return false
+			let r=rust+k*24
+			if kind==CORE_KE_KEEP:
+				if data.read_u64_le(r)!=CORE_KE_UPDATE or data.read_u64_le(r+8)!=made[x*3+1]: return false
+			else:
+				if data.read_u64_le(r)!=kind or data.read_u64_le(r+8)!=made[x*3+1]: return false
+				if kind!=CORE_KE_DELETE and data.read_u64_le(r+16)!=made[x*3+2]: return false
+			k+=1
+	return k==e and (e>0)==(data.read_u64_le(at+48)!=0) and data.read_u64_le(at+32)==0
+
+// The words of the record at byte `at`, 0 for an unknown tag.
+fn core_kt_size(data: Slice[u8], at: u32) -> u32:
+	facets no_gc
+	let tag=data.read_u64_le(at)
+	let w1=as_u32(data.read_u64_le(at+8))
+	if tag==1: return 6+4*w1
+	if tag==2: return 8+2*(w1+as_u32(data.read_u64_le(at+16)))+3*as_u32(data.read_u64_le(at+56))
+	if tag==3: return 8+3*w1+as_u32(data.read_u64_le(at+40))
+	if tag==4: return 6+2*(w1+as_u32(data.read_u64_le(at+16)))
+	if tag==5:
+		var places: u32=0
+		for k in 1..<5:
+			places+=as_u32(data.read_u64_le(at+k*8))
+		return 11+3*places+as_u32(data.read_u64_le(at+40))+3*as_u32(data.read_u64_le(at+80))
+	if tag==6: return 8+3*w1+2*(as_u32(data.read_u64_le(at+24))+as_u32(data.read_u64_le(at+32)))+as_u32(data.read_u64_le(at+56))
+	return 0
+
+// Replay every record of a file; 0 where each matches, else 16 plus the
+// failing record's index.
+fn core_kt_replay(data: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if data.len%8!=0 or data.len==0: return 1
+	var at: u32=0
+	var index: u64=0
+	while at<data.len:
+		let size=core_kt_size(data:, at:)
+		if size==0 or as_u64(at)+as_u64(size)*8>as_u64(data.len): return 2
+		let tag=data.read_u64_le(at)
+		var ok=false
+		if tag==1: ok=core_keyed_receipt_case(data:, at:)
+		if tag==2: ok=core_keyed_replace_case(data:, at:)
+		if tag==3: ok=core_keyed_schedule_case(data:, at:)
+		if tag==4: ok=core_keyed_common_case(data:, at:)
+		if tag==5: ok=core_keyed_topology_case(data:, at:)
+		if tag==6: ok=core_keyed_walk_case(data:, at:)
+		if not ok: return index+16
+		at+=size*8
+		index+=1
+	return 0
+
+fn core_keyed_receipts(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return core_kt_replay(data)==0
+
+fn core_keyed_replaces(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return core_kt_replay(data)==0
+
+fn core_keyed_replaces_b(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return core_kt_replay(data)==0
+
+fn core_keyed_replaces_c(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return core_kt_replay(data)==0
+
+fn core_keyed_receipts_b(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return core_kt_replay(data)==0

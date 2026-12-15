@@ -1,13 +1,13 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-engine/core/src/keyed.rs,675,src,partial,1,../types.lsrk,"L Receipt base. Rows, collections and edits remain in Rust."
-engine/core/src/keyed/children.rs,282,src,untouched,0,,L keyed
-engine/core/src/keyed/instances.rs,429,src,untouched,0,,L keyed
-engine/core/src/keyed/replace.rs,155,src,untouched,0,,L keyed
-engine/core/src/keyed/schedule.rs,257,src,untouched,0,,L keyed
-engine/core/src/keyed/text.rs,158,src,untouched,0,,L keyed
-engine/core/src/keyed/tree.rs,479,src,untouched,0,,L keyed
-engine/core/src/keyed/tree_tests.rs,63,test,untouched,0,,L keyed
-engine/core/tests/keyed/support.rs,82,test,untouched,0,,L keyed
-engine/core/tests/keyed_receipts.rs,595,test,untouched,0,,L keyed
-engine/core/tests/support/notes.rs,141,test,untouched,0,,L keyed
-engine/core/tests/order_allocation.rs,831,test,untouched,0,,L keyed
+engine/core/src/keyed.rs,675,src,partial,3,receipt.lsrk oracle/receipt_tests.lsrk oracle/edge_tests.lsrk,"K owns a receipt's admission (KeyedCollection::validate: the base, each row's liveness against earlier deletes, places, destinations, anchors, the length's overflow and the rows read) and a move-before's target in apply_edits. Rust keeps the rows, their fields and keys (it tells K whether fields fit the schema, a row or anchor is held and an update keeps its key), the collections, mounting, the label rendering and the edits' application to the session."
+engine/core/src/keyed/children.rs,282,src,untouched,0,,"The staging, detach and placement glue over session state stays Rust; the counted child order it edits is the order group's port."
+engine/core/src/keyed/instances.rs,429,src,untouched,0,,"Lexical frames over the caller's generic values (V), Rust strings and closures stay Rust."
+engine/core/src/keyed/replace.rs,155,src,partial,3,receipt.lsrk oracle/receipt_tests.lsrk oracle/edge_tests.lsrk,"K owns replace_order's diff over the snapshot's key ids: which held occurrences are kept, deleted in held order, moved where not the first still standing, kept or inserted. Rust numbers the string keys, compares fields for the updates, and keeps update_matching's pairwise comparison (a loop over caller closures)."
+engine/core/src/keyed/schedule.rs,257,src,complete,3,schedule.lsrk oracle/schedule_tests.lsrk oracle/edge_tests.lsrk,"K owns the mount order with its marker, Interval::new, common and contains, the forest's grouping and refusals, each group's lookup and the walk with its depth refusal and arm visits. Rust numbers the caller's generic ids, evaluates the walk's arm functions up front and keeps a copy of the sites for children's slices."
+engine/core/src/keyed/text.rs,158,src,untouched,0,,"The repeated text node's schema and identifiers over Rust strings stay Rust; its reconciliation goes through the K diff."
+engine/core/src/keyed/tree.rs,479,src,untouched,0,,"The declared forest's evaluation over the caller's values and closures stays Rust; its order reconciliation goes through the K diff."
+engine/core/src/keyed/tree_tests.rs,63,test,replayed,3,oracle/adapter/keyed.rs,"Runs unmodified against the K adapter."
+engine/core/tests/keyed/support.rs,82,test,replayed,3,oracle/adapter/keyed.rs,"Runs unmodified against the K adapter."
+engine/core/tests/keyed_receipts.rs,595,test,replayed,3,oracle/adapter/keyed.rs,"Runs unmodified against the K adapter, and drives the harvest's receipts and reconciliations."
+engine/core/tests/support/notes.rs,141,test,replayed,3,oracle/adapter/keyed.rs,"Runs unmodified against the K adapter."
+engine/core/tests/order_allocation.rs,831,test,replayed,3,oracle/adapter/keyed.rs,"Runs unmodified against the K adapter, refusing allocations through its validation and reconciliation."
