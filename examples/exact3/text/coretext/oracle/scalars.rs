@@ -7,6 +7,7 @@ mod shaper;
 use fonts::Fonts;
 use std::fs;
 fn main() {
+    shaper::cache_trace();
     let mut ranges = Vec::new();
     let mut last = None;
     let mut n = 0;

@@ -64,3 +64,15 @@ cuts. The Rust adapter still copies the run into scalar lanes and owns
 CF extraction. The native scalar comparison covers every Unicode scalar,
 the portable replay checks both ends of each constant range. Geometry
 vectors use actual system face runs with perturbed widths.
+
+## Word cache
+
+[observed] The directory, packed 64-byte keys, probes, safe upgrades,
+8192-entry eviction, lookup and batch selection now run in K. Each insert
+asks for a storage length before publication. Rust lends the array and
+keeps payloads in slot order. The directory has a 64 KiB initial index,
+then 88 bytes per word before glyph payloads. The first bucket scan is
+linear. A K arena owner could improve the interface, but the generated
+Rust bindings cannot pass an arena across calls. The native trace checks
+8213 operations against the unmodified WordCache including a full clear.
+The portable vector checks the first 16, plus refusal and retry tests.

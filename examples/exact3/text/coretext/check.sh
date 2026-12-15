@@ -24,7 +24,7 @@ if [[ $(uname) == Darwin ]]; then
     bash "$src/oracle/tables.sh"
     for name in tables cmap; do gzip -dc "$src/oracle/$name.bin.gz" | cmp - "$name.bin"; done
     bash "$src/oracle/scalars.sh"
-    for name in scalars clusters pens; do cmp "$src/oracle/$name.bin" "$name.bin"; done
+    for name in scalars clusters pens cache; do cmp "$src/oracle/$name.bin" "$name.bin"; done
 else
     echo 'Skipping Apple Core Text Rust oracle and integration'
 fi

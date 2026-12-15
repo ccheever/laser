@@ -75,3 +75,26 @@ shape('        boundaries.sort_unstable();','        Some(Segmentation {','''
 ''')
 shape('        let (cert, ct_font) = self.fonts.face_cert(font_id);\n        if matches!(cert.safety, FaceSafety::Unsafe) {\n            return None;', '/// Each glyph', read('ltr.rs'))
 shape('pub(crate) fn pens(',None,read('pens.rs'))
+def word(a,b,body): replace('shaper/word_cache.rs',a,b,body)
+word('#[derive(Default)]\npub(super) struct WordCache','impl CoreTextShaper {',read('cache.rs'))
+word('        // Pass 1: validate every word','            self.scratch.utf16.fill(&batch_str);','''
+        let bytes=slice.as_bytes();
+        let mut batch=vec![0;bytes.len()];
+        let n=k::ct_batch(bytes,&key.raw(),&self.word_cache.index,sp_self_safe,&mut batch).unwrap();
+        if n==u32::MAX{return None;}
+        let sp_glyph=self.verified_space_glyph(key,sp_gid)?;
+        if n!=0 {
+            let batch_str=std::str::from_utf8(&batch[..n as usize]).unwrap();
+''')
+def swap(file,before,after,count=1):
+    path=src/file
+    text=path.read_text()
+    assert text.count(before)==count,(file,before,text.count(before))
+    path.write_text(text.replace(before,after))
+w='shaper/word_cache.rs'
+swap(w,'        let bucket = self.word_cache.buckets.get(&key)?;','')
+swap(w,'bucket.get(&slice[ws..i])','self.word_cache.get(&key,&slice[ws..i])',2)
+swap(w,"""if slice.is_empty()
+            || slice.len() > MAX_CACHED_WORD_BYTES
+            || slice.as_bytes().contains(&b' ')
+        {""","if !k::ct_word_ok(slice.as_bytes()).unwrap() {",2)

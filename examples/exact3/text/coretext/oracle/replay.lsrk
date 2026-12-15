@@ -182,3 +182,43 @@ pub fn test_ct_shaping_refusals() -> bool:
 	if ct_shape(text: s, start: 1, end: 5, left: 1, right: 5, size: 0x7f800000, level: 0)!=0: return false
 	if ct_shape(text: s, start: 1, end: 5, left: 1, right: 5, size: 0, level: 1)!=0x1f600f: return false
 	return ct_shape(text: s, start: 1, end: 5, left: 0, right: 5, size: 0, level: 1)==5
+
+fn ct_compare_cache(v: Slice[u8]) -> bool:
+	facets fuel
+	var a: FixedArray[u32, 16737]=fixed_new()
+	var key: FixedArray[u32, 5]=fixed_new()
+	var ids: FixedArray[u32, 16]=fixed_new()
+	key[1]=0x41800000
+	var op: u32=0
+	var at: u32=0
+	while at<v.len:
+		let size=as_u32(v[at])
+		let word=v.tail(at+5).take(size)
+		key[0]=as_u32(v[at+2])
+		let event=ct_insert(edit a: a.as_mut_slice(), key: key.as_slice(), word:, safe: v[at+1]!=0)
+		if (event>>32)>2: return false
+		if event!=0: ids[as_u32(event)-1]=op
+		let id=ct_get(a: a.as_slice(), key: key.as_slice(), word:)
+		if ct_cache_len(a.as_slice())!=as_u32(v[at+3]): return false
+		if id==0:
+			if v[at+4]!=255: return false
+		else if ids[id-1]!=as_u32(v[at+4]): return false
+		at=at+5+size
+		op=op+1
+	return ct_clear(edit a: a.as_mut_slice()) and ct_cache_len(a.as_slice())==0
+
+pub fn test_ct_batch_retry() -> bool:
+	var a: FixedArray[u32, 16407]=fixed_new()
+	var key: FixedArray[u32, 5]=fixed_new()
+	var dst: FixedArray[u8, 32]=fixed_new()
+	if ct_cache_need(a.as_slice())!=16407: return false
+	if ct_insert(edit a: a.as_mut_slice().take_mut(16406), key: key.as_slice(), word: b"one", safe: true)!=0xffffffffffffffff: return false
+	if ct_cache_len(a.as_slice())!=0: return false
+	if ct_insert(edit a: a.as_mut_slice(), key: key.as_slice(), word: b"one", safe: true)!=0x100000001: return false
+	if not ct_bucket(a: a.as_slice(), key: key.as_slice()): return false
+	if ct_batch(text: b"one two two three", key: key.as_slice(), a: a.as_slice(), self_safe: true, edit dst: dst.as_mut_slice())!=9: return false
+	if not dst.as_slice().eq_at(0,b"two three"): return false
+	if ct_batch(text: b"one  two", key: key.as_slice(), a: a.as_slice(), self_safe: false, edit dst: dst.as_mut_slice())!=0xffffffff: return false
+	if ct_batch(text: b"one two two three four", key: key.as_slice(), a: a.as_slice(), self_safe: true, edit dst: dst.as_mut_slice())!=0xffffffff: return false
+	if ct_word_batch(hits: 1, misses: 3, count: 8191, unseen: 1, doubled: false, self_safe: true): return false
+	return ct_word_batch(hits: 1, misses: 3, count: 8190, unseen: 1, doubled: false, self_safe: true)

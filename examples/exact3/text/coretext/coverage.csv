@@ -6,7 +6,7 @@ text/coretext/src/ffi/sys.rs,225,src,untouched,0,,Apple framework declarations
 text/coretext/src/fonts.rs,498,src,untouched,0,,pending
 text/coretext/src/lib.rs,16,src,untouched,0,,pending
 text/coretext/src/shaper.rs,1147,src,partial,1,shaper.lsrk,Admission and script predicates; pens; monotone clusters; LTR proofs; fallback range merge and token ordering. Rust still runs cache and host orchestration.
-text/coretext/src/shaper/word_cache.rs,1053,src,untouched,0,,pending
+text/coretext/src/shaper/word_cache.rs,1053,src,partial,1,word_cache.lsrk,K word index eviction safety and batching. Rust retains payloads and harvest assembly and cascade orchestration.
 text/coretext/src/typesetter.rs,862,src,untouched,0,,pending
 text/coretext/tests/adapter.rs,1341,test,untouched,0,,pending
 text/coretext/tests/audit_s0.rs,724,test,untouched,0,,pending
