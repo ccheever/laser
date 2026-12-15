@@ -176,6 +176,25 @@ fn main() {
         0,
         false,
     );
+    for (id, name, other) in [
+        ("signed_zero", json!(0.0), json!(-0.0)),
+        (
+            "nested_zero",
+            json!({"n":[-0.0,0.0]}),
+            json!({"n":[0.0,-0.0]}),
+        ),
+        ("zero_text", json!("0.0"), json!("-0.0")),
+        ("zero_integer", json!(0), json!(-0.0)),
+        ("nonzero", json!(0.01), json!(-0.01)),
+    ] {
+        audit(
+            id,
+            &json!({"tables":[{"name":name}],"opcodes":[{"format_extension":other}]}),
+            2,
+            0,
+            false,
+        );
+    }
     println!("// rows");
     rows();
     metadata();
