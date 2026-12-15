@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-const {instance:{exports:w}}=await WebAssembly.instantiate(readFileSync("mesh.wasm"));
+const {instance:{exports:w}}=await WebAssembly.instantiate(readFileSync(process.argv[4]));
 const rows=readFileSync(process.argv[2],"utf8").trimEnd().split("\n");
 const base=w.memory.grow(4)*65536;
 const mem=new Uint32Array(w.memory.buffer,base);
+const features=readFileSync(process.argv[3],"utf8").trimEnd().split("\n");
 let count=0;
 let faces=0;
 for (const [i,row] of rows.entries()) {
@@ -32,9 +33,16 @@ for (const [i,row] of rows.entries()) {
             throw Error(where+" word "+k+" want "+expected[k].toString(16)+" got "+mem[out+k].toString(16));
         }
     }
+    const probe=features[count].split(" ").slice(1).map(x=>parseInt(x,16));
+    assert.equal(probe.length,29);
+    mem.set(probe,tmp+t);
+    mem.set([addr(tmp+t),4*probe.length,0xffffffff],6);
+    assert.equal(w.laser_p3_check_feature(base+8,base+16,base+24,base+32),0,where+" feature trap");
+    assert.equal(mem[8],0,where+" feature");
     count++;
     faces+=t;
 }
+assert.equal(count,features.length);
 console.log(JSON.stringify({tables:rows.length,sealed:count,rejected:rows.length-count,faces}));
 // FFI transport failures at the exact word boundaries use no table fixture.
 const input=[3,1,0,0,0,0x3f800000,0,0,0,0x3f800000,0,0,1,2];
@@ -51,3 +59,14 @@ for (const [ns,len,work,status] of [[0,57,6,7],[1,57,6,7],[2,57,6,7],[13,57,6,7]
         assert.equal(mem[6],8);
     }
 }
+// Empty topology precedes the length check.
+mem.set([base+32,2,base+96,57,base+336,6,0xffffffff]);
+mem.set([0,0],8);
+assert.equal(w.laser_p3_mesh_seal(base,base+8,base+16,base+24),0);
+assert.equal(mem[6],1);
+// An oversized dirty workspace leaves a gap between the merge buffers.
+mem.fill(0xdeadbeef,0,128);
+mem.set([base+32,14,base+96,57,base+336,9,0xffffffff]);
+mem.set(input,8);
+assert.equal(w.laser_p3_mesh_seal(base,base+8,base+16,base+24),0);
+assert.equal(mem[6],0);

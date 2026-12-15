@@ -46,7 +46,7 @@ Consumers must acquire a view only on seal success.
 Run `./check.sh` for the matching Rust harvest, native, Wasm, three-arm
 and mutation checks. `./check.sh integrated` also uses the adapter for
 the original seam, mesh corpus, saved mesh and interior-edge tests.
-The Rust harness contains 113 lines in tables.rs, 43 in dump.rs and
-24 in forward.rs. The adapter contains 87 more. It lends the store
+The Rust harness contains 121 lines in tables.rs, 74 in dump.rs, 24
+in forward.rs and 29 in project.rs. The adapter contains 87 more. It lends the store
 and projects published rows into Rust collections for unported callers.
 No Rust sorting or topology repair supplies the K result.

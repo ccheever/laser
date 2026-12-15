@@ -19,7 +19,7 @@ fn p3_mt_case(data: Slice[u8]) -> bool:
 	if p3_mesh_clusters(s: store.as_slice(), edit dst: tmp.as_mut_slice())!=0: return false
 	for k in 0..<nt:
 		if tmp[k]!=data.read_u32_le(4*(1+count+words+k)): return false
-	return true
+	return p3_check_feature(s: store.as_slice(), ids: tmp.as_slice(), data: data.tail(4*(1+count+words+nt)))==0
 
 pub fn test_p3_mt_unpublished() -> bool:
 	facets fuel

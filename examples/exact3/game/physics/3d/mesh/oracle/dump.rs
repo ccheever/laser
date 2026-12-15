@@ -41,3 +41,34 @@ impl TriMesh3D {
         out
     }
 }
+
+impl TriMesh3D {
+    // Each sealed table contributes the final face in saved ordinal order.
+    pub fn probe_features(&self) {
+        let i = self.triangles.len() - 1;
+        let cluster = self.triangle_clusters()[i] as usize;
+        let (origin, normal) = self.plane(cluster);
+        let tri = self.triangles[i].map(|id| self.vertices[id as usize]);
+        let q = V::new(0.25, -1.5, 0.375);
+        let mut words = vec![];
+        for v in [origin, normal] {
+            words.extend([v.x.to_bits(), v.y.to_bits(), v.z.to_bits()]);
+        }
+        for dir in [q, -q] {
+            let support = self.support_plane(cluster, dir.into()).to_bits();
+            words.extend([support as u32, (support>>32) as u32]);
+        }
+        for j in 0..3 {
+            words.push(u32::from(self.concave(i,j)));
+        }
+        words.push(u32::from(holds(tri, self.normals[i], q)));
+        for f in 0..7 {
+            words.push(self.canonical(cluster, (i*7+f) as u32));
+            words.push(u32::from(admits(self, i, f, origin, q)));
+        }
+        words.push(self.canonical(cluster, u32::MAX));
+        print!("feature");
+        for w in words { print!(" {w:08x}"); }
+        println!();
+    }
+}

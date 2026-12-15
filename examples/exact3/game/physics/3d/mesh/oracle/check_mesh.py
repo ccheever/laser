@@ -9,12 +9,19 @@ from join import library
 oracle=Path("mesh/oracle")
 recorded=oracle/"tables.txt"
 
+probes=oracle/"features.txt"
+
+def instrument(body):
+    return body+"\n"+(oracle/"features.lsrk").read_text()
+
 def cases(body):
-    code=[body,(oracle/"replay.lsrk").read_text()]
+    feature=iter(probes.read_text().splitlines())
+    code=[instrument(body),(oracle/"replay.lsrk").read_text()]
     n=0
     for i,line in enumerate(recorded.read_text().splitlines()):
         tag,nv,nt,status,*words=line.split()
         v,t=int(nv),int(nt)
+        if status=="0": words.extend(next(feature).split()[1:])
         if t>16 or 2+3*(v+t)>128 or 12+4*v+33*t>640:
             continue
         data=[int(status),v,t]+[int(x,16) for x in words]
@@ -29,10 +36,11 @@ def cases(body):
     evidence["three_arm_tests"]=n+1
 
 def wasm(body,mutant=False):
-    (build/"mesh.lsrk").write_text(body)
+    name="mutant" if mutant else "probe"
+    (build/(name+".lsrk")).write_text(instrument(body))
     profile="--dev" if mutant else "--release"
-    run(laser,"build","mesh.lsrk","--target=wasm32",profile,"--lean","-o","mesh.wasm")
-    return run("node",root/oracle/"replay.mjs",recorded.resolve(),reject=mutant)
+    run(laser,"build",name+".lsrk","--target=wasm32",profile,"--lean","-o",name+".wasm")
+    return run("node",root/oracle/"replay.mjs",recorded.resolve(),probes.resolve(),name+".wasm",reject=mutant)
 
 def native():
     run(laser,"build","mesh.lsrk","--release","--lean","--emit-abi","abi")
@@ -44,6 +52,30 @@ def native():
     shutil.copyfile(oracle/"forward.rs",build/"forward.rs")
     run("rustc","--edition=2021","-O","--extern","mesh_bridge=libmesh_bridge.rlib","forward.rs","-o","forward")
     return int(run("./forward"))
+
+def projection():
+    # Extract just the pinned field layouts and read-only accessors. The
+    # production adapter is the only implementation of seal in this binary.
+    src=(crate/"src/geometry/mesh.rs").read_text()
+    types=src[src.index("const END"):src.index("impl Data for TriMesh3D")]
+    access=src[src.index("impl TriMesh3D {\n    /// The vertices"):src.index('#[path = "source_mesh.rs"]')]
+    dump=(oracle/"dump.rs").read_text().split("\nimpl TriMesh3D {",2)
+    adapter=(oracle/"adapter/seal.rs").read_text()
+    evidence["adapter_sha256"]=hashlib.sha256(adapter.encode()).hexdigest()
+    args=rust()
+    for skip in (False,True):
+        entry="        let n = u32::try_from(vertices.len())"
+        assert adapter.count(entry)==1
+        seed='        return Err(StepError::Invalid("skipped K"));\n' if skip else ""
+        source="\n".join(["mod projection {","use exact_game_math::Vec3 as V;",
+                "use exact_game_physics_3d::StepError;",types,access,
+                "impl TriMesh3D {"+dump[1],adapter.replace(entry,seed+entry),
+                (oracle/"project.rs").read_text(),"}","fn main() { projection::check() }"])
+        name="bypass" if skip else "project"
+        (build/(name+".rs")).write_text(source)
+        run(*args,"--extern","mesh_bridge=libmesh_bridge.rlib",name+".rs","-o",name)
+        run("./"+name,reject=skip)
+    evidence["rejected_adapter_bypass"]=True
 
 def seeds(body):
     refused=[]
@@ -65,6 +97,7 @@ def main():
         seeds(body)
         return
     assert sys.argv[1:] in ([],["audit"],["integrated"])
+    (build/"mesh.lsrk").write_text(body)
     result=json.loads(wasm(body))
     print(result,flush=True)
     if sys.argv[1:]==["audit"]: return
@@ -77,16 +110,19 @@ def main():
         evidence[arch]=dict(approved=n,residual=p["lean_total_sites"]-n)
     evidence["native_tables"]=native()
     assert evidence["native_tables"]==result["tables"]
+    projection()
     cases(body)
-    actual=harvest(build,crate,rust,run)
-    assert actual==recorded.read_text()
+    actual,features=harvest(build,crate,rust,run)
+    assert actual==recorded.read_text() and features==probes.read_text()
+    evidence["features_sha256"]=hashlib.sha256(features.encode()).hexdigest()
     evidence["tables_sha256"]=hashlib.sha256(actual.encode()).hexdigest()
     evidence["rejected"]=seeds(body)
     if sys.argv[1:]==["integrated"]:
         from integrate import execute
-        evidence["integration"]=execute(crate.parents[1],build)
+        report=execute(crate.parents[1],build)
+        shutil.copyfile(build/"integration.json","mesh/integration.json")
     Path("mesh/evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
-    if any(item["exit"] for item in evidence.get("integration",{}).values()):
+    if sys.argv[1:]==["integrated"] and any(item["exit"] for item in report.values()):
         raise SystemExit(1)
 
 if __name__=="__main__":main()

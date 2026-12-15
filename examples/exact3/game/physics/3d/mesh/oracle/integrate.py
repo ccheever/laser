@@ -5,8 +5,21 @@ import shutil
 import subprocess
 import sys
 import json
+import hashlib
 sys.path.insert(0,"oracle")
 from integration import summarize
+
+
+def record(report,build):
+    pin=os.getenv("K_PIN") or os.environ["LASER_PIN"]
+    def digest(path):
+        return hashlib.sha256(path.read_bytes()).hexdigest()
+    data=dict(exact3=os.environ["EXACT3_PIN"],compiler=pin,
+              source_sha256=digest(build/"mesh.lsrk"),
+              adapter_sha256=digest(Path("mesh/oracle/adapter/seal.rs")),
+              binding_sha256=digest(build/"abi/mesh.rs"),
+              object_sha256=digest(build/"mesh.o"),results=report)
+    (build/"integration.json").write_text(json.dumps(data,indent=2)+"\n")
 
 
 def execute(game,build):
@@ -40,7 +53,7 @@ def execute(game,build):
         result=summarize(log.read_text(),[dict(command=cmd,exit=p.returncode)])
         report[target]=result
         print(target,p.returncode,result["totals"],flush=True)
-        (build/"integration.json").write_text(json.dumps(report,indent=2)+"\n")
+        record(report,build)
     return report
 
 if __name__=="__main__":

@@ -9,6 +9,7 @@ fn emit(label: &str, vertices: Vec<V>, ids: Vec<[u32; 3]>) {
         (Ok(a), Ok(b)) => {
             assert_eq!(a.topology(), b.topology());
             assert_eq!(a.triangle_clusters(), b.triangle_clusters());
+            b.probe_features();
             (0, b.sealed_rows())
         }
         (Err(StepError::Invalid(why)), Err(StepError::Invalid(same))) => {
@@ -64,6 +65,8 @@ fn main() {
     let tables = [
         vec![],
         vec![[0, 1, 5]],
+        vec![[5, 1, 2]],
+        vec![[0, 5, 2]],
         vec![[0, u32::MAX, 2]],
         vec![[1, 1, 1]],
         vec![[0, 1, 2], [0, 1, 3]],
@@ -82,6 +85,11 @@ fn main() {
             vec![[0, 1, 2]],
         );
     }
+    for point in [V::new(f32::NAN,0.,0.), V::new(0.,f32::INFINITY,0.)] {
+        emit("invalid",vec![V::ZERO,V::X,V::Y,point],vec![[0,1,2]]);
+    }
+    // Two products cancel across a unit residual that binary64 addition loses.
+    emit("residual",vec![V::new(2f32.powi(80),0.,0.),V::new(1.,1.,0.),V::Y],vec![[0,1,2]]);
     // All three winding orders from tests/unit/mesh_seals.rs.
     let line = vec![
         V::new(-16_777_216., -50_331_648., 0.),

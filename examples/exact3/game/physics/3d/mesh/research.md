@@ -25,3 +25,28 @@ capacity and malformed-input test. The eight larger tables remain in
 both compiled replays. Storage is sized at run time for production.
 The current integration only replaces seal. The Rust implementation of
 the source-plane builder can still use its original private tree helper.
+
+## Projection and feature checks
+
+A broader mutation survey found that changing `residual!=0.0` to
+`residual==0.0` still passed 85 tables. The first joined run with
+that seed stopped at `RuntimeError: unexpected exit status` because
+Node returned 0, reporting 85 tables, 73 sealed, 12 refused and 1501
+faces. A triangle at (2^80,0), (1,1), (0,1) leaves a unit residual
+between opposite large terms. Dropping it changes acceptance. Four
+more tables exercise nonfinite X and Y and exact index bounds.
+
+The [expanded check](evidence.json) compares 90 native and Wasm tables
+and samples 74 sealed tables for representative planes, exact support
+values, concavity, containment, canonical ordinals and feature admission.
+There are 82 table tests on three arms and one transport check. All 22
+targeted K edits and an early adapter return failed their replays. A
+larger survey still has coplanarity threshold survivors under study.
+
+The [native test run](integration.json) used the original four-file K
+seal build at 62ae9260d, before the feature helper addition. Both seal
+tests including the hourly table corpus ran. Sixteen seam and eleven
+mesh corpus tests passed with Rust contact still active. Integration
+passed 10, with both hourly slides, a hull law and the fixture recorder
+ignored. No fixture was modified. This test run earns no group-wide
+integration claim.

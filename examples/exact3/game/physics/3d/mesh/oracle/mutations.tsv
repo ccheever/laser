@@ -8,3 +8,15 @@ nodes	i+size*2-1	i+size*2
 plane	gm_abs(d)<=m.plane_eps	gm_abs(d)<0.0
 interior	flags|(8<<j)	flags|(4<<j)
 clusters	dst[tri]=k	dst[tri]=k+1
+support	k>=0.0	k<0.0
+concave	>1.0e-5: return true	<1.0e-5: return true
+holds	v>=tol*gm_v3_length(d)	v<tol*gm_v3_length(d)
+admission	nb==0xffffffff or p3_mesh_supports	nb!=0xffffffff or p3_mesh_supports
+no-residual	if residual!=0.0:	if false:
+empty-header	if src.len<2: return 7	if src.len<=2: return 7
+finite-x	not gm_finite(p.x) or	not gm_finite(p.x) and
+finite-y	not gm_finite(p.y) or	not gm_finite(p.y) and
+index-x	x>=n or y>=n	x>n or y>=n
+index-y	x>=n or y>=n	x>=n or y>n
+merge-stop	while i<sorted:	while i<=sorted:
+bucket-stop	while end<sorted:	while end<=sorted:

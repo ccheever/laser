@@ -10,7 +10,8 @@ The files are under laser/examples/exact3/game/physics/3d.
 | 2, replayed tests | 3 | 555 |
 | 1, partial mesh source | 1 | 1,155 |
 | 3 or 4 | 0 | 0 |
-| Mesh tests under evaluation | 6 | 2,741 |
+| 1, replayed mesh seal tests | 1 | 115 |
+| Mesh tests under evaluation | 5 | 2,626 |
 | Assigned to other groups | 99 | 30,668 |
 | Total | 111 | 35,486 |
 
@@ -80,4 +81,6 @@ The mesh seal adapter passed 29 selected unit tests, including ignored
 cases, and 10 integration tests with four ignored. The initial residual
 mutation survived the 85-table check. An added cancellation case catches
 it. The larger set has 90 tables and 74 feature probes. Query, contact
-and codec work remains. The combined check is being rerun.
+and codec work remains. The combined development check passed, including 22 targeted mesh
+mutations and the early adapter return. The broader mutation survey
+identified extra coplanarity boundaries to test.

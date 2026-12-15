@@ -46,6 +46,8 @@ def group_check(group,fast):
             env["P3_EVIDENCE"]=str(build/"rotation.json")
     else:
         cmd=["bash","check.sh"]
+        if group=="mesh" and not fast:
+            cmd.append("integrated")
         env["P3_BUILD"]=str(build/"groups"/group)
         Path(env["P3_BUILD"]).mkdir(parents=True,exist_ok=True)
         env.pop("P3_EVIDENCE",None)

@@ -1,0 +1,29 @@
+// Compare one feature sample per accepted reference table.
+fn p3_mt_coords(data: Slice[u8], at: u32, p: GMV3) -> bool:
+	return data.read_u32_le(at)==f32_to_bits(p.x) and data.read_u32_le(at+4)==f32_to_bits(p.y) and data.read_u32_le(at+8)==f32_to_bits(p.z)
+
+@export_abi
+pub fn p3_check_feature(s, ids: Slice[u32], data: Slice[u8]) -> u32:
+	facets fuel
+	let m=p3_mesh_view(s)
+	let i=m.triangles.count-1
+	let cluster=ids[i]
+	let q=GMV3(x: 0.25, y: -1.5, z: 0.375)
+	let origin=p3_mesh_origin(s:, m:, cluster:)
+	let n=p3_mesh_axis(s:, m:, cluster:)
+	if not p3_mt_coords(data:, at: 0, p: origin): return 1
+	if not p3_mt_coords(data:, at: 12, p: n): return 2
+	let dir=pc_point_from(q)
+	let a=p3_mesh_support_plane(s:, m:, cluster:, dir:)
+	let b=p3_mesh_support_plane(s:, m:, cluster:, dir: PcPoint(x: -dir.x, y: -dir.y, z: -dir.z))
+	if f64_to_bits(a)!=data.read_u64_le(24): return 3
+	if f64_to_bits(b)!=data.read_u64_le(32): return 4
+	for j in 0..<3:
+		if p3_mesh_concave(s:, m:, tri: i, edge: j)!=(data.read_u32_le(40+4*j)!=0): return 5
+	let axis=p3_mesh_vec(s:, at: m.normals.start+3*i)
+	if p3_mesh_holds(s:, m:, tri: i, n: axis, p: q)!=(data.read_u32_le(52)!=0): return 6
+	for f in 0..<7:
+		if p3_mesh_canonical(s:, m:, cluster:, feature: 7*i+f)!=data.read_u32_le(56+8*f): return 7
+		if p3_mesh_admits(s:, m:, tri: i, feature: f, q: origin, n: q)!=(data.read_u32_le(60+8*f)!=0): return 8
+	if p3_mesh_canonical(s:, m:, cluster:, feature: 0xffffffff)!=data.read_u32_le(112): return 9
+	return 0

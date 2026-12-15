@@ -20,4 +20,6 @@ def harvest(build,crate,rust,run):
     shutil.copyfile(crate/"tests/unit/mesh_tables.hex",build/"mesh_tables.hex")
     shutil.copyfile(oracle/"tables.rs",build/"tables.rs")
     run(*rust(),"--extern","mesh_sample=libmesh_sample.rlib","tables.rs","-o","tables")
-    return run("./tables")
+    rows=run("./tables").splitlines(keepends=True)
+    return ("".join(r for r in rows if not r.startswith("feature ")),
+            "".join(r for r in rows if r.startswith("feature ")))
