@@ -213,7 +213,16 @@ impl Trace {
     }
     fn end(&mut self) {
         self.get("/fixture/log");
-        println!("\treturn true");
+        let mut journal = Vec::new();
+        for served in self.owner.served() {
+            journal.extend(u64::from(served.status).to_le_bytes());
+            for field in [&served.method, &served.path] {
+                journal.extend(u32::try_from(field.len()).unwrap().to_le_bytes());
+                journal.extend(field.as_bytes());
+            }
+        }
+        println!("\tif id_snapshot(m: m.as_slice(), d: d.as_slice(), kind: 4, edit dst: outbuf.as_mut_slice())!={}: return false",journal.len());
+        println!("\treturn outbuf.as_slice().eq_at(0,{})", lit(&journal));
     }
 }
 include!(concat!(env!("K_WORK"), "/inputs.rs"));

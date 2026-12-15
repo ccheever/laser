@@ -1,0 +1,22 @@
+fn g2_check_report(s: Slice[u8]) -> bool:
+	let meta=g2_w(s:, i: 0)
+	let colour=g2_w(s:, i: 1)
+	let key=g2_wide(s:, i: 2)
+	var data: FixedArray[u32, 7]=fixed_new()
+	let p=s.tail(64).take(48)
+	let start=g2_w(s:, i: 4)*7
+	let names=b"spritesanother"
+	let producer=names.tail(start).take(7)
+	if g2_describe(producer:, debug: false, key:, meta:, edit data: data.as_mut_slice())!=(g2_w(s:, i: 5)!=0): return false
+	if g2_w(s:, i: 5)!=0:
+		for i in 0..<6:
+			if data[i]!=g2_w(s:, i: i+6): return false
+	if g2_describe_text(producer:, counts: colour, meta:, edit data: data.as_mut_slice())!=(g2_w(s:, i: 12)!=0): return false
+	if g2_w(s:, i: 12)!=0:
+		for i in 0..<3:
+			if data[i]!=g2_w(s:, i: i+13): return false
+	if g2_bounds(meta:, colour:, sample: p.read_u32_le(40), debug: false, p:, edit dst: data.as_mut_slice())!=(g2_w(s:, i: 28)!=0): return false
+	if g2_w(s:, i: 28)!=0:
+		for i in 0..<7:
+			if data[i]!=g2_w(s:, i: 29+i): return false
+	return true

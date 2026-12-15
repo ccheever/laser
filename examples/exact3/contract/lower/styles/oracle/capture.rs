@@ -1,0 +1,249 @@
+#![allow(dead_code)]
+use contract_lower::tags::Tag;
+use contract_syntax::{Attr, Expr, Span};
+use exact_kernel_style::StyleId;
+mod error;
+use error::{LowerError, err};
+mod attrs;
+use attrs::Stream;
+mod atoms {
+    use super::*;
+    include!("atoms.rs");
+    include!("words.rs");
+    pub fn inspect(s: &str) {
+        emit("scheme", s, &[], scheme(s) as u64, &[]);
+        split("atom", s, words(s));
+    }
+}
+mod decorations {
+    use super::*;
+    include!("decorations.rs");
+}
+mod tags {
+    pub use contract_lower::tags::rows;
+    include!("paragraph.rs");
+}
+include!("shorthands.rs");
+include!("axes.rs");
+
+fn hex(s: &[u8]) -> String {
+    s.iter().map(|b| format!("{b:02x}")).collect()
+}
+fn emit(group: &str, name: &str, input: &[u8], code: u64, data: &[u8]) {
+    println!(
+        "{group}\t{}\t{}\t{code}\t{}",
+        hex(name.as_bytes()),
+        hex(input),
+        hex(data)
+    );
+}
+fn split(group: &str, s: &str, words: Vec<&str>) {
+    let mut bytes = vec![];
+    for word in words {
+        let start = (word.as_ptr() as usize - s.as_ptr() as usize) as u32;
+        bytes.extend(start.to_le_bytes());
+        bytes.extend((start + word.len() as u32).to_le_bytes());
+    }
+    emit(group, s, &[], (bytes.len() / 8) as u64, &bytes);
+}
+fn field(tag: &str, entries: &[(&str, Expr)]) {
+    let mut a: Vec<_> = entries
+        .iter()
+        .map(|(key, value)| Attr {
+            name: key.to_string(),
+            value: value.clone(),
+            span: Span::default(),
+            written: true,
+        })
+        .collect();
+    let stream = Stream::attrs(&a);
+    for (row, &offset) in a.iter_mut().zip(&stream.offsets) {
+        row.span = Span::point(offset, 1);
+    }
+    for (op, result) in [
+        ("atoms", atoms::check_field(tag, &a)),
+        ("decorations", decorations::check_field(tag, &a)),
+    ] {
+        let (code, data) = match result {
+            Err(e) => {
+                let bytes = format!("{}\0{}", e.id, e.message).into_bytes();
+                ((u64::from(e.span.line) << 32) | bytes.len() as u64, bytes)
+            }
+            Ok(()) => (0, vec![]),
+        };
+        emit(op, tag, &stream.data, code, &data);
+    }
+}
+mod states;
+fn main() {
+    states::run();
+    let at = Span::default();
+    let text = |s: &str| Expr::Str(s.into(), at);
+    let dynamic = Expr::Ident("v".into(), at);
+    for tag in ["text", "textarea", "input", "p", "view", "Text"] {
+        field(tag, &[]);
+        field(tag, &[("markup", dynamic.clone())]);
+        for name in ["atoms", "atomFaces", "decorations"] {
+            let item = (name, dynamic.clone());
+            field(tag, std::slice::from_ref(&item));
+            for v in [
+                text("none"),
+                text("markdown"),
+                text(" markdown"),
+                dynamic.clone(),
+                Expr::Bool(true, at),
+            ] {
+                let markup = ("markup", v);
+                field(tag, &[markup.clone(), item.clone()]);
+                field(
+                    tag,
+                    &[
+                        item.clone(),
+                        markup.clone(),
+                        ("markup", text("markdown")),
+                        item.clone(),
+                    ],
+                );
+                field(
+                    tag,
+                    &[
+                        ("markup", text("none")),
+                        item.clone(),
+                        markup,
+                        ("atoms", text("")),
+                    ],
+                );
+            }
+        }
+    }
+    let mut values: Vec<String> = [
+        "",
+        ":",
+        "a:",
+        "A:",
+        "z:",
+        "Z:",
+        "0:",
+        "+:",
+        "a",
+        "a00+.-:",
+        "a_:",
+        "a::",
+        "å:",
+        "aé:",
+        "a\0:",
+        "x:a",
+        "  a b c ",
+        "x\u{b}y\u{c}z",
+        "x\u{2003}y\u{a0}z",
+        "a ) b ( c",
+        "(( x ) y ) z",
+        "a(b c",
+        "a) b",
+        " x\t\r\ny ",
+        "a,b",
+        "x\0y z",
+        "2px solid light-dark(#a, #b)",
+    ]
+    .into_iter()
+    .map(str::to_string)
+    .collect();
+    values.extend(include_str!("fixtures.txt").lines().map(str::to_string));
+    let alphabet = [
+        'a', 'Z', '5', '-', '+', '.', ':', '(', ')', ' ', '\u{85}', 'é', '\t', '_',
+    ];
+    let mut seed = 1045u32;
+    for i in 0..100 {
+        let mut s = String::new();
+        for _ in 0..i % 19 {
+            seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+            s.push(alphabet[(seed >> 16) as usize % alphabet.len()]);
+        }
+        if i % 3 == 0 {
+            s.push(':');
+        }
+        values.push(s);
+    }
+    for s in values {
+        atoms::inspect(&s);
+        split("short", &s, words(&s));
+    }
+    for key in include_str!("keys.txt").lines() {
+        let ids: Vec<_> = rows(key).iter().map(|id| *id as u8).collect();
+        emit("rows", key, &[], ids.len() as u64, &ids);
+    }
+    for key in [
+        "",
+        "border-",
+        "border-width",
+        "border-radius",
+        "inset",
+        "gap",
+        "overflow",
+        "overscroll-behavior",
+        "padding-inline",
+        "padding-block",
+        "margin-inline",
+        "margin-block",
+        "padding",
+        "margin",
+        "é",
+        "border-奇",
+    ] {
+        let bytes = longhands(key).join("\0");
+        emit(
+            "long",
+            key,
+            &[],
+            is_symmetric_logical(key) as u64,
+            bytes.as_bytes(),
+        );
+    }
+    for tag in ["text", "p", "view", "textarea", ""] {
+        for key in ["text-box", "text-box-trim", "text-box-edge", ""] {
+            for module in [false, true] {
+                let message = text_box_trim_refusal(key, tag, module).unwrap_or_default();
+                emit(
+                    "trim",
+                    key,
+                    tag.as_bytes(),
+                    module as u64,
+                    message.as_bytes(),
+                );
+            }
+        }
+    }
+    for names in [
+        vec![],
+        vec!["overflow"],
+        vec!["overflow-x"],
+        vec!["overflow-y"],
+        vec!["overflowX"],
+        vec!["overscroll-behavior"],
+        vec!["outline", "column-count", "width"],
+        vec!["flex", "width", "overflow-x"],
+        vec!["height", "overflow-y", "overflow"],
+    ] {
+        let a: Vec<_> = names
+            .iter()
+            .map(|name| Attr {
+                name: name.to_string(),
+                value: dynamic.clone(),
+                span: at,
+                written: true,
+            })
+            .collect();
+        emit(
+            "axes",
+            "",
+            &Stream::attrs(&a).data,
+            default_axes(&a) as u64,
+            &[],
+        );
+    }
+    eprintln!(
+        "Overflow IDs {} {}",
+        StyleId::OverflowX as u8,
+        StyleId::OverflowY as u8
+    );
+}

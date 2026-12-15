@@ -16,9 +16,8 @@ def fixtures(rust, work):
     routes = (src / "tests/routes.rs").read_text()
     route = re.search(r'contract::compile\(("routes nav(?:\\.|[^"\\])*")\)', routes)
     (work / "route.contract").write_text(json.loads(route[1]))
-    shutil.copy("oracle/harvest.rs", work)
-    shutil.copy("oracle/queues.rs", work)
-    shutil.copy("oracle/turns.rs", work)
+    for name in ["harvest.rs", "queues.rs", "turns.rs"]:
+        shutil.copy(Path(__file__).with_name(name), work)
 
 
 def harvest(run, rust, work):

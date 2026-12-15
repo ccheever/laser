@@ -206,3 +206,48 @@ pub fn test_rc_rekey_limits() -> bool:
 	if rc_list_rekey(edit p: p.as_mut_slice(),chunks: 1,len: 2,at: 0,size: 2,place: 0,following: 0,previous: -1,next: 2,found: true,to_end: false)!=7: return false
 	if rc_list_rekey(edit p: p.as_mut_slice(),chunks: 1,len: 2,at: 0,size: 2,place: 0,following: 3,previous: 1,next: 1,found: true,to_end: false)!=7: return false
 	return rc_list_rekey(edit p: p.as_mut_slice().take_mut(29),chunks: 1,len: 2,at: 0,size: 2,place: 0,following: 0,previous: -1,next: 1,found: true,to_end: false)==7
+
+pub fn test_rc_order_walk() -> bool:
+	facets no_gc
+	var s: FixedArray[u32,3]=fixed_new()
+	if rc_order_walk(edit cursor: s.as_mut_slice(),chunks: 0,width: 0)!=0xffffffffffffffff: return false
+	if rc_order_walk(edit cursor: s.as_mut_slice().take_mut(1),chunks: 0,width: 0)!=0xffffffffffffffff: return false
+	if rc_order_walk(edit cursor: s.as_mut_slice().take_mut(2),chunks: 0,width: 0)!=0: return false
+	s[1]=514
+	if rc_order_walk(edit cursor: s.as_mut_slice().take_mut(2),chunks: 2,width: 513)!=0xffffffffffffffff: return false
+	if rc_order_walk(edit cursor: s.as_mut_slice().take_mut(2),chunks: 2,width: 0)!=0xffffffffffffffff: return false
+	if rc_order_walk(edit cursor: s.as_mut_slice().take_mut(2),chunks: 1,width: 512)!=0xffffffffffffffff: return false
+	if rc_order_walk(edit cursor: s.as_mut_slice().take_mut(2),chunks: 0,width: 512)!=0xffffffffffffffff: return false
+	if rc_order_walk(edit cursor: s.as_mut_slice().take_mut(2),chunks: 2,width: 512)!=512: return false
+	if s[0]!=1 or s[1]!=2: return false
+	if rc_order_walk(edit cursor: s.as_mut_slice().take_mut(2),chunks: 2,width: 3)!=0xffffffffffffffff: return false
+	if rc_order_walk(edit cursor: s.as_mut_slice().take_mut(2),chunks: 3,width: 2)!=0xffffffffffffffff: return false
+	if rc_order_walk(edit cursor: s.as_mut_slice().take_mut(2),chunks: 2,width: 2)!=0x100000002: return false
+	if s[0]!=2 or s[1]!=0: return false
+	if rc_order_walk(edit cursor: s.as_mut_slice().take_mut(2),chunks: 2,width: 1)!=0xffffffffffffffff: return false
+	if rc_order_walk(edit cursor: s.as_mut_slice().take_mut(2),chunks: 2,width: 0)!=0: return false
+	s[0]=8388606
+	s[1]=2
+	if rc_order_walk(edit cursor: s.as_mut_slice().take_mut(2),chunks: 8388608,width: 1)!=0xffffffffffffffff: return false
+	return rc_order_walk(edit cursor: s.as_mut_slice().take_mut(2),chunks: 8388607,width: 2)==0x7ffffe00000002
+
+pub fn test_rc_order_sides() -> bool:
+	facets no_gc
+	var s: FixedArray[u32,2]=fixed_new()
+	if not rc_order_sides(edit sides: s.as_mut_slice(),at: 0,size: 1,place: 0,previous: 0,following: 0): return false
+	if s[0]!=0xffffffff or s[1]!=0xffffffff: return false
+	if not rc_order_sides(edit sides: s.as_mut_slice(),at: 1,size: 2,place: 0,previous: 512,following: 2): return false
+	if s[0]!=511 or s[1]!=513: return false
+	if not rc_order_sides(edit sides: s.as_mut_slice(),at: 1,size: 2,place: 1,previous: 512,following: 512): return false
+	if s[0]!=512 or s[1]!=1024: return false
+	if not rc_order_sides(edit sides: s.as_mut_slice(),at: 8388606,size: 512,place: 510,previous: 1,following: 0): return false
+	if rc_order_sides(edit sides: s.as_mut_slice().take_mut(1),at: 0,size: 1,place: 0,previous: 0,following: 0): return false
+	if rc_order_sides(edit sides: s.as_mut_slice(),at: 0,size: 1,place: 1,previous: 0,following: 0): return false
+	if rc_order_sides(edit sides: s.as_mut_slice(),at: 1,size: 1,place: 0,previous: 0,following: 0): return false
+	if rc_order_sides(edit sides: s.as_mut_slice(),at: 0,size: 1,place: 0,previous: 2,following: 0): return false
+	if rc_order_sides(edit sides: s.as_mut_slice(),at: 8388606,size: 1,place: 0,previous: 1,following: 1): return false
+	if rc_order_sides(edit sides: s.as_mut_slice(),at: 8388607,size: 1,place: 0,previous: 1,following: 0): return false
+	if rc_order_sides(edit sides: s.as_mut_slice(),at: 1,size: 513,place: 0,previous: 1,following: 0): return false
+	if rc_order_sides(edit sides: s.as_mut_slice(),at: 1,size: 1,place: 0,previous: 513,following: 0): return false
+	if rc_order_sides(edit sides: s.as_mut_slice(),at: 1,size: 1,place: 0,previous: 1,following: 513): return false
+	return s[0]==0xfffffdfd and s[1]==0xfffffdff

@@ -1,0 +1,67 @@
+
+@export_abi
+pub fn seam_local_network_origin_parse(s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if gr_eq(a: s,b: b"device"): return 1
+	if gr_eq(a: s,b: b"wake"): return 2
+	if gr_eq(a: s,b: b"tool"): return 3
+	if gr_eq(a: s,b: b"action"): return 4
+	if gr_eq(a: s,b: b"app"): return 5
+	return 0
+
+@export_abi
+pub fn seam_local_network_origin_name(id: u32,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if id==1: return gr_put(edit dst:,p: 0,s: b"device")
+	if id==2: return gr_put(edit dst:,p: 0,s: b"wake")
+	if id==3: return gr_put(edit dst:,p: 0,s: b"tool")
+	if id==4: return gr_put(edit dst:,p: 0,s: b"action")
+	if id==5: return gr_put(edit dst:,p: 0,s: b"app")
+	return SEAM_NONE
+
+@export_abi
+pub fn seam_local_network_state_parse(s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if gr_eq(a: s,b: b"granted"): return 1
+	if gr_eq(a: s,b: b"prompt"): return 2
+	if gr_eq(a: s,b: b"denied"): return 3
+	if gr_eq(a: s,b: b"unknown"): return 4
+	return 0
+
+@export_abi
+pub fn seam_local_network_state_name(id: u32,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if id==1: return gr_put(edit dst:,p: 0,s: b"granted")
+	if id==2: return gr_put(edit dst:,p: 0,s: b"prompt")
+	if id==3: return gr_put(edit dst:,p: 0,s: b"denied")
+	if id==4: return gr_put(edit dst:,p: 0,s: b"unknown")
+	return SEAM_NONE
+
+// Low three bits hold State. Bit 3 is prompts, bit 4 completes launch_once.
+// Caller serializes commits to the launch slot. A losing CAS retries.
+@export_abi
+pub fn seam_local_network_launch(previous: u32,prompts,once: bool) -> u32:
+	if once and (previous&16)!=0: return previous
+	var state: u32=1
+	if prompts: state=12
+	if once: return state|16
+	return state|(previous&16)
+
+@export_abi
+pub fn seam_local_network_report(previous,state: u32) -> u32:
+	if state<1 or state>4: return previous
+	return (previous&24)|state
+
+@export_abi
+pub fn seam_local_network_refusal(origin,substitute,launch: u32,risk: bool) -> u32:
+	if origin==5 or not risk: return 0
+	var state=substitute
+	if state==0: state=launch&7
+	if state==1: return 0
+	if state==3: return 2
+	return 1
+
+@export_abi
+pub fn seam_local_network_static_risk(host: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return gr_is_local_network(s: host,loopback: false) or gr_is_cloud_metadata(host)

@@ -37,8 +37,14 @@ impl DevelopmentSites {
 
     pub(super) fn node_site(&mut self, declaration: u32) -> Option<Site> {
         let mut row = [0; 4];
-        let status = ce_site_node(&self.data, &self.entries, declaration, &mut self.files, &mut row)
-            .unwrap();
+        let status = ce_site_node(
+            &self.data,
+            &self.entries,
+            declaration,
+            &mut self.files,
+            &mut row,
+        )
+        .unwrap();
         if status == 5 {
             return None;
         }

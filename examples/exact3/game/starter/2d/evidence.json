@@ -1,8 +1,10 @@
 {
-  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "commands": [
+    {
+      "command": "rustc --version",
+      "exit": 0
+    },
     {
       "command": "$LASER verify port.lsrk --lean --json",
       "exit": 0
@@ -297,8 +299,8 @@
       "exit": 0,
       "cases": [
         "a_save_loads_back_to_an_equal_hash",
-        "seeded_a_far_stride_tells_nothing_in_the_first_tick",
         "the_first_tick_moves_the_marker_and_tells_its_host",
+        "seeded_a_far_stride_tells_nothing_in_the_first_tick",
         "seeded_moved_pin_is_refused",
         "a_press_sends_the_marker_one_stride",
         "seeded_missing_message_is_refused",
@@ -331,6 +333,13 @@
     {
       "command": "cargo run --offline --locked -p exact-game-starter-2d --quiet --bin exact-game-starter-2d -- --held --ticks 60 --hash",
       "exit": 0
+    },
+    {
+      "command": "bun test ./dev/tests/loop.test.mjs -t real compiled Rust game",
+      "exit": 0,
+      "passed": 1,
+      "failed": 0,
+      "case": "real compiled Rust game (live O14 reload, witness, restart, and back)"
     },
     {
       "command": "cargo test --offline --locked -p exact-game-starter-2d --no-fail-fast",
@@ -339,11 +348,11 @@
         "a_save_loads_back_to_an_equal_hash",
         "seeded_a_far_stride_tells_nothing_in_the_first_tick",
         "the_first_tick_moves_the_marker_and_tells_its_host",
-        "a_press_sends_the_marker_one_stride",
-        "seeded_missing_message_is_refused",
         "seeded_moved_pin_is_refused",
-        "the_track_frames_the_marker_at_the_start_and_both_stops",
-        "the_drive_plays_to_its_pins"
+        "seeded_missing_message_is_refused",
+        "a_press_sends_the_marker_one_stride",
+        "the_drive_plays_to_its_pins",
+        "the_track_frames_the_marker_at_the_start_and_both_stops"
       ],
       "passed": 8,
       "failed": 0
@@ -371,6 +380,13 @@
     {
       "command": "cargo run --offline --locked -p exact-game-starter-2d --quiet --bin exact-game-starter-2d -- --held --ticks 60 --hash",
       "exit": 0
+    },
+    {
+      "command": "bun test ./dev/tests/loop.test.mjs -t real compiled Rust game",
+      "exit": 0,
+      "passed": 1,
+      "failed": 0,
+      "case": "real compiled Rust game (live O14 reload, witness, restart, and back)"
     },
     {
       "command": "clang -O3 -std=c11 -ffp-contract=off --target=wasm32-unknown-unknown -ffreestanding -DLASER_FREESTANDING -c native/port.c -o web.o",
@@ -393,6 +409,10 @@
       "exit": 0
     }
   ],
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_sha256": "f7255f63706ab6f36b2b89a572a665fe35470f26abfb0b158b1f0ac2d4438fe4",
   "k_sha256": "69003839c120c68adcaec37b4872abeaa03db2badf1308393369728e13cac405",
   "lean": {
     "approved": 62,
@@ -407,6 +427,7 @@
     "passed": 8
   },
   "matching_program_outputs": {
+    "native_reload": 1,
     "pins": [
       "11 0x25cc586d945b8e6f 0xe78ffa6bc917e2cd",
       "77 0x95f39fcf72440ada 0x522d47a17c3d196f"

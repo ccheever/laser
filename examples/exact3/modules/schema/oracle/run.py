@@ -1,7 +1,8 @@
 """Generate Rust vectors, replay each exact answer in K and link a scratch overlay."""
-import hashlib, json, os, platform, re, shlex, shutil, subprocess, sys
+import csv, hashlib, json, os, platform, re, shlex, shutil, subprocess, sys
 from pathlib import Path
 from selection import select
+from replay import join, replay
 
 root = Path.cwd()
 lane = Path(os.environ['LANE_ROOT'])
@@ -67,49 +68,6 @@ def fixtures():
     return a+''.join(function(n) for n in ('all_targets','sample_media_schema','sample_maps_schema','two_slice_schema'))
 
 
-def literal(data):
-    return 'b"'+''.join(f'\\x{x:02x}' for x in data)+'"'
-
-
-def replay(i,v):
-    name,src,ok,value = v
-    b = value.encode()
-    n = len(b) if ok else -3-len(b)
-    size=max(1,len(b))
-    prep,extra='',''
-    if name in ('solve_closure','target_schema_digest','host_support_table_generate','release_check'):
-        size+=len(src)*3
-    if name.startswith(('generate_kotlin','generate_swift6','generate_rust')): size+=len(src)*2
-    if name in ('protocol_routes','apple_access','android_permissions'):
-        prep=f'  var work: FixedArray[u8, {max(16, len(src)*5)}]=fixed_new()\n'
-        extra='edit work: work.as_mut_slice(), '
-        size=max(size, len(src)*2)
-    if name=='interface':
-        size=max(size+1024,len(src)*3,1024)
-        prep=f'  var work: FixedArray[u8, {size}]=fixed_new()\n  var cache: FixedArray[u8, {size}]=fixed_new()\n'
-        extra='edit work: work.as_mut_slice(), edit cache: cache.as_mut_slice(), '
-    if name.endswith('_from_toml') or name in ('parse_read','source_files','mac_framework_alias','add_sources','implementation','release_for','inspect','release'):
-        size=max(size+512,len(src)*(4 if name.endswith("_from_toml") else 6))
-        prep=f'  var work: FixedArray[u8, {size}]=fixed_new()\n'
-        extra='edit work: work.as_mut_slice(), '
-    if name in ('export_declaration_json','declaration','swift_pins'):
-        size=max(size,len(src)*(5 if name=="swift_pins" else 2),256)
-        prep=f'  var work: FixedArray[u8, {size}]=fixed_new()\n  var tape: FixedArray[u32, {size}]=fixed_new()\n'
-        extra='edit work: work.as_mut_slice(), edit tape: tape.as_mut_slice(), '
-    return f'''@export_abi
-pub fn test_ms_{name}_{i}() -> bool:
-  facets no_gc, fuel
-  var buf: FixedArray[u8, {size}]=fixed_new()
-{prep}  let result=ms_{name}(s: {literal(src)}, {extra}edit dst: buf.as_mut_slice())
-  if result!={n}: return false
-  return buf.as_slice().eq_at(0, {literal(b)})
-'''
-
-
-def join(paths):
-    return "\n".join(re.sub(r"(?m)^from .* import .*", "", Path(p).read_text()).expandtabs(2) for p in paths)
-
-
 paths=Path('oracle/order').read_text().splitlines()
 body=join(paths)
 lib=d/'schema.lsrk'
@@ -160,13 +118,19 @@ if not bench:
     Path('oracle/vectors.jsonl').write_text(raw)
     vectors=[json.loads(line) for line in raw.splitlines()]
     tests=[replay(i,v) for i,v in enumerate(vectors)]
+    limits=Path("oracle/boundaries.lsrk").read_text()
+    count=limits.count("pub fn test_ms_limit_")
+    assert count>0
     test=d/'replay.lsrk'
-    test.write_text(body+'\n'+'\n'.join(tests))
+    test.write_text(body+'\n'+'\n'.join(tests)+'\n'+limits)
     verdict=json.loads(run(laser,'test',test,'--json'))
-    assert verdict['ok'] and verdict['passed']==len(tests)>0
+    assert verdict['ok'] and verdict['passed']==len(tests)+count>count
     assert set(verdict['arms'])=={'native-o3','native-asan-ubsan','pilot'}
-    stage.update(arms=verdict['arms'],passed=len(tests),sha256=hashlib.sha256(raw.encode()).hexdigest(),refused={})
-    print('Three arms',len(tests),flush=True)
+    stage.update(arms=verdict['arms'],passed=len(tests),boundary_passed=count,sha256=hashlib.sha256(raw.encode()).hexdigest(),refused={})
+    print('Three arms',len(tests),'boundary tests',count,flush=True)
+    stage['commands'].append('./oracle/faults.sh')
+    sample_log=(scratch/'schema-mutations.log').open('w')
+    samples=subprocess.Popen(['./oracle/faults.sh'],stdout=sample_log,stderr=subprocess.STDOUT)
     for line in Path('oracle/mutations').read_text().splitlines():
         job,old,new=line.split('\t')
         part=select(body,job)
@@ -175,13 +139,34 @@ if not bench:
         m.write_text(part.replace(old,new,1)+'\n'+'\n'.join(t for t,v in zip(tests,vectors) if v[0]==job))
         stage['refused'][line]=run(laser,'test',m,'--json',mutation=True)
     print('Mutations refused',len(stage['refused']),flush=True)
+    sample_log.close()
+    if samples.wait()!=0:
+        raise RuntimeError((scratch/'schema-mutations.log').read_text()[-1200:])
+    sampled={}
+    out=scratch/'schema-mutations'
+    outcomes={line.split()[0]:line.split()[1:] for line in (out/'outcomes').read_text().splitlines()}
+    for path in sorted(root.glob('*.lsrk')):
+        with (out/(path.name+'.tsv')).open() as f:
+            rows=list(csv.DictReader(f,delimiter='\t'))
+        if not rows:
+            assert path.name=='unicode.lsrk'
+            continue
+        row,=rows
+        assert row['result']=='refused'
+        record=outcomes[path.name]
+        assert record[1]=='failed' and int(record[2])>0,(path.name,record)
+        sampled[path.name]=dict(line=int(row['line']),old=row['was'],new=row['became'],failed=int(record[2]))
+    stage['kmutate']=dict(seed=1,limit_per_file=1,files=len(list(root.glob('*.lsrk'))),
+                           no_candidates=['unicode.lsrk'],refused=sampled)
+    print('kmutate refused',len(sampled),flush=True)
     stage=report['rung1']=dict(commands=[])
     for target in ['native64','wasm32']:
         stage[target]=proof(target)
     build()
     run(laser,'build',test,'--release','--lean','--target=wasm32','-o','schema.wasm')
     wasm=run('node',root/'oracle/wasm.js','schema.wasm')
-    assert int(wasm.split()[-1])==len(tests)
+    assert int(wasm.split()[-1])==len(tests)+count
+    stage['wasm_boundary_passed']=count
     stage['wasm_passed']=len(tests)
     print(stage['native64'],wasm,flush=True)
     evidence.write_text(json.dumps(report,indent=2)+'\n')

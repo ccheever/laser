@@ -3,8 +3,7 @@ from pathlib import Path
 import re, os, subprocess, tempfile, sys, json
 from harvest import replay
 
-def join(paths):
-    return ''.join(Path(p).read_text()+'\n' for p in paths)
+from join import join
 
 def focused(program, targets):
     # Keep complete declarations in their original order, including annotations.

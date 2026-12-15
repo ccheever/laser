@@ -1,0 +1,55 @@
+// The replay retains the full unmodified before and after rows. The
+// planner gets only the identity pair, content bit and captured digest.
+@export_abi
+pub fn gc_restore_replay(input: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var rows: FixedArray[u64, 320]=fixed_new()
+	var p: u32=0
+	while p<input.len:
+		if input.len-p<8: return p+1
+		let kind=input.read_u64_le(p)
+		if kind==1:
+			if input.len-p<48: return p+1
+			let digest=gc_resource_capture_digest(content: input.read_u64_le(p+8)!=0, known: input.read_u64_le(p+16)!=0, digest: input.read_u64_le(p+24))
+			if digest.known!=(input.read_u64_le(p+32)!=0) or digest.digest!=input.read_u64_le(p+40): return p+1
+			p+=48
+			continue
+		if kind!=2 or input.len-p<32: return p+1
+		let size=input.read_u64_le(p+8)
+		if size>64: return p+1
+		let slots=as_u32(size)
+		let revision=input.read_u64_le(p+16)
+		let skip=input.read_u64_le(p+24)!=0
+		let start=p+32
+		if input.len-start<slots*96+8: return p+1
+		let end=start+slots*96
+		for i in 0..<slots:
+			let at=start+i*96
+			rows[i*5]=input.read_u64_le(at)
+			rows[i*5+1]=input.read_u64_le(at+40)
+			rows[i*5+2]=input.read_u64_le(at+16)
+			rows[i*5+3]=input.read_u64_le(at+48)
+			rows[i*5+4]=input.read_u64_le(at+56)
+		let n=gc_resource_restore_list(edit words: rows.as_mut_slice().take_mut(slots*5), revision:, skip_content: skip)
+		if n>slots or as_u64(n)!=input.read_u64_le(end): return p+1
+		if input.len-end<8+n*8: return p+1
+		var retired: u32=0
+		for i in 0..<slots:
+			let at=start+i*96
+			var identity=input.read_u64_le(at)
+			var mark=input.read_u64_le(at+8)
+			var known=input.read_u64_le(at+24)
+			var memo=input.read_u64_le(at+32)
+			let dst=retired*4
+			if retired<n and rows[dst]==as_u64(i):
+				if identity!=input.read_u64_le(end+8+retired*8): return at+1
+				identity=input.read_u64_le(at+40)
+				mark=rows[dst+1]
+				known=rows[dst+2]
+				memo=rows[dst+3]
+				retired+=1
+			if identity!=input.read_u64_le(at+64) or mark!=input.read_u64_le(at+72): return at+1
+			if known!=input.read_u64_le(at+80) or memo!=input.read_u64_le(at+88): return at+1
+		if retired!=n: return p+1
+		p=end+8+n*8
+	return 0

@@ -1,0 +1,2 @@
+pub fn gt_visit(hit: fn(i32) -> bool) -> bool:
+	return hit(0)

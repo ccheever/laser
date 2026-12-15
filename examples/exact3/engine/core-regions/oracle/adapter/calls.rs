@@ -8,7 +8,7 @@ pub(crate) fn programs(p: &Plan, lower: Lower, start: u32, len: u32) -> Result<V
     let mut args = Vec::with_capacity(len as usize);
     let mut error = None;
     loop {
-        let next = ffi::cr_program(start, len, args.len() as u32, error.is_none()).unwrap();
+        let next = ffi::cr_program(start, len, u32::try_from(args.len()).map_err(|_| "components.unlinked")?, error.is_none()).unwrap();
         match next {
             0 => return Ok(args),
             u64::MAX => return Err(error.unwrap_or_else(|| "components.unlinked".into())),
@@ -47,7 +47,7 @@ pub(super) fn lower_calls(
 }
 
 pub(super) fn link_path(path: &str, kind: u8, id: u32) -> String {
-    let mut out = vec![0; path.len() + 15];
+    let mut out = vec![0; crate::extent(path.len(),1,15).expect("component path exceeds K capacity") as usize];
     let len = ffi::cr_link_path(path.as_bytes(), kind, id, &mut out).unwrap() as usize;
     assert!(len <= out.len());
     out.truncate(len);
@@ -102,7 +102,7 @@ impl Forest {
         let mut phase = 0;
         let mut error = None;
         let captured = loop {
-            phase = ffi::cr_enter(&call.row, values.len() as u32, phase, error.is_none()).unwrap();
+            phase = ffi::cr_enter(&call.row, crate::count32(values.len())?, phase, error.is_none()).unwrap();
             match phase {
                 0 => return Err(error.unwrap()),
                 1 => match run(&call.args[values.len()], p, caller.base) {
@@ -139,7 +139,7 @@ impl Forest {
                     let mut trap = None;
                     let mut ok = true;
                     loop {
-                        let action = ffi::cr_init(&mut state, bodies.len() as u32, ok).unwrap();
+                        let action = ffi::cr_init(&mut state, crate::count32(bodies.len())?, ok).unwrap();
                         match action {
                             0 => return Err(trap.unwrap()),
                             4 => return Ok(core::mem::take(&mut frame.initializing)),

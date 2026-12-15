@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+children.lsrk	35	1	keys[i]==node	true	refused	1	if keys[i]==node: return i
+children.lsrk	46	1	count>keys.len	true	refused	1	if count>keys.len: return LA_OBS_NONE
+children.lsrk	48	1	old!=LA_OBS_NONE	false	refused	2	if old!=LA_OBS_NONE: return old
+children.lsrk	125	1	or	and	refused	1	if row.len<14 or row[0]==0 or row[1]!=parent or row[3]!=serial: return 0
+children.lsrk	125	1	or	and	refused	1	if row.len<14 or row[0]==0 or row[1]!=parent or row[3]!=serial: return 0
+children.lsrk	125	1	!=	==	refused	1	if row.len<14 or row[0]==0 or row[1]!=parent or row[3]!=serial: return 0
+children.lsrk	125	1	!=	==	refused	1	if row.len<14 or row[0]==0 or row[1]!=parent or row[3]!=serial: return 0
+children.lsrk	125	1	row.len<14 or row[0]==0 or row[1]!=parent or row[3]!=serial	true	refused	1	if row.len<14 or row[0]==0 or row[1]!=parent or row[3]!=serial: return 0
+children.lsrk	126	1	or	and	refused	1	if row[9]!=0 or row[8]!=0 or row[11]!=0 or fragment_epoch!=epoch: return 0
+children.lsrk	137	1	or	and	refused	1	if c.len<8 or accepted!=(LA_OBS_SOME|as_u64(fragment)) or run!=serial or space!=asked or first==LA_OBS_NONE: return false
+children.lsrk	137	1	or	and	refused	2	if c.len<8 or accepted!=(LA_OBS_SOME|as_u64(fragment)) or run!=serial or space!=asked or first==LA_OBS_NONE: return false
+children.lsrk	142	1	len!=old	false	refused	2	if len!=old:
+children.lsrk	157	1	at<values.len and values[at]>=c[0] and values[at]<c[3]	false	refused	1	if at<values.len and values[at]>=c[0] and values[at]<c[3]:
+children.lsrk	170	1	cost>c[6]	false	refused	1	if cost>c[6]: c[6]=0
+children.lsrk	178	1	not placed or actual!=expected	false	refused	1	if not placed or actual!=expected: return 8589934592
+children.lsrk	178	1	not placed or actual!=expected	true	refused	1	if not placed or actual!=expected: return 8589934592
+children.lsrk	179	1	!=	==	refused	2	if patched!=0: return patched
+children.lsrk	179	1	patched!=0	true	refused	2	if patched!=0: return patched
+children.lsrk	180	1	!=	==	refused	1	if row.len>=14 and row[0]!=0 and row[1]==parent and row[3]==serial: return row[13]
+children.lsrk	180	1	row.len>=14 and row[0]!=0 and row[1]==parent and row[3]==serial	true	SURVIVED	1	if row.len>=14 and row[0]!=0 and row[1]==parent and row[3]==serial: return row[13]
+children.lsrk	180	1	==	!=	refused	1	if row.len>=14 and row[0]!=0 and row[1]==parent and row[3]==serial: return row[13]
+children.lsrk	180	1	and	or	SURVIVED	1	if row.len>=14 and row[0]!=0 and row[1]==parent and row[3]==serial: return row[13]
+children.lsrk	180	1	==	!=	refused	2	if row.len>=14 and row[0]!=0 and row[1]==parent and row[3]==serial: return row[13]
+children.lsrk	187	1	not	(removed)	refused	2	if not recording or not layout: return 1
+children.lsrk	189	1	waiting	false	refused	2	if waiting: return 0
+children.lsrk	198	1	not current	true	refused	1	if not current: return 0
+children.lsrk	199	1	waiting	true	refused	1	if waiting: return 2
+children.lsrk	204	1	!=	==	refused	2	if row[8]!=0: return false
+children.lsrk	206	1	<=	<	SURVIVED	2	if n<=1: return true
+children.lsrk	217	1	row.len<74	true	refused	1	if row.len<74: return 0
+children.lsrk	218	1	==	!=	refused	2	if row[0]==0:
+children.lsrk	219	1	root	false	refused	1	if root: return 1
+children.lsrk	222	1	not live or above_run!=row[3]	true	refused	1	if not live or above_run!=row[3]: return 0
+children.lsrk	222	1	or	and	refused	1	if not live or above_run!=row[3]: return 0
+children.lsrk	223	1	==	!=	refused	1	if epoch!=row[2] and (row[3]==0 or above_id==0 or above_epoch!=epoch): return 0
+children.lsrk	223	1	!=	==	refused	1	if epoch!=row[2] and (row[3]==0 or above_id==0 or above_epoch!=epoch): return 0
+children.lsrk	223	1	==	!=	refused	1	if epoch!=row[2] and (row[3]==0 or above_id==0 or above_epoch!=epoch): return 0
+children.lsrk	223	1	!=	==	refused	2	if epoch!=row[2] and (row[3]==0 or above_id==0 or above_epoch!=epoch): return 0
+children.lsrk	228	1	!=	==	refused	2	if decision!=2: return decision
+children.lsrk	236	1	<	<=	SURVIVED	2	if row.len<14: return false

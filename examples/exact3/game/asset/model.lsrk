@@ -90,6 +90,7 @@ pub fn ga_model(b: Slice[u8], edit spans: Slice[u32]) -> u32:
 	spans[0]=40
 	for i in 0..<6:
 		size+=as_u64(b.read_u32_le(8+i*4))*as_u64(ga_model_stride(i))
+		if size>as_u64(b.len): return 827
 		spans[i+1]=as_u32(size)
 	if size!=as_u64(b.len) or size>GA_MAX: return 827
 	for i in 0..<vertices:
@@ -144,9 +145,8 @@ pub fn ga_write_model(vertices: Slice[u8], indices, parts, mats, nodes: Slice[u3
 	var size: u64=40
 	for i in 0..<6:
 		size+=as_u64(counts[i])*as_u64(ga_model_stride(i))
-	if size>GA_MAX: return 838
-	if vertices.len%36!=0: return 827
-	need[0]=as_u32(size)
+	let plan=ga_model_plan(size:, vertices: vertices.len, edit need:)
+	if plan!=0: return plan
 	if as_u64(dst.len)<size: return 0
 	var p=ga_copy(edit dst:, p: 0, src: b"EXAR\x05\x01\x00\x00")
 	for i in 0..<6:
@@ -191,3 +191,9 @@ pub fn ga_count(bytes, section: u32) -> u32:
 pub fn ga_stream(b: Slice[u8], section: u32) -> u32:
 	let stride=ga_model_stride(section)
 	return b.len/stride*stride
+
+fn ga_model_plan(size: u64, vertices: u32, edit need: Slice[u32]) -> u32:
+	if size>GA_MAX: return 838
+	if vertices%36!=0: return 827
+	need[0]=as_u32(size)
+	return 0

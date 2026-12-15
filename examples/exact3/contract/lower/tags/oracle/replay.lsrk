@@ -66,7 +66,11 @@ pub fn test_cl_tags_boundaries() -> bool:
   if cl_tags_tag(b"\xff")!=CL_NONE: return false
   if cl_tags_html_tag(b"\xff")!=CL_NONE: return false
   if cl_tags_renamed(b"\xff")!=CL_NONE: return false
+  if cl_tags_none(b"nono") or cl_tags_none(b" one "): return false
   var nodes: FixedArray[u32,6]=fixed_new()
+  var invalid: FixedArray[u32,3]=fixed_new()
+  invalid[0]=7
+  if cl_tags_expression(text: b"", nodes: invalid.as_slice())!=CL_NONE: return false
   if cl_tags_rows(name: b"width", text: b"", nodes: nodes.as_slice(), edit dst: dst.as_mut_slice())!=CL_NONE: return false
   if cl_tags_rows(name: b"width", text: b"", nodes: nodes.as_slice().take(2), edit dst: dst.as_mut_slice())!=CL_NONE: return false
   nodes[0]=4
@@ -111,3 +115,56 @@ pub fn test_cl_tags_refusal() -> bool:
   if cl_roles_check(text: b"foo", nodes: nodes.as_slice(), edit dst: buf.as_mut_slice())!=0xffffffffffffffff: return false
   if cl_roles_check(text: b"fo", nodes: nodes.as_slice(), edit dst: buf.as_mut_slice())!=0xffffffffffffffff: return false
   return cl_tags_requires_authored_value(b"outline") and not cl_tags_requires_authored_value(b"width")
+
+fn cl_tags_test_validation(mode: u32, a, b: Slice[u8], parent: bool, code: u64, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,384]=fixed_new()
+  var status: u64=0
+  if mode==0:
+    status=cl_tags_validate_list(tag: a, attrs: b, edit dst: dst.as_mut_slice())
+  if mode==1:
+    status=cl_tags_check_exclusion(fixed: a, attrs: b, parent:, edit dst: dst.as_mut_slice())
+  if mode==2:
+    status=as_u64(cl_tags_flex_container(tag: a, attrs: b, edit dst: dst.as_mut_slice()))
+  if mode==3:
+    status=as_u64(cl_tags_multicol_on_flex(tag: a, name: b, edit dst: dst.as_mut_slice()))
+  let bytes=dst.as_slice()
+  if status!=code or as_u32(status)!=expected.len: return false
+  return cl_same(a: bytes.take(expected.len), b: expected)
+
+pub fn test_cl_tags_bad_attr_stream() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,1]=fixed_new()
+  if not cl_tags_valid(b"\x00\x00\x00\x00\x00\x00\x00\x00\x00"): return false
+  if cl_tags_flex_container(tag: b"\xff", attrs: b"", edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_tags_flex_container(tag: b"", attrs: b"x", edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_tags_valid(b"\x01"): return false
+  if cl_tags_valid(b"\x01\x01\x00\x00\x00\x00\x00\x00\x00"): return false
+  if cl_tags_valid(b"\x01\x01\x00\x00\x00\x00\x00\x00\x00\xff"): return false
+  if cl_tags_valid(b"\x01\x00\x00\x00\x00\x01\x00\x00\x00"): return false
+  if cl_tags_valid(b"\x01\x00\x00\x00\x00\x01\x00\x00\x00\xff"): return false
+  if cl_tags_valid(b"\x04\x00\x00\x00\x00\x00\x00\x00\x00"): return false
+  if cl_tags_valid(b"\x09\x00\x00\x00\x00\x00\x00\x00\x00"): return false
+  if cl_tags_valid(b"\x03\x00\x00\x00\x00\x01\x00\x00\x00x"): return false
+  if cl_tags_flex_container(tag: b"row", attrs: b"", edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_tags_multicol_on_flex(tag: b"row", name: b"columns", edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_tags_check_exclusion(fixed: b"x", attrs: b"", parent: true, edit dst: dst.as_mut_slice())!=CL_TAGS_BAD: return false
+  if cl_tags_validate_list(tag: b"\xff", attrs: b"", edit dst: dst.as_mut_slice())!=CL_TAGS_BAD: return false
+  return cl_tags_validate_list(tag: b"list", attrs: b"\x00\x0b\x00\x00\x00\x00\x00\x00\x00item-height", edit dst: dst.as_mut_slice())==CL_TAGS_BAD
+
+pub fn test_cl_tags_short_style() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,1]=fixed_new()
+  dst[0]=91
+  let ordinal=cl_tags_attr(b"width")
+  if cl_tags_entry(ordinal:, edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  return dst[0]==91
+
+pub fn test_cl_tags_edit_boundary() -> bool:
+  facets no_gc, fuel
+  if cl_spelling_letter(32) or cl_spelling_letter(58): return false
+  if cl_spelling_edit(name: b"active color", candidate: b":active color"): return false
+  if cl_spelling_edit(name: b"abc", candidate: b"ab:"): return false
+  if cl_spelling_similar_in(mode: 0, name: b"r1", prior: 0)!=0: return false
+  if cl_spelling_similar_in(mode: 0, name: b"xy", prior: 7)!=7: return false
+  return cl_spelling_similar_in(mode: 0, name: b"buton", prior: CL_SPELL_AMBIGUOUS)==CL_SPELL_AMBIGUOUS
