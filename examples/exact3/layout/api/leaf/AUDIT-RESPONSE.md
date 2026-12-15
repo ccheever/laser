@@ -69,7 +69,9 @@ The clean run used compiler `3214567e49a7c269f30b969994aa3e2fde1541a2`
 and rustc 1.100.1. The environment had advanced past the 335a4d45
 pin mentioned in the review. The [evidence](evidence.json) includes
 the observed compiler, host, joined source and vector hashes. The
-runner now records the basename of the generated test file. Applying
+Update 7 driver checks the single generated file path and requires a
+complete entry, zero entry errors, every expected test name and a pass
+for each test. It records the basename of the generated file. Applying
 that change to the complete report preserved all other fields exactly.
 
 - The full check ran from a clean archive outside the checkout. The
