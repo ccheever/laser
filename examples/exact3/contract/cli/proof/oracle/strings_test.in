@@ -1,4 +1,4 @@
-from "strings.lsrk" import cli_string, cli_quoted_after
+from "strings.lsrk" import cli_lean_fragment, cli_string, cli_quoted_after
 
 pub fn test_cli_string_protocol() -> bool:
 	facets no_gc, fuel
@@ -27,3 +27,10 @@ fn cli_after_case(text, prefix, expected: Slice[u8]) -> bool:
 	if n>0:
 		if cli_quoted_after(text:, prefix:, edit ranges: spans.as_mut_slice().take_mut(as_u32(n)-1))!=-1: return false
 	return true
+
+pub fn test_cli_escape_length() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 4]=fixed_new()
+	if cli_lean_fragment(pos: 0, s: b"\x00", edit dst: dst.as_mut_slice())!=4: return false
+	if not dst.as_slice().eq_at(0,b"\\x00"): return false
+	return cli_lean_fragment(pos: 0, s: b"\t", edit dst: dst.as_mut_slice().take_mut(2))==2

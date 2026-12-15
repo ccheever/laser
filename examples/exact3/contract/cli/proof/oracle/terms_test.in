@@ -36,3 +36,53 @@ fn cli_term_case(root: u32, ns, es, ss, fs, data, term, zero, names: Slice[u8]) 
 		if cli_lean_zero(root:, nodes:, edges:, shapes:, fields:, data:, edit frames: stack.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(i))!=-1: return false
 	let zn=cli_lean_zero(root:, nodes:, edges:, shapes:, fields:, data:, edit frames: stack.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(zero.len))
 	return zn==as_i64(zero.len) and dst.as_slice().eq_at(0,zero)
+
+fn cli_bad_terms(root: u32, nodes, edges: Slice[u32], check_ty, check_names: bool) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 24]=fixed_new()
+	var stack: FixedArray[u32, 2]=fixed_new()
+	var spans: FixedArray[u32, 4]=fixed_new()
+	if check_ty and cli_ty(root:, nodes:, edges:, data: b"", edit dst: dst.as_mut_slice())!=-2: return false
+	if check_names and cli_record_names(root:, nodes:, edges:, edit stack: stack.as_mut_slice(), edit ranges: spans.as_mut_slice())!=-2: return false
+	return true
+
+pub fn test_cli_term_bounds() -> bool:
+	facets no_gc, fuel
+	var ns: FixedArray[u32, 10]=fixed_new()
+	var es: FixedArray[u32, 2]=fixed_new()
+	for root in 1..<5:
+		if not cli_bad_terms(root:, nodes: ns.as_slice(), edges: es.as_slice(), check_ty: true, check_names: true): return false
+	for end in 5..<10:
+		if not cli_bad_terms(root: 5, nodes: ns.as_slice().take(end), edges: es.as_slice(), check_ty: true, check_names: true): return false
+	if not cli_bad_terms(root: 15, nodes: ns.as_slice(), edges: es.as_slice(), check_ty: true, check_names: true): return false
+	ns[0]=14
+	if not cli_bad_terms(root: 0, nodes: ns.as_slice(), edges: es.as_slice(), check_ty: true, check_names: true): return false
+	ns[0]=11
+	ns[2]=1
+	if not cli_bad_terms(root: 0, nodes: ns.as_slice(), edges: es.as_slice(), check_ty: true, check_names: false): return false
+	ns[1]=2
+	if not cli_bad_terms(root: 0, nodes: ns.as_slice(), edges: es.as_slice(), check_ty: true, check_names: false): return false
+	ns[0]=8
+	ns[4]=1
+	es[0]=5
+	if not cli_bad_terms(root: 0, nodes: ns.as_slice(), edges: es.as_slice(), check_ty: true, check_names: true): return false
+	if not cli_bad_terms(root: 0, nodes: ns.as_slice(), edges: es.as_slice().take(0), check_ty: true, check_names: true): return false
+	// A back edge to this action would keep adding its second child.
+	ns[5]=12
+	ns[9]=2
+	return cli_bad_terms(root: 5, nodes: ns.as_slice(), edges: es.as_slice(), check_ty: false, check_names: true)
+
+pub fn test_cli_defaults_protocol() -> bool:
+	facets no_gc, fuel
+	var nodes: FixedArray[u32, 10]=fixed_new()
+	var frames: FixedArray[u32, 4]=fixed_new()
+	var dst: FixedArray[u8, 64]=fixed_new()
+	nodes[0]=14
+	nodes[5]=11
+	let empty=nodes.as_slice().take(0)
+	for root in 0..<11:
+		if root==5: continue
+		if cli_lean_zero(root:, nodes: nodes.as_slice(), edges: empty, shapes: empty, fields: empty, data: b"", edit frames: frames.as_mut_slice(), edit dst: dst.as_mut_slice())!=-2: return false
+	for i in 0..<4:
+		if cli_lean_zero(root: 5, nodes: nodes.as_slice(), edges: empty, shapes: empty, fields: empty, data: b"", edit frames: frames.as_mut_slice().take_mut(i), edit dst: dst.as_mut_slice())!=-1: return false
+	return cli_lean_zero(root: 5, nodes: nodes.as_slice(), edges: empty, shapes: empty, fields: empty, data: b"", edit frames: frames.as_mut_slice(), edit dst: dst.as_mut_slice())>0
