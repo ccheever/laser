@@ -187,10 +187,12 @@ def lib(s):
     s=s[:a]+Path("oracle/adapter/reader.rs").read_text()+s[s.index("\n}",a)+2:]
     s=s.replace('Err("state schema mismatch. Close and open the app on the current source.".into())','Err(problem(true))')
     s=replace(s,"resolve_column","""
-        self.col=self.col.or_else(||{
-            let n=k::host_column(source(&self.file)?.as_bytes(),self.line).unwrap();
-            (n!=0).then_some(n)
-        });
+        let mut tag=k::host_resolve(self.col.is_some(),self.col.unwrap_or(0),self.line,false,false,&[]).unwrap();
+        if tag>>32==2 {
+            let text=source(&self.file);
+            tag=k::host_resolve(false,0,self.line,true,text.is_some(),text.unwrap_or("").as_bytes()).unwrap();
+        }
+        self.col=(tag>>32==1).then_some(tag as u32);
         self.col""")
     s=s.replace("self.schema == held","k::host_schema(self.schema.as_bytes(),held.as_bytes()).unwrap()")
     variants="Build State StyleTrace Open Press Type Back Scroll Clock Texts Url Requests Cancelled Reply Inspect PublishedSite SelectNode Selected Mounted MountedAt SetToken SetStyle Style Revisions ReplayDrafts Relaunch Close".split()
