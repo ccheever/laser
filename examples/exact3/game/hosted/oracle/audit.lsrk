@@ -96,3 +96,63 @@ pub fn test_hw_field_index() -> bool:
 	if hw_find(rows:, keys:, key: b"xx")!=HW_BAD or hw_find(rows:, keys:, key: b"zz")!=HW_BAD: return false
 	if rows[2]!=7 or rows[14]!=6 or rows[26]!=2 or rows[38]!=5 or rows[50]!=4: return false
 	return rows[27]==3 and rows[39]==1 and rows[51]==3 and rows[11]==4 and rows[47]==6
+
+// A fault requests redraw but only a skipped presentation sets telemetry.
+pub fn test_hw_reply_sample() -> bool:
+	var w: FixedArray[u64, 38]=fixed_new()
+	if hw_reply(edit w: w.as_mut_slice(), generation: 0, skipped: true, fault: true): return false
+	w[16]=1
+	w[23]=3
+	if hw_reply(edit w: w.as_mut_slice(), generation: 0, skipped: false, fault: false): return false
+	if w[4]!=0 or hw_sample(edit w: w.as_mut_slice()): return false
+	if not hw_reply(edit w: w.as_mut_slice(), generation: 0, skipped: false, fault: true): return false
+	if w[4]!=1 or hw_sample(edit w: w.as_mut_slice()): return false
+	if not hw_reply(edit w: w.as_mut_slice(), generation: 0, skipped: true, fault: false): return false
+	if hw_reply(edit w: w.as_mut_slice(), generation: 0, skipped: false, fault: false): return false
+	if not hw_sample(edit w: w.as_mut_slice()): return false
+	return not hw_sample(edit w: w.as_mut_slice()) and w[23]==3 and w[24]==0
+
+pub fn test_hw_duplicate_field_order() -> bool:
+	var rows: FixedArray[u32, 72]=fixed_new()
+	let keys=b"aaaaaa"
+	for n in 2..<7:
+		for i in 0..<n:
+			if hw_declare(edit rows: rows.as_mut_slice(), used: i*12, keys: keys.take(i+1), start: i, id: i, formed: true)!=(i+1)*12: return false
+		let buf=rows.as_mut_slice()
+		if hw_index(edit rows: buf.take_mut(n*12), keys:)!=12 or buf[2]!=n-1 or buf[3]!=1: return false
+		if hw_less(rows: buf, keys:, a: 0, b: 0): return false
+	return true
+
+// The wire limit still applies when the destination has extra room.
+pub fn test_hw_full_object() -> bool:
+	facets fuel
+	var r: FixedArray[u32, 12]=fixed_new()
+	var src: Arena[u8]=arena_new(0)
+	var output: Arena[u8]=arena_new(0)
+	for i in 0..<65531:
+		if not src.push(49): return false
+	for i in 0..<65537:
+		if not output.push(0): return false
+	if hw_declare(edit rows: r.as_mut_slice(), used: 0, keys: b"a", start: 0, id: 0, formed: true)!=12: return false
+	r[5]=65530
+	if hw_object(rows: r.as_slice(), keys: b"a", data: src.as_slice(), edit dst: output.as_mut_slice())!=65536: return false
+	r[5]=65531
+	return hw_object(rows: r.as_slice(), keys: b"a", data: src.as_slice(), edit dst: output.as_mut_slice())==HW_BAD
+
+// A four-byte destination holds the opening brace and quoted key,
+// but the colon needs a fifth byte and the whole record requires seven.
+pub fn test_hw_plain_key_capacity() -> bool:
+	var schema: FixedArray[u32, 12]=fixed_new()
+	var stack: FixedArray[u32, 4]=fixed_new()
+	var dst: FixedArray[u8, 7]=fixed_new()
+	schema[0]=15
+	schema[1]=12
+	schema[2]=1
+	schema[6]=1
+	schema[7]=12
+	schema[10]=1
+	for i in 0..<7:
+		let buf=dst.as_mut_slice()
+		if hw_plain(schema: schema.as_slice(), names: b"a", data: b"\x01", edit stack: stack.as_mut_slice(), edit dst: buf.take_mut(i))!=HW_BAD: return false
+	if hw_plain(schema: schema.as_slice(), names: b"a", data: b"\x01", edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice())!=7: return false
+	return hw_prefix(s: dst.as_slice(), prefix: b"{\"a\":1}")

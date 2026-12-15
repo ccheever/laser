@@ -3,7 +3,8 @@
 Experimental Laser K port of game/hosted. Set
 `RUST_TREE` to the Exact3 checkout and run `./check.sh`. The reference and
 shipping game stay unchanged. See [coverage](coverage.csv) for the current
-implementation of this interface and [research](research.md) for evidence.
+implementation of this interface, [research](research.md) for evidence and
+[the audit response](AUDIT-RESPONSE.md) for the six findings.
 
 ## Interface and owners
 
@@ -24,7 +25,7 @@ trap, whose charge is unknown.
 | HostedWorld, new, session | init, health. The world owns a session handle. Session owns simulation and render state. |
 | with_bundle_sha256, with_bundle_sha256_hex | pin, unhex. K owns pin validation, adapter lends bundle storage. |
 | with_posts, with_absence, with_record, with_session_record, with_pressure_hook, with_haptics, with_sound_sink, set_sound_sink, with_frame_overlay, set_os_text_bridge, with_audio_output, audio_output | install, enabled. The host retains callbacks and Arc handles. The world tracks installed capabilities. |
-| with_fields, Field, Field::of | formed, declare, find. K owns schema classification, the session supplies names and canonical shapes. |
+| with_fields, Field, Field::of | formed, declare, index, find. K owns schema classification, the session supplies names and canonical shapes. |
 | post_origin, view_facts, render_scale, internal_pixels, last_absence | world slots ORIGIN, FACTS, SCALE, WIDTH/HEIGHT, LAST. K publishes after success. |
 | set_render_scale, set_haptic_sink, push_haptic, take_haptics | scale, install, push, drain. K owns redraw and bounded FIFO. |
 | into_made, into_made_with | made, load. K validates the envelope and orders restore requests. The caller supplies a wrapper and keeps a refused save. |
@@ -40,6 +41,10 @@ trap, whose charge is unknown.
 | frame_timing_log, frame_timing_log_mut | timing storage borrowed through the Rust log. |
 
 ## Running the checks
+
+Each mode verifies the nine base files against the newest published
+snapshot with `../../base/refresh.py` before joining K. The current copy
+matches 006. Use a checkout that includes the base directory.
 
 Run from this directory with the pinned Cargo toolchain, Python 3 and
 `kmutate` on PATH. The build uses `LASER` and `LASER_LEAN_CHECK`. The full
@@ -72,18 +77,19 @@ The original crate excludes wasm32 at its root.
 
 ## Boundaries and scope
 
-The seven implementation files contain 1,020 lines of K. Separate scaffolding
-comprises 1,565 lines of Rust in `oracle/adapter`, 1,133 lines of Rust harness
-and benchmark, 524 lines of K tests and 701 lines of Python and shell
+The seven implementation files contain 1,074 lines of K. Separate scaffolding
+comprises 1,568 lines of Rust in `oracle/adapter`, 1,250 lines of Rust harness
+and benchmark, 686 lines of K tests and 726 lines of Python and shell
 including the entry point. These counts exclude generated bindings, input
 data and 24 verbatim dependency files. None of that scaffolding earns port
 credit.
 
-The native tests call all 51 generated bindings. A second run interrupts
+The native tests call all 52 generated bindings. A second run interrupts
 each binding separately and requires the selected test to fail. The
 generated differential checks cover one million inputs per operation for
 saved objects, canonical values, hex pins, origin prefixes, save envelopes
-and bundle digests. Nonfinite numeric inputs to the record writer produce
+and bundle digests. They also compare how the pin parser treats every
+Unicode scalar around a valid digest. Nonfinite numeric inputs to the record writer produce
 a refusal. NaN agreement is by class, with no successful numeric NaN
 output in this suite. Other float results use exact bits, including the
 sign of zero, or the original serialized bytes.
@@ -102,7 +108,8 @@ offsets. Rust copies the borrowed payloads into the requested output.
 During load K consumes a window of at most 31 bytes for each section and
 validates its extent against the 64-bit total before handing the section to
 its owner. The world remains staged until all effects succeed. For records,
-K owns sorted rows and offsets into loaned storage. It computes the space
+K appends declarations, orders them in one heapsort, merges duplicate
+keys and owns sorted rows and offsets into loaned storage. It computes the space
 needed after a poll and reclaims superseded spans. The adapter retains
 the buffers and drops them with the owning world.
 

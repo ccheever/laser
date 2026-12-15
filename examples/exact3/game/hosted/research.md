@@ -11,32 +11,26 @@ the entire original hosted source directory before the adapter is installed.
 Generated bindings and build output remain in scratch. The crate excludes
 wasm32 at its root.
 
-The standalone and full runs used a fresh archive of commit
-`af68a25c55e23b21becd44d22763fb16e22d4eb6` on macOS arm64. The first
-run had both Rust tree variables unset. The full run supplied the pinned
-tree explicitly. All 73 crate files retained the same SHA-256 digests and
-modification times through both runs. After archiving, a whitespace
-check prompted removal of one trailing blank line in envelope.lsrk.
-The K-only rerun passed all 236 tests and produced byte-identical native
-libraries and bindings. Other changes were confined to documentation,
-timings and the recorded evidence. Linux x86-64 was unavailable here.
+See [the audit response](AUDIT-RESPONSE.md) for the independent findings,
+their regression checks and the new reverse-order construction workload.
+The clean verification runs on macOS arm64. Linux x86-64 is unverified.
 
-The 236 compact rows break down as follows.
+The 239 compact rows break down as follows.
 
 | Rust harness | Rows | Exercise |
 |---|---:|---|
 | [vectors](oracle/vectors.rs) | 25 | Timing batches, empty clear, lifetime counters, capacity, eviction and deterministic refill with seed 731 |
-| [answers](oracle/answers.rs) | 101 | All 16 pressure pairs, 62 motion inputs, 7 pin strings, 6 haptic batches, 5 custom records, 5 save and restore pairs |
+| [answers](oracle/answers.rs) | 104 | All 16 pressure pairs, 62 motion inputs, 10 pin strings, 6 haptic batches, 5 custom records, 5 save and restore pairs |
 | [plain](oracle/plain.rs) | 110 | 96 canonical binary values and malformed inputs, 14 saved JSON objects or refusals |
 
 The first two programs link the original public crate. The last includes
 the unedited private Rust publication module to reach values a healthy
 Publish cannot produce. Replay generates K calls from the recorded inputs
 and checks expected values, lengths, refusals and progress. Several timing
-rows share one history. The resulting suite includes 236 tests with the
+rows share one history. The resulting suite includes 248 tests with the
 private checks. All passed under native optimization, forced checks with
-ASan and UBSan, and Pilot. Lean approved 1,158 of 2,100 CheckIr sites.
-The other 942 retain runtime checks. No assembly proof or general proof of
+ASan and UBSan, and Pilot. Lean approved 1,201 of 2,187 CheckIr sites.
+The other 986 retain runtime checks. No assembly proof or general proof of
 termination is implied.
 
 A second experiment instruments disposable copies of the five test files.
@@ -92,10 +86,17 @@ u64::MAX produced the same panic and preserved output in both executions.
 
 [The native control](oracle/witness.py) records each generated foreign call
 after it returns. The original suites and a replay of the public boundary
-answers reached all 51 bindings. The harness then returns an error before
+answers reached all 52 bindings. The harness then returns an error before
 one call at a time and reruns the exact test that reached it. Every skip
 must print the selected entry and fail that test. The additional probe
 exercises haptics and custom record calls. It earns no original test credit.
+
+The regression group checks Rust and K haptic retention across a failed
+and a successful load, two control-heavy strings and five same-size
+publication updates. A separate sweep passes all 1,112,064 Unicode
+scalars through the Rust and K pin decoders. Only the 25 whitespace
+scalars permit the wrapped pin. The reverse declaration test checks all
+6,000 final field positions and schema identifiers.
 
 ## Where the work lives
 
@@ -120,7 +121,11 @@ length separately and emits absolute u64 offsets. A test uses a maximum
 u32 section and reads across 4 GiB with small windows. It checks layout
 arithmetic without allocating or reading a multi-gigabyte payload.
 
-The publication table uses twelve u32 words per field. One sorted row owns
+The publication table uses twelve u32 words per field. K appends each
+declaration, then orders rows by key bytes and schema id in a single
+heapsort. A linear pass merges duplicates before the first lookup.
+The last formed schema wins and any formless declaration remains
+recorded. Ordering uses O(n log n) comparisons even for descending keys. One sorted row owns
 the accepted span, a waiting span and the pending change. Non-growing
 changes run before growth. A shrink retries waiting entries in key order
 and only freshly refused growth reports an error. K decides whether to
@@ -140,7 +145,7 @@ failure and a multi-gigabyte collection of waiting values remain untested.
 ## Dependencies and local helpers
 
 The vendor tree mirrors the paths under examples/exact3. Base snapshot
-005 supplies UTF-8, number display, ordering, byte codecs, JSON unquoting
+006 supplies UTF-8, number display, ordering, byte codecs, JSON unquoting
 and ignored-value scanning. Host supplies view, scale, origin and byte
 operations. Device supplies lifecycle, manifest supplies SHA-256 and
 session supplies the live clock and format gate. The replay history and
@@ -171,12 +176,13 @@ and 40 samples per file. The command first checks an unchanged copy.
 For each fault the harness runs tests whose transitive K declarations
 reach that change. If no test reaches it, the full suite runs. Additional
 fixed mutations must produce an actual three-arm test failure. The
-[evidence](evidence.json) separates the randomized sample from the 24
-directed faults. Of 280 sampled changes, 277 were refused and three
-preserved behavior. Those three involved the remaining section length,
-the last strictly stale tick and the nonzero length of a printed number.
-No fault timed out. All 24 directed faults failed a named test. Neither
-set exhausts all branches or effect sequences.
+[evidence](evidence.json) separates the randomized sample and the
+directed faults. An additional development sweep using seed 61215
+tested 20 mutations per file. The two searches now use bounded loops
+so a changed termination comparison produces a failing case. New cases
+check the presentation flag independently of thermal pressure and
+exercise every buffer length through a complete one-key record.
+Neither sample exhausts all branches or effect sequences.
 
 Early survivors exposed missing checks for observer costs on a hit,
 maximum lengths in each save section, skipped settings, invalid raw UTF-8,

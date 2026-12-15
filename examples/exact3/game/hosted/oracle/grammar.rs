@@ -743,15 +743,18 @@ fn field_order() {
         let names: Vec<_> = (0..size).rev().map(|i| format!("field-{i:05}")).collect();
         let mut keys = Vec::with_capacity(11 * size);
         let mut rows = vec![0; 12 * size];
-        let mut used = 0;
-        let start = std::time::Instant::now();
-        for (id, name) in names.iter().enumerate() {
-            let off = u32::try_from(keys.len()).unwrap();
-            keys.extend(name.as_bytes());
-            used = k::hw_declare(&mut rows, used, &keys, off, u32::try_from(id).unwrap(), true).unwrap();
+        for round in 0..13 {
+            keys.clear();
+            let mut used = 0;
+            let start = std::time::Instant::now();
+            for (id, name) in names.iter().enumerate() {
+                let off = u32::try_from(keys.len()).unwrap();
+                keys.extend(name.as_bytes());
+                used = k::hw_declare(&mut rows, used, &keys, off, u32::try_from(id).unwrap(), true).unwrap();
+            }
+            assert_eq!(k::hw_index(&mut rows, &keys).unwrap() as usize, rows.len());
+            eprintln!("reverse fields {size} round {round} ns {}", start.elapsed().as_nanos());
         }
-        assert_eq!(k::hw_index(&mut rows, &keys).unwrap() as usize, rows.len());
-        eprintln!("reverse fields {size} ns {}", start.elapsed().as_nanos());
         for (i, name) in names.iter().rev().enumerate() {
             let at = k::hw_find(&rows, &keys, name.as_bytes()).unwrap() as usize;
             assert_eq!(at, i * 12, "key {name}");

@@ -57,6 +57,10 @@ def targeted(work):
     seeds = [
         ('load:M02', 'w[HW_HAPTICS]=0', 'w[HW_HAPTICS]=w[HW_HAPTICS]'),
         ('quote_len:M10', 'if c<32: n+=6', 'if c<31: n+=6'),
+        ('less', 'order<0 or', 'order<=0 or'),
+        ('lookup', 'if lo>=hi: break', 'if lo>hi: break'),
+        ('object', 'n>=HW_LIMIT: return HW_BAD', 'n>HW_LIMIT: return HW_BAD'),
+        ('plain', 'if n>=dst.len: return HW_BAD', 'if n>dst.len: return HW_BAD'),
         ('poll:M12', 'if n!=prior or not gh_eq(a: a.take(n), b: b.take(prior)):', 'if n!=prior:'),
         ('unhex', 'if text[j]==43: return 2', 'if false: return 2'),
         ('timing', 'log[0]>=HW_MAX_TIMING_SAMPLES', 'log[0]>HW_MAX_TIMING_SAMPLES'),
@@ -72,6 +76,7 @@ def targeted(work):
         ('push', 'n>=GH_MAX_PENDING_HAPTICS', 'n+1>=GH_MAX_PENDING_HAPTICS'),
         ('custom', 'length>65536:', 'length>=65536:'),
         ('reply', 'if skipped: w[HW_SKIPPED]=1', 'if skipped: w[HW_SKIPPED]=0'),
+        ('reply:telemetry', 'if skipped: w[HW_SKIPPED]=1', 'if true: w[HW_SKIPPED]=1'),
         ('state', 'effects=effects|4', 'effects=effects|8'),
         ('bind', 'if not bundle: return 13', 'if not bundle: return 12'),
         ('view', 'if same: return 3', 'if same: return 2'),

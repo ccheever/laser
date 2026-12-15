@@ -7,7 +7,8 @@ fn hw_lookup(rows: Slice[u32], keys, key: Slice[u8]) -> u32:
 	facets fuel
 	var lo: u32=0
 	var hi=rows.len/HW_ROW
-	while lo<hi:
+	for probe in 0..<32:
+		if lo>=hi: break
 		let mid=lo+(hi-lo)/2
 		let i=mid*HW_ROW
 		let tail=keys.tail(rows[i])
