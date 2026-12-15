@@ -110,6 +110,7 @@ not free the rest of a source file.
 | CapturedLogs | captured_logs.lsrk | tui_captured_logs | reload.rs |
 | KernelMetricsEntry | kernel_metrics_entry.lsrk | tui_kernel_metrics_entry | reload.rs |
 | HotReloadCtx | hot_reload_ctx.lsrk | tui_hot_reload_ctx | reload.rs |
+| ReloadHook | reload_hook.lsrk | tui_reload_hook | reload.rs |
 
 ### surface
 
@@ -161,6 +162,7 @@ not free the rest of a source file.
 | WorkerReloadEvent | worker_reload_event.lsrk | tui_worker_reload_event | worker.rs |
 | CapturedLogs | captured_logs.lsrk | tui_captured_logs | worker.rs |
 | HotReloadCtx | hot_reload_ctx.lsrk | tui_hot_reload_ctx | worker.rs |
+| ReloadHook | reload_hook.lsrk | tui_reload_hook | worker.rs |
 
 ### driver
 
