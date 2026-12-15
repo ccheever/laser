@@ -49,30 +49,13 @@ fn ct_str_tag(tag: Slice[u8]) -> bool:
 			empty=false
 	return not empty
 
-// Contract syntax spelling. Prefer a unique ASCII case match before
-// considering any single edit. Non-ASCII bytes only match verbatim.
-fn ct_str_edit(a, b: Slice[u8]) -> bool:
-	if a.len>64 or b.len>64 or a.len>b.len+1 or b.len>a.len+1: return false
-	for i in 0..<a.len:
-		if a[i]>127: return false
-	for i in 0..<b.len:
-		if b[i]>127: return false
-	var p: u32=0
-	while p<a.len and p<b.len and a[p]==b[p]:
-		p+=1
-	if a.len<b.len: return base_compare(a: a.tail(p), b: b.tail(p+1))==0
-	if a.len>b.len: return base_compare(a: a.tail(p+1), b: b.tail(p))==0
-	if p==a.len: return false
-	if base_compare(a: a.tail(p+1), b: b.tail(p+1))==0: return true
-	if p+1>=a.len or a[p]!=b[p+1] or a[p+1]!=b[p]: return false
-	return base_compare(a: a.tail(p+2), b: b.tail(p+2))==0
+// Join syntax spelling here.
 
+// Table keys are unique. Their bytes alternate with translated values.
+// Walk those ranges directly and use syntax's two matching passes.
 fn ct_str_close(a, b: Slice[u8], pass: u32) -> bool:
-	if pass==1: return ct_str_edit(a:, b:)
-	if a.len!=b.len: return false
-	for i in 0..<a.len:
-		if plan_texts_lower(a[i])!=plan_texts_lower(b[i]): return false
-	return true
+	if pass==1: return cs_one_spelling_edit(a:, b:)
+	return cs_tree_case_eq(a:, b:)
 
 fn ct_str_hint(data: Slice[u8], rows: Slice[u32], argc: u32) -> u32:
 	let key=ct_str_span(rows:, i: 1)

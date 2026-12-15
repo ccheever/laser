@@ -1,4 +1,4 @@
-// The catalogue is a validated, relocatable JSON image produced by sc_compile.
+// The catalogue is a validated, relocatable JSON image produced by ce_catalogue.
 // Read the last occurrence of a member, like serde_json's object map.
 fn ce_field(db: Slice[u8], obj: u32, key: Slice[u8]) -> u32:
 	if obj==0 or db[obj]!=123: return 0
@@ -25,7 +25,7 @@ fn ce_cfg(db: Slice[u8], feature: u32, sparse: bool, pos: u32, edit dst: Slice[u
 	if sparse:
 		if absent: return sc_copy(edit dst:,pos:,s:b"#[cfg(not(any(target_os = \"ios\", exact_no_scene_colours)))] ")
 		if sdui: return sc_copy(edit dst:,pos:,s:b"#[cfg(all(not(any(target_os = \"ios\", exact_no_scene_colours)), any(not(target_os = \"android\"), exact_sdui)))] ")
-		return SC_NONE-1
+		return SC_NONE
 	if absent: return pos
 	if sdui: return sc_copy(edit dst:,pos:,s:b"#[cfg(any(not(target_os = \"android\"), exact_sdui))] ")
 	if ce_member(db:,p:feature,value:b"images"): return sc_copy(edit dst:,pos:,s:b"#[cfg(exact_canvas_images)] ")
@@ -33,7 +33,7 @@ fn ce_cfg(db: Slice[u8], feature: u32, sparse: bool, pos: u32, edit dst: Slice[u
 	if ce_member(db:,p:feature,value:b"admission"): return sc_copy(edit dst:,pos:,s:b"#[cfg(exact_scene_admission)] ")
 	if ce_member(db:,p:feature,value:b"vectors"): return sc_copy(edit dst:,pos:,s:b"#[cfg(exact_vectors)] ")
 	if ce_member(db:,p:feature,value:b"tier2_text"): return sc_copy(edit dst:,pos:,s:b"#[cfg(exact_tier2_text)] ")
-	return SC_NONE-1
+	return SC_NONE
 
 // Only publish the returned prefix. Negative results mean insufficient room,
 // invalid catalogue, unknown feature, or unknown sparse feature respectively.
@@ -54,7 +54,8 @@ fn ce_visit_image(db: Slice[u8], edit dst: Slice[u8]) -> i64:
 			let sparse=flag!=0 and db[flag]==116
 			let feature=ce_field(db:,obj:,key:b"feature")
 			pos=ce_cfg(db:,feature:,sparse:,pos:,edit dst:)
-			if pos==SC_NONE-1:
+			if pos==SC_SHORT: return -1
+			if pos==SC_NONE:
 				if sparse: return -4
 				return -3
 			if pass==0:
@@ -66,16 +67,16 @@ fn ce_visit_image(db: Slice[u8], edit dst: Slice[u8]) -> i64:
 				pos=sc_copy(edit dst:,pos:,s:b">(scene, identities, ")
 				pos=ce_label(db:,p:rows,pos:,edit dst:)
 				pos=sc_copy(edit dst:,pos:,s:b");\n")
-			if pos==SC_NONE: return -1
+			if pos==SC_SHORT: return -1
 		if pass==0: pos=sc_copy(edit dst:,pos:,s:b"} = sides;\n")
 	pos=sc_copy(edit dst:,pos:,s:b"}\n")
-	if pos==SC_NONE: return -1
+	if pos==SC_SHORT: return -1
 	return as_i64(pos)
 
 @export_abi
 fn ce_sides(src: Slice[u8], edit db: Slice[u8], edit refs: Slice[u32], edit dst: Slice[u8]) -> i64:
 	facets no_gc, fuel
-	if sc_compile(s:src,edit dst:db,edit refs:)==0: return -2
+	if not ce_catalogue(s:src,edit dst:db,edit refs:): return -2
 	return ce_visit_image(db:,edit dst:)
 
 // Host operation codes. Print, read environment, read catalogue, write output.
@@ -106,7 +107,7 @@ fn ce_build_step(step, present: u32, ok: bool, edit msg: Slice[u8]) -> u64:
 		op=4
 		n=sc_copy(edit dst:msg,pos:0,s:b"sides_visit.rs")
 	if step>9: return 5
-	if n==SC_NONE: return 0
+	if n>=SC_SHORT: return 0
 	if n==0: return 6
 	return (as_u64(n)<<32)|op
 
