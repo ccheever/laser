@@ -6,6 +6,38 @@ differential ownership tests. Both test files remain Rust. Coverage
 counts use the six assigned paths and their 3,004 lines at the pin.
 The [ledger](coverage.csv) distinguishes every path.
 
+## Evidence
+
+| Highest rung | Paths | Rust lines represented |
+|---|---:|---:|
+| 3 complete | 1 | 18 |
+| 3 partial | 3 | 1,341 |
+| 2 or 1 only | 0 | 0 |
+| 0 | 2 | 1,645 |
+
+Only the complete row counts as a whole-file replacement. For the
+partial rows rung 3 covers the calls substituted by oracle/adapter.
+The private owner transitions reached rung 2. Although all 24 edges
+and 14 poison cases passed with the substitutions, their inputs do
+not all have independent K replays.
+
+- Both native64 and wasm32 verified and built with Lean. Each
+  production join has 306 approved sites and 120 residual sites.
+- All 122 Rust observations and 13 private checks passed on native,
+  ASan/UBSan, Pilot and Wasm. All 21 fixed mutations were rejected
+  by test failures. Both production Wasm and native adapter calls
+  matched Rust on the 26 Scene inputs.
+- The unmodified exact-game-core suite passed 887 with 19 ignored.
+  Its real dependent exact-game-drift passed 16 with none ignored.
+  The development profile enables the seeded tests.
+- See [evidence.json](evidence.json) for pins and commands. The
+  extended differential run used byte-identical production artifacts
+  to the integration run. The default check now runs both stages.
+- The lead's combined build joined 143 sources and passed native64
+  and wasm32 with 4,982 of 9,105 Lean sites approved on each.
+  These counts cover the full join. Repository checks passed,
+  including 22 budget tests and the LLP reference scan.
+
 ## Limits
 
 | File | Work that prevents full credit |
@@ -62,3 +94,8 @@ All five findings acquired tests. On the final seed-1 samples, kmutate
 reported 5 refused, 0 timed out and 0 survived in each of six files.
 This is a sample of 30 faults. See [research.md](research.md) for the
 private state tests and the nine paired baseline samples.
+
+An initial ledger consistency check raised `AssertionError` when it
+added one to each newline total per PLAN. The six BRIEF counts agree
+with the actual newline counts. The group uses 3,004 and the aggregate
+counts an additional terminal empty line per file, giving 3,010.

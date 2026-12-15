@@ -29,3 +29,8 @@ formatter. It cannot bind an arbitrary Rust Game to the private
 specialized owner. A complete join still needs closed games that wire
 the world, input and frame calls to the same roots and service the
 release and advance protocols.
+
+The assigned six files contain 3,004 newline-terminated lines,
+matching BRIEF and wc -l. PLAN and the aggregate ledger count the
+terminal empty line in each file too, giving 3,010. Preserve the
+aggregate convention when importing the group statuses.

@@ -110,3 +110,28 @@ completion results. Nested edit arguments need an explicit variable
 and writeback. The longest state copies also needed field construction.
 The audit cost includes reviewing the provider protocol and private
 tests even when the native adapter bypasses only control decisions.
+
+## Current measurements
+
+The receipt on compiler 2f0700f0 has 306 approved and 120 residual
+sites on each production target. The remaining checks are runtime
+work. The standalone library includes the selected providers. These
+are joint counts, so the change from the earlier 78 residual checks
+cannot be attributed solely to the owner.
+
+The 122 observations comprise 26 Scene hashes, 49 confirmations,
+16 restore decisions, 10 text results, seven frame sequences, five
+forks, one interrupted empty edit, six Brittle runs and two Dialed
+runs. There are also 13 private checks. All 135 passed native,
+forced sanitizer checks, Pilot and freestanding Wasm. The production
+Wasm ABI received 26 additional direct Scene calls. All 21 fixed
+mutations produced a failing history test. The additional kmutate
+sample rejected five changes in each implementation file. These
+sets overlap. No combined count of distinct mutations is inferred.
+
+The differential extension ran while the unmodified Cargo suites
+were executing. Before combining their results we compared the
+production K join, native archive, Wasm, bindings, pins and all earlier
+observations with the integrated build. Only the eight interruption
+and retirement records were added to the reference data. The adapter
+was unchanged. A fresh default check runs both phases in sequence.
