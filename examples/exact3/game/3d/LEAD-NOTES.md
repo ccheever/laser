@@ -182,3 +182,13 @@ new core and render-core modules and a changed game-math interpolation
 body. The joined library uses gm_exact_lerp, so the new revision needs
 its own evidence. All three record layouts and the original 91 types
 remain unchanged.
+
+## Compiler 3214567e
+
+All six Laser test calls in the gate name one file each. The gate
+now requires a complete version 2 entry for that file, no entry
+errors and matching test totals. See oracle/test_result.py. The
+validator rejected eight inconsistent reports built from a passing
+geometry result. Local arrays of nested records are available on this
+compiler. The three published record layouts and the caller-provided
+variable-length buffers need no change.

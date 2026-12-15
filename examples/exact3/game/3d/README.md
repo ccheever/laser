@@ -238,6 +238,11 @@ for measurement limits and [BLOCKERS.md](BLOCKERS.md) for the registration and p
 in the adapter workspace. The gate records those failures separately
 from passing tests.
 
+Every Laser test invocation names one input. The gate verifies the
+version 2 report against that path, checks it completed and compares
+the reported totals with each test status. A skipped or invalidated
+entry cannot qualify as a successful run or a detected fault.
+
 The default gate tests up to ten faults per compiler invocation. The original
 suite runs unchanged. The extra tests clone the edited function and
 each of its callers under distinct names, with one edit per copy.
@@ -252,6 +257,6 @@ and unchanged provider copies. None contributes to the ported totals.
 
 | Component | Rust | Python | K | JavaScript | Shell |
 |---|---:|---:|---:|---:|---:|
-| Oracles and replay clients | 8,317 | 3,501 | 6,038 | 181 | 0 |
+| Oracles and replay clients | 8,317 | 3,522 | 6,038 | 181 | 0 |
 | Adapters, templates and observers | 7,063 | 1,595 | 0 | 0 | 0 |
 | Fourteen check scripts | 0 | 0 | 0 | 0 | 106 |
