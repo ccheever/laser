@@ -5,7 +5,8 @@
 The lead assignment covers one common file, group A and storage. The plan
 partitions 94 paths across 15 groups. Shared declarations alone leave
 the corresponding implementations partial. The integration experiment
-replaces three modules and the binary record part of a fourth in a disposable copy. The rest of the session
+replaces three modules plus the binary record and keyed index parts of
+a fourth in a disposable copy. The rest of the session
 and the other groups are still Rust. No dependency crate was ported
 locally. There are no normal Rust dependencies in exact-core.
 
@@ -22,7 +23,7 @@ visible ranges, removes departed cells and preserves arrivals only
 up to the failed increment. K stores that sparse result as ordered
 coordinate and ID pairs. The private oracle compiles the unchanged
 Rust module with a same-scope test driver to seed both counters. It
-compares 72 steps including clones, retries and later departures.
+compares 80 steps including clones, retries and later departures.
 Native staging has a u32 word-count limit and the Wasm trace uses
 fixed backing. This keeps the implementation partial.
 
@@ -60,14 +61,16 @@ checksum.
 | Window construction and ranges | 4,104 |
 | Viewport steps in 68 traces | 4,109 |
 | Ordered viewport output words | 1,366,339 |
-| Private counter exhaustion steps | 72 |
+| Private counter exhaustion steps | 80 |
 | Paged column commands | 2,064 |
+| Sparse debug page operations and rows | 13 and 1,344 |
+| Allocator snapshots and rows | 39 and 3,328 |
 | Allocation, retirement, rollback and ack commands | 654 |
 | Table snapshots in each of debug and release | 105 |
 | Number bit patterns | 4,107 |
 | Action error and name cases | 240 |
 
-The native join passed 53 tests on each of optimized native, forced
+An earlier native join passed 53 tests on each of optimized native, forced
 checks with ASan and UBSan, and Pilot. This includes the two tests
 in the copied base helper. All 33 edits compiled, then failed their
 named test. The verification counts are 575 approved and 476 residual
@@ -258,9 +261,9 @@ A directory branch uses 16 direct u32 edges in place of a packed mask
 and child vector. Each operation reserves at most eighteen spare nodes
 before writing. Shared roots copy the affected path. The ascending
 iterator and descending release cursor each need 241 words at most.
-The oracle compares 96 keys on all arms and the original 2,000 keys
-through native bindings, including snapshots, release order and every
-sixteenth exclusive-node yield. The private oracle records a checkpoint
+The oracle compares 96 keys and the original 2,000 keys on all arms,
+including snapshots, release order and every sixteenth exclusive-node
+yield. The private oracle records a checkpoint
 synchronously. Scheduling of an actual async destructor remains open.
 
 The ordered map uses AVL rotations over one-based node indices. Both
@@ -490,3 +493,158 @@ backing cells. The seven focused column tests passed on each arm. The
 private Rust module is compiled directly from its original path. Its
 journal parameter has an uninhabited type shared with the storage
 harness. Public session vectors still come from the actual Rust crate.
+
+## Keyed index through the session adapter
+
+The second generated owner keeps each forest together. Rust carries
+a root id and a reference to the generated session. A value edit in
+K first separates any shared chain and returns the exclusive entry
+number and old value. The Rust caller borrows the word in its wrapper.
+The wrapper writes the word back through that number before the next
+operation on the root, including clone and release. Sibling snapshots
+may grow either arena in the meantime. Nothing retains a pointer into
+the arena. A focused K test exercised such a loan on all three builds,
+including release and reuse of a sibling root. The bridge verified
+155 of 311 sites.
+
+In a scratch workspace the library, columns, keyed_receipts,
+order_allocation, shipped_ir and slot_identity suites passed all 125
+tests. Generated code counted 198 opens, 591 snapshots, 789 releases,
+25,954 lookups, 12,265 inserts, 18,201 edits or erases and 11,434
+publications. The original forced-collision test exercised the negative
+control twice. That control reads only the first word in the bucket.
+These cases never called the public operations counter.
+
+The binding uses a contiguous owner. The paged emitter rejected the
+u32 link arena. The ordinary emitter accepted slice arguments after
+the nested store was split into flat counters and the methods returned
+scalar results. The infallible Rust edit and clone signatures still
+cannot return an allocation error. The wrapper panics if those calls
+fail. ByteTable keeps its aligned storage in Rust in this experiment.
+The codec row stays partial at rung 2.
+
+The additional debug counter probe compared 12 byte strings ranging
+from empty to 4,097 bytes. It compared counters after each insert,
+duplicate, lookup, erase, miss and mutable loan. An original Rust
+lookup visits the same probes as its private value edit. Editing the
+borrowed word while deleting the same key in the snapshot produced
+independent results. Work matched Rust at every comparison and ended
+at 29,748 on the edited index and 14,874 on the snapshot. The repeated
+index survey again left only the two documented equivalent edits.
+
+## Reserve only the changed cells
+
+For a dense move the intersection of two active axes contains the sticky
+prefix and the intersection of their suffixes. Multiplying the two axis
+lengths gives the number of IDs to keep. For a sparse map after a failed
+ID increment the old visibility is stale, so K tests the retained keys
+instead. The reservation is the next count plus two words per arrival
+and departure. A nine-cell move with six retained IDs now fits 21 words,
+down from 45. With 20 words it refuses before changing state. A retry
+fits the exact buffer and consumes the last three available IDs.
+
+A focused join passed 71 tests per arm and both native and Wasm replay
+of 4,109 steps and 1,366,339 words. The verified native join approved
+761 sites with 497 residual and portable approved 84 with 87 residual.
+The sticky-window-1024 workload kept the same checksum, 803910397516123414,
+and heap request totals, 3,058 and two. Peak bytes were 4,064 and 4,096
+with zero residual in each case. The shared-host load averages were
+166.16, 160.25 and 138.45 at 10:25 UTC.
+
+~~~csv
+pair,rust_ns,k_ns,control_ns
+0,1200562,904848,1205018
+1,1199981,897347,1197007
+2,1202995,895674,1191629
+3,1228884,900221,1196636
+4,1194162,901053,1196716
+5,1204357,899931,1190116
+6,1191569,904507,1184628
+7,1201854,905579,1194893
+8,1192109,901954,1192620
+9,1212490,897937,1189325
+10,1200653,912870,1193792
+11,1209376,926981,1219050
+12,1201003,912409,1210096
+~~~
+
+## Storage after the exclusive entry change
+
+The separate storage run passed 29 tests on each arm and rejected
+51 named mutations. This includes removing the exclusive entry
+number from a successful edit. The native replay matched 2,506,631
+distinct input bytes. The replay join verified 720 sites with 514
+remaining checks. The page probe still retained eleven blocks and
+then returned all eleven on opposite sides of the Rust threshold.
+
+
+## Sparse departure after ID exhaustion
+
+The first staging survey showed that the counter trace never attempted
+a successful move which removed a cell from a sparse map. Replacing the
+sparse ID read with the dense offset survived that trace. Each private
+Rust history now shrinks to the common rectangle. It can then report a
+departure without asking for another ID. This brings the trace from
+72 to 80 steps. The focused test rejected the wrong offset. A separate
+probe now distinguishes the u32 maximum cell count, which exceeds the
+staging budget, from an unrepresentable cell count. The strict bound
+mutation failed the new probe. A binary-search comparison survived
+because the preceding equality branch has already returned the ID.
+
+## Completed mutation survey at 25a55b165
+
+The last sample for each of 15 implementation files contains 581
+edits. K rejected 572 and the remaining nine are equivalent. No final
+sample timed out. I checked the source lines of every sampled edit
+against this checkout. The survey took up to 40 edits per file under
+378c10b8. Each implementation rerun used `kmutate` with one job and
+a 120-second deadline. The earlier table counter run used the default
+deadline and tried all 21 edits. See [the survivor log](mutation-survivors.tsv)
+for the reasons, including three axis equalities from older samples.
+
+| K implementation | Tried | Rejected | Equivalent |
+|---|---:|---:|---:|
+| types | 40 | 40 | 0 |
+| lead/action | 40 | 40 | 0 |
+| lead/action_bits | 40 | 40 | 0 |
+| lead/column | 40 | 38 | 2 |
+| lead/slot | 40 | 40 | 0 |
+| lead/table_work | 21 | 21 | 0 |
+| lead/window2d | 40 | 38 | 2 |
+| lead/window_storage | 40 | 40 | 0 |
+| storage/directory | 40 | 40 | 0 |
+| storage/index | 40 | 38 | 2 |
+| storage/ordered | 40 | 39 | 1 |
+| storage/shared | 40 | 39 | 1 |
+| storage/table | 40 | 39 | 1 |
+| storage/wire | 40 | 40 | 0 |
+| storage/word_pool | 40 | 40 | 0 |
+
+The survey reports accepted edits as survivors even when the two
+programs agree on all possible inputs. The standard gate separately
+requires every named mutation to fail a specific test and rejects
+fuel exhaustion as evidence.
+
+
+## Full directory replay
+
+The 122,016-byte Rust directory input now runs through the three K
+builds as well as the generated native binding. In isolation all four
+tests including the budget probes passed in 252.85 seconds on the shared
+host. This long replay checks both roots after the alternating updates
+and removals. During release it compares both the payloads and every
+checkpoint marker before verifying that all nodes are available again.
+The short 96-key input remains the per-mutation control.
+
+## Native harness portability
+
+A trial linking the profiling runtime at the final Rust link reported
+an undefined reference to `atexit`. The driver now asks Clang for a
+relocatable instrumented object before linking the Rust binaries. This
+removes the Linux archive path. The generated index probe still recorded
+87 calls to the work counter through the compiler wrapper. All Rust
+binary vectors and bounds were byte-identical after switching to the
+portable argument array in the harvest script. Linux paired checksums
+and the heap totals were unchanged. The Darwin path uses the system
+profiler through xcrun when necessary and skips the GNU linker heap
+probe. I have only exercised the Linux path.
