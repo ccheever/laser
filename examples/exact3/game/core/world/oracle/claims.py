@@ -185,6 +185,10 @@ if 'ordinals' in proof['2'] and 'gc_staging_bounds' in proof['3']['adapter_bypas
 if 'capability_errors_sha256' in proof['2']:
     paths, notes = changes['src/world.rs']
     changes['src/world.rs'] = (paths, notes + ' K formats absent capability diagnostics.')
+if 'string_resources' in proof['2']:
+    paths, notes = changes['src/resources.rs']
+    changes['src/resources.rs'] = (paths + ' string_resources.lsrk',
+        notes + ' K owns retained String values, encoding and digests in a specialized replay.')
 if 'resource_refusals' in proof['2']:
     paths, notes = changes['src/resources.rs']
     changes['src/resources.rs'] = (paths + ' resource_text.lsrk', notes + ' K formats access refusals.')

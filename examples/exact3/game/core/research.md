@@ -1428,3 +1428,16 @@ with the same Update 5 compiler and Lean checker at both ends.
 It approved 6,772 of 12,339 sites with 5,567 residual on each
 target. The wasm32 module occupied 805,875 bytes. This includes
 String staging. The ordinal observer was added later.
+
+[observed] The String resource recorder runs two concurrent
+checkpoints through 192 transactions. K matched 30 observations,
+20 inserts, 31 pairs of guarded writes, 50 captures and 61 restores.
+The first combined publication loop passed the three arms but
+failed the Wasm cutpoint at 167/287 approvals. With separate
+preflight and publication helpers, two tests passed on three arms.
+The 27,531-byte Wasm module matched 5,654 trace bytes and approved
+211/291 sites. The native sample approved 178/245 sites. For
+1,048,576 calls the presence, length, payload and digest matched
+the Rust reference, including 515,593 UTF-8 refusals. All 17
+targeted edits failed. The resource row stays partial. The typed
+generic adapter still stores Rust cells.

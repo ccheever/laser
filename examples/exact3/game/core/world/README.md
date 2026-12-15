@@ -50,7 +50,7 @@ for a whole subtree. K scans free slots in index order and permanently
 retires the terminal generation.
 
 Run ./check.sh with the same environment as the [crate check](../README.md#reproduction).
-Its 15,494 lines of oracle code include the Rust observers, K replay driver,
+Its 15,858 lines of oracle code include the Rust observers, K replay driver,
 mutation runner and evidence writer. The two unchanged game/data files
 under oracle/vendor are test dependencies from c1d03708. The retained
 vectors and test dependencies are excluded from that count. The current runtime
@@ -931,3 +931,36 @@ String containing the batch length and ordinal. The row error
 uses a static str. The bridge retains one copy of that fixed K
 message for the lifetime of the program. Both paths preserve
 the panic payload type. The host still performs the unwind.
+
+## Retained String resources
+
+[The String specialization](string_resources.lsrk) uses the same
+generation, capture, restore and guard functions as the Counter
+pool. Dedicate one pool, byte heap and set of guard tickets to each
+resource. Keep the loans alive while any version is held. Each
+three-word pool row stores a reference count, generation and packed
+span. The high 32 bits of the span give the start in the byte heap.
+The low 32 bits give the UTF-8 byte length. An empty String has a
+live version and a zero length. Absence has no version.
+
+Pass ticket zero to gc_string_resource_put for insertion. A write
+through a guard uses its current nonzero ticket. The function
+validates UTF-8 and gathers the retained bytes in row order before
+changing a reference count. A shared current version stays pinned
+for other owners. An exclusive current version gives up its bytes.
+The new value goes after the retained prefix. A new version needs
+a vacant pool row for publication. The first write through a guard
+detaches a shared version. A later write uses the same slot and
+revision. No caller keeps a raw pointer into the compacted heap.
+
+Size the scratch loan for the retained prefix. A short heap, scratch
+loan or version pool refuses the change and leaves the original
+owners in place. Grow the backing while preserving its contents and
+retry. The encoder writes a presence byte followed, when set, by a
+four-byte little-endian length and the payload. Zero means no bytes
+were written. A cache miss needs this much scratch for the digest.
+The [observer](oracle/string_resources/record.rs) keeps two independent
+checkpoints and compares every encoding and digest after replacement,
+write and restore. The [native sample](oracle/string_resources/sample.rs)
+compares both accepted and refused UTF-8 inputs to the Rust codec.
+This specialization is separate from the generic runtime bridge.
