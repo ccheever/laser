@@ -24,7 +24,7 @@ def cases():
 def inputs(t):
     return Slice(c.cast(c.c_char_p(t),c.c_void_p),len(t))
 def main():
-    k=c.CDLL(str(D/"lib.dylib")).laser_md_request
+    k=c.CDLL(str(D/"libmd.so")).laser_md_request
     passed=collections.Counter()
     failed=collections.Counter()
     w=[]
