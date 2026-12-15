@@ -11,7 +11,7 @@ js/ibex/src/runtime.rs,111,src,partial,3,runtime.lsrk,K signature cursor and par
 js/ibex/src/tests.rs,1236,test,untouched,0,,Rust integration only. See research and lane blockers for missing cases
 js/ibex/src/turn_host.rs,196,src,partial,3,turn_host.lsrk,K binding slot and argument checks and callback and install and pump protocol. Rust owns host loans and live VM operations
 js/ibex/src/web_events.rs,830,src,partial,3,web_events.lsrk,K listener and snapshot cursors and polling and abort reentry and commit order. Rust owns GC-traced slots and DOM callbacks
-js/ibex/src/wire.rs,1474,src,partial,3,wire.lsrk typed.lsrk,K typed and untyped framing and reader counts and finite numbers and root cursor and reserve and charging. Rust owns Plan data and guest conversion
+js/ibex/src/wire.rs,1474,src,partial,3,wire.lsrk typed.lsrk reader.lsrk,K typed and untyped frames and token reader and diagnostics and root cursor and reserve and charging. Rust owns Plan shapes and recursive ibex_vm value conversion and reply traversal
 js/ibex/src/wire/string_tests.rs,127,test,replayed,3,strings.lsrk,All five fixtures at writer boundary. VM fuel in integration only
 js/ibex/src/wire/strings.rs,129,src,complete,3,strings.lsrk,K frame sizing and reservation and encoding. Caller lends storage
 js/ibex/tests/burst_and_pay_for_use.rs,1222,test,untouched,0,,Rust integration only. See research and lane blockers for missing cases

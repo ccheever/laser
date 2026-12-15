@@ -120,3 +120,13 @@ lib	if size<end: return 0	if size<end: return 1
 runtime	if at>=available	if at>available
 turn_host	count<2 or not op	count<1 or not op
 web_events	cursor[0]>=end-base	cursor[0]>end-base
+reader	at<4: return IbxRead	at<=4: return IbxRead
+reader	s.len==0: return IbxRead	s.len==1: return IbxRead
+reader	s.len<8: return IbxRead	s.len<=8: return IbxRead
+reader	s[0]!=6: return IbxRead	s[0]!=5: return IbxRead
+reader	depth>64	depth>=64
+reader	op==1 or count.fault	op==3 or count.fault
+reader	!=count.value	==count.value
+reader	if dst.len<size: return 0	if dst.len<=size: return 0
+reader	b"trailing "	b"trailing!"
+reader	used: 8,fault: 3	used: 0,fault: 3

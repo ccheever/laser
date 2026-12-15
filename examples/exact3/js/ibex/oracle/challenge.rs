@@ -9,6 +9,9 @@ pub(crate) enum Fault {
     Length,
     ReserveTrap,
     WriteTrap,
+    ReadValue,
+    ReadUsed,
+    ReadMessage,
 }
 use Fault::*;
 thread_local! {
@@ -40,6 +43,24 @@ pub(crate) fn write(end: &mut u32, dst: &mut [u8]) -> Result<(), super::LaserErr
         Length => *end -= 1,
         WriteTrap => return Err(super::LaserError::BoundsTrap),
         _ => (),
+    }
+    Ok(())
+}
+pub(crate) fn read(step: &mut super::IbxRead) -> Result<(), super::LaserError> {
+    CALLS.set(CALLS.get() | 4);
+    if step.fault == 0 {
+        match MODE.get() {
+            ReadValue => step.value += 1,
+            ReadUsed => step.used = 0,
+            _ => (),
+        }
+    }
+    Ok(())
+}
+pub(crate) fn detail(dst: &mut [u8]) -> Result<(), super::LaserError> {
+    CALLS.set(CALLS.get() | 8);
+    if MODE.get() == ReadMessage {
+        dst[0] = b'T'
     }
     Ok(())
 }

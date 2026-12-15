@@ -20,8 +20,8 @@ def start(abi):
     logged,count=re.subn(r'let st = unsafe \{ laser_(ibx_\w+|crypto_format_uuid)\([^\n]+\n    LaserError::from_status\(st\)\?;',wrapper,code)
     assert count and count==len(re.findall(r"^pub fn (?:ibx_|crypto_format_uuid)",code,re.M))
     exported = set(re.findall(r"^pub fn (ibx_\w+|crypto_format_uuid)\(",code,re.M))
-    # The integrated writer calls measure within K, with no Rust round trip.
-    assert exported == set().union(*required_calls().values()) | {"ibx_measure"}
+    # The integrated writer and token reader call their predicates internally.
+    assert exported == set().union(*required_calls().values()) | {"ibx_measure","ibx_count_ok","ibx_number_ok"}
     (abi/"observed.rs").write_text(logged)
     lib=src/"lib.rs"
     lib.write_text(lib.read_text().replace(str(abi/"ibx.rs"),str(abi/"observed.rs")))
@@ -66,7 +66,9 @@ def challenge(abi):
     binding = abi/"observed.rs"
     code = binding.read_text()
     for name,hook in [("ibx_reservation","reserve(&mut out_ret)"),
-                      ("ibx_string","write(&mut out_ret, dst)")]:
+                      ("ibx_string","write(&mut out_ret, dst)"),
+                      ("ibx_read","read(&mut out_ret)"),
+                      ("ibx_read_error","detail(dst)")]:
         start = code.index("pub fn "+name+"(")
         end = code.index("\n}", start)
         at = code.index("    Ok(out_ret)",start,end)
@@ -78,4 +80,4 @@ def challenge(abi):
     stock=stock.replace("fn write_latin1(", "fn stock_latin1(").replace("fn write_utf16(", "fn stock_utf16(")
     with (src/"wire.rs").open("a") as f:
         print("#[cfg(test)] mod stock_seed {",stock,"}",file=f)
-        print("#[cfg(test)] mod publication {",Path("oracle/publication.rs").read_text(),"}",file=f)
+        print("#[cfg(test)] mod publication {",Path("oracle/publication.rs").read_text(),Path("oracle/read_publication.rs").read_text(),"}",file=f)

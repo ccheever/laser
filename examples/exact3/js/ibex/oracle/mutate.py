@@ -24,11 +24,11 @@ def joined(name, body):
             body = deps.crypto() + body
         if name == "origins":
             body = deps.origins() + body
-        if name in ("host", "actor", "local", "capsec"):
+        if name in ("host", "actor", "local", "capsec", "reader"):
             body = source("wire") + body
-        if name in ("host", "actor", "local", "capsec", "wire"):
+        if name in ("host", "actor", "local", "capsec", "reader", "wire"):
             body = source("strings") + body
-        if name in ("host","actor","local","capsec","wire","runtime","carrier","lib","typed","origins","intl","names"):
+        if name in ("host","actor","local","capsec","reader","wire","runtime","carrier","lib","typed","origins","intl","names"):
             body = source("vendor/base/text") + body
     assert tests.count("pub fn test_ibx_")
     return body + tests, tests.count("pub fn test_ibx_")

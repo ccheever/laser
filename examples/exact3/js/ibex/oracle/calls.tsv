@@ -10,4 +10,4 @@ runtime.rs	ibx_answer ibx_param ibx_row ibx_signature
 turn_host.rs	ibx_arguments ibx_binding ibx_callback ibx_install ibx_pending ibx_pump ibx_pump_charge ibx_turn_text
 web_events.rs	ibx_abort ibx_listener ibx_poll ibx_propagate ibx_stored ibx_visit
 wire/strings.rs	ibx_reservation ibx_string
-wire.rs	ibx_args ibx_charge ibx_collection ibx_count_ok ibx_element_width ibx_index ibx_list ibx_number_ok ibx_reserve ibx_room ibx_typed
+wire.rs	ibx_args ibx_charge ibx_collection ibx_element_width ibx_index ibx_list ibx_read ibx_read_error ibx_reserve ibx_room ibx_typed

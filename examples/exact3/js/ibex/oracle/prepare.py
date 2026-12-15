@@ -63,10 +63,9 @@ def adapt(abi):
     name_storage()
     change('wire',[(expr+'.min(RESERVE)','crate::k::ibx_reserve('+expr+' as u64).unwrap() as usize')
                    for expr in ['items.len()','fields.len()','count']])
-    change('wire', [
-        ('if n > MAX_COUNT || n > self.0.len() {',
-         'if !crate::k::ibx_count_ok(u32::try_from(n).unwrap(), self.0.len() as u64).unwrap() {'),
-        ('if !number.is_finite() {', 'if !crate::k::ibx_number_ok(number.to_bits()).unwrap() {')])
+    replace_bodies('reader')
+    with (src/'wire.rs').open('a') as f:
+        print(Path('oracle/adapter/read_helper.rs').read_text(),file=f)
     replace_bodies('typed')
     replace_bodies('response')
     engine()
@@ -76,7 +75,7 @@ def adapt(abi):
 
 def replace_bodies(stem):
     import re
-    path = src / {'typed':'wire.rs','response':'capsec_carriers.rs'}.get(stem,stem+'.rs')
+    path = src / {'reader':'wire.rs','typed':'wire.rs','response':'capsec_carriers.rs'}.get(stem,stem+'.rs')
     code = path.read_text()
     patch = Path('oracle/adapter',stem+'.rs').read_text()
     for fn in re.finditer(r'^fn (\w+)\(.*?^}',patch,re.S|re.M):
@@ -92,6 +91,10 @@ def replace_bodies(stem):
 def extra_harvest(names):
     for name in names:
         extra = Path('oracle',name+'.rs').read_text()
+        if name=='reader':
+            with (src/'wire.rs').open('a') as f:
+                print('#[cfg(test)] mod reader_harvest {',extra,'}',file=f)
+            continue
         if name=='names':
             with (src/'lib.rs').open('a') as f:
                 print('#[cfg(test)] mod names {mod harvest {',extra,'}}',file=f)
@@ -397,6 +400,7 @@ pub(crate) fn ibx_has_location(name: &str) -> bool {
 }
 """,file=f)
     wire=Path('oracle/adapter/wire.rs').read_text().split('\nfn charge(')[0]
+    wire+=Path('oracle/adapter/read_helper.rs').read_text().split("impl PlanBytesReader")[0]
     typed=Path('oracle/adapter/typed.rs').read_text().replace('fn validate_plan_args_bytes()', 'fn validate_plan_args_bytes(bytes: &[u8],plan: &Plan,params: &[TypesId]) -> Result<(),RuntimeFault>')
     projections=(wire+typed).replace('fn validate_plan_', 'pub(super) fn validate_plan_')
     tests=(src.parent/'tests/ibc_fuzz.rs').read_text()
@@ -406,6 +410,8 @@ pub(crate) fn ibx_has_location(name: &str) -> bool {
         print('use ibex_bc::{Opcode, LineEntry, format::{FuncBuild, ModuleBuilder}};',file=f)
         print(fixtures,file=f)
         print('mod projection {use super::*;',projections,'}',file=f)
+        print(Path("oracle/reader.rs").read_text().split("use super::*;")[0],
+              Path("oracle/generated_reader.rs").read_text(),file=f)
         print(Path("oracle/generated.rs").read_text(), Path("oracle/generated_names.rs").read_text(),'}',file=f)
 
 
