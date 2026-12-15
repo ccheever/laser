@@ -41,6 +41,8 @@ def run(*args, mutant=False, **kw):
     p = subprocess.run(args, text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, **kw)
     if bool(p.returncode) != mutant:
         raise RuntimeError(cmd+'\n'+p.stdout+p.stderr)
+    if mutant and not p.stdout.strip():
+        raise RuntimeError(cmd+' returned no test report\n'+p.stderr)
     return p.stdout
 
 evidence['rustc'] = run('rustc','-V').strip()
@@ -70,7 +72,8 @@ def proof(src, target):
 
 def reachable(code,target):
     # Retain each transitively referenced definition verbatim, together
-    # with all constants/types. Trim unused functions only on mutants.
+    # with the types and constants. Omit the built-in zone table only
+    # when the selected tests cannot reach it.
     pat=re.compile(r'(?m)^(?:@export_abi\n)?(?:pub )?fn (\w+)\([^\n]*\n(?:\t[^\n]*\n|\n)*')
     bodies={m[1]:m[0] for m in pat.finditer(code)}
     def calls(text): return set(re.findall(r'\b((?:intl|base)_\w+)\(',text))
@@ -81,7 +84,10 @@ def reachable(code,target):
         if fn in needed: continue
         needed.add(fn)
         queue.extend(calls(bodies[fn]))
-    return pat.sub(lambda m: m[0] if m[1] in needed else '',code)
+    focused=pat.sub(lambda m: m[0] if m[1] in needed else '',code)
+    if focused.count('INTL_ZONES')==1 and 'INTL_ZONES' not in target:
+        focused=re.sub(r'(?m)^const INTL_ZONES:.*$', '', focused)
+    return focused
 
 def replay(name, code, vectors):
     global log
@@ -121,10 +127,15 @@ def replay(name, code, vectors):
                 group='locales'
             else:
                 group='plural|list|number|relative|money|compact|french'
-            target=''.join('\n@export_abi'+body for body in vectors.split('@export_abi')[1:]
+            preamble=Path('oracle/boundaries.lsrk').read_text().split('@export_abi')[0]
+            assert vectors.count(preamble)==1
+            bodies=vectors.replace(preamble,'',1).split('@export_abi')[1:]
+            target=''.join('\n@export_abi'+body for body in bodies
                            if re.match(r'\s*pub fn test_intl_('+group+r')(_|\()',body))
             assert target,group
-            target=Path('oracle/boundaries.lsrk').read_text().split('@export_abi')[0]+target
+            target=preamble+target
+            declarations=re.findall(r'(?m)^(?:pub )?(?:const|fn) (\w+)',target)
+            assert len(declarations)==len(set(declarations))
         focused=reachable(code,target)
         assert focused.count(old)==1,line
         path.write_text(focused.replace(old,new,1)+target)
