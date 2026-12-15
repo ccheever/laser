@@ -887,3 +887,11 @@ come from a full run of that group at 39a698bc3. The four focused
 changes through 0fc117ad6 are separate entries in lead-evidence.json.
 The lexer regenerated matching input bytes and reused 52 passing
 parity shards from the independent base 006 run.
+
+At 5ac49c619 the expression group's audit response restored its
+three parser files to complete at rung 3. The combined ledger has
+46 complete files at rung 3 (13,149 lines), three complete at rung 2
+(2,189), three partial at rung 3 (1,096), one partial at rung 1
+(1,430) and 40 untouched (23,317). The group ledger and evidence for
+that change are in expr/. The lead's four partial files remain lib.rs,
+parser.rs, parser/blocks.rs and parser/migration.rs.

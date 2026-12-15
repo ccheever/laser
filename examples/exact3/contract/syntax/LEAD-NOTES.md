@@ -390,3 +390,16 @@ list at tree_contextual.rs:81 has two extra entries in the actual set,
 miswiring::a_template_location_names_its_path expected an error but
 received a plan. The harness compared identical panic messages for all
 three. Keep the three original assertions and the stock comparison.
+
+## Twentieth merge at 49a000de2
+
+### expr
+
+Accepted the updated audit results and restored the group to done.
+The lead refreshed the three outdated vendor files at 39a698bc3.
+The root verifier runs before the join, and the twentieth run printed
+“4 files match 006, copied 0”. The archived check also stages
+base/refresh.py and the published snapshots where expr expects them.
+Updated PLAN.md for tag 3. Read both text range IDs from the expression
+log before recording the else token and two zeroes in the cursor map.
+No shared record changes are needed.
