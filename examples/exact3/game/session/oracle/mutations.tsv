@@ -137,3 +137,6 @@ wheel-rescale	(2046-exponent)<<52	(2045-exponent)<<52
 wheel-settle	held!=0.0 and held!=a.unit	held==0.0 and held!=a.unit
 merge-roundoff	value: residual[j]/unit_size	value: 0.0
 source-match	keys[i*2]==x and keys[i*2+1]==y	keys[i*2]==x or keys[i*2+1]==y
+history-replaced	if not quiet: d.replace=1	if quiet: d.replace=1
+delivery-serial	next: number+1	next: number
+early-cue	cue and tick>=simulated	cue and tick>simulated

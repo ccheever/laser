@@ -3,7 +3,7 @@ game/session/examples/appkit/session.rs,129,example,partial,3,examples.lsrk,K up
 game/session/examples/elapsed_level.rs,184,example,partial,3,examples.lsrk clock.lsrk,K tracks elapsed credit and updates level state. Core owns save and replay. Host lends events and log.
 game/session/src/arrive.rs,387,src,partial,3,arrive.lsrk,K chooses encodings bound and gate. Asset and renderer own uploads and catalogue.
 game/session/src/clock.rs,188,src,complete,3,types.lsrk clock.lsrk,"K owns constructor validation, sampling, rest, phase and debug faults. Host translates refusal to panic."
-game/session/src/deliver.rs,270,src,partial,3,deliver.lsrk types.lsrk,K owns retention reader window loss and acknowledgement. Core delivers payloads and Rust owns lifetime and checkpoint.
+game/session/src/deliver.rs,270,src,complete,1,deliver.lsrk types.lsrk,"K plans reader, lifetime, queue, checkpoint and acknowledgement effects. Core lends checkpoints and payloads. Host calls reader and seeded Keep predicate."
 game/session/src/devices.rs,889,src,partial,3,devices.lsrk,K rounds points and decides host connection transitions. Vendored K owns Hub. Rust routes Session events.
 game/session/src/devices/data.rs,223,src,complete,1,data.lsrk types.lsrk vendor/game/core/vendor/game/data/digest.lsrk,"K owns control tags, event and query decisions, resume validation, axis signs, visits and streaming binding digest. Input lends connections and payloads."
 game/session/src/devices/travel.rs,347,src,complete,1,travel.lsrk types.lsrk devices.lsrk vendor/base/libm/remainder.lsrk,"K owns expansion arithmetic, distance changes, grouping, source traversal, admission and capture effects. Host lends expanding storage and dispatches events."

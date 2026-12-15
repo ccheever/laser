@@ -200,7 +200,7 @@ def mutations():
         assert src.count(old)==1,(old,src.count(old))
         bad=w/'mutant.lsrk'
         module,=[f for f in P('join').read_text().split() if old in P(f).read_text()]
-        focus={'devices.lsrk':'units|hostpad','data.lsrk':'axis|resume|control|binding|raw|same|query','travel.lsrk':'units|travel|wheel|blend|source|drive','held.lsrk':'hold|take','lib.lsrk':'pixels','deliver.lsrk':'queue',
+        focus={'devices.lsrk':'units|hostpad','data.lsrk':'axis|resume|control|binding|raw|same|query','travel.lsrk':'units|travel|wheel|blend|source|drive','held.lsrk':'hold|take','lib.lsrk':'pixels','deliver.lsrk':'queue|delivery',
                'work.lsrk':'work','advance.lsrk':'advance|split','settings.lsrk':'settings|volume|restore|no_capacity'}
         for file,tests_for_file in {
             'views':'safe|dirty', 'origin':'splitblob', 'arrive':'open|bound|encodings',

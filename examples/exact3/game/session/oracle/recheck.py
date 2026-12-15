@@ -7,6 +7,7 @@ name = sys.argv[1]
 modules = {
     'clock': ('clock', 'clock_can_live', 'dormant_clock'),
     'seed': ('seed keys', 'seeded', 'disabled_faults'),
+    'deliver': ('deliver tape', 'queue|delivery', 'lost_window|delivery'),
     'work': ('work', 'work', 'reader_capacity'),
     'data': ('vendor/game/core/vendor/game/data/text vendor/game/core/vendor/game/data/digest data held deliver', 'axis|resume|control|binding|raw|same|query', 'sparse|binding'),
     'held': ('held', 'hold|take', 'sparse'),

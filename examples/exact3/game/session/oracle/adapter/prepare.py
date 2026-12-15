@@ -243,3 +243,14 @@ replace('devices/data.rs','use exact_game_core::data::Hasher;','')
 replace('devices/data.rs','use super::{KEYS, MOUSE};','')
 replace('devices/data.rs','named_late, pad, pad_absent','named_late, pad_absent')
 replace('devices/data.rs','AxisConfig, Bindings','Bindings')
+section('deliver.rs','/// Holds confirmation','    /// Lets go what every reader',Path('oracle/adapter/deliver.rs').read_text()+'\nimpl Deliveries {\n')
+replace('deliver.rs','if let (Some(q), Some(sim)) = (of(&mut s.queue), s.sim.as_mut()) {\n        q.deliver(sim);','''let queue=of(&mut s.queue);
+    if ffi::gs_reader_request(queue.is_some(),s.sim.is_some(),false,false).unwrap()==1 {
+        queue.unwrap().deliver(s.sim.as_mut().unwrap());''')
+section('deliver.rs','    let q = of(&mut s.queue)?;', '    Some(())', '''    let queue=of(&mut s.queue);
+    if ffi::gs_reader_request(queue.is_some(),s.sim.is_some(),true,false).unwrap()!=2{return None;}
+    let q=queue.unwrap();
+    f(s.sim.as_ref().unwrap(),q.unread(reader)?);
+    if ffi::gs_reader_request(true,true,true,true).unwrap()==3 {q.read(reader);}
+''')
+replace('deliver.rs','if plan.valid==0 {return None;}','if plan.valid==0 {return None;} if plan.valid==2 {let _=self.readers[reader.index];}')

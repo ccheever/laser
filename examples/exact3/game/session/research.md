@@ -418,3 +418,15 @@ produced a timeout in the first sample. Each input reduced by fmod
 contributes less than one step, so the replacement loop budgets one
 subtraction per input plus a final read. The private test also sums five
 near-whole remainders.
+
+## Delivery readers
+
+The reader token pairs an owner with an index. K decides subscription,
+delivery number, history transitions, replacement and retained entry
+order, eligibility for early cues, checkpoint requests and acknowledgements.
+A provider lends the lifetime, simulation, checkpoint and opaque Outbound
+payloads. The host executes the supplied Keep predicate and the reader
+callback. K rejects an out-of-range subscription. The seeded unowned path
+retains the Rust bounds panic. An injected nonshrinking search in the first
+sample ran indefinitely. The new search halves a u32 interval at most 32
+times, including the full range with no spare sentinel.

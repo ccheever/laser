@@ -96,6 +96,41 @@ def replay(text):
             code+=f'\tif count!={len(answer)}: return false\n'
             for j,value in enumerate(answer):code+=f'\tif f64_to_bits(dst[{j}])!={value}: return false\n'
             code+=f'\treturn gs_wheel_axis(dst.as_slice().take(count))=={bits}\n'
+        elif op=='delivery':
+            status,now,early,single,quiet,retag,keep,nxt,history,confirmed,simulated,lifetime,cursor,*rows=args
+            old=int(status)
+            code+=f'''	let plan=gs_delivery(history: 10, number: 5, installed: {str(old!=0).lower()}, same: {str(old==1).lower()}, quiet: {quiet}, early: {early}, single: {single}, retag: {retag})
+	if plan.history!={history} or plan.next!={nxt} or plan.number!=5: return false
+	if plan.reset!={int(old!=1)} or plan.early!={int(early=="true")} or plan.clear!={int(single=="true")} or plan.retag!={int(retag=="true")}: return false
+	var readers: FixedArray[u64, 1]=fixed_new()
+	if gs_subscribe(edit readers: readers.as_mut_slice(), count: 0, next: plan.number)!=0 or readers[0]!={cursor}: return false
+'''
+            if early=='true':
+                assert simulated==now
+                code+=f'\tif gs_confirm_before({now})!={confirmed}: return false\n'
+            assert lifetime=='1'
+            replaced=old==2 and quiet=='false'
+            code+=f'\tif plan.replace!={int(replaced)}: return false\n'
+            if single=='false':
+                number,hist,msg,*rows=rows
+                assert msg=='99' and number=='5'
+                code+=f'\tif gs_entry_history(plan:, prior: 9, outbound: true)!={hist}: return false\n'
+                if replaced:
+                    number,hist,msg,*rows=rows
+                    code+=f'\tlet change=gs_delivery_entry(plan:, index: 0, replacement: true)\n\tif change.tag!=2 or change.history!={hist} or change.previous!={int(msg)-100} or plan.number!={number}: return false\n'
+            index=0
+            for payload in (0,99,3,4):
+                if early=='true':
+                    wanted=bool(rows and rows[2]==str(payload))
+                    code+=f'\tif gs_cue_eligible(cue: {str(payload!=99).lower()}, tick: {payload}, simulated: 3)!={str(wanted).lower()}: return false\n'
+                    if not wanted:continue
+                if keep=='true' and payload!=99:continue
+                number,hist,msg,*rows=rows
+                assert int(msg)==payload
+                code+=f'\tlet e{index}=gs_delivery_entry(plan:, index: {index}, replacement: false)\n\tif e{index}.tag!=1 or e{index}.history!={hist} or e{index}.token!={index} or plan.number!={number}: return false\n'
+                index+=1
+            assert not rows
+            code+='\treturn true\n'
         elif op=="travel":
             x,y,u,v,d,hi,lo,grid,step,*out=args
             code+='\tvar t: FixedArray[f64, 8]=fixed_new()\n\tvar r: FixedArray[f64, 12]=fixed_new()\n\tvar n: u32=1\n'
@@ -182,6 +217,7 @@ def readers(src,w):
     head=q[q.index('pub const KEPT'):q.index('pub(crate) fn seed(')]
     macro=q[q.index('macro_rules! seeded'):q.index('/// Holds confirmation')]
     methods=q[q.index('    pub(crate) fn reader('):]
+    (w/'delivery.rs').write_text(head+macro+q[q.index('impl Deliveries {'):])
     (w/'queue.rs').write_text(head+macro+'impl Deliveries {\n'+methods)
     counts=(src/'publications/work.rs').read_text()
     (w/'counts.rs').write_text(counts.replace('use exact_game_core::Looks;', 'use super::Looks;'))
