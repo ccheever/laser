@@ -6,7 +6,7 @@ native	gpu/metal/build.rs,gpu/metal/src/ffi.rs,gpu/metal/src/ffi/compute.rs,gpu/
 pacing	gpu/metal/src/pacing.rs,gpu/metal/src/ffi/link.rs,gpu/metal/src/pacing_tests.rs,gpu/metal/src/pacing_fault_tests.rs,gpu/metal/src/oldest_tests.rs,gpu/metal/tests/pacing.rs	native	yes	lead
 surfaces	gpu/metal/src/surface.rs,gpu/metal/src/window.rs,gpu/metal/src/host.rs,gpu/metal/src/window_change_tests.rs,gpu/metal/src/window_tests.rs,gpu/metal/tests/surface.rs,gpu/metal/tests/window/cycles.rs,gpu/metal/tests/window/host.rs	native,pacing	yes	lead
 resources	gpu/metal/src/resources.rs,gpu/metal/src/indirect.rs,gpu/metal/tests/indexed_indirect.rs,gpu/metal/tests/spike.rs	archive,validation,native	yes	lead
-passes	gpu/metal/src/compute.rs,gpu/metal/src/render.rs,gpu/metal/tests/compute_parity.rs,gpu/metal/tests/parity.rs,gpu/metal/tests/support/mod.rs	reports,resources	yes	open
+passes	gpu/metal/src/compute.rs,gpu/metal/src/render.rs,gpu/metal/tests/compute_parity.rs,gpu/metal/tests/parity.rs,gpu/metal/tests/support/mod.rs	reports,resources	yes	lead
 transfers	gpu/metal/src/transfer.rs,gpu/metal/tests/support/present_order.rs,gpu/metal/tests/boundaries.rs,gpu/metal/tests/lifecycle.rs	passes,surfaces	yes	open
 queue	gpu/metal/src/lib.rs,gpu/metal/tests/device.rs,gpu/metal/tests/support/poll_fault.rs,gpu/metal/tests/bars.rs,gpu/metal/tests/admission.rs,gpu/metal/tests/support/first_frame.rs,gpu/metal/tests/support/ffi.rs	transfers	yes	open
 executor	gpu/metal/src/frame_executor.rs,gpu/metal/tests/m3_m4.rs	queue,pacing	yes	open
