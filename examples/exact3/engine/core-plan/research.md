@@ -1323,3 +1323,8 @@ visits. All 5,711 operations matched. The replay passed 268 cases
 on both targets. The graph still uses Rust storage and callback
 execution. The 513a16a27 provider refresh overlapped this replay.
 The next run will use a fresh graph for all stages.
+
+The joined graph rebuilt at 513a16a27 with the new wire checks and
+regions adapter through op 88. It passed the ten steps, including the
+two owner archives and whole-archive link. Lean approved 5,910 of
+11,602 sites. The previous projection at op 88 had one extra site.

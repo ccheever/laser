@@ -57,7 +57,7 @@ comparison and clock faults ran before the pin change.
 | Repository gate | Passed | 22/22 budget tests, issue checks and 2,028 references in 299 LLP documents |
 
 Lean certified 662/1,323 sites on the index trace, 2,800/4,105 on the
-session trace and 5,910/11,603 on the joined helpers. Focused replay evidence is separate from the
+session trace and 5,910/11,602 on the joined helpers. Focused replay evidence is separate from the
 older full evidence. Seven targeted mutations for replacement and
 splice work and four more for the end buffers and resize failed as expected. All ten preview mutations and eight measurement and splice mutations were detected. All eleven
 targeted end, rollback and visit mutations were detected. All five error formatting mutations, seven resource visibility changes, six page failure changes and two journal rollback changes were caught. The earlier 1,059-call command slice
@@ -460,3 +460,6 @@ cost phases passed. One phase was ignored. The retained readings
 were 153,880 and 81,681,964 bytes. The evaluator refresh landed
 during this check. The next session run will use the fresh provider
 throughout. The complete eleven-group rerun remains frozen at op 86.
+
+The op 88 join with the refreshed providers passed all ten steps.
+Lean certified 5,910 of 11,602 sites.
