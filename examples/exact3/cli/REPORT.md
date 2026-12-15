@@ -83,8 +83,9 @@ individual groups include the previously recorded runs.
   216% longer and the five envelope projections took 15% longer at
   the paired median. See fix/research.md for controls and memory.
 * The schedule matched 20 runs and 40 paths. Its 50 distinct vectors
-  passed on all three builds. All twelve directed faults were rejected.
-  The Wasm suite passed 5,299 calls across the expanded fix group.
+  passed on all three builds. All twelve directed faults and 32 automatic
+  samples were rejected after expanding the boundary checks.
+  Before those probes the Wasm suite passed 5,299 calls across the expanded fix group.
   See fix/research.md for uncertainty on the integrated file path.
 * The file controller matched 48 real-file outcomes, then replayed
   those decisions on all three K builds. Wasm exercised 4,713 calls

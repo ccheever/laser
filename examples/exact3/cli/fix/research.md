@@ -181,3 +181,11 @@ The three unchanged files from cli/op are in vendor/op. Its JSON
 writer refers to a private function in its joined copy of base/text.
 The local base_emit forwards to base_encode_scalar from the same
 snapshot and translates its short-loan status to the original cursor.
+
+[observed] The first mutation run shared a directory with the benchmark.
+Copying a short-lived sibling failed before the sample finished. The
+isolated run rejected 27 of 32. The five survivors were rejected after
+testing the private emitter at every capacity for a four-byte scalar,
+a missing or non-array fixes field, a missing applicability on an edit
+with no files and a missing group header. Both completed sample tables
+are in the oracle directory.

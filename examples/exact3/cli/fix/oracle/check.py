@@ -35,7 +35,7 @@ if mode!='bench':
     (w/'manual.lsrk').write_text(body+'\n'+(oracle/'probes.lsrk').read_text())
     info=json.loads(run.run(run.laser,'build','manual.lsrk','--release','--lean',
                          '--target=wasm32','--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=2097152','--wasm-export','laser_xcli_fix_rows','--wasm-export','laser_xcli_fix_class','--wasm-export','laser_xcli_fix_probe','--wasm-export','laser_xcli_fix_replace','--wasm-export','laser_xcli_fix_file','--wasm-export','laser_xcli_fix_io',
-                         '--wasm-export','laser_xcli_fix_identity','--wasm-export','laser_xcli_fix_schedule','--wasm-export','laser_xcli_fix_groups','--json'))
+                         '--wasm-export','laser_xcli_fix_emit','--wasm-export','laser_xcli_fix_identity','--wasm-export','laser_xcli_fix_schedule','--wasm-export','laser_xcli_fix_groups','--json'))
     assert info['ok'] and info['verification_mode']=='lean4'
     report['wasm32']=dict(approved=info['lean_approved'],residual=info['lean_total']-info['lean_approved'],
                           calls=int(run.run('node',oracle/'wasm.mjs')))

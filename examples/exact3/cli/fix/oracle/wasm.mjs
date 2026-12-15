@@ -420,4 +420,15 @@ for(const [roots,dry,links,names,outcomes] of forests){
 }
 for(const s of ['[','{}','[{}]','[{"fixes":[{}]}]','[{"fixes":[{"action":{"kind":"edit"}}]}]'])schedule(s,-2)
 grouping(Buffer.concat([word32(1),word32(3),word32(0)]),6,-2)
+
+for(const cap of [0,1,2,3,4]){
+    assert.equal(k.laser_xcli_fix_emit(0x1FAB4,slice(0,cap),base+80),0)
+    assert.equal(memory.readUInt32LE(base+80),cap===4?4:0)
+    calls++
+}
+memory.fill(0,address(2),address(2)+16)
+schedule('[{}]',-2)
+schedule('[{"fixes":{}}]',-2)
+schedule('[{"fixes":[{"action":{"kind":"edit","files":[]}}]}]',-2)
+grouping(word32(1),6,-2)
 console.log(calls)

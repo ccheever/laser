@@ -16,3 +16,7 @@ pub fn xcli_fix_probe(g: Slice[u8], i, query: u32, edit d: Slice[u8]) -> i64:
 	else:
 		if not xcli_f_q(g:, ref: g.read_u32_le(item+4), edit d:, edit p:): return -1
 	return as_i64(p)
+
+@export_abi
+pub fn xcli_fix_emit(x: u32, edit dst: Slice[u8]) -> u32:
+	return base_emit(edit dst:, at: 0, x:)

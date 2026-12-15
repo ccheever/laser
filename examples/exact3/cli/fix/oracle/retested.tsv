@@ -12,3 +12,8 @@ fix/replace.lsrk	81	<	<=	refused	11.8
 fix/file.lsrk	26	p.err!=0	false	SURVIVED	5.9
 fix/file.lsrk	34	g.len-r.i<16	false	refused	9.0
 fix/file.lsrk	40	p.err!=0	false	refused	7.6
+fix/schedule.lsrk	5	end<0	true	refused	5.1
+fix/schedule.lsrk	5	end<0	false	refused	8.4
+fix/schedule.lsrk	11	fixes==0 or buf[tape[fixes]]!=91	false	refused	4.8
+fix/schedule.lsrk	22	or	and	refused	5.9
+fix/schedule.lsrk	114	g.len-a<8	false	refused	6.0
