@@ -141,25 +141,7 @@ impl PaintOp {
     }
 }
 
-fn apply_scalar(
-    p: &mut PaintInputs,
-    op: Scalar,
-    size: [f32; 2],
-    row: &exact_core::scene_delta::TextNode,
-) {
-    let font = row.layout.map_or(16., |l| l.text.size(l.font_size));
-    let mut words = [0; 4];
-    assert_eq!(
-        k::cp_paint_apply(
-            &op.0,
-            size[0].to_bits(),
-            size[1].to_bits(),
-            font.to_bits(),
-            &mut words
-        )
-        .unwrap(),
-        0
-    );
+fn project(p: &mut PaintInputs, words: [u32; 4]) {
     let [slot, t, x, y] = words;
     let pair = [x, y];
     let floats = pair.map(f32::from_bits);

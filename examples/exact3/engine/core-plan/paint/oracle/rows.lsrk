@@ -332,6 +332,9 @@ pub fn test_cp_paint_publication() -> bool:
 	op[6]=16
 	if cp_paint_publish_inline_translate(ordinal: 158, kind: 1, text: b"", status: 2, data: op.as_slice(), journal: true, edit write: write.as_mut_slice())!=0: return false
 	if write[3]!=123 or write[1]!=1 or write[2]!=0: return false
+	op[2]=7
+	if cp_paint_publish_inline_translate(ordinal: 158, kind: 1, text: b"", status: 2, data: op.as_slice(), journal: true, edit write: write.as_mut_slice())!=1: return false
+	op[2]=8
 	if cp_paint_publish_inline_translate(ordinal: 60, kind: 1, text: b"", status: 2, data: op.as_slice(), journal: true, edit write: write.as_mut_slice())!=1: return false
 	if cp_paint_publish_inline_translate(ordinal: 60, kind: 2, text: b"bad", status: 0, data: op.as_slice(), journal: true, edit write: write.as_mut_slice())!=3: return false
 	if cp_paint_publish_inline_translate(ordinal: 60, kind: 2, text: b"\xff", status: 3, data: op.as_slice(), journal: true, edit write: write.as_mut_slice())!=1: return false
@@ -369,3 +372,32 @@ pub fn test_cp_paint_distinct_payloads() -> bool:
 	if cp_paint_retain(edit handles: h.as_mut_slice(), edit bytes: data.as_mut_slice(), generation: 1, kind: 3, payload: b"abcdefgh\x01\x00\x00\x00", edit id: id.as_mut_slice())!=0: return false
 	if cp_paint_retain(edit handles: h.as_mut_slice(), edit bytes: data.as_mut_slice(), generation: 1, kind: 3, payload: b"abcdefgi\x01\x00\x00\x00", edit id: id.as_mut_slice())!=0: return false
 	return h[1]==24 and h[2]==2 and id[0]==1 and data[19]==105
+
+@export_abi
+pub fn test_cp_paint_requests() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[u32,10]=fixed_new()
+	rows[0]=1
+	rows[5]=179
+	if cp_paint_property_request(rows: rows.as_slice(), index: 0)!=0: return false
+	rows[6]=4
+	rows[7]=14
+	if cp_paint_property_request(rows: rows.as_slice(), index: 0)!=0x2000000b3: return false
+	if cp_paint_property_request(rows: rows.as_slice(), index: 1)!=0: return false
+	rows[7]=15
+	if cp_paint_property_request(rows: rows.as_slice(), index: 0)!=0x1000000b3: return false
+	if cp_paint_dispatch(host: true, closed: true, mounted: false, ordinal: 179)!=1: return false
+	if cp_paint_dispatch(host: true, closed: false, mounted: false, ordinal: 179)!=0: return false
+	if cp_paint_dispatch(host: true, closed: false, mounted: true, ordinal: 179)!=3: return false
+	if cp_paint_dispatch(host: true, closed: false, mounted: true, ordinal: 47)!=2: return false
+	if cp_paint_dispatch(host: false, closed: true, mounted: true, ordinal: 47)!=0: return false
+	var registry: FixedArray[u32,6]=fixed_new()
+	if cp_paint_register(edit registry: registry.as_mut_slice(), node: 1, ordinal: 179, regional: CP_PAINT_MISSING, binding: 7, written: 1)!=0: return false
+	if cp_paint_inline_binding(registry: registry.as_slice(), node: 2, ordinal: 179)!=CP_PAINT_MISSING: return false
+	return cp_paint_inline_binding(registry: registry.as_slice(), node: 1, ordinal: 179)==7
+
+@export_abi
+pub fn test_cp_paint_palette_words() -> bool:
+	if not cp_paint_payload(kind: 3, payload: b""): return false
+	if not cp_paint_payload(kind: 3, payload: b"123456789012123456789012123456789012123456789012"): return false
+	return not cp_paint_payload(kind: 3, payload: b"12345678901")
