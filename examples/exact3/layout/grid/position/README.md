@@ -29,3 +29,10 @@ applies the ratio transfer, clamps stretch and handles the static
 offsets that K selects. K chooses the logical and physical axes and
 issues each request. The typed adapter retains the inherited entry
 and containing block.
+
+The section benchmark uses 128 layouts of 16 positioned children per
+sample. Run `./check.sh bench` here and `./check.sh joined-bench` in
+the parent for the paired comparison. See [results](../research.md).
+The direct and forwarded fixture covers the spaces and offsets. The
+preferred-ratio transfer branch has additional K checks with either
+opposite inset missing, both missing and both specified.

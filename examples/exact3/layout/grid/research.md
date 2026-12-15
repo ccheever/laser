@@ -1204,3 +1204,61 @@ check passed 65 grid and 192 enabled block tests with all four patch
 cases present. The 21 ignored block cases include the shared failure
 at uncached seed 1. The allocation guards cover the stated bounded
 trial. They do not establish general recovery from a failing allocator.
+
+## Positioned items at 2f0700f0
+
+[observed] The K draft keeps two logical axes, writing modes, physical
+credits and constraints in a 384-byte slot. This avoids borrowing the
+tree across a child question. The layout API still owns the node,
+inherited containing block, constraint space, length calculations,
+ratio transfer, stretch clamp and selected static offsets. These calls
+are outside position.rs. The adapter supplies them when K requests
+them. No Rust positioning body runs in the replacement module.
+
+[observed] Rust produced 148 calls in the grid cases and 1,808 in
+supplemental cases. Of the 1,198 distinct inputs, 646 exercise room and
+offset, 118 the box, 178 the size offer, 79 each static and final
+coordinates, 87 intrinsic admission and 11 shrink-to-fit. The offer
+fixtures have no preferred ratio. A private K test drives transfer
+requests with a ratio. The [native comparison](position/evidence.json)
+also checks 216 complete answers across 72 fixtures. It covers direct
+and forwarded children and changes the writing direction. Two sampled
+faults survived the first run. Separate checks of safe flex-start and
+each missing opposite inset raised the detection count to 24 of 24.
+The 64 tests per arm also reject all 21 fixed changes. Wasm runs the
+1,198 serialized cases.
+
+[observed] Each timed sample solves 128 trees with 16 absolute children,
+alternating direction, static edges, automatic margins and alignment.
+The timer covers the solve. A checksum includes raw positions, sizes,
+charges and step counts. The section changes position alone. The joined
+comparison changes twelve modules and seventeen geometry methods.
+Both comparisons use the pinned optimized Rust code and equal inputs.
+Each row uses 15 alternating pairs, the fourth and twelfth ordered
+changes and three separate peak resident set runs per arm.
+
+| Workload | Median change | Ranks 4 and 12 | Median Rust RSS in bytes | Median K RSS in bytes |
+|---|---|---|---|---|
+| [Position section](position/oracle/section-position.csv) | +15.29% | +12.64 to +17.91% | 3,768,320 | 3,850,240 |
+| [Position joined](position/oracle/joined-position.csv) | +62.89% | +61.05 to +63.30% | 3,768,320 | 3,899,392 |
+| [Grid solve](oracle/joined-solve.csv) | +34.72% | +20.29 to +37.47% | 3,817,472 | 3,932,160 |
+| [Resumed lanes](oracle/lane-resume.csv) | +146.63% | +100.95 to +234.79% | 4,063,232 | 4,308,992 |
+| [Full-credit lanes](oracle/lane-cold.csv) | +21.62% | +3.47 to +24.14% | 4,014,080 | 4,112,384 |
+| [Append](lane_updates/oracle/joined-append.csv) | +34.66% | +28.75 to +41.97% | 5,636,096 | 5,996,544 |
+| [Resize](lane_updates/oracle/joined-resize.csv) | +37.17% | +34.39 to +48.07% | 5,898,240 | 6,127,616 |
+| [Sparse repair](patch/oracle/joined-sparse.csv) | +37.18% | +36.41 to +38.62% | 5,275,648 | 5,242,880 |
+| [Dense repair](patch/oracle/joined-dense.csv) | +31.02% | +19.23 to +37.40% | 5,537,792 | 5,619,712 |
+
+[observed] Repeat Rust controls for resumed lanes range from −11.87%
+to +32.91% at those same ranks. The position controls are tighter,
+−2.98% to +1.32% separately and −1.29% to +0.90% joined. The combined
+gap includes the other solver changes. A comparison across separate
+runs cannot assign the difference to a single module. Keep Rust.
+The [previous integration](oracle/baselines/pre-position/README.md)
+preserves the earlier paired runs.
+
+[proposal] A typed writable projection of a frame field would let K
+name the offsets directly and eliminate redundant packing around each
+offer. Retain the lifetime rule that forbids storing the loan. Profile
+the joined calls and measure the compilation and memory cost before
+changing that rule or the ABI. The lane instructions exclude reviewers.

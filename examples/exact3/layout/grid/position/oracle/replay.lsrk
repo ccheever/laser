@@ -61,6 +61,16 @@ pub fn test_gd_position_requests() -> bool:
 	if gd_position_offer(axis: 0,a: a.as_slice(),edit s: s.as_mut_slice())!=3: return false
 	a[8]=2
 	if gd_position_offer(axis: 0,a: a.as_slice(),edit s: s.as_mut_slice())!=5: return false
+	// Each missing opposite inset alone permits ratio transfer.
+	s[22]=0
+	if gd_position_offer(axis: 0,a: a.as_slice(),edit s: s.as_mut_slice())!=5: return false
+	s[22]=GD_POS_AUTO
+	s[23]=0
+	if gd_position_offer(axis: 0,a: a.as_slice(),edit s: s.as_mut_slice())!=5: return false
+	s[22]=0
+	if gd_position_offer(axis: 0,a: a.as_slice(),edit s: s.as_mut_slice())!=4: return false
+	s[22]=GD_POS_AUTO
+	s[23]=GD_POS_AUTO
 	a[9]=80
 	if gd_position_offer(axis: 0,a: a.as_slice(),edit s: s.as_mut_slice())!=4 or s[36]!=80: return false
 	a[9]=120
@@ -97,5 +107,7 @@ pub fn test_gd_position_vertical() -> bool:
 	if gd_pos_static_align(value: LA_ALIGN_SELF_CENTER,safe: true,rev: false)!=LA_STATIC_ALIGNMENT_SAFE_SPACE_CENTER: return false
 	if gd_pos_static_align(value: LA_ALIGN_SELF_END,safe: true,rev: false)!=LA_STATIC_ALIGNMENT_SAFE_SPACE_END: return false
 	if gd_pos_static_align(value: LA_ALIGN_SELF_START,safe: true,rev: true)!=LA_STATIC_ALIGNMENT_SAFE_SPACE_START: return false
+	if gd_pos_static_align(value: LA_ALIGN_SELF_FLEX_START,safe: true,rev: true)!=LA_STATIC_ALIGNMENT_SAFE_SPACE_START: return false
+	if gd_pos_static_align(value: LA_ALIGN_SELF_NORMAL,safe: true,rev: true)!=LA_STATIC_ALIGNMENT_FAR: return false
 	if gd_position_shrink(offer: -4,min: 5,max: 10)!=5: return false
 	return gd_position_shrink(offer: 50,min: 5,max: 10)==10
