@@ -232,3 +232,15 @@ checker's debug representation, as the Rust comparison does.
 | `cli_retention_verify`, `cli_retention_refused` | Mark stale on disagreement or fresh refusal. Clear an offered scan on disagreement. |
 | `cli_retention_return` | Choose the next offer after a write check. |
 | `cli_retention_publish` | Materialize the retained build result, including paths, lowering rows and credit. |
+
+## Source maps
+
+[source_map.lsrk](shared/source_map.lsrk) uses the frozen `CliSourceMap`
+and a `CliNameSource` pair of u32 generated and authored span IDs.
+
+| Operation | Contract |
+| --- | --- |
+| `cli_map_commands` | Substitute authored command spans once in the private suffix. Leave absent spans unchanged. |
+| `cli_map_create` | Append a map. Keep a snapshot for a nonempty widgets, live_activities or watch member, including a non-array. Encode a missing or empty array as zero and a non-array as the u32 maximum. |
+| `cli_map_find` | Find the first map for sites and graph base. |
+| `cli_map_relocate` | Replace only the named map's source table after a successful relocation on the expected original. |

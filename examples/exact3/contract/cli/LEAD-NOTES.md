@@ -72,6 +72,10 @@ and query data are still required.
 
 ## publish
 
+In src/surface.rs use `cli_map_find` from `shared/source_map.lsrk`
+to obtain the immutable sites, graph and snapshot for declarations.
+Hold that map until both the declarations and Plan shape are converted.
+
 Use the shared/diagnostics.lsrk batch for src/surface.rs read and
 plan validation failures. Leave the map and Plan leases live through
 conversion of the diagnostic's location.
@@ -322,6 +326,14 @@ remain necessary.
 
 ## locations
 
+For src/map.rs replace SourceMap::new's command rewrites and snapshot
+selection with `cli_map_commands` and `cli_map_create` in
+`shared/source_map.lsrk`. Use `cli_map_find` with the sites and graph
+lease for src/omitted_sites.rs, src/selection_sites.rs and
+src/style_sites.rs. Replace Arc::make_mut at relocation with a fresh
+source_table.lsrk table and `cli_map_relocate` after the move succeeds.
+Retain the original table while any other map still refers to it.
+
 In src/map.rs and src/selection_sites.rs import
 `shared/compile_call.lsrk`. Replace the compiler callback selection with
 `cli_compile_begin`, using 4 for supplied text with mapping and 5 for warned path requests.
@@ -443,3 +455,6 @@ The audit rejected 40 of 40 changes with no timeouts.
 
 The `retention.lsrk` join on 335a4d45 passed 35 cases on each target.
 The audit rejected 40 of 40 changes with no timeouts.
+
+The `source_map.lsrk` join on 335a4d45 passed 37 cases on each target.
+The audit rejected 39 of 40 changes with no timeouts. See the shared ledger.
