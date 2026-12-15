@@ -161,6 +161,6 @@ on K. Anonymous worker calls are listed separately.
 Physical lines exclude generated bindings and original Rust sources.
 The local K modules contain 830 lines and vendored K contains 4,522.
 The scratch adapter has 1,150 lines and the unchanged worker driver and its tracer
-contain 747 lines. Other oracle files contain 882 Python, 541 Rust, 388 K and 14
+contain 747 lines. Other oracle files contain 885 Python, 541 Rust, 388 K and 14
 JavaScript lines. The shell entry has seven lines. The four vector
 files contain 382 rows. Scaffolding and shared code earn no port credit.

@@ -47,9 +47,12 @@ def compare_tokens(run,root,flags,libs,library):
             if path!=str(library):
                 expected=run(exe).splitlines()
             else:
+                previous=os.environ.get('INPUTS_CALL_LOG')
                 os.environ['INPUTS_CALL_LOG']=log
                 try: actual=run(exe).splitlines()
-                finally: del os.environ['INPUTS_CALL_LOG']
+                finally:
+                    if previous is None: del os.environ['INPUTS_CALL_LOG']
+                    else: os.environ['INPUTS_CALL_LOG']=previous
         assert expected==actual and set(expected)=={'true','false'},(expected,actual)
         observed=calls(log)
         assert any('ai_same_arm' in f for f in observed.values()),observed
