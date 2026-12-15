@@ -21,10 +21,6 @@ def suite(dest,log,extra=None):
     with log.open('wb') as out:
         return subprocess.run(cmd,cwd=dest,env=env,stdout=out,stderr=subprocess.STDOUT).returncode
 
-if __name__=='__main__':
-    work=Path(os.environ['CARGO_TARGET_DIR'])/'proof'
-    raise SystemExit(suite(stock(work,Path(os.environ['RUST_TREE'])),work/'stock.log'))
-
 def install(work):
     import hashlib
     dest=work/'integration'
@@ -99,3 +95,6 @@ def integrated(work,tree):
     summary['public_differences']=[paths[i//8].name+' '+str(i%8) for i,(x,y) in enumerate(zip(a,b)) if x!=y]
     (work/'integration.json').write_text(json.dumps(summary,indent=2))
     return summary
+
+if __name__=='__main__':
+    integrated(Path.cwd(), Path(os.environ['RUST_TREE']))

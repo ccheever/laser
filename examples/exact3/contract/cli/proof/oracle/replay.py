@@ -32,7 +32,7 @@ def vectors(root):
 	if cli_ty({args}, edit dst: buf.as_mut_slice())!={len(b)}: return false
 	return buf.as_slice().eq_at(0,{literal(b)})
 '''
-    return tests+(root/'oracle/refusals.lsrk').read_text()
+    return tests+(root/'oracle/refusals.lsrk').read_text()+misuse()
 
 def checked(work,labels):
     tests=''
@@ -59,6 +59,8 @@ def checked(work,labels):
         short=''
         if len(b)>0 and len(b)<5000:
             short='\tif '+op+'('+args.replace('take_mut('+str(len(b))+')','take_mut('+str(len(b)-1)+')')+')!=-1: return false\n'
+        if mode==3 and len(b):
+            short+='\tif '+op+'('+args.replace('take_mut('+str(len(b))+')','take_mut(0)')+')!=-1: return false\n'
         tests+=f'''pub fn test_cli_proof_{i}() -> bool:
 	var buf: FixedArray[u8,{len(b)+1}]=fixed_new()
 	var fault: FixedArray[u32,1]=fixed_new()
@@ -83,3 +85,52 @@ def unpack(work,s):
         label,a,b=line.split('\t')
         cases[label]=decode(a),decode(b)
     return cases
+
+def misuse():
+    # Construct only private invariants that a checked Rust tree cannot violate.
+    import struct
+    p=bytearray(4)
+    def word(n):
+        return struct.pack('<I',n)
+    def row(t,*fields):
+        offset=len(p)
+        p.extend(bytes([t])+word(len(fields))+b''.join(map(word,fields)))
+        return offset
+    name=len(p)
+    p.extend(b'\0'+word(1)+b'X')
+    empty=row(1)
+    args=row(1,name)
+    # A non-text enum payload field is not a raw identifier.
+    fields=row(1,row(3,empty,0))
+    variants=row(1,row(3,name,fields))
+    enums=row(1,row(3,name,variants))
+    variant=row(27,name,name,args)
+    root=row(100,*([0]*11),enums)
+    # A function shadows its record constructor. Both bodies must enqueue
+    # exactly the same jobs, even with the matching record in the roster.
+    fns=row(1,row(61,name))
+    components=row(1,row(60))
+    def body(records):
+        return row(100,fns,components,empty,0,0,empty,0,empty,empty,records,0,0)
+    without=body(empty)
+    shadow=body(args)
+    return f"""pub fn test_cli_proof_raw_identifier() -> bool:
+	var w=cli_proof_new(root: {root}, components: false)
+	var dst: FixedArray[u8,256]=fixed_new()
+	var fault: FixedArray[u32,1]=fixed_new()
+	return cli_proof_walk(p: {literal(p)}, start: {variant}, edit w:, edit dst: dst.as_mut_slice(), edit fault: fault.as_mut_slice())==-2
+
+pub fn test_cli_proof_shadow() -> bool:
+	let p={literal(p)}
+	var a=cli_proof_new(root: {without}, components: true)
+	var b=cli_proof_new(root: {shadow}, components: true)
+	var x: Arena[u64]=arena_new(0)
+	var y: Arena[u64]=arena_new(0)
+	cli_proof_body(p:, id: {without}, edit q: x, edit w: a)
+	cli_proof_body(p:, id: {shadow}, edit q: y, edit w: b)
+	if a.error!=0 or b.error!=0 or x.len!=y.len: return false
+	let n=x.len
+	for i in 0..<n:
+		if x.at(i)!=y.at(i): return false
+	return true
+"""

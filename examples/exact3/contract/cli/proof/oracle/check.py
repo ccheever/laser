@@ -2,14 +2,17 @@ import json, os, platform, re, shutil, subprocess, sys
 from pathlib import Path
 from build import libraries
 from join import join
-from replay import vectors
+from replay import vectors, checked, packed, unpack
+from cases import cases
+from mutations import audit
+from concurrent.futures import ThreadPoolExecutor
 
 root=Path.cwd()
 work=Path(os.environ['TMPDIR']).resolve()
 tree=Path(os.environ['RUST_TREE']).resolve()
 laser=os.environ['LASER']
 commands=[]
-evidence=dict(host=platform.platform(),compiler_pin=os.environ['K_PIN'],exact3_pin=os.environ['EXACT3_PIN'],commands=commands)
+evidence=dict(failed_steps=[],host=platform.platform(),compiler_pin=os.environ['K_PIN'],exact3_pin=os.environ['EXACT3_PIN'],commands=commands)
 record='--record' in sys.argv
 bench='bench' in sys.argv
 
@@ -49,7 +52,7 @@ def save(name,data):
     assert data==target.read_text(),name
 
 def main():
-    evidence['rustc']=run(1,'rustc',['rustc','--version']).strip()
+    evidence['rustc_version']=run(1,'rustc',['rustc','--version']).strip()
     base=Path('vendor/base/text.lsrk').read_bytes()
     published=sorted(Path('../../../base/snapshot').glob('*/text.lsrk'))[-1]
     assert base==published.read_bytes()
@@ -60,7 +63,7 @@ def main():
     run(1,'native',[laser,'build','proof.lsrk','--release','--lean','--emit-abi','abi','--static-lib','libproof.a'])
     cmd,rustc=libraries(tree,work)
     commands.append(dict(rung=2,name='unmodified crate',command='CARGO_PROFILE_RELEASE_LTO=false '+' '.join(cmd),code=0))
-    for f in ['harvest.rs','bench.rs']:
+    for f in ['harvest.rs','bench.rs','compare.rs','negative.rs']:
         shutil.copy(root/'oracle'/f,work)
     shutil.copytree(root/'oracle/adapter',work/'adapter',dirs_exist_ok=True)
     shutil.copy(tree/'contract/cli/tests/it/shared_derives.rs',work)
@@ -71,15 +74,72 @@ def main():
     run(2,'link',rustc+['harvest.rs'])
     save('literals.tsv',run(2,'literals',['./harvest']))
     save('types.tsv',run(2,'types',['./harvest','types']))
-    tests=vectors(root)
+    run(2,'link_compare',rustc+['compare.rs','-L','.','-lstatic=proof'])
+    corpus=sorted((tree/'semantics/corpus').rglob('*.contract'))
+    sweep=run(2,'sweep',['./compare',*corpus])
+    commands[-1]['command']='./compare <all semantics/corpus/**/*.contract>'
+    commands[-1]['inputs']=len(corpus)
+    commands[-1]['result']=sweep.splitlines()[-1]
+    commands[-1]['excluded']=clean(sweep.splitlines()[:-1].__str__())
+    for folder in ('inputs','cases'):
+        if (work/folder).exists(): shutil.rmtree(work/folder)
+        (work/folder).mkdir()
+    items=cases(tree,work,run)
+    os.environ['SAVE']='1'
+    results=run(2,'checked',['./compare',*items])
+    assert results.strip()==f'{4*len(items)} comparisons, 0 mismatches, 0 upstream errors',results[-600:]
+    commands[-1].update(inputs=len(items),passed=len(items)*4,shared_derives_inputs=12)
+    negatives=run(2,'negative',['./compare','--negative'])
+    del os.environ['SAVE']
+    assert len(negatives.splitlines())==8
+    commands[-1].update(passed=8)
+    target=root/'oracle/checked.tsv'
+    data=packed(work)
+    if record: target.write_text(data)
+    answers=unpack(work,target.read_text())
+    assert unpack(work,data)==answers and len(answers)==4*len(items)+8
+    tests=vectors(root)+checked(work,sorted(answers))
     (work/'replay.lsrk').write_text(source+tests)
-    run(2,'replay',[laser,'test','replay.lsrk','--json'])
-    assert commands[-1]['passed']==tests.count('pub fn test_')
+    run(2,'replay',[laser,'test','replay.lsrk','--pilot-fuel','200000000','--json'])
+    assert commands[-1]['passed']==tests.count('pub fn test_') and not commands[-1]['fuel_exhausted']
+    assert set(commands[-1]['arms'])=={'native-o3','native-asan-ubsan','pilot'}
     evidence['tests']=commands[-1]['passed']
     print(evidence['tests'],'passed')
+    exports=[]
+    for fn in ['diagnostic','emit_checked','shared_expressions','lean_components']:
+        exports+=['--wasm-export','laser_cli_'+('proof_' if fn=='diagnostic' else '')+fn]
+    run(2,'wasm_build',[laser,'build','proof.lsrk','--release','--lean','--target=wasm32',*exports,'-o','proof.wasm'])
+    wasm=run(2,'wasm',['node',root/'oracle/wasm.js'])
+    assert wasm.strip()==f'Wasm vectors {len(answers)}'
+    commands[-1]['passed']=len(answers)
+    if '--vectors' in sys.argv:
+        return
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        proc=pool.submit(subprocess.run,[sys.executable,'-Bu',root/'oracle/adapter/suite.py'],cwd=work,check=True)
+        faults=audit(root,work)
+        for entry in faults:
+            commands.append(entry)
+            if entry['code']: evidence['failed_steps'].append(entry['name'])
+        proc.result()
+    summary=json.loads((work/'integration.json').read_text())
+    evidence['integration']=summary
+    for stage in ('stock','adapt'):
+        result=summary[stage]
+        for key,report in [('suite',result),('focused',result['focused']),('public',result['public'])]:
+            name=stage+'_'+key
+            commands.append(dict(rung=3,name=name,**{k:v for k,v in report.items() if k in
+                ('command','code','passed','failed','ignored','aborted','count','ok')}))
+            if report['code']: evidence['failed_steps'].append(name)
+        if result['public']['count']!=summary['expected_public']: evidence['failed_steps'].append(stage+'_public_count')
+    if summary['public_differences']: evidence['failed_steps'].append('public_differences')
     evidence['finished']=True
+    if evidence['failed_steps']:
+        print('Failed steps',evidence['failed_steps'])
+        raise SystemExit(1)
 
 if __name__=='__main__':
     try: main()
     finally:
-        if not bench: Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+        if not bench:
+            filename=work/'vectors.json' if '--vectors' in sys.argv else root/'evidence.json'
+            filename.write_text(json.dumps(evidence,indent=2)+'\n')

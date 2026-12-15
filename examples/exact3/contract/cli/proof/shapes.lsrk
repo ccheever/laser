@@ -68,18 +68,18 @@ fn cli_proof_reach(p: Slice[u8], root: u32, body: Slice[u8], edit seen: Arena[u3
 			for j in 0..<nf:
 				let field=cli_proof_field(p:, id: fields, i: j)
 				let ty=cli_proof_field(p:, id: field, i: 1)
-				if ty>=id or not pending.push(ty): return false
+				if not cli_proof_descend(id:, child: ty, edit pending:): return false
 			continue
 		if cli_proof_tag(p:, id: id)!=2: return false
 		let ty=cli_proof_field(p:, id: id, i: 0)
 		let child=cli_proof_field(p:, id: id, i: 1)
 		if ty==7 or ty==8:
-			if child>=id or not pending.push(child): return false
+			if not cli_proof_descend(id:, child: child, edit pending:): return false
 		else if ty==11:
 			let size=cli_proof_count(p:, id: child)
 			for j in 0..<size:
 				let param=cli_proof_field(p:, id: child, i: j)
-				if param>=id or not pending.push(param): return false
+				if not cli_proof_descend(id:, child: param, edit pending:): return false
 		else if ty==2 or ty==10:
 			for j in 0..<count:
 				if seen.at(j)!=0: continue
@@ -119,3 +119,7 @@ fn cli_proof_write(p, name: Slice[u8], components: bool, edit dst: Slice[u8], ed
 	let len=cli_proof_walk(p:, start: root, edit w:, edit dst: dst.tail_mut(as_u32(pos)), edit fault:)
 	if len<0: return len
 	return pos+len
+
+fn cli_proof_descend(id, child: u32, edit pending: Arena[u32]) -> bool:
+	if child>=id: return false
+	return pending.push(child)

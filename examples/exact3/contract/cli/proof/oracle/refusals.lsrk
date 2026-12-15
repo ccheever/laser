@@ -81,3 +81,10 @@ pub fn test_cli_proof_trailing_words() -> bool:
 	if cli_ty(root: 0, types: rows.as_slice(), names: names.as_slice().take(2), text: b"", edit dst: dst.as_mut_slice())!=-2: return false
 	if cli_ty(root: 0, types: rows.as_slice().take(4), names: names.as_slice(), text: b"", edit dst: dst.as_mut_slice())!=-2: return false
 	return cli_ty(root: 0, types: rows.as_slice().take(4), names: names.as_slice().take(2), text: b"", edit dst: dst.as_mut_slice())==7
+
+pub fn test_cli_proof_shape_cycle() -> bool:
+	var pending: Arena[u32]=arena_new(0)
+	if cli_proof_descend(id: 30, child: 30, edit pending:): return false
+	if cli_proof_descend(id: 30, child: 31, edit pending:): return false
+	if not cli_proof_descend(id: 30, child: 29, edit pending:): return false
+	return pending.len==1 and pending.at(0)==29
