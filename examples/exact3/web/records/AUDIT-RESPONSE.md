@@ -107,3 +107,19 @@ The diagnostic row returns to complete at rung 2. The two other
 production rows remain partial. The [visitor reproductions](repro/result.json)
 still fail on positional receipts and null provenance. The provenance
 test file is replayed, and the three support files remain untouched.
+
+## Whole-package limits
+
+The default check exited 1. The clean web build linked and ran 88
+targets. It passed 1,034 tests, failed 50 and ignored 250. All 50
+failures had the same target, test and panic location in the
+[stock control](../oracle/failures/stock-exact-static-web.txt).
+The server dependent passed 39 and failed one across 12 targets.
+Its Chromium test could not bind a loopback socket. See the [web
+log](oracle/failures/exact-static-web.txt) and [server
+log](oracle/failures/exact-sdui-server.txt). No row claims rung 3.
+
+The final `./check.sh replay` exited 0 on the working checkout. It
+verified the same source, IR hash and installed archive, reran the
+four execution paths and the negative controls, and preserved the
+full integration results from the clean checkout.

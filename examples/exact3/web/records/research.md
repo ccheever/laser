@@ -247,8 +247,8 @@ bind to 127.0.0.1. The Linux offline wrapper refuses Internet sockets
 before use. The earlier dependent rustdoc failure on exact_vector did
 not recur. The full command exits nonzero. No row meets rung 3.
 
-The final replay adds test-only boundary cases to the same production
-library. It checks the source, compiler, host, Rust version, vectors and
+The final replay verifies the test and mutation harness against the
+same production library. It checks the source, compiler, host, Rust version, vectors and
 native IR hash and compares the static archive with the installed copy
 before running the bypass controls. Full integration counts remain in
 evidence.json under their original commands.
