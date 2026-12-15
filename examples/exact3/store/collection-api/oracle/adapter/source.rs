@@ -136,7 +136,14 @@ impl Plan {
                         .unwrap()
                         .next()
                         .map_or((0, ""), |v| answer(v, h[5]));
-                    request = step(&mut h, 5, state, tag, loans.len() as u32 + 1, s);
+                    request = step(
+                        &mut h,
+                        5,
+                        state,
+                        tag,
+                        u32::try_from(loans.len() + 1).expect("loan index exceeds the K ABI"),
+                        s,
+                    );
                     if h[6] != 0 {
                         loans.push(s);
                     }
@@ -192,13 +199,20 @@ fn remember_key<'a, S: std::hash::BuildHasher>(
     let slots = key
         .slots
         .iter()
-        .map(|&i| i as u32)
+        .map(|&i| u32::try_from(i).unwrap())
         .collect::<Vec<_>>()
         .lower(h);
     let fields = list(h, key.fields);
     h[0] = h.len() as u64;
     h.resize(h.len() + 8, 0);
-    let result = step(h, 6, 0, slots as u32, fields as u32, "");
+    let result = step(
+        h,
+        6,
+        0,
+        u32::try_from(slots).unwrap(),
+        u32::try_from(fields).unwrap(),
+        "",
+    );
     h.resize(h[0] as usize, 0);
     result != 0
 }

@@ -65,21 +65,20 @@ compiler artifacts located through Cargo JSON. K requires no Rust
 source. The Rust tree is needed for the differential and integration
 checks. The optional bench runs the paired SHA-256 workload separately.
 
-From the lane root in Bash, with the supplied environment and populated
-Cargo registry, run
+From a clean checkout, set LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR,
+CARGO_TARGET_DIR, RUST_TREE, RUSTUP_TOOLCHAIN, K_PIN and EXACT3_PIN.
+Keep the target and cache outside the checkout. The full check uses
+Bash, Python 3, Node, kmutate and the populated offline Cargo registry.
+From the crate directory run
 
 ```bash
-source "$PWD/lane-env.sh"
-export RUST_TREE="$PWD/rust"
-cd laser/examples/exact3/store/collection-api
+(unset RUST_TREE EXACT3_BASE && ./check.sh k)
 ./check.sh
 ```
 
-From another checkout, set LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR,
-CARGO_TARGET_DIR, RUST_TREE, RUSTUP_TOOLCHAIN, K_PIN and EXACT3_PIN.
-Run the same check.sh from any working directory. Use `./check.sh k`
-for Lean verification with no Rust source tree. Build output goes in
-`$CARGO_TARGET_DIR/collection-api`. The two dependencies under vendor/
+The first invocation verifies and builds native64 and wasm32 without
+a Rust source tree. Output, including the full run's evidence.json,
+goes in `$CARGO_TARGET_DIR/collection-api`. The two dependencies under vendor/
 are the unchanged text module from base 006 and the synchronous store
 API at the commit in vendor/store-api/REVISION.
 
@@ -107,9 +106,9 @@ logs match saved hashes. The stock and integrated Rust tests, generated
 inputs, native and Wasm runs and Lean verification still rerun. A clean
 checkout needs no previous outputs.
 
-The scripts in oracle/ outside adapter/ contain 4,012 lines, including
+The scripts in oracle/ outside adapter/ contain 4,106 lines, including
 the order file, K test drivers and the bench. oracle/adapter/ contains
-2,488 lines, including the stock client, bypass tests and adapter generation.
+2,686 lines, including the stock client, bypass tests and adapter generation.
 Neither count includes the compressed vectors, generated bindings, the reference
 tests, scratch output or ported K. The reference source stays unchanged.
 The private origin work observer instruments a scratch copy of origin.rs
@@ -222,7 +221,7 @@ The dependent is exact-collection. Its storage backends stay in Rust.
 
 The closed K map stores its slots and leaf directory in the lease.
 The generic Rust facade holds arbitrary keys and values in Rust leaves.
-Its trait glue includes constructors, reading the K-maintained count,
+Its trait glue includes constructors, querying the K-maintained count,
 borrowing, iteration adapters and moving owned values. Consuming iteration
 uses a drain type. Source keys grow a K table by relinking existing
 chains. The Rust adapter uses an inline buffer with spill and loans

@@ -166,9 +166,9 @@ fn invoke(h: &mut Words, op: u32, a: u64, b: u64, limit: usize) -> Result<u32, O
     loop {
         let status = ca_boundary::ffi::ca_session(
             op,
-            top as u32,
-            a as u32,
-            b as u32,
+            u32::try_from(top).map_err(|_| OriginRefusal::Damaged)?,
+            u32::try_from(a).map_err(|_| OriginRefusal::Damaged)?,
+            u32::try_from(b).map_err(|_| OriginRefusal::Damaged)?,
             u32::try_from(limit).unwrap_or(u32::MAX),
             &[],
             &[],

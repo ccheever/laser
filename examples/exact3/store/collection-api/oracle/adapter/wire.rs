@@ -41,7 +41,7 @@ fn receive<T: Record>(schema: Option<&Descriptor<'_>>, mut bytes: &[u8]) -> Resu
             bytes,
             &mut [],
         )
-        .unwrap();
+        .map_err(|_| Invalid::Length)?;
         match phase {
             0 => return Ok(value.unwrap()),
             1 => value.as_ref().unwrap().validate(schema.unwrap())?,
@@ -58,7 +58,8 @@ macro_rules! fixed {
         impl Wire for $t {
             fn read(input: &mut &[u8]) -> Result<Self, Invalid> {
                 let mut h = [0; 8];
-                let v = ca_boundary::ffi::ca_wire_read($kind, input, &mut h).unwrap();
+                let v = ca_boundary::ffi::ca_wire_read($kind, input, &mut h)
+                    .map_err(|_| Invalid::Length)?;
                 *input = &input[h[2] as usize..];
                 crate::status(h[1] as u32)?;
                 Ok(($lift)(v))
@@ -109,7 +110,9 @@ impl<T: Wire> Wire for Vec<T> {
     }
     fn write(&self, out: &mut Vec<u8>) -> Result<(), Invalid> {
         require(sequence(0, self.len(), 0, 0) != 0, Invalid::Length)?;
-        (self.len() as u32).write(out)?;
+        u32::try_from(self.len())
+            .map_err(|_| Invalid::Length)?
+            .write(out)?;
         for v in self {
             v.write(out)?;
         }

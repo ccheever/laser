@@ -252,7 +252,7 @@ fn layouts() {
         if i % 11 == 0 {
             hash[i % 16] ^= 1;
         }
-        let length = n as u32 + u32::from(i % 13 == 0);
+        let length = u32::try_from(n).unwrap() + u32::from(i % 13 == 0);
         let summary = Summary {
             slot: 1,
             length,

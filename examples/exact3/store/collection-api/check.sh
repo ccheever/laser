@@ -13,7 +13,6 @@ export CARGO_TARGET_DIR="$S/cargo" TMPDIR="$S" PYTHONDONTWRITEBYTECODE=1
 export CARGO_PROFILE_RELEASE_LTO=false
 export LASER_CACHE_DIR="$(cd "$LASER_CACHE_DIR" && pwd)"
 export CA_PIN="${K_PIN:?}" RUST_TEST_THREADS=4
-if [[ -f "${KPORT:-}/compiler-pin" ]]; then export CA_PIN="$(cat "$KPORT/compiler-pin")"; fi
 if [[ ${1:-} == audit ]]; then
     shift
     python3 oracle/audit.py "$@"
@@ -25,6 +24,8 @@ if [[ ${1:-} == k ]]; then
     for target in native64 wasm32; do
         "$LASER" verify "$S/collection.lsrk" --lean --target="$target"
     done
+    "$LASER" build "$S/collection.lsrk" --target=native64 --release --lean --static-lib "$S/libcollection.a"
+    "$LASER" build "$S/collection.lsrk" --target=wasm32 --wasm-ld-arg=-zstack-size=524288 --release --lean -o "$S/run.wasm"
     exit
 fi
 export RUST_TREE="${RUST_TREE:-${EXACT3_BASE:?}}"

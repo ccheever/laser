@@ -24,6 +24,7 @@ impl<T: Copy + Default, const N: usize> Inline<T, N> {
         v
     }
     pub fn resize(&mut self, n: usize, value: T) {
+        u32::try_from(n).expect("scratch capacity exceeds the K ABI");
         if n > N || !self.spill.is_empty() {
             if self.spill.is_empty() {
                 self.spill.reserve(n);
@@ -37,7 +38,10 @@ impl<T: Copy + Default, const N: usize> Inline<T, N> {
     }
     pub fn extend_from_slice(&mut self, x: &[T]) {
         let old = self.len;
-        self.resize(old + x.len(), T::default());
+        self.resize(
+            old.checked_add(x.len()).expect("scratch length"),
+            T::default(),
+        );
         self[old..].copy_from_slice(x)
     }
     pub fn push(&mut self, v: T) {
@@ -324,7 +328,8 @@ product!(Receipt {
 pub(crate) fn read_typed<T: Raw>(input: &mut &[u8], kind: u32) -> Result<T, Invalid> {
     let mut h = Words::new(256);
     loop {
-        let v = ca_boundary::ffi::ca_wire_read(kind + 100, input, &mut h).unwrap();
+        let v = ca_boundary::ffi::ca_wire_read(kind + 100, input, &mut h)
+            .map_err(|_| Invalid::Length)?;
         if h[1] == 13 {
             h.resize(h.len() * 2, 0);
             continue;

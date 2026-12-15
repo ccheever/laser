@@ -25,10 +25,10 @@ fn answer(op: u8, b: &[u8], r: Result<Vec<u8>, OriginRefusal>) {
         Err(NotOpen) => (307, vec![]),
         Err(Damaged) => (308, vec![]),
         Err(RecoveryRequired) => (309, vec![]),
-        Err(EditSize(n)) => (310, words(&[n as u32])),
-        Err(KeyPresent { index }) => (311, words(&[index as u32])),
-        Err(KeyMissing { index }) => (312, words(&[index as u32])),
-        Err(InvalidWrite { index, reason }) => (313, words(&[index as u32, reason as u32 + 1])),
+        Err(EditSize(n)) => (310, words(&[u32::try_from(n).unwrap()])),
+        Err(KeyPresent { index }) => (311, words(&[u32::try_from(index).unwrap()])),
+        Err(KeyMissing { index }) => (312, words(&[u32::try_from(index).unwrap()])),
+        Err(InvalidWrite { index, reason }) => (313, words(&[u32::try_from(index).unwrap(), reason as u32 + 1])),
         Err(InvalidWindow(e)) => (314, words(&[e as u32 + 1])),
         _ => unreachable!(),
     };
@@ -67,7 +67,7 @@ impl OriginPort for OriginInterim<'_> {
             wire(&op.epoch),
             wire(&op.counter),
             head(e.expected_head),
-            wire(&(e.writes.len() as u32)),
+            wire(&(u32::try_from(e.writes.len()).unwrap())),
         ]
         .concat();
         for w in &e.writes {
@@ -87,7 +87,7 @@ impl OriginPort for OriginInterim<'_> {
                 Write::Set { key, fields } => {
                     b.push(2);
                     b.extend(wire(key));
-                    b.extend(wire(&(fields.len() as u32)));
+                    b.extend(wire(&(u32::try_from(fields.len()).unwrap())));
                     for (n, v) in fields {
                         b.extend(wire(n));
                         b.extend(wire(v));
@@ -116,7 +116,7 @@ impl OriginPort for OriginInterim<'_> {
         let r = self.0.read(from, reverse, limit);
         answer(
             44,
-            &[wire(from), wire(&reverse), wire(&(limit as u32))].concat(),
+            &[wire(from), wire(&reverse), wire(&(u32::try_from(limit).unwrap()))].concat(),
             r.clone().map(|w| [head(w.head), wire(&w.rows)].concat()),
         );
         r
