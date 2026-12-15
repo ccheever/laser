@@ -425,7 +425,10 @@ fn test_canvas_private_images_key() -> bool:
 	if third!=0x300000005 or order[0]!=1 or order[1]!=2 or order[2]!=0 or entry.start!=2 or entry.size!=2: return false
 	rows[2]=entry
 	if canvas_image_key(src: b"ab",rows: rows.as_slice(),next_id: 6,edit pool: pool.as_mut_slice().take_mut(6),edit order: order.as_mut_slice(),edit entry:,edit args: args.as_mut_slice())!=5: return false
-	return canvas_image_key(src: b"z",rows: rows.as_slice(),next_id: 6,edit pool: pool.as_mut_slice().take_mut(5),edit order: order.as_mut_slice(),edit entry:,edit args: args.as_mut_slice())==3
+	if canvas_image_key(src: b"z",rows: rows.as_slice(),next_id: 6,edit pool: pool.as_mut_slice().take_mut(5),edit order: order.as_mut_slice(),edit entry:,edit args: args.as_mut_slice())!=3: return false
+	if canvas_image_key(src: b"\xff",rows: rows.as_slice(),next_id: 6,edit pool: pool.as_mut_slice().take_mut(5),edit order: order.as_mut_slice(),edit entry:,edit args: args.as_mut_slice())!=0xffffffffffffffff: return false
+	let empty=canvas_image_key(src: b"",rows: rows.as_slice(),next_id: 6,edit pool: pool.as_mut_slice().take_mut(4),edit order: order.as_mut_slice(),edit entry:,edit args: args.as_mut_slice())
+	return empty==0x100000006 and order[0]==3 and order[1]==1 and order[2]==2 and order[3]==0
 
 @export_abi
 fn test_canvas_private_causes_frame() -> bool:

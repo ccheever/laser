@@ -713,7 +713,6 @@ fn canvas_replay_getter(s,want: Slice[u8]) -> bool:
 	var patterns: FixedArray[f64,576]=fixed_new()
 	var counts: FixedArray[u32,9]=fixed_new()
 	var args: FixedArray[f64,32]=fixed_new()
-	var dst: FixedArray[u8,512]=fixed_new()
 	var level=0
 	var i=0
 	while i<s.len-1:
@@ -749,14 +748,18 @@ fn canvas_replay_getter(s,want: Slice[u8]) -> bool:
 				var v=0.0
 				if tag!=15 and tag!=16 and tag!=21 and tag!=125: v=f64_from_bits(canvas_bits(s: data,at: 0))
 				let _=canvas_pen_set(edit pen: p,field: tag%100,second: tag>=100,v:,s: data,edit dst: args.as_mut_slice())
-	let field=as_u32(s[s.len-1])
+	return canvas_query_pen(p:,field: as_u32(s[s.len-1]),dash: patterns.as_slice().tail(64*level).take(counts[level]),want:)
+
+fn canvas_query_pen(p: canvas_Pen,field: u32,dash: Slice[f64],want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,512]=fixed_new()
 	var n=0
 	if field==18:
-		for j in 0..<counts[level]:
+		for j in 0..<dash.len:
 			if j!=0:
 				dst[n]=44
 				n+=1
-			let size=base_display(bits: f64_to_bits(patterns[level*64+j]),single: false,json: false,edit dst: dst.as_mut_slice().tail_mut(n))
+			let size=base_display(bits: f64_to_bits(dash[j]),single: false,json: false,edit dst: dst.as_mut_slice().tail_mut(n))
 			if size<0: return false
 			n+=as_u32(size)
 	else if field==25:
