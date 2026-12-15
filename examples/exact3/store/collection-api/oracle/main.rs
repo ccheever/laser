@@ -1,3 +1,4 @@
+mod source;
 include!(concat!(env!("S"), "/native/collection.rs"));
 use api::{EvolutionError::*, FormatRange as R};
 use exact_collection_api as api;
@@ -35,6 +36,7 @@ fn main() {
     println!("10000 rollback pairs");
     shapes(&mut seed);
     digests(&mut seed);
+    source::numeric(&mut seed);
 }
 
 fn shapes(seed: &mut u64) {
