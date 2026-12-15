@@ -1,0 +1,140 @@
+// Compiled alongside the unmodified private methods. Each call here starts
+// from independent endpoint values, including nonfinite values.
+fn audit_transition(op:u32, mut r:Row, mut b:[Body;2], relax:bool) {
+    let c=PhysicsConfig::default();
+    let h=c.dt/c.substeps as f32;
+    let start=true;
+    let old=Constraint(r,false);
+    let [a,z]=b;
+    match op {
+        0=>r.refresh(&b,c.slop,start),
+        1=>r.capture(&b,h,c.restitution_threshold),
+        2=>r.warm(&mut b),
+        3=>r.solve_inner(&mut b,c,h,relax),
+        4=>r.bounce(&mut b,c),
+        _=>unreachable!(),
+    }
+    case!("update",[op,old,c.max_push_out_speed,c.restitution_threshold,c.slop,h,relax,start,
+        a.p,a.rot,Endpoint(a),z.p,z.rot,Endpoint(z)],
+        [Constraint(r,true),b[0].v,b[0].spin,b[1].v,b[1].spin]);
+}
+fn audit_normal(diag:V,off:f32,rhs:V,old:V,on:[bool;2],joint:bool) {
+    let a=Axis{diag,off,..Default::default()};
+    case!("normal",[diag,off,rhs,old,on[0],on[1],joint],[a.normal(rhs,old,on,joint)]);
+}
+fn audit_capture(vn:f32,gap:f32,rate:f32,swept:bool,h:f32,threshold:f32) {
+    let (mut close,mut next,mut hit)=(false,rate,true);
+    let bounce=row::capture_point_2d(vn,gap,swept,h,threshold,&mut close,&mut next,&mut hit);
+    case!("capture",[vn,gap,swept,h,threshold,rate,true],[close,next,hit,bounce]);
+}
+fn audit_pair(m:f32,v:f32)->([Body;2],Row){
+    let mut a=Body::default();
+    a.rot=V::X;
+    a.mass.inv_mass=m;
+    let mut b=a;
+    b.v=V::new(v,0.);
+    let mut r=Row{ids:[0,1],n:V::X,count:2,mu:0.4,t:V::new(0.3,0.),anchors:[[V::Y,-V::Y];2],
+        ..Default::default()};
+    r.refresh(&[a,b],PhysicsConfig::default().slop,true);
+    ([a,b],r)
+}
+fn audit_regressions(){
+    for v in [f32::from_bits(1),f32::from_bits(2),1e-40,1e-30] {
+        for m in [1.,2.] {
+            let (pair,mut r)=audit_pair(m,v);
+            for t in [0.3,-0.3] {
+                r.t.x=t;
+                audit_transition(3,r,pair,false);
+            }
+        }
+    }
+    audit_normal(V::new(1.,2.),0.,V::new(0.,-0.),V::new(0.5,-0.),[false,true],false);
+    for x in [0.,-0.,f32::NAN,f32::INFINITY,f32::NEG_INFINITY] {
+        for y in [-0.,0.,f32::NAN] {
+            audit_capture(x,0.,y,true,1.,1.);
+        }
+    }
+    audit_normal(V::new(f32::INFINITY,1.),0.,V::new(f32::INFINITY,1.),V::ZERO,[true;2],true);
+    for off in [0.99999,0.999995,0.999996,0.999997,0.999998,0.999999,0.9999995,0.9999996,1.]{
+        for rhs in [V::ONE,V::X,V::Y,V::new(-0.5,0.25)] {
+            audit_normal(V::ONE,off,rhs,V::new(0.5,0.125),[true;2],false);
+        }
+    }
+    for v in [-1.,0.,0.25,1.] {
+        let (mut pair,mut r)=audit_pair(0.,v);
+        r.j=V::ONE;
+        for vy in [-1.,0.,1.,2.] {
+            pair[1].v.y=vy;
+            audit_transition(3,r,pair,false);
+        }
+    }
+    let (mut pair,mut r)=audit_pair(0.5,0.25);
+    pair[0].v.y=-0.625;
+    r.t=V::new(-0.5,0.);
+    r.gap.x=f32::NAN;
+    audit_transition(2,r,pair,false);
+    r.gap=V::ZERO;
+    r.approach=[f32::NAN,-2.];
+    r.responded=[true,true];
+    audit_transition(1,r,pair,false);
+    audit_transition(4,r,pair,false);
+    r.joint=Some(EntityKey::default().to_entity());
+    r.j.x=f32::NAN;
+    audit_transition(3,r,pair,false);
+    for count in [1,2] {
+        r.count=count;
+        r.coeff=Some(SoftCoeffs{bias_rate:f32::NAN,..SoftCoeffs::HARD});
+        audit_transition(3,r,pair,false);
+    }
+}
+
+// Generated native supplement. Retain the individual edge cases above on
+// all targets and exercise the Cartesian products without a huge K module.
+pub(super) fn audit_matrix(){
+    let values=[0.,-0.,1.,-1.,0.25,-0.25,f32::from_bits(1),f32::from_bits(2),
+        f32::MIN_POSITIVE,f32::MAX,f32::INFINITY,f32::NEG_INFINITY,f32::NAN];
+    for x in values {
+        for y in values {
+            for z in values {
+                for joint in [false,true] {
+                    for on in [[false,true],[true,false],[true,true]] {
+                        audit_normal(V::new(x,2.),z,V::new(y,x),V::new(0.5,-0.),on,joint);
+                        audit_normal(V::new(1.,2.),x,V::new(y,z),V::new(x,y),on,joint);
+                    }
+                }
+                for swept in [true,false] {audit_capture(x,y,z,swept,0.5,0.25);}
+            }
+        }
+        for count in [0,1,2] {
+            for swept in [true,false] {
+                for joint in [true,false] {
+                    let (mut pair,mut base)=audit_pair(0.5,0.25);
+                    pair[1].v.y=-0.125;
+                    base.count=count;
+                    base.swept=swept;
+                    base.j=V::new(0.5,0.25);
+                    base.t=V::new(-0.5,0.125);
+                    base.restitution=0.5;
+                    base.approach=[-2.,-1.5];
+                    base.responded=[true,true];
+                    if joint {base.joint=Some(EntityKey::default().to_entity());}
+                    for field in 0..22 {
+                        let (mut b,mut r)=(pair,base);
+                        match field {
+                            0=>r.gap.x=x,1=>r.gap.y=x,2=>r.j.x=x,3=>r.t.y=x,
+                            4=>r.normal.diag.x=x,5=>r.normal.off=x,6=>r.tangent.diag.y=x,
+                            7=>r.geometric_gap.x=x,8=>r.approach[0]=x,9=>r.approach[1]=x,
+                            10=>b[0].v.x=x,11=>b[1].spin=x,12=>b[0].p.y=x,
+                            13=>r.depth=x,14=>r.mu=x,15=>r.restitution=x,
+                            16=>r.coeff=Some(SoftCoeffs{bias_rate:x,..SoftCoeffs::HARD}),
+                            17=>r.normal.arm[0].x=x,18=>r.tangent.off=x,19=>r.j.y=x,
+                            20=>r.n.x=x,_=>b[1].mass.inv_mass=x,
+                        }
+                        for op in 0..=4 {audit_transition(op,r,b,false);}
+                        audit_transition(3,r,b,true);
+                    }
+                }
+            }
+        }
+    }
+}

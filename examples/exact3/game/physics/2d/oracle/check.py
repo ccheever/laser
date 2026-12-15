@@ -58,6 +58,8 @@ def harvest(plan=False):
     add(src/"ccd.rs",search(src))
     add(src/"solver/lanes.rs",Path("oracle/lanes.rs").read_text())
     add(src/'solver.rs',Path("oracle/solver.rs").read_text())
+    add(src/'solver.rs',Path("oracle/row_audit.rs").read_text())
+    path.write_text(path.read_text().replace('fn main() {','fn main() { if std::env::args().nth(1).as_deref()==Some("matrix"){solver::audit_matrix();return;}'))
     if plan:
         from fragments import admission
         add(src/'body.rs',admission(src))
@@ -245,7 +247,6 @@ def main():
     assert set(e['operations'])==set(re.findall(r'(?m)^pub fn p2_(\w+)\(',code))
     assert set(e['operations'])<={seed[2] for seed in e['mutations']['seeds']}
     print(e['native64'],len(rows),'vectors',e['mutations']['rejected'],'faults rejected',flush=True)
-    Path('evidence.json').write_text(json.dumps(e,indent=2)+'\n')
     (s/'verified.json').write_text(json.dumps(e,indent=2)+'\n')
     if mode in ('all','adapted'):
         subprocess.run([root/'oracle/sample.sh'],check=True)

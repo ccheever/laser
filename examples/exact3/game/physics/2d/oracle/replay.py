@@ -125,10 +125,12 @@ def equal_result(types,name,left,right):
     if name=='schedule':
         if left[1:]!=right[1:]:return False
         left,right=left[0],right[0]
+    if len(types[name])!=len(left) or len(left)!=len(right):return False
     return all(x==y or is_nan(t,x) and is_nan(t,y)
-               for t,x,y in zip(types[name],left,right,strict=True))
+               for t,x,y in zip(types[name],left,right))
 
 def compare_harvest(code,fresh,frozen):
     types=result_types(code)
-    for i,(a,b) in enumerate(zip(fresh,frozen,strict=True)):
+    assert len(fresh)==len(frozen),(len(fresh),len(frozen))
+    for i,(a,b) in enumerate(zip(fresh,frozen)):
         assert a[:2]==b[:2] and equal_result(types,a[0],a[2],b[2]),(i,a,b)
