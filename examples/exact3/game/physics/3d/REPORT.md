@@ -306,3 +306,14 @@ approved 26 sites with 37 residual checks. The initial harness used
 the reserved word out (LSR0002). The first native adapter borrowed
 the solver while its removal list was live (E0502). The projection
 passes only the two diagnostic increments now.
+
+The native adapter matched the 508 initial cases. A shortened key
+comparison survived the first development sweep. The added cases
+reverse four subshape keys with identical entity fields. All 524 cases
+passed three-arm, WebAssembly and native replay. Each of the six
+bypasses changed results and all 26 edits were detected in development.
+The thirteen-group production build approved 3,880 sites with 1,582
+residual checks on both targets. The full rotation check on 91ed8193
+again produced the two save failures above, with identical stock and
+projected results. The stock debug allocation fixture also measured
+10,882,264 bytes at shared/heap.rs line 278.

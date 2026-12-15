@@ -48,6 +48,10 @@ fn diff(seed:usize){
         if i%3==0{s.previous.push(make((i*37+seed)%64));}
     }
     for i in 0..64{if (i+seed)%5==0{s.maps.push((make(i),None,Default::default(),None,0));}}
+    if seed>=68{
+        s.previous=(0..4).rev().map(|i|make(i+4*(seed-68))).collect();
+        s.maps.clear();
+    }
     let remove=&mut s.previous;
     let mut w=vec![1,remove.len() as _,s.maps.len() as _];
     w.extend(remove.iter().flat_map(key));w.extend(s.maps.iter().flat_map(|m|key(&m.0)));
@@ -98,4 +102,5 @@ pub fn run(){
             }
         }
     }
+    for seed in 68..84{diff(seed);}
 }

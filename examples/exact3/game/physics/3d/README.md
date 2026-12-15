@@ -69,7 +69,7 @@ test inputs and copies of the original test files.
 | Search | 245 | 123 | 139 | 0 | 70 |
 | Scalar rows | 247 | 354 | 108 | 0 | 30 |
 | Packs | 250 | 446 | 183 | 0 | 41 |
-| Commit | 101 | 65 | 57 | 0 | 60 |
+| Commit | 106 | 65 | 57 | 0 | 60 |
 | Solver | 68 | 81 | 70 | 0 | 41 |
 | Drift | 93 | 36 | 61 | 0 | 98 |
 
