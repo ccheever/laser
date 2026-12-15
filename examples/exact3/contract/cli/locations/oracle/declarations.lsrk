@@ -35,6 +35,7 @@ pub fn test_cli_loc_declaration_bytes() -> bool:
 
 pub fn test_cli_loc_signed_literals() -> bool:
 	facets no_gc, fuel
+	if cli_loc_declaration_end(text: b"\n",line: 1)!=1: return false
 	if cli_loc_declaration_end(text: b"x\r\ny\r",line: 2)!=3: return false
 	if cli_loc_declaration_end(text: b"x\r\ny\r",line: 1)!=2: return false
 	if cli_loc_declaration_end(text: b"x\n",line: 2)!=-4: return false

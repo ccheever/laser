@@ -1,6 +1,6 @@
 {
   "host": "macOS-27.2.1-arm64-arm-64bit",
-  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc_version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rungs": {
@@ -8,16 +8,16 @@
       {
         "command": "$LASER build loc.lsrk --release --lean --static-lib libloc.a --emit-abi abi",
         "exit": 0,
-        "approved": 629,
-        "total": 932,
-        "residual": 303
+        "approved": 1223,
+        "total": 2005,
+        "residual": 782
       },
       {
         "command": "$LASER build loc.lsrk --release --lean --target=wasm32 --wasm-export laser_cli_plan_digest --wasm-export laser_cli_public_path --wasm-export laser_cli_contract_revision_label --wasm-export laser_cli_contract_revision --wasm-export laser_cli_source_map_read_development_table -o loc.wasm",
         "exit": 0,
-        "approved": 629,
-        "total": 932,
-        "residual": 303
+        "approved": 1223,
+        "total": 2005,
+        "residual": 782
       }
     ],
     "2": [
@@ -42,6 +42,14 @@
         "exit": 0
       },
       {
+        "command": "rustc @$WORK/fixtures.args",
+        "exit": 0
+      },
+      {
+        "command": "$WORK/fixtures",
+        "exit": 0
+      },
+      {
         "command": "node $HERE/oracle/wasm.js $HERE/oracle/vectors.tsv",
         "exit": 0,
         "vectors": 119
@@ -49,7 +57,7 @@
       {
         "command": "$LASER test cases.lsrk --json --pilot-fuel 200000000",
         "exit": 0,
-        "passed": 125,
+        "passed": 133,
         "failed": 0,
         "arms": [
           "native-o3",
@@ -61,114 +69,227 @@
       {
         "command": "$LASER test cases.lsrk --json --pilot-fuel 200000000",
         "exit": 1,
-        "passed": 110,
+        "passed": 118,
         "failed": 15,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
           "pilot"
         ],
-        "fuel_exhausted": 0
+        "fuel_exhausted": 0,
+        "original": "b>>4",
+        "replacement": "b>>5"
       },
       {
         "command": "$LASER test cases.lsrk --json --pilot-fuel 200000000",
         "exit": 1,
-        "passed": 122,
+        "passed": 130,
         "failed": 3,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
           "pilot"
         ],
-        "fuel_exhausted": 0
+        "fuel_exhausted": 0,
+        "original": "b\"contract:\"",
+        "replacement": "b\"contracT:\""
       },
       {
         "command": "$LASER test cases.lsrk --json --pilot-fuel 200000000",
         "exit": 1,
-        "passed": 124,
+        "passed": 132,
         "failed": 1,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
           "pilot"
         ],
-        "fuel_exhausted": 0
+        "fuel_exhausted": 0,
+        "original": "if cmp==0: return -2",
+        "replacement": "if cmp==0: return -1"
       },
       {
         "command": "$LASER test cases.lsrk --json --pilot-fuel 200000000",
         "exit": 1,
-        "passed": 124,
+        "passed": 132,
         "failed": 1,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
           "pilot"
         ],
-        "fuel_exhausted": 0
+        "fuel_exhausted": 0,
+        "original": "keys[mid]=start",
+        "replacement": "keys[mid]=ix"
       },
       {
         "command": "$LASER test cases.lsrk --json --pilot-fuel 200000000",
         "exit": 1,
-        "passed": 124,
+        "passed": 132,
         "failed": 1,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
           "pilot"
         ],
-        "fuel_exhausted": 0
+        "fuel_exhausted": 0,
+        "original": "pos>=stop",
+        "replacement": "pos>stop"
       },
       {
         "command": "$LASER test cases.lsrk --json --pilot-fuel 200000000",
         "exit": 1,
-        "passed": 124,
+        "passed": 132,
         "failed": 1,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
           "pilot"
         ],
-        "fuel_exhausted": 0
+        "fuel_exhausted": 0,
+        "original": "text[p]==32",
+        "replacement": "text[p]==9"
       },
       {
         "command": "$LASER test cases.lsrk --json --pilot-fuel 200000000",
         "exit": 1,
-        "passed": 124,
+        "passed": 132,
         "failed": 1,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
           "pilot"
         ],
-        "fuel_exhausted": 0
+        "fuel_exhausted": 0,
+        "original": "if tag==1: kind=4",
+        "replacement": "if tag==1: kind=3"
       },
       {
         "command": "$LASER test cases.lsrk --json --pilot-fuel 200000000",
         "exit": 1,
-        "passed": 124,
+        "passed": 132,
         "failed": 1,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
           "pilot"
         ],
-        "fuel_exhausted": 0
+        "fuel_exhausted": 0,
+        "original": "if tokens[t]==app:",
+        "replacement": "if tokens[t]!=app:"
       },
       {
         "command": "$LASER test cases.lsrk --json --pilot-fuel 200000000",
         "exit": 1,
-        "passed": 124,
+        "passed": 131,
+        "failed": 2,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "fuel_exhausted": 0,
+        "original": "if seen.at(i)==code: return true",
+        "replacement": "if seen.at(i)==code: return false"
+      },
+      {
+        "command": "$LASER test cases.lsrk --json --pilot-fuel 200000000",
+        "exit": 1,
+        "passed": 132,
         "failed": 1,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
           "pilot"
         ],
-        "fuel_exhausted": 0
+        "fuel_exhausted": 0,
+        "original": "if parent>=i: return -2",
+        "replacement": "if parent>i: return -2"
+      },
+      {
+        "command": "$LASER test cases.lsrk --json --pilot-fuel 200000000",
+        "exit": 1,
+        "passed": 132,
+        "failed": 1,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "fuel_exhausted": 0,
+        "original": "if span==CLI_LOC_NONE or dst.len<2: return false",
+        "replacement": "if dst.len<2: return false"
+      },
+      {
+        "command": "$LASER test cases.lsrk --json --pilot-fuel 200000000",
+        "exit": 1,
+        "passed": 132,
+        "failed": 1,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "fuel_exhausted": 0,
+        "original": "if not base_whitespace(as_u32(ch)): return 0",
+        "replacement": "if base_whitespace(as_u32(ch)): return 0"
+      },
+      {
+        "command": "$LASER test cases.lsrk --json --pilot-fuel 200000000",
+        "exit": 1,
+        "passed": 132,
+        "failed": 1,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "fuel_exhausted": 0,
+        "original": "if section==1: return",
+        "replacement": "if section==0: return"
       }
     ],
     "3": []
   },
-  "vectors": 119,
-  "mutations": 9
+  "vectors": 120,
+  "wasm_vectors": 119,
+  "mutations": 13,
+  "snapshot": "006",
+  "audit": {
+    "command": "./check.sh audit",
+    "seed": 1,
+    "files": 12,
+    "sampled": 84,
+    "refused": 83,
+    "survived": [
+      [
+        "map/declarations.lsrk",
+        "25",
+        "<",
+        "<="
+      ]
+    ],
+    "explanations": "mutation-survivors.tsv",
+    "results": "oracle/mutations.tsv"
+  },
+  "corpus": {
+    "command": "python3 oracle/corpus.py",
+    "counts": {
+      "file": 198,
+      "plan": 182,
+      "map": 182,
+      "declarations": 182,
+      "development": 182,
+      "verification": 182,
+      "selection": 182,
+      "styles": 182,
+      "counts": 182,
+      "calls": 182,
+      "costs": 182,
+      "refused": 16,
+      "collection": 4
+    },
+    "mismatches": [],
+    "reference_sha256": "3f10248f9522997b816dbf66a3a23968854b5f5ca0ea6d567f7caaf0cf2fd269"
+  }
 }
