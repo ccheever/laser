@@ -37,3 +37,29 @@ zero. The symmetry branch uses equality before averaging, exercised
 by a least-subnormal off-diagonal. We compare signed zeros by bits and
 normalize NaNs only at vector transport. The remaining host work here
 is type projection and mapping status 2 to Invalid("quaternion").
+
+## Torque-free rotation
+
+The private-module oracle compiles the byte-identical tumble.rs against
+its five input fields and calls the original crate for quaternion integration.
+Each vector includes the held flag, three unrounded components of world
+momentum, axis classification, bound, projection, rate and finished spin.
+No trajectory, inertia or Newton step is computed in the adapter.
+The K exchange carries a typed P3Axes. LSR0105 refuses a nested enum in
+a generated FFI mirror, so the private boundary transmits its discriminant
+as u32. The body owner keeps it between calls. The five-iteration cap and
+the distinction between a prior impulse and a carried momentum are observable.
+
+Stock Rust fails two saved byte assertions on this host. The lengths in
+the earlier hull comparison are 5318 and 5733, with the first differing
+byte at offset 1788. The generated-4 loaded boundary has lengths 5143 and
+5544 and first differs at offset 882. Each comparison reads 2 versus 0
+at that offset. These original fixtures remain unchanged.
+
+After adding five cases for the first mutation sweep, 598 vectors passed
+42 three-arm tests and the Wasm replay. All ten explicit mutants failed.
+The header fixture imports the integer schemas in a second native module.
+Compiler update 3 permits native calls over those integer types. The
+rotation join still needs nested floating-point arguments. The new and
+earlier rotation builds gave identical compiled C objects and generated
+Rust bindings on this host.

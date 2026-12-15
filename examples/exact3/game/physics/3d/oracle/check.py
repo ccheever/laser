@@ -12,6 +12,8 @@ import subprocess
 import sys
 
 from join import library, schema
+from report import audit, compare, write
+from partition import check
 
 root = Path.cwd()
 build = Path(os.environ["P3_BUILD"]).resolve()
@@ -35,7 +37,7 @@ def run(*cmd, cwd=build, reject=False):
 
 def wasm_linker():
     # Some Linux installations have clang but no matching versioned linker.
-    trace = subprocess.run(["clang","-###","--target=wasm32","-nostdlib","abi/p3.c"],
+    trace = subprocess.run(["clang","-###","--target=wasm32","-nostdlib","-x","c","-"],
                            cwd=build, text=True, capture_output=True).stderr
     want = re.search(r'"(wasm-ld(?:-\d+)?)"', trace)
     if want and not shutil.which(want[1]):
@@ -73,6 +75,10 @@ def harvest(cmd):
     log = run("./vectors","--test-threads=1","--nocapture")
     evidence["harvest_tests"]=int(re.search(r"test result: ok. (\d+) passed",log)[1])
     rows = re.findall(r"P3 (\w+(?: [0-9a-f]{8})+)", log)
+    shutil.copyfile(crate/"src/tumble.rs",build/"stock_tumble.rs")
+    shutil.copyfile("oracle/turn.rs",build/"turn.rs")
+    run(*cmd,"turn.rs","-o","turn")
+    rows.extend(line.removeprefix("P3 ") for line in run("./turn").splitlines())
     assert rows
     return rows
 
@@ -85,10 +91,15 @@ def suite(body,rows):
             name = f"test_p3_{op}_{start}"
             cases.append(name)
             code.append(f"pub fn {name}() -> bool:\n\tfacets fuel")
-            for words in data[start:start+16]:
-                v = b"".join(int(w,16).to_bytes(4,"little") for w in words)
-                text="".join(f"\\x{x:02x}" for x in v)
-                code.append(f'\tif not p3_replay_{op}(b"{text}"): return false')
+            block=data[start:start+16]
+            size=len(block[0])*4
+            assert all(len(row)*4==size for row in block)
+            v=b"".join(int(w,16).to_bytes(4,"little") for row in block for w in row)
+            text="".join(f"\\x{x:02x}" for x in v)
+            code.append(f'\tlet data=b"{text}"')
+            code.append(f"\tfor i in 0..<{len(block)}:")
+            code.append(f"\t\tlet rest=data.tail(i*{size})")
+            code.append(f"\t\tif not p3_replay_{op}(rest.take({size})): return false")
             code.append("\treturn true")
     code.append("@export_abi\npub fn p3_replay() -> u32:\n\tfacets fuel")
     for i,name in enumerate(cases):
@@ -108,8 +119,23 @@ def parity(body,rows,mutation=False):
     return result
 
 def main():
+    if sys.argv[1:]==["mutations"]:
+        print(audit(build))
+        return
     body=library()
     test_body=library(Path("oracle/replay.lsrk").read_text())
+    if sys.argv[1:]==["audit"]:
+        wasm_linker()
+        recorded=Path("oracle/vectors.txt")
+        ops=sorted({x.split()[0] for x in recorded.read_text().splitlines()})
+        code=test_body+Path("oracle/replay.lsrk").read_text()
+        code+="\n@export_abi\npub fn p3_audit(op: u32, v: Slice[u8]) -> u32:\n\tfacets fuel\n"
+        for i,op in enumerate(ops):
+            code+=f"\tif op=={i} and p3_replay_{op}(v): return 0\n"
+        (build/"audit.lsrk").write_text(code+"\treturn 1\n")
+        run(laser,"build","audit.lsrk","--target=wasm32","--dev","--lean","-o","audit.wasm")
+        print(run("node",root/"oracle/audit.mjs",recorded.resolve()))
+        return
     if sys.argv[1:]==["replay"]:
         parity(test_body,Path("oracle/vectors.txt").read_text().splitlines())
         return
@@ -131,10 +157,14 @@ def main():
         from bench import bench
         bench(build,cmd,run,evidence)
         return
+    assert sys.argv[1:] in ([],["differential"])
+    evidence["assignment"]=check(game)
+    (build/"fields.lsrk").write_text(schema())
+    shutil.copyfile("oracle/headers.lsrk",build/"headers.lsrk")
+    evidence["header_tests"]=json.loads(run(laser,"test","headers.lsrk","--json"))["passed"]
+    assert evidence["header_tests"]==1
     rows=harvest(cmd)
     recorded=Path("oracle/vectors.txt")
-    if sys.argv[1:]==["record"]:
-        recorded.write_text("\n".join(rows)+"\n")
     assert rows==recorded.read_text().splitlines()
     evidence["vectors"]=Counter(r.split()[0] for r in rows)
     print("Rust vectors",evidence["vectors"],flush=True)
@@ -150,6 +180,15 @@ def main():
         result=parity(test_body.replace(old,new),subset,True)
         evidence["rejected"].append(dict(op=op,before=old,after=new,failed=result["failed"]))
     print("Rejected",len(evidence["rejected"]),"mutations", flush=True)
-    Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
+    write(evidence)
+    if sys.argv[1:]==["differential"]:
+        return
+    evidence["kmutate"]=audit(build)
+    write(evidence)
+    from integration import run_suite
+    stock=run_suite(game,build,False)
+    adapted=run_suite(game,build,True)
+    if not compare(evidence,stock,adapted):
+        raise SystemExit(1)
 if __name__=="__main__":
     main()

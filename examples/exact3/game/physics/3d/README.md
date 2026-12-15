@@ -54,4 +54,24 @@ Compare optimized implementations with identical output checks, alternate
 order, report raw nanoseconds and memory per pair. These are baselines
 on a shared host. No production performance decision follows.
 
-Scaffolding has 150 oracle Rust lines, 35 benchmark lines and 58 adapter lines.
+The oracle contains 307 Rust lines in vectors.rs and turn.rs, with
+35 more in the timing driver. The two forwarding adapters contain 160
+lines. Generated bindings and the copied tests are excluded.
+
+* `./check.sh differential` checks the partition and header import, verifies
+  the library on native64 and Wasm32, harvests and compares the committed
+  Rust vectors, runs the three-arm and Wasm replays, and rejects the
+  specific edits in oracle/mutations.tsv.
+* `./check.sh audit` runs just the committed vectors on a fresh Wasm build.
+  `./check.sh mutations` uses that command to evaluate kmutate edits.
+* `./check.sh` runs the full sequence including the original and adapted
+  Cargo suites. Failed assertions stay in evidence and make the command
+  fail even when both outputs agree. The integration workspace replaces
+  just the two source modules in rotation and retains their inline tests.
+  The other groups still execute Rust and receive no integration credit.
+
+Vectors are named, little-endian u32 words in hexadecimal. Float payloads
+match bit for bit including signed zero. NaN is compared by class. A
+quaternion refusal has numeric status 2 and publishes no quaternion.
+The runtime production join is independent of Rust. To print it, run
+`python3 -B oracle/join.py` from this directory.

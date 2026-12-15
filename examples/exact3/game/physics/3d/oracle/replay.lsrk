@@ -56,3 +56,27 @@ fn p3_replay_inertia(v: Slice[u8]) -> bool:
 	let diag=GMV3(x: m.xx, y: m.yy, z: m.zz)
 	let cross=GMV3(x: m.xy, y: m.xz, z: m.yz)
 	return p3_expect_vec(v:, at: 40, x: diag) and p3_expect_vec(v:, at: 52, x: cross)
+
+fn p3_replay_turn(v: Slice[u8]) -> bool:
+	facets fuel
+	let q=p3_rq(v)
+	let i=p3_rsym(v:, at: 16)
+	let spin=p3_rvec(v:, at: 40)
+	let n=p3_rvec(v:, at: 52)
+	let h=p3_rf(v:, at: 64)
+	let p=PcPoint(x: f64_from_bits(v.read_u64_le(72)), y: f64_from_bits(v.read_u64_le(80)), z: f64_from_bits(v.read_u64_le(88)))
+	let state=P3Turn(rate: spin, held: v.read_u32_le(68)!=0, momentum: p)
+	let tag=p3_classify(i)
+	if tag!=v.read_u32_le(96): return false
+	if not p3_expect(v:, at: 100, x: p3_bound(q:, i:, tag:, state:)): return false
+	if not p3_expect_vec(v:, at: 104, x: p3_project(q:, i:, tag:, state:, normal: n)): return false
+	let turn=p3_begin(q:, i:, tag:, state:, h:)
+	if not p3_expect_vec(v:, at: 116, x: turn.rate): return false
+	let next=p3_integrate_quat(q:, omega: turn.rate, dt: h)
+	if next.status!=0: return false
+	let after=p3_finish(q: next.q, i:, tag:, state:, turn:)
+	if not p3_expect_vec(v:, at: 128, x: after.rate): return false
+	if after.held!=(v.read_u32_le(140)!=0): return false
+	if f64_to_bits(after.momentum.x)!=v.read_u64_le(144): return false
+	if f64_to_bits(after.momentum.y)!=v.read_u64_le(152): return false
+	return f64_to_bits(after.momentum.z)==v.read_u64_le(160)

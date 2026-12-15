@@ -1,0 +1,4 @@
+file	line	edit	reason
+rotation/friction.lsrk	12	k00>zero to k00>=zero	Only zero differs. A positive k11 gives product zero or NaN. det cannot exceed threshold*product so the same fallback is used.
+rotation/friction.lsrk	12	k11>zero to k11>=zero	Only zero differs. A positive k00 gives product zero or NaN. det cannot exceed threshold*product so the same fallback is used.
+rotation/tumble.lsrk	93	bn == zero guard to false	When bn is zero, continuing forms a zero over zero quotient and then a NaN denominator. The positive denominator check returns the identical zero vector. Retain the early return to avoid invalid arithmetic.

@@ -22,9 +22,9 @@ unchanged. For a schema-only sibling concatenate vendor/game/math/types.lsrk,
 vendor/game/physics/core/types.lsrk and types.lsrk once into fields.lsrk.
 Use e.g. `from "fields.lsrk" import P3Span` in a native consumer.
 P3Span, P3Result, P3Pair, P3PartPair and P3StepReport have only public
-fixed-width integers. A native sibling function still takes and returns
-only scalars and slices. Nested, floating, private and sum types, and
-all calls using record parameters or results, require a single module.
+fixed-width integers. Compiler update 3 permits calls over these integer headers between native
+siblings as well as scalar and slice calls. The float, nested and private
+records used in rotation still require a single module.
 For that build join the vendor declarations once before the 3D declarations,
 then the needed vendor functions and group joins in TSV order. Keep tests
 and stand-ins outside production joins. List exact vendor dependencies
