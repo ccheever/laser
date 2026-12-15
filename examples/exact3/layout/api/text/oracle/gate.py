@@ -91,6 +91,7 @@ def traced_binding():
     # Instrument the actual generated wrapper after a successful C ABI
     # status check, never the adapter or the calling probe.
     import re
+    from perturb import change,controls
     source=(OUT/"text.rs").read_text()
     counters=[]
     arms=[]
@@ -100,12 +101,12 @@ def traced_binding():
         counters.append(f"static {counter}: AtomicU32=AtomicU32::new(0);")
         arms.append(f'"{name}" => {counter}.swap(0,Ordering::Relaxed),')
         op="op" if args.startswith("op:") else {"call":"v[0]", "from":"owned as u32"}.get(name,"0")
-        return m[0]+f"\n    super::{counter}.fetch_or(1u32 << ({op}),core::sync::atomic::Ordering::Relaxed);"
+        return m[0]+f"\n    super::{counter}.fetch_or(1u32 << ({op}),core::sync::atomic::Ordering::Relaxed);"+change(name,op)
     source=re.sub(r"pub fn la_text_(\w+)\(([^\n]*?)\) -> Result[^\n]*\n(?:    .*\n)*?    LaserError::from_status\(st\)\?;",record,source)
     assert counters and len(counters)==source.count("pub fn la_text_")
     path=OUT/"traced.rs"
     path.write_text(source+"\nuse core::sync::atomic::{AtomicU32,Ordering};\n"+"\n".join(counters)+
-                    "\npub fn take(name:&str)->u32 {match name {\n"+"\n".join(arms)+'\n_=>panic!("unknown export")}}\n')
+                    "\npub fn take(name:&str)->u32 {match name {\n"+"\n".join(arms)+'\n_=>panic!("unknown export")}}\n'+controls())
     return path
 
 def binding(trace=False):
@@ -205,7 +206,8 @@ def main():
                     "oracle/adapter/integrate.py runs each listed suite in the stock workspace and in the scratch overlay with --extern=text_k",
                     "rustc --test oracle/refusals.rs against stock and overlay debug libraries",
                     "oracle/wide.rs compares both libraries to the stock full-width fixtures",
-                    "oracle/dispatch.rs compares stock and overlay with successful ABI returns traced per entry",
+                    "oracle/dispatch.rs compares stock and overlay with successful ABI returns traced and perturbed per entry",
+                    "oracle/large.rs compares stock and overlay on UTF-8 windows and 430 MB Debug",
                     "relink oracle/check.rs against the release overlay and compare all public vectors"],
         "suites":integrated(),
         "scope":"K line and shaping bodies at runtime. Stock graph, external trait dispatch and Rust API representations remain in the overlay."}

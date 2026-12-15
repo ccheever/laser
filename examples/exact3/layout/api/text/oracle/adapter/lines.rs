@@ -113,7 +113,10 @@ impl LineIntern {
     }
     pub fn of(records: Vec<LineRecord>) -> Self {
         let mut state = [0; 22];
-        k::la_text_line_op(8, 0, &mut [], &mut [], &mut state).unwrap();
+        assert_eq!(
+            k::la_text_line_op(8, 0, &mut [], &mut [], &mut state).unwrap(),
+            1
+        );
         Self {
             records: Some(records),
             hash: 0,
@@ -163,6 +166,7 @@ impl Drop for LineIntern {
 // Rust's graph drains the original Vec through Steps. Retire the separate
 // ABI representation here so it cannot enqueue a second graph release.
 fn retire_transport(store: &mut [u32], p: u32) {
+    assert_ne!(p, u32::MAX, "invalid retirement offset");
     if p != 0 {
         while k::la_text_line_op(4, p, &mut [], store, &mut []).unwrap() == 0 {}
     }

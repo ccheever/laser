@@ -374,3 +374,26 @@ pub fn test_la_text_exact_fit_cache() -> bool:
 	var p=a.value
 	if not la_shape_paragraph_push(edit slots: slots.as_mut_slice(), edit store: bytes.as_mut_slice(), edit p:, ch: 65): return false
 	return slots[5]==2 and bytes[0]==65 and p.text.count==1
+
+pub fn test_la_text_context_order() -> bool:
+	var a: FixedArray[u64, 4]=fixed_new()
+	var b: FixedArray[u64, 4]=fixed_new()
+	a[3]=0xffffffff
+	b[3]=0x100000000
+	if la_shape_range_cmp(a: a.as_slice(), b: b.as_slice())!=-1: return false
+	if la_shape_range_cmp(a: b.as_slice(), b: a.as_slice())!=1: return false
+	b[3]=a[3]
+	return la_shape_range_cmp(a: a.as_slice(), b: b.as_slice())==0
+
+pub fn test_la_text_window() -> bool:
+	let text=b"_AB\xf0\x90\x80\x80CD_"
+	let r=LaRange(start: 1, end: 9)
+	for size in 4..<9:
+		let left=la_text_window(text:, r:, limit: size, rtl: false)
+		let right=la_text_window(text:, r:, limit: size, rtl: true)
+		if left.start!=1 or right.end!=9: return false
+		if size<6:
+			if left.end!=3 or right.start!=7: return false
+		else:
+			if left.end!=1+size or right.start!=9-size: return false
+	return true

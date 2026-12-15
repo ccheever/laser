@@ -14,6 +14,14 @@ fn la_text_input(v: Slice[u32], p: LaShapeParagraph) -> LaShapeInput:
 pub fn la_text_call(v: Slice[u32], text: Slice[u8], edit dst: Slice[u32], edit flags: Slice[u8]) -> u32:
 	facets fuel
 	let op=v[0]
+	if op==12 and v.len>1:
+		let part=la_text_window(text:, r: LaRange(start: 0, end: text.len), limit: v[1], rtl: false)
+		let p=LaShapeParagraph(id: 0, text: LaSpan(start: 0, count: part.end), hash: 0)
+		let n=la_shape_paragraph_debug_fmt(p:, store: text, edit dst: flags)
+		if n==0: return 0
+		dst[0]=part.end
+		dst[1]=la_text_bit(v[2]==0)
+		return n-la_text_bit(part.end<text.len)
 	if op==12:
 		let debug=LaShapeParagraph(id: 0, text: LaSpan(start: 0, count: text.len), hash: 0)
 		return la_shape_paragraph_debug_fmt(p: debug, store: text, edit dst: flags)
@@ -124,7 +132,19 @@ pub fn la_text_call(v: Slice[u32], text: Slice[u8], edit dst: Slice[u32], edit f
 		dst[0]=la_text_bit(la_shape_request_accepts_glyph(req:, store: text, glyph:, previous: LaOptionalId(present: v[13]!=0, id: v[14])))
 		return 1
 	if op==8:
-		let result=la_deterministic_shaper_shaper_shape(shaper: LaDeterministicShaper(em: f32_from_bits(v[13])), req:, store: text, edit words: dst.tail_mut(3), edit flags:)
+		var chunk=req
+		if v.len>14:
+			if req.context.start>req.target.start or req.target.end>req.context.end or req.context.end>text.len: return 0
+			if not la_text_range(store: text, p: req.paragraph, r: req.target): return 0
+			let rtl=(req.level&1)!=0
+			chunk.target=la_text_window(text:, r: req.target, limit: v[14], rtl:)
+			if rtl:
+				dst[dst.len-2]=req.target.start
+				dst[dst.len-1]=chunk.target.start
+			else:
+				dst[dst.len-2]=chunk.target.end
+				dst[dst.len-1]=req.target.end
+		let result=la_deterministic_shaper_shaper_shape(shaper: LaDeterministicShaper(em: f32_from_bits(v[13])), req: chunk, store: text, edit words: dst.tail_mut(3), edit flags:)
 		if not result.ok: return 0
 		let run=result.value
 		dst[0]=run.font.index

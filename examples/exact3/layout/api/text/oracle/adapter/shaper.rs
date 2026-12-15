@@ -159,38 +159,90 @@ fn compare(a: &ShapeInput, b: &ShapeInput, op: u32) -> core::cmp::Ordering {
     }
     (call(&v, &text)[0] as i32).cmp(&0)
 }
+const WINDOW: usize = 16384;
+
+fn debug_paragraph(p: &ShapeParagraph, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+    let mut bytes = p.as_bytes();
+    let mut first = true;
+    let mut dst = vec![0; bytes.len().min(WINDOW) * 10 + 2];
+    loop {
+        // One lookahead byte lets K distinguish a full scalar from a split.
+        let loan = &bytes[..bytes.len().min(WINDOW + 1)];
+        let mut span = [0; 2];
+        let n = text_k::la_text_call(&[12, WINDOW as _, first as _], loan, &mut span, &mut dst)
+            .unwrap();
+        assert_ne!(n, 0);
+        f.write_str(core::str::from_utf8(&dst[span[1] as usize..n as usize]).unwrap())?;
+        bytes = &bytes[span[0] as usize..];
+        if bytes.is_empty() {
+            return Ok(());
+        }
+        assert_ne!(span[0], 0);
+        first = false;
+    }
+}
+
+fn accepts_run(r: &ShapeRequest<'_>, run: &ShapedRun) -> bool {
+    let mut v = encode(6, r);
+    v.extend([run.font.0, run.font.1]);
+    let mut start = 0;
+    loop {
+        let end = run.glyphs.len().min(start + WINDOW);
+        v.truncate(15);
+        for g in &run.glyphs[start..end] {
+            v.extend(glyph_words(g));
+        }
+        if call(&v, r.paragraph)[0] == 0 {
+            return false;
+        }
+        if end == run.glyphs.len() {
+            return true;
+        }
+        // Keep the preceding cluster for K's cross-window ordering check.
+        start = end - 1;
+    }
+}
+
 fn shape_run(em: f32, r: &ShapeRequest<'_>) -> ShapedRun {
     let mut v = encode(8, r);
-    v.push(em.to_bits());
+    v.extend([em.to_bits(), WINDOW as u32]);
     let bytes = r
         .target
         .end
         .saturating_sub(r.target.start)
-        .min(r.paragraph.len());
-    let capacity = bytes * 5 + 3;
-    index(capacity);
-    let mut words = vec![0; capacity];
+        .min(r.paragraph.len())
+        .min(WINDOW);
+    let next = bytes * 5 + 3;
+    let mut words = vec![0; next + 2];
     let mut flags = vec![0; bytes * 2];
-    let n =
-        text_k::la_text_call(&v, r.paragraph.as_bytes(), &mut words, &mut flags).unwrap() as usize;
-    assert!(n >= 3, "invalid shaping bounds");
-    let glyphs = words[3..n]
-        .chunks_exact(5)
-        .map(|w| Glyph {
+    let mut glyphs = Vec::new();
+    let mut breaks = Vec::new();
+    let mut concat = Vec::new();
+    loop {
+        let n = text_k::la_text_call(&v, r.paragraph.as_bytes(), &mut words, &mut flags).unwrap()
+            as usize;
+        assert!(n >= 3, "invalid shaping bounds");
+        glyphs.extend(words[3..n].chunks_exact(5).map(|w| Glyph {
             id: w[0],
             advance: f32::from_bits(w[1]),
             x_offset: f32::from_bits(w[2]),
             y_offset: f32::from_bits(w[3]),
             cluster: w[4],
-        })
-        .collect();
-    let count = words[2] as usize;
-    let bits = |s: &[u8]| Some(s.iter().map(|b| *b != 0).collect());
+        }));
+        let count = words[2] as usize;
+        breaks.extend(flags[..count].iter().map(|b| *b != 0));
+        concat.extend(flags[count..2 * count].iter().map(|b| *b != 0));
+        v[1..3].copy_from_slice(&words[next..]);
+        if v[1] == v[2] {
+            break;
+        }
+        assert_ne!(count, 0);
+    }
     ShapedRun {
-        glyphs,
+        glyphs: glyphs.into(),
         font: FontInstance(words[0], words[1]),
-        unsafe_to_break: bits(&flags[..count]),
-        unsafe_to_concat: bits(&flags[count..2 * count]),
+        unsafe_to_break: Some(breaks),
+        unsafe_to_concat: Some(concat),
     }
 }
 fn metrics_for(em: f32) -> FontMetrics {

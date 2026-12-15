@@ -66,16 +66,12 @@ def install_shape(src):
         call(&[16,index(self.len()),a as _,(a>>32) as _,b as _,(b>>32) as _,u32::from(!self.ptr_eq(other))],&bytes)[0]!=0""")
     patch("eq", """let mut bytes=self.as_str().to_owned();bytes.push_str(other);
         call(&[11,index(self.len()),0,0],&bytes)[0]!=0""","impl PartialEq<&str>")
-    patch("fmt",'''let cap=self.len()*10+2;index(cap);let mut dst=vec![0;cap];
-        let n=text_k::la_text_call(&[12],self.as_bytes(),&mut [],&mut dst).unwrap();
-        assert_ne!(n,0);f.write_str(core::str::from_utf8(&dst[..n as usize]).unwrap())''')
+    patch("fmt","debug_paragraph(self,f)")
     patch("cmp","compare(self,other,9)")
     patch("partial_cmp","Some(compare(self,other,17))")
     patch("request","request_view(self)")
     patch("is_valid","call(&encode(5,self),self.paragraph)[0]!=0")
-    patch("accepts",'''let mut v=encode(6,self);v.extend([run.font.0,run.font.1]);
-        for g in &run.glyphs {v.extend(glyph_words(g));}
-        call(&v,self.paragraph)[0]!=0''')
+    patch("accepts","accepts_run(self,run)")
     patch("accepts_font",'''let mut v=encode(6,self);v.extend([run.font.0,run.font.1]);
         call(&v,self.paragraph)[1]!=0''')
     patch("accepts_glyph","accepted(self,glyph,previous)")
@@ -144,9 +140,15 @@ def routes(work,env,link):
         mutant=adapted.copy()
         mutant[i]=stock[i]
         assert missing(mutant)==[name]
+        # Run the operation again with a bad answer, in isolation.
+        # Prior observations must agree. Any signal or unarmed panic fails.
+        trial=run(OUT/"adapted-dispatch",name).splitlines()
+        observed=[line.split("\t",2) for line in trial]
+        assert len(observed)==i+1 and observed[:-1]==adapted[:i],name
+        assert observed[i][:2]==[name,"true"] and observed[i][2]!=value,("discarded K answer",name)
         rejected.append(name)
     print("Rust-only substitutions rejected",len(rejected),flush=True)
-    return dict(wide_cases=n,skips_rejected=len(rejected),entries=rejected)
+    return dict(wide_cases=n,skips_rejected=len(rejected),answers_rejected=len(rejected),entries=rejected)
 
 def integrated():
     work=mirror("text-ffi")
@@ -188,5 +190,11 @@ def integrated():
     run("rustc",*flags,f"-Ldependency={OUT}",HERE/"oracle/check.rs","-o",OUT/"adapted",cwd=RUST,env=env)
     data=run(OUT/"adapted")
     assert data==(HERE/"oracle/vectors.jsonl").read_text()
+    for label,opts,build in [("stock",os.environ,rust()),("adapted",env,flags)]:
+        path=OUT/f"{label}-large"
+        run("rustc",*build,f"-Ldependency={OUT}",HERE/"oracle/large.rs","-o",path,cwd=RUST,env=opts)
+        output=run(path)
+        assert output==(HERE/"oracle/large.txt").read_text(),label
+        results[label+"_large"]={k:int(n) for k,n in (line.split() for line in output.splitlines())}
     results["adapted_vectors"]=len(data.splitlines())
     return results

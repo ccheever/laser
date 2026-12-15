@@ -39,14 +39,32 @@ fn hash<T: Hash>(x: &T) -> u64 {
 macro_rules! probe {
     ($name:literal,$abi:literal,$op:expr,$body:expr) => {{
         text_k::take($abi);
+        let chosen = std::env::args().nth(1).as_deref() == Some($name);
+        if chosen {
+            text_k::arm($abi, $op);
+        }
         let value = $body;
         let hit = text_k::take($abi) & (1u32 << $op) != 0;
         println!("{}\t{}\t{:?}", $name, hit, value);
+        if chosen {
+            assert!(hit && text_k::fired());
+            std::process::exit(0);
+        }
         value
     }};
 }
 
 fn main() {
+    if std::env::args().nth(1).is_some() {
+        std::panic::set_hook(Box::new(|_| {}));
+    }
+    if std::panic::catch_unwind(probes).is_err() {
+        assert!(text_k::fired());
+        println!("{}\ttrue\t<panic>", std::env::args().nth(1).unwrap());
+    }
+}
+
+fn probes() {
     let font = probe!("font", "call", 1, FontId(18));
     probe!("default_font", "defaults", 8, FontId::default());
     let generic = probe!("generic", "call", 1, FontId::generic(5, true));
@@ -92,6 +110,10 @@ fn main() {
     other.metric_revision = 8;
     probe!("cmp", "call", 9, input.cmp(&other));
     probe!("partial_cmp", "call", 17, input.partial_cmp(&other));
+    other.metric_revision = input.metric_revision;
+    other.context.end = usize::MAX;
+    probe!("context_cmp", "wide_request", 0, input.cmp(&other));
+    other.context.end = input.context.end;
     other.target.end = usize::MAX;
     probe!("wide_cmp", "wide_request", 0, input.cmp(&other));
     probe!("wide_request", "wide_request", 1, other.request().target);
