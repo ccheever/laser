@@ -31,10 +31,9 @@ fn plan_env_digest(s: Slice[u8], mode: u32) -> u64:
 	selected[n]=125
 	let json=selected.as_slice()
 	var bytes: FixedArray[u8, 16384]=fixed_new()
-	let size=plan_digest(s: json.take(n+1), edit dst: bytes.as_mut_slice())
-	if size==0: return 0
-	let all=bytes.as_slice()
-	return plan_schema_hash(all.take(size))
+	let digest=plan_digest(s: json.take(n+1), edit dst: bytes.as_mut_slice())
+	if not digest.ok: return 0
+	return digest.bits
 
 // Both framing schemes have exactly one settings block and one body.
 fn plan_env_order(s: Slice[u8], frame: u32, body: Slice[u8]) -> u32:

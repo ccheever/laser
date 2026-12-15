@@ -154,3 +154,13 @@ and nested records, boolean fields and sums together. Wasm and three-arm
 tests use the standalone join. Place vendor/base/text.lsrk from snapshot
 002 before reader.lsrk and include each other base module only once.
 Nested Exact3 crates such as plan/observe have their own owners and gates.
+
+## Joining generated accessors
+
+After schema/wire.lsrk and schema/rows.lsrk include generated/constants.lsrk
+and generated/typed.lsrk once. These two checked-in files are outputs of
+the K schema generator on the schema group's format.json.gz. The root
+gate compares them with fresh native and Wasm output. The semantics
+oracle has an identical private typed snapshot, excluded from production.
+Place texts/requests.lsrk immediately after texts/hour.lsrk. The
+semantics order file follows texts.

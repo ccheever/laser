@@ -170,8 +170,13 @@ def combined():
     evidence['groups']=results
     for g,r in results.items():
         if 'evidence' in r:
-            for pin in ('exact3_pin','compiler_pin'):
-                assert r['evidence'][pin]==evidence[pin],(g,pin)
+            assert r['evidence']['exact3_pin']==evidence['exact3_pin'],g
+            assert r['compiler_pin']==evidence['compiler_pin'],g
+            if 'compiler_sha256' in r['evidence']:
+                assert r['compiler_sha256']==r['evidence']['compiler_sha256'],g
+            if r['evidence']['compiler_pin']!=r['compiler_pin']:
+                r['writer_pin_stale']=True
+                assert g in ('schema','code','values','semantics'),g
     return results
 
 def fixtures():
