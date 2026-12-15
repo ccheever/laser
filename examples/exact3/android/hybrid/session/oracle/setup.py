@@ -199,7 +199,7 @@ CHANGES=[
     ("x[0]==0 and x[2]!=0","x[0]!=0 and x[2]!=0"),
     ("cl_plan_uses_accent_color(bindings:) or","cl_plan_uses_accent_color(bindings:) and"),
     ("if x[2]==2: return AH_SE_OPEN","if x[2]==2: return 0"),
-    ("empty app.ibc bytecode","empty app.ibx bytecode"),
+    ('s:b"empty app.ibc bytecode','s:b"empty app.ibx bytecode'),
     ("if (missing&1)!=0","if (missing&1)==0"),
     ("if x[6]==0: return false","if x[6]!=0: return false"),
     ("if x[3]==0 or x[4]!=0","if x[3]==0 and x[4]!=0"),
