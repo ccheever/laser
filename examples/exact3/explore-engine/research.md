@@ -394,3 +394,8 @@ integration also retains the stock reader ignore. Exercising a subset
 of a file through the adapter earns no replay status. There is still no
 dependent package and the Rust bridge still owns typed construction,
 engine calls, turn traversal and public result materialization.
+
+The full check took 13m31.784s with existing artifacts and 16m02.835s
+in a standalone export with empty build caches and the local offline
+registry. Both produced identical evidence.json bytes. The two runs
+were on Linux x86-64. No macOS result is claimed.

@@ -63,8 +63,8 @@ must match K_PIN. Use Rust 1.100.1 with its offline Cargo cache, Clang,
 wasm-ld, Python 3, kmutate and Node. The driver reads library locations
 from Cargo JSON. It checks shared files against base snapshot 006 and
 its committed digests. A standalone export uses the digests alone.
-The K library consists of the files in oracle/order
-joined once, with imports resolved inside the graph. Its build needs
+The K library consists of the files in oracle/order joined once,
+with imports resolved inside the graph. Its build needs
 no Rust source. To prepare just this input, run the following at the
 crate root with a writable scratch directory in TMPDIR.
 

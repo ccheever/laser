@@ -10,7 +10,7 @@ tables. The current compiler pin and test counts come from evidence.json.
 oracle/edges.lsrk now belongs to the same join as the Rust snapshots
 in the main three-arm suite, targeted edits, Wasm and sampled subsets.
 The first seven new tests for the incorrect results below ran before
-the production changes and failed 0/7. Their names start with
+the production changes and all seven failed. Their names start with
 test_ee_audit_. All seven passed after the fixes.
 
 | Mutation | Test or implementation change |
@@ -111,3 +111,27 @@ The wrapper waits for both child processes even after an error. The
 Rust test sources and fixture bytes are compared with the pin. The
 six vendored base files are checked against snapshot 006 and committed
 digests. The three stale files were number, radix and the TOML reader.
+
+### Recorded runs
+
+The complete check took 13m31.784s with existing artifacts. A standalone
+Git export of the crate at 004b632f9 with empty Cargo target and Laser
+cache directories, no sibling K sources and the lane variables unset
+took 16m02.835s. It used the existing offline Cargo registry. The two
+runs wrote byte-identical evidence.json. Both completed within the
+audit's approximate 45-minute window on this Linux host. Shared load
+varies and neither duration is a guarantee for another machine.
+
+All 294 cases passed on native O3, forced ASan/UBSan, Pilot and Wasm.
+The generator matched Rust on a million cases per exercised entry. All
+103 targeted edits produced test failures. The 56 sampled changes were
+refused with zero timeouts, including two invalid range edits. The
+adapter produced 58 distinct return markers including all 42 required
+by the guard. The Rust-only experiment failed that guard as intended.
+
+Both complete checks exited 1 at integration. Stock and adapter each
+returned 101 with 95 tests passing, the same six census failures and
+one ignored case. The recorded names and diagnostic excerpts agree.
+Cargo metadata found no dependent. The five missing K operations still
+give LSR0102. See research.md for the affected regions in each file.
+No row claims complete implementation or rung 3.
