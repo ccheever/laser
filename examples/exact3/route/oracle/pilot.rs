@@ -32,7 +32,7 @@ fn main() {
     jobs.sort_by_key(|job| std::cmp::Reverse(job.0));
     let counter = AtomicUsize::new(0);
     thread::scope(|scope| {
-        for _ in 0..4 {
+        for _ in 0..std::env::var("PILOT_THREADS").map_or(4, |n| n.parse().unwrap()) {
             scope.spawn(|| {
                 while let Some(&(words, id, part, src, want)) =
                     jobs.get(counter.fetch_add(1, Ordering::Relaxed))

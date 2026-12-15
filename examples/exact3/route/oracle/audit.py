@@ -103,3 +103,6 @@ def boundaries(case, scratch):
                 "%F0%90%80%80","%F0%90%7F","%F4%8F%BF%BF","%F4%90%80%80","%F5%80%80%80"):
         case(dict(op="fragment_id",arg=seq))
         case(dict(op="search",arg="/?a="+seq,name="a"))
+    for a in ("", " ", "HTTP://example.com/path", "HTTPS://example.com/path"):
+        case(dict(op="location",arg=a))
+    case(dict(op="publish", table=odd, checked=True))

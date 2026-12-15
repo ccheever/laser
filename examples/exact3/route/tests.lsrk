@@ -79,7 +79,7 @@ pub fn test_route_short_location() -> bool:
 pub fn test_route_capacity() -> bool:
   facets no_gc, fuel
   var tiny: FixedArray[u8, 1]=fixed_new()
-  var dst: FixedArray[u8, 128]=fixed_new()
+  var dst: FixedArray[u8, 73]=fixed_new()
   tiny[0]=17
   if route_capacity(edit dst: tiny.as_mut_slice())!=0 or tiny[0]!=17: return false
   let n=route_capacity(edit dst: dst.as_mut_slice())
@@ -127,3 +127,34 @@ pub fn test_route_location_store() -> bool:
   if loc_room(edit a: a.as_mut_slice(), n: 1, mult: 3)==0: return false
   if loc_alloc(edit a: a.as_mut_slice(), n: 1)!=0: return false
   return a[1]==1 and a[0]==64
+
+pub fn test_route_parse_refusals() -> bool:
+  facets no_gc, fuel
+  var h: FixedArray[u32, 512]=fixed_new()
+  var dst: FixedArray[u8, 128]=fixed_new()
+  if route_run(src: b"[]", edit dst: dst.as_mut_slice(), edit h: h.as_mut_slice())!=0: return false
+  if route_run(src: b"{\"x\":\"\\udfff\"}", edit dst: dst.as_mut_slice(), edit h: h.as_mut_slice())!=0: return false
+  if route_run(src: b"{\"x\":\"\\ud800\\ud800\"}", edit dst: dst.as_mut_slice(), edit h: h.as_mut_slice())!=0: return false
+  if route_run(src: b"{\"x\":\"\\ud800\\ue000\"}", edit dst: dst.as_mut_slice(), edit h: h.as_mut_slice())!=0: return false
+  if route_run(src: b"{\"x\":\"\\uG000\"}", edit dst: dst.as_mut_slice(), edit h: h.as_mut_slice())!=0: return false
+  if route_run(src: b"{\"x\":\"\\z\"}", edit dst: dst.as_mut_slice(), edit h: h.as_mut_slice())!=0: return false
+  if route_run(src: b"{\"x\":\"\x1f\"}", edit dst: dst.as_mut_slice(), edit h: h.as_mut_slice())!=0: return false
+  if route_run(src: b"{\"x\":18446744073709551616}", edit dst: dst.as_mut_slice(), edit h: h.as_mut_slice())!=0: return false
+  if route_run(src: b"{\"x\":1,}", edit dst: dst.as_mut_slice(), edit h: h.as_mut_slice())!=0: return false
+  if route_run(src: b"{\"x\":01}", edit dst: dst.as_mut_slice(), edit h: h.as_mut_slice())!=0: return false
+  if route_run(src: b"{\"x\":null}!", edit dst: dst.as_mut_slice(), edit h: h.as_mut_slice())!=0: return false
+  if route_run(src: b"{\"x\":1 \"b\":0}", edit dst: dst.as_mut_slice(), edit h: h.as_mut_slice())!=0: return false
+  return route_run(src: b"{\"op\":\"publish\",\"pattern_index\":true,\"table\":{\"routes\":[{\"name\":\"home\",\"pattern\":\"/\"}]}}", edit dst: dst.as_mut_slice(), edit h: h.as_mut_slice())==4 and h[7]==1
+
+pub fn test_route_json_edges() -> bool:
+  facets no_gc, fuel
+  var h: FixedArray[u32, 512]=fixed_new()
+  var dst: FixedArray[u8, 128]=fixed_new()
+  if route_run(src: b"{\"x\":\"\\", edit dst: dst.as_mut_slice(), edit h: h.as_mut_slice())!=0: return false
+  if route_run(src: b"{\"x\":tru", edit dst: dst.as_mut_slice(), edit h: h.as_mut_slice())!=0: return false
+  if route_run(src: b"{\"x\":0,", edit dst: dst.as_mut_slice(), edit h: h.as_mut_slice())!=0: return false
+  if route_run(src: b"{\"x\"!0}", edit dst: dst.as_mut_slice(), edit h: h.as_mut_slice())!=0: return false
+  if route_run(src: b"{\"x\":falsy}", edit dst: dst.as_mut_slice(), edit h: h.as_mut_slice())!=0: return false
+  if route_run(src: b"{\"x\":\"\\ud800\\udc00", edit dst: dst.as_mut_slice(), edit h: h.as_mut_slice())!=0: return false
+  if route_run(src: b" \x09\x0a\x0d{\"op\" : \"canonical\", \"arg\": \"/\"} ", edit dst: dst.as_mut_slice(), edit h: h.as_mut_slice())!=3: return false
+  return true

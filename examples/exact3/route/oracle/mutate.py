@@ -53,7 +53,7 @@ seeds = [
 seeds += [
     ("A1", "h: h)<=32: return false", "h: h)<32: return false"),
     ("A2", "j==1 or c<48 or c>57", "j==1 or c<48 or c>56"),
-    ("A3", "c==123 or c==125", "c==123"),
+    ("A3", "c==123 or c==125 or c==43", "c==123 or c==43"),
     ("A4", "c==40 or c==41: return false", "c==40: return false"),
     ("A5", " or rtFind(a: ids, pos: 0, c: p, h: h)<rtLen(a: ids, h: h)", ""),
     ("A6", "w>=width-x", "w>width-x"),
