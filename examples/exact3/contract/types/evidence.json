@@ -26,25 +26,26 @@
       "lead/../vendor/base/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
       "lead/../vendor/base/number.lsrk": "bfacc7314b44df7abadb27c72813257475839c8fba36696371712da2c1560074",
       "lead/literals.lsrk": "fcfd3e1a8fa35dbfc1c82f46bdeb562865736f2985c3e8db7cc077f6c2dc55a9",
-      "lead/shadows.lsrk": "b3b38ff13bdf14d716206c358624252b7cb599e6fc9eb1e986fbb082f0c3a48b",
+      "lead/shadows.lsrk": "f1344830f064d91dba2d33e42019d915b2ccfa9546d3a05ab1b6e5bc71884a61",
       "lead/strings.lsrk": "436b4b484fd412a20101d90ed361422e21d3519f269b6fa4651b51d6742af4d9",
       "lead/placeholder.lsrk": "826cc7344a9f8ae5641e83ba8f17afe8165facf21cbf2d59620f8057722e5f34",
       "lead/records.lsrk": "15c94acf4ff3334c21cb6ce431c1ec2c1f579bb049f78ac26c593f5cd6127e51",
       "vendor/plan/types.lsrk": "56c6fa004b608f50f6f913f11d860621bbcc18fe888dd2f83e8439497d016ce6",
       "vendor/plan/texts/common.lsrk": "fc9383f22e35a0d79c2a234313871eab5d54001e06fa9c1bcb64a1641063700c",
-      "vendor/plan/texts/hour.lsrk": "8f6776990c62ebfcf07c0f170eabdc5a395f1a6718cdb847844a210c095246e9",
-      "vendor/plan/texts/strings.lsrk": "d22eb980d4c1cd48a6c8a2029d83fc7ed568c32a7941bd16a4ed29ecdc0cf067"
+      "vendor/plan/texts/hour.lsrk": "9da57b0892d4177fec63056c39fe2d0e1bb89507e2c2e1edeaf859e298494026",
+      "vendor/plan/texts/strings.lsrk": "d22eb980d4c1cd48a6c8a2029d83fc7ed568c32a7941bd16a4ed29ecdc0cf067",
+      "vendor/plan/schema/runtime.lsrk": "8f19fcea9c04112f1ebf4ef31a55b2ae5219e3234aa6d6cfd562a4561ac55b27"
     },
     "landed": [
       "lead"
     ],
     "native": {
-      "approved": 1130,
-      "residual": 998
+      "approved": 1133,
+      "residual": 1000
     },
     "wasm32": {
-      "approved": 1130,
-      "residual": 998
+      "approved": 1133,
+      "residual": 1000
     }
   },
   "schema_imports": {
@@ -214,7 +215,7 @@
     "oracle/diagnostics.tsv": "829c167f7e00d5edcf4ff11d0f45a1d24b0b770abd20584f77f904fb27cd7757",
     "lead/literals.lsrk": "fcfd3e1a8fa35dbfc1c82f46bdeb562865736f2985c3e8db7cc077f6c2dc55a9",
     "oracle/literals.tsv": "bfe708e4992ffb06895b96a36f12b00e9336ee982fac22cf137ac94173aa4758",
-    "lead/shadows.lsrk": "b3b38ff13bdf14d716206c358624252b7cb599e6fc9eb1e986fbb082f0c3a48b",
+    "lead/shadows.lsrk": "f1344830f064d91dba2d33e42019d915b2ccfa9546d3a05ab1b6e5bc71884a61",
     "oracle/shadows.tsv": "471cd084f3e1286fb157d287fafc30864d8ada198c36d9725986b3054304364f",
     "lead/strings.lsrk": "436b4b484fd412a20101d90ed361422e21d3519f269b6fa4651b51d6742af4d9",
     "oracle/strings.tsv": "1b91a713dc51a138bf39e7e0d3b15cfb293f54884206a6814e032603841b034e",
@@ -489,6 +490,7 @@
       "(cd $WORK && $LASER test $WORK/shadows_mutant.lsrk --json)",
       "(cd $WORK && $LASER test $WORK/shadows_mutant.lsrk --json)",
       "(cd $WORK && $LASER test $WORK/shadows_mutant.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/shadows_mutant.lsrk --json)",
       "(cd $WORK && $LASER test $WORK/shadows_mutant.lsrk --json)"
     ],
     "arms": [
@@ -512,7 +514,8 @@
       "global",
       "line",
       "size",
-      "invalid"
+      "invalid",
+      "vocabulary"
     ]
   },
   "shadows_rung1": {
@@ -521,8 +524,8 @@
       "(cd $WORK && $LASER build shadows.lsrk --lean --release --emit-abi $WORK/abi --static-lib $WORK/libshadows.a)"
     ],
     "shadows": {
-      "approved": 60,
-      "residual": 71
+      "approved": 63,
+      "residual": 73
     }
   },
   "shadows_wasm32": {
@@ -531,8 +534,8 @@
       "(cd $WORK && $LASER build $WORK/shadows_cases.lsrk --lean --release --target=wasm32 -o shadows.wasm)",
       "(cd $WORK && node ./oracle/wasm.js shadows.wasm)"
     ],
-    "approved": 424,
-    "residual": 247,
+    "approved": 433,
+    "residual": 249,
     "passed": 22
   },
   "strings_rung2": {

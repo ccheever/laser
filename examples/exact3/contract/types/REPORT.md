@@ -51,10 +51,7 @@ site. All tests and the reference checkout remain unchanged.
   A scratch-only group exercised group check isolation, source
   ordering and rejection of duplicate definitions and missing calls.
 * `./check.sh` replayed 1,715 Rust vectors in 230 tests on each
-  native arm and in Node Wasm. The run at b60484f5f rejected
-  136 directed changes. After adopting the Plan vocabulary provider
-  the updated shadow suite refused all 11 directed changes. A fresh
-  combined run is in progress.
+  native arm and in Node Wasm. All 137 directed changes failed tests.
   The record cases include first-match queries, compiler records,
   positional copies, write keys, update conflicts and nominal hints.
 * The original suites through the K adapter passed 78 contract-types,
