@@ -27,7 +27,8 @@ Each source row counts the entire original file once, including any
 unported methods. The thirteen individual receipts and the base rows
 give 14 complete files, 33 partial files, 37 replayed tests and 82
 untouched files. Delivery, Pages, World, Looks, Queue and Views use
-378c10b8. The other seven use dc92ac9b. The highest rungs from zero
+378c10b8. The other seven use dc92ac9b. These are historical
+receipts while checks on 2f0700f0 run. The highest rungs from zero
 through three contain 82, 4, 41 and 39 files respectively. Pages
 lowered its eleven integrated claims after failures in both suite
 profiles. See [the merge notes](LEAD-NOTES.md#merge-57ddbe47c). The last combined
@@ -923,16 +924,17 @@ rolls independently. The following steps cover the finished base slice.
    copy and run core and Drift tests. The adapter checks Rust test source
    identity. Finally run the Wasm library on every vector.
 
-The 1,179 lines of oracle/base code and 695 lines of oracle/adapter
+The 1,192 lines of oracle/base code and 695 lines of oracle/adapter
 code are scaffolding, excluded from Rust coverage. Of the latter, 509
 lines are Rust forwarding code and 186 prepare and run the overlay.
 Another 189 lines in oracle/build.sh, oracle/diagnose.py, oracle/imports.py
 and oracle/join.py probe record support, assemble the crate and map
-compiler errors to their source files. The 125 lines in oracle/ledger.py
+compiler errors to their source files. The 126 lines in oracle/ledger.py
 validate group coverage against the receipts after a combined run
 and print a new aggregate CSV for review. During a run, pass --groups
 to report individual receipts. The command identifies each group
 awaiting a matching aggregate receipt and prints its compiler pin to
-standard error. Exact3 must match throughout. During an update only
-the last combined compiler or the current pin is accepted in this mode. These counts exclude retained vectors,
+standard error. Exact3 must match throughout. During the rollout, this individual summary accepts
+the last combined pin, Update 2 (378c10b8) and the current pin. A
+combined result still requires an exact compiler and receipt match. These counts exclude retained vectors,
 two CSV timing files, the root check.sh and generated build output.

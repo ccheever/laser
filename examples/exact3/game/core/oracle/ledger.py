@@ -35,8 +35,9 @@ checks = json.loads((g / 'evidence.json').read_text())
 base = set(checks['rungs']['3']['files'])
 allowed = {checks['compiler_pin']}
 if args.groups:
-    # While an update is rolling out, compare each independently recorded
-    # group against either the last combined pin or the current pin.
+    # Keep Update 2 receipts visible during the Update 3 rollout. Only
+    # the individual summary may use the intermediate compiler.
+    allowed.add('378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe')
     if 'KPORT' in os.environ and (Path(os.environ['KPORT']) / 'compiler-pin').is_file():
         allowed.add((Path(os.environ['KPORT']) / 'compiler-pin').read_text().strip())
     else:
@@ -105,7 +106,7 @@ for plan in read(g / 'GROUPS.tsv', '\t'):
             assert claim['status'] == 'partial'
             sources = [claim_source(group, name) for name in claim['k_paths'].split()]
             row.update(k_paths=' '.join(['base/world_chance.lsrk', *sources]),
-                       notes='Four roll methods at rung 3. World group at rung 2. ' + claim['notes'])
+                       notes=f'Four roll methods at rung 3. World group at rung {level}. ' + claim['notes'])
             continue
         paths = [claim_source(group, name) for name in claim['k_paths'].split()]
         assert bool(paths) == (level != '0'), path

@@ -503,3 +503,7 @@ two nested readers and a writer and reacquired the same slot after
 each panic. All six cases passed through both the stock and replaced
 implementations. The new post-suite check also repeats the four
 capability cases against the joined archive.
+
+[observed] On 2f0700f0 the separate kmutate audit of
+capabilities.lsrk seeded 34 changes and the public replay and guard
+controls refused all 34, with zero timeouts.

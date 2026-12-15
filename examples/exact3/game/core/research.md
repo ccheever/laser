@@ -567,3 +567,18 @@ restriction takes precedence even for an unregistered resource. On
 2f0700f0 the focused World build produced 87,217 Wasm bytes, 697
 of 1,264 sites approved. Unwinding two shared readers then a writer
 left the last value visible and allowed another writer to enter.
+
+[observed] On 2f0700f0 the layout probe still admitted 17 of 49
+records. A Tick passed to and returned from a second module now
+passed a native three-arm test and both explicit target builds.
+Each consumer imports the type directly. The shared source hash
+stayed fixed. The [base replay](oracle/base/replay.py) now uses six
+shared layouts including GcBlockResult. The initial block check
+reported LSR0102 for GC_BLOCK_OK, GC_BLOCK_RAW, GC_BLOCK_INVALID
+and GC_BLOCK_FULL. Projecting the four original constants alongside
+the type import fixed it. One Rust roll, three block vectors and all
+18,545 supplementary addresses passed across five three-arm tests.
+The first 8,903-address consumer also built on Wasm with 118 of 161
+sites approved. Its calls to gc_draw now return a record across
+files. The full crate still needs a join for 32 other layouts and
+sums. See [the build instructions](PLAN.md#native-imports-and-portable-builds).
