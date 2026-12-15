@@ -361,3 +361,19 @@ tests. The group run passed 1,127 batches per mode and the separate
 registry selection test. Disabling price events failed the latter case.
 No dependent exists at the pin. The two stock failures recorded in
 units/oracle/stock-failures.log still prevent any clean suite claim.
+
+## Workspace pricing in the joined graph
+
+The 16:13 UTC merge retained 49a000de2. The complete run for
+883302ab8 matched all 172 input files before evidence collection.
+The three-group builds had 451 approvals and 449 residual sites on
+each target. The joined Wasm graph added 99 workspace pricing calls.
+The scheduler passed 78 batches per mode on 776 distinct calls and
+1,954 Wasm observations. Units passed 1,227 batches per mode, the
+million generated catalogs, seven original cases, one contract and
+the separate registry test. All 24 contract bypasses failed.
+
+The joined native library ran 16 original cases and two contracts,
+recording 505 selections and 45 dependency calls. Both joined
+bypasses failed the intended tests. These are overlapping suites.
+Process replay still runs independently and in the joined Wasm graph.
