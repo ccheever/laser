@@ -23,3 +23,4 @@ resident	30	if reads and not get: io.err=10049	if reads and not get: io.err=1004
 token	150	code: 10025	code: 10026
 immutable	148	present=fs_cmp(b:, x: old, y: body)==0	present=fs_cmp(b:, x: old, y: body)!=0
 missing-head	160	io.err=10024	io.err=10023
+fatal	173	if not reads and (io.err==10048	if not reads and (io.err==10049

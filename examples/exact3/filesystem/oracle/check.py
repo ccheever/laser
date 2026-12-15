@@ -73,7 +73,8 @@ if not build["exit"] and not harvest["exit"]:
     vectors = run(2, "vectors", ["python3", "oracle/vectors.py"])
     if not vectors["exit"]:
         tests = run(2, "replay", [laser, "test", s / "vectors.lsrk"])
-        if tests.get("tests") != harvest["snapshots"] + 5:
+        vectors["fatal_cases"] = len(Path("oracle/fatal.jsonl").read_text().splitlines())
+        if tests.get("tests") != harvest["snapshots"] + vectors["fatal_cases"] + 5:
             failed.append("incomplete replay")
         run(2, "mutations", ["python3", "oracle/mutate.py"])
     adapter = stage(3, "integrate")

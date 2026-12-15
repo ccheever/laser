@@ -143,3 +143,12 @@ from I/O. There is no evidence for Wasm or Windows execution, general
 JSON equivalence, large-tree streaming, arbitrary allocation failure,
 or survival of a native trap. The tests supply trusted receipt streams,
 and Lean does not validate the system call ABI.
+
+[observed] Additional first-line probes found that a request missing
+its root returned JSON with exit 0. Stock returned exit 1 and
+`Error: Custom { kind: Other, error: "missing root" }` on stderr.
+The missing path and token in an initial lock request had the same
+distinction. The K step now returns a fatal message for those fields
+after cleanup, while the read server retains its per-line responses.
+All five live probes matched the stock exit and streams. This change
+followed the one baseline run and does not change the read workload.
