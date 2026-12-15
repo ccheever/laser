@@ -96,3 +96,26 @@ fn audit_nan() -> bool:
 	if kin_match32(actual: f32_from_bits(0x80000000), expected: 0): return false
 	if not kin_match64(actual: f64_from_bits(0xfff8000000000001), expected: 0x7ff8000000000000): return false
 	return not kin_match64(actual: f64_from_bits(0x8000000000000000), expected: 0)
+
+fn audit_contact_prefix() -> bool:
+	let s=kin_update(seeds: 32, sourced: true, seen: true, fresh: false, since: true, indexed: true, saved: 1, count: 1)
+	if s.all!=0 or s.rebuild!=0 or s.scan!=1: return false
+	var keys: FixedArray[u64, 4]=fixed_new()
+	var order: FixedArray[u32, 4]=fixed_new()
+	keys[0]=3
+	keys[1]=2
+	keys[2]=3
+	keys[3]=1
+	if kin_unique(keys: keys.as_slice(), edit order: order.as_mut_slice())!=3: return false
+	if order.at(0)!=3 or order.at(1)!=1: return false
+	if not kin_partner(low: 0x100000002, high: 0x300000004, index: 3): return false
+	if kin_publish_mode(changes: 1, outside: false, whole: true, early: false)!=2: return false
+	if kin_each_limit(total: 4, most: 4, began: true)!=5: return false
+	if kin_each_limit(total: 4, most: 4, began: false)!=0: return false
+	if not kin_gone(owners: keys.as_slice(), owner: 3, rank: 2, by_owner: false, kept: false): return false
+	if kin_find_seen(rows: keys.as_slice(), owner: 3, rank: 1)!=1: return false
+	if kin_find_seen(rows: keys.as_slice(), owner: 2, rank: 1)!=2: return false
+	if kin_diff(a: false, b: false, x: 0, y: 0, u: 0, v: 0)!=0: return false
+	if kin_diff(a: true, b: false, x: 0, y: 0, u: 0, v: 0)!=2: return false
+	if kin_diff(a: true, b: true, x: 1, y: 1, u: 1, v: 2)!=2: return false
+	return kin_diff(a: true, b: true, x: 1, y: 2, u: 1, v: 1)==3
