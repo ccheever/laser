@@ -4,8 +4,9 @@ import re
 
 def implementation(types,group="all"):
     body=types.read_text()
+    text=Path("vendor/base/text.lsrk").read_text()
+    body+=text[:text.index("@export_abi\npub fn base_find(")]
     if group in ("all","columns"):
-        text=Path("vendor/base/text.lsrk").read_text()
         body+=text[text.index("pub fn base_scalar("):text.index("// Case data")]
         for line in text.splitlines():
             if line.startswith(("const BASE_FLAGS:", "const BASE_PAGES:")):

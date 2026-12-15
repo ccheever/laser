@@ -1,3 +1,4 @@
+from "text.lsrk" import base_compare
 from "types.lsrk" import CpThemeLink
 from "types.lsrk" import CpClipUnit
 from "types.lsrk" import CpRouteLinks
@@ -183,7 +184,7 @@ pub fn cp_links_forest(op: u32, is_forest: bool) -> u32:
 @export_abi
 pub fn cp_links_held(shape_a, shape_b: Slice[u8], a, b: Slice[u64]) -> bool:
 	if shape_a.len!=shape_b.len or a.len!=b.len: return false
-	if not shape_a.eq_at(0,shape_b): return false
+	if base_compare(a: shape_a, b: shape_b)!=0: return false
 	var equal=true
 	var identical=true
 	for i in 0..<a.len:
@@ -211,7 +212,7 @@ pub fn cp_links_compare(left, right: u32, a, b: u64, x, y: Slice[u8], edit curso
 		if f64_from_bits(a)!=f64_from_bits(b): disproved=disproved|2
 		if disproved==3: return 0
 	if left==8:
-		if x.len!=y.len or not x.eq_at(0,y): return 0
+		if x.len!=y.len or base_compare(a: x, b: y)!=0: return 0
 	if left==5: count=1
 	if left==6 or left==7:
 		if a>4294967295 or b>4294967295: return 4
