@@ -119,7 +119,12 @@ def bypass(run,local,work,section):
             path=local/'fx/src'/(module+'.rs')
             src=originals[path]=path.read_text()
             pattern=r'(?m)^\s*pub fn (?:r#)?\w+\([^\n]*\) -> Result<(?:bool|u8|u32|i32|u64|i64|f32|f64), (?:LaserError|Error)> \{'
-            changed,n=re.subn(pattern,lambda m:m[0]+' return Ok(Default::default());',src)
+            def neutral(match):
+                # A successful stage must advance the cursor. Skipping that
+                # write while returning success makes its host loop forever.
+                result='11' if 'pub fn fx_stage(' in match[0] else 'Default::default()'
+                return match[0]+f' return Ok({result});'
+            changed,n=re.subn(pattern,neutral,src)
             assert n>0
             counts[module]=n
             path.write_text('#![allow(unreachable_code,unused_variables)]\n'+changed)
@@ -129,7 +134,9 @@ def bypass(run,local,work,section):
         log=run(*args,'--','--include-ignored',cwd=local,reject=True)
         (work/'bypass.log').write_text(log)
         failed=re.findall(r'^test (.+) \.\.\. FAILED$',log,re.M)
-        assert failed and 'test result: FAILED.' in log,log[-1500:]
+        verdicts=re.findall(r'^test result: FAILED. (\d+) passed; (\d+) failed;',log,re.M)
+        assert len(verdicts)==len(targets) and all(int(n)>0 for _,n in verdicts),log[-1500:]
+        assert len(failed)==sum(int(n) for _,n in verdicts),log[-1500:]
         section['bypass']=dict(bindings=counts,failed=failed)
         print('neutral runtime bindings rejected by',len(failed),'tests',flush=True)
     finally:
