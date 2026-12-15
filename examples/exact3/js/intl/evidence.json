@@ -239,16 +239,17 @@
     "names": 597,
     "sha256": "bcc08da71faa0152ae775c88dae99040f3382705c6577562a7af4171bd4b9a07"
   },
+  "calendars_sha256": "cba526a93638ccb3a34ec4dabe0116d2023c6747bf4965ca9f1366c1e50820ce",
   "asset_sha256": "6f87c08933c988892faf14c620b1bc93bd15fa7b6481f470b6df3f8b13bed9fb",
   "format": {
-    "source_sha256": "9e3e7cda794e5bdf8028bc292c08a7b3b55ca9fe0aa9e5e9aa28cfc9c5c96ec5",
+    "source_sha256": "f7cc332a21562de501ba8229517325aa5c1228a366f9de6a18e2d830327e7109",
     "rung1": [
       "$LASER verify $WORK/format.lsrk --lean --target=native64 --json",
       "$LASER build $WORK/format.lsrk --lean --release --target=native64 --emit-abi $WORK --static-lib $WORK/libformat_k.a"
     ],
     "native64": {
-      "approved": 1129,
-      "residual": 1157
+      "approved": 1267,
+      "residual": 1444
     },
     "rung2": [
       "$LASER test $WORK/format_test.lsrk --json",
@@ -293,16 +294,29 @@
       "$LASER test $WORK/format_bad.lsrk --json",
       "$LASER test $WORK/format_bad.lsrk --json",
       "$LASER test $WORK/format_bad.lsrk --json",
+      "$LASER test $WORK/format_bad.lsrk --json",
+      "$LASER test $WORK/format_bad.lsrk --json",
+      "$LASER test $WORK/format_bad.lsrk --json",
+      "$LASER test $WORK/format_bad.lsrk --json",
+      "$LASER test $WORK/format_bad.lsrk --json",
+      "$LASER test $WORK/format_bad.lsrk --json",
+      "$LASER test $WORK/format_bad.lsrk --json",
+      "$LASER test $WORK/format_bad.lsrk --json",
+      "$LASER test $WORK/format_bad.lsrk --json",
+      "$LASER test $WORK/format_bad.lsrk --json",
+      "$LASER test $WORK/format_bad.lsrk --json",
+      "$LASER test $WORK/format_bad.lsrk --json",
+      "$LASER test $WORK/format_bad.lsrk --json",
       "$LASER test $WORK/format_bad.lsrk --json"
     ],
-    "tests": 64,
+    "tests": 80,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "vectors_sha256": "cbac6122566cdb9694803fba21eae9bfdf22cce2a32f411a474554619d085cc9",
-    "assertions": 371,
+    "vectors_sha256": "c66d0536aac4108729ff94ddb5760a438fc7711602457656ec69c8fc2d929bc8",
+    "assertions": 609,
     "rejected": [
       [
         "if modulo>0: value",
@@ -471,6 +485,58 @@
       [
         "if ids.len==0 or ids[0]!=8:",
         "if ids.len==0 or ids[0]!=7:"
+      ],
+      [
+        "if kind==4: return INTL_KOREA",
+        "if kind==4: return INTL_CHINA"
+      ],
+      [
+        "if kind==7: return intl_jan(year+78)+80",
+        "if kind==7: return intl_jan(year+78)+81"
+      ],
+      [
+        "var ny=days-1373427",
+        "var ny=days-1373426"
+      ],
+      [
+        "var epoch: i64=103605",
+        "var epoch: i64=103606"
+      ],
+      [
+        "var d=226895",
+        "var d=226896"
+      ],
+      [
+        "if kind==13: epoch-=1",
+        "if kind==13: epoch-=2"
+      ],
+      [
+        "iso=as_i64(INTL_UMM_YEARS",
+        "iso=1+as_i64(INTL_UMM_YEARS"
+      ],
+      [
+        "var y=iso+543",
+        "var y=iso+544"
+      ],
+      [
+        "y=iso-1911",
+        "y=iso-1912"
+      ],
+      [
+        "if stamp>day: break",
+        "if stamp>=day: break"
+      ],
+      [
+        "if code==21 and value==1",
+        "if code==21 and value==2"
+      ],
+      [
+        "if code==19 and value>0",
+        "if code==19 and value>20"
+      ],
+      [
+        "if duplicate and not unicode:",
+        "if duplicate and unicode:"
       ]
     ],
     "wasm_commands": [
@@ -479,16 +545,18 @@
       "node oracle/wasm.js $WORK/format.wasm"
     ],
     "wasm32": {
-      "approved": 1679,
-      "residual": 1166,
-      "passed": 64
+      "approved": 2064,
+      "residual": 1474,
+      "passed": 80
     }
   },
   "rung3": [
     "cargo test --offline --locked --release --manifest-path $WORK/ref/Cargo.toml -p exact-js-intl-catalogue -p exact-js-intl-collator",
     "cargo run --offline --locked --release --manifest-path $WORK/ref/Cargo.toml --example probe",
+    "cargo run --offline --locked --release --manifest-path $WORK/ref/Cargo.toml --example calendars",
     "cargo test --offline --locked --release --manifest-path $WORK/integrated/Cargo.toml -p exact-js-intl-catalogue -p exact-js-intl-collator",
-    "cargo run --offline --locked --release --manifest-path $WORK/integrated/Cargo.toml --example probe"
+    "cargo run --offline --locked --release --manifest-path $WORK/integrated/Cargo.toml --example probe",
+    "cargo run --offline --locked --release --manifest-path $WORK/integrated/Cargo.toml --example calendars"
   ],
   "reference": {
     "catalogue": 4,
@@ -501,7 +569,9 @@
       "tests::seeded_invalid_postcard_blob_is_refused"
     ],
     "public_lines": 4496,
-    "public_sha256": "3fceadbb74bd12fb156175a7f65c915003b05aa03d2dd8e4db2f1b1864bdb741"
+    "public_sha256": "abe6a90d5e234619436ba7da517a2618a88cda1e71f5a8c05090bbefe994d6c2",
+    "calendar_lines": 6600,
+    "calendar_sha256": "b336c4698469145e52f656bef92c6ef9bae1a118e991c94636810262e24f35ee"
   },
   "integrated": {
     "catalogue": 4,
@@ -514,6 +584,8 @@
       "tests::seeded_invalid_postcard_blob_is_refused"
     ],
     "public_lines": 4496,
-    "public_sha256": "3fceadbb74bd12fb156175a7f65c915003b05aa03d2dd8e4db2f1b1864bdb741"
+    "public_sha256": "abe6a90d5e234619436ba7da517a2618a88cda1e71f5a8c05090bbefe994d6c2",
+    "calendar_lines": 6600,
+    "calendar_sha256": "b336c4698469145e52f656bef92c6ef9bae1a118e991c94636810262e24f35ee"
   }
 }
