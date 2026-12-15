@@ -10,9 +10,34 @@ def span(s,left,right,body):
     i=s.index(left)
     return s[:i]+body+s[s.index(right,i):]
 
+def producers(src):
+    # Reuse the producer adapters in the same disposable workspace.
+    api=folder.parents[2]
+    jobs=api/"jobs/oracle/adapter"
+    sys.path.insert(0,str(jobs))
+    from scheduler import install
+    job=src/"job.rs"
+    job.write_text(install(job.read_text()).replace("jobs_k::ffi::","txn_k::"))
+    obs=api/"observe/oracle/adapter"
+    base=src/"incremental"
+    body="\n".join((obs/name).read_text() for name in ["row.rs","observe.rs","summary.rs"])
+    (base/"obs_wire.rs").write_text(body.replace("observe_k::","txn_k::"))
+    path=base/"observe.rs"
+    s=path.read_text()
+    for i,name in enumerate(["clone_retaining","end_run","clear_questions","release_all","retain","release"]):
+        assign="*self=" if 0<i<4 else ""
+        call="life" if i<4 else "edge"
+        s=method(s,name,body=f"{assign}super::obs_wire::{call}(self,arena,{i})")
+    s=method(s,"record_observation_inner",
+             body="super::obs_wire::record(self,caller,node,solver,kind,answer,node_run,force_ineligible)")
+    s=method(s,"parent_summary_eq",body="""use super::obs_wire::*;
+        txn_k::la_parent_summary_eq(&summary_style(style),&summary(a),&summary(b)).unwrap()""")
+    path.write_text(s)
+
 def overlay():
     work=mirror("txn_overlay")
     src=work/"layout/api/src"
+    producers(src)
     path=src/"incremental.rs"
     s=path.read_text().replace("use alloc::collections::BinaryHeap;",(folder/"heap.rs").read_text())
     s=s.replace("BinaryHeap<(usize, NodeKey)>","KHeap").replace("BinaryHeap::new()","KHeap::default()")
@@ -56,7 +81,7 @@ def overlay():
                                 cache.store_intrinsic""")
     s=s.replace("if !w.stack.is_empty() {","if flags&32!=0 {")
     assert s.count("la_txn_finish_frame")==2 and "if action==2" in s
-    path.write_text(s)
+    path.write_text(s+"\nmod obs_wire;\n")
     path=src/"incremental/revalidate.rs"
     s=path.read_text()
     s=span(s,"            let changed = match","            self.state.arena.release_space", """

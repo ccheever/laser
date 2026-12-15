@@ -8,7 +8,7 @@ The validate cursor borrows interned four-word root rows, observed keys,
 Patricia marks and the heap. The retirement cursor borrows a packed
 node to live fragment projection with explicit presence, including ID
 zero. The caller has to supply retained observation tokens, publish
-answers and service release effects. The current jobs and observe
-interfaces are absent from this join. No shared type edit is necessary
-for the direct tests. The three K products use the landed leaf table
+answers and service release effects. The merge at 95645d51d supplies scheduling and observation
+rows. The products now use both. A shared session driver must still join
+the arbitrary solver work stack, cache and typed tree effects. The three K products use the landed leaf table
 with its separate undo loan.

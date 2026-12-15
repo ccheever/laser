@@ -125,3 +125,34 @@ product driver. Native imports cannot express nested optional state
 or share the record arguments of these functions with Wasm. The joined
 translation unit remains necessary. See the lane BLOCKERS.md for the
 Lean cutpoint and mutable-prefix reproducers and the original failures.
+
+## Joining jobs and observe
+
+[observed] Integration merge 95645d51d supplied the jobs and observe
+manifests after the initial fixture runs. The earlier manifest gap is
+resolved. Products now open a real release owner and job, dispatch the
+registry, step the fixed or full measured frame, obtain an insert from
+the scene diff, retain an observation, publish the graph root and retire
+both holds. The paired root replay also uses the isolated frame protocol,
+actual frame charge, actual scene diff and consumed-root checkpoint.
+This replaces the three-charge fixture. Both the single frame and
+the root worksets still assume a childless default solver input.
+
+[observed] The standalone K observation journal stores a retained row
+with exact graph requests. It distinguishes an absent prior row, ID
+zero and header-only undo. Its four commit and rollback combinations
+check ordered retain and release requests, saved header fields and
+pending-run cleanup. The integrated Rust suites use the jobs scheduler
+and observe wire adapters in the same scratch workspace as txn, with
+the pinned test sources unchanged. The original owner still supplies
+arbitrary solver frames, cache storage and generic tree undo effects.
+The debug state dump belongs to observe and is unrelated to the blocker.
+
+[observed] A Wasm test build after joining scene work reported
+`error: wasm32 Lean certify gate failed (6998/13057 sites Lean-certified)`.
+The diagnostic started at la_txn_fixed_roots and propagated to its
+callers. Moving the single-frame solve into its own K function passed
+the same verification. The production join of all landed groups via
+`../check.sh build` resolved 2,180 declarations and approved 5,825
+of 10,368 sites, leaving 4,543 residual on each target. The separate
+group command also includes the test-only ABI probes.

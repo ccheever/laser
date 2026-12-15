@@ -53,7 +53,7 @@ def test(code,stem):
     return result
 
 paths=[API/f for f in SOURCES]
-for g in ("lengths","text","lists","tree","graph","scene","views","leaf"):
+for g in ("lengths","text","lists","tree","graph","scene","views","leaf","observe","jobs"):
     for f in (API/g/"SOURCES").read_text().split():
         path=API/g/f
         if path.name=="text.lsrk" and "vendor" in path.parts and any(p.read_bytes()==path.read_bytes() for p in paths if p.name=="text.lsrk"): continue
@@ -61,11 +61,12 @@ for g in ("lengths","text","lists","tree","graph","scene","views","leaf"):
 paths.extend(map(Path,Path("SOURCES").read_text().split()))
 src=work/"txn.lsrk"
 import style
-code=joined(paths)+"\n"+style.probes()
+jobs_exports=(API/"jobs/oracle/adapter/exports.lsrk").read_text().split("pub fn la_jobs_next_serial")[0]
+code="\n".join([joined(paths),style.probes(),jobs_exports])
 import products
 from root_cases import root_cases
 test_sources=["oracle/tree.lsrk","oracle/replay.lsrk","oracle/policy.lsrk",
-              "oracle/retirement.lsrk","oracle/holds.lsrk","oracle/isolated.lsrk"]
+              "oracle/retirement.lsrk","oracle/holds.lsrk","oracle/isolated.lsrk","oracle/snapshot.lsrk"]
 replay="\n".join([code,joined(test_sources),turns(),root_cases(),products.replay()])
 if mode=="replay":
     test(replay,"fast")
@@ -145,7 +146,7 @@ e["rung2"]["targeted"]=[
     reject(replay,"seed","cursor.records=32","cursor.records=31"),
     reject(code+"\n"+products.replay(),"seed_product","install: argc>8","install: argc>=8"),
     reject(code+"\n"+style_cases,"seed_style","if property!=0: return property","if false: return property")]
-e["rung3"]={"suites":integrate(),"scope":"K owns heap operations, admission gates, style targets, frame decisions and end scheduling. Rust services job and tree effects."}
+e["rung3"]={"suites":integrate(),"scope":"K owns queue and frame decisions, style targets, end scheduling, job dispatch priority and observation effects. Rust owns typed payloads, caches, solver implementations and tree effects in the integrated runs."}
 status=audit.wait()
 mutations=json.loads((work/"mutation.json").read_text())
 e["rung2"]["audit"]={"command":"kmutate <each SOURCES file> --root . --seed 1 --max 6 --jobs 2 --run 'python3 -B oracle/mutate.py'",

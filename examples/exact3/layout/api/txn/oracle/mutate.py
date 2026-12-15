@@ -17,6 +17,7 @@ def focus(replay,file):
         if "_product_" in name: return file=="products.lsrk"
         if "_retirement" in name: return file=="retirement.lsrk"
         if "_holds" in name: return file=="holds.lsrk"
+        if "_snapshot" in name: return file=="snapshot.lsrk"
         if "_isolated" in name or "_frame_policy" in name or "_borrowed_answer" in name: return file=="isolated.lsrk"
         if "_validate_retry" in name: return file=="validate.lsrk"
         if "_turn_" in name: return name.endswith("_8") or file=="rollback.lsrk"
@@ -61,7 +62,8 @@ def accepted(row):
 (out/"timeout.txt").unlink(missing_ok=True)
 report={}
 ok=True
-for file in sys.argv[1:] or Path("SOURCES").read_text().split():
+files=Path("SOURCES").read_text().split()
+for file in sys.argv[1:] or sorted(files,key=lambda f:f not in ("snapshot.lsrk","products.lsrk")):
     os.environ["TXN_FILE"]=file
     path=out/(file+".tsv")
     path.unlink(missing_ok=True)
