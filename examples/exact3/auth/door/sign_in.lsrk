@@ -59,3 +59,49 @@ pub fn ad_attempt(edit state: Slice[u64], event: u32, generation, nonce: u64) ->
 	for i in 1..<5:
 		state[i]=0
 	return true
+
+// The deferred transport has one slot. 1 records the request, 2 takes
+// the answer once, 3 rejects a second take. On return to the controller
+// preserve only a successful answer that it did not consume.
+@export_abi
+pub fn ad_slot(record, present, success, returning: bool) -> u32:
+	if returning:
+		if not record and present and success: return 4
+		return 0
+	if record: return 1
+	if present: return 2
+	return 3
+
+// The reply must belong to the same attempt before the store is followed.
+// Use both halves of the door id. Input words are [hi, lo, generation, id].
+@export_abi
+pub fn ad_same_ticket(ticket, reply: Slice[u64]) -> bool:
+	if ticket.len!=4 or reply.len!=4: return false
+	for i in 0..<4:
+		if ticket[i]!=reply[i]: return false
+	return true
+
+// Authorization response. 1 run callback, 2 cancel the controller,
+// 3 conclude the failed attempt, 4 pump, 5 accept, 0 stale.
+@export_abi
+pub fn ad_authorize(last: u32, active, callback: bool) -> u32:
+	if last==0:
+		if not active: return 0
+		if callback: return 1
+		return 2
+	if last==2: return 3
+	if last==1 or last==3: return 4
+	if last==4: return 5
+	return 0
+
+// Drop and sign-out both release the reservation first. A drop cancels
+// the nonce, while sign-out answers the call and discards kept state.
+@export_abi
+pub fn ad_end_login(last: u32, logout, active: bool) -> u32:
+	if last==0: return 1
+	if last==1 and active:
+		if logout: return 3
+		return 2
+	if last==1 or last==2 or last==3: return 4
+	if last==4 and logout: return 5
+	return 0

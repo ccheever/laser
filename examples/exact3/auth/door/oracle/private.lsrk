@@ -579,3 +579,47 @@ pub fn test_ad_retry_actions() -> bool:
 		if i==3 and (yes!=3 or no!=4 or stale!=0): return false
 		if i==4 and (yes!=0 or no!=0 or stale!=0): return false
 	return true
+
+pub fn test_ad_slot_ownership() -> bool:
+	for i in 0..<8:
+		let record=(i&1)!=0
+		let present=(i&2)!=0
+		let success=(i&4)!=0
+		let action=ad_slot(record:, present:, success:, returning: false)
+		if record and action!=1: return false
+		if not record and present and action!=2: return false
+		if not record and not present and action!=3: return false
+		let done=ad_slot(record:, present:, success:, returning: true)
+		if (done==4)!=(i==6): return false
+		if i!=6 and done!=0: return false
+	return true
+
+pub fn test_ad_returned_ticket() -> bool:
+	var t: FixedArray[u64, 4]=fixed_new()
+	var r: FixedArray[u64, 4]=fixed_new()
+	if not ad_same_ticket(ticket: t.as_slice(), reply: r.as_slice()): return false
+	if ad_same_ticket(ticket: t.as_slice().take(3), reply: r.as_slice()): return false
+	if ad_same_ticket(ticket: t.as_slice(), reply: r.as_slice().take(3)): return false
+	for i in 0..<4:
+		r[i]=18446744073709551615
+		if ad_same_ticket(ticket: t.as_slice(), reply: r.as_slice()): return false
+		r[i]=0
+	return true
+
+pub fn test_ad_login_order() -> bool:
+	if ad_authorize(last: 0, active: false, callback: true)!=0: return false
+	if ad_authorize(last: 0, active: true, callback: true)!=1: return false
+	if ad_authorize(last: 0, active: true, callback: false)!=2: return false
+	if ad_authorize(last: 1, active: true, callback: false)!=4: return false
+	if ad_authorize(last: 2, active: true, callback: false)!=3: return false
+	if ad_authorize(last: 3, active: true, callback: false)!=4: return false
+	if ad_authorize(last: 4, active: true, callback: false)!=5: return false
+	if ad_authorize(last: 5, active: true, callback: false)!=0: return false
+	if ad_end_login(last: 0, logout: false, active: false)!=1: return false
+	if ad_end_login(last: 1, logout: false, active: true)!=2: return false
+	if ad_end_login(last: 1, logout: true, active: true)!=3: return false
+	for i in 1..<4:
+		if ad_end_login(last: i, logout: true, active: false)!=4: return false
+	if ad_end_login(last: 4, logout: true, active: false)!=5: return false
+	if ad_end_login(last: 4, logout: false, active: false)!=0: return false
+	return ad_end_login(last: 5, logout: true, active: false)==0

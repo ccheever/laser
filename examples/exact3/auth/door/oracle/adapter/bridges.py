@@ -94,24 +94,3 @@ pub(crate) fn enqueue<T>(slots: &mut Vec<T>, payload: T) {
 ''')
     from . import fence
     fence.install(d/'fence.rs')
-
-def sign_in(d):
-    s=d/'sign_in.rs'
-    replace(s,'let answer = match open.map(|revision| committed.holding(revision, true, &mut || {})) {','''let held=open.map(|revision|committed.holding(revision,true,&mut ||{}));
-        let answer=match ad_bindings::ad_exchange(open.is_some(),held==Some(Ok(())),held==Some(Err(Unheld::Busy))).unwrap() {''')
-    replace(s,'Some(Ok(())) => {','1 => {')
-    replace(s,'Some(Err(Unheld::Busy)) => None,','2 => None,')
-    replace(s,'let Some(answer) = reply.answer else {','''let next=ad_bindings::ad_answer(reply.answer.is_some(),self.contended).unwrap();
-        if next==1 {''')
-    replace(s,'*self.slot.borrow_mut() = Slot::Answer(Some(answer));','*self.slot.borrow_mut() = Slot::Answer(reply.answer);')
-    replace(s,'let result = match self.contended {','let result = match next==2 {')
-    replace(s,'if self.attempt.is_some() || !logins.reserve(self.id, self.attempts, revision) {','''let active=self.attempt.is_some();
-        let acquired=!active && logins.reserve(self.id,self.attempts,revision);
-        let action=ad_bindings::ad_begin(active,acquired,self.kept.is_some()).unwrap();
-        if action==0 {''')
-    replace(s,'if let Some(kept) = self.kept.take() {','if action==1 { let kept=self.kept.take().unwrap();')
-    replace(s,'let unread = match after {','''let next=ad_bindings::ad_try_exchange(matches!(after,Slot::Record(Some(_))),matches!(result,Err(AuthError::TokenTransport)),matches!(result,Err(AuthError::NoPendingSignIn)),matches!(result,Err(AuthError::StaleSignIn))).unwrap();
-        let unread = match after {''')
-    replace(s,'if matches!(result, Err(AuthError::TokenTransport)) =>','if next==1 =>')
-    replace(s,'Err(error @ (AuthError::NoPendingSignIn | AuthError::StaleSignIn)) => Err(error),','Err(error) if next==2 => Err(error),')
-    replace(s,'if !outcome.ok && outcome.retryable {','if ad_bindings::ad_settle_attempt(outcome.ok,outcome.retryable).unwrap() {')

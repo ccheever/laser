@@ -69,11 +69,8 @@ path = "lib.rs"
         dst.write_text(path.read_text()+'\n'+tests)
     from . import bridges
     bridges.shared(door/'src')
-    bridges.sign_in(door/'src')
     from . import door as driver
     driver.install(door/'src')
-    from . import tickets
-    tickets.install(door/'src')
     for name in ('sign_in','work','refresh','door'):
         path=door/'src'/(name+'.rs')
         code=path.read_text()

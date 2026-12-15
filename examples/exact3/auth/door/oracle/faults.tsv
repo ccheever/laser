@@ -20,3 +20,4 @@ shared.lsrk	if used<capacity: return 0	if used<=capacity: return 0
 fence.lsrk	reason[1]=epoch	reason[1]=0
 work.lsrk	if width==name.len and grants.eq_at(pos, name)	if width==name.len or grants.eq_at(pos, name)
 refresh.lsrk	if held and (not present or busy)	if held and (not present and busy)
+sign_in.lsrk	if record: return 1	if record: return 2

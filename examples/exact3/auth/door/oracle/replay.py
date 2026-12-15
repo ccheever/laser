@@ -22,6 +22,22 @@ def replay(vectors):
 	return ad_advance_refresh(parked: keep, busy: false, alive: true, joined: false, available: true, refresh_turn: 2, turn: 2)=={remaining}
 ''')
             continue
+        if kind=='denied':
+            count,open_ticket,first,active,stale,more=args
+            tests.append(f'''pub fn test_ad_denied_{i}() -> bool:
+	var slot: FixedArray[u64, 5]=fixed_new()
+	if not ad_attempt(edit state: slot.as_mut_slice(), event: 0, generation: 0, nonce: 0): return false
+	if not ad_attempt(edit state: slot.as_mut_slice(), event: 1, generation: 7, nonce: 13): return false
+	if slot[3]!={count} or (slot[1]==1)!={open_ticket}: return false
+	var next: u32=0
+	for i in 0..<4:
+		next=ad_authorize(last: next, active: slot[1]!=0, callback: false)
+		if next==3 and not ad_attempt(edit state: slot.as_mut_slice(), event: 3, generation: 0, nonce: 0): return false
+	if (next==5)!={first} or (slot[1]!=0)!={active}: return false
+	if (ad_authorize(last: 0, active: slot[1]!=0, callback: false)==0)!={stale}: return false
+	return slot[3]=={more}
+''')
+            continue
         if kind=='product':
             session,epoch,calls,ok=args
             tests.append(f"""pub fn test_ad_product_{i}() -> bool:
