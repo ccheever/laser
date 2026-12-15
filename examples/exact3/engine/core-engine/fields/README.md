@@ -106,7 +106,10 @@ Rust schema, build step or source is needed for the K-only build.
 
 ## Size accounting
 
-The nine implementation files contain 1,422 lines. The seven dependency
+The nine implementation files contain 1,428 lines. The seven dependency
 excerpts and generated data under integration/ add 105. Generated ABI
 bindings, vectors and measurement logs are excluded. The oracle and
 adapter counts below describe scaffolding outside the ported line total.
+The oracle contains 2,187 lines (849 Rust, 817 Python, 506 K tests and
+15 JS) before the adapter. The adapter adds 1,061 lines, with 481 Rust
+and 580 Python. The shell check driver adds 27 lines.

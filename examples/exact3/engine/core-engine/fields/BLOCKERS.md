@@ -2,6 +2,9 @@
 
 ## Friction
 
+The three small sources under repro/ isolate the earlier issues below.
+Their workarounds cover all affected lines. They are outside join.list.
+
 The host Clang needs a versioned linker name. The first wasm32 build
 reported `clang: error: unable to execute command: posix_spawn failed: No such file or directory`.
 A scratch symlink to the pinned toolchain's rust-lld fixes this. The
@@ -36,7 +39,7 @@ pub fn ce_separator_role(box: bool) -> bool:
 ```
 
 For carried.rs separator_role, the first generated fields.rs failed
-with `error: expected expression, found reserved keyword `box``.
+with “expected expression, found reserved keyword `box`”.
 I used `is_box`. The Rust emitter could use raw identifiers.
 
 ## Stock integration
@@ -61,7 +64,7 @@ are in evidence.json. No contract tests or shared fixtures were changed.
 ## Production interfaces
 
 No lines in the four assigned paths remain blocked on K syntax. The
-two external Rust test failures keep all 1,777 lines below rung 3.
+two external Rust test dependencies keep all 1,777 lines below rung 3.
 The contract error is reproduced by the unmodified Cargo command
 above, before any test can call K. A minimal K program cannot exhibit
 either the missing Rust field or the absent Lake executable.
@@ -97,6 +100,13 @@ uses the unchanged tab-indented base 003 digest. Allowing separate source
 units per target with one indentation convention per source would remove
 this issue. Importing a record layout alone does not remove the need to
 join private functions.
+
+## Coverage handoff
+
+The lead table still includes the four fields paths at rung zero at
+d45a2a5d3. For R6, use only the fields table for these paths and
+remove the duplicates from the lead table. That last edit belongs to
+the lead. The group instructions restrict our edits to fields/.
 
 ## Rust oracle needs Lake
 
