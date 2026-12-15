@@ -1,7 +1,7 @@
-fn gc_delivery_value_check(shape, payload: Slice[u8], code, at, why: u32, bits: u64) -> bool:
+fn gc_delivery_value_check(shape, payload, caps: Slice[u8], code, at, why: u32, bits: u64) -> bool:
 	var nodes: FixedArray[u64, 64]=fixed_new()
-	let a=gc_message_value(shape:, payload:, edit nodes: nodes.as_mut_slice())
-	let b=gc_cue_value(shape:, payload:, edit nodes: nodes.as_mut_slice())
+	let a=gc_message_value(shape:, payload:, caps:, edit nodes: nodes.as_mut_slice())
+	let b=gc_cue_value(shape:, payload:, caps:, edit nodes: nodes.as_mut_slice())
 	if a.code!=code or a.at!=at or a.why!=why: return false
 	if b.code!=code or b.at!=at or b.why!=why: return false
 	if code!=0: return a.written==0 and b.written==0
@@ -165,15 +165,15 @@ pub fn test_gc_delivery_request_precedence() -> bool:
 
 pub fn test_gc_delivery_reader_precedence() -> bool:
 	var nodes: FixedArray[u64, 32]=fixed_new()
-	let full=gc_message_value(shape: b"\x00", payload: b"\x02", edit nodes: nodes.as_mut_slice().take_mut(7))
+	let full=gc_message_value(shape: b"\x00", payload: b"\x02", caps: b"", edit nodes: nodes.as_mut_slice().take_mut(7))
 	if full.code!=8 or full.written!=0: return false
-	let bad=gc_cue_value(shape: b"\x11", payload: b"", edit nodes: nodes.as_mut_slice().take_mut(0))
+	let bad=gc_cue_value(shape: b"\x11", payload: b"", caps: b"", edit nodes: nodes.as_mut_slice().take_mut(0))
 	if bad.code!=2 or bad.why!=6 or bad.at!=0: return false
-	let trailing=gc_cue_value(shape: b"\x03x", payload: b"", edit nodes: nodes.as_mut_slice())
+	let trailing=gc_cue_value(shape: b"\x03x", payload: b"", caps: b"", edit nodes: nodes.as_mut_slice())
 	if trailing.code!=2 or trailing.why!=5 or trailing.at!=1: return false
-	let empty=gc_message_value(shape: b"\x0c\x0d\x00\x00\x00\x00\x01", payload: b"\x01\x00\x00\x00x", edit nodes: nodes.as_mut_slice())
+	let empty=gc_message_value(shape: b"\x0c\x0d\x00\x00\x00\x00\x01", payload: b"\x01\x00\x00\x00x", caps: b"", edit nodes: nodes.as_mut_slice())
 	if empty.code!=2 or empty.why!=9 or empty.at!=4: return false
-	let variant=gc_message_value(shape: b"\x10\x23\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00", payload: b"\x07\x00\x00\x00", edit nodes: nodes.as_mut_slice())
+	let variant=gc_message_value(shape: b"\x10\x23\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00", payload: b"\x07\x00\x00\x00", caps: b"", edit nodes: nodes.as_mut_slice())
 	if variant.code!=5 or variant.tag!=7 or variant.ty!=35: return false
 	var stream: FixedArray[u8, 16]=fixed_new()
 	var rows: FixedArray[u32, 1]=fixed_new()
@@ -184,3 +184,46 @@ pub fn test_gc_delivery_reader_precedence() -> bool:
 	let m=gc_outbox_open(messages: small, cues: ok, digest: 11)
 	let c=gc_outbox_open(messages: ok, cues: small, digest: 11)
 	return m.status==2 and c.status==2 and m.digest==0 and c.digest==0
+
+// When the source is absent, the ABI's two unused words have no identity.
+// A scan must not borrow or grow a table even at the first cue.
+pub fn test_gc_delivery_ignored_source() -> bool:
+	var c: FixedArray[u8, 50]=fixed_new()
+	var rows: FixedArray[u32, 2]=fixed_new()
+	var slots: FixedArray[u32, 16]=fixed_new()
+	let s=gc_outbox_cue(state: gc_outbox_new(), edit stream: c.as_mut_slice(), edit rows: rows.as_mut_slice(), edit slots: slots.as_mut_slice().take_mut(0), tick: 1, kind: 5, present: false, index: 0, generation: 0, payload: b"", debug: true, scan: true, search: true)
+	if s.status!=0 or s.size!=0 or s.steps!=0 or s.cues!=1: return false
+	let t=gc_outbox_cue(state: s, edit stream: c.as_mut_slice(), edit rows: rows.as_mut_slice(), edit slots: slots.as_mut_slice(), tick: 1, kind: 5, present: false, index: 7, generation: 19, payload: b"", debug: true, scan: false, search: false)
+	if t.status!=0 or t.n!=1 or t.cues!=2 or t.size!=16: return false
+	return gc_delivery_size(current: 64, held: 7)==64
+
+pub fn test_gc_delivery_snapshot_boundaries() -> bool:
+	var buf: FixedArray[u8, 4]=fixed_new()
+	var rows: FixedArray[u32, 2]=fixed_new()
+	if not gc_delivery_compact(edit stream: buf.as_mut_slice(), edit rows: rows.as_mut_slice(), count: 0, end: 0, removed: 0, bytes: 0): return false
+	if not gc_delivery_compact(edit stream: buf.as_mut_slice(), edit rows: rows.as_mut_slice(), count: 1, end: 1, removed: 1, bytes: 1): return false
+	buf[3]=9
+	if not gc_delivery_list(stream: b"", count: 0, end: 0, edit dst: buf.as_mut_slice()): return false
+	if buf[3]!=0: return false
+	let a=gc_outbox_new()
+	var b=a
+	b.messages=1
+	if gc_outbox_equal(a:, b:, am: b"", ac: b"", bm: b"", bc: b""): return false
+	b=a
+	b.cues=1
+	if gc_outbox_equal(a:, b:, am: b"", ac: b"", bm: b"", bc: b""): return false
+	b=a
+	b.message_end=1
+	if gc_outbox_equal(a:, b:, am: b"", ac: b"", bm: b"x", bc: b""): return false
+	b=a
+	b.cue_end=1
+	return not gc_outbox_equal(a:, b:, am: b"", ac: b"", bm: b"", bc: b"x")
+
+pub fn test_gc_delivery_capacity_metadata() -> bool:
+	var nodes: FixedArray[u64, 16]=fixed_new()
+	let short=gc_message_value(shape: b"\x0c\x0b", payload: b"", caps: b"\x01\x00\x00\x00", edit nodes: nodes.as_mut_slice())
+	if short.code!=1 or short.at!=4 or short.written!=0: return false
+	let extra=gc_cue_value(shape: b"\x0b", payload: b"", caps: b"\x01\x00\x00\x00x", edit nodes: nodes.as_mut_slice())
+	if extra.code!=2 or extra.at!=4 or extra.why!=5: return false
+	let zero=gc_message_value(shape: b"\x0c\x01", payload: b"\x00\x00\x00\x00", caps: b"\x00\x00\x00\x00", edit nodes: nodes.as_mut_slice())
+	return zero.code==0 and zero.written==4

@@ -39,7 +39,39 @@ pub fn test_gc_delivery_base_selectors() -> bool:
 	if c.status!=0 or c.kind!=1 or c.value!=key.value or c.value!=0xabcdef1000001234: return false
 	let d=gc_draw(seed: 1, tick: 0, index: 0, selector: 3, kind: 9, value: 2, name: b"exact.chance.mix64.1", purpose: b"growth")
 	if d.status!=0 or d.kind!=3 or d.value!=GC_CHANCE_ID: return false
+	let name=gc_name_words(b"exact.chance.mix64.1")
+	if name.kind!=3 or name.value!=GC_CHANCE_ID: return false
 	let no=gc_draw(seed: 1, tick: 0, index: 1, selector: 7, kind: 9, value: 5, name: b"", purpose: b"\x80")
 	if no.status!=1 or no.kind!=0 or no.value!=0 or no.draw!=0: return false
 	let denied=gc_clock_draw(seed: 1, now: 0, at: 1, kind: 2, value: 0, index: 1, explicit_tick: false, numbered: true, fault: false, purpose: b"\xff")
 	return denied.status==1 and denied.kind==0 and denied.value==0 and denied.draw==0
+
+fn gc_delivery_distance(distance: u32, expected: Slice[u8]) -> bool:
+	facets fuel
+	var src: FixedArray[u8, 65586]=fixed_new()
+	var dst: FixedArray[u8, 512]=fixed_new()
+	for i in 0..<4:
+		src[i]=as_u8(97+i)
+		src[distance+i]=as_u8(97+i)
+	let result=gc_lz_compress(src: src.as_slice().take(distance+50), edit dst: dst.as_mut_slice())
+	if result.status!=0 or result.length!=expected.len: return false
+	for j in 0..<expected.len:
+		if dst[j]!=expected[j]: return false
+	return true
+
+pub fn test_gc_delivery_capacity_edges() -> bool:
+	var src: FixedArray[u8, 512]=fixed_new()
+	if gc_section_capacity(src: src.as_slice().take(511), decode: false)!=0: return false
+	if gc_section_capacity(src: src.as_slice(), decode: false)!=448: return false
+	var dst: FixedArray[u8, 4]=fixed_new()
+	let short=gc_lz_compress(src: src.as_slice(), edit dst: dst.as_mut_slice().take_mut(3))
+	if short.status!=GC_BLOCK_FULL or short.length!=0 or dst[1]!=0: return false
+	let exact=gc_lz_compress(src: src.as_slice(), edit dst: dst.as_mut_slice())
+	if exact.status!=GC_BLOCK_FULL or exact.length!=0 or dst[1]!=2: return false
+	let cap=gc_lz_decompress(src: b"\x00\x00\x00\x10", edit dst: dst.as_mut_slice())
+	if cap.status!=GC_BLOCK_INVALID or cap.at!=4: return false
+	let large=gc_lz_decompress(src: b"\x01\x00\x00\x10", edit dst: dst.as_mut_slice())
+	if large.status!=GC_BLOCK_INVALID or large.at!=0: return false
+	let run=gc_lz_length(src: b"\xff\x00", pos: 0, nibble: 15)
+	let end=gc_lz_length(src: b"\xff", pos: 0, nibble: 15)
+	return run.valid and run.end==2 and run.bytes==270 and not end.valid and end.end==1

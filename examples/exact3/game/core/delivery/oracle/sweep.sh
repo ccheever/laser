@@ -16,7 +16,7 @@ root=$(mktemp -d "$out/inputs.XXXXXXXX")
 trap 'rm -rf "$root"' EXIT
 for src in base/join $(cat base/join) delivery/join $(sed 's:^:delivery/:' delivery/join) \
            base/{chance_tests,section_tests,roll_at}.lsrk oracle/base/{blocks.lsrk,samples.txt} \
-           delivery/oracle/{fault.sh,fault.mjs,base_replay.py,base_cases.lsrk,private.lsrk,replay.lsrk,vectors.lsrk}; do
+           delivery/oracle/{fault.sh,fault.mjs,base_replay.py,base_cases.lsrk,edges.lsrk,private.lsrk,replay.lsrk,vectors.lsrk}; do
     mkdir -p "$root/$(dirname "$src")"
     cp "$src" "$root/$src"
 done

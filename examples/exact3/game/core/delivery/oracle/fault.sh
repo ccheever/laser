@@ -14,7 +14,7 @@ case ${1:-delivery} in
     xargs cat < base/join > "$work/trial.lsrk"
     if [[ $1 == garden ]]; then cat base/roll_at.lsrk >> "$work/trial.lsrk"; fi
     python3 delivery/oracle/base_replay.py >> "$work/trial.lsrk"
-    cat base/{chance_tests,section_tests}.lsrk oracle/base/blocks.lsrk delivery/oracle/base_cases.lsrk >> "$work/trial.lsrk"
+    cat base/{chance_tests,section_tests}.lsrk oracle/base/blocks.lsrk delivery/oracle/{base_cases,edges}.lsrk >> "$work/trial.lsrk"
     ;;
   *) exit 2 ;;
 esac

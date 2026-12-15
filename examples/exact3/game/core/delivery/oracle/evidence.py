@@ -47,6 +47,12 @@ for row in rows:
     for source in row['k_paths'].split():
         assert (core / source).is_file()
 base = json.loads(read(core / 'evidence.json'))
+assert read('rust-version') == read('adapter-version')
+assert read('rust-version').startswith('rustc 1.100.1 ')
+assert read('probe.log') == '27 public runtime comparisons passed'
+assert read('blocks.log').splitlines()[-1] == f"{parity('garden.log') - 2} passed"
+assert sha('vectors.lsrk') == sha(directory / 'oracle/vectors.lsrk')
+assert sha('edges.lsrk') == sha(directory / 'oracle/edges.lsrk')
 assert base['exact3_pin'] == read('exact3-pin')
 assert sha(core / 'types.lsrk') == base['shared_sha256']
 fixtures = json.loads(read('fixtures.json'))
@@ -72,7 +78,7 @@ receipt = {
                  node=subprocess.check_output(['node', '--version'], text=True).strip()),
     'join_sha256': sha('gc.lsrk'),
     'base': dict(evidence='../evidence.json', rows=['src/chance.rs', 'src/save/lz.rs', 'tests/roll_at.rs'],
-                 compiler_pin=base['compiler_pin'], shared_sha256=base['shared_sha256']),
+                 samples_sha256=sha(core / 'oracle/base/samples.txt'), shared_sha256=base['shared_sha256']),
     'rungs': {
         '1': dict(commands=[
             'laser verify gc.lsrk --lean --target={native64,wasm32} --json',
@@ -82,11 +88,13 @@ receipt = {
             native64=lean('native64'), wasm32=lean('wasm32'), tests=lean('tests')),
         '2': dict(commands=[
             'cargo build --offline --locked -p exact-game-core -p exact-game-store',
-            './record > vectors.lsrk', 'laser test replay.lsrk --target=native64',
+            './record > vectors.lsrk', 'cmp vectors.lsrk and edges.lsrk with committed Rust answers',
+            'bash delivery/oracle/fault.sh garden (laser test)', 'bash delivery/oracle/fault.sh base (Lean Wasm and Node)', 'laser test replay.lsrk --target=native64',
             'bash oracle/fixtures.sh $out stock', 'python3 oracle/folds.py',
             'bash oracle/wasm.sh', 'python3 oracle/mutate.py'],
             arms=['native-O3', 'forced checks with ASan/UBSan', 'Pilot'],
-            replay_tests=parity('replay.log'), vectors_sha256=sha('vectors.lsrk'),
+            base_tests=parity('garden.log'), base_wasm=parity('garden.log') - 2,
+            edges_sha256=sha('edges.lsrk'), replay_tests=parity('replay.log'), vectors_sha256=sha('vectors.lsrk'),
             mixed_samples_sha256=sha(directory / "oracle/mixed.csv"),
             fixture_tests=rust('stock.log'), folds=fixtures, fold_sha256=sha('folds.bin'),
             wasm=wasm, mutations_rejected=mutations, mutations_survived=0),
@@ -97,7 +105,9 @@ receipt = {
             'cargo test --offline --locked -p exact-game-core',
             'cargo test --offline --locked -p exact-game-drift',
             'cargo test --offline --locked -p exact-game-core --test suite -- --include-ignored cues:: hash:: roll_at::',
+            'cargo run --offline --locked -p exact-game-core --example gc_delivery_probe',
             'diff -qr stock-trace integrated-trace'],
+            public_comparisons=int(read('probe.log').split()[0]),
             files=[r['rust_path'] for r in rows],
             core=rust('exact-game-core.log'), dependent='exact-game-drift',
             dependent_tests=rust('exact-game-drift.log'), assigned=rust('integrated.log'),

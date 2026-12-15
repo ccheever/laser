@@ -17,3 +17,10 @@ the standalone join as requested. The scratch adapter calls the lead's
 standalone overlay without --joined. The lane's six-row coverage.csv
 includes the base entries as directed by PLAN.md. Please count each once
 when merging the root ledger.
+
+Delivery now also joins sequence.lsrk (the GDSeq projection) and
+vendor/game/data/fixed.lsrk for fixed sequence counts. These are only
+in the delivery join. The value calls take caps after payload. Pass
+an empty slice for a wire-only shape or supply every Str and Seq cap
+as an LE32 word in declaration preorder, including u32::MAX for
+uncapped declarations. No change requested to types.lsrk.
