@@ -209,3 +209,10 @@ fn seam_json_string(s,key: Slice[u8],edit tmp: Slice[u8],edit dst: Slice[u8]) ->
 	var n: u32=0
 	if gr_unquote(s:,edit cursor: p,edit dst:,edit size: n)!=0: return SEAM_NONE
 	return n
+
+// Num::Display and Piece share Plan's JSON formatting mode. In
+// particular, the two signed zeros are both written as a single 0.
+@export_abi
+pub fn seam_encoding_number(bits: u64,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	return seam_fetch_number(bits:,mode: 2,at: 0,edit dst:)

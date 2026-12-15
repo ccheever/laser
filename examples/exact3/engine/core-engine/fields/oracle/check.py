@@ -32,6 +32,19 @@ def run(*cmd, cwd=None, reject=False):
     return p.stdout
 
 
+def unicode_tables():
+    for key,source in [('md','integration/unicode.lsrk'),('base',join.text+'.lsrk')]:
+        binary=scratch/(key+'_unicode')
+        run('rustc','--edition=2021','-O','oracle/'+key+'_unicode.rs','-o',binary)
+        output=run(binary)
+        data=Path(source).read_text()
+        if key=='base':
+            data=''.join(line for line in data.splitlines(True) if line.startswith('const BASE_'))
+        assert output==data,source
+        evidence.setdefault('unicode',{})[key]=dict(scalars=0x110000-0x800,
+            sha256=hashlib.sha256(output.encode()).hexdigest())
+
+
 def compile_reference():
     artifacts = run('cargo', 'build', '--locked', '--offline', '-p', 'exact-core-engine',
                     '--message-format=json', cwd=rust)
@@ -95,10 +108,13 @@ def check_math(actual):
                 if key=='range':
                     std=row.split('\t')[-1]
                     value=bits[0]
+                    if (int(value)&0x7fffffffffffffff)>0x7ff0000000000000:
+                        value=str(0x7ff8000000000000)
                     row=row.rsplit('\t',1)[0]+'\t'+value
                 else:
                     x,value,std=bits
-                    tests.append(f'if base_{key}({x})!={value}: return false')
+                    condition=carried_tests.differs(f'base_{key}({x})',value)
+                    tests.append(f'if {condition}: return false')
                 stat=stats[key]
                 stat['calls']+=1
                 stat['differing']+=int(not equal_bits(value,std))
@@ -173,12 +189,15 @@ def replay(name, code, tests, count, faults, quick=False):
 
 seeds={
     'carried':[('flags=flags|16','flags=flags|32'),('if b==58: return i==0','if b==58: return i!=0'),
-               ('dst[first]=123','dst[first]=125'),('span.a<span.b','span.a<=span.b')],
+               ('dst[first]=123','dst[first]=125'),('span.a<span.b','span.a<=span.b'),
+               ('pool.eq_at(at,target)','not pool.eq_at(at,target)')],
     'controls':[('hi=lo\n','hi=0.0\n'),('million: f32=1000000.0','million: f32=100000.0')],
-    'effects':[('if c<r: spacing=c','if c>r: spacing=c')],
+    'effects':[('if c<r: spacing=c','if c>r: spacing=c'),
+               ('entry[5]|(entry[6]<<1)','entry[6]|(entry[5]<<1)')],
     'projection':[('dst[at]=101\n\tat+=1\n\tlet digits=base_digits','dst[at]=69\n\tat+=1\n\tlet digits=base_digits')],
     'markdown':[('return as_i64(used)','return as_i64(used)+1')],
-    'sides':[('compared+=1','compared+=2'),('rows[p+2]=handle','rows[p+2]=0')]
+    'sides':[('compared+=1','compared+=2'),('rows[p+2]=handle','rows[p+2]=0'),
+             ('not before.eq_at(0,after)','before.eq_at(0,after)')]
 }
 
 
@@ -201,6 +220,7 @@ def main(mode):
         evidence['source_sha256'] = digest.hexdigest()
         assert digest.hexdigest()=='f8708af15f801729cc8c2d9367a8c78c2a60a9257f005c2c369670cd637474c3'
         build(join.engine())
+        unicode_tables()
         compile_reference()
         if mode=='bench':
             print(run(scratch/'reference','bench'),end='')

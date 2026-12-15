@@ -78,11 +78,19 @@ mod admission {
             assert!(catch_unwind(|| initial_bytes(3, lengths)).is_err());
         }
         assert_eq!(initial_bytes(10, [max, 0, 0, 0]), 12);
-        assert_eq!(initial_bytes(10, [2048, 0, 0, 0]), 1081344);
-        assert_eq!(initial_bytes(3, [8388543, 1, 0, 0]), u32::MAX - 255);
-        assert!(catch_unwind(|| initial_bytes(3, [8388543, 1, 1, 0])).is_err());
-        assert_eq!(grow(u32::MAX / 2), u32::MAX - 1);
-        assert!(catch_unwind(|| grow(u32::MAX / 2 + 1)).is_err());
+        assert_eq!(initial_bytes(10, [2048, 0, 0, 0]), 802816);
+        for n in [8_388_543, 8_388_544, 8_506_923, 9_000_000] {
+            assert_eq!(initial_bytes(3, [n, 0, 0, 0]), size(4 * (4096 + 96 * n)));
+        }
+        let last = (max / 4 - 4096) / 96;
+        assert_eq!(
+            initial_bytes(3, [last, 0, 0, 0]),
+            size(4 * (4096 + 96 * last))
+        );
+        assert!(catch_unwind(|| initial_bytes(3, [last + 1, 0, 0, 0])).is_err());
+        assert_eq!(grow(8192), 16384);
+        assert_eq!(grow(u32::MAX / 2 + 1), u32::MAX - 3);
+        assert!(catch_unwind(|| grow(u32::MAX - 3)).is_err());
     }
     use super::*;
 }

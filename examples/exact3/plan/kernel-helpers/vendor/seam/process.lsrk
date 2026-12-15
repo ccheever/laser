@@ -52,3 +52,42 @@ pub fn seam_process_summary(body: Slice[u8],program: bool,edit tmp: Slice[u8],ed
 		if n!=SEAM_NONE: return n
 	if program: return SEAM_NONE
 	return gr_put(edit dst:,p: 0,s: b"process")
+
+// Output is POST, the process URL and the unmodified binary body. The
+// field table publishes two cumulative ends, flags and the caller's limit.
+@export_abi
+pub fn seam_process_request(body: Slice[u8],stream: bool,limit: u32,edit fields: Slice[u32],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if fields.len<4: return SEAM_NONE
+	let method=gr_put(edit dst:,p: 0,s: b"POST")
+	let url=gr_put(edit dst:,p: method,s: SEAM_PROCESS_URL)
+	let end=gr_put(edit dst:,p: url,s: body)
+	if end==SEAM_NONE: return SEAM_NONE
+	var flags=SEAM_INDEPENDENT
+	if stream: flags=flags|SEAM_STREAM|SEAM_SOCKET
+	if body.len!=0: flags=flags|SEAM_BODY
+	fields[0]=method
+	fields[1]=url
+	fields[2]=flags
+	fields[3]=limit
+	return end
+
+// WorkClock is a host interface. The driver supplies a clock identity.
+// 1 advance (raw f64), 2 read deadline, 3 read owed. Zero is idle.
+// Each accepted completion consumes exactly one outstanding request.
+@export_abi
+pub fn seam_process_clock(edit state: Slice[u64],op: u32,clock,payload: u64,present: bool) -> u32:
+	facets no_gc, fuel
+	if state.len<4 or clock==0: return SEAM_NONE
+	if op!=0:
+		if op>3 or state[0]!=0: return SEAM_NONE
+		state[0]=clock
+		state[1]=as_u64(op)
+		state[2]=payload
+		state[3]=0
+		return op
+	if state[0]!=clock: return SEAM_NONE
+	state[0]=0
+	state[2]=payload
+	if present: state[3]=1
+	return 0

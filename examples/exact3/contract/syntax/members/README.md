@@ -69,6 +69,10 @@ locked package's identity and checksum with RUST_TREE/Cargo.lock. Cargo
 builds and tests run offline and locked. The production build uses no
 Rust source. The Rust toolchain is selected by RUSTUP_TOOLCHAIN. Supply
 K_PIN and EXACT3_PIN for evidence when running outside the port environment.
+The first output line gives the run directory under CARGO_TARGET_DIR.
+The check writes evidence.json, mutations.tsv, the candidate vector archive
+and logs there. Committed evidence is a snapshot of a successful run.
+Cargo supplies the actual library paths through its JSON build messages.
 
 The unmodified release crate supplies the text and editor answers.
 A separate scratch copy records calls while running the existing tests.
@@ -81,9 +85,22 @@ in scope, borrows Rust AST values as handles and decodes K output
 back into the required Rust shapes. The Rust types, their derived traits
 and the rest of the parser stay available to the unchanged tests.
 Static references use the K constants. Runtime queries call K before
-interning the returned bytes in that vocabulary.
+interning the returned bytes in that vocabulary. Both drivers construct
+all 91 payload shapes. The adapter round-trips each through K and checks
+equality. Both call Step::kind on each of the 47 concrete steps.
 
-The default check also runs 31 targeted mutations and a focused kmutate
+Lengths and counts cross the adapter through checked conversions. A
+splice cut past the list end returns false in K. The adapter panics before
+publishing the result. A child-process check observes the Rust and adapter
+panics for the same bad cut and the adapter refusal for a method argument
+index one larger than u32::MAX. The largest in-range index is in replay.
+
+No floating-point operation here produces a NaN result to compare.
+ParamValue::text compares the displayed NaN spelling. Row storage preserves
+opaque input bits, including NaN payloads and both zero signs. Only the
+number writer folds negative zero, matching Rust's integer formatting.
+
+The default check also runs 38 targeted mutations and a focused kmutate
 sweep. Run ./check.sh sweep to repeat just the sweep from committed
 vectors. The sweep includes each module's own cases and reachable
 definitions, with the first batch of 24 views for the editor. The full
@@ -92,9 +109,9 @@ replay includes all views. See [evidence](evidence.json) for actual counts.
 ## Scaffolding
 
 The seven production K files total 545 lines. The private tests occupy
-248 lines. The oracle directory contains 1,297 lines of harness source
+428 lines. The oracle directory contains 1,414 lines of harness source
 outside adapter/, including the benchmark, replay and audit scripts.
-The adapter is 505 source lines including the projection generator and
-its runner. check.sh has 47 lines. These counts exclude Cargo.lock,
+The adapter is 515 source lines including the projection generator and
+its runner. check.sh has 52 lines. These counts exclude Cargo.lock,
 generated bindings, scratch output, vectors and logs. None of the
 scaffolding contributes to port coverage.

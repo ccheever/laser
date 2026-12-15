@@ -6,26 +6,33 @@ pub struct NodeCache {
 }
 impl NodeCache {
     pub fn new(arena: &FragmentArena, node: NodeKey) -> Self {
+        let mut data = Box::new([0; 132]);
+        assert!(k::la_graph_new_cache(&mut *data, key(node)).unwrap());
         Self {
             observed: None,
             arena: arena.clone(),
             node,
-            data: Box::new([0; 132]),
+            data,
         }
+    }
+    fn observe(&self, node: NodeKey, op: u32) -> bool {
+        k::la_graph_observed(key(self.node), key(node), self.observed.is_some(), op).unwrap()
     }
     fn update(&mut self, src: &[u64]) {
         let mut s = self.arena.store.borrow_mut();
         let g = &mut s.graph;
         g.reserve(12);
-        assert!(k::la_graph_cache(
-            &mut g.slots,
-            &g.rows,
-            &mut g.fifo,
-            &mut *self.data,
-            src,
-            &mut [0; 2]
-        )
-        .unwrap());
+        assert!(
+            k::la_graph_cache(
+                &mut g.slots,
+                &g.rows,
+                &mut g.fifo,
+                &mut *self.data,
+                src,
+                &mut [0; 2]
+            )
+            .unwrap()
+        );
     }
     fn read(&self, src: &[u64]) -> Option<[u64; 2]> {
         let mut dst = [0; 2];
@@ -88,7 +95,7 @@ impl NodeCache {
         kind: CacheKind,
         key: Key,
     ) -> Option<(FragmentId, HeightProof)> {
-        self.read(&[6, solver as u64, kind as u64, key.0 .0 as u64, key.1 .0])
+        self.read(&[6, solver as u64, kind as u64, key.0.0 as u64, key.1.0])
             .map(|d| (FragmentId(d[0] as u32), proof(d[1])))
     }
     pub fn store_intrinsic(

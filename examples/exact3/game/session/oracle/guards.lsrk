@@ -35,6 +35,7 @@ pub fn test_gs_no_sum_space() -> bool:
 pub fn test_gs_paint_space() -> bool:
 	var plane: FixedArray[u64, 1]=fixed_new()
 	if gs_paint(edit plane: plane.as_mut_slice(), width: 2, height: 1, left: 0.0, top: 0.0, right: 1.0, bottom: 1.0, depth: 1.0, tint: 23): return false
+	if gs_paint(edit plane: plane.as_mut_slice(), width: 1, height: 2, left: 0.0, top: 0.0, right: 1.0, bottom: 1.0, depth: 1.0, tint: 23): return false
 	return plane[0]==0
 
 pub fn test_gs_message_space() -> bool:
@@ -406,3 +407,22 @@ pub fn test_gs_live_transition() -> bool:
 	if gs_live_release(tag: 4, cancel: true, skip: false)!=3: return false
 	if gs_live_release(tag: 4, cancel: false, skip: false)!=0: return false
 	return gs_live_release(tag: 1, cancel: false, skip: true)==0
+
+pub fn test_gs_colour_guards() -> bool:
+	facets fuel
+	var r: FixedArray[u32, 8]=fixed_new()
+	var p: FixedArray[u64, 1]=fixed_new()
+	var o: FixedArray[u64, 2]=fixed_new()
+	var w: FixedArray[u64, 2]=fixed_new()
+	var n: FixedArray[u64, 6]=fixed_new()
+	var c: FixedArray[u64, 2]=fixed_new()
+	var dst: FixedArray[u8, 29]=fixed_new()
+	for i in 0..<7:
+		let v=gs_colours(rows: r.as_slice().take(8-as_u32(i==0)), width: 1, height: 1, slow: false, edit plane: p.as_mut_slice().tail_mut(as_u32(i==1)), edit order: o.as_mut_slice().tail_mut(as_u32(i==2)), edit work: w.as_mut_slice().tail_mut(as_u32(i==3)), edit nodes: n.as_mut_slice().tail_mut(as_u32(i==4)), edit colours: c.as_mut_slice().tail_mut(as_u32(i==5)))
+		if i<6 and v.ok!=0: return false
+		if i==6 and (v.ok!=1 or v.count!=1 or c[1]!=4294967296): return false
+	for i in 0..<6:
+		let size=gs_report_bytes(tick: 1, phase: 0, w: 1, h: 1, rects: r.as_slice().take(as_u32(i==1)), colours: c.as_slice().take(as_u32(i==2)), binary: i!=3, edit dst: dst.as_mut_slice().tail_mut(as_u32(i==4)+29*as_u32(i==0)))
+		if i<5 and size!=0: return false
+		if i==5 and size!=29: return false
+	return true

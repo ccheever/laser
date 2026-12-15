@@ -1,0 +1,56 @@
+// Both transparent wrappers have one required positional field at tag zero.
+// The evolution cursor of the data owner lends this field after planning.
+record GcPoseDescriptor:
+	id: u64
+	child: u64
+	tag: u32
+	fields: u32
+	positional: bool
+	inline_value: bool
+	defaulted: bool
+
+@export_abi
+pub fn gc_pose_descriptor(world: bool) -> GcPoseDescriptor:
+	facets fuel
+	var index: u32=0
+	if world: index=2
+	return GcPoseDescriptor(id: gc_pose_column_id(index), child: gd_fnv1a(b"Pose"), tag: 0, fields: 1, positional: true, inline_value: true, defaulted: false)
+
+@export_abi
+pub fn gc_pose_default(edit dst: Slice[f32]) -> bool:
+	requires dst.len==10
+	return gc_pose_pack(edit dst:, p: gc_pose_value(gc_pose_math_pose_identity()))
+
+@export_abi
+pub fn gc_pose_equal(a, b: Slice[f32]) -> bool:
+	requires a.len==10
+	requires b.len==10
+	return gc_pose_math_pose_eq(a: gc_pose_math(gc_pose_unpack(a)), b: gc_pose_math(gc_pose_unpack(b)))
+
+// The ten input words are raw, including NaNs. Encoding alone canonicalizes.
+@export_abi
+pub fn gc_data_encode_transform(words: Slice[u32], edit dst: Slice[u8]) -> u32:
+	let result=gc_pose_math_encode(kind: 10, words:, edit dst:)
+	return result.at
+
+@export_abi
+pub fn gc_data_encode_world_pose(words: Slice[u32], edit dst: Slice[u8]) -> u32:
+	return gc_data_encode_transform(words:, edit dst:)
+
+// Successful decode consumes 40 bytes. A shorter count is the reader's
+// position at the start of the first incomplete word. No words are published.
+@export_abi
+pub fn gc_data_decode_transform(src: Slice[u8], edit words: Slice[u32]) -> u32:
+	requires words.len==10
+	let result=gc_pose_math_decode(kind: 10, src:, edit words:)
+	return result.at
+
+@export_abi
+pub fn gc_data_decode_world_pose(src: Slice[u8], edit words: Slice[u32]) -> u32:
+	requires words.len==10
+	return gc_data_decode_transform(src:, edit words:)
+
+@export_abi
+pub fn gc_data_skip_pose(available: u32) -> u32:
+	if available<40: return available&0xfffffffc
+	return 40

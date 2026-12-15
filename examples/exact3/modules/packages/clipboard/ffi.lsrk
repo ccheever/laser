@@ -1,0 +1,27 @@
+const CLIP_CODES: Slice[u8]=b"OK PAYLOAD_TOO_LARGE INVALID_PNG_SIGNATURE TRUNCATED_CHUNK INVALID_CHUNK_TYPE BAD_CHUNK_CRC MISSING_IHDR MISSING_IEND UNKNOWN_CRITICAL_CHUNK INVALID_UTF8 NULL_ARGUMENT UNKNOWN_STATUS "
+
+@export_abi
+pub fn clip_code(status: u32, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	var index: u32=0
+	var start: u32=0
+	for i in 0..<CLIP_CODES.len:
+		if CLIP_CODES[i]!=32: continue
+		if status==index or index==11:
+			let tail=CLIP_CODES.tail(start)
+			var n: u32=0
+			if not ms_put(edit dst:, edit n:, v: tail.take(i-start)): return 0
+			return n
+		start=i+1
+		index+=1
+	return 0
+
+// 0 absent output, 1 initialize and refuse, 2 lend, 3 reset, 4 free and reset.
+@export_abi
+pub fn clip_buffer(freeing, output, input: bool, size: u64) -> u32:
+	if not output: return 0
+	if freeing:
+		if input: return 4
+		return 3
+	if not input and size!=0: return 1
+	return 2

@@ -1,20 +1,24 @@
-"""Alternate processes and collect each child's own peak RSS with wait4."""
-import os
+"""Alternate processes and collect peak RSS for the measured binary."""
+import re
 import subprocess
 import sys
 
 
 def run(arm):
-    with subprocess.Popen(["./bench", arm], stdout=subprocess.PIPE) as child:
-        elapsed = child.stdout.read()
-        _, status, usage = os.wait4(child.pid, 0)
-        child.returncode = os.waitstatus_to_exitcode(status)
-        if child.returncode:
-            raise SystemExit(f"{arm} failed ({child.returncode})")
-    kib = usage.ru_maxrss
-    if sys.platform == "darwin":
-        kib //= 1024
-    return int(elapsed), kib
+    # A Python fork's high water mark can exceed that of the benchmark.
+    # Let the platform's time executable launch and measure it directly.
+    mac = sys.platform == "darwin"
+    flags = ["-l"] if mac else ["-f", "%M"]
+    result = subprocess.run(["time", *flags, "./bench", arm], capture_output=True,
+                            text=True, check=True)
+    if mac:
+        size = re.search(r"(\d+)\s+maximum resident set size", result.stderr)
+        if not size:
+            raise RuntimeError(result.stderr)
+        peak = int(size[1]) // 1024
+    else:
+        peak = int(result.stderr.strip())
+    return int(result.stdout), peak
 
 
 print('root_admission_505000,first,rust_ns,laser_ns,rust_peak_kib,laser_peak_kib')

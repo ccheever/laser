@@ -213,5 +213,49 @@
       "trim": 40,
       "axes": 9
     }
+  },
+  "computed_list": {
+    "source_sha256": "0a3a3cf56b7e010108659eb0ff3ee76e8ca18cd345551e51d0585303f9e38413",
+    "vectors_sha256": "f8bce4c793155cd7b2314c328c43b2c0c3ee9c215e857ee3a8f054d9abf70644",
+    "commands": [
+      "laser verify styles.lsrk --lean",
+      "laser test suite.lsrk",
+      "laser build portable.lsrk --target=wasm32 --release --lean -o suite.wasm --wasm-export laser_test_cl_styles_* (each test)",
+      "node oracle/wasm.js 302",
+      "laser test mutant.lsrk (computed and possibilities seeds from oracle/mutations.py)"
+    ],
+    "approved": 1439,
+    "residual": 930,
+    "tests": 302,
+    "wasm_tests": 302,
+    "vectors": {
+      "computed": 289,
+      "possibilities": 8,
+      "branches": 400,
+      "template": 436,
+      "sides": 319,
+      "side_arm": 203,
+      "line_width": 108,
+      "px": 108,
+      "measure": 108,
+      "type_rows": 288,
+      "tokens": 72,
+      "press": 1,
+      "row_name": 256,
+      "target": 22,
+      "state": 154,
+      "lint": 336,
+      "value": 336,
+      "atoms": 300,
+      "decorations": 300,
+      "scheme": 144,
+      "atom": 144,
+      "short": 144,
+      "rows": 17,
+      "long": 16,
+      "trim": 40,
+      "axes": 9
+    },
+    "mutations_refused": 13
   }
 }

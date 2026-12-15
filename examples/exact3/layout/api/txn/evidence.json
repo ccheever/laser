@@ -1,6 +1,11 @@
 {
+  "audit_source": {
+    "joined_names": 2637,
+    "largest_local_arrays": 55296,
+    "coverage_rows": 9
+  },
   "host": "macOS-27.2.1-arm64-arm-64bit",
-  "source_sha256": "c0c4e9c2b0859e830ab43ba15ae7795ba3fc9a0ff5bc8928e0bf9cb05a004e64",
+  "source_sha256": "1fb43c9e92fe40f21f09689f6a21e0b8a1a5e274fbef53c3e4fad895e4b029e3",
   "rung1": {
     "commands": [
       "laser verify txn.lsrk --target={native64,wasm32} --lean --json",
@@ -8,14 +13,14 @@
       "laser build txn.lsrk --target=wasm32 --release --lean -o txn.wasm --json"
     ],
     "native64": {
-      "approved": 6042,
-      "total": 10818,
-      "residual": 4776
+      "approved": 6864,
+      "total": 12017,
+      "residual": 5153
     },
     "wasm32": {
-      "approved": 6042,
-      "total": 10818,
-      "residual": 4776
+      "approved": 6864,
+      "total": 12017,
+      "residual": 5153
     }
   },
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
@@ -26,7 +31,7 @@
   "products": {
     "commands": [
       "cargo build --offline --locked --release -p exact-layout --examples --message-format=json",
-      "clang -O3 -ffp-contract=off product.c libtxn.a (dead strip)",
+      "clang -O3 -ffp-contract=off product.c libtxn.a -Wl,-dead_strip -lm",
       "nm --defined-only on three products"
     ],
     "symbols": {
@@ -65,16 +70,16 @@
     "vectors": 158,
     "tests": {
       "ok": true,
-      "passed": 91,
+      "passed": 117,
       "failed": 0,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
       ],
-      "elapsed_ms": 35970.353
+      "elapsed_ms": 26285.286
     },
-    "wasm_cases": 221,
+    "wasm_cases": 247,
     "targeted": [
       {
         "command": "laser test seed.lsrk --json",
@@ -96,44 +101,265 @@
       }
     ],
     "audit": {
-      "command": "kmutate <each SOURCES file> --root . --seed 1 --max 6 --jobs 2 --run 'python3 -B oracle/mutate.py'",
+      "command": "kmutate <file> --root . --seed 1 --max <limits[file]> --jobs 2 --run <lane environment when available, then python3 -B oracle/mutate.py>",
+      "limits": {
+        "products.lsrk": 40,
+        "snapshot.lsrk": 6,
+        "rollback.lsrk": 40,
+        "incremental.lsrk": 6,
+        "fields.lsrk": 6,
+        "restore.lsrk": 6,
+        "revalidate.lsrk": 6,
+        "common.lsrk": 40,
+        "retirement.lsrk": 6,
+        "validate.lsrk": 6,
+        "holds.lsrk": 6,
+        "isolated.lsrk": 6,
+        "undo.lsrk": 40,
+        "publication.lsrk": 40,
+        "control.lsrk": 6
+      },
       "exit": 0,
       "cases": {
         "products.lsrk": [
           {
-            "line": 33,
+            "line": 6,
+            "was": "product==0",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "line": 8,
+            "was": "product==2",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "line": 18,
+            "was": "<",
+            "became": "<=",
+            "result": "refused"
+          },
+          {
+            "line": 20,
+            "was": ">",
+            "became": ">=",
+            "result": "refused"
+          },
+          {
+            "line": 21,
+            "was": ">",
+            "became": ">=",
+            "result": "refused"
+          },
+          {
+            "line": 21,
             "was": "!=",
             "became": "==",
             "result": "refused"
           },
           {
-            "line": 52,
-            "was": "id==LA_GRAPH_NONE",
+            "line": 34,
+            "was": "not factory.present or factory.id!=1",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "line": 35,
+            "was": "not la_layout_tree_contains(m:, node: root)",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "line": 36,
+            "was": "false",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "line": 37,
+            "was": "!=",
+            "became": "==",
+            "result": "refused"
+          },
+          {
+            "line": 39,
+            "was": "!=",
+            "became": "==",
+            "result": "refused"
+          },
+          {
+            "line": 45,
+            "was": "not",
+            "became": "(removed)",
+            "result": "refused"
+          },
+          {
+            "line": 48,
+            "was": "!=",
+            "became": "==",
+            "result": "refused"
+          },
+          {
+            "line": 48,
+            "was": "la_layout_job_step(edit job:, edit budget:, checking: false, releases: false)!=LA_JOB_FRAME",
             "became": "false",
             "result": "SURVIVED"
           },
           {
-            "line": 146,
-            "was": "extra.len<3",
+            "line": 66,
+            "was": "true",
             "became": "false",
             "result": "refused"
           },
           {
-            "line": 163,
-            "was": ">=",
-            "became": ">",
+            "line": 72,
+            "was": "la_layout_job_step(edit job:, edit budget:, checking: false, releases: false)!=LA_JOB_DIFF",
+            "became": "true",
             "result": "refused"
           },
           {
-            "line": 163,
+            "line": 73,
+            "was": "not la_txn_first_receipt(rows: rows.as_slice(), root: id, edit budget:)",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "line": 87,
+            "was": "prior.present or not job.accepted.present or observation[13]!=la_graph_optional(job.accepted)",
+            "became": "false",
+            "result": "SURVIVED"
+          },
+          {
+            "line": 87,
+            "was": "prior.present or not job.accepted.present or observation[13]!=la_graph_optional(job.accepted)",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "line": 89,
+            "was": "not la_live_job_handoff(edit links: links.as_mut_slice(), slot: session.slot)",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "line": 89,
+            "was": "not la_live_job_handoff(edit links: links.as_mut_slice(), slot: session.slot)",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "line": 91,
             "was": "!=",
             "became": "==",
             "result": "refused"
           },
           {
-            "line": 188,
-            "was": "false",
+            "line": 91,
+            "was": "la_layout_releases_step(edit links: links.as_mut_slice(), edit budget:)!=session.slot",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "line": 94,
+            "was": "!=",
+            "became": "==",
+            "result": "refused"
+          },
+          {
+            "line": 98,
+            "was": "drain.refused or drain.request!=la_graph_pair(hi: LA_GRAPH_SPACE, lo: space)",
+            "became": "false",
+            "result": "SURVIVED"
+          },
+          {
+            "line": 98,
+            "was": "drain.refused or drain.request!=la_graph_pair(hi: LA_GRAPH_SPACE, lo: space)",
             "became": "true",
+            "result": "refused"
+          },
+          {
+            "line": 101,
+            "was": "not la_release_queue_is_empty(fifo.as_slice()) or la_fragment_arena_fragment_count(slots.as_slice())!=0",
+            "became": "false",
+            "result": "SURVIVED"
+          },
+          {
+            "line": 102,
+            "was": "not",
+            "became": "(removed)",
+            "result": "refused"
+          },
+          {
+            "line": 118,
+            "was": "not root.present",
+            "became": "false",
+            "result": "SURVIVED"
+          },
+          {
+            "line": 139,
+            "was": "status!=0 or result[0]!=stored",
+            "became": "false",
+            "result": "SURVIVED"
+          },
+          {
+            "line": 152,
+            "was": "true",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "line": 155,
+            "was": "true",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "line": 156,
+            "was": "not reply.ok",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "line": 184,
+            "was": "==",
+            "became": "!=",
+            "result": "refused"
+          },
+          {
+            "line": 184,
+            "was": "and",
+            "became": "or",
+            "result": "SURVIVED"
+          },
+          {
+            "line": 198,
+            "was": "!=",
+            "became": "==",
+            "result": "refused"
+          },
+          {
+            "line": 198,
+            "was": "true",
+            "became": "false",
+            "result": "SURVIVED"
+          },
+          {
+            "line": 198,
+            "was": "!=",
+            "became": "==",
+            "result": "refused"
+          },
+          {
+            "line": 200,
+            "was": "true",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "line": 203,
+            "was": "!=",
+            "became": "==",
             "result": "refused"
           }
         ],
@@ -177,39 +403,243 @@
         ],
         "rollback.lsrk": [
           {
-            "line": 32,
-            "was": "records==0",
+            "line": 23,
+            "was": "false",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "line": 23,
+            "was": "true",
             "became": "false",
             "result": "refused"
           },
           {
-            "line": 34,
+            "line": 32,
+            "was": "records==0",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "line": 35,
+            "was": "removed",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "line": 35,
+            "was": "removed",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "line": 36,
+            "was": "undo",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "line": 36,
+            "was": "undo",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "line": 38,
+            "was": "saved",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "line": 40,
+            "was": "pending",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "line": 41,
+            "was": "undo",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "line": 42,
+            "was": "!=",
+            "became": "==",
+            "result": "refused"
+          },
+          {
+            "line": 44,
+            "was": "dirty",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "line": 45,
+            "was": "retiring",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "line": 45,
             "was": "retiring",
             "became": "true",
             "result": "refused"
           },
           {
-            "line": 59,
-            "was": "==",
-            "became": "!=",
+            "line": 46,
+            "was": "calc",
+            "became": "true",
             "result": "refused"
           },
           {
-            "line": 66,
-            "was": "state.len<4",
+            "line": 52,
+            "was": "action==LA_TXN_YIELD",
             "became": "false",
             "result": "refused"
           },
           {
-            "line": 66,
-            "was": "<",
-            "became": "<=",
+            "line": 54,
+            "was": "not la_budget_charge(edit budget:, units: 1)",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "line": 54,
+            "was": "not",
+            "became": "(removed)",
+            "result": "refused"
+          },
+          {
+            "line": 59,
+            "was": "action==LA_TXN_DRAIN or (wide and action==LA_TXN_RESTORE)",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "line": 59,
+            "was": "or",
+            "became": "and",
+            "result": "refused"
+          },
+          {
+            "line": 59,
+            "was": "and",
+            "became": "or",
+            "result": "refused"
+          },
+          {
+            "line": 59,
+            "was": "action==LA_TXN_DRAIN or (wide and action==LA_TXN_RESTORE)",
+            "became": "false",
             "result": "refused"
           },
           {
             "line": 80,
             "was": "==",
             "became": "!=",
+            "result": "refused"
+          },
+          {
+            "line": 80,
+            "was": "==",
+            "became": "!=",
+            "result": "refused"
+          },
+          {
+            "line": 88,
+            "was": "previous==0",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "line": 88,
+            "was": "==",
+            "became": "!=",
+            "result": "refused"
+          },
+          {
+            "line": 89,
+            "was": "previous==1",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "line": 89,
+            "was": "==",
+            "became": "!=",
+            "result": "refused"
+          },
+          {
+            "line": 91,
+            "was": "pending",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "line": 92,
+            "was": "removed",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "line": 94,
+            "was": "previous==3",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "line": 94,
+            "was": "==",
+            "became": "!=",
+            "result": "refused"
+          },
+          {
+            "line": 101,
+            "was": "boxed",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "line": 101,
+            "was": "boxed",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "line": 102,
+            "was": "pending",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "line": 102,
+            "was": "pending",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "line": 107,
+            "was": "or",
+            "became": "and",
+            "result": "refused"
+          },
+          {
+            "line": 107,
+            "was": "not live or value.len==0",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "line": 107,
+            "was": "==",
+            "became": "!=",
+            "result": "refused"
+          },
+          {
+            "line": 107,
+            "was": "not live or value.len==0",
+            "became": "true",
             "result": "refused"
           }
         ],
@@ -291,14 +721,8 @@
         ],
         "restore.lsrk": [
           {
-            "line": 14,
-            "was": "false",
-            "became": "true",
-            "result": "refused"
-          },
-          {
-            "line": 19,
-            "was": "current.present or tag==LA_TXN_INSERT",
+            "line": 17,
+            "was": "tag!=LA_TXN_REMOVE",
             "became": "false",
             "result": "refused"
           },
@@ -309,21 +733,27 @@
             "result": "refused"
           },
           {
-            "line": 65,
-            "was": "commit",
+            "line": 62,
+            "was": "or",
+            "became": "and",
+            "result": "refused"
+          },
+          {
+            "line": 83,
+            "was": "not",
+            "became": "(removed)",
+            "result": "refused"
+          },
+          {
+            "line": 103,
+            "was": "true",
             "became": "false",
             "result": "refused"
           },
           {
-            "line": 88,
-            "was": "a==LA_TXN_CALC",
-            "became": "true",
-            "result": "refused"
-          },
-          {
             "line": 106,
-            "was": "not",
-            "became": "(removed)",
+            "was": "log[at]>LA_TXN_REMOVE",
+            "became": "false",
             "result": "refused"
           }
         ],
@@ -362,6 +792,248 @@
             "line": 158,
             "was": "or",
             "became": "and",
+            "result": "refused"
+          }
+        ],
+        "common.lsrk": [
+          {
+            "line": 28,
+            "was": "previous==0 and reply==0",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "line": 28,
+            "was": "and",
+            "became": "or",
+            "result": "refused"
+          },
+          {
+            "line": 28,
+            "was": "==",
+            "became": "!=",
+            "result": "refused"
+          },
+          {
+            "line": 28,
+            "was": "==",
+            "became": "!=",
+            "result": "refused"
+          },
+          {
+            "line": 28,
+            "was": "previous==0 and reply==0",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "line": 29,
+            "was": "==",
+            "became": "!=",
+            "result": "refused"
+          },
+          {
+            "line": 29,
+            "was": "==",
+            "became": "!=",
+            "result": "refused"
+          },
+          {
+            "line": 29,
+            "was": "and",
+            "became": "or",
+            "result": "refused"
+          },
+          {
+            "line": 29,
+            "was": "previous==LA_TXN_CREATE and reply==0",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "line": 29,
+            "was": "previous==LA_TXN_CREATE and reply==0",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "line": 30,
+            "was": "(previous==LA_TXN_START or previous==LA_TXN_POLL) and reply==0",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "line": 30,
+            "was": "==",
+            "became": "!=",
+            "result": "refused"
+          },
+          {
+            "line": 30,
+            "was": "(previous==LA_TXN_START or previous==LA_TXN_POLL) and reply==0",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "line": 30,
+            "was": "and",
+            "became": "or",
+            "result": "refused"
+          },
+          {
+            "line": 30,
+            "was": "==",
+            "became": "!=",
+            "result": "refused"
+          },
+          {
+            "line": 30,
+            "was": "or",
+            "became": "and",
+            "result": "refused"
+          },
+          {
+            "line": 31,
+            "was": "and",
+            "became": "or",
+            "result": "refused"
+          },
+          {
+            "line": 31,
+            "was": "previous==LA_TXN_POLL and reply==1",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "line": 31,
+            "was": "previous==LA_TXN_POLL and reply==1",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "line": 31,
+            "was": "==",
+            "became": "!=",
+            "result": "refused"
+          },
+          {
+            "line": 32,
+            "was": "==",
+            "became": "!=",
+            "result": "refused"
+          },
+          {
+            "line": 32,
+            "was": "and",
+            "became": "or",
+            "result": "refused"
+          },
+          {
+            "line": 32,
+            "was": "==",
+            "became": "!=",
+            "result": "refused"
+          },
+          {
+            "line": 32,
+            "was": "previous==LA_TXN_PRINT and reply==0",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "line": 33,
+            "was": "==",
+            "became": "!=",
+            "result": "refused"
+          },
+          {
+            "line": 33,
+            "was": "(previous==LA_TXN_DROP or previous==LA_TXN_DRAIN_JOB) and reply==0",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "line": 33,
+            "was": "and",
+            "became": "or",
+            "result": "refused"
+          },
+          {
+            "line": 33,
+            "was": "or",
+            "became": "and",
+            "result": "refused"
+          },
+          {
+            "line": 33,
+            "was": "==",
+            "became": "!=",
+            "result": "refused"
+          },
+          {
+            "line": 33,
+            "was": "(previous==LA_TXN_DROP or previous==LA_TXN_DRAIN_JOB) and reply==0",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "line": 33,
+            "was": "==",
+            "became": "!=",
+            "result": "refused"
+          },
+          {
+            "line": 34,
+            "was": "previous==LA_TXN_DRAIN_JOB and reply==1",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "line": 34,
+            "was": "previous==LA_TXN_DRAIN_JOB and reply==1",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "line": 34,
+            "was": "==",
+            "became": "!=",
+            "result": "refused"
+          },
+          {
+            "line": 34,
+            "was": "and",
+            "became": "or",
+            "result": "refused"
+          },
+          {
+            "line": 34,
+            "was": "==",
+            "became": "!=",
+            "result": "refused"
+          },
+          {
+            "line": 44,
+            "was": "fields.len<4",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "line": 44,
+            "was": "false",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "line": 44,
+            "was": "fields.len<4",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "line": 50,
+            "was": "true",
+            "became": "false",
             "result": "refused"
           }
         ],
@@ -516,6 +1188,528 @@
             "became": "!=",
             "result": "refused"
           }
+        ],
+        "undo.lsrk": [
+          {
+            "line": 13,
+            "was": "parent",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "line": 18,
+            "was": "tag==LA_TXN_EPOCH",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "line": 19,
+            "was": "tag==LA_TXN_MOVE",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "line": 19,
+            "was": "tag==LA_TXN_MOVE",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "line": 20,
+            "was": "parent",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "line": 22,
+            "was": "==",
+            "became": "!=",
+            "result": "refused"
+          },
+          {
+            "line": 22,
+            "was": "tag==LA_TXN_REMOVE",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "line": 23,
+            "was": "observed",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "line": 24,
+            "was": "root",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "line": 26,
+            "was": "root",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "line": 28,
+            "was": "tag==LA_TXN_OBS",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "line": 28,
+            "was": "==",
+            "became": "!=",
+            "result": "refused"
+          },
+          {
+            "line": 30,
+            "was": "tag==LA_TXN_ROOT",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "line": 30,
+            "was": "tag==LA_TXN_ROOT",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "line": 30,
+            "was": "==",
+            "became": "!=",
+            "result": "refused"
+          },
+          {
+            "line": 31,
+            "was": "or",
+            "became": "and",
+            "result": "refused"
+          },
+          {
+            "line": 31,
+            "was": "==",
+            "became": "!=",
+            "result": "refused"
+          },
+          {
+            "line": 32,
+            "was": "==",
+            "became": "!=",
+            "result": "refused"
+          },
+          {
+            "line": 45,
+            "was": "tag==LA_TXN_INSERT and attached",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "line": 45,
+            "was": "and",
+            "became": "or",
+            "result": "refused"
+          },
+          {
+            "line": 45,
+            "was": "==",
+            "became": "!=",
+            "result": "refused"
+          },
+          {
+            "line": 46,
+            "was": "tag==LA_TXN_MOVE and attached",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "line": 47,
+            "was": "and",
+            "became": "or",
+            "result": "refused"
+          },
+          {
+            "line": 47,
+            "was": "or",
+            "became": "and",
+            "result": "refused"
+          },
+          {
+            "line": 54,
+            "was": "not active",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "line": 54,
+            "was": "not active",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "line": 55,
+            "was": "commit",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "line": 64,
+            "was": "saved",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "line": 65,
+            "was": "current",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "line": 65,
+            "was": "current",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "line": 74,
+            "was": "live!=0",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "line": 77,
+            "was": "tag!=LA_TXN_CHAIN",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "line": 78,
+            "was": "live>held",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "line": 78,
+            "was": ">",
+            "became": ">=",
+            "result": "refused"
+          },
+          {
+            "line": 79,
+            "was": "live==held",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "line": 79,
+            "was": "==",
+            "became": "!=",
+            "result": "refused"
+          },
+          {
+            "line": 79,
+            "was": "live==held",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "line": 80,
+            "was": ">",
+            "became": ">=",
+            "result": "SURVIVED"
+          },
+          {
+            "line": 80,
+            "was": "held-live>64",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "line": 80,
+            "was": "held-live>64",
+            "became": "true",
+            "result": "refused"
+          }
+        ],
+        "publication.lsrk": [
+          {
+            "line": 10,
+            "was": "state[0]==0",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "line": 14,
+            "was": "state[0]==1",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "line": 15,
+            "was": "<",
+            "became": "<=",
+            "result": "refused"
+          },
+          {
+            "line": 18,
+            "was": "dirty==0",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "line": 18,
+            "was": "dirty==0",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "line": 23,
+            "was": "state[0]==2",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "line": 25,
+            "was": "==",
+            "became": "!=",
+            "result": "refused"
+          },
+          {
+            "line": 29,
+            "was": "state[0]==3",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "line": 29,
+            "was": "==",
+            "became": "!=",
+            "result": "refused"
+          },
+          {
+            "line": 30,
+            "was": "queued!=0 and not failed",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "line": 41,
+            "was": "solved",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "line": 43,
+            "was": "possible",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "line": 43,
+            "was": "possible",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "line": 53,
+            "was": "<",
+            "became": "<=",
+            "result": "refused"
+          },
+          {
+            "line": 54,
+            "was": "false",
+            "became": "true",
+            "result": "SURVIVED"
+          },
+          {
+            "line": 68,
+            "was": ">=",
+            "became": ">",
+            "result": "refused"
+          },
+          {
+            "line": 68,
+            "was": "or",
+            "became": "and",
+            "result": "refused"
+          },
+          {
+            "line": 68,
+            "was": "!=",
+            "became": "==",
+            "result": "refused"
+          },
+          {
+            "line": 68,
+            "was": "<",
+            "became": "<=",
+            "result": "refused"
+          },
+          {
+            "line": 68,
+            "was": "or",
+            "became": "and",
+            "result": "refused"
+          },
+          {
+            "line": 68,
+            "was": ">",
+            "became": ">=",
+            "result": "refused"
+          },
+          {
+            "line": 68,
+            "was": "or",
+            "became": "and",
+            "result": "refused"
+          },
+          {
+            "line": 76,
+            "was": "not",
+            "became": "(removed)",
+            "result": "refused"
+          },
+          {
+            "line": 82,
+            "was": "not",
+            "became": "(removed)",
+            "result": "refused"
+          },
+          {
+            "line": 83,
+            "was": "==",
+            "became": "!=",
+            "result": "refused"
+          },
+          {
+            "line": 83,
+            "was": "refusal==0",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "line": 83,
+            "was": "refusal==0",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "line": 91,
+            "was": "==",
+            "became": "!=",
+            "result": "refused"
+          },
+          {
+            "line": 99,
+            "was": "root",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "line": 99,
+            "was": "root",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "line": 100,
+            "was": "single",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "line": 100,
+            "was": "single",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "line": 102,
+            "was": "not",
+            "became": "(removed)",
+            "result": "refused"
+          },
+          {
+            "line": 102,
+            "was": "not diff",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "line": 104,
+            "was": "emitted",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "line": 114,
+            "was": "kind==1",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "line": 114,
+            "was": "kind==1",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "line": 116,
+            "was": "kind==3 and remaining!=0",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "line": 121,
+            "was": "completed",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "line": 122,
+            "was": "active",
+            "became": "false",
+            "result": "refused"
+          }
+        ],
+        "control.lsrk": [
+          {
+            "line": 14,
+            "was": "op==2 and capacity>64",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "line": 34,
+            "was": "and",
+            "became": "or",
+            "result": "refused"
+          },
+          {
+            "line": 36,
+            "was": "saved",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "line": 38,
+            "was": "==",
+            "became": "!=",
+            "result": "refused"
+          },
+          {
+            "line": 50,
+            "was": "or",
+            "became": "and",
+            "result": "refused"
+          },
+          {
+            "line": 76,
+            "was": "not attached and accepted",
+            "became": "false",
+            "result": "refused"
+          }
         ]
       },
       "exceptions": "mutation-survivors.tsv"
@@ -534,7 +1728,7 @@
         "native-asan-ubsan",
         "pilot"
       ],
-      "elapsed_ms": 21642.068
+      "elapsed_ms": 17493.839
     },
     "stock": {
       "command": "cargo test --locked --offline -p exact-layout --test style_forms -- --test-threads=1",
@@ -562,6 +1756,42 @@
         "ignored": 0
       }
     ],
-    "scope": "K owns queue and frame decisions, style targets, end scheduling, job dispatch priority and observation effects. Rust owns typed payloads, caches, solver implementations and tree effects in the integrated runs."
+    "products": {
+      "command": "cargo build --offline --locked --release -p exact-layout --examples --message-format=json",
+      "paired_outputs": 5
+    },
+    "scope": "K drives example programs, validation, publication requests, undo and end cursors, frame slots, scheduling, shape and observation effects. Producer payloads, solver callbacks and live cache writes remain in Rust.",
+    "adapter_vectors": {
+      "turns": {
+        "command": "cargo run --offline --locked --release -p exact-layout --example adapter_turns",
+        "rows": 138
+      },
+      "roots": {
+        "command": "cargo run --offline --locked --release -p exact-layout --example adapter_roots",
+        "rows": 20
+      }
+    },
+    "with_styles": {
+      "suites": [
+        {
+          "command": "cargo test --offline --locked -p exact-layout -- --include-ignored",
+          "exit": 0,
+          "passed": 115,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "command": "cargo test --offline --locked -p exact-layout-grid -- --include-ignored",
+          "exit": 0,
+          "passed": 65,
+          "failed": 0,
+          "ignored": 0
+        }
+      ],
+      "products": {
+        "command": "cargo build --offline --locked --release -p exact-layout --examples --message-format=json",
+        "paired_outputs": 5
+      }
+    }
   }
 }

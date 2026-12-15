@@ -4,10 +4,7 @@ fn cd_is_finite(x: f64) -> bool:
 	return (f64_to_bits(x)&CD_INF)!=CD_INF
 
 fn cd_floor(x: f64) -> f64:
-	if x>=4503599627370496.0 or x<=-4503599627370496.0: return x
-	let t=i64_to_f64(f64_to_i64_sat(x))
-	if t>x: return t-1.0
-	return t
+	return f64_from_bits(base_floor(f64_to_bits(x)))
 
 // Recompute from the phase origin. Accumulating missed beats drifts, and
 // at large clocks the next representable multiplier may already be too far.

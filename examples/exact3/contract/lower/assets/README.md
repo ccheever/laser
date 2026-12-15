@@ -27,3 +27,71 @@ and reporting elapsed times per batch and process peak resident memory.
 The caller supplies disjoint storage and releases scratch on every return.
 Only a reported prefix is public. Capacity failures discard provisional writes.
 No pointer crosses a suspension. Test-only Rust observers stay with their tests.
+
+## Running the checks
+
+The pin variables are `EXACT3_PIN` and `K_PIN`. Supply `LASER`,
+`LASER_LEAN_CHECK`, `LASER_CACHE_DIR`, `CARGO_TARGET_DIR`, `RUST_TREE`
+and the pinned `RUSTUP_TOOLCHAIN`. The lane environment supplies these
+and defaults the Rust tree to the lane copy. Use a separate target per
+checkout. No Rust tree is required by `python3 -B oracle/join.py`.
+
+* `./check.sh` rebuilds the Rust probes offline, compares the complete TSV,
+  verifies the joined K, builds an optimized archive, runs all three
+  native arms and Node Wasm, refuses seeded faults and runs the two
+  Cargo suites in a scratch workspace. A successful run replaces
+  [evidence.json](evidence.json). Logs are under `$CARGO_TARGET_DIR/lower-assets`.
+* `./check.sh replay` tests the committed vectors without harvesting.
+  `./check.sh harvest` deliberately refreshes them from the pinned reference.
+* `./check.sh mutate` is the separate sampled `kmutate` sweep. It defaults to
+  two seed-1 trials per implementation file. `ASSET_MUTATIONS` changes the
+  sample size. It rejects timeouts and unexplained survivors. The default
+  check uses the reproducible edits in [faults.py](oracle/faults.py).
+* `./check.sh bench` emits alternating pairs of elapsed nanoseconds and
+  process memory from the platform time utility. The columns always read
+  Rust then K.
+
+## Boundary and lifetime
+
+The frozen records above describe logical results. Scalar and slice calls
+use caller-owned, disjoint scratch. A count selects the published prefix.
+Text enters as validated UTF-8, with exclusive byte ends for lists.
+OS paths are opaque Unix bytes in the host bridge. `CL_NONE` is the absent
+index or an invalid or short projection. Never publish speculative bytes
+after a failed call. A trap discards the job with unknown charge.
+
+* `cl_assets_sources` walks four-word syntax rows and an edge list with
+  an explicit two-word stack. `cl_assets_visit` checks seven-word source
+  observations, filters repeated locations and requests eligible SVG reads.
+  The host lends inlined syntax, template constants and filesystem bytes.
+  The bundled SVG provider runs from the same K archive.
+* `cl_icons_read_confined` consumes one generation and serial at a time.
+  The host executes the operation returned by `cl_assets_request` and
+  retains the descriptor until K requests its release. The K job owns
+  the accepted byte count, device/inode match, cancellation and first
+  failure. `cl_assets_manifest` selects an admitted value or successive
+  paths. K consumes JSON bytes and returns sorted triples of start, end and
+  origin mask. For pre-parsed input Rust serializes the existing typed value.
+  `cl_assets_symbol_role` indexes the schema's static strings.
+* `cl_assets_icon_commit` publishes the refusal and export ordinals only
+  after validating the whole batch. The context owns paths from unsuccessful
+  reads as well as successful ones. Design supplies source roots, spans,
+  Apple role and export callbacks. The job drops its tables at clear or exit.
+* `cl_assets_font_step` drives canonicalization, probe, read and metadata.
+  `cl_declare_fonts` merges nine-word face rows in place. The cache uses
+  NUL-prefixed list keys. `cl_assets_stack_step` asks for each member or
+  publishes a cached, single or composite stack. The host projects syntax
+  and applies edits to borrowed expressions. Theme supplies leaves and
+  token values. The plan builder owns returned family and stack IDs.
+* `cl_assets_sound_step` requests root and file resolution and the read,
+  skips duplicates, then returns a diagnostic or WAV fields and SHA-256.
+  Profile output gives source, intent and ordered error ordinals.
+  The surrounding lowering job appends plan rows and holds the kernel's
+  declaration scope. Image hints retain the test observer for work counts.
+
+The Rust scaffolding adapts existing job, builder, filesystem and AST
+interfaces. `oracle/adapter` has 1,619 Rust lines. Harness sources directly
+in `oracle` have 1,238 lines excluding vectors, measurements and logs.
+The SVG provider contributes another 790 bridge lines and 28 staging
+lines under `vendor/svg/oracle`. Generated bindings live only in scratch.
+None of these lines count toward coverage.

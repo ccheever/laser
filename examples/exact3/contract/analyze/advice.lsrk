@@ -45,12 +45,26 @@ fn ca_spelling(x: Slice[u8], node: u32, edit d: Slice[u8], pos: u32) -> u32:
 		p=ca_name(edit d:, p:, x:, i:)
 	return p
 
-fn ca_arg_type(x: Slice[u8], c,arg: u32, edit d: Slice[u8], pos: u32) -> u32:
+fn ca_complete(x: Slice[u8], ty: u32) -> bool:
+	facets no_gc, fuel
+	let n=ca_len(x:, i: ty)
+	if n==0: return false
+	for j in 0..<n:
+		if x[ty+25+j]==63: return false
+	return true
+
+fn ca_arg_leaf(x: Slice[u8], c,arg: u32, edit d: Slice[u8], pos: u32) -> u32:
 	facets no_gc, fuel
 	let t=ca_tag(x:, i: arg)
 	if t==CA_NUMBER or t==CA_NEG or (t>=CA_SUB and t<=CA_MOD): return ca_text(edit d:, p: pos, s: b"number")
 	if t==CA_STR or t==CA_TEMPLATE: return ca_text(edit d:, p: pos, s: b"string")
 	if t==CA_BOOL or t==CA_EQ or t==CA_OR or t==CA_AND or t==CA_UNARY or t==CA_BINARY: return ca_text(edit d:, p: pos, s: b"bool")
+	if (t==CA_MEMBER or t==CA_INVOKE) and ca_is(x:, a: arg, s: b"length"): return ca_text(edit d:, p: pos, s: b"number")
+	if t==CA_TYPED: return ca_name(edit d:, p: pos, x:, i: arg)
+	if t==CA_INVOKE:
+		let def=ca_find(x:, root: 1, tag: CA_FUNCTION, key: arg)
+		let ty=ca_first(x:, root: def, tag: CA_TYPE)
+		if ca_complete(x:, ty:): return ca_name(edit d:, p: pos, x:, i: ty)
 	if t==CA_IDENT:
 		let types=ca_find(x:, root: 1, tag: CA_TYPE, key: c)
 		var j=ca_child(x:, i: c)
@@ -58,9 +72,75 @@ fn ca_arg_type(x: Slice[u8], c,arg: u32, edit d: Slice[u8], pos: u32) -> u32:
 			let tag=ca_tag(x:, i: j)
 			if ca_same(x:, a: j, b: arg) and (tag==CA_STATE or tag==CA_DERIVE or tag==CA_RESOURCE or tag==CA_PROP):
 				let ty=ca_nth(x:, root: types, t: tag, index: ca_index(x:, node: j))
-				if ca_len(x:, i: ty)!=0 and not ca_is(x:, a: ty, s: b"action"): return ca_name(edit d:, p: pos, x:, i: ty)
+				if ca_complete(x:, ty:) and not ca_is(x:, a: ty, s: b"action"): return ca_name(edit d:, p: pos, x:, i: ty)
 			j=ca_next(x:, i: j)
 	return ca_text(edit d:, p: pos, s: b"<type>")
+
+// Match the last segment of the rendered spelling, including quotes.
+fn ca_arg_name(x: Slice[u8], arg,index: u32, edit d: Slice[u8], pos: u32) -> u32:
+	facets no_gc, fuel
+	let end=ca_spelling(x:, node: arg, edit d:, pos:)
+	if end>d.len: return CA_FULL
+	var a=end
+	while a>pos and d[a-1]!=46:
+		a-=1
+	if a<end and base_alphabetic(as_u32(base_scalar(s: d, at: a))):
+		var p=pos
+		while a<end:
+			d[p]=d[a]
+			a+=1
+			p+=1
+		return p
+	let start=ca_text(edit d:, p: pos, s: b"arg")
+	return ca_num(edit d:, pos: start, n: index)
+
+fn ca_loop_type(x: Slice[u8], c,arg: u32, edit d: Slice[u8], pos: u32) -> u32:
+	facets no_gc, fuel
+	var node=ca_parent(x:, i: arg)
+	while node!=0:
+		if ca_tag(x:, i: node)==CA_LOOP:
+			let seq=ca_child(x:, i: node)
+			let item=ca_next(x:, i: seq)
+			if ca_same(x:, a: item, b: arg):
+				if ca_tag(x:, i: seq)==CA_LIST: return ca_arg_leaf(x:, c:, arg: ca_child(x:, i: seq), edit d:, pos:)
+				let end=ca_arg_leaf(x:, c:, arg: seq, edit d:, pos:)
+				if end>d.len: return CA_FULL
+				if end>=pos+2 and d[end-2]==91 and d[end-1]==93: return end-2
+				return pos
+			let index=ca_next(x:, i: item)
+			if ca_tag(x:, i: index)==CA_BIND and ca_same(x:, a: index, b: arg): return ca_text(edit d:, p: pos, s: b"number")
+		node=ca_parent(x:, i: node)
+	return pos
+
+// Checked sums and conditional arms have compatible operand types.
+// Collect type constructors on descent and close them in reverse order.
+fn ca_arg_type(x: Slice[u8], c,arg: u32, edit d: Slice[u8], pos: u32) -> u32:
+	facets no_gc, fuel
+	var node=arg
+	var p=pos
+	while node!=0:
+		let t=ca_tag(x:, i: node)
+		let first=ca_child(x:, i: node)
+		if t==CA_TERNARY:
+			node=ca_next(x:, i: first)
+		else if t==CA_LIST or t==CA_ADD:
+			node=first
+		else if t==CA_EXPR and ca_is(x:, a: node, s: b"Some"):
+			p=ca_text(edit d:, p:, s: b"option<")
+			node=first
+		else:
+			break
+	var end=p
+	if ca_tag(x:, i: node)==CA_IDENT: end=ca_loop_type(x:, c:, arg: node, edit d:, pos: p)
+	if end==p: end=ca_arg_leaf(x:, c:, arg: node, edit d:, pos: p)
+	if end>d.len: return CA_FULL
+	if node==0 or (end-p==6 and d.eq_at(p,b"<type>")): return ca_text(edit d:, p: pos, s: b"<type>")
+	while node!=arg:
+		node=ca_parent(x:, i: node)
+		let t=ca_tag(x:, i: node)
+		if t==CA_LIST: end=ca_text(edit d:, p: end, s: b"[]")
+		if t==CA_EXPR: end=ca_byte(edit d:, p: end, v: 62)
+	return end
 
 fn ca_arguments(x: Slice[u8], first: u32, quoted: bool, edit d: Slice[u8], pos: u32) -> u32:
 	facets no_gc, fuel
@@ -133,21 +213,13 @@ fn ca_advice(x: Slice[u8], c,i,a,sig,r: u32, edit d: Slice[u8], pos: u32) -> u32
 				let ty=ca_nth(x:, root: sig, t: CA_PARAM, index:)
 				if name!=0 and ty!=0:
 					p=ca_name(edit d:, p:, x:, i: name)
-				else if ca_tag(x:, i: arg)==CA_IDENT or ca_tag(x:, i: arg)==CA_MEMBER or ca_tag(x:, i: arg)==CA_BOOL:
-					let ch=x[arg+25]
-					if (ch>=65 and ch<=90) or (ch>=97 and ch<=122) or ch>=128:
-						p=ca_shown(edit d:, pos: p, x:, i: arg)
-					else:
-						p=ca_text(edit d:, p:, s: b"arg")
-						p=ca_num(edit d:, pos: p, n: index-offset+1)
 				else:
-					p=ca_text(edit d:, p:, s: b"arg")
-					p=ca_num(edit d:, pos: p, n: index-offset+1)
+					p=ca_arg_name(x:, arg:, index: index-offset+1, edit d:, pos: p)
 				p=ca_text(edit d:, p:, s: b": ")
-				if ca_len(x:, i: ty)!=0:
+				if ca_complete(x:, ty:):
 					p=ca_name(edit d:, p:, x:, i: ty)
 				else:
-					p=ca_arg_type(x:, c:, arg: ca_sum_term(x:, root: arg), edit d:, pos: p)
+					p=ca_arg_type(x:, c:, arg:, edit d:, pos: p)
 				arg=ca_next(x:, i: arg)
 				index+=1
 			if append:
@@ -167,12 +239,3 @@ fn ca_advice(x: Slice[u8], c,i,a,sig,r: u32, edit d: Slice[u8], pos: u32) -> u32
 			p=ca_text(edit d:, p:, s: b"`")
 	p=ca_byte(edit d:, p:, v: 0)
 	return p
-
-// For a checked addition the operand type distinguishes numeric sums
-// from string concatenation. Walk the left spine without recursion.
-fn ca_sum_term(x: Slice[u8], root: u32) -> u32:
-	facets no_gc, fuel
-	var arg=root
-	while ca_tag(x:, i: arg)==CA_ADD:
-		arg=ca_child(x:, i: arg)
-	return arg
