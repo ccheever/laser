@@ -596,3 +596,10 @@ short storage, wrong counts, dirty output and reuse across mode changes.
 The 86-source build passed 2,740 replays per arm and the same count on
 Wasm. The joined probe observed 976 scope calls. All 81 bypasses failed
 and the Apple and macOS filters passed 125 and 13 tests respectively.
+
+The first automatic pass rejected 94 of 95 pan changes. Treating a node
+as 32 bytes instead of 33 survived because the plans held fewer than
+32 nodes. The native comparison now lends exactly 32 bytes for the
+first node and requires status 8. The baseline passed and the previously
+surviving change failed by value. The worker and drawing passes rejected
+all 106 and 172 changes respectively.

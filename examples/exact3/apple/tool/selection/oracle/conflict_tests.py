@@ -41,6 +41,10 @@ def comparison(r):
         lines.append(f"wire[{a}]=82;stk[{b}]=92;if(laser_at_selection_pan_conflict(nodes,bindings,events,code,spans,text,"
                      f"(LaserSliceU32){{fields,{len(f)}}},{j},{mode},(LaserMutSliceU32){{wire,{a}}},(LaserMutSliceU8){{stk,{b}}},&id)"
                      f"||id!={mask}||wire[{a}]!=82||stk[{b}]!=92)return 1;")
+    if r["pan_masks"]:
+        lines.append("uint32_t full=nodes.len;nodes.len=32;")
+        call(0,0,8)
+        lines.append("nodes.len=full;")
     if n:
         call(0,0,8,a=4*n-1)
         call(0,0,8,b=n-1)
