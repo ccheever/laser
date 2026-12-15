@@ -16,6 +16,7 @@ must cause a named test failure in `laser test`.
 
 | Fault | Regression |
 |---|---|
+| M1, M2 and M10 | The original byte-length boundary, signed comparison direction and exclusive upper bound for signed input also remain seeded |
 | M3 | Signed schema limits at and above the i64 boundary, including the unsigned limit Rust skips |
 | M4 | Repeated state in one package and a collision across packages |
 | M5 and M6 | The full reserved vocabulary including incarnation and the last word error, plus unreserved spellings |
@@ -43,6 +44,18 @@ each mutation to its changed line and observed result, separating
 compiler rejections from failed replays. The unchanged copy must pass.
 Any survivor outside [the equivalence table](mutation-survivors.tsv)
 fails the check. This sampling does not establish exhaustive coverage.
+A ten-second watchdog around a single mutated Wasm export reports the
+test name on nontermination.
+
+The new sample initially accepted a switch from first to last duplicate
+platform word, adding a null declaration, skipping an event retry check
+and skipping event children of component uses. The new Rust cases cover
+a repeated word with different types, literal null and non-null values,
+a missing scope after a valid event, and nested attributes with distinct
+spans in component uses, let, both branches of a conditional, style
+blocks, sections and both match arms. A short-loan check distinguishes
+two simultaneous failures. The table explains the two equivalent
+changes to a list capacity check and a unique platform lookup.
 
 ## 3. Wide objects
 
@@ -80,8 +93,11 @@ still prints every expected row. Both harnesses now reject it with
 
 The isolated integration tree checks each adapter return against the
 thread's counter. Fresh per-run files record which operations actually
-completed in the suite processes. The installed paths are desugar,
-outer names, written, records and typed schema. Standalone bind and
+completed in the suite processes. The suite exercises desugar,
+outer names, written and typed schema. It did not call records.
+[An additional probe](oracle/records.rs) compiles beside the original
+source and then beside the installed adapter. It compares all generated
+shapes and requires an independent receipt for operation 4. Standalone bind and
 schema text have independent native and K replays. The ordinary adapter
 requires no trace library or file access.
 

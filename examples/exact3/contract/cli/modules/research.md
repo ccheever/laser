@@ -41,13 +41,13 @@ fixture including its sixteen runs, the bounded list input and the dotted
 keyword input. It supplies a matching geolocation declaration for the
 dotted call. The formatter and its assertions remain in Rust.
 
-The 240 reference rows cover 73 type comparisons, 30 written types,
-27 schemas, ten schema errors, 80 expansions, eleven event bindings,
+The 241 reference rows cover 73 type comparisons, 30 written types,
+27 schemas, ten schema errors, 80 expansions, twelve event bindings,
 two missing scope panics and seven outer name lists. The replay compares
 reachable syntax, spans, ordered refusals and generated metadata
 independent of allocation IDs. The missing-scope rows record a verified
 Rust bounds panic and require malformed status in K. The type comparisons
-call the private K helper directly. For 165 other vectors the adapter
+call the private K helper directly. For 166 other vectors the adapter
 reconstructs the Rust types and compares whole files, ordered errors,
 record lists, names or text. Every schema vector runs through the text
 and typed native paths.
@@ -88,7 +88,7 @@ invalid leading byte sets the high bits of the validator result. A
 truncated multibyte sequence can instead return a short prefix. Adding
 a lone byte 0xc3 to the malformed input test caught the mutation on
 all three arms, leaving `194/195 passed` in the faulty build. The
-27 targeted K faults include both dispatch and the original empty-string
+30 targeted K faults include both dispatch and the original empty-string
 fault so moving a sampled mutation cannot hide either regression.
 
 [The independent audit response](AUDIT-RESPONSE.md) describes the
