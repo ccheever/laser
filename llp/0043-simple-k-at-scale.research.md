@@ -5,7 +5,7 @@
 **Systems:** Language, Compiler, Verification, Pilot, Sunfish, Interop, Exact3
 **Author:** Codex
 **Date:** 2026-12-15
-**Related:** LLP 0034, LLP 0037, LLP 0039, LLP 0040, LLP 0041
+**Related:** LLP 0034, LLP 0037, LLP 0039, LLP 0040, LLP 0041, [Test roots](0043.026-test-roots.research.md)
 
 ## Question
 
