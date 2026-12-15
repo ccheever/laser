@@ -3,7 +3,7 @@ from pathlib import Path
 import results, join, mutate, os, subprocess, sys
 
 tests = {
-    'prepared': ['exact_fit', 'policy_', 'document','cannot','config_'],
+    'prepared': ['decode_', 'exact_fit', 'policy_', 'document','cannot','config_'],
     'data': ['source_','catalogue_'],
     'bfs': ['bfs_0_1','bfs_1_1','bfs_7_1','bfs_5_2','frontier'],
     'host': ['action_', 'reply_', 'slots_', 'bad_text', 'arm'],

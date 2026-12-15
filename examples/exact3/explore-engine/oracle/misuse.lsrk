@@ -155,3 +155,26 @@ pub fn test_ee_document() -> bool:
 	if ee_findings(s: b"bad =", row: 0, field: 0, edit dst: b.as_mut_slice())!=4294967295: return false
 	if ee_findings(s: b"", row: 0, field: 0, edit dst: b.as_mut_slice())!=4294967295: return false
 	return ee_findings(s: b"finding=3", row: 0, field: 0, edit dst: b.as_mut_slice())==4294967295
+
+pub fn test_ee_decode_retry() -> bool:
+	facets no_gc, fuel
+	var m: FixedArray[u64, 256]=fixed_new()
+	var d: FixedArray[u64, 14]=fixed_new()
+	let s=b"exact-schedule 2 9 321\nforeign 4 5 6 failed 7\ndeliver 8 9 value -2\n"
+	d[0]=99
+	if ee_decode_schedule(s:, edit scratch: m.as_mut_slice().take_mut(63), edit dst: d.as_mut_slice())!=0: return false
+	if ee_decode_schedule(s:, edit scratch: m.as_mut_slice().take_mut(64+s.len), edit dst: d.as_mut_slice())!=0: return false
+	if ee_decode_schedule(s:, edit scratch: m.as_mut_slice(), edit dst: d.as_mut_slice().take_mut(13))!=0 or d[0]!=99: return false
+	if ee_decode_schedule(s:, edit scratch: m.as_mut_slice(), edit dst: d.as_mut_slice())!=14: return false
+	if d[0]!=9 or d[1]!=321 or d[2]!=3 or d[3]!=4 or d[4]!=5 or d[5]!=6 or d[6]!=1 or d[7]!=7: return false
+	if d[8]!=2 or d[9]!=8 or d[10]!=9 or d[11]!=0 or as_i64(d[12])!=-2 or d[13]!=0: return false
+	if ee_decode_schedule(s: b"\x80", edit scratch: m.as_mut_slice(), edit dst: d.as_mut_slice())!=-1: return false
+	if ee_decode_schedule(s: b"bad", edit scratch: m.as_mut_slice(), edit dst: d.as_mut_slice())>=0: return false
+	return ee_decode_schedule(s: b"exact-schedule 2 0 0\n", edit scratch: m.as_mut_slice(), edit dst: d.as_mut_slice().take_mut(1))==0
+
+pub fn test_ee_decode_error() -> bool:
+	var b: FixedArray[u8, 10]=fixed_new()
+	if ee_config_field(config: 25, host: true)!=1 or ee_config_field(config: 25, host: false)!=9: return false
+	if ee_compile_error(app: b"Timer", detail: b"abc", edit dst: b.as_mut_slice().take_mut(9))!=10 or b[0]!=0: return false
+	if ee_compile_error(app: b"Timer", detail: b"abc", edit dst: b.as_mut_slice())!=10: return false
+	return b.as_slice().eq_at(0,b"Timer: abc")
