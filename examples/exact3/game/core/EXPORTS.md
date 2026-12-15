@@ -250,3 +250,25 @@ it to setup, tick or registration. The four games in shared/calls.lsrk
 have empty view bodies. Only Field declares looks. Distinct slots for
 unrelated games, dynamic entities and arbitrary rigs need separate
 owners.
+
+## Pending event directories
+
+Use shared/pending.lsrk with an independent GcPendingRows and
+Arena[GcPendingRow] for each queue, held list and detached copy.
+Events owns the immutable payload batch. Keep it alive for all
+copies of a directory. Restrict changes to one writer per root.
+
+| Name | Contract |
+|---|---|
+| GcPendingRow | Tick, player, InputKind wire tag, pointer view and contact slot, nonzero payload token from the same immutable batch. Tag 3 is primary, 7 slotted, 4 Arguments. |
+| GcPendingRows, gc_pending_new | An active count and row limit. Maintain count within the physical arena length. |
+| gc_pending_at | Copy one active row. A miss does not change the result. |
+| gc_pending_edit, gc_pending_remove, gc_pending_clear | Insert, replace, erase and reset held rows. Retain the spare suffix for later edits. |
+| gc_pending_copy | Copy or take the live prefix into a distinct idle destination. A failed reservation cannot consume the source. |
+| gc_pending_push | Insert into a sorted pending queue behind existing equal ticks. Return the earlier argument count or 4294967295 on refusal. Only after insertion consume held moves at that tick for the same player, view and slot. |
+| gc_pending_argument | Replace an Arguments token by its rank within queued arguments. The caller first validates and stores the new bytes in the Events batch. |
+
+Do not use the low-level held-list edits to reorder the admitted queue.
+Compact or release a batch only when no live directory still uses it.
+These operations manage the directory. Events still owns decoding,
+press and contact validation, tick admission, hashing and save framing.

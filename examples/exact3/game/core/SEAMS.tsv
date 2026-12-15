@@ -13,7 +13,7 @@ game/derive::Data derive	callback	game/core/src/authoring.rs,game/core/src/hier.
 game/store::PreparedMap<K,V>	map	game/core/src/looks.rs,game/core/src/present.rs,game/core/src/present/publish.rs,game/core/src/present/scopes.rs,game/core/src/tests/present_prepare.rs,game/core/src/tests/scope_turns.rs	4197	open
 game/data::Data::encode / decode	callback	game/core/src/hier.rs,game/core/src/look_rows.rs,game/core/src/outbox.rs,game/core/src/registry.rs,game/core/src/resources.rs,game/core/src/save.rs,game/core/tests/data.rs	4187	open
 sim::Calls.present / view	callback	game/core/src/present.rs,game/core/src/sim.rs,game/core/src/sim/presentation.rs,game/core/src/view.rs,game/core/tests/poison.rs,game/core/tests/present_fixes.rs	4157	published
-input::Pending / InputEvent	storage	game/core/src/input.rs,game/core/src/save.rs,game/core/src/sim.rs,game/core/tests/edges.rs	4057	open
+input::Pending / InputEvent	storage	game/core/src/input.rs,game/core/src/save.rs,game/core/src/sim.rs,game/core/tests/edges.rs	4057	published
 looks::Owner::Instance key	payload	game/core/src/looks.rs,game/core/src/present.rs,game/core/src/tests/instance_edits.rs,game/core/src/view.rs,game/core/tests/present_fixes.rs	3914	open
 sim::DecodeArgs / EncodeArgs	callback	game/core/src/content.rs,game/core/src/save.rs,game/core/src/sim.rs,game/core/tests/data.rs,game/core/tests/edges.rs	3842	open
 looks::LookValue::as_any	callback	game/core/src/looks.rs,game/core/src/present.rs,game/core/src/publish.rs,game/core/src/view.rs	3734	open

@@ -2209,3 +2209,35 @@ of gc_calls_view. Supply anchor presence, x and safe area top.
 Retain GcResizeView across resize and publish its numeric instance
 zero overlay and identity camera only on status 1. An error keeps
 the old view. Check the original lens height by its f32 bits.
+
+## Pending event directories
+
+### Events
+
+In src/input.rs use shared/pending.lsrk. Keep the queue and moves
+in separate arenas with gc_pending_new. Replace Input::push with
+gc_pending_push. Pass its argument rank through to the decoded queue
+and preserve equal-tick order. Replace held_moves mutations with
+gc_pending_edit, gc_pending_remove and gc_pending_clear. Use
+gc_pending_copy with take enabled for mem::take and disabled for
+checkpoints. Validate new argument bytes before gc_pending_argument.
+Only release an event batch after the last directory loses its claim.
+Use gc_events_pack from events/store.lsrk and pack its slot below
+the 32-bit store generation. Recover that GcHandle for gc_events_resolve
+before lending the event bytes. Defer gc_events_release while any
+checkpoint or detached directory still references this generation.
+
+### History
+
+For src/sim.rs and tests/edges.rs use gc_pending_push from
+shared/pending.lsrk after validation. On 4294967295 refuse before
+modifying decoded arguments. Keep the original poison and refused
+command cases. A held move cannot be consumed on refused admission.
+
+### Saves
+
+For src/save.rs use gc_pending_at from shared/pending.lsrk to lend
+the active ordered prefix and its batch payloads to Events. Save the
+held directory separately. Use gc_pending_copy for detached state and
+retain the originating payload batch through restoration or remap
+its tokens. No address or directory slot goes on the wire.

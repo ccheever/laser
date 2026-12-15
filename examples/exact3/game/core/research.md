@@ -2168,3 +2168,29 @@ module exposed 825 public entries in 542,358 bytes. The affected
 six rows total 4,157 lines. The fixed-prefix proof is limited to
 the Field game. Views with a rig and dynamic declarations retain
 their own validation and lifetime requirements.
+
+## Pending input and held moves
+
+[observed] The pending and held directories each own a dense active
+prefix of GcPendingRow. The payload is a nonzero token in a separately
+retained immutable event batch. A directory can be copied without
+assuming that events or their payloads have addresses stable across
+arena growth. An insertion reserves before consuming held moves and
+reports the number of earlier argument changes. Primary pointers
+ignore the unused contact field. Contact pointers match it.
+
+[observed] The first automatic sweep rejected 146 of 151 changes.
+One change stalled a decrementing loop, so the final traversal uses
+a bounded offset. An exact-capacity copy and two additional event
+shapes exercised the remaining four changes. The second sweep refused
+150/150 with zero timeouts. Four tests passed native parity and Wasm
+at 29/64 approved per target with 35 residual. The original held
+move code produced 72 matching observations on each target. Both
+skip and replacement failed the comparison. The four paths account
+for 4,057 lines and still require an owning event batch at their calls.
+The joined build in core.TUowIL72 passed on both targets with
+7,056/12,775 checks approved and 5,719 residual checks per target.
+The production Wasm module occupies 542,358 bytes.
+This build and sweep used compiler 335a4d45. The coordinator
+advanced the pin to 3214567e during final Wasm compilation. The
+build's frozen pair stayed unchanged throughout.

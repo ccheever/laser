@@ -161,3 +161,19 @@ if (name === 'presentation') {
   }
   console.log('Wasm matched', values.length, 'Rust presentation observations')
 }
+
+if (name === 'pending') {
+  const values = readFileSync(new URL('../oracle/base/pending.txt', import.meta.url), 'utf8')
+    .trim().split(/\s+/).map(BigInt)
+  assert.equal(values.length, 72)
+  for (const phase of [0, 1, 2]) {
+    const view = new DataView(k.memory.buffer)
+    view.setUint32(ret + 8, ret + 16, true)
+    view.setUint32(ret + 12, 24, true)
+    new Uint8Array(k.memory.buffer, ret + 16, 24 * 8).fill(0xff)
+    assert.equal(k.laser_gc_pending_trace(phase, ret + 8, ret), 0)
+    assert.equal(new DataView(k.memory.buffer).getUint8(ret), 1)
+    assert.deepEqual([...new BigUint64Array(k.memory.buffer, ret + 16, 24)], values.slice(phase * 24, phase * 24 + 24))
+  }
+  console.log('Wasm matched', values.length, 'Rust pending observations')
+}
