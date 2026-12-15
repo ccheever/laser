@@ -1,0 +1,41 @@
+use exact_game_foresight::*;
+use exact_game_math::{Pose,Vec3};
+fn main(){
+    moments();
+    let mut seed=91u32;
+    for (frames,shake,gain) in [(5,0.05,0.35),(4,0.02,0.4),(0,2.,0.),(3,-1.,-1.),(2,1.,2.),(7,0.1,0.7)] {
+        let mut t=HitstopPoseTracker::new();
+        let impact=Pose{translation:Vec3::new(2.,3.,4.),..Pose::IDENTITY};
+        t.trigger(impact,frames,shake,gain);
+        for step in 0..=frames {
+            seed=seed.wrapping_mul(1664525).wrapping_add(1013904223);
+            let x=if frames==5 {if step==5 {40.} else {2.+(step+1) as f32*5.}} else {seed as f32};
+            let live=Pose{translation:Vec3::new(x,3.,4.),..Pose::IDENTITY};
+            let (p,g)=t.sample_frame(live);
+            println!("fs_frame(n: {frames}, shake: {}, gain: {}, step: {step}, x: {}, a: {}, b: {}, duck: {}, active: {})",
+            shake.to_bits(),gain.to_bits(),x.to_bits(),p.translation.x.to_bits(),p.translation.y.to_bits(),g.to_bits(),t.is_active());
+        }
+    }
+}
+fn lit(a:&[u8])->String {format!("b\"{}\"",a.iter().map(|x|format!("\\x{x:02x}")).collect::<String>())}
+fn moments(){
+    use exact_game_core::{Identity,Tick};
+    let id=Identity{logic:11,content:22};
+    let m=PlayableMoment{identity:id,tick:Tick(5),save_bytes:vec![1,2,3,4]};
+    let mut png=encode_playable_png(1,1,&[0,0,0,255],&m).unwrap();
+    println!("fs_picture(png: {}, injected: {})",lit(&png),lit(&inject_moment_into_png(&png,&m).unwrap()));
+    let check=|p:&[u8],logic:u64|{
+        use MomentRefusal::*;
+        let (code,arg)=match decode_playable_png(p,Some(Identity{logic,content:22})){
+            Ok(_)=>(0,0u64),Err(NotPng)=>(1,0),Err(TruncatedChunk)=>(2,0),Err(CorruptCrc{chunk})=>(3,u32::from_be_bytes(chunk) as u64),
+            Err(NoMomentChunk)=>(4,0),Err(IdentityMismatch{found,..})=>(8,found.logic),other=>panic!("{other:?}")};
+        println!("fs_decode_case(png: {}, logic: {logic}, code: {code}, arg: {arg})",lit(p));
+    };
+    check(&png,11);
+    check(&png,99);
+    for n in [0,7,8,13,33,47,66] {check(&png[..n],11);}
+    check(&[&png[..33],&png[png.len()-12..]].concat(),11);
+    check(&[&png[..8],&[255,255,255,248,b'e',b'x',b'A',b'c',0,0,0,0]].concat(),11);
+    png[42]^=255;
+    check(&png,11);
+}

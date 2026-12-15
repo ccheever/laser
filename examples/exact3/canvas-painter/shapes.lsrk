@@ -1,0 +1,186 @@
+fn cp_p(x,y: f32) -> gp_P:
+	return gp_P(x:,y:)
+
+fn cp_line_to(edit verbs: Arena[gp_Verb],tag: u32,p: gp_P) -> bool:
+	if not gp_valid(p) and tag!=5: return true
+	return verbs.push(gp_Verb(tag:,a: p,b: p,c: p))
+
+fn cp_rect(edit verbs: Arena[gp_Verb],box: cp_Box) -> bool:
+	let a=cp_p(x: box.x,y: box.y)
+	let b=cp_p(x: box.x+box.w,y: box.y+box.h)
+	if not cp_line_to(edit verbs:,tag: 0,p: a): return false
+	if box.w==gp_zero or box.h==gp_zero:
+		if not cp_line_to(edit verbs:,tag: 1,p: b): return false
+	else:
+		if not cp_line_to(edit verbs:,tag: 1,p: cp_p(x: b.x,y: a.y)): return false
+		if not cp_line_to(edit verbs:,tag: 1,p: b): return false
+		if not cp_line_to(edit verbs:,tag: 1,p: cp_p(x: a.x,y: b.y)): return false
+	return cp_line_to(edit verbs:,tag: 5,p: a)
+
+fn cp_circle(edit verbs: Arena[gp_Verb],x,y,r: f32) -> bool:
+	facets no_gc, fuel
+	let z=gp_zero
+	if not cp_line_to(edit verbs:,tag: 0,p: cp_p(x: x+r,y:)): return false
+	var a=cp_p(x: z,y: -r)
+	for j in 0..<4:
+		var u=x+r
+		var v=y+r
+		if j<2: u=x+gp_two*r-r
+		if j==1 or j==2: v=y+gp_two*r-r
+		let center=cp_p(x: u,y: v)
+		var b=cp_p(x: r,y: z)
+		if j==1: b=cp_p(x: z,y: r)
+		if j==2: b=cp_p(x: -r,y: z)
+		if j==3: b=cp_p(x: z,y: -r)
+		if not cp_line_to(edit verbs:,tag: 1,p: gp_add(a: center,b: a)): return false
+		if not verbs.push(gp_Verb(tag: 4,a: center,b: a,c: b)): return false
+		a=b
+	return cp_line_to(edit verbs:,tag: 5,p: a)
+
+fn cp_dot(p: gp_P,style: cp_Style,t: gp_T,edit pts: Arena[gp_P],edit cs: Arena[gp_Contour],edit left: u64) -> bool:
+	facets no_gc, fuel
+	let r=style.width*gp_half
+	if style.cap==0 or not gp_finite(r) or r<=gp_zero: return true
+	var verbs: Arena[gp_Verb]=arena_new(0)
+	if style.cap==1:
+		if not cp_circle(edit verbs:,x: p.x-r,y: p.y-r,r:): return false
+	else:
+		let box=cp_Box(x: p.x-r,y: p.y-r,w: gp_two*r,h: gp_two*r)
+		if not cp_rect(edit verbs:,box:): return false
+	return gp_device(verbs:,t:,edit left:,edit pts:,edit cs:)
+
+fn cp_putpoint(edit h: Slice[u64],at,tag: u32,x,y: f32) -> unit:
+	h[at]=as_u64(tag)
+	h[at+1]=cp_pair(cp_p(x:,y:))
+	return
+
+fn cp_box_words(edit h: Slice[u64],at: u32,x,y,right,bottom: f32) -> unit:
+	let _=cp_putpoint(edit h:,at:,tag: 0,x:,y:)
+	let _=cp_putpoint(edit h:,at: at+2,tag: 1,x: right,y:)
+	let _=cp_putpoint(edit h:,at: at+4,tag: 1,x: right,y: bottom)
+	let _=cp_putpoint(edit h:,at: at+6,tag: 1,x:,y: bottom)
+	h[at+8]=5
+	return
+
+fn cp_box_path(edit h: Slice[u64],x,y,w,height: f32) -> u32:
+	facets no_gc, fuel
+	let p=cp_alloc(edit h:,n: 11,refs: 0)
+	if p!=0:
+		h[p]=5
+		let _=cp_box_words(edit h:,at: p+1,x:,y:,right: x+w,bottom: y+height)
+	return p
+
+fn cp_polyline(edit h: Slice[u64],pts: Arena[gp_P],cs: Arena[gp_Contour]) -> u32:
+	facets no_gc, fuel
+	let p=cp_alloc(edit h:,n: 1+2*(pts.len+cs.len),refs: 0)
+	if p==0: return 0
+	var at=p+1
+	for i in 0..<cs.len:
+		let c=cs.at(i)
+		let start=c.start
+		let end=c.end
+		if start==end: continue
+		for j in start..<end:
+			let v=pts.at(j)
+			h[at]=1
+			if j==start: h[at]=0
+			h[at+1]=cp_pair(v)
+			at+=2
+		if c.closed:
+			h[at]=5
+			at+=2
+	h[p]=as_u64((at-p-1)/2)
+	return p
+
+fn cp_fd(v: f32) -> i64:
+	return f64_to_i64_sat(cp_floor(f32_to_f64(v)*64.0+0.5))
+
+fn cp_col(x: i64,w: u32) -> f32:
+	if x<=0: return gp_zero
+	if x>=(as_i64(w)<<16): return gp_float(w)
+	return gp_float(as_u32((x+32768)/65536))
+
+fn cp_aliased(edit h: Slice[u64],pts: Arena[gp_P],cs: Arena[gp_Contour],edit left: u64) -> u32:
+	facets no_gc, fuel
+	var edges: Arena[cp_Edge]=arena_new(0)
+	var first=as_i64(h[2])
+	var last: i64=0
+	if cs.len!=0:
+		let c=cs.at(0)
+		let n=c.end-c.start
+		for j in 0..<n:
+			var a=pts.at(c.start+j)
+			var b=pts.at(c.start+(j+1)%n)
+			if a.y>b.y:
+				let other=a
+				a=b
+				b=other
+			let x=cp_fd(a.x)
+			let y=cp_fd(a.y)
+			let v=cp_fd(b.y)
+			let top=cp_down(x: y+32,k: 64)
+			let bottom=cp_down(x: v+32,k: 64)
+			if top==bottom: continue
+			let slope=((cp_fd(b.x)-x)<<16)/(v-y)
+			let dy=(top<<6)+32-y
+			if not edges.push(cp_Edge(top:,bottom:,x: (x+cp_down(x: slope*dy,k: 65536))<<10,slope:)): return 90
+			if top<first: first=top
+			if bottom>last: last=bottom
+	if first<0: first=0
+	if last>as_i64(h[2]): last=as_i64(h[2])
+	let w=as_u32(h[1])
+	let p=cp_alloc(edit h:,n: 1,refs: 0)
+	if p==0: return cp_GROW
+	var y=first
+	while y<last:
+		var low: i64=9223372036854775807
+		var high: i64=-9223372036854775807
+		for j in 0..<edges.len:
+			let e=edges.at(j)
+			if y>=e.top and y<e.bottom:
+				let x=e.x+(y-e.top)*e.slope
+				if x<low: low=x
+				if x>high: high=x
+		let a=cp_col(x: low,w:)
+		let b=cp_col(x: high,w:)
+		if a<b:
+			if not gp_take(edit left:,n: 4): return 56
+			if h[0]+10>as_u64(h.len):
+				h[24]=h[0]+10
+				return cp_GROW
+			let top=gp_float(as_u32(y))
+			let _=cp_box_words(edit h:,at: as_u32(h[0]),x: a,y: top,right: b,bottom: top+gp_one)
+			h[0]=h[0]+10
+			h[p-3]=h[p-3]+10
+			h[p]=h[p]+5
+		y+=1
+	h[85]=as_u64(p)
+	return 0
+
+fn cp_flat(edit h: Slice[u64],verbs: Arena[gp_Verb],t: gp_T,clear: bool,err: u32) -> u32:
+	facets no_gc, fuel
+	var left=h[11]
+	var pts: Arena[gp_P]=arena_new(0)
+	var cs: Arena[gp_Contour]=arena_new(0)
+	if not gp_device(verbs:,t:,edit left:,edit pts:,edit cs:): return err
+	if clear:
+		let status=cp_aliased(edit h:,pts:,cs:,edit left:)
+		if status!=0: return status
+	else:
+		let p=cp_polyline(edit h:,pts:,cs:)
+		if p==0: return cp_GROW
+		h[85]=as_u64(p)
+	h[11]=left
+	return 0
+
+@export_abi
+pub fn cp_clear(edit h: Slice[u64],q: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	var verbs: Arena[gp_Verb]=arena_new(0)
+	let box=cp_Box(x: cp_f(h: q,i: 0),y: cp_f(h: q,i: 1),w: cp_f(h: q,i: 2),h: cp_f(h: q,i: 3))
+	if not cp_rect(edit verbs:,box:): return 90
+	return cp_flat(edit h:,verbs:,t: cp_transform(cp_matrix(h: q,i: 4)),clear: true,err: 56)
+
+fn cp_down(x,k: i64) -> i64:
+	if x<0: return -1-((-1-x)/k)
+	return x/k

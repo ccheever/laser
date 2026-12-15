@@ -24,9 +24,16 @@ compile_oracle() {
 compile_oracle debug --cfg harvest -C debug-assertions=yes -A dead_code -A unused_imports -o "$id-collect"
 "./$id-collect" | tee "$id-count"
 python3 "$common/vectors.py" "$id" "$dir" > "$id-vectors.txt"
+join_sources() {
+    local part
+    for part in "$@"; do
+        cat "$part"
+        if [ "${part##*/}" = types.lsrk ]; then printf '\n'; fi
+    done
+}
 {
-    if [ "$id" = sm ]; then cat "$X"/store/api/{types,bytes,api,batch,utf8}.lsrk; fi
-    cat "$dir"/*.lsrk "$dir/oracle/replay.lsrk"
+    if [ "$id" = sm ]; then join_sources "$X"/store/api/{types,bytes,api,batch,utf8}.lsrk; fi
+    join_sources "$dir"/*.lsrk "$dir/oracle/replay.lsrk"
     if [ -f "$dir/oracle/adapter/abi.lsrk" ]; then cat "$dir/oracle/adapter/abi.lsrk"; fi
 } > "$id.lsrk"
 cat "$id.lsrk" "$id-vectors.txt" > "${id}_tests.lsrk"

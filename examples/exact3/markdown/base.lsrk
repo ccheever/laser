@@ -1,3 +1,13 @@
+// Directory values are word offsets in the current request, never pointers.
+// TOP is the next string byte. ERR latches publication failure. RESULT is
+// the start of the final serialized value. END excludes the source padding.
+// NB, NC, NN, NR, NP and NA count blocks, constructs, notes, replacements,
+// pieces and atoms. Each count starts at zero and belongs to one operation.
+// SA/SB carry destination bounds. TEMP holds the bounded label or JSON stack.
+// For every byte U gives UTF-16 position, H hidden syntax, F style flags,
+// TARGET a string and BEST its span length. R/REND describe substitutions.
+// Column bases include the adjustment for source indices starting at MD_TEXT.
+// The inline scanner releases its columns to atom recognition and editing.
 const MD_TOP: u32=0
 const MD_ERR: u32=1
 const MD_RESULT: u32=2

@@ -1,0 +1,5 @@
+// laser test 34-slice-equality.lsrk -> clang error: invalid operands to binary expression ('LaserSliceU8' and 'LaserSliceU8'). laser check passes.
+fn se_same(a, b: Slice[u8]) -> bool:
+	return a==b
+pub fn test_se_differs() -> bool:
+	return not se_same(a: b"other", b: b"range")

@@ -1,5 +1,5 @@
 {
-  "compiler": "af0e038d40604495d1dd9d5f1d0fccee0baa4487",
+  "compiler": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "Linux-6.8.0-100-generic-x86_64-with-glibc2.39",
   "rungs": {
@@ -16,27 +16,28 @@
         "cases": {
           "seeded_profile_mismatch_and_forbidden_first_party_constructs_refused": 8,
           "seeded_cycle_duplicate_target_nested_scan_and_non_text_sink_refused": 7,
-          "seeded_nan_formatting_migration_and_skeleton_id_are_deterministic": 15,
-          "seeded_spt1_preset_table_roundtrip_and_raw_sir1_banned_in_x3wd": 16,
+          "seeded_nan_formatting_migration_and_skeleton_id_are_deterministic": 16,
+          "seeded_spt1_preset_table_roundtrip_and_raw_sir1_banned_in_x3wd": 23,
           "seeded_stream_decoder_and_slot_delta_bounds_fail_closed": 481,
           "seeded_append_node_enforces_stateless_validation_and_item_budget": 10,
-          "boundary_and_seeded": 159
+          "boundary_and_seeded": 233
         },
         "groups": {
           "codec": 114,
-          "graph": 27,
+          "graph": 32,
           "format": 75,
-          "style": 10,
+          "style": 21,
           "stream": 457,
-          "event": 13
+          "event": 13,
+          "math": 66
         }
       },
       {
         "command": "/home/ccheever/k-port/tools/laser/target/release/laser test wire.lsrk",
         "cwd": "/home/ccheever/k-port/lanes/sdui-wire/scratch",
         "exit": 0,
-        "passed": 15,
-        "total": 15,
+        "passed": 18,
+        "total": 18,
         "arms": [
           "optimized",
           "forced checks ASan/UBSan",
@@ -56,7 +57,18 @@
           "refused if w.mode==1 and n>cap -> if w.mode==1 and n>=5",
           "refused if src[4]!=1 -> if src[4]!=2",
           "refused or s.frames>=256 -> or s.frames>=255",
-          "refused s.pings=wire_add(a: s.pings, b: 1) -> s.pings=wire_add(a: s.pings, b: 2)"
+          "refused s.pings=wire_add(a: s.pings, b: 1) -> s.pings=wire_add(a: s.pings, b: 2)",
+          "refused if op==7: return sw_pow(x:, y:) -> if op==7: return x",
+          "refused v[2+2*cell]=staged[i] -> v[2+2*cell]=staged[0]",
+          "refused if series: return sw_graph_error(edit g:, code: 11) -> if series: return sw_graph_error(edit g:, code: 4)",
+          "refused if state.depth>12 -> if state.depth>14",
+          "refused if src.len<14 or not sw_eq -> if src.len<35 or not sw_eq",
+          "refused let pad=f*0.14 -> let pad=f*0.13",
+          "refused scale=1.08 -> scale=1.09",
+          "refused if field==0: return sw_lookup(t: SW_SURFACE -> if field==0: return sw_lookup(t: SW_ALIGN",
+          "refused if g.ops>=4096 -> if g.ops>=8192",
+          "refused pairs[i*3+3]=state[i*2+2] -> pairs[i*3+3]=state[i*2+1]",
+          "refused output_words[runs*2+1]=sw_pt(f) -> output_words[runs*2+1]=sw_pt(root)"
         ]
       },
       {
@@ -70,7 +82,9 @@
         "cwd": "/home/ccheever/k-port/lanes/sdui-wire/scratch/ref",
         "exit": 0,
         "additional_native": [
-          "10360 numeric formats",
+          "10360 numeric formats + 1036 JSON numbers",
+          "10240 graph math evaluations",
+          "300 standalone runs with custom metrics",
           "8192 styles and tables",
           "512 JSON and event traces + 4 sizes",
           "1025 skeleton ids"
@@ -82,31 +96,76 @@
         "command": "/home/ccheever/k-port/tools/laser/target/release/laser verify production.lsrk --lean --target=native64",
         "cwd": "/home/ccheever/k-port/lanes/sdui-wire/scratch",
         "exit": 0,
-        "functions": "73/123"
+        "verified": "verify production.lsrk: PROVED (portable K claims and postconditions only) (6269.30 ms)"
       },
       {
         "command": "/home/ccheever/k-port/tools/laser/target/release/laser build production.lsrk --release --lean --target=native64 --emit-abi abi --static-lib abi/libwire.a",
         "cwd": "/home/ccheever/k-port/lanes/sdui-wire/scratch",
         "exit": 0,
-        "approved": 618,
-        "residual": 212
+        "approved": 1184,
+        "residual": 811
       }
     ],
     "wasm": [
       {
-        "command": "/home/ccheever/k-port/tools/laser/target/release/laser build wire.lsrk --release --lean --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=8388608 --wasm-export laser_test_sw_codec_0 --wasm-export laser_test_sw_codec_40 --wasm-export laser_test_sw_codec_80 --wasm-export laser_test_sw_format_0 --wasm-export laser_test_sw_format_40 --wasm-export laser_test_sw_style_0 --wasm-export laser_test_sw_stream_0 --wasm-export laser_test_sw_event_0",
+        "command": "/home/ccheever/k-port/tools/laser/target/release/laser build wire.lsrk --release --lean --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=8388608 --wasm-export laser_test_sw_codec_0 --wasm-export laser_test_sw_codec_40 --wasm-export laser_test_sw_codec_80 --wasm-export laser_test_sw_graph_0 --wasm-export laser_test_sw_format_0 --wasm-export laser_test_sw_format_40 --wasm-export laser_test_sw_style_0 --wasm-export laser_test_sw_stream_0 --wasm-export laser_test_sw_event_0 --wasm-export laser_test_sw_math_0 --wasm-export laser_test_sw_math_40",
         "cwd": "/home/ccheever/k-port/lanes/sdui-wire/scratch",
         "exit": 0,
-        "sites": "680/949"
+        "sites": "1304/2228"
       },
       {
-        "command": "node /home/ccheever/k-port/lanes/sdui-wire/laser/examples/exact3/sdui/wire/oracle/wasm.mjs laser_test_sw_codec_0 laser_test_sw_codec_40 laser_test_sw_codec_80 laser_test_sw_format_0 laser_test_sw_format_40 laser_test_sw_style_0 laser_test_sw_stream_0 laser_test_sw_event_0",
+        "command": "node /home/ccheever/k-port/lanes/sdui-wire/laser/examples/exact3/sdui/wire/oracle/wasm.mjs laser_test_sw_codec_0 laser_test_sw_codec_40 laser_test_sw_codec_80 laser_test_sw_graph_0 laser_test_sw_format_0 laser_test_sw_format_40 laser_test_sw_style_0 laser_test_sw_stream_0 laser_test_sw_event_0 laser_test_sw_math_0 laser_test_sw_math_40",
         "cwd": "/home/ccheever/k-port/lanes/sdui-wire/scratch",
         "exit": 0,
-        "passed": 8
+        "passed": 11
       }
     ],
-    "3": []
+    "3": [
+      {
+        "command": "python3 oracle/adapter/setup.py",
+        "cwd": "/home/ccheever/k-port/lanes/sdui-wire/laser/examples/exact3/sdui/wire",
+        "exit": 0
+      },
+      {
+        "command": "cargo test --offline --locked --release -p exact-sdui-wire",
+        "cwd": "/home/ccheever/k-port/lanes/sdui-wire/scratch/integration",
+        "exit": 0,
+        "passed": 6,
+        "cases": [
+          "seeded_append_node_enforces_stateless_validation_and_item_budget",
+          "seeded_spt1_preset_table_roundtrip_and_raw_sir1_banned_in_x3wd",
+          "seeded_profile_mismatch_and_forbidden_first_party_constructs_refused",
+          "seeded_nan_formatting_migration_and_skeleton_id_are_deterministic",
+          "seeded_cycle_duplicate_target_nested_scan_and_non_text_sink_refused",
+          "seeded_stream_decoder_and_slot_delta_bounds_fail_closed"
+        ]
+      },
+      {
+        "command": "cargo test --offline --locked --release -p exact-sdui-host",
+        "cwd": "/home/ccheever/k-port/lanes/sdui-wire/scratch/integration",
+        "exit": 0,
+        "passed": 17,
+        "cases": [
+          "jni::tests::seeded_jni_rejects_zero_negative_and_unaligned_handles",
+          "jni::tests::jni_helpers_lifecycle_and_projected_scene_roundtrip",
+          "seeded_prj1_profile_matched_ceilings_admit_600_first_party_and_refuse_513_sandboxed",
+          "seeded_atomic_commit_rollback_on_quota_and_gesture_refusal",
+          "seeded_identical_remount_blessing_full_skeleton_replace_and_atomic_stream_hold",
+          "seeded_ffi_lifecycle_remount_auth_events_and_100_push_deltas_hold",
+          "seeded_long_session_prunes_settled_core_outcomes_past_outcome_limit",
+          "seeded_visibility_cascade_and_empty_string_slot_delta_hold",
+          "seeded_10000_slider_drags_noop_and_chart_delta_invalidation_hold",
+          "seeded_host_quota_and_cross_arena_property_writes_fail_closed",
+          "seeded_prj1_truncates_utf8_on_char_boundary_and_sdv1_rejects_huge_vec_len",
+          "seeded_remote_region_digest_version_slot_bounds_and_atomic_keep_restore",
+          "seeded_stream_cancel_allows_consecutive_reconnect_and_preserves_newer_cold_sync",
+          "widget_and_remote_regions_project_real_core_session_nodes_with_properties_and_roles",
+          "seeded_per_arena_projection_node_idx_slot_stability_and_register_propagation",
+          "seeded_prj1_binary_projection_delta_and_refusals_hold",
+          "seeded_widget_quarantine_persists_across_independent_hosts_and_clears_after_bless"
+        ]
+      }
+    ]
   },
   "passed": true
 }

@@ -1,0 +1,2 @@
+fn pa_authority(tag: u32) -> u32:
+	return pa_flag(tag==1)

@@ -1,0 +1,24 @@
+"""Use the crate's own component definitions and counter tables as inputs."""
+import os
+import re
+
+
+def prepare(lane, work):
+    store = lane/'rust/game/store'
+    source = (store/'tests/tools.rs').read_text()
+    fixture = source[source.index('use exact_game_data'):source.index('/// The source line')]
+    table = (store/'src/work.rs').read_text()
+    counters = re.findall(r'^    (\w+) = (\w+);', table, re.M)
+    faults = re.findall(r'^    (\w+),', table.split('pub enum Fault {')[1].split('\n}')[0], re.M)
+    present = (store/'src/present_work.rs').read_text()
+    tags = re.findall(r'^    (\w+),', present.split('pub enum PresentFault {')[1].split('\n}')[0], re.M)
+    fields = re.findall(r'pub (\w+): u64,', present)
+    path = work/'inputs.rs'
+    path.write_text(fixture + '\nfn observations() {\n' +
+                    ''.join(f'counter(Count::{name}, Counters::{getter});\n'
+                            for getter, name in counters) +
+                    ''.join(f'fault(Fault::{f});\n' for f in faults) +
+                    ''.join(f'present(PresentFault::{f} as u32);\n' for f in tags) +
+                    ''.join(f'field({i}, |p| &mut p.{f});\n' for i, f in enumerate(fields)) +
+                    '}\n')
+    os.environ['STORE_INPUTS'] = str(path)

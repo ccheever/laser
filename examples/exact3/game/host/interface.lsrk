@@ -26,3 +26,8 @@ pub fn gh_refusal(code: u32, name: Slice[u8], edit dst: Slice[u8]) -> u32:
 pub fn gh_haptic(kind: u8, intensity, sharpness: f32) -> GhWorldHaptic:
 	facets no_gc
 	return GhWorldHaptic(kind:, intensity:, sharpness:)
+
+@export_abi
+pub fn gh_failed_counts() -> GhCounts:
+	facets no_gc
+	return GhCounts(admitted: 0, clamped: 0)

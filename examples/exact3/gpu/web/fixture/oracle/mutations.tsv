@@ -1,0 +1,9 @@
+dst[as_u32(end)]=10	dst[as_u32(end)]=13
+replies: true)	replies: false)
+ordinal: i, start: 0, end: 0, web: true)	ordinal: 0, start: 0, end: 0, web: true)
+slot*%100	slot*%101
+24+row*48	24+row*47
+x: gd_Compare_GreaterEqual	x: gd_Compare_Less
+if kind==5: blue=wf_one	if kind==5: blue=0
+if kind==7: x=wf_one	if kind==6: x=wf_one
+1048576	1048575

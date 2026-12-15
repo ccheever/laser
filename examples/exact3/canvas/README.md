@@ -390,3 +390,25 @@ canvas_image_new writes transparent RGBA. Pass the allocation byte limit
 for the target. canvas_metrics reads eleven raw values and writes twelve
 TextMetrics fields in declaration order. canvas_text_run writes measured
 width followed by positioned text operands using the Estimate engine.
+
+## Recording calls
+
+canvas_record accepts a byte selecting current (0) or detached (1) path,
+then calls with a byte opcode, byte operand count and little-endian f64s.
+Supported EC2D codes are 1–4, 14, 17–20, 23, 40–45 and 50–55. Codes 90–94
+are rect, translate, scale, transform and resetTransform. Pass twelve f64s
+per saved frame including the initial state, detached segment storage and
+an output byte buffer. The return is the output length. Eight means an
+empty writer and zero discards the batch. K owns frame copying, path
+state, validation, transforms, style suppression, dash doubling and
+publication. This interface records one list and has no rollover.
+It omits rotation, arcs, object resources and the SVG path string parser.
+
+canvas_outline uses twelve u32s, initialized to zero. The first two hold
+point count (six means Other) and closure. The rest are five pairs of
+single precision bits. Operations 0–5 are move, line, close, other, rect,
+through. canvas_rectangle tests the result. canvas_opposite either clamps
+a matrix or computes its inverse with browser rounding. The scratch adapter
+replaces the entire outline module, the seam cursor and both entry points,
+the list writer's header and append operations, and draws_text. The
+original tests and exact-canvas-painter-dash run against these replacements.

@@ -49,6 +49,22 @@ fn ce_row(op: u32, x, y, z: u64, a, b, c, want, data: Slice[u8], fields: FixedAr
 		else:
 			n=ce_format_indexed(f: as_u32(x), args: a, s: data, index: fields, edit dst:)
 		if z==1: return n==CE_BAD
+	if op==15: n=ce_trace(wire: a, plan: b, slots: c, initial: z, reads: y, edit dst:)
+	if op==21:
+		var steps: FixedArray[u64, 512]=fixed_new()
+		let r=ce_linked_body(s: a, edit steps: steps.as_mut_slice(), edit dst:)
+		if (r>>32)!=z: return false
+		n=as_u32(r)
+	if op==22:
+		var rem: FixedArray[u64, 2]=fixed_new()
+		let code=ce_extent(s: a, edit remaining: rem.as_mut_slice())
+		return code==as_u32(z) and (code!=0 or (rem[0]==x and rem[1]==y))
+	if op==23:
+		var err: FixedArray[u32, 8]=fixed_new()
+		for i in 0..<8:
+			err[i]=a.read_u32_le(i*4)
+		if ce_refused(err[0])!=(z!=0): return false
+		n=ce_message(err: err.as_slice(), name: b, text: c, request: x!=0, edit dst:)
 	if op==16: n=ce_numeric(raw: x, mode: as_u32(y), places: as_u32(z), edit dst:)
 	if n!=want.len: return false
 	for i in 0..<n:

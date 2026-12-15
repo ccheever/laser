@@ -1,5 +1,6 @@
 """Intern identical calls to the pure kernels, preserving each ordered trace."""
 from collections import Counter
+import hashlib
 import json
 from pathlib import Path
 import random
@@ -20,7 +21,13 @@ def intern(row):
     return index[row]
 
 
-for path in sorted((out / 'trace').glob('*.bin')):
+def trace_key(path):
+    # Process and thread ids change between runs. Keep each trace intact.
+    with path.open('rb') as f:
+        return f.readline(), hashlib.sha256(f.read()).digest()
+
+
+for path in sorted((out / 'trace').glob('*.bin'), key=trace_key):
     with path.open('rb') as f:
         case = f.readline().decode().strip()
         calls = []

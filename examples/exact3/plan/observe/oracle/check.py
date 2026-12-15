@@ -1,0 +1,91 @@
+import json,os,platform,sys,subprocess,re,shutil
+from pathlib import Path
+import replay
+lane=Path(os.environ['LANE_ROOT'])
+rust=lane/'rust'
+laser=os.environ['LASER']
+here=Path.cwd()
+rel=here.relative_to(lane/'laser/examples/exact3')
+pkg=re.search('name = "([^"]+)"',(rust/rel/'Cargo.toml').read_text())[1]
+d=lane/'scratch'/pkg
+d.mkdir(exist_ok=True)
+commands=[]
+def run(*args,cwd=None,expect=True):
+    cmd=list(map(str,args))
+    commands.append(' '.join(cmd))
+    print('+',*cmd[:5],flush=True)
+    p=subprocess.run(cmd,cwd=cwd,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+    (d/'latest.log').write_text(p.stdout)
+    if expect and p.returncode:
+        print(p.stdout[-3500:])
+        sys.exit(p.returncode)
+    if expect is False:
+        assert p.returncode and 'FAIL test_' in p.stdout,p.stdout[-900:]
+    return p.stdout
+def join():
+    parts=[]
+    for stem in Path('order').read_text().split():
+        code=Path(stem+'.lsrk').read_text()
+        if stem.startswith('vendor/'):
+            code=re.sub('^(from .*|@export_abi)$','',code,flags=re.M)
+        parts.append(code)
+    return '\n'.join(parts)
+code=join()
+src=d/'port.lsrk'
+src.write_text(code)
+if 'dev' in sys.argv:
+    print(run(laser,'verify',src,'--lean',expect=None)[:900])
+    sys.exit()
+def stock():
+    log=run('cargo','build','--release','--offline','--locked','--message-format=json','-p',pkg,cwd=rust)
+    names={}; paths=set()
+    for l in log.splitlines():
+        if not l.startswith('{'): continue
+        item=json.loads(l)
+        for f in item.get('filenames',[]):
+            if f.endswith('.rlib'): names[item['target']['name']]=f; paths.add(str(Path(f).parent))
+    return ['-Cpanic=abort','-Clto=thin']+['-Ldependency='+p for p in sorted(paths)]+[x for n,f in names.items() if n.startswith('exact_') for x in ['--extern',n+'='+f]]
+deps=stock()
+def compile_rs(name,extra=[]):
+    run('rustc','--edition=2021','-O',here/f'oracle/{name}.rs',*deps,*extra,'-o',d/name,cwd=rust)
+import integrate
+def bench():
+    integrate.link(d,run)
+    run('rustc','--edition=2021','-O','--crate-type=rlib',d/'port.rs','-Lnative='+str(d),'-lstatic=port','--out-dir',d,cwd=rust)
+    compile_rs('bench',['--extern','port='+str(d/'libport.rlib')])
+    log=run(d/'bench')
+    print(log)
+    Path('oracle/bench.csv').write_text(log)
+if 'bench' in sys.argv and (d/'port.c').exists():
+    bench()
+    sys.exit()
+compile_rs('main')
+vectors=run(d/'main')
+Path('oracle/vectors.txt').write_text(vectors)
+tests='\n'.join(replay.replay(vectors.splitlines()))
+test=d/'suite.lsrk'
+test.write_text(code+'\n'+tests)
+log=run(laser,'test',test)
+print(log[-400:])
+lean={}
+for target in ['native64','wasm32']:
+    v=json.loads(run(laser,'verify',src,'--target='+target,'--lean','--json'))
+    assert v['ok'] and v['lean_certify_ok']
+    lean[target]=dict(approved=v['lean_approved_sites'],residual=v['lean_total_sites']-v['lean_approved_sites'])
+    run(laser,'build',src,'--target='+target,'--lean','--release',*(['--emit-abi',d] if target=='native64' else ['-o',d/'port.wasm']))
+seeds=Path('seeds').read_text().splitlines()
+for seed in seeds:
+    before,after=seed.split('@')
+    assert before in code
+    mutant=d/'seed.lsrk'
+    mutant.write_text(code.replace(before,after,1)+'\n'+tests)
+    result=run(laser,'test',mutant,expect=False)
+    print(result[-230:])
+evidence=dict(reference='fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',compiler=re.search('Current pin: (\\w+)',(Path(os.environ['KPORT'])/'COMPILER.md').read_text())[1],host=platform.platform(),rung1=lean,rung2=dict(vectors=len(vectors.splitlines()),tests=tests.count('pub fn test_'),seeds=len(seeds)),commands=commands)
+integrate.link(d,run)
+run(laser,'build',test,'--release','--lean','--target=wasm32','-o',d/'suite.wasm')
+evidence['wasm']=int(run('node','oracle/wasm.js',d/'suite.wasm'))
+evidence['rung3']=integrate.integrate(d,rust,rel,pkg,'exact-core-engine',run)
+if 'bench' in sys.argv: bench()
+Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+assert all(r.get('passed') and not r['failed'] and not r['errors'] for r in evidence['rung3'].values())

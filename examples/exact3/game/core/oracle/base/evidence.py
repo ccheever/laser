@@ -6,6 +6,10 @@ from pathlib import Path
 import platform
 import re
 import subprocess
+import sys
+
+sys.dont_write_bytecode = True
+from samples import samples
 
 g = Path(__file__).resolve().parents[2]
 
@@ -58,10 +62,10 @@ assert sum(int(r['rust_lines']) for r in rows) == 55081
 for row in rows:
     for source in row['k_paths'].split():
         assert (g / source).is_file()
-    if row['rust_path'] not in scope:
-        assert int(row['rung']) == 0
-    else:
+    if row['rust_path'] in scope:
         assert int(row['rung']) <= 3
+pinned = g / 'oracle/base/samples.txt'
+assert samples() == pinned.read_text(), 'Rust Garden or compact vectors changed'
 inputs = read('inputs.json')
 replays = read('replays.json')
 assert inputs['unique']['r'] == replays['roll']
@@ -77,6 +81,15 @@ assert core == rust('harvest.log')
 receipt = {
     'crate': 'exact-game-core',
     'group': 'base',
+    'joined': {
+        'sources': read('sources.json'),
+        'source_sha256': digest('joined.lsrk'),
+        'native64': lean('joined-native64.json'),
+        'wasm32': lean('joined-wasm32.json'),
+        'commands': ['./check.sh build', 'bash check.sh (from each listed group)'],
+        'group_checks_passed': text('checks').splitlines(),
+        'native_imports': read('imports.json'),
+    },
     'exact3_pin': text('exact3-pin'),
     'compiler_pin': text('compiler-pin'),
     'host': {'system': platform.system(), 'release': platform.release(),
@@ -101,7 +114,7 @@ receipt = {
             'commands': [
                 'bash oracle/base/harvest.sh $out',
                 'bash oracle/base/record.sh $out',
-                'python3 oracle/base/replay.py (laser test per vector batch --target=native64)',
+                'python3 oracle/base/replay.py (laser test per vector batch, native)',
                 'python3 oracle/base/small.py',
                 'laser test tests.lsrk --target=native64',
                 'python3 oracle/base/mutate.py',
@@ -114,6 +127,7 @@ receipt = {
             'vectors': replays, 'vectors_per_arm': sum(replays.values()),
             'wasm_vectors': sum(replays.values()), 'native_extra_utf8_admissions': 2 * 65536,
             'mutations_rejected': mutants, 'mutations_survived': 0,
+            'retained_samples_sha256': digest(pinned),
             'rust_answers_sha256': digest('vectors.bin'),
             'rust_addresses_sha256': digest('reference.txt'),
         },

@@ -33,3 +33,27 @@ their release. A failed call cannot publish its temporary buffer.
 | Identity::fmt, SourceIdentity, Stale, Found::place, Place::at, Absence | identity, place, selection tags | K keeps source spans |
 | StaleSelection::{use_changed,message,new,at} | stale | K chooses and renders reason |
 | Selected::presented_node, PresentedNode::matches, Selection::{from_read,unselected} | presented, matches, selection | K validates mounted identity |
+
+## Running and scope
+
+Run `./check.sh` and `./check.sh bench` in this directory. Tests build
+the stock oracle and a separate method overlay in the scratch workspace.
+See oracle/adapter/integrate.py for the exact bodies bypassed. The
+overlay retains Rust data declarations, trait objects, erased plans,
+diagnostics, record and wire serialization, registry I/O and callbacks.
+The original tests and dependent sources are unchanged. This is partial
+integration. The table above describes the intended interface. Only
+the functions listed in the K sources have moved.
+
+K owns the splice, position, source digest, revision, schema, comparison,
+verb and event policies. It also owns selection proposals, build display, stage path
+and JSON reads and writes, lease keys, expiry, contention, release decisions and
+timing row assembly. The host owns the buffers, handles, clocks, staging
+paths and lock. A rejected line chunk is left unread. A failed edit
+does not publish its temporary replacement. The K request functions
+describe transitions independently of the host. The adapter connects
+only a subset of those transitions.
+
+Scaffolding includes 480 lines of Rust oracle, 39 benchmark lines and
+59 Rust adapter lines plus 220 lines of adapter generator and Rust fragments. The
+remaining Rust under test is the pinned reference.

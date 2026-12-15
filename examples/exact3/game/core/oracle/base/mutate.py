@@ -5,6 +5,7 @@ import subprocess
 import sys
 
 edits = [
+    ("width", "raw_bytes<=4294967295", "raw_bytes<4294967295"),
     ("cutoff", "GC_LZ_MIN_BYTES: u32=512", "GC_LZ_MIN_BYTES: u32=513"),
     ("limit", "src.len-(src.len>>3)", "src.len-(src.len>>2)"),
     ("cap", "GC_LZ_MAX_DECODED: u32=268435456", "GC_LZ_MAX_DECODED: u32=268435455"),

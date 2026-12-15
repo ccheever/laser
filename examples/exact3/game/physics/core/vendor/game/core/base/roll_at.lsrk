@@ -1,0 +1,53 @@
+// tests/roll_at.rs. Keep the two rolls and the address in each draw.
+record GcGardenDraw:
+	at: u64
+	first: u64
+	second: u64
+
+fn gc_garden(late: u32, fault: bool, edit draws: Arena[GcGardenDraw]) -> bool:
+	facets no_gc
+	for now in 0..<60:
+		var start=now
+		if late!=0:
+			if (now+1)%late!=0: continue
+			start=(now+1)-late
+		let clock=GcClock(seed: 1, tick: as_u64(now))
+		let end=now+1
+		for i in start..<end:
+			let key=gc_roll_key_words_u64(as_u64(i))
+			var first: u64=0
+			var second: u64=0
+			if late==0:
+				first=gc_world_roll(clock:, key:, purpose: b"growth")
+				second=gc_world_roll_n(clock:, key:, purpose: b"growth", index: 1)
+			else:
+				var at=GcTick(value: as_u64(i))
+				if fault: at.value=clock.tick
+				first=gc_world_roll_at(clock:, at:, key:, purpose: b"growth")
+				second=gc_world_roll_n_at(clock:, at:, key:, purpose: b"growth", index: 1)
+			if not draws.push(GcGardenDraw(at: as_u64(i), first:, second:)): return false
+	return draws.len==60
+
+fn gc_garden_law(fault: bool) -> bool:
+	facets no_gc
+	var played: Arena[GcGardenDraw]=arena_new(0)
+	var delayed: Arena[GcGardenDraw]=arena_new(0)
+	if not gc_garden(late: 0, fault: false, edit draws: played): return false
+	if not gc_garden(late: 20, fault:, edit draws: delayed): return false
+	var same=true
+	for i in 0..<60:
+		let a=played.at(i)
+		let b=delayed.at(i)
+		if i>0:
+			let before=played.at(i-1)
+			if a.first==before.first: return false
+		if a.at!=b.at or a.first!=b.first or a.second!=b.second: same=false
+	return same!=fault
+
+pub fn test_gc_a_roll_at_a_tick_is_the_roll_that_tick_made() -> bool:
+	facets no_gc
+	return gc_garden_law(false)
+
+pub fn test_gc_seeded_a_roll_at_a_tick_made_at_the_worlds_tick_is_refused() -> bool:
+	facets no_gc
+	return gc_garden_law(true)

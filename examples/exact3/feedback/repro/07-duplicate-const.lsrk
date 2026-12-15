@@ -1,0 +1,7 @@
+// laser test 07-duplicate-const.lsrk -> 0/1 passed in all three arms: the second DC_UNIT replaces the first, also for the function written between them. laser check passes with no diagnostic.
+const DC_UNIT: u32=1
+pub fn dc_first() -> u32:
+	return DC_UNIT
+const DC_UNIT: u32=2
+pub fn test_dc_first() -> bool:
+	return dc_first()==1

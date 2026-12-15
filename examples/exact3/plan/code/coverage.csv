@@ -1,0 +1,5 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+plan/build/check_code.rs,82,src,complete,2,generate.lsrk check_code.lsrk decode.lsrk,dispatch compiled from ordered schema projection
+plan/src/asm.rs,299,src,complete,2,asm.lsrk,all opcode layouts and forward labels
+plan/src/bytecode.rs,398,src,partial,2,bytecode.lsrk decode.lsrk,decode and roster
+plan/src/unsettled.rs,239,src,untouched,0,,derive and frame resolution
