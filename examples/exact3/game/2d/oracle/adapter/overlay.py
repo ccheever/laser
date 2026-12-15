@@ -15,6 +15,33 @@ def patch(src,constants):
     shutil.copy(here/'encode.rs',src)
     shutil.copy(here/'sort.rs',src)
 
+    text=src/'text.rs'
+    t=text.read_text()
+    t=t[:t.index('pub(crate) trait GlyphSource')]+(here/'layout.rs').read_text()+t[t.index('pub(crate) trait CustomSets'):]
+    t=t[:t.rindex('pub(crate) fn layout_each')]+t[t.index('pub(crate) struct TextState'):]
+    text.write_text(t)
+    report=src/'report.rs'
+    r=report.read_text()
+    report.write_text(r[:r.index('pub fn text_layout_digest')]+
+        'pub fn text_layout_digest()->u64 {crate::g2::g2_text_layout_digest().unwrap()}\n'+r[r.index('fn f32_at'):])
+
+    atlas=src/'atlas.rs'
+    a=atlas.read_text()
+    atlas.write_text(a[:a.index('impl Atlas {')].replace('use crate::encode::uv;', '')+(here/'atlas.rs').read_text())
+    shapes=src/'shapes.rs'
+    s=shapes.read_text()
+    shapes.write_text(s[:s.index('pub(super) fn geometry')]+(here/'geometry.rs').read_text()+s[s.index('impl SyncState'):])
+
+    pictures=src/'pictures.rs'
+    p=pictures.read_text()
+    pictures.write_text(p[:p.index('pub(crate) fn pending_particle')]+(here/'pending.rs').read_text()+p[p.index('#[cfg(all(test, debug_assertions))]'):])
+    hud=src/'hud.rs'
+    h=hud.read_text()
+    for a,b in [('impl HudAnchor {','/// A solid or translucent'),('    fn sort_key(', '    fn words('),('    fn validate_rect(', '    fn base_part(')]:
+        start=h.index(a)
+        h=h[:start]+h[h.index(b,start):]
+    hud.write_text(h+(here/'hud.rs').read_text())
+
 def integrate(run,work,target,tree):
     digest=hashlib.sha256((work/'libg2.a').read_bytes()).hexdigest()
     native='g2_'+digest[:16]
