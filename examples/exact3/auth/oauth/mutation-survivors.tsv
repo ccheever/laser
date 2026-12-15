@@ -1,2 +1,3 @@
 file	line	was	became	reason
 lib.lsrk	5	dst.len<64	false	base_hex checks dst.len against twice the 32 byte digest length before writing. Removing the early exit changes only work done.
+error.lsrk	41	>=	>	Only e = 65536 takes a different path. HTTP 0 is neither 429 nor at least 500 and 65536 is outside every retryable non-HTTP tag. Both paths return false.
