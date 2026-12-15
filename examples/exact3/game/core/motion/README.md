@@ -109,3 +109,9 @@ compares them to a new recording before replay. The audit command runs
 against source from the current copy, including mutations of generated
 sampling code. The comparison uses the original Rust answers.
 [Survivors](mutation-survivors.tsv) lists equivalent edits.
+
+[Trial results](oracle/mutations.tsv) preserve initial command outcomes
+including timeouts. Follow-up tests run in the focused mutation command.
+Run `python3 oracle/audit.py index` and `python3 oracle/audit.py sampling`
+to exercise all of them without seeding faults. The command needs the
+compiler and the local fixtures only.

@@ -160,3 +160,39 @@ and Lean approved 236 of 522 sites. The initial rerun in a scratch copy
 was interrupted before completion. Only the complete archive run counts
 towards current integration evidence. The previous benchmark and combined
 core measurements above describe the earlier compiler.
+
+## Independent mutations
+
+[observed] I used kmutate with its default 40 seeds on each of the
+four join entries. The [trial log](oracle/mutations.tsv) contains 240
+trials including repeats, or 160 distinct source edits. The initial
+column is the command result. A nonzero exit alone does not distinguish
+a rejected program from a failed assertion. The original 55 hand-seeded
+tests still require a failed K test. The final column incorporates
+rechecks in fresh copies, with the test name or repeat trial recorded
+where applicable.
+
+The sampler's first pass reported four survivors. The repeat reported
+five, including different results for three earlier refusals. The
+first trial's x > zero change was accepted on both the repeat and a
+direct retry. Treating this as equivalent accounts for both signed
+zeros. New tests cover an exact maximum whole tick with a start phase
+of one, a signed-zero tie, extrapolation at the negative scaling
+threshold and a full precision fraction above one. The Rust probe gave
+2136122890 and 1065353216 as the last two result words. The additional
+odd phase test rejects losing the lowest bit in the checked subtraction.
+The guard pass fell from four survivors to three.
+
+For index.lsrk the first pass reported `28 refused, 3 timed out,
+9 SURVIVED`. Mutating a parent link can make a later walk cycle.
+A separate one-rotation test now inspects the links first. All three
+timeouts failed this test on retry. The other tests cover both choices
+of promoted child, a moved predecessor, an insertion whose key changes
+offset and the last valid cursor. For deadlines.lsrk the initial
+`34 refused, 0 timed out, 6 SURVIVED` prompted checks for absence
+before growth in release mode, empty replay credit, the last unit of
+work, corrupt sealed extents and stale rows. All non-equivalent
+survivors now fail tests. The eight equivalent edits have individual
+[explanations](mutation-survivors.tsv). These trials sample possible
+mutations of the implementation. They cannot establish equivalence for
+arbitrary new inputs.
