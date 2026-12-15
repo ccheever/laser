@@ -181,3 +181,38 @@ pub fn ha_blocks(tag: u8, label,s: Slice[u8], edit widths: Slice[u32], edit b: S
 	let _=ha_tag(edit b:, edit w:, v: 0)
 	if w.failed: return 0
 	return w.pos
+
+// Assign stable block IDs after all Markdown segments have been appended.
+// Input is a sequence of the closed records emitted by ha_blocks.
+@export_abi
+pub fn ha_publish(rows: Slice[u8], edit b: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var w=HaWriter(pos: 0,failed: false)
+	var i: u32=0
+	var p: u32=0
+	let _=ha_tag(edit b:,edit w:,v: 4)
+	while p<rows.len:
+		if rows.len-p<26 or rows[p]!=3: return 0
+		let k=p+1
+		let len=rows.read_u32_le(k+1)
+		if len>rows.len-p-26: return 0
+		let lang=k+5+len+9
+		let size=rows.read_u32_le(lang+1)
+		if size>rows.len-lang-11: return 0
+		let body=lang+5+size
+		let n=rows.read_u32_le(body+1)
+		if n>rows.len-body-6: return 0
+		p=body+6+n
+		let _=ha_tag(edit b:,edit w:,v: 3)
+		let id=ha_begin(edit b:,edit w:)
+		let _=ha_tag(edit b:,edit w:,v: 98)
+		let _=ha_dec(edit b:,edit w:,n: i)
+		let _=ha_end(edit b:,w:,p: id)
+		let _=ha_raw(edit b:,edit w:,s: rows.tail(k).take(5+len))
+		let _=ha_raw(edit b:,edit w:,s: rows.tail(lang).take(p-lang))
+		i+=1
+	if i==0:
+		let _=ha_plain(edit b:,edit w:,kind: b"text",s: b"")
+	let _=ha_tag(edit b:,edit w:,v: 0)
+	if w.failed: return 0
+	return w.pos
