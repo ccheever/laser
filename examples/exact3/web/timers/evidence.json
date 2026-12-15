@@ -1,0 +1,37 @@
+{
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
+  "rung1": {
+    "commands": [
+      "python3 ../../base/refresh.py vendor/base",
+      "$LASER verify $TMPDIR/timers.lsrk --target=native64 --lean --json",
+      "$LASER verify $TMPDIR/timers.lsrk --target=wasm32 --lean --json",
+      "$LASER build $TMPDIR/timers.lsrk --release --lean --static-lib $TMPDIR/libtimers.a --emit-abi $TMPDIR",
+      "$LASER build $TMPDIR/timers.lsrk --release --lean --target=wasm32 -o $TMPDIR/timers.wasm"
+    ],
+    "native64": {
+      "approved": 14,
+      "residual": 10
+    },
+    "wasm32": {
+      "approved": 14,
+      "residual": 10
+    }
+  },
+  "rung2": {
+    "commands": [
+      "rustc --version",
+      "rustc --edition=2021 $TMPDIR/turn.rs -o $TMPDIR/turn",
+      "$TMPDIR/turn",
+      "$LASER test $TMPDIR/replay.lsrk --json"
+    ],
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "passed": 36
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
+}

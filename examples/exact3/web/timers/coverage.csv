@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 web/src/clock.rs,271,src,untouched,0,,Interface only
-web/src/turn_work.rs,44,src,untouched,0,,Interface only
+web/src/turn_work.rs,44,src,complete,1,writer.lsrk turn_work.lsrk vendor/base/text.lsrk,All counters replayed. Mutation checks pending
 web/src/wall_time.rs,231,src,untouched,0,,Interface only
 web/tests/clock.rs,491,test,untouched,0,,Awaiting adapter
 web/tests/root-repeat.rs,127,test,untouched,0,,Awaiting adapter
