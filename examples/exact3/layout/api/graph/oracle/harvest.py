@@ -64,7 +64,7 @@ def instrument():
 
 def harvest():
     stock=observe(mirror("graph_stock"),"")
-    adapted=observe(overlay(),instrument())
+    adapted=observe(overlay(peers=False),instrument())
     assert stock==adapted,"stock and adapted event streams differ"
     target=Path("oracle/fixtures.xz")
     assert stock==lzma.decompress(target.read_bytes()),"pinned event stream changed"
