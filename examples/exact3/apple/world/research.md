@@ -310,3 +310,19 @@ existing Rust dependency's arguments and results. There is no local
 implementation of the renderer. Chronobounce passed 7/7 with direct
 calls to aw_rendered, aw_project, aw_notify, aw_viewport and aw_record.
 The four original store tests also passed.
+
+## Frame host continuation
+
+The terminal sink consumes an atomic exchange, a slot read and an
+invocation request. An empty sink still consumes the claim. The first
+aside wins under the existing lock. The headless device owns its
+generation, pending count and ordered reply tags in K. Typed payloads
+remain in a host vector transferred on poll. K keeps the pace and
+issues the Metal configuration, attachment, snapshot, unbinding and
+device-loss requests. A failed attach returns the first driver error.
+The native source still defines public constants, converts typed handles,
+stores the synchronized payloads and executes Metal and OS operations.
+The first build returned Result<Pacing, String> beside Result<(), String>
+(E0308). Ignoring the successful pacing token at the driver boundary
+fixed the mismatch. All 33 original library cases then passed. The
+executor configuration path has a separate test across all four flag pairs.

@@ -99,3 +99,11 @@ record AwProjection:
 record AwViewport:
 	x: f64
 	y: f64
+
+record AwPace:
+	minimum: u64
+	asking: bool
+
+record AwNull:
+	generation: u32
+	pending: u64

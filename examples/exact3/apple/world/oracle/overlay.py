@@ -129,14 +129,12 @@ def host(s):
             self.refuse(why);
         }
         if cmd.wake {wake();}''')
-    s=change(s,'if frame.picture().is_some() {','if crate::k::aw_submit(frame.picture().is_some()).unwrap()==2 {')
     s=change(s,'!pixels.contains(&0)','crate::k::aw_sized(pixels[0],pixels[1]).unwrap()')
-    s=change(s,'1_000_000_000u64.div_ceil(u64::from(hz.get()))','crate::k::aw_period(hz.get()).unwrap()')
     s=body(s,'wait','''            let start=self.now();
             loop {
                 let interrupted=wake.interrupted();
-                let w=crate::k::aw_wait(start,self.now(),self.minimum,bound_ns,
-                    deadline.unwrap_or_default(),deadline.is_some(),self.asking,interrupted).unwrap();
+                let w=crate::k::aw_wait(start,if interrupted {start} else {self.now()},self.pace.minimum,bound_ns,
+                    deadline.unwrap_or_default(),deadline.is_some(),self.pace.asking,interrupted).unwrap();
                 match w.action {
                     0=>std::thread::park(),
                     1=>return Ok(Wait::Wake),
@@ -147,7 +145,8 @@ def host(s):
                     _=>unreachable!(),
                 }
             }''')
-    return s
+    from host_driver import apply_host
+    return apply_host(s,body,change,region)
 
 def hosted(s):
     s=region(s,"fn take_section<'a>",'impl Envelope {','')
