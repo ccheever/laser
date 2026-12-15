@@ -1,0 +1,33 @@
+// A u32 as five low-to-high seven-bit bytes fits in a UTF-8 field,
+// including zero. The top three bits of the last byte are unused.
+fn cli_fe_count(s: Slice[u8], i: u32) -> u32:
+	if cli_fe_size(s:, i:)!=5: return 0xffffffff
+	let at=cli_fe_start(s:, i:)
+	var n: u32=0
+	for j in 0..<5:
+		let c=s[at+j]
+		if c>=128 or (j==4 and c>=16): return 0xffffffff
+		n=n|(as_u32(c)<<(7*j))
+	return n
+
+fn cli_fe_length(edit dst: Slice[u8], at, bytes: u32) -> unit:
+	requires at+5<=dst.len
+	for i in 0..<5:
+		dst[at+i]=as_u8((bytes>>(7*i))&127)
+	return
+
+fn cli_fe_row(edit dst: Slice[u8], p0: i64, tag: u8, a, b: Slice[u8]) -> i64:
+	if p0<0: return p0
+	let at=as_u32(p0)
+	if dst.len-at<11: return -1
+	dst[at]=tag
+	cli_fe_length(edit dst:, at: at+1, bytes: a.len)
+	cli_fe_length(edit dst:, at: at+6, bytes: b.len)
+	let p=cli_fe_put(edit dst:, p: p0+11, s: a)
+	return cli_fe_put(edit dst:, p:, s: b)
+
+fn cli_fe_reserve(edit buf: Arena[u8], size: u32) -> bool:
+	facets fuel
+	while buf.len<size:
+		if not buf.push(0): return false
+	return true

@@ -1,0 +1,2 @@
+// dtcg::import_with needs this planned entry from ../../../forma/dtcg.
+from "provider.lsrk" import forma_import_dtcg_import_with

@@ -1,0 +1,6 @@
+file	line	class	was	became	result	seconds	source
+arguments.lsrk	15	1	cli_fe_eq(a: arg, b: b"--help") or cli_fe_eq(a: arg, b: b"-h")	false	refused	16	if cli_fe_eq(a: arg, b: b"--help") or cli_fe_eq(a: arg, b: b"-h"): return 1
+arguments.lsrk	22	1	or	and	refused	15	if file or app or prefix:
+arguments.lsrk	23	1	>=	>	refused	13	if i+1>=n: return 2
+arguments.lsrk	28	1	==	!=	refused	15	if word.len>0 and word[0]==45: return 2
+arguments.lsrk	37	1	b==none or (a==none and verb!=3)	false	refused	15	if b==none or (a==none and verb!=3): return 2

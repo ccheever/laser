@@ -1,0 +1,6 @@
+file	line	class	was	became	result	seconds	source
+writer.lsrk	14	1	n<0	false	refused	16	if n<0: return n
+writer.lsrk	27	1	n>(s.len-12)/4	true	refused	14	if n>(s.len-12)/4: return false
+writer.lsrk	31	1	<	<=	refused	22	if end<at or end>s.len: return false
+writer.lsrk	37	1	==	!=	refused	25	if i==0: return 12+4*s.read_u32_le(0)
+writer.lsrk	49	1	quote	false	refused	14	if quote: return cli_fe_quote(edit dst:, p:, s: field)

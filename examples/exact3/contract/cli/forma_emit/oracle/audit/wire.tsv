@@ -1,0 +1,3 @@
+file	line	class	was	became	result	seconds	source
+wire.lsrk	31	1	buf.len<size	false	refused	30	while buf.len<size:
+wire.lsrk	32	1	not buf.push(0)	true	refused	33	if not buf.push(0): return false

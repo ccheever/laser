@@ -1,0 +1,92 @@
+fn cli_fe_legal(s: Slice[u8]) -> bool:
+	if s.len==0 or (s[0]>=48 and s[0]<=57): return false
+	if cli_fe_eq(a: s, b: b"__proto__"): return false
+	for i in 0..<s.len:
+		let c=s[i]
+		if (c>=65 and c<=90) or (c>=97 and c<=122): return true
+	return false
+
+fn cli_fe_issue(edit dst: Slice[u8], p0: i64, a, b, mapped: Slice[u8], mode: u32) -> i64:
+	var p=p0
+	if p!=0:
+		p=cli_fe_put(edit dst:, p:, s: b"\n")
+	p=cli_fe_put(edit dst:, p:, s: b"\x60")
+	p=cli_fe_put(edit dst:, p:, s: a)
+	p=cli_fe_put(edit dst:, p:, s: b"\x60")
+	if mode==0:
+		p=cli_fe_put(edit dst:, p:, s: b" is \x60")
+		p=cli_fe_put(edit dst:, p:, s: mapped)
+		p=cli_fe_put(edit dst:, p:, s: b"\x60 in camelCase, which no binding can name: rename it (LLP 1121 D12)")
+		return p
+	let duplicate=cli_fe_eq(a:, b:)
+	if duplicate:
+		p=cli_fe_put(edit dst:, p:, s: b" is a param of two components named alike (in two files), both \x60")
+	else:
+		p=cli_fe_put(edit dst:, p:, s: b" and \x60")
+		p=cli_fe_put(edit dst:, p:, s: b)
+		p=cli_fe_put(edit dst:, p:, s: b"\x60 are both \x60")
+	p=cli_fe_put(edit dst:, p:, s: mapped)
+	p=cli_fe_put(edit dst:, p:, s: b"\x60 in ")
+	if mode==1:
+		p=cli_fe_put(edit dst:, p:, s: b"camelCase")
+	else:
+		p=cli_fe_put(edit dst:, p:, s: b"SCREAMING_SNAKE")
+	if duplicate:
+		p=cli_fe_put(edit dst:, p:, s: b": rename one component (LLP 1121 D12)")
+	else:
+		p=cli_fe_put(edit dst:, p:, s: b": rename one (LLP 1121 D12)")
+	return p
+
+// The first spelling wins, even if three bindings collide. Keep one
+// contiguous scratch range per scheme and release it before the next.
+@export_abi
+pub fn cli_admitted(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if not cli_fe_design(s): return -2
+	var p: i64=0
+	for mode in 0..<3:
+		p=cli_fe_pass(s:, mode:, p0: p, edit dst:)
+	return p
+
+fn cli_fe_pass(s: Slice[u8], mode: u32, p0: i64, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var p=p0
+	let step=s.read_u32_le(4)+2
+	let n=s.read_u32_le(0)
+	let rows=s.read_u32_le(8)
+	var buf: Arena[u8]=arena_new(0)
+	var ends: Arena[u32]=arena_new(0)
+	if not ends.push(0): return -3
+	var i=rows
+	var at: u32=0
+	while i<n:
+		let raw=s.tail(cli_fe_start(s:, i:)).take(cli_fe_size(s:, i:))
+		let name=raw.tail(cli_fe_binding(raw))
+		if not cli_fe_fits(at:, bytes: name.len): return -3
+		let limit=at+4*name.len
+		while buf.len<limit:
+			if not buf.push(0): return -3
+		let size=cli_fe_map(s: name, snake: mode==2, edit dst: buf.as_mut_slice().tail_mut(at))
+		if size<0: return -3
+		let end=at+as_u32(size)
+		if not ends.push(end): return -3
+		let mapped=buf.as_slice().tail(at).take(as_u32(size))
+		if mode==0:
+			if not cli_fe_legal(mapped):
+				p=cli_fe_issue(edit dst:, p0: p, a: name, b: name, mapped:, mode:)
+		else:
+			for j in 0..<ends.len-2:
+				let start=ends.get(j)
+				let previous=buf.as_slice().tail(start).take(ends.get(j+1)-start)
+				if cli_fe_eq(a: mapped, b: previous):
+					let k=rows+step*j
+					let old=s.tail(cli_fe_start(s:, i: k)).take(cli_fe_size(s:, i: k))
+					p=cli_fe_issue(edit dst:, p0: p, a: old.tail(cli_fe_binding(old)), b: name, mapped:, mode:)
+					break
+		i+=step
+		at=end
+	return p
+
+// Uppercase can expand a scalar. Check the reserve before multiplying.
+fn cli_fe_fits(at, bytes: u32) -> bool:
+	return bytes<=(0xffffffff-at)/4

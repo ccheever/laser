@@ -1,0 +1,63 @@
+// First phase of each command. Publish four zero-based argument IDs
+// together. Return 1 for successful help, 2 for usage.
+fn cli_fe_args(s: Slice[u8], verb: u32, edit ids: Slice[u32]) -> u32:
+	facets fuel
+	if ids.len<4 or not cli_fe_valid(s): return 2
+	let n=s.read_u32_le(0)
+	let none: u32=0xffffffff
+	var a=none
+	var b=none
+	var c=none
+	var d=none
+	if verb==0:
+		for k in 0..<n:
+			let arg=s.tail(cli_fe_start(s:, i: k)).take(cli_fe_size(s:, i: k))
+			if cli_fe_eq(a: arg, b: b"--help") or cli_fe_eq(a: arg, b: b"-h"): return 1
+	var i: u32=0
+	while i<n:
+		let word=s.tail(cli_fe_start(s:, i:)).take(cli_fe_size(s:, i:))
+		let file=verb<2 and cli_fe_eq(a: word, b: b"-o")
+		let app=verb>=2 and cli_fe_eq(a: word, b: b"--app")
+		let prefix=verb==2 and cli_fe_eq(a: word, b: b"--prefix")
+		if file or app or prefix:
+			if i+1>=n: return 2
+			if prefix: d=i+1
+			else: c=i+1
+			i+=2
+			continue
+		if word.len>0 and word[0]==45: return 2
+		let target=cli_fe_eq(a: word, b: b"rust") or cli_fe_eq(a: word, b: b"swift") or cli_fe_eq(a: word, b: b"ts") or cli_fe_eq(a: word, b: b"kotlin")
+		if a==none and verb!=3 and (verb!=0 or target):
+			a=i
+		else if b==none:
+			b=i
+		else:
+			return 2
+		i+=1
+	if b==none or (a==none and verb!=3): return 2
+	ids[0]=a
+	ids[1]=b
+	ids[2]=c
+	ids[3]=d
+	return 0
+
+@export_abi
+pub fn cli_forma_gen_run(s: Slice[u8], edit ids: Slice[u32]) -> u32:
+	facets fuel
+	return cli_fe_args(s:, verb: 0, edit ids:)
+
+@export_abi
+pub fn cli_forma_export_run(s: Slice[u8], edit ids: Slice[u32]) -> u32:
+	facets fuel
+	return cli_fe_args(s:, verb: 1, edit ids:)
+
+@export_abi
+pub fn cli_forma_import_run(s: Slice[u8], edit ids: Slice[u32]) -> u32:
+	facets fuel
+	return cli_fe_args(s:, verb: 2, edit ids:)
+
+@export_abi
+pub fn cli_forma_import_css_run(s: Slice[u8], edit ids: Slice[u32]) -> u32:
+	facets fuel
+	return cli_fe_args(s:, verb: 3, edit ids:)
+

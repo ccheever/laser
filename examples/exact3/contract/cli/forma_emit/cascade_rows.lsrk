@@ -1,0 +1,40 @@
+// Source-order winner list. A zero rank means that scheme has no value.
+// A later declaration wins an exact rank tie.
+pub record CliFeWinner:
+	start: u32
+	len: u32
+	light: u32
+	dark: u32
+	lrank: u32
+	drank: u32
+
+pub fn cli_fe_consider(s: Slice[u8], start, len, field, rank: u32, dark: bool, edit rows: Arena[CliFeWinner], edit slots: Arena[u32]) -> bool:
+	facets fuel
+	requires start+len<=s.len and slots.len>0
+	let name=s.tail(start).take(len)
+	var hash: u32=2166136261
+	for i in 0..<len:
+		hash=as_u32(as_u64(hash^as_u32(name[i]))*16777619)
+	var slot=hash%slots.len
+	for j in 0..<slots.len:
+		let saved=slots.at(slot)
+		if saved==0:
+			var lrank=rank
+			if dark: lrank=0
+			if not rows.push(CliFeWinner(start:, len:, light: field, dark: field, lrank:, drank: rank)): return false
+			slots[slot]=rows.len
+			return true
+		let id=saved-1
+		var row=rows.at(id)
+		if row.len==len and s.eq_at(row.start,name):
+			if not dark and rank>=row.lrank:
+				row.light=field
+				row.lrank=rank
+			if rank>=row.drank:
+				row.dark=field
+				row.drank=rank
+			rows[id]=row
+			return true
+		slot+=1
+		if slot==slots.len: slot=0
+	return false

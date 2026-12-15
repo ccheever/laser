@@ -1,0 +1,114 @@
+// Path components are bytes. A final slash or "." after a component
+// does not make it the parent of a different design.
+@export_abi
+pub fn cli_baselines(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var at: u32=0
+	var last: u32=0
+	var parent: u32=0
+	if s.len>0 and s[0]==47: last=1
+	var found=false
+	while at<s.len:
+		if s[at]==47:
+			at+=1
+			continue
+		let start=at
+		while at<s.len and s[at]!=47:
+			at+=1
+		if start>0 and at-start==1 and s[start]==46: continue
+		parent=last
+		last=at
+		found=true
+	var p: i64=0
+	if not found:
+		p=cli_fe_put(edit dst:, p:, s: b"./")
+	else:
+		p=cli_fe_put(edit dst:, p:, s: s.take(parent))
+		if parent>0 and s[parent-1]!=47:
+			p=cli_fe_put(edit dst:, p:, s: b"/")
+	return cli_fe_put(edit dst:, p:, s: b".exact/forma-dtcg")
+
+@export_abi
+pub fn cli_keep(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if s.len==0: return -2
+	for i in 0..<s.len:
+		let c=s[i]
+		if not ((c>=48 and c<=57) or (c>=65 and c<=70) or (c>=97 and c<=102)): return -2
+	let p=cli_fe_put(edit dst:, p: 0, s:)
+	return cli_fe_put(edit dst:, p:, s: b".json")
+
+// The first sixteen file attempts share one byte budget. Count bytes
+// before testing the read status or UTF-8. Negative means stop.
+@export_abi
+pub fn cli_fe_charge(left, bytes: u64) -> i64:
+	if bytes>left or left>0x7fffffffffffffff: return -1
+	return as_i64(left-bytes)
+
+@export_abi
+pub fn cli_fe_limit() -> u64:
+	return 67108864
+
+@export_abi
+pub fn cli_fe_retained(writing: bool) -> u32:
+	if writing: return 15
+	return 16
+
+// Entries are a biased big-endian system time followed by the OS name.
+// Order is descending for both fields. Use a min heap, including old
+// files because the writer must issue removals in the same order.
+fn cli_fe_older(s: Slice[u8], a, b: u32) -> bool:
+	facets fuel
+	let x=s.tail(cli_fe_start(s:, i: a)).take(cli_fe_size(s:, i: a))
+	let y=s.tail(cli_fe_start(s:, i: b)).take(cli_fe_size(s:, i: b))
+	return base_compare(a: x, b: y)<0
+
+fn cli_fe_sink(s: Slice[u8], edit heap: Arena[u32], from_id, n: u32) -> bool:
+	facets fuel
+	var root=from_id
+	while root<n/2:
+		var child=2*root+1
+		if child+1<n and cli_fe_older(s:, a: heap.at(child+1), b: heap.at(child)):
+			child+=1
+		if not cli_fe_older(s:, a: heap.at(child), b: heap.at(root)): break
+		let old=heap.at(root)
+		heap[root]=heap.at(child)
+		heap[child]=old
+		root=child
+	return true
+
+fn cli_fe_sorted(s: Slice[u8], edit ids: Arena[u32]) -> i64:
+	facets fuel
+	if s.len<12: return -2
+	let n=s.read_u32_le(0)
+	if n>(s.len-12)/4: return -2
+	var used: u32=0
+	var at=12+4*n
+	for i in 0..<n:
+		let end=cli_fe_end(s:, i:)
+		if end<at or end>s.len or end-at<12: return -2
+		if end-at>17 and s.eq_at(end-5,b".json"):
+			if not ids.push(i): return -3
+			used+=1
+		at=end
+	if at!=s.len: return -2
+	let half=used/2
+	for j in 0..<half:
+		let _=cli_fe_sink(s:, edit heap: ids, from_id: half-j-1, n: used)
+	for j in 0..<used:
+		let end=used-j-1
+		let oldest=ids.at(0)
+		ids[0]=ids.at(end)
+		ids[end]=oldest
+		let _=cli_fe_sink(s:, edit heap: ids, from_id: 0, n: end)
+	return as_i64(used)
+
+@export_abi
+pub fn cli_kept(s: Slice[u8], edit ids: Slice[u32]) -> i64:
+	facets fuel
+	var sorted: Arena[u32]=arena_new(0)
+	let count=cli_fe_sorted(s:, edit ids: sorted)
+	if count<0: return count
+	if sorted.len>ids.len: return -1
+	for i in 0..<sorted.len:
+		ids[i]=sorted.at(i)
+	return count

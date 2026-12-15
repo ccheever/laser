@@ -1,0 +1,168 @@
+record CliFeSpan:
+	start: u32
+	end: u32
+
+fn cli_fe_trim(s: Slice[u8]) -> CliFeSpan:
+	facets fuel
+	var at: u32=0
+	var start=s.len
+	var end=s.len
+	while at<s.len:
+		let next=base_scalar(s:, at:)
+		if not base_whitespace(as_u32(next)):
+			if start==s.len: start=at
+			end=as_u32(next>>32)
+		at=as_u32(next>>32)
+	return CliFeSpan(start:, end:)
+
+fn cli_fe_lower(c: u8) -> u8:
+	if c>=65 and c<=90: return c+32
+	return c
+
+fn cli_fe_like(s, needle: Slice[u8]) -> bool:
+	if s.len!=needle.len: return false
+	for i in 0..<s.len:
+		if cli_fe_lower(s[i])!=needle[i]: return false
+	return true
+
+fn cli_fe_contains(s, needle: Slice[u8]) -> bool:
+	if s.len<needle.len: return false
+	let count=s.len-needle.len+1
+	for i in 0..<count:
+		if cli_fe_like(s: s.tail(i).take(needle.len), needle:): return true
+	return false
+
+fn cli_fe_squash(s: Slice[u8], lower: bool, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var i: u32=0
+	var n: u32=0
+	var space=false
+	while i<s.len:
+		let x=base_scalar(s:, at: i)
+		let end=as_u32(x>>32)
+		if base_whitespace(as_u32(x)):
+			space=n!=0
+		else:
+			if space:
+				if n==dst.len: return -1
+				dst[n]=32
+				n+=1
+				space=false
+			for k in i..<end:
+				if n==dst.len: return -1
+				var c=s[k]
+				if lower: c=cli_fe_lower(c)
+				dst[n]=c
+				n+=1
+		i=end
+	return as_i64(n)
+
+// Prefix "1" means important. The original spelling of the value stays.
+@export_abi
+pub fn cli_fe_importance(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(s)!=as_u64(s.len): return -2
+	let span=cli_fe_trim(s)
+	let v=s.tail(span.start).take(span.end-span.start)
+	var end=v.len
+	var p: i64=0
+	if v.len>=9 and cli_fe_like(s: v.tail(v.len-9), needle: b"important"):
+		let before=cli_fe_trim(v.take(v.len-9))
+		if before.end>0 and v[before.end-1]==33:
+			let content=cli_fe_trim(v.take(before.end-1))
+			end=content.end
+			p=cli_fe_put(edit dst:, p:, s: b"1")
+	if p==0:
+		p=cli_fe_put(edit dst:, p:, s: b"0")
+	return cli_fe_put(edit dst:, p:, s: v.take(end))
+
+fn cli_fe_prelude(s: Slice[u8]) -> u32:
+	facets fuel
+	// Longer normalized selectors cannot equal any supported literal.
+	var buf: FixedArray[u8,40]=fixed_new()
+	let n=cli_fe_squash(s:, lower: true, edit dst: buf.as_mut_slice())
+	if n<0: return 0
+	let v=buf.as_slice().take(as_u32(n))
+	if cli_fe_eq(a: v, b: b"html"): return 1
+	if cli_fe_eq(a: v, b: b":root"): return 2
+	if cli_fe_eq(a: v, b: b"@media (prefers-color-scheme: dark)") or cli_fe_eq(a: v, b: b"@media (prefers-color-scheme:dark)"): return 3
+	return 0
+
+@export_abi
+pub fn cli_fe_scope(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if not cli_fe_valid(s): return -2
+	return cli_fe_scope_at(s:, first: 0, n: s.read_u32_le(0), edit dst:)
+
+fn cli_fe_scope_at(s: Slice[u8], first, n: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var dark=false
+	var specificity: u32=0
+	var switched=false
+	var invalid=false
+	for i in first..<first+n:
+		let part=s.tail(cli_fe_start(s:, i:)).take(cli_fe_size(s:, i:))
+		let kind=cli_fe_prelude(part)
+		if kind==0: invalid=true
+		if kind==3: dark=true
+		if kind<3 and kind>specificity: specificity=kind
+		for k in 0..<part.len:
+			if part[k]==46 or part[k]==91: switched=true
+	if specificity>0 and not invalid:
+		if dst.len<2: return -1
+		dst[0]=48
+		if dark: dst[0]=49
+		dst[1]=48+as_u8(specificity)
+		return 2
+	var p: i64=0
+	p=cli_fe_put(edit dst:, p:, s: b"E\x60")
+	for i in first..<first+n:
+		if i>first:
+			p=cli_fe_put(edit dst:, p:, s: b" { ")
+		p=cli_fe_write(edit dst:, p:, s:, i: i, quote: false)
+	for i in 1..<n:
+		p=cli_fe_put(edit dst:, p:, s: b" }")
+	if switched:
+		p=cli_fe_put(edit dst:, p:, s: b"\x60 is a scope the page switches: in Forma that is an app axis, which the design declares (\x60axes\x60, docs/recipes/forma.md)")
+	else:
+		p=cli_fe_put(edit dst:, p:, s: b"\x60 is neither block the import reads: \x60:root\x60 (or \x60html\x60), and \x60:root\x60 inside \x60@media (prefers-color-scheme: dark)\x60")
+	return p
+
+@export_abi
+pub fn cli_fe_css_value(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(s)!=as_u64(s.len): return -2
+	var buf: Arena[u8]=arena_new(0)
+	for i in 0..<s.len:
+		if not buf.push(0): return -3
+	let n=cli_fe_squash(s:, lower: false, edit dst: buf.as_mut_slice())
+	if n<0: return n
+	let v=buf.as_slice().take(as_u32(n))
+	var p: i64=0
+	if n==0:
+		p=cli_fe_put(edit dst:, p:, s: b"Ean empty value")
+		return p
+	if not cli_fe_contains(s: v, needle: b"var("):
+		p=cli_fe_put(edit dst:, p:, s: b"0")
+		p=cli_fe_put(edit dst:, p:, s: v)
+		return p
+	var parts: FixedArray[u32,3]=fixed_new()
+	if cl_var_tokens_whole_var(text: v, edit result: parts.as_mut_slice())==0:
+		let name=v.tail(parts[0]).take(parts[1]-parts[0])
+		if forma_is_name(name):
+			if parts[2]==1:
+				p=cli_fe_put(edit dst:, p:, s: b"1")
+			else:
+				p=cli_fe_put(edit dst:, p:, s: b"0")
+			p=cli_fe_put(edit dst:, p:, s: name)
+		else:
+			p=cli_fe_put(edit dst:, p:, s: b"E\x60")
+			p=cli_fe_put(edit dst:, p:, s: v)
+			p=cli_fe_put(edit dst:, p:, s: b"\x60 references \x60--")
+			p=cli_fe_put(edit dst:, p:, s: name)
+			p=cli_fe_put(edit dst:, p:, s: b"\x60, which names no Forma token")
+	else:
+		p=cli_fe_put(edit dst:, p:, s: b"E\x60")
+		p=cli_fe_put(edit dst:, p:, s: v)
+		p=cli_fe_put(edit dst:, p:, s: b"\x60 is composed around a \x60var()\x60: Forma writes the value it makes, or an expression over the tokens it names bare (\x60color-mix(in srgb, brand 60%, white)\x60)")
+	return p
