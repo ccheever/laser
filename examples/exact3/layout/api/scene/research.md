@@ -267,3 +267,13 @@ and 67 exact-layout-flex tests with no ignored or failed tests. The
 [evidence](evidence.json) includes the host, compiler, Rust version,
 digests, rejection payloads and skipped calls. The Apple host branch
 has not been run on this machine.
+
+The first sequential driver started before the new regression tests
+and ledger were complete. Its final `assert not accepted - documented`
+failed on earlier survivors. A fresh `SCENE_MUTATION_JOBS=4 ./check.sh mutate`
+in the archive of 3eaeef543 passed with the same joined source digest as
+the full gate. All five unchanged copies passed. The driver rejected 39
+receipt, 40 walk, 37 interim, 40 byte and 40 canonical mutations in one
+run. There were no timeouts. The four remaining edits matched the ledger
+exactly, including the duplicate comparison on line 77. All 30,218 file
+hashes remained unchanged after this run as well.
