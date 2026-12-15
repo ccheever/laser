@@ -1,0 +1,77 @@
+// The three error codes follow parse precedence, including malformed
+// exponents on an otherwise invalid mantissa.
+const LA_PERCENT_EXPONENT: u32=1
+const LA_PERCENT_NUMBER: u32=2
+const LA_PERCENT_PRECISION: u32=3
+
+record LaPercentageResult:
+	error: u32
+	value: LaAuthoredPercentage
+
+fn la_percentage_parts(coefficient: i64, exponent: i32) -> LaAuthoredPercentage:
+	return LaAuthoredPercentage(coeff_lo: as_u32(coefficient), coeff_hi: as_u32(as_u64(coefficient)>>32), exponent:)
+
+fn la_percentage_coefficient(p: LaAuthoredPercentage) -> i64:
+	return as_i64((as_u64(p.coeff_hi)<<32)|as_u64(p.coeff_lo))
+
+fn la_percentage_error(error: u32) -> LaPercentageResult:
+	return LaPercentageResult(error:, value: la_percentage_parts(coefficient: 0, exponent: 0))
+
+fn la_authored_percentage_from_str(value: Slice[u8]) -> LaPercentageResult:
+	facets fuel
+	var end=value.len
+	var exponent: i32=0
+	for i in 0..<value.len:
+		if value[i]==69 or value[i]==101:
+			end=i
+			var start=i+1
+			var minus=false
+			if start<value.len:
+				minus=value[start]==45
+				if minus or value[start]==43: start+=1
+			if start==value.len: return la_percentage_error(LA_PERCENT_EXPONENT)
+			var n: i64=0
+			for j in start..<value.len:
+				let b=value[j]
+				if b<48 or b>57: return la_percentage_error(LA_PERCENT_EXPONENT)
+				n=(n*%10)+%(as_i64(b)-%48)
+				if n>2147483648: return la_percentage_error(LA_PERCENT_EXPONENT)
+			if minus: n=0-%n
+			if n>2147483647: return la_percentage_error(LA_PERCENT_EXPONENT)
+			exponent=as_i32(n)
+			break
+	var first: u32=0
+	var negative=false
+	if end>0:
+		negative=value[0]==45
+		if negative or value[0]==43: first=1
+	var dot=false
+	var digits: u32=0
+	var fraction: u32=0
+	var trailing: u32=0
+	var stop=first
+	for i in first..<end:
+		let b=value[i]
+		if b==46 and not dot:
+			dot=true
+		else:
+			if b<48 or b>57: return la_percentage_error(LA_PERCENT_NUMBER)
+			digits+=1
+			if dot: fraction+=1
+			if b==48:
+				trailing+=1
+			else:
+				trailing=0
+				stop=i+1
+	if digits==0: return la_percentage_error(LA_PERCENT_NUMBER)
+	if fraction>2147483647 or trailing>2147483647: return la_percentage_error(LA_PERCENT_PRECISION)
+	var c: i64=0
+	for i in first..<stop:
+		let b=value[i]
+		if b!=46:
+			if c>922337203685477580 or (c==922337203685477580 and b>55): return la_percentage_error(LA_PERCENT_PRECISION)
+			c=(c*%10)+%(as_i64(b)-%48)
+	if negative: c=0-%c
+	let e=lu_sub(a: lu_sub(a: exponent, b: as_i32(fraction)), b: 2)
+	let p=la_percentage_parts(coefficient: c, exponent: lu_add(a: e, b: as_i32(trailing)))
+	return LaPercentageResult(error: 0, value: p)
