@@ -286,7 +286,11 @@ macro_rules! effects {
     };
     (@ids [$($seen:ident),*]) => {};
     (@ids [$($seen:ident),*] $vis:vis $name:ident = $value:expr; $($rest:tt)*) => {
-        $vis const $name: $crate::Id = $crate::Id(<[&str]>::len(&[$(stringify!($seen)),*]) as u32);
+        $vis const $name: $crate::Id = {
+            let index = <[&str]>::len(&[$(stringify!($seen)),*]);
+            assert!(index <= u32::MAX as usize);
+            $crate::Id(index as u32)
+        };
         $crate::effects!(@ids [$($seen,)* $name] $($rest)*);
     };
 }
@@ -344,6 +348,9 @@ const fn frame(f: Frame) -> (u32, u32) {
 }
 fn valid(row: Named, cells: u32) -> bool {
     if let Definition::Framed(_, frames) = row.definition {
+        if !abi::fx_run_valid(frames.len() as u64).unwrap() {
+            return false;
+        }
         let tags = frames
             .iter()
             .map(|&f| {
@@ -351,23 +358,26 @@ fn valid(row: Named, cells: u32) -> bool {
                 (t << 16) | c
             })
             .collect::<Vec<_>>();
-        abi::fx_run_valid(frames.len() as u64).unwrap()
-            && abi::fx_validate_frames(&tags, cells).unwrap()
+        abi::fx_validate_frames(&tags, cells).unwrap()
     } else {
         true
     }
 }
-const fn checked_row(row: Named, hz: u32) -> Result<Compiled, Refusal> {
+const fn declaration_valid(row: Named) -> bool {
     let mut valid = true;
     if let Definition::Framed(_, frames) = row.definition {
         valid = ct::fx_run_valid(frames.len() as u64);
         let mut i = 0;
-        while i < frames.len() {
+        while valid && i < frames.len() {
             let (t, c) = frame(frames[i]);
             valid &= ct::fx_frame_valid(t, c, u32::MAX);
             i += 1;
         }
     }
+    valid
+}
+const fn checked_row(row: Named, hz: u32) -> Result<Compiled, Refusal> {
+    let valid = declaration_valid(row);
     let mut meta = [0; 7];
     match ct::fx_compile(&fields::raw(row.definition), hz, u32::MAX, valid, &mut meta) {
         0 => Ok(compiled(row, meta)),
@@ -394,7 +404,7 @@ pub struct Build {
 impl Default for Build {
     fn default() -> Self {
         Self {
-            restore_depth: abi::fx_depth().unwrap() as u16,
+            restore_depth: u16::try_from(abi::fx_depth().unwrap()).unwrap(),
         }
     }
 }
@@ -404,6 +414,7 @@ impl Table {
         Self::build_with(rows, hz, cells, Build::default())
     }
     pub fn build_with(rows: &[Named], hz: u32, cells: u32, build: Build) -> Result<Self, Refusal> {
+        u32::try_from(rows.len()).expect("FX table exceeds u32");
         let mut store = Session::new(1).unwrap();
         store.create(0).unwrap();
         let mut view = Vec::with_capacity(rows.len());
@@ -536,6 +547,7 @@ impl<const N: usize> Constants<N> {
     /// Checks every definition and packs its payload; refuses invalid content or tick rate.
     pub const fn new(named: [Named; N], hz: u32) -> Result<Self, Refusal> {
         const EMPTY: Named = Named::new("", Effect::burst(1).definition());
+        assert!(N <= u32::MAX as usize);
         let mut rows = [(EMPTY, EMPTY.checked(1)); N];
         let mut packed = [[0; 192]; N];
         let mut cursor = [0; 2];
@@ -547,7 +559,7 @@ impl<const N: usize> Constants<N> {
                 &fields::raw(row.definition),
                 hz,
                 u32::MAX,
-                true,
+                declaration_valid(row),
                 false,
                 0,
                 &mut cursor,
