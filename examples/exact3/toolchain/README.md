@@ -89,7 +89,9 @@ Run `./storage/check.sh` for the isolated storage tests and
 `./check.sh joined` for the record probes, group checks and linked build.
 The default `./check.sh` also replays payload and runs Cargo through both
 adapters. The call audit reports K entries missing from the unmodified
-crate tests, even when a separate oracle invokes those entries. See
+crate tests, even when a separate oracle invokes those entries.
+The integration gate also compiles early-success copies of the generated
+bindings in scratch and verifies that the audit detects each omission. See
 [storage](storage/README.md) for descriptor loans and cache admission.
 
 The driver and byte layout are in [PLAN.md](PLAN.md). See the

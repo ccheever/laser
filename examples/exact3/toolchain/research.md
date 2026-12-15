@@ -358,3 +358,16 @@ against the file that produced it. The two runs necessarily get distinct
 inode numbers and timestamps. All six new sampled faults were refused,
 bringing the storage sample to 82 refusals and two equivalents in 84
 attempts. The 63 targeted changes also failed their assertions.
+
+## Independent control for skipped calls
+
+The runtime audit records a K entry only after a successful return.
+Its set of required calls is fixed separately from the source of the
+adapter. For the negative control the check now compiles two sets of
+generated bindings in a scratch executable. One is the same instrumented
+file used by the integration workspace. The other returns a successful
+default value at the start of each required binding. A positive run
+must reach every selected symbol exactly once. Omitting each in turn
+must report precisely that symbol missing. Omitting all must report
+the entire set. This checks the call detector. It adds no observations
+to the unmodified test suites or their coverage counts.

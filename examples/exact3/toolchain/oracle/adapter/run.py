@@ -28,6 +28,8 @@ from overlay import install
 install(base)
 from audit import instrument,audit
 required=instrument(work/'xtc.rs',base/'src')
+from skip import probe
+controls=probe(work,base/'src/xtc.rs',required)
 env=os.environ.copy()
 env['XTC_LIB']=str(work)
 env.setdefault('CARGO_HOME',str(Path.home()/'.cargo'))
@@ -67,6 +69,7 @@ for crate in ['exact-toolchain',dependent]:
                  payload_cases=sorted(set(t for t in hits if 'payload_tests::' in t)),
                  failures=[line for line in text.splitlines() if ' ... FAILED' in line])
     summary.update(audit(symbols,required))
+    if crate=='exact-toolchain': summary['binding_controls']=controls
     if result.returncode:
         summary['output']=text[-1500:]
         summary['sample']=[line[:400] for line in text.splitlines()
