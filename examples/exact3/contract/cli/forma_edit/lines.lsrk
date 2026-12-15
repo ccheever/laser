@@ -1,0 +1,97 @@
+// A final LF belongs to the file. Even an empty file has one logical line.
+fn cli_fe_body(s: Slice[u8]) -> u32:
+	if s.len>0 and s[s.len-1]==10: return s.len-1
+	return s.len
+
+fn cli_fe_lines(s: Slice[u8]) -> u32:
+	var n: u32=1
+	let end=cli_fe_body(s)
+	for i in 0..<end:
+		if s[i]==10: n+=1
+	return n
+
+fn cli_fe_eol(s: Slice[u8], start,end: u32) -> u32:
+	for j in start..<end:
+		if s[j]==10: return j
+	return end
+
+fn cli_fe_bol(s: Slice[u8], end: u32) -> u32:
+	facets fuel
+	var i=end
+	while i>0 and s[i-1]!=10: i-=1
+	return i
+
+fn cli_fe_same(a,b: Slice[u8]) -> bool:
+	return a.len==b.len and a.eq_at(0,b)
+
+// Return the range in the preimage as well as its line count, so zero
+// inserted lines and one inserted empty line are distinct.
+@export_abi
+pub fn cli_inverse(a,b: Slice[u8], edit meta: Slice[u32]) -> i64:
+	facets fuel
+	if meta.len<6: return -1
+	if base_validate(a)!=as_u64(a.len) or base_validate(b)!=as_u64(b.len): return -2
+	let an=cli_fe_lines(a)
+	let bn=cli_fe_lines(b)
+	var ae=cli_fe_body(a)
+	var be=cli_fe_body(b)
+	var x: u32=0
+	var y: u32=0
+	var head: u32=0
+	while head<an and head<bn:
+		let ax=cli_fe_eol(s: a, start: x, end: ae)
+		let by=cli_fe_eol(s: b, start: y, end: be)
+		if not cli_fe_same(a: a.tail(x).take(ax-x), b: b.tail(y).take(by-y)): break
+		head+=1
+		x=ax
+		y=by
+		if x<ae: x+=1
+		if y<be: y+=1
+	var tail: u32=0
+	while tail<an-head and tail<bn-head:
+		let ax=cli_fe_bol(s: a, end: ae)
+		let by=cli_fe_bol(s: b, end: be)
+		if not cli_fe_same(a: a.tail(ax).take(ae-ax), b: b.tail(by).take(be-by)): break
+		tail+=1
+		ae=ax
+		be=by
+		if ae>x: ae-=1
+		if be>y: be-=1
+	if head==0xffffffff: return -3
+	meta[0]=head+1
+	meta[1]=bn-head-tail
+	meta[2]=an-head-tail
+	meta[3]=x
+	meta[4]=ae
+	meta[5]=a.len-cli_fe_body(a)
+	return 6
+
+@export_abi
+pub fn cli_restore(s, put: Slice[u8], line, remove, count, newline: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(s)!=as_u64(s.len) or base_validate(put)!=as_u64(put.len) or newline>1: return -2
+	let n=cli_fe_lines(s)
+	if line==0 or line-1>n or remove>n-(line-1): return -4
+	let body=cli_fe_body(s)
+	var w=CliFeWriter(n: 0, status: 0)
+	var pos: u32=0
+	var written=false
+	var i: u32=0
+	while true:
+		if i==line-1 and count>0:
+			if written:
+				if not cli_fe_byte(edit w:, edit dst:, x: 10): return -1
+			if not cli_fe_put(edit w:, edit dst:, bytes: put): return -1
+			written=true
+		if i==n: break
+		let end=cli_fe_eol(s:, start: pos, end: body)
+		if i<line-1 or i>=line-1+remove:
+			if written:
+				if not cli_fe_byte(edit w:, edit dst:, x: 10): return -1
+			if not cli_fe_put(edit w:, edit dst:, bytes: s.tail(pos).take(end-pos)): return -1
+			written=true
+		pos=end+1
+		i+=1
+	if newline==1:
+		if not cli_fe_byte(edit w:, edit dst:, x: 10): return -1
+	return cli_fe_done(w)

@@ -1,0 +1,79 @@
+// History balances across lines. The edit scanner instead clamps unmatched
+// closing parentheses at zero. Both stop before a comment outside quotes.
+record CliFeScan:
+	balance: i64
+	open: u32
+	cut: u32
+
+fn cli_fe_scan(s: Slice[u8]) -> CliFeScan:
+	var quoted=false
+	var escaped=false
+	var r=CliFeScan(balance: 0, open: 0, cut: CLI_FE_NONE)
+	for i in 0..<s.len:
+		let c=s[i]
+		if escaped:
+			escaped=false
+			continue
+		if quoted and c==92:
+			escaped=true
+			continue
+		if c==34:
+			quoted=not quoted
+			continue
+		if quoted: continue
+		if c==47 and i+1<s.len and s[i+1]==47:
+			r.cut=i
+			break
+		if c==40:
+			r.balance+=1
+			r.open+=1
+		if c==41:
+			r.balance-=1
+			if r.open>0: r.open-=1
+	return r
+
+@export_abi
+pub fn cli_depth(s: Slice[u8]) -> i64:
+	if base_validate(s)!=as_u64(s.len): return -2
+	return as_i64(cli_fe_scan(s).open)
+
+@export_abi
+pub fn cli_history_scan(s: Slice[u8], edit pair: Slice[u32]) -> i64:
+	if pair.len<2: return -1
+	if base_validate(s)!=as_u64(s.len): return -2
+	let r=cli_fe_scan(s)
+	pair[0]=as_u32(r.balance)
+	pair[1]=r.cut
+	return 2
+
+fn cli_fe_border(s: Slice[u8]) -> bool:
+	if cli_fe_same(a: s, b: b"border"): return true
+	if s.len<7 or not s.eq_at(0,b"border-"): return false
+	if base_find(s:, needle: b"width", start: 7)>=0 or base_find(s:, needle: b"style", start: 7)>=0: return false
+	if base_find(s:, needle: b"radius", start: 7)>=0 or base_find(s:, needle: b"image", start: 7)>=0: return false
+	return base_find(s:, needle: b"spacing", start: 7)<0 and base_find(s:, needle: b"collapse", start: 7)<0
+
+fn cli_fe_side(s: Slice[u8]) -> u32:
+	facets fuel
+	var side: u32=0
+	var i: u32=0
+	while i<s.len:
+		var j=i
+		while j<s.len and s[j]!=45: j+=1
+		let word=s.tail(i).take(j-i)
+		if cli_fe_same(a: word, b: b"top"): return 1
+		if cli_fe_same(a: word, b: b"right"): side=2
+		if cli_fe_same(a: word, b: b"bottom") and (side==0 or side>3): side=3
+		if cli_fe_same(a: word, b: b"left") and side==0: side=4
+		if j==s.len: break
+		i=j+1
+	return side
+
+@export_abi
+pub fn cli_history_overlap(a,b: Slice[u8]) -> i64:
+	if base_validate(a)!=as_u64(a.len) or base_validate(b)!=as_u64(b.len): return -2
+	if not cli_fe_border(a) or not cli_fe_border(b): return 0
+	let x=cli_fe_side(a)
+	let y=cli_fe_side(b)
+	if x==0 or y==0 or x==y: return 1
+	return 0

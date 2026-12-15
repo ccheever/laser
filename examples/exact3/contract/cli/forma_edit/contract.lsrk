@@ -1,4 +1,4 @@
-from "text.lsrk" import base_scalar, base_validate
+from "text.lsrk" import base_scalar, base_validate, base_find, base_whitespace
 
 const CLI_FE_HEX: Slice[u8]=b"0123456789abcdef"
 

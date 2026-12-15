@@ -30,3 +30,14 @@ The literal microbenchmark allocates and drops both results on each call.
 See oracle/baseline.txt. The K caller reserved six bytes per input byte plus
 quotes. The Rust string grew as needed. Clock noise, the reserve policy and
 the small distribution prevent a replacement conclusion.
+
+## Rows, lines and parameters
+
+The edit and history scanners can share quote and comment handling but differ
+on an unmatched close. The inverse records the count as well as the byte
+range of inserted lines. An empty range can stand for either no lines or
+one empty line. The Rust sweep checks all three cases of prefix, suffix
+and empty overlap and includes invalid spans. Rust owns syntax parsing and
+lends component and parameter names and line numbers to the parameter editor.
+The first expanded replay passed 160 cases across three builds, with 31
+parameter probes, 54 scan, undo and span probes, and the 75 prior cases.

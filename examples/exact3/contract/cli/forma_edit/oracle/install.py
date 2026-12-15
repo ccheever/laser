@@ -19,4 +19,12 @@ def install():
     (tree/'contract/cli/build.rs').write_text('fn main(){println!("cargo:rustc-link-search=native={}",env!("FE_LIB"));println!("cargo:rustc-link-lib=static=forma_edit");}\n')
     replace('ops','parse_ops',(ad/'ops.rs').read_text())
     replace('contract','string_literal',(ad/'literal.rs').read_text())
+    shutil.copy(ad/'params.rs',src/'forma_param_lines.rs')
+    for module,file,names in [('history','history','scan border overlap'),('contract','lines','depth inverse restore'),('rows','rows','value_range')]:
+        for name in names.split():replace(module,name,'')
+        with (src/('forma_'+module+'.rs')).open('a') as f:f.write((ad/(file+'.rs')).read_text())
+    p=src/'forma_rows.rs'
+    s=p.read_text().replace('all[r.line as usize - 1].replace_range(from..close, &r.value);','rewrite(&mut all[r.line as usize - 1],from,close,&r.value);').replace('all[a.span.line as usize - 1].replace_range(from..close, value);','rewrite(&mut all[a.span.line as usize - 1],from,close,value);')
+    assert s.count('rewrite(&mut all')==2
+    p.write_text(s)
 if __name__=='__main__':install()

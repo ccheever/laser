@@ -78,7 +78,7 @@ def main():
     if '--record' in sys.argv: vectors.write_text('\n'.join(rows)+'\n')
     assert vectors.read_text().splitlines()==rows
     tests+=collect.op_tests(rows,lit)
-    source='\n'.join(Path(x+'.lsrk').read_text() for x in ('contract','packet','ops'))
+    source='\n'.join(Path(x).read_text() for x in Path('sources.txt').read_text().splitlines())
     (work/'forma_edit.lsrk').write_text(source)
     (work/'replay.lsrk').write_text(source+'\n'+tests)
     print(run(1,[laser,'build','forma_edit.lsrk','--lean','--release','--emit-abi','abi','--static-lib','libforma_edit.a'])[-400:])
@@ -87,6 +87,23 @@ def main():
         run(2,['rustc','--edition=2024','-Awarnings','-O','bench.rs','-L','native=.','-l','static=forma_edit'])
         print(run(2,['./bench']))
         return
+    import small
+    small.make()
+    run(2,['rustc','--edition=2024','-Awarnings','-O','small.rs','-L','native=.','-l','static=forma_edit'])
+    answers,count=run(2,['./small','sweep']).rsplit('sweep ',1)
+    ev['generated_cases']=int(count)
+    vectors=here/'small.tsv'
+    if '--record' in sys.argv: vectors.write_text(answers)
+    assert vectors.read_text()==answers
+    ev['small_vectors']=len(answers.splitlines())
+    tests+=small.tests(answers,lit)
+    param=(work/'params.jsonl').read_text()
+    vectors=here/'params.jsonl'
+    if '--record' in sys.argv: vectors.write_text(param)
+    assert vectors.read_text()==param
+    tests+=collect.param_tests(param.splitlines(),lit)
+    ev['parameter_vectors']=len(param.splitlines())
+    (work/'replay.lsrk').write_text(source+'\n'+tests)
     print(run(2,[laser,'test','replay.lsrk'])[-250:])
     (work/'fault.lsrk').write_text(source.replace('x==9: escaped=116','x==9: escaped=110')+tests)
     run(2,[laser,'test','fault.lsrk'],True)

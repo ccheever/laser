@@ -1,0 +1,82 @@
+fn cli_fe_trim_left(s: Slice[u8], start,end: u32) -> u32:
+	facets fuel
+	var i=start
+	while i<end:
+		let cp=base_scalar(s:, at: i)
+		if not base_whitespace(as_u32(cp)): break
+		i=as_u32(cp>>32)
+	return i
+
+fn cli_fe_trim_right(s: Slice[u8], start,end: u32) -> u32:
+	facets fuel
+	var i=end
+	while i>start:
+		var j=i-1
+		while j>start and (s[j]&192)==128: j-=1
+		if not base_whitespace(as_u32(base_scalar(s:, at: j))): break
+		i=j
+	return i
+
+fn cli_fe_boundary(s: Slice[u8], i: u32) -> bool:
+	return i==s.len or (i<s.len and (s[i]&192)!=128)
+
+// Offsets refer to the parsed, written attribute. Keep the leading sign and
+// every enclosing parenthesis inside the replacement, but never a neighbour.
+@export_abi
+pub fn cli_value_range(s: Slice[u8], key,start,end: u32, same,state: bool, edit result: Slice[u32]) -> i64:
+	facets fuel
+	if result.len<2: return -1
+	if base_validate(s)!=as_u64(s.len): return -2
+	if not same or start<key or end<start or end>s.len: return -4
+	if not cli_fe_boundary(s:, i: key) or not cli_fe_boundary(s:, i: start) or not cli_fe_boundary(s:, i: end): return -2
+	let open=cli_fe_scan(s.tail(key).take(end-key)).open
+	if state and cli_fe_scan(s.tail(key)).open!=0: return -4
+	var close=end
+	for i in 0..<open:
+		while close<s.len and (s[close]==32 or (not state and s[close]==9)): close+=1
+		if close==s.len or s[close]!=41: return -5
+		close+=1
+	if not state:
+		if cli_fe_scan(s.tail(key).take(close-key)).open!=0: return -4
+		let last=cli_fe_trim_right(s:, start:, end: close)
+		if last>start and s[last-1]==45: return -4
+	var eq=key
+	for i in key..<start:
+		if s[i]==61:
+			eq=i+1
+			break
+	result[0]=cli_fe_trim_left(s:, start: eq, end: start)
+	result[1]=close
+	return 2
+
+// Disposition codes preserve the diagnostic priority at the syntax/lowering
+// boundary. A wanted expansion must be nonempty to name a shorthand.
+@export_abi
+pub fn cli_row_check(property, row, said, state: Slice[u8], has_said, has_state: bool, have,want: Slice[u32], layout,plain: bool) -> u32:
+	let same=has_said==has_state and cli_fe_same(a: said, b: state)
+	if not same or not cli_fe_same(a: property, b: row):
+		if not same or want.len==0: return 1
+		for i in 0..<want.len:
+			var found=false
+			for j in 0..<have.len:
+				if have[j]==want[i]: found=true
+			if not found: return 1
+		if layout: return 2
+		return 3
+	if have.len==0: return 4
+	if layout: return 2
+	if not plain: return 5
+	return 0
+
+@export_abi
+pub fn cli_edit(text, value: Slice[u8], start,end: u32, edit dst: Slice[u8]) -> i64:
+	if base_validate(text)!=as_u64(text.len) or base_validate(value)!=as_u64(value.len): return -2
+	if end<start or not cli_fe_boundary(s: text, i: start) or not cli_fe_boundary(s: text, i: end): return -2
+	let size=as_u64(text.len-(end-start))+as_u64(value.len)
+	if size>0xffffffff: return -3
+	if size>as_u64(dst.len): return -1
+	var w=CliFeWriter(n: 0, status: 0)
+	let _=cli_fe_put(edit w:, edit dst:, bytes: text.take(start))
+	let _=cli_fe_put(edit w:, edit dst:, bytes: value)
+	let _=cli_fe_put(edit w:, edit dst:, bytes: text.tail(end))
+	return cli_fe_done(w)
