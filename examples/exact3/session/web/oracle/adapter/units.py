@@ -42,6 +42,8 @@ def units(tree,work,run,output):
     for suite in ['web_units','web_conformance','web_cli','board']:
         names=run(work/suite,'--list').stdout
         tests[suite]=[x[:-6] for x in names.splitlines() if x.endswith(': test')]
+    assert {name:len(rows) for name,rows in tests.items()}=={
+        'web_units':68,'web_conformance':3,'web_cli':10,'board':9}
     filters=['build::tests::','lookup_tests::','inspection_development_bytes_and_printed_positions','mounted_frame_work_is_bounded_and_refuses_excess_reads']
     result=run(work/'web_units','--test-threads=1',*filters)
     print(result.stdout)

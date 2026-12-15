@@ -244,3 +244,47 @@ def adopt_cases():
         op=(0 if offering else 1) if held else (2 if opened and ok else 0)
         checks.append(f'sw_after(held: {flag(held)},offering: {flag(offering)},opened: {flag(opened)},ok: {flag(ok)})!={op}')
     return group('adopt',checks)
+
+def receive_cases(rows):
+    checks=[]
+    for row in rows:
+        if row[0]=='fields':
+            _,s,expected=row
+            checks.append(f'sw_fields(s: {literal(s)},edit fields: words.as_mut_slice())!={flag(expected is not None)}')
+            checks.extend(f'words[{i}]!={word}' for i,word in enumerate(expected or []))
+        if row[0]=='chunk':
+            _,prev,chunk,n,result=row
+            if 'Err' in result:
+                assert n==0 and result['Err']=='Host reply exceeds 16 MiB.'
+                tag=2
+            else:
+                assert n==result['Ok']
+                tag=3 if not n and not prev else 1 if not n or '\n' in chunk else 0
+            checks.append(f'sw_chunk(previous: {prev},chunk: {literal(chunk)},status: 0)!={(tag<<32)+n}')
+    checks+=['sw_fields(s: b"null",edit fields: words.as_mut_slice().take_mut(14))',
+             'sw_chunk(previous: 0,chunk: b"",status: 1)!=17179869184',
+             'sw_chunk(previous: 0,chunk: b"",status: 2)!=21474836480']
+    return group('receive',checks,['var words: FixedArray[u32,15]=fixed_new()'])
+
+def restart_cases(rows):
+    checks=[]
+    for row in rows:
+        if row[0]=='restart':
+            assert row[1]=={'Ok':None} and row[2]=={'applied':4,'presented':2}
+            port=int(row[3].split(':')[1])
+            checks.append(f'sw_resource(port: {port},edit dst: dst.as_mut_slice())!={len(row[3])} or not dst.as_slice().eq_at(0,{literal(row[3])})')
+            checks.append(f'sw_listener(resource: {literal(row[3])},live: b"port:65531",held: b"")!=2')
+    assert checks
+    for status in (True,False):
+        for last in range(8):
+            want=1 if last==0 else 7 if not status or last==7 else 0 if last==6 else last+1
+            checks.append(f'sw_restart(last: {last},ok: {flag(status)})!={want}')
+        for has in (True,False):
+            want=0 if not status else 2 if has else 1
+            checks.append(f'sw_resume(pending: {flag(status)},publication: {flag(has)})!={want}')
+    checks+=['sw_listener(resource: b"port:1",live: b"port:1",held: b"port:1")!=0',
+             'sw_listener(resource: b"port:1",live: b"port:2",held: b"port:1")!=1',
+             'sw_resource(port: 18446744073709551615,edit dst: dst.as_mut_slice())!=25',
+             'not dst.as_slice().eq_at(0,b"port:18446744073709551615")',
+             'sw_resource(port: 18446744073709551615,edit dst: dst.as_mut_slice().take_mut(24)) != -1']
+    return group('restart',checks,['var dst: FixedArray[u8,25]=fixed_new()'])

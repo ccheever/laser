@@ -10,14 +10,16 @@ arms use the same Rust Value input, own one String per answer and drop
 it immediately. K has a 96-byte staging array in the FFI caller. The
 timer includes conversion across that boundary. Compare individual
 answers before timing. No claim about full browser performance follows.
-Reference build had -Cpanic=abort. A rustc harness using unwind failed with
+The first reference build had -Cpanic=abort. A rustc harness using unwind failed with
 "the crate exact_session_host requires panic strategy abort which is incompatible
 with this crate's strategy of unwind". Compile the harness with the same
 panic setting. Tests use Cargo's unwind profile.
 
 The first differential compared 53 Rust results and one million generated
 inputs. A length mutation failed the replay. The first timing medians were
-3,536,125 ns for Rust and 3,042,792 ns for K. Capacities were 64, 64, 69
+3,536,125 ns for Rust and 3,042,792 ns for K. This initial run could
+select a host serde_json artifact. The current check selects optimized
+target artifacts explicitly and supersedes that measurement. Capacities were 64, 64, 69
 and 69 bytes in each arm. These are output capacities, not peak RSS.
 No speed conclusion follows from one section on a shared machine.
 
@@ -53,9 +55,132 @@ case runs against K. None of the eight files under tests meets that rule.
 
 An accepted inverse needs an authored graph, a selected design, overlays
 and a compiled plan. The vendored session/host splice and digest own
-the preimage checks. Session sources and editing and static web design
-are open groups in their respective plans. The controller requests these
+the preimage checks. The session sources and editing groups and static web design
+do not yet supply these operations in this checkout. The controller requests these
 operations and retains handle indices or asks the driver to retain the
 typed result. The driver still constructs and stores these objects in
 Rust. It also projects diagnostics and the serde Record and Answer
 representations. These are limits on the two partial production rows.
+
+## Control bytes, restarts and host operations
+
+The browser helper sends one JSON reply per line. The K driver calls
+the vendored session/host reader for the first newline and 16 MiB cap,
+then reads control fields with the base pull parser. Duplicate keys take
+the last value. Nested fields outside the current capture do not count.
+Its fifteen output words carry the parse error tag, recovery and
+acknowledgement flags, stale and missing indicators, string presence,
+and the optional capture and its two ternary fields. The adapter still
+decodes the full Value for the payload and serde error text. Control
+commands use the host writer with base quoting and decimal formatting.
+The native trace caught an adapter bug where the successful handoff
+sent {"finish_replay":false} instead of {"finish_replay":true}. It now
+checks every control byte, including the newline.
+
+The K block is caller-backed to cross the generated ABI. Live offer
+revisions and the replay bookmark are private to one block. Inverse
+data flows through a single typed offer slot. K requests acceptance,
+source update, shift retention or clearing, revision update and final
+acknowledgement in that order as applicable. External object storage,
+allocation and destruction still belong to Rust. Its callback also
+performs work between K's park and restore operations. A direct callback
+type produced LSR0005, and a record retaining a borrowed slice produced
+LSR1001. The lane blocker file has minimal reproducers. These limitations
+do not prohibit caller-supplied storage or explicit completion requests.
+
+Local stand-ins are the sw_* controller functions, the narrow control
+JSON reader and writer, and the borrowed input and object handles in
+place of a portable typed session graph. There is no substitute graph
+compiler or dummy successful publication. The native harness calls
+the original session and static web dependencies for those operations.
+No frozen types file was changed. The base snapshot and the selected
+session/host and SHA sources are verified byte for byte by the check.
+
+## What the checks establish
+
+The adapter is built by replacing private bodies only in a scratch
+copy. Each edit searches for its pinned anchor. The original build
+and lookup test sources are copied verbatim. The other test modules
+resolve from the Rust tree. Of 68 unit tests, three conformance tests,
+ten CLI tests and nine studio board tests compiled, only six unit
+tests can run here. The first change-range unit test invokes the Rust
+host directly. Two inspection tests exercise static web. The remaining
+three depend on the K build or lookup call and fail under deliberate
+adapter elision. The range vectors separately replay the host algorithm
+in K. No full browser test file is marked replayed.
+
+The adapter comparison covers the native public and private operations
+in the pipe fixture. Replay on all three K arms and on Wasm compares
+only the portable projections, including private transition and misuse
+checks. The one-million-input runs for each of key, session ID and
+manifest are native only. The generated checks use Rust predicates for
+the latter two. They do not launch a million helpers. The stock lookup
+and pipe fixtures separately exercise the actual crate.
+
+## Faults and failed checks
+
+The first build audit accepted a mutation that retained a previous key
+on launch. A test now lends exactly the fresh key capacity. The first
+lookup audit accepted two changes to the browser subtree flag. Added
+duplicate and unrelated sibling keys. Offer exhaustion initially
+returned zero but could reset the issued ID. The refusal test now
+checks both result and stored ID.
+
+An injected parser fault ignored a sticky parse error and looped on
+the native arm. I terminated that run and bounded the loop by the
+input byte count. Another sample accepted four changes involving
+unknown capture fields, a capture outside the root object, a nested
+capture key and delayed detection of array EOF. Tests now cover all
+four. The last case checks both the parse code and the attempted pulls
+so a slow refusal is observable. During development a harvest linked
+the earlier parser with these new assertions and reported 18 passed,
+2 failed (test_sw_bad_reply and test_sw_nested_capture). Rebuilding the
+library and tests together passed all 20.
+
+The first native linker rejected the SDK's libm.tbd as malformed.
+The Darwin-only linker override and the minimal case are documented in
+the lane blocker file. The Rust harness initially linked two different
+serde artifacts. Cargo also replaced older rlibs between build and test
+profiles. An exploratory cached-path run failed with "crate ibex_vm
+required to be available in rlib format" and another with "no such file
+or directory" for libexact_trust and libring. The check now uses a
+single fresh Cargo test --release --no-run artifact list for both
+oracles and the original test binaries. A missing CARGO_TARGET_TMPDIR
+during direct rustc test compilation is now supplied in scratch.
+The initial pipe fixture waited after Close. It now exits when that
+record has received its answer.
+
+
+A further mutation treated a string value as a member name. The input
+`{"x":"typeCapture"}` now has to leave capture absent. That fault
+failed test_sw_key_not_value in all three arms. A run launched before
+the sampled audits finished also failed with `FileNotFoundError` for
+`oracle/audit/receive.tsv`. The check requires the matching logs.
+Each audit sampled 40 faults at the default seed, with independent
+reruns for files that had survivors. The per-file logs are samples
+from development checkpoints. The regular named mutations run against
+the whole current suite.
+
+## Measurement and scope at handoff
+
+Across eleven pairs of 100,000 owned receipt results the median was
+4,003,250 ns for Rust and 3,337,542 ns for K. See bench.json for every
+pair, including the outliers. Both sides requested capacities of
+64, 64, 69 and 69 bytes for their four outputs. K used an additional
+96-byte caller buffer. This only measures the receipt path and result
+storage. Browser startup, live graphs, allocator overhead and maximum
+resident memory are outside the measurement.
+
+Of the 291 vectors, 193 rows come from the native module probe and
+98 from the receipt, change, control-field and chunk harness. The probe
+includes three checkpoints, an ordinary recovery retry, and a forced
+pipe EOF during another reload. The latter replaces the helper, then
+moves from its ready listener to port 65532 at revisions 4 and 2.
+No real listener was opened. The tests do not establish browser timing,
+concurrent ownership, or DOM and JavaScript conformance.
+
+Two sampled restart faults survived. Both extend the less-than-six
+branch to include six, after the preceding equality branch has already
+returned for six. The exhaustive transition table covers all defined
+requests and failed completions. mutation-survivors.tsv records both
+equivalent changes and the reason neither can be observed.

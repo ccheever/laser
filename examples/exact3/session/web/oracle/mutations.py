@@ -1,5 +1,9 @@
 def mutations():
     return [
+        ("restart reap","if last==6: return 0","if last==6: return 7"),
+        ("held claim","if host_equal(a: resource,b: held): return 1","if host_equal(a: resource,b: held): return 2"),
+        ("missing capture","fields[12]=1","fields[12]=0"),
+        ("empty reply","previous==0 and chunk.len==0","previous==0 or chunk.len==0"),
         ('rebase','if action==3: return 8','if action==3: return 10'),
         ('orphan offer','if not issued: return 0','if issued: return 0'),
         ('optional reload URL','if has_url:', 'if not has_url:'),

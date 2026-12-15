@@ -88,3 +88,29 @@ pub fn test_sw_exhaustion() -> bool:
 	words[0]=9007199254740991
 	if sw_session(edit state: words.as_mut_slice(),event: 1,id: 0,applied: 0,presented: 0)!=0: return false
 	return words[0]==9007199254740991
+
+pub fn test_sw_bad_reply() -> bool:
+	facets no_gc, fuel
+	var words: FixedArray[u32,15]=fixed_new()
+	if sw_fields(s: b"xyz",edit fields: words.as_mut_slice()) or words[0]!=24: return false
+	if sw_fields(s: b"",edit fields: words.as_mut_slice()) or words[0]!=19 or words[1]!=1: return false
+	if not sw_fields(s: b"0",edit fields: words.as_mut_slice()) or words[0]!=0: return false
+	return sw_fields(s: b"true ",edit fields: words.as_mut_slice())
+
+pub fn test_sw_nested_capture() -> bool:
+	facets no_gc, fuel
+	var words: FixedArray[u32,15]=fixed_new()
+	if not sw_fields(s: b"[{\"accepted\":true}]",edit fields: words.as_mut_slice()): return false
+	if words[14]!=0: return false
+	if not sw_fields(s: b"{\"typeCapture\":{\"unknown\":true}}",edit fields: words.as_mut_slice()): return false
+	if words[14]!=0: return false
+	if not sw_fields(s: b"{\"typeCapture\":{\"accepted\":true,\"typeCapture\":null}}",edit fields: words.as_mut_slice()): return false
+	if words[14]!=2: return false
+	if sw_fields(s: b"[   ",edit fields: words.as_mut_slice()): return false
+	return words[0]==16 and words[1]==2
+
+pub fn test_sw_key_not_value() -> bool:
+	facets no_gc, fuel
+	var words: FixedArray[u32,15]=fixed_new()
+	if not sw_fields(s: b"{\"x\":\"typeCapture\"}",edit fields: words.as_mut_slice()): return false
+	return words[12]==0

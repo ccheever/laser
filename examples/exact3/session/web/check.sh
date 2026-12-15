@@ -8,4 +8,8 @@ cd "$(dirname "$0")"
 export CARGO_PROFILE_RELEASE_LTO=false
 export TMPDIR="$CARGO_TARGET_DIR/session-web/tmp"
 mkdir -p "$TMPDIR"
-exec python3 -B oracle/check.py "$@"
+case "${1:-}" in
+    audit) exec python3 -B oracle/audit.py ;;
+    ""|bench|k-only|trace|harvest) exec python3 -B oracle/check.py "$@" ;;
+    *) echo "usage: ./check.sh [bench|k-only|trace|harvest|audit]" >&2; exit 2 ;;
+esac

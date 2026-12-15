@@ -1,8 +1,9 @@
 import hashlib, json, os, platform, re, shlex, shutil, subprocess, sys
 from pathlib import Path
 from deps import join
+from audit import audit
 from mutations import mutations
-from replay import literal,build_cases,lookup_cases,carrier_cases,undo_cases,transition_cases,session_cases,command_cases,adopt_cases
+from replay import literal,build_cases,lookup_cases,carrier_cases,undo_cases,transition_cases,session_cases,command_cases,adopt_cases,receive_cases,restart_cases
 
 root = Path.cwd()
 env = os.environ
@@ -31,10 +32,12 @@ def run(*args, cwd=root, fail=True):
         raise RuntimeError(section['failure'])
     return p
 
-def rust():
+def artifacts():
+    return run('cargo','test','--offline','--locked','--release','--no-run','-p','exact-session-web',
+               '-p','exact-studio','--message-format=json',cwd=Path(env['RUST_TREE']).resolve()).stdout
+
+def rust(output):
     tree = Path(env['RUST_TREE']).resolve()
-    output = run('cargo','build','--offline','--locked','--release','--message-format=json',
-                 '-p','exact-session-web',cwd=tree).stdout
     link, dirs = {}, set()
     for line in output.splitlines():
         row=json.loads(line)
@@ -44,7 +47,7 @@ def rust():
             if file.suffix in ('.rlib','.so','.dylib'):
                 dirs.add(file.parent)
                 if row.get('profile',{}).get('opt_level','3')=='3': link[row['target']['name']]=name
-    args=['rustc','--edition=2021','-Cpanic=abort','-O']
+    args=['rustc','--edition=2021','-O']
     for d in sorted(dirs): args.extend(['-L','dependency='+str(d)])
     for lib in ('exact_session_web','exact_session_host','serde_json'):
         args.extend(['--extern',lib+'='+link[lib]])
@@ -91,7 +94,7 @@ def replay(vectors):
         n=len(answer) if 'Ok' in res else -len(answer)
         lines.append(f'\tif sw_receipt(value: {literal(s)}, edit dst: dst.as_mut_slice()) != {n}: return false')
         lines.append(f'\tif not dst.as_slice().eq_at(0,{literal(answer)}): return false')
-    return '\n'.join(lines+['\treturn true',''])+build_cases(rows)+lookup_cases(rows)+carrier_cases(rows)+undo_cases(rows)+transition_cases()+session_cases(rows)+command_cases(rows)+adopt_cases()
+    return '\n'.join(lines+['\treturn true',''])+build_cases(rows)+lookup_cases(rows)+carrier_cases(rows)+undo_cases(rows)+transition_cases()+session_cases(rows)+command_cases(rows)+adopt_cases()+receive_cases(rows)+restart_cases(rows)
 
 def test(src, tests, path):
     path.write_text(src+'\n'+tests)
@@ -116,10 +119,11 @@ def main():
     if sys.argv[1:]==['k-only']: return
     if sys.argv[1:]==['bench']:
         phase='bench'
-        rust()
+        rust(artifacts())
         return
     phase='rung2'
-    vectors=rust()
+    output=artifacts()
+    vectors=rust(output)
     saved=Path('oracle/vectors.jsonl')
     if sys.argv[1:]==['trace']: return
     if sys.argv[1:]==['harvest']: saved.write_text(vectors)
@@ -142,16 +146,16 @@ def main():
         assert rejected.returncode!=0 and json.loads(rejected.stdout)['failed']>0, name
         refused.append(name)
     report[phase]['mutations_refused']=refused
+    if sys.argv[1:]==['harvest']: return
+    report[phase]['kmutate_logs']=audit()
     phase='integration_attempt'
     from adapter.units import units
     tree=Path(env['RUST_TREE']).resolve()
-    output=run('cargo','test','--release','--offline','--locked','--no-run','-p','exact-session-web',
-               '-p','exact-studio','--message-format=json',cwd=tree).stdout
     report[phase].update(units(tree,work,run,output))
 
 if __name__=='__main__':
     try:
         main()
     finally:
-        if sys.argv[1:] not in (['k-only'],['trace']):
+        if sys.argv[1:] not in (['k-only'],['trace'],['harvest']):
             Path('bench.json' if phase=='bench' else 'evidence.json').write_text(json.dumps(report,indent=2)+'\n')
