@@ -1,0 +1,125 @@
+// The body is rewritten in order. Optional anchors replace just their
+// first occurrence, unlike the global mutation cuts.
+fn web_transaction_first(edit dst: Slice[u8], edit n: u32, key, value: Slice[u8]) -> bool:
+	facets fuel
+	let pos=base_find(s: dst.take(n), needle: key, start: 0)
+	if pos<0: return true
+	return web_transaction_splice(edit dst:, edit n:, first: as_u32(pos), end: as_u32(pos)+key.len, value:)
+
+fn web_transaction_has(s, key: Slice[u8]) -> bool:
+	facets fuel
+	return base_find(s:, needle: key, start: 0)>=0
+
+const WEB_TRANSACTION_ROOT: Slice[u8]=b"const r=document.currentScript.parentElement;"
+const WEB_TRANSACTION_REMOVE: Slice[u8]=b"document.currentScript.remove();"
+
+fn web_transaction_root(edit dst: Slice[u8], edit n: u32) -> bool:
+	facets fuel
+	if not web_transaction_first(edit dst:, edit n:, key: WEB_TRANSACTION_ROOT, value: b""): return false
+	return web_transaction_first(edit dst:, edit n:, key: WEB_TRANSACTION_REMOVE, value: b"")
+
+fn web_transaction_wake_eligible(doc: WebTxDoc, html: Slice[u8]) -> bool:
+	facets fuel
+	if doc.has_inline_tabs!=0 or doc.has_reactive_each!=0: return false
+	if not web_transaction_has(s: html, key: b"coldPatch=true"): return false
+	if web_transaction_has(s: html, key: b"data-exact-height-target"): return false
+	if web_transaction_has(s: html, key: b"r._focus"): return false
+	return not web_transaction_has(s: html, key: b"data-exact-viewport")
+
+// Compact after removing the first complete recorder. This matters when
+// its removal joins the two halves of a quoted attribute.
+@export_abi
+pub fn web_transaction_wake_prefix(prefix: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(prefix)!=as_u64(prefix.len): return -2
+	var n: u32=0
+	if not web_transaction_append(edit dst:, edit used: n, part: prefix): return -1
+	let rec=base_find(s: prefix, needle: WEB_TRANSACTION_RECORDER, start: 0)
+	if rec>=0:
+		let end=base_find(s: prefix, needle: WEB_TRANSACTION_RECORDER_END, start: as_u32(rec))
+		if end>=0:
+			if not web_transaction_splice(edit dst:, edit n:, first: as_u32(rec), end: as_u32(end)+WEB_TRANSACTION_RECORDER_END.len, value: b""): return -1
+	var i: u32=0
+	var used: u32=0
+	var tag=false
+	var quote: u8=0
+	let key=b" data-k=\"n"
+	while i<n:
+		let c=dst[i]
+		if not tag:
+			if c==60: tag=true
+		else if quote!=0:
+			if c==quote: quote=0
+		else if c==34 or c==39: quote=c
+		else if c==62: tag=false
+		else if c==32 and key.len<=n-i and dst.eq_at(i,key):
+			let first=i+key.len
+			var j=first
+			while j<n and dst[j]>=48 and dst[j]<=57: j+=1
+			if j>first and j<n and dst[j]==34:
+				i=j+1
+				continue
+		dst[used]=c
+		used+=1
+		i+=1
+	return as_i64(used)
+
+// Result zero leaves the page eager. Positive output transfers the HTML,
+// module (length in sizes[0]), 54-byte relative path and 51-byte SRI.
+// Integrity pairs are sorted key/value spans from the publication map.
+@export_abi
+pub fn web_transaction_maybe_defer_boot(html: Slice[u8], defer_nav, tabs, reactive, handlers, timers, resources, events, tools, sequences, drawings, media, modules, window: bool, store: Slice[u8], pairs: Slice[u32], edit dst: Slice[u8], edit boot: Slice[u8], edit path: Slice[u8], edit sri: Slice[u8], edit sizes: Slice[u32]) -> i64:
+	facets fuel
+	if base_validate(html)!=as_u64(html.len): return -2
+	if not defer_nav or timers or resources or events or tools or sequences or drawings or media or modules or window: return 0
+	var doc=WebTxDoc(url: 0, file: 0, route_name: 0, has_inline_tabs: 0, has_reactive_each: 0, has_cold_handlers: 0)
+	if tabs: doc.has_inline_tabs=1
+	if reactive: doc.has_reactive_each=1
+	if handlers: doc.has_cold_handlers=1
+	if not web_transaction_wake_eligible(doc:, html:): return 0
+	let span=web_transaction_marked(s: html, marker: b"const regionViews=new Map(")
+	if span<4: return 0
+	let first=as_u32(span>>32)
+	let end=as_u32(span&4294967295)
+	let raw=html.tail(first).take(end-first)
+	if doc.has_cold_handlers!=0 and raw.len<16000: return 0
+	if not web_transaction_has(s: raw, key: WEB_TRANSACTION_ROOT) or not web_transaction_has(s: raw, key: WEB_TRANSACTION_LOAD): return 0
+	if not web_transaction_has(s: raw, key: b"function regionRunLink(") or not web_transaction_has(s: raw, key: b"function regionEntryChange("): return 0
+	if sizes.len<1: return -1
+	var used: u32=0
+	if not web_transaction_append(edit dst:, edit used:, part: b"const regionHashes="): return -1
+	let count=web_regions_pairs(store:, rows: pairs, roots: false, edit dst: dst.tail_mut(used))
+	if count<0: return count
+	used+=as_u32(count)
+	if not web_transaction_append(edit dst:, edit used:, part: b";const loadRegion=path=>{const i=regionIntegrity()?.['/'+path]||regionHashes['/'+path];if(!i)return Promise.reject(Error('Region integrity check failed: '+path));return verifiedRegion(path,i);};"): return -1
+	var n: u32=0
+	if not web_transaction_append(edit dst: boot, edit used: n, part: raw): return -1
+	if not web_transaction_root(edit dst: boot, edit n:): return -1
+	if not web_transaction_first(edit dst: boot, edit n:, key: WEB_TRANSACTION_VERIFY, value: b""): return -1
+	if not web_transaction_first(edit dst: boot, edit n:, key: WEB_TRANSACTION_LOAD, value: dst.take(used)): return -1
+	if not web_transaction_first(edit dst: boot, edit n:, key: b"routeURL(routeAddress(),true)", value: b"routeURL(initUrl,true)"): return -1
+	if not web_transaction_first(edit dst: boot, edit n:, key: b",routeAddress(),", value: b",initUrl,"): return -1
+	if not web_transaction_first(edit dst: boot, edit n:, key: b"===routeAddress()", value: b"===initUrl"): return -1
+	if web_transaction_has(s: boot.take(n), key: b"document.currentScript"): return 0
+	if not web_transaction_splice(edit dst: boot, edit n:, first: 0, end: 0, value: b"export default function(r,verifiedRegion,initUrl){"): return -1
+	if not web_transaction_append(edit dst: boot, edit used: n, part: b"return {runLink:regionRunLink,onEntryChange:regionEntryChange};}"): return -1
+	if web_regions_chunk(source: boot.take(n), edit dst: path)!=54: return -1
+	if web_regions_sri(path: path.take(54), edit dst: sri)!=51: return -1
+	let left=web_transaction_wake_prefix(prefix: html.take(first-14), edit dst:)
+	if left<0: return left
+	used=as_u32(left)
+	if not web_transaction_append(edit dst:, edit used:, part: WEB_TRANSACTION_DOOR): return -1
+	if not web_transaction_append(edit dst:, edit used:, part: html.tail(end+14)): return -1
+	sizes[0]=n
+	return as_i64(used)
+
+// The integrity map uses the absolute URL, while files use a relative key.
+@export_abi
+pub fn web_transaction_boot_url(path: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if path.len!=54 or not path.eq_at(0,b"regions/") or not path.eq_at(51,b".js"): return -3
+	if base_validate(path)!=54: return -2
+	if dst.len<55: return -1
+	dst[0]=47
+	for i in 0..<54: dst[i+1]=path[i]
+	return 55
