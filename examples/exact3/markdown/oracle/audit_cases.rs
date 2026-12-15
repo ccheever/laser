@@ -1,32 +1,71 @@
 fn audit_cases() {
     for s in [
-        "\x60\x60 \n \x60\x60", "> \x60 a\n> \x60", "http://youtu.be/a)", "http://youtu.be/a(",
-        "http://youtu.be/s<[^a]", "http://YOUTUBE.com/shorts/v>)[^b]", "\x60\x60\x60\r","~~~\r",
-        ">[](a\n>)","> [t](u\n> \"title\")",">[](\n><)",">[)](\n>b )","- [t](u\n  \"title\")",
-        "[](\x60\\)\x60","[a](<>\n\u{a0})","[&](\n\u{a0}<)","\x60\x60\x60~ ","~~~\x60 \nbody\n~~~"
+        "\x60\x60 \n \x60\x60",
+        "> \x60 a\n> \x60",
+        "http://youtu.be/a)",
+        "http://youtu.be/a(",
+        "http://youtu.be/s<[^a]",
+        "http://YOUTUBE.com/shorts/v>)[^b]",
+        "\x60\x60\x60\r",
+        "~~~\r",
+        ">[](a\n>)",
+        "> [t](u\n> \"title\")",
+        ">[](\n><)",
+        ">[)](\n>b )",
+        "- [t](u\n  \"title\")",
+        "[](\x60\\)\x60",
+        "[a](<>\n\u{a0})",
+        "[&](\n\u{a0}<)",
+        "\x60\x60\x60~ ",
+        "~~~\x60 \nbody\n~~~",
     ] {
-        style(s,None);
+        style(s, None);
         plain(s);
-        segments_with_fences(s,0);
-        segments(s,0);
+        segments_with_fences(s, 0);
+        segments(s, 0);
         pieces(s);
-        selection(s,Range::caret(1));
+        selection(s, Range::caret(1));
     }
-    for n in [0,1,6,7,255] {
-        edit(if n<2 {"#"} else {"######"},Range::caret(0),Command::Heading(n));
+    for n in [0, 1, 6, 7, 255] {
+        edit(
+            if n < 2 { "#" } else { "######" },
+            Range::caret(0),
+            Command::Heading(n),
+        );
     }
-    wire::edit("\x60\x60\x60",Range::new(2,3),"bold","");
+    wire::edit("\x60\x60\x60", Range::new(2, 3), "bold", "");
     parse("", r#"[{"source":"a","label":"\u+041"}]"#);
-    parse(r#"[{"name":"\u+041","prefix":"\u+042"}]"#,"");
-    for n in [254,255,256] {style(&format!("{} a",">".repeat(n)),None);}
-    for n in [508,510,512] {style(&format!("{}- a"," ".repeat(n)),None);}
-    for s in ["123456789. b","1234567890. b","[a](b (t))","[a](b ((t)))","   > a","    > a","- [ ] e","- [ ]e","- [ ]","   ~~~","    ~~~"] {
-        style(s,None);
+    parse(r#"[{"name":"\u+041","prefix":"\u+042"}]"#, "");
+    for n in [254, 255, 256] {
+        style(&format!("{} a", ">".repeat(n)), None);
     }
-    for n in [31,32,33] {
-        let mut s="**a** . ".repeat(n/2);
-        if n%2==1 {s.push_str("**a**");}
-        assert_eq!(stock::reply_runs(&s).unwrap().len(), if n>32 {1} else {n});
+    for n in [508, 510, 512] {
+        style(&format!("{}- a", " ".repeat(n)), None);
+    }
+    for s in [
+        "123456789. b",
+        "1234567890. b",
+        "[a](b (t))",
+        "[a](b ((t)))",
+        "   > a",
+        "    > a",
+        "- [ ] e",
+        "- [ ]e",
+        "- [ ]",
+        "   ~~~",
+        "    ~~~",
+    ] {
+        style(s, None);
+    }
+    for n in [31, 32, 33] {
+        let mut s = "**a** . ".repeat(n / 2);
+        if n % 2 == 1 {
+            s.push_str("**a**");
+        }
+        assert_eq!(
+            stock::reply_runs(&s).unwrap().len(),
+            if n > 32 { 1 } else { n }
+        );
         reply_runs(&s);
     }
 }
