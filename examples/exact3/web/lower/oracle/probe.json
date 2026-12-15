@@ -1,7 +1,7 @@
 {
   "command": "./check.sh probe",
   "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-  "vectors": 131,
+  "vectors": 262,
   "refused_skips": [
     "web_call_can_refuse",
     "web_call_check",
@@ -11,10 +11,13 @@
     "web_concat_fits",
     "web_function_helper",
     "web_lower_definitions",
+    "web_lower_fold",
     "web_lower_has",
     "web_lower_helper_source",
+    "web_lower_known",
     "web_lower_sha256",
     "web_lower_union",
+    "web_lower_walk",
     "web_lower_with"
   ]
 }

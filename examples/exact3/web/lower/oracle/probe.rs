@@ -9,6 +9,9 @@ struct Facts { expr_helpers: std::cell::Cell<helpers::Helpers> }
 struct Plan { facts: Facts }
 include!(env!("PROBE_PATHS"));
 include!("adapter/files.rs");
+include!("adapter/reasons.rs");
+include!("adapter/closure.rs");
+include!("adapter/fold.rs");
 
 fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|b| format!("{b:02x}")).collect()
@@ -75,6 +78,26 @@ fn main() {
             }
             _ => continue,
         }
+        count+=1;
+    }
+    assert_eq!(known_text(0,0,f64::INFINITY.to_bits(),0,false).as_deref(),Some("nonfinite literal"));
+    assert_eq!(known_text(6,0,0,2,false),None);
+    assert_eq!(known_text(6,0,0,3,false).as_deref(),Some("non-scalar or persisted active state"));
+    for line in include_str!("vectors.extra").lines().filter(|x|x.starts_with("reasons ")) {
+        let args:Vec<_>=line.split(' ').collect();
+        let data:Vec<_>=(0..args[5].len()).step_by(2).map(|i|u8::from_str_radix(&args[5][i..i+2],16).unwrap()).collect();
+        let run=|mode|reduce_codes(mode,&data,&[data.len() as u64],&[],&[],&[],&[],&[0,0,0,1],&decode(args[2]));
+        assert_eq!(run(0).0,args[3].parse().unwrap());
+        assert_eq!(run(2).1,decode(args[4]).as_bytes());
+        count+=1;
+    }
+    for line in include_str!("vectors.extra").lines().filter(|x|x.starts_with("fold ")) {
+        let args:Vec<_>=line.split(' ').collect();
+        let num=|i:usize|args[i].parse::<u64>().unwrap();
+        let tags=match num(2) {1=>[1,255,255],2=>[1,1,255],3=>[1,0,0],_=>unreachable!()};
+        let (scalar,text)=fold_words(num(1) as u32,tags,&decode(args[3]),&decode(args[4]),num(5),num(6));
+        assert_eq!(scalar,[num(7),num(8)]);
+        assert_eq!(text,decode(args[9].strip_suffix(".").unwrap()));
         count+=1;
     }
     println!("{count}");

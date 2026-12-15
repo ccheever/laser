@@ -6,8 +6,12 @@ from stage import stage_k
 
 def groups(name):
     src=name+'.lsrk'
+    if name=='lower_fold': return ['vendor/base/006/text.lsrk','expr_helpers.lsrk']+[p for p in Path('order').read_text().splitlines() if p.startswith('vendor/engine/')]+[src]
+    if name=='lower_walk':
+        return list(dict.fromkeys(groups('web_decode')+groups('lower_reasons')+['vendor/web/active/index.lsrk','vendor/web/active/walk.lsrk',src]))
+    if name=='lower_reasons': return groups('lower_fold')+['expr_analysis.lsrk','lowering.lsrk',src]
     if name=='witness_plan':
-        return groups('web_decode')+['vendor/base/006/pull.lsrk','vendor/base/006/json.lsrk','lowering.lsrk']+groups('witness_build')+[src]
+        return groups('lower_fold')[2:]+groups('web_decode')+['vendor/base/006/pull.lsrk','vendor/base/006/json.lsrk','lowering.lsrk']+groups('witness_build')+[src]
     if name=='web_decode': return ['vendor/base/006/text.lsrk','vendor/plan/types.lsrk','vendor/plan/reader.lsrk','vendor/plan/code/layout.lsrk','vendor/plan/code/decode.lsrk',src]
     if name=='expr_helpers': return ['expr_calls.lsrk','vendor/plan/code/bytecode.lsrk',src]
     if name=='expr_calls': return ['expr_helpers.lsrk','vendor/plan/code/bytecode.lsrk',src]
@@ -18,7 +22,7 @@ def groups(name):
     if name=='alternative_values': return groups('finite_visit')+['expr_alternatives.lsrk',src]
     if name=='expr_finite': return ['expr_helpers.lsrk',src]
     if name in ('lowering','lower_print'):
-        order=['vendor/plan/code/bytecode.lsrk','expr_helpers.lsrk','lowering.lsrk','lower_print.lsrk']
+        order=groups('lower_fold')+['vendor/base/006/pull.lsrk','vendor/base/006/json.lsrk','vendor/plan/code/bytecode.lsrk','lowering.lsrk','lower_print.lsrk']
         return [fn for fn in order if fn!=src]+[src]
     return [src]
 
@@ -30,7 +34,10 @@ def test_source(target):
         'expr_finite': ['facts'],
         'web_decode': ['decode_bytes'],
         'witness_plan': ['plan_records'],
-        'lowering': ['body'],
+        'lower_walk': ['walk_'],
+        'lower_fold': ['fold'],
+        'lower_reasons': ['reasons'],
+        'lowering': ['body','parameter'],
         'lower_print': ['body'],
         'lower_stage': ['stage_branch'],
         'finite_visit': ['visit_'],
@@ -97,6 +104,7 @@ def summary(work,rerun):
     path=Path('oracle/audit.json')
     previous=json.loads(path.read_text()) if path.exists() else {}
     audit={}
+    unclassified=[]
     for name in files:
         signature=fingerprint(name)
         old=previous.get(name,{})
@@ -113,12 +121,14 @@ def summary(work,rerun):
         source=Path(name+'.lsrk').read_text().splitlines()
         for r in rows:
             assert r[0]==name+'.lsrk' and r[7].strip()==source[int(r[1])-1].strip(),r
-            assert r[5]=='refused' or (r[5]=='SURVIVED' and tuple(r[:5]) in reasons),r
+            assert r[5] in ('refused','SURVIVED'),r
+            if r[5]=='SURVIVED' and tuple(r[:5]) not in reasons: unclassified.append(r)
         audit[name]={'compiler_pin':pin,'input_sha256':signature,
                      'report_sha256':hashlib.sha256(report(name).read_bytes()).hexdigest(),
                      'refused':sum(r[5]=='refused' for r in rows),
-                     'equivalent':sum(r[5]=='SURVIVED' for r in rows),'report':str(report(name))}
+                     'equivalent':sum(r[5]=='SURVIVED' and tuple(r[:5]) in reasons for r in rows),'report':str(report(name))}
     if rerun: path.write_text(json.dumps(audit,indent=2)+'\n')
+    assert not unclassified,unclassified
     return audit
 
 

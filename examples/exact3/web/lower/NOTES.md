@@ -53,3 +53,13 @@ are raw numbers. Check start and count against the table before slicing.
 Keep the existing packed web_expr_read boundary until the complete
 lower_checked provider and owner tables are available. The reader still
 uses one packed payload per instruction.
+
+## For the lead
+
+The active walk now comes from active/walk.lsrk. Its auth index helper
+is the unchanged declaration from active/auth.lsrk. Lower stages both in
+vendor/web/active and checks both against the checkout. Please define a
+WebExprArgs row with start and count (u32) into a one-based WebExpr
+handle stream, so the existing WebExpr.args can name variadic All and
+List children without changing their Rc identity in the active consumer.
+The current scalar argument import uses triples and no variadic All.

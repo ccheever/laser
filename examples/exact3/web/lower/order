@@ -21,3 +21,12 @@ finite_visit.lsrk
 web_decode.lsrk
 alternative_values.lsrk
 witness_plan.lsrk
+lower_reasons.lsrk
+vendor/engine/core-eval/types.lsrk
+vendor/engine/core-eval/strings.lsrk
+vendor/engine/stdlib/records.lsrk
+vendor/engine/stdlib/text.lsrk
+lower_fold.lsrk
+vendor/web/active/index.lsrk
+vendor/web/active/walk.lsrk
+lower_walk.lsrk

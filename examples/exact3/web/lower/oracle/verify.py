@@ -13,3 +13,7 @@ def verify(work,rust,stage,run,mode):
     if mode=='harvest': vec.write_bytes(actual.read_bytes())
     assert vec.read_bytes()==actual.read_bytes()
     stage['web_vectors']=len(vec.read_text().splitlines())
+    extra=Path('oracle/vectors.extra')
+    if mode=='harvest': extra.write_bytes(actual.with_suffix('.extra').read_bytes())
+    assert extra.read_bytes()==actual.with_suffix('.extra').read_bytes()
+    stage['extra_vectors']=len(extra.read_text().splitlines())

@@ -21,6 +21,12 @@ def patch(tree,rust):
     w=read('witness.rs')
     (src/'witness.rs').write_text(w[:w.index('/// Deterministic')]+w[w.index('#[derive'):w.index('fn sha256_hex')]+
         (adapter/'files.rs').read_text()+w[w.index('/// Build a Stage 3'):])
+    l=read('lowering.rs')
+    l=l[:l.index('    fn known_value')]+l[l.index('    pub fn js('):]
+    l=l[:l.index('fn call(plan:')]+(adapter/'fold.rs').read_text()+(adapter/'lower_call.rs').read_text()+l[l.index('fn lower_at('):]
+    (src/'lowering.rs').write_text(l[:l.index('fn scalar_slot')]+
+        (adapter/'reasons.rs').read_text()+(adapter/'closure.rs').read_text()+(adapter/'walk.rs').read_text()+
+        l[l.index('#[derive(Clone, Default)]'):])
     a=read('expr_analysis.rs')
     a=a[:a.index('    derive.unsettled')]+'''    lower_abi::web_lower_capture_thunk(derive.unsettled, crate::active::numeric(plan,derive.ty),
         plan.str(derive.name).as_bytes()).unwrap()

@@ -16,4 +16,5 @@ def prepare(work,rust):
     shutil.copyfile('oracle/harvest.rs',src/'expr/lower_oracle.rs')
     shutil.copyfile("oracle/more.rs",src/"expr/more.rs")
     shutil.copyfile("oracle/bodies.rs",src/"expr/bodies.rs")
+    shutil.copyfile("oracle/extra.rs",src/"expr/extra.rs")
     return tree
