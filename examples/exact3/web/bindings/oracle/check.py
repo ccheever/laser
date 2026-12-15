@@ -73,7 +73,7 @@ def replay(body,rows,mutation=False):
 
 def main():
     global stage
-    assert mode in ('check','differential','build','bench','harvest','combined')
+    assert mode in ('check','differential','build','bench','constant-bench','harvest','combined')
     if mode=='combined':
         import combined
         return
@@ -81,6 +81,9 @@ def main():
     if mode=='build': return
     if not env.get('RUST_TREE'): raise ValueError('RUST_TREE is required for Rust comparisons')
     evidence.update(rust_pin=env['EXACT3_PIN'],rustc=run('rustc','--version').strip())
+    if mode=="constant-bench":
+        from constant_bench import measure
+        return measure(run,evidence)
     if mode=="bench":
         from measure import measure
         return measure(run,evidence)
