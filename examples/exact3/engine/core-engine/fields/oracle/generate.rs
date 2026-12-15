@@ -101,6 +101,8 @@ fn md(input: &str, w: &mut Vec<u32>, out: &mut Vec<u8>) {
 fn xst(data: &[u8]) {
     let mut index = vec![0; 1 + data.len() / 38];
     let rc = k::ce_site_read(data, b"abc", &mut index).unwrap();
+    let paged = paged::read(data, b"abc");
+    assert_eq!(paged.as_ref().err().copied().unwrap_or(0),rc,"paged XST {data:?}");
     match site_impl::DevelopmentSites::read(data, b"abc") {
         Err(e) => {
             assert!(matches!(rc, 2 | 3), "{data:?} status {rc}");
@@ -110,10 +112,12 @@ fn xst(data: &[u8]) {
         }
         Ok(mut map) => {
             assert_eq!(rc, 0, "{data:?}");
+            let mut paged = paged.unwrap();
             let mut files = vec![0; index.len()];
             for id in [2, 0, u32::MAX, 1, 2] {
                 let mut row = [0; 4];
                 let status = k::ce_site_node(data, &index, id, &mut files, &mut row).unwrap();
+                assert_eq!(paged.lookup(data,id), (status==0).then_some(row));
                 if let Some(site) = map.node_site(id) {
                     let s = site.source;
                     assert_eq!((status, row), (0, [id, s.file, s.start, s.end]), "{data:?}");
@@ -122,6 +126,7 @@ fn xst(data: &[u8]) {
                 }
             }
             let paths = map.sources();
+            assert_eq!(paged.sources(data),paths);
             assert_eq!(files[0] as usize, paths.len(), "{data:?}");
             for (i, path) in paths.iter().enumerate() {
                 let span = k::ce_site_sources(data, &files, i as u32).unwrap();
@@ -510,6 +515,16 @@ pub fn run(count: u64) {
     println!("opcode_tags\t{}", tags.iter().filter(|&&t| t).count());
     for tag in 0..=255 {
         xst(&table(&entry(tag, u64::MAX, b"p", [0, 1, 1, 1, 1, 1])));
+    }
+    for n in [0, 1, 55, 56, 63, 64, 65, 127, 128, 129, 16385] {
+        let plan = vec![21; n];
+        let mut data = b"XST\x01".to_vec();
+        data.extend(site_impl::digest(&plan));
+        data.extend(entry(0,1,&vec![b'a'; n+1], [1,2,1,1,1,2]));
+        data.extend(site_impl::digest(&data));
+        let mut paged = paged::read(&data,&plan).unwrap();
+        assert_eq!(paged.lookup(&data,1), Some([1,0,1,2]));
+        assert_eq!(paged.sources(&data),vec!["a".repeat(n+1)]);
     }
     scaling();
 }
