@@ -1,4 +1,4 @@
-import os, re, shutil
+import os, re, shutil, tempfile, active
 from pathlib import Path
 
 D=Path(os.environ["TMPDIR"])
@@ -36,33 +36,29 @@ def install(run):
     run('rustc','--edition=2021','--crate-type=rlib','--crate-name','active_bindings','-O',
         'oracle/adapter/lib.rs','-L',D,'-lstatic=publication','-o',D/'libactive_bindings.rlib')
     (web/'Cargo.toml').write_text((web/'Cargo.toml').read_text().replace('[package]','[package]\nbuild = "active_build.rs"'))
-    (web/'active_build.rs').write_text('''fn main(){
-    let d=std::path::Path::new(env!("ACTIVE_DIR"));
-    println!("cargo:rustc-link-search={}",d.display());
-    for file in ["libactive_bindings.rlib","webactive.wasm"] {
-        println!("cargo:rerun-if-changed={}",d.join(file).display());
-    }
-    let out=std::path::PathBuf::from(std::env::var_os("OUT_DIR").unwrap());
-    std::fs::copy(d.join("webactive.wasm"),out.join("reader.wasm")).unwrap();
-}
-''')
+    shutil.copyfile('oracle/adapter/reader.c',D/'reader.c')
+    shutil.copyfile('oracle/adapter/cargo.rs',web/'active_build.rs')
+    run('rustc','--edition=2021','-O','oracle/adapter/build.rs','-L',D,'-o',D/'active_build')
+    run('rustc','--edition=2021',root/'web/build.rs','-o',D/'reference')
+    out=D/'reference_out'
+    out.mkdir(exist_ok=True)
+    os.environ.update(OUT_DIR=str(out),RUSTC=shutil.which('rustc'))
+    directives=run(D/'reference',cwd=web)
+    original=(out/'reader.wasm').read_bytes()
+    (out/'reader.wasm').unlink()
+    (out/'libexact_markdown.rlib').unlink()
+    assert run(D/'active_build','0',cwd=web)==directives
+    assert (out/'reader.wasm').read_bytes()==original
+    del os.environ['OUT_DIR']
+    (src/'active.rs').write_text(active.adapt((root/'web/src/active.rs').read_text()))
     for name in ['auth.rs','live_replies.rs']:
         p=Path('oracle/adapter')/name
         if p.exists(): shutil.copyfile(p,src/name)
 
 def tests(run,full=False):
+    from suites import run_suites
     install(run)
-    os.environ.update(EXACT_REPLY_MOUNT_ORIGIN='https://active.example',EXACT_REPLY_MOUNT_DIR=str(D/'matrix'))
-    result={}
-    def suite(label,package,*args):
-        out=run('cargo','test','--offline','--locked','--no-fail-fast','-p',package,*args,cwd=tree)
-        totals=[sum(int(n) for n in re.findall(r'(\d+) '+kind,out)) for kind in ['passed','failed','ignored']]
-        assert totals[0]>0 and totals[1]==0
-        print(label,totals,flush=True)
-        result[label]=dict(zip(('passed','failed','ignored'),totals))
-    suite('auth','exact-static-web','--lib','auth::tests')
-    suite('assigned','exact-static-web','--test','account_admission','--test','reply_mount','--test','request_retirement_1247','--','--include-ignored')
-    if full:
-        suite('dependent','exact-web-routes-check')
-        suite('web','exact-static-web')
+    result=run_suites(D,tree,full,Path("integration.json") if full else D/"focused.json")
+    if any("failure" in v for v in result["suites"].values()):
+        raise RuntimeError("Cargo failures recorded in suite report")
     return result

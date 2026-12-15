@@ -1,0 +1,197 @@
+// TypeKind, NodeType, PropId and EventKind use the pinned plan wire IDs.
+@export_abi
+pub fn web_active_numeric(kind, elem: u32) -> bool:
+	return kind==0 or (kind==4 and elem==0)
+
+@export_abi
+pub fn web_active_in_region(site: u32, parents: Slice[u32], arms: Slice[u8]) -> i64:
+	facets fuel
+	if parents.len!=arms.len: return -3
+	var id=site
+	for j in 0..<parents.len:
+		if id>=parents.len: return -3
+		if arms[id]!=0: return 1
+		if parents[id]==0: return 0
+		id=parents[id]-1
+	return -3
+
+@export_abi
+pub fn web_active_admits_text_plan(form, regions, timers, resources, router, fetches, mutations: u32) -> bool:
+	return (form!=0 or regions==0) and timers==0 and resources==0 and router==0 and fetches==0 and mutations==0
+
+@export_abi
+pub fn web_active_text_events(form, editable: u32, events: Slice[u8]) -> bool:
+	if editable!=0: return false
+	for i in 0..<events.len:
+		let e=events[i]
+		if e!=37 and e!=1 and (e!=6 or form==0): return false
+	return true
+
+@export_abi
+pub fn web_active_form(kind, button: u32, events: Slice[u8]) -> bool:
+	if events.len>2: return false
+	for i in 0..<events.len:
+		let e=events[i]
+		if e==0:
+			if button==0: return false
+		else if (e!=6 and e!=37) or kind!=5: return false
+	if events.len!=2: return true
+	return (events[0]==37 and events[1]==6) or (events[0]==6 and events[1]==37)
+
+// A lowered binding can be inactive, marked or marked with empty text.
+// Keep is issued after property admission but before the node-shape guard.
+@export_abi
+pub fn web_active_binding(writes, reads, prop, id: u32) -> i64:
+	if writes!=0: return -10
+	if reads==0: return 0
+	if prop==0 or (id!=0 and id!=17 and id!=1 and id!=42 and id!=231): return -11
+	return 1
+
+@export_abi
+pub fn web_active_node(kind, prop, empty: u32) -> i64:
+	if prop==42 and kind!=11: return -12
+	if prop==17 and kind!=5: return -13
+	if prop==0 and empty!=0: return 2
+	return 1
+
+@export_abi
+pub fn web_active_event_shape(form, count: u32) -> i64:
+	if form==0 and count>1: return -14
+	return 0
+
+@export_abi
+pub fn web_active_keep(persist, scalar, writes: u32) -> i64:
+	if persist!=0 or scalar==0 or writes!=0: return -15
+	return 0
+
+@export_abi
+pub fn web_active_parameter(event, args, params, kind: u32) -> i64:
+	facets fuel
+	let carried=(web_events_lower(kind: event, window: 0)>>8)&255
+	if args==0 and params==0 and event!=37: return 0
+	if args==1 and params==1 and event!=37: return 1
+	if args==0 and params==1 and kind==2 and (carried==1 or carried==2 or carried==5): return 2
+	return -16
+
+@export_abi
+pub fn web_active_handler_error(code: i64, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if code==-10: return web_events_copy(s: b"a binding writes state", edit dst:)
+	if code==-11: return web_events_copy(s: b"active binding beyond text, input value, image or preview source, or aria-invalid", edit dst:)
+	if code==-12: return web_events_copy(s: b"active src outside a preview frame", edit dst:)
+	if code==-13: return web_events_copy(s: b"active input value outside a text input", edit dst:)
+	if code==-14: return web_events_copy(s: b"one handler per node is required", edit dst:)
+	if code==-15: return web_events_copy(s: b"active state needs a scalar literal initializer", edit dst:)
+	if code==-16: return web_events_copy(s: b"an event handler beyond one scalar parameter", edit dst:)
+	return -3
+
+// An output fragment owns neither an expression nor a DOM node. The
+// caller lends the exact expression spelling selected by lowering.
+fn web_active_n(id: u32, edit dst: Slice[u8], edit pos: i64) -> bool:
+	facets fuel
+	let _=web_events_put(edit dst:, edit pos:, s: b"n")
+	return web_active_decimal(x: id, edit dst:, edit pos:)
+
+@export_abi
+pub fn web_active_script(op, id, prop, flags: u32, value: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(value)!=as_u64(value.len): return -2
+	if op==0: return web_events_copy(s: b"const r=document.currentScript.parentElement;", edit dst:)
+	if op==1:
+		var pos=web_events_copy(s: b"let s", edit dst:)
+		let _=web_active_decimal(x: id, edit dst:, edit pos:)
+		let _=web_events_put(edit dst:, edit pos:, s: b"=")
+		let _=web_events_put(edit dst:, edit pos:, s: value)
+		let _=web_events_put(edit dst:, edit pos:, s: b";")
+		return pos
+	if op==2:
+		var pos=web_events_copy(s: b"const ", edit dst:)
+		let _=web_active_n(id:, edit dst:, edit pos:)
+		let _=web_events_put(edit dst:, edit pos:, s: b"=r.querySelector('[data-x=\x22")
+		let _=web_active_decimal(x: id, edit dst:, edit pos:)
+		let _=web_events_put(edit dst:, edit pos:, s: b"\x22]');")
+		if flags!=0:
+			let _=web_active_n(id:, edit dst:, edit pos:)
+			let _=web_events_put(edit dst:, edit pos:, s: b".append(document.createTextNode(''));")
+		return pos
+	if op==3:
+		var pos: i64=0
+		let _=web_active_n(id:, edit dst:, edit pos:)
+		if prop==1: let _=web_events_put(edit dst:, edit pos:, s: b"._change")
+		else: let _=web_events_put(edit dst:, edit pos:, s: b"._input")
+		let _=web_events_put(edit dst:, edit pos:, s: b"=e=>{e.stopPropagation();")
+		return pos
+	if op==4:
+		var pos: i64=0
+		let _=web_active_n(id:, edit dst:, edit pos:)
+		let _=web_events_put(edit dst:, edit pos:, s: b".onclick=e=>{e.stopPropagation();")
+		return pos
+	if op==5:
+		var pos=web_events_copy(s: b"attachEvent(", edit dst:)
+		let _=web_active_n(id:, edit dst:, edit pos:)
+		let _=web_events_put(edit dst:, edit pos:, s: b",{")
+		let _=web_events_put(edit dst:, edit pos:, s: value)
+		if ((web_events_lower(kind: prop, window: 0)>>8)&255)==5:
+			let _=web_events_put(edit dst:, edit pos:, s: b",press:raw=>{const e={target:{value:raw.key},stopPropagation:()=>raw.stopPropagation()};")
+		else: let _=web_events_put(edit dst:, edit pos:, s: b",press:e=>{")
+		let _=web_events_put(edit dst:, edit pos:, s: b"e.stopPropagation();")
+		return pos
+	if op==6: return web_events_copy(s: b"})();</script>", edit dst:)
+	if op==7:
+		var pos: i64=0
+		if prop==17:
+			if (flags&1)!=0:
+				let _=web_active_n(id:, edit dst:, edit pos:)
+				let _=web_events_put(edit dst:, edit pos:, s: b".model=String(")
+				let _=web_events_put(edit dst:, edit pos:, s: value)
+				let _=web_events_put(edit dst:, edit pos:, s: b");")
+			else:
+				let _=web_events_put(edit dst:, edit pos:, s: b"{const v=String(")
+				let _=web_events_put(edit dst:, edit pos:, s: value)
+				let _=web_events_put(edit dst:, edit pos:, s: b");if(")
+				let _=web_active_n(id:, edit dst:, edit pos:)
+				let _=web_events_put(edit dst:, edit pos:, s: b".model!==v)controlPublish(")
+				let _=web_active_n(id:, edit dst:, edit pos:)
+				let _=web_events_put(edit dst:, edit pos:, s: b",v,false);}")
+		else if prop==1:
+			let _=web_events_put(edit dst:, edit pos:, s: b"if(")
+			let _=web_active_n(id:, edit dst:, edit pos:)
+			let _=web_events_put(edit dst:, edit pos:, s: b".getAttribute('src')!==")
+			let _=web_events_put(edit dst:, edit pos:, s: value)
+			let _=web_events_put(edit dst:, edit pos:, s: b")")
+			let _=web_active_n(id:, edit dst:, edit pos:)
+			let _=web_events_put(edit dst:, edit pos:, s: b".setAttribute('src',$image(")
+			let _=web_events_put(edit dst:, edit pos:, s: value)
+			let _=web_events_put(edit dst:, edit pos:, s: b"));")
+		else if prop==42 or prop==231:
+			let _=web_events_put(edit dst:, edit pos:, s: b"{const value=String(")
+			let _=web_events_put(edit dst:, edit pos:, s: value)
+			let _=web_events_put(edit dst:, edit pos:, s: b");if(")
+			let _=web_active_n(id:, edit dst:, edit pos:)
+			if prop==42: let _=web_events_put(edit dst:, edit pos:, s: b".getAttribute('src')!==value)")
+			else: let _=web_events_put(edit dst:, edit pos:, s: b".getAttribute('aria-invalid')!==value)")
+			let _=web_active_n(id:, edit dst:, edit pos:)
+			if prop==42: let _=web_events_put(edit dst:, edit pos:, s: b".setAttribute('src',value);}")
+			else: let _=web_events_put(edit dst:, edit pos:, s: b".setAttribute('aria-invalid',value);}")
+		else if prop!=0: return -3
+		else if (flags&2)!=0:
+			let _=web_events_put(edit dst:, edit pos:, s: b"{const text=")
+			let _=web_events_put(edit dst:, edit pos:, s: value)
+			let _=web_events_put(edit dst:, edit pos:, s: b";if(")
+			let _=web_active_n(id:, edit dst:, edit pos:)
+			let _=web_events_put(edit dst:, edit pos:, s: b".firstChild.data!==text)")
+			let _=web_active_n(id:, edit dst:, edit pos:)
+			let _=web_events_put(edit dst:, edit pos:, s: b".firstChild.data=text;}")
+		else:
+			if (flags&4)!=0:
+				let _=web_events_put(edit dst:, edit pos:, s: b"if(")
+				let _=web_active_n(id:, edit dst:, edit pos:)
+				let _=web_events_put(edit dst:, edit pos:, s: b".firstChild.data!==")
+				let _=web_events_put(edit dst:, edit pos:, s: value)
+				let _=web_events_put(edit dst:, edit pos:, s: b")")
+			let _=web_active_n(id:, edit dst:, edit pos:)
+			let _=web_events_put(edit dst:, edit pos:, s: b".firstChild.data=")
+			let _=web_events_put(edit dst:, edit pos:, s: value)
+			let _=web_events_put(edit dst:, edit pos:, s: b";")
+		return pos
+	return -3

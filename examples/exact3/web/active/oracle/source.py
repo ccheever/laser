@@ -7,14 +7,19 @@ def source():
     siblings=Path(os.environ.get('WEB_SIBLINGS','..'))
     parts=[Path('vendor/base/'+name+'.lsrk').read_text() for name in ['text','codec']]
     parts.append((siblings/'events/bytes.lsrk').read_text())
+    events=(siblings/"events/events.lsrk").read_text()
+    parts.append(events[events.index("@export_abi"):events.index("pub fn web_events_row")])
     edits=(siblings/'events/edits.lsrk').read_text()
     parts.append(edits[edits.index('@export_abi'):edits.index('@export_abi',edits.index('@export_abi')+1)])
     parts.append((siblings/"events/diagnostic.lsrk").read_text().replace('from "text.lsrk" import base_scalar',""))
     parts.append("@export_abi\n"+edits[edits.index("pub fn web_events_hook_error"):edits.index("@export_abi",edits.index("pub fn web_events_hook_error"))])
     for name in Path('order').read_text().splitlines():
-        if not name.startswith('vendor/') and name!='live_reader.lsrk':
+        if name.startswith('vendor/plan/') or not name.startswith('vendor/') and name!='live_reader.lsrk':
             parts.append(Path(name).read_text())
-    return '\n'.join(parts)
+    import shutil
+    shutil.copy(siblings/'types.lsrk',Path(os.environ['TMPDIR'])/'types.lsrk')
+    lines='\n'.join(parts).splitlines()
+    return '\n'.join(sorted(lines,key=lambda line:not line.startswith('from ')))+'\n'
 
 if __name__=='__main__':
     (Path(os.environ['TMPDIR'])/'publication.lsrk').write_text(source())

@@ -79,3 +79,31 @@ activation edits from the seven application substitutions, time exact
 and short writes, and include a literal marker in the fixture. Keep the
 language unchanged until those costs are isolated. No integrated parity
 claim. The resize baseline does not measure template processing.
+
+## Build and walk
+
+[observed] WebRequest and WebCompletion cross the native file boundary
+by import from types.lsrk. Only scalar and slice values cross the C ABI.
+K sequences two directives and either two reference compiler invocations
+or one K invocation. Host code resolves OS paths, spawns and returns status.
+Reference mode reproduced both directives and the identical 174269-byte
+Wasm file. The 219762-byte candidate contains the joined reader and its
+dependency closure. The build uses 3 state words, 6 request and 7 reply
+u64s and one disposable argument buffer. The larger Wasm artifact is a
+size regression. No browser startup or integrated latency parity claim.
+
+[observed] The plan decoder is the unchanged types, entry, reader, layout
+and decode set shared with bindings. K marks a range on pop, preserving
+root order and avoiding repeated work for shared derives. Operand sets
+are sorted during insertion. Reachability expands the initializers of
+seed slots too and removes the router last. A tight caller retries with
+larger private stack and result loans. A raw instruction costs six u64s.
+Two short arrays start at 16 extra code words and 64 output words.
+The plan adapter currently marshals every resource at each visit. That
+cost and linear scans of visited ranges can dominate a short expression.
+
+[inferred] First measure retaining a per-generation packed graph, then
+a range hash table if the remaining scan matters. No syntax change
+needed to test either. Explicit completion matching and checked offsets
+were straightforward. Multiple outstanding effects would benefit from
+a typed owner API, but a new language construct is not justified here.

@@ -122,9 +122,9 @@ def test(src, tests, name, faults):
         report.setdefault('mutations',[]).append([old,new])
 
 def main():
-    if mode in ('publication','integrate','all','check','mutation'):
+    if mode in ('publication','integrate','all','check','mutation','verify'):
         import integration, source, vectors
-        if mode!='mutation':
+        if mode not in ('mutation','verify'):
             report['rust_pin']=env['EXACT3_PIN']
             report['rustc']=run('rustc','--version').strip()
             report['harvested']=integration.harvest(run,False)
@@ -134,7 +134,10 @@ def main():
             ('b",raw:parsed"','b",raw:parse"','reply_'),
             ('b"resources.map(row=>row.pageLimit?null:row.value)"','b"resources.map(row=>row.value)"','script_'),
             ('b"if(row.reader)patchMarkdown(node,row);else if(row.text!==undefined){"','b"if(row.reader)patchMarkdown(node,row);"','patch_'),
-            ('if idle<100','if idle<=100','idle')])
+            ('if idle<100','if idle<=100','idle'),
+            ('done.status==1','done.status==2','build_failure'),
+            ('if prop==42 and kind!=11','if prop==42 and kind==11','private_admission'),
+            ('if op==7:\n\t\t\t\tif id>=derives.len','if op==0:\n\t\t\t\tif id>=derives.len','walk_closure')])
         if mode in ('publication','mutation'):
             report['complete']=True
             return
@@ -148,7 +151,7 @@ def main():
             print(f,snapshot)
             assert f.read_bytes()==(snapshot/f.name).read_bytes()
         report['base']=snapshot.name
-    src='\n'.join(Path(p).read_text() for p in Path('order').read_text().splitlines() if p.startswith('vendor/') or p=='live_reader.lsrk')
+    src='\n'.join(Path(p).read_text() for p in Path('order').read_text().splitlines() if p.startswith(('vendor/base/','vendor/markdown/')) or p=='live_reader.lsrk')
     if mode!='test':
         build(src,'webactive')
         report['wasm_vectors']=int(run('node','oracle/reader.mjs',D/'webactive.wasm','oracle/parse.tsv'))

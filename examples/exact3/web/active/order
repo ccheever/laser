@@ -19,3 +19,11 @@ templates.lsrk
 auth.lsrk
 runtime.lsrk
 live_replies.lsrk
+build.lsrk
+vendor/plan/types.lsrk
+vendor/plan/entry.lsrk
+vendor/plan/reader.lsrk
+vendor/plan/code/layout.lsrk
+vendor/plan/code/decode.lsrk
+walk.lsrk
+active.lsrk
