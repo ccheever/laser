@@ -39,3 +39,20 @@ test scaffolding only.
 Planned baseline after correctness checks uses paired median elapsed time
 and peak memory for repeated deterministic raw input on an already joined
 hub. Check the same event stream in both builds and alternate order.
+
+## Reproduce the scalar slice
+
+From this directory in a lane with the pinned tools, in Bash
+
+```bash
+source "$LANE_ROOT/lane-env.sh"
+source oracle/env.sh
+(cd "$R" && cargo test --offline --locked --release -p exact-game-input)
+cat quantize.lsrk tests/finite.lsrk > "$W/q.lsrk"
+"$LASER" test "$W/q.lsrk" --target=native64
+"$LASER" build quantize.lsrk --target=native64 --release --lean --emit-abi "$W/q" --static-lib "$W/libq.a"
+compile_oracle "$D/oracle/quantize.rs" -lstatic=q -o "$W/quantize"
+"$W/quantize"
+"$LASER" build "$W/q.lsrk" --target=wasm32 --lean --release -o "$W/q.wasm"
+node oracle/run.js "$W/q.wasm"
+```
