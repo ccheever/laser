@@ -281,6 +281,7 @@ pub fn test_gr_authority_bounds() -> u32:
 	if gr_host_name(host: b"/",wild: false,edit dst: dst.as_mut_slice(),edit o:)!=10: return 4
 	if gr_origin(s: b"file:\\\\server/path",grant: false,wild: false,edit dst: dst.as_mut_slice(),edit scratch: tmp.as_mut_slice(),edit o:)==17: return 5
 	o.scheme=2
+	if gr_authority(host: b"a-b",ipv6: false,wild: false,edit dst: dst.as_mut_slice(),edit scratch: tmp.as_mut_slice().tail_mut(64),edit o:)!=0: return 11
 	if gr_authority(host: b"xn--a",ipv6: false,wild: false,edit dst: dst.as_mut_slice(),edit scratch: tmp.as_mut_slice(),edit o:)!=16: return 10
 	if gr_authority(host: b"xn--",ipv6: false,wild: false,edit dst: dst.as_mut_slice().tail_mut(60),edit scratch: tmp.as_mut_slice(),edit o:)==0: return 6
 	if gr_authority(host: b"%61",ipv6: false,wild: false,edit dst: dst.as_mut_slice().tail_mut(61),edit scratch: tmp.as_mut_slice(),edit o:)!=0: return 7
@@ -432,17 +433,26 @@ pub fn test_gr_limit_and_ceiling() -> u32:
 	let root=gr_json(s: source,edit j: j.as_mut_slice(),edit d: d.as_mut_slice(),edit doc:)
 	let ceiling=gr_json(s: store,edit j: j.as_mut_slice(),edit d: d.as_mut_slice(),edit doc:)
 	let pkgs=gr_field(j: j.as_slice(),d: d.as_slice(),i: root,key: b"packages")
+	let limits=gr_field(j: j.as_slice(),d: d.as_slice(),i: root,key: b"limits")
+	if limits==0 or gr_resolution_limits(j: j.as_slice(),d: d.as_slice(),owner: root,edit dst: dst.as_mut_slice(),p: 0)!=0: return 4
 	let n=gr_check_packages(edit j: j.as_mut_slice(),d: d.as_slice(),root:,pkgs:,hashes: 0,rows: rows.as_slice(),t: b"",edit dst: dst.as_mut_slice())
 	let reason=b"fs.read has no outbound body to meter"
 	if n<=reason.len or not gr_eq(a: dst.as_slice().take(reason.len),b: reason): return 1
 	let m=gr_ota(j: j.as_slice(),d: d.as_slice(),root:,ceiling:,rows: rows.as_slice(),t: b"",store: rows.as_slice(),count: 0,wt: b"",edit dst: dst.as_mut_slice())
 	if not gr_eq(a: dst.as_slice().take(m),b: b"OTA runner entitlement \x60device.camera a\x60 exceeds store binary ceiling\xffOTA package \x60sdk\x60 limits.fs.read exceeds store binary ceiling"): return 2
-	let app=gr_field(j: j.as_slice(),d: d.as_slice(),i: root,key: b"app")
+	return 0
+
+pub fn test_gr_ota_capacity() -> u32:
+	facets no_gc, fuel
+	var j: FixedArray[u32,24]=fixed_new()
+	var dst: FixedArray[u8,40]=fixed_new()
+	var rows: FixedArray[u32,8]=fixed_new()
+	let app: u32=12
 	j[app+9]=1
 	rows[0]=5
 	rows[5]=1
 	for i in 0..<40:
-		if gr_ota_grants(j: j.as_slice(),d: d.as_slice(),i: app,pkg: 0,rows: rows.as_slice(),t: b"X",store: rows.as_slice(),count: 0,wt: b"",edit dst: dst.as_mut_slice().tail_mut(512-i),p: 0)!=gr_NONE: return 3
+		if gr_ota_grants(j: j.as_slice(),d: b"",i: app,pkg: 0,rows: rows.as_slice(),t: b"X",store: rows.as_slice(),count: 0,wt: b"",edit dst: dst.as_mut_slice().tail_mut(i+1),p: 0)!=gr_NONE: return 3
 	return 0
 
 pub fn test_gr_typed_cursor() -> u32:
@@ -476,11 +486,16 @@ pub fn test_gr_map_changes() -> u32:
 	var doc=gr_doc()
 	let x=gr_json(s: b"{\x22a\x22:[4],\x22b\x22:[2],\x22c\x22:[1,\x22x\x22],\x22d\x22:[2],\x22f\x22:[1]}",edit j: j.as_mut_slice(),edit d: d.as_mut_slice(),edit doc:)
 	let y=gr_json(s: b"{\x22a\x22:[2],\x22b\x22:[3],\x22c\x22:[1,\x22y\x22],\x22e\x22:[4],\x22g\x22:[2]}",edit j: j.as_mut_slice(),edit d: d.as_mut_slice(),edit doc:)
+	let c=gr_field(j: j.as_slice(),d: d.as_slice(),i: x,key: b"c")
+	let other=gr_field(j: j.as_slice(),d: d.as_slice(),i: y,key: b"c")
+	if gr_same_words(j: j.as_slice(),d: d.as_slice(),a: c,b: other): return 5
 	let n=gr_diff_raw(j: j.as_slice(),d: d.as_slice(),a: x,b: y,cat: 3,edit dst: dst.as_mut_slice(),p: 0)
 	if n==0 or n==gr_NONE: return 1
 
 	if base_find(s: dst.as_slice().take(n),needle: b"presence:b:",start: 0)<0 or base_find(s: dst.as_slice().take(n),needle: b"presence:e:",start: 0)<0 or base_find(s: dst.as_slice().take(n),needle: b"presence:g:",start: 0)<0: return 2
 	if base_find(s: dst.as_slice().take(n),needle: b"presence:a:",start: 0)>=0 or base_find(s: dst.as_slice().take(n),needle: b"presence:c:",start: 0)>=0 or base_find(s: dst.as_slice().take(n),needle: b"presence:f:",start: 0)>=0: return 3
+	let wide=gr_diff_raw(j: j.as_slice(),d: d.as_slice(),a: x,b: y,cat: 1,edit dst: dst.as_mut_slice(),p: 0)
+	if wide==gr_NONE or base_find(s: dst.as_slice().take(wide),needle: b"presence:f:",start: 0)<0: return 6
 	let m=gr_diff_raw(j: j.as_slice(),d: d.as_slice(),a: y,b: x,cat: 3,edit dst: dst.as_mut_slice(),p: 0)
 	if m==gr_NONE or base_find(s: dst.as_slice().take(m),needle: b"presence:f:",start: 0)<0: return 4
 	return 0
@@ -527,4 +542,31 @@ pub fn test_gr_reply_limits() -> u32:
 	st[0]=2
 	st[3]=6
 	if (gr_origin_complete(edit state: st.as_mut_slice(),reply:,copied: 6,edit dst: dst.as_mut_slice().tail_mut(62))>>32)!=4294967295: return 6
+	return 0
+
+pub fn test_gr_absent_side() -> u32:
+	facets no_gc, fuel
+	var j: FixedArray[u32,48]=fixed_new()
+	var rows: FixedArray[u32,8]=fixed_new()
+	var dst: FixedArray[u8,128]=fixed_new()
+	j[20]=8
+	j[33]=1
+	rows[0]=7
+	rows[5]=1
+	if gr_diff_presence(j: j.as_slice(),d: b"",a: 12,b: 24,cat: 3,rows: rows.as_slice(),t: b"k",edit dst: dst.as_mut_slice(),p: 0)!=0: return 1
+	return 0
+
+pub fn test_gr_exhausted_cursor() -> u32:
+	facets no_gc, fuel
+	var state: FixedArray[u32,4]=fixed_new()
+	var j: FixedArray[u32,24]=fixed_new()
+	var d: FixedArray[u8,16]=fixed_new()
+	var rows: FixedArray[u32,8]=fixed_new()
+	var t: FixedArray[u8,16]=fixed_new()
+	var buf: FixedArray[u8,32]=fixed_new()
+	var dst: FixedArray[u8,128]=fixed_new()
+	state[0]=24
+	let err=gr_resolve_policy(source: b"",graph_data: b"",edit state: state.as_mut_slice(),edit j: j.as_mut_slice(),edit d: d.as_mut_slice(),edit rows: rows.as_mut_slice(),edit t: t.as_mut_slice(),edit buf: buf.as_mut_slice(),edit dst: dst.as_mut_slice())
+	if (err>>32)==0 or (err>>32)==4294967295: return 1
+	if state[0]!=24: return 2
 	return 0
