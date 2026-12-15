@@ -1,0 +1,23 @@
+rust_path,rust_lines,status,k_paths,evidence,notes
+engine/api/src/collections.rs,184,untouched,,,Rust only
+engine/api/src/drawing.rs,211,untouched,,,Rust only
+engine/api/src/images.rs,23,untouched,,,Rust only
+engine/api/src/lib.rs,903,untouched,,,Rust only
+engine/api/src/reply_authority.rs,320,untouched,,,Rust only
+engine/api/src/viewport.rs,349,untouched,,,Rust only
+engine/api/tests/completions.rs,296,untouched,,,Rust only
+engine/api/tests/completions/borrowing.rs,248,untouched,,,Rust only
+engine/api/tests/completions/clock.rs,546,untouched,,,Rust only
+engine/api/tests/completions/dialogs.rs,389,untouched,,,Rust only
+engine/api/tests/completions/enum_names.rs,38,untouched,,,Rust only
+engine/api/tests/completions/events.rs,372,untouched,,,Rust only
+engine/api/tests/completions/harness.rs,188,untouched,,,Rust only
+engine/api/tests/completions/image_scene.rs,463,untouched,,,Rust only
+engine/api/tests/completions/images.rs,452,untouched,,,Rust only
+engine/api/tests/completions/inventory.rs,484,untouched,,,Rust only
+engine/api/tests/completions/lifecycle.rs,1178,untouched,,,Rust only
+engine/api/tests/completions/native.rs,1466,untouched,,,Rust only
+engine/api/tests/completions/private_fields.rs,148,untouched,,,Rust only
+engine/api/tests/completions/receivers.rs,307,untouched,,,Rust only
+engine/api/tests/completions/replies.rs,716,untouched,,,Rust only
+engine/api/tests/posted.rs,318,untouched,,,Rust only
