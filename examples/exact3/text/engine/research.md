@@ -614,3 +614,25 @@ of a contiguous scalar field inside a record slice would avoid the
 projection and reduce this cost. See the columns reproducer and
 the existing loan proposal. The local branch keeps Rust for all
 public operations. The earlier flow timings are in flow-baseline.json.
+
+## Preparation experiment
+
+K computes the paragraph cuts, prefix and edge widths, two trim
+recurrences, trailing place scan decisions, intrinsic filters and the
+clamped byte sum. The Rust oracle verifies the union of mandatory
+breaks and bidi paragraph separators over every valid scalar. Native
+code dispatches one call per scalar inside the original work chunks.
+This keeps the charge trace and adds ABI traffic. One floating point
+expression uses previous plus left plus right. Another uses the sum of
+the edges first. The K replay compares their bits including signed
+zeros. Regrouping the first expression failed a cancellation case.
+
+The first sample reported “SURVIVED prepared.lsrk:31” when replacing
+the hanging-space guard by false. Adding a space just before a place
+for each white-space mode made the Rust result distinguish this
+change. The new sample rejects all ten faults. The preparation
+adapter still holds the scratch prefix row on the stack and asks the
+host to lend every column. It preserves the original Vec capacities.
+A K owner should accept a block of cell metadata and advance the four
+columns before yielding. This could remove the per-cell call overhead
+and keep each chunk short without changing floating point order.

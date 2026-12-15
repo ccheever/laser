@@ -7,10 +7,10 @@ Shipping Rust stays in place.
 
 | Rung | Source files | Source lines | Test files | Test lines |
 |---|---:|---:|---:|---:|
-| 0 | 14 | 7532 | 10 | 3574 |
+| 0 | 12 | 6131 | 8 | 3180 |
 | 1 | 0 | 0 | 0 | 0 |
 | 2 | 0 | 0 | 1 | 230 |
-| 3 | 10 | 5155 | 2 | 476 |
+| 3 | 12 | 6556 | 4 | 870 |
 | 4 | 0 | 0 | 0 | 0 |
 | Total | 24 | 12687 | 13 | 4280 |
 
@@ -22,8 +22,9 @@ Shipping Rust stays in place.
 | [flow](flow/evidence.json) | 762 | 223 | 33 | 65 |
 | [bidi](bidi/evidence.json) | 3524 | 47 | 47 | 35 |
 | [itemize](itemize/evidence.json) | 401 | 14 | 14 | 16 |
+| [prepare](prepare/evidence.json) | 158 | 4 | 4 | 13 |
 
-Next groups in order are prepare, paint, selection, walk, edit.
+Next groups in order are paint, selection, walk, edit.
 
 Each group runs in isolation. The combined check links their K bodies
 together. The [research log](research.md) keeps the earlier comparisons
@@ -57,9 +58,9 @@ Each group has a disjoint coverage table. Paths omit text/engine/.
 | `src/lines/paint/fast.rs` | paint | src | 620 | untouched | 0 |
 | `src/lines/paint/tests.rs` | paint | test | 317 | untouched | 0 |
 | `src/lines/pieces.rs` | paint | src | 367 | untouched | 0 |
-| `src/lines/prepare.rs` | prepare | src | 907 | untouched | 0 |
-| `src/lines/prepared.rs` | prepare | src | 494 | untouched | 0 |
-| `src/lines/scheduling_tests.rs` | prepare | test | 168 | untouched | 0 |
+| `src/lines/prepare.rs` | prepare | src | 907 | partial | 3 |
+| `src/lines/prepared.rs` | prepare | src | 494 | partial | 3 |
+| `src/lines/scheduling_tests.rs` | prepare | test | 168 | partial | 3 |
 | `src/lines/tests.rs` | selection | test | 267 | untouched | 0 |
 | `src/lines/walk.rs` | walk | src | 752 | untouched | 0 |
 | `src/shaping.rs` | itemize | src | 668 | partial | 3 |
@@ -69,7 +70,7 @@ Each group has a disjoint coverage table. Paths omit text/engine/.
 | `tests/css_text_and_shaping.rs` | selection | test | 866 | untouched | 0 |
 | `tests/inline_edits.rs` | edit | test | 338 | untouched | 0 |
 | `tests/place_rule.rs` | selection | test | 212 | untouched | 0 |
-| `tests/prepared_footprint.rs` | prepare | test | 226 | untouched | 0 |
+| `tests/prepared_footprint.rs` | prepare | test | 226 | replayed | 3 |
 | `tests/streaming_edits.rs` | edit | test | 445 | untouched | 0 |
 | `tests/support/mod.rs` | core | test | 90 | untouched | 0 |
 | `tests/unicode_conformance.rs` | core | test | 230 | partial | 2 |

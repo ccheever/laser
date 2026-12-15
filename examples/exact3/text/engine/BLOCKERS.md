@@ -255,11 +255,11 @@ graph.
 
 ## Coordination and inputs
 
-The published ledger fixes nine groups. The lead owns core and flow.
-At 95645d51d the other seven had no implementation in the tree.
-This blocks linking lib.rs and replacing the remaining typed
-values in work.rs. The list below accounts for every assigned source
-and test outside core. See PLAN.md for the exact paths.
+The lead took the unstaffed groups in dependency order. The initial
+join at 95645d51d had only core and flow. Each row below describes
+the original scope. See REPORT.md for the current coverage. Porting
+lib.rs and the remaining typed work.rs payloads depends on replacing
+the public Rust types used across these modules.
 
 | Group | Source files | Test files | Needed before the crate join |
 |---|---:|---:|---|
@@ -383,3 +383,16 @@ in itemize/check.sh. Neither partial row covers transferring the
 paragraph's style, box, context and cache owners to K. The scratch
 adapter projects the script and safety arrays and restricts offsets
 to u32. The Rust surface uses usize.
+
+## Preparation
+
+To reproduce, run prepare/check.sh and inspect the synchronous and
+pre-poll cases in lines/scheduling_tests.rs. The latter drops a pinned
+future with 8,192 or 65,536 marks and must observe 33 or 257 deferred
+release steps before any computation starts. Rust retains this drop,
+the shared PreparedCore, visit order, rare columns, style and shaper
+loans. The request and loan reproducers in oracle/limits show why the
+current ABI cannot store those borrowed callbacks on a K task. A
+request queue and shared payload owner must cross every consumer before
+removing the typed Rust future. Rerun the standalone retirement probe
+to distinguish the working K page cursor from the missing drop.
