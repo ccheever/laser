@@ -9,4 +9,5 @@ sequence.lsrk
 task.lsrk
 resource.lsrk
 properties.lsrk
+collections.lsrk
 entry.lsrk

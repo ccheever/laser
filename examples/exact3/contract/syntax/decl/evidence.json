@@ -3,16 +3,16 @@
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
-  "module_sha256": "4b3c474e135d45ff7c59854481b6013bf9d3bde52914f05f3bfa7683eaea8c9b",
+  "module_sha256": "bb53bddfc4f7532f99ac6d53fac6f6b986a02a13a3f0d842e4de6139d36e233e",
   "rungs": {
     "1": {
       "commands": [
         "\"$LASER\" build joined.lsrk --release --lean --target=native64 --emit-abi abi --static-lib \"$here/libdecl.a\" >build.log",
         "\"$LASER\" build joined.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_decl_clause | tee wasm.log"
       ],
-      "approved": 2414,
-      "sites": 4022,
-      "residual": 1608
+      "approved": 2640,
+      "sites": 4415,
+      "residual": 1775
     },
     "2": {
       "commands": [

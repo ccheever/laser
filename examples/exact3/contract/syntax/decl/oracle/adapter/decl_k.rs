@@ -93,6 +93,21 @@ impl Rows {
         f64::from_bits(self.tokens[i+8] as u64 | (self.tokens[i+9] as u64)<<32)
     }
     fn publish(&self,p:&mut Parser){
+        for i in self.list(self.a[11]){
+            let e=self.row(i);
+            let at=self.span(e[0]);
+            match self.tag(i) {
+                0=>{p.names.names.insert(at,self.span(e[1]));}
+                1=>{p.names.sources.insert(at,self.span(e[1]));}
+                2=>{
+                    let end=p.pos;
+                    p.pos=self.base+e[1] as usize;
+                    p.record_extent(at);
+                    p.pos=end;
+                }
+                _=>unreachable!()
+            }
+        }
         for i in self.list(self.a[7]){
             let e=self.row(i);
             let start=self.span(e[0]);
@@ -123,9 +138,23 @@ impl Rows {
     fn expression(&self,id:u32)->Expr {self.expr[id as usize].clone()}
     fn optional(&self,id:u32)->Option<Expr>{(id!=NONE).then(||self.expression(id))}
     fn parse(p:&mut Parser,op:u32,owner:Span)->R<Self>{
+        Self::run(p,op,owner,"")
+    }
+    fn run(p:&mut Parser,op:u32,owner:Span,dirs:&str)->R<Self>{
         let mut d=Self::new(p,usize::MAX);
         let mut dst=vec![0;1024+d.text.len()*3];
         let mut replies=vec![];
+        if op==68{
+            replies.push(dirs.len() as u32);
+            replies.push(0);
+            for prev in p.names.collections.iter().flat_map(|c|&c.declarations){
+                let lo=d.text.len() as u32;
+                d.text.push_str(&prev.name);
+                replies.extend([lo,d.text.len() as u32,prev.span.line,prev.span.col]);
+                replies[1]+=1;
+            }
+            d.text.push_str(dirs);
+        }
         let mut depths=vec![];
         loop {
             let r=syntax_ffi::cs_decl_parse(op,&d.tokens,d.text.as_bytes(),&replies,&mut d.a,&mut dst).unwrap();
@@ -135,7 +164,7 @@ impl Rows {
             if r.status==402 {
                 let child=d.a[4];
                 let mut data=vec![];
-                let value=match child {
+                let response=(|| -> R<usize> { Ok(match child {
                     6|8=>{
                         let v=p.expr()?;
                         if child==6{d.play(&v,&mut data)}else{
@@ -170,6 +199,10 @@ impl Rows {
                     3=>{d.targets.push(p.parse_source_target(owner)?);d.targets.len()-1}
                     5=>{d.stmts.push(p.stmt(owner)?);d.stmts.len()-1}
                     _=>panic!("child {child}")
+                }) })();
+                let value=match response {
+                    Ok(i)=>i,
+                    Err(err)=>{d.publish(p);return Err(err)}
                 };
                 replies.extend([child,r.value,(p.pos-d.base) as u32,value as u32]);
                 depths.resize(d.expr.len(),p.last);
@@ -218,10 +251,8 @@ impl Parser<'_>{
     pub(super) fn mutation(&mut self)->R<MutationDecl>{
         let d=Rows::parse(self,46,self.peek().span)?;
         let x=d.row(d.root);
-        self.names.names.insert(d.span(x[5]),d.span(x[0]));
         let then=(x[4]!=NONE).then(||{
             let t=d.row(x[4]);
-            self.names.names.insert(d.span(t[1]),d.span(t[0]));
             d.pair(x[4])
         });
         Ok(MutationDecl{name:d.word(x[0]),shape:d.ty(x[1]),mode:[MutationMode::Newest,MutationMode::Queue,MutationMode::Parallel][x[2] as usize],refreshes:d.list(x[3]).iter().map(|&i|d.pair(i)).collect(),then,span:d.span(x[5])})
@@ -229,7 +260,6 @@ impl Parser<'_>{
     pub(super) fn source_decl(&mut self)->R<SourceDecl>{
         let d=Rows::parse(self,25,self.peek().span)?;
         let x=d.row(d.root);
-        self.names.names.insert(d.span(x[5]),d.span(x[0]));
         let params=d.list(x[1]).into_iter().map(|id|{
             let v=d.row(id);
             Param{name:d.word(v[0]),ty:Some(d.ty(v[1])),span:d.span(v[2])}
@@ -353,7 +383,6 @@ impl Parser<'_>{
         use crate::tool::{Consequence,Tool};
         let d=Rows::parse(self,165,self.peek().span)?;
         let x=d.row(d.root);
-        self.names.names.insert(d.span(x[10]),d.span(x[0]));
         for i in d.list(x[11]){
             let b=d.row(i);
             let name=d.word(b[0]);
@@ -368,40 +397,112 @@ impl Parser<'_>{
     pub(super) fn sequence(&mut self)->R<crate::Sequence>{
         let d=Rows::parse(self,156,self.peek().span)?;
         let x=d.row(d.root);
-        self.names.names.insert(d.span(x[6]),d.span(x[0]));
         Ok(crate::Sequence{name:d.word(x[0]),gate:d.optional(x[1]),key:d.optional(x[2]),tracks:d.expression(x[3]),options:d.options(x[4]),ended:(x[5]!=NONE).then(||d.pair(x[5])),span:d.span(x[6])})
     }
     pub(super) fn task(&mut self)->R<Task>{
         let d=Rows::parse(self,52,self.peek().span)?;
         let x=d.row(d.root);
-        self.names.names.insert(d.span(x[6]),d.span(x[0]));
         let t=d.row(x[4]);
-        self.names.names.insert(d.span(t[2]),d.span(t[1]));
         let ms=d.optional(t[0]).unwrap_or_else(||Expr::Number(0.,d.span(t[3])));
         Ok(Task{name:d.word(x[0]),kind:[TaskKind::Every,TaskKind::After,TaskKind::Frame,TaskKind::Change][x[1] as usize],gate:d.optional(x[2]),key:d.optional(x[3]),timer:(ms,d.word(t[1]),d.span(t[2])),options:d.options(x[5]),span:d.span(x[6])})
     }
     pub(super) fn resource(&mut self)->R<ResourceDecl>{
         let d=Rows::parse(self,42,self.peek().span)?;
         let x=d.row(d.root);
-        self.names.names.insert(d.span(x[11]),d.span(x[0]));
         let mut args=d.args[x[2] as usize].clone();
         let identity=(x[3]!=NONE).then_some(args.len());
         args.extend(d.list(x[3]).iter().map(|&id|d.expression(d.row(id)[0])));
         let placeholder=(x[5]!=NONE).then(||{
             let v=d.row(x[5]);
-            self.names.sources.insert(d.span(v[2]),d.span(v[0]));
             Placeholder{source:d.word(v[0]),args:d.args[v[1] as usize].clone(),span:d.span(v[2])}
         });
         let each=(x[6]!=NONE).then(||{
             let v=d.row(x[6]);
-            self.names.names.insert(d.span(v[3]),d.span(v[0]));
             ResourceEach{item:d.word(v[0]),list:d.expression(v[1]),key:d.optional(v[2]),span:d.span(v[3])}
         });
         let pages=(x[7]!=NONE).then(||{
             let v=d.row(x[7]);
-            self.names.names.insert(d.span(v[7]),d.span(v[0]));
             ResourcePages{cursor:d.word(v[0]),cursor_ty:d.ty(v[1]),page:d.word(v[2]),params:[v[2],v[4]].into_iter().filter(|i|*i!=NONE).map(|i|d.span(i)).collect(),prev:(v[4]!=NONE).then(||d.word(v[4])),next:d.expression(v[5]),max_pages:v[6],span:d.span(v[7])}
         });
         Ok(ResourceDecl{name:d.word(x[0]),source:d.targets[x[1] as usize].clone(),args,identity,shape:d.ty(x[4]),placeholder,each,pages,transient:x[8]!=0,keep:x[9]!=0,gate:d.optional(x[10]),span:d.span(x[11])})
+    }
+}
+impl Rows {
+    fn prior(p:&Parser)->(Self,Vec<u32>){
+        let mut d=Self::new(p,0);
+        let mut t=vec![];
+        let mut text=String::new();
+        for token in &p.tokens{
+            let (kind,word)=match &token.kind{
+                TokenKind::Ident(s)=>(0,s.as_str()),TokenKind::Punct(s)=>(5,*s),
+                TokenKind::Newline=>(6,""),TokenKind::Indent=>(7,""),
+                TokenKind::Dedent=>(8,""),TokenKind::Eof=>(9,""),_=>(3,"")
+            };
+            let at=token.span;
+            let lo=text.len();
+            text.push_str(word);
+            t.extend([kind,at.line,at.col,at.end_col,at.source_id,NONE,lo as u32,text.len() as u32,0,0,0]);
+        }
+        d.text=text;d.tokens=t;d.base=0;
+        let mut prior=vec![];
+        for decl in p.names.collections.iter().flat_map(|x|&x.declarations){
+            prior.extend([d.token(decl.span)+1,d.token(decl.key_span),decl.second_key.as_ref().map_or(NONE,|x|d.token(x.1)),decl.served.is_some() as u32]);
+        }
+        (d,prior)
+    }
+}
+impl Parser<'_>{
+    pub(super) fn at_write(&self)->bool{
+        let d=Rows::new(self,3);
+        syntax_ffi::cs_decl_query(&d.tokens,d.text.as_bytes(),&[],0,0,0,false,false,false).unwrap().value==1
+    }
+    pub(super) fn implicit_collection_key(&mut self,list:&Expr,item:&str,span:Span)->Option<Expr>{
+        let Expr::Ident(_,at)=list else{return None};
+        let (d,prior)=Rows::prior(self);
+        let r=syntax_ffi::cs_decl_query(&d.tokens,d.text.as_bytes(),&prior,self.pos as u32,1,d.token(*at),false,false,false).unwrap();
+        if r.status==NONE{return None}
+        self.names.collections.get_or_insert_with(Box::default).reads.push(*at);
+        let member=|key|Expr::Member(Box::new(Expr::Ident(item.into(),span)),d.word(key),at.token());
+        Some(if r.value==NONE{member(r.status)}else{Expr::Call(COMPOSITE_KEY.into(),vec![member(r.status),member(r.value)],at.token())})
+    }
+    pub(super) fn view_write_error(&self,error:SyntaxError,element:Option<(&str,Span)>,start:usize,first:bool)->SyntaxError{
+        let (d,prior)=Rows::prior(self);
+        let r=syntax_ffi::cs_decl_query(&d.tokens,d.text.as_bytes(),&prior,self.pos as u32,2,start as u32,element.is_some_and(|x|x.0=="write"),first,error.id=="syntax-method-call").unwrap();
+        if r.value==1 {SyntaxError{id:"syntax-write-outside-action",message:"put the collection write inside an action".into(),span:element.unwrap().1}}else{error}
+    }
+    pub(super) fn collection_write(&mut self,action:Span)->R<Stmt>{
+        let d=Rows::parse(self,70,action)?;
+        let x=d.row(d.root);
+        let span=d.span(x[0]);
+        self.record_extent(span);
+        self.names.collections.get_or_insert_with(Box::default).writes.insert(span,CollectionWrite{
+            action,target:d.word(x[1]),target_span:d.span(x[2]),op:[CollectionOp::Add,CollectionOp::Put,CollectionOp::Set,CollectionOp::Remove][x[3] as usize],
+            op_span:d.span(x[4]),result:(x[5]!=NONE).then(||(d.word(x[5]),d.span(x[5])))});
+        Ok(Stmt::Command{name:format!("{}.{}",d.word(x[1]),d.word(x[4])),args:d.args[x[6] as usize].clone(),span})
+    }
+    pub(super) fn collection(&mut self,directions:&[(Option<&str>,bool)])->R<()>{
+        let mut dirs=String::new();
+        for &(name,desc) in directions{
+            dirs.push_str(name.unwrap_or_default());
+            dirs.push(char::from(desc as u8));
+        }
+        let d=Rows::run(self,68,self.peek().span,&dirs)?;
+        let x=d.row(d.root);
+        let span=d.span(x[10]);
+        self.record_extent(span);
+        let served=(x[12]!=NONE).then(||{
+            let s=d.row(x[12]);
+            ServedFrom{source:d.word(s[0]),span:d.span(s[1]),arguments:d.args[s[2] as usize].clone()}
+        });
+        let field_paths=d.list(x[15]).into_iter().map(|id|{
+            let f=d.row(id);
+            CollectionFieldPath{field:d.word(f[0]),field_span:d.span(f[1]),pointer:d.word(f[2]),pointer_span:d.span(f[3])}
+        }).collect();
+        let decl=CollectionDecl{name:d.word(x[0]),shape:d.word(x[1]),shape_span:d.span(x[2]),key:d.word(x[3]),key_kw_span:d.span(x[4]),
+            second_key:(x[5]!=NONE).then(||(d.word(x[5]),d.span(x[5]))),order:if x[6]==NONE{String::new()}else{d.word(x[6])},
+            descending:x[7]!=0,order_served:x[8]!=0,order_span:d.span(x[9]),span,origin_span:d.span(x[11]),served,
+            partition:(x[13]!=NONE).then(||CollectionPartition{span:d.span(x[13])}),key_span:d.span(x[14]),field_paths};
+        self.names.collections.get_or_insert_with(Box::default).declarations.push(decl);
+        Ok(())
     }
 }

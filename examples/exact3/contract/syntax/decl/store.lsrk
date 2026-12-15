@@ -130,6 +130,18 @@ fn cs_decl_message(tokens: Slice[u32], text: Slice[u8], a: Slice[u32], r: CsResu
       continue
     let code=a[i]
     i+=1
+    if code==115:
+      let tail=text.tail(a[8])
+      pos=cs_bytes(edit dst:, pos:, src: tail.take(a[9]-a[8]))
+      if pos==CS_NONE: return CS_NONE
+      continue
+    if code==112:
+      pos=cs_append_number(edit dst:, pos:, num: a[8])
+      pos=cs_bytes(edit dst:, pos:, src: b":")
+      return cs_append_number(edit dst:, pos:, num: a[9])
+    if code==114:
+      if a[10]==CS_NONE: return cs_decl_order_forms(directions: CS_DECL_DIRECTIONS, edit dst:, at: pos)
+      return cs_decl_order_forms(directions: text.tail(text.len-a[10]), edit dst:, at: pos)
     var id=a[5]
     if code==121 or code==102: id=a[6]
     if code==100: id=r.value

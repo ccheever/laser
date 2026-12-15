@@ -9,6 +9,13 @@ fn cs_decl_dispatch(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit 
   if op==71: return cs_p_property_decl(edit p:, tokens:, text:, edit a:, replies:)
   if op==75: return cs_p_requires_clause(edit p:, tokens:, text:, edit a:, replies:)
   if op==49: return cs_p_action_body(edit p:, tokens:, text:, edit a:, replies:)
+  if op==68:
+    if replies.len==0: return cs_p_collection(edit p:, tokens:, text:, edit a:, replies:, directions: CS_DECL_DIRECTIONS)
+    if replies.len<2 or replies[1]>(replies.len-2)/4: return CsResult(status: CS_DECL_INPUT, value: 0)
+    a[2]=2+replies[1]*4
+    a[10]=replies[0]
+    return cs_p_collection(edit p:, tokens:, text:, edit a:, replies:, directions: text.tail(text.len-replies[0]))
+  if op==70: return cs_p_collection_write(edit p:, tokens:, text:, edit a:, replies:)
   if op==142: return cs_p_params_section(edit p:, tokens:, text:, edit a:, replies:)
   return CsResult(status: CS_DECL_INPUT, value: op)
 
@@ -22,6 +29,9 @@ pub fn cs_decl_parse(op: u32, tokens: Slice[u32], text: Slice[u8], replies: Slic
   var p=cs_p_init(tokens.len/11)
   a[0]=12
   a[2]=0
+  a[4]=0
+  a[5]=0
+  a[6]=0
   a[7]=CS_NONE
   a[8]=CS_NONE
   a[9]=CS_NONE

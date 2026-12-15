@@ -18,3 +18,27 @@ pub fn test_cs_decl_clauses() -> bool:
     if result!=as_u32(data[i+4]): return false
     i+=5
   return true
+
+// Compare the entire initialized construction prefix, including child
+// progress, list links, token spans, event order and refusal bytes.
+fn cs_decl_replay(raw: Slice[u8], edit tokens: Slice[u32], edit replies: Slice[u32], edit rows: Slice[u32], edit dst: Slice[u8]) -> bool:
+  facets fuel
+  let op=raw.read_u32_le(0)
+  let t=raw.read_u32_le(12)
+  let n=raw.read_u32_le(16)
+  let k=raw.read_u32_le(20)
+  let a=raw.read_u32_le(24)
+  let b=raw.read_u32_le(28)
+  for i in 0..<t: tokens[i]=raw.read_u32_le(32+i*4)
+  let rep=32+t*4
+  for i in 0..<k: replies[i]=raw.read_u32_le(rep+i*4)
+  let expected=rep+4*k
+  let text_start=expected+a*4
+  let rest=raw.tail(text_start)
+  let r=cs_decl_parse(op:, tokens:, text: rest.take(n), replies: replies.take(k), edit a: rows, edit dst:)
+  if r.status!=raw.read_u32_le(4) or r.value!=raw.read_u32_le(8): return false
+  for i in 0..<a:
+    if rows[i]!=raw.read_u32_le(expected+i*4): return false
+  for i in 0..<b:
+    if dst[i]!=rest[n+i]: return false
+  return true

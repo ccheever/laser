@@ -9,7 +9,7 @@ echo "$here"
 cd "$here"
 python3 "$src/oracle/join.py" "$here" lex cursor members decl
 "$LASER" build joined.lsrk --release --lean --target=native64 --emit-abi abi --static-lib "$here/libdecl.a" >build.log
-"$LASER" build joined.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_decl_clause | tee wasm.log
+"$LASER" build joined.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_decl_clause --wasm-export laser_cs_decl_parse --wasm-export laser_cs_decl_query | tee wasm.log
 if [[ ${1:-} == build ]]; then exit; fi
 (cd "$RUST_TREE"; cargo build --offline --locked --release -p contract-syntax --message-format=json >"$here/artifacts.json")
 source "$src/oracle/compile.sh"

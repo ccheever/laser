@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/syntax/src/parser/collections.rs,501,src,untouched,0,,decl
+contract/syntax/src/parser/collections.rs,501,src,partial,1,decl/collections.lsrk,Collection authority order and write parsing. Differential in progress.
 contract/syntax/src/parser/component.rs,473,src,untouched,0,,decl
 contract/syntax/src/parser/decls.rs,689,src,partial,1,decl/clause.lsrk decl/types.lsrk decl/mutation.lsrk decl/resource.lsrk decl/task.lsrk,Clause and type parsing with child requests. Adapter constructs ternary expressions.
 contract/syntax/src/parser/params.rs,96,src,partial,1,decl/params.lsrk decl/store.lsrk,Parameter rows and duplicate checking. Adapter joins kind pieces.

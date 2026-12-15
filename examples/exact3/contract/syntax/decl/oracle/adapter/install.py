@@ -18,3 +18,10 @@ driver+="\nfn static_id(id:&str)->&'static str{match id{\n"+''.join(f'"{id}"=>"{
 with (src/"parser.rs").open("a") as f:f.write("\nmod decl_k;\n")
 for file in ["params","source_decl","decls","properties","sequence","tool"]:
     (parser/(file+".rs")).write_text("")
+p=parser/"collections.rs"
+s=p.read_text()
+p.write_text("use super::*;\n"+s[s.index("pub(super) const ORDER_DIRECTIONS"):s.index("impl Parser")]+s[s.index("#[cfg(test)]"):])
+if os.environ.get("CS_DECL_TRACE"):
+    d=parser/"decl_k.rs"
+    s=d.read_text().replace("d.publish(p);","record(&d,op,&replies,&dst,r.status,r.value);\n            d.publish(p);")
+    d.write_text(s+"\n"+(path/"record.rs").read_text())
