@@ -105,7 +105,7 @@ match crate::k::ai_after_scroll(v as u32, appkit, completed, prev.is_some(),
     0 => false,
     1 => true,
     code @ (2 | 3) => {
-        s.last_scroll_offset.insert(t.node, offset);
+        s.last_scroll_offset.put(t.node.into(),0,0,offset,0.);
         if code == 3 { s.wait_next_take_ms = 24; }
         true
     }

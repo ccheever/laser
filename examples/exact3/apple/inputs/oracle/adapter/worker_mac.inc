@@ -77,8 +77,8 @@ match status {
 status
 // @exact_worker_field_settled
 let s=&*raw.cast::<WorkerSession>();
-let edit=s.edits.get(&node);
-crate::k::ai_field_settled(edit.is_some(),edit.map_or(0,|v|v.0),generation).unwrap()
+let edit=s.edits.row(node);
+crate::k::ai_field_settled(edit.is_some(),edit.map_or(0,|v|u32::try_from(v.generation).unwrap()),generation).unwrap()
 // @exact_worker_identifiers
 let s=&*raw.cast::<WorkerSession>();
 let frame=s.meta.0.lock().unwrap().appkit.visible.clone();

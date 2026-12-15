@@ -54,6 +54,19 @@ carrier calls. It also holds the actual callbacks and the worker's typed
 messages. The typed worker mailbox can use the sibling K port in a separate
 run. It is a dependency and earns no local source credit.
 
+### Worker storage
+
+The shared AiRow definition in state/rows.lsrk generates the Rust loan
+type. The worker lends the live prefix for reads and adds one spare row
+for insertion. K selects the ordered slot, shifts records, replaces
+duplicates, compacts acknowledged edits and stores interval and offset
+bits. The sign of the insertion result distinguishes a new slot from a
+replacement. Rust moves the corresponding opaque Exchange into the chosen
+slot, running its destructor on removal or replacement. The native oracle
+compares the same adapter with BTreeMap and the pinned SharedClock and
+arm implementations. Direct WebAssembly calls exercise short and full
+loans including the unchanged bytes on refusal.
+
 ### Publication and callbacks
 
 The host gives the enabled producer mask to ai_commands. Each completion
