@@ -58,6 +58,11 @@ def run(rung, name, args, cwd=work, reject=False):
 def prepare():
     for path in [root/'../shared.lsrk',*(root/'vendor/base').glob('*.lsrk')]:
         shutil.copyfile(path,work/path.name)
+    published=sorted((root/'../../../base/snapshot').glob('[0-9][0-9][0-9]'))
+    for f in (root/'vendor/base').glob('*.lsrk'):
+        versions=[d.name for d in published if (d/f.name).is_file() and (d/f.name).read_bytes()==f.read_bytes()]
+        print(f.name,versions)
+        assert published[-1].name in versions and published[-1].name==(f.parent/'SNAPSHOT').read_text().strip()
     modules=(root/'order').read_text().split()
     return '\n'.join((root/(m+'.lsrk')).read_text() for m in modules)
 
@@ -97,6 +102,11 @@ def check():
     (work/'session.lsrk').write_text(src)
     run(1,'verify',[laser,'verify','session.lsrk','--lean'])
     run(1,'build',[laser,'build','session.lsrk','--lean','--release','--emit-abi','abi','--static-lib','libsession.a'])
+    if modes==['bench']:
+        reference()
+        compile_rs('bench','-L','.','-lstatic=session')
+        print(run(2,'bench',['./bench']),end='')
+        return
     if modes==['--k-only']:
         report['reference']='committed vectors only'
         tests=(root/'oracle/observe_vectors.lsrk').read_text()

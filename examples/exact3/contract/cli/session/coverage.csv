@@ -2,5 +2,5 @@ rust_path,rust_lines,kind,status,rung,k_paths,notes
 contract/cli/src/cache.rs,248,src,untouched,0,,session
 contract/cli/src/cx.rs,143,src,untouched,0,,session
 contract/cli/src/retained.rs,264,src,untouched,0,,session
-contract/cli/src/session.rs,390,src,untouched,0,,session
+contract/cli/src/session.rs,390,src,partial,2,observe.lsrk,Nested path frames on interned IDs. Other methods remain Rust.
 contract/cli/tests/incremental_session.rs,473,test,untouched,0,,session
