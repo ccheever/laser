@@ -1,0 +1,42 @@
+{
+  "compiler_pin": "af0e038d40604495d1dd9d5f1d0fccee0baa4487",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+  "rungs": {
+    "1": {
+      "commands": [
+        "laser verify ce.lsrk --target=native64 --lean",
+        "laser build ce.lsrk --target=native64 --release --lean --emit-abi out --static-lib out/libce.a",
+        "laser build ce.lsrk --target=wasm32 --release --lean -o ce.wasm",
+        "node oracle/wasm.js ce.wasm"
+      ],
+      "approved": 400,
+      "residual": 170,
+      "wasm": "built ce (wasm32 freestanding, -O3, 50967 bytes, 1238.90 ms, elided=131, emitted=170, LEAN 400/570)",
+      "wasm_tests": 6
+    },
+    "2": {
+      "commands": [
+        "source oracle/collect.sh",
+        "cargo test --offline --locked --tests",
+        "source oracle/run.sh",
+        "python3 oracle/replay.py text number quadratic rem",
+        "laser test replay.lsrk --target=native64",
+        "python3 oracle/mutate.py"
+      ],
+      "rust_tests": 13,
+      "vectors": {
+        "text": 216,
+        "number": 144,
+        "quadratic": 1,
+        "rem": 777
+      },
+      "three_arm_tests": 18,
+      "mutations": 7
+    },
+    "3": {
+      "commands": [],
+      "tests": 0
+    }
+  }
+}

@@ -7,6 +7,9 @@ fn random(seed: &mut u64) -> u32 {
     (*seed >> 32) as u32
 }
 fn main() {
+    if std::env::args().nth(1).as_deref() == Some("bench") {
+        return bench();
+    }
     numbers();
     strings_diff();
     let mut seed = 41;
@@ -118,4 +121,45 @@ fn numbers() {
         }
     }
     println!("4105 numeric inputs x 4 modes");
+}
+fn bench() {
+    use std::{hint::black_box, time::Instant};
+    let mut seed = 37;
+    let pairs: Vec<_> = (0..1024)
+        .map(|i| {
+            let s = format!("prefix{}海", random(&mut seed));
+            (
+                s.clone() + if i % 2 == 0 { "😀" } else { "a" },
+                s.as_str().to_owned() + "\u{e000}",
+            )
+        })
+        .collect();
+    let run = |laser| {
+        let t = Instant::now();
+        let mut total = 0i64;
+        for _ in 0..64 {
+            for (a, b) in black_box(&pairs) {
+                let v = if laser {
+                    k::ce_order(a.as_bytes(), b.as_bytes()).unwrap()
+                } else {
+                    strings::order(a, b) as i32
+                };
+                total += black_box(v) as i64
+            }
+        }
+        (t.elapsed().as_nanos(), total)
+    };
+    println!("UTF-16 order 65536 pairs, rust_ns k_ns rust_repeat_ns");
+    for i in 0..5 {
+        let (a, b) = if i % 2 == 0 {
+            (run(false), run(true))
+        } else {
+            let k = run(true);
+            (run(false), k)
+        };
+        let c = run(false);
+        assert_eq!(a.1, b.1);
+        assert_eq!(a.1, c.1);
+        println!("{} {} {}", a.0, b.0, c.0);
+    }
 }

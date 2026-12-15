@@ -41,3 +41,12 @@ pinned helper. The original remainder test uses Rust % as its oracle.
 The deliberately unchecked string test catches three expected panics.
 Rows carry operand bits, length-delimited bytes and exact output or error.
 The first observer compile lacked Ordering (E0433), fixed by re-exporting it.
+
+The first quadratic replay spent over a minute under Pilot, stopped by
+PID. A lower bound for $ prefix or suffix copies now refuses before
+materializing a known oversize substitution. Every retained UTF-16 unit
+contributes at least one output byte. The same Rust 1 MiB rejection runs
+under all three arms. The larger native differential still uses 1 MiB.
+Remainder uses scaled binary subtraction, including signed zero.
+The first report covers 1,138 vectors, seven rejected edits and 400 of
+570 sites approved. This is section evidence only.
