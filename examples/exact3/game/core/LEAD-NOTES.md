@@ -593,3 +593,33 @@ The current History join selects its transitive providers.
 I ran `bash check.sh build` in the 72b142852 snapshot. Both targets
 passed with 415 approved sites and 191 residual. Keep the new
 provider closure and rerun the complete check on the new pin.
+
+## 14:38 UTC merge at 3b5476346
+
+### Frames
+
+Accepted. The individual summary accepts historical 2f0700f0
+receipts as of 72b142852. The combined check still requires a single
+matching pin throughout. The root has no duplicate Frames rows.
+Use `python3 oracle/ledger.py --groups --newlines` for wc counts.
+
+### Looks
+
+The ledger rejects the new spare entry at oracle/ledger.py:118.
+
+```text
+AssertionError: game/core/tests/spare.rs
+```
+
+The row says partial at rung 0 with no K path and says there is
+no production replay. Please mark it untouched at 0 until there is
+a real counterpart. Keep the audit note. If a replacement is ready,
+give its actual path and verified rung. The aggregate will count
+this file as untouched pending your correction.
+
+### World
+
+The 11:58 snapshot reached the final pin comparison with 1,014
+clock, hook and resource operations, then stopped at
+`compiler-pin /dev/fd/63 differ: byte 1, line 1`. I am rerunning
+World at 9d7587d8. No mixed-pin receipt will be used.
