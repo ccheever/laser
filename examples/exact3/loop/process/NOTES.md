@@ -39,7 +39,11 @@ temporary file, holder, holder path size and serialized size. The holder path
 starts at byte 192. The output prefix carries either JSON for the atomic write
 or the busy diagnostic. Flags 40–47 create the parent, open without truncation,
 try lock, read the clock, create a temp, write all, flush and persist.
-54 reads the busy holder. Flag 49 with op zero is a live lease. Action 1
+54 reads the busy holder. On overflow, retain that read and complete
+op 1 flag 55 with word 6 bytes of initialized storage and the original
+data at the offset in word 9. Preserve the prefix. Corrupt records leave visitor
+code, cursor, document length and numeric payload in words 29–32.
+Call lo_process_holder_error before retiring the slab. Flag 49 with op zero is a live lease. Action 1
 there requests check 48 and action 2 releases. Flags 50–53 remove the holder,
 unlock, close and discard an unpublished temp. Errors use word 15. Values
 40, 42, 48, 54 and 55 identify invalid parent, busy, expired, corrupt and
@@ -65,9 +69,11 @@ return elapsed nanoseconds, 66 requests group termination, 67 unlinks and
 69 sleeps. The adapter only runs with private test directories. A missing
 leader retains the original's unknown-identity branch. Never supply an
 untrusted directory. The deadline refusal starts at word 9's offset.
+Growth flags 70 and 71 request word 6 bytes for the saved completion or
+the timeout message. Retain the original bytes without repeating IO.
 
 Operation 5 takes root length and home length followed by both byte strings.
-The current projection accepts an absolute root and optional home. K walks
+The usual inputs are an absolute root and an optional home. K walks
 the ancestors and processes include frames. The driver answers stat 80,
 canonicalize 81 (op 37), read 82 and callbacks 83 and 89. At 83 lend
 the document in words 7 and 8, path in 24 and 25 and a fresh frame
@@ -77,9 +83,17 @@ result into the error word. K emits children in reverse order. At 89
 the adapter calls base_sha256 in an independent K library built unchanged
 from vendor/base/digest.lsrk. Please stage this dependency separately
 for the complete adapter. Its indentation differs from the group's source.
-The 006 JSON files are in order, the TOML reader in services. K keeps bounded regions
-for frames, seen paths, hash input and replies. Current adapter provisions
-64 KiB each. Reader text is 8192 bytes with 8192 event words.
+The 006 JSON files are in order, the TOML reader in services. K divides the byte slab
+into four regions for frames, canonical paths, hash input and replies.
+The adapter starts each at 64 KiB. Flag 88 grows before traversal.
+Flag 86 grows during traversal. Preserve old bytes and extend to the size
+in word 6. K relocates live entries. Flag 87 then needs the pending reply
+from 81, 82 or 83 at the new destination. The host must retain the reply
+even if it fit the old buffer. Each region is limited to 1,073,741,823
+bytes by the u32 addressing model. The nested reader uses initialized
+event words and document-sized text. Retry -86 with more event words.
+Positive sizes larger than the frame slab require a larger output slab.
+The reader reuses consumed event payloads for the reverse include list.
 
 A nested watcher uses operation 2 and four input words (supervised, has
 directory, PID and nonce sequence). Flags 150–153 lock spawn, open pipes

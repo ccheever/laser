@@ -4,13 +4,13 @@
   "group_round_trips": 3,
   "combined": {
     "command": "laser build combined.lsrk --release --lean --static-lib libloop.a --emit-abi mainabi --json",
-    "approved": 1422,
-    "residual": 1275
+    "approved": 1444,
+    "residual": 1301
   },
   "nested": {
     "command": "laser build nested.lsrk --release --lean --symbol-prefix nested_ --static-lib libnested.a --emit-abi nestedabi --json",
-    "approved": 1629,
-    "residual": 1310
+    "approved": 1651,
+    "residual": 1339
   },
   "digest": {
     "command": "laser build digest.lsrk --release --lean --static-lib libdigest.a --emit-abi hashabi --json",
