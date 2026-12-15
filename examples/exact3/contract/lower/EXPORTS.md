@@ -404,3 +404,24 @@ nodes. With lists true it includes list events and their scopes. Use
 descend false to skip the previously returned subtree. Bound a subwalk
 by passing that node or list as root. The [tests](shared/views_test.lsrk)
 walk both ways and exercise all variants.
+
+## Local bindings and value scopes
+
+Stage [locals.lsrk](shared/locals.lsrk) beside occurrences.lsrk and
+types.lsrk. Keep the ClValueScope and ClLocalName arenas together.
+Use cl_locals_push with an absent parent at a root and a checked
+scope ID per frame. Supply the live local count before binding and
+pairs of interned name and type IDs. Mode 0 extends the lexical
+environment. Mode 1 sees only the inline function's parameters.
+Mode 2 reserves both callback slots even for a shorter parameter
+list and disables motion for the body. An invalid pair, short
+allocation or count above 65535 leaves both lengths unchanged.
+
+A successful append returns the frame ID. Use cl_locals_cursor to
+project the frozen ClLocalScope for expression emission. Resume the
+parent frame on exit. cl_locals_find returns a name row or the
+absent ID. cl_locals_resolve publishes a hit to an unresolved
+ClOccurrence in the same scope using reference kind 10. Ask the
+checked provider for nonlocal names and region depth. Start a new
+local root at a foreign scope boundary that can shadow these locals.
+[Tests](shared/locals_test.lsrk) cover slots, visibility and refusal.

@@ -1319,3 +1319,35 @@ For style_hosts.rs replace the explicit reversed child stack with
 cl_view_next excluding lists. Propagate the SVG flag down the parent
 chain, including the SVG element itself. Its siblings inherit from
 their own parent.
+
+## Local bindings and value scopes
+
+Stage [shared/locals.lsrk](shared/locals.lsrk) with occurrences.lsrk
+and types.lsrk. Import ClValueScope, ClLocalName, cl_locals_push,
+cl_locals_find, cl_locals_cursor and cl_locals_resolve. See the
+[frame modes](EXPORTS.md#local-bindings-and-value-scopes).
+
+### expressions
+
+Use cl_locals_push for let, some, inline function and arrow frames.
+Pass the base before binding the parameters. Project cl_locals_cursor
+for emission. cl_locals_resolve records the VM slot and checked type
+on a local occurrence. Resume parent on exit.
+
+### components
+
+Use cl_locals_find for specialized local reads in components.rs and
+sharing.rs. Look up reader and owner independently. Keep the foreign
+provider for rebasing region references and component declarations.
+
+### design and design_rows
+
+Use the frame for the actual visit in scan and rows. A local hit
+gives the type handle at that binding. Preserve the checked provider
+for other references, expressions and inference.
+
+### warnings_content
+
+In counts retain a frame ID for each local scope until its pop.
+The two slots reserved for arrow callbacks are independent of their
+parameter count. Each and match regions still need contract-types.
