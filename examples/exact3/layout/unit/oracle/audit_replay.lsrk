@@ -1,0 +1,82 @@
+// Invoke the same helpers as the Rust audit and compare the complete
+// serialization. The binary fixture contains a zero between the two
+// maps for verdict, allowing all spans to keep one backing slice.
+fn lu_replay_audit(op: u32,s,expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if not lu_utf8(s): return false
+	let full=lu_full(s)
+	var buf: Arena[u8]=arena_new(0)
+	var names: Arena[LuText]=arena_new(0)
+	var groups: Arena[LuGroup]=arena_new(0)
+	var counts: Arena[u64]=arena_new(0)
+	var entries: Arena[LuEntry]=arena_new(0)
+	var outside: Arena[LuModule]=arena_new(0)
+	var sites: Arena[LuAuditSite]=arena_new(0)
+	if op==0:
+		var tokens: Arena[LuToken]=arena_new(0)
+		if not lu_tokens(s:,src: full,edit tokens:): return false
+		var again=true
+		while again:
+			let before=names.len
+			if not lu_aliases(s:,t: tokens,edit names:): return false
+			again=names.len!=before
+		if not lu_declared(s:,file: full,t: tokens,names:,edit sites:,edit modules: outside): return false
+		let n=sites.len
+		for i in 0..<n:
+			let site=sites[i]
+			if not lu_decimal(edit buf:,n: as_u64(site.line)): return false
+			if not buf.push(32): return false
+			if not lu_copy(edit buf:,s:,t: site.item): return false
+			if not buf.push(32): return false
+			if not lu_kind_name(edit buf:,k: site.kind): return false
+			if not buf.push(10): return false
+		let m=outside.len
+		for j in 0..<m:
+			let pair=outside[j]
+			if not lu_copy(edit buf:,s:,t: pair.name): return false
+			if not buf.push(10): return false
+	else if op==1:
+		if not lu_gate(s:,edit names:): return false
+		let n=names.len
+		for i in 0..<n:
+			if not lu_copy(edit buf:,s:,t: names[i]): return false
+	else if op==2:
+		let ok=lu_table(s:,text: full,edit entries:,edit outside:,edit groups:,edit counts:)
+		if not ok: return expected.len==0
+		if not lu_put(edit buf:,text: b"ok"): return false
+		let n=outside.len
+		for i in 0..<n:
+			let pair=outside[i]
+			if not lu_copy(edit buf:,s:,t: pair.file): return false
+			if not buf.push(61): return false
+			if not lu_copy(edit buf:,s:,t: pair.name): return false
+			if not buf.push(10): return false
+	else if op==3: return lu_mentions(s:,t: full)==(expected[0]==49)
+	else if op==4:
+		if not lu_typed(s:,dump: full,edit sites:): return false
+		if not lu_allocate(edit counts:): return false
+		if not lu_by_item(s:,edit sites:,edit groups:,edit counts:): return false
+		let n=groups.len
+		for i in 0..<n:
+			let g=groups[i]
+			if not lu_copy(edit buf:,s:,t: g.file): return false
+			if not buf.push(32): return false
+			if not lu_copy(edit buf:,s:,t: g.item): return false
+			if not buf.push(32): return false
+			if not lu_spelled(edit buf:,counts:,at: g.at,compiled: true): return false
+			if not buf.push(10): return false
+	else:
+		let sep=lu_until(s:,start: 0,end: s.len,c: 0)
+		let listed=lu_range(lo: 0,hi: sep)
+		let input=lu_range(lo: sep+%1,hi: s.len)
+		var observed: Arena[LuGroup]=arena_new(0)
+		var files: Arena[LuEntry]=arena_new(0)
+		var errors: Arena[LuRefusal]=arena_new(0)
+		if not lu_table(s:,text: listed,edit entries:,edit outside:,edit groups:,edit counts:): return false
+		if not lu_table(s:,text: input,edit entries: files,edit outside:,edit groups: observed,edit counts:): return false
+		if not lu_verdict(s:,entries:,listed: groups,observed:,counts:,compiled: op==5,own: false,edit errors:): return false
+		if not lu_report_errors(s:,errors:,counts:,compiled: op==5,edit buf:): return false
+	if expected.len!=buf.len: return false
+	for k in 0..<expected.len:
+		if buf[k]!=expected[k]: return false
+	return true

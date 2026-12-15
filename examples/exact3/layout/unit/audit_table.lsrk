@@ -77,6 +77,27 @@ fn lu_parse_counts(s: Slice[u8],t: LuText,edit counts: Arena[u64]) -> bool:
 		p+=2
 	return false
 
+// Preserve BTreeMap order and replacement for repeated outside keys.
+fn lu_outside(s: Slice[u8],edit outside: Arena[LuModule],name,value: LuText) -> bool:
+	facets no_gc, fuel
+	let row=LuModule(file: name,name: value)
+	var j: u32=0
+	while j<outside.len:
+		let prev=outside[j]
+		let order=lu_compare(s:,a: prev.file,b: name)
+		if order==0:
+			outside[j]=row
+			return true
+		if order>0: break
+		j+=1
+	var k=outside.len
+	if not outside.push(row): return false
+	while k>j:
+		outside[k]=outside[k-%1]
+		k=k-%1
+	outside[j]=row
+	return true
+
 fn lu_table(s: Slice[u8],text: LuText,edit entries: Arena[LuEntry],edit outside: Arena[LuModule],edit groups: Arena[LuGroup],edit counts: Arena[u64]) -> bool:
 	facets no_gc, fuel
 	// Index zero is the vector of counts for a missing item.
@@ -120,7 +141,7 @@ fn lu_table(s: Slice[u8],text: LuText,edit entries: Arena[LuEntry],edit outside:
 		let name=lu_quoted(s:,lo: a,hi: cut)
 		if name.hi==0: return false
 		if file.hi==0:
-			if not outside.push(LuModule(file: name,name: value)): return false
+			if not lu_outside(s:,edit outside:,name:,value:): return false
 		else:
 			if lu_group(s:,groups:,file:,item: name)!=0: return false
 			let at=counts.len
