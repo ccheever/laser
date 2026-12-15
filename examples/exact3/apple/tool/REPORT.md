@@ -1075,3 +1075,7 @@ and 7,800 residual sites per target. Both Lean summary formats parse.
 ## Cargo resolution ranges
 
 Published `catalogue_inputs::Resolve` for the same 1,487-line catalogue_inputs.rs row. 1 cases per target, 31 mutations refused. The combined `./check.sh targets` joined 368 files on native and wasm32, with 13913 Lean approvals and 7800 residuals on each. Five joined Wasm calls passed. The unchanged source and test sweep finished under 335a4d45. Both targets were rebuilt on 3214567e. Adoption and the row’s bypass and replacement checks remain with catalogue_inputs. No coverage change.
+
+## Cargo graph nodes
+
+Published `catalogue_inputs::Node` for the same 1,487-line catalogue_inputs.rs row. 1 cases per target, 26 mutations refused. The combined `./check.sh targets` joined 369 files on native and wasm32, with 13916 Lean approvals and 7802 residuals on each. Five joined Wasm calls passed. The first sweep missed two precondition boundaries. The new case uses the last valid ID. Adoption and the row’s bypass and replacement checks remain with catalogue_inputs. No coverage change.

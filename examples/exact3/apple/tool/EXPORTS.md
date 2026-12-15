@@ -170,3 +170,7 @@ result, including after a successful rename.
 ## Cargo resolution ranges
 
 `shared/cargo_resolve.lsrk` exports `AtCargoResolve(nodes)`, `at_cargo_resolve_new`, `at_cargo_resolve_add`, `at_cargo_resolve_publish`, `at_cargo_resolve_find` by contained node and `at_cargo_resolve_node` by index. The range is contiguous, and lookups return u32 MAX on a miss.
+
+## Cargo graph nodes
+
+`shared/cargo_node.lsrk` exports `AtCargoNode(id, deps, features)`, `at_cargo_node_new`, `at_cargo_node_append` and `at_cargo_node_find`. Both child ranges are validated at append. The last duplicate ID wins within the requested resolution. Missing IDs return u32 MAX.
