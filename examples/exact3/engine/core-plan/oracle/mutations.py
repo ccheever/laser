@@ -57,3 +57,16 @@ EDITS={
     'generation_limit':('if s.generation==CP_UNUSED: return 7\n\tif (front','if s.generation==CP_UNUSED: return 6\n\tif (front'),
     'epoch_limit':('if s.epoch==CP_UNUSED: return 7','if s.epoch==CP_UNUSED: return 6'),
 }
+
+EDITS.update({
+    "copy_charge": ("as_u64(rows)+as_u64(s.base)*4", "as_u64(rows)+as_u64(s.base)*2"),
+    "copy_bytes": ("if not text.push(byte):", "if not text.push(0):"),
+    "copy_busy": ("s.base==0 or s.armed or s.start", "s.base==0 or s.start"),
+    "copy_undo": ("while tree.len>0: tree.pop()", "while tree.len>1: tree.pop()"),
+    "copy_trim": ("edit bytes: text, n: 0, m: 0", "edit bytes: text, n: 0, m: 1"),
+})
+
+EDITS.update({
+    "span_exact": ("if first>CP_MISS-cap:", "if first>=CP_MISS-cap:"),
+    "span_overflow": ("if first>CP_MISS-cap:", "if false:"),
+})

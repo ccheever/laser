@@ -9,6 +9,8 @@ pub fn test_cp_private() -> bool:
 	var ranges: Arena[u64]=arena_new(0)
 	var msg: FixedArray[u64,10]=fixed_new()
 	var ends: FixedArray[u32,1]=fixed_new()
+	if not cp_index_span_fits(first: 4294967293, cap: 2): return false
+	if cp_index_span_fits(first: 4294967294, cap: 2): return false
 	if cp_index_allocate(edit s:, edit nodes:, n: 1073741825): return false
 	if cp_size_index_new(edit s:, edit nodes:, estimate: 0x7ff0000000000000)!=1: return false
 	if nodes.len!=0: return false
@@ -45,6 +47,16 @@ pub fn test_cp_private() -> bool:
 	if view.len!=3 or cp_preview_total(edit s:, nodes:, view:)!=f64_to_bits(3.0): return false
 	if cp_preview_set(edit s:, nodes:, edit view:, row: 0, value: f64_to_bits(5.0))!=0: return false
 	if cp_preview_total(edit s:, nodes:, view:)!=f64_to_bits(5.0): return false
+	var dst=cp_index_empty()
+	var small: Arena[CpIndexNode]=arena_new(48)
+	var tree: Arena[CpIndexNode]=arena_new(0)
+	var text: Arena[u8]=arena_new(1)
+	if cp_index_copy_committed(s:, nodes:, bytes:, edit dst:, edit tree: small, edit text:)!=6 or small.len!=0: return false
+	if cp_index_copy_committed(s:, nodes:, bytes:, edit dst:, edit tree:, edit text:)!=6: return false
+	if tree.len!=0 or text.len!=0 or dst.base!=0: return false
+	s.armed=true
+	if cp_index_copy_committed(s:, nodes:, bytes:, edit dst:, edit tree:, edit text:)!=8: return false
+	s.armed=false
 	let mark=nodes.len
 	let largest=f64_from_bits(0x7fefffffffffffff)
 	if cp_index_resize(edit s:, edit nodes:, edit bytes:, estimate: largest, gap: 0.0, kept: ends.as_slice().take(0))!=5: return false

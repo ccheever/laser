@@ -312,6 +312,34 @@ impl Trace {
         let t = self.idx.measurement_token_at(i).unwrap();
         self.do_op(20, &[i as u64, t.epoch, t.generation, bits(h)]);
     }
+    fn copy_committed(&self, key: &str) {
+        assert!(self.idx.journal.is_none());
+        let before = work::entries();
+        let mut copy = self.idx.clone();
+        let cost = work::entries() - before;
+        let row = copy.position(key);
+        let mut generation = 0;
+        let mut old = 0;
+        if let Some(i) = row {
+            let token = copy.measurement_token_at(i).unwrap();
+            generation = token.generation;
+            assert!(copy.set_measured_height_at(i, token, 17.25).unwrap());
+            old = bits(self.idx.height(i).unwrap());
+        }
+        self.record(
+            40,
+            key,
+            &[],
+            &[],
+            Ok(vec![
+                cost,
+                number(row),
+                generation,
+                old,
+                bits(copy.total_height()),
+            ]),
+        );
+    }
     fn inspect(&mut self) {
         let mut keys = String::new();
         let mut ends = vec![];
@@ -359,6 +387,20 @@ fn edge_trace(height: f64, names: &[&str], method: &str) {
 }
 
 pub fn traces() {
+    let mut c = Trace::new("committed_copy", 1.5);
+    c.copy_committed("absent");
+    c.replace(&["a", "ø", "", "snow"], None);
+    c.measure(1, 3.75);
+    c.copy_committed("ø");
+    c.step(5, "after", &[]);
+    c.step(6, "before", &[]);
+    c.copy_committed("before");
+    c.copy_committed("after");
+    c.do_op(1, &[]);
+    c.splice(2, 4, &[("other", None)]);
+    c.do_op(2, &[]);
+    c.copy_committed("other");
+    c.inspect();
     let errors = Trace::new("errors", 0.);
     for err in [
         IndexError::InvalidHeight,

@@ -82,3 +82,14 @@ Word 8 reports node visits for operations 13, 15, 16 and 33. This
 per-call count includes branches pruned in positive range collection.
 Word 9 separately reports logical entry reads, including eager fallback
 reads of the source tree during a preview.
+
+## Copying a committed index
+
+Same-source K callers may pass an unarmed state and its nodes and
+bytes to `cp_index_copy_committed`, followed by a fresh empty state,
+node arena and byte arena. On success the destination owns its own
+membership and keys. Use an empty journal and segment arena with that
+copy. Read the clone charge from the destination's entries field before
+the next message. A capacity refusal returns 6 and empties the new
+arenas. Status 8 rejects an active checkpoint, uninitialized source or
+nonempty destination. Private frame 40 tests the copy against Rust.

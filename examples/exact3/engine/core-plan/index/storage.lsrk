@@ -104,6 +104,11 @@ fn cp_index_trim(edit nodes: Arena[CpIndexNode], edit bytes: Arena[u8], n, m: u3
 	while bytes.len>m: bytes.pop()
 	return true
 
+fn cp_index_span_fits(first, cap: u32) -> bool:
+	facets no_gc
+	if first>CP_MISS-cap: return false
+	return true
+
 // The original tree stays valid until all replacement storage is ready.
 fn cp_index_allocate(edit s: CpIndexState, edit nodes: Arena[CpIndexNode], n: u32) -> bool:
 	facets no_gc, fuel
@@ -112,7 +117,7 @@ fn cp_index_allocate(edit s: CpIndexState, edit nodes: Arena[CpIndexNode], n: u3
 	while base<n: base=base*2
 	let cap=base*2
 	let first=nodes.len
-	if first>CP_MISS-cap: return false
+	if not cp_index_span_fits(first:, cap:): return false
 	let blank=cp_index_vacant()
 	for i in 0..<cap:
 		if not nodes.push(blank):
@@ -295,4 +300,28 @@ fn cp_size_index_new(edit s: CpIndexState, edit nodes: Arena[CpIndexNode], estim
 	if not cp_index_allocate(edit s:, edit nodes:, n: 0): return 6
 	s.estimate=estimate
 	if f64_from_bits(estimate)==0.0: s.estimate=0
+	return 0
+
+// Copy a committed index into empty stores. Relative links, byte
+// offsets and tree shape stay intact, including rounding at the root.
+// An active transaction also owns undo entries and cannot be lent here.
+fn cp_index_copy_committed(s: CpIndexState, nodes: Arena[CpIndexNode], bytes: Arena[u8], edit dst: CpIndexState, edit tree: Arena[CpIndexNode], edit text: Arena[u8]) -> u32:
+	facets no_gc, fuel
+	if s.base==0 or s.armed or s.start!=0 or s.text!=0: return 8
+	if dst.base!=0 or tree.len!=0 or text.len!=0: return 8
+	for i in 0..<nodes.len:
+		let node=nodes.at(i)
+		if not tree.push(node):
+			while tree.len>0: tree.pop()
+			return 6
+	for i in 0..<bytes.len:
+		let byte=bytes.at(i)
+		if not text.push(byte):
+			let empty=cp_index_trim(edit nodes: tree, edit bytes: text, n: 0, m: 0)
+			return 6
+	// The test observer charges Positions, base rows and the two
+	// Entries trees. Plain growth buffers and Rc clones are uncharged.
+	let rows=s.length-s.front-s.back
+	dst=s
+	dst.entries=as_u64(s.length)+as_u64(rows)+as_u64(s.base)*4
 	return 0

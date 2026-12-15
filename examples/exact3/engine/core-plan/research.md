@@ -322,3 +322,22 @@ The corrected overlay retains the four-argument signature and lets
 the mounted state share the existing host handle. The K session is
 still the sole writer. The last Rust handle drops the generated
 session. All test sources in the scratch overlay remain unchanged.
+
+## Committed copies and limits
+
+The K copy preserves relative links, offsets and tree shape. Key bytes
+are independent of the source. Rust shares some of those bytes through
+Rc. The K logical charge counts both Entries trees, Positions and the
+base row slice. Prefix and suffix growth buffers are ordinary vectors
+in Rust. An armed source is refused because its journal has its own
+undo lifetime. The K host does not export two-owner loans.
+
+The replay has 1,147 operations across 15 traces including copies of an
+empty index, a measured row, both growing ends and a committed splice.
+After cloning it edits the destination and verifies the source's old
+bits. The private test forces partial allocation failures in each
+destination arena. Verification certified 436 sites with 445 residual.
+All 16 tests passed on all arms. The five copy mutations failed replay.
+Two sampled changes to the allocation bound survived. Factoring the
+span check out of allocation made the exact u32 limit and one past it
+testable. Both formerly surviving mutations now fail the private case.

@@ -1,3 +1,41 @@
+fn cp_trace_copy(s: CpIndexState, nodes: Arena[CpIndexNode], bytes: Arena[u8], key: Slice[u8], expect: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var dst=cp_index_empty()
+	var tree: Arena[CpIndexNode]=arena_new(0)
+	var text: Arena[u8]=arena_new(0)
+	var undo: Arena[CpIndexUndo]=arena_new(0)
+	var msg: FixedArray[u64,10]=fixed_new()
+	if cp_index_copy_committed(s:, nodes:, bytes:, edit dst:, edit tree:, edit text:)!=0: return false
+	if dst.entries!=expect.read_u64_le(0): return false
+	let at=cp_index_lookup(s: dst, nodes: tree, bytes: text, key:, hash: cp_index_hash(key))
+	if as_u64(at)!=expect.read_u64_le(8): return false
+	if at!=CP_MISS:
+		let token=cp_index_leaf(edit s: dst, nodes: tree, i: at)
+		if token.generation!=expect.read_u64_le(16): return false
+		msg[0]=as_u64(at)
+		msg[1]=dst.epoch
+		msg[2]=token.generation
+		msg[3]=f64_to_bits(17.25)
+		if cp_index_measure(edit s: dst, edit nodes: tree, edit undo:, edit msg: msg.as_mut_slice())!=0 or msg[0]!=1: return false
+		if tree.at(dst.base+dst.head+at).measured!=dst.epoch: return false
+		let original=nodes.at(s.base+s.head+at)
+		if original.bits!=expect.read_u64_le(24): return false
+	if f64_to_bits(cp_size_index_total_height(edit s: dst, nodes: tree))!=expect.read_u64_le(32): return false
+	if cp_index_copy_committed(s:, nodes:, bytes:, edit dst:, edit tree:, edit text:)!=8: return false
+	return true
+
+fn cp_trace_private(s: CpIndexState, nodes: Arena[CpIndexNode], bytes: Arena[u8], op: u32, key: Slice[u8], limit, code: u32) -> bool:
+	facets no_gc, fuel
+	let text=key.tail(limit)
+	if op==40: return cp_trace_copy(s:, nodes:, bytes:, key: key.take(limit), expect: text)
+	if op!=37: return false
+	var output: FixedArray[u8,128]=fixed_new()
+	let required=cp_index_format_error(code:, key: key.take(limit), edit dst: output.as_mut_slice())
+	if as_u64(text.len)!=required: return false
+	for i in 0..<text.len:
+		if text[i]!=output[i]: return false
+	return true
+
 fn cp_trace_order(s: CpIndexState, nodes: Arena[CpIndexNode], bytes: Arena[u8], keys: Slice[u8], ends: Slice[u32]) -> bool:
 	facets no_gc, fuel
 	var dst: FixedArray[u8,256]=fixed_new()
@@ -42,14 +80,8 @@ fn cp_trace(data: Slice[u8]) -> u32:
 		for i in 0..<args:
 			msg[i]=data.read_u64_le(pos)
 			pos+=8
-		if op==37:
-			var output: FixedArray[u8,128]=fixed_new()
-			let limit=ends[0]
-			let text=key.tail(limit)
-			let required=cp_index_format_error(code: as_u32(msg[0]), key: key.take(limit), edit dst: output.as_mut_slice())
-			if as_u64(text.len)!=required: return step*100+80
-			for i in 0..<text.len:
-				if text[i]!=output[i]: return step*100+81
+		if op>=37:
+			if not cp_trace_private(s:, nodes:, bytes:, op:, key:, limit: ends[0], code: as_u32(msg[0])): return step*100+80
 			continue
 		if op==36:
 			if not cp_trace_order(s:, nodes:, bytes:, keys: key, ends: ends.as_slice().take(count)): return step*100+82
