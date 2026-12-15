@@ -90,3 +90,68 @@ pub fn test_gm_guard_fields() -> bool:
 	let short4=gm_q_value(src.take(3))
 	let short10=gm_pose_value(src.take(9))
 	return short2.x==0.0 and short3.x==0.0 and short4.x==0.0 and short10.t.x==0.0
+
+pub fn test_gm_guard_shader_tokens() -> bool:
+	if gm_digit(47) or not gm_digit(48) or not gm_digit(57) or gm_digit(58): return false
+	if not gm_word(95) or not gm_word(65) or not gm_word(122) or gm_word(96) or gm_word(123): return false
+	if gm_starts(text: b"x4", i: 1) or not gm_starts(text: b" 4", i: 1): return false
+	let exp=gm_typed_length(b"x -1.0e-4f32")
+	let decimal=gm_typed_length(b" 9u32")
+	let hex=gm_typed_length(b"0XABi32")
+	if exp.status!=0 or exp.size!=10 or decimal.size!=3 or hex.status!=0 or hex.size!=5: return false
+	let suffix=gm_typed_length(b"x 120u31")
+	let width=gm_typed_length(b"x 120i42")
+	let kind=gm_typed_length(b"x 123x32")
+	let sep=gm_typed_length(b"x 10_0i32")
+	if suffix.status!=3 or width.status!=3 or kind.status!=3 or sep.status!=2 or sep.at!=4: return false
+	let invalid=gm_typed_length(b"1u32")
+	if invalid.status!=6 or invalid.at!=0: return false
+	var exact: FixedArray[u8, 3]=fixed_new()
+	let ok=gm_typed(text: b" 9u32", edit dst: exact.as_mut_slice())
+	if ok.status!=0 or exact[0]!=32 or exact[1]!=57 or exact[2]!=117: return false
+	if gm_u32(-1.0)!=0 or gm_u32(0.0)!=0 or gm_u32(gm_nan())!=0: return false
+	if gm_u32(2147483648.0)!=0x80000000 or gm_u32(4294967040.0)!=0xffffff00: return false
+	return gm_u32(1.5)==1 and gm_u32(4294967296.0)==0xffffffff
+
+pub fn test_gm_guard_shader_spans() -> bool:
+	var pair: FixedArray[u32, 2]=fixed_new()
+	var odd: FixedArray[u32, 1]=fixed_new()
+	let a=gm_length(pool: b"abc", spans: odd.as_slice())
+	if a.status!=5 or a.at!=1: return false
+	pair[0]=3
+	pair[1]=3
+	let b=gm_length(pool: b"abc", spans: pair.as_slice())
+	if b.status!=0 or b.at!=1 or b.size!=0: return false
+	pair[0]=1
+	pair[1]=2
+	let c=gm_length(pool: b"\xc3\xa9", spans: pair.as_slice())
+	if c.status!=1 or c.at!=0: return false
+	pair[0]=0
+	let d=gm_length(pool: b"\xc3\xa9", spans: pair.as_slice())
+	return d.status==0 and d.size==2 and d.at==1
+
+pub fn test_gm_guard_expansion() -> bool:
+	if not gm_matches(s: b"ab", at: 2, token: b""): return false
+	if not gm_matches(s: b"ab", at: 1, token: b"b"): return false
+	if gm_matches(s: b"ab", at: 3, token: b"") or gm_matches(s: b"ab", at: 1, token: b"ab"): return false
+	if gm_space_end(s: b" \t!", at: 0)!=2 or gm_word_end(s: b"A2.", at: 0)!=2: return false
+	if gm_parameters(s: b"x", start: 0, end: 1, defs: b"fn xx()")!=0: return false
+	if gm_parameters(s: b"x", start: 0, end: 1, defs: b"fn x()")!=5: return false
+	if gm_next_parameter(defs: b")a,b", at: 0)!=0 or gm_next_parameter(defs: b"a,b", at: 0)!=2: return false
+	if gm_comparison(s: b"x; ==", at: 0) or gm_comparison(s: b"x{ ==", at: 0): return false
+	if not gm_comparison(s: b"x!=y", at: 0) or not gm_comparison(s: b"x==y", at: 0): return false
+	var buf: FixedArray[u8, 2]=fixed_new()
+	if gm_copy(edit dst: buf.as_mut_slice(), pos: 3, s: b"")!=0xffffffff: return false
+	if gm_copy(edit dst: buf.as_mut_slice(), pos: 2, s: b"")!=2: return false
+	if gm_copy(edit dst: buf.as_mut_slice(), pos: 1, s: b"xy")!=0xffffffff: return false
+	if gm_copy(edit dst: buf.as_mut_slice(), pos: 1, s: b"x")!=2: return false
+	return buf[0]==0 and buf[1]==120
+
+pub fn test_gm_guard_lexer() -> bool:
+	let short=gm_typed_length(b" 1")
+	if short.status!=3 or short.at!=1: return false
+	// A digit following a dot must not restart classification as a hex
+	// literal. This probes token rewriting alone, before WGSL validation.
+	var buf: FixedArray[u8, 10]=fixed_new()
+	let r=gm_typed(text: b" 1.0x1f32", edit dst: buf.as_mut_slice())
+	return r.status==0 and r.size==7 and buf[6]==102 and buf[7]==0
