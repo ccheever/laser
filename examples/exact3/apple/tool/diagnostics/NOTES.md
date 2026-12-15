@@ -1,8 +1,9 @@
 ## For the lead
 
 No record changes requested. The normalized join and the selection
-provider now work here. The label test runs the three calls
-at_selection_style_requests, at_selection_stamp_answers and
+provider now work here. The label test runs the four calls
+at_selection_style_requests, at_selection_presentation_flags,
+at_selection_stamp_answers and
 at_selection_style_rows for all six compiled fixtures.
 
 Please retain the failed Swift control in aggregation. The pinned

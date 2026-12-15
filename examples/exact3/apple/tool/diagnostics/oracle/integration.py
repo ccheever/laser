@@ -1,6 +1,7 @@
 """Run the unedited Cargo integration targets beyond the six assigned rows."""
 from adapter import overlay
 import json
+import hashlib
 from pathlib import Path
 import os
 import re
@@ -32,13 +33,17 @@ def publish(result,baseline=False):
     for key in ("passed","failed","ignored","filtered"):
         result[key]=sum(row.get(key,0) for row in targets.values())
     result["command"]=result["command"].replace("--test *","--test '*'")
-    result["compiler"]=os.environ["K_PIN"]
+    result.setdefault("compiler",os.environ["K_PIN"])
+    if not baseline:
+        result["archive_sha256"]=hashlib.sha256((overlay.work/"libdiag.a").read_bytes()).hexdigest()
+        result["bindings_sha256"]=hashlib.sha256((overlay.work/"abi/diagnostics.rs").read_bytes()).hexdigest()
     result["exact3"]=os.environ["EXACT3_PIN"]
     result["rustc"]=subprocess.check_output(["rustc","--version"],text=True).strip()
     result["failures"]=list(dict.fromkeys(result.get("failures",[])))
     failures={s.removeprefix("test ").removesuffix(" ... FAILED") for s in result["failures"]}
     result["panics"]=[line[:1200] for name,line in re.findall(
         r"thread '([^']+)' [^\n]*panicked at [^\n]+:\n([^\n]+)",log) if name in failures]
+    result["errors"]=re.findall(r"^Error: (.{1,1200})",log,re.M)
     path=Path("baseline.json" if baseline else "integration.json")
     path.write_text(json.dumps(result,indent=2)+"\n")
     if result["status"] or not targets or not all(targets.values()) or result["failed"]:

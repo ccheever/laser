@@ -107,7 +107,7 @@ terminal job spends one remaining line on each stderr completion.
 The shim maps child names to their public APIs and performs each primitive.
 The original plain-label test runs again with the lead's selection
 and stamp providers. Its six plans also have separate Rust reference
-vectors for the requests, responses and ordered refusal rows. The
+vectors for requests, presentation flags, stamp answers and refusal rows. The
 joined check uses the shared types and provider files in the parent
 Apple tool checkout without changing them.
 

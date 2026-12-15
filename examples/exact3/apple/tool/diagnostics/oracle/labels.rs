@@ -38,7 +38,18 @@ fn record(p: &exact_plan::Plan, refused: Vec<(u32, &'static str)>) {
         }
     }
     assert_eq!(answers.len(), 1);
-    let (providers, metrics) = views::stamp_inputs(p, &jobs);
+    use exact_core_plan::presentation;
+    let t = views::bytecode::Tables::new(p);
+    let (catalogue, metrics) = views::stamp_inputs(p, &jobs);
+    let providers: Vec<_> = jobs
+        .chunks_exact(3)
+        .zip(&catalogue)
+        .map(|(job, &bits)| {
+            let b = p.bindings.get(job[1] as usize).unwrap();
+            bits | u8::from(presentation::carries(p, &b)) << 3
+                | u8::from(presentation::planar_rotation(p, &b).is_some()) << 4
+        })
+        .collect();
     let blank = hex(&vec![0; p.nodes.len()]);
     let rows: Vec<_> = refused
         .iter()
@@ -47,6 +58,7 @@ fn record(p: &exact_plan::Plan, refused: Vec<(u32, &'static str)>) {
     println!(
         "{}",
         json!({"rulings":rows,"refused":refused,"jobs":jobs,"answers":hex(&answers),
+        "bc": t.p, "names": hex(&t.text), "catalogue":hex(&catalogue),
         "sites":views::sites(p),"providers":hex(&providers),"metrics":hex(&metrics),
         "handles":[],"tier":false,"canvas":false,"scope":blank,"pan":blank,
         "nodes":hex(&v.nodes),"bindings":hex(&v.bindings),"pool":hex(&p.code),
