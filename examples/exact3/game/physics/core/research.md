@@ -269,9 +269,9 @@ also allocate at the FFI boundary. For example the first 3D optimized
 allocation suite took 125.04 seconds with the adapter and 10.28 seconds
 in Rust. These are single test-suite durations, with no load control.
 
-## Update on 378c10b8 with Rust 1.100.1
+## Runtime join on 2f0700f0 with Rust 1.100.1
 
-I refreshed the five game dependencies at d45a2a5d3. The 194 game
+I refreshed the five game dependencies at 9a723f226. The 222 game
 files are unmodified copies. The extra page hook and turn code still
 takes a numeric sort word and a slot. It cannot represent the full
 physics keys. Base 004 supplies order and text. The full concatenation
@@ -280,6 +280,15 @@ base_digits function is identical to 004. Version 004 of the number
 module uses a project import, which cannot occur in this single file.
 The smaller runtime join uses neither the number parser nor the
 optional text and placement helpers.
+
+After the complete run on 378c10b8, the shared pin changed to
+2f0700f0. The earlier receipts are in commit a465be3f2. The stack
+option now uses the checked single argument. Typed f32 locals are
+still valid and both the runtime and full join have the same site
+counts as before. The new typed page hooks still request keys from
+the store. Neither private tier supplies the missing placement,
+query or solver operations. The planar port has input validation and
+vector operations. The spatial port has a shared schema.
 
 The original module inventory could not resolve gm_lerp, gm_sqrt and
 gm_sin_cos in unused vector helpers. I supplied the upstream definitions
@@ -333,7 +342,7 @@ still computes the actual sample and applies velocity changes.
 ### Measurement
 
 In the updated [benchmark](oracle/bench.txt), the median after warm-up
-was 3,251,833 ns for Rust and 2,723,000 ns for K. Peak RSS was 1,998,848
+was 661,459 ns for Rust and 1,108,167 ns for K. Peak RSS was 1,998,848
 bytes for the combined process. The eight checksums agreed. Substantial
 variation between rounds precludes a reliable speed comparison.
 Both targets approved 1,082 of 1,695 runtime sites with 613 residual
