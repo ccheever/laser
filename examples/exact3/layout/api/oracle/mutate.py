@@ -99,6 +99,23 @@ maps = [
     ("map head promotion", "if next==0: op=2", "if true: op=2"),
 ]
 private = [
+    ("node cursor index", "reply[1]=low&0xffffffff", "reply[1]=low&0x7fffffff"),
+    ("node cursor generation", "reply[2]=low>>32", "reply[2]=low>>31"),
+    ("mark first chunk", "if op==10: return 770<<32", "if op==10: return 769<<32"),
+    ("mark next chunk", "as_u64(buf.len+768)<<32", "as_u64(buf.len+767)<<32"),
+    ("mark keep threshold", "buf.len<=6146 and", "buf.len<6146 and"),
+    ("mark drop threshold", "buf.len<=6146 and", "buf.len<=6914 and"),
+    ("mark saturated leaf", "if marks.count==0xffffffff: return LA_MARK_LIMIT", "if marks.count==0xffffffff: return LA_MARK_INSERTED"),
+    ("mark saturated split", "if marks.count==0xffffffff or marks.entries", "if marks.entries"),
+    ("mark index limit", "marks.entries>1431655763", "marks.entries>1431655764"),
+    ("reserve malformed loan", "meta.len!=0 and (meta.len<3 or meta.len%3!=0)", "meta.len!=0 and meta.len<3"),
+    ("publish malformed loan", "or meta.len%3!=0 or buckets.len%4!=0: return LA_MAP_BAD", "or buckets.len%4!=0: return LA_MAP_BAD"),
+    ("publish bucket size", "or buckets.len%4!=0: return LA_MAP_BAD", "or false: return LA_MAP_BAD"),
+    ("probe bad buckets", "if (head>>32)!=1: return LA_MAP_BAD", "if (head>>32)!=1: return 0"),
+    ("rebuild high water", " or meta[1]>as_u64(capacity): return 1", ": return 1\n\tif meta[1]>as_u64(capacity): return 0"),
+    ("rebuild duplicate", "if status!=0x200000000: return 1", "if status==0: return 1"),
+    ("unlink before checking", "key: meta[at], op: 0, value: 0)", "key: meta[at], op:, value: next)"),
+    ("unlink missing bucket", "if old!=(LA_MAP_FOUND|as_u64(id)): return 0", "if false: return 0"),
     ("reserve count", "let total=as_u64(la_map_len(meta))+additional", "let total=additional"),
     ("reserve exact fit", "if as_u64(cap)>=total: return 0", "if as_u64(cap)>total: return 0"),
     ("reserve overflow", "if additional>0x20000000: return LA_MAP_BAD", "if additional>0x20000000: return 0"),
@@ -162,7 +179,11 @@ def check_cases(wire, cases, folder):
         if (name,old,new) in private:
             p=subprocess.run([LASER,"test",path,"--target=native64","--json"],capture_output=True,text=True)
             data=json.loads(p.stdout)
-            assert p.returncode and data["failed"]>0,(name,data)
+            # A missing arm can make every test appear to fail. Require
+            # at least one passing control in the same three-arm run.
+            assert p.returncode>0 and data["failed"]>0 and data["passed"]>0,(name,data)
+            assert set(data["arms"])=={"native-o3","native-asan-ubsan","pilot"},(name,data)
+            assert data["passed"]+data["failed"]==source.count("fn test_"),(name,data)
             result[name]={"failed_private_tests":data["failed"]}
         else:
             build(path,"native64",["--static-lib",folder/"liblayout.a"])

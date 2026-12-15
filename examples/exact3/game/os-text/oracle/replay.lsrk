@@ -29,8 +29,31 @@ fn got_check_bitmap(data: Slice[u8], raster: bool) -> u32:
 	if not got_matches(a: pixels.as_slice(), b: data.tail(i+24), n:): return 0
 	return i+24+n
 
+// No output word or pixel may be published on a short loan.
+fn got_short_loans() -> bool:
+	facets no_gc, fuel
+	var meta: FixedArray[u32,5]=fixed_new()
+	var pixels: FixedArray[u8,2]=fixed_new()
+	var dst: FixedArray[u8,24]=fixed_new()
+	let buffer=dst.as_mut_slice()
+	let m=meta.as_mut_slice()
+	let pix=pixels.as_mut_slice()
+	let raw=b"EXOG\x02\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00ab"
+	let empty=b"EXSL\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+	m[0]=77
+	if got_decode_line(raw: empty, edit dst: m.take_mut(4))!=0 or m[0]!=77: return false
+	if got_decode_bitmap(raw:, edit meta: m, edit pixels: pix.take_mut(1))!=0 or m[0]!=77: return false
+	if got_decode_bitmap(raw:, edit meta: m.take_mut(4), edit pixels: pix)!=0 or m[0]!=77: return false
+	if got_encode_bitmap(meta: m.take(4), pixels: b"ab", edit dst: buffer)!=0: return false
+	if got_encode_bitmap(meta: m.tail(0), pixels: b"ab", edit dst: buffer.take_mut(19))!=0: return false
+	if got_encode_bitmap(meta: m.tail(0), pixels: b"ab", edit dst: buffer.take_mut(21))!=0: return false
+	if got_encode_line(src: m.tail(0), edit dst: buffer.take_mut(23))!=0: return false
+	if got_encode_line(src: m.take(4), edit dst: buffer)!=0: return false
+	return buffer[0]==0 and got_word(edit dst: buffer, i: 0, value: 42)
+
 fn replay_got_bitmap(data: Slice[u8]) -> bool:
 	facets no_gc, fuel
+	if not got_short_loans(): return false
 	var i: u32=0
 	while i<data.len:
 		let n=got_check_bitmap(data: data.tail(i), raster: false)
@@ -38,8 +61,19 @@ fn replay_got_bitmap(data: Slice[u8]) -> bool:
 		i+=n
 	return i==data.len
 
+fn got_raster_capacity() -> bool:
+	facets no_gc, fuel
+	var meta: FixedArray[u32,5]=fixed_new()
+	var pixels: FixedArray[u8,1024]=fixed_new()
+	let dst=pixels.as_mut_slice()
+	if got_raster(face: 1, gid: 57344, bits: 0x41400000, edit meta: meta.as_mut_slice(), edit pixels: dst.take_mut(1023))!=0: return false
+	if got_raster(face: 0, gid: 65, bits: 0x41400000, edit meta: meta.as_mut_slice(), edit pixels: dst.take_mut(34))!=0: return false
+	if meta[0]!=0 or dst[0]!=0: return false
+	return got_raster(face: 0, gid: 65, bits: 0x41400000, edit meta: meta.as_mut_slice(), edit pixels: dst.take_mut(35))==35
+
 fn replay_got_raster(data: Slice[u8]) -> bool:
 	facets no_gc, fuel
+	if not got_raster_capacity(): return false
 	var i: u32=0
 	while i<data.len:
 		let n=got_check_bitmap(data: data.tail(i), raster: true)
@@ -130,21 +164,27 @@ fn replay_got_packet(data: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	let count=data.len/16
 	let cap=got_scratch(false)
-	if got_scratch(true)!=0: return false
+	if got_scratch(true)!=0 or cap!=16384: return false
+	var bad: FixedArray[u32,4]=fixed_new()
+	if got_web(edit s: bad.as_mut_slice(), raster: false, text: b"\xff", completed: 0)!=5: return false
 	for i in 0..<count:
 		let row=data.tail(i*16)
-		var s: FixedArray[u32,2]=fixed_new()
-		if got_packet(edit s: s.as_mut_slice(), capacity: cap, written: 0)!=1: return false
-		var calls: u32=1
-		var op=got_packet(edit s: s.as_mut_slice(), capacity: cap, written: row.read_u32_le(0))
-		if op==1:
-			calls=2
-			let capacity=s[0]
-			op=got_packet(edit s: s.as_mut_slice(), capacity:, written: row.read_u32_le(4))
-		if op==1: return false
-		var n: u32=0
-		if op==2: n=s[0]
-		if n!=row.read_u32_le(8) or calls!=row.read_u32_le(12): return false
+		for j in 0..<2:
+			let raster=j==1
+			var s: FixedArray[u32,4]=fixed_new()
+			if got_web(edit s: s.as_mut_slice(), raster:, text: b"A", completed: 0)!=1: return false
+			if got_web(edit s: s.as_mut_slice(), raster:, text: b"A", completed: cap*j)!=2+j: return false
+			if s[0]!=cap or s[3]!=cap*(1-j): return false
+			var op=got_web(edit s: s.as_mut_slice(), raster:, text: b"A", completed: row.read_u32_le(0))
+			var calls: u32=1
+			if op==2+j:
+				calls=2
+				if s[0]!=row.read_u32_le(0): return false
+				op=got_web(edit s: s.as_mut_slice(), raster:, text: b"A", completed: row.read_u32_le(4))
+			if op!=4 and op!=5: return false
+			var n: u32=0
+			if op==4: n=s[0]
+			if n!=row.read_u32_le(8) or calls!=row.read_u32_le(12): return false
 	return true
 
 fn replay_got_limits(data: Slice[u8]) -> bool:

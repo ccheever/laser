@@ -254,7 +254,19 @@ fn request(
 ) -> Vec<u8> {
     let mut t = Tape::new(op);
     t.cells[65] = t.component(c);
-    t.cells[66] = t.component(&e.root);
+    let mut doc = Footprint(vec![0]);
+    let root = doc.open(0, 255, "");
+    t.cells[66] = doc.component(root, &e.root, true);
+    t.cells[76] = doc.component(root, c, false);
+    t.cells[77] = doc.open(
+        root,
+        103,
+        match &p.kind {
+            PropertyKind::After(n) => n,
+            _ => "",
+        },
+    );
+    doc.close(t.cells[77]);
     t.cells[67] = t.text(&p.name);
     t.cells[68] = match &p.kind {
         PropertyKind::Always => 0,
@@ -269,7 +281,14 @@ fn request(
     for l in &p.lines {
         let row = match &l.form {
             PropertyForm::OnlyWrites(xs) => [1, t.strings(xs.iter().map(String::as_str))],
-            PropertyForm::Expr(e) => [2, t.expr(e)],
+            PropertyForm::Expr(e) => {
+                let read = doc.open(root, 95, "");
+                doc.expr(read, e);
+                doc.close(read);
+                let expr = t.expr(e);
+                lines.push(t.row(&[2, expr, read]));
+                continue;
+            }
             _ => [0, 0],
         };
         lines.push(t.row(&row));
@@ -279,6 +298,9 @@ fn request(
     t.raw = format!("{c:?}").into_bytes();
     t.cells[72] = t.raw.len().try_into().unwrap();
     t.raw.extend(format!("{p:?}").as_bytes());
+    doc.close(root);
+    t.cells[75] = t.raw.len().try_into().unwrap();
+    t.raw.extend(doc.0);
     t.cells[73] = limit as u32;
     t.cells[74] = ((limit as u64) >> 32) as u32;
     t.finish()
@@ -288,4 +310,127 @@ fn requirement(c: &Component, a: &Action) -> Vec<u8> {
     t.cells[65] = t.component(c);
     t.cells[66] = t.action(a);
     t.finish()
+}
+
+// The analyze port borrows a preorder tree with u32 parent and end offsets.
+// Project only fields consumed by ca_read_set and ca_action. No decisions
+// about reads, calls, visits, cycles or allowed writes are made here.
+struct Footprint(Vec<u8>);
+impl Footprint {
+    fn open(&mut self, parent: u32, tag: u8, name: &str) -> u32 {
+        let start = u32::try_from(self.0.len()).unwrap();
+        self.0.push(tag);
+        for n in [parent, 0, 0, 0, name.len().try_into().unwrap(), 0] {
+            self.0.extend(n.to_le_bytes());
+        }
+        self.0.extend(name.as_bytes());
+        start
+    }
+    fn close(&mut self, i: u32) {
+        let size = u32::try_from(self.0.len()).unwrap();
+        self.0[i as usize + 5..i as usize + 9].copy_from_slice(&size.to_le_bytes());
+    }
+    fn leaf(&mut self, parent: u32, tag: u8, name: &str) {
+        let i = self.open(parent, tag, name);
+        self.close(i)
+    }
+    fn expr(&mut self, parent: u32, e: &Expr) {
+        let i = match e {
+            Expr::Ident(n, _) => self.open(parent, 56, n),
+            _ => self.open(parent, 55, ""),
+        };
+        for (child, bindings) in e.scoped_operands() {
+            let scope = self.open(i, 55, "");
+            for b in bindings.iter() {
+                self.leaf(scope, 52, b);
+            }
+            self.expr(scope, child);
+            self.close(scope);
+        }
+        self.close(i);
+    }
+    fn body(&mut self, parent: u32, body: &[Stmt]) {
+        for s in body {
+            let (tag, name): (_, &str) = match s {
+                Stmt::Let { name, .. } => (40, name),
+                Stmt::Assign { target, .. } => (41, target),
+                Stmt::Command { name, .. } => (42, name),
+                Stmt::Send { target, .. } => (43, target),
+                Stmt::Refresh { target, .. } => (44, target),
+                Stmt::More { target, .. } => (45, target),
+                Stmt::Retry { target, .. } => (46, target),
+                Stmt::If { .. } => (47, ""),
+                Stmt::Match { .. } => (48, ""),
+                Stmt::MatchArms { .. } => (49, ""),
+                Stmt::Call { action, .. } => (50, action),
+            };
+            let i = self.open(parent, tag, name);
+            match s {
+                Stmt::Call { body, .. } => {
+                    self.leaf(i, 53, "");
+                    self.body(i, body)
+                }
+                Stmt::If {
+                    then, otherwise, ..
+                } => {
+                    self.body(i, then);
+                    self.body(i, otherwise)
+                }
+                Stmt::Match { some, none, .. } => {
+                    self.body(i, &some.1);
+                    self.body(i, none)
+                }
+                Stmt::MatchArms { arms, .. } => {
+                    for arm in arms {
+                        self.body(i, &arm.body)
+                    }
+                }
+                _ => {}
+            }
+            self.close(i)
+        }
+    }
+    fn component(&mut self, parent: u32, c: &Component, expanded: bool) -> u32 {
+        let i = self.open(parent, if expanded { 5 } else { 4 }, &c.name);
+        for s in &c.states {
+            self.leaf(i, 8, &s.name);
+        }
+        for m in &c.mutations {
+            let j = self.open(i, 10, &m.name);
+            if let Some((n, _)) = &m.then {
+                self.leaf(j, 24, n);
+            }
+            if m.mode == contract_syntax::MutationMode::Queue {
+                self.leaf(j, 27, "");
+            }
+            self.close(j);
+        }
+        if expanded {
+            for t in &c.tasks {
+                let j = self.open(i, 15, &t.name);
+                self.leaf(j, 18, &t.timer.1);
+                self.close(j);
+            }
+            for s in &c.sequences {
+                let j = self.open(i, 17, &s.name);
+                if let Some((n, _)) = &s.ended {
+                    self.leaf(j, 18, n);
+                }
+                self.close(j);
+            }
+            for a in &c.actions {
+                let j = self.open(i, 20, &a.name);
+                self.body(j, &a.body);
+                self.close(j);
+            }
+        } else {
+            for d in &c.derives {
+                let j = self.open(i, 9, &d.name);
+                self.expr(j, &d.expr);
+                self.close(j);
+            }
+        }
+        self.close(i);
+        i
+    }
 }

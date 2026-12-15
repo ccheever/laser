@@ -3,6 +3,7 @@ import os,pathlib,re
 d=pathlib.Path(os.environ['OVERLAY'])/'markdown'
 r=pathlib.Path(os.environ['R'])/'markdown/src'
 out=pathlib.Path('oracle/adapter/forward.rs').read_text()
+out+='\n'+pathlib.Path('oracle/adapter/limits.rs').read_text()+'\n'
 for module in ['lib','atoms','segment','style','edit','pieces','reply','selection']:
     s=(r/(module+'.rs')).read_text()
     for decl in re.findall(r'^#\[derive[^\n]+\n(?:#\[[^\n]+\n)*pub (?:struct|enum) .*?^\}',s,re.M|re.S):

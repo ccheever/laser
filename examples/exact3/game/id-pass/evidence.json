@@ -1,7 +1,7 @@
 {
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "laser": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
-  "compiler_sha256": "26feabfe48664929dcfe5179ae9b55615b62fefbaa6dedf46486aae19b409170",
+  "laser": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler_sha256": "4bd3d621cac88c05863048f557ace12b06827a60294c50681a8778b4bc0e0075",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "commands": [
     {
@@ -137,34 +137,46 @@
       "exit": 1
     },
     {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
       "command": "python3 oracle/adapter/run.py",
       "exit": 0
     }
   ],
   "audit": {
-    "declarations": 83,
+    "declarations": 101,
     "unresolved": [],
     "duplicates": [],
-    "largest_fixed_locals_bytes": 0,
+    "largest_fixed_locals_bytes": 96,
     "wasm_stack_bytes": 1048576
   },
-  "source_sha256": "b5b0947260b45ca884868e3f80b6d673422075f7a74b2d60d12c0be17835d795",
+  "source_sha256": "7d5e38f002d93389a3411502009a2464760d7e9c4a6b0713183b125b37d73bc9",
   "native64": {
-    "lean_approved_sites": 219,
-    "lean_total_sites": 472,
+    "lean_approved_sites": 415,
+    "lean_total_sites": 815,
     "lean_certify_ok": true,
-    "residual": 253
+    "residual": 400
   },
   "wasm32": {
-    "lean_approved_sites": 219,
-    "lean_total_sites": 472,
+    "lean_approved_sites": 415,
+    "lean_total_sites": 815,
     "lean_certify_ok": true,
-    "residual": 253
+    "residual": 400
   },
   "reference_passed": 8,
-  "vectors": 125,
+  "vectors": 133,
   "replay_audit": {
-    "declarations": 220,
+    "declarations": 248,
     "unresolved": [],
     "duplicates": [],
     "largest_fixed_locals_bytes": 33248,
@@ -175,8 +187,8 @@
     "native-asan-ubsan",
     "pilot"
   ],
-  "three_arm_passed": 125,
-  "wasm_passed": 125,
+  "three_arm_passed": 133,
+  "wasm_passed": 133,
   "mutations": [
     [
       "id>idp_max_object_id",
@@ -226,7 +238,7 @@
     [
       "s.offset=15",
       "s.offset=16",
-      4
+      12
     ],
     [
       "if stride<row",
@@ -282,6 +294,21 @@
       "if r.total==0: r.tag=1",
       "if r.total!=0: r.tag=1",
       6
+    ],
+    [
+      "dst[p+45]=1",
+      "dst[p+45]=0",
+      8
+    ],
+    [
+      "index: d.view, generation:",
+      "index: d.mask, generation:",
+      6
+    ],
+    [
+      "index: c.base+%10, generation:",
+      "index: c.base+%9, generation:",
+      8
     ]
   ],
   "integration": {
@@ -290,7 +317,6 @@
         "idp_audit",
         "idp_bin_words",
         "idp_build_id_readback_frame",
-        "idp_bytes",
         "idp_decode_id",
         "idp_draw",
         "idp_encode_id",
@@ -298,7 +324,6 @@
         "idp_frame_begin",
         "idp_geometry_id_selection",
         "idp_geometry_id_vertex_layouts",
-        "idp_get",
         "idp_header",
         "idp_matches",
         "idp_order",
@@ -313,16 +338,22 @@
         "idp_resolve",
         "idp_result",
         "idp_scan",
+        "idp_scene_credit",
+        "idp_scene_dimensions",
         "idp_scene_error",
+        "idp_scene_wire",
         "idp_size",
         "idp_size_error",
+        "idp_stage",
         "idp_table_add",
         "idp_table_credit",
         "idp_table_new",
         "idp_table_reserve",
-        "idp_uniform",
+        "idp_target",
+        "idp_upload_credit",
         "idp_validate",
-        "idp_view_error"
+        "idp_view_error",
+        "idp_wire_credit"
       ],
       "k_threads": [
         "audit_visibility_exact_occlusion_and_multi_record",
@@ -346,11 +377,13 @@
         "idp_get",
         "idp_matches",
         "idp_pick",
+        "idp_pixels",
         "idp_rasterize_geometry_id",
         "idp_rect",
         "idp_resolve",
         "idp_result",
         "idp_scan",
+        "idp_scene_dimensions",
         "idp_scene_error",
         "idp_size",
         "idp_size_error",

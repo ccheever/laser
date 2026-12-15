@@ -3,6 +3,7 @@ include!(env!("SW_PRIVATE"));
 use format::write_span;
 mod codecs;
 mod cut;
+mod group;
 mod journal;
 mod memtable;
 mod plan;
@@ -63,6 +64,10 @@ fn main() {
     println!("{}", include_str!("cut_tests.lsrk"));
 
     println!("{}", include_str!("table_tests.lsrk"));
+    println!("{}", include_str!("group_tests.lsrk"));
+    println!("{}", include_str!("chain_tests.lsrk"));
+    group::walk();
+    group::tests();
     table::tests();
     cut::tests();
     plan::tests();

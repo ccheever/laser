@@ -225,3 +225,76 @@ The final check rejects all 26. An isolated stock run supplied 192 block
 tests and the sizing driver added one test. The native joined adapter
 passed the same 436 tests with Metrics::new now delegated to K. The
 remaining frame methods on geometry.rs still execute in Rust.
+
+## Margin trimming
+
+The native shim replaces the entire Rust traversal, including collect.
+K decides visit order, skip and stop conditions, collapse groups and the
+first fixed-height cutoff. It requests and allocates logical slots in two
+caller-backed buffers, clearing the draft length on terminal failure.
+The host supplies named tree reads, physical capacity and the returned Vec.
+The caller can cancel by dropping the private buffers. This arrangement
+keeps the same algorithm on Wasm and native. K tests include a stale child,
+a crossed traversal and a retry at short capacity.
+
+The two unmodified feature tests and the extra driver (seed 0xd39f12a7)
+yielded 914 resolutions with 5,215 visits and 5,870 edges. Of these,
+553 succeeded. There were 75 container, 111 flow, 172 layout and three
+length refusals. All 103 tests passed on three arms and all 29 mutations
+were caught. Lean approved 634/779 sites in the replay. Each Wasm build
+made 230 midwalk growth requests. Every short request preserved state
+and the entire drafted edge buffer byte for byte. The block and parity
+suites passed with the native shim. The resumed feature test also runs
+unported Rust control flow. Its replay credit covers the trim calls only.
+
+## API adoption at e1c90be60
+
+All 93 vendored K files match their sources byte for byte. The standalone
+base text copy used by API text and tree is snapshot 002. The full link
+uses text 003 once for the API and text engine, plus table 002 for API
+core. The layout/api, layout/unit, text/engine and text/tables SNAPSHOT
+files identify the upstream revision. There was no group request or
+landed block group other than the lead at this merge.
+
+The temporary resolver and comparison evaluator are gone. The public
+byte loan feeds layout/api/lengths through rebased seven-word rows.
+A CSS expression has at most 64 contiguous terms. Each of four sides
+has its own window. Missing IDs stay invalid. This preserves the public
+loan without bounding the session table. The mutation checks now target
+the joined API code, including comparison, decimal, clamp and signed
+edge semantics. Additional mutations alter the window start, length and
+comparison permission. No vendored source is changed on disk.
+
+All five layout/block scan results were classified as false alarms in the
+compiler team's report. With 378c10b8 the signed i64 store built for Wasm,
+the one-byte refusal passed all three arms and system ar produced a native
+archive. The sibling record tests still passed and all four record or arena
+signature probes were rejected with LSR0102. The nested record, owner and
+Wasm imports are still unsupported. The portable band index still needs
+bounded storage because the growable Wasm Arena probe fails in clang.
+
+The updated compiler and Rust 1.100.1 reran the [band sweep](oracle/baseline.csv).
+Median elapsed time was 14.627 ms in Rust and 21.495 ms in K. K's paired
+median increase was 62.7%, with pairs from -25.9% to +442.9%. Rust against
+itself ranged from -39.4% to +47.5%. Peak process RSS medians were
+2,883,584 and 3,047,424 bytes respectively. These are noisy shared-machine
+measurements of a single component. The same checksum appears in every row.
+
+## Vertical finalization
+
+The dedicated Rust driver (seed 0x849ebb5f) is the vertical coverage.
+The unmodified block and parity suites made zero calls to these functions.
+There are 500 flow snapshots and 504 overflow snapshots. A mutation that
+included zero-area rectangles survived the random data. Adding one zero
+and one positive unit on each axis outside the parent rectangle caught it.
+All 20 mutations are now refused and 18 test batches passed on three arms.
+The Wasm drivers check short input, short output and exact output, with
+945/1,298 Lean sites approved for the production test link.
+
+The first comparison of native replies failed to parse a binary record.
+The runner had combined stderr counts and buffered stdout records in one
+stream. An explicit flush after each complete packet fixed the ordering.
+The 1,004 integrated replies then matched all the stock bytes. The two
+passes retain caller-owned lists, asking for output capacity before any
+placement change. The API graph, scroll and out-of-flow K services handle
+child clipping, scroll reachability and forwarding.

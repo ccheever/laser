@@ -1,10 +1,12 @@
 {
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler_sha256": "eef968f6c544805048be16bf42d0bb0e38aef63bc918c52cd56539f281a60e2e",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "package": "exact-core-regions",
   "rung2": {
     "commands": [
+      "cd $LANE_ROOT/scratch/regions/reference && rustc --version",
       "cd $LANE_ROOT/scratch/regions/reference && cargo build --offline --locked -p exact-core-regions --features app-modules --example vectors",
       "$LANE_ROOT/scratch/target/debug/examples/vectors",
       "$LASER test $LANE_ROOT/scratch/regions/test.lsrk --json",
@@ -73,11 +75,12 @@
       "$LASER test $LANE_ROOT/scratch/regions/mutant62.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/regions/mutant63.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/regions/mutant64.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/regions/mutant65.lsrk --json"
+      "$LASER test $LANE_ROOT/scratch/regions/mutant65.lsrk --json",
+      "python3 oracle/recheck.py"
     ],
     "vectors_sha256": "13c94a5a2a84869c23a619084659ce614ad07aaedbeffc5c9aaac64a313911e0",
     "comparisons": 879,
-    "tests": 58,
+    "tests": 75,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -480,12 +483,26 @@
         "phase!=1 or shown",
         1
       ]
-    ]
+    ],
+    "kmutate": {
+      "sample_sha256": "3c4c3517e2b33f9881fdfb407a03fe7df6aca64c21c9aa84bdcb82484f3d3e68",
+      "reasons_sha256": "2122fa158a775d54797cb82c6d89227cf9c9b8364d23233b2191eef053bde2cd",
+      "original": {
+        "SURVIVED": 111,
+        "refused": 447,
+        "timeout": 2
+      },
+      "files": 14,
+      "equivalent": 15,
+      "newly_rejected": 96,
+      "token_replays": 106
+    }
   },
-  "source_sha256": "c16f9d99c70edf48762b82717268be32409357e904ec798d42f35130779dce4f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "source_sha256": "4ed4c02782f2a8b74f46f6686dd5092265982c5ead5cf32ec30d77a5b2f7e47b",
   "audit": {
-    "names": 229,
-    "calls": 239,
+    "names": 265,
+    "calls": 274,
     "methods": [
       "as_mut_slice",
       "as_slice",
@@ -504,19 +521,20 @@
       "$LASER verify $LANE_ROOT/scratch/regions/regions.lsrk --lean --json",
       "$LASER build $LANE_ROOT/scratch/regions/regions.lsrk --release --lean --emit-abi $LANE_ROOT/scratch/regions/abi --static-lib $LANE_ROOT/scratch/regions/abi/libregions.a"
     ],
-    "approved": 834,
-    "residual": 783
+    "approved": 915,
+    "residual": 861
   },
   "wasm32": {
     "commands": [
       "$LASER build $LANE_ROOT/scratch/regions/test.lsrk --target=wasm32 --lean --release -o $LANE_ROOT/scratch/regions/regions.wasm",
       "node oracle/wasm.js $LANE_ROOT/scratch/regions/regions.wasm"
     ],
-    "passed": 58
+    "passed": 75
   },
   "rung3": {
     "scope": "partial adapter",
     "commands": [
+      "cd $LANE_ROOT/scratch/regions/exact && rustc --version",
       "cd $LANE_ROOT/scratch/regions/exact && rustc --edition=2021 --crate-name regions_k --crate-type rlib $LANE_ROOT/scratch/regions/abi/regions.rs -L $LANE_ROOT/scratch/regions/abi -lstatic=regions -o $LANE_ROOT/scratch/regions/abi/libregions_k.rlib",
       "cd $LANE_ROOT/scratch/regions/exact && cargo test --offline --locked -p exact-core-regions",
       "cd $LANE_ROOT/scratch/regions/exact && cargo test --offline --locked -p exact-core-products",
@@ -530,12 +548,14 @@
     "adapter_oracle_comparisons": 879
   },
   "scaffolding_lines": {
-    "check.sh": 15,
+    "check.sh": 11,
+    "oracle/adapter/arm.rs": 50,
     "oracle/adapter/calls.rs": 206,
     "oracle/adapter/child.rs": 8,
     "oracle/adapter/compiler.py": 10,
     "oracle/adapter/components.rs": 39,
     "oracle/adapter/delivered.rs": 14,
+    "oracle/adapter/enclosing.rs": 40,
     "oracle/adapter/forest.py": 96,
     "oracle/adapter/gate.rs": 58,
     "oracle/adapter/init.rs": 15,
@@ -544,9 +564,10 @@
     "oracle/adapter/matching.rs": 253,
     "oracle/adapter/mounted.rs": 138,
     "oracle/adapter/named.rs": 102,
-    "oracle/adapter/overlay.py": 151,
+    "oracle/adapter/overlay.py": 171,
     "oracle/adapter/plan.rs": 24,
     "oracle/adapter/projection.rs": 20,
+    "oracle/adapter/reads.rs": 27,
     "oracle/adapter/template.rs": 25,
     "oracle/adapter/topology.rs": 29,
     "oracle/adapter/visit.rs": 21,
@@ -555,8 +576,10 @@
     "oracle/audit.py": 29,
     "oracle/bench.rs": 70,
     "oracle/integrate.py": 39,
+    "oracle/join.py": 75,
     "oracle/mutations.tsv": 66,
-    "oracle/private.lsrk": 394,
+    "oracle/private.lsrk": 699,
+    "oracle/recheck.py": 82,
     "oracle/run.py": 164,
     "oracle/vectors.lsrk": 1498,
     "oracle/vectors.rs": 1004,

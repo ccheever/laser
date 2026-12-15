@@ -40,7 +40,7 @@ fn gd_sz_replay(v: Slice[u8], steps: u32) -> u32:
 	var plans: Arena[GdSzPlan]=arena_new(0)
 	var dirty: Arena[u32]=arena_new(0)
 	var pos: u32=11+count*10
-	let blank=GdSzInput(track: gd_sz_collapsed(), cyclic: false, delta: 0, refused: false, refusal: 0)
+	let blank=GdSzInput(track: gd_track_collapsed(), cyclic: false, delta: 0, refused: false, refusal: 0)
 	for j in 0..<steps:
 		var input=blank
 		if j<count:

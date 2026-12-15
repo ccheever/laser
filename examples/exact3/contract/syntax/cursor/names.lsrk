@@ -218,3 +218,25 @@ fn cs_timer_hint(word: Slice[u8], tokens: Slice[u32], text: Slice[u8], edit dst:
   at=cs_bytes(edit dst:, pos: at, src: b"\x60 an action; the task runs while its \x60when\x60 holds, so start and stop are a state (docs/recipes/timers.md). There is no \x60")
   at=cs_bytes(edit dst:, pos: at, src: word)
   return cs_bytes(edit dst:, pos: at, src: b"\x60 section")
+
+// Attribute names are byte ranges in declaration order. The first
+// duplicate determines both the diagnostic and the destination span.
+fn cs_unique_attrs(ranges: Slice[u32], text: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let count=ranges.len/2
+  for i in 0..<count:
+    let start=ranges[i*2]
+    let width=ranges[i*2+1]-start
+    let rest=text.tail(start)
+    let name=rest.take(width)
+    for j in 0..<i:
+      let at=ranges[j*2]
+      if ranges[j*2+1]-at==width and cs_matches(data: text, pos: at, word: name): return i
+  return CS_NONE
+
+fn cs_p_duplicate_attr(name, owner_name: Slice[u8], edit dst: Slice[u8]) -> u32:
+  var at=cs_bytes(edit dst:, pos: 0, src: b"attribute \x60")
+  at=cs_bytes(edit dst:, pos: at, src: name)
+  at=cs_bytes(edit dst:, pos: at, src: b"\x60 appears twice in \x60")
+  at=cs_bytes(edit dst:, pos: at, src: owner_name)
+  return cs_bytes(edit dst:, pos: at, src: b"\x60")

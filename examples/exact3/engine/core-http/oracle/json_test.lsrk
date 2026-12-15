@@ -1,0 +1,15 @@
+pub fn test_http_json_boundaries() -> bool:
+	if not http_space(c: 32) or not http_space(c: 9): return false
+	if not http_space(c: 10) or not http_space(c: 13) or http_space(c: 12): return false
+	var st: FixedArray[u64,10]=fixed_new()
+	st[3]=256
+	if http_finish_number(kind: 4, edit st: st.as_mut_slice())!=HTTP_BAD: return false
+	var ends: FixedArray[u32,1]=fixed_new()
+	ends[0]=2
+	if http_name(names: b"a", ends: ends.as_slice(), value: b"a")!=0: return false
+	var a: FixedArray[u32,66]=fixed_new()
+	if http_value(kind: 1, c: 116, maximum: 0, edit array: a.as_mut_slice())!=12: return false
+	if http_value(kind: 1, c: 102, maximum: 0, edit array: a.as_mut_slice())!=13: return false
+	if http_value(kind: 2, c: 48, maximum: 0, edit array: a.as_mut_slice())!=11: return false
+	if http_value(kind: 3, c: 45, maximum: 0, edit array: a.as_mut_slice())!=11: return false
+	return http_skip(c: 91, base: 64, edit stack: a.as_mut_slice())==HTTP_DEPTH

@@ -15,7 +15,10 @@ fn main() -> std::process::ExitCode {
         title: "Starter 2D",
         start,
         bindings: Some(bindings()),
-        size: [exact_game_starter_2d::k::st_window(0).unwrap() as f32,exact_game_starter_2d::k::st_window(1).unwrap() as f32],
+        size: [
+            exact_game_starter_2d::k::st_window(0).unwrap() as f32,
+            exact_game_starter_2d::k::st_window(1).unwrap() as f32,
+        ],
     })
 }
 

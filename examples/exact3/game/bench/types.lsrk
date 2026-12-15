@@ -29,3 +29,20 @@ record GbRow:
 	x: f32
 	y: f32
 	z: f32
+
+record GbSpawn:
+	x: f32
+	z: f32
+	w: f32
+	parent: u32
+	close: u32
+	mover: bool
+	valid: bool
+
+record GbProfile:
+	op: u32
+	steps: u32
+	remaining: u32
+	rows: u64
+	tick: f64
+	idle: f64

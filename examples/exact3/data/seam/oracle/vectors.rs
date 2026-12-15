@@ -26,8 +26,8 @@ fn main() {
     fetch::preload();
     drawing::harvest();
     let tests = include_str!(concat!(
-        env!("LANE_ROOT"),
-        "/rust/data/seam/src/request_tests.rs"
+        env!("RUST_TREE"),
+        "/data/seam/src/request_tests.rs"
     ));
     let section = tests
         .split("fn preload_names_follow")
@@ -54,7 +54,13 @@ fn main() {
         cases.push(name);
     }
     for name in cases {
-        let ok = Request::get("https://example.test").preload(&name).is_ok();
+        let result = Request::get("https://example.test").preload(&name);
+        let ok = result.is_ok();
+        let call = format!("seam_request_http_set_preload(name: {},edit dst: buf.as_mut_slice())", lit(&name));
+        match result {
+            Ok(q) => bytes(call, q.preload.unwrap().as_bytes()),
+            Err(_) => println!("{call}==SEAM_NONE"),
+        }
         println!("seam_request_http_preload({})=={ok}", lit(name));
     }
 }

@@ -414,6 +414,8 @@ fn main() {
     sir::capture();
     edges::events();
     edges::frames();
+    edges::turns();
+    edges::numeric();
     let mut x = 0x5d01u64;
     for i in 0..32 {
         x ^= x << 13;

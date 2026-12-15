@@ -81,11 +81,13 @@ include!("math.rs");
 include!("state.rs");
 include!("formula.rs");
 include!("lines.rs");
+include!("widgets.rs");
 include!("example.rs");
 include!("manifest.rs");
 include!("lower.rs");
 include!("contract.rs");
 include!("screens.rs");
+include!("legacy.rs");
 fn main() {
     urls();
     diagrams();
@@ -95,9 +97,13 @@ fn main() {
     legacy_overrides();
     formula_cases();
     lines();
+    documents();
+    demo_payloads();
+    batches();
     manifests();
     lower::cases();
     plans();
     demo_cases();
+    legacy_cases();
     example::cases();
 }

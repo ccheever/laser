@@ -1,8 +1,11 @@
 #!/usr/bin/env bash
 set -eu
 cd "$(dirname "$0")"
-if [[ -z ${RUST_TREE:-} && -n ${LANE_ROOT:-} ]]; then
+if [[ ${1:-check} != build && -z ${RUST_TREE:-} && -n ${LANE_ROOT:-} ]]; then
     export RUST_TREE="$LANE_ROOT/rust"
+fi
+if [[ ${1:-check} != build ]]; then
+    : "${RUST_TREE:?set RUST_TREE to the Exact3 checkout}"
 fi
 export CARGO_NET_OFFLINE=true PYTHONNOUSERSITE=1
 case "${1:-check}" in

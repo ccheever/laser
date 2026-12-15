@@ -68,11 +68,11 @@ fn key(dst: &mut Vec<u8>, p: &Plan, next: Code) {
     }
 }
 fn replace(p: &mut Plan, b: &[u8]) -> Code {
-    let offset = p.code.len() as u32;
+    let offset = p.code.len().try_into().unwrap();
     p.code.to_mut().extend(b);
     Code {
         offset,
-        len: b.len() as u32,
+        len: b.len().try_into().unwrap(),
     }
 }
 pub fn cases() {

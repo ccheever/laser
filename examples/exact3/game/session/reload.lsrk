@@ -1,0 +1,13 @@
+// Query each still-held action in order. Borrow the host strings without
+// collecting a second copy. Stop at the first matching player and name.
+@export_abi
+pub fn gs_kept(player, other: u32, name, action: Slice[u8]) -> bool:
+	facets fuel
+	return player==other and not gs_changed(reset: false, old_born: 0, born: 0, before: name, after: action)
+
+@export_abi
+pub fn gs_reconcile(kind: u32, kept: bool) -> u32:
+	if kind==1 and not kept: return 1
+	if kind==2: return 2
+	if kind==3: return 3
+	return 0

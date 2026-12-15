@@ -1,9 +1,8 @@
 // Adapt pooled point ranges to the GPU painter's one-line expansion.
-fn cp_stroke_within(raw: Arena[gp_P],runs: Arena[gp_Contour],style: cp_Style,t: gp_T,edit pts: Arena[gp_P],edit cs: Arena[gp_Contour],edit left: u64) -> bool:
+fn cp_stroke_within(raw: Arena[gp_P],runs: Arena[gp_Contour],style: cp_Style,t: gp_T,edit pts: Arena[gp_P],edit cs: Arena[gp_Contour],edit left: u64,edit path: Arena[gp_P]) -> bool:
 	facets no_gc, fuel
 	let half=style.width*gp_half
 	if not gp_finite(half) or half<=gp_zero: return true
-	var path: Arena[gp_P]=arena_new(0)
 	for index in 0..<runs.len:
 		let run=runs.at(index)
 		path.clear()
@@ -45,7 +44,8 @@ fn cp_expand(edit h: Slice[u64],raw: Arena[gp_P],runs: Arena[gp_Contour],dots: A
 	var left=h[11]
 	var pts: Arena[gp_P]=arena_new(0)
 	var cs: Arena[gp_Contour]=arena_new(0)
-	if not cp_stroke_within(raw:,runs:,style:,t:,edit pts:,edit cs:,edit left:): return err
+	var path_points: Arena[gp_P]=arena_new(0)
+	if not cp_stroke_within(raw:,runs:,style:,t:,edit pts:,edit cs:,edit left:,edit path: path_points): return err
 	for i in 0..<dots.len:
 		if not cp_dot(p: dots.at(i),style:,t:,edit pts:,edit cs:,edit left:): return err
 	let path=cp_polyline(edit h:,pts:,cs:)

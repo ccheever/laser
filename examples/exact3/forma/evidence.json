@@ -1,6 +1,7 @@
 {
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "crate_rung3": false,
   "failures": [],
@@ -279,9 +280,23 @@
     "commands": [
       "cd $LANE_ROOT/scratch/forma/stock && CARGO_PROFILE_RELEASE_LTO=off cargo test --offline --locked --release --target-dir $LANE_ROOT/scratch/target --no-fail-fast -p exact-forma -- --test-threads=4",
       "cd $LANE_ROOT/scratch/forma/stock && CARGO_PROFILE_RELEASE_LTO=off cargo test --offline --locked --release --target-dir $LANE_ROOT/scratch/target --no-fail-fast -p contract-lower -- --test-threads=4",
+      "cd $LANE_ROOT/scratch/forma/stock && CARGO_PROFILE_RELEASE_LTO=off cargo test --offline --locked --release --target-dir $LANE_ROOT/scratch/target -p contract-lower --test operand_limits -- --ignored --test-threads=1",
       "cd $LANE_ROOT/scratch/forma/integrated && CARGO_PROFILE_RELEASE_LTO=off FORMA_ABI=$LANE_ROOT/scratch/forma/abi cargo test --offline --locked --release --target-dir $LANE_ROOT/scratch/target/integrated --no-fail-fast -p exact-forma -- --test-threads=4",
-      "cd $LANE_ROOT/scratch/forma/integrated && CARGO_PROFILE_RELEASE_LTO=off FORMA_ABI=$LANE_ROOT/scratch/forma/abi cargo test --offline --locked --release --target-dir $LANE_ROOT/scratch/target/integrated --no-fail-fast -p contract-lower -- --test-threads=4"
-    ]
+      "cd $LANE_ROOT/scratch/forma/integrated && CARGO_PROFILE_RELEASE_LTO=off FORMA_ABI=$LANE_ROOT/scratch/forma/abi cargo test --offline --locked --release --target-dir $LANE_ROOT/scratch/target/integrated --no-fail-fast -p contract-lower -- --test-threads=4",
+      "cd $LANE_ROOT/scratch/forma/integrated && CARGO_PROFILE_RELEASE_LTO=off FORMA_ABI=$LANE_ROOT/scratch/forma/abi cargo test --offline --locked --release --target-dir $LANE_ROOT/scratch/target/integrated -p contract-lower --test operand_limits -- --ignored --test-threads=1",
+      "cd $LANE_ROOT/scratch/forma/stock && CARGO_PROFILE_RELEASE_LTO=off cargo rustc --offline --locked --release --target-dir $LANE_ROOT/scratch/target -p exact-forma --example fuzz_grammar -- -Lnative=$LANE_ROOT/scratch/forma/abi -lstatic=forma",
+      "$LANE_ROOT/scratch/target/release/examples/fuzz_grammar"
+    ],
+    "extra_operand_limits": {
+      "stock": 3,
+      "integrated": 3
+    },
+    "stress": {
+      "seed": 1773,
+      "inputs": 18000,
+      "comparisons": 36000,
+      "failures": 0
+    }
   },
   "combined": {
     "commands": [
@@ -303,7 +318,6 @@
       "residual": 417,
       "functions": 82
     },
-    "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
-    "note": "Compiler changed after the core ABI, replay and Wasm builds. The independent native records and combined archive used the new compiler."
+    "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe"
   }
 }

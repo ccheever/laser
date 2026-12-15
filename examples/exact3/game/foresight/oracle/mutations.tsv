@@ -24,3 +24,7 @@ request==4 and not ok	request==4 and ok
 request==2 and not ok	request==2 and ok
 state[0]=6	state[0]=4
 if ok: state[3]+=1	if not ok: state[3]+=1
+count>FS_MAX-header	count>=FS_MAX-header
+count>FS_MAX-header	false
+if code==9: head	if code==7: head
+if buf[i]==48 and i==start	if buf[i]!=48 and i==start
