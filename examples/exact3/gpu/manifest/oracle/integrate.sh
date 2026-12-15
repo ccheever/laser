@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-source "$LANE_ROOT/lane-env.sh"
 set -eu
 python3 oracle/adapter/overlay.py integrated
 cat > "$S/integrated/manifest/build.rs" <<'RS'

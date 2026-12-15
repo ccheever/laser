@@ -27,13 +27,5 @@ fn main() {
         assert_eq!(black_box(round_trip(black_box(&file), k)), file);
     }
     let elapsed = start.elapsed().as_nanos();
-    let status = std::fs::read_to_string("/proc/self/status").unwrap();
-    let peak = status
-        .lines()
-        .find(|l| l.starts_with("VmHWM:"))
-        .unwrap()
-        .split_whitespace()
-        .nth(1)
-        .unwrap();
-    println!("{},{elapsed},{peak}", file.len());
+    println!("{},{elapsed}",file.len());
 }
