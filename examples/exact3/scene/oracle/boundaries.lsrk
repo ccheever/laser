@@ -80,3 +80,10 @@ fn test_scene_boundary_read() -> bool:
 	if scene_resolve(rows: rows.as_slice(), revision: 0, node: 5, generation: 0)!=23: return false
 	rows[21]=0
 	return scene_resolve(rows: rows.as_slice(), revision: 0, node: 5, generation: 0)==0
+
+@export_abi
+fn test_scene_boundary_native_source() -> bool:
+	facets no_gc, fuel
+	var slots: FixedArray[u32, 4]=fixed_new()
+	let duplicate=b"\x02\x00\x00\x00\x03\x00\x00\x00\x01\x00\x00\x00a\x03\x00\x00\x00\x01\x00\x00\x00b"
+	return scene_ui_group(b: duplicate, edit slots: slots.as_mut_slice(), at: 0, used: 0, numbered: true)==0
