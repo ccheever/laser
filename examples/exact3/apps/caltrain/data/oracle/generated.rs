@@ -22,15 +22,25 @@ fn unicode() -> usize {
     let mut count = 0;
     for ch in (0..=0x10ffff).filter_map(char::from_u32) {
         let cp = u32::from(ch);
-        let mut src = [0; 4];
-        let mut dst = [0; 16];
-        let n = k::base_case(ch.encode_utf8(&mut src).as_bytes(), false, &mut dst).unwrap();
-        let lower = ch.to_lowercase().collect::<String>();
         assert_eq!(
-            &dst[..usize::try_from(n).unwrap()],
-            lower.as_bytes(),
+            k::base_whitespace(cp).unwrap(),
+            ch.is_whitespace(),
             "U+{cp:04X}"
         );
+        let mut src = [0; 4];
+        let mut dst = [0; 16];
+        let input = ch.encode_utf8(&mut src).as_bytes();
+        for (upper, expected) in [
+            (false, ch.to_lowercase().collect::<String>()),
+            (true, ch.to_uppercase().collect::<String>()),
+        ] {
+            let n = k::base_case(input, upper, &mut dst).unwrap();
+            assert_eq!(
+                &dst[..usize::try_from(n).unwrap()],
+                expected.as_bytes(),
+                "U+{cp:04X} upper={upper}"
+            );
+        }
         count += 1;
     }
     count

@@ -11,7 +11,7 @@ work.mkdir(parents=True,exist_ok=True)
 laser = os.environ['LASER']
 bench = 'bench' in sys.argv
 e = dict(compiler=None,
-         exact3='fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',
+         exact3=os.environ['EXACT3_PIN'],
          host=platform.platform(),rungs={'1':[], '2':[], '3':[]})
 from verify_vendor import verify_vendor
 e["vendor"] = verify_vendor()
@@ -112,6 +112,10 @@ print('VmHWM:',rss//1024 if sys.platform=='darwin' else rss,'KiB')
 '''
     print(run(2,'python3','-c',probe))
     sys.exit()
+source=(rust/'apps/llp/src/corpus.rs').read_text()
+meta=source[source.index('fn extract_header_meta('):source.index('/// Scan all top-level')]
+(work/'meta.inc').write_text(meta)
+os.environ['META_ORACLE']=str(work/'meta.inc')
 compile_rs(root/'oracle/generated.rs','generated',deps,'-L','.','-lstatic=app')
 generated=run(2,'./generated')
 e['generated']=generated.strip()

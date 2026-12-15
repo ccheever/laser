@@ -14,6 +14,14 @@ fn main() {
         "unknown vim source `unknown`"
     );
     assert!(!host.should_quit());
+    for cmd in ["1", "5", "0", "+1"] {
+        let mut v = exact_vim::VimHost::new(exact_vim::buffer::Buffer::default(),80,20).unwrap();
+        v.process_key(":");
+        for ch in cmd.chars() { v.process_key(&ch.to_string()); }
+        v.buffer.lines.clear();
+        v.process_key("Enter");
+        assert_eq!((v.modal.row,v.modal.col,v.message.as_str()), (0,0,"line 1"), "{cmd}");
+    }
     public_boundaries();
     file_edges();
     examples();

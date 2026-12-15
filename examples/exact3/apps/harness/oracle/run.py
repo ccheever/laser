@@ -11,7 +11,7 @@ work.mkdir(parents=True,exist_ok=True)
 laser = os.environ['LASER']
 bench = 'bench' in sys.argv
 e = dict(compiler=None,
-         exact3='fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',
+         exact3=os.environ['EXACT3_PIN'],
          host=platform.platform(),rungs={'1':[], '2':[], '3':[]})
 from verify_vendor import verify_vendor
 e["vendor"] = verify_vendor()
@@ -118,6 +118,10 @@ source=(rust/'apps/harness/src/keys.rs').read_text()
 parse=source[source.index('fn parse('):source.index('impl Keys {')]
 (work/'parse.inc').write_text('use std::collections::BTreeMap;\n'+parse)
 os.environ['PARSE_ORACLE']=str(work/'parse.inc')
+# Use the exact text transformation from write_line, omitting only filesystem I/O.
+rewrite = source[source.index('    let mut lines: Vec<String>'):source.index('    let fail = |e: std::io::Error')]
+(work/'rewrite.inc').write_text('fn rewrite(old:&str,name:&str,value:&str)->String {\n'+rewrite+'    text\n}\n')
+os.environ['REWRITE_ORACLE']=str(work/'rewrite.inc')
 compile_rs(root/'oracle/generated.rs','generated',deps,'-L','.','-lstatic=app')
 generated=run(2,'./generated')
 e['generated']=generated.strip()
