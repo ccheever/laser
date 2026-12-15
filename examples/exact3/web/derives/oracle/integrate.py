@@ -67,7 +67,22 @@ def install():
             program:vec![derives as u32,resources as u32,arms as u32,clean as u32],urls:vec![],''')
     visit=visit[:visit.index('struct Branch {')]+visit[visit.index('impl Graph {'):]
     visit=visit[:visit.index('    fn close(')]+'}\n'+(adapter/'graph.rs').read_text()+visit[visit.index('#[cfg(test)]'):]
-    visit=visit.replace('graph.close(&[secret]);','graph.close(&[secret])?;').replace('graph.close(&seeds);','graph.close(&seeds)?;')
+    original_excluded=visit.index('fn excluded(',visit.index("fn credential<'p>"))
+    visit=visit[:original_excluded]+visit[visit.index('#[path = "address_payloads.rs"]',original_excluded):]
+    visit=visit.replace('collections::{BTreeMap, BTreeSet}', 'collections::BTreeMap')
+    visit=visit.replace('let mut leaks = BTreeSet::new();','''let mut leaks=Vec::new();
+    let rows=sink_rows(&graph);
+    let mut order=vec![0;graph.sinks.len()];''')
+    visit=visit[:visit.index('        let marked = graph.close(&seeds);')]+'''        let marked=graph.close(&seeds)?.into_iter().map(u8::from).collect::<Vec<_>>();
+        let n=crate::derives_k::web_derives_sinks(&rows,&marked,&mut order).unwrap();
+        for &i in &order[..usize::try_from(n).unwrap()] {
+            leaks.push((site,graph.sinks[i as usize].0));
+        }
+    }
+    Ok(leaks)
+}
+
+'''+visit[visit.index('// A vertex names'):]
     (src/'visit_writes.rs').write_text(visit.replace('RegionKind, Stdlib, StrId','RegionKind, StrId'))
     derive=(original/'derive.rs').read_text()
     runtime=ast.literal_eval(next(l.split('=',1)[1] for l in Path('runtime.lsrk').read_text().splitlines() if l.startswith('const WEB_DERIVES_RUNTIME:')))
