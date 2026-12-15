@@ -447,6 +447,7 @@ pub fn test_cp_state_boundaries() -> bool:
 	if cp_state(s: one,op: 19,edit h: h.as_mut_slice())!=0 or h[56]!=f64_to_bits(1.0): return false
 	if cp_state(s: one,op: 20,edit h: h.as_mut_slice())!=0: return false
 	if cp_state(s: z,op: 20,edit h: h.as_mut_slice())!=0 or h[52]!=0: return false
+	if h[56]!=f64_to_bits(1.0): return false
 	if cp_state(s: z,op: 14,edit h: h.as_mut_slice())!=12: return false
 	if cp_state(s: z,op: 17,edit h: h.as_mut_slice())!=12: return false
 	if cp_state(s: one,op: 15,edit h: h.as_mut_slice())!=0 or h[49]!=1 or h[50]!=0: return false
@@ -463,3 +464,28 @@ pub fn test_cp_degenerate_rectangle() -> bool:
 	var one: Arena[gp_Verb]=arena_new(32)
 	if cp_rect(edit verbs: one,box:): return false
 	return one.len==1
+
+pub fn test_cp_cut_storage() -> bool:
+	facets no_gc, fuel
+	var raw: Arena[gp_P]=arena_new(1)
+	var runs: Arena[gp_Contour]=arena_new(1)
+	var dots: Arena[gp_P]=arena_new(1)
+	var reply: FixedArray[u64,5]=fixed_new()
+	var left: u64=16
+	reply[1]=10
+	reply[2]=1
+	if cp_dashed(reply: reply.as_slice(),edit left:,edit raw:,edit runs:,edit dots:)!=90: return false
+	reply[3]=2
+	if cp_dashed(reply: reply.as_slice(),edit left:,edit raw:,edit runs:,edit dots:)!=90: return false
+	reply[2]=0
+	reply[3]=1
+	return cp_dashed(reply: reply.as_slice().take(4),edit left:,edit raw:,edit runs:,edit dots:)==90
+
+pub fn test_cp_count_precedence() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u64,32]=fixed_new()
+	let s=b"oops\x02\x00\x00\x00\xff\x00\x00\x00\xff\xff\xff\xff"
+	if cp_framed(s:,edit h: h.as_mut_slice())!=2: return false
+	if h[19]!=8 or h[20]!=4294967295 or h[21]!=0: return false
+	if cp_framed(s: s.take(8),edit h: h.as_mut_slice())!=4: return false
+	return cp_framed(s: s.take(7),edit h: h.as_mut_slice())==3
