@@ -54,4 +54,6 @@ value.lsrk
 lines.lsrk
 messages.lsrk
 shadow.lsrk
+rows.lsrk
+sections.lsrk
 dispatch.lsrk

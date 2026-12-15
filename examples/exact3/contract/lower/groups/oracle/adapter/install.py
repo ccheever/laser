@@ -23,7 +23,7 @@ pred('disabled_look','styled',6,'w.attrs(attrs);')
 add('disabled_look','free_reads',7,'w.scope(e,bound);','reads(&w,&out[start..])',
     'out.extend(strings(&v));','bytes')
 
-def install(lower,harvest=False):
+def install(lower,harvest=False,fixtures=False):
     lower=Path(lower)
     if (lower/'src').is_dir():lower=lower/'src'
     mod=(here/'projection.rs').read_text()+(here.parent/'record.rs' if harvest else here/'forward.rs').read_text()
@@ -36,9 +36,17 @@ def install(lower,harvest=False):
         services_rs='pub(crate) mod sides { use contract_syntax::{Expr,Span,TemplatePart};\nmod computed {\n'+roots+(services/'computed.rs').read_text()+'}\n'+helpers+'}\n'
         mod+='\n'+'\n'.join(line for line in services_rs.splitlines() if 'record(' not in line)
         mod+='\nmod graph {\n'+(here/'fold_graph.rs').read_text()+'\n}\n'
+    if fixtures:
+        mod+='\n'+(here/'observe.rs').read_text()
+        if not harvest:
+            recorder=(here.parent/'record.rs').read_text().split('pub(crate) fn selected')[0]
+            mod+='\n'+recorder
+            mod=mod.replace('v.truncate(n as usize);','v.truncate(n as usize);if op>=78{capture(op,w,n,&v);}')
+            mod=mod.replace('query(op,w).0}', 'let r=query(op,w).0;if op==86{capture(op,w,r,&[])}r}')
     (lower/'group_bridge.rs').write_text('#![allow(dead_code,unused_imports)]\n'+mod)
     with (lower/'lib.rs').open('a') as f:f.write('\nmod group_bridge;\n')
     g=lower/'grouped.rs'
+    original_grouped=g.read_text()
     g.write_text(g.read_text().replace("fn symbol<'a>", "pub(crate) fn symbol<'a>"))
     if not harvest:
         t=g.read_text()
@@ -81,6 +89,51 @@ def install(lower,harvest=False):
             call+='answer'
         else:call+='let v='+kind+'(op,&w);'+decode
         path.write_text(text[:m.end()]+'\n'+call+text[end:])
+    if not harvest:
+        shutil.copyfile(here/'rows.rs',lower/'grouped/row_edits.rs')
+        with g.open('a') as f:f.write('\nmod row_edits;\n')
+        t=g.read_text()
+        i=t.index('{',t.index('fn styled('))
+        g.write_text(t[:i+1]+"""
+        use crate::group_bridge::*;
+        let mut w=Wire::default();
+        w.roles(class.cx,std::slice::from_ref(node));w.node(node);
+        let v=bytes(78+2*separated as u32+swiped as u32,&w);
+        row_edits::apply(node,class,&w,&v)"""+t[t.index('\n}',i):])
+        msg=lower/'grouped/messages.rs'
+        msg.write_text(msg.read_text().replace('use super::{is, Stray};','use super::Stray;'))
+        shutil.copyfile(here/'sections.rs',lower/'grouped/section_edits.rs')
+        t=g.read_text()
+        i=t.index('{',t.index('fn sections('))
+        j=t.index('\n}',t.index('fn section('))
+        g.write_text(t[:i+1]+'\n    section_edits::sections(style,children,class,declaration_arms)\n}\nmod section_edits;\nuse cell::{over,stray_label,Stray};\n'+t[j+2:])
+        # Omit dead private implementations so an accidental fallback
+        # becomes a compile error even if no fixture reaches it.
+        for path in [lower/'cells.rs',*(lower/'grouped').glob('*.rs')]:
+            if path.stem in {'row_edits','section_edits'}:continue
+            body=path.read_text()
+            body=re.sub(r'(?ms)^(?:///[^\n]*\n)*fn [A-Za-z_]+.*?^}\n','',body)
+            path.write_text(body)
+        body=g.read_text()
+        start=body.index('{',body.index("fn symbol<'a>"))
+        body=body[:start+1]+(here/'symbol.rs').read_text()+body[body.index('\n}',start):]
+        body=body[:body.index('fn grown_field(')]+body[body.index('pub(crate) fn row('):]
+        body=body[:body.index('#[derive(Clone, Copy)]\nstruct Place')]+body[body.index('#[derive(Clone)]\nenum Count'):]
+        body=body[:body.index('impl Count {')]+'mod row_edits;\n'
+        g.write_text(body)
+    if fixtures:
+        original=(here.parent/'cases.rs').read_text()
+        cases=original.split('#[test]')[0]
+        cases+=original[original.index('fn icon('):original.index('#[test]',original.index('fn icon('))]
+        if harvest:
+            original=original_grouped
+            i=original.index('let mut rows = split(&side_rows(attrs, class, span))')
+            j=original.index('\n    }',i)
+            reference=original[i:j].replace('self.fns.get(f).map(|(_, body)| *body)','None')
+            cases+='fn inspect_class(attrs:&[Attr],class:&[Attr])->Result<Vec<Attr>,LowerError>{let span=at();'+reference+'}\n'
+        else:cases+=(here/'inspect.rs').read_text()
+        (lower/'grouped/compare_cases.rs').write_text(cases+(here/'replay_cases.rs').read_text())
+        with g.open('a') as f:f.write('\n#[cfg(test)] mod compare_cases;\n')
     if harvest:
         shutil.copyfile(here.parent/'cases.rs',lower/'grouped/group_cases.rs')
         with (lower/'grouped.rs').open('a') as f:f.write('\n#[cfg(test)] mod group_cases;\n')

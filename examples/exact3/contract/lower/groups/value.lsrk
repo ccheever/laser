@@ -61,7 +61,9 @@ fn cl_g_count(x: Slice[u8], p, n: u32) -> bool:
   var v:u32=0
   for i in p+9..<end:
     if x[i]<48 or x[i]>57: return false
-    v=v*10+as_u32(x[i])-48
+    let digit=as_u32(x[i])-48
+    if v>429496729 or (v==429496729 and digit>5): return false
+    v=(v*10)+digit
   return v==n
 
 fn cl_g_counted(x: Slice[u8], pair, n: u32) -> bool:

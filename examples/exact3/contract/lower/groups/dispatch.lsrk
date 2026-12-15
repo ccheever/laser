@@ -69,4 +69,10 @@ pub fn cl_groups_query(op: u32, x: Slice[u8], edit dst: Slice[u8]) -> u32:
   if op==74 or op==75: return cl_grouped_list_rows(x:, cover: op==75, edit dst:)
   if op==76: return cl_grouped_side_rows(x:, attrs: cl_g_first(x:, p: 0), class: cl_g_at(x:, p: 0, index: 1), start: 0, marked: true, edit dst:)
   if op==77: return cl_grouped_class_with_sides(x:, edit dst:)
+  if op==78 or op==79 or op==80 or op==81: return cl_grouped_row(x:, separated: op>=80, swiped: op==79 or op==81, edit dst:)
+  if op==82: return cl_grouped_sections(x:, edit dst:)
+  if op==83: return cl_g_section_labels(x:, edit dst:)
+  if op==84: return cl_g_section_shape(x:, edit dst:)
+  if op==85: return cl_grouped_section(x:, edit dst:)
+  if op==86: return cl_grouped_symbol(x:)
   return CL_NONE-1

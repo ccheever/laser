@@ -29,8 +29,7 @@ pub(crate) fn selected(attrs:&[Attr],kept:&[Attr])->Vec<u8>{
     v
 }
 pub(crate) fn reads(w:&Wire,names:&[String])->Vec<u8>{
-    // Map occurrences by unique spans in the generated probes. Ambiguous
-    // identifiers are compared by spelling in the replay.
+    // Preserve every occurrence in order, including repeated spellings.
     let mut v=Vec::new();
     for n in names {v.extend(u32::try_from(n.len()).unwrap().to_le_bytes());v.extend(n.as_bytes())}
     let _=w;
@@ -253,21 +252,26 @@ pub(crate) fn shadow_bytes(original:&[Attr],rows:&[Attr])->Vec<u8>{
     v
 }
 pub(crate) fn column_answer(node:&Node,result:&Node,conds:&Conds)->Vec<u8>{
-    fn emit(v:&mut Vec<u8>,e:&Expr,conds:&Conds){
+    fn emit(v:&mut Vec<u8>,e:&Expr,conds:&Conds,origin:contract_syntax::Span){
         match e{
+            Expr::None(at) if *at!=origin=>{
+                v.push(b'!');
+                let i=conds.iter().position(|(_,s,_)|s==at).unwrap();
+                v.extend(i.to_string().as_bytes());v.push(0);
+            }
             Expr::None(_)=>v.push(b'-'),
             Expr::Ternary(c,a,b,span)=>{
                 v.push(b'?');
                 let k=conds.iter().find(|(key,at,_)|key==&**c&&at==span).unwrap();
-                v.extend(k.2.to_le_bytes());emit(v,a,conds);emit(v,b,conds)
+                v.extend(k.2.to_le_bytes());emit(v,a,conds,origin);emit(v,b,conds,origin)
             }
             _=>literal(v,e),
         }
     }
-    let (Node::Element{attrs:before,..},Node::Element{attrs,..})=(node,result)else{return vec![]};
+    let (Node::Element{attrs:before,span,..},Node::Element{attrs,..})=(node,result)else{return vec![]};
     let mut v=vec![];
     if let Some(row)=attrs[..attrs.len()-before.len()].iter().find(|a|a.name=="ua:padding-top"){
-        emit(&mut v,&row.value,conds)
+        emit(&mut v,&row.value,conds,*span)
     }else{v.push(b'-')}
     v
 }

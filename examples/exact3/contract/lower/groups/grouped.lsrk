@@ -214,3 +214,36 @@ pub fn cl_grouped_class_with_sides(x: Slice[u8], edit dst: Slice[u8]) -> u32:
     index+=1
     p=cl_g_end(x:, p:)
   return pos
+
+// Asset aliases are resolved from the same schema table as the assets
+// group. For a named icon only accessory roles override its spelling.
+fn cl_g_apple(id: u32) -> u32:
+  if id==cl_assets_symbol_role(b"forward-chevron"): return 2
+  if id==cl_assets_symbol_role(b"checkmark"): return 3
+  if id==cl_assets_symbol_role(b"info"): return 4
+  return 0
+
+pub fn cl_grouped_symbol(x: Slice[u8]) -> u32:
+  if not cl_g_tag(x:, p: 0, s: b"image"): return 0
+  let src=cl_g_first(x:, p: 0)
+  if not cl_g_prefix(x:, p: src, s: b"symbol:"): return 0
+  if cl_g_kind(x:, p: src)==35: return 1
+  if cl_g_kind(x:, p: src)!=12: return 0
+  let role=x.tail(src+16).take(cl_g_body(x:, p: src)-src-16)
+  let direct=cl_assets_symbol_role(name: role)
+  if direct!=CL_NONE:
+    let apple=cl_g_apple(id: direct)
+    if apple!=0: return apple
+    return 100+direct
+  let sf=role.len>=3 and role.eq_at(0,b"sf/")
+  var p=cl_g_end(x:, p: src)
+  while p<x.len:
+    let label=cl_g_first(x:, p:)
+    if (sf and role.len>3 and cl_g_is(x:, p: label, s: role.tail(3))) or (not sf and cl_g_is(x:, p:, s: role)):
+      let id=cl_assets_symbol_role(x.tail(label+9).take(cl_g_body(x:, p: label)-label-9))
+      let apple=cl_g_apple(id:)
+      if apple!=0: return apple
+      break
+    p=cl_g_end(x:, p:)
+  if sf: return 6
+  return 5

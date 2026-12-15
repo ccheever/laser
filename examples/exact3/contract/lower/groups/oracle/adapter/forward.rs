@@ -14,7 +14,13 @@ pub(crate) fn query(op:u32,w:&Wire)->(u32,Vec<u8>){
 }
 pub(crate) fn scalar(op:u32,w:&Wire)->u32 {query(op,w).0}
 pub(crate) fn bytes(op:u32,w:&Wire)->Vec<u8>{
-    let (n,mut v)=query(op,w);
+    let (mut n,mut v)=query(op,w);
+    while n==u32::MAX{
+        let len=v.len().checked_mul(2).unwrap();
+        assert!(len<=u32::MAX as usize);
+        v.resize(len,0);
+        n=cl_ffi::cl_groups_query(op,&w.0,&mut v).unwrap();
+    }
     assert!(n as usize<=v.len());
     v.truncate(n as usize);
     v
@@ -32,14 +38,14 @@ pub(crate) fn strings(mut b:&[u8])->Vec<String>{
     v
 }
 use contract_syntax::Span;
-fn take<'a>(v:&mut &'a [u8],n:usize)->&'a [u8]{let (a,b)=v.split_at(n);*v=b;a}
-fn word(v:&mut &[u8])->u32{u32::from_le_bytes(take(v,4).try_into().unwrap())}
-fn string(v:&mut &[u8])->String{
+pub(crate) fn take<'a>(v:&mut &'a [u8],n:usize)->&'a [u8]{let (a,b)=v.split_at(n);*v=b;a}
+pub(crate) fn word(v:&mut &[u8])->u32{u32::from_le_bytes(take(v,4).try_into().unwrap())}
+pub(crate) fn string(v:&mut &[u8])->String{
     let n=v.iter().position(|b|*b==0).unwrap();
     let s=std::str::from_utf8(take(v,n)).unwrap().to_owned();
     take(v,1);s
 }
-fn expression(v:&mut &[u8],base:Option<&Expr>,span:Span)->Expr{
+pub(crate) fn expression(v:&mut &[u8],base:Option<&Expr>,span:Span)->Expr{
     match take(v,1)[0]{
         b'='=>base.unwrap().clone(),
         b'?'=>{
@@ -269,6 +275,7 @@ pub(crate) fn column_padding(conds:&Conds,mut v:&[u8],span:Span)->Expr{
     fn read(conds:&Conds,v:&mut &[u8],span:Span)->Expr{
         match take(v,1)[0]{
             b'-'=>Expr::None(span),
+            b'!'=>Expr::None(conds[string(v).parse::<usize>().unwrap()].1),
             b's'=>Expr::Str(string(v),span),
             b'?'=>{
                 let id=word(v);

@@ -1,14 +1,14 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/lower/src/cells.rs,74,src,partial,1,cells.lsrk,Awaiting adapter and differential recheck.
-contract/lower/src/disabled_look.rs,69,src,partial,1,disabled.lsrk,Awaiting adapter and differential recheck.
-contract/lower/src/grouped.rs,1500,src,partial,1,grouped.lsrk,Style decisions marks owners and accessory. Pending sections and rows. List and side plans awaiting verification.
-contract/lower/src/grouped/actions.rs,135,src,partial,1,actions.lsrk,Awaiting adapter and differential recheck.
-contract/lower/src/grouped/cell.rs,337,src,partial,1,cell.lsrk column.lsrk,Column and traversal added. Pending differential recheck.
-contract/lower/src/grouped/inputs.rs,86,src,partial,1,inputs.lsrk,Awaiting adapter and differential recheck.
-contract/lower/src/grouped/lines.rs,186,src,partial,1,lines.lsrk,Pending integrated recheck
-contract/lower/src/grouped/messages.rs,220,src,partial,1,messages.lsrk,Pending integrated recheck
-contract/lower/src/grouped/native.rs,93,src,partial,1,native.lsrk,Awaiting adapter and differential recheck.
-contract/lower/src/grouped/shadow.rs,191,src,partial,1,shadow.lsrk,Motion parsing and keyframe selection. Pending differential recheck.
-contract/lower/src/grouped/title.rs,86,src,partial,1,title.lsrk,Awaiting adapter and differential recheck.
-contract/lower/src/grouped/value.rs,176,src,partial,1,value.lsrk,Awaiting adapter and differential recheck.
-contract/lower/src/row_look.rs,50,src,partial,1,row_look.lsrk,Awaiting adapter and differential recheck.
+contract/lower/src/cells.rs,74,src,partial,1,cells.lsrk,Awaiting final replay and unmodified-suite adapter check.
+contract/lower/src/disabled_look.rs,69,src,partial,1,disabled.lsrk,Awaiting final replay and unmodified-suite adapter check.
+contract/lower/src/grouped.rs,1500,src,partial,1,grouped.lsrk rows.lsrk sections.lsrk,Awaiting final replay and unmodified-suite adapter check.
+contract/lower/src/grouped/actions.rs,135,src,partial,1,actions.lsrk,Awaiting final replay and unmodified-suite adapter check.
+contract/lower/src/grouped/cell.rs,337,src,partial,1,cell.lsrk column.lsrk,Awaiting final replay and unmodified-suite adapter check.
+contract/lower/src/grouped/inputs.rs,86,src,partial,1,inputs.lsrk,Awaiting final replay and unmodified-suite adapter check.
+contract/lower/src/grouped/lines.rs,186,src,partial,1,lines.lsrk,Awaiting final replay and unmodified-suite adapter check.
+contract/lower/src/grouped/messages.rs,220,src,partial,1,messages.lsrk,Awaiting final replay and unmodified-suite adapter check.
+contract/lower/src/grouped/native.rs,93,src,partial,1,native.lsrk,Awaiting final replay and unmodified-suite adapter check.
+contract/lower/src/grouped/shadow.rs,191,src,partial,1,shadow.lsrk,Awaiting final replay and unmodified-suite adapter check.
+contract/lower/src/grouped/title.rs,86,src,partial,1,title.lsrk,Awaiting final replay and unmodified-suite adapter check.
+contract/lower/src/grouped/value.rs,176,src,partial,1,value.lsrk,Awaiting final replay and unmodified-suite adapter check.
+contract/lower/src/row_look.rs,50,src,partial,1,row_look.lsrk,Awaiting final replay and unmodified-suite adapter check.

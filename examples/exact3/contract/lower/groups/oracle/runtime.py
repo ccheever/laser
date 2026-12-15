@@ -45,3 +45,28 @@ def integrate(run=None):
     del os.environ['GROUP_TRACE']
     assert result['contract-lower']['hits']
     return result
+
+def differential(run=None):
+    folder=work/'proofs'
+    if folder.exists():shutil.rmtree(folder)
+    folder.mkdir()
+    answers=[]
+    for harvest in [True,False]:
+        src=stage()
+        install(src,harvest,True)
+        if not harvest:link(work,overlay)
+        label='expected' if harvest else 'actual'
+        path=work/(label+'.txt')
+        path.unlink(missing_ok=True)
+        os.environ['GROUP_SEMANTIC']=str(path)
+        os.environ['GROUP_HARVEST']=str(folder if not harvest else work/'inputs')
+        (work/'inputs').mkdir(exist_ok=True)
+        cargo(label,'contract-lower',run,('--lib','compare_cases','--','--test-threads=1'))
+        answers.append(path.read_text().splitlines())
+    del os.environ['GROUP_SEMANTIC'],os.environ['GROUP_HARVEST']
+    assert answers[0] and answers[0]==answers[1],[(i,r,k) for i,(r,k) in enumerate(zip(*answers)) if r!=k][:4]
+    rows=set()
+    for f in folder.glob('*.rows'):
+        rows.update(s+'-' if s.endswith(' ') else s for s in f.read_text().splitlines())
+    assert rows
+    return len(answers[0]),'\n'.join(sorted(rows))+'\n'

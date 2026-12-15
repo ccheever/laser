@@ -43,6 +43,18 @@ pub fn cl_grouped_column(x: Slice[u8], edit dst: Slice[u8]) -> u32:
           if not sc_set(edit words: written.as_mut_slice(), id:, on: true): return CL_NONE
         if not sc_set(edit words: seen.as_mut_slice(), id:, on: true): return CL_NONE
       if not sc_row_box(words: written.as_slice(), column: group==1, subtitle: group==1): continue
+      // None takes the span of the previous fallback. A nested
+      // conditional may have introduced a distinct source location.
+      var clear:u32=1
+      if fallback>1:
+        let prior=choices.at(fallback-2)
+        if prior.yes==prior.no:
+          clear=fallback
+        else:
+          let source=cl_g_first(x:, p: prior.cond)
+          if source!=CL_NONE:
+            if not choices.push(ClGroupsChoice(cond: source, yes: 1, no: 1)): return CL_NONE
+            clear=choices.len+1
       let base=stack.len
       if not stack.push(cl_g_first(x:, p:)): return CL_NONE
       while stack.len>base:
@@ -80,7 +92,7 @@ pub fn cl_grouped_column(x: Slice[u8], edit dst: Slice[u8]) -> u32:
           if test!=15 and not stack.push(no): return CL_NONE
           if test!=14 and not stack.push(yes): return CL_NONE
         else if k==12 or k==14 or k==15 or k==16 or k==25:
-          if not results.push(1): return CL_NONE
+          if not results.push(clear): return CL_NONE
         else:
           if not results.push(fallback): return CL_NONE
       fallback=results.at(0)
@@ -97,7 +109,23 @@ pub fn cl_grouped_column(x: Slice[u8], edit dst: Slice[u8]) -> u32:
     else:
       let choice=choices.at(id-2)
       pos=cl_put(edit dst:, pos:, part: b"?")
-      pos=cl_g_put(edit dst:, pos:, v: choice.cond)
+      if choice.yes==choice.no:
+        pos=cl_put(edit dst:, pos:, part: b"!")
+        pos=cl_put(edit dst:, pos:, part: x.tail(choice.cond+9).take(cl_g_body(x:, p: choice.cond)-choice.cond-9))
+        pos=cl_put(edit dst:, pos:, part: b"\x00")
+        if pos==CL_NONE: return CL_NONE
+        continue
+      // Equal conditions (including spans) share the first projection.
+      var key=choice.cond
+      var i:u32=0
+      while i<key:
+        if cl_g_kind(x:, p: i)==19:
+          let c=cl_g_first(x:, p: i)
+          if cl_g_kind(x:, p: c)==cl_g_kind(x:, p: key) and cl_g_same_name(x:, a: c, b: key):
+            key=c
+            break
+        i=cl_g_body(x:, p: i)
+      pos=cl_g_put(edit dst:, pos:, v: key)
       if not stack.push(choice.no): return CL_NONE
       if not stack.push(choice.yes): return CL_NONE
     if pos==CL_NONE: return CL_NONE

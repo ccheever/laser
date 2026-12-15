@@ -36,6 +36,7 @@ impl Wire {
             Expr::Let{..} => (23,""),
             Expr::Match{..} => (24,""),
             Expr::Some(..) => (25,""),
+            Expr::Unary(contract_syntax::UnOp::Neg,..)=>(34,""),
             _=>(20,""),
         };
         let p=self.start(k,v);
@@ -159,25 +160,30 @@ impl Wire{
 }
 pub(crate) type Conds=Vec<(Expr,contract_syntax::Span,u32)>;
 impl Wire{
-    pub fn column_expr(&mut self,e:&Expr,conds:&mut Conds){
+    pub fn column_expr(&mut self,e:&Expr,conds:&mut Conds,origin:contract_syntax::Span){
         if let Expr::Ternary(c,a,b,span)=e{
             let v=self.start(19,"");
             let id=conds.iter().position(|(expr,at,_)|expr==&**c&&at==span).unwrap_or(conds.len());
             if id==conds.len(){conds.push(((**c).clone(),*span,self.pos()))}
-            self.leaf(match **c{Expr::Bool(true,_)=>15,Expr::Bool(false,_)=>14,_=>20},&id.to_string());
-            self.column_expr(a,conds);self.column_expr(b,conds);self.end(v);
+            let key=self.start(match **c{Expr::Bool(true,_)=>15,Expr::Bool(false,_)=>14,_=>20},&id.to_string());
+            if *span!=origin{
+                let source=conds.iter().position(|(_,at,_)|at==span).unwrap();
+                self.leaf(36,&source.to_string());
+            }
+            self.end(key);
+            self.column_expr(a,conds,origin);self.column_expr(b,conds,origin);self.end(v);
         }else{self.expr(e)}
     }
     pub fn column(&mut self,node:&Node,row:&[Attr],class:crate::grouped::ClassRows<'_>)->Conds{
         let mut conds=vec![];
-        if let Node::Element{attrs,..}=node{
+        if let Node::Element{attrs,span,..}=node{
             let p=self.start(1,"");
             for a in [row,attrs.as_slice()]{
                 let i=self.start(0,"");let own=class.own(a);
                 let expanded=class.expand(&own).ok().flatten().map(|(_,v)|v).unwrap_or_default();
                 for attr in expanded.iter().chain(own.iter()){
                     let j=self.start(if attr.written{11}else{33},&attr.name);
-                    self.column_expr(&attr.value,&mut conds);self.end(j)
+                    self.column_expr(&attr.value,&mut conds,*span);self.end(j)
                 }
                 self.end(i);
             }

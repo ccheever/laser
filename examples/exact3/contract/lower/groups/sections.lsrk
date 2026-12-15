@@ -1,0 +1,193 @@
+pub fn cl_grouped_sections(x: Slice[u8], edit dst: Slice[u8]) -> u32:
+  var p=cl_g_body(x:, p: 0)
+  var pos:u32=0
+  while p<x.len:
+    if pos>=dst.len: return CL_NONE
+    dst[pos]=as_u8(cl_g_yes(pos==0 and cl_g_kind(x:, p:)==1))
+    pos+=1
+    p=cl_g_end(x:, p:)
+  return pos
+
+// Only these elements can own a folded label. Preserve the declaration
+// generation for the subsequent fold queries.
+fn cl_g_section_labels(x: Slice[u8], edit dst: Slice[u8]) -> u32:
+  if not cl_g_tag(x:, p: 0, s: b"section"):
+    var pos=cl_put(edit dst:, pos: 0, part: b"Ea grouped list holds `section`s, not `")
+    pos=cl_put(edit dst:, pos:, part: x.tail(9).take(cl_g_body(x:, p: 0)-9))
+    return cl_put(edit dst:, pos:, part: b"`: put rows in a `section`")
+  var pos=cl_put(edit dst:, pos: 0, part: b"+")
+  let children=cl_g_at(x:, p: 0, index: 2)
+  var p=cl_g_body(x:, p: children)
+  var index:u32=0
+  while p<cl_g_end(x:, p: children):
+    if cl_g_tag(x:, p:, s: b"header") or cl_g_tag(x:, p:, s: b"footer"):
+      pos=cl_g_put(edit dst:, pos:, v: index)
+    index+=1
+    p=cl_g_end(x:, p:)
+  return pos
+
+fn cl_g_section_shape(x: Slice[u8], edit dst: Slice[u8]) -> u32:
+  var n:u32=0
+  var head:u32=0
+  var tail:u32=0
+  var p=cl_g_body(x:, p: 0)
+  while p<x.len:
+    if n==head and cl_g_tag(x:, p:, s: b"header"): head+=1
+    if cl_g_tag(x:, p:, s: b"footer"):
+      tail+=1
+    else:
+      tail=0
+    n+=1
+    p=cl_g_end(x:, p:)
+  if head>1 or tail>1: return cl_put(edit dst:, pos: 0, part: b"Ea section has at most one `header` and one `footer`")
+  var tmp:FixedArray[u8,8]=fixed_new()
+  var label=CL_NONE
+  p=cl_g_body(x:, p: 0)
+  for i in 0..<n:
+    if i<head or i>=n-tail:
+      if label==CL_NONE and not cl_grouped_text_label(x:, children: cl_g_at(x:, p:, index: 2)): label=i
+    else if cl_grouped_stray_label(x:, node: p, edit dst: tmp.as_mut_slice())>0:
+      let pos=cl_put(edit dst:, pos: 0, part: b"S")
+      return cl_g_put(edit dst:, pos:, v: i)
+    p=cl_g_end(x:, p:)
+  if label!=CL_NONE:
+    let pos=cl_put(edit dst:, pos: 0, part: b"L")
+    return cl_g_put(edit dst:, pos:, v: label)
+  if dst.len<3: return CL_NONE
+  dst[0]=43
+  dst[1]=as_u8(head)
+  dst[2]=as_u8(tail)
+  return 3
+
+fn cl_g_visibility(x: Slice[u8], root: u32) -> bool:
+  var i=root
+  while i<cl_g_end(x:, p: root):
+    let k=cl_g_kind(x:, p: i)
+    if k==19 or k==23:
+      i=cl_g_end(x:, p: cl_g_first(x:, p: i))
+    else if k==21 or k==22:
+      i=cl_g_body(x:, p: i)
+    else:
+      if k!=18 and not cl_g_str(x:, p: i, s: b"block") and not cl_g_str(x:, p: i, s: b"none"): return false
+      i=cl_g_end(x:, p: i)
+  return true
+
+fn cl_g_drawn(x: Slice[u8], p: u32) -> bool:
+  var ids:FixedArray[u8,256]=fixed_new()
+  let n=cl_g_style_rows(name: x.tail(p+9).take(cl_g_body(x:, p:)-p-9), edit ids: ids.as_mut_slice())
+  if n==CL_NONE: return false
+  if n==0: return true
+  let styles=sc_group(b"styles")
+  for i in 0..<n:
+    let id=as_u32(ids[i])
+    if id==cl_g_style_id(b"margin-top") or id==cl_g_style_id(b"margin-bottom"): continue
+    if id==cl_g_style_id(b"display"):
+      if not cl_g_visibility(x:, root: cl_g_first(x:, p:)): return false
+    else:
+      let row=sc_child(p: styles, i: id)
+      if sc_bool(p: row, key: b"layout") and not sc_bool(p: row, key: b"text") and not sc_bool(p: row, key: b"inherited"): return false
+  return true
+
+fn cl_g_section_error(at: u32, why: Slice[u8], edit dst: Slice[u8]) -> u32:
+  var pos=cl_put(edit dst:, pos: 0, part: b"A")
+  pos=cl_g_put(edit dst:, pos:, v: at)
+  return cl_put(edit dst:, pos:, part: why)
+
+fn cl_g_label_sheet(style: Slice[u8], footer: bool, start: u32, edit dst: Slice[u8]) -> u32:
+  var pos=cl_put(edit dst:, pos: start, part: b"ua:box-sizing\x00sborder-box\x00")
+  if cl_same(a: style, b: b"inset-grouped"):
+    pos=cl_put(edit dst:, pos:, part: b"ua:padding-left\x00s-exact-grouped-label-inset\x00ua:padding-right\x00s-exact-grouped-label-inset\x00")
+  else if cl_same(a: style, b: b"grouped"):
+    pos=cl_put(edit dst:, pos:, part: b"ua:padding-left\x00s-exact-grouped-label-inset-edge\x00ua:padding-right\x00s-exact-grouped-label-inset-edge\x00")
+  else:
+    pos=cl_put(edit dst:, pos:, part: b"ua:padding-left\x00s-exact-grouped-label-inset-plain\x00ua:padding-right\x00s-exact-grouped-label-inset-plain\x00")
+  if footer: return cl_put(edit dst:, pos:, part: b"ua:padding-top\x00s-exact-grouped-footer-padding-top\x00ua:padding-bottom\x00s-exact-grouped-footer-padding-bottom\x00ua:font-size\x00s-exact-grouped-footer-font\x00ua:color\x00s-exact-secondary-label\x00\x00")
+  return cl_put(edit dst:, pos:, part: b"ua:padding-top\x00s-exact-grouped-header-padding-top\x00ua:padding-bottom\x00s-exact-grouped-header-padding-bottom\x00ua:font-size\x00s-exact-body\x00ua:color\x00s-exact-grouped-header-color\x00ua:font-weight\x00s-exact-grouped-header-weight\x00\x00")
+
+fn cl_g_card_sheet(style: Slice[u8], cardless: bool, start: u32, edit dst: Slice[u8]) -> u32:
+  var pos=start
+  if cardless:
+    pos=cl_put(edit dst:, pos:, part: b"ua:background-color\x00stransparent\x00")
+  else if cl_same(a: style, b: b"plain"):
+    pos=cl_put(edit dst:, pos:, part: b"ua:background-color\x00s-exact-grouped-ground-plain\x00")
+  else:
+    pos=cl_put(edit dst:, pos:, part: b"ua:background-color\x00s-exact-grouped-card-fill\x00")
+  if cl_same(a: style, b: b"inset-grouped"):
+    if not cardless: pos=cl_put(edit dst:, pos:, part: b"ua:border-width\x00s-exact-grouped-card-edge-width\x00ua:border-style\x00s-exact-grouped-card-edge-style\x00ua:border-color\x00s-exact-grouped-separator\x00")
+    pos=cl_put(edit dst:, pos:, part: b"ua:margin-left\x00s-exact-grouped-card-inset\x00ua:margin-right\x00s-exact-grouped-card-inset\x00")
+    if not cardless: pos=cl_put(edit dst:, pos:, part: b"ua:border-radius\x00s-exact-grouped-card-radius\x00ua:corner-shape\x00s-exact-grouped-card-corner-shape\x00")
+  if cl_same(a: style, b: b"grouped"):
+    if not cardless: pos=cl_put(edit dst:, pos:, part: b"ua:border-top-width\x00s-exact-grouped-edge-width\x00ua:border-bottom-width\x00s-exact-grouped-edge-width\x00ua:border-top-style\x00ssolid\x00ua:border-bottom-style\x00ssolid\x00ua:border-color\x00s-exact-grouped-separator\x00")
+    pos=cl_put(edit dst:, pos:, part: b"ua:margin-left\x00s-exact-grouped-edge-inset\x00ua:margin-right\x00s-exact-grouped-edge-inset\x00")
+    if not cardless: pos=cl_put(edit dst:, pos:, part: b"ua:border-radius\x00s-exact-grouped-edge-radius\x00ua:corner-shape\x00s-exact-grouped-card-corner-shape\x00")
+  if not cardless: pos=cl_put(edit dst:, pos:, part: b"ua:row-gap\x00s-exact-grouped-separator-gap\x00")
+  return cl_put(edit dst:, pos:, part: b"ua:overflow\x00shidden\x00\x00")
+
+pub fn cl_grouped_section(x: Slice[u8], edit dst: Slice[u8]) -> u32:
+  let flags=cl_g_kind(x:, p: 0)
+  let head=(flags&1)!=0
+  let tail=(flags&2)!=0
+  let first=(flags&4)!=0
+  let style=x.tail(9).take(cl_g_body(x:, p: 0)-9)
+  let attrs=cl_g_first(x:, p: 0)
+  let own=cl_g_end(x:, p: attrs)
+  let class=cl_g_end(x:, p: own)
+  var cardless=false
+  var p=cl_g_body(x:, p: own)
+  while p<class:
+    if cl_g_is(x:, p:, s: b"background-color"):
+      if not cl_g_str(x:, p: cl_g_first(x:, p:), s: b"transparent"):
+        return cl_g_section_error(at: p, why: b"a section's `background-color` is the literal `\"transparent\"`, which drops its card; the system draws the card otherwise", edit dst:)
+      cardless=true
+    p=cl_g_end(x:, p:)
+  let c=cl_g_find(x:, attrs: own, key: b"class", last: false)
+  if cardless and c!=CL_NONE:
+    return cl_g_section_error(at: c, why: b"a section without its card takes no `class`: a class's background would show through", edit dst:)
+  if (flags&8)!=0: return cl_put(edit dst:, pos: 0, part: b"X")
+  var shadows=false
+  for pass in 0..<2:
+    var root=class
+    if pass==1: root=own
+    p=cl_g_body(x:, p: root)
+    while p<cl_g_end(x:, p: root):
+      if cl_grouped_is_shadow(name: x.tail(p+9).take(cl_g_body(x:, p:)-p-9)):
+        if cardless: return cl_g_section_error(at: p, why: b"a section without its card takes no `box-shadow`: the shadow belongs to the card", edit dst:)
+        shadows=true
+      p=cl_g_end(x:, p:)
+  for pass in 0..<2:
+    var root=own
+    if pass==1: root=class
+    p=cl_g_body(x:, p: root)
+    while p<cl_g_end(x:, p: root):
+      if not cl_g_drawn(x:, p:):
+        var err=cl_g_section_error(at: p, why: b"a grouped list's section is laid out by the platform, its rows one under another across the card, so its `", edit dst:)
+        err=cl_put(edit dst:, pos: err, part: x.tail(p+9).take(cl_g_body(x:, p:)-p-9))
+        return cl_put(edit dst:, pos: err, part: b"` would place the rows where the native list cannot draw them; a section takes only `margin-top`, `margin-bottom` and `display=\"none\"` of its own layout: leave the rest to the list, or lay the rows out in a `column` of your own")
+      p=cl_g_end(x:, p:)
+  if dst.len<3: return CL_NONE
+  dst[0]=43
+  dst[1]=as_u8(cl_g_yes(not cardless))
+  dst[2]=as_u8(cl_g_yes(shadows))
+  var pos:u32=3
+  if cl_same(a: style, b: b"plain"):
+    pos=cl_put(edit dst:, pos:, part: b"ua:margin-top\x00n0\x00ua:margin-bottom\x00n0\x00")
+  else:
+    pos=cl_put(edit dst:, pos:, part: b"ua:margin-top\x00s-exact-grouped-section-top")
+    if head: pos=cl_put(edit dst:, pos:, part: b"-header")
+    if first: pos=cl_put(edit dst:, pos:, part: b"-first")
+    pos=cl_put(edit dst:, pos:, part: b"\x00ua:margin-bottom\x00s-exact-grouped-section-bottom")
+    if tail: pos=cl_put(edit dst:, pos:, part: b"-footer")
+    pos=cl_put(edit dst:, pos:, part: b"\x00ua:width\x00s-exact-grouped-section-width\x00ua:max-width\x00s-exact-grouped-section-max-width\x00ua:margin-left\x00s-exact-grouped-section-margin-inline\x00ua:margin-right\x00s-exact-grouped-section-margin-inline\x00")
+  pos=cl_put(edit dst:, pos:, part: b"\x00")
+  p=cl_g_body(x:, p: attrs)
+  while p<own:
+    if pos>=dst.len: return CL_NONE
+    dst[pos]=1
+    if cl_g_is(x:, p:, s: b"background-color") or cl_grouped_moves_to_card(name: x.tail(p+9).take(cl_g_body(x:, p:)-p-9)): dst[pos]=0
+    if shadows and cl_g_is(x:, p:, s: b"transition"): dst[pos]=2
+    p=cl_g_end(x:, p:)
+    pos+=1
+  pos=cl_g_card_sheet(style:, cardless:, start: pos, edit dst:)
+  if head: pos=cl_g_label_sheet(style:, footer: false, start: pos, edit dst:)
+  if tail: pos=cl_g_label_sheet(style:, footer: true, start: pos, edit dst:)
+  return pos

@@ -176,6 +176,7 @@ fn shapes(){
 }
 #[test]
 fn value_cases(){
+    value::grows(&branch(vec![],vec![]));
     for name in ["flex","flex-grow","flex-shrink","flex-basis","min-width","width","height"]{
         for e in [ident("x"),text(" none "),text("0.5"),text(""),text("　none"),text("noneX"),text("1"),Expr::Number(-2.0,at()),Expr::Number(0.0,at()),Expr::Number(0.1,at())]{
             let n=el("column",vec![a(name,e)],vec![]);
@@ -203,6 +204,7 @@ fn value_cases(){
 }
 #[test]
 fn groups_cases(){
+    covers_viewport(&[]);covers_viewport(&[branch(vec![],vec![])]);
     for tag in ["list","column"]{
         for style_name in ["none","inset-grouped","plain","grouped","invalid"]{
             for suffix in [None,Some(a("appearance",text("none"))),Some(a("appearance",ident("x"))),Some(a("virtualized",Expr::Bool(false,at()))),Some(a("virtualized",ident("x")))]{
@@ -330,6 +332,9 @@ fn column_cases(){
         let _=over(node,&mut |n|Ok(n.clone()));
         let _=over(node,&mut |_|crate::err("stop","stop",at()));
     }
+    let conditional=|name:&str,line|Expr::Ternary(Box::new(ident(name)),Box::new(text("auto")),Box::new(Expr::None(at())),Span::at(line,4,5,0));
+    let own=el("column",vec![a("min-height",conditional("x",4))],vec![line.clone()]);
+    cell::column(&own,&[a("height",conditional("y",5))],ClassRows{rows:&|_|Ok(None),without_inherited:&|_|None,cx:None});
     let mut seed=0x5a7eu32;
     for key in ["height","align-items","min-height","background-color","border-radius","border-top-left-radius","padding","font","justify-content"]{
         let choices=[text("auto"),Expr::None(at()),ident("mode"),Expr::Bool(true,at()),Expr::Bool(false,at())];
