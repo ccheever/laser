@@ -152,3 +152,46 @@ characters outside printable ASCII and the explicitly escaped controls.
 The declaration sidecar accepts UTF-8 names. A sign-bit shift combining
 a u64 literal and inline u32 multiplication raised LSR0105. Giving the
 shift its own u32 binding cleared it. gd_decode now certifies no_alloc.
+
+## Scope of the current evidence
+
+[observed] On the Exact3 pin fa6a2bcc the fixture harvester links
+the original data crate and core derives. It instruments scratch copies
+to observe private inputs. It captures the loose reader's actual
+position on both exits. The vector writer uses the original declaration
+default encoders. K knows their canonical bytes, not the function
+values. Synthetic schema and conversion cases add truncations, capacity
+changes, missing paths, reordered fields and zero-width counts. Every
+emitted family needs a replay function or generation fails. The three
+previously restated test files keep their original controls.
+
+[observed] The Rust index tests use arbitrary ordered and destructible
+types, 32-byte alignment, panic recovery and seeded allocation and
+cost faults. Three-arm records cover a bounded scalar mutation trace
+and merge observations. The native comparison exercises the much
+larger operation streams. It uses order-preserving scalar representatives.
+The file stays partial. No exact claim about Rust layouts, destructor
+ordering, allocator movement, generic iterators or panic safety follows.
+
+[observed] The overlay is deliberately incomplete. It uses fresh
+scratch targets and compares the data test directory and dependent
+source tree with their originals. The selected runtime methods
+exercise real consumers. The remaining Rust bodies still take part in
+those runs. No row claims integrated replacement of its whole API.
+The source rows describe only the behaviors named in the ledger.
+The shape checker accepts caller-provided metadata. Handwritten
+Data implementations and typed migration closures still need a
+language-level interface. Malformed internal arenas, arbitrary
+nested plans and untested combinations of faults and reordering remain
+outside this evidence.
+
+[observed] Clean ./check.sh passed on dc92ac9b. Both production
+targets certified 727 of 1,483 sites, leaving 756 runtime checks per
+target. All 5,318 records in 24 families replayed. The combined suite
+passed 62/62 on optimized native, forced-check ASan/UBSan, Pilot
+and Wasm. Another 26 direct ABI comparisons passed. All 55 independent
+edits caused test failures. The original Rust data suite passed 55.
+The selective adapter passed 55 data and 88 dependent input tests.
+Repository checks passed including 22 caps regression tests. The
+checked-in evidence records this run. Rung 2 applies only to the
+implemented portions on partial rows.
