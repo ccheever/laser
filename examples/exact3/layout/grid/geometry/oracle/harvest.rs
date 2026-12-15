@@ -63,6 +63,7 @@ fn main() {
     item_cases();
     limits_cases();
     container_cases();
+    child_cases();
 }
 
 fn pack(a: LayoutUnit, b: LayoutUnit) -> u64 {
@@ -287,6 +288,66 @@ fn container_cases() {
         };
         for (part,bits) in answers.into_iter().enumerate() {
             println!("container_bits\t{part}\t{}\t{}\t{pref}\t{block}\t{lo}\t{hi}\t{ratio}\t{flags}\t{bits}",w.mode as u32,w.direction as u32);
+        }
+    }
+}
+
+fn child_cases() {
+    use LayoutUnit as U;
+    use LengthValue::*;
+    use SizeKeyword::*;
+    use GridAlignment::*;
+    let u=U::from_raw;
+    let values=[Auto,Keyword(MinContent),Keyword(MaxContent),Keyword(FitContent),
+                Keyword(Stretch),Keyword(Content),Px(-0.),Px(10.),Percent(0.5)];
+    let calc=CalcTable::default();
+    let mut cases=vec![];
+    for flags in 0..32 {
+        for (ai,ab) in [(1,1),(2,2),(3,1)] {
+            cases.push((0,0,0,ai,ab,flags,0,0,0,0));
+        }
+    }
+    for n in 0..55 {
+        cases.push((n%5,n%2,(n/5)%5,n%3+1,(n/3)%3+1,n%32,n%4,(n/7)%9,(n/2)%9,n%9));
+    }
+    cases.extend([(0,0,0,1,1,9,0,0,8,0),(0,0,0,1,1,9,0,7,0,0),
+                  (0,0,0,1,1,1,0,0,0,5),(1,1,1,3,1,8,0,0,0,0)]);
+    let available=|a|match a { Available::Definite(x)=>(0u64,x),Available::MinContent=>(1,U::ZERO),Available::MaxContent=>(2,U::ZERO) };
+    for (pm,pd,cm,ai,ab,flags,ma,low,high,block) in cases {
+        let p=BoxStyle{writing:directions().nth(pm*2+pd).unwrap(),..Default::default()};
+        let parent=BoxGeometry::new(&p,&QuestionKind::Layout(ConstraintSpace{writing:p.writing,env:EnvRevision(81),..Default::default()}),&calc).unwrap();
+        let align=[AlignSelf::Auto,AlignSelf::Normal,AlignSelf::Stretch,AlignSelf::Start];
+        let mut s=BoxStyle{writing:directions().nth(cm*2).unwrap(),border:sides([15,15,15,15].map(u)),
+            box_sizing:if flags&16!=0 {BoxSizing::BorderBox} else {BoxSizing::ContentBox},
+            leaf_sizing:if flags&4!=0 {LeafSizing::Replaced{ratio_from_host:true}} else {LeafSizing::Intrinsic},
+            aspect_ratio:(flags&8!=0).then_some(AspectRatio::new(3.,2.)),
+            size:[Auto,values[block]],min_size:[Auto,values[low]],max_size:[Auto,values[high]],
+            margin:[Px(11./64.),Px(-5./64.),if ma&2!=0 {Auto} else {Px(3./64.)},if ma&1!=0 {Auto} else {Px(7./64.)}],
+            ..Default::default()};
+        s.grid_item.justify_self=Safe(align[ai]);
+        s.grid_item.align_self=Standard(align[ab]);
+        let answers=match ItemGeometry::new((&parent,&p),(&s,flags&1!=0),[(-109,u(719)),(57,u(313))],flags&2!=0,&calc) {
+            Err(UnitDiagnostic::NeedsIntrinsicSize)=>vec![(1u64<<40)|4],
+            Err(e)=>panic!("{e:?}"),
+            Ok(g)=>{
+                let space=&g.space;
+                let [fi,fb]=space.fixed;
+                let [bi,bb]=space.percent_basis;
+                let [(ti,i),(tb,b)]=space.available.map(available);
+                let mask=g.margin.iter().flatten().enumerate().fold(0u64,|a,(n,x)| a|((x.is_some() as u64)<<n));
+                let bits=mask|((g.fit_inline as u64)<<4)|((g.safe[0] as u64)<<5)|((g.safe[1] as u64)<<6)|
+                    ((fi.is_some() as u64)<<7)|((fb.is_some() as u64)<<8)|((bi.is_some() as u64)<<9)|((bb.is_some() as u64)<<10)|
+                    ((space.new_formatting_context as u64)<<11)|(ti<<12)|(tb<<14)|(space.env.0<<16);
+                let ratio=match g.ratio_block_size(&s,u(30),&calc) {
+                    Ok(None)=>0,Ok(Some(x))=>(1u64<<32)|(x.raw() as u32 as u64),
+                    Err(UnitDiagnostic::NeedsIntrinsicSize)=>(1u64<<40)|4,Err(e)=>panic!("{e:?}")};
+                let margins=g.margin.map(|v|pack(v[0].unwrap_or_default(),v[1].unwrap_or_default()));
+                vec![pack(fi.unwrap_or_default().0,fb.unwrap_or_default().0),pack(i,b),
+                    pack(bi.unwrap_or_default(),bb.unwrap_or_default()),margins[0],margins[1],ratio,bits]
+            }
+        };
+        for (part,bits) in answers.into_iter().enumerate() {
+            println!("child_bits\t{part}\t{pm}\t{pd}\t{cm}\t{ai}\t{ab}\t{flags}\t{ma}\t{low}\t{high}\t{block}\t{bits}");
         }
     }
 }

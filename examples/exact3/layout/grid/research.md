@@ -252,3 +252,15 @@ stretch. Authored arithmetic uses the vendored layout implementation.
 Only Calc needs the caller's table result. The focused container checks
 do not cover expression trees. Margin and padding values and the frame's
 borrowed storage slots remain inputs at this boundary.
+
+### Grid item construction
+
+Measured and synthetic replacements, both writing orientations, measuring
+with the second axis absent, explicit stretch, block-to-inline ratio
+transfer, max/min constraints and auto margins added 1,079 comparisons.
+Both the isolated and combined runs rejected all 38 seeded changes and
+passed 9,857 geometry comparisons on three laser test arms and Wasm.
+The item constructor computes child offers, bases, flags, fixed sizes and
+ratio-block size. The frame supplies resolved margins, edge status and
+Calc results. None of the box or item constructors yet substitutes for
+the Rust constructor in the integrated run.

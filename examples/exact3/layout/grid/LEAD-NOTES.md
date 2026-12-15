@@ -56,3 +56,13 @@ types.lsrk, lib.lsrk and distribution.lsrk in order. The last unit file
 uses Arena. Omit it for standalone geometry on Wasm. Include it for the
 full native join. I renamed geometry's gd_keyword to gd_intrinsic_value
 after the join caught a conflict with the identifier parser.
+
+Box callers can reserve six La table slots with gd_box_slots. Pass resolved
+padding, padding-edge border, gutters and trimmed margins to
+gd_box_geometry_new. Pref/min/max calculation replies are read only for
+Calc. gd_box_intrinsic_space maps an intrinsic question before that call.
+Use gd_item_slot for a reserved space. gd_item_geometry_new takes the
+two GdArea values, two GdAlignment values, resolved TRBL margins and a
+padding status with the edges. It installs the child space and item only
+on success. All three sizing entries return LaResolvedLength with the
+layout API's diagnostic tags. See geometry/oracle/boundary.lsrk for calls.
