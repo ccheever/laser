@@ -770,7 +770,7 @@ cases reached K for lexical work independently of their owner’s test status. R
 of the mixed pipeline. The final Wasm run checks the lexer vectors
 again in Node. Only a successful run writes [evidence.json](evidence.json).
 
-Scaffolding measured with wc -l comprises 2,710 lines in check.sh and
+Scaffolding measured with wc -l comprises 2,709 lines in check.sh and
 the top level of oracle/, plus 555 lines in oracle/adapter/. The cursor
 check and oracle add 6,994 lines, including its adapter. The compiler
 emits bindings in scratch. None of these lines count as ported.
@@ -861,3 +861,12 @@ crossed a compiler change and its members fixture failed to compile.
 The isolated cursor check began after the switch. The corrected
 members fixture passed the ninth check. The root evidence file
 remains the last successful lexer run with its own pins and scope.
+
+The seventeenth merge at d3b9ae7f4 used compiler 9d7587d8. Both
+build forms on both targets approved 6,734 of 10,636 sites. All
+115 statement traces, 11 parity tests and 29 assembly mutations
+matched expectations. The eleventh run finished seven group checks
+and all lexical replays, then failed the final compiler pin check.
+Its results remain scoped to that snapshot. The tree group now
+compares the CLI plan digest failure to untouched Rust and records
+the failing case separately.

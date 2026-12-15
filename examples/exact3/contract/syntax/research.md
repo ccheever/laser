@@ -1203,3 +1203,19 @@ folds, 20 unit probes and five short loans. All 168 integration
 tests passed. The original and installed parsers agreed on 70
 attribute expressions including adjacent and separated suffixes,
 malformed input, negative zero and a multiline group.
+
+## Compiler change during the seventeenth merge
+
+The standalone input at 03bed92cd and d3b9ae7f4 has SHA-256
+41f49382d3c401b14e9518f7a04df025b8b539e4c560dee680cab0cadc3ee2dd.
+The compiler change from 2f0700f0 to 9d7587d8 left 3,902 residual
+checks out of 10,636 sites, down from 3,912. Counts by function
+show two more in base_exact, seven fewer in cs_decl_route, three
+fewer in cs_one_spelling_edit and one fewer each in cs_cst_address
+and cs_p_keyframes_decl. The runtime guards stay enabled.
+
+The same 100 public records passed all 100 import tests. The
+imported production graph uses eleven. The lexical run at aea779b74
+finished 52 shards, 25 mutations and native and Wasm replay. The
+last pin comparison detected the change and refused publication.
+See lead-evidence.json for the group statuses on that snapshot.
