@@ -41,3 +41,18 @@ pub fn g2_wait_edit(action: u32, scope, payload: bool) -> u32:
 		if payload: return 4
 		return 2
 	return 0
+
+// Only the renderer can perform inspect_picture_records. Count callbacks
+// separately from pending payloads, including failed placements.
+@export_abi
+pub fn g2_picture_visit(previous: u64) -> u64:
+	return previous+1
+
+// A missing layer or wait table makes ordinary synchronization a no-op.
+// Debug queries require an installed wait and return a distinct refusal.
+@export_abi
+pub fn g2_picture_service(pending: bool, command: u32) -> u32:
+	if command>2: return 0
+	if pending: return command+1
+	if command==0: return 0
+	return 4

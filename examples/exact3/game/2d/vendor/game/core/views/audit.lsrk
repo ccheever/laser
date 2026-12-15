@@ -1,0 +1,19 @@
+// Findings are ordered by input column and then by bit, low first.
+// Preserve the exact metric payload even when both advisories fire.
+@export_abi
+pub fn gc_sim_copy_audit(rows, live, allocated: u32, width, pages, copied, writes, subpages: u64, edit metrics: Slice[u64]) -> u32:
+	if metrics.len<3: return 4
+	let projected=gs_column_stats_projected_64_row_bytes(rows:, pages:, subpages:, width:)
+	let amp=gs_column_stats_copy_amplification(writes:, width:, copied:)
+	let occ=gs_column_stats_occupancy(live:, allocated:, rows:)
+	metrics[0]=projected.value
+	metrics[1]=as_u64(amp)
+	metrics[2]=as_u64(occ)
+	let threshold: f32=8.0
+	let sparse: f32=0.125
+	var mask: u32=0
+	if projected.present!=0 and f32_from_bits(amp)>=threshold and copied>=gs_saturating_bytes(a: projected.value, b: 2):
+		mask=1
+	if allocated>=4 and live>0 and f32_from_bits(occ)<sparse and width>=16:
+		mask=mask|2
+	return mask
