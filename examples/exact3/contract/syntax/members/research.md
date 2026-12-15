@@ -30,3 +30,19 @@ storage, so a bad cut discards the staged prefix. The mark editor
 checks breadth-first partitions before pushing child IDs in reverse.
 This keeps slot ownership local to each stack entry. No dependency on
 motion is needed inside these modules.
+
+## Differential and integration
+
+A scratch workspace keeps every corpus directory visible. Only syntax
+and its dependency closure plus contract-validate participate in Cargo
+resolution. The locked package headers must also exist in Exact3's lock.
+The driver links the unmodified release crate before instrumentation.
+The capture and adapter operate on a disposable source copy.
+
+Capture collected 137,307 calls with 1,394 unique projections. The 968
+distinct repository views carried no extracted part marks. A constructed
+view adds repeated attributes, a non-string part and a nested slot fill.
+The first full replay passed on all three engines. The integrated run
+passed 167 syntax tests and one dependent test. The dependent exercises
+parsing and expansion but has little coverage of the specialized methods.
+Running the driver a second time over the adapter checks those methods.
