@@ -67,3 +67,5 @@ signed_simple	simple collapsed row	let active=s.simple or t.collapsed==0	let act
 signed_simple	negative expansion	return as_i64(w.hi)>0 or (w.hi==0 and w.lo!=0)	return w.hi!=0 or w.lo!=0
 signed_simple	negative freeze	as_i64(weight.hi)<0 or lu_less	false or lu_less
 wrap	line before subtraction	as_i64(i)<0 or tracks.len	line<s.first or tracks.len
+initial	initial change flag	changed: false, count: 0)	changed: true, count: 0)
+initial	empty around distribution	align==4 and count>0:	align==4 and count>=0:

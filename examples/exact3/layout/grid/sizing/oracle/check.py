@@ -195,6 +195,13 @@ def owner_tests(abi):
     assert evidence["owner_cycles"]==96
     run(work/"owner_vectors","oracle/traces.tsv")
     evidence["owner_traces"]=len(Path("oracle/traces.tsv").read_text().splitlines())
+    shutil.copyfile("oracle/refusal.rs",abi/"refusal.rs")
+    run("clang","-std=c11","-ffp-contract=off","-fno-strict-aliasing","-I",abi,
+        "-c","oracle/refusal.c","-o",abi/"refusal.o")
+    run("rustc","--edition=2021",abi/"refusal.rs","-Clink-arg="+str(abi/"refusal.o"),
+        "-o",work/"refusal")
+    run(work/"refusal")
+    evidence["owner_allocation_refusal"]=True
 
 def main():
     from integration import overlay,integrated,extra_tests

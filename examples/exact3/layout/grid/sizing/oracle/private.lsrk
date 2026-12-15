@@ -324,3 +324,12 @@ pub fn test_gd_sz_wrap() -> bool:
 	if gd_axis_sizing_positioned_edge(s:, tracks:, line: GD_SZ_MISSING+9, start: true)!=3: return false
 	if gd_axis_sizing_positioned_edge(s:, tracks:, line: GD_SZ_MISSING+9, start: false)!=GD_SZ_MISSING: return false
 	return gd_axis_sizing_positioned_edge(s:, tracks:, line: GD_SZ_MISSING+10, start: true)==GD_SZ_MISSING
+
+// Empty Around distribution has no gutter or divisor. A fresh search
+// has neither frozen candidates nor changes from an earlier pass.
+pub fn test_gd_sz_initial() -> bool:
+	facets no_gc, fuel
+	if gd_sz_spacing(align: 4, free: 8, i: 0, count: 0)!=0: return false
+	if gd_sz_spacing(align: 4, free: 8, i: 0, count: 1)!=4: return false
+	let f=gd_sz_find_new(span: GdRange(start: 0, end: 1), target: 3, gaps: 1)
+	return not f.changed and not f.freezing
