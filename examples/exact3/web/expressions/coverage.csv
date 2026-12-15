@@ -6,5 +6,5 @@ web/src/expr.rs,1478,src,untouched,0,,Interface only
 web/src/expr_print.rs,481,src,untouched,0,,Interface only
 web/src/expr_script.rs,32,src,untouched,0,,Interface only
 web/src/expr_tests.rs,1207,test,untouched,0,,Interface only
-web/src/number_rows.rs,26,src,untouched,0,,Interface only
+web/src/number_rows.rs,26,src,complete,1,number_rows.lsrk,Standalone replay and Lean
 web/src/number_rows_tests.rs,51,test,untouched,0,,Interface only

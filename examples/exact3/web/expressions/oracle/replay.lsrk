@@ -1,0 +1,16 @@
+fn web_expressions_replay(flags: u32, src: Slice[u8], error: u32, expected: Slice[u8]) -> bool:
+	facets fuel
+	var buf: FixedArray[u8, 16384]=fixed_new()
+	var n=web_number_rows(flags:, src:, diagnose: false, edit dst: buf.as_mut_slice().take_mut(expected.len))
+	if error==1:
+		if n!=-4: return false
+		n=web_number_rows(flags:, src:, diagnose: true, edit dst: buf.as_mut_slice().take_mut(expected.len))
+	if n!=as_i64(expected.len) or not buf.as_slice().eq_at(0,expected): return false
+	if n==0: return true
+	return web_number_rows(flags:, src:, diagnose: error==1, edit dst: buf.as_mut_slice().take_mut(expected.len-1))==-1
+
+pub fn test_web_expressions_wire_misuse() -> bool:
+	facets fuel
+	var buf: FixedArray[u8, 8]=fixed_new()
+	if web_number_rows(flags: 8, src: b"", diagnose: false, edit dst: buf.as_mut_slice())!=-3: return false
+	return web_number_rows(flags: 0, src: b"\xff", diagnose: false, edit dst: buf.as_mut_slice())==-2
