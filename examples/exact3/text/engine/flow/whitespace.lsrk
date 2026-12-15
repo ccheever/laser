@@ -23,7 +23,7 @@ pub fn te_phase_two(mode: u32) -> u32:
 fn te_flow_space(cp: u32) -> bool:
 	return cp==32 or cp==9 or cp==10 or cp==13
 
-fn te_flow_control(cp: u32) -> bool:
+pub fn te_flow_control(cp: u32) -> bool:
 	if cp>=0x202a and cp<=0x202e: return true
 	if cp>=0x2066 and cp<=0x2069: return true
 	return cp==0x200e or cp==0x200f or cp==0x61c

@@ -15,6 +15,7 @@ from run import run, test, literal, commands, scratch, rust_pin, compiler_pin, l
 from workspace import dependency_paths, prepare
 from groups import fragment, members
 import paragraph
+import item_cases
 
 oracle = here / "oracle"
 root = here.parent
@@ -27,8 +28,8 @@ def record():
     assert suite.count("#[test]") == 2
     code = (oracle / "record.rs").read_text() + suite[suite.index("#[test]"):].replace("#[test]", "")
     shutil.copyfile(oracle / "adapter/meta.rs", scratch / "meta.rs")
-    code += (oracle / "paragraph.rs").read_text()
-    code = code.replace('fn main() {', 'fn main() { paragraph_cases();')
+    code += (oracle / "paragraph.rs").read_text() + (oracle / "items.rs").read_text()
+    code = code.replace('fn main() {', 'fn main() { paragraph_cases(); item_cases();')
     (scratch / "record.rs").write_text(code)
     run("rustc", "--edition=2021", "-O", "-C", "panic=abort", "-C", "lto=thin", "-C", "codegen-units=1",
         *deps, "--extern", f"exact_text={release}/libexact_text.rlib",
@@ -86,7 +87,7 @@ def mutations():
         ("normal_cr", "ch==10 or ch==13", "ch==10"),
         ("normal_ctrl", "if text[i]>=128:", "if text[i]>240:"),
         ("normal_edge", "and next!=0xffffffff", "and next==0xffffffff"),
-        ("normal_end", "if cp==0xffffffff:", "if cp==0xffffffff: return 0\n\t\tif cp==0xfffffffe:"),
+        ("normal_end", "if cp==0xffffffff: return -1\n\t\tpos=", "if cp==0xffffffff: return 0\n\t\tpos="),
         ("normal_room", "dst.len<text.len", "dst.len<=text.len"),
         ("modes_pre", "mode==0 or mode==1 or mode==4", "mode==0 or mode==1"),
         ("modes_wrap", "mode!=1 and mode!=2", "mode!=1"),
@@ -107,13 +108,19 @@ def main():
     record()
     source = sources()
     body, counts = cases()
-    passed = test(source + body, "flow_tests")
+    item_tests, item_counts = item_cases.cases(literal)
+    counts.update(item_counts)
+    passed = test(source + body + item_tests, "flow_tests")
     trace, counts["paragraph"] = paragraph.cases(literal)
     passed += test(paragraph.source()+trace, "paragraph_tests")
     replay = commands.copy()
     commands.clear()
     proof = build(source)
     proof["owner"] = paragraph.owner(run)
+    run("rustc", "--edition=2021", "-O", "-L", "native=.", "-l", "static=paragraph",
+        oracle / "owner.rs", "-o", "flow_owner")
+    proof["cancellations"] = int(run("./flow_owner"))
+    assert proof["cancellations"] == 11
     run(laser, "build", "flow_tests.lsrk", "--target=wasm32", "--lean", "--release", "-o", "replay.wasm")
     wasm = int(run("node", root / "oracle/wasm.mjs"))
     build_commands = commands.copy()
@@ -122,6 +129,9 @@ def main():
     for key, old, new in mutations():
         assert source.count(old)==1, key
         refused[key] = test(source.replace(old, new)+body, key, True)
+    for key, old, new in item_cases.mutations():
+        assert source.count(old)==1, key
+        refused[key] = test(source.replace(old, new)+item_tests, key, True)
     small, _ = paragraph.cases(literal, short=True)
     for key, old, new in paragraph.mutations():
         assert paragraph.source().count(old)==1, key

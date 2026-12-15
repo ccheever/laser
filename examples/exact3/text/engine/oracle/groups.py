@@ -116,7 +116,6 @@ def check(run):
         tmp.mkdir()
         env = dict(os.environ, TMPDIR=str(tmp), CARGO_TARGET_DIR=str(tmp / "target"),
                    LASER_CACHE_DIR=str(tmp / "cache"))
-        env.pop("LANE_ROOT", None)
         p = run("bash", "./check.sh", cwd=root / g, env=env, probe=True)
         (stage / "check.log").write_text(p.stdout)
         if p.returncode:
@@ -129,6 +128,13 @@ def check(run):
                 if data.get("ok") is False:
                     failures.append(g + " reported a failed check")
             checked[g] = "passed"
+            if path.exists() and g == "flow" and data.get("ok"):
+                # This group belongs to the lead. Never write another lane's evidence.
+                shutil.copyfile(path, here / g / "evidence.json")
+                checked[g] = dict(result="passed", vectors=data["rungs"]["2"]["vectors"],
+                                  passed_per_arm=data["rungs"]["2"]["passed_per_arm"],
+                                  mutants=len(data["rungs"]["2"]["mutations_refused"]),
+                                  wasm=data["rungs"]["1"]["wasm"])
     joined_result = build(run, groups)
     if failures:
         raise RuntimeError(", ".join(failures))

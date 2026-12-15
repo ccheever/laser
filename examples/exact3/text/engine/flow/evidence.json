@@ -13,17 +13,19 @@
         "$LASER build flow.lsrk --target=wasm32 --lean --release -o flow.wasm",
         "$LASER build whitespace.lsrk --lean --release --emit-abi siblings",
         "$LASER build paragraph.lsrk --owner TeFlowOwner --lean --release --emit-abi paragraph --static-lib libparagraph.a --json",
+        "rustc --edition=2021 -O -L native=. -l static=paragraph $ENGINE/flow/oracle/owner.rs -o flow_owner",
+        "./flow_owner",
         "$LASER build flow_tests.lsrk --target=wasm32 --lean --release -o replay.wasm",
         "node $ENGINE/oracle/wasm.mjs"
       ],
       "lean": {
         "native64": {
-          "approved": 65,
-          "residual": 35
+          "approved": 85,
+          "residual": 45
         },
         "wasm32": {
-          "approved": 65,
-          "residual": 35
+          "approved": 85,
+          "residual": 45
         },
         "sibling": {
           "approved": 62,
@@ -32,9 +34,10 @@
         "owner": {
           "approved": 144,
           "residual": 74
-        }
+        },
+        "cancellations": 11
       },
-      "wasm": 8
+      "wasm": 25
     },
     "2": {
       "commands": [
@@ -57,6 +60,18 @@
         "$LASER test modes_pre.lsrk --target=native64 --json",
         "$LASER test modes_wrap.lsrk --target=native64 --json",
         "$LASER test modes_hang.lsrk --target=native64 --json",
+        "$LASER test item_break.lsrk --target=native64 --json",
+        "$LASER test item_tab.lsrk --target=native64 --json",
+        "$LASER test item_payload.lsrk --target=native64 --json",
+        "$LASER test item_source.lsrk --target=native64 --json",
+        "$LASER test item_utf16.lsrk --target=native64 --json",
+        "$LASER test item_map.lsrk --target=native64 --json",
+        "$LASER test item_end.lsrk --target=native64 --json",
+        "$LASER test item_virtual.lsrk --target=native64 --json",
+        "$LASER test item_control.lsrk --target=native64 --json",
+        "$LASER test cell_tag.lsrk --target=native64 --json",
+        "$LASER test cell_char.lsrk --target=native64 --json",
+        "$LASER test cell_mark.lsrk --target=native64 --json",
         "$LASER test flow_yield.lsrk --target=native64 --json",
         "$LASER test flow_look.lsrk --target=native64 --json",
         "$LASER test flow_crlf.lsrk --target=native64 --json",
@@ -73,9 +88,12 @@
       "vectors": {
         "normal": 185,
         "modes": 6,
+        "items": 69,
+        "cells": 52,
+        "pushes": 6,
         "paragraph": 406
       },
-      "passed_per_arm": 165,
+      "passed_per_arm": 182,
       "mutations_refused": {
         "normal_lead": 2,
         "normal_tail": 3,
@@ -90,6 +108,18 @@
         "modes_pre": 1,
         "modes_wrap": 1,
         "modes_hang": 1,
+        "item_break": 14,
+        "item_tab": 14,
+        "item_payload": 14,
+        "item_source": 14,
+        "item_utf16": 13,
+        "item_map": 14,
+        "item_end": 1,
+        "item_virtual": 1,
+        "item_control": 1,
+        "cell_tag": 1,
+        "cell_char": 1,
+        "cell_mark": 14,
         "flow_yield": 17,
         "flow_look": 17,
         "flow_crlf": 17,
@@ -106,6 +136,9 @@
       "sha256": {
         "normal": "4193949a28aec3f1f1593b2e5c5609ca2d396c22501f8db78445f1a7e2d1a978",
         "modes": "628a42bbecd6f9529a5601b5590e5da4110fc77a6b6ed38037b13566adad50ce",
+        "items": "22d53e532667e6b6e638f0dfd40e1d496d879b1a3b912eab10b5551924cbc5e6",
+        "cells": "3f3c1260d19e94708b01c4831c672096b453aa7a75ac47c0c6e96a818ad33a11",
+        "pushes": "37eb582d3ace051d1f8ccef9cf11e4ca22331644f212cade6d12aeb679d62379",
         "paragraph": "a301e68724b81d365b0502afffc2afe0eba458e78a637cccae3ccb1ef6bbca45"
       }
     }
