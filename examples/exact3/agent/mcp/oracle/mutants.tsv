@@ -11,7 +11,7 @@ offset	571	if mcp_uint(s:, p: off)<as_u64(total):	if false:
 last_key	58	k=mcp_next(s:, p: mcp_end(s:, p: k)+1)	k=0
 candidate	97	MCP_MAX_PROBE_CANDIDATES: u32=32	MCP_MAX_PROBE_CANDIDATES: u32=33
 handoff	99	dst[n]=37	dst[n]=36
-receipt	749	if not op_from_hex	if op_from_hex
+receipt	44	if not op_from_hex	if op_from_hex
 drift	545	adjust_args	change_args
 approval	117	if mcp_present(s:, p: approval):	if false:
 recheck	547	if recheck!=0:	if false:
@@ -29,3 +29,4 @@ log	0	flags+=4	flags+=2
 parse	750	EOF while parsing a list	EOF in list
 context_display	782	serialized context is	serialized context has
 paths	0	if mcp_present(s:, p: answer):	if false:
+invalid_receipt	749	receipt must be a 64-character hexadecimal SHA-256 digest	receipt must be a 32-character hexadecimal SHA-256 digest
