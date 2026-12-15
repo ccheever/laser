@@ -882,3 +882,26 @@ Discard all four scratch outputs on error. Retry CS_TOKEN_FULL
 with additional rows or CS_TEXT_FULL with additional replacement
 bytes. CS_NONE rejects a busy parser or inconsistent pending rows.
 An invalid closing cursor can yield CS_P_EXPECTED.
+
+## Checking the installed calls
+
+Run `bash omissions.sh "$work"` from this directory after check.sh,
+where work is the cursor scratch directory printed on its first line.
+In a root run this is the first line of cursor.log. Keep the Cargo
+target and checked workspace together. The audit uses the original
+stock outputs and compiles fresh drivers against the generated
+bindings. It does not write into the installed parser.
+
+The audit finds every binding in the installed crate except the
+lexer calls tested by the parent. It requires one target per name in
+oracle/omissions/targets.txt. The match driver compares eleven
+binary streams. The repair driver compares the printed attribute,
+element and optional rewrites. The output driver also observes CST
+addresses, leaf fields, geometry, binder names, hints, diagnostic
+ordering and edits. It appends identical observations to copies of
+the original and installed parsers.
+
+Controls must agree before the audit runs one binary at a time
+with the selected call returning its default value. A changed result
+or a Rust panic counts only after observing the selected binding.
+A timeout or a missing call fails the audit.

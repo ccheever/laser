@@ -1642,3 +1642,22 @@ in cursor/evidence.json. The twenty-fourth tree replay repeated the
 same three stock and installed CLI failures and matched 28 passes.
 Both superseded outer drivers were stopped between groups under
 disk pressure. Their results are scoped to the completed stages.
+
+## Omitting installed cursor calls
+
+The first audit ran two private parser drivers and the installed
+Cargo tests. It detected 53 of the 64 cursor bindings when each
+was replaced with a default result. Seven of the other eleven
+were never reached and four were reached without changing a checked
+result. An omitted declaration completion stalled the match probe.
+The repair probe detects the same omission with a Rust assertion.
+
+Added observations for leaf values, addresses, geometry, edit
+planning, a misplaced property, fresh option binders, platform
+keys and hints. Replaying only the three targeted drivers now
+detects every omission. On the cursor library from a8f5b5be5,
+34 changed bytes or records and 30 triggered a Rust panic. The
+undisturbed results all matched stock. The audit uses one process
+per trial and checks that the target binding was reached. It
+compares Rust and K outputs independently of the 433 K mutations.
+The script is a separate command after cursor/check.sh.
