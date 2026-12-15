@@ -6,9 +6,9 @@ K column omit the prefix `web_sources_`. See coverage.csv for delivery status.
 
 | Rust in sources.rs | K | State and result owner |
 |---|---|---|
-| can_reask, read_only | can_reask, read_only | K reads handler, region, gate and resource counts |
+| can_reask, read_only | count, can_reask, read_only | K reads handler, region, gate and resource counts |
 | Form, form | form | K maps type tags to shape and scalar or refusal |
-| extended, has_record | extended, has_record | K walks frozen resource and mutation types |
+| extended, has_record | extended, records, has_record | K walks frozen resource and mutation types |
 | decode, selected | decode, selected | K builds validation expressions and pointer selection |
 | helpers, REQUEST_HELPERS | helpers, WEB_SOURCES_REQUEST_HELPERS | K selects validator and request bytes |
 | GATES_END, request_mount, wire | WEB_SOURCES_GATES_END, request_mount, wire_step, emit, routed, spent, graphql, log, finish | K owns hook matching, retry and failure edits in a private runtime draft |
@@ -55,6 +55,11 @@ the declarations, constants used by siblings, reexports and original
 Rust tests. The three Rust integration binaries use their stock paths.
 The ABI records successful calls by process and function. The same
 witness gate must reject a run with all the stock Rust bodies restored.
+The limits test runs against both implementations. It checks the secret
+carrier, cycle, invalid initializer and three invalid reference panics.
+All public source functions must run. The direct differential driver
+also calls expand and has_record, which the ordinary publisher reaches
+through the template and type traversal code.
 
 K schedules wire edits and keyed and paginated rows using completion
 tags. The bridge forwards requests for expressions, authentication,
@@ -73,17 +78,30 @@ note](research.md) for line counts and limitations.
 
 ## Reproduction
 
-Source the port environment and set RUST_TREE to the reference checkout.
+Set LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR and a dedicated scratch
+CARGO_TARGET_DIR. Source the port environment for K_PIN, EXACT3_PIN
+and RUSTUP_TOOLCHAIN. Set RUST_TREE to the pinned reference checkout
+for the full comparison and bench. Use absolute environment paths so
+the subprocesses can change working directories. For a Rust-free build
+run `(unset RUST_TREE && ./check.sh k)`. This builds and verifies both
+libraries, runs the committed replay on three arms, runs the Wasm cases
+and rejects the explicit faults.
+
 Run `./check.sh` for native and Wasm verification, oracle regeneration
 and comparison, three-arm replay, explicit mutations, generated comparisons
 and Cargo integration. The generated program compiles pinned functions
 against test rows and the exact Cargo-selected plan and JSON libraries.
 It prints the first failing input and the check records each stream count.
-The script writes [evidence](evidence.json). It needs the existing pinned
+The script writes `$CARGO_TARGET_DIR/websources/evidence.json`. The
+[committed snapshot](evidence.json) is copied separately after success.
+The full check cleans only the test products of exact-static-web in the
+scratch target before harvesting. Cargo can otherwise reuse the previous
+wrapper's output when the checkout moves. It needs the existing pinned
 compiler and Lean checker, the reference toolchain, Cargo cache, Node,
 Bun, Playwright and Chromium. CHROME can name a local browser. Without
 node_modules the harness can expose cached Playwright to Bun via NODE_PATH.
-All build products go below CARGO_TARGET_DIR.
+All build products go below CARGO_TARGET_DIR. The K-only run uses
+websources-k and the benchmark writes websources-bench/baseline.json.
 
 Use `./check.sh replay` for committed K cases only and `./check.sh mutations`
 for the separate [seed-19 sample](oracle/seed19.tsv) of the implementation

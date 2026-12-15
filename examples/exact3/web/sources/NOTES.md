@@ -7,6 +7,11 @@ from plan, plan analysis, core-plan and core-eval. It keeps base_validate
 and base_scalar private in that library because the web library exports
 the same names.
 
+Pass explicit counts through web_sources_count before narrowing them.
+The records entry now returns 0, 1 or −3 for a missing type. In initializer
+flags bit 3 means a missing slot or resource. A −3 from these lookups
+maps back to an index panic. Other refusals preserve their original order.
+
 Drive web_sources_wire_step, web_sources_member_step and
 web_sources_page_step with the tag of the last successful completion.
 Start at zero. Dispatch one request at a time and propagate the first

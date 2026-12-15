@@ -90,12 +90,16 @@ Examples include every opcode byte, invalid UTF-8, truncated lengths,
 nested options, depth 63 through 65, non-finite wire numbers, missing
 hooks, duplicate names and header case. Non-finite instruction values
 compare by NaN class or exact bits. The reply trial also compares the
-list-limit side effect on failure.
+list-limit side effect on failure and record detection on the same
+million shapes. Error string comparisons use the pinned replace_once
+and replace_section functions and literal diagnostics checked against
+the pinned modules. Each diagnostic also runs with one byte too little
+output space. Missing and competing hooks test which failure wins.
 
-[Observed] The group has 1,679 lines of production K across
-19 top-level files. The excluded adapter has 1,273 Rust lines and
-24 Python lines. The rest of oracle has 907 Rust, 623 Python,
-41 JavaScript and 339 K lines. These counts exclude vendor files,
+[Observed] The group has 1,690 lines of production K across
+19 top-level files. The excluded adapter has 1,310 Rust lines and
+24 Python lines. The rest of oracle has 1,037 Rust, 747 Python,
+41 JavaScript and 404 K lines. These counts exclude vendor files,
 data and generated bindings.
 
 ## Misses and friction
@@ -109,7 +113,9 @@ changed a range token. After the bytecode work a new facts sample
 disabled the sole gate on an otherwise fixed view. A new test observes
 the transition from no gates to one. This sample also failed on rerun.
 The next run found two further holes. A section at offset zero
-and a missing route-head loop now have separate witnesses. The
+and a missing route-head loop now have separate witnesses. Changing
+the router or page guard in keyed to a conjunction also survived. The new witness checks all 64 flag combinations against an
+empty argument list, a dependency and an immutable state read. The
 [last sample per unit](oracle/seed19.tsv) retains the concrete edits.
 These are deterministic samples, with no claim of exhaustive predicate
 coverage. Two script-only files have no sites to mutate.
