@@ -7,9 +7,9 @@ evidence.
 
 | Highest rung | Files | Rust lines |
 |---|---:|---:|
-| 0 | 12 | 9,812 |
+| 0 | 11 | 9,182 |
 | 1 | 0 | 0 |
-| 2 | 0 | 0 |
+| 2 | 1 | 630 |
 | 3 | 55 | 16,911 |
 | 4 | 0 | 0 |
 | Total | 67 | 26,723 |
@@ -981,3 +981,30 @@ sampled mutations, 359 failed checks, 1 timed out in Wasm and
 The standalone reference command passed 299 LLP documents and
 2,028 references in 46,020 files with zero errors and zero unchecked.
 Merged 513a16a27 and started the root check with patterns included.
+
+The repository check with staged patterns evidence reached the
+same timeout (“2 check(s) failed in 60.02s”). The standalone
+validator passed on that tree before the merge.
+
+## Components development
+
+Components is the only group assigned to the lead. Start with the
+eligibility, call-site and graph checks in closed.rs.
+
+## Component selection in progress
+
+The first overlay and harvest failed with E0599 on `Anatomy::len`.
+The projection now uses `is_empty`, the actual source fact. The next
+overlay verified 185 sites with 445 residual checks, passed 78 type
+and two analyzer tests, and 2,758 Rust observations matched in Wasm.
+The first sampled changes exposed two gaps in button and link coverage
+and six in graph traversal. Added native and unlabelled descendants,
+missing targets, ordinary attributes and back edges. A scratch retry
+pointed at the wrong parent and raised `IndexError` before running
+its control. Retried against the crate parent. The extra lookup at
+reach line 90 cannot change the decision, as detailed in the ledger.
+
+The closed-selection checkpoint passed 3,188 vectors across 532 tests per
+arm including Wasm. All 53 directed edits failed on differing observations.
+This is a differential checkpoint. The group check still needs the other
+three modules and the generated comparison.
