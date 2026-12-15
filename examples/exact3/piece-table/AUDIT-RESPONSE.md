@@ -67,3 +67,23 @@ The check compares the test counts and failure names from the actual
 stock and adapted exact-governs runs. It preserves a failing integration
 exit status. See `evidence.json` for the host, compiler, replay and suite
 results. No integration credit is claimed for this crate.
+
+## Observed rerun at compiler 2f0700f0
+
+A clean macOS arm64 archive regenerated 151 vectors. All 169 tests passed
+on optimized native, ASan/UBSan, Pilot and Wasm. Lean verified both
+targets with 799 of 1,480 sites approved. All 20 named faults failed
+compiled tests and all nine generated million-case comparisons matched.
+
+The per-file search in `oracle/review-faults.tsv` seeded 303 faults
+across the nine authored implementation files. The unchanged declaration
+file offered zero candidates. There were 288 initial refusals, one
+non-advancing scan timeout and 14 survivors. Six survivors now fail on
+replay, including both equality positions on the CR diagnostic line.
+Eight are equivalent as explained in `mutation-survivors.tsv`. No
+timeout counts as a refusal. The search sampled up to 40 faults per
+file. Vendored snapshots and the replay harness are outside this count.
+
+The stock and adapted tests both passed 45 of 48. The failures were
+`a_check_that_names_nothing_is_refused`, `every_tracked_path_is_governed`
+and `every_header_parses`. The check exited 1 with the archive unchanged.
