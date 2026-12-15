@@ -40,11 +40,20 @@ fn cli_manifest_case(packed, text, app, r, q, m, columns: Slice[u8], success: bo
 	var err: FixedArray[u8, 1024]=fixed_new()
 	for i in 0..<as_u32(nt):
 		if i!=used[4]: return false
+		if cli_manifest_finish(plan:, used: used.as_slice(), edit rows: rows.as_mut_slice())!=-2: return false
+		if cli_prepare_face(plan:, text:, used: used.as_slice(), edit face: face.as_mut_slice(), edit data: data.as_mut_slice(), edit meta: meta.as_mut_slice().take_mut(1), edit sig: sig.as_mut_slice(), edit fields: fields.as_mut_slice(), edit frames: frames.as_mut_slice(), edit order: order.as_mut_slice(), edit aux: work.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit digest: digest.as_mut_slice(), edit err: err.as_mut_slice())!=-2: return false
 		let d=cli_prepare_face(plan:, text:, used: used.as_slice(), edit face: face.as_mut_slice(), edit data: data.as_mut_slice(), edit meta: meta.as_mut_slice(), edit sig: sig.as_mut_slice(), edit fields: fields.as_mut_slice(), edit frames: frames.as_mut_slice(), edit order: order.as_mut_slice(), edit aux: work.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit digest: digest.as_mut_slice(), edit err: err.as_mut_slice())
+		if d<=-10 and answer.len>0:
+			if cli_prepare_face(plan:, text:, used: used.as_slice(), edit face: face.as_mut_slice(), edit data: data.as_mut_slice(), edit meta: meta.as_mut_slice(), edit sig: sig.as_mut_slice(), edit fields: fields.as_mut_slice(), edit frames: frames.as_mut_slice(), edit order: order.as_mut_slice(), edit aux: work.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit digest: digest.as_mut_slice(), edit err: err.as_mut_slice().take_mut(answer.len-1))!=-1: return false
 		if d<0: return not success and d==-10-as_i64(answer.len) and err.as_slice().eq_at(0,answer)
+		var wrong: u32=1
+		if d>0: wrong=63
+		if cli_append_tool(plan:, text:, maxima:, face: face.as_slice().take(meta[0]), data: data.as_slice().take(meta[1]), digest: digest.as_slice().take(wrong), edit scan: scan.as_mut_slice().take_mut(columns.len), edit frames: frames.as_mut_slice(), edit used: used.as_mut_slice(), edit rows: rows.as_mut_slice(), edit buf: buf.as_mut_slice())!=-2: return false
 		let appended=cli_append_tool(plan:, text:, maxima:, face: face.as_slice().take(meta[0]), data: data.as_slice().take(meta[1]), digest: digest.as_slice().take(as_u32(d)), edit scan: scan.as_mut_slice().take_mut(columns.len), edit frames: frames.as_mut_slice(), edit used: used.as_mut_slice(), edit rows: rows.as_mut_slice(), edit buf: buf.as_mut_slice())
 		if appended<0: return false
 	if not success: return false
+	if cli_prepare_face(plan:, text:, used: used.as_slice(), edit face: face.as_mut_slice(), edit data: data.as_mut_slice(), edit meta: meta.as_mut_slice(), edit sig: sig.as_mut_slice(), edit fields: fields.as_mut_slice(), edit frames: frames.as_mut_slice(), edit order: order.as_mut_slice(), edit aux: work.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit digest: digest.as_mut_slice(), edit err: err.as_mut_slice())!=-2: return false
+	if cli_append_tool(plan:, text:, maxima:, face: face.as_slice().take(0), data: data.as_slice().take(meta[1]), digest: digest.as_slice().take(0), edit scan: scan.as_mut_slice().take_mut(columns.len), edit frames: frames.as_mut_slice(), edit used: used.as_mut_slice(), edit rows: rows.as_mut_slice(), edit buf: buf.as_mut_slice())!=-2: return false
 	let finished=cli_manifest_finish(plan:, used: used.as_slice(), edit rows: rows.as_mut_slice())
 	if finished!=as_i64(used[0]): return false
 	let size=cli_canonical(skip_digest: false, rows: rows.as_slice().take(used[0]), buf: buf.as_slice().take(used[1]), edit stack: frames.as_mut_slice(), edit order: order.as_mut_slice(), edit tmp: work.as_mut_slice(), edit dst: tmp.as_mut_slice())
