@@ -22,6 +22,7 @@ families = {
     'base64': 'padding',
     'reply': 'a6_formfeed surrogate pair array frame',
     'causes': 'causes extent',
+    'getter': 'getter-offset',
     'context': 'pen-width pen-dash pen-quality composite save style dash transform path rect',
     'error': 'message',
     'matrix': 'matrix inverse',

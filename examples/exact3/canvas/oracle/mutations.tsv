@@ -97,3 +97,4 @@ pen-width	v<=0.0 or v==pen.width	v<0.0 or v==pen.width
 pen-dash	s.len%2==1:	s.len%2==0:
 pen-quality	q==26 or q==pen.quality	q!=26 or q==pen.quality
 snapshot-copy	point[j]=cursor[j]	point[j]=cursor[0]
+getter-offset	if field==124: v=p.y	if field==124: v=p.x
