@@ -310,14 +310,17 @@ fn la_obs_dump_valid(m, rows, questions, counts, checks: Slice[u64], bytes: u32)
 	facets fuel
 	if not la_obs_span_ok(span: m[2], bytes:) or not la_obs_span_ok(span: m[3], bytes:): return false
 	if not la_obs_span_ok(span: m[16], bytes:) or not la_obs_span_ok(span: m[17], bytes:): return false
-	for i in 0..<checks.len:
-		if not la_obs_span_ok(span: checks[i], bytes:): return false
-	for i in 0..<(counts.len/2):
-		if counts[i*2]>4294967295: return false
-	for i in 0..<(questions.len/3):
-		if not la_obs_span_ok(span: questions[i*3], bytes:) or not la_obs_span_ok(span: questions[i*3+1], bytes:): return false
-	var remaining=as_u64(questions.len/3)
-	for i in 0..<(rows.len/14):
+	for check in 0..<checks.len:
+		if not la_obs_span_ok(span: checks[check], bytes:): return false
+	let pairs=counts.len/2
+	for item in 0..<pairs:
+		if counts[item*2]>4294967295: return false
+	let triples=questions.len/3
+	for question in 0..<triples:
+		if not la_obs_span_ok(span: questions[question*3], bytes:) or not la_obs_span_ok(span: questions[question*3+1], bytes:): return false
+	var remaining=as_u64(triples)
+	let records=rows.len/14
+	for i in 0..<records:
 		let r=rows.tail(i*14)
 		if r[0]==1:
 			if r[12]>as_u64(questions.len) or r[12]%3!=0: return false

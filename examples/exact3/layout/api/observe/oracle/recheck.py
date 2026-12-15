@@ -8,6 +8,9 @@ def main():
     tests(src)
     full=(OUT/'replay.lsrk').read_text()
     logs=sorted(Path('oracle/sweeps').glob('*.tsv'))
+    with open('mutation-survivors.tsv') as f:
+        equivalent={(r['file'],int(r['line']),r['was'],r['became'])
+                    for r in csv.DictReader(f,delimiter='\t') if r['reason'].strip()}
     report={}
     env=dict(os.environ)
     if os.uname().sysname=='Darwin':env['CCC_OVERRIDE_OPTIONS']='x-fuse-ld=lld'
@@ -25,18 +28,14 @@ def main():
             line=int(entry['line'])
             old=entry['was']
             new=entry['became']
-            if (name,line,old,new)in {('unfinished.lsrk',10,'32','33'),('state.lsrk',5,'<','<=')}:
-                counts['equivalent']+=1
-                continue
             file=Path(name).read_text()
             lines=file.splitlines(keepends=True)
             original=lines[line-1]
             recorded=entry['source'].strip()
-            # The final wire sends three txn bits instead of one derived boolean.
-            if (name,line,old)==('observe.lsrk',154,'e[26]!=0'):
-                old='e[26]==1'
-                recorded=recorded.replace(entry['was'],old)
             assert original.strip()==recorded,entry
+            if (name,line,old,new) in equivalent:
+                counts['equivalent']+=1
+                continue
             # kmutate reports a line and text, without a column offset.
             # Try every matching token where the line is ambiguous.
             locs=list(re.finditer(r'(?<!\w)'+re.escape(old)+r'(?!\w)' if old.isalpha() else re.escape(old),original))
