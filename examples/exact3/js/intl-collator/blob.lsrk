@@ -1,10 +1,8 @@
-const JC_MAGIC: Slice[u8]=b"EXICU02\x00"
-
 @export_abi
 pub fn jc_header(blob: Slice[u8]) -> bool:
 	if blob.len<8: return false
 	for i in 0..<8:
-		if blob[i]!=JC_MAGIC[i]: return false
+		if blob[i]!=INTL_MAGIC[i]: return false
 	return true
 
 fn jc_var(b: Slice[u8], edit r: JcReader, wide: bool) -> u64:
@@ -38,100 +36,59 @@ fn jc_bytes(b: Slice[u8], edit r: JcReader, text: bool) -> JcSpan:
 		if base_validate(data)!=as_u64(len): r.error=6
 	return JcSpan(pos:, len:)
 
-fn jc_header_row(b: Slice[u8], edit r: JcReader) -> u32:
-	if r.end-r.pos<5:
-		r.error=2
-		return 0
-	let flag=b[r.pos+4]
-	r.pos+=5
-	if flag>1:
-		r.error=4
-		return 0
-	if flag==1:
-		let checksum=jc_var(b:, edit r:, wide: true)
-	if r.pos>=r.end:
-		if r.error==0: r.error=2
-		return 0
-	if b[r.pos]>1:
-		r.error=5
-		return 0
-	r.pos+=1
-	return as_u32(jc_var(b:, edit r:, wide: false))
-
-// Index immutable payload spans once. Postcard permits a trailing suffix.
-// Like the raw provider, defer broken payload references to lookup.
 @export_abi
 pub fn jc_open(b: Slice[u8], edit table: Slice[u32]) -> u32:
 	facets no_gc, fuel
 	if not jc_header(b): return 1
-	var r=JcReader(pos: 8, end: b.len, error: 0)
-	let n=as_u32(jc_var(b:, edit r:, wide: false))
-	if r.error!=0: return r.error
-	if n>b.len-r.pos: return 2
-	if table.len<2 or n>(table.len-2)/2: return 7
-	for i in 0..<n:
-		let item=jc_bytes(b:, edit r:, text: false)
-		if r.error!=0: return r.error
-		table[i*2+2]=item.pos
-		table[i*2+3]=item.len
-	table[0]=r.pos
-	table[1]=n
-	let count=as_u32(jc_var(b:, edit r:, wide: false))
-	if r.error!=0: return r.error
-	for i in 0..<count:
-		let entries=jc_header_row(b:, edit r:)
-		if r.error!=0: return r.error
-		for j in 0..<entries:
-			let locale=jc_bytes(b:, edit r:, text: true)
-			let attr=jc_bytes(b:, edit r:, text: true)
-			let id=jc_var(b:, edit r:, wide: false)
-			if r.error!=0: return r.error
+	let n=intl_decode(src: b, edit index: table)
+	if n==-6: return 4
+	if n==-4: return 5
+	if n==-5: return 6
+	if n<0: return as_u32(0-n)
+	if as_u64(n)>as_u64(table.len): return 7
 	return 0
 
 fn jc_lower(c: u8) -> u8:
 	if c>=65 and c<=90: return c+32
 	return c
 
-fn jc_rank(b: Slice[u8], locale: JcSpan, key: Slice[u8], n: u32) -> u32:
-	let len=locale.len
-	if len==0: return 1
-	if len==3 and b.eq_at(locale.pos,b"und"): return 2
-	if len>n: return 0
-	if len<n and key[len]!=45: return 0
-	for i in 0..<len:
-		if jc_lower(b[locale.pos+i])!=key[i]: return 0
-	return len+2
+fn jc_hash(k: u32) -> u32:
+	if k==1: return 0xee2aab00
+	if k==2: return 0x96bbc16b
+	if k==3: return 0xc26da1f2
+	if k==4: return 0x232d47c9
+	if k==5: return 0x6819b266
+	if k==6: return 0x011ad855
+	if k==7: return 0x77f84ee8
+	return 0xbe508063
 
-fn jc_marker(hash: u32) -> u32:
-	if hash==0x00ab2aee: return 1
-	if hash==0x6bc1bb96: return 2
-	if hash==0xf2a16dc2: return 3
-	if hash==0xc9472d23: return 4
-	if hash==0x66b21968: return 5
-	if hash==0x55d81a01: return 6
-	if hash==0xe84ef877: return 7
-	if hash==0x638050be: return 8
-	return 0
+fn jc_lookup_id(b: Slice[u8], table: Slice[u32], k: u32, locale, attr: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let start=intl_find(src: b, index: table, hash: jc_hash(k))
+	if start==INTL_NONE: return 0
+	var id=intl_lookup(src: b, start:, locale:, attr:, prefix: false)
+	if id>=table[0]:
+		var resolved: FixedArray[u8, 64]=fixed_new()
+		id=intl_fallback(src: b, index: table, start:, locale:, attr:, prefix: false, priority: 0, edit resolved: resolved.as_mut_slice())
+	if id>=table[0]: id=intl_lookup(src: b, start:, locale: b"und", attr:, prefix: false)
+	if id>=table[0]: return 0
+	return id+2
 
-// One search for all requested markers. Output slots are offsets into
-// the payload index, so a cache hit never needs to scan the blob again.
 fn jc_resolve(b: Slice[u8], table: Slice[u32], key: Slice[u8], n: u32, edit ids: Slice[u32]) -> bool:
 	facets no_gc, fuel
-	var r=JcReader(pos: table[0], end: b.len, error: 0)
-	let count=as_u32(jc_var(b:, edit r:, wide: false))
-	for i in 0..<count:
-		let k=jc_marker(b.read_u32_le(r.pos))
-		let entries=jc_header_row(b:, edit r:)
-		var best: u32=0
-		for j in 0..<entries:
-			let locale=jc_bytes(b:, edit r:, text: false)
-			let attr=jc_bytes(b:, edit r:, text: false)
-			let id=as_u32(jc_var(b:, edit r:, wide: false))
-			if k==0 or attr.len!=0 or id>=table[1]: continue
-			let rank=jc_rank(b:, locale:, key:, n:)
-			if rank>0 and rank>=best:
-				best=rank
-				ids[k]=id*2+2
+	var end=n
+	var start: u32=0
+	var size: u32=0
+	for i in 0..<n:
+		if i+3<=n and key.eq_at(i,b"-u-"): end=i
+		if i+4<=n and i>end and key.eq_at(i,b"-co-"):
+			start=i+4
+			while start+size<n and key[start+size]!=45: size+=1
+	let locale=key.take(end)
+	let attr=key.tail(start).take(size)
 	for k in 1..<9:
-		if k!=2 and ids[k]==0: return false
+		var id=jc_lookup_id(b:, table:, k:, locale:, attr:)
+		if id==0 and size>0: id=jc_lookup_id(b:, table:, k:, locale:, attr: b"")
+		if id==0 and k!=2: return false
+		ids[k]=id
 	return true

@@ -7,14 +7,14 @@
   "setup": [
     "clang -dumpversion"
   ],
-  "source_sha256": "38c4a8a82f6344efbdaaeeb8ede2ad0a653ed6035b5a047725fda8aab30f1f12",
+  "source_sha256": "76ee89b80af69aa0b8311c9c4cd059d421337ec112ed43ef4cd86a5f6ca52a98",
   "rung1": [
     "$LASER verify $WORK/jc.lsrk --lean --target=native64 --json",
     "$LASER build $WORK/jc.lsrk --lean --release --target=native64 --emit-abi $WORK --static-lib $WORK/libjc.a"
   ],
   "native64": {
-    "approved": 225,
-    "residual": 218
+    "approved": 391,
+    "residual": 362
   },
   "rung2": [
     "cargo run --offline --locked --release -p exact-js-intl-pack --example jc_native",
@@ -24,6 +24,7 @@
     "$LASER verify $WORK/jc.lsrk --lean --target=wasm32 --json",
     "$LASER build $WORK/jc_tests.lsrk --lean --release --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $WORK/jc.wasm",
     "node $RUNNER/wasm.js $WORK/jc.wasm",
+    "node oracle/full.js $WORK/jc.wasm $WORK/ref/js/intl-pack",
     "$LASER test $WORK/jc_bad.lsrk --json",
     "$LASER test $WORK/jc_bad.lsrk --json",
     "$LASER test $WORK/jc_bad.lsrk --json",
@@ -47,21 +48,22 @@
   "assertions": 42,
   "rejected": [
     "blob.len<8\tblob.len<=8",
-    "blob[i]!=JC_MAGIC[i]\tblob[i]==JC_MAGIC[i]",
+    "blob[i]!=INTL_MAGIC[i]\tblob[i]==INTL_MAGIC[i]",
     "JC_CAP: u32=64\tJC_CAP: u32=63",
-    "if flag>1\tif flag>2",
+    "if has>1\tif has>2",
     "if state[2]==JC_CAP: room\tif state[2]>JC_CAP: room",
     "numeric and cp>=48\tnumeric and cp>=58",
     "next=chars[i]\tnext=0",
     "let levels=strength+1\tlet levels=strength",
     "if left<right: return 1\tif left<right: return 3",
     "if v<65536\tif v<33554432",
-    "if k!=2 and ids[k]==0\tif k!=3 and ids[k]==0"
+    "id==0 and k!=2\tid==0 and k!=3"
   ],
   "wasm32": {
-    "approved": 225,
-    "residual": 218,
-    "passed": 18
+    "approved": 391,
+    "residual": 362,
+    "passed": 18,
+    "comparisons": 1379
   },
   "rung3": [
     "cargo test --offline --locked --release --config profile.release.lto=false -p exact-js-intl-collator",

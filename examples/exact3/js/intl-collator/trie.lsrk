@@ -56,23 +56,25 @@ fn jc_lookup(b: Slice[u8], t: JcTrie, cp: u32) -> u32:
 		offset=low|((top<<(2+2*(at&7)))&196608)
 	return jc_u32(b:, s: data, i: offset+(cp&15))
 
-fn jc_reader(table: Slice[u32], id: u32) -> JcReader:
+fn jc_reader(b: Slice[u8], table: Slice[u32], id: u32) -> JcReader:
 	if id==0: return JcReader(pos: 0, end: 0, error: 2)
-	return JcReader(pos: table[id], end: table[id]+table[id+1], error: 0)
+	var c=IntlCursor(at: table[id], err: 0)
+	let at=intl_span(src: b, edit c:, text: false)
+	return JcReader(pos: at, end: c.at, error: c.err)
 
 fn jc_data(b: Slice[u8], table, ids: Slice[u32]) -> JcData:
 	facets no_gc, fuel
-	var r=jc_reader(table:, id: ids[1])
+	var r=jc_reader(b:, table:, id: ids[1])
 	let root=jc_trie(b:, edit r:, collation: true)
-	r=jc_reader(table:, id: ids[2])
+	r=jc_reader(b:, table:, id: ids[2])
 	let tailoring=jc_trie(b:, edit r:, collation: true)
-	r=jc_reader(table:, id: ids[3])
+	r=jc_reader(b:, table:, id: ids[3])
 	let nfd=jc_trie(b:, edit r:, collation: false)
-	r=jc_reader(table:, id: ids[4])
+	r=jc_reader(b:, table:, id: ids[4])
 	let diacritics=jc_bytes(b:, edit r:, text: false)
-	r=jc_reader(table:, id: ids[5])
+	r=jc_reader(b:, table:, id: ids[5])
 	let jamo=jc_bytes(b:, edit r:, text: false)
-	r=jc_reader(table:, id: ids[6])
+	r=jc_reader(b:, table:, id: ids[6])
 	let scalars=jc_bytes(b:, edit r:, text: false)
 	return JcData(root:, tailoring:, nfd:, diacritics:, jamo:, scalars:)
 

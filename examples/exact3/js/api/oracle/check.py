@@ -92,7 +92,9 @@ os.environ['K_LIB']=str(work)
 os.environ['K_ABI']=str(work/(short+'.rs'))
 if sys.argv[1:]==['bench']:
     print(example('bench'))
-    print(run('python3','-c', 'import subprocess,sys,resource;subprocess.run([sys.argv[1]],stdout=subprocess.DEVNULL,check=True);print("peak RSS KiB",resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss)',target/'release/examples'/(short+'_bench')))
+    rss=work/'rss'
+    run('/usr/bin/time','-o',rss,'-f','peak RSS KiB %M',target/'release/examples'/(short+'_bench'))
+    print(rss.read_text())
     sys.exit()
 
 phase='rung2'

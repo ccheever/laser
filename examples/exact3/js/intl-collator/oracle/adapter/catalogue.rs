@@ -43,7 +43,7 @@ impl CollatorCatalogue {
             ][code as usize];
             return Err(format!("decode icu.postcard: {why}"));
         }
-        table.truncate(2 + 2 * table[1] as usize);
+        table.truncate(2 + table[0] as usize + table[1] as usize);
         Ok(Self {
             blob: bytes.into(),
             table,

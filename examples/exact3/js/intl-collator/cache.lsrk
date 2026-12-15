@@ -82,6 +82,7 @@ fn jc_key(tag: Slice[u8], option: u32, edit key: Slice[u8]) -> JcKey:
 			let stop=end
 			for i in pos..<stop:
 				key[n]=jc_lower(tag[i])
+				if ext==0 and pos>0 and letters and (len==2 or (len==4 and i==pos)): key[n]=key[n]-32
 				n+=1
 			if ext==117:
 				if kn and len==5 and key[start]==102 and key[start+1]==97 and key[start+2]==108 and key[start+3]==115 and key[start+4]==101:

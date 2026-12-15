@@ -1,3 +1,6 @@
+vendor/base/text.lsrk
+vendor/intl/blob.lsrk
+vendor/intl/fallback.lsrk
 tables.lsrk
 locale.lsrk
 pack.lsrk

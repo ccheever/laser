@@ -1,4 +1,7 @@
 vendor/base/text.lsrk
+vendor/intl/blob.lsrk
+vendor/intl/fallback.lsrk
+vendor/intl/load.lsrk
 types.lsrk
 blob.lsrk
 trie.lsrk

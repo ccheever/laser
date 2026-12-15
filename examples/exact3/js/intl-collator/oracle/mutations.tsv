@@ -1,11 +1,11 @@
 blob.len<8	blob.len<=8
-blob[i]!=JC_MAGIC[i]	blob[i]==JC_MAGIC[i]
+blob[i]!=INTL_MAGIC[i]	blob[i]==INTL_MAGIC[i]
 JC_CAP: u32=64	JC_CAP: u32=63
-if flag>1	if flag>2
+if has>1	if has>2
 if state[2]==JC_CAP: room	if state[2]>JC_CAP: room
 numeric and cp>=48	numeric and cp>=58
 next=chars[i]	next=0
 let levels=strength+1	let levels=strength
 if left<right: return 1	if left<right: return 3
 if v<65536	if v<33554432
-if k!=2 and ids[k]==0	if k!=3 and ids[k]==0
+id==0 and k!=2	id==0 and k!=3
