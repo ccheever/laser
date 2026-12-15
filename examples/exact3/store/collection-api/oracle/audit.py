@@ -1,5 +1,5 @@
 """Replay committed vectors in the temporary tree supplied by kmutate."""
-import csv, gzip, hashlib, json, os, subprocess, sys
+import csv, fcntl, gzip, hashlib, json, os, subprocess, sys
 from pathlib import Path
 
 RUN='if [ -n "${LANE_ROOT:-}" ]; then . "$LANE_ROOT/lane-env.sh" || exit 1; fi; python3 oracle/audit.py'
@@ -51,7 +51,10 @@ def sweep():
             return
     selected=[x for x in sys.argv[1:] if x!='--resume']
     results={}
-    for path in sorted(Path('.').glob('*.lsrk')):
+    # Exercise streaming inputs first so lease and early-stop findings
+    # surface without waiting for unrelated modules to build.
+    order=lambda p:(p.stem not in ('forward','source'),p.name)
+    for path in sorted(Path('.').glob('*.lsrk'),key=order):
         if path.stem.endswith('_tests'):continue
         if selected and path.name not in selected:continue
         print(path.name,flush=True)
@@ -75,4 +78,8 @@ def sweep():
 
 if __name__=='__main__':
     if 'KMUTATE_ROOT' in os.environ: check_copy()
-    else: sweep()
+    else:
+        # A standalone audit and the full check can share a target.
+        with (Path(os.environ['S'])/'audit.lock').open('a') as lock:
+            fcntl.flock(lock,fcntl.LOCK_EX)
+            sweep()
