@@ -158,3 +158,24 @@ This is a shared machine with concurrent integration work. The wide
 spread leaves the magnitude of the overhead unresolved. These timings
 exercise observation, excluding cache traversal. They do not justify
 adoption of the subsystem.
+
+## Integration outcome
+
+[observed] On compiler 335a4d45 the [full check](evidence.json)
+passed all eight incremental cases and all 19 exact-agent-mcp tests.
+The contract totals were 2,273 passed, 118 failed, two ignored and one
+separate abort. The [Rust control](oracle/failures/control.json) ran
+the eight assigned cases and the 119 unsuccessful names. It passed
+the same eight, reproduced all 118 panic locations and aborted the
+same isolated test with signal 6. Compare the [adapter excerpts](oracle/failures/integrated.txt)
+with [unmodified Rust](oracle/failures/control.txt). For example, the
+Notes ceiling of 33,762,858 instructions was exceeded by the adapter
+(35,323,529) and control (34,732,203). All limits remained unchanged.
+
+[inferred] The matching failures show that the current pin and host
+already fail those checks. They do not establish that every behavior is
+equivalent. Rung 3 requires a passing crate. Report the assigned test
+file as replayed with no rung claim. The direct three-arm tests cover
+selected traces, and the original large workloads ran only natively.
+The adapter still depends on the foreign payloads and joins identified
+in [the blocker report](BLOCKERS.md).

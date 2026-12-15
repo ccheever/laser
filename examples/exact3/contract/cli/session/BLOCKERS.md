@@ -96,3 +96,9 @@ with a stack overflow on both builds. The runner preserves the abort
 and runs the other cases in a separate process. The test sets its own
 thread size. Changing that limit, other packages or shared fixtures
 falls outside this group. See REPORT.md for the full failure counts.
+
+The control reproduced every one of the 118 ordinary failures at the
+same panic location, plus the abort. The six affected targets are
+compile_cost, it, llp1248_wave1, pages, ported and vnext. See the
+paired output under oracle/failures. Each remains a rung 3 blocker
+even though no failure was unique to the adapter.

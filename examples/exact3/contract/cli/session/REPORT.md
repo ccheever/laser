@@ -56,3 +56,15 @@ npm run check reached the 60-second budget in reference validation.
 All four constituent checks passed separately, including 22 caps
 tests and the LLP reference validator. No reviewer was convened under
 the lane restrictions. The research remains a draft.
+
+## Rust control
+
+./check.sh --control replayed the eight assigned cases and every
+failed or aborted name on a separate physical copy of the pin. All
+eight passed. All 118 ordinary failures reproduced at the same Rust
+panic locations. The isolated stack case aborted with signal 6 in both
+builds. No selected case was missing or failed only with the adapter.
+The control exited 101. The comparison covers these 127 cases only.
+See oracle/failures/control.json and the paired excerpts in control.txt
+and integrated.txt in the same directory. The earlier timeout output
+is in oracle/failures/repository.txt.
