@@ -164,3 +164,38 @@ limits and sticky status on short returns. The script rechecks the
 unmodified Wasm replay before each sweep. The [23 selected faults](seeds.json)
 also failed individually at the named Wasm assertions. The combined
 mutation replay checks the three Laser arms.
+
+## Whole-package comparison
+
+The [web log](oracle/failures/exact-static-web.txt) has 1,033 passed,
+50 failed and 250 ignored before the separate documentation retry.
+These counts take the last summary per Cargo target. A nested browser
+test launches another copy of std_site. Its failure is part of the
+enclosing test. The 50 top-level failures all occur in the lead's
+[unmodified control](../oracle/failures/stock-exact-static-web.txt)
+at the same panic locations. The final run has one fewer nested std_site
+panic than the control. This comparison checks the fault location and
+test name, without claiming equivalent timings or output on all inputs.
+
+The failures include unavailable esbuild, unavailable loopback servers,
+Git input inventory in an archive without an index, old Contract boolean
+syntax, changed fixture expectations, publication hashes and byte ceilings.
+The source pin and expected outputs remain unchanged. The initial rustdoc
+invocation gave E0463 for contract, contract_lower, exact_core_engine
+and exact_plan_kernel_helpers. One earlier full trial passed the
+documentation test directly (1,034 total passes).
+
+The separate web documentation retry passed its single test. The
+[dependent log](oracle/failures/exact-sdui-server.txt) shows the only
+failing target in the final exact-sdui-server run. Thirty-nine tests
+passed, one failed and none were ignored. The demo's Chromium test fails
+at sdui/server/tests/sdui_demo_e2e.rs line 305 on the sandbox listener
+bind to 127.0.0.1. The Linux offline wrapper refuses Internet sockets
+before use. The earlier dependent rustdoc failure on exact_vector did
+not recur. The full command exits nonzero. No row meets rung 3.
+
+The final replay adds test-only boundary cases to the same production
+library. It checks the source, compiler, host, Rust version, vectors and
+native IR hash and compares the static archive with the installed copy
+before running the bypass controls. Full integration counts remain in
+evidence.json under their original commands.

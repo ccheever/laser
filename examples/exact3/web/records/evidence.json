@@ -15,6 +15,15 @@
     "python3 $GROUP/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --lib provenance::tests:: -- --test-threads=2 --include-ignored",
     "python3 $GROUP/oracle/offline.py cargo run --offline --locked -p exact-static-web --example web_records_diff",
     "python3 $GROUP/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web -- --test-threads=2",
+    "python3 $GROUP/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --doc",
+    "python3 $GROUP/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-sdui-server -- --test-threads=2",
+    "python3 ../../base/refresh.py vendor/base",
+    "$LASER test $TMPDIR/records.lsrk --json",
+    "$LASER build $TMPDIR/records.lsrk --release --lean --target=wasm32 -o $TMPDIR/records.wasm --json",
+    "node oracle/wasm.js $TMPDIR/records.wasm",
+    "$LASER test $TMPDIR/broken.lsrk --json",
+    "$LASER build $TMPDIR/records.lsrk --release --lean --emit-abi $TMPDIR/abi --static-lib $TMPDIR/librecords.a --json",
+    "rustc --version",
     "rustc --edition=2021 -O $TMPDIR/negative.rs -L $TMPDIR -lstatic=records -o $TMPDIR/negative",
     "$TMPDIR/negative",
     "$TMPDIR/negative web_records_build_refusal",
@@ -58,17 +67,17 @@
     "module": "records",
     "opt": "-O3",
     "verification_mode": "lean4",
-    "checks_elided": 736,
+    "checks_elided": 757,
     "checks_emitted": 336,
-    "wasm_bytes": 227334,
-    "elapsed_ms": 9110.041,
-    "lean_approved": 1372,
-    "lean_total": 1944,
-    "passed": 204
+    "wasm_bytes": 231856,
+    "elapsed_ms": 5120.983,
+    "lean_approved": 1407,
+    "lean_total": 1979,
+    "passed": 206
   },
   "replay": {
     "ok": true,
-    "passed": 204,
+    "passed": 206,
     "failed": 0,
     "pilot_fuel": 5000000,
     "fuel_exhausted": 0,
@@ -78,7 +87,7 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 11846.812
+    "elapsed_ms": 8041.395
   },
   "faults": [
     "c=47",
@@ -105,7 +114,7 @@
     "is outside the app directory",
     "if timed:"
   ],
-  "rejected_tests": 101,
+  "rejected_tests": 102,
   "vectors": 192,
   "integration": {
     "provenance": {
@@ -138,12 +147,37 @@
     },
     "differential": {
       "exit": 0,
+      "targets": 0,
+      "seed": 24301,
       "each": 1000000,
       "matched": {
         "key": 1000000,
         "why": 1000000,
         "build_record_why": 1000000
       }
+    },
+    "exact-static-web": {
+      "passed": 1033,
+      "failed": 50,
+      "ignored": 250,
+      "exit": 101,
+      "targets": 87,
+      "output": "oracle/failures/exact-static-web.txt"
+    },
+    "exact-static-web-doc-retry": {
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "exit": 0,
+      "targets": 1
+    },
+    "exact-sdui-server": {
+      "passed": 39,
+      "failed": 1,
+      "ignored": 0,
+      "exit": 101,
+      "targets": 12,
+      "output": "oracle/failures/exact-sdui-server.txt"
     }
   },
   "negative_controls": {
