@@ -97,3 +97,22 @@ pub fn test_loader_cache_refusals() -> bool:
 	if loader_cache_check(b.as_slice())!=0: return false
 	b[4]=4294967304
 	return loader_cache_check(b.as_slice())==2
+
+pub fn test_loader_invalidation_forms() -> bool:
+	facets no_gc, fuel
+	var b: FixedArray[u64, 32]=fixed_new()
+	var k: FixedArray[u8, 17]=fixed_new()
+	var r: FixedArray[u32, 3]=fixed_new()
+	var tmp: FixedArray[u8, 33]=fixed_new()
+	b[1]=5
+	if loader_intern(edit book: b.as_mut_slice(), edit keys: k.as_mut_slice(), key: b"\x08\x00\x00\x00HTTP://X")!=8: return false
+	if loader_intern(edit book: b.as_mut_slice(), edit keys: k.as_mut_slice(), key: b"\x01\x00\x00\x00z")!=20: return false
+	if loader_publish(edit book: b.as_mut_slice(), p: 8, generation: 1, code: 200, flags: 144, fresh: 3, stale: 0, age: 0, bytes: 2, edit retired: r.as_mut_slice())!=2 or b[15]!=5: return false
+	if loader_publish(edit book: b.as_mut_slice(), p: 20, generation: 2, code: 200, flags: 16, fresh: 1, stale: 0, age: 0, bytes: 1, edit retired: r.as_mut_slice())!=2: return false
+	if loader_lookup(edit book: b.as_mut_slice(), p: 8, now: 15, seed: 0)!=3 or b[4]!=8: return false
+	if loader_invalidate(edit book: b.as_mut_slice(), keys: k.as_slice(), url: b"bad", normalized: b"", edit scratch: tmp.as_mut_slice(), edit retired: r.as_mut_slice())!=1 or r[0]!=0: return false
+	if loader_invalidate(edit book: b.as_mut_slice(), keys: k.as_slice(), url: b"http://x/", normalized: b"http://x/", edit scratch: tmp.as_mut_slice(), edit retired: r.as_mut_slice())!=1 or r[0]!=1 or r[1]!=8: return false
+	b[4]=32
+	if loader_cache_check(b.as_slice())!=2: return false
+	b[0]=1
+	return loader_intern(edit book: b.as_mut_slice(), edit keys: k.as_mut_slice(), key: b"")==20

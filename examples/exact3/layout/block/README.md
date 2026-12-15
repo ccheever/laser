@@ -1,8 +1,9 @@
 # exact-layout-block in Laser K
 
 This is an experimental port of Exact3 fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f.
-[Coverage](coverage.csv) distinguishes implemented files from this **target
-interface**. [PLAN.md](PLAN.md) assigns each file, defines tag encodings and
+[Aggregate coverage](aggregate.csv) tracks all 66 files. The lead's
+[ledger](coverage.csv) lists its own seven. The public index below is the
+**target interface**. [PLAN.md](PLAN.md) assigns each file, defines tag encodings and
 specifies how to link the frozen [exchange records](shared.lsrk).
 Shipping Rust remains in place. A name in this index alone earns no coverage.
 
@@ -94,11 +95,13 @@ text engine's PlaceRule tag.
 ## Reproduction
 
 From this directory with the lane environment sourced, run `./check.sh`
-to regenerate [evidence](evidence.json). Outside the lane set LASER,
-LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR and RUST_TREE to the
-compiler, checker, cache, build directory and pinned source tree. Use a
+to regenerate [evidence](evidence.json). Outside the lane set LASER and LASER_LEAN_CHECK to the compiler and
+checker, K_PIN or LASER_PIN to the compiler commit, and RUST_TREE to the
+pinned source tree. The defaults use EXACT3_BASE for the source and a
+temporary directory for build output. Set LASER_CACHE_DIR and
+CARGO_TARGET_DIR to reuse build directories. Use a
 warm Cargo registry. The runner uses offline locked workspaces, Python 3,
-Rust, Clang, ar and Node. The native measurements use macOS time.
+Rust, Clang, ar and Node. The native measurements use /usr/bin/time and report RSS in bytes.
 
 | Command | Scope |
 |---|---|
@@ -108,7 +111,7 @@ Rust, Clang, ar and Node. The native measurements use macOS time.
 | `./check.sh paragraph` | Reproduce two known paragraph corpus failures on both implementations. Returns nonzero. |
 | `./check.sh corpus` | Run the additional full corpus comparison, including the same failures. Returns nonzero. |
 
-The differential, build and measurement harness under oracle has 1,319 source lines
+The differential, build and measurement harness under oracle has 1,349 source lines
 excluding data and generated bindings. The forwarding adapter has 89.
 None count as K ownership. See [research](research.md) for the results,
 limits and the separate corpus failure.

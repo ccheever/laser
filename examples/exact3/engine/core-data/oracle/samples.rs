@@ -3,11 +3,11 @@ use exact_plan::{builder::PlanBuilder, Plan, TypeKind};
 
 fn shape(fields: &[(&str, TypeKind)]) -> (Plan, TypesId, String) {
     let mut b = PlanBuilder::new(0, 0);
-    let mut wire = (fields.len() as u32).to_le_bytes().to_vec();
+    let mut wire = (u32::try_from(fields.len()).unwrap()).to_le_bytes().to_vec();
     let mut types = vec![];
     for &(name, kind) in fields {
         wire.push(kind as u8);
-        wire.extend((name.len() as u32).to_le_bytes());
+        wire.extend((u32::try_from(name.len()).unwrap()).to_le_bytes());
         wire.extend(name.as_bytes());
         wire.extend(0u32.to_le_bytes());
         types.push((name, b.primitive(kind)));

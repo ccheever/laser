@@ -14,9 +14,11 @@ The recorder writes input and answer words one row at a time. An external
 collector checks that every pure input has a single answer. Vectors are
 sorted, with sixteen little-endian u32 inputs and twelve outputs per row.
 Only the point constructor uses a denser replay, retaining both coordinates
-of input and output. See [evidence](evidence.json) for counts and seeds.
+of input and output. Child-space answers also check that every
+remaining field is at its default. A reserved error bit prevents silently
+discarding a new constraint, offset, fragmentainer or identifier. See [evidence](evidence.json) for counts and seeds.
 
-Metrics construction also runs in K. The sizing fixture has 10,289 unique
+Metrics construction also runs in K. The sizing fixture has 10,301 unique
 calls. Each row carries the length of the style, space and calc table input,
 the input bytes and 21 u32 result words, starting with the diagnostic.
 The sizing oracle covers fixed and intrinsic dimensions, both automatic
@@ -93,5 +95,5 @@ the budget and the active answer fields. A seeded driver adds 800 iterations
 to stock coverage. Each of 15,113 distinct rows starts with its input byte
 count and ends with 25 reply words. The checks compare every word.
 
-The 2,635 lines of harness code and 435 adapter lines in oracle are
+The 2,751 lines of harness code and 439 adapter lines in oracle are
 excluded from ported source.

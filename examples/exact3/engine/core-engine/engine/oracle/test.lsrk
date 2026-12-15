@@ -267,3 +267,43 @@ fn test_ce_question_loans() -> bool:
 	if ce_sync(idle:true,opened:true,question:3,std:false,development:false,inspected:false)!=11: return false
 	if ce_sync(idle:true,opened:true,question:4,std:true,development:true,inspected:false)!=10: return false
 	return ce_sync(idle:true,opened:true,question:4,std:true,development:false,inspected:false)==11
+
+@export_abi
+fn test_ce_revision_protocol() -> bool:
+	facets fuel
+	for facts in 0..<256:
+		let reveals=(facts&1)!=0
+		let held=(facts&2)!=0
+		let opened=(facts&4)!=0
+		let ready=(facts&8)!=0
+		let dialog=(facts&16)!=0
+		let blocked_walk=(facts&32)!=0
+		let routes=(facts&64)!=0
+		let native=(facts&128)!=0
+		let start=ce_engine_revision(prior:0,reveals:,held:,opened:,ready:,dialog:,blocked_walk:,routes:,native:)
+		if reveals and not held:
+			if start!=1: return false
+		else if start!=2: return false
+		if ce_engine_revision(prior:1,reveals:,held:,opened:,ready:,dialog:,blocked_walk:,routes:,native:)!=2: return false
+		let first=ce_engine_revision(prior:2,reveals:,held:,opened:,ready:,dialog:,blocked_walk:,routes:,native:)
+		if not opened:
+			if first!=0: return false
+		else if ready or (not held and dialog):
+			var action=first
+			if routes:
+				if first!=4: return false
+				action=ce_engine_revision(prior:4,reveals:,held:,opened:,ready:,dialog:,blocked_walk:,routes:,native:)
+			if native:
+				if action!=5: return false
+			else:
+				if action!=6: return false
+		else if blocked_walk:
+			if first!=3: return false
+		else if first!=0: return false
+		for prior in 3..<10:
+			if prior==4: continue
+			let next=ce_engine_revision(prior:,reveals:,held:,opened:,ready:,dialog:,blocked_walk:,routes:,native:)
+			if prior==6 or prior==7:
+				if next!=prior+1: return false
+			else if next!=9: return false
+	return true

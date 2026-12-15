@@ -14,6 +14,31 @@ fn fixtures() -> Vec<(String, Vec<u8>)> {
 
 fn boundaries() -> Vec<(String, Vec<u8>)> {
     let mut cases = Vec::new();
+    // Deferred conversion errors follow sorted map order, after syntax.
+    for doc in [
+        "b=0x\na=0x", "b=1e999\na=1e999",
+        "b=9223372036854775808\na=9223372036854775808",
+        "a=1e999\nB=1e999", "[b]\nx=1e999\n[a]\nx=1e999",
+        "a=1e999\nb=1e999", "b=1e999\na=", "b=1e999\na=0x\na=0o",
+        "[a]\n[b]\nx=0b\n[a.c]\nx=0o", "b=1e999\n\"\\u0061\"=0o",
+        "a=[{z=0x,a=0b},{A=1e999}]", "z=0b\na=[[0o,1e999],0x]",
+        "[[t]]\nz=0b\nx=0x\n[[t]]\nA=0o", "a=0x\n''=0b", "é=1e999",
+        "a=24:00:00","a=23:59:59","a=23:60:00","a=23:59:61",
+        "a=2000-01-01T00:00:00+24:00","a=2000-01-01T00:00:00+23:59",
+        "a=2000-01-01T00:00:00-23:60","a=2002-02-29","a=2004-02-29",
+        "a=1\na.b.c=2","[[t.a]]\n[t]\na.b=1","a.b.c=2\na.b.d=3",
+        "abc=1\nab=2","a=\"\\\\\"","a=\"\"\"\r\nhi\"\"\"",
+        "a=\"\\e\"","a=\"\"\"abc\"\"\"\"\"","a=0x10000000000000000",
+        "[=abc\n","[a=abc\n","a.b=1\n[a]","z=1\nb=2\nbb=3\na=4\nba=5",
+        "'é'=1\nA=2\n\"\\u0061\"=3\n''=4\n'ë'=5",
+    ] {
+        cases.push(doc.to_string());
+    }
+    for (i, days) in [31,29,31,30,31,30,31,31,30,31,30,31].into_iter().enumerate() {
+        for day in [0,1,days,days+1] {
+            cases.push(format!("a=2000-{:02}-{day:02}", i+1));
+        }
+    }
     for n in [79, 80, 81, 82] {
         cases.push(format!("a={}0{}", "[".repeat(n), "]".repeat(n)));
         cases.push(format!("{}x=1", "a.".repeat(n - 1)));

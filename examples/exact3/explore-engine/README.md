@@ -60,3 +60,14 @@ alternating pairs of 400,000 policy parses and combined peak RSS.
 Oracle code totals 1,173 lines excluding committed vector data and the
 18-line check.sh. Adapter scaffolding adds 1,675 lines including the packer
 shared with the oracle. Neither counts as ported behavior.
+
+## Current evidence
+
+Five partial production rows reached rung 2. All 236 cases passed the
+three native arms and Wasm. The targeted suite refused 61 mutations.
+Of 21 independent samples, 20 were refused and the one equivalent change
+is explained in mutation-survivors.tsv. Both Cargo runs returned 101 with
+95 passes, six identical census failures and one ignored reader case.
+Five test files have full native adapter input replay. Test rows carry
+rung zero to avoid implying three-build replay of every Rust test input.
+See research.md for the remaining ownership gaps and limitations.

@@ -72,3 +72,21 @@ The replacement iterator holds `LaChildList` and an index. Each step takes
 the current slice and returns an optional copied value. The checked write
 takes a point value. Both examples are expected language limits. Neither
 blocks the group.
+
+## Revalidation on compiler 378c10b8
+
+The shared declarations still require the single-source join. Neither
+the new compiler nor this group changes the layout of a public record.
+No open compiler blocker remains.
+
+The first raw mutation run inverted the free-list continuation condition
+`while next!=0 and next<p:` and the executable spun on the null link.
+For the native mutation command a CPU limit now bounds each program.
+The ordinary tests keep all three arms. A per-entry native execution
+budget would simplify running intentionally broken programs.
+
+On this host the Rust workspace emits LLVM 23 bitcode. Apple's LLVM 21
+linker diagnosed `Unknown attribute kind (105)` when linking the oracle
+directly. Supplying `-Cembed-bitcode=yes -Clto=thin` uses rustc's own
+bitcode reader, matching the workspace release profile. This was a
+driver problem outside K.

@@ -1,0 +1,4 @@
+// Negative dependency probe for src/convert.rs:31. Join with the frozen declarations.
+// Request to intern a linear length in this turn. No fallback in the probe.
+fn cl_probe_convert(edit owner_words: Slice[u32], term: LaCalcExpression) -> u32:
+	return la_layout_job_intern_calc(edit owner_words:, term:)

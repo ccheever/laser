@@ -80,6 +80,11 @@ impl Model<Fixture> {
                 continue;
             }
             assert_eq!(code >> 32, 0, "session mode {mode} {data}");
+            if mode == 8 {
+                // Consume returns the typed K snapshot even if its counters
+                // no longer admit a round trip through the public parser.
+                *self.live = scratch;
+            }
             dst.truncate(code as u32 as usize);
             return String::from_utf8(dst).unwrap();
         }
@@ -119,7 +124,8 @@ impl Model<Fixture> {
         self.live.current().verdict
     }
     pub fn into_durable(mut self) -> DurableState {
-        DurableState::from_text(&self.invoke(8, "", 0, 0, 0, 0, 0, 0)).unwrap()
+        self.invoke(8, "", 0, 0, 0, 0, 0, 0);
+        self.live.saved_durable()
     }
     pub fn from_durable(app: Fixture, d: DurableState, press: PressMode) -> Self {
         let mut model = Self::new(app, d.session, press);

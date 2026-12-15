@@ -307,3 +307,24 @@ and list_maxima. See the root README for the twelve methods and wire
 format. The resumed enum case records the earliest equal primitive,
 the next empty record after retyping and its subsequent reuse. Keep
 the builder alive across operations to retain unencoded state.
+
+## Join after d45a2a5d3
+
+All five writer groups now supply their own reader dependencies.
+The root no longer modifies any group launcher or injects wire or
+text definitions. Each checker runs as written in a scratch copy.
+The root compares line counts with the pinned files. It accepts
+a writer's LF count when the assignment includes an empty final
+field. All 41 assignment counts stay fixed.
+
+### semantics and codec
+
+Accepted the updated split. Paths, sources, components and topology
+precede code, values and texts. Base, validation, lookups, edits,
+design and diagnostics follow them. The 60 generated accessors match
+the semantics snapshot except for the trailing blank line. Use the
+resource initial, initial_args and placeholder_value ranges in order
+followed by pages_args per route. Keep the original plan alive through
+publication. Supply all eight diagnostic words and three UTF-8 labels
+as described in semantics/NOTES.md. Codec still owns admission and
+the terminal round trip. No shared declarations change.

@@ -1,0 +1,2 @@
+file	line	was	became	reason
+oracle/adapter/abi.lsrk	34	false	true	The range checks only validate endpoints and test emptiness. Direction only affects iteration.

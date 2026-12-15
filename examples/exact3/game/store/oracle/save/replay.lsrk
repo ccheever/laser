@@ -1,4 +1,7 @@
 fn gs_replay_roots(data: Slice[u8]) -> bool:
+	if gs_column_page_hash(value: 0, page: 3, number: true)!=0: return false
+	if gs_column_page_hash(value: 1, page: 3, number: true)!=5: return false
+	if gs_column_page_hash(value: 1, page: 3, number: false)!=1: return false
 	let count=data.len/112
 	for i in 0..<count:
 		let at=i*112

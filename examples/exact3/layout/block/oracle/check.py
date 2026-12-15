@@ -12,9 +12,8 @@ import bench
 import groups
 from mutations import changes
 import vectors
-from run import binding, commands, laser, modules, native, owner, portable, reference, run, suite, tmp, workspace
+from run import binding, commands, compiler_pin, laser, modules, native, owner, portable, reference, run, suite, tmp, workspace
 
-pins = Path(os.environ.get("KPORT", "oracle"))
 evidence = Path("evidence.json")
 mode = sys.argv[1] if len(sys.argv)>1 else "check"
 
@@ -106,7 +105,7 @@ def main():
         raise SystemExit("Usage: check.sh [build|bench|corpus|paragraph]")
     if mode=="check":
         evidence.unlink(missing_ok=True)
-    pin = (pins/"compiler-pin").read_text().strip()
+    pin = compiler_pin()
     library, built = native()
     if mode=="bench":
         reference()
@@ -144,7 +143,8 @@ def main():
         "limitations":["Wasm uses bounded u64 tables instead of native arenas.",
                        "Separate layout-corpus comparison fails two paragraph-edge checks. See research.md."],
     }
-    assert (pins/"compiler-pin").read_text().strip()==pin
+    assert compiler_pin()==pin
+    Path("aggregate.csv").write_bytes((tmp/"aggregate.csv").read_bytes())
     evidence.write_text(json.dumps(report,indent=2)+"\n")
     print("Wrote",evidence)
 

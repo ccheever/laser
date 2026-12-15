@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+bundle.lsrk	4	1	>	>=	SURVIVED	1	if at>data.len: return GS_NONE
+bundle.lsrk	5	1	data.len-at<4	false	refused	1	if data.len-at<4: return GS_NONE
+bundle.lsrk	12	1	at>data.len	true	refused	1	if at>data.len: return GS_NONE
+bundle.lsrk	12	1	at>data.len	false	refused	1	if at>data.len: return GS_NONE
+bundle.lsrk	13	1	data.len-at<4	true	refused	1	if data.len-at<4: return GS_NONE
+bundle.lsrk	13	1	<	<=	refused	1	if data.len-at<4: return GS_NONE
+bundle.lsrk	16	1	>	>=	refused	1	if n>(data.len-pos)/11: return GS_NONE
+bundle.lsrk	17	1	<	<=	refused	0	for i in 0..<n:
+bundle.lsrk	18	1	data.len-pos<11	false	refused	1	if data.len-pos<11: return GS_NONE
+bundle.lsrk	22	1	key==1	false	refused	1	if key==1:
+bundle.lsrk	23	1	data.len-pos<8	true	refused	1	if data.len-pos<8: return GS_NONE
+bundle.lsrk	29	1	at>data.len	true	refused	1	if at>data.len: return GS_NONE
+bundle.lsrk	36	1	==	!=	refused	1	if pos==GS_NONE: return GS_NONE
+bundle.lsrk	41	1	data.len-at<4	false	refused	1	if data.len-at<4: return GS_NONE
+bundle.lsrk	45	1	<	<=	SURVIVED	1	if data.len-pos<4: return GS_NONE
+bundle.lsrk	52	1	!=	==	refused	1	if tag!=1:
+bundle.lsrk	52	1	tag!=1	false	refused	1	if tag!=1:
+bundle.lsrk	53	1	data.len-pos<4	false	refused	1	if data.len-pos<4: return GS_NONE
+bundle.lsrk	59	1	data.len-at<17	false	refused	1	if data.len-at<17: return GS_NONE
+bundle.lsrk	60	1	data[at+8]>1	false	refused	1	if data[at+8]>1: return GS_NONE
+bundle.lsrk	67	1	at>data.len	false	refused	1	if at>data.len: return GS_NONE
+bundle.lsrk	87	1	pos==GS_NONE	false	refused	1	if pos==GS_NONE: return bad
+bundle.lsrk	87	1	pos==GS_NONE	true	refused	1	if pos==GS_NONE: return bad
+bundle.lsrk	94	1	pos==GS_NONE	false	SURVIVED	1	if pos==GS_NONE: return bad
+bundle.lsrk	117	1	true	false	refused	1	return true
+bundle.lsrk	131	1	<	<=	refused	0	for i in 0..<n:
+bundle.lsrk	133	1	has!=0	false	refused	1	if has!=0:
+bundle.lsrk	141	1	<	<=	refused	0	for i in 0..<holes:
+bundle.lsrk	145	1	tag!=1	false	refused	1	if tag!=1:
+bundle.lsrk	147	1	true	false	refused	1	return true
+bundle.lsrk	153	1	>	>=	refused	1	if header.status!=0 or data.len>cells.len/2: return GS_NONE
+bundle.lsrk	153	1	header.status!=0 or data.len>cells.len/2	true	refused	1	if header.status!=0 or data.len>cells.len/2: return GS_NONE
+bundle.lsrk	162	1	<	<=	refused	0	for i in 0..<nt:
+bundle.lsrk	168	1	r.pos!=data.len	true	refused	1	if r.pos!=data.len: return GS_NONE
+bundle.lsrk	174	1	cells.len%2!=0	false	refused	1	if cells.len%2!=0: return GS_NONE
+bundle.lsrk	181	1	kind==1 and value>255	false	refused	1	if kind==1 and value>255: return GS_NONE
+bundle.lsrk	181	1	>	>=	refused	1	if kind==1 and value>255: return GS_NONE
+bundle.lsrk	182	1	kind==2 and value>65535	false	refused	1	if kind==2 and value>65535: return GS_NONE
+bundle.lsrk	183	1	kind==3 and value>4294967295	false	refused	1	if kind==3 and value>4294967295: return GS_NONE
+bundle.lsrk	185	1	==	!=	refused	1	if pos==GD_NONE: return GS_NONE

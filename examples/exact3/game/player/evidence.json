@@ -35,7 +35,7 @@
       "exit": 0
     },
     {
-      "command": "cargo build --offline --locked --release -p exact-game-audio-player -p exact-game-core -p exact-game-audio -p exact-game-host",
+      "command": "cargo build --offline --locked --release --message-format=json -p exact-game-audio-player -p exact-game-core -p exact-game-audio -p exact-game-host",
       "exit": 0
     },
     {
@@ -43,7 +43,7 @@
       "exit": 0
     },
     {
-      "command": "rustc --edition=2021 -Copt-level=3 -Coverflow-checks=yes $PWD/oracle/vectors.rs -L dependency=$CARGO_TARGET_DIR/release/deps -o $S/vectors -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-audio/ada236f892c5e67b/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-audio-player/cbcbfd6b546c52e7/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-collide/7d33beea306d388f/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-data/7ff239ea2c6dc76b/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/282599441a28eeb3/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/60cd2b66c2482376/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-host/bbc64f223cc11f71/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-id-pass/e08afc015932eeeb/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-math/9311b495a087c338/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-physics-kinematic/92103dbd4acf012c/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-render-core/0c833ff7137085c8/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-spatial/bbcd1b0691988dca/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-store/ed826e671b5ea418/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/a8625d05fcc63362/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/db435cab135fcab9/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/568b5751d43c602f/out -L dependency=$CARGO_TARGET_DIR/release/build/libm/1cd494e18e871a5c/out -L dependency=$CARGO_TARGET_DIR/release/build/libm/5f366310a1b03a0b/out -L dependency=$CARGO_TARGET_DIR/release/build/libm/ab0e9ab7e86efd08/out -L dependency=$CARGO_TARGET_DIR/release/build/proc-macro2/c887f48275524516/out -L dependency=$CARGO_TARGET_DIR/release/build/proc-macro2/eb8c2313f7dd91cc/out -L dependency=$CARGO_TARGET_DIR/release/build/proc-macro2/fb30319a9321fd25/out -L dependency=$CARGO_TARGET_DIR/release/build/quote/1b6a69ad02386021/out -L dependency=$CARGO_TARGET_DIR/release/build/quote/2b60b84eead63e0e/out -L dependency=$CARGO_TARGET_DIR/release/build/quote/77982e4f52efaa00/out -L dependency=$CARGO_TARGET_DIR/release/build/syn/ff4818cc1a0f3e56/out -L dependency=$CARGO_TARGET_DIR/release/build/unicode-ident/eac5082ca85cf63a/out --extern exact_game_audio_player=$CARGO_TARGET_DIR/release/libexact_game_audio_player.rlib --extern exact_game_core=$CARGO_TARGET_DIR/release/libexact_game_core.rlib --extern exact_game_audio=$CARGO_TARGET_DIR/release/libexact_game_audio.rlib --extern exact_game_host=$CARGO_TARGET_DIR/release/libexact_game_host.rlib",
+      "command": "rustc --edition=2021 -Copt-level=3 -Coverflow-checks=yes $PWD/oracle/vectors.rs -o $S/vectors -L dependency=$CARGO_TARGET_DIR/release -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-audio/ada236f892c5e67b/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-audio-player/cbcbfd6b546c52e7/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-data/7ff239ea2c6dc76b/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/282599441a28eeb3/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/60cd2b66c2482376/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-host/bbc64f223cc11f71/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-math/9311b495a087c338/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-store/ed826e671b5ea418/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/db435cab135fcab9/out -L dependency=$CARGO_TARGET_DIR/release/build/libm/5f366310a1b03a0b/out -L dependency=$CARGO_TARGET_DIR/release/build/proc-macro2/fb30319a9321fd25/out -L dependency=$CARGO_TARGET_DIR/release/build/quote/1b6a69ad02386021/out -L dependency=$CARGO_TARGET_DIR/release/build/syn/ff4818cc1a0f3e56/out -L dependency=$CARGO_TARGET_DIR/release/build/unicode-ident/eac5082ca85cf63a/out --extern exact_game_audio_player=$CARGO_TARGET_DIR/release/libexact_game_audio_player.rlib --extern exact_game_core=$CARGO_TARGET_DIR/release/libexact_game_core.rlib --extern exact_game_audio=$CARGO_TARGET_DIR/release/libexact_game_audio.rlib --extern exact_game_host=$CARGO_TARGET_DIR/release/libexact_game_host.rlib",
       "exit": 0
     },
     {
@@ -61,6 +61,10 @@
     {
       "command": "node oracle/wasm.mjs",
       "exit": 0
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
     },
     {
       "command": "$LASER test $S/suite.lsrk --target=native64 --json",
@@ -187,21 +191,33 @@
     "residual": 121
   },
   "audio_audit": {
-    "declarations": 719,
+    "declarations": 723,
     "unresolved": [],
     "duplicates": [],
     "largest_fixed_locals_bytes": 1940,
     "wasm_stack_bytes": 1048576
   },
-  "audio_sha256": "301f8c086a5db263ab4608b2f30ef0567588ae4f1240cf1a5ba77b4de65a2714",
-  "audio_wasm_bytes": 229695,
+  "audio_sha256": "62293dd1c7dd04f5f3e8bff6f4ec2a857847f0eedebb9077a008013c9383904e",
+  "audio_wasm_bytes": 230402,
+  "cargo_artifacts": {
+    "exact_game_host": "release/libexact_game_host.rlib",
+    "exact_game_core": "release/libexact_game_core.rlib",
+    "exact_game_audio": "release/libexact_game_audio.rlib",
+    "exact_game_audio_player": "release/libexact_game_audio_player.rlib"
+  },
   "reference_passed": 32,
-  "vectors": 161,
+  "vectors": 166,
   "private_cases": [
-    "audit_handoff"
+    "audit_handoff",
+    "audit_packet_limits",
+    "audit_music_requests",
+    "audit_destination",
+    "audit_clock_edges",
+    "audit_gain",
+    "audit_command_edges"
   ],
   "replay_audit": {
-    "declarations": 307,
+    "declarations": 324,
     "unresolved": [],
     "duplicates": [],
     "largest_fixed_locals_bytes": 4220,
@@ -212,8 +228,8 @@
     "native-asan-ubsan",
     "pilot"
   ],
-  "three_arm_passed": 162,
-  "wasm_passed": 162,
+  "three_arm_passed": 173,
+  "wasm_passed": 173,
   "mutations": [
     [
       "rate/1000",
@@ -293,12 +309,12 @@
     [
       "result==0: d.applied",
       "result!=0: d.applied",
-      7
+      8
     ],
     [
       "meta[at]=arrived",
       "meta[at]=0",
-      5
+      6
     ],
     [
       "if not ready or refused: return 6",
@@ -308,12 +324,12 @@
     [
       "if first==0 and history: return 4",
       "if first!=0 and history: return 4",
-      2
+      3
     ],
     [
       "if plain: return 2",
       "if not plain: return 2",
-      8
+      9
     ],
     [
       "second: bit^0xffffffff",
@@ -333,6 +349,11 @@
     [
       "if n<=src.len-32: commands=n",
       "if n<src.len-32: commands=n",
+      1
+    ],
+    [
+      "if not gd_utf8(name) or not gd_utf8(variant): return 0",
+      "if not gd_utf8(name): return 0",
       1
     ]
   ],
@@ -355,6 +376,7 @@
         "ga_digest",
         "ga_display",
         "ga_fixed",
+        "ga_keys_extent",
         "ga_ledger_apply",
         "ga_ledger_beyond",
         "ga_ledger_clear",
@@ -362,6 +384,7 @@
         "ga_mark",
         "ga_mixer",
         "ga_named",
+        "ga_placed_extent",
         "ga_push",
         "ga_query_listener",
         "ga_query_next",
@@ -485,6 +508,8 @@
         "ga_delivery",
         "ga_digest",
         "ga_fixed",
+        "ga_keys_extent",
+        "ga_label",
         "ga_ledger_apply",
         "ga_ledger_beyond",
         "ga_ledger_clear",
@@ -494,6 +519,7 @@
         "ga_mixer",
         "ga_named",
         "ga_offset",
+        "ga_placed_extent",
         "ga_push",
         "ga_query_listener",
         "ga_query_next",

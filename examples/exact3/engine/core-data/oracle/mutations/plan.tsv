@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+plan.lsrk	7	1	index<types[p+4]	true	refused	2	if index<types[p+4]: return fields[(types[p+3]+index)*2+1]
+plan.lsrk	14	1	false	true	SURVIVED	2	if root>=n or types.len%6!=0 or fields.len%2!=0: return false
+plan.lsrk	14	1	!=	==	refused	1	if root>=n or types.len%6!=0 or fields.len%2!=0: return false
+plan.lsrk	14	1	or	and	SURVIVED	1	if root>=n or types.len%6!=0 or fields.len%2!=0: return false
+plan.lsrk	14	1	root>=n or types.len%6!=0 or fields.len%2!=0	false	SURVIVED	1	if root>=n or types.len%6!=0 or fields.len%2!=0: return false
+plan.lsrk	16	1	not measured.fill(n, CdExtent(depth: 0, size: 0))	true	refused	1	if not measured.fill(n, CdExtent(depth: 0, size: 0)): return false
+plan.lsrk	24	1	false	true	SURVIVED	1	if v.ty>=n: return false
+plan.lsrk	24	1	v.ty>=n	true	refused	1	if v.ty>=n: return false
+plan.lsrk	26	1	known.depth!=0	false	SURVIVED	1	if known.depth!=0: continue
+plan.lsrk	32	1	!=	==	refused	1	if types[p+2]!=CD_NONE: children+=1
+plan.lsrk	32	1	types[p+2]!=CD_NONE	true	refused	2	if types[p+2]!=CD_NONE: children+=1
+plan.lsrk	33	1	not	(removed)	refused	1	if not v.ready:
+plan.lsrk	36	1	not stack.push(CdVisit(ty: v.ty, ready: true))	false	refused	1	if not stack.push(CdVisit(ty: v.ty, ready: true)): return false
+plan.lsrk	39	1	>=	>	SURVIVED	1	if child>=n: return false
+plan.lsrk	39	1	child>=n	false	SURVIVED	2	if child>=n: return false
+plan.lsrk	41	1	sub.depth==0	false	refused	1	if sub.depth==0:
+plan.lsrk	42	1	not stack.push(CdVisit(ty: child, ready: false))	false	refused	1	if not stack.push(CdVisit(ty: child, ready: false)): return false
+plan.lsrk	42	1	false	true	SURVIVED	2	if not stack.push(CdVisit(ty: child, ready: false)): return false
+plan.lsrk	49	1	false	true	SURVIVED	1	if sub.depth==0: return false
+plan.lsrk	51	1	<=	<	refused	2	if types[p]==6 and size<=CD_STAND_IN_VALUES: size+=sub.size
+plan.lsrk	51	1	types[p]==6 and size<=CD_STAND_IN_VALUES	true	SURVIVED	2	if types[p]==6 and size<=CD_STAND_IN_VALUES: size+=sub.size
+plan.lsrk	54	1	and	or	refused	1	return result.depth<=CD_TYPE_DEPTH and result.size<=CD_STAND_IN_VALUES
+plan.lsrk	59	1	a==b	true	refused	2	if a==b: return true
+plan.lsrk	61	1	not	(removed)	SURVIVED	1	if not pairs.push(CdPair(left: a, right: b)): return false
+plan.lsrk	61	1	not pairs.push(CdPair(left: a, right: b))	true	SURVIVED	2	if not pairs.push(CdPair(left: a, right: b)): return false
+plan.lsrk	61	1	false	true	SURVIVED	2	if not pairs.push(CdPair(left: a, right: b)): return false
+plan.lsrk	66	1	pair.left==pair.right	true	refused	2	if pair.left==pair.right: continue
+plan.lsrk	67	1	pair.left>=types.len/6 or pair.right>=types.len/6	true	SURVIVED	1	if pair.left>=types.len/6 or pair.right>=types.len/6: return false
+plan.lsrk	70	1	!=	==	SURVIVED	1	if types[x]!=types[y] or types[x+1]!=types[y+1] or types[x+4]!=types[y+4]: return false
+plan.lsrk	73	1	!=	==	SURVIVED	2	if (elem==CD_NONE)!=(other==CD_NONE): return false
+plan.lsrk	76	1	elem!=CD_NONE	true	SURVIVED	1	if elem!=CD_NONE: steps+=1
+plan.lsrk	79	1	!=	==	SURVIVED	1	if fields[(types[x+3]+j)*2]!=fields[(types[y+3]+j)*2]: return false
+plan.lsrk	79	1	fields[(types[x+3]+j)*2]!=fields[(types[y+3]+j)*2]	false	SURVIVED	1	if fields[(types[x+3]+j)*2]!=fields[(types[y+3]+j)*2]: return false
+plan.lsrk	82	1	l==r	true	SURVIVED	1	if l==r: continue
+plan.lsrk	82	1	l==r	false	SURVIVED	1	if l==r: continue
+plan.lsrk	82	1	==	!=	SURVIVED	1	if l==r: continue
+plan.lsrk	86	1	==	!=	SURVIVED	2	if old.left==l and old.right==r:
+plan.lsrk	86	1	old.left==l and old.right==r	false	SURVIVED	2	if old.left==l and old.right==r:
+plan.lsrk	87	1	true	false	SURVIVED	2	seen=true
+plan.lsrk	89	1	not seen and not pairs.push(CdPair(left: l, right: r))	true	SURVIVED	1	if not seen and not pairs.push(CdPair(left: l, right: r)): return false

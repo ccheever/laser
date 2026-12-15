@@ -93,7 +93,8 @@ impl ShapeTables {
                 self.pending.len(),
                 "duplicate ticket"
             );
-            let cap = self.pending.len() * 2 + 1;
+            let cap = k::la_jobs_grow(self.pending.len().try_into().unwrap()).unwrap() as usize;
+            assert_ne!(cap, 0, "shape directory exhausted");
             self.directory.resize(3 + 9 * cap, 0);
             self.pending.resize_with(cap, || None);
             k::la_jobs_rehash(&mut self.directory).unwrap();

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+shader.lsrk	6	1	at>0xffffffff-part.len	false	refused	1	if at>0xffffffff-part.len: return 0xffffffff
+shader.lsrk	22	1	narrow	false	refused	1	if narrow: flags=flags|16
+shader.lsrk	25	1	radial	true	refused	2	if radial: flags=flags|128
+shader.lsrk	48	1	!=	==	refused	1	if (parts&32)!=0:
+shader.lsrk	53	1	!=	==	refused	1	if (parts&32)!=0:
+shader.lsrk	53	1	(parts&32)!=0	false	refused	1	if (parts&32)!=0:
+shader.lsrk	58	1	!=	==	refused	1	if (parts&32)!=0:
+shader.lsrk	77	1	(parts&2)!=0	false	refused	1	if (parts&2)!=0:
+shader.lsrk	79	1	(parts&4)!=0	true	refused	1	if (parts&4)!=0:
+shader.lsrk	101	1	false	true	refused	4	if pattern.len>src.len-start: return false
+shader.lsrk	101	1	pattern.len>src.len-start	true	refused	1	if pattern.len>src.len-start: return false
+shader.lsrk	101	1	>	>=	refused	1	if pattern.len>src.len-start: return false
+shader.lsrk	115	1	and	or	refused	1	if c==64 and (op==1) and g2_matches(src:, start: i, pattern: b"@group(1) @binding(2) var sprite_sampler: sampler;"):
+shader.lsrk	119	1	c==105 and (op==1) and g2_matches(src:, start: i, pattern: b"if (kind <= 1u)")	false	refused	1	if c==105 and (op==1) and g2_matches(src:, start: i, pattern: b"if (kind <= 1u)"):
+shader.lsrk	127	1	c==64 and (op==2 or op==3) and g2_matches(src:, start: i, pattern: b"@group(1) @binding(2) var sprite_sampler: sampler;")	false	refused	1	if c==64 and (op==2 or op==3) and g2_matches(src:, start: i, pattern: b"@group(1) @binding(2) var sprite_sampler: sampler;"):
+shader.lsrk	127	1	c==64 and (op==2 or op==3) and g2_matches(src:, start: i, pattern: b"@group(1) @binding(2) var sprite_sampler: sampler;")	true	refused	1	if c==64 and (op==2 or op==3) and g2_matches(src:, start: i, pattern: b"@group(1) @binding(2) var sprite_sampler: sampler;"):
+shader.lsrk	127	1	==	!=	refused	1	if c==64 and (op==2 or op==3) and g2_matches(src:, start: i, pattern: b"@group(1) @binding(2) var sprite_sampler: sampler;"):
+shader.lsrk	131	1	==	!=	refused	1	if c==64 and (op==2 or op==3) and g2_matches(src:, start: i, pattern: b"@vertex"):
+shader.lsrk	131	1	==	!=	refused	1	if c==64 and (op==2 or op==3) and g2_matches(src:, start: i, pattern: b"@vertex"):
+shader.lsrk	133	1	op==3	false	refused	1	if op==3:
+shader.lsrk	138	1	and	or	refused	1	if c==32 and (op==2 or op==3) and g2_matches(src:, start: i, pattern: b"    var out: VertexOut;"):
+shader.lsrk	138	1	==	!=	refused	1	if c==32 and (op==2 or op==3) and g2_matches(src:, start: i, pattern: b"    var out: VertexOut;"):
+shader.lsrk	142	1	==	!=	refused	7	if c==101 and (op==2 or op==3) and g2_matches(src:, start: i, pattern: b"exact_clip(exact_world(pose, "):
+shader.lsrk	142	1	==	!=	refused	1	if c==101 and (op==2 or op==3) and g2_matches(src:, start: i, pattern: b"exact_clip(exact_world(pose, "):
+shader.lsrk	142	1	and	or	refused	1	if c==101 and (op==2 or op==3) and g2_matches(src:, start: i, pattern: b"exact_clip(exact_world(pose, "):
+shader.lsrk	142	1	==	!=	refused	1	if c==101 and (op==2 or op==3) and g2_matches(src:, start: i, pattern: b"exact_clip(exact_world(pose, "):
+shader.lsrk	146	1	and	or	refused	2	if c==44 and (op==2 or op==3) and g2_matches(src:, start: i, pattern: b", 0.0)))"):
+shader.lsrk	150	1	==	!=	refused	1	if c==114 and (op==4) and g2_matches(src:, start: i, pattern: b"return select(s, vec4f(s.rgb, 1.0), blend == 0u);"):
+shader.lsrk	157	1	==	!=	refused	2	if c==40 and (op==6) and g2_matches(src:, start: i, pattern: b"(1.0 + f32("):
+shader.lsrk	157	1	==	!=	refused	1	if c==40 and (op==6) and g2_matches(src:, start: i, pattern: b"(1.0 + f32("):
+shader.lsrk	157	1	and	or	refused	1	if c==40 and (op==6) and g2_matches(src:, start: i, pattern: b"(1.0 + f32("):
+shader.lsrk	161	1	c==99 and (op==7) and g2_matches(src:, start: i, pattern: b"clamp(bitcast<i32>(word) >> 16u, -127, 127)")	true	refused	1	if c==99 and (op==7) and g2_matches(src:, start: i, pattern: b"clamp(bitcast<i32>(word) >> 16u, -127, 127)"):
+shader.lsrk	161	1	c==99 and (op==7) and g2_matches(src:, start: i, pattern: b"clamp(bitcast<i32>(word) >> 16u, -127, 127)")	false	refused	1	if c==99 and (op==7) and g2_matches(src:, start: i, pattern: b"clamp(bitcast<i32>(word) >> 16u, -127, 127)"):
+shader.lsrk	165	1	==	!=	refused	1	if c==48 and (op==8) and g2_matches(src:, start: i, pattern: b"0x1p-22f"):
+shader.lsrk	165	1	==	!=	refused	1	if c==48 and (op==8) and g2_matches(src:, start: i, pattern: b"0x1p-22f"):
+shader.lsrk	169	1	==	!=	refused	1	if c==115 and (op==9) and g2_matches(src:, start: i, pattern: b"select(z, min(z, p.w), p.z <= p.w)"):
+shader.lsrk	174	1	at==0xffffffff	true	refused	1	if at==0xffffffff: return at
+shader.lsrk	174	1	at==0xffffffff	false	refused	1	if at==0xffffffff: return at
+shader.lsrk	176	1	==	!=	refused	1	if op>=5 and end==0: return 0xffffffff
+shader.lsrk	184	1	cutout	false	refused	1	if cutout: plan=plan|0x40000

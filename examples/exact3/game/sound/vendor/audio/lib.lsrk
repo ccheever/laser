@@ -1,0 +1,83 @@
+const GA_UNITY: u32=65536
+const GA_ZERO: u32=0
+const GA_MAX: u64=0xffffffffffffffff
+const GA_FRACTION: f64=4294967296.0
+
+fn ga_float(w: u64) -> f32:
+	return f32_from_bits(as_u32(w))
+
+fn ga_bits(x: f32) -> u64:
+	return as_u64(f32_to_bits(x))
+
+fn ga_real(n: u32) -> f32:
+	return f64_to_f32(u32_to_f64(n))
+
+fn ga_double(n: u64) -> f64:
+	return u32_to_f64(as_u32(n>>32))*GA_FRACTION+u32_to_f64(as_u32(n))
+
+fn ga_as_float(n: u64) -> f32:
+	if n<=4294967295: return ga_real(as_u32(n))
+	// Retain a sticky low bit on the way to a single rounding to f32.
+	let top=as_u32(n>>32)
+	var lo=as_u32(n)
+	if top>=0x100000 and (lo&4095)!=0: lo=(lo&0xfffff000)|4096
+	return f64_to_f32(u32_to_f64(top)*GA_FRACTION+u32_to_f64(lo))
+
+fn ga_trunc(x: f64) -> u64:
+	if not (x>0.0): return 0
+	if x>=18446744073709551616.0: return GA_MAX
+	if x>=9223372036854775808.0: return as_u64(f64_to_i64_sat(x-9223372036854775808.0))|0x8000000000000000
+	return as_u64(f64_to_i64_sat(x))
+
+fn ga_max(a, b: u64) -> u64:
+	if a>b: return a
+	return b
+
+fn ga_min(a, b: u64) -> u64:
+	if a<b: return a
+	return b
+
+fn ga_sub(a, b: u64) -> u64:
+	if a<b: return 0
+	return a-b
+
+fn ga_add(a, b: u64) -> u64:
+	if a>GA_MAX-b: return GA_MAX
+	return a+b
+
+fn ga_clamp(x, lo, hi: f32) -> f32:
+	if x<lo: return lo
+	if x>hi: return hi
+	return x
+
+@export_abi
+pub fn ga_named(name: Slice[u8]) -> u64:
+	if not gd_utf8(name): return 0
+	return gd_fnv1a(name)
+
+@export_abi
+pub fn ga_fixed(x: f32) -> u32:
+	let ga_q16: f32=65536.0
+	let ga_nil: f32=0.0
+	let bound: f32=256.0
+	if not (x>=ga_nil and x<bound): return GD_NONE
+	return as_u32(f64_to_i32_sat(f32_to_f64(gm_round(x*ga_q16))))
+
+@export_abi
+pub fn ga_ratio(x: u32) -> f32:
+	let ga_q16: f32=65536.0
+	return ga_real(x)/ga_q16
+
+@export_abi
+pub fn ga_digest(samples: Slice[f32]) -> u64:
+	var h=gd_hasher()
+	for i in 0..<samples.len:
+		h=gd_word(v: h, word: ga_bits(samples[i]), rounds: 1)
+	return gd_finish(v: h, rounds: 1, final_rounds: 3)
+
+@export_abi
+pub fn ga_key_of(scope, serial: u64, key: Slice[u8]) -> u64:
+	let a=gd_word(v: gd_hasher(), word: scope, rounds: 1)
+	let b=gd_word(v: a, word: serial, rounds: 1)
+	let c=gd_hash_bytes(v: b, data: key, rounds: 1)
+	return gd_finish(v: c, rounds: 1, final_rounds: 3)

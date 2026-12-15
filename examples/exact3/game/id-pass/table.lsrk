@@ -101,9 +101,11 @@ pub fn idp_table_credit(t: IdpTable, producer: bool, bytes: u32, accepted: bool)
 	if not accepted: return t
 	var r=t
 	if producer:
+		if t.ranges>4294967290 or bytes>4294967295-t.names: return t
 		r.ranges+=5
 		r.names+=bytes
 	else:
+		if t.rows>4294967291 or as_u64(t.keys)+9+as_u64(bytes)>4294967295: return t
 		r.rows+=4
 		r.keys+=9+bytes
 	return r

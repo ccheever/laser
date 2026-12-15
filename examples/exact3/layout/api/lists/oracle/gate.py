@@ -14,6 +14,11 @@ RUST=ws.RUST
 LASER=core.LASER
 
 def harvest():
+    # Preserve Cargo freshness when repeating a byte-identical instrumentation.
+    old={}
+    for name in ['lib.rs','space.rs','child_list.rs','list_wire.rs']:
+        path=OUT/'observed/layout/api/src'/name
+        if path.is_file(): old[path]=(path.read_bytes(),path.stat().st_mtime_ns)
     work=ws.mirror('observed')
     src=work/'layout/api/src'
     with (src/'lib.rs').open('a') as f:
@@ -40,6 +45,8 @@ pub fn observe(a: Vec<u64>) {
     code=ws.method(code,'push_inner','crate::list_wire::observe_item(child);')
     code=ws.method(code,'replace','crate::list_wire::observe_item(item);')
     path.write_text(code)
+    for path,(prior,stamp) in old.items():
+        if prior==path.read_bytes(): os.utime(path,ns=(stamp,stamp))
     log=OUT/'trace'
     log.write_text('')
     result=ws.suite(work,'exact-layout','--','--include-ignored',env={'LIST_TRACE':str(log)})
@@ -68,7 +75,7 @@ def join():
     return core.join()+'\n'+'\n'.join(Path(f).read_text() for f in Path('SOURCES').read_text().split())+'\n'
 
 def generate():
-    flags=core.rust()
+    flags=core.rust()+['-Cembed-bitcode=yes','-Clto=thin']
     command('rustc',*flags,ROOT/'oracle/make.rs','-o',OUT/'make',cwd=RUST)
     command(OUT/'make')
     data=(OUT/'cases').read_bytes()
@@ -102,7 +109,7 @@ def vectors(src):
     from mutate import focus
     with tempfile.TemporaryDirectory(dir=OUT) as tmp:
         folder=Path(tmp)
-        for key in ['intern','lanes','hashes','children']:
+        for key in ['intern','lanes','hashes','children','drain']:
             (folder/key).write_bytes(Path('oracle',key+'.bin').read_bytes())
         (folder/'groups').write_bytes(lzma.decompress(Path('oracle/groups.xz').read_bytes()))
         data=lzma.decompress(Path('oracle/vectors.xz').read_bytes())
@@ -170,7 +177,7 @@ def main(e):
     assert set(result['arms'])=={'native-o3','native-asan-ubsan','pilot'}
     e['rung2']=r=dict(commands=[
         'cargo build --offline --locked --release -p exact-layout --message-format=json',
-        'rustc --edition=2024 -Copt-level=3 -Cpanic=abort -Ccodegen-units=1 oracle/make.rs --extern exact_layout=<rlib> -o make',
+        'rustc --edition=2024 -Copt-level=3 -Cpanic=abort -Ccodegen-units=1 -Cembed-bitcode=yes -Clto=thin oracle/make.rs --extern exact_layout=<rlib> -o make',
         './make','laser test replay.lsrk --json','node oracle/check.mjs',
         'laser build tests.lsrk --target=wasm32 --release --lean -o tests.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576',
         'node oracle/wasm.mjs','laser test changed.lsrk --json per control and executable mutation'],
@@ -178,7 +185,7 @@ def main(e):
     r['wasm_normalization']=int(command('node',ROOT/'oracle/check.mjs'))
     r['wasm_tests']=wasm_replay(replay.read_text(),result['passed'])
     r['traces']={}
-    for name,width in [('cases',648),('hashes',8),('intern',20),('lanes',44),('children',104),('groups',None)]:
+    for name,width in [('cases',648),('hashes',8),('intern',20),('lanes',44),('children',104),('drain',12),('groups',None)]:
         raw=(OUT/name).read_bytes()
         if width:
             assert raw and len(raw)%width==0
@@ -197,7 +204,7 @@ def main(e):
     e['rung3']={'suites':adapt(ws,command,core),'scope':'space.rs, lanes.rs, child_list.rs',
         'commands':['rustc --edition=2024 --crate-type=rlib --crate-name=lists_k -Copt-level=3 lists.rs -Lnative=. -lstatic=lists',
                     'cargo tree --offline --locked -p exact-layout-grid',
-                    'relink oracle/make.rs against adapted exact-layout and compare all six output streams']}
+                    'relink oracle/make.rs against adapted exact-layout and compare all seven output streams']}
     assert e['rung3']['suites'][0]['passed']==trace['passed']
     assert all(x['ignored']==x['failed']==0 for x in e['rung3']['suites'])
     assert compiler_commit()==e['compiler_pin']

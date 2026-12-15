@@ -285,6 +285,25 @@ fn seam_test_draw(c: u64,edit dst: Slice[u8]) -> u32:
 	f[5]=40
 	f[6]=f64_to_bits(2.0)
 	f[7]=c
+	if c==3 or c==4:
+		var keys: FixedArray[u32,2]=fixed_new()
+		keys[0]=1
+		keys[1]=2
+		var color: FixedArray[u64,4]=fixed_new()
+		color[0]=10
+		color[1]=20
+		color[2]=30
+		color[3]=f64_to_bits(0.5)
+		var tape: FixedArray[u8,16]=fixed_new()
+		var stack: FixedArray[u8,32]=fixed_new()
+		var json: FixedArray[u8,64]=fixed_new()
+		var n: u32=0
+		if c==3: n=2
+		let k=seam_canvas_arguments(names: b"ab",name_ends: keys.as_slice().take(n),values: b"\x02\x00",ends: keys.as_slice(),edit dst: tape.as_mut_slice())
+		if k==SEAM_NONE: return SEAM_NONE
+		let m=seam_fetch_template_write(tape: tape.as_slice().take(k),mode: 1,edit stack: stack.as_mut_slice(),edit dst: json.as_mut_slice())
+		if as_u32(m)>64: return SEAM_NONE
+		return seam_canvas_draw(canvas: 5,generation: 7,seq: 11,surface: b"s",args: json.as_slice().take(as_u32(m)),frame: f.as_slice(),color: color.as_slice().take(n*2),p3: false,rtl: false,edit dst:)
 	return seam_canvas_draw(canvas: 5,generation: 7,seq: 11,surface: b"s",args: b"[]",frame: f.as_slice(),color: f.as_slice().take(0),p3: c==127,rtl: c==6,edit dst:)
 
 fn seam_test_canvas_fetch(s,name,path,media: Slice[u8],present: bool,bits: u64) -> bool:
@@ -452,3 +471,122 @@ fn seam_test_listener_view(ticket: u64,present: bool,address: Slice[u8],id,recei
 	if not present: return v==0
 	if as_u32(v)!=2 or not gr_eq(a: dst.as_slice().take(as_u32(v>>32)),b: address): return false
 	return id==result[0] and received==result[1] and sent==result[2]
+
+fn seam_test_preload_launch(name: Slice[u8],when: u64) -> bool:
+	facets no_gc, fuel
+	var slot: FixedArray[u64,2]=fixed_new()
+	var dst: FixedArray[u8,32]=fixed_new()
+	let n=seam_request_preload_launch(name:,handle: 3,edit slot: slot.as_mut_slice(),edit dst: dst.as_mut_slice())
+	return n==name.len and gr_eq(a: name,b: dst.as_slice().take(n)) and slot[0]==3 and slot[1]==when
+
+fn seam_test_parts(safe,found,missing: bool,expected: Slice[u8],first,status: u32) -> bool:
+	facets no_gc, fuel
+	var ends: FixedArray[u32,6]=fixed_new()
+	ends[0]=1
+	ends[1]=1
+	ends[2]=3
+	ends[3]=3
+	ends[4]=4
+	ends[5]=4
+	var cursor: FixedArray[u32,2]=fixed_new()
+	var dst: FixedArray[u8,64]=fixed_new()
+	for i in 0..<4:
+		var tag: u32=0
+		var a: u32=0
+		var n: u32=15
+		if i==1:
+			tag=1
+			a=15
+			n=1
+		if i==2:
+			tag=2
+			a=17
+			n=7
+		if i==3:
+			tag=1
+			a=15
+			n=2
+			if missing:
+				a=24
+				n=4
+		let keys=b"https://x.test/keinvalidmiss"
+		let key=keys.tail(a).take(n)
+		let action=seam_request_preload_part(tag:,key:,build: b"-",safe:,read: true,found:,env: b"+",names: b"kkek",values: b"0YZx",ends: ends.as_slice(),edit cursor: cursor.as_mut_slice(),edit dst: dst.as_mut_slice())
+		if action!=0: return status==action and i==3
+	return status==0 and first==cursor[1] and gr_eq(a: dst.as_slice().take(cursor[0]),b: expected)
+
+fn seam_test_socket_limit(mode,count: u64,sticky: bool) -> bool:
+	facets no_gc, fuel
+	var call: FixedArray[u64,5]=fixed_new()
+	var staged: FixedArray[u64,771]=fixed_new()
+	var opened: FixedArray[u64,2]=fixed_new()
+	opened[0]=3
+	opened[1]=9
+	call[3]=9
+	if not seam_store_socket_begin(mode:,resource: 3,ticket: 9,edit call: call.as_mut_slice()) or call[3]!=0: return false
+	if seam_store_socket_mapper(call.as_slice())!=(mode==2): return false
+	call[4]=count
+	let result=seam_store_socket_send(opened: opened.as_slice(),transport: opened.as_slice().take(0),edit staged: staged.as_mut_slice(),edit call: call.as_mut_slice(),resource: 3,ticket: 9,kind: 0,code: 0,size: 0)
+	return result==7 and (call[3]==7)==sticky and call[4]==count
+
+fn seam_test_socket_payload(r,kind: u64,code: u32,b: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var row: FixedArray[u64,3]=fixed_new()
+	row[0]=3
+	row[1]=kind
+	if kind!=2: row[2]=as_u64(b.len)
+	var header: FixedArray[u64,3]=fixed_new()
+	var dst: FixedArray[u8,3]=fixed_new()
+	let n=seam_store_socket_payload(row: row.as_slice(),code:,payload: b,edit header: header.as_mut_slice(),edit dst: dst.as_mut_slice())
+	if n!=b.len or not gr_eq(a: b,b: dst.as_slice().take(n)): return false
+	return header[0]==r and header[1]==kind and header[2]==as_u64(code)
+
+fn seam_test_presence_select(name: Slice[u8],selected: bool) -> bool:
+	facets no_gc, fuel
+	var ends: FixedArray[u32,1]=fixed_new()
+	ends[0]=5
+	return (seam_store_presence_select(mode: 3,name:,names: b"token",ends: ends.as_slice())==1)==selected
+
+fn seam_test_auth_callback(spec: Slice[u8],i,expected: u32,word: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var cursor: FixedArray[u32,1]=fixed_new()
+	cursor[0]=i
+	let v=seam_auth_callback(grants: spec,edit cursor: cursor.as_mut_slice())
+	if v==0: return expected==0
+	return as_u32(v>>32)==expected and gr_eq(a: spec.tail(expected).take(as_u32(v)),b: word)
+
+fn seam_test_auth_next(query: Slice[u8],i: u32,name,text: Slice[u8],found: bool) -> bool:
+	facets no_gc, fuel
+	var cursor: FixedArray[u32,1]=fixed_new()
+	var tmp: FixedArray[u8,128]=fixed_new()
+	var k: FixedArray[u8,128]=fixed_new()
+	var v: FixedArray[u8,128]=fixed_new()
+	var pair: u64=0
+	for j in 0..<i+1:
+		pair=seam_auth_next(query:,edit cursor: cursor.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit key: k.as_mut_slice(),edit value: v.as_mut_slice())
+	if not found: return pair==18446744073709551615
+	if pair>=18446744073709551614: return false
+	return gr_eq(a: k.as_slice().take(as_u32(pair>>32)),b: name) and gr_eq(a: v.as_slice().take(as_u32(pair)),b: text)
+
+fn seam_test_auth_admit(grant,origin: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var spec: FixedArray[u8,256]=fixed_new()
+	var host: FixedArray[u8,256]=fixed_new()
+	var t: FixedArray[u8,256]=fixed_new()
+	var tmp: FixedArray[u8,256]=fixed_new()
+	var error: FixedArray[u8,256]=fixed_new()
+	return seam_auth_admits(grant:,origin:,edit spec: spec.as_mut_slice(),edit host: host.as_mut_slice(),edit t: t.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit error: error.as_mut_slice())
+
+fn seam_test_new(tag: u32,url,data: Slice[u8],token: u64,method,target,k,v,name,payload: Slice[u8],flags,limit,surface,continuation: u64) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,128]=fixed_new()
+	var f: FixedArray[u64,9]=fixed_new()
+	let n=seam_request_new(tag:,url:,data:,token:,edit fields: f.as_mut_slice(),edit dst: dst.as_mut_slice())
+	if n==SEAM_NONE or f[5]!=flags or f[6]!=limit or f[7]!=surface or f[8]!=continuation: return false
+	let s=dst.as_slice().take(n)
+	if not gr_eq(a: s.take(as_u32(f[0])),b: method): return false
+	if not gr_eq(a: s.take(as_u32(f[1])).tail(as_u32(f[0])),b: target): return false
+	if not gr_eq(a: s.take(as_u32(f[2])).tail(as_u32(f[1])),b: k): return false
+	if not gr_eq(a: s.take(as_u32(f[3])).tail(as_u32(f[2])),b: v): return false
+	if not gr_eq(a: s.take(as_u32(f[4])).tail(as_u32(f[3])),b: name): return false
+	return gr_eq(a: s.tail(as_u32(f[4])),b: payload)

@@ -1,5 +1,4 @@
 #!/bin/bash
-source "$LANE_ROOT/lane-env.sh"
 set -eu
 cd "$(dirname "$0")/.."
 source oracle/environment.sh
@@ -11,5 +10,5 @@ for SCHEMA_FILE in "$@"; do
     export SCHEMA_FILE
     echo "$SCHEMA_FILE"
     kmutate "$SCHEMA_FILE" --root . --seed 1 --max 1 --out "$SCHEMA_CACHE/$SCHEMA_FILE.tsv" \
-        --run 'source "$LANE_ROOT/lane-env.sh" && python3 -B oracle/fault.py'
+        --run 'if [ -n "${LANE_ROOT:-}" ]; then . "$LANE_ROOT/lane-env.sh"; fi; exec python3 -B oracle/fault.py'
 done

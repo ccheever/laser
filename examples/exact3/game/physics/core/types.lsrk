@@ -292,3 +292,11 @@ record PcPrint:
 	at: u32
 	a: u32
 	b: u32
+
+record PcHeap:
+	build: u64
+	end: u64
+	root: u64
+	a: u64
+	b: u64
+	action: u32

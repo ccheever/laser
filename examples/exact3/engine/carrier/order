@@ -1,3 +1,4 @@
+vendor/base/narrow.lsrk
 vendor/base/text.lsrk
 vendor/base/number.lsrk
 vendor/base/json.lsrk

@@ -39,3 +39,69 @@ pub fn test_ce_snapshot_invalid_batch() -> bool:
 	state[9]=2
 	if ce_snapshot_landed(edit state: state.as_mut_slice(), attempt: 0, verdict: 1, routed: false, reset: false, opened: empty.as_slice().take(0), edit pending: buf.as_mut_slice())!=2: return false
 	return ce_dispatch_node_event_args(session: true, mounted: true, sampled: true, dispatched: true, routes: false, router_changed: true)==0
+
+fn ce_snapshot_turn_trace(method: u32, changed: bool, verdict: u32, ops: Slice[u8], status: u32) -> bool:
+	facets fuel
+	var turn: FixedArray[u32,5]=fixed_new()
+	var got=ce_snapshot_begin_turn(edit turn: turn.as_mut_slice(), method:, live: true, mounted: true)
+	for i in 0..<ops.len:
+		let op=as_u32(ops[i])
+		if got!=3 or turn[0]!=i+1 or turn[1]!=op: return false
+		got=ce_snapshot_finish_turn(edit turn: turn.as_mut_slice(), serial: i+1, operation: op, verdict:, routes: true, changed:, cancelled: false)
+	if got!=status or turn[1]!=0 or turn[4]!=verdict: return false
+	if status==5: return turn[3]==7
+	return (turn[2]!=0)==changed
+
+pub fn test_ce_snapshot_turn_order() -> bool:
+	if not ce_snapshot_turn_trace(method: 0, changed: true, verdict: 0, ops: b"\x01\x02\x03\x04\x05\x06", status: 0): return false
+	if not ce_snapshot_turn_trace(method: 0, changed: false, verdict: 0, ops: b"\x01\x02\x04\x05\x06", status: 0): return false
+	if not ce_snapshot_turn_trace(method: 0, changed: false, verdict: 9, ops: b"\x01\x02", status: 5): return false
+	if not ce_snapshot_turn_trace(method: 1, changed: false, verdict: 8, ops: b"\x07\x0a", status: 0): return false
+	if not ce_snapshot_turn_trace(method: 2, changed: false, verdict: 0, ops: b"\x08\x0b", status: 0): return false
+	return ce_snapshot_turn_trace(method: 3, changed: false, verdict: 9, ops: b"\x09\x0a", status: 0)
+
+pub fn test_ce_snapshot_turn_stale() -> bool:
+	var turn: FixedArray[u32,5]=fixed_new()
+	if ce_snapshot_begin_turn(edit turn: turn.as_mut_slice(), method: 0, live: false, mounted: true)!=5 or turn[3]!=1: return false
+	if ce_snapshot_begin_turn(edit turn: turn.as_mut_slice(), method: 0, live: true, mounted: false)!=5 or turn[3]!=2: return false
+	if ce_snapshot_begin_turn(edit turn: turn.as_mut_slice(), method: 1, live: true, mounted: true)!=3: return false
+	if ce_snapshot_begin_turn(edit turn: turn.as_mut_slice(), method: 2, live: true, mounted: true)!=2: return false
+	if ce_snapshot_finish_turn(edit turn: turn.as_mut_slice(), serial: 0, operation: 7, verdict: 0, routes: false, changed: false, cancelled: true)!=2: return false
+	if ce_snapshot_finish_turn(edit turn: turn.as_mut_slice(), serial: 1, operation: 8, verdict: 0, routes: false, changed: false, cancelled: true)!=2: return false
+	if ce_snapshot_finish_turn(edit turn: turn.as_mut_slice(), serial: 1, operation: 7, verdict: 0, routes: false, changed: false, cancelled: true)!=4: return false
+	return turn[1]==0 and ce_snapshot_begin_turn(edit turn: turn.as_mut_slice(), method: 2, live: true, mounted: true)==3 and turn[0]==2
+
+pub fn test_ce_snapshot_session_requests() -> bool:
+	if ce_drain_session_commands(false)!=0 or ce_drain_session_commands(true)!=1: return false
+	if ce_committed_router(live: true, route: false)!=0 or ce_committed_router(live: false, route: true)!=0 or ce_committed_router(live: true, route: true)!=2: return false
+	if ce_defer_due_mutation(live: false, deferred: true)!=0 or ce_defer_due_mutation(live: true, deferred: true)!=3 or ce_defer_due_mutation(live: true, deferred: false)!=4: return false
+	if ce_queue_stall_basis(false)!=0 or ce_queue_stall_basis(true)!=5: return false
+	if ce_resource_args_by_name(false)!=0 or ce_resource_args_by_name(true)!=6: return false
+	if ce_snapshot_due_effects(due: 0, accepted: false, routes: true, changed: true)!=176 or ce_snapshot_due_effects(due: 1, accepted: false, routes: true, changed: true)!=208: return false
+	if ce_snapshot_due_effects(due: 1, accepted: true, routes: false, changed: true)!=30 or ce_snapshot_due_effects(due: 0, accepted: true, routes: true, changed: true)!=31: return false
+	return ce_deliver_unlanded()==7 and ce_snapshot_due_effects(due: 2, accepted: true, routes: true, changed: true)==0
+
+fn ce_snapshot_ack_due(effects: u32, ops: Slice[u8]) -> bool:
+	var cursor: FixedArray[u32,2]=fixed_new()
+	var ack: u32=0
+	for i in 0..<ops.len:
+		ack=ce_snapshot_due_next(edit cursor: cursor.as_mut_slice(), effects:, ack:)
+		if ack!=as_u32(ops[i]): return false
+		if ce_snapshot_due_next(edit cursor: cursor.as_mut_slice(), effects:, ack: 0)!=4294967295: return false
+	return ce_snapshot_due_next(edit cursor: cursor.as_mut_slice(), effects:, ack:)==0
+
+pub fn test_ce_snapshot_due_journal() -> bool:
+	if not ce_snapshot_ack_due(effects: 30, ops: b"\x02\x03\x04\x07"): return false
+	if not ce_snapshot_ack_due(effects: 31, ops: b"\x01\x02\x03\x04\x07"): return false
+	if not ce_snapshot_ack_due(effects: 176, ops: b"\x05\x06\x07"): return false
+	return ce_snapshot_ack_due(effects: 208, ops: b"\x06\x07")==true
+
+pub fn test_ce_snapshot_then_refused() -> bool:
+	var state: FixedArray[u32,10]=fixed_new()
+	var buf: FixedArray[u32,2]=fixed_new()
+	var turn: FixedArray[u32,4]=fixed_new()
+	if ce_snapshot_begin_turn(edit turn: turn.as_mut_slice(), method: 0, live: true, mounted: true)!=1: return false
+	if ce_land_due_now(edit state: state.as_mut_slice().take_mut(9), session: true, due: 0, index: 0, deadline: 1.0, now: 1.0)!=1: return false
+	if ce_land_due_now(edit state: state.as_mut_slice(), session: true, due: 0, index: 5, deadline: 1.0, now: 1.0)!=3: return false
+	if ce_snapshot_landed(edit state: state.as_mut_slice(), attempt: 0, verdict: 9, routed: false, reset: false, opened: turn.as_slice().take(0), edit pending: buf.as_mut_slice())!=5: return false
+	return state[5]==0 and state[6]==0 and state[4]==9
