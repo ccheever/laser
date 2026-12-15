@@ -154,7 +154,7 @@ copies and generated build outputs earn no ownership credit.
 
 | Group | Rust oracle and bench | Adapter | K replay | Other drivers |
 |---|---:|---:|---:|---:|
-| root | 925 | 859 | 247 | 1,188 |
+| root | 935 | 859 | 247 | 1,277 |
 | values | 234 | 189 | 213 | 10 |
 | keys | 340 | 158 | 197 | 57 |
 | storage | 470 | 1,293 | 1,065 | 468 |
@@ -167,7 +167,7 @@ copies and generated build outputs earn no ownership credit.
 | sync | 159 | 93 | 88 | 57 |
 | passes | 232 | 154 | 102 | 56 |
 | frame | 201 | 139 | 93 | 53 |
-| Total | 4,412 | 3,886 | 2,738 | 2,285 |
+| Total | 4,422 | 3,886 | 2,738 | 2,374 |
 
 ## Public interface contract
 
@@ -770,3 +770,13 @@ for every passing change and its equivalent behavior.
 See the [keys ledger](keys/coverage.csv) and [interface notes](keys/README.md).
 The original native tests and the delivery object and golden-selection
 probe use separate K joins. Shipping Rust remains the default.
+
+## Full frame measurement
+
+The bench mode also runs the release fault gate experiment in
+[delivery.py](oracle/schedule/delivery.py) and restores the benchmark
+overlay afterward. It builds a separate Rust query control and checks
+all 128 single-bit inputs, 130 tag values and both switch settings.
+See [the study](research.md#full-frame-timing-and-gate-experiment) for
+the measured scope, raw samples and decision. The experiment never
+changes a renderer used in correctness testing.

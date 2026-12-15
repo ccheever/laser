@@ -428,3 +428,14 @@ reached rc_receipt_part from the typed receipt case. Both model_limit
 cases reached gmsh_limit, the seeded case reaching that entry alone.
 The mesh guard was copied unchanged from the provider. The two
 coverage rows held back after the earlier trace now have evidence.
+
+## Combined frame performance
+
+The profile, baseline and release-gate experiment passed equal-output
+checks. The joined frame regressed by 47.30% against shipping Rust
+(95% paired interval +46.51% to +51.60%). Median process peaks were
+3,604,480 and 3,506,176 bytes respectively. Moving the constant
+release gate to the caller changed time by −2.02% [−6.99%, +1.29%].
+Keep the original checked adapter for experiments and keep Rust in
+production. The [study](research.md#full-frame-timing-and-gate-experiment)
+has the separate optimized Rust control and all repeated sections.

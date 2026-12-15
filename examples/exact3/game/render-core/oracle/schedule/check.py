@@ -118,7 +118,7 @@ def compile_frame(workspace, output, harness=oracle/'frame_bench.rs'):
     for name in ['exact_game_core','exact_gpu_device','exact_game_render_core']:
         flags += ['--extern', name+'='+deps[name]]
     run('rustc','--edition=2021','-O','-C','overflow-checks=yes','-C','codegen-units=1',
-        *flags,'-L'+str(target/'rc-ffi'),harness,'-o',work/output,cwd=workspace/'game')
+        *flags,'-L'+str(target/'rc-ffi'),'-L'+str(work),harness,'-o',work/output,cwd=workspace/'game')
 
 def frame_bench():
     import statistics
@@ -152,6 +152,8 @@ def frame_bench():
         change = [100*(r[col]/r[0]-1) for r in samples]
         boot=sorted(statistics.median(rng.choices(change,k=len(samples))) for _ in range(10000))
         print(col,'vs shipping paired median %',statistics.median(change),'95% CI',boot[250],boot[9750])
+    from delivery import compare
+    compare(run, compile_frame, oracle, work, overlay)
 
 def check():
     schema = (root/'types.lsrk').read_text()
