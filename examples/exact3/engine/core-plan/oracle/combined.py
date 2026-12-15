@@ -83,9 +83,19 @@ def group_base(landed, base):
 
 def freeze(work, base):
     """Keep the original group-to-base relative paths throughout the full run."""
-    replica = work / "engine/core-plan"
+    # sites runs the repository gate from the fifth parent of its
+    # directory. Give it the real package and entry point. Node resolves
+    # the entry point before selecting the working tree for its checks.
+    repo = base.parents[2]
+    if (ROOT / "sites/check.sh").is_file():
+        for path in ["package.json", "scripts/check.mjs"]:
+            if not (repo / path).is_file():
+                raise ValueError(f"missing repository gate {repo / path}")
+            (work / path).parent.mkdir(exist_ok=True)
+            (work / path).symlink_to(repo / path)
+    replica = work / "examples/exact3/engine/core-plan"
     shutil.copytree(ROOT, replica, ignore=shutil.ignore_patterns("__pycache__", "target", ".git"))
-    frozen = work / "base"
+    frozen = work / "examples/exact3/base"
     shutil.copytree(base / "snapshot", frozen / "snapshot")
     shutil.copyfile(base / "refresh.py", frozen / "refresh.py")
     os.environ["CP_BASE_DIR"] = str(frozen)
@@ -252,6 +262,22 @@ def mutation_totals(faults):
     return totals
 
 
+def release_group_builds(work, target):
+    """Dispose of Rust profiles built exclusively for a finished group."""
+    if (work.parent != TARGET or not work.name.startswith("cp_combined_")
+            or target.parent != work / "cargo" or target.resolve() != target):
+        raise ValueError("unexpected combined scratch directory")
+    for parent, directories, _ in os.walk(target):
+        for name in ("debug", "release"):
+            if name not in directories:
+                continue
+            profile = Path(parent) / name
+            if (not profile.is_symlink() and (profile / ".cargo-lock").is_file()
+                    and (profile / "build").is_dir()):
+                directories.remove(name)
+                shutil.rmtree(profile)
+
+
 def execute(log, label, command, cwd, **details):
     env = dict(os.environ, CARGO_NET_OFFLINE="true", PYTHONDONTWRITEBYTECODE="1")
     if label.endswith("/check.sh"):
@@ -261,7 +287,7 @@ def execute(log, label, command, cwd, **details):
     group = label == "index" or label.endswith("/check.sh")
     if group:
         # Only the disposable replica may lose its previous evidence.
-        assert cwd.is_relative_to(Path(env["TMPDIR"]) / "engine/core-plan")
+        assert cwd.is_relative_to(Path(env["TMPDIR"]) / "examples/exact3/engine/core-plan")
         # Groups patch different workspaces with the same package names.
         # A target from another copy can select a stale build script or
         # replace an rlib while rustdoc is still reading its dependencies.
@@ -314,6 +340,10 @@ def execute(log, label, command, cwd, **details):
             print({k: v for k, v in row.items() if k != "steps"}, flush=True)
         if proc.returncode and not item.get("integration"):
             print(output[-1800:], flush=True)
+        else:
+            # No later check uses this target. Retain the logs, ABI,
+            # overlays and evidence, including any red package results.
+            release_group_builds(Path(env["TMPDIR"]), target)
         return
     match = re.search(r"(\d+)/(\d+) (?:sites Lean-certified|CheckIr sites approved by Lean)|LEAN (\d+)/(\d+)", output)
     if match:

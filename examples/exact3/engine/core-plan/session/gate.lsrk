@@ -25,3 +25,70 @@ pub fn cp_session_guard_writes(kind: u32, slot, holding, reset, admitted: bool) 
 		if reset: writes=24
 	if slot and holding: writes+=4
 	return writes
+
+// Guards supply their sorted resource union. A pending/failed tail
+// read behaves as a resource read. FailureResource itself (50) has
+// separate readers and is absent from the pinned boot predicate.
+fn cp_session_guard_resource(resources: Slice[u32], id: u32) -> bool:
+	facets no_gc, fuel
+	var lo: u32=0
+	var hi=resources.len
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		if resources[mid]<id: lo=mid+1
+		else: hi=mid
+	return lo<resources.len and resources[lo]==id
+
+fn cp_session_after_guard(body: Slice[u8], router, hold: u64, resources: Slice[u32], deferred: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	var pc: u32=0
+	var args: FixedArray[u64,4]=fixed_new()
+	while pc<body.len:
+		pc=ce_instruction(s: body, pc:, edit args: args.as_mut_slice())
+		if pc==CE_BAD: break
+		let op=args[0]
+		let id=args[1]
+		if op==6 and (id==router or id==hold): return true
+		if op==7 and id<as_u64(deferred.len) and deferred[as_u32(id)]!=0: return true
+		if op==8 or op==43 or op==45 or op==53 or (op>=56 and op<=60):
+			if not cp_session_guard_resource(resources:, id: as_u32(id)): return true
+	return false
+
+// Stable partition of the bytecode group's topological order.
+// The first half runs before guard enforcement. Deferred derives
+// propagate to later reads, but a resource vertex never aliases
+// a derive. The scratch tail stores deferred vertices in order.
+pub fn cp_session_boot_order(data: bool, router, hold: u64, pool: Slice[u8], ranges: Slice[u64], resources: Slice[u32], edit order: Slice[u64], edit work: Slice[u64]) -> u64:
+	facets no_gc, fuel
+	let n=ranges.len
+	let bad: u64=0xffffffffffffffff
+	if n>work.len or order.len>work.len-n: return bad
+	for i in 0..<n:
+		let start=as_u32(ranges[i]>>32)
+		let size=as_u32(ranges[i])
+		if start>pool.len or size>pool.len-start: return bad
+		work[i]=0
+	for i in 0..<order.len:
+		if order[i]>=as_u64(n):
+			if not data or order[i]-as_u64(n)>0xffffffff: return bad
+	var before: u32=0
+	var after: u32=0
+	for i in 0..<order.len:
+		let vertex=order[i]
+		var wait=false
+		if vertex>=as_u64(n):
+			wait=not cp_session_guard_resource(resources:, id: as_u32(vertex-as_u64(n)))
+		else:
+			let d=as_u32(vertex)
+			let span=ranges[d]
+			let tail=pool.tail(as_u32(span>>32))
+			wait=cp_session_after_guard(body: tail.take(as_u32(span)), router:, hold:, resources:, deferred: work.take(n))
+			if wait: work[d]=1
+		if wait:
+			work[n+after]=vertex
+			after+=1
+		else:
+			order[before]=vertex
+			before+=1
+	for i in 0..<after: order[before+i]=work[n+i]
+	return as_u64(before)

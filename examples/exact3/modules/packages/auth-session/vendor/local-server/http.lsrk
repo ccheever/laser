@@ -1,0 +1,84 @@
+fn ls_crlf(s: Slice[u8], from_at: u32) -> u32:
+	facets fuel
+	let p=base_find(s:, needle: b"\r\n", start: from_at)
+	if p<0: return s.len
+	return as_u32(p)
+
+// Meta contains method end, target end, header count and query start.
+// In OAuth mode reject malformed names exactly as the callback does.
+// General HTTP trims names and keeps the last value of a duplicate.
+@export_abi
+pub fn ls_head(s: Slice[u8], port: u32, oauth, captured: bool, path: Slice[u8], edit meta: Slice[u32], edit buf: Slice[u8], edit rows: Slice[u32]) -> u32:
+	facets fuel
+	if base_validate(s)!=as_u64(s.len): return 1
+	let end=ls_crlf(s:, from_at: 0)
+	let line=s.take(end)
+	let a=ls_until(s: line, start: 0, sep: 32)
+	if oauth and (a!=3 or not line.eq_at(0,b"GET")): return 2
+	if a==0: return 13
+	if a==end or a+1==end or line[a+1]!=47: return 14
+	let b=ls_until(s: line, start: a+1, sep: 32)
+	if end-b!=9: return 2
+	if not line.eq_at(b+1,b"HTTP/1.1") and not line.eq_at(b+1,b"HTTP/1.0"): return 2
+	meta[0]=a
+	meta[1]=b
+	var cursor=end
+	var hosts: u32=0
+	var valid=false
+	var n: u32=0
+	var count: u32=0
+	while cursor<s.len:
+		let start=cursor+2
+		cursor=ls_crlf(s:, from_at: start)
+		if cursor==start: break
+		let split=ls_until(s: s.take(cursor), start:, sep: 58)
+		if split==cursor: return 3
+		let name=s.tail(start).take(split-start)
+		var x: u32=0
+		var y=name.len
+		if not oauth:
+			let span=ls_trim(name)
+			x=as_u32(span>>32)
+			y=as_u32(span)
+		let key=name.tail(x).take(y-x)
+		let raw=s.tail(split+1).take(cursor-split-1)
+		let span=ls_trim(raw)
+		let offset=as_u32(span>>32)
+		let value=raw.tail(offset).take(as_u32(span)-offset)
+		if base_ascii_eq(a: key, b: b"host"):
+			hosts+=1
+			valid=ls_authority(s: value, port:)
+		if not oauth:
+			let k=n
+			for i in 0..<key.len:
+				buf[n]=base_ascii_byte(c: key[i], upper: false)
+				n+=1
+			let v=n
+			n=ls_put(edit dst: buf, at: n, data: value)
+			rows[count*3]=k
+			rows[count*3+1]=v
+			rows[count*3+2]=n
+			count+=1
+	if hosts==0: return 4
+	if hosts!=1: return 6
+	if not valid: return 5
+	meta[2]=as_u32(ls_sorted(buf:, edit rows:, count:, replace: true))
+	if oauth:
+		let q=ls_until(s: line.take(b), start: a+1, sep: 63)
+		if not ls_same(a: line.tail(a+1).take(q-a-1), b: path): return 7
+		if captured: return 8
+		meta[3]=q
+		if q<b: meta[3]=q+1
+	return 0
+
+@export_abi
+pub fn ls_header(k, v: Slice[u8]) -> bool:
+	facets fuel
+	if k.len==0: return false
+	for i in 0..<k.len:
+		let c=k[i]
+		if c<32 or c==58 or c==127: return false
+	for i in 0..<v.len:
+		let c=v[i]
+		if c==0 or c==10 or c==13: return false
+	return true

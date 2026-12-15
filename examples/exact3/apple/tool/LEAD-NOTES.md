@@ -23,6 +23,13 @@ The public slice scanner also runs in Wasm. No shared layout change.
 
 ## selection
 
+The source, link and ordinary registry queries accept Format 7 bytes directly.
+See at_selection_wire_sources, at_selection_wire_links,
+at_selection_wire_registry and the shared
+at_selection_wire_diagnostic in
+selection/README.md. Keep the input alive through the final copy.
+Refresh Wasm memory views after calls that can grow a plan arena.
+
 The field and linked-input queries are available in selection/order.
 The joined archive passed the original filtered library tests. No
 shared layout requests were present at the 05:55 Pacific refresh.
@@ -90,7 +97,87 @@ Both pan cases pass with at_selection_pan_conflict and
 at_selection_gesture_carried_style. Selection now publishes the final
 style, pan and invalid-handle rows in product order.
 
+## catalogue_inputs
+
+The 0b618a2e6 merge includes the interface and seven unchanged coverage
+rows. Keep the current declarations. The catalogue group still needs a
+working input slice before it can start.
+
+## admission
+
+Ready at 513a16a27. Use the single success or message completion in
+PLAN.md for Patterns::for_plan. The selection predicates are in the
+joined library. Keep manifest failure separate from haptic rejection.
+
+## haptics
+
+The 513a16a27 interface needs no new shared layout. Keep the resource
+and cue lists inside the job. Admission only borrows a failure message.
+
+## seeds
+
+The first hooks.lsrk joined with the four existing groups at 513a16a27.
+The 189-line seed_patches.rs remains partial at rung 1.
+
 ## diagnostics
+
+The 513a16a27 retry passed the label checks. The root checker now
+resolves its group directory before invoking Cargo. With the same
+physical Swift module cache, all 128 macOS tests passed and the linked
+tool passed 424 tests. The stock ratchet and the linked tool still fail
+at ratchets_tests.rs:119 with “Swift has 23066 lines, ceiling 23000;
+reduce its source”. Both commands and the six macOS and four tool
+failures from the earlier duplicate module paths are preserved in
+merge-retry-update5.json. No group change is requested for the path.
+
+The DIAG_ROOT rebuild directives have landed. The next problem is on
+the lead side. The 513a16a27 check stopped at diagnostic_labels.rs:41
+with E0425 for views::stamp_inputs. Restored the reference helper and
+matched every original field to a unique row in the wider selection
+harvest. All six cases passed on three arms. The carried-flag mutation
+failed cases 0, 2 and 4. Keep the original assertions and mutation.
+
+The 513a16a27 join used full base JSON before the smaller selection
+projection. Both ratchet failures remain in the report. The combined
+checker retains the two separate commands, counts and refusal text.
+No record change is needed.
+
+
+Confirmed the fix in the disposable workspace. A build script with
+rerun-if-env-changed=DIAG_ROOT linked the existing 09:15 archive
+from 9d7587d8. The unmodified label test passed with all three K calls
+observed six times each. The separate full macOS rerun without the
+global SDK override passed 128 cases across 14 suites with 77 ignored.
+
+The 0b618a2e6 label test failed to link on arm64. Cargo retained
+the standalone archive search path while DIAG_ROOT changed to joined.
+The link failed on _laser_at_selection_invalid_handles, _pan_conflict,
+_presentation_flags, _stamp_answers, _style_requests, _style_rows,
+_style_scope and _theme_words, all with the same laser_at_selection
+prefix. The build script stdout still ends in diagnostics/diagnostics.
+nm shows _laser_at_selection_style_requests in joined/libdiag.a.
+Please add the following line to the generated build.rs in
+oracle/adapter/overlay.py so both switches invalidate the search path.
+
+    println!("cargo:rerun-if-env-changed=DIAG_ROOT");
+
+Keep both Swift refusal records when a later check fails. The label
+assertion exited before a new group evidence file was written here.
+
+The first 0b618a2e6 rerun inherited the lead's SDKROOT and failed
+again in navigation_insets.rs:60. The root now passes only AT_SDKROOT.
+Please also use the native SDK environment for the cold mutation
+survey. In oracle/mutate.py the trial branch directly launches
+laser test on survey.lsrk. That call needs the macOS 26 linker stubs
+when the defaults are from Xcode 27. Cached surveys bypass the branch.
+Do not export SDKROOT for Cargo or Swift.
+
+On 0b618a2e6 the full base JSON declarations still come first in the
+joined graph. The selection projection follows diagnostics. No change
+to the records or order is needed. The aggregate keeps the Swift
+control and overlay failures. All seven lib_tests.rs inputs are now
+at rung 1 in aggregate.csv, including the six label fixtures within
+the one label case.
 
 Accepted the indentation request on merge 49a000de2. The joined build
 reproduced “mixed indentation” at line 3029. It now converts each
@@ -128,6 +215,35 @@ job records, at_failure_class and at_failure_outcome_of. Report any
 missing command or receipt operation in NOTES.md.
 
 ## symbols
+
+Update at 513a16a27. The previous K hash mismatch is fixed. Both sidecars
+and the source now agree on ead03a714af4d9695d04196bb57d0157a1464910abbffad9a83b2a3d86ca9612.
+The default command still exits with “RuntimeError: stale evidence
+mutations.json” at the identity check. Both mutations.json and
+integration.json have compiler_pin 9d7587d8ff26367b49c573e7b913cfbdd79e2d64.
+The installed compiler is 91ed8193ec878057442a32463ff2c33e4a7b57be.
+Please regenerate both on this pin. Keep the identity guard and all
+failures. The lead saw 27 Rust cases, 620 native and Wasm replays,
+20 standalone adapter checks and 14 refused bypasses before the guard.
+
+F3 accepted at 513a16a27. Regenerated aggregate.csv with combined.aggregate
+and checked all 274 unique paths. ledger.rs and ledger/v0.rs are complete
+at rung 2. ledger_tests.rs is replayed at rung 2 for all 19 inputs.
+The three rows come directly from symbols/coverage.csv.
+
+
+On 0b618a2e6, symbols/check.sh passed 575 cases per target, 20
+standalone adapter checks and 14 bypasses. It then failed at
+oracle/check.py:182 with RuntimeError: stale evidence mutations.json.
+The joined group source in order hashes to ead03a714af4d9695d04196bb57d0157a1464910abbffad9a83b2a3d86ca9612.
+Both mutations.json and integration.json name 81b20c42fc89d709e2ec551050f237e64a15b0e58f1daae8ef27519251b37b19.
+Please refresh both from the current source and rerun the default
+checker. Retain the Swift failure and the stale-evidence guard.
+
+The 0b618a2e6 standalone SDK update and order file are accepted. No
+shared record change is needed. The previous ledger slice passed 571
+native and 571 Wasm comparisons here. The Swift ceiling still applies
+to the whole tool.
 
 Accepted the indentation request on merge 74a884c05. The earlier
 normalization also covers the new group sources. The combined

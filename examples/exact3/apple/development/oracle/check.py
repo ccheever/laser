@@ -102,8 +102,9 @@ def artifacts(pkg,features=()):
                 key=r['target']['name'].replace('-','_')
                 if key not in libs or r['profile']['opt_level']=='3': libs[key]=filename
                 dirs.add(Path(filename).parent)
-    report["stock"]=[case for b in binaries for case in tests(b)]
     assert binaries
+    report["stock"]=[case for b in binaries for case in tests(b)]
+    assert report["stock"],pkg
 def compile_rs(src,dst,deps,*flags):
     args=['rustc','--edition=2021','-O',src,'-o',dst,'-L',work,'-lstatic=port',*flags]
     for d in sorted(dirs): args+=['-L','dependency='+str(d)]
@@ -129,6 +130,9 @@ def probe(deps):
 def controls(entries,deps):
     binding=Path(env['BINDINGS'])
     source=binding.read_text()
+    # Reproduce ABI overflow at small sizes in this control binary only.
+    source,guards=re.subn(r'u32::try_from\((\w+\.len\(\))\)',r'u32::try_from(if \1>65536 { usize::MAX } else { \1 })',source)
+    assert guards>0
     for entry in entries:
         pat=r'(pub fn '+entry+r'\([^\n]+?\{)'
         source,n=re.subn(pat,r'\1\n    if std::env::var("OMIT").as_deref()==Ok("'+entry+'") { return Ok(Default::default()); }',source)
@@ -139,6 +143,8 @@ def controls(entries,deps):
     compile_rs(root/'oracle/probe.rs','skip',deps)
     env['BINDINGS']=str(binding)
     env['OMIT']=''
+    report['bounded_abi']={'limit':65536,'guards':guards,'comparisons':int(run('./skip','wide'))}
+    assert report['bounded_abi']['comparisons']>0
     run('./skip','control')
     report['skips_refused']=[]
     for entry in entries:
@@ -149,6 +155,8 @@ def controls(entries,deps):
         report['commands'][-1]['command']='OMIT='+entry+' ./skip control'
     del env['OMIT']
 
+import integration
+from integration import observe, omit
 def save():
     import csv
     report['mutation_samples']={}
@@ -170,7 +178,8 @@ def save():
     (root/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')
 artifacts('exact-apple-development',('--features','app-calls'))
 probe('sha2')
-controls('dev_bind dev_bind_error dev_slot dev_rebuild dev_order dev_flags dev_plan_status dev_candidate dev_missing dev_role dev_disposition dev_submit dev_design dev_binding dev_sequence dev_held dev_settle dev_seed dev_batch'.split(),'sha2')
+controls('dev_bind dev_stream dev_wide dev_bind_error dev_slot dev_rebuild dev_order dev_flags dev_plan_status dev_candidate dev_missing dev_role dev_disposition dev_submit dev_design dev_binding dev_sequence dev_held dev_settle dev_seed dev_batch'.split(),'sha2')
+integration.install(work)
 src=work/'mixed'
 if src.exists(): shutil.rmtree(src)
 shutil.copytree(crate/'src',src)
@@ -181,7 +190,9 @@ original=(src/'selections.rs').read_text()
 with (src/'lib.rs').open('a') as f: print('\ninclude!(env!("BINDINGS"));',file=f)
 deps='exact_apple_session exact_apple_images exact_engine_api exact_loader exact_schema exact_session_host exact_style exact_plan exact_core_engine exact_scene serde_json sha2'
 compile_rs(src/'lib.rs','mixed_test',deps,'--test')
-report['integrated']=tests('./mixed_test')
+report['integrated']=observe(work,report,'listener','dev_bind dev_candidate dev_missing dev_disposition dev_design dev_submit dev_plan_status',lambda:tests('./mixed_test'))
+omit(report,run,'dev_submit','./mixed_test','--exact','reply_tests::plan_flags_derive_runtime_bits_without_info_plist')
+omit(report,run,'dev_candidate','./mixed_test','--exact','reply_tests::legacy_owner_can_retry_with_the_outstanding_record')
 assert any('checked_metadata' in case for case in report['integrated'])
 assert sorted(report['integrated'])==sorted(report['stock'])
 import adapter.calls
@@ -195,7 +206,8 @@ report['calls_flags']=env['RUSTFLAGS']
 report['calls_stock']=report.pop('stock')
 report['stock']=default
 compile_rs(src/'lib.rs','calls_test',deps+' serde','--test','--cfg','exact_app_calls')
-report['calls_integrated']=tests('./calls_test')
+report['calls_integrated']=observe(work,report,'app_calls','dev_slot dev_order dev_held dev_sequence dev_settle',lambda:tests('./calls_test'))
+omit(report,run,'dev_settle','./calls_test','a_mistyped_call_reply_keeps_its_cause_in_inspection')
 assert sorted(report['calls_integrated'])==sorted(report['calls_stock'])
 assert any('mistyped' in t for t in report['calls_stock'])
 wire=(root/'oracle/wire_probe.rs').read_text().replace('// INSERT WRITER',(root/'oracle/adapter/writer.rs').read_text())
@@ -212,7 +224,8 @@ report['native_stock']=report.pop('stock')
 report['stock']=default
 report['native_flags']=env['RUSTFLAGS']
 compile_rs(src/'lib.rs','native_test',deps,'--test','--cfg','exact_native')
-report['native_integrated']=tests('./native_test')
+report['native_integrated']=observe(work,report,'native','dev_disposition dev_design dev_plan_status',lambda:tests('./native_test'))
 assert sorted(report['native_integrated'])==sorted(report['native_stock'])
-assert any('resident_alert' in t for t in report['native_stock'])
+alert=next(t for t in report['native_stock'] if 'resident_alert' in t)
+assert observe(work,report,'native_alert','dev_disposition',lambda:tests('./native_test','--exact',alert))==[alert]
 save()

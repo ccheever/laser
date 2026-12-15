@@ -247,6 +247,33 @@ def combined(run, evidence, work, launch=True):
             report['route'] = int(run(['node','units/oracle/route.js',folder/'loop.wasm',
                                         'units/oracle/route.jsonl']))
             report['wasm_validation'].append('node units/oracle/route.js loop.wasm units/oracle/route.jsonl')
+            report['covered'] = int(run(['node','units/oracle/covered.js',folder/'loop.wasm',
+                                        'units/oracle/covered.jsonl']))
+            report['wasm_validation'].append('node units/oracle/covered.js loop.wasm units/oracle/covered.jsonl')
+            report['chain'] = int(run(['node','units/oracle/chain.js',folder/'loop.wasm',
+                                         'units/oracle/chain.jsonl']))
+            report['wasm_validation'].append('node units/oracle/chain.js loop.wasm units/oracle/chain.jsonl')
+            report['membership'] = int(run(['node','units/oracle/membership.js',folder/'loop.wasm',
+                                              'units/oracle/membership.jsonl']))
+            report['wasm_validation'].append('node units/oracle/membership.js loop.wasm units/oracle/membership.jsonl')
+            report['index'] = int(run(['node','units/oracle/index.js',folder/'loop.wasm',
+                                      'units/oracle/index.jsonl']))
+            report['wasm_validation'].append('node units/oracle/index.js loop.wasm units/oracle/index.jsonl')
+            report['endpoints'] = int(run(['node','units/oracle/endpoints.js',folder/'loop.wasm',
+                                          'units/oracle/endpoints.jsonl']))
+            report['wasm_validation'].append('node units/oracle/endpoints.js loop.wasm units/oracle/endpoints.jsonl')
+            report['timing'] = int(run(['node','units/oracle/timing.js',folder/'loop.wasm',
+                                      'units/oracle/timing.jsonl']))
+            report['wasm_validation'].append('node units/oracle/timing.js loop.wasm units/oracle/timing.jsonl')
+            report['workspaces'] = int(run(['node','units/oracle/workspaces.js',folder/'loop.wasm',
+                                      'units/oracle/workspaces.jsonl']))
+            report['wasm_validation'].append('node units/oracle/workspaces.js loop.wasm units/oracle/workspaces.jsonl')
+            report['warning_order'] = int(run(['node','units/oracle/warning_order.js',folder/'loop.wasm',
+                                      'units/oracle/warning_order.jsonl']))
+            report['wasm_validation'].append('node units/oracle/warning_order.js loop.wasm units/oracle/warning_order.jsonl')
+            report['copies'] = int(run(['node','units/oracle/copies.js',folder/'loop.wasm',
+                                      'units/oracle/copies.jsonl']))
+            report['wasm_validation'].append('node units/oracle/copies.js loop.wasm units/oracle/copies.jsonl')
         if launch and 'units' in hooks and 'units' not in failed:
             unit = report['checks']['units']['evidence']
             assert unit['passed'] and unit['laser']==evidence['laser'] and unit['exact3']==evidence['exact3']

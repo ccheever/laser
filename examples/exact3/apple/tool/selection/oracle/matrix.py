@@ -8,6 +8,7 @@ import registry_tests
 import parent_tests
 import viewport_tests
 import wake_tests
+import wire_tests
 import kind_tests
 import tier_tests
 import hint_tests
@@ -66,6 +67,8 @@ def checker():
     # Start with a lone Call whose operand is itself a multi-byte
     # opcode. Loss of opcode advancement then produces a wrong result
     # before a zero-width instruction can stall the defective reader.
+    lines.append(ruling_tests.boundaries())
+    lines.append(hint_tests.boundaries())
     for r in sorted(rows(), key=lambda row: row.get("link_case") != "code-4"):
         if "publish" in r or "fetch_calls" in r:
             lines.extend(fetch_tests.comparison(r))
@@ -112,6 +115,9 @@ def checker():
         if "kind_rows" in r:
             lines.extend(kind_tests.comparison(r))
             continue
+        if "wire" in r:
+            lines.extend(wire_tests.comparison(r))
+            continue
         if "wake_rows" in r:
             lines.extend(wake_tests.comparison(r))
             continue
@@ -134,7 +140,7 @@ def checker():
         if "registry_case" in r or "grid_fragment" in r:
             lines.extend(registry_tests.comparison(r))
             continue
-        if "origin_fixture" in r or "opener" in r:
+        if "origin_wire" in r or "origin_fixture" in r or "opener" in r:
             lines.extend(origin_tests.comparison(r))
             continue
         if "link_case" in r:
@@ -277,7 +283,10 @@ def sweep():
         return tuple(r[k] for k in ("file", "line", "was", "became"))
     documented = csv.DictReader(Path("mutation-survivors.tsv").read_text().splitlines(),
                                 delimiter="\t", quoting=csv.QUOTE_NONE)
-    expected = {key(r) for r in documented if r["reason"]}
+    # Identical tokens on the same line may be independent sites.
+    # Require a documented reason for every surviving occurrence.
+    from collections import Counter
+    expected = Counter(key(r) for r in documented if r["reason"])
     result = {}
     for name in Path("order").read_text().splitlines():
         if name.startswith("../"):
@@ -301,7 +310,9 @@ def sweep():
             if row["result"] == "refused":
                 refused += 1
             elif row["result"] == "SURVIVED" and key(row) in expected:
-                expected.remove(key(row))
+                expected[key(row)] -= 1
+                if not expected[key(row)]:
+                    del expected[key(row)]
             else:
                 raise RuntimeError(row)
         result[name] = dict(attempted=len(entries), refused=refused, equivalent=len(entries)-refused)

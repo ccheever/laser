@@ -42,7 +42,7 @@ impl Report {
         self.0
             .iter()
             .enumerate()
-            .filter_map(|(i, o)| o.message(i as u32 + 1))
+            .filter_map(|(i, o)| o.message(u32::try_from(i + 1).expect("outcome index exceeds u32")))
             .collect()
     }
 }

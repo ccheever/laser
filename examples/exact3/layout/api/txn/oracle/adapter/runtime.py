@@ -84,7 +84,8 @@ def probe():
     assert not missing,missing
     results=faults.probe(trace)
     return dict(fault="return ContractViolation before the generated K call",refused=refused,
-                changed_successful_results=faults.changes,substitution_outcomes=results)
+                changed_successful_results=faults.changes,substitution_outcomes=results,
+                alternate_results=faults.alternatives,changed_writes=faults.writes)
 
 def extra(work,env):
     from workspace import mirror

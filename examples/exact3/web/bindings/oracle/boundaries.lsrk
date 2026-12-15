@@ -1,0 +1,130 @@
+// Distinguish gated and unconditional derives. Include rejected raw tables
+// that cannot be constructed by the typed plan builder.
+@export_abi
+pub fn web_bindings_selection_limits() -> bool:
+	facets fuel
+	var ops: FixedArray[u32,2]=fixed_new()
+	var d: FixedArray[u32,3]=fixed_new()
+	var reads: FixedArray[u32,1]=fixed_new()
+	var owned: FixedArray[u32,1]=fixed_new()
+	ops[0]=34
+	ops[1]=1
+	let empty=ops.as_slice().take(0)
+	d[0]=4
+	d[2]=1
+	if web_bindings_selection(flags: 0, ops: ops.as_slice(), derives: d.as_slice(), reads: reads.as_slice(), owned: empty, regions: empty)!=3: return false
+	if web_bindings_selection(flags: 1, ops: ops.as_slice(), derives: d.as_slice(), reads: reads.as_slice(), owned: empty, regions: empty)!=0: return false
+	reads[0]=1
+	if web_bindings_selection(flags: 1, ops: ops.as_slice(), derives: d.as_slice(), reads: reads.as_slice(), owned: empty, regions: empty)!=3: return false
+	if web_bindings_selection(flags: 1, ops: ops.as_slice(), derives: d.as_slice(), reads: empty, owned: empty, regions: empty)!=0: return false
+	d[1]=2
+	if web_bindings_selection(flags: 1, ops: ops.as_slice(), derives: d.as_slice(), reads: reads.as_slice(), owned: empty, regions: empty)!=0: return false
+	d[1]=0
+	d[0]=5
+	if web_bindings_selection(flags: 0, ops: ops.as_slice(), derives: d.as_slice(), reads: reads.as_slice(), owned: empty, regions: empty)!=0: return false
+	d[0]=0
+	if web_bindings_selection(flags: 0, ops: ops.as_slice(), derives: d.as_slice(), reads: reads.as_slice(), owned: empty, regions: empty)!=0: return false
+	if web_bindings_selection(flags: 8, ops: ops.as_slice().take(1), derives: empty, reads: empty, owned: empty, regions: empty)!=0: return false
+	if web_bindings_selection(flags: 8, ops: empty, derives: empty, reads: empty, owned: empty, regions: empty)!=4: return false
+	owned[0]=1
+	if web_bindings_selection(flags: 16, ops: empty, derives: empty, reads: empty, owned: owned.as_slice(), regions: empty)!=4: return false
+	if web_bindings_selection(flags: 0, ops: empty, derives: empty, reads: empty, owned: owned.as_slice(), regions: empty)!=0: return false
+	if web_bindings_dead_arm(kind: 0, tag: 3, payload: 0, index: 0): return false
+	if web_bindings_dead_arm(kind: 2, tag: 1, payload: 0, index: 0): return false
+	if not web_bindings_dead_arm(kind: 2, tag: 3, payload: 0, index: 0): return false
+	if not web_bindings_dead_arm(kind: 2, tag: 3, payload: 1, index: 1): return false
+	if web_bindings_dead_arm(kind: 2, tag: 3, payload: 1, index: 0): return false
+	if not web_bindings_dead_arm(kind: 1, tag: 2, payload: 0, index: 0): return false
+	return not web_bindings_dead_arm(kind: 1, tag: 1, payload: 0, index: 0)
+
+pub fn test_web_bindings_selection_limits() -> bool:
+	facets fuel
+	return web_bindings_selection_limits()
+
+fn web_bindings_visit_trial(code, plan: Slice[u8], rows: Slice[u32], name: Slice[u8], depth, words: u32) -> i32:
+	facets fuel
+	var steps: FixedArray[u64,64]=fixed_new()
+	var mem: FixedArray[u32,128]=fixed_new()
+	var heap: FixedArray[u8,128]=fixed_new()
+	var tmp: FixedArray[u8,128]=fixed_new()
+	var aux: FixedArray[u32,128]=fixed_new()
+	var text: FixedArray[u8,128]=fixed_new()
+	var schema: FixedArray[u8,128]=fixed_new()
+	return web_bindings_visit_answer(code:, plan:, rows:, depth:, name:, edit steps: steps.as_mut_slice(), edit mem: mem.as_mut_slice().take_mut(words), edit heap: heap.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit aux: aux.as_mut_slice(), edit text: text.as_mut_slice(), edit schema: schema.as_mut_slice())
+
+@export_abi
+pub fn web_bindings_visit_limits() -> bool:
+	facets fuel
+	var layout: FixedArray[u32,9]=fixed_new()
+	var plan: FixedArray[u8,30]=fixed_new()
+	let yes=b"\x01\x01\x28"
+	if web_bindings_visit_trial(code: yes, plan: plan.as_slice(), rows: layout.as_slice().take(3), name: b"", depth: 65535, words: 128)!=2: return false
+	if web_bindings_visit_trial(code: yes, plan: plan.as_slice(), rows: layout.as_slice().take(3), name: b"", depth: 65536, words: 128)!=0: return false
+	if web_bindings_visit_trial(code: yes, plan: plan.as_slice(), rows: layout.as_slice().take(3), name: b"\xff", depth: 0, words: 128)!=0: return false
+	if web_bindings_visit_trial(code: yes, plan: plan.as_slice(), rows: layout.as_slice(), name: b"", depth: 0, words: 128)!=0: return false
+	if web_bindings_visit_trial(code: yes, plan: plan.as_slice(), rows: layout.as_slice().take(3), name: b"", depth: 0, words: 0)!= -1: return false
+	if web_bindings_visit_trial(code: b"\xff", plan: plan.as_slice(), rows: layout.as_slice().take(3), name: b"", depth: 0, words: 128)!=0: return false
+	if web_bindings_visit_trial(code: b"\x04\x05\x28", plan: plan.as_slice(), rows: layout.as_slice().take(3), name: b"", depth: 0, words: 128)!=0: return false
+	plan[0]=1
+	plan[4]=1
+	plan[24]=2
+	plan[25]=1
+	plan[29]=65
+	layout[6]=24
+	layout[7]=6
+	let compare=b"\x02\x00\x00\x00\x00\x02\x00\x00\x00\x00\x15\x28"
+	if web_bindings_visit_trial(code: compare, plan: plan.as_slice(), rows: layout.as_slice(), name: b"", depth: 0, words: 128)!=2: return false
+	let slot=b"\x06\x00\x00\x00\x00\x02\x00\x00\x00\x00\x15\x28"
+	if web_bindings_visit_trial(code: slot, plan: plan.as_slice(), rows: layout.as_slice(), name: b"", depth: 0, words: 128)!=0: return false
+	layout[7]=7
+	return web_bindings_visit_trial(code: compare, plan: plan.as_slice(), rows: layout.as_slice(), name: b"", depth: 0, words: 128)==0
+
+pub fn test_web_bindings_visit_limits() -> bool:
+	facets fuel
+	return web_bindings_visit_limits()
+
+@export_abi
+pub fn web_bindings_style_limits() -> bool:
+	facets fuel
+	if web_bindings_css(s: b"  x\"")!=2: return false
+	if web_bindings_css(s: b"  \"\"")!=3: return false
+	if web_bindings_css(s: b"  ")!=2: return false
+	return web_bindings_css(s: b"\"") == 2
+
+pub fn test_web_bindings_style_limits() -> bool:
+	facets fuel
+	return web_bindings_style_limits()
+
+@export_abi
+pub fn web_bindings_constant_limits() -> bool:
+	facets fuel
+	var cursor: FixedArray[u32,1]=fixed_new()
+	if web_bindings_constant_next(code: b"\x07\x01\x00\x00\x00", slots: 0, derives: 1, top: 0, edit cursor: cursor.as_mut_slice())!=CE_BAD: return false
+	var data: FixedArray[u8,24]=fixed_new()
+	var layout: FixedArray[u32,6]=fixed_new()
+	var memo: FixedArray[u32,4]=fixed_new()
+	var steps: FixedArray[u64,64]=fixed_new()
+	var mem: FixedArray[u32,128]=fixed_new()
+	var heap: FixedArray[u8,6]=fixed_new()
+	var tmp: FixedArray[u8,128]=fixed_new()
+	var aux: FixedArray[u32,128]=fixed_new()
+	var text: FixedArray[u8,128]=fixed_new()
+	var schema: FixedArray[u8,128]=fixed_new()
+	var dst: FixedArray[u8,1]=fixed_new()
+	layout[1]=2
+	layout[2]=1
+	if web_bindings_constant(code: b"\x03\x28", plan: data.as_slice(), rows: layout.as_slice().take(3), edit memo: memo.as_mut_slice(), edit steps: steps.as_mut_slice(), edit mem: mem.as_mut_slice(), edit heap: heap.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit aux: aux.as_mut_slice(), edit text: text.as_mut_slice(), edit schema: schema.as_mut_slice(), edit dst: dst.as_mut_slice())!=1: return false
+	if dst[0]!=3: return false
+	data[8]=1
+	layout[1]=6
+	layout[3]=6
+	layout[4]=2
+	layout[5]=2
+	let code=b"\x07\x00\x00\x00\x00\x28\x04\x28"
+	if web_bindings_private_eval(code:, plan: data.as_slice(), rows: layout.as_slice(), words: 4)!=0: return false
+	layout[5]=1
+	return web_bindings_private_eval(code:, plan: data.as_slice(), rows: layout.as_slice(), words: 4)==1
+
+pub fn test_web_bindings_constant_limits() -> bool:
+	facets fuel
+	return web_bindings_constant_limits()

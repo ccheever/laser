@@ -1,6 +1,7 @@
 {
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "package": "panel-monitor",
   "commands": [
@@ -47,7 +48,7 @@
       0
     ],
     [
-      "$LASER build replay.lsrk --release --lean --target=wasm32 --wasm-ld-arg -z,stack-size=1048576 -o app.wasm",
+      "$LASER build replay.lsrk --release --lean --target=wasm32 --wasm-ld-arg -zstack-size=1048576 -o app.wasm",
       0
     ],
     [
@@ -219,6 +220,14 @@
       0
     ],
     [
+      "rustc --edition=2021 -O -L $WORK/deps generated.rs -o $WORK/generated --extern panel_monitor=$CARGO_TARGET_DIR/debug/build/panel-monitor/b7ab1ad78bde61fe/out/libpanel_monitor-b7ab1ad78bde61fe.rlib --extern exact_linux=$CARGO_TARGET_DIR/debug/build/exact-linux/fb970a13d96d68e2/out/libexact_linux-fb970a13d96d68e2.rlib --extern exact_plan=$CARGO_TARGET_DIR/debug/build/exact-plan/ff82ff90c4ddcf2d/out/libexact_plan-ff82ff90c4ddcf2d.rlib --extern contract=$CARGO_TARGET_DIR/debug/build/contract/fde3e0c03104d821/out/libcontract-fde3e0c03104d821.rlib -C link-arg=$WORK/app.o",
+      0
+    ],
+    [
+      "./generated",
+      0
+    ],
+    [
       "rustc --edition=2021 -O -L $WORK/deps $APP/oracle/adapter/lib.rs -o $WORK/libpanel_monitor.rlib --extern exact_plan=$CARGO_TARGET_DIR/debug/build/exact-plan/ff82ff90c4ddcf2d/out/libexact_plan-ff82ff90c4ddcf2d.rlib --extern exact_linux=$CARGO_TARGET_DIR/debug/build/exact-linux/fb970a13d96d68e2/out/libexact_linux-fb970a13d96d68e2.rlib --crate-name panel_monitor --crate-type=rlib",
       0
     ],
@@ -259,6 +268,16 @@
       "monitor_app",
       1,
       "expected CLI refusal"
+    ],
+    [
+      "panel-monitor --frame .",
+      1,
+      "expected CLI refusal"
+    ],
+    [
+      "monitor_app --frame .",
+      1,
+      "expected CLI refusal"
     ]
   ],
   "rung3": {
@@ -266,16 +285,23 @@
     "status": "open",
     "adapter": 7
   },
+  "base": {
+    "vendor/base/fields.lsrk": "006",
+    "vendor/base/number.lsrk": "006",
+    "vendor/base/radix.lsrk": "006",
+    "vendor/base/text.lsrk": "006"
+  },
   "rust_tests": 7,
+  "joined_sha256": "7953c231b208af7fafa520ed91c6be6b8b28039f577585ec02f6e9701350c65c",
   "rung1": {
-    "approved": 394,
-    "sites": 669,
-    "residual": 275
+    "approved": 425,
+    "sites": 738,
+    "residual": 313
   },
   "vectors_sha256": "b2b8885eaa1f6bd8cafecdfab9135f24f73d306b227acaac9d29a29e12e4539e",
   "rung2": {
-    "native_sanitized_pilot": 60,
-    "wasm": 60,
+    "native_sanitized_pilot": 71,
+    "wasm": 71,
     "refused": [
       "dst[p]=37",
       "b==126",
@@ -310,7 +336,7 @@
       "if not file: return 9",
       "if linux_host: return 7",
       "if step==5: return 6",
-      "if not ok: return 5",
+      "if not ok:\n\t\tif step==2",
       "text: b\"panel.plan\"",
       "--frame needs",
       "rerun-if-changed",
@@ -318,7 +344,127 @@
       "if b>=128 and i>=checked"
     ]
   },
+  "bypass": {
+    "panel_build": [
+      "compile_plan",
+      101
+    ],
+    "panel_config": [
+      "compile_plan",
+      0
+    ],
+    "panel_call": [
+      "generated",
+      101
+    ],
+    "panel_dimensions": [
+      "generated",
+      101
+    ],
+    "panel_file": [
+      "generated",
+      101
+    ],
+    "panel_read": [
+      "generated",
+      101
+    ],
+    "panel_stats": [
+      "generated",
+      101
+    ],
+    "panel_slot": [
+      "generated",
+      101
+    ],
+    "panel_picture": [
+      "generated",
+      101
+    ],
+    "panel_host": [
+      "generated",
+      101
+    ],
+    "panel_message": [
+      "generated",
+      101
+    ],
+    "panel_encode": [
+      "generated",
+      101
+    ],
+    "panel_field": [
+      "generated",
+      101
+    ],
+    "panel_request": [
+      "generated",
+      101
+    ],
+    "panel_reply": [
+      "generated",
+      101
+    ],
+    "panel_post": [
+      "generated",
+      101
+    ],
+    "panel_callback": [
+      "generated",
+      101
+    ],
+    "panel_main": [
+      "monitor_app",
+      0
+    ],
+    "panel_cli_error": [
+      "monitor_app",
+      1
+    ],
+    "panel_main_text": [
+      "monitor_app",
+      1
+    ]
+  },
   "plan_bytes": 10503,
+  "build_refusals": {
+    "compile": 101,
+    "environment": 101,
+    "write": 101
+  },
+  "generated": {
+    "whitespace": [
+      1112064
+    ],
+    "invalid_and_valid": [
+      170064,
+      829936
+    ],
+    "encoded": [
+      1000000
+    ],
+    "field": [
+      1000000
+    ],
+    "keyboard": [
+      1000000
+    ],
+    "leave": [
+      1000000
+    ],
+    "stats": [
+      1000000
+    ],
+    "unknown_call": [
+      1000000
+    ],
+    "picture": [
+      1000000
+    ],
+    "argument": [
+      1000000
+    ]
+  },
   "frame_bytes": 110607,
-  "cli_refusals": 2
+  "cli_refusals": 3
 }

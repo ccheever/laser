@@ -62,7 +62,7 @@ exact comparison of the panic messages at the Rust boundary.
 
 ## Complete handler and schema calls
 
-[observed] The [second run](oracle/bench.json) includes the complete
+[observed] The [second run](oracle/pin4.json) includes the complete
 operation list, every selected row and seven unknown targets. The
 operations workload repeats those 60 requests twice. Input and output
 each build and drop all 52 schemas ten times. Each result is consumed
@@ -138,3 +138,59 @@ is a poor match for the static table in Rust. A cache of the immutable
 K table can be shared by calls if each call retains its own document
 nodes and output bytes. Do not use one shared mutable buffer. Measure
 preparation and warm calls independently before changing this boundary.
+
+## Revision and linkage
+
+[observed] The K driver and original build script produced the same
+30 table outcomes through their separate host executables. Five more
+cases compared the complete Cargo output after replacing the fixture
+directory with ROOT. The tests include no repository, a symbolic
+branch, a detached revision and both Windows stack arguments. The
+unmodified script read a minimal local HEAD fixture. The Windows cases
+used Cargo target variables on macOS. They do not test Windows paths.
+
+[observed] The first 24 automatic build mutations yielded 19 rejections,
+one timeout after 90 seconds and four survivors. Three more failed the
+expanded integer, unknown-field and exact-capacity list tests. The
+remaining change leaves the final capacity check in force. One exhausted
+buffer must never publish its partial table.
+
+[inferred] A query transcript is small for this particular build. Its
+maximum is two Git queries followed by three pairs of location and
+existence checks. The host performs each read once and replays the log.
+There is no need for persistent compiler state between builds.
+
+[observed] Of the 24 revision changes, 20 failed the first sample.
+The remaining four failed after adding a padded revision, an empty
+root, invalid completions and an incomplete query. Across the eight
+catalog files the sample now rejects 180 of 192. The ten unchanged
+outcomes have individual explanations in mutation-survivors.tsv.
+Two runs timed out. The [initial log](oracle/kmutate.tsv) and
+[follow-up](oracle/retested.tsv) keep them separate from rejections.
+
+[observed] The standalone catalog used a 2 MiB Wasm stack. The
+joined driver initially left the stack at 64 KiB, so its larger build
+failed even though the same functions passed individually.
+
+    <stdin>:27277:10: error: stack frame size (65808) exceeds limit (65536) in 'laser_xcli_explain' [-Werror,-Wframe-larger-than]
+
+The whole crate now requests the same stack as its catalog. The linker
+setting changes Wasm memory use. It leaves Lean and the frame check on.
+
+## Precomputed diagnostic frames
+
+[observed] The new diagnostic snapshot supplies the table as K
+frames. The [repeat of the same workload](oracle/precomputed.json)
+on 9d7587d8 passed 331 cases across all three arms, including the
+69 diagnostic queries. The median time for 138 calls moved from
+50,461,584 to 3,847,333 ns. The new Rust median was 1,644,666 ns.
+The paired slowdown remained 134.02% [99.83, 185.68]. The Rust
+control moved +2.31% [−3.68, +370.18]. Peak RSS was 30,015,488
+bytes for Rust, 29,900,800 bytes with K and 30,097,408 bytes for
+the control. The build drivers still compared all 35 examples.
+
+[inferred] This removes the dominant repeated parse. It still
+reconstructs the table's linked nodes and copies the strings on
+each request. Measure a prepared table and its separately allocated
+invocation state, including preparation and release, in the integrated
+profiling pass. The uncertainty and remaining regression rule out adoption.

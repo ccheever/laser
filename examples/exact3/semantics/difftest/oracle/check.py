@@ -2,6 +2,7 @@
 import verify
 import overlay
 from assemble import assemble
+import fcntl
 import hashlib
 import json
 import os
@@ -25,7 +26,8 @@ evidence = dict(exact3=env['EXACT3_PIN'], compiler=env['K_PIN'],
 
 def run(*cmd, reject=False, suite=False, cwd=root):
     text = ' '.join(map(str,cmd))
-    for name,val in [('LASER',laser),('BUILD',build),('RUST_TREE',tree),('ROOT',root)]:
+    for name,val in [('LASER',laser),('BUILD',build),('RUST_TREE',tree),('ROOT',root),
+                     ('CARGO_TARGET_DIR',env['CARGO_TARGET_DIR'])]:
         text = text.replace(str(val),'$'+name)
     evidence['commands'].append(text)
     result = sp.run(cmd, stdout=sp.PIPE, stderr=sp.PIPE, cwd=cwd)
@@ -174,6 +176,13 @@ def main():
         for unit in faults:
             check_unit(unit)
         return
+    # Sibling checkouts can reuse this Cargo target and its mutable copy
+    # of the pinned workspace. Serialize only the overlay's lifetime.
+    with open(env.get('DT_CHECK_LOCK',overlay.base/'integration.lock'),'a') as lock:
+        fcntl.flock(lock,fcntl.LOCK_EX)
+        integration()
+
+def integration():
     overlay.prepare()
     if sys.argv[1:2]==['integration']:
         evidence['integration']=verify.integrated(run,build)

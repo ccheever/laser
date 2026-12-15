@@ -278,47 +278,105 @@ rejected 40 of 40. The edit sweep rejected 39 of 40 with only the
 documented redundant guard on line 99 surviving. The repeated inspect
 sweep refused all 40.
 
+## Clean checkout audit
+
+The compiler pin comes from K_PIN in the environment. The Rust versions
+are captured by rustc during the run. Cargo JSON gives the actual library
+and dependency locations, including package-specific build directories.
+The script checks provider copies, compiles the joined K directly and
+places generated code, bindings, vectors, comparison results, overlays and
+receipts under CARGO_TARGET_DIR. Generating answers in record mode
+produced byte-identical copies of all 18 files. Running k with RUST_TREE
+unset built the library and exercised Wasm in a Git archive. The full
+check in the same archive left the crate unchanged. These measurements
+are from macOS arm64. Linux x86-64 was not available for execution.
+
+The adapter checks conversions to 32-bit offsets and counts. Packed words
+separate the role or tag from the position. A malformed graph may have a
+64-bit child index, so K rejects it before indexing. A well-formed header
+over 64 MiB has a different refusal from a syntactically bad header.
+K validates subsequent words and addition overflow before returning the
+size error. The tests cross the 32-bit and 64-bit limits using decimal
+counts without requiring those allocations. Projected slice sizes beyond
+the ABI and resource exhaustion remain untested end to end.
+
+The retained path charge multiplies with saturation. A division guard
+and ordinary product linked on native, but the Wasm linker requested
+__multi3. The implementation splits each operand into 32-bit halves.
+Two nonzero high halves already exceed the maximum. Otherwise at most
+one cross product is nonzero. Check it before the left shift and saturate
+the last addition. The probes exercise exact products and both overflow
+paths. No numeric library outside the vendored providers is needed.
+
+### Sampling the local implementation
+
+The [copy driver](oracle/mutate.py) includes the changed module, its
+dependencies and the tests that call it, directly or indirectly. It uses
+the native development build with Lean and all checks enabled. The
+[replay](oracle/replay.lsrk) uses explicit counters for nested records,
+which let the shorter native join pass Lean's cutpoint checks.
+The command in README.md applies to all 16 implementation files.
+
+The seed-one sample used 40 changes in each of 15 modules and all 24
+sites in types.lsrk. Every unchanged copy passed. Of the 624 changes,
+47 initially survived. kmutate counted 577 nonzero exits, including four
+timeouts inside the runner. Reapplying those four confirmed the timeout
+in bake line 38, lex lines 184 and 191, and near line 40. Those changes
+remain inconclusive. The other 573 nonzero exits can include compilation
+refusals as well as execution failures.
+
+New K probes cover exact decimal and tick limits, descriptor widths,
+small output windows, malformed include graphs, maximum wire size,
+terminal session states, usage, path charges, control fields, report
+separators and edit errors. The replay of all 47 initial survivors used
+the original seed and byte offsets against the archive. It found 32
+result mismatches and eight ABI errors. The remaining seven changes were
+equivalent at value 87, command 42, scene 113, parse 19, development 48
+and lex 53 and 114. [The table](mutation-survivors.tsv) includes the
+reason for each and retains explanations for earlier samples. The sample
+is separate from the directed mutations in the normal full check.
+
 ## Timing and outstanding costs
 
-The [latest path run](oracle/bench-final.csv) uses the joined library.
-The [release tests](oracle/measurements.json) measure the mixed checker
-including scratch binding instrumentation. Checking 10,000 entities
-took 21.231 ms against a 150 ms bar. A new resident process paid 137.135 ms
-for the first check and 11.163 ms for the first bake. Warm medians were
-383.458 microseconds and 1.917 ms respectively. The corresponding 95th
-percentiles were 2.188 ms and 10.049 ms. The earlier run before the shared
-refusal formatter gave 19.507 ms for 10,000 entities and warm medians
-of 226.542 and 948 microseconds. The variability on this shared host
-precludes attributing the difference to that adapter change. There is no matched whole-checker comparison
-with an unmodified Rust binary. The mixed tool still allocates descriptions,
-token and tree projections, a packed graph and publication buffers.
-
+The [paired run](oracle/bench-final.csv) uses the joined library.
 For seven alternating pairs of 400,000 path operations the median time
-was 18.762 ms in K and 61.835 ms in Rust. Median process peaks were
-2,408,448 and 2,506,752 bytes. Every checksum equaled 6,500,000.
-Both engines ran slower than at the first baseline on a shared machine.
-These figures do not isolate library size, host load or wrapper costs.
+was 20.078 ms in K and 60.707 ms in Rust. Median process peaks were
+2,424,832 and 2,490,368 bytes respectively. Every checksum was 6,500,000.
+The workload includes result allocation and one refusal in four calls.
+The measurements reflect load on a shared machine.
+
+The [optimized tests](oracle/measurements.json) use the mixed tool with
+instrumented bindings. The times include the remaining Rust work.
+
+```text
+test checker_bars ... description: 7351 bytes, exported in 94.875µs, read in 29.291µs
+Lantern Field's file: 58.167µs (bar 50 ms)
+10,000 entities (527616 bytes): 19.573958ms (bar 150 ms); 1,250: 2.178209ms
+test resident_times ... check of 5290 bytes, 40 rows: cold 133.666333ms, warm median 205.417µs, warm 95th 273.375µs
+bake of 5290 bytes, 40 rows: cold 4.847291ms, warm median 922.375µs, warm 95th 1.248458ms
+```
 
 ## Runtime evidence
 
-The joined library on compiler 9d7587d8 had 1,617 Lean-approved sites
-and 1,056 residual checks, including providers. Node ran 903 path
-records on the 267,684-byte Wasm module. Optimized native, sanitized
-native and Pilot each passed 44 tests with 9,946 records in 18 vector
-files. All 56 directed mutations failed their applicable replay suites.
+The joined library on compiler 9d7587d8 had 1,634 Lean-approved sites
+and 1,070 residual checks, including providers. Node ran 903 path
+records on the 268,222-byte Wasm module. Optimized native, sanitized
+native and Pilot each passed 58 tests with 9,946 records in 18 vector
+files. All 60 directed mutations failed their applicable replay suites.
 The generated native comparison covered one million inputs per
 family across paths, lexer, grammar, structure, numbers, durations and
 floats together, transport, colours, expansion budgets, controls, tuning
-projections, command catalogs and nearest-name queries.
+projections, command catalogs and nearest-name queries. Generated grammar
+inputs also compare standalone identifier and key recognition.
 
 The Rust control and integrated tests each passed 211 active cases.
 Lantern Isle passed 11 and reached 19 K entries in its build dependency.
 There is no ordinary game runtime dependency. The scene-text trace
 contained 75 K bindings, including five from core content. Interrupting
-each of the 75 separately made an otherwise passing case fail. Of 213
-cases including the two separate measurements, 180 reached K directly
-on named test threads, 14 via isolated worker or child runs and two
+each of the 75 separately made an otherwise passing test fail. Of 213
+cases including the separate measurements, 180 reached K directly
+on named test threads, 14 via isolated worker or child runs and 2
 in release measurements. The remaining 17 exercise independent metadata,
 export, hash and Cargo behavior. st_default has vector evidence only.
-The grammar uses internal identifier validation without exercising the
-standalone st_is_ident export in the Rust suite.
+st_is_ident, st_candidate and st_field_start run inside other K bodies.
+The inventory in the receipt lists missing cases by Rust source file.

@@ -1,0 +1,64 @@
+from "text.lsrk" import base_validate
+
+const AH_NATIVE_VIEW_TAIL_MAGIC: u32=0x45584e56
+const AH_NV_SHORT: u32=0xffffffff
+
+@export_abi
+pub fn ah_jni_ExactNativeViewHost_nativeCapability() -> i32:
+	return 1
+
+// Low word is the tag length, high word the props offset or zero
+// for the default object. A u64 sentinel refuses non-string input.
+@export_abi
+pub fn ah_nv_split(s: Slice[u8]) -> u64:
+	facets fuel
+	if base_validate(s:)!=as_u64(s.len): return 0xffffffffffffffff
+	for i in 0..<s.len:
+		if s[i]==0:
+			if i+1==s.len: return as_u64(i)
+			return as_u64(i)|(as_u64(i+1)<<32)
+	return as_u64(s.len)
+
+// Decode in wire order. A permutation of all keys checks uniqueness
+// both within and between the two streams without reordering either.
+@export_abi
+pub fn ah_native_views_decode_native_views_tail(s: Slice[u8],edit dst: Slice[u32],edit keys: Slice[u32],edit order: Slice[u32]) -> u32:
+	facets fuel
+	if s.len<13 or s.read_u32_le(0)!=AH_NATIVE_VIEW_TAIL_MAGIC or s[4]>1: return 0
+	let nr=s.read_u32_le(5)
+	if nr>(s.len-13)/4: return 0
+	var p=9+nr*4
+	let count=s.read_u32_le(p)
+	p+=4
+	if count>(s.len-p)/12: return 0
+	let total=nr+count
+	let end=3+nr+count*5
+	if dst.len<end or keys.len<total or order.len<total: return AH_NV_SHORT
+	dst[0]=as_u32(s[4])
+	dst[1]=nr
+	dst[2]=count
+	for i in 0..<nr:
+		let id=s.read_u32_le(9+4*i)
+		dst[3+i]=id
+		keys[i]=id
+	for i in 0..<count:
+		if s.len-p<4: return 0
+		let at=3+nr+i*5
+		let id=s.read_u32_le(p)
+		dst[at]=id
+		keys[nr+i]=id
+		p+=4
+		for j in 0..<2:
+			if s.len-p<4: return 0
+			let n=s.read_u32_le(p)
+			p+=4
+			if n>s.len-p: return 0
+			if base_validate(s:s.tail(p).take(n))!=as_u64(n): return 0
+			dst[at+j*2+1]=p
+			dst[at+j*2+2]=n
+			p+=n
+	if p!=s.len: return 0
+	if not base_sort32(keys:keys.take(total),edit p:order): return AH_NV_SHORT
+	for i in 1..<total:
+		if keys[order[i]]==keys[order[i-1]]: return 0
+	return end

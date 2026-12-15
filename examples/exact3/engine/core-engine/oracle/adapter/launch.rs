@@ -32,10 +32,7 @@
                     fix: "call open",
                 }),
                 3 => {
-                    decoded = match account {
-                        Some(key) => KeptImage::decode_for_account(&self.plan, kept, Some(key)),
-                        None => KeptImage::decode(&self.plan, kept),
-                    };
+                    decoded = ce_image::decode(&self.plan, kept, account);
                     success = decoded.is_some();
                 }
                 2 | 4 | 5 => {

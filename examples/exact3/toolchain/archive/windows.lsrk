@@ -1,0 +1,67 @@
+from "gr_windows.lsrk" import gr_windows_component
+from "text.lsrk" import base_case, base_compare
+from "table.lsrk" import base_map_bytes
+
+fn xtc_archive_components(name: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var start: u32=0
+	for i in 0..<name.len:
+		if name[i]==47:
+			if gr_windows_component(name.tail(start).take(i-start))!=0: return false
+			start=i+1
+	return gr_windows_component(name.tail(start))==0
+
+fn xtc_archive_reserved(key: Slice[u8]) -> bool:
+	return (key.len==13 and key.eq_at(0,b"MANIFEST.JSON")) or (key.len==14 and key.eq_at(0,b".COMPLETE.JSON"))
+
+fn xtc_archive_shadow(data: Slice[u8], at, length: u32, edit slots: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<length:
+		if data[at+i]==47:
+			if xtc_archive_reserved(data.tail(at).take(i)): return true
+			if (base_map_bytes(edit slots:,data:,at:,n: i,op: 0,value: 0)>>32)==1: return true
+	return false
+
+// BTreeMap iteration order is part of the input. Check components and
+// duplicates in that order. Only after all inserts may a prefix conflict
+// win, and the least uppercased key wins even when input order differs.
+// 1 selects original bytes, 2 selects upper, 255 rejects malformed loans.
+@export_abi
+pub fn xtc_archive_windows(names: Slice[u8], ends: Slice[u32], edit upper: Slice[u8], edit cuts: Slice[u32], edit slots: Slice[u64], edit result: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if cuts.len<ends.len or result.len<2 or (slots.len&1)!=0 or slots.len/2<ends.len: return 255
+	for i in 0..<slots.len:
+		slots[i]=0
+	var first: u32=0
+	var at: u32=0
+	for i in 0..<ends.len:
+		let end=ends[i]
+		if end<first or end>names.len: return 255
+		let name=names.tail(first).take(end-first)
+		result[0]=first
+		result[1]=end
+		if not xtc_archive_components(name): return 1
+		let count=base_case(s: name,upper: true,edit dst: upper.tail_mut(at))
+		if count<0: return 255
+		let n=as_u32(count)
+		let key=upper.tail(at).take(n)
+		if (n>=10 and key.eq_at(0,b"BIN/EXACT-")) or xtc_archive_reserved(key): return 1
+		let put=base_map_bytes(edit slots:,data: upper,at:,n:,op: 1,value: i)>>32
+		if put==1: return 1
+		if put!=2: return 255
+		at+=n
+		cuts[i]=at
+		first=end
+	if first!=names.len: return 255
+	var clash=false
+	at=0
+	for i in 0..<ends.len:
+		let n=cuts[i]-at
+		if xtc_archive_shadow(data: upper,at:,length: n,edit slots:):
+			if not clash or base_compare(a: upper.tail(at).take(n),b: upper.tail(result[0]).take(result[1]-result[0]))<0:
+				clash=true
+				result[0]=at
+				result[1]=cuts[i]
+		at=cuts[i]
+	if clash: return 2
+	return 0
