@@ -803,3 +803,29 @@ pub fn test_ast_build_table_bytes() -> bool:
 	if not base_index(s:,edit tape: tape.as_mut_slice()): return false
 	if ast_emit_table(s:,tape: tape.as_slice(),obj: 0,name: b"TOP_LEVEL",scope: b"root",edit key: key.as_mut_slice(),edit buf: buf.as_mut_slice(),edit w:,edit dst: d.as_mut_slice())!=0: return false
 	return w.n==as_u64(want.len) and d.as_slice().eq_at(0,want)
+
+@export_abi
+pub fn test_ast_classify_refusals() -> bool:
+	facets fuel
+	if ast_key(scope: 0,key: b"nonexistent",value: b"[]",ibex: false,rust_off: true,deploy: true)!=1: return false
+	if ast_key(scope: 3,key: b"webBrowser",value: b"true",ibex: false,rust_off: false,deploy: false)!=3: return false
+	if ast_key(scope: 3,key: b"webBrowser",value: b"false",ibex: false,rust_off: false,deploy: false)!=0: return false
+	if ast_key(scope: 0,key: b"deploy",value: b"1",ibex: true,rust_off: false,deploy: true)!=4: return false
+	if ast_key(scope: 0,key: b"deploy",value: b"0",ibex: true,rust_off: false,deploy: true)!=0: return false
+	if ast_key(scope: 0,key: b"deploy",value: b"1",ibex: true,rust_off: false,deploy: false)!=0: return false
+	if not ast_ignore(b"target") or not ast_ignore(b"node_modules"): return false
+	if ast_scan(name: b"modules",root: false,dir: true,file: false,ibex: false)!=1: return false
+	if ast_scan(name: b"other",root: true,dir: true,file: false,ibex: true)!=1: return false
+	if not ast_row_default(style: true,written: false,conflict: false,id: 178,node: 1,value: b"auto",fixed: false,unset: false): return false
+	var d: FixedArray[u8,32]=fixed_new()
+	if ast_containment(input: b"",edit dst: d.as_mut_slice())!=0: return false
+	return ast_containment(input: b"x",edit dst: d.as_mut_slice())==-2
+
+@export_abi
+pub fn test_ast_classify_carried() -> bool:
+	facets fuel
+	for i in 0..<5:
+		if not ast_carried(id: 1,conflict: false,trim: false,basic: i==0,presentation: i==1,scale: i==2,scene: i==3,row: i==4,plain: false,group: false,selection: false,selectable: false,visible: false,heading_only: false,heading: false): return false
+	for i in 0..<4:
+		if ast_carried(id: 1,conflict: false,trim: false,basic: false,presentation: false,scale: false,scene: false,row: false,plain: false,group: false,selection: i==0,selectable: i==1,visible: false,heading_only: i==2,heading: i==3): return false
+	return true
