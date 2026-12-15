@@ -51,6 +51,18 @@ def compact(base,root,rows,edges):
     return result,live
 
 
+def page_words(rows):
+    # la_scene_page_words: 257 plus a directory page for each row. It is a
+    # bound; the 4,097-child fixture needs far less than its 2.1M words.
+    words=257
+    for i in range(len(rows)//26):
+        at=rows[i*26]&255
+        cap=1
+        while cap<=at: cap*=2
+        words+=2*cap+1
+    return words
+
+
 def diff(v):
     _,base,root,cost,rows,edges,want=v
     rows,edges=compact(base,root,rows,edges)
@@ -60,7 +72,7 @@ def diff(v):
 	var stack: FixedArray[u64, {4*slots}]=fixed_new()
 	var heap: FixedArray[u64, {2*slots}]=fixed_new()
 	var meta: FixedArray[u64, {81+16*slots}]=fixed_new()
-	var pool: FixedArray[u64, 1024]=fixed_new()
+	var pool: FixedArray[u64, {min(page_words(rows), 262144)}]=fixed_new()
 	var pending: FixedArray[u64, {8*slots}]=fixed_new()
 	var ops: FixedArray[u64, {88*slots}]=fixed_new()
 	var consumed: FixedArray[u64, 1]=fixed_new()
@@ -88,7 +100,11 @@ def tests(vectors):
         if tag==0:
             _,root,refs,data,expected,want=v
             body=load("refs",refs)+load("data",data)+load("expected",expected)+f"""
-	if not la_scene_tree_trace(root: {root}, refs: refs.as_slice(), edit data: data.as_mut_slice(), want: expected.as_slice()): return false
+	var stack: FixedArray[u64, {max(1,len(refs)//7)}]=fixed_new()
+	var mapped: FixedArray[u64, {max(1,len(refs)//7)}]=fixed_new()
+	var table: FixedArray[u64, {6+10*(len(refs)//7)}]=fixed_new()
+	var buckets: FixedArray[u64, {max(1,20*(len(refs)//7))}]=fixed_new()
+	if not la_scene_tree_trace(root: {root}, refs: refs.as_slice(), edit data: data.as_mut_slice(), want: expected.as_slice(), edit stack: stack.as_mut_slice(), edit mapped: mapped.as_mut_slice(), edit table: table.as_mut_slice(), edit buckets: buckets.as_mut_slice()): return false
 	var buf: FixedArray[u8, {len(want)+1}]=fixed_new()
 	let count=la_canonical_tree_to_bytes(data: expected.as_slice(), edit dst: buf.as_mut_slice())
 	return la_scene_equal_bytes(data: buf.as_slice(), want: {literal(want)}, count:)

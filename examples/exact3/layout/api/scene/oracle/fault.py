@@ -11,13 +11,17 @@ import replay
 cases = {
     "interim": ([198], ["cancel", "capacity", "interim_loans", "order", "plan_end","plan_suffix","reuse_key"]),
     "walk": ([198], ["walk", "apply", "walk_loans", "hold_limits", "walk_bounds","walk_range","unwind_prefix", "compact"]),
-    "canonical": ([46, 108, 227], ["collision", "tree_loans", "ref_sizes", "empty_break"]),
-    "canonical_bytes": ([46, 96, 108, 109, 110, 200, 201, 202, 205, 226, 227, 234], ["capacity","sizes", "short_fields","exact_write"]),
-    "receipt": ([109, 110, 111, 113, 197], ["patches", "capacity", "priority", "refusal", "cursor", "last_visit", "pending_slot", "skip_end", "direct_limit", "single_side", "again","odd_chunk","reloan","request"]),
+    "canonical": ([46, 108, 227, 250, 251, 270, 271, 325, 326], ["collision", "tree_loans", "ref_sizes", "empty_break"]),
+    "canonical_bytes": ([46, 96, 108, 109, 110, 200, 201, 202, 205, 226, 227, 234, 250, 251, 252, 253, 254, 325, 326, 327, 328, 329], ["capacity","sizes", "short_fields","exact_write"]),
+    "receipt": ([109, 110, 111, 113, 197, 252, 253, 292, 293, 327, 328], ["patches", "capacity", "priority", "refusal", "cursor", "last_visit", "pending_slot", "skip_end", "direct_limit", "single_side", "again","odd_chunk","reloan","request"]),
 }
 stem = sys.argv[1]
 ids, private = cases[stem]
 vectors = json.loads(lzma.decompress(Path("oracle/vectors.xz").read_bytes()))
+# SCENE_FULL=1 confirms a survivor against every committed vector and test.
+full = os.environ.get("SCENE_FULL") == "1"
+if full:
+    ids = list(range(len(vectors)))
 source = Path(os.environ["SCENE_PREFIX"]).read_text()
 source += "\n".join(Path(f).read_text() for f in Path("SOURCES").read_text().split())
 source += Path("oracle/replay.lsrk").read_text() + Path("oracle/private.lsrk").read_text()
@@ -31,6 +35,8 @@ keep.update("test_la_scene_trace_"+str(i) for i in range(len(ids)))
 if stem=="interim":
     keep.update("test_la_scene_root_"+str(i) for i in range(5))
 defs={m[1]:m[0] for m in fn.finditer(source)}
+if full:
+    keep = {name for name in defs if name.startswith("test_la_")}
 assert keep <= defs.keys()
 def closure(roots):
     result = set(roots)
