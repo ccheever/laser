@@ -172,3 +172,27 @@ fn sc_slots(pattern,fields: Slice[u8], edit dst: Slice[u8]) -> u32:
 			n+=1
 	if at!=fields.len: return SC_NONE
 	return n
+
+// Build a detached report header. The reason range is meaningful even
+// when an explicit refusal has an empty reason. No partial copy on retry.
+@export_abi
+pub fn sc_header(name,why: Slice[u8], refused: bool, edit meta: Slice[u32], edit bytes: Slice[u8]) -> u32:
+	if meta.len!=3 or not gd_utf8(name) or not gd_utf8(why): return SC_NONE
+	if not refused and why.len!=0: return SC_NONE
+	if why.len>=SC_NONE-name.len: return SC_NONE
+	let need=name.len+why.len
+	if bytes.len<need: return need
+	let at=sc_write(edit dst: bytes,pos: 0,src: name)
+	let end=sc_write(edit dst: bytes,pos: at,src: why)
+	meta[0]=0
+	if refused: meta[0]=1
+	meta[1]=at
+	meta[2]=end
+	return end
+
+// Select the journal timestamp from the matching payload, never from
+// the current simulation clock or an unrelated cue.
+@export_abi
+pub fn sc_entry_tick(tag: u32, message,cue: u64) -> u64:
+	if tag==0: return message
+	return cue
