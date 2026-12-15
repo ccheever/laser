@@ -42,9 +42,10 @@ def inventory(rows):
                 rustc=subprocess.check_output(["rustc","--version"],text=True).strip())
 
 
-def read_group(name,row,group):
+def read_group(name,row,group,evidence=None):
     path=group/"coverage.csv"
-    evidence=group/"evidence.json"
+    if evidence is None:
+        evidence=group/"evidence.json"
     data=json.loads(evidence.read_text())
     coverage=list(csv.DictReader(path.read_text().splitlines()))
     assert sorted(item["rust_path"] for item in coverage)==sorted(row["paths"].split(","))
@@ -149,15 +150,27 @@ def execute(name,group,library,build):
     return status
 
 
-def observe(name,row,group):
-    path=group/"evidence.json"
-    stats=read_group(name,row,group)
+def observe(name,row,group,prior=None):
+    published=Path(name,"evidence.json")
+    rerun=Path("oracle/runs",name+".json")
     if group!=Path(name):
-        published=Path(name,"evidence.json")
-        if not published.exists() or path.read_bytes()!=published.read_bytes():
-            stats["reproduced_sha256"]=stats.pop("sha256")
-            if published.exists():
-                stats["sha256"]=hashlib.sha256(published.read_bytes()).hexdigest()
+        path=group/"evidence.json"
+        stats=read_group(name,row,group)
+        if published.exists() and path.read_bytes()==published.read_bytes():
+            return stats
+        rerun.parent.mkdir(parents=True,exist_ok=True)
+        shutil.copyfile(path,rerun)
+    elif (prior and "reproduced_sha256" in prior and published.exists()
+          and hashlib.sha256(published.read_bytes()).hexdigest()==prior.get("sha256")):
+        stats=read_group(name,row,group,rerun)
+        if stats["sha256"]!=prior["reproduced_sha256"]:
+            raise ValueError(f"{rerun} differs from the last run")
+    else:
+        return read_group(name,row,group)
+    stats["reproduced_sha256"]=stats.pop("sha256")
+    stats["reproduced_path"]=str(rerun)
+    if published.exists():
+        stats["sha256"]=hashlib.sha256(published.read_bytes()).hexdigest()
     return stats
 
 
@@ -209,10 +222,10 @@ def check(rows,mode,library):
             if mode=="all":
                 entry["exit"]=execute(name,group,library,build)
                 ok=ok and not entry["exit"]
-            stats=observe(name,row,group)
+            earlier=previous.get("groups",{}).get(name,{})
+            prior=previous.get("lead",{}) if name=="checks" else earlier.get("evidence",{})
+            stats=observe(name,row,group,prior)
             if mode=="--collect":
-                earlier=previous.get("groups",{}).get(name,{})
-                prior=previous.get("lead",{}) if name=="checks" else earlier.get("evidence",{})
                 if "exit" in earlier and prior.get("sha256")==stats["sha256"]:
                     entry["exit"]=earlier["exit"]
                     ok=ok and not entry["exit"]

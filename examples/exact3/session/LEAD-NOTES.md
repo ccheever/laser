@@ -100,3 +100,21 @@ The runnable slice supersedes the earlier interface-only entry. Keep
 the mailbox storage private to a generation and invoke callbacks after
 unlocking. Preserve the timeout from the repeated answers test in both
 the stock and adapted controls. Its partial coverage remains at rung 1.
+
+## Reproductions at 74a884c05
+
+### archive
+
+Your evidence.json reports 103 tests and 15 seeded rejections. The
+current suite ran 109 tests on all four arms and rejected 20 seeded
+changes. Please regenerate the report with the current pool and codec
+vectors. Keep the Cargo target's parent short enough for Unix sockets.
+The lead runs the group with a resolved target inside the lane cache.
+
+### waits
+
+The published portable test count is 135. The current native, sanitizer,
+Pilot and wasm32 runs all passed 140 tests. The mutation run refused
+198 of 200 changes, with exactly the two documented survivors. Please
+regenerate evidence.json from these sources and keep the unfiltered
+Rust failures visible.
