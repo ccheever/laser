@@ -21,6 +21,17 @@ fn g3_witness(entry: &'static str) {
                 .unwrap();
         }
     }
+    if test.contains("effects_and_particles::") || test.starts_with("effects::tests::") {
+        if let Some(path) = std::env::var_os("G3_SURFACE_ENTRIES") {
+            std::fs::OpenOptions::new()
+                .create(true)
+                .append(true)
+                .open(path)
+                .unwrap()
+                .write_all(format!("{test}\t{entry}\n").as_bytes())
+                .unwrap();
+        }
+    }
     if test.starts_with("glow::") && entry.starts_with("g3_glow_") {
         if let Some(path) = std::env::var_os("G3_GLOW_ENTRIES") {
             std::fs::OpenOptions::new()
