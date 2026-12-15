@@ -144,3 +144,14 @@ fn test_scene_delta_frames_match_the_absolute_edges_of_a_fresh_tree() -> bool:
 					if f64_round(pos[a]*s)!=scene_absolute_pixel(x: absolute[a], scale: s): return false
 					if f64_round((pos[a]+dst[a+2])*s)!=scene_absolute_pixel(x: absolute[a]+rect[a+2], scale: s): return false
 	return true
+
+@export_abi
+fn test_scene_sparse_slot_collision() -> bool:
+	facets no_gc, fuel
+	var keys: FixedArray[u32, 3]=fixed_new()
+	var grid: FixedArray[f64, 9]=fixed_new()
+	keys[1]=7
+	keys[2]=1
+	grid[3]=1.0
+	grid[6]=1.0
+	return scene_grid_slot(keys: keys.as_slice(), grid: grid.as_slice(), id: 1)==2

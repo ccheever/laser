@@ -20,3 +20,13 @@ fn g2_check_report(s: Slice[u8]) -> bool:
 		for i in 0..<7:
 			if data[i]!=g2_w(s:, i: 29+i): return false
 	return true
+
+@export_abi
+pub fn test_g2_placeholder() -> bool:
+	var data: FixedArray[u32, 7]=fixed_new()
+	for i in 0..<16:
+		let good=g2_describe(producer: b"sprites", debug: true, key: 0, meta: i, edit data: data.as_mut_slice())
+		if good!=(i<14 and i!=10): return false
+		if good:
+			if (i==0 or i>=11)!=(data[0]==0): return false
+	return not g2_describe(producer: b"sprites", debug: false, key: 0, meta: 13, edit data: data.as_mut_slice())

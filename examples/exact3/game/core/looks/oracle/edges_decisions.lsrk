@@ -13,6 +13,8 @@ pub fn test_gc_looks_removal_edges() -> bool:
 	if not gc_looks_can_remove(same_scope: true, touched: 0, epoch: 1): return false
 	if gc_looks_retire_next(cursor: 3, total: 3)!=3 or gc_looks_retire_next(cursor: 4, total: 3)!=3: return false
 	if gc_looks_retire_next(cursor: 1, total: 3)!=2: return false
+	if gc_looks_declaration(added: true, changed: true, log_kept: true)!=1: return false
+	if gc_looks_declaration(added: false, changed: true, log_kept: true)!=2: return false
 	if gc_looks_declaration(added: false, changed: false, log_kept: true)!=4: return false
 	return gc_looks_declaration(added: false, changed: false, log_kept: false)==0
 

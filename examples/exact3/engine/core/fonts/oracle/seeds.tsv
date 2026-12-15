@@ -1,0 +1,24 @@
+range	points>=0.0	points>0.0
+range	points<=CORE_FONT_SIZE_END	points<CORE_FONT_SIZE_END
+range	points*64.0+0.5	points*64.0
+range	if precise!=0:	if false:
+em	abs)*64.0	abs)*63.0
+em	f32_from_bits(size)*	f32_from_bits(size)+
+face	family>65535	family>=65535
+face	mask=mask|2	mask=mask|1
+face	n>dst.len: return 0xffffffff	n>=dst.len: return 0xffffffff
+face	family>>8	family>>7
+face	dark>>(i*8)	dark>>(i*7)
+schema	CORE_IOS_COLUMN: u32=1	CORE_IOS_COLUMN: u32=0
+named	id>=CORE_FONT_COUNT	id>CORE_FONT_COUNT
+named	id<CORE_RAMP_COUNT	id<=CORE_RAMP_COUNT
+named	(second-first)*t	(second-first)*1.0
+named	body/lo	lo/lo
+named	body/hi	hi/hi
+leading	kind==3	kind==2
+caps	cap<0x7f800000	cap<=0x7f800000
+transform	first=not word	first=false
+transform	upper: transform==1	upper: transform==2
+transform	if transform!=3:	if transform==3:
+rows	box_bits>>2	box_bits>>1
+rows	byte)))/255.0	byte)))/256.0

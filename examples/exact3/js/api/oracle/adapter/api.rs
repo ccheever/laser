@@ -111,7 +111,7 @@ pub struct StatelessDispatcher<E, F> {
     factory: F,
     engine: Option<E>,
     module_sizes: (usize, usize),
-    signatures: Vec<CallSignature>,
+    shapes: Vec<Shape>,
     records: Vec<CallRecord>,
     session: std::cell::RefCell<k::host::Session>,
 }
@@ -142,24 +142,26 @@ impl<E: JsEngine, F: FnMut(&EngineConfig) -> Result<E, RuntimeFault>> StatelessD
                 module.format as u32
             )
             .unwrap());
+        assert_eq!(s.factory_request(0).unwrap(), 2);
         let engine = factory(&read_config(&mut s));
         assert_eq!(s.init(0, engine.is_ok()).unwrap(), engine.is_ok());
         let engine = Some(engine?);
-        for (key, value) in &signatures {
-            assert!(s
-                .signature(
-                    0,
-                    key.as_bytes(),
-                    value.args.len() as u32,
-                    value.result.is_some()
-                )
-                .unwrap())
+        let mut shapes = Vec::new();
+        for (key, value) in signatures {
+            let mut handle = |shape| {
+                let id = u32::try_from(shapes.len()).unwrap();
+                shapes.push(shape);
+                id
+            };
+            let args: Vec<_> = value.args.into_iter().map(&mut handle).collect();
+            let result = value.result.map_or(u32::MAX, handle);
+            assert!(s.signature(0, key.as_bytes(), &args, result).unwrap());
         }
         Ok(Self {
             factory,
             engine,
             module_sizes: (module.name.len(), module.bytes.len()),
-            signatures: signatures.into_values().collect(),
+            shapes,
             records: Vec::new(),
             session: s.into(),
         })
@@ -182,6 +184,15 @@ impl<E: JsEngine, F: FnMut(&EngineConfig) -> Result<E, RuntimeFault>> StatelessD
                 }
                 3 => {
                     let index = s.find(0, call.source.as_bytes()).unwrap();
+                    let signature = (index != u32::MAX).then(|| {
+                        let mut ids = vec![0; s.arity(0, index).unwrap() as usize];
+                        let result = s.shapes(0, index, &mut ids).unwrap();
+                        let get = |id: u32| self.shapes[id as usize].clone();
+                        CallSignature {
+                            args: ids.into_iter().map(get).collect(),
+                            result: (result != u32::MAX).then(|| get(result)),
+                        }
+                    });
                     let mut name = vec![0; self.module_sizes.0];
                     let mut bytes = vec![0; self.module_sizes.1];
                     let format = [
@@ -198,7 +209,7 @@ impl<E: JsEngine, F: FnMut(&EngineConfig) -> Result<E, RuntimeFault>> StatelessD
                         &module,
                         &call.source,
                         &call.args,
-                        self.signatures.get(index as usize),
+                        signature.as_ref(),
                     ) {
                         Ok(value) => outcome = Some(value),
                         Err(e) => fault = Some(e),
@@ -238,21 +249,12 @@ impl<E: JsEngine, F: FnMut(&EngineConfig) -> Result<E, RuntimeFault>> StatelessD
         assert!(s
             .publish(0, call.source.as_bytes(), text.as_bytes(), &lines, num)
             .unwrap());
-        let mut fields = [0; 4];
-        assert!(s.read(0, self.records.len() as u32, &mut fields).unwrap());
-        assert_eq!(fields[2], fault.as_ref().map_or(0, |f| f.parts().0 as u64));
-        let reply = match &fault {
-            Some(f) => Err(f.to_call_failure(&call.source)),
+        let record = read_record(s, self.records.len() as u32);
+        let reply = match &record.fault {
+            Some(f) => Err(f.to_call_failure(&record.source)),
             None => Ok(outcome.unwrap().value_bytes),
         };
-        self.records.push(CallRecord {
-            source: call.source.clone(),
-            entropy_draws: fields[0],
-            console_lines,
-            fault,
-            vm_retired: fields[3] != 0,
-            engine_crossings: fields[1] as u32,
-        });
+        self.records.push(record);
         Reply::Called(reply)
     }
     pub fn records(&self) -> &[CallRecord] {
@@ -265,5 +267,49 @@ impl<E: JsEngine, F: FnMut(&EngineConfig) -> Result<E, RuntimeFault>> StatelessD
     pub fn live_vm_count(&self) -> usize {
         let n = self.engine.as_ref().map_or(0, JsEngine::live_vm_count);
         self.session.borrow_mut().live(0, n as u64).unwrap() as usize
+    }
+}
+
+// Materialize the borrowed Rust view from the published K record.
+fn read_record(s: &mut k::host::Session, i: u32) -> CallRecord {
+    let mut row = [0; 8];
+    assert!(s.read(0, i, &mut row).unwrap());
+    let mut bytes = vec![0; (row[5] + row[6] + row[7]) as usize];
+    assert!(s.text(0, i, &mut bytes).unwrap());
+    let (source, tail) = bytes.split_at(row[5] as usize);
+    let (detail, mut lines) = tail.split_at(row[6] as usize);
+    let detail = String::from_utf8(detail.into()).unwrap();
+    use RuntimeFault::*;
+    let fault = match row[2] {
+        0 => None,
+        1 => Some(MemoryLimitExceeded {
+            limit_bytes: row[4] as usize,
+        }),
+        2 => Some(TurnTimeout { timeout_ms: row[4] }),
+        3 => Some(ForbiddenGlobal { name: detail }),
+        4 => Some(UnsettledMicrotask { detail }),
+        5 => Some(RuntimeError { detail }),
+        6 => Some(EngineRetired {
+            prior_fault: detail,
+        }),
+        7 => Some(InvalidBytecode { detail }),
+        8 => Some(UnknownExport { name: detail }),
+        9 => Some(BadArguments { detail }),
+        _ => unreachable!(),
+    };
+    let mut console_lines = Vec::new();
+    while !lines.is_empty() {
+        let n = u32::from_le_bytes(lines[..4].try_into().unwrap()) as usize;
+        let (text, tail) = lines[4..].split_at(n);
+        console_lines.push(String::from_utf8(text.into()).unwrap());
+        lines = tail;
+    }
+    CallRecord {
+        source: String::from_utf8(source.into()).unwrap(),
+        entropy_draws: row[0],
+        console_lines,
+        fault,
+        vm_retired: row[3] != 0,
+        engine_crossings: row[1] as u32,
     }
 }

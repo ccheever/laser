@@ -1,3 +1,18 @@
+pub fn allowed_fields_for_op(op: &str) -> &'static [&'static str] {
+    static CACHE: [std::sync::OnceLock<Vec<&'static str>>; 9] =
+        [const { std::sync::OnceLock::new() }; 9];
+    let id = ss_bindings::ffi::ss_allowed_fields_index(op.as_bytes()).unwrap();
+    let Some(entry) = CACHE.get(id as usize) else {
+        return &[];
+    };
+    entry.get_or_init(|| {
+        let mut data = vec![0; 256];
+        let n = ss_bindings::ffi::ss_allowed_fields_for_op(op.as_bytes(), &mut data).unwrap();
+        data.truncate(n as usize);
+        let fields: &'static str = String::from_utf8(data).unwrap().leak();
+        fields.split_terminator('|').collect()
+    })
+}
 pub fn is_within_one_edit(a: &str, b: &str) -> bool {
     ss_bindings::ffi::ss_is_within_one_edit(a.as_bytes(), b.as_bytes()).unwrap()
 }

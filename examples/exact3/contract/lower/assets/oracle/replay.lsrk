@@ -349,3 +349,77 @@ pub fn test_cl_assets_face_requests() -> bool:
     if i==0 and rc!=9: return false
     if i>0 and rc!=10: return false
   return true
+
+fn cl_assets_fontdecl(s: Slice[u8], supplied,format_error: bool, want: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var face: FixedArray[u32,3]=fixed_new()
+  var dst: FixedArray[u8,256]=fixed_new()
+  var code=cl_assets_root(count: 1,supplied:)
+  if code==2: code=cl_assets_font_source(source: s,faces: face.as_slice(),index: 0)
+  if code==0 or format_error!=(code==5 or code==6): return false
+  let n=cl_assets_font_error(id: code,name: b"Example",source: s,error: b"",low: CL_NONE,high: CL_NONE,italic: false,edit dst: dst.as_mut_slice())
+  return n==want.len and dst.as_slice().eq_at(0,want)
+
+fn cl_assets_sounddecl(s: Slice[u8], supplied,format_error: bool, want: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var ends: FixedArray[u32,1]=fixed_new()
+  ends[0]=s.len
+  var info: FixedArray[u32,4]=fixed_new()
+  var dst: FixedArray[u8,512]=fixed_new()
+  for phase in 0..<4:
+    let code=cl_assets_sound_step(phase:,root: b"/media",real: b"/media/assets/test.wav",text: s,ends: ends.as_slice(),index: 0,present: supplied,error: b"",data: b"bad",edit wav: info.as_mut_slice(),edit dst: dst.as_mut_slice())
+    if code==5+phase: continue
+    if code!=1 and code!=3: return false
+    return format_error==(code==3) and info[3]==want.len and dst.as_slice().eq_at(0,want)
+  return false
+
+fn cl_assets_role(s: Slice[u8], want: u32) -> bool:
+  facets no_gc, fuel
+  return cl_assets_symbol_role(name: s)==want
+
+@export_abi
+pub fn test_cl_assets_commit() -> bool:
+  facets no_gc, fuel
+  var a: FixedArray[u32,3]=fixed_new()
+  var b: FixedArray[u32,2]=fixed_new()
+  var h: FixedArray[u32,4]=fixed_new()
+  var x: FixedArray[u32,3]=fixed_new()
+  var y: FixedArray[u32,2]=fixed_new()
+  a[0]=1
+  a[1]=2
+  a[2]=3
+  b[0]=1
+  b[1]=2
+  h[1]=2
+  h[3]=1
+  let ends=a.as_slice()
+  let labels=b.as_slice()
+  if cl_assets_icon_commit(names: b"abcd",ends:,resolved: b"ac",labels:,exported: b"\x00\x01",edit refused: x.as_mut_slice(),edit kept: y.as_mut_slice(),edit header: h.as_mut_slice()): return false
+  h[1]=CL_NONE
+  if cl_assets_icon_commit(names: b"abc",ends:,resolved: b"ac",labels:,exported: b"\x00\x01",edit refused: x.as_mut_slice(),edit kept: y.as_mut_slice(),edit header: h.as_mut_slice()): return false
+  if h[1]!=CL_NONE: return false
+  h[1]=2
+  if not cl_assets_icon_commit(names: b"abc",ends:,resolved: b"ac",labels:,exported: b"\x00\x01",edit refused: x.as_mut_slice(),edit kept: y.as_mut_slice(),edit header: h.as_mut_slice()): return false
+  if x[0]!=1 or y[0]!=1 or h[0]!=2 or h[1]!=3 or h[2]!=1 or h[3]!=0: return false
+  if cl_assets_icon_commit(names: b"abc",ends:,resolved: b"ac",labels:,exported: b"\x00\x02",edit refused: x.as_mut_slice(),edit kept: y.as_mut_slice(),edit header: h.as_mut_slice()): return false
+  if h[1]!=3: return false
+  if cl_assets_bundled_arm(names: b"abc",ends:,declared: b"AC",labels:)!=2: return false
+  if cl_assets_stack_step(cached: 8,total: 0,ids: ends.take(0))!=4294967304: return false
+  if cl_assets_stack_step(cached: CL_NONE,total: 0,ids: ends.take(0))!=0: return false
+  if cl_assets_stack_step(cached: CL_NONE,total: 3,ids: labels)!=8589934594: return false
+  if cl_assets_stack_step(cached: CL_NONE,total: 1,ids: labels.take(1))!=12884901889: return false
+  if cl_assets_stack_step(cached: CL_NONE,total: 1,ids: labels)!=CL_ASSETS_ABSENT: return false
+  return cl_assets_stack_step(cached: CL_NONE,total: 2,ids: labels)==17179869186
+
+@export_abi
+pub fn test_cl_assets_manifest_requests() -> bool:
+  facets no_gc, fuel
+  var path: FixedArray[u8,16]=fixed_new()
+  if cl_assets_manifest(attempt: 0,admitted: true,root: false,edit path: path.as_mut_slice())!=4294967296: return false
+  if cl_assets_manifest(attempt: 1,admitted: true,root: true,edit path: path.as_mut_slice())!=0: return false
+  if cl_assets_manifest(attempt: 0,admitted: false,root: false,edit path: path.as_mut_slice())!=0: return false
+  if cl_assets_manifest(attempt: 0,admitted: false,root: true,edit path: path.as_mut_slice())!=8589934608 or not path.as_slice().eq_at(0,b".shells/app.json"): return false
+  if cl_assets_manifest(attempt: 1,admitted: false,root: true,edit path: path.as_mut_slice())!=8589934600 or not path.as_slice().eq_at(0,b"app.json"): return false
+  if cl_assets_manifest(attempt: 2,admitted: false,root: true,edit path: path.as_mut_slice())!=0: return false
+  var tiny: FixedArray[u8,7]=fixed_new()
+  return cl_assets_manifest(attempt: 1,admitted: false,root: true,edit path: tiny.as_mut_slice())==CL_ASSETS_ABSENT

@@ -39,4 +39,4 @@ if __name__ == "__main__":
     report = json.dumps(result, indent=2, sort_keys=True)
     print(report)
     if set(result) == set(files):
-        Path("oracle/mutations.json").write_text(report + "\n")
+        (Path(os.environ["CARGO_TARGET_DIR"])/"layout-jobs"/"mutations.json").write_text(report + "\n")

@@ -1,0 +1,61 @@
+const PLAN_MAX_TABLE_ROWS: u32=0x00ffffff
+const PLAN_HEADER_EXT_FEATURES: u8=64
+const PLAN_HEADER_COMPILER_IDENTITY: u8=128
+
+fn plan_mask_has(mask: PlanMask, id: u32) -> bool:
+	facets no_gc
+	if id>=128: return false
+	var word=mask.low
+	if id>=64: word=mask.high
+	return ((word>>(id&63))&as_u64(1))!=0
+
+fn plan_mask_add(mask: PlanMask, id: u32) -> PlanMask:
+	facets no_gc
+	if id>=128: return mask
+	let bit=as_u64(1)<<(id&63)
+	if id<64: return PlanMask(low: mask.low|bit, high: mask.high)
+	return PlanMask(low: mask.low, high: mask.high|bit)
+
+fn plan_mask_equal(a, b: PlanMask) -> bool:
+	facets no_gc
+	return a.low==b.low and a.high==b.high
+
+fn plan_mask_intersect(a, b: PlanMask) -> PlanMask:
+	facets no_gc
+	return PlanMask(low: a.low&b.low, high: a.high&b.high)
+
+fn plan_mask_empty(mask: PlanMask) -> bool:
+	facets no_gc
+	return mask.low==0 and mask.high==0
+
+fn plan_codec_name(id: u32) -> PlanBytes:
+	facets no_gc
+	let base=1+12*id
+	return PlanBytes(offset: PLAN_CODEC_LAYOUT.read_u16_le(base), len: as_u32(PLAN_CODEC_LAYOUT[base+2]))
+
+// Return required capacity without writing a prefix into short output.
+@export_abi
+pub fn plan_table_name(id: u32, edit dst: Slice[u8]) -> u32:
+	facets no_gc
+	if id>=PLAN_TABLE_COUNT:
+		let unknown=b"unknown"
+		if dst.len>=unknown.len:
+			for i in 0..<unknown.len:
+				dst[i]=unknown[i]
+		return unknown.len
+	let name=plan_codec_name(id)
+	if dst.len>=name.len:
+		for i in 0..<name.len:
+			dst[i]=PLAN_CODEC_LAYOUT[name.offset+i]
+	return name.len
+
+@export_abi
+pub fn plan_codec_table_digest(id: u32) -> u64:
+	facets no_gc
+	if id>=PLAN_TABLE_COUNT: return 0
+	return plan_schema_little(data: PLAN_CODEC_LAYOUT, pos: 5+12*id, width: 8)
+
+fn plan_codec_fields(id: u32) -> PlanRange:
+	facets no_gc
+	let name=plan_codec_name(id)
+	return PlanRange(start: name.offset+name.len, len: as_u32(PLAN_CODEC_LAYOUT[4+12*id]))

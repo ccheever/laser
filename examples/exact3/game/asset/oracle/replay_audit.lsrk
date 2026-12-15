@@ -1,0 +1,52 @@
+// Exact writer bytes, including the complete rows ahead of a partial tail.
+fn ga_replay_unpacked(b: Slice[u8]) -> bool:
+	let n=b.read_u32_le(0)
+	let height=b.read_u32_le(4)
+	let source=b.tail(8)
+	let expected=source.tail(n)
+	var buf: FixedArray[u8,3084]=fixed_new()
+	var rects: FixedArray[u32,1]=fixed_new()
+	let size=ga_write_picture(w: 257, h: height, sampling: 0, border: 0, form: 0, a: 1, rows: 1, rects: rects.as_slice().take(0), src: source.take(n), edit dst: buf.as_mut_slice())
+	if size!=expected.len: return false
+	return ga_same(a: expected, b: buf.as_slice().take(size))
+
+fn ga_replay_manual(b: Slice[u8]) -> bool:
+	var e: FixedArray[u64,17]=fixed_new()
+	var r: FixedArray[u32,8]=fixed_new()
+	e[4]=2
+	e[7]=as_u64(b[1])
+	e[12]=as_u64(b.read_u32_le(7))
+	e[13]=4
+	e[14]=4
+	e[15]=1
+	e[16]=1
+	if b[1]==1: e[15]=0
+	if b[1]==1 or e[12]!=0: e[16]=2
+	let table=b.tail(b.len-64)
+	let result=ga_rect(b: table, base: 0, available: 2, e: e.as_slice(), mode: as_u32(b[0]), key: as_u64(b.read_u32_le(3)), seed: 0, edit r: r.as_mut_slice())
+	if result!=as_u32(b[2]): return false
+	if result==0: return true
+	for i in 0..<8:
+		if r[i]!=b.read_u32_le(11+i*4): return false
+	return true
+
+fn ga_replay_faultpic(b: Slice[u8]) -> bool:
+	var info: FixedArray[u32,12]=fixed_new()
+	let code=ga_picture(b: b.tail(9), seed: as_u32(b[0]), edit info: info.as_mut_slice())
+	if code!=b.read_u32_le(1): return false
+	if code!=0: return true
+	return info[4]==b.read_u32_le(5) and ga_picture_frames(info.as_slice())==info[4]
+
+fn ga_replay_faultsound(b: Slice[u8]) -> bool:
+	var info: FixedArray[u32,5]=fixed_new()
+	var samples: FixedArray[u8,8]=fixed_new()
+	let n=as_u32(b[1])
+	let data=b.tail(6)
+	let wire=data.take(n)
+	let code=ga_sound(b: wire, seed: as_u32(b[0]), edit info: info.as_mut_slice())
+	if code!=b.read_u32_le(2): return false
+	if code!=0: return true
+	let want=data.tail(n)
+	if info[3]*2!=want.len or info[4]!=ga_samples(b: wire, frames: true): return false
+	if ga_pcm(b: wire, edit dst: samples.as_mut_slice().take_mut(want.len))!=0: return false
+	return ga_same(a: want, b: samples.as_slice().take(want.len))

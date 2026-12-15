@@ -1,0 +1,26 @@
+// The only hyphenated built-in tags at the pin are the two surfaces.
+@export_abi
+pub fn cl_is_module_tag(name: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var initial=true
+  var joined=false
+  for i in 0..<name.len:
+    let c=name[i]
+    if c>=97 and c<=122:
+      initial=false
+    else:
+      if initial: return false
+      if c==45:
+        initial=true
+        joined=true
+      else:
+        if c!=95 and (c<48 or c>57): return false
+  if initial or not joined: return false
+  if name.len==9 and name.eq_at(0,b"font-face"): return false
+  if name.len==13:
+    if name.eq_at(0,b"color-profile") or name.eq_at(0,b"missing-glyph"): return false
+    if name.eq_at(0,b"font-face-src") or name.eq_at(0,b"font-face-uri"): return false
+  if name.len==14:
+    if name.eq_at(0,b"annotation-xml") or name.eq_at(0,b"font-face-name"): return false
+    if name.eq_at(0,b"remote-surface") or name.eq_at(0,b"widget-surface"): return false
+  return name.len!=16 or not name.eq_at(0,b"font-face-format")

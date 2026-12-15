@@ -18,13 +18,17 @@ def install_lines(src):
         v[..10].copy_from_slice(&glyph_input(self));v[10..].copy_from_slice(&glyph_input(other));
         k::la_text_line_value(2,&v,&mut []).unwrap()""")
     text=text.replace('let table = slot.as_mut()?.as_any_mut().downcast_mut::<T>()?;', '''
-        let matches=slot.as_mut().is_some_and(|e|e.as_any_mut().is::<T>());
-        if !k::la_text_line_value(4,&[slot.is_some() as _, matches as _,0],&mut []).unwrap(){return None}
-        let table=slot.as_mut()?.as_any_mut().downcast_mut::<T>()?;''').replace(
+        let present=slot.is_some();
+        let table=slot.as_mut().and_then(|e|e.as_any_mut().downcast_mut::<T>());
+        if !k::la_text_line_value(4,&[present as _, table.is_some() as _,0],&mut []).unwrap(){return None}
+        let table=table.unwrap();''').replace(
         'let entry = slot.get_or_insert_with', '''
-        let matches=slot.as_mut().is_some_and(|e|e.as_any_mut().is::<T>());
-        assert!(k::la_text_line_value(4,&[slot.is_some() as _, matches as _,1],&mut []).unwrap(),"mismatched inline cache table type");
+        let present=slot.is_some();
         let entry = slot.get_or_insert_with''').replace(
+        'let table = entry\n            .as_any_mut()\n            .downcast_mut::<T>()', '''
+        let result=entry.as_any_mut().downcast_mut::<T>();
+        assert!(k::la_text_line_value(4,&[present as _,result.is_some() as _,1],&mut []).unwrap(),"mismatched inline cache table type");
+        let table=result''').replace(
         'if let Some(table) = self.0.get_mut().take() {','''if k::la_text_line_value(4,&[self.0.get_mut().is_some() as _,0,2],&mut []).unwrap() {
             let table=self.0.get_mut().take().unwrap();''')
     assert text.split("#[cfg(test)]")[-1]==original.split("#[cfg(test)]")[-1]
@@ -45,24 +49,37 @@ def install_shape(src):
     patch("generic_spec","let d=font_cmd(self.0,false);(d[4]!=0).then_some((d[5] as _,d[6]!=0))")
     patch("custom_stack_spec","let d=font_cmd(self.0,false);(d[7]!=0).then_some((d[8] as _,d[9]!=0))")
     patch("at_size","let x=text_k::la_text_defaults(4,self.0.into(),px.to_bits().into()).unwrap(); Self((x>>32) as _,x as _)")
+    patch("size","f32::from_bits(text_k::la_text_defaults(7,self.0.into(),self.1.into()).unwrap().try_into().unwrap())")
+    patch("default","let x=text_k::la_text_defaults(8,0,0).unwrap(); Self((x>>32) as _,x as _)")
     patch("collector","assert_eq!(text_k::la_text_defaults(0,0,0).unwrap(),0);None")
+    patch("poll_shape","assert_eq!(call(&encode(14,req),req.paragraph)[0],1);core::task::Poll::Ready(self.shape(req))")
     patch("poll_text","assert_eq!(text_k::la_text_defaults(3,0,0).unwrap(),0);core::task::Poll::Ready(None)")
-    patch("fallback_window_limit","text_k::la_text_defaults(1,0,0).unwrap() as usize")
+    patch("fallback_window_limit","text_k::la_text_defaults(1,0,0).unwrap().try_into().unwrap()")
     patch("fallback_is_edit_local","text_k::la_text_defaults(2,0,0).unwrap()!=0")
-    patch("hash","text_k::la_text_defaults(5,self.0.hash,0).unwrap()")
-    text=text.replace("h.write_u64(self.0.hash)","h.write_u64(self.hash())")
+    patch("fallback_window", """let d=call(&[15,index(target.start),index(target.end)],text);
+        assert_eq!(d[0],3,"invalid fallback window");
+        self.fallback(&text[d[1] as usize..d[2] as usize],style,lang)""")
+    patch("hash","text_k::la_text_defaults(14,0,self.0.hash).unwrap()")
+    text=text.replace("h.write_u64(self.0.hash)","h.write_u64(text_k::la_text_defaults(5,self.0.hash,0).unwrap())")
+    patch("with_capacity","reserve_paragraph(capacity,false)")
+    patch("default","reserve_paragraph(0,true)","impl Default for ShapeParagraph")
+    for op,name in enumerate(["as_str","as_ref","deref"],11):
+        patch(name,f"paragraph_view(self,{op})")
+    patch("ptr_eq","text_k::la_text_defaults(10,u64::from(!alloc::rc::Rc::ptr_eq(&self.0,&other.0)),0).unwrap()!=0")
     patch("push","append(self,ch)")
-    patch("from","Self(alloc::rc::Rc::new(ParagraphBytes{hash:digest(text),text:text.into()}))")
-    patch("from","Self(alloc::rc::Rc::new(ParagraphBytes{hash:digest(&text),text}))","impl From<String>")
-    patch("eq",'''if self.ptr_eq(other){return true}
-        let mut bytes=self.as_str().to_owned();bytes.push_str(other);
-        call(&[11,index(self.len())],&bytes)[0]==0''')
-    patch("eq",'''let mut bytes=self.as_str().to_owned();bytes.push_str(other);
-        call(&[11,index(self.len())],&bytes)[0]==0''',"impl PartialEq<&str>")
+    patch("from","paragraph(text,false)")
+    patch("from","paragraph(&text,true)","impl From<String>")
+    patch("eq", """let mut bytes=self.as_str().to_owned();bytes.push_str(other);
+        let a=self.hash();let b=other.hash();
+        call(&[16,index(self.len()),a as _,(a>>32) as _,b as _,(b>>32) as _,u32::from(!self.ptr_eq(other))],&bytes)[0]!=0""")
+    patch("eq", """let mut bytes=self.as_str().to_owned();bytes.push_str(other);
+        call(&[11,index(self.len()),0,0],&bytes)[0]!=0""","impl PartialEq<&str>")
     patch("fmt",'''let mut dst=vec![0;self.len()*10+2];
         let n=text_k::la_text_call(&[12],self.as_bytes(),&mut [],&mut dst).unwrap();
         assert_ne!(n,0);f.write_str(core::str::from_utf8(&dst[..n as usize]).unwrap())''')
-    patch("cmp","compare(self,other)")
+    patch("cmp","compare(self,other,9)")
+    patch("partial_cmp","Some(compare(self,other,17))")
+    patch("request","request_view(self)")
     patch("is_valid","call(&encode(5,self),self.paragraph)[0]!=0")
     patch("accepts",'''let mut v=encode(6,self);v.extend([run.font.0,run.font.1]);
         for g in &run.glyphs {v.extend(glyph_words(g));}
@@ -71,6 +88,8 @@ def install_shape(src):
         call(&v,self.paragraph)[1]!=0''')
     patch("accepts_glyph",'''let mut v=encode(7,self);v.extend([previous.is_some() as _,previous.unwrap_or(0)]);
         v.extend(glyph_words(glyph));call(&v,self.paragraph)[0]!=0''')
+    for name in ("is_valid","accepts","accepts_font","accepts_glyph"):
+        text=method(text,name,before="if !fits(self){return false}")
     patch("default",'Self{em:f32::from_bits(call(&[3,0,0],"")[12])}',"impl Default for DeterministicShaper")
     for name,body in {
         "fallback_is_edit_local":'call(&[3,0,0],"")[10]!=0',
@@ -96,6 +115,16 @@ def suite(work,package,env,label):
     rows=re.findall(r"test result: ok. (\d+) passed; (\d+) failed; (\d+) ignored",data)
     assert rows and not any(int(f)+int(i) for _,f,i in rows)
     return dict(command=" ".join(cmd),passed=sum(int(n) for n,_,_ in rows),failed=0,ignored=0)
+
+def refusals(work,env,label):
+    binary=OUT/f"{label}-refusals"
+    extra=["--cfg","overlay",f"-Ldependency={OUT}"] if label=="adapted" else []
+    run("rustc","--test",*rust(work,env,debug=True),*extra, HERE/"oracle/refusals.rs",
+        "-o",binary,cwd=RUST,env=env)
+    proc=subprocess.run([binary],text=True,stdout=subprocess.PIPE)
+    print(proc.stdout,flush=True)
+    proc.check_returncode()
+    return int(re.search(r"test result: ok. (\d+) passed",proc.stdout)[1])
 
 def integrated():
     work=mirror("text-ffi")
@@ -125,6 +154,9 @@ def integrated():
         assert control==adapted
         print(package,adapted,flush=True)
         results[package]=adapted
+    results["stock_refusals"]=refusals(RUST,os.environ,"stock")
+    results["adapted_refusals"]=refusals(work,env,"adapted")
+    assert results["stock_refusals"]==3 and results["adapted_refusals"]==4
     # Exercise public bodies that the stock suites do not call.
     flags=rust(work,env)
     run("rustc",*flags,f"-Ldependency={OUT}",HERE/"oracle/check.rs","-o",OUT/"adapted",cwd=RUST,env=env)

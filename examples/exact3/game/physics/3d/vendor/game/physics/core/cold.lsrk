@@ -1,0 +1,98 @@
+pub fn pc_key(low, high: u64, i, j: u32) -> PcKey:
+	return PcKey(low:, high:, i:, j:)
+
+pub fn pc_touching(low, high: u64) -> PcKey:
+	return pc_key(low:, high:, i: 0xffffffff, j: 0)
+
+// The world supplies three callbacks in the Rust surface. K requests
+// them one at a time and charges one unit for each attempted range.
+// 1 find low, 2 find candidate, 3 seek, 4 final low probe, 0 done.
+pub fn pc_cold_begin(pending: bool, cursor: PcKey, quota: u32) -> PcCold:
+	var action: u32=0
+	if pending:
+		action=1
+		if quota==0: action=4
+	return PcCold(action:, quota:, cursor:, request: cursor, after: cursor, after_valid: false, rows: 0, columns: 0, emit: false, output: cursor, more: false)
+
+fn pc_cold_continue(c: PcCold, next: PcKey, valid: bool) -> PcCold:
+	var r=c
+	r.action=0
+	if valid:
+		r.cursor=next
+		r.request=next
+		r.action=1
+		if r.quota==0: r.action=4
+	return r
+
+pub fn pc_cold_step(c: PcCold, found: bool, low, high: u64, rows, columns: u32, following: bool, index: u32) -> PcCold:
+	var r=c
+	r.emit=false
+	r.action=0
+	if c.action==4:
+		r.more=found
+		return r
+	if c.action==1:
+		if not found: return r
+		r.quota=c.quota-1
+		var h: u64=0
+		if low==c.cursor.low: h=c.cursor.high
+		r.request=pc_key(low:, high: h, i: 0, j: 0)
+		r.action=2
+		return r
+	if c.action==2:
+		let id=c.request.low
+		r.after_valid=(id>>32)!=0xffffffff
+		r.after=pc_key(low: ((id>>32)+%1)<<32, high: 0, i: 0, j: 0)
+		if not found: return pc_cold_continue(c: r, next: r.after, valid: r.after_valid)
+		if following:
+			r.after=pc_key(low: id, high: as_u64(index)<<32, i: 0, j: 0)
+			r.after_valid=true
+		var i: u32=0
+		var j: u32=0
+		if id==c.cursor.low and high==c.request.high:
+			i=c.cursor.i
+			j=c.cursor.j
+		if i<rows and columns!=0 and j>=columns:
+			i+=1
+			j=0
+		if i>=rows or columns==0: return pc_cold_continue(c: r, next: r.after, valid: r.after_valid)
+		r.request=pc_key(low:, high:, i:, j:)
+		r.rows=rows
+		r.columns=columns
+		r.action=3
+		return r
+	if c.action==3:
+		if found:
+			let key=pc_key(low: c.request.low, high: c.request.high, i: rows, j: columns)
+			r.output=key
+			r.emit=true
+			var next=key
+			if columns+%1<c.columns:
+				next.j+=1
+				return pc_cold_continue(c: r, next:, valid: true)
+			if rows+%1<c.rows:
+				next.i+=1
+				next.j=0
+				return pc_cold_continue(c: r, next:, valid: true)
+		return pc_cold_continue(c: r, next: r.after, valid: r.after_valid)
+	return r
+
+pub fn pc_cold_keep(index, low, end: u32) -> bool:
+	return index>low and index<=end
+
+pub fn pc_cold_seek(ids: Slice[u32], high: u32) -> u32:
+	facets fuel, no_gc
+	var first: u32=0
+	var limit=ids.len
+	while first<limit:
+		let mid=first+%((limit-%first)>>1)
+		if ids[mid]<high:
+			first=mid+%1
+		else:
+			limit=mid
+	return first
+
+pub fn pc_observation(pending, next: bool) -> u32:
+	if not pending: return 0
+	if next: return 1
+	return 2

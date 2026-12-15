@@ -16,7 +16,7 @@ from design import chunks
 name=sys.argv[1]
 group=Path(name)
 local=group/'oracle'
-c.work=c.target_dir/'forma-groups'/name
+c.work=c.target_dir/('forma-group-'+name)
 c.abi=c.work/'abi'
 c.abi.mkdir(exist_ok=True,parents=True)
 report=c.report
@@ -61,6 +61,8 @@ def example(stock):
     shutil.copytree(src,dst)
     parts=[local/(part+'.rs') for part in (local/'HARVEST').read_text().split()]
     example=(src/'lib.rs').read_text()+'\nmod samples {\n'+'\n'.join(p.read_text() for p in parts)+'\n}\nfn main(){samples::harvest()}\n'
+    if hasattr(own, 'instrument'):
+        example=own.instrument(c,dst,example)
     c.write(dst/'main.rs',example)
 
 def run():
@@ -98,6 +100,7 @@ def run():
 
 if sys.argv[2:]==['harvest']:
     stock=c.work/'stock'
+    if not (stock/'forma/src').exists(): stock=c.workspace('stock')
     c.private_inputs(stock)
     own.prepare(c,stock)
     example(stock)

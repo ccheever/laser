@@ -28,27 +28,47 @@ impl Meter {
         CUT_LIMIT - self.events
     }
     fn update(&mut self, t: &[u64]) {
-        self.left.0 = t[0] as usize;
+        self.left.0 = usize::try_from(t[0]).unwrap();
         self.work += t[1];
         self.visits += t[2];
-        self.events += t[3] as usize;
+        self.events += usize::try_from(t[3]).unwrap();
     }
 }
 
-pub fn accept(input: impl Iterator<Item = f64>) -> (Session, u32) {
+fn fits(n: usize, verbs: bool) -> bool {
+    u64::try_from(n).is_ok_and(|n| dash_k::dash_fits(n, verbs).unwrap())
+}
+
+pub fn accept(input: impl Iterator<Item = f64>) -> Option<(Session, u32)> {
+    if !fits(input.size_hint().0, false) {
+        return None;
+    }
+    let mut bits = Vec::new();
+    for x in input {
+        if bits.len() == i32::MAX as usize {
+            return None;
+        }
+        bits.push(x.to_bits());
+    }
     let mut unit = Session::new(1).unwrap();
     unit.create(0).unwrap();
     let code = unit
-        .accept(0, &input.map(f64::to_bits).collect::<Vec<_>>())
+        .accept(0, &bits)
         .unwrap();
-    (unit, code)
+    if std::env::var_os("DASH_TRACE").is_some() {
+        eprintln!("DashUnit.accept returned {code}");
+    }
+    Some((unit, code))
 }
 
-fn encode(p: &Path, t: Transform) -> Vec<u64> {
+fn encode(p: &Path, t: Transform) -> Option<Vec<u64>> {
+    if !fits(p.verbs().len(), true) {
+        return None;
+    }
     let mut src = vec![0; 14];
     src[0] = 1;
     src[7..13].copy_from_slice(&t.0.map(|x| f64::from(x).to_bits()));
-    src[13] = p.verbs().len() as u64;
+    src[13] = u64::try_from(p.verbs().len()).unwrap();
     for verb in p.verbs() {
         let z = [0.; 2];
         let (tag, a, b, c) = match *verb {
@@ -64,7 +84,7 @@ fn encode(p: &Path, t: Transform) -> Vec<u64> {
             src.push(u64::from(p[0].to_bits()) | (u64::from(p[1].to_bits()) << 32));
         }
     }
-    src
+    Some(src)
 }
 #[cfg(test)]
 fn point(a: &[u32]) -> Point {
@@ -93,7 +113,7 @@ fn finish(
     assert_eq!(&words[..2], &[0, trace[0]]);
     let mut rest = &words[2..];
     while !rest.is_empty() {
-        let n = rest[0] as usize;
+        let n = usize::try_from(rest[0]).unwrap();
         let flag = rest[1];
         let (p, r) = rest[2..].split_at(n);
         rest = r;
@@ -112,7 +132,7 @@ fn finish(
     Ok(cut)
 }
 pub fn stroke(u: &mut Session, s: &Stroke, m: &mut Meter) -> Result<Centreline, Refusal> {
-    let mut q = encode(s.path, s.matrix);
+    let mut q = encode(s.path, s.matrix).ok_or(Refusal::Exhausted)?;
     q[1] = m.left.0 as u64;
     q[2..4].copy_from_slice(&s.shift.map(f64::to_bits));
     q[4] = s.rectangle as u64;
@@ -185,6 +205,9 @@ mod private {
                 &mut trace,
             )
             .unwrap();
+        if std::env::var_os("DASH_TRACE").is_some() {
+            eprintln!("DashUnit.fixture returned {status}");
+        }
         finish(u, status, &trace, m)
     }
 
@@ -220,7 +243,15 @@ mod private {
                 shift[1].to_bits(),
             ];
             let n = dash_k::dash_inspect(op, src, args, q, &mut trace, &mut dst).unwrap();
+            if std::env::var_os("DASH_TRACE").is_some() {
+                eprintln!("dash_inspect {op} returned {n}");
+            }
+            if n == u32::MAX - 1 {
+                panic!("a chord's piece");
+            }
             if n == u32::MAX {
+                m.update(&trace);
+                pos.copy_from_slice(&trace[4..6]);
                 return Err(Exhausted);
             }
             if n as usize <= dst.len() {
@@ -289,24 +320,29 @@ mod private {
             m,
             &mut [0; 2],
             [0.; 2],
-            &encode(c.0, t),
+            &encode(c.0, t).ok_or(Exhausted)?,
         )?))
     }
-    pub fn append(c: &mut Measured, p: Piece, tol: f32, m: &mut Meter) -> Result<(), Exhausted> {
+    pub fn append(c: &mut Measured, measured: [Point; 4], p: Piece, tol: f32, m: &mut Meter) -> Result<bool, Exhausted> {
         let mut args = encode_piece(p);
         args.push(tol.to_bits());
+        args.extend(measured.into_iter().flatten().map(f32::to_bits));
+        let mut grew = [0; 2];
         if c.raw.is_empty() {
             c.raw = vec![0; 4];
         }
-        *c = decode(&inspect(1, &c.raw, &args, m, &mut [0; 2], [0.; 2])?)
+        *c = decode(&inspect(1, &c.raw, &args, m, &mut grew, [0.; 2])?)
             .0
             .pop()
             .unwrap();
-        Ok(())
+        Ok(grew[0] != 0)
     }
     pub fn eval(p: Piece, between: bool, a: f64, b: f64) -> [[f64; 2]; 4] {
         let mut dst = [0; 8];
         assert!(dash_k::dash_eval_piece(&encode_piece(p), between, a, b, &mut dst).unwrap());
+        if std::env::var_os("DASH_TRACE").is_some() {
+            eprintln!("dash_eval_piece {between} returned");
+        }
         std::array::from_fn(|i| [f64::from_bits(dst[2 * i]), f64::from_bits(dst[2 * i + 1])])
     }
     pub struct Walk<'a> {
@@ -317,8 +353,11 @@ mod private {
     impl Walk<'_> {
         pub fn locate(&mut self, d: f32, m: &mut Meter) -> Result<Option<(Chord, f32)>, Exhausted> {
             let r = inspect(2, &self.c.raw, &[d.to_bits()], m, &mut self.pos, self.shift)?;
+            if r.is_empty() {
+                return Ok(None);
+            }
             Ok(Some((
-                self.c.chords.all()[self.pos[0] as usize - 1],
+                self.c.chords.all()[usize::try_from(self.pos[0]).unwrap() - 1],
                 f32::from_bits(r[1]),
             )))
         }
