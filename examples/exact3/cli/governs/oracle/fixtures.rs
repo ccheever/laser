@@ -438,6 +438,31 @@ pub fn harvest() {
         f.targets_or_error();
     }
     {
+        // kmutate on pool.lsrk: String::from_utf8_lossy on a record file
+        // with invalid and truncated UTF-8, read through `cli::run`.
+        let mut f = Fixture::new(&[("src/lib.rs", "")]);
+        f.add_bytes(
+            "llp/1000-x.rfc.md",
+            b"# LLP 1000: T \xe0\x80 \xe0\xa0 \xe0\xa0x \xed\xa0 \xed\x9f \xf0\x80 \xf0\x90\x80 \xf0\x90\x80x \xf4\x90 \xf4\x8f\x80 \xe1\x80 \xf1 \xf1\x80\x80 \xc3 \xff z\n**Type:** RFC\n**Status:** Draft\n**Governs:** `src/`\n",
+        );
+        f.add_bytes("llp/2000-y.rfc.md", b"# LLP 2000: U \xf0\x90");
+        f.run("src");
+    }
+    {
+        // kmutate on pool.lsrk: a workspace member written with a final `/`.
+        let f = Fixture::new(&[
+            ("Cargo.toml", "[workspace]\nmembers=['p/']\n"),
+            ("p/Cargo.toml", "[package]\nname='p'\n"),
+            ("p/src/lib.rs", "#[test]\nfn acceptance() {}\n"),
+        ]);
+        let ws = Workspace::read(&f.dir).unwrap();
+        // The path as Rust holds it; strip_prefix would drop the final `/`.
+        let path = ws.package("p").map(|p| p.to_str().unwrap().replace(&format!("{}/", f.dir.display()), ""));
+        println!("{}", json!(["trace",{"files":f.files,"ops":[[15,""],[106,"p"]]},path]));
+        let cmd = "cargo test -p p acceptance";
+        println!("{}", json!(["trace",{"files":f.files,"ops":[[15,""],[105,cmd]]},ws.resolve_piece(cmd).err()]));
+    }
+    {
         // kmutate on discover.lsrk: the first `#[path]` of a module wins over
         // later attributes, and a `}` with no `{` leaves the depth at zero.
         let f = Fixture::new(&[

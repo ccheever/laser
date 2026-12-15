@@ -109,6 +109,10 @@ fn main() {
         "r##abc br#def cr#ghi r#1x",
         "r#Zed r#zed r#_u r#",
         ": < > ( ) , ! - & * . ? @",
+        // kmutate on pool.lsrk: Unicode white space at a token start, and
+        // three-byte letters that share its first bytes.
+        "a\u{1680}b\u{2000}c\u{200a}d\u{2028}e\u{2029}f\u{202f}g\u{205f}h\u{3000}i\u{85}j\u{a0}k",
+        "\u{1681}x \u{1640}y \u{1000}z \u{200b}w \u{2027}v \u{2060}u \u{205e}t \u{3001}s",
     ] {
         let tokens: Vec<_> = stock_discover::oracle_lex(text)
             .into_iter()
