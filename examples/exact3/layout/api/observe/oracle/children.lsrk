@@ -16,6 +16,7 @@ fn la_obs_child_case(v: Slice[u64]) -> bool:
 		if result==0: break
 		if result==1:
 			polls=polls+1
+			if polls>v[5]: return false
 			continue
 		let i=result-LA_OBS_SOME
 		if i>=as_u64(n) or (i<next and v[3]<=v[4]): return false
@@ -107,6 +108,7 @@ pub fn test_la_obs_ancestry() -> bool:
 		if (d==3)!=((i%64)==63): return false
 	if not la_layout_job_forget_parent_run(edit row: row.as_mut_slice()): return false
 	if row[0]!=0 or row[1]!=0 or row[3]!=0 or row[2]!=2: return false
+	if la_layout_job_asked_by_accepted_layout(row: row.as_slice(), isolating: true, root: false, live: false, epoch: 0, above_run: 0, above_id: 0, above_epoch: 0)!=0: return false
 	return la_layout_job_asked_by_accepted_layout(row: row.as_slice(), isolating: true, root: true, live: false, epoch: 0, above_run: 0, above_id: 0, above_epoch: 0)==1
 
 pub fn test_la_obs_enter() -> bool:
