@@ -26,3 +26,18 @@ math	t[start]=4	t[start]=1	tex_14
 math	t[start]=10	t[start]=5	tex_13
 math	t[p.used]=11	t[p.used]=0	tex_2
 math	r[start+9]=1	r[start+9]=0	rule_0
+demo	Server revision: v	Server revision: x	demo_1
+demo	Orbital Pendulum Artifact	Orbital Pendulum Art	artifact_0
+template	sw_with(preset:,field: i,v:)	sw_with(preset:,field: i,v: 0)	preset_0
+template	if include_skeleton:	if not include_skeleton:	stream_1
+template	tape[3]=digest	tape[3]=0	init_0
+template	tape[2]=seq	tape[2]=0	session_0
+template	state[1]=seq	state[1]=seq+1	session_0
+template	chunks=1	chunks=0	session_0
+push	if epoch==0: return 1	if epoch==0: return 2	ring_0
+push	latest-1	latest-2	snapshot_2
+push	if history[i]>last:	if history[i]>=last:	resume_1
+push	if ring[1]==64:	if ring[1]==63:	ring_0
+push	tape[2]==seq	tape[2]!=seq	publish_3
+push	queued<SS_MAX_SUBSCRIBER_QUEUE	queued<=SS_MAX_SUBSCRIBER_QUEUE	ring_0
+template	return c.p	return c.p+1	session_0

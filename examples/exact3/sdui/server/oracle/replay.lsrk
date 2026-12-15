@@ -36,3 +36,86 @@ fn ss_check_math(s: Slice[u8],code: u32,wire: Slice[u8],rule: bool) -> bool:
 	if code!=0: return true
 	if as_u32(result>>32)!=wire.len: return false
 	return base_compare(a: dst.as_slice().take(wire.len),b: wire)==0
+
+fn ss_check_ring(base: u64,trace: Slice[u8]) -> bool:
+	if ss_push_hub_with_epoch(0)!=base: return false
+	var ring: FixedArray[u64,132]=fixed_new()
+	var released: FixedArray[u64,1]=fixed_new()
+	ring[3]=91
+	for i in 0..<trace.len:
+		let seq=as_u64(i)+1
+		if not ss_push_record(edit ring: ring.as_mut_slice(),id: 91,seq:,handle: seq,edit release: released.as_mut_slice()): return false
+		if ss_push_record(edit ring: ring.as_mut_slice(),id: 91,seq:,handle: seq,edit release: released.as_mut_slice()): return false
+		if i>=64 and released[0]!=seq-64: return false
+		if i<64 and released[0]!=0: return false
+		if ss_push_delivery(queued: i,disconnected: false)!=(trace[i]==1): return false
+	return ring[1]==64 and ring[2]==200 and not ss_push_delivery(queued: 0,disconnected: true)
+
+fn ss_check_resume(id,epoch,skel,last: u64) -> u32:
+	var history: FixedArray[u64,4]=fixed_new()
+	for i in 0..<4:
+		history[i]=as_u64(i)+1
+	return ss_push_resume(epoch: 0x7777,id:,latest: 4,client_epoch: epoch,client_id: skel,last:,present: 3,history: history.as_slice())
+
+fn ss_check_session(id: u64,s,trace: Slice[u8]) -> bool:
+	var state: FixedArray[u64,10]=fixed_new()
+	state[0]=id
+	state[2]=1
+	state[3]=sw_span(p: 0,n: 6)
+	state[4]=2
+	state[5]=sw_span(p: 12,n: 2)
+	state[6]=2
+	state[7]=sw_span(p: 6,n: 6)
+	state[8]=2
+	state[9]=sw_span(p: 14,n: 2)
+	var initial: FixedArray[u64,10]=fixed_new()
+	for j in 0..<10:
+		initial[j]=state[j]
+	var raw: FixedArray[u8,512]=fixed_new()
+	var u: FixedArray[u64,9]=fixed_new()
+	var c=sw_io()
+	while c.p<trace.len:
+		let n=sw_get(b: trace,edit c:,n: 1)
+		for j in 0..<n:
+			u[j*3]=sw_read(b: trace,edit c:,n: 8)
+			u[j*3+1]=2
+			u[j*3+2]=sw_read(b: trace,edit c:,n: 8)
+		let v=ss_screen_session_diff(s:,edit state: state.as_mut_slice(),updates: u.as_slice().take(n*3),edit dst: raw.as_mut_slice())
+		let status=sw_get(b: trace,edit c:,n: 1)
+		let size=sw_get(b: trace,edit c:,n: 4)
+		if status!=as_u32(v): return false
+		if status==0 and as_u32(v>>32)!=size: return false
+		if not sw_eq(b: trace,p: c.p,text: raw.as_slice().take(size)): return false
+		c.p+=size
+		if sw_read(b: trace,edit c:,n: 8)!=state[1]: return false
+		let cp=ss_screen_session_checkpoint_deltas(s:,initial: initial.as_slice(),state: state.as_slice(),edit dst: raw.as_mut_slice())
+		let bytes=sw_get(b: trace,edit c:,n: 4)
+		if cp!=(as_u64(bytes)<<32): return false
+		if not sw_eq(b: trace,p: c.p,text: raw.as_slice().take(bytes)): return false
+		c.p+=bytes
+	var packed: FixedArray[u8,512]=fixed_new()
+	let end=ss_session_compact(s:,base: 16,edit state: state.as_mut_slice(),edit dst: packed.as_mut_slice())
+	if end!=20 or not sw_eq(b: packed.as_slice(),p: 16,text: b"A2B0"): return false
+	return c.err==0
+
+fn ss_check_demo(section: Slice[u8],rev,clicks,split: u32,want: Slice[u8]) -> bool:
+	var buf: FixedArray[u8,256]=fixed_new()
+	let result=ss_demo_screen_slot_updates(section:,revision: rev,clicks:,edit dst: buf.as_mut_slice())
+	return result==sw_span(p: split,n: want.len) and sw_eq(b: buf.as_slice(),p: 0,text: want)
+
+fn ss_check_artifact(want,csp: Slice[u8]) -> bool:
+	var buf: FixedArray[u8,8192]=fixed_new()
+	let n=ss_build_pendulum_artifact_html(edit dst: buf.as_mut_slice())
+	return n==want.len and sw_eq(b: buf.as_slice(),p: 0,text: want) and base_compare(a: SS_ARTIFACT_CSP,b: csp)==0
+
+fn ss_check_init(want: Slice[u8]) -> bool:
+	var buf: FixedArray[u8,512]=fixed_new()
+	let result=ss_screen_builder_try_encode_init(id: b"replay-screen",title: b"Replay",digest: 0x1222beef,sandbox: false,edit dst: buf.as_mut_slice())
+	return result==(as_u64(want.len)<<32) and sw_eq(b: buf.as_slice(),p: 0,text: want)
+
+fn ss_check_stream(init,skel,done,delta,expected: Slice[u8]) -> bool:
+	var dst: FixedArray[u8,1024]=fixed_new()
+	var ends: FixedArray[u32,1]=fixed_new()
+	ends[0]=delta.len
+	let r=ss_compiled_screen_encode_stream_with_deltas(init:,skeleton: skel,deltas: delta,done:,ends: ends.as_slice(),include_skeleton: true,edit dst: dst.as_mut_slice())
+	return r==(as_u64(expected.len)<<32) and sw_eq(b: dst.as_slice(),p: 0,text: expected)

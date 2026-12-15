@@ -34,6 +34,9 @@ literals=re.findall(r'assert!\(parse_tex_to_math_ast\((r?".*?")\)',bad)
 assert len(literals)==5
 (work/"math.rs").write_text("{"+section("let equations =", "let measurer =")+section("let mut deep","assert!(parse_tex_to_math_ast(&deep)")+section("let huge =", "assert!(parse_tex_to_math_ast(&huge)")+"(equations,vec![deep,huge,"+','.join(s+".to_string()" for s in literals)+"])}")
 os.environ.update(MATH_CASES=str(work/"math.rs"),MATH_MEASURER=str(work/"measure.rs"))
+party=(rust/"tests/first_party.rs").read_text().split("fn seeded_missed_delta_action_response")[1]
+(work/"session.rs").write_text("{"+party[party.index("let digest"):party.index("let skel_id")]+"compiled}")
+os.environ["SESSION_CASE"]=str(work/"session.rs")
 artifacts=run("cargo","build","--manifest-path",rust/"Cargo.toml","--offline","--locked","--release","--message-format=json")
 deps=[]
 for item in map(json.loads,artifacts.splitlines()):
@@ -95,7 +98,7 @@ for i in range(0,len(table),10):
     assert result["failed"]==len(batch) and result["passed"]==join().count("pub fn test_"),(i,result)
     r["mutations"].extend(batch)
     print("rejected",len(r["mutations"]),flush=True)
-logs=run("python3","oracle/adapter/run.py",abi)
+logs=run("python3","-B","oracle/adapter/run.py",abi)
 passed=[int(x) for x in re.findall(r"test result: ok. (\d+) passed",logs)]
 assert sum(passed)==40,logs
 evidence["rung3"].update(server_tests=sum(passed),per_target=passed,adapter="partial",command="cargo test --offline --locked -p exact-sdui-server --no-fail-fast")

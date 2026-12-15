@@ -4,7 +4,7 @@
   "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
   "commands": [
     "cargo build --manifest-path $LANE_ROOT/rust/sdui/server/Cargo.toml --offline --locked --release --message-format=json",
-    "rustc --edition=2021 -O -Cpanic=abort oracle/vectors.rs -Ldependency=$LANE_ROOT/scratch/target/release/deps --extern serde_json=$LANE_ROOT/scratch/target/release/deps/libserde_json-f1d44d1a050abc08.rlib --extern exact_sdui_wire=$LANE_ROOT/scratch/target/release/deps/libexact_sdui_wire-8712d02a513daff0.rlib --extern serde_json=$LANE_ROOT/scratch/target/release/deps/libserde_json-6f5b6c14b5eb1f7c.rlib --extern exact_vector=$LANE_ROOT/scratch/target/release/deps/libexact_vector-a0c9190ed57363b4.rlib -Ldependency=$LANE_ROOT/scratch/target/release --extern exact_sdui_server=$LANE_ROOT/scratch/target/release/libexact_sdui_server.rlib -o $WORK/vectors",
+    "rustc --edition=2021 -O -Cpanic=abort oracle/vectors.rs -Ldependency=$LANE_ROOT/scratch/target/release/deps --extern serde_json=$LANE_ROOT/scratch/target/release/deps/libserde_json-f1d44d1a050abc08.rlib --extern serde_json=$LANE_ROOT/scratch/target/release/deps/libserde_json-6f5b6c14b5eb1f7c.rlib --extern exact_sdui_wire=$LANE_ROOT/scratch/target/release/deps/libexact_sdui_wire-8712d02a513daff0.rlib --extern exact_vector=$LANE_ROOT/scratch/target/release/deps/libexact_vector-a0c9190ed57363b4.rlib -Ldependency=$LANE_ROOT/scratch/target/release --extern exact_sdui_server=$LANE_ROOT/scratch/target/release/libexact_sdui_server.rlib -o $WORK/vectors",
     "$WORK/vectors",
     "$LASER build $WORK/server.lsrk --release --lean --emit-abi $WORK/abi --static-lib $WORK/abi/libss.a",
     "$LASER verify $WORK/server.lsrk --lean --target=native64 --json",
@@ -14,26 +14,29 @@
     "node oracle/wasm.js $WORK/tests.wasm",
     "$LASER test $WORK/mutant0.lsrk --json",
     "$LASER test $WORK/mutant10.lsrk --json",
-    "$LASER test $WORK/mutant20.lsrk --json"
+    "$LASER test $WORK/mutant20.lsrk --json",
+    "$LASER test $WORK/mutant30.lsrk --json",
+    "$LASER test $WORK/mutant40.lsrk --json",
+    "python3 -B oracle/adapter/run.py $WORK/abi"
   ],
   "rung1": {
     "native64": {
-      "approved": 1065,
-      "residual": 662
+      "approved": 1955,
+      "residual": 1122
     },
     "wasm32": {
-      "approved": 1065,
-      "residual": 662
+      "approved": 1955,
+      "residual": 1122
     }
   },
   "rung2": {
-    "passed": 233,
+    "passed": 264,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "vectors_sha256": "bed44c43aac8a9484e09bb7ec3722574b73c53ca4d0f6389033e51b70eb4972b",
+    "vectors_sha256": "855b940ae774b1f193d0f8d0a1b6dbd88dccfaa74d657ac5980e7f47d1bfa760",
     "mutations": [
       [
         "sdk",
@@ -202,12 +205,119 @@
         "r[start+9]=1",
         "r[start+9]=0",
         "rule_0"
+      ],
+      [
+        "demo",
+        "Server revision: v",
+        "Server revision: x",
+        "demo_1"
+      ],
+      [
+        "demo",
+        "Orbital Pendulum Artifact",
+        "Orbital Pendulum Art",
+        "artifact_0"
+      ],
+      [
+        "template",
+        "sw_with(preset:,field: i,v:)",
+        "sw_with(preset:,field: i,v: 0)",
+        "preset_0"
+      ],
+      [
+        "template",
+        "if include_skeleton:",
+        "if not include_skeleton:",
+        "stream_1"
+      ],
+      [
+        "template",
+        "tape[3]=digest",
+        "tape[3]=0",
+        "init_0"
+      ],
+      [
+        "template",
+        "tape[2]=seq",
+        "tape[2]=0",
+        "session_0"
+      ],
+      [
+        "template",
+        "state[1]=seq",
+        "state[1]=seq+1",
+        "session_0"
+      ],
+      [
+        "template",
+        "chunks=1",
+        "chunks=0",
+        "session_0"
+      ],
+      [
+        "push",
+        "if epoch==0: return 1",
+        "if epoch==0: return 2",
+        "ring_0"
+      ],
+      [
+        "push",
+        "latest-1",
+        "latest-2",
+        "snapshot_2"
+      ],
+      [
+        "push",
+        "if history[i]>last:",
+        "if history[i]>=last:",
+        "resume_1"
+      ],
+      [
+        "push",
+        "if ring[1]==64:",
+        "if ring[1]==63:",
+        "ring_0"
+      ],
+      [
+        "push",
+        "tape[2]==seq",
+        "tape[2]!=seq",
+        "publish_3"
+      ],
+      [
+        "push",
+        "queued<SS_MAX_SUBSCRIBER_QUEUE",
+        "queued<=SS_MAX_SUBSCRIBER_QUEUE",
+        "ring_0"
+      ],
+      [
+        "template",
+        "return c.p",
+        "return c.p+1",
+        "session_0"
       ]
     ],
-    "wasm": 228
+    "wasm": 259
   },
   "rung3": {
     "dependents": 0,
-    "passed": 0
+    "passed": 0,
+    "server_tests": 40,
+    "per_target": [
+      0,
+      8,
+      3,
+      6,
+      4,
+      7,
+      4,
+      1,
+      2,
+      2,
+      3,
+      0
+    ],
+    "adapter": "partial",
+    "command": "cargo test --offline --locked -p exact-sdui-server --no-fail-fast"
   }
 }

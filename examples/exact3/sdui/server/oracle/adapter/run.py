@@ -18,6 +18,17 @@ raw=ref("diagram")
 replace("sdk","fn parse_authority_host","/// Typed Rust builder")
 replace("diagnostics","/// Return true if","/// Headless verification report")
 shutil.copyfile(base/"math.rs",src/"math.rs")
+from push import push
+(src/"push.rs").write_text(push(ref("push")))
+(src/"template.rs").write_text(ref("template").split("    /// Encode a length-prefixed")[0]+"}\n"+(base/"template.rs").read_text())
+raw=ref("demo")
+(src/"demo.rs").write_text(raw[:raw.index("/// Build the exact")]+(base/"demo.rs").read_text()+raw[raw.index("/// Build the raw"):raw.index("/// Self-contained interactive")])
+sdk=(src/"sdk.rs").read_text()
+for name in ("init","slot_delta"):
+    a=sdk.index("    pub fn try_encode_"+name)
+    b=sdk.index("    pub fn encode_"+name,a)
+    sdk=sdk[:a]+sdk[b:]
+(src/"sdk.rs").write_text(sdk+(base/"frame.rs").read_text())
 os.environ["RUSTUP_TOOLCHAIN"]=subprocess.check_output(["rustup","show","active-toolchain"],text=True).split()[0]
 lib=Path(os.environ["CARGO_TARGET_DIR"])/"debug/deps/libss_bindings.rlib"
 lib.parent.mkdir(parents=True,exist_ok=True)

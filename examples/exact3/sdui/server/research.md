@@ -81,3 +81,22 @@ Then all 40 tests ran, but doc tests reported E0432 (unresolved import
 ss_bindings). Setting RUSTDOCFLAGS to the same extern fixed the rerun.
 The adapter is partial and the native device and browser portions are
 conditional in the original tests. No separate device or browser claim.
+
+## Session and replay
+
+K maintains a dense slot table and a pool of string bytes. It validates
+updates before committing, removes writes that revert to the prior value,
+orders changed IDs, encodes X3RS deltas and compacts the text pool.
+The Rust adapter holds these buffers across calls. It still builds the
+screen tree, allocates the named map, looks up names and manages Arc and
+mutex lifetimes. K makes replay, history, eviction and publication
+decisions. Rust retains channel delivery and execution. Demo update
+strings and the isolated HTML artifact are K bytes. No local substitute
+for a missing workspace dependency was used in these paths.
+
+31 additional comparisons cover session and framing operations, rejection,
+retry, checkpoints, styles, replay and demo data. The ring trace extends
+through 200 publications. The 259 server vectors and five dependency
+tests passed all arms and the server vectors also passed on Wasm. 43
+mutations failed. Both Lean runs reported 1955 approved and 1122 residual.
+The 40 original tests still pass with the additional adapter replacements.
