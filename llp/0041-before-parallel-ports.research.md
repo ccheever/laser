@@ -527,3 +527,26 @@ The 378c10b8-era compiler differed on 8,868 of 180,300 coordinates
 on each of native and Wasm. The fix on the compiler branch yielded
 zero differences on both. This is a separate grid from the lane's
 5,335 mismatches. It checks one coordinate, not full formula layouts.
+
+## Writeback for edit arguments
+
+[observed] At 966e659 a call to bump(edit n: pair.left) passed check
+and updated a temporary. Both native and Pilot left pair.left at 4
+after a successful increment. The same caller could edit an immutable
+input, a let binding and the index of a counted loop. This can hide
+a port defect even when every execution arm agrees.
+
+[observed] The [argument checker](../crates/laser-ir/src/elaborate_stmt.rs)
+now requires a writable variable or edit parameter in K. It rejects
+a value expression, temporary, field, loop index or read-only binding
+with LSR1003. The supported spelling for an individual field is to
+copy it to a var, edit that local, then assign it back. Writable slices
+and row views mutate the borrowed contents, so an immutable descriptor
+still works. Ordinary Beam call rules are unchanged.
+
+[observed] The [tests](../crates/laser-cli/tests/outcomes/edits.rs)
+exercise local and imported functions including repeated builds,
+forwarding, explicit writeback and borrowed slice updates. The same
+21 assembled Exact3 inputs used for loop comparisons plus route and
+device passed check with no diagnostics. No field projection syntax
+or writeback ordering has been added.

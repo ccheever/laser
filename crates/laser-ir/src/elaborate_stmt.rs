@@ -845,12 +845,35 @@ impl<'a, 'b> FnElab<'a, 'b> {
         callee: &str,
         param: Option<&(String, ParamMode, Ty, bool)>,
     ) -> PureExpr {
-        match param {
-            Some((name, _, ty, _)) => self.check_type_at(expr, *ty, || {
-                format!("argument `{name}` of `{callee}`")
-            }),
-            None => expr, // Arity error has already been reported.
+        let Some((name, mode, ty, _)) = param else {
+            return expr; // Arity error has already been reported.
+        };
+        let arg = self.check_type_at(expr, *ty, || format!("argument `{name}` of `{callee}`"));
+        // @ref LLP 0041#writeback-for-edit-arguments — a mutable slice
+        // writes through its descriptor. A value needs a writable local
+        // that both Pilot and the native call will update on success.
+        if self.elab.k_imports
+            && matches!(mode, ParamMode::InOut | ParamMode::Out)
+            && !matches!(ty, Ty::Slice { writable: true, .. } | Ty::RowEdit(_))
+            && !matches!(arg, PureExpr::ErrorWrap { .. } | PureExpr::Hole { .. })
+        {
+            let writable = match &arg {
+                PureExpr::Local(id, ..) => {
+                    let local = &self.locals[id.0 as usize];
+                    local.is_mut && !local.is_temp
+                }
+                _ => false,
+            };
+            if !writable {
+                self.elab.err(
+                    "LSR1003",
+                    arg.span(),
+                    format!("edit argument `{name}` of `{callee}` needs a writable variable"),
+                    Some("Use a var or edit parameter. To change a field, edit a local copy and assign it back after the call."),
+                );
+            }
         }
+        arg
     }
 
     pub(crate) fn check_type(&mut self, expr: PureExpr, expected: Ty) -> PureExpr {
