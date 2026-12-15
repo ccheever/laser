@@ -2,15 +2,18 @@
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
-  "source_sha256": "49a1b2b7b74a8019dcb11ff8609d2b55ed138bd3a248c6940090a04231dcd42c",
+  "source_sha256": "cd03c12485a6cc739d6f568640240cf39d0cf879fc013c0457e093d9b665e3ff",
   "rung1": {
     "commands": [
       "$LASER verify $LANE_ROOT/scratch/data.lsrk --lean --json",
       "$LASER build $LANE_ROOT/scratch/data.lsrk --release --lean --static-lib $LANE_ROOT/scratch/libcd.a --emit-abi $LANE_ROOT/scratch/bindings",
-      "$LASER build $LANE_ROOT/scratch/owner.lsrk --owner CdBook --release --lean --emit-abi $LANE_ROOT/scratch/ownerabi --static-lib $LANE_ROOT/scratch/libowner.a"
+      "$LASER build $LANE_ROOT/scratch/owner.lsrk --owner CdBook --release --lean --emit-abi $LANE_ROOT/scratch/ownerabi --static-lib $LANE_ROOT/scratch/libowner.a",
+      "cd $LANE_ROOT/scratch/work && rustc --edition=2021 $LANE_ROOT/laser/examples/exact3/engine/core-data/oracle/session.rs -L $LANE_ROOT/scratch -lstatic=owner -o $LANE_ROOT/scratch/session",
+      "$LANE_ROOT/scratch/session"
     ],
-    "approved": 984,
-    "residual": 579
+    "owner_sessions": 2,
+    "approved": 991,
+    "residual": 594
   },
   "rung2": {
     "commands": [
@@ -41,10 +44,12 @@
       "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json"
     ],
-    "vectors_sha256": "0d87ed918bccba9349282d59e8c349bf42e09563edd52fa5625b7a1e088b5fb2",
-    "passed": 153,
+    "vectors_sha256": "dda99cab25c67514f5179762826342554c4dd8ce8bdcc6cd58373c1d801a5739",
+    "passed": 155,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -174,6 +179,16 @@
       [
         "period)<=0.0",
         "period)<0.0",
+        1
+      ],
+      [
+        "item.status=2",
+        "item.status=3",
+        1
+      ],
+      [
+        "item.flags=item.flags|24",
+        "item.flags=item.flags|8",
         1
       ]
     ]

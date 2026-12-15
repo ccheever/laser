@@ -23,3 +23,5 @@ if cd_duplicate(s:	if not cd_duplicate(s:
 row.timestamp=now	row.timestamp=nominal
 best.tag==0 or a<b	best.tag==0 and a<b
 period)<=0.0	period)<0.0
+item.status=2	item.status=3
+item.flags=item.flags|24	item.flags=item.flags|8

@@ -20,7 +20,7 @@ def harvest(run,work,crate,reference):
         tap("mutations/tests.rs","let reads = data.refresh_reads.get();",
             'println!("CDV refresh {n} {seed} {reads} {}",changes.refresh[0]);')
         tap("mutations/tests.rs","assert_eq!(data.issued.len(), 10);",
-            'println!("CDV batch 5 5 {} {} {:?}",data.issued.len(),data.cancelled.len(),data.cancelled);')
+            'println!("CDV batch 5 5 {} {} {:?}",data.issued.len(),data.cancelled.len(),data.cancelled);'+Path('oracle/tickets.rs').read_text())
         with (src/"mutations/due.rs").open("a") as f:
             f.write(Path("oracle/due.rs").read_text())
         log=run("cargo","test","--offline","--locked","--quiet","-p","exact-core-data","--lib","--","--nocapture","--test-threads=1",cwd=work)
@@ -51,6 +51,10 @@ def harvest(run,work,crate,reference):
         row,=[r for r in traces if r.startswith(op+" ")]
         args=", ".join(f"{k}: {v}" for k,v in zip(names,row.split()[1:]))
         case(op,f"return cd_{op}_case({args})")
+    ledger,=[r for r in traces if r.startswith("ledger ")]
+    from json import loads
+    states,releases,cancels=map(loads,re.findall(r'\[.*?\]',ledger))
+    case('tickets','return cd_ledger_case(forged: {}, target: {}, spent: {}, count: {}, sequence: {}, states: {}, releases: {}, cancels: {})'.format(*ledger.split()[1:6],*map(modules.literal,[states,releases,cancels])))
     page_trace.generate(traces,case)
     modules.generate(traces,case)
-    return Path("oracle/pages.lsrk").read_text()+"\n"+Path("oracle/state.lsrk").read_text()+"\n"+"".join(out)
+    return Path("oracle/tickets.lsrk").read_text()+"\n"+Path("oracle/pages.lsrk").read_text()+"\n"+Path("oracle/state.lsrk").read_text()+"\n"+"".join(out)

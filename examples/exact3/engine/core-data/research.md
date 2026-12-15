@@ -137,3 +137,20 @@ entries vector permits arbitrary mutation of its stored value, which
 the regenerated representation cannot expose. This also means short
 buffers leave the K sequence unchanged for retry. The measured poll
 clock excludes these projection costs.
+
+## Ticket owner
+
+[observed] The original ten releases produced states 3 3 3 3 1 3 3
+3 3 1. A mismatched record on a live ticket returned Consumed.
+A refused mutation retained sequence 5 until settlement. Generic
+owner tests cover separate sessions, staging, abort, retry and drop.
+The 48-byte arena experiment passed in Pilot and failed both native
+arms. Explicit slot admission fixed the 154/155 result. See the lane
+blocker for an independent reproducer. The state machine uses a u32
+slot limit and monotone tickets. Each slot has four u64s, two u32s and
+a boolean. Refusal rows have three u64s. The prototype retains history
+until session drop. Scanning for a flag is linear, with cancellation
+order sorted by ticket within a batch. Drain each batch before starting
+another if cross-batch cancellation order matters. A production queue
+needs separate ordered drains, reclamation and a Turn-provided mapping
+from record IDs to the immutable issuing record.

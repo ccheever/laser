@@ -120,3 +120,19 @@ record CdPoll:
 	seq: u64
 	marker: u64
 	timestamp: u64
+
+// Work, target and record are stable IDs in the owning turn. Only the
+// issuing turn can interpret an ID. Neither pointer nor view is retained.
+record CdTicket:
+	record_id: u64
+	target: u64
+	work: u64
+	sequence: u64
+	status: u32
+	flags: u32
+	retire: bool
+
+record CdRefused:
+	target: u64
+	sequence: u64
+	cause: u64

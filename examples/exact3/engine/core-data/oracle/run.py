@@ -42,9 +42,12 @@ def build():
     approved=proof["lean_approved_sites"]
     run(laser,"build",src,"--release","--lean","--static-lib",lib,"--emit-abi",abi)
     owner=scratch/"owner.lsrk"
-    owner.write_text(Path("types.lsrk").read_text()+Path("due.lsrk").read_text()+Path("owner.lsrk").read_text())
+    owner.write_text(Path("types.lsrk").read_text()+Path("due.lsrk").read_text()+Path("tickets.lsrk").read_text()+Path("owner.lsrk").read_text())
     run(laser,"build",owner,"--owner","CdBook","--release","--lean","--emit-abi",scratch/"ownerabi","--static-lib",scratch/"libowner.a")
-    report["rung1"]=dict(commands=commands.copy(),approved=approved,
+    os.environ["CD_OWNER"]=str(scratch/"ownerabi/owner.rs")
+    run("rustc","--edition=2021",Path("oracle/session.rs").resolve(),"-L",scratch,"-lstatic=owner","-o",scratch/"session",cwd=work)
+    run(scratch/"session")
+    report["rung1"]=dict(commands=commands.copy(),owner_sessions=2,approved=approved,
                          residual=proof["lean_total_sites"]-approved)
     commands.clear()
 
