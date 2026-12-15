@@ -154,9 +154,9 @@ It exposes the subset used by this workspace's tests. The stock crate
 continues to supply the remaining plan and session behavior.
 
 Scaffolding counts exclude TSV vectors and generated bindings. The
-root oracle has 3,445 lines and the index Rust adapter has 598. The
-session oracle has 3,000 lines and its adapter has 715 lines of Rust
-and 323 lines of Python. Shell launchers are separate. These counts
+root oracle has 3,459 lines and the index Rust adapter has 598. The
+session oracle has 3,209 lines and its adapter has 797 lines of Rust
+and 344 lines of Python. Shell launchers are separate. These counts
 earn no source coverage.
 
 ## Public interface by defining file
@@ -890,8 +890,8 @@ earn no source coverage.
 | `Session::target` | `cp_session_target` | session |
 | `Session::for_each_test_identifier` | `cp_session_for_each_test_identifier` | session |
 | `Session::handler` | `cp_session_handler` | session |
-| `Session::handler_row` | `cp_session_handler_row` | session |
-| `Session::node_site` | `cp_session_node_site` | session |
+| `Session::handler_row` | `cp_session_site mode 3 and cp_session_handler` | session |
+| `Session::node_site` | `cp_session_site mode 0` | session |
 | `Session::dispatch` | `cp_session_dispatch` | session |
 | `Session::dispatch_at` | `cp_session_dispatch_at` | session |
 | `Session::dispatch_at_args` | `cp_session_dispatch_at_args` | session |
@@ -1016,9 +1016,9 @@ earn no source coverage.
 | `Session::set_slots_direct` | `CpSession.send` 21 for numbers, 30 for sparse slots | session |
 | `Session::push_log` | `CpSession.send` 9 | session |
 | `Session::journal_lines` | `CpSession.send` 10 or 50 | session |
-| `Session::site_of` | `cp_session_site_of` | session |
+| `Session::site_of` | `cp_session_site mode 1` | session |
 | `Session::armed_timers` | `cp_session_armed` | session |
-| `Session::is_live_slot` | `cp_session_is_live_slot` | session |
+| `Session::is_live_slot` | `cp_session_site mode 2` | session |
 | `Session::slot_by_name` | `CpSession.send op 33 on slots` | session |
 | `Session::derive_by_name` | `CpSession.send op 33 on derives` | session |
 | `Session::resource_asked_by_name` | `cp_session_named` (partial) | session |

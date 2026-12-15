@@ -45,6 +45,14 @@ def clock_helpers(root):
     return "\n".join(selected)
 
 
+def region_handler():
+    import re
+    root = Path(__file__).resolve().parents[2]
+    source = (root / "vendor/engine/core-regions/mounted.lsrk").read_text()
+    block, = re.findall(r"^pub fn cr_handler\b[^\n]*(?:\n[\t ]+[^\n]*)*", source, re.M)
+    return block
+
+
 def implementation():
     root = Path(__file__).resolve().parents[1]
     fragments = (root / "join.txt").read_text().splitlines()
@@ -52,6 +60,7 @@ def implementation():
     chunks = [(root / "../types.lsrk").read_text(), base[base.index("pub fn base_scalar("):base.index("// Case data")]]
     chunks.append(base.split("@export_abi")[1])
     chunks.append(evaluator())
+    chunks.append(region_handler())
     chunks.append(clock_helpers(root))
     for path in fragments:
         if path != "owner.lsrk":

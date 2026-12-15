@@ -156,6 +156,17 @@ def adapted_session(work, dest, env, records):
     if not due or deadlines != due:
         raise RuntimeError(f"unexpected K completion decisions {deadlines}")
     item.update(live_completions=len(deadlines))
+    requests = [line.split("\t") for line in expected.splitlines() if line.startswith("site_")]
+    wanted = [(r[4].split(",")[0], r[6]) for r in requests if r[1] == "54"]
+    roles = [tuple(r[6].split(",")) for r in requests if r[1] == "55"]
+    handlers = [(r[4].split(",")[3], r[6]) for r in requests if r[1] == "56"]
+    if not wanted or re.findall(r"^K site (\d+) result (\d+)$", log, re.M) != wanted:
+        raise RuntimeError("site lookup calls differ from Rust")
+    if not roles or re.findall(r"^K role (\d+) shown (\d+)$", log, re.M) != roles:
+        raise RuntimeError("role calls differ from Rust")
+    if not handlers or re.findall(r"^K handler (\d+) result (\d+)$", log, re.M) != handlers:
+        raise RuntimeError("handler calls differ from Rust")
+    item.update(site_lookups=len(wanted), role_queries=len(roles), handler_queries=len(handlers))
     sites = re.findall(r"^K write site (\d+) present (\d+)$", (work / "adapted-session.log").read_text(), re.M)
     requested = []
     for line in expected.splitlines():

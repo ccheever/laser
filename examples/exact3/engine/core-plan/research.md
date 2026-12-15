@@ -879,3 +879,15 @@ three timer tests. Both use the original test modules. Session and
 clocks share one set of timer functions and one stored change key.
 Rust retains the slot buffer, evaluates expressions and executes
 actions outside the numeric subset.
+
+## Session site lookup
+
+The session reuses cr_handler from the unchanged core-regions vendor.
+One declaration serves both the standalone replay and the combined
+graph. The joined helpers certified 4,790 of 9,507 sites. All nine
+joined steps passed. The mounted adapter reproduced all 1,907 stock
+calls and passed the unmodified regions (34), events (3), expressions
+(4) and timer (3) suites. Four phase checks passed with one ignored.
+The one-row fixture held 153,952 bytes. The 10,000-row fixture held
+81,682,036. The public queries now select nodes and roles in K. The
+underlying maps, occurrence contexts and evaluator still need work.
