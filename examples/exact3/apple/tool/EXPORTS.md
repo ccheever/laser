@@ -142,3 +142,7 @@ result, including after a successful rename.
 ## Recipe execution
 
 `shared/execute.lsrk` exports `AtRecipeExecution(request, status, payload)`, `at_recipe_execute_begin`, `at_recipe_execute_find`, `at_recipe_execute_complete` and `at_recipe_execute_take`. Operation 19 carries the zero-based recipe, worker and u64 job share. Only matching completions consume the request. Taking the result twice yields u32::MAX. The queue remains with the catalogue inputs scheduler.
+
+## Recipe outcomes
+
+`shared/outcome.lsrk` publishes `AtRecipeOutcome(entry, hit, unkeyable)` and `AtCatalogueTotals(entries, hits, private)`. Use `at_outcome_new`, `at_outcome_verify`, `at_outcome_find`, `at_outcome_append`, `at_outcome_totals`, `at_outcome_join` and `at_outcome_ready`. One arena belongs to one worker. An oversized batch leaves totals unchanged.

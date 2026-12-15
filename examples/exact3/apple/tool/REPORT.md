@@ -1012,3 +1012,11 @@ a zero share with status 4. The suite rejected 79 of 81 changes. The other
 two relax preconditions. The 346-source target graph passed with 13,524
 approvals, 7,580 residuals and five Wasm calls. See joined-recipe-execute.json.
 The host worker and publication caller still need adoption.
+
+## Recipe outcomes
+
+Published the worker result and publication totals for the same 1,545
+lines. Both tests passed on both targets and all 77 mutations were
+rejected. The 347-file graphs passed with 13,527 approvals, 7,583
+residuals and five Wasm calls. See joined-recipe-outcomes.json.
+The ordered join requires the active runner writer's adoption.
