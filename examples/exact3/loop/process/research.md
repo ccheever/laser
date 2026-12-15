@@ -98,7 +98,7 @@ field is the canonical path. It preserves file bytes and uses lossy text
 for displayed paths. The include reader follows links in the consumed
 event tape. This removed the separate fixed list of child IDs.
 
-[observed] The group check rebuilt 365 fixed answers and passed 42 tests
+[observed] The group check rebuilt 365 fixed answers and passed 49 tests
 on native O3, ASan/UBSan and Pilot. It compared 278 projections on Wasm
 and refused 17 seeded edits. Native and Wasm each have 1,651 Lean approvals
 and 1,339 residual sites. The standalone digest has 142 and 17, the
@@ -151,6 +151,19 @@ predates the initial import line and the commands log predates the reader
 split. For a current sample from this directory run
 `kmutate FILE.lsrk --root . --run 'bash check.sh fault' --max 10`.
 The samples do not exhaust any of the files.
+
+[observed] The 70 new trials under oracle/steer span seven files, ten
+edits each. The 42-test checkpoint refused 46. Seven new boundary tests
+cover the survivors. The 49-test control passed all three arms and the
+rerun refused 23 of the remaining 24 edits. One lease change writes zero
+only when the word is already zero. The TSV records this equivalence.
+The first malformed-path capacity case put a valid byte last, leaving an
+equality mutation alive. Moving the final replacement to the end caught
+it. Run `python3 -B oracle/recheck.py` for the new survivor rerun. Its
+report includes two trials for the two occurrences of or on reap.lsrk:171
+because the original log identifies only the line. The 24 refused trials
+therefore represent 23 original survivor records. These are sampled
+checkpoints, not 210 distinct mutations of a single tree.
 
 ## Reproductions and benchmark
 
