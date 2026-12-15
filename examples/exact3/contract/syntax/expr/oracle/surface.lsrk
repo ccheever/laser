@@ -314,3 +314,28 @@ pub fn test_cs_ex_discard_checkpoint() -> bool:
   x.logs=11
   if not cs_ex_restore(edit p:, edit x:, edit f:): return false
   return f.saved==CS_NONE and p.names==3 and p.expression_ranges==4 and p.opt_seq==5 and x.logs==6
+
+fn cs_ex_test_shorthand(tag, text: Slice[u8]) -> u32:
+  var toks: FixedArray[u32, 44]=fixed_new()
+  toks[0]=CS_T_PUNCT
+  toks[7]=1
+  toks[11]=CS_T_IDENT
+  toks[17]=1
+  toks[18]=text.len-1
+  toks[22]=CS_T_PUNCT
+  toks[28]=text.len-1
+  toks[29]=text.len
+  toks[33]=CS_T_EOF
+  var q: FixedArray[u32, 32]=fixed_new()
+  var m: FixedArray[u8, 128]=fixed_new()
+  let r=cs_ex_next(mode: 12, tokens: toks.as_slice(), text:, arg: tag, edit q: q.as_mut_slice(), edit msg: m.as_mut_slice())
+  if r.status!=0 or q[0]!=2: return CS_NONE
+  return r.value
+
+pub fn test_cs_ex_shorthand_modes() -> bool:
+  if cs_ex_test_shorthand(tag: b"scroll", text: b"(document)")!=27: return false
+  if cs_ex_test_shorthand(tag: b"input", text: b"(switch)")!=27: return false
+  if cs_ex_test_shorthand(tag: b"input", text: b"(multiple)")!=27: return false
+  if cs_ex_test_shorthand(tag: b"input", text: b"(other)")!=23: return false
+  if cs_ex_test_shorthand(tag: b"view", text: b"(document)")!=23: return false
+  return cs_ex_test_shorthand(tag: b"input", text: b"(autofocus)")==26
