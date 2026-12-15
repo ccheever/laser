@@ -1,0 +1,323 @@
+{
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "passed": true,
+  "rust_files_sha256": "a1204fefeed45fb5e8b16f5d7ebf5dc434653b36132871c6fa93b0a9387200fa",
+  "joined_sources": [
+    "shared.lsrk",
+    "vendor/layout/unit/lib.lsrk",
+    "core/budget.lsrk",
+    "core/ratio.lsrk",
+    "core/types.lsrk",
+    "core/host.lsrk"
+  ],
+  "joined_sha256": "61a53e8dc78faeeece99ba5e099c0275936f1f3c4b1b08c914c570b1f78850e6",
+  "host": {
+    "platform": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+    "machine": "x86_64",
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+    "node": "v24.13.1",
+    "jobs": 4
+  },
+  "rung2": {
+    "commands": [
+      "cargo build --release --offline --locked -p exact-layout --message-format=json",
+      "rustc --edition=2024 -Copt-level=3 -Cpanic=abort -Ccodegen-units=1 --extern exact_layout=<rlib> oracle/check.rs -o make",
+      "LA_QUERIES=lookups.txt ./make cases.bin inputs.txt",
+      "laser test replay.lsrk --target=native64 --json",
+      "oracle/mutate.py rebuilds each vector seed with laser build --target=native64 --release --lean --static-lib liblayout.a, then ./read cases.bin",
+      "laser test mutant/layout.lsrk --target=native64 --json for private seeds",
+      "rustc --edition=2024 -Copt-level=3 -Lnative=. -lstatic=layout oracle/read.rs -o read",
+      "./read cases.bin",
+      "node oracle/check.mjs layout.wasm cases.bin"
+    ],
+    "stock": {
+      "command": "cargo test --offline --locked --release -p exact-layout -- --include-ignored",
+      "passed": 112,
+      "ignored": 0,
+      "failed": 0
+    },
+    "observed": {
+      "command": "cargo test --offline --locked --release -p exact-layout -- --include-ignored",
+      "passed": 112,
+      "ignored": 0,
+      "failed": 0,
+      "observations": 558767,
+      "inputs": 145644,
+      "threads": 89
+    },
+    "vectors": 158420,
+    "vectors_by_tag": {
+      "1": 4103,
+      "2": 65866,
+      "3": 259,
+      "4": 259,
+      "5": 256,
+      "6": 2335,
+      "7": 3493,
+      "8": 44,
+      "9": 77846,
+      "10": 2400,
+      "11": 480,
+      "12": 1024,
+      "13": 17,
+      "16": 22,
+      "17": 16
+    },
+    "vectors_sha256": "802a6aeb4bc56ff98ef0020780fa69968efd00bc125b958d68f736a2ceef543c",
+    "lookup_trace": "Scratch cargo build plus rustc --cfg observed captures resolver queries. Stock lib supplies public results.",
+    "laser_test": {
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "passed": 274,
+      "failed": 0,
+      "vector_batches": 270,
+      "private_tests": 4
+    },
+    "cross_target": {
+      "native64_forced": 158420,
+      "native64_release": 158420,
+      "wasm32_forced": 158420,
+      "wasm32_release": 158420
+    },
+    "mutations_rejected": 49,
+    "mutations": {
+      "measurement count": {
+        "first_mismatch": 0
+      },
+      "source failure": {
+        "first_mismatch": 1
+      },
+      "negative extent": {
+        "first_mismatch": 2
+      },
+      "known size": {
+        "first_mismatch": 149707
+      },
+      "finite ratio": {
+        "first_mismatch": 28
+      },
+      "fixed metrics": {
+        "first_mismatch": 149727
+      },
+      "definite axis": {
+        "first_mismatch": 0
+      },
+      "maximum axis": {
+        "first_mismatch": 16
+      },
+      "host offer": {
+        "first_mismatch": 0
+      },
+      "top layer": {
+        "first_mismatch": 157396
+      },
+      "padding basis": {
+        "first_mismatch": 157396
+      },
+      "relative insets": {
+        "first_mismatch": 157406
+      },
+      "margin reset": {
+        "first_mismatch": 157399
+      },
+      "content cap": {
+        "first_mismatch": 157397
+      },
+      "atomic refusal": {
+        "first_mismatch": 157399
+      },
+      "diagnostic": {
+        "first_mismatch": 157668
+      },
+      "key tagging": {
+        "first_mismatch": 4103
+      },
+      "anonymous detection": {
+        "first_mismatch": 4103
+      },
+      "owner": {
+        "first_mismatch": 4109
+      },
+      "vertical writing": {
+        "first_mismatch": 69714
+      },
+      "unsupported writing": {
+        "first_mismatch": 69714
+      },
+      "reversal": {
+        "first_mismatch": 69715
+      },
+      "last baseline": {
+        "first_mismatch": 149776
+      },
+      "synthesis": {
+        "first_mismatch": 149786
+      },
+      "static offer": {
+        "first_mismatch": 154516
+      },
+      "static offset": {
+        "first_mismatch": 154520
+      },
+      "safe offset": {
+        "first_mismatch": 154552
+      },
+      "forwarding": {
+        "first_mismatch": 154519
+      },
+      "gutter": {
+        "first_mismatch": 154525
+      },
+      "dependency delta": {
+        "first_mismatch": 71799
+      },
+      "hint delta": {
+        "first_mismatch": 71843
+      },
+      "hint equality": {
+        "first_mismatch": 149694
+      },
+      "hint default": {
+        "first_mismatch": 69716
+      },
+      "basis bit": {
+        "first_mismatch": 69717
+      },
+      "fixed bit": {
+        "first_mismatch": 69717
+      },
+      "column rules": {
+        "first_mismatch": 69716
+      },
+      "initial credit": {
+        "first_mismatch": 69719
+      },
+      "refusal": {
+        "first_mismatch": 69719
+      },
+      "saturating spend": {
+        "first_mismatch": 149747
+      },
+      "preferred order": {
+        "first_mismatch": 151093
+      },
+      "finite inputs": {
+        "first_mismatch": 151083
+      },
+      "nonpositive": {
+        "first_mismatch": 151033
+      },
+      "transfer axis": {
+        "first_mismatch": 151209
+      },
+      "transfer truncation": {
+        "first_mismatch": 151204
+      },
+      "transfer clamp": {
+        "first_mismatch": 151206
+      },
+      "request order": {
+        "failed_private_tests": 1
+      },
+      "unconstrained host": {
+        "failed_private_tests": 2
+      },
+      "authored bits": {
+        "failed_private_tests": 1
+      },
+      "local flags": {
+        "failed_private_tests": 1
+      }
+    }
+  },
+  "rung1": {
+    "commands": [
+      "laser verify {core,layout}.lsrk --target={native64,wasm32} --lean --json",
+      "laser build layout.lsrk --target=native64 --release --lean --emit-abi . --static-lib liblayout.a --json",
+      "laser build layout.lsrk --target=wasm32 --release --lean -o layout.wasm --json",
+      "repeat both release builds with --force-all-checks"
+    ],
+    "native64": {
+      "core": {
+        "approved": 177,
+        "total": 212,
+        "residual": 35
+      },
+      "layout": {
+        "approved": 404,
+        "total": 568,
+        "residual": 164
+      }
+    },
+    "wasm32": {
+      "core": {
+        "approved": 177,
+        "total": 212,
+        "residual": 35
+      },
+      "layout": {
+        "approved": 404,
+        "total": 568,
+        "residual": 164
+      }
+    }
+  },
+  "rung3": {
+    "commands": [
+      "rustc --edition=2024 --crate-type=rlib --crate-name=layout_k -Copt-level=3 layout.rs -Lnative=. -lstatic=layout -o liblayout_k.rlib",
+      "clang --target=wasm32-unknown-unknown -ffreestanding -DLASER_FREESTANDING -ffp-contract=off -std=c11 -O3 -c layout.c -o wasm/layout.o",
+      "llvm-ar rcs wasm/liblayout.a wasm/layout.o",
+      "repeat binding build for --target wasm32-unknown-unknown with the wasm archive",
+      "oracle/adapter/integrate.py sets per-target Cargo rustflags to --extern=layout_k=<rlib>",
+      "relink oracle/check.rs against the adapter and compare adapted.bin to cases.bin"
+    ],
+    "public_generator_matched": true,
+    "suites": [
+      {
+        "command": "cargo test --offline --locked --release -p exact-layout -- --include-ignored",
+        "passed": 112,
+        "ignored": 0,
+        "failed": 0
+      },
+      {
+        "command": "cargo test --offline --locked --release -p exact-layout-flex -- --include-ignored",
+        "passed": 67,
+        "ignored": 0,
+        "failed": 0
+      }
+    ],
+    "scope": "Core method bodies bypassed. All other owners stay Rust.",
+    "row_vector_tags": {
+      "layout/api/src/types.rs": [
+        2,
+        3,
+        4,
+        5,
+        8,
+        9,
+        10,
+        11,
+        13
+      ],
+      "layout/api/src/ratio.rs": [
+        7
+      ],
+      "layout/api/src/host.rs": [
+        1,
+        12
+      ],
+      "layout/api/src/job.rs": [
+        6
+      ],
+      "layout/api/src/leaf.rs": [
+        1,
+        16,
+        17
+      ]
+    }
+  }
+}

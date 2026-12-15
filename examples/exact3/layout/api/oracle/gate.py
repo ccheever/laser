@@ -10,10 +10,11 @@ import platform
 from adapter.integrate import integrated
 from mutate import mutations, reader
 from replay import WIDTH, tests
-from run import API, LASER, OUT, ROOT, SOURCES, build, generate, join, run, verify
+from run import API, LASER, OUT, SOURCES, build, generate, join, run, verify
 from workspace import RUST, harvest, suite
 
-PIN = Path(os.environ["KPORT"]) / "compiler-pin"
+PIN = (Path(os.environ["KPORT"]) / "compiler-pin" if "KPORT" in os.environ
+       else API / "oracle/compiler-pin")
 CLAIMS = {
     "types": [2,3,4,5,8,9,10,11,13], "ratio":[7],
     "host":[1,12], "job":[6], "leaf":[1,16,17]
@@ -44,6 +45,12 @@ def scope():
 
 
 def main(e):
+    from groups import combined
+    from imports import probe
+    combined(e)
+    e["imports"]=probe()
+    if "RUST_TREE" not in os.environ:
+        raise RuntimeError("set RUST_TREE for the differential and integrated tests")
     e["rust_files_sha256"]=scope()
     e["joined_sources"]=SOURCES
     e["joined_sha256"]=digest(join().encode())
