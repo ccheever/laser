@@ -150,3 +150,20 @@ pub fn test_bg_invalid_tail() -> bool:
 	let g=b"\x09\x00\x00\x00net.fetch\x05\x00\x00\x00https\x0b\x00\x00\x00api.example\xbb\x01\x00\x00"
 	if bg_redirect(g:, urls: b"\x15\x00\x00\x00https://api.example/x")!=0: return false
 	return bg_redirect(g:, urls: b"\x15\x00\x00\x00https://api.example/\xff")==1
+
+pub fn test_bg_multiple_wakes() -> bool:
+	var r: FixedArray[u8, 80]=fixed_new()
+	let n=bg_concat(edit r: r.as_mut_slice(), p: 0, left: b"[[1,2],[3,4]]", at: 0, pop: true, right: b"[[5,6]]", other: 0)
+	if not gr_eq(a: r.as_slice().take(n), b: b"[[3,4],[5,6]]"): return false
+	let m=bg_held(a: b"[\"holds\",[5,6],[[],[[3,4]],null]]", c: b"true", edit r: r.as_mut_slice())
+	return gr_eq(a: r.as_slice().take(m), b: b"[\"drain\",[],[[3,4],[5,6]],null]")
+
+pub fn test_bg_debug_bounds() -> bool:
+	var dst: FixedArray[u8, 12]=fixed_new()
+	var short: FixedArray[u8, 9]=fixed_new()
+	var tiny: FixedArray[u8, 6]=fixed_new()
+	if bg_debug(edit dst: dst.as_mut_slice(), p: 0, s: b"\"\\n", at: 0)!=BG_FULL-1: return false
+	if bg_debug(edit dst: dst.as_mut_slice(), p: 0, s: b"\"", at: 0)!=BG_FULL-1: return false
+	if bg_debug(edit dst: dst.as_mut_slice(), p: 0, s: b"\"\\u0001\"", at: 0)!=10: return false
+	if bg_debug(edit dst: short.as_mut_slice(), p: 0, s: b"\"\\u0001\"", at: 0)!=BG_FULL: return false
+	return bg_debug(edit dst: tiny.as_mut_slice(), p: 0, s: b"\"\\u0001\"", at: 0)==BG_FULL

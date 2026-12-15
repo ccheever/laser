@@ -144,6 +144,9 @@ seeds=[
 ('debug','x==0:', 'x==127:',155),
 ('debug','upper: false','upper: true',157),
 ('debug','&1)!=0','&1)==0',161),
+('concat','if comma:', 'if false:',187),
+('held','last>foreign+1', 'false',187),
+('debug','next>=end','next>end',188),
 ]
 
 def mutation_group(src,tests,start,end):
