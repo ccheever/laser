@@ -1,0 +1,70 @@
+// Length-delimited text and counted, prefix-order values. The tags
+// coincide with the literal and aggregate opcodes in Format 7.
+fn ce_end(s: Slice[u8], at: u32) -> u32:
+	facets fuel
+	var p=at
+	var left: u64=1
+	while left!=0:
+		if p>=s.len: return CE_BAD
+		let t=as_u32(s[p])
+		p+=1
+		left-=1
+		if t==0:
+			if s.len-p<8: return CE_BAD
+			p+=8
+			continue
+		if t==1:
+			if p>=s.len or s[p]>1: return CE_BAD
+			p+=1
+			continue
+		if t==3 or t==4: continue
+		if t==5:
+			left+=1
+			continue
+		if t!=2 and t!=13 and t!=14: return CE_BAD
+		if s.len-p<4: return CE_BAD
+		let n=s.read_u32_le(p)
+		p+=4
+		if n>s.len-p: return CE_BAD
+		if t==2:
+			let tail=s.tail(p)
+			let str=tail.take(n)
+			if not ce_valid(str): return CE_BAD
+			p+=n
+		else:
+			left+=as_u64(n)
+	return p
+
+fn ce_valid_value(s: Slice[u8]) -> bool:
+	return s.len<CE_BAD and ce_end(s:, at: 0)==s.len
+
+fn ce_word(edit dst: Slice[u8], edit w: CeWriter, u: u32) -> bool:
+	for j in 0..<4:
+		if not ce_byte(edit dst:, edit w:, b: u>>(j*8)): return false
+	return true
+
+fn ce_value_number(edit dst: Slice[u8], edit w: CeWriter, raw: u64) -> bool:
+	if not ce_byte(edit dst:, edit w:, b: 0): return false
+	for j in 0..<8:
+		if not ce_byte(edit dst:, edit w:, b: as_u32(raw>>(j*8))): return false
+	return true
+
+fn ce_list_head(edit dst: Slice[u8], edit w: CeWriter, count: u32) -> bool:
+	if not ce_byte(edit dst:, edit w:, b: 14): return false
+	return ce_word(edit dst:, edit w:, u: count)
+
+fn ce_text_cmp(s: Slice[u8], a: u32, t: Slice[u8], b: u32) -> i32:
+	let n=s.read_u32_le(a+1)
+	let m=t.read_u32_le(b+1)
+	for i in 0..<n:
+		if i==m: return 1
+		let x=ce_rank(as_u32(s[a+5+i]))
+		let y=ce_rank(as_u32(t[b+5+i]))
+		if x<y: return -1
+		if x>y: return 1
+	if n==m: return 0
+	return -1
+
+fn ce_bool(edit dst: Slice[u8], edit w: CeWriter, bit: bool) -> bool:
+	if bit: return ce_put(edit dst:, edit w:, s: b"true")
+	return ce_put(edit dst:, edit w:, s: b"false")

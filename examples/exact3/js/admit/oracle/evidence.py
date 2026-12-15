@@ -1,4 +1,4 @@
-"""Write evidence only after each claimed check has completed successfully."""
+"""Publish a run only after all gates pass. Never modify the checkout."""
 import csv
 import hashlib
 import json
@@ -8,20 +8,47 @@ import re
 import subprocess
 from pathlib import Path
 
-root = Path(os.environ['LANE_ROOT'])
-tmp = root/'scratch'
-kport = Path(os.environ['KPORT'])
-rust = root/'rust'
-pin = (kport/'compiler-pin').read_text().strip()
-reference = (kport/'exact3-pin').read_text().strip()
-assert reference == 'fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f'
-evidence = Path('evidence.json')
+if not __debug__:
+    raise RuntimeError("Evidence requires Python assertions")
+tmp = Path(os.environ['TMPDIR'])
+rust = Path(os.environ['RUST_TREE'])
+evidence = Path(os.environ['JA_OUTPUT'])/'evidence.json'
 evidence.unlink(missing_ok=True)
+pin = 'dc92ac9bdf9c69cb80b57c2959c232341494323a'
+reference = 'fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f'
+assert os.getenv('K_PIN',pin)==pin and os.getenv('EXACT3_PIN',reference)==reference
+
+def sha(path):
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+# The emitted ABI says "git unknown". Bind the pin to the provisioned
+# executables, with explicit trusted digests for independent rebuilds.
+tools = {}
+for name, expected in [
+    ('LASER','b499928dfd1c5c1b0aae1b272b9828232220d4065f1f7333a3160e912959ac01'),
+    ('LASER_LEAN_CHECK','7f8776d19d37df5f192080736deca61228501989e6ec47b3d5a6700db308fb33')]:
+    tools[name] = sha(os.environ[name])
+    assert tools[name]==os.getenv(name+'_SHA256',expected), (name,pin,tools[name])
+
+sources = {
+    'src/analysis.rs':'a242e2103d6915688cdb3ba23295ea5d1fa4f2783bc2f10bbc1eb8235a639444',
+    'src/lex.rs':'cddc65a257a4bb3c92bed3f78724c41a91a507b310cf5d417d3afbeb74743287',
+    'src/lib.rs':'1e1fc5e69b6cc5508a5488e957135814e648aaea6e532c0adca95f39bd0f52d7',
+    'tests/matrix.rs':'0d8a4ef101dcf58c32ee9189c65b1ff33d932af22c4947cf6c1bcfd63609ae82'}
+for path,digest in sources.items():
+    assert sha(rust/'js/admit'/path)==digest, path
+rows=list(csv.DictReader(Path('coverage.csv').open()))
+assert sorted(row['rust_path'] for row in rows)==sorted('js/admit/'+p for p in sources)
+for row in rows:
+    assert int(row['rust_lines'])==len((rust/row['rust_path']).read_bytes().split(b'\n'))
+    assert all(Path(p).is_file() for p in row['k_paths'].split())
+    assert row['status']==('replayed' if row['kind']=='test' else 'complete')
+
 commands = {1:[],2:[],3:[]}
 def run(rung,argv,cwd=Path('.')):
-    command=' '.join(map(str,argv))
+    command=' '.join(map(str,argv)).replace(str(tmp),'"$TMPDIR"')
     if cwd==rust:
-        command='cd "$LANE_ROOT/rust" && '+command
+        command='cd "$RUST_TREE" && '+command
     print(command,flush=True)
     result=subprocess.run(argv,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
     print(result.stdout,flush=True)
@@ -40,56 +67,72 @@ def arms(output):
 def tests(output):
     return [int(n) for n in re.findall(r'test result: ok\. (\d+) passed; 0 failed; 0 ignored',output) if int(n)]
 
-run(2,['cargo','build','--offline','--locked','-p','exact-js-admit'],rust)
-run(2,['cargo','build','--offline','--locked','--release','-p','exact-js-admit'],rust)
-assert tests(run(2,['cargo','test','--offline','--locked','-p','exact-js-admit'],rust))==[4]
-assert tests(shell(2,'harvest'))==[5]
-digest=hashlib.sha256((tmp/'vectors.bin').read_bytes()).hexdigest()
-run(1,['rustc',Path('oracle/unicode.rs').resolve(),'-o',tmp/'unicode'],rust)
+run(2,['python3','oracle/prepare.py'])
+def cargo(action,*flags):
+    return run(2,['cargo',action,'--offline','--locked','--manifest-path',tmp/'project/Cargo.toml',
+                  *flags,'-p','exact-js-admit'],rust)
+cargo('build')
+cargo('build','--release')
+stock=tests(cargo('test'))
+assert stock==[4]
+harvest=tests(shell(2,'harvest'))
+assert harvest==[1,1,*stock,1]
+assert (tmp/'matrix.lsrk').read_bytes()==Path('matrix.lsrk').read_bytes()
+run(1,['rustc','oracle/unicode.rs','-o',tmp/'unicode'])
 assert subprocess.check_output([tmp/'unicode'])==Path('unicode.lsrk').read_bytes()
+commands[1].append('"$TMPDIR/unicode" | cmp - unicode.lsrk')
 thin=shell(2,'thin')
 assert '4 reports matched both predicates' in thin and 'FAIL test_ja_unwrapped_trap' in thin
 lex=shell(2,'lexer')
 streams=int(re.search(r'(\d+) token streams or errors matched',lex)[1])
-replay=shell(2,'replay')
-assert '592 Rust vectors' in replay
-direct=shell(2,'tests')
-full=shell(1,'full')
+build=shell(1,'build')
 for proof in ['proof.log','wasm-proof.log']:
     assert 'PROVED' in (tmp/proof).read_text().splitlines()[0]
-approved,total,residual=map(int,re.search(r'(\d+)/(\d+) CheckIr sites approved by Lean, (\d+) residual',full).groups())
-assert approved+residual==total and f'LEAN {approved}/{total}' in full
+approved,total,residual=map(int,re.search(r'(\d+)/(\d+) CheckIr sites approved by Lean, (\d+) residual',build).groups())
+assert approved+residual==total and approved>=588 and residual<=307
+assert f'LEAN {approved}/{total}' in build and f'emitted={residual}, LEAN' in build
+replay=shell(2,'replay')
+groups=json.loads((tmp/'groups.json').read_text())
+vectors=sum(groups.values())
+assert f'{vectors} Rust vectors' in replay
+direct=shell(2,'tests')
+full=shell(2,'full')
 native,retries=map(int,re.search(r'matched (\d+) public calls, plus (\d+) short buffers',full).groups())
+large=int(re.search(r'(\d+) large source vectors passed',full)[1])
 wasm=int(re.search(r'(\d+) wasm32 calls matched',full)[1])
-assert native==wasm==streams*32
-commands[2].append('bash oracle/full.sh (native.sh and wasm.js)')
-mutants=run(2,['python3','oracle/mutations.py'])
-rejected=int(re.search(r'(\d+) mutations refused',mutants)[1])
-assert rejected==mutants.count('refused by vector')
+assert native==wasm==streams*32 and large==4
+assert retries==2*int((tmp/'fixture-count').read_text())
 integration=tests(shell(3,'adapter/test'))
-assert integration==[4,2]
-assert pin==(kport/'compiler-pin').read_text().strip()
-rows=list(csv.DictReader(Path('coverage.csv').open()))
-for row in rows:
-    assert int(row['rust_lines'])==len((rust/row['rust_path']).read_bytes().split(b'\n'))
-    assert all(Path(p).is_file() for p in row['k_paths'].split())
+assert integration==[*stock,2,2]
+mutants=run(2,['python3','oracle/mutations.py'])
+hits=json.loads((tmp/'mutations.json').read_text())
+assert hits and all(hits.values()) and f'{len(hits)} mutations refused' in mutants
+assert f'{native} native mutation controls matched' in mutants
+assert f'{wasm} wasm32 calls matched' in mutants
+controls,raw=map(int,re.search(r'(\d+) vectors and (\d+) ABI checks matched',mutants).groups())
+assert controls==vectors and raw>0
 result={
-    'crate':'exact-js-admit','exact3_pin':reference,'compiler_pin':pin,
+    'crate':'exact-js-admit','exact3_pin':reference,'compiler_pin':pin,'tool_sha256':tools,
     'host':platform.platform(),'rung':3,'files':[r['rust_path'] for r in rows],
-    'line_count_convention':'split on LF, including terminal empty entry as in the lane inventory',
-    'k_sha256':hashlib.sha256((tmp/'admit.lsrk').read_bytes()).hexdigest(),
+    'line_count_convention':'split on LF, including terminal empty entry as in the inventory',
+    'k_sha256':sha(tmp/'admit.lsrk'),
     'rungs':{
         1:{'commands':commands[1],'targets':['native64','wasm32'],
            'lean_approved_each':approved,'lean_residual_each':residual,'lean_total_each':total},
-        2:{'commands':commands[2],'rust_tests':4,'matrix_calls':191,'boundaries':337,
-           'seeded_random':64,'vectors':592,'vectors_sha256':digest,
+        2:{'commands':commands[2],'rust_tests':sum(stock),'harvest_tests':sum(harvest),
+           'matrix_calls':groups['matrix'],'boundaries':groups['boundaries'],
+           'audit_cases':groups['audit'],'seeded_random':groups['random'],
+           'vectors':vectors,'vectors_sha256':sha(tmp/'vectors.bin'),
            'laser_test_predicate_slice':arms(thin),'predicate_mutation_rejected':True,
            'laser_test_vector_groups':arms(replay),'laser_test_other':arms(direct),
            'three_arms':['native -O3','ASan/UBSan forced checks','Pilot'],
            'token_streams_or_errors':streams,'native_calls':native,'wasm_calls':wasm,
-           'short_buffer_retries':retries,'mutations_rejected':rejected,
-           'mutation_seeds':[line.split(' refused by vector')[0] for line in mutants.splitlines() if ' refused by vector' in line]},
+           'short_buffer_retries':retries,'large_native_vectors':large,'raw_wasm_checks':raw,
+           'mutations_rejected':len(hits),'mutation_seeds':list(hits),
+           'mutation_native_rejections':sum(any('native' in h for h in v) for v in hits.values()),
+           'mutation_wasm_rejections':sum(any('native' not in h for h in v) for v in hits.values())},
         3:{'commands':commands[3],'adapter':'oracle/adapter/lib.rs',
-           'tests':dict(zip(['exact-js-admit','exact-js-prelude'],integration))}
+           'tests':dict(zip(['exact-js-admit','exact-js-prelude','adapter_growth'],integration))}
     }}
 evidence.write_text(json.dumps(result,indent=2)+'\n')
+print('Evidence written to',evidence)

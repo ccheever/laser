@@ -25,6 +25,7 @@ edits = [
     ('graphql', 'b"the GraphQL operation failed"', 'b"unavailable"', 17, b'[{}]'),
     ('equality', 'if pair.ty==pair.id: continue', 'if pair.ty==pair.id: return false', 18, b''),
     ('clone', 'if not nodes.push(v)', 'if not nodes.push(jv_node(JV_NULL))', 11, b''),
+    ('truncation', 'for i in 0..<40:', 'for i in 0..<39:', 17, b'cut'),
     ('cache', 'if size<64', 'if size<128', 7, b''),
 ]
 src=(d/'value.lsrk').read_text()

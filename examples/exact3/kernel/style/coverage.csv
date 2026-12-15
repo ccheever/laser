@@ -14,14 +14,14 @@ kernel/style/src/generated.rs,32,src,untouched,0,,Group 03 storage
 kernel/style/src/gradient.rs,1180,src,untouched,0,,Group 12 gradients
 kernel/style/src/gradient/placed.rs,146,src,untouched,0,,Group 12 gradients
 kernel/style/src/gradient/tests.rs,675,test,untouched,0,,Group 12 gradients
-kernel/style/src/lib.rs,67,src,untouched,0,,Group 19 integration
+kernel/style/src/lib.rs,67,src,partial,2,lib.lsrk,Diagnostic request lifecycle. Host provides formatting and stderr operations. Root exports await groups 02 to 18.
 kernel/style/src/mono_text.rs,537,src,untouched,0,,Group 14 text
 kernel/style/src/position_try.rs,118,src,complete,3,position_try.lsrk words.lsrk,Attempt order and side checks in K. Both Rust suites passed with this file replaced.
 kernel/style/src/props.rs,261,src,untouched,0,,Group 02 properties
-kernel/style/src/ratio.rs,165,src,untouched,0,,Group 01 values
+kernel/style/src/ratio.rs,165,src,complete,3,ratio.lsrk words.lsrk vendor/num,AspectRatio including authored float bits and canonical CSS.
 kernel/style/src/row_json.rs,196,src,untouched,0,,Group 16 wire
 kernel/style/src/shape.rs,432,src,untouched,0,,Group 06 shapes
-kernel/style/src/style.rs,1088,src,untouched,0,,Group 17 rows
+kernel/style/src/style.rs,1088,src,partial,3,style_viewport.lsrk words.lsrk vendor/num,Only parse_pixel_length. Other row operations await group 17.
 kernel/style/src/style/backdrop.rs,215,src,untouched,0,,Group 13 effects
 kernel/style/src/style/border.rs,344,src,untouched,0,,Group 13 effects
 kernel/style/src/style/calc/mod.rs,769,src,untouched,0,,Group 05 calc
@@ -61,7 +61,7 @@ kernel/style/src/style/theme.rs,495,src,untouched,0,,Group 15 lengths
 kernel/style/src/style/theme/typeface.rs,262,src,untouched,0,,Group 15 lengths
 kernel/style/src/style/touch_action_tests.rs,25,test,untouched,0,,Group 14 text
 kernel/style/src/style/variations.rs,3,src,untouched,0,,Group 14 text
-kernel/style/src/style/viewport.rs,79,src,untouched,0,,Group 01 values
+kernel/style/src/style/viewport.rs,79,src,complete,3,style_viewport.lsrk words.lsrk vendor/num,Viewport parsing and screen basis through runtime K calls.
 kernel/style/src/style/wide.rs,217,src,untouched,0,,Group 08 colors
 kernel/style/src/style/wide/marks.rs,197,src,untouched,0,,Group 08 colors
 kernel/style/src/style/wide/reclaim.rs,523,src,untouched,0,,Group 08 colors

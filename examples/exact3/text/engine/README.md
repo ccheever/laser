@@ -251,10 +251,14 @@ there. See [research.md](research.md) for study limits and local helpers.
 Coverage uses the brief's split-on-newline counts, including the empty final
 segment in each file. The total is 12,687 source lines and 4,280 test lines.
 
-K owns the scalar and scheduled grapheme scans, UTF-8 validation, the
-terminal offset, work charges, pause and retry. The caller lends scratch
-space, discards it on cancellation and publishes only a positive count.
-Rust allocates the ABI conversion buffers and owns generic parts, futures
-and the other modules. Rust scaffolding counts are 186 lines of recording,
-160 of timing and allocation measurement and 69 of adapter code. Generated
-bindings and copied tests are excluded.
+K owns both Unicode scans, UTF-8 admission, token normalization, break
+histories, work charges, pause and retry. The caller lends scratch space,
+discards it on cancellation and publishes only on success. Rust allocates
+the output buffers and supplies the CSS strictness callback. The integrated
+adapter replaces the entire grapheme and linebreak modules except the
+separate CSS submodule, plus the two Work charge operations. Rust still
+owns generic parts, futures and all other modules. See [research.md](research.md)
+for the scope of the measurements and [evidence.json](evidence.json) for
+the checks. The counts include 426 lines of Rust recording, 251 of timing
+and allocation measurement and 211 of Rust adapter code. Generated bindings
+and copied tests are excluded.

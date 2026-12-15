@@ -1,5 +1,6 @@
-const LABI_VERSION: u32=12
-const LABI_MAX: u32=16777216
+fn labi_fits(n: u32) -> bool:
+	facets no_gc
+	return n<=LABI_MAX
 
 fn labi_word(edit dst: Slice[u8], pos: u32, bits: u64, width: u32) -> u32:
 	facets no_gc, fuel
@@ -30,3 +31,28 @@ pub fn labi_simple(op: u32, data: Slice[u8], edit dst: Slice[u8]) -> u32:
 		for i in 0..<data.len:
 			dst[start+i]=data[i]
 	return size
+
+// The C shim performs pointer conversion only. Operations 0..6 select
+// version, stateless, allocate, call, destroy, deallocate and output.
+@export_abi
+pub fn labi_export(op: u32, session, ptr: u64, size: u32) -> u32:
+	facets no_gc
+	if op==0: return LABI_VERSION
+	if op==1:
+		if session!=0: return 1
+		return 0
+	if op==2:
+		if labi_fits(size): return 1
+		return 0
+	if op==3:
+		if session==0 or ptr==0 or not labi_fits(size): return 0
+		return 1
+	if op==4 and session!=0: return 1
+	if op==5 and ptr!=0: return 1
+	if op==6 and labi_fits(size): return size
+	return 0
+
+@export_abi
+pub fn labi_end(remaining: u32) -> bool:
+	facets no_gc
+	return remaining==0

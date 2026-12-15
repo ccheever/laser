@@ -42,7 +42,7 @@ def generate():
             # indivisible operations together on the two native runs.
             if len(data) > 16000:
                 if op == 2: continue
-                group = 'writer' if op == 8 else 'reader' if op in (9, 15) else 'shapes'
+                group = 'writer' if op == 8 else 'reader' if op in (4, 5, 9, 15) else 'shapes'
                 groups[group].append(data)
                 selected[op] += 1
                 continue

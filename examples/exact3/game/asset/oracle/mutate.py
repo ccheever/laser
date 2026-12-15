@@ -3,6 +3,9 @@ import os, subprocess
 d=Path(os.environ['S'])
 src=(d/'suite.lsrk').read_text()
 mutations=[
+("model","if vertices==0","if vertices==3"),
+("motion","joints>256 or clips>65535","joints>257 or clips>65535"),
+("ranges","pairs[i*2+1]=spans[i+1]","pairs[i*2+1]=0"),
 ('wire','if b[4]!=kind: return 822','if b[4]!=kind: return 821'),
 ('lookup','cost[0]+=1','cost[0]+=2'),
 ('pcm','dd=dd+%','dd=dd-%'),

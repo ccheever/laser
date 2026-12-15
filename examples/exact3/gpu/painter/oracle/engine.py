@@ -8,7 +8,7 @@ def source():
         tag='DESTINATION_SUFFIX' if name=='destination' else name.upper()+'_WGSL'
         data=Path(f"wgsl/{name}.wgsl").read_bytes()
         src+=f"const gp_{tag}: Slice[u8]="+literal(data.hex())+"\n"
-    for name in ('shaders','resources','encode','gpu'):
+    for name in ('shaders','resources','encode','gpu','atlas','color'):
         src+=Path(name+".lsrk").read_text()+"\n"
     return src
 
@@ -17,7 +17,9 @@ def cases(s,r,target,run):
     src=s/'inspect'
     shutil.copytree(r/'src',src,dirs_exist_ok=True)
     with (src/'lib.rs').open('a') as f:
-        f.write('\nfn main(){gpu::engine_cases();}\n')
+        f.write('\nfn main(){gpu::engine_cases();glyph::atlas_cases();gpu::ink_cases();}\n')
+    with (src/'glyph.rs').open('a') as f:
+        f.write('\n'+Path('oracle/atlas.rs').read_text())
     with (src/'gpu.rs').open('a') as f:
         for path in ["oracle/adapter/state.rs","oracle/session.rs"]:
             f.write('\n'+Path(path).read_text())
@@ -37,7 +39,12 @@ def cases(s,r,target,run):
                 args=f'slot: {v[0]},tile: {v[1]},vertical: {v[2]}'
                 expr=f'gp_blur_group({args})=={v[3]} and gp_blur_offset({args})=={v[4]}'
             case 'instance': expr=f'gp_instance_case(y: {v[0]},expected: {literal(v[1])})'
-            case 'session':
+            case 'ink': expr=f'gp_ink_case(rgba: {v[0]},alpha: {v[1]},floor: {v[2]},expected: {literal(v[3])})'
+            case 'bank': expr=f'gp_bank_case({literal(v[0])})'
+            case 'pad':
+                pixels=literal(bytes(range(1,int(v[1])+1)).hex())
+                expr=f'gp_pad_case(rgba: {v[0]},pixels: {pixels},expected: {literal(v[2])})'
+            case "session":
                 expr=f'gp_session_case(before: {literal(v[0])},event: {v[1]},sub: {v[2]},tag: {v[3]},answer: {v[4]},after: {literal(v[5])},ready: {v[6]},charge: {v[7]})'
             case _: raise ValueError(tag)
         tests.append(f'pub fn test_gp_{tag}_{i}() -> bool:\n\tfacets no_gc, fuel\n\treturn {expr}\n')
@@ -54,7 +61,7 @@ def check(s,r,target,run,test,e,laser):
     run("rustc","--edition=2021","-O","--crate-type=rlib","--crate-name=gp_engine",s/"engine_abi/engine.rs",
         "-L",s,"-lstatic=engine","-o",s/"libgp_engine.rlib")
     rows=cases(s,r,target,run)
-    tests=Path("oracle/engine_replay.lsrk").read_text()+"\n"+"\n".join(rows)
+    tests=Path("oracle/engine_replay.lsrk").read_text()+"\n"+Path("oracle/atlas_replay.lsrk").read_text()+"\n"+"\n".join(rows)
     test(src+tests,"engine_test")
     seeds=[("dst[9]=20","dst[9]=16"),("if which==1: n+=","if which==2: n+="),
            ("i==5 or i==13","i==5 or i==14"),("slot*32","slot*31"),
@@ -63,10 +70,20 @@ def check(s,r,target,run,test,e,laser):
            ("s[at]=1","s[at]=0"),("s[12]=s[1]","s[12]=0"),
            ("s[p+1]=fresh","s[p+1]=old"),("embedded or tag==sub","embedded and tag==sub"),
            ("s[15]&(~s[pos+1])","s[15]"),("s[3]=gp_PAINTER_MEMORY_CAP_BYTES","s[3]=0"),
-           ("s[0]+stride","s[0]"),("s[13]=1","s[13]=0")]
+           ("s[0]+stride","s[0]"),("s[13]=1","s[13]=0"),
+           ("if h<=32: return 32","if h<=32: return 31"),
+           ("if flight[j]==last","if false and flight[j]==last"),
+           ("b[at+4]<b[best+4]","b[at+4]>b[best+4]"),
+           ("b[at+2]+width+1","b[at+2]+width+2"),
+           ("b[2]=b[2]+1","b[2]=b[2]+2"),
+           ("dst[y*pitch+x]=pixels[j]","dst[y*pitch+x]=0"),
+           ("pitch+255","pitch+0"),
+           ("c=c*a","c=c"),("a=a*opacity","a=a")]
     for j,(old,new) in enumerate(seeds):
         assert old in src
-        test(src.replace(old,new)+tests,f"engine_seed{j}",True)
+        part=rows[:161] if j<16 else rows[161:176] if j<23 else rows[176:]
+        suite=tests[:tests.index("pub fn test_gp_")]+"\n".join(part)
+        test(src.replace(old,new)+suite,f"engine_seed{j}",True)
     run(laser,"build",s/"engine_test.lsrk","--lean","--release","--target=wasm32","-o",s/"engine.wasm")
     run("node","oracle/engine_wasm.js",len(rows))
     e["engine"]=dict(approved=a,residual=n-a,vectors=len(rows),mutations=len(seeds),wasm=len(rows))
