@@ -789,3 +789,36 @@ pub fn test_web_events_provider_reads() -> bool:
 	if web_events_patch(mode: 0, a: 0, b: 0, c: 0, source: b"/*events.begin*//*events.begin*/", edit scratch: scratch.as_mut_slice(), edit value: value.as_mut_slice(), edit dst: dst.as_mut_slice())!=-10: return false
 	if web_events_patch(mode: 0, a: 0, b: 0, c: 0, source: b"/*events.begin*/", edit scratch: scratch.as_mut_slice(), edit value: value.as_mut_slice(), edit dst: dst.as_mut_slice())!=-11: return false
 	return web_events_patch(mode: 1, a: 0, b: 0, c: 0, source: b"/*turn.command-entry*/", edit scratch: scratch.as_mut_slice(), edit value: value.as_mut_slice(), edit dst: dst.as_mut_slice())==-11
+
+pub fn test_web_events_command_walk() -> bool:
+	facets fuel
+	var words: FixedArray[u32, 8]=fixed_new()
+	var pairs: FixedArray[u32, 4]=fixed_new()
+	var sync: FixedArray[u32, 2]=fixed_new()
+	if not web_commands_sync(0) or not web_commands_sync(6) or web_commands_sync(1): return false
+	words[0]=33
+	words[1]=31
+	words[4]=35
+	words[6]=4
+	pairs[0]=1
+	pairs[3]=1
+	sync[0]=6
+	sync[1]=7
+	if web_commands_selection(events: b"", deferred: pairs.as_slice(), ops: words.as_slice(), sync: sync.as_slice(), worlds: 1)!=65681: return false
+	words[1]=32
+	if web_commands_selection(events: b"\x3f", deferred: pairs.as_slice(), ops: words.as_slice(), sync: sync.as_slice(), worlds: 0)!=153: return false
+	words[1]=30
+	pairs[2]=1
+	sync[1]=8
+	if web_commands_selection(events: b"", deferred: pairs.as_slice(), ops: words.as_slice(), sync: sync.as_slice(), worlds: 0)!=32777: return false
+	if web_commands_selection(events: b"", deferred: pairs.as_slice().take(1), ops: words.as_slice(), sync: sync.as_slice(), worlds: 0)!=0xffffffff: return false
+	if web_commands_selection(events: b"", deferred: pairs.as_slice(), ops: words.as_slice().take(3), sync: sync.as_slice(), worlds: 0)!=0xffffffff: return false
+	var dst: FixedArray[u8, 256]=fixed_new()
+	if web_commands_error(code: 23, name: b"", target: b"", edit dst: dst.as_mut_slice())<=0: return false
+	if web_commands_error(code: 32, name: b"showModal", target: b"", edit dst: dst.as_mut_slice())<=0: return false
+	if web_commands_error(code: 33, name: b"close", target: b"hi", edit dst: dst.as_mut_slice())<=0: return false
+	if base_find(s: dst.as_slice(), needle: b"closing it.", start: 0)<0: return false
+	if web_commands_error(code: 33, name: b"showModal", target: b"hi", edit dst: dst.as_mut_slice())<=0: return false
+	if base_find(s: dst.as_slice(), needle: b"opening it.", start: 0)<0: return false
+	if web_commands_error(code: 34, name: b"", target: b"", edit dst: dst.as_mut_slice())!=-3: return false
+	return web_commands_error(code: 33, name: b"\xff", target: b"", edit dst: dst.as_mut_slice())==-2
