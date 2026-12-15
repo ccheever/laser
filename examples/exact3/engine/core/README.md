@@ -15,7 +15,7 @@ Run `./check.sh build` from this directory for the native production
 join without a Rust tree. Set `LASER`, `LASER_LEAN_CHECK`,
 `CARGO_TARGET_DIR` and `LASER_CACHE_DIR` in the environment first.
 Set `RUST_TREE` to the unmodified Exact3 checkout for `./check.sh`.
-The gate creates scratch directories under the Cargo target, builds
+The gate snapshots the crate under the Cargo target, builds
 the original crate offline and locked, and generates vectors. It checks
 imports, runs each landed group's check in a scratch copy, builds the
 joined crate and runs replay, mutations, native and Wasm bindings,
@@ -93,7 +93,7 @@ runner also checks five additional dependents and compares failing
 cases to stock Rust. LLVM profile counts from generated C distinguish
 calls from mere linkage. The shipping reference is never edited. Generated joins, Rust
 bindings, profiles, native objects and replay bytes live in scratch.
-`oracle/` and `check.sh` contain 1,809 lines of harness and measurement
+`oracle/` and `check.sh` contain 1,817 lines of harness and measurement
 code outside `oracle/adapter/`, which has 681 lines of adapter scaffolding.
 The storage check and its oracle contribute another 1,305 lines.
 These counts exclude generated code. All scaffolding is excluded from ported source.

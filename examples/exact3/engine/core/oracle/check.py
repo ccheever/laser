@@ -39,7 +39,8 @@ def clean(s):
     return s.replace(str(src),"$CORE").replace(str(out),"$OUT").replace(str(rust),"$RUST_TREE").replace(laser,"$LASER").replace(compiler,"$RUSTC")
 
 def record():
-    (src/"evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
+    target=Path(sys.argv[1]) if len(sys.argv)>1 else src/"evidence.json"
+    target.write_text(json.dumps(evidence,indent=2)+"\n")
 
 def run(rung, name, args, cwd=out, allow=False, **env):
     section=evidence["rungs"][str(rung)] if rung else evidence["baseline"]
