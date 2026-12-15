@@ -96,9 +96,38 @@ implementation. The three-arm supplemental program runs their union.
 | evolution.lsrk, always ask for sourced status | Query both predicates on both durability classes in K and on the public client. |
 | generic.lsrk, always charge the left side of the directory | Check all five split positions in a four-entry directory plus a split that grows it. |
 | layout.lsrk, append bytes even for an absent list | Check local adoption with and without a field list. A canary immediately beyond the new value and operation detects writes beyond the loan. |
+| projection.lsrk, omit the position-key operation | Check the complete encoding for unsigned key 42, then an empty primary key refusal and the distinct prefix operation. |
+| session.lsrk, treat code 13 as an invalid write | Leave exactly enough space for the stage. A valid row needs a retry when projection runs out of space. A bad shape at the same capacity returns InvalidWrite. |
+| view.lsrk, omit the served-window operation | The empty window succeeds on a served plan. The same window fails without a position slot. |
+| storage.lsrk, invert the local flag of the temporary layout | The edit reads only fields and adopt from this temporary record. The continuation independently saves allow_local. Exercise nonlocal, local and adopting edits and check the saved flag and probe phase. |
 | bulk.lsrk, select the scalar copy for exactly 4,096 bytes | Compare dirty destination words and a lease one word short for 4,095, 4,096 and 4,097 bytes. The changed selector is equivalent at 4,096. |
 | lib.lsrk, always validate from byte zero | Check empty input, ASCII through 0x7f and valid and invalid sequences starting with or following ASCII. The prefix change is equivalent. |
 
 [mutation-survivors.tsv](mutation-survivors.tsv) records the exact source
 and reason for each equivalent result. A new survivor or a changed source
 line with the same location and operator fails the sweep.
+
+
+The storage mutation report shows two occurrences of the same operator
+on line 68. I reconstructed both joined programs and compared the
+compiler-keyed hashes to the sampled Wasm artifact. The changed
+comparison was `args[1]!=0`, which feeds the unused local field.
+Changing the comparison on `args[3]` instead would alter adoption, which
+the flag test observes.
+
+## Portability and scope
+
+The compiler and Lean checker come from the supplied environment. The
+check compares the compiler revision at entry and exit, checks the
+coordinator pin file when available, and requires agreement with
+LASER_PIN if it is absent. A mismatch or missing corroborating pin
+failed the startup test. The effective stack limit is recorded. A host
+with a smaller hard limit prints the fallback. Cargo artifacts come
+from the pinned build's JSON output. All generated K required for the
+build is committed.
+
+The stale-base list has no entry for this directory. The preflight
+matched the vendored text module to snapshot 006, the newest published
+copy. The inventory still has one row per Rust file at the pin. The
+updated notes identify the additional checks. No partial or untouched
+row remains.

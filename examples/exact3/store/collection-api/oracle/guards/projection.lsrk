@@ -1,0 +1,28 @@
+// One unsigned primary field and an empty order. The position
+// discriminator and suffix surround the eight-byte big-endian key.
+pub fn test_ca_position_key_dispatch() -> bool:
+	var spec: FixedArray[u32, 15]=fixed_new()
+	spec[0]=1
+	spec[1]=7
+	spec[6]=1
+	spec[7]=3
+	spec[8]=1
+	spec[11]=1
+	spec[12]=3
+	var words: FixedArray[u64, 512]=fixed_new()
+	let h=words.as_mut_slice()
+	h[8]=10
+	h[9]=11
+	h[10]=0
+	h[11]=1
+	h[12]=13
+	h[13]=1
+	h[14]=42
+	let result=ca_projection(op: 14, a: 8, b: 0, top: 15, spec: spec.as_slice(), edit h:)
+	if result==0 or h[1]!=0 or h[result]!=10: return false
+	if h[result+1]!=1 or h[result+2]!=298: return false
+	h[11]=0
+	let bad=ca_projection(op: 14, a: 8, b: 0, top: 15, spec: spec.as_slice(), edit h:)
+	if bad!=0 or h[1]!=as_u64(CA_PROJECTION): return false
+	let prefix=ca_projection(op: 13, a: 10, b: 0, top: 15, spec: spec.as_slice(), edit h:)
+	return prefix!=0 and h[1]==0 and h[prefix]==0

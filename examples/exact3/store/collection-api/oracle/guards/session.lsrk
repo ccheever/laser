@@ -1,0 +1,33 @@
+// The stage itself fits exactly. Allocation for the first projection
+// then runs out of space. The caller must retry instead of publishing
+// InvalidWrite. A bad shape at the same capacity wins before projection.
+pub fn test_ca_full_after_stage_requires_retry() -> bool:
+	var words: FixedArray[u64, 88]=fixed_new()
+	let h=words.as_mut_slice()
+	var spec: FixedArray[u32, 2]=fixed_new()
+	h[7]=44
+	h[10]=36
+	h[12]=1
+	h[40]=60
+	h[41]=62
+	h[42]=64
+	h[51]=52
+	h[52]=1
+	h[53]=54
+	h[55]=57
+	h[59]=69
+	h[60]=1
+	h[61]=65
+	h[62]=1
+	h[63]=1
+	h[65]=1
+	h[66]=1
+	h[69]=1
+	h[70]=71
+	h[71]=1
+	h[72]=123
+	let result=ca_session(op: 3, top: 84, a: 44, b: 0, limit: 0, spec: spec.as_slice(), app: b"", name: b"", edit h:)
+	if result!=CA_FULL or h[3]!=13 or h[0]!=88: return false
+	h[57]=1
+	let bad=ca_session(op: 3, top: 84, a: 44, b: 0, limit: 0, spec: spec.as_slice(), app: b"", name: b"", edit h:)
+	return bad==313 and h[3]==as_u64(CA_SHAPE) and h[0]==44
