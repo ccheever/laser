@@ -192,3 +192,22 @@ pub fn test_cp_lists_request_boundaries() -> u32:
 		if cp_lists_valid(d:d.as_slice(),s:b""): return 23
 		d[i]=old
 	return 0
+
+@export_abi
+pub fn test_cp_lists_slice_needles() -> u32:
+	var value:FixedArray[u32,5]=fixed_new()
+	value[0]=2
+	value[1]=1
+	value[2]=5
+	let pool:Slice[u8]=b":block!"
+	let key=pool.tail(1).take(5)
+	if not cp_lists_equal(s:b"block",t:key): return 1
+	if cp_lists_equal(s:b"black",t:key) or cp_lists_equal(s:b"bloc",t:key): return 2
+	if not cp_lists_word(d:value.as_slice(),s:pool,v:0,t:key): return 3
+	if cp_lists_word(d:value.as_slice(),s:b":black!",v:0,t:key): return 4
+	if cp_lists_word(d:value.as_slice(),s:pool,v:0,t:pool): return 5
+	let last=key.tail(3)
+	if not cp_lists_contains(d:value.as_slice(),s:pool,v:0,t:last): return 6
+	if cp_lists_contains(d:value.as_slice(),s:b":block!",v:0,t:pool.tail(5)): return 7
+	if cp_lists_contains(d:value.as_slice(),s:pool,v:0,t:pool): return 8
+	return 0

@@ -19,6 +19,7 @@ with tempfile.TemporaryDirectory(dir=os.environ['CARGO_TARGET_DIR']) as tmp:
     code=Path('oracle/replay.rs').read_text().replace('fn main() {','''fn main() {
     assert_eq!(test_cp_lists_dispatch(),Ok(0));
     assert_eq!(test_cp_lists_tables(),Ok(0));
+    assert_eq!(test_cp_lists_slice_needles(),Ok(0));
     assert_eq!(test_cp_lists_request_boundaries(),Ok(0));
     assert_eq!(test_cp_lists_empty_length(),Ok(0));
     assert_eq!(test_cp_lists_query_guards(),Ok(0));''')
