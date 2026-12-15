@@ -99,6 +99,10 @@ def probe(installed):
     os.environ["SESSION_PROBE_DIR"]=str(dest)
     source=Path("oracle/probe.rs").read_text()
     if installed:
+        with (crate/"src/lib.rs").open("a") as lib:
+            lib.write("\n"+Path("oracle/scroll.rs").read_text())
+        assert source.count("fn main() {")==1
+        source=source.replace("fn main() {", "fn main() { exact_session_host_engine::verify_scroll_journal();")
         source=source.replace("exact_session_host::revision(", "exact_session_host_engine::revision(")
     (crate/"examples").mkdir(exist_ok=True)
     (crate/"examples"/(ex+".rs")).write_text(source)
@@ -142,6 +146,7 @@ def test():
     integrate()
     actual=probe(True)
     assert expected_probe==actual,(expected_probe,actual)
+    section["inline_scroll_variants"]=4
     # Use the smaller installed harnesses before whole Cargo suites.
     order=["vectors","probe",package,dep]
     commands={k:controls[k] for k in order if k in controls}
