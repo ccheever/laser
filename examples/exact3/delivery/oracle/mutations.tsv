@@ -128,3 +128,4 @@ store	if compat and (status==1	if compat or (status==1
 manifest	done==0 and length!=expected	done==0 and length==expected
 manifest	if target[i]!=host[i]	if target[i]==host[i]
 evolution	if surface.tag==3:	if surface.tag==2:
+faults	DelFaultClass.Panic: return 3	DelFaultClass.Panic: return 4
