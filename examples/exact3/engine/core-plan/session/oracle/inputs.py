@@ -352,6 +352,19 @@ fn original_graph(facts: [u64;10]) -> [u64;5] {
     let [slots,derives,resources,page_count,readers,mutations,each,data,selection,mask]=facts.map(|v|v as usize);
     let (DATA,SELECT,members,linked)=(data!=0,selection as u32,mask&1!=0,mask&2!=0);
 """ + graph.replace("    [", "    [pages, ") + ".map(|v| v as u64)\n}\n")
+    # Compile the real guarded boot dependency scan against independent
+    # bodies. Stop at the same first undecodable instruction as mount.
+    start=mount.index("            let mut reader = exact_plan::bytes::Reader::new(p.code(row.body));")
+    end=mount.index("            if depends_post_guard {",start)
+    (work / "post_reference.rs").write_text("""
+fn after_guard(body:&[u8], router_slot_idx:Option<u32>, hold_slot_idx:Option<u32>,
+               guard_res:&std::collections::BTreeSet<usize>,
+               deferred_derives:&std::collections::BTreeSet<usize>) -> bool {
+    use exact_plan::Opcode;
+""" + mount[start:end].replace("p.code(row.body)","body") + """
+    depends_post_guard
+}
+""")
     settings = (src / "src/state/settings_tests.rs").read_text()
     settings = settings[settings.index("use alloc::sync::Arc;"):]
     for old, new in [
@@ -378,7 +391,7 @@ fn original_graph(facts: [u64;10]) -> [u64;5] {
 }
 """
     (work / "setting_test.rs").write_text(settings)
-    for name in ["harvest.rs", "queues.rs", "turns.rs", "live.rs", "site.rs", "canonical.rs", "components.rs", "visits.rs", "order.rs", "parameters.rs", "pages.rs", "gates.rs", "intents.rs", "reads.rs", "settings.rs", "viewport_cases.rs", "viewport.rs", "mount.rs"]:
+    for name in ["harvest.rs", "queues.rs", "turns.rs", "live.rs", "site.rs", "canonical.rs", "components.rs", "visits.rs", "order.rs", "parameters.rs", "pages.rs", "gates.rs", "intents.rs", "reads.rs", "settings.rs", "viewport_cases.rs", "viewport.rs", "mount.rs", "boot_order.rs"]:
         shutil.copy(Path(__file__).with_name(name), work)
     shutil.copy(Path(__file__).with_name("adapter") / "params.rs", work)
     shutil.copy(Path(__file__).with_name("adapter") / "window.rs", work)

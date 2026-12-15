@@ -705,3 +705,11 @@ placeholder, a late source, the router or the regular setting and
 evaluator path. The second pass visits late rows after guard
 enforcement. The mounted checker rejects invalid types and nonfinite
 values before installing initializers, carries or computed derives.
+
+Op 91 partitions the topological order at boot. Supply the code pool,
+derive spans, sorted guard resource ids, optional router and hold ids
+and the ordered vertices. Scratch needs one word per derive and one
+per vertex. K returns the number of vertices to evaluate before guard
+enforcement. The returned order preserves both subsequences. An
+invalid span, resource namespace or scratch size returns u64::MAX
+without changing the order.

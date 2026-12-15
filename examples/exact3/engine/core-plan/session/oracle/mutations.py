@@ -555,3 +555,16 @@ EDITS.update({
     'mount_new_owned': ('if owned: return 1\n\tif late:', 'if owned and not late: return 1\n\tif late:'),
     'mount_new_router': ('if as_u64(slot)==router: return 3', 'if as_u64(slot)!=router: return 3'),
 })
+
+EDITS.update({
+    'order_new_short': ('order.len>work.len-n: return bad', 'order.len>=work.len-n: return bad'),
+    'order_new_span': ('size>pool.len-start: return bad', 'size>=pool.len-start: return bad'),
+    'order_new_router': ('(id==router or id==hold)', '(id==hold)'),
+    'order_new_hold': ('(id==router or id==hold)', '(id==router)'),
+    'order_new_transitive': ('if wait: work[d]=1', 'if wait: work[d]=0'),
+    'order_new_failure': ('op==45 or op==53 or (op>=56', 'op==45 or op==50 or op==53 or (op>=56'),
+    'order_new_tail': ('op>=56 and op<=60):', 'op>=56 and op<60):'),
+    'order_new_binary': ('if resources[mid]<id: lo=mid+1', 'if resources[mid]<=id: lo=mid+1'),
+    'order_new_resource': ('wait=not cp_session_guard_resource', 'wait=cp_session_guard_resource'),
+    'order_new_copy': ('order[before+i]=work[n+i]', 'order[before+i]=work[n]'),
+})

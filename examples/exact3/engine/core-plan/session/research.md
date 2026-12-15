@@ -1021,3 +1021,18 @@ I checked 170 graph projections and 374 initializer choices in the
 mounted logs. Both K targets passed 268 cases. The new ownership
 branch duplicated the read-source mutation's original line. The
 read mutation now anchors on the following refusal as well.
+
+## Boot dependency propagation
+
+The mounted session now obtains a stable partition from gate.lsrk.
+The unchanged evaluator decoder stops at the first unreadable
+instruction. A derive is deferred on a router or hold read, a read
+of a deferred derive or a dependency on an unguarded resource.
+The guard set uses binary search. The host still evaluates each
+vertex and enforces the guard at the returned boundary.
+
+A separate Rust projection uses the original depends_post_guard.
+The 362 cases include opcode 50, truncated bodies and chains of
+three derives. Of one million generated programs, 967,339 had work
+on both sides and 3,479,678 vertices were deferred. The mounted
+fixture ran one derive on each side and matched all 6,073 operations.

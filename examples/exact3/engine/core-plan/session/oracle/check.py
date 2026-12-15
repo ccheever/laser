@@ -67,8 +67,11 @@ def main():
     (WORK / "session.lsrk").write_text(source + Path("owner.lsrk").read_text())
     run(1, LASER, "build", "session.lsrk", "--release", "--lean", "--owner", "CpSession",
         "--emit-abi", "abi", "--static-lib", "abi/libsession.a")
-    (resized, retained, callbacks, combined, batches, routed, writes, derives, replies, inspected, refresh, keep, reads, ignored, selected, skipped,
+    (partitions, mixed, held, resized, retained, callbacks, combined, batches, routed, writes, derives, replies, inspected, refresh, keep, reads, ignored, selected, skipped,
      literals, expressions, total, valid, mismatch, nonfinite, invalid) = generated(run, RUST, WORK)
+    if partitions != 1_000_000 or min(mixed, held) == 0:
+        raise ValueError("incomplete guarded boot comparison")
+    evidence["rungs"]["2"][-1].update(boot_partitions=partitions, mixed=mixed, deferred=held, boot_seed="da7a55c014f3")
     if resized + retained != 1_000_000 or min(resized, retained) == 0:
         raise ValueError("incomplete viewport comparison")
     evidence["rungs"]["2"][-1].update(viewport_changes=resized, viewport_unchanged=retained, viewport_seed="da7a55c014f2")

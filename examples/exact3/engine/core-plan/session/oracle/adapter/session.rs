@@ -1378,3 +1378,22 @@ pub(super) fn initializer(plan: &super::Plan, index: usize, second: bool) -> u32
     }
     phase
 }
+
+pub(super) fn boot_order(
+    plan: &super::Plan, data: bool, router: Option<u32>, hold: Option<u32>,
+    guard: &alloc::collections::BTreeSet<usize>, order: Vec<usize>,
+) -> (Vec<u64>, usize) {
+    let optional = |v: Option<u32>| v.map_or(u64::MAX,u64::from);
+    let spans: Vec<_> = plan.derives.iter().map(|d|
+        (u64::from(d.body.offset)<<32)|u64::from(d.body.len)).collect();
+    let resources: Vec<_> = guard.iter().map(|&v| u32::try_from(v).unwrap()).collect();
+    let mut ids: Vec<_> = order.into_iter().map(|v| v as u64).collect();
+    let mut scratch=vec![0;spans.len()+ids.len()];
+    let n=native::ffi::cp_session_boot_order(data,optional(router),optional(hold),
+        &plan.code,&spans,&resources,&mut ids,&mut scratch).unwrap();
+    assert!(n<=ids.len() as u64);
+    if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+        std::eprintln!("K boot order {n} {:?}",ids);
+    }
+    (ids,n as usize)
+}

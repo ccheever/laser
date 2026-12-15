@@ -463,3 +463,23 @@ throughout. The complete eleven-group rerun remains frozen at op 86.
 
 The op 88 join with the refreshed providers passed all ten steps.
 Lean certified 5,910 of 11,602 sites.
+
+## Guarded boot order and full-run allocation failure
+
+Op 91 passed 283 cases per target, with 2,856 of 4,188 trace sites
+certified. The generated run matched one million boot orders. All
+6,073 mounted operations matched, including a two-derive boot with
+a guard between them. Routes 5/5, state 2/2, regions 34/34, nine
+selected cases and four cost phases passed with one phase ignored.
+The retained readings were 153,788 and 81,681,964 bytes.
+
+In the frozen op 86 check the stock plan passed 457 with the one
+known census failure. The adapted plan passed 456 and failed two,
+including the same census hash. The extra failure was at
+state/list/work_tests.rs:356 in drawn_turn_work_counts_index_entries_and_allocated_bytes.
+
+    1000000 append: [1, 0, 1, 521, 67155988] exceeds [1, 0, 1, 1024, 98304]
+    1000000 prepend: [1, 0, 1, 517, 67176240] exceeds [1, 0, 1, 1024, 98304]
+
+The parameter and write adapters both construct whole-list byte
+vectors. This failure remains open pending bounded loans and retest.

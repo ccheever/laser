@@ -69,6 +69,7 @@ impl Seed {
 }
 
 fn main() {
+    differential_boot_order();
     differential_viewports();
     let source = include_str!("parameters.rs").split_once("let source = r#\"").unwrap().1
         .split_once("\"#;").unwrap().0;
@@ -437,4 +438,74 @@ fn differential_viewports() {
         if saved.is_some() { changed+=1; } else { retained+=1; }
     }
     println!("{changed} {retained}");
+}
+
+include!("post_reference.rs");
+
+fn differential_boot_order() {
+    use std::collections::BTreeSet;
+    let mut rng = Seed(0xda7a55c014f3);
+    let mut pool = Vec::<u8>::new();
+    let mut held=0usize;
+    let mut mixed=0usize;
+    let mut guards=BTreeSet::<usize>::new();
+    let mut waits=BTreeSet::<usize>::new();
+    let mut selected=Vec::new();
+    let mut before=Vec::new();
+    let mut after=Vec::new();
+    for case in 0..1_000_000 {
+        pool.clear();
+        waits.clear();
+        guards.clear();
+        before.clear();
+        after.clear();
+        selected.clear();
+        for k in 0..4 {
+            if rng.next() & 1 != 0 { guards.insert(k); selected.push(k as u32); }
+        }
+        let router=(rng.next()&1==0).then_some(0u32);
+        let hold=(rng.next()&1==0).then_some(1u32);
+        let mut spans=[0u64;4];
+        for (d,span) in spans.iter_mut().enumerate() {
+            let at=pool.len();
+            for j in 0..(rng.next()%6) {
+                let op=if j==0 && d==0 {case as u8} else {
+                    [6,7,8,43,45,50,53,56,57,58,59,60,4,0,40,255][rng.next() as usize%16]
+                };
+                pool.push(op);
+                if matches!(op,4|40) { continue; }
+                let arg=match rng.next()%12 {
+                    0=>u32::MAX,
+                    1=>rng.next() as u32,
+                    _=>rng.next() as u32%4,
+                };
+                pool.extend(arg.to_le_bytes());
+                if op==0 {pool.extend(arg.to_le_bytes());}
+            }
+            if pool.len()>at && rng.next()%5==0 { pool.truncate(pool.len()-1); }
+            *span=((at as u64)<<32)|((pool.len()-at) as u64);
+        }
+        let mut order=[4u64,0,1,6,2,7,3,5];
+        for &id in &order {
+            let i=id as usize;
+            let wait=if i>=4 { !guards.contains(&(i-4)) } else {
+                let at=(spans[i]>>32) as usize;
+                let end=at+spans[i] as u32 as usize;
+                let value=after_guard(&pool[at..end],router,hold,&guards,&waits);
+                if value { waits.insert(i); }
+                value
+            };
+            if wait { after.push(id); } else { before.push(id); }
+        }
+        let cut=before.len();
+        if cut!=0 && !after.is_empty() { mixed+=1; }
+        held+=after.len();
+        before.extend_from_slice(&after);
+        let flag=|n:Option<u32>| n.map_or(u64::MAX,u64::from);
+        let got=ffi::cp_session_boot_order(true,flag(router),flag(hold),&pool,&spans,&selected,
+            &mut order,&mut [u64::MAX;12]).unwrap();
+        assert_eq!((got,order.as_slice()),(cut as u64,before.as_slice()),
+            "case {case} {router:?} {hold:?} {selected:?} {spans:?} {pool:?}");
+    }
+    println!("1000000 {mixed} {held}");
 }

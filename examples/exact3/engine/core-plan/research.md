@@ -1328,3 +1328,12 @@ The joined graph rebuilt at 513a16a27 with the new wire checks and
 regions adapter through op 88. It passed the ten steps, including the
 two owner archives and whole-archive link. Lean approved 5,910 of
 11,602 sites. The previous projection at op 88 had one extra site.
+
+## Guarded graph initialization
+
+The boot partition passed a million differential comparisons and
+the refreshed session matched all 6,073 operations. See session/research.md.
+In the concurrent full run frozen at op 86, the million-row list
+case exposed the cost of the new parameter and write projections.
+Encoding the whole value twice on a supplied end edit breaks the
+allocation bound. The index work counts stayed within their limits.

@@ -319,6 +319,10 @@ def adapted_session(work, dest, env, records):
         if initializers[key] != phase:
             raise RuntimeError(f"wrong initializer phase {key} {phase}")
     item.update(graph_sizes=len(graphs), initializers=len(stages))
+    partitions = re.findall(r"^K boot order (\d+) (\[[0-9, ]*\])$",log,re.M)
+    if ("1", "[0, 1]") not in partitions:
+        raise RuntimeError(f"guarded boot did not defer the router-dependent derive {partitions}")
+    item.update(guarded_boots=len(partitions))
     guards = {tuple(r[4].split(",")): r[6] for r in
               (line.split("\t") for line in expected.splitlines()) if r[1] == "79"}
     observed = re.findall(r"^K guard (\d) (\d) (\d) (\d) (\d) (\d+)$", log, re.M)
