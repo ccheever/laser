@@ -56,6 +56,10 @@ pub fn cases() {
 \tlet i=efs_locks(edit slots: slots.as_mut_slice(),command: 0,handle: b\"\")
 \tif i<2 or slots[i]!={first}: return false
 \tif efs_wait(completion: 1,elapsed: 0,timeout: 0)!=5: return false
+\tif efs_acquire(event: 1,code: 4,elapsed: 0,timeout: 0)!=2: return false
+\tif efs_acquire(event: 1,code: 13,elapsed: 0,timeout: 0)!=2: return false
+\tif efs_acquire(event: 2,code: 0,elapsed: 1,timeout: 2)!=20: return false
+\tif efs_acquire(event: 1,code: 9,elapsed: 0,timeout: 0)!=9: return false
 \tif (efs_locks(edit slots: other.as_mut_slice(),command: 1,handle: b\"{first}\")==0)!={invalid}: return false
 \tif efs_locks(edit slots: slots.as_mut_slice(),command: 1,handle: b\"{first}\")!=i: return false
 \tlet j=efs_locks(edit slots: slots.as_mut_slice(),command: 0,handle: b\"\")
@@ -91,5 +95,45 @@ pub fn cases() {
             Err(e) => panic!("{e}"),
         };
         println!("pub fn test_efs_mode_{i}() -> bool:\n\tfacets no_gc, fuel\n\treturn efs_mode({})=={mode}",bytes(s.as_bytes()));
+    }
+}
+
+pub fn completions() {
+    let mut f = tempfile::tempfile().unwrap();
+    use std::io::{Seek, Write};
+    f.write_all(b"abc").unwrap();
+    for size in [256, 384, 512] {
+        f.rewind().unwrap();
+        let text = digest(f.try_clone().unwrap(), &format!("SHA-{size}")).unwrap();
+        println!("pub fn test_efs_stream_{size}() -> bool:\n\tfacets no_gc, fuel\n\treturn efs_stream_case(size: {},expected: b\"{text}\")",size/8);
+    }
+    let table = LockTable::new();
+    for i in 0..10 {
+        let n = table
+            .lock(tempfile::tempfile().unwrap(), Duration::ZERO)
+            .unwrap();
+        println!("pub fn test_efs_growth_{i}() -> bool:\n\tfacets no_gc, fuel\n\treturn efs_growth_case(length: {},handle: {n})",table.len());
+    }
+    for (i, key) in [
+        "0",
+        "+1",
+        "1",
+        " 2",
+        "18446744073709551616",
+        "-2",
+        "10",
+        "03",
+        "+",
+    ]
+    .iter()
+    .enumerate()
+    {
+        let t = LockTable::new();
+        for _ in 0..10 {
+            t.lock(tempfile::tempfile().unwrap(), Duration::ZERO)
+                .unwrap();
+        }
+        let ok = t.take(key).is_some();
+        println!("pub fn test_efs_take_{i}() -> bool:\n\tfacets no_gc, fuel\n\tvar slots: FixedArray[u64,12]=fixed_new()\n\tfor j in 0..<10:\n\t\tlet _=efs_locks(edit slots: slots.as_mut_slice(),command: 0,handle: b\"\")\n\treturn (efs_locks(edit slots: slots.as_mut_slice(),command: 1,handle: {})>=2)=={ok} and efs_lock_count(slots.as_slice())=={}",bytes(key.as_bytes()),t.len());
     }
 }

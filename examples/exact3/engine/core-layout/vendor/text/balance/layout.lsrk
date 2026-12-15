@@ -1,0 +1,15 @@
+// exact-layout-unit::fits uses one raw unit of tolerance.
+@export_abi
+fn balance_fits(used, offer: f64) -> bool:
+	facets no_gc
+	certify no_alloc, no_trap
+	return used<=offer+0.015625
+
+const BALANCE_MAX: u32=0xffffffff
+const BALANCE_EXP: u64=0x7ff0000000000000
+
+fn balance_finite(x: f64) -> bool:
+	return (f64_to_bits(x)&BALANCE_EXP)!=BALANCE_EXP
+
+fn balance_pixels(raw: i32) -> f64:
+	return i32_to_f64(raw)*0.015625

@@ -1,0 +1,96 @@
+// The oracle supplies one batch per input slice. Each operation is followed
+// by snapshots of the active and outside banks, including unused zero words
+// inside a sparse owner mask and every diagnostic group in acquisition order.
+fn gc_read_snapshot(data: Slice[u8], pos: u32, bank: GcReadState, spill, entries: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if data.read_u64_le(pos)!=as_u64(bank.words): return 0
+	var at=pos+8
+	let words=bank.words+1
+	for i in 0..<words:
+		if data.read_u64_le(at)!=gc_read_word(first: bank.first, spill:, index: i): return 0
+		at+=8
+	if data.read_u64_le(at)!=as_u64(bank.count): return 0
+	at+=8
+	let count=bank.count
+	for i in 0..<count:
+		let tag=as_u32(entries[i*3])
+		let a=entries[i*3+1]
+		if data.read_u64_le(at)!=as_u64(tag): return 0
+		if data.read_u64_le(at+8)!=a or data.read_u64_le(at+16)!=entries[i*3+2]: return 0
+		if data.read_u64_le(at+24)!=as_u64(gc_read_kind(tag)): return 0
+		if data.read_u64_le(at+32)!=gc_read_column(tag:, a:): return 0
+		at+=40
+	return at
+
+@export_abi
+pub fn gc_read_replay(data: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var mem: FixedArray[u32, 74]=fixed_new()
+	var transform: FixedArray[u8, 40]=fixed_new()
+	if not gc_world_new(edit store: mem.as_mut_slice()): return 1
+	let target=gc_world_spawn(edit store: mem.as_mut_slice(), bytes: b"")
+	let owner=gc_world_spawn(edit store: mem.as_mut_slice(), bytes: transform.as_slice())
+	if target.index!=0 or owner.index!=1: return 1
+	if data.len<72: return 1
+	var recorder=gc_read_begin(recording: true, wake: false, faults: data.read_u64_le(16))
+	if not gc_read_enter(edit recorder:, owned: true, owner:): return 1
+	var spill: FixedArray[u64, 64]=fixed_new()
+	var entries: FixedArray[u64, 96]=fixed_new()
+	var ext: FixedArray[u64, 96]=fixed_new()
+	var at: u32=0
+	var event: u32=0
+	while at<data.len:
+		event+=1
+		let op=as_u32(data.read_u64_le(at))
+		let mode=data.read_u64_le(at+8)
+		let faults=data.read_u64_le(at+16)
+		let x=data.read_u64_le(at+24)
+		let y=data.read_u64_le(at+32)
+		let z=data.read_u64_le(at+40)
+		let value=data.read_u64_le(at+48)
+		var ctx=recorder.context
+		if ctx.faults!=faults: return event
+		ctx.owned=mode==3
+		recorder.context=ctx
+		if op==18:
+			if not gc_read_leave(edit recorder:, panicking: false): return event
+		else if op==19:
+			recorder.reads=gc_read_clear()
+		else if op<=17:
+			let result=gc_read_acquire(edit recorder:, edit spill: spill.as_mut_slice(), edit active: entries.as_mut_slice(), edit outside: ext.as_mut_slice(), op:, x:, y:, z:, cursor: 0)
+			if result.remaining!=0 or result.completed==0: return event
+			if op==3:
+				let filtered=gc_read_acquire(edit recorder:, edit spill: spill.as_mut_slice(), edit active: entries.as_mut_slice(), edit outside: ext.as_mut_slice(), op:, x: y, y: 0, z: 0, cursor: 0)
+				if filtered.completed!=1: return event
+		let current=recorder.context
+		if current.active!=(mode>=2): return event
+		let bank=recorder.reads
+		let outside=recorder.outside
+		if op==0 or op==2:
+			let entity=GcEntity(index: as_u32(y), generation: as_u32(z))
+			if gc_read_world_value(store: mem.as_slice(), op:, entity:)!=as_u32(value): return event
+		if op==1:
+			let slot=gc_read_world_transform(store: mem.as_slice(), entity: owner)
+			if slot==GC_READ_FULL or as_u64(mem[slot])!=value: return event
+		if op==5 or op==10:
+			if x!=value: return event
+		if op==6:
+			if gc_read_before(now: x, threshold: y)!=(value==1): return event
+			if gc_read_tick_key(tick: y, high: true)!=as_u32(y>>32): return event
+			if gc_read_tick_key(tick: y, high: false)!=as_u32(y): return event
+		if op>=7 and op<=9:
+			let entity=GcEntity(index: as_u32(x), generation: as_u32(y))
+			if gc_read_world_value(store: mem.as_slice(), op:, entity:)!=as_u32(value): return event
+		if op==17 and mode==3:
+			if gc_read_has_slot(bank:, spill: spill.as_slice(), slot: as_u32(x))!=(value==1): return event
+		if op==20 and gc_read_hz(as_u32(x))!=as_u32(value): return event
+		if op==21 and f32_to_bits(gc_read_dt(as_u32(x)))!=as_u32(value): return event
+		if op==22 and gc_read_instance_equal(left: x, right: y)!=(value==1): return event
+		if op==23 and not gc_read_query(mode!=0): return event
+		if recorder.wake!=(data.read_u64_le(at+56)==1): return event
+		if recorder.aborted!=(data.read_u64_le(at+64)==1): return event
+		at=gc_read_snapshot(data:, pos: at+72, bank:, spill: spill.as_slice(), entries: entries.as_slice())
+		if at==0: return event
+		at=gc_read_snapshot(data:, pos: at, bank: outside, spill: spill.as_slice(), entries: ext.as_slice())
+		if at==0: return event
+	return 0

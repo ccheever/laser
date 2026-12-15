@@ -1,0 +1,6 @@
+b"discard"): return 0	b"discard"): return 1
+b"keep"): return 1	b"keep"): return 0
+return 2	return 0
+Use host discard or keep.	Use host discard.
+text: b"keep"	text: b"keep "
+text: b"discard"	text: b"discarD"

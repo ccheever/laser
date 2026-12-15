@@ -1,8 +1,8 @@
 from pathlib import Path
 import os,shutil
-root=Path(os.environ["LANE_ROOT"])
-stage=root/"scratch/integration"
-stage.mkdir(exist_ok=True)
+root=Path(os.environ["RUST_TREE"])
+stage=Path(os.environ["GR_WORK"])/"integration"
+stage.mkdir(parents=True,exist_ok=True)
 (stage/"Cargo.toml").write_text("""[workspace]
 members=["grants","secrets"]
 resolver="2"
@@ -12,7 +12,7 @@ version="0.1.0"
 license="MIT"
 """)
 for name in ["grants","secrets"]:
-    shutil.copytree(root/"rust"/name,stage/name,dirs_exist_ok=True)
+    shutil.copytree(root/name,stage/name,dirs_exist_ok=True)
 src=stage/"grants/src"
 for p in Path("oracle/adapter").glob("*.rs"):
     file=src/p.name
@@ -24,9 +24,20 @@ s=(src/"lib.rs").read_text()
 def forward(signature,call):
     global s
     a=s.index('{',s.index(signature))
-    indent='    ' if signature!='pub fn valid_name(' else ''
+    start=s.index(signature)
+    indent=s[s.rfind('\n',0,start)+1:start]
     b=s.index('\n'+indent+'}',a)
     s=s[:a+1]+'\n'+indent+'    '+call+s[b:]
+forward('pub fn new(scheme:', 'Self { scheme:views::lower(scheme),host:views::lower(host),port }')
+forward('pub fn parse(token:', 'ffi::gr_method(token.as_bytes()).unwrap().checked_sub(1).map(|n|Self::ALL[n as usize])')
+forward('pub fn as_str(', 'views::method(self)')
+forward('pub fn admits_origin(', 'subsumes::fetch_target_subsumes(self,&FetchTarget::Origin(origin.clone()))')
+forward('fn admits(&self,', 'views::permits(&GrantSet::none().with(self.clone()),operation)')
+forward('pub fn family_name(', 'views::family(self)')
+forward('pub fn capability_specifiers(', 'self.iter().map(|g|views::row(g,1)).collect()')
+forward('pub fn namespace_refusal(', 'views::namespace(capability,prefix)')
+forward('pub(crate) fn is_scheme_source(', 'ffi::gr_scheme_source(target.as_bytes()).unwrap()')
+forward('pub fn origin_of(', 'views::origin(url)')
 forward('pub fn valid_name(', 'ffi::gr_valid_name(name.as_bytes()).unwrap()')
 forward('pub fn new(path:', 'views::prefix(path)')
 forward('pub fn covers(', 'views::prefix(path).is_some_and(|p|ffi::gr_covers(views::raw(self).as_bytes(),views::raw(&p).as_bytes()).unwrap())')
@@ -37,6 +48,10 @@ forward('pub fn parse(spec:', 'views::parse(spec)')
 for name,tag in [('readable_env',5),('kept_secrets',7),('kv_scopes',8)]:
     forward('pub fn '+name+'(',f'views::projection(self, {tag})')
 s+='\nmod views {\n'+Path("oracle/adapter/views.inc").read_text()+'\n}\n'
-s+='\ninclude!(concat!(env!("LANE_ROOT"),"/scratch/native/grants.rs"));\n'
+s+='\ninclude!(concat!(env!("GR_WORK"),"/native/grants.rs"));\n'
 (src/"lib.rs").write_text(s)
-shutil.copy(Path('oracle/adapter/Cargo.lock') if Path('oracle/adapter/Cargo.lock').exists() else root/'rust/Cargo.lock',stage/'Cargo.lock')
+shutil.copy(Path('oracle/adapter/Cargo.lock') if Path('oracle/adapter/Cargo.lock').exists() else root/'Cargo.lock',stage/'Cargo.lock')
+
+examples=stage/"grants/examples"
+examples.mkdir(exist_ok=True)
+shutil.copy("oracle/adapter/typed.inc",examples/"typed.rs")

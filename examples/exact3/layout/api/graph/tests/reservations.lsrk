@@ -1,0 +1,88 @@
+// These checks require states the public Rust crate cannot manufacture.
+pub fn test_la_graph_capacity() -> bool:
+	facets fuel
+	var slots: FixedArray[u32, 14]=fixed_new()
+	var rows: FixedArray[u64, 52]=fixed_new()
+	var fifo: FixedArray[u64, 2]=fixed_new()
+	var larger: FixedArray[u64, 8]=fixed_new()
+	var ids: FixedArray[u32, 2]=fixed_new()
+	let none=LaOptionalId(present: false, id: 0)
+	let f=la_graph_blank()
+	if la_fragment_arena_insert(edit slots: slots.as_mut_slice(), edit rows: rows.as_mut_slice(), fragment: f, children: ids.as_slice().take(0), reserved: false)!=LA_GRAPH_NONE: return false
+	if la_fragment_arena_insert(edit slots: slots.as_mut_slice(), edit rows: rows.as_mut_slice(), fragment: f, children: ids.as_slice().take(0), reserved: true)!=0: return false
+	ids[1]=7
+	if la_fragment_arena_own(edit slots: slots.as_mut_slice(), children: ids.as_slice()): return false
+	if slots[7]!=1: return false
+	ids[1]=0
+	var parent=f
+	parent.children=LaChildList(directory: 9, count: 2)
+	parent.exclusions_out=LaOptionalId(present: true, id: 0)
+	parent.break_token=LaOptionalId(present: true, id: 5)
+	parent.lines=LaOptionalId(present: true, id: 7)
+	if la_fragment_arena_insert(edit slots: slots.as_mut_slice(), edit rows: rows.as_mut_slice(), fragment: parent, children: ids.as_slice(), reserved: true)!=1: return false
+	if slots[7]!=3 or slots[1]!=2: return false
+	if la_graph_allocate(edit slots: slots.as_mut_slice())!=LA_GRAPH_NONE: return false
+	if not la_fragment_arena_release(edit slots: slots.as_mut_slice(), edit fifo: fifo.as_mut_slice(), id: 1): return false
+	if la_fragment_arena_release(edit slots: slots.as_mut_slice(), edit fifo: fifo.as_mut_slice(), id: 1): return false
+	if la_graph_retire(edit slots: slots.as_mut_slice(), rows: rows.as_slice(), edit fifo: fifo.as_mut_slice(), child: 1, following: none, inline_ids: ids.as_slice()): return false
+	if slots[1]!=2 or slots[7]!=3 or slots[12]!=1 or fifo[0]!=1: return false
+	if not la_graph_grow_queue(old: fifo.as_slice(), edit fresh: larger.as_mut_slice()): return false
+	if not la_graph_retire(edit slots: slots.as_mut_slice(), rows: rows.as_slice(), edit fifo: larger.as_mut_slice(), child: 1, following: none, inline_ids: ids.as_slice()): return false
+	if slots[1]!=1 or slots[8]!=2 or as_u32(larger[0])!=6: return false
+	if larger[2]!=la_graph_pair(hi: LA_GRAPH_SPACE, lo: 0): return false
+	if larger[3]!=la_graph_pair(hi: LA_GRAPH_EXCLUSION, lo: 0): return false
+	if larger[4]!=la_graph_pair(hi: LA_GRAPH_TOKEN, lo: 5): return false
+	if larger[5]!=la_graph_pair(hi: LA_GRAPH_LINES, lo: 7): return false
+	if larger[6]!=la_graph_pair(hi: LA_GRAPH_FRAGMENT, lo: 0) or larger[7]!=larger[6]: return false
+	if la_graph_allocate(edit slots: slots.as_mut_slice())!=2: return false
+	return not la_fragment_arena_contains(slots: slots.as_slice(), id: 1)
+
+pub fn test_la_graph_saturation() -> bool:
+	facets fuel
+	var slots: FixedArray[u32, 9]=fixed_new()
+	var fifo: FixedArray[u64, 1]=fixed_new()
+	slots[0]=LA_GRAPH_NONE
+	if la_graph_allocate(edit slots: slots.as_mut_slice())!=LA_GRAPH_NONE: return false
+	slots[0]=0
+	if la_graph_allocate(edit slots: slots.as_mut_slice())!=0: return false
+	if la_fragment_arena_release(edit slots: slots.as_mut_slice(), edit fifo: fifo.as_mut_slice(), id: 0): return false
+	if slots[7]!=1 or slots[8]!=0: return false
+	slots[7]=LA_GRAPH_NONE
+	if la_fragment_arena_retain(edit slots: slots.as_mut_slice(), id: 0): return false
+	return slots[7]==LA_GRAPH_NONE and not la_fragment_arena_retain(edit slots: slots.as_mut_slice(), id: 1)
+
+pub fn test_la_graph_reentrant() -> bool:
+	facets fuel
+	var fifo: FixedArray[u64, 4]=fixed_new()
+	let none=LaOptionalId(present: false, id: 0)
+	let ex=LaOptionalId(present: true, id: 41)
+	let token=LaOptionalId(present: true, id: 42)
+	if not la_fragment_arena_retire_list(edit fifo: fifo.as_mut_slice(), handle: 10, length: 8): return false
+	if not la_release_queue_is_empty(fifo.as_slice()): return false
+	if not la_fragment_arena_retire_list(edit fifo: fifo.as_mut_slice(), handle: 11, length: 9): return false
+	let job=la_graph_front(fifo.as_slice())
+	if job!=la_graph_pair(hi: LA_GRAPH_ITEMS, lo: 11): return false
+	if la_graph_complete(edit fifo: fifo.as_mut_slice(), request: job+1, first: none, second: none, directory: false): return false
+	if not la_graph_complete(edit fifo: fifo.as_mut_slice(), request: job, first: none, second: none, directory: false): return false
+	if not la_fragment_arena_release_space(edit fifo: fifo.as_mut_slice(), exclusions: ex, token: token): return false
+	if not la_graph_enqueue(edit fifo: fifo.as_mut_slice(), tag: LA_GRAPH_ITEMS, id: 11): return false
+	if la_fragment_arena_release_space(edit fifo: fifo.as_mut_slice(), exclusions: ex, token: token): return false
+	return fifo[2]==la_graph_pair(hi: LA_GRAPH_EXCLUSION, lo: 41) and fifo[3]==la_graph_pair(hi: LA_GRAPH_TOKEN, lo: 42) and fifo[1]==job
+
+pub fn test_la_graph_chunk() -> bool:
+	facets fuel
+	var slots: FixedArray[u32, 9]=fixed_new()
+	var rows: FixedArray[u64, 26]=fixed_new()
+	var fifo: FixedArray[u64, 4]=fixed_new()
+	var ids: FixedArray[u32, 1]=fixed_new()
+	let none=LaOptionalId(present: false, id: 0)
+	let next=LaOptionalId(present: true, id: 16)
+	if la_graph_chunk_next(index: 0, count: 32)!=1 or la_graph_chunk_next(index: 31, count: 32)!=0: return false
+	if la_graph_allocate(edit slots: slots.as_mut_slice())!=0: return false
+	if not la_graph_enqueue(edit fifo: fifo.as_mut_slice(), tag: LA_GRAPH_CHILDREN, id: 3): return false
+	let work=la_graph_front(fifo.as_slice())
+	if not la_graph_complete(edit fifo: fifo.as_mut_slice(), request: work, first: next, second: none, directory: false): return false
+	if not la_graph_retire(edit slots: slots.as_mut_slice(), rows: rows.as_slice(), edit fifo: fifo.as_mut_slice(), child: 0, following: next, inline_ids: ids.as_slice().take(0)): return false
+	if la_graph_front(fifo.as_slice())!=la_graph_pair(hi: LA_GRAPH_CHUNK, lo: 16): return false
+	let _=la_graph_pop(edit fifo: fifo.as_mut_slice())
+	return la_graph_front(fifo.as_slice())==la_graph_pair(hi: LA_GRAPH_SPACE, lo: 0)

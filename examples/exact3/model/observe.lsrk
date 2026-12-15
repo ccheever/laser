@@ -70,7 +70,9 @@ fn model_state_key(edit m: Slice[u64]) -> u32:
 	let wrote63=model_space(edit m:, v: m[MODEL_NEXT_TICKET])
 	let wrote64=model_space(edit m:, v: m[MODEL_NEXT_OP])
 	let wrote65=model_space(edit m:, v: m[MODEL_PRESS])
-	if model_kept(m:, key: 0):
-		let wrote67=model_write(edit m:, s: b" 0 2")
+	var key=as_u32(m[MODEL_KEYS])
+	while key!=0:
+		let part=model_space(edit m:, v: m[key+1])
+		key=as_u32(m[key])
 	let wrote68=model_put(edit m:, c: 10)
 	return model_copy(edit m:, s: m[MODEL_IMAGE])

@@ -1,0 +1,8 @@
+record RgDy:
+	hi: u64
+	lo: u64
+	e: i32
+	sign: i32
+record RgPatch:
+	kind: u64
+	plane: u64

@@ -7,33 +7,36 @@
     "macOS-27.2.1-arm64-arm-64bit",
     "rustc 1.100.1 (20ddd0171 2026-11-25)"
   ],
-  "source_sha256": "3337862bc4bf5a5d6e3a0753ac32cebd98fdeda2e444a821b6d7efeb28a3b745",
+  "source_sha256": "7bd3b86261bc2568bded3253e6cfa7e4b8f3af097e80fe6e924a32507e481568",
   "rungs": {
     "1": {
       "native64": {
-        "approved": 382,
-        "residual": 253
+        "approved": 685,
+        "residual": 457
       },
       "wasm32": {
-        "approved": 382,
-        "residual": 253
+        "approved": 685,
+        "residual": 457
       }
     },
     "2": {
       "vectors": {
-        "receipts": 18,
+        "receipts": 21,
         "names": 78,
+        "fields": 1863,
         "bundle": 2502,
         "corrupt": 2,
         "search": 7,
         "paths": 18,
         "distance": 35,
         "header": 4,
-        "index": 25
+        "index": 25,
+        "lantern": 36,
+        "sidecars": 49
       },
-      "sha256": "f3f8bf1e1868313342727e3fc3ccb39efcaee73d02437871823e0fba0966c11f",
-      "three_arm": 9,
-      "wasm": 9,
+      "sha256": "1b774f92e462e702753b2b8cbacac21e6a48fa153473c35f059d6cb323e78f99",
+      "three_arm": 12,
+      "wasm": 12,
       "mutations_rejected": [
         "name",
         "format",
@@ -50,16 +53,27 @@
         "entity",
         "erase",
         "receipt",
-        "receipt_text"
+        "receipt_text",
+        "fields",
+        "encode",
+        "identity",
+        "once",
+        "splice",
+        "resolved",
+        "used",
+        "callback",
+        "sentence_hex",
+        "sentence_order"
       ]
     },
     "3": {
-      "claimed": false
+      "claimed": false,
+      "reason": "The adapter still links unported bodies."
     }
   },
   "commands": [
     {
-      "command": "cargo build --offline --locked --release --message-format=json -p exact-game-scene -p exact-game-core",
+      "command": "cargo build --offline --locked --release --message-format=json -p exact-game-scene -p exact-game-core -p exact-game-lantern-field -p exact-game-physics-kinematic",
       "code": 0
     },
     {
@@ -91,7 +105,7 @@
       "code": 0
     },
     {
-      "command": "rustc --edition=2021 -O -C overflow-checks=yes -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-data/7ff239ea2c6dc76b/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/282599441a28eeb3/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/60cd2b66c2482376/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-math/9311b495a087c338/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-scene/faaabae62cf6be10/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-store/ed826e671b5ea418/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/1cd494e18e871a5c/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/5f366310a1b03a0b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/c887f48275524516/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/fb30319a9321fd25/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/1b6a69ad02386021/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/2b60b84eead63e0e/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/ff4818cc1a0f3e56/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/eac5082ca85cf63a/out --extern exact_game_scene=$CARGO_TARGET_DIR/release/libexact_game_scene.rlib --extern exact_game_core=$CARGO_TARGET_DIR/release/libexact_game_core.rlib ./oracle/vectors.rs -o $OUT/record --cfg exact_clips_delivery_refusals",
+      "command": "rustc --edition=2021 -O -C overflow-checks=yes -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-2d/2a75955cff010341/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-asset/01d1db54d863e7af/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-audio/ada236f892c5e67b/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-camera/613ba5a53e4ce9a0/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-collide/7d33beea306d388f/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-data/7ff239ea2c6dc76b/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/282599441a28eeb3/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/60cd2b66c2482376/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-fx/1b69d29aad265344/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-host/7429bf3a2097c718/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-input/9923b50afe26e730/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-math/9311b495a087c338/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-physics-kinematic/92103dbd4acf012c/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-post/a057d15766b53424/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-render-core/da98490f45b7f65d/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-replay/75b427ff260feff7/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-scenario/0ab8f3021d3b52a4/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-scene/faaabae62cf6be10/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-session/15de244d64ae803b/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-spatial/bbcd1b0691988dca/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-steer/328d4e9623ee5804/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-store/ed826e671b5ea418/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-web/4635445fbd2fcbdf/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/cbeaccca0f8612c8/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/ba50514bc4762688/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/1cd494e18e871a5c/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/5f366310a1b03a0b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/c887f48275524516/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/fb30319a9321fd25/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/1b6a69ad02386021/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/2b60b84eead63e0e/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/ff4818cc1a0f3e56/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/eac5082ca85cf63a/out --extern exact_game_scene=$CARGO_TARGET_DIR/release/libexact_game_scene.rlib --extern exact_game_core=$CARGO_TARGET_DIR/release/libexact_game_core.rlib --extern exact_game_lantern_field=$CARGO_TARGET_DIR/release/libexact_game_lantern_field.rlib --extern exact_game_physics_kinematic=$CARGO_TARGET_DIR/release/libexact_game_physics_kinematic.rlib ./oracle/vectors.rs -o $OUT/record",
       "code": 0
     },
     {
@@ -107,7 +121,7 @@
       "code": 0
     },
     {
-      "command": "node ./oracle/wasm.mjs laser_test_gs_receipts laser_test_gs_names laser_test_gs_bundle laser_test_gs_corrupt laser_test_gs_search laser_test_gs_paths laser_test_gs_distance laser_test_gs_header laser_test_gs_index",
+      "command": "node ./oracle/wasm.mjs laser_test_gs_receipts laser_test_gs_names laser_test_gs_fields laser_test_gs_bundle laser_test_gs_corrupt laser_test_gs_search laser_test_gs_paths laser_test_gs_distance laser_test_gs_header laser_test_gs_index laser_test_gs_lantern laser_test_gs_sidecars",
       "code": 0
     },
     {
@@ -175,6 +189,46 @@
       "code": 1
     },
     {
+      "command": "laser test $OUT/fields.lsrk --target=native64",
+      "code": 1
+    },
+    {
+      "command": "laser test $OUT/encode.lsrk --target=native64",
+      "code": 1
+    },
+    {
+      "command": "laser test $OUT/identity.lsrk --target=native64",
+      "code": 1
+    },
+    {
+      "command": "laser test $OUT/once.lsrk --target=native64",
+      "code": 1
+    },
+    {
+      "command": "laser test $OUT/splice.lsrk --target=native64",
+      "code": 1
+    },
+    {
+      "command": "laser test $OUT/resolved.lsrk --target=native64",
+      "code": 1
+    },
+    {
+      "command": "laser test $OUT/used.lsrk --target=native64",
+      "code": 1
+    },
+    {
+      "command": "laser test $OUT/callback.lsrk --target=native64",
+      "code": 1
+    },
+    {
+      "command": "laser test $OUT/sentence_hex.lsrk --target=native64",
+      "code": 1
+    },
+    {
+      "command": "laser test $OUT/sentence_order.lsrk --target=native64",
+      "code": 1
+    },
+    {
       "command": "cargo test --locked --offline -p exact-game-scene",
       "code": 101
     },
@@ -191,14 +245,14 @@
     "passed": 122,
     "failed": 1,
     "ignored": 2,
-    "output": "cene_bundle_starts_a_world ... ok\n\nfailures:\n\n---- every_test_file_is_registered stdout ----\n\nthread 'every_test_file_is_registered' (12702338) panicked at scene/tests/../../render-core/tests/suite/registered.rs:13:5:\n 6 | export function assertBunVersion(running = process.versions.bun, packageManager = JSON.parse(readFileSync(PACKAGE, 'utf8')).packageManager, options = {}) {\n 7 |   const pinned = /^bun@(\\d+\\.\\d+\\.\\d+)$/.exec(packageManager)?.[1], parts = version => version.split('.').map(Number);\n 8 |   if (!pinned) throw Error(`packageManager ${JSON.stringify(packageManager)} is not a Bun version; fix: write bun@<major>.<minor>.<patch> in package.json`);\n 9 |   if (parts(running).reduce((order, n, i) => order || n - parts(pinned)[i], 0) >= 0) return;\n10 |   const { home = process.env.HOME, argv = process.argv.slice(1) } = options, executable = `.bun-${pinned}/bin/bun`, quote = value => `'${String(value).replaceAll(\"'\", \"'\\\\''\")}'`;\n11 |   if (!home || !existsSync(`${home}/${executable}`)) throw Error(`Bun ${running} is older than the pinned Bun ${pinned}; fix: install it from game/GUIDE.md under \u201cPinned Bun\u201d, then run this command again`);\n                                                                ^\nerror: Bun 1.3.14 is older than the pinned Bun 1.4.5; fix: install it from game/GUIDE.md under \u201cPinned Bun\u201d, then run this command again\n      at assertBunVersion ($RUST_TREE/game/web/bun-pin.mjs:11:60)\n      at $RUST_TREE/game/web/bun-pin.mjs:15:1\n\nBun v1.3.14 (macOS arm64)\n\n\n\nfailures:\n    every_test_file_is_registered\n\ntest result: FAILED. 122 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 7.15s\n\nerror: test failed, to rerun pass `-p exact-game-scene --test suite`\n"
+    "output": "cene_bundle_starts_a_world ... ok\n\nfailures:\n\n---- every_test_file_is_registered stdout ----\n\nthread 'every_test_file_is_registered' (thread) panicked at scene/tests/../../render-core/tests/suite/registered.rs:13:5:\n 6 | export function assertBunVersion(running = process.versions.bun, packageManager = JSON.parse(readFileSync(PACKAGE, 'utf8')).packageManager, options = {}) {\n 7 |   const pinned = /^bun@(\\d+\\.\\d+\\.\\d+)$/.exec(packageManager)?.[1], parts = version => version.split('.').map(Number);\n 8 |   if (!pinned) throw Error(`packageManager ${JSON.stringify(packageManager)} is not a Bun version; fix: write bun@<major>.<minor>.<patch> in package.json`);\n 9 |   if (parts(running).reduce((order, n, i) => order || n - parts(pinned)[i], 0) >= 0) return;\n10 |   const { home = process.env.HOME, argv = process.argv.slice(1) } = options, executable = `.bun-${pinned}/bin/bun`, quote = value => `'${String(value).replaceAll(\"'\", \"'\\\\''\")}'`;\n11 |   if (!home || !existsSync(`${home}/${executable}`)) throw Error(`Bun ${running} is older than the pinned Bun ${pinned}; fix: install it from game/GUIDE.md under \u201cPinned Bun\u201d, then run this command again`);\n                                                                ^\nerror: Bun 1.3.14 is older than the pinned Bun 1.4.5; fix: install it from game/GUIDE.md under \u201cPinned Bun\u201d, then run this command again\n      at assertBunVersion ($RUST_TREE/game/web/bun-pin.mjs:11:60)\n      at $RUST_TREE/game/web/bun-pin.mjs:15:1\n\nBun v1.3.14 (macOS arm64)\n\n\n\nfailures:\n    every_test_file_is_registered\n\ntest result: FAILED. 122 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 6.67s\n\nerror: test failed, to rerun pass `-p exact-game-scene --test suite`\n"
   },
   "adapter": {
     "exact-game-scene": {
       "passed": 122,
       "failed": 1,
       "ignored": 2,
-      "output": "test every_test_file_is_registered ... FAILED\nfailures:\nthread 'every_test_file_is_registered' (12707036) panicked at scene/tests/../../render-core/tests/suite/registered.rs:13:5:\nerror: Bun 1.3.14 is older than the pinned Bun 1.4.5; fix: install it from game/GUIDE.md under \u201cPinned Bun\u201d, then run this command again\nfailures:\ntest result: FAILED. 122 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 7.08s\nerror: test failed, to rerun pass `-p exact-game-scene --test suite`"
+      "output": "test every_test_file_is_registered ... FAILED\nfailures:\nthread 'every_test_file_is_registered' (thread) panicked at scene/tests/../../render-core/tests/suite/registered.rs:13:5:\nerror: Bun 1.3.14 is older than the pinned Bun 1.4.5; fix: install it from game/GUIDE.md under \u201cPinned Bun\u201d, then run this command again\nfailures:\ntest result: FAILED. 122 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 8.98s\nerror: test failed, to rerun pass `-p exact-game-scene --test suite`"
     },
     "exact-game-scene-text": {
       "passed": 211,

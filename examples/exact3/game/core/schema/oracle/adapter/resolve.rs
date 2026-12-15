@@ -4,14 +4,23 @@ fn resolve(registration: Registration) -> Result<Schema, SimError> {
         (hook.check)(&*hook.definition)?;
     }
     let mut wire = WireLists::lists(&registration.lists);
-    for id in &registration.content { wire.push(10, *id, ""); }
+    for id in &registration.content {
+        wire.push(10, *id, "");
+    }
     let count = registration.capabilities.len();
     let mut table = vec![0; 8 * (wire.names.len() + count)];
     let mut named = Vec::new();
     let mut owners = Vec::new();
     let s = loop {
-        let s = gc_schema_new(registration.hz, registration.page_rows as u64,
-            &wire.words, &wire.text, count.try_into().unwrap(), &mut table).unwrap();
+        let s = gc_schema_new(
+            registration.hz,
+            registration.page_rows as u64,
+            &wire.words,
+            &wire.text,
+            count.try_into().unwrap(),
+            &mut table,
+        )
+        .unwrap();
         let (a, b) = (s.first as usize, s.second as usize);
         match s.code {
             0 => break s,
@@ -36,19 +45,41 @@ fn resolve(registration: Registration) -> Result<Schema, SimError> {
         }
     };
     // The pages group owns this replaceable validator, including its seeded double.
-    if let Some((_, _, _, check)) = registration.paged.first() { check(&registration)?; }
+    if let Some((_, _, _, check)) = registration.paged.first() {
+        check(&registration)?;
+    }
     let slot = |row: u32| table[8 * row as usize + 7];
-    let order = |lane: usize, n: u32| (0..n as usize)
-        .map(|i| slot(table[i*8+lane]) as usize).collect::<Vec<_>>();
-    let resource_bases = registration.lists.iter().enumerate()
-        .map(|(i,l)| (l.id,slot(table[8*i]))).collect();
-    let tracks = (0..s.lists as usize).find(|i| table[8*i] == s.tracks)
-        .map_or(&[][..], |i| std::slice::from_ref(registration.lists[i].deadlines.unwrap()));
+    let order = |lane: usize, n: u32| {
+        (0..n as usize)
+            .map(|i| slot(table[i * 8 + lane]) as usize)
+            .collect::<Vec<_>>()
+    };
+    let resource_bases = registration
+        .lists
+        .iter()
+        .enumerate()
+        .map(|(i, l)| (l.id, slot(table[8 * i])))
+        .collect();
+    let tracks = (0..s.lists as usize)
+        .find(|i| table[8 * i] == s.tracks)
+        .map_or(&[][..], |i| {
+            std::slice::from_ref(registration.lists[i].deadlines.unwrap())
+        });
     Ok(Schema {
         columns: registration.lists.iter().flat_map(|l| l.columns).collect(),
-        resources: registration.lists.iter().flat_map(|l| l.resources).collect(),
-        saved: order(3,s.saved), resources_by_id: order(4,s.resources),
-        capabilities_by_name: order(5,s.capabilities), content: order(6,s.content),
-        tracks, owners, resource_bases, registration, wire,
+        resources: registration
+            .lists
+            .iter()
+            .flat_map(|l| l.resources)
+            .collect(),
+        saved: order(3, s.saved),
+        resources_by_id: order(4, s.resources),
+        capabilities_by_name: order(5, s.capabilities),
+        content: order(6, s.content),
+        tracks,
+        owners,
+        resource_bases,
+        registration,
+        wire,
     })
 }

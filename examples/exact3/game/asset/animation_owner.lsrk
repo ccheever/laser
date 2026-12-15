@@ -1,0 +1,37 @@
+// Successful admission retains the supplied buffer by slot. State is
+// (slot, byte length). A released owner has no buffer and no legal loans.
+@export_abi
+pub fn ga_owner_open(b: Slice[u8], slot: u32, edit state: Slice[u32], edit pairs: Slice[u32]) -> u32:
+	if slot==GA_NONE or pairs.len<28: return 838
+	var spans: FixedArray[u32,15]=fixed_new()
+	let err=ga_animation(b:, edit spans: spans.as_mut_slice())
+	if err!=0: return err
+	let code=ga_view(spans: spans.as_slice(), size: b.len, edit pairs:)
+	if code!=0: return code
+	state[0]=slot
+	state[1]=b.len
+	return 0
+
+@export_abi
+pub fn ga_owner_bytes(state: Slice[u32]) -> u32:
+	if state[0]==GA_NONE: return 0
+	return state[1]
+
+@export_abi
+pub fn ga_owner_loans(state, pairs: Slice[u32], edit loans: Slice[u32]) -> u32:
+	if state[0]==GA_NONE: return 837
+	if pairs.len!=28 or loans.len<28: return 827
+	for i in 0..<14:
+		let start=pairs[i*2]
+		let end=pairs[i*2+1]
+		if start>end or end>state[1]: return 827
+		loans[i*2]=start
+		loans[i*2+1]=end
+	return 0
+
+@export_abi
+pub fn ga_owner_release(edit state: Slice[u32]) -> u32:
+	let slot=state[0]
+	state[0]=GA_NONE
+	state[1]=0
+	return slot
