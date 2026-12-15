@@ -103,7 +103,7 @@ another stage in that publication. See coverage.csv for each boundary.
   The K bridge reader canonicalizes inbound declarations. The adapter
   retains those bytes. K quotes and combines the surface names with the
   declarations, parses argument literals and writes either JavaScript or
-  an error. The bridge reader still loses the original serde error location.
+  an error. The typed visitor reruns on malformed input to recover the error text and location.
 - K assembles world selection, option order, delivery digest, markers,
   canvas, surface rows and runtime scripts. Rust supplies plan constants,
   route and expression facts, confined directory operations, map transfer
@@ -134,6 +134,12 @@ sanitize. The pinned Rust checkout is only needed for oracle work.
 | ./check.sh | Run isolated checks, generated comparisons, stock controls and full linked web and routes suites. Fail on any unresolved difference or failed suite. |
 | ./check.sh bench | Run the optimized enabled pagehide wiring workload and write raw pairs to baseline.csv. |
 
+The default check replays message vectors through oracle/adapter/message.rs
+and requires failure with either native binding skipped. The results are
+in oracle/skip-message.json. The harness projects immutable lowered rows.
+It uses JSON only to read the oracle fixtures and to reconstruct input
+bytes held by the delivery owner.
+
 The default check also writes integration.json. For each observed ABI
 entry with a runnable passing Rust test, the driver reruns that executable
 normally and with an early error in that one binding. Check the skip
@@ -146,7 +152,7 @@ with the lane environment and RUST_TREE set. It exits nonzero for open
 differences. The original octet-loop compiler reduction has its own command
 in BLOCKERS.md. These probes are excluded from the production join.
 
-Scaffolding has 1,140 handwritten Rust lines in oracle/adapter and 2,461
+Scaffolding has 1,155 handwritten Rust lines in oracle/adapter and 2,618
 lines across check.sh and the top-level Python, Rust, Wasm and K sources
 in oracle. Generated bindings, replay source, logs and vectors are excluded.
-The 2,336 production K lines include the scripts and scalar tables.
+The 2,576 production K lines include the scripts and scalar tables.

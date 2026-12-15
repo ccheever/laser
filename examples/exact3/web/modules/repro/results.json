@@ -1,6 +1,6 @@
 {
   "ok": false,
-  "passed": 4,
+  "passed": 5,
   "failed": 4,
   "pilot_fuel": 5000000,
   "fuel_exhausted": 0,
@@ -43,5 +43,5 @@
       "checked_success": true
     }
   ],
-  "elapsed_ms": 22755.727
+  "elapsed_ms": 23049.773
 }

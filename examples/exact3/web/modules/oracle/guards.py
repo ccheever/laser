@@ -45,3 +45,22 @@ def guard(work, text, env, trace):
                     failures[name]=thread
                     break
     return dict(refused=rejected,survived=failures,unpaired=sorted(calls.keys()-rejected.keys()-failures.keys()))
+
+def message_probe(run, work, libs):
+    """The crate tests need not reach the message compiler. Check that adapter independently."""
+    import json
+    env=dict(os.environ,BINDINGS=str(instrument(work)),ADAPTER=str(Path('oracle/adapter/lib.rs').resolve()),
+             SEND=str(Path('oracle/adapter/message.rs').resolve()))
+    exe=work/'send-replay'
+    run('rustc','--edition=2021','-O','oracle/adapter_replay.rs',*libs,'-L',work,'-lstatic=webmodules','-o',exe,env=env)
+    count=int(run(exe,env=env))
+    expected=sum(json.loads(line)['op']=='send' for line in Path('oracle/vectors.jsonl').read_text().splitlines())
+    assert count and count==expected
+    refused=[]
+    for name in ['web_world_send','web_world_declarations']:
+        reply=subprocess.run([exe],env=dict(env,MODULES_SKIP=name),capture_output=True,text=True)
+        assert reply.returncode and '424242' in reply.stderr, (name,reply.stderr)
+        refused.append(name)
+    report=dict(cases=count,refused=refused)
+    print('message adapter',report,flush=True)
+    Path('oracle/skip-message.json').write_text(json.dumps(report,indent=2)+'\n')

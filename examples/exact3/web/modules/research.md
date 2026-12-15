@@ -14,7 +14,7 @@ owned inputs and the returned String. The allocator records requested Rust heap
 bytes, including adapter and input, excluding stack and C allocations. The K
 writer uses slices only. K lost all seven time pairs on this loaded host.
 
-## Recheck on 91ed8193
+## Earlier check on 91ed8193
 
 [observed] The previous checkout had recorded evidence for only the original
 hook. The expanded module graph now builds for native and wasm32. See
@@ -106,7 +106,7 @@ ABI avoids exposing a pointer to a Rust Code or a world delivery.
 The preview adapter stores unsorted origin bytes until K selects the
 literal subset, adds declared origins only for a bound source and
 deduplicates. Twelve policy and twelve head cases compare with the
-original Rust functions. Non-ASCII host conversion is still missing.
+original Rust functions. At this stage non-ASCII host conversion was still missing.
 
 [observed] A mutated merge consumed the plain row on a greater-than
 comparison. The overlapping test passed because the two mistakes
@@ -124,61 +124,106 @@ could retain the sorted tables across route, view and resource queries.
 Until those costs are measured, a cheaper lookup in isolation would
 not establish a faster publication. No language change proposed.
 
-## Experimental workload and ownership
+## Current experiment on 335a4d45
 
-[observed] The final seven alternating optimized world wire pairs
-measure 2,000 calls each. The median K to Rust elapsed ratio was 4.37
-with a range of 4.32 to 8.61. The corresponding repeated Rust control
-was 1.00 with a range of 0.70 to 1.06. Rust requested 9,428,000 heap
-bytes per batch and the K path with its Rust adapter requested 4,648,000.
-These are cumulative requested sizes, excluding stack and native memory
-outside the Rust allocator. Neither peak memory nor integrated cost was
-measured. The same private wire function runs in the Rust control and
-shipping Rust. Only the enabled fact is projected. There is no measured
-case for adopting the port. Keep the Rust implementation.
+The reference runs on rustc 1.100.1. The previous native and Wasm
+builds used 91ed8193. The native build had refused the nested shift loop
+in the older preview work. The same minimal loop now verifies with one
+of eleven sites approved on wasm32. The production u64 address reader
+keeps the explicit u32 shift count. No remaining row needs a compiler
+change to share record fields. The host paths, upstream Contract source
+map, typed operation model and publication census are still external
+objects. Changing the ABI for a local row cannot produce those inputs.
 
-[observed] The full trial used the earlier package and world writers.
-The subsequent adapter was type checked against the pinned Cargo
-artifacts and exercises more K through the original library and owned
-test targets. The existing source inspection reads the original
-modules.rs. The linked adapter executes modules_adapter.rs. Its claims
-are limited to production bodies and traced results, and the legacy
-source assertions provide no assurance about K. See REPORT.md for
-the two runs and external blockers. No sub-RFC was opened because this
-study makes no proposal to change K.
+The source audit runs on the joined production module. It checks for
+duplicate declarations, i64 slices, f32 literals and large local arrays.
+The compiler checks unresolved calls. An equal-length unequal pair and a
+nonzero offset exercise variable needles. The audit also compares every
+imported base file with snapshot 006 and checks the assigned coverage
+paths against the other groups.
 
-## URL comparison beyond the passing cases
+### Provider and world ownership
 
-[observed] The separately linked origin comparison in oracle/origins.tsv
-used the original url_origin function and the verified K library. Rust
-normalized the Unicode names, percent-encoded UTF-8 and ideographic full
-stop. K rejected those four. Rust rejected the empty and invalid encoded
-labels that K accepted. Both agreed on a canonical encoded name and an
-empty interior label. Keep preview.rs at rung 1. Treat the two overbroad
-admissions as correctness defects. The accepted ASCII syntax by itself
-is insufficient to validate an encoded internationalized name.
+K owns the pending path indices, sort and action selection for the app's
+modules/web walk. One checked request spans each list, canonicalization
+or read. The Rust host assigns contiguous handles to directory entries
+and owns the opaque paths. A K heap orders children and a LIFO index
+table retains the unvisited paths across calls. Cancellation invalidates
+the epoch. A stale identity leaves the current request unchanged. Returning
+the indices to the caller after each action costs a boundary crossing.
+Retaining every resolved PathBuf until the walk ends can grow with the
+number of files. The Rust recursive walker drops some paths earlier.
+There is no measurement supporting a faster integrated walk.
 
-[inferred] The dependency is the Unicode mapping and validity data as
-well as the encoding algorithm. Adding a blacklist for the observed
-spellings would fail to provide the original guarantee. There is no
-IDNA implementation in the shared base snapshot. Keep the pinned url
-parser in the shipping path. No language change is needed to express
-this work.
+The esbuild graph now crosses as bytes. K decodes the input keys, checks
+output cardinality and returns the export strings. Path failures take
+precedence over a deferred output error. The Rust host still supplies
+provider types, generated API objects and Oxc's count of import edges.
+The projected world manifest similarly carries the raw names and surface
+keys. Reachability is computed by K. A quadratic scan over two tables
+remains possible. Measure it before choosing a sorted index.
 
-## Final replay
+The bridge keeps the compact per-delivery declaration bytes in the
+projected plan. The shim passes them unchanged. K assembles the outer
+document and projects the payload. The message adapter is tested again
+against the original harvested answers with either of its bindings
+skipped. Both early returns invalidate the replay. The direct generated
+test and these adapter calls cover different stages of the path.
 
-[observed] The optimized, sanitized, Pilot and wasm32 runs agreed on
-164 harvested cases and 16 checks of private behavior. All 19 directed
-Wasm changes, the separate wire edit and 12 deterministic samples were
-refused. The separate URL probe still failed. The K-linked selected
-crate tests and stock Rust agreed on all 597 statuses. Two product
-tests exceeded the shipping Brotli ceiling. In the route control the
-first two additional stock failures were writes to an absent target
-directory. Creating the directory in a copy under scratch removed
-both errors. All 112 dependent test statuses then agreed, with five
-failures. Neither comparison passed the integration gate.
+### Generated comparisons
 
-[inferred] Keep the distinction between agreement on a known failure
-and a passing prerequisite. The full earlier suite failed in 23 targets.
-The selected run covers more K entry points, but cannot resolve the
-remaining full-suite failures. Retain Rust throughout this group.
+The generator links the same Cargo artifacts as the fixed-vector oracle.
+Use the pinned compiler-artifact filenames before switching to the stock
+dependent workspace. During an earlier run a concurrent Cargo build
+replaced transitive rlibs, leaving rustc unable to load exact_static_web
+(E0463). The current check finishes linking both probes first.
+
+One seed composes a million cases for each of the URL, policy, frame,
+send, attachment, esbuild graph and bridge readers. The bridge reports
+two comparisons on the same inputs, one for values and refusal class
+and one for exact public diagnostic bytes. The generator prints the first
+difference per comparison. Its counts include repeated grammar choices.
+It does not enumerate all Unicode, all malformed schemas, all OS paths
+or the full plan type space.
+
+The first five streams exposed 180,043 origin differences, 5,119 policy
+differences and 224 bridge differences. IgnoredAny takes an input-sized
+delimiter stack, separate from Value's recursion limit. Calling
+base_skip_field for unknown fields removed the deep-input differences.
+A second comparison found 673,804 cases where the adapter had lost a
+serde diagnostic. Replaying the typed visitor reduced that to 58 on the
+first attempt. The remaining cases involved a failing ignored field,
+escaped strings and a newline at the error cursor. The final reader uses
+the failed field's independent stack to locate the error. It renders
+the diagnostic only on refusal. This keeps diagnostic reconstruction
+off the successful read path at the cost of scanning rejected inputs twice.
+
+K maps labels from committed UTS #46 runs, handles scalar expansion,
+composes common Latin pairs and emits Punycode. It also decodes existing
+A-labels enough to validate the supported scalar subset. All eight
+initial fixed origin differences and controls now agree. The broader
+probe includes Arabic and Hindi domains for which K lacks contextual
+and bidi handling. Do not infer general URL parity from the generated
+distribution. These cases remain red in oracle/origins.tsv.
+
+### Experimental workload and adoption
+
+Seven alternating pairs in baseline.csv measure 2,000 owned calls to
+the enabled pagehide attachment hook per sample. Rust's median was
+2.172 ms per batch. The K adapter's was 11.309 ms. The median of the
+paired K/Rust ratios was 4.38 with a range of 3.13 to 8.94. The repeated
+Rust control had median ratio 1.00 with a range of 0.47 to 5.02. Host
+contention makes these uncertainty bounds descriptive. They are the
+observed extrema, with no distributional confidence claim. Every K pair
+was slower. Rust requested 9,428,000 bytes and the K adapter requested
+4,648,000 bytes per batch from Rust's global allocator. Stack, peak
+resident and native K allocations are excluded. The same private Rust
+function ships in the reference. No integrated speed or memory comparison
+is established. Keep Rust.
+
+The standing language ergonomics question is whether a borrowed ordered
+table and a capacity-checked output cursor can avoid repeated argument
+packing. Shared records and arena loans address some of the earlier
+friction. Profile the joined workload before proposing a language change.
+No language change is proposed, so there is no new sub-RFC. The lane's
+no-reviewer instruction leaves the design seats open.
