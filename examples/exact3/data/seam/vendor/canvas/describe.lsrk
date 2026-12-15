@@ -1,0 +1,144 @@
+// One transition for each change in the Debug escaping property.
+fn canvas_debug_escape(cp: u32) -> bool:
+	facets no_gc, fuel
+	if cp<127: return cp<32
+	let table=canvas_ESCAPE_EDGES
+	var lo=0
+	var hi=table.len/4
+	while lo<hi:
+		let mid=(lo+hi)/2
+		if table.read_u32_le(4*mid)<=cp: lo=mid+1
+		else: hi=mid
+	return lo%2==1
+
+fn canvas_debug_char(edit dst: Slice[u8],pos: u64,cp: u32,quote: bool) -> u64:
+	facets no_gc, fuel
+	if cp>1114111 or (cp>=55296 and cp<=57343): return pos
+	var p=pos
+	if quote:
+		var code=0
+		if cp==0: code=48
+		if cp==9: code=116
+		if cp==10: code=110
+		if cp==13: code=114
+		if cp==34 or cp==92: code=cp
+		if code!=0:
+			p=num_byte(edit dst:,pos: p,c: 92)
+			return num_byte(edit dst:,pos: p,c: code)
+		if canvas_debug_escape(cp):
+			p=num_bytes(edit dst:,pos: p,s: b"\x5cu{")
+			var shift=20
+			while shift!=0 and (cp>>shift)==0:
+				shift-=4
+			while true:
+				p=num_byte(edit dst:,pos: p,c: as_u32(canvas_hex((cp>>shift)&15)))
+				if shift==0: break
+				shift-=4
+			return num_byte(edit dst:,pos: p,c: 125)
+	var b: FixedArray[u8,4]=fixed_new()
+	let n=base_emit(edit dst: b.as_mut_slice(),at: 0,x: cp)
+	return num_bytes(edit dst:,pos: p,s: b.as_slice().take(n))
+
+@export_abi
+fn canvas_text_operands(s: Slice[u8],edit dst: Slice[f64]) -> i64:
+	facets no_gc, fuel
+	var at=0
+	var n=0
+	while at<s.len:
+		let pair=base_scalar(s:,at:)
+		if as_u32(pair)==0xffffffff: return -1
+		if n>=dst.len: return -2
+		dst[n]=u32_to_f64(as_u32(pair))
+		n+=1
+		at=as_u32(pair>>32)
+	return as_i64(n)
+
+fn canvas_tail_text(s: Slice[u8],start: u32,quote: bool,edit dst: Slice[u8],pos: u64) -> u64:
+	facets no_gc, fuel
+	var p=pos
+	let n=s.len/8
+	if start>=n: return pos
+	for i in start..<n:
+		let cp=canvas_id(canvas_at(s:,at: 8*i))
+		p=canvas_debug_char(edit dst:,pos: p,cp:,quote:)
+	return p
+
+@export_abi
+fn canvas_text_at(s: Slice[u8],start: u32,edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	return canvas_tail_text(s:,start:,quote: false,edit dst:,pos: 0)
+
+fn canvas_trim(bits: u64,edit dst: Slice[u8],pos: u64) -> u64:
+	facets no_gc, fuel
+	var b: FixedArray[u8,328]=fixed_new()
+	let written=num_format(edit dst: b.as_mut_slice(),bits:,mode: 3,frac: 3)
+	var n=written.end
+	while n>0 and b[n-1]==48:
+		n-=1
+	if n>0 and b[n-1]==46: n-=1
+	if n==2 and b[0]==45 and b[1]==48: return num_byte(edit dst:,pos:,c: 48)
+	return num_bytes(edit dst:,pos:,s: b.as_slice().take(n))
+
+fn canvas_describe_one(op: u32,raw: Slice[u8],edit dst: Slice[u8],pos: u64) -> u64:
+	facets no_gc, fuel
+	var word: FixedArray[u8,32]=fixed_new()
+	let len=canvas_word(table: canvas_OP_NAMES,index: op,edit dst: word.as_mut_slice())
+	var p=num_bytes(edit dst:,pos:,s: word.as_slice().take(len))
+	if op==21:
+		p=num_byte(edit dst:,pos: p,c: 32)
+		let index=canvas_id(canvas_at(s: raw,at: 0))
+		let size=canvas_word(table: canvas_COMPOSITE,index:,edit dst: word.as_mut_slice())
+		if size==0: return num_byte(edit dst:,pos: p,c: 63)
+		return num_bytes(edit dst:,pos: p,s: word.as_slice().take(size))
+	let n=raw.len/8
+	var numbers=n
+	if op==60: numbers=9
+	if op==61 or op==62 or op==72: numbers=4
+	if op==70: numbers=1
+	if numbers>n: numbers=n
+	for i in 0..<numbers:
+		p=num_byte(edit dst:,pos: p,c: 32)
+		p=canvas_trim(bits: canvas_bits(s: raw,at: i*8),edit dst:,pos: p)
+	if op==72:
+		p=num_bytes(edit dst:,pos: p,s: b" (")
+		p=num_unsigned(edit dst:,pos: p,v: as_u64(n-numbers))
+		return num_bytes(edit dst:,pos: p,s: b" pixels)")
+	if op==60 or op==61 or op==62 or op==70:
+		p=num_bytes(edit dst:,pos: p,s: b" \x22")
+		p=canvas_tail_text(s: raw,start: numbers,quote: true,edit dst:,pos: p)
+		p=num_byte(edit dst:,pos: p,c: 34)
+	return p
+
+// Every output line is a little-endian length followed by UTF-8.
+// Negative one asks the caller to grow scratch and retry.
+@export_abi
+fn canvas_describe(s: Slice[u8],lines: u32,bytes: u64,edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var unused: FixedArray[u32,1]=fixed_new()
+	let count=as_u32(canvas_check(s:,check_ids: false,edit ids: unused.as_mut_slice(),initial: 0))
+	if count>=0x80000000:
+		if dst.len<15: return -1
+		let _=canvas_le(edit dst:,at: 0,v: 11)
+		return as_i64(canvas_copy(edit dst:,at: 4,s: b"(malformed)"))
+	var at=8
+	var start=0
+	var used: u64=0
+	for i in 0..<count:
+		if dst.len-start<4: return -1
+		let n=s.read_u32_le(at+4)*8
+		let begin=as_u64(start)+4
+		let end=canvas_describe_one(op: s.read_u32_le(at),raw: s.tail(at+8).take(n),edit dst:,pos: begin)
+		let length=end-begin
+		if i+1>=lines or used+length>bytes:
+			var p=num_bytes(edit dst:,pos: begin,s: b"\xe2\x80\xa6 ")
+			p=num_unsigned(edit dst:,pos: p,v: as_u64(count-i))
+			p=num_bytes(edit dst:,pos: p,s: b" more")
+			if p>as_u64(dst.len): return -1
+			let _=canvas_le(edit dst:,at: start,v: as_u32(p-begin))
+			return as_i64(p)
+		if end>as_u64(dst.len): return -1
+		let _=canvas_le(edit dst:,at: start,v: as_u32(length))
+		start=as_u32(end)
+		used+=length+1
+		at+=8+n
+	return as_i64(start)

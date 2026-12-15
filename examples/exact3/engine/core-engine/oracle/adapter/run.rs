@@ -6,6 +6,9 @@ fn run(&mut self) -> Verdict {
     let mut writes = Vec::new();
     let mut due = Verdict::Accepted;
     let mut verdict = Verdict::Idle;
+    #[cfg(not(exact_native))]
+    let secure = false;
+    #[cfg(exact_native)]
     let mut secure = false;
     #[cfg(exact_back_fence_active)]
     let mut fence = None;

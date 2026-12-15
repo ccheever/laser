@@ -6,3 +6,8 @@ pub fn test_base_radix() -> bool:
 	if base_padded(x: 254, hex: true, upper: false, width: 0xffffffff, at: 1, edit dst: b.as_mut_slice())!=-1: return false
 	if b[1]!=0: return false
 	return base_padded(x: 254, hex: true, upper: false, width: 0, at: 0, edit dst: b.as_mut_slice())==2 and b[0]==102 and b[1]==101
+
+@export_abi
+pub fn test_base_radix_exact() -> bool:
+	var dst: FixedArray[u8, 1]=fixed_new()
+	return base_padded(x: 0, hex: false, upper: false, width: 1, at: 0, edit dst: dst.as_mut_slice())==1

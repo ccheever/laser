@@ -97,3 +97,63 @@ fn cs_p_refused(edit p: CsParser, start: u32, no_components: bool, tokens: Slice
     i+=1
   p.hidden=count
   return true
+
+const CS_P_PATH: u32=14
+const CS_P_NO_IMPORTS: u32=15
+const CS_P_GROUPED: u32=16
+
+fn cs_p_suffix(path, ext: Slice[u8]) -> bool:
+  return path.len>=ext.len and cs_matches(data: path, pos: path.len-ext.len, word: ext)
+
+fn cs_p_use_allowed(path: Slice[u8]) -> bool:
+  if cs_matches(data: path, pos: 0, word: b"./") or cs_matches(data: path, pos: 0, word: b"../"):
+    return cs_p_suffix(path:, ext: b".contract")
+  if cs_p_suffix(path:, ext: b".ts") or cs_p_suffix(path:, ext: b".tsx"): return false
+  if cs_p_suffix(path:, ext: b".js") or cs_p_suffix(path:, ext: b".mjs"): return false
+  if cs_p_suffix(path:, ext: b".cjs") or cs_p_suffix(path:, ext: b".json"): return false
+  return true
+
+// A completed declaration has three header words followed by pairs.
+// The header contains token IDs for the keyword and path, then the
+// number of name/alias token pairs. CS_NONE denotes an absent alias.
+fn cs_p_use_tail(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], start, count: u32, edit decl: Slice[u32]) -> CsResult:
+  if decl.len<3 or count>(decl.len-3)/2: return CsResult(status: CS_TOKEN_FULL, value: start)
+  let from_word=cs_p_expect_word(edit p:, tokens:, text:, word: b"from")
+  if from_word.status!=0: return from_word
+  let path_id=p.pos
+  if cs_p_peek_kind(p:, tokens:)!=CS_T_STR: return CsResult(status: CS_P_PATH, value: p.pos)
+  let token=cs_p_next(edit p:, tokens:)
+  let rest=text.tail(token.text.start)
+  if not cs_p_use_allowed(rest.take(token.text.end-token.text.start)):
+    return CsResult(status: CS_P_NO_IMPORTS, value: start)
+  let line=cs_p_newline(edit p:, tokens:)
+  if line.status!=0: return line
+  decl[0]=start
+  decl[1]=path_id
+  decl[2]=count
+  return CsResult(status: CS_OK, value: count)
+
+fn cs_p_use_decl(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit decl: Slice[u32]) -> CsResult:
+  facets no_gc, fuel
+  let head=cs_p_expect_word(edit p:, tokens:, text:, word: b"use")
+  if head.status!=0: return head
+  if cs_p_at_punct(p:, tokens:, text:, word: b"{"):
+    return CsResult(status: CS_P_GROUPED, value: head.value)
+  var count: u32=0
+  while p.pos<p.tokens:
+    let name=cs_p_ident(edit p:, tokens:, text:)
+    if name.status!=0: return name
+    var alias=CS_NONE
+    if cs_p_at_ident(p:, tokens:, text:, word: b"as"):
+      let alias_word=cs_p_next(edit p:, tokens:)
+      let local=cs_p_ident(edit p:, tokens:, text:)
+      if local.status!=0: return local
+      alias=local.value
+    if decl.len<3 or count>=(decl.len-3)/2:
+      p.pos=head.value
+      return CsResult(status: CS_TOKEN_FULL, value: head.value)
+    decl[3+2*count]=name.value
+    decl[4+2*count]=alias
+    count+=1
+    if not cs_p_eat_punct(edit p:, tokens:, text:, word: b","): break
+  return cs_p_use_tail(edit p:, tokens:, text:, start: head.value, count:, edit decl:)

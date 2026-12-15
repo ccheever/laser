@@ -54,3 +54,18 @@ pub fn g2_particle_write(fresh: bool, prior, bytes: Slice[u8]) -> bool:
 @export_abi
 pub fn g2_particle_update(fresh, present, by_y: bool, old_key, key: u64, old_base, base, old_meta, meta: u32) -> bool:
 	return fresh or not present or old_base!=base or old_meta!=meta or (not by_y and old_key!=key)
+
+// Status 1 refuses undeclared frames, 2 refuses world space. A trail
+// reserves the same four records without installing particle fields.
+@export_abi
+pub fn g2_install(kind, cols, rows: u32, regions, world: bool, edit bytes: Slice[u8]) -> u32:
+	if kind==2 and not regions: return 1
+	if kind!=1 and world: return 2
+	if bytes.len!=192: return 3
+	if kind==1:
+		for i in 0..<192: bytes[i]=0
+	else:
+		for i in 0..<4:
+			bytes[132+i]=as_u8(cols>>(i*8))
+			bytes[136+i]=as_u8(rows>>(i*8))
+	return 0

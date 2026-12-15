@@ -76,7 +76,7 @@ fn {prefix}_at(edit buf: {array}, index: u32) -> {name}:
         src=src.replace("for i in 0..<as_u32(cells[0]):","let n=as_u32(cells[0])\n\t\t\tfor i in 0..<n:")
     return src+helpers
 
-def wasm(run,laser,work,prod,tests):
+def wasm(run,laser,work,prod,tests,private):
     raw=work/"tracks.lsrk"
     raw.write_text(prod)
     blocked=run(laser,"build",raw,"--target=wasm32","--release","--lean","-o",work/"arena.wasm",reject=True)
@@ -94,5 +94,5 @@ def wasm(run,laser,work,prod,tests):
     run(laser,"build",path,"--release","--target=wasm32","--lean",
         "--wasm-shim","vendor/layout/unit/oracle/wasm_abi.c","--wasm-ld-arg","-z","--wasm-ld-arg","stack-size=2097152","-o",module)
     passed=int(run("node","oracle/wasm.js",module))
-    assert passed==len(tests)+1
+    assert passed==len(tests)+private
     return dict(arena_error=blocked.splitlines()[:2],fixed_storage_tests=passed,bytes=module.stat().st_size)

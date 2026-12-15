@@ -1,0 +1,53 @@
+// Property IDs are schema bits. Reasons use the same bit plus 256,
+// with a single shared reason for the twelve inline edges.
+pub fn cp_display_dictionary(id: u32, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if id==87: return cp_display_append(edit dst:, pos: 0, s: b"overflow_wrap")
+	if id==204: return cp_display_append(edit dst:, pos: 0, s: b"text_wrap_style")
+	if id==92: return cp_display_append(edit dst:, pos: 0, s: b"wrap_flow")
+	if id==93: return cp_display_append(edit dst:, pos: 0, s: b"shape_outside")
+	if id==94: return cp_display_append(edit dst:, pos: 0, s: b"shape_margin")
+	if id==68: return cp_display_append(edit dst:, pos: 0, s: b"text_align")
+	if id==6: return cp_display_append(edit dst:, pos: 0, s: b"padding_top")
+	if id==7: return cp_display_append(edit dst:, pos: 0, s: b"padding_right")
+	if id==8: return cp_display_append(edit dst:, pos: 0, s: b"padding_bottom")
+	if id==9: return cp_display_append(edit dst:, pos: 0, s: b"padding_left")
+	if id==10: return cp_display_append(edit dst:, pos: 0, s: b"margin_top")
+	if id==11: return cp_display_append(edit dst:, pos: 0, s: b"margin_right")
+	if id==12: return cp_display_append(edit dst:, pos: 0, s: b"margin_bottom")
+	if id==13: return cp_display_append(edit dst:, pos: 0, s: b"margin_left")
+	if id==43: return cp_display_append(edit dst:, pos: 0, s: b"border_width_top")
+	if id==44: return cp_display_append(edit dst:, pos: 0, s: b"border_width_right")
+	if id==45: return cp_display_append(edit dst:, pos: 0, s: b"border_width_bottom")
+	if id==46: return cp_display_append(edit dst:, pos: 0, s: b"border_width_left")
+	if id==343: return cp_display_append(edit dst:, pos: 0, s: b"CSS overflow-wrap: anywhere (min-content and line breaks)")
+	if id==460: return cp_display_append(edit dst:, pos: 0, s: b"CSS text-wrap: balance")
+	if id==348: return cp_display_append(edit dst:, pos: 0, s: b"CSS exclusions wrap-flow")
+	if id==349: return cp_display_append(edit dst:, pos: 0, s: b"CSS shapes shape-outside")
+	if id==350: return cp_display_append(edit dst:, pos: 0, s: b"CSS shapes shape-margin")
+	if id==324: return cp_display_append(edit dst:, pos: 0, s: b"CSS text-align: justify")
+	if id==256: return cp_display_append(edit dst:, pos: 0, s: b"non-atomic inline box edges")
+	return CP_DISPLAY_NONE
+
+// Also accepts caller-constructed promotions. Each triple ends two adjacent
+// spans of the text pool. No trailing separator, even for empty fields.
+pub fn cp_format_tier2_promotion_diagnostic(rows: Slice[u32], text: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if rows.len%3!=0: return CP_DISPLAY_NONE
+	var pos=cp_display_append(edit dst:, pos: 0, s: b"Tier-2 inline text promoted by ")
+	var start: u32=0
+	let n=rows.len/3
+	for i in 0..<n:
+		let mid=rows[3*i+1]
+		let end=rows[3*i+2]
+		if not cp_display_text(s: text, lo: start, hi: mid): return CP_DISPLAY_NONE
+		if not cp_display_text(s: text, lo: mid, hi: end): return CP_DISPLAY_NONE
+		if i!=0: pos=cp_display_append(edit dst:, pos:, s: b", ")
+		pos=cp_display_append(edit dst:, pos:, s: text.tail(start).take(mid-start))
+		pos=cp_display_append(edit dst:, pos:, s: b" on plan node ")
+		pos=cp_display_number(edit dst:, pos:, x: rows[i*3])
+		pos=cp_display_append(edit dst:, pos:, s: b" (")
+		pos=cp_display_append(edit dst:, pos:, s: text.tail(mid).take(end-mid))
+		pos=cp_display_append(edit dst:, pos:, s: b")")
+		start=end
+	return pos

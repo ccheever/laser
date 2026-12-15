@@ -143,6 +143,7 @@ def landed():
                 detail=json.loads((here/"evidence.json").read_text())
                 info["tests"]=detail["tests"]
                 info["lean"]=detail["lean"]
+                info["paged"]=detail["paged"]
                 info["mutations_rejected"]=len(detail["mutations"])
                 info["abi_vector_bytes"]=sum(v["bytes"] for v in detail["inputs"].values())
                 print(name,info,flush=True)
@@ -161,7 +162,8 @@ def combined():
 
 def builds():
     native=production()+["oracle/base_tests",
-            "oracle/window_trace","oracle/native","lead/types_tests","lead/slot_tests","lead/window2d_tests"]
+            "oracle/window_trace","oracle/native","lead/types_tests","lead/slot_tests"]
+    native.insert(native.index("lead/window_storage")+1, "lead/window2d_tests")
     portable=["types","lead/table_work","lead/action_bits","lead/window2d","oracle/window_trace","oracle/wasm"]
     for target,unit,files in [("native64","engine",native),("wasm32","portable",portable)]:
         source=join(files)
