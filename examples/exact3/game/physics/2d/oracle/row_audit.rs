@@ -113,6 +113,7 @@ fn audit_regressions(){
     single_mass_cases();
     sparse_cases();
     target_cases();
+    bias_and_noop_cases();
 }
 
 // Scalar fallback has its own effective mass guard, independent of friction.
@@ -258,4 +259,27 @@ fn target_cases(){
         }
     }
     std::panic::set_hook(hook);
+}
+
+// A closed row may have a positive gap + depth. Its bias is still
+// capped at zero. A zero impulse return preserves the old zero signs.
+fn bias_and_noop_cases(){
+    let (pair,mut r)=audit_pair(0.5,-1.);
+    r.count=1;
+    r.gap.x= -0.25;
+    r.coeff=Some(SoftCoeffs{bias_rate:8.,..SoftCoeffs::HARD});
+    r.j.x=0.25;
+    for d in [0.25f32.next_down(),0.25,0.25f32.next_up(),0.5,f32::NAN] {
+        r.depth=d;
+        audit_transition(3,r,pair,false);
+    }
+    for speed in [1.,0.,-1.] {
+        let (pair,mut t)=audit_pair(0.5,speed);
+        t.count=1;
+        t.t=V::new(-0.,-0.);
+        for held in [-0.,0.,f32::from_bits(1)] {
+            t.j.x=held;
+            audit_transition(3,t,pair,false);
+        }
+    }
 }

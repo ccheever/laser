@@ -127,3 +127,5 @@ if old.key.b!=targets.low: b=1	if old.key.b==targets.low: b=1	window	0 2 6
 if shared: pair.a=pair.b	if false: pair.a=pair.b	window	16
 if shared:	if false:	window	14 15 17
 else if op==5:	else if op==6:	window	5 11 17
+d>=zero or d!=d	false	update	382 383 384
+gm_v2_eq(a: j, b: gm_v2_zero()) and gm_v2_eq(a: old.j, b: gm_v2_zero()) and gm_v2_eq(a: old.t, b: gm_v2_zero())	false	update	385 386 388 389
